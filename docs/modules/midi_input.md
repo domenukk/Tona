@@ -12,11 +12,9 @@ The Midi Input module captures MIDI messages from external hardware or virtual M
 - **Channel Filter**: Listen to specific MIDI channels.
 
 ## Inputs
-
 - **`events`**: Midi events to merge.
 
 ## Outputs
-
 - **`out`**: Main MIDI output.
 - **`midi_out`**: MIDI events (Duplicate).
 

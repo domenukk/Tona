@@ -19,37 +19,40 @@ fn get_spec_and_grammar_paths() -> (PathBuf, PathBuf) {
 }
 
 fn ensure_flm_voice_cache_for_conformance_tests() {
-    if audio_engine::dsp::vocal_synth::is_ferrislm_pocket_tts_available() {
-        return;
-    }
-    let cache_dir = std::env::temp_dir().join("flm_voice_cache");
-    if let Err(err) = fs::create_dir_all(&cache_dir) {
-        panic!(
-            "Failed to create test voice cache dir {}: {err}",
-            cache_dir.display()
-        );
-    }
-    let seed_wav = cache_dir.join("conformance_seed.wav");
-    if !seed_wav.exists() {
-        let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        let sample_src = manifest_dir
-            .parent()
-            .and_then(|p| p.parent())
-            .expect("workspace root")
-            .join("assets/samples/vocal_chop_1.wav");
-        if let Err(err) = fs::copy(&sample_src, &seed_wav) {
+    static INIT: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+    INIT.get_or_init(|| {
+        if audio_engine::dsp::vocal_synth::is_ferrislm_pocket_tts_available() {
+            return;
+        }
+        let cache_dir = std::env::temp_dir().join("flm_voice_cache");
+        if let Err(err) = fs::create_dir_all(&cache_dir) {
             panic!(
-                "Failed to seed {} from {}: {err}",
-                seed_wav.display(),
-                sample_src.display()
+                "Failed to create test voice cache dir {}: {err}",
+                cache_dir.display()
             );
         }
-    }
-    // SAFETY: Test-scoped initialization of FLM_VOICE_CACHE_DIR so `model: #flm` snippets in
-    // `SPEC.md`, `GRAMMAR.md`, and `midnight_signal_vocal_anthem.tona` compile cleanly.
-    unsafe {
-        std::env::set_var("FLM_VOICE_CACHE_DIR", &cache_dir);
-    }
+        let seed_wav = cache_dir.join("flm_pocket_conformance_seed.wav");
+        if !seed_wav.exists() {
+            let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+            let sample_src = manifest_dir
+                .parent()
+                .and_then(|p| p.parent())
+                .expect("workspace root")
+                .join("assets/samples/vocal_chop_1.wav");
+            if let Err(err) = fs::copy(&sample_src, &seed_wav) {
+                panic!(
+                    "Failed to seed {} from {}: {err}",
+                    seed_wav.display(),
+                    sample_src.display()
+                );
+            }
+        }
+        // SAFETY: Synchronized via `OnceLock::get_or_init` so `FLM_VOICE_CACHE_DIR` is initialized
+        // at most once before `model: #flm` snippets compile.
+        unsafe {
+            std::env::set_var("FLM_VOICE_CACHE_DIR", &cache_dir);
+        }
+    });
 }
 
 fn extract_ebnf_block(markdown: &str) -> String {

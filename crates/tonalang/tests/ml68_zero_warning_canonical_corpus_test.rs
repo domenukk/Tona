@@ -24,7 +24,7 @@ const VISUALS_SUBDIR: &str = "visuals";
 const STDLIB_DIR: &str = "stdlib";
 const TARGET_DIR: &str = "target";
 const VOICE_CACHE_SUBDIR: &str = "ml68_flm_voice_cache";
-const SEED_WAV_FILENAME: &str = "conformance_seed.wav";
+const SEED_WAV_FILENAME: &str = "flm_pocket_conformance_seed.wav";
 const SEED_SAMPLE_REL_PATH: &str = "assets/samples/vocal_chop_1.wav";
 const ENV_FLM_VOICE_CACHE_DIR: &str = "FLM_VOICE_CACHE_DIR";
 

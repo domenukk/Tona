@@ -984,6 +984,8 @@ impl AudioThreadState {
     /// Hot-swaps the engine sample rate and hardware channel count in place without
     /// dropping spawned `GraphNode`s, modulation routes, or transport state.
     pub fn hot_swap_sample_rate_and_channels(&mut self, new_sample_rate: f32, new_channels: usize) {
+        const MASTER_DISCONNECT_FADE_SECS: f32 = 0.002;
+        const MIN_MASTER_DISCONNECT_FADE_SAMPLES: usize = 32;
         let old_sr = crate::fast_math::f64_to_f32_soft_free(self.sample_rate);
         let new_sr = new_sample_rate.max(8_000.0);
         let clamped_sr = crate::fast_math::f32_to_f64_soft_free(new_sr);
@@ -1015,8 +1017,6 @@ impl AudioThreadState {
         self.hardware_channels = clamped_ch;
         self.last_output_samples
             .resize(clamped_ch, DEFAULT_SAMPLE_VALUE);
-        const MASTER_DISCONNECT_FADE_SECS: f32 = 0.002;
-        const MIN_MASTER_DISCONNECT_FADE_SAMPLES: usize = 32;
         self.master_disconnect_fade_total = ((new_sr * MASTER_DISCONNECT_FADE_SECS) as usize)
             .max(MIN_MASTER_DISCONNECT_FADE_SAMPLES);
         self.master_disconnect_fade_remaining = 0;

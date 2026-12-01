@@ -14,7 +14,6 @@ It allows independent compression of low, mid, and high frequencies.
 - **Auto Makeup**: Auto makeup gain per band (Low, Mid, High).
 
 ## Inputs
-
 - **`in`**: Stereo Input
 - **`crossover1`**: Low-Mid Crossover
 - **`crossover2`**: Mid-High Crossover
@@ -40,8 +39,8 @@ It allows independent compression of low, mid, and high frequencies.
 - **`bypass`**: Bypass Compressor (0=Active, 1=Bypassed)
 
 ## Outputs
-
 - **`out`**: Combined Output (sum of all bands)
 - **`low`**: Low Band Output
 - **`mid`**: Mid Band Output
 - **`high`**: High Band Output
+

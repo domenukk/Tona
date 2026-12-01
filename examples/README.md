@@ -98,10 +98,11 @@ cargo run --release -p tonalang --bin tona-fmt -- --check examples/*.tona
 | [`gothic_cathedral_bells_soundscape.tona`](./gothic_cathedral_bells_soundscape.tona) | Bell Soundscape   | 96  | D3 lydian   | Inharmonic FM/modal church bell partials, bourdon strikes, and long cathedral reverb tails          |
 | [`rocket_takeoff_ambient_odyssey.tona`](./rocket_takeoff_ambient_odyssey.tona)       | Space Ambient     | 84  | D3 lydian   | Filtered noise/sub acoustic liftoff sequence resolving into a weightless D-Lydian space drift       |
 
-### Shared Instrument Racks (`examples/lib/*.tona`)
+### Shared Instrument Racks & Pattern Libraries (`examples/lib/*.tona`)
 
-| File                                                                               | Parent Composition                                                                   | Rack Contents                                                                         |
+| File                                                                               | Parent Composition                                                                   | Contents                                                                              |
 | :--------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| [`lib/don_don_donki_patterns.tona`](./lib/don_don_donki_patterns.tona)             | [`don_don_donki_miracle_shopping.tona`](./don_don_donki_miracle_shopping.tona)       | Reusable drum, Latin percussion, and melodic patterns                                 |
 | [`lib/don_don_donki_rack.tona`](./lib/don_don_donki_rack.tona)                     | [`don_don_donki_miracle_shopping.tona`](./don_don_donki_miracle_shopping.tona)       | Channel strips, SFZ band instruments, SVS vocal voices, shared buses, and routing     |
 | [`lib/every_heartbeat_rack.tona`](./lib/every_heartbeat_rack.tona)                 | [`every_heartbeat_tonight_eurodance.tona`](./every_heartbeat_tonight_eurodance.tona) | Light studio master, plate ambience, and multi-voice Eurodance instrument palette     |
 | [`lib/flume_flutter_rack.tona`](./lib/flume_flutter_rack.tona)                     | [`flume_flutter_techno.tona`](./flume_flutter_techno.tona)                           | Linear `MasterBus`, granular synths, vocal samplers, and routing                      |

@@ -11,12 +11,10 @@ The `PitchLock` module detects the fundamental pitch ($f_0$) of the input audio 
 - **Chord (`mode = 2`, `#chord`)**: Synthesizes up to 4 stereo-spread harmony voices tracking held MIDI chords or a diatonic triad in `(root, scale)`.
 
 ## Inputs
-
 - **`in`**: Audio In
-- **`midi`**: Optional MIDI notes and pitch bend for Melody (`mode = 1`) and Chord (`mode = 2`) modes
+- **`midi`**: MIDI notes for Melody/Chord mode
 
 ## Outputs
-
 - **`out`**: Audio Out
 
 ## Parameters

@@ -29,12 +29,11 @@ The Oscillator module generates periodic waveforms (Sine, Triangle, Saw, Pulse) 
 - **oversample**: Enable 2x oversampling to reduce aliasing.
 
 ## Inputs
-
 - **`freq`**: Frequency (Hz)
 - **`pw`**: Pulse Width (0-1)
 - **`waveform`**: Waveform (0=Sine, 1=Saw, 2=Square, 3=Tri)
 - **`oversample`**: Oversampling (0=Off, 1=On)
 
 ## Outputs
-
 - **`out`**: Oscillator Output
+

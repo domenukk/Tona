@@ -12,11 +12,9 @@ The Punch module provides signal processing for Tona.
 - Modular integration.
 
 ## Inputs
-
 - **`in`**: Audio Input
 
 ## Outputs
-
 - **`out`**: Processed Output
 
 ## Parameters

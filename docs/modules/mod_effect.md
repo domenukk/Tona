@@ -8,9 +8,8 @@ A versatile Modulation Effect for Chorus and Flanger sounds.
 - **Flanger**: Set `Time` to 1-5ms, `Feedback` to 0.7+, `Voices` to 1.
 
 ## Inputs
-
 - **`in`**: Audio In
 
 ## Outputs
-
 - **`out`**: Audio Out
+

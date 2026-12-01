@@ -24,7 +24,6 @@ The Filter Selection module provides a unified interface to switch between high-
   - `out`: Filtered Output.
 
 ## Inputs
-
 - **`in`**: Audio Input
 - **`filter_type`**: Filter Mode (0=LP24, 1=HP24, 2=BP24, 3=Notch)
 - **`cutoff`**: Cutoff / Low Freq
@@ -33,7 +32,6 @@ The Filter Selection module provides a unified interface to switch between high-
 - **`gain`**: Gain (EQ only)
 
 ## Outputs
-
 - **`out`**: Filtered Output
 
 ## Parameters

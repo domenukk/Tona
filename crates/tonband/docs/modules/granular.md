@@ -17,7 +17,6 @@ A state-of-the-art Granular Synthesizer module that splits an audio recording in
 Simply connect an audio/file trigger or load a sample via the UI button, and the granular cloud will begin looping indefinitely.
 
 ## Inputs
-
 - **`position`**: Pos
 - **`spray`**: Spray
 - **`size`**: Grain size (ms)
@@ -35,5 +34,5 @@ Simply connect an audio/file trigger or load a sample via the UI button, and the
 - **`reverse_prob`**: Reverse Prob
 
 ## Outputs
-
 - **`out`**: Out
+

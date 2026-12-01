@@ -28,11 +28,10 @@ The `Additive` module (`AdditiveNode`) is a 16-voice polyphonic, continuous-phas
 - **Pitch (`pitch`)**: Semitone transposition offset (`-24.0..=24.0`, default `0.0`).
 
 ## Inputs
-
 - **`midi`**: MIDI Input
 - **`mix`**: Wet/Dry Mix
 - **`blur`**: Phase Blur
 
 ## Outputs
-
 - **`out`**: Stereo/Mono Output
+

@@ -8,7 +8,6 @@ A Lookahead Brickwall Limiter designed for the master bus.
 - **Smooth Release**: Adjustable release time for transparent operation.
 
 ## Inputs
-
 - **`in`**: Audio In
 - **`ceiling`**: Ceiling (dB)
 - **`release`**: Release (ms)
@@ -18,5 +17,5 @@ A Lookahead Brickwall Limiter designed for the master bus.
 - **`lookahead_ms`**: Lookahead (ms)
 
 ## Outputs
-
 - **`out`**: Audio Out
+

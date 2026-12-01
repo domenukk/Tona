@@ -16,10 +16,9 @@ The `MasterBusNode` integrates spectral balancing, 4-band EQ, exciter, sub-bass 
 The `MasterBus` compressor supports a sidechain input via the secondary audio port. When populated, the compressor's envelope detector drives gain reduction from the sidechain signal.
 
 ## Inputs
-
 - **`in`**: Main Mix In
 - **`sidechain`**: Comp Sidechain
 
 ## Outputs
-
 - **`out`**: Master Out
+

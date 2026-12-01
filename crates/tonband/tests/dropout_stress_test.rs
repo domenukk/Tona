@@ -12,7 +12,13 @@ use tonband::{
 
 #[test]
 fn test_audio_engine_no_dropouts_under_load() {
-    let mut context = OfflineRenderContext::new(44_100.0, 2);
+    const CHANNELS: usize = 2;
+    const CLICK_STEP_THRESHOLD: f32 = 0.5;
+    const BURST_FRAMES: usize = 512;
+    const DROPOUT_WINDOW_FRAMES: usize = 512;
+    const MIN_BLOCK_PEAK: f32 = 1.0e-3;
+
+    let mut context = OfflineRenderContext::new(44_100.0, CHANNELS);
     let synth_id = NodeId::new();
 
     let sender = context.command_sender();
@@ -63,12 +69,6 @@ fn test_audio_engine_no_dropouts_under_load() {
 
     // In an offline render, dropouts would manifest as discontinuities or NaNs if the engine's internal buffer logic failed, or if we were real-time, it would be a processing deadline miss. Here we check for per-channel continuity and valid values.
 
-    const CHANNELS: usize = 2;
-    const CLICK_STEP_THRESHOLD: f32 = 0.5;
-    const BURST_FRAMES: usize = 512;
-    const DROPOUT_WINDOW_FRAMES: usize = 512;
-    const MIN_BLOCK_PEAK: f32 = 1.0e-3;
-
     let frames = samples.len() / CHANNELS;
     let mut click_count = 0usize;
     let mut max_val = 0.0f32;
@@ -98,8 +98,8 @@ fn test_audio_engine_no_dropouts_under_load() {
                 diff
             };
             max_step_outlier = max_step_outlier.max(step_outlier);
-            if (f < BURST_FRAMES && diff > CLICK_STEP_THRESHOLD)
-                || (diff > CLICK_STEP_THRESHOLD && step_outlier > CLICK_STEP_THRESHOLD)
+            if diff > CLICK_STEP_THRESHOLD
+                && (f < BURST_FRAMES || step_outlier > CLICK_STEP_THRESHOLD)
             {
                 click_count += 1;
             }

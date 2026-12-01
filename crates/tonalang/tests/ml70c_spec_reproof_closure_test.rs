@@ -613,7 +613,7 @@ fn ensure_flm_voice_cache_for_spec_tests() {
     if let Err(err) = fs::create_dir_all(&cache_dir) {
         panic!("Failed to create {}: {err}", cache_dir.display());
     }
-    let seed_wav = cache_dir.join("conformance_seed.wav");
+    let seed_wav = cache_dir.join("flm_pocket_conformance_seed.wav");
     if !seed_wav.exists() {
         let sample_src =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/samples/vocal_chop_1.wav");

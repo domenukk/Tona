@@ -25,9 +25,8 @@ The Oversample module delegates its definition to the inner node. Its inputs and
 - **Control/Other Outputs**: Passed through without modification.
 
 ## Inputs
-
 - None
 
 ## Outputs
-
 - None
+

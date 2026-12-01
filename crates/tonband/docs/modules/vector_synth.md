@@ -7,7 +7,6 @@
 The `VectorSynth` node implements 2D Cartesian spatial crossfading to blend four discrete audio sources (`in_a`, `in_b`, `in_c`, `in_d`) using normalized equal-power quadrant panning (where the sum of squared quadrant gains equals 1.0). An internal orbital modulation LFO supports autonomous circular, figure-8, Lissajous, spiral, and random-walk trajectories across the 2D sound space.
 
 ## Inputs
-
 - **`in_a`**: Input A (Top-Left / [-1, -1])
 - **`in_b`**: Input B (Top-Right / [+1, -1])
 - **`in_c`**: Input C (Bottom-Left / [-1, +1])
@@ -19,5 +18,5 @@ The `VectorSynth` node implements 2D Cartesian spatial crossfading to blend four
 - **`orbit_radius`**: Orbital LFO radius / depth
 
 ## Outputs
-
 - **`out`**: Vector Morph Output
+

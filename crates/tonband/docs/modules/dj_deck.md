@@ -7,7 +7,6 @@ Turntable and CDJ performance deck with tempo bend, cue points, keylock, and sli
 `DJ Deck` (`DjDeckNode`) processes audio and control signals inside the `TonaRack` modular graph and `Tona` engine with real-time parameter smoothing and zero-allocation buffer pooling.
 
 ## Inputs
-
 - **`track_input`**: Optional continuous audio input for streaming into the ring buffer
 - **`speed`**: Target playback speed multiplier
 - **`play`**: Play (1.0) / Pause (0.0) toggle
@@ -25,5 +24,5 @@ Turntable and CDJ performance deck with tempo bend, cue points, keylock, and sli
 - **`time_stretch_ratio`**: Time stretch ratio for phase sync
 
 ## Outputs
-
 - **`out`**: Stereo Output
+

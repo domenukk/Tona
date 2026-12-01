@@ -12,11 +12,9 @@ The Clip Launcher module manages a grid of clip slots across multiple tracks, al
 - **Pattern Index Output**: Outputs control signals for each track indicating the active pattern index, volume, and length override.
 
 ## Inputs
-
 - **`position_in`**: Global Timeline Position (Beats)
 
 ## Outputs
-
 - **`pattern_cv_out_0`**: Active pattern CV for Track 0
 - **`pattern_cv_out_1`**: Active pattern CV for Track 1
 - **`pattern_cv_out_2`**: Active pattern CV for Track 2

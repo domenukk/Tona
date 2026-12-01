@@ -112,25 +112,25 @@ impl Evaluator {
                 })
     }
 
-    /// `ML.52`: Evaluates a `Voice` pattern with an attached `"__lyric_line"` string (`SPEC.md` §14.4).
+    /// `ML.52`: Evaluates a `Voice` pattern with an attached lyric string (`SPEC.md` §14.4).
     pub(crate) fn eval_voice_pattern_with_lyric_line(
         &mut self,
         target_id: &str,
         velocity: f64,
         args: &[Expression],
-        lyric_expr: &Expression,
+        (lyric_expr, parser_deferred): (&Expression, bool),
         duration_beats: f64,
         env: &mut Environment,
     ) -> RuntimeValue {
         let loc = lyric_expr.location().clone();
         if !self.is_voice_node(target_id) {
-            // Deduplicated by line inside `push_named_error_diag` so local non-`Voice` tracks emit
-            // once while imported non-`Voice` tracks deferred by the parser are still diagnosed.
-            self.push_named_error_diag(
-                "LyricWithoutVoice",
-                "a lyric line follows a pattern on a track that is not a Voice",
-                &loc,
-            );
+            if parser_deferred {
+                self.push_named_error_diag(
+                    "LyricWithoutVoice",
+                    "a lyric line follows a pattern on a track that is not a Voice",
+                    &loc,
+                );
+            }
             return RuntimeValue::NodeRef(target_id.to_string());
         }
         let lyric_str = self.eval_expression(lyric_expr, env).as_str();
@@ -152,13 +152,15 @@ impl Evaluator {
                 env,
             );
         }
+        let parser_already_validated =
+            !parser_deferred && crate::parser::Parser::is_pure_literal_lyric_pattern(first_arg);
         if !self.validate_per_bar_lyric_count(
             &lyric_str,
             &syllables,
             &note_onsets,
             cursor,
             &loc,
-            true,
+            !parser_already_validated,
         ) {
             return RuntimeValue::NodeRef(target_id.to_string());
         }

@@ -11,7 +11,6 @@ Standard Dynamics Compressor with sidechain support. Reduces the dynamic range o
 - **Auto Makeup**: Auto makeup gain (0.0 = off, 1.0 = on).
 
 ## Inputs
-
 - **`in_signal`**: Input
 - **`sidechain`**: Sidechain
 - **`thresh`**: Threshold in decibels above which compression begins.
@@ -29,7 +28,6 @@ Standard Dynamics Compressor with sidechain support. Reduces the dynamic range o
 - **`range`**: Maximum gain reduction cap in decibels (0.0 = unlimited).
 
 ## Outputs
-
 - **`out`**: Output
 
 ## Parameters

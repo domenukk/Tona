@@ -15,7 +15,6 @@ The Wavetable node uses a set of pre-defined or custom waveforms (tables). By mo
 - **Hermite Interpolation**: High-quality cubic interpolation for smooth playback at any pitch.
 
 ## Inputs
-
 - **`freq`**: Frequency (Hz)
 - **`morph`**: Wave Morph (0.0 - 1.0)
 - **`oversample`**: Oversample (0=Off, 1=On)
@@ -30,7 +29,6 @@ The Wavetable node uses a set of pre-defined or custom waveforms (tables). By mo
 - **`window`**: Window Function (0=Rect, 1=Hann, 2=Blackman, 3=Hamming)
 
 ## Outputs
-
 - **`out`**: Audio Output
 
 ## Parameters

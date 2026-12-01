@@ -11,7 +11,6 @@ Loud transients above $T_{\text{dB}}$ pass through completely unmodified ($0\tex
 $$\text{Gain}_{\text{dB}} = \begin{cases} 0 & \text{if } E_{\text{dB}} \ge T_{\text{dB}} \\ \min\big(\text{max\_boost\_db},\ (1 - 1/R)(T_{\text{dB}} - E_{\text{dB}})\big) & \text{if } E_{\text{dB}} < T_{\text{dB}} \end{cases}$$
 
 ## Inputs
-
 - **`in`**: Audio input
 - **`threshold`**: Upward compression threshold in dB (default -24 dB, range -60..0 dB)
 - **`ratio`**: Compression ratio (default 2.0, range 1.0..20.0)
@@ -23,5 +22,5 @@ $$\text{Gain}_{\text{dB}} = \begin{cases} 0 & \text{if } E_{\text{dB}} \ge T_{\t
 - **`gain`**: Master output linear makeup gain (default 1.0, range 0.0..4.0)
 
 ## Outputs
-
 - **`out`**: Upward compressed audio output
+

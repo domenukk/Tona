@@ -26,7 +26,6 @@ y[n]  = (1 - mix) * x[n] + mix * wet
 - **out**: Audio output
 
 ## Inputs
-
 - **`input`**: Audio input
 - **`freq`**: Comb tuning frequency; notches/peaks land at its integer multiples
 - **`feedback`**: Recursive feedback; positive values create resonant peaks
@@ -34,5 +33,5 @@ y[n]  = (1 - mix) * x[n] + mix * wet
 - **`mix`**: Dry/wet blend
 
 ## Outputs
-
 - **`out`**: Audio output
+

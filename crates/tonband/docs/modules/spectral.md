@@ -7,7 +7,6 @@ Spectral module documentation.
 ## Ports
 
 ## Inputs
-
 - **`in`**: Mono Input
 - **`mix`**: Wet/Dry Mix
 - **`freeze`**: Freeze Trigger
@@ -17,7 +16,6 @@ Spectral module documentation.
 - **`delay_feedback`**: Delay Feedback
 
 ## Outputs
-
 - **`out`**: Mono Output
 
 ## Parameters

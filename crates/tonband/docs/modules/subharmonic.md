@@ -7,7 +7,6 @@ Subharmonic integer frequency divider synthesizer modeling classic polyphonic un
 The `Subharmonic` module generates subharmonic undertone series derived by mathematically dividing the fundamental frequencies of two primary master oscillators (`f0 / 1`, `f0 / 2`, ..., `f0 / 16`). Subharmonic accumulator phases reset on master cycle wrap-around to prevent inter-interval phase drift and DC offset accumulation.
 
 ## Inputs
-
 - **`freq1`**: Master Oscillator 1 Frequency (Hz)
 - **`freq2`**: Master Oscillator 2 Frequency (Hz)
 - **`wave1`**: Osc 1 Waveform (0=Saw, 1=Square, 2=Sine, 3=Triangle)
@@ -25,5 +24,5 @@ The `Subharmonic` module generates subharmonic undertone series derived by mathe
 - **`pulse_width`**: Pulse Width for Square Mode (0.01..0.99)
 
 ## Outputs
-
 - **`out`**: Subharmonic Master Output
+

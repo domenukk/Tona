@@ -13,13 +13,11 @@ The Timeline node serves as the global transport and timekeeper for the audio gr
 - Synchronization source for sequencers and modulation.
 
 ## Inputs
-
 - **`play`**: Play Trigger
 - **`stop`**: Stop Trigger
 - **`record`**: Record State
 
 ## Outputs
-
 - **`position_out`**: Current Position Ramp
 - **`tempo_out`**: Current Tempo
 - **`recording_out`**: Current Record State

@@ -16,12 +16,11 @@ tpmax.gain_reduction_db -> pump.depth
 while limiting. It holds one value per block.
 
 ## Inputs
-
 - **`in`**: Audio input
 - **`drive`**: Static makeup applied before peak detection
 - **`ceiling`**: True-peak ceiling the output is held under
 
 ## Outputs
-
 - **`out`**: True-peak limited audio output
 - **`gain_reduction_db`**: Deepest limiter gain reduction of each block in dB (0 or negative), held across the block
+

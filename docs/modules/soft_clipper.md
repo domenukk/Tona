@@ -14,7 +14,6 @@ Four clipping modes are supported:
 - **`GermaniumDiode`** (3): Asymmetric Germanium diode response with even harmonic coloration.
 
 ## Inputs
-
 - **`in`**: Audio input
 - **`drive`**: Input drive gain factor
 - **`knee`**: Soft-knee inflection threshold (0.0=soft, 1.0=hard)
@@ -25,5 +24,5 @@ Four clipping modes are supported:
 - **`mix`**: Dry / Wet mix ratio
 
 ## Outputs
-
 - **`out`**: Soft-clipped stereo audio output
+

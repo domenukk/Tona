@@ -18,15 +18,14 @@
 - **`7` — `TimpaniHead` (`#timpani`, aliases: `#kettledrum`, `#kettle`)**: Air-loaded parabolic copper-bowl concert timpani (`1 : 1.50 : 2.00 : 2.44 : 2.89`) with sub-fundamental bowl air thump and gentle `NoteOff` muffle (`~0.92 s` `T60`).
 
 ## Inputs
-
 - **`in`**: Excitation Input
 - **`midi`**: MIDI Input
 - **`freq`**: Fundamental Frequency
 - **`damping`**: Global Decay Multiplier
 - **`brightness`**: Higher-Mode Attenuation
-- **`material`**: Material Preset
+- **`material`**: Material Preset (0=Metal 1=Wood 2=Glass 3=Membrane 4=MarimbaBar 5=TonaBar 6=BronzeBell 7=TimpaniHead)
 - **`mix`**: Dry/Wet Mix
 
 ## Outputs
-
 - **`out`**: Mono/Stereo Output
+

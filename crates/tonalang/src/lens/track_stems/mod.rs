@@ -944,7 +944,7 @@ mod tests {
             "Unexpected spawned:\n{spawned}"
         );
         assert!(
-            spawned.contains("    amen_chop [0 1 2 3  4*2 5 6 7  8 9 10 11  12*2 13 14 15.rev]"),
+            spawned.contains("    amen_chop [0 1 2 3 4*2 5 6 7 8 9 10 11 12*2 13 14 15.rev]"),
             "Unexpected spawned pattern:\n{spawned}"
         );
         assert!(!spawned.contains(".play"));

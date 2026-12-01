@@ -14,7 +14,6 @@ The Delay module records the input signal and plays it back after a specified ti
 - **Stereo**: Supports stereo delay (ping-pong or offsets).
 
 ## Inputs
-
 - **`input`**: Audio input
 - **`time`**: Delay time (seconds)
 - **`feedback`**: Feedback amount
@@ -27,7 +26,6 @@ The Delay module records the input signal and plays it back after a specified ti
 - **`damping`**: High-frequency feedback damping (0=bright, 1=dark)
 
 ## Outputs
-
 - **`out`**: Delayed audio output
 
 ## Parameters

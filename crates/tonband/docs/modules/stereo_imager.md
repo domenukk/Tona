@@ -17,14 +17,12 @@ The Stereo Imager module allows you to widen or narrow the stereo image of a sig
 - **Mid-Side Processing**: Uses standard M/S decomposition: $M = (L+R)/2$, $S = (L-R)/2$.
 
 ## Inputs
-
 - **`input`**: Stereo Input
 - **`width`**: Stereo Width (0-2)
 - **`haas_ms`**: Haas effect delay (ms) applied to right channel
 - **`freq_width`**: Frequency-dependent widening (0=off, 1=full)
 
 ## Outputs
-
 - **`out`**: Stereo Output
 
 ## Parameters

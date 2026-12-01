@@ -19,11 +19,9 @@ A multi-effects processor node containing several effect units in series.
   - `out`: Processed audio output.
 
 ## Inputs
-
 - None
 
 ## Outputs
-
 - None
 
 ## Parameters
