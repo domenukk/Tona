@@ -1037,10 +1037,11 @@ arp_lfo -> arp_filter.cutoff
 // =========================================================================
 // 7. INLINE TONALANG AUDIO VERIFICATION SUITE (tona_test)
 // =========================================================================
+// Audits the whole overture (16 bars = 30 s at 128 bpm), which opens quietly by design.
 test "Overwerk Canon Electric Master Audio & Headroom Audit" {
     assert_audio(
         target: "master",
-        dur: 2,
+        dur: 30,
         rms_min: -35,
         peak_max: 0,
     )
