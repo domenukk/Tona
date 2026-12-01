@@ -351,6 +351,12 @@ impl GrainDelayNode {
     /// Grows the delay buffer for `sample_rate` (allocation happens here, never in `process`).
     pub fn activate_impl(&mut self, sample_rate: f64, _max_frames: usize) {
         let sr = crate::fast_math::positive_f64_to_f32(sample_rate);
+        self.activate_f32(sr);
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn activate_f32(&mut self, sr: f32) {
         if sr > 0.0 {
             self.sample_rate = sr;
         }
@@ -416,7 +422,7 @@ impl GrainDelayNode {
         let _denormal_guard = crate::dsp::ScopedFlushDenormal::new();
         let sample_rate = crate::fast_math::sample_rate_f32(context.sample_rate).max(1.0);
         if self.buffer.is_empty() || (sample_rate - self.sample_rate).abs() > f32::EPSILON {
-            self.activate_impl(f64::from(sample_rate), frames);
+            self.activate_f32(sample_rate);
         }
 
         let mut audio_buf = inputs

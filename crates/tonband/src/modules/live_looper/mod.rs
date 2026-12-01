@@ -32,6 +32,8 @@ pub(super) const IS_EMBEDDED_LOOPER: bool = cfg!(any(
 /// Number of independent undoable PSRAM overdub layers pre-allocated on embedded targets (`>= 2`).
 pub const EMBEDDED_UNDO_LAYERS: usize = 2;
 const DEFAULT_CAPACITY_STD: usize = 48000 * 2 * 10;
+const MIN_STD_SAMPLE_RATE_HZ: f32 = 8_000.0;
+const STD_BUFFER_CHANNELS_X_SECS: f32 = 2.0 * 10.0;
 
 const FALLBACK_LOOPER_BPM: f32 = 120.0;
 const QUANTIZE_THRESHOLD_8BARS: f32 = 3.5;
@@ -200,6 +202,22 @@ impl LiveLooperNode {
         }
     }
 
+    #[inline]
+    fn std_capacity_for_rate(sr: f32) -> usize {
+        if sr.is_finite() && sr >= MIN_STD_SAMPLE_RATE_HZ {
+            (sr * STD_BUFFER_CHANNELS_X_SECS) as usize
+        } else {
+            DEFAULT_CAPACITY_STD
+        }
+    }
+
+    fn alloc_std_buffer_exact(buf: &mut Vec<f32>, cap: usize) {
+        if buf.is_empty() && cap > 0 {
+            buf.reserve_exact(cap);
+            buf.resize(cap, 0.0);
+        }
+    }
+
     pub fn activate_impl(&mut self, sample_rate: f64, _max_frames: usize) {
         let sr = crate::fast_math::sample_rate_f32(sample_rate);
         if sr.is_finite() && sr > 1.0 {
@@ -222,7 +240,7 @@ impl LiveLooperNode {
             return;
         }
 
-        let std_cap = (sr * 2.0 * 10.0) as usize;
+        let std_cap = Self::std_capacity_for_rate(sr);
         if self.base_buffer.len() == std_cap {
             self.base_buffer.fill(0.0);
         } else {
@@ -908,20 +926,15 @@ impl LiveLooperNode {
         if self.embedded_slabs.is_some() {
             return;
         }
-        if self.base_buffer.len() < DEFAULT_CAPACITY_STD {
-            self.base_buffer.resize(DEFAULT_CAPACITY_STD, 0.0);
-        }
+        let target_cap = Self::std_capacity_for_rate(self.sample_rate);
+        Self::alloc_std_buffer_exact(&mut self.base_buffer, target_cap);
         if self.layers.len() < MAX_LAYERS {
             self.layers.resize_with(MAX_LAYERS, Vec::new);
         }
         for layer in &mut self.layers {
-            if layer.len() < DEFAULT_CAPACITY_STD {
-                layer.resize(DEFAULT_CAPACITY_STD, 0.0);
-            }
+            Self::alloc_std_buffer_exact(layer, target_cap);
         }
-        if self.redo_buffer.len() < DEFAULT_CAPACITY_STD {
-            self.redo_buffer.resize(DEFAULT_CAPACITY_STD, 0.0);
-        }
+        Self::alloc_std_buffer_exact(&mut self.redo_buffer, target_cap);
     }
 
     pub(crate) fn process(

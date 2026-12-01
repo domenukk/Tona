@@ -262,42 +262,44 @@ void main() {
       addTearDown(() {
         if (tsOutDir.existsSync()) tsOutDir.deleteSync(recursive: true);
       });
-      File? localTsc;
+      // Run the TypeScript CLI script through `node` directly: the `node_modules/.bin/tsc` and
+      // `npx` launchers are POSIX shell shims that Windows cannot spawn as executables.
+      File? localTscCli;
       for (final String candidate in <String>[
-        'node_modules/.bin/tsc',
-        '../node_modules/.bin/tsc',
-        '../../web/node_modules/.bin/tsc',
+        'node_modules/typescript/bin/tsc',
+        '../node_modules/typescript/bin/tsc',
+        '../../web/node_modules/typescript/bin/tsc',
       ]) {
         final File f = File(candidate);
         if (f.existsSync()) {
-          localTsc = f.absolute;
+          localTscCli = f.absolute;
           break;
         }
       }
+      expect(
+        localTscCli,
+        isNotNull,
+        reason:
+            'TypeScript is not installed; run `npm ci` in the repository root',
+      );
       final String tsconfigAbsPath =
           _resolveRepoFile('tsconfig.worker.json').absolute.path;
-      final ProcessResult tscRes =
-          localTsc != null
-              ? Process.runSync(localTsc.path, <String>[
-                '-p',
-                tsconfigAbsPath,
-                '--outDir',
-                tsOutDir.path,
-              ])
-              : Process.runSync('npx', <String>[
-                'tsc',
-                '-p',
-                tsconfigAbsPath,
-                '--outDir',
-                tsOutDir.path,
-              ]);
+      final ProcessResult tscRes = Process.runSync('node', <String>[
+        localTscCli!.path,
+        '-p',
+        tsconfigAbsPath,
+        '--outDir',
+        tsOutDir.path,
+      ]);
       expect(
         tscRes.exitCode,
         equals(0),
         reason: '${tscRes.stdout}\n${tscRes.stderr}',
       );
+      // Forward slashes keep the Windows temp path valid inside the JavaScript string literal.
+      final String tsOutDirJsPath = tsOutDir.path.replaceAll(r'\', '/');
       final String nodeEval = '''
-require('${tsOutDir.path}/tona_rust_worklet.js');
+require('$tsOutDirJsPath/tona_rust_worklet.js');
 const TonaRustAudioWorkletProcessor = globalThis.TonaRustAudioWorkletProcessor;
 let scriptProcessorCreatedCount = 0;
 const fakeCtx = {
