@@ -382,8 +382,9 @@ parseLegacySongClipDirectives(String code) {
           _isScriptIdentChar(beforeColon.codeUnitAt(secEnd))) {
         secEnd++;
       }
-      if (secEnd > atIdx + 1)
+      if (secEnd > atIdx + 1) {
         section = beforeColon.substring(atIdx + 1, secEnd);
+      }
     }
     results.add((
       section: section,

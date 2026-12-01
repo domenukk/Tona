@@ -1,6 +1,9 @@
-part of 'm64_inspector_and_loop_shortcut_test.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tona/src/core/bridge/web_audio/web_audio_driver.dart';
 
-class _SilentWebAudioDriver extends WebAudioDriver
+class SilentWebAudioDriver extends WebAudioDriver
     implements WebAudioDriverNodeParameterSink {
   final List<(String nodeName, String paramName, double value)>
   recordedNodeParamUpdates = <(String, String, double)>[];
@@ -37,9 +40,9 @@ class _SilentWebAudioDriver extends WebAudioDriver
   void setResonance(double q) {}
 }
 
-class _TelemetryMockWebAudioDriver extends WebAudioDriver
+class TelemetryMockWebAudioDriver extends WebAudioDriver
     implements WebAudioDriverTelemetryProvider {
-  _TelemetryMockWebAudioDriver(this.telemetryJson);
+  TelemetryMockWebAudioDriver(this.telemetryJson);
   final String? telemetryJson;
 
   @override
@@ -74,7 +77,7 @@ class _TelemetryMockWebAudioDriver extends WebAudioDriver
   void setResonance(double q) {}
 }
 
-void _configureDesktopViewport(WidgetTester tester) {
+void configureDesktopViewport(WidgetTester tester) {
   tester.view.physicalSize = const Size(1600, 900);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {

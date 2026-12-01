@@ -1,4 +1,15 @@
-part of 'm41_9_drum_rack_sampler_chop_and_ssot_test.dart';
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tona/main.dart';
+import 'package:tona/src/core/bridge/studio_bridge_web.dart';
+import 'package:tona/src/core/bridge/web_audio/web_audio_driver.dart';
+import 'package:tona/src/core/protocol/studio_protocol.g.dart';
 
 ByteData _allocRiffWav(
   Uint8List buf, {
@@ -26,7 +37,7 @@ ByteData _allocRiffWav(
   return bd;
 }
 
-Uint8List _encode16BitStereoRiffWav(List<double> left, List<double> right) {
+Uint8List encode16BitStereoRiffWav(List<double> left, List<double> right) {
   final frames = math.min(left.length, right.length);
   final total = Uint8List(44 + frames * 4);
   final bd = _allocRiffWav(
@@ -51,7 +62,7 @@ Uint8List _encode16BitStereoRiffWav(List<double> left, List<double> right) {
   return total;
 }
 
-Uint8List _encode24BitMonoRiffWav(List<double> samples) {
+Uint8List encode24BitMonoRiffWav(List<double> samples) {
   final total = Uint8List(44 + samples.length * 3);
   _allocRiffWav(
     total,
@@ -74,7 +85,7 @@ Uint8List _encode24BitMonoRiffWav(List<double> samples) {
   return total;
 }
 
-Uint8List _encode32BitFloatMonoRiffWav(List<double> samples) {
+Uint8List encode32BitFloatMonoRiffWav(List<double> samples) {
   final total = Uint8List(44 + samples.length * 4);
   final bd = _allocRiffWav(
     total,
@@ -89,7 +100,7 @@ Uint8List _encode32BitFloatMonoRiffWav(List<double> samples) {
   return total;
 }
 
-class _RecordingSilentWebAudioDriver extends WebAudioDriver {
+class RecordingSilentWebAudioDriver extends WebAudioDriver {
   final List<String> legacyPlayDrumCalls = <String>[];
   final List<({String noteName, String? waveform, double velocity})>
   playSynthNoteCalls =
@@ -143,8 +154,8 @@ class _RecordingSilentWebAudioDriver extends WebAudioDriver {
 
 /// Real Rust-FFI-backed asynchronous [WebWorkerTransport] verifying Web Worker
 /// `postMessage` round-trips when `controller.bridge.isNativeFfiBound == false` (`[R2-B2]`).
-final class _AsyncRealRustWorkerTransport implements WebWorkerTransport {
-  _AsyncRealRustWorkerTransport({required this.rustWorkerBridge});
+final class AsyncRealRustWorkerTransport implements WebWorkerTransport {
+  AsyncRealRustWorkerTransport({required this.rustWorkerBridge});
 
   final TonaRustBridge rustWorkerBridge;
   Duration responseDelay = Duration.zero;
@@ -254,7 +265,7 @@ final class _AsyncRealRustWorkerTransport implements WebWorkerTransport {
   }
 }
 
-bool _isBorderlessBox(BoxDecoration? deco) {
+bool isBorderlessBox(BoxDecoration? deco) {
   if (deco == null || deco.border == null) return true;
   final b = deco.border;
   if (b is Border) {
@@ -267,9 +278,9 @@ bool _isBorderlessBox(BoxDecoration? deco) {
 }
 
 Future<
-  ({TonaStudioController controller, _RecordingSilentWebAudioDriver driver})
+  ({TonaStudioController controller, RecordingSilentWebAudioDriver driver})
 >
-_mountStudioApp(
+mountStudioApp(
   WidgetTester tester, {
   required String script,
   required StudioWorkbenchTab initialTab,
@@ -292,7 +303,7 @@ _mountStudioApp(
     reason: 'M41.9 requires real compiled Rust FFI (libtonalang.so)',
   );
 
-  final driver = _RecordingSilentWebAudioDriver();
+  final driver = RecordingSilentWebAudioDriver();
   final controller = TonaStudioController(
     bridge: bridge,
     webAudioDriver: driver,

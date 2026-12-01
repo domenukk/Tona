@@ -195,8 +195,9 @@ sealed class ServerEnvelope {
   const ServerEnvelope();
   Map<String, Object?> toJson();
   static ServerEnvelope fromJson(Map<String, Object?> json) {
-    if (json.isEmpty)
+    if (json.isEmpty) {
       throw const FormatException('Empty JSON map for ServerEnvelope');
+    }
     final tag = json.keys.first;
     final payload = json[tag] as Map<String, Object?>;
     return switch (tag) {
@@ -588,19 +589,31 @@ final class ServerEnvelopeStateDelta extends ServerEnvelope {
 }
 
 bool _listEquals<T>(List<T>? a, List<T>? b) {
-  if (identical(a, b)) return true;
-  if (a == null || b == null || a.length != b.length) return false;
+  if (identical(a, b)) {
+    return true;
+  }
+  if (a == null || b == null || a.length != b.length) {
+    return false;
+  }
   for (int i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
+    if (a[i] != b[i]) {
+      return false;
+    }
   }
   return true;
 }
 
 bool _mapEquals<K, V>(Map<K, V>? a, Map<K, V>? b) {
-  if (identical(a, b)) return true;
-  if (a == null || b == null || a.length != b.length) return false;
+  if (identical(a, b)) {
+    return true;
+  }
+  if (a == null || b == null || a.length != b.length) {
+    return false;
+  }
   for (final e in a.entries) {
-    if (!b.containsKey(e.key) || b[e.key] != e.value) return false;
+    if (!b.containsKey(e.key) || b[e.key] != e.value) {
+      return false;
+    }
   }
   return true;
 }

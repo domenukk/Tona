@@ -2,6 +2,208 @@ part of 'device_card_visualizers.dart';
 
 extension _DeviceCardMiniVisualizerBuildersExt
     on _DeviceCardMiniVisualizerState {
+  Widget _buildTapeReelVisualizer() {
+    final driveP =
+        _findParam(const <String>[
+          'drive',
+          'sat',
+          'warmth',
+          'speed',
+          'mix',
+          'feedback',
+        ]) ??
+        device.params.firstOrNull;
+    final flutterP =
+        _findParam(const <String>[
+          'flutter',
+          'wow',
+          'depth',
+          'age',
+          'rate',
+          'length',
+        ]) ??
+        device.params.elementAtOrNull(1);
+    return _buildVizShell(
+      kind: 'tape_reel',
+      xParam: driveP,
+      yParam: flutterP,
+      builder:
+          (BuildContext context) => CustomPaint(
+            painter: TonaRackReelVisualizerPainter(
+              phaseRadians: computeTonaReelPhaseRadians(
+                beat: _effectiveBeat(),
+                isPlaying: controller.isPlaying,
+                isFrozen: isFrozen,
+                speedMultiplier: (controller.bpm / 120.0).clamp(0.4, 2.5),
+                wowDepth: _norm(flutterP, 0.25),
+                flutterDepth: _norm(flutterP, 0.30),
+              ),
+              scrubPhaseOffset: _reelScrubPhaseRad,
+              isScrubbing: _dragValues.isNotEmpty || _reelScrubPhaseRad != 0.0,
+              driveNorm: _norm(driveP, 0.45),
+              flutterNorm: _norm(flutterP, 0.35),
+              accentColor: _readableAccent(context),
+              isFrozen: isFrozen,
+              isLightMode: _isLight(context),
+            ),
+            child: const SizedBox.expand(),
+          ),
+    );
+  }
+
+  Widget _buildCombSpringVisualizer() {
+    final freqParam =
+        _findParam(const <String>['freq', 'cutoff', 'vowel', 'rate']) ??
+        device.params.firstOrNull;
+    final fbParam =
+        _findParam(const <String>['feedback', 'res', 'depth', 'mix']) ??
+        device.params.elementAtOrNull(1);
+    return _buildVizShell(
+      kind: 'spring',
+      xParam: freqParam,
+      yParam: fbParam,
+      builder:
+          (BuildContext context) => CustomPaint(
+            painter: CombSpringResonatorPainter(
+              freqNorm: _norm(freqParam, 0.48),
+              feedbackNorm: _norm(fbParam, 0.56),
+              phaseRad: _phaseForBeat(_effectiveBeat()),
+              accentColor: _readableAccent(context),
+              isFrozen: isFrozen,
+              isLightMode: _isLight(context),
+            ),
+            child: const SizedBox.expand(),
+          ),
+    );
+  }
+
+  Widget _buildChorusModulationVisualizer() {
+    final rateParam =
+        _findParam(const <String>['rate', 'speed', 'freq', 'div']) ??
+        device.params.firstOrNull;
+    final depthParam =
+        _findParam(const <String>['depth', 'feedback', 'amount']) ??
+        device.params.elementAtOrNull(1);
+    final mixParam =
+        _findParam(const <String>['mix', 'wet', 'width', 'spread']) ??
+        device.params.elementAtOrNull(2);
+    return _buildVizShell(
+      kind: 'modulation',
+      xParam: rateParam,
+      yParam: depthParam ?? mixParam,
+      builder:
+          (BuildContext context) => CustomPaint(
+            painter: StereoChorusModulationPainter(
+              rateNorm: _norm(rateParam, 0.42),
+              depthNorm: _norm(depthParam, 0.56),
+              mixNorm: _norm(mixParam, 0.50),
+              phaseRad: _phaseForBeat(_effectiveBeat()),
+              accentColor: _readableAccent(context),
+              isFrozen: isFrozen,
+              isLightMode: _isLight(context),
+            ),
+            child: const SizedBox.expand(),
+          ),
+    );
+  }
+
+  Widget _buildGravityBounceVisualizer() {
+    final pitchParam =
+        _findParam(const <String>['pitch', 'freq', 'tone', 'tune']) ??
+        device.params.firstOrNull;
+    final decayParam =
+        _findParam(const <String>['decay', 'punch', 'sustain', 'gain']) ??
+        device.params.elementAtOrNull(1);
+    return _buildVizShell(
+      kind: 'bounce',
+      xParam: pitchParam,
+      yParam: decayParam,
+      builder:
+          (BuildContext context) => CustomPaint(
+            painter: GravityBounceExciterPainter(
+              pitchNorm: _norm(pitchParam, 0.42),
+              decayNorm: _norm(decayParam, 0.58),
+              phaseRad: _phaseForBeat(_effectiveBeat()),
+              accentColor: _readableAccent(context),
+              isFrozen: isFrozen,
+              isLightMode: _isLight(context),
+            ),
+            child: const SizedBox.expand(),
+          ),
+    );
+  }
+
+  Widget _buildPolygonArpVisualizer() {
+    final stepsParam =
+        _findParam(const <String>['steps', 'pulses', 'rate', 'voices']) ??
+        device.params.firstOrNull;
+    final spreadParam =
+        _findParam(const <String>['spread', 'octave', 'gate', 'mix']) ??
+        device.params.elementAtOrNull(1);
+    return _buildVizShell(
+      kind: 'polygon_arp',
+      xParam: stepsParam,
+      yParam: spreadParam,
+      builder:
+          (BuildContext context) => CustomPaint(
+            painter: PolygonKeyboardArpPainter(
+              stepsNorm: _norm(stepsParam, 0.50),
+              spreadNorm: _norm(spreadParam, 0.50),
+              phaseRad: _phaseForBeat(_effectiveBeat()),
+              accentColor: _readableAccent(context),
+              isFrozen: isFrozen,
+              isLightMode: _isLight(context),
+            ),
+            child: const SizedBox.expand(),
+          ),
+    );
+  }
+
+  Widget _buildVectorscopeVisualizer() {
+    final widthParam =
+        _findParam(const <String>['width', 'stereo', 'spread', 'rate']) ??
+        device.params.firstOrNull;
+    final panParam =
+        _findParam(const <String>['pan', 'balance', 'depth']) ??
+        device.params.elementAtOrNull(1);
+    return _buildVizShell(
+      kind: 'vectorscope',
+      xParam: widthParam,
+      yParam: panParam,
+      builder: (BuildContext context) {
+        final tele = controller.telemetryNotifier.value;
+        final lSamples =
+            tele.scopeSamplesL.isNotEmpty
+                ? tele.scopeSamplesL
+                : (tele.scopeSamples.isNotEmpty
+                    ? tele.scopeSamples
+                    : (controller.telemetry.scopeSamplesL.isNotEmpty
+                        ? controller.telemetry.scopeSamplesL
+                        : controller.telemetry.scopeSamples));
+        final rSamples =
+            tele.scopeSamplesR.isNotEmpty
+                ? tele.scopeSamplesR
+                : (tele.scopeSamples.isNotEmpty
+                    ? tele.scopeSamples
+                    : (controller.telemetry.scopeSamplesR.isNotEmpty
+                        ? controller.telemetry.scopeSamplesR
+                        : controller.telemetry.scopeSamples));
+        return CustomPaint(
+          painter: StereoVectorscopePainter(
+            scopeSamplesL: lSamples,
+            scopeSamplesR: rSamples,
+            phaseCorrelation: tele.phaseCorrelation,
+            primaryNorm: _norm(widthParam, 0.5),
+            secondaryNorm: _norm(panParam, 0.5),
+            accentColor: _readableAccent(context),
+            isLightMode: _isLight(context),
+          ),
+          child: const SizedBox.expand(),
+        );
+      },
+    );
+  }
+
   Widget _buildSamplerVisualizer() {
     final chop =
         controller.sampleChops.firstWhereOrNull(
@@ -321,20 +523,22 @@ extension _DeviceCardMiniVisualizerBuildersExt
       qParam?.min ?? 0.1,
       qParam?.max ?? 10.0,
     );
-    _updateVisualizerState(() => _dragValues[qDragKey] = nextQ);
+    _updateVizState(() => _dragValues[qDragKey] = nextQ);
     controller.setLiveNodeParameter(_liveTargetNode, b.qWire, nextQ);
-    if (qParam != null)
+    if (qParam != null) {
       controller.recordLiveAutomationSample(
         _canonicalTargetForParam(qParam),
         nextQ,
       );
+    }
     if (commit) {
-      _updateVisualizerState(() => _dragValues.remove(qDragKey));
-      if (qParam != null)
+      _updateVizState(() => _dragValues.remove(qDragKey));
+      if (qParam != null) {
         controller.releaseLiveAutomationTouch(
           _canonicalTargetForParam(qParam),
           fallbackBaselineValue: qParam.defaultValue,
         );
+      }
       controller.updateTrackEqBand(
         trackId: _effectiveTrackIdent,
         band: b.key,
@@ -399,7 +603,7 @@ extension _DeviceCardMiniVisualizerBuildersExt
         behavior: HitTestBehavior.opaque,
         onDoubleTap: () {
           final specs = _resolveEqBandSpecs();
-          _updateVisualizerState(_dragValues.clear);
+          _updateVizState(_dragValues.clear);
           for (final b in specs) {
             _resetPair(b.freq, b.gain);
             final defQ = (b.key == 'low' || b.key == 'high') ? 0.707 : 1.0;
@@ -441,7 +645,7 @@ extension _DeviceCardMiniVisualizerBuildersExt
               bestIdx = i;
             }
           }
-          _updateVisualizerState(() => _activeEqBandIdx = bestIdx);
+          _updateVizState(() => _activeEqBandIdx = bestIdx);
         },
         onPanUpdate: (DragUpdateDetails d) {
           final specs = _resolveEqBandSpecs(),
@@ -460,11 +664,12 @@ extension _DeviceCardMiniVisualizerBuildersExt
           if (_dragValues.containsKey(qDragKey)) {
             final committedQ = _dragValues.remove(qDragKey);
             if (committedQ != null) {
-              if (b.q != null)
+              if (b.q != null) {
                 controller.releaseLiveAutomationTouch(
                   _canonicalTargetForParam(b.q!),
                   fallbackBaselineValue: b.q!.defaultValue,
                 );
+              }
               controller.updateTrackEqBand(
                 trackId: _effectiveTrackIdent,
                 band: b.key,
@@ -476,7 +681,7 @@ extension _DeviceCardMiniVisualizerBuildersExt
           _commitScrubPair(b.freq, b.gain);
         },
         onPanCancel:
-            () => _updateVisualizerState(() {
+            () => _updateVizState(() {
               _activeEqBandIdx = null;
               _dragValues.clear();
             }),

@@ -185,6 +185,47 @@ vox_high_hocket = [ _ _                     _ _      3(pitch: +7semitones) _    
                   | _ 2(pitch: +7semitones) _ 6.rev  _                     10(pitch: +12semitones) _ 14.rev  _ _ _                       _  8(pitch: +7semitones)  _ 15(pitch: +12semitones) _
                   | _ _                     _ _      4(pitch: +7semitones) _                       _ _       _ _ 11(pitch: +12semitones) _  _                      _ 15.rev                  _ ]
 
+lead_vox = Voice(
+    voice: #nova,
+    model: #flm,
+    vibrato: 0.03,
+    gain: 1.45,
+)
+    .hpf(170hz)
+    .lpf(17.5khz)
+    .eq(
+        low: -0.5db,
+        peak1_freq: 290hz,
+        peak1_gain: -1.8db,
+        peak1_q: 1.1,
+        peak2_freq: 2.7khz,
+        peak2_gain: -2db,
+        peak2_q: 1,
+        high_freq: 8.5khz,
+        high: 2.4db,
+    )
+    .compress(
+        thresh: -20db,
+        ratio: 3.4,
+        attack: 1.5ms,
+        release: 65ms,
+        makeup: 2db,
+    )
+    .stereo_imager(width: 1.2, haas_ms: 0ms, freq_width: 0.34)
+    .delay(time: 1/8, feedback: 0.12, mix: 0.09)
+    .reverb(decay: 1.3s, mix: 0.14, width: 0.68)
+
+lead_vox.duck(
+    flume_bed,
+    warm_brass,
+    reese_bass,
+    acid_bass,
+    crystal_arp_comp,
+    epiano_chop,
+    amount: 0.22,
+    release: 75ms,
+)
+
 mix {
     kick              -2.8db
     clap              -6db

@@ -67,10 +67,10 @@ final class OpId {
   @override bool operator ==(Object other) => identical(this, other) || other is OpId && other.value == value; @override int get hashCode => value.hashCode;
   Object toJson() => value.isValidInt ? value.toInt() : value.toString();
   factory OpId.fromJson(Object? j) {
-    if (j is int) return OpId(BigInt.from(j));
-    if (j is num) return OpId(BigInt.from(j.toInt()));
-    if (j is String) return OpId(BigInt.parse(j));
-    if (j is BigInt) return OpId(j);
+    if (j is int) { return OpId(BigInt.from(j)); }
+    if (j is num) { return OpId(BigInt.from(j.toInt())); }
+    if (j is String) { return OpId(BigInt.parse(j)); }
+    if (j is BigInt) { return OpId(j); }
     throw FormatException('Invalid OpId: $j');
   }
 }
@@ -110,7 +110,7 @@ sealed class StudioCommand {
       };
     }
     if (json is Map<String, Object?>) {
-      if (json.isEmpty) throw const FormatException('Empty JSON map for StudioCommand');
+      if (json.isEmpty) { throw const FormatException('Empty JSON map for StudioCommand'); }
       final tag = json.keys.first;
       final payload = json[tag];
       return switch (tag) {
@@ -438,7 +438,7 @@ sealed class ServerEnvelope {
   const ServerEnvelope();
   Map<String, Object?> toJson();
   static ServerEnvelope fromJson(Map<String, Object?> json) {
-    if (json.isEmpty) throw const FormatException('Empty JSON map for ServerEnvelope');
+    if (json.isEmpty) { throw const FormatException('Empty JSON map for ServerEnvelope'); }
     final tag = json.keys.first;
     final payload = json[tag] as Map<String, Object?>;
     return switch (tag) {
@@ -529,19 +529,19 @@ final class ServerEnvelopeStateDelta extends ServerEnvelope {
 }
 
 bool _listEquals<T>(List<T>? a, List<T>? b) {
-  if (identical(a, b)) return true;
-  if (a == null || b == null || a.length != b.length) return false;
+  if (identical(a, b)) { return true; }
+  if (a == null || b == null || a.length != b.length) { return false; }
   for (int i = 0; i < a.length; i++) {
-    if (a[i] != b[i]) return false;
+    if (a[i] != b[i]) { return false; }
   }
   return true;
 }
 
 bool _mapEquals<K, V>(Map<K, V>? a, Map<K, V>? b) {
-  if (identical(a, b)) return true;
-  if (a == null || b == null || a.length != b.length) return false;
+  if (identical(a, b)) { return true; }
+  if (a == null || b == null || a.length != b.length) { return false; }
   for (final e in a.entries) {
-    if (!b.containsKey(e.key) || b[e.key] != e.value) return false;
+    if (!b.containsKey(e.key) || b[e.key] != e.value) { return false; }
   }
   return true;
 }
@@ -562,7 +562,7 @@ sealed class StudioSlice {
   const StudioSlice(this.sliceVersion);
   Map<String, Object?> toJson();
   static StudioSlice fromJson(Map<String, Object?> json) {
-    if (json.isEmpty) throw const FormatException('Empty JSON map for StudioSlice');
+    if (json.isEmpty) { throw const FormatException('Empty JSON map for StudioSlice'); }
     final tag = json.keys.first;
     final payload = json[tag] as Map<String, Object?>;
     return switch (tag) {
@@ -827,10 +827,10 @@ final class StateDelta {
   const StateDelta({required this.rev, this.lastAppliedClientSeq, required this.changedSlices, this.opId, this.description, this.patch});
   Map<String, Object?> toJson() {
     final map = <String, Object?>{'rev': rev.toJson(), 'changed_slices': changedSlices.map((s) => s.toJson()).toList()};
-    if (lastAppliedClientSeq != null) map['last_applied_client_seq'] = lastAppliedClientSeq!.toJson();
-    if (opId != null) map['op_id'] = opId!.toJson();
-    if (description != null) map['description'] = description;
-    if (patch != null) map['patch'] = patch;
+    if (lastAppliedClientSeq != null) { map['last_applied_client_seq'] = lastAppliedClientSeq!.toJson(); }
+    if (opId != null) { map['op_id'] = opId!.toJson(); }
+    if (description != null) { map['description'] = description; }
+    if (patch != null) { map['patch'] = patch; }
     return map;
   }
   factory StateDelta.fromJson(Map<String, Object?> j) => StateDelta(rev: Rev.fromJson(j['rev']), lastAppliedClientSeq: j['last_applied_client_seq'] != null ? ClientSeq.fromJson(j['last_applied_client_seq']) : null, changedSlices: (j['changed_slices'] as List<Object?>).map((e) => StudioSlice.fromJson(e as Map<String, Object?>)).toList(), opId: j['op_id'] != null ? OpId.fromJson(j['op_id']) : null, description: j['description'] as String?, patch: j['patch'] as String?);
@@ -851,7 +851,7 @@ sealed class StudioIntent {
   const StudioIntent();
   Map<String, Object?> toJson();
   static StudioIntent fromJson(Map<String, Object?> json) {
-    if (json.isEmpty) throw const FormatException('Empty JSON map for StudioIntent');
+    if (json.isEmpty) { throw const FormatException('Empty JSON map for StudioIntent'); }
     final tag = json.keys.first;
     final payload = json[tag];
     final p = payload is Map<String, Object?> ? payload : const <String, Object?>{};
@@ -976,46 +976,167 @@ fn target_output_dir() -> PathBuf {
     cur.join("tona/lib/src/core/protocol")
 }
 
-fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    let check_mode = args.iter().any(|a| a == "--check");
+const fn is_dart_word_char(c: char) -> bool {
+    c.is_ascii_alphanumeric() || c == '_' || c == '$'
+}
+
+const fn needs_space_between(prev: char, next: char) -> bool {
+    (is_dart_word_char(prev) && is_dart_word_char(next))
+        || (prev.is_ascii_digit() && next == '.')
+        || (prev == 'r' && (next == '\'' || next == '"'))
+        || (prev == '?' && matches!(next, '.' | '?' | '['))
+        || (prev == '+' && next == '+')
+        || (prev == '-' && next == '-')
+        || (prev == '/' && (next == '/' || next == '*'))
+}
+
+fn normalize_dart_codegen_for_check(src: &str) -> String {
+    let mut out = String::with_capacity(src.len());
+    let mut chars = src.chars().peekable();
+    let mut prev_ch = '\0';
+    let mut pending_ws = false;
+    let mut trailing_comma = false;
+    while let Some(c) = chars.next() {
+        if c.is_ascii_whitespace() {
+            pending_ws = true;
+            continue;
+        }
+        if c == '/' && chars.peek() == Some(&'/') {
+            for ch in chars.by_ref() {
+                if ch == '\n' {
+                    break;
+                }
+            }
+            pending_ws = true;
+            continue;
+        }
+        if c == '\'' || c == '"' {
+            if pending_ws && needs_space_between(prev_ch, c) {
+                out.push(' ');
+            }
+            pending_ws = false;
+            trailing_comma = false;
+            out.push(c);
+            while let Some(sc) = chars.next() {
+                if sc == '\r' && chars.peek() == Some(&'\n') {
+                    continue;
+                }
+                out.push(sc);
+                if sc == '\\' {
+                    if let Some(esc) = chars.next() {
+                        out.push(esc);
+                    }
+                } else if sc == c {
+                    break;
+                }
+            }
+            prev_ch = c;
+            continue;
+        }
+        if matches!(c, ')' | ']' | '}') && trailing_comma {
+            out.pop();
+        } else if pending_ws && needs_space_between(prev_ch, c) {
+            out.push(' ');
+        }
+        pending_ws = false;
+        trailing_comma = c == ',';
+        prev_ch = c;
+        out.push(c);
+    }
+    out
+}
+
+fn run() -> Result<(), String> {
+    let check_mode = std::env::args().any(|a| a == "--check");
     let generated_files = generate_dart_files();
     let target_dir = target_output_dir();
     if check_mode {
         for (filename, expected) in &generated_files {
             let file_path = target_dir.join(filename);
-            match fs::read_to_string(&file_path) {
-                Ok(existing) => {
-                    let existing_lf = existing.replace("\r\n", "\n");
-                    let expected_lf = expected.replace("\r\n", "\n");
-                    if existing_lf != expected_lf {
-                        eprintln!(
-                            "Error: {} is out of date with gen_dart_protocol. Run `cargo run -p tona-studio-protocol --features dev-tools --bin gen_dart_protocol` to update.",
-                            file_path.display()
-                        );
-                        std::process::exit(1);
-                    }
-                }
-                Err(e) => {
-                    eprintln!(
-                        "Error: Could not read {}: {e}. Run `cargo run -p tona-studio-protocol --features dev-tools --bin gen_dart_protocol` to generate.",
-                        file_path.display()
-                    );
-                    std::process::exit(1);
-                }
+            let existing = fs::read_to_string(&file_path).map_err(|e| {
+                format!(
+                    "Error: Could not read {}: {e}. Run `cargo run -p tona-studio-protocol --features dev-tools --bin gen_dart_protocol` to generate.",
+                    file_path.display()
+                )
+            })?;
+            if normalize_dart_codegen_for_check(&existing)
+                != normalize_dart_codegen_for_check(expected)
+            {
+                return Err(format!(
+                    "Error: {} is out of date with gen_dart_protocol. Run `cargo run -p tona-studio-protocol --features dev-tools --bin gen_dart_protocol` to update.",
+                    file_path.display()
+                ));
             }
         }
         println!("Dart protocol is up to date: {}", target_dir.display());
-        std::process::exit(0);
+        return Ok(());
     }
-
-    fs::create_dir_all(&target_dir).expect("Failed to create protocol directory");
+    fs::create_dir_all(&target_dir)
+        .map_err(|e| format!("Error: Failed to create {}: {e}", target_dir.display()))?;
     for (filename, content) in &generated_files {
         let file_path = target_dir.join(filename);
-        fs::write(&file_path, content).expect("Failed to write generated dart protocol file");
+        fs::write(&file_path, content)
+            .map_err(|e| format!("Error: Failed to write {}: {e}", file_path.display()))?;
         println!("Successfully generated {}", file_path.display());
+    }
+    match std::process::Command::new("dart")
+        .arg("format")
+        .arg(&target_dir)
+        .status()
+    {
+        Ok(status) if status.success() => Ok(()),
+        Ok(status) => Err(format!(
+            "Error: `dart format {}` exited with {status}",
+            target_dir.display()
+        )),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            eprintln!(
+                "Note: `dart` not found on PATH; skipping `dart format` for {}",
+                target_dir.display()
+            );
+            Ok(())
+        }
+        Err(e) => Err(format!("Error: failed to invoke `dart format`: {e}")),
+    }
+}
+
+fn main() {
+    if let Err(err) = run() {
+        eprintln!("{err}");
+        std::process::exit(1);
     }
 }
 
 mod gen_dart_protocol_intents;
 mod gen_dart_protocol_params;
+
+#[cfg(test)]
+mod tests {
+    use super::{generate_dart_files, normalize_dart_codegen_for_check, target_output_dir};
+
+    #[test]
+    fn normalize_accepts_dart_format_wrapping_and_rejects_mutations() -> Result<(), std::io::Error>
+    {
+        let norm = normalize_dart_codegen_for_check;
+        let compact = "// header\r\nfinal class Box { final String? label; const Box({required this.label}); List<String> items() => <String>['a, ) // keep', 'b  c'].map((e) => e).toList(); }\n";
+        let formatted = "// reformatted\nfinal class Box {\n  final String? label;\n  const Box({\n    required this.label,\n  });\n  List<String> items() => <String>[\n    'a, ) // keep',\n    'b  c',\n  ]\n      .map((e) => e)\n      .toList();\n}\n";
+        assert_eq!(norm(formatted), norm(compact));
+        assert_ne!(norm(&formatted.replace("label", "title")), norm(compact));
+        assert_ne!(norm(&formatted.replace("String?", "String")), norm(compact));
+        assert_ne!(norm(&formatted.replace("'b  c'", "'b c'")), norm(compact));
+        assert_ne!(
+            norm(&formatted.replace("'a, ) // keep'", "'a) // keep'")),
+            norm(compact)
+        );
+        let dir = target_output_dir();
+        for (filename, expected) in generate_dart_files() {
+            let on_disk = std::fs::read_to_string(dir.join(filename))?;
+            assert_eq!(
+                norm(&on_disk),
+                norm(&expected),
+                "normalized mismatch in {filename}"
+            );
+        }
+        Ok(())
+    }
+}

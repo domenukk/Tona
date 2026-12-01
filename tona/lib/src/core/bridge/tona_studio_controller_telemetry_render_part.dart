@@ -863,11 +863,13 @@ extension TonaStudioControllerTakeAndPrefsExt on TonaStudioController {
   List<({int bar, int numerator, int denominator})>
   _parseSongMeterChangesLocal() {
     final songIdx = _sourceCode.indexOf('song {');
-    if (songIdx < 0)
+    if (songIdx < 0) {
       return const <({int bar, int numerator, int denominator})>[];
+    }
     final closeIdx = _sourceCode.indexOf('}', songIdx);
-    if (closeIdx <= songIdx)
+    if (closeIdx <= songIdx) {
       return const <({int bar, int numerator, int denominator})>[];
+    }
     final out = <({int bar, int numerator, int denominator})>[];
     for (final line in _sourceCode.substring(songIdx, closeIdx).split('\n')) {
       final trimmed = line.trim();

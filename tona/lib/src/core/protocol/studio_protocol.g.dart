@@ -151,10 +151,18 @@ final class OpId {
   int get hashCode => value.hashCode;
   Object toJson() => value.isValidInt ? value.toInt() : value.toString();
   factory OpId.fromJson(Object? j) {
-    if (j is int) return OpId(BigInt.from(j));
-    if (j is num) return OpId(BigInt.from(j.toInt()));
-    if (j is String) return OpId(BigInt.parse(j));
-    if (j is BigInt) return OpId(j);
+    if (j is int) {
+      return OpId(BigInt.from(j));
+    }
+    if (j is num) {
+      return OpId(BigInt.from(j.toInt()));
+    }
+    if (j is String) {
+      return OpId(BigInt.parse(j));
+    }
+    if (j is BigInt) {
+      return OpId(j);
+    }
     throw FormatException('Invalid OpId: $j');
   }
 }
@@ -239,8 +247,9 @@ sealed class StudioCommand {
       };
     }
     if (json is Map<String, Object?>) {
-      if (json.isEmpty)
+      if (json.isEmpty) {
         throw const FormatException('Empty JSON map for StudioCommand');
+      }
       final tag = json.keys.first;
       final payload = json[tag];
       return switch (tag) {

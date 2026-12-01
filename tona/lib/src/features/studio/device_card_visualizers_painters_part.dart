@@ -113,8 +113,9 @@ class ParametricEqMiniPainter extends CustomPainter {
 
   EqBandShape shapeForBand(int index) {
     final override = bandShapes;
-    if (override != null && index >= 0 && index < override.length)
+    if (override != null && index >= 0 && index < override.length) {
       return override[index];
+    }
     if (index >= 0 && index < bands.length) {
       final b = bands[index], def = EqBandShape.defaultForBand(b.band);
       return b.shape.isNotEmpty

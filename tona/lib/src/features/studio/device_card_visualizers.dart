@@ -27,18 +27,22 @@ Color accentForDeviceType(String deviceType, [String? category]) {
   final n = deviceType.toLowerCase(), c = (category ?? '').toLowerCase();
   if (isTapeReelDeviceType(n)) return TonaReelPalette.yellowfinGold;
   if (isSamplerDeviceType(n)) return const Color(0xFF26C6DA);
-  if (_containsCsv(n, 'saw,poly,synth,wave,fm,osc') || c == 'synth')
+  if (_containsCsv(n, 'saw,poly,synth,wave,fm,osc') || c == 'synth') {
     return AppConstants.accentAmber;
+  }
   if (isEqDeviceType(n)) return const Color(0xFF66BB6A);
   if (isFilterDeviceType(n) || c == 'filter') return AppConstants.accentCyan;
   if (isReverbDeviceType(n)) return AppConstants.accentLavender;
   if (_containsCsv(n, 'delay,echo,tap')) return AppConstants.accentTeal;
-  if (_containsCsv(n, 'chorus,flange,phas,tremolo') || c == 'modulator')
+  if (_containsCsv(n, 'chorus,flange,phas,tremolo') || c == 'modulator') {
     return AppConstants.accentRose;
-  if (isDynamicsDeviceType(n) || c == 'dynamics' || c == 'mastering')
+  }
+  if (isDynamicsDeviceType(n) || c == 'dynamics' || c == 'mastering') {
     return const Color(0xFFFFCA28);
-  if (_containsCsv(n, 'drum,kick,snare,hat') || c == 'drum')
+  }
+  if (_containsCsv(n, 'drum,kick,snare,hat') || c == 'drum') {
     return const Color(0xFFE57373);
+  }
   return AppConstants.accentCyan;
 }
 
@@ -183,8 +187,9 @@ enum EqBandShape {
   static EqBandShape defaultForBand(String rawBand) {
     final norm = rawBand.toLowerCase().trim();
     if (norm.contains('hpf') || norm.contains('lowcut')) return EqBandShape.hpf;
-    if (norm.contains('lpf') || norm.contains('highcut'))
+    if (norm.contains('lpf') || norm.contains('highcut')) {
       return EqBandShape.lpf;
+    }
     if (norm.contains('notch') || norm.contains('bandstop')) {
       return EqBandShape.notch;
     }
@@ -403,9 +408,10 @@ class _DeviceCardMiniVisualizerState extends State<DeviceCardMiniVisualizer> {
         }
       },
       onPanUpdate: (details) {
-        if (kind == 'tape_reel')
+        if (kind == 'tape_reel') {
           _reelScrubPhaseRad +=
               details.delta.dx * 0.085 - details.delta.dy * 0.045;
+        }
         _scrubPair(details, w, 44.0, xParam, yParam, logX: logX);
       },
       onPanEnd: (_) {
@@ -567,207 +573,5 @@ class _DeviceCardMiniVisualizerState extends State<DeviceCardMiniVisualizer> {
     return _buildFxVisualizer();
   }
 
-  Widget _buildTapeReelVisualizer() {
-    final driveP =
-        _findParam(const <String>[
-          'drive',
-          'sat',
-          'warmth',
-          'speed',
-          'mix',
-          'feedback',
-        ]) ??
-        device.params.firstOrNull;
-    final flutterP =
-        _findParam(const <String>[
-          'flutter',
-          'wow',
-          'depth',
-          'age',
-          'rate',
-          'length',
-        ]) ??
-        device.params.elementAtOrNull(1);
-    return _buildVizShell(
-      kind: 'tape_reel',
-      xParam: driveP,
-      yParam: flutterP,
-      builder:
-          (BuildContext context) => CustomPaint(
-            painter: TonaRackReelVisualizerPainter(
-              phaseRadians: computeTonaReelPhaseRadians(
-                beat: _effectiveBeat(),
-                isPlaying: controller.isPlaying,
-                isFrozen: isFrozen,
-                speedMultiplier: (controller.bpm / 120.0).clamp(0.4, 2.5),
-                wowDepth: _norm(flutterP, 0.25),
-                flutterDepth: _norm(flutterP, 0.30),
-              ),
-              scrubPhaseOffset: _reelScrubPhaseRad,
-              isScrubbing: _dragValues.isNotEmpty || _reelScrubPhaseRad != 0.0,
-              driveNorm: _norm(driveP, 0.45),
-              flutterNorm: _norm(flutterP, 0.35),
-              accentColor: _readableAccent(context),
-              isFrozen: isFrozen,
-              isLightMode: _isLight(context),
-            ),
-            child: const SizedBox.expand(),
-          ),
-    );
-  }
-
-  Widget _buildCombSpringVisualizer() {
-    final freqParam =
-        _findParam(const <String>['freq', 'cutoff', 'vowel', 'rate']) ??
-        device.params.firstOrNull;
-    final fbParam =
-        _findParam(const <String>['feedback', 'res', 'depth', 'mix']) ??
-        device.params.elementAtOrNull(1);
-    return _buildVizShell(
-      kind: 'spring',
-      xParam: freqParam,
-      yParam: fbParam,
-      builder:
-          (BuildContext context) => CustomPaint(
-            painter: CombSpringResonatorPainter(
-              freqNorm: _norm(freqParam, 0.48),
-              feedbackNorm: _norm(fbParam, 0.56),
-              phaseRad: _phaseForBeat(_effectiveBeat()),
-              accentColor: _readableAccent(context),
-              isFrozen: isFrozen,
-              isLightMode: _isLight(context),
-            ),
-            child: const SizedBox.expand(),
-          ),
-    );
-  }
-
-  Widget _buildChorusModulationVisualizer() {
-    final rateParam =
-        _findParam(const <String>['rate', 'speed', 'freq', 'div']) ??
-        device.params.firstOrNull;
-    final depthParam =
-        _findParam(const <String>['depth', 'feedback', 'amount']) ??
-        device.params.elementAtOrNull(1);
-    final mixParam =
-        _findParam(const <String>['mix', 'wet', 'width', 'spread']) ??
-        device.params.elementAtOrNull(2);
-    return _buildVizShell(
-      kind: 'modulation',
-      xParam: rateParam,
-      yParam: depthParam ?? mixParam,
-      builder:
-          (BuildContext context) => CustomPaint(
-            painter: StereoChorusModulationPainter(
-              rateNorm: _norm(rateParam, 0.42),
-              depthNorm: _norm(depthParam, 0.56),
-              mixNorm: _norm(mixParam, 0.50),
-              phaseRad: _phaseForBeat(_effectiveBeat()),
-              accentColor: _readableAccent(context),
-              isFrozen: isFrozen,
-              isLightMode: _isLight(context),
-            ),
-            child: const SizedBox.expand(),
-          ),
-    );
-  }
-
-  Widget _buildGravityBounceVisualizer() {
-    final pitchParam =
-        _findParam(const <String>['pitch', 'freq', 'tone', 'tune']) ??
-        device.params.firstOrNull;
-    final decayParam =
-        _findParam(const <String>['decay', 'punch', 'sustain', 'gain']) ??
-        device.params.elementAtOrNull(1);
-    return _buildVizShell(
-      kind: 'bounce',
-      xParam: pitchParam,
-      yParam: decayParam,
-      builder:
-          (BuildContext context) => CustomPaint(
-            painter: GravityBounceExciterPainter(
-              pitchNorm: _norm(pitchParam, 0.42),
-              decayNorm: _norm(decayParam, 0.58),
-              phaseRad: _phaseForBeat(_effectiveBeat()),
-              accentColor: _readableAccent(context),
-              isFrozen: isFrozen,
-              isLightMode: _isLight(context),
-            ),
-            child: const SizedBox.expand(),
-          ),
-    );
-  }
-
-  Widget _buildPolygonArpVisualizer() {
-    final stepsParam =
-        _findParam(const <String>['steps', 'pulses', 'rate', 'voices']) ??
-        device.params.firstOrNull;
-    final spreadParam =
-        _findParam(const <String>['spread', 'octave', 'gate', 'mix']) ??
-        device.params.elementAtOrNull(1);
-    return _buildVizShell(
-      kind: 'polygon_arp',
-      xParam: stepsParam,
-      yParam: spreadParam,
-      builder:
-          (BuildContext context) => CustomPaint(
-            painter: PolygonKeyboardArpPainter(
-              stepsNorm: _norm(stepsParam, 0.50),
-              spreadNorm: _norm(spreadParam, 0.50),
-              phaseRad: _phaseForBeat(_effectiveBeat()),
-              accentColor: _readableAccent(context),
-              isFrozen: isFrozen,
-              isLightMode: _isLight(context),
-            ),
-            child: const SizedBox.expand(),
-          ),
-    );
-  }
-
-  Widget _buildVectorscopeVisualizer() {
-    final widthParam =
-        _findParam(const <String>['width', 'stereo', 'spread', 'rate']) ??
-        device.params.firstOrNull;
-    final panParam =
-        _findParam(const <String>['pan', 'balance', 'depth']) ??
-        device.params.elementAtOrNull(1);
-    return _buildVizShell(
-      kind: 'vectorscope',
-      xParam: widthParam,
-      yParam: panParam,
-      builder: (BuildContext context) {
-        final tele = controller.telemetryNotifier.value;
-        final lSamples =
-            tele.scopeSamplesL.isNotEmpty
-                ? tele.scopeSamplesL
-                : (tele.scopeSamples.isNotEmpty
-                    ? tele.scopeSamples
-                    : (controller.telemetry.scopeSamplesL.isNotEmpty
-                        ? controller.telemetry.scopeSamplesL
-                        : controller.telemetry.scopeSamples));
-        final rSamples =
-            tele.scopeSamplesR.isNotEmpty
-                ? tele.scopeSamplesR
-                : (tele.scopeSamples.isNotEmpty
-                    ? tele.scopeSamples
-                    : (controller.telemetry.scopeSamplesR.isNotEmpty
-                        ? controller.telemetry.scopeSamplesR
-                        : controller.telemetry.scopeSamples));
-        return CustomPaint(
-          painter: StereoVectorscopePainter(
-            scopeSamplesL: lSamples,
-            scopeSamplesR: rSamples,
-            phaseCorrelation: tele.phaseCorrelation,
-            primaryNorm: _norm(widthParam, 0.5),
-            secondaryNorm: _norm(panParam, 0.5),
-            accentColor: _readableAccent(context),
-            isLightMode: _isLight(context),
-          ),
-          child: const SizedBox.expand(),
-        );
-      },
-    );
-  }
-
-  void _updateVisualizerState(VoidCallback fn) => setState(fn);
+  void _updateVizState(VoidCallback fn) => setState(fn);
 }

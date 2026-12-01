@@ -1,7 +1,16 @@
-part of 'm40_8c_cross_track_seams_test.dart';
+import 'dart:async';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tona/src/core/bridge/studio_bridge_web.dart';
+import 'package:tona/src/core/bridge/tona_rust_bridge.dart';
+import 'package:tona/src/core/bridge/web_audio/web_audio_driver.dart';
 
 /// Builds a deterministic 16-bit mono RIFF/WAVE binary payload.
-Uint8List _buildPcm16MonoWav({
+Uint8List buildPcm16MonoWav({
   int sampleRate = 44100,
   required int frames,
   int amplitude = 18000,
@@ -37,7 +46,7 @@ Uint8List _buildPcm16MonoWav({
 }
 
 /// Builds a valid Format-0 Standard MIDI File (`.mid`) with C4 -> E4 -> G4 notes.
-Uint8List _buildMinimalSmfBytes() {
+Uint8List buildMinimalSmfBytes() {
   const trackEvents = <int>[
     // Delta=0, NoteOn ch0 C4 (60) vel=100
     0x00, 0x90, 0x3C, 0x64,
@@ -67,7 +76,7 @@ Uint8List _buildMinimalSmfBytes() {
 
 /// Minimal valid self-contained WebAssembly DSP module exporting `memory`, `process`,
 /// `init`, and `set_param`.
-Uint8List _buildValidWasmPluginBytes() => Uint8List.fromList(const <int>[
+Uint8List buildValidWasmPluginBytes() => Uint8List.fromList(const <int>[
   0x00,
   0x61,
   0x73,
@@ -162,12 +171,12 @@ Uint8List _buildValidWasmPluginBytes() => Uint8List.fromList(const <int>[
   0x0B,
 ]);
 
-typedef _RecordedInputRoutingCall =
+typedef RecordedInputRoutingCall =
     ({int channelCount, String inputRoute, String trackRoutesJson});
 
-final class _ProbeWebAudioDriver extends WebAudioDriver {
-  final List<_RecordedInputRoutingCall> routingCalls =
-      <_RecordedInputRoutingCall>[];
+final class ProbeWebAudioDriver extends WebAudioDriver {
+  final List<RecordedInputRoutingCall> routingCalls =
+      <RecordedInputRoutingCall>[];
   final Map<String, Uint8List> sampleBytes = <String, Uint8List>{};
 
   @override
@@ -226,8 +235,8 @@ final class _ProbeWebAudioDriver extends WebAudioDriver {
   List<int>? getSampleWavBytes(String sampleName) => sampleBytes[sampleName];
 }
 
-final class _InMemoryWorkerTransport implements WebWorkerTransport {
-  _InMemoryWorkerTransport({required this.onCommand});
+final class InMemoryWorkerTransport implements WebWorkerTransport {
+  InMemoryWorkerTransport({required this.onCommand});
 
   final Map<String, Object?> Function(Map<String, Object?> request) onCommand;
   final StreamController<Object?> _incoming =
@@ -289,7 +298,7 @@ final class _InMemoryWorkerTransport implements WebWorkerTransport {
   }
 }
 
-TonaStudioController _makeNativeController({
+TonaStudioController makeNativeController({
   required Directory storageDir,
   String? script,
   WebAudioDriver? audioDriver,
@@ -297,7 +306,7 @@ TonaStudioController _makeNativeController({
   final bridge = TonaRustBridge.open(storageDirPath: storageDir.path);
   final controller = TonaStudioController(
     bridge: bridge,
-    webAudioDriver: audioDriver ?? _ProbeWebAudioDriver(),
+    webAudioDriver: audioDriver ?? ProbeWebAudioDriver(),
   );
   if (script != null) {
     controller.loadScript(script);
@@ -305,16 +314,16 @@ TonaStudioController _makeNativeController({
   return controller;
 }
 
-TonaStudioController _makeWebWorkerController({
+TonaStudioController makeWebWorkerController({
   required StudioBridgeWeb webBridge,
   WebAudioDriver? audioDriver,
 }) => TonaStudioController(
   bridge: TonaRustBridge.open(explicitLibraryPath: 'nonexistent_web_only.so'),
   webBridge: webBridge,
-  webAudioDriver: audioDriver ?? _ProbeWebAudioDriver(),
+  webAudioDriver: audioDriver ?? ProbeWebAudioDriver(),
 );
 
-void _setViewport(WidgetTester tester, Size size) {
+void setViewport(WidgetTester tester, Size size) {
   tester.view.devicePixelRatio = 1.0;
   tester.view.physicalSize = size;
   addTearDown(() {

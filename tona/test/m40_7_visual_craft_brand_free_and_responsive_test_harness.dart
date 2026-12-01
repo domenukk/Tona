@@ -1,4 +1,10 @@
-part of 'm40_7_visual_craft_brand_free_and_responsive_test.dart';
+import 'dart:io';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tona/src/core/bridge/tona_rust_bridge.dart';
+import 'package:tona/src/features/editor/tona_code_editor_panel.dart';
 
 const List<String> _kBannedUiTrademarks = <String>[
   'op-1',
@@ -76,13 +82,13 @@ song {
 }
 ''';
 
-double _contrastRatio(Color a, Color b) {
+double contrastRatio(Color a, Color b) {
   final l1 = a.computeLuminance();
   final l2 = b.computeLuminance();
   return (math.max(l1, l2) + 0.05) / (math.min(l1, l2) + 0.05);
 }
 
-void _expectCleanText(String text, {required String contextLabel}) {
+void expectCleanText(String text, {required String contextLabel}) {
   final lower = text.toLowerCase();
   for (final brand in _kBannedUiTrademarks) {
     expect(
@@ -100,7 +106,7 @@ void _expectCleanText(String text, {required String contextLabel}) {
   }
 }
 
-void _assertAllVisibleTextsClean(WidgetTester tester, String surfaceLabel) {
+void assertAllVisibleTextsClean(WidgetTester tester, String surfaceLabel) {
   for (final element in find.byType(Text).evaluate()) {
     final textWidget = element.widget as Text;
     final raw = textWidget.data ?? textWidget.textSpan?.toPlainText() ?? '';
@@ -115,17 +121,17 @@ void _assertAllVisibleTextsClean(WidgetTester tester, String surfaceLabel) {
       return true;
     });
     if (insideCodeEditor) continue;
-    _expectCleanText(raw, contextLabel: '$surfaceLabel Text');
+    expectCleanText(raw, contextLabel: '$surfaceLabel Text');
   }
 }
 
-Future<void> _settleUi(WidgetTester tester) async {
+Future<void> settleUi(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 360));
   await tester.pump(const Duration(milliseconds: 60));
 }
 
-Future<void> _configureViewport(WidgetTester tester, Size size) async {
+Future<void> configureViewport(WidgetTester tester, Size size) async {
   await tester.binding.setSurfaceSize(size);
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
@@ -136,7 +142,7 @@ Future<void> _configureViewport(WidgetTester tester, Size size) async {
   });
 }
 
-Future<TonaStudioController> _createController(
+Future<TonaStudioController> createController(
   String tag, {
   String script = _kM407Script,
 }) async {
@@ -160,14 +166,14 @@ Future<TonaStudioController> _createController(
   return controller;
 }
 
-BoxDecoration? _boxDecorationOf(WidgetTester tester, Key key) {
+BoxDecoration? boxDecorationOf(WidgetTester tester, Key key) {
   final finder = find.byKey(key);
   expect(finder, findsOneWidget, reason: 'Expected Container with key $key');
   final container = tester.widget<Container>(finder);
   return container.decoration as BoxDecoration?;
 }
 
-bool _isBorderless(BoxDecoration? deco) {
+bool isBorderless(BoxDecoration? deco) {
   if (deco == null || deco.border == null) return true;
   final border = deco.border;
   if (border is Border) {

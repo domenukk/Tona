@@ -652,11 +652,18 @@ final class StateDelta {
       'rev': rev.toJson(),
       'changed_slices': changedSlices.map((s) => s.toJson()).toList(),
     };
-    if (lastAppliedClientSeq != null)
+    if (lastAppliedClientSeq != null) {
       map['last_applied_client_seq'] = lastAppliedClientSeq!.toJson();
-    if (opId != null) map['op_id'] = opId!.toJson();
-    if (description != null) map['description'] = description;
-    if (patch != null) map['patch'] = patch;
+    }
+    if (opId != null) {
+      map['op_id'] = opId!.toJson();
+    }
+    if (description != null) {
+      map['description'] = description;
+    }
+    if (patch != null) {
+      map['patch'] = patch;
+    }
     return map;
   }
 

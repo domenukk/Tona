@@ -227,7 +227,21 @@ pub fn spawn_instrument_in_script(
     } else {
         sanitized
     };
-    let drum_or_rack_ctor = resolve_drum_or_rack_constructor(module_type);
+    let is_generic_drum_module = matches!(
+        module_type
+            .trim()
+            .chars()
+            .filter(char::is_ascii_alphanumeric)
+            .map(|c| c.to_ascii_lowercase())
+            .collect::<String>()
+            .as_str(),
+        "drum" | "drummachine" | "drumsynth"
+    );
+    let drum_or_rack_ctor = if is_generic_drum_module {
+        None
+    } else {
+        resolve_drum_or_rack_constructor(module_type)
+    };
     let canonical = module_params::canonical_module_name(module_type).unwrap_or_else(|err| {
         tracing::debug!(module_type = %module_type, error = %err, "Using resolve_canonical_module fallback");
         resolve_canonical_module(module_type)

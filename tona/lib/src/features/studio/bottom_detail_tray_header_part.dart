@@ -1,6 +1,164 @@
 part of 'bottom_detail_tray.dart';
 
-extension _BottomDetailTrayTabsExt on BottomDetailTrayState {
+extension _BottomDetailTrayHeaderPart on BottomDetailTrayState {
+  Widget _buildResizeHandle(StudioThemeData theme) => Listener(
+    onPointerDown: (PointerDownEvent event) {
+      _dragStartY = event.position.dy;
+      _dragStartHeight = _height;
+    },
+    child: GestureDetector(
+      key: BottomDetailTrayKeys.resizeHandle,
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragStart: (DragStartDetails details) {
+        if (_dragStartY == 0.0) {
+          _dragStartY = details.globalPosition.dy;
+          _dragStartHeight = _height;
+        }
+      },
+      onVerticalDragUpdate:
+          (DragUpdateDetails details) => _updateHeight(
+            _dragStartHeight + (_dragStartY - details.globalPosition.dy),
+          ),
+      onVerticalDragEnd: (DragEndDetails _) => _dragStartY = 0.0,
+      onVerticalDragCancel: () => _dragStartY = 0.0,
+      onDoubleTap: () => _updateHeight(widget.defaultHeight),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.resizeUpDown,
+        child: Container(
+          height: 5.0,
+          width: double.infinity,
+          color: Colors.transparent,
+          alignment: Alignment.center,
+          child: Container(
+            key: const Key('bottom_detail_resize_grip_pill'),
+            width: 32.0,
+            height: 3.5,
+            decoration: BoxDecoration(
+              color: theme.interactiveSurface,
+              borderRadius: BorderRadius.circular(1.75),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _buildHeaderBar(StudioThemeData theme) => LayoutBuilder(
+    builder: (BuildContext context, BoxConstraints constraints) {
+      final isCompactHeader = constraints.maxWidth < 960.0;
+      final showInlineDetailTabs = constraints.maxWidth >= 680.0;
+      return Container(
+        height: widget.isShellEmbedded ? 28.0 : 22.0,
+        padding: EdgeInsets.symmetric(horizontal: isCompactHeader ? 6.0 : 8.0),
+        decoration: BoxDecoration(
+          color: theme.card,
+          border: Border(bottom: BorderSide(color: theme.divider, width: 0.8)),
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(right: 8.0),
+                child: _buildTabPills(
+                  compact: isCompactHeader,
+                  showInlineDetailTabs: showInlineDetailTabs,
+                ),
+              ),
+            ),
+            SizedBox(width: isCompactHeader ? 4.0 : 8.0),
+            _buildActiveContextPill(compact: isCompactHeader),
+            const SizedBox(width: 6.0),
+            if (widget.isShellEmbedded)
+              Tooltip(
+                message: 'Hide Editor',
+                child: TonaZeroLatencyTap.ink(
+                  gestureKey: BottomDetailTrayKeys.collapseBtn,
+                  onTap: () {
+                    widget.controller.dockingEngine.toggleBottomCollapsed();
+                    widget.controller.notifyStudioChanged();
+                  },
+                  borderRadius: BorderRadius.circular(5.0),
+                  child: SizedBox(
+                    width: 24.0,
+                    height: 22.0,
+                    child: Center(
+                      child: TonaSvgIcon(
+                        TonaIcon.chevronDown,
+                        size: 11.0,
+                        color: theme.secondaryText,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else
+              _buildCollapseButton(),
+          ],
+        ),
+      );
+    },
+  );
+
+  Widget _buildTabPills({
+    bool compact = false,
+    bool showInlineDetailTabs = true,
+  }) {
+    Widget patternSubPills() => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        _buildInlinePatternSubPill(
+          key: BottomDetailTrayKeys.patternSubModePianoRoll,
+          workbenchKey: const Key('workbench_tab_piano_roll'),
+          studioKey: const Key('studio_tab_pianoRoll'),
+          label: 'Notes',
+          mode: PatternSubMode.pianoRoll,
+          compact: compact,
+        ),
+        _buildInlinePatternSubPill(
+          key: BottomDetailTrayKeys.patternSubModeDrumMatrix,
+          workbenchKey: const Key('workbench_tab_drum_matrix'),
+          studioKey: const Key('studio_tab_drumMatrix'),
+          label: 'Drums',
+          mode: PatternSubMode.drumMatrix,
+          compact: compact,
+        ),
+      ],
+    );
+    if (widget.isShellEmbedded) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          _buildCanonicalTabButton(BottomDetailTab.devices, compact: compact),
+          patternSubPills(),
+          if (showInlineDetailTabs) ...<Widget>[
+            _buildCanonicalTabButton(BottomDetailTab.audio, compact: compact),
+            if (_auxiliaryWorkbenchTab == null &&
+                _activeTab == BottomDetailTab.video)
+              _buildCanonicalTabButton(BottomDetailTab.video, compact: compact),
+            if (_auxiliaryWorkbenchTab == null &&
+                _activeTab == BottomDetailTab.automation)
+              _buildCanonicalTabButton(
+                BottomDetailTab.automation,
+                compact: compact,
+              ),
+            _buildShellAuxiliaryMoreMenuButton(compact: compact),
+          ] else
+            _buildShellMoreMenuButton(compact: compact),
+        ],
+      );
+    }
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (final BottomDetailTab tab in BottomDetailTab.values) ...<Widget>[
+          _buildCanonicalTabButton(tab, compact: compact),
+          if (tab == BottomDetailTab.pattern) patternSubPills(),
+        ],
+      ],
+    );
+  }
+
   Widget _buildShellAuxiliaryMoreMenuButton({bool compact = false}) {
     final studioTheme = _effectiveTrayTheme(context);
     final isLightMode = _isTrayLightTheme(studioTheme);

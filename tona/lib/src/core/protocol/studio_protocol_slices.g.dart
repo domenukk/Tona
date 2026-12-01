@@ -9,8 +9,9 @@ sealed class StudioSlice {
   const StudioSlice(this.sliceVersion);
   Map<String, Object?> toJson();
   static StudioSlice fromJson(Map<String, Object?> json) {
-    if (json.isEmpty)
+    if (json.isEmpty) {
       throw const FormatException('Empty JSON map for StudioSlice');
+    }
     final tag = json.keys.first;
     final payload = json[tag] as Map<String, Object?>;
     return switch (tag) {

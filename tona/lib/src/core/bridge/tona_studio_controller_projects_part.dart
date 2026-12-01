@@ -341,8 +341,9 @@ extension TonaStudioControllerProjectsExt on TonaStudioController {
             collab.setSessionTitle(remoteTitle);
           }
           if (_activePresetName.trim().toLowerCase() ==
-              remoteTitle.toLowerCase())
+              remoteTitle.toLowerCase()) {
             _activePresetName = '';
+          }
         }
       }
       _mergeBridgeProjectsList(resp['projects']);
