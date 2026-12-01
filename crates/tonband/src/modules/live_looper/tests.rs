@@ -563,13 +563,16 @@ fn test_embedded_two_overdub_layers_and_two_step_undo_redo() {
 
 #[test]
 fn activate_at_44100_does_not_reallocate_std_buffers_during_process() {
-    const SR_44100: f64 = 44_100.0;
+    use crate::graph::{AudioBufferPool, DataBatch, DataValue, GraphNode, ProcessContext};
+
+    const SR_44100_F64: f64 = 44_100.0;
+    const SR_44100_F32: f32 = 44_100.0;
     const EXPECTED_STD_CAP: usize = 44_100 * 2 * 10;
     const FRAMES: usize = 256;
     const CHANNELS: usize = 2;
 
     let mut looper = LiveLooperNode::new_with_pool(false);
-    looper.activate_impl(SR_44100, FRAMES);
+    looper.activate_impl(SR_44100_F64, FRAMES);
     assert_eq!(looper.base_buffer.len(), EXPECTED_STD_CAP);
     assert_eq!(looper.redo_buffer.len(), EXPECTED_STD_CAP);
     let base_ptr = looper.base_buffer.as_ptr();
@@ -582,8 +585,7 @@ fn activate_at_44100_does_not_reallocate_std_buffers_during_process() {
         .collect();
 
     let mut pool = AudioBufferPool::new();
-    let transport = Transport::new(120.0);
-    let ctx = ProcessContext::new(SR_44100, CHANNELS, &transport);
+    let ctx = ProcessContext::new(SR_44100_F32, CHANNELS, 0);
     let in_buf = pool.get_audio_buffer_zeroed(FRAMES, CHANNELS);
     let out = looper.process_buffer(
         DataBatch::new(vec![
