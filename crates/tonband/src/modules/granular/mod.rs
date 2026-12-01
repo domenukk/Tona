@@ -446,7 +446,6 @@ impl GranularNode {
     }
 
     fn spawn_grain_within_limit(&mut self, params: GrainSpawnParams<'_>) {
-        const MAX_PHASE_LOCK_SPRAY_PCT: f32 = 0.02;
         let limit = params.grain_limit.min(self.grains.len());
         let Some(free_idx) = self.grains[..limit].iter().position(|g| !g.active) else {
             return;
@@ -486,10 +485,7 @@ impl GranularNode {
         } else {
             final_pos_pct * (params.sample_len - 1.0).max(0.0)
         };
-        let init_pos_frames = if !is_reverse
-            && params.spray_pct <= MAX_PHASE_LOCK_SPRAY_PCT
-            && !params.sample_data.is_empty()
-        {
+        let init_pos_frames = if !is_reverse && !params.sample_data.is_empty() {
             align_forward_grain_phase(
                 &self.grains[..limit],
                 params.sample_data,

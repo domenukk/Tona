@@ -28,7 +28,6 @@ The Universal Sequencer node manages multiple tracks of MIDI events and automati
 - **quantize_grid**: Quantize Grid Selection
 
 ## Inputs
-
 - **`midi_in`**: MIDI Input for Recording/Thru
 - **`recording_in`**: Live Print Recording State from Timeline
 - **`pattern`**: Pattern Index Modulation
@@ -58,7 +57,6 @@ The Universal Sequencer node manages multiple tracks of MIDI events and automati
 - **`length_in_15`**: Length Override for Track 15.
 
 ## Outputs
-
 - **`midi_out_0`**: MIDI output Track 0
 - **`midi_out_1`**: MIDI output Track 1
 - **`midi_out_2`**: MIDI output Track 2
@@ -141,3 +139,4 @@ The Universal Sequencer node manages multiple tracks of MIDI events and automati
 - **`midi_synth_5`**: Legacy alias for midi_out_13
 - **`midi_synth_6`**: Legacy alias for midi_out_14
 - **`midi_synth_7`**: Legacy alias for midi_out_15
+

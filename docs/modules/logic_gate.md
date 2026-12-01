@@ -27,7 +27,6 @@ When `ratchet_count > 1`, a trigger on `gate_a` launches a sub-pulse burst of $N
 - **`Decelerate`** (2): Exponentially decelerating burst with increasing inter-pulse intervals.
 
 ## Inputs
-
 - **`gate_a`**: Gate/Audio Input A (threshold = 0.5V)
 - **`gate_b`**: Gate/Audio Input B (threshold = 0.5V)
 - **`mode`**: Logic mode (0..8)
@@ -36,7 +35,7 @@ When `ratchet_count > 1`, a trigger on `gate_a` launches a sub-pulse burst of $N
 - **`ratchet_curve`**: Ratchet timing curve: 0=Linear, 1=Accelerate, 2=Decelerate
 
 ## Outputs
-
 - **`out`**: Main logic or ratchet processed audio/gate output
 - **`ratchet`**: Dedicated ratchet pulse burst output
 - **`inverted`**: Inverted logic output (1.0 - out)
+

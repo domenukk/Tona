@@ -9,7 +9,6 @@ Hysteresis-based Noise Gate to silence background noise.
 - **Release**: Controls how long the gate stays open after the signal drops below the Close threshold.
 
 ## Inputs
-
 - **`in`**: Audio Input
 - **`sidechain`**: Sidechain Key Input
 - **`threshold`**: Threshold (dB)
@@ -18,5 +17,5 @@ Hysteresis-based Noise Gate to silence background noise.
 - **`release`**: Release (ms)
 
 ## Outputs
-
 - **`out`**: Audio Output
+

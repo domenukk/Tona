@@ -116,13 +116,11 @@ HttpTransport = Callable[
 class CriticBackend(Protocol):
     workdir: Path
 
-    def resolve_model(self) -> str:
-        ...
+    def resolve_model(self) -> str: ...
 
     def ask(
         self, parts: Sequence[sc.Part], schema: JsonObject, label: str
-    ) -> JsonObject:
-        ...
+    ) -> JsonObject: ...
 
 
 def urllib_transport(

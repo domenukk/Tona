@@ -459,6 +459,7 @@ fn test_hot_swap_sample_rate_rescales_transport_and_polysynth_and_preserves_loop
 
     // LiveLooper preserves recorded audio across activate() sample-rate hot-swap!
     let mut looper = LiveLooperNode::new();
+    looper.activate(48_000.0, 256);
     looper.loop_length = 128;
     looper.base_buffer[..256].fill(0.42);
     looper.layers[0][..256].fill(0.15);

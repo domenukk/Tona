@@ -16,13 +16,11 @@ The Amplifier module provides high-quality gain and panoramic control (panning) 
 - **Pan**: Control voltage input for stereo position.
 
 ## Inputs
-
 - **`in_signal`**: Audio input signal.
 - **`gain`**: Gain modulation (multiplier).
 - **`pan`**: Pan modulation (-1 to 1).
 
 ## Outputs
-
 - **`out`**: Processed stereo audio output.
 
 ## Parameters

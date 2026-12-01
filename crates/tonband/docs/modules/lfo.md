@@ -6,7 +6,6 @@ Generates slow-moving waves to modulate other parameters.
 - **Amount**: Strength of the modulation.
 
 ## Inputs
-
 - **`rate`**: LFO Rate Hz
 - **`depth`**: LFO Depth
 - **`shape`**: LFO Shape
@@ -14,5 +13,5 @@ Generates slow-moving waves to modulate other parameters.
 - **`division`**: LFO Beat Division
 
 ## Outputs
-
 - **`out`**: LFO Out
+

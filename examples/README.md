@@ -98,6 +98,20 @@ cargo run --release -p tonalang --bin tona-fmt -- --check examples/*.tona
 | [`gothic_cathedral_bells_soundscape.tona`](./gothic_cathedral_bells_soundscape.tona) | Bell Soundscape   | 96  | D3 lydian   | Inharmonic FM/modal church bell partials, bourdon strikes, and long cathedral reverb tails          |
 | [`rocket_takeoff_ambient_odyssey.tona`](./rocket_takeoff_ambient_odyssey.tona)       | Space Ambient     | 84  | D3 lydian   | Filtered noise/sub acoustic liftoff sequence resolving into a weightless D-Lydian space drift       |
 
+### Shared Instrument Racks & Pattern Libraries (`examples/lib/*.tona`)
+
+| File                                                                               | Parent Composition                                                                   | Contents                                                                              |
+| :--------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| [`lib/don_don_donki_patterns.tona`](./lib/don_don_donki_patterns.tona)             | [`don_don_donki_miracle_shopping.tona`](./don_don_donki_miracle_shopping.tona)       | Reusable drum, Latin percussion, and melodic patterns                                 |
+| [`lib/don_don_donki_rack.tona`](./lib/don_don_donki_rack.tona)                     | [`don_don_donki_miracle_shopping.tona`](./don_don_donki_miracle_shopping.tona)       | Channel strips, SFZ band instruments, SVS vocal voices, shared buses, and routing     |
+| [`lib/every_heartbeat_rack.tona`](./lib/every_heartbeat_rack.tona)                 | [`every_heartbeat_tonight_eurodance.tona`](./every_heartbeat_tonight_eurodance.tona) | Light studio master, plate ambience, and multi-voice Eurodance instrument palette     |
+| [`lib/flume_flutter_rack.tona`](./lib/flume_flutter_rack.tona)                     | [`flume_flutter_techno.tona`](./flume_flutter_techno.tona)                           | Linear `MasterBus`, granular synths, vocal samplers, and routing                      |
+| [`lib/fractured_halo_rack.tona`](./lib/fractured_halo_rack.tona)                   | [`fractured_halo_breakbeat.tona`](./fractured_halo_breakbeat.tona)                   | Breakbeat instrument rack, FX chains, and LFO modulation routing                      |
+| [`lib/obsidian_reactor_rack.tona`](./lib/obsidian_reactor_rack.tona)               | [`obsidian_reactor.tona`](./obsidian_reactor.tona)                                   | Industrial percussion, diode-ladder bass, modulators, FX buses, and mastering routing |
+| [`lib/schlager_happy_birthday_rack.tona`](./lib/schlager_happy_birthday_rack.tona) | [`schlager_happy_birthday.tona`](./schlager_happy_birthday.tona)                     | Clean light master, sung vocal/choir voices, and Popschlager instrument palette       |
+| [`lib/vitalic_stamina_rack.tona`](./lib/vitalic_stamina_rack.tona)                 | [`vitalic_stamina_2012.tona`](./vitalic_stamina_2012.tona)                           | French-electro drum engine, vocoder voices, shared buses, and routing                 |
+| [`lib/wab_reactor_rack.tona`](./lib/wab_reactor_rack.tona)                         | [`wab_reactor_dubstep.tona`](./wab_reactor_dubstep.tona)                             | Heavy dubstep drum kit, 3-layer 200 Hz snare, wobble synths, and mastering routing    |
+
 ---
 
 ## 2. Modular 11-Movement Suite (`examples/prometheus_lattice/`)

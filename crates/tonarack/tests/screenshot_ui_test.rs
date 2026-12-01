@@ -162,6 +162,10 @@ impl Default for TestState {
 #[test]
 #[cfg(not(target_os = "macos"))]
 fn test_ui_screenshot_capture() {
+    if std::env::var_os("DISPLAY").is_none_or(|val| val.is_empty()) {
+        println!("Skipping UI screenshot capture test because DISPLAY is unset");
+        return;
+    }
     let default_wav = screenshot_ui::default_audio_wav_path();
     // SAFETY: Setting env vars for X11 compatibility is safe in this test context before app initialization
     unsafe {

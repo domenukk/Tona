@@ -12,11 +12,9 @@ The Visualizer node acts as a tap on an audio signal. It copies the audio data i
 - **Zero-latency Passthrough**: Does not introduce any delay or coloration to the signal.
 
 ## Inputs
-
 - **`in`**: Audio input for visualization.
 
 ## Outputs
-
 - **`out`**: Passthrough audio output.
 
 ## Parameters

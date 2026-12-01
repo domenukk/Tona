@@ -74,14 +74,26 @@ fn verify_output_node_strict_routing() {
         "Should produce sound when master output is set"
     );
 
-    // 6. Unset Master Output
+    // 6. Unset Master Output (arms the ~2 ms raised-cosine declick fadeout: 88 frames at 44.1 kHz).
     tx.send(AudioCommand::SetMasterOutput(None)).unwrap();
 
-    // 7. Verify Silence Again
+    // 7. First 64-frame stereo block sits inside the 88-frame declick fadeout and must decay.
+    state.process(&mut output_buf, None, &rx);
+    let fade_start_amp = output_buf[0].abs().max(output_buf[1].abs());
+    let fade_end_amp = output_buf[output_buf.len() - 2]
+        .abs()
+        .max(output_buf[output_buf.len() - 1].abs());
+    assert!(
+        fade_start_amp > 0.0 && fade_end_amp < fade_start_amp,
+        "Expected master disconnect declick fadeout to decay smoothly (start={fade_start_amp}, end={fade_end_amp})"
+    );
+
+    // 8. Drain the remaining 24 frames of the ~2 ms declick fadeout, then verify strict silence.
+    state.process(&mut output_buf, None, &rx);
     state.process(&mut output_buf, None, &rx);
     let max_amp_silence_2 = output_buf.iter().fold(0.0f32, |a, &b| a.max(b.abs()));
     assert_eq!(
         max_amp_silence_2, 0.0,
-        "Should be silent when master output is unset"
+        "Should be silent once master disconnect declick fadeout finishes"
     );
 }

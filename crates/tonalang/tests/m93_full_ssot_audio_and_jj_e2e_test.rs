@@ -635,7 +635,7 @@ fn test_m97_structured_xy_morph_video_stage_retroactive_midi_and_presets_clean()
     let code_after_stage = stage_resp["code"].as_str().expect("code string");
     assert!(
         code_after_stage.contains(
-            "stage = VideoOut(scene: #neon_tunnel, spectrum_mode: #horizon_bars, scope_mode: #lissajous, color_theme: #cyberpunk, mirror_mode: #quad, bloom: 0.68, strobe: 0.12)"
+            "stage = VideoOut(\n    scene: #neon_tunnel,\n    spectrum_mode: #horizon_bars,\n    scope_mode: #lissajous,\n    color_theme: #cyberpunk,\n    mirror_mode: #quad,\n    bloom: 0.68,\n    strobe: 0.12,\n)"
         ),
         "Expected VideoOut declaration in code, got:\n{code_after_stage}"
     );
@@ -854,9 +854,7 @@ fn test_m97_sample_chop_domain_events_ffi_e2e() {
     // calls continued one per line past 100 characters, and steps grouped in fours.
     assert!(
         code_after_params.contains(
-            "amen_chop = Sample(\"amen_break_168bpm.wav\")\n    .slice(8, start: 0.1, end: 0.9, pitch: 3)\n    .bpf(3.8khz, res: 0.5)"
-        ) || code_after_params.contains(
-            "amen_chop = Sample(\"amen_break_168bpm.wav\").slice(8, start: 0.1, end: 0.9, pitch: 3).bpf(3.8khz, res: 0.5)"
+            "amen_chop = Sample(\"amen_break_168bpm.wav\")\n    .slice(\n        8,\n        start: 0.1,\n        end: 0.9,\n        pitch: 3,\n    )\n    .bpf(3.8khz, res: 0.5)"
         ),
         "Expected updated Sample declaration in code, got:\n{code_after_params}"
     );

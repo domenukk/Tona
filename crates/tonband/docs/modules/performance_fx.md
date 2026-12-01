@@ -25,7 +25,6 @@ Performance Fx module documentation.
 - **stutter_div**: Select stutter length (1/4, 1/8, 1/16, 1/32).
 
 ## Inputs
-
 - **`in`**: Audio Input
 - **`stutter`**: Stutter Toggle (0/1)
 - **`tape_stop`**: Tape Stop Toggle (0/1)
@@ -39,5 +38,5 @@ Performance Fx module documentation.
 - **`mix`**: Wet/Dry Mix (0.0 - 1.0)
 
 ## Outputs
-
 - **`out`**: FX Output
+

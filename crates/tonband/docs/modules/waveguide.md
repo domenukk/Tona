@@ -16,7 +16,6 @@ It simulates a plucked string or a resonating tube using a delay line with feedb
 Excite the waveguide with a short burst of noise or a pulse into the `in` port. For a classic Karplus-Strong sound, use a very short (1-10ms) noise burst.
 
 ## Inputs
-
 - **`in`**: Excitation Input
 - **`midi`**: MIDI
 - **`freq`**: Fundamental Frequency
@@ -31,5 +30,5 @@ Excite the waveguide with a short burst of noise or a pulse into the `in` port. 
 - **`tone`**: Tone (HF Content)
 
 ## Outputs
-
 - **`out`**: Mono/Stereo Output
+

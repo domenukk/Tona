@@ -32,6 +32,10 @@ const BAR_BEAT_EPSILON: f64 = 1e-4;
 const BAR_LINE_TOLERANCE: f64 = 1e-3;
 /// Minimum allowed beats per bar (`1/16` time signature).
 const MIN_BEATS_PER_BAR: f64 = 0.25;
+/// Named argument key attaching a parser-validated lyric line to a `.play(...)` call.
+pub(crate) const LYRIC_ARG_KEY: &str = "lyric";
+/// Named argument key attaching a lyric line whose `Voice`/count validation was deferred to import resolution.
+pub(crate) const DEFERRED_LYRIC_ARG_KEY: &str = "__lyric_line";
 
 impl Parser {
     /// Returns true if the next tokens begin a `harmony [...]` statement (SPEC §7).
@@ -67,6 +71,44 @@ impl Parser {
             }
             Expression::MethodCall { object, .. } => self.is_voice_track_expr(object),
             _ => false,
+        }
+    }
+
+    /// Returns true if `expr` roots at a name that may resolve to a `Voice` via an unresolved `use` import.
+    #[must_use]
+    pub(crate) fn is_unresolved_imported_track_expr(&self, expr: &Expression) -> bool {
+        if !self.has_imports {
+            return false;
+        }
+        match expr {
+            Expression::Identifier { name, .. } => {
+                !self.voice_tracks.contains(name.as_str())
+                    && !self.known_non_voice_tracks.contains(name.as_str())
+            }
+            Expression::FunctionCall { callee, .. } => {
+                !callee.eq_ignore_ascii_case("Voice")
+                    && !self.voice_tracks.contains(callee.as_str())
+                    && !self.known_non_voice_tracks.contains(callee.as_str())
+                    && !crate::audio_engine_bridge::module_registry().is_registered(
+                        &crate::audio_engine_bridge::resolve_canonical_module(callee),
+                    )
+            }
+            Expression::MethodCall { object, .. } => self.is_unresolved_imported_track_expr(object),
+            _ => false,
+        }
+    }
+
+    /// Records whether a locally bound identifier is a `Voice`, a known non-`Voice`, or deferred to import resolution.
+    pub(crate) fn record_track_voice_classification(&mut self, name: &str, expr: &Expression) {
+        if self.is_voice_track_expr(expr) {
+            self.voice_tracks.insert(name.to_string());
+            self.known_non_voice_tracks.remove(name);
+        } else if self.is_unresolved_imported_track_expr(expr) {
+            self.voice_tracks.remove(name);
+            self.known_non_voice_tracks.remove(name);
+        } else {
+            self.voice_tracks.remove(name);
+            self.known_non_voice_tracks.insert(name.to_string());
         }
     }
 
@@ -179,8 +221,9 @@ impl Parser {
         };
 
         let is_voice = self.is_voice_track_expr(target_expr);
+        let defer_to_evaluator = !is_voice && self.is_unresolved_imported_track_expr(target_expr);
 
-        if !is_voice {
+        if !is_voice && !defer_to_evaluator {
             let mut diag = Diagnostic::new(
                 "LyricWithoutVoice: a lyric line follows a pattern on a track that is not a Voice",
                 lyric_loc.line,
@@ -227,9 +270,14 @@ impl Parser {
             }
         }
 
+        let lyric_key = if defer_to_evaluator {
+            DEFERRED_LYRIC_ARG_KEY
+        } else {
+            LYRIC_ARG_KEY
+        };
         let map = named_args.get_or_insert_with(HashMap::new);
         map.insert(
-            "lyric".to_string(),
+            lyric_key.to_string(),
             Expression::StringLiteral {
                 value: lyric_value,
                 loc: lyric_loc,

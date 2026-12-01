@@ -20,14 +20,13 @@ Both control outputs hold one value per block. `programme_lufs` reads -70 LUFS b
 first gated block.
 
 ## Inputs
-
 - **`in`**: Audio input
 - **`target_lufs`**: Integrated loudness the makeup gain drives toward
 - **`max_makeup_db`**: Upper bound on the applied makeup gain
 - **`min_makeup_db`**: Lower bound on the applied makeup gain; negative values attenuate
 
 ## Outputs
-
 - **`out`**: Normalized audio output
 - **`gain_db`**: Applied smoothed makeup gain in dB, held across each block
 - **`programme_lufs`**: Gated integrated loudness of the input in LUFS, held across each block
+

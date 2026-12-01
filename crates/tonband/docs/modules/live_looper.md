@@ -7,7 +7,6 @@ Live Looper module documentation.
 ## Ports
 
 ## Inputs
-
 - **`in`**: Audio input.
 - **`record`**: Gate to record (1.0 = recording).
 - **`play`**: Gate to play (1.0 = playing).
@@ -23,5 +22,5 @@ Live Looper module documentation.
 - **`source`**: Input source
 
 ## Outputs
-
 - **`out`**: Looper output mixed with input.
+

@@ -30,13 +30,17 @@ fn test_visualizer_process() {
         );
     }
 
-    // Check visualizer output
-    assert_eq!(c.slots(), samples_needed);
-    for (i, &expected) in input_data.iter().enumerate().take(samples_needed) {
+    // Check visualizer output (mono-downmixed: 1 sample per frame)
+    assert_eq!(c.slots(), frames);
+    for frame_idx in 0..frames {
         let val = c.pop().unwrap();
+        let expected = f32::midpoint(
+            input_data[frame_idx * channels],
+            input_data[frame_idx * channels + 1],
+        );
         assert!(
             (val - expected).abs() < 1e-3,
-            "Visualizer data mismatch at sample {i}: got {val}, expected {expected}"
+            "Visualizer data mismatch at frame {frame_idx}: got {val}, expected {expected}"
         );
     }
 }
@@ -59,8 +63,8 @@ fn test_visualizer_silence() {
 
     harness.process(&mut node, vec![input_buf], frames);
 
-    assert_eq!(c.slots(), samples_needed);
-    for _ in 0..samples_needed {
+    assert_eq!(c.slots(), frames);
+    for _ in 0..frames {
         let val = c.pop().unwrap();
         assert!(
             val.abs() < 1e-5,

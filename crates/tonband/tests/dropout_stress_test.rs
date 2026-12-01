@@ -12,7 +12,13 @@ use tonband::{
 
 #[test]
 fn test_audio_engine_no_dropouts_under_load() {
-    let mut context = OfflineRenderContext::new(44_100.0, 2);
+    const CHANNELS: usize = 2;
+    const CLICK_STEP_THRESHOLD: f32 = 0.5;
+    const BURST_FRAMES: usize = 512;
+    const DROPOUT_WINDOW_FRAMES: usize = 512;
+    const MIN_BLOCK_PEAK: f32 = 1.0e-3;
+
+    let mut context = OfflineRenderContext::new(44_100.0, CHANNELS);
     let synth_id = NodeId::new();
 
     let sender = context.command_sender();
@@ -63,18 +69,38 @@ fn test_audio_engine_no_dropouts_under_load() {
 
     // In an offline render, dropouts would manifest as discontinuities or NaNs if the engine's internal buffer logic failed, or if we were real-time, it would be a processing deadline miss. Here we check for per-channel continuity and valid values.
 
-    let channels = 2;
-    let frames = samples.len() / channels;
-    let mut click_count = 0;
-    let threshold = 0.5;
+    let frames = samples.len() / CHANNELS;
+    let mut click_count = 0usize;
     let mut max_val = 0.0f32;
+    let mut max_step_outlier = 0.0f32;
 
-    for c in 0..channels {
+    for c in 0..CHANNELS {
         for f in 1..frames {
-            let prev = samples[(f - 1) * channels + c];
-            let curr = samples[f * channels + c];
-            let diff = (curr - prev).abs();
-            if diff > threshold {
+            let prev = samples[(f - 1) * CHANNELS + c];
+            let curr = samples[f * CHANNELS + c];
+            let d_curr = curr - prev;
+            let diff = d_curr.abs();
+            // 32 simultaneous high-register sine waves (up to D#7 = 2489 Hz) driving the master
+            // soft-clipper can exhibit smooth C1 zero-crossing slopes slightly above 0.5/sample
+            // with consecutive slopes matching within ~0.03. A real dropout, phase jump, or
+            // voice-steal click stands out against both adjacent slopes.
+            let step_outlier = if f >= 2 && f + 1 < frames {
+                let d_prev = prev - samples[(f - 2) * CHANNELS + c];
+                let d_next = samples[(f + 1) * CHANNELS + c] - curr;
+                (d_curr - d_prev).abs().min((d_curr - d_next).abs())
+            } else if f >= 2 {
+                let d_prev = prev - samples[(f - 2) * CHANNELS + c];
+                (d_curr - d_prev).abs()
+            } else if f + 1 < frames {
+                let d_next = samples[(f + 1) * CHANNELS + c] - curr;
+                (d_curr - d_next).abs()
+            } else {
+                diff
+            };
+            max_step_outlier = max_step_outlier.max(step_outlier);
+            if diff > CLICK_STEP_THRESHOLD
+                && (f < BURST_FRAMES || step_outlier > CLICK_STEP_THRESHOLD)
+            {
                 click_count += 1;
             }
             max_val = max_val.max(curr.abs());
@@ -82,7 +108,21 @@ fn test_audio_engine_no_dropouts_under_load() {
         }
     }
 
-    println!("Total potential clicks detected: {click_count}");
+    // Also guard against silent/dropped offline blocks anywhere across the 5 s sustain tail.
+    for block_start in (BURST_FRAMES..frames).step_by(DROPOUT_WINDOW_FRAMES) {
+        let block_end = (block_start + DROPOUT_WINDOW_FRAMES).min(frames);
+        let block_peak = samples[block_start * CHANNELS..block_end * CHANNELS]
+            .iter()
+            .fold(0.0f32, |acc, &s| acc.max(s.abs()));
+        assert!(
+            block_peak > MIN_BLOCK_PEAK,
+            "Silent dropout block detected in frames {block_start}..{block_end} (peak={block_peak})"
+        );
+    }
+
+    println!(
+        "Total potential clicks detected: {click_count} (max_step_outlier={max_step_outlier:.4})"
+    );
     println!("Max value: {max_val}");
 
     assert!(

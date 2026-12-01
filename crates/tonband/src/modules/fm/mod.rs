@@ -244,7 +244,7 @@ pub struct FmSynthNode {
     pub legato: bool,
     pub lfo_rate_explicit: bool,
     pub lfo_depth_explicit: bool,
-    #[parameter(label = "Stereo Spread", min = 0.0, max = 1.0, default = 0.15)]
+    #[parameter(label = "Stereo Spread", min = 0.0, max = 1.0, default = 0.3)]
     pub stereo_spread: f32,
     pub stereo_widener: stereo::FmStereoWidener,
     pub tuning_table: Option<alloc::sync::Arc<crate::tuning::Tuning>>,

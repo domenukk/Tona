@@ -17,10 +17,9 @@ Splits one signal into multiple identical copies. Useful for sending a single si
 - **Output Count**: Number of output ports (1-8).
 
 ## Inputs
-
 - **`in`**: Input Signal
 
 ## Outputs
-
 - **`out0`**: Output Signal 0
 - **`out1`**: Output Signal 1
+

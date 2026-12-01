@@ -9,7 +9,6 @@ The script bridge inserts one automatically for every modulation cable (`lfo -> 
 - Amplitude curve (linear amplitude parameters): `out = clamp(center * max(1 + scale * in, 0), lower, upper)`, modulating multiplicatively around `center` and muting cleanly when `center = 0`.
 
 ## Inputs
-
 - **`input`**: Raw bipolar modulation signal
 - **`center`**: Unmodulated base value
 - **`scale`**: Modulation scale (value units, or octaves for the octave curve)
@@ -18,5 +17,5 @@ The script bridge inserts one automatically for every modulation cable (`lfo -> 
 - **`curve`**: Mapping curve (0 = linear, 1 = octaves, 2 = amplitude)
 
 ## Outputs
-
 - **`out`**: Mapped absolute parameter value
+

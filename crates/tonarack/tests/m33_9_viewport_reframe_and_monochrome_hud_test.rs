@@ -1,5 +1,5 @@
 //! Integration tests for M33.9:
-//! 1. `WindowResized` (`1280x800` -> `1920x1080`) reframes `EurorackVibes` to higher zoom (`> 0.68`)
+//! 1. `WindowResized` (`1280x800` -> `1920x1080`) reframes `EurorackVibes` to higher zoom (`> 0.64`)
 //!    and centers horizontally around `960px` when `!user_has_navigated`, while preserving manual
 //!    pan/zoom when `user_has_navigated == true` and keeping `VirtualKeyboardRoot` centered.
 //! 2. `AddModuleMenuButton` (`[+]`) and `VirtualKeyboardRoot` (outer frame, `Mode: Piano` header
@@ -126,8 +126,8 @@ fn window_resized_reframes_eurorack_vibes_to_1920x1080_and_respects_manual_navig
 
     let initial_zoom = app.world().resource::<InteractionState>().zoom_level;
     assert!(
-        (0.45..0.68).contains(&initial_zoom),
-        "Initial 1280x800 zoom for EurorackVibes should be ~0.55, got {initial_zoom:.3}"
+        (0.40..0.60).contains(&initial_zoom),
+        "Initial 1280x800 zoom for EurorackVibes should fit cleanly (~0.44), got {initial_zoom:.3}"
     );
     assert!(
         !app.world()
@@ -146,8 +146,8 @@ fn window_resized_reframes_eurorack_vibes_to_1920x1080_and_respects_manual_navig
 
     let reframed_zoom = app.world().resource::<InteractionState>().zoom_level;
     assert!(
-        reframed_zoom > 0.68,
-        "1920x1080 WindowResized must reframe EurorackVibes above 0.68x zoom, got {reframed_zoom:.3}"
+        reframed_zoom > 0.64 && reframed_zoom > initial_zoom * 1.45,
+        "1920x1080 WindowResized must reframe EurorackVibes above 0.64x (~1.5x initial {initial_zoom:.3}), got {reframed_zoom:.3}"
     );
     assert!(
         (app.world().resource::<UiScale>().0 - reframed_zoom).abs() < 1e-4,

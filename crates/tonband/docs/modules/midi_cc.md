@@ -15,7 +15,6 @@ The MIDI CC (Control Change) module extracts a specific MIDI Control Change mess
 - **Channel**: The MIDI Channel to listen on (1-16, or 0 for Omni).
 
 ## Inputs
-
 - **`midi_in`**: MIDI Input events
 - **`cc`**: CC Number
 - **`channel`**: Channel (-1 for Omni)
@@ -23,5 +22,5 @@ The MIDI CC (Control Change) module extracts a specific MIDI Control Change mess
 - **`max`**: Max value
 
 ## Outputs
-
 - **`out`**: Control signal (min - max)
+

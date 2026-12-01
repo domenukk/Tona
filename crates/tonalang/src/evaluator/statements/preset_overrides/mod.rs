@@ -689,10 +689,11 @@ impl Evaluator {
     }
 
     #[must_use]
-    pub(super) fn find_any_chain_filter_stage(
+    pub(super) fn find_chain_filter_stage_matching(
         &self,
         dst_root: &str,
         chain_tail: &str,
+        pred: fn(&crate::types::AudioNodeConfig) -> bool,
     ) -> Option<String> {
         const MAX_FILTER_CHAIN_HOPS: usize = 32;
         let mut cur = chain_tail.to_string();
@@ -700,23 +701,7 @@ impl Evaluator {
             if cur == dst_root {
                 break;
             }
-            if self.nodes.get(&cur).is_some_and(|node| {
-                let canon = crate::audio_engine_bridge::resolve_canonical_module(&node.module_type);
-                matches!(
-                    canon.as_str(),
-                    "LowPass"
-                        | "HighPass"
-                        | "BandPass"
-                        | "Notch"
-                        | "LadderFilter"
-                        | "ZdfFilter"
-                        | "SallenKey"
-                        | "DjFilter"
-                        | "AutoFilter"
-                        | "StateVariableFilter"
-                        | "BiquadFilter"
-                )
-            }) {
+            if self.nodes.get(&cur).is_some_and(pred) {
                 return Some(cur);
             }
             let prev_opt = self
@@ -739,31 +724,21 @@ impl Evaluator {
         chain_tail: &str,
         want_highpass: bool,
     ) -> Option<String> {
-        const MAX_FILTER_CHAIN_HOPS: usize = 32;
         let pred: fn(&crate::types::AudioNodeConfig) -> bool = if want_highpass {
             Self::is_highpass_filter_stage_node
         } else {
             Self::is_lowpass_filter_stage_node
         };
-        let mut cur = chain_tail.to_string();
-        for _ in 0..MAX_FILTER_CHAIN_HOPS {
-            if cur == dst_root {
-                break;
-            }
-            if self.nodes.get(&cur).is_some_and(pred) {
-                return Some(cur);
-            }
-            let prev_opt = self
-                .connections
-                .iter()
-                .find(|c| c.target_id == cur && !c.is_modulation && c.target_param.is_none())
-                .map(|c| c.source_id.clone());
-            match prev_opt {
-                Some(src) => cur = src,
-                None => break,
-            }
-        }
-        None
+        self.find_chain_filter_stage_matching(dst_root, chain_tail, pred)
+    }
+
+    #[must_use]
+    pub(super) fn find_any_chain_filter_stage(
+        &self,
+        dst_root: &str,
+        chain_tail: &str,
+    ) -> Option<String> {
+        self.find_chain_filter_stage_matching(dst_root, chain_tail, Self::is_any_filter_stage_node)
     }
 
     pub(super) fn apply_cloned_hpf_override(

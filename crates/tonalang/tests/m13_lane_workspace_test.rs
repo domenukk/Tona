@@ -700,7 +700,7 @@ song {
     assert!(
         kick_after_rename
             .source
-            .contains("kick.duck(bass, arp, amount: 0.6, release: 90ms)"),
+            .contains("kick.duck(\n    bass,\n    arp,\n    amount: 0.6,\n    release: 90ms,\n)"),
         "expected renamed duck target in tracks/kick.tona:\n{}",
         kick_after_rename.source
     );

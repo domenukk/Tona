@@ -247,6 +247,63 @@ fn envelope_corr_at_lag(ref_env: &[f64], gen_env: &[f64], lag: usize, win_blocks
     if denom <= CORR_EPS { 0.0 } else { cov / denom }
 }
 
+#[must_use]
+fn refine_offset_sample_accurate(
+    ref_stereo: (&[f32], &[f32]),
+    gen_stereo: (&[f32], &[f32]),
+    base_lag: usize,
+    max_lag: usize,
+) -> usize {
+    const FINE_SAMPLE_REFINE_RADIUS: usize = 16;
+    const FINE_SAMPLE_CORR_WINDOW: usize = 4096;
+    const FINE_SAMPLE_MIN_CORR: f64 = 0.95;
+
+    let r_len = ref_stereo.0.len().min(ref_stereo.1.len());
+    let g_len = gen_stereo.0.len().min(gen_stereo.1.len());
+    let lo = base_lag.saturating_sub(FINE_SAMPLE_REFINE_RADIUS);
+    let hi = base_lag
+        .saturating_add(FINE_SAMPLE_REFINE_RADIUS)
+        .min(max_lag);
+    if hi >= r_len || g_len < 64 {
+        return base_lag;
+    }
+    let corr_at = |lag: usize| -> f64 {
+        let win = FINE_SAMPLE_CORR_WINDOW
+            .min(r_len.saturating_sub(lag))
+            .min(g_len);
+        if win < 64 {
+            return -1.0;
+        }
+        let (mut dot, mut er, mut eg) = (0.0_f64, 0.0_f64, 0.0_f64);
+        for i in 0..win {
+            let rm = f64::midpoint(
+                f64::from(ref_stereo.0[lag + i]),
+                f64::from(ref_stereo.1[lag + i]),
+            );
+            let gm = f64::midpoint(f64::from(gen_stereo.0[i]), f64::from(gen_stereo.1[i]));
+            dot += rm * gm;
+            er += rm * rm;
+            eg += gm * gm;
+        }
+        let denom = (er * eg).sqrt();
+        if denom <= CORR_EPS { 0.0 } else { dot / denom }
+    };
+    let mut best_lag = base_lag;
+    let mut best_corr = corr_at(base_lag);
+    for lag in lo..=hi {
+        let c = corr_at(lag);
+        if c > best_corr {
+            best_corr = c;
+            best_lag = lag;
+        }
+    }
+    if best_corr >= FINE_SAMPLE_MIN_CORR {
+        best_lag
+    } else {
+        base_lag
+    }
+}
+
 /// Estimates the reference start offset (seconds) aligning reference bar 1 to candidate bar 1.
 #[must_use]
 pub fn detect_auto_reference_offset_secs(
@@ -307,11 +364,17 @@ pub fn detect_auto_reference_offset_secs(
             best_blk = lag;
         }
     }
-    let chosen = if best_blk != init_blk && best_c > base_c + CORR_IMPROVEMENT_MARGIN {
+    let coarse_chosen = if best_blk != init_blk && best_c > base_c + CORR_IMPROVEMENT_MARGIN {
         (best_blk * block).min(max_samples)
     } else {
         init_sample
     };
+    let chosen = refine_offset_sample_accurate(
+        (&ref_stereo.0[..r_cap], &ref_stereo.1[..r_cap]),
+        (&gen_stereo.0[..g_cap], &gen_stereo.1[..g_cap]),
+        coarse_chosen,
+        max_samples,
+    );
     (chosen as f64) / sr
 }
 

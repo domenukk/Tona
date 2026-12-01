@@ -5,11 +5,10 @@ The Transient Shaper provides envelope-independent dynamic range control. Instea
 This allows you to independently add punch (Attack) or body (Sustain) to percussive sounds, such as drum loops or plucked instruments.
 
 ## Inputs
-
 - **`in_signal`**: Input
 - **`attack`**: Attack amount (dB)
 - **`sustain`**: Sustain amount (dB)
 
 ## Outputs
-
 - **`out`**: Output
+

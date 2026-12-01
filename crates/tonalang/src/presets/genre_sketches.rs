@@ -106,7 +106,7 @@ shimmer_reverb = Reverb(
     er_level: 0.24,
     damp: 0.08,
     pre_delay: 22ms,
-    shimmer: 0.4,
+    shimmer: 0.48,
     mix: 0.26,
 )
 sub_mono = MonoMaker(crossover: 120hz, mono_amount: 1)
@@ -117,10 +117,10 @@ master_eq = Eq(
     peak1_gain: -3.5db,
     peak1_q: 0.9,
     peak2_freq: 4.5khz,
-    peak2_gain: 3.6db,
+    peak2_gain: 4.4db,
     peak2_q: 0.9,
     high_freq: 6.4khz,
-    high: 7.2db,
+    high: 8.6db,
 )
 imager = StereoImager(width: 1.24, haas_ms: 0ms, freq_width: 0.3)
 tape = TapeEffect(
@@ -452,7 +452,7 @@ macro filter = 0.5 {
 }
 macro space = 0.5 {
     reverb.mix: 0.1..0.38,
-    delay.mix: 0.08..0.28,
+    delay.mix: 0.04..0.16,
 }
 macro drive = 0.5 {
     drum_tape.mix: 0.16..0.52,
@@ -510,7 +510,7 @@ seq_stab = PolySynth(
     osc_mix: 0.4,
     unison: 0.62,
     detune: 0.15,
-    spread: 0.52,
+    spread: 0.42,
     cutoff: 17.5khz,
     res: 0.18,
     attack: 10ms,
@@ -528,7 +528,7 @@ atmos = PolySynth(
     osc_mix: 0.45,
     unison: 0.68,
     detune: 0.16,
-    spread: 0.56,
+    spread: 0.46,
     cutoff: 17.5khz,
     attack: 40ms,
     decay: 620ms,
@@ -573,9 +573,9 @@ chorus = Chorus(
 )
 delay = PingPongDelay(
     time: 3/16,
-    feedback: 0.36,
+    feedback: 0.32,
     damp: 0.24,
-    mix: 0.14,
+    mix: 0.1,
 )
 reverb = Reverb(
     mode: #plate,

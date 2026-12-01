@@ -169,6 +169,10 @@ impl ConvolutionNode {
     }
 
     pub fn activate_impl(&mut self, _sample_rate: f64, _max_frames: usize) {
+        if self.ir_partitions.capacity() < MAX_PARTITIONS {
+            self.ir_partitions
+                .reserve(MAX_PARTITIONS - self.ir_partitions.len());
+        }
         self.ensure_channel_states(MAX_CHANNELS);
     }
 

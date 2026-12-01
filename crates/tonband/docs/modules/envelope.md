@@ -13,7 +13,6 @@ The Envelope module produces a control signal that evolves over time, typically 
 - **Exponential/Linear**: shape control (optional).
 
 ## Inputs
-
 - **`gate`**: Gate/Trigger input.
 - **`attack`**: Attack
 - **`decay`**: Decay
@@ -27,7 +26,6 @@ The Envelope module produces a control signal that evolves over time, typically 
 - **`loop_mode`**: Envelope Loop Mode (0=OneShot, 1=LoopAD, 2=LoopAHD)
 
 ## Outputs
-
 - **`out`**: Envelope output
 
 ## Parameters

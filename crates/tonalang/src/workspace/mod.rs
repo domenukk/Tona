@@ -817,5 +817,105 @@ fn humanize_track_id(track_id: &str) -> String {
     }
 }
 
+#[cfg(feature = "std")]
+pub(crate) fn try_compile_lane_workspace(
+    source: &str,
+    base_dir: &std::path::Path,
+) -> Option<CompileResult> {
+    const TRACKS_PREFIX: &str = "tracks/";
+    const DOT_TRACKS_PREFIX: &str = "./";
+    const TONA_SUFFIX: &str = ".tona";
+    const LEGACY_VS_SUFFIX: &str = ".vs";
+
+    let Ok(tokens) = crate::lexer::Lexer::new(source).tokenize() else {
+        return None;
+    };
+    let ast = crate::parser::Parser::new(tokens).parse();
+    let mut lane_paths = alloc::vec::Vec::new();
+    for stmt in &ast.body {
+        if let crate::types::Statement::Use {
+            source: crate::types::Expression::StringLiteral { value, .. },
+            items: None,
+            loc,
+            ..
+        } = stmt
+        {
+            let rel = value
+                .trim()
+                .strip_prefix(DOT_TRACKS_PREFIX)
+                .unwrap_or_else(|| value.trim());
+            if rel.starts_with(TRACKS_PREFIX)
+                && (rel.ends_with(TONA_SUFFIX) || rel.ends_with(LEGACY_VS_SUFFIX))
+            {
+                lane_paths.push((alloc::string::String::from(rel), loc.line, loc.column));
+            }
+        }
+    }
+    if lane_paths.is_empty() {
+        return None;
+    }
+    let workspace_root = if base_dir.file_name().is_some_and(|n| n == "tracks")
+        && lane_paths
+            .iter()
+            .any(|(rel, _, _)| !base_dir.join(rel).is_file())
+    {
+        base_dir.parent().unwrap_or(base_dir)
+    } else {
+        base_dir
+    };
+    let mut track_files = alloc::collections::BTreeMap::new();
+    for (rel, line, col) in lane_paths {
+        let clean_rel = match validate_relative_tree_path(&rel) {
+            Ok(valid) => valid,
+            Err(err) => {
+                return Some(CompileResult {
+                    ast: None,
+                    graph: None,
+                    diagnostics: alloc::vec![crate::types::Diagnostic::new(
+                        err,
+                        line,
+                        col,
+                        crate::types::constants::SEVERITY_ERROR,
+                    )],
+                });
+            }
+        };
+        let disk_path = workspace_root.join(&clean_rel);
+        if !disk_path.is_file() {
+            return Some(CompileResult {
+                ast: None,
+                graph: None,
+                diagnostics: alloc::vec![crate::types::Diagnostic::new(
+                    alloc::format!(
+                        "Missing imported track file '{clean_rel}' (expected at '{}')",
+                        disk_path.display()
+                    ),
+                    line,
+                    col,
+                    crate::types::constants::SEVERITY_ERROR,
+                )],
+            });
+        }
+        let track_src = match std::fs::read_to_string(&disk_path) {
+            Ok(src) => src,
+            Err(err) => {
+                return Some(CompileResult {
+                    ast: None,
+                    graph: None,
+                    diagnostics: alloc::vec![crate::types::Diagnostic::new(
+                        alloc::format!("Failed to read imported track file '{clean_rel}': {err}"),
+                        line,
+                        col,
+                        crate::types::constants::SEVERITY_ERROR,
+                    )],
+                });
+            }
+        };
+        track_files.insert(clean_rel, track_src);
+    }
+    let ws = TonaWorkspace::from_bare_sources(alloc::string::String::from(source), track_files);
+    Some(ws.compile_full_workspace_with_base_dir(Some(workspace_root)))
+}
+
 #[cfg(test)]
 mod tests;

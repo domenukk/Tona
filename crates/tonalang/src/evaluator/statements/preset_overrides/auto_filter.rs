@@ -267,7 +267,7 @@ impl Evaluator {
             cfg.iter().map(|(k, v)| (k.as_str(), v)).collect();
         sorted.sort_by_key(|(k, _)| *k);
 
-        let has_existing_inline_filter = self
+        let has_any_inline_filter = self
             .find_any_chain_filter_stage(dst_root, chain_tail)
             .is_some();
         let needs_new_auto_filter = crate::evaluator::routing_graph::is_generator_module(&root_mod)
@@ -278,7 +278,7 @@ impl Evaluator {
                     && (k
                         .trim()
                         .eq_ignore_ascii_case(crate::types::constants::PARAM_LPF)
-                        || (!has_existing_inline_filter
+                        || (!has_any_inline_filter
                             && Self::map_auto_filter_override_key(k).is_some_and(|f_param| {
                                 if root_canon == crate::types::constants::MODULE_SAMPLER {
                                     k.trim().eq_ignore_ascii_case("drv")
@@ -779,23 +779,34 @@ impl Evaluator {
         env: &mut Environment,
     ) -> bool {
         let stage_id = if f_param == crate::evaluator::constants::PARAM_DRIVE {
+            let has_native_drive_stage = self
+                .collect_downstream_inline_stages(dst_root, chain_tail)
+                .iter()
+                .any(|sid| self.node_declares_param(sid, crate::evaluator::constants::PARAM_DRIVE));
+            if has_native_drive_stage {
+                return false;
+            }
             let _promoted = self.promote_chain_lowpass_to_ladder_for_drive(chain_tail);
-            let Some(cand) = self.find_chain_filter_stage(dst_root, chain_tail, false) else {
+            let Some(cand) = self
+                .find_chain_filter_stage(dst_root, chain_tail, false)
+                .or_else(|| self.find_any_chain_filter_stage(dst_root, chain_tail))
+            else {
                 return false;
             };
             self.promote_filter_stage_for_drive(&cand);
             cand
+        } else if k
+            .trim()
+            .eq_ignore_ascii_case(crate::types::constants::PARAM_LPF)
+        {
+            let Some(cand) = self.find_chain_filter_stage(dst_root, chain_tail, false) else {
+                return false;
+            };
+            cand
         } else {
-            let allow_non_lowpass_fallback = !k
-                .trim()
-                .eq_ignore_ascii_case(crate::types::constants::PARAM_LPF);
             let Some(cand) = self
                 .find_chain_filter_stage(dst_root, chain_tail, false)
-                .or_else(|| {
-                    allow_non_lowpass_fallback
-                        .then(|| self.find_any_chain_filter_stage(dst_root, chain_tail))
-                        .flatten()
-                })
+                .or_else(|| self.find_any_chain_filter_stage(dst_root, chain_tail))
             else {
                 return false;
             };

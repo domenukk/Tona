@@ -14,7 +14,6 @@ The Reverb module combines a zero-allocation 8-tap asymmetric stereo early-refle
 - **Multi-Band Decay & Stereo Control**: Independent `low_rt60_mult`, `high_damping_hz`, `damping`, `pre_delay`, and mono-compatible Mid/Side `width`.
 
 ## Inputs
-
 - **`in`**: Stereo Input
 - **`mix`**: Mix (0-1)
 - **`decay`**: Decay (0-1)
@@ -34,7 +33,6 @@ The Reverb module combines a zero-allocation 8-tap asymmetric stereo early-refle
 - **`er_level`**: Discrete multi-tap stereo early-reflection blend level (0-1)
 
 ## Outputs
-
 - **`out`**: Stereo Output
 
 ## Parameters

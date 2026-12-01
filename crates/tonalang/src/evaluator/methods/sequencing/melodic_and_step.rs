@@ -769,14 +769,19 @@ impl Evaluator {
             }
             return RuntimeValue::NodeRef(target_id.to_string());
         }
-        if let Some(lyric_expr) =
-            named_args.and_then(|n| n.get("__lyric_line").or_else(|| n.get("lyric")))
-        {
+        if let Some((lyric_expr, parser_deferred)) = named_args.and_then(|n| {
+            n.get(crate::parser::harmony_and_lyrics::DEFERRED_LYRIC_ARG_KEY)
+                .map(|e| (e, true))
+                .or_else(|| {
+                    n.get(crate::parser::harmony_and_lyrics::LYRIC_ARG_KEY)
+                        .map(|e| (e, false))
+                })
+        }) {
             return self.eval_voice_pattern_with_lyric_line(
                 target_id,
                 velocity,
                 args,
-                lyric_expr,
+                (lyric_expr, parser_deferred),
                 duration_beats,
                 env,
             );

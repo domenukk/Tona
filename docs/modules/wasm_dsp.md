@@ -13,7 +13,6 @@ The WASM DSP node allows users to implement their own DSP algorithms in language
 - **High Performance**: Uses `wasmtime` for near-native execution speed.
 
 ## Inputs
-
 - **`in`**: Input Signal
 - **`param_0`**: Parameter 0 Modulation
 - **`param_1`**: Parameter 1 Modulation
@@ -21,7 +20,6 @@ The WASM DSP node allows users to implement their own DSP algorithms in language
 - **`param_3`**: Parameter 3 Modulation
 
 ## Outputs
-
 - **`out`**: Output Signal
 
 ## Parameters

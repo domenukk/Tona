@@ -9,11 +9,9 @@ The Arranger module processes timeline position information and generates trigge
 - **Automation Evaluation**: Evaluates multiple automation curves dynamically and outputs them on separate ports.
 
 ## Inputs
-
 - **`position_in`**: Current Position Ramp
 
 ## Outputs
-
 - **`trigger_out`**: Clip Triggers
 - **`midi_out`**: MIDI Output
 

@@ -197,7 +197,7 @@ pub fn resolve_drum_or_rack_constructor(module_type: &str) -> Option<&'static st
         "cymbalsynth" | "crashsynth" | "ridesynth" | "cymbal" | "crash" | "ride" => {
             Some("Drum(#cymbal)")
         }
-        "kicksynth" | "kick" | "drum" | "drummachine" | "drumsynth" | "bd" => Some("Drum(#kick)"),
+        "kicksynth" | "kick" | "bd" => Some("Drum(#kick)"),
         _ => None,
     }
 }
@@ -254,7 +254,12 @@ pub fn spawn_instrument_in_script(
             || canonical.eq_ignore_ascii_case(SPAWN_AUDIO_MODULE_NAME));
     let is_clap = drum_or_rack_ctor.is_none() && canonical == crate::types::constants::MODULE_CLAP;
     let is_vst3 = drum_or_rack_ctor.is_none() && canonical == SPAWN_SANDBOXED_VST3_CANONICAL;
+    let is_generic_drum = matches!(
+        module_type.trim().to_ascii_lowercase().as_str(),
+        "drum" | "drummachine" | "drumsynth" | "drum_machine" | "drum_synth"
+    );
     let is_drum = drum_or_rack_ctor.is_some()
+        || is_generic_drum
         || (category == SPAWN_DRUM_CATEGORY && !is_clap && !is_vst3 && !is_audio_track);
 
     let tokens = Lexer::new(source).tokenize()?;

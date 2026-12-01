@@ -1072,35 +1072,6 @@ impl TonaJjRepo {
             self.op_log.drain(1..=excess);
         }
     }
-
-    fn prune_unreferenced_commits(&mut self) {
-        if self.commits.len() <= MAX_JJ_OP_LOG_ENTRIES {
-            return;
-        }
-        let mut keep = BTreeSet::new();
-        keep.insert(self.wc_commit_id.clone());
-        for cid in self.bookmarks.values() {
-            keep.insert(cid.clone());
-        }
-        if let Some(ref origin) = self.fork_origin {
-            keep.insert(origin.upstream_commit_id.clone());
-        }
-        for op in &self.op_log {
-            keep.insert(op.wc_commit_id.clone());
-            for cid in op.bookmarks.values() {
-                keep.insert(cid.clone());
-            }
-        }
-        let direct_roots: Vec<JjCommitId> = keep.iter().cloned().collect();
-        for cid in direct_roots {
-            if let Some(commit) = self.commits.get(&cid) {
-                for parent in &commit.parent_ids {
-                    keep.insert(parent.clone());
-                }
-            }
-        }
-        self.commits.retain(|cid, _| keep.contains(cid));
-    }
 }
 
 #[cfg(test)]

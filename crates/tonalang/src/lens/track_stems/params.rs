@@ -244,7 +244,7 @@ pub(super) fn upsert_track_method_line(
         })
     };
     if let Some(stmt) = matched {
-        return unwrap_surgical_or_source(
+        let replaced = unwrap_surgical_or_source(
             super::super::apply_surgical_replacement(
                 source,
                 stmt.span.start_byte,
@@ -253,6 +253,7 @@ pub(super) fn upsert_track_method_line(
             ),
             source,
         );
+        return crate::formatter::tona_fmt(&replaced);
     }
     if clean_method == "macro_rack" {
         return insert_top_level_declaration_before_blocks(source, &target_line);

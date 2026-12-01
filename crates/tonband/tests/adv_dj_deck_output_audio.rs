@@ -16,6 +16,7 @@ fn test_dj_deck_output_audio_data_batch() {
         current_speed_multiplier: 1.0,
         ..DjDeckNode::default()
     };
+    deck.activate(ctx.sample_rate, 2);
 
     // Explicitly populate the ring buffer logically
     for i in 0..2048 {

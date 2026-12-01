@@ -13,14 +13,12 @@ The VST3 Wrapper node hosts a VST3 plugin in an out-of-process daemon. This arch
 - **Real-time Performance**: Optimized signaling for low-latency processing.
 
 ## Inputs
-
 - **`audio_in`**: Audio Input
 - **`param_mod_in`**: Audio-rate modulation input
 - **`param_mod_id`**: ID of the VST3 parameter to modulate
 - **`midi`**: MIDI event input for hosted plugin instruments
 
 ## Outputs
-
 - **`audio_out`**: Main Audio Output
 - **`aux_out_1`**: Auxiliary Output Bus 1
 - **`aux_out_2`**: Auxiliary Output Bus 2

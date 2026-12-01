@@ -98,7 +98,7 @@ fn main() {
     }
 
     if input_paths.is_empty() {
-        eprintln!("Error: no input file or directory specified");
+        eprintln!("Error: no input file specified (pass one or more .tona files or directories)");
         process::exit(1);
     }
 

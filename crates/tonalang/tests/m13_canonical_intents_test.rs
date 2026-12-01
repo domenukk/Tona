@@ -164,7 +164,11 @@ fn test_default_initial_script_is_canonical_and_lint_free() {
 fn test_all_set_track_and_sample_helpers_emit_canonical_spec_syntax() {
     // 1. ADSR on track with constructor slot 0 updates slot 0 args in place
     let adsr_slot0 = set_track_adsr_in_source(DEFAULT_INITIAL_SCRIPT, "sub", 12, 220, 0.75, 1200);
-    assert!(adsr_slot0.contains("attack: 12ms, decay: 220ms, sustain: 0.75, release: 1.2s"));
+    assert!(
+        adsr_slot0
+            .contains("attack: 12ms,\n    decay: 220ms,\n    sustain: 0.75,\n    release: 1.2s,"),
+        "Unexpected adsr_slot0:\n{adsr_slot0}"
+    );
     assert_canonical(&adsr_slot0, "set_track_adsr_in_source (slot 0)");
 
     // 2. ADSR fallback when track already has .adsr(...) statement
@@ -173,7 +177,10 @@ fn test_all_set_track_and_sample_helpers_emit_canonical_spec_syntax() {
     );
     let adsr_updated = set_track_adsr_in_source(&with_adsr_stmt, "lead", 25, 350, 0.8, 1500);
     assert!(
-        adsr_updated.contains("lead.adsr(attack: 25ms, decay: 350ms, sustain: 0.8, release: 1.5s)")
+        adsr_updated.contains(
+            "lead.adsr(\n    attack: 25ms,\n    decay: 350ms,\n    sustain: 0.8,\n    release: 1.5s,\n)"
+        ),
+        "Unexpected adsr_updated:\n{adsr_updated}"
     );
     assert_canonical(&adsr_updated, "set_track_adsr_in_source (.adsr fallback)");
 
@@ -217,11 +224,11 @@ fn test_all_set_track_and_sample_helpers_emit_canonical_spec_syntax() {
     assert!(drv.contains("sub.drive(0.5)"));
     assert_canonical(&drv, "set_track_drive_in_source");
 
-    // 6. Reverb 2D inline slot update (`lead` chains `.reverb(...)`) and fallback (`sub` has none)
-    let rev_slot = set_track_reverb_2d_in_source(DEFAULT_INITIAL_SCRIPT, "lead", 0.35, 2.4);
+    // 6. Reverb 2D inline slot update (`clap` chains `.reverb(...)`) and fallback (`sub` has none)
+    let rev_slot = set_track_reverb_2d_in_source(DEFAULT_INITIAL_SCRIPT, "clap", 0.35, 2.4);
     assert!(
-        rev_slot.contains(".reverb(mode: #plate, decay: 2.4s, damp: 0.4, mix: 0.35)"),
-        "Expected inline .reverb slot update on lead, got:\n{rev_slot}"
+        rev_slot.contains(".reverb(mode: #plate, mix: 0.35, decay: 2.4s)"),
+        "Expected inline .reverb slot update on clap, got:\n{rev_slot}"
     );
     assert_canonical(&rev_slot, "set_track_reverb_2d_in_source (slot)");
 

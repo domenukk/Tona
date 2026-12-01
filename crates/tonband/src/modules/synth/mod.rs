@@ -285,7 +285,7 @@ pub struct SynthNode {
         label = "Pitch Decay",
         min = 0.001,
         max = 5.0,
-        default = 0.08,
+        default = 0.12,
         unit = "s"
     )]
     pub pitch_decay: f32,
@@ -295,7 +295,7 @@ pub struct SynthNode {
         label = "Pitch Release",
         min = 0.001,
         max = 5.0,
-        default = 0.1,
+        default = 0.08,
         unit = "s"
     )]
     pub pitch_release: f32,

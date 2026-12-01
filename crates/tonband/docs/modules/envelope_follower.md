@@ -15,11 +15,10 @@ The Envelope Follower module analyzes the amplitude of an incoming audio signal 
 - **Release**: How fast the envelope falls when the signal gets quieter.
 
 ## Inputs
-
 - **`in`**: Input signal to follow.
 - **`attack`**: Attack time (s)
 - **`release`**: Release time (s)
 
 ## Outputs
-
 - **`out`**: Envelope signal (0.0 - 1.0).
+

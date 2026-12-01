@@ -104,7 +104,7 @@ fn load_and_compile_graph(opts: &CliOptions) -> Result<CompiledCliSession, ExitC
     let track_count = loaded.tree.track_files.len();
     let sample_count = loaded.tree.samples.len();
     match loaded.kind {
-        TonaInputKind::ScriptFile if track_count == 0 => {
+        TonaInputKind::ScriptFile => {
             println!("Compiling Tona: '{script_name}'...");
         }
         other => {

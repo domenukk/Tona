@@ -34,7 +34,8 @@ const TAMB_JINGLE_FREQS_HZ: [f32; 4] = [5_550.0, 6_920.0, 8_780.0, 11_240.0];
 const TAMB_PITCH_TONE: (f32, f32, f32, f32) = (0.82, 0.36, 0.88, 0.24);
 const TAMB_HP_LP: (f32, f32, f32, f32, f32) = (3_600.0, 2_900.0, 0.80, 5_500.0, 8_500.0);
 const TAMB_REBOUND: (f32, f32, f32, f32) = (0.024, 92.0, 0.38, 0.24);
-const TAMB_MIX: (f32, f32, f32, f32) = (0.16, 0.14, 0.34, 0.62);
+const TAMB_MIX: (f32, f32, f32, f32) = (0.16, 0.06, 0.34, 0.28);
+const TAMB_POST_LP: (f32, f32) = (7_000.0, 4_000.0);
 const TAMB_MISC: (f32, f32, f32, f32, f32, f32) = (230.0, 0.52, 0.26, 1.32, 0.17, 0.75);
 
 #[inline]
@@ -193,6 +194,10 @@ pub struct TambourineSynth {
     lp_state: f32,
     lp_coeff: f32,
     last_lp_hz: f32,
+    post_lp1_state: f32,
+    post_lp2_state: f32,
+    post_lp_coeff: f32,
+    last_post_lp_hz: f32,
     last_decay: f32,
     time: f32,
     noise_sr_scale: f32,
@@ -205,6 +210,7 @@ impl TambourineSynth {
         let nyq = (sr * COMMON_BOUNDS.0).max(COMMON_BOUNDS.4);
         let hp_hz = (TAMB_HP_LP.0 + TAMB_HP_LP.1 * COMMON_BOUNDS.3).min(nyq);
         let lp_hz = (TAMB_HP_LP.3 + TAMB_HP_LP.4 * COMMON_BOUNDS.3).min(nyq);
+        let post_lp_hz = (TAMB_POST_LP.0 + TAMB_POST_LP.1 * COMMON_BOUNDS.3).min(nyq);
         Self {
             sample_rate: sr,
             sample_rate_inv: 1.0 / sr,
@@ -222,6 +228,10 @@ impl TambourineSynth {
             lp_state: 0.0,
             lp_coeff: one_pole_lp_coeff(lp_hz, sr),
             last_lp_hz: lp_hz,
+            post_lp1_state: 0.0,
+            post_lp2_state: 0.0,
+            post_lp_coeff: one_pole_lp_coeff(post_lp_hz, sr),
+            last_post_lp_hz: post_lp_hz,
             last_decay: -1.0,
             time: 0.0,
             noise_sr_scale: white_noise_psd_scale(sr),
@@ -234,6 +244,8 @@ impl TambourineSynth {
             self.frame_osc.phase = 0.0;
             self.hp_filter = Df2tBiquadState::new();
             self.lp_state = 0.0;
+            self.post_lp1_state = 0.0;
+            self.post_lp2_state = 0.0;
         }
         self.amp_env.trigger();
         self.frame_env.trigger();
@@ -295,6 +307,14 @@ impl TambourineSynth {
         let jingle_raw = (jingle_metal + n * (TAMB_MISC.1 + TAMB_MISC.2 * tone_c)) * amp * rebound;
         let hp_out = self.hp_filter.process(jingle_raw, &self.hp_coeffs);
         self.lp_state += self.lp_coeff * (hp_out - self.lp_state);
-        soft_clip_cubic((self.lp_state + wood) * TAMB_MISC.3) * TAMB_MIX.3 * onset_ramp
+        let sat = soft_clip_cubic((self.lp_state + wood) * TAMB_MISC.3) * TAMB_MIX.3 * onset_ramp;
+        let post_lp_hz = (TAMB_POST_LP.0 + TAMB_POST_LP.1 * tone_c).clamp(COMMON_BOUNDS.4, nyq);
+        if (post_lp_hz - self.last_post_lp_hz).abs() > COMMON_BOUNDS.1 {
+            self.post_lp_coeff = one_pole_lp_coeff(post_lp_hz, self.sample_rate);
+            self.last_post_lp_hz = post_lp_hz;
+        }
+        self.post_lp1_state += self.post_lp_coeff * (sat - self.post_lp1_state);
+        self.post_lp2_state += self.post_lp_coeff * (self.post_lp1_state - self.post_lp2_state);
+        self.post_lp2_state
     }
 }

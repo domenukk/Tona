@@ -7,7 +7,6 @@ Zero-phase-distortion FIR linear-phase mastering equalizer with smooth kernel cr
 `LinearPhaseEq` (`LinearPhaseEqNode`) processes audio and control signals inside the `TonaRack` modular graph and `Tona` engine with real-time parameter smoothing and zero-allocation buffer pooling.
 
 ## Inputs
-
 - **`in`**: Audio In
 - **`low_freq`**: Low Shelf Freq
 - **`low_gain`**: Low Shelf Gain
@@ -21,5 +20,5 @@ Zero-phase-distortion FIR linear-phase mastering equalizer with smooth kernel cr
 - **`high_gain`**: High Shelf Gain
 
 ## Outputs
-
 - **`out`**: Audio Out
+

@@ -78,7 +78,7 @@ pub fn midi_note_to_freq_f32(note: f32) -> f32 {
 #[inline]
 #[must_use]
 pub fn semitone_ratio(semitones: f32) -> f32 {
-    crate::fast_math::exp::fast_exp2(semitones * (1.0 / 12.0))
+    crate::fast_math::exp2_exact_f32(semitones * (1.0 / 12.0))
 }
 
 // ── dB conversion ────────────────────────────────────────────────────────────
