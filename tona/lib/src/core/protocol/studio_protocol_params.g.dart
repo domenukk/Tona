@@ -160,7 +160,9 @@ enum SendBusSlot {
 
   static SendBusSlot? fromIndex(int index) {
     for (final slot in values) {
-      if (slot.bitIndex == index) return slot;
+      if (slot.bitIndex == index) {
+        return slot;
+      }
     }
     return null;
   }
@@ -168,7 +170,9 @@ enum SendBusSlot {
   static SendBusSlot? fromLevelDbParam(String param) {
     final lower = param.trim().toLowerCase();
     for (final slot in values) {
-      if (slot.levelDbParam == lower) return slot;
+      if (slot.levelDbParam == lower) {
+        return slot;
+      }
     }
     return null;
   }
@@ -176,7 +180,9 @@ enum SendBusSlot {
   static SendBusSlot? fromPreFaderParam(String param) {
     final lower = param.trim().toLowerCase();
     for (final slot in values) {
-      if (slot.preFaderParam == lower) return slot;
+      if (slot.preFaderParam == lower) {
+        return slot;
+      }
     }
     return null;
   }

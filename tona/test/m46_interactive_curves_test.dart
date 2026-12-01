@@ -189,10 +189,12 @@ lead = PolySynth(waveform: #saw) |> ParametricEq(low_freq: 100hz, low_gain: 0.0d
                           },
                           onParamChanged: (ParamId paramId, double val) {
                             setCardState(() {
-                              if (paramId == const ParamId(2))
+                              if (paramId == const ParamId(2)) {
                                 updatedFreq = val;
-                              if (paramId == const ParamId(1))
+                              }
+                              if (paramId == const ParamId(1)) {
                                 updatedGain = val;
+                              }
                             });
                             final intent = StudioIntentSetDeviceParam(
                               trackId: const TrackId(1),

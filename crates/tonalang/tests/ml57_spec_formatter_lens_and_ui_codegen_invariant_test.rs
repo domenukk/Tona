@@ -188,8 +188,10 @@ mix {
         ".5 -> 0.5:\n{formatted}"
     );
     assert!(
-        formatted.contains("cutoff: 1.25khz, decay: 1.5s, detune: 1cent, voices: 2"),
-        "1250.hz -> 1.25khz, 1500.ms -> 1.5s, 1cents -> 1cent, 2.0 -> 2:\n{formatted}"
+        formatted.contains(
+            "lead = Saw(\n    cutoff: 1.25khz,\n    decay: 1.5s,\n    detune: 1cent,\n    voices: 2,\n)\n    .lpf(9khz, res: 0.25)"
+        ),
+        "1250.hz -> 1.25khz, 1500.ms -> 1.5s, 1cents -> 1cent, 2.0 -> 2 (>3 args struct-style):\n{formatted}"
     );
     assert!(
         formatted.contains(".lpf(9khz, res: 0.25)"),

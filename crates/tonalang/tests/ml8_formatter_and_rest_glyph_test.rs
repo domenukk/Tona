@@ -542,10 +542,10 @@ fn test_multi_bar_pattern_lines_put_one_bar_per_line_with_leading_bar_lines() {
     let two_bars_per_line = "bpm: 120\nsnare = Drum(#snare)\n\n#build 4bars {\n    \
         snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _  x _ x _  x _ x _  x _ x _  x _ x _\n           \
         x x x x  x x x x  X X X X  X X X X  [X X] [X X] [X X] [X X]  [X X] [X X] [X X] [X X]  _ _ _ _  _ _ _ _]\n}\n";
-    let expected_pattern = "    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _\n          \
+    let expected_pattern = "    snare [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _\n          \
         | x _ x _  x _ x _  x _ x _  x _ x _\n          \
         | x x x x  x x x x  X X X X  X X X X\n          \
-        | [X X] [X X] [X X] [X X]  [X X] [X X] [X X] [X X]  _ _ _ _  _ _ _ _]\n";
+        | [X X] [X X] [X X] [X X]  [X X] [X X] [X X] [X X]  _ _ _ _  _ _ _ _ ]\n";
 
     let formatted = tona_fmt(two_bars_per_line);
     assert!(

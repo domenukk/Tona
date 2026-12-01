@@ -205,8 +205,9 @@ class _TonaZeroLatencyTapState extends State<TonaZeroLatencyTap> {
 
   void _onFocusChanged() {
     final focused = _effectiveFocusNode.hasPrimaryFocus;
-    if (focused != _hasPrimaryFocus && mounted)
+    if (focused != _hasPrimaryFocus && mounted) {
       setState(() => _hasPrimaryFocus = focused);
+    }
   }
 
   @override
@@ -267,11 +268,13 @@ class _TonaZeroLatencyTapState extends State<TonaZeroLatencyTap> {
   }
 
   KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
-    if (!node.hasPrimaryFocus || widget.onTap == null)
+    if (!node.hasPrimaryFocus || widget.onTap == null) {
       return KeyEventResult.ignored;
+    }
     final hw = HardwareKeyboard.instance;
-    if (hw.isControlPressed || hw.isMetaPressed || hw.isAltPressed)
+    if (hw.isControlPressed || hw.isMetaPressed || hw.isAltPressed) {
       return KeyEventResult.ignored;
+    }
     final key = event.logicalKey;
     final isActivate =
         key == LogicalKeyboardKey.enter ||

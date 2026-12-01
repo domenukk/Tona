@@ -137,6 +137,7 @@ lint: lint-clippy check-modules check-presets check-quality
     cargo +nightly fmt --manifest-path crates/tonband-clap-host/Cargo.toml --check
     cargo +nightly fmt --manifest-path crates/tonband-plugin-host/Cargo.toml --check
     just fmt-tona-check
+    just fmt-dart-check
     python3 -B scripts/check_no_studio_mocks.py
     python3 -B scripts/check_unused_docs.py
     python3 -B scripts/verify_skills.py

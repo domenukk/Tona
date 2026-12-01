@@ -689,6 +689,50 @@ impl Evaluator {
     }
 
     #[must_use]
+    pub(super) fn find_any_chain_filter_stage(
+        &self,
+        dst_root: &str,
+        chain_tail: &str,
+    ) -> Option<String> {
+        const MAX_FILTER_CHAIN_HOPS: usize = 32;
+        let mut cur = chain_tail.to_string();
+        for _ in 0..MAX_FILTER_CHAIN_HOPS {
+            if cur == dst_root {
+                break;
+            }
+            if self.nodes.get(&cur).is_some_and(|node| {
+                let canon = crate::audio_engine_bridge::resolve_canonical_module(&node.module_type);
+                matches!(
+                    canon.as_str(),
+                    "LowPass"
+                        | "HighPass"
+                        | "BandPass"
+                        | "Notch"
+                        | "LadderFilter"
+                        | "ZdfFilter"
+                        | "SallenKey"
+                        | "DjFilter"
+                        | "AutoFilter"
+                        | "StateVariableFilter"
+                        | "BiquadFilter"
+                )
+            }) {
+                return Some(cur);
+            }
+            let prev_opt = self
+                .connections
+                .iter()
+                .find(|c| c.target_id == cur && !c.is_modulation && c.target_param.is_none())
+                .map(|c| c.source_id.clone());
+            match prev_opt {
+                Some(src) => cur = src,
+                None => break,
+            }
+        }
+        None
+    }
+
+    #[must_use]
     pub(super) fn find_chain_filter_stage(
         &self,
         dst_root: &str,
