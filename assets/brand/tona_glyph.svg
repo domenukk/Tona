@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <path fill="currentColor"
+    d="M 56 97.5
+       C 70 97.5 76.5 94.5 83.5 94.5
+       C 90.5 94.5 96.5 90.5 103 81
+       C 104.8 78.2 109 79.8 108 83.2
+       C 106 89 103.8 93.2 101.4 96.8
+       C 104.2 99.8 107 103.8 109.4 108.8
+       C 110.8 111.6 107 113.8 104.6 111.2
+       C 98 104.5 91.5 103 83.5 103
+       C 76.5 103 70 105.5 56 105.5 Z" />
+  <path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"
+    d="M 15 63 A 41 41 0 1 1 97 63 A 41 41 0 1 1 15 63 Z
+       M 23 63 A 33 33 0 1 0 89 63 A 33 33 0 1 0 23 63 Z" />
+  <g transform="translate(56 63) rotate(-135)">
+    <path fill="currentColor" fill-rule="evenodd" clip-rule="evenodd"
+      d="M 27 -10 H 43 A 9 9 0 0 1 52 -1 V 1 A 9 9 0 0 1 43 10 H 27 A 9 9 0 0 1 18 1 V -1 A 9 9 0 0 1 27 -10 Z
+         M 34 -4.5 H 42 A 4 4 0 0 1 46 -0.5 V 0.5 A 4 4 0 0 1 42 4.5 H 34 A 4 4 0 0 1 30 0.5 V -0.5 A 4 4 0 0 1 34 -4.5 Z" />
+  </g>
+  <path stroke="currentColor" stroke-width="4.4" stroke-linecap="round"
+    d="M 69.42 43.1 A 24 24 0 0 1 78.25 71.99" />
+  <path stroke="currentColor" stroke-width="4.4" stroke-linecap="round"
+    d="M 42.58 82.9 A 24 24 0 0 1 33.75 54.01" />
+  <g transform="translate(56.5 63.5) scale(0.67)">
+    <ellipse cx="-4.4" cy="9.4" rx="8.8" ry="6.5" transform="rotate(-22 -4.4 9.4)" fill="currentColor" />
+    <rect x="1.0" y="-16.8" width="5.4" height="26.0" rx="2.3" fill="currentColor" />
+    <path fill="currentColor" d="M 3.8 -16.8 C 11.8 -15.2 17.2 -9.8 17.2 -2.0 C 17.2 1.8 15.0 4.6 12.6 6.0 C 11.7 6.5 10.7 5.6 11.2 4.5 C 12.4 1.6 11.9 -3.2 6.0 -7.2 Z" />
+  </g>
+</svg>

@@ -1,0 +1,738 @@
+// Instrument rack, FX chains, and LFO routing for Fractured Halo (Breakbeat).
+
+use "stdlib/instruments/bass.tona"
+
+// ============================================================================
+// 1. SLICED BREAKBEAT + FULL 17-VOICE DRUM & HAND-PERCUSSION KIT
+// ============================================================================
+break_chop = Sample(
+    "drum_break_120bpm.wav",
+    slice_count: 16,
+    attack: 3ms,
+    decay: 225ms,
+    sustain: 0.78,
+    release: 75ms,
+    cutoff: 8.8khz,
+    res: 0.12,
+    gain: 0.74,
+)
+    .hpf(165hz)
+
+kick = Drum(
+    kit: #909,
+    type: #kick,
+    pitch: 0.28,
+    decay: 310ms,
+    punch: 0.88,
+    tone: 0.44,
+    gain: 0.96,
+    analog_drift: 0.14,
+)
+    .eq(
+        low_freq: 56hz,
+        low: 2db,
+        peak1_freq: 240hz,
+        peak1_gain: -3.2db,
+        peak1_q: 1.1,
+        peak2_freq: 1.9khz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.9,
+        high_freq: 5khz,
+        high: 0.5db,
+    )
+    .lpf(4.8khz)
+    .compress(
+        thresh: -14db,
+        ratio: 3.2,
+        attack: 5ms,
+        release: 52ms,
+        makeup: 1.4db,
+    )
+snare_main = Drum(
+    kit: #909,
+    type: #snare,
+    pitch: 0.46,
+    decay: 185ms,
+    snap: 0.46,
+    tone: 0.58,
+    gain: 0.76,
+    analog_drift: 0.14,
+)
+snare_ghost = Drum(
+    kit: #909,
+    type: #snare,
+    pitch: 0.54,
+    decay: 105ms,
+    snap: 0.32,
+    tone: 0.5,
+    gain: 0.42,
+    analog_drift: 0.14,
+)
+clap_snap = Drum(
+    kit: #909,
+    type: #clap,
+    pitch: 0.48,
+    decay: 155ms,
+    snap: 0.28,
+    tone: 0.5,
+    gain: 0.36,
+    analog_drift: 0.14,
+)
+rim_shot = Drum(
+    kit: #909,
+    type: #rim,
+    pitch: 0.62,
+    decay: 90ms,
+    snap: 0.42,
+    tone: 0.52,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+hat_closed = Drum(
+    kit: #909,
+    type: #hat_closed,
+    pitch: 0.52,
+    decay: 62ms,
+    brightness: 0.52,
+    tone: 0.54,
+    gain: 0.36,
+    analog_drift: 0.14,
+)
+hat_open = Drum(
+    kit: #909,
+    type: #hat_open,
+    pitch: 0.5,
+    decay: 240ms,
+    brightness: 0.54,
+    tone: 0.56,
+    gain: 0.42,
+    analog_drift: 0.14,
+)
+shaker_closed = Drum(
+    type: #shaker_closed,
+    pitch: 0.52,
+    decay: 72ms,
+    brightness: 0.5,
+    tone: 0.14,
+    gain: 0.32,
+    analog_drift: 0.14,
+)
+shaker_open = Drum(
+    type: #shaker_open,
+    pitch: 0.5,
+    decay: 210ms,
+    brightness: 0.52,
+    tone: 0.16,
+    gain: 0.36,
+    analog_drift: 0.14,
+)
+tambourine = Drum(
+    type: #tambourine,
+    pitch: 0.54,
+    decay: 190ms,
+    brightness: 0.52,
+    tone: 0.8,
+    gain: 0.32,
+    analog_drift: 0.14,
+)
+conga_high = Drum(
+    type: #conga_hi,
+    pitch: 0.62,
+    decay: 195ms,
+    snap: 0.42,
+    tone: 0.56,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+conga_low = Drum(
+    type: #conga_lo,
+    pitch: 0.4,
+    decay: 260ms,
+    snap: 0.4,
+    tone: 0.52,
+    gain: 0.4,
+    analog_drift: 0.14,
+)
+bongo_high = Drum(
+    type: #bongo_hi,
+    pitch: 0.74,
+    decay: 135ms,
+    snap: 0.42,
+    tone: 0.56,
+    gain: 0.34,
+    analog_drift: 0.14,
+)
+tom_high = Drum(
+    type: #tom_1,
+    pitch: 0.56,
+    decay: 250ms,
+    snap: 0.42,
+    tone: 0.56,
+    gain: 0.66,
+    analog_drift: 0.14,
+)
+tom_mid = Drum(
+    type: #tom_2,
+    pitch: 0.38,
+    decay: 310ms,
+    snap: 0.4,
+    tone: 0.52,
+    gain: 0.68,
+    analog_drift: 0.14,
+)
+tom_low = Drum(
+    type: #tom_3,
+    pitch: 0.22,
+    decay: 375ms,
+    snap: 0.4,
+    tone: 0.48,
+    gain: 0.7,
+    analog_drift: 0.14,
+)
+ride_bell = Drum(
+    type: #ride,
+    pitch: 0.52,
+    decay: 440ms,
+    brightness: 0.52,
+    tone: 0.54,
+    gain: 0.4,
+    analog_drift: 0.14,
+)
+crash_cym = Drum(
+    type: #crash,
+    pitch: 0.48,
+    decay: 1.3s,
+    brightness: 0.5,
+    gain: 0.34,
+    analog_drift: 0.14,
+)
+
+// ============================================================================
+// 2. CONTINUOUS LFO-MODULATED SYNTHESIZERS & RESAMPLED AUDIO INSTRUMENTS
+// ============================================================================
+sub_bass = SubBass(voices: 2, cutoff: 210hz, gain: 0.78)
+    .lpf(205hz)
+
+reese_bass = Synth(
+    osc1: #saw,
+    osc2: #pulse,
+    osc3: #triangle,
+    detune: 0.14,
+    pwm: 0.48,
+    spread: 0.28,
+    cutoff: 2.2khz,
+    res: 0.24,
+    env_mod: 0.42,
+    drive: 0.28,
+    glide: 65ms,
+    attack: 10ms,
+    decay: 460ms,
+    sustain: 0.76,
+    release: 210ms,
+    legato: 1,
+    gain: 0.68,
+)
+    .hpf(105hz)
+
+halo_pad = PolySynth(
+    waveform: #pad,
+    waveform_secondary: #saw,
+    osc_mix: 0.42,
+    voices: 6,
+    unison: 0.58,
+    detune: 0.14,
+    spread: 0.68,
+    cutoff: 5.8khz,
+    res: 0.14,
+    env_mod: 0.42,
+    filter_attack: 80ms,
+    filter_decay: 980ms,
+    filter_sustain: 0.68,
+    filter_release: 680ms,
+    attack: 140ms,
+    decay: 1.4s,
+    sustain: 0.82,
+    release: 950ms,
+    gain: 0.68,
+    slop: 0.18,
+)
+    .hpf(165hz)
+    .phaser(
+        rate: 0.24hz,
+        depth: 0.4,
+        feedback: 0.22,
+        stages: 6,
+        mix: 0.26,
+    )
+
+flutter_stabs = PolySynth(
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.4,
+    voices: 6,
+    unison: 0.54,
+    detune: 0.14,
+    spread: 0.64,
+    cutoff: 5.8khz,
+    res: 0.18,
+    env_mod: 0.48,
+    filter_attack: 6ms,
+    filter_decay: 240ms,
+    filter_sustain: 0.36,
+    filter_release: 180ms,
+    attack: 5ms,
+    decay: 260ms,
+    sustain: 0.38,
+    release: 180ms,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .hpf(190hz)
+
+halo_lead = PolySynth(
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.36,
+    voices: 6,
+    unison: 0.62,
+    detune: 0.14,
+    spread: 0.42,
+    timbre: 0.58,
+    cutoff: 4.2khz,
+    res: 0.14,
+    filter_env_amount: 12,
+    filter_attack: 12ms,
+    filter_decay: 360ms,
+    filter_sustain: 0.62,
+    attack: 14ms,
+    decay: 480ms,
+    sustain: 0.78,
+    release: 280ms,
+    glide: 38ms,
+    vibrato_rate: 5.1hz,
+    vibrato_depth: 0.07,
+    vibrato_delay: 180ms,
+    keyboard_pan: 0,
+    gain: 0.74,
+    slop: 0.18,
+)
+    .hpf(210hz)
+    .eq(
+        peak1_freq: 350hz,
+        peak1_gain: -2db,
+        peak1_q: 1.1,
+        peak2_freq: 2.8khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+        high_freq: 7.5khz,
+        high: 2db,
+    )
+    .ping_pong(
+        time: 340ms,
+        feedback: 0.28,
+        damp: 0.34,
+        mix: 0.22,
+    )
+    .reverb(
+        decay: 0.76,
+        damp: 0.3,
+        pre_delay: 18ms,
+        width: 1,
+        mod_depth: 0,
+        mix: 0.26,
+    )
+
+acid_line = Synth(
+    osc1: #saw,
+    osc2: #pulse,
+    osc3: #triangle,
+    detune: 0.08,
+    pwm: 0.52,
+    spread: 0.34,
+    cutoff: 2.4khz,
+    res: 0.34,
+    env_mod: 0.55,
+    drive: 0.26,
+    glide: 48ms,
+    attack: 5ms,
+    decay: 190ms,
+    sustain: 0.28,
+    release: 100ms,
+    legato: 1,
+    gain: 0.48,
+)
+    .hpf(175hz)
+
+vox_chop = Sample(
+    "vocal_chop_1.wav",
+    slice_count: 16,
+    attack: 6ms,
+    decay: 360ms,
+    sustain: 0.78,
+    release: 220ms,
+    cutoff: 9.2khz,
+    res: 0.14,
+    gain: 0.68,
+)
+    .hpf(230hz)
+
+epiano_chop = Sample(
+    "vintage_epiano_chord.wav",
+    slice_count: 16,
+    attack: 8ms,
+    decay: 480ms,
+    sustain: 0.76,
+    release: 320ms,
+    cutoff: 8.8khz,
+    res: 0.14,
+    gain: 0.68,
+)
+    .hpf(195hz)
+    .flanger(
+        rate: 0.28hz,
+        depth: 0.34,
+        feedback: 0.22,
+        mix: 0.22,
+    )
+
+// ============================================================================
+// 3. CONTINUOUS CLOCK-SYNCED LFO MODULATORS, FILTERS, & STUDIO FX GRAPH
+// ============================================================================
+reese_lfo       = Lfo(rate: 0.55hz, shape: #sine, depth: 0.42)
+reese_vowel_lfo = Lfo(rate: 0.275hz, shape: #triangle, depth: 0.32)
+pad_sweep_lfo   = Lfo(rate: 0.22hz, shape: #sine, depth: 0.38)
+flutter_lfo     = Lfo(rate: 0.55hz, shape: #sine, depth: 0.42)
+acid_lfo        = Lfo(rate: 0.275hz, shape: #sine, depth: 0.42)
+vox_vowel_lfo   = Lfo(rate: 0.55hz, shape: #sine, depth: 0.32)
+epiano_lfo      = Lfo(rate: 0.366hz, shape: #sine, depth: 0.4)
+break_lfo       = Lfo(rate: 0.275hz, shape: #sine, depth: 0.28)
+
+// --- Kick, Snare, Breakbeat & Percussion Processing ---
+break_lpf = LadderFilter(
+    mode: #lp24,
+    cutoff: 7.4khz,
+    res: 0.18,
+    drive: 1.15,
+)
+break_tamer = LowPass(cutoff: 10.2khz, q: 0.707)
+
+snare_eq = Eq(
+    low_freq: 195hz,
+    low: 1.4db,
+    peak1_freq: 400hz,
+    peak1_gain: -2.4db,
+    peak1_q: 1.2,
+    peak2_freq: 2.7khz,
+    peak2_gain: -1.6db,
+    peak2_q: 1.1,
+    high_freq: 6.8khz,
+    high: 1.6db,
+)
+snare_lpf = LowPass(cutoff: 9.5khz, q: 0.707)
+
+drum_room = Reverb(
+    mode: #plate,
+    decay: 1.81s,
+    damp: 0.4,
+    pre_delay: 14ms,
+    width: 1,
+    mod_depth: 0,
+    mix: 0.18,
+    er_level: 0.22,
+)
+drum_bus = Compressor(
+    thresh: -15db,
+    ratio: 3.2,
+    attack: 3ms,
+    release: 50ms,
+    knee: 3db,
+    makeup: 1.4db,
+)
+
+perc_hpf = HighPass(cutoff: 155hz, q: 0.707)
+perc_eq = Eq(
+    low_freq: 180hz,
+    low: -1db,
+    peak1_freq: 920hz,
+    peak1_gain: 0.8db,
+    peak1_q: 1,
+    peak2_freq: 2.7khz,
+    peak2_gain: -1db,
+    peak2_q: 1.1,
+    high_freq: 6.5khz,
+    high: 1db,
+)
+perc_pan = AutoPan(rate: 0.68hz, depth: 0.34)
+perc_space = Reverb(
+    mode: #plate,
+    decay: 1.9s,
+    damp: 0.4,
+    pre_delay: 16ms,
+    width: 1,
+    mod_depth: 0,
+    mix: 0.2,
+    er_level: 0.22,
+)
+
+hat_silk_lpf = LowPass(cutoff: 11.2khz, q: 0.707)
+hat_pan      = AutoPan(rate: 0.52hz, depth: 0.32)
+
+// --- Bass Sound Design Chain ---
+sub_duck = Compressor(
+    thresh: -21db,
+    ratio: 4.5,
+    attack: 3ms,
+    release: 85ms,
+    knee: 3db,
+    sidechain_hpf: 20hz,
+    makeup: 0.8db,
+)
+
+reese_formant = Formant(vowel: 0.48, res: 0.28, mix: 0.38)
+reese_ladder = LadderFilter(
+    mode: #lp24,
+    cutoff: 1.85khz,
+    res: 0.34,
+    drive: 1.18,
+)
+reese_chorus = Chorus(
+    rate: 0.44hz,
+    depth: 0.32,
+    mix: 0.28,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+
+bass_duck = Compressor(
+    thresh: -20db,
+    ratio: 4,
+    attack: 3ms,
+    release: 90ms,
+    knee: 3db,
+    sidechain_hpf: 20hz,
+    makeup: 1db,
+)
+bass_demask = SpectralDemask(amount: 0.68)
+
+// --- Pad, Flutter, Lead, Acid, Vocal & E-Piano Chains ---
+pad_ladder = LadderFilter(
+    mode: #lp24,
+    cutoff: 4.2khz,
+    res: 0.2,
+    drive: 1.08,
+)
+pad_shimmer = Shimmer(size: 0.88, shimmer: 0.58, mix: 0.36)
+
+flutter_filter = LadderFilter(
+    mode: #lp24,
+    cutoff: 3.4khz,
+    res: 0.24,
+    drive: 1.08,
+)
+flutter_pan = AutoPan(rate: 0.55hz, depth: 0.34)
+flutter_delay = PingPongDelay(
+    time: 340ms,
+    feedback: 0.32,
+    damp: 0.34,
+    mix: 0.26,
+)
+
+acid_zdf = ZdfFilter(
+    mode: #bp,
+    cutoff: 1.85khz,
+    res: 0.32,
+    drive: 1.3,
+)
+acid_delay = PingPongDelay(
+    time: 227ms,
+    feedback: 0.32,
+    damp: 0.36,
+    mix: 0.26,
+)
+
+vox_formant = Formant(vowel: 0.48, res: 0.3, mix: 0.38)
+vox_pan     = AutoPan(rate: 0.74hz, depth: 0.34)
+vox_grain = GrainDelay(
+    time: 227ms,
+    size: 64ms,
+    pitch: 12,
+    mix: 0.22,
+)
+vox_rev = Reverb(
+    mode: #plate,
+    decay: 2.58s,
+    damp: 0.34,
+    pre_delay: 22ms,
+    width: 1,
+    mod_depth: 0,
+    mix: 0.26,
+    er_level: 0.22,
+)
+
+epiano_filter = ZdfFilter(
+    mode: #lp,
+    cutoff: 4.2khz,
+    res: 0.22,
+    drive: 1.1,
+)
+epiano_pan = AutoPan(rate: 0.48hz, depth: 0.34)
+epiano_delay = PingPongDelay(
+    time: 340ms,
+    feedback: 0.3,
+    damp: 0.34,
+    mix: 0.24,
+)
+
+// --- Shared Synth Sidechain + Mid/High Transient Control + Master Bus Chain ---
+synth_sc = Compressor(
+    thresh: -19.5db,
+    ratio: 3.2,
+    attack: 4ms,
+    release: 90ms,
+    knee: 3db,
+    sidechain_hpf: 20hz,
+    makeup: 2.2db,
+)
+synth_eq = Eq(
+    low_freq: 220hz,
+    low: -1.5db,
+    peak1_freq: 360hz,
+    peak1_gain: -2.8db,
+    peak1_q: 1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1.1,
+    high_freq: 6.5khz,
+    high: 2.2db,
+)
+synth_imager = StereoImager(width: 1.24, haas_ms: 0ms, freq_width: 0.32)
+
+mid_high_comp = Compressor(
+    thresh: -22.5db,
+    ratio: 4.6,
+    attack: 0.6ms,
+    release: 42ms,
+    knee: 2.5db,
+    makeup: 2.4db,
+    sidechain_hpf: 160hz,
+)
+mid_high_tape = TapeEffect(
+    drive: 2.1,
+    tone: 13.5khz,
+    wow_depth: 0.0005,
+    flutter_depth: 0.0005,
+    mix: 0.65,
+    head_bump: 0.18,
+)
+
+sub_mono      = MonoMaker(crossover: 125hz, mono_amount: 1)
+master_imager = StereoImager(width: 1.24, haas_ms: 0ms, freq_width: 0.35)
+master_mb = MultibandCompressor(
+    crossover1: 360hz,
+    crossover2: 2.8khz,
+    l_thresh: -16.5db,
+    l_ratio: 2.6,
+    l_attack: 8ms,
+    l_release: 75ms,
+    l_makeup: 0db,
+    m_thresh: -18db,
+    m_ratio: 2.6,
+    m_attack: 5ms,
+    m_release: 55ms,
+    m_makeup: 1.6db,
+    h_thresh: -19.5db,
+    h_ratio: 2.6,
+    h_attack: 4ms,
+    h_release: 45ms,
+    h_makeup: 1.2db,
+    lookahead: 3.5ms,
+)
+master_comp = Compressor(
+    thresh: -17.5db,
+    ratio: 2.4,
+    attack: 8ms,
+    release: 65ms,
+    knee: 3db,
+    makeup: 1.8db,
+    sidechain_hpf: 130hz,
+)
+master_tape = TapeEffect(
+    drive: 1.4,
+    tone: 14.5khz,
+    wow_depth: 0.0005,
+    flutter_depth: 0.0005,
+    mix: 0.45,
+    head_bump: 0.18,
+)
+master_eq = Eq(
+    low_freq: 140hz,
+    low: 0.5db,
+    peak1_freq: 350hz,
+    peak1_gain: -2.4db,
+    peak1_q: 0.9,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1,
+    high_freq: 7.5khz,
+    high: 2.2db,
+)
+master_lpf = LowPass(cutoff: 15.5khz, q: 0.707)
+
+kick > sub_duck.sidechain
+kick > bass_duck.sidechain
+kick > bass_demask.sc
+kick > synth_sc.sidechain
+
+kick > sub_mono
+sub_bass > sub_duck > bass_demask > sub_mono
+
+break_chop > break_lpf > break_tamer > drum_room
+snare_main > snare_eq
+snare_ghost > snare_eq
+clap_snap > snare_eq
+rim_shot > snare_eq
+tom_high > snare_eq
+tom_mid > snare_eq
+tom_low > snare_eq
+crash_cym > snare_eq
+snare_eq > snare_lpf > drum_room > drum_bus > mid_high_comp
+
+conga_high > perc_hpf
+conga_low > perc_hpf
+bongo_high > perc_hpf
+perc_hpf > perc_eq > perc_pan > perc_space > mid_high_comp
+
+tambourine > hat_silk_lpf
+shaker_closed > hat_silk_lpf
+shaker_open > hat_silk_lpf
+hat_closed > hat_silk_lpf
+hat_open > hat_silk_lpf
+ride_bell > hat_silk_lpf
+hat_silk_lpf > hat_pan > perc_space
+
+reese_bass > reese_formant > reese_ladder > reese_chorus > bass_duck > mid_high_comp
+
+halo_pad > pad_ladder > pad_shimmer > synth_sc
+epiano_chop > epiano_filter > epiano_pan > epiano_delay > synth_sc
+flutter_stabs > flutter_filter > flutter_pan > flutter_delay > synth_sc
+halo_lead > synth_sc
+acid_line > acid_zdf > acid_delay > synth_sc
+vox_chop > vox_formant > vox_pan > vox_grain > vox_rev > synth_sc
+
+synth_sc > synth_eq > synth_imager > mid_high_comp
+mid_high_comp > mid_high_tape > sub_mono
+sub_mono > master_imager > master_mb > master_comp > master_tape > master_eq > master_lpf
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// ============================================================================
+// 4. SIGNAL ROUTING, AUDIO-RATE LFO PATCHBAY & SIDECHAIN KEYING
+// ============================================================================
+break_lfo -> break_lpf.cutoff
+reese_vowel_lfo -> reese_formant.vowel
+reese_lfo -> reese_ladder.cutoff
+pad_sweep_lfo -> pad_ladder.cutoff
+flutter_lfo -> flutter_filter.cutoff
+acid_lfo -> acid_zdf.cutoff
+vox_vowel_lfo -> vox_formant.vowel
+epiano_lfo -> epiano_filter.cutoff

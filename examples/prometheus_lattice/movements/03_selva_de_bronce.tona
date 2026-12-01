@@ -1,0 +1,169 @@
+// Movement III: Selva de Bronce — Electronic Tropical Downtempo & Dub Synth Groove, 95 BPM
+// Act II (The Equatorial Sanctuary) — Polyrhythmic marimba synths, dub plucks & warm flute lead:
+//   1. #mvt03_barranquilla_clav    (20 bars @ 96 BPM) — Tresillo dub-bass, flute synth & marimba
+//   2. #mvt03_oye_chicha_sunburst  (20 bars @ 96 BPM, morph: 4bars) — Organ arp & ping-pong plucks
+//   3. #mvt03_quiebre_take_five    (20 bars @ 96 BPM, morph: 4bars) — Melodic unison lead & pads
+//   4. #mvt03_morph_to_rhodes_rain (20 bars @ 92 BPM, morph: 4bars) — Chillhop electric keys bridge
+
+use "../lib/leitmotifs.tona"
+use "../lib/westlake_console.tona"
+
+bpm: 95
+root: A1
+scale: #dorian
+swing: 0
+
+mvt03_cumbia_sub = [
+                    A1@0.94 _ _ A1@0.78  _ _ A1@0.88 _  G1@0.92 _ _ G1@0.76  _ _ G1@0.86 _
+                   | F#1@0.92 _ _ F#1@0.76  _ _ F1@0.88 _  E1@0.94 _ _ E1@0.78  _ _ G#1@0.86 _
+                    ]
+
+mvt03_dilla_sub = [
+                   F1@0.92 _ _ F1@0.76  _ _ F1@0.86 _  Eb1@0.88 _ _ _  _ C1@0.84 _ _
+                  | D1@0.9 _ _ D1@0.74  _ _ Db1@0.86 _  C1@0.88 _ _ _  _ G1@0.82 _ _
+                   ]
+
+mvt03_kalimba_counter = [
+                         E4@0.78 _ A3@0.68 C4@0.74  _ D4@0.7 E4@0.8 _  G4@0.82 _ E4@0.7 D4@0.74  _ C4@0.68 A3@0.76 _
+                         ]
+
+mvt03_chicha_surf_lick = [
+                          _ A3@0.8 C4@0.74 _  E4@0.86 ~ D4@0.76 C4@0.7  _ G3@0.78 A3@0.72 _  C4@0.84 ~ B3@0.72 A3@0.78
+                          ]
+
+mvt03_nylon_rhythm = [
+                      A3@0.74 _ E4@0.8 A3@0.76  _ E3@0.68 C4@0.78 _  G3@0.74 _ D4@0.8 G3@0.76  _ D3@0.68 B3@0.78 _
+                      ]
+
+mvt03_cello_rain_bridge = [
+                           F4@0.8 ~ ~ C5@0.86  ~ ~ Eb5@0.9 ~  D5@0.84 ~ ~ C5@0.8  ~ ~ _ _
+                          | Db5@0.84 ~ ~ C5@0.88  ~ ~ Ab4@0.8 ~  G4@0.78 ~ ~ F4@0.84  ~ ~ _ _
+                           ]
+
+mvt03_perc_fill = [x x _ x  x X x X  X _ X X  _ _ _ _]
+
+#mvt03_barranquilla_clav 20bars, bpm: 96 {
+    master_ride.gain 0.96 -> 1 over 20bars
+    celesta_filter.cutoff 3.8khz -> 6khz over 20bars #exp
+    upright_filter.cutoff 1.9khz -> 2.4khz over 20bars #exp
+    rhodes_filter.cutoff 3.4khz -> 5.8khz over 20bars #exp
+    lead_filter.cutoff 3.4khz -> 6khz over 20bars #exp
+
+    kick_sub mvt03_cumbia_sub, vol: 0.88, vel: vels_cumbia_tumbao_16
+    kick_body     [X _ _ x  _ _ x _  X _ _ x  _ _ x _], vol: 0.9, humanize: 0.04
+    snare         [_ _ _ _  x _ _ _  _ _ _ _  x _ _ o], vol: 0.66, humanize: 0.04
+    hat_c         [x _ o _  x _ o _  x _ o _  x _ o _], vol: 0.54, vel: vels_cumbia_tumbao_16
+    hat_o         [_ _ x _  _ _ x _  _ _ x _  _ _ x _], vol: 0.52
+    guacharaca motif_gamma_cumbia_hh, vol: 0.52, humanize: 0.04
+    perc motif_gamma_clav_a, vol: 0.64, humanize: 0.04
+
+    funk_bass (motif_beta_cumbia_a.gate(gates_funk_tight_16)), vol: 0.86, vel: vels_cumbia_tumbao_16
+    sub_bass motif_beta_cumbia_a, vol: 0.88
+
+    selva_marimba (motif_alpha_cumbia_a.gate(gates_staccato_plucks_16)), vol: 0.86, vel: vels_cumbia_tumbao_16
+    concert_flute alpha_call_cumbia_a16, vol: 0.9, humanize: 0.04
+    rhodes prog_beta_cumbia_a, vol: 0.82
+    warm_pad prog_beta_cumbia_a, vol: 0.72
+
+    at(4bars) {
+        chicha_guitar mvt03_chicha_surf_lick, vol: 0.86, humanize: 0.04
+        llamador         [_ _ x _  _ _ x _  _ _ x _  _ _ x _], vol: 0.58
+    }
+    at(10bars) {
+        tropical_kalimba mvt03_kalimba_counter, vol: 0.82, vel: vels_cumbia_tumbao_16
+        acoustic_guitar mvt03_nylon_rhythm, vol: 0.78
+        westlake_horns (q_horn_answer_am.gate(gates_funk_tight_16)), vol: 0.76
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        perc mvt03_perc_fill, vol: 0.76
+        snare_roll       [x _ x _  x X x X  X X X X  _ _ _ _], vol: 0.74
+    }
+}
+
+#mvt03_oye_chicha_sunburst 20bars, bpm: 96, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 1 -> 1 over 20bars
+    celesta_filter.cutoff 4.2khz -> 6.2khz over 20bars #exp
+    rhodes_filter.cutoff 3.8khz -> 5.8khz over 20bars #exp
+    lead_filter.cutoff 3.8khz -> 6.2khz over 20bars #exp
+
+    kick_sub mvt03_cumbia_sub, vol: 0.88, vel: vels_cumbia_tumbao_16
+    kick_body     [X _ _ x  _ _ x _  X _ _ x  _ _ x _], vol: 0.9, humanize: 0.04
+    snare         [_ _ _ _  X _ _ o  _ _ _ _  X _ _ _], vol: 0.72, humanize: 0.04
+    hat_c         [x _ o _  x _ o _  x _ o _  x _ o _], vol: 0.54, vel: vels_cumbia_tumbao_16
+    hat_o         [_ _ x _  _ _ x _  _ _ x _  _ _ x _], vol: 0.54
+    guacharaca motif_gamma_cumbia_hh, vol: 0.5, humanize: 0.04
+    perc          [x x _ x  x _ x x  _ x _ x  x _ x _], vol: 0.62, humanize: 0.05
+
+    finger_bass (motif_beta_cumbia_a.gate(gates_funk_tight_16)), vol: 0.86, vel: vels_cumbia_tumbao_16
+    sub_bass motif_beta_cumbia_a, vol: 0.88
+
+    hammond_organ nod_santana_montuno, vol: 0.84, humanize: 0.04
+    chicha_guitar alpha_call_cumbia_a16, vol: 0.88, humanize: 0.04
+    wurli_keys prog_beta_cumbia_a, vol: 0.8
+
+    at(8bars) {
+        ride           [o _ _ _  o _ _ _  o _ _ _  o _ _ _], vol: 0.48
+        solo_sax (nod_santana_montuno + alpha_call_cumbia_a16), vol: 0.9, humanize: 0.05
+        selva_marimba (motif_alpha_cumbia_a.gate(gates_staccato_plucks_16)), vol: 0.82
+        westlake_horns (q_horn_answer_am.gate(gates_funk_tight_16)), vol: 0.76
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        tom_hi         [x x _ _  x X _ _  _ _ _ _  _ _ _ _], vol: 0.7
+        tom_lo         [_ _ x x  _ _ X X  _ _ _ _  _ _ _ _], vol: 0.74
+    }
+}
+
+#mvt03_quiebre_take_five 20bars, bpm: 96, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 1 -> 0.99 over 20bars
+    piano_filter.cutoff 3.8khz -> 6khz over 20bars #exp
+    rhodes_filter.cutoff 3.8khz -> 5.8khz over 20bars #exp
+    lead_filter.cutoff 3.8khz -> 6khz over 20bars #exp
+
+    kick_sub mvt03_cumbia_sub, vol: 0.86, vel: vels_quincy_pocket_16
+    kick_body    [X _ _ x  _ _ x _  X _ _ _  _ _ x _], vol: 0.86, humanize: 0.04
+    snare        [_ _ _ _  x _ _ _  _ _ _ _  x _ _ o], vol: 0.68, humanize: 0.04
+    hat_c        [x _ o _  x _ o _  x _ o _  x _ o _], vol: 0.5, humanize: 0.04
+    guacharaca motif_gamma_shaker, vol: 0.48, humanize: 0.04
+    ride         [X _ _ x  _ x _ _  X _ _ x  _ x _ _], vol: 0.52, humanize: 0.04
+
+    upright_bass (motif_beta_cumbia_a.gate(gates_funk_tight_16)), vol: 0.84, vel: vels_quincy_pocket_16
+    sub_bass motif_beta_cumbia_a, vol: 0.84
+
+    solo_sax nod_brubeck_take_five, vol: 0.92, humanize: 0.05
+    felted_piano prog_beta_cumbia_a, vol: 0.82
+    jazz_vibes prog_beta_cumbia_a, vol: 0.76
+
+    at(8bars) {
+        hat_o             [_ _ x _  _ _ o _  _ _ x _  _ _ o _], vol: 0.48
+        concert_flute alpha_call_cumbia_a16, vol: 0.88, humanize: 0.05
+        pizz_strings (prog_beta_cumbia_a/2), vol: 0.74
+        symphonic_strings prog_beta_cumbia_a, vol: 0.76
+    }
+}
+
+#mvt03_morph_to_rhodes_rain 20bars, bpm: 92, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 0.99 -> 0.96 over 20bars
+    celesta_filter.cutoff 4khz -> 6khz over 20bars #exp
+    rhodes_filter.cutoff 3.8khz -> 5.8khz over 20bars #exp
+    violin_filter.cutoff 3.8khz -> 5.8khz over 20bars #exp
+
+    kick_sub mvt03_dilla_sub, vol: 0.84, vel: vels_dilla_drunk_16
+    kick_body    [X _ _ x  _ _ x _  X _ _ _  _ x _ _], vol: 0.84, swing: 0.1, humanize: 0.04
+    rim          [_ _ _ _  x _ _ _  _ _ _ _  x _ _ o], vol: 0.56, swing: 0.1, humanize: 0.05
+    hat_c        [x _ o _  x _ o _  x _ o _  x _ o x], vol: 0.5, swing: 0.1, humanize: 0.04
+    ride         [x _ _ x  _ x _ _  x _ _ x  _ x _ _], vol: 0.48, swing: 0.1, humanize: 0.04
+    shaker       [_ o _ x  _ o _ x  _ o _ x  _ o _ x], vol: 0.42, swing: 0.1
+
+    upright_bass (q_dilla_bass_f.gate(gates_funk_tight_16)), vol: 0.84, vel: vels_dilla_drunk_16, swing: 0.1
+    sub_bass q_dilla_bass_f, vol: 0.84
+
+    celesta nod_promises_celesta, vol: 0.84, humanize: 0.04
+    rhodes prog_beta_jazz_f, vol: 0.84
+    solo_cello mvt03_cello_rain_bridge, vol: 0.9, humanize: 0.05
+
+    at(8bars) {
+        concert_harp motif_alpha_promises_f, vol: 0.8, humanize: 0.04
+        jazz_vibes prog_beta_jazz_f, vol: 0.76
+        symphonic_strings prog_beta_jazz_f, vol: 0.76
+    }
+}

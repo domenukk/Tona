@@ -1,0 +1,132 @@
+// 12 — Gargantua Black Hole Event Horizon & Relativistic Accretion Disk (#blackhole_gravitational)
+// Majestic relativistic Kerr black hole shadow, photon-sphere ring, Einstein-ring star lensing,
+// and slow Keplerian Doppler-beamed accretion disk synced to cinematic space-ambient synth brass.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 88
+root: C2
+scale: #minor
+
+kick = Drum(
+    #kick,
+    punch: 0.7,
+    decay: 230ms,
+    gain: 0.62,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+snare = Drum(
+    #snare,
+    decay: 210ms,
+    tone: 0.55,
+    gain: 0.46,
+    analog_drift: 0.14,
+)
+    .lpf(15.6khz)
+hat = Drum(
+    #hat_closed,
+    decay: 65ms,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+    .eq(high_freq: 10khz, high: 2.5db)
+    .lpf(16.2khz)
+reese = Reese(cutoff: 240hz, gain: 0.42)
+    .lpf(210hz)
+brass = PolySynth(
+    waveform: #supersaw,
+    cutoff: 4.4khz,
+    res: 0.18,
+    unison: 0.8,
+    detune: 0.16,
+    spread: 0.82,
+    attack: 60ms,
+    sustain: 0.92,
+    release: 880ms,
+    gain: 0.68,
+    slop: 0.18,
+)
+    .hpf(320hz)
+    .chorus(rate: 0.35hz, depth: 0.55, mix: 0.48)
+    .widen(1.68)
+lead = PolySynth(
+    waveform: #synthwave_lead,
+    cutoff: 5.8khz,
+    res: 0.22,
+    unison: 0.76,
+    detune: 0.15,
+    spread: 0.78,
+    attack: 20ms,
+    sustain: 0.88,
+    release: 460ms,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.44hz, depth: 0.5, mix: 0.44)
+    .widen(1.62)
+bells = PolySynth(
+    waveform: #vibes,
+    cutoff: 6.4khz,
+    res: 0.2,
+    unison: 0.65,
+    detune: 0.14,
+    spread: 0.74,
+    attack: 10ms,
+    decay: 440ms,
+    sustain: 0.6,
+    release: 500ms,
+    gain: 0.54,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.48hz, depth: 0.48, mix: 0.42)
+    .widen(1.58)
+
+kick_env = EnvelopeFollower(attack: 12ms, release: 200ms)
+
+scene = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #blackhole_gravitational,
+    spectrum: #off,
+    scope: #off,
+    theme: #auto,
+    bloom: 0.86,
+    reactivity: 1.08,
+    camera_shake: 0,
+    aberration: 0.2,
+    vignette: 0.48,
+    contrast: 1.1,
+    strobe: 0,
+    speed: 0.8,
+)
+
+kick > kick_env
+
+kick  > out
+snare > out
+hat   > out
+reese > out
+brass > out
+lead  > out
+bells > out
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+kick_env -> scene.bloom_intensity
+
+#event_horizon 8bars {
+    kick  [X _ _ _  _ _ X _  X _ _ _  _ _ X _]
+    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat   [x _ x _  x _ x _  x _ x _  x _ x _]
+    reese [C1:1beat C2:1beat G1:1beat C2:1beat  Ab1:1beat Eb2:1beat F1:1beat G1:1beat]
+    brass [<C3 Eb3 G3 Bb3>:1bar  <Ab2 C3 Eb3 G3>:1bar  <F2 Ab2 C3 Eb3>:1bar  <G2 B2 D3 F3>:1bar]
+    lead  [G4:1beat C5:1beat Eb5:1beat D5:1beat  C5:1beat Bb4:1beat Ab4:1beat G4:1beat]
+    bells [ G5  Eb5 C5  G4   G5  Eb5 C5  G4   G5  Eb5 C5  G4   G5  Eb5 C5  G4
+          | Eb5 C5  Ab4 Eb4  Eb5 C5  Ab4 Eb4  Eb5 C5  Ab4 Eb4  Eb5 C5  Ab4 Eb4
+          | C5  Ab4 F4  C4   C5  Ab4 F4  C4   C5  Ab4 F4  C4   C5  Ab4 F4  C4
+          | D5  B4  G4  D4   D5  B4  G4  D4   D5  B4  G4  D4   D5  B4  G4  D4  ]
+}

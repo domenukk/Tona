@@ -1,0 +1,676 @@
+// Pacific Sunset — Soulful Deep House Groove, 122 BPM, Eb Dorian
+// Lush Extended Tine Piano Harmony, Walking Sub & Mid Bass, Interlocked Percussion
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 122
+root: Eb2
+scale: #dorian
+swing: 0.08
+
+// =========================================================================
+// 1. CHORD VOICINGS (Warm Chest-Register Eb Dorian Voicings)
+// =========================================================================
+c_ebm9   = <Eb3 Gb3 Bb3 Db4 F4>
+c_abm9   = <Ab3 Cb4 Eb4 Gb4 Bb4>
+c_db9    = <Ab3 Cb4 Eb4 F4 Ab4>
+c_gbmaj7 = <Gb3 Bb3 Db4 F4 Ab4>
+c_bmaj9  = <Gb3 B3 Eb4 Gb4 Bb4>
+c_bbm7   = <F3 Ab3 Db4 F4 Ab4>
+c_abm11  = <Ab3 Cb4 Eb4 Gb4 Db5>
+c_bbm11  = <Bb3 Db4 F4 Ab4 Eb5>
+
+// =========================================================================
+// 2. CHORD COMPING & MELODIC PATTERNS (8-Bar Dorian Progressions)
+// =========================================================================
+chords_intro = [
+                c_ebm9@0.76 ~ _ c_ebm9@0.6  _ _ c_ebm9@0.68 ~  ~ _ _ _  _ _ _ _
+               | c_abm9@0.72 ~ _ c_abm9@0.58  _ _ c_abm9@0.66 ~  ~ _ _ _  _ _ _ _
+               | c_db9@0.74 ~ _ c_db9@0.58  _ _ c_db9@0.68 ~  ~ _ _ _  _ _ _ _
+               | c_gbmaj7@0.72 ~ _ c_gbmaj7@0.56  _ _ c_gbmaj7@0.66 ~  ~ _ _ _  _ _ _ _
+               | c_bmaj9@0.76 ~ _ c_bmaj9@0.6  _ _ c_bmaj9@0.7 ~  ~ _ _ _  _ _ _ _
+               | c_bbm7@0.72 ~ _ c_bbm7@0.56  _ _ c_bbm7@0.66 ~  ~ _ _ _  _ _ _ _
+               | c_abm11@0.76 ~ _ c_abm11@0.6  _ _ c_abm11@0.7 ~  ~ _ _ _  _ _ _ _
+               | c_bbm11@0.74 ~ _ c_bbm11@0.58  _ _ c_bbm11@0.68 ~  ~ _ _ _  _ _ _ _
+                ]
+
+chords_chorus = [
+                 c_ebm9@0.84 ~ _ c_ebm9@0.66  _ _ c_ebm9@0.76 ~  _ c_ebm9@0.58 _ _  _ _ c_abm9@0.54 _
+                | c_abm9@0.8 ~ _ c_abm9@0.64  _ _ c_abm9@0.74 ~  ~ _ c_abm9@0.62 _  _ _ _ _
+                | c_db9@0.82 ~ _ c_db9@0.66  _ _ c_db9@0.76 ~  _ c_db9@0.58 _ _  _ _ c_gbmaj7@0.54 _
+                | c_gbmaj7@0.8 ~ _ c_gbmaj7@0.62  _ _ c_gbmaj7@0.72 ~  ~ _ c_gbmaj7@0.6 _  _ _ _ _
+                | c_bmaj9@0.84 ~ _ c_bmaj9@0.66  _ _ c_bmaj9@0.76 ~  _ c_bmaj9@0.6 _ _  _ _ c_bbm7@0.54 _
+                | c_bbm7@0.8 ~ _ c_bbm7@0.62  _ _ c_bbm7@0.72 ~  ~ _ c_bbm7@0.6 _  _ _ _ _
+                | c_abm11@0.84 ~ _ c_abm11@0.66  _ _ c_abm11@0.76 ~  _ c_abm11@0.6 _ _  _ _ c_bbm11@0.56 _
+                | c_bbm11@0.82 ~ _ c_bbm11@0.64  _ _ c_bbm11@0.76 ~  ~ _ _ _  _ _ _ _
+                 ]
+
+pad_progression = [
+                   c_ebm9@0.72:1bar
+                  | c_abm9@0.68:1bar
+                  | c_db9@0.7:1bar
+                  | c_gbmaj7@0.68:1bar
+                  | c_bmaj9@0.74:1bar
+                  | c_bbm7@0.68:1bar
+                  | c_abm11@0.72:1bar
+                  | c_bbm11@0.7:1bar
+                   ]
+
+bass_walking = [
+                Eb1@0.9 ~ _ Eb1@0.72  _ _ Gb1@0.82 ~  Bb1@0.86 ~ _ Eb1@0.7  F1@0.78 ~ Gb1@0.82 _
+               | Ab1@0.88 ~ _ Ab1@0.7  _ _ Cb2@0.8 ~  Eb2@0.84 ~ _ Ab1@0.7  Bb1@0.76 ~ Cb2@0.8 _
+               | Db1@0.9 ~ _ Db1@0.72  _ _ F1@0.82 ~  Ab1@0.86 ~ _ Db1@0.7  Eb1@0.76 ~ F1@0.8 _
+               | Gb1@0.88 ~ _ Gb1@0.7  _ _ Bb1@0.8 ~  Db2@0.84 ~ _ Gb1@0.7  F1@0.78 ~ Eb1@0.82 _
+               | B0@0.9 ~ _ B0@0.72  _ _ Eb1@0.82 ~  Gb1@0.86 ~ _ B0@0.7  Db1@0.78 ~ Eb1@0.82 _
+               | Bb0@0.88 ~ _ Bb0@0.7  _ _ Db1@0.8 ~  F1@0.84 ~ _ Bb0@0.7  Ab0@0.76 ~ G0@0.8 _
+               | Ab0@0.9 ~ _ Ab0@0.72  _ _ Eb1@0.82 ~  Gb1@0.86 ~ _ Ab0@0.7  Bb0@0.78 ~ Cb1@0.82 _
+               | Bb0@0.88 ~ _ Bb0@0.72  _ _ F1@0.82 ~  Ab1@0.86 ~ _ F1@0.76  Bb1@0.84 ~ _ _
+                ]
+
+mid_bass_groove = [
+                   _ Eb2@0.82 _ Gb2@0.72  _ _ Bb2@0.8 _  _ Eb2@0.76 _ Gb2@0.7  _ F2@0.74 Gb2@0.78 _
+                  | _ Ab2@0.8 _ Cb3@0.7  _ _ Eb3@0.78 _  _ Ab2@0.74 _ G2@0.68  _ Gb2@0.74 F2@0.76 _
+                  | _ Db2@0.82 _ F2@0.72  _ _ Ab2@0.8 _  _ Db2@0.76 _ F2@0.7  _ Eb2@0.74 F2@0.78 _
+                  | _ Gb2@0.8 _ Bb2@0.7  _ _ Db3@0.78 _  _ Gb2@0.74 _ F2@0.7  _ Eb2@0.74 Db2@0.78 _
+                  | _ B1@0.82 _ Eb2@0.72  _ _ Gb2@0.8 _  _ B1@0.76 _ Db2@0.7  _ Eb2@0.74 Gb2@0.78 _
+                  | _ Bb1@0.8 _ Db2@0.7  _ _ F2@0.78 _  _ Bb1@0.74 _ Db2@0.7  _ F2@0.74 Ab2@0.78 _
+                  | _ Ab1@0.82 _ Eb2@0.72  _ _ Gb2@0.8 _  _ Ab2@0.76 _ Gb2@0.7  _ Eb2@0.74 F2@0.78 _
+                  | _ Bb1@0.8 _ F2@0.72  _ _ Ab2@0.8 _  _ Bb2@0.82 _ Ab2@0.74  _ F2@0.78 _ _
+                   ]
+
+sunset_hook = [
+               _ _ Bb4@0.82 Db5@0.88  ~ ~ Bb4@0.76 Gb4@0.84  ~ F4@0.72 Eb4@0.86 ~  ~ ~ _ _
+              | _ _ Eb4@0.76 Gb4@0.84  Bb4@0.9 ~ ~ Ab4@0.78  Gb4@0.84 ~ Eb4@0.76 ~  ~ _ _ _
+              | _ _ F4@0.78 Ab4@0.86  Db5@0.92 ~ ~ C5@0.78  Bb4@0.86 ~ Ab4@0.78 ~  F4@0.74 ~ _ _
+              | _ _ Gb4@0.8 Bb4@0.88  ~ ~ Ab4@0.78 Gb4@0.84  F4@0.8 ~ Db4@0.76 ~  ~ _ _ _
+              | _ _ Gb4@0.82 Bb4@0.88  Eb5@0.92 ~ ~ Db5@0.8  Bb4@0.86 ~ Gb4@0.78 ~  ~ _ _ _
+              | _ _ F4@0.78 Ab4@0.84  Db5@0.9 ~ ~ Bb4@0.78  Ab4@0.84 ~ F4@0.76 ~  ~ _ _ _
+              | _ _ Eb4@0.8 Gb4@0.86  Bb4@0.92 ~ ~ C5@0.8  Bb4@0.86 ~ Gb4@0.78 ~  Eb4@0.74 ~ _ _
+              | _ _ F4@0.8 Ab4@0.86  Bb4@0.9 ~ Ab4@0.78 F4@0.82  Eb4@0.88 ~ ~ ~  _ _ _ _
+               ]
+
+bell_sparkle = [
+                _ _ _ _  _ _ F5@0.68 ~  _ Db5@0.62 Bb4@0.66 ~  _ _ _ _
+               | _ _ _ _  _ _ Eb5@0.66 ~  _ Cb5@0.6 Ab4@0.64 ~  _ _ _ _
+               | _ _ _ _  _ _ F5@0.68 ~  _ Db5@0.62 Ab4@0.64 ~  _ _ _ _
+               | _ _ _ _  _ _ Db5@0.66 ~  _ Bb4@0.62 Gb4@0.66 ~  _ _ _ _
+                ]
+
+// =========================================================================
+// 3. STRICTLY INTERLOCKED 16TH DRUM PATTERNS
+// =========================================================================
+kick_4x4      = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+clap_2_4      = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+offbeat_hat   = [_ _ x _  _ _ x _  _ _ x _  _ _ x _]
+hat_interlock = [_ o _ o  _ o _ _  _ o _ o  _ o _ o]
+ride_pulse    = [x _ _ o  _ _ x _  x _ _ o  _ _ x _]
+conga_groove  = [_ _ _ o  _ _ _ x  _ _ _ o  _ x _ o]
+
+// =========================================================================
+// 4. DRUM & SYNTH VOICES
+// =========================================================================
+kick = Drum(
+    #kick,
+    pitch: 48hz,
+    punch: 0.82,
+    decay: 220ms,
+    gain: -1.4db,
+    analog_drift: 0.14,
+)
+clap = Drum(
+    #clap,
+    spread: 0.68,
+    tone: 0.52,
+    decay: 155ms,
+    gain: -3.8db,
+    analog_drift: 0.14,
+)
+hat_c = Drum(
+    #hat_closed,
+    brightness: 8.8khz,
+    decay: 36ms,
+    gain: -6.2db,
+    analog_drift: 0.14,
+)
+hat_o = Drum(
+    #hat_open,
+    brightness: 10.2khz,
+    decay: 185ms,
+    gain: -5.4db,
+    analog_drift: 0.14,
+)
+perc = Drum(
+    #conga,
+    pitch: 215hz,
+    punch: 0.58,
+    decay: 95ms,
+    gain: -6db,
+    analog_drift: 0.14,
+)
+ride = Drum(
+    #ride,
+    brightness: 8.8khz,
+    decay: 240ms,
+    gain: -6.8db,
+    analog_drift: 0.14,
+)
+
+sub = SubBass(voices: 2, cutoff: 320hz, gain: -1.8db)
+
+mid_bass = PolySynth(
+    voices: 2,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.42,
+    cutoff: 1.75khz,
+    res: 0.16,
+    drive: 0.38,
+    attack: 6ms,
+    decay: 210ms,
+    sustain: 0.58,
+    release: 70ms,
+    gain: 1.6db,
+)
+
+chord_bed = PolySynth(
+    voices: 8,
+    waveform: #tine_piano,
+    waveform_secondary: #saw,
+    osc_mix: 0.34,
+    unison: 0.44,
+    detune: 0.08,
+    spread: 0.62,
+    timbre: 0.52,
+    cutoff: 3.6khz,
+    res: 0.12,
+    filter_env_amount: 12,
+    filter_attack: 8ms,
+    filter_decay: 380ms,
+    filter_sustain: 0.46,
+    filter_release: 220ms,
+    attack: 8ms,
+    decay: 440ms,
+    sustain: 0.52,
+    release: 240ms,
+    gain: -1.4db,
+)
+
+warm_pad = PolySynth(
+    voices: 8,
+    waveform: #pad,
+    waveform_secondary: #triangle,
+    osc_mix: 0.36,
+    unison: 0.42,
+    detune: 0.08,
+    spread: 0.56,
+    timbre: 0.42,
+    cutoff: 3.2khz,
+    res: 0.1,
+    attack: 120ms,
+    decay: 850ms,
+    sustain: 0.84,
+    release: 650ms,
+    gain: -5.8db,
+)
+
+house_lead = PolySynth(
+    voices: 4,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.38,
+    unison: 0.44,
+    detune: 0.09,
+    spread: 0.58,
+    timbre: 0.46,
+    cutoff: 3.4khz,
+    res: 0.14,
+    filter_env_amount: 14,
+    filter_attack: 12ms,
+    filter_decay: 320ms,
+    filter_sustain: 0.54,
+    filter_release: 180ms,
+    attack: 12ms,
+    decay: 360ms,
+    sustain: 0.66,
+    release: 200ms,
+    vibrato_rate: 4.8,
+    vibrato_depth: 0.08,
+    vibrato_delay: 200ms,
+    glide: 22ms,
+    gain: -4.2db,
+)
+
+bell = PolySynth(
+    voices: 6,
+    waveform: #vibes,
+    waveform_secondary: #triangle,
+    osc_mix: 0.34,
+    spread: 0.64,
+    timbre: 0.46,
+    cutoff: 4.6khz,
+    res: 0.1,
+    attack: 5ms,
+    decay: 380ms,
+    sustain: 0.24,
+    release: 220ms,
+    gain: -5.2db,
+)
+
+// =========================================================================
+// 5. DSP EFFECTS & MASTERING CHAIN
+// =========================================================================
+kick_eq = Eq(
+    low_freq: 62hz,
+    low: 0.4db,
+    peak1_freq: 210hz,
+    peak1_gain: -5.2db,
+    peak1_q: 1.2,
+    peak2_freq: 1.8khz,
+    peak2_gain: -2.4db,
+    peak2_q: 1,
+)
+kick_filter = LadderFilter(cutoff: 480hz, res: 0.08, drive: 1.04)
+hat_lpf     = LowPass(cutoff: 12.8khz)
+drum_filter = LadderFilter(cutoff: 13.4khz, res: 0.08, drive: 1.04)
+drum_tape = TapeEffect(
+    drive: 1.6,
+    tone: 12.4khz,
+    flutter_rate: 5hz,
+    flutter_depth: 0.001,
+    mix: 0.55,
+    head_bump: 0.18,
+)
+clap_reverb = Reverb(
+    mode: #plate,
+    room: 0.48,
+    damp: 0.34,
+    pre_delay: 14ms,
+    mix: 0.2,
+    er_level: 0.22,
+)
+ride_reverb = Reverb(
+    mode: #plate,
+    room: 0.46,
+    damp: 0.32,
+    pre_delay: 12ms,
+    mix: 0.18,
+    er_level: 0.22,
+)
+
+sub_sc = Compressor(
+    thresh: -19db,
+    ratio: 3.4,
+    attack: 3ms,
+    release: 80ms,
+    makeup: 0.8db,
+)
+sub_eq = Eq(
+    low_freq: 55hz,
+    low: -2.4db,
+    peak1_freq: 175hz,
+    peak1_gain: 4.2db,
+    peak1_q: 0.9,
+)
+bass_mono = MonoMaker(crossover: 140hz, mono_amount: 1)
+
+bass_filter = LadderFilter(cutoff: 1.45khz, res: 0.14, drive: 1.15)
+bass_demask = SpectralDemask(amount: 0.65)
+
+chord_hpf        = HighPass(cutoff: 210hz, q: 0.707)
+chord_lfo_filter = LadderFilter(cutoff: 4.4khz, res: 0.1)
+chord_sweep      = LadderFilter(cutoff: 3.4khz, res: 0.1)
+chord_eq = Eq(
+    low_freq: 220hz,
+    low: -1.8db,
+    peak1_freq: 330hz,
+    peak1_gain: -3.2db,
+    peak1_q: 1,
+    peak2_freq: 2.75khz,
+    peak2_gain: -1db,
+    peak2_q: 1.1,
+    high_freq: 7.5khz,
+    high: 2.8db,
+)
+chord_tape = TapeEffect(
+    drive: 0.35,
+    tone: 14.5khz,
+    flutter_rate: 5hz,
+    flutter_depth: 0.0015,
+    mix: 0.28,
+    head_bump: 0.18,
+)
+chord_chorus = Chorus(
+    rate: 0.48hz,
+    depth: 0.34,
+    mix: 0.32,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+chord_delay = Delay(time: 246ms, feedback: 0.24, mix: 0.18)
+chord_reverb = Reverb(
+    mode: #plate,
+    room: 0.58,
+    damp: 0.3,
+    pre_delay: 18ms,
+    mix: 0.22,
+    er_level: 0.22,
+)
+chord_imager = StereoImager(width: 1.24, haas_ms: 0ms, freq_width: 0.3)
+
+pad_hpf        = HighPass(cutoff: 225hz, q: 0.707)
+pad_lfo_filter = LadderFilter(cutoff: 4.2khz, res: 0.08)
+pad_sweep      = LadderFilter(cutoff: 3.2khz, res: 0.08)
+pad_eq = Eq(
+    low_freq: 240hz,
+    low: -2.2db,
+    peak1_freq: 340hz,
+    peak1_gain: -3.6db,
+    peak1_q: 1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1,
+    high_freq: 7.8khz,
+    high: 2.6db,
+)
+pad_chorus = Chorus(
+    rate: 0.34hz,
+    depth: 0.3,
+    mix: 0.28,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+pad_reverb = Reverb(
+    mode: #plate,
+    room: 0.72,
+    damp: 0.3,
+    pre_delay: 22ms,
+    width: 0.95,
+    mix: 0.28,
+    er_level: 0.22,
+)
+pad_imager = StereoImager(width: 1.14, haas_ms: 0ms, freq_width: 0.35)
+harm_sc = Compressor(
+    thresh: -19db,
+    ratio: 3.2,
+    attack: 4ms,
+    release: 85ms,
+    makeup: 1.4db,
+)
+
+lead_hpf = HighPass(cutoff: 220hz, q: 0.707)
+lead_eq = Eq(
+    low_freq: 240hz,
+    low: -2db,
+    peak1_freq: 340hz,
+    peak1_gain: -2.6db,
+    peak1_q: 0.9,
+    peak2_freq: 2.85khz,
+    peak2_gain: -1db,
+    peak2_q: 1.1,
+    high_freq: 7.5khz,
+    high: 2db,
+)
+lead_chorus = Chorus(
+    rate: 0.52hz,
+    depth: 0.3,
+    mix: 0.28,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+lead_delay = PingPongDelay(time: 369ms, feedback: 0.26, mix: 0.22)
+lead_reverb = Reverb(
+    mode: #plate,
+    room: 0.62,
+    damp: 0.3,
+    pre_delay: 18ms,
+    mix: 0.22,
+    er_level: 0.22,
+)
+lead_sc = Compressor(
+    thresh: -18db,
+    ratio: 2.2,
+    attack: 6ms,
+    release: 75ms,
+    makeup: 0.6db,
+)
+
+bell_hpf   = HighPass(cutoff: 320hz, q: 0.707)
+bell_delay = PingPongDelay(time: 369ms, feedback: 0.26, mix: 0.22)
+bell_reverb = Reverb(
+    mode: #plate,
+    room: 0.64,
+    damp: 0.3,
+    pre_delay: 16ms,
+    mix: 0.24,
+    er_level: 0.22,
+)
+
+chord_lfo = Lfo(rate: 0.24hz, depth: 0.12, shape: #sine)
+pad_lfo   = Lfo(rate: 0.16hz, depth: 0.14, shape: #triangle)
+
+mid_high_comp = Compressor(
+    thresh: -20db,
+    ratio: 3.8,
+    attack: 4ms,
+    release: 45ms,
+    knee: 2.5db,
+    makeup: 2.6db,
+    sidechain_hpf: 160hz,
+)
+mid_high_tape = TapeEffect(
+    drive: 1.5,
+    tone: 13.2khz,
+    wow_depth: 0,
+    flutter_depth: 0,
+    mix: 0.5,
+    head_bump: 0.18,
+)
+mid_high_clip = SoftClipper(
+    drive: 1.48,
+    knee: 0.72,
+    thresh: 0.56,
+    mode: 2,
+    oversample: 2,
+)
+
+master_mono   = MonoMaker(crossover: 120hz, mono_amount: 1)
+master_imager = StereoImager(width: 1.24, haas_ms: 0ms, freq_width: 0.28)
+master_mb = MultibandCompressor(
+    crossover1: 180hz,
+    crossover2: 2.4khz,
+    l_thresh: -15.5db,
+    l_ratio: 2.8,
+    l_attack: 12ms,
+    l_release: 80ms,
+    l_makeup: 0db,
+    m_thresh: -17.5db,
+    m_ratio: 2.8,
+    m_attack: 10ms,
+    m_release: 55ms,
+    m_makeup: 2.2db,
+    h_thresh: -19db,
+    h_ratio: 2.6,
+    h_attack: 8ms,
+    h_release: 45ms,
+    h_makeup: 1.6db,
+    lookahead: 2ms,
+)
+master_comp = Compressor(
+    thresh: -19db,
+    ratio: 3.4,
+    attack: 6ms,
+    release: 48ms,
+    makeup: 9.8db,
+    sidechain_hpf: 150hz,
+)
+master_tape = TapeEffect(
+    drive: 1.1,
+    tone: 14khz,
+    flutter: 0.001,
+    mix: 0.35,
+    head_bump: 0.18,
+)
+master_eq = Eq(
+    low_freq: 80hz,
+    low: -1.4db,
+    peak1_freq: 335hz,
+    peak1_gain: -2.6db,
+    peak1_q: 0.9,
+    peak2_freq: 2.85khz,
+    peak2_gain: -1db,
+    peak2_q: 1.2,
+    high_freq: 8.5khz,
+    high: 3.4db,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// =========================================================================
+// 6. SIGNAL ROUTING
+// =========================================================================
+kick -> sub_sc.sidechain
+kick -> harm_sc.sidechain
+kick -> lead_sc.sidechain
+kick -> bass_demask.sc
+
+kick -> kick_filter -> kick_eq -> master_mono
+sub -> sub_eq -> sub_sc -> bass_mono -> master_mono
+
+clap -> clap_reverb -> drum_tape
+perc -> drum_tape
+hat_c -> hat_lpf
+hat_o -> hat_lpf
+ride -> ride_reverb -> hat_lpf
+hat_lpf -> drum_tape
+drum_tape -> drum_filter -> mid_high_comp
+
+mid_bass -> bass_filter -> bass_demask -> mid_high_comp
+
+chord_bed -> chord_hpf -> chord_lfo_filter -> chord_sweep -> chord_eq -> chord_tape -> chord_chorus -> chord_delay -> chord_reverb -> chord_imager -> harm_sc
+warm_pad -> pad_hpf -> pad_lfo_filter -> pad_sweep -> pad_eq -> pad_chorus -> pad_reverb -> pad_imager -> harm_sc
+harm_sc -> mid_high_comp
+
+house_lead -> lead_hpf -> lead_eq -> lead_chorus -> lead_delay -> lead_reverb -> lead_sc -> mid_high_comp
+bell -> bell_hpf -> bell_delay -> bell_reverb -> lead_sc
+
+mid_high_comp -> mid_high_tape -> mid_high_clip -> master_mono
+master_mono -> master_imager -> master_mb -> master_comp -> master_tape -> master_eq
+
+chord_lfo -> chord_lfo_filter.cutoff
+pad_lfo -> pad_lfo_filter.cutoff
+
+// =========================================================================
+// 7. ARRANGEMENT TIMELINE (64 Bars @ 122 BPM — Evolving Sunset Journey)
+// =========================================================================
+#pacific_horizon_intro 8bars {
+    kick kick_4x4.vel(0.88)
+    hat_c hat_interlock.vel(0.6)
+    perc conga_groove.vel(0.56)
+
+    sub bass_walking.vel(0.82)
+    chord_bed chords_intro.gate(0.74).vel(0.82)
+    warm_pad pad_progression.gate(0.96).vel(0.74)
+
+    chord_sweep.cutoff 2.4khz -> 3.4khz over 8bars #exp
+    pad_sweep.cutoff 2.2khz -> 3.1khz over 8bars #exp
+}
+
+#deep_soulful_verse 8bars {
+    kick kick_4x4.vel(0.88)
+    clap clap_2_4.vel(0.76)
+    hat_o offbeat_hat.vel(0.66)
+    hat_c hat_interlock.vel(0.64)
+    perc conga_groove.vel(0.6)
+
+    sub bass_walking.vel(0.82)
+    mid_bass mid_bass_groove.vel(0.78)
+    chord_bed chords_chorus.gate(0.74).vel(0.82)
+    warm_pad pad_progression.gate(0.96).vel(0.74)
+
+    at(4bars, dur: 4bars) {
+        bell bell_sparkle.vel(0.68)
+    }
+
+    chord_sweep.cutoff 3.4khz -> 4khz over 8bars #exp
+    bass_filter.cutoff 1.2khz -> 1.6khz over 8bars #exp
+}
+
+#sunset_warmth 8bars {
+    kick kick_4x4.vel(0.9)
+    clap clap_2_4.vel(0.8)
+    hat_o offbeat_hat.vel(0.7)
+    hat_c hat_interlock.vel(0.66)
+    perc conga_groove.vel(0.64)
+    ride ride_pulse.vel(0.58)
+
+    sub bass_walking.vel(0.84)
+    mid_bass mid_bass_groove.vel(0.82)
+    chord_bed chords_chorus.gate(0.75).vel(0.84)
+    warm_pad pad_progression.gate(0.96).vel(0.74)
+    house_lead sunset_hook.vel(0.84)
+    bell (bell_sparkle * 2).vel(0.72)
+
+    chord_sweep.cutoff 4khz -> 4.4khz over 8bars #exp
+    pad_sweep.cutoff 3.1khz -> 3.6khz over 8bars #exp
+}
+
+#velvet_breakdown 8bars {
+    hat_c hat_interlock.vel(0.54)
+    perc conga_groove.vel(0.54)
+
+    sub bass_walking.vel(0.72)
+    chord_bed chords_intro.gate(0.82).vel(0.78)
+    warm_pad pad_progression.gate(0.98).vel(0.72)
+    house_lead sunset_hook.vel(0.78)
+    bell (bell_sparkle * 2).vel(0.72)
+
+    at(6bars, dur: 2bars) {
+        kick [
+              X _ _ _  X _ _ _  X _ _ _  X _ _ _
+             | X _ _ _  X _ _ _  _ _ _ _  _ _ _ _
+              ].vel(0.82)
+        clap [
+              x _ _ _  x _ _ _  x _ x _  x _ x _
+             | x x x x  X x X x  _ _ _ _  _ _ _ _
+              ].vel(0.68)
+    }
+
+    chord_sweep.cutoff 2.8khz -> 4.4khz over 8bars #exp
+    pad_sweep.cutoff 2.4khz -> 3.8khz over 8bars #exp
+}
+
+#the_velvet_climax 16bars {
+    kick kick_4x4.vel(0.92)
+    clap clap_2_4.vel(0.82)
+    hat_o offbeat_hat.vel(0.72)
+    hat_c hat_interlock.vel(0.68)
+    perc conga_groove.vel(0.66)
+    ride ride_pulse.vel(0.62)
+
+    sub (bass_walking * 2).vel(0.86)
+    mid_bass (mid_bass_groove * 2).vel(0.84)
+    chord_bed (chords_chorus * 2).gate(0.76).vel(0.86)
+    warm_pad (pad_progression * 2).gate(0.96).vel(0.76)
+    house_lead (sunset_hook * 2).vel(0.88)
+    bell (bell_sparkle * 4).vel(0.74)
+
+    chord_sweep.cutoff 3.6khz -> 4.6khz over 16bars #exp
+    bass_filter.cutoff 1.35khz -> 1.75khz over 16bars #exp
+}
+
+#twilight_outro 16bars {
+    kick (kick_4x4 * 7 + [X _ _ _  X _ _ _  X _ _ _  _ _ _ _] + kick_4x4 * 4 + [x _ _ _  x _ _ _  x _ _ _  x _ _ _] * 3 + [x _ _ _  x _ _ _  x _ _ _  _ _ _ _])
+        .vel(0.84)
+    clap (clap_2_4 * 4 + [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _] * 3 + [_ _ _ _  x _ _ _  _ _ _ _  _ _ _ _] + [_:1bar] * 8)
+        .vel(0.72)
+    hat_c hat_interlock.vel(0.52)
+    perc conga_groove.vel(0.48)
+
+    sub (bass_walking * 2).vel(0.74)
+    chord_bed (chords_intro * 2).gate(0.74).vel(0.74)
+    warm_pad (pad_progression * 2).gate(0.96).vel(0.68)
+    bell (bell_sparkle * 4).vel(0.62)
+
+    chord_sweep.cutoff 4khz -> 1.8khz over 16bars #exp
+    pad_sweep.cutoff 3.4khz -> 1.6khz over 16bars #exp
+}

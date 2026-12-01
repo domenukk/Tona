@@ -1,0 +1,728 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+
+import '../../core/bridge/tona_rust_bridge.dart';
+import '../../core/constants/app_constants.dart';
+import '../../core/models/studio_models.dart';
+import '../../core/models/studio_preferences_models.dart';
+import '../preferences/theme_manager.dart';
+
+part 'preset_browser_dialog_factory_part.dart';
+
+const String _kPresetCategoryFactory = 'Factory';
+const String _kPresetCategoryUser = 'User';
+final BoxDecoration _kPresetBadgeDeco = BoxDecoration(
+  color: Colors.transparent,
+  borderRadius: BorderRadius.circular(5.0),
+);
+
+/// Model representing a single device preset for instruments or effects (`M4.8`).
+class DevicePreset {
+  const DevicePreset({
+    required this.name,
+    required this.deviceType,
+    required this.args,
+    this.category = _kPresetCategoryFactory,
+    this.description = '',
+    this.isUser = false,
+  });
+
+  final String name, deviceType, args, category, description;
+  final bool isUser;
+
+  DevicePreset copyWith({
+    String? name,
+    String? deviceType,
+    String? args,
+    String? category,
+    String? description,
+    bool? isUser,
+  }) => DevicePreset(
+    name: name ?? this.name,
+    deviceType: deviceType ?? this.deviceType,
+    args: args ?? this.args,
+    category: category ?? this.category,
+    description: description ?? this.description,
+    isUser: isUser ?? this.isUser,
+  );
+}
+
+DevicePreset _dp(
+  String name,
+  String deviceType,
+  String args,
+  String description, [
+  String category = _kPresetCategoryFactory,
+]) => DevicePreset(
+  name: name,
+  deviceType: deviceType,
+  args: args,
+  category: category,
+  description: description,
+);
+
+const Map<String, List<String>> _kFactoryPresetTable = <String, List<String>>{
+  'ElectricPiano': <String>[
+    'Warm Velvet|tine_mix: 0.4, tremolo_rate: 4.5hz, drive: 0.15|Soft bell attack, subtle tremolo & analog warmth|Warm',
+    'Classic Bell|tine_mix: 0.7, cutoff: 3.2khz, drive: 0.05|Bright tine overtone with crisp electric bite|Bright',
+    'Vintage Tine Bark|drive: 0.35, tremolo_rate: 6.0hz, tine_mix: 0.5|Overdriven funk bark with fast vibrato|Vintage',
+    'Mellow Dream|cutoff: 1.8khz, tine_mix: 0.2, drive: 0.0|Deep submerged lo-fi chillhop keys|Club',
+  ],
+  'Reverb': <String>[
+    'Deep Space|room: 0.9, damp: 0.3, mix: 0.45|Cavernous lush tail with gentle high damping|Hall',
+    'Tiled Room|room: 0.25, damp: 0.8, mix: 0.2|Tight intimate drum ambience|Factory',
+    'Cathedral|room: 0.95, damp: 0.15, mix: 0.5|Immense reflective sanctuary|Factory',
+    'Subtle Plate|room: 0.4, damp: 0.5, mix: 0.18|Silky shimmer for vocals and leads|Factory',
+  ],
+  'LadderFilter': <String>[
+    'Acid Bite|cutoff: 1.2khz, res: 0.85, drive: 0.3|Screaming resonant acid squelch with aggressive saturation|Factory',
+    'Sub Lows|cutoff: 250hz, res: 0.1|Deep rumble low-pass sub filter|Factory',
+    'Liquid Sweep|cutoff: 2.4khz, res: 0.7|Expressive resonant band sweep|Factory',
+  ],
+  'Delay': <String>[
+    'Dub Echo|time: 3/16, feedback: 0.65, mix: 0.35|Dotted-eighth tape delay with warm feedback|Factory',
+    'Slapback|time: 40ms, feedback: 0.15, mix: 0.25|Vintage rockabilly flutter echo|Factory',
+    'Ping Pong Space|time: 1/8, feedback: 0.5, mix: 0.3|Wide rhythmic stereo bounce|Factory',
+  ],
+  'PolySynth': <String>[
+    'Super Saw Lead|detune: 25cents, voices: 8, cutoff: 6khz|Massive euphoric trance lead|Factory',
+    'Pluck Attack|cutoff: 4khz, decay: 250ms, sustain: 0.0|Punchy melodic pluck|Factory',
+    'Warm Brass|cutoff: 2.2khz, attack: 45ms, decay: 600ms|Lush analog horn section|Factory',
+  ],
+  'Chorus': <String>[
+    'Ensemble Lush|rate: 0.6hz, depth: 0.5, mix: 0.4|Wide ensemble stereo chorus spread|Factory',
+    'Subtle Stereo|rate: 0.3hz, depth: 0.25, mix: 0.2|Gentle spatial width enhancer|Factory',
+  ],
+};
+
+/// Returns the built-in factory presets for a given device type name.
+List<DevicePreset> getBuiltInDevicePresets(String deviceType) {
+  final trimmed = deviceType.trim();
+  final clean = (trimmed.startsWith('.') ? trimmed.substring(1) : trimmed)
+      .toLowerCase()
+      .replaceAll(' ', '')
+      .replaceAll('_', '')
+      .replaceAll('-', '');
+  final canonicalType = switch (clean) {
+    'electricpiano' ||
+    'tinekeys' ||
+    'tinepiano' ||
+    'reedpiano' => 'ElectricPiano',
+    'reverb' || 'spacereverb' || 'springreverb' || 'shimmer' => 'Reverb',
+    'ladderfilter' || 'ladder' || 'lpf' || 'zdffilter' => 'LadderFilter',
+    'svffilter' || 'djfilter' || 'lowpass' || 'highpass' => 'LadderFilter',
+    'delay' || 'pingpongdelay' || 'tapedelay' => 'Delay',
+    'polysynth' || 'saw' || 'synth' || 'wavetable' => 'PolySynth',
+    'wavetablesynth' || 'fmsynth' || 'fm' => 'PolySynth',
+    'chorus' || 'flanger' || 'phaser' => 'Chorus',
+    _ => null,
+  };
+  final rows =
+      canonicalType != null ? _kFactoryPresetTable[canonicalType] : null;
+  if (rows == null || canonicalType == null) {
+    return <DevicePreset>[
+      _dp('Default Clean', deviceType, '', 'Neutral baseline settings'),
+    ];
+  }
+  final resolvedDeviceType = switch (clean) {
+    'tinepiano' => 'TinePiano',
+    'reedpiano' => 'ReedPiano',
+    _ => canonicalType,
+  };
+  return <DevicePreset>[
+    for (final String row in rows)
+      () {
+        final parts = row.split('|');
+        return _dp(parts[0], resolvedDeviceType, parts[1], parts[2], parts[3]);
+      }(),
+  ];
+}
+
+bool _isLightPresetTheme(StudioThemeData t) =>
+    t.mode == StudioThemeMode.abletonLight ||
+    t.background.computeLuminance() > 0.45;
+
+StudioThemeData _resolvePresetDialogTheme(
+  BuildContext context, [
+  TonaStudioController? controller,
+]) {
+  final scope = StudioThemeScope.maybeOf(context);
+  final scopeMgrTheme = scope?.themeManager?.theme;
+  final scoped = scope?.theme;
+  final mgrTheme = controller?.themeManager.theme;
+  if (scopeMgrTheme != null &&
+      (_isLightPresetTheme(scopeMgrTheme) ||
+          (scoped != null &&
+              !_isLightPresetTheme(scoped) &&
+              (mgrTheme == null || !_isLightPresetTheme(mgrTheme))))) {
+    return scopeMgrTheme;
+  }
+  if (controller == null) return scoped ?? StudioThemeData.nordicObsidian;
+  final resolvedMgr = mgrTheme ?? StudioThemeData.nordicObsidian;
+  if (scoped != null &&
+      !_isLightPresetTheme(resolvedMgr) &&
+      (_isLightPresetTheme(scoped) || scoped.mode != resolvedMgr.mode)) {
+    return scoped;
+  }
+  return resolvedMgr;
+}
+
+Color _presetContrastAccent(Color raw, bool isLight) =>
+    (isLight && raw.computeLuminance() > 0.22)
+        ? (Color.lerp(raw, const Color(0xFF0F172A), 0.48) ?? raw)
+        : raw;
+
+Widget _wrapDoubleTap(Widget child, VoidCallback? onDoubleTap) =>
+    onDoubleTap == null
+        ? child
+        : GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onDoubleTap: onDoubleTap,
+          child: child,
+        );
+
+Widget _buildPresetTextBadge({
+  required Key key,
+  required String text,
+  required Color color,
+  double fontSize = 11.5,
+  FontWeight? fontWeight = FontWeight.w700,
+  double? lineHeight,
+  double height = 20.0,
+  double padH = 6.0,
+  bool mono = false,
+  TonaIcon? icon,
+  Color? iconColor,
+  double iconSize = 12.0,
+  VoidCallback? onDoubleTap,
+}) => _wrapDoubleTap(
+  Container(
+    key: key,
+    height: height,
+    padding: EdgeInsets.symmetric(horizontal: padH),
+    decoration: _kPresetBadgeDeco,
+    child: Center(
+      widthFactor: 1.0,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (icon != null) ...<Widget>[
+            TonaSvgIcon(icon, size: iconSize, color: iconColor ?? color),
+            const SizedBox(width: 6.0),
+          ],
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontFamily: mono ? AppConstants.monoFontFamily : null,
+                fontSize: fontSize,
+                height: lineHeight,
+                fontWeight: fontWeight,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+                color: color,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ),
+  onDoubleTap,
+);
+
+Widget _buildPresetAccentPill({
+  required Key key,
+  required String text,
+  required Color accent,
+  bool mono = false,
+  VoidCallback? onDoubleTap,
+}) => _buildPresetTextBadge(
+  key: key,
+  text: text,
+  color: accent,
+  fontSize: 10.0,
+  mono: mono,
+  onDoubleTap: onDoubleTap,
+);
+
+Widget _buildPresetItemCard({
+  required Key cardKey,
+  required Key tileKey,
+  required List<Widget> titleChildren,
+  required Widget descBadge,
+  required Widget trailing,
+  VoidCallback? onTap,
+}) => Container(
+  key: cardKey,
+  decoration: _kPresetBadgeDeco,
+  child: Material(
+    color: Colors.transparent,
+    child: ListTile(
+      key: tileKey,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: 8.0,
+        vertical: 2.0,
+      ),
+      title: Wrap(
+        spacing: 6.0,
+        runSpacing: 2.0,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: titleChildren,
+      ),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 4.0),
+        child: Align(alignment: Alignment.centerLeft, child: descBadge),
+      ),
+      trailing: trailing,
+      onTap: onTap,
+    ),
+  ),
+);
+
+InputDecoration _presetInputDecoration({
+  required StudioThemeData theme,
+  required String hintText,
+  String? labelText,
+  Widget? prefixIcon,
+  EdgeInsetsGeometry contentPadding = const EdgeInsets.symmetric(
+    horizontal: 12.0,
+    vertical: 8.0,
+  ),
+}) {
+  final isLight = _isLightPresetTheme(theme);
+  const borderless = OutlineInputBorder(
+    borderRadius: BorderRadius.all(Radius.circular(5.0)),
+    borderSide: BorderSide.none,
+  );
+  return InputDecoration(
+    labelText: labelText,
+    hintText: hintText,
+    labelStyle: TextStyle(
+      color: theme.secondaryText,
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+    ),
+    hintStyle: TextStyle(
+      color: theme.secondaryText,
+      fontSize: 12.0,
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+    ),
+    prefixIcon: prefixIcon,
+    isDense: true,
+    filled: true,
+    fillColor: theme.background,
+    contentPadding: contentPadding,
+    border: borderless,
+    enabledBorder: borderless,
+    focusedBorder: OutlineInputBorder(
+      borderRadius: const BorderRadius.all(Radius.circular(5.0)),
+      borderSide: BorderSide(
+        color: _presetContrastAccent(theme.accentCyan, isLight),
+        width: 0.8,
+      ),
+    ),
+  );
+}
+
+Widget _buildPresetLoadButton({
+  required StudioThemeData theme,
+  required Key key,
+  required VoidCallback onPressed,
+  String label = 'Load',
+  bool isActive = false,
+}) {
+  final isLight = _isLightPresetTheme(theme);
+  final cyan = _presetContrastAccent(theme.accentCyan, isLight);
+  final bg = isActive ? cyan : theme.interactiveSurface;
+  final fg =
+      isActive ? (isLight ? Colors.white : Colors.black) : theme.primaryText;
+  return ElevatedButton(
+    key: key,
+    style: ElevatedButton.styleFrom(
+      backgroundColor: bg,
+      foregroundColor: fg,
+      elevation: 0.0,
+      shadowColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      minimumSize: const Size(0, 28.0),
+      fixedSize: const Size.fromHeight(28.0),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(5.0),
+        side: isActive ? BorderSide(color: cyan, width: 0.8) : BorderSide.none,
+      ),
+      visualDensity: VisualDensity.compact,
+      padding: const EdgeInsets.symmetric(horizontal: 12.0),
+    ),
+    onPressed: onPressed,
+    child: Text(
+      label,
+      style: TextStyle(
+        fontSize: 11.5,
+        height: 1.0,
+        fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
+        color: fg,
+        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+      ),
+    ),
+  );
+}
+
+/// Helper function to display the per-device preset browser dialog.
+Future<DevicePreset?> showDevicePresetDialog({
+  required BuildContext context,
+  required String deviceType,
+  List<DevicePreset>? initialPresets,
+  void Function(DevicePreset preset)? onSelectPreset,
+  void Function(String name)? onSavePreset,
+  String? currentDeviceArgs,
+}) {
+  final scoped = StudioThemeScope.maybeOf(context);
+  return showDialog<DevicePreset>(
+    context: context,
+    builder: (BuildContext ctx) {
+      final dlg = DevicePresetBrowserDialog(
+        deviceType: deviceType,
+        initialPresets: initialPresets,
+        onSelectPreset: onSelectPreset,
+        onSavePreset: onSavePreset,
+        currentDeviceArgs: currentDeviceArgs,
+      );
+      return scoped == null
+          ? dlg
+          : StudioThemeScope(
+            theme: scoped.theme,
+            themeManager: scoped.themeManager,
+            child: dlg,
+          );
+    },
+  );
+}
+
+/// Per-device preset browser dialog (`M4.8`, `instruments_fx_audio.md` §B.5).
+class DevicePresetBrowserDialog extends StatefulWidget {
+  const DevicePresetBrowserDialog({
+    required this.deviceType,
+    this.initialPresets,
+    this.onSelectPreset,
+    this.onSavePreset,
+    this.currentDeviceArgs,
+    super.key,
+  });
+
+  final String deviceType;
+  final List<DevicePreset>? initialPresets;
+  final void Function(DevicePreset preset)? onSelectPreset;
+  final void Function(String name)? onSavePreset;
+  final String? currentDeviceArgs;
+
+  @override
+  State<DevicePresetBrowserDialog> createState() =>
+      _DevicePresetBrowserDialogState();
+}
+
+class _DevicePresetBrowserDialogState extends State<DevicePresetBrowserDialog> {
+  final TextEditingController _searchController = TextEditingController();
+  late List<DevicePreset> _presets;
+  String _searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _initPresets();
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  @override
+  void didUpdateWidget(covariant DevicePresetBrowserDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.deviceType != widget.deviceType ||
+        oldWidget.initialPresets != widget.initialPresets) {
+      _initPresets();
+    }
+  }
+
+  void _initPresets() {
+    final userPresets = widget.initialPresets ?? const <DevicePreset>[];
+    final seen = <String>{};
+    final deduped = <DevicePreset>[];
+    for (final DevicePreset p in <DevicePreset>[
+      ...userPresets,
+      ...getBuiltInDevicePresets(widget.deviceType),
+    ]) {
+      if (seen.add(p.name.toLowerCase())) {
+        deduped.add(p);
+      }
+    }
+    _presets = deduped;
+  }
+
+  void _onSearchChanged() => setState(
+    () => _searchQuery = _searchController.text.trim().toLowerCase(),
+  );
+
+  @override
+  void dispose() {
+    _searchController.removeListener(_onSearchChanged);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<DevicePreset> get _filteredPresets =>
+      _searchQuery.isEmpty
+          ? _presets
+          : _presets
+              .where(
+                (DevicePreset p) =>
+                    p.name.toLowerCase().contains(_searchQuery) ||
+                    p.category.toLowerCase().contains(_searchQuery) ||
+                    p.description.toLowerCase().contains(_searchQuery) ||
+                    p.args.toLowerCase().contains(_searchQuery),
+              )
+              .toList();
+
+  void _showSavePresetPrompt() {
+    final nameController = TextEditingController();
+    final theme = _resolvePresetDialogTheme(context);
+    final tm = StudioThemeScope.maybeOf(context)?.themeManager;
+    void commitSavePreset(BuildContext dialogCtx) {
+      final trimmed = nameController.text.trim();
+      if (trimmed.isNotEmpty) {
+        final newPreset = DevicePreset(
+          name: trimmed,
+          deviceType: widget.deviceType,
+          args: widget.currentDeviceArgs ?? '',
+          category: _kPresetCategoryUser,
+          description: 'User saved preset',
+          isUser: true,
+        );
+        setState(() {
+          _presets.removeWhere(
+            (DevicePreset p) => p.name.toLowerCase() == trimmed.toLowerCase(),
+          );
+          _presets.insert(0, newPreset);
+        });
+        widget.onSavePreset?.call(trimmed);
+      }
+      Navigator.of(dialogCtx).pop();
+    }
+
+    Future<void>? routeCompleted;
+    showDialog<void>(
+      context: context,
+      builder: (BuildContext ctx) {
+        routeCompleted ??= ModalRoute.of(ctx)?.completed;
+        return StudioThemeScope(
+          theme: theme,
+          themeManager: tm,
+          child: CallbackShortcuts(
+            bindings: <ShortcutActivator, VoidCallback>{
+              const SingleActivator(LogicalKeyboardKey.escape):
+                  () => Navigator.maybeOf(ctx)?.maybePop(),
+            },
+            child: FocusTraversalGroup(
+              policy: WidgetOrderTraversalPolicy(),
+              child: AlertDialog(
+                backgroundColor: theme.surface,
+                surfaceTintColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10.0),
+                  side: const BorderSide(width: 0.0, style: BorderStyle.none),
+                ),
+                title: Align(
+                  alignment: Alignment.centerLeft,
+                  child: _buildPresetTextBadge(
+                    key: const Key('save_preset_prompt_title_badge'),
+                    text: 'Save Current as Preset',
+                    color: theme.primaryText,
+                    fontSize: 12.0,
+                    lineHeight: 1.0,
+                    onDoubleTap: nameController.clear,
+                  ),
+                ),
+                content: StudioTextInputRegion(
+                  child: TextField(
+                    key: const Key('input_preset_name'),
+                    controller: nameController,
+                    autofocus: true,
+                    selectionControls: EmptyTextSelectionControls(),
+                    onSubmitted: (_) => commitSavePreset(ctx),
+                    style: TextStyle(
+                      fontSize: 13.0,
+                      color: theme.primaryText,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+                    decoration: _presetInputDecoration(
+                      theme: theme,
+                      labelText: 'Preset Name',
+                      hintText: 'e.g. My Warm Velvet',
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10.0,
+                        vertical: 9.0,
+                      ),
+                    ),
+                  ),
+                ),
+                actions: <Widget>[
+                  TextButton(
+                    key: const Key('btn_cancel_save_preset'),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                    style: TextButton.styleFrom(
+                      foregroundColor: theme.secondaryText,
+                      backgroundColor: theme.card,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      visualDensity: VisualDensity.compact,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(5.0),
+                        side: BorderSide.none,
+                      ),
+                    ),
+                    child: Text(
+                      'Cancel',
+                      style: TextStyle(
+                        color: theme.secondaryText,
+                        height: 1.0,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                  ),
+                  _buildPresetLoadButton(
+                    theme: theme,
+                    key: const Key('btn_confirm_save_preset'),
+                    label: 'Save',
+                    onPressed: () => commitSavePreset(ctx),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    ).whenComplete(() {
+      (routeCompleted ?? Future<void>.value()).whenComplete(
+        () => WidgetsBinding.instance.addPostFrameCallback(
+          (_) => nameController.dispose(),
+        ),
+      );
+    });
+  }
+
+  Widget _buildSavePresetBtn(StudioThemeData theme) => ElevatedButton.icon(
+    key: const Key('btn_save_preset'),
+    style: ElevatedButton.styleFrom(
+      backgroundColor: theme.card,
+      foregroundColor: theme.primaryText,
+      elevation: 0.0,
+      shadowColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      minimumSize: const Size(0, 28.0),
+      fixedSize: const Size.fromHeight(28.0),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      visualDensity: VisualDensity.compact,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(5.0),
+        side: BorderSide.none,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10.0),
+    ),
+    onPressed: _showSavePresetPrompt,
+    icon: TonaSvgIcon(TonaIcon.add, size: 14.0, color: theme.secondaryText),
+    label: Text(
+      'Save as Preset…',
+      key: const Key('btn_save_as_preset'),
+      style: TextStyle(
+        fontSize: 12.0,
+        height: 1.0,
+        fontWeight: FontWeight.w600,
+        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+        color: theme.primaryText,
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Listenable.merge(<Listenable?>[
+      StudioThemeScope.maybeOf(context)?.themeManager,
+    ]),
+    builder: (BuildContext context, _) {
+      final filtered = _filteredPresets;
+      final isCompact = MediaQuery.sizeOf(context).width < 600.0;
+      final theme = _resolvePresetDialogTheme(context);
+      final isLight = _isLightPresetTheme(theme);
+      final lavender = _presetContrastAccent(theme.accentLavender, isLight);
+      final cyan = _presetContrastAccent(theme.accentCyan, isLight);
+      return _buildPresetBrowserScaffold(
+        isFactory: false,
+        theme: theme,
+        themeManager: StudioThemeScope.maybeOf(context)?.themeManager,
+        isCompact: isCompact,
+        title: '${widget.deviceType} Presets (${filtered.length})',
+        headerExtra: _buildSavePresetBtn(theme),
+        onClose: () => Navigator.maybeOf(context)?.maybePop(),
+        searchController: _searchController,
+        searchHint: 'Search presets by name or parameter...',
+        onSearchChanged:
+            (String v) => setState(() => _searchQuery = v.trim().toLowerCase()),
+        emptyText:
+            _searchQuery.isEmpty
+                ? 'No presets available.'
+                : 'No presets match "$_searchQuery".',
+        itemCount: filtered.length,
+        itemBuilder: (BuildContext ctx, int index) {
+          final p = filtered[index];
+          void selectAndClose() {
+            widget.onSelectPreset?.call(p);
+            Navigator.maybeOf(ctx)?.maybePop(p);
+          }
+
+          return _buildPresetItemCard(
+            cardKey: Key('device_preset_card_${p.name}'),
+            tileKey: Key('preset_item_${p.name}'),
+            onTap: selectAndClose,
+            titleChildren: <Widget>[
+              _buildPresetTextBadge(
+                key: Key('device_preset_name_badge_${p.name}'),
+                text: p.name,
+                color: theme.primaryText,
+              ),
+              const SizedBox(width: 8.0),
+              _buildPresetAccentPill(
+                key: Key('device_preset_category_badge_${p.name}'),
+                text: p.category,
+                accent: p.isUser ? cyan : lavender,
+                onDoubleTap: () {
+                  _searchController.text =
+                      _searchQuery == p.category.toLowerCase()
+                          ? ''
+                          : p.category;
+                },
+              ),
+            ],
+            descBadge: _buildPresetTextBadge(
+              key: Key('device_preset_desc_badge_${p.name}'),
+              text:
+                  p.description.isNotEmpty
+                      ? '${p.description} — ${p.args}'
+                      : p.args,
+              color: theme.secondaryText,
+              fontSize: 10.5,
+              fontWeight: null,
+              lineHeight: 1.0,
+            ),
+            trailing: _buildPresetLoadButton(
+              theme: theme,
+              key: Key('load_device_preset_btn_${p.name}'),
+              onPressed: selectAndClose,
+            ),
+          );
+        },
+      );
+    },
+  );
+}

@@ -1,0 +1,66 @@
+[package]
+name = "tona-studio-native"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95.0"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+documentation = "https://docs.rs/tona-studio-native"
+repository.workspace = true
+description = "Native C-ABI FFI bridge and audio engine host for Tona."
+keywords = ["audio", "daw", "ffi", "cpal", "tona"]
+categories = ["multimedia::audio"]
+exclude = ["tests/*"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["video"]
+video = ["tonalang/video"]
+
+[dependencies]
+audio_engine = { package = "tonband", path = "../tonband", version = "0.1.0", features = [
+  "std",
+  "realtime-cpal",
+] }
+tona-project-store = { path = "../tona-project-store", version = "0.1.0" }
+tonalang = { path = "../tonalang", version = "0.1.0", default-features = false, features = [
+  "std",
+  "all_modules",
+  "super-nodes",
+  "time-stretch",
+  "flacenc",
+  "symphonia",
+  "pack-archive",
+] }
+tona-studio-core = { path = "../tona-studio-core", version = "0.1.0" }
+tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.1.0", features = [
+  "std",
+  "alloc",
+  "json",
+] }
+crossbeam-channel = "0.5"
+parking_lot = "0.13.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tracing = "0.1"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+tonalang = { path = "../tonalang", version = "0.1.0", default-features = false, features = [
+  "native-midi",
+] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+cpal = { version = "0.18", features = ["realtime"] }
+
+[dev-dependencies]
+crossbeam-channel = "0.5"
+serde_json = "1.0"
+tempfile = "3"

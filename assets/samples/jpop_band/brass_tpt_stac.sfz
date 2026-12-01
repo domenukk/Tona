@@ -1,0 +1,36 @@
+// Acoustic Trumpet Staccato (VSCO-2-CE, 2 vel + 2 RR)
+// License: CC0-1.0 Public Domain
+
+<region> sample=brass/tpt_stac_f2_v2.flac lokey=0 hikey=55 pitch_keycenter=53 tune=11 lovel=1 hivel=88 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_a2_v2.flac lokey=56 hikey=58 pitch_keycenter=57 tune=-4 lovel=1 hivel=88 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_c3_v2.flac lokey=59 hikey=61 pitch_keycenter=60 tune=-10 lovel=1 hivel=88 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_ds3_v2.flac lokey=62 hikey=64 pitch_keycenter=63 lovel=1 hivel=88 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_f3_v2.flac lokey=65 hikey=66 pitch_keycenter=65 tune=-3 lovel=1 hivel=88 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_g3_v2.flac lokey=67 hikey=68 pitch_keycenter=67 tune=-2 lovel=1 hivel=88 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_as3_v2.flac lokey=69 hikey=72 pitch_keycenter=70 lovel=1 hivel=88 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_d4_v2.flac lokey=73 hikey=75 pitch_keycenter=74 tune=1 lovel=1 hivel=88 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_f4_v2.flac lokey=76 hikey=79 pitch_keycenter=77 tune=-8 lovel=1 hivel=88 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_a4_v2.flac lokey=80 hikey=82 pitch_keycenter=81 tune=-2 lovel=1 hivel=88 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_c5_v2.flac lokey=83 hikey=127 pitch_keycenter=84 tune=-2 lovel=1 hivel=88 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_f2_v3_rr1.flac lokey=0 hikey=55 pitch_keycenter=53 tune=-6 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_a2_v3_rr1.flac lokey=56 hikey=58 pitch_keycenter=57 tune=-1 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_c3_v3_rr1.flac lokey=59 hikey=61 pitch_keycenter=60 tune=-8 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_ds3_v3_rr1.flac lokey=62 hikey=64 pitch_keycenter=63 tune=-2 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_f3_v3_rr1.flac lokey=65 hikey=66 pitch_keycenter=65 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_g3_v3_rr1.flac lokey=67 hikey=68 pitch_keycenter=67 tune=-9 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_as3_v3_rr1.flac lokey=69 hikey=72 pitch_keycenter=70 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_d4_v3_rr1.flac lokey=73 hikey=75 pitch_keycenter=74 tune=-4 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_f4_v3_rr1.flac lokey=76 hikey=79 pitch_keycenter=77 tune=-5 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_a4_v3_rr1.flac lokey=80 hikey=82 pitch_keycenter=81 tune=-5 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_c5_v3_rr1.flac lokey=83 hikey=127 pitch_keycenter=84 tune=-4 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_f2_v3_rr2.flac lokey=0 hikey=55 pitch_keycenter=53 tune=-7 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_a2_v3_rr2.flac lokey=56 hikey=58 pitch_keycenter=57 tune=3 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_c3_v3_rr2.flac lokey=59 hikey=61 pitch_keycenter=60 tune=-2 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_ds3_v3_rr2.flac lokey=62 hikey=64 pitch_keycenter=63 tune=2 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_f3_v3_rr2.flac lokey=65 hikey=66 pitch_keycenter=65 tune=1 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_g3_v3_rr2.flac lokey=67 hikey=68 pitch_keycenter=67 tune=-6 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_as3_v3_rr2.flac lokey=69 hikey=72 pitch_keycenter=70 tune=-10 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_d4_v3_rr2.flac lokey=73 hikey=75 pitch_keycenter=74 tune=-2 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_f4_v3_rr2.flac lokey=76 hikey=79 pitch_keycenter=77 tune=-4 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_a4_v3_rr2.flac lokey=80 hikey=82 pitch_keycenter=81 tune=-1 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.08
+<region> sample=brass/tpt_stac_c5_v3_rr2.flac lokey=83 hikey=127 pitch_keycenter=84 tune=-3 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.08

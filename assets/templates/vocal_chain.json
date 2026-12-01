@@ -1,0 +1,54 @@
+{
+  "name": "Vocal Chain",
+  "category": "Vocals",
+  "description": "Vocal processing chain with high-pass EQ, compression, de-essing, and reverb.",
+  "modules": [
+    {
+      "module_type": "EQ",
+      "parameters": {
+        "high_pass_freq": 80.0,
+        "high_pass_enabled": true,
+        "low_gain": -6.0,
+        "mid_gain": 2.0,
+        "high_gain": 1.0,
+        "low_freq": 250.0,
+        "mid_freq": 3000.0,
+        "high_freq": 8000.0
+      },
+      "bypassed": false
+    },
+    {
+      "module_type": "Compressor",
+      "parameters": {
+        "threshold": -20.0,
+        "ratio": 4.0,
+        "attack_ms": 5.0,
+        "release_ms": 80.0,
+        "makeup_gain": 3.0
+      },
+      "bypassed": false
+    },
+    {
+      "module_type": "De-Esser",
+      "parameters": {
+        "frequency": 6500.0,
+        "threshold": -15.0,
+        "range": -8.0,
+        "bandwidth": 0.5
+      },
+      "bypassed": false
+    }
+  ],
+  "sends": [
+    {
+      "target": "Reverb Bus",
+      "level": 0.25,
+      "pre_fader": false
+    }
+  ],
+  "routing": {
+    "input": "Audio",
+    "output": "Master",
+    "sidechain": null
+  }
+}

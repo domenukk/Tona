@@ -1,0 +1,252 @@
+// Bowed and plucked string instruments: ensembles, solo strings and pizzicato.
+//
+// Sustained strings fade their vibrato in after the bow settles, so short notes stay straight
+// and held notes bloom. Override at the use site, e.g. `Strings(attack: 600ms)` for swells.
+
+/// Orchestral string section: warm carved-wood body, velvety bowed attack, filter swell, delayed ensemble vibrato, wide chorus and a concert-hall tail.
+preset Strings = PolySynth(
+    voices: 12,
+    waveform: #strings,
+    waveform_secondary: #strings,
+    osc_mix: 0.28,
+    unison: 0.28,
+    spread: 0.85,
+    slop: 0.32,
+    timbre: 0.42,
+    cutoff: 3.1khz,
+    filter_env_amount: 7,
+    filter_attack: 220ms,
+    filter_decay: 1.2s,
+    filter_sustain: 0.46,
+    filter_release: 680ms,
+    lfo_rate: 0.22,
+    lfo_depth: 0.12,
+    attack: 200ms,
+    decay: 1.2s,
+    sustain: 0.85,
+    release: 680ms,
+    vibrato_rate: 5.1,
+    vibrato_depth: 0.11,
+    vibrato_delay: 380ms,
+    vel_to_cutoff: 11,
+    keyboard_pan: 0.22,
+    gain: 2.38,
+)
+    .eq(
+        low_freq: 220hz,
+        low: 1.4db,
+        peak1_freq: 460hz,
+        peak1_gain: -1.2db,
+        peak1_q: 1,
+        peak2_freq: 1.85khz,
+        peak2_gain: 1db,
+        peak2_q: 0.9,
+        high_freq: 6.8khz,
+        high: -1.2db,
+    )
+    .chorus(
+        #ensemble,
+        warmth: 0.45,
+        width: 0.96,
+        mix: 0.26,
+    )
+    .reverb(
+        #hall,
+        decay: 2.4s,
+        damp: 0.4,
+        er_level: 0.25,
+        width: 0.95,
+        mix: 0.26,
+    )
+
+/// Short, articulate string stabs (spiccato): crisp bow attack and natural filter decay for rhythmic ostinatos.
+preset StringStabs = PolySynth(
+    voices: 12,
+    waveform: #strings,
+    waveform_secondary: #pluck,
+    osc_mix: 0.3,
+    unison: 0.24,
+    slop: 0.3,
+    cutoff: 5.6khz,
+    filter_env_amount: 16,
+    filter_attack: 6ms,
+    filter_decay: 190ms,
+    filter_sustain: 0.22,
+    filter_release: 140ms,
+    filter_decay_curve: -0.6,
+    timbre: 0.48,
+    attack: 10ms,
+    decay: 260ms,
+    sustain: 0.18,
+    release: 150ms,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.45,
+    keyboard_pan: 0.22,
+    gain: 4.5,
+)
+    .chorus(#dimension, mix: 0.24)
+    .reverb(
+        #hall,
+        decay: 1.5s,
+        damp: 0.38,
+        er_level: 0.26,
+        mix: 0.22,
+    )
+
+/// Pizzicato strings: polyphonic digital-waveguide finger-plucked orchestral strings with carved spruce body thump, natural high-frequency damping and concert-hall space.
+preset Pizzicato = Waveguide(
+    damp: 0.64,
+    feedback: 0.986,
+    stiffness: 0.03,
+    pick_pos: 0.28,
+    exciter: 0.7,
+    body_size: 0.68,
+    tone: 0.66,
+    gain: 2.55,
+)
+    .eq(
+        low_freq: 150hz,
+        low: -1.5db,
+        peak1_freq: 360hz,
+        peak1_gain: 2.4db,
+        peak1_q: 1,
+        high_freq: 5khz,
+        high: 1db,
+    )
+    .reverb(
+        #hall,
+        decay: 1.3s,
+        damp: 0.45,
+        er_level: 0.28,
+        mix: 0.22,
+    )
+
+/// Expressive solo cello / viola line: single voice, centred, warm wood body, singing vibrato and gentle legato glide.
+preset SoloCello = PolySynth(
+    voices: 2,
+    waveform: #strings,
+    waveform_secondary: #saw,
+    osc_mix: 0.42,
+    slop: 0.24,
+    cutoff: 4khz,
+    filter_env_amount: 8,
+    filter_attack: 90ms,
+    filter_decay: 1.2s,
+    filter_sustain: 0.44,
+    filter_release: 360ms,
+    lfo_rate: 0.26,
+    lfo_depth: 0.12,
+    timbre: 0.45,
+    attack: 85ms,
+    decay: 800ms,
+    sustain: 0.86,
+    release: 360ms,
+    unison: 0,
+    vibrato_rate: 5.2,
+    vibrato_depth: 0.16,
+    vibrato_delay: 260ms,
+    glide: 32ms,
+    keyboard_pan: 0,
+    vel_to_cutoff: 14,
+    gain: 1.78,
+)
+    .eq(
+        low_freq: 240hz,
+        low: 2.2db,
+        peak1_freq: 520hz,
+        peak1_gain: -1.8db,
+        peak1_q: 1.2,
+        high_freq: 6.5khz,
+        high: 1.4db,
+    )
+    .reverb(
+        #hall,
+        decay: 1.8s,
+        damp: 0.4,
+        er_level: 0.24,
+        mix: 0.22,
+    )
+
+/// Vintage string machine: detuned saws, slow filter bloom and lush 3-phase bucket-brigade ensemble chorus.
+preset StringMachine = PolySynth(
+    voices: 10,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.22,
+    unison: 0,
+    osc_detune: 0.08,
+    slop: 0.36,
+    cutoff: 4.8khz,
+    filter_env_amount: 14,
+    filter_attack: 320ms,
+    filter_decay: 1.2s,
+    filter_sustain: 0.55,
+    filter_release: 850ms,
+    lfo_rate: 0.24,
+    lfo_depth: 0.14,
+    filter_keytrack: 0.45,
+    attack: 280ms,
+    decay: 1s,
+    sustain: 0.86,
+    release: 850ms,
+    vel_to_cutoff: 12,
+    vibrato_rate: 4.8,
+    vibrato_depth: 0.05,
+    keyboard_pan: 0.08,
+    gain: 1.15,
+)
+    .chorus(#ensemble, warmth: 0.45, mix: 0.26)
+    .reverb(
+        #hall,
+        decay: 2.1s,
+        damp: 0.38,
+        er_level: 0.24,
+        mix: 0.22,
+    )
+
+/// Divide-down string ensemble with 3-phase bucket-brigade chorus feeding a 4-stage analog phaser and hall reverb.
+preset PhaserStringEnsemble = PolySynth(
+    voices: 10,
+    waveform: #saw,
+    waveform_secondary: #strings,
+    osc_mix: 0.34,
+    unison: 0,
+    osc_detune: 0.08,
+    slop: 0.38,
+    cutoff: 5.2khz,
+    res: 0.14,
+    filter_env_amount: 14,
+    filter_attack: 260ms,
+    filter_decay: 1.2s,
+    filter_sustain: 0.6,
+    filter_release: 920ms,
+    lfo_rate: 0.22,
+    lfo_depth: 0.14,
+    filter_keytrack: 0.48,
+    attack: 240ms,
+    decay: 1s,
+    sustain: 0.86,
+    release: 920ms,
+    vibrato_rate: 5.2,
+    vibrato_depth: 0.06,
+    vibrato_delay: 240ms,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.45,
+    keyboard_pan: 0.08,
+    gain: 1.38,
+)
+    .chorus(#ensemble, warmth: 0.46, mix: 0.25)
+    .phaser(
+        0.22hz,
+        depth: 0.28,
+        feedback: 0.24,
+        stages: 4,
+        mix: 0.18,
+    )
+    .reverb(
+        #hall,
+        decay: 2s,
+        damp: 0.38,
+        er_level: 0.23,
+        mix: 0.2,
+    )

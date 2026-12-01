@@ -1,0 +1,537 @@
+// Pads: sustained, slowly evolving beds for chords and atmosphere.
+//
+// Pads are wide (chorus) and wet (long reverb) by design; route them to a bus with a high-pass
+// if they cloud the low end of a busy mix.
+
+/// Warm analog pad: soft detuned saws through a mellow low-pass with gentle LFO filter breathing, slow attack and long release.
+preset WarmPad = PolySynth(
+    voices: 10,
+    waveform: #pad,
+    slop: 0.34,
+    cutoff: 3.8khz,
+    filter_env_amount: 12,
+    filter_attack: 650ms,
+    filter_decay: 1.8s,
+    filter_sustain: 0.55,
+    filter_release: 1.4s,
+    lfo_rate: 0.18,
+    lfo_depth: 0.18,
+    filter_keytrack: 0.45,
+    attack: 550ms,
+    decay: 1.5s,
+    sustain: 0.85,
+    release: 1.4s,
+    unison: 0.36,
+    vel_to_cutoff: 10,
+    keyboard_pan: 0.2,
+    gain: 2.95,
+)
+    .chorus(#ensemble, warmth: 0.44, mix: 0.28)
+    .reverb(
+        #hall,
+        decay: 2.6s,
+        damp: 0.4,
+        er_level: 0.22,
+        mix: 0.28,
+    )
+
+/// Classic poly-synth pad: warm unison saws with a slow filter swell that opens as chords sustain.
+preset AnalogPad = PolySynth(
+    voices: 10,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.25,
+    unison: 0.42,
+    osc_detune: 0.08,
+    slop: 0.38,
+    cutoff: 2.8khz,
+    res: 0.14,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 20,
+    filter_attack: 950ms,
+    filter_decay: 2s,
+    filter_sustain: 0.52,
+    filter_release: 1.2s,
+    lfo_rate: 0.16,
+    lfo_depth: 0.16,
+    filter_keytrack: 0.45,
+    attack: 420ms,
+    decay: 1s,
+    sustain: 0.86,
+    release: 1.2s,
+    vel_to_cutoff: 12,
+    keyboard_pan: 0.2,
+    gain: 0.82,
+)
+    .chorus(#ensemble, warmth: 0.42, mix: 0.28)
+    .reverb(
+        #hall,
+        decay: 2.4s,
+        damp: 0.38,
+        er_level: 0.24,
+        mix: 0.24,
+    )
+
+/// Airy glass pad: polyphonic spectral-morphing wavetable pad with detuned stereo unison, dimension chorus, shimmer bloom and a long concert-hall tail for ambient and cinematic beds.
+preset GlassPad = Wavetable(
+    morph: 0.3,
+    spectral_morph: 1,
+    unison: 4,
+    detune: 0.14,
+    spread: 0.5,
+    attack: 550ms,
+    decay: 1.6s,
+    sustain: 0.84,
+    release: 1.5s,
+    vel_to_amp: 0.85,
+    gain: 2.05,
+)
+    .lpf(4.8khz)
+    .chorus(#dimension, mix: 0.26)
+    .shimmer(mix: 0.2)
+    .reverb(
+        #hall,
+        decay: 3s,
+        damp: 0.36,
+        er_level: 0.2,
+        mix: 0.28,
+    )
+
+/// Choir "aah" pad: vocal formant pad with soft ensemble vibrato, filter swell and a cathedral tail.
+preset ChoirPad = PolySynth(
+    voices: 10,
+    waveform: #choir,
+    waveform_secondary: #triangle,
+    osc_mix: 0.3,
+    slop: 0.3,
+    cutoff: 4.5khz,
+    filter_env_amount: 12,
+    filter_attack: 550ms,
+    filter_decay: 1.6s,
+    filter_sustain: 0.55,
+    filter_release: 1.2s,
+    lfo_rate: 0.2,
+    lfo_depth: 0.14,
+    attack: 450ms,
+    decay: 1.5s,
+    sustain: 0.86,
+    release: 1.2s,
+    unison: 0.32,
+    vibrato_rate: 4.6,
+    vibrato_depth: 0.08,
+    vibrato_delay: 550ms,
+    keyboard_pan: 0.08,
+    gain: 4.05,
+)
+    .formant(vowel: #a, res: 0.5)
+    .chorus(#ensemble, warmth: 0.38, mix: 0.22)
+    .reverb(
+        #hall,
+        decay: 3.2s,
+        damp: 0.4,
+        er_level: 0.22,
+        mix: 0.28,
+    )
+
+/// Moving sweep pad: unison saws with a slow filter LFO that breathes over several bars.
+preset SweepPad = PolySynth(
+    voices: 10,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.24,
+    unison: 0.42,
+    slop: 0.38,
+    cutoff: 3.2khz,
+    res: 0.24,
+    lfo_rate: 0.16,
+    lfo_depth: 0.42,
+    filter_env_amount: 14,
+    filter_attack: 700ms,
+    filter_decay: 1.6s,
+    filter_sustain: 0.55,
+    filter_release: 1.4s,
+    attack: 600ms,
+    decay: 1s,
+    sustain: 0.86,
+    release: 1.4s,
+    keyboard_pan: 0.2,
+    gain: 1.42,
+)
+    .chorus(#ensemble, warmth: 0.4, mix: 0.28)
+    .reverb(
+        #hall,
+        decay: 2.6s,
+        damp: 0.38,
+        er_level: 0.22,
+        mix: 0.26,
+    )
+
+/// Dark drone pad: low, sub-heavy sine bed with slow movement, for tension and intros.
+preset DarkPad = PolySynth(
+    voices: 8,
+    waveform: #pad,
+    slop: 0.36,
+    cutoff: 1.4khz,
+    attack: 1.2s,
+    decay: 2s,
+    sustain: 0.88,
+    release: 2.2s,
+    unison: 0.38,
+    lfo_rate: 0.1,
+    lfo_depth: 0.26,
+    keyboard_pan: 0.12,
+    gain: 3.25,
+)
+    .chorus(#ensemble, warmth: 0.48, mix: 0.26)
+    .reverb(
+        #hall,
+        decay: 3.2s,
+        damp: 0.5,
+        er_level: 0.2,
+        mix: 0.28,
+    )
+
+/// Majestic brass-string pad: dual saw/pulse oscillators with lush detuned unison, warm resonant ladder-filter bloom, singing delayed vibrato and concert-hall space.
+preset MajesticBrassPad = PolySynth(
+    voices: 10,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.38,
+    unison: 0.34,
+    osc_detune: 0.06,
+    slop: 0.38,
+    cutoff: 3.4khz,
+    res: 0.18,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 18,
+    filter_attack: 180ms,
+    filter_decay: 850ms,
+    filter_sustain: 0.62,
+    filter_release: 750ms,
+    lfo_rate: 0.2,
+    lfo_depth: 0.14,
+    filter_keytrack: 0.45,
+    attack: 140ms,
+    decay: 720ms,
+    sustain: 0.8,
+    release: 750ms,
+    vibrato_rate: 4.8,
+    vibrato_depth: 0.09,
+    vibrato_delay: 260ms,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.5,
+    keyboard_pan: 0.18,
+    gain: 0.68,
+)
+    .chorus(#dimension, mix: 0.22)
+    .reverb(
+        #hall,
+        decay: 2.5s,
+        damp: 0.38,
+        er_level: 0.24,
+        mix: 0.22,
+    )
+
+/// Warm modular triad ensemble pad with detuned triangle-plus-saw oscillators, ensemble chorus and studio plate reverb.
+preset TriadEnsemblePad = PolySynth(
+    voices: 6,
+    waveform: #triangle,
+    waveform_secondary: #saw,
+    osc_mix: 0.36,
+    unison: 0.42,
+    osc_detune: 0.09,
+    slop: 0.36,
+    cutoff: 4.8khz,
+    res: 0.14,
+    filter_type: #ladder24,
+    drive: 1.85,
+    filter_env_amount: 12,
+    filter_attack: 18ms,
+    filter_decay: 280ms,
+    filter_sustain: 0.68,
+    filter_release: 200ms,
+    attack: 20ms,
+    decay: 340ms,
+    sustain: 0.76,
+    release: 220ms,
+    vel_to_amp: 0.55,
+    vel_to_cutoff: 12,
+    vel_to_filter_env: 0.35,
+    keyboard_pan: 0.18,
+    gain: 0.52,
+)
+    .chorus(#ensemble, warmth: 0.4, mix: 0.34)
+    .reverb(
+        #plate,
+        decay: 1.6s,
+        damp: 0.36,
+        er_level: 0.26,
+        mix: 0.28,
+    )
+
+/// Polyphonic ensemble chorus pad with 4-stage phaser, ensemble chorus and hall space.
+preset PolyEnsemblePad = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.32,
+    unison: 0.32,
+    osc_detune: 0.06,
+    slop: 0.36,
+    cutoff: 4.5khz,
+    res: 0.16,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 14,
+    filter_attack: 45ms,
+    filter_decay: 480ms,
+    filter_sustain: 0.68,
+    filter_release: 380ms,
+    attack: 40ms,
+    decay: 520ms,
+    sustain: 0.78,
+    release: 380ms,
+    vel_to_amp: 0.55,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.4,
+    keyboard_pan: 0.18,
+    gain: 0.62,
+)
+    .phaser(
+        0.22hz,
+        depth: 0.26,
+        feedback: 0.22,
+        stages: 4,
+        mix: 0.16,
+    )
+    .chorus(#ensemble, warmth: 0.44, mix: 0.22)
+    .reverb(
+        #hall,
+        decay: 2.2s,
+        damp: 0.36,
+        er_level: 0.24,
+        mix: 0.2,
+    )
+
+/// Lush 8-voice unison analog pad with warm 24 dB ladder filter swell, ensemble chorus and spacious hall reverb.
+preset WarmUnisonPad = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.34,
+    unison: 0.34,
+    osc_detune: 0.06,
+    slop: 0.4,
+    cutoff: 4.4khz,
+    res: 0.16,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 14,
+    filter_attack: 65ms,
+    filter_decay: 560ms,
+    filter_sustain: 0.68,
+    filter_release: 450ms,
+    attack: 55ms,
+    decay: 600ms,
+    sustain: 0.8,
+    release: 450ms,
+    vel_to_amp: 0.55,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.4,
+    keyboard_pan: 0.18,
+    gain: 0.54,
+)
+    .chorus(#ensemble, warmth: 0.42, mix: 0.24)
+    .reverb(
+        #hall,
+        decay: 2.4s,
+        damp: 0.36,
+        er_level: 0.24,
+        mix: 0.22,
+    )
+
+/// Resonant filter-swept cosmic wind pad with slow LFO modulation, dimension chorus, 6-stage phaser and deep space reverb.
+preset CosmicWindPad = PolySynth(
+    voices: 6,
+    waveform: #pad,
+    waveform_secondary: #triangle,
+    osc_mix: 0.36,
+    unison: 0.32,
+    osc_detune: 0.07,
+    slop: 0.42,
+    cutoff: 3.4khz,
+    res: 0.38,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 20,
+    filter_attack: 120ms,
+    filter_decay: 780ms,
+    filter_sustain: 0.58,
+    filter_release: 550ms,
+    lfo_rate: 0.32,
+    lfo_depth: 0.34,
+    attack: 95ms,
+    decay: 720ms,
+    sustain: 0.78,
+    release: 550ms,
+    vel_to_amp: 0.55,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.45,
+    keyboard_pan: 0.18,
+    gain: 1.78,
+)
+    .chorus(#dimension, mix: 0.18)
+    .phaser(
+        0.24hz,
+        depth: 0.28,
+        feedback: 0.24,
+        stages: 6,
+        mix: 0.18,
+    )
+    .reverb(
+        #hall,
+        decay: 2.8s,
+        damp: 0.36,
+        er_level: 0.2,
+        mix: 0.22,
+    )
+
+/// Soul vocal "ooh" pad/breath: warm chest-register choir-plus-triangle voice through an "o" formant filter, dimension chorus, 3/16 dub delay and lush plate reverb.
+preset SoulVocalOoh = PolySynth(
+    voices: 4,
+    waveform: #choir,
+    waveform_secondary: #triangle,
+    osc_mix: 0.34,
+    unison: 0.31,
+    slop: 0.28,
+    timbre: 0.46,
+    keyboard_pan: -0.1,
+    cutoff: 4.2khz,
+    res: 0,
+    filter_env_amount: 540hz,
+    filter_attack: 80ms,
+    filter_decay: 440ms,
+    filter_sustain: 0.5,
+    filter_release: 260ms,
+    attack: 75ms,
+    decay: 440ms,
+    sustain: 0.6,
+    release: 280ms,
+    glide: 25ms,
+    vel_to_amp: 0.85,
+    vel_to_cutoff: 5,
+    vibrato_rate: 4.6,
+    vibrato_depth: 0.035,
+    vibrato_delay: 320ms,
+    gain: 5.1,
+)
+    .hpf(cutoff: 280hz, q: 0.707)
+    .formant(vowel: #o, res: 0.38)
+    .eq(
+        low_freq: 280hz,
+        low: 0db,
+        peak1_freq: 440hz,
+        peak1_gain: -3.2db,
+        peak1_q: 1,
+        peak2_freq: 1.35khz,
+        peak2_gain: 2db,
+        peak2_q: 1,
+        high_freq: 6.8khz,
+        high: 0.8db,
+    )
+    .chorus(#dimension, mix: 0.24)
+    .ping_pong(time: 3/16, feedback: 0.36, mix: 0.24)
+    .lpf(cutoff: 9.2khz, q: 0.707)
+    .reverb(
+        #plate,
+        decay: 2.2s,
+        damp: 0.38,
+        er_level: 0.22,
+        width: 0.84,
+        mix: 0.26,
+    )
+
+/// Ethereal granular cloud pad: overlapping Hann-windowed harmonic grains sprayed softly across stereo space with dimension chorus and a lush concert-hall tail for ambient soundscapes.
+preset GranularCloudPad = Granular(
+    resample(
+        PolySynth(
+            voices: 4,
+            waveform: #pad,
+            slop: 0.24,
+            cutoff: 2.8khz,
+            attack: 35ms,
+            decay: 1.2s,
+            sustain: 0.88,
+            release: 260ms,
+            gain: 3.6,
+        ),
+        dur: 1bar,
+        notes: [C4:1bar],
+    ),
+    size: 160ms,
+    density: 44,
+    position: 0.35,
+    spray: 0.2,
+    pan_spray: 0.2,
+    gain: 0.5,
+)
+    .chorus(#dimension, mix: 0.22)
+    .reverb(
+        #hall,
+        decay: 2.8s,
+        damp: 0.42,
+        er_level: 0.2,
+        mix: 0.28,
+    )
+
+/// Velvet 6-singer ensemble `#ooh` choir pad with soft breath air, gentle vibrato bloom and lush hall space.
+preset VelvetChoir = Voice(
+    voice: #choir,
+    vowel: #ooh,
+    vibrato: 0.14,
+    breath: 0.08,
+    gain: 2.85,
+)
+    .hpf(220hz)
+    .lpf(12khz)
+    .eq(
+        mid: -1.8db,
+        mid_freq: 380hz,
+        high: 2db,
+        high_freq: 5.2khz,
+    )
+    .reverb(
+        #hall,
+        decay: 2.4s,
+        damp: 0.45,
+        er_level: 0.22,
+        width: 0.65,
+        mix: 0.28,
+    )
+
+/// Warm open `#aah` stereo choir ensemble for choruses, breakdowns and cinematic harmonic beds.
+preset AngelicChoir = Voice(
+    voice: #choir,
+    vowel: #aah,
+    vibrato: 0.16,
+    breath: 0.075,
+    gain: 2.85,
+)
+    .hpf(230hz)
+    .lpf(13.5khz)
+    .eq(
+        mid: -2db,
+        mid_freq: 400hz,
+        high: 1.4db,
+        high_freq: 5.6khz,
+    )
+    .reverb(
+        #hall,
+        decay: 2.6s,
+        damp: 0.42,
+        er_level: 0.22,
+        width: 0.68,
+        mix: 0.3,
+    )

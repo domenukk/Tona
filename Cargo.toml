@@ -1,0 +1,242 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+exclude = [
+  "crates/tonband-au-host",
+  "crates/tonband-clap-host",
+  "crates/tonband-plugin-host",
+]
+default-members = ["crates/tonarack"]
+
+[workspace.package]
+repository = "https://github.com/domenukk/vibevy"
+
+[workspace.dependencies]
+gpu-compute = { version = "0.2.0", default-features = false }
+wgsl-tmpl = "0.2.0"
+
+[workspace.lints.rust]
+unused_variables = "deny"
+dead_code = "deny"
+unused_assignments = "deny"
+unused_imports = "deny"
+unused_must_use = "deny"
+bad_style = { level = "deny", priority = -1 }
+improper_ctypes = "deny"
+missing_debug_implementations = "deny"
+non_shorthand_field_patterns = "deny"
+overflowing_literals = "deny"
+path_statements = "deny"
+patterns_in_fns_without_body = "deny"
+trivial_numeric_casts = "deny"
+unconditional_recursion = "deny"
+unused_allocation = "deny"
+unused_comparisons = "deny"
+unused_parens = "deny"
+deprecated = "deny"
+unexpected_cfgs = { level = "deny", check-cfg = [
+  'cfg(feature, values("cxx", "lv2-sys", "webcam", "wasm-plugins", "python", "nih-plug", "full", "lite"))',
+] }
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+# Enforce documented unsafe: every unsafe block/impl needs a // SAFETY: comment.
+undocumented_unsafe_blocks = "deny"
+# --- Documented allow-list: lints that are counterproductive in a real-time DSP/audio engine ---
+# DSP pervasively converts between f32 samples and integer indices/counts; these
+# conversions are intentional and bounds-checked at the call sites.
+cast_precision_loss = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+# Audio code compares floats directly (e.g. `== 0.0` fast-path guards, exact
+# sentinel values); an epsilon compare would change semantics at these sites.
+float_cmp = "allow"
+# `mul_add` changes rounding behavior and requires hardware FMA to be faster;
+# forcing it would alter numerical output of the DSP graph.
+suboptimal_flops = "allow"
+# DSP naturally uses short, similar names (l/r, x/y, in/out, a/b filter coeffs).
+similar_names = "allow"
+# Re-exported module items intentionally repeat the module name in the public API.
+module_name_repetitions = "allow"
+# map_or_else is less readable than if/let in quote!{} proc-macro codegen contexts.
+option_if_let_else = "allow"
+# Proc-macro token assembly and bevy UI/graph setup functions are cohesive units;
+# the arbitrary 100-line threshold flags them unhelpfully.
+too_many_lines = "allow"
+# Codegen helper structs use consistent, meaningful field suffixes (e.g. `_logic`).
+struct_field_names = "allow"
+# `cast_lossless` suggests `T::from(x)`, which is not const-callable; this codebase
+# performs many casts inside `const fn`s where only `as` works.
+cast_lossless = "allow"
+# DSP math naturally uses single-character names (n, x, y, i, t, dt, ...).
+many_single_char_names = "allow"
+# Nursery lint with frequent false positives; our hits are correct Pearson-correlation
+# math and normal `a == x && b == y` equalities.
+suspicious_operation_groupings = "allow"
+# Bevy system functions require `Res<T>`, `Commands`, `Query<T>`, and `On<T>` by value;
+# the `SystemParam` and `ObserverSystem` traits do not support references.
+needless_pass_by_value = "allow"
+# `#[inline(always)]` is deliberate on DSP hot paths where inlining is required.
+inline_always = "allow"
+# Config/state structs legitimately carry several independent boolean flags.
+struct_excessive_bools = "allow"
+# Its autofix emits fully-qualified method paths (e.g. `Channels::count`) for types
+# that are not in scope, generating code that does not compile.
+redundant_closure_for_method_calls = "allow"
+needless_raw_string_hashes = "allow"
+uninlined_format_args = "allow"
+field_reassign_with_default = "allow"
+useless_let_if_seq = "allow"
+missing_panics_doc = "allow"
+# `wgsl-tmpl` typestate shader codegen emits uninhabited zero-variant
+# typestate marker enums on stable Rust where `!` is unstable.
+empty_enums = "allow"
+
+
+# Bevy-recommended dev profile: compile dependencies with opt-level 1 so
+# debug builds are actually playable. Our own crate stays at opt-level 0
+# for fast iteration.
+[profile.dev.package."*"]
+opt-level = 1
+
+# The DSP engine renders audio in every debug build and in hundreds of offline-render tests;
+# unoptimized it runs far below realtime. Optimize it like a dependency-heavy hot path while
+# the rest of the workspace stays at opt-level 0 for fast iteration (debug assertions and
+# overflow checks remain enabled).
+[profile.dev.package.tonband]
+opt-level = 3
+
+[profile.dev.package.wide]
+opt-level = 3
+
+[profile.dev.package.safe_arch]
+opt-level = 3
+
+[profile.dev.package.bytemuck]
+opt-level = 3
+
+[profile.dev.package.libm]
+opt-level = 3
+
+[profile.dev.package.microfft]
+opt-level = 3
+
+[profile.dev.package.num-complex]
+opt-level = 3
+
+[profile.dev.package.num-traits]
+opt-level = 3
+
+[profile.dev.package.rtrb]
+opt-level = 3
+
+[profile.dev.package.fast_rands]
+opt-level = 3
+
+[profile.dev.package.smallvec]
+opt-level = 3
+
+[profile.dev.package.tona-video]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+strip = "symbols"
+
+# Fast inner-loop native perf/test profile: full opt-level=3 runtime speed without LTO link stalls.
+[profile.perf-dev]
+inherits = "release"
+opt-level = 3
+lto = "off"
+codegen-units = 16
+strip = "none"
+
+[profile.bench]
+opt-level = 3
+lto = "thin"
+codegen-units = 16
+
+# Fast local browser dev WASM profile (`--profile wasm-fast`): parallel CGUs, zero LTO, DSP at O3.
+[profile.wasm-fast]
+inherits = "release"
+opt-level = 2
+lto = "off"
+codegen-units = 16
+strip = "none"
+
+[profile.wasm-fast.package.tonband]
+opt-level = 3
+
+[profile.wasm-fast.package.wide]
+opt-level = 3
+
+[profile.wasm-fast.package.safe_arch]
+opt-level = 3
+
+# Size-oriented WebAssembly release profile (`--profile wasm-release`).
+# Uses parallel ThinLTO (`lto = "thin"`, `codegen-units = 16`) instead of single-threaded Fat-LTO
+# while keeping per-sample DSP crates at `opt-level = 3` and UI/ECS/serde compact at `"z"`.
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = "thin"
+codegen-units = 16
+panic = "abort"
+strip = "symbols"
+
+[profile.wasm-release.package.tonband]
+opt-level = 3
+
+[profile.wasm-release.package.wide]
+opt-level = 3
+
+[profile.wasm-release.package.safe_arch]
+opt-level = 3
+
+[profile.wasm-release.package.bytemuck]
+opt-level = 3
+
+[profile.wasm-release.package.libm]
+opt-level = 3
+
+[profile.wasm-release.package.microfft]
+opt-level = 3
+
+[profile.wasm-release.package.num-complex]
+opt-level = 3
+
+[profile.wasm-release.package.num-traits]
+opt-level = 3
+
+[profile.wasm-release.package.fast_rands]
+opt-level = 3
+
+[profile.wasm-release.package.rtrb]
+opt-level = 3
+
+[profile.wasm-release.package.smallvec]
+opt-level = 3
+
+[patch.crates-io]
+bevy_tasks = { path = "third_party/bevy_tasks" }
+# Temporary local overrides until 0.2.0 is published to crates.io from edge0-rs
+# (publish `wgsl-tmpl` and `gpu-compute-derive` first, then `gpu-compute`).
+wgsl-tmpl = { path = "../edge0-rs/crates/wgsl-tmpl" }
+gpu-compute = { path = "../edge0-rs/crates/gpu-compute" }
+gpu-compute-derive = { path = "../edge0-rs/crates/gpu-compute-derive" }
+
+# Vendored vst3-sys with the `vtable!` trailing-semicolon fix; see third_party/vst3-sys/VENDORED.md.
+[patch."https://github.com/robbert-vdh/vst3-sys.git"]
+vst3-sys = { path = "third_party/vst3-sys" }
+vst3-com = { path = "third_party/vst3-sys/com" }
+vst3-com-macros = { path = "third_party/vst3-sys/com/macros" }
+vst3-com-macros-support = { path = "third_party/vst3-sys/com/macros/support" }
+
+[patch."https://github.com/robbert-vdh/nih-plug.git"]
+nih_plug = { path = "third_party/nih_plug" }

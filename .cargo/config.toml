@@ -1,0 +1,27 @@
+# Cap the test harness's default parallelism so running `cargo test` on high-core
+# machines stays within reasonable RAM limits (audio render tests allocate stereo
+# buffers per test thread). Override via `RUST_TEST_THREADS` or `--test-threads`.
+[build]
+jobs = 4
+
+[env]
+RUST_TEST_THREADS = "4"
+
+[profile.test]
+debug = 0
+
+[target.wasm32-unknown-unknown]
+runner = "wasm-bindgen-test-runner"
+# `atomics` is an *unstable* wasm target-feature and is deliberately NOT set here.
+# Flags in this section apply to EVERY wasm build, including plain `cargo build`
+# and `cargo test` that do NOT rebuild std. Specifying `+atomics` in that context
+# makes rustc emit `warning: unstable feature specified for -Ctarget-feature:
+# atomics` and produces an atomics-enabled binary linked against a non-atomics
+# std (an inconsistent, single-threaded artifact). The real threaded/shared-
+# memory web build supplies the full `+atomics,...` set via RUSTFLAGS together
+# with `-Z build-std=panic_abort,std` (see `wasm_rustflags` in the Justfile) —
+# rebuilding std WITH atomics is the only consistent way to use it. We therefore
+# keep only the *stable* features here: `bulk-memory` and `simd128` (SIMD DSP
+# kernels), which do not warn and benefit the non-build-std wasm builds
+# (wasm-bindgen tests, `tonband_wasm`, and `tona_studio_wasm`).
+rustflags = ["-C", "target-feature=+bulk-memory,+simd128"]

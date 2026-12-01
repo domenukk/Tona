@@ -1,0 +1,391 @@
+[package]
+name = "tonband"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.93.1"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+documentation = "https://docs.rs/tonband"
+repository.workspace = true
+description = "Real-time and no_std modular DSP audio engine for synthesizers, DAWs, embedded hardware, and WebAssembly AudioWorklet applications."
+keywords = ["audio", "dsp", "synthesizer", "no-std", "wasm"]
+categories = ["multimedia::audio", "no-std", "embedded", "wasm"]
+exclude = [
+  ".cargo/*",
+  "Cargo.lock",
+  "benches/*",
+  "fuzz/*",
+  "proptest-regressions/*",
+  "tests/*",
+]
+
+[package.metadata.docs.rs]
+all-features = false
+features = [
+  "default",
+  "aot-exports",
+  "vst3",
+  "document-features",
+  "bevy",
+  "logging",
+]
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["rlib"]
+
+[features]
+# The primary configuration matching full DAW compatibility
+default = [
+  "all_modules",
+  "fundsp-drums",
+  "super-nodes",
+  "time-stretch",
+  "realtime-cpal",
+  "serde-typetag",
+  "scripting-rhai",
+  "symphonia",
+  "ogg",
+  "flacenc",
+  "module-docs",
+]
+all_modules = ["fundsp-drums"]
+time-stretch = []
+flm = ["std"]
+# Enables polymorphic `Box<dyn NodeState>` JSON serialization via `typetag` + `inventory`.
+serde-typetag = ["std", "dep:typetag"]
+# Enables Rhai hardware controller surface scripting (`scripting::controller_api`).
+scripting-rhai = ["std", "dep:rhai"]
+# Embeds per-module Markdown descriptions into `ModuleDescriptor::description`.
+module-docs = []
+
+# Enables full DAW functionality (VST3 hosting, ONNX, CXX interop).
+# License note: pulls in opt-in `mp3-lame` (LGPL-3.0-or-later); `vst3` 0.3 COM bindings are permissive (`MIT OR Apache-2.0`).
+daw = ["cxx", "vst3", "tract-onnx", "jit", "dep:lv2-sys", "mp3-lame"]
+flacenc = ["dep:flacenc"]
+# License note: `mp3lame-encoder` / `mp3lame-sys` (LAME) is LGPL-3.0-or-later (opt-in; see THIRD_PARTY_NOTICES.md).
+mp3-lame = ["dep:mp3lame-encoder"]
+aac = ["std"]
+opus = ["dep:opus-decoder", "ogg", "std"]
+realtime-cpal = ["dep:cpal", "std"]
+hw-alsa = ["dep:alsa", "std"]
+hw-jack = ["dep:jack", "std"]
+
+
+# Exports C-ABI wrappers for GraphNode implementations (used by AOT precompilation on ARM32)
+aot-exports = []
+
+# Enables standard library dependencies (threads, dynamic allocation, I/O primitives)
+jit = [
+  "dep:cranelift",
+  "dep:cranelift-module",
+  "dep:cranelift-jit",
+  "dep:cranelift-native",
+  "std",
+]
+std = [
+  "dep:crossbeam-channel",
+  "dep:instant",
+  "dep:base64",
+  "uuid/v4",
+  "uuid/js",
+  "simd",
+  "serde/std",
+  "dep:libc",
+  "dep:shmem_providers",
+]
+osc = ["std"]
+usb-hid = ["dep:rusb", "std"]
+wasmtime = ["dep:wasmtime"]
+document-features = ["dep:document-features"]
+thread-priority = ["dep:thread-priority"]
+
+# Enables SIMD optimization for internal audio math and block processing
+simd = []
+
+# Enables f64 precision for mix bus accumulation
+f64_mixing = []
+
+# Enables Symphonia for audio file decoding
+symphonia = [
+  "dep:symphonia",
+  "symphonia/mp3",
+  "symphonia/wav",
+  "symphonia/flac",
+  "symphonia/pcm",
+  "symphonia/adpcm",
+  "symphonia/vorbis",
+  "symphonia/aac",
+  "symphonia/alac",
+  "symphonia/aiff",
+  "symphonia/isomp4",
+]
+
+# Enables OGG file encoding
+ogg = ["dep:ogg"]
+
+# Enables DrumMachine (decoupled from `simd` so `no_std` Cortex-M33 builds stay scalar)
+fundsp-drums = []
+
+# An optimization flag that strips out oversampling and complex algorithms for MCUs.
+embedded-dsp = []
+
+# Enables aggressive buffer pool leak detection with backtraces
+leak-detection = []
+
+# Enables integration with the generic `log` crate for internal engine diagnostics
+logging = ["dep:log"]
+
+# Enables integration with Bevy ECS and Reflection for use as a game engine plugin
+bevy = ["dep:bevy_reflect", "dep:bevy_ecs"]
+
+# Includes heavy-duty graph nodes (FlexSampler, MasterBus) which might be too large for size-constrained targets
+super-nodes = ["fundsp-drums"]
+
+# Opt-in repository profiling, inspection, and fuzzing helper binaries.
+dev-tools = []
+
+# In-process LibAFL fuzzing harness.
+fuzz = ["dep:libafl", "dep:libafl_bolts", "std"]
+cxx = ["dep:cxx", "dep:cxx-build", "std"]
+tract-onnx = ["dep:tract-onnx"]
+# License note: `vst3` enables crates.io `vst3` 0.3 COM bindings (`MIT OR Apache-2.0`; opt-in; disabled by default; see THIRD_PARTY_NOTICES.md).
+vst3 = ["dep:vst3", "dep:libloading", "std"]
+# License note: `link` enables `rusty_link` (network tempo sync, GPL-2.0-or-later; opt-in; disabled by default; see THIRD_PARTY_NOTICES.md).
+link = ["dep:rusty_link", "std"]
+
+[dependencies]
+rhai = { version = "1.27.0", optional = true }
+audio_engine_macros = { package = "tonband-macros", path = "../tonband-macros", version = "=0.1.0" }
+
+libm = "0.2"
+uuid = { version = "1.29", default-features = false, features = [
+  "serde",
+  "macro-diagnostics",
+] }
+serde = { version = "1.0", default-features = false, features = [
+  "derive",
+  "alloc",
+] }
+rtrb = { version = "0.4", default-features = false }
+smallvec = { version = "1.16", default-features = false, features = [
+  "serde",
+  "const_generics",
+  "union",
+] }
+log = { version = "0.4", optional = true }
+crossbeam-channel = { version = "0.5", optional = true }
+crossbeam-queue = { version = "0.3", default-features = false, features = [
+  "alloc",
+] }
+instant = { version = "0.1.13", optional = true }
+
+# For math
+wide = { version = "1.7", default-features = false }
+# fundsp used 0.7 re-exported but we can use explicit or rely on fundsp? fundsp 0.20 uses wide 0.7.
+fast_rands = { version = "0.16.1", default-features = false }
+symphonia = { version = "0.6.1", default-features = false, optional = true }
+ogg = { version = "0.9", optional = true }
+opus-decoder = { version = "0.1.1", optional = true }
+# We need f32x8 etc.
+hashbrown = { version = "0.17", default-features = false, features = [
+  "serde",
+  "inline-more",
+  "default-hasher",
+] }
+spin = "0.12.3"
+heapless = { version = "0.9", features = ["serde"] }
+document-features = { version = "0.2", optional = true }
+typetag = { version = "0.2", optional = true }
+bevy_reflect = { version = "0.20.1", optional = true }
+bevy_ecs = { version = "0.20.1", optional = true }
+bytemuck = { version = "1.25.2", features = ["derive", "min_const_generics"] }
+num-complex = { version = "0.4.6", default-features = false, features = [
+  "libm",
+] }
+microfft = { version = "0.6.0", default-features = false, features = [
+  "size-4",
+  "size-8",
+  "size-16",
+  "size-32",
+  "size-64",
+  "size-128",
+  "size-256",
+  "size-512",
+  "size-1024",
+  "size-2048",
+  "size-4096",
+  "size-8192",
+] }
+
+libafl = { version = "0.16.1", default-features = false, features = [
+  "std",
+], optional = true }
+libafl_bolts = { version = "0.16.1", default-features = false, features = [
+  "std",
+  "serdeany_autoreg",
+], optional = true }
+tract-onnx = { version = "0.23.10", optional = true }
+cranelift = { version = "0.138.0", optional = true }
+cranelift-module = { version = "0.138.0", optional = true }
+cranelift-jit = { version = "0.138.0", optional = true }
+cranelift-native = { version = "0.138.0", optional = true }
+lv2-sys = { version = "2.0.0", optional = true }
+base64 = { version = "0.23.1", optional = true }
+flacenc = { version = "0.5.1", default-features = false, optional = true }
+serde_json = { version = "1.0.154", default-features = false, features = [
+  "alloc",
+] }
+sha2 = { version = "0.11", default-features = false }
+
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+instant = { version = "0.1.13", features = ["wasm-bindgen"] }
+wasm-bindgen = "0.2"
+rhai = { version = "1.27.0", features = ["wasm-bindgen"], optional = true }
+cpal = { version = "0.18", features = ["wasm-bindgen"], optional = true }
+
+[target.'cfg(not(any(target_arch = "wasm32", target_arch = "arm")))'.dependencies]
+thread-priority = { version = "3.1.1", optional = true }
+# License note: LGPL-3.0-or-later (opt-in via `mp3-lame`).
+mp3lame-encoder = { version = "0.3.0", optional = true }
+
+# `wasmtime` backs the WasmDsp node. It cannot compile for
+# wasm32-unknown-unknown, so it is declared only for native targets. Activating
+# the `wasmtime` feature on wasm32 is therefore a no-op (the WasmDsp module is
+# also cfg'd out on wasm32), which lets `wasm-plugins` live in the `full`/default
+# feature set without breaking the web build.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+cpal = { version = "0.18", optional = true }
+shmem_providers = { version = "0.16.1", optional = true }
+
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android")))'.dependencies]
+wasmtime = { version = "51.0.0", optional = true }
+libloading = { version = "0.9.0", optional = true }
+# License note: permissive clean-room VST3 COM bindings (`MIT OR Apache-2.0`; opt-in via `vst3` / `daw`).
+vst3 = { version = "0.3", optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+alsa = { version = "0.11.0", optional = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { version = "0.2.189", optional = true }
+jack = { version = "0.13.5", optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+
+
+[target.'cfg(target_arch = "wasm32")'.dev-dependencies]
+wasm-bindgen-test = "0.3.80"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+# `libc::write` backs the allocation tracker in `hot_path_alloc_test` on Unix and Windows.
+libc = "0.2.189"
+proptest = "1.12.0"
+tempfile = "3.27.0"
+criterion = { version = "0.8", default-features = false }
+rand = "0.10"
+
+[dev-dependencies]
+serde_json = { version = "1.0.154", default-features = false, features = [
+  "alloc",
+] }
+
+[[bench]]
+name = "dj_engine_bench"
+harness = false
+
+[[bench]]
+name = "module_bench"
+harness = false
+
+[[bin]]
+name = "fuzz_parser"
+path = "src/bin/fuzz_parser.rs"
+required-features = ["fuzz", "dev-tools"]
+
+[[bin]]
+name = "sampler_profile"
+path = "src/bin/sampler_profile.rs"
+required-features = ["super-nodes", "std", "dev-tools"]
+
+[[bin]]
+name = "inspect_frame"
+path = "src/bin/inspect_frame.rs"
+required-features = ["std", "dev-tools"]
+
+[[bin]]
+name = "polyphony_profile"
+path = "src/bin/polyphony_profile.rs"
+required-features = ["std", "dev-tools"]
+
+[[bin]]
+name = "spatial_orbit_demo"
+path = "src/bin/spatial_orbit_demo.rs"
+required-features = ["std", "dev-tools"]
+
+# Declarative required-features gating for feature-specific integration tests.
+# These mirror each test file's top-of-file `#![cfg(...)]` so that
+# `cargo test -p tonband [--features ...]` natively skips targets whose
+# features are not enabled (e.g. the shipping/per-crate gate never enables
+# `jit`/`vst3`, so those targets are not built or run). This is declarative
+# hygiene only; it does NOT replace the per-crate shipping test gate.
+# NOTE: `required-features` is AND-only, so the `jit_test` disjunction
+# (`any(all_modules, aot-exports)`) is kept in the file's inner `#![cfg]`.
+# NOTE: `test_vst3_node_actual_plugin` lives in the aggregated `module_tests`
+# target (tests/modules/vst3.rs) and is intentionally left gated by its own
+# inner `#![cfg(feature = "vst3")]` rather than gating the whole aggregate.
+[[test]]
+name = "buffer_pool_test"
+required-features = ["std"]
+
+[[test]]
+name = "buffer_pool_limits_test"
+required-features = ["std"]
+
+[[test]]
+name = "fft_equivalence"
+required-features = ["std", "time-stretch"]
+
+[[test]]
+name = "jit_test"
+required-features = ["jit"]
+
+[[test]]
+name = "vst3_real_plugin_test"
+required-features = ["vst3", "all_modules"]
+
+[[test]]
+name = "external_signals_test"
+required-features = ["std", "all_modules"]
+
+[[test]]
+name = "realtime_audio_output_test"
+required-features = ["realtime-cpal"]
+
+[[test]]
+name = "wave5a_hw_driver_duplex_rt_os_test"
+required-features = ["realtime-cpal"]
+
+[[test]]
+name = "hid_cdj_test"
+required-features = ["usb-hid"]
+
+[[example]]
+name = "embedded_modular_synth"
+required-features = ["std", "all_modules", "super-nodes"]
+
+[[example]]
+name = "game_audio_callback"
+required-features = ["std", "all_modules", "super-nodes"]
+
+[build-dependencies]
+cxx-build = { version = "1.0.205", optional = true }
+
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "none")))'.dependencies]
+cxx = { version = "1.0.205", optional = true }
+rusb = { version = "0.9.4", optional = true }
+# License note: GPL-2.0-or-later (opt-in via `link`).
+rusty_link = { version = "0.4.9", optional = true }

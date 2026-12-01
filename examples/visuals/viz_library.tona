@@ -1,0 +1,321 @@
+// Modular GPU Visualization Library (`examples/visuals/viz_library.tona`)
+// Import into any Tona composition via:
+//   use "visuals/viz_library.tona"
+//
+// Exposes pre-calibrated modular `VideoOut` stage configurations combining:
+//   - 18 built-in 3D/SDF scenes (`scene: #cyberpunk_spectrum .. #minimal_spline`, SPEC §19.1) + `#custom` (`preset_id = 18`)
+//   - User-codable Tona GPU shaders (`shader: my_2d_fn`) & 3D SDF raymarching (`sdf: my_3d_sdf_fn`)
+//   - 6 Inter-Scene 3D Domain-Warp & Linear HDR Morph Transitions (`transition: #auto | #portal | #crossfade | #vortex | #shockwave | #luma_burn`)
+//   - Continuous Intra-Scene 3D Geometry Morphing (`morph: 0.0 .. 1.0`, `scene.morph(0.0 -> 1.0, dur: 4bars)`)
+//   - Direct Inter-Scene Morph Ramps (`scene.morph(#synthwave_canyon -> #lotus_zen_garden, dur: 2bars, transition: #portal)`)
+//   - 7 Spectrum Analyzer overlays (`spectrum: #auto | #off | #horizon_bars | #studio_analyzer | #top_hud | #mirror_eq | #bottom_flame`)
+//   - 7 Oscilloscope / Lissajous overlays (`scope: #auto | #off | #split_hud | #full_lissajous | #portal_octagon | #circular_halo | #ribbon_3d`)
+//   - 8 Color Grading Themes (`theme: #auto | #cyberpunk | #emerald_crt | #solar_gold | #arctic_ice | #ultraviolet | #monochrome | #infrared`)
+//   - 5 Domain Symmetry Mirrors (`mirror: #off | #horizontal | #vertical | #quad | #polar`)
+//   - Continuous Post-FX (`hue_shift`, `aberration`, `vignette`, `speed`, `contrast`, `strobe`, `bloom`, `kaleidoscope`, `reactivity`, `camera_shake`, `zoom`, `rotation`)
+
+fn viz_default_custom_sky(p, t) {
+    let q = domain_warp(p * 1.4, t * 0.35, 0.35 + morph * 0.25)
+    let neb = fbm(q * 2 + vec2(t * 0.08, -t * 0.06))
+    let col = palette(neb * 0.65 + length(p) * 0.25 + centroid * 0.3, #cyberpunk)
+    col * (0.16 + 0.28 * neb) + starfield(p, t)
+}
+
+fn viz_default_custom_sdf(pos, t) {
+    let q = pos.rot_y(t * 0.55).rot_x(t * 0.32).twist3(0.35 + morph * 0.95)
+    let core = sd_octahedron(q, 0.72 + bass * 0.22 + kick.rms * 0.15)
+    let ring = sd_torus(q.rot_z(t * 0.4), 1.08 + morph * 0.18, 0.14 + high * 0.06)
+    let d = smin(core, ring, 0.24)
+    vec4(
+        d,
+        0.25 + morph * 0.5 + bass * 0.2,
+        0,
+        0,
+    )
+}
+
+// Reusable Nyquist-tamed audio percussion & bass presets for visual showcases
+preset VizKick = Drum(
+    #kick,
+    punch: 0.7,
+    decay: 225ms,
+    gain: 0.6,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+preset VizSnare = Drum(
+    #snare,
+    decay: 190ms,
+    tone: 0.55,
+    gain: 0.44,
+    analog_drift: 0.14,
+)
+    .lpf(15.6khz)
+preset VizHatClosed = Drum(
+    #hat_closed,
+    decay: 62ms,
+    brightness: 10.5khz,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+    .eq(high_freq: 10khz, high: 2.5db)
+    .lpf(16.2khz)
+preset VizSubBass = PolySynth(
+    waveform: #saw,
+    cutoff: 210hz,
+    res: 0.2,
+    attack: 10ms,
+    release: 210ms,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .lpf(210hz)
+
+preset VizOutrunCanyon = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #synthwave_canyon,
+    transition: #portal,
+    morph: 0.25,
+    spectrum: #off,
+    scope: #off,
+    theme: #auto,
+    bloom: 0.78,
+    reactivity: 1.05,
+    camera_shake: 0,
+    aberration: 0.18,
+    vignette: 0.45,
+    contrast: 1.08,
+    speed: 0.82,
+)
+
+preset VizBioluminescentReef = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #voronoi_caustics,
+    transition: #luma_burn,
+    morph: 0.2,
+    spectrum: #off,
+    scope: #off,
+    theme: #arctic_ice,
+    bloom: 0.74,
+    reactivity: 1.05,
+    camera_shake: 0,
+    aberration: 0.16,
+    vignette: 0.42,
+    contrast: 1.06,
+    speed: 0.8,
+)
+
+preset VizQuantumPhaseSpace = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #quantum_attractor,
+    transition: #vortex,
+    morph: 0.3,
+    spectrum: #off,
+    scope: #off,
+    theme: #ultraviolet,
+    bloom: 0.82,
+    reactivity: 1.1,
+    camera_shake: 0,
+    aberration: 0.18,
+    vignette: 0.46,
+    contrast: 1.08,
+    speed: 0.85,
+)
+
+preset VizGargantuaSingularity = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #blackhole_gravitational,
+    transition: #portal,
+    morph: 0.35,
+    spectrum: #off,
+    scope: #off,
+    theme: #auto,
+    bloom: 0.88,
+    reactivity: 1.12,
+    camera_shake: 0,
+    aberration: 0.22,
+    vignette: 0.5,
+    contrast: 1.1,
+    strobe: 0,
+    speed: 0.82,
+)
+
+preset VizCyberCityRain = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #cyber_city_rain,
+    transition: #shockwave,
+    morph: 0.25,
+    spectrum: #off,
+    scope: #off,
+    theme: #auto,
+    bloom: 0.82,
+    reactivity: 1.08,
+    camera_shake: 0,
+    aberration: 0.18,
+    vignette: 0.48,
+    contrast: 1.08,
+    speed: 0.8,
+)
+
+preset VizCrystalCavern = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #crystal_cavern,
+    transition: #luma_burn,
+    morph: 0.3,
+    spectrum: #off,
+    scope: #off,
+    theme: #auto,
+    bloom: 0.85,
+    reactivity: 1.1,
+    camera_shake: 0,
+    aberration: 0.16,
+    vignette: 0.46,
+    contrast: 1.08,
+    speed: 0.8,
+)
+
+preset VizSolarEclipse = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #solar_eclipse,
+    transition: #portal,
+    morph: 0.35,
+    spectrum: #off,
+    scope: #off,
+    theme: #auto,
+    bloom: 0.9,
+    reactivity: 1.12,
+    camera_shake: 0,
+    aberration: 0.18,
+    vignette: 0.48,
+    contrast: 1.1,
+    speed: 0.82,
+)
+
+preset VizLotusZenGarden = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #lotus_zen_garden,
+    transition: #shockwave,
+    morph: 0.4,
+    spectrum: #off,
+    scope: #off,
+    theme: #auto,
+    bloom: 0.78,
+    reactivity: 1.05,
+    camera_shake: 0,
+    aberration: 0.14,
+    vignette: 0.44,
+    contrast: 1.06,
+    speed: 0.78,
+)
+
+preset VizKaleidoMandala = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #fractal_mandala,
+    transition: #vortex,
+    morph: 0.35,
+    spectrum: #off,
+    scope: #off,
+    theme: #infrared,
+    mirror: #polar,
+    kaleidoscope: 8,
+    bloom: 0.85,
+    reactivity: 1.1,
+    aberration: 0.2,
+    contrast: 1.08,
+    speed: 0.82,
+)
+
+preset VizItunesMagnetosphere = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #celestial_magnetosphere,
+    transition: #portal,
+    morph: 0.3,
+    spectrum: #off,
+    scope: #off,
+    theme: #auto,
+    bloom: 0.84,
+    reactivity: 1.1,
+    camera_shake: 0,
+    aberration: 0.14,
+    vignette: 0.42,
+    contrast: 1.08,
+    speed: 0.85,
+)
+
+preset VizMinimalSpline = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #minimal_spline,
+    transition: #crossfade,
+    morph: 0,
+    spectrum: #off,
+    scope: #off,
+    theme: #auto,
+    bloom: 0.16,
+    reactivity: 1.18,
+    camera_shake: 0,
+    aberration: 0,
+    vignette: 0.08,
+    contrast: 1.05,
+    speed: 0.9,
+)
+
+preset VizMinimalMonochrome = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #minimal_spline,
+    transition: #crossfade,
+    morph: 0.45,
+    spectrum: #off,
+    scope: #off,
+    theme: #monochrome,
+    bloom: 0.12,
+    reactivity: 1.15,
+    camera_shake: 0,
+    aberration: 0,
+    vignette: 0.05,
+    contrast: 1.08,
+    speed: 0.85,
+)
+
+preset VizUserHyperGyro = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    shader: viz_default_custom_sky,
+    sdf: viz_default_custom_sdf,
+    transition: #portal,
+    morph: 0.35,
+    spectrum: #off,
+    scope: #off,
+    theme: #cyberpunk,
+    bloom: 0.86,
+    reactivity: 1.1,
+    camera_shake: 0,
+    aberration: 0.18,
+    vignette: 0.45,
+    contrast: 1.08,
+    speed: 0.85,
+)

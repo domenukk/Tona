@@ -1,0 +1,32 @@
+[package]
+name = "e2e_tests"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+audio_engine = { package = "tonband", path = "../tonband", version = "0.1.0", features = [
+  "std",
+  "all_modules",
+] }
+
+[dev-dependencies]
+audio_engine = { package = "tonband", path = "../tonband", features = [
+  "all_modules",
+] }
+tonarack = { path = "../tonarack" }
+vut = { path = "../vut" }
+vut-audio = { path = "../vut-audio" }
+serde_json = "1.0"
+crossbeam-channel = "0.5"
+uuid = { version = "1.29", features = ["v4", "serde"] }
+serde_anymap = { version = "0.16", features = [
+  "serdeany_autoreg",
+  "stable_anymap",
+] }

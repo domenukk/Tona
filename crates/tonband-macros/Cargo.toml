@@ -1,0 +1,37 @@
+[package]
+name = "tonband-macros"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89.0"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+documentation = "https://docs.rs/tonband-macros"
+repository.workspace = true
+description = "Procedural macros for defining real-time DSP nodes, port schemas, and typed parameter enums in tonband."
+keywords = ["audio", "dsp", "proc-macro", "simd", "synthesizer"]
+categories = [
+  "multimedia::audio",
+  "development-tools::procedural-macro-helpers",
+]
+exclude = ["tests/*"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints]
+workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+proc-macro-crate = "3.5"
+proc-macro2 = "1.0"
+quote = "1.0"
+syn = { version = "3.0", features = ["full"] }
+
+[dev-dependencies]
+tonband = { path = "../tonband", default-features = false, features = [
+  "std",
+  "all_modules",
+] }

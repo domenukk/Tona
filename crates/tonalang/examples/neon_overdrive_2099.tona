@@ -1,0 +1,451 @@
+// Neon Overdrive 2099 — melodic cyberpunk & darksynth anthem, 124 BPM, F# minor
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 124
+root: F#2
+scale: #minor
+
+harmony [F#m9:1bar  Dmaj7:1bar  Bm7:1bar  C#7:1bar] * 16
+
+kick_four = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+kick_half = [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+snare_two = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+clap_two  = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ o]
+clap_half = [_ _ _ _  _ _ _ _  x _ _ _  _ _ _ _]
+hat_eight = [x _ x _  x _ x _  x _ x _  x _ x _]
+hat_drive = [_ o _ o  _ o _ o  _ o _ o  _ o _ x]
+hat_off   = [_ _ X _  _ _ x _  _ _ X _  _ _ x _]
+
+snare_qtr = [x _ _ _  x _ _ _  x _ _ _  x _ _ _]
+snare_8th = [x _ x _  x _ x _  x _ x _  x _ x _]
+snare_16a = [x o x o  x o x o  x o x o  x o X o]
+snare_16b = [ X x X x  X x X x  X X X X  _ _ _ _
+            | X X X X  X X X X  X X X X  _ _ _ _ ]
+
+pad_chords = [ F#m9@0.88:1bar
+             | Dmaj7@0.86:1bar
+             | Bm7@0.88:1bar
+             | C#7@0.9:1bar    ]
+
+sub_notes = [ F#1@0.94 ~ ~ _  F#1@0.86 ~ ~ _  F#1@0.92 ~ ~ _  C#1@0.84 ~ _ _
+            | D1@0.94  ~ ~ _  D1@0.86  ~ ~ _  D1@0.92  ~ ~ _  A0@0.84  ~ _ _
+            | B0@0.94  ~ ~ _  B0@0.86  ~ ~ _  B0@0.92  ~ ~ _  F#1@0.84 ~ _ _
+            | C#1@0.94 ~ ~ _  C#1@0.86 ~ ~ _  C#1@0.92 ~ ~ _  G#1@0.86 ~ _ _ ]
+
+bass_drive = [ F#1@0.96 _ F#2@0.84 F#1@0.8  _ F#1@0.9 F#2@0.86 _  F#1@0.94 _ F#2@0.82 C#2@0.86  _ A1@0.84  C#2@0.88 _
+             | D1@0.96  _ D2@0.84  D1@0.8   _ D1@0.9  D2@0.86  _  D1@0.94  _ D2@0.82  A1@0.86   _ F#1@0.84 A1@0.88  _
+             | B0@0.96  _ B1@0.84  B0@0.8   _ B0@0.9  B1@0.86  _  B0@0.94  _ B1@0.82  F#1@0.86  _ D1@0.84  F#1@0.88 _
+             | C#1@0.96 _ C#2@0.84 C#1@0.8  _ C#1@0.9 C#2@0.86 _  C#1@0.94 _ C#2@0.86 G#1@0.88  _ E1@0.86  F1@0.9   _ ]
+
+arp_motif = [ F#3@0.82 _ C#4@0.76 A3@0.78   _ C#4@0.76 F#4@0.82 _  E4@0.78  _ C#4@0.74 A3@0.76   _ C#4@0.78 E4@0.8   _
+            | D3@0.82  _ A3@0.76  F#3@0.78  _ A3@0.76  D4@0.82  _  C#4@0.78 _ A3@0.74  F#3@0.76  _ A3@0.78  C#4@0.8  _
+            | B2@0.82  _ F#3@0.76 D3@0.78   _ F#3@0.76 B3@0.82  _  A3@0.78  _ F#3@0.74 D3@0.76   _ F#3@0.78 A3@0.8   _
+            | C#3@0.82 _ G#3@0.76 F3@0.78   _ G#3@0.76 C#4@0.82 _  B3@0.78  _ G#3@0.74 F3@0.78   _ G#3@0.8  C#4@0.84 _ ]
+
+verse_lead = [ _:2 F#4@0.86:2 A4@0.88:2 C#5@0.94:6  _:4
+             | B4@0.88:2 A4@0.84:2 F#4@0.9:6 _:6
+             | _:2 D4@0.84:2 F#4@0.88:2 B4@0.92:6  _:4
+             | A4@0.88:2 G#4@0.86:2 F#4@0.92:8 _:4 ]
+
+chorus_hook_a = [ _:2 <F#3 F#4>@0.9:2 <A3 A4>@0.92:2 <C#4 C#5>@0.94:3 <F#4 F#5>@0.98:5  _:2
+                | <E4 E5>@0.92:2 <C#4 C#5>@0.88:2 <B3 B4>@0.9:4 <A3 A4>@0.88:4  _:4
+                | _:2 <B3 B4>@0.9:2 <C#4 C#5>@0.92:2 <D4 D5>@0.96:6  _:4
+                | <C#4 C#5>@0.92:2 <B3 B4>@0.88:2 <C#4 C#5>@0.95:8 _:4 ]
+
+chorus_hook_b = [ _:2 <C#4 C#5>@0.92:2 <F#4 F#5>@0.94:2 <A4 A5>@0.98:6  _:4
+                | <G#4 G#5>@0.92:2 <F#4 F#5>@0.9:2 <E4 E5>@0.92:4 <C#4 C#5>@0.88:4  _:4
+                | _:2 <D4 D5>@0.92:2 <C#4 C#5>@0.9:2 <B3 B4>@0.95:6  _:4
+                | <A3 A4>@0.9:2 <G#3 G#4>@0.88:2 <F#3 F#4>@0.96:8 _:4 ]
+
+// Analog instruments & sound design (strict spectral hierarchy from sub to cyber hats)
+kick_punch = Drum(
+    #kick,
+    punch: 0.96,
+    snap: 0.42,
+    tone: 0.36,
+    decay: 300ms,
+    gain: 0.96,
+    analog_drift: 0.14,
+)
+    .hpf(30hz)
+    .lpf(2.8khz)
+    .eq(
+        low_freq: 58hz,
+        low: 2.4db,
+        peak1_freq: 145hz,
+        peak1_gain: 2.2db,
+        peak1_q: 1.1,
+        peak2_freq: 320hz,
+        peak2_gain: -4.2db,
+        peak2_q: 1.2,
+    )
+    .tape(0.2)
+
+snare_gated = Drum(
+    #snare,
+    snap: 0.88,
+    tone: 0.56,
+    decay: 205ms,
+    gain: 0.72,
+    analog_drift: 0.14,
+)
+    .hpf(210hz)
+    .lpf(12khz)
+    .eq(
+        peak1_freq: 330hz,
+        peak1_gain: -3db,
+        peak1_q: 1.2,
+        peak2_freq: 2.8khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+        high_freq: 5.8khz,
+        high: 1.8db,
+    )
+    .reverb(room: 0.54, damp: 0.4, mix: 0.22)
+
+snare_roll = Drum(
+    #snare,
+    snap: 0.72,
+    tone: 0.54,
+    decay: 108ms,
+    gain: 0.56,
+    analog_drift: 0.14,
+)
+    .hpf(220hz)
+    .lpf(9.6khz)
+
+clap_wide = Drum(
+    #clap,
+    spread: 0.78,
+    tone: 0.54,
+    decay: 185ms,
+    gain: 0.64,
+    analog_drift: 0.14,
+)
+    .hpf(250hz)
+    .lpf(11.8khz)
+    .eq(peak1_freq: 2.8khz, peak1_gain: -1db, peak1_q: 1.2)
+    .stereo_imager(width: 1.36, haas_ms: 2.4, freq_width: 0.4)
+    .reverb(room: 0.52, damp: 0.42, mix: 0.2)
+
+hat_cyber = Drum(
+    #hat_closed,
+    decay: 38ms,
+    spread: 0.56,
+    gain: 0.92,
+    analog_drift: 0.14,
+)
+    .hpf(5.8khz)
+    .lpf(15.4khz)
+
+hat_open = Drum(
+    #hat_open,
+    decay: 210ms,
+    spread: 0.64,
+    gain: 0.28,
+    analog_drift: 0.14,
+)
+    .hpf(4.8khz)
+    .lpf(15.4khz)
+
+sub_reese = SubBass(voices: 2, cutoff: 280hz, gain: 0.59)
+    .hpf(30hz)
+    .lpf(145hz)
+    .eq(
+        low_freq: 54hz,
+        low: 2db,
+        peak1_freq: 175hz,
+        peak1_gain: -5.5db,
+        peak1_q: 1.2,
+    )
+
+rolling_bass = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.38,
+    unison: 0.34,
+    detune: 0.09,
+    spread: 0.16,
+    cutoff: 1.7khz,
+    res: 0.24,
+    attack: 8ms,
+    decay: 195ms,
+    sustain: 0.48,
+    release: 85ms,
+    drive: 0.3,
+    gain: 0.92,
+    slop: 0.18,
+)
+    .hpf(90hz)
+    .eq(
+        peak1_freq: 280hz,
+        peak1_gain: -3db,
+        peak1_q: 1.2,
+        peak2_freq: 680hz,
+        peak2_gain: 2.6db,
+        peak2_q: 0.9,
+    )
+
+pad_horizon = PolySynth(
+    voices: 12,
+    waveform: #pad,
+    waveform_secondary: #saw,
+    osc_mix: 0.38,
+    unison: 0.6,
+    detune: 0.16,
+    spread: 0.5,
+    cutoff: 4.8khz,
+    res: 0.14,
+    attack: 220ms,
+    decay: 1.5s,
+    sustain: 0.86,
+    release: 800ms,
+    gain: 0.78,
+    slop: 0.18,
+)
+    .hpf(210hz)
+    .lpf(10.5khz)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -3.2db,
+        peak1_q: 1.2,
+        peak2_freq: 2.8khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+    )
+    .stereo_imager(width: 1.44, haas_ms: 0, freq_width: 0.38)
+
+cyber_arp = PolySynth(
+    voices: 8,
+    waveform: #pluck,
+    waveform_secondary: #triangle,
+    osc_mix: 0.38,
+    unison: 0.32,
+    detune: 0.08,
+    spread: 0.4,
+    cutoff: 1.9khz,
+    res: 0.14,
+    attack: 8ms,
+    decay: 240ms,
+    sustain: 0.24,
+    release: 150ms,
+    gain: 0.66,
+    slop: 0.18,
+)
+    .hpf(230hz)
+    .lpf(2khz)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -3db,
+        peak1_q: 1.2,
+        peak2_freq: 1khz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.9,
+    )
+    .stereo_imager(width: 1.38, haas_ms: 0, freq_width: 0.4)
+
+lead_anthem = PolySynth(
+    voices: 16,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.42,
+    unison: 0.78,
+    detune: 0.18,
+    spread: 0.46,
+    timbre: 0.72,
+    cutoff: 5.4khz,
+    res: 0.18,
+    filter_env_amount: 14,
+    filter_attack: 10ms,
+    filter_decay: 360ms,
+    filter_sustain: 0.62,
+    filter_release: 240ms,
+    attack: 10ms,
+    decay: 420ms,
+    sustain: 0.82,
+    release: 240ms,
+    glide: 30ms,
+    vibrato_rate: 5.2,
+    vibrato_depth: 0.09,
+    vibrato_delay: 220ms,
+    gain: 0.88,
+    slop: 0.18,
+)
+    .hpf(200hz)
+    .lpf(6.5khz)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -2.8db,
+        peak1_q: 1.2,
+        peak2_freq: 2.8khz,
+        peak2_gain: -1db,
+        peak2_q: 1.3,
+    )
+    .stereo_imager(width: 1.36, haas_ms: 0, freq_width: 0.38)
+
+// Studio effect suite & named signal routing into MasterBus
+drum_comp = Compressor(
+    thresh: -15db,
+    ratio: 3,
+    attack: 10ms,
+    release: 75ms,
+    makeup: 1.4db,
+)
+bass_filter = LadderFilter(cutoff: 1.35khz, res: 0.2, drive: 0.24)
+tape_warmth = TapeEffect(
+    drive: 0.18,
+    flutter: 0.01,
+    mix: 0.28,
+    head_bump: 0.18,
+)
+pad_chorus = Chorus(
+    rate: 0.44hz,
+    depth: 0.3,
+    mix: 0.32,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+lead_delay = Delay(time: 3/16, feedback: 0.3, mix: 0.22)
+hall_reverb = Reverb(
+    mode: #plate,
+    room: 0.66,
+    damp: 0.4,
+    decay: 1.9s,
+    mix: 0.24,
+    er_level: 0.22,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+kick_punch -> drum_comp
+snare_gated -> drum_comp
+snare_roll -> drum_comp
+clap_wide -> drum_comp
+hat_cyber -> drum_comp
+hat_open -> drum_comp
+drum_comp -> out
+
+sub_reese -> out
+rolling_bass -> bass_filter -> tape_warmth
+
+pad_horizon -> pad_chorus -> hall_reverb
+cyber_arp -> lead_delay -> hall_reverb
+lead_anthem -> lead_delay -> hall_reverb
+hall_reverb -> out
+
+kick_punch.duck(
+    sub_reese,
+    rolling_bass,
+    pad_horizon,
+    amount: 0.56,
+    release: 85ms,
+)
+kick_punch.duck(
+    cyber_arp,
+    lead_anthem,
+    amount: 0.22,
+    release: 62ms,
+)
+
+#neon_rain_intro 8bars {
+    pad_horizon (pad_chords * 2).vel(0.42)
+    pad_horizon.cutoff 1.4khz -> 3.4khz over 8bars #exp
+    at(2bars, dur: 6bars) {
+        hat_cyber (hat_eight).vel(0.5)
+    }
+    at(4bars, dur: 4bars) {
+        cyber_arp (arp_motif).vel(0.58)
+        hat_cyber (hat_drive).vel(0.6)
+    }
+}
+
+#nightcall_pulse 8bars {
+    kick_punch (kick_four).vel(0.88)
+    snare_gated (snare_two).vel(0.82)
+    hat_cyber (hat_eight).vel(0.7)
+    hat_open (hat_off).vel(0.7)
+    sub_reese (sub_notes * 2).vel(0.84)
+    rolling_bass (bass_drive * 2).vel(0.86)
+    pad_horizon (pad_chords * 2).vel(0.72)
+    pad_horizon.cutoff 3.4khz -> 2.8khz over 8bars
+    at(4bars, dur: 4bars) {
+        lead_anthem (verse_lead).vel(0.82)
+    }
+}
+
+#voltage_buildup 8bars {
+    pad_horizon (pad_chords * 2).vel(0.74)
+    pad_horizon.cutoff 2.8khz -> 5khz over 8bars #exp
+    cyber_arp (arp_motif * 2).vel(0.72)
+    at(0bars, dur: 2bars) {
+        snare_roll (snare_qtr).vel(0.64)
+    }
+    at(2bars, dur: 2bars) {
+        snare_roll (snare_8th).vel(0.72)
+        hat_cyber (hat_eight).vel(0.68)
+    }
+    at(4bars, dur: 2bars) {
+        kick_punch (kick_four).vel(0.82)
+        snare_roll (snare_16a).vel(0.78)
+    }
+    at(6bars, dur: 2bars) {
+        snare_roll (snare_16b).vel(0.84)
+        clap_wide  [ _ _ _ _  x _ _ _  _ _ _ _  _ _ _ _
+                   | _ _ _ _  X _ _ _  _ _ _ _  _ _ _ _ ].vel(0.74)
+    }
+}
+
+#main_anthem_drop 16bars {
+    kick_punch kick_four
+    snare_gated snare_two
+    clap_wide clap_two
+    hat_cyber hat_drive
+    hat_open hat_off
+    sub_reese (sub_notes * 4)
+    rolling_bass (bass_drive * 4)
+    pad_horizon (pad_chords * 4)
+    pad_horizon.cutoff 5khz -> 4.6khz over 16bars
+    cyber_arp (arp_motif * 4)
+    lead_anthem (chorus_hook_a * 2)
+    at(8bars, dur: 8bars) {
+        lead_anthem (chorus_hook_b * 2)
+    }
+}
+
+#afterglow_breakdown 8bars {
+    pad_horizon (pad_chords * 2).vel(0.7)
+    pad_horizon.cutoff 4.6khz -> 3.6khz over 8bars
+    cyber_arp (arp_motif * 2).vel(0.68)
+    kick_punch (kick_half).vel(0.72)
+    clap_wide (clap_half).vel(0.66)
+    lead_anthem (verse_lead * 2).vel(0.78)
+    at(4bars, dur: 4bars) {
+        sub_reese (sub_notes).vel(0.72)
+        snare_roll (snare_8th).vel(0.64)
+    }
+}
+
+#hyperdrive_climax 8bars {
+    kick_punch kick_four
+    snare_gated snare_two
+    clap_wide clap_two
+    hat_cyber hat_drive
+    hat_open hat_off
+    sub_reese (sub_notes * 2)
+    rolling_bass (bass_drive * 2)
+    pad_horizon (pad_chords * 2)
+    pad_horizon.cutoff 3.6khz -> 4.2khz over 8bars
+    cyber_arp (arp_motif * 2)
+    lead_anthem (chorus_hook_b * 2)
+}
+
+#neo_tokyo_outro 8bars {
+    pad_horizon (pad_chords * 2).vel(0.64)
+    pad_horizon.cutoff 4.2khz -> 1.6khz over 8bars
+    cyber_arp (arp_motif * 2).vel(0.58)
+    sub_reese (sub_notes * 2).vel(0.64)
+    kick_punch (kick_half).vel(0.66)
+    hat_cyber (hat_eight).vel(0.5)
+}

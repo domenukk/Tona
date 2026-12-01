@@ -1,0 +1,3 @@
+bpm: 120
+kick = Drum(#kick).gain(-1.5.db)
+kick [X . . .  X . . .]

@@ -1,0 +1,458 @@
+// Miami Neon Cruising — 1980s lofi synthwave & nocturnal chillwave, 85 BPM, Ab minor
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 85
+root: Ab2
+scale: #minor
+swing: 0.12
+automix: off
+
+// =============================================================================
+// 1. PATTERNS — Laid-Back 85 BPM LinnDrum Groove, Lush Voicings & Neon Hooks
+// =============================================================================
+kick_groove = [
+               X _ _ _  _ _ _ _  X _ x _  _ _ _ _
+              | X _ _ _  _ _ x _  _ _ X _  _ _ o _
+               ]
+snare_2_4  = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ o]
+hat_c_8ths = [x _ o _  x _ o _  x _ o _  x _ o o]
+hat_o_off  = [_ _ _ _  _ _ x _  _ _ _ _  _ _ x _]
+
+ocean_chords = [
+                <Ab3 Cb4 Eb4 Gb4 Bb4>@0.78:1bar
+               | <Fb3 Ab3 Cb4 Eb4>@0.74:1bar
+               | <Db3 F3 Ab3 C4>@0.8:1bar
+               | <Eb3 G3 Bb3 Db4>@0.76:1bar
+                ]
+
+ocean_chords_chorus = [
+                       <Fb3 Ab3 Cb4 Eb4>@0.82:1bar
+                      | <Gb3 Bb3 Db4 F4>@0.8:1bar
+                      | <Ab3 Cb4 Eb4 Gb4>@0.84:1bar
+                      | <Eb3 G3 Bb3 Db4>@0.78:1bar
+                       ]
+
+bass_line = [
+             Ab1@0.88 _ Ab2@0.72 Eb2@0.78  Ab1@0.84 _ Eb2@0.74 Ab2@0.76
+            | Fb1@0.86 _ Fb2@0.7 Cb2@0.76  Fb1@0.82 _ Cb2@0.72 Fb2@0.74
+            | Db1@0.88 _ Db2@0.72 Ab1@0.78  Db1@0.84 _ Ab1@0.74 Db2@0.76
+            | Eb1@0.86 _ Eb2@0.72 Bb1@0.78  Eb1@0.84 _ G1@0.74 Bb1@0.78
+             ]/8
+
+bass_chorus = [
+               Fb1@0.9 _ Fb2@0.74 Cb2@0.8  Fb1@0.86 _ Cb2@0.74 Fb2@0.78
+              | Gb1@0.88 _ Gb2@0.74 Db2@0.8  Gb1@0.84 _ Db2@0.74 Gb2@0.78
+              | Ab1@0.9 _ Ab2@0.76 Eb2@0.82  Ab1@0.86 _ Eb2@0.76 Ab2@0.8
+              | Eb1@0.88 _ Eb2@0.74 Bb1@0.8  Eb1@0.84 _ Bb1@0.76 G1@0.78
+               ]/8
+
+keys_arp_verse = [
+                  Eb4@0.78 Ab4@0.66 Bb4@0.74 Cb5@0.82  Bb4@0.68 Ab4@0.64 Eb4@0.7 _
+                 | Cb4@0.76 Fb4@0.64 Ab4@0.72 Eb5@0.8  Cb5@0.68 Ab4@0.64 Fb4@0.68 _
+                 | F4@0.78 Ab4@0.66 C5@0.74 Eb5@0.82  C5@0.68 Ab4@0.64 F4@0.7 _
+                 | G4@0.76 Bb4@0.64 Db5@0.74 Eb5@0.8  Db5@0.68 Bb4@0.64 G4@0.68 _
+                  ]/8
+
+keys_arp_chorus = [
+                   Ab4@0.82 Cb5@0.7 Eb5@0.78 Gb5@0.84  Eb5@0.72 Cb5@0.66 Ab4@0.72 _
+                  | Bb4@0.8 Db5@0.68 F5@0.78 Ab5@0.84  F5@0.72 Db5@0.66 Bb4@0.72 _
+                  | Cb5@0.84 Eb5@0.72 Gb5@0.8 Bb5@0.86  Gb5@0.74 Eb5@0.68 Cb5@0.74 _
+                  | Bb4@0.8 Db5@0.68 Eb5@0.76 G5@0.82  Eb5@0.7 Bb4@0.66 G4@0.7 _
+                   ]/8
+
+lead_verse_hook = [
+                   Eb5@0.84 ~ ~ Cb5@0.74  Bb4@0.8 ~ Ab4@0.72 ~
+                  | Cb5@0.82 ~ ~ Ab4@0.72  Fb4@0.76 ~ ~ _
+                  | F4@0.8 ~ Ab4@0.74 C5@0.86  ~ Bb4@0.76 Ab4@0.8 ~
+                  | Bb4@0.84 ~ G4@0.74 ~  Eb4@0.78 ~ ~ _
+                   ]/8
+
+lead_chorus_hook = [
+                    Cb5@0.88 ~ Eb5@0.78 Gb5@0.92  ~ Eb5@0.78 Cb5@0.84 ~
+                   | Db5@0.88 ~ F5@0.78 Ab5@0.94  ~ F5@0.8 Db5@0.84 ~
+                   | Eb5@0.9 ~ Gb5@0.8 Bb5@0.94  ~ Ab5@0.82 Gb5@0.86 Eb5@0.78
+                   | G5@0.88 ~ Eb5@0.78 Bb4@0.82  ~ ~ _ _
+                    ]/8
+
+// =============================================================================
+// 2. VINTAGE 1980s INSTRUMENTS (Warm Lofi Tape & Analog Synthesis)
+// =============================================================================
+linn_kick = Drum(
+    #kick,
+    pitch: 0.25,
+    punch: 0.72,
+    tone: 0.46,
+    decay: 210ms,
+    drive: 0.14,
+    gain: 0.31,
+    analog_drift: 0.14,
+)
+linn_snare = Drum(
+    #snare,
+    pitch: 0.4,
+    punch: 0.68,
+    snap: 0.34,
+    tone: 0.58,
+    decay: 230ms,
+    gain: 0.48,
+    analog_drift: 0.14,
+)
+linn_hat_c = Drum(
+    #hat_closed,
+    pitch: 0.52,
+    brightness: 12.6khz,
+    tone: 0.64,
+    decay: 42ms,
+    gain: 0.52,
+    analog_drift: 0.14,
+)
+linn_hat_o = Drum(
+    #hat_open,
+    pitch: 0.46,
+    brightness: 12.2khz,
+    tone: 0.6,
+    decay: 185ms,
+    gain: 0.44,
+    analog_drift: 0.14,
+)
+
+miami_bass = LadderBass(cutoff: 620hz, gain: 0.42)
+
+juno_pads = PolySynth(
+    voices: 8,
+    waveform: #pad,
+    waveform_secondary: #saw,
+    osc_mix: 0.42,
+    unison: 0.74,
+    detune: 0.16,
+    spread: 0.82,
+    timbre: 0.58,
+    filter_type: #ladder24,
+    cutoff: 7.4khz,
+    res: 0.14,
+    filter_env_amount: 10,
+    attack: 120ms,
+    decay: 680ms,
+    sustain: 0.82,
+    release: 680ms,
+    gain: 0.52,
+)
+
+dx7_keys = Fm(
+    voices: 6,
+    algo: 2,
+    op1_ratio: 1,
+    op1_level: 0.88,
+    op1_attack: 10ms,
+    op1_decay: 260ms,
+    op1_sustain: 0.28,
+    op1_release: 140ms,
+    op2_ratio: 2,
+    op2_level: 0.7,
+    op2_attack: 10ms,
+    op2_decay: 220ms,
+    op2_sustain: 0.24,
+    op2_release: 120ms,
+    op3_ratio: 4,
+    op3_level: 0.48,
+    op3_attack: 10ms,
+    op3_decay: 185ms,
+    op3_sustain: 0.2,
+    op3_release: 100ms,
+    carrier_1: 1,
+    carrier_2: 0.76,
+    fm_depth: 0.36,
+    feedback: 0.04,
+    cutoff: 13.5khz,
+    res: 0.1,
+    gain: 0.56,
+)
+
+neon_lead = PolySynth(
+    voices: 4,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.42,
+    unison: 0.68,
+    detune: 0.16,
+    spread: 0.66,
+    filter_type: #ladder24,
+    cutoff: 7.6khz,
+    res: 0.16,
+    filter_env_amount: 12,
+    attack: 14ms,
+    decay: 320ms,
+    sustain: 0.76,
+    release: 260ms,
+    glide: 42ms,
+    gain: 0.54,
+)
+
+// =============================================================================
+// 3. LFO MODULATION & LOFI ANALOG DSP CHAIN
+// =============================================================================
+juno_lfo = Lfo(rate: 0.18hz, depth: 0.14, shape: #sine)
+fm_lfo   = Lfo(rate: 0.24hz, depth: 0.14, shape: #triangle)
+
+snare_verb = Reverb(
+    mode: #plate,
+    room: 0.68,
+    decay: 2.19s,
+    damp: 0.3,
+    pre_delay: 14ms,
+    width: 1.3,
+    mix: 0.38,
+    er_level: 0.22,
+)
+kick_lpf    = LowPass(cutoff: 220hz, q: 0.707)
+hat_hpf     = HighPass(cutoff: 2.2khz, q: 0.707)
+hat_bus_lpf = LowPass(cutoff: 16khz, q: 0.707)
+drum_tape = TapeEffect(
+    drive: 1.6,
+    tone: 16khz,
+    wow_depth: 0.0012,
+    flutter_depth: 0.0016,
+    mix: 0.35,
+    head_bump: 0.18,
+)
+
+bass_hpf = HighPass(cutoff: 48hz, q: 0.707)
+bass_eq = Eq(
+    low_freq: 76hz,
+    low: -4.4db,
+    peak1_freq: 215hz,
+    peak1_gain: 4.8db,
+    peak1_q: 0.9,
+    peak2_freq: 360hz,
+    peak2_gain: -4.6db,
+    peak2_q: 1.2,
+    high_freq: 2.6khz,
+    high: 1.2db,
+)
+bass_sc = Compressor(
+    thresh: -24db,
+    ratio: 2.8,
+    attack: 6ms,
+    release: 105ms,
+    sidechain_hpf: 20hz,
+    makeup: 1.2db,
+)
+
+pad_hpf    = HighPass(cutoff: 235hz, q: 0.707)
+pad_filter = LadderFilter(cutoff: 6.2khz, res: 0.12)
+pad_eq = Eq(
+    low_freq: 250hz,
+    low: -2.2db,
+    peak1_freq: 340hz,
+    peak1_gain: -4.6db,
+    peak1_q: 1.1,
+    peak2_freq: 1.4khz,
+    peak2_gain: 1.2db,
+    peak2_q: 0.9,
+    high_freq: 5.2khz,
+    high: 5.2db,
+)
+juno_chorus = Chorus(
+    rate: 0.34hz,
+    depth: 0.54,
+    mix: 0.54,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+pad_reverb = Reverb(
+    mode: #plate,
+    room: 0.78,
+    decay: 2.48s,
+    damp: 0.26,
+    pre_delay: 20ms,
+    width: 1.35,
+    mix: 0.38,
+    er_level: 0.22,
+)
+pad_sc = Compressor(
+    thresh: -24db,
+    ratio: 3.4,
+    attack: 6ms,
+    release: 115ms,
+    sidechain_hpf: 20hz,
+    makeup: 1.4db,
+)
+
+keys_hpf    = HighPass(cutoff: 255hz, q: 0.707)
+keys_filter = LowPass(cutoff: 12khz, q: 0.707)
+keys_pan    = AutoPan(rate: 0.22hz, depth: 0.34)
+keys_echo   = PingPongDelay(time: 353ms, feedback: 0.28, mix: 0.26)
+keys_reverb = Reverb(
+    mode: #plate,
+    room: 0.68,
+    decay: 2.24s,
+    damp: 0.26,
+    pre_delay: 16ms,
+    width: 1.3,
+    mix: 0.3,
+    er_level: 0.22,
+)
+
+lead_hpf    = HighPass(cutoff: 245hz, q: 0.707)
+lead_filter = LadderFilter(cutoff: 8.5khz, res: 0.14)
+lead_chorus = Chorus(
+    rate: 0.46hz,
+    depth: 0.48,
+    mix: 0.44,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+tape_echo = PingPongDelay(time: 353ms, feedback: 0.3, mix: 0.26)
+space_verb = Reverb(
+    mode: #plate,
+    room: 0.72,
+    decay: 2.34s,
+    damp: 0.26,
+    pre_delay: 18ms,
+    width: 1.3,
+    mix: 0.32,
+    er_level: 0.22,
+)
+
+// Master Bus (Calibrated for Smooth Lofi / Chillwave Translation across Studio, Laptop & Phone)
+sub_mono = MonoMaker(crossover: 125hz, mono_amount: 1)
+master_eq = Eq(
+    low_freq: 95hz,
+    low: -3.2db,
+    peak1_freq: 345hz,
+    peak1_gain: -3.8db,
+    peak1_q: 1.05,
+    peak2_freq: 4khz,
+    peak2_gain: 4.4db,
+    peak2_q: 0.85,
+    high_freq: 7.8khz,
+    high: 8.2db,
+)
+master_width = StereoImager(width: 1.28, haas_ms: 0ms, freq_width: 0.42)
+master_comp = Compressor(
+    thresh: -23db,
+    ratio: 4.2,
+    attack: 0.8ms,
+    release: 65ms,
+    makeup: 4.2db,
+    sidechain_hpf: 135hz,
+)
+master_tape = TapeEffect(
+    drive: 1.3,
+    tone: 17khz,
+    wow_depth: 0.0015,
+    flutter_depth: 0.0018,
+    mix: 0.28,
+    head_bump: 0.18,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// =============================================================================
+// 4. SIGNAL ROUTING
+// =============================================================================
+linn_kick -> bass_sc.sidechain
+linn_kick -> pad_sc.sidechain
+
+juno_lfo -> juno_chorus.depth
+fm_lfo -> keys_pan.depth
+
+linn_kick -> kick_lpf -> sub_mono
+linn_snare -> snare_verb -> drum_tape
+linn_hat_c -> hat_hpf
+linn_hat_o -> hat_hpf
+hat_hpf -> hat_bus_lpf -> drum_tape
+drum_tape -> sub_mono
+
+miami_bass -> bass_hpf -> bass_eq -> bass_sc -> sub_mono
+juno_pads -> pad_hpf -> pad_filter -> pad_eq -> juno_chorus -> pad_reverb -> pad_sc -> sub_mono
+dx7_keys -> keys_hpf -> keys_filter -> keys_pan -> keys_echo -> keys_reverb -> sub_mono
+neon_lead -> lead_hpf -> lead_filter -> lead_chorus -> tape_echo -> space_verb -> sub_mono
+
+sub_mono -> master_eq -> master_width -> master_comp -> master_tape
+
+// =============================================================================
+// 5. ARRANGEMENT (40 Bars @ 85 BPM = 1:53 Ocean Drive Midnight Cruise)
+// =============================================================================
+// Bars 1-8: Ocean Mist Intro — Warm Juno Pads & Shimmering DX7 Keys
+#ocean_mist_intro 8bars {
+    pad_filter.cutoff 2.8khz -> 5.2khz over 8bars
+    keys_filter.cutoff 4.2khz -> 7.2khz over 8bars
+    juno_pads ((ocean_chords * 2).gate(0.95))
+    dx7_keys ((keys_arp_verse * 2).gate(0.82))
+
+    last(1bar) {
+        linn_snare [_ _ _ _  _ _ _ _  x _ _ _  X _ x _]
+    }
+}
+
+// Bars 9-16: Biscayne Groove — LinnDrum & Synth Bass Lock In, Verse Hook Enters at Bar 13
+#biscayne_groove 8bars {
+    pad_filter.cutoff = 5.4khz
+    keys_filter.cutoff = 7.8khz
+    linn_kick (kick_groove * 4)
+    linn_snare snare_2_4
+    linn_hat_c hat_c_8ths
+    miami_bass ((bass_line * 2).gate(0.84))
+    juno_pads ((ocean_chords * 2).gate(0.95))
+    dx7_keys ((keys_arp_verse * 2).gate(0.82))
+
+    at(4bars, dur: 4bars) {
+        lead_filter.cutoff 2.6khz -> 3.8khz over 4bars
+        neon_lead (lead_verse_hook.gate(0.88))
+    }
+}
+
+// Bars 17-24: Neon Palms Chorus — Soaring Midnight Lead & Open Hat Shimmer
+#neon_palms_chorus 8bars {
+    pad_filter.cutoff = 8.4khz
+    keys_filter.cutoff = 11.5khz
+    lead_filter.cutoff 6.8khz -> 9.2khz over 8bars
+    linn_kick (kick_groove * 4)
+    linn_snare snare_2_4
+    linn_hat_c hat_c_8ths
+    linn_hat_o hat_o_off
+    miami_bass ((bass_chorus * 2).gate(0.86))
+    juno_pads ((ocean_chords_chorus * 2).gate(0.95))
+    dx7_keys ((keys_arp_chorus * 2).gate(0.84))
+    neon_lead ((lead_chorus_hook * 2).gate(0.9))
+}
+
+// Bars 25-32: Bayshore Lofi Breakdown — Drums Drop Out into Tape-Warped Pads & Pickup
+#bayshore_break 8bars {
+    pad_filter.cutoff 4.8khz -> 2.6khz over 4bars -> 6.4khz over 4bars
+    keys_filter.cutoff 7.2khz -> 3.8khz over 4bars -> 9.2khz over 4bars
+    linn_hat_c [_ _ o _  _ _ o _  _ _ o _  _ _ o _]@0.68
+    juno_pads ((ocean_chords * 2).gate(0.96))
+    dx7_keys ((keys_arp_verse * 2).gate(0.84))
+
+    at(4bars, dur: 4bars) {
+        miami_bass (bass_line.gate(0.8))
+        neon_lead (lead_verse_hook.gate(0.86))
+    }
+    last(1bar) {
+        linn_kick  [x _ _ _  _ _ x _  X _ _ _  _ _ _ _]
+        linn_snare [_ _ _ _  x _ _ _  x _ x _  X _ _ _]
+    }
+}
+
+// Bars 33-40: Sunset Horizon Outro — Final Chorus Glow Melting into Warm Analog Dusk
+#sunset_outro 8bars {
+    pad_filter.cutoff 7.6khz -> 3.2khz over 8bars
+    keys_filter.cutoff 10.5khz -> 4.2khz over 8bars
+    lead_filter.cutoff 8.4khz -> 3.6khz over 8bars
+    linn_kick ((kick_groove * 4).vel(0.84))
+    linn_snare (snare_2_4.vel(0.82))
+    linn_hat_c (hat_c_8ths.vel(0.76))
+    miami_bass ((bass_chorus * 2).gate(0.82))
+    juno_pads ((ocean_chords_chorus * 2).gate(0.95))
+    dx7_keys ((keys_arp_chorus * 2).gate(0.8))
+    neon_lead ((lead_chorus_hook * 2).gate(0.88))
+
+    last(2bars) {
+        linn_kick  [_:2bars]
+        linn_snare [_:2bars]
+        linn_hat_c [_:2bars]
+    }
+}

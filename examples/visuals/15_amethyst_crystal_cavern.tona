@@ -1,0 +1,134 @@
+// 15 — Subterranean Amethyst & Quartz Crystal Geode Cavern (#crystal_cavern)
+// 3D SDF raymarched hexagonal crystal pillars with internal harmonic caustic refraction,
+// floating bioluminescent cave spores, and subterranean mirror lake reflections.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 88
+root: E2
+scale: #dorian
+
+kick = Drum(
+    #kick,
+    punch: 0.68,
+    decay: 230ms,
+    gain: 0.58,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+clap = Drum(
+    #snare,
+    decay: 185ms,
+    tone: 0.5,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+    .lpf(15.6khz)
+hat = Drum(
+    #hat_closed,
+    decay: 60ms,
+    gain: 0.36,
+    analog_drift: 0.14,
+)
+    .eq(high_freq: 10khz, high: 2.5db)
+    .lpf(16.2khz)
+sub = SubBass(voices: 2, cutoff: 210hz, gain: 0.6)
+    .lpf(210hz)
+pad = PolySynth(
+    waveform: #supersaw,
+    cutoff: 4.4khz,
+    res: 0.18,
+    unison: 0.8,
+    detune: 0.16,
+    spread: 0.82,
+    attack: 45ms,
+    sustain: 0.94,
+    release: 900ms,
+    gain: 0.72,
+    slop: 0.18,
+)
+    .hpf(320hz)
+    .chorus(rate: 0.34hz, depth: 0.55, mix: 0.48)
+    .widen(1.65)
+keys = PolySynth(
+    waveform: #supersaw,
+    cutoff: 4.8khz,
+    res: 0.2,
+    unison: 0.72,
+    detune: 0.15,
+    spread: 0.78,
+    attack: 20ms,
+    sustain: 0.88,
+    release: 640ms,
+    gain: 0.6,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.4hz, depth: 0.5, mix: 0.44)
+    .widen(1.58)
+bells = PolySynth(
+    waveform: #vibes,
+    cutoff: 6.4khz,
+    res: 0.2,
+    unison: 0.65,
+    detune: 0.14,
+    spread: 0.74,
+    attack: 12ms,
+    decay: 440ms,
+    sustain: 0.65,
+    release: 520ms,
+    gain: 0.54,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.46hz, depth: 0.48, mix: 0.42)
+    .widen(1.55)
+
+env = EnvelopeFollower(attack: 12ms, release: 180ms)
+
+scene = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #crystal_cavern,
+    spectrum: #off,
+    scope: #off,
+    theme: #auto,
+    bloom: 0.85,
+    reactivity: 1.1,
+    camera_shake: 0,
+    aberration: 0.16,
+    vignette: 0.46,
+    contrast: 1.08,
+    speed: 0.8,
+)
+
+kick > env
+
+kick  > out
+clap  > out
+hat   > out
+sub   > out
+pad   > out
+keys  > out
+bells > out
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+env  -> scene.bloom_intensity
+
+#crystal_geode 8bars {
+    kick  [X _ _ _  _ _ X _  X _ _ _  _ _ X _]
+    clap  [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat   [x _ x _  x _ x _  x _ x _  x _ x _]
+    sub   [E1:1beat E2:1beat B1:1beat E2:1beat  A1:1beat E2:1beat C#2:1beat B1:1beat]
+    pad   [<E3 G3 B3 D4>:1bar  <A2 C#3 E3 G3>:1bar  <F#3 A3 C#4 E4>:1bar  <B2 D3 F#3 A3>:1bar]
+    keys  [ B4  G4  E4 G4   B4  G4  E4 G4   B4  G4  E4 G4   B4  G4  E4 G4
+          | C#5 A4  E4 A4   C#5 A4  E4 A4   C#5 A4  E4 A4   C#5 A4  E4 A4
+          | A4  F#4 D4 F#4  A4  F#4 D4 F#4  A4  F#4 D4 F#4  A4  F#4 D4 F#4
+          | F#4 D4  B3 D4   F#4 D4  B3 D4   F#4 D4  B3 D4   F#4 D4  B3 D4  ]
+    bells [ E5  B4  G4  B4   E5  B4  G4  B4   E5  B4  G4  B4   E5  B4  G4  B4
+          | C#5 A4  E4  A4   C#5 A4  E4  A4   C#5 A4  E4  A4   C#5 A4  E4  A4
+          | D5  A4  F#4 A4   D5  A4  F#4 A4   D5  A4  F#4 A4   D5  A4  F#4 A4
+          | B4  F#4 D4  F#4  B4  F#4 D4  F#4  B4  F#4 D4  F#4  B4  F#4 D4  F#4 ]
+}

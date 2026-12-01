@@ -1,0 +1,484 @@
+// Wab Reactor — Melodic & Heavy Phrygian Dubstep, 140 BPM, F Phrygian
+// Haunting F-Phrygian reactor hook, 8-bar accelerating snare-ratchet build into a 2-beat
+// dead-silent air-pocket, Octave-2 conversational call-and-response formant growls vs high
+// screech/vocal-chop answers, 3-layer 200 Hz snare cannon, and VIP Drop 2 melodic climax.
+
+use "lib/wab_reactor_rack.tona"
+
+bpm: 140
+root: F1
+scale: #minor
+seed: 140
+
+// --- 1. DRUM & PERCUSSION PATTERNS (Half-Time 70/140 BPM Stomp + Turnaround Fills) ---
+kick_intro = [ X@0.88 _ _ _  _ _ _      _  _ _ x@0.68 _  _ _ _      _
+             | X@0.9  _ _ _  _ _ o@0.42 _  _ _ x@0.72 _  _ _ o@0.44 _ ]
+
+kick_drop_8bar = [ X@1    _ _      _       _ _      _      _  _ _ x@0.82 _  _     _      _      _
+                 | X@0.98 _ _      _       _ _      x@0.74 _  _ _ _      _  _     _      x@0.78 _
+                 | X@1    _ _      _       _ _      _      _  _ _ x@0.84 _  _     o@0.48 _      _
+                 | X@0.98 _ _      x@0.76  _ _      _      _  _ _ x@0.82 _  _     x@0.78 _      _
+                 | X@1    _ _      _       _ _      _      _  _ _ x@0.84 _  _     _      _      _
+                 | X@0.98 _ _      _       _ x@0.74 _      _  _ _ x@0.82 _  _     _      x@0.78 _
+                 | X@1    _ _      _       _ _      _      _  _ _ x@0.84 _  _     _      _      _
+                 | X@1    _ x@0.82 _       _ x@0.84 _      _  _ _ X@0.92 _  x@0.8 X@0.94 _      _ ]
+
+kick_vip_8bar = [ _      _ X@1    _       _      _      _      _  _ _ x@0.84 _  _      _      x@0.78 _
+                | X@1    _ _      _       _      x@0.78 _      _  _ _ _      _  x@0.8  _      x@0.84 _
+                | X@1    _ _      _       _      _      x@0.78 _  _ _ x@0.84 _  _      _      _      _
+                | X@0.98 _ x@0.8  _       _      _      _      _  _ _ X@0.9  _  _      x@0.82 X@0.92 _
+                | X@1    _ _      _       _      _      x@0.78 _  _ _ x@0.86 _  _      _      _      _
+                | X@0.98 _ _      x@0.78  _      _      x@0.82 _  _ _ _      _  x@0.82 _      x@0.86 _
+                | X@1    _ _      _       _      _      _      _  _ _ x@0.86 _  _      o@0.52 _      _
+                | X@1    _ x@0.84 _       X@0.92 _      x@0.84 _  _ _ X@0.94 _  X@0.96 _      _      _ ]
+
+kick_4x4_drive = [ X@0.98 _ _ _  X@0.92 _ _ _       X@0.96 _ _ _  X@0.92 _ _      o@0.46
+                 | X@0.98 _ _ _  X@0.92 _ _ o@0.44  X@0.96 _ _ _  X@0.94 _ x@0.72 _      ]
+
+snare_half_8bar = [ _ _ _ _  _ _ _      _  X@0.98 _ _      _       _      _      _      _
+                  | _ _ _ _  _ _ _      _  X@0.98 _ _      o@0.38  _      _      _      _
+                  | _ _ _ _  _ _ _      _  X@0.98 _ _      _       _      _      _      _
+                  | _ _ _ _  _ _ _      _  X@1    _ _      o@0.42  _      o@0.48 X@0.88 _
+                  | _ _ _ _  _ _ _      _  X@0.98 _ _      _       _      _      _      _
+                  | _ _ _ _  _ _ _      _  X@0.98 _ _      o@0.38  _      _      _      _
+                  | _ _ _ _  _ _ _      _  X@0.98 _ _      _       _      _      _      _
+                  | _ _ _ _  _ _ o@0.44 _  X@1    _ o@0.48 _       x@0.78 X@0.92 X@0.98 _ ]
+
+clap_half_8bar = [ _ _ _ _  _ _ _ _  X@0.94 _ _ _  _ _ _      _
+                 | _ _ _ _  _ _ _ _  X@0.94 _ _ _  _ _ _      _
+                 | _ _ _ _  _ _ _ _  X@0.94 _ _ _  _ _ _      _
+                 | _ _ _ _  _ _ _ _  X@0.96 _ _ _  _ _ x@0.78 _ ] * 2
+
+snare_body_8bar = [ _ _ _ _  _ _ _ _  G3@0.96 _ _ _  _ _       _       _
+                  | _ _ _ _  _ _ _ _  G3@0.96 _ _ _  _ _       _       _
+                  | _ _ _ _  _ _ _ _  G3@0.96 _ _ _  _ _       _       _
+                  | _ _ _ _  _ _ _ _  G3@0.98 _ _ _  _ _       G3@0.84 _
+                  | _ _ _ _  _ _ _ _  G3@0.96 _ _ _  _ _       _       _
+                  | _ _ _ _  _ _ _ _  G3@0.96 _ _ _  _ _       _       _
+                  | _ _ _ _  _ _ _ _  G3@0.96 _ _ _  _ _       _       _
+                  | _ _ _ _  _ _ _ _  G3@1    _ _ _  _ G3@0.86 G3@0.94 _ ]
+
+snare_climax_2bar = [ _ _ _ _  X@0.92 _ _ _      _ _ _ _  X@0.96 _ _      o@0.42
+                    | _ _ _ _  X@0.92 _ _ o@0.4  _ _ _ _  X@0.98 _ x@0.74 _      ]
+snare_body_climax = [_ G3@0.92 _ G3@0.96]/4
+
+hat_drop_2bar = [ _ _ x@0.78 _  _ o@0.42 x@0.74 _  _ _ x@0.8 _  o@0.44 _ x@0.76 _
+                | _ _ x@0.78 _  o@0.4 _ x@0.76 _  _ o@0.44 x@0.8 _  _ x@0.68 [x@0.74 o@0.48] _ ]
+hat_8th_drive = [x@0.74 o@0.42 x@0.76 o@0.44  x@0.74 o@0.42 x@0.78 o@0.46  x@0.74 o@0.42 x@0.76 o@0.44  x@0.76 o@0.44 x@0.8 o@0.5]
+hat_o_half    = [_ _ _ _  x@0.72 _ _ _  _ _ _ _  x@0.74 _ _ _]
+hat_o_off     = [_ _ x@0.76 _  _ _ x@0.74 _  _ _ x@0.76 _  _ _ x@0.78 _]
+ride_qtr      = [x@0.7 _ _ _  x@0.66 _ _ _  x@0.72 _ _ _  x@0.68 _ _ _]
+crash_impact = [ X@0.88 _:15
+               | _:3bars ] * 2
+
+// --- 2. F-PHRYGIAN HARMONY & UNMISTAKABLE MELODIC HOOK ---
+ch_fm   = <F2 C3 Ab3>
+ch_gb   = <Gb2 Db3 Bb3>
+ch_db   = <Db2 Ab2 F3>
+ch_ab   = <Ab2 Eb3 C4>
+ch_edim = <E2 Bb2 G3>
+ch_em   = <E2 B2 G3>
+
+// Haunting F-Phrygian / Harmonic-Minor Reactor Theme (foreshadows the drop & crowns Drop 2B):
+hook_intro = [ F4@0.84  ~ C5@0.92  ~        Bb4@0.78->Ab4@0.86 ~ G4@0.72          Gb4@0.84
+             | F4@0.88  ~ ~        _        _                  _ E4@0.74->F4@0.82 ~
+             | F4@0.86  ~ Db5@0.94 ~        C5@0.86->Bb4@0.8   ~ Ab4@0.84         G4@0.74
+             | Gb4@0.9  ~ ~        E4@0.82  F4@0.88            ~ _                _
+             | Ab4@0.86 ~ C5@0.92  ~        Db5@0.96->C5@0.86  ~ Bb4@0.78         Ab4@0.84
+             | G4@0.88  ~ Bb4@0.9  ~        Ab4@0.84->G4@0.78  ~ F4@0.82          _
+             | Gb4@0.9  ~ Ab4@0.84 Bb4@0.9  C5@0.96            ~ Bb4@0.84         Ab4@0.8
+             | G4@0.88  ~ E4@0.86  ~        F4@0.94            ~ ~                _        ]/8
+
+hook_climax = [ F4@0.92  _ F4@0.78  C5@0.96   ~       Bb4@0.84 Ab4@0.9  G4@0.8    Gb4@0.92 ~ Ab4@0.86 G4@0.8    F4@0.9  ~ E4@0.82 _
+              | F4@0.92  _ Ab4@0.84 Db5@0.98  ~       C5@0.88  Bb4@0.92 Ab4@0.84  G4@0.94  ~ Bb4@0.88 Ab4@0.82  G4@0.9  ~ ~       _
+              | Ab4@0.92 _ C5@0.88  F5@1      ~       Eb5@0.88 Db5@0.94 C5@0.86   Bb4@0.92 ~ Db5@0.9  C5@0.84   Ab4@0.9 ~ G4@0.82 _
+              | Gb4@0.94 _ Ab4@0.86 Bb4@0.92  C5@0.98 ~        Bb4@0.88 Ab4@0.84  G4@0.94  ~ E4@0.9   ~         F4@0.98 ~ _       _ ] * 2
+
+// --- 3. CONVERSATIONAL CALL & RESPONSE DROP BASS PATTERNS (Octave 2 Growls + Octave 1 Sub) ---
+// Drop 1A (8 bars): Bars 1,3,5,7 = Heavy Quarter/8th Growl CALL; Bars 2,4,6,8 = Triplet + High Screech ANSWER!
+d1_qtr = [ F2@1 ~ ~ _  _ _ _ _  _ _ _ _  Ab2@0.96->G2@0.9 ~ _ _
+         | _:1bar
+         | F2@1 ~ _ Gb2@0.94  ~ _ _ _  _ _ _ _  G2@0.94->Gb2@0.9 ~ _ _
+         | _:1bar
+         | F2@1 ~ C3@0.96 _  _ _ _ _  _ _ _ _  Bb2@0.96->Ab2@0.9 ~ _ _
+         | _:1bar
+         | Gb2@0.98 ~ ~ _  _ _ _ _  _ _ _ _  Ab2@0.96->G2@0.92 ~ _ _
+         | E2@0.98 ~ ~ _  _ _ _ _  _ _ _ _  _ _ _ _ ]
+
+d1_8th = [ _ _ _ _  Gb2@0.94 _ F2@0.9 _  _ _ _ _  _ _ Gb2@0.92 _
+         | _:1bar
+         | _ _ _ _  _ Ab2@0.94 G2@0.9 _  _ _ _ _  _ _ F2@0.9 _
+         | _:1bar
+         | _ _ _ _  Ab2@0.96 _ G2@0.92 _  _ _ _ _  _ _ G2@0.92 _
+         | _:1bar
+         | _ _ _ _  Ab2@0.94 _ Bb2@0.96 _  _ _ _ _  _ _ Gb2@0.92 _
+         | _ _ _ _  G2@0.94 _ Bb2@0.96 _  _ _ _ _  _ _ _ _ ]
+
+d1_trip = [ _:1bar
+          | F2@0.96 ~ Gb2@0.92 _  G2@0.94 Ab2@0.9 _ _  _ _ _ _  _ _ _ _
+          | _:1bar
+          | E2@0.96 ~ G2@0.92 _  Bb2@0.96->Ab2@0.9 ~ _ _  _ _ _ _  _ _ _ _
+          | _:1bar
+          | F2@0.98 ~ Ab2@0.94 _  C3@0.98->Bb2@0.92 ~ _ _  _ _ _ _  _ _ _ _
+          | _:1bar
+          | _ _ _ _  _ _ _ _  _ _ C3@0.96->Bb2@0.92 _  _ _ _ _ ]
+
+d1_yoi = [ _:1bar
+         | _ _ _ _  _ _ _ _  _ _ _ _  C3@0.96 _ Gb2@0.92 _
+         | _:1bar
+         | _ _ _ _  _ _ _ _  _ _ _ _  Bb2@0.94 C3@0.98 E2@0.94 _
+         | _:1bar
+         | _ _ _ _  _ _ _ _  _ _ _ _  Db3@0.98 _ G2@0.94 _
+         | _:1bar
+         | _ _ _ _  _ _ _ _  _ _ _ _  C3@0.98 B2@0.94 Bb2@0.94 E2@0.96 ]
+
+d1_screech_ans = [ _:1bar
+                 | _ _ _ _  _ _ _ _  _ C5@0.92->B4@0.86 _ _  Bb4@0.88->Ab4@0.82 F4@0.86 _ _
+                 | _:1bar
+                 | _ _ _ _  _ _ _ _  _ Db5@0.94->C5@0.88 _ _  Bb4@0.9->G4@0.84 E4@0.86 _ _
+                 | _:1bar
+                 | _ _ _ _  _ _ _ _  _ F5@0.94->E5@0.88 _ _  Db5@0.9->C5@0.86 Ab4@0.86 _ _
+                 | _:1bar
+                 | _ _ _ _  _ _ _ _  _ C5@0.94->E5@0.96 ~ _  _ _ _ _ ]
+
+d1_sub = [ F1@1     ~ ~        _         Gb1@0.92           _        F1@0.9   _  _ _ F1@0.88 _  Ab1@0.94->G1@0.88  ~       Gb1@0.9  _
+         | F1@0.96  ~ Gb1@0.9  _         G1@0.92            Ab1@0.88 _        _  _ _ F1@0.88 _  C2@0.92            _       Gb1@0.9  _
+         | F1@1     ~ _        Gb1@0.92  ~                  Ab1@0.92 G1@0.88  _  _ _ F1@0.88 _  G1@0.92->Gb1@0.88  ~       F1@0.88  _
+         | E1@0.96  ~ G1@0.9   _         Bb1@0.94->Ab1@0.88 ~        _        _  _ _ G1@0.9  _  Bb1@0.92           C2@0.96 E1@0.92  _
+         | F1@1     ~ C2@0.92  _         Ab1@0.94           _        G1@0.9   _  _ _ F1@0.9  _  Bb1@0.94->Ab1@0.88 ~       G1@0.9   _
+         | F1@0.96  ~ Ab1@0.92 _         C2@0.96->Bb1@0.9   ~        _        _  _ _ F1@0.9  _  Db2@0.94           _       G1@0.9   _
+         | Gb1@0.96 ~ ~        _         Ab1@0.92           _        Bb1@0.94 _  _ _ Gb1@0.9 _  Ab1@0.94->G1@0.9   ~       Gb1@0.9  _
+         | E1@0.96  ~ ~        _         G1@0.92            _        Bb1@0.94 _  _ _ C2@0.94 _  C2@0.96            B1@0.92 Bb1@0.92 C1@0.96 ]
+
+// Drop 1B (8 bars): 4x4 Switchup with faster ping-ponging Quarter <-> Eighth <-> Triplet interplay:
+d1b_qtr = [ F2@1    ~ _ _  _ _ _ _  Ab2@0.96 ~ _ _  _ _ _ _
+          | F2@1    ~ _ _  _ _ _ _  Gb2@0.96 ~ _ _  _ _ _ _
+          | F2@1    ~ _ _  _ _ _ _  Db3@0.98 ~ _ _  _ _ _ _
+          | E2@0.98 ~ _ _  _ _ _ _  G2@0.96  ~ _ _  _ _ _ _ ] * 2
+
+d1b_8th = [ _ _ _ _  F2@0.94  Gb2@0.92 _ _  _ _ _ _  G2@0.94 Ab2@0.92 _ _
+          | _ _ _ _  Ab2@0.94 G2@0.9   _ _  _ _ _ _  F2@0.92 E2@0.9   _ _
+          | _ _ _ _  F2@0.94  Ab2@0.94 _ _  _ _ _ _  C3@0.96 Bb2@0.92 _ _
+          | _ _ _ _  Bb2@0.94 Ab2@0.92 _ _  _ _ _ _  _       _        _ _ ] * 2
+
+d1b_trip = [ _ _ _ _  _ _ Gb2@0.94 _  _ _ _ _  _       _        F2@0.92  _
+           | _ _ _ _  _ _ F2@0.94  _  _ _ _ _  _       _        G2@0.94  _
+           | _ _ _ _  _ _ G2@0.94  _  _ _ _ _  _       _        Ab2@0.96 _
+           | _ _ _ _  _ _ G2@0.94  _  _ _ _ _  C3@0.98 Bb2@0.94 E2@0.96  _ ] * 2
+
+d1b_sub = [ F1@1    _ F1@0.88 _  F1@0.94  Gb1@0.9  _ _  Ab1@0.96 _ Ab1@0.88 _  G1@0.92 Ab1@0.9  Gb1@0.9  _
+          | F1@1    _ F1@0.88 _  Ab1@0.92 G1@0.88  _ _  Gb1@0.96 _ Gb1@0.88 _  F1@0.92 E1@0.9   C1@0.92  _
+          | F1@1    _ F1@0.88 _  F1@0.94  Ab1@0.92 _ _  Db2@0.96 _ Db2@0.88 _  C2@0.94 Bb1@0.9  Ab1@0.92 _
+          | E1@0.98 _ E1@0.88 _  Bb1@0.92 Ab1@0.9  _ _  G1@0.96  _ E1@0.9   _  C2@0.96 Bb1@0.92 C1@0.96  _ ] * 2
+
+// Drop 2A VIP Switch-Up (8 bars): Delayed beat-1 fakeout + syncopated triplet tearout!
+d2_trip = [ _ _ F2@1 ~  _ Gb2@0.94 F2@0.92 _  _ _ Ab2@0.98->G2@0.92 _  _ _ _ _
+          | F2@0.98 _ _ Gb2@0.94  _ Ab2@0.96 _ _  _ _ _ _  G2@0.94 Gb2@0.92 F2@0.94 _
+          | _ _ F2@1 ~  _ Ab2@0.96 G2@0.92 _  _ _ C3@0.98->Bb2@0.92 _  _ _ _ _
+          | _:1bar
+          | F2@1 _ Gb2@0.94 _  Ab2@0.96 _ F2@0.92 _  _ _ Db3@0.98->C3@0.92 _  _ _ _ _
+          | F2@0.98 _ _ Ab2@0.94  _ C3@0.98 _ _  _ _ _ _  Bb2@0.94 Ab2@0.92 G2@0.94 _
+          | Gb2@0.98 _ Ab2@0.94 _  Bb2@0.96 _ C3@0.98 _  _ _ _ _  _ _ _ _
+          | _:1bar ]
+
+d2_qtr = [ _    _ _       _  _       _ _ _  _        _ _       _  Gb2@0.98 ~ _ _
+         | _    _ _       _  _       _ _ _  E2@0.98  ~ ~       _  _        _ _ _
+         | _    _ _       _  _       _ _ _  _        _ _       _  Ab2@0.98 ~ _ _
+         | E2@1 ~ _       _  G2@0.98 ~ _ _  _        _ _       _  _        _ _ _
+         | _    _ _       _  _       _ _ _  _        _ _       _  Bb2@0.98 ~ _ _
+         | _    _ _       _  _       _ _ _  G2@0.98  ~ ~       _  _        _ _ _
+         | _    _ _       _  _       _ _ _  Ab2@0.98 ~ G2@0.94 _  Gb2@0.96 ~ _ _
+         | E2@1 ~ G2@0.96 _  C3@1    ~ _ _  _        _ _       _  _        _ _ _ ]
+
+d2_yoi = [ _:1bar
+         | _:1bar
+         | _:1bar
+         | _ _ _ _  _ _ _ _  _ _ C3@0.98 B2@0.94  Bb2@0.96 Ab2@0.92 G2@0.94 E2@0.96
+         | _:1bar
+         | _:1bar
+         | _:1bar
+         | _ _ _ _  _ _ _ _  F2@0.94 Gb2@0.94 G2@0.96 Ab2@0.96  Bb2@0.98 B2@0.98 C3@1 E2@0.98 ]
+
+d2_sub = [ _        _ F1@1     ~         _        Gb1@0.92 F1@0.9  _  _        _       Ab1@0.94 _         Gb1@0.96 ~       _       _
+         | F1@0.98  _ _        Gb1@0.92  _        Ab1@0.94 _       _  E1@0.96  ~       _        _         G1@0.92  Gb1@0.9 F1@0.92 _
+         | _        _ F1@1     ~         _        Ab1@0.94 G1@0.9  _  _        _       C2@0.96  _         Ab1@0.96 ~       _       _
+         | E1@1     ~ _        _         G1@0.96  ~        _       _  _        _       C2@0.96  _         Bb1@0.94 Ab1@0.9 G1@0.92 E1@0.94
+         | F1@1     _ Gb1@0.92 _         Ab1@0.94 _        F1@0.9  _  _        _       Db2@0.96 _         Bb1@0.96 ~       _       _
+         | F1@0.98  _ _        Ab1@0.92  _        C2@0.96  _       _  G1@0.96  ~       _        _         Bb1@0.92 Ab1@0.9 G1@0.92 _
+         | Gb1@0.98 _ Ab1@0.92 _         Bb1@0.94 _        C2@0.96 _  Ab1@0.96 ~       G1@0.92  _         Gb1@0.94 ~       _       _
+         | E1@1     ~ G1@0.94  _         C2@0.98  ~        _       _  F1@0.92  G1@0.94 Ab1@0.94 Bb1@0.96  B1@0.98  C2@1    C1@0.98 _       ]
+
+// --- 9. 64-BAR HEAVY PHRYGIAN DUBSTEP ARRANGEMENT ---
+// Section 1 (Bars 1-8): Atmospheric Subterranean Intro + F-Phrygian Reactor Theme Foreshadowing
+#i_subterranean_dubstep_intro 8bars {
+    reactor_lead.cutoff 1.8khz -> 4.2khz over 8bars
+    kick (kick_intro.vel(0.72))
+    snare ((snare_half_8bar.vel(0.7)))
+    clap ((clap_half_8bar.vel(0.64)))
+    snare_body ((snare_body_8bar.gate(0.36).vel(0.7)))
+    hat_c ([x@0.56 _ _ o@0.32  x@0.52 _ _ _  x@0.58 _ _ o@0.34  x@0.52 _ x@0.46 _])
+    hat_o ([_ _ x@0.5 _  _ _ _ _  _ _ x@0.52 _  _ _ _ _])
+    hat_c.humanize(timing: 6ms, velocity: 0.08)
+
+    dark_pad (([ch_fm ~ ~ ~  ch_gb ~ ~ ~  ch_db ~ ~ ~  ch_edim ~ ~ ~]/4).gate(0.95).vel(0.66))
+    sub_bass (([F1@0.88 ~ F1@0.78 _  Gb1@0.86 ~ Gb1@0.78 _  Db1@0.88 ~ Ab1@0.82 _  E1@0.86 ~ C1@0.82 _]/4).gate(0.9).vel(0.68))
+    reese_bass (([F1@0.82 ~ ~ _  Gb1@0.8 ~ ~ _  Db1@0.84 ~ Ab1@0.8 _  E1@0.82 ~ _ _]/4).gate(0.88).vel(0.7))
+    reactor_lead (hook_intro.gate(0.86).vel(0.84))
+
+    vox_chop     [ _ _ _ _  0:1@0.78 _ 4.rev _  _ _ _                           _  _      _ _ _
+                 | _ _ _ _  _        _ _     _  _ _ 11(pitch: +5semitones)@0.76 _  14.rev _ _ _ ]
+}
+
+// Section 2 (Bars 9-16): Accelerating Tension Build (1/4 -> 1/8 -> 1/16 -> 1/32) + 2-Beat Dead-Air Pocket!
+#ii_tension_build_pre_drop_bass_call 8bars {
+    dub_siren.gain = 0.44
+    reactor_lead.cutoff 3.2khz -> 5.6khz over 7bars
+    kick ([ X@0.84 _      _      _       _      _      _      _       _      _      x@0.72 _       _      _      _      _
+          | X@0.86 _      _      _       _      _      _      _       _      _      x@0.74 _       _      _      _      _
+          | X@0.88 _      _      _       X@0.84 _      _      _       X@0.88 _      _      _       X@0.86 _      _      _
+          | X@0.9  _      _      _       X@0.86 _      _      _       X@0.9  _      _      _       X@0.88 _      _      _
+          | X@0.92 _      x@0.78 _       X@0.92 _      x@0.78 _       X@0.92 _      x@0.8  _       X@0.94 _      x@0.82 _
+          | X@0.94 _      X@0.86 _       X@0.94 _      X@0.86 _       X@0.96 _      X@0.88 _       X@0.96 _      X@0.9  _
+          | X@0.96 x@0.82 X@0.92 x@0.82  X@0.96 x@0.84 X@0.94 x@0.84  X@0.98 x@0.86 X@0.96 x@0.86  X@0.98 x@0.88 X@0.98 x@0.9
+          | X@1    X@0.94 X@0.98 X@0.96  X@1    X@0.96 X@1    X@1     _      _      _      _       _      _      _      _     ].vel(0.76))
+
+    snare_roll ([ x@0.42 _ _ _  x@0.44 _ _ _  x@0.46 _ _ _  x@0.48 _ _ _
+                | x@0.5 _ _ _  x@0.52 _ _ _  x@0.54 _ x@0.5 _  x@0.56 _ x@0.52 _
+                | x@0.56 _ x@0.52 _  x@0.58 _ x@0.54 _  x@0.6 _ x@0.56 _  x@0.62 _ x@0.58 _
+                | x@0.64 _ x@0.6 _  x@0.66 _ x@0.62 _  x@0.68 _ x@0.64 _  x@0.7 _ x@0.66 _
+                | x@0.68 o@0.54 x@0.7 o@0.56  x@0.72 o@0.58 x@0.74 o@0.6  x@0.76 o@0.62 x@0.78 o@0.64  x@0.8 o@0.66 x@0.82 o@0.68
+                | x@0.8 x@0.72 X@0.84 x@0.74  x@0.82 x@0.76 X@0.86 x@0.78  x@0.84 x@0.78 X@0.88 x@0.8  x@0.86 x@0.82 X@0.9 x@0.84
+                | X@0.88 x@0.82 X@0.9 x@0.84  X@0.9 x@0.84 X@0.92 x@0.86  X@0.92 x@0.86 X@0.94 x@0.88  X@0.96 x@0.9 X@0.98 x@0.92
+                | [X@0.94 X@0.9] [X@0.96 X@0.92] [X@0.96 X@0.94] [X@0.98 X@0.94]  [X@0.98 X@0.96] [X@1 X@0.96] [X@1 X@0.98] [X@1 X@1]  _ _ _ _  _ _ _ _ ].vel(0.84))
+
+    hat_c ((hat_8th_drive * 6 + [x@0.78 x@0.68 x@0.8 x@0.7  x@0.82 x@0.72 x@0.84 x@0.74  x@0.86 x@0.76 x@0.88 x@0.78  x@0.9 x@0.82 x@0.92 x@0.84] + [x@0.9 x@0.86 x@0.92 x@0.88  x@0.94 x@0.9 x@0.96 x@0.92  _ _ _ _  _ _ _ _]).vel(0.62))
+
+    sub_bass (([ F1@0.9  _       F1@0.84  _         Gb1@0.88 _      Gb1@0.84 _        Ab1@0.9  _        Ab1@0.86 _        Bb1@0.92 _       C2@0.92 _
+               | F1@0.92 F1@0.86 Gb1@0.92 Gb1@0.88  G1@0.94  G1@0.9 Ab1@0.94 Ab1@0.9  Bb1@0.96 Bb1@0.92 B1@0.96  B1@0.94  C2@0.98  C1@0.98 _       _ ]/4).gate(0.86).vel(0.68))
+
+    reactor_lead (hook_intro.gate(0.82).vel(0.78))
+
+    at(2bars, dur: 6bars) {
+        dub_siren (([ F3@0.7 ~ Gb3@0.72 ~  G3@0.76 ~ Ab3@0.78 ~
+                    | A3@0.8 ~ Bb3@0.82 ~  B3@0.86 ~ C4@0.88 ~  Db4@0.9 ~ Eb4@0.92 ~  E4@0.96->F4@0.98 _ _ _ ]/4).gate(0.94))
+    }
+
+    // 2-beat pre-drop air pocket: Beat 3 = pure dead silence, Beat 4 = solo menacing growl call!
+    last(2beats) {
+        reactor_lead  [_:8]
+        dub_siren     [_:8]
+        sub_bass      [_:8]
+        wab_triplet   [_ _ _ _  C3@0.98->Gb2@0.96 ~ E2@1 _]
+        saw_triplet   [_ _ _ _  C3@0.98->Gb2@0.96 ~ E2@1 _]
+        yoi_sixteenth [_ _ _ _  _ _ F2@1 _]
+        saw_sixteenth [_ _ _ _  _ _ F2@1 _]
+    }
+}
+
+// Section 3 (Bars 17-24): DROP I PART A — Ferocious Half-Time Stomp & Call-and-Response Bass!
+#iii_a_drop_i_part_a_heavy_half_time_dubstep_wobble 8bars {
+    dub_siren.gain = 0.66
+    kick kick_drop_8bar
+    snare snare_half_8bar
+    clap clap_half_8bar
+    snare_body (snare_body_8bar.gate(0.38))
+    ride (ride_qtr.vel(0.72))
+    hat_c (hat_drop_2bar * 4)
+    hat_o (hat_o_half.vel(0.74))
+    crash crash_impact
+    hat_c.humanize(timing: 5ms, velocity: 0.07)
+
+    sub_bass (d1_sub.gate(0.92))
+    dark_stab (([ch_fm@0.96 _ _ _  _ _ _ _  ch_fm@0.94 _ _ _  ch_em@0.92 _ _ _]/4).gate(0.5))
+
+    wab_quarter (d1_qtr.gate(0.94))
+    saw_quarter (d1_qtr.gate(0.94))
+    wab_eighth (d1_8th.gate(0.92))
+    saw_eighth (d1_8th.gate(0.92))
+    wab_triplet (d1_trip.gate(0.92))
+    saw_triplet (d1_trip.gate(0.92))
+    yoi_sixteenth (d1_yoi.gate(0.92))
+    saw_sixteenth (d1_yoi.gate(0.92))
+    dub_siren (d1_screech_ans.gate(0.88))
+
+    vox_chop      [ _ _ _ _  _ _ _ _  _ _ 4@0.86 _  _ _ _ _
+                  | _:1bar
+                  | _ _ _ _  _ _ _ _  _ _ 11(pitch: +5semitones)@0.88 _  14.rev _ _ _
+                  | _:1bar ] * 2
+}
+
+// Section 4 (Bars 25-32): DROP I PART B — 4-on-the-Floor Switchup & Phrygian Lead Counter-Phrases
+#iii_b_drop_i_part_b_4_on_the_floor_dubstep_switchup 8bars {
+    dub_siren.gain = 0.64
+    kick (kick_4x4_drive * 4)
+    snare (snare_climax_2bar * 4)
+    clap ((snare_climax_2bar * 4).vel(0.94))
+    snare_body (snare_body_climax.gate(0.36))
+    hat_c hat_8th_drive
+    hat_o hat_o_off
+    ride (ride_qtr.vel(0.7))
+    crash crash_impact
+
+    sub_bass (d1b_sub.gate(0.9))
+    dark_stab (([ch_fm@0.94 _ _ _  ch_ab@0.92 _ _ _  ch_db@0.94 _ _ _  ch_em@0.94 _ _ _]/4).gate(0.48))
+
+    wab_quarter (d1b_qtr.gate(0.92))
+    saw_quarter (d1b_qtr.gate(0.92))
+    wab_eighth (d1b_8th.gate(0.92))
+    saw_eighth (d1b_8th.gate(0.92))
+    wab_triplet (d1b_trip.gate(0.92))
+    saw_triplet (d1b_trip.gate(0.92))
+
+    dub_siren ([ _ _ F4@0.86->Gb4@0.84 _  _ _ _ _  _ _ C5@0.9->Ab4@0.84  _  _       _ _ _
+               | _ _ F4@0.86->Ab4@0.86 _  _ _ _ _  _ _ Bb4@0.88->G4@0.84 _  E4@0.86 _ _ _ ] * 4)
+}
+
+// Section 5 (Bars 33-40): Dark Cinematic Phrygian Breakdown -> Snare-Ratchet Build & 2-Beat Silence!
+#iv_dark_neuro_reese_breakdown_riser 8bars {
+    kick.gain 1 -> 0.52 over 1beat
+    sub_bass.gain 0.5 -> 0.18 over 1beat
+    reese_bass.gain 0.64 -> 0.26 over 1beat
+    dark_pad.gain 0.36 -> 0.22 over 1beat
+    dub_siren.gain 0.64 -> 0.46 over 1beat
+    mid_high_comp.makeup 6.2db -> 1.8db over 2beats
+    reactor_lead.cutoff 2.2khz -> 5.4khz over 7bars
+
+    kick ([ X@0.78 _      _      _       _      _      _      _       _      _      _      _       _      _     _      _
+          | X@0.78 _      _      _       _      _      _      _       _      _      x@0.62 _       _      _     _      _
+          | X@0.8  _      _      _       _      _      _      _       _      _      _      _       _      _     _      _
+          | X@0.82 _      _      _       _      _      _      _       _      _      x@0.66 _       _      _     _      _
+          | X@0.84 _      _      _       X@0.8  _      _      _       X@0.84 _      _      _       X@0.82 _     _      _
+          | X@0.88 _      x@0.74 _       X@0.88 _      x@0.74 _       X@0.9  _      x@0.78 _       X@0.92 _     x@0.8  _
+          | X@0.94 x@0.82 X@0.92 x@0.82  X@0.94 x@0.84 X@0.94 x@0.84  X@0.96 x@0.86 X@0.96 x@0.88  X@0.98 x@0.9 X@0.98 x@0.92
+          | X@1    X@0.94 X@0.98 X@0.96  X@1    X@0.96 X@1    X@1     _      _      _      _       _      _     _      _      ].vel(0.42))
+
+    at(4bars, dur: 4bars) {
+        snare_roll ([ x@0.46 _ x@0.48 _  x@0.5 _ x@0.52 _  x@0.54 _ x@0.56 _  x@0.58 _ x@0.6 _
+                    | x@0.62 o@0.5 x@0.64 o@0.52  x@0.66 o@0.54 x@0.68 o@0.56  x@0.7 o@0.58 x@0.72 o@0.6  x@0.74 o@0.62 x@0.76 o@0.64
+                    | X@0.8 x@0.72 X@0.82 x@0.74  X@0.84 x@0.76 X@0.86 x@0.78  X@0.88 x@0.8 X@0.9 x@0.82  X@0.92 x@0.84 X@0.94 x@0.86
+                    | [X@0.94 X@0.9] [X@0.96 X@0.92] [X@0.96 X@0.94] [X@0.98 X@0.94]  [X@0.98 X@0.96] [X@1 X@0.96] [X@1 X@0.98] [X@1 X@1]  _ _ _ _  _ _ _ _ ].vel(0.56))
+    }
+
+    dark_pad (([ ch_fm ~ ~ ~  ch_gb ~ ~ ~  ch_db ~ ~ ~  ch_em ~ ~ ~
+               | ch_fm ~ ~ ~  ch_gb ~ ~ ~  ch_ab ~ ~ ~  ch_em ~ _ _ ]/4).gate(0.94).vel(0.48))
+    reese_bass (([ F1@0.86 ~ ~ ~  Gb1@0.84 ~ ~ ~  Db1@0.88 ~ ~ ~  E1@0.86 ~ C1@0.84 ~
+                 | F1@0.88 ~ ~ ~  Gb1@0.88 ~ ~ ~  Ab1@0.9  ~ ~ ~  C1@0.94 ~ _       _ ]/4).gate(0.92).vel(0.48))
+    sub_bass (([ F1@0.86 ~ _       _  Gb1@0.84 ~ _        _  Db1@0.88 ~ _       _  E1@0.86 ~       C1@0.84 _
+               | F1@0.88 _ F1@0.84 _  Gb1@0.9  _ Gb1@0.86 _  Ab1@0.92 _ B1@0.92 _  C2@0.96 C1@0.96 _       _ ]/4).gate(0.88).vel(0.46))
+
+    reactor_lead (hook_intro.gate(0.88).vel(0.82))
+
+    at(4bars, dur: 4bars) {
+        dub_siren (([F3@0.68 ~ Gb3@0.72 ~  Ab3@0.76 ~ Bb3@0.8 ~  B3@0.84 ~ C4@0.88 ~  E4@0.92->F4@0.96 _ _ _]/4).gate(0.94))
+    }
+
+    last(2beats) {
+        mid_high_comp.makeup 1.8db -> 6.2db over 2beats
+        reactor_lead  [_:8]
+        dark_pad      [_:8]
+        reese_bass    [_:8]
+        sub_bass      [_:8]
+        dub_siren     [_:8]
+        yoi_sixteenth [_ _ _ _  Db3@0.88->C3@0.94 ~ E2@0.96 _]
+        saw_sixteenth [_ _ _ _  Db3@0.88->C3@0.94 ~ E2@0.96 _]
+    }
+}
+
+// Section 6 (Bars 41-48): DROP II PART A — VIP Delayed-Beat-1 Fakeout & Offbeat Triplet Tearout!
+#v_a_drop_ii_part_a_vip_half_time_tearout_wobble 8bars {
+    kick.gain 0.52 -> 1.24 over 1/8
+    sub_bass.gain 0.18 -> 0.5 over 1/8
+    reese_bass.gain 0.26 -> 0.64 over 1/8
+    dark_pad.gain 0.22 -> 0.36 over 1/8
+    dub_siren.gain 0.46 -> 0.68 over 1/8
+    mid_high_comp.makeup = 6.2db
+
+    kick kick_vip_8bar
+    snare snare_half_8bar
+    clap (clap_half_8bar.vel(0.98))
+    snare_body (snare_body_8bar.gate(0.38))
+    ride (ride_qtr.vel(0.74))
+    hat_c (hat_drop_2bar * 4)
+    hat_o (hat_o_half.vel(0.76))
+    crash crash_impact
+
+    sub_bass (d2_sub.gate(0.92))
+    dark_stab (([_ ch_fm@0.96 _ _  _ _ _ _  ch_db@0.96 _ _ _  ch_em@0.96 _ _ _]/4).gate(0.5))
+
+    wab_triplet (d2_trip.gate(0.92))
+    saw_triplet (d2_trip.gate(0.92))
+    wab_quarter (d2_qtr.gate(0.94))
+    saw_quarter (d2_qtr.gate(0.94))
+    yoi_sixteenth (d2_yoi.gate(0.92))
+    saw_sixteenth (d2_yoi.gate(0.92))
+    dub_siren (d1_screech_ans.gate(0.88))
+
+    vox_chop      [ _ _ _ _  _ _ _ _  _ _ 6.rev@0.88                 _  _      _ _ _
+                  | _ _ _ _  _ _ _ _  _ _ 11(pitch: +7semitones)@0.9 _  15.rev _ _ _ ] * 4
+}
+
+// Section 7 (Bars 49-56): DROP II PART B — 4x4 Overdrive + Soaring F-Phrygian Reactor Anthem Climax!
+#v_b_drop_ii_part_b_4_on_the_floor_climax 8bars {
+    reactor_lead.cutoff = 4.8khz
+    reactor_lead.gain = 0.72
+    kick (kick_4x4_drive * 4)
+    snare (snare_climax_2bar * 4)
+    clap ((snare_climax_2bar * 4).vel(0.98))
+    snare_body (snare_body_climax.gate(0.36))
+    hat_c hat_8th_drive
+    hat_o hat_o_off
+    ride (ride_qtr.vel(0.74))
+    crash crash_impact
+
+    sub_bass (d1b_sub.gate(0.9))
+    dark_stab (([ch_fm@0.96 _ _ _  ch_ab@0.94 _ _ _  ch_db@0.96 _ _ _  ch_em@0.96 _ _ _]/4).gate(0.5))
+
+    wab_quarter (d1b_qtr.gate(0.92))
+    saw_quarter (d1b_qtr.gate(0.92))
+    wab_eighth (d1b_8th.gate(0.92))
+    saw_eighth (d1b_8th.gate(0.92))
+    wab_triplet (d1b_trip.gate(0.92))
+    saw_triplet (d1b_trip.gate(0.92))
+
+    reactor_lead (hook_climax.gate(0.88).vel(0.94))
+}
+
+// Section 8 (Bars 57-64): Sub-Reactor Half-Time Epilogue & Clean Fade to Silence
+#vi_sub_reactor_half_time_outro 8bars {
+    sub_bass.gain 0.5 -> 0 over 6.2bars
+    reese_bass.gain 0.64 -> 0 over 6.2bars
+    dark_pad.gain 0.36 -> 0 over 6.2bars
+    reactor_lead.gain 0.54 -> 0 over 5.8bars
+    reactor_lead.cutoff 3.8khz -> 1.1khz over 5.8bars
+    wab_quarter.gain 0.82 -> 0 over 5.2bars
+    saw_quarter.gain 0.76 -> 0 over 5.2bars
+
+    at(0bars, dur: 4bars) {
+        kick (kick_intro.vel(0.84 -> 0.48))
+        snare ([_ _ _ _  _ _ _ _  X@0.82 _ _ _  _ _ _ _].vel(0.82 -> 0.44))
+        clap ([_ _ _ _  _ _ _ _  X@0.74 _ _ _  _ _ _ _].vel(0.76 -> 0.38))
+        snare_body (([_ _ G3@0.86 _]/4).gate(0.36).vel(0.78 -> 0.42))
+        hat_c (hat_o_off.vel(0.54 -> 0.24))
+
+        sub_bass (([F1@0.88 ~ Gb1@0.82 _  F1@0.84 ~ E1@0.78 _  Db1@0.8 ~ Ab1@0.74 _  F1@0.76 ~ _ _]/4).gate(0.88))
+        reese_bass (([_ _ Gb1@0.78 ~  _ _ E1@0.74 ~  _ _ Ab1@0.7 ~  F1@0.66 ~ _ _]/4).gate(0.88))
+
+        q_out = [F2@0.84 ~ _ _  F2@0.76 ~ _ _  Db2@0.7 ~ _ _  F2@0.62 ~ _ _]/4
+        wab_quarter (q_out.gate(0.86))
+        saw_quarter (q_out.gate(0.86))
+
+        reactor_lead ([ F4@0.76 ~ C5@0.8   ~  Bb4@0.7->Ab4@0.74 ~ G4@0.64          Gb4@0.7
+                      | F4@0.74 ~ ~        _  _                 _ E4@0.62->F4@0.68 ~
+                      | Db4@0.7 ~ Ab4@0.74 ~  G4@0.66->F4@0.7   ~ Eb4@0.6          _
+                      | F4@0.68 ~ ~        ~  ~                 ~ _                _       ]/8)
+
+        dark_pad (([ch_fm ~ ~ ~  ch_gb ~ ~ ~  ch_db ~ ~ ~  <F2 C3 F3> ~ ~ ~]/4).gate(0.95).vel(0.62))
+    }
+    at(4bars, dur: 2bars) {
+        kick         [ X@0.44 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
+                     | X@0.22 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _ ]
+        sub_bass     [F1@0.52:1bar F1@0.22:2beats _:2beats]
+        reese_bass   [F1@0.44:1bar F1@0.18:2beats _:2beats]
+        dark_pad     [<F2 C3 F3>@0.44:1bar <F2 C3 F3>@0.18:2beats _:2beats]
+    }
+}

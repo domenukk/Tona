@@ -1,0 +1,45 @@
+[package]
+name = "tona-studio-protocol"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89.0"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+documentation = "https://docs.rs/tona-studio-protocol"
+repository.workspace = true
+description = "Shared Rust and Dart wire protocol types for Tona commands, events, and telemetry."
+keywords = ["audio", "daw", "protocol", "serde", "no-std"]
+categories = ["multimedia::audio", "encoding", "no-std"]
+exclude = ["tests/*"]
+autobins = false
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["std", "json"]
+std = ["serde/std", "postcard/use-std", "serde_json?/std"]
+alloc = ["serde/alloc", "postcard/alloc", "serde_json?/alloc"]
+json = ["dep:serde_json"]
+dev-tools = []
+
+[[bin]]
+name = "gen_dart_protocol"
+path = "src/bin/gen_dart_protocol/main.rs"
+required-features = ["std", "json", "dev-tools"]
+
+[dependencies]
+serde = { version = "1.0", default-features = false, features = [
+  "alloc",
+  "derive",
+] }
+postcard = { version = "1.1", default-features = false, features = ["alloc"] }
+serde_json = { version = "1.0", default-features = false, features = [
+  "alloc",
+], optional = true }
+
+[dev-dependencies]
+serde_json = { version = "1.0", features = ["alloc"] }

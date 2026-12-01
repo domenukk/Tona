@@ -1,0 +1,96 @@
+// 08 — Chladni Cymatics Standing-Wave Resonator (#chladni_cymatics)
+// Coupled 2D Chladni acoustic plate eigenmodes morphing with spectral centroid, harmonics & sub-bass resonance.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 122
+root: B2
+scale: #minor
+
+kick = Drum(
+    #kick,
+    punch: 0.68,
+    decay: 220ms,
+    gain: 0.6,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+snare = Drum(
+    #snare,
+    decay: 180ms,
+    gain: 0.44,
+    analog_drift: 0.14,
+)
+    .lpf(15.6khz)
+hat = Drum(
+    #hat_closed,
+    decay: 65ms,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+    .eq(high_freq: 10khz, high: 2.5db)
+    .lpf(16.2khz)
+sub = SubBass(voices: 2, cutoff: 280hz, gain: 0.4).lpf(210hz)
+bell = PolySynth(
+    waveform: #supersaw,
+    cutoff: 4.6khz,
+    res: 0.18,
+    unison: 0.8,
+    detune: 0.16,
+    spread: 0.84,
+    attack: 30ms,
+    sustain: 0.92,
+    release: 680ms,
+    gain: 0.72,
+    slop: 0.18,
+)
+    .hpf(320hz)
+    .chorus(rate: 0.38hz, depth: 0.55, mix: 0.48)
+    .widen(1.68)
+arp = PolySynth(
+    waveform: #vibes,
+    cutoff: 6.2khz,
+    res: 0.22,
+    unison: 0.65,
+    detune: 0.14,
+    spread: 0.76,
+    attack: 10ms,
+    sustain: 0.75,
+    release: 360ms,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.45hz, depth: 0.5, mix: 0.44)
+    .widen(1.62)
+
+scene = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #chladni_cymatics,
+    bloom: 1,
+    reactivity: 1.5,
+    zoom: 1,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+#chladni_resonator 8bars {
+    kick  [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat   [_ _ x _  _ _ x _  _ _ x _  _ _ x _]
+    sub   [ B1  B2  F#2 B2   B1  B2  F#2 B2   B1  B2  F#2 B2   B1  B2  F#2 B2
+          | G1  G2  D2  G2   G1  G2  D2  G2   G1  G2  D2  G2   G1  G2  D2  G2
+          | E1  E2  B1  E2   E1  E2  B1  E2   E1  E2  B1  E2   E1  E2  B1  E2
+          | F#1 F#2 C#2 F#2  F#1 F#2 C#2 F#2  F#1 F#2 C#2 F#2  F#1 F#2 C#2 F#2 ]
+    bell  [<B3 D4 F#4 A4>:1bar <G3 B3 D4 F#4>:1bar <E3 G3 B3 D4>:1bar <F#3 A3 C#4 E4>:1bar]
+    arp   [B4 D5 F#5 B5  A5 F#5 D5 C#5  G4 B4 D5 G5  F#5 E5 D5 C#5]
+}
+
+kick
+snare
+hat
+sub
+bell
+arp

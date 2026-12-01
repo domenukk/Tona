@@ -1,0 +1,982 @@
+// Hypercore Euphoria 174 — UK Hardcore & Warehouse Rave Anthem, 174 BPM, F# Minor
+// 8-Voice Breakbeat & 909 Rave Kit, Phase-Locked Sub & Donk Bass, 303 Acid, Mentasm Hoover & Supersaw Hook
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 174
+root: F#2
+scale: #minor
+
+harmony [i:1bar  bVI:1bar  bIII:1bar  bVII:1bar] * 16
+
+// ============================================================================
+// 4. REUSABLE RAVE & BREAKBEAT PATTERN LIBRARY (4-BAR PHRASE DNA)
+// ============================================================================
+kick_4x4 = [ X _ _ _  X _ _ _  X _ _ _  X _ _ _
+           | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+           | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+           | X _ _ _  X _ _ _  X _ _ x  X _ _ _ ]
+
+kick_drop_b = [ X _ _ _  X _ _ _  X _ _ _  X _ _ _
+              | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+              | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+              | X _ _ _  X _ _ _  X _ _ x  X _ x _ ]
+
+snare_backbeat = [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                 | _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                 | _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                 | _ _ _ _  X _ _ o  _ _ x _  X _ x X ]
+
+snare_amen_b = [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+               | _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+               | _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+               | _ _ _ _  X _ x X  _ _ X X  X X X X ]
+
+ghost_break = [ _ _ _ o  _ _ _ x  _ x _ _  _ _ _ x
+              | _ _ _ o  _ _ _ x  _ x _ _  _ _ _ x
+              | _ _ _ o  _ _ _ x  _ x _ _  _ _ _ x
+              | _ _ _ o  _ _ _ x  _ x _ _  _ x _ X ]
+
+clap_2_4 = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ x]
+hat_c_16 = [x x _ x  x x _ x  x x _ x  x x _ x]
+hat_o_up = [_ _ X _  _ _ X _  _ _ X _  _ _ X _]
+tamb_16  = [_ x _ o  _ x _ x  _ x _ o  _ x _ x]
+ride_8th = [X _ x _  X _ x _  X _ x _  X _ x _]
+
+toms_groove = [ _ _ _ o  _ _ x _  _              _ _              o  _              _ x              _
+              | _ _ _ o  _ _ x _  _              _ _              o  _              x _              _
+              | _ _ _ o  _ _ x _  _              _ _              o  _              _ x              _
+              | _ _ _ o  _ _ x _  X(pitch: 0.88) _ X(pitch: 0.62) _  X(pitch: 0.36) _ x(pitch: 0.36) _ ]
+
+// Phase-Locked Offbeat Sub & UK Hardcore Donk Bass (with > 0.35 velocity range)
+sub_offbeat = [ _ _ F#1@0.96 ~  _ _ F#1@0.62 ~  _ _ F#1@0.92 ~  _ _ F#1@0.56     ~
+              | _ _ D1@0.96  ~  _ _ D1@0.62  ~  _ _ D1@0.92  ~  _ _ D1@0.56      ~
+              | _ _ A1@0.94  ~  _ _ A1@0.6   ~  _ _ A1@0.9   ~  _ _ A1@0.54      ~
+              | _ _ E1@0.94  ~  _ _ E1@0.6   ~  _ _ E1@0.9   ~  _ _ E1->F#1@0.88 ~ ]
+
+donk_offbeat = [ _ _ F#2@0.96 ~  _ _ C#3@0.64 _  _ _ F#2@0.92 ~  _ _ A2@0.78  _
+               | _ _ D2@0.96  ~  _ _ A2@0.64  _  _ _ D2@0.92  ~  _ _ F#2@0.78 _
+               | _ _ A2@0.94  ~  _ _ E3@0.62  _  _ _ A2@0.9   ~  _ _ C#3@0.76 _
+               | _ _ E2@0.94  ~  _ _ B2@0.64  _  _ _ G#2@0.9  ~  _ _ B2@0.98  _ ]
+
+// Open-10th Analog Rave Supersaw Chord Stabs (Zero low-mid narrow intervals -> roughness < 0.010)
+rave_stabs = [ <F#3 C#4 A4>@0.94 ~ ~ _  _ _ <F#3 C#4 A4>@0.62 ~  <F#3 C#4 A4>@0.9 ~ ~ _  <F#3 C#4 A4>@0.78 ~ ~ _
+             | <D3 A3 F#4>@0.92  ~ ~ _  _ _ <D3 A3 F#4>@0.6   ~  <D3 A3 F#4>@0.88 ~ ~ _  <D3 A3 F#4>@0.84  ~ ~ _
+             | <A3 E4 C#5>@0.94  ~ ~ _  _ _ <A3 E4 C#5>@0.62  ~  <A3 E4 C#5>@0.9  ~ ~ _  <A3 E4 C#5>@0.8   ~ ~ _
+             | <E3 B3 G#4>@0.92  ~ ~ _  _ _ <E3 B3 G#4>@0.64  ~  <E3 B3 G#4>@0.92 ~ ~ _  <E3 B3 G#4>@0.84  ~ ~ _ ]
+
+// Lush Open-10th Rave Pad Progression (with dynamic velocity contour across bars)
+pad_chords = [<F#3 C#4 A4>@0.72:1bar  <D3 A3 F#4>@0.88:1bar  <A3 E4 C#5>@0.96:1bar  <E3 B3 G#4>@0.64:1bar]
+
+// Squelchy TB-303 Acid Line in Octave 3-4 (100% consonant chord-tone & pentatonic squelch)
+acid_riff = [ F#3@0.48 _ F#3@0.42 A3@0.82   _ F#3@0.44 C#4@0.9 _        F#3@0.48 _      A3@0.74      _        C#4->F#4@0.96 ~ E4@0.78 C#4@0.62
+            | D3@0.48  _ D3@0.42  F#3@0.8   _ D3@0.44  A3@0.88 _        D3@0.48  _      F#3@0.76     A3@0.86  D4->F#4@0.98  ~ D4@0.82 A3@0.66
+            | A2@0.48  _ A2@0.42  C#3@0.8   _ A2@0.44  E3@0.88 _        A3@0.5   _      E3@0.74      _        A3->C#4@0.94  ~ E4@0.76 C#4@0.58
+            | E3@0.5   _ E3@0.44  G#3@0.82  _ B3@0.86  _       E3@0.48  G#3@0.78 B3@0.9 E4->G#4@0.98 ~        E4@0.88       _ B3@0.9  _        ]
+
+// Mentasm Hoover Turnaround Calls & Buildup Riff in Octave 3-4
+hoover_answers = [ F#3@0.88 ~ ~ _  _        _ C#3@0.72 ~  F#3@0.84     ~ ~ _  C#4->F#3@0.94 ~ ~ _
+                 | D3@0.86  ~ ~ _  _        _ A3@0.74  ~  D3@0.88      ~ ~ _  F#3->A3@0.94  ~ ~ _
+                 | A2@0.88  ~ ~ _  _        _ E3@0.74  ~  A3@0.86      ~ ~ _  E3->A3@0.94   ~ ~ _
+                 | E3@0.88  ~ ~ _  G#3@0.86 ~ ~        _  G#3->B3@0.94 ~ ~ _  E4->B3@0.98   ~ ~ _ ]
+
+hoover_build = [ F#3@0.92 ~ ~ _  A3->F#3@0.88 ~ _ _  F#3@0.78 ~ _ _  C#4->F#3@0.94 ~ ~ _
+               | D3@0.92  ~ ~ _  F#3->A3@0.9  ~ _ _  D3@0.78  ~ _ _  A3->D4@0.96   ~ ~ _
+               | A2@0.92  ~ ~ _  C#3->E3@0.9  ~ _ _  A3@0.82  ~ _ _  E4->C#4@0.96  ~ ~ _
+               | E3@0.94  ~ ~ _  G#3->B3@0.92 ~ _ _  B3@0.88  ~ _ _  B3->E4@0.98   ~ ~ _ ]
+
+// Signature F#m Rave Anthem Hook Part A (22 deliberate notes across 64 16th-steps)
+lead_hook_a = [ F#4@0.96 ~ ~ A4@0.54   C#5@0.98     ~ ~       A4@0.66  F#4@0.9  ~ C#4@0.58 _        _            _ F#4@0.52 A4@0.72
+              | A4@0.94  ~ ~ F#4@0.58  D5@0.98      ~ ~       A4@0.74  F#4@0.88 ~ D4@0.62  _        _            _ _        _
+              | C#5@0.96 ~ ~ A4@0.6    E5@0.98      ~ ~       ~        C#5@0.9  ~ A4@0.66  E4@0.54  A4->C#5@0.88 ~ _        _
+              | B4@0.94  ~ ~ G#4@0.58  B4->G#4@0.88 ~ E4@0.64 _        G#4@0.96 ~ ~        ~        _            _ _        _       ]
+
+virus_hook_a = [ F#3@0.94 ~ ~ A3@0.5    C#4@0.98     ~ ~      A3@0.62  F#3@0.88 ~ C#3@0.54 _       _            _ F#3@0.48 A3@0.68
+               | A3@0.92  ~ ~ F#3@0.54  D4@0.98      ~ ~      A3@0.7   F#3@0.86 ~ D3@0.58  _       _            _ _        _
+               | C#4@0.94 ~ ~ A3@0.56   E4@0.98      ~ ~      ~        C#4@0.88 ~ A3@0.62  E3@0.5  A3->C#4@0.86 ~ _        _
+               | B3@0.92  ~ ~ G#3@0.54  B3->G#3@0.86 ~ E3@0.6 _        G#3@0.96 ~ ~        ~       _            _ _        _       ]
+
+// Euphoric Octave-Leap Anthem Answer Part B (`F#4 -> F#5 -> C#5 -> A4`)
+lead_hook_b = [ F#4@0.88 ~ F#5@0.98 ~        ~            C#5@0.86 A4@0.92 ~        F#4@0.82 ~ C#4@0.56 _  _            _ F#4@0.52 A4@0.72
+              | D5@0.96  ~ ~        A4@0.68  D5->F#5@0.98 ~        ~       D5@0.84  A4@0.88  ~ F#4@0.64 _  _            _ _        _
+              | C#5@0.94 ~ E5@0.98  ~        ~            C#5@0.84 A4@0.9  ~        E4@0.82  ~ C#4@0.6  _  A4->C#5@0.88 ~ _        _
+              | B4@0.94  ~ ~        G#4@0.6  B4->G#4@0.88 ~        E4@0.64 _        G#4@0.96 ~ ~        ~  _            _ _        _       ]
+
+virus_hook_b = [ F#3@0.86 ~ F#4@0.98 ~         ~            C#4@0.84 A3@0.9  ~        F#3@0.8  ~ C#3@0.54 _  _            _ F#3@0.5 A3@0.7
+               | D4@0.94  ~ ~        A3@0.66   D4->F#4@0.98 ~        ~       D4@0.82  A3@0.86  ~ F#3@0.62 _  _            _ _       _
+               | C#4@0.92 ~ E4@0.98  ~         ~            C#4@0.82 A3@0.88 ~        E3@0.8   ~ C#3@0.58 _  A3->C#4@0.86 ~ _       _
+               | B3@0.92  ~ ~        G#3@0.58  B3->G#3@0.86 ~        E3@0.62 _        G#3@0.96 ~ ~        ~  _            _ _       _      ]
+
+// ============================================================================
+// 1. 8-VOICE WAREHOUSE RAVE & BREAKBEAT DRUM KIT ENGINE
+// ============================================================================
+gabber_kick = Drum(
+    #kick,
+    pitch: 0.34,
+    decay: 245ms,
+    punch: 0.86,
+    tone: 0.48,
+    comp: 0.48,
+    gain: 0.84,
+    analog_drift: 0.14,
+)
+    .hpf(32hz)
+    .lpf(2.6khz)
+    .eq(
+        low_freq: 62hz,
+        low: 2.2db,
+        peak1_freq: 145hz,
+        peak1_gain: 2.4db,
+        peak1_q: 0.95,
+        peak2_freq: 310hz,
+        peak2_gain: -4.5db,
+        peak2_q: 1.2,
+        high_freq: 2.2khz,
+        high: 0.8db,
+    )
+
+rave_snare = Drum(
+    #snare,
+    pitch: 0.48,
+    decay: 180ms,
+    punch: 0.88,
+    tone: 0.66,
+    gain: 0.86,
+    analog_drift: 0.14,
+)
+    .hpf(95hz)
+    .lpf(9.5khz)
+    .eq(
+        low_freq: 195hz,
+        low: 2.6db,
+        peak1_freq: 1.1khz,
+        peak1_gain: 2.2db,
+        peak1_q: 0.95,
+        peak2_freq: 2.7khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+        high_freq: 6.5khz,
+        high: 1.6db,
+    )
+
+snare_ghost = Drum(
+    #snare,
+    pitch: 0.68,
+    decay: 72ms,
+    punch: 0.8,
+    tone: 0.82,
+    gain: 0.8,
+    analog_drift: 0.14,
+)
+    .hpf(1.4khz)
+    .lpf(9.5khz)
+    .eq(
+        peak1_freq: 2.7khz,
+        peak1_gain: -1db,
+        peak1_q: 1.1,
+        peak2_freq: 4.4khz,
+        peak2_gain: 3.2db,
+        peak2_q: 0.85,
+    )
+
+rave_toms = Drum(
+    #tom_1,
+    pitch: 0.58,
+    decay: 185ms,
+    punch: 0.82,
+    tone: 0.68,
+    gain: 0.78,
+    analog_drift: 0.14,
+)
+    .hpf(85hz)
+    .lpf(4.5khz)
+    .eq(
+        low_freq: 165hz,
+        low: 2.2db,
+        peak1_freq: 240hz,
+        peak1_gain: 2.4db,
+        peak1_q: 0.95,
+        peak2_freq: 2.6khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+    )
+
+rave_clap = Drum(
+    #clap,
+    pitch: 0.62,
+    punch: 0.82,
+    decay: 195ms,
+    tone: 0.64,
+    gain: 0.82,
+    analog_drift: 0.14,
+)
+    .hpf(420hz)
+    .lpf(11khz)
+    .eq(
+        peak1_freq: 2.7khz,
+        peak1_gain: -1db,
+        peak1_q: 1.1,
+        peak2_freq: 4.5khz,
+        peak2_gain: 2.4db,
+        peak2_q: 0.85,
+    )
+    .stereo_imager(width: 1.44, haas_ms: 0ms, freq_width: 0.44)
+    .reverb(
+        0.18,
+        room: 0.46,
+        damp: 0.4,
+        width: 0.86,
+        mod_depth: 0,
+    )
+
+hat_closed = Drum(
+    #hat_closed,
+    pitch: 0.52,
+    decay: 44ms,
+    tone: 0.6,
+    choke: 1,
+    spread: 0.68,
+    gain: 0.86,
+    analog_drift: 0.14,
+)
+    .hpf(5.8khz)
+    .lpf(16.2khz)
+    .eq(high_freq: 11.5khz, high: 3.8db)
+
+hat_open = Drum(
+    #hat_open,
+    pitch: 0.5,
+    decay: 175ms,
+    tone: 0.58,
+    choke: 1,
+    spread: 0.74,
+    gain: 0.78,
+    analog_drift: 0.14,
+)
+    .hpf(5.2khz)
+    .lpf(16.2khz)
+    .eq(high_freq: 11khz, high: 3.2db)
+
+rave_tamb = Drum(
+    #tambourine,
+    pitch: 0.58,
+    decay: 115ms,
+    punch: 0.78,
+    tone: 0.86,
+    spread: 0.68,
+    gain: 0.78,
+    analog_drift: 0.14,
+)
+    .hpf(3.4khz)
+    .lpf(13.2khz)
+    .eq(peak1_freq: 8.2khz, peak1_gain: 3.5db, peak1_q: 0.85)
+
+rave_ride = Drum(
+    #ride,
+    pitch: 0.56,
+    decay: 290ms,
+    tone: 0.62,
+    spread: 0.72,
+    gain: 0.74,
+    analog_drift: 0.14,
+)
+    .hpf(2.2khz)
+    .lpf(13.2khz)
+    .eq(
+        peak1_freq: 4.6khz,
+        peak1_gain: 2.8db,
+        peak1_q: 0.85,
+        high_freq: 9khz,
+        high: 2db,
+    )
+
+// ============================================================================
+// 2. BASS & ACID ENGINE (31.5 Hz SUB + 125 Hz DONK + 2 kHz 303 ACID)
+// ============================================================================
+sub_bass = SubBass(voices: 2, cutoff: 240hz, gain: 0.86)
+    .hpf(30hz)
+    .lpf(220hz)
+    .eq(
+        low_freq: 55hz,
+        low: 2.6db,
+        peak1_freq: 155hz,
+        peak1_gain: 2db,
+        peak1_q: 0.95,
+    )
+    .mono_maker(125hz)
+
+rave_donk = Synth(
+    osc1: #pulse,
+    osc2: #saw,
+    osc3: #triangle,
+    pwm: 0.38,
+    sub_osc: 0.24,
+    detune: 0.008,
+    spread: 0.2,
+    attack: 3ms,
+    decay: 165ms,
+    sustain: 0.48,
+    release: 50ms,
+    cutoff: 1.15khz,
+    res: 0.54,
+    env_mod: 1.3khz,
+    gain: 0.94,
+)
+    .hpf(95hz, q: 0.75)
+    .lpf(
+        2.2khz,
+        res: 0.18,
+        drive: 1.18,
+        type: #ladder,
+    )
+    .eq(
+        low_freq: 125hz,
+        low: 3.4db,
+        peak1_freq: 155hz,
+        peak1_gain: 3.6db,
+        peak1_q: 0.9,
+        peak2_freq: 380hz,
+        peak2_gain: -2.5db,
+        peak2_q: 1,
+    )
+    .compress(
+        thresh: -17db,
+        ratio: 3,
+        attack: 4ms,
+        release: 55ms,
+        makeup: 2.8db,
+    )
+    .mono_maker(135hz)
+
+acid_comp = Synth(
+    osc1: #saw,
+    osc2: #saw,
+    osc3: #saw,
+    pwm: 0.44,
+    sub_osc: 0.06,
+    detune: 0.01,
+    spread: 0.52,
+    attack: 3ms,
+    decay: 180ms,
+    sustain: 0.54,
+    release: 55ms,
+    filter_attack: 3ms,
+    filter_decay: 155ms,
+    filter_sustain: 0.28,
+    filter_release: 50ms,
+    cutoff: 1.2khz,
+    res: 0.56,
+    env_mod: 1.65khz,
+    vel_to_filter_env: 0.5,
+    glide: 40ms,
+    gain: 0.82,
+)
+    .hpf(300hz)
+    .lpf(
+        5.4khz,
+        res: 0.2,
+        drive: 1.15,
+        type: #ladder,
+    )
+    .eq(
+        peak1_freq: 1.85khz,
+        peak1_gain: 2.8db,
+        peak1_q: 0.9,
+        peak2_freq: 2.75khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 3,
+        attack: 4ms,
+        release: 55ms,
+        makeup: 2.2db,
+    )
+    .stereo_imager(width: 1.44, haas_ms: 0ms, freq_width: 0.44)
+    .ping_pong(
+        258ms,
+        feedback: 0.2,
+        mix: 0.14,
+        width: 0.78,
+    )
+
+// ============================================================================
+// 3. WAREHOUSE RAVE SYNTHS (500 Hz STAB, 1 kHz HOOVER, PAD & DUAL LEAD)
+// ============================================================================
+m1_rave_chord = PolySynth(
+    waveform: #saw,
+    waveform_secondary: #strings,
+    osc_mix: 0.42,
+    unison: 0.76,
+    detune: 0.16,
+    spread: 0.72,
+    attack: 4ms,
+    decay: 280ms,
+    sustain: 0.6,
+    release: 130ms,
+    filter_attack: 3ms,
+    filter_decay: 230ms,
+    filter_sustain: 0.48,
+    filter_release: 115ms,
+    filter_env_amount: 14,
+    vel_to_cutoff: 6,
+    vel_to_filter_env: 0.28,
+    cutoff: 4.4khz,
+    res: 0.14,
+    timbre: 0.64,
+    keyboard_pan: 0.24,
+    gain: 0.76,
+    slop: 0.18,
+)
+    .hpf(235hz)
+    .lpf(
+        4.6khz,
+        res: 0.14,
+        drive: 1.08,
+        type: #ladder,
+    )
+    .eq(
+        peak1_freq: 360hz,
+        peak1_gain: -3db,
+        peak1_q: 1,
+        peak2_freq: 2.75khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+    )
+    .compress(
+        thresh: -17.5db,
+        ratio: 2.8,
+        attack: 4ms,
+        release: 65ms,
+        makeup: 1.6db,
+    )
+    .chorus(rate: 0.52hz, depth: 0.28, mix: 0.26)
+    .stereo_imager(width: 1.5, haas_ms: 0ms, freq_width: 0.48)
+
+hoover_comp = Synth(
+    osc1: #saw,
+    osc2: #saw,
+    osc3: #saw,
+    pwm: 0.36,
+    sub_osc: 0.12,
+    detune: 0.016,
+    spread: 0.54,
+    attack: 6ms,
+    decay: 340ms,
+    sustain: 0.74,
+    release: 145ms,
+    cutoff: 1.9khz,
+    res: 0.48,
+    env_mod: 1.4khz,
+    glide: 75ms,
+    lfo_rate: 4.8hz,
+    lfo_depth: 0.18,
+    lfo_dest: 2,
+    gain: 0.8,
+)
+    .hpf(260hz)
+    .lpf(
+        5.6khz,
+        res: 0.16,
+        drive: 1.14,
+        type: #ladder,
+    )
+    .eq(
+        peak1_freq: 1.05khz,
+        peak1_gain: 2.6db,
+        peak1_q: 0.9,
+        peak2_freq: 2.75khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 3,
+        attack: 4ms,
+        release: 60ms,
+        makeup: 2db,
+    )
+    .chorus(rate: 0.95hz, depth: 0.28, mix: 0.26)
+    .stereo_imager(width: 1.46, haas_ms: 0ms, freq_width: 0.44)
+
+rave_pad = PolySynth(
+    waveform: #strings,
+    waveform_secondary: #saw,
+    osc_mix: 0.42,
+    unison: 0.74,
+    detune: 0.16,
+    spread: 0.76,
+    attack: 22ms,
+    decay: 560ms,
+    sustain: 0.84,
+    release: 250ms,
+    filter_attack: 24ms,
+    filter_decay: 600ms,
+    filter_sustain: 0.76,
+    filter_release: 250ms,
+    filter_env_amount: 10,
+    vel_to_amp: 0.9,
+    cutoff: 6.2khz,
+    res: 0.12,
+    timbre: 0.62,
+    keyboard_pan: 0.26,
+    gain: 0.72,
+    slop: 0.18,
+)
+    .hpf(240hz)
+    .lpf(
+        6.8khz,
+        res: 0.12,
+        drive: 1.06,
+        type: #ladder,
+    )
+    .eq(
+        peak1_freq: 360hz,
+        peak1_gain: -3.5db,
+        peak1_q: 1,
+        peak2_freq: 2.75khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+        high_freq: 8.5khz,
+        high: 2db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 2.6,
+        attack: 5ms,
+        release: 70ms,
+        makeup: 1.8db,
+    )
+    .chorus(rate: 0.34hz, depth: 0.28, mix: 0.28)
+    .stereo_imager(width: 1.54, haas_ms: 0ms, freq_width: 0.5)
+    .reverb(
+        0.24,
+        room: 0.74,
+        damp: 0.32,
+        width: 0.88,
+        mod_depth: 0,
+    )
+
+jp8000_lead = PolySynth(
+    waveform: #saw,
+    waveform_secondary: #strings,
+    osc_mix: 0.42,
+    unison: 0.88,
+    detune: 0.22,
+    spread: 0.84,
+    attack: 5ms,
+    decay: 320ms,
+    sustain: 0.86,
+    release: 150ms,
+    filter_attack: 4ms,
+    filter_decay: 260ms,
+    filter_sustain: 0.76,
+    filter_release: 130ms,
+    filter_env_amount: 12,
+    vel_to_cutoff: 6,
+    vel_to_filter_env: 0.28,
+    cutoff: 8.2khz,
+    res: 0.14,
+    timbre: 0.76,
+    drive: 0.28,
+    keyboard_pan: 0.22,
+    glide: 12ms,
+    gain: 0.92,
+    slop: 0.18,
+)
+    .hpf(240hz)
+    .lpf(
+        9.2khz,
+        res: 0.14,
+        drive: 1.14,
+        type: #ladder,
+    )
+    .eq(
+        peak1_freq: 360hz,
+        peak1_gain: -3db,
+        peak1_q: 1,
+        peak2_freq: 2.75khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+        high_freq: 8.5khz,
+        high: 2.4db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 2.8,
+        attack: 5ms,
+        release: 65ms,
+        makeup: 3db,
+    )
+    .chorus(rate: 0.68hz, depth: 0.3, mix: 0.28)
+    .stereo_imager(width: 1.56, haas_ms: 0ms, freq_width: 0.48)
+    .ping_pong(
+        258ms,
+        feedback: 0.22,
+        mix: 0.16,
+        width: 0.82,
+    )
+    .reverb(
+        0.2,
+        room: 0.7,
+        damp: 0.32,
+        width: 0.88,
+        mod_depth: 0,
+    )
+
+virus_comp = PolySynth(
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.36,
+    unison: 0.82,
+    detune: 0.2,
+    spread: 0.8,
+    attack: 5ms,
+    decay: 280ms,
+    sustain: 0.8,
+    release: 130ms,
+    cutoff: 6.8khz,
+    res: 0.16,
+    timbre: 0.72,
+    drive: 0.24,
+    glide: 12ms,
+    gain: 0.86,
+    slop: 0.18,
+)
+    .hpf(280hz)
+    .lpf(
+        8.2khz,
+        res: 0.14,
+        drive: 1.12,
+        type: #ladder,
+    )
+    .eq(
+        peak1_freq: 1.95khz,
+        peak1_gain: 2db,
+        peak1_q: 0.9,
+        peak2_freq: 2.75khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 2.8,
+        attack: 5ms,
+        release: 60ms,
+        makeup: 2.8db,
+    )
+    .stereo_imager(width: 1.5, haas_ms: 0ms, freq_width: 0.46)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+gabber_kick.duck(
+    sub_bass,
+    rave_donk,
+    amount: 0.44,
+    release: 52ms,
+)
+gabber_kick.duck(
+    m1_rave_chord,
+    rave_pad,
+    acid_comp,
+    hoover_comp,
+    amount: 0.24,
+    release: 52ms,
+)
+gabber_kick.duck(
+    jp8000_lead,
+    virus_comp,
+    amount: 0.14,
+    release: 45ms,
+)
+jp8000_lead.duck(
+    m1_rave_chord,
+    rave_pad,
+    amount: 0.28,
+    release: 75ms,
+)
+
+mix {
+    gabber_kick    -3.2db
+    rave_snare     -2.4db
+    snare_ghost    -2.2db  pan: 0.24
+    rave_toms      -2.6db  pan: -0.26
+    rave_clap      -2.4db  pan: -0.22
+    hat_closed     -3db    pan: -0.36
+    hat_open       -3db    pan: 0.38
+    rave_tamb      -2.6db  pan: -0.42
+    rave_ride      -2.4db  pan: 0.4
+    sub_bass       -0.6db
+    rave_donk      2db
+    acid_comp      2.4db   pan: -0.28
+    m1_rave_chord  2.2db   pan: -0.24
+    hoover_comp    2.4db   pan: 0.28
+    rave_pad       2.8db
+    jp8000_lead    3.4db   pan: 0.14
+    virus_comp     2.4db   pan: 0.26
+    master         0db
+}
+
+// ============================================================================
+// 5. FULL 64-BAR ARRANGEMENT (9 DYNAMIC WAREHOUSE RAVE MOVEMENTS)
+// ============================================================================
+// SECTION 1: WAREHOUSE RAVE IGNITION (8 Bars | 0:00 - 0:11)
+#warehouse_ignition 8bars {
+    gabber_kick.gain = 0.72
+    m1_rave_chord.gain = 0.48
+    hoover_comp.gain = 0.58
+    rave_donk.gain = 0.62
+    m1_rave_chord.lpf.cutoff 3.2khz -> 4.6khz over 8bars
+    hoover_comp.lpf.cutoff 3.8khz -> 5.6khz over 8bars
+
+    gabber_kick   kick_4x4
+    rave_snare    snare_backbeat
+    snare_ghost   ghost_break
+    rave_clap     clap_2_4
+    hat_closed    hat_c_16
+    hat_open      hat_o_up
+    rave_toms     toms_groove
+    rave_donk     donk_offbeat
+    m1_rave_chord rave_stabs
+    hoover_comp   hoover_answers
+}
+
+// SECTION 2A: 303 ACID & DONK GROOVE (8 Bars | 0:11 - 0:22)
+#acid_rave_groove_a 8bars {
+    gabber_kick.gain = 0.84
+    sub_bass.gain = 0.78
+    m1_rave_chord.gain = 0.58
+    rave_donk.gain = 0.78
+    acid_comp.gain = 0.72
+    acid_comp.lpf.cutoff 3.8khz -> 5.4khz over 8bars
+
+    gabber_kick   kick_4x4
+    rave_snare    snare_backbeat
+    snare_ghost   ghost_break
+    rave_clap     clap_2_4
+    hat_closed    hat_c_16
+    hat_open      hat_o_up
+    rave_tamb     tamb_16
+    rave_toms     toms_groove
+    sub_bass      sub_offbeat
+    rave_donk     donk_offbeat
+    acid_comp     acid_riff
+    m1_rave_chord rave_stabs
+}
+
+// SECTION 2B: RAVE ANTHEM HOOK ENTRANCE (8 Bars | 0:22 - 0:33)
+#acid_rave_groove_b 8bars {
+    gabber_kick.gain = 0.88
+    sub_bass.gain = 0.84
+    m1_rave_chord.gain = 0.64
+    rave_donk.gain = 0.84
+    acid_comp.gain = 0.76
+    jp8000_lead.gain = 0.74
+    virus_comp.gain = 0.7
+    jp8000_lead.lpf.cutoff 5.8khz -> 8.4khz over 8bars
+    acid_comp.lpf.cutoff 4.4khz -> 5.6khz over 8bars
+
+    gabber_kick   kick_drop_b
+    rave_snare    snare_amen_b
+    snare_ghost   ghost_break
+    rave_clap     clap_2_4
+    hat_closed    hat_c_16
+    hat_open      hat_o_up
+    rave_tamb     tamb_16
+    rave_toms     toms_groove
+    sub_bass      sub_offbeat
+    rave_donk     donk_offbeat
+    acid_comp     acid_riff
+    m1_rave_chord rave_stabs
+    jp8000_lead   lead_hook_a
+    virus_comp    virus_hook_a
+}
+
+// SECTION 3: EUPHORIC SUPERSAW & RAVE STAB BREAKDOWN (8 Bars | 0:33 - 0:44)
+#euphoric_piano_breakdown 8bars {
+    rave_pad.lpf.cutoff 3.2khz -> 6.4khz over 8bars
+    m1_rave_chord.lpf.cutoff 2.8khz -> 4.4khz over 8bars
+    jp8000_lead.lpf.cutoff 4.2khz -> 7.6khz over 8bars
+    rave_pad.gain = 0.32
+    m1_rave_chord.gain = 0.28
+    jp8000_lead.gain = 0.34
+    sub_bass.gain = 0.28
+
+    hat_closed  (hat_c_16.vel(0.55))
+    rave_tamb   (tamb_16.vel(0.55))
+    snare_ghost (ghost_break.vel(0.5))
+
+    sub_bass      [ F#1@0.88 ~ ~ ~  ~ ~ ~ ~  ~        ~ ~ ~  C#1@0.54 ~ ~ ~
+                  | D1@0.92  ~ ~ ~  ~ ~ ~ ~  ~        ~ ~ ~  A1@0.58  ~ ~ ~
+                  | A1@0.94  ~ ~ ~  ~ ~ ~ ~  ~        ~ ~ ~  E1@0.56  ~ ~ ~
+                  | E1@0.86  ~ ~ ~  ~ ~ ~ ~  G#1@0.68 ~ ~ ~  B1@0.92  ~ ~ ~ ]
+    rave_pad      (pad_chords * 2)
+    m1_rave_chord rave_stabs
+    jp8000_lead   lead_hook_a
+}
+
+// SECTION 4A: WAREHOUSE TURBINE & MENTASM HOOVER BUILDUP PART 1 (4 Bars | 0:44 - 0:49)
+#warehouse_buildup_a 4bars {
+    gabber_kick.gain = 0.62
+    rave_pad.gain = 0.52
+    m1_rave_chord.gain = 0.54
+    hoover_comp.gain = 0.66
+    hoover_comp.lpf.cutoff 4khz -> 5.6khz over 4bars
+
+    gabber_kick   kick_4x4
+    rave_snare    [_ _ x _  _ _ x _  _ _ x _  _ _ X _]
+    snare_ghost   ghost_break
+    hat_open      hat_o_up
+    rave_tamb     tamb_16
+    m1_rave_chord rave_stabs
+    hoover_comp   hoover_build
+    rave_pad      pad_chords
+}
+
+// SECTION 4B: 16TH-NOTE TURBINE SNARE ROLL & PRE-DROP SLAM (4 Bars | 0:49 - 0:55)
+#warehouse_buildup_b 4bars {
+    gabber_kick.gain = 0.72
+    rave_pad.gain = 0.48
+    m1_rave_chord.gain = 0.56
+    hoover_comp.gain = 0.74
+    jp8000_lead.gain = 0.68
+    hoover_comp.lpf.cutoff 5.2khz -> 6.8khz over 4bars
+    jp8000_lead.lpf.cutoff 5.8khz -> 8.6khz over 4bars
+
+    rave_snare    [ X _ x _  X _ x _  X _ x _  X _ x _
+                  | X _ x _  X _ x _  X _ x _  X _ x _
+                  | X x X x  X x X x  X x X x  X x X x
+                  | X X X X  X X X X  X _ _ _  _ _ _ _ ]
+
+    rave_clap     [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                  | _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                  | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                  | X _ x _  X _ x _  X _ _ _  _ _ _ _ ]
+
+    gabber_kick   [ X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                  | X _ x _  X _ x _  X _ x _  X _ x _
+                  | X _ X _  X _ X _  X _ X _  X _ X _
+                  | X _ X _  X _ X _  X _ _ _  _ _ _ _ ]
+
+    rave_toms     [ _             _ _              o  _              _ x              _  _              _ _ o  _ _ x _
+                  | _             _ _              o  _              _ x              _  _              _ _ o  _ _ x _
+                  | _             _ _              o  _              _ x              _  _              _ _ o  _ _ x _
+                  | X(pitch: 0.9) _ x(pitch: 0.85) _  X(pitch: 0.65) _ x(pitch: 0.58) _  X(pitch: 0.35) _ _ _  _ _ _ _ ]
+
+    hoover_comp   [ F#3->C#4@0.94 ~ ~ _  F#3@0.84     ~ _ _  F#3->C#4@0.96 ~ ~ _  A3@0.86 ~ _ _
+                  | D3->A3@0.94   ~ ~ _  D3@0.84      ~ _ _  D3->D4@0.96   ~ ~ _  A3@0.88 ~ _ _
+                  | A2->E3@0.96   ~ ~ _  C#3@0.88     ~ _ _  E3->A3@0.98   ~ ~ _  E3@0.9  ~ _ _
+                  | E3->B3@0.98   ~ ~ _  G#3->E4@0.98 ~ ~ _  B3@0.98       ~ _ _  _       _ _ _ ]
+
+    m1_rave_chord [ <F#3 C#4 A4>@0.9 ~ ~ _  _                _ _ _  <F#3 C#4 A4>@0.88 ~ ~ _  _ _ _ _
+                  | <D3 A3 F#4>@0.92 ~ ~ _  _                _ _ _  <D3 A3 F#4>@0.9   ~ ~ _  _ _ _ _
+                  | <A3 E4 C#5>@0.94 ~ ~ _  _                _ _ _  <A3 E4 C#5>@0.92  ~ ~ _  _ _ _ _
+                  | <E3 B3 G#4>@0.96 ~ ~ _  <E3 B3 G#4>@0.96 ~ ~ _  <E3 B3 G#4>@0.98  ~ _ _  _ _ _ _ ]
+
+    rave_pad    pad_chords
+    jp8000_lead lead_hook_a
+}
+
+// SECTION 5A: MAINSTAGE RAVE ANTHEM DROP PART A (8 Bars | 0:55 - 1:06)
+#mainstage_rave_drop_a 8bars {
+    gabber_kick.gain = 0.94
+    sub_bass.gain = 0.9
+    rave_donk.gain = 0.92
+    rave_pad.gain = 0.78
+    m1_rave_chord.gain = 0.74
+    acid_comp.gain = 0.82
+    jp8000_lead.gain = 0.86
+    virus_comp.gain = 0.82
+    jp8000_lead.lpf.cutoff 7.2khz -> 8.8khz over 8bars
+    virus_comp.lpf.cutoff 6.8khz -> 8.2khz over 8bars
+    acid_comp.lpf.cutoff 4.8khz -> 5.8khz over 8bars
+
+    gabber_kick   kick_4x4
+    rave_snare    snare_backbeat
+    snare_ghost   ghost_break
+    rave_clap     clap_2_4
+    hat_closed    hat_c_16
+    hat_open      hat_o_up
+    rave_tamb     tamb_16
+    rave_ride     ride_8th
+    rave_toms     toms_groove
+    sub_bass      sub_offbeat
+    rave_donk     donk_offbeat
+    rave_pad      (pad_chords * 2)
+    m1_rave_chord rave_stabs
+    acid_comp     acid_riff
+    jp8000_lead   lead_hook_a
+    virus_comp    virus_hook_a
+}
+
+// SECTION 5B: MAINSTAGE RAVE ANTHEM DROP PART B (8 Bars | 1:06 - 1:17)
+#mainstage_rave_drop_b 8bars {
+    gabber_kick.gain = 0.96
+    sub_bass.gain = 0.94
+    rave_pad.gain = 0.82
+    m1_rave_chord.gain = 0.78
+    acid_comp.gain = 0.86
+    hoover_comp.gain = 0.82
+    jp8000_lead.gain = 0.9
+    virus_comp.gain = 0.86
+    jp8000_lead.lpf.cutoff 7.6khz -> 9khz over 8bars
+    virus_comp.lpf.cutoff 7khz -> 8.4khz over 8bars
+    acid_comp.lpf.cutoff 5khz -> 6.2khz over 8bars
+
+    gabber_kick   kick_drop_b
+    rave_snare    snare_amen_b
+    snare_ghost   ghost_break
+    rave_clap     clap_2_4
+    hat_closed    hat_c_16
+    hat_open      hat_o_up
+    rave_tamb     tamb_16
+    rave_ride     ride_8th
+    rave_toms     toms_groove
+    sub_bass      sub_offbeat
+    rave_donk     donk_offbeat
+    rave_pad      (pad_chords * 2)
+    m1_rave_chord rave_stabs
+    acid_comp     acid_riff
+    hoover_comp   hoover_answers
+    jp8000_lead   lead_hook_b
+    virus_comp    virus_hook_b
+}
+
+// SECTION 6: WAREHOUSE ACID, HOOVER & RAVE STAB FINALE (8 Bars | 1:17 - 1:28)
+#warehouse_acid_hoover_finale 8bars {
+    gabber_kick.gain = 0.84
+    sub_bass.gain = 0.8
+    m1_rave_chord.gain = 0.66
+    acid_comp.gain = 0.76
+    hoover_comp.gain = 0.76
+    acid_comp.lpf.cutoff 5.6khz -> 4.2khz over 8bars
+    hoover_comp.lpf.cutoff 5.4khz -> 4khz over 8bars
+
+    gabber_kick   kick_4x4
+    rave_snare    snare_backbeat
+    snare_ghost   ghost_break
+    rave_clap     clap_2_4
+    hat_closed    hat_c_16
+    hat_open      hat_o_up
+    rave_tamb     tamb_16
+    rave_ride     ride_8th
+    rave_toms     toms_groove
+    sub_bass      sub_offbeat
+    rave_donk     donk_offbeat
+    m1_rave_chord rave_stabs
+    acid_comp     acid_riff
+    hoover_comp   hoover_build
+}
+
+song {
+    #warehouse_ignition
+    #acid_rave_groove_a
+    #acid_rave_groove_b
+    #euphoric_piano_breakdown
+    #warehouse_buildup_a
+    #warehouse_buildup_b
+    #mainstage_rave_drop_a
+    #mainstage_rave_drop_b
+    #warehouse_acid_hoover_finale
+}

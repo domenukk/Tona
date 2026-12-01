@@ -1,0 +1,471 @@
+// Obsidian Reactor — Peak-Time Hypnotic Berlin Warehouse Techno, 138 BPM, F Phrygian
+// Analog subtractive bass, 303 diode acid, modular sequences, and dub-techno chord stabs.
+
+use "lib/obsidian_reactor_rack.tona"
+
+bpm: 138
+root: F1
+scale: #phrygian
+
+// 1. Reusable warehouse groove, chord voicings & ostinato patterns
+ch_fm    = <F3 C4 Ab4>
+ch_fm_hi = <F3 C4 Ab4 F5>
+ch_gb    = <Gb3 Db4 Bb4>
+ch_gb_hi = <Gb3 Db4 Bb4 Gb5>
+ch_db    = <Db3 Ab3 F4>
+ch_c7    = <C3 G3 E4>
+ch_c7_hi = <C3 G3 E4 C5>
+
+kick_groove = [ X _ _ _  x _ _ _  X _ _ _  x _ _ _
+              | X _ _ _  x _ _ _  X _ _ _  x _ _ o ]
+tom_groove = [ _ _ _ o  _ _ _ x  _ _ _ o  _ _ _ X
+             | _ _ _ o  _ _ _ x  _ o _ x  _ _ _ X ]
+tom_groove_soft = [ _ _ _ o  _ _ _ x  _ _ _ o  _ _ _ x
+                  | _ _ _ o  _ _ _ x  _ o _ x  _ _ _ x ]
+perc_groove = [ _ x _ _  _ x _ o  _ x _ _  _ X _ o
+              | _ x _ _  _ x _ o  _ o _ x  _ _ o _ ]
+ride_groove = [ x _ _ _  x _ _ _  x _ _ _  x _ _ _
+              | x _ _ _  x _ _ _  x _ _ _  x _ o _ ]
+hat_c_groove = [ _ o _ x  _ o _ x  _ o _ x  _ o _ x
+               | _ o _ x  _ o _ o  _ o _ x  _ x _ o ]
+hat_o_groove = [ _ _ x _  _ _ X _  _ _ x _  _ _ X _
+               | _ _ x _  _ _ X _  _ _ x _  _ _ X _ ]
+
+sub_roll = [_ F1 F2 F1  _ F1 Gb1 F2  _ F1 F2 Gb1  _ Gb1 F1 C2]
+mid_roll = [F1 F1 F2 Gb1  F1 F1 C2 Gb1  F1 F1 F2 Ab1  Gb1 F1 Db2 C2]
+mod_seq_24 = [ F2  _  C3  Gb2  _   F2 C3 _    Gb2 F2 _   Db3  F2  _  C3 Gb2
+             | _   F2 Ab2 _    Gb2 F2 _  C3   F2  _  C3  Gb2  _   F2 C3 _
+             | Gb2 F2 _   Db3  F2  _  C3 Gb2  _   F2 Ab2 _    Gb2 F2 _  C3  ]
+mod_seq_12 = [F2 _ C3 Gb2  _ F2 Ab2 _  Gb2 F2 _ C3]
+wt_seq_1b  = [_ F4 Gb4 _  C5 _ Gb4 F4  _ Gb4 C5 Db5  _ F5 Gb4 C5]
+wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
+            | _ F4 Gb4 _  C5 Db5 F5  _   Ab5 _   Gb5 F5   _ Db5 C5  Gb4 ]
+
+// 6. Full 64-bar warehouse techno arrangement (continuous filter trajectories)
+#subterranean_intro 6bars {
+    kick (kick_groove.vel(0.72))
+    tom_rumble (tom_groove_soft.vel(0.66))
+    hat_c (hat_c_groove.vel(0.58))
+
+    sub_bass (sub_roll.vel(0.74))
+    dub_stab ([_ ch_fm _ _  _ _ ch_gb _  _ ch_fm _ _  _ ch_db _ _] * 3)
+        .slow(2)
+        .gate(0.72)
+        .vel(0.54)
+    modular_seq (mod_seq_24.vel(0.52))
+    abyss_pad   [<F3 Ab3 C4 G4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 Eb4>:32].gate(0.96).vel(0.58)
+
+    stab_flt.cutoff 1.5khz -> 2.6khz over 6bars
+    pad_flt.cutoff 1.3khz -> 2.2khz over 6bars
+}
+
+#intro_noise_transition 2bars {
+    kick        [ X _ _ _  x _ _ _  X _ _ _  x _ _ _
+                | X _ _ _  x _ _ _  X _ _ _  x _ o _ ].vel(0.84)
+    clap        [ _ _ _ _  x _ _ _  _ _ _ _  x _ _ _
+                | _ _ _ _  X _ _ _  _ _ _ _  X _ _ x ].vel(0.76)
+    tom_rumble (tom_groove.vel(0.72))
+    hat_c       [_ o _ x  _ o _ x  _ o _ x  _ x _ o].vel(0.68)
+    hat_o       [_ _ x _  _ _ X _  _ _ x _  _ _ X _].vel(0.72)
+
+    sub_bass (sub_roll.vel(0.8))
+    mid_bass (mid_roll.vel(0.72))
+    modular_seq (mod_seq_12.vel(0.72))
+    dub_stab ([_ ch_fm _ _  _ ch_gb _ ch_c7] * 2)
+        .slow(2)
+        .gate(0.72)
+        .vel(0.74)
+    abyss_pad   [<Db3 Ab3 C4 F4>:16 <C3 G3 Bb3 E4>:16].gate(0.95).vel(0.6)
+    noise_sweep [F4@0.44 ~ Ab4@0.52 ~  C5@0.6 ~ F5@0.68 ~].slow(4).vel(0.54)
+
+    bass_flt.cutoff 1.6khz -> 2khz over 2bars
+    stab_flt.cutoff 2.6khz -> 2.8khz over 2bars
+    noise_flt.cutoff 1.1khz -> 2khz over 2bars
+}
+
+#modular_acid_build 6bars {
+    kick (kick_groove.vel(0.9))
+    snare       [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                | _ _ _ _  X _ _ _  _ _ _ _  X _ _ o ].vel(0.82)
+    clap        [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                | _ _ _ _  X _ _ _  _ _ _ _  X _ _ x ].vel(0.82)
+    tom_rumble (tom_groove.vel(0.78))
+    perc_fm (perc_groove.vel(0.74))
+    hat_c (hat_c_groove.vel(0.76))
+    hat_o (hat_o_groove.vel(0.82))
+
+    sub_bass (sub_roll.vel(0.86))
+    mid_bass (mid_roll.vel(0.82))
+    acid_303    [ F2 F2 Gb2 C3  _ C3  Gb2 F2   F2  Gb2 C3 F3   _ F3 Gb2 C3
+                | F2 F2 Gb2 C3  _ Db3 C3  Gb2  Ab2 Gb2 F2 Db3  _ C3 Gb2 F2 ].vel(0.84)
+    modular_seq (mod_seq_24.vel(0.8))
+    wt_cyber (wt_seq_1b.vel(0.78))
+    dub_stab ([_ ch_fm _ _  _ _ ch_gb _  _ ch_fm _ _  _ ch_db _ ch_c7] * 3)
+        .slow(2)
+        .gate(0.74)
+        .vel(0.8)
+    abyss_pad   [<F3 Ab3 C4 G4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 Eb4>:32].gate(0.96).vel(0.6)
+    noise_sweep [_ _ F4@0.36 _  _ _ C5@0.42 _  _ _ F4@0.38 _  _ Gb4@0.36 _ C5@0.44].slow(2)
+        .vel(0.44)
+
+    bass_flt.cutoff 2khz -> 2.5khz over 6bars
+    acid_flt.cutoff 1.6khz -> 3.2khz over 6bars
+    stab_flt.cutoff 2.8khz -> 3.4khz over 6bars
+    noise_flt.cutoff 2khz -> 2.4khz over 6bars
+}
+
+#pre_drop_tension_lift 2bars {
+    kick          [ X _ _ _  x _ _ _  X _ _ _  x _ _ _
+                  | X _ _ _  x _ _ _  _ _ _ _  _ _ _ _ ].vel(0.88)
+    snare         [ _ _ _ _  X _ _ o  _ _ _ _  X _ _ o
+                  | _ _ _ _  X _ _ x  _ _ x _  X _ _ _ ].vel(0.88)
+    clap          [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                  | _ _ _ _  X _ _ _  _ _ _ _  _ _ _ o ].vel(0.84)
+    tom_rumble    [ _ _ _ o  _ _ _ x  _ _ _ o  _ _ _ X
+                  | _ _ _ o  _ _ _ x  _ _ _ _  _ _ _ _ ].vel(0.76)
+    perc_fm       [ _ x _ _  _ x _ o  _ x _ _  _ X _ o
+                  | _ x _ _  _ x _ o  _ _ x _  _ _ o _ ].vel(0.74)
+    hat_c (hat_c_groove.vel(0.76))
+    hat_o         [ _ _ x _  _ _ X _  _ _ x _  _ _ X _
+                  | _ _ x _  _ _ X _  _ _ x _  _ _ x _ ].vel(0.82)
+
+    sub_bass      [_ F1 F2 F1  _ F1 Gb1 F2  _ F1 F2 Gb1  _ _ _ _].vel(0.84)
+    mid_bass      [F1 F1 F2 Gb1  F1 F1 C2 Gb1  F1 F1 F2 Ab1  Gb1 F1 _ _].vel(0.82)
+    acid_303      [F2 Gb2 C3 F3  Gb3 F3 C3 Gb2  F2 Gb2 C3 Db3  F3 Gb3 C4 _].vel(0.88)
+    modular_seq (mod_seq_12.vel(0.78))
+    wt_cyber      [_ F4 Gb4 _  C5 _ Gb4 F4  _ Gb4 C5 Db5  F5 Gb5 Ab5 _].vel(0.8)
+    dub_stab      [_ ch_fm _ _  _ _ ch_gb _  _ ch_fm _ _  _ ch_c7 _ _].slow(2).gate(0.74).vel(0.82)
+    reactor_riser [F3@0.54 ~ C4@0.62 ~  Gb4@0.7 ~ F5@0.78 _].slow(4).vel(0.66)
+    noise_sweep   [F4@0.48 ~ Ab4@0.58 ~  C5@0.66 ~ F5@0.74 _].slow(4).vel(0.58)
+
+    bass_flt.cutoff 2.5khz -> 2.7khz over 2bars
+    acid_flt.cutoff 3.2khz -> 3.8khz over 2bars
+    stab_flt.cutoff 3.4khz -> 3.8khz over 2bars
+    riser_flt.cutoff 1.2khz -> 3.8khz over 2bars
+    noise_flt.cutoff 2.4khz -> 3.6khz over 2bars
+}
+
+#warehouse_peak_drop_a 8bars {
+    kick kick_groove
+    snare           [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                    | _ _ _ _  X _ _ _  _ _ _ _  X _ o _ ].vel(0.92)
+    clap            [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                    | _ _ _ _  X _ _ _  _ _ _ _  X _ _ x ].vel(0.9)
+    tom_rumble (tom_groove.vel(0.84))
+    perc_fm (perc_groove.vel(0.8))
+    ride (ride_groove.vel(0.78))
+    hat_c (hat_c_groove.vel(0.8))
+    hat_o (hat_o_groove.vel(0.86))
+
+    sub_bass (sub_roll.vel(0.94))
+    mid_bass (mid_roll.vel(0.9))
+    acid_303        [ F2 F3 Gb2 F2  C3 Gb2 Db3 Db3  F2  Gb2 C3 F3  Gb3 C3 C3  Gb2
+                    | F2 F3 Gb2 F2  C3 Db3 F3  Gb3  Gb3 Gb3 F3 C3  Db3 C3 Gb2 F2  ].vel(0.92)
+    modular_seq (mod_seq_24.vel(0.88))
+    wt_cyber (wt_seq_2b.vel(0.88))
+    dub_stab ([_ ch_fm_hi _ ch_fm  _ _ ch_gb_hi _  _ ch_fm_hi _ _  _ ch_db _ ch_c7_hi] * 4)
+        .slow(2)
+        .gate(0.78)
+        .vel(0.92)
+    industrial_lead [ _ _ F4 Gb4  _ _ _  _    _ _ Ab4 G4  _ _   Gb4 F4
+                    | _ _ F4 Gb4  _ _ C5 Ab4  _ _ Gb4 F4  _ Db4 F4  _  ].vel(0.92)
+    abyss_pad       [<F3 Ab3 C4 G4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 Eb4>:32 <C3 G3 Bb3 E4>:32].gate(0.96)
+        .vel(0.66)
+    noise_sweep     [ F5@0.68 _ F4@0.38 _  _ _ C5@0.44 _  _ _ F4@0.38 _  _ Gb4@0.36 _ C5@0.48
+                    | _       _ F4@0.38 _  _ _ C5@0.44 _  _ _ F4@0.4  _  _ Ab4@0.42 _ Db5@0.52 ].slow(2).vel(0.52)
+
+    bass_flt.cutoff 2.7khz -> 3.1khz over 8bars
+    acid_flt.cutoff 3.8khz -> 4.6khz over 8bars
+    stab_flt.cutoff 3.8khz -> 4.1khz over 8bars
+    pad_flt.cutoff 2.2khz -> 2.7khz over 8bars
+    noise_flt.cutoff 3.6khz -> 2.2khz over 8bars
+}
+
+#warehouse_peak_drop_b 6bars {
+    kick kick_groove
+    clap            [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                    | _ _ _ _  X _ _ _  _ _ _ _  X _ _ x ].vel(0.92)
+    tom_rumble (tom_groove.vel(0.84))
+    hat_c (hat_c_groove.vel(0.8))
+    hat_o (hat_o_groove.vel(0.86))
+    sub_bass (sub_roll.vel(0.94))
+    mid_bass (mid_roll.vel(0.9))
+    acid_303        [ F2 F3 Gb2 F2  C3 Gb2 Db3 Db3  F2  Gb2 C3 F3  Gb3 C3 C3  Gb2
+                    | F2 F3 Gb2 F2  C3 Db3 F3  Gb3  Gb3 Gb3 F3 C3  Db3 C3 Gb2 F2  ].vel(0.92)
+    modular_seq (mod_seq_24.vel(0.88))
+    wt_cyber (wt_seq_2b.vel(0.88))
+    snare           [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ o
+                    | _ _ _ _  X _ _ _  _ _ x _  X _ o _ ].vel(0.93)
+    perc_fm (perc_groove.vel(0.82))
+    ride (ride_groove.vel(0.8))
+    dub_stab ([_ ch_fm _ ch_fm  _ _ ch_gb _  _ ch_fm _ _  _ ch_db _ ch_c7] * 3)
+        .slow(2)
+        .gate(0.76)
+        .vel(0.88)
+    industrial_lead [ _ _ F4->F5 Gb4  _ _ F4  C5  _ _ Db5 C5  _ Gb4 F4     _
+                    | _ _ F4->F5 Gb5  _ _ Ab4 G4  _ _ Gb4 F4  _ Db4 F4->C5 _ ].vel(0.96)
+    abyss_pad       [<F3 Ab3 C4 Ab4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 G4>:32].gate(0.96).vel(0.66)
+    noise_sweep     [_ _ F4@0.4 _  _ _ C5@0.46 _  _ _ F4@0.42 _  _ Gb4@0.4 _ C5@0.5].slow(2)
+        .vel(0.5)
+
+    bass_flt.cutoff 3.1khz -> 3khz over 6bars
+    acid_flt.cutoff 4.6khz -> 3.6khz over 6bars
+    lead_flt.cutoff 3.8khz -> 4.8khz over 6bars
+    stab_flt.cutoff 4.1khz -> 3.6khz over 6bars
+    pad_flt.cutoff 2.7khz -> 2.8khz over 6bars
+    noise_flt.cutoff 2.2khz -> 2.6khz over 6bars
+}
+
+#mid_track_noise_transition 2bars {
+    kick            [ X _ _ _  x _ _ _  X _ _ _  x _ _ _
+                    | X _ _ _  x _ _ _  X _ _ _  x _ o _ ].vel(0.9)
+    clap            [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                    | _ _ _ _  X _ _ _  _ _ _ _  X _ _ x ].vel(0.84)
+    tom_rumble      [ _ _ _ o  _ _ x _  _ o _ x  _ _ X _
+                    | _ _ _ o  _ _ x _  _ o _ x  _ _ X _ ].vel(0.78)
+    perc_fm         [_ _ x _  _ o _ _  o _ x _  _ x _ _].vel(0.76)
+    hat_c           [_ o _ x  _ o _ x  _ o _ x  _ x _ o].vel(0.76)
+    hat_o           [_ _ x _  _ _ X _  _ _ x _  _ _ X _].vel(0.82)
+
+    sub_bass (sub_roll.vel(0.84))
+    mid_bass (mid_roll.vel(0.82))
+    acid_303        [Ab3 Gb3 F3 C3  Db3 C3 Gb2 F2  F2 Gb2 C3 Db3  F3 Gb3 C4 C4].vel(0.84)
+    modular_seq (mod_seq_12.vel(0.78))
+    wt_cyber (wt_seq_1b.vel(0.78))
+    industrial_lead [_ _ F4 Gb4  _ _ Ab4 G4  _ _ Gb4 F4  _ Db4 F4 _].vel(0.78)
+    noise_sweep     [F4@0.46 ~ Ab4@0.54 ~  C5@0.62 ~ F5@0.7 ~].slow(4).vel(0.56)
+    reactor_riser   [F3@0.48 ~ C4@0.58 ~  Gb4@0.66 ~ C5@0.74 ~].slow(4).vel(0.62)
+
+    bass_flt.cutoff 3khz -> 1.5khz over 2bars
+    acid_flt.cutoff 3.6khz -> 1.8khz over 2bars
+    stab_flt.cutoff 3.6khz -> 2khz over 2bars
+    lead_flt.cutoff 4.8khz -> 2.4khz over 2bars
+    pad_flt.cutoff 2.8khz -> 1.8khz over 2bars
+    noise_flt.cutoff 2.6khz -> 1.4khz over 2bars
+    riser_flt.cutoff 3.8khz -> 1.8khz over 2bars
+}
+
+#filtered_tension_groove 4bars {
+    tom_rumble (tom_groove_soft.vel(0.68))
+    perc_fm (perc_groove.vel(0.68))
+    hat_c (hat_c_groove.vel(0.66))
+    hat_o (hat_o_groove.vel(0.54))
+
+    sub_bass    [_ F1 _ F1  _ F1 _ Gb1  _ F1 _ F1  _ Gb1 _ F1].vel(0.48)
+    acid_303    [ F2 Gb2 C3 F3  _   Gb3 F3 C3  Db3 C3 Gb2 F2  _  C3  Db3 F3
+                | F2 Gb2 C3 F3  Gb3 Gb3 F3 C3  Db3 C3 Gb2 F2  C3 Db3 F3  Gb3 ].vel(0.56)
+    modular_seq (mod_seq_24.vel(0.54))
+    wt_cyber (wt_seq_1b.vel(0.54))
+    dub_stab ([_ ch_fm _ _  _ _ ch_db _  _ ch_gb _ _  _ ch_c7 _ _] * 2)
+        .slow(2)
+        .gate(0.74)
+        .vel(0.54)
+    abyss_pad   [<F3 Ab3 C4 G4>:32 <Gb3 Bb3 Db4 F4>:32].gate(0.96).vel(0.62)
+    noise_sweep [F4@0.36 _ F4@0.32 _  Gb4@0.4 _ Gb4@0.36 _
+                 Ab4@0.44 _ Ab4@0.4 _  C5@0.5 _ C5@0.46 _].slow(4).vel(0.46)
+
+    bass_flt.cutoff 1.5khz -> 2.2khz over 4bars
+    acid_flt.cutoff 1.8khz -> 3.2khz over 4bars
+    stab_flt.cutoff 2khz -> 3.2khz over 4bars
+    lead_flt.cutoff 2.4khz -> 3.4khz over 4bars
+    pad_flt.cutoff 1.8khz -> 2.4khz over 4bars
+    noise_flt.cutoff 1.4khz -> 2.4khz over 4bars
+}
+
+#buildup_stage_1_acid_surge 2bars {
+    kick (kick_groove.vel(0.88))
+    clap            [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                    | _ _ _ _  X _ _ _  _ _ _ _  X _ _ x ].vel(0.84)
+    tom_rumble (tom_groove_soft.vel(0.76))
+    perc_fm (perc_groove.vel(0.76))
+    ride (ride_groove.vel(0.74))
+    hat_c (hat_c_groove.vel(0.76))
+    hat_o (hat_o_groove.vel(0.82))
+
+    sub_bass (sub_roll.vel(0.82))
+    mid_bass (mid_roll.vel(0.82))
+    acid_303        [F2 Gb2 C3 F3  Gb3 F3 C3 Gb2  F2 Gb2 C3 Db3  F3 Gb3 Ab3 C4].vel(0.86)
+    modular_seq (mod_seq_12.vel(0.8))
+    wt_cyber (wt_seq_1b.vel(0.8))
+    dub_stab        [_ ch_fm _ _  _ _ ch_gb _  _ ch_fm _ _  _ ch_db _ ch_c7].slow(2)
+        .gate(0.74)
+        .vel(0.82)
+    industrial_lead [_ _ F4 Gb4  _ _ Ab4 G4  _ _ Gb4 F4  _ Db4 F4 _].vel(0.82)
+    reactor_riser   [F3@0.52 ~ Ab3@0.6 ~  C4@0.66 ~ Gb4@0.72 ~].slow(4).vel(0.64)
+    noise_sweep     [Ab4@0.52 ~ C5@0.6 ~  Db5@0.66 ~ F5@0.72 ~].slow(4).vel(0.58)
+
+    bass_flt.cutoff 2.2khz -> 2.6khz over 2bars
+    acid_flt.cutoff 3.2khz -> 3.8khz over 2bars
+    stab_flt.cutoff 3.2khz -> 3.6khz over 2bars
+    lead_flt.cutoff 3.4khz -> 4khz over 2bars
+    riser_flt.cutoff 1.8khz -> 3.2khz over 2bars
+    noise_flt.cutoff 2.4khz -> 3.2khz over 2bars
+}
+
+#buildup_stage_2_filter_vortex 2bars {
+    kick            [ X _ _ _  x _ _ _  X _ _ _  x _ _ _
+                    | X _ _ _  x _ _ _  _ _ _ _  _ _ _ _ ].vel(0.9)
+    snare           [ _ _ _ _  X _ _ o  _ _ _ _  X _ _ x
+                    | _ _ _ _  X _ _ x  _ _ x _  X _ _ _ ].vel(0.9)
+    clap            [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                    | _ _ _ _  X _ _ _  _ _ _ _  _ _ _ o ].vel(0.86)
+    tom_rumble      [ _ _ _ o  _ _ _ x  _ _ _ o  _ _ _ x
+                    | _ _ _ o  _ _ _ x  _ _ _ _  _ _ _ _ ].vel(0.76)
+    perc_fm         [ _ x _ _  _ x _ o  _ x _ _  _ X _ o
+                    | _ x _ _  _ x _ o  _ _ x _  _ _ o _ ].vel(0.76)
+    ride            [ x _ _ _  x _ _ _  x _ _ _  x _ _ _
+                    | x _ _ _  x _ _ _  x _ _ _  _ _ _ _ ].vel(0.76)
+    hat_c (hat_c_groove.vel(0.78))
+    hat_o           [ _ _ x _  _ _ X _  _ _ x _  _ _ X _
+                    | _ _ x _  _ _ X _  _ _ x _  _ _ x _ ].vel(0.84)
+
+    sub_bass        [_ F1 F2 F1  _ F1 Gb1 F2  _ F1 F2 Gb1  _ _ _ _].vel(0.84)
+    mid_bass        [F1 F1 F2 Gb1  F1 F1 C2 Gb1  F1 F1 F2 Ab1  Gb1 F1 _ _].vel(0.82)
+    acid_303        [C4 Ab3 Gb3 F3  Db3 C3 Gb2 F2  F2 Gb2 C3 F3  Gb3 Ab3 F4 _].vel(0.9)
+    modular_seq (mod_seq_12.vel(0.82))
+    wt_cyber        [_ C5 _ F5  _ Ab5 _ C6  _ C5 _ F5  _ Ab5 C6 _].vel(0.82)
+    dub_stab        [_ ch_fm _ _  _ _ ch_gb _  _ ch_fm _ _  _ ch_c7 _ _].slow(2)
+        .gate(0.74)
+        .vel(0.84)
+    industrial_lead [_ _ F4 Gb4  _ _ Ab4 C5  _ _ Gb4 Ab4  C5 Db5 F5 _].vel(0.86)
+    reactor_riser   [Gb4@0.6 ~ Ab4@0.66 ~  C5@0.72 ~ F5@0.8 _].slow(4).vel(0.68)
+    noise_sweep     [C5@0.58 ~ Db5@0.64 ~  F5@0.7 ~ Ab5@0.76 _].slow(4).vel(0.6)
+
+    bass_flt.cutoff 2.6khz -> 2.9khz over 2bars
+    acid_flt.cutoff 3.8khz -> 4.6khz over 2bars
+    stab_flt.cutoff 3.6khz -> 4khz over 2bars
+    lead_flt.cutoff 4khz -> 4.6khz over 2bars
+    riser_flt.cutoff 3.2khz -> 4.2khz over 2bars
+    noise_flt.cutoff 3.2khz -> 4khz over 2bars
+}
+
+#maximum_overdrive_drop_a 8bars {
+    kick kick_groove
+    snare           [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ o
+                    | _ _ _ _  X _ _ _  _ _ x _  X _ o _ ].vel(0.94)
+    clap            [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                    | _ _ _ _  X _ _ _  _ _ _ _  X _ _ x ].vel(0.93)
+    tom_rumble (tom_groove.vel(0.86))
+    perc_fm (perc_groove.vel(0.84))
+    ride (ride_groove.vel(0.82))
+    hat_c (hat_c_groove.vel(0.82))
+    hat_o (hat_o_groove.vel(0.88))
+
+    sub_bass (sub_roll.vel(0.96))
+    mid_bass (mid_roll.vel(0.92))
+    acid_303        [ F2 F3 Gb3 F3  C3 Gb2 Db3 Db3  F2  Gb2 C3 F3   Gb3 Ab3 Gb3 Gb3
+                    | F2 F3 Gb3 F3  C3 Db3 F3  Gb3  Ab3 Gb3 F3 Db3  C3  Gb2 F2  C3  ].vel(0.94)
+    modular_seq (mod_seq_24.vel(0.9))
+    wt_cyber (wt_seq_2b.vel(0.9))
+    dub_stab ([_ ch_fm _ ch_fm  _ _ ch_gb _  _ ch_fm _ _  _ ch_db _ ch_c7] * 4)
+        .slow(2)
+        .gate(0.76)
+        .vel(0.9)
+    industrial_lead [ _ _ F4->F5 Gb4  _ _ F4  C5  _ _ Db5 C5  _ Gb4 F4     _
+                    | _ _ F4->F5 Gb5  _ _ Ab4 G4  _ _ Gb4 F4  _ Db4 F4->C5 _ ].vel(0.96)
+    abyss_pad       [<F3 Ab3 C4 G4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 Eb4>:32 <C3 G3 Bb3 E4>:32].gate(0.96)
+        .vel(0.66)
+    noise_sweep     [ F5@0.72 _ F4@0.4 _  _ _ C5@0.48 _  _ _ F4@0.4  _  _ Gb4@0.38 _ C5@0.52
+                    | _       _ F4@0.4 _  _ _ C5@0.48 _  _ _ F4@0.42 _  _ Ab4@0.44 _ Db5@0.56 ].slow(2).vel(0.56)
+
+    bass_flt.cutoff 2.9khz -> 3.2khz over 8bars
+    acid_flt.cutoff 4.6khz -> 3.8khz over 8bars
+    lead_flt.cutoff 4.6khz -> 5khz over 8bars
+    stab_flt.cutoff 4khz -> 4.2khz over 8bars
+    pad_flt.cutoff 2.4khz -> 2.8khz over 8bars
+    noise_flt.cutoff 4khz -> 2.2khz over 8bars
+}
+
+#maximum_overdrive_drop_b 6bars {
+    hat_c (hat_c_groove.vel(0.82))
+    hat_o (hat_o_groove.vel(0.88))
+    sub_bass (sub_roll.vel(0.96))
+    mid_bass (mid_roll.vel(0.92))
+    modular_seq (mod_seq_24.vel(0.9))
+    wt_cyber (wt_seq_2b.vel(0.9))
+    kick            [ X _ _ _  x _ _ _  X _ _ _  x _ _ o
+                    | X _ _ _  x _ o _  X _ _ _  x _ _ x ]
+    snare           [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ x
+                    | _ _ _ _  X _ _ _  _ _ x _  X _ o _ ].vel(0.94)
+    clap            [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                    | _ _ _ _  X _ _ _  _ _ x _  X _ _ x ].vel(0.93)
+    tom_rumble      [ _ _ _ o  _ _ x _  _ o _ x  _ _ X _
+                    | _ _ _ o  _ _ x _  o _ x _  x _ X _ ].vel(0.86)
+    perc_fm         [ _ _ x _  _ o _ _  o _ x _  _ x _ _
+                    | _ _ x _  o _ _ _  o _ x _  _ x _ _ ].vel(0.84)
+    ride (ride_groove.vel(0.84))
+
+    acid_303        [ F2  F3  Gb3 F3   C3 Db3 C4 Gb3  F2 Gb2 C3  F3   Gb3 Ab3 F4  C4
+                    | Ab3 Gb3 F3  Db3  C3 Gb2 F2 C3   F2 F3  Gb3 Ab3  Gb3 F3  Db3 C3 ].vel(0.96)
+    dub_stab ([_ ch_fm _ ch_fm  _ _ ch_gb _  _ ch_fm _ ch_db  _ ch_db _ ch_c7] * 3)
+        .slow(2)
+        .gate(0.76)
+        .vel(0.92)
+    industrial_lead [ _ _ F4->F5 Gb5  _ _ Ab5 G5   _ _ Gb5 F5  _ Db5 F5     _
+                    | _ _ F4->F5 Gb5  _ _ C5  Ab5  _ _ Gb5 F5  _ Db5 C5->F5 _ ].vel(0.96)
+    noise_sweep     [_ _ F4@0.44 _  _ _ C5@0.5 _  _ _ Gb4@0.46 _  _ Ab4@0.48 _ F5@0.58].slow(2)
+        .vel(0.54)
+    abyss_pad       [<F3 Ab3 C4 Ab4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 G4>:32].gate(0.96).vel(0.68)
+
+    bass_flt.cutoff 3.2khz -> 3.4khz over 6bars
+    acid_flt.cutoff 3.8khz -> 4.2khz over 6bars
+    lead_flt.cutoff 5khz -> 5.2khz over 6bars
+    stab_flt.cutoff 4.2khz -> 4khz over 6bars
+    pad_flt.cutoff 2.8khz -> 3khz over 6bars
+    noise_flt.cutoff 2.2khz -> 2.8khz over 6bars
+}
+
+#outro_noise_transition 2bars {
+    kick        [ X _ _ _  x _ _ _  X _ _ _  x _ _ _
+                | X _ _ _  x _ _ _  X _ _ _  x _ o _ ].vel(0.9)
+    clap        [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                | _ _ _ _  X _ _ _  _ _ _ _  X _ _ x ].vel(0.84)
+    tom_rumble  [ _ _ _ o  _ _ x _  _ o _ x  _ _ X _
+                | _ _ _ o  _ _ x _  _ o _ x  _ _ X _ ].vel(0.78)
+    perc_fm     [_ _ x _  _ o _ _  o _ x _  _ x _ _].vel(0.76)
+    hat_c       [_ o _ x  _ o _ x  _ o _ x  _ x _ o].vel(0.76)
+    hat_o       [_ _ x _  _ _ X _  _ _ x _  _ _ X _].vel(0.82)
+
+    sub_bass (sub_roll.vel(0.82))
+    mid_bass (mid_roll.vel(0.8))
+    acid_303    [C4 Ab3 Gb3 F3  Db3 C3 Gb2 F2  F2 Gb2 C3 Db3  F3 Gb3 F3 C3].vel(0.82)
+    modular_seq (mod_seq_12.vel(0.76))
+    noise_sweep [F4@0.46 ~ Ab4@0.54 ~  C5@0.62 ~ F5@0.7 ~].slow(4).vel(0.54)
+
+    bass_flt.cutoff 3.4khz -> 2.2khz over 2bars
+    acid_flt.cutoff 4.2khz -> 2.4khz over 2bars
+    stab_flt.cutoff 4khz -> 3khz over 2bars
+    pad_flt.cutoff 3khz -> 2.4khz over 2bars
+    noise_flt.cutoff 2.8khz -> 3.2khz over 2bars
+}
+
+#dub_warehouse_outro 8bars {
+    kick (kick_groove.vel(0.84))
+    clap        [ _ _ _ _  x _ _ _  _ _ _ _  x _ _ _
+                | _ _ _ _  x _ _ o  _ _ _ _  x _ _ _ ].vel(0.74)
+    tom_rumble (tom_groove_soft.vel(0.72))
+    perc_fm     [_ _ o _  _ o _ _  _ _ o _  _ o _ _].vel(0.68)
+    hat_c       [ _ o _ x  _ o _ x  _ o _ x  _ o _ x
+                | _ o _ x  _ o _ x  _ o _ x  _ x _ o ].vel(0.66)
+    hat_o       [ _ _ x _  _ _ x _  _ _ x _  _ _ x _
+                | _ _ x _  _ _ x _  _ _ x _  _ _ x _ ].vel(0.72)
+
+    sub_bass (sub_roll.vel(0.8))
+    mid_bass (mid_roll.vel(0.74))
+    acid_303    [F2 F2 Gb2 C3  _ C3 Gb2 F2  F2 Gb2 C3 Db3  _ C3 Gb2 F2].vel(0.72)
+    modular_seq [F2 _ C3 Gb2  _ F2 C3 _  Gb2 F2 _ Db3].vel(0.7)
+    dub_stab ([_ ch_fm _ _  _ _ ch_gb _  _ ch_fm _ _  _ ch_db _ _] * 4)
+        .slow(2)
+        .gate(0.72)
+        .vel(0.72)
+    noise_sweep [ F5@0.58 _ F4@0.32 _  _ _ C5@0.36 _  _ _ F4@0.3  _  _ _ Gb4@0.28 _
+                | _       _ F4@0.26 _  _ _ C5@0.24 _  _ _ F4@0.22 _  _ _ _        _ ].slow(2).vel(0.44)
+    abyss_pad   [<F3 Ab3 C4 G4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 F4>:32 <F3 Ab3 C4 F4>:32].gate(0.96)
+        .vel(0.6)
+
+    bass_flt.cutoff 2.2khz -> 850hz over 8bars
+    acid_flt.cutoff 2.4khz -> 950hz over 8bars
+    stab_flt.cutoff 3khz -> 1.1khz over 8bars
+    noise_flt.cutoff 3.2khz -> 850hz over 8bars
+    pad_flt.cutoff 2.4khz -> 1.1khz over 8bars
+}

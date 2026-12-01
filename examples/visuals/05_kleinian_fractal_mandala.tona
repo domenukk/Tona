@@ -1,0 +1,92 @@
+// 05 — Kaleidoscopic Kleinian Fractal Cathedral (#fractal_mandala)
+// Dihedral N-fold kaleidoscopic 3D Kleinian orbital-trap fractal modulated by spectral centroid, sub-bass & LFO.
+
+use "stdlib/instruments/pads.tona"
+
+bpm: 126
+root: D2
+scale: #phrygian
+
+kick = Drum(
+    #kick,
+    punch: 0.68,
+    decay: 215ms,
+    gain: 0.6,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+snare = Drum(
+    #snare,
+    decay: 185ms,
+    gain: 0.44,
+    analog_drift: 0.14,
+)
+    .lpf(15.6khz)
+hat = Drum(
+    #hat_closed,
+    decay: 65ms,
+    gain: 0.36,
+    analog_drift: 0.14,
+)
+    .eq(high_freq: 10khz, high: 2.5db)
+    .lpf(16.2khz)
+bass = PolySynth(
+    waveform: #saw,
+    cutoff: 210hz,
+    res: 0.22,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .lpf(210hz)
+arp = PolySynth(
+    waveform: #vibes,
+    cutoff: 6.2khz,
+    res: 0.22,
+    unison: 0.65,
+    detune: 0.16,
+    spread: 0.76,
+    attack: 12ms,
+    sustain: 0.75,
+    release: 360ms,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.45hz, depth: 0.5, mix: 0.44)
+    .widen(1.62)
+pad = WarmPad(voices: 8, cutoff: 4.6khz, gain: 0.72)
+    .hpf(320hz)
+    .chorus(rate: 0.38hz, depth: 0.55, mix: 0.48)
+    .widen(1.68)
+rot_lfo = Lfo(shape: #sine, rate: 0.08hz, depth: 0.25)
+
+scene = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #fractal_mandala,
+    bloom: 0.85,
+    kaleidoscope: 12,
+    reactivity: 1.15,
+    zoom: 1.05,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+rot_lfo -> scene.rotation
+
+#fractal_cathedral 8bars {
+    kick  [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat   [x _ x _  x _ x _  x _ x _  x _ x x]
+    bass  [D1 D2 Eb2 D2  F1 F2 Eb2 C2  D1 D2 A1 Bb1  C2 Bb1 A1 G1]
+    pad   [<D4 F4 A4 Eb5>:1bar <Eb4 G4 Bb4 D5>:1bar <F3 A3 C4 Eb4>:1bar <G3 Bb3 D4 F4>:1bar]
+    arp   [D4 Eb4 A4 D5  F5 Eb5 A4 F4  Eb4 G4 Bb4 Eb5  D5 Bb4 G4 Eb4]
+}
+
+kick
+snare
+hat
+bass
+arp
+pad

@@ -1,0 +1,316 @@
+[package]
+name = "tonarack"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+default-run = "tonarack_bin"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository.workspace = true
+description = "Visual modular synthesizer and VST3/CLAP plugin built on Bevy and tonband."
+build = "build.rs"
+# Git dependencies (clack, baseview, nih-plug) and vendored workspace patches prevent publishing to crates.io.
+publish = false
+
+[lints]
+workspace = true
+
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+audio_engine = { package = "tonband", version = "0.1.0", path = "../tonband", default-features = false, features = [
+  "bevy",
+] }
+vut = { version = "0.2.0", path = "../vut", default-features = false, features = [
+  "std",
+  "bevy_ui",
+] }
+vut-audio = { version = "0.2.0", path = "../vut-audio", default-features = false, features = [
+  "std",
+] }
+tonarack-common = { version = "0.1.0", path = "../tonarack-common" }
+# Bevy 0.20.1 base features.
+bevy = { version = "0.20.1", default-features = false, features = [
+  "png",
+  "bevy_ui",
+  "bevy_render",
+  "bevy_core_pipeline",
+  "bevy_sprite",
+  "bevy_text",
+  "bevy_winit",
+  "bevy_picking",
+  "ui_picking",
+  "bevy_sprite_render",
+  "bevy_ui_render",
+  "bevy_state",
+  "bevy_log",
+  "webgl2",
+  "web",
+] }
+bevy_render = { version = "0.20.1", features = ["webgl"] }
+wgpu = { version = "30.0.2", features = ["webgl"] }
+bevy_mesh = "0.20.1"
+bevy_sprite_render = "0.20.1"
+dhat = { version = "0.3.3", optional = true }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = { version = "1.0", features = ["raw_value"] }
+md-tmpl = "0.10"
+wgsl-tmpl = { workspace = true }
+
+futures-lite = "2.6"
+midly = "0.5"
+cpal = "0.18"
+uuid = { version = "1.29", features = [
+  "v4",
+  "fast-rng",
+  "macro-diagnostics",
+  "serde",
+] }
+crossbeam-channel = "0.5"
+spectrum-analyzer = "2.0"
+serde_anymap = { version = "0.16", features = [
+  "serdeany_autoreg",
+  "stable_anymap",
+] }
+typetag = "0.2"
+rtrb = "0.4"
+crossbeam-queue = "0.3.14"
+wide = "1.7.1"
+rayon = "1.12"
+instant = { version = "0.1.13", features = ["wasm-bindgen"] }
+fast_rands = "0.16.1"
+winit = "0.30.13"
+
+symphonia = { version = "0.6.1", default-features = false, features = [
+  "mp3",
+  "wav",
+] }
+bevy_picking = "0.20.1"
+
+
+[features]
+all_nodes = ["audio_engine/all_modules"]
+default = ["full"]
+# `wasm-plugins` (the WasmDsp node — user-defined DSP via WebAssembly) is part of
+# `full`. It is safe on the web build because `wasmtime` is declared only for
+# native targets (see the `cfg(not(target_arch = "wasm32"))` dependency tables in
+# this crate and in audio_engine) and the WasmDsp module is compiled only on
+# native targets. On wasm32 the feature resolves to a no-op, so `default`/`full`
+# still build for `wasm32-unknown-unknown`.
+full = ["std", "webcam", "python", "nih-plug", "wasm-plugins"]
+lite = ["std"]
+jack = ["cpal/jack"]
+asio = ["cpal/asio"]
+std = [
+  "all_nodes",
+  "audio_engine/std",
+  "audio_engine/all_modules",
+  "audio_engine/fundsp-drums",
+  "audio_engine/logging",
+  "audio_engine/super-nodes",
+  "audio_engine/serde-typetag",
+  "audio_engine/symphonia",
+  "audio_engine/ogg",
+  "audio_engine/module-docs",
+  "super-nodes",
+  "vut/std",
+  "vut/throttler",
+]
+flm = ["audio_engine/flm"]
+super-nodes = []
+tracy = ["bevy/trace_tracy"]
+dhat-heap = ["dep:dhat"]
+visual_tests = []
+vst3 = ["audio_engine/vst3"]
+tract-onnx = ["audio_engine/tract-onnx"]
+video = ["vut-audio/video"]
+webcam = []
+wasm-plugins = ["dep:wasmtime", "audio_engine/wasmtime"]
+python = ["dep:pyo3"]
+nih-plug = ["dep:nih_plug"]
+
+[target.'cfg(all(not(target_arch = "wasm32"), not(miri)))'.dependencies]
+bevy = { version = "0.20.1", features = [] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = [
+  "jpeg",
+  "bevy_ui_widgets",
+  "bevy_pbr",
+  "bevy_gizmos",
+] }
+bevy_utils = { version = "0.20.1", features = ["debug"] }
+image = { version = "0.25", default-features = false, features = [
+  "png",
+  "jpeg",
+] }
+audio_engine = { package = "tonband", version = "0.1.0", path = "../tonband", default-features = false }
+thread-priority = "3.1.1"
+
+[target.'cfg(target_os = "android")'.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = [
+  "android-native-activity",
+] }
+cpal = { version = "0.18", features = ["realtime"] }
+jni = "0.22"
+ndk-context = "0.1"
+
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android")))'.dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["webgpu"] }
+vut = { version = "0.2.0", path = "../vut", default-features = false, features = [
+  "desktop",
+] }
+vut-audio = { version = "0.2.0", path = "../vut-audio", default-features = false, features = [
+  "desktop",
+] }
+clap-sys = "0.5"
+clack-plugin = { git = "https://github.com/prokopyl/clack.git", rev = "36602d61bb192e2779a68fddf985e7664f161fb1" }
+clack-extensions = { git = "https://github.com/prokopyl/clack.git", rev = "36602d61bb192e2779a68fddf985e7664f161fb1", features = [
+  "clack-host",
+  "clack-plugin",
+  "audio-ports",
+  "note-ports",
+  "gui",
+  "log",
+  "params",
+  "timer",
+  "state",
+] }
+baseview = { git = "https://github.com/RustAudio/baseview.git", rev = "4a274e35285367e3f2ab92d233176ff08b4a4fe6" }
+raw-window-handle = "0.6"
+raw-window-handle-05 = { package = "raw-window-handle", version = "0.5" }
+audio_engine = { package = "tonband", version = "0.1.0", path = "../tonband", default-features = false, features = [
+  "vst3",
+] }
+wasmtime = { version = "51.0.0", optional = true }
+pyo3 = { version = "0.30", features = ["auto-initialize"], optional = true }
+rfd = "0.18.0"
+midir = "0.11"
+clack-host-node = { version = "0.1.0", path = "../clack-host-node" }
+clack-host = { git = "https://github.com/prokopyl/clack.git", rev = "36602d61bb192e2779a68fddf985e7664f161fb1", default-features = false, features = [
+  "libloading",
+] }
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "f36931f7af4646065488a9845d8f8c2f95252c23", optional = true }
+ctrlc = "3.5.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+muda = "0.21.2"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+console_error_panic_hook = "0.1"
+web-sys = { version = "0.3", features = [
+  "console",
+  "Window",
+  "Storage",
+  "Navigator",
+  "MidiAccess",
+  "MidiInput",
+  "MidiInputMap",
+  "MidiMessageEvent",
+  "MidiOptions",
+  "MidiPort",
+  "MidiPortType",
+  "MidiConnectionEvent",
+  "HtmlInputElement",
+  "FileReader",
+  "File",
+  "FileList",
+  "Document",
+  "Element",
+  "HtmlElement",
+  "Response",
+  "Blob",
+  "BlobPropertyBag",
+  "Url",
+  "AudioContext",
+  "AudioContextOptions",
+  "AudioContextLatencyCategory",
+  "AudioDestinationNode",
+  "AudioNode",
+  "AudioWorklet",
+  "AudioWorkletNode",
+  "AudioWorkletNodeOptions",
+  "BaseAudioContext",
+  "Worklet",
+] }
+bevy = { version = "0.20.1", default-features = false, features = ["webgl2"] }
+bevy_render = { version = "0.20.1", features = ["webgl"] }
+cpal = { version = "0.18", features = ["wasm-bindgen"] }
+wasm-bindgen-rayon = { version = "1.3.0", features = ["no-bundler"] }
+wasm-bindgen = "0.2"
+getrandom = { version = "0.4", features = ["wasm_js"] }
+uuid = { version = "1.29", features = ["js"] }
+js-sys = "0.3"
+wasm-bindgen-futures = "0.4"
+
+
+# Profiles and workspace metadata moved to the root workspace
+
+[[test]]
+name = "repro_cable_snapping"
+harness = false
+
+[[test]]
+name = "midi_init_test"
+harness = true
+
+[[test]]
+name = "sampler_ui_structure_test"
+harness = true
+
+
+# Workspace configuration removed as it is now part of the root workspace
+
+[dev-dependencies]
+vut = { version = "0.2.0", path = "../vut", default-features = false, features = [
+  "test-harness",
+] }
+num-traits = "0.2.19"
+serde_path_to_error = "0.1.20"
+once_cell = "1.21.4"
+tempfile = "3.27.0"
+
+[build-dependencies]
+wgsl-tmpl = { workspace = true }
+
+[[test]]
+name = "pan_background_test"
+harness = false
+
+[[test]]
+name = "preset_framing_test"
+harness = false
+
+[[test]]
+name = "preset_validation_test"
+harness = true
+
+[[test]]
+name = "documentation_integrity_test"
+harness = true
+
+[[test]]
+name = "preset_integration_test"
+harness = true
+
+[[bin]]
+name = "generate_new_presets"
+path = "src/bin/generate_new_presets.rs"
+required-features = ["all_nodes"]
+
+[[bin]]
+name = "generate_showcase"
+path = "src/bin/generate_showcase.rs"
+required-features = ["all_nodes"]
+
+[[bin]]
+name = "profile_audio"
+path = "src/bin/profile_audio.rs"
+required-features = ["all_nodes"]
+
+[[bin]]
+name = "simulator"
+path = "src/bin/simulator.rs"
+required-features = ["all_nodes"]

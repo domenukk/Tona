@@ -1,0 +1,128 @@
+// 14 — Cyber-Noir Neo-Tokyo Skyline & Rain-Slicked Street Reflections (#cyber_city_rain)
+// Parallax skyscraper skyline with 64-bin FFT window equalizer illumination, sweeping searchlights,
+// neon rain streaks, and wet asphalt mirror reflections synced to chill Blade-Runner synth pads.
+
+use "stdlib/instruments/pads.tona"
+
+bpm: 90
+root: C#2
+scale: #minor
+
+kick = Drum(
+    #kick,
+    punch: 0.7,
+    decay: 230ms,
+    gain: 0.62,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+snare = Drum(
+    #snare,
+    decay: 200ms,
+    tone: 0.55,
+    gain: 0.46,
+    analog_drift: 0.14,
+)
+    .lpf(15.6khz)
+hat = Drum(
+    #hat_closed,
+    decay: 62ms,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+    .eq(high_freq: 10khz, high: 2.5db)
+    .lpf(16.2khz)
+bass = PolySynth(
+    waveform: #saw,
+    cutoff: 210hz,
+    res: 0.22,
+    unison: 0.55,
+    detune: 0.12,
+    attack: 16ms,
+    release: 280ms,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .lpf(210hz)
+pad = WarmPad(voices: 8, cutoff: 4.4khz, gain: 0.68)
+    .hpf(320hz)
+    .chorus(rate: 0.35hz, depth: 0.55, mix: 0.48)
+    .widen(1.68)
+keys = PolySynth(
+    waveform: #vibes,
+    cutoff: 6.2khz,
+    res: 0.2,
+    unison: 0.65,
+    detune: 0.14,
+    spread: 0.74,
+    attack: 12ms,
+    sustain: 0.6,
+    release: 520ms,
+    gain: 0.54,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.42hz, depth: 0.48, mix: 0.42)
+    .widen(1.58)
+lead = PolySynth(
+    waveform: #synthwave_lead,
+    cutoff: 5.8khz,
+    res: 0.22,
+    unison: 0.76,
+    detune: 0.15,
+    spread: 0.78,
+    attack: 20ms,
+    sustain: 0.88,
+    release: 460ms,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.48hz, depth: 0.5, mix: 0.44)
+    .widen(1.62)
+
+env = EnvelopeFollower(attack: 14ms, release: 190ms)
+
+scene = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #cyber_city_rain,
+    spectrum: #off,
+    scope: #off,
+    theme: #auto,
+    bloom: 0.82,
+    reactivity: 1.08,
+    camera_shake: 0,
+    aberration: 0.18,
+    vignette: 0.48,
+    contrast: 1.08,
+    speed: 0.8,
+)
+
+kick > env
+
+kick  > out
+snare > out
+hat   > out
+bass  > out
+pad   > out
+keys  > out
+lead  > out
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+env  -> scene.bloom_intensity
+
+#neon_metropolis 8bars {
+    kick  [X _ _ _  _ _ X _  X _ _ _  _ _ X _]
+    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat   [x _ x _  x _ x _  x _ x _  x _ x _]
+    bass  [C#1:1beat C#2:1beat G#1:1beat C#2:1beat  A1:1beat E2:1beat F#1:1beat G#1:1beat]
+    pad   [<C#3 E3 G#3 B3>:1bar  <A2 C#3 E3 G#3>:1bar  <F#2 A2 C#3 E3>:1bar  <G#2 B2 D#3 F#3>:1bar]
+    keys  [ G#4 E4  C#4 E4   G#4 E4  C#4 E4   G#4 E4  C#4 E4   G#4 E4  C#4 E4
+          | E4  C#4 A3  C#4  E4  C#4 A3  C#4  E4  C#4 A3  C#4  E4  C#4 A3  C#4
+          | C#4 A3  F#3 A3   C#4 A3  F#3 A3   C#4 A3  F#3 A3   C#4 A3  F#3 A3
+          | D#4 B3  G#3 B3   D#4 B3  G#3 B3   D#4 B3  G#3 B3   D#4 B3  G#3 B3  ]
+    lead  [G#4:1beat C#5:1beat E5:1beat D#5:1beat  C#5:1beat B4:1beat A4:1beat G#4:1beat]
+}

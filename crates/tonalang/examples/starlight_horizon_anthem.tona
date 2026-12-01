@@ -1,0 +1,915 @@
+// Starlight Horizon — Progressive Festival House Anthem, 128 BPM, F# minor
+// Soaring supersaw & transient lead hooks, grand piano horizon stabs, rolling F#m-D-A-E
+// festival bassline, stadium snare builds, and symphonic breakdown.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 128
+root: F#1
+scale: #minor
+swing: 0
+
+// =========================================================================
+// 5. MUSICAL SEQUENCES & MOTIF PATTERNS (F#m - D - A - E)
+// =========================================================================
+kick_sub_4x4    = [F#1@1 _ _ _  F#1@1 _ _ _  F#1@1 _ _ _  F#1@1 _ _ _]
+kick_4x4        = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+kick_8ths       = [X _ x@0.85 _  X _ x@0.85 _  X _ x@0.85 _  X _ x@0.85 _]
+clap_2_4        = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+pre_clap_groove = [_ _ _ o@0.52  _ _ _ _  _ _ _ o@0.52  _ _ _ _]
+snare_backbeat  = [_ _ _ _  X@0.95 _ _ _  _ _ _ _  X@0.95 _ _ _]
+snare_8ths      = [_ _ x@0.65 _  x@0.85 _ x@0.7 _  _ _ x@0.65 _  x@0.85 _ x@0.75 _]
+hat_16ths       = [x@0.75 _ X@0.9 _  x@0.75 _ X@0.9 _  x@0.75 _ X@0.9 _  x@0.75 _ X@0.9 _]
+offbeat_hat     = [_ _ X _  _ _ X _  _ _ X _  _ _ X _]
+shaker_16ths    = [o@0.45 x@0.85 o@0.55 x@0.85  o@0.45 x@0.85 o@0.55 x@0.85  o@0.45 x@0.85 o@0.55 x@0.85  o@0.45 x@0.85 o@0.55 x@0.85]
+ride_drive      = [x@0.85 _ x@0.75 _  x@0.85 _ x@0.75 _  x@0.85 _ x@0.75 _  x@0.85 _ x@0.75 _]
+perc_groove     = [_ _ x@0.65 _  _ _ x@0.65 _  _ _ x@0.65 _  _ _ x@0.65 _]
+tom_fill        = [_ _ _ _  _ _ _ _  _ _ _ _  x@0.88 X@0.92 X@0.96 X]
+turnaround_fill = [x@0.88 X@0.9 X@0.92 X@0.95  X@0.95 X X@0.92 X  X@0.95 X@0.98 X X  _ _ _ _]
+
+sub_groove = [
+              _ _ F#1@0.98 _  _ _ F#1@0.98 _
+              _ _ F#1@0.98 _  _ _ F#1@0.98 _
+             | _ _ D1@0.98 _  _ _ D1@0.98 _
+              _ _ D1@0.98 _  _ _ D1@0.98 _
+             | _ _ A0@0.98 _  _ _ A0@0.98 _
+              _ _ A0@0.98 _  _ _ A0@0.98 _
+             | _ _ E1@0.98 _  _ _ E1@0.98 _
+              _ _ E1@0.98 _  _ _ E1@0.98 _
+              ]
+
+rolling_saw_bass = [
+                    F#1@0.9 _ F#2@0.98 _  F#1@0.9 _ F#2@0.98 _
+                    F#1@0.9 _ F#2@0.98 _  F#1@0.9 F#2@0.86 A2@0.92 F#2@0.88
+                   | D1@0.9 _ D2@0.98 _  D1@0.9 _ D2@0.98 _
+                    D1@0.9 _ D2@0.98 _  D1@0.9 F#2@0.86 A2@0.92 D2@0.88
+                   | A0@0.9 _ A1@0.98 _  A0@0.9 _ A1@0.98 _
+                    A0@0.9 _ A1@0.98 _  A0@0.9 C#2@0.86 E2@0.92 A1@0.88
+                   | E1@0.9 _ E2@0.98 _  E1@0.9 _ E2@0.98 _
+                    E1@0.9 _ E2@0.98 _  E1@0.9 G#2@0.86 B2@0.92 E2@0.88
+                    ]
+
+piano_horizon_stabs = [
+                       <F#2 C#3 F#3 A3 G#4>@0.95 _ <F#2 C#3 F#3 A3 G#4>@0.88 _
+                       _ <F#2 C#3 F#3 A3 G#4>@0.92 _ <F#2 C#3 F#3 A3 G#4>@0.96
+                       <F#2 C#3 F#3 A3 G#4>@0.9 _ <F#2 C#3 F#3 A3 G#4>@0.88 _
+                       _ <F#2 C#3 F#3 A3 G#4>@0.92 _ _
+                      | <D2 A2 D3 F#3 E4>@0.95 _ <D2 A2 D3 F#3 E4>@0.88 _
+                       _ <D2 A2 D3 F#3 E4>@0.92 _ <D2 A2 D3 F#3 E4>@0.96
+                       <D2 A2 D3 F#3 E4>@0.9 _ <D2 A2 D3 F#3 E4>@0.88 _
+                       _ <D2 A2 D3 F#3 E4>@0.92 _ _
+                      | <A2 E3 A3 B3 C#4>@0.95 _ <A2 E3 A3 B3 C#4>@0.88 _
+                       _ <A2 E3 A3 B3 C#4>@0.92 _ <A2 E3 A3 B3 C#4>@0.96
+                       <A2 E3 A3 B3 C#4>@0.9 _ <A2 E3 A3 B3 C#4>@0.88 _
+                       _ <A2 E3 A3 B3 C#4>@0.92 _ _
+                      | <E2 B2 E3 A3 B3>@0.95 _ <E2 B2 E3 G#3 B3>@0.88 _
+                       _ <E2 B2 E3 G#3 B3>@0.92 _ <E2 B2 E3 G#3 B3>@0.96
+                       <E2 B2 E3 G#3 B3>@0.9 _ <E2 B2 E3 G#3 B3>@0.88 _
+                       _ <E2 B2 E3 G#3 B3>@0.92 _ _
+                       ]
+
+starlight_arp_motif = [
+                       F#4@0.95 C#5@0.85 A4@0.9 C#5@0.85  F#4@0.95 C#5@0.85 A4@0.9 C#5@0.85
+                       F#4@0.95 C#5@0.85 A4@0.9 C#5@0.85  A4@0.95 C#5@0.9 F#4@0.85 C#5@0.8
+                      | D4@0.95 A4@0.85 F#4@0.9 A4@0.85  D4@0.95 A4@0.85 F#4@0.9 A4@0.85
+                       D4@0.95 A4@0.85 F#4@0.9 A4@0.85  B4@0.95 A4@0.9 F#4@0.85 E4@0.8
+                      | A3@0.95 E4@0.85 C#4@0.9 E4@0.85  A3@0.95 E4@0.85 C#4@0.9 E4@0.85
+                       A3@0.95 E4@0.85 C#4@0.9 E4@0.85  C#5@0.95 B4@0.9 A4@0.85 E4@0.8
+                      | E4@0.95 B4@0.85 G#4@0.9 B4@0.85  E4@0.95 B4@0.85 G#4@0.9 B4@0.85
+                       E4@0.95 G#4@0.9 B4@0.95 E5@1  C#5@0.95 B4@0.9 A4@0.85 G#4@0.8
+                       ]
+
+vocal_response_hook = [
+                       _ _ _ _  _ _ _ _  _ _ _ _  <A5 C#6>@1 <G#5 B5>@1 <F#5 A5>@1 _
+                      | _ _ _ _  _ _ _ _  _ _ _ _  <C#6 F#6>@1 <B5 E6>@1 <A5 C#6>@1 _
+                      | _ _ _ _  _ _ _ _  _ _ _ _  <E6 A6>@1 <D6 G#6>@1 <C#6 F#6>@1 _
+                      | _ _ _ _  _ _ _ _  _ _ _ _  <B5 E6>@1 <A5 C#6>@1 <G#5 B5>@1 _
+                       ]
+
+starlight_anthem_hook = [
+                         _ _ <A4 C#5>@1 ~  <B4 E5>@1 ~ <C#5 F#5>@1 ~
+                         <C#5 F#5>@1 ~ <B4 E5>@1 ~  <A4 C#5>@1 ~ <B4 E5>@1 ~
+                        | <A4 C#5>@1 ~ <F#4 A4>@1 ~  <A4 C#5>@1 ~ <C#5 F#5>@1 ~
+                         <E5 A5>@1 ~ <E5 A5>@1 ~  <B4 E5>@1 ~ <C#5 F#5>@1 ~
+                        | <E5 A5>@1 ~ <E5 G#5>@1 ~  <B4 E5>@1 ~ <A4 C#5>@1 ~
+                         <B4 E5>@1 ~ <E5 A5>@1 ~  <A5 C#6>@1 ~ <G#5 B5>@1 ~
+                        | <E5 G#5>@1 ~ <G#5 B5>@1 ~  <B5 E6>@1 ~ <A5 D6>@1 ~
+                         <G#5 C#6>@1 ~ <F#5 B5>@1 ~  <E5 A5>@1 ~ <D5 G#5>@1 ~
+
+                        | _ _ <A4 C#5>@1 ~  <B4 E5>@1 ~ <C#5 F#5>@1 ~
+                         <C#5 F#5>@1 ~ <E5 A5>@1 ~  <D5 G#5>@1 ~ <C#5 F#5>@1 ~
+                        | <B4 D5>@1 ~ <C#5 F#5>@1 ~  <E5 A5>@1 ~ <G#5 B5>@1 ~
+                         <A5 C#6>@1 ~ <A5 C#6>@1 ~  <G#5 B5>@1 ~ <F#5 A5>@1 ~
+                        | <A5 C#6>@1 ~ <G#5 B5>@1 ~  <F#5 A5>@1 ~ <E5 G#5>@1 ~
+                         <D5 F#5>@1 ~ <E5 G#5>@1 ~  <F#5 A5>@1 ~ <G#5 B5>@1 ~
+                        | <A5 C#6>@1 ~ <B5 E6>@1 ~  <A5 D6>@1 ~ <G#5 C#6>@1 ~
+                         <F#5 B5>@1 ~ <E5 A5>@1 ~  <D5 G#5>@1 ~ <C#5 F#5>@1 ~
+                         ]
+
+starlight_octave_hook = [
+                         _ _ <A5 C#6>@1 ~  <B5 E6>@1 ~ <C#6 F#6>@1 ~
+                         <C#6 F#6>@1 ~ <B5 E6>@1 ~  <A5 C#6>@1 ~ <B5 E6>@1 ~
+                        | <A5 C#6>@1 ~ <F#5 A5>@1 ~  <A5 C#6>@1 ~ <C#6 F#6>@1 ~
+                         <E6 A6>@1 ~ <E6 A6>@1 ~  <D6 G#6>@1 ~ <C#6 F#6>@1 ~
+                        | <E6 A6>@1 ~ <D6 G#6>@1 ~  <B5 E6>@1 ~ <A5 C#6>@1 ~
+                         <B5 E6>@1 ~ <E6 A6>@1 ~  <A6 C#7>@1 ~ <G#6 B6>@1 ~
+                        | <D6 G#6>@1 ~ <G#6 B6>@1 ~  <B6 E7>@1 ~ <A6 D7>@1 ~
+                         <G#6 C#7>@1 ~ <F#6 B6>@1 ~  <E6 A6>@1 ~ <D6 G#6>@1 ~
+
+                        | _ _ <A5 C#6>@1 ~  <B5 E6>@1 ~ <C#6 F#6>@1 ~
+                         <C#6 F#6>@1 ~ <E6 A6>@1 ~  <D6 G#6>@1 ~ <C#6 F#6>@1 ~
+                        | <B5 D6>@1 ~ <C#6 F#6>@1 ~  <E6 A6>@1 ~ <G#6 B6>@1 ~
+                         <A6 C#7>@1 ~ <A6 C#7>@1 ~  <G#6 B6>@1 ~ <F#6 A6>@1 ~
+                        | <A6 C#7>@1 ~ <G#6 B6>@1 ~  <F#6 A6>@1 ~ <E6 G#6>@1 ~
+                         <D6 F#6>@1 ~ <E6 G#6>@1 ~  <F#6 A6>@1 ~ <G#6 B6>@1 ~
+                        | <A6 C#7>@1 ~ <B6 E7>@1 ~  <A6 D7>@1 ~ <G#6 C#7>@1 ~
+                         <F#6 B6>@1 ~ <E6 A6>@1 ~  <D6 G#6>@1 ~ <C#6 F#6>@1 ~
+                         ]
+
+// Climax Outro Hook (Bars 25-32 of Drop: 100% active melody straight through 4:40 to 4:45 resolution!)
+starlight_outro_hook = [
+                        // Bars 25-28 (4:30 ~ 4:37.5)
+                        <A4 C#5>@1 ~ <B4 E5>@1 ~  <C#5 F#5>@1 ~ <E5 A5>@1 ~
+                        <A5 C#6>@1 ~ <G#5 B5>@1 ~  <F#5 A5>@1 ~ <E5 G#5>@1 ~
+                       | <D5 F#5>@1 ~ <E5 G#5>@1 ~  <F#5 A5>@1 ~ <A5 C#6>@1 ~
+                        <B5 E6>@1 ~ <A5 D6>@1 ~  <G#5 C#6>@1 ~ <F#5 B5>@1 ~
+                        // Bars 29-32 (4:37.5 - 4:45.0 — 4:40 is FULL OF MUSIC & SOARING HARMONIES!)
+                       | <A5 C#6>@1 ~ <G#5 B5>@1 ~  <F#5 A5>@1 ~ <E5 G#5>@1 ~
+                        <D5 F#5>@1 ~ <E5 G#5>@1 ~  <F#5 A5>@1 ~ <A5 C#6>@1 ~
+                       | <B5 E6>@1 ~ <C#6 F#6>@1 ~  <E6 A6>@1 ~ <F#6 A6>@1 ~
+                        <F#5 A5 C#6 F#6>@1 ~ ~ ~  ~ ~ ~ ~
+                       | ~ ~ ~ ~  ~ ~ ~ _  _ _ _ _  _ _ _ _
+                        ]
+
+pad_chords = [ <F#3 A3 C#4 F#4 A4>:1bar
+             | <D3 F#3 A3 D4 F#4>:1bar
+             | <A2 C#3 E3 A3 C#4>:1bar
+             | <E2 G#2 B2 E3 G#3>:1bar  ]
+
+starlight_bell_motif = [
+                        _ _ F#5@1 _  A5@1 _ C#6@1 _
+                        _ _ E6@1 _  C#6@1 _ A5@1 _
+                       | _ _ D5@1 _  F#5@1 _ A5@1 _
+                        _ _ D6@1 _  A5@1 _ F#5@1 _
+                       | _ _ A5@1 _  C#6@1 _ E6@1 _
+                        _ _ A6@1 _  E6@1 _ C#6@1 _
+                       | _ _ E5@1 _  G#5@1 _ B5@1 _
+                        _ _ E6@1 _  B5@1 _ G#5@1 _
+                        ]
+
+riser_sweep_chords = [ <F#4 C#5 F#5 A5>:1bar
+                     | <A4 E5 A5 C#6>:1bar
+                     | <C#5 A5 C#6 E6>:1bar
+                     | <F#5 C#6 F#6 A6>:1bar ]
+
+// =========================================================================
+// 1. DRUM KIT & FESTIVAL PERCUSSION
+// =========================================================================
+kick_sub = PolySynth(
+    voices: 2,
+    waveform: #sine,
+    cutoff: 120hz,
+    attack: 2ms,
+    decay: 240ms,
+    sustain: 0,
+    release: 25ms,
+    gain: 1.35,
+    slop: 0.18,
+)
+kick_body = Drum(
+    #kick,
+    pitch: 0.24,
+    punch: 0.98,
+    tone: 0.52,
+    decay: 260ms,
+    gain: 2.4,
+    analog_drift: 0.14,
+)
+clap = Drum(
+    #clap,
+    spread: 0.85,
+    decay: 210ms,
+    analog_drift: 0.14,
+)
+pre_clap = Drum(
+    #clap,
+    spread: 0.45,
+    decay: 75ms,
+    analog_drift: 0.14,
+)
+snare = Drum(
+    #snare,
+    snap: 0.86,
+    tone: 240hz,
+    decay: 180ms,
+    analog_drift: 0.14,
+)
+hat_c = Drum(
+    #hat_closed,
+    brightness: 13.4khz,
+    decay: 35ms,
+    analog_drift: 0.14,
+)
+hat_o = Drum(
+    #hat_open,
+    brightness: 12.6khz,
+    decay: 420ms,
+    analog_drift: 0.14,
+)
+shaker = Drum(
+    #hat_closed,
+    brightness: 14khz,
+    decay: 22ms,
+    analog_drift: 0.14,
+)
+ride = Drum(
+    #ride,
+    brightness: 13.2khz,
+    decay: 540ms,
+    analog_drift: 0.14,
+)
+perc = Drum(
+    #perc,
+    punch: 0.78,
+    decay: 85ms,
+    analog_drift: 0.14,
+)
+tom_hi = Drum(
+    #tom,
+    pitch: 235hz,
+    decay: 180ms,
+    analog_drift: 0.14,
+)
+tom_lo = Drum(
+    #tom,
+    pitch: 115hz,
+    decay: 250ms,
+    analog_drift: 0.14,
+)
+
+// =========================================================================
+// 2. SYNTHESIZERS & HARMONIC INSTRUMENTS
+// =========================================================================
+sub_bass   = SubBass(voices: 2, cutoff: 290hz, gain: 0.6)
+sub_filter = LadderFilter(cutoff: 310hz, res: 0.18, drive: 1.05)
+
+horizon_bass = PolySynth(
+    voices: 4,
+    waveform: #saw,
+    cutoff: 1.45khz,
+    res: 0.32,
+    attack: 2ms,
+    decay: 180ms,
+    sustain: 0.48,
+    release: 40ms,
+    slop: 0.18,
+)
+bass_filter = LadderFilter(cutoff: 1.35khz, res: 0.28, drive: 1.08)
+
+grand_piano = PolySynth(
+    voices: 16,
+    waveform: #saw,
+    unison: 0.45,
+    timbre: 0.72,
+    cutoff: 12.5khz,
+    res: 0.15,
+    attack: 6ms,
+    decay: 1.4s,
+    sustain: 0.68,
+    release: 450ms,
+    slop: 0.18,
+)
+piano_filter = LadderFilter(cutoff: 12khz, res: 0.16, drive: 1.08)
+
+starlight_arp = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    unison: 0.4,
+    timbre: 0.7,
+    cutoff: 13khz,
+    res: 0.18,
+    attack: 5ms,
+    decay: 600ms,
+    sustain: 0.45,
+    release: 230ms,
+    slop: 0.18,
+)
+arp_filter = LadderFilter(cutoff: 12.5khz, res: 0.18, drive: 1.06)
+
+piano_lfo = Lfo(shape: #sine, rate: 0.18hz, depth: 0.1)
+arp_lfo   = Lfo(shape: #sine, rate: 0.24hz, depth: 0.12)
+
+vocal_chop = PolySynth(
+    voices: 8,
+    waveform: #pluck,
+    timbre: 0.82,
+    cutoff: 12.5khz,
+    attack: 3ms,
+    decay: 195ms,
+    sustain: 0.3,
+    release: 95ms,
+    slop: 0.18,
+)
+
+main_supersaw = PolySynth(
+    voices: 16,
+    waveform: #saw,
+    unison: 0.56,
+    timbre: 0.85,
+    cutoff: 16.5khz,
+    res: 0.2,
+    attack: 4ms,
+    decay: 360ms,
+    sustain: 0.92,
+    release: 280ms,
+    slop: 0.18,
+)
+lead_filter = LadderFilter(cutoff: 15.5khz, res: 0.2, drive: 1.06)
+
+transient_lead = PolySynth(
+    voices: 8,
+    waveform: #pluck,
+    timbre: 0.72,
+    cutoff: 14.5khz,
+    res: 0.22,
+    attack: 3ms,
+    decay: 260ms,
+    sustain: 0.4,
+    release: 150ms,
+    slop: 0.18,
+)
+trans_filter = LadderFilter(cutoff: 14khz, res: 0.2, drive: 1.04)
+
+octave_lead = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.28,
+    unison: 0.52,
+    detune: 0.18,
+    spread: 0.55,
+    timbre: 0.75,
+    cutoff: 11.5khz,
+    res: 0.18,
+    attack: 5ms,
+    decay: 340ms,
+    sustain: 0.88,
+    release: 220ms,
+    gain: 1.15,
+    slop: 0.18,
+)
+octave_filter = LadderFilter(cutoff: 15.2khz, res: 0.2, drive: 1.04)
+
+horizon_pad = PolySynth(
+    voices: 8,
+    waveform: #pad,
+    timbre: 0.38,
+    cutoff: 6.5khz,
+    attack: 380ms,
+    decay: 2.1s,
+    sustain: 0.78,
+    release: 1.5s,
+    slop: 0.18,
+)
+drop_supersaw_chords = PolySynth(
+    voices: 12,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.36,
+    unison: 0.65,
+    detune: 0.18,
+    spread: 0.68,
+    timbre: 0.78,
+    cutoff: 8.5khz,
+    res: 0.16,
+    attack: 6ms,
+    decay: 600ms,
+    sustain: 0.85,
+    release: 180ms,
+    slop: 0.18,
+)
+drop_chords_hpf = HighPass(cutoff: 185hz, q: 0.707)
+
+// New High-Air Shimmer Bell & Festival Riser Layer
+starlight_bell = PolySynth(
+    voices: 8,
+    waveform: #pluck,
+    timbre: 0.85,
+    cutoff: 14khz,
+    res: 0.22,
+    attack: 3ms,
+    decay: 520ms,
+    sustain: 0.32,
+    release: 320ms,
+    slop: 0.18,
+)
+festival_riser = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    unison: 0.72,
+    timbre: 0.88,
+    cutoff: 16.5khz,
+    attack: 150ms,
+    decay: 1.8s,
+    sustain: 0.85,
+    release: 600ms,
+    slop: 0.18,
+)
+riser_filter = LadderFilter(cutoff: 600hz, res: 0.4, drive: 1.15)
+
+// =========================================================================
+// 3. MASTERING, STEREO IMAGING & SPATIAL DSP PROCESSING
+// =========================================================================
+kick_eq = Eq(
+    low_freq: 60hz,
+    low: 1.2db,
+    peak1_freq: 300hz,
+    peak1_gain: -3.2db,
+    peak1_q: 1,
+    peak2_freq: 2.8khz,
+    peak2_q: 0.9,
+    peak2_gain: -1.8db,
+    high_freq: 5.5khz,
+    high: 1.8db,
+)
+hat_hpf = HighPass(cutoff: 2.8khz, q: 0.707)
+hat_lpf = LowPass(cutoff: 16.8khz, q: 0.707)
+drum_comp = Compressor(
+    thresh: -19db,
+    ratio: 3.5,
+    attack: 2ms,
+    release: 65ms,
+    makeup: 0.5db,
+    detection_mode: #rms,
+)
+bass_sc = Compressor(
+    thresh: -18db,
+    ratio: 5,
+    attack: 4ms,
+    release: 85ms,
+    makeup: 1db,
+    detection_mode: #peak,
+)
+sidechain = Compressor(
+    thresh: -17db,
+    ratio: 4,
+    attack: 5ms,
+    release: 85ms,
+    makeup: 1db,
+    detection_mode: #peak,
+)
+
+bass_sat = Saturation(drive: 0.1)
+
+lead_chorus = Chorus(
+    rate: 0.62hz,
+    depth: 0.32,
+    mix: 0.22,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+lead_delay = PingPongDelay(time: 234ms, feedback: 0.32, mix: 0.2)
+lead_reverb = Reverb(
+    mode: #plate,
+    room: 0.8,
+    damp: 0.24,
+    mix: 0.24,
+    er_level: 0.22,
+)
+lead_imager = StereoImager(width: 1.18, haas_ms: 0ms, freq_width: 0.45)
+
+piano_reverb = Reverb(
+    mode: #plate,
+    room: 0.74,
+    damp: 0.26,
+    mix: 0.24,
+    er_level: 0.22,
+)
+arp_delay    = PingPongDelay(time: 351ms, feedback: 0.28, mix: 0.2)
+bell_shimmer = Shimmer(mix: 0.42, decay: 0.78)
+pad_shimmer  = Shimmer(mix: 0.38, decay: 0.76)
+space_wash = Reverb(
+    mode: #plate,
+    room: 0.86,
+    damp: 0.22,
+    mix: 0.28,
+    er_level: 0.22,
+)
+
+mid_high_comp = Compressor(
+    thresh: -20db,
+    ratio: 3.2,
+    attack: 4ms,
+    release: 55ms,
+    makeup: 1.8db,
+)
+mid_high_tape = TapeEffect(
+    drive: 1.6,
+    tone: 16.5khz,
+    mix: 0.6,
+    head_bump: 0.18,
+)
+
+sub_mono      = MonoMaker(crossover: 120hz)
+master_imager = StereoImager(width: 1.26, haas_ms: 0ms, freq_width: 0.42)
+master_eq = Eq(
+    low_freq: 55hz,
+    low: 0.6db,
+    peak1_freq: 280hz,
+    peak1_gain: -2.8db,
+    peak1_q: 1.4,
+    peak2_freq: 2.85khz,
+    peak2_gain: -1db,
+    peak2_q: 1.2,
+    high_freq: 8.8khz,
+    high: 5.2db,
+)
+warm_tape = TapeEffect(
+    drive: 1.4,
+    tone: 16.8khz,
+    flutter: 0.001,
+    mix: 0.5,
+    head_bump: 0.18,
+)
+master_comp = Compressor(
+    thresh: -16db,
+    ratio: 2.6,
+    attack: 6ms,
+    release: 80ms,
+    makeup: 2.8db,
+    detection_mode: #rms,
+    sidechain_hpf: 140hz,
+)
+master_ride = Amplifier(gain: 1)
+master_lpf  = LowPass(cutoff: 18.6khz, q: 0.707)
+kick_body > bass_sc.sidechain
+kick_body > sidechain.sidechain
+
+kick_sub > sub_mono
+kick_body > kick_eq > sub_mono
+clap > drum_comp
+pre_clap > drum_comp
+snare > drum_comp
+hat_c > hat_hpf
+hat_o > hat_hpf
+shaker > hat_hpf
+ride > hat_hpf
+hat_hpf > hat_lpf > drum_comp
+perc > drum_comp
+tom_hi > drum_comp
+tom_lo > drum_comp
+drum_comp > mid_high_comp
+
+sub_bass > sub_filter > bass_sc > sub_mono
+horizon_bass > bass_filter > bass_sat > bass_sc > sub_mono
+
+grand_piano > piano_filter > piano_reverb > sidechain
+starlight_arp > arp_filter > arp_delay > sidechain
+starlight_bell > bell_shimmer > lead_imager > sidechain
+festival_riser > riser_filter > space_wash > lead_imager > sidechain
+
+vocal_chop > lead_chorus
+main_supersaw > lead_filter > lead_chorus
+transient_lead > trans_filter > lead_chorus
+octave_lead > octave_filter > lead_chorus
+
+lead_chorus > lead_delay > lead_reverb > lead_imager > sidechain
+drop_supersaw_chords > drop_chords_hpf > sidechain
+sidechain > mid_high_comp
+
+horizon_pad > pad_shimmer > space_wash
+space_wash > sidechain
+mid_high_comp > mid_high_tape > sub_mono
+
+sub_mono > master_imager > master_eq > warm_tape > master_ride > master_comp > master_lpf
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// =========================================================================
+// 4. CLEAN LINEAR SIGNAL ROUTING GRAPH
+// =========================================================================
+piano_lfo -> piano_filter.cutoff
+arp_lfo -> arp_filter.cutoff
+
+// =========================================================================
+// 7. ARRANGEMENT: 8 MOVEMENTS (168 BARS / 5:15 MIN)
+// =========================================================================
+// --- MOVEMENT 1: SYMPHONIC INTRO (Bars 0-16 / 0:00 - 0:30) ---
+#symphonic_intro 16bars {
+    master_ride.gain 0.52 -> 0.72 over 16bars
+    horizon_pad ((pad_chords * 4).gate(0.95)), gain: 0.28
+    starlight_arp starlight_arp_motif, gain: 0.62
+    starlight_bell starlight_bell_motif, gain: 0.52
+
+    at(8bars, dur: 8bars) {
+        grand_piano piano_horizon_stabs, gain: 0.78
+        hat_c hat_16ths, gain: 0.56
+    }
+
+    at(12bars, dur: 4bars) {
+        snare.roll(16, dur: 4bars)
+        riser_filter.cutoff 600hz -> 12khz over 4bars
+        festival_riser (riser_sweep_chords.gate(0.98)), gain: 0.45
+    }
+}
+
+// --- MOVEMENT 2: PROGRESSIVE VERSE (Bars 16-32 / 0:30 - 1:00) ---
+#progressive_verse 16bars {
+    master_ride.gain 0.74 -> 0.84 over 16bars
+    kick_sub kick_sub_4x4, gain: 0.72
+    kick_body kick_4x4, gain: 0.86
+    clap clap_2_4, gain: 0.7
+    pre_clap pre_clap_groove, gain: 0.52
+    hat_c hat_16ths, gain: 0.5
+    hat_o offbeat_hat, gain: 0.65
+    shaker shaker_16ths, gain: 0.45
+    perc perc_groove, gain: 0.55
+
+    sub_bass sub_groove, gain: 0.8
+    horizon_bass rolling_saw_bass, gain: 0.74
+
+    grand_piano piano_horizon_stabs, gain: 0.72
+    starlight_arp starlight_arp_motif, gain: 0.7
+    starlight_bell starlight_bell_motif, gain: 0.62
+
+    at(8bars, dur: 8bars) {
+        transient_lead starlight_anthem_hook, gain: 0.61
+        vocal_chop vocal_response_hook, gain: 0.72
+    }
+}
+
+// --- MOVEMENT 3: STADIUM BUILDUP 1 (Bars 32-48 / 1:00 - 1:30) ---
+// Multi-Stage Energy Arc: 1:00 (Groove) -> 1:08 (Marching Snare + Arp + Riser) -> 1:15 (16th Crescendo) -> 1:22 (32nd Build) -> 1:28 (Gap)
+#stadium_buildup_1 16bars {
+    master_ride.gain 0.6 -> 0.74 over 16bars
+    lead_filter.cutoff 400hz -> 17.5khz over 16bars
+    trans_filter.cutoff 350hz -> 16.8khz over 16bars
+    riser_filter.cutoff 500hz -> 17.5khz over 15bars
+
+    grand_piano piano_horizon_stabs, gain: 0.76
+    horizon_pad ((pad_chords * 4).gate(0.95)), gain: 0.35
+    starlight_arp starlight_arp_motif, gain: 0.82
+    starlight_bell starlight_bell_motif, gain: 0.68
+
+    // Stage 1 (Bars 0-4 / 1:00 - 1:07.5): 4x4 Kick + Clap + Shaker Groove
+    at(0bars, dur: 4bars) {
+        kick_body kick_4x4, gain: 0.78
+        clap clap_2_4, gain: 0.66
+        shaker shaker_16ths, gain: 0.48
+    }
+
+    // Stage 2 (Bars 4-8 / 1:07.5 - 1:15 — 1:08 ARC): 8th-note marching snare + driving kick + lead melody + rising chords!
+    at(4bars, dur: 4bars) {
+        kick_body kick_8ths, gain: 0.8
+        snare snare_8ths, gain: 0.72
+        clap clap_2_4, gain: 0.68
+        transient_lead starlight_anthem_hook, gain: 0.61
+        vocal_chop vocal_response_hook, gain: 0.72
+        festival_riser (riser_sweep_chords.gate(0.98)), gain: 0.5
+    }
+
+    // Stage 3 (Bars 8-12 / 1:15 - 1:22.5): 16th-note accelerating snare roll + full supersaw stack + soaring riser
+    at(8bars, dur: 4bars) {
+        snare.roll(16, dur: 4bars)
+        hat_c hat_16ths, gain: 0.6
+        main_supersaw starlight_anthem_hook, gain: 0.61
+        transient_lead starlight_anthem_hook, gain: 0.61
+        festival_riser (riser_sweep_chords.gate(0.98)), gain: 0.62
+    }
+
+    // Stage 4 (Bars 12-15 / 1:22.5 - 1:28): 32nd-note frenzy + high-resonance riser peak
+    at(12bars, dur: 3bars) {
+        snare.roll(32, dur: 3bars)
+        hat_c hat_16ths, gain: 0.66
+        festival_riser [<F#5 C#6 F#6 A6>:3bars], gain: 0.44
+    }
+
+    // The Iconic 1-Bar Drop Gap & Tom Turnaround (1:28 - 1:30)
+    at(15bars, dur: 1bar) {
+        tom_hi turnaround_fill, gain: 0.9
+        tom_lo turnaround_fill, gain: 0.92
+    }
+}
+
+// --- MOVEMENT 4: ◢ ◤ FESTIVAL DROP 1 (Bars 48-80 / 1:30 - 2:30) ---
+#festival_drop_1 32bars {
+    master_ride.gain = 0.96
+    drop_supersaw_chords ((pad_chords * 8).gate(0.92)), gain: 0.54
+    kick_sub kick_sub_4x4, gain: 0.74
+    kick_body kick_4x4, gain: 0.9
+    clap clap_2_4, gain: 0.72
+    pre_clap pre_clap_groove, gain: 0.54
+    snare snare_backbeat, gain: 0.65
+    hat_c hat_16ths, gain: 0.52
+    hat_o offbeat_hat, gain: 0.68
+    shaker shaker_16ths, gain: 0.48
+    perc perc_groove, gain: 0.58
+
+    tom_hi tom_fill, gain: 0.85
+    tom_lo tom_fill, gain: 0.88
+
+    sub_bass sub_groove, gain: 0.82
+    horizon_bass rolling_saw_bass, gain: 0.76
+
+    grand_piano piano_horizon_stabs, gain: 0.64
+
+    // Part A (Bars 0-16 / 1:30 - 2:00)
+    main_supersaw starlight_anthem_hook, gain: 0.61
+    transient_lead starlight_anthem_hook, gain: 0.61
+    vocal_chop vocal_response_hook, gain: 0.72
+
+    // Part B (Bars 16-24 / 2:00 - 2:15): Octave Shimmer + Bell Counter-Melody + Ride Cymbal
+    at(16bars, dur: 8bars) {
+        octave_lead starlight_octave_hook, gain: 0.6
+        main_supersaw starlight_anthem_hook, gain: 0.61
+        transient_lead starlight_anthem_hook, gain: 0.61
+        starlight_bell starlight_bell_motif, gain: 0.68
+        vocal_chop vocal_response_hook, gain: 0.72
+        ride ride_drive, gain: 0.64
+    }
+
+    // Part C / Climax Outro (Bars 24-32 / 2:15 - 2:30 — Active Melodic Climax)
+    at(24bars, dur: 8bars) {
+        octave_lead starlight_outro_hook, gain: 0.55
+        main_supersaw starlight_outro_hook, gain: 0.55
+        transient_lead starlight_outro_hook, gain: 0.55
+        starlight_bell starlight_bell_motif, gain: 0.68
+        vocal_chop vocal_response_hook, gain: 0.72
+        ride ride_drive, gain: 0.66
+    }
+
+    // Bar 31-32 Turnaround (2:28 - 2:30): Kick cuts out, dramatic descending tom fill into breakdown
+    at(31bars, dur: 1bar) {
+        tom_hi turnaround_fill, gain: 0.9
+        tom_lo turnaround_fill, gain: 0.92
+        hat_o          [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _], gain: 0.82
+    }
+}
+
+// --- MOVEMENT 5: SYMPHONIC BREAKDOWN & PIANO SOLO (Bars 80-104 / 2:30 - 3:15) ---
+// Smooth Atmospheric Entry: Open crash wash + deep sub impact + lush shimmer strings -> Piano Solo enters
+#symphonic_breakdown 24bars {
+    master_ride.gain 0.48 -> 0.68 over 24bars
+    hat_o          [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _], gain: 0.78
+    kick_sub       [F#1@0.95:2bars _:22bars], gain: 0.82
+
+    horizon_pad ((pad_chords * 6).gate(0.95)), gain: 0.38
+    starlight_arp starlight_arp_motif, gain: 0.62
+    starlight_bell starlight_bell_motif, gain: 0.68
+
+    at(2bars, dur: 22bars) {
+        grand_piano piano_horizon_stabs, gain: 0.88
+    }
+
+    at(8bars, dur: 16bars) {
+        transient_lead starlight_anthem_hook, gain: 0.61
+        vocal_chop vocal_response_hook, gain: 0.72
+        hat_c hat_16ths, gain: 0.44
+        shaker shaker_16ths, gain: 0.38
+    }
+
+    at(16bars, dur: 8bars) {
+        main_supersaw starlight_anthem_hook, gain: 0.61
+        snare.roll(16, dur: 8bars)
+        riser_filter.cutoff 600hz -> 14khz over 8bars
+        festival_riser ((riser_sweep_chords * 2).gate(0.98)), gain: 0.55
+    }
+}
+
+// --- MOVEMENT 6: THE FINAL BUILDUP (Bars 104-120 / 3:15 - 3:45) ---
+#final_buildup 16bars {
+    master_ride.gain 0.62 -> 0.76 over 16bars
+    lead_filter.cutoff 400hz -> 17.5khz over 16bars
+    trans_filter.cutoff 350hz -> 16.8khz over 16bars
+    riser_filter.cutoff 600hz -> 18khz over 15bars
+
+    grand_piano piano_horizon_stabs, gain: 0.56
+    horizon_pad ((pad_chords * 4).gate(0.95)), gain: 0.24
+    starlight_arp starlight_arp_motif, gain: 0.56
+    starlight_bell starlight_bell_motif, gain: 0.44
+
+    main_supersaw starlight_anthem_hook, gain: 0.42
+    transient_lead starlight_anthem_hook, gain: 0.44
+    octave_lead starlight_octave_hook, gain: 0.4
+    vocal_chop vocal_response_hook, gain: 0.52
+
+    at(0bars, dur: 4bars) {
+        kick_body kick_4x4, gain: 0.8
+        clap clap_2_4, gain: 0.68
+        shaker shaker_16ths, gain: 0.5
+    }
+
+    at(4bars, dur: 4bars) {
+        kick_body kick_8ths, gain: 0.82
+        snare snare_8ths, gain: 0.74
+        clap clap_2_4, gain: 0.7
+        festival_riser (riser_sweep_chords.gate(0.98)), gain: 0.55
+    }
+
+    at(8bars, dur: 4bars) {
+        snare.roll(16, dur: 4bars)
+        hat_c hat_16ths, gain: 0.62
+        festival_riser (riser_sweep_chords.gate(0.98)), gain: 0.68
+    }
+
+    at(12bars, dur: 3bars) {
+        snare.roll(32, dur: 3bars)
+        hat_c hat_16ths, gain: 0.68
+        festival_riser [<F#5 C#6 F#6 A6>:3bars], gain: 0.46
+    }
+
+    at(15bars, dur: 1bar) {
+        tom_hi turnaround_fill, gain: 0.92
+        tom_lo turnaround_fill, gain: 0.95
+    }
+}
+
+// --- MOVEMENT 7: ◢ ◤ MAXIMUM POWER DROP 2 (Bars 120-152 / 3:45 - 4:45) ---
+#maximum_power_drop_2 32bars {
+    master_ride.gain = 1
+    drop_supersaw_chords ((pad_chords * 8).gate(0.92)), gain: 0.58
+    kick_sub kick_sub_4x4, gain: 0.78
+    kick_body kick_4x4, gain: 0.92
+    clap clap_2_4, gain: 0.76
+    pre_clap pre_clap_groove, gain: 0.58
+    snare snare_backbeat, gain: 0.68
+    hat_c hat_16ths, gain: 0.56
+    hat_o offbeat_hat, gain: 0.72
+    shaker shaker_16ths, gain: 0.52
+    perc perc_groove, gain: 0.62
+
+    tom_hi tom_fill, gain: 0.88
+    tom_lo tom_fill, gain: 0.92
+
+    sub_bass sub_groove, gain: 0.85
+    horizon_bass rolling_saw_bass, gain: 0.8
+
+    grand_piano piano_horizon_stabs, gain: 0.68
+
+    main_supersaw starlight_anthem_hook, gain: 0.61
+    transient_lead starlight_anthem_hook, gain: 0.61
+    vocal_chop vocal_response_hook, gain: 0.72
+
+    at(16bars, dur: 8bars) {
+        octave_lead starlight_octave_hook, gain: 0.6
+        main_supersaw starlight_anthem_hook, gain: 0.61
+        transient_lead starlight_anthem_hook, gain: 0.61
+        starlight_bell starlight_bell_motif, gain: 0.68
+        vocal_chop vocal_response_hook, gain: 0.72
+        ride ride_drive, gain: 0.68
+    }
+
+    // Bars 24-32 (4:30 - 4:45): Full Continuous Climax Right through 4:40 to 4:45!
+    at(24bars, dur: 8bars) {
+        octave_lead starlight_outro_hook, gain: 0.55
+        main_supersaw starlight_outro_hook, gain: 0.55
+        transient_lead starlight_outro_hook, gain: 0.55
+        starlight_bell starlight_bell_motif, gain: 0.68
+        vocal_chop vocal_response_hook, gain: 0.72
+        ride ride_drive, gain: 0.7
+    }
+
+    // Bar 31 (4:43 - 4:45): Final Downbeat Tom Turnaround under the sustained chord
+    at(31bars, dur: 1bar) {
+        tom_hi turnaround_fill, gain: 0.9
+        tom_lo turnaround_fill, gain: 0.92
+    }
+}
+
+// --- MOVEMENT 8: SUNSET OUTRO (Bars 152-168 / 4:45 - 5:15) ---
+// Organic, Emotional Outro: No aggressive filter clamp! Natural acoustic decay
+#sunset_outro 16bars {
+    master_ride.gain 0.62 -> 0.18 over 16bars
+    // 4:45 Section Downbeat Splash & Sub Dive
+    hat_o          [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _], gain: 0.82
+    kick_sub       [F#1@0.9:2bars _:14bars], gain: 0.82
+
+    // Warm strings pad & harp arpeggio throughout the outro
+    horizon_pad ((pad_chords * 4).gate(0.95)), gain: 0.34
+    starlight_arp starlight_arp_motif, gain: 0.7
+    starlight_bell starlight_bell_motif, gain: 0.68
+
+    // Part A (Bars 0-8 / 4:45 - 5:00): Gentle DJ pulse & acoustic piano progression
+    at(0bars, dur: 8bars) {
+        kick_body kick_4x4, gain: 0.55
+        clap clap_2_4, gain: 0.38
+        shaker shaker_16ths, gain: 0.32
+        grand_piano piano_horizon_stabs, gain: 0.75
+    }
+
+    // Part B (Bars 8-16 / 5:00 - 5:15): All drums STOP. Pure solo piano, bell & pad fading naturally into silence
+    at(8bars, dur: 8bars) {
+        grand_piano piano_horizon_stabs, gain: 0.62
+    }
+}
+
+song {
+    #symphonic_intro
+    #progressive_verse
+    #stadium_buildup_1
+    #festival_drop_1
+    #symphonic_breakdown
+    #final_buildup
+    #maximum_power_drop_2
+    #sunset_outro
+}

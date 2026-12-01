@@ -1,0 +1,945 @@
+// Viceroy Reflection — Lo-Fi Indie-Psych & Vaporwave, 86 BPM, F# Dorian
+// Warm Tascam 388 reel-to-reel pocket, flatwound Precision bass, suitcase Rhodes,
+// Boss CE-2 jangle guitar, warbly Chamber brass-organ lead, and dreamy vibes.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 86
+root: F#3
+scale: #dorian
+automix: off
+
+// ============================================================================
+// 5. REUSABLE MUSICAL MOTIFS & HARMONIC PROGRESSIONS (4 BARS = 16 BEATS)
+// ============================================================================
+// Verse Dorian Progression: F#m9 -> Bm9 -> Dmaj9 -> C#m7
+verse_chords = [F#m9:1bar  Bm9:1bar  Dmaj9:1bar  C#m7:1bar]
+verse_gtr_strum = [
+                   <F#3 A3 C#4 E4 G#4> ~ <F#3 A3 C#4 E4> _
+                   <B2 D3 F#3 A3 C#4> ~ <B2 D3 F#3 A3> _
+                   <D3 F#3 A3 C#4 E4> ~ <D3 F#3 A3 C#4> _
+                   <C#3 E3 G#3 B3> ~ <E3 G#3 B3 D4> _
+                   ]
+
+verse_bass = [
+              F#2 ~ ~ C#2  F#2 ~ A2 _
+              B1 ~ ~ F#2  B2 ~ A2 _
+             | D2 ~ ~ A2  D3 ~ A2 _
+              C#2 ~ ~ G#2  E2 ~ C#2 _
+              ]
+verse_sub = [
+             F#1 ~ ~ A1
+             B1 ~ ~ F#1
+             D1 ~ ~ A1
+             C#1 ~ E1 ~
+             ]
+
+// Chorus Horizon Progression: Dmaj9 -> E13sus4 -> C#m7 -> F#m11
+chorus_chords = [Dmaj9:1bar  E13sus4:1bar  C#m7:1bar  F#m11:1bar]
+chorus_gtr_strum = [
+                    <D3 F#3 A3 C#4 E4> ~ <D3 F#3 A3 C#4> _
+                    <E3 A3 B3 D4 F#4> ~ <E3 G#3 B3 D4> _
+                    <C#3 E3 G#3 B3> ~ <C#3 E3 G#3 B3> _
+                    <F#3 A3 C#4 E4> ~ <F#3 A3 C#4 E4 G#4> _
+                    ]
+
+chorus_bass = [
+               D2 ~ ~ A2  D3 ~ A2 _
+               E2 ~ ~ B2  E3 ~ B2 _
+              | C#2 ~ ~ G#2  C#3 ~ G#2 _
+               F#2 ~ ~ C#3  F#3 ~ E2 _
+               ]
+chorus_sub = [
+              D1 ~ ~ A1
+              E1 ~ ~ B1
+              C#1 ~ ~ G#1
+              F#1 ~ ~ E1
+              ]
+
+// Bridge Vaporwave Dream Voicings: Bm9 -> F#m11 -> Dmaj7#11 -> C#m7
+bridge_chords = [Bm9:1bar  F#m11:1bar  Dmaj7#11:1bar  C#m7:1bar]
+bridge_bass = [
+               B1 ~ ~ F#2  B2 ~ F#2 _
+               F#1 ~ ~ C#2  F#2 ~ E2 _
+              | D2 ~ ~ A2  D3 ~ A2 _
+               C#2 ~ G#2 ~  E2 ~ C#2 _
+               ]
+bridge_sub = [
+              B1 ~ ~ ~
+              F#1 ~ ~ ~
+              D1 ~ ~ ~
+              C#1 ~ ~ ~
+              ]
+
+// Iconic "Chamber of Reflection" Warbly Brass-Organ Lead Hooks (32 eighth-notes = 4 bars)
+chamber_hook = [
+                F#4 ~ ~ G#4  A4 ~ ~ E4
+                G#4 ~ ~ A4  B4 ~ ~ _
+               | G#4 ~ ~ A4  C#5->B4 ~ A4 G#4
+                F#4 ~ ~ ~  E4 ~ C#4 _
+                ]
+
+chamber_climax_hook = [
+                       F#4 ~ ~ G#4  A4 ~ ~ E4
+                       G#4 ~ ~ A4  B4 ~ ~ C#5
+                      | F#5 ~ ~ E5  C#5->B4 ~ A4 G#4
+                       A4 ~ ~ G#4  F#4 ~ ~ _
+                       ]
+
+// "Ode to Viceroy" Conversational Slide Guitar Licks (32 eighth-notes = 4 bars)
+viceroy_verse_lick = [
+                      _ _ C#4 F#4->G#4  A4 ~ G#4 F#4
+                      D4 ~ F#4 B4->A4  ~ F#4 E4 _
+                     | _ _ A4 B4->C#5  A4 ~ F#4 E4
+                      G#4 ~ A4 G#4  E4 F#4 ~ _
+                      ]
+
+viceroy_climax_lick = [
+                       _ A4 C#5 ~  B4 A4 ~ _
+                       _ B4 E5 ~  D5 B4 ~ _
+                      | _ C#5 E5 ~  D5 C#5 A4 F#4
+                       E4 ~ G#4 A4  ~ F#4 ~ _
+                       ]
+
+// Glassy Dream Vibraphone Arpeggios (16 quarter-notes = 4 bars)
+chorus_vibes = [
+                A4 C#5 F#5 E5
+                B4 E5 G#5 F#5
+                G#4 B4 E5 C#5
+                A4 C#5 F#5 E5
+                ]
+
+// --- Mid/High Bus & Studio Master Chain ---
+mid_high_comp = Compressor(
+    thresh: -22db,
+    ratio: 3.2,
+    attack: 4ms,
+    release: 75ms,
+    makeup: 3.6db,
+    sidechain_hpf: 160hz,
+)
+mid_high_tape = TapeEffect(
+    drive: 1.25,
+    tone: 13.8khz,
+    wow_depth: 0.0006,
+    flutter_depth: 0.0005,
+    mix: 0.3,
+    head_bump: 0.18,
+)
+
+sub_mono = MonoMaker(crossover: 135hz, mono_amount: 1)
+
+master_eq = Eq(
+    low_freq: 95hz,
+    low: 0db,
+    peak1_freq: 210hz,
+    peak1_gain: -3.6db,
+    peak1_q: 1.1,
+    peak2_freq: 2.85khz,
+    peak2_gain: -1db,
+    peak2_q: 1.1,
+    high_freq: 8.5khz,
+    high: 2.4db,
+)
+master_mb = MultibandCompressor(
+    crossover1: 180hz,
+    crossover2: 2.4khz,
+    l_thresh: -20db,
+    l_ratio: 2.2,
+    l_attack: 12ms,
+    l_release: 95ms,
+    l_makeup: 0.4db,
+    m_thresh: -21db,
+    m_ratio: 2.4,
+    m_attack: 8ms,
+    m_release: 70ms,
+    m_makeup: 0.8db,
+    h_thresh: -22db,
+    h_ratio: 2.2,
+    h_attack: 6ms,
+    h_release: 55ms,
+    h_makeup: 0.8db,
+    lookahead: 3ms,
+)
+post_eq = Eq(
+    low_freq: 160hz,
+    low: -0.4db,
+    peak1_freq: 390hz,
+    peak1_gain: -1.4db,
+    peak1_q: 0.85,
+    peak2_freq: 2.85khz,
+    peak2_gain: -1.4db,
+    peak2_q: 0.85,
+    high_freq: 9.5khz,
+    high: 1.8db,
+)
+master_comp = Compressor(
+    thresh: -18db,
+    ratio: 2,
+    attack: 12ms,
+    release: 80ms,
+    makeup: 1.2db,
+    sidechain_hpf: 150hz,
+)
+master_tape = TapeEffect(
+    drive: 1.22,
+    tone: 14.5khz,
+    wow_depth: 0.0005,
+    flutter_depth: 0.0004,
+    mix: 0.32,
+    head_bump: 0.18,
+)
+master_imager = StereoImager(width: 1.52, haas_ms: 0ms, freq_width: 0.32)
+master_lpf    = LowPass(cutoff: 16khz, q: 0.707)
+
+mid_high_comp > mid_high_tape > master_eq
+sub_mono > master_eq
+master_eq > post_eq > master_mb > master_comp > master_tape > master_imager > master_lpf
+
+bass_duck = Compressor(
+    thresh: -20db,
+    ratio: 2.8,
+    attack: 6ms,
+    release: 120ms,
+)
+sub_duck = Compressor(
+    thresh: -20db,
+    ratio: 3,
+    attack: 5ms,
+    release: 115ms,
+)
+pad_duck = Compressor(
+    thresh: -21db,
+    ratio: 2.2,
+    attack: 10ms,
+    release: 135ms,
+)
+
+drum_bus = LowPass(cutoff: 15.2khz, q: 0.707)
+drum_tape = TapeEffect(
+    drive: 1.35,
+    tone: 14khz,
+    mix: 0.28,
+    head_bump: 0.18,
+)
+drum_bus > drum_tape > mid_high_comp
+
+chord_chorus = Chorus(
+    rate: 0.42hz,
+    depth: 0.32,
+    mix: 0.28,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+chord_tape = TapeEffect(
+    drive: 1.2,
+    tone: 13.5khz,
+    mix: 0.2,
+    head_bump: 0.18,
+)
+chord_hpf    = HighPass(cutoff: 210hz, q: 0.707)
+chord_imager = StereoImager(width: 1.15, haas_ms: 0ms, freq_width: 0.3)
+chord_chorus > chord_tape > chord_hpf > chord_imager > pad_duck > mid_high_comp
+
+lead_chorus = Chorus(
+    rate: 0.56hz,
+    depth: 0.36,
+    mix: 0.32,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+lead_echo = PingPongDelay(time: 349ms, feedback: 0.28, mix: 0.2)
+lead_plate = Reverb(
+    mode: #plate,
+    room: 0.74,
+    damp: 0.36,
+    pre_delay: 18ms,
+    mix: 0.24,
+    er_level: 0.22,
+)
+lead_hpf    = HighPass(cutoff: 230hz, q: 0.707)
+lead_imager = StereoImager(width: 1.12, haas_ms: 0ms, freq_width: 0.3)
+lead_chorus > lead_echo > lead_plate > lead_hpf > lead_imager > mid_high_comp
+
+// ============================================================================
+// 1. DRUMS & PERCUSSION (Layered Acoustic Tape Kit + Chopped MPC Breakbeat)
+// ============================================================================
+kick_analog = Drum(
+    #kick,
+    pitch: 54hz,
+    punch: 0.62,
+    decay: 210ms,
+    gain: 0.66,
+    analog_drift: 0.14,
+)
+kick_sample = Sample(
+    "acoustic_kick.wav",
+    cutoff: 680hz,
+    attack: 4ms,
+    release: 200ms,
+    gain: 0.18,
+)
+snare_analog = Drum(
+    #snare,
+    tone: 205hz,
+    snap: 0.44,
+    decay: 155ms,
+    gain: 0.52,
+    analog_drift: 0.14,
+)
+snare_sample = Sample(
+    "acoustic_snare.wav",
+    cutoff: 8.5khz,
+    attack: 2ms,
+    release: 190ms,
+    gain: 0.28,
+)
+clap_warm = Drum(
+    #clap,
+    snap: 0.42,
+    decay: 150ms,
+    gain: 0.24,
+    analog_drift: 0.14,
+)
+hat_closed = Drum(
+    #hat_closed,
+    brightness: 11.5khz,
+    decay: 42ms,
+    pan: -0.18,
+    gain: 0.34,
+    analog_drift: 0.14,
+)
+hat_open = Drum(
+    #hat_open,
+    brightness: 11khz,
+    decay: 165ms,
+    pan: 0.18,
+    gain: 0.24,
+    analog_drift: 0.14,
+)
+shaker = Drum(
+    #shaker,
+    tone: 0.58,
+    brightness: 11.5khz,
+    decay: 48ms,
+    pan: 0.08,
+    gain: 0.26,
+    analog_drift: 0.14,
+)
+rim = Drum(
+    #rim,
+    decay: 70ms,
+    pan: -0.08,
+    gain: 0.28,
+    analog_drift: 0.14,
+)
+tom_fill = Drum(
+    #tom,
+    pitch: 112hz,
+    decay: 200ms,
+    gain: 0.28,
+    analog_drift: 0.14,
+)
+break_chop = Sample(
+    "drum_break_120bpm.wav",
+    slices: 16,
+    cutoff: 7.8khz,
+    attack: 4ms,
+    decay: 85ms,
+    sustain: 0,
+    release: 30ms,
+    gain: 0.22,
+)
+
+kick_eq = Eq(
+    low_freq: 62hz,
+    low: 1.2db,
+    peak1_freq: 260hz,
+    peak1_gain: -3db,
+    peak1_q: 1.1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1,
+    high_freq: 5.5khz,
+    high: -2db,
+)
+kick_analog > kick_eq > sub_mono
+kick_sample > kick_eq
+kick_analog > bass_duck.sidechain
+kick_analog > sub_duck.sidechain
+kick_analog > pad_duck.sidechain
+
+snare_eq = Eq(
+    low_freq: 190hz,
+    low: 0.8db,
+    peak1_freq: 2.8khz,
+    peak1_gain: -1db,
+    peak1_q: 1.1,
+    peak2_freq: 3.5khz,
+    peak2_gain: -1.5db,
+    peak2_q: 1.1,
+    high_freq: 8.5khz,
+    high: 0.5db,
+)
+snare_analog > snare_eq > drum_bus
+snare_sample > snare_eq
+clap_warm > snare_eq
+rim > snare_eq
+hat_closed > drum_bus
+hat_open > drum_bus
+shaker > drum_bus
+tom_fill > drum_bus
+
+break_flt = LowPass(cutoff: 7.8khz, q: 0.707)
+break_hp  = HighPass(cutoff: 190hz, q: 0.707)
+break_chop > break_flt > break_hp > drum_bus
+
+// ============================================================================
+// 2. BASS SECTION (1970s Flatwound Precision Bass + Warm Harmonic Sub)
+// ============================================================================
+flatwound_bass = Synth(
+    waveform: #saw,
+    osc2_type: 2,
+    sub_level: 0.34,
+    cutoff: 1.1khz,
+    res: 0.14,
+    env_mod: 650hz,
+    attack: 6ms,
+    decay: 380ms,
+    sustain: 0.62,
+    release: 140ms,
+    drive: 0.18,
+    gain: 0.54,
+)
+sub_bass = SubBass(voices: 2, cutoff: 185hz, gain: 0.46)
+bass_lpf = LowPass(cutoff: 920hz, q: 0.707)
+flatwound_bass > bass_lpf > bass_duck > sub_mono
+sub_bass > sub_duck > sub_mono
+
+// ============================================================================
+// 3. HARMONIC & MELODIC SYNTHS (Analog Tine Poly, Chorus Pluck, Chamber Lead, Pad)
+// ============================================================================
+rhodes_warm = PolySynth(
+    voices: 10,
+    waveform: #tine_piano,
+    waveform_secondary: #triangle,
+    osc_mix: 0.35,
+    unison: 0.28,
+    detune: 8cents,
+    spread: 0.52,
+    cutoff: 4.2khz,
+    res: 0.1,
+    filter_env_amount: 12,
+    attack: 8ms,
+    decay: 1.3s,
+    sustain: 0.56,
+    release: 420ms,
+    pan: -0.2,
+    gain: 0.38,
+    slop: 0.18,
+)
+rhodes_lfo_flt  = LowPass(cutoff: 4.8khz, q: 0.75)
+rhodes_auto_flt = LowPass(cutoff: 4.4khz, q: 0.75)
+rhodes_hp       = HighPass(cutoff: 185hz, q: 0.707)
+rhodes_depeak = Eq(
+    low_freq: 220hz,
+    low: -1db,
+    peak1_freq: 320hz,
+    peak1_gain: -4db,
+    peak1_q: 1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1,
+    high_freq: 8khz,
+    high: 2db,
+)
+rhodes_lfo = Lfo(shape: #sine, rate: 0.21hz, depth: 0.04)
+rhodes_warm > rhodes_lfo_flt > rhodes_auto_flt > rhodes_hp > rhodes_depeak > chord_chorus
+
+jangle_gtr = PolySynth(
+    voices: 8,
+    waveform: #guitar,
+    waveform_secondary: #saw,
+    osc_mix: 0.28,
+    unison: 0.3,
+    detune: 10cents,
+    spread: 0.48,
+    cutoff: 4.6khz,
+    res: 0.12,
+    filter_env_amount: 14,
+    attack: 5ms,
+    decay: 620ms,
+    sustain: 0.38,
+    release: 320ms,
+    pan: 0.22,
+    gain: 0.34,
+    slop: 0.18,
+)
+jangle_flt = LowPass(cutoff: 5.2khz, q: 0.75)
+jangle_hp  = HighPass(cutoff: 210hz, q: 0.707)
+jangle_depeak = Eq(
+    low_freq: 220hz,
+    low: -1db,
+    peak1_freq: 320hz,
+    peak1_gain: -4db,
+    peak1_q: 1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1,
+    high_freq: 8khz,
+    high: 2db,
+)
+jangle_gtr > jangle_flt > jangle_hp > jangle_depeak > chord_chorus
+
+chamber_lead = PolySynth(
+    voices: 6,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.36,
+    unison: 0.36,
+    detune: 14cents,
+    spread: 0.36,
+    cutoff: 3.8khz,
+    res: 0.18,
+    filter_env_amount: 14,
+    vibrato_rate: 4.8,
+    vibrato_depth: 0.12,
+    vibrato_delay: 180ms,
+    glide: 35ms,
+    attack: 12ms,
+    decay: 520ms,
+    sustain: 0.72,
+    release: 320ms,
+    pan: -0.12,
+    gain: 0.44,
+    slop: 0.18,
+)
+chamber_lfo_flt  = LowPass(cutoff: 4.8khz, q: 0.8)
+chamber_auto_flt = LadderFilter(cutoff: 4.2khz, res: 0.16, drive: 1.08)
+chamber_vibrato  = Lfo(shape: #sine, rate: 0.28hz, depth: 0.04)
+chamber_lead > chamber_lfo_flt > chamber_auto_flt > lead_chorus
+
+viceroy_solo = PolySynth(
+    voices: 6,
+    waveform: #guitar,
+    waveform_secondary: #saw,
+    osc_mix: 0.36,
+    unison: 0.28,
+    detune: 11cents,
+    spread: 0.34,
+    cutoff: 4.2khz,
+    res: 0.14,
+    filter_env_amount: 14,
+    vibrato_rate: 5.1,
+    vibrato_depth: 0.1,
+    vibrato_delay: 160ms,
+    glide: 32ms,
+    attack: 8ms,
+    decay: 680ms,
+    sustain: 0.54,
+    release: 340ms,
+    pan: 0.14,
+    gain: 0.38,
+    slop: 0.18,
+)
+viceroy_flt = LowPass(cutoff: 4.8khz, q: 0.75)
+viceroy_solo > viceroy_flt > lead_chorus
+
+vapor_vibes = PolySynth(
+    voices: 6,
+    waveform: #vibes,
+    waveform_secondary: #triangle,
+    osc_mix: 0.25,
+    unison: 0.2,
+    detune: 6cents,
+    spread: 0.28,
+    cutoff: 5.2khz,
+    res: 0.08,
+    filter_env_amount: 10,
+    attack: 4ms,
+    decay: 860ms,
+    sustain: 0.24,
+    release: 400ms,
+    gain: 0.22,
+    slop: 0.18,
+)
+vibes_flt = LowPass(cutoff: 5.8khz, q: 0.707)
+vapor_vibes > vibes_flt > lead_chorus
+
+lush_strings = PolySynth(
+    voices: 8,
+    waveform: #strings,
+    waveform_secondary: #pad,
+    osc_mix: 0.42,
+    unison: 0.34,
+    detune: 12cents,
+    spread: 0.62,
+    cutoff: 3.8khz,
+    res: 0.08,
+    attack: 180ms,
+    decay: 1.4s,
+    sustain: 0.68,
+    release: 620ms,
+    gain: 0.16,
+    slop: 0.18,
+)
+strings_flt = LowPass(cutoff: 4.6khz, q: 0.707)
+strings_hp  = HighPass(cutoff: 240hz, q: 0.707)
+lush_strings > strings_flt > strings_hp > chord_chorus
+
+// ============================================================================
+// 4. REAL PCM SAMPLERS & VAPORWAVE CHOPPING COLLAGE (IN-KEY HARMONIC SLICES)
+// ============================================================================
+epiano_chop = Sample(
+    "vintage_epiano_chord.wav",
+    slices: 8,
+    cutoff: 5.2khz,
+    attack: 10ms,
+    release: 180ms,
+    pan: -0.22,
+    gain: 0.14,
+)
+gtr_chop = Sample(
+    "guitar_riff_Am.wav",
+    slices: 8,
+    cutoff: 5.4khz,
+    attack: 10ms,
+    release: 180ms,
+    pan: 0.22,
+    gain: 0.14,
+)
+vocal_vapor = Sample(
+    "vocal_chop_1.wav",
+    slices: 8,
+    cutoff: 5.6khz,
+    attack: 12ms,
+    release: 220ms,
+    gain: 0.16,
+)
+
+epiano_chop_flt = LowPass(cutoff: 5.2khz, q: 0.75)
+epiano_hp       = HighPass(cutoff: 240hz, q: 0.707)
+epiano_depeak = Eq(
+    low_freq: 220hz,
+    low: 0db,
+    peak1_freq: 320hz,
+    peak1_gain: -4.5db,
+    peak1_q: 1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1,
+    high_freq: 8khz,
+    high: 1.5db,
+)
+epiano_chop > epiano_chop_flt > epiano_hp > epiano_depeak > chord_chorus
+
+gtr_chop_flt = LowPass(cutoff: 5.4khz, q: 0.75)
+gtr_hp       = HighPass(cutoff: 240hz, q: 0.707)
+gtr_depeak = Eq(
+    low_freq: 220hz,
+    low: 0db,
+    peak1_freq: 320hz,
+    peak1_gain: -4.5db,
+    peak1_q: 1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1,
+    high_freq: 8khz,
+    high: 1.5db,
+)
+gtr_chop > gtr_chop_flt > gtr_hp > gtr_depeak > chord_chorus
+
+vocal_flt = LowPass(cutoff: 5.4khz, q: 0.75)
+vocal_hp  = HighPass(cutoff: 280hz, q: 0.707)
+vocal_vapor > vocal_flt > vocal_hp > lead_chorus
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+rhodes_lfo -> rhodes_lfo_flt.cutoff
+chamber_vibrato -> chamber_lfo_flt.cutoff
+
+// ============================================================================
+// 6. MULTI-MOVEMENT ARRANGEMENT (64 BARS / 256 BEATS / ~2:59)
+// ============================================================================
+// ----------------------------------------------------------------------------
+// MOVEMENT I: #tape_intro (8 Bars / 32 Beats)
+// Tascam 388 Reel Spin-Up, Strummed Suitcase Rhodes & Chopped Epiano Memory
+// ----------------------------------------------------------------------------
+#tape_intro 8bars {
+    rhodes_auto_flt.cutoff 7.8khz -> 10.8khz over 8bars
+    epiano_chop_flt.cutoff 7.6khz -> 10.5khz over 8bars
+    break_flt.cutoff 7.2khz -> 9.8khz over 8bars
+
+    rhodes_warm (verse_chords * 2), gain: 0.72
+
+    // Pitch-shifted vintage electric piano sample chops (8th-note grid)
+    epiano_chop    [0 _ 2:vel(0.65) _  4 _ 6:vel(0.65) _]/8, vel: 0.62
+
+    // Subtle dusty hi-hats and 16th-note tape shaker entering gently
+    hat_closed     [x x:vel(0.58) x x:vel(0.64)  x x:vel(0.58) x x:vel(0.66)]/4, vel: 0.62
+    shaker         [x:vel(0.52) x:vel(0.44) x:vel(0.68) x:vel(0.46)  x:vel(0.52) x:vel(0.44) x:vel(0.72) x:vel(0.46)], vel: 0.56
+
+    // Warm palm-muted flatwound bass, jangle guitar, strings & lead echo across intro
+    jangle_gtr ((verse_gtr_strum/4) * 2).gate(0.92), vel: 0.78
+    lush_strings ((verse_chords * 2).gate(0.95)), vel: 0.72
+    chamber_lead (chamber_hook/8).gate(0.86), vel: 0.72
+    flatwound_bass (verse_bass/8).gate(0.85), vel: 0.74
+    sub_bass (verse_sub/4).gate(0.88), vel: 0.7
+    at(4bars, dur: 4bars) {
+        break_chop   [0 _ 2:vel(0.65) _  4 _ 6 7]/8, vel: 0.56
+    }
+
+    // Bar 8 tape snare & warm tom pickup into Verse A
+    at(7bars, dur: 1bar) {
+        snare_sample [_ _ _ _  x:vel(0.36) _ _ _  _ _ x:vel(0.42) _  x:vel(0.48) _ x:vel(0.52) _], vel: 0.48
+        tom_fill     [_ _ _ _  _ _ _ _  x:vel(0.38) _ x:vel(0.44) _  x:vel(0.5) x:vel(0.54) _ _], vel: 0.48
+        gtr_chop     [0 _ 2 _  4 _ 6 _]/8, vel: 0.58
+    }
+}
+
+// ----------------------------------------------------------------------------
+// MOVEMENT II: #verse_a (12 Bars / 48 Beats)
+// Laidback DeMarco Pocket, Strummed Chorus Strat & Conversational Lead Licks
+// ----------------------------------------------------------------------------
+#verse_a 12bars {
+    jangle_flt.cutoff 8.2khz -> 10.8khz over 12bars
+    rhodes_auto_flt.cutoff 8.4khz -> 11khz over 12bars
+
+    // Laidback tape drum groove (kick on 1, syncopated 2-and/3-and, snare on 2 & 4)
+    kick_analog    [x _ _ x:vel(0.72)  _ _ x:vel(0.84) _  x _ _ _  _ x:vel(0.76) _ _], vel: 0.84
+    kick_sample    [x _ _ x:vel(0.68)  _ _ x:vel(0.8) _  x _ _ _  _ x:vel(0.72) _ _], vel: 0.76
+    snare_analog   [_ _ _ _  x _ _ _  _ _ _ _  x _ _ x:vel(0.48):prob(0.65)], vel: 0.56
+    snare_sample   [_ _ _ _  x _ _ x:vel(0.42):prob(0.5)  _ _ _ _  x _ _ _], vel: 0.52
+    rim            [_ _ x:vel(0.52) _  _ _ _ x:vel(0.58)  _ _ x:vel(0.48) _  _ _ _ _], vel: 0.54
+    hat_closed     [x x:vel(0.58) x x:vel(0.62)  x x:vel(0.55) x x:vel(0.68)]/4, vel: 0.64
+    hat_open       [_ _ _ _  _ _ _ x:vel(0.62)  _ _ _ _  _ _ _ x:vel(0.7)], vel: 0.54
+    shaker         [x:vel(0.56) x:vel(0.46) x:vel(0.74) x:vel(0.48)  x:vel(0.54) x:vel(0.46) x:vel(0.78) x:vel(0.48)], vel: 0.58
+
+    // Chopped MPC breakbeat ghost layer (8th-note slices across each bar)
+    break_chop     [0 _ 1 2  4 _ 6 7:vel(0.6)]/8, vel: 0.54
+
+    // Walking flatwound Precision Bass + clean sub foundation
+    flatwound_bass (verse_bass/8).gate(0.86), vel: 0.76
+    sub_bass (verse_sub/4).gate(0.9), vel: 0.72
+
+    // Warm Rhodes bed + Strummed Boss CE-2 Jangle Guitar + Lush Strings
+    rhodes_warm (verse_chords * 2), gain: 0.722
+    jangle_gtr ((verse_gtr_strum/4) * 3).gate(0.92), vel: 0.82
+    lush_strings ((verse_chords * 3).gate(0.95)), vel: 0.72
+    viceroy_solo (viceroy_verse_lick/8).gate(0.88), vel: 0.8
+
+    // Chopped electric piano & guitar sample textures
+    epiano_chop    [0 _ _ 3  _ 5 _ 7]/8, vel: 0.64
+    gtr_chop       [0 _ 2 _  4 _ 6 7]/8, vel: 0.62
+
+    // Second 8 bars of Verse A (Bars 5-12): Chamber brass-organ counter-phrase joins
+    at(4bars, dur: 8bars) {
+        chamber_lead (chamber_hook/8).gate(0.88), vel: 0.74
+        vapor_vibes (chorus_vibes/4).gate(0.82), vel: 0.66
+    }
+
+    // Bar 12 Drum & Vocal Chop Turnaround into Chorus A
+    at(11bars, dur: 1bar) {
+        snare_sample [_ _ x:vel(0.35) _  x:vel(0.38) _ x:vel(0.42) _  x:vel(0.45) _ x:vel(0.48) x:vel(0.5)  x:vel(0.52) _ x:vel(0.54) _], vel: 0.48
+        tom_fill     [_ _ _ _  x:vel(0.38) _ _ _  x:vel(0.42) _ x:vel(0.46) _  x:vel(0.5) x:vel(0.54) _ _], vel: 0.48
+        vocal_vapor  [0 _ 3 _  6 _ 4 _]/8, vel: 0.58
+    }
+}
+
+// ----------------------------------------------------------------------------
+// MOVEMENT III: #chorus_a (12 Bars / 48 Beats)
+// The "Chamber of Reflection" Brass-Organ Hook, Vibraphone & Vapor Vocal Chops
+// ----------------------------------------------------------------------------
+#chorus_a 12bars {
+    chamber_auto_flt.cutoff 8khz -> 10.8khz over 12bars
+    strings_flt.cutoff 8khz -> 11khz over 12bars
+    vocal_flt.cutoff 7.6khz -> 10.2khz over 12bars
+
+    // Full pocket drums with warm clap reinforcement on the backbeat
+    kick_analog    [x _ _ x:vel(0.78)  _ _ x:vel(0.86) _  x _ x:vel(0.74) _  _ x:vel(0.82) _ _], vel: 0.88
+    kick_sample    [x _ _ x:vel(0.74)  _ _ x:vel(0.82) _  x _ x:vel(0.7) _  _ x:vel(0.78) _ _], vel: 0.8
+    snare_analog   [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _], vel: 0.6
+    snare_sample   [_ _ _ _  x _ _ x:vel(0.46)  _ _ _ _  x _ _ x:vel(0.52)], vel: 0.56
+    clap_warm      [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _], vel: 0.44
+    hat_closed     [x x:vel(0.62) x x:vel(0.68)  x x:vel(0.6) x x:vel(0.72)]/4, vel: 0.66
+    hat_open       [_ _ _ _  _ _ _ x:vel(0.64)  _ _ _ _  _ _ _ x:vel(0.7)], vel: 0.58
+    shaker         [x:vel(0.58) x:vel(0.48) x:vel(0.78) x:vel(0.5)  x:vel(0.56) x:vel(0.48) x:vel(0.8) x:vel(0.5)], vel: 0.6
+    break_chop     [0 1 2 3  4 5 6 7]/8, vel: 0.6
+
+    // Chorus Bassline (Dmaj9 -> E13sus4 -> C#m7 -> F#m11)
+    flatwound_bass (chorus_bass/8).gate(0.86), vel: 0.86
+    sub_bass (chorus_sub/4).gate(0.9), vel: 0.8
+
+    // Strummed Chorus Harmony + Lush Tape Strings
+    rhodes_warm (chorus_chords * 3), gain: 0.72
+    jangle_gtr ((chorus_gtr_strum/4) * 3).gate(0.92), vel: 0.8
+    lush_strings ((chorus_chords * 3).gate(0.95)), vel: 0.68
+
+    // Iconic "Chamber of Reflection" Warbly Brass-Organ Lead Melody
+    chamber_lead (chamber_hook/8).gate(0.88), vel: 0.84
+
+    // Glassy Dream Vibraphone Counter-Arpeggios
+    vapor_vibes (chorus_vibes/4).gate(0.82), vel: 0.72
+
+    // Vaporwave Pitch-Shifted Vocal & Epiano Chops Answering the Lead
+    vocal_vapor    [
+                    _ 1 _ 3:vel(0.75)  _ 5 _ 7
+                    ]/8, vel: 0.7
+    epiano_chop    [0 _ 2 _  4 _ 6 _]/8, vel: 0.66
+}
+
+// ----------------------------------------------------------------------------
+// MOVEMENT IV: #vapor_bridge (8 Bars / 32 Beats)
+// Half-Time Pitch-Shifted Sample Collage, Reversed Grains & Rising Filter Sweep
+// ----------------------------------------------------------------------------
+#vapor_bridge 8bars {
+    epiano_chop_flt.cutoff 7.2khz -> 10.5khz over 8bars #exp
+    gtr_chop_flt.cutoff 7.4khz -> 10.5khz over 8bars #exp
+    vocal_flt.cutoff 7.4khz -> 10.2khz over 8bars
+    strings_flt.cutoff 7.8khz -> 11khz over 8bars
+
+    // Half-time dreamy percussion: rimshot, shaker, and pitched-down MPC breakbeat
+    kick_analog    [x _ _ _  _ _ x:vel(0.76) _  _ _ x:vel(0.72) _  _ _ _ _], vel: 0.8
+    rim            [_ _ _ _  x _ _ _  _ _ _ _  x _ _ x:vel(0.58)], vel: 0.7
+    hat_closed     [x x:vel(0.58) x x:vel(0.62)  x x:vel(0.58) x x:vel(0.64)]/4, vel: 0.62
+    shaker         [x:vel(0.54) x:vel(0.45) x:vel(0.72) x:vel(0.46)  x:vel(0.52) x:vel(0.45) x:vel(0.74) x:vel(0.46)], vel: 0.56
+    hat_open       [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ x:vel(0.6)], vel: 0.52
+    break_chop     [
+                    0 _ 2 3
+                    4 _ 6 7
+                    ]/8, vel: 0.64
+
+    // Suspended Vaporwave Harmony (Bm9 -> F#m11 -> Dmaj7#11 -> C#m7)
+    rhodes_warm (bridge_chords * 2), gain: 0.72
+    jangle_gtr ((verse_gtr_strum/4) * 2).gate(0.92), vel: 0.78
+    lush_strings ((bridge_chords * 2).gate(0.96)), vel: 0.72
+    chamber_lead (chamber_hook/8).gate(0.86), vel: 0.74
+
+    flatwound_bass (bridge_bass/8).gate(0.88), vel: 0.76
+    sub_bass (bridge_sub/4).gate(0.9), vel: 0.72
+
+    // Foreground Sample Collage: Epiano, Guitar Riff & Vocal Chops Interlocking
+    epiano_chop    [
+                    0 1 2 3
+                    4 5 6 7
+                    ]/8, vel: 0.74
+
+    gtr_chop       [
+                    _ 1 2 _  4 5 _ 7
+                    ]/8, vel: 0.7
+
+    vocal_vapor    [
+                    0 _ 2 3  _ 5 6 _
+                    ]/8, vel: 0.72
+
+    vapor_vibes    ([
+                     F#4 A4 C#5 E5  G#5 E5 C#5 A4
+                     D4 F#4 A4 C#5  E5 C#5 A4 F#4
+                     ]/4).gate(0.84), vel: 0.72
+
+    // Bars 7-8: Snare & Tom Crescendo Building into the Climax Chorus
+    at(6bars, dur: 2bars) {
+        snare_sample [
+                      x:vel(0.4) _ x:vel(0.45) _  x:vel(0.5) _ x:vel(0.55) _
+                      x:vel(0.58) _ x:vel(0.6) _  x:vel(0.62) _ x:vel(0.64) x:vel(0.66)  x:vel(0.68)
+                      ], vel: 0.56
+        tom_fill     [
+                      _ _ _ _  x:vel(0.48) _ x:vel(0.52) _
+                      x:vel(0.56) _ x:vel(0.6) _  x:vel(0.62) x:vel(0.64) x:vel(0.66) x:vel(0.68)
+                      ], vel: 0.56
+    }
+}
+
+// ----------------------------------------------------------------------------
+// MOVEMENT V: #chorus_b_climax (16 Bars / 64 Beats)
+// Full Sunset Horizon: Dual Lead (Chamber Organ + Viceroy Guitar), Strings & Chops
+// ----------------------------------------------------------------------------
+#chorus_b_climax 16bars {
+    rhodes_auto_flt.cutoff 8.5khz -> 11.5khz over 16bars
+    chamber_auto_flt.cutoff 8.5khz -> 11khz over 16bars
+    jangle_flt.cutoff 8.2khz -> 11khz over 16bars
+    strings_flt.cutoff 8.5khz -> 11.5khz over 16bars
+
+    // Full driving laidback drum groove + chopped breakbeat
+    kick_analog    [x _ _ x:vel(0.8)  _ _ x:vel(0.88) _  x _ x:vel(0.78) _  _ x:vel(0.84) _ x:vel(0.68)], vel: 0.88
+    kick_sample    [x _ _ x:vel(0.76)  _ _ x:vel(0.84) _  x _ x:vel(0.74) _  _ x:vel(0.8) _ x:vel(0.64)], vel: 0.8
+    snare_analog   [_ _ _ _  x _ _ _  _ _ _ _  x _ _ x:vel(0.46)], vel: 0.6
+    snare_sample   [_ _ _ _  x _ _ x:vel(0.42)  _ _ _ _  x _ _ x:vel(0.48)], vel: 0.56
+    clap_warm      [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _], vel: 0.44
+    hat_closed     [x x:vel(0.65) x x:vel(0.72)  x x:vel(0.64) x x:vel(0.76)]/4, vel: 0.68
+    hat_open       [_ _ _ _  _ _ _ x:vel(0.62)  _ _ _ _  _ _ _ x:vel(0.68)], vel: 0.6
+    shaker         [x:vel(0.6) x:vel(0.5) x:vel(0.8) x:vel(0.52)  x:vel(0.58) x:vel(0.5) x:vel(0.82) x:vel(0.52)], vel: 0.62
+    break_chop     [0 1 2 3  4 5 6 7]/8, vel: 0.62
+
+    // Melodic Flatwound Bassline + Sub
+    flatwound_bass (chorus_bass/8).gate(0.86), vel: 0.7
+    sub_bass (chorus_sub/4).gate(0.9), vel: 0.7
+
+    // Strummed Rhodes + Jangle Strat + Lush Strings
+    rhodes_warm (chorus_chords * 4), gain: 0.74
+    jangle_gtr ((chorus_gtr_strum/4) * 4).gate(0.92), vel: 0.82
+    lush_strings ((chorus_chords * 4).gate(0.96)), vel: 0.75
+
+    // Lead 1: "Chamber of Reflection" Brass-Organ Hook (Upper Octave Glow)
+    chamber_lead (chamber_climax_hook/8).gate(0.88), vel: 0.84
+
+    // Lead 2: "Ode to Viceroy" Harmonized Slide Guitar Counter-Melody
+    viceroy_solo (viceroy_climax_lick/8).gate(0.86), vel: 0.76
+
+    // Shimmering Vibraphone & Sample Chops
+    vapor_vibes (chorus_vibes/4).gate(0.82), vel: 0.7
+
+    vocal_vapor    [
+                    0 _ 2 _  4 _ 6 7
+                    ]/8, vel: 0.68
+
+    epiano_chop    [
+                    0 _ 2 _  4 _ 6 _
+                    ]/8, vel: 0.62
+
+    gtr_chop       [
+                    _ 1 _ 3  _ 5 _ 7
+                    ]/8, vel: 0.62
+}
+
+// ----------------------------------------------------------------------------
+// MOVEMENT VI: #cassette_outro (8 Bars / 32 Beats)
+// Warm Filter Roll-Off, Strummed Rhodes Chimes & Reel Drift into Twilight
+// ----------------------------------------------------------------------------
+#cassette_outro 8bars {
+    rhodes_auto_flt.cutoff 10.5khz -> 7.8khz over 8bars
+    jangle_flt.cutoff 10.2khz -> 7.6khz over 8bars
+    chamber_auto_flt.cutoff 10khz -> 7.6khz over 8bars
+    epiano_chop_flt.cutoff 9.8khz -> 7.4khz over 8bars
+    break_flt.cutoff 9.2khz -> 7.2khz over 8bars
+
+    // Strummed Rhodes, Jangle Guitar & Lush Strings slowly unspooling
+    rhodes_warm    [ F#m9:1bar Bm9:1bar Dmaj9:1bar C#m7:1bar
+                   | F#m9:1bar Bm9:1bar Dmaj9:1bar F#m9:1bar ], vel: 0.8
+    jangle_gtr ((verse_gtr_strum/4) * 2).gate(0.92), vel: 0.78
+    lush_strings ((verse_chords * 2).gate(0.95)), vel: 0.72
+    flatwound_bass (verse_bass/8).gate(0.85), vel: 0.72
+    sub_bass (verse_sub/4).gate(0.88), vel: 0.68
+
+    // Nostalgic Echo of the Chamber Lead Hook
+    chamber_lead (chamber_hook/8).gate(0.88), vel: 0.74
+    viceroy_solo (viceroy_verse_lick/8).gate(0.86), vel: 0.72
+    vapor_vibes (chorus_vibes/4).gate(0.85), vel: 0.68
+
+    // Epiano & Vocal Sample Memories
+    epiano_chop    [
+                    0 _ 2 _  4 _ 6 _
+                    ]/8, vel: 0.64
+
+    vocal_vapor    [
+                    _ 1 _ _  _ 5 _ _
+                    ]/8, vel: 0.62
+
+    // Full 8-bar gentle pulse in the outro so the 16th-note grid stays locked
+    hat_closed     [x x:vel(0.58) x x:vel(0.62)  x x:vel(0.58) x x:vel(0.64)]/4, vel: 0.62
+    shaker         [x:vel(0.54) x:vel(0.46) x:vel(0.68) x:vel(0.48)  x:vel(0.54) x:vel(0.46) x:vel(0.68) x:vel(0.48)], vel: 0.58
+    at(0bars, dur: 4bars) {
+        kick_analog  [x _ _ _  _ _ x:vel(0.65) _  x _ _ _  _ _ _ _], vel: 0.76
+        snare_sample [_ _ _ _  x:vel(0.48) _ _ _  _ _ _ _  x:vel(0.44) _ _ _], vel: 0.54
+    }
+}

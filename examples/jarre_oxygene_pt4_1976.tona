@@ -1,0 +1,728 @@
+// Cosmic 1976 Berlin School Synthwave — 12/8 Analog Synthesizer Anthem, 125.9 BPM, C Minor
+// 12-Triplet Shuffle Rhythm Box, Singing Analog Lead, Interlocking Harmonic Organ,
+// Six-Stage Phased String Ensemble & Atmospheric Sea-Wind Intro
+
+use "stdlib/drums/kits.tona"
+use "stdlib/fx/tone_shapers.tona"
+
+bpm: 125.9
+root: C2
+scale: #minor
+swing: 0
+kit: #vintage_rhythm_box
+
+kick = kick(
+    decay: 86ms,
+    punch: 0.78,
+    tone: 62hz,
+    gain: 0.82,
+)
+snare = snare(
+    decay: 118ms,
+    snap: 0.42,
+    tone: 0.52,
+    gain: 0.72,
+)
+    .transient(attack: -3.5db, sustain: 2.5db)
+    .drum_bus_glue()
+hat_c = hat_c(
+    decay: 38ms,
+    brightness: 10khz,
+    choke: 1,
+    pan: 0.06,
+    gain: 0.92,
+)
+    .transient(attack: -2.5db, sustain: 1.5db)
+
+// ── Sea-Wind Intro: One Held Gust (Bars 1–5), Then Slow Gate Release Fades Under Bars 6–7 ──
+wnd_gust = [C4@0.48 ~ * 59  _ * 24]
+
+// ── 12-Triplet Sub-Bass & Analog Shuffle Bass Motifs (Cm / Bb-Dm / Fm-Cm-G) ─
+sub_m1  = [_ _ _ _  _ _ _ _  _ _ C2@0.42 ~]
+sub_m2  = [C2@0.68 _ Bb1@0.66 C2@0.48  C2@0.58 ~ C2@0.68 C2@0.58  Bb1@0.48 Bb1@0.68 _ C2@0.58]
+sub_m3  = [C2@0.78 _ Bb1@0.76 C2@0.54  C2@0.66 ~ C2@0.78 C2@0.66  Bb1@0.54 Bb1@0.78 _ C2@0.66]
+sub_m4  = [C2@0.68 _ Bb1@0.66 C2@0.48  C2@0.58 ~ C2@0.68 C2@0.58  Bb1@0.48 Bb1@0.68 _ D2@0.58]
+sub_m5  = [D2@0.78 _ C2@0.76 D2@0.54  D2@0.66 ~ D2@0.78 C2@0.66  C2@0.54 C2@0.78 _ D2@0.66]
+sub_m6  = [D2@0.78 _ C2@0.76 D2@0.54  D2@0.66 ~ D2@0.78 C2@0.66  C2@0.54 D2@0.78 _ C2@0.66]
+sub_m7  = [C2@0.88 _ Bb1@0.86 C2@0.6  C2@0.74 ~ C2@0.88 C2@0.74  Bb1@0.6 Bb1@0.88 _ C2@0.74]
+sub_m8  = [C2@0.78 _ Bb1@0.76 C2@0.54  C2@0.66 ~ C2@0.78 C2@0.66  Bb1@0.54 Bb1@0.78 _ D2@0.66]
+sub_m9  = [D2@0.88 _ C2@0.86 D2@0.6  D2@0.74 ~ D2@0.88 C2@0.74  C2@0.6 D2@0.88 _ F2@0.74]
+sub_m10 = [F2@0.78 _ Eb2@0.76 Eb2@0.54  C2@0.66 ~ F2@0.78 Eb2@0.66  Eb2@0.54 D2@0.78 _ C2@0.66]
+sub_m11 = [F2@0.78 _ Eb2@0.76 Eb2@0.54  C2@0.66 ~ C2@0.78 C2@0.66  G1@0.54 G2@0.78 _ C2@0.66]
+sub_m12 = [C2@0.88 _ Bb1@0.86 C2@0.6  C2@0.74 ~ C2@0.88 C2@0.74  Bb1@0.6 Bb1@0.88 _ D2@0.74]
+sub_m13 = [F2@0.88 _ Eb2@0.86 Eb2@0.6  C2@0.74 ~ C2@0.96 C2@0.74  G1@0.6 G2@0.88 _ C2@0.74]
+sub_m14 = [D2@0.78 _ C2@0.76 D2@0.54  D2@0.66 ~ D2@0.78 C2@0.66  C2@0.54 D2@0.78 _ F2@0.66]
+sub_m15 = [D2@0.88 _ C2@0.86 D2@0.6  D2@0.74 ~ D2@0.88 C2@0.74  C2@0.6 C2@0.88 _ D2@0.74]
+sub_m16 = [F2@0.88 _ Eb2@0.86 Eb2@0.6  C2@0.74 ~ F2@0.88 Eb2@0.74  Eb2@0.6 D2@0.88 _ C2@0.74]
+
+bas_m1  = [_ _ _ _  _ _ _ _  _ _ C2@0.42 ~]
+bas_m2  = [C2@0.78 _ Bb1@0.76 C2@0.52  C2@0.72 ~ C2@0.78 C2@0.72  Bb1@0.52 Bb1@0.78 _ C2@0.72]
+bas_m3  = [C2@0.88 _ Bb1@0.86 C2@0.6  C2@0.82 ~ C2@0.88 C2@0.82  Bb1@0.6 Bb1@0.88 _ C2@0.82]
+bas_m4  = [C2@0.78 _ Bb1@0.76 C2@0.52  C2@0.72 ~ C2@0.78 C2@0.72  Bb1@0.52 Bb1@0.78 _ D2@0.72]
+bas_m5  = [D2@0.88 _ C2@0.86 D2@0.6  D2@0.82 ~ D2@0.88 C2@0.82  C2@0.6 C2@0.88 _ D2@0.82]
+bas_m6  = [D2@0.88 _ C2@0.86 D2@0.6  D2@0.82 ~ D2@0.88 C2@0.82  C2@0.6 D2@0.88 _ C2@0.82]
+bas_m7  = [C2@0.96 _ Bb1@0.94 C2@0.66  C2@0.92 ~ C2@0.96 C2@0.92  Bb1@0.66 Bb1@0.96 _ C2@0.92]
+bas_m8  = [C2@0.88 _ Bb1@0.86 C2@0.6  C2@0.82 ~ C2@0.88 C2@0.82  Bb1@0.58 Bb1@0.88 _ D2@0.82]
+bas_m9  = [D2@0.96 _ C2@0.94 D2@0.66  D2@0.92 ~ D2@0.96 C2@0.92  C2@0.66 D2@0.96 _ F2@0.92]
+bas_m10 = [F2@0.88 _ Eb2@0.86 Eb2@0.6  C2@0.82 ~ F2@0.88 Eb2@0.82  Eb2@0.6 D2@0.88 _ C2@0.82]
+bas_m11 = [F2@0.88 _ Eb2@0.86 Eb2@0.6  C2@0.82 ~ C2@0.88 C2@0.82  G1@0.6 G2@0.88 _ C2@0.82]
+bas_m12 = [C2@0.96 _ Bb1@0.94 C2@0.66  C2@0.92 ~ C2@0.96 C2@0.92  Bb1@0.66 Bb1@0.96 _ D2@0.92]
+bas_m13 = [F2@0.96 _ Eb2@0.94 Eb2@0.66  C2@0.92 ~ C2@0.98 C2@0.92  G1@0.66 G2@0.96 _ C2@0.92]
+bas_m14 = [D2@0.88 _ C2@0.86 D2@0.6  D2@0.82 ~ D2@0.88 C2@0.82  C2@0.6 D2@0.88 _ F2@0.82]
+bas_m15 = [D2@0.96 _ C2@0.94 D2@0.66  D2@0.92 ~ D2@0.96 C2@0.92  C2@0.66 C2@0.96 _ D2@0.92]
+bas_m16 = [F2@0.96 _ Eb2@0.94 Eb2@0.66  C2@0.92 ~ F2@0.96 Eb2@0.92  Eb2@0.66 D2@0.96 _ C2@0.92]
+
+// ── Hand-Composed Singing Analog Lead Motifs (12-Triplet Grid, Zero Clashes) ─
+ld_a_hook1 = [C5@0.94 ~ ~ G4@0.88  Eb4@0.9 ~ ~ G4@0.88  ~ C5@0.96 ~ ~]
+ld_a_pick1 = [~ ~ ~ ~  ~ ~ ~ _  _ _ G4@0.8 C5@0.86]
+ld_a_hook2 = [C5@0.96 ~ ~ G4@0.9  Eb4@0.92 ~ ~ G4@0.9  ~ C5@0.98 ~ ~]
+ld_a_pick2 = [~ ~ ~ ~  ~ ~ ~ _  _ _ G4@0.82 Bb4@0.88]
+ld_a_rise  = [Bb4@0.96 ~ ~ A4@0.9  G4@0.92 ~ ~ A4@0.88  ~ D5@0.98 ~ ~]
+ld_a_turn1 = [~ ~ G4@0.82 ~  ~ ~ Bb4@0.86 A4@0.84  G4@0.8 F4@0.8 G4@0.84 ~]
+ld_a_turn2 = [D5@0.92 ~ ~ ~  ~ ~ Bb4@0.86 A4@0.84  ~ D5@0.9 A4@0.82 ~]
+ld_a_cad1  = [Ab4@0.94 ~ F4@0.88 C5@0.96  ~ ~ G4@0.9 C5@0.92  ~ ~ G4@0.84 ~]
+ld_a_cad2  = [Ab4@0.94 ~ F4@0.88 C5@0.94  G4@0.9 ~ Eb4@0.88 G4@0.92  D5@0.94 ~ ~ _]
+ld_a_peak  = [D5@0.98 ~ Bb4@0.92 A4@0.96  G4@0.92 ~ ~ A4@0.88  ~ D5@0.98 ~ ~]
+ld_a_pturn = [~ ~ A4@0.84 ~  ~ ~ Bb4@0.86 A4@0.84  ~ D5@0.9 A4@0.82 ~]
+ld_a_pcad1 = [Ab4@0.96 ~ F4@0.9 C5@0.98  ~ ~ G4@0.92 C5@0.94  ~ ~ G4@0.86 ~]
+ld_a_pcad2 = [Ab4@0.96 ~ F4@0.9 C5@0.96  G4@0.92 ~ Eb4@0.9 G4@0.94  D5@0.96 ~ ~ _]
+
+// Answering Theme B (18 Bars = 3 Developing 6-Bar Lyrical Arches over Cm -> Bb/Dm -> Fm/Cm/G)
+ld_b_c1 = [G4@0.84 ~ C5@0.88 ~  Eb5@0.92 ~ ~ ~  D5@0.86 ~ C5@0.82 ~] + [C5@0.86 ~ G4@0.8 ~  ~ ~ Bb4@0.84 ~  C5@0.88 ~ D5@0.9 ~] + [D5@0.92 ~ Bb4@0.84 ~  ~ ~ F5@0.94 ~  D5@0.88 ~ ~ _] + [D5@0.88 ~ C5@0.84 ~  A4@0.84 ~ D5@0.9 ~  ~ ~ C5@0.84 ~] + [F5@0.94 ~ ~ ~  C5@0.86 ~ G4@0.86 ~  C5@0.88 ~ Eb5@0.9 ~] + [F5@0.9 ~ C5@0.86 ~  Eb5@0.88 ~ C5@0.84 ~  D5@0.9 ~ G4@0.82 _]
+
+ld_b_c2 = [C5@0.88 ~ Eb5@0.92 ~  G5@0.96 ~ ~ ~  F5@0.9 ~ Eb5@0.86 ~] + [Eb5@0.9 ~ C5@0.84 ~  G4@0.8 ~ C5@0.86 ~  Eb5@0.92 ~ D5@0.88 ~] + [F5@0.96 ~ Bb4@0.88 ~  D5@0.88 ~ A4@0.84 ~  D5@0.9 ~ F5@0.94 ~] + [D5@0.9 ~ A4@0.84 ~  F4@0.82 ~ A4@0.86 ~  D5@0.9 ~ C5@0.86 ~] + [Ab4@0.86 ~ C5@0.9 ~  F5@0.96 ~ Eb5@0.9 ~  C5@0.86 ~ G4@0.84 ~] + [Ab4@0.88 ~ F4@0.84 ~  G4@0.88 ~ C5@0.9 ~  D5@0.92 ~ B4@0.86 _]
+
+ld_b_c3 = [Eb5@0.92 ~ ~ D5@0.86  C5@0.9 ~ G4@0.84 ~  C5@0.88 ~ Eb5@0.92 ~] + [D5@0.9 ~ C5@0.86 ~  Bb4@0.84 ~ G4@0.8 ~  ~ ~ Bb4@0.84 ~] + [Bb4@0.9 ~ D5@0.92 ~  F5@0.96 ~ D5@0.9 ~  A4@0.86 ~ D5@0.9 ~] + [D5@0.9 ~ ~ ~  C5@0.86 ~ A4@0.84 ~  F4@0.82 ~ A4@0.86 ~] + [C5@0.92 ~ F5@0.96 ~  Ab4@0.88 ~ G4@0.86 ~  C5@0.88 ~ Eb5@0.9 ~] + [F5@0.92 ~ C5@0.88 ~  Eb5@0.9 ~ C5@0.86 ~  D5@0.9 ~ G4@0.84 B4@0.88]
+
+// Horizon Coda (12 Bars: 11 Bars Twilight Legato Farewell + 1 Silent Fadeout Bar)
+ld_coda_11 = [C5@0.9 ~ ~ G4@0.84  Eb4@0.86 ~ ~ G4@0.84  ~ C5@0.92 ~ ~] + [~ ~ ~ ~  G4@0.8 ~ Eb4@0.78 ~  G4@0.82 ~ Bb4@0.86 ~] + [Bb4@0.9 ~ ~ A4@0.84  G4@0.86 ~ ~ A4@0.84  ~ D5@0.92 ~ ~] + [~ ~ ~ ~  C5@0.82 ~ A4@0.8 ~  G4@0.78 ~ F4@0.76 ~] + [Ab4@0.86 ~ C5@0.9 ~  F4@0.82 ~ G4@0.82 ~  Eb4@0.8 ~ C5@0.82 ~] + [Ab4@0.86 ~ F4@0.82 ~  G4@0.84 ~ Eb4@0.8 ~  D4@0.78 ~ G4@0.76 _] + [C5@0.86 ~ ~ G4@0.8  Eb4@0.82 ~ ~ G4@0.8  ~ C5@0.88 ~ ~] + [~ ~ G4@0.76 ~  Eb4@0.74 ~ G4@0.78 ~  C5@0.82 ~ Bb4@0.8 ~] + [Bb4@0.84 ~ ~ A4@0.78  G4@0.8 ~ ~ F4@0.76  ~ D5@0.84 ~ ~] + [~ ~ A4@0.74 ~  F4@0.72 ~ A4@0.76 ~  D5@0.78 ~ C5@0.76 ~] + [C5@0.8 ~ ~ ~  G4@0.74 ~ ~ ~  C5@0.72 ~ ~ _]
+
+// ── Independent Harmonic Organ 12/8 Triplet Arpeggios (100% Chord-Locked) ──
+org_in_a = [_ _ _ _  _ _ _ _  _ G4@0.62 Eb4@0.58 C5@0.66]
+org_in_b = [C4@0.72 Eb4@0.6 G4@0.68 C5@0.76  G4@0.64 Eb4@0.58 C4@0.68 G3@0.56  C4@0.7 Eb4@0.6 G4@0.66 _]
+org_cm_1 = [C4@0.8 Eb4@0.66 G4@0.74 C5@0.84  G4@0.7 Eb4@0.64 C4@0.74 G3@0.62  C4@0.78 Eb4@0.66 G4@0.74 Eb4@0.64]
+org_cm_2 = [C4@0.82 G4@0.68 Eb4@0.74 C5@0.86  Bb4@0.74 G4@0.66 Eb4@0.74 C4@0.64  Eb4@0.78 G4@0.68 C5@0.82 G4@0.66]
+org_bb_d = [Bb3@0.8 D4@0.68 F4@0.76 Bb4@0.86  F4@0.72 D4@0.66 A3@0.74 D4@0.68  F4@0.8 A4@0.68 D5@0.82 A4@0.66]
+org_dm_2 = [D4@0.82 F4@0.68 A4@0.76 D5@0.86  A4@0.72 F4@0.66 D4@0.76 A3@0.62  D4@0.8 F4@0.68 A4@0.78 F4@0.66]
+org_fm_1 = [C4@0.82 F4@0.68 Ab4@0.76 C5@0.86  Ab4@0.72 F4@0.66 Eb4@0.76 G4@0.68  Eb4@0.78 G4@0.68 C5@0.82 G4@0.66]
+org_fg_1 = [C4@0.82 F4@0.68 Ab4@0.76 C5@0.86  G4@0.74 Eb4@0.66 C4@0.74 G4@0.68  D4@0.78 G4@0.68 B4@0.82 G4@0.66]
+
+// ── Phased String Ensemble Voicings (12-Triplet Sub-Bar Harmonic Lock) ─────
+pad_in1 = [<C4 Eb4 G4>@0.22 ~ * 35]
+pad_in2 = [<C4 Eb4 G4>@0.28 ~ * 23]
+pad_m1  = [<C4 Eb4 G4>@0.34 ~ * 11]
+pad_m2  = [<C4 Eb4 G4>@0.46 ~ * 11]
+pad_m3  = [<C4 Eb4 G4>@0.4 ~ * 11]
+pad_m4  = [<C4 Eb4 G4>@0.54 ~ * 11]
+pad_m5  = [<C4 Eb4 G4>@0.64 ~ * 11]
+pad_m6  = [<C4 Eb4 G4>@0.48 ~ * 11]
+pad_m7  = [<D4 F4 Bb4>@0.7 ~ * 5  <D4 F4 A4>@0.66 ~ * 5]
+pad_m8  = [<D4 F4 A4>@0.48 ~ * 11]
+pad_m9  = [<C4 Eb4 G4>@0.72 ~ * 11]
+pad_m10 = [<D4 F4 Bb4>@0.78 ~ * 5  <D4 F4 A4>@0.72 ~ * 5]
+pad_m11 = [<D4 F4 A4>@0.54 ~ * 11]
+pad_m12 = [<C4 F4 Ab4>@0.78 ~ * 5  <C4 Eb4 G4>@0.72 ~ * 5]
+pad_m13 = [<C4 F4 Ab4>@0.6 ~ ~ ~  <C4 Eb4 G4>@0.58 ~ ~ ~  <D4 G4 B4>@0.6 ~ ~ ~]
+pad_m14 = [<D4 F4 A4>@0.6 ~ * 11]
+pad_m15 = [<C4 Eb4 G4>@0.54 ~ * 11]
+pad_m16 = [<C4 F4 Ab4>@0.54 ~ ~ ~  <C4 Eb4 G4>@0.52 ~ ~ ~  <D4 G4 B4>@0.54 ~ ~ ~]
+pad_m17 = [<C4 F4 Ab4>@0.72 ~ * 5  <C4 Eb4 G4>@0.66 ~ * 5]
+pad_m18 = [<C4 F4 Ab4>@0.5 ~ ~ ~  <C4 Eb4 G4>@0.48 ~ ~ ~  <D4 G4 B4>@0.5 ~ ~ ~]
+pad_m19 = [<D4 F4 Bb4>@0.64 ~ * 5  <D4 F4 A4>@0.6 ~ * 5]
+pad_m20 = [<C4 F4 Ab4>@0.64 ~ * 5  <C4 Eb4 G4>@0.6 ~ * 5]
+pad_m21 = [<C4 Eb4 G4>@0.8 ~ * 11]
+pad_m22 = [<C4 Eb4 G4>@0.6 ~ * 11]
+
+// ── 12/8 Beguine Analog Rhythm Box Patterns ────────────────────────────────
+kck_m1 = [_ _ _ _  _ _ _ _  _ _ X@0.42 _]
+kck_m2 = [X@0.56 _ _ _  X@0.5 _ X@0.56 _  _ _ X@0.5 _]
+kck_m3 = [X@0.66 _ _ _  X@0.58 _ X@0.66 _  _ _ X@0.58 _]
+kck_m4 = [X@0.76 _ _ _  X@0.68 _ X@0.76 _  _ _ X@0.68 _]
+kck_m5 = [X@0.86 _ _ _  X@0.76 _ X@0.86 _  _ _ X@0.76 _]
+snr_m1 = [_ _ _ _  _ _ _ _  X@0.4 _ X@0.4 _]
+snr_m2 = [_ _ _ X@0.5  _ X@0.24 _ _  _ X@0.5 _ X@0.24]
+snr_m3 = [_ _ _ X@0.58  _ X@0.28 _ _  _ X@0.58 _ X@0.28]
+snr_m4 = [_ _ _ X@0.68  _ X@0.32 _ _  _ X@0.68 _ X@0.32]
+snr_m5 = [_ _ _ X@0.76  _ X@0.36 _ _  _ X@0.76 _ X@0.36]
+htc_m1 = [_ _ _ _  _ _ _ _  X@0.36 _ X@0.36 _]
+htc_m2 = [X@0.48 X@0.32 _ X@0.32  X@0.48 X@0.32 X@0.48 X@0.32  _ X@0.32 X@0.48 X@0.32]
+htc_m3 = [X@0.56 X@0.38 _ X@0.38  X@0.56 X@0.38 X@0.56 X@0.38  _ X@0.38 X@0.56 X@0.38]
+htc_m4 = [X@0.64 X@0.44 _ X@0.44  X@0.64 X@0.44 X@0.64 X@0.44  _ X@0.44 X@0.64 X@0.44]
+htc_m5 = [X@0.72 X@0.48 _ X@0.48  X@0.72 X@0.48 X@0.72 X@0.48  _ X@0.48 X@0.72 X@0.48]
+hto_m1 = [_ _ X@0.58 _  _ _ _ _  X@0.58 _ _ _]
+hto_m2 = [_ _ X@0.68 _  _ _ _ _  X@0.68 _ _ _]
+hto_m3 = [_ _ X@0.78 _  _ _ _ _  X@0.78 _ _ _]
+hto_m4 = [_ _ X@0.86 _  _ _ _ _  X@0.86 _ _ _]
+
+// ── 5-Section Sequences (12 + 30 + 18 + 24 + 12 = 96 Bars) ─────────────────
+seq_intro_wnd = wnd_gust + [_ * 60]
+seq_intro_sub = [_ * 72 sub_m1  sub_m2 * 3 sub_m3  sub_m2]
+seq_intro_bas = [_ * 72 bas_m1  bas_m2 * 3 bas_m3  bas_m2]
+seq_intro_org = [_ * 60 org_in_a  org_in_b * 2 org_cm_1  * 2 org_cm_2 *  2]
+seq_intro_pad = [_ * 24 pad_in1  pad_in2 pad_m1 pad_m2 pad_m3  pad_m4 pad_m1]
+seq_intro_kck = [_ * 72 kck_m1  kck_m2 * 2 kck_m3  * 2 kck_m2]
+seq_intro_snr = [_ * 72 snr_m1  snr_m2 * 2 snr_m3  * 2 snr_m2]
+seq_intro_htc = [_ * 72 htc_m1  htc_m2 * 2 htc_m3  * 2 htc_m2]
+seq_intro_hto = [_ * 84 hto_m1  * 2 hto_m2 *  2 hto_m1]
+
+seq_thm_a_sub = sub_m2 + sub_m3 * 2 + sub_m4 + sub_m5 + sub_m6 + sub_m3 + sub_m7 + sub_m3 + sub_m8 + sub_m5 + sub_m9 + sub_m10 + sub_m11 + sub_m3 * 3 + sub_m12 + sub_m5 + sub_m9 + sub_m10 + sub_m11 + sub_m3 * 2 + sub_m7 + sub_m8 + sub_m5 + sub_m9 + sub_m10 + sub_m13
+seq_thm_a_bas = bas_m2 + bas_m3 * 2 + bas_m4 + bas_m5 + bas_m6 + bas_m3 + bas_m7 + bas_m3 + bas_m8 + bas_m5 + bas_m9 + bas_m10 + bas_m11 + bas_m3 * 3 + bas_m12 + bas_m5 + bas_m9 + bas_m10 + bas_m11 + bas_m3 * 2 + bas_m7 + bas_m8 + bas_m5 + bas_m9 + bas_m10 + bas_m13
+seq_thm_a_ld1 = ld_a_hook1 + ld_a_pick1 + ld_a_hook2 + ld_a_pick2 + ld_a_rise + ld_a_turn1 + ld_a_hook1 + ld_a_pick1 + ld_a_hook1 + ld_a_pick2 + ld_a_rise + ld_a_turn2 + ld_a_cad1 + ld_a_cad2 + ld_a_hook1 + ld_a_pick1 + ld_a_hook1 + ld_a_pick2 + ld_a_peak + ld_a_pturn + ld_a_pcad1 + ld_a_pcad2 + ld_a_hook1 + ld_a_pick1 + ld_a_hook1 + ld_a_pick2 + ld_a_rise + ld_a_turn2 + ld_a_cad1 + ld_a_cad2
+seq_thm_a_org = (org_cm_1 + org_cm_2 + org_cm_1 + org_cm_2 + org_bb_d + org_dm_2 + org_cm_1 + org_cm_2) + (org_cm_1 + org_cm_2 + org_bb_d + org_dm_2 + org_fm_1 + org_fg_1) + (org_cm_1 + org_cm_2 + org_cm_1 + org_cm_2 + org_bb_d + org_dm_2 + org_fm_1 + org_fg_1) + (org_cm_1 + org_cm_2 + org_cm_1 + org_cm_2 + org_bb_d + org_dm_2 + org_fm_1 + org_fg_1)
+seq_thm_a_pad = pad_m5 + pad_m6 + pad_m5 + pad_m6 + pad_m7 + pad_m8 + pad_m9 + pad_m6 + pad_m9 + pad_m6 + pad_m10 + pad_m11 + pad_m12 + pad_m13 + pad_m9 + pad_m6 + pad_m9 + pad_m6 + pad_m10 + pad_m14 + pad_m12 + pad_m13 + pad_m9 + pad_m15 + pad_m9 + pad_m15 + pad_m10 + pad_m14 + pad_m12 + pad_m16
+seq_thm_a_kck = kck_m4 * 6 + kck_m5 + kck_m4 * 2 + kck_m3 + kck_m4 * 2 + kck_m5 * 2 + kck_m4 * 2 + kck_m5 + kck_m4 + kck_m5 + kck_m4 + kck_m5 * 2 + kck_m4 * 4 + kck_m5 * 4
+seq_thm_a_snr = snr_m4 * 6 + snr_m5 + snr_m4 * 2 + snr_m3 + snr_m4 * 2 + snr_m5 * 2 + snr_m4 * 2 + snr_m5 + snr_m4 + snr_m5 + snr_m4 + snr_m5 * 2 + snr_m4 * 4 + snr_m5 * 4
+seq_thm_a_htc = htc_m4 * 6 + htc_m5 + htc_m4 * 2 + htc_m3 + htc_m4 * 2 + htc_m5 * 2 + htc_m4 * 2 + htc_m5 + htc_m4 + htc_m5 + htc_m4 + htc_m5 * 2 + htc_m4 * 4 + htc_m5 * 4
+seq_thm_a_hto = hto_m3 * 6 + hto_m4 + hto_m3 * 2 + hto_m2 + hto_m3 * 2 + hto_m4 * 2 + hto_m3 * 2 + hto_m4 + hto_m3 + hto_m4 + hto_m3 + hto_m4 * 2 + hto_m3 * 4 + hto_m4 * 4
+
+seq_thm_b_sub = sub_m2 + sub_m4 + sub_m5 + sub_m14 + sub_m10 + sub_m11 + sub_m2 + sub_m8 + sub_m5 + sub_m14 + sub_m10 + sub_m11 + sub_m2 + sub_m8 + sub_m15 + sub_m14 + sub_m16 + sub_m13
+seq_thm_b_bas = bas_m2 + bas_m4 + bas_m5 + bas_m14 + bas_m10 + bas_m11 + bas_m2 + bas_m8 + bas_m5 + bas_m14 + bas_m10 + bas_m11 + bas_m2 + bas_m8 + bas_m15 + bas_m14 + bas_m16 + bas_m13
+seq_thm_b_ld1 = ld_b_c1 + ld_b_c2 + ld_b_c3
+seq_thm_b_org = (org_cm_1 + org_cm_2 + org_bb_d + org_dm_2 + org_fm_1 + org_fg_1) * 3
+seq_thm_b_pad = pad_m5 + pad_m15 + pad_m7 + pad_m11 + pad_m17 + pad_m18 + pad_m5 + pad_m6 + pad_m19 + pad_m11 + pad_m20 + pad_m16 + pad_m9 + pad_m6 + pad_m19 + pad_m11 + pad_m20 + pad_m18
+seq_thm_b_kck = kck_m2 + kck_m3 * 9 + kck_m4 * 2 + kck_m3 + kck_m4 + kck_m3 + kck_m4 + kck_m3 * 2
+seq_thm_b_snr = snr_m2 + snr_m3 * 9 + snr_m4 * 2 + snr_m3 + snr_m4 + snr_m3 + snr_m4 + snr_m3 * 2
+seq_thm_b_htc = htc_m2 + htc_m3 * 9 + htc_m4 * 2 + htc_m3 + htc_m4 + htc_m3 + htc_m4 + htc_m3 * 2
+
+seq_reprise_sub = sub_m3 + sub_m7 + sub_m3 + sub_m12 + sub_m15 + sub_m9 + sub_m10 + sub_m11 + sub_m3 + sub_m7 + sub_m3 + sub_m12 + sub_m15 + sub_m9 + sub_m16 + sub_m13 + sub_m3 + sub_m2 + sub_m3 + sub_m12 + sub_m5 + sub_m9 + sub_m16 + sub_m13
+seq_reprise_bas = bas_m3 + bas_m7 + bas_m3 + bas_m12 + bas_m15 + bas_m9 + bas_m10 + bas_m11 + bas_m3 + bas_m7 + bas_m3 + bas_m12 + bas_m15 + bas_m9 + bas_m16 + bas_m13 + bas_m3 + bas_m2 + bas_m3 + bas_m12 + bas_m5 + bas_m9 + bas_m16 + bas_m13
+seq_reprise_ld1 = (ld_a_hook2 + ld_a_pick1 + ld_a_hook2 + ld_a_pick2 + ld_a_rise + ld_a_turn2 + ld_a_pcad1 + ld_a_pcad2) + (ld_a_hook2 + ld_a_pick1 + ld_a_hook2 + ld_a_pick2 + ld_a_peak + ld_a_pturn + ld_a_pcad1 + ld_a_pcad2) + (ld_a_hook2 + ld_a_pick1 + ld_a_hook2 + ld_a_pick2 + ld_a_rise + ld_a_turn2 + ld_a_pcad1 + ld_a_pcad2)
+seq_reprise_org = (org_cm_2 + org_cm_1 + org_cm_2 + org_cm_1 + org_bb_d + org_dm_2 + org_fm_1 + org_fg_1) * 3
+seq_reprise_pad = pad_m9 + pad_m15 + pad_m21 + pad_m6 + pad_m10 + pad_m11 + pad_m12 + pad_m13 + pad_m21 + pad_m22 + pad_m9 + pad_m15 + pad_m10 + pad_m14 + pad_m12 + pad_m13 + pad_m9 + pad_m15 + pad_m21 + pad_m15 + pad_m10 + pad_m14 + pad_m12 + pad_m13
+seq_reprise_kck = kck_m4 * 2 + kck_m5 + kck_m4 + kck_m5 + kck_m4 + kck_m5 * 3 + kck_m4 + kck_m5 + kck_m4 + kck_m5 * 4 + kck_m4 * 2 + kck_m5 + kck_m4 + kck_m5 * 4
+seq_reprise_snr = snr_m4 * 2 + snr_m5 + snr_m4 + snr_m5 + snr_m4 + snr_m5 * 3 + snr_m4 + snr_m5 + snr_m4 + snr_m5 * 4 + snr_m4 * 2 + snr_m5 + snr_m4 + snr_m5 * 4
+seq_reprise_htc = htc_m4 * 2 + htc_m5 + htc_m4 + htc_m5 + htc_m4 + htc_m5 * 3 + htc_m4 + htc_m5 + htc_m4 + htc_m5 * 4 + htc_m4 * 2 + htc_m5 + htc_m4 + htc_m5 * 4
+seq_reprise_hto = hto_m3 * 2 + hto_m4 + hto_m3 + hto_m4 + hto_m3 + hto_m4 * 3 + hto_m3 + hto_m4 + hto_m3 + hto_m4 * 4 + hto_m3 * 2 + hto_m4 + hto_m3 + hto_m4 * 4
+
+seq_coda_sub = sub_m3 + sub_m8 + sub_m5 + sub_m14 + sub_m10 + sub_m13 + sub_m3 + sub_m12 + sub_m15 + sub_m9 + sub_m3 + [_ * 12]
+seq_coda_bas = bas_m3 + bas_m8 + bas_m5 + bas_m14 + bas_m10 + bas_m13 + bas_m3 + bas_m12 + bas_m15 + bas_m9 + bas_m3 + [_ * 12]
+seq_coda_ld1 = ld_coda_11 + [_ * 12]
+seq_coda_org = org_cm_1 + org_cm_2 + org_bb_d + org_dm_2 + org_fm_1 + org_fg_1 + org_cm_1 + org_cm_2 + org_bb_d + org_dm_2 + org_cm_1 + [_ * 12]
+seq_coda_pad = pad_m5 + pad_m6 + pad_m10 + pad_m11 + pad_m20 + pad_m16 + pad_m9 + pad_m15 + pad_m10 + pad_m11 + pad_m9 + [_ * 12]
+seq_coda_kck = kck_m3 * 3 + kck_m4 * 3 + kck_m5 * 5 + [_ * 12]
+seq_coda_snr = snr_m3 * 3 + snr_m4 * 3 + snr_m5 * 5 + [_ * 12]
+seq_coda_htc = htc_m3 * 3 + htc_m4 * 3 + htc_m5 * 5 + [_ * 12]
+seq_coda_hto = hto_m2 * 3 + hto_m3 * 3 + hto_m4 * 5 + [_ * 12]
+
+hat_o = Drum(
+    #hat_open,
+    brightness: 9.6khz,
+    decay: 150ms,
+    choke: 1,
+    analog_drift: 0.34,
+    pan: -0.06,
+    gain: 0.74,
+)
+    .transient(attack: -2.5db, sustain: 1.5db)
+
+// ── Analog Synthesizers, Six-Stage Phased Strings & Studio Bus ────────────
+cosmic_wind = Noise(
+    color: #pink,
+    width: 0.38,
+    attack: 1.6s,
+    release: 6s,
+    gain: 0.58,
+)
+wind_hpf = HighPass(cutoff: 450hz)
+wind_flt = ZdfFilter(
+    mode: #lp,
+    cutoff: 1.8khz,
+    res: 0.34,
+    drive: 1.06,
+)
+wind_phaser = Phaser(
+    rate: 0.19hz,
+    depth: 0.52,
+    feedback: 0.3,
+    stages: 6,
+    mix: 0.34,
+)
+wind_rev = Reverb(
+    #hall,
+    decay: 2.6s,
+    damp: 0.32,
+    mod_depth: 0,
+    er_level: 0.24,
+    width: 0.84,
+    mix: 0.32,
+)
+    .stereo_imager(width: 0.78, haas_ms: 0ms, freq_width: 0)
+
+sub_bass = PolySynth(
+    voices: 1,
+    waveform: #sine,
+    waveform_secondary: #triangle,
+    osc_mix: 0.38,
+    slop: 0.16,
+    cutoff: 190hz,
+    filter_env_amount: 0,
+    attack: 4.5ms,
+    decay: 175ms,
+    sustain: 0.62,
+    release: 42ms,
+    keyboard_pan: 0,
+    gain: 0.84,
+    vel_to_amp: 0.84,
+)
+sub_filter = LadderFilter(cutoff: 195hz, res: 0.12, drive: 1.12)
+
+analog_bass = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.4,
+    timbre: 0.16,
+    osc_detune: 0.03,
+    slop: 0.26,
+    spread: 0.06,
+    cutoff: 760hz,
+    res: 0.24,
+    filter_type: #ladder24,
+    drive: 1.72,
+    filter_env_amount: 18,
+    filter_attack: 3.5ms,
+    filter_decay: 120ms,
+    filter_sustain: 0.36,
+    filter_decay_curve: -0.62,
+    attack: 3.5ms,
+    decay: 140ms,
+    sustain: 0.48,
+    release: 42ms,
+    keyboard_pan: 0,
+    gain: 0.52,
+    vel_to_amp: 0.78,
+    vel_to_cutoff: 9,
+    vel_to_filter_env: 0.36,
+)
+    .saturate(0.14)
+bass_hpf = HighPass(cutoff: 42hz)
+bass_lpf = LowPass(cutoff: 1.1khz)
+bass_eq = Eq(
+    low_freq: 110hz,
+    low: 1db,
+    peak1_freq: 175hz,
+    peak1_gain: 1.2db,
+    peak1_q: 0.9,
+    peak2_freq: 295hz,
+    peak2_gain: -2.8db,
+    peak2_q: 1.05,
+    high_freq: 680hz,
+    high: 1.6db,
+)
+
+singing_lead = PolySynth(
+    voices: 4,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.38,
+    timbre: 0.18,
+    unison: 0.42,
+    osc_detune: 0.056,
+    slop: 0.26,
+    spread: 0.38,
+    cutoff: 4.4khz,
+    res: 0.18,
+    filter_type: #ladder24,
+    drive: 1.68,
+    filter_env_amount: 19,
+    filter_attack: 12ms,
+    filter_decay: 340ms,
+    filter_sustain: 0.78,
+    filter_release: 155ms,
+    lfo_rate: 0.28,
+    lfo_depth: 0.1,
+    attack: 10ms,
+    decay: 350ms,
+    sustain: 0.84,
+    release: 155ms,
+    glide: 34ms,
+    vibrato_rate: 5,
+    vibrato_depth: 0.034,
+    vibrato_delay: 205ms,
+    keyboard_pan: 0,
+    pan: 0.14,
+    gain: 0.92,
+    vel_to_amp: 0.86,
+    vel_to_cutoff: 12,
+    vel_to_filter_env: 0.38,
+)
+    .chorus(#dimension, mix: 0.22)
+    .phaser(
+        0.26hz,
+        depth: 0.26,
+        feedback: 0.2,
+        stages: 6,
+        mix: 0.18,
+    )
+    .delay(time: 0.25, feedback: 0.22, mix: 0.13)
+    .reverb(
+        #plate,
+        decay: 1.9s,
+        damp: 0.32,
+        er_level: 0.24,
+        width: 0.86,
+        mix: 0.2,
+    )
+lead_hpf = HighPass(cutoff: 205hz)
+lead_eq = Eq(
+    low_freq: 250hz,
+    low: -0.8db,
+    peak1_freq: 640hz,
+    peak1_gain: 1.6db,
+    peak1_q: 0.85,
+    peak2_freq: 2.8khz,
+    peak2_gain: 1.4db,
+    peak2_q: 0.85,
+    high_freq: 7.2khz,
+    high: 1db,
+)
+lead_comp = Compressor(
+    thresh: -21db,
+    ratio: 2.2,
+    attack: 6ms,
+    release: 60ms,
+    makeup: 0.8db,
+)
+lead_imager = StereoImager(width: 1.1, haas_ms: 0ms, freq_width: 0)
+
+// Distinct hollow pulse+triangle harmonic organ timbre
+harmonic_organ = PolySynth(
+    voices: 6,
+    waveform: #pulse,
+    waveform_secondary: #triangle,
+    osc_mix: 0.42,
+    timbre: 0.46,
+    unison: 0.28,
+    osc_detune: 0.046,
+    slop: 0.26,
+    spread: 0.34,
+    cutoff: 4.3khz,
+    res: 0.14,
+    filter_type: #ladder24,
+    filter_env_amount: 19,
+    filter_attack: 6ms,
+    filter_decay: 195ms,
+    filter_sustain: 0.62,
+    filter_release: 90ms,
+    attack: 5.5ms,
+    decay: 205ms,
+    sustain: 0.64,
+    release: 90ms,
+    keyboard_pan: 0.14,
+    pan: -0.18,
+    gain: 0.72,
+    vel_to_amp: 0.84,
+    vel_to_cutoff: 10,
+    vel_to_filter_env: 0.34,
+)
+    .chorus(#dimension, mix: 0.2)
+    .phaser(
+        0.24hz,
+        depth: 0.3,
+        feedback: 0.22,
+        stages: 6,
+        mix: 0.22,
+    )
+    .reverb(
+        #plate,
+        decay: 1.5s,
+        damp: 0.32,
+        er_level: 0.24,
+        width: 0.84,
+        mix: 0.16,
+    )
+ld2_hpf = HighPass(cutoff: 225hz)
+ld2_eq = Eq(
+    low_freq: 260hz,
+    low: -1db,
+    peak1_freq: 380hz,
+    peak1_gain: -2.4db,
+    peak1_q: 0.95,
+    peak2_freq: 2.4khz,
+    peak2_gain: 1.4db,
+    peak2_q: 0.85,
+    high_freq: 7.2khz,
+    high: 0.8db,
+)
+ld2_comp = Compressor(
+    thresh: -21db,
+    ratio: 2.3,
+    attack: 5ms,
+    release: 55ms,
+    makeup: 0.6db,
+)
+ld2_imager = StereoImager(width: 1.14, haas_ms: 0ms, freq_width: 0)
+
+// Swirling ensemble chorus + six-stage analog phaser string machine
+phaser_strings = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #strings,
+    osc_mix: 0.46,
+    timbre: 0.24,
+    unison: 0.34,
+    osc_detune: 0.05,
+    slop: 0.32,
+    spread: 0.36,
+    cutoff: 4.6khz,
+    res: 0.14,
+    filter_type: #ladder24,
+    drive: 1.62,
+    filter_env_amount: 17,
+    filter_attack: 140ms,
+    filter_decay: 560ms,
+    filter_sustain: 0.86,
+    filter_release: 380ms,
+    filter_keytrack: 0.52,
+    lfo_rate: 0.21,
+    lfo_depth: 0.1,
+    attack: 125ms,
+    decay: 580ms,
+    sustain: 0.88,
+    release: 380ms,
+    vibrato_rate: 5,
+    vibrato_depth: 0.034,
+    vibrato_delay: 240ms,
+    keyboard_pan: 0,
+    gain: 0.66,
+    vel_to_amp: 0.76,
+    vel_to_cutoff: 8,
+    vel_to_filter_env: 0.32,
+)
+    .chorus(#ensemble, warmth: 0.48, mix: 0.24)
+    .phaser(
+        0.21hz,
+        depth: 0.42,
+        feedback: 0.3,
+        stages: 6,
+        mix: 0.26,
+    )
+    .reverb(
+        #hall,
+        decay: 2.3s,
+        damp: 0.32,
+        er_level: 0.24,
+        width: 0.84,
+        mix: 0.2,
+    )
+pad_hpf = HighPass(cutoff: 225hz)
+pad_eq = Eq(
+    low_freq: 260hz,
+    low: -1.6db,
+    peak1_freq: 380hz,
+    peak1_gain: -3db,
+    peak1_q: 1,
+    peak2_freq: 3.2khz,
+    peak2_gain: 1.2db,
+    peak2_q: 0.85,
+    high_freq: 7.2khz,
+    high: 1db,
+)
+pad_imager = StereoImager(width: 0.98, haas_ms: 0ms, freq_width: 0)
+
+kick_hpf = HighPass(cutoff: 34hz)
+kick_lpf = LowPass(cutoff: 4.5khz)
+kick_eq = Eq(
+    low_freq: 60hz,
+    low: 0.4db,
+    peak1_freq: 215hz,
+    peak1_gain: -3.8db,
+    peak1_q: 1.2,
+    peak2_freq: 1.85khz,
+    peak2_q: 1,
+    peak2_gain: 1.2db,
+    high_freq: 5.5khz,
+    high: -1db,
+)
+kick_comp = Compressor(
+    thresh: -19.5db,
+    ratio: 3.4,
+    attack: 3.5ms,
+    release: 55ms,
+    makeup: 0.4db,
+)
+snare_lpf = LowPass(cutoff: 11.5khz)
+snare_comp = Compressor(
+    thresh: -22db,
+    ratio: 3.2,
+    attack: 0.4ms,
+    release: 52ms,
+    lookahead: 2ms,
+    makeup: 0.8db,
+)
+hat_filter = LowPass(cutoff: 13.6khz)
+hat_comp = Compressor(
+    thresh: -23db,
+    ratio: 3,
+    attack: 0.4ms,
+    release: 45ms,
+    lookahead: 2ms,
+    makeup: 0.5db,
+)
+
+demask = SpectralDemask(amount: 0.24)
+sidechain = Compressor(
+    thresh: -19db,
+    ratio: 1.45,
+    attack: 7ms,
+    release: 68ms,
+    makeup: 0.4db,
+    detection_mode: #rms,
+)
+sub_mono       = MonoMaker(crossover: 115hz, mono_amount: 1)
+console_imager = StereoImager(width: 1.42, haas_ms: 0ms, freq_width: 0.28)
+console_eq = Eq(
+    low_freq: 120hz,
+    low: 0.2db,
+    peak1_freq: 340hz,
+    peak1_gain: -2.2db,
+    peak1_q: 0.95,
+    peak2_freq: 3.8khz,
+    peak2_gain: 0.6db,
+    peak2_q: 0.85,
+    high_freq: 8khz,
+    high: 1db,
+)
+warm_tape = TapeEffect(
+    drive: 0.26,
+    head_bump: 0.24,
+    tone: 16.8khz,
+    wow_depth: 0.0004,
+    flutter_depth: 0.0004,
+    mix: 0.4,
+)
+master_lpf    = LowPass(cutoff: 16.8khz)
+section_fader = Gain()
+master        = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+kick > sidechain.sidechain
+kick > demask.sc
+kick > kick_hpf > kick_lpf > kick_eq > kick_comp > sub_mono
+snare > snare_lpf > snare_comp > sub_mono
+hat_c > hat_filter
+hat_o > hat_filter
+hat_filter > hat_comp > sub_mono
+cosmic_wind > wind_hpf > wind_flt > wind_phaser > wind_rev > sub_mono
+sub_bass > sub_filter > demask > sub_mono
+analog_bass > bass_hpf > bass_lpf > bass_eq > sidechain
+singing_lead > lead_hpf > lead_eq > lead_comp > lead_imager > sidechain
+harmonic_organ > ld2_hpf > ld2_eq > ld2_comp > ld2_imager > sidechain
+phaser_strings > pad_hpf > pad_eq > pad_imager > sidechain
+sidechain > sub_mono
+sub_mono > console_imager > console_eq > warm_tape > master_lpf > section_fader
+
+#cosmic_wind_shuffle_intro 12bars {
+    wind_flt.cutoff 1.5khz -> 3.8khz over 2bars -> 2.1khz over 1bar -> 4.5khz over 1bar -> 1.8khz over 3bars -> 2.8khz over 5bars
+    singing_lead.cutoff 3.6khz -> 4.1khz over 12bars
+    phaser_strings.cutoff 4.1khz -> 4.5khz over 12bars
+    section_fader.gain 1.08 -> 1.42 over 12bars
+    cosmic_wind (seq_intro_wnd / 8t), gain: 0.86
+    kick (seq_intro_kck / 8t), gain: 0.58
+    snare (seq_intro_snr / 8t), gain: 0.64
+    snare.humanize(timing: 3ms, vel: 0.06)
+    hat_c (seq_intro_htc / 8t), gain: 0.78
+    hat_c.humanize(timing: 2.5ms, vel: 0.06)
+    hat_o (seq_intro_hto / 8t), gain: 0.86
+    sub_bass (seq_intro_sub / 8t).gate(0.8), gain: 0.6
+    analog_bass (seq_intro_bas / 8t).gate(0.74), gain: 0.46
+    analog_bass.humanize(timing: 2.5ms, vel: 0.05)
+    harmonic_organ (seq_intro_org / 8t).gate(0.78), gain: 0.62
+    harmonic_organ.humanize(timing: 4ms, vel: 0.07)
+    phaser_strings (seq_intro_pad / 8t).strum(16ms).gate(0.96), gain: 0.56
+    phaser_strings.humanize(timing: 7ms, vel: 0.06)
+}
+
+#harmonic_phaser_theme_a 30bars {
+    wind_flt.cutoff 2.8khz -> 1.4khz over 30bars
+    singing_lead.cutoff 4.1khz -> 4.5khz over 30bars
+    phaser_strings.cutoff 4.5khz -> 4.8khz over 30bars
+    section_fader.gain 1.42 -> 1.64 over 30bars
+    kick (seq_thm_a_kck / 8t), gain: 0.68
+    snare (seq_thm_a_snr / 8t), gain: 0.74
+    snare.humanize(timing: 3ms, vel: 0.06)
+    hat_c (seq_thm_a_htc / 8t), gain: 0.82
+    hat_c.humanize(timing: 2.5ms, vel: 0.06)
+    hat_o (seq_thm_a_hto / 8t), gain: 0.9
+    sub_bass (seq_thm_a_sub / 8t).gate(0.82), gain: 0.58
+    analog_bass (seq_thm_a_bas / 8t).gate(0.74), gain: 0.52
+    analog_bass.humanize(timing: 2.5ms, vel: 0.05)
+    singing_lead (seq_thm_a_ld1 / 8t).gate(0.95), gain: 0.74
+    singing_lead.humanize(timing: 5ms, vel: 0.08)
+    harmonic_organ (seq_thm_a_org / 8t).gate(0.78), gain: 0.58
+    harmonic_organ.humanize(timing: 4ms, vel: 0.07)
+    phaser_strings (seq_thm_a_pad / 8t).strum(16ms).gate(0.96), gain: 0.58
+    phaser_strings.humanize(timing: 7ms, vel: 0.06)
+}
+
+#phased_string_theme_b 18bars {
+    wind_flt.cutoff 1.4khz -> 2.1khz over 18bars
+    singing_lead.cutoff 4.5khz -> 3.85khz over 18bars
+    phaser_strings.cutoff 4.8khz -> 4.15khz over 18bars
+    section_fader.gain 1.64 -> 1.02 over 2bars -> 1.12 over 16bars
+    kick (seq_thm_b_kck / 8t), gain: 0.48
+    snare (seq_thm_b_snr / 8t), gain: 0.52
+    snare.humanize(timing: 3ms, vel: 0.06)
+    hat_c (seq_thm_b_htc / 8t), gain: 0.66
+    hat_c.humanize(timing: 2.5ms, vel: 0.06)
+    sub_bass (seq_thm_b_sub / 8t).gate(0.8), gain: 0.46
+    analog_bass (seq_thm_b_bas / 8t).gate(0.72), gain: 0.4
+    analog_bass.humanize(timing: 2.5ms, vel: 0.05)
+    singing_lead (seq_thm_b_ld1 / 8t).gate(0.96), gain: 0.68
+    singing_lead.humanize(timing: 5ms, vel: 0.08)
+    harmonic_organ (seq_thm_b_org / 8t).gate(0.76), gain: 0.48
+    harmonic_organ.humanize(timing: 4ms, vel: 0.07)
+    phaser_strings (seq_thm_b_pad / 8t).strum(16ms).gate(0.96), gain: 0.5
+    phaser_strings.humanize(timing: 7ms, vel: 0.06)
+}
+
+#cosmic_climax_reprise_a 24bars {
+    wind_flt.cutoff 2.1khz -> 1.4khz over 24bars
+    singing_lead.cutoff 3.85khz -> 4.6khz over 24bars
+    phaser_strings.cutoff 4.15khz -> 4.9khz over 24bars
+    section_fader.gain 1.12 -> 1.76 over 2bars -> 1.82 over 22bars
+    kick (seq_reprise_kck / 8t), gain: 0.7
+    snare (seq_reprise_snr / 8t), gain: 0.74
+    snare.humanize(timing: 3ms, vel: 0.06)
+    hat_c (seq_reprise_htc / 8t), gain: 0.82
+    hat_c.humanize(timing: 2.5ms, vel: 0.06)
+    hat_o (seq_reprise_hto / 8t), gain: 0.9
+    sub_bass (seq_reprise_sub / 8t).gate(0.82), gain: 0.62
+    analog_bass (seq_reprise_bas / 8t).gate(0.74), gain: 0.54
+    analog_bass.humanize(timing: 2.5ms, vel: 0.05)
+    singing_lead (seq_reprise_ld1 / 8t).gate(0.95), gain: 0.72
+    singing_lead.humanize(timing: 5ms, vel: 0.08)
+    harmonic_organ (seq_reprise_org / 8t).gate(0.78), gain: 0.6
+    harmonic_organ.humanize(timing: 4ms, vel: 0.07)
+    phaser_strings (seq_reprise_pad / 8t).strum(16ms).gate(0.96), gain: 0.58
+    phaser_strings.humanize(timing: 7ms, vel: 0.06)
+}
+
+#twilight_horizon_coda 12bars {
+    wind_flt.cutoff 1.4khz -> 1.85khz over 12bars
+    singing_lead.cutoff 4.6khz -> 3.2khz over 12bars
+    phaser_strings.cutoff 4.9khz -> 3.4khz over 12bars
+    section_fader.gain 1.78 -> 1.48 over 7bars -> 0 over 5bars
+    kick (seq_coda_kck / 8t), gain: 0.64
+    snare (seq_coda_snr / 8t), gain: 0.68
+    snare.humanize(timing: 3ms, vel: 0.06)
+    hat_c (seq_coda_htc / 8t), gain: 0.78
+    hat_c.humanize(timing: 2.5ms, vel: 0.06)
+    hat_o (seq_coda_hto / 8t), gain: 0.88
+    sub_bass (seq_coda_sub / 8t).gate(0.8), gain: 0.56
+    analog_bass (seq_coda_bas / 8t).gate(0.74), gain: 0.5
+    analog_bass.humanize(timing: 2.5ms, vel: 0.05)
+    singing_lead (seq_coda_ld1 / 8t).gate(0.96), gain: 0.72
+    singing_lead.humanize(timing: 5ms, vel: 0.08)
+    harmonic_organ (seq_coda_org / 8t).gate(0.78), gain: 0.56
+    harmonic_organ.humanize(timing: 4ms, vel: 0.07)
+    phaser_strings (seq_coda_pad / 8t).strum(18ms).gate(0.96), gain: 0.56
+    phaser_strings.humanize(timing: 7ms, vel: 0.06)
+}
+
+song {
+    #cosmic_wind_shuffle_intro
+    #harmonic_phaser_theme_a
+    #phased_string_theme_b
+    #cosmic_climax_reprise_a
+    #twilight_horizon_coda
+}

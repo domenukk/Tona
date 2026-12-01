@@ -1,0 +1,9 @@
+// Acoustic Glockenspiel (VSCO-2-CE)
+// License: CC0-1.0 Public Domain
+
+<region> sample=mallets/glock_g4.flac lokey=0 hikey=69 pitch_keycenter=67 ampeg_attack=0.001 ampeg_release=1.10
+<region> sample=mallets/glock_c5.flac lokey=70 hikey=75 pitch_keycenter=72 ampeg_attack=0.001 ampeg_release=1.10
+<region> sample=mallets/glock_g5.flac lokey=76 hikey=81 pitch_keycenter=79 ampeg_attack=0.001 ampeg_release=1.10
+<region> sample=mallets/glock_c6.flac lokey=82 hikey=87 pitch_keycenter=84 ampeg_attack=0.001 ampeg_release=1.10
+<region> sample=mallets/glock_g6.flac lokey=88 hikey=93 pitch_keycenter=91 ampeg_attack=0.001 ampeg_release=1.10
+<region> sample=mallets/glock_c7.flac lokey=94 hikey=127 pitch_keycenter=96 ampeg_attack=0.001 ampeg_release=1.10

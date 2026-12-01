@@ -1,0 +1,7 @@
+// Acoustic Cowbell (VSCO-2-CE, 2 vel x 2 RR)
+// License: CC0-1.0 Public Domain
+
+<region> sample=perc/perc_cowbell_1.flac lovel=1 hivel=82 seq_length=2 seq_position=1 lokey=0 hikey=127 pitch_keycenter=60 ampeg_attack=0.001 ampeg_release=0.9
+<region> sample=perc/perc_cowbell_2.flac lovel=1 hivel=82 seq_length=2 seq_position=2 lokey=0 hikey=127 pitch_keycenter=60 ampeg_attack=0.001 ampeg_release=0.9
+<region> sample=perc/perc_cowbell_3.flac lovel=83 hivel=127 seq_length=2 seq_position=1 lokey=0 hikey=127 pitch_keycenter=60 ampeg_attack=0.001 ampeg_release=0.9
+<region> sample=perc/perc_cowbell_4.flac lovel=83 hivel=127 seq_length=2 seq_position=2 lokey=0 hikey=127 pitch_keycenter=60 ampeg_attack=0.001 ampeg_release=0.9

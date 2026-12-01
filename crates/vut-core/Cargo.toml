@@ -1,0 +1,85 @@
+[package]
+name = "vut-core"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.89.0"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+documentation = "https://docs.rs/vut-core"
+repository.workspace = true
+description = "Pure #![no_std] + alloc core for VUT: design tokens, OKLCH/WCAG/APCA color math, SVG & animated vector graphics, 2D SDF contours, lazy navigation, springs, HUD/gesture/focus solvers, AccessKit, and Taffy layout."
+keywords = ["ui", "no-std", "svg", "theme", "accessibility"]
+categories = ["gui", "no-std", "graphics"]
+exclude = ["tests/*"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints]
+workspace = true
+
+[dependencies]
+accesskit = { version = "0.24.1", default-features = false }
+glam = { version = "0.33.12", default-features = false, features = [
+  "libm",
+  "serde",
+] }
+libm = "0.2.16"
+serde = { version = "1.0.229", default-features = false, features = [
+  "derive",
+  "alloc",
+] }
+serde_json = { version = "1.0.154", default-features = false, features = [
+  "alloc",
+], optional = true }
+ron = { version = "0.12.3", default-features = false, optional = true }
+taffy = { version = "0.14.0", default-features = false, features = [
+  "alloc",
+  "taffy_tree",
+  "flexbox",
+  "grid",
+  "block_layout",
+  "calc",
+], optional = true }
+md-tmpl-core = { version = "0.10.8", default-features = false, features = [
+  "serde",
+], optional = true }
+kurbo = { version = "0.13.0", default-features = false, features = [
+  "libm",
+], optional = true }
+roxmltree = { version = "0.21.1", default-features = false, optional = true }
+svgtypes = { version = "0.16.2", default-features = false, features = [
+  "libm",
+], optional = true }
+
+[features]
+default = ["alloc", "json", "dtcg", "ron", "svg"]
+alloc = []
+std = [
+  "alloc",
+  "glam/std",
+  "serde/std",
+  "serde_json?/std",
+  "ron?/std",
+  "taffy?/std",
+  "md-tmpl-core?/std",
+  "kurbo?/std",
+  "roxmltree?/std",
+  "svgtypes?/std",
+]
+json = ["alloc", "dep:serde_json"]
+dtcg = ["json"]
+ron = ["alloc", "dep:ron"]
+svg = ["alloc", "dep:kurbo", "dep:roxmltree", "dep:svgtypes"]
+layout = ["alloc", "dep:taffy"]
+markdown = ["alloc"]
+md-tmpl = ["markdown", "dep:md-tmpl-core"]
+
+[dev-dependencies]
+libafl = { version = "0.16.1", default-features = false, features = [
+  "nautilus",
+  "serdeany_autoreg",
+] }
+libafl_bolts = { version = "0.16.1", default-features = false, features = [
+  "std",
+] }

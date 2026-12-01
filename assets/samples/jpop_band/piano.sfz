@@ -1,0 +1,39 @@
+// Acoustic Studio Upright Piano (VSCO-2-CE, 2 vel x 2 RR)
+// License: CC0-1.0 Public Domain
+
+<region> sample=keys/piano_c2_mf_rr1.flac lokey=0 hikey=39 pitch_keycenter=36 tune=4 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g2_mf_rr1.flac lokey=40 hikey=45 pitch_keycenter=43 tune=-10 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c3_mf_rr1.flac lokey=46 hikey=51 pitch_keycenter=48 tune=-4 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g3_mf_rr1.flac lokey=52 hikey=57 pitch_keycenter=55 tune=-5 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c4_mf_rr1.flac lokey=58 hikey=63 pitch_keycenter=60 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g4_mf_rr1.flac lokey=64 hikey=69 pitch_keycenter=67 tune=-8 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c5_mf_rr1.flac lokey=70 hikey=75 pitch_keycenter=72 tune=-6 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g5_mf_rr1.flac lokey=76 hikey=81 pitch_keycenter=79 tune=-8 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c6_mf_rr1.flac lokey=82 hikey=127 pitch_keycenter=84 tune=-6 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c2_mf_rr2.flac lokey=0 hikey=39 pitch_keycenter=36 tune=-3 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g2_mf_rr2.flac lokey=40 hikey=45 pitch_keycenter=43 tune=-7 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c3_mf_rr2.flac lokey=46 hikey=51 pitch_keycenter=48 tune=-6 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g3_mf_rr2.flac lokey=52 hikey=57 pitch_keycenter=55 tune=-5 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c4_mf_rr2.flac lokey=58 hikey=63 pitch_keycenter=60 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g4_mf_rr2.flac lokey=64 hikey=69 pitch_keycenter=67 tune=-9 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c5_mf_rr2.flac lokey=70 hikey=75 pitch_keycenter=72 tune=-8 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g5_mf_rr2.flac lokey=76 hikey=81 pitch_keycenter=79 tune=-9 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c6_mf_rr2.flac lokey=82 hikey=127 pitch_keycenter=84 tune=-5 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c2_f_rr1.flac lokey=0 hikey=39 pitch_keycenter=36 tune=-3 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g2_f_rr1.flac lokey=40 hikey=45 pitch_keycenter=43 tune=-10 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c3_f_rr1.flac lokey=46 hikey=51 pitch_keycenter=48 tune=-6 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g3_f_rr1.flac lokey=52 hikey=57 pitch_keycenter=55 tune=-6 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c4_f_rr1.flac lokey=58 hikey=63 pitch_keycenter=60 tune=-3 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g4_f_rr1.flac lokey=64 hikey=69 pitch_keycenter=67 tune=-11 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c5_f_rr1.flac lokey=70 hikey=75 pitch_keycenter=72 tune=-9 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g5_f_rr1.flac lokey=76 hikey=81 pitch_keycenter=79 tune=-10 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c6_f_rr1.flac lokey=82 hikey=127 pitch_keycenter=84 tune=-9 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c2_f_rr2.flac lokey=0 hikey=39 pitch_keycenter=36 tune=-7 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g2_f_rr2.flac lokey=40 hikey=45 pitch_keycenter=43 tune=-10 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c3_f_rr2.flac lokey=46 hikey=51 pitch_keycenter=48 tune=-7 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g3_f_rr2.flac lokey=52 hikey=57 pitch_keycenter=55 tune=-7 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c4_f_rr2.flac lokey=58 hikey=63 pitch_keycenter=60 tune=-3 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g4_f_rr2.flac lokey=64 hikey=69 pitch_keycenter=67 tune=-10 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c5_f_rr2.flac lokey=70 hikey=75 pitch_keycenter=72 tune=-8 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_g5_f_rr2.flac lokey=76 hikey=81 pitch_keycenter=79 tune=-13 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22
+<region> sample=keys/piano_c6_f_rr2.flac lokey=82 hikey=127 pitch_keycenter=84 tune=-9 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.22

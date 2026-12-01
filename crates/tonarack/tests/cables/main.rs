@@ -1,0 +1,23 @@
+mod cable_movement_test;
+mod cable_rendering_test;
+mod cable_spawn_test;
+mod connection_logic_test;
+mod observer_cable_test;
+mod repro_blank_cables;
+mod repro_cable_click_connect;
+mod repro_cable_disconnect;
+mod repro_cable_grab;
+mod repro_cable_regressions;
+mod repro_cable_rewire;
+mod repro_cable_toggle;
+mod repro_connection_snap;
+mod repro_missing_cables;
+#[cfg(feature = "all_nodes")]
+mod repro_stuck_cables;
+mod verify_cable_exclusion;
+mod verify_cable_port_alignment;
+mod verify_drag_cable_position;
+mod verify_logical_cable_alignment;
+mod verify_rewiring;
+mod verify_single_connection;
+mod verify_wiring_state;

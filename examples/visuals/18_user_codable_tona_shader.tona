@@ -1,0 +1,153 @@
+// 18 — User-Codable Tona 2D Shader & 3D SDF Raymarching (`#custom`)
+// Demonstrates writing custom GPU pixel shaders (`shader:`) and 3D signed-distance field
+// raymarched scenes (`sdf:`) directly in Tona with user helper functions, stem-level
+// audio bindings (`kick.rms`, `bass`, `high`, `centroid`, `morph`, `spectrum(f)`), and
+// live intra-scene 3D geometry morphing (`scene.morph(0.0 -> 1.0, dur: 4bars)`).
+
+use "stdlib/instruments/pads.tona"
+
+bpm: 118
+root: F2
+scale: #minor
+
+// 1. User-defined reusable shader helper function (automatically transpiled to WGSL)
+fn pulse_halo(p, radius) {
+    let d_ring = sd_ring(p.kaleido(6), radius, 0.014 + high * 0.012)
+    glow(d_ring, 0.018, 1.45 + kick.rms * 0.85)
+}
+
+// 2. User-defined 2D background / skybox pixel shader (`fn(p, t) -> vec3`)
+fn cosmic_aurora_sky(p, t) {
+    let warped = domain_warp(p * 1.45, t * 0.3, 0.42 + morph * 0.3)
+    let neb = fbm(warped * 2.2 + vec2(t * 0.1, -t * 0.07))
+    let neb_contrast = pow(neb, 2.2)
+    let spec_bin = spectrum(clamp(length(p) * 0.45, 0, 1))
+    let halo = pulse_halo(p, 0.82 + bass * 0.16)
+    let deep_space = vec3(0.018, 0.012, 0.045)
+    let neb_col = palette(0.58 + neb * 0.38 + morph * 0.25, #cyberpunk)
+    let aurora_col = palette(0.12 + neb * 0.45 + centroid * 0.3, #ultraviolet)
+    let floor_grid = neon_grid(p, t) * aurora_col * (0.55 + 0.75 * bass + 0.4 * spec_bin)
+    deep_space + neb_col * (0.32 * neb_contrast) + aurora_col * halo * 0.65 + starfield(
+        p,
+        t,
+    ) * 1.35 + floor_grid
+}
+
+// 3. User-defined 3D raymarched Signed Distance Field (`fn(pos, t) -> vec4(dist, mat_hue, 0, 0)`)
+fn hyper_gyro_sdf(pos, t) {
+    let q = pos.rot_y(t * 0.65).rot_x(t * 0.38).twist3(0.35 + morph * 1.05)
+    let folded = q.fold_radial3(6)
+    let core_oct = sd_octahedron(q, 0.68 + bass * 0.24 + kick.rms * 0.16)
+    let gyro_shell = op_onion(sd_sphere(q, 0.92 + morph * 0.22), 0.055)
+    let gyro_carve = ssub(gyro_shell, sd_gyroid(q, 3.6 + morph * 1.4, 0.08 + high * 0.04), 0.06)
+    let outer_ring = sd_torus(folded.rot_z(t * 0.5), 1.22 + bass * 0.14, 0.085 + high * 0.045)
+    let inner_core = smin(core_oct, gyro_carve, 0.18)
+    let d = smin(inner_core, outer_ring, 0.2)
+    let mat_hue = 0.52 + length(q) * 0.45 + morph * 0.38 + centroid * 0.25
+    vec4(
+        d,
+        mat_hue,
+        0,
+        0,
+    )
+}
+
+kick = Drum(
+    #kick,
+    punch: 0.7,
+    decay: 230ms,
+    gain: 0.62,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+snare = Drum(
+    #snare,
+    snappy: 0.55,
+    decay: 190ms,
+    gain: 0.46,
+    analog_drift: 0.14,
+)
+    .lpf(15.6khz)
+hat = Drum(
+    #hat_closed,
+    decay: 60ms,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+    .eq(high_freq: 10khz, high: 2.5db)
+    .lpf(16.2khz)
+bass_s = PolySynth(
+    waveform: #saw,
+    cutoff: 210hz,
+    res: 0.22,
+    attack: 10ms,
+    release: 180ms,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .lpf(210hz)
+pad = WarmPad(voices: 8, cutoff: 5.8khz, gain: 0.72)
+    .hpf(320hz)
+    .chorus(rate: 0.35hz, depth: 0.55, mix: 0.48)
+    .widen(1.68)
+arp = PolySynth(
+    waveform: #vibes,
+    cutoff: 6.2khz,
+    res: 0.2,
+    unison: 0.65,
+    detune: 0.14,
+    spread: 0.76,
+    attack: 10ms,
+    decay: 280ms,
+    sustain: 0.7,
+    release: 340ms,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.45hz, depth: 0.5, mix: 0.44)
+    .widen(1.62)
+
+env = EnvelopeFollower(attack: 8ms, release: 150ms)
+
+scene = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    shader: cosmic_aurora_sky,
+    sdf: hyper_gyro_sdf,
+    morph: 0.2,
+    spectrum: #off,
+    scope: #off,
+    theme: #cyberpunk,
+    bloom: 0.86,
+    reactivity: 1.12,
+    camera_shake: 0,
+    aberration: 0.18,
+    vignette: 0.45,
+    contrast: 1.08,
+    speed: 0.88,
+)
+
+kick > env
+
+kick   > out
+snare  > out
+hat    > out
+bass_s > out
+pad    > out
+arp    > out
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+env  -> scene.bloom_intensity
+
+#tona_shader_odyssey 8bars {
+    kick   [X _ _ _  X _ _ _  X _ _ _  X _ X _]
+    snare  [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat    [x _ x _  x _ x _  x _ x _  x _ x x]
+    bass_s [F1 _ F2 _  C2 _ F1 _  Db1 _ Db2 _  Eb1 _ C2 _]
+    pad    [<F3 Ab3 C4 Eb4>:1bar  <Db3 F3 Ab3 C4>:1bar  <Ab3 C4 Eb4 G4>:1bar  <Eb3 G3 Bb3 D4>:1bar]
+    arp    [F4 Ab4 C5 F5  C5 Ab4 F4 C5  Db4 F4 Ab4 Db5  Eb4 G4 Bb4 Eb5]
+    scene.morph 0 -> 1 over 4bars
+}

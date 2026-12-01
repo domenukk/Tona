@@ -1,0 +1,170 @@
+// Movement IX: Timeless & Pendulum — Atmospheric Liquid & Melodic Drum & Bass, 170 BPM
+// Act IV (The Silicon Singularity) — Crisp two-step breakbeat, deep Reese sub & liquid keys/pads:
+//   1. #mvt09_goldie_inner_city_amen        (24 bars @ 174 BPM) — Liquid breakbeat, piano & shimmer pads
+//   2. #mvt09_noisia_reese_pendulum         (24 bars @ 176 BPM, morph: 4bars) — Rolling liquid DnB groove
+//   3. #mvt09_climax_180_halftime_90_duality(24 bars @ 180 BPM, morph: 4bars) — 180/90 halftime Rhodes & piano
+//   4. #mvt09_morph_to_strobe               (20 bars @ 144 BPM, morph: 4bars) — Progressive pluck bridge
+
+use "../lib/leitmotifs.tona"
+use "../lib/westlake_console.tona"
+
+bpm: 170
+root: C1
+scale: #minor
+swing: 0
+
+mvt09_jungle_kick = [
+                     X _ _ _  _ _ _ _  _ _ X _  _ _ _ _
+                    | X _ _ _  _ _ x _  _ _ X _  _ _ _ _
+                     ]
+mvt09_kick_4x4   = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+mvt09_kick_break = [X _ X _  X X _ _  _ _ _ _  _ _ _ _]
+mvt09_sub_pulse_c = [
+                     F1@0.88 ~ _ _  _ _ F1@0.74 _  _ _ Ab1@0.84 _  _ _ G1@0.8 _
+                    | Db1@0.86 ~ _ _  _ _ Db1@0.74 _  _ _ Eb1@0.84 _  _ _ C1@0.82 _
+                     ]
+mvt09_jungle_snare = [
+                      _ _ _ _  X _ _ o  _ o _ _  X _ _ _
+                     | _ _ _ _  X _ _ o  _ o _ _  X _ o x
+                      ]
+mvt09_halftime_snare = [
+                        _ _ _ _  _ _ _ _  X _ _ o  _ _ _ _
+                       | _ _ _ _  _ _ _ o  X _ _ o  _ o _ x
+                        ]
+mvt09_snare_body_two      = [_ G3@0.88 _ G3@0.9]
+mvt09_snare_body_halftime = [_ _ G3@0.9 _]
+mvt09_snare_roll_fill     = [x _ x _  x X x X  X X X X  _ _ _ _]
+mvt09_hat_c_15913         = [x _ o _  x _ o _  x _ o _  x _ o _]
+mvt09_shaker_261014       = [_ o _ x  _ o _ x  _ o _ x  _ o _ x]
+mvt09_hat_o_371115        = [_ _ x _  _ _ o _  _ _ x _  _ _ x _]
+mvt09_ride_481216         = [x _ _ o  x _ _ o  x _ _ o  x _ _ o]
+
+#mvt09_goldie_inner_city_amen 24bars, bpm: 174 {
+    master_ride.gain 0.94 -> 0.98 over 24bars
+    rhodes_filter.cutoff 3.4khz -> 5.8khz over 24bars #exp
+    piano_filter.cutoff 3.6khz -> 6khz over 24bars #exp
+    lead_filter.cutoff 3.2khz -> 5.8khz over 24bars #exp
+
+    amen_break   [0 _ 2 _  4 _ _ 7  8 _ 10 _  4 _ 14 _]@0.38
+    kick_sub mvt09_sub_pulse_c, vol: 0.78
+    kick_body mvt09_jungle_kick, vol: 0.84
+    snare mvt09_jungle_snare, vol: 0.52
+    snare_body (mvt09_snare_body_two/4).gate(0.36), vol: 0.66
+    hat_c mvt09_hat_c_15913, vol: 0.48, vel: vels_berlin_sequencer_16
+    shaker mvt09_shaker_261014, vol: 0.28
+
+    sub_bass motif_beta_reese_glide, vol: 0.78
+    reese_bass motif_beta_reese_glide, vol: 0.68
+
+    whistle_lead alpha_call_jungle_c16, vol: 0.84
+    glass_pad prog_beta_strobe_f, vol: 0.72
+    rhodes prog_beta_strobe_f, vol: 0.76
+
+    at(6bars) {
+        felted_piano nod_promises_celesta, vol: 0.82
+        hat_o mvt09_hat_o_371115, vol: 0.46
+    }
+    at(14bars) {
+        ride mvt09_ride_481216, vol: 0.44
+        concert_flute motif_alpha_jungle_c, vol: 0.84
+        cathedral_choir prog_beta_strobe_f, vol: 0.72
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        kick_body mvt09_kick_break, vol: 0.84
+        snare_roll mvt09_snare_roll_fill, vol: 0.5
+    }
+}
+
+#mvt09_noisia_reese_pendulum 24bars, bpm: 176, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 0.98 -> 1 over 24bars
+    funk_bass_filter.cutoff 1.4khz -> 2.8khz over 12bars -> 1.6khz over 12bars #exp
+    lead_filter.cutoff 3.4khz -> 6khz over 24bars #exp
+
+    amen_break   [0 _ 4 _  2 _ 6 _  8 _ 4 _  12 _ 14 _]@0.4
+    kick_sub mvt09_sub_pulse_c, vol: 0.8
+    kick_body mvt09_jungle_kick, vol: 0.86
+    snare mvt09_jungle_snare, vol: 0.54
+    snare_body (mvt09_snare_body_two/4).gate(0.36), vol: 0.68
+    hat_c mvt09_hat_c_15913, vol: 0.5, vel: vels_berlin_sequencer_16
+    ride mvt09_ride_481216, vol: 0.44
+
+    sub_bass motif_beta_reese_glide, vol: 0.8
+    reese_bass motif_beta_reese_glide, vol: 0.72
+
+    gilmour_lead (motif_alpha_jungle_c + alpha_call_jungle_c16), vol: 0.84
+    warm_pad prog_beta_strobe_f, vol: 0.72
+    rhodes prog_beta_strobe_f, vol: 0.76
+
+    at(6bars) {
+        berlin_pluck (nod_deadmau5_strobe_arp.gate(gates_staccato_plucks_16)), vol: 0.76
+        shaker mvt09_shaker_261014, vol: 0.28
+    }
+    at(14bars) {
+        felted_piano nod_nujabes_feather, vol: 0.84
+        cs80_brass alpha_call_jungle_c16, vol: 0.84
+        glass_pad prog_beta_strobe_f, vol: 0.72
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        kick_body mvt09_kick_break, vol: 0.86
+        snare_roll mvt09_snare_roll_fill, vol: 0.52
+    }
+}
+
+#mvt09_climax_180_halftime_90_duality 24bars, bpm: 180, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 1 -> 0.98 over 24bars
+    rhodes_filter.cutoff 3.6khz -> 6khz over 24bars #exp
+    piano_filter.cutoff 3.8khz -> 6khz over 24bars #exp
+    lead_filter.cutoff 3.6khz -> 6khz over 24bars #exp
+
+    amen_break   [0 _ _ _  4 _ _ _  8 _ _ _  12 _ _ _]@0.38
+    kick_sub mvt09_sub_pulse_c, vol: 0.78
+    kick_body mvt09_jungle_kick, vol: 0.84
+    snare mvt09_halftime_snare, vol: 0.52
+    snare_body (mvt09_snare_body_halftime/4).gate(0.36), vol: 0.68
+    hat_c mvt09_hat_c_15913, vol: 0.48, vel: vels_berlin_sequencer_16
+    hat_o mvt09_hat_o_371115, vol: 0.48
+
+    sub_bass q_dilla_bass_f, vol: 0.8
+    reese_bass motif_beta_reese_glide, vol: 0.68
+
+    rhodes prog_beta_strobe_f, vol: 0.8
+    felted_piano nod_nujabes_feather, vol: 0.86
+    whistle_lead alpha_call_jazz_f16, vol: 0.84
+
+    at(8bars) {
+        jazz_vibes nod_promises_celesta, vol: 0.76
+        concert_harp nod_promises_celesta, vol: 0.74
+    }
+    at(16bars) {
+        symphonic_strings prog_beta_strobe_f, vol: 0.74
+        glass_pad prog_beta_strobe_f, vol: 0.74
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        snare_roll mvt09_snare_roll_fill, vol: 0.5
+    }
+}
+
+#mvt09_morph_to_strobe 20bars, bpm: 144, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 0.98 -> 0.95 over 20bars
+    celesta_filter.cutoff 3.8khz -> 6khz over 20bars #exp
+    rhodes_filter.cutoff 3.8khz -> 5.8khz over 20bars #exp
+
+    kick_sub mvt09_sub_pulse_c, vol: 0.78
+    kick_body mvt09_kick_4x4, vol: 0.82
+    snare mvt09_halftime_snare, vol: 0.5
+    hat_c mvt09_hat_c_15913, vol: 0.48, vel: vels_berlin_sequencer_16
+    hat_o mvt09_hat_o_371115, vol: 0.5
+
+    sub_bass q_dilla_bass_f, vol: 0.8
+    funk_bass (q_dilla_bass_f.gate(gates_funk_tight_16)), vol: 0.76, vel: vels_crescendo_16
+
+    berlin_pluck (nod_deadmau5_strobe_arp.gate(gates_staccato_plucks_16)), vol: 0.8, vel: vels_crescendo_16
+    analog_pad prog_beta_strobe_f, vol: 0.74
+    rhodes prog_beta_strobe_f, vol: 0.78
+
+    at(8bars) {
+        fm_piano (nod_deadmau5_strobe_arp.gate(gates_staccato_plucks_16)), vol: 0.78, vel: vels_crescendo_16
+        concert_harp nod_promises_celesta, vol: 0.76
+        celesta nod_promises_celesta, vol: 0.76
+    }
+}

@@ -1,0 +1,40 @@
+# Oscillator Module
+
+A fundamental sound generation module providing standard waveforms.
+
+## Description
+
+The Oscillator module generates periodic waveforms (Sine, Triangle, Saw, Pulse) at a specified frequency. It is the core building block of subtractive synthesis.
+
+## Features
+
+- **Multiple Waveforms**: Sine, Triangle, Sawtooth, Pulse (Square).
+- **Frequency Control**: Set the base frequency in Hz.
+- **Detune**: Fine-tune the frequency for thickening sounds.
+- **Anti-aliasing**: Uses `PolyBLEP` or oversampling (implementation dependent) for clean generated audio.
+
+## Ports
+
+- **`freq`**: Frequency modulation (Hz) (Optional)
+- **`pw`**: Pulse Width modulation (0-1) (Optional)
+- **`waveform`**: Waveform select (0=Sine, 1=Saw, 2=Square, 3=Tri) (Optional)
+- **`oversample`**: Oversampling toggle (0=Off, 1=On) (Optional)
+- **`out`**: Oscillator Output (Mandatory)
+
+## Parameters
+
+- **freq**: Base frequency in Hertz (Hz).
+- **pw**: Base pulse width (for Square/Pulse waveform).
+- **waveform**: Shape of the generated waveform.
+- **oversample**: Enable 2x oversampling to reduce aliasing.
+
+## Inputs
+
+- **`freq`**: Frequency (Hz)
+- **`pw`**: Pulse Width (0-1)
+- **`waveform`**: Waveform (0=Sine, 1=Saw, 2=Square, 3=Tri)
+- **`oversample`**: Oversampling (0=Off, 1=On)
+
+## Outputs
+
+- **`out`**: Oscillator Output

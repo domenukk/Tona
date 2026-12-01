@@ -1,0 +1,6 @@
+bpm: 120
+kick = Drum(#kick)
+hats = Drum(#hat_closed)
+drums = Bus(kick, hats).tape(0.2)
+kick [X . . .  X . . .  X . . .  X . . .]
+hats [. . x .  . . x .  . . x .  . . x .]

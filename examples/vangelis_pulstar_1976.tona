@@ -1,0 +1,636 @@
+// Vangelis — "Pulstar" (1976) — Cosmic Electronic Synth Classic, 122 BPM, F minor
+// Authentic 96-bar cosmic electronic recreation: 16th-note F2/F3 analog octave sequencer,
+// expressive polyphonic horn-brass fanfares, touch-filter solo lead, and cosmic finale.
+
+use "stdlib/drums/kits.tona"
+use "stdlib/fx/tone_shapers.tona"
+
+bpm: 122
+root: F1
+scale: #minor
+swing: 0
+kit: #cinematic_hybrid_kit
+
+kick = kick(decay: 135ms, punch: 0.82, gain: 0.74)
+    .hpf(32hz)
+    .eq(
+        low_freq: 62hz,
+        low: 1.2db,
+        peak1_freq: 220hz,
+        peak1_gain: -3.2db,
+        peak1_q: 1.1,
+        high_freq: 3.6khz,
+        high: 1.4db,
+    )
+    .lpf(6.2khz)
+    .compress(
+        thresh: -18db,
+        ratio: 2.4,
+        attack: 5ms,
+        release: 60ms,
+        makeup: 0.6db,
+    )
+snare = snare(decay: 145ms, snap: 0.44, gain: 0.46).drum_bus_glue()
+hat_c = hat_c(
+    pan: 0.46,
+    brightness: 9.8khz,
+    decay: 44ms,
+    gain: 0.62,
+)
+    .hpf(3khz)
+    .eq(high_freq: 8khz, high: 2db)
+hat_o = hat_o(
+    pan: -0.48,
+    brightness: 9.6khz,
+    decay: 155ms,
+    gain: 0.68,
+)
+    .hpf(2.8khz)
+    .eq(high_freq: 8khz, high: 1.8db)
+
+// =========================================================================
+// Canonical Musical Motifs (Pulstar, 1976 — 96-Bar Studio Form)
+// =========================================================================
+// ── Drum Patterns (16-step 1/16 grid, Full Drums Enter at Bar 25) ────────
+hc_shimmer = [x _ o _  x _ o _  x _ o _  x _ o _]
+k_intro    = [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+k_main     = [X _ _ _  _ _ x _  X _ _ _  _ _ x _]
+k_fill     = [X _ _ _  _ _ x _  X _ _ _  _ x X _]
+s_main     = [_ _ _ _  X _ _ o  _ _ _ _  X _ _ o]
+s_fill     = [_ _ _ _  X _ _ o  _ _ x _  X _ o _]
+hc_16th    = [X o x o  X o x o  X o x o  X o x o]
+ho_turn    = [_ _ _ _  _ _ o _  _ _ _ _  _ _ x _]
+
+// ── Hypnotic 16th-Note Octave-Pulsing Sequencer Bass (F2 - F3 Bounce) ────
+seq_dawn_1  = [_ _ _ _  _ _ _ _  _ _ _ _  F2@0.56 F3@0.72 F2@0.6 F3@0.76]
+seq_dawn_2  = [_ _ _ _  F2@0.68 F3@0.82 _ _  F2@0.74 F3@0.88 F2@0.7 _  F2@0.8 F3@0.92 F2@0.78 F3@0.92]
+seq_f_intro = [F2@0.84 F3@0.94 F3@0.96 F2@0.64  F2@0.82 F3@0.92 F3@0.94 F2@0.62  F2@0.84 F3@0.94 F3@0.96 F2@0.64  F2@0.82 F3@0.92 F3@0.94 F2@0.66]
+seq_f       = [F2@0.94 F2@0.58 F3@0.9 F2@0.56  F2@0.9 F2@0.56 F3@0.88 F2@0.56  F2@0.92 F2@0.58 F3@0.9 F2@0.56  F2@0.88 F2@0.56 F3@0.88 F2@0.6]
+seq_ab      = [G#1@0.94 G#1@0.58 G#2@0.9 G#1@0.56  G#1@0.9 G#1@0.56 G#2@0.88 G#1@0.56  G#1@0.92 G#1@0.58 G#2@0.9 G#1@0.56  G#1@0.88 G#1@0.56 G#2@0.88 G#1@0.6]
+seq_ab_to_c = [G#1@0.94 G#1@0.58 G#2@0.9 G#1@0.56  G#1@0.9 G#1@0.56 G#2@0.88 G#1@0.56  C2@0.92 C2@0.58 C3@0.9 C2@0.56  C2@0.88 C2@0.56 C3@0.88 C2@0.62]
+seq_bb      = [A#1@0.94 A#1@0.58 A#2@0.9 A#1@0.56  A#1@0.9 A#1@0.56 A#2@0.88 A#1@0.56  A#1@0.92 A#1@0.58 A#2@0.9 A#1@0.56  A#1@0.88 A#1@0.56 A#2@0.88 A#1@0.6]
+seq_db      = [C#2@0.94 C#2@0.58 C#3@0.9 C#2@0.56  C#2@0.9 C#2@0.56 C#3@0.88 C#2@0.56  C#2@0.92 C#2@0.58 C#3@0.9 C#2@0.56  C#2@0.88 C#2@0.56 C#3@0.88 C#2@0.6]
+
+tl_rest = [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+
+bass_intro_8bar  = [seq_dawn_1 seq_dawn_2 seq_f_intro seq_f_intro  seq_f_intro seq_f_intro seq_f_intro seq_f_intro]
+bass_ab_8bar     = [seq_ab seq_ab seq_ab seq_ab  seq_ab seq_ab seq_ab seq_ab_to_c]
+bass_finale_8bar = [seq_ab seq_ab seq_ab seq_bb  seq_ab seq_db seq_db tl_rest]
+
+sub_rest    = [_ _ _ _  _ _ _ _]
+sub_f       = [F1@0.94 ~ F2@0.58 ~  F1@0.88 ~ F2@0.54 ~]
+sub_ab      = [G#1@0.94 ~ G#2@0.58 ~  G#1@0.88 ~ G#2@0.54 ~]
+sub_ab_to_c = [G#1@0.94 ~ G#2@0.58 ~  C2@0.9 ~ C2@0.56 ~]
+sub_bb      = [A#1@0.94 ~ A#2@0.58 ~  A#1@0.88 ~ A#2@0.54 ~]
+sub_db      = [C#2@0.94 ~ C#2@0.58 ~  C#2@0.88 ~ C#2@0.54 ~]
+
+sub_intro_8bar  = [sub_rest sub_rest sub_f sub_f  sub_f sub_f sub_f sub_f]
+sub_ab_8bar     = [sub_ab sub_ab sub_ab sub_ab  sub_ab sub_ab sub_ab sub_ab_to_c]
+sub_finale_8bar = [sub_ab sub_ab sub_ab sub_bb  sub_ab sub_db sub_db sub_rest]
+
+// ── Intro Sequencer Harmonics (`touch_lead`) & Lush String Ensemble Pads ──
+tl_intro_2    = [_ _ _ _  _ _ _ _  F4@0.64 ~ _ _  _ _ _ _]
+tl_intro_3    = [_ _ _ _  _ _ F4@0.7 ~  _ _ F4@0.8 ~  F4@0.86 ~ _ _]
+tl_intro_4    = [F4@0.92 ~ F4@0.68 ~  C5@0.96 ~ F4@0.72 ~  F4@0.88 ~ C5@0.94 ~  F4@0.7 ~ F4@0.64 ~]
+tl_intro_5    = [C5@0.94 ~ F4@0.84 ~  F4@0.72 ~ F4@0.66 ~  F4@0.86 ~ F4@0.7 ~  F4@0.78 ~ F4@0.62 ~]
+tl_intro_6    = [F4@0.92 ~ F4@0.74 ~  _ _ E4@0.64 ~  F4@0.88 ~ F4@0.72 ~  F4@0.8 ~ _ _]
+tl_intro_7    = [_ _ E4@0.68 ~  F4@0.9 ~ F4@0.74 ~  _ _ F4@0.88 ~  E4@0.72 ~ E4@0.64 ~]
+tl_intro_8    = [F4@0.92 ~ F4@0.74 ~  F4@0.88 ~ F4@0.68 ~  F4@0.88 ~ F4@0.72 ~  F4@0.82 _ _ _]
+tl_intro_8bar = [tl_rest tl_intro_2 tl_intro_3 tl_intro_4  tl_intro_5 tl_intro_6 tl_intro_7 tl_intro_8]
+
+pad_rest   = [_ _ _ _]
+pad_fm_low = [<F3 F4 G#4>@0.84 ~ <F3 C4 G#4>@0.58 ~]
+pad_fm     = [<F3 C4 G#4>@0.9 ~ <F3 C4 G#4>@0.62 ~]
+pad_fm_var = [<F3 C4 G#4>@0.86 ~ <F3 C4 A#4>@0.64 ~]
+pad_ab     = [<G#3 D#4 C5>@0.9 ~ <G#3 D#4 G#4>@0.62 ~]
+pad_c7     = [<G#3 D#4 C5>@0.9 ~ <C3 G3 A#4>@0.64 ~]
+pad_bb     = [<A#3 F4 D5>@0.92 ~ <A#3 F4 A#4>@0.62 ~]
+pad_db     = [<C#3 G#3 F4>@0.92 ~ <C#3 G#3 C#5>@0.64 ~]
+
+pads_intro_8bar  = [pad_rest pad_fm_low pad_fm_low pad_fm_low  pad_fm_low pad_fm pad_fm pad_fm]
+pads_fm_4bar     = [pad_fm pad_fm pad_fm pad_fm_var]
+pads_ab_8bar     = [pad_ab pad_ab pad_ab pad_ab  pad_ab pad_ab pad_ab pad_c7]
+pads_ab_pure_8   = [pad_ab pad_ab pad_ab pad_ab  pad_ab pad_ab pad_ab pad_ab]
+pads_finale_8bar = [pad_ab pad_ab pad_ab pad_bb  pad_ab pad_db pad_db pad_rest]
+
+// ── Canonical Pulstar Brass & Solo Melodies (16-step 1/16 grid) ──────────
+fan_pickup_8 = [_ _ _ _  _ _ _ _  _ _ _ _  _ _ G#4@0.94 ~]
+intro_lead_8 = [tl_rest tl_rest tl_rest tl_rest  tl_rest tl_rest tl_rest fan_pickup_8]
+
+// Polyphonic Horn-Brass Fanfare (fan_1..4, Bars 9–24, 29–44, 57–64, 73–80)
+fan_1     = [C5@0.96 ~ C5@0.88 G#4@0.84  A#4@0.94 ~ G#4@0.88 G4@0.82  G#4@0.92 ~ G4@0.84 _  F4@0.86 ~ G#4@0.9 _]
+fan_2     = [C5@0.96 ~ C5@0.88 G#4@0.84  A#4@0.94 ~ G#4@0.86 F4@0.82  G#4@0.92 ~ G4@0.84 _  F4@0.86 ~ G4@0.88 _]
+fan_3     = [A#4@0.94 ~ C5@0.96 ~  A#4@0.92 ~ _ _  F4@0.9 ~ _ _  _ _ G4@0.88 _]
+fan_4     = [A#4@0.94 ~ C5@0.96 ~  F4@0.92 ~ ~ ~  ~ ~ ~ _  _ _ G#4@0.92 _]
+fan_4_var = [A#4@0.94 ~ C5@0.96 ~  F4@0.92 ~ _ _  D#4@0.88 ~ D#5@0.92 C5@0.88  F4@0.88 _ G#4@0.92 _]
+fan_4_end = [A#4@0.94 ~ F4@0.92 ~  ~ ~ ~ ~  ~ ~ ~ _  _ _ _ _]
+
+fanfare_4bar   = [fan_1 fan_2 fan_3 fan_4]
+fanfare_16bar  = [fan_1 fan_2 fan_3 fan_4  fan_1 fan_2 fan_3 fan_4  fan_1 fan_2 fan_3 fan_4  fan_1 fan_2 fan_3 fan_4_end]
+fanfare_16bar2 = [fan_1 fan_2 fan_3 fan_4_var  fan_1 fan_2 fan_3 fan_4_var  fan_1 fan_2 fan_3 fan_4  fan_1 fan_2 fan_3 fan_4]
+
+// Drum-Entry Syncopated Eb/F Brass Riff (int_1..4, Bars 25–28)
+int_1          = [D#4@0.94 ~ D#4@0.9 ~  F4@0.94 ~ F4@0.88 _  _ _ F4@0.92 ~  F4@0.88 ~ _ _]
+int_2          = [A#4@0.9 D#5@0.92 D#5@0.94 ~  F5@0.96 ~ D#4@0.88 ~  F4@0.9 ~ C5@0.92 ~  F4@0.88 ~ F4@0.86 _]
+int_3          = [D#4@0.94 ~ F4@0.94 ~  _ _ _ _  C4@0.88 ~ F4@0.94 ~  _ _ _ _]
+int_4          = [D#5@0.94 ~ D#5@0.9 _  F4@0.92 ~ D#5@0.9 _  E4@0.88 _ F4@0.9 ~  _ _ G#4@0.92 _]
+interlude_4bar = [int_1 int_2 int_3 int_4]
+
+// Pre-Modulation Transition (tr_1..4, Bars 45–48)
+tr_1            = [A#4@0.94 ~ D#4@0.88 ~  F5@0.94 ~ A#4@0.88 _  A#4@0.92 ~ B4@0.88 ~  E5@0.92 ~ A#4@0.88 _]
+tr_2            = [D#4@0.92 ~ A#4@0.92 ~  F4@0.92 ~ A#4@0.9 ~  A#4@0.92 ~ G4@0.86 A#4@0.88  A#4@0.9 ~ A#4@0.88 _]
+tr_3            = [D#4@0.92 ~ D#5@0.94 ~  G4@0.86 ~ G#4@0.9 ~  D#4@0.88 ~ C4@0.86 ~  G4@0.9 ~ G4@0.88 _]
+tr_4            = [A#4@0.94 ~ D#4@0.88 ~  F5@0.94 ~ F#4@0.86 _  F4@0.9 ~ E4@0.86 _  F4@0.9 ~ F4@0.86 _]
+transition_4bar = [tr_1 tr_2 tr_3 tr_4]
+
+// Ab-Major Bouncy Touch-Filter Solo Interlude (ab_1..4 & ab_8, Bars 49–56 & 81–88)
+ab_1    = [D#5@0.96 ~ C5@0.72 _  C#5@0.92 ~ A#4@0.78 D#5@0.68  C5@0.9 ~ G#4@0.76 _  G#4@0.88 ~ C#5@0.74 _]
+ab_2    = [D#5@0.96 ~ G#4@0.74 C5@0.66  C#5@0.92 ~ A#4@0.76 D#4@0.64  C5@0.9 ~ G#4@0.78 _  G#4@0.88 ~ C5@0.74 _]
+ab_3    = [C#5@0.94 ~ D#4@0.86 ~  D#4@0.78 ~ A#4@0.68 D#4@0.74  D#4@0.88 ~ D#4@0.72 _  D#4@0.78 G#4@0.66 C5@0.88 _]
+ab_4    = [C#5@0.94 ~ G#4@0.86 ~  G#4@0.78 ~ D#5@0.88 G#4@0.68  G#4@0.86 ~ D#4@0.74 ~  D#4@0.72 _ D#5@0.9 _]
+ab_8_c7 = [C#5@0.94 ~ D#5@0.88 _  G#4@0.86 ~ D#4@0.72 _  C4@0.88 ~ C5@0.78 _  E5@0.88 C5@0.7 C5@0.92 _]
+ab_8_ab = [C#5@0.94 ~ G#4@0.86 ~  G#4@0.78 ~ D#4@0.72 G#4@0.68  G#4@0.86 ~ G#4@0.74 _  A#4@0.88 _ C5@0.92 D#5@0.78]
+
+ab_interlude_8bar = [ab_1 ab_2 ab_3 ab_4  ab_1 ab_2 ab_3 ab_8_c7]
+ab_finale_8bar    = [ab_1 ab_2 ab_3 ab_4  ab_1 ab_2 ab_3 ab_8_ab]
+
+// High Interlude & Transition 2 (hi_1..8, Bars 65–72)
+hi_1                = [C4@0.9 ~ F4@0.92 ~  C5@0.9 ~ C5@0.94 ~  C4@0.88 ~ C4@0.88 _  F4@0.92 ~ F5@0.94 C5@0.88]
+hi_2                = [C4@0.9 ~ D#4@0.88 E4@0.84  F4@0.92 G#4@0.86 C5@0.94 ~  B4@0.9 ~ B4@0.88 A#4@0.86  C4@0.9 ~ C4@0.88 _]
+hi_3                = [D#4@0.9 F4@0.86 A#4@0.94 ~  C5@0.9 G4@0.86 D#5@0.94 ~  G4@0.9 ~ F4@0.92 ~  F4@0.88 _ C5@0.92 D#5@0.88]
+hi_4                = [C5@0.94 D#5@0.88 C4@0.9 ~  C4@0.88 ~ F4@0.92 ~  C4@0.88 ~ C4@0.88 _  F4@0.92 ~ C4@0.88 _]
+hi_5                = [A#4@0.92 F4@0.88 F4@0.92 ~  A#4@0.92 F4@0.88 C4@0.88 F4@0.86  F5@0.96 ~ F4@0.9 ~  F4@0.88 ~ C4@0.88 _]
+hi_6                = [D#4@0.9 A#4@0.86 C5@0.92 D#5@0.88  F4@0.9 ~ D#5@0.94 G4@0.86  D#5@0.94 ~ C5@0.92 ~  C5@0.9 _ F#4@0.86 _]
+hi_7                = [F4@0.92 ~ C4@0.88 ~  C4@0.88 ~ C4@0.88 _  D#5@0.94 ~ C4@0.88 F4@0.86  C4@0.88 _ A#4@0.92 G#4@0.86]
+hi_8                = [D#5@0.94 ~ C4@0.88 ~  D#5@0.94 ~ F4@0.9 _  C4@0.88 G4@0.84 C5@0.92 ~  C4@0.88 _ C5@0.92 _]
+high_interlude_8bar = [hi_1 hi_2 hi_3 hi_4  hi_5 hi_6 hi_7 hi_8]
+
+// Grand Finale Cosmic Fanfare (fin_89..96, Ab -> Bb -> Db Major Climax, Bars 89–96)
+fin_89             = [D#4@0.92 ~ G#4@0.94 ~  C4@0.86 G#4@0.88 D#5@0.94 ~  G#4@0.92 ~ G#5@0.96 ~  G#4@0.9 ~ C4@0.86 D#4@0.88]
+fin_90             = [D#4@0.92 ~ G#4@0.94 ~  D#5@0.96 ~ C4@0.86 D#4@0.88  G#4@0.88 ~ G#4@0.92 ~  G#4@0.9 ~ C5@0.92 D#5@0.88]
+fin_91             = [D#4@0.92 ~ G#5@0.96 ~  D#4@0.9 ~ G#4@0.88 ~  D#4@0.9 ~ G#4@0.92 ~  G#4@0.9 D#4@0.86 D#5@0.94 F4@0.88]
+fin_92             = [F4@0.94 ~ A#4@0.9 ~  D5@0.92 A#4@0.88 A#4@0.92 F4@0.88  F4@0.94 ~ A#4@0.9 ~  D5@0.96 ~ D5@0.92 F4@0.88]
+fin_93             = [F4@0.94 ~ A#4@0.9 ~  D5@0.94 ~ F5@0.96 ~  F4@0.92 ~ A#4@0.9 ~  A#4@0.92 D5@0.88 D#4@0.9 G#4@0.9]
+fin_94             = [G#4@0.94 ~ C#5@0.96 ~  C#4@0.88 F4@0.9 G#4@0.92 ~  G#4@0.92 ~ C#4@0.88 C#5@0.9  F5@0.96 ~ G#4@0.92 _]
+fin_95             = [C#4@0.9 G#4@0.88 C#4@0.92 ~  F4@0.94 ~ C#4@0.9 G#4@0.88  G#4@0.94 ~ C#4@0.9 ~  C#5@0.92 ~ G#5@0.94 _]
+fin_96             = [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+finale_climax_8bar = [fin_89 fin_90 fin_91 fin_92  fin_93 fin_94 fin_95 fin_96]
+
+// ── Bass: Sub Foundation + Warm Full-Bodied 16th-Note Pulse Sequencer ────
+sub_bass = PolySynth(
+    voices: 1,
+    waveform: #triangle,
+    waveform_secondary: #sine,
+    osc_mix: 0.35,
+    slop: 0.14,
+    cutoff: 135hz,
+    filter_env_amount: 0,
+    attack: 5ms,
+    decay: 165ms,
+    sustain: 0.48,
+    release: 42ms,
+    keyboard_pan: 0,
+    gain: 0.44,
+    vel_to_amp: 0.9,
+)
+sub_filter = LadderFilter(cutoff: 135hz, res: 0.1, drive: 1.05)
+sub_trim   = Gain(1.4db)
+
+pulstar_seq_bass = PolySynth(
+    voices: 2,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.44,
+    timbre: 0.16,
+    unison: 0.28,
+    osc_detune: 0.042,
+    slop: 0.24,
+    spread: 0.24,
+    cutoff: 980hz,
+    res: 0.22,
+    filter_type: #ladder24,
+    drive: 1.48,
+    filter_env_amount: 20,
+    filter_attack: 5ms,
+    filter_decay: 130ms,
+    filter_sustain: 0.32,
+    filter_release: 48ms,
+    filter_decay_curve: -0.48,
+    attack: 5ms,
+    decay: 145ms,
+    sustain: 0.38,
+    release: 48ms,
+    keyboard_pan: 0,
+    gain: 0.62,
+    vel_to_amp: 0.88,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.44,
+)
+    .saturate(0.16)
+    .analog_bass_strip()
+    .eq(
+        low_freq: 135hz,
+        low: 1.2db,
+        peak1_freq: 330hz,
+        peak1_gain: -2.8db,
+        peak1_q: 1,
+        peak2_freq: 1.45khz,
+        peak2_gain: 2db,
+        peak2_q: 0.9,
+        high_freq: 2.4khz,
+        high: 0.8db,
+    )
+    .chorus(#dimension, mix: 0.16)
+    .mono_maker(125hz)
+seq_bass_lpf  = LowPass(cutoff: 3.6khz)
+seq_bass_trim = Gain(-1.8db)
+
+// ── Leads: Expressive Horn-Brass Fanfare & Touch-Filter Solo Voice ───────
+brass_fanfare = PolySynth(
+    voices: 8,
+    waveform: #horns,
+    waveform_secondary: #saw,
+    osc_mix: 0.42,
+    timbre: 0.58,
+    unison: 0.46,
+    osc_detune: 0.058,
+    slop: 0.24,
+    spread: 0.46,
+    cutoff: 3.4khz,
+    res: 0.14,
+    filter_type: #ladder24,
+    drive: 1.46,
+    filter_env_amount: 20,
+    filter_attack: 34ms,
+    filter_decay: 520ms,
+    filter_sustain: 0.72,
+    filter_release: 240ms,
+    filter_decay_curve: -0.32,
+    lfo_rate: 0.24,
+    lfo_depth: 0.1,
+    attack: 26ms,
+    decay: 520ms,
+    sustain: 0.84,
+    release: 240ms,
+    glide: 20ms,
+    vibrato_rate: 5,
+    vibrato_depth: 0.036,
+    vibrato_delay: 210ms,
+    keyboard_pan: 0.16,
+    gain: 1.12,
+    vel_to_amp: 0.88,
+    vel_to_cutoff: 15,
+    vel_to_filter_env: 0.46,
+)
+    .chorus(#dimension, mix: 0.22)
+    .reverb(
+        #plate,
+        decay: 2.1s,
+        pre_delay: 20ms,
+        damp: 0.34,
+        er_level: 0.24,
+        width: 0.92,
+        mix: 0.28,
+    )
+lead_hpf = HighPass(cutoff: 185hz)
+lead_lpf = LowPass(cutoff: 15.8khz)
+lead_eq = Eq(
+    low_freq: 250hz,
+    low: -0.8db,
+    peak1_freq: 380hz,
+    peak1_gain: -2.4db,
+    peak1_q: 0.95,
+    peak2_freq: 1.6khz,
+    peak2_gain: 2db,
+    peak2_q: 0.85,
+    high_freq: 7.2khz,
+    high: 1.2db,
+)
+lead_comp = Compressor(
+    thresh: -20db,
+    ratio: 1.9,
+    attack: 10ms,
+    release: 70ms,
+    makeup: 0.8db,
+)
+lead_trim = Gain(2.4db).amp(pan: 0.16)
+
+touch_lead = PolySynth(
+    voices: 4,
+    waveform: #pulse,
+    waveform_secondary: #horns,
+    osc_mix: 0.4,
+    timbre: 0.22,
+    unison: 0.36,
+    osc_detune: 0.05,
+    slop: 0.24,
+    spread: 0.44,
+    cutoff: 3.2khz,
+    res: 0.15,
+    filter_type: #ladder24,
+    drive: 1.4,
+    filter_env_amount: 20,
+    filter_attack: 16ms,
+    filter_decay: 290ms,
+    filter_sustain: 0.58,
+    filter_release: 160ms,
+    filter_decay_curve: -0.34,
+    attack: 14ms,
+    decay: 310ms,
+    sustain: 0.68,
+    release: 160ms,
+    glide: 18ms,
+    vibrato_rate: 5.2,
+    vibrato_depth: 0.036,
+    vibrato_delay: 190ms,
+    keyboard_pan: 0.14,
+    gain: 1.02,
+    vel_to_amp: 0.88,
+    vel_to_cutoff: 15,
+    vel_to_filter_env: 0.44,
+)
+    .chorus(#dimension, mix: 0.22)
+    .reverb(
+        #plate,
+        decay: 1.7s,
+        pre_delay: 16ms,
+        damp: 0.34,
+        er_level: 0.25,
+        width: 0.9,
+        mix: 0.26,
+    )
+tl_hpf = HighPass(cutoff: 195hz)
+tl_lpf = LowPass(cutoff: 15.8khz)
+tl_eq = Eq(
+    low_freq: 250hz,
+    low: -0.8db,
+    peak1_freq: 380hz,
+    peak1_gain: -2db,
+    peak1_q: 0.95,
+    peak2_freq: 1.6khz,
+    peak2_gain: 1.6db,
+    peak2_q: 0.85,
+    high_freq: 7.2khz,
+    high: 1db,
+)
+tl_comp = Compressor(
+    thresh: -20db,
+    ratio: 1.9,
+    attack: 10ms,
+    release: 70ms,
+    makeup: 0.4db,
+)
+tl_trim = Gain(-1.2db).amp(pan: -0.16)
+
+// ── Pads: Lush Polyphonic Phaser-Ensemble String & Brass Bed ─────────────
+phaser_strings = PolySynth(
+    voices: 10,
+    waveform: #strings,
+    waveform_secondary: #saw,
+    osc_mix: 0.38,
+    timbre: 0.48,
+    unison: 0.42,
+    osc_detune: 0.054,
+    slop: 0.26,
+    spread: 0.46,
+    cutoff: 3.8khz,
+    res: 0.12,
+    filter_type: #ladder24,
+    drive: 1.36,
+    filter_env_amount: 16,
+    filter_attack: 135ms,
+    filter_decay: 760ms,
+    filter_sustain: 0.8,
+    filter_release: 460ms,
+    filter_keytrack: 0.48,
+    lfo_rate: 0.22,
+    lfo_depth: 0.12,
+    attack: 120ms,
+    decay: 760ms,
+    sustain: 0.86,
+    release: 460ms,
+    vibrato_rate: 4.8,
+    vibrato_depth: 0.032,
+    vibrato_delay: 240ms,
+    keyboard_pan: 0.18,
+    gain: 0.9,
+    vel_to_amp: 0.86,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.42,
+)
+    .chorus(#ensemble, warmth: 0.44, mix: 0.26)
+    .phaser(
+        0.22hz,
+        depth: 0.24,
+        feedback: 0.18,
+        stages: 4,
+        mix: 0.16,
+    )
+    .reverb(
+        #hall,
+        decay: 2.3s,
+        pre_delay: 20ms,
+        damp: 0.34,
+        er_level: 0.24,
+        width: 0.92,
+        mix: 0.26,
+    )
+pad_hpf = HighPass(cutoff: 220hz)
+pad_lpf = LowPass(cutoff: 15.8khz)
+pad_eq = Eq(
+    low_freq: 260hz,
+    low: -2db,
+    peak1_freq: 380hz,
+    peak1_gain: -3.2db,
+    peak1_q: 1,
+    peak2_freq: 1.8khz,
+    peak2_gain: 1.2db,
+    peak2_q: 0.85,
+    high_freq: 7.4khz,
+    high: 1.2db,
+)
+pad_comp = Compressor(
+    thresh: -20.5db,
+    ratio: 1.9,
+    attack: 10ms,
+    release: 75ms,
+    makeup: 0.4db,
+)
+pad_trim = Gain(-1.6db).amp(pan: -0.2)
+
+// ── Drum & Clean Transparent Studio Master Chain ─────────────────────────
+snare_filter = LowPass(cutoff: 12.5khz)
+hat_filter   = LowPass(cutoff: 14.5khz)
+hat_trim     = Gain(3.6db)
+demask       = SpectralDemask(amount: 0.34)
+sidechain = Compressor(
+    thresh: -19db,
+    ratio: 1.45,
+    attack: 8ms,
+    release: 65ms,
+    makeup: 0.2db,
+    detection_mode: #rms,
+)
+sub_mono = MonoMaker(crossover: 120hz, mono_amount: 1)
+console_eq = Eq(
+    low_freq: 135hz,
+    low: 0.2db,
+    peak1_freq: 350hz,
+    peak1_gain: -2.8db,
+    peak1_q: 0.9,
+    peak2_freq: 1.7khz,
+    peak2_gain: 1.2db,
+    peak2_q: 0.85,
+    high_freq: 8khz,
+    high: 1.2db,
+)
+console_imager = StereoImager(width: 1.56, haas_ms: 0ms, freq_width: 0.42)
+master_lpf     = LowPass(cutoff: 16.4khz)
+section_fader  = Gain()
+out            = MasterBus(preset: #transparent, limiter_ceiling: -1.6db, maximizer_ceiling: -1.6db)
+
+kick > sidechain.sidechain
+kick > demask.sc
+kick > sub_mono
+snare > snare_filter > sub_mono
+hat_c > hat_filter > hat_trim > sub_mono
+hat_o > hat_filter
+sub_bass > sub_filter > sub_trim > demask > sub_mono
+pulstar_seq_bass > seq_bass_lpf > seq_bass_trim > sidechain
+brass_fanfare > lead_hpf > lead_lpf > lead_eq > lead_comp > lead_trim > sidechain
+touch_lead > tl_hpf > tl_lpf > tl_eq > tl_comp > tl_trim > sidechain
+phaser_strings > pad_hpf > pad_lpf > pad_eq > pad_comp > pad_trim > sidechain
+sidechain > sub_mono
+sub_mono > console_eq > console_imager > master_lpf > section_fader
+
+// =========================================================================
+// Arrangement (96 Bars — Complete 1976 Cosmic Electronic Studio Form)
+// =========================================================================
+// Section 1: Drumless 16th-Note F2/F3 Sequencer Intro & Bar 8 Pickup (Bars 1–8)
+#intro_sequencer_dawn 8bars {
+    section_fader.gain 1.05 -> 1.45 over 8bars
+    brass_fanfare.cutoff 3khz -> 3.35khz over 8bars
+    touch_lead.cutoff 2.8khz -> 3.25khz over 8bars
+    phaser_strings.cutoff 3.2khz -> 3.7khz over 8bars
+    touch_lead.gain = 0.98
+    brass_fanfare.gain = 0.72
+    hat_c (hc_shimmer * 8), vel: 0.46
+    hat_c.humanize(timing: 3ms, vel: 0.06)
+    sub_bass ((sub_intro_8bar/8).gate(0.86)), gain: 0.42
+    pulstar_seq_bass (bass_intro_8bar.gate(0.72)), gain: 0.56
+    pulstar_seq_bass.humanize(timing: 2.5ms, vel: 0.06)
+    touch_lead (tl_intro_8bar.gate(0.88)), gain: 0.66
+    touch_lead.humanize(timing: 5ms, vel: 0.08)
+    phaser_strings (pads_intro_8bar/4).strum(22ms).gate(0.94), gain: 0.48
+    phaser_strings.humanize(timing: 7ms, vel: 0.07)
+    brass_fanfare (intro_lead_8.gate(0.94))
+    brass_fanfare.humanize(timing: 6ms, vel: 0.08)
+}
+
+// Section 2: First Horn-Brass Fanfare over Pulsing Sequencer (Bars 9–24, Before Full Drums)
+#fanfare_1_brass 16bars {
+    section_fader.gain 1.48 -> 1.82 over 16bars
+    brass_fanfare.cutoff 3.35khz -> 3.65khz over 16bars
+    phaser_strings.cutoff 3.7khz -> 4khz over 16bars
+    touch_lead.gain = 0.96
+    brass_fanfare.gain = 0.92
+    kick (k_intro * 15 + k_fill), vel: 0.48
+    hat_c (hc_16th * 16), vel: 0.52
+    hat_c.humanize(timing: 3ms, vel: 0.06)
+    sub_bass (((sub_f * 16)/8).gate(0.88)), gain: 0.56
+    pulstar_seq_bass ((seq_f_intro * 16).gate(0.72)), gain: 0.64
+    pulstar_seq_bass.humanize(timing: 2.5ms, vel: 0.06)
+    phaser_strings ((pads_fm_4bar * 4)/4).strum(22ms).gate(0.94), gain: 0.62
+    phaser_strings.humanize(timing: 7ms, vel: 0.07)
+    brass_fanfare (fanfare_16bar.gate(0.93)), gain: 0.92
+    brass_fanfare.humanize(timing: 6ms, vel: 0.09)
+}
+
+// Section 3: Full Drum Groove Enters at Bar 25 + Interlude + Fanfare 2 + Transition (Bars 25–48)
+#full_groove_fanfare_2 24bars {
+    section_fader.gain 1.92 -> 2.18 over 24bars
+    brass_fanfare.cutoff 3.6khz -> 3.9khz over 24bars
+    phaser_strings.cutoff 4khz -> 4.2khz over 24bars
+    brass_fanfare.gain = 0.96
+    kick ((k_main * 7 + k_fill) * 3), vel: 0.84
+    snare ((s_main * 7 + s_fill) * 3), vel: 0.8
+    snare.humanize(timing: 4ms, vel: 0.07)
+    hat_c (hc_16th * 24), vel: 0.68
+    hat_c.humanize(timing: 3ms, vel: 0.06)
+    hat_o (ho_turn * 24), vel: 0.7
+    sub_bass (((sub_f * 24)/8).gate(0.88)), gain: 0.82
+    pulstar_seq_bass ((seq_f * 24).gate(0.72)), gain: 0.84
+    pulstar_seq_bass.humanize(timing: 2.5ms, vel: 0.06)
+    phaser_strings ((pads_fm_4bar * 6)/4).strum(22ms).gate(0.94), gain: 0.88
+    phaser_strings.humanize(timing: 7ms, vel: 0.07)
+    brass_fanfare ([interlude_4bar fanfare_16bar2 transition_4bar].gate(0.93)), gain: 0.96
+    brass_fanfare.humanize(timing: 6ms, vel: 0.09)
+}
+
+// Section 4: Ab-Major Modulation & Bouncy Touch-Filter Solo Interlude (Bars 49–56)
+#ab_major_touch_solo 8bars {
+    section_fader.gain 1.48 -> 1.62 over 8bars
+    touch_lead.cutoff 3khz -> 3.65khz over 8bars
+    phaser_strings.cutoff 3.8khz -> 3.5khz over 8bars
+    hat_c (hc_shimmer * 8), vel: 0.64
+    hat_c.humanize(timing: 3ms, vel: 0.06)
+    sub_bass ((sub_ab_8bar/8).gate(0.86)), gain: 0.56
+    pulstar_seq_bass (bass_ab_8bar.gate(0.72)), gain: 0.62
+    pulstar_seq_bass.humanize(timing: 2.5ms, vel: 0.06)
+    touch_lead (ab_interlude_8bar.gate(0.88)), gain: 0.94
+    touch_lead.humanize(timing: 5ms, vel: 0.09)
+    phaser_strings (pads_ab_8bar/4).strum(22ms).gate(0.94), gain: 0.6
+    phaser_strings.humanize(timing: 7ms, vel: 0.07)
+}
+
+// Section 5: Fanfare 3 & High Interlude — Full Ensemble F-Minor Reprise (Bars 57–80)
+#fanfare_3_reprise 24bars {
+    section_fader.gain 2.02 -> 2.28 over 24bars
+    brass_fanfare.cutoff 3.6khz -> 4khz over 24bars
+    phaser_strings.cutoff 3.7khz -> 4.25khz over 24bars
+    kick ((k_main * 7 + k_fill) * 3), vel: 0.88
+    snare ((s_main * 7 + s_fill) * 3), vel: 0.82
+    snare.humanize(timing: 4ms, vel: 0.07)
+    hat_c (hc_16th * 24), vel: 0.7
+    hat_c.humanize(timing: 3ms, vel: 0.06)
+    hat_o (ho_turn * 24), vel: 0.72
+    sub_bass (((sub_f * 24)/8).gate(0.88)), gain: 0.86
+    pulstar_seq_bass ((seq_f * 24).gate(0.72)), gain: 0.86
+    pulstar_seq_bass.humanize(timing: 2.5ms, vel: 0.06)
+    phaser_strings ((pads_fm_4bar * 6)/4).strum(22ms).gate(0.94), gain: 0.92
+    phaser_strings.humanize(timing: 7ms, vel: 0.07)
+    brass_fanfare ([fanfare_4bar fanfare_4bar high_interlude_8bar fanfare_4bar  fanfare_4bar].gate(0.93)), gain: 0.98
+    brass_fanfare.humanize(timing: 6ms, vel: 0.09)
+}
+
+// Section 6: Grand Finale — Ab-Major -> Bb-Major -> Db-Major Cosmic Climax & Coda (Bars 81–96)
+#grand_finale_climax 16bars {
+    section_fader.gain 2.24 -> 2.34 over 11bars -> 0 over 5bars
+    brass_fanfare.cutoff 4khz -> 3khz over 16bars
+    touch_lead.cutoff 3.6khz -> 2.8khz over 16bars
+    phaser_strings.cutoff 4.1khz -> 3khz over 16bars
+    kick ((k_main * 7 + k_fill + k_main * 6 + k_fill + tl_rest)), vel: 0.9
+    snare ((s_main * 7 + s_fill + s_main * 6 + s_fill + tl_rest)), vel: 0.84
+    snare.humanize(timing: 4ms, vel: 0.07)
+    hat_c (hc_16th * 15 + tl_rest), vel: 0.72
+    hat_c.humanize(timing: 3ms, vel: 0.06)
+    hat_o (ho_turn * 15 + tl_rest), vel: 0.74
+    sub_bass (((sub_ab * 8 + sub_finale_8bar)/8).gate(0.88)), gain: 0.88
+    pulstar_seq_bass ((seq_ab * 8 + bass_finale_8bar).gate(0.72)), gain: 0.88
+    pulstar_seq_bass.humanize(timing: 2.5ms, vel: 0.06)
+    touch_lead ((ab_finale_8bar + tl_rest * 8).gate(0.88)), gain: 0.84
+    touch_lead.humanize(timing: 5ms, vel: 0.09)
+    phaser_strings ([pads_ab_pure_8 pads_finale_8bar]/4).strum(22ms).gate(0.94), gain: 0.94
+    phaser_strings.humanize(timing: 7ms, vel: 0.07)
+    brass_fanfare ([ab_finale_8bar finale_climax_8bar].gate(0.93)), gain: 0.96
+    brass_fanfare.humanize(timing: 6ms, vel: 0.09)
+}
+
+song {
+    #intro_sequencer_dawn
+    #fanfare_1_brass
+    #full_groove_fanfare_2
+    #ab_major_touch_solo
+    #fanfare_3_reprise
+    #grand_finale_climax
+}

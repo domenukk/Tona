@@ -1,0 +1,44 @@
+{
+  "name": "Drum Bus",
+  "category": "Drums",
+  "description": "Drum bus with aggressive compression, EQ shaping, and limiting.",
+  "modules": [
+    {
+      "module_type": "Compressor",
+      "parameters": {
+        "threshold": -24.0,
+        "ratio": 8.0,
+        "attack_ms": 1.0,
+        "release_ms": 50.0,
+        "makeup_gain": 6.0
+      },
+      "bypassed": false
+    },
+    {
+      "module_type": "EQ",
+      "parameters": {
+        "low_gain": 3.0,
+        "mid_gain": -2.0,
+        "high_gain": 1.5,
+        "low_freq": 80.0,
+        "mid_freq": 800.0,
+        "high_freq": 10000.0
+      },
+      "bypassed": false
+    },
+    {
+      "module_type": "Limiter",
+      "parameters": {
+        "ceiling": -0.3,
+        "release_ms": 30.0
+      },
+      "bypassed": false
+    }
+  ],
+  "sends": [],
+  "routing": {
+    "input": "Mixer",
+    "output": "Master",
+    "sidechain": null
+  }
+}

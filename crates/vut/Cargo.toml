@@ -1,0 +1,159 @@
+[package]
+name = "vut"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+documentation = "https://docs.rs/vut"
+build = "build.rs"
+repository.workspace = true
+description = "Cross-platform UI toolkit for Bevy 0.20: SVG & animated vector graphics, Dual-Kawase glass, 2D SDF contours, adaptive navigation, window docking, spring/FLIP motion, multi-touch, AccessKit, and #![no_std] vut-core."
+keywords = ["bevy", "ui", "svg", "widgets", "gui"]
+categories = ["gui", "game-development"]
+exclude = ["TODO.md", "autosaves", "samples", "Cargo.lock", "tests/*"]
+
+[package.metadata.docs.rs]
+features = [
+  "default",
+  "gamepad",
+  "throttler",
+  "desktop",
+  "x11",
+  "markdown",
+  "md-tmpl",
+  "test-harness",
+]
+
+[lints]
+workspace = true
+
+[dependencies]
+vut-core = { path = "../vut-core", version = "0.2.0", default-features = false, features = [
+  "alloc",
+] }
+vut-derive = { path = "../vut-derive", version = "0.2.0" }
+bevy = { version = "0.20.1", default-features = false, features = [
+  "default_font",
+  "png",
+  "bevy_ui",
+  "bevy_ui_render",
+  "bevy_sprite",
+  "bevy_sprite_render",
+  "bevy_render",
+  "bevy_core_pipeline",
+  "bevy_text",
+  "bevy_asset",
+  "bevy_state",
+  "bevy_picking",
+  "ui_picking",
+] }
+bevy_picking = "0.20.1"
+bevy_camera = "0.20.1"
+accesskit = "0.24.1"
+serde = { version = "1.0.229", default-features = false, features = [
+  "derive",
+  "alloc",
+] }
+serde_json = { version = "1.0.154", default-features = false, features = [
+  "alloc",
+] }
+tracing = "0.1.44"
+wgsl-tmpl = { workspace = true }
+pulldown-cmark = { version = "0.13.6", default-features = false, optional = true }
+md-tmpl-core = { version = "0.10.8", default-features = false, features = [
+  "serde",
+], optional = true }
+resvg = { version = "0.50.0", default-features = false, features = [
+  "svgz",
+], optional = true }
+
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))'.dependencies]
+arboard = { version = "3.7.0", optional = true }
+
+[build-dependencies]
+wgsl-tmpl = { workspace = true }
+
+[dev-dependencies]
+vut = { path = ".", default-features = false, features = ["test-harness"] }
+tempfile = "3.27"
+bevy = { version = "0.20.1", default-features = false, features = [
+  "bevy_pbr",
+  "bevy_scene",
+  "bevy_core_pipeline",
+  "bevy_render",
+  "bevy_sprite",
+  "bevy_sprite_render",
+  "bevy_ui",
+  "bevy_ui_render",
+  "bevy_text",
+  "png",
+  "default_font",
+] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+bevy = { version = "0.20.1", default-features = false, features = [
+  "bevy_winit",
+  "x11",
+] }
+
+[features]
+default = ["std", "bevy_ui", "glass", "svg", "json", "dtcg", "ron"]
+alloc = ["vut-core/alloc"]
+std = ["alloc", "vut-core/std", "serde/std", "serde_json/std"]
+bevy_ui = ["std"]
+glass = ["bevy_ui"]
+svg = ["bevy_ui", "vut-core/svg", "dep:resvg"]
+json = ["vut-core/json"]
+dtcg = ["vut-core/dtcg"]
+ron = ["vut-core/ron"]
+gamepad = []
+desktop = ["std", "bevy/bevy_winit", "dep:arboard"]
+x11 = ["desktop", "bevy/x11"]
+wayland = ["desktop", "bevy/wayland"]
+throttler = ["std", "bevy/bevy_winit"]
+test-harness = ["std"]
+markdown = ["std", "vut-core/markdown", "dep:pulldown-cmark"]
+md-tmpl = [
+  "markdown",
+  "vut-core/md-tmpl",
+  "dep:md-tmpl-core",
+  "md-tmpl-core/std",
+]
+
+[[example]]
+name = "vut_showcase"
+path = "examples/vut_showcase/main.rs"
+required-features = ["desktop", "glass", "svg"]
+
+[[example]]
+name = "navigator_flow"
+path = "examples/navigator_flow.rs"
+
+[[example]]
+name = "navigator_game_menus"
+path = "examples/navigator_game_menus.rs"
+
+[[example]]
+name = "navigator_desktop_adaptive"
+path = "examples/navigator_desktop_adaptive.rs"
+
+[[test]]
+name = "test_throttler"
+path = "tests/test_throttler.rs"
+required-features = ["throttler"]
+
+[[test]]
+name = "test_energy_and_zero_redraw"
+path = "tests/test_energy_and_zero_redraw.rs"
+required-features = ["throttler"]
+
+[[test]]
+name = "test_navigator_stress_and_features"
+path = "tests/test_navigator_stress_and_features.rs"
+required-features = ["throttler"]
+
+[[test]]
+name = "test_responsive_fold_and_dpi"
+path = "tests/test_responsive_fold_and_dpi.rs"
+required-features = ["throttler"]

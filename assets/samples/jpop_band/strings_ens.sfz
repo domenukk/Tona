@@ -1,0 +1,15 @@
+// Studio String Ensemble (VSCO-2-CE Violin+Viola susVib, looped)
+// License: CC0-1.0 Public Domain
+
+<region> sample=strings/str_va_c2.flac lokey=0 hikey=50 pitch_keycenter=48 tune=6 loop_mode=loop_continuous loop_start=14400 loop_end=61439 ampeg_attack=0.090 ampeg_release=0.35
+<region> sample=strings/str_va_e2.flac lokey=51 hikey=53 pitch_keycenter=52 tune=-2 loop_mode=loop_continuous loop_start=14400 loop_end=61439 ampeg_attack=0.090 ampeg_release=0.35
+<region> sample=strings/str_va_g2.flac lokey=54 hikey=57 pitch_keycenter=55 tune=6 loop_mode=loop_continuous loop_start=14400 loop_end=61439 ampeg_attack=0.090 ampeg_release=0.35
+<region> sample=strings/str_va_b2.flac lokey=58 hikey=60 pitch_keycenter=59 tune=-1 loop_mode=loop_continuous loop_start=14400 loop_end=61439 ampeg_attack=0.090 ampeg_release=0.35
+<region> sample=strings/str_va_d3.flac lokey=61 hikey=64 pitch_keycenter=62 tune=2 loop_mode=loop_continuous loop_start=14400 loop_end=61439 ampeg_attack=0.090 ampeg_release=0.35
+<region> sample=strings/str_vn_fs3.flac lokey=65 hikey=67 pitch_keycenter=66 tune=6 loop_mode=loop_continuous loop_start=14400 loop_end=61439 ampeg_attack=0.090 ampeg_release=0.35
+<region> sample=strings/str_vn_a3.flac lokey=68 hikey=70 pitch_keycenter=69 tune=6 loop_mode=loop_continuous loop_start=14400 loop_end=61439 ampeg_attack=0.090 ampeg_release=0.35
+<region> sample=strings/str_vn_c4.flac lokey=71 hikey=74 pitch_keycenter=72 tune=-1 loop_mode=loop_continuous loop_start=14400 loop_end=61439 ampeg_attack=0.090 ampeg_release=0.35
+<region> sample=strings/str_vn_e4.flac lokey=75 hikey=77 pitch_keycenter=76 tune=1 loop_mode=loop_continuous loop_start=14400 loop_end=61439 ampeg_attack=0.090 ampeg_release=0.35
+<region> sample=strings/str_vn_g4.flac lokey=78 hikey=81 pitch_keycenter=79 tune=-3 loop_mode=loop_continuous loop_start=14400 loop_end=61439 ampeg_attack=0.090 ampeg_release=0.35
+<region> sample=strings/str_vn_b4.flac lokey=82 hikey=84 pitch_keycenter=83 tune=-6 loop_mode=loop_continuous loop_start=14400 loop_end=61439 ampeg_attack=0.090 ampeg_release=0.35
+<region> sample=strings/str_vn_d5.flac lokey=85 hikey=127 pitch_keycenter=86 tune=-1 loop_mode=loop_continuous loop_start=14400 loop_end=61439 ampeg_attack=0.090 ampeg_release=0.35

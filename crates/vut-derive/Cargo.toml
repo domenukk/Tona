@@ -1,0 +1,36 @@
+[package]
+name = "vut-derive"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.89.0"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+documentation = "https://docs.rs/vut-derive"
+repository.workspace = true
+description = "Procedural derive macros for the vut Bevy UI widget toolkit."
+keywords = ["bevy", "ui", "proc-macro", "widgets"]
+categories = ["gui", "development-tools::procedural-macro-helpers"]
+exclude = ["tests/*"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints]
+workspace = true
+
+[lib]
+proc-macro = true
+
+[dependencies]
+syn = { version = "3.0", features = ["full", "extra-traits"] }
+quote = "1.0"
+proc-macro2 = "1.0"
+
+[dev-dependencies]
+trybuild = "1"
+vut = { path = "../vut", default-features = false, features = [
+  "std",
+  "bevy_ui",
+  "ron",
+  "json",
+] }

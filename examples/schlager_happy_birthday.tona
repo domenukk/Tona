@@ -1,0 +1,499 @@
+// Zum Geburtstag Viel Glück — Festive Arena Popschlager & Discofox Anthem, 128 BPM, F -> G Major
+// Warm multi-oscillator horn-supersaw & 3-reed musette accordion leads with gentle delayed vibrato,
+// lush choir/string ensemble pads, strummed offbeat piano & tine electric keys locked to a 100%
+// shared consonant chord table, punchy mono sub + octave bass warmth, and a clean light master.
+
+use "lib/schlager_happy_birthday_rack.tona"
+
+bpm: 128
+root: F2
+scale: #major
+groove: #vintage_swing
+swing: 0.08
+seed: 128
+
+// --- 1. Humanized Discofox Drum Patterns, Dynamic Phrasing & Riser Gears ---
+kick_intro_pulse = [ X@0.86 _ _ _  X@0.78 _ _ _  X@0.84 _ _ _  X@0.78 _ _      _
+                   | X@0.88 _ _ _  X@0.8  _ _ _  X@0.86 _ _ _  X@0.82 _ o@0.42 _ ]
+kick_bar           = [X@0.94 _ _ _  X@0.86 _ _ _  X@0.92 _ _ _  X@0.86 _ _ o@0.34]
+kick_four_on_floor = kick_bar * 3 + [X@0.95 _ _ _  X@0.88 _ _ _  X@0.92 _ _ _  X@0.88 _ o@0.46 _]
+kick_finale_drive  = kick_bar + [X@0.96 _ _ _  X@0.88 _ _ _  X@0.94 _ _ _  X@0.9 _ o@0.46 _] + kick_bar + [X@0.96 _ _ _  X@0.9 _ _ _  X@0.94 _ o@0.46 _  X@0.92 _ o@0.48 x@0.78]
+kick_riser_build = [ X@0.8  _      _      _      X@0.76 _      _      _  X@0.82 _ _      _  X@0.78 _ _      _
+                   | X@0.84 _      _      _      X@0.8  _      _      _  X@0.86 _ x@0.68 _  X@0.86 _ x@0.7  _
+                   | X@0.88 _      x@0.72 _      X@0.88 _      x@0.74 _  X@0.9  _ x@0.76 _  X@0.92 _ x@0.78 _
+                   | X@0.92 x@0.78 X@0.94 x@0.8  X@0.94 x@0.82 X@0.96 _  _      _ _      _  _      _ _      _ ]
+
+snare_backbeat = [ _ _ _ _  X@0.88 _ _ _       _ _      _ _       X@0.9  _ _      _
+                 | _ _ _ _  X@0.88 _ _ o@0.3   _ _      _ _       X@0.9  _ _      o@0.34
+                 | _ _ _ _  X@0.88 _ _ _       _ _      _ _       X@0.9  _ _      _
+                 | _ _ _ _  X@0.9  _ _ o@0.36  _ o@0.38 _ o@0.42  X@0.94 _ o@0.44 x@0.78 ]
+snare_riser_build = [ _      _     _      _       X@0.76 _      _      _  _     _ _      _  X@0.78 _ _      _
+                    | _      _     x@0.58 _       X@0.8  _      x@0.6  _  _     _ x@0.62 _  X@0.82 _ x@0.64 _
+                    | x@0.66 _     x@0.64 _       X@0.84 _      x@0.68 _  x@0.7 _ x@0.68 _  X@0.86 _ x@0.72 _
+                    | x@0.76 X@0.8 x@0.78 X@0.82  X@0.84 X@0.86 X@0.88 _  _     _ _      _  _      _ _      _ ]
+
+clap_backbeat    = [_ _ _ _  X@0.86 _ _ _  _ _ _ _  X@0.88 _ _ _]
+clap_singalong   = [X@0.78 _ _ _  X@0.84 _ _ _  X@0.8 _ _ _  X@0.86 _ _ _]
+rim_offbeat      = [_ _ x@0.64 _  _ o@0.32 x@0.62 _  _ _ x@0.66 _  o@0.34 _ x@0.64 _]
+hat_c_eighths    = [x@0.68 o@0.38 x@0.64 o@0.4  x@0.66 o@0.36 x@0.64 o@0.4  x@0.68 o@0.38 x@0.64 o@0.4  x@0.66 o@0.38 x@0.68 o@0.42]
+hat_o_offbeat    = [_ _ X@0.82 _  _ _ X@0.8 _  _ _ X@0.82 _  _ _ X@0.84 _]
+shaker_sixteenth = [_ o@0.4 x@0.58 o@0.38  _ o@0.38 x@0.56 o@0.4  _ o@0.4 x@0.58 o@0.38  _ o@0.4 x@0.6 o@0.42]
+ride_chorus      = [X@0.78 _ o@0.42 _  x@0.68 _ o@0.4 _  X@0.78 _ o@0.42 _  x@0.7 _ x@0.64 _]
+perc_discofox    = [_ _ o@0.46 x@0.64  _ x@0.68 _ o@0.44  _ _ o@0.48 x@0.66  _ x@0.7 o@0.46 _]
+
+// --- 2. 100% Shared Open-10th Chord Table & Strummed Offbeat Comping (Zero Bitonal Clashes!) ---
+c_f  = <F3 C4 A4>
+c_bb = <Bb2 F3 D4>
+c_gm = <G3 D4 Bb4>
+c_c  = <C3 G3 E4>
+c_d  = <D3 A3 F#4>
+c_g  = <G3 D4 B4>
+
+// Intro 4-bar chord table: Bar 1 [F] | Bar 2 [Bb:1b F:2b C:1b] | Bar 3 [C] | Bar 4 [Gm:1b C:2b F:1b]
+chords_f_intro_4bar = [_ c_f@0.82 _ c_f@0.68  c_f@0.76 ~ _ c_f@0.72
+                       _ c_bb@0.8 _ c_f@0.78  c_f@0.74 _ _ c_c@0.82
+                      | _ c_c@0.82 _ c_c@0.68  c_c@0.76 ~ _ c_c@0.72
+                       _ c_gm@0.8 _ c_c@0.78  c_c@0.74 _ _ c_f@0.86]
+
+pad_f_intro_4bar = [ c_f@0.78:1bar
+                   | c_bb@0.76:1beat c_f@0.78:2beats c_c@0.8:1beat
+                   | c_c@0.76:1bar
+                   | c_gm@0.78:1beat c_c@0.8:2beats c_f@0.84:1beat ]
+
+// Full 8-bar Happy Birthday chord table (shared across pads, strummed keys, accordion, bass & brass!):
+//   Bar 1: F                     | Bar 2: Bb:1b F:2b C:1b
+//   Bar 3: C                     | Bar 4: Gm:1b C:2b F:1b
+//   Bar 5: F                     | Bar 6: F:3b C:1b
+//   Bar 7: Bb:2b Gm:2b           | Bar 8: F:2b C:1b F:1b
+chords_f_full_8bar = [_ c_f@0.84 _ c_f@0.68  c_f@0.78 ~ _ c_f@0.72
+                      _ c_bb@0.82 _ c_f@0.8  c_f@0.74 _ _ c_c@0.84
+                     | _ c_c@0.82 _ c_c@0.68  c_c@0.78 ~ _ c_c@0.72
+                      _ c_gm@0.82 _ c_c@0.8  c_c@0.76 _ _ c_f@0.86
+                     | _ c_f@0.84 _ c_f@0.7  c_f@0.8 ~ _ c_f@0.74
+                      _ c_f@0.86 _ c_f@0.74  c_f@0.8 _ _ c_c@0.84
+                     | _ c_bb@0.86 _ c_bb@0.74  _ c_gm@0.84 _ c_gm@0.74
+                      _ c_f@0.86 _ c_f@0.74  _ c_c@0.86 c_f@0.9 _]
+
+pad_f_8bar = [ c_f@0.8:1bar
+             | c_bb@0.78:1beat c_f@0.8:2beats c_c@0.82:1beat
+             | c_c@0.78:1bar
+             | c_gm@0.8:1beat c_c@0.82:2beats c_f@0.86:1beat
+             | c_f@0.82:1bar
+             | c_f@0.84:3beats c_c@0.82:1beat
+             | c_bb@0.84:2beats c_gm@0.82:2beats
+             | c_f@0.84:2beats c_c@0.84:1beat c_f@0.88:1beat ]
+
+// Riser 4-bar pivot table: Bar 1 [C] | Bar 2 [G] | Bar 3 [D] | Bar 4 [D:2b _:2b]
+chords_pivot_d_4bar = [_ c_c@0.8 _ c_c@0.7  _ c_c@0.82 _ c_c@0.74
+                       _ c_g@0.82 _ c_g@0.74  _ c_g@0.84 _ c_g@0.76
+                      | _ c_d@0.86 _ c_d@0.78  _ c_d@0.88 _ c_d@0.82
+                       c_d@0.92 ~ ~ _  _ _ _ _]
+
+pad_pivot_d_4bar = [ c_c@0.76:1bar
+                   | c_g@0.8:1bar
+                   | c_d@0.84:1bar
+                   | c_d@0.88:2beats _:2beats ]
+
+// G-major Encore Coda 4-bar table: Bar 1 [G:3b C:1b] | Bar 2 [G:2b D:1b G:1b] | Bar 3 [G:3b C:1b] | Bar 4 [G:1b D:1b G:2b]
+chords_g_outro_4bar = [_ c_g@0.86 _ c_g@0.74  _ c_g@0.84 _ c_c@0.84
+                       _ c_g@0.86 _ c_g@0.76  _ c_d@0.86 _ c_g@0.88
+                      | _ c_g@0.86 _ c_g@0.74  _ c_g@0.84 _ c_c@0.86
+                       _ c_g@0.88 _ c_d@0.86  c_g@0.94 ~ _ _]
+
+pad_g_outro_4bar = [ c_g@0.84:3beats c_c@0.82:1beat
+                   | c_g@0.84:2beats c_d@0.84:1beat c_g@0.86:1beat
+                   | c_g@0.84:3beats c_c@0.84:1beat
+                   | c_g@0.86:1beat c_d@0.86:1beat c_g@0.9:2beats ]
+
+// Bouncy Octave-Walking Discofox Bassline (100% locked to every beat of the shared chord table!)
+bass_f_intro_4bar = [F1@0.9 F2@0.72 F1@0.84 C2@0.72  F1@0.88 F2@0.72 C1@0.8 A1@0.8
+                     Bb1@0.88 Bb2@0.72 F1@0.86 F2@0.72  F1@0.86 C2@0.74 C1@0.88 G1@0.78
+                    | C1@0.88 C2@0.72 G1@0.84 C2@0.72  C1@0.88 G1@0.74 E1@0.82 G1@0.78
+                     G1@0.88 D2@0.74 C1@0.88 C2@0.74  G1@0.86 C2@0.76 F1@0.92 C1@0.8]
+
+bass_f_8bar = [F1@0.92 F2@0.74 F1@0.86 C2@0.74  F1@0.9 F2@0.74 C1@0.82 A1@0.82
+               Bb1@0.9 Bb2@0.74 F1@0.88 F2@0.74  F1@0.88 C2@0.76 C1@0.9 G1@0.8
+              | C1@0.9 C2@0.74 G1@0.86 C2@0.72  C1@0.88 G1@0.76 E1@0.84 G1@0.78
+               G1@0.9 D2@0.76 C1@0.9 C2@0.76  G1@0.88 C2@0.78 F1@0.92 C1@0.82
+              | F1@0.92 F2@0.74 F1@0.88 C2@0.74  A1@0.9 F2@0.74 C1@0.84 F1@0.84
+               F1@0.92 F2@0.76 A1@0.88 F2@0.74  F1@0.9 C2@0.78 C1@0.9 G1@0.82
+              | Bb1@0.92 Bb2@0.76 F1@0.86 Bb1@0.84  G1@0.9 G2@0.76 D1@0.86 G1@0.84
+               F1@0.92 F2@0.76 A1@0.88 F1@0.84  C1@0.9 G1@0.82 F1@0.94 C1@0.82]
+
+bass_pivot_d_4bar = [C1@0.86 C2@0.72 G1@0.82 C2@0.72  C1@0.86 E1@0.8 G1@0.84 C2@0.8
+                     G1@0.88 G2@0.74 D1@0.84 G2@0.74  G1@0.88 B1@0.82 D2@0.86 G1@0.84
+                    | D1@0.9 D2@0.78 A1@0.86 D2@0.78  D1@0.9 F#1@0.84 A1@0.88 D2@0.86
+                     D1@0.94 ~ ~ _  _ _ _ _]
+
+bass_g_outro_4bar = [G1@0.92 G2@0.76 D1@0.86 G2@0.76  G1@0.9 B1@0.84 C1@0.9 G1@0.84
+                     G1@0.92 G2@0.76 B1@0.86 G2@0.76  D1@0.9 A1@0.84 G1@0.92 D1@0.84
+                    | G1@0.92 G2@0.76 D1@0.86 G2@0.76  G1@0.9 B1@0.84 C1@0.9 G1@0.86
+                     G1@0.92 B1@0.86 D1@0.92 A1@0.88  G1@0.96 ~ ~ _]
+
+// --- 3. Expressive Happy Birthday Phrasing & Conversational Brass Fanfares ---
+hbd_intro_fanfare_4bar = [ C4@0.8->F4@0.88 ~ A4@0.86 _        C5@0.92 ~ A4@0.84 F4@0.8   A4@0.86 _ C5@0.88 A4@0.82  F4@0.86 ~ C4@0.8  C4@0.74
+                         | D4@0.88         ~ ~       _        C4@0.82 ~ ~       _        F4@0.92 ~ ~       _        E4@0.9  ~ ~       ~
+                         | ~               ~ G4@0.82 E4@0.78  G4@0.88 ~ E4@0.82 C4@0.78  G4@0.86 ~ _       _        C4@0.82 _ C4@0.76 _
+                         | D4@0.88         ~ ~       _        C4@0.82 ~ ~       _        G4@0.92 ~ ~       _        F4@0.94 ~ ~       _       ]
+
+hbd_theme_f_8bar = [ _                _ _ _  _       _ _ _  _       _ _ _  C4@0.82  _ C4@0.74 _
+                   | D4@0.88          ~ ~ _  C4@0.82 ~ ~ _  F4@0.92 ~ ~ _  E4@0.9   ~ ~       ~
+                   | ~                ~ _ _  _       _ _ _  _       _ _ _  C4@0.82  _ C4@0.74 _
+                   | D4@0.88          ~ ~ _  C4@0.82 ~ ~ _  G4@0.94 ~ ~ _  F4@0.92  ~ ~       ~
+                   | ~                ~ _ _  _       _ _ _  _       _ _ _  C4@0.84  _ C4@0.76 _
+                   | A4@0.82->C5@0.96 ~ ~ _  A4@0.9  ~ ~ _  F4@0.88 ~ ~ _  E4@0.88  ~ ~       _
+                   | D4@0.9           ~ ~ ~  ~       ~ _ _  _       _ _ _  Bb4@0.88 _ Bb4@0.8 _
+                   | A4@0.92          ~ ~ _  F4@0.86 ~ ~ _  G4@0.92 ~ ~ _  F4@0.95  ~ ~       _ ]
+
+melody_pivot_d_4bar = [ E4@0.82  ~ G4@0.84 _        C5@0.88  ~ G4@0.82 E4@0.78  G4@0.86 ~ C5@0.88  _        E5@0.9   ~ _       _
+                      | D4@0.84  _ G4@0.86 B4@0.88  D5@0.9   ~ B4@0.86 G4@0.84  B4@0.88 _ D5@0.9   G5@0.92  D5@0.9   ~ _       _
+                      | F#4@0.86 _ A4@0.88 D5@0.9   F#5@0.92 ~ D5@0.88 A4@0.86  D5@0.9  _ F#5@0.92 A5@0.94  F#5@0.92 ~ _       _
+                      | D5@0.94  ~ ~       ~        ~        ~ _       _        _       _ _        _        D4@0.86  _ D4@0.78 _ ]
+
+hbd_outro_g_4bar = [ G4@0.9  ~ B4@0.86 _        D5@0.92 ~ ~       _  _       _ _ _  C5@0.86 _ C5@0.78 _
+                   | B4@0.9  ~ ~       _        G4@0.84 ~ ~       _  A4@0.9  ~ ~ _  G4@0.94 ~ ~       ~
+                   | ~       ~ _       _        _       _ _       _  _       _ _ _  C5@0.88 _ C5@0.8  _
+                   | B4@0.92 ~ _       A4@0.88  ~       _ D5@0.94 _  G4@0.96 ~ ~ ~  ~       ~ _       _ ]
+
+vox_hbd_f_8bar = [ _:12 C3@0.88:2 C3@0.82:2
+                 | D3@0.9:4 C3@0.86:4 F3@0.92:4 E3@0.9:4
+                 | _:12 C3@0.88:2 C3@0.82:2
+                 | D3@0.9:4 C3@0.86:4 G3@0.94:4 F3@0.92:4
+                 | _:12 C3@0.9:2 C3@0.84:2
+                 | C4@0.96:4 A3@0.92:4 F3@0.9:4 E3@0.88:4
+                 | D3@0.9:8 _:4 Bb3@0.92:2 Bb3@0.86:2
+                 | A3@0.92:4 F3@0.88:4 G3@0.92:4 F3@0.94:4 ]
+
+vox_hbd_g_8bar = (vox_hbd_f_8bar + 2semitones)
+
+vox_outro_g_4bar = [ G3@0.92:8 _:4 C4@0.9:2 C4@0.84:2
+                   | B3@0.92:4 G3@0.88:4 A3@0.92:4 G3@0.94:4
+                   | _:12 C4@0.92:2 C4@0.86:2
+                   | B3@0.94:3 A3@0.9:3 D4@0.94:2 G3@0.98:8 ]
+
+// Joyful Bavarian/Popschlager Brass Fanfare Counter-Phrases (100% locked to shared chord table!):
+brass_response_f_8bar = [ <F4 A4 C5>@0.82 _ <A4 C5 F5>@0.86 _  <C5 F5 A5>@0.88 ~ <A4 C5 F5>@0.82 _  <F4 A4 C5>@0.84 ~ _ _  _ _ _ _
+                        | _:1bar
+                        | _ _ <C4 E4 G4>@0.8 <E4 G4 C5>@0.84  <G4 C5 E5>@0.9 ~ <E4 G4 C5>@0.82 _  <C4 E4 G4>@0.84 ~ _ _  _ _ _ _
+                        | _:1bar
+                        | _ _ <C4 F4 A4>@0.82 <F4 A4 C5>@0.86  <A4 C5 F5>@0.92 ~ <F4 A4 C5>@0.84 _  <C4 F4 A4>@0.86 ~ _ _  _ _ _ _
+                        | _:1bar
+                        | _ _ _ _  <D4 F4 Bb4>@0.84 _ <F4 Bb4 D5>@0.88 _  <G4 Bb4 D5>@0.9 ~ <D4 G4 Bb4>@0.84 _  _ _ _ _
+                        | _ _ _ _  _ _ _ _  _ _ _ _  <F4 A4 C5>@0.86 _ <A4 C5 F5>@0.92 _ ]
+
+// Pure Integer-Harmonic Celesta Descant for the +2st G-Major Key-Change Finale:
+bells_g_finale_8bar = [ D6@0.72 _ B5@0.66  G5@0.7   D5@0.64 _ G5@0.68 B5@0.72  D6@0.74  ~ _        _        _        _ _ _
+                      | _       _ _        _        _       _ _       _        _        _ B5@0.68  G5@0.7   F#5@0.72 ~ _ _
+                      | A5@0.72 _ F#5@0.66 D5@0.7   A5@0.74 _ D6@0.76 A5@0.72  F#5@0.72 ~ _        _        _        _ _ _
+                      | _       _ _        _        _       _ _       _        _        _ A5@0.68  D6@0.74  B5@0.76  ~ _ _
+                      | G5@0.72 _ B5@0.7   D6@0.76  G6@0.78 ~ D6@0.7  _        B5@0.72  ~ _        _        _        _ _ _
+                      | _       _ _        _        _       _ _       _        _        _ B5@0.7   G5@0.68  F#5@0.72 ~ _ _
+                      | E5@0.7  _ G5@0.72  C6@0.76  _       _ _       _        A5@0.72  _ E5@0.68  C6@0.74  _        _ _ _
+                      | D5@0.68 _ G5@0.72  B5@0.74  _       _ _       _        A5@0.76  _ F#5@0.72 _        G5@0.8   ~ _ _ ]
+
+chords_g_full_8bar    = chords_f_full_8bar + 2semitones
+pad_g_8bar            = pad_f_8bar + 2semitones
+bass_g_8bar           = bass_f_8bar + 2semitones
+hbd_theme_g_8bar      = hbd_theme_f_8bar + 2semitones
+brass_response_g_8bar = brass_response_f_8bar + 2semitones
+
+mix {
+    kick_body           -4.2db
+    snare               -5db
+    clap                -5.2db
+    rim                 -6.8db  pan: -0.52
+    hat_c               -3.2db  pan: -0.66
+    hat_o               -3db    pan: 0.68
+    shaker              -4.8db  pan: 0.58
+    ride                -4.4db  pan: -0.6
+    perc                -7db    pan: 0.46
+    sub_bass            -5db
+    discofox_bass       -4db
+    pop_piano           -5.4db  pan: -0.58
+    tine_keys           -5.8db  pan: 0.56
+    arena_strings       -4.8db  pan: -0.28
+    brass_fanfare       -4db    pan: 0.46
+    schlager_accordion  -4.2db  pan: -0.46
+    singing_lead        0db     pan: 0.14
+    festive_bells       -6.8db  pan: 0.36
+    festive_choir       -4.8db  pan: 0.28
+    lead_vox            -1.4db  pan: -0.06
+}
+
+// --- 5. 8-Section Celebratory Popschlager Arrangement (48 Bars @ 128 BPM) ---
+#fanfare_intro 4bars {
+    kick_body ((kick_intro_pulse * 2).vel(0.58 -> 0.78))
+    kick_body.humanize(timing: 5ms, velocity: 0.06)
+    clap ((clap_backbeat.nudge(6ms)).vel(0.58 -> 0.74))
+    hat_c (hat_c_eighths.vel(0.56 -> 0.7))
+    hat_o (hat_o_offbeat.vel(0.54 -> 0.68))
+    hat_c.humanize(timing: 6ms, velocity: 0.08)
+
+    sub_bass ((bass_f_intro_4bar/8).gate(0.82).vel(0.6 -> 0.78))
+    discofox_bass ((bass_f_intro_4bar/8).gate(0.8).vel(0.62 -> 0.8))
+    discofox_bass.humanize(timing: 5ms, velocity: 0.08)
+    pop_piano (((chords_f_intro_4bar/8).nudge(6ms)).strum(16ms).vel(0.64 -> 0.78))
+    pop_piano.humanize(timing: 7ms, velocity: 0.09)
+    tine_keys (((chords_f_intro_4bar/8).nudge(8ms)).strum(14ms).vel(0.6 -> 0.74))
+    schlager_accordion (((chords_f_intro_4bar/8).nudge(7ms)).strum(12ms).vel(0.6 -> 0.74))
+    arena_strings (pad_f_intro_4bar.vel(0.68 -> 0.82))
+    festive_choir (pad_f_intro_4bar.vel(0.64 -> 0.78))
+
+    singing_lead (hbd_intro_fanfare_4bar.gate(0.86).vel(0.7 -> 0.86))
+    singing_lead.humanize(timing: 6ms, velocity: 0.08)
+    brass_fanfare (hbd_intro_fanfare_4bar.gate(0.84).vel(0.68 -> 0.84))
+    brass_fanfare.humanize(timing: 6ms, velocity: 0.08)
+}
+
+#verse_1_discofox 8bars {
+    singing_lead.gain = 1.12
+    kick_body (kick_four_on_floor.vel(0.78 -> 0.86))
+    kick_body.humanize(timing: 5ms, velocity: 0.06)
+    snare (snare_backbeat.vel(0.74 -> 0.84))
+    hat_c (hat_c_eighths.vel(0.68 -> 0.76))
+    shaker (shaker_sixteenth.vel(0.62 -> 0.72))
+    hat_c.humanize(timing: 5ms, velocity: 0.07)
+    shaker.humanize(timing: 6ms, velocity: 0.08)
+
+    sub_bass ((bass_f_8bar/8).gate(0.82).vel(0.76 -> 0.86))
+    discofox_bass ((bass_f_8bar/8).gate(0.8).vel(0.76 -> 0.86))
+    discofox_bass.humanize(timing: 5ms, velocity: 0.08)
+    pop_piano (((chords_f_full_8bar/8).nudge(6ms)).strum(16ms).vel(0.68 -> 0.8))
+    pop_piano.humanize(timing: 7ms, velocity: 0.09)
+    tine_keys (((chords_f_full_8bar/8).nudge(8ms)).strum(14ms).vel(0.64 -> 0.76))
+    schlager_accordion (((chords_f_full_8bar/8).nudge(7ms)).strum(12ms).vel(0.66 -> 0.78))
+    schlager_accordion.humanize(timing: 7ms, velocity: 0.09)
+    arena_strings (pad_f_8bar.vel(0.66 -> 0.78))
+    festive_choir (pad_f_8bar.vel(0.66 -> 0.78))
+    brass_fanfare (brass_response_f_8bar.gate(0.84).vel(0.76 -> 0.86))
+    brass_fanfare.humanize(timing: 6ms, velocity: 0.08)
+
+    singing_lead (hbd_theme_f_8bar.gate(0.86).vel(0.74 -> 0.86))
+    singing_lead.humanize(timing: 6ms, velocity: 0.08)
+    lead_vox (vox_hbd_f_8bar.vel(0.84 -> 0.92))
+        """
+        Hap-py
+        birth-day to you
+        Hap-py
+        birth-day to you
+        Hap-py
+        birth-day dear good
+        friend Hap-py
+        birth-day to you
+        """
+}
+
+#chorus_1_f_major 8bars {
+    singing_lead.gain = 1.16
+    kick_body (kick_four_on_floor.vel(0.9 -> 0.96))
+    kick_body.humanize(timing: 5ms, velocity: 0.06)
+    snare (snare_backbeat.vel(0.86 -> 0.92))
+    clap ((clap_backbeat.nudge(6ms)).vel(0.84 -> 0.9))
+    hat_c (hat_c_eighths.vel(0.8 -> 0.86))
+    hat_o (hat_o_offbeat.vel(0.8 -> 0.86))
+    ride (ride_chorus.vel(0.76 -> 0.84))
+    shaker (shaker_sixteenth.vel(0.74 -> 0.82))
+    hat_c.humanize(timing: 5ms, velocity: 0.07)
+    shaker.humanize(timing: 6ms, velocity: 0.08)
+
+    sub_bass ((bass_f_8bar/8).gate(0.82).vel(0.88 -> 0.94))
+    discofox_bass ((bass_f_8bar/8).gate(0.8).vel(0.88 -> 0.94))
+    discofox_bass.humanize(timing: 5ms, velocity: 0.08)
+    pop_piano (((chords_f_full_8bar/8).nudge(6ms)).strum(16ms).vel(0.8 -> 0.88))
+    pop_piano.humanize(timing: 7ms, velocity: 0.09)
+    tine_keys (((chords_f_full_8bar/8).nudge(8ms)).strum(14ms).vel(0.76 -> 0.84))
+    schlager_accordion (((chords_f_full_8bar/8).nudge(7ms)).strum(12ms).vel(0.78 -> 0.86))
+    arena_strings (pad_f_8bar.vel(0.82 -> 0.9))
+    festive_choir (pad_f_8bar.vel(0.84 -> 0.92))
+    brass_fanfare (brass_response_f_8bar.gate(0.85).vel(0.86 -> 0.94))
+    brass_fanfare.humanize(timing: 6ms, velocity: 0.08)
+
+    singing_lead (hbd_theme_f_8bar.gate(0.86).vel(0.84 -> 0.92))
+    singing_lead.humanize(timing: 6ms, velocity: 0.08)
+    lead_vox vox_hbd_f_8bar
+        """
+        Hap-py
+        birth-day to you
+        Hap-py
+        birth-day to you
+        Hap-py
+        birth-day dear good
+        friend Hap-py
+        birth-day to you
+        """
+}
+
+// Intimate Arena Handclap + Musette Accordion + Choir Singalong Oasis (~3.5 LU dynamic contrast!)
+#accordion_singalong_break 8bars {
+    clap.gain = 0.56
+    pop_piano.gain = 0.62
+    tine_keys.gain = 0.64
+    arena_strings.gain = 0.62
+    festive_choir.gain = 0.68
+    schlager_accordion.gain = 1.08
+    brass_fanfare.gain = 0.66
+    clap ((clap_singalong.nudge(6ms)).vel(0.64 -> 0.74))
+    rim (rim_offbeat.vel(0.58 -> 0.68))
+    hat_c (hat_c_eighths.vel(0.46 -> 0.56))
+    shaker (shaker_sixteenth.vel(0.44 -> 0.54))
+    rim.humanize(timing: 7ms, velocity: 0.09)
+    shaker.humanize(timing: 7ms, velocity: 0.09)
+
+    sub_bass ((bass_f_8bar/8).gate(0.76).vel(0.48 -> 0.6))
+    pop_piano (((chords_f_full_8bar/8).nudge(6ms)).strum(18ms).vel(0.52 -> 0.64))
+    pop_piano.humanize(timing: 8ms, velocity: 0.1)
+    tine_keys (((chords_f_full_8bar/8).nudge(8ms)).strum(16ms).vel(0.5 -> 0.62))
+    arena_strings (pad_f_8bar.vel(0.54 -> 0.66))
+    festive_choir (pad_f_8bar.vel(0.58 -> 0.7))
+    brass_fanfare (brass_response_f_8bar.gate(0.82).vel(0.62 -> 0.74))
+
+    schlager_accordion (hbd_theme_f_8bar.gate(0.88).vel(0.82 -> 0.92))
+    schlager_accordion.humanize(timing: 7ms, velocity: 0.09)
+}
+
+// Triumphant D-Major Key-Change Riser -> 1.5-Beat Pre-Drop Breath + "D4 - D4" Pickup Into G Major!
+#modulation_riser_d7 4bars {
+    clap.gain = 0.82
+    pop_piano.gain = 0.88
+    tine_keys.gain = 0.88
+    arena_strings.gain = 0.88
+    festive_choir.gain = 0.88
+    schlager_accordion.gain = 0.88
+    brass_fanfare.gain = 0.9
+    singing_lead.gain = 0.84
+    kick_body (kick_riser_build.vel(0.74 -> 0.86))
+    snare (snare_riser_build.vel(0.7 -> 0.84))
+    clap (clap_singalong.vel(0.68 -> 0.78))
+    hat_c ([ x@0.62 o@0.36 x@0.6  o@0.38  x@0.64 o@0.38 x@0.62 o@0.4   x@0.66 o@0.4  x@0.64 o@0.42  x@0.68 o@0.42 x@0.68 o@0.44
+           | x@0.68 o@0.4  x@0.66 o@0.42  x@0.7  o@0.42 x@0.68 o@0.44  x@0.72 o@0.44 x@0.72 o@0.46  x@0.74 o@0.46 x@0.74 o@0.48
+           | x@0.74 o@0.44 x@0.74 o@0.46  x@0.76 o@0.46 x@0.76 o@0.48  x@0.78 o@0.48 x@0.78 o@0.5   x@0.8  o@0.5  x@0.8  o@0.52
+           | x@0.8  o@0.52 x@0.82 o@0.54  x@0.84 o@0.56 x@0.86 _       _      _      _      _       _      _      _      _      ])
+
+    sub_bass ((bass_pivot_d_4bar/8).gate(0.8).vel(0.74 -> 0.86))
+    discofox_bass ((bass_pivot_d_4bar/8).gate(0.78).vel(0.74 -> 0.86))
+    pop_piano (((chords_pivot_d_4bar/8).nudge(6ms)).strum(16ms).vel(0.72 -> 0.84))
+    tine_keys (((chords_pivot_d_4bar/8).nudge(8ms)).strum(14ms).vel(0.68 -> 0.8))
+    arena_strings (pad_pivot_d_4bar.vel(0.72 -> 0.86))
+    festive_choir (pad_pivot_d_4bar.vel(0.7 -> 0.84))
+
+    brass_fanfare (melody_pivot_d_4bar.gate(0.85).vel(0.76 -> 0.88))
+    singing_lead (melody_pivot_d_4bar.gate(0.86).vel(0.76 -> 0.88))
+}
+
+// GRAND FINALE (+2 Semitones in G Major — True Loudest Peak of the Arrangement!)
+#finale_chorus_g_major 8bars {
+    clap.gain = 1.02
+    pop_piano.gain = 1.04
+    tine_keys.gain = 1.04
+    arena_strings.gain = 1.06
+    festive_choir.gain = 1.06
+    schlager_accordion.gain = 1.04
+    brass_fanfare.gain = 1.08
+    singing_lead.gain = 1.1
+    kick_body (kick_finale_drive.vel(0.96 -> 1))
+    kick_body.humanize(timing: 5ms, velocity: 0.05)
+    snare (snare_backbeat.vel(0.92 -> 0.98))
+    clap ((clap_backbeat.nudge(6ms)).vel(0.9 -> 0.96))
+    hat_c (hat_c_eighths.vel(0.84 -> 0.9))
+    hat_o (hat_o_offbeat.vel(0.84 -> 0.9))
+    ride (ride_chorus.vel(0.82 -> 0.88))
+    shaker (shaker_sixteenth.vel(0.8 -> 0.86))
+    perc (perc_discofox.vel(0.78 -> 0.86))
+    hat_c.humanize(timing: 5ms, velocity: 0.07)
+    perc.humanize(timing: 6ms, velocity: 0.08)
+
+    sub_bass ((bass_g_8bar/8).gate(0.82).vel(0.94 -> 0.98))
+    discofox_bass ((bass_g_8bar/8).gate(0.8).vel(0.94 -> 0.98))
+    discofox_bass.humanize(timing: 5ms, velocity: 0.07)
+    pop_piano (((chords_g_full_8bar/8).nudge(6ms)).strum(16ms).vel(0.86 -> 0.94))
+    pop_piano.humanize(timing: 7ms, velocity: 0.09)
+    tine_keys (((chords_g_full_8bar/8).nudge(8ms)).strum(14ms).vel(0.82 -> 0.9))
+    schlager_accordion (((chords_g_full_8bar/8).nudge(7ms)).strum(12ms).vel(0.84 -> 0.92))
+    arena_strings (pad_g_8bar.vel(0.88 -> 0.96))
+    festive_choir (pad_g_8bar.vel(0.9 -> 0.98))
+    brass_fanfare (brass_response_g_8bar.gate(0.85).vel(0.92 -> 0.98))
+    brass_fanfare.humanize(timing: 6ms, velocity: 0.08)
+    festive_bells (bells_g_finale_8bar.vel(0.78 -> 0.86))
+
+    singing_lead (hbd_theme_g_8bar.gate(0.86).vel(0.92 -> 0.98))
+    singing_lead.humanize(timing: 6ms, velocity: 0.08)
+    lead_vox vox_hbd_g_8bar
+        """
+        Hap-py
+        birth-day to you
+        Hap-py
+        birth-day to you
+        Hap-py
+        birth-day dear good
+        friend Hap-py
+        birth-day to you
+        """
+}
+
+#encore_coda_g_major 4bars {
+    singing_lead.gain = 1.06
+    brass_fanfare.gain = 1
+    kick_body (kick_finale_drive.vel(0.9))
+    snare (snare_backbeat.vel(0.86))
+    clap ((clap_backbeat.nudge(6ms)).vel(0.84))
+    hat_c (hat_c_eighths.vel(0.8))
+    hat_o (hat_o_offbeat.vel(0.8))
+    ride (ride_chorus.vel(0.78))
+    shaker (shaker_sixteenth.vel(0.76))
+
+    sub_bass ((bass_g_outro_4bar/8).gate(0.82).vel(0.88))
+    discofox_bass ((bass_g_outro_4bar/8).gate(0.8).vel(0.88))
+    pop_piano (((chords_g_outro_4bar/8).nudge(6ms)).strum(16ms).vel(0.82))
+    tine_keys (((chords_g_outro_4bar/8).nudge(8ms)).strum(14ms).vel(0.78))
+    schlager_accordion (((chords_g_outro_4bar/8).nudge(7ms)).strum(12ms).vel(0.8))
+    arena_strings (pad_g_outro_4bar.vel(0.84))
+    festive_choir (pad_g_outro_4bar.vel(0.86))
+    brass_fanfare ([ <G4 B4 D5>@0.84 _ <B4 D5 G5>@0.9 ~  ~ _ _ _  _ _ _ _  _ _ _ _
+                   | _:1bar
+                   | _ _ <G4 B4 D5>@0.84 <B4 D5 G5>@0.9  ~ _ _ _  _ _ _ _  _ _ _ _
+                   | _ _ _ _  _ _ <F#4 A4 D5>@0.88 _  <G4 B4 D5>@0.94 ~ ~ ~  ~ ~ _ _ ])
+
+    singing_lead (hbd_outro_g_4bar.gate(0.86).vel(0.9))
+    lead_vox vox_outro_g_4bar
+        """
+        Cheers Hap-py
+        birth-day to you
+        Hap-py
+        birth-day to you
+        """
+}
+
+#final_chord_fade 4bars {
+    schlager_accordion.gain = 0.56
+    tine_keys.gain = 1.14
+    pop_piano.gain = 1.08
+    sub_bass           [ G1@0.72:2beats _:2beats
+                       | _:3bars ]
+    discofox_bass      [ G1@0.7:2beats _:2beats
+                       | _:3bars ]
+    pop_piano          [ c_g@0.74:2beats _:2beats
+                       | _:3bars ]
+    tine_keys          [ c_g@0.7:2beats _:2beats
+                       | _:3bars ]
+    schlager_accordion [ c_g@0.68:2beats _:2beats
+                       | _:3bars ]
+    arena_strings      [ c_g@0.72:3beats _:1beat
+                       | _:3bars ]
+    festive_choir      [ c_g@0.72:3beats _:1beat
+                       | _:3bars ]
+
+    schlager_accordion.cutoff 2.6khz -> 680hz over 4bars #exp
+    pop_piano.cutoff 3.6khz -> 700hz over 4bars #exp
+    arena_strings.cutoff 2.6khz -> 650hz over 4bars #exp
+}
+
+song {
+    #fanfare_intro
+    #verse_1_discofox
+    #chorus_1_f_major
+    #accordion_singalong_break
+    #modulation_riser_d7
+    #finale_chorus_g_major
+    #encore_coda_g_major
+    #final_chord_fade
+}

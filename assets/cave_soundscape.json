@@ -1,0 +1,422 @@
+{
+  "nodes": {
+    "02968f0f-8bb1-4b72-bc81-853412290815": {
+      "state": {
+        "type": "Noise",
+        "color": 0.5
+      }
+    },
+    "d7143f21-d324-433e-89f7-efcf31a46015": {
+      "state": {
+        "type": "Random",
+        "mode": "PerlinNoise",
+        "rate": 0.05,
+        "prob": 0.0,
+        "length": 16.0
+      }
+    },
+    "a3ff4de7-f5f4-45a1-93be-defedb871113": {
+      "state": {
+        "type": "Ladder Filter",
+        "cutoff": 3000.0,
+        "resonance": 0.1,
+        "drive": 0.0,
+        "oversample": false
+      }
+    },
+    "11111111-1111-1111-1111-111111111111": {
+      "state": {
+        "type": "Amplifier",
+        "gain": 0.5,
+        "pan": 0.0
+      },
+      "name": "Macro_Rain"
+    },
+    "69551ddb-22f0-42d2-b056-d7361ec80114": {
+      "state": {
+        "type": "Noise",
+        "color": 1.0
+      }
+    },
+    "2591d854-5e99-4531-857b-4de6a2c41345": {
+      "state": {
+        "type": "Ladder Filter",
+        "cutoff": 200.0,
+        "resonance": 0.0,
+        "drive": 0.0,
+        "oversample": false
+      }
+    },
+    "acc83b75-f5d9-4e1f-8358-16a0fdb2f2fc": {
+      "state": {
+        "type": "Lfo",
+        "rate": 8.0,
+        "depth": 1.0,
+        "shape": 0.0,
+        "mode": "FreeHz",
+        "division": 1.0
+      }
+    },
+    "23a9f552-38ce-462e-9051-0b08b9e6a94c": {
+      "state": {
+        "type": "Random",
+        "mode": "SampleAndHold",
+        "rate": 1.0,
+        "prob": 0.0,
+        "length": 16.0
+      }
+    },
+    "890f3316-fcc6-4718-a9a7-4ec013e7187f": {
+      "state": {
+        "type": "Envelope",
+        "attack": 0.001,
+        "decay": 0.015,
+        "sustain": 0.0,
+        "release": 0.0
+      }
+    },
+    "b5200423-ffd3-41bc-92ad-22378aeda78f": {
+      "state": {
+        "type": "Noise",
+        "color": 0.2
+      }
+    },
+    "874731aa-d95f-4dde-b18c-c111579a9fe1": {
+      "state": {
+        "type": "Amplifier",
+        "gain": 1.0,
+        "pan": 0.0
+      }
+    },
+    "ffe40881-de06-403b-9fa6-64f437a1e713": {
+      "state": {
+        "type": "Mixer",
+        "channels": 4,
+        "gains": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mutes": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "out_gain": 1.0
+      }
+    },
+    "22222222-2222-2222-2222-222222222222": {
+      "state": {
+        "type": "Distortion",
+        "drive": 6.0,
+        "mix": 1.0,
+        "output_gain": 0.4
+      },
+      "name": "Macro_Fire"
+    },
+    "44444444-4444-4444-4444-444444444444": {
+      "state": {
+        "type": "Lfo",
+        "rate": 0.5,
+        "depth": 1.0,
+        "shape": 0.0,
+        "mode": "FreeHz",
+        "division": 1.0
+      },
+      "name": "Macro_Drops"
+    },
+    "f663c822-4d0c-43de-afb5-333939837e77": {
+      "state": {
+        "type": "Random",
+        "mode": "SampleAndHold",
+        "rate": 1.0,
+        "prob": 0.0,
+        "length": 16.0
+      }
+    },
+    "28a1eb20-6e7c-4bda-8cd5-7fe1b30791bf": {
+      "state": {
+        "type": "Random",
+        "mode": "PerlinNoise",
+        "rate": 0.5,
+        "prob": 0.0,
+        "length": 16.0
+      }
+    },
+    "238bc8e2-bd1f-41c4-8d71-3b3c834db7b1": {
+      "state": {
+        "type": "Envelope",
+        "attack": 0.001,
+        "decay": 0.03,
+        "sustain": 0.0,
+        "release": 0.01
+      }
+    },
+    "591fea11-6fda-44f8-b4a6-07603421d088": {
+      "state": {
+        "type": "Mixer",
+        "channels": 4,
+        "gains": [
+          2000.0,
+          5000.0,
+          1.0,
+          1.0
+        ],
+        "mutes": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "out_gain": 1.0
+      }
+    },
+    "8f9f8721-d266-439e-a8d5-e4a09de16b40": {
+      "state": {
+        "type": "Oscillator",
+        "frequency": 400.0,
+        "pulse_width": 0.5,
+        "waveform": 0.0,
+        "oversample": false
+      }
+    },
+    "37e0448b-c05a-45e0-9cdc-e4efaa17d0e5": {
+      "state": {
+        "type": "Envelope",
+        "attack": 0.001,
+        "decay": 0.1,
+        "sustain": 0.0,
+        "release": 0.01
+      }
+    },
+    "57516645-1d45-4e97-920f-4c6540a56158": {
+      "state": {
+        "type": "Amplifier",
+        "gain": 1.0,
+        "pan": 0.0
+      }
+    },
+    "db00484f-8152-4c20-9182-e8fe1b6fde63": {
+      "state": {
+        "type": "Waveguide",
+        "freq": 350.0,
+        "damping": 0.8,
+        "feedback": 0.5,
+        "mix": 0.5
+      }
+    },
+    "745ccd04-af4e-4c53-8147-8948ef29e5c3": {
+      "state": {
+        "type": "Delay",
+        "time": 0.45,
+        "feedback": 0.6,
+        "mix": 0.5
+      }
+    },
+    "cae9048e-3043-44a2-9bae-67c325337eec": {
+      "state": {
+        "type": "Mixer",
+        "channels": 4,
+        "gains": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "mutes": [
+          false,
+          false,
+          false,
+          false
+        ],
+        "out_gain": 1.0
+      }
+    },
+    "33333333-3333-3333-3333-333333333333": {
+      "state": {
+        "type": "Reverb",
+        "mix": 0.4,
+        "decay": 0.6,
+        "room_size": 0.8,
+        "damping": 0.4,
+        "pre_delay_ms": 30.0,
+        "width": 1.0
+      },
+      "name": "Macro_Cavern"
+    },
+    "0b6b26d4-92d3-4d85-a216-69aaf9c685dd": {
+      "state": {
+        "type": "Output",
+        "gain": 1.0,
+        "pan": 0.0
+      }
+    }
+  },
+  "wires": [
+    {
+      "source_node": "02968f0f-8bb1-4b72-bc81-853412290815",
+      "source_port": "out",
+      "dest_node": "a3ff4de7-f5f4-45a1-93be-defedb871113",
+      "dest_port": "in"
+    },
+    {
+      "source_node": "d7143f21-d324-433e-89f7-efcf31a46015",
+      "source_port": "out",
+      "dest_node": "a3ff4de7-f5f4-45a1-93be-defedb871113",
+      "dest_port": "cutoff"
+    },
+    {
+      "source_node": "a3ff4de7-f5f4-45a1-93be-defedb871113",
+      "source_port": "out",
+      "dest_node": "11111111-1111-1111-1111-111111111111",
+      "dest_port": "in"
+    },
+    {
+      "source_node": "69551ddb-22f0-42d2-b056-d7361ec80114",
+      "source_port": "out",
+      "dest_node": "2591d854-5e99-4531-857b-4de6a2c41345",
+      "dest_port": "in"
+    },
+    {
+      "source_node": "acc83b75-f5d9-4e1f-8358-16a0fdb2f2fc",
+      "source_port": "out",
+      "dest_node": "23a9f552-38ce-462e-9051-0b08b9e6a94c",
+      "dest_port": "trig"
+    },
+    {
+      "source_node": "23a9f552-38ce-462e-9051-0b08b9e6a94c",
+      "source_port": "out",
+      "dest_node": "890f3316-fcc6-4718-a9a7-4ec013e7187f",
+      "dest_port": "gate"
+    },
+    {
+      "source_node": "b5200423-ffd3-41bc-92ad-22378aeda78f",
+      "source_port": "out",
+      "dest_node": "874731aa-d95f-4dde-b18c-c111579a9fe1",
+      "dest_port": "in"
+    },
+    {
+      "source_node": "890f3316-fcc6-4718-a9a7-4ec013e7187f",
+      "source_port": "out",
+      "dest_node": "874731aa-d95f-4dde-b18c-c111579a9fe1",
+      "dest_port": "gain"
+    },
+    {
+      "source_node": "2591d854-5e99-4531-857b-4de6a2c41345",
+      "source_port": "out",
+      "dest_node": "ffe40881-de06-403b-9fa6-64f437a1e713",
+      "dest_port": "in1"
+    },
+    {
+      "source_node": "874731aa-d95f-4dde-b18c-c111579a9fe1",
+      "source_port": "out",
+      "dest_node": "ffe40881-de06-403b-9fa6-64f437a1e713",
+      "dest_port": "in2"
+    },
+    {
+      "source_node": "ffe40881-de06-403b-9fa6-64f437a1e713",
+      "source_port": "out",
+      "dest_node": "22222222-2222-2222-2222-222222222222",
+      "dest_port": "in"
+    },
+    {
+      "source_node": "28a1eb20-6e7c-4bda-8cd5-7fe1b30791bf",
+      "source_port": "out",
+      "dest_node": "f663c822-4d0c-43de-afb5-333939837e77",
+      "dest_port": "in"
+    },
+    {
+      "source_node": "44444444-4444-4444-4444-444444444444",
+      "source_port": "out",
+      "dest_node": "f663c822-4d0c-43de-afb5-333939837e77",
+      "dest_port": "trig"
+    },
+    {
+      "source_node": "44444444-4444-4444-4444-444444444444",
+      "source_port": "out",
+      "dest_node": "238bc8e2-bd1f-41c4-8d71-3b3c834db7b1",
+      "dest_port": "gate"
+    },
+    {
+      "source_node": "f663c822-4d0c-43de-afb5-333939837e77",
+      "source_port": "out",
+      "dest_node": "591fea11-6fda-44f8-b4a6-07603421d088",
+      "dest_port": "in1"
+    },
+    {
+      "source_node": "238bc8e2-bd1f-41c4-8d71-3b3c834db7b1",
+      "source_port": "out",
+      "dest_node": "591fea11-6fda-44f8-b4a6-07603421d088",
+      "dest_port": "in2"
+    },
+    {
+      "source_node": "591fea11-6fda-44f8-b4a6-07603421d088",
+      "source_port": "out",
+      "dest_node": "8f9f8721-d266-439e-a8d5-e4a09de16b40",
+      "dest_port": "freq"
+    },
+    {
+      "source_node": "44444444-4444-4444-4444-444444444444",
+      "source_port": "out",
+      "dest_node": "37e0448b-c05a-45e0-9cdc-e4efaa17d0e5",
+      "dest_port": "gate"
+    },
+    {
+      "source_node": "8f9f8721-d266-439e-a8d5-e4a09de16b40",
+      "source_port": "out",
+      "dest_node": "57516645-1d45-4e97-920f-4c6540a56158",
+      "dest_port": "in"
+    },
+    {
+      "source_node": "37e0448b-c05a-45e0-9cdc-e4efaa17d0e5",
+      "source_port": "out",
+      "dest_node": "57516645-1d45-4e97-920f-4c6540a56158",
+      "dest_port": "gain"
+    },
+    {
+      "source_node": "57516645-1d45-4e97-920f-4c6540a56158",
+      "source_port": "out",
+      "dest_node": "db00484f-8152-4c20-9182-e8fe1b6fde63",
+      "dest_port": "in"
+    },
+    {
+      "source_node": "db00484f-8152-4c20-9182-e8fe1b6fde63",
+      "source_port": "out",
+      "dest_node": "745ccd04-af4e-4c53-8147-8948ef29e5c3",
+      "dest_port": "in"
+    },
+    {
+      "source_node": "11111111-1111-1111-1111-111111111111",
+      "source_port": "out",
+      "dest_node": "cae9048e-3043-44a2-9bae-67c325337eec",
+      "dest_port": "in1"
+    },
+    {
+      "source_node": "22222222-2222-2222-2222-222222222222",
+      "source_port": "out",
+      "dest_node": "cae9048e-3043-44a2-9bae-67c325337eec",
+      "dest_port": "in2"
+    },
+    {
+      "source_node": "745ccd04-af4e-4c53-8147-8948ef29e5c3",
+      "source_port": "out",
+      "dest_node": "cae9048e-3043-44a2-9bae-67c325337eec",
+      "dest_port": "in3"
+    },
+    {
+      "source_node": "cae9048e-3043-44a2-9bae-67c325337eec",
+      "source_port": "out",
+      "dest_node": "33333333-3333-3333-3333-333333333333",
+      "dest_port": "in"
+    },
+    {
+      "source_node": "33333333-3333-3333-3333-333333333333",
+      "source_port": "out",
+      "dest_node": "0b6b26d4-92d3-4d85-a216-69aaf9c685dd",
+      "dest_port": "in"
+    }
+  ],
+  "globals": {}
+}

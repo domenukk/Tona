@@ -1,0 +1,4 @@
+[toolchain]
+channel = "stable"
+targets = ["wasm32-unknown-unknown", "thumbv7em-none-eabihf", "thumbv8m.main-none-eabihf"]
+

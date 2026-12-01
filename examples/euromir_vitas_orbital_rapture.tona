@@ -1,0 +1,848 @@
+// 90s Eurodance & Operatic Trance — "Orbital Rapture", 140 BPM, D minor
+// 80 Bars (2m 17.1s) | 90s Euro-Mir Rave Supersaws, Rolling Bass & Operatic Vocal Acrobatics
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 140
+root: D2
+scale: #minor
+
+harmony [Dm:1bar  Bb:1bar  Gm:1bar  A7:1bar] * 20
+
+// --- 1. Canonical 909 Eurodance Drum & Rocket-Build Patterns ---
+kick_4x4 = [X@0.98 _ _ _  X@0.95 _ _ _  X@0.97 _ _ _  X@0.94 _ _ _]
+
+kick_drive = [ X@1 _ _ _      X@0.95 _ _ _  X@0.98 _ _      _       X@0.94 _ _      _
+             | X@1 _ _ _      X@0.95 _ _ _  X@0.98 _ _      x@0.78  X@0.94 _ _      _
+             | X@1 _ _ _      X@0.95 _ _ _  X@0.98 _ _      _       X@0.94 _ _      _
+             | X@1 _ _ x@0.8  X@0.95 _ _ _  X@0.98 _ x@0.82 _       X@0.96 _ x@0.84 _ ]
+
+kick_launch_build = [ X@0.92 _      _      _       X@0.92 _      _      _       X@0.94 _      _      _      X@0.94 _     _      _
+                    | X@0.94 _      X@0.82 _       X@0.94 _      X@0.84 _       X@0.96 _      X@0.86 _      X@0.96 _     X@0.88 _
+                    | X@0.96 X@0.84 X@0.92 X@0.84  X@0.98 X@0.86 X@0.94 X@0.88  X@0.98 X@0.88 X@0.96 X@0.9  X@1    X@0.9 X@0.98 X@0.92
+                    | X@1    X@0.92 X@0.98 X@0.94  X@1    _      _      _       _      _      _      _      _      _     _      _      ]
+
+clap_2_4       = [_ _ _ _  X@0.94 _ _ _  _ _ _ _  X@0.96 _ _ _]
+snare_backbeat = [_ _ _ _  X@0.9 _ _ _  _ _ _ _  X@0.94 _ _ o@0.58]
+
+snare_launch_roll = [ x@0.64 _      _      _       x@0.68 _      _      _       x@0.7  _     _      _       x@0.72 _      _      _
+                    | x@0.74 _      x@0.7  _       x@0.76 _      x@0.72 _       x@0.78 _     x@0.74 _       x@0.8  _      x@0.76 _
+                    | x@0.82 o@0.68 x@0.84 o@0.7   x@0.86 o@0.72 x@0.88 o@0.74  X@0.9  x@0.8 X@0.92 x@0.82  X@0.94 x@0.84 X@0.96 x@0.88
+                    | X@0.98 x@0.9  X@0.98 x@0.92  X@1    _      _      _       _      _     _      _       _      _      _      _      ]
+
+hat_16ths   = [x@0.76 o@0.42 x@0.64 o@0.4  x@0.74 o@0.44 x@0.66 o@0.42  x@0.76 o@0.42 x@0.64 o@0.4  x@0.78 o@0.44 x@0.68 o@0.46]
+offbeat_hat = [_ _ X@0.92 _  _ _ X@0.94 _  _ _ X@0.92 _  _ _ X@0.96 _]
+ride_drive  = [x@0.78 _ o@0.56 _  x@0.76 _ o@0.58 _  x@0.8 _ o@0.56 _  x@0.76 _ o@0.6 _]
+perc_space  = [_ _ x@0.68 _  _ o@0.54 _ x@0.72  _ _ x@0.66 _  _ o@0.58 x@0.74 _]
+
+// --- 2. Club-Calibrated Sub & Offbeat Rolling Eurodance Bass (Dm -> Bb -> Gm -> A7) ---
+sub_groove = [ _ _ D1@0.96  ~  _ _ D1@0.9  ~  _ _ D1@0.94  ~  _ _ F1@0.88  _
+             | _ _ Bb1@0.96 ~  _ _ Bb1@0.9 ~  _ _ Bb1@0.94 ~  _ _ D2@0.88  _
+             | _ _ G1@0.96  ~  _ _ G1@0.9  ~  _ _ G1@0.94  ~  _ _ Bb1@0.88 _
+             | _ _ A1@0.96  ~  _ _ A1@0.92 ~  _ _ C#2@0.92 ~  _ _ E2@0.9   _ ]
+
+euro_rolling_bass = [ _ D2@0.86  D3@0.96  D2@0.82   _ D2@0.86  F2@0.92  D2@0.82   _ D2@0.86  D3@0.96  D2@0.82   _ F2@0.88  E2@0.86 D2@0.84
+                    | _ Bb1@0.86 Bb2@0.96 Bb1@0.82  _ Bb1@0.86 D2@0.92  Bb1@0.82  _ Bb1@0.86 Bb2@0.96 Bb1@0.82  _ D2@0.88  C2@0.86 Bb1@0.84
+                    | _ G1@0.86  G2@0.96  G1@0.82   _ G1@0.86  Bb1@0.92 G1@0.82   _ G1@0.86  G2@0.96  G1@0.82   _ Bb1@0.88 A1@0.86 G1@0.84
+                    | _ A1@0.88  A2@0.96  A1@0.84   _ C#2@0.9  E2@0.92  A1@0.84   _ A1@0.88  C#2@0.92 E2@0.94   _ G2@0.94  F2@0.9  E2@0.88  ]
+
+// --- 3. 90s Eurodance Rave Piano Stabs ---
+piano_euro_stabs = [ <D3 F3 A3 D4>@0.94   ~ <D3 F3 A3 D4>@0.82   _  _ <D3 F3 A3 D4>@0.88   _ <D3 F3 A3 D4>@0.92    ~ _ <D3 F3 A3 D4>@0.84   _  _                   <D3 F3 A3 D4>@0.88   ~ _
+                   | <Bb2 D3 F3 Bb3>@0.94 ~ <Bb2 D3 F3 Bb3>@0.82 _  _ <Bb2 D3 F3 Bb3>@0.88 _ <Bb2 D3 F3 Bb3>@0.92  ~ _ <Bb2 D3 F3 Bb3>@0.84 _  _                   <Bb2 D3 F3 Bb3>@0.88 ~ _
+                   | <G2 Bb2 D3 G3>@0.94  ~ <G2 Bb2 D3 G3>@0.82  _  _ <G2 Bb2 D3 G3>@0.88  _ <G2 Bb2 D3 G3>@0.92   ~ _ <G2 Bb2 D3 G3>@0.84  _  _                   <G2 Bb2 D3 G3>@0.88  ~ _
+                   | <A2 C#3 E3 G3>@0.95  ~ <A2 C#3 E3 G3>@0.84  _  _ <A2 C#3 E3 G3>@0.9   _ <A2 C#3 E3 G3>@0.94   ~ _ <A2 C#3 E3 G3>@0.88  _  <A2 C#3 E3 A3>@0.92 ~                    _ _ ]
+
+// --- 4. EuroMir Cosmonaut Rave Anthem & Vitas Operatic Vocal Themes ---
+// Euro-Mir Triumphant Cosmonaut Supersaw Hook (Warm Octave 4-5 with Singing Ties)
+euromir_rave_theme = [ D4@0.96  ~       F4@0.9  A4@0.94   D5@0.98 ~       C5@0.9 A4@0.88  F4@0.9  ~ A4@0.92 D5@0.96  F5@1    ~ E5@0.92  _
+                     | D5@0.96  ~       ~       Bb4@0.88  ~       F5@0.96 ~      D5@0.9   G5@0.98 ~ F5@0.92 ~        E5@0.9  ~ D5@0.92  _
+                     | Bb4@0.92 D5@0.92 G5@0.96 Bb5@0.98  ~       A5@0.92 G5@0.9 F5@0.88  G5@0.96 ~ F5@0.9  E5@0.88  D5@0.94 ~ C#5@0.92 _
+                     | E5@0.94  ~       G5@0.92 A5@0.96   ~       G5@0.92 F5@0.9 E5@0.92  A5@0.98 ~ E5@0.9  ~        D5@0.96 ~ ~        _ ]
+
+// Vitas "7th Element" Staccato Vocal Acrobatics ("Ah-ah-ah-ah, ha-ha-ha!") in Rich Countertenor Register
+vitas_staccato_hook = [ A4@0.96  A4@0.84 A4@0.94 A4@0.82  F4@0.9  A4@0.92 D5@0.98  _        D5@0.96  D5@0.84 D5@0.96 D5@0.84   F5@1    ~       E5@0.94  _
+                      | D5@0.96  D5@0.84 D5@0.94 D5@0.82  Bb4@0.9 D5@0.92 F5@0.98  _        F5@0.96  F5@0.84 F5@0.96 F5@0.84   G5@1    ~       F5@0.94  _
+                      | G4@0.92  Bb4@0.9 D5@0.94 G5@0.98  F5@0.94 D5@0.9  Bb4@0.88 G4@0.86  Bb4@0.92 D5@0.94 G5@0.98 F5@0.94   E5@0.96 D5@0.92 C#5@0.96 _
+                      | C#5@0.96 E5@0.94 A5@1    ~        G5@0.94 E5@0.9  C#5@0.92 _        E5@0.96  D5@0.92 C#5@0.9 Bb4@0.88  A4@0.98 ~       ~        _ ]
+
+// Vitas "Opera #2" Dramatic Legato Aria (Breakdown Centerpiece)
+vitas_opera_aria = [ D4@0.92  ~ ~ F4@0.88  ~ A4@0.94 ~ ~        D5@0.98 ~       ~       C5@0.92  ~       Bb4@0.9  A4@0.92  ~
+                   | Bb4@0.92 ~ ~ D5@0.9   ~ F5@0.96 ~ ~        G5@0.98 ~       ~       F5@0.92  ~       Eb5@0.88 D5@0.92  ~
+                   | G4@0.92  ~ ~ Bb4@0.9  ~ D5@0.94 ~ G5@0.98  ~       F5@0.94 ~       E5@0.9   D5@0.92 ~        C#5@0.94 ~
+                   | E5@0.96  ~ ~ G5@0.94  ~ A5@1    ~ ~        ~       G5@0.94 F5@0.92 E5@0.9   D5@0.96 ~        ~        _ ]
+
+// Operatic Soprano / Falsetto Counter-Melody (Soaring Lyricism in Octave 5)
+vitas_soprano_solo = [ D5@0.92 ~ ~ F5@0.9    ~ A5@0.96  ~ ~        G5@0.92 ~ F5@0.9  ~  E5@0.88 ~ D5@0.92 _
+                     | F5@0.92 ~ ~ G5@0.9    ~ Bb5@0.98 ~ ~        A5@0.94 ~ G5@0.9  ~  F5@0.92 ~ ~       _
+                     | G5@0.94 ~ ~ Bb5@0.96  ~ A5@0.94  ~ G5@0.92  F5@0.92 ~ E5@0.88 ~  D5@0.92 ~ C#5@0.9 _
+                     | E5@0.94 ~ ~ G5@0.94   ~ A5@1     ~ ~        G5@0.94 ~ E5@0.9  ~  D5@0.96 ~ ~       _ ]
+
+// --- 5. Master Bus & Studio Eurodance Instruments ---
+kick = Drum(
+    #kick,
+    pitch: 0.24,
+    punch: 0.96,
+    snap: 0.58,
+    tone: 0.42,
+    decay: 265ms,
+    gain: 1,
+    analog_drift: 0.14,
+)
+    .hpf(32hz)
+    .saturate(0.24)
+    .eq(
+        low_freq: 58hz,
+        low: 2.4db,
+        peak1_freq: 118hz,
+        peak1_gain: 2.4db,
+        peak1_q: 1,
+        peak2_freq: 2.2khz,
+        peak2_gain: 2.4db,
+        peak2_q: 0.9,
+    )
+    .lpf(7.2khz)
+
+clap = Drum(
+    #clap,
+    spread: 0.58,
+    tone: 0.56,
+    decay: 210ms,
+    gain: 0.78,
+    analog_drift: 0.14,
+)
+    .hpf(230hz)
+    .eq(
+        peak1_freq: 2.75khz,
+        peak1_gain: -1db,
+        peak1_q: 1.1,
+        high_freq: 7.5khz,
+        high: 2db,
+    )
+    .reverb(
+        room: 0.55,
+        damp: 0.36,
+        pre_delay: 14ms,
+        mix: 0.22,
+    )
+    .lpf(12.8khz)
+
+snare = Drum(
+    #snare,
+    pitch: 0.42,
+    snap: 0.72,
+    tone: 0.56,
+    punch: 0.84,
+    decay: 175ms,
+    gain: 0.8,
+    analog_drift: 0.14,
+)
+    .hpf(175hz)
+    .eq(
+        low_freq: 210hz,
+        low: 1.5db,
+        peak1_freq: 380hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1.1,
+        peak2_freq: 2.8khz,
+        peak2_gain: -1.8db,
+        peak2_q: 1.1,
+        high_freq: 7.2khz,
+        high: 1.8db,
+    )
+    .reverb(
+        room: 0.5,
+        damp: 0.38,
+        pre_delay: 12ms,
+        mix: 0.18,
+    )
+    .lpf(12.5khz)
+
+snare_roll = Drum(
+    #snare,
+    pitch: 0.48,
+    snap: 0.64,
+    tone: 0.54,
+    punch: 0.78,
+    decay: 98ms,
+    gain: 0.72,
+    analog_drift: 0.14,
+)
+    .hpf(195hz)
+    .lpf(10.8khz)
+    .reverb(room: 0.42, damp: 0.42, mix: 0.14)
+
+hat_c = Drum(
+    #hat_closed,
+    decay: 38ms,
+    brightness: 11.4khz,
+    tone: 0.6,
+    gain: 0.64,
+    analog_drift: 0.14,
+)
+    .hpf(3.4khz)
+    .lpf(16khz)
+
+hat_o = Drum(
+    #hat_open,
+    decay: 230ms,
+    brightness: 11.2khz,
+    tone: 0.6,
+    gain: 0.68,
+    analog_drift: 0.14,
+)
+    .hpf(2.8khz)
+    .eq(high_freq: 8.5khz, high: 2.4db)
+    .lpf(16khz)
+
+ride = Drum(
+    #ride,
+    decay: 460ms,
+    brightness: 11.4khz,
+    tone: 0.56,
+    gain: 0.58,
+    analog_drift: 0.14,
+)
+    .hpf(2.6khz)
+    .lpf(15.6khz)
+
+perc = Drum(
+    #perc,
+    pitch: 0.56,
+    punch: 0.7,
+    decay: 85ms,
+    gain: 0.62,
+    analog_drift: 0.14,
+)
+    .hpf(240hz)
+    .lpf(6.5khz)
+    .reverb(room: 0.45, damp: 0.4, mix: 0.16)
+
+drum_bus = Bus(
+    kick,
+    clap,
+    snare,
+    snare_roll,
+    hat_c,
+    hat_o,
+    ride,
+    perc,
+)
+    .compress(
+        thresh: -16db,
+        ratio: 2.6,
+        attack: 5ms,
+        release: 60ms,
+        makeup: 1db,
+    )
+    .tape(drive: 0.34, tone: 11.8khz, mix: 0.52)
+
+sub_bass = SubBass(voices: 2, cutoff: 180hz, gain: 0.84)
+    .hpf(32hz)
+    .lpf(170hz)
+    .eq(
+        low_freq: 56hz,
+        low: 1.8db,
+        peak1_freq: 175hz,
+        peak1_gain: -3db,
+        peak1_q: 1.2,
+    )
+    .mono_maker(130hz)
+
+euro_bass = PolySynth(
+    voices: 4,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.34,
+    unison: 0,
+    detune: 0,
+    timbre: 0.58,
+    cutoff: 1.15khz,
+    res: 0.22,
+    filter_env_amount: 16,
+    filter_attack: 3ms,
+    filter_decay: 145ms,
+    filter_sustain: 0.26,
+    attack: 4ms,
+    decay: 170ms,
+    sustain: 0.48,
+    release: 45ms,
+    keyboard_pan: 0,
+    gain: 0.88,
+    slop: 0.18,
+)
+    .hpf(88hz)
+    .saturate(0.24)
+    .eq(
+        low_freq: 130hz,
+        low: 1.8db,
+        peak1_freq: 310hz,
+        peak1_gain: -2.8db,
+        peak1_q: 1.1,
+        peak2_freq: 1.15khz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.9,
+    )
+    .lpf(2.8khz)
+    .mono_maker(140hz)
+
+rave_piano = PolySynth(
+    voices: 8,
+    waveform: #piano,
+    waveform_secondary: #pluck,
+    osc_mix: 0.34,
+    unison: 0.44,
+    detune: 0.1,
+    spread: 0.68,
+    timbre: 0.64,
+    cutoff: 7.2khz,
+    res: 0.1,
+    filter_env_amount: 12,
+    filter_attack: 3ms,
+    filter_decay: 320ms,
+    filter_sustain: 0.36,
+    attack: 3ms,
+    decay: 680ms,
+    sustain: 0.3,
+    release: 210ms,
+    keyboard_pan: 0.42,
+    gain: 0.92,
+    slop: 0.18,
+)
+    .hpf(195hz)
+    .eq(
+        peak1_freq: 350hz,
+        peak1_gain: -2.8db,
+        peak1_q: 1.1,
+        peak2_freq: 2.75khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+        high_freq: 7khz,
+        high: 2.8db,
+    )
+    .chorus(rate: 0.52hz, depth: 0.38, mix: 0.36)
+    .reverb(
+        room: 0.58,
+        damp: 0.3,
+        pre_delay: 14ms,
+        mix: 0.22,
+    )
+    .lpf(14.8khz)
+
+space_pad = PolySynth(
+    voices: 8,
+    waveform: #pad,
+    waveform_secondary: #choir,
+    osc_mix: 0.44,
+    unison: 0.46,
+    detune: 0.1,
+    spread: 0.28,
+    timbre: 0.58,
+    cutoff: 5.2khz,
+    res: 0.08,
+    attack: 260ms,
+    decay: 1.2s,
+    sustain: 0.84,
+    release: 850ms,
+    keyboard_pan: 0.14,
+    gain: 0.86,
+    slop: 0.18,
+)
+    .hpf(210hz)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -3.2db,
+        peak1_q: 1,
+        peak2_freq: 2.8khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+        high_freq: 7.5khz,
+        high: 3.2db,
+    )
+    .chorus(rate: 0.38hz, depth: 0.22, mix: 0.2)
+    .reverb(
+        room: 0.82,
+        damp: 0.24,
+        pre_delay: 22ms,
+        width: 0.75,
+        mix: 0.26,
+    )
+    .lpf(14.6khz)
+
+cosmic_arp = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #pluck,
+    osc_mix: 0.42,
+    unison: 0.44,
+    detune: 0.1,
+    spread: 0.28,
+    timbre: 0.64,
+    cutoff: 6.4khz,
+    res: 0.16,
+    filter_env_amount: 14,
+    filter_attack: 2ms,
+    filter_decay: 145ms,
+    filter_sustain: 0.26,
+    attack: 2ms,
+    decay: 165ms,
+    sustain: 0.22,
+    release: 80ms,
+    keyboard_pan: 0.16,
+    gain: 0.84,
+    slop: 0.18,
+)
+    .hpf(320hz)
+    .eq(
+        peak1_freq: 360hz,
+        peak1_gain: -2.5db,
+        peak1_q: 1.1,
+        peak2_freq: 2.8khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+        high_freq: 7.8khz,
+        high: 3.4db,
+    )
+    .ping_pong(time: 3/16, feedback: 0.26, mix: 0.12)
+    .reverb(
+        room: 0.68,
+        damp: 0.28,
+        width: 0.75,
+        mix: 0.18,
+    )
+    .lpf(15.4khz)
+
+euromir_lead = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.38,
+    unison: 0.82,
+    detune: 0.18,
+    spread: 0.72,
+    timbre: 0.72,
+    cutoff: 6.8khz,
+    res: 0.14,
+    filter_env_amount: 14,
+    filter_attack: 6ms,
+    filter_decay: 280ms,
+    filter_sustain: 0.64,
+    attack: 6ms,
+    decay: 360ms,
+    sustain: 0.78,
+    release: 180ms,
+    vibrato_rate: 5.3hz,
+    vibrato_depth: 0.05,
+    vibrato_delay: 200ms,
+    keyboard_pan: 0.22,
+    gain: 0.88,
+    slop: 0.18,
+)
+    .hpf(210hz)
+    .saturate(0.18)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -2.6db,
+        peak1_q: 1.1,
+        peak2_freq: 2.85khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+        high_freq: 7.5khz,
+        high: 3.2db,
+    )
+    .chorus(rate: 0.48hz, depth: 0.4, mix: 0.36)
+    .ping_pong(time: 3/16, feedback: 0.28, mix: 0.22)
+    .reverb(
+        room: 0.74,
+        damp: 0.24,
+        pre_delay: 16ms,
+        width: 1.25,
+        mix: 0.26,
+    )
+    .lpf(15.2khz)
+
+vitas_lead = PolySynth(
+    voices: 6,
+    waveform: #choir,
+    waveform_secondary: #saw,
+    osc_mix: 0.44,
+    unison: 0.6,
+    detune: 0.14,
+    spread: 0.56,
+    timbre: 0.68,
+    cutoff: 6.4khz,
+    res: 0.14,
+    filter_env_amount: 12,
+    filter_attack: 8ms,
+    filter_decay: 260ms,
+    filter_sustain: 0.7,
+    attack: 8ms,
+    decay: 340ms,
+    sustain: 0.82,
+    release: 180ms,
+    glide: 18ms,
+    vibrato_rate: 5.8hz,
+    vibrato_depth: 0.11,
+    vibrato_delay: 140ms,
+    keyboard_pan: 0,
+    gain: 0.9,
+    slop: 0.18,
+)
+    .hpf(230hz)
+    .formant(vowel: #aah, res: 0.24, mix: 0.38)
+    .saturate(0.15)
+    .eq(
+        peak1_freq: 360hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1.1,
+        peak2_freq: 2.85khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+        high_freq: 7.2khz,
+        high: 3db,
+    )
+    .ping_pong(time: 1/8, feedback: 0.28, mix: 0.22)
+    .reverb(
+        room: 0.8,
+        damp: 0.22,
+        pre_delay: 18ms,
+        width: 1.2,
+        mix: 0.28,
+    )
+    .lpf(14.8khz)
+
+vitas_whistle = PolySynth(
+    voices: 4,
+    waveform: #strings,
+    waveform_secondary: #choir,
+    osc_mix: 0.48,
+    unison: 0.42,
+    detune: 0.09,
+    spread: 0.28,
+    timbre: 0.58,
+    cutoff: 5.8khz,
+    res: 0.1,
+    attack: 28ms,
+    decay: 420ms,
+    sustain: 0.86,
+    release: 280ms,
+    glide: 32ms,
+    vibrato_rate: 6hz,
+    vibrato_depth: 0.12,
+    vibrato_delay: 120ms,
+    keyboard_pan: 0.12,
+    gain: 0.84,
+    slop: 0.18,
+)
+    .hpf(280hz)
+    .eq(
+        peak1_freq: 2.8khz,
+        peak1_gain: -1db,
+        peak1_q: 1.2,
+        high_freq: 7.5khz,
+        high: 2.8db,
+    )
+    .ping_pong(time: 3/16, feedback: 0.26, mix: 0.14)
+    .reverb(
+        room: 0.86,
+        damp: 0.2,
+        pre_delay: 22ms,
+        width: 0.8,
+        mix: 0.28,
+    )
+    .lpf(14.2khz)
+
+vitas_vox = Voice(
+    voice: #shimmer,
+    vowel: #aah,
+    vibrato: 0.42,
+    breath: 0.08,
+    formant: 1.5,
+    gain: 2.4,
+)
+    .hpf(240hz)
+    .eq(
+        peak1_freq: 360hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1.1,
+        peak2_freq: 2.85khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+        high_freq: 7.2khz,
+        high: 3.2db,
+    )
+    .ping_pong(time: 1/8, feedback: 0.26, mix: 0.22)
+    .reverb(
+        room: 0.82,
+        damp: 0.2,
+        pre_delay: 18ms,
+        width: 1.2,
+        mix: 0.28,
+    )
+    .lpf(14.8khz)
+
+opera_choir = Voice(
+    voice: #choir,
+    vowel: #ooh,
+    vibrato: 0.24,
+    gain: 1.8,
+)
+    .pitch_lock(#chord, spread: 0.42)
+    .hpf(220hz)
+    .eq(high_freq: 7.5khz, high: 2.6db)
+    .reverb(
+        room: 0.86,
+        damp: 0.22,
+        pre_delay: 22ms,
+        width: 0.88,
+        mix: 0.32,
+    )
+    .lpf(14.2khz)
+
+synth_bus = Bus(
+    rave_piano,
+    space_pad,
+    cosmic_arp,
+    euromir_lead,
+    vitas_lead,
+    vitas_whistle,
+    vitas_vox,
+    opera_choir,
+)
+    .compress(
+        thresh: -17.5db,
+        ratio: 2.2,
+        attack: 8ms,
+        release: 75ms,
+        makeup: 1.4db,
+    )
+    .tape(drive: 1.2, tone: 15.2khz, mix: 0.42)
+    .stereo_imager(width: 0.82, haas_ms: 0ms, freq_width: 0.35)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+kick.duck(
+    sub_bass,
+    euro_bass,
+    amount: 0.68,
+    release: 72ms,
+)
+kick.duck(
+    space_pad,
+    rave_piano,
+    cosmic_arp,
+    opera_choir,
+    amount: 0.46,
+    release: 85ms,
+)
+kick.duck(
+    euromir_lead,
+    vitas_lead,
+    vitas_whistle,
+    vitas_vox,
+    amount: 0.18,
+    release: 65ms,
+)
+
+mix {
+    kick           -1.2db
+    clap           -3.4db
+    snare          -3.8db
+    snare_roll     -4.4db
+    hat_c          -5.6db  pan: -0.18
+    hat_o          -4.8db  pan: 0.2
+    ride           -6.2db  pan: 0.24
+    perc           -7.2db  pan: -0.18
+    drum_bus       -0.6db
+    sub_bass       -2.8db
+    euro_bass      -2.2db
+    rave_piano     -4.6db  pan: -0.16
+    space_pad      -6.4db
+    opera_choir    -5.8db
+    cosmic_arp     -5.6db  pan: 0.12
+    euromir_lead   -2.4db  pan: 0.18
+    vitas_lead     -2.4db  pan: -0.14
+    vitas_vox      -1.6db
+    vitas_whistle  -4.4db  pan: 0.22
+    synth_bus      -0.4db
+}
+
+// --- 6. Dynamic 7-Movement Space Opera Arrangement (80 Bars @ 140 BPM) ---
+// Movement 1 (Bars 1-8): Cosmic Ignition & Rocket Countdown
+#cosmic_ignition 8bars {
+    space_pad (harmony.vel(0.58 -> 0.76))
+    cosmic_arp.arp(
+        harmony,
+        1/16,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.62,
+    )
+    space_pad.cutoff 2khz -> 4.4khz over 8bars #exp
+    cosmic_arp.cutoff 2.2khz -> 5.4khz over 8bars #exp
+    at(4bars, dur: 4bars) {
+        vitas_whistle (vitas_soprano_solo.vel(0.64 -> 0.78))
+        hat_c (hat_16ths.vel(0.55 -> 0.75))
+        kick (kick_launch_build.vel(0.72))
+        snare_roll (snare_launch_roll.vel(0.74))
+    }
+}
+
+// Movement 2 (Bars 9-20): Euro-Mir Orbital Surge — Rolling Bass, 90s Rave Piano & Cosmonaut Theme
+#orbital_surge 12bars {
+    kick (kick_drive.vel(0.78))
+    clap (clap_2_4.vel(0.76))
+    hat_c (hat_16ths.vel(0.74))
+    hat_o (offbeat_hat.vel(0.74))
+    sub_bass (sub_groove.vel(0.76))
+    euro_bass (euro_rolling_bass.vel(0.78))
+    rave_piano (piano_euro_stabs.vel(0.74))
+    space_pad (harmony.vel(0.62))
+    cosmic_arp.arp(
+        harmony,
+        1/16,
+        mode: #converge,
+        octaves: 2,
+        gate: 0.62,
+    )
+    at(4bars, dur: 8bars) {
+        euromir_lead (euromir_rave_theme.vel(0.78))
+        euromir_lead.cutoff 2.4khz -> 4.8khz over 8bars #exp
+    }
+    at(8bars, dur: 4bars) {
+        kick (kick_launch_build.vel(0.84))
+        snare_roll (snare_launch_roll.vel(0.84))
+    }
+}
+
+// Movement 3 (Bars 21-36): THE 7TH ELEMENT DROP — Vitas Operatic Acrobatics x EuroMir Anthem!
+#the_7th_element_drop 16bars {
+    kick kick_drive
+    clap clap_2_4
+    snare snare_backbeat
+    hat_c hat_16ths
+    hat_o offbeat_hat
+    perc perc_space
+    sub_bass sub_groove
+    euro_bass euro_rolling_bass
+    rave_piano piano_euro_stabs
+    space_pad (harmony.vel(0.78))
+    opera_choir harmony
+    cosmic_arp.arp(
+        harmony,
+        1/16,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.7,
+    )
+    vitas_lead vitas_staccato_hook
+    vitas_vox vitas_staccato_hook
+    vitas_lead.cutoff 3.8khz -> 5.6khz over 16bars #exp
+    at(8bars, dur: 8bars) {
+        ride ride_drive
+        euromir_lead (euromir_rave_theme.vel(0.9))
+    }
+}
+
+// Movement 4 (Bars 37-44): Zero-G Spacewalk & Opera #2 Dramatic Legato Aria
+#zero_g_opera_breakdown 8bars {
+    space_pad harmony
+    opera_choir harmony
+    rave_piano (piano_euro_stabs.vel(0.66))
+    cosmic_arp.arp(
+        harmony,
+        1/16,
+        mode: #up,
+        octaves: 2,
+        gate: 0.6,
+    )
+    vitas_lead (vitas_opera_aria.vel(0.86))
+    vitas_vox vitas_opera_aria
+    cosmic_arp.cutoff 3.6khz -> 6khz over 8bars #exp
+    at(4bars, dur: 4bars) {
+        vitas_whistle (vitas_soprano_solo.vel(0.84))
+        hat_c (hat_16ths.vel(0.68))
+    }
+}
+
+// Movement 5 (Bars 45-52): Maximum G-Force Acceleration Buildup + Bar 52 Pre-Drop Vacuum
+#g_force_buildup 8bars {
+    kick (kick_4x4.vel(0.86))
+    hat_c hat_16ths
+    hat_o offbeat_hat
+    sub_bass (sub_groove.vel(0.84))
+    euro_bass (euro_rolling_bass.vel(0.84 -> 0.96))
+    rave_piano (piano_euro_stabs.vel(0.8 -> 0.95))
+    cosmic_arp.arp(
+        harmony,
+        1/16,
+        mode: #converge,
+        octaves: 3,
+        gate: 0.7,
+    )
+    euromir_lead (euromir_rave_theme.vel(0.82 -> 0.96))
+    euromir_lead.cutoff 2.2khz -> 5.8khz over 8bars #exp
+    cosmic_arp.cutoff 2.4khz -> 5.8khz over 8bars #exp
+    at(4bars, dur: 4bars) {
+        kick kick_launch_build
+        snare_roll snare_launch_roll
+        vitas_vox (vitas_staccato_hook.vel(0.86 -> 1))
+    }
+}
+
+// Movement 6 (Bars 53-72): SUPERNOVA CLIMAX — EuroMir Anthem + Vitas Operatic Vocal + Soprano Counterpoint!
+#supernova_climax 20bars {
+    kick kick_drive
+    clap clap_2_4
+    snare snare_backbeat
+    hat_c hat_16ths
+    hat_o offbeat_hat
+    ride ride_drive
+    perc perc_space
+    sub_bass sub_groove
+    euro_bass euro_rolling_bass
+    rave_piano piano_euro_stabs
+    space_pad harmony
+    opera_choir harmony
+    cosmic_arp.arp(
+        harmony,
+        1/16,
+        mode: #updown,
+        octaves: 3,
+        gate: 0.72,
+    )
+    euromir_lead euromir_rave_theme
+    vitas_lead vitas_staccato_hook
+    vitas_vox vitas_staccato_hook
+    at(8bars, dur: 12bars) {
+        vitas_whistle vitas_soprano_solo
+    }
+}
+
+// Movement 7 (Bars 65-72): Atmospheric Re-Entry & Orbital Cadence
+#orbital_cadence 8bars {
+    kick (kick_4x4.vel(0.84 -> 0.52))
+    clap (clap_2_4.vel(0.78 -> 0.48))
+    hat_c (hat_16ths.vel(0.72 -> 0.42))
+    sub_bass (sub_groove.vel(0.8 -> 0.48))
+    space_pad (harmony.vel(0.84 -> 0.52))
+    cosmic_arp.arp(
+        harmony,
+        1/16,
+        mode: #down,
+        octaves: 2,
+        gate: 0.58,
+    )
+    vitas_whistle (vitas_soprano_solo.vel(0.84 -> 0.5))
+    space_pad.cutoff 3.4khz -> 1.1khz over 8bars #exp
+    cosmic_arp.cutoff 4.4khz -> 1.2khz over 8bars #exp
+}
+
+song {
+    #cosmic_ignition
+    #orbital_surge
+    #the_7th_element_drop
+    #zero_g_opera_breakdown
+    #g_force_buildup
+    #supernova_climax
+    #orbital_cadence
+}

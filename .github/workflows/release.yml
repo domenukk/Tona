@@ -1,0 +1,528 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]*"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_PROFILE_DEV_DEBUG: "0"
+  CARGO_PROFILE_TEST_DEBUG: "0"
+  WASM_BINDGEN_CLI_VERSION: "0.2.130"
+  CRATE_PUBLISH_ORDER: >-
+    tonband-macros
+    vut-derive
+    vut-core
+    tona-studio-protocol
+    tonarack-common
+    vut
+    tonband
+    vut-audio
+    tona-compiler
+    tona-video
+    tonalang
+    tona-studio-core
+    tona-project-store
+    tona-studio-native
+  TIER1_CRATES: >-
+    tonband-macros
+    vut-derive
+    vut-core
+    tona-studio-protocol
+    tonarack-common
+
+jobs:
+  verify-release-readiness:
+    name: Verify Release Readiness
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: tona
+
+    steps:
+      - name: Checkout tona
+        uses: actions/checkout@v4
+        with:
+          path: tona
+
+      - name: Verify manifest version parity and release tag alignment
+        env:
+          GIT_REF: ${{ github.ref }}
+        run: |
+          python3 -B - <<'PY'
+          import json
+          import os
+          import pathlib
+          import re
+          import tomllib
+
+          pkg_version = json.loads(pathlib.Path("package.json").read_text())["version"]
+          git_ref = os.environ.get("GIT_REF", "")
+          if git_ref.startswith("refs/tags/v"):
+              tag_version = git_ref.removeprefix("refs/tags/v")
+              if tag_version != pkg_version:
+                  raise SystemExit(f"Tag version {tag_version!r} != package.json version {pkg_version!r}")
+
+          manifest_paths = sorted(pathlib.Path("crates").glob("*/Cargo.toml"))
+          if len(manifest_paths) < 29:
+              raise SystemExit(f"Expected >= 29 crate manifests under crates/, found {len(manifest_paths)}")
+          vut_family = {"vut-core", "vut-derive", "vut", "vut-audio"}
+          vut_versions = set()
+          for manifest in manifest_paths:
+              pkg_tbl = tomllib.loads(manifest.read_text())["package"]
+              crate_name = pkg_tbl["name"]
+              crate_ver = pkg_tbl["version"]
+              if crate_name in vut_family:
+                  vut_versions.add(crate_ver)
+              elif crate_ver != pkg_version:
+                  raise SystemExit(f"{manifest} version {crate_ver!r} != {pkg_version!r}")
+          if len(vut_versions) != 1:
+              raise SystemExit(f"VUT family versions diverged: {sorted(vut_versions)}")
+
+          pubspec_text = pathlib.Path("tona/pubspec.yaml").read_text()
+          match = re.search(r"^version:\s*([^\s+]+)", pubspec_text, re.MULTILINE)
+          if not match or match.group(1) != pkg_version:
+              found = match.group(1) if match else "<missing>"
+              raise SystemExit(f"tona/pubspec.yaml version {found!r} != {pkg_version!r}")
+
+          changelog_text = pathlib.Path("CHANGELOG.md").read_text()
+          heading_re = re.compile(rf"^## \[{re.escape(pkg_version)}\]\s*-\s*(\S+)", re.MULTILINE)
+          chg_match = heading_re.search(changelog_text)
+          if not chg_match:
+              raise SystemExit(f"CHANGELOG.md missing heading `## [{pkg_version}] - YYYY-MM-DD`")
+          if git_ref.startswith("refs/tags/v") and chg_match.group(1).lower() == "unreleased":
+              raise SystemExit(f"CHANGELOG.md heading for {pkg_version} is still marked Unreleased")
+          print(
+              f"Verified unified release version {pkg_version} (VUT family {next(iter(vut_versions))}) across "
+              f"{len(manifest_paths)} Cargo manifests, package.json, pubspec.yaml, and CHANGELOG.md."
+          )
+          PY
+
+      - name: Install Ubuntu system, audio, Vulkan, FFmpeg, and WASM packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake \
+            pkg-config \
+            python3-dev \
+            python3-pytest \
+            python3-yaml \
+            python3-numpy \
+            python3-scipy \
+            libasound2-dev \
+            libjack-jackd2-dev \
+            libusb-1.0-0-dev \
+            libudev-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxrandr-dev \
+            libvulkan1 \
+            libvulkan-dev \
+            mesa-vulkan-drivers \
+            ffmpeg \
+            libclang-dev \
+            binaryen \
+            wabt
+
+      - name: Install Rust targets and nightly rustfmt
+        run: |
+          rustup target add wasm32-unknown-unknown thumbv7em-none-eabihf thumbv8m.main-none-eabihf
+          rustup toolchain install nightly --component rustfmt
+
+      - name: Cache Rust dependencies and build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tona
+
+      - name: Install pinned wasm-bindgen-cli
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@${{ env.WASM_BINDGEN_CLI_VERSION }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: tona/package-lock.json
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build tonband SDK and TypeScript targets
+        run: |
+          npm run build:wasm:embed
+          npm run build
+          python3 -B -c 'import json, pathlib; root_v = json.loads(pathlib.Path("package.json").read_text())["version"]; sdk_v = json.loads(pathlib.Path("examples/web_embedding/pkg/package.json").read_text())["version"]; (sdk_v == root_v) or (_ for _ in ()).throw(SystemExit(f"tonband SDK {sdk_v!r} != {root_v!r}"))'
+
+      - name: Run formatting, hygiene, doc, skill, and Python QA gates
+        env:
+          PYTHONPATH: scripts
+        run: |
+          cargo +nightly fmt --check
+          for c in tonband-au-host tonband-clap-host tonband-plugin-host; do
+            cargo +nightly fmt --manifest-path "crates/$c/Cargo.toml" --check
+          done
+          cargo run -q -j 4 -p tonalang --bin tona-fmt -- --check crates/tonalang/stdlib crates/tonalang/examples examples
+          python3 -B scripts/lint_hygiene.py --self-test
+          python3 -B scripts/lint_hygiene.py
+          python3 -B scripts/check_modules.py
+          python3 -B scripts/check_no_studio_mocks.py
+          python3 -B scripts/check_preset_coverage.py
+          python3 -B scripts/check_unused_docs.py
+          python3 -B scripts/verify_skills.py
+          python3 -B -m pytest scripts/
+
+      - name: Verify TypeScript, Vitest, and tonband npm package tarball
+        run: |
+          npm run lint
+          npx tsc --noEmit
+          npx vitest run
+          (cd examples/web_embedding/pkg && npm pack --dry-run)
+
+      - name: Verify self-contained crates.io release tarballs, lockfile, and license/confidentiality suite
+        run: |
+          cargo check --workspace --locked -j 4
+          cargo test -p tonalang --test release_licenses_and_readmes_test -j 4 -- --test-threads=2
+          python3 -B - <<'PY'
+          import pathlib
+          import re
+
+          win_users_re = re.compile(rb"[A-Za-z]:[/\\][Uu]sers[/\\]")
+          wasm_path = pathlib.Path("examples/web_embedding/pkg/tonband_wasm_bg.wasm")
+          data = wasm_path.read_bytes()
+          if data[:8] != b"\x00asm\x01\x00\x00\x00":
+              raise SystemExit(f"{wasm_path}: invalid WASM header")
+          pos = 8
+          while pos < len(data):
+              sec_id = data[pos]
+              pos += 1
+              size, shift = 0, 0
+              while True:
+                  byte = data[pos]
+                  pos += 1
+                  size |= (byte & 0x7F) << shift
+                  if (byte & 0x80) == 0:
+                      break
+                  shift += 7
+              if sec_id == 0:
+                  raise SystemExit(f"{wasm_path}: unstripped custom section ({size} B)")
+              pos += size
+          for needle in (b"/usr/local/", b"/home/", b"/Users/"):
+              if needle in data:
+                  raise SystemExit(f"{wasm_path}: leaked workstation path {needle.decode()!r}")
+          if (win_hit := win_users_re.search(data)) is not None:
+              raise SystemExit(f"{wasm_path}: leaked Windows workstation path {win_hit.group(0).decode('latin1')!r}")
+          PY
+          python3 -B scripts/verify_release_packages.py
+
+      - name: Upload verified tonband npm package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tonband-npm-pkg
+          path: tona/examples/web_embedding/pkg/
+          include-hidden-files: false
+          if-no-files-found: error
+          retention-days: 7
+
+  build-web-bundles:
+    name: Build Release Web Bundles
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    needs: verify-release-readiness
+    defaults:
+      run:
+        working-directory: tona
+
+    steps:
+      - name: Checkout tona
+        uses: actions/checkout@v4
+        with:
+          path: tona
+
+      - name: Install system and WebAssembly optimizer packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            pkg-config \
+            libasound2-dev \
+            libudev-dev \
+            binaryen \
+            wabt
+
+      - name: Install stable and nightly wasm32 toolchains
+        run: |
+          rustup target add wasm32-unknown-unknown
+          rustup toolchain install nightly --component rust-src --target wasm32-unknown-unknown
+
+      - name: Cache Rust dependencies and build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tona
+
+      - name: Install pinned wasm-bindgen-cli and just
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@${{ env.WASM_BINDGEN_CLI_VERSION }},just
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: tona/package-lock.json
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+
+      - name: Build Tona Web, tonband SDK, and TonaRack Modular Synth WASM
+        run: |
+          npm ci
+          npm run build:wasm
+          npm run build
+          just wasm-build-release
+          (cd tona && flutter pub get && flutter build web --wasm --release --no-web-resources-cdn --pwa-strategy=none)
+          python3 -B scripts/sync_daw_worker_js.py
+          node scripts/finalize_tonband_wasm_pkg.mjs
+
+      - name: Audit stripped WASM custom sections and workstation path hygiene
+        run: |
+          python3 -B - <<'PY'
+          import pathlib
+          import re
+
+          banned = (b"/usr/local/", b"/home/", b"/Users/")
+          win_users_re = re.compile(rb"[A-Za-z]:[/\\][Uu]sers[/\\]")
+          bundles = (
+              "out/tonarack_bg.wasm",
+              "tona/web/pkg/tonband_wasm_bg.wasm",
+              "tona/web/pkg/tona_studio_wasm_bg.wasm",
+              "examples/web_embedding/pkg/tonband_wasm_bg.wasm",
+          )
+          for rel in bundles:
+              data = pathlib.Path(rel).read_bytes()
+              if data[:8] != b"\x00asm\x01\x00\x00\x00":
+                  raise SystemExit(f"{rel}: invalid WASM header")
+              pos = 8
+              while pos < len(data):
+                  sec_id = data[pos]
+                  pos += 1
+                  size, shift = 0, 0
+                  while True:
+                      byte = data[pos]
+                      pos += 1
+                      size |= (byte & 0x7F) << shift
+                      if (byte & 0x80) == 0:
+                          break
+                      shift += 7
+                  if sec_id == 0:
+                      raise SystemExit(f"{rel}: unstripped custom section ({size} B)")
+                  pos += size
+              for needle in banned:
+                  if needle in data:
+                      raise SystemExit(f"{rel}: leaked workstation path {needle.decode()!r}")
+              if (win_hit := win_users_re.search(data)) is not None:
+                  raise SystemExit(f"{rel}: leaked Windows workstation path {win_hit.group(0).decode('latin1')!r}")
+              print(f"OK {rel}: {len(data):,} bytes, 0 custom sections, 0 path leaks")
+          PY
+
+      - name: Package release web archives and SHA-256 checksums
+        run: |
+          mkdir -p target/release-dist
+          tar -czf target/release-dist/tona-web-synth.tar.gz index.html favicon.svg modular_synth.html out/ assets/
+          tar -czf target/release-dist/tona-web.tar.gz -C tona/build web
+          tar -czf target/release-dist/tonband-wasm-sdk.tar.gz -C examples/web_embedding pkg
+          (cd target/release-dist && sha256sum *.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Upload release distribution archives
+        uses: actions/upload-artifact@v4
+        with:
+          name: tona-release-dist
+          path: tona/target/release-dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-npm:
+    name: Publish tonband (npm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: verify-release-readiness
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Download verified tonband npm package
+        uses: actions/download-artifact@v4
+        with:
+          name: tonband-npm-pkg
+          path: pkg
+
+      - name: Set up Node.js for npmjs.org
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Dry-run npm publish
+        if: github.event_name != 'push'
+        working-directory: pkg
+        run: npm publish --dry-run --access public
+
+      - name: Publish tonband to npmjs.org with provenance
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        working-directory: pkg
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          PUBLISHED="$(npm view "tonband@${VERSION}" version --registry https://registry.npmjs.org 2>/dev/null || true)"
+          if [ "${PUBLISHED}" = "${VERSION}" ]; then
+            echo "=== Skipping tonband@${VERSION}: already published on npmjs.org ==="
+          else
+            npm publish --provenance --access public
+          fi
+
+  publish-crates:
+    name: Publish Rust Crates (crates.io)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    needs: verify-release-readiness
+    defaults:
+      run:
+        working-directory: tona
+
+    steps:
+      - name: Checkout tona
+        uses: actions/checkout@v4
+        with:
+          path: tona
+
+      - name: Install Ubuntu native headers for crates.io verification builds
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake \
+            pkg-config \
+            python3-dev \
+            python3-yaml \
+            libasound2-dev \
+            libjack-jackd2-dev \
+            libusb-1.0-0-dev \
+            libudev-dev \
+            libxkbcommon-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libxrandr-dev \
+            libvulkan1 \
+            libvulkan-dev \
+            libclang-dev
+
+      - name: Cache Rust dependencies and build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tona
+
+      - name: Dry-run crates.io packaging across all 14 crates and Tier-1 publish check
+        if: github.event_name != 'push'
+        run: |
+          python3 -B scripts/verify_release_packages.py --fast
+          for crate in $TIER1_CRATES; do
+            cargo publish -p "$crate" --dry-run -j 4
+          done
+
+      - name: Publish Tiers 1-7 crates in topological order
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          for crate in $CRATE_PUBLISH_ORDER; do
+            VERSION="$(python3 -B -c '
+          import pathlib, sys, tomllib
+          target = sys.argv[1]
+          for mf in sorted(pathlib.Path("crates").glob("*/Cargo.toml")):
+              pkg = tomllib.loads(mf.read_text()).get("package", {})
+              if pkg.get("name") == target:
+                  print(pkg["version"])
+                  raise SystemExit(0)
+          raise SystemExit(f"Missing manifest for {target}")
+          ' "$crate")"
+            if python3 -B -c '
+          import json, sys, urllib.error, urllib.request
+          name, ver = sys.argv[1].lower(), sys.argv[2]
+          prefix = (
+              f"1/{name}" if len(name) == 1 else
+              f"2/{name}" if len(name) == 2 else
+              f"3/{name[0]}/{name}" if len(name) == 3 else
+              f"{name[:2]}/{name[2:4]}/{name}"
+          )
+          req = urllib.request.Request(
+              f"https://index.crates.io/{prefix}",
+              headers={"User-Agent": "tona-release-workflow/1.0"},
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=20) as resp:
+                  lines = resp.read().decode("utf-8").splitlines()
+          except urllib.error.HTTPError as err:
+              if err.code == 404:
+                  raise SystemExit(1)
+              raise
+          published = any(json.loads(line).get("vers") == ver for line in lines if line.strip())
+          raise SystemExit(0 if published else 1)
+          ' "$crate" "$VERSION"; then
+              echo "=== Skipping ${crate}@${VERSION}: already published on crates.io ==="
+              continue
+            fi
+            echo "=== Publishing ${crate}@${VERSION} to crates.io ==="
+            cargo publish -p "$crate" -j 4
+          done
+
+  github-release:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs:
+      - build-web-bundles
+      - publish-npm
+      - publish-crates
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release distribution archives
+        uses: actions/download-artifact@v4
+        with:
+          name: tona-release-dist
+          path: release-dist
+
+      - name: Verify SHA-256 checksums before publishing release
+        working-directory: release-dist
+        run: sha256sum -c SHA256SUMS.txt
+
+      - name: Publish GitHub Release with web bundles
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-dist/tona-web-synth.tar.gz
+            release-dist/tona-web.tar.gz
+            release-dist/tonband-wasm-sdk.tar.gz
+            release-dist/SHA256SUMS.txt

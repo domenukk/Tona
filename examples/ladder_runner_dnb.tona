@@ -1,0 +1,777 @@
+// Ladder Runner — Cinematic Liquid & Dancefloor Drum & Bass, 174 BPM, F minor
+// Soaring halftime anthem synth lead floating over ghost-snare two-step & chopped Amen breaks,
+// gliding Reese basslines, dynamic call-and-response arpeggio weaves, and neuro growl switchups.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 174
+root: F1
+scale: #minor
+seed: 174
+
+// ============================================================================
+// 1. SHARED HARMONIC, ANTHEM LEAD, WEAVING ARP, GLIDING REESE & BREAK PATTERNS
+// ============================================================================
+// Open 4-voice liquid DnB chord voicings (>= 3st spacing, zero single-note Eb6 trap or clashes):
+v_fm9 = <Ab3 C4 G4 C5>
+v_db9 = <F3 C4 Eb4 Ab4>
+v_ab9 = <Eb3 C4 G4 Bb4>
+v_eb9 = <G3 Bb3 F4 Bb4>
+v_cm7 = <G3 Bb3 Eb4 G4>
+
+main_loop  = [v_fm9@0.82:2bars v_db9@0.78:2bars v_ab9@0.84:2bars v_eb9@0.8:2bars]
+break_loop = [v_db9@0.76:2bars v_eb9@0.74:2bars v_cm7@0.78:2bars v_fm9@0.82:2bars]
+
+// Soaring halftime Pendulum / Sub Focus lead melody (long singing phrases + legato glides):
+lead_anthem_a = [ C5@0.86 ~ ~        F5@0.96   ~                ~ ~        Eb5@0.84  C5@0.9   ~ ~        _         _ _ _ _
+                | _       _ Ab4@0.78 Bb4@0.82  C5@0.9->Eb5@0.92 ~ C5@0.84  _         Ab4@0.82 ~ ~        _         _ _ _ _
+                | C5@0.86 ~ Db5@0.94 ~         ~                ~ F5@0.96  ~         Eb5@0.88 ~ Db5@0.84 C5@0.82   ~ _ _ _
+                | _       _ Ab4@0.78 C5@0.84   Db5@0.9->F5@0.94 ~ Eb5@0.86 _         C5@0.84  ~ ~        _         _ _ _ _
+                | Eb5@0.9 ~ ~        Ab5@0.98  ~                ~ ~        G5@0.88   Eb5@0.92 ~ C5@0.84  ~         _ _ _ _
+                | _       _ C5@0.8   Eb5@0.86  F5@0.92->G5@0.94 ~ Eb5@0.86 _         C5@0.82  ~ ~        _         _ _ _ _
+                | F5@0.92 ~ G5@0.96  ~         ~                ~ Bb5@1    ~         G5@0.92  ~ F5@0.86  Eb5@0.84  ~ _ _ _
+                | G5@0.92 ~ F5@0.86  Eb5@0.84  F5@0.9->G5@0.94  ~ Eb5@0.86 _         F5@0.92  ~ ~        _         _ _ _ _ ]
+
+lead_anthem_b = [ F5@0.94  ~        ~        Ab5@1    ~                  ~ G5@0.9   F5@0.88   Eb5@0.92->F5@0.94 ~ C5@0.86  _         _ _ _ _
+                | _        C5@0.8   F5@0.88  G5@0.86  Ab5@0.96           ~ G5@0.88  F5@0.86   Eb5@0.88          ~ C5@0.82  ~         _ _ _ _
+                | F5@0.92  ~        Db5@0.88 F5@0.94  Ab5@0.98           ~ ~        G5@0.88   F5@0.92           ~ Eb5@0.84 Db5@0.86  ~ _ _ _
+                | _        Db5@0.82 F5@0.88  G5@0.86  Ab5@0.96->Bb5@0.98 ~ Ab5@0.9  _         F5@0.88           ~ ~        _         _ _ _ _
+                | Eb5@0.92 ~        Ab5@0.98 ~        C6@1               ~ Bb5@0.92 Ab5@0.88  G5@0.92           ~ Eb5@0.86 ~         _ _ _ _
+                | _        Eb5@0.82 G5@0.88  Ab5@0.9  Bb5@0.96           ~ Ab5@0.88 G5@0.84   Eb5@0.86          ~ ~        _         _ _ _ _
+                | G5@0.94  ~        Bb5@1    ~        ~                  ~ Ab5@0.9  G5@0.88   F5@0.92           ~ Eb5@0.86 Bb4@0.82  ~ _ _ _
+                | Eb5@0.9  _        F5@0.88  G5@0.94  Bb5@0.98           ~ G5@0.9   F5@0.88   F5@0.96           ~ ~        _         _ _ _ _ ]
+
+lead_break = [ F5@0.78  ~ ~        Eb5@0.72  Db5@0.82 ~ Ab4@0.74 ~         C5@0.8   ~ ~        ~  ~        _ _ _
+             | _        _ _        _         _        _ Ab4@0.68 C5@0.74   Eb5@0.82 ~ Db5@0.76 ~  C5@0.74  ~ _ _
+             | Eb5@0.78 ~ ~        F5@0.76   G5@0.84  ~ Eb5@0.76 ~         Bb4@0.76 ~ ~        ~  ~        _ _ _
+             | _        _ _        _         _        _ Bb4@0.7  Eb5@0.76  G5@0.84  ~ F5@0.78  ~  Eb5@0.76 ~ _ _
+             | G5@0.82  ~ ~        F5@0.76   Eb5@0.84 ~ C5@0.76  ~         Bb4@0.78 ~ G4@0.72  ~  ~        _ _ _
+             | _        _ G4@0.7   Bb4@0.74  C5@0.8   ~ Eb5@0.84 ~         D5@0.78  ~ Bb4@0.74 ~  G4@0.72  ~ _ _
+             | C5@0.8   ~ ~        F5@0.86   ~        ~ Eb5@0.78 C5@0.8    Ab4@0.78 ~ F4@0.74  ~  ~        _ _ _
+             | _        _ Ab4@0.74 C5@0.8    F5@0.88  ~ G5@0.9   ~         Ab5@0.92 ~ ~        _  _        _ _ _ ]
+
+// Dynamic arpeggio weave: leaves negative space on lead downbeats & sparkles into phrase answers!
+arp_intro = [ F3@0.84  C4@0.68  F4@0.8   Ab4@0.74  _       _        Eb4@0.68 C4@0.62   F3@0.8   C4@0.66  G4@0.78  Ab4@0.84  ~ _ _ _
+            | _        _        C4@0.66  F4@0.74   G4@0.8  Ab4@0.84 G4@0.72  F4@0.68   C4@0.74  _        Ab3@0.66 _         _ _ _ _
+            | Db3@0.84 Ab3@0.68 Db4@0.8  F4@0.74   _       _        Eb4@0.68 C4@0.62   Db3@0.8  Ab3@0.66 Eb4@0.78 F4@0.84   ~ _ _ _
+            | _        _        Ab3@0.66 Db4@0.74  Eb4@0.8 F4@0.84  Eb4@0.72 C4@0.68   Ab3@0.74 _        F3@0.64  _         _ _ _ _
+            | Ab2@0.84 Eb3@0.68 Ab3@0.8  C4@0.74   _       _        Bb3@0.68 Ab3@0.62  Ab2@0.8  Eb3@0.66 Bb3@0.78 C4@0.84   ~ _ _ _
+            | _        _        Eb3@0.66 Ab3@0.74  Bb3@0.8 C4@0.84  Bb3@0.72 Ab3@0.68  Eb3@0.74 _        C3@0.64  _         _ _ _ _
+            | Eb3@0.84 Bb3@0.68 Eb4@0.8  G4@0.74   _       _        F4@0.68  Eb4@0.62  Eb3@0.8  Bb3@0.66 F4@0.78  G4@0.84   ~ _ _ _
+            | _        _        Bb3@0.68 Eb4@0.76  F4@0.82 G4@0.88  Bb4@0.84 G4@0.76   F4@0.78  Eb4@0.72 Bb3@0.68 _         _ _ _ _ ]
+
+arp_weave = [ _       _        _        _         _      _       C4@0.68  F4@0.76   Ab4@0.84 G4@0.74  F4@0.78  C4@0.7    F4@0.82  G4@0.76  Ab4@0.86 C5@0.88
+            | F4@0.82 C4@0.68  Ab3@0.72 C4@0.68   _      _       _        _         _        _        F4@0.76  G4@0.78   Ab4@0.86 G4@0.76  F4@0.72  C4@0.68
+            | _       _        _        _         _      _       Ab3@0.68 Db4@0.76  F4@0.84  Eb4@0.74 Db4@0.78 Ab3@0.7   Db4@0.82 Eb4@0.76 F4@0.86  Ab4@0.88
+            | F4@0.82 Db4@0.68 Ab3@0.72 Db4@0.68  _      _       _        _         _        _        Db4@0.76 Eb4@0.78  F4@0.86  Eb4@0.76 C4@0.72  Ab3@0.68
+            | _       _        _        _         _      _       Eb3@0.68 Ab3@0.76  C4@0.84  Bb3@0.74 Ab3@0.78 Eb3@0.7   Ab3@0.82 Bb3@0.76 C4@0.86  Eb4@0.88
+            | C4@0.82 Ab3@0.68 Eb3@0.72 Ab3@0.68  _      _       _        _         _        _        Ab3@0.76 Bb3@0.78  C4@0.86  Bb3@0.76 Ab3@0.72 Eb3@0.68
+            | _       _        _        _         _      _       Bb3@0.68 Eb4@0.76  G4@0.84  F4@0.74  Eb4@0.78 Bb3@0.7   Eb4@0.82 F4@0.76  G4@0.86  Bb4@0.9
+            | G4@0.84 Eb4@0.7  Bb3@0.74 Eb4@0.72  F4@0.8 G4@0.86 Bb4@0.9  G4@0.78   F4@0.82  Eb4@0.74 Bb3@0.7  _         _        _        _        _        ]
+
+arp_counter = [ _ _ _ _  _ _ _ _  _ _ C5@0.78 F5@0.84  G5@0.88 Ab5@0.92 G5@0.82 C5@0.76
+              | _:1bar
+              | _ _ _ _  _ _ _ _  _ _ Ab4@0.78 Db5@0.84  Eb5@0.88 F5@0.92 Eb5@0.82 Ab4@0.76
+              | _:1bar
+              | _ _ _ _  _ _ _ _  _ _ Eb5@0.78 Ab5@0.84  Bb5@0.88 C6@0.92 Bb5@0.82 Eb5@0.76
+              | _:1bar
+              | _ _ _ _  _ _ _ _  _ _ Bb4@0.78 Eb5@0.84  F5@0.88 G5@0.92 F5@0.82 Bb4@0.76
+              | _ _ Bb4@0.76 Eb5@0.82  F5@0.86 G5@0.9 Bb5@0.94 G5@0.84  F5@0.86 ~ _ _  _ _ _ _ ]
+
+sub_line = [ F1@0.94  ~ ~       ~  ~       ~ _        F1@0.72   _                 _ F1@0.88  ~  ~                 _ C2@0.8  _
+           | F1@0.92  ~ ~       ~  ~       _ Eb1@0.76 _         Ab1@0.88          ~ ~        _  G1@0.84->C1@0.8   ~ ~       _
+           | Db1@0.94 ~ ~       ~  ~       ~ _        Db1@0.72  _                 _ Db1@0.88 ~  ~                 _ Ab1@0.8 _
+           | Db1@0.92 ~ ~       ~  ~       _ C1@0.76  _         F1@0.88           ~ Ab1@0.84 _  G1@0.82->Eb1@0.8  ~ ~       _
+           | Ab1@0.94 ~ ~       ~  ~       ~ _        Ab1@0.72  _                 _ Ab1@0.88 ~  ~                 _ Eb1@0.8 _
+           | Ab1@0.92 ~ ~       ~  ~       _ G1@0.76  _         C2@0.88           ~ Bb1@0.84 _  Ab1@0.82->F1@0.78 ~ ~       _
+           | Eb1@0.94 ~ ~       ~  ~       ~ _        Eb1@0.72  _                 _ Eb1@0.88 ~  ~                 _ Bb1@0.8 _
+           | Eb1@0.92 ~ G1@0.86 ~  Bb1@0.9 ~ ~        _         C2@0.92->Bb1@0.86 ~ G1@0.82  _  Eb1@0.8->C1@0.84  ~ ~       _ ]
+
+// Gliding neuro/liquid Reese bassline with expressive DnB portamento slides:
+reese_line = [ F2@0.92  ~ ~       _  _        _                  C2@0.76->F2@0.86   ~  ~                 ~ _       _  _                C3@0.82->G2@0.78  ~ _
+             | F2@0.9   ~ ~       _  _        Eb2@0.76->Ab2@0.88 ~                  ~  G2@0.84           ~ ~       _  G2@0.8->C2@0.82  ~                 ~ _
+             | Db2@0.92 ~ ~       _  _        _                  Ab1@0.76->Db2@0.86 ~  ~                 ~ _       _  _                Ab2@0.82->F2@0.78 ~ _
+             | Db2@0.9  ~ ~       _  _        C2@0.76->F2@0.88   ~                  ~  Ab2@0.86          ~ ~       _  G2@0.82->Eb2@0.8 ~                 ~ _
+             | Ab1@0.92 ~ ~       _  _        _                  Eb2@0.78->Ab2@0.88 ~  ~                 ~ _       _  _                G2@0.82->Eb2@0.78 ~ _
+             | Ab1@0.9  ~ ~       _  _        G1@0.76->C2@0.88   ~                  ~  Bb1@0.84          ~ ~       _  Ab1@0.82->F2@0.8 ~                 ~ _
+             | Eb2@0.92 ~ ~       _  _        _                  Bb1@0.78->Eb2@0.88 ~  ~                 ~ _       _  _                F2@0.82->G2@0.86  ~ _
+             | Eb2@0.9  ~ G2@0.86 ~  Bb2@0.92 ~                  ~                  _  C3@0.94->Bb2@0.88 ~ G2@0.84 _  F2@0.82->C2@0.86 ~                 ~ _ ]
+
+// Two-step 174 BPM breakbeat with ghost-snare shuffles & bar-4 turnaround fills:
+kick_two_step = [ X@0.98 _ _ _       _ _ _      _  _ _      X@0.94 _       _ _      _      _
+                | X@0.96 _ _ _       _ _ o@0.42 _  _ _      X@0.94 _       _ _      x@0.68 _
+                | X@0.98 _ _ _       _ _ _      _  _ _      X@0.94 _       _ o@0.44 _      _
+                | X@0.96 _ _ x@0.68  _ _ _      _  _ x@0.76 _      X@0.92  _ _      x@0.72 _ ]
+
+snare_two_step = [ _ _ _ _       X@0.96 _ _     o@0.32  _ o@0.36 _      _  X@0.98 _      _      _
+                 | _ _ _ o@0.3   X@0.96 _ _     o@0.34  _ o@0.38 _      _  X@0.98 _      o@0.36 _
+                 | _ _ _ _       X@0.96 _ _     o@0.32  _ o@0.36 _      _  X@0.98 _      _      o@0.34
+                 | _ _ _ o@0.34  X@0.96 _ o@0.4 _       _ o@0.42 x@0.68 _  X@1    o@0.48 x@0.78 o@0.46 ]
+
+hats_roll = [ x@0.72 o@0.38 x@0.66 o@0.4  x@0.7 o@0.36 x@0.68 o@0.42  x@0.72 o@0.38 x@0.66 o@0.4  x@0.7 o@0.38 x@0.68 o@0.44
+            | x@0.72 o@0.38 x@0.66 o@0.4  x@0.7 o@0.36 x@0.68 o@0.42  x@0.72 o@0.38 x@0.68 o@0.42  x@0.74 o@0.42 [x@0.72 o@0.46] x@0.76 ]
+
+amen_straight = [ 0:1@0.92 1@0.68  2@0.76  3@0.64   4@0.94  5@0.68  6@0.76  7@0.68   8@0.84  9@0.66  10@0.9 11@0.68  12@0.94 13@0.68 14@0.76 15@0.66
+                | 16@0.92  17@0.68 18@0.76 19@0.64  20@0.94 21@0.68 22@0.76 23@0.68  24@0.84 25@0.66 26@0.9 27@0.68  28@0.94 29@0.72 30@0.8  31@0.72 ]
+
+amen_chopped = [ 0:1@0.94 1@0.68  2@0.76  3@0.64   4@0.96  5@0.68  6@0.76 7@0.72  1@0.86  2@0.68 10@0.92 11@0.68  12@0.96 13@0.72 14@0.8  15@0.7
+               | 16@0.94  17@0.68 18@0.76 19@0.64  20@0.96 21@0.68 6@0.82 7@0.72  24@0.88 25@0.7 12@0.94 13@0.74  28@0.98 29@0.78 30@0.88 31@0.82 ]
+
+// ============================================================================
+// 2. DRUMS, BREAKBEATS, REESE BASS, SOARING LEAD & MIX BUSES (EXACTLY 19 TRACKS)
+// ============================================================================
+kick = Drum(
+    #kick,
+    pitch: 0.23,
+    punch: 0.88,
+    decay: 235ms,
+    tone: 0.48,
+    gain: 0.8db,
+    analog_drift: 0.14,
+)
+    .eq(
+        low: 2.4db,
+        low_freq: 62hz,
+        mid: -5db,
+        mid_freq: 245hz,
+        high: 0.6db,
+        high_freq: 3.4khz,
+    )
+snare = Drum(
+    #snare,
+    pitch: 0.44,
+    snap: 0.36,
+    tone: 0.56,
+    punch: 0.9,
+    decay: 170ms,
+    gain: 0.6db,
+    analog_drift: 0.14,
+)
+    .reverb(room: 0.42, damp: 0.44, mix: 0.14)
+    .eq(
+        low: 2.2db,
+        low_freq: 198hz,
+        mid: -3.8db,
+        mid_freq: 310hz,
+        peak2_gain: -1db,
+        peak2_freq: 2.7khz,
+        high: 1.4db,
+        high_freq: 6.5khz,
+    )
+snare_roll = Drum(
+    #snare,
+    pitch: 0.48,
+    snap: 0.34,
+    tone: 0.54,
+    decay: 100ms,
+    gain: -3.6db,
+    analog_drift: 0.14,
+)
+    .hpf(185hz)
+    .lpf(11khz)
+hats = Drum(
+    #hat_closed,
+    decay: 40ms,
+    brightness: 10.2khz,
+    tone: 0.58,
+    gain: -6.8db,
+    analog_drift: 0.14,
+)
+    .hpf(3.4khz)
+    .lpf(12.8khz)
+    .imager(width: 1.14, haas_ms: 0ms)
+hat_open = Drum(
+    #hat_open,
+    decay: 190ms,
+    brightness: 9.8khz,
+    tone: 0.56,
+    gain: -7.4db,
+    analog_drift: 0.14,
+)
+    .hpf(3.2khz)
+    .lpf(12.8khz)
+ride = Drum(
+    #ride,
+    decay: 440ms,
+    brightness: 9.4khz,
+    tone: 0.54,
+    gain: -8.2db,
+    analog_drift: 0.14,
+)
+    .hpf(3khz)
+    .lpf(12khz)
+    .imager(width: 1.16, haas_ms: 0ms)
+amen = Sample(
+    "breaks/amen.wav",
+    attack: 6ms,
+    decay: 95ms,
+    sustain: 0.35,
+    release: 25ms,
+    gain: -4.8db,
+)
+    .slice(32, choke: true)
+    .hpf(210hz)
+    .eq(
+        mid: -3.8db,
+        mid_freq: 320hz,
+        peak2_gain: -1db,
+        peak2_freq: 2.75khz,
+        high: 1.2db,
+        high_freq: 7khz,
+    )
+    .imager(width: 1.12, haas_ms: 0ms)
+    .lpf(11.8khz)
+    .compress(
+        ratio: 3,
+        thresh: -18db,
+        attack: 4ms,
+        release: 55ms,
+        makeup: 0.6db,
+    )
+crash = Drum(
+    #crash,
+    decay: 1.5s,
+    gain: -9.5db,
+    analog_drift: 0.14,
+)
+    .hpf(1.8khz)
+    .lpf(11.5khz)
+
+sub = SubBass(voices: 2, cutoff: 260hz, gain: -5.8db)
+    .lpf(205hz)
+    .mono_maker(130hz)
+reese = PolySynth(
+    voices: 16,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.42,
+    detune: 0.2,
+    unison: 0.72,
+    spread: 0.56,
+    filter_type: #ladder24,
+    cutoff: 2.1khz,
+    res: 0.22,
+    filter_env_amount: 11,
+    lfo_rate: 0.45hz,
+    lfo_depth: 0.2,
+    glide: 42ms,
+    attack: 8ms,
+    decay: 280ms,
+    sustain: 0.82,
+    release: 90ms,
+    gain: -3.2db,
+    slop: 0.18,
+)
+    .hpf(110hz)
+    .lpf(2.8khz)
+    .eq(
+        low: 0.8db,
+        low_freq: 145hz,
+        mid: -4.6db,
+        mid_freq: 290hz,
+        high: 2.2db,
+        high_freq: 1.5khz,
+    )
+    .chorus(rate: 0.4hz, depth: 0.3, mix: 0.22)
+    .imager(width: 1.24, haas_ms: 0ms)
+growl = Fm(
+    voices: 6,
+    algo: 2,
+    op1_ratio: 1,
+    op2_ratio: 2,
+    op3_ratio: 3,
+    fm_depth: 0.34,
+    feedback: 0.06,
+    cutoff: 2.2khz,
+    res: 0.26,
+    glide: 28ms,
+    attack: 12ms,
+    decay: 220ms,
+    sustain: 0.65,
+    release: 90ms,
+    gain: -4.4db,
+)
+    .formant(vowel: 0.44, res: 0.32)
+    .hpf(155hz)
+    .lpf(2.6khz)
+    .eq(
+        mid: -4.2db,
+        mid_freq: 280hz,
+        high: 1.8db,
+        high_freq: 1.45khz,
+    )
+    .compress(
+        ratio: 3,
+        thresh: -18db,
+        attack: 4ms,
+        release: 60ms,
+        makeup: 0.8db,
+    )
+arp = PolySynth(
+    voices: 16,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.38,
+    detune: 0.14,
+    unison: 0.58,
+    spread: 0.46,
+    filter_type: #ladder24,
+    cutoff: 2.35khz,
+    res: 0.18,
+    filter_env_amount: 12,
+    filter_attack: 6ms,
+    filter_decay: 110ms,
+    filter_sustain: 0.32,
+    attack: 6ms,
+    decay: 135ms,
+    sustain: 0.32,
+    release: 75ms,
+    vel_to_cutoff: 7,
+    gain: -6.2db,
+    slop: 0.18,
+)
+    .hpf(220hz)
+    .lpf(5.4khz)
+    .eq(
+        mid: -4.6db,
+        mid_freq: 270hz,
+        peak2_gain: -1.8db,
+        peak2_freq: 2.7khz,
+        high: 2.4db,
+        high_freq: 3.4khz,
+    )
+    .chorus(rate: 0.44hz, depth: 0.26, mix: 0.2)
+    .ping_pong(time: 3/16, feedback: 0.22, mix: 0.16)
+    .imager(width: 1.18, haas_ms: 0ms)
+    .reverb(room: 0.58, damp: 0.36, mix: 0.2)
+arp_high = PolySynth(
+    voices: 16,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.36,
+    detune: 0.12,
+    unison: 0.48,
+    spread: 0.48,
+    filter_type: #ladder24,
+    cutoff: 2.7khz,
+    res: 0.16,
+    filter_env_amount: 11,
+    filter_attack: 6ms,
+    filter_decay: 100ms,
+    filter_sustain: 0.28,
+    attack: 6ms,
+    decay: 120ms,
+    sustain: 0.28,
+    release: 70ms,
+    gain: -7.8db,
+    slop: 0.18,
+)
+    .hpf(360hz)
+    .lpf(5.6khz)
+    .eq(peak2_gain: -1db, peak2_freq: 2.75khz)
+    .chorus(rate: 0.46hz, depth: 0.24, mix: 0.2)
+    .imager(width: 1.18, haas_ms: 0ms)
+    .reverb(room: 0.6, damp: 0.36, mix: 0.22)
+pad = PolySynth(
+    voices: 24,
+    waveform: #pad,
+    waveform_secondary: #strings,
+    osc_mix: 0.38,
+    unison: 0.54,
+    detune: 0.12,
+    spread: 0.48,
+    attack: 260ms,
+    decay: 750ms,
+    sustain: 0.8,
+    release: 680ms,
+    cutoff: 3.8khz,
+    gain: -6db,
+    slop: 0.18,
+)
+    .hpf(240hz)
+    .eq(
+        mid: -4.6db,
+        mid_freq: 280hz,
+        high: 3.2db,
+        high_freq: 3.6khz,
+    )
+    .chorus(rate: 0.34hz, depth: 0.26, mix: 0.22)
+    .imager(width: 1.18, haas_ms: 0ms)
+    .reverb(room: 0.68, damp: 0.34, mix: 0.26)
+lead = PolySynth(
+    voices: 16,
+    waveform: #supersaw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.34,
+    unison: 0.78,
+    osc_detune: 0.16,
+    spread: 0.48,
+    filter_type: #ladder24,
+    cutoff: 4.8khz,
+    res: 0.14,
+    filter_env_amount: 12,
+    filter_attack: 8ms,
+    filter_decay: 320ms,
+    filter_sustain: 0.62,
+    attack: 8ms,
+    decay: 380ms,
+    sustain: 0.78,
+    release: 175ms,
+    glide: 32ms,
+    vibrato_rate: 5.2hz,
+    vibrato_depth: 0.05,
+    vibrato_delay: 220ms,
+    gain: -1.6db,
+    slop: 0.18,
+)
+    .hpf(230hz)
+    .eq(
+        mid: -3.4db,
+        mid_freq: 330hz,
+        peak2_gain: -1db,
+        peak2_freq: 2.8khz,
+        high: 2.6db,
+        high_freq: 6.8khz,
+    )
+    .chorus(rate: 0.46hz, depth: 0.26, mix: 0.24)
+    .ping_pong(time: 3/16, feedback: 0.22, mix: 0.18)
+    .imager(width: 1.22, haas_ms: 0ms)
+    .reverb(room: 0.64, damp: 0.34, mix: 0.22)
+    .lpf(11.2khz)
+riser = Noise(
+    #pink,
+    attack: 1.8s,
+    release: 250ms,
+    gain: -20db,
+)
+    .hpf(750hz)
+    .lpf(4.2khz)
+
+drums = Bus(
+    kick,
+    snare,
+    snare_roll,
+    hats,
+    hat_open,
+    ride,
+    amen,
+    crash,
+)
+    .eq(
+        low: 0.6db,
+        low_freq: 62hz,
+        mid: -3.8db,
+        mid_freq: 260hz,
+        peak2_gain: -1db,
+        peak2_freq: 2.75khz,
+        high: 1.4db,
+        high_freq: 8khz,
+    )
+    .compress(
+        ratio: 3,
+        thresh: -18db,
+        attack: 4ms,
+        release: 50ms,
+        makeup: 1db,
+    )
+    .tape(drive: 2, tone: 11.8khz, mix: 0.55)
+music = Bus(
+    reese,
+    growl,
+    arp,
+    arp_high,
+    pad,
+    riser,
+)
+    .hpf(115hz)
+    .eq(
+        mid: -4.2db,
+        mid_freq: 280hz,
+        peak2_gain: 2db,
+        peak2_freq: 1.85khz,
+        high: 2.6db,
+        high_freq: 6.5khz,
+    )
+    .compress(
+        ratio: 2.8,
+        thresh: -19db,
+        attack: 4.5ms,
+        release: 55ms,
+        makeup: 4.4db,
+    )
+    .imager(width: 1.2, haas_ms: 0ms, freq_width: 0.38)
+    .tape(drive: 2, tone: 11.5khz, mix: 0.56)
+main = Bus(
+    sub,
+    drums,
+    music,
+    lead,
+)
+    .hpf(28hz)
+    .eq(
+        mid: -2.8db,
+        mid_freq: 310hz,
+        peak2_gain: -1db,
+        peak2_freq: 2.8khz,
+        high: 4.2db,
+        high_freq: 5.8khz,
+    )
+    .imager(width: 1.14, haas_ms: 0ms, freq_width: 0.36)
+    .mono_maker(130hz)
+    .multiband(
+        crossover1: 220hz,
+        crossover2: 2.3khz,
+        l_thresh: -16db,
+        l_ratio: 2.8,
+        l_attack: 5ms,
+        l_release: 65ms,
+        l_makeup: 1db,
+        m_thresh: -18db,
+        m_ratio: 3.6,
+        m_attack: 1ms,
+        m_release: 45ms,
+        m_makeup: 2.6db,
+        h_thresh: -23db,
+        h_ratio: 4.4,
+        h_attack: 0.3ms,
+        h_release: 32ms,
+        h_makeup: 2.8db,
+        lookahead: 3.5ms,
+    )
+    .compress(
+        ratio: 2.4,
+        thresh: -17db,
+        attack: 6ms,
+        release: 55ms,
+        makeup: 1.8db,
+    )
+    .lpf(15khz)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+kick.duck(
+    sub,
+    reese,
+    growl,
+    pad,
+    amount: 0.45,
+    release: 70ms,
+)
+kick.duck(
+    arp,
+    arp_high,
+    amount: 0.3,
+    release: 55ms,
+)
+kick.duck(lead, amount: 0.18, release: 55ms)
+lead.duck(
+    arp,
+    pad,
+    amount: 0.22,
+    release: 75ms,
+)
+
+// ============================================================================
+// 3. ARRANGEMENT (128 Bars = 512 Beats @ 174 BPM — 7 Sections)
+// ============================================================================
+#intro 16bars {
+    arp.cutoff 620hz -> 1.75khz over 16bars
+    lead.cutoff 1.8khz -> 3.6khz over 16bars
+    pad [main_loop]@0.82
+    arp [arp_intro]@0.8
+    sub [F1@0.72:2bars Db1@0.68:2bars Ab1@0.74:2bars Eb1@0.7:2bars]
+    at(8bars, dur: 8bars) {
+        hats [_ _ o _  _ _ x _  _ _ o _  _ _ x o]
+        amen [amen_straight]@0.64
+        lead [lead_break]@0.78
+    }
+}
+
+#build 8bars {
+    arp.cutoff 1.4khz -> 2.4khz over 8bars
+    lead.cutoff 2.8khz -> 4.8khz over 7.5bars
+    riser.cutoff 800hz -> 5.8khz over 8bars
+    pad        [main_loop]@0.82
+    arp        [arp_weave]@0.84
+    lead       [lead_anthem_a]@0.84
+    kick       [ x _ _ _  _ _ _ _  x _ _ _  _ _ _ _
+               | x _ _ _  _ _ _ _  x _ _ _  _ _ _ _
+               | x _ _ _  x _ _ _  x _ _ _  x _ _ _
+               | x _ _ _  x _ _ _  x _ _ _  x _ _ _
+               | X _ x _  X _ x _  X _ x _  X _ x _
+               | X _ x _  X _ x _  X _ x _  X _ x _
+               | X _ X _  X _ X _  X _ X _  X _ X _
+               | X _ _ _  X _ _ _  _ _ _ _  _ _ _ _ ]@0.84
+    hats       [x o x o  x o x o  x o x o  x o x o]@0.72
+    amen       [amen_straight]@0.7
+    snare_roll [ _ _ _ _  x _ _ _  _ _ _ _  x _ _ _
+               | _ _ _ _  x _ _ _  _ _ _ _  x _ _ _
+               | x _ _ _  x _ _ _  x _ _ _  x _ _ _
+               | x _ _ _  x _ _ _  x _ _ _  x _ _ _
+               | x _ x _  x _ x _  x _ x _  x _ x _
+               | x _ x _  x _ x _  x _ x _  x _ x _
+               | x X x X  x X x X  x X x X  x X x X
+               | [X X] [X X] [X X] [X X]  [X X] [X X] [X X] [X X]  _ _ _ _  _ _ _ _ ]
+    snare_roll.vel(0.38 -> 0.94)
+    riser      [_:4bars C5@0.75:4bars]
+    last(2beats) {
+        pad   [_:8]
+        arp   [_:8]
+        lead  [_:8]
+        kick  [_:8]
+        hats  [_:8]
+        amen  [_:8]
+        riser [_:8]
+    }
+}
+
+#drop 32bars {
+    arp.cutoff 1.7khz -> 2.55khz over 16bars -> 1.8khz over 16bars
+    lead.cutoff = 4.8khz
+    kick     [kick_two_step]
+    snare    [snare_two_step]
+    hats     [hats_roll]
+    hats.humanize(timing: 4ms, velocity: 0.06)
+    hat_open [_ _ _ _  _ _ _ _  _ _ _ _  _ _ x _]
+    amen     [amen_straight]
+    sub      [sub_line]
+    reese    [reese_line]
+    pad      [main_loop]@0.72
+    arp      [arp_weave]@0.82
+    lead     [lead_anthem_a]
+    crash    [ X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
+             | _:7bars ]
+
+    at(16bars, dur: 16bars) {
+        hats     [_:16]
+        ride     [x _ o _  x _ o _  x _ o _  x _ o _]
+        amen     [amen_chopped]
+        lead     [lead_anthem_b]
+        arp_high [arp_counter]
+    }
+    every(8bars) {
+        last(1beat) {
+            snare      [_:4]
+            snare_roll [o@0.52 x@0.74 X@0.9 X@0.98]
+        }
+    }
+}
+
+#breakdown 16bars {
+    pad.gain = -11db
+    arp.gain = -6.8db
+    sub.gain = -11db
+    lead.gain = -4.2db
+    lead.cutoff 2.4khz -> 3.8khz over 16bars
+    pad  [break_loop]@0.58
+    lead [lead_break]@0.82
+    sub  [Db1@0.5:2bars Eb1@0.48:2bars C1@0.52:2bars F1@0.54:2bars]
+    at(8bars, dur: 8bars) {
+        arp.cutoff 1.1khz -> 2khz over 8bars
+        arp   [arp_intro]@0.76
+        kick  [x _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]@0.5
+        snare [_ _ _ _  _ _ _ _  x _ _ _  _ _ _ _]@0.46
+        hats  [_ _ o _  _ _ x _  _ _ o _  _ _ x _]@0.4
+    }
+}
+
+#build2 8bars {
+    pad.gain = -6db
+    arp.gain = -6.2db
+    sub.gain = -5.8db
+    lead.gain = -1.6db
+    arp.cutoff 1.35khz -> 2.45khz over 8bars
+    lead.cutoff 3.2khz -> 5khz over 7.5bars
+    riser.cutoff 750hz -> 6khz over 8bars
+    pad        [main_loop]@0.82
+    arp        [arp_weave]@0.86
+    lead       [lead_anthem_b]@0.88
+    kick       [ X _ _ _  X _ _ _  X _ _ _  X _ _ _
+               | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+               | X _ x _  X _ x _  X _ x _  X _ x _
+               | X _ x _  X _ x _  X _ x _  X _ x _
+               | X _ X _  X _ X _  X _ X _  X _ X _
+               | X _ X _  X _ X _  X _ X _  X _ X _
+               | X _ X _  X _ X _  X _ X _  X _ X _
+               | X _ _ _  X _ _ _  _ _ _ _  _ _ _ _ ]@0.86
+    amen       [amen_chopped]@0.72
+    snare_roll [ x _ _ _  x _ _ _  x _ _ _  x _ _ _
+               | x _ _ _  x _ _ _  x _ _ _  x _ _ _
+               | x _ x _  x _ x _  x _ x _  x _ x _
+               | x _ x _  x _ x _  x _ x _  x _ x _
+               | x X x X  x X x X  x X x X  x X x X
+               | x X x X  x X x X  x X x X  x X x X
+               | [x X] [x X] [x X] [x X]  [X X] [X X] [X X] [X X]  [X X] [X X] [X X] [X X]  [X X] [X X] [X X] [X X]
+               | [X X] [X X] [X X] [X X]  [X X] [X X] [X X] [X X]  _ _ _ _  _ _ _ _ ]
+    snare_roll.vel(0.38 -> 0.92)
+    riser      [_:4bars C5@0.65:4bars]
+    at(4bars, dur: 4bars) {
+        arp_high [arp_counter]
+    }
+    last(2beats) {
+        pad      [_:8]
+        arp      [_:8]
+        arp_high [_:8]
+        lead     [_:8]
+        kick     [_:8]
+        amen     [_:8]
+        riser    [_:8]
+    }
+}
+
+#drop2 32bars < #drop {
+    lead.cutoff = 5.2khz
+    ride     [x _ o _  x _ o _  x _ o _  x _ o _]
+    amen     [amen_chopped]
+    lead     [lead_anthem_b]
+    arp_high [arp_counter]
+    growl    [ _:1bar
+             | _ _ _ _  _ _ _ _  _ _ F2@0.9->Ab2@0.92 _  G2@0.88 C2@0.86 _ _
+             | _:1bar
+             | _ _ _ _  _ _ _ _  _ _ Db2@0.9->F2@0.92 _  Eb2@0.88 C2@0.84 _ _
+             | _:1bar
+             | _ _ _ _  _ _ _ _  _ _ Ab2@0.92->G2@0.88 _  F2@0.86 Eb2@0.84 _ _
+             | _:1bar
+             | _ _ _ _  _ _ Eb2@0.9 G2@0.92  Bb2@0.94 ~ C3@0.96->Bb2@0.88 _  G2@0.88 Eb2@0.84 _ _ ]
+    arp.cutoff 1.8khz -> 2.65khz over 16bars -> 1.7khz over 16bars
+    at(16bars, dur: 2bars) {
+        kick     [X@0.86 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+        snare    [_ _ _ _  _ _ _ _  X@0.84 _ _ _  _ _ _ _]
+        hats     [_:16]
+        amen     [_:16]
+    }
+    at(18bars, dur: 14bars) {
+        lead     [lead_anthem_a]
+        arp_high [arp_counter]
+    }
+}
+
+#outro 16bars {
+    arp.cutoff 2.1khz -> 520hz over 13bars
+    lead.cutoff 3.8khz -> 900hz over 12bars
+    pad.cutoff 2khz -> 480hz over 13bars
+    pad.gain -7.5db -> -60db over 13.5bars
+    arp.gain -5.5db -> -58db over 13bars
+    lead.gain -3.5db -> -60db over 12bars
+    sub.gain -7.5db -> -60db over 13.5bars
+
+    pad [main_loop]@0.68
+    arp [arp_intro]@0.76
+    sub [F1@0.6:2bars Db1@0.56:2bars Ab1@0.58:2bars Eb1@0.54:2bars]
+    at(0bars, dur: 8bars) {
+        kick  [kick_two_step]@0.52
+        snare [snare_two_step]@0.48
+        hats  [hats_roll]@0.44
+        lead  [lead_break]@0.72
+    }
+    at(8bars, dur: 4bars) {
+        kick  [x _ _ _  _ _ _ _  _ _ x _  _ _ _ _]@0.32
+        hats  [_ _ o _  _ _ o _  _ _ o _  _ _ _ _]@0.28
+    }
+    last(2bars) {
+        pad   [_:2bars]
+        arp   [_:2bars]
+        lead  [_:2bars]
+        sub   [_:2bars]
+    }
+}

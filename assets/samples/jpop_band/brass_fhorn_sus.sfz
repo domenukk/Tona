@@ -1,0 +1,11 @@
+// Acoustic French Horn Sustain (VSCO-2-CE, looped)
+// License: CC0-1.0 Public Domain
+
+<region> sample=brass/fh_sus_c1.flac lokey=0 hikey=37 pitch_keycenter=36 tune=11 loop_mode=loop_continuous loop_start=14400 loop_end=55039 ampeg_attack=0.020 ampeg_release=0.12
+<region> sample=brass/fh_sus_ds1.flac lokey=38 hikey=40 pitch_keycenter=39 tune=13 loop_mode=loop_continuous loop_start=14400 loop_end=55039 ampeg_attack=0.020 ampeg_release=0.12
+<region> sample=brass/fh_sus_g1.flac lokey=41 hikey=44 pitch_keycenter=42 tune=-17 loop_mode=loop_continuous loop_start=14400 loop_end=55039 ampeg_attack=0.020 ampeg_release=0.12
+<region> sample=brass/fh_sus_as1.flac lokey=45 hikey=48 pitch_keycenter=46 tune=22 loop_mode=loop_continuous loop_start=14400 loop_end=55039 ampeg_attack=0.020 ampeg_release=0.12
+<region> sample=brass/fh_sus_d2.flac lokey=49 hikey=51 pitch_keycenter=50 tune=10 loop_mode=loop_continuous loop_start=14400 loop_end=55039 ampeg_attack=0.020 ampeg_release=0.12
+<region> sample=brass/fh_sus_f2.flac lokey=52 hikey=55 pitch_keycenter=53 tune=18 loop_mode=loop_continuous loop_start=14400 loop_end=55039 ampeg_attack=0.020 ampeg_release=0.12
+<region> sample=brass/fh_sus_a2.flac lokey=56 hikey=58 pitch_keycenter=57 tune=1 loop_mode=loop_continuous loop_start=14400 loop_end=55039 ampeg_attack=0.020 ampeg_release=0.12
+<region> sample=brass/fh_sus_c3.flac lokey=59 hikey=127 pitch_keycenter=60 tune=8 loop_mode=loop_continuous loop_start=14400 loop_end=55039 ampeg_attack=0.020 ampeg_release=0.12

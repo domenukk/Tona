@@ -1,0 +1,434 @@
+{
+  "globals": {
+    "GlobalSettings": {
+      "bpm": 120.0,
+      "master_volume": 0.8,
+      "time_signature_den": 4,
+      "time_signature_num": 4,
+      "type": "GlobalSettings"
+    }
+  },
+  "macros": {},
+  "nodes": {
+    "1fc0fed7-d88a-599b-8b2d-8269f1652f11": {
+      "position": [
+        910.0,
+        20.0
+      ],
+      "state": {
+        "output_count": 3,
+        "type": "Mult"
+      }
+    },
+    "f0000001-f000-f000-f000-0000f0000001": {
+      "position": [
+        0.0,
+        0.0
+      ],
+      "state": {
+        "active_track_index": 0,
+        "current_pattern_index": 0,
+        "preview_mode": false,
+        "queued_pattern_index": null,
+        "sequencer_data": {
+          "bpm": 120.0,
+          "global_swing": 0.0,
+          "muted_tracks": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "patterns": [
+            [
+              {
+                "automation_lanes": [],
+                "automation_lanes_b": [],
+                "b_variation_active": false,
+                "color": [
+                  80,
+                  50,
+                  20
+                ],
+                "fill_active": false,
+                "fill_automation_lanes": [],
+                "fill_notes": [],
+                "follow_action": "None",
+                "humanize": 0.0,
+                "id": "",
+                "length": 16,
+                "name": "",
+                "notes": [
+                  {
+                    "channel": 0,
+                    "duration": 4,
+                    "note": 60,
+                    "start": 0,
+                    "velocity": 100
+                  },
+                  {
+                    "channel": 0,
+                    "duration": 4,
+                    "note": 64,
+                    "start": 8,
+                    "velocity": 100
+                  },
+                  {
+                    "channel": 0,
+                    "duration": 4,
+                    "note": 67,
+                    "start": 16,
+                    "velocity": 100
+                  },
+                  {
+                    "channel": 0,
+                    "duration": 4,
+                    "note": 72,
+                    "start": 24,
+                    "velocity": 100
+                  }
+                ],
+                "notes_b": [],
+                "offset": 0,
+                "parent_id": null,
+                "playback_direction": "Forward",
+                "quantize_grid": null,
+                "swing": 0.0,
+                "time_division": 1.0,
+                "transpose": 0,
+                "velocity_multiplier": 1.0
+              }
+            ]
+          ],
+          "quantize_grid": "Grid1_16",
+          "quantize_recording": true,
+          "quantize_strength": 1.0,
+          "root_note": 60,
+          "scale": "Chromatic",
+          "scene_a_snapshot": null,
+          "scene_b_snapshot": null,
+          "section_markers": [],
+          "session_snapshots": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "soloed_tracks": [
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            false
+          ],
+          "track_swings": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "volume_tracks": [
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "song_harmony": [],
+        "song_mode": false,
+        "song_position": 0,
+        "song_sequence": [],
+        "swing": 0.0,
+        "type": "Universal Sequencer"
+      }
+    },
+    "f0000002-f000-f000-f000-0000f0000002": {
+      "position": [
+        420.0,
+        0.0
+      ],
+      "state": {
+        "type": "Note to Freq"
+      }
+    },
+    "f0000003-f000-f000-f000-0000f0000003": {
+      "position": [
+        770.0,
+        0.0
+      ],
+      "state": {
+        "type": "Oscillator"
+      }
+    },
+    "f0000004-f000-f000-f000-0000f0000004": {
+      "position": [
+        1120.0,
+        0.0
+      ],
+      "state": {
+        "plugin_format": "CLAP",
+        "plugin_path": null,
+        "plugin_state": null,
+        "type": "CLAP Host"
+      }
+    },
+    "f0000005-f000-f000-f000-0000f0000005": {
+      "position": [
+        600.0,
+        200.0
+      ],
+      "state": {
+        "type": "AudioUnit"
+      }
+    },
+    "f0000006-f000-f000-f000-0000f0000006": {
+      "position": [
+        600.0,
+        400.0
+      ],
+      "state": {
+        "type": "SandboxedVst3"
+      }
+    },
+    "f0000007-f000-f000-f000-0000f0000007": {
+      "position": [
+        1470.0,
+        0.0
+      ],
+      "state": {
+        "gains": [
+          0.22,
+          0.22,
+          0.22,
+          0.25,
+          0.25,
+          0.25,
+          0.25,
+          0.25,
+          0.25,
+          0.25,
+          0.25,
+          0.25,
+          0.25,
+          0.25,
+          0.25,
+          0.25,
+          0.25,
+          0.25
+        ],
+        "master_gain": 0.6,
+        "type": "Mixer"
+      }
+    },
+    "f0000008-f000-f000-f000-0000f0000008": {
+      "position": [
+        2310.0,
+        0.0
+      ],
+      "state": {
+        "gain": 0.55,
+        "pan": 0.0,
+        "type": "Output"
+      }
+    },
+    "f0000009-f000-f000-f000-0000f0000009": {
+      "position": [
+        1890.0,
+        0.0
+      ],
+      "state": {
+        "type": "Visualizer"
+      }
+    }
+  },
+  "view": {
+    "scale": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "translation": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "wires": [
+    {
+      "color": {
+        "alpha": 1.0,
+        "blue": 1.0,
+        "green": 0.0,
+        "red": 1.0
+      },
+      "dest_node": "f0000002-f000-f000-f000-0000f0000002",
+      "dest_port": "in",
+      "source_node": "f0000001-f000-f000-f000-0000f0000001",
+      "source_port": "midi_out_0"
+    },
+    {
+      "color": {
+        "alpha": 1.0,
+        "blue": 1.0,
+        "green": 1.0,
+        "red": 1.0
+      },
+      "dest_node": "f0000003-f000-f000-f000-0000f0000003",
+      "dest_port": "freq",
+      "source_node": "f0000002-f000-f000-f000-0000f0000002",
+      "source_port": "out"
+    },
+    {
+      "color": {
+        "alpha": 1.0,
+        "blue": 1.0,
+        "green": 1.0,
+        "red": 1.0
+      },
+      "dest_node": "f0000004-f000-f000-f000-0000f0000004",
+      "dest_port": "audio_in",
+      "source_node": "1fc0fed7-d88a-599b-8b2d-8269f1652f11",
+      "source_port": "out0"
+    },
+    {
+      "color": {
+        "alpha": 1.0,
+        "blue": 1.0,
+        "green": 1.0,
+        "red": 1.0
+      },
+      "dest_node": "f0000005-f000-f000-f000-0000f0000005",
+      "dest_port": "audio_in",
+      "source_node": "1fc0fed7-d88a-599b-8b2d-8269f1652f11",
+      "source_port": "out1"
+    },
+    {
+      "color": {
+        "alpha": 1.0,
+        "blue": 1.0,
+        "green": 1.0,
+        "red": 1.0
+      },
+      "dest_node": "f0000006-f000-f000-f000-0000f0000006",
+      "dest_port": "audio_in",
+      "source_node": "1fc0fed7-d88a-599b-8b2d-8269f1652f11",
+      "source_port": "out2"
+    },
+    {
+      "color": {
+        "alpha": 1.0,
+        "blue": 1.0,
+        "green": 1.0,
+        "red": 1.0
+      },
+      "dest_node": "f0000007-f000-f000-f000-0000f0000007",
+      "dest_port": "in0",
+      "source_node": "f0000004-f000-f000-f000-0000f0000004",
+      "source_port": "audio_out"
+    },
+    {
+      "color": {
+        "alpha": 1.0,
+        "blue": 1.0,
+        "green": 1.0,
+        "red": 1.0
+      },
+      "dest_node": "f0000007-f000-f000-f000-0000f0000007",
+      "dest_port": "in1",
+      "source_node": "f0000005-f000-f000-f000-0000f0000005",
+      "source_port": "audio_out"
+    },
+    {
+      "color": {
+        "alpha": 1.0,
+        "blue": 1.0,
+        "green": 1.0,
+        "red": 1.0
+      },
+      "dest_node": "f0000007-f000-f000-f000-0000f0000007",
+      "dest_port": "in2",
+      "source_node": "f0000006-f000-f000-f000-0000f0000006",
+      "source_port": "audio_out"
+    },
+    {
+      "color": {
+        "alpha": 1.0,
+        "blue": 1.0,
+        "green": 1.0,
+        "red": 1.0
+      },
+      "dest_node": "f0000009-f000-f000-f000-0000f0000009",
+      "dest_port": "in",
+      "source_node": "f0000007-f000-f000-f000-0000f0000007",
+      "source_port": "out"
+    },
+    {
+      "color": {
+        "alpha": 1.0,
+        "blue": 1.0,
+        "green": 1.0,
+        "red": 1.0
+      },
+      "dest_node": "f0000008-f000-f000-f000-0000f0000008",
+      "dest_port": "in",
+      "source_node": "f0000009-f000-f000-f000-0000f0000009",
+      "source_port": "out"
+    },
+    {
+      "color": {
+        "alpha": 1.0,
+        "blue": 1.0,
+        "green": 1.0,
+        "red": 1.0
+      },
+      "dest_node": "1fc0fed7-d88a-599b-8b2d-8269f1652f11",
+      "dest_port": "in",
+      "source_node": "f0000003-f000-f000-f000-0000f0000003",
+      "source_port": "out"
+    }
+  ],
+  "xy_pads": []
+}

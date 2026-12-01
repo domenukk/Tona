@@ -1,0 +1,932 @@
+// Kavinsky Testarossa Nightdrive 1986 — 1980s OutRun & French Touch synthwave, 124 BPM, D minor
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 124
+root: D3
+scale: #minor
+automix: off
+
+// ============================================================================
+// 1. PATTERNS — Canonical 16-Step Drum Grooves, Rolling Bass & OutRun Hooks
+// ============================================================================
+four_floor     = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+backbeat       = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+hats_closed_16 = [_ o _ x  _ o _ x  _ o _ x  _ o _ x]
+hats_closed_8  = [x _ o _  x _ o _  x _ o _  x _ o _]
+hats_open_off  = [_ _ x _  _ _ x _  _ _ x _  _ _ x _]
+
+snare_intro = [
+               _:1bar
+              | _:1bar
+              | _:1bar
+              | _ _ _ _  _ _ _ _  _ _ _ _  X _ _ _
+              | _:1bar
+              | _:1bar
+              | _:1bar
+              | _ _ _ _  X _ _ _  X _ x _  X _ x _
+               ]
+
+snare_build = [
+               _ _ _ _  x _ _ _  _ _ _ _  x _ _ _
+              | _ _ _ _  x _ _ _  _ _ _ _  x _ _ _
+              | x _ _ _  x _ _ _  x _ _ _  x _ _ _
+              | x _ _ _  x _ _ _  x _ _ _  x _ _ _
+              | x _ x _  x _ x _  x _ x _  x _ x _
+              | x _ x _  x _ x _  x _ x _  x _ x _
+              | x X x X  x X x X  x X x X  x X x X
+              | [X X] [X X] [X X] [X X]  [X X] [X X] [X X] [X X]  _ _ _ _  _ _ _ _
+               ]
+
+snare_break = [
+               _:1bar
+              | _:1bar
+              | _:1bar
+              | _:1bar
+              | _:1bar
+              | _:1bar
+              | x _ x _  x _ x _  x X x X  x X x X
+              | [X X] [X X] [X X] [X X]  _ _ _ _  _ _ _ _  _ _ _ _
+               ]
+
+toms_phrase = [
+               _:1bar
+              | _:1bar
+              | _:1bar
+              | _ _ _ _  _ _ _ _  x _ _ _  x _ x _
+              | _:1bar
+              | _:1bar
+              | _:1bar
+              | _ _ _ _  _ _ _ _  X _ x _  X _ x _
+               ]
+
+// Offbeat sine sub-bass (step 1/8)
+sub_d   = [_ D2@0.9 _ D2@0.82  _ D2@0.88 _ D2@0.8]
+sub_bb  = [_ Bb1@0.9 _ Bb1@0.82  _ Bb1@0.88 _ Bb1@0.8]
+sub_g   = [_ G1@0.92 _ G1@0.84  _ G1@0.9 _ G1@0.82]
+sub_a   = [_ A1@0.9 _ A1@0.82  _ A1@0.88 _ A1@0.8]
+sub_c   = [_ C2@0.9 _ C2@0.82  _ C2@0.88 _ C2@0.8]
+sub_f   = [_ F1@0.92 _ F1@0.84  _ F1@0.9 _ F1@0.82]
+sub_end = [D2@0.88 ~ ~ ~  ~ ~ _ _]
+
+// OutRun rolling 16th octave bass
+bass_d  = [_ D2 D3 D2  F2 D2 D3 A2  _ D2 D3 D2  G2 F2 E2 D2]
+bass_bb = [_ Bb1 Bb2 Bb1  D2 Bb1 Bb2 F2  _ Bb1 Bb2 Bb1  F2 D2 C2 Bb1]
+bass_g  = [_ G1 G2 G1  Bb1 G1 G2 D2  _ G1 G2 G1  D2 C2 Bb1 A1]
+bass_a  = [_ A1 A2 A1  C#2 A1 A2 E2  _ A1 A2 A1  E2 F2 G2 A2]
+bass_c  = [_ C2 C3 C2  E2 C2 C3 G2  _ C2 C3 C2  G2 F2 E2 D2]
+bass_f  = [_ F1 F2 F1  A1 F1 F2 C2  _ F1 F2 F1  C2 D2 E2 F2]
+
+// Juno-106 16th-note arpeggios (true sequential steps!)
+arp_dm = [D3 F3 A3 D4  F4 D4 A3 F3  D3 F3 A3 D4  F4 A4 F4 D4]
+arp_bb = [Bb2 D3 F3 Bb3  D4 Bb3 F3 D3  Bb2 D3 F3 A3  D4 F4 D4 A3]
+arp_gm = [G2 Bb2 D3 G3  Bb3 G3 D3 Bb2  G2 Bb2 D3 F3  Bb3 D4 Bb3 F3]
+arp_a7 = [A2 C#3 E3 A3  C#4 A3 E3 C#3  A2 C#3 E3 G3  C#4 E4 A4 E4]
+arp_c  = [C3 E3 G3 C4  E4 C4 G3 E3  C3 E3 G3 C4  E4 G4 E4 C4]
+arp_f  = [F2 A2 C3 F3  A3 F3 C3 A2  F2 A2 C3 F3  A3 C4 A3 F3]
+
+// CS-80 brass pad chords (step 1/4)
+pad_dm     = [<D3 A3 D4 F4> ~ ~ ~]
+pad_bbmaj7 = [<Bb2 F3 A3 D4> ~ ~ ~]
+pad_bb     = [<Bb2 F3 Bb3 D4> ~ ~ ~]
+pad_gm7    = [<G3 Bb3 D4 F4> ~ ~ ~]
+pad_gm     = [<G3 Bb3 D4 G4> ~ ~ ~]
+pad_a7     = [<A2 E3 G3 C#4> ~ ~ ~]
+pad_a      = [<A2 E3 A3 C#4> ~ ~ ~]
+pad_c      = [<C3 G3 C4 E4> ~ ~ ~]
+pad_f      = [<F3 A3 C4 F4> ~ ~ ~]
+
+// Vocoder choir voicings (step 1/4)
+vox_dm  = [<D4 F4 A4> ~ ~ ~]
+vox_bb  = [<D4 F4 Bb4> ~ ~ ~]
+vox_f   = [<C4 F4 A4> ~ ~ ~]
+vox_c   = [<C4 E4 G4> ~ ~ ~]
+vox_a7  = [<C#4 E4 G4> ~ ~ ~]
+vox_gm7 = [<D4 F4 Bb4> ~ ~ ~]
+
+// DX7 offbeat crystal bells (step 1/8)
+bell_dm = [_ A4 _ F4  _ D5 _ A4]
+bell_bb = [_ F4 _ D4  _ Bb4 _ F4]
+bell_gm = [_ D5 _ Bb4  _ G4 _ D5]
+bell_a7 = [_ E5 _ C#5  _ A4 _ G4]
+bell_c  = [_ G4 _ E4  _ C5 _ G4]
+bell_f  = [_ C5 _ A4  _ F4 _ C5]
+
+// French Touch electro growl stabs (step 1/8)
+growl_d  = [_ D2 _ F2  _ A2 _ D3]
+growl_bb = [_ Bb1 _ D2  _ F2 _ A2]
+growl_f  = [_ F2 _ A2  _ C3 _ A2]
+growl_c  = [_ C2 _ E2  _ G2 _ C3]
+growl_a  = [_ A1 _ C#2  _ E2 _ G2]
+
+// Progressions
+verse_sub   = sub_d + sub_bb + sub_g + sub_a + sub_d + sub_bb + sub_c + sub_a
+verse_bass  = bass_d + bass_bb + bass_g + bass_a + bass_d + bass_bb + bass_c + bass_a
+verse_arp   = arp_dm + arp_bb + arp_gm + arp_a7 + arp_dm + arp_bb + arp_c + arp_a7
+verse_pad   = pad_dm + pad_bbmaj7 + pad_gm7 + pad_a7 + pad_dm + pad_bbmaj7 + pad_c + pad_a7
+verse_vox   = vox_dm + vox_bb + vox_gm7 + vox_a7 + vox_dm + vox_bb + vox_c + vox_a7
+verse_bells = bell_dm + bell_bb + bell_gm + bell_a7 + bell_dm + bell_bb + bell_c + bell_a7
+
+build_sub  = sub_g + sub_bb + sub_c + sub_d + sub_g + sub_bb + sub_c + sub_a
+build_bass = bass_g + bass_bb + bass_c + bass_d + bass_g + bass_bb + bass_c + bass_a
+build_arp  = arp_gm + arp_bb + arp_c + arp_dm + arp_gm + arp_bb + arp_c + arp_a7
+build_pad  = pad_gm + pad_bb + pad_c + pad_dm + pad_gm + pad_bb + pad_c + pad_a
+
+chorus_sub   = sub_d + sub_bb + sub_f + sub_c + sub_d + sub_bb + sub_f + sub_a
+chorus_bass  = bass_d + bass_bb + bass_f + bass_c + bass_d + bass_bb + bass_f + bass_a
+chorus_arp   = arp_dm + arp_bb + arp_f + arp_c + arp_dm + arp_bb + arp_f + arp_a7
+chorus_pad   = pad_dm + pad_bb + pad_f + pad_c + pad_dm + pad_bb + pad_f + pad_a7
+chorus_vox   = vox_dm + vox_bb + vox_f + vox_c + vox_dm + vox_bb + vox_f + vox_a7
+chorus_bells = bell_dm + bell_bb + bell_f + bell_c + bell_dm + bell_bb + bell_f + bell_a7
+chorus_growl = growl_d + growl_bb + growl_f + growl_c + growl_d + growl_bb + growl_f + growl_a
+
+outro_sub = sub_d + sub_bb + sub_f + sub_c + sub_d + sub_bb + sub_c + sub_end
+outro_pad = pad_dm + pad_bb + pad_f + pad_c + pad_dm + pad_bb + pad_c + pad_dm
+
+// Lead melodies (step 1/8, 8 steps per bar)
+rest_bar_8 = [_ _ _ _  _ _ _ _]/8
+
+lead_verse = [
+              D4 ~ ~ ~  F4 ~ A4 ~
+             | A4 ~ ~ ~  F4 ~ D4 ~
+             | Bb4 ~ ~ ~  A4 ~ G4 ~
+             | A4 ~ ~ ~  G4 ~ E4 ~
+             | F4 ~ ~ ~  A4 ~ D5 ~
+             | C5 ~ ~ ~  Bb4 ~ A4 ~
+             | G4 ~ ~ ~  E4 ~ G4 C5
+             | C#5 ~ ~ ~  ~ ~ _ _
+              ]/8
+
+hook_a = [
+          A4 ~ ~ F4  D4 ~ F4 A4
+         | Bb4 ~ ~ A4  F4 ~ D4 F4
+         | C5 ~ ~ A4  F4 ~ A4 C5
+         | E5 ~ ~ D5  C5 ~ D5 E5
+         | F5 ~ ~ E5  D5 ~ A4 D5
+         | D5 ~ ~ C5  Bb4 ~ F4 Bb4
+         | A4 ~ ~ C5  F5 ~ E5 C5
+         | C#5 ~ ~ ~  A4 ~ E4 G4
+          ]/8
+
+hook_b = [
+          D5 ~ ~ ~  A4 ~ D5 F5
+         | F5 ~ ~ E5  D5 ~ ~ Bb4
+         | C5 ~ ~ ~  A4 ~ C5 F5
+         | E5 ~ ~ D5  C5 ~ ~ G4
+         | A4 ~ D5 ~  F5 ~ E5 D5
+         | D5 ~ ~ C5  Bb4 ~ A4 Bb4
+         | A4 ~ ~ F4  A4 ~ C5 E5
+         | C#5 ~ ~ ~  ~ ~ ~ _
+          ]/8
+
+lead_night = [
+              D4 ~ ~ ~  F4 ~ A4 ~
+             | Bb4 ~ ~ A4  F4 ~ ~ _
+             | G4 ~ ~ ~  Bb4 ~ D5 ~
+             | C#5 ~ ~ A4  E4 ~ ~ _
+             | F4 ~ ~ A4  D5 ~ ~ C5
+             | Bb4 ~ ~ A4  F4 ~ D4 ~
+             | E4 ~ ~ G4  C5 ~ ~ _
+             | C#5 ~ ~ ~  A4 ~ ~ _
+              ]/8
+
+lead_outro = [
+              A4 ~ ~ F4  D4 ~ ~ _
+             | Bb4 ~ ~ A4  F4 ~ ~ _
+             | C5 ~ ~ A4  F4 ~ ~ _
+             | E4 ~ ~ G4  C5 ~ ~ _
+             | D4 ~ ~ F4  A4 ~ ~ _
+             | Bb4 ~ ~ A4  F4 ~ D4 ~
+             | E4 ~ ~ G4  E4 ~ C4 ~
+             | D4 ~ ~ ~  ~ ~ _ _
+              ]/8
+
+hook       = hook_a + hook_b
+verse_lead = rest_bar_8 * 8 + lead_verse
+
+arp_gate  = [0.64 0.48 0.78 0.5  0.85 0.52 0.72 0.46]
+arp_vels  = [0.92 0.62 0.84 0.66  0.96 0.64 0.86 0.6]
+bass_gate = [0.7 0.58 0.84 0.56]
+bass_vels = [0.88 0.74 0.96 0.72  0.9 0.74 0.94 0.78]
+bell_vels = [0.82 0.94 0.76 0.88  0.84 0.96 0.74 0.9]
+lead_gate = [0.94 0.88 0.96 0.86]
+lead_vels = [0.94 0.82 0.9 0.86  0.96 0.84 0.92 0.88]
+pad_vels  = [0.92 0.8 0.86 0.9]
+
+// ============================================================================
+// 2. DRUMS — LinnDrum / DMX 1986 Gated Kit
+// ============================================================================
+kick = Drum(
+    #kick,
+    pitch: 0.24,
+    decay: 290ms,
+    tone: 0.48,
+    punch: 0.88,
+    gain: 0.68,
+    analog_drift: 0.14,
+)
+kick_lpf = LowPass(cutoff: 210hz, q: 0.707)
+kick_eq = Eq(
+    low_freq: 55hz,
+    low: 0.2db,
+    peak1_freq: 215hz,
+    peak1_gain: -5.4db,
+    peak1_q: 1.5,
+    peak2_freq: 3.2khz,
+    peak2_gain: 0db,
+    peak2_q: 1.1,
+    high_freq: 6.5khz,
+    high: 0db,
+)
+
+snare = Drum(
+    #snare,
+    pitch: 0.38,
+    decay: 300ms,
+    tone: 0.6,
+    snap: 0.34,
+    punch: 0.86,
+    gain: 0.78,
+    analog_drift: 0.14,
+)
+snare_body = Synth(
+    voices: 1,
+    waveform: #triangle,
+    detune: 0.01,
+    spread: 0,
+    cutoff: 900hz,
+    res: 0.35,
+    env_mod: 520hz,
+    attack: 1ms,
+    decay: 125ms,
+    sustain: 0,
+    release: 40ms,
+    gain: 0.54,
+)
+clap = Drum(
+    #clap,
+    pitch: 0.52,
+    decay: 280ms,
+    tone: 0.62,
+    spread: 0.72,
+    gain: 0.66,
+    analog_drift: 0.14,
+)
+tom_fill = Drum(
+    #tom,
+    pitch: 0.38,
+    decay: 250ms,
+    tone: 0.46,
+    punch: 0.72,
+    gain: 0.62,
+    analog_drift: 0.14,
+)
+
+snare_verb = Reverb(
+    mode: #plate,
+    room: 0.62,
+    decay: 1.86s,
+    damp: 0.34,
+    pre_delay: 14ms,
+    width: 1.2,
+    mix: 0.28,
+    er_level: 0.22,
+)
+snare_eq = Eq(
+    low_freq: 196hz,
+    low: 1.8db,
+    peak1_freq: 340hz,
+    peak1_gain: -4.2db,
+    peak1_q: 1.3,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1.3,
+    high_freq: 7.2khz,
+    high: 1.4db,
+)
+snare_lpf = LowPass(cutoff: 11.5khz, q: 0.707)
+
+hat_c = Drum(
+    #hat_closed,
+    pitch: 0.54,
+    decay: 46ms,
+    brightness: 12.6khz,
+    tone: 0.64,
+    gain: 0.58,
+    analog_drift: 0.14,
+)
+hat_o = Drum(
+    #hat_open,
+    pitch: 0.48,
+    decay: 220ms,
+    brightness: 12.2khz,
+    tone: 0.6,
+    gain: 0.54,
+    analog_drift: 0.14,
+)
+hat_hp  = HighPass(cutoff: 2.8khz, q: 0.707)
+hat_lpf = LowPass(cutoff: 16khz, q: 0.707)
+hat_chorus = Chorus(
+    rate: 0.56hz,
+    depth: 0.42,
+    mix: 0.36,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+
+drum_bus = Compressor(
+    thresh: -16db,
+    ratio: 3.8,
+    attack: 3ms,
+    release: 50ms,
+    makeup: 1.2db,
+    sidechain_hpf: 75hz,
+)
+drum_tape = TapeEffect(
+    drive: 1.6,
+    tone: 16.5khz,
+    wow_depth: 0.0005,
+    flutter_depth: 0.0005,
+    mix: 0.32,
+    head_bump: 0.18,
+)
+
+// ============================================================================
+// 3. BASS — Offbeat Sub + Rolling OutRun Octave Bass + French Touch Growl
+// ============================================================================
+sub_bass   = SubBass(voices: 2, cutoff: 290hz, gain: 0.34)
+sub_demask = SpectralDemask(amount: 0.78)
+sub_lp     = LowPass(cutoff: 270hz, q: 0.707)
+sub_mono   = MonoMaker(crossover: 120hz, mono_amount: 1)
+sub_sc = Compressor(
+    thresh: -24db,
+    ratio: 9,
+    attack: 2ms,
+    release: 105ms,
+    knee: 2db,
+    makeup: 0db,
+    sidechain_hpf: 20hz,
+)
+
+outrun_bass = Synth(
+    voices: 1,
+    waveform: #saw,
+    osc2_waveform: #triangle,
+    osc3_waveform: #square,
+    detune: 0.14,
+    spread: 0,
+    pwm: 0.4,
+    cutoff: 1.85khz,
+    res: 0.24,
+    env_mod: 1.6khz,
+    attack: 7ms,
+    decay: 155ms,
+    sustain: 0.46,
+    release: 55ms,
+    drive: 0.28,
+    gain: 0.58,
+)
+outrun_bass_hp  = HighPass(cutoff: 105hz, q: 0.707)
+outrun_bass_flt = LadderFilter(cutoff: 2.8khz, res: 0.22, drive: 1.2)
+outrun_bass_lfo = Lfo(rate: 1.033hz, depth: 0.18, shape: #triangle)
+
+electro_growl = Synth(
+    voices: 1,
+    waveform: #saw,
+    osc2_waveform: #triangle,
+    osc3_waveform: #sine,
+    detune: 0.16,
+    spread: 0,
+    pwm: 0.44,
+    cutoff: 1.9khz,
+    res: 0.28,
+    env_mod: 1.6khz,
+    attack: 7ms,
+    decay: 165ms,
+    sustain: 0.44,
+    release: 55ms,
+    drive: 0.28,
+    gain: 0.46,
+)
+growl_hp  = HighPass(cutoff: 135hz, q: 0.707)
+growl_flt = LadderFilter(cutoff: 2.8khz, res: 0.26, drive: 1.25)
+growl_lfo = Lfo(rate: 2.067hz, depth: 0.2, shape: #saw)
+growl_dist = Distortion(
+    mode: #overdrive,
+    drive: 1.2,
+    tone: 0.62,
+    mix: 0.24,
+    gain: 1,
+    oversample: 2,
+)
+
+bass_eq = Eq(
+    low_freq: 165hz,
+    low: 2db,
+    peak1_freq: 320hz,
+    peak1_gain: -4.5db,
+    peak1_q: 1.3,
+    peak2_freq: 1.45khz,
+    peak2_gain: 1.2db,
+    peak2_q: 1,
+    high_freq: 3.6khz,
+    high: -1db,
+)
+bass_sc = Compressor(
+    thresh: -24db,
+    ratio: 6.5,
+    attack: 3ms,
+    release: 95ms,
+    knee: 2db,
+    makeup: 0.6db,
+    sidechain_hpf: 20hz,
+)
+
+// ============================================================================
+// 4. SYNTHS — CS-80 Brass, Vocoder Choir, Juno-106 Arp, DX7 Bells & Hero Leads
+// ============================================================================
+cs80_brass = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.42,
+    detune: 0.16,
+    unison: 0.68,
+    spread: 0.68,
+    filter_type: #ladder24,
+    cutoff: 5.8khz,
+    res: 0.16,
+    filter_env_amount: 12,
+    filter_attack: 45ms,
+    filter_decay: 520ms,
+    filter_sustain: 0.54,
+    filter_release: 280ms,
+    attack: 26ms,
+    decay: 480ms,
+    sustain: 0.74,
+    release: 280ms,
+    gain: 0.38,
+    slop: 0.18,
+)
+cs80_flt = LadderFilter(cutoff: 8.8khz, res: 0.15, drive: 1.08)
+cs80_lfo = Lfo(rate: 0.258hz, depth: 0.16, shape: #sine)
+
+vocoder_choir = PolySynth(
+    voices: 8,
+    waveform: #pad,
+    waveform_secondary: #strings,
+    osc_mix: 0.42,
+    detune: 0.14,
+    unison: 0.66,
+    spread: 0.7,
+    filter_type: #ladder24,
+    cutoff: 5.4khz,
+    res: 0.18,
+    filter_env_amount: 10,
+    filter_attack: 45ms,
+    filter_decay: 420ms,
+    filter_sustain: 0.54,
+    filter_release: 280ms,
+    attack: 34ms,
+    decay: 420ms,
+    sustain: 0.76,
+    release: 300ms,
+    gain: 0.32,
+    slop: 0.18,
+)
+vox_formant = Formant(vowel: 0.48, res: 0.42)
+vox_lfo     = Lfo(rate: 0.388hz, depth: 0.18, shape: #sine)
+
+juno_arp = PolySynth(
+    voices: 6,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.44,
+    detune: 0.14,
+    unison: 0.54,
+    spread: 0.62,
+    filter_type: #ladder24,
+    cutoff: 6.8khz,
+    res: 0.2,
+    filter_env_amount: 14,
+    filter_attack: 6ms,
+    filter_decay: 145ms,
+    filter_sustain: 0.26,
+    filter_release: 70ms,
+    attack: 6ms,
+    decay: 155ms,
+    sustain: 0.28,
+    release: 70ms,
+    gain: 0.42,
+    slop: 0.18,
+)
+juno_flt  = LadderFilter(cutoff: 9.2khz, res: 0.18, drive: 1.08)
+juno_lfo  = Lfo(rate: 0.517hz, depth: 0.16, shape: #sine)
+arp_sweep = LowPass(cutoff: 14.5khz, q: 0.707)
+
+dx7_crystal = Fm(
+    voices: 6,
+    op1_ratio: 1,
+    op1_level: 0.88,
+    op2_ratio: 2,
+    op2_level: 0.58,
+    op3_ratio: 4,
+    op3_level: 0.34,
+    op4_ratio: 7,
+    op4_level: 0.24,
+    algo: 2,
+    carrier_1: 1,
+    carrier_2: 0.78,
+    fm_depth: 0.38,
+    feedback: 0.04,
+    cutoff: 16.5khz,
+    res: 0.1,
+    op1_attack: 6ms,
+    op1_decay: 210ms,
+    op1_sustain: 0.16,
+    op1_release: 140ms,
+    gain: 0.44,
+)
+
+testarossa_lead = Synth(
+    voices: 1,
+    waveform: #saw,
+    osc2_waveform: #square,
+    osc3_waveform: #triangle,
+    detune: 0.12,
+    spread: 0,
+    pwm: 0.46,
+    cutoff: 6.8khz,
+    res: 0.16,
+    env_mod: 1.4khz,
+    attack: 10ms,
+    decay: 340ms,
+    sustain: 0.78,
+    release: 210ms,
+    drive: 0.2,
+    glide: 42ms,
+    lfo_rate: 5.4hz,
+    lfo_depth: 0.05,
+    lfo_shape: #sine,
+    lfo_dest: #pitch,
+    gain: 0.42,
+)
+obxa_lead = PolySynth(
+    voices: 6,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.44,
+    detune: 0.16,
+    unison: 0.72,
+    spread: 0.68,
+    filter_type: #ladder24,
+    cutoff: 6.8khz,
+    res: 0.14,
+    filter_env_amount: 10,
+    filter_attack: 14ms,
+    filter_decay: 350ms,
+    filter_sustain: 0.52,
+    filter_release: 210ms,
+    attack: 12ms,
+    decay: 340ms,
+    sustain: 0.76,
+    release: 210ms,
+    glide: 40ms,
+    gain: 0.3,
+    slop: 0.18,
+)
+
+lead_flt     = LadderFilter(cutoff: 9.2khz, res: 0.14, drive: 1.1)
+lead_flt_lfo = Lfo(rate: 0.517hz, depth: 0.12, shape: #triangle)
+
+pad_hpf = HighPass(cutoff: 185hz, q: 0.707)
+pad_eq = Eq(
+    low_freq: 220hz,
+    low: -1.5db,
+    peak1_freq: 340hz,
+    peak1_gain: -4.2db,
+    peak1_q: 1.2,
+    peak2_freq: 2.4khz,
+    peak2_gain: -1.4db,
+    peak2_q: 1.1,
+    high_freq: 6.5khz,
+    high: 2.8db,
+)
+pad_sweep = LowPass(cutoff: 12khz, q: 0.707)
+pad_chorus = Chorus(
+    rate: 0.48hz,
+    depth: 0.52,
+    mix: 0.48,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+pad_verb = Reverb(
+    mode: #plate,
+    room: 0.76,
+    decay: 2.29s,
+    damp: 0.28,
+    pre_delay: 22ms,
+    width: 1.25,
+    mix: 0.34,
+    er_level: 0.22,
+)
+pad_sc = Compressor(
+    thresh: -24db,
+    ratio: 6.5,
+    attack: 3ms,
+    release: 115ms,
+    knee: 2.5db,
+    makeup: 0.8db,
+    sidechain_hpf: 20hz,
+)
+
+lead_hpf = HighPass(cutoff: 185hz, q: 0.707)
+lead_eq = Eq(
+    low_freq: 240hz,
+    low: -1db,
+    peak1_freq: 360hz,
+    peak1_gain: -3.2db,
+    peak1_q: 1.1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1.2,
+    high_freq: 6.8khz,
+    high: 4.2db,
+)
+lead_lpf = LowPass(cutoff: 16khz, q: 0.707)
+lead_chorus = Chorus(
+    rate: 0.58hz,
+    depth: 0.46,
+    mix: 0.42,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+lead_delay = PingPongDelay(time: 363ms, feedback: 0.34, mix: 0.26)
+lead_verb = Reverb(
+    mode: #plate,
+    room: 0.74,
+    decay: 2.24s,
+    damp: 0.3,
+    pre_delay: 24ms,
+    width: 1.25,
+    mix: 0.28,
+    er_level: 0.22,
+)
+lead_sc = Compressor(
+    thresh: -21db,
+    ratio: 3.5,
+    attack: 6ms,
+    release: 85ms,
+    knee: 2.5db,
+    makeup: 0.5db,
+    sidechain_hpf: 20hz,
+)
+
+// ============================================================================
+// 5. MASTER BUS CHAIN
+// ============================================================================
+kick_bus = Compressor(
+    thresh: -14db,
+    ratio: 3.2,
+    attack: 4ms,
+    release: 55ms,
+    makeup: 0.4db,
+    sidechain_hpf: 60hz,
+)
+synth_comp = Compressor(
+    thresh: -20db,
+    ratio: 3.8,
+    attack: 3ms,
+    release: 48ms,
+    makeup: 1.6db,
+    sidechain_hpf: 160hz,
+)
+synth_tape = TapeEffect(
+    drive: 1.4,
+    tone: 16.8khz,
+    wow_depth: 0.0005,
+    flutter_depth: 0.0005,
+    mix: 0.3,
+    head_bump: 0.18,
+)
+mid_high_clip = SoftClipper(
+    drive: 1.45,
+    knee: 0.72,
+    thresh: 0.6,
+    mode: 2,
+    oversample: 2,
+)
+
+master_mono   = MonoMaker(crossover: 120hz, mono_amount: 1)
+master_imager = StereoImager(width: 1.28, haas_ms: 0ms, freq_width: 0.4)
+master_eq = Eq(
+    low_freq: 80hz,
+    low: -1.4db,
+    peak1_freq: 330hz,
+    peak1_gain: -3.8db,
+    peak1_q: 1.2,
+    peak2_freq: 3.6khz,
+    peak2_gain: 3.2db,
+    peak2_q: 0.9,
+    high_freq: 8khz,
+    high: 7.4db,
+)
+master_comp = Compressor(
+    thresh: -16db,
+    ratio: 2.6,
+    attack: 5ms,
+    release: 50ms,
+    makeup: 1db,
+    sidechain_hpf: 125hz,
+)
+master_tape = TapeEffect(
+    drive: 1.3,
+    tone: 17.5khz,
+    wow_depth: 0.0005,
+    flutter_depth: 0.0005,
+    mix: 0.25,
+    head_bump: 0.18,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// ============================================================================
+// 6. SIGNAL ROUTING (Properly Wired -> French Touch & OutRun Graph!)
+// ============================================================================
+kick -> sub_demask.sc
+kick -> sub_sc.sidechain
+kick -> bass_sc.sidechain
+kick -> pad_sc.sidechain
+kick -> lead_sc.sidechain
+
+outrun_bass_lfo -> outrun_bass_flt.cutoff
+growl_lfo -> growl_flt.cutoff
+cs80_lfo -> cs80_flt.cutoff
+vox_lfo -> vox_formant.vowel
+juno_lfo -> juno_flt.cutoff
+lead_flt_lfo -> lead_flt.cutoff
+
+kick -> kick_eq -> kick_lpf -> kick_bus -> master_mono
+snare -> snare_verb
+snare_body -> snare_verb
+clap -> snare_verb
+tom_fill -> snare_verb
+snare_verb -> snare_eq -> snare_lpf -> drum_bus
+hat_c -> hat_hp
+hat_o -> hat_chorus -> hat_hp
+hat_hp -> hat_lpf -> drum_bus
+drum_bus -> drum_tape -> mid_high_clip
+sub_bass -> sub_demask -> sub_lp -> sub_mono -> sub_sc -> master_mono
+outrun_bass -> outrun_bass_hp -> outrun_bass_flt -> bass_eq
+electro_growl -> growl_hp -> growl_flt -> growl_dist -> bass_eq
+bass_eq -> bass_sc -> synth_comp
+
+cs80_brass -> cs80_flt -> pad_hpf
+vocoder_choir -> vox_formant -> pad_hpf
+pad_hpf -> pad_eq -> pad_sweep -> pad_chorus -> pad_verb -> pad_sc -> synth_comp
+
+juno_arp -> juno_flt -> arp_sweep -> lead_hpf
+dx7_crystal -> lead_hpf
+testarossa_lead -> lead_flt
+obxa_lead -> lead_flt
+lead_flt -> lead_hpf
+lead_hpf -> lead_eq -> lead_lpf -> lead_chorus -> lead_delay -> lead_verb -> lead_sc -> synth_comp
+
+synth_comp -> synth_tape -> mid_high_clip
+mid_high_clip -> master_mono
+master_mono -> master_imager -> master_eq -> master_comp -> master_tape
+
+// ============================================================================
+// 7. ARRANGEMENT (80 Bars @ 124 BPM = 2:35 Midnight OutRun Journey)
+// ============================================================================
+// Bars 1-8: Ignition — Juno arp & CS-80 chords open out of nocturnal darkness
+#ignition 8bars {
+    arp_sweep.cutoff 600hz -> 5.5khz over 8bars #exp
+    pad_sweep.cutoff 750hz -> 5.8khz over 8bars #exp
+    kick (four_floor.vel(0.82))
+    hat_c (hats_closed_8.vel(0.68))
+    snare (snare_intro.vel(0.84))
+    sub_bass ((verse_sub/8).gate(0.78))
+    cs80_brass (((verse_pad/4).gate(0.92)).vel(pad_vels))
+    juno_arp ((verse_arp.gate(arp_gate)).vel(arp_vels))
+}
+
+// Bars 9-24: Coastline Verse — Full LinnDrum groove, OutRun octave bass, hero lead at bar 17
+#coastline 16bars {
+    arp_sweep.cutoff = 7.5khz
+    pad_sweep.cutoff = 7.8khz
+    kick four_floor
+    snare backbeat
+    clap (backbeat.vel(0.82))
+    snare_body ([_ G3@0.82 _ G3@0.82]/4).gate(0.35)
+    hat_c hats_closed_16
+    hat_o hats_open_off
+    tom_fill (toms_phrase * 2)
+    sub_bass (((verse_sub * 2)/8).gate(0.78))
+    outrun_bass (((verse_bass * 2).gate(bass_gate)).vel(bass_vels))
+    cs80_brass ((((verse_pad * 2)/4).gate(0.92)).vel(pad_vels))
+    juno_arp (((verse_arp * 2).gate(arp_gate)).vel(arp_vels))
+    dx7_crystal ((((verse_bells * 2)/8).gate(0.62)).vel(bell_vels))
+    testarossa_lead ((verse_lead.gate(lead_gate)).vel(lead_vels))
+}
+
+// Bars 25-32: Redline Build — Rising harmony, French Touch growl & snare acceleration
+#redline_build 8bars {
+    pad_sweep.cutoff 2.4khz -> 9.2khz over 8bars #exp
+    arp_sweep.cutoff 2.8khz -> 9.2khz over 8bars #exp
+    kick four_floor
+    snare (snare_build.vel(0.88))
+    clap (backbeat.vel(0.78))
+    hat_c hats_closed_16
+    hat_o hats_open_off
+    tom_fill toms_phrase
+    sub_bass ((build_sub/8).gate(0.78))
+    outrun_bass ((build_bass.gate(bass_gate)).vel(bass_vels))
+    cs80_brass (((build_pad/4).gate(0.92)).vel(pad_vels))
+    juno_arp ((build_arp.gate(arp_gate)).vel(arp_vels))
+    growl_build = growl_d + growl_bb + growl_c + growl_d + growl_d + growl_bb + growl_c + growl_a
+    electro_growl ((growl_build/8).gate(0.7))
+    last(2beats) {
+        kick        [_:8]
+        hat_c       [_:8]
+        hat_o       [_:8]
+        sub_bass    [_:8]
+        outrun_bass [_:8]
+    }
+}
+
+// Bars 33-48: Autodrive Chorus — Soaring dual-lead hook, vocoder choir & DX7 bells
+#autodrive 16bars {
+    arp_sweep.cutoff = 9.5khz
+    pad_sweep.cutoff = 9.5khz
+    kick four_floor
+    snare backbeat
+    clap backbeat
+    snare_body ([_ G3@0.86 _ G3@0.86]/4).gate(0.35)
+    hat_c hats_closed_16
+    hat_o hats_open_off
+    tom_fill (toms_phrase * 2)
+    sub_bass (((chorus_sub * 2)/8).gate(0.8))
+    outrun_bass (((chorus_bass * 2).gate(bass_gate)).vel(bass_vels))
+    electro_growl (((chorus_growl * 2)/8).gate(0.72))
+    cs80_brass ((((chorus_pad * 2)/4).gate(0.94)).vel(pad_vels))
+    vocoder_choir (((chorus_vox * 2)/4).gate(0.92))
+    juno_arp (((chorus_arp * 2).gate(arp_gate)).vel(arp_vels))
+    dx7_crystal ((((chorus_bells * 2)/8).gate(0.62)).vel(bell_vels))
+    testarossa_lead ((hook.gate(lead_gate)).vel(lead_vels))
+    obxa_lead ((hook.gate(lead_gate)).vel(lead_vels))
+}
+
+// Bars 49-56: Nightcall Breakdown — Kick & bass drop out, vocoder & lead float in neon mist
+#nightcall 8bars {
+    arp_sweep.cutoff 7.5khz -> 1.8khz over 6bars -> 6.5khz over 2bars
+    pad_sweep.cutoff 7.8khz -> 2.8khz over 6bars -> 7.2khz over 2bars
+    snare (snare_break.vel(0.76))
+    hat_c (hats_closed_8.vel(0.54))
+    tom_fill toms_phrase
+    cs80_brass (((verse_pad/4).gate(0.95)).vel(pad_vels))
+    vocoder_choir ((verse_vox/4).gate(0.95))
+    juno_arp ((verse_arp.gate(arp_gate)).vel(arp_vels))
+    dx7_crystal (((verse_bells/8).gate(0.68)).vel(bell_vels))
+    testarossa_lead ((lead_night.gate(lead_gate)).vel(lead_vels))
+}
+
+// Bars 57-72: Pacific Redline Climax — Key change +2 semitones (E minor), filters slam open!
+#pacific_redline 16bars {
+    arp_sweep.cutoff = 9.8khz
+    pad_sweep.cutoff = 9.8khz
+    kick four_floor
+    snare backbeat
+    clap backbeat
+    snare_body ([_ A3@0.86 _ A3@0.86]/4).gate(0.35)
+    hat_c hats_closed_16
+    hat_o hats_open_off
+    tom_fill (toms_phrase * 2)
+    sub_bass ((((chorus_sub + 2semitones) * 2)/8).gate(0.8))
+    outrun_bass ((((chorus_bass + 2semitones) * 2).gate(bass_gate)).vel(bass_vels))
+    electro_growl ((((chorus_growl + 2semitones) * 2)/8).gate(0.72))
+    cs80_brass (((((chorus_pad + 2semitones) * 2)/4).gate(0.94)).vel(pad_vels))
+    vocoder_choir ((((chorus_vox + 2semitones) * 2)/4).gate(0.92))
+    juno_arp ((((chorus_arp + 2semitones) * 2).gate(arp_gate)).vel(arp_vels))
+    dx7_crystal (((((chorus_bells + 2semitones) * 2)/8).gate(0.62)).vel(bell_vels))
+    testarossa_lead (((hook + 2semitones).gate(lead_gate)).vel(lead_vels))
+    obxa_lead (((hook + 2semitones).gate(lead_gate)).vel(lead_vels))
+}
+
+// Bars 73-80: Taillights Outro — Resolving home in D minor as filters fade into the horizon
+#taillights 8bars {
+    pad_sweep.cutoff 8.5khz -> 750hz over 8bars #exp
+    arp_sweep.cutoff 8.5khz -> 650hz over 8bars #exp
+    kick (four_floor.vel(0.78))
+    snare (backbeat.vel(0.74))
+    hat_c (hats_closed_8.vel(0.58))
+    sub_bass ((outro_sub/8).gate(0.78))
+    cs80_brass (((outro_pad/4).gate(0.92)).vel(pad_vels))
+    juno_arp ((chorus_arp.gate(arp_gate)).vel(arp_vels))
+    testarossa_lead ((lead_outro.gate(lead_gate)).vel(lead_vels))
+    last(2bars) {
+        kick  [_:2bars]
+        snare [_:2bars]
+        hat_c [_:2bars]
+    }
+}

@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VUT — Versatile UI Toolkit for Rust &amp; Bevy</title>
+  <meta name="description" content="Pluggable, themeable cross-platform UI toolkit for Rust and Bevy 0.20 with Dual-Kawase frosted glass, analytical spring motion, docking windows, multi-touch, AccessKit, and a #![no_std] core." />
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --bg-subtle: #edeae2;
+      --surface: #ffffff;
+      --surface-soft: #f0ede6;
+      --surface-code: #1d1b18;
+      --ink: #1a1815;
+      --ink-muted: #5c574f;
+      --ink-code: #f2efe9;
+      --accent: #b85318;
+      --accent-soft: #f5e2d5;
+      --accent-ink: #ffffff;
+      --hairline: rgba(26, 24, 21, 0.08);
+      --shadow-sm: 0 2px 10px rgba(26, 24, 21, 0.06);
+      --shadow-md: 0 12px 34px rgba(26, 24, 21, 0.09);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+      --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    body:has(#theme-dark:checked) {
+      --bg: #11151b;
+      --bg-subtle: #181e27;
+      --surface: #1b222c;
+      --surface-soft: #232c39;
+      --surface-code: #0c0f14;
+      --ink: #f1f4f8;
+      --ink-muted: #9da8b8;
+      --ink-code: #e6edf5;
+      --accent: #22a8c2;
+      --accent-soft: rgba(34, 168, 194, 0.16);
+      --accent-ink: #07161a;
+      --hairline: rgba(241, 244, 248, 0.08);
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+      --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.42);
+    }
+
+    body:has(#theme-sunset:checked) {
+      --bg: #171311;
+      --bg-subtle: #211b17;
+      --surface: #261f1b;
+      --surface-soft: #312822;
+      --surface-code: #110e0c;
+      --ink: #f6f0e8;
+      --ink-muted: #b8aa9c;
+      --ink-code: #f3ece3;
+      --accent: #e09826;
+      --accent-soft: rgba(224, 152, 38, 0.18);
+      --accent-ink: #1a1207;
+      --hairline: rgba(246, 240, 232, 0.09);
+      --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.30);
+      --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    body:has(#theme-flat:checked) {
+      --bg: #f2f2f7;
+      --bg-subtle: #e5e5ea;
+      --surface: #ffffff;
+      --surface-soft: #ececf0;
+      --surface-code: #1c1c1e;
+      --ink: #111114;
+      --ink-muted: #585860;
+      --ink-code: #f2f2f7;
+      --accent: #0066cc;
+      --accent-soft: rgba(0, 102, 204, 0.12);
+      --accent-ink: #ffffff;
+      --hairline: rgba(17, 17, 20, 0.12);
+      --shadow-sm: none;
+      --shadow-md: none;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.58;
+      -webkit-font-smoothing: antialiased;
+      transition: background 180ms ease, color 180ms ease;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+
+    .container {
+      width: min(1140px, calc(100% - 2.5rem));
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: color-mix(in srgb, var(--bg) 88%, transparent);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.9rem;
+      padding: 0.85rem 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+      color: var(--ink);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-size: 1.05rem;
+    }
+
+    .brand span {
+      font-weight: 500;
+      font-size: 0.85rem;
+      color: var(--ink-muted);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.25rem;
+      font-size: 0.92rem;
+    }
+
+    .nav-links a { color: var(--ink-muted); font-weight: 500; }
+    .nav-links a:hover { color: var(--ink); text-decoration: none; }
+
+    .theme-switcher {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: var(--radius-pill);
+      gap: 2px;
+    }
+
+    .theme-switcher input { display: none; }
+
+    .theme-switcher label {
+      cursor: pointer;
+      padding: 0.3rem 0.72rem;
+      border-radius: var(--radius-pill);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      user-select: none;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .theme-switcher label:hover { color: var(--ink); }
+
+    body:has(#theme-light:checked) label[for="theme-light"],
+    body:has(#theme-dark:checked) label[for="theme-dark"],
+    body:has(#theme-sunset:checked) label[for="theme-sunset"],
+    body:has(#theme-flat:checked) label[for="theme-flat"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 4rem 0 2.75rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.15fr);
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    .hero h1 {
+      margin: 0 0 1rem;
+      font-size: clamp(2rem, 4vw, 3.05rem);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+    }
+
+    .hero p {
+      margin: 0 0 1.4rem;
+      color: var(--ink-muted);
+      font-size: 1.06rem;
+      max-width: 52ch;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.68rem 1.25rem;
+      border-radius: var(--radius-pill);
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: transform 120ms ease, opacity 120ms ease;
+    }
+
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .install-cmd {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      background: var(--surface-code);
+      color: var(--ink-code);
+      padding: 0.62rem 1rem;
+      border-radius: var(--radius-md);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .install-cmd .prompt { color: var(--ink-muted); user-select: none; }
+
+    .hero-frame {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+
+    .hero-frame img {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .hero-caption {
+      padding: 0.75rem 1rem;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      background: var(--surface);
+    }
+
+    /* Fact strip */
+    .facts {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+      padding: 0 0 3rem;
+    }
+
+    .fact {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      padding: 1.15rem 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .fact strong {
+      display: block;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+      margin-bottom: 0.25rem;
+    }
+
+    .fact span {
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+    }
+
+    /* Sections */
+    section {
+      padding: 3rem 0;
+      border-top: 1px solid var(--hairline);
+      scroll-margin-top: 4.5rem;
+    }
+
+    .section-head {
+      margin-bottom: 1.65rem;
+      max-width: 66ch;
+    }
+
+    .section-head h2 {
+      margin: 0 0 0.45rem;
+      font-size: clamp(1.45rem, 2.5vw, 1.95rem);
+      letter-spacing: -0.025em;
+    }
+
+    .section-head p {
+      margin: 0;
+      color: var(--ink-muted);
+    }
+
+    /* Pure-CSS interactive 10-capture gallery */
+    .gallery-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .gallery-radio { display: none; }
+
+    .gallery-tabs label {
+      cursor: pointer;
+      padding: 0.44rem 0.9rem;
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      color: var(--ink-muted);
+      font-size: 0.86rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-sm);
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .gallery-tabs label:hover { color: var(--ink); }
+
+    .gallery-stage {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .gallery-slide { display: none; }
+
+    .gallery-slide figure {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .gallery-media {
+      background: var(--bg-subtle);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 360px;
+    }
+
+    .gallery-media img {
+      display: block;
+      max-width: 100%;
+      max-height: 640px;
+      width: auto;
+      height: auto;
+    }
+
+    .gallery-slide figcaption {
+      padding: 1rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem 1.5rem;
+      align-items: baseline;
+      font-size: 0.92rem;
+    }
+
+    .gallery-slide figcaption strong { color: var(--ink); }
+    .gallery-slide figcaption span { color: var(--ink-muted); }
+
+    .gallery-wrap:has(#cap-1:checked) label[for="cap-1"],
+    .gallery-wrap:has(#cap-2:checked) label[for="cap-2"],
+    .gallery-wrap:has(#cap-3:checked) label[for="cap-3"],
+    .gallery-wrap:has(#cap-4:checked) label[for="cap-4"],
+    .gallery-wrap:has(#cap-5:checked) label[for="cap-5"],
+    .gallery-wrap:has(#cap-6:checked) label[for="cap-6"],
+    .gallery-wrap:has(#cap-7:checked) label[for="cap-7"],
+    .gallery-wrap:has(#cap-8:checked) label[for="cap-8"],
+    .gallery-wrap:has(#cap-9:checked) label[for="cap-9"],
+    .gallery-wrap:has(#cap-10:checked) label[for="cap-10"],
+    .gallery-wrap:has(#cap-11:checked) label[for="cap-11"],
+    .gallery-wrap:has(#cap-12:checked) label[for="cap-12"],
+    .gallery-wrap:has(#cap-13:checked) label[for="cap-13"],
+    .gallery-wrap:has(#cap-14:checked) label[for="cap-14"],
+    .gallery-wrap:has(#cap-15:checked) label[for="cap-15"],
+    .gallery-wrap:has(#cap-16:checked) label[for="cap-16"] {
+      background: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .gallery-wrap:has(#cap-1:checked) #slide-1,
+    .gallery-wrap:has(#cap-2:checked) #slide-2,
+    .gallery-wrap:has(#cap-3:checked) #slide-3,
+    .gallery-wrap:has(#cap-4:checked) #slide-4,
+    .gallery-wrap:has(#cap-5:checked) #slide-5,
+    .gallery-wrap:has(#cap-6:checked) #slide-6,
+    .gallery-wrap:has(#cap-7:checked) #slide-7,
+    .gallery-wrap:has(#cap-8:checked) #slide-8,
+    .gallery-wrap:has(#cap-9:checked) #slide-9,
+    .gallery-wrap:has(#cap-10:checked) #slide-10,
+    .gallery-wrap:has(#cap-11:checked) #slide-11,
+    .gallery-wrap:has(#cap-12:checked) #slide-12,
+    .gallery-wrap:has(#cap-13:checked) #slide-13,
+    .gallery-wrap:has(#cap-14:checked) #slide-14,
+    .gallery-wrap:has(#cap-15:checked) #slide-15,
+    .gallery-wrap:has(#cap-16:checked) #slide-16 {
+      display: block;
+    }
+
+    /* Videos */
+    .video-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+      margin-top: 1.75rem;
+    }
+
+    .video-card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .video-card video {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #0d1016;
+    }
+
+    .video-card .card-body {
+      padding: 1rem 1.2rem;
+    }
+
+    .video-card h3 {
+      margin: 0 0 0.3rem;
+      font-size: 1rem;
+    }
+
+    .video-card p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+    }
+
+    /* Feature & Theming Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      padding: 1.35rem 1.45rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card h3 {
+      margin: 0 0 0.45rem;
+      font-size: 1.02rem;
+      letter-spacing: -0.01em;
+    }
+
+    .card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--ink-muted);
+    }
+
+    .card ul {
+      margin: 0.65rem 0 0;
+      padding-left: 1.15rem;
+      color: var(--ink-muted);
+      font-size: 0.9rem;
+    }
+
+    .card li + li { margin-top: 0.3rem; }
+
+    pre {
+      margin: 0;
+      background: var(--surface-code);
+      color: var(--ink-code);
+      padding: 1.15rem 1.25rem;
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      line-height: 1.55;
+      box-shadow: var(--shadow-sm);
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+    }
+
+    p code, li code, td code {
+      background: var(--surface-soft);
+      padding: 0.12rem 0.36rem;
+      border-radius: 6px;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      text-align: left;
+    }
+
+    th, td {
+      padding: 0.78rem 1rem;
+      border-bottom: 1px solid var(--hairline);
+      vertical-align: top;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    th {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      background: var(--surface-soft);
+    }
+
+    footer {
+      border-top: 1px solid var(--hairline);
+      padding: 2.25rem 0 3rem;
+      font-size: 0.88rem;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 920px) {
+      .hero, .grid-2, .video-grid { grid-template-columns: 1fr; }
+      .facts, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 580px) {
+      .facts, .grid-3 { grid-template-columns: 1fr; }
+      .hero { padding-top: 2.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-bar">
+      <div class="brand">
+        VUT <span>v0.2 · Rust &amp; Bevy 0.20 UI Toolkit</span>
+      </div>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#showcase">Showcase</a>
+        <a href="#theming">Theming</a>
+        <a href="#architecture">Crates</a>
+        <a href="#platforms">Platforms</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="../../crates/vut/README.md">README</a>
+      </nav>
+      <div class="theme-switcher" role="group" aria-label="Page theme preview">
+        <input type="radio" name="page-theme" id="theme-light" checked />
+        <label for="theme-light">Light</label>
+        <input type="radio" name="page-theme" id="theme-dark" />
+        <label for="theme-dark">Dark</label>
+        <input type="radio" name="page-theme" id="theme-sunset" />
+        <label for="theme-sunset">Sunset</label>
+        <input type="radio" name="page-theme" id="theme-flat" />
+        <label for="theme-flat">Flat</label>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" style="border-top: none;">
+      <div>
+        <h1>One Rust UI toolkit for 2D/3D overlays, desktop tools, mobile, web, and <code>no_std</code>.</h1>
+        <p>
+          VUT pairs a <code>#![no_std]</code> core (<code>vut-core</code>) for design tokens,
+          SVG &amp; animated vectors, springs, navigation, and accessibility with a Bevy 0.20 runtime
+          (<code>vut</code>) for everyday light/dark apps, mobile screens, docking workspaces, and 2D/3D overlays.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#showcase">Browse Live Showcase</a>
+          <a class="btn btn-secondary" href="#quickstart">Get Started</a>
+        </div>
+        <div class="install-cmd" aria-label="Cargo install command">
+          <span class="prompt">$</span>
+          <span>cargo add vut</span>
+        </div>
+      </div>
+      <div class="hero-frame">
+        <img src="./media/06_overlay_3d_scene.png" alt="VUT 3D scene overlay with Dual-Kawase frosted glass HUD, C1-filleted RadialMenu orb, TelemetryHud, and floating pill dock" />
+        <div class="hero-caption">
+          Vulkan capture: 3D scene overlay with frosted glass, C1-filleted radial wheel &amp; liquid-glass orb, TelemetryHud, and floating pill dock.
+        </div>
+      </div>
+    </section>
+
+    <div class="facts">
+      <div class="fact">
+        <strong>100% Safe Rust</strong>
+        <span><code>#![forbid(unsafe_code)]</code> across <code>vut-core</code>, <code>vut-derive</code>, and <code>vut</code>.</span>
+      </div>
+      <div class="fact">
+        <strong>6 Verified Targets</strong>
+        <span>Linux, WebAssembly (WebGPU/WebGL2), Android, iOS Metal, iOS Simulator, and ARM Cortex-M7 <code>no_std</code>.</span>
+      </div>
+      <div class="fact">
+        <strong>13 WCAG Themes</strong>
+        <span>OKLCH seed generator, RON / JSON / W3C DTCG manifests, scoped subtrees, and live diurnal blending.</span>
+      </div>
+      <div class="fact">
+        <strong>Dual Licensed</strong>
+        <span>Permissive <code>MIT OR Apache-2.0</code> with zero commercial brand assets or audio lock-in.</span>
+      </div>
+    </div>
+
+    <section id="showcase">
+      <div class="section-head">
+        <h2>Live Vulkan Showcase</h2>
+        <p>
+          Every still and recording below was captured directly from <code>vut_showcase</code> on
+          hardware Vulkan—covering themes, RTL mirroring, 2D and 3D glass overlays, draggable
+          docking windows, and mobile layouts.
+        </p>
+      </div>
+
+      <div class="gallery-wrap">
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-1" checked />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-2" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-3" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-4" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-5" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-6" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-7" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-8" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-9" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-10" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-11" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-12" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-13" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-14" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-15" />
+        <input class="gallery-radio" type="radio" name="vut-cap" id="cap-16" />
+
+        <div class="gallery-tabs" role="tablist" aria-label="Showcase captures">
+          <label for="cap-1">Frosted Dark</label>
+          <label for="cap-2">Editorial Light</label>
+          <label for="cap-3">Warm Sunset</label>
+          <label for="cap-4">WCAG AAA + RTL</label>
+          <label for="cap-5">2D Glass &amp; SDF Icons</label>
+          <label for="cap-6">3D HUD + Radial Wheel</label>
+          <label for="cap-7">Windows &amp; Docking</label>
+          <label for="cap-8">Mobile Portrait</label>
+          <label for="cap-9">Mobile Landscape</label>
+          <label for="cap-10">Mobile Native Flat</label>
+          <label for="cap-11">Mobile &amp; Hybrid Suite</label>
+          <label for="cap-12">Game UI &amp; HUD Suite</label>
+          <label for="cap-13">Markdown &amp; md-tmpl</label>
+          <label for="cap-14">Adaptive Navigator</label>
+          <label for="cap-15">Contours &amp; Skins</label>
+          <label for="cap-16">SVG &amp; Animated Vectors</label>
+        </div>
+
+        <div class="gallery-stage">
+          <div class="gallery-slide" id="slide-1">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/01_widgets_frosted_dark.png" alt="Frosted Dark widget gallery" />
+              </div>
+              <figcaption>
+                <strong>01 · Frosted Dark Widget Gallery</strong>
+                <span>Dual-Kawase glass, pill/tactile buttons, sleek 5 px RangeSlider, nested Editorial Light ThemeScope, SDF inset well &amp; vector icons.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-2">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/02_widgets_editorial_light.png" alt="Editorial Light widget gallery" />
+              </div>
+              <figcaption>
+                <strong>02 · Editorial Light Live Hot-Swap</strong>
+                <span>Warm daylight borderless tonal surfaces, crisp white toggle thumbs, and zero relayout flash on theme swap.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-3">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/03_widgets_warm_sunset.png" alt="Warm Sunset widget gallery" />
+              </div>
+              <figcaption>
+                <strong>03 · Warm Sunset OKLCH Palette</strong>
+                <span>Warm amber accent tokens over live frosted glass with overhead specular catchlights and centered knob/fader captions.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-4">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/04_widgets_high_contrast_rtl.png" alt="High Contrast Dark RTL widget gallery" />
+              </div>
+              <figcaption>
+                <strong>04 · High Contrast Dark (WCAG AAA) + RTL</strong>
+                <span>Automatic right-to-left layout &amp; directional icon mirroring plus 0%-bleed solid OpaqueFallback for reduced transparency.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-5">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/05_overlay_2d_canvas.png" alt="2D canvas overlay with per-panel blur LOD and SDF icons" />
+              </div>
+              <figcaption>
+                <strong>05 · 2D Canvas Overlay &amp; Per-Panel Blur LOD</strong>
+                <span>Single shared 3-mip Kawase pyramid sampling crisp 5 px frost (mip 0.0) and deep 28 px velvet (mip 2.0) alongside liquid refraction &amp; 8 SDF glyphs.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-6">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/06_overlay_3d_scene.png" alt="3D PBR scene overlay with glass HUD, C1-filleted radial menu, and TelemetryHud" />
+              </div>
+              <figcaption>
+                <strong>06 · 3D Scene Overlay, Radial Wheel &amp; TelemetryHud</strong>
+                <span>Core3d backdrop blur, C1-filleted AnnularSector radial menu with liquid-glass center orb, TelemetryHud pod, and floating pill dock.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-7">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/09_windows_and_docking.png" alt="Draggable floating frosted window and docked split panes" />
+              </div>
+              <figcaption>
+                <strong>07 · Draggable Floating Windows &amp; Split-Pane Docking</strong>
+                <span>Square-corner docked SubWindows (Scene Outliner, Inspector), live SplitDividers, and a rounded frosted floating SubWindow over 3D.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-8">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/07_responsive_mobile_portrait.png" alt="Mobile portrait responsive layout with notch safe area and keyboard lift" />
+              </div>
+              <figcaption>
+                <strong>08 · Mobile Portrait (390×844)</strong>
+                <span>SafeAreaNode notch clearance, 48 dp touch targets, frosted NavigationBar, and square-bottom docked soft-keyboard lift.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-9">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/08_responsive_mobile_landscape.png" alt="Mobile landscape responsive layout with NavigationRail" />
+              </div>
+              <figcaption>
+                <strong>09 · Mobile Landscape (844×390)</strong>
+                <span>Adaptive frosted NavigationRail aligned flush with a horizontal ResponsiveStack.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-10">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/10_mobile_native_flat.png" alt="Mobile native flat OS light theme" />
+              </div>
+              <figcaption>
+                <strong>10 · Mobile Native Flat (390×844)</strong>
+                <span>Flat mobile-OS preset (mobile_native_light) with zero blur overhead, hairline grouped cards, and flush 0 px edge-to-edge tab bar.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-11">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/11_mobile_hybrid_suite.png" alt="Mobile and hybrid UI component suite" />
+              </div>
+              <figcaption>
+                <strong>11 · Mobile &amp; Hybrid Component Suite (1440×900)</strong>
+                <span>AppBar, SearchBar, adaptive Select/Combobox, ListTile rows, Stepper, DatePicker, TimePicker, TextArea, Carousel, PullToRefresh, EmptyState, Avatar, Spinner &amp; ToastHost.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-12">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/12_game_hud_suite.png" alt="Game UI and 3D HUD component suite" />
+              </div>
+              <figcaption>
+                <strong>12 · Game UI &amp; Zero-Layout-Churn 3D HUD Suite (1280×720)</strong>
+                <span>TelemetryHud, CompassBar, segmented ResourceBar with damage trail, MinimapFrame, 3D WorldSpaceMarker, WorldProximityCallout, CooldownIcon, InputPromptBadge, VirtualJoystick, InventoryGrid, KeybindCapture &amp; SubtitleBox.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-13">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/13_markdown_and_md_tmpl.png" alt="Optional CommonMark GFM Markdown and md-tmpl renderer" />
+              </div>
+              <figcaption>
+                <strong>13 · Optional Markdown &amp; md-tmpl Renderer (1440×900)</strong>
+                <span>Opt-in CommonMark/GFM (headings, GitHub alerts, task checklists, pipe tables, copyable code blocks, interactive links) plus #![no_std] typed md-tmpl schema previews and prompt-injection-safe live rendering.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-14">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/14_adaptive_navigator_suite.png" alt="Adaptive SplitNavigator master-detail layout with nested inspector navigator and pop guard" />
+              </div>
+              <figcaption>
+                <strong>14 · Adaptive Navigator &amp; Split Master–Detail (1440×900)</strong>
+                <span>Lazy screen lifecycle, resizable SplitNavigator master-detail panes, multi-tab persistent stacks, nested inspector navigator, HeroTag FLIP morphs, and NavigationPopGuard.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-15">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/15_contours_and_skins.png" alt="Analytical 2D SDF contours, stylized skins, pie-wedge radial menu, concentric arc gauges, and sunburst arch minimap" />
+              </div>
+              <figcaption>
+                <strong>15 · SDF Contours, Opacity Ramps &amp; GPU Shaders</strong>
+                <span>16 analytical 2D SDF contours, Bg::to_opaque directional/radial ramps, live GPU Aurora/Caustic/Pulse shaders, C1-filleted pie-wedge radial menu, and concentric arc gauges.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="gallery-slide" id="slide-16">
+            <figure>
+              <div class="gallery-media">
+                <img src="./media/16_svg_and_vectors.png" alt="SVG illustrations, monochrome currentColor icons, animated vector graphics, and everyday light and dark themes" />
+              </div>
+              <figcaption>
+                <strong>16 · SVG, Animated Vectors &amp; Everyday Themes</strong>
+                <span>W3C SVG charts and filters, live currentColor icons, SMIL &amp; Lottie timelines, stroke-trim and path-morph icons, and Editorial Light, Warm Daylight, and Obsidian Dark presets.</span>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </div>
+
+      <div class="video-grid">
+        <div class="video-card">
+          <video controls playsinline muted loop preload="metadata" poster="./media/12_game_hud_suite.png">
+            <source src="./media/video_05_hud_combat_60fps.mp4" type="video/mp4" />
+          </video>
+          <div class="card-body">
+            <h3>Zero-Layout-Churn 3D Game HUD Suite (60 FPS)</h3>
+            <p>TelemetryHud, CompassBar, MinimapFrame, WorldSpaceMarker, WorldProximityCallout, ResourceBar damage trails, CooldownIcon, and ArcGauge updating purely on UiTransform and GPU uniforms.</p>
+          </div>
+        </div>
+        <div class="video-card">
+          <video controls playsinline muted loop preload="metadata" poster="./media/09_windows_and_docking.png">
+            <source src="./media/video_06_spatial_glass_3d_windows.mp4" type="video/mp4" />
+          </video>
+          <div class="card-body">
+            <h3>Spatial 3D Frosted-Glass Windows (60 FPS)</h3>
+            <p>WindowSpatial3d perspective-tilted frosted SubWindows and Dual-Kawase backdrop refraction over an orbiting 3D scene.</p>
+          </div>
+        </div>
+        <div class="video-card">
+          <video controls playsinline muted loop preload="metadata" poster="./media/07_responsive_mobile_portrait.png">
+            <source src="./media/video_09_responsive_fold_dpi.mp4" type="video/mp4" />
+          </video>
+          <div class="card-body">
+            <h3>Live Window Resize, Book Foldable, Phone &amp; Scale (60 FPS)</h3>
+            <p>AdaptiveScaffold (Sidebar, Rail, BottomBar), auto-fit FLIP grid (3 → 2 → 1 column), book-posture foldable hinge split, closed-fold phone with safe areas, and live text scaling.</p>
+          </div>
+        </div>
+        <div class="video-card">
+          <video controls playsinline muted loop preload="metadata" poster="./media/14_adaptive_navigator_suite.png">
+            <source src="./media/video_08_navigation_transitions.mp4" type="video/mp4" />
+          </video>
+          <div class="card-body">
+            <h3>Navigation, Modal Sheets &amp; Gliding Indicators (60 FPS)</h3>
+            <p>Staggered entrance, 2D HeroTag shared-element morph, retained-underlay modal sheet, live edge-swipe back, SharedAxisX tabs, SplitNavigator FadeThrough, and GPU shimmer.</p>
+          </div>
+        </div>
+        <div class="video-card">
+          <video controls playsinline muted loop preload="metadata" poster="./media/16_svg_and_vectors.png">
+            <source src="./media/video_07_svg_and_vectors.mp4" type="video/mp4" />
+          </video>
+          <div class="card-body">
+            <h3>SVG, GPU Vector Compositor &amp; Everyday Themes (60 FPS)</h3>
+            <p>Stroke-trim, SIMD path-morph, SMIL &amp; Lottie timelines, single-texture GPU vector rotation and currentColor tinting, radial wheel, and gliding theme switcher.</p>
+          </div>
+        </div>
+        <div class="video-card">
+          <video controls playsinline muted loop preload="metadata" poster="./media/01_widgets_frosted_dark.png">
+            <source src="./media/video_03_animations_and_springs.mp4" type="video/mp4" />
+          </video>
+          <div class="card-body">
+            <h3>SIMD Springs, Presence &amp; FLIP Layout (60 FPS)</h3>
+            <p>48 parallel 4-lane SIMD spring tiles, rolling tabular counters, GPU RoundedArc spinners, Presence enter/exit, zero-lag sibling FLIP glide, and live OKLab theme blend.</p>
+          </div>
+        </div>
+        <div class="video-card">
+          <video controls playsinline muted loop preload="metadata" poster="./media/09_windows_and_docking.png">
+            <source src="./media/video_04_docking_and_motion.mp4" type="video/mp4" />
+          </video>
+          <div class="card-body">
+            <h3>Docking Windows &amp; Optical Glass Dissolve (60 FPS)</h3>
+            <p>Draggable floating SubWindow, split-pane dock resize, and continuous blur-and-tint dissolution between frosted glass and opaque light and dark themes.</p>
+          </div>
+        </div>
+        <div class="video-card">
+          <video controls playsinline muted loop preload="metadata" poster="./media/02_widgets_editorial_light.png">
+            <source src="./media/video_01_keyboard_a11y_themes.mp4" type="video/mp4" />
+          </video>
+          <div class="card-body">
+            <h3>Keyboard, IME, Focus Trap &amp; Live Themes (60 FPS)</h3>
+            <p>Simulated Tab navigation, focus ring, IME preedit/commit, AccessKit ActionRequest, modal FocusScope trap with Escape restore, and smooth theme crossfades.</p>
+          </div>
+        </div>
+        <div class="video-card">
+          <video controls playsinline muted loop preload="metadata" poster="./media/06_overlay_3d_scene.png">
+            <source src="./media/video_02_touch_3d_overlay.mp4" type="video/mp4" />
+          </video>
+          <div class="card-body">
+            <h3>Multi-Touch, 3D Pinch Zoom &amp; Diurnal Blend (60 FPS)</h3>
+            <p>Single-finger tap modality switch, camera-only two-finger pinch zoom, live radial arrow sweep, swipe-to-dismiss bottom sheet, and smooth diurnal blend.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="theming">
+      <div class="section-head">
+        <h2>Five-Layer Theming System</h2>
+        <p>
+          Generate a complete accessible palette from a single OKLCH hue, ship external manifest
+          overrides, mix themes per subtree, or blend continuously across time of day.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>How Theming Works</h3>
+          <ul>
+            <li><strong>OKLCH Seed Generator:</strong> <code>ThemeSpec::from_seed</code> derives surfaces, containers, glass tints, shadows, and WCAG-verified foreground ink from one primary color + <code>SurfaceStyle</code>.</li>
+            <li><strong>13 WCAG-Audited Presets:</strong> <code>obsidian_dark</code>, <code>editorial_light</code>, <code>warm_daylight</code>, <code>warm_sunset</code>, <code>midnight_glass</code>, <code>frosted_dark</code>, <code>frosted_light</code>, <code>liquid_glass</code>, <code>tactile_studio</code>, <code>high_contrast_dark</code>, <code>high_contrast_light</code>, <code>mobile_native_light</code>, and <code>mobile_native_dark</code>.</li>
+            <li><strong>External Manifests:</strong> Load <code>.theme.ron</code>, <code>.theme.json</code>, or W3C Design Tokens (<code>.tokens.json</code>) with <code>extends</code> delta inheritance and live hot-reload.</li>
+            <li><strong>Scoped Subtrees &amp; Blending:</strong> Mix themes inside one screen with <code>ThemeScope</code>, or interpolate smoothly in OKLab via <code>ThemeBlenderRes</code> with automatic <code>OpaqueFallback</code> when reduced transparency is enabled.</li>
+            <li><strong>Selective Corners &amp; Shapes:</strong> Combine <code>CornerEdges</code> (<code>All</code>, <code>Top</code>, <code>Left</code>, <code>Right</code>, <code>None</code>) for flush docked panels with <code>ButtonShape</code> (<code>Rounded</code>, <code>Pill</code>, <code>Squircle</code>) and <code>ButtonVariant::Tactile</code>.</li>
+          </ul>
+        </div>
+        <pre><code>// custom_coastal.theme.ron — 18 lines extending a built-in preset
+(
+    schema_version: 2,
+    id: "coastal_dusk",
+    display_name: "Coastal Dusk",
+    extends: Some("warm_sunset"),
+    overrides: (
+        border_mode: Some(None),
+        outline_width: Some(0.0),
+        colors: (
+            surface: Some((r: 0.086, g: 0.078, b: 0.071, a: 0.72)),
+            surface_glass: Some((r: 0.095, g: 0.084, b: 0.075, a: 0.56)),
+            primary: Some((r: 0.95, g: 0.78, b: 0.42, a: 1.0)),
+            on_primary: Some((r: 0.08, g: 0.07, b: 0.06, a: 1.0)),
+        ),
+    ),
+)</code></pre>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <div class="section-head">
+        <h2>Crate Architecture</h2>
+        <p>Keep core UI math portable and domain-specific widgets decoupled.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3><code>vut-core</code> (<code>#![no_std]</code>)</h3>
+          <p>Zero-GPU, zero-OS design tokens, OKLab/OKLCH color &amp; WCAG/APCA math, SVG/SMIL/Lottie &amp; SIMD path morphing, 4-lane SIMD springs &amp; presets, route/transition solvers, focus graph, AccessKit projection, and optional <code>taffy</code> layout.</p>
+        </div>
+        <div class="card">
+          <h3><code>vut</code> (Bevy 0.20 Runtime)</h3>
+          <p>Multi-camera 3-mip Dual-Kawase glass, GPU SDF contours, inset shadows &amp; shimmer, parallel SIMD springs/FLIP/presence, animated <code>Navigator</code> &amp; <code>SplitNavigator</code>, <code>SubWindow</code> docking, <code>0 Hz</code> idle throttling, and <code>vut!</code>.</p>
+        </div>
+        <div class="card">
+          <h3><code>vut-derive</code> &amp; <code>vut-audio</code></h3>
+          <p><code>#[derive(VutWidget)]</code> fluent builder macro and an optional sibling crate housing specialized studio/DAW widgets without adding audio dependencies to games or apps.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="platforms">
+      <div class="section-head">
+        <h2>Cross-Platform Support &amp; Power Model</h2>
+        <p>Default features stay strictly portable—desktop windowing, clipboard, and X11/Wayland are opt-in and never leak onto mobile or WebAssembly.</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Target</th>
+              <th>Graphics / Mode</th>
+              <th>Recommended Features</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Desktop</strong> (Linux / macOS / Windows)</td>
+              <td>Vulkan / Metal / DX12</td>
+              <td><code>std,bevy_ui,glass,ron,json,desktop,throttler</code></td>
+              <td>Verified live on Vulkan</td>
+            </tr>
+            <tr>
+              <td><strong>Web</strong> (<code>wasm32-unknown-unknown</code>)</td>
+              <td>WebGPU + WebGL2 fallback</td>
+              <td><code>std,bevy_ui,glass,ron,json,gamepad</code></td>
+              <td>Compile-verified</td>
+            </tr>
+            <tr>
+              <td><strong>Android</strong> (<code>aarch64-linux-android</code>)</td>
+              <td>Vulkan (<code>cargo-ndk</code>)</td>
+              <td><code>std,bevy_ui,glass,ron,json,gamepad</code></td>
+              <td>Compile-verified</td>
+            </tr>
+            <tr>
+              <td><strong>iOS &amp; Simulator</strong> (<code>aarch64-apple-ios*</code>)</td>
+              <td>Metal (0 desktop deps)</td>
+              <td><code>std,bevy_ui,glass,ron,json,gamepad</code></td>
+              <td>Compile-verified</td>
+            </tr>
+            <tr>
+              <td><strong>Embedded / Headless</strong> (<code>thumbv7em-none-eabihf</code>)</td>
+              <td><code>vut-core</code> <code>#![no_std]</code> + Taffy</td>
+              <td><code>alloc,json,dtcg,ron,layout</code></td>
+              <td>Compile-verified</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <div class="section-head">
+        <h2>Quick Start</h2>
+        <p>Use <code>VutGamePlugin</code> for continuous 60 FPS games or <code>VutPlugin</code> (with <code>throttler</code>) for reactive low-power desktop apps.</p>
+      </div>
+      <div class="grid-2">
+        <pre><code>use bevy::prelude::*;
+use vut::{
+    BodyText, ButtonShape, HasModifier, Heading, Row,
+    Signal, Slider, Surface, UiButton, VutGamePlugin, vut,
+};
+
+fn build_hud(sig_gain: Entity) -> impl vut::Widget {
+    vut! {
+        Surface::glass(3) { w: 360.0, pad_rem: 1.0, gap_rem: 0.75 } [
+            Heading::title("Display Optics"),
+            BodyText::muted("Live theme, glass blur, and spring controls."),
+            Slider::bipolar("Exposure") {
+                initial_value: 0.25,
+                with_label: true,
+                with_value_readout: true,
+                bind: sig_gain
+            },
+            Row::center() { gap_rem: 0.6 } [
+                UiButton::solid("Apply") { shape: ButtonShape::Pill },
+                UiButton::tactile("Reset") { shape: ButtonShape::Pill }
+            ]
+        ]
+    }
+}</code></pre>
+        <pre><code># Run the hardware-Vulkan showcase locally
+cargo run --release -p vut --example vut_showcase \
+  --features desktop,glass,md-tmpl,gamepad \
+  -- --mode contours --out-dir ./captures
+
+# Available modes:
+#   gallery | overlay-2d | overlay-3d | docking
+#   mobile-portrait | mobile-landscape | mobile-native
+#   mobile-hybrid | game-hud | markdown | navigator | contours | svg
+#   video-keyboard | video-touch-3d | video-animations | video-docking
+#   video-hud | video-spatial-3d | video-vectors | video-navigation | video-responsive
+
+# Verify pure #![no_std] bare-metal core
+cargo check -p vut-core --no-default-features \
+  --features alloc,json,dtcg,ron,layout,markdown,md-tmpl \
+  --target thumbv7em-none-eabihf</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container">
+    <span>VUT · Dual-licensed under <a href="../../LICENSE-MIT">MIT</a> or <a href="../../LICENSE-APACHE">Apache-2.0</a>.</span>
+    <span><a href="../../crates/vut/README.md">vut README</a> · <a href="../../crates/vut-core/README.md">vut-core README</a> · <a href="../../crates/vut-derive/README.md">vut-derive README</a></span>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,131 @@
+// 16 — Total Solar Eclipse, Diamond-Ring Flare & Magnetic Coronal Streamers (#solar_eclipse)
+// Lunar silhouette with earthshine crater relief, Baily's beads diamond-ring flare,
+// H-alpha chromospheric prominence loops, and dipole magnetic coronal streamers.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 92
+root: D2
+scale: #minor
+
+kick = Drum(
+    #kick,
+    punch: 0.7,
+    decay: 230ms,
+    gain: 0.62,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+snare = Drum(
+    #snare,
+    decay: 200ms,
+    tone: 0.55,
+    gain: 0.46,
+    analog_drift: 0.14,
+)
+    .lpf(15.6khz)
+hat = Drum(
+    #hat_closed,
+    decay: 64ms,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+    .eq(high_freq: 10khz, high: 2.5db)
+    .lpf(16.2khz)
+bass = SubBass(voices: 2, cutoff: 280hz, gain: 0.4)
+    .lpf(210hz)
+brass = PolySynth(
+    waveform: #supersaw,
+    cutoff: 4.4khz,
+    res: 0.18,
+    unison: 0.8,
+    detune: 0.16,
+    spread: 0.82,
+    attack: 60ms,
+    sustain: 0.92,
+    release: 880ms,
+    gain: 0.68,
+    slop: 0.18,
+)
+    .hpf(320hz)
+    .chorus(rate: 0.35hz, depth: 0.55, mix: 0.48)
+    .widen(1.68)
+lead = PolySynth(
+    waveform: #synthwave_lead,
+    cutoff: 5.8khz,
+    res: 0.22,
+    unison: 0.76,
+    detune: 0.15,
+    spread: 0.78,
+    attack: 20ms,
+    sustain: 0.88,
+    release: 460ms,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.44hz, depth: 0.5, mix: 0.44)
+    .widen(1.62)
+bells = PolySynth(
+    waveform: #vibes,
+    cutoff: 6.4khz,
+    res: 0.2,
+    unison: 0.65,
+    detune: 0.14,
+    spread: 0.74,
+    attack: 10ms,
+    decay: 420ms,
+    sustain: 0.6,
+    release: 480ms,
+    gain: 0.54,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.48hz, depth: 0.48, mix: 0.42)
+    .widen(1.58)
+
+env = EnvelopeFollower(attack: 12ms, release: 190ms)
+
+scene = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #solar_eclipse,
+    spectrum: #off,
+    scope: #off,
+    theme: #auto,
+    bloom: 0.9,
+    reactivity: 1.12,
+    camera_shake: 0,
+    aberration: 0.18,
+    vignette: 0.48,
+    contrast: 1.1,
+    speed: 0.82,
+)
+
+kick > env
+
+kick  > out
+snare > out
+hat   > out
+bass  > out
+brass > out
+lead  > out
+bells > out
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+env  -> scene.bloom_intensity
+
+#solar_totality 8bars {
+    kick  [X _ _ _  _ _ X _  X _ _ _  _ _ X _]
+    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat   [x _ x _  x _ x _  x _ x _  x _ x _]
+    bass  [D1:1beat D2:1beat A1:1beat D2:1beat  Bb1:1beat F2:1beat G1:1beat A1:1beat]
+    brass [<D3 F3 A3 C4>:1bar  <Bb2 D3 F3 A3>:1bar  <G2 Bb2 D3 F3>:1bar  <A2 C#3 E3 G3>:1bar]
+    lead  [A4:1beat D5:1beat F5:1beat E5:1beat  D5:1beat C5:1beat Bb4:1beat A4:1beat]
+    bells [ A5 F5  D5  A4  A5 F5  D5  A4  A5 F5  D5  A4  A5 F5  D5  A4
+          | F5 D5  Bb4 F4  F5 D5  Bb4 F4  F5 D5  Bb4 F4  F5 D5  Bb4 F4
+          | D5 Bb4 G4  D4  D5 Bb4 G4  D4  D5 Bb4 G4  D4  D5 Bb4 G4  D4
+          | E5 C#5 A4  E4  E5 C#5 A4  E4  E5 C#5 A4  E4  E5 C#5 A4  E4 ]
+}

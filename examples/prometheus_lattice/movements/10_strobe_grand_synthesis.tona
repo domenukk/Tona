@@ -1,0 +1,182 @@
+// Movement X: Strobe & Grand Synthesis — Progressive Melodic House & Synthwave Anthem, 124 BPM
+// Act V (Apotheosis) — Progressive 16th plucks, driving synthwave bass & euphoric anthem climax:
+//   1. #mvt10_strobe_horizon_arp           (20 bars @ 128 BPM) — Progressive Strobe pluck & FM arp
+//   2. #mvt10_beethoven_allegretto_march   (20 bars @ 128 BPM, morph: 4bars) — Driving synthwave march
+//   3. #mvt10_quincy_grand_tutti_apotheosis(20 bars @ 128 BPM, morph: 4bars) — Euphoric supersaw climax
+//   4. #mvt10_morph_to_spiegel_ascent      (20 bars @ 104 BPM, morph: 4bars) — Luminous D-Lydian bridge
+
+use "../lib/leitmotifs.tona"
+use "../lib/westlake_console.tona"
+
+bpm: 124
+root: D2
+scale: #minor
+swing: 0
+
+mvt10_kick_4x4    = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+mvt10_kick_break  = [X _ X _  X X _ _  _ _ _ _  _ _ _ _]
+mvt10_kick_bridge = [X _ _ _  _ _ o _  x _ _ _  _ _ _ _]
+mvt10_sub_strobe_f = [
+                      F1@0.92 _ _ _  F1@0.82 _ _ _  Db1@0.9 _ _ _  Db1@0.78 _ _ _
+                     | Ab1@0.9 _ _ _  Ab1@0.8 _ _ _  Eb1@0.88 _ _ _  C1@0.84 _ _ _
+                      ]
+mvt10_sub_pulse_d = [
+                     D1@0.94 _ _ _  C1@0.88 _ _ _  B1@0.9 _ _ _  Bb1@0.88 _ A1@0.84 _
+                    | D1@0.94 _ _ A1@0.78  C1@0.88 _ _ G1@0.76  B1@0.9 _ _ F1@0.78  Bb1@0.88 _ A1@0.84 _
+                     ]
+mvt10_snare_backbeat = [
+                        _ _ _ _  X _ _ _  _ _ _ _  X _ _ o
+                       | _ _ _ _  X _ _ o  _ o _ _  X _ o x
+                        ]
+mvt10_snare_body_hit  = [_ G3@0.92 _ G3@0.94]
+mvt10_snare_roll_fill = [x _ x _  x X x X  X X X X  _ _ _ _]
+mvt10_clap_backbeat   = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+mvt10_hat_c_15913     = [x _ o _  x _ o _  x _ o _  x _ o _]
+mvt10_shaker_261014   = [_ o _ x  _ o _ x  _ o _ x  _ o _ x]
+mvt10_hat_o_371115    = [_ _ x _  _ _ x _  _ _ x _  _ _ x _]
+mvt10_ride_481216     = [o _ _ x  o _ _ x  o _ _ x  o _ _ x]
+
+mvt10_strobe_bass_32 = [
+                        F1@0.94 _ F2@0.84 C2@0.76  F1@0.88 _ Ab1@0.78 C2@0.82  F1@0.9 _ F2@0.82 C2@0.74  F1@0.86 _ C2@0.8 Eb2@0.82
+                       | Db1@0.92 _ Db2@0.82 Ab1@0.74  Db1@0.86 _ F1@0.76 Ab1@0.8  Db1@0.88 _ Db2@0.8 Ab1@0.74  Db1@0.84 _ F1@0.78 Ab1@0.82
+                       | Ab1@0.92 _ Ab2@0.82 Eb2@0.76  Ab1@0.86 _ C2@0.78 Eb2@0.82  Ab1@0.88 _ Ab2@0.8 Eb2@0.74  Ab1@0.84 _ C2@0.78 Eb2@0.8
+                       | Eb1@0.92 _ Eb2@0.82 Bb1@0.74  Eb1@0.86 _ G1@0.78 Bb1@0.82  G1@0.88 _ Bb1@0.8 C2@0.84  Bb1@0.86 _ G1@0.8 C2@0.88
+                        ]
+
+mvt10_bourdon_march_bell = [
+                            D3@0.84 ~ _ _  _ _ _ _  A2@0.76 ~ _ _  _ _ _ _
+                           | C3@0.8 ~ _ _  _ _ _ _  A2@0.78 ~ _ _  D3@0.84 ~ _ _
+                            ]
+
+mvt10_bourdon_lydian_bell = [
+                             D3@0.82 ~ _ _  _ _ _ _  A3@0.74 ~ _ _  _ _ _ _
+                            | F#3@0.78 ~ _ _  _ _ _ _  E3@0.72 ~ _ _  D3@0.8 ~ _ _
+                             ]
+
+#mvt10_strobe_horizon_arp 20bars, bpm: 128 {
+    master_ride.gain 0.95 -> 1 over 20bars
+    celesta_filter.cutoff 3.4khz -> 6khz over 20bars #exp
+    rhodes_filter.cutoff 3.2khz -> 5.8khz over 20bars #exp
+    funk_bass_filter.cutoff 1.4khz -> 2.8khz over 20bars #exp
+    lead_filter.cutoff 3.2khz -> 6khz over 20bars #exp
+
+    kick_sub mvt10_sub_strobe_f, vol: 0.9
+    kick_body mvt10_kick_4x4, vol: 0.94
+    clap mvt10_clap_backbeat, vol: 0.64
+    hat_c mvt10_hat_c_15913, vol: 0.48, swing: 0.04
+    hat_o mvt10_hat_o_371115, vol: 0.5, swing: 0.04
+
+    sub_bass mvt10_strobe_bass_32, vol: 0.9
+    funk_bass (mvt10_strobe_bass_32.gate(gates_funk_tight_16)), vol: 0.86
+
+    berlin_pluck (nod_deadmau5_strobe_arp.gate(gates_funk_tight_16)), vol: 0.78, vel: vels_crescendo_16
+    fm_piano (nod_deadmau5_strobe_arp.gate(gates_funk_tight_16)), vol: 0.8, vel: vels_crescendo_16
+    rhodes prog_beta_strobe_f, vol: 0.82
+    analog_pad prog_beta_strobe_f, vol: 0.76
+
+    at(8bars) {
+        snare mvt10_snare_backbeat, vol: 0.74
+        shaker mvt10_shaker_261014, vol: 0.44, swing: 0.04
+        supersaw_lead alpha_call_jungle_c16, vol: 0.9
+        celesta (nod_deadmau5_strobe_arp.gate(gates_staccato_plucks_16)), vol: 0.8
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        kick_body mvt10_kick_break, vol: 0.94
+        snare_roll mvt10_snare_roll_fill, vol: 0.8
+    }
+}
+
+#mvt10_beethoven_allegretto_march 20bars, bpm: 128, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 1 -> 1 over 20bars
+    piano_filter.cutoff 4khz -> 6khz over 20bars #exp
+    lead_filter.cutoff 3.6khz -> 6khz over 20bars #exp
+    brass_filter.cutoff 3.6khz -> 5.8khz over 20bars #exp
+    violin_filter.cutoff 4khz -> 6.2khz over 20bars #exp
+
+    kick_sub mvt10_sub_pulse_d, vol: 0.9
+    kick_body mvt10_kick_4x4, vol: 0.94
+    snare mvt10_snare_backbeat, vol: 0.78
+    clap mvt10_clap_backbeat, vol: 0.7
+    hat_c mvt10_hat_c_15913, vol: 0.54, swing: 0.05
+    hat_o mvt10_hat_o_371115, vol: 0.58, swing: 0.05
+
+    sub_bass motif_beta_pedal_d, vol: 0.9
+    funk_bass (q_funk_bass_d.gate(gates_funk_tight_16)), vol: 0.86
+
+    solo_cello nod_beethoven_allegretto, vol: 0.9
+    staccato_strings (nod_beethoven_allegretto.gate(gates_staccato_plucks_16)), vol: 0.82
+    felted_piano nod_beethoven_allegretto, vol: 0.86
+    symphonic_strings prog_beta_toccata_d, vol: 0.78
+
+    at(8bars) {
+        ride mvt10_ride_481216, vol: 0.5, swing: 0.05
+        cs80_brass alpha_call_dorian_16, vol: 0.92
+        westlake_horns (q_horn_answer_dm.gate(gates_funk_tight_16)), vol: 0.78
+        bourdon_bell mvt10_bourdon_march_bell, vol: 0.7
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        kick_body mvt10_kick_break, vol: 0.94
+        snare_roll mvt10_snare_roll_fill, vol: 0.82
+    }
+}
+
+#mvt10_quincy_grand_tutti_apotheosis 20bars, bpm: 128, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 1 -> 1 over 20bars
+    rhodes_filter.cutoff 4.2khz -> 6khz over 20bars #exp
+    funk_bass_filter.cutoff 1.8khz -> 3khz over 20bars #exp
+    lead_filter.cutoff 4khz -> 6.2khz over 20bars #exp
+    brass_filter.cutoff 4khz -> 5.8khz over 20bars #exp
+
+    kick_sub mvt10_sub_pulse_d, vol: 0.94
+    kick_body mvt10_kick_4x4, vol: 0.96
+    snare mvt10_snare_backbeat, vol: 0.82
+    snare_body (mvt10_snare_body_hit/4).gate(0.36), vol: 0.76
+    clap mvt10_clap_backbeat, vol: 0.74
+    hat_c mvt10_hat_c_15913, vol: 0.56, swing: 0.05
+    hat_o mvt10_hat_o_371115, vol: 0.62, swing: 0.05
+    ride mvt10_ride_481216, vol: 0.52, swing: 0.05
+
+    sub_bass q_funk_bass_d, vol: 0.94
+    funk_bass (q_funk_bass_d.gate(gates_funk_tight_16)), vol: 0.88
+
+    rhodes prog_beta_dorian_d, vol: 0.84
+    supersaw_lead alpha_call_dorian_16, vol: 0.92
+    cs80_brass (nod_beethoven_allegretto + alpha_call_dorian_16), vol: 0.94
+    symphonic_strings prog_beta_dorian_d, vol: 0.8
+
+    at(8bars) {
+        gilmour_lead alpha_call_dorian_16, vol: 0.9
+        berlin_pluck (nod_santana_montuno.gate(gates_staccato_plucks_16)), vol: 0.82
+        westlake_horns (q_horn_tutti_fanfare.gate(gates_funk_tight_16)), vol: 0.82
+        cathedral_choir prog_beta_dorian_d, vol: 0.78
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        kick_body mvt10_kick_break, vol: 0.96
+        snare_roll mvt10_snare_roll_fill, vol: 0.84
+    }
+}
+
+#mvt10_morph_to_spiegel_ascent 20bars, bpm: 104, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 1 -> 0.94 over 20bars
+    celesta_filter.cutoff 5.6khz -> 4.6khz over 20bars #exp
+    piano_filter.cutoff 5.6khz -> 4.6khz over 20bars #exp
+    violin_filter.cutoff 5.8khz -> 4.8khz over 20bars #exp
+
+    kick_sub mvt10_sub_pulse_d, vol: 0.82, vel: vels_decrescendo_16
+    kick_body mvt10_kick_bridge, vol: 0.8
+    hat_c mvt10_hat_c_15913, vol: 0.48, swing: 0.05
+    shaker mvt10_shaker_261014, vol: 0.42, swing: 0.05
+
+    sub_bass motif_beta_pedal_d, vol: 0.84
+    upright_bass (motif_beta_pedal_d.gate(gates_funk_tight_16)), vol: 0.78, vel: vels_decrescendo_16
+
+    concert_flute alpha_call_lydian_16, vol: 0.9
+    solo_cello motif_alpha_lydian, vol: 0.9, vel: vels_decrescendo_16
+    glass_pad prog_beta_lydian_d, vol: 0.78
+    cathedral_choir prog_beta_lydian_d, vol: 0.78
+
+    at(8bars) {
+        concert_harp nod_part_tintinnabuli, vol: 0.82
+        bourdon_bell mvt10_bourdon_lydian_bell, vol: 0.74, vel: vels_decrescendo_16
+    }
+}

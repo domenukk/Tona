@@ -1,0 +1,37 @@
+[package]
+name = "clack-host-node"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository.workspace = true
+description = "In-process CLAP audio plugin host node for tonband."
+# Pinned git dependencies on prokopyl/clack prevent publishing to crates.io.
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+audio_engine = { package = "tonband", path = "../tonband", version = "0.1.0" }
+# Bevy is optional for the core node, but we might need it for some types if we keeps them for now.
+# Actually, let's try to keep it Bevy-agnostic.
+crossbeam-channel = "0.5"
+clap-sys = "0.5"
+clack-host = { git = "https://github.com/prokopyl/clack.git", rev = "36602d61bb192e2779a68fddf985e7664f161fb1", default-features = false }
+clack-extensions = { git = "https://github.com/prokopyl/clack.git", rev = "36602d61bb192e2779a68fddf985e7664f161fb1", features = [
+  "clack-host",
+  "audio-ports",
+  "note-ports",
+  "gui",
+  "log",
+  "params",
+  "timer",
+  "state",
+  "latency",
+  "tail",
+] }
+tracing = "0.1"
+
+[dev-dependencies]
+# For testing

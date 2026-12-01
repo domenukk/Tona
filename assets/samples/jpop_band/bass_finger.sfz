@@ -1,0 +1,43 @@
+// Electric Fingered Studio Bass (Karoryfer Fingered Studio Bass CC0)
+// License: CC0-1.0 Public Domain
+
+<region> sample=bass/pbass_e2_v2_rr1.flac lokey=0 hikey=29 pitch_keycenter=28 tune=-2 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_g2_v2_rr1.flac lokey=30 hikey=32 pitch_keycenter=31 tune=6 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_bb2_v2_rr1.flac lokey=33 hikey=35 pitch_keycenter=34 tune=5 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_db3_v2_rr1.flac lokey=36 hikey=38 pitch_keycenter=37 tune=-1 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_e3_v2_rr1.flac lokey=39 hikey=41 pitch_keycenter=40 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_g3_v2_rr1.flac lokey=42 hikey=44 pitch_keycenter=43 tune=-6 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_bb3_v2_rr1.flac lokey=45 hikey=47 pitch_keycenter=46 tune=-3 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_db4_v2_rr1.flac lokey=48 hikey=50 pitch_keycenter=49 tune=2 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_e4_v2_rr1.flac lokey=51 hikey=53 pitch_keycenter=52 tune=-5 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_g4_v2_rr1.flac lokey=54 hikey=127 pitch_keycenter=55 tune=3 lovel=1 hivel=88 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_e2_v2_rr2.flac lokey=0 hikey=29 pitch_keycenter=28 tune=-2 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_g2_v2_rr2.flac lokey=30 hikey=32 pitch_keycenter=31 tune=6 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_bb2_v2_rr2.flac lokey=33 hikey=35 pitch_keycenter=34 tune=-1 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_db3_v2_rr2.flac lokey=36 hikey=38 pitch_keycenter=37 tune=-3 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_e3_v2_rr2.flac lokey=39 hikey=41 pitch_keycenter=40 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_g3_v2_rr2.flac lokey=42 hikey=44 pitch_keycenter=43 tune=-5 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_bb3_v2_rr2.flac lokey=45 hikey=47 pitch_keycenter=46 tune=-3 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_db4_v2_rr2.flac lokey=48 hikey=50 pitch_keycenter=49 tune=3 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_e4_v2_rr2.flac lokey=51 hikey=53 pitch_keycenter=52 tune=-4 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_g4_v2_rr2.flac lokey=54 hikey=127 pitch_keycenter=55 tune=2 lovel=1 hivel=88 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_e2_v4_rr1.flac lokey=0 hikey=29 pitch_keycenter=28 tune=-7 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_g2_v4_rr1.flac lokey=30 hikey=32 pitch_keycenter=31 tune=-9 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_bb2_v4_rr1.flac lokey=33 hikey=35 pitch_keycenter=34 tune=-5 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_db3_v4_rr1.flac lokey=36 hikey=38 pitch_keycenter=37 tune=-14 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_e3_v4_rr1.flac lokey=39 hikey=41 pitch_keycenter=40 tune=-7 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_g3_v4_rr1.flac lokey=42 hikey=44 pitch_keycenter=43 tune=-24 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_bb3_v4_rr1.flac lokey=45 hikey=47 pitch_keycenter=46 tune=-13 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_db4_v4_rr1.flac lokey=48 hikey=50 pitch_keycenter=49 tune=-13 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_e4_v4_rr1.flac lokey=51 hikey=53 pitch_keycenter=52 tune=-16 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_g4_v4_rr1.flac lokey=54 hikey=127 pitch_keycenter=55 tune=-3 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_e2_v4_rr2.flac lokey=0 hikey=29 pitch_keycenter=28 tune=-3 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_g2_v4_rr2.flac lokey=30 hikey=32 pitch_keycenter=31 tune=-7 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_bb2_v4_rr2.flac lokey=33 hikey=35 pitch_keycenter=34 tune=-8 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_db3_v4_rr2.flac lokey=36 hikey=38 pitch_keycenter=37 tune=-5 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_e3_v4_rr2.flac lokey=39 hikey=41 pitch_keycenter=40 tune=-8 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_g3_v4_rr2.flac lokey=42 hikey=44 pitch_keycenter=43 tune=-14 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_bb3_v4_rr2.flac lokey=45 hikey=47 pitch_keycenter=46 tune=-13 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_db4_v4_rr2.flac lokey=48 hikey=50 pitch_keycenter=49 tune=-8 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_e4_v4_rr2.flac lokey=51 hikey=53 pitch_keycenter=52 tune=-15 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06
+<region> sample=bass/pbass_g4_v4_rr2.flac lokey=54 hikey=127 pitch_keycenter=55 tune=-3 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.002 ampeg_release=0.06

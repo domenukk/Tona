@@ -1,0 +1,273 @@
+# Mixer Module
+
+A multi-channel mixer node that sums multiple audio inputs with individual gain, pan, and aux sends.
+
+## Description
+
+The Mixer module sums multiple audio inputs, allowing for level control of each channel. It includes support for VCA groups, channel delays, and auxiliary sends/returns.
+
+## Features
+
+- **Channels**: 18 inputs by default.
+- **Level Controls**: Individual gain per channel (`gain0`-`gain17`).
+- **Panning**: Individual pan per channel (`pan0`-`pan17`).
+- **Auxiliary Sends**: Two aux sends per channel (`aux1_send`, `aux2_send`).
+- **VCA Groups**: 8 VCA groups for controlling multiple channels simultaneously.
+- **Master Level**: Overall output gain.
+
+## Inputs
+
+- **`master_gain`**: Master Volume
+- **`aux1_in`**: Aux 1 Return
+- **`aux2_in`**: Aux 2 Return
+- **`in0`**: Channel Input 0.
+- **`in1`**: Channel Input 1.
+- **`in2`**: Channel Input 2.
+- **`in3`**: Channel Input 3.
+- **`in4`**: Channel Input 4.
+- **`in5`**: Channel Input 5.
+- **`in6`**: Channel Input 6.
+- **`in7`**: Channel Input 7.
+- **`in8`**: Channel Input 8.
+- **`in9`**: Channel Input 9.
+- **`in10`**: Channel Input 10.
+- **`in11`**: Channel Input 11.
+- **`in12`**: Channel Input 12.
+- **`in13`**: Channel Input 13.
+- **`in14`**: Channel Input 14.
+- **`in15`**: Channel Input 15.
+- **`in16`**: Channel Input 16.
+- **`in17`**: Channel Input 17.
+- **`pan0`**: Channel Pan 0.
+- **`pan1`**: Channel Pan 1.
+- **`pan2`**: Channel Pan 2.
+- **`pan3`**: Channel Pan 3.
+- **`pan4`**: Channel Pan 4.
+- **`pan5`**: Channel Pan 5.
+- **`pan6`**: Channel Pan 6.
+- **`pan7`**: Channel Pan 7.
+- **`pan8`**: Channel Pan 8.
+- **`pan9`**: Channel Pan 9.
+- **`pan10`**: Channel Pan 10.
+- **`pan11`**: Channel Pan 11.
+- **`pan12`**: Channel Pan 12.
+- **`pan13`**: Channel Pan 13.
+- **`pan14`**: Channel Pan 14.
+- **`pan15`**: Channel Pan 15.
+- **`pan16`**: Channel Pan 16.
+- **`pan17`**: Channel Pan 17.
+- **`vol_cv0`**: Volume CV 0.
+- **`vol_cv1`**: Volume CV 1.
+- **`vol_cv2`**: Volume CV 2.
+- **`vol_cv3`**: Volume CV 3.
+- **`vol_cv4`**: Volume CV 4.
+- **`vol_cv5`**: Volume CV 5.
+- **`vol_cv6`**: Volume CV 6.
+- **`vol_cv7`**: Volume CV 7.
+- **`vol_cv8`**: Volume CV 8.
+- **`vol_cv9`**: Volume CV 9.
+- **`vol_cv10`**: Volume CV 10.
+- **`vol_cv11`**: Volume CV 11.
+- **`vol_cv12`**: Volume CV 12.
+- **`vol_cv13`**: Volume CV 13.
+- **`vol_cv14`**: Volume CV 14.
+- **`vol_cv15`**: Volume CV 15.
+- **`vol_cv16`**: Volume CV 16.
+- **`vol_cv17`**: Volume CV 17.
+- **`gain0`**: Channel Gain 0.
+- **`gain1`**: Channel Gain 1.
+- **`gain2`**: Channel Gain 2.
+- **`gain3`**: Channel Gain 3.
+- **`gain4`**: Channel Gain 4.
+- **`gain5`**: Channel Gain 5.
+- **`gain6`**: Channel Gain 6.
+- **`gain7`**: Channel Gain 7.
+- **`gain8`**: Channel Gain 8.
+- **`gain9`**: Channel Gain 9.
+- **`gain10`**: Channel Gain 10.
+- **`gain11`**: Channel Gain 11.
+- **`gain12`**: Channel Gain 12.
+- **`gain13`**: Channel Gain 13.
+- **`gain14`**: Channel Gain 14.
+- **`gain15`**: Channel Gain 15.
+- **`gain16`**: Channel Gain 16.
+- **`gain17`**: Channel Gain 17.
+- **`mute0`**: Channel Mute 0.
+- **`mute1`**: Channel Mute 1.
+- **`mute2`**: Channel Mute 2.
+- **`mute3`**: Channel Mute 3.
+- **`mute4`**: Channel Mute 4.
+- **`mute5`**: Channel Mute 5.
+- **`mute6`**: Channel Mute 6.
+- **`mute7`**: Channel Mute 7.
+- **`mute8`**: Channel Mute 8.
+- **`mute9`**: Channel Mute 9.
+- **`mute10`**: Channel Mute 10.
+- **`mute11`**: Channel Mute 11.
+- **`mute12`**: Channel Mute 12.
+- **`mute13`**: Channel Mute 13.
+- **`mute14`**: Channel Mute 14.
+- **`mute15`**: Channel Mute 15.
+- **`mute16`**: Channel Mute 16.
+- **`mute17`**: Channel Mute 17.
+- **`solo0`**: Channel Solo 0.
+- **`solo1`**: Channel Solo 1.
+- **`solo2`**: Channel Solo 2.
+- **`solo3`**: Channel Solo 3.
+- **`solo4`**: Channel Solo 4.
+- **`solo5`**: Channel Solo 5.
+- **`solo6`**: Channel Solo 6.
+- **`solo7`**: Channel Solo 7.
+- **`solo8`**: Channel Solo 8.
+- **`solo9`**: Channel Solo 9.
+- **`solo10`**: Channel Solo 10.
+- **`solo11`**: Channel Solo 11.
+- **`solo12`**: Channel Solo 12.
+- **`solo13`**: Channel Solo 13.
+- **`solo14`**: Channel Solo 14.
+- **`solo15`**: Channel Solo 15.
+- **`solo16`**: Channel Solo 16.
+- **`solo17`**: Channel Solo 17.
+- **`aux1_send0`**: Aux 1 Send 0.
+- **`aux1_send1`**: Aux 1 Send 1.
+- **`aux1_send2`**: Aux 1 Send 2.
+- **`aux1_send3`**: Aux 1 Send 3.
+- **`aux1_send4`**: Aux 1 Send 4.
+- **`aux1_send5`**: Aux 1 Send 5.
+- **`aux1_send6`**: Aux 1 Send 6.
+- **`aux1_send7`**: Aux 1 Send 7.
+- **`aux1_send8`**: Aux 1 Send 8.
+- **`aux1_send9`**: Aux 1 Send 9.
+- **`aux1_send10`**: Aux 1 Send 10.
+- **`aux1_send11`**: Aux 1 Send 11.
+- **`aux1_send12`**: Aux 1 Send 12.
+- **`aux1_send13`**: Aux 1 Send 13.
+- **`aux1_send14`**: Aux 1 Send 14.
+- **`aux1_send15`**: Aux 1 Send 15.
+- **`aux1_send16`**: Aux 1 Send 16.
+- **`aux1_send17`**: Aux 1 Send 17.
+- **`aux2_send0`**: Aux 2 Send 0.
+- **`aux2_send1`**: Aux 2 Send 1.
+- **`aux2_send2`**: Aux 2 Send 2.
+- **`aux2_send3`**: Aux 2 Send 3.
+- **`aux2_send4`**: Aux 2 Send 4.
+- **`aux2_send5`**: Aux 2 Send 5.
+- **`aux2_send6`**: Aux 2 Send 6.
+- **`aux2_send7`**: Aux 2 Send 7.
+- **`aux2_send8`**: Aux 2 Send 8.
+- **`aux2_send9`**: Aux 2 Send 9.
+- **`aux2_send10`**: Aux 2 Send 10.
+- **`aux2_send11`**: Aux 2 Send 11.
+- **`aux2_send12`**: Aux 2 Send 12.
+- **`aux2_send13`**: Aux 2 Send 13.
+- **`aux2_send14`**: Aux 2 Send 14.
+- **`aux2_send15`**: Aux 2 Send 15.
+- **`aux2_send16`**: Aux 2 Send 16.
+- **`aux2_send17`**: Aux 2 Send 17.
+- **`aux1_pre0`**: Aux 1 Pre-Fader 0.
+- **`aux1_pre1`**: Aux 1 Pre-Fader 1.
+- **`aux1_pre2`**: Aux 1 Pre-Fader 2.
+- **`aux1_pre3`**: Aux 1 Pre-Fader 3.
+- **`aux1_pre4`**: Aux 1 Pre-Fader 4.
+- **`aux1_pre5`**: Aux 1 Pre-Fader 5.
+- **`aux1_pre6`**: Aux 1 Pre-Fader 6.
+- **`aux1_pre7`**: Aux 1 Pre-Fader 7.
+- **`aux1_pre8`**: Aux 1 Pre-Fader 8.
+- **`aux1_pre9`**: Aux 1 Pre-Fader 9.
+- **`aux1_pre10`**: Aux 1 Pre-Fader 10.
+- **`aux1_pre11`**: Aux 1 Pre-Fader 11.
+- **`aux1_pre12`**: Aux 1 Pre-Fader 12.
+- **`aux1_pre13`**: Aux 1 Pre-Fader 13.
+- **`aux1_pre14`**: Aux 1 Pre-Fader 14.
+- **`aux1_pre15`**: Aux 1 Pre-Fader 15.
+- **`aux1_pre16`**: Aux 1 Pre-Fader 16.
+- **`aux1_pre17`**: Aux 1 Pre-Fader 17.
+- **`aux2_pre0`**: Aux 2 Pre-Fader 0.
+- **`aux2_pre1`**: Aux 2 Pre-Fader 1.
+- **`aux2_pre2`**: Aux 2 Pre-Fader 2.
+- **`aux2_pre3`**: Aux 2 Pre-Fader 3.
+- **`aux2_pre4`**: Aux 2 Pre-Fader 4.
+- **`aux2_pre5`**: Aux 2 Pre-Fader 5.
+- **`aux2_pre6`**: Aux 2 Pre-Fader 6.
+- **`aux2_pre7`**: Aux 2 Pre-Fader 7.
+- **`aux2_pre8`**: Aux 2 Pre-Fader 8.
+- **`aux2_pre9`**: Aux 2 Pre-Fader 9.
+- **`aux2_pre10`**: Aux 2 Pre-Fader 10.
+- **`aux2_pre11`**: Aux 2 Pre-Fader 11.
+- **`aux2_pre12`**: Aux 2 Pre-Fader 12.
+- **`aux2_pre13`**: Aux 2 Pre-Fader 13.
+- **`aux2_pre14`**: Aux 2 Pre-Fader 14.
+- **`aux2_pre15`**: Aux 2 Pre-Fader 15.
+- **`aux2_pre16`**: Aux 2 Pre-Fader 16.
+- **`aux2_pre17`**: Aux 2 Pre-Fader 17.
+- **`delay0`**: Delay 0.
+- **`delay1`**: Delay 1.
+- **`delay2`**: Delay 2.
+- **`delay3`**: Delay 3.
+- **`delay4`**: Delay 4.
+- **`delay5`**: Delay 5.
+- **`delay6`**: Delay 6.
+- **`delay7`**: Delay 7.
+- **`delay8`**: Delay 8.
+- **`delay9`**: Delay 9.
+- **`delay10`**: Delay 10.
+- **`delay11`**: Delay 11.
+- **`delay12`**: Delay 12.
+- **`delay13`**: Delay 13.
+- **`delay14`**: Delay 14.
+- **`delay15`**: Delay 15.
+- **`delay16`**: Delay 16.
+- **`delay17`**: Delay 17.
+- **`cued0`**: Cue Active 0.
+- **`cued1`**: Cue Active 1.
+- **`cued2`**: Cue Active 2.
+- **`cued3`**: Cue Active 3.
+- **`cued4`**: Cue Active 4.
+- **`cued5`**: Cue Active 5.
+- **`cued6`**: Cue Active 6.
+- **`cued7`**: Cue Active 7.
+- **`cued8`**: Cue Active 8.
+- **`cued9`**: Cue Active 9.
+- **`cued10`**: Cue Active 10.
+- **`cued11`**: Cue Active 11.
+- **`cued12`**: Cue Active 12.
+- **`cued13`**: Cue Active 13.
+- **`cued14`**: Cue Active 14.
+- **`cued15`**: Cue Active 15.
+- **`cued16`**: Cue Active 16.
+- **`cued17`**: Cue Active 17.
+- **`vca_assign0`**: VCA Assign 0.
+- **`vca_assign1`**: VCA Assign 1.
+- **`vca_assign2`**: VCA Assign 2.
+- **`vca_assign3`**: VCA Assign 3.
+- **`vca_assign4`**: VCA Assign 4.
+- **`vca_assign5`**: VCA Assign 5.
+- **`vca_assign6`**: VCA Assign 6.
+- **`vca_assign7`**: VCA Assign 7.
+- **`vca_assign8`**: VCA Assign 8.
+- **`vca_assign9`**: VCA Assign 9.
+- **`vca_assign10`**: VCA Assign 10.
+- **`vca_assign11`**: VCA Assign 11.
+- **`vca_assign12`**: VCA Assign 12.
+- **`vca_assign13`**: VCA Assign 13.
+- **`vca_assign14`**: VCA Assign 14.
+- **`vca_assign15`**: VCA Assign 15.
+- **`vca_assign16`**: VCA Assign 16.
+- **`vca_assign17`**: VCA Assign 17.
+
+## Outputs
+
+- **`out`**: Main Output
+- **`aux1_out`**: Aux 1 Send
+- **`aux2_out`**: Aux 2 Send
+- **`cue_out`**: Cue Output
+
+## Parameters
+
+- **Master**: Overall output gain.
+- **Gain 0-17**: Individual channel gain.
+- **Aux 1/2 Send 0-17**: Send levels to auxiliary buses.
+- **Aux 1/2 Pre-Fader 0-17**: Toggle between pre and post fader for aux sends.
+- **Delay 0-17**: Individual channel delay (-0.05s to 0.05s).
+- **VCA 0-7**: VCA group gains.
+- **VCA Assign 0-17**: Assign channel to a VCA group (-1 for none).

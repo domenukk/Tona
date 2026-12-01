@@ -1,0 +1,137 @@
+// Drum kits: load with `kit: #club_drum_kit`, then sequence the voices by name.
+//
+// Every kit uses the same voice names so patterns are portable between kits:
+//   kick  snare  clap  rim  hat_c  hat_o  ride  crash  tom_lo  tom_hi  perc
+// Not every kit has every voice (a jazz kit has no clap); sequencing a missing voice is an error,
+// so you hear about it instead of getting silence. Tweak a voice after loading the kit, e.g.
+// `kick = kick { decay: 300ms }`, or shadow the whole kit with your own `kit club_drum_kit = { kit { … } }`.
+
+/// Sub-boom analog drum machine: long booming kick, snappy noise snare, hand clap, crisp metallic hats, cowbell-style perc and deep toms. Hip-hop, trap, electro.
+kit sub_boom_kit = {
+    kit {
+        kick   (punch: 0.7, decay: 900ms, tone: 0.25, analog_drift: 0.34)
+        snare  (snap: 0.85, tone: 0.45, decay: 220ms, analog_drift: 0.36)
+        clap   (decay: 220ms, analog_drift: 0.38)
+        rim    #rim (decay: 60ms, analog_drift: 0.32)
+        hat_c  #hat_closed (brightness: 9khz, decay: 45ms, analog_drift: 0.35)
+        hat_o  #hat_open (brightness: 9khz, decay: 380ms, analog_drift: 0.35)
+        tom_lo #tom (pitch: 0.25, decay: 420ms, pan: -0.2, analog_drift: 0.34)
+        tom_hi #tom (pitch: 0.6, decay: 320ms, pan: 0.2, analog_drift: 0.34)
+        perc   #cowbell (decay: 160ms, analog_drift: 0.32)
+    }
+}
+
+/// Punchy club analog drum machine: punchy, clicky kick, bright noisy snare, big clap, sizzling hats, ride and crash. House and techno.
+kit club_drum_kit = {
+    kit {
+        kick   (punch: 0.95, decay: 420ms, tone: 0.45, analog_drift: 0.26)
+        snare  (snap: 0.92, tone: 0.6, decay: 240ms, analog_drift: 0.3)
+        clap   (decay: 190ms, analog_drift: 0.32)
+        rim    #rim (decay: 50ms, analog_drift: 0.26)
+        hat_c  #hat_closed (brightness: 11khz, decay: 50ms, analog_drift: 0.28)
+        hat_o  #hat_open (brightness: 11khz, decay: 320ms, analog_drift: 0.28)
+        ride   #ride (brightness: 9.5khz, decay: 900ms, analog_drift: 0.3)
+        crash  #crash (decay: 1.5s, analog_drift: 0.3)
+        tom_lo #tom (pitch: 0.3, decay: 300ms, pan: -0.2, analog_drift: 0.28)
+        tom_hi #tom (pitch: 0.65, decay: 240ms, pan: 0.2, analog_drift: 0.28)
+    }
+}
+
+/// Gated 1980s digital drum kit: tight punchy kick and snare, short claps, hats, toms and shaker. Synth-pop, synthwave, funk.
+kit gated_drum_kit = {
+    kit {
+        kick   (punch: 0.88, decay: 300ms, tone: 0.4, analog_drift: 0.22)
+        snare  (snap: 0.8, tone: 0.55, decay: 300ms, analog_drift: 0.25)
+        clap   (decay: 170ms, analog_drift: 0.26)
+        hat_c  #hat_closed (brightness: 8.5khz, decay: 40ms, analog_drift: 0.24)
+        hat_o  #hat_open (brightness: 8.5khz, decay: 260ms, analog_drift: 0.24)
+        tom_lo #tom (pitch: 0.35, decay: 280ms, pan: -0.2, analog_drift: 0.24)
+        tom_hi #tom (pitch: 0.7, decay: 220ms, pan: 0.2, analog_drift: 0.24)
+        perc   #shaker (decay: 90ms, analog_drift: 0.28)
+    }
+}
+
+/// Studio acoustic rock/pop kit: round kick, cracking snare with body, natural hats, ride, crash and toms.
+kit studio_kit = {
+    kit {
+        kick   (punch: 0.85, decay: 320ms, tone: 0.35, analog_drift: 0.28)
+        snare  (snap: 0.75, tone: 0.55, decay: 260ms, analog_drift: 0.34)
+        rim    #rim (decay: 70ms, analog_drift: 0.3)
+        hat_c  #hat_closed (brightness: 7.5khz, decay: 55ms, analog_drift: 0.32)
+        hat_o  #hat_open (brightness: 7.5khz, decay: 420ms, analog_drift: 0.32)
+        ride   #ride (brightness: 8.5khz, decay: 1.2s, analog_drift: 0.34)
+        crash  #crash (decay: 1.8s, analog_drift: 0.34)
+        tom_lo #tom (pitch: 0.28, decay: 380ms, pan: -0.25, analog_drift: 0.32)
+        tom_hi #tom (pitch: 0.6, decay: 300ms, pan: 0.25, analog_drift: 0.32)
+    }
+}
+
+/// Jazz kit: soft felt kick, light brushy snare, washy ride as the time keeper, gentle hats and cross-stick rim.
+kit jazz_kit = {
+    kit {
+        kick   (punch: 0.6, decay: 260ms, tone: 0.3, analog_drift: 0.36)
+        snare  (snap: 0.45, tone: 0.5, decay: 220ms, analog_drift: 0.42)
+        rim    #rim (decay: 60ms, analog_drift: 0.38)
+        hat_c  #hat_closed (brightness: 6.5khz, decay: 45ms, analog_drift: 0.4)
+        hat_o  #hat_open (brightness: 6.5khz, decay: 300ms, analog_drift: 0.4)
+        ride   #ride (brightness: 7.8khz, decay: 1.4s, analog_drift: 0.44)
+        tom_lo #tom (pitch: 0.32, decay: 360ms, pan: -0.25, analog_drift: 0.38)
+        tom_hi #tom (pitch: 0.62, decay: 280ms, pan: 0.25, analog_drift: 0.38)
+    }
+}
+
+/// Dusty lo-fi kit: soft, rounded sampler hits with muted hats and a gentle rim. Boom-bap and chillhop.
+kit dusty_kit = {
+    kit {
+        kick   (punch: 0.8, decay: 420ms, tone: 0.3, analog_drift: 0.42)
+        snare  (snap: 0.7, tone: 0.45, decay: 240ms, analog_drift: 0.46)
+        rim    #rim (decay: 60ms, analog_drift: 0.44)
+        hat_c  #hat_closed (brightness: 6.5khz, decay: 60ms, analog_drift: 0.48)
+        hat_o  #hat_open (brightness: 6.5khz, decay: 280ms, analog_drift: 0.48)
+        perc   #shaker (decay: 80ms, analog_drift: 0.46)
+    }
+}
+
+/// Vintage preset analog rhythm box: tight analog bass drum (~62 Hz), snappy brush snare, metallic guiro/maraca scrape, crisp high bongo/clave, and short closed hi-hat.
+kit vintage_rhythm_box = {
+    kit {
+        kick   (punch: 0.78, decay: 190ms, tone: 62hz, analog_drift: 0.34)
+        snare  (snap: 0.72, tone: 0.58, decay: 150ms, analog_drift: 0.38)
+        rim    #clave (decay: 48ms, tone: 680hz, analog_drift: 0.34)
+        hat_c  #hat_closed (brightness: 9.2khz, decay: 36ms, analog_drift: 0.36)
+        hat_o  #guiro_long (brightness: 8.8khz, decay: 210ms, analog_drift: 0.42)
+        tom_lo #bongo_lo (pitch: 0.42, decay: 160ms, pan: -0.2, analog_drift: 0.36)
+        tom_hi #bongo_hi (pitch: 0.72, decay: 125ms, pan: 0.2, analog_drift: 0.36)
+        perc   #guiro (brightness: 8.6khz, decay: 85ms, analog_drift: 0.4)
+    }
+}
+
+/// Vintage modular pop percussion & electronic drum kit: tight damped kick, crisp studio snare, woodblock/clave rim, bright white-noise hi-hats and tuned electronic toms.
+kit modular_pop_kit = {
+    kit {
+        kick   (punch: 0.82, decay: 240ms, tone: 0.36, analog_drift: 0.3)
+        snare  (snap: 0.78, tone: 0.54, decay: 180ms, analog_drift: 0.34)
+        rim    #rim (decay: 55ms, analog_drift: 0.3)
+        hat_c  #hat_closed (brightness: 9.4khz, decay: 42ms, analog_drift: 0.34)
+        hat_o  #hat_open (brightness: 9.2khz, decay: 240ms, analog_drift: 0.34)
+        tom_lo #tom (pitch: 0.32, decay: 220ms, pan: -0.2, analog_drift: 0.32)
+        tom_hi #tom (pitch: 0.66, decay: 180ms, pan: 0.2, analog_drift: 0.32)
+        perc   #clave (decay: 65ms, tone: 720hz, analog_drift: 0.3)
+    }
+}
+
+/// Cinematic acoustic-analog hybrid orchestral kit: warm concert bass drum, orchestral snare, crisp studio hi-hats, shimmering ride and crash cymbals, deep concert toms and shaker percussion.
+kit cinematic_hybrid_kit = {
+    kit {
+        kick   (punch: 0.84, decay: 340ms, tone: 0.34, analog_drift: 0.26)
+        snare  (snap: 0.76, tone: 0.52, decay: 260ms, analog_drift: 0.32)
+        rim    #rim (decay: 65ms, analog_drift: 0.28)
+        hat_c  #hat_closed (brightness: 8.6khz, decay: 48ms, analog_drift: 0.3)
+        hat_o  #hat_open (brightness: 8.6khz, decay: 360ms, analog_drift: 0.3)
+        ride   #ride (brightness: 8.8khz, decay: 1.2s, analog_drift: 0.32)
+        crash  #crash (decay: 1.8s, analog_drift: 0.32)
+        tom_lo #tom (pitch: 0.28, decay: 380ms, pan: -0.25, analog_drift: 0.3)
+        tom_hi #tom (pitch: 0.58, decay: 300ms, pan: 0.25, analog_drift: 0.3)
+        perc   #shaker (decay: 85ms, analog_drift: 0.34)
+    }
+}

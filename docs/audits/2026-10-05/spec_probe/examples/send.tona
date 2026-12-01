@@ -1,0 +1,5 @@
+bpm: 120
+kick = Drum(#kick)
+space = Reverb(room: 0.9, mix: 1.0)
+kick.send(space, -6.db)
+kick [X . . .  X . . .]

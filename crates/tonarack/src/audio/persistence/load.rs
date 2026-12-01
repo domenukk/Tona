@@ -1,0 +1,625 @@
+#[cfg(not(target_arch = "wasm32"))]
+use std::fs::File;
+#[cfg(not(target_arch = "wasm32"))]
+use std::io::Read;
+
+use bevy::prelude::*;
+
+use super::events::{ClearGraphEvent, LoadGraphEvent};
+use crate::{
+    audio::graph::NodeId,
+    core::state::TonaRackState,
+    ui::{editor::GraphEditorWorld, widgets::cables_3d::Cable3d},
+};
+
+/// Upper bound on patch JSON file size accepted by [`load_state_system`] (`32 MiB`).
+pub const MAX_PATCH_JSON_BYTES: usize = 32 * 1024 * 1024;
+
+#[derive(bevy::ecs::system::SystemParam, Debug)]
+pub struct LoadStateQueries<'w, 's> {
+    pub node_query: Query<
+        'w,
+        's,
+        Entity,
+        (
+            With<crate::audio::graph::AudioNode>,
+            Without<crate::ui::file_browser::PreviewAudioNode>,
+        ),
+    >,
+    pub wire_query: Query<'w, 's, Entity, With<Cable3d>>,
+    pub world_query: Query<'w, 's, (Entity, Option<&'static Children>), With<GraphEditorWorld>>,
+    pub children_query: Query<'w, 's, &'static Children>,
+}
+
+const MIN_VIEW_SCALE: f32 = 0.05;
+const MAX_VIEW_SCALE: f32 = 10.0;
+const CMD_DESPAWN_NODE: &str = "DespawnNode";
+const CMD_SET_MASTER_OUTPUT: &str = "SetMasterOutput";
+#[cfg(target_arch = "wasm32")]
+const UPLOAD_REQUEST_MARKER: &str = "upload";
+#[cfg(target_arch = "wasm32")]
+const JSON_FILE_ACCEPT_FILTER: &str = ".json,application/json";
+#[cfg(target_arch = "wasm32")]
+const MEM_URI_PREFIX: &str = "mem://";
+
+#[must_use]
+const fn sanitize_scale_axis(v: f32) -> f32 {
+    if v.is_finite() && v > 0.0 {
+        v.clamp(MIN_VIEW_SCALE, MAX_VIEW_SCALE)
+    } else {
+        1.0
+    }
+}
+
+#[must_use]
+const fn sanitize_view_scale(scale: Vec3) -> Vec3 {
+    Vec3::new(
+        sanitize_scale_axis(scale.x),
+        sanitize_scale_axis(scale.y),
+        sanitize_scale_axis(scale.z),
+    )
+}
+
+#[must_use]
+const fn sanitize_translation_axis(v: f32) -> f32 {
+    if v.is_finite() { v } else { 0.0 }
+}
+
+#[must_use]
+const fn sanitize_view_translation(translation: Vec3) -> Vec3 {
+    Vec3::new(
+        sanitize_translation_axis(translation.x),
+        sanitize_translation_axis(translation.y),
+        sanitize_translation_axis(translation.z),
+    )
+}
+
+#[derive(bevy::ecs::system::SystemParam, Debug)]
+pub struct LoadSystemResources<'w, 's> {
+    pub asset_server: Res<'w, AssetServer>,
+    pub registry: Res<'w, crate::core::module::ModuleRegistry>,
+    pub audio_graph: ResMut<'w, crate::audio::graph::AudioGraph>,
+    pub sync_state: Option<ResMut<'w, crate::audio::backend::SyncState>>,
+    pub backend: Option<Res<'w, crate::audio::backend::AudioBackend>>,
+    pub world_transform_query: Query<'w, 's, &'static mut Transform, With<GraphEditorWorld>>,
+    pub world_style_query: Query<'w, 's, &'static mut Node, With<GraphEditorWorld>>,
+    pub window_query: Query<'w, 's, &'static Window, With<bevy::window::PrimaryWindow>>,
+    pub interaction_state: Option<ResMut<'w, crate::ui::interaction::InteractionState>>,
+    pub undo_stack: Option<ResMut<'w, crate::ui::undo::UndoStack>>,
+    pub transport: Option<ResMut<'w, crate::audio::music::Transport>>,
+    pub overlay_cam_query: Query<'w, 's, Entity, With<crate::ui::editor::OverlayCamera>>,
+    #[cfg(target_arch = "wasm32")]
+    pub web_file_sender: Option<Res<'w, crate::ui::file_dialog_web::WebFileSender>>,
+    #[cfg(target_arch = "wasm32")]
+    pub web_file_store: Option<Res<'w, crate::ui::file_dialog_web::WebFileStore>>,
+}
+
+/// Opens the browser `.json` patch file picker for [`poll_web_patch_upload_system`].
+#[cfg(target_arch = "wasm32")]
+pub fn spawn_web_patch_upload_dialog(
+    commands: &mut Commands,
+    web_file_sender: Option<&crate::ui::file_dialog_web::WebFileSender>,
+) {
+    let Some(sender) = web_file_sender else {
+        warn!("WebFileSender unavailable; cannot open patch upload dialog");
+        return;
+    };
+    commands.insert_resource(crate::ui::file_dialog_web::PendingFileRequest {
+        requester: Entity::PLACEHOLDER,
+        param_name: None,
+    });
+    crate::ui::file_dialog_web::spawn_file_dialog(JSON_FILE_ACCEPT_FILTER, sender.0.clone());
+}
+
+/// Polls uploaded patch JSON bytes from the browser file dialog when `PendingFileRequest`
+/// targets `Entity::PLACEHOLDER`, storing them in [`crate::ui::file_dialog_web::WebFileStore`]
+/// and dispatching `LoadGraphEvent(Some("mem://..."))`.
+#[cfg(target_arch = "wasm32")]
+pub fn poll_web_patch_upload_system(
+    receiver: Option<Res<crate::ui::file_dialog_web::WebFileReceiver>>,
+    pending_req: Option<Res<crate::ui::file_dialog_web::PendingFileRequest>>,
+    mut file_store: Option<ResMut<crate::ui::file_dialog_web::WebFileStore>>,
+    mut load_events: MessageWriter<LoadGraphEvent>,
+    mut commands: Commands,
+) {
+    let is_patch_upload = pending_req
+        .as_ref()
+        .is_some_and(|req| req.requester == Entity::PLACEHOLDER && req.param_name.is_none());
+    if !is_patch_upload {
+        return;
+    }
+    let Some(receiver) = receiver else {
+        return;
+    };
+    while let Ok((name, data)) = receiver.0.try_recv() {
+        match std::str::from_utf8(&data) {
+            Ok(_) => {
+                let uuid = uuid::Uuid::new_v4().to_string();
+                let mem_uri = format!("{MEM_URI_PREFIX}{uuid}");
+                if let Some(ref mut store) = file_store {
+                    store.files.insert(uuid, data);
+                } else {
+                    let mut new_store = crate::ui::file_dialog_web::WebFileStore::default();
+                    new_store.files.insert(uuid, data);
+                    commands.insert_resource(new_store);
+                }
+                info!("Uploaded web patch '{name}' stored at {mem_uri}");
+                load_events.write(LoadGraphEvent(Some(mem_uri)));
+            }
+            Err(err) => {
+                error!("Uploaded web patch '{name}' is not valid UTF-8 JSON: {err}");
+            }
+        }
+        commands.remove_resource::<crate::ui::file_dialog_web::PendingFileRequest>();
+    }
+}
+
+pub fn load_state_system(
+    mut events: MessageReader<LoadGraphEvent>,
+    mut commands: Commands,
+    cleanup_queries: LoadStateQueries,
+    mut resources: LoadSystemResources,
+) {
+    for event in events.read() {
+        #[cfg(target_arch = "wasm32")]
+        if event.0.as_deref() == Some(UPLOAD_REQUEST_MARKER) {
+            spawn_web_patch_upload_dialog(&mut commands, resources.web_file_sender.as_deref());
+            continue;
+        }
+
+        let json_result = read_patch_json(event, &resources);
+
+        match json_result {
+            Ok(json) => match parse_state_json_with_title(&json, &resources.registry) {
+                Ok((loaded_state, title_opt)) => {
+                    cleanup_existing_graph(
+                        &mut commands,
+                        &cleanup_queries,
+                        &mut resources.audio_graph,
+                        resources.sync_state.as_deref_mut(),
+                        resources.backend.as_deref(),
+                    );
+                    if let Some(ref mut stack) = resources.undo_stack {
+                        stack.clear();
+                    }
+                    let bounds = crate::ui::library::calculate_graph_bounds(&loaded_state);
+                    let voice_ids = crate::ui::library::scan_default_voice_ids(&loaded_state);
+                    let loaded_bpm = loaded_state
+                        .get_global::<crate::core::data_model::GlobalSettings>()
+                        .map(|g| g.bpm)
+                        .filter(|b| b.is_finite() && *b > 0.0);
+                    rehydrate_state(
+                        &mut commands,
+                        &resources.asset_server,
+                        &resources.registry,
+                        &mut resources.audio_graph,
+                        &cleanup_queries,
+                        &mut resources.world_transform_query,
+                        loaded_state,
+                    );
+                    commands.insert_resource(voice_ids);
+                    if let Some(title) = title_opt {
+                        commands.insert_resource(super::user_library::ActivePatchTitle(title));
+                    }
+                    if let (Some(bpm), Some(tp)) = (loaded_bpm, resources.transport.as_deref_mut())
+                    {
+                        tp.bpm = bpm;
+                    }
+                    if let (Some(b), Some(window)) = (bounds, resources.window_query.iter().next())
+                    {
+                        crate::ui::library::frame_graph_to_viewport(
+                            b,
+                            window,
+                            &mut resources.interaction_state,
+                            &mut resources.world_style_query,
+                        );
+                    }
+                }
+                Err(e) => error!("Failed to deserialize: {}", e),
+            },
+            Err(e) => {
+                #[cfg(target_arch = "wasm32")]
+                if event.0.is_none() {
+                    info!(
+                        "No saved patch in localStorage ({}); opening patch upload dialog",
+                        e
+                    );
+                    spawn_web_patch_upload_dialog(
+                        &mut commands,
+                        resources.web_file_sender.as_deref(),
+                    );
+                } else {
+                    error!("{}", e);
+                }
+                #[cfg(not(target_arch = "wasm32"))]
+                error!("{}", e);
+            }
+        }
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn read_bounded_patch_reader<R: Read>(
+    reader: R,
+    label: &str,
+    max_bytes: usize,
+) -> Result<String, String> {
+    let limit = (max_bytes as u64).saturating_add(1);
+    let mut raw = Vec::new();
+    reader
+        .take(limit)
+        .read_to_end(&mut raw)
+        .map_err(|e| format!("Failed to read {label}: {e}"))?;
+    if raw.len() > max_bytes {
+        return Err(format!(
+            "Patch file '{label}' exceeds maximum allowed size of {max_bytes} bytes"
+        ));
+    }
+    String::from_utf8(raw).map_err(|e| format!("Patch file '{label}' is not valid UTF-8: {e}"))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn read_patch_json(event: &LoadGraphEvent, _: &LoadSystemResources) -> Result<String, String> {
+    if let Some(id) = event
+        .0
+        .as_deref()
+        .and_then(|p| p.strip_prefix(super::user_library::USER_PRESET_URI_PREFIX))
+    {
+        return super::user_library::read_user_preset_json(id);
+    }
+    let Some(filename) = event.0.as_deref() else {
+        let index = super::user_library::load_user_preset_index();
+        if let Some(latest) = index.entries.first() {
+            return super::user_library::read_user_preset_json(&latest.id);
+        }
+        return Err("No saved presets found in user preset library".to_string());
+    };
+    let file =
+        File::open(filename).map_err(|e| format!("Failed to open or read {filename}: {e}"))?;
+    read_bounded_patch_reader(file, filename, MAX_PATCH_JSON_BYTES)
+}
+
+#[cfg(target_arch = "wasm32")]
+fn read_patch_json(
+    event: &LoadGraphEvent,
+    resources: &LoadSystemResources,
+) -> Result<String, String> {
+    if let Some(id) = event
+        .0
+        .as_deref()
+        .and_then(|p| p.strip_prefix(super::user_library::USER_PRESET_URI_PREFIX))
+    {
+        return super::user_library::read_user_preset_json(id);
+    }
+    if let Some(path) = &event.0
+        && let Some(uuid) = path.strip_prefix(MEM_URI_PREFIX)
+    {
+        let store = resources
+            .web_file_store
+            .as_ref()
+            .ok_or_else(|| "WebFileStore unavailable".to_string())?;
+        let bytes = store
+            .files
+            .get(uuid)
+            .ok_or_else(|| format!("In-memory file {MEM_URI_PREFIX}{uuid} not found"))?;
+        if bytes.len() > MAX_PATCH_JSON_BYTES {
+            return Err(format!(
+                "Selected patch exceeds maximum allowed size of {MAX_PATCH_JSON_BYTES} bytes"
+            ));
+        }
+        return String::from_utf8(bytes.clone())
+            .map_err(|e| format!("Selected file is not valid UTF-8 JSON: {e}"));
+    }
+
+    let window = web_sys::window().ok_or_else(|| "Browser window unavailable".to_string())?;
+    let storage = match window.local_storage() {
+        Ok(Some(s)) => s,
+        Ok(None) => return Err("localStorage unavailable".to_string()),
+        Err(err) => {
+            warn!("Failed to access localStorage: {err:?}");
+            return Err("Failed to access localStorage".to_string());
+        }
+    };
+    let read_key = |key: &str| -> Option<String> {
+        match storage.get_item(key) {
+            Ok(val) => val.filter(|s| !s.trim().is_empty()),
+            Err(err) => {
+                warn!("Failed to read localStorage key '{key}': {err:?}");
+                None
+            }
+        }
+    };
+    let raw = read_key(super::save::WEB_PATCH_STORAGE_KEY)
+        .or_else(|| read_key(super::save::WEB_AUTOSAVE_STORAGE_KEY))
+        .ok_or_else(|| "No patch found in localStorage".to_string())?;
+    if raw.len() > MAX_PATCH_JSON_BYTES {
+        return Err(format!(
+            "Saved localStorage patch exceeds maximum allowed size of {MAX_PATCH_JSON_BYTES} bytes"
+        ));
+    }
+    Ok(raw)
+}
+
+#[cfg(test)]
+pub(crate) fn parse_state_json(
+    json: &str,
+    registry: &crate::core::module::ModuleRegistry,
+) -> Result<TonaRackState, String> {
+    parse_state_json_with_title(json, registry).map(|(state, _)| state)
+}
+
+pub(crate) fn parse_state_json_with_title(
+    json: &str,
+    registry: &crate::core::module::ModuleRegistry,
+) -> Result<(TonaRackState, Option<String>), String> {
+    let (mut loaded_state, title_opt) =
+        match crate::core::state::ProjectState::from_json_with_registry(json, registry) {
+            Ok(project) => {
+                info!(
+                    "Project loaded: {} (v{}). Nodes: {}, Wires: {}",
+                    project.name,
+                    project.version,
+                    project.data.nodes.len(),
+                    project.data.wires.len()
+                );
+                let title = super::user_library::sanitize_preset_name(&project.name);
+                (project.data, title)
+            }
+            Err(primary_err) => match TonaRackState::from_json_with_registry(json, registry) {
+                Ok(legacy_state) => {
+                    info!(
+                        "Legacy state loaded. Nodes: {}, Wires: {}",
+                        legacy_state.nodes.len(),
+                        legacy_state.wires.len()
+                    );
+                    (legacy_state, None)
+                }
+                // Neither the current `ProjectState` nor the legacy `TonaRackState`
+                // format parsed; surface both errors to aid debugging.
+                Err(e) => {
+                    return Err(format!(
+                        "failed to parse project (current format: {primary_err}); \
+                         legacy format: {e}"
+                    ));
+                }
+            },
+        };
+    crate::ui::library::sanitize_connections(&mut loaded_state);
+    crate::core::state_serde::validate_patch_graph_integrity(&loaded_state, registry)?;
+    Ok((loaded_state, title_opt))
+}
+
+fn cleanup_existing_graph(
+    commands: &mut Commands,
+    queries: &LoadStateQueries,
+    audio_graph: &mut crate::audio::graph::AudioGraph,
+    sync_state: Option<&mut crate::audio::backend::SyncState>,
+    backend: Option<&crate::audio::backend::AudioBackend>,
+) {
+    audio_graph.wires.clear();
+
+    for entity in &queries.wire_query {
+        crate::ui::despawn_with_children(commands, entity, &queries.children_query);
+    }
+
+    for entity in &queries.node_query {
+        crate::ui::despawn_with_children(commands, entity, &queries.children_query);
+    }
+
+    for (_, children) in &queries.world_query {
+        if let Some(children) = children {
+            for child in children {
+                commands.entity(*child).try_despawn();
+            }
+        }
+    }
+
+    // Despawn previously spawned audio-engine nodes BEFORE resetting SyncState
+    // so old DSP nodes never leak inside the audio thread.
+    if let Some(sync_state) = sync_state {
+        if let Some(backend) = backend {
+            let mut spawned_ids: Vec<NodeId> = sync_state.spawned_nodes.iter().copied().collect();
+            spawned_ids.sort_unstable();
+            for id in spawned_ids {
+                backend.send_cmd_with_ack(
+                    crate::audio::backend::AudioCommand::DespawnNode(id.into()),
+                    CMD_DESPAWN_NODE,
+                    Some(id),
+                );
+            }
+            if sync_state.last_master_node.is_some() {
+                backend.send_cmd_with_ack(
+                    crate::audio::backend::AudioCommand::SetMasterOutput(None),
+                    CMD_SET_MASTER_OUTPUT,
+                    None,
+                );
+            }
+        }
+        *sync_state = crate::audio::backend::SyncState::default();
+        info!("SyncState reset after graph cleanup");
+    }
+}
+
+fn rehydrate_state(
+    commands: &mut Commands,
+    asset_server: &AssetServer,
+    registry: &crate::core::module::ModuleRegistry,
+    audio_graph: &mut crate::audio::graph::AudioGraph,
+    queries: &LoadStateQueries,
+    world_transform_query: &mut Query<&mut Transform, With<GraphEditorWorld>>,
+    mut loaded_state: TonaRackState,
+) {
+    loaded_state.view.scale = sanitize_view_scale(loaded_state.view.scale);
+    loaded_state.view.translation = sanitize_view_translation(loaded_state.view.translation);
+
+    if let Some(mut tf) = world_transform_query.iter_mut().next() {
+        tf.translation = loaded_state.view.translation;
+        tf.scale = loaded_state.view.scale;
+    }
+
+    let parent_entity = queries.world_query.iter().next().map(|(e, _)| e);
+
+    let mut sorted_nodes: Vec<(&uuid::Uuid, &crate::core::state::NodeData)> =
+        loaded_state.nodes.iter().collect();
+    sorted_nodes.sort_by_key(|(uuid, _)| *uuid);
+
+    for (uuid, node_data) in sorted_nodes {
+        let module_name = node_data.state.module_name();
+        crate::ui::ui_actions::spawn_node_core(
+            commands,
+            asset_server,
+            crate::ui::ui_actions::SpawnNodeParams::<std::collections::hash_map::RandomState> {
+                registry,
+                name: module_name,
+                display_name: None,
+                pos: node_data.position,
+                node_id: NodeId(*uuid),
+                parent: parent_entity,
+                initial_settings: None,
+                node_data: Some(node_data),
+            },
+        );
+    }
+
+    for wire in &loaded_state.wires {
+        crate::ui::ui_actions::spawn_connection_core(
+            audio_graph,
+            NodeId(wire.source_node),
+            wire.source_port.clone(),
+            NodeId(wire.dest_node),
+            wire.dest_port.clone(),
+        );
+    }
+
+    commands.insert_resource(loaded_state);
+    info!("Rehydration complete.");
+}
+
+pub fn clear_graph_system(
+    mut events: MessageReader<ClearGraphEvent>,
+    mut commands: Commands,
+    mut audio_graph: ResMut<crate::audio::graph::AudioGraph>,
+    mut state: Option<ResMut<TonaRackState>>,
+    mut sync_state: Option<ResMut<crate::audio::backend::SyncState>>,
+    backend: Option<Res<crate::audio::backend::AudioBackend>>,
+    cleanup_queries: LoadStateQueries,
+) {
+    for _ in events.read() {
+        info!("Clearing Audio Graph...");
+        cleanup_existing_graph(
+            &mut commands,
+            &cleanup_queries,
+            &mut audio_graph,
+            sync_state.as_deref_mut(),
+            backend.as_deref(),
+        );
+        if let Some(tonarack_state) = state.as_deref_mut() {
+            tonarack_state.nodes.clear();
+            tonarack_state.wires.clear();
+            tonarack_state.groups.clear();
+        }
+        commands.insert_resource(super::user_library::ActivePatchTitle::default());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use audio_engine::engine::CommandReceiver;
+
+    use super::*;
+
+    #[test]
+    fn sanitize_view_scale_clamps_and_replaces_degenerate_values() {
+        assert_eq!(sanitize_view_scale(Vec3::ZERO), Vec3::ONE);
+        assert_eq!(
+            sanitize_view_scale(Vec3::new(-2.0, f32::NAN, f32::INFINITY)),
+            Vec3::ONE
+        );
+        assert_eq!(sanitize_view_scale(Vec3::splat(2.0)), Vec3::splat(2.0));
+        assert_eq!(
+            sanitize_view_scale(Vec3::splat(100.0)),
+            Vec3::splat(MAX_VIEW_SCALE)
+        );
+    }
+
+    #[test]
+    fn clear_graph_despawns_engine_nodes_clears_master_and_empties_tonarack_state() {
+        let mut app = App::new();
+        app.add_message::<ClearGraphEvent>()
+            .init_resource::<crate::audio::graph::AudioGraph>()
+            .init_resource::<TonaRackState>()
+            .init_resource::<crate::audio::backend::SyncState>()
+            .add_systems(Update, clear_graph_system);
+
+        let tx = audio_engine::queues::CommandQueue::new();
+        let rx = tx.clone();
+        app.insert_resource(crate::audio::backend::AudioBackend {
+            command_sender: tx,
+            ..Default::default()
+        });
+
+        let n1 = NodeId::new();
+        let n2 = NodeId::new();
+        let audio_entity = app
+            .world_mut()
+            .spawn((crate::audio::graph::AudioNode, n1))
+            .id();
+        {
+            let mut sync = app
+                .world_mut()
+                .resource_mut::<crate::audio::backend::SyncState>();
+            sync.spawned_nodes.insert(n1);
+            sync.spawned_nodes.insert(n2);
+            sync.last_master_node = Some(n2);
+        }
+        {
+            let mut st = app.world_mut().resource_mut::<TonaRackState>();
+            st.nodes.insert(
+                n1.0,
+                crate::core::state::NodeData {
+                    name: None,
+                    group_id: None,
+                    position: Vec2::ZERO,
+                    state: Box::new(crate::core::empty_state::EmptyNodeState),
+                    metadata: crate::core::state::NodeMetadata::default(),
+                },
+            );
+            st.wires.push(crate::core::state::WireData {
+                source_node: n1.0,
+                source_port: "out".into(),
+                dest_node: n2.0,
+                dest_port: "in".into(),
+                color: LinearRgba::WHITE,
+            });
+        }
+
+        let msg_id = app.world_mut().write_message(ClearGraphEvent);
+        assert!(msg_id.is_some());
+        app.update();
+
+        let mut despawned = Vec::new();
+        let mut cleared_master = false;
+        while let Some(cmd) = rx.try_receive() {
+            match cmd {
+                crate::audio::backend::AudioCommand::DespawnNode(id) => {
+                    despawned.push(NodeId::from(id));
+                }
+                crate::audio::backend::AudioCommand::SetMasterOutput(None) => {
+                    cleared_master = true;
+                }
+                _ => {}
+            }
+        }
+        assert!(despawned.contains(&n1) && despawned.contains(&n2));
+        assert!(cleared_master);
+        assert!(app.world().get_entity(audio_entity).is_err());
+
+        let sync = app.world().resource::<crate::audio::backend::SyncState>();
+        assert!(sync.spawned_nodes.is_empty());
+        assert_eq!(sync.last_master_node, None);
+
+        let st = app.world().resource::<TonaRackState>();
+        assert!(st.nodes.is_empty());
+        assert_eq!(st.wires.len(), 0);
+    }
+}

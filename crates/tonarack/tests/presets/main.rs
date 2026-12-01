@@ -1,0 +1,34 @@
+mod duophonic_lead_test;
+mod e2e_preset_audio;
+mod eurorack_vibes_test;
+#[cfg(feature = "all_nodes")]
+mod export_presets;
+mod fix_presets;
+mod negative_preset_validation;
+mod preset_loading_test;
+mod preset_sanitization_test;
+mod preset_validation_test;
+mod profiling_all_presets;
+mod synthesis_showcase_test;
+mod verify_all_presets;
+mod verify_audit_showcase;
+mod verify_benchmarking_parallel;
+mod verify_benchmarking_preset;
+mod verify_deep_cavern;
+mod verify_effects_extended_showcase;
+mod verify_experimental_showcase;
+mod verify_fm_cue_showcase;
+mod verify_io_midi_showcase;
+mod verify_light_rain;
+mod verify_plugin_hosts_showcase;
+mod verify_premium_instruments;
+mod verify_preset_audio;
+mod verify_preset_audio_all;
+mod verify_preset_audio_quality;
+mod verify_preset_bundled_instruments;
+mod verify_preset_coverage;
+mod verify_preset_enum_coverage;
+mod verify_sequencer_clip_showcase;
+#[cfg(feature = "all_nodes")]
+mod verify_tonband_tape_saturated;
+mod verify_utility_showcase;

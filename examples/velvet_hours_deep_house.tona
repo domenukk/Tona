@@ -1,0 +1,849 @@
+// Velvet Hours — Late-Night Soulful Deep House, 124 BPM, F minor
+// Jazzy rootless 9th/11th Rhodes comping in laid-back pocket, gliding deep bass turnarounds,
+// conversational call-and-response between dub lead, soulful vocal swells & 3/8 dub-chord throws,
+// intimate dub breakdown, 1-beat pre-drop breath, and evolved Drop 2 late-night solo climax.
+
+use "stdlib/instruments/bass.tona"
+
+use instruments.bass.DeepHouseBass
+use instruments.keys.DeepHouseChords
+use instruments.keys.DubChordThrow
+use instruments.leads.DeepHouseMotifLead
+use instruments.pads.SoulVocalOoh
+
+bpm: 124
+root: F1
+scale: #minor
+groove: #laidback
+swing: 0.14
+seed: 71
+automix: off
+
+// --- 1. DRUM & PERCUSSION POCKET PATTERNS ---
+kick_4x4 = [ X@0.98 _ _ _  X@0.92 _ _ _  X@0.96 _ _ _       X@0.92 _ _ o@0.34
+           | X@0.98 _ _ _  X@0.92 _ _ _  X@0.96 _ _ o@0.32  X@0.94 _ _ _      ]
+kick_breath = [X@0.96 _ _ _  X@0.92 _ _ _  X@0.96 _ _ _  _ _ _ _]
+kick_half   = [X@0.92 _ _ _  _ _ _ _  X@0.88 _ _ _  _ _ o@0.32 _]
+
+clap_pocket = [ _ _ _ _  X@0.88 _ _ o@0.28  _ _ _     _  X@0.9  _ _      _
+              | _ _ _ _  X@0.86 _ _ _       _ _ o@0.3 _  X@0.92 _ o@0.34 _ ]
+clap_build_bar = [x@0.54 _ x@0.6 _  X@0.68 x@0.58 X@0.76 x@0.64  X@0.84 X@0.78 X@0.92 X@0.96  _ _ _ _]
+
+rim_shuffle = [ _ _      o@0.36 _  _ _ _ x@0.68  _ o@0.38 _     _  _ x@0.62 _      o@0.34
+              | _ o@0.34 _      _  _ _ _ x@0.66  _ _      o@0.4 _  _ x@0.64 o@0.36 _      ]
+rim_build_bar = [o@0.46 x@0.56 o@0.52 x@0.64  x@0.68 o@0.58 X@0.78 x@0.72  X@0.84 x@0.78 X@0.92 X@0.98  _ _ _ _]
+
+hat_c_groove = [x@0.58 o@0.32 _ o@0.42  x@0.5 _ _ o@0.46  x@0.6 o@0.34 _ o@0.42  x@0.52 _ o@0.36 _]
+shaker_flow  = [_ o@0.46 x@0.34 o@0.4  _ o@0.42 x@0.32 o@0.44  _ o@0.48 x@0.34 o@0.4  _ o@0.44 x@0.36 o@0.42]
+offbeat_hat  = [_ _ x@0.6 _  _ _ x@0.64 _  _ _ x@0.58 _  _ _ x@0.66 _]
+ride_bell    = [_ _ x@0.48 _  _ o@0.32 x@0.44 _  _ _ x@0.5 _  o@0.34 _ x@0.46 _]
+
+// --- 2. WALKING & GLIDING DEEP BASSLINES (8-bar F-minor soulful progression:
+//        Fm9 | Fm11 | Db9 | Bbm9 | Fm9 | Abmaj9 | Cm9 | C7sus4) ---
+sub_f1      = [_ _ F1@0.96 ~  _ _ _ F1@0.48  _ _ F1@0.88 ~  _ C1@0.52 F1@0.68 ~]
+sub_f2      = [_ _ F1@0.94 ~  _ _ _ Eb1@0.52  _ _ F1@0.86 ~  _ _ C1@0.64->Db1@0.72 _]
+sub_db      = [_ _ Db1@0.96 ~  _ _ _ Db1@0.5  _ _ Db1@0.88 ~  _ Ab1@0.54 Db1@0.68 ~]
+sub_bb      = [_ _ Bb1@0.94 ~  _ _ _ F1@0.52  _ _ Bb1@0.86 ~  _ C1@0.58 Db1@0.72->C1@0.68 _]
+sub_ab      = [_ _ Ab1@0.95 ~  _ _ _ Eb1@0.52  _ _ Ab1@0.86 ~  _ Eb1@0.56 Ab1@0.7->G1@0.66 _]
+sub_cm      = [_ _ C2@0.94 ~  _ _ _ G1@0.52  _ _ C2@0.86 ~  _ G1@0.56 Bb1@0.72 ~]
+sub_c7      = [_ _ C2@0.94 ~  _ _ G1@0.58 ~  _ Bb1@0.78->C2@0.88 ~ _  G1@0.68 C1@0.76 _]
+sub_c7_stop = [_ _ C2@0.92 ~  _ _ G1@0.58 ~  _ Bb1@0.78->C2@0.88 _ _  _ _ _]
+
+sub_main   = [sub_f1 sub_f2 sub_db sub_bb  sub_f1 sub_ab sub_cm sub_c7]
+sub_breath = [sub_f1 sub_f2 sub_db sub_bb  sub_f1 sub_ab sub_cm sub_c7_stop]
+
+bass_f1      = [_ _ F2@0.94 ~  _ C2@0.44 _ F2@0.62  _ _ Ab1@0.84 ~  _ C2@0.54 Eb2@0.68 ~]
+bass_f2      = [_ _ F2@0.92 ~  _ _ Eb2@0.54 _  _ C2@0.82 ~ _  G1@0.52 Ab1@0.64->C2@0.74 _]
+bass_db      = [_ _ Db2@0.94 ~  _ Ab1@0.46 _ Db2@0.62  _ _ F2@0.84 ~  _ Eb2@0.56 Db2@0.68 ~]
+bass_bb      = [_ _ Bb1@0.94 ~  _ F1@0.48 _ Bb1@0.64  _ Db2@0.84->F2@0.88 ~ _  Eb2@0.64 Db2@0.7->C2@0.74 _]
+bass_ab      = [_ _ Ab1@0.94 ~  _ Eb2@0.48 _ Ab2@0.64  _ _ Eb2@0.84 ~  _ F2@0.58 Eb2@0.7->D2@0.68 _]
+bass_cm      = [_ _ C2@0.92 ~  _ G1@0.48 _ C2@0.62  _ _ Eb2@0.86 ~  _ D2@0.58 C2@0.72 ~]
+bass_c7      = [_ _ C2@0.94 ~  _ G1@0.54 Bb1@0.68 _  C2@0.84->Eb2@0.9 ~ D2@0.74 C2@0.8->Bb1@0.72  G1@0.66 _]
+bass_c7_stop = [_ _ C2@0.92 ~  _ G1@0.54 Bb1@0.68 _  C2@0.84->Eb2@0.88 _ _ _  _ _ _]
+
+bass_main   = [bass_f1 bass_f2 bass_db bass_bb  bass_f1 bass_ab bass_cm bass_c7]
+bass_breath = [bass_f1 bass_f2 bass_db bass_bb  bass_f1 bass_ab bass_cm bass_c7_stop]
+
+// --- 3. OPEN JAZZY RHODES VOICINGS & 8-BAR SYNCOPATED COMPING ---
+// Open rootless 9th/11th & quartal voicings (>= 3st spacing, zero minor-2nd/maj7 clashes):
+v_fm9   = <Ab3 C4 G4 C5>
+v_fm11  = <Ab3 Eb4 G4 C5>
+v_db9   = <F3 C4 Eb4 Ab4>
+v_bbm9  = <Ab3 Db4 F4 C5>
+v_abmaj = <G3 C4 Eb4 Bb4>
+v_cm9   = <Bb3 Eb4 G4 D5>
+v_c7s   = <G3 C4 F4 Bb4>
+
+ch_1      = [_ _ v_fm9@0.76 ~  _ v_fm9@0.42 _ v_fm9@0.68  ~ _ _ v_fm11@0.72  ~ ~ _ _]
+ch_2      = [_ v_fm11@0.46 _ v_fm9@0.72  ~ ~ _ v_fm11@0.62  ~ _ v_fm9@0.66 ~  _ _ v_db9@0.56 ~]
+ch_3      = [_ _ v_db9@0.78 ~  ~ _ v_db9@0.44 v_db9@0.68  ~ _ _ v_db9@0.72  ~ _ _ _]
+ch_4      = [_ _ v_bbm9@0.74 ~  _ _ v_bbm9@0.64 ~  _ v_bbm9@0.48 _ v_bbm9@0.72  ~ _ v_fm9@0.54 ~]
+ch_5      = [_ _ v_fm9@0.78 ~  _ v_fm11@0.44 _ v_fm9@0.7  ~ _ _ v_fm11@0.74  ~ ~ _ _]
+ch_6      = [_ _ v_abmaj@0.76 ~  ~ _ _ v_abmaj@0.64  ~ _ v_abmaj@0.7 ~  _ _ v_cm9@0.54 ~]
+ch_7      = [_ _ v_cm9@0.76 ~  _ v_cm9@0.44 _ v_cm9@0.68  ~ _ _ v_cm9@0.72  ~ _ _ _]
+ch_8      = [_ _ v_c7s@0.78 ~  _ _ v_c7s@0.68 ~  _ v_cm9@0.54 _ v_c7s@0.74  ~ _ _ _]
+ch_8_stop = [_ _ v_c7s@0.78 ~  _ _ v_c7s@0.68 ~  _ v_cm9@0.56 _ _  _ _ _ _]
+
+chord_main   = [ch_1 ch_2 ch_3 ch_4  ch_5 ch_6 ch_7 ch_8]
+chord_breath = [ch_1 ch_2 ch_3 ch_4  ch_5 ch_6 ch_7 ch_8_stop]
+
+throw_db = [_ _ _ _  _ _ _ _  _ _ v_db9@0.64 ~  _ _ v_bbm9@0.92 _]
+throw_c7 = [_ _ _ _  _ _ _ _  _ _ v_cm9@0.66 ~  _ _ v_c7s@0.96 _]
+
+pad_main = [v_fm9@0.54:1bar v_fm11@0.86:1bar v_db9@0.58:1bar v_bbm9@0.88:1bar  v_fm9@0.56:1bar v_abmaj@0.88:1bar v_cm9@0.56:1bar v_c7s@0.86:1bar]
+
+// --- 4. CONVERSATIONAL CALL & RESPONSE: MOTIF LEAD <-> SOUL VOCAL OOHS ---
+bar_rest = [_:1bar]
+
+// Vocal swells answer in the breathing spaces (even bars 2, 4, 6, 8) + soar in Drop 2:
+ooh_b2 = [_ _ Ab4@0.78->G4@0.72 ~  ~ _ F4@0.66 ~  ~ ~ _ _  _ _ _ _]
+ooh_b4 = [_ _ Db5@0.82->C5@0.76 ~  ~ _ Bb4@0.68 ~  ~ ~ _ _  _ _ _ _]
+ooh_b6 = [_ _ C5@0.84->Bb4@0.76 ~  ~ _ Ab4@0.7 ~  ~ ~ _ _  _ _ _ _]
+ooh_b8 = [_ _ Bb4@0.8->G4@0.74 ~  ~ _ F4@0.68 ~  ~ _ _ _  _ _ _ _]
+
+ooh_main = [bar_rest ooh_b2 bar_rest ooh_b4  bar_rest ooh_b6 bar_rest ooh_b8]
+
+ooh_d2_b1 = [C5@0.68 ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _]
+ooh_d2_b5 = [F5@0.74 ~ ~ _  Eb5@0.68 ~ ~ _  C5@0.64 ~ _ _  _ _ _ _]
+ooh_drop2 = [ooh_d2_b1 ooh_b2 bar_rest ooh_b4  ooh_d2_b5 ooh_b6 bar_rest ooh_b8]
+
+// Drop 1 soulful dub-Rhodes motif (calls on bars 1, 3, 5, 7 with ghost notes & legato slides, rests on even bars):
+mo_call_1 = [_ _ F4@0.78->Ab4@0.9 ~  _ G4@0.64 F4@0.82 _  Eb4@0.58->F4@0.86 ~ ~ _  _ C4@0.52 _ _]
+mo_ans_2  = [_ _ _ _  _ _ _ _  _ _ C4@0.58->Eb4@0.72 ~  _ F4@0.66 _ _]
+mo_call_3 = [_ _ Eb4@0.74->F4@0.88 ~  _ Ab4@0.92 G4@0.68 _  F4@0.84 ~ Eb4@0.62 _  Db4@0.74 ~ _ _]
+mo_ans_4  = [_ _ _ _  _ _ _ _  _ _ F4@0.62 ~  _ Eb4@0.56->C4@0.7 _ _]
+mo_call_5 = [_ C4@0.48 F4@0.82 _  Ab4@0.88->C5@0.96 ~ Bb4@0.76 _  Ab4@0.86 ~ G4@0.64 F4@0.78  ~ _ _ _]
+mo_ans_6  = [_ _ _ _  _ _ _ _  _ _ Eb4@0.64->G4@0.76 ~  _ Ab4@0.68 _ _]
+mo_call_7 = [_ _ Eb4@0.78->G4@0.9 ~  _ Bb4@0.92 Ab4@0.72 G4@0.82  ~ Eb4@0.74 _ D4@0.58  Eb4@0.78 ~ _ _]
+mo_ans_8  = [_ _ _ _  _ _ _ _  _ D4@0.6->F4@0.78 ~ _  Eb4@0.7->C4@0.76 ~ _ _]
+
+motif_tease = [mo_call_1 bar_rest mo_call_3 bar_rest  mo_call_5 bar_rest mo_call_7 mo_ans_8]
+motif_main  = [mo_call_1 mo_ans_2 mo_call_3 mo_ans_4  mo_call_5 mo_ans_6 mo_call_7 mo_ans_8]
+
+// Evolved Drop 2 upper-register late-night Rhodes/lead variation (climbs to Eb5/F5 with jazz syncopation):
+mo2_1 = [_ C4@0.52 F4@0.82 Ab4@0.88  C5@0.94 ~ Bb4@0.74 Ab4@0.84  ~ G4@0.66 F4@0.82 _  _ Eb4@0.58 F4@0.76 _]
+mo2_2 = [_ _ _ _  _ _ _ _  _ Ab4@0.64 C5@0.82 _  Bb4@0.74->Ab4@0.8 ~ _ _]
+mo2_3 = [_ _ F4@0.8->Ab4@0.9 ~  C5@0.94 _ Db5@0.96->C5@0.86 _  Bb4@0.82 Ab4@0.72 F4@0.84 ~  _ Eb4@0.62 _ _]
+mo2_4 = [_ _ _ _  _ _ _ _  _ F4@0.66 Ab4@0.78->Bb4@0.86 ~  Ab4@0.72 F4@0.68 _]
+mo2_5 = [_ F4@0.58 Ab4@0.82 C5@0.9  Eb5@0.96->F5@0.98 ~ Eb5@0.84 _  C5@0.9 ~ Bb4@0.74 Ab4@0.84  ~ F4@0.72 _ _]
+mo2_6 = [_ _ _ _  _ _ _ _  _ G4@0.66 Bb4@0.82->C5@0.88 ~  Bb4@0.74 G4@0.68 _]
+mo2_7 = [_ _ G4@0.82->Bb4@0.92 ~  D5@0.94 _ C5@0.86 Bb4@0.78  G4@0.86 ~ Eb4@0.72 _  G4@0.8->Bb4@0.88 ~ _ _]
+mo2_8 = [_ _ _ _  _ C5@0.84 Bb4@0.74 G4@0.8  F4@0.88->G4@0.82 ~ Eb4@0.74 _  C4@0.78 ~ _ _]
+
+motif_drop2 = [mo2_1 mo2_2 mo2_3 mo2_4  mo2_5 mo2_6 mo2_7 mo2_8]
+
+// --- 5. INSTRUMENTS (stdlib Deep House presets + register-separated buses) ---
+kick = Drum(
+    #kick,
+    pitch: 0.48,
+    punch: 0.28,
+    decay: 255ms,
+    gain: 1.24,
+    analog_drift: 0.14,
+)
+clap = Drum(
+    #clap,
+    decay: 175ms,
+    spread: 0.34,
+    gain: 1.18,
+    analog_drift: 0.14,
+)
+hat_c = Drum(
+    #hat_closed,
+    brightness: 11khz,
+    decay: 36ms,
+    choke: 1,
+    spread: 0.5,
+    gain: 2.45,
+    analog_drift: 0.14,
+)
+hat_o = Drum(
+    #hat_open,
+    brightness: 10.4khz,
+    decay: 168ms,
+    choke: 1,
+    spread: 0.6,
+    gain: 1.72,
+    analog_drift: 0.14,
+)
+shaker = Drum(
+    #shaker,
+    decay: 64ms,
+    spread: 0.52,
+    gain: 1.6,
+    analog_drift: 0.14,
+)
+rim = Drum(
+    #rim,
+    decay: 58ms,
+    spread: 0.5,
+    gain: 1.34,
+    analog_drift: 0.14,
+)
+ride = Drum(
+    #ride,
+    brightness: 8.8khz,
+    decay: 460ms,
+    spread: 0.52,
+    gain: 1.36,
+    analog_drift: 0.14,
+)
+
+sub_bass = SubBass(voices: 2, cutoff: 260hz, gain: 0.4)
+sub_sat  = Saturation(drive: 0.26)
+sub_sc = Compressor(
+    thresh: -17db,
+    ratio: 3.5,
+    attack: 6ms,
+    release: 120ms,
+    makeup: 0.8db,
+    detection_mode: #peak,
+)
+mid_bass    = DeepHouseBass(glide: 32ms, gain: 1.14)
+bass_filter = LadderFilter(cutoff: 860hz, res: 0.14, drive: 1.08)
+bass_sat    = Saturation(drive: 0.22)
+bass_eq = Eq(
+    low_freq: 115hz,
+    low: 1.4db,
+    peak1_freq: 195hz,
+    peak1_gain: 3.2db,
+    peak1_q: 1,
+    peak2_freq: 340hz,
+    peak2_gain: -3db,
+    peak2_q: 0.9,
+    high_freq: 2.4khz,
+    high: -2db,
+)
+bass_sc = Compressor(
+    thresh: -15db,
+    ratio: 2.6,
+    attack: 6ms,
+    release: 110ms,
+    makeup: 0db,
+    detection_mode: #peak,
+)
+chords = DeepHouseChords(
+    waveform_secondary: #tine_piano,
+    osc_mix: 0.48,
+    cutoff: 2.3khz,
+    filter_env_amount: 14,
+    gain: 2.15,
+)
+chords_filter = LadderFilter(cutoff: 2.1khz, res: 0.1, drive: 1.04)
+chords_eq = Eq(
+    low_freq: 240hz,
+    low: -1.8db,
+    peak1_freq: 360hz,
+    peak1_gain: -3.8db,
+    peak1_q: 0.9,
+    peak2_freq: 2.4khz,
+    peak2_gain: 1.2db,
+    peak2_q: 1,
+    high_freq: 6.5khz,
+    high: 2.6db,
+)
+chords_chorus = Chorus(
+    rate: 0.28hz,
+    depth: 0.34,
+    mix: 0.36,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+chords_reverb = Reverb(
+    mode: #plate,
+    room: 0.68,
+    damp: 0.38,
+    mod_depth: 0,
+    width: 0.82,
+    mix: 0.26,
+    er_level: 0.22,
+)
+chords_sc = Compressor(
+    thresh: -15db,
+    ratio: 2.2,
+    attack: 6ms,
+    release: 95ms,
+    makeup: 0.6db,
+    detection_mode: #peak,
+)
+throw = DubChordThrow(cutoff: 3.6khz, filter_env_amount: 16, gain: 1.7)
+throw_eq = Eq(
+    low_freq: 340hz,
+    low: -6db,
+    peak1_freq: 480hz,
+    peak1_gain: -3.5db,
+    peak1_q: 1,
+    peak2_freq: 2.6khz,
+    peak2_gain: 2db,
+    peak2_q: 0.9,
+    high_freq: 6.5khz,
+    high: 2.8db,
+)
+throw_mono = StereoImager(width: 0.68, haas_ms: 0ms, freq_width: 0)
+throw_sc = Compressor(
+    thresh: -15db,
+    ratio: 2,
+    attack: 8ms,
+    release: 100ms,
+    makeup: 0.6db,
+    detection_mode: #peak,
+)
+pad = PolySynth(
+    voices: 8,
+    waveform: #pad,
+    waveform_secondary: #triangle,
+    osc_mix: 0.36,
+    detune: 0.04,
+    unison: 0.38,
+    spread: 0.72,
+    timbre: 0.38,
+    cutoff: 4.4khz,
+    res: 0,
+    filter_env_amount: 10,
+    filter_attack: 420ms,
+    filter_decay: 1.4s,
+    filter_sustain: 0.72,
+    filter_release: 550ms,
+    keyboard_pan: 0.14,
+    attack: 320ms,
+    decay: 1.4s,
+    sustain: 0.86,
+    release: 550ms,
+    vel_to_amp: 0.75,
+    gain: 0.78,
+    slop: 0.18,
+)
+pad_hpf = HighPass(cutoff: 240hz, q: 0.707)
+pad_chorus = Chorus(
+    rate: 0.22hz,
+    depth: 0.28,
+    mix: 0.3,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+pad_eq = Eq(
+    low_freq: 300hz,
+    low: -1.6db,
+    peak1_freq: 380hz,
+    peak1_gain: -2.2db,
+    peak1_q: 1,
+    peak2_freq: 2.4khz,
+    peak2_gain: 0.8db,
+    peak2_q: 1,
+    high_freq: 7.5khz,
+    high: 3.2db,
+)
+pad_reverb = Reverb(
+    mode: #plate,
+    room: 0.72,
+    damp: 0.38,
+    mod_depth: 0,
+    width: 0.88,
+    mix: 0.32,
+    er_level: 0.22,
+)
+pad_sc = Compressor(
+    thresh: -15db,
+    ratio: 2,
+    attack: 8ms,
+    release: 100ms,
+    makeup: 0.6db,
+    detection_mode: #peak,
+)
+vox = SoulVocalOoh(
+    cutoff: 3.4khz,
+    glide: 38ms,
+    spread: 0.42,
+    keyboard_pan: -0.06,
+    gain: 2.75,
+)
+vox_hpf = HighPass(cutoff: 340hz, q: 0.707)
+vox_eq = Eq(
+    low_freq: 420hz,
+    low: -4.5db,
+    peak1_freq: 920hz,
+    peak1_gain: -1.2db,
+    peak1_q: 1,
+    peak2_freq: 2.1khz,
+    peak2_gain: 1.6db,
+    peak2_q: 0.85,
+    high_freq: 6.8khz,
+    high: 2db,
+)
+vox_mono = StereoImager(width: 0.86, haas_ms: 0ms, freq_width: 0)
+vox_sc = Compressor(
+    thresh: -16db,
+    ratio: 2,
+    attack: 8ms,
+    release: 110ms,
+    makeup: 12.6db,
+    detection_mode: #peak,
+)
+vox_lpf = LowPass(cutoff: 9.2khz, q: 0.707)
+motif = DeepHouseMotifLead(
+    waveform: #sine,
+    waveform_secondary: #tine_piano,
+    osc_mix: 0.34,
+    glide: 34ms,
+    spread: 0.38,
+    keyboard_pan: 0.04,
+    cutoff: 2.3khz,
+    filter_env_amount: 14,
+    gain: 2.6,
+)
+motif_hpf = HighPass(cutoff: 280hz, q: 0.707)
+motif_eq = Eq(
+    low_freq: 340hz,
+    low: -3.5db,
+    peak1_freq: 460hz,
+    peak1_gain: -2db,
+    peak1_q: 1,
+    peak2_freq: 1.65khz,
+    peak2_gain: 1.8db,
+    peak2_q: 0.85,
+    high_freq: 6.5khz,
+    high: 1.8db,
+)
+motif_mono = StereoImager(width: 0.86, haas_ms: 0ms, freq_width: 0)
+motif_sc = Compressor(
+    thresh: -16db,
+    ratio: 2,
+    attack: 8ms,
+    release: 115ms,
+    makeup: 6.8db,
+    detection_mode: #peak,
+)
+motif_lpf = LowPass(cutoff: 9.2khz, q: 0.707)
+
+// --- 6. MIX BUSES & MASTER ---
+kick_eq = Eq(
+    low_freq: 60hz,
+    low: 0.6db,
+    peak1_freq: 92hz,
+    peak1_gain: 1.8db,
+    peak1_q: 1.3,
+    peak2_freq: 235hz,
+    peak2_gain: -9db,
+    peak2_q: 0.85,
+    high_freq: 2.4khz,
+    high: -4.8db,
+)
+kick_sat = Saturation(drive: 0.12)
+kick_lpf = LowPass(cutoff: 205hz, q: 0.707)
+clap_verb = Reverb(
+    mode: #plate,
+    room: 0.54,
+    damp: 0.4,
+    mod_depth: 0,
+    width: 0.75,
+    mix: 0.24,
+    er_level: 0.22,
+)
+backbeat_comp = Compressor(
+    thresh: -17db,
+    ratio: 2.8,
+    attack: 3ms,
+    release: 70ms,
+    makeup: 0.4db,
+    detection_mode: #rms,
+)
+hat_lpf = LowPass(cutoff: 11.8khz, q: 0.707)
+drum_comp = Compressor(
+    thresh: -18db,
+    ratio: 2.6,
+    attack: 4ms,
+    release: 70ms,
+    makeup: 1db,
+    detection_mode: #rms,
+)
+drum_eq = Eq(
+    low_freq: 200hz,
+    low: -2db,
+    peak1_freq: 2.75khz,
+    peak1_gain: -1db,
+    peak1_q: 1.1,
+    peak2_freq: 6.5khz,
+    peak2_gain: 0.6db,
+    peak2_q: 0.9,
+    high_freq: 9.5khz,
+    high: 1.2db,
+)
+mid_high_comp = Compressor(
+    thresh: -20db,
+    ratio: 3.2,
+    attack: 4.5ms,
+    release: 75ms,
+    makeup: 4.6db,
+)
+mid_high_sat = TapeEffect(
+    drive: 2,
+    tone: 11.5khz,
+    mix: 0.58,
+    head_bump: 0.18,
+)
+sub_mono      = MonoMaker(crossover: 120hz)
+master_imager = StereoImager(width: 1.24, haas_ms: 0ms, freq_width: 0.36)
+master_eq = Eq(
+    low_freq: 60hz,
+    low: -1db,
+    peak1_freq: 215hz,
+    peak1_gain: -3.8db,
+    peak1_q: 1.1,
+    peak2_freq: 2.85khz,
+    peak2_gain: -1db,
+    peak2_q: 1.2,
+    high_freq: 8.5khz,
+    high: 2.8db,
+)
+master_comp = Compressor(
+    thresh: -15.5db,
+    ratio: 2,
+    attack: 10ms,
+    release: 110ms,
+    makeup: 1db,
+    detection_mode: #rms,
+)
+master_lpf = LowPass(cutoff: 14.8khz, q: 0.707)
+
+// --- 7. ROUTING (strictly 1 downstream output per FX node, 1 sidechain per voice) ---
+kick > kick_eq > kick_sat > kick_lpf > sub_mono
+kick > sub_sc.sidechain
+kick > bass_sc.sidechain
+kick > chords_sc.sidechain
+kick > throw_sc.sidechain
+kick > pad_sc.sidechain
+kick > vox_sc.sidechain
+kick > motif_sc.sidechain
+
+clap > clap_verb > backbeat_comp
+rim > backbeat_comp
+backbeat_comp > mid_high_comp
+
+hat_c > hat_lpf
+hat_o > hat_lpf
+shaker > hat_lpf
+ride > hat_lpf
+hat_lpf > drum_comp > drum_eq > mid_high_comp
+
+sub_bass > sub_sat > sub_sc > sub_mono
+mid_bass > bass_filter > bass_sat > bass_eq > bass_sc > mid_high_comp
+chords > chords_filter > chords_eq > chords_chorus > chords_reverb > chords_sc > mid_high_comp
+throw > throw_eq > throw_mono > throw_sc > mid_high_comp
+pad > pad_hpf > pad_chorus > pad_eq > pad_reverb > pad_sc > mid_high_comp
+vox > vox_hpf > vox_eq > vox_mono > vox_sc > vox_lpf > sub_mono
+motif > motif_hpf > motif_eq > motif_mono > motif_sc > motif_lpf > sub_mono
+
+mid_high_comp > mid_high_sat > sub_mono
+sub_mono > master_imager > master_eq > master_comp > master_lpf
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// --- 8. ARRANGEMENT (88 bars @ 124 BPM = 2:50.3 — soulful late-night deep house journey) ---
+#dj_intro 8bars {
+    kick.gain = 0.68
+    chords.gain = 1.3
+    pad.gain = 0.76
+    sub_bass.gain = 0.28
+    mid_bass.gain = 0.74
+    kick (kick_4x4.vel(0.56 -> 0.74)), gain: 0.54
+    hat_o (offbeat_hat.vel(0.54)), gain: 0.24
+    hat_c (hat_c_groove.vel(0.56)), gain: 0.26
+    shaker (shaker_flow.vel(0.56)), gain: 0.24
+    hat_c.humanize(timing: 7ms, velocity: 0.08)
+    shaker.humanize(timing: 8ms, velocity: 0.09)
+    sub_bass (sub_main.vel(0.66)), gain: 0.38
+    bass_filter.cutoff 440hz -> 560hz over 8bars
+    mid_bass (bass_main.vel(0.66)), gain: 0.38
+    chords_filter.cutoff 1.75khz -> 2.45khz over 8bars
+    chords ((chord_main.nudge(8ms)).vel(0.66)), gain: 0.38
+    chords.humanize(timing: 9ms, velocity: 0.12)
+    pad (pad_main.gate(0.95)), gain: 0.2
+    at(4bars, dur: 4bars) {
+        clap ((clap_pocket.nudge(8ms)).vel(0.68)), gain: 0.44
+        rim (rim_shuffle.vel(0.66)), gain: 0.36
+        rim.humanize(timing: 8ms, velocity: 0.1)
+        vox   [bar_rest ooh_b6 bar_rest ooh_b8], gain: 0.88
+        motif [mo_call_5 bar_rest mo_call_7 mo_ans_8], gain: 0.92
+        motif.humanize(timing: 8ms, velocity: 0.1)
+    }
+    at(7bars, dur: 1bar) {
+        throw throw_c7, gain: 0.68
+    }
+}
+
+#groove 8bars {
+    kick.gain = 1.02
+    chords.gain = 1.88
+    pad.gain = 1.02
+    sub_bass.gain = 0.35
+    mid_bass.gain = 0.98
+    kick kick_4x4, gain: 0.84
+    clap (clap_pocket.nudge(8ms)), gain: 0.6
+    rim rim_shuffle, gain: 0.5
+    hat_o offbeat_hat, gain: 0.44
+    hat_c hat_c_groove, gain: 0.44
+    shaker shaker_flow, gain: 0.42
+    rim.humanize(timing: 8ms, velocity: 0.1)
+    hat_c.humanize(timing: 7ms, velocity: 0.08)
+    shaker.humanize(timing: 8ms, velocity: 0.09)
+    sub_bass sub_main, gain: 0.68
+    bass_filter.cutoff -> 600hz
+    mid_bass bass_main, gain: 0.72
+    chords_filter.cutoff -> 2.75khz
+    chords (chord_main.nudge(8ms)), gain: 0.64
+    chords.humanize(timing: 9ms, velocity: 0.12)
+    pad (pad_main.gate(0.95)), gain: 0.3
+    motif motif_tease, gain: 0.94
+    motif.humanize(timing: 8ms, velocity: 0.1)
+    at(3bars, dur: 1bar) {
+        throw throw_db, gain: 0.84
+    }
+    at(7bars, dur: 1bar) {
+        throw throw_c7, gain: 0.86
+    }
+}
+
+#lift 8bars {
+    kick kick_4x4, gain: 0.86
+    clap (clap_pocket.nudge(8ms)), gain: 0.62
+    rim rim_shuffle, gain: 0.52
+    hat_o offbeat_hat, gain: 0.46
+    hat_c hat_c_groove, gain: 0.46
+    shaker shaker_flow, gain: 0.44
+    rim.humanize(timing: 8ms, velocity: 0.1)
+    hat_c.humanize(timing: 7ms, velocity: 0.08)
+    shaker.humanize(timing: 8ms, velocity: 0.09)
+    sub_bass sub_breath, gain: 0.72
+    bass_filter.cutoff -> 640hz
+    mid_bass bass_breath, gain: 0.74
+    chords_filter.cutoff -> 3.15khz
+    chords (chord_breath.nudge(8ms)), gain: 0.68
+    chords.humanize(timing: 9ms, velocity: 0.12)
+    pad (pad_main.gate(0.95)), gain: 0.38
+    vox ooh_main, gain: 0.78
+    motif motif_main, gain: 0.98
+    motif.humanize(timing: 8ms, velocity: 0.1)
+    at(3bars, dur: 1bar) {
+        throw throw_db, gain: 0.88
+    }
+    at(7bars, dur: 1bar) {
+        throw throw_c7, gain: 0.92
+        kick kick_breath, gain: 0.86
+        clap clap_build_bar, gain: 0.62
+        rim rim_build_bar, gain: 0.56
+    }
+}
+
+#deep_drop_1 16bars {
+    kick.gain = 1.32
+    chords.gain = 2.05
+    pad.gain = 0.78
+    sub_bass.gain = 0.42
+    mid_bass.gain = 1.14
+    kick kick_4x4, gain: 0.96
+    clap (clap_pocket.nudge(8ms)), gain: 0.7
+    rim rim_shuffle, gain: 0.56
+    hat_o offbeat_hat, gain: 0.52
+    hat_c hat_c_groove, gain: 0.5
+    shaker shaker_flow, gain: 0.5
+    rim.humanize(timing: 8ms, velocity: 0.1)
+    hat_c.humanize(timing: 7ms, velocity: 0.08)
+    shaker.humanize(timing: 8ms, velocity: 0.09)
+    sub_bass sub_main, gain: 0.8
+    bass_filter.cutoff 600hz -> 700hz over 16bars
+    mid_bass bass_main, gain: 0.84
+    chords_filter.cutoff -> 3.4khz
+    chords (chord_main.nudge(8ms)), gain: 0.74
+    chords.humanize(timing: 9ms, velocity: 0.12)
+    at(0bars, dur: 8bars) {
+        pad (pad_main.gate(0.95)), gain: 0.38
+    }
+    at(8bars, dur: 8bars) {
+        pad (pad_main.gate(0.95)), gain: 0.5
+        ride ride_bell, gain: 0.52
+        ride.humanize(timing: 8ms, velocity: 0.1)
+    }
+    vox ooh_main, gain: 0.76
+    motif motif_main, gain: 0.94
+    motif.humanize(timing: 8ms, velocity: 0.1)
+    every(8bars, at: 3bars) {
+        throw throw_db, gain: 0.9
+    }
+    at(7bars, dur: 1bar) {
+        throw throw_c7, gain: 0.94
+    }
+    at(15bars, dur: 1bar) {
+        throw throw_c7, gain: 0.94
+        kick kick_breath, gain: 0.92
+    }
+}
+
+#dub_break 8bars {
+    chords.gain = 0.3
+    pad.gain = 0.18
+    sub_bass.gain = 0.12
+    motif.gain = 1.68
+    vox.gain = 1.68
+    throw.gain = 0.58
+    shaker shaker_flow, gain: 0.16
+    rim rim_shuffle, gain: 0.16
+    hat_c hat_c_groove, gain: 0.15
+    shaker.humanize(timing: 8ms, velocity: 0.1)
+    rim.humanize(timing: 9ms, velocity: 0.1)
+    hat_c.humanize(timing: 7ms, velocity: 0.08)
+    sub_bass sub_main, gain: 0.16
+    chords_filter.cutoff 2.5khz -> 1.85khz over 4bars -> 2.45khz over 4bars
+    chords (chord_main.nudge(8ms)), gain: 0.22
+    chords.humanize(timing: 9ms, velocity: 0.12)
+    pad (pad_main.gate(0.95)), gain: 0.18
+    vox ooh_main, gain: 0.68
+    motif motif_main, gain: 0.74
+    motif.humanize(timing: 9ms, velocity: 0.11)
+    at(3bars, dur: 1bar) {
+        throw throw_db, gain: 0.38
+    }
+    at(4bars, dur: 4bars) {
+        mid_bass [bass_f1 bass_ab bass_cm bass_c7], gain: 0.18
+    }
+    at(7bars, dur: 1bar) {
+        throw throw_c7, gain: 0.42
+    }
+}
+
+#return 8bars {
+    kick.gain = 1.05
+    chords.gain = 2
+    pad.gain = 0.76
+    sub_bass.gain = 0.4
+    motif.gain = 2.7
+    vox.gain = 2.85
+    throw.gain = 1.7
+    kick kick_half, gain: 0.78
+    clap (clap_pocket.nudge(8ms)), gain: 0.56
+    rim rim_shuffle, gain: 0.48
+    hat_c hat_c_groove, gain: 0.42
+    shaker shaker_flow, gain: 0.4
+    rim.humanize(timing: 8ms, velocity: 0.1)
+    hat_c.humanize(timing: 7ms, velocity: 0.08)
+    shaker.humanize(timing: 8ms, velocity: 0.09)
+    sub_bass sub_breath, gain: 0.66
+    bass_filter.cutoff 500hz -> 660hz over 8bars
+    mid_bass bass_breath, gain: 0.7
+    chords_filter.cutoff 2.45khz -> 3.3khz over 8bars
+    chords (chord_breath.nudge(8ms)), gain: 0.66
+    chords.humanize(timing: 9ms, velocity: 0.12)
+    pad (pad_main.gate(0.95)), gain: 0.34
+    vox ooh_main, gain: 0.74
+    motif motif_main, gain: 0.96
+    motif.humanize(timing: 8ms, velocity: 0.1)
+    at(3bars, dur: 1bar) {
+        throw throw_db, gain: 0.86
+    }
+    at(4bars, dur: 3bars) {
+        kick kick_4x4, gain: 0.88
+        hat_o offbeat_hat, gain: 0.48
+    }
+    at(7bars, dur: 1bar) {
+        throw throw_c7, gain: 0.94
+        kick kick_breath, gain: 0.88
+        clap clap_build_bar, gain: 0.66
+        rim rim_build_bar, gain: 0.6
+        hat_o [_ _ x@0.62 _  _ _ x@0.68 _  _ _ x@0.74 _  _ _ _ _], gain: 0.48
+    }
+}
+
+#deep_drop_2 16bars {
+    kick.gain = 1.34
+    chords.gain = 2.05
+    pad.gain = 0.78
+    kick kick_4x4, gain: 0.98
+    clap (clap_pocket.nudge(8ms)), gain: 0.72
+    rim rim_shuffle, gain: 0.58
+    hat_o offbeat_hat, gain: 0.54
+    hat_c hat_c_groove, gain: 0.52
+    shaker shaker_flow, gain: 0.52
+    rim.humanize(timing: 8ms, velocity: 0.1)
+    hat_c.humanize(timing: 7ms, velocity: 0.08)
+    shaker.humanize(timing: 8ms, velocity: 0.09)
+    sub_bass sub_main, gain: 0.82
+    bass_filter.cutoff 620hz -> 740hz over 16bars
+    mid_bass bass_main, gain: 0.86
+    chords_filter.cutoff -> 3.55khz
+    chords (chord_main.nudge(8ms)), gain: 0.76
+    chords.humanize(timing: 9ms, velocity: 0.12)
+    at(0bars, dur: 8bars) {
+        pad (pad_main.gate(0.95)), gain: 0.44
+    }
+    at(8bars, dur: 8bars) {
+        pad (pad_main.gate(0.95)), gain: 0.56
+        ride ride_bell, gain: 0.56
+        ride.humanize(timing: 8ms, velocity: 0.1)
+    }
+    vox ooh_drop2, gain: 0.78
+    motif motif_drop2, gain: 0.96
+    motif.humanize(timing: 8ms, velocity: 0.1)
+    every(8bars, at: 3bars) {
+        throw throw_db, gain: 0.92
+    }
+    every(8bars, at: 7bars) {
+        throw throw_c7, gain: 0.96
+    }
+}
+
+#afterglow 8bars {
+    kick.gain = 0.78
+    chords.gain = 1.35
+    pad.gain = 0.85
+    sub_bass.gain = 0.28
+    mid_bass.gain = 0.76
+    kick (kick_4x4.vel(0.68)), gain: 0.68
+    clap (clap_pocket.nudge(8ms)), gain: 0.46
+    rim rim_shuffle, gain: 0.38
+    hat_o offbeat_hat, gain: 0.32
+    hat_c hat_c_groove, gain: 0.34
+    shaker shaker_flow, gain: 0.32
+    rim.humanize(timing: 8ms, velocity: 0.1)
+    hat_c.humanize(timing: 7ms, velocity: 0.08)
+    shaker.humanize(timing: 8ms, velocity: 0.09)
+    sub_bass sub_main, gain: 0.52
+    bass_filter.cutoff 620hz -> 480hz over 8bars
+    mid_bass bass_main, gain: 0.52
+    chords_filter.cutoff -> 2.35khz
+    chords (chord_main.nudge(8ms)), gain: 0.48
+    chords.humanize(timing: 9ms, velocity: 0.12)
+    pad (pad_main.gate(0.95)), gain: 0.26
+    motif motif_tease, gain: 0.92
+    motif.humanize(timing: 8ms, velocity: 0.1)
+    at(7bars, dur: 1bar) {
+        throw throw_c7, gain: 0.7
+    }
+}
+
+#dj_outro 8bars {
+    bass_filter.cutoff 480hz -> 300hz over 6bars
+    chords_filter.cutoff 2.25khz -> 1.3khz over 6bars
+    chords.gain 1.5 -> 0 over 6.2bars
+    pad.gain 0.7 -> 0 over 6.2bars
+    sub_bass.gain 0.3 -> 0 over 5.8bars
+    mid_bass.gain 0.65 -> 0 over 5.8bars
+
+    at(0bars, dur: 4bars) {
+        kick (kick_4x4.vel(0.74 -> 0.4)), gain: 0.7
+        clap ((clap_pocket.nudge(8ms)).vel(0.66 -> 0.3)), gain: 0.46
+        hat_o (offbeat_hat.vel(0.62 -> 0.26)), gain: 0.36
+        hat_c (hat_c_groove.vel(0.62 -> 0.26)), gain: 0.36
+        shaker (shaker_flow.vel(0.6 -> 0.22)), gain: 0.34
+        sub_bass [sub_f1 sub_f2 sub_db sub_bb], gain: 0.44
+        mid_bass [bass_f1 bass_f2 bass_db bass_bb], gain: 0.42
+        chords ([ch_1 ch_2 ch_3 ch_4].nudge(8ms)), gain: 0.48
+        pad      [v_fm9@0.46:2bars v_db9@0.42:2bars], gain: 0.34
+    }
+    at(4bars, dur: 2bars) {
+        kick     [ X@0.4  _ _ _  _ _ _ _  X@0.26 _ _ _  _ _ _ _
+                 | X@0.16 _ _ _  _ _ _ _  _      _ _ _  _ _ _ _ ], gain: 0.54
+        hat_c (hat_c_groove.vel(0.26 -> 0.08)), gain: 0.22
+        sub_bass [F1@0.44:1bar F1@0.2:2beats _:2beats], gain: 0.28
+        chords   [v_fm9@0.42:1bar v_fm9@0.2:2beats _:2beats], gain: 0.32
+        pad      [v_fm9@0.36:1bar v_fm9@0.16:2beats _:2beats], gain: 0.24
+    }
+}

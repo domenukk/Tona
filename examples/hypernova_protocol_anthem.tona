@@ -1,0 +1,995 @@
+// Neo x Tona — "Hypernova Protocol" (Melodic Complextro & Symphonic Electro Anthem, 130 BPM, F Minor)
+// Dual Sidechain & SpectralDemask Bass Engine, Supersaw Drop Bed, Baroque Arp & Symphonic Orchestra
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 130
+root: F1
+scale: #minor
+swing: 0
+
+// =========================================================================
+// 5. MUSICAL SEQUENCES & MOTIF PATTERNS (F Minor: Fm9 - Dbmaj9 - Abmaj7 - Eb/C7)
+// =========================================================================
+kick_sub_4x4    = [F1@1 _ _ _  F1@1 _ _ _  F1@1 _ _ _  F1@1 _ _ _]
+kick_4x4        = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+kick_8ths       = [X _ X@0.86 _  X _ X@0.86 _  X _ X@0.86 _  X _ X@0.86 _]
+clap_2_4        = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+pre_clap_groove = [_ _ _ x@0.45  X _ _ _  _ _ _ x@0.45  X _ _ _]
+snare_backbeat  = [_ _ _ _  X@0.98 _ _ _  _ _ _ _  X@0.98 _ _ _]
+snare_8ths      = [_ _ x@0.68 _  X@0.88 _ x@0.72 _  _ _ x@0.68 _  X@0.88 _ x@0.76 _]
+hat_16ths       = [x@0.68 _ _ _  x@0.68 _ _ _  x@0.68 _ _ _  x@0.68 _ _ _]
+offbeat_hat     = [_ _ x@0.72 _  _ _ x@0.72 _  _ _ x@0.72 _  _ _ x@0.72 _]
+shaker_16ths    = [_ x@0.55 _ x@0.55  _ x@0.55 _ x@0.55  _ x@0.55 _ x@0.55  _ x@0.55 _ x@0.55]
+ride_drive      = [x@0.65 _ x@0.52 _  x@0.65 _ x@0.52 _  x@0.65 _ x@0.52 _  x@0.65 _ x@0.52 _]
+perc_groove     = [_ _ _ x@0.62  _ _ _ _  _ _ _ x@0.62  _ _ _ _]
+tom_fill        = [_ _ _ _  _ _ _ _  _ _ _ _  X@0.92 X@0.96 X@0.98 X]
+
+// Dead-Air Shock Turnaround Fill (First 2 beats explosive tom/snare fill, last 2 beats DEAD SILENT!)
+dead_air_turnaround = [X X X X  X X X X  _ _ _ _  _ _ _ _]
+
+// Pre-Drop Vocal Chop Callout on Beat 4 of the Dead-Air Silence Bar!
+pre_drop_callout = [_ _ _ _  _ _ _ _  _ _ _ _  <F5 Ab5 C6>@0.82 <G5 Bb5 Eb6>@0.85 <Ab5 C6 F6>@0.88 _]
+
+// Offbeat Rolling Sub-Bass Groove (F1 - Db1 - Ab0 - Eb1)
+sub_groove = [ _ _ F1@0.98  ~  _ _ F1@0.98  ~  _ _ F1@0.98  ~  _ _ F1@0.98  ~
+             | _ _ Db1@0.98 ~  _ _ Db1@0.98 ~  _ _ Db1@0.98 ~  _ _ Db1@0.98 ~
+             | _ _ Ab0@0.98 ~  _ _ Ab0@0.98 ~  _ _ Ab0@0.98 ~  _ _ Ab0@0.98 ~
+             | _ _ Eb1@0.98 ~  _ _ Eb1@0.98 ~  _ _ C1@0.98  ~  _ _ E1@0.98  ~ ]
+
+// Searing Complextro Saw Bass Riff (Syncopated Call & Response)
+complextro_saw_bass = [ F1@1  ~ F2@0.92  Ab2@0.96  _ F1@1  _ C2@0.95   _    F2@0.9  _        Ab2@0.95  G2@0.9  _       F2@0.95  E2@0.88
+                      | Db1@1 ~ Db2@0.92 F2@0.96   _ Db1@1 _ Ab2@0.95  _    Db2@0.9 _        F2@0.95   Eb2@0.9 _       Db2@0.95 C2@0.88
+                      | Ab1@1 ~ Ab2@0.92 C3@0.96   _ Ab1@1 _ Eb2@0.95  _    Ab2@0.9 _        C3@0.95   Bb2@0.9 _       Ab2@0.95 G2@0.88
+                      | Eb1@1 ~ Eb2@0.92 G2@1      _ C2@1  _ E2@0.96   G2@1 _       Bb2@0.95 G2@0.9    E2@0.95 G2@0.92 Bb2@0.96 C3@1    ]
+
+// Talkbox Formant Bass Chops
+talkbox_chops = [ _ F3@0.96  _ _  Ab3@1 _ F3@0.92  _  C4@1  _ Ab3@0.95 _  _       G3@0.95  _       _
+                | _ Db3@0.96 _ _  F3@1  _ Db3@0.92 _  Ab3@1 _ F3@0.95  _  _       Eb3@0.95 _       _
+                | _ Ab2@0.96 _ _  C3@1  _ Ab2@0.92 _  Eb3@1 _ C3@0.95  _  _       Bb2@0.95 _       _
+                | _ C3@0.96  _ _  E3@1  _ G3@1     _  Bb3@1 _ G3@0.95  _  E3@0.95 _        C3@0.92 _ ]
+
+// Squelching 303 Acid Riff
+acid_303_riff = [ F2@0.95  Ab2@0.85 C3@0.9  F3@0.95   C3@0.85  Ab2@0.88 G2@0.85  F2@0.9   F2@0.92  Ab2@0.85 C3@0.9  F3@0.95   G3@0.92  F3@0.88  C3@0.85  Ab2@0.82
+                | Db2@0.95 F2@0.85  Ab2@0.9 Db3@0.95  Ab2@0.85 F2@0.88  Eb2@0.85 Db2@0.9  Db2@0.92 F2@0.85  Ab2@0.9 Db3@0.95  Eb3@0.92 Db3@0.88 Ab2@0.85 F2@0.82
+                | Ab1@0.95 Eb2@0.85 Ab2@0.9 C3@0.95   Ab2@0.85 Eb2@0.88 Db2@0.85 C2@0.9   Ab1@0.92 Eb2@0.85 Ab2@0.9 C3@0.95   Eb3@0.92 C3@0.88  Ab2@0.85 Eb2@0.82
+                | Eb2@0.95 Bb2@0.85 Eb3@0.9 G3@0.95   E2@0.95  C3@0.9   E3@0.95  G3@1     Bb3@1    G3@0.92  E3@0.9  C3@0.88   E3@0.92  G3@0.95  Bb3@0.98 C4@1     ]
+
+// Neo-Classical Baroque Harpsichord Arpeggio Theme
+baroque_arp_theme = [ F4@0.95  C5@0.86  Ab4@0.9 C5@0.86   F4@0.95  C5@0.86  Ab4@0.9 C5@0.86   F4@0.95  C5@0.86  Ab4@0.9  C5@0.86   G4@0.92  C5@0.88  E4@0.86  C5@0.84
+                    | Db4@0.95 Ab4@0.86 F4@0.9  Ab4@0.86  Db4@0.95 Ab4@0.86 F4@0.9  Ab4@0.86  Db4@0.95 Ab4@0.86 F4@0.9   Ab4@0.86  Eb4@0.92 Ab4@0.88 F4@0.86  Db4@0.84
+                    | Ab3@0.95 Eb4@0.86 C4@0.9  Eb4@0.86  Ab3@0.95 Eb4@0.86 C4@0.9  Eb4@0.86  Ab3@0.95 Eb4@0.86 C4@0.9   Eb4@0.86  Bb3@0.92 Eb4@0.88 C4@0.86  Ab3@0.84
+                    | Eb4@0.95 Bb4@0.86 G4@0.9  Bb4@0.86  E4@0.95  C5@0.9   G4@0.92 C5@0.9    E4@0.95  G4@0.92  Bb4@0.96 C5@0.95   E5@0.85  C5@0.88  Bb4@0.85 G4@0.84  ]
+
+// Grand Piano Baroque Stabs (Fm9 - Dbmaj9 - Abmaj7 - Eb/C7, clean 4-voice upper voicings above 180 Hz)
+piano_baroque_stabs = [ <F3 Ab3 C4 G4>@0.96   ~ <F3 Ab3 C4 G4>@0.88   _  _ <F3 Ab3 C4 G4>@0.92   _ <F3 Ab3 C4 G4>@0.95    <F3 Ab3 C4 G4>@0.9   ~ <F3 Ab3 C4 G4>@0.88   _  _ <F3 Ab3 C4 G4>@0.92   ~ _
+                      | <Db3 F3 Ab3 Eb4>@0.96 ~ <Db3 F3 Ab3 Eb4>@0.88 _  _ <Db3 F3 Ab3 Eb4>@0.92 _ <Db3 F3 Ab3 Eb4>@0.95  <Db3 F3 Ab3 Eb4>@0.9 ~ <Db3 F3 Ab3 Eb4>@0.88 _  _ <Db3 F3 Ab3 Eb4>@0.92 ~ _
+                      | <Ab3 C4 Eb4 G4>@0.96  ~ <Ab3 C4 Eb4 G4>@0.88  _  _ <Ab3 C4 Eb4 G4>@0.92  _ <Ab3 C4 Eb4 G4>@0.95   <Ab3 C4 Eb4 G4>@0.9  ~ <Ab3 C4 Eb4 G4>@0.88  _  _ <Ab3 C4 Eb4 G4>@0.92  ~ _
+                      | <Eb3 G3 Bb3 Eb4>@0.96 ~ <Eb3 G3 Bb3 Eb4>@0.88 _  _ <C3 E3 Bb3 C4>@0.94   _ <C3 E3 Bb3 C4>@0.98    <C3 E3 Bb3 E4>@0.94  ~ <C3 E3 Bb3 G4>@0.96   _  _ <C3 E3 Bb3 C5>@0.85   ~ _ ]
+
+// Wall-of-Sound Drop Power Chords (Pumping Sidechained Glue, 4-voice voicings for zero unison voice stealing)
+drop_power_chords = [ <F2 C3 F3 Ab3>@1   ~ <F2 C3 F3 Ab3>@0.95   ~  <F2 C3 F3 Ab3>@0.95   ~ <F2 C3 F3 Ab3>@0.95   ~  <F2 C3 F3 Ab3>@0.95   ~ <F2 C3 F3 Ab3>@0.95   ~  <F2 C3 F3 Ab3>@0.95   ~ <F2 C3 F3 Ab3>@0.95   _
+                    | <Db2 Ab2 Db3 F3>@1 ~ <Db2 Ab2 Db3 F3>@0.95 ~  <Db2 Ab2 Db3 F3>@0.95 ~ <Db2 Ab2 Db3 F3>@0.95 ~  <Db2 Ab2 Db3 F3>@0.95 ~ <Db2 Ab2 Db3 F3>@0.95 ~  <Db2 Ab2 Db3 F3>@0.95 ~ <Db2 Ab2 Db3 F3>@0.95 _
+                    | <Ab2 Eb3 Ab3 C4>@1 ~ <Ab2 Eb3 Ab3 C4>@0.95 ~  <Ab2 Eb3 Ab3 C4>@0.95 ~ <Ab2 Eb3 Ab3 C4>@0.95 ~  <Ab2 Eb3 Ab3 C4>@0.95 ~ <Ab2 Eb3 Ab3 C4>@0.95 ~  <Ab2 Eb3 Ab3 C4>@0.95 ~ <Ab2 Eb3 Ab3 C4>@0.95 _
+                    | <Eb2 Bb2 Eb3 G3>@1 ~ <Eb2 Bb2 Eb3 G3>@0.95 ~  <Eb2 Bb2 Eb3 G3>@0.95 ~ <Eb2 Bb2 Eb3 G3>@0.95 ~  <C2 G2 C3 E3>@1       ~ <C2 G2 C3 E3>@0.98    ~  <C2 G2 E3 Bb3>@1      ~ <C2 G2 E3 C4>@1       _ ]
+
+// Orchestral Strings & Choir Sustain Chords (Clean mid-register voicing above 180 Hz)
+symphonic_chords = [<F3 Ab3 C4 G4> <Db3 F3 Ab3 Eb4> <Ab3 C4 Eb4 G4> <C3 E3 G3 Bb3>]
+
+// Riser Pitch Sweep Chords
+riser_sweep_chords = [<F3 C4 F4> <G3 D4 G4> <Ab3 Eb4 Ab4> <C4 G4 C5>]
+
+// Chart-Breaking Hypernova Anthem Hook (Soaring Legato Festival Phrases)
+hypernova_anthem_hook = [ C5@0.95  ~ Ab4@0.88 ~  _       _ F5@1    ~  Eb5@0.96 ~ ~        _  C5@0.92  ~ _ Db5@0.88
+                        | C5@0.96  ~ Ab4@0.88 ~  _       _ Eb5@1   ~  Db5@0.94 ~ C5@0.9   ~  Ab4@0.86 ~ ~ _
+                        | Eb5@0.98 ~ C5@0.9   ~  _       _ Ab5@1   ~  G5@1     ~ Eb5@0.94 ~  C5@0.9   ~ ~ _
+                        | Bb4@0.9  ~ Eb5@0.9  ~  G5@0.88 ~ F5@0.88 ~  E5@0.85  ~ ~        _  C5@0.88  ~ ~ _        ]
+
+// High-Octave Euphoric Counter-Melody
+hypernova_octave_hook = [ C6@0.9   ~ Ab5@0.85 ~  _       _ F6@0.9   ~  Eb6@0.9  ~ ~        _  C6@0.85  ~ _ Db6@0.82
+                        | C6@0.9   ~ Ab5@0.85 ~  _       _ Eb6@0.9  ~  Db6@0.88 ~ C6@0.85  ~  Ab5@0.82 ~ ~ _
+                        | Eb6@0.9  ~ C6@0.85  ~  _       _ Ab6@0.85 ~  G6@0.88  ~ Eb6@0.85 ~  C6@0.82  ~ ~ _
+                        | Bb5@0.85 ~ Eb6@0.88 ~  G6@0.88 ~ F6@0.85  ~  E6@0.82  ~ ~        _  C6@0.82  ~ ~ _        ]
+
+// Staccato Violins (Harmonically Locked 3rds/6ths Counterpoint for Drop Part B)
+violin_staccato_motif = [ Ab4@0.85 _ F4@0.8   _  _       _ C5@0.9   _  C5@0.85  _ _        _  Ab4@0.82 _ _ Bb4@0.8
+                        | Ab4@0.85 _ F4@0.8   _  _       _ C5@0.88  _  Bb4@0.84 _ Ab4@0.82 _  F4@0.78  _ _ _
+                        | C5@0.85  _ Ab4@0.8  _  _       _ Eb5@0.92 _  Eb5@0.88 _ C5@0.82  _  Ab4@0.8  _ _ _
+                        | G4@0.84  _ Bb4@0.85 _  Eb5@0.9 _ Db5@0.85 _  C5@0.9   _ _        _  G4@0.84  _ _ _       ]
+
+orchestral_brass_stabs = [ <F2 F3 Ab3 C4>@1      ~ _ _  _                      _ <F2 F3 Ab3 C4>@0.95   ~  _                      _ _ _  <F2 F3 Ab3 C4>@0.92   ~ _ _
+                         | <Db2 Db3 F3 Ab3>@1    ~ _ _  _                      _ <Db2 Db3 F3 Ab3>@0.95 ~  _                      _ _ _  <Db2 Db3 F3 Ab3>@0.92 ~ _ _
+                         | <Ab1 Ab2 C3 Eb3>@1    ~ _ _  _                      _ <Ab1 Ab2 C3 Eb3>@0.95 ~  _                      _ _ _  <Ab1 Ab2 C3 Eb3>@0.92 ~ _ _
+                         | <Eb2 Eb3 G3 Bb3>@0.95 ~ _ _  <C2 C3 E3 G3 Bb3>@0.85 ~ _                     _  <C2 C3 E3 G3 Bb3>@0.85 ~ _ _  <C2 C3 E3 G3 C4>@0.85 ~ _ _ ]
+
+// =========================================================================
+// 1. DRUM KIT & FESTIVAL PERCUSSION
+// =========================================================================
+kick_sub = PolySynth(
+    voices: 1,
+    waveform: #sine,
+    cutoff: 95hz,
+    attack: 1ms,
+    decay: 190ms,
+    sustain: 0,
+    release: 15ms,
+    slop: 0.18,
+)
+kick_body = Drum(
+    #kick,
+    punch: 0.88,
+    decay: 230ms,
+    analog_drift: 0.14,
+)
+    .saturate(0.28)
+clap = Drum(
+    #clap,
+    spread: 0.85,
+    decay: 210ms,
+    analog_drift: 0.14,
+)
+pre_clap = Drum(
+    #clap,
+    spread: 0.45,
+    decay: 72ms,
+    analog_drift: 0.14,
+)
+snare = Drum(
+    #snare,
+    snap: 0.78,
+    tone: 240hz,
+    decay: 190ms,
+    analog_drift: 0.14,
+)
+hat_c = Drum(
+    #hat_closed,
+    brightness: 9.5khz,
+    decay: 32ms,
+    analog_drift: 0.14,
+)
+hat_o = Drum(
+    #hat_open,
+    brightness: 9.2khz,
+    decay: 320ms,
+    analog_drift: 0.14,
+)
+shaker = Drum(
+    #hat_closed,
+    brightness: 9.5khz,
+    decay: 22ms,
+    analog_drift: 0.14,
+)
+ride = Drum(
+    #ride,
+    brightness: 9.4khz,
+    decay: 460ms,
+    analog_drift: 0.14,
+)
+perc = Drum(
+    #perc,
+    punch: 0.2,
+    decay: 75ms,
+    analog_drift: 0.14,
+)
+tom_hi = Drum(
+    #tom,
+    pitch: 235hz,
+    decay: 165ms,
+    analog_drift: 0.14,
+)
+tom_lo = Drum(
+    #tom,
+    pitch: 115hz,
+    decay: 225ms,
+    analog_drift: 0.14,
+)
+
+// =========================================================================
+// 2. SYNTHESIZERS, COMPLEXTRO BASS ENGINE & SYMPHONIC ORCHESTRA
+// =========================================================================
+// A. Sub-Bass & Heavy French Complextro Bass Engine
+sub_bass   = SubBass(voices: 2, cutoff: 125hz, gain: 0.6)
+sub_filter = LadderFilter(cutoff: 155hz, res: 0.12, drive: 1.08)
+
+overwerk_bass = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    unison: 0.58,
+    detune: 0.16,
+    spread: 0.82,
+    cutoff: 3.4khz,
+    res: 0.24,
+    attack: 8ms,
+    decay: 210ms,
+    sustain: 0.65,
+    release: 35ms,
+    slop: 0.18,
+)
+overwerk_filter = LadderFilter(cutoff: 2.8khz, res: 0.22, drive: 1.15)
+overwerk_dist = Distortion(
+    mode: #overdrive,
+    drive: 0.26,
+    tone: 0.62,
+    oversample: 2,
+)
+overwerk_eq = Eq(
+    peak1_freq: 340hz,
+    peak1_gain: -6.5db,
+    peak2_freq: 2.2khz,
+    peak2_gain: 1.8db,
+    high_freq: 5.5khz,
+    high: 1.6db,
+)
+
+talkbox_bass = PolySynth(
+    voices: 8,
+    waveform: #pulse,
+    timbre: 0.72,
+    detune: 0.16,
+    spread: 0.84,
+    cutoff: 3.2khz,
+    res: 0.26,
+    attack: 8ms,
+    decay: 175ms,
+    sustain: 0.55,
+    release: 30ms,
+    slop: 0.18,
+)
+talkbox_filter = LadderFilter(cutoff: 2.6khz, res: 0.24, drive: 1.15)
+talkbox_panner = AutoPan(rate: 0.5hz, depth: 0.24)
+
+acid_303 = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    cutoff: 3.2khz,
+    res: 0.26,
+    attack: 12ms,
+    decay: 185ms,
+    sustain: 0.42,
+    release: 40ms,
+    slop: 0.18,
+)
+acid_filter = LadderFilter(cutoff: 2.1khz, res: 0.18, drive: 1.12)
+acid_dist   = Saturation(drive: 0.24, tone: 0.66)
+
+// B. Neo-Classical Grand Hammered Synth, Harpsichord Arp & Vocal Chop Hook
+grand_piano = PolySynth(
+    voices: 16,
+    waveform: #piano,
+    waveform_secondary: #pluck,
+    osc_mix: 0.35,
+    unison: 0.45,
+    detune: 0.1,
+    spread: 0.45,
+    drive: 0.12,
+    filter_type: #ladder24,
+    cutoff: 6.2khz,
+    res: 0.12,
+    attack: 6ms,
+    decay: 750ms,
+    sustain: 0.65,
+    release: 160ms,
+    slop: 0.18,
+)
+piano_filter = LadderFilter(cutoff: 7.6khz, res: 0.12, drive: 1.06)
+piano_reverb = Reverb(
+    mode: #plate,
+    room: 0.76,
+    damp: 0.28,
+    width: 1,
+    mix: 0.28,
+    er_level: 0.22,
+)
+piano_imager = StereoImager(width: 1.55, freq_width: 0.52)
+
+baroque_arp = PolySynth(
+    voices: 8,
+    waveform: #pluck,
+    timbre: 0.76,
+    cutoff: 8.2khz,
+    res: 0.16,
+    attack: 8ms,
+    decay: 440ms,
+    sustain: 0.38,
+    release: 150ms,
+    slop: 0.18,
+)
+arp_filter = LadderFilter(cutoff: 9.2khz, res: 0.16, drive: 1.06)
+arp_delay = PingPongDelay(
+    time: 346ms,
+    feedback: 0.28,
+    mix: 0.24,
+    width: 0.95,
+)
+arp_imager = StereoImager(width: 1.55, freq_width: 0.52)
+
+vocal_chop = PolySynth(
+    voices: 8,
+    waveform: #pluck,
+    timbre: 0.76,
+    cutoff: 9.2khz,
+    res: 0.16,
+    attack: 8ms,
+    decay: 210ms,
+    sustain: 0.35,
+    release: 90ms,
+    slop: 0.18,
+)
+
+// C. Wall-of-Sound Drop Supersaw Bed (Acoustic Drop Glue)
+drop_supersaw = PolySynth(
+    voices: 16,
+    waveform: #saw,
+    unison: 0.72,
+    detune: 0.18,
+    spread: 0.62,
+    timbre: 0.82,
+    cutoff: 8.8khz,
+    res: 0.14,
+    attack: 8ms,
+    decay: 340ms,
+    sustain: 0.88,
+    release: 85ms,
+    slop: 0.18,
+)
+drop_saw_filter = LadderFilter(cutoff: 9.2khz, res: 0.14, drive: 1.1)
+drop_saw_sat    = Saturation(drive: 0.24, tone: 0.68)
+drop_saw_comp = Compressor(
+    thresh: -16db,
+    ratio: 3,
+    attack: 5ms,
+    release: 90ms,
+    makeup: 2.4db,
+)
+drop_saw_chorus = Chorus(
+    rate: 0.44hz,
+    depth: 0.34,
+    mix: 0.36,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+drop_saw_imager = StereoImager(width: 1.52, freq_width: 0.56)
+
+// D. Screaming Festival Anthem Leads & High-Octave Layer
+apex_supersaw = PolySynth(
+    voices: 16,
+    waveform: #saw,
+    unison: 0.65,
+    detune: 0.16,
+    spread: 0.58,
+    timbre: 0.8,
+    cutoff: 8.8khz,
+    res: 0.16,
+    attack: 8ms,
+    decay: 360ms,
+    sustain: 0.88,
+    release: 160ms,
+    slop: 0.18,
+)
+lead_filter = LadderFilter(cutoff: 9.2khz, res: 0.16, drive: 1.1)
+transient_stab = PolySynth(
+    voices: 8,
+    waveform: #pluck,
+    timbre: 0.72,
+    cutoff: 8.5khz,
+    res: 0.14,
+    attack: 8ms,
+    decay: 210ms,
+    sustain: 0.32,
+    release: 90ms,
+    slop: 0.18,
+)
+octave_lead = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    unison: 0.48,
+    detune: 0.12,
+    spread: 0.52,
+    timbre: 0.78,
+    cutoff: 8.5khz,
+    res: 0.14,
+    attack: 8ms,
+    decay: 320ms,
+    sustain: 0.85,
+    release: 150ms,
+    slop: 0.18,
+)
+
+lead_chorus = Chorus(
+    rate: 0.62hz,
+    depth: 0.28,
+    mix: 0.25,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+lead_delay = PingPongDelay(time: 231ms, feedback: 0.22, mix: 0.16)
+lead_reverb = Reverb(
+    mode: #plate,
+    room: 0.8,
+    damp: 0.28,
+    mix: 0.2,
+    er_level: 0.22,
+)
+lead_imager = StereoImager(width: 1.52, freq_width: 0.55)
+
+// E. Symphonic Orchestra, Strings, Brass, Choir & Festival Riser
+orchestral_strings = PolySynth(
+    voices: 16,
+    waveform: #pad,
+    timbre: 0.52,
+    cutoff: 7.8khz,
+    attack: 220ms,
+    decay: 1.8s,
+    sustain: 0.82,
+    release: 900ms,
+    slop: 0.18,
+)
+piano_hpf    = HighPass(cutoff: 180hz)
+symph_hpf    = HighPass(cutoff: 180hz)
+bell_shimmer = Shimmer(mix: 0.22, decay: 0.7)
+cathedral_reverb = Reverb(
+    mode: #plate,
+    room: 0.88,
+    damp: 0.26,
+    mix: 0.24,
+    er_level: 0.22,
+)
+
+staccato_violins = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    timbre: 0.66,
+    cutoff: 7.8khz,
+    res: 0.18,
+    attack: 8ms,
+    decay: 210ms,
+    sustain: 0.36,
+    release: 80ms,
+    slop: 0.18,
+)
+violin_filter = LadderFilter(cutoff: 7.6khz, res: 0.18, drive: 1.08)
+violin_chorus = Chorus(
+    rate: 0.68hz,
+    depth: 0.26,
+    mix: 0.24,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+violin_imager = StereoImager(width: 1.18)
+
+cinematic_brass = PolySynth(
+    voices: 16,
+    waveform: #saw,
+    unison: 0.52,
+    detune: 0.14,
+    spread: 0.55,
+    timbre: 0.76,
+    cutoff: 7.8khz,
+    res: 0.18,
+    attack: 18ms,
+    decay: 440ms,
+    sustain: 0.78,
+    release: 150ms,
+    slop: 0.18,
+)
+brass_filter = LadderFilter(cutoff: 7.2khz, res: 0.18, drive: 1.12)
+brass_comp = Compressor(
+    thresh: -15db,
+    ratio: 3,
+    attack: 12ms,
+    release: 110ms,
+    makeup: 1.2db,
+)
+brass_reverb = Reverb(
+    mode: #plate,
+    room: 0.82,
+    damp: 0.28,
+    mix: 0.22,
+    er_level: 0.22,
+)
+
+church_choir = PolySynth(
+    voices: 16,
+    waveform: #pad,
+    timbre: 0.42,
+    cutoff: 7.2khz,
+    attack: 340ms,
+    decay: 2.1s,
+    sustain: 0.8,
+    release: 950ms,
+    slop: 0.18,
+)
+riser_reverb = Reverb(
+    mode: #plate,
+    room: 0.9,
+    damp: 0.28,
+    mix: 0.26,
+    er_level: 0.22,
+)
+
+cinematic_riser = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    unison: 0.65,
+    detune: 0.18,
+    spread: 0.58,
+    timbre: 0.78,
+    cutoff: 7.8khz,
+    attack: 120ms,
+    decay: 1.9s,
+    sustain: 0.88,
+    release: 450ms,
+    slop: 0.18,
+)
+riser_filter = LadderFilter(cutoff: 500hz, res: 0.2, drive: 1.1)
+
+// F. Explicit LFO Modulators (Sine LFOs on non-automated filter nodes)
+talkbox_lfo = Lfo(shape: #sine, rate: 0.22hz, depth: 0.08)
+arp_lfo     = Lfo(shape: #sine, rate: 0.18hz, depth: 0.08)
+
+// =========================================================================
+// 3. SIDECHAINING, DYNAMIC SPECTRAL DEMASKING & AAA MASTERING CHAIN
+// =========================================================================
+kick_eq = Eq {
+    low_freq: 60hz, low: 0.5db,
+    peak1_freq: 300hz, peak1_gain: -3.2db, peak1_q: 1,
+    peak2_freq: 2.8khz, peak2_gain: -1.8db, peak2_q: 0.9,
+    high_freq: 5.5khz, high: 1.8db
+}
+drum_comp = Compressor(
+    thresh: -20db,
+    ratio: 5,
+    attack: 1.5ms,
+    release: 40ms,
+    makeup: 0.6db,
+    detection_mode: #rms,
+)
+
+// Surgical Dynamic Spectral De-Masking (Kick carves Sub/Mid Bass frequencies dynamically)
+demask = SpectralDemask(amount: 0.78)
+
+// Pumping Festival Sidechain Ducking Compressor (Keyed by kick_body)
+sidechain = Compressor(
+    thresh: -16.5db,
+    ratio: 3.2,
+    attack: 4ms,
+    release: 70ms,
+    makeup: 1.2db,
+    detection_mode: #rms,
+)
+
+bass_comp = Compressor(
+    thresh: -16.5db,
+    ratio: 4,
+    attack: 1.5ms,
+    release: 70ms,
+    makeup: 2.2db,
+    detection_mode: #rms,
+)
+bass_imager = StereoImager(width: 1.55, freq_width: 0.55)
+
+// Dedicated Mid/High Transient Control Bus (Real tanh tape compression at drive >= 2.0 + ceiling clamp)
+mid_high_eq = Eq(
+    low_freq: 220hz,
+    low: -2.5db,
+    peak1_freq: 350hz,
+    peak1_gain: -4db,
+    peak1_q: 0.9,
+    peak2_freq: 2.75khz,
+    peak2_gain: -1db,
+    peak2_q: 1.2,
+    high_freq: 8khz,
+    high: 1.2db,
+)
+mid_high_comp = Compressor(
+    thresh: -25db,
+    ratio: 4.5,
+    attack: 3ms,
+    release: 50ms,
+    makeup: 3.4db,
+    sidechain_hpf: 160hz,
+    detection_mode: #rms,
+)
+mid_high_tape = TapeEffect(
+    drive: 2.2,
+    tone: 15khz,
+    flutter: 0.001,
+    mix: 0.68,
+    head_bump: 0.18,
+)
+
+sub_mono      = MonoMaker(crossover: 135hz)
+hat_filter    = LowPass(cutoff: 12.5khz)
+master_imager = StereoImager(width: 1.52, haas_ms: 0ms, freq_width: 0.55)
+
+multiband_master = MultibandCompressor(
+    crossover1: 180hz,
+    crossover2: 2.2khz,
+    lookahead: 3ms,
+    l_thresh: -19db,
+    l_ratio: 3.2,
+    l_attack: 12ms,
+    l_release: 100ms,
+    l_makeup: 0.4db,
+    m_thresh: -19.5db,
+    m_ratio: 3.4,
+    m_attack: 6ms,
+    m_release: 70ms,
+    m_makeup: 1.4db,
+    h_thresh: -21.5db,
+    h_ratio: 3.6,
+    h_attack: 4ms,
+    h_release: 50ms,
+    h_makeup: 0db,
+)
+
+master_eq = Eq(
+    low_freq: 95hz,
+    low: 0.6db,
+    peak1_freq: 360hz,
+    peak1_gain: -4.8db,
+    peak1_q: 0.95,
+    peak2_freq: 2.85khz,
+    peak2_gain: -1db,
+    peak2_q: 1.3,
+    high_freq: 8.5khz,
+    high: 2.2db,
+)
+warm_tape = TapeEffect(
+    drive: 1.75,
+    tone: 14.5khz,
+    flutter: 0.001,
+    mix: 0.5,
+    head_bump: 0.18,
+)
+master_comp = Compressor(
+    thresh: -19db,
+    ratio: 3,
+    attack: 4ms,
+    release: 60ms,
+    makeup: 1.2db,
+    sidechain_hpf: 150hz,
+    detection_mode: #rms,
+)
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// =========================================================================
+// 4. CLEAN PARALLEL SIGNAL ROUTING & SIDECHAIN KEYING GRAPH
+// =========================================================================
+// A. Drums & Key Triggers (Punch, Headroom & Sidechain Keying)
+kick_sub > sub_mono
+kick_body > kick_eq > sub_mono
+
+// Explicit Sidechain Key Routing (Kick triggers both SpectralDemask & Pumping Sidechain!)
+kick_body > demask.sc
+kick_body > sidechain.sidechain
+
+clap > drum_comp
+pre_clap > drum_comp
+snare > drum_comp
+perc > drum_comp
+tom_hi > drum_comp
+tom_lo > drum_comp
+drum_comp > hat_filter
+hat_c > hat_filter
+hat_o > hat_filter
+shaker > hat_filter
+ride > hat_filter
+hat_filter > mid_high_eq
+
+// B. Sub Bass (Routed through SpectralDemask & Sub MonoMaker under 120 Hz)
+sub_bass > sub_filter > demask > sub_mono
+
+// C. Complextro Mid-Range Bass Engine (Saturated, Filtered, Sidechained & Wide)
+overwerk_bass > overwerk_dist > overwerk_filter > overwerk_eq > bass_comp
+talkbox_bass > talkbox_filter > talkbox_panner > bass_comp
+acid_303 > acid_dist > acid_filter > bass_comp
+bass_comp > bass_imager > sidechain
+
+// D. Wall-of-Sound Drop Supersaw Bed (Pumping Sidechained Drop Glue)
+drop_supersaw > drop_saw_sat > drop_saw_filter > drop_saw_comp > drop_saw_chorus > drop_saw_imager > sidechain
+
+// E. Neo-Classical Grand Hammered Synth, Harpsichord Arp & Vocal Chop
+grand_piano > piano_hpf > piano_filter > piano_reverb > piano_imager > mid_high_eq
+baroque_arp > arp_filter > arp_delay > arp_imager > sidechain
+vocal_chop > lead_chorus
+
+// F. Symphonic Orchestra (Strings, Staccato Violins, Brass, Choir)
+orchestral_strings > symph_hpf > bell_shimmer > cathedral_reverb > mid_high_eq
+church_choir > symph_hpf
+staccato_violins > violin_filter > violin_chorus > violin_imager > sidechain
+cinematic_brass > brass_filter > brass_comp > brass_reverb > sidechain
+
+// G. Screaming Anthem Leads & Festival Sweeps
+apex_supersaw > lead_filter > lead_chorus
+transient_stab > lead_filter > lead_chorus
+octave_lead > lead_filter > lead_chorus
+cinematic_riser > riser_filter > riser_reverb > sidechain
+lead_chorus > lead_delay > lead_reverb > lead_imager > sidechain
+
+// H. Mid/High Transient Control Bus & Master Bus Final Chain
+sidechain > mid_high_eq
+mid_high_eq > mid_high_comp > mid_high_tape > sub_mono
+sub_mono > master_imager > multiband_master > warm_tape > master_comp > master_eq
+
+talkbox_lfo -> talkbox_filter.cutoff
+arp_lfo -> arp_filter.cutoff
+
+// =========================================================================
+// 6. DYNAMIC ARRANGEMENT: 7 MOVEMENTS (96 BARS / 384 BEATS = 2:57 MIN)
+// =========================================================================
+// --- MOVEMENT 1: CYBERNETIC AWAKENING & BAROQUE PLUCK HOOK (Bars 0-16 / 0:00 - 0:29.5) ---
+#cybernetic_awakening 16bars {
+    // Baroque Harpsichord Arp & Grand Piano Stabs introduce the F Minor Harmonic World
+    baroque_arp baroque_arp_theme, gain: 0.46
+    grand_piano piano_baroque_stabs, gain: 0.42
+    orchestral_strings (symphonic_chords/0.25).gate(0.96), gain: 0.38
+
+    // Acid 303 emerges from warm analog filter (1800 Hz -> 4200 Hz exponential sweep)
+    acid_filter.cutoff 1.8khz -> 4.2khz over 16bars #exp
+    acid_303 acid_303_riff, gain: 0.42
+
+    // Crisp hi-hats & percussion enter at Bar 4
+    at(4bars, dur: 12bars) {
+        hat_c hat_16ths, gain: 0.44
+        shaker shaker_16ths, gain: 0.4
+        perc perc_groove, gain: 0.42
+    }
+
+    // Sub-bass pulse preview in final 4 bars of intro
+    at(12bars, dur: 4bars) {
+        sub_bass sub_groove, gain: 0.28
+        tom_hi tom_fill, gain: 0.38
+        tom_lo tom_fill, gain: 0.4
+    }
+}
+
+// --- MOVEMENT 2: SUBTERRANEAN ROLLING BASS & ACID GROOVE (Bars 16-32 / 0:29.5 - 0:59.1) ---
+#subterranean_rolling_bass 16bars {
+    // Rolling 4x4 Kick + Sidechained Sub & Overwerk Mid-Bass enter with Symphonic Pad bed!
+    kick_sub kick_sub_4x4, gain: 0.24
+    kick_body kick_4x4, gain: 0.38
+    clap clap_2_4, gain: 0.36
+    hat_c hat_16ths, gain: 0.34
+    hat_o offbeat_hat, gain: 0.36
+    shaker shaker_16ths, gain: 0.3
+    perc perc_groove, gain: 0.32
+
+    sub_bass sub_groove, gain: 0.26
+    overwerk_bass complextro_saw_bass, gain: 0.36
+    talkbox_bass talkbox_chops, gain: 0.34
+    acid_303 acid_303_riff, gain: 0.32
+    orchestral_strings (symphonic_chords/0.25).gate(0.96), gain: 0.32
+    grand_piano piano_baroque_stabs, gain: 0.34
+
+    // Mid-Bass Filter Breath (Opens 2400Hz -> 4800Hz for 12 bars, then settles into breakdown)
+    overwerk_filter.cutoff 2.4khz -> 4.8khz over 12bars #exp
+    at(12bars, dur: 4bars) {
+        overwerk_filter.cutoff 4.8khz -> 2.4khz over 4bars
+        tom_hi tom_fill, gain: 0.36
+        tom_lo tom_fill, gain: 0.38
+    }
+
+    baroque_arp baroque_arp_theme, gain: 0.36
+}
+
+// --- MOVEMENT 3: SYMPHONIC CATHEDRAL BREAKDOWN (Bars 32-44 / 0:59.1 - 1:21.2) ---
+#symphonic_cathedral_breakdown 12bars {
+    // Stage 1 (Bars 0-4 / 0:59.1 - 1:06.5): Intimate Symphonic Oasis (Drums drop out; Piano, Strings & Choir breathe)
+    grand_piano piano_baroque_stabs, gain: 0.68
+    baroque_arp baroque_arp_theme, gain: 0.68
+    orchestral_strings (symphonic_chords/0.25).gate(0.98), gain: 0.58
+    church_choir (symphonic_chords/0.25).gate(0.98), gain: 0.48
+
+    // Stage 2 (Bars 4-12 / 1:06.5 - 1:21.2): Anthem Supersaw emerges smoothly from warm analog lowpass
+    at(4bars, dur: 8bars) {
+        lead_filter.cutoff 2.2khz -> 4.6khz over 8bars #exp
+        apex_supersaw hypernova_anthem_hook, gain: 0.68
+        cinematic_brass orchestral_brass_stabs, gain: 0.58
+    }
+}
+
+// --- MOVEMENT 4: HIGH-VOLTAGE FESTIVAL BUILDUP & DEAD-AIR SHOCK GAP (Bars 44-52 / 1:21.2 - 1:36.0) ---
+#high_voltage_festival_buildup 8bars {
+    // Dual Filter Surge: Lead & Riser filters open exponentially from 3200 Hz to 7600 Hz!
+    lead_filter.cutoff 3.2khz -> 7.6khz over 7bars #exp
+    riser_filter.cutoff 2.4khz -> 6.8khz over 7bars #exp
+
+    apex_supersaw hypernova_anthem_hook, gain: 0.8
+    transient_stab hypernova_anthem_hook, gain: 0.72
+    staccato_violins violin_staccato_motif, gain: 0.66
+    cinematic_brass orchestral_brass_stabs, gain: 0.64
+
+    // Stage 1 (Bars 0-4 / 44-48): 8th-Note Snare & Kick Build + Pitch Riser
+    at(0bars, dur: 4bars) {
+        kick_body kick_8ths, gain: 0.68
+        snare snare_8ths, gain: 0.68
+        clap clap_2_4, gain: 0.65
+        cinematic_riser (riser_sweep_chords/1).gate(0.98), gain: 0.42
+    }
+
+    // Stage 2 (Bars 4-6 / 48-50): Accelerating 16th-Note Snare Roll + Octave Hook Surge
+    at(4bars, dur: 2bars) {
+        snare.roll(16, dur: 2bars, gain: 0.72)
+        hat_c hat_16ths, gain: 0.62
+        apex_supersaw hypernova_anthem_hook, gain: 0.86
+        transient_stab hypernova_anthem_hook, gain: 0.78
+        cinematic_riser (riser_sweep_chords/1).gate(0.98), gain: 0.5
+    }
+
+    // Stage 3 (Bar 6-7 / 50-51): 16th-Note Snare Frenzy
+    at(6bars, dur: 1bar) {
+        snare.roll(16, dur: 1bar, gain: 0.76)
+        apex_supersaw hypernova_anthem_hook, gain: 0.88
+    }
+
+    // Stage 4 (Bar 7-8 / Bar 51): THE PRE-DROP SHOCK GAP!
+    // Beats 1 & 2: Dry Tom Turnaround Fill | Beats 3 & 4: DEAD SILENCE + Pre-Drop Vocal Chop Callout!
+    at(7bars, dur: 1bar) {
+        tom_hi dead_air_turnaround, gain: 0.48
+        tom_lo dead_air_turnaround, gain: 0.48
+        vocal_chop pre_drop_callout, gain: 0.65
+    }
+}
+
+// --- MOVEMENT 5: ◢ ◤ THE HYPERNOVA DROP 1 — MASSIVE SIDECHAINED ANTHEM + COMPLEXTRO (Bars 52-68 / 1:36.0 - 2:05.5) ---
+#hypernova_drop_1 16bars {
+    // Chest-Thumping Festival Drums (Keying both SpectralDemask & Pumping Sidechain!)
+    kick_sub kick_sub_4x4, gain: 0.42
+    kick_body kick_4x4, gain: 0.66
+    clap clap_2_4, gain: 0.78
+    pre_clap pre_clap_groove, gain: 0.64
+    snare snare_backbeat, gain: 0.76
+    hat_c hat_16ths, gain: 0.56
+    hat_o offbeat_hat, gain: 0.66
+    shaker shaker_16ths, gain: 0.52
+    ride ride_drive, gain: 0.62
+    perc perc_groove, gain: 0.58
+
+    tom_hi tom_fill, gain: 0.68
+    tom_lo tom_fill, gain: 0.72
+
+    // Sub-Bass + Complextro Call & Response Bass Engine
+    sub_bass sub_groove, gain: 0.5
+    overwerk_bass complextro_saw_bass, gain: 0.92
+    talkbox_bass talkbox_chops, gain: 0.88
+    acid_303 acid_303_riff, gain: 0.82
+
+    // Wall-of-Sound Drop Supersaw Bed (Wide Acoustic Glue Ducking via Sidechain)
+    drop_supersaw drop_power_chords, gain: 0.96
+    baroque_arp baroque_arp_theme, gain: 0.72
+
+    // Part A (Bars 0-8 / 52-60): Main 16-Voice Anthem Lead + Brass Stabs
+    apex_supersaw hypernova_anthem_hook, gain: 0.98
+    transient_stab hypernova_anthem_hook, gain: 0.92
+    cinematic_brass orchestral_brass_stabs, gain: 0.86
+
+    // Part B (Bars 8-16 / 60-68): High-Octave Anthem Lead + Staccato Violins join!
+    at(8bars, dur: 8bars) {
+        apex_supersaw hypernova_anthem_hook, gain: 0.98
+        octave_lead hypernova_octave_hook, gain: 0.92
+        staccato_violins violin_staccato_motif, gain: 0.86
+        cinematic_brass orchestral_brass_stabs, gain: 0.88
+    }
+
+    // Turnaround fill at Bar 67 into Movement 6
+    at(15bars, dur: 1bar) {
+        tom_hi dead_air_turnaround, gain: 0.5
+        tom_lo dead_air_turnaround, gain: 0.52
+    }
+}
+
+// --- MOVEMENT 6: FILTER DECONSTRUCTION & CYBER-ACID SURGE (Bars 68-80 / 2:05.5 - 2:27.7) ---
+#filter_deconstruction_surge 12bars {
+    // First 4 bars (68-72): Lowpass Filter Deconstruction (Sweeps down 4200Hz -> 2400Hz into club hypnosis)
+    overwerk_filter.cutoff 4.2khz -> 2.4khz over 4bars
+    acid_filter.cutoff 4.2khz -> 2.4khz over 4bars
+
+    at(0bars, dur: 4bars) {
+        kick_body kick_4x4, gain: 0.52
+        sub_bass sub_groove, gain: 0.44
+        acid_303 acid_303_riff, gain: 0.54
+        overwerk_bass complextro_saw_bass, gain: 0.52
+        orchestral_strings (symphonic_chords/0.25).gate(0.96), gain: 0.52
+        baroque_arp baroque_arp_theme, gain: 0.56
+        hat_c hat_16ths, gain: 0.48
+    }
+
+    // Next 7 bars (72-79): Exponential Surge Open (2400Hz -> 5400Hz) + Accelerating Roll!
+    at(4bars, dur: 7bars) {
+        overwerk_filter.cutoff 2.4khz -> 5.2khz over 7bars #exp
+        acid_filter.cutoff 2.4khz -> 4.8khz over 7bars #exp
+        lead_filter.cutoff 2.4khz -> 5.4khz over 7bars #exp
+        riser_filter.cutoff 1.8khz -> 4.8khz over 7bars #exp
+
+        baroque_arp baroque_arp_theme, gain: 0.66
+        apex_supersaw hypernova_anthem_hook, gain: 0.88
+        cinematic_riser (riser_sweep_chords/1).gate(0.98), gain: 0.48
+    }
+
+    at(4bars, dur: 4bars) {
+        snare.roll(16, dur: 4bars, gain: 0.7)
+        hat_c hat_16ths, gain: 0.58
+    }
+
+    at(8bars, dur: 3bars) {
+        snare.roll(16, dur: 3bars, gain: 0.74)
+    }
+
+    // Bar 79: Second Dead-Air Shock Gap & Pre-Drop Vocal Chop Callout!
+    at(11bars, dur: 1bar) {
+        tom_hi dead_air_turnaround, gain: 0.76
+        tom_lo dead_air_turnaround, gain: 0.78
+        vocal_chop pre_drop_callout, gain: 0.85
+    }
+}
+
+// --- MOVEMENT 7: ◢ ◤ THE APEX SYMPHONIC CLIMAX DROP 2 & STADIUM CODA (Bars 80-96 / 2:27.7 - 2:57.2) ---
+#apex_symphonic_climax_drop_2 16bars {
+    // 110% All-In Festival Climax (Bars 80-94 = 14 bars of relentless climax + 2-bar Fm9 Stadium Resolution!)
+    kick_sub kick_sub_4x4, gain: 0.44
+    kick_body kick_4x4, gain: 0.68
+    clap clap_2_4, gain: 0.8
+    pre_clap pre_clap_groove, gain: 0.66
+    snare snare_backbeat, gain: 0.78
+    hat_c hat_16ths, gain: 0.58
+    hat_o offbeat_hat, gain: 0.68
+    shaker shaker_16ths, gain: 0.54
+    ride ride_drive, gain: 0.64
+    perc perc_groove, gain: 0.6
+
+    tom_hi tom_fill, gain: 0.7
+    tom_lo tom_fill, gain: 0.74
+
+    // Dynamic Filter Modulations Sweeping High Across Climax
+    acid_filter.cutoff 2.4khz -> 4.8khz over 14bars #exp
+    overwerk_filter.cutoff 2.6khz -> 5.2khz over 14bars #exp
+
+    sub_bass sub_groove, gain: 0.52
+    overwerk_bass complextro_saw_bass, gain: 0.92
+    talkbox_bass talkbox_chops, gain: 0.86
+    acid_303 acid_303_riff, gain: 0.8
+
+    // Wall-of-Sound Drop Supersaw Bed + Full Symphony Orchestra + Choir
+    drop_supersaw drop_power_chords, gain: 0.94
+    grand_piano piano_baroque_stabs, gain: 0.66
+    baroque_arp baroque_arp_theme, gain: 0.66
+    staccato_violins violin_staccato_motif, gain: 0.82
+    cinematic_brass orchestral_brass_stabs, gain: 0.84
+    church_choir (symphonic_chords/0.25).gate(0.96), gain: 0.36
+
+    // Dual-Octave Anthem Lead Climax
+    apex_supersaw hypernova_anthem_hook, gain: 0.93
+    octave_lead hypernova_octave_hook, gain: 0.88
+    transient_stab hypernova_anthem_hook, gain: 0.9
+
+    // Bars 94-96 (Last 2 Bars): Grand Stadium Resolution Chord (Fm9 Sustain & Shimmer Tail)
+    at(14bars, dur: 2bars) {
+        grand_piano        ([<F2 C3 F3 Ab3 C4 G4 F5>]/0.5).gate(0.98), gain: 0.82
+        orchestral_strings ([<F2 C3 F3 Ab3 C4 G4 F5>]/0.5).gate(0.98), gain: 0.58
+        apex_supersaw      ([<F3 C4 F4 Ab4 C5 G5 F6>]/0.5).gate(0.95), gain: 0.86
+        cinematic_brass    ([<F2 C3 F3 Ab3 C4>]/0.5).gate(0.95), gain: 0.76
+    }
+}
+
+song {
+    #cybernetic_awakening
+    #subterranean_rolling_bass
+    #symphonic_cathedral_breakdown
+    #high_voltage_festival_buildup
+    #hypernova_drop_1
+    #filter_deconstruction_surge
+    #apex_symphonic_climax_drop_2
+}
+
+// =========================================================================
+// 7. INLINE TONALANG AUDIO VERIFICATION SUITE (tona_test)
+// =========================================================================
+test "Hypernova Protocol AAA Master Audio & Headroom Audit" {
+    assert_audio(
+        target: "master",
+        dur: 2,
+        rms_min: -35,
+        peak_max: 0,
+    )
+}

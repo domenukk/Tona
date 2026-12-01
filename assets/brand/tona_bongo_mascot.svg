@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="216 184 592 690" width="592" height="690">
+  <defs>
+    <clipPath id="tuna-body-clip-static">
+      <path d="M 668 478 C 630 388, 568 315, 478 316 C 346 318, 250 398, 222 492 C 218.5 501, 219 508, 223 516 C 252 598, 348 664, 474 665 C 568 666, 630 612, 668 534 Z" />
+    </clipPath>
+    <clipPath id="fin-left-chest-clip-static">
+      <path clip-rule="evenodd" d="M -200 -200 H 1224 V 1224 H -200 Z M 668 478 C 630 388, 568 315, 478 316 C 346 318, 250 398, 222 492 C 218.5 501, 219 508, 223 516 C 252 598, 348 664, 474 665 C 568 666, 630 612, 668 534 Z" />
+    </clipPath>
+
+  </defs>
+
+  <g transform="translate(26, 6)">
+    <!-- Subtle warm studio floor shadow centered beneath twin bongos -->
+    <ellipse cx="422" cy="828" rx="220" ry="23" fill="rgba(13, 38, 58, 0.085)" />
+
+    <!-- PASS 1: Unified Single-Contour Tuna Body + Seamless Flexing Tail + Tucked Dorsal Fin -->
+    <g id="tuna-character-static" class="tuna-rig" transform="translate(0, 0) rotate(0, 458, 520)">
+      <!-- Dorsal fin drawn BEFORE #tuna-body with base anchors (y=396) deep inside body -> 0.00px bump! -->
+      <g id="tuna-dorsal">
+        <path class="dorsal-tip-morph" d="M 406 396 C 426 286, 486 224, 538 205 C 550 201, 555 210, 551 224 C 543 266, 562 316, 582 396 Z" fill="#F0B535" stroke="#0D263A"
+          stroke-width="15.5" stroke-linejoin="round" stroke-linecap="round" />
+      </g>
+
+      <g id="tuna-body-static">
+        <!-- Unified Pacific-blue silhouette fill across both body & tail -->
+        <path class="fish-unified-morph" d="M 668 534 C 630 612, 568 666, 474 665 C 348 664, 252 598, 223 516 C 219 508, 218.5 501, 222 492 C 250 398, 346 318, 478 316 C 568 315, 630 388, 668 478 C 689 436, 718 396, 745 382 C 755 377, 759 387, 752 398 C 724 440, 711 474, 711 506 C 711 538, 724 572, 752 614 C 759 625, 755 635, 745 630 C 718 616, 689 576, 668 534 Z" fill="#185D86" />
+        <!-- Cream belly & warm-sand crescent shadow clipped cleanly inside unified silhouette -->
+        <g clip-path="url(#tuna-body-clip-static)">
+          <path d="M 216 498 Q 272 518, 324 506 L 666 506 Q 660 520, 668 534 C 630 612, 568 666, 474 665 C 348 664, 252 598, 223 516 Z" fill="#F9F4E0" />
+          <path d="M 224 510 C 266 598, 360 636, 472 636 C 562 636, 622 590, 666 506 Q 660 520, 668 534 C 630 612, 568 666, 474 665 C 348 664, 252 598, 223 516 Z" fill="#EAE0C8" />
+        </g>
+        <!-- ONE single unbroken outer navy stroke around snout, back, tail lobes & belly -> 0.00px seam! -->
+        <path class="fish-unified-morph" d="M 668 534 C 630 612, 568 666, 474 665 C 348 664, 252 598, 223 516 C 219 508, 218.5 501, 222 492 C 250 398, 346 318, 478 316 C 568 315, 630 388, 668 478 C 689 436, 718 396, 745 382 C 755 377, 759 387, 752 398 C 724 440, 711 474, 711 506 C 711 538, 724 572, 752 614 C 759 625, 755 635, 745 630 C 718 616, 689 576, 668 534 Z" fill="none" stroke="#0D263A"
+          stroke-width="15.5" stroke-linecap="round" stroke-linejoin="round" />
+
+        <!-- Crisp Snout-Aligned Smile, Single Glossy Eye & Gill -->
+        <path d="M 223 498 Q 272 518, 324 506" fill="none" stroke="#0D263A"
+          stroke-width="14.5" stroke-linecap="round" />
+        <g id="eye-open-static">
+          <ellipse cx="398" cy="480" rx="29" ry="29" fill="#0D263A" />
+          <ellipse cx="408" cy="470" rx="9.2" ry="9.2"
+            opacity="1" fill="#FFFFFF" />
+        </g>
+        <path d="M 486 432 C 512 484, 508 558, 452 600" fill="none" stroke="#0D263A"
+          stroke-width="14.5" stroke-linecap="round" />
+      </g>
+    </g>
+
+    <!-- PASS 2: Twin Centered Bongos -->
+
+    <g id="bongo-bridge-static" transform="translate(0, 0)">
+      <rect x="392" y="700" width="54" height="58" rx="8"
+        fill="#DA5F36" stroke="#0D263A" stroke-width="15.5" stroke-linejoin="round" />
+    </g>
+
+  <g id="bongo-left-static" transform="translate(318, 804) scale(1, 1) translate(-318, -804)">
+    <path d="M 226 646 L 246 804 A 72 21 0 0 0 390 804 L 410 646 A 92 27 0 0 1 226 646 Z" fill="#DA5F36" />
+    <path d="M 226 646 L 230.3 679.97 A 87.7 25.71 0 0 0 405.7 679.97 L 410 646 A 92 27 0 0 1 226 646 Z" fill="#F0B535" />
+    <path d="M 241.9 771.61 L 246 804 A 72 21 0 0 0 390 804 L 394.1 771.61 A 76.1 22.23 0 0 1 241.9 771.61 Z" fill="#F0B535" />
+    <path d="M 230.3 679.97 A 87.7 25.71 0 0 0 405.7 679.97" fill="none" stroke="#0D263A" stroke-width="12.5" stroke-linecap="round" />
+    <path d="M 241.9 771.61 A 76.1 22.23 0 0 0 394.1 771.61" fill="none" stroke="#0D263A" stroke-width="12.5" stroke-linecap="round" />
+    <path d="M 226 646 L 246 804 A 72 21 0 0 0 390 804 L 410 646 A 92 27 0 0 1 226 646 Z" fill="none" stroke="#0D263A" stroke-width="15.5" stroke-linejoin="round" stroke-linecap="round" />
+    <ellipse cx="318" cy="646" rx="92" ry="27"
+      fill="#F8F2DF" stroke="#0D263A" stroke-width="15.5" />
+
+  </g>
+
+  <g id="bongo-right-static" transform="translate(522, 808) scale(1, 1) translate(-522, -808)">
+    <path d="M 426 646 L 446 808 A 76 22 0 0 0 598 808 L 618 646 A 96 28 0 0 1 426 646 Z" fill="#DA5F36" />
+    <path d="M 426 646 L 430.3 680.83 A 91.7 26.71 0 0 0 613.7 680.83 L 618 646 A 96 28 0 0 1 426 646 Z" fill="#F0B535" />
+    <path d="M 441.9 774.79 L 446 808 A 76 22 0 0 0 598 808 L 602.1 774.79 A 80.1 23.23 0 0 1 441.9 774.79 Z" fill="#F0B535" />
+    <path d="M 430.3 680.83 A 91.7 26.71 0 0 0 613.7 680.83" fill="none" stroke="#0D263A" stroke-width="12.5" stroke-linecap="round" />
+    <path d="M 441.9 774.79 A 80.1 23.23 0 0 0 602.1 774.79" fill="none" stroke="#0D263A" stroke-width="12.5" stroke-linecap="round" />
+    <path d="M 426 646 L 446 808 A 76 22 0 0 0 598 808 L 618 646 A 96 28 0 0 1 426 646 Z" fill="none" stroke="#0D263A" stroke-width="15.5" stroke-linejoin="round" stroke-linecap="round" />
+    <ellipse cx="522" cy="646" rx="96" ry="28"
+      fill="#F8F2DF" stroke="#0D263A" stroke-width="15.5" />
+
+  </g>
+
+
+    <!-- PASS 3: Visually Level Front & Open-Collar Middle Flippers -->
+    <g id="tuna-arms-static" class="tuna-rig" transform="translate(0, 0) rotate(0, 458, 520)">
+      <g clip-path="url(#fin-left-chest-clip-static)">
+        <g id="fin-left" transform="translate(0, 0) rotate(0, 272, 584)">
+          <path d="M 248 564 C 236 588, 246 627, 278 629 C 302 630, 310 608, 298 584 C 288 566, 264 556, 248 564 Z" fill="#185D86" stroke="#0D263A"
+            stroke-width="15.5" stroke-linejoin="round" stroke-linecap="round" />
+        </g>
+      </g>
+      <path d="M 222 492 C 218.5 501, 219 508, 223 516 C 236.05 552.9, 262.67 586.56, 299.48 612.51" fill="none" stroke="#0D263A"
+        stroke-width="15.5" stroke-linecap="round" stroke-linejoin="round" />
+
+      <g id="fin-right" transform="translate(0, 0) rotate(0, 556, 586)">
+        <path d="M 534 577 C 512 590, 486 612, 494 635 C 502 652, 534 646, 558 624 C 570 612, 577 600, 574 590 Q 558 575, 534 577 Z" fill="#185D86" />
+        <path d="M 534 577 C 512 590, 486 612, 494 635 C 502 652, 534 646, 558 624 C 569 613, 576 602, 574 590" fill="none" stroke="#0D263A"
+          stroke-width="15.5" stroke-linecap="round" stroke-linejoin="round" />
+      </g>
+    </g>
+
+    <!-- Dual low-arc eighth-notes springing directly off Left & Right Bongo heads in opposite directions -->
+
+
+
+  </g>
+</svg>

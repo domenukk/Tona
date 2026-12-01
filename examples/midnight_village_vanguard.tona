@@ -1,0 +1,597 @@
+// Midnight at the Village Vanguard — modal nu-jazz & Rhodes fusion, 110 BPM, C Dorian
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 110
+root: C2
+scale: #dorian
+swing: 0.24
+automix: off
+
+// =========================================================================
+// 1. MODAL NU-JAZZ EXTENDED VOICINGS (Warm Midrange Rhodes & Pad Spread)
+// =========================================================================
+c_dm9    = <F3 A3 C4 E4>
+c_g13    = <F3 B3 E4 A4>
+c_cmaj9  = <E3 G3 B3 D4>
+c_a7alt  = <G3 C#4 F4 Bb4>
+c_fm9    = <Ab3 C4 Eb4 G4>
+c_bb13   = <Ab3 D4 G4 C5>
+c_ebmaj9 = <G3 Bb3 D4 F4>
+c_em7b5  = <G3 Bb3 D4 A4>
+
+// =========================================================================
+// 2. JAZZ SWING RHYTHMS, WALKING BASS & MODAL HEAD MELODIES
+// =========================================================================
+ride_swing   = [x _ o x  x _ o x  x _ o x  x _ o x]
+ride_climax  = [X _ o x  x o o x  X _ o x  x o o x]
+hat_ped_2_4  = [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _]
+hat_open_pat = [_ _ _ _  _ _ _ o  _ _ _ _  _ _ _ o]
+kick_jazz    = [x _ _ o  _ _ x _  _ _ o _  _ _ x _]
+kick_climax  = [X _ _ o  _ _ x _  x _ _ o  _ _ x _]
+snare_brush  = [_ _ o _  x _ _ o  _ o _ _  x _ o o]
+snare_climax = [_ o _ _  X _ _ o  _ o _ o  X _ o x]
+perc_accent  = [_ _ x _  _ o _ _  _ _ x _  _ o x _]
+
+walking_a = [
+             D2@0.88 F2@0.72 A2@0.8 Ab2@0.68
+            | G1@0.86 B1@0.72 D2@0.78 Db2@0.68
+            | C2@0.88 E2@0.72 G2@0.8 G#2@0.68
+            | A1@0.86 C#2@0.72 E2@0.78 Eb2@0.7
+            | D2@0.88 F2@0.72 A2@0.8 Ab2@0.68
+            | G1@0.86 B1@0.72 D2@0.78 Eb2@0.68
+            | E2@0.84 G2@0.72 Bb2@0.78 A2@0.7
+            | A1@0.86 C#2@0.74 E2@0.8 G2@0.72
+             ]/4
+
+walking_bridge = [
+                  F1@0.88 Ab1@0.72 C2@0.8 E2@0.68
+                 | Bb1@0.86 D2@0.72 F2@0.78 E2@0.68
+                 | Eb2@0.88 G2@0.72 Bb2@0.8 A2@0.68
+                 | A1@0.84 C#2@0.72 E2@0.78 Eb2@0.68
+                 | D2@0.88 F2@0.72 A2@0.8 Ab2@0.68
+                 | G1@0.86 B1@0.72 D2@0.78 Db2@0.68
+                 | C2@0.88 E2@0.72 G2@0.8 G#2@0.68
+                 | A1@0.86 C#2@0.74 E2@0.8 Eb2@0.72
+                  ]/4
+
+comp_verse = [
+              c_dm9@0.82 ~ _ c_dm9@0.62  _ _ c_dm9@0.72 ~
+             | _ c_g13@0.78 ~ _  c_g13@0.66 ~ _ _
+             | c_cmaj9@0.8 ~ _ c_cmaj9@0.6  _ _ c_cmaj9@0.72 ~
+             | _ c_a7alt@0.78 ~ _  c_a7alt@0.66 ~ _ _
+             | c_dm9@0.82 ~ _ c_dm9@0.62  _ _ c_dm9@0.74 ~
+             | _ c_g13@0.78 ~ _  c_g13@0.66 ~ _ _
+             | c_em7b5@0.8 ~ _ c_em7b5@0.62  _ _ c_em7b5@0.72 ~
+             | _ c_a7alt@0.78 ~ _  c_a7alt@0.68 ~ _ _
+              ]/8
+
+comp_bridge = [
+               c_fm9@0.84 ~ _ c_fm9@0.64  _ _ c_fm9@0.74 ~
+              | _ c_bb13@0.8 ~ _  c_bb13@0.68 ~ _ _
+              | c_ebmaj9@0.84 ~ _ c_ebmaj9@0.64  _ _ c_ebmaj9@0.74 ~
+              | _ c_a7alt@0.8 ~ _  c_a7alt@0.68 ~ _ _
+              | c_dm9@0.84 ~ _ c_dm9@0.64  _ _ c_dm9@0.76 ~
+              | _ c_g13@0.8 ~ _  c_g13@0.68 ~ _ _
+              | c_cmaj9@0.84 ~ _ c_cmaj9@0.64  _ _ c_cmaj9@0.74 ~
+              | _ c_a7alt@0.8 ~ _  c_a7alt@0.68 ~ _ _
+               ]/8
+
+pad_prog_a = [
+              c_dm9@0.66:1bar
+             | c_g13@0.64:1bar
+             | c_cmaj9@0.68:1bar
+             | c_a7alt@0.64:1bar
+             | c_dm9@0.68:1bar
+             | c_g13@0.64:1bar
+             | c_em7b5@0.66:1bar
+             | c_a7alt@0.64:1bar
+              ]
+
+pad_prog_bridge = [
+                   c_fm9@0.68:1bar
+                  | c_bb13@0.66:1bar
+                  | c_ebmaj9@0.7:1bar
+                  | c_a7alt@0.66:1bar
+                  | c_dm9@0.7:1bar
+                  | c_g13@0.66:1bar
+                  | c_cmaj9@0.7:1bar
+                  | c_a7alt@0.66:1bar
+                   ]
+
+head_melody = [
+               A4@0.86 ~ C5@0.76 D5@0.9  ~ E5@0.78 F5@0.84 ~
+              | E5@0.84 ~ D5@0.76 B4@0.82  ~ ~ _ _
+              | G4@0.82 ~ B4@0.74 D5@0.88  ~ E5@0.78 G5@0.86 ~
+              | F5@0.84 ~ E5@0.76 C#5@0.82  ~ ~ _ _
+              | A4@0.86 ~ D5@0.78 F5@0.92  ~ E5@0.8 D5@0.84 C5@0.74
+              | B4@0.86 ~ D5@0.76 A4@0.82  ~ G4@0.74 _ _
+              | Bb4@0.84 ~ D5@0.76 G5@0.9  ~ F5@0.78 E5@0.82 D5@0.74
+              | C#5@0.86 ~ E5@0.78 A4@0.84  ~ ~ _ _
+               ]/8
+
+solo_melody = [
+               D5@0.88 F5@0.76 A5@0.92 G5@0.8  F5@0.84 D5@0.74 C5@0.82 A4@0.74
+              | B4@0.86 ~ D5@0.78 E5@0.9  ~ D5@0.76 B4@0.8 _
+              | E5@0.88 G5@0.78 B5@0.92 A5@0.82  G5@0.86 E5@0.76 D5@0.82 B4@0.74
+              | C#5@0.88 ~ F5@0.78 E5@0.86  ~ Bb4@0.76 A4@0.8 _
+              | F5@0.9 A5@0.8 C6@0.94 A5@0.82  G5@0.86 F5@0.78 D5@0.84 C5@0.76
+              | B4@0.86 D5@0.76 F5@0.88 A5@0.9  G5@0.82 E5@0.76 D5@0.8 _
+              | G5@0.88 ~ Bb5@0.8 A5@0.92  ~ G5@0.8 F5@0.84 D5@0.76
+              | E5@0.88 ~ C#5@0.78 A4@0.84  ~ ~ _ _
+               ]/8
+
+vibes_counter = [
+                 _ _ F5@0.72 _  A4@0.64 _ D5@0.7 _
+                | _ _ E5@0.7 _  B4@0.62 _ D5@0.68 _
+                | _ _ D5@0.72 _  G4@0.64 _ B4@0.7 _
+                | _ _ F5@0.7 _  C#5@0.62 _ E5@0.68 _
+                 ]/8
+
+// =========================================================================
+// 3. ACOUSTIC-WARM NU-JAZZ INSTRUMENTS (Rhodes, Upright Bass, Sax & Vibes)
+// =========================================================================
+kick = Drum(
+    #kick,
+    pitch: 0.34,
+    punch: 0.48,
+    tone: 0.36,
+    decay: 190ms,
+    gain: 0.64,
+    analog_drift: 0.14,
+)
+snare = Drum(
+    #snare,
+    pitch: 0.44,
+    snap: 0.34,
+    tone: 0.5,
+    decay: 135ms,
+    gain: 0.66,
+    analog_drift: 0.14,
+)
+hat_c = Drum(
+    #hat_closed,
+    pitch: 0.52,
+    brightness: 9khz,
+    tone: 0.58,
+    decay: 38ms,
+    gain: 0.5,
+    analog_drift: 0.14,
+)
+hat_o = Drum(
+    #hat_open,
+    pitch: 0.48,
+    brightness: 9.2khz,
+    tone: 0.56,
+    decay: 185ms,
+    gain: 0.44,
+    analog_drift: 0.14,
+)
+ride = Drum(
+    #ride,
+    decay: 460ms,
+    brightness: 8.8khz,
+    tone: 0.56,
+    gain: 0.52,
+    analog_drift: 0.14,
+)
+perc = Drum(
+    #bongo_hi,
+    decay: 75ms,
+    tone: 0.52,
+    punch: 0.58,
+    gain: 0.44,
+    analog_drift: 0.14,
+)
+
+sub_bass = SubBass(voices: 2, cutoff: 210hz, gain: 0.44)
+fusion_bass = PolySynth(
+    voices: 2,
+    waveform: #upright,
+    waveform_secondary: #triangle,
+    osc_mix: 0.36,
+    detune: 0.04,
+    spread: 0.15,
+    cutoff: 1.75khz,
+    res: 0.16,
+    filter_env_amount: 6,
+    attack: 8ms,
+    decay: 310ms,
+    sustain: 0.56,
+    release: 110ms,
+    gain: 0.68,
+    slop: 0.18,
+)
+
+modal_chords = PolySynth(
+    voices: 8,
+    waveform: #tine_piano,
+    waveform_secondary: #sine,
+    osc_mix: 0.32,
+    unison: 0.42,
+    detune: 0.08,
+    spread: 0.68,
+    cutoff: 3.8khz,
+    res: 0.12,
+    filter_env_amount: 8,
+    attack: 8ms,
+    decay: 580ms,
+    sustain: 0.64,
+    release: 360ms,
+    gain: 0.64,
+    slop: 0.18,
+)
+vibes_bell = PolySynth(
+    voices: 6,
+    waveform: #vibes,
+    waveform_secondary: #sine,
+    osc_mix: 0.3,
+    unison: 0.34,
+    detune: 0.06,
+    spread: 0.72,
+    cutoff: 4.5khz,
+    res: 0.1,
+    attack: 6ms,
+    decay: 520ms,
+    sustain: 0.36,
+    release: 340ms,
+    gain: 0.5,
+    slop: 0.18,
+)
+nebula_pad = PolySynth(
+    voices: 6,
+    waveform: #pad,
+    waveform_secondary: #strings,
+    osc_mix: 0.38,
+    unison: 0.62,
+    detune: 0.14,
+    spread: 0.78,
+    cutoff: 2.9khz,
+    res: 0.1,
+    attack: 180ms,
+    decay: 850ms,
+    sustain: 0.8,
+    release: 620ms,
+    gain: 0.38,
+    slop: 0.18,
+)
+fusion_lead = PolySynth(
+    voices: 2,
+    waveform: #sax,
+    waveform_secondary: #triangle,
+    osc_mix: 0.32,
+    unison: 0.44,
+    detune: 0.1,
+    spread: 0.54,
+    cutoff: 3.8khz,
+    res: 0.16,
+    filter_env_amount: 9,
+    vibrato_rate: 5.2hz,
+    vibrato_depth: 0.1,
+    vibrato_delay: 0.18,
+    attack: 18ms,
+    decay: 340ms,
+    sustain: 0.76,
+    release: 210ms,
+    glide: 36ms,
+    gain: 0.62,
+    slop: 0.18,
+)
+plucked_tube = Waveguide(
+    damping: 0.42,
+    feedback: 0.82,
+    brightness: 0.58,
+    body_size: 0.48,
+    tone: 0.58,
+)
+
+// =========================================================================
+// 4. WARM CLUB ACOUSTICS & MASTERING CHAIN (Natural Jazz Tone, Zero Harshness)
+// =========================================================================
+drum_comp = Compressor(
+    thresh: -16db,
+    ratio: 2.8,
+    attack: 5ms,
+    release: 55ms,
+    makeup: 0.8db,
+)
+drum_verb = Reverb(
+    mode: #plate,
+    room: 0.54,
+    decay: 1.86s,
+    damp: 0.4,
+    pre_delay: 14ms,
+    width: 1.25,
+    mix: 0.22,
+    er_level: 0.22,
+)
+hat_hpf = HighPass(cutoff: 1.8khz, q: 0.707)
+hat_lpf = LowPass(cutoff: 11khz, q: 0.707)
+drum_tape = TapeEffect(
+    drive: 1.4,
+    tone: 10.2khz,
+    wow_depth: 0.0006,
+    flutter_depth: 0.0008,
+    mix: 0.48,
+    head_bump: 0.18,
+)
+
+bass_demask = SpectralDemask(amount: 0.62)
+bass_eq = Eq(
+    low_freq: 75hz,
+    low_gain: 0.6db,
+    peak1_freq: 185hz,
+    peak1_gain: 1.4db,
+    peak1_q: 1.1,
+    peak2_freq: 340hz,
+    peak2_gain: -3.8db,
+    peak2_q: 1.2,
+    high_freq: 2.8khz,
+    high_gain: -1.5db,
+)
+
+chord_hpf    = HighPass(cutoff: 185hz, q: 0.707)
+chord_filter = LadderFilter(cutoff: 4khz, res: 0.12)
+chord_chorus = Chorus(
+    rate: 0.46hz,
+    depth: 0.44,
+    mix: 0.46,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+chord_delay = PingPongDelay(time: 409ms, feedback: 0.24, mix: 0.2)
+chord_verb = Reverb(
+    mode: #plate,
+    room: 0.66,
+    decay: 2.19s,
+    damp: 0.36,
+    pre_delay: 18ms,
+    width: 1.32,
+    mix: 0.28,
+    er_level: 0.22,
+)
+chord_eq = Eq(
+    low_freq: 210hz,
+    low_gain: -1.5db,
+    peak1_freq: 335hz,
+    peak1_gain: -4.4db,
+    peak1_q: 1.2,
+    peak2_freq: 1.65khz,
+    peak2_gain: 2db,
+    peak2_q: 1,
+    high_freq: 6.8khz,
+    high_gain: 1.8db,
+)
+
+pad_hpf    = HighPass(cutoff: 205hz, q: 0.707)
+pad_filter = LadderFilter(cutoff: 3khz, res: 0.1)
+pad_chorus = Chorus(
+    rate: 0.34hz,
+    depth: 0.46,
+    mix: 0.46,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+pad_verb = Reverb(
+    mode: #plate,
+    room: 0.74,
+    decay: 2.38s,
+    damp: 0.38,
+    pre_delay: 22ms,
+    width: 1.35,
+    mix: 0.34,
+    er_level: 0.22,
+)
+
+lead_hpf    = HighPass(cutoff: 220hz, q: 0.707)
+lead_filter = LadderFilter(cutoff: 4khz, res: 0.14, drive: 1.08)
+lead_eq = Eq(
+    low_freq: 240hz,
+    low_gain: -1.5db,
+    peak1_freq: 1.45khz,
+    peak1_gain: 2.2db,
+    peak1_q: 1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1.3,
+    high_freq: 6.5khz,
+    high_gain: 1.6db,
+)
+lead_delay = PingPongDelay(time: 273ms, feedback: 0.24, mix: 0.22)
+lead_verb = Reverb(
+    mode: #plate,
+    room: 0.64,
+    decay: 2.14s,
+    damp: 0.36,
+    pre_delay: 18ms,
+    width: 1.28,
+    mix: 0.26,
+    er_level: 0.22,
+)
+
+tube_gain = Amplifier(gain: 0.24)
+tube_lpf  = LowPass(cutoff: 3.2khz, q: 0.707)
+
+synth_sc = Compressor(
+    thresh: -22db,
+    ratio: 3,
+    attack: 6ms,
+    release: 85ms,
+    sidechain_hpf: 20hz,
+    makeup: 0.6db,
+)
+mid_high_comp = Compressor(
+    thresh: -19db,
+    ratio: 2.8,
+    attack: 5ms,
+    release: 50ms,
+    knee: 2.5db,
+    makeup: 1.2db,
+    sidechain_hpf: 150hz,
+)
+
+sub_mono     = MonoMaker(crossover: 120hz, mono_amount: 1)
+master_width = StereoImager(width: 1.52, haas_ms: 0ms, freq_width: 0.44)
+master_eq = Eq(
+    low_freq: 80hz,
+    low_gain: 0.2db,
+    peak1_freq: 335hz,
+    peak1_gain: -4.2db,
+    peak1_q: 1.1,
+    peak2_freq: 1.75khz,
+    peak2_gain: 1.6db,
+    peak2_q: 1.1,
+    high_freq: 7.5khz,
+    high_gain: 2.2db,
+)
+master_comp = Compressor(
+    thresh: -16.5db,
+    ratio: 2.4,
+    attack: 6ms,
+    release: 60ms,
+    makeup: 1.8db,
+    sidechain_hpf: 130hz,
+)
+master_tape = TapeEffect(
+    drive: 1.4,
+    tone: 10.2khz,
+    wow_depth: 0.0008,
+    flutter_depth: 0.001,
+    mix: 0.46,
+    head_bump: 0.18,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// =========================================================================
+// 5. SIGNAL ROUTING
+// =========================================================================
+kick -> bass_demask.sidechain
+kick -> synth_sc.sidechain
+
+kick -> drum_comp
+snare -> drum_verb -> drum_comp
+perc -> drum_verb
+ride -> hat_hpf
+hat_c -> hat_hpf
+hat_o -> hat_hpf
+hat_hpf -> hat_lpf -> drum_comp
+drum_comp -> drum_tape -> mid_high_comp
+
+sub_bass -> bass_demask
+fusion_bass -> bass_demask
+bass_demask -> bass_eq -> sub_mono
+
+modal_chords -> chord_hpf
+vibes_bell -> chord_hpf
+plucked_tube -> tube_gain -> tube_lpf -> chord_hpf
+chord_hpf -> chord_filter -> chord_chorus -> chord_delay -> chord_verb -> chord_eq -> synth_sc
+
+nebula_pad -> pad_hpf -> pad_filter -> pad_chorus -> pad_verb -> synth_sc
+fusion_lead -> lead_hpf -> lead_filter -> lead_eq -> lead_delay -> lead_verb -> synth_sc
+
+synth_sc -> mid_high_comp -> sub_mono
+sub_mono -> master_width -> master_eq -> master_comp -> master_tape
+
+// =========================================================================
+// 6. ARRANGEMENT (48 Bars @ 110 BPM = 1:45 Smoky Village Vanguard Club Set)
+// =========================================================================
+// Bars 1-8: Midnight Serenade — Intimate Upright Bass, Rhodes & Brushed Ride
+#midnight_serenade 8bars {
+    chord_filter.cutoff 1.6khz -> 2.7khz over 8bars
+    ride (ride_swing.vel(0.76))
+    hat_c (hat_ped_2_4.vel(0.68))
+    fusion_bass (walking_a.gate(0.86))
+    modal_chords (comp_verse.gate(0.84))
+    vibes_bell ((vibes_counter * 2).gate(0.84))
+
+    last(1bar) {
+        snare [_ _ _ _  x _ _ o  _ o _ _  x _ x _]
+    }
+}
+
+// Bars 9-16: Head Statement A — Full Pocket Quartet & Tenor Sax Modal Theme
+#head_statement_a 8bars {
+    chord_filter.cutoff = 2.8khz
+    lead_filter.cutoff 2.2khz -> 3khz over 8bars
+    ride ride_swing
+    hat_c hat_ped_2_4
+    hat_o hat_open_pat
+    kick kick_jazz
+    snare snare_brush
+    sub_bass (walking_a.gate(0.82))
+    fusion_bass (walking_a.gate(0.86))
+    modal_chords (comp_verse.gate(0.86))
+    fusion_lead (head_melody.gate(0.88))
+    vibes_bell ((vibes_counter * 2).gate(0.84))
+}
+
+// Bars 17-24: The Bridge — Shifting to F Minor / Eb Major with Warm Pad Swell
+#the_bridge 8bars {
+    pad_filter.cutoff 1.5khz -> 2.4khz over 8bars
+    ride ride_swing
+    hat_c hat_ped_2_4
+    hat_o hat_open_pat
+    kick kick_jazz
+    snare snare_brush
+    perc perc_accent
+    sub_bass (walking_bridge.gate(0.84))
+    fusion_bass (walking_bridge.gate(0.86))
+    modal_chords (comp_bridge.gate(0.86))
+    nebula_pad (pad_prog_bridge.gate(0.95))
+    fusion_lead ((head_melody + 2semitones).gate(0.88))
+}
+
+// Bars 25-32: Improvised Solo Climax — Expressive Sax Run & Vibraphone Interplay
+#solo_chorus 8bars {
+    chord_filter.cutoff = 3.1khz
+    lead_filter.cutoff = 3.3khz
+    ride ride_climax
+    hat_c hat_ped_2_4
+    hat_o hat_open_pat
+    kick kick_climax
+    snare snare_climax
+    perc perc_accent
+    sub_bass (walking_a.gate(0.86))
+    fusion_bass (walking_a.gate(0.88))
+    modal_chords (comp_verse.gate(0.88))
+    nebula_pad (pad_prog_a.gate(0.95))
+    fusion_lead (solo_melody.gate(0.9))
+    vibes_bell ((vibes_counter * 2).gate(0.86))
+}
+
+// Bars 33-40: Intimate Trio Breakdown — Upright Bass, Plucked Acoustic Tube & Rhodes
+#trio_interlude 8bars {
+    chord_filter.cutoff 2.6khz -> 1.8khz over 4bars -> 2.8khz over 4bars
+    ride (ride_swing.vel(0.68))
+    hat_c (hat_ped_2_4.vel(0.6))
+    fusion_bass (walking_bridge.gate(0.86))
+    modal_chords (comp_bridge.gate(0.84))
+    plucked_tube ((vibes_counter * 2).gate(0.8))
+
+    at(6bars, dur: 2bars) {
+        kick  [x _ _ _  _ _ x _  _ _ o _  _ _ x _]
+        snare [_ _ o _  x _ _ o  _ o x _  X _ _ _]
+    }
+}
+
+// Bars 41-48: Outro Cadence — Final Modal Head & Smoky Late-Night Resolution
+#outro_cadence 8bars {
+    chord_filter.cutoff 2.8khz -> 1.3khz over 8bars
+    lead_filter.cutoff 2.9khz -> 1.5khz over 8bars
+    ride (ride_swing.vel(0.8))
+    hat_c hat_ped_2_4
+    kick (kick_jazz.vel(0.82))
+    snare (snare_brush.vel(0.82))
+    sub_bass (walking_a.gate(0.82))
+    fusion_bass (walking_a.gate(0.86))
+    modal_chords (comp_verse.gate(0.86))
+    nebula_pad (pad_prog_a.gate(0.95))
+    fusion_lead (head_melody.gate(0.86))
+
+    last(2bars) {
+        kick  [_:2bars]
+        snare [_:2bars]
+        hat_c [_:2bars]
+    }
+}

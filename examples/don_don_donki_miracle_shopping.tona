@@ -1,0 +1,1145 @@
+// Maimi Tanaka — "Miracle Shopping" (Don Don Donki, 1999) · 167 BPM, 149 bars, F major
+// Full 1999 studio J-pop band using CC0-1.0 multi-velocity, round-robin SFZ recordings:
+// acoustic drum kit, Latin percussion, fingered electric bass, clean funk guitar, acoustic piano,
+// FM electric piano, organ, stereo string ensemble, 4-piece brass section with real falls, and
+// stacked Japanese mora SVS vocals (chest lead + chorus unison + 3rd harmonies + male shouts).
+
+use "lib/don_don_donki_rack.tona"
+
+bpm: 167
+root: F3
+scale: #major
+seed: 78
+
+harmony [ Bb:1bar Bbm:1bar F:1bar Dm:1bar
+        | Gm:1bar C:2beats Bb:1beat C:1beat  F:1bar F7:1bar ]
+
+// --- 1. Studio Drum & Latin Percussion Patterns (accents, ghost notes, round-robin cycling) ---
+kick_pickup = [_ _ _ _  _ _ X@0.82 _  X@0.86 _ X@0.9 _  X@0.94 _ _ _]
+kick_fusion = [ X@0.92 _ _ _  _ _ x@0.72 _  X@0.88 _ _      x@0.68  _ _ x@0.72 _
+              | X@0.92 _ _ _  _ _ x@0.7  _  X@0.88 _ x@0.66 _       _ _ _      x@0.76 ]
+kick_pop = [ X@0.94 _ _ _  _ _ _ _  X@0.9 _      _ _  _ _ _ o@0.54
+           | X@0.94 _ _ _  _ _ _ _  X@0.9 x@0.68 _ _  _ _ _ _      ]
+kick_verse = [ X@0.88 _ _ _  _ _ _ _  X@0.84 x@0.6 _ _  _ _ _      o@0.5
+             | X@0.88 _ _ _  _ _ _ _  X@0.84 _     _ _  _ _ x@0.62 _     ]
+kick_light = [X@0.82 _ _ _  _ _ _ _  X@0.78 _ _ _  _ _ _ _]
+kick_four  = [X@0.92 _ _ _  X@0.86 _ _ _  X@0.9 _ _ _  X@0.86 _ _ _]
+
+snare_pickup = [_ _ _ _  _ _ x@0.68 X@0.82  x@0.74 X@0.86 X@0.88 x@0.76  X@0.92 X@0.94 X@0.96 _]
+snare_fusion = [ _ _ _ _  X@0.9 _ _ o@0.35  _ o@0.34 _ _       X@0.92 _ _      o@0.38
+               | _ _ _ _  X@0.9 _ _ o@0.34  _ _      _ o@0.36  X@0.92 _ o@0.34 _      ]
+snare_back = [ _ _ _ _  X@0.92 _ _ o@0.34  _ _      _ _  X@0.94 _ _ _
+             | _ _ _ _  X@0.92 _ _ _       _ o@0.35 _ _  X@0.94 _ _ o@0.38 ]
+snare_rim   = [_ _ _ _  X@0.8 _ _ _  _ _ _ _  X@0.84 _ _ _]
+snare_fill  = [x@0.72 o@0.46 x@0.76 _  X@0.88 o@0.5 X@0.9 _  _ _ _ _  X@0.94 X@0.96 _ _]
+snare_roll  = [x@0.5 o@0.36 x@0.54 o@0.38  x@0.58 o@0.4 x@0.62 o@0.44  x@0.66 o@0.48 x@0.7 o@0.52  x@0.74 x@0.78 X@0.84 X@0.9]
+tom_hi_fill = [_ _ _ _  _ _ _ _  X@0.9 x@0.8 X@0.92 _  _ _ _ _]
+tom_lo_fill = [_ _ _ _  _ _ _ _  _ _ _ X@0.9  _ _ X@0.94 x@0.84]
+clap_back   = [_ _ _ _  X@0.88 _ _ _  _ _ _ _  X@0.92 _ _ _]
+
+hat_8ths = [ X@0.84 _ x@0.5 _  X@0.8 _ x@0.52 _  X@0.84 _ x@0.5 _  X@0.8 _ _      _
+           | X@0.84 _ x@0.5 _  X@0.8 _ x@0.52 _  X@0.84 _ x@0.5 _  X@0.8 _ x@0.54 _ ]
+hat_lift = [ _ _ _ _  _ _ _ _  _ _ _ _  _ _ x@0.74 _
+           | _ _ _ _  _ _ _ _  _ _ _ _  _ _ _      _ ]
+hat_16ths      = [X@0.82 o@0.4 x@0.56 o@0.42  X@0.78 o@0.4 x@0.56 o@0.44  X@0.82 o@0.4 x@0.56 o@0.42  X@0.78 o@0.42 x@0.58 o@0.46]
+tamb_8ths      = [x@0.62 _ X@0.8 _  x@0.62 _ X@0.82 _  x@0.62 _ X@0.8 _  x@0.62 _ X@0.84 o@0.42]
+tamb_16ths     = [x@0.64 o@0.36 x@0.52 o@0.38  X@0.8 o@0.38 x@0.54 o@0.4  x@0.64 o@0.36 x@0.52 o@0.38  X@0.82 o@0.4 x@0.56 o@0.42]
+shaker_16ths   = [X@0.74 o@0.38 x@0.54 o@0.4  X@0.72 o@0.38 x@0.56 o@0.42  X@0.74 o@0.38 x@0.54 o@0.4  X@0.72 o@0.4 x@0.58 o@0.44]
+cowbell_bounce = [X@0.82 _ _ _  x@0.62 _ X@0.78 _  _ _ x@0.64 _  X@0.8 _ x@0.62 _]
+cowbell_talk   = [X@0.82 _ _ x@0.64  _ _ X@0.78 _  _ _ X@0.8 _  _ _ x@0.66 _]
+conga_hi_talk = [ _ _ o@0.42 x@0.62  _ o@0.44 X@0.88 _  _ _ o@0.42 x@0.64  _      o@0.46 X@0.9  x@0.68
+                | _ _ o@0.42 x@0.62  _ o@0.44 X@0.88 _  _ _ x@0.64 o@0.44  X@0.88 _      x@0.66 _      ]
+conga_lo_talk = [ X@0.84 _ _ _  _ _ _ x@0.62  X@0.86 _ _ _  x@0.64 _ _      _
+                | X@0.84 _ _ _  _ _ _ x@0.62  X@0.86 _ _ _  _      _ x@0.66 _ ]
+bongo_talk = [ _ x@0.6 _ _  X@0.8 _ _      o@0.42  _ x@0.62 _ _       X@0.82 _ _ _
+             | _ x@0.6 _ _  X@0.8 _ o@0.44 _       _ x@0.62 _ x@0.66  X@0.82 _ _ _ ]
+wood_bounce = [_ _ _ _  X@0.78 _ _ _  _ _ x@0.64 _  _ _ X@0.76 _]
+crash_8bar = [ X@0.9:1bar  _:3bars
+             | X@0.82:1bar _:3bars ]
+
+// --- 2. Authentic 1999 Melodic Themes (Store Jingle, Fusion Fanfare, Chorus & Chant Hooks) ---
+jingle_intro_9bar = [ G4:2 C5:2 F4:8 D4:2  F5:2
+                    | D4:2 F4:6 E4:4 G4:4
+                    | G4:3 F4:7 A4:2 D4:2  F4:2
+                    | D4:3 F4:7 Db5:4 Bb4:2
+                    | F4:2 A4:2 C5:4 D4:3  F4:3 A4:2
+                    | D4:4 F4:4 G4:4 Bb4:4
+                    | F4:4 A4:2 F4:2 C5:4  A4:2 F4:2
+                    | D4:4 F4:4 E4:4 G4:4
+                    | F4:3 G4:3 A4:2 C5:4  A4:2 F4:2 ]
+
+jingle_tag_3bar = [ G4:2 C5:2 F4:8 D4:2  F5:2
+                  | D4:2 F4:6 E4:4 G4:4
+                  | F4:3 G4:3 A4:2 C5:4  A4:2 F4:2 ]
+
+chorus_hook_4bar = [ F4:3 _:1 F4:3 _:1  F4:5 _:3
+                   | G4:6 _:1 F4:8 _:1
+                   | _:1 F4:6 _:4 A4:1  G4:3 F4:1
+                   | F4:11 _:5 ]
+
+// Exact transcribed 8-bar 1999 jazz-fusion horn fanfare (lead + inner horn harmony)
+fanfare_lead = [ F4@0.9:2 G4@0.78:1 Ab4@0.84:1 F4@0.9:2  Ab4@0.92:2 Eb4@0.84:2 Db5@0.98:3 Eb4@0.76:1  G4@0.94:1 _
+               | Eb4@0.86:2 Db5@0.9:1 G4@0.82:1 Ab4@0.96:10  _ E4@0.74:1
+               | E4@0.94:8 F#4@0.9:3 Ab4@0.8:1 Eb4@0.86:2  B4@0.96:1 _
+               | B4@0.95:6 Bb4@0.86:2 Ab4@0.88:2 B4@0.92:2  F#4@0.9:3 E4@0.76:1
+               | G4@0.95:4 E4@0.84:2 G4@0.92:2 F#4@0.94:5  D4@0.76:1 E4@0.9:1 _
+               | E4@0.94:8 E4@0.9:3 D4@0.78:1 F#4@0.88:2  F4@0.9:1 _
+               | E4@0.74:1 Bb4@0.98:6 F5@0.95:1 D5@0.86:1  F4@0.86:2 D5@0.92:1 A4@0.86:1 F4@0.86:2  D4@0.78:1
+               | C5@0.94:1 F4@0.86:2 G4@0.94:3 F4@0.78:1  C5@0.92:1 G4@0.96:6 _ F4@0.76:1 ]
+
+fanfare_harm = [ Bb3@0.86:2 Eb4@0.74:1 Eb4@0.8:1 Bb3@0.86:2  Eb4@0.88:2 Bb3@0.8:2 G4@0.94:3 Bb3@0.74:1  Eb4@0.9:1 _
+               | C4@0.82:2 Bb4@0.86:1 Eb4@0.78:1 C4@0.92:10  _ B3@0.72:1
+               | G#3@0.9:8 D#4@0.86:3 F#4@0.76:1 B3@0.82:2  F#4@0.92:1 _
+               | D#4@0.9:6 F#4@0.82:2 E4@0.84:2 F#4@0.88:2  C#4@0.86:3 B3@0.74:1
+               | B3@0.9:4 C4@0.8:2 B3@0.88:2 A3@0.9:5  A3@0.74:1 C#4@0.86:1 _
+               | G3@0.9:8 A3@0.86:3 A3@0.74:1 D4@0.84:2  Db4@0.86:1 _
+               | C4@0.72:1 D4@0.94:6 D5@0.9:1 Bb4@0.84:1  D4@0.82:2 Bb4@0.88:1 F4@0.82:1 D4@0.82:2  Bb3@0.74:1
+               | G4@0.9:1 C4@0.82:2 E4@0.9:3 D4@0.74:1  G4@0.88:1 E4@0.92:6 _ C4@0.74:1 ]
+
+// Chorus & interlude vocal melodies (authentic 1999 legato phrasing & natural svs_v13 syllables)
+chorus_vox_a7 = [ F4:3 _:1 F4:3 _:1  F4:4 _:4
+                | G4:4 _:3 F4:8 _:1
+                | F4:3 _:1 F4:3 _:3  A4:1 G4:4 F4:1
+                | F4:8 _:4 F4:2 G4:2
+                | G4:3 G4:3 D4:5 D4:5
+                | E4:3 E4:3 F4:3 F4:3  G4:2 G4:2
+                | A4:14 _:2 ]
+
+chorus_vox_b8 = [ F4:3 _:1 F4:3 _:1  F4:4 _:4
+                | G4:4 _:3 F4:8 _:1
+                | F4:3 _:1 F4:3 _:3  A4:1 G4:4 F4:1
+                | F4:8 _:4 F4:2 F4:2
+                | G4:4 G4:4 D4:3 D4:3  D4:2
+                | E4:6 _:2 F4:2 F4:2  G4:2 G4:2
+                | A4:2 G4:2 F4:12
+                | _:2 G4:4 G4:4 A4:2  G4:4 ]
+
+chorus_vox_2a7 = [ F4:3 _:1 F4:3 _:1  F4:4 _:4
+                 | G4:4 _:3 F4:8 _:1
+                 | F4:3 _:1 F4:3 _:3  A4:1 G4:4 F4:1
+                 | F4:8 _:4 F4:2 G4:2
+                 | G4:3 G4:3 D4:4 D4:3  D4:3
+                 | E4:3 E4:3 F4:3 F4:3  G4:2 G4:2
+                 | A4:14 _:2 ]
+
+chant_f_8bar = [ F4:3 _:2 F4:2 _:1  Bb3:3 _:1 F4:3 _:1
+               | F4:3 _:13
+               | F4:3 _:2 D4:2 _:1  Bb3:2 Bb3:3 _:3
+               | C4:3 _:1 C4:3 _:1  C4:1 _:1 C4:4 _:2
+               | _:3 F4:3 _:2 A4:5  _:3
+               | D4:4 _:2 D4:5 _:5
+               | _:2 Bb3:4 _:2 Bb3:5  _:3
+               | C4:4 _:2 C4:3 _:2  C4:2 C4:3 ]
+
+bridge_shout_m = [ E3:2 _:14
+                 | E3:2 _:14
+                 | F3:2 _:14
+                 | E3:2 _:14
+                 | G#3:2 _:14
+                 | F3:2 _:14
+                 | G3:2 _:6 G3:2 _:6
+                 | G3:2 _:6 A3:2 B3:2  D4:4 ]
+
+// --- 5. Groove & Band Articulation Helpers ---
+fn shape_keys(track) {
+    track.strum(10ms).vel(0.7 -> 0.9).humanize(timing: 6ms, vel: 0.14)
+}
+fn shape_vox(track) {
+    track.vel(0.86 -> 0.98)
+}
+fn hit(t, pat, ms, v) {
+    t pat
+    t.humanize(timing: ms, vel: v)
+}
+fn kit_pop() {
+    hit(
+        kick,
+        kick_pop,
+        4ms,
+        0.1,
+    )
+    hit(
+        snare,
+        snare_back,
+        5ms,
+        0.12,
+    )
+    hit(
+        clap,
+        clap_back,
+        7ms,
+        0.12,
+    )
+    hit(
+        hat_c,
+        hat_8ths,
+        6ms,
+        0.16,
+    )
+    hat_o hat_lift
+}
+fn kit_verse() {
+    hit(
+        kick,
+        kick_verse,
+        4ms,
+        0.1,
+    )
+    hit(
+        snare,
+        snare_back,
+        5ms,
+        0.12,
+    )
+    hit(
+        hat_c,
+        hat_8ths,
+        6ms,
+        0.16,
+    )
+    hat_o hat_lift
+}
+fn kit_fusion() {
+    hit(
+        kick,
+        kick_fusion,
+        4ms,
+        0.1,
+    )
+    hit(
+        snare,
+        snare_fusion,
+        5ms,
+        0.12,
+    )
+    hit(
+        hat_c,
+        hat_16ths,
+        6ms,
+        0.16,
+    )
+}
+fn perc_pop() {
+    hit(
+        tamb,
+        tamb_8ths,
+        7ms,
+        0.16,
+    )
+    hit(
+        shaker,
+        shaker_16ths,
+        7ms,
+        0.16,
+    )
+}
+fn break_kit() {
+    hit(
+        kick,
+        kick_four,
+        4ms,
+        0.1,
+    )
+    hit(
+        clap,
+        clap_back,
+        7ms,
+        0.12,
+    )
+    hit(
+        conga_hi,
+        conga_hi_talk,
+        5ms,
+        0.12,
+    )
+    hit(
+        conga_lo,
+        conga_lo_talk,
+        5ms,
+        0.12,
+    )
+    hit(
+        bongo,
+        bongo_talk,
+        7ms,
+        0.16,
+    )
+    hit(
+        cowbell,
+        cowbell_talk,
+        5ms,
+        0.12,
+    )
+    hit(
+        tamb,
+        tamb_16ths,
+        7ms,
+        0.16,
+    )
+    hit(
+        shaker,
+        shaker_16ths,
+        7ms,
+        0.16,
+    )
+}
+fn fill_bar() {
+    snare snare_fill
+    tom_hi tom_hi_fill
+    tom_lo tom_lo_fill
+}
+fn bass_disco() {
+    bass.follow(harmony, [ 1 _ 8 _  1 _ 8 5  1 _ 8 _  5 _ 8 _
+                         | 1 _ 8 _  1 _ 8 _  1 _ 8 5  8 _ 5 _ ])
+    bass.vel(0.76 -> 0.95).humanize(timing: 6ms, vel: 0.14)
+    sub_bass.follow(harmony, [1 ~ ~ _  1 ~ ~ _  1 ~ ~ _  5 ~ ~ _])
+    sub_bass.vel(0.68 -> 0.84)
+}
+fn bass_bounce() {
+    bass.follow(harmony, [1 _ _ _  1 _ 5 _  5 _ _ _  5 _ 1 _])
+    bass.vel(0.72 -> 0.9).humanize(timing: 6ms, vel: 0.14)
+    sub_bass.follow(harmony, [1 ~ ~ _  _ _ _ _  5 ~ ~ _  _ _ _ _])
+    sub_bass.vel(0.6 -> 0.76)
+}
+fn bass_fusion_line() {
+    bass_slap.follow(harmony, [1 _ 1 8  _ 8 1 _  1 _ 5 8  1 8 5 8])
+    bass_slap.vel(0.78 -> 0.96).humanize(timing: 5ms, vel: 0.14)
+    sub_bass.follow(harmony, [1 ~ ~ _  _ _ 1 ~  1 ~ 5 _  1 ~ 5 _])
+    sub_bass.vel(0.68 -> 0.86)
+}
+fn gtr_funk_groove() {
+    gtr_funk.follow(
+        harmony,
+        [<5 8 10 12> _ _ <5 8 10 12>  _ _ <5 8 10 12> _  <5 8 10 12> _ _ <5 8 10 12>  _ <5 8 10 12> _ _],
+    )
+    gtr_funk.strum(12ms).vel(0.68 -> 0.9).humanize(timing: 5ms, vel: 0.12)
+    gtr_stac.follow(harmony, [_ _ <5 8 10> _  _ <5 8 10> _ _  _ _ <5 8 10> _  _ _ <5 8 10> _])
+    gtr_stac.strum(8ms).vel(0.55 -> 0.76).humanize(timing: 6ms, vel: 0.14)
+}
+fn gtr_skank() {
+    gtr_stac.follow(harmony, [_ _ <5 8 10> _  _ _ <5 8 10> _  _ _ <5 8 10> _  _ <5 8 10> _ _])
+    gtr_stac.strum(11ms).vel(0.66 -> 0.86).humanize(timing: 5ms, vel: 0.12)
+}
+fn piano_verse_comp() {
+    piano.follow(harmony, [_ _ <5 8 10> _  _ _ _ _  _ _ <5 8 10> _  _ _ _ <5 8 10>])
+    shape_keys(piano)
+}
+fn piano_chorus_comp() {
+    piano.follow(
+        harmony,
+        [<1 5 8 10> ~ _ <5 8 10>  _ _ <5 8 10> _  <5 8 10> ~ _ <5 8 10>  _ _ <5 8 10> _],
+    )
+    shape_keys(piano)
+}
+fn piano_oompah() {
+    piano.follow(harmony, [<1 5> ~ _ _  <8 10 12> _ _ _  <1 5> ~ _ _  <8 10 12> _ <8 10 12> _])
+    shape_keys(piano)
+}
+fn ep_fusion_comp() {
+    epiano.follow(harmony, [<1 3 5 7> ~ ~ _  _ _ <3 5 7 9> ~  ~ _ _ _  _ _ <3 5 7 9> _])
+    shape_keys(epiano)
+}
+fn pad_verse() {
+    organ.follow(harmony, [<5 8 10> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _])
+    organ.vel(0.55 -> 0.7)
+    strings.follow(harmony, [<8 10 12> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _])
+    strings.vel(0.45 -> 0.62)
+}
+fn pad_chorus() {
+    organ.follow(harmony, [<5 8 10> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _])
+    organ.vel(0.64 -> 0.78)
+    strings.follow(harmony, [<8 10 12 15> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _])
+    strings.vel(0.76 -> 0.92)
+}
+fn jingle_band() {
+    hit(
+        kick,
+        kick_light,
+        4ms,
+        0.1,
+    )
+    hit(
+        rim,
+        snare_rim,
+        5ms,
+        0.12,
+    )
+    hit(
+        hat_c,
+        hat_8ths,
+        6ms,
+        0.16,
+    )
+    hit(
+        tamb,
+        tamb_16ths,
+        7ms,
+        0.16,
+    )
+    hit(
+        cowbell,
+        cowbell_bounce,
+        4ms,
+        0.1,
+    )
+    hit(
+        woodblock,
+        wood_bounce,
+        4ms,
+        0.1,
+    )
+    bass_bounce()
+    piano_oompah()
+    gtr_skank()
+}
+fn brass_chorus_stabs() {
+    tpt_stac.follow(harmony, [ <8 10 12> ~ _ _  <8 10 12> ~ _ _  <8 10 12> ~ ~         _  _         _ _         _
+                             | _         _ _ _  _         _ _ _  _         _ <8 10 12> ~  <8 10 12> _ <8 10 12> ~
+                             | <8 10 12> ~ _ _  <8 10 12> ~ _ _  _         _ _         _  _         _ _         _
+                             | _         _ _ _  _         _ _ _  <5 8 10>  _ <8 10 12> _  <8 10 12> ~ ~         _ ])
+    tpt_stac.vel(0.8 -> 0.96).humanize(timing: 6ms, vel: 0.12)
+    fhorn_stac.follow(harmony, [ <5 8> ~ _ _  <5 8> ~ _ _  <5 8> ~ ~     _  _     _ _     _
+                               | _     _ _ _  _     _ _ _  _     _ <5 8> ~  <5 8> _ <5 8> ~
+                               | <5 8> ~ _ _  <5 8> ~ _ _  _     _ _     _  _     _ _     _
+                               | _     _ _ _  _     _ _ _  <5 8> _ <5 8> _  <5 8> ~ ~     _ ])
+    fhorn_stac.nudge(4ms).vel(0.78 -> 0.92).humanize(timing: 7ms, vel: 0.12)
+    tbn_stac.follow(harmony, [ 1 ~ _ _  1 ~ _ _  1 ~ ~ _  _ _ _ _
+                             | _ _ _ _  _ _ _ _  _ _ 5 ~  5 _ 5 ~
+                             | 1 ~ _ _  1 ~ _ _  _ _ _ _  _ _ _ _
+                             | _ _ _ _  _ _ _ _  1 _ 5 _  5 ~ ~ _ ])
+    tbn_stac.nudge(7ms).vel(0.8 -> 0.94).humanize(timing: 7ms, vel: 0.12)
+    sax_alto.follow(harmony, [ <5 10> ~ _ _  <5 10> ~ _ _  <5 10> ~ ~      _  _      _ _      _
+                             | _      _ _ _  _      _ _ _  _      _ <5 10> ~  <5 10> _ <5 10> ~
+                             | <5 10> ~ _ _  <5 10> ~ _ _  _      _ _      _  _      _ _      _
+                             | _      _ _ _  _      _ _ _  <5 8>  _ <5 10> _  <5 10> ~ ~      _ ])
+    sax_alto.nudge(-3ms).vel(0.76 -> 0.92).humanize(timing: 6ms, vel: 0.12)
+    syn_brass.follow(harmony, [ <5 8 10> ~ _ _  <5 8 10> ~ _ _  <5 8 10> ~ ~         _  _         _ _        _
+                              | _        _ _ _  _        _ _ _  _        _ <5 8 10>  ~  <5 8 10>  _ <5 8 10> ~
+                              | <5 8 10> ~ _ _  <5 8 10> ~ _ _  _        _ _         _  _         _ _        _
+                              | _        _ _ _  _        _ _ _  <5 8 10> _ <8 10 12> _  <8 10 12> ~ ~        _ ])
+    syn_brass.vel(0.74 -> 0.9).humanize(timing: 6ms, vel: 0.12)
+}
+fn brass_chant_stabs() {
+    tpt_stac.follow(harmony, [ <8 10 12> ~ _ _  _ _ _ _  _         _ <8 10 12> ~  _ _ _ _
+                             | _         _ _ _  _ _ _ _  <8 10 12> _ <8 10 12> ~  ~ _ _ _ ])
+    tpt_stac.vel(0.78 -> 0.94).humanize(timing: 6ms, vel: 0.12)
+    fhorn_stac.follow(harmony, [ <5 8> ~ _ _  _ _ _ _  _     _ <5 8> ~  _ _ _ _
+                               | _     _ _ _  _ _ _ _  <5 8> _ <5 8> ~  ~ _ _ _ ])
+    fhorn_stac.nudge(4ms).vel(0.76 -> 0.9).humanize(timing: 7ms, vel: 0.12)
+    tbn_stac.follow(harmony, [ 1 ~ _ _  _ _ _ _  _ _ 5 ~  _ _ _ _
+                             | _ _ _ _  _ _ _ _  5 _ 5 ~  ~ _ _ _ ])
+    tbn_stac.nudge(7ms).vel(0.78 -> 0.92).humanize(timing: 7ms, vel: 0.12)
+    sax_alto.follow(harmony, [ <5 10> ~ _ _  _ _ _ _  _      _ <5 10> ~  _ _ _ _
+                             | _      _ _ _  _ _ _ _  <5 10> _ <5 10> ~  ~ _ _ _ ])
+    sax_alto.nudge(-3ms).vel(0.74 -> 0.9).humanize(timing: 6ms, vel: 0.12)
+}
+fn brass_tutti() {
+    tpt_sus (fanfare_lead.gate(0.86))
+    tpt_sus.humanize(timing: 4ms, vel: 0.08)
+    fhorn_sus (fanfare_harm.gate(0.84))
+    fhorn_sus.nudge(4ms).humanize(timing: 5ms, vel: 0.08)
+    tbn_stac (fanfare_lead.transpose(-12).gate(0.84))
+    tbn_stac.nudge(7ms).humanize(timing: 5ms, vel: 0.08)
+    sax_alto (fanfare_harm.gate(0.84))
+    sax_alto.nudge(-3ms).humanize(timing: 5ms, vel: 0.08)
+    syn_brass (fanfare_lead.gate(0.88))
+    syn_brass.nudge(2ms).humanize(timing: 5ms, vel: 0.08)
+}
+fn fusion_band() {
+    bass_fusion_line()
+    ep_fusion_comp()
+    gtr_funk_groove()
+    pad_verse()
+    brass_tutti()
+}
+fn verse_band() {
+    kit_verse()
+    perc_pop()
+    bass_disco()
+    gtr_funk_groove()
+    piano_verse_comp()
+    pad_verse()
+}
+fn chorus_band() {
+    kit_pop()
+    perc_pop()
+    crash crash_8bar
+    bass_disco()
+    gtr_funk_groove()
+    piano_chorus_comp()
+    pad_chorus()
+    brass_chorus_stabs()
+    at(0bars, dur: 4bars) {
+        glock (chorus_hook_4bar.transpose(12))
+        glock.vel(0.68 -> 0.84)
+    }
+}
+fn interlude_band() {
+    kit_pop()
+    bass_disco()
+    gtr_funk_groove()
+    gtr_funk.vel(0.4 -> 0.54)
+    piano_chorus_comp()
+    pad_verse()
+    brass_chant_stabs()
+}
+
+mix {
+    kick         2db     drum_room: -14db
+    snare        2.5db   drum_plate: -6.5db  drum_room: -10.5db
+    rim          0.5db   drum_plate: -9.5db  drum_room: -11.5db
+    clap         0db     drum_plate: -7.5db  drum_room: -11.5db
+    hat_c        2db     pan: -0.24          drum_room: -15db
+    hat_o        2db     pan: -0.22          drum_plate: -11.5db
+    crash        1db     pan: 0.18           drum_plate: -7db
+    tom_hi       1db     pan: 0.34           drum_plate: -9db  drum_room: -10db
+    tom_lo       1db     pan: -0.34          drum_plate: -9db  drum_room: -10db
+    tamb         0.5db   pan: 0.42           drum_room: -14db
+    shaker       0.5db   pan: -0.42          drum_room: -15db
+    cowbell      -1.5db  pan: 0.24           drum_room: -12db
+    woodblock    -1.5db  pan: -0.24          drum_room: -12db
+    conga_hi     0db     pan: 0.38           drum_room: -9.5db
+    conga_lo     0.5db   pan: -0.34          drum_room: -9.5db
+    bongo        -0.5db  pan: 0.24           drum_room: -9.5db
+    drum_plate   -4.5db
+    drum_room    -5db
+    kit_bus      -2.5db
+    perc_bus     -3db
+    sub_bass     1.5db
+    bass         2db
+    bass_slap    2.5db
+    gtr_funk     2db     pan: 0.58           space: -12.5db    drum_room: -15db
+    gtr_stac     2db     pan: 0.6            space: -13.5db
+    piano        -4db    pan: -0.45          space: -11db      drum_room: -14.5db
+    piano_lead   3db     pan: 0.06           space: -9.5db
+    lead_mallet  -5db    pan: -0.24          space: -9.5db
+    glock        5db     pan: 0.32           space: -7db
+    epiano       -12db   pan: -0.52          space: -10db
+    organ        -12.5db pan: 0.46           space: -11db
+    strings      -8db    pan: -0.4           space: -7.5db
+    tpt_stac     -0.5db  pan: -0.38          brass_plate: -8.5db
+    tpt_sus      2db     pan: -0.34          brass_plate: -8db
+    fhorn_stac   -1db    pan: -0.16          brass_plate: -8.5db
+    fhorn_sus    2db     pan: -0.16          brass_plate: -8db
+    tbn_stac     3db     pan: 0.26           brass_plate: -9db
+    tbn_fall     4db     pan: 0.26           brass_plate: -8db
+    sax_alto     1.5db   pan: 0.44           brass_plate: -8.5db
+    syn_brass    -3db    pan: 0.22           brass_plate: -9db
+    brass_bus    -2.5db
+    brass_plate  -5db
+    lead_vox     2.4db   space: -10.5db      vox_dbl: -8.5db
+    girls        -0.5db  space: -9.5db       vox_dbl: -9db
+    whoop_f      4.5db   pan: 0.28           space: -7.5db
+    call_f       2.8db   pan: -0.08          space: -9.5db
+    male_hi      3.5db   pan: -0.18          space: -10db
+    male_lo      2.8db   pan: 0.18           space: -10db
+    vox_dbl      -2.5db
+    space        -4.5db
+}
+
+// --- 6. Complete 149-Bar Arrangement (1999 Form, Harmonies & Vocal Score) ---
+#intro_fusion 9bars {
+    harmony [ Fm:1bar Eb:1bar Ab:1bar E:2beats  B:2beats
+            | B:2beats F#:2beats G:2beats D:2beats  Em:3beats D:1beat Bb:1bar
+            | C:1bar ]
+    kick ((kick_pickup + kick_fusion * 4).vel(0.8 -> 0.96))
+    kick.humanize(timing: 4ms, vel: 0.1)
+    snare ((snare_pickup + snare_fusion * 4).vel(0.8 -> 0.96))
+    snare.humanize(timing: 5ms, vel: 0.12)
+    at(1bar, dur: 8bars) {
+        hat_c hat_16ths
+        hat_c.humanize(timing: 6ms, vel: 0.16)
+        fusion_band()
+    }
+    at(8bars, dur: 1bar) {
+        tbn_fall [_:8 C3@0.92:6 _:2]
+    }
+    crash ([ X@0.86:1bar X@0.9:1bar _:3bars
+           | X@0.84:1bar _:3bars ])
+    at(0bars, dur: 1bar) {
+        glock    [C5@0.72:1 F5@0.76:1 A5@0.8:1 C6@0.86:2 A5@0.74:1 F5@0.7:1 C5@0.65:1  F5@0.74:2 _:6]
+    }
+    last(1bar) { fill_bar() }
+}
+
+#intro_jingle 9bars {
+    harmony     [ F:1bar Bb:2beats C:2beats F:1bar  Bb:2beats Bbm:2beats
+                | F:1bar Bb:2beats Gm:2beats F:1bar  Bb:2beats C:2beats
+                | F:1bar ]
+    lead_vox.gain = 1.2
+    jingle_band()
+    crash ([X@0.76:1bar _:8bars])
+    piano_lead jingle_intro_9bar
+    piano_lead.vel(0.8 -> 0.94).humanize(timing: 5ms, vel: 0.1)
+    lead_mallet jingle_intro_9bar
+    lead_mallet.vel(0.55 -> 0.72).humanize(timing: 6ms, vel: 0.12)
+    last(1bar) {
+        fill_bar()
+        lead_vox [A3:2 A3:2 B3:3 C4:5  C4:4]
+            "o mo i tat ta"
+    }
+}
+
+#verse_1a 8bars {
+    harmony [ F:1bar Dm:1bar D7:1bar Gm:1bar
+            | Bb:2beats Gm:2beats C:1bar C7:1bar  F:1bar ]
+    lead_vox.gain = 1.45
+    verse_band()
+    crash ([X@0.74:1bar _:7bars])
+    at(2bars, dur: 1bar) {
+        tpt_stac [_:4 F#4:2 A4:2 _:2 F#4:2  D4:2 _:2]
+        tpt_stac.vel(0.72 -> 0.86)
+        sax_alto [_:4 D4:2 F#4:2 _:2 D4:2  A3:2 _:2]
+        sax_alto.vel(0.68 -> 0.82)
+    }
+    at(6bars, dur: 1bar) {
+        tpt_stac [_:4 E4:2 G4:2 _:2 Bb4:2  G4:2 _:2]
+        tpt_stac.vel(0.72 -> 0.86)
+        sax_alto [_:4 C4:2 E4:2 _:2 G4:2  E4:2 _:2]
+        sax_alto.vel(0.68 -> 0.82)
+    }
+    at(0bars, dur: 3bars) {
+        lead_vox [ E4:4 F4:4 F4:3 E4:5
+                 | E4:2 D4:10 E4:2 D4:2
+                 | C4:4 _:12 ]
+            """
+            ra i tsu dat
+            te _ _ _
+            _
+            """
+        shape_vox(lead_vox)
+    }
+    at(3bars, dur: 4bars) {
+        lead_vox [ _:4 A3:4 D4:4 D4:4
+                 | G4:4 G4:4 F4:5 G4:3
+                 | E4:4 E4:4 F4:2 E4:5  C4:1
+                 | C4:4 _:12 ]
+            """
+            Don ki Ho
+            _ te de ma
+            chi a wa se _
+            _
+            """
+        shape_vox(lead_vox)
+    }
+    at(7bars, dur: 1bar) {
+        lead_vox [_:2 A3:3 B3:3 C4:4  C4:4]
+            "Do kan to _"
+        shape_vox(lead_vox)
+    }
+}
+
+#verse_1b 7bars {
+    harmony  [ F:1bar Dm:1bar A7:2beats Dm:2beats  Gm:1bar
+             | C7:1bar F:1bar F7:1bar ]
+    lead_vox.gain = 1.5
+    verse_band()
+    last(2bars) {
+        tpt_stac.follow(harmony, [ _         _ _ _  _         _ _ _  <5 8 10> ~ _ <5 8 10>  ~ _ <8 10 12> ~
+                                 | <8 10 12> ~ _ _  <8 10 12> ~ _ _  _        _ _ _         _ _ _         _ ])
+        tpt_stac.vel(0.76 -> 0.92).humanize(timing: 6ms, vel: 0.12)
+        tbn_stac.follow(harmony, [ _ _ _ _  _ _ _ _  1 ~ _ 1  ~ _ 5 ~
+                                 | 5 ~ _ _  5 ~ _ _  _ _ _ _  _ _ _ _ ])
+        tbn_stac.nudge(6ms).vel(0.74 -> 0.9).humanize(timing: 7ms, vel: 0.12)
+    }
+    lead_vox [ _:1 E4:2 F4:4 E4:2  F4:4 E4:3
+             | E4:3 D4:2 E4:2 _:2  D4:2 D4:1 E4:2 E4:2
+             | D4:2 _:5 D4:3 C4:3  A3:3
+             | A3:2 _:4 A3:3 A3:3  Bb3:2 C4:2
+             | C4:4 B3:3 A3:3 G3:2  F3:4
+             | F3:16
+             | F3:4 _:12 ]
+        """
+        a fu re ru yu
+        _ me o ka i ma sho
+        _ ki bun wa
+        _ ta ka ra sa
+        ga shi da ne _
+        _
+        _
+        """
+    shape_vox(lead_vox)
+    last(1bar) { fill_bar() }
+}
+
+#chorus_1a 8bars {
+    harmony [ Bb:1bar Bbm:1bar F:1bar Dm:1bar
+            | Gm:1bar C:2beats Bb:1beat C:1beat  F:1bar F7:1bar ]
+    lead_vox.gain = 2
+    girls.gain = 0.9
+    chorus_band()
+    at(0bars, dur: 7bars) {
+        lead_vox chorus_vox_a7
+            """
+            Don Don Don
+            Don ki
+            Don ki Ho _ te
+            _ bo ryu
+            u mu man ten
+            ge ki ya su jan gu
+            ru
+            """
+        shape_vox(lead_vox)
+        girls chorus_vox_a7
+            """
+            Don Don Don
+            Don ki
+            Don ki Ho _ te
+            _ bo ryu
+            u mu man ten
+            ge ki ya su jan gu
+            ru
+            """
+        shape_vox(girls)
+    }
+    at(7bars, dur: 1bar) {
+        male_hi  [_:2 D4:3 C#4:2 B3:3  Bb3:5 _:1]
+            "jan gu ru da"
+        male_hi.vel(0.96 -> 1)
+        male_lo  [_:2 D3:3 C#3:2 B2:3  Bb2:5 _:1]
+            "jan gu ru da"
+        male_lo.vel(0.96 -> 1)
+    }
+}
+
+#chorus_1b 8bars {
+    harmony  [ Bb:1bar Bbm:1bar F:1bar Dm:1bar
+             | Gm:1bar C:2beats Bb:1beat C:1beat  Bb:1bar C:1bar ]
+    lead_vox.gain = 1.9
+    girls.gain = 0.9
+    chorus_band()
+    lead_vox chorus_vox_b8
+        """
+        Don Don Don
+        Don ki
+        Don ki Ho _ te
+        _ nan de
+        mo so rot te _
+        ben ri na o mi
+        se _ _
+        Don ki Ho te
+        """
+    shape_vox(lead_vox)
+    girls chorus_vox_b8
+        """
+        Don Don Don
+        Don ki
+        Don ki Ho _ te
+        _ nan de
+        mo so rot te _
+        ben ri na o mi
+        se _ _
+        Don ki Ho te
+        """
+    shape_vox(girls)
+    last(1bar) { fill_bar() }
+}
+
+#interlude_1 9bars {
+    harmony [ F:1bar Dm:1bar Gm:1bar C:1bar
+            | F:1bar Dm:1bar Gm:1bar C:1bar
+            | F:1bar ]
+    lead_vox.gain = 1.4
+    girls.gain = 3.2
+    call_f.gain = 2.2
+    interlude_band()
+    perc_pop()
+    crash ([ X@0.88:1bar _:3bars
+           | X@0.8:1bar  _:4bars ])
+    at(0bars, dur: 1bar) {
+        lead_vox [F4:4 _:12]
+            "te"
+    }
+    at(1bar, dur: 1bar) {
+        whoop_f  [_:4 F5:4 D5:5 _:3]
+            "fu u"
+    }
+    at(0bars, dur: 8bars) {
+        girls chant_f_8bar
+            """
+            Don Don Don Don
+            Don
+            Don Don Don ki
+            Don Don Don Don
+            Don Don
+            Don Don
+            Don Don
+            Don Don Don ki
+            """
+        call_f chant_f_8bar
+            """
+            Don Don Don Don
+            Don
+            Don Don Don ki
+            Don Don Don Don
+            Don Don
+            Don Don
+            Don Don
+            Don Don Don ki
+            """
+        shape_vox(girls)
+        shape_vox(call_f)
+    }
+    last(1bar) {
+        fill_bar()
+        lead_vox [A3:2 A3:2 B3:3 C4:3  C4:2 C4:4]
+            "ha ya i mo no ga"
+    }
+}
+
+#verse_2a 8bars < #verse_1a {
+    at(0bars, dur: 3bars) {
+        lead_vox [ E4:4 F4:4 F4:3 E4:3  E4:2
+                 | E4:2 D4:10 E4:2 D4:2
+                 | C4:4 _:12 ]
+            """
+            chi pa ra da i
+            su _ _ _
+            _
+            """
+        shape_vox(lead_vox)
+    }
+    at(3bars, dur: 4bars) {
+        lead_vox [ _:4 A3:4 D4:4 D4:4
+                 | G4:4 G4:4 F4:5 G4:3
+                 | E4:4 E4:4 F4:2 E4:5  C4:1
+                 | C4:4 _:12 ]
+            """
+            Don ki me
+            gu ri wa ku
+            se ni na ru _
+            _
+            """
+        shape_vox(lead_vox)
+    }
+    at(7bars, dur: 1bar) {
+        lead_vox [_:2 A3:4 C4:4 B3:3  C4:3]
+            "sho _ do _"
+        shape_vox(lead_vox)
+    }
+}
+
+#verse_2b 7bars < #verse_1b {
+    lead_vox [ _:2 E4:3 F4:3 E4:2  F4:4 E4:2
+             | D4:8 D4:4 E4:4
+             | D4:2 E4:2 _:2 D4:3  C4:3 A3:4
+             | A3:2 _:4 A3:3 A3:3  Bb3:2 C4:2
+             | C4:4 B3:3 A3:3 G3:2  F3:4
+             | F3:16
+             | F3:4 _:12 ]
+        """
+        te ki de mo _
+        to ku shi
+        ta ne kon ya wa
+        _ na ni ga a
+        ru no ka na _
+        _
+        _
+        """
+    shape_vox(lead_vox)
+}
+
+#chorus_2a 8bars < #chorus_1a {
+    tamb tamb_16ths
+    tamb.humanize(timing: 7ms, vel: 0.16)
+    at(0bars, dur: 7bars) {
+        lead_vox chorus_vox_2a7
+            """
+            Don Don Don
+            Don ki
+            Don ki Ho _ te
+            _ i tsu
+            de mo man zo ku
+            fu shi gi na jan gu
+            ru
+            """
+        shape_vox(lead_vox)
+        girls chorus_vox_2a7
+            """
+            Don Don Don
+            Don ki
+            Don ki Ho _ te
+            _ i tsu
+            de mo man zo ku
+            fu shi gi na jan gu
+            ru
+            """
+        shape_vox(girls)
+    }
+}
+
+#chorus_2b 8bars < #chorus_1b {
+    hit(
+        tamb,
+        tamb_16ths,
+        7ms,
+        0.16,
+    )
+    lead_vox chorus_vox_b8
+        """
+        Don Don Don
+        Don ki
+        Don ki Ho _ te
+        _ ma yo
+        na ka su gi te
+        mo ta no shi i
+        o mi se
+        Don ki Ho te
+        """
+    shape_vox(lead_vox)
+    girls chorus_vox_b8
+        """
+        Don Don Don
+        Don ki
+        Don ki Ho _ te
+        _ ma yo
+        na ka su gi te
+        mo ta no shi i
+        o mi se
+        Don ki Ho te
+        """
+    shape_vox(girls)
+}
+
+#outro_chant 8bars {
+    harmony [F:1bar Dm:1bar Gm:1bar C:1bar] * 2
+    lead_vox.gain = 1.6
+    girls.gain = 3.2
+    call_f.gain = 2.2
+    interlude_band()
+    hit(
+        tamb,
+        tamb_16ths,
+        7ms,
+        0.14,
+    )
+    crash crash_8bar
+    at(0bars, dur: 1bar) {
+        lead_vox [F4:4 _:12]
+            "te"
+    }
+    at(1bar, dur: 1bar) {
+        whoop_f  [_:4 F5:4 D5:5 _:3]
+            "fu u"
+    }
+    at(3bars, dur: 2bars) {
+        lead_vox [ _:2 A4:3 A4:3 _:3  A4:2 G4:3
+                 | F4:8 _:8 ]
+            """
+            Don ki Ho _
+            te
+            """
+        shape_vox(lead_vox)
+    }
+    girls chant_f_8bar
+        """
+        Don Don Don Don
+        Don
+        Don Don Don ki
+        Don Don Don Don
+        Don Don
+        Don Don
+        Don Don
+        Don Don Don ki
+        """
+    call_f chant_f_8bar
+        """
+        Don Don Don Don
+        Don
+        Don Don Don ki
+        Don Don Don Don
+        Don Don
+        Don Don
+        Don Don
+        Don Don Don ki
+        """
+    shape_vox(girls)
+    shape_vox(call_f)
+    last(1bar) { fill_bar() }
+}
+
+#interlude_2 8bars < #outro_chant {
+    lead_vox.gain = 1.4
+    girls.gain = 3.2
+    male_hi.gain = 1.55
+    call_f.gain = 2.2
+    perc_pop()
+    at(0bars, dur: 1bar) {
+        lead_vox [F4:4 _:12]
+            "te"
+    }
+    at(2bars, dur: 3bars) {
+        lead_vox [ _:13 F4:3
+                 | D4:4 _:2 A3:2 B3:2  D4:2 D4:2 E4:2
+                 | E4:2 _:14 ]
+            """
+            ne
+            _ do ko i ku no
+            _
+            """
+    }
+    at(4bars, dur: 1bar) {
+        male_hi  [_:2 G3:2 A3:2 Bb3:2  A3:2 G3:2 G3:2 _:2]
+            "Don ki Ho te da yo"
+    }
+    at(5bars, dur: 1bar) {
+        lead_vox [_:8 C5:2 B4:3 D5:3]
+            "yap pa ri"
+    }
+}
+
+#bridge_fusion 8bars {
+    harmony [ Eb:1bar  Ab:1bar  E:2beats  B:2beats  B:2beats F#:2beats
+            | G:2beats D:2beats Em:3beats D:1beat   Bb:1bar  C7:1bar   ]
+    kit_fusion()
+    crash crash_8bar
+    fusion_band()
+    at(7bars, dur: 1bar) {
+        tbn_fall [_:8 C3@0.92:6 _:2]
+    }
+    last(1bar) { fill_bar() }
+}
+
+#bridge_talk_break 8bars {
+    harmony [C7:8bars]
+    break_kit()
+    call_f.gain = 1.7
+    call_f ([ _:8 A4:2 C5:2 C5:2  D5:2
+            | C5:4 _:12 ] * 4)
+        """
+        Don ki Ho _
+        te
+        Don ki Ho _
+        te
+        Don ki Ho _
+        te
+        Don ki Ho _
+        te
+        """
+    call_f.vel(0.92 -> 1)
+    last(1bar) {
+        tom_hi tom_hi_fill
+        tom_lo tom_lo_fill
+    }
+}
+
+#bridge_build 8bars {
+    harmony [C7:8bars]
+    break_kit()
+    male_hi.gain = 1.85
+    male_lo.gain = 1.85
+    male_hi (bridge_shout_m.transpose(12))
+        """
+        u
+        ha
+        u
+        ha
+        u
+        ha
+        u ha
+        ha u _ _
+        """
+    male_hi.vel(0.95 -> 1)
+    male_lo bridge_shout_m
+        """
+        u
+        ha
+        u
+        ha
+        u
+        ha
+        u ha
+        ha u _ _
+        """
+    male_lo.vel(0.95 -> 1)
+    at(2bars, dur: 6bars) {
+        snare ((snare_roll * 6).vel(0.42 -> 0.96))
+        snare.humanize(timing: 5ms, vel: 0.12)
+        gtr_funk_groove()
+        gtr_funk.vel(0.45 -> 0.92)
+        strings.follow(harmony, [<8 10 12 15> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~])
+        strings.vel(0.45 -> 0.96)
+        tpt_stac.follow(harmony, [<8 10 12> _ _ _  _ _ _ _  <8 10 12> _ _ _  _ _ _ _])
+        tpt_stac.vel(0.65 -> 0.98)
+        tbn_stac.follow(harmony, [1 _ _ _  _ _ _ _  5 _ _ _  _ _ _ _])
+        tbn_stac.vel(0.65 -> 0.96)
+        sax_alto.follow(harmony, [<5 10> _ _ _  _ _ _ _  <5 10> _ _ _  _ _ _ _])
+        sax_alto.vel(0.65 -> 0.96)
+    }
+    crash ([_:7bars X@0.75:1bar])
+    last(1bar) {
+        tom_hi tom_hi_fill
+        tom_lo tom_lo_fill
+    }
+}
+
+#chorus_3a 8bars < #chorus_1a {
+    lead_vox.gain = 2.05
+    girls.gain = 1
+    hit(
+        tamb,
+        tamb_16ths,
+        7ms,
+        0.16,
+    )
+}
+
+#chorus_3b 8bars < #chorus_1b {
+    lead_vox.gain = 1.95
+    girls.gain = 1
+    hit(
+        tamb,
+        tamb_16ths,
+        7ms,
+        0.16,
+    )
+}
+
+#outro_finale 4bars {
+    harmony [F:1bar Bb:2beats C:2beats F:1bar  F:1bar]
+    at(0bars, dur: 3bars) {
+        jingle_band()
+        piano_lead jingle_tag_3bar
+        piano_lead.vel(0.82 -> 0.96).humanize(timing: 5ms, vel: 0.1)
+        lead_mallet jingle_tag_3bar
+        lead_mallet.vel(0.55 -> 0.72).humanize(timing: 6ms, vel: 0.12)
+    }
+    at(2bars, dur: 1bar) { fill_bar() }
+    at(3bars, dur: 1bar) {
+        kick        [X@0.92:7 X@0.94:5 X@1:4]
+        snare       [X@0.9:7 X@0.92:5 X@0.98:4]
+        crash       [X@0.85:12 X@0.98:4]
+        bass        [F1@0.92:3 _:4 F1@0.92:3 _:2  F1@0.98:4]
+        sub_bass    [F1@0.85:3 _:4 F1@0.85:3 _:2  F1@0.92:4]
+        tpt_stac    [<F4 A4 C5 F5>@0.88:2 _:5 <F4 A4 C5 F5>@0.88:2 _:3  <F4 A4 C5 F5>@0.96:4]
+        fhorn_stac  [<F3 A3 C4>@0.86:2 _:5 <F3 A3 C4>@0.86:2 _:3  <F3 A3 C4>@0.92:4]
+        tbn_stac    [<F2 C3>@0.86:2 _:5 <F2 C3>@0.86:2 _:3  <F2 C3>@0.92:4]
+        sax_alto    [<A3 C4 F4>@0.84:2 _:5 <A3 C4 F4>@0.84:2 _:3  <A3 C4 F4>@0.9:4]
+        syn_brass   [<F3 A3 C4 F4>@0.86:2 _:5 <F3 A3 C4 F4>@0.86:2 _:3  <F3 A3 C4 F4>@0.94:4]
+        piano       [<F3 C4 F4 A4 C5>@0.88:2 _:5 <F3 C4 F4 A4 C5>@0.88:2 _:3  <F3 C4 F4 A4 C5>@0.94:4]
+        gtr_funk    [<F3 C4 F4 A4>@0.84:2 _:5 <F3 C4 F4 A4>@0.84:2 _:3  <F3 C4 F4 A4>@0.9:3 _:1]
+        glock       [_:12 F5@0.84:1 C6@0.78:1 F6@0.72:2]
+    }
+}
+
+song {
+    #intro_fusion
+    #intro_jingle
+    #verse_1a
+    #verse_1b
+    #chorus_1a
+    #chorus_1b
+    #interlude_1
+    #verse_2a
+    #verse_2b
+    #chorus_2a
+    #chorus_2b
+    #interlude_2
+    #bridge_fusion
+    #bridge_talk_break
+    #bridge_build
+    #chorus_3a
+    #chorus_3b
+    #outro_chant
+    #outro_finale
+}

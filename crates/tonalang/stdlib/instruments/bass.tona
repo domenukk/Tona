@@ -1,0 +1,417 @@
+// Basses: sub, acoustic, electric and synth basses.
+//
+// Every bass is mono-compatible and centred (`keyboard_pan: 0`) so the low end stays solid on
+// club systems and phone speakers alike.
+
+/// Deep sine sub-bass: pure low end with subtle 2nd-harmonic warmth so it translates on small speakers.
+preset SubBass = PolySynth(
+    voices: 1,
+    waveform: #sine,
+    waveform_secondary: #saw,
+    osc_mix: 0.2,
+    slop: 0.16,
+    cutoff: 320hz,
+    filter_env_amount: 8,
+    filter_attack: 4ms,
+    filter_decay: 240ms,
+    filter_sustain: 0.35,
+    attack: 4ms,
+    decay: 380ms,
+    sustain: 0.72,
+    release: 90ms,
+    keyboard_pan: 0,
+    gain: 0.95,
+)
+
+/// Acoustic upright bass: woody pluck, warm body and natural decay for jazz, swing and soul.
+preset UprightBass = PolySynth(
+    voices: 4,
+    waveform: #upright,
+    slop: 0.2,
+    timbre: 0.55,
+    cutoff: 12khz,
+    attack: 3ms,
+    decay: 24s,
+    sustain: 0,
+    release: 160ms,
+    keyboard_pan: 0,
+    gain: 1.94,
+)
+    .eq(low_freq: 80hz, low: -3db)
+
+/// Fingered electric bass: round, slightly growly and tight; the everyday band bass.
+preset FingerBass = PolySynth(
+    voices: 4,
+    waveform: #triangle,
+    waveform_secondary: #saw,
+    osc_mix: 0.45,
+    slop: 0.2,
+    cutoff: 1.35khz,
+    filter_env_amount: 20,
+    filter_attack: 3ms,
+    filter_decay: 220ms,
+    filter_sustain: 0.28,
+    filter_decay_curve: -0.6,
+    attack: 4ms,
+    decay: 580ms,
+    sustain: 0.55,
+    release: 110ms,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.45,
+    keyboard_pan: 0,
+    gain: 1.75,
+)
+    .compress(thresh: -18db, ratio: 3.2, makeup: 2db)
+
+/// Picked roundwound electric bass: crisp plectrum transient, articulate plucked-string upper mids and tight fundamental sustain for rock, punk and upbeat pop.
+preset PickedBass = PolySynth(
+    voices: 4,
+    waveform: #guitar,
+    waveform_secondary: #saw,
+    osc_mix: 0.36,
+    slop: 0.22,
+    timbre: 0.64,
+    filter_type: #ladder24,
+    drive: 1.35,
+    cutoff: 1.45khz,
+    res: 0.14,
+    filter_env_amount: 18,
+    filter_attack: 4.5ms,
+    filter_decay: 175ms,
+    filter_sustain: 0.28,
+    filter_decay_curve: -0.6,
+    attack: 4.5ms,
+    decay: 520ms,
+    sustain: 0.56,
+    release: 95ms,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.45,
+    keyboard_pan: 0,
+    gain: 2.82,
+)
+    .eq(
+        low_freq: 72hz,
+        low: 1.4db,
+        peak1_freq: 340hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1.15,
+        peak2_freq: 1.35khz,
+        peak2_gain: 2db,
+        peak2_q: 0.9,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 2.8,
+        attack: 6ms,
+        release: 65ms,
+        makeup: 1.8db,
+    )
+
+/// Squelchy acid mono-synth: single voice, resonant ladder filter with a snappy envelope and slide.
+preset AcidBass = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    slop: 0.28,
+    cutoff: 540hz,
+    res: 0.42,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 26,
+    filter_attack: 3ms,
+    filter_decay: 180ms,
+    filter_sustain: 0.24,
+    filter_decay_curve: -0.65,
+    attack: 3.5ms,
+    decay: 280ms,
+    sustain: 0.58,
+    release: 65ms,
+    glide: 50ms,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.5,
+    keyboard_pan: 0,
+    gain: 0.38,
+)
+    .saturate(0.16)
+
+/// Dual-saw Reese bass for drum & bass and neuro: detuned, phasing and dark while staying mono-safe.
+preset Reese = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.45,
+    osc_detune: 0.16,
+    slop: 0.32,
+    cutoff: 480hz,
+    res: 0.34,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 18,
+    filter_attack: 12ms,
+    filter_decay: 240ms,
+    filter_sustain: 0.22,
+    lfo_rate: 0.28,
+    lfo_depth: 0.12,
+    attack: 5ms,
+    decay: 520ms,
+    sustain: 0.62,
+    release: 110ms,
+    keyboard_pan: 0,
+    gain: 0.46,
+)
+    .saturate(0.16)
+    .chorus(#dimension, mix: 0.12)
+
+/// Analog ladder synth bass: fat saw-plus-pulse through a 24 dB ladder filter with a short filter pluck for funk and synth-pop.
+preset LadderBass = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.38,
+    osc_detune: 0.08,
+    slop: 0.28,
+    cutoff: 520hz,
+    res: 0.32,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 26,
+    filter_attack: 3ms,
+    filter_decay: 220ms,
+    filter_sustain: 0.22,
+    filter_decay_curve: -0.6,
+    attack: 3.5ms,
+    decay: 480ms,
+    sustain: 0.68,
+    release: 90ms,
+    glide: 25ms,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.45,
+    keyboard_pan: 0,
+    gain: 0.36,
+)
+    .saturate(0.16)
+
+/// FM slap / synth bass (80s digital): punchy metallic attack over a solid fundamental.
+preset FmBass = Fm(
+    algo: 0,
+    op1_ratio: 1,
+    op1_level: 0.92,
+    op1_attack: 0.003,
+    op1_decay: 0.55,
+    op1_sustain: 0.48,
+    op1_release: 0.1,
+    op2_ratio: 2,
+    op2_level: 0.58,
+    op2_attack: 0.002,
+    op2_decay: 0.24,
+    op2_sustain: 0.22,
+    op2_release: 0.09,
+    op3_ratio: 4,
+    op3_level: 0.34,
+    op3_attack: 0.001,
+    op3_decay: 0.12,
+    op3_sustain: 0,
+    op3_release: 0.06,
+    fm_depth: 1.15,
+    cutoff: 680hz,
+    spread: 0.1,
+    gain: 1.22,
+)
+    .compress(thresh: -16db, ratio: 3, makeup: 2db)
+
+/// 16th-note analog sequencer ostinato bass: dual saw/pulse through a snappy 24 dB resonant ladder filter with tight envelope punch and subtle saturation.
+preset SequencerOstinatoBass = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.42,
+    osc_detune: 0.06,
+    slop: 0.3,
+    cutoff: 580hz,
+    res: 0.42,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 26,
+    filter_attack: 1ms,
+    filter_decay: 140ms,
+    filter_sustain: 0.18,
+    filter_decay_curve: -0.65,
+    attack: 3ms,
+    decay: 220ms,
+    sustain: 0.42,
+    release: 55ms,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.48,
+    keyboard_pan: 0,
+    gain: 0.56,
+)
+    .saturate(0.16)
+
+/// Riddim parabolic coiled-spring bass: resonant 24 dB ladder saw/pulse synth coupled into a 463 Hz metallic comb resonator and warm saturation for springy quarter-note dubstep/riddim wobbles.
+preset RiddimSpringBass = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.48,
+    osc_detune: 0.08,
+    slop: 0.32,
+    cutoff: 560hz,
+    res: 0.42,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 26,
+    filter_attack: 8ms,
+    filter_decay: 185ms,
+    filter_sustain: 0.24,
+    filter_decay_curve: -0.55,
+    attack: 5ms,
+    decay: 260ms,
+    sustain: 0.58,
+    release: 75ms,
+    glide: 30ms,
+    vel_to_cutoff: 18,
+    vel_to_filter_env: 0.52,
+    keyboard_pan: 0,
+    gain: 0.4,
+)
+    .comb(freq: 463hz, feedback: 0.42, mix: 0.32)
+    .saturate(0.16)
+
+/// Driving 16th-note saw-plus-pulse sequencer bass with a biting 24 dB ladder filter envelope and warm analog drive.
+preset PulseSequencerBass = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.42,
+    osc_detune: 0.06,
+    slop: 0.3,
+    cutoff: 560hz,
+    res: 0.4,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 26,
+    filter_attack: 1.5ms,
+    filter_decay: 140ms,
+    filter_sustain: 0.18,
+    filter_decay_curve: -0.65,
+    attack: 3ms,
+    decay: 220ms,
+    sustain: 0.42,
+    release: 55ms,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.48,
+    keyboard_pan: 0,
+    gain: 0.54,
+)
+    .saturate(0.16)
+
+/// Semi-modular dual-oscillator saw-plus-pulse bass with 24 dB ladder filter punch and analog drive.
+preset ModularPunchBass = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.4,
+    osc_detune: 0.05,
+    slop: 0.32,
+    cutoff: 540hz,
+    res: 0.38,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 26,
+    filter_attack: 2ms,
+    filter_decay: 145ms,
+    filter_sustain: 0.18,
+    filter_decay_curve: -0.65,
+    attack: 3ms,
+    decay: 220ms,
+    sustain: 0.44,
+    release: 55ms,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.48,
+    keyboard_pan: 0,
+    gain: 0.54,
+)
+    .saturate(0.16)
+
+/// Warm muted 16th-note pulse-plus-triangle ostinato bass with gentle ladder bloom.
+preset WarmPulseBass = PolySynth(
+    voices: 1,
+    waveform: #pulse,
+    waveform_secondary: #triangle,
+    osc_mix: 0.38,
+    osc_detune: 0.04,
+    slop: 0.26,
+    cutoff: 480hz,
+    res: 0.34,
+    filter_type: #ladder24,
+    drive: 1.85,
+    filter_env_amount: 24,
+    filter_attack: 2.5ms,
+    filter_decay: 150ms,
+    filter_sustain: 0.18,
+    filter_decay_curve: -0.65,
+    attack: 3.5ms,
+    decay: 230ms,
+    sustain: 0.44,
+    release: 60ms,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.46,
+    keyboard_pan: 0,
+    gain: 1.05,
+)
+    .saturate(0.14)
+
+/// Palm-muted 16th-note analog synth bass with tight 24 dB ladder punch.
+preset PalmMutedBass = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.44,
+    osc_detune: 0.05,
+    slop: 0.28,
+    cutoff: 520hz,
+    res: 0.36,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 25,
+    filter_attack: 2ms,
+    filter_decay: 140ms,
+    filter_sustain: 0.18,
+    filter_decay_curve: -0.65,
+    attack: 3ms,
+    decay: 215ms,
+    sustain: 0.42,
+    release: 55ms,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.48,
+    keyboard_pan: 0,
+    gain: 0.54,
+)
+    .saturate(0.16)
+
+/// Bouncy Deep House bassline: warm triangle-plus-saw with punchy filter envelope and 55 Hz high-pass rumble cut.
+preset DeepHouseBass = PolySynth(
+    voices: 1,
+    waveform: #triangle,
+    waveform_secondary: #saw,
+    osc_mix: 0.42,
+    osc_detune: 0.05,
+    slop: 0.24,
+    cutoff: 540hz,
+    res: 0.28,
+    filter_type: #ladder24,
+    drive: 1.85,
+    filter_env_amount: 22,
+    filter_attack: 4ms,
+    filter_decay: 170ms,
+    filter_sustain: 0.2,
+    filter_decay_curve: -0.6,
+    attack: 4.5ms,
+    decay: 220ms,
+    sustain: 0.46,
+    release: 85ms,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.48,
+    keyboard_pan: 0,
+    gain: 0.74,
+)
+    .hpf(cutoff: 55hz, q: 0.707)

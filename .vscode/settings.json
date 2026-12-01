@@ -1,0 +1,8 @@
+{
+    "workbench.colorCustomizations": {
+        "activityBar.background": "#9CBAB7",
+        "titleBar.activeBackground": "#1c838c",
+        "titleBar.activeForeground": "#131B1A"
+    },
+    "rust-analyzer.checkOnSave": false
+}

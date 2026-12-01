@@ -1,0 +1,815 @@
+// Instrument rack, light master, and routing for Schlager Happy Birthday.
+
+// --- 4. Clean Light Master & Warm Multi-Oscillator Popschlager Instrument Palette ---
+out = MasterBus(
+    preset: #transparent,
+    mono_off: 0,
+    mono_crossover: 125hz,
+    mono_amount: 1,
+    mono_width: 1.48,
+    eq_low_freq: 68hz,
+    eq_low_gain: 0.4db,
+    eq_peak1_freq: 340hz,
+    eq_peak1_gain: -1.8db,
+    eq_peak1_q: 0.95,
+    eq_peak2_freq: 3.8khz,
+    eq_peak2_gain: 1.4db,
+    eq_peak2_q: 0.9,
+    eq_high_freq: 8.5khz,
+    eq_high_gain: 3.2db,
+    comp_thresh: -13.5db,
+    comp_ratio: 1.4,
+    comp_attack: 12ms,
+    comp_release: 85ms,
+    comp_makeup: 1.2db,
+    comp_sc_hpf: 125hz,
+    limiter_ceiling: -1.25db,
+    maximizer_ceiling: -1.25db,
+    maximizer_drive: 0,
+)
+
+kick_body = Drum(
+    #kick,
+    pitch: 0.24,
+    punch: 0.9,
+    decay: 250ms,
+    tone: 0.34,
+    gain: 0.9,
+)
+    .hpf(32hz)
+    .saturate(0.16)
+    .eq(
+        low_freq: 60hz,
+        low: 1.4db,
+        peak1_freq: 135hz,
+        peak1_gain: 1.8db,
+        peak1_q: 0.95,
+        peak2_freq: 310hz,
+        peak2_gain: -3.6db,
+        peak2_q: 1.1,
+        high_freq: 4.2khz,
+        high: 1.4db,
+    )
+    .lpf(6.8khz)
+
+snare = Drum(
+    #snare,
+    snap: 0.62,
+    tone: 195hz,
+    punch: 0.84,
+    decay: 185ms,
+    gain: 0.86,
+)
+    .hpf(150hz)
+    .saturate(0.14)
+    .eq(
+        low_freq: 198hz,
+        low: 2.2db,
+        peak1_freq: 380hz,
+        peak1_gain: -2.6db,
+        peak1_q: 1.1,
+        peak2_freq: 2.1khz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.9,
+        high_freq: 7.4khz,
+        high: 2.8db,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 0.95s,
+        pre_delay: 14ms,
+        damp: 0.38,
+        mix: 0.2,
+        width: 0.95,
+    )
+    .lpf(14.6khz)
+
+clap = Drum(
+    #clap,
+    spread: 0.68,
+    decay: 180ms,
+    tone: 0.54,
+    gain: 0.84,
+)
+    .hpf(230hz)
+    .eq(
+        peak1_freq: 4.2khz,
+        peak1_gain: -1.4db,
+        peak1_q: 1,
+        high_freq: 7.8khz,
+        high: 2.4db,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.1s,
+        pre_delay: 16ms,
+        damp: 0.38,
+        mix: 0.24,
+        width: 1.05,
+    )
+    .lpf(14khz)
+
+rim = Drum(
+    #rim,
+    decay: 52ms,
+    punch: 0.68,
+    gain: 0.74,
+)
+    .hpf(380hz)
+    .reverb(
+        mode: #plate,
+        rt60: 0.7s,
+        damp: 0.44,
+        mix: 0.14,
+        width: 0.8,
+    )
+    .lpf(7.5khz)
+
+hat_c = Drum(
+    #hat_closed,
+    spread: 0.56,
+    brightness: 10.4khz,
+    decay: 42ms,
+    gain: 0.84,
+)
+    .hpf(3.4khz)
+    .eq(
+        peak1_freq: 4.4khz,
+        peak1_gain: -0.8db,
+        peak1_q: 1,
+        high_freq: 9.2khz,
+        high: 3.4db,
+    )
+    .lpf(15.4khz)
+
+hat_o = Drum(
+    #hat_open,
+    spread: 0.62,
+    brightness: 10.2khz,
+    decay: 175ms,
+    gain: 0.82,
+)
+    .hpf(3.2khz)
+    .eq(
+        peak1_freq: 4.3khz,
+        peak1_gain: -0.8db,
+        peak1_q: 1,
+        high_freq: 9.2khz,
+        high: 3db,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 0.75s,
+        damp: 0.4,
+        mix: 0.12,
+        width: 0.95,
+    )
+    .lpf(15.4khz)
+
+shaker = Drum(#shaker, decay: 52ms, gain: 0.78)
+    .hpf(4khz)
+    .eq(high_freq: 9.5khz, high: 2.6db)
+    .lpf(15.2khz)
+
+ride = Drum(
+    #ride,
+    spread: 0.6,
+    brightness: 10.2khz,
+    decay: 380ms,
+    gain: 0.8,
+)
+    .hpf(3khz)
+    .eq(
+        peak1_freq: 4.2khz,
+        peak1_gain: -0.8db,
+        peak1_q: 1,
+        high_freq: 9.2khz,
+        high: 2.8db,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 0.9s,
+        damp: 0.4,
+        mix: 0.16,
+        width: 1,
+    )
+    .lpf(15.2khz)
+
+perc = Drum(
+    #conga,
+    pitch: 220hz,
+    punch: 0.62,
+    tone: 0.46,
+    decay: 115ms,
+    gain: 0.74,
+)
+    .hpf(165hz)
+    .reverb(
+        mode: #plate,
+        rt60: 0.7s,
+        damp: 0.46,
+        mix: 0.12,
+        width: 0.85,
+    )
+    .lpf(6.5khz)
+
+sub_bass = PolySynth(
+    voices: 2,
+    waveform: #sine,
+    waveform_secondary: #triangle,
+    osc_mix: 0.36,
+    cutoff: 215hz,
+    res: 0.08,
+    drive: 0.28,
+    attack: 5ms,
+    decay: 220ms,
+    sustain: 0.68,
+    release: 55ms,
+    keyboard_pan: 0,
+    gain: 0.98,
+)
+    .hpf(32hz)
+    .lpf(185hz)
+    .mono_maker(130hz)
+
+discofox_bass = PolySynth(
+    voices: 4,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.44,
+    unison: 0.18,
+    detune: 0.028,
+    slop: 0.18,
+    timbre: 0.62,
+    filter_type: #ladder24,
+    cutoff: 1.15khz,
+    res: 0.16,
+    filter_env_amount: 16,
+    filter_attack: 3ms,
+    filter_decay: 155ms,
+    filter_sustain: 0.28,
+    filter_release: 55ms,
+    filter_decay_curve: -0.55,
+    attack: 4ms,
+    decay: 210ms,
+    sustain: 0.56,
+    release: 55ms,
+    vel_to_cutoff: 12,
+    vel_to_filter_env: 0.45,
+    keyboard_pan: 0,
+    gain: 1.18,
+)
+    .hpf(58hz)
+    .overdrive(
+        drive: 2,
+        tone: 0.56,
+        mix: 0.34,
+        oversample: 2,
+    )
+    .compress(
+        thresh: -17db,
+        ratio: 2.8,
+        attack: 5ms,
+        release: 60ms,
+        makeup: 1.8db,
+    )
+    .eq(
+        low_freq: 82hz,
+        low: 2.6db,
+        peak1_freq: 145hz,
+        peak1_gain: 4.2db,
+        peak1_q: 0.85,
+        peak2_freq: 350hz,
+        peak2_gain: -3.2db,
+        peak2_q: 1.1,
+        high_freq: 1.7khz,
+        high: 1.2db,
+    )
+    .mono_maker(140hz)
+    .lpf(2.4khz)
+
+pop_piano = PolySynth(
+    voices: 12,
+    waveform: #piano,
+    waveform_secondary: #tine,
+    osc_mix: 0.32,
+    unison: 0.34,
+    detune: 0.048,
+    spread: 0.44,
+    slop: 0.22,
+    timbre: 0.54,
+    cutoff: 6.2khz,
+    res: 0.08,
+    filter_env_amount: 12,
+    filter_attack: 3ms,
+    filter_decay: 360ms,
+    filter_sustain: 0.34,
+    attack: 3.5ms,
+    decay: 1.6s,
+    sustain: 0.24,
+    release: 210ms,
+    vel_to_cutoff: 12,
+    keyboard_pan: 0.2,
+    gain: 0.98,
+)
+    .hpf(195hz)
+    .saturate(0.12)
+    .eq(
+        low_freq: 240hz,
+        low: -1.6db,
+        peak1_freq: 360hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1,
+        peak2_freq: 4.3khz,
+        peak2_gain: 0db,
+        peak2_q: 1,
+        high_freq: 7.2khz,
+        high: 2.6db,
+    )
+    .chorus(
+        mode: #ensemble,
+        rate: 0.36hz,
+        depth: 0.2,
+        mix: 0.2,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.15s,
+        pre_delay: 16ms,
+        damp: 0.36,
+        mix: 0.22,
+        width: 0.92,
+    )
+    .lpf(15.8khz)
+
+tine_keys = PolySynth(
+    voices: 10,
+    waveform: #tine,
+    waveform_secondary: #epiano,
+    osc_mix: 0.34,
+    unison: 0.36,
+    detune: 0.05,
+    spread: 0.44,
+    slop: 0.22,
+    timbre: 0.46,
+    cutoff: 4.6khz,
+    res: 0.08,
+    filter_env_amount: 12,
+    filter_attack: 4ms,
+    filter_decay: 380ms,
+    filter_sustain: 0.36,
+    attack: 4.5ms,
+    decay: 850ms,
+    sustain: 0.38,
+    release: 220ms,
+    vel_to_cutoff: 14,
+    keyboard_pan: 0.18,
+    gain: 1.05,
+)
+    .hpf(205hz)
+    .saturate(0.12)
+    .eq(
+        peak1_freq: 360hz,
+        peak1_gain: -2.6db,
+        peak1_q: 1,
+        peak2_freq: 1.8khz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.9,
+        high_freq: 6.5khz,
+        high: 2db,
+    )
+    .chorus(
+        mode: #dimension,
+        rate: 0.42hz,
+        depth: 0.22,
+        mix: 0.22,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.2s,
+        pre_delay: 16ms,
+        damp: 0.38,
+        mix: 0.22,
+        width: 0.92,
+    )
+    .lpf(15.6khz)
+
+arena_strings = PolySynth(
+    voices: 12,
+    waveform: #strings,
+    waveform_secondary: #pad,
+    osc_mix: 0.44,
+    unison: 0.56,
+    detune: 0.06,
+    spread: 0.44,
+    slop: 0.24,
+    timbre: 0.5,
+    filter_type: #ladder24,
+    cutoff: 4.8khz,
+    res: 0.1,
+    filter_env_amount: 10,
+    filter_attack: 70ms,
+    filter_decay: 680ms,
+    filter_sustain: 0.68,
+    lfo_rate: 0.22hz,
+    lfo_depth: 0.14,
+    attack: 55ms,
+    decay: 760ms,
+    sustain: 0.82,
+    release: 200ms,
+    vibrato_rate: 4.6hz,
+    vibrato_depth: 0.024,
+    vibrato_delay: 280ms,
+    keyboard_pan: 0.22,
+    gain: 1.08,
+)
+    .hpf(215hz)
+    .eq(
+        peak1_freq: 360hz,
+        peak1_gain: -2.8db,
+        peak1_q: 1,
+        peak2_freq: 4.4khz,
+        peak2_gain: 0db,
+        peak2_q: 1,
+        high_freq: 7.5khz,
+        high: 3db,
+    )
+    .chorus(
+        mode: #ensemble,
+        rate: 0.32hz,
+        depth: 0.24,
+        mix: 0.22,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.5s,
+        pre_delay: 22ms,
+        damp: 0.34,
+        mix: 0.26,
+        width: 0.88,
+    )
+    .lpf(16khz)
+
+brass_fanfare = PolySynth(
+    voices: 10,
+    waveform: #horns,
+    waveform_secondary: #brass,
+    osc_mix: 0.42,
+    unison: 0.54,
+    detune: 0.06,
+    spread: 0.44,
+    slop: 0.24,
+    timbre: 0.58,
+    filter_type: #ladder24,
+    cutoff: 5khz,
+    res: 0.14,
+    filter_env_amount: 16,
+    filter_attack: 20ms,
+    filter_decay: 340ms,
+    filter_sustain: 0.58,
+    filter_release: 160ms,
+    filter_decay_curve: -0.5,
+    attack: 16ms,
+    decay: 440ms,
+    sustain: 0.74,
+    release: 150ms,
+    vibrato_rate: 4.8hz,
+    vibrato_depth: 0.026,
+    vibrato_delay: 240ms,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.44,
+    keyboard_pan: 0.2,
+    gain: 1.08,
+)
+    .hpf(205hz)
+    .saturate(0.14)
+    .eq(
+        low_freq: 250hz,
+        low: -1.6db,
+        peak1_freq: 1.6khz,
+        peak1_gain: 2.2db,
+        peak1_q: 0.9,
+        peak2_freq: 4.3khz,
+        peak2_gain: 0db,
+        peak2_q: 1,
+        high_freq: 7.4khz,
+        high: 2.8db,
+    )
+    .chorus(
+        mode: #dimension,
+        rate: 0.4hz,
+        depth: 0.22,
+        mix: 0.2,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.25s,
+        pre_delay: 18ms,
+        damp: 0.35,
+        mix: 0.22,
+        width: 0.88,
+    )
+    .lpf(16khz)
+
+schlager_accordion = PolySynth(
+    voices: 10,
+    waveform: #accordion,
+    waveform_secondary: #triangle,
+    osc_mix: 0.26,
+    unison: 0.44,
+    detune: 0.054,
+    spread: 0.46,
+    slop: 0.22,
+    timbre: 0.5,
+    filter_type: #ladder24,
+    cutoff: 4.4khz,
+    res: 0.1,
+    filter_env_amount: 12,
+    filter_attack: 22ms,
+    filter_decay: 420ms,
+    filter_sustain: 0.64,
+    filter_release: 180ms,
+    lfo_rate: 0.28hz,
+    lfo_depth: 0.1,
+    attack: 18ms,
+    decay: 480ms,
+    sustain: 0.8,
+    release: 170ms,
+    vibrato_rate: 4.8hz,
+    vibrato_depth: 0.03,
+    vibrato_delay: 240ms,
+    glide: 18ms,
+    vel_to_cutoff: 12,
+    keyboard_pan: 0.2,
+    gain: 1.04,
+)
+    .hpf(200hz)
+    .saturate(0.12)
+    .eq(
+        peak1_freq: 360hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1,
+        peak2_freq: 4.2khz,
+        peak2_gain: -0.4db,
+        peak2_q: 1,
+        high_freq: 7khz,
+        high: 2.4db,
+    )
+    .chorus(
+        mode: #ensemble,
+        rate: 0.46hz,
+        depth: 0.24,
+        mix: 0.24,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.2s,
+        pre_delay: 16ms,
+        damp: 0.36,
+        mix: 0.22,
+        width: 0.92,
+    )
+    .lpf(15.6khz)
+
+// Warm Multi-Oscillator Layered Supersaw-Horn Lead (tamed 3.5-5.5 kHz + #plate reverb + 3/16 echo!)
+singing_lead = PolySynth(
+    voices: 8,
+    waveform: #supersaw,
+    waveform_secondary: #horns,
+    osc_mix: 0.46,
+    unison: 0.64,
+    detune: 0.06,
+    spread: 0.48,
+    slop: 0.24,
+    timbre: 0.58,
+    filter_type: #ladder24,
+    cutoff: 5.2khz,
+    res: 0.14,
+    filter_env_amount: 14,
+    filter_attack: 16ms,
+    filter_decay: 360ms,
+    filter_sustain: 0.66,
+    filter_release: 180ms,
+    filter_decay_curve: -0.5,
+    lfo_rate: 0.26hz,
+    lfo_depth: 0.12,
+    attack: 14ms,
+    decay: 420ms,
+    sustain: 0.82,
+    release: 170ms,
+    vibrato_rate: 4.9hz,
+    vibrato_depth: 0.028,
+    vibrato_delay: 240ms,
+    glide: 22ms,
+    drive: 0.18,
+    vel_to_cutoff: 12,
+    vel_to_filter_env: 0.42,
+    keyboard_pan: 0.12,
+    gain: 1.04,
+)
+    .hpf(215hz)
+    .saturate(0.12)
+    .eq(
+        peak1_freq: 1.6khz,
+        peak1_gain: 2.2db,
+        peak1_q: 0.9,
+        peak2_freq: 4.6khz,
+        peak2_gain: 0.6db,
+        peak2_q: 0.95,
+        high_freq: 7.6khz,
+        high: 3.4db,
+    )
+    .chorus(
+        mode: #dimension,
+        rate: 0.42hz,
+        depth: 0.24,
+        mix: 0.24,
+    )
+    .ping_pong(time: 3/16, feedback: 0.22, mix: 0.15)
+    .reverb(
+        mode: #plate,
+        rt60: 1.35s,
+        pre_delay: 20ms,
+        damp: 0.34,
+        mix: 0.24,
+        width: 0.96,
+    )
+    .lpf(16.2khz)
+
+festive_bells = Fm(
+    voices: 6,
+    algo: 6,
+    op1_ratio: 1,
+    op1_level: 0.78,
+    op1_attack: 3ms,
+    op1_decay: 920ms,
+    op1_sustain: 0,
+    op1_release: 280ms,
+    op2_ratio: 2,
+    op2_level: 0.28,
+    op2_attack: 2ms,
+    op2_decay: 420ms,
+    op2_sustain: 0,
+    op2_release: 180ms,
+    op3_ratio: 4,
+    op3_level: 0.22,
+    op3_attack: 2ms,
+    op3_decay: 220ms,
+    op3_sustain: 0,
+    op3_release: 120ms,
+    cutoff: 6.4khz,
+    gain: 0.56,
+)
+    .hpf(480hz)
+    .eq(
+        peak1_freq: 4.2khz,
+        peak1_gain: -0.4db,
+        peak1_q: 1,
+        high_freq: 8khz,
+        high: 2.4db,
+    )
+    .chorus(
+        mode: #dimension,
+        rate: 0.48hz,
+        depth: 0.2,
+        mix: 0.2,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.3s,
+        pre_delay: 18ms,
+        damp: 0.36,
+        mix: 0.24,
+        width: 0.95,
+    )
+    .lpf(16.4khz)
+
+// Warm Ensemble-Blended Happy Birthday Vocal & Lush Singalong Choir
+lead_vox = Voice(
+    voice: #echo,
+    model: #flm,
+    vibrato: 0.06,
+    gain: 0.92,
+)
+    .hpf(145hz)
+    .de_ess(thresh: -22db, ratio: 4.5)
+    .eq(
+        low_freq: 220hz,
+        low: 1.4db,
+        peak1_freq: 370hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1,
+        peak2_freq: 1.65khz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.9,
+        high_freq: 6.5khz,
+        high: 2db,
+    )
+    .compress(
+        thresh: -18.5db,
+        ratio: 2.3,
+        attack: 6ms,
+        release: 72ms,
+        makeup: 3.2db,
+    )
+    .chorus(
+        mode: #ensemble,
+        rate: 0.36hz,
+        depth: 0.2,
+        mix: 0.22,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.35s,
+        pre_delay: 22ms,
+        damp: 0.36,
+        mix: 0.24,
+        width: 0.95,
+    )
+    .lpf(15.6khz)
+
+festive_choir = PolySynth(
+    voices: 10,
+    waveform: #choir,
+    waveform_secondary: #strings,
+    osc_mix: 0.42,
+    unison: 0.5,
+    detune: 0.056,
+    spread: 0.48,
+    slop: 0.24,
+    timbre: 0.48,
+    filter_type: #ladder24,
+    cutoff: 4.2khz,
+    res: 0.08,
+    filter_env_amount: 10,
+    filter_attack: 75ms,
+    filter_decay: 680ms,
+    filter_sustain: 0.68,
+    attack: 60ms,
+    decay: 760ms,
+    sustain: 0.82,
+    release: 210ms,
+    vibrato_rate: 4.6hz,
+    vibrato_depth: 0.025,
+    vibrato_delay: 280ms,
+    keyboard_pan: 0.2,
+    gain: 1.08,
+)
+    .hpf(225hz)
+    .formant(vowel: #a, res: 0.32)
+    .eq(
+        peak1_freq: 370hz,
+        peak1_gain: -2.6db,
+        peak1_q: 1,
+        peak2_freq: 4.2khz,
+        peak2_gain: -0.4db,
+        peak2_q: 1,
+        high_freq: 7.4khz,
+        high: 2.4db,
+    )
+    .chorus(
+        mode: #ensemble,
+        rate: 0.3hz,
+        depth: 0.22,
+        mix: 0.22,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.55s,
+        pre_delay: 24ms,
+        damp: 0.36,
+        mix: 0.28,
+        width: 0.94,
+    )
+    .lpf(15.8khz)
+
+kick_body.duck(
+    sub_bass,
+    discofox_bass,
+    amount: 0.38,
+    release: 72ms,
+)
+kick_body.duck(
+    pop_piano,
+    tine_keys,
+    arena_strings,
+    festive_choir,
+    amount: 0.22,
+    release: 80ms,
+)
+kick_body.duck(
+    singing_lead,
+    brass_fanfare,
+    schlager_accordion,
+    amount: 0.06,
+    release: 60ms,
+)
+lead_vox.duck(
+    pop_piano,
+    tine_keys,
+    arena_strings,
+    festive_choir,
+    amount: 0.18,
+    release: 90ms,
+)
+lead_vox.duck(schlager_accordion, amount: 0.14, release: 80ms)

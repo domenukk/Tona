@@ -1,0 +1,488 @@
+// kits/genres.tona: genre production kits. `kit: #name` declares a drum kit,
+// instruments and send buses in one line; every symbol alias resolves to the same kit.
+
+/// Lo-fi hip-hop / boom-bap: soft vintage sampler drums, a warm sub, mellow triangle keys/lead.
+kit lofi = {
+    kit {
+        kick  (punch: 0.88, decay: 450ms)
+        snare (snap: 0.82, decay: 260ms)
+        hat_c (brightness: 8khz, decay: 75ms)
+        hat_o (decay: 300ms)
+    }
+    sub   = Sine(cutoff: 140hz)
+    keys  = Triangle(voices: 4, cutoff: 1.8khz)
+    pad   = Sine(voices: 4, cutoff: 1.2khz)
+    lead  = Triangle(voices: 2, cutoff: 2.2khz)
+    space = Bus(keys, pad).reverb(mix: 0.28)
+}
+
+alias #lofi = #lofi_hiphop = #boombap = #chillhop
+
+/// Club Techno: punchy analog club drums, sub-bass, resonant acid line, reverb space and distortion.
+kit techno = {
+    kit {
+        kick   (punch: 0.98, decay: 420ms)
+        snare  (snap: 0.92, decay: 240ms)
+        clap   (decay: 180ms)
+        hats   #hat_closed (brightness: 11khz, decay: 50ms)
+        hats_o #hat_open (decay: 350ms)
+        perc   (decay: 120ms)
+    }
+    sub   = Sine(cutoff: 160hz, gain: 0.95)
+    bass  = Saw(cutoff: 2.4khz, res: 0.88)
+    acid  = Saw(cutoff: 2.6khz, res: 0.92)
+    lead  = Saw(voices: 4, cutoff: 3.6khz, res: 0.65)
+    pad   = Saw(voices: 6, cutoff: 1.2khz)
+    pluck = Triangle(voices: 4, cutoff: 4.5khz, decay: 250ms)
+    space = Bus(snare, pad).reverb(room: 0.88, mix: 0.35)
+    echo = Bus(
+        hats_o,
+        perc,
+        lead,
+        pluck,
+    )
+        .delay(time: 3/16, feedback: 0.48, mix: 0.28)
+    dist = Bus(acid).distortion(drive: 0.55, mix: 0.6)
+}
+
+alias #techno = #club_techno = #warehouse = #peak_time
+
+/// Sub Trap: booming sub-bass kick, snappy snare, fast rolling hats.
+kit trap = {
+    kit {
+        kick   (punch: 0.95, decay: 350ms)
+        snare  (snap: 0.96, decay: 280ms)
+        clap   (decay: 200ms)
+        hats   #hat_closed (brightness: 12.5khz, decay: 40ms)
+        hats_o #hat_open (decay: 250ms)
+    }
+    sub   = Sine(cutoff: 180hz, decay: 850ms)
+    lead  = Triangle(voices: 4, cutoff: 3.2khz)
+    pad   = Sine(voices: 4, cutoff: 1.6khz)
+    pluck = Triangle(voices: 4, cutoff: 5khz)
+    space = Bus(snare, pad).reverb(room: 0.75, mix: 0.25)
+    echo  = Bus(hats_o, lead, pluck).delay(time: 1/8, feedback: 0.4, mix: 0.22)
+    dist  = Bus(sub).distortion(drive: 0.4, mix: 0.45)
+}
+
+alias #trap = #sub_trap = #hiphop_trap
+
+/// Drum & Bass / Jungle: fast punch drums, reese bass, atmospheric pads and echo.
+kit dnb = {
+    kit {
+        kick   (punch: 0.98, decay: 300ms)
+        snare  (snap: 0.98, decay: 200ms)
+        hats   #hat_closed (brightness: 12khz, decay: 45ms)
+        hats_o #hat_open (decay: 220ms)
+    }
+    sub   = Sine(cutoff: 140hz)
+    reese = Saw(voices: 2, cutoff: 1.8khz, res: 0.65)
+    lead  = Saw(voices: 4, cutoff: 3.4khz)
+    pad   = Saw(voices: 6, cutoff: 1.3khz)
+    space = Bus(snare, pad).reverb(room: 0.85, mix: 0.3)
+    echo  = Bus(hats_o, lead).delay(time: 1/8, feedback: 0.42, mix: 0.25)
+    dist  = Bus(reese).distortion(drive: 0.5, mix: 0.5)
+}
+
+alias #dnb = #jungle = #drum_and_bass
+
+/// House / Deep House: warm club drum voicings, choked hats, shaker, rim, low-passed house bass, offbeat chord synth and airy pad.
+kit house = {
+    kit {
+        kick   #kick (pitch: 0.48, punch: 0.34, decay: 260ms)
+        snare  (snap: 0.88, decay: 230ms)
+        clap   #clap (spread: 0.55, decay: 200ms, pan: -0.05)
+        hats   #hat_closed (brightness: 9.8khz, decay: 34ms, choke: 1, pan: -0.18)
+        hats_o #hat_open (brightness: 9.4khz, decay: 195ms, choke: 1.22)
+        hat_c  #hat_closed (brightness: 9.8khz, decay: 34ms, choke: 1, pan: -0.18)
+        hat_o  #hat_open (brightness: 9.4khz, decay: 195ms, choke: 1.22)
+        shaker #shaker (decay: 70ms, pan: 0.2)
+        rim    #rim (decay: 72ms, pan: -0.18)
+    }
+    sub = PolySynth(
+        voices: 1,
+        waveform: #sine,
+        waveform_secondary: #triangle,
+        osc_mix: 0.38,
+        cutoff: 230hz,
+        res: 0,
+        keyboard_pan: 0,
+        attack: 6ms,
+        decay: 220ms,
+        sustain: 0.84,
+        release: 85ms,
+        vel_to_amp: 0.85,
+        gain: 0.6,
+    )
+    bass = PolySynth(
+        voices: 2,
+        waveform: #triangle,
+        waveform_secondary: #saw,
+        osc_mix: 0.42,
+        cutoff: 580hz,
+        res: 0.12,
+        filter_type: #ladder24,
+        filter_env_amount: 14,
+        filter_attack: 5ms,
+        filter_decay: 185ms,
+        filter_sustain: 0.26,
+        filter_release: 95ms,
+        attack: 5ms,
+        decay: 220ms,
+        sustain: 0.48,
+        release: 105ms,
+        vel_to_amp: 0.82,
+        vel_to_filter_env: 0.5,
+        keyboard_pan: 0,
+        gain: 0.54,
+    )
+    keys = PolySynth(
+        voices: 8,
+        waveform: #saw,
+        waveform_secondary: #triangle,
+        osc_mix: 0.48,
+        unison: 0.34,
+        osc_detune: 0.05,
+        spread: 0.62,
+        timbre: 0.34,
+        keyboard_pan: 0.2,
+        cutoff: 980hz,
+        res: 0.06,
+        filter_env_amount: 12,
+        filter_attack: 16ms,
+        filter_decay: 280ms,
+        filter_sustain: 0.38,
+        filter_release: 220ms,
+        attack: 14ms,
+        decay: 320ms,
+        sustain: 0.42,
+        release: 230ms,
+        decay_keytrack: 0.4,
+        vel_to_amp: 0.8,
+        vel_to_filter_env: 0.36,
+        gain: 0.65,
+    )
+    chords = PolySynth(
+        voices: 8,
+        waveform: #saw,
+        waveform_secondary: #triangle,
+        osc_mix: 0.48,
+        unison: 0.34,
+        osc_detune: 0.05,
+        spread: 0.62,
+        timbre: 0.34,
+        keyboard_pan: 0.2,
+        cutoff: 980hz,
+        res: 0.06,
+        filter_env_amount: 12,
+        filter_attack: 16ms,
+        filter_decay: 280ms,
+        filter_sustain: 0.38,
+        filter_release: 220ms,
+        attack: 14ms,
+        decay: 320ms,
+        sustain: 0.42,
+        release: 230ms,
+        decay_keytrack: 0.4,
+        vel_to_amp: 0.8,
+        vel_to_filter_env: 0.36,
+        gain: 0.65,
+    )
+    pad = PolySynth(
+        voices: 8,
+        waveform: #pad,
+        waveform_secondary: #triangle,
+        osc_mix: 0.35,
+        osc_detune: 0.04,
+        unison: 0.34,
+        spread: 0.68,
+        timbre: 0.36,
+        cutoff: 1.35khz,
+        res: 0,
+        filter_env_amount: 10,
+        filter_attack: 500ms,
+        filter_decay: 1.4s,
+        filter_sustain: 0.52,
+        filter_release: 550ms,
+        keyboard_pan: 0.24,
+        attack: 420ms,
+        decay: 1.4s,
+        sustain: 0.66,
+        release: 550ms,
+        vel_to_amp: 0.65,
+        gain: 0.75,
+    )
+    space = Bus(
+        snare,
+        keys,
+        chords,
+        pad,
+    )
+        .reverb(room: 0.78, damp: 0.42, mix: 0.28)
+    echo = Bus(hats_o, hat_o).delay(time: 3/16, feedback: 0.4, mix: 0.25)
+}
+
+alias #house = #deep_house
+
+/// Synthwave / Retrowave: 80s gated drums, brass synths, lush chorus pads.
+kit synthwave = {
+    kit {
+        kick  (punch: 0.94, decay: 420ms)
+        snare (snap: 0.94, decay: 320ms)
+        hats  #hat_closed (brightness: 9.5khz, decay: 60ms)
+    }
+    sub   = Sine(cutoff: 160hz)
+    bass  = Saw(cutoff: 1.6khz)
+    brass = Saw(voices: 6, cutoff: 2.6khz, attack: 40ms)
+    lead  = Saw(voices: 4, cutoff: 3.8khz)
+    pad   = Saw(voices: 6, cutoff: 1.4khz)
+    space = Bus(snare, brass, pad).reverb(room: 0.92, mix: 0.38)
+    echo  = Bus(lead).delay(time: 1/4, feedback: 0.45, mix: 0.3)
+}
+
+alias #synthwave = #retrowave
+
+/// Ambient / Cinematic: slow attack pads, delicate plucks, vast reverb space.
+kit ambient = {
+    kit {
+        kick  (punch: 0.65, decay: 500ms)
+        snare (snap: 0.6, decay: 350ms)
+        hats  #hat_closed (brightness: 7.5khz, decay: 80ms)
+        perc  (decay: 200ms)
+    }
+    sub = Sine(cutoff: 120hz)
+    pad = Sine(
+        voices: 6,
+        cutoff: 1.6khz,
+        attack: 400ms,
+        release: 1.2s,
+    )
+    lead = Triangle(
+        voices: 4,
+        cutoff: 2.4khz,
+        attack: 150ms,
+        release: 800ms,
+    )
+    keys = Triangle(
+        voices: 4,
+        cutoff: 1.8khz,
+        attack: 50ms,
+        decay: 600ms,
+    )
+    pluck = Sine(voices: 4, cutoff: 3khz, decay: 400ms)
+    echo  = Bus(lead, pluck).delay(time: 3/8, feedback: 0.6, mix: 0.35)
+    space = Bus(pad, keys, echo).reverb(room: 0.96, mix: 0.45)
+}
+
+alias #ambient = #cinematic
+
+/// Cyber Electro: punchy modern electro beats, distorted bass, searing leads.
+kit cyber_electro = {
+    kit {
+        kick   (punch: 0.96, decay: 380ms)
+        snare  (snap: 0.9, decay: 220ms)
+        clap   (decay: 160ms)
+        hats   #hat_closed (brightness: 10.5khz, decay: 50ms)
+        hats_o #hat_open (decay: 320ms)
+    }
+    sub   = Sine(cutoff: 150hz)
+    bass  = Saw(cutoff: 2.2khz, res: 0.85)
+    lead  = Saw(voices: 4, cutoff: 3.2khz, res: 0.65)
+    pad   = Saw(voices: 6, cutoff: 1.4khz)
+    pluck = Triangle(voices: 4, cutoff: 4.5khz)
+    space = Bus(snare, pad).reverb(room: 0.82, mix: 0.3)
+    echo  = Bus(hats_o, lead, pluck).delay(time: 3/16, feedback: 0.45, mix: 0.28)
+    dist  = Bus(bass).distortion(drive: 0.48, mix: 0.5)
+}
+
+alias #cyber_electro = #cyber = #electro
+
+/// Jazz & Soul: acoustic drums, upright bass, grand piano, tine electric piano, vibes, and sax.
+kit jazz = {
+    kit {
+        kick   (punch: 0.72, decay: 240ms)
+        snare  (snap: 0.68, tone: 0.55, decay: 190ms)
+        hats   #hat_closed (brightness: 7.8khz, decay: 45ms)
+        hats_o #hat_open (decay: 260ms)
+        ride   #ride (brightness: 8.8khz, decay: 650ms)
+        perc   (decay: 110ms)
+    }
+    sub = Sine(cutoff: 120hz)
+    upright = PolySynth(
+        waveform: #upright,
+        cutoff: 240hz,
+        attack: 15ms,
+        decay: 450ms,
+        sustain: 0.1,
+        release: 150ms,
+        gain: 0.45,
+    )
+    bass = PolySynth(
+        waveform: #upright,
+        cutoff: 260hz,
+        attack: 15ms,
+        decay: 450ms,
+        sustain: 0.1,
+        release: 150ms,
+    )
+    piano = PolySynth(
+        voices: 6,
+        waveform: #piano,
+        cutoff: 1.6khz,
+        attack: 6ms,
+        decay: 600ms,
+        sustain: 0.15,
+        release: 200ms,
+        gain: 0.35,
+    )
+    keys = PolySynth(
+        voices: 6,
+        waveform: #tine,
+        cutoff: 1.8khz,
+        attack: 8ms,
+        decay: 650ms,
+        sustain: 0.15,
+        release: 250ms,
+        gain: 0.32,
+    )
+    guitar = PolySynth(
+        voices: 4,
+        waveform: #guitar,
+        cutoff: 1.4khz,
+        attack: 10ms,
+        decay: 350ms,
+        sustain: 0.1,
+        release: 150ms,
+        gain: 0.3,
+    )
+    vibes = PolySynth(
+        voices: 4,
+        waveform: #vibes,
+        cutoff: 1.8khz,
+        attack: 4ms,
+        decay: 700ms,
+        sustain: 0.1,
+        release: 250ms,
+        gain: 0.28,
+    )
+    horns = PolySynth(
+        voices: 4,
+        waveform: #horns,
+        cutoff: 1.2khz,
+        attack: 30ms,
+        decay: 350ms,
+        sustain: 0.2,
+        release: 200ms,
+        gain: 0.25,
+    )
+    sax = PolySynth(
+        voices: 2,
+        waveform: #sax,
+        cutoff: 1.1khz,
+        attack: 35ms,
+        decay: 400ms,
+        sustain: 0.25,
+        release: 200ms,
+        gain: 0.25,
+    )
+    echo  = Bus(vibes, sax).delay(time: 1/4, feedback: 0.3, mix: 0.18)
+    space = Bus(piano, keys, echo).reverb(room: 0.68, mix: 0.24)
+}
+
+alias #jazz = #soul = #blues = #bebop
+
+/// Classical & Orchestral: strings, brass, orchestral percussion, and grand piano.
+kit orchestral = {
+    kit {
+        kick  (punch: 0.6, decay: 600ms)
+        snare (snap: 0.55, decay: 400ms)
+        perc  (decay: 300ms)
+    }
+    strings = PolySynth(
+        voices: 8,
+        waveform: #strings,
+        cutoff: 1.6khz,
+        attack: 180ms,
+        decay: 800ms,
+        sustain: 0.5,
+        release: 400ms,
+        gain: 0.3,
+    )
+    brass = PolySynth(
+        voices: 6,
+        waveform: #brass,
+        cutoff: 1.8khz,
+        attack: 80ms,
+        decay: 600ms,
+        sustain: 0.4,
+        release: 300ms,
+        gain: 0.28,
+    )
+    piano = PolySynth(
+        voices: 6,
+        waveform: #piano,
+        cutoff: 2.2khz,
+        attack: 6ms,
+        decay: 800ms,
+        sustain: 0.2,
+        release: 350ms,
+        gain: 0.35,
+    )
+    pad = PolySynth(
+        voices: 6,
+        waveform: #strings,
+        cutoff: 1.2khz,
+        attack: 250ms,
+        release: 800ms,
+        gain: 0.25,
+    )
+    space = Bus(
+        strings,
+        brass,
+        piano,
+        pad,
+    )
+        .reverb(room: 0.94, mix: 0.42)
+    echo = Bus().delay(time: 3/8, feedback: 0.45, mix: 0.25)
+}
+
+alias #orchestral = #classical = #symphonic = #cinematic_orchestra
+
+/// Rock / Indie: punchy acoustic kit, electric bass, overdriven rhythm and lead guitars.
+kit rock = {
+    kit {
+        kick   (punch: 0.92, decay: 320ms)
+        snare  (snap: 0.9, tone: 0.6, decay: 220ms)
+        hats   #hat_closed (brightness: 8.5khz, decay: 50ms)
+        hats_o #hat_open (decay: 300ms)
+        ride   #ride (brightness: 9.2khz, decay: 550ms)
+    }
+    bass   = Saw(cutoff: 1.8khz, res: 0.45)
+    guitar = Saw(voices: 4, cutoff: 2.8khz)
+    lead   = Saw(voices: 2, cutoff: 3.5khz)
+    dist   = Bus(guitar, lead).distortion(drive: 0.65, mix: 0.7)
+    echo   = Bus(dist).delay(time: 3/16, feedback: 0.38, mix: 0.24)
+    space  = Bus(snare, echo).reverb(room: 0.72, mix: 0.25)
+}
+
+alias #rock = #indie = #punk = #alternative
+
+/// Pop / Modern Commercial: pristine 4x4 drums, sidechain sub, bright pluck and vocal-range synth lead.
+kit pop = {
+    kit {
+        kick   (punch: 0.96, decay: 380ms)
+        snare  (snap: 0.94, decay: 240ms)
+        clap   (decay: 180ms)
+        hats   #hat_closed (brightness: 11khz, decay: 45ms)
+        hats_o #hat_open (decay: 280ms)
+    }
+    sub   = Sine(cutoff: 150hz)
+    bass  = Saw(cutoff: 2khz)
+    pluck = Triangle(voices: 4, cutoff: 4.8khz, decay: 260ms)
+    lead  = Saw(voices: 4, cutoff: 3.8khz)
+    pad   = Saw(voices: 6, cutoff: 1.6khz)
+    space = Bus(snare, pad).reverb(room: 0.8, mix: 0.28)
+    echo  = Bus(pluck, lead).delay(time: 3/16, feedback: 0.42, mix: 0.26)
+}
+
+alias #pop = #dance_pop = #commercial_pop

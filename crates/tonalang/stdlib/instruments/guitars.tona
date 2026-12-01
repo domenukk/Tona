@@ -1,0 +1,339 @@
+// Electric guitars: clean rhythm, mid-gain crunch, rock power chords, funk mutes and singing leads.
+//
+// Each preset pairs plucked string harmonics (`#guitar`) with amp-style saturation and a cabinet
+// high-cut around 4.2-5.5 kHz so chords sit naturally in a band mix without harsh digital fizz.
+
+/// Crisp single-coil clean electric guitar: snappy pick transient, woody string ring, studio compression, dimension chorus and light room air for pop, funk and indie comping.
+preset CleanElectricGuitar = PolySynth(
+    voices: 8,
+    waveform: #guitar,
+    waveform_secondary: #saw,
+    osc_mix: 0.34,
+    slop: 0.18,
+    timbre: 0.58,
+    cutoff: 4.4khz,
+    filter_env_amount: 8,
+    filter_attack: 2ms,
+    filter_decay: 260ms,
+    filter_sustain: 0.28,
+    filter_release: 180ms,
+    filter_decay_curve: -0.6,
+    attack: 2.5ms,
+    decay: 950ms,
+    sustain: 0.28,
+    release: 190ms,
+    vel_to_cutoff: 12,
+    vel_to_filter_env: 0.4,
+    keyboard_pan: 0.25,
+    gain: 2.3,
+)
+    .hpf(135hz)
+    .eq(
+        low_freq: 220hz,
+        low: -1.5db,
+        peak1_freq: 420hz,
+        peak1_gain: -2db,
+        peak1_q: 1.1,
+        peak2_freq: 2.1khz,
+        peak2_gain: 2.8db,
+        peak2_q: 0.9,
+        high_freq: 5khz,
+        high: 1.2db,
+    )
+    .compress(
+        thresh: -17.5db,
+        ratio: 2.8,
+        attack: 2ms,
+        release: 65ms,
+        makeup: 3.6db,
+    )
+    .chorus(#dimension, mix: 0.16)
+    .reverb(
+        #plate,
+        decay: 1.1s,
+        damp: 0.48,
+        er_level: 0.28,
+        mix: 0.12,
+    )
+
+/// Mid-gain tube crunch rhythm guitar: articulate pick bite, warm overdriven midrange bark and a 4.6 kHz speaker cabinet roll-off for pop-rock and J-pop band arrangements.
+preset CrunchRhythmGuitar = PolySynth(
+    voices: 8,
+    waveform: #guitar,
+    waveform_secondary: #saw,
+    osc_mix: 0.34,
+    unison: 0.16,
+    detune: 0.014,
+    slop: 0.24,
+    timbre: 0.64,
+    cutoff: 3.8khz,
+    res: 0.14,
+    filter_env_amount: 14,
+    filter_attack: 2ms,
+    filter_decay: 240ms,
+    filter_sustain: 0.38,
+    filter_release: 140ms,
+    filter_decay_curve: -0.55,
+    attack: 2.5ms,
+    decay: 680ms,
+    sustain: 0.34,
+    release: 130ms,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.45,
+    keyboard_pan: 0.2,
+    gain: 3.15,
+)
+    .hpf(140hz)
+    .overdrive(
+        drive: 3.8,
+        tone: 0.58,
+        mix: 0.65,
+        oversample: 1,
+    )
+    .eq(
+        low_freq: 210hz,
+        low: -2db,
+        peak1_freq: 380hz,
+        peak1_gain: -2.5db,
+        peak1_q: 1.1,
+        peak2_freq: 1.65khz,
+        peak2_gain: 3.2db,
+        peak2_q: 0.85,
+        high_freq: 4.5khz,
+        high: -3db,
+    )
+    .compress(
+        thresh: -17db,
+        ratio: 2.5,
+        attack: 6ms,
+        release: 60ms,
+        makeup: 3.4db,
+    )
+    .lpf(4.6khz)
+    .reverb(
+        #hall,
+        decay: 1s,
+        damp: 0.5,
+        er_level: 0.28,
+        mix: 0.1,
+    )
+
+/// Driving rock power-chord electric guitar: tight low-mid punch, saturated humbucker grind and a focused 4.3 kHz cabinet filter built for 8th-note riffs and chorus walls.
+preset PowerChordGuitar = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #guitar,
+    osc_mix: 0.46,
+    unison: 0.2,
+    detune: 0.016,
+    slop: 0.28,
+    timbre: 0.68,
+    cutoff: 3.4khz,
+    res: 0.16,
+    filter_env_amount: 12,
+    filter_attack: 2ms,
+    filter_decay: 210ms,
+    filter_sustain: 0.44,
+    filter_release: 110ms,
+    attack: 2.5ms,
+    decay: 540ms,
+    sustain: 0.48,
+    release: 105ms,
+    vel_to_amp: 0.9,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.45,
+    keyboard_pan: 0.18,
+    gain: 1.4,
+)
+    .hpf(125hz)
+    .overdrive(
+        drive: 3.8,
+        tone: 0.54,
+        mix: 0.6,
+        oversample: 1,
+    )
+    .eq(
+        low_freq: 185hz,
+        low: 1.2db,
+        peak1_freq: 360hz,
+        peak1_gain: -3db,
+        peak1_q: 1.15,
+        peak2_freq: 1.5khz,
+        peak2_gain: 3.4db,
+        peak2_q: 0.85,
+        high_freq: 4.2khz,
+        high: -4db,
+    )
+    .compress(
+        thresh: -15db,
+        ratio: 2.4,
+        attack: 6ms,
+        release: 55ms,
+        makeup: 4.4db,
+    )
+    .lpf(4.3khz)
+    .reverb(
+        #hall,
+        decay: 0.95s,
+        damp: 0.52,
+        er_level: 0.3,
+        mix: 0.09,
+    )
+
+/// Percussive muted 16th-note funk/pop guitar: short damped string chuck with crisp pick snap, zero sustain and fast optical leveling for rhythmic skanks.
+preset MutedFunkGuitar = PolySynth(
+    voices: 8,
+    waveform: #guitar,
+    waveform_secondary: #pluck,
+    osc_mix: 0.38,
+    slop: 0.22,
+    timbre: 0.62,
+    cutoff: 3.6khz,
+    res: 0.16,
+    filter_env_amount: 18,
+    filter_attack: 1.5ms,
+    filter_decay: 95ms,
+    filter_sustain: 0,
+    filter_release: 60ms,
+    filter_decay_curve: -0.65,
+    attack: 2ms,
+    decay: 135ms,
+    sustain: 0,
+    release: 65ms,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.5,
+    keyboard_pan: 0.22,
+    gain: 3.75,
+)
+    .hpf(165hz)
+    .saturate(0.18)
+    .eq(
+        low_freq: 250hz,
+        low: -2db,
+        peak1_freq: 460hz,
+        peak1_gain: -2db,
+        peak1_q: 1.1,
+        peak2_freq: 2.2khz,
+        peak2_gain: 3db,
+        peak2_q: 0.9,
+        high_freq: 5khz,
+        high: 0.8db,
+    )
+    .compress(
+        thresh: -17.5db,
+        ratio: 2.8,
+        attack: 3ms,
+        release: 48ms,
+        makeup: 3.4db,
+    )
+    .lpf(5.4khz)
+    .reverb(
+        #plate,
+        decay: 0.9s,
+        damp: 0.52,
+        er_level: 0.3,
+        mix: 0.08,
+    )
+
+/// Singing overdriven pop-rock lead guitar: warm tube sustain, vocal midrange focus, delayed finger vibrato and subtle studio plate ambience for hooks and melody doubles.
+preset PopLeadGuitar = PolySynth(
+    voices: 4,
+    waveform: #guitar,
+    waveform_secondary: #saw,
+    osc_mix: 0.38,
+    slop: 0.26,
+    timbre: 0.62,
+    cutoff: 3.9khz,
+    res: 0.16,
+    filter_env_amount: 14,
+    filter_attack: 4ms,
+    filter_decay: 320ms,
+    filter_sustain: 0.56,
+    filter_release: 160ms,
+    attack: 3.5ms,
+    decay: 520ms,
+    sustain: 0.72,
+    release: 140ms,
+    vibrato_rate: 5.2,
+    vibrato_depth: 0.08,
+    vibrato_delay: 240ms,
+    glide: 16ms,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.45,
+    keyboard_pan: 0,
+    gain: 2.28,
+)
+    .hpf(180hz)
+    .overdrive(
+        drive: 4.6,
+        tone: 0.58,
+        mix: 0.7,
+        oversample: 1,
+    )
+    .eq(
+        low_freq: 260hz,
+        low: -1.5db,
+        peak1_freq: 440hz,
+        peak1_gain: -1.8db,
+        peak1_q: 1,
+        peak2_freq: 1.55khz,
+        peak2_gain: 3.2db,
+        peak2_q: 0.85,
+        high_freq: 4.8khz,
+        high: -3db,
+    )
+    .compress(
+        thresh: -17.5db,
+        ratio: 2.6,
+        attack: 5ms,
+        release: 65ms,
+        makeup: 4.2db,
+    )
+    .lpf(4.8khz)
+    .reverb(
+        #plate,
+        decay: 1.4s,
+        damp: 0.46,
+        er_level: 0.26,
+        mix: 0.14,
+    )
+
+/// Warm hollow-body archtop jazz guitar: polyphonic digital-waveguide flatwound strings with mellow thumb damping, deep carved-maple body resonance, gentle optical compression and studio plate space.
+preset ArchtopJazzGuitar = Waveguide(
+    damp: 0.56,
+    feedback: 0.995,
+    stiffness: 0.035,
+    pick_pos: 0.26,
+    exciter: 0.7,
+    body_size: 0.72,
+    tone: 0.64,
+    gain: 3.45,
+)
+    .hpf(115hz)
+    .eq(
+        low_freq: 210hz,
+        low: 1.2db,
+        peak1_freq: 360hz,
+        peak1_gain: -1.6db,
+        peak1_q: 1.1,
+        peak2_freq: 1.6khz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.9,
+        high_freq: 4.5khz,
+        high: -1.8db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 2.4,
+        attack: 6ms,
+        release: 70ms,
+        makeup: 1.4db,
+    )
+    .chorus(#dimension, mix: 0.12)
+    .reverb(
+        #plate,
+        decay: 1.3s,
+        damp: 0.48,
+        er_level: 0.26,
+        mix: 0.15,
+    )

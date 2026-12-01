@@ -1,0 +1,15 @@
+# Android Gradle, native CMake, wrapper binaries, & signing artifacts
+/build/
+/app/build/
+/.gradle/
+**/.gradle/
+**/.cxx/
+local.properties
+key.properties
+*.keystore
+*.jks
+/gradlew
+/gradlew.bat
+/gradle/wrapper/gradle-wrapper.jar
+*.apk
+*.aab

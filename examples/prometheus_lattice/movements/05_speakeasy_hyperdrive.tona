@@ -1,0 +1,197 @@
+// Movement V: Speakeasy Hyperdrive — French Touch Nu-Disco & Electro-Funk House, 124 BPM
+// Act III (The Brass & Chrome Crucible) — Sidechained disco-house, slap funk bass & synth brass:
+//   1. #mvt05_cotton_club_pompe        (20 bars @ 124 BPM) — Nu-disco pluck groove & unison lead
+//   2. #mvt05_caravan_krupa_drop       (20 bars @ 124 BPM, morph: 4bars) — French-electro bass & brass drop
+//   3. #mvt05_lone_digger_brass_battle (20 bars @ 124 BPM, morph: 4bars) — Synth-brass & supersaw anthem
+//   4. #mvt05_morph_to_french_touch    (20 bars @ 125 BPM, morph: 4bars) — Moroder F#m7 arpeggio bridge
+
+use "../lib/leitmotifs.tona"
+use "../lib/westlake_console.tona"
+
+bpm: 124
+root: D2
+scale: #dorian
+swing: 0
+
+mvt05_house_kick_4x4  = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+mvt05_kick_drop_break = [X _ X _  X X _ _  _ _ _ _  _ _ _ _]
+mvt05_swing_sub_pulse = [
+                         D1@0.94 _ _ _  C1@0.88 _ _ _  B1@0.9 _ _ _  Bb1@0.92 _ A1@0.86 _
+                        | D1@0.94 _ _ A1@0.78  G1@0.88 _ _ G1@0.76  F1@0.88 _ G1@0.84 _  A1@0.92 _ C#2@0.86 _
+                         ]
+mvt05_backbeat_snare = [
+                        _ _ _ _  X _ _ _  _ _ _ _  X _ _ o
+                       | _ _ _ _  X _ _ o  _ o _ _  X _ o x
+                        ]
+mvt05_snare_fill    = [x _ x _  x X x X  X X X X  _ _ _ _]
+mvt05_backbeat_clap = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+mvt05_ride_swing    = [x _ _ o  _ _ x _  x _ _ o  _ _ x _]
+mvt05_hat_c_swing   = [x _ o _  x _ o _  x _ o _  x _ o _]
+mvt05_shaker_261014 = [_ o _ _  _ x _ _  _ o _ _  _ x _ _]
+mvt05_hat_o_offbeat = [_ _ x _  _ _ x _  _ _ x _  _ _ x _]
+
+mvt05_django_la_pompe = [
+                         D3@0.76 A3@0.92 D4@0.8 A3@0.88  C3@0.74 G3@0.9 C4@0.78 G3@0.86
+                         B2@0.74 F3@0.88 B3@0.76 F3@0.86  Bb2@0.76 F3@0.92 A3@0.84 E3@0.88
+                         ]
+
+mvt05_krupa_toms_32 = [
+                       D3@0.9 _ D3@0.76 A2@0.7  D3@0.86 _ A2@0.72 D3@0.82  F3@0.86 _ G3@0.88 G#3@0.9  A3@0.94 _ D3@0.8 _
+                      | _ _ _ _  _ _ _ _  _ _ _ _  D3@0.86 _ A2@0.76 D3@0.92
+                       ]
+
+mvt05_electro_funk_trade_32 = [
+                               D2@0.92 _ D3@0.82 _  C2@0.86 _ C3@0.78 _  B1@0.86 _ B2@0.78 _  Bb1@0.9 _ A1@0.86 _
+                              | D2@0.96 _ D3@0.88 C3@0.76  D2@0.7 _ F2@0.82 G2@0.86  G#2@0.92 A2@0.96 _ C2@0.74  B1@0.84 Bb1@0.88 A1@0.92 C#2@0.8
+                               ]
+
+mvt05_grit_electro_trade_32 = [
+                               D4@0.86 ~ F4@0.8 G4@0.84  A4@0.9 ~ ~ G4@0.8  F4@0.82 ~ D4@0.78 ~  _ _ _ _
+                              | D4@0.92 ~ D5@0.88 C5@0.8  A4@0.86 ~ F4@0.82 G4@0.86  G#4@0.9 A4@0.96 ~ G4@0.8  F4@0.84 E4@0.8 D4@0.88 _
+                               ]
+
+mvt05_caravan_sax_32 = [
+                        A4@0.84 ~ Bb4@0.9 ~  F#4@0.78 ~ G4@0.86 ~  E4@0.74 ~ F4@0.8 G4@0.86  G#4@0.88 A4@0.94 ~ _
+                       | D4@0.78 F4@0.72 G4@0.82 G#4@0.88  A4@0.92 ~ C5@0.88 Bb4@0.82  A4@0.84 G#4@0.78 G4@0.74 F4@0.7  D4@0.86 ~ ~ _
+                        ]
+
+mvt05_morph_sub_32 = [
+                      D1@0.92 _ _ D1@0.78  C1@0.88 _ _ C1@0.74  B1@0.88 _ _ B1@0.74  Bb1@0.9 _ A1@0.84 _
+                     | F#1@0.94 _ _ F#1@0.8  D1@0.9 _ _ D1@0.76  B1@0.88 _ _ B1@0.74  C#2@0.92 _ C#2@0.84 _
+                      ]
+
+mvt05_morph_funk_32 = [
+                       D2@0.94 _ D3@0.86 C3@0.74  D2@0.68 _ F2@0.8 G2@0.84  G#2@0.9 A2@0.94 _ C2@0.72  B1@0.8 Bb1@0.88 A1@0.9 C2@0.74
+                      | F#1@0.96 _ F#2@0.86 E2@0.74  F#1@0.68 _ A1@0.8 B1@0.84  C2@0.9 C#2@0.94 _ E2@0.72  D2@0.8 C#2@0.88 B1@0.9 A1@0.74
+                       ]
+
+#mvt05_cotton_club_pompe 20bars, bpm: 124 {
+    master_ride.gain 0.96 -> 1 over 20bars
+    piano_filter.cutoff 3.6khz -> 6khz over 20bars #exp
+    funk_bass_filter.cutoff 1.5khz -> 2.8khz over 20bars #exp
+    brass_filter.cutoff 3.2khz -> 5.8khz over 20bars #exp
+
+    kick_sub mvt05_swing_sub_pulse, vol: 0.88, swing: 0.08
+    kick_body mvt05_house_kick_4x4, vol: 0.94, swing: 0.08
+    snare mvt05_backbeat_snare, vol: 0.74, swing: 0.08
+    clap mvt05_backbeat_clap, vol: 0.68, swing: 0.08
+    hat_c mvt05_hat_c_swing, vol: 0.52, swing: 0.08
+    hat_o mvt05_hat_o_offbeat, vol: 0.58, swing: 0.08
+
+    sub_bass motif_beta_swing_walk, vol: 0.88, swing: 0.08
+    funk_bass (q_funk_bass_d.gate(gates_funk_tight_16)), vol: 0.86, swing: 0.08
+
+    stride_piano prog_beta_swing_d, vol: 0.84, swing: 0.08
+    acoustic_guitar (mvt05_django_la_pompe.gate(gates_staccato_plucks_16)), vol: 0.82, swing: 0.08
+    solo_sax alpha_call_swing_d16, vol: 0.9, swing: 0.08
+
+    at(4bars) {
+        shaker mvt05_shaker_261014, vol: 0.44, swing: 0.08
+        rhodes prog_beta_swing_d, vol: 0.8
+    }
+    at(10bars) {
+        ride mvt05_ride_swing, vol: 0.48, swing: 0.08
+        staccato_strings (q_horn_answer_dm.gate(gates_staccato_plucks_16)), vol: 0.78, swing: 0.08
+        westlake_horns (q_horn_answer_dm.gate(gates_funk_tight_16)), vol: 0.8, swing: 0.08
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        kick_body mvt05_kick_drop_break, vol: 0.94
+        snare_roll mvt05_snare_fill, vol: 0.78
+    }
+}
+
+#mvt05_caravan_krupa_drop 20bars, bpm: 124, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 1 -> 1 over 20bars
+    funk_bass_filter.cutoff 1.6khz -> 3khz over 10bars -> 1.8khz over 10bars #exp
+    lead_filter.cutoff 3.2khz -> 6khz over 20bars #exp
+    brass_filter.cutoff 3.4khz -> 5.8khz over 20bars #exp
+
+    kick_sub mvt05_swing_sub_pulse, vol: 0.9, swing: 0.08
+    kick_body mvt05_house_kick_4x4, vol: 0.96, swing: 0.08
+    snare mvt05_backbeat_snare, vol: 0.78, swing: 0.08
+    clap mvt05_backbeat_clap, vol: 0.7, swing: 0.08
+    hat_c mvt05_hat_c_swing, vol: 0.54, swing: 0.08
+    hat_o mvt05_hat_o_offbeat, vol: 0.6, swing: 0.08
+
+    sub_bass q_funk_bass_d, vol: 0.9, swing: 0.08
+    funk_bass (mvt05_electro_funk_trade_32.gate(gates_funk_tight_16)), vol: 0.88, swing: 0.08
+    fm_bass (q_funk_bass_d.gate(gates_funk_tight_16)), vol: 0.82, swing: 0.08
+
+    cs80_brass (nod_ellington_caravan + mvt05_caravan_sax_32), vol: 0.92, swing: 0.08
+    wurli_keys prog_beta_swing_d, vol: 0.82, swing: 0.08
+    warm_pad prog_beta_swing_d, vol: 0.74
+
+    at(4bars) {
+        tom_lo (mvt05_krupa_toms_32.gate(gates_staccato_plucks_16)), vol: 0.58, swing: 0.08
+        funk_clavinet (prog_beta_swing_d/2), vol: 0.78, swing: 0.08
+    }
+    at(10bars) {
+        ride mvt05_ride_swing, vol: 0.5, swing: 0.08
+        grit_lead mvt05_grit_electro_trade_32, vol: 0.86, swing: 0.08
+        westlake_horns (q_horn_answer_dm.gate(gates_funk_tight_16)), vol: 0.8, swing: 0.08
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        kick_body mvt05_kick_drop_break, vol: 0.96
+        tom_hi (nod_goodman_sing_toms.gate(gates_staccato_plucks_16)), vol: 0.68, swing: 0.08
+        snare_roll mvt05_snare_fill, vol: 0.8
+    }
+}
+
+#mvt05_lone_digger_brass_battle 20bars, bpm: 124, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 1 -> 1 over 20bars
+    funk_bass_filter.cutoff 1.8khz -> 3khz over 20bars #exp
+    lead_filter.cutoff 3.6khz -> 6.2khz over 20bars #exp
+    brass_filter.cutoff 3.6khz -> 6khz over 20bars #exp
+
+    kick_sub mvt05_swing_sub_pulse, vol: 0.92, swing: 0.08
+    kick_body mvt05_house_kick_4x4, vol: 0.96, swing: 0.08
+    snare mvt05_backbeat_snare, vol: 0.8, swing: 0.08
+    clap mvt05_backbeat_clap, vol: 0.72, swing: 0.08
+    ride mvt05_ride_swing, vol: 0.5, swing: 0.08
+    hat_c mvt05_hat_c_swing, vol: 0.54, swing: 0.08
+    hat_o mvt05_hat_o_offbeat, vol: 0.62, swing: 0.08
+
+    sub_bass q_funk_bass_d, vol: 0.92, swing: 0.08
+    funk_bass (q_funk_bass_d.gate(gates_funk_tight_16)), vol: 0.88, swing: 0.08
+
+    supersaw_lead alpha_call_swing_d16, vol: 0.9, swing: 0.08
+    westlake_horns (q_horn_tutti_fanfare.gate(gates_funk_tight_16)), vol: 0.82, swing: 0.08
+    rhodes prog_beta_swing_d, vol: 0.82, swing: 0.08
+
+    at(8bars) {
+        solo_sax (mvt05_caravan_sax_32 + alpha_call_swing_d16), vol: 0.9, swing: 0.08
+        staccato_strings (q_horn_tutti_fanfare.gate(gates_staccato_plucks_16)), vol: 0.78, swing: 0.08
+        symphonic_strings prog_beta_swing_d, vol: 0.76
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        kick_body mvt05_kick_drop_break, vol: 0.96
+        snare_roll mvt05_snare_fill, vol: 0.82
+    }
+}
+
+#mvt05_morph_to_french_touch 20bars, bpm: 125, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 1 -> 0.97 over 20bars
+    acid_filter.cutoff 1.4khz -> 3khz over 20bars #exp
+    rhodes_filter.cutoff 3.6khz -> 5.8khz over 20bars #exp
+    lead_filter.cutoff 3.4khz -> 5.8khz over 20bars #exp
+
+    kick_sub mvt05_morph_sub_32, vol: 0.88, swing: 0.05
+    kick_body mvt05_house_kick_4x4, vol: 0.92, swing: 0.05
+    snare mvt05_backbeat_snare, vol: 0.74, swing: 0.05
+    clap mvt05_backbeat_clap, vol: 0.66, swing: 0.05
+    hat_c mvt05_hat_c_swing, vol: 0.5, swing: 0.05
+    hat_o mvt05_hat_o_offbeat, vol: 0.58, swing: 0.05
+
+    sub_bass mvt05_morph_funk_32, vol: 0.88, swing: 0.05
+    funk_bass (mvt05_morph_funk_32.gate(gates_funk_tight_16)), vol: 0.86, swing: 0.05
+
+    funk_clavinet (prog_beta_french_fs/2), vol: 0.82, swing: 0.05
+    wurli_keys prog_beta_french_fs, vol: 0.82
+    cs80_brass alpha_call_funk_fs16, vol: 0.92, swing: 0.05
+
+    at(8bars) {
+        berlin_pluck (nod_moroder_chase_arp.gate(gates_staccato_plucks_16)), vol: 0.82, vel: vels_crescendo_16
+        acid_303 (nod_moroder_chase_arp.gate(gates_staccato_plucks_16)), vol: 0.8, vel: vels_crescendo_16
+        westlake_horns (q_horn_answer_fsm.gate(gates_funk_tight_16)), vol: 0.78, swing: 0.05
+    }
+}

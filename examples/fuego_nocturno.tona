@@ -1,0 +1,1144 @@
+// Fuego Nocturno — Reggaeton x Afro-Cuban Mambo x Spanish Guitar, 105 BPM, G Minor / Phrygian Dominant
+// 64 Bars (2m 26.3s) | Warm Havana Plate Room, 3-3-2 Dembow Pocket, Syncopated Tumbao Bass,
+// Cuban Tine-Piano Montuno, Expressive Multi-Voice Mambo Horn Lead, Spanish Nylon Guitar
+// Counter-Lines, Lush String-Ensemble Pad & Wordless Coro Swells.
+
+bpm: 105
+root: G2
+scale: #phrygian_dominant
+swing: 0.07
+seed: 105
+
+harmony [ Gm:1bar Ebmaj7:1bar F:1bar  Cm7:1bar
+        | Ab:1bar D7:1bar     Gm:1bar D7:1bar  ] * 8
+
+// --- 1. Clean 3-3-2 Reggaeton Dembow & Interlocking Afro-Cuban Percussion (Zero Clutter) ---
+kick_intro_heartbeat = [x@0.68 _ _ _  _ _ _ _  x@0.62 _ _ _  _ _ _ _]
+kick_pulse           = [X@0.84 _ _ _  X@0.8 _ _ _  X@0.82 _ _ _  X@0.78 _ _ _]
+
+kick_dembow = [ X@0.96 _ _ _  X@0.9 _ _ _  X@0.94 _ _      _  X@0.9  _ _      _
+              | X@0.96 _ _ _  X@0.9 _ _ _  X@0.94 _ _      _  X@0.9  _ x@0.72 _
+              | X@0.96 _ _ _  X@0.9 _ _ _  X@0.94 _ _      _  X@0.9  _ _      _
+              | X@0.96 _ _ _  X@0.9 _ _ _  X@0.94 _ x@0.76 _  X@0.92 _ _      _ ]
+
+kick_build = [ X@0.82 _      _      _      X@0.82 _      _      _       X@0.84 _ _      _  X@0.84 _ _     _
+             | X@0.86 _      x@0.74 _      X@0.86 _      x@0.74 _       X@0.88 _ x@0.78 _  X@0.9  _ x@0.8 _
+             | X@0.9  x@0.78 X@0.88 x@0.8  X@0.92 x@0.82 X@0.9  x@0.84  X@0.94 _ _      _  _      _ _     _ ]
+
+// Signature 3-3-2 Tresillo Dembow Snare with clean Bar-4 Timbale Turnaround (zero 32nd chatter):
+snare_dembow = [ _ _ _ X@0.92  _ _ X@0.96 _  _ _ _      X@0.9  _      _ X@0.94 _
+               | _ _ _ X@0.92  _ _ X@0.96 _  _ _ _      X@0.9  _      _ X@0.94 _
+               | _ _ _ X@0.92  _ _ X@0.96 _  _ _ _      X@0.9  _      _ X@0.94 _
+               | _ _ _ X@0.92  _ _ X@0.96 _  _ _ x@0.78 _      X@0.94 _ x@0.82 X@0.96 ]
+
+snare_body_dembow = [ _ _ _ G3@0.82  _ _ G3@0.86 _  _ _ _       G3@0.8  _       _ G3@0.84 _
+                    | _ _ _ G3@0.82  _ _ G3@0.86 _  _ _ _       G3@0.8  _       _ G3@0.84 _
+                    | _ _ _ G3@0.82  _ _ G3@0.86 _  _ _ _       G3@0.8  _       _ G3@0.84 _
+                    | _ _ _ G3@0.82  _ _ G3@0.86 _  _ _ G3@0.72 _       G3@0.84 _ G3@0.76 G3@0.86 ]
+
+snare_build_roll = [ o@0.48 _     o@0.52 _       x@0.56 _      x@0.6  _       x@0.64 _ x@0.68 _  x@0.72 _ x@0.76 _
+                   | x@0.68 x@0.7 x@0.72 x@0.74  x@0.76 x@0.78 X@0.82 X@0.86  X@0.9  _ _      _  _      _ _      _ ]
+
+clap_tresillo = [_ _ _ X@0.82  _ _ X@0.9 _  _ _ _ X@0.82  _ _ X@0.9 _]
+
+// Clean 3-2 Son Clave, Crisp 8th Shaker, Interlocking Conga Tumbao, Bongo & Mambo Campana:
+rim_clave = [ X@0.86 _ _      X@0.8  _      _ X@0.88 _  _      _ X@0.82 _      X@0.86 _ _      _
+            | _      _ X@0.82 _      X@0.86 _ _      _  X@0.86 _ _      X@0.8  _      _ X@0.88 _ ]
+
+hat_shaker  = [X@0.76 _ x@0.62 _  X@0.74 _ x@0.64 _  X@0.76 _ x@0.62 _  X@0.74 _ x@0.66 _]
+hat_open_up = [_ _ x@0.68 _  _ _ x@0.66 _  _ _ x@0.7 _  _ _ x@0.68 _]
+
+conga_tumbao = [ _ _ o@0.62 X@0.84  _ _ X@0.9 _  _ _ o@0.64 X@0.86  _      X@0.9 _      _
+               | _ _ o@0.64 X@0.84  _ _ X@0.9 _  _ _ o@0.66 X@0.86  X@0.88 _     X@0.92 _ ]
+
+bongo_martillo = [ x@0.68 _ o@0.48 _  x@0.66 _ X@0.82 _  x@0.68 _ o@0.5  _  X@0.84 _ x@0.64 _
+                 | x@0.68 _ o@0.48 _  x@0.66 _ X@0.82 _  x@0.7  _ X@0.82 _  X@0.86 _ x@0.68 _ ]
+
+cowbell_campana = [X@0.8 _ _ _  X@0.76 _ x@0.58 _  X@0.8 _ _ _  X@0.76 _ x@0.6 _]
+
+riser_sweep = [ G4@0.62:1bar
+              | G4@0.84:2beats _:2beats ]
+
+// --- 2. Consonant Syncopated Tumbao Basslines (100% Locked to Every Bar's Chord!) ---
+sub_tumbao = [ G1@0.95  ~ ~ _  _ _ D1@0.88  ~  ~       _ G1@0.92  ~  _       D1@0.82  _ _
+             | Eb1@0.95 ~ ~ _  _ _ Bb1@0.88 ~  ~       _ Eb1@0.92 ~  _       Bb1@0.82 _ _
+             | F1@0.95  ~ ~ _  _ _ C1@0.88  ~  ~       _ F1@0.92  ~  _       C1@0.82  _ _
+             | C1@0.95  ~ ~ _  _ _ G1@0.88  ~  ~       _ C2@0.9   ~  _       G1@0.82  _ _
+             | Ab1@0.95 ~ ~ _  _ _ Eb1@0.88 ~  ~       _ Ab1@0.92 ~  _       Eb1@0.82 _ _
+             | D1@0.96  ~ ~ _  _ _ A1@0.9   ~  ~       _ D2@0.92  ~  _       A1@0.84  _ _
+             | G1@0.96  ~ ~ _  _ _ D1@0.88  ~  ~       _ G1@0.92  ~  _       Bb1@0.84 _ _
+             | D1@0.96  ~ ~ _  _ _ A1@0.9   ~  D2@0.94 ~ A1@0.88  _  D1@0.96 ~        _ _ ]
+
+bass_guajeo = [ G2@0.92  ~ ~        _  _      D2@0.76  G2@0.86  ~  _ Bb2@0.84 _        D2@0.78   G2@0.86  ~ _ _
+              | Eb2@0.92 ~ ~        _  _      Bb1@0.76 Eb2@0.86 ~  _ G2@0.84  _        Bb1@0.78  Eb2@0.86 ~ _ _
+              | F2@0.92  ~ ~        _  _      C2@0.76  F2@0.86  ~  _ A2@0.84  _        C2@0.78   F2@0.86  ~ _ _
+              | C2@0.92  ~ ~        _  _      G2@0.76  C3@0.86  ~  _ Eb2@0.84 _        G2@0.78   C2@0.86  ~ _ _
+              | Ab2@0.92 ~ ~        _  _      Eb2@0.78 Ab2@0.86 ~  _ C3@0.84  _        Eb2@0.78  Ab2@0.86 ~ _ _
+              | D2@0.94  ~ ~        _  _      A2@0.8   F#2@0.86 ~  _ D2@0.86  F#2@0.82 A2@0.88   ~        _ _ _
+              | G2@0.94  ~ ~        _  _      D2@0.78  Bb2@0.88 ~  _ G2@0.84  _        D2@0.8    G2@0.88  ~ _ _
+              | D2@0.94  ~ F#2@0.84 _  A2@0.9 _        D3@0.94  ~  _ C3@0.86  A2@0.88  F#2@0.86  D2@0.94  ~ _ _ ]
+
+// --- 3. Warm Legato Cuban Montuno Keys, Ensemble Pad Voicings & Mambo Brass Section ---
+// Clash-free open triad/7th voicings across Gm | Ebmaj7 | F | Cm7 | Ab | D7 | Gm | D7:
+v_gm  = <Bb3 D4 G4>
+v_gm2 = <D4 G4 Bb4>
+v_eb  = <G3 Bb3 Eb4>
+v_eb2 = <Bb3 Eb4 G4>
+v_f   = <A3 C4 F4>
+v_f2  = <C4 F4 A4>
+v_cm  = <G3 C4 Eb4>
+v_cm2 = <C4 Eb4 G4>
+v_ab  = <Ab3 C4 Eb4>
+v_ab2 = <C4 Eb4 Ab4>
+v_d7  = <A3 C4 F#4>
+v_d7b = <C4 F#4 A4>
+
+montuno_keys = [ v_gm@0.84 ~ ~ v_gm2@0.72  ~ v_gm@0.8  ~         ~          _ v_gm2@0.76 ~         v_gm@0.82  ~          ~ _ _
+               | v_eb@0.82 ~ _ v_eb2@0.72  ~ ~         v_eb@0.8  ~          _ v_eb2@0.76 ~         v_eb@0.78  ~          ~ _ _
+               | v_f@0.84  ~ ~ v_f2@0.74   ~ v_f@0.8   ~         ~          _ v_f2@0.76  ~         v_f@0.82   ~          ~ _ _
+               | v_cm@0.82 ~ _ v_cm2@0.74  ~ ~         v_cm@0.8  ~          _ v_cm2@0.76 ~         v_cm@0.78  ~          ~ _ _
+               | v_ab@0.86 ~ ~ v_ab2@0.76  ~ v_ab@0.82 ~         ~          _ v_ab2@0.78 ~         v_ab@0.84  ~          ~ _ _
+               | v_d7@0.86 ~ _ v_d7b@0.78  ~ ~         v_d7@0.84 ~          _ v_d7b@0.8  ~         v_d7@0.84  ~          ~ _ _
+               | v_gm@0.86 ~ ~ v_gm2@0.76  ~ v_gm@0.82 ~         ~          _ v_gm2@0.78 ~         v_gm@0.84  ~          ~ _ _
+               | v_d7@0.88 ~ _ v_d7b@0.82  ~ v_d7@0.86 ~         v_d7b@0.9  ~ ~          v_d7@0.84 ~          v_d7b@0.92 ~ _ _ ]
+
+pad_voicings = [ <G3 D4 Bb4>@0.82:1bar
+               | <Eb3 Bb3 G4>@0.78:1bar
+               | <F3 C4 A4>@0.8:1bar
+               | <C3 G3 Eb4>@0.76:1bar
+               | <Ab3 Eb4 C5>@0.82:1bar
+               | <D3 A3 F#4>@0.86:1bar
+               | <G3 D4 Bb4>@0.82:1bar
+               | <D3 A3 F#4>@0.88:1bar  ]
+
+// Conversational Mambo Brass Section (answers into the solo horn's breathing spaces):
+brass_mambo = [ _        _ _ _  _ _ _          _  _        _        v_gm@0.82  ~           v_gm2@0.9  ~         _          _
+              | _        _ _ _  _ _ v_eb2@0.86 ~  ~        _        v_eb@0.82  ~           _          _         _          _
+              | _        _ _ _  _ _ _          _  _        _        v_f@0.82   ~           v_f2@0.9   ~         _          _
+              | _        _ _ _  _ _ v_cm2@0.86 ~  _        v_cm@0.8 _          v_cm2@0.88  ~          _         _          _
+              | _        _ _ _  _ _ _          _  _        _        v_ab@0.84  ~           v_ab2@0.92 ~         _          _
+              | _        _ _ _  _ _ v_d7b@0.88 ~  ~        _        _          _           _          v_d7@0.84 v_d7b@0.92 ~
+              | _        _ _ _  _ _ _          _  _        _        v_gm@0.84  ~           v_gm2@0.92 ~         _          _
+              | v_d7@0.9 ~ ~ _  _ _ v_d7b@0.92 ~  v_d7@0.9 _        v_d7b@0.96 ~           ~          _         _          _ ]
+
+// --- 4. Expressive Spanish Nylon Guitar & Warm Multi-Voice Horn Phrasing (Zero Sour Clashes!) ---
+// Conversational Verse: Solo Horn sings 1-bar calls on odd bars; Nylon Guitar answers on even bars!
+lead_verse_call = [ D4@0.78 _ G4@0.88 Bb4@0.84  D5@0.92 ~ C5@0.82 Bb4@0.86  ~ G4@0.84 ~ ~  _ _ _ _
+                  | _:1bar
+                  | _ F4@0.78 A4@0.84 C5@0.88  F5@0.92 ~ D5@0.82 C5@0.88  ~ A4@0.82 ~ ~  _ _ _ _
+                  | _:1bar
+                  | Ab4@0.86 ~ C5@0.84 Eb5@0.92  ~ ~ C5@0.84 Bb4@0.78  Ab4@0.86 ~ ~ _  _ _ _ _
+                  | _:1bar
+                  | G4@0.86 _ Bb4@0.84 D5@0.92  G5@0.94 ~ D5@0.86 Bb4@0.84  ~ G4@0.84 ~ _  _ _ _ _
+                  | F#4@0.84 _ A4@0.84 C5@0.88  D5@0.92->F#5@0.94 ~ D5@0.88 ~  A4@0.88 ~ ~ _  _ _ _ _ ]
+
+nylon_verse_ans = [ _ _ _        _         _       _       _        _         _        _       D4@0.72  G4@0.78   Bb4@0.84 ~ G4@0.78  _
+                  | _ _ G4@0.8   Bb4@0.84  Eb5@0.9 ~       Bb4@0.82 G4@0.8    Bb4@0.84 ~       G4@0.78  ~         _        _ _        _
+                  | _ _ _        _         _       _       _        _         _        _       F4@0.72  A4@0.78   C5@0.84  ~ A4@0.76  _
+                  | _ _ G4@0.8   C5@0.84   Eb5@0.9 ~       C5@0.82  Bb4@0.78  G4@0.84  ~       Eb4@0.76 ~         _        _ _        _
+                  | _ _ _        _         _       _       _        _         _        _       Eb4@0.74 Ab4@0.8   C5@0.86  ~ Ab4@0.78 _
+                  | _ _ F#4@0.82 A4@0.86   C5@0.9  D5@0.92 C5@0.84  A4@0.82   F#4@0.86 ~       D4@0.78  ~         _        _ _        _
+                  | _ _ _        _         _       _       _        _         _        _       G4@0.76  Bb4@0.82  D5@0.88  ~ Bb4@0.8  _
+                  | _ _ _        _         _       _       _        _         _        C5@0.82 A4@0.8   F#4@0.84  D4@0.88  ~ _        _ ]
+
+// Singing 8-Bar Fuego Drop Horn Hook (expressive lip slurs `->`, lyrical mambo phrasing):
+lead_fuego_drop = [ G4@0.9   ~      D4@0.8   Bb4@0.86  D5@0.94           ~        C5@0.82  Bb4@0.88  G4@0.9   ~ ~        _         _       _        _       _
+                  | _        _      G4@0.82  Bb4@0.88  Eb5@0.94          ~        D5@0.82  Bb4@0.86  Eb5@0.9  ~ Bb4@0.82 ~         _       _        _       _
+                  | C5@0.88  ~      A4@0.8   C5@0.86   F5@0.96           ~        ~        C5@0.84   A4@0.86  ~ F4@0.8   A4@0.84   C5@0.88 ~        _       _
+                  | _        G4@0.8 C5@0.88  D5@0.82   Eb5@0.94          ~        C5@0.86  ~         G4@0.84  ~ _        _         _       Eb4@0.78 G4@0.82 Bb4@0.86
+                  | C5@0.92  ~      Eb5@0.88 ~         Ab5@0.96          ~        Eb5@0.88 C5@0.86   Eb5@0.9  ~ C5@0.84  Ab4@0.82  C5@0.88 ~        _       _
+                  | _        _      A4@0.84  C5@0.88   D5@0.92->F#5@0.96 ~        D5@0.88  C5@0.84   A4@0.88  ~ C5@0.84  D5@0.92   ~       ~        _       _
+                  | G5@0.96  ~      F5@0.84  D5@0.9    ~                 Bb4@0.86 D5@0.92  ~         Bb4@0.86 ~ G4@0.88  ~         ~       _        _       _
+                  | F#5@0.94 ~      ~        _         _                 _        D5@0.9   ~         F#5@0.96 _ A5@0.98  ~         ~       ~        _       _        ]
+
+// Warm Mambo Descarga Climax Horn Line (Octave 4-5 singing register, 100% consonant chord lock):
+lead_climax = [ D5@0.9   _        G5@0.94  ~         Bb5@0.98 ~       G5@0.9   D5@0.88   G5@0.94  ~ D5@0.86           ~         _        _      _       _
+              | _        Bb4@0.84 Eb5@0.9  ~         G5@0.96  ~       ~        Eb5@0.88  Bb4@0.86 ~ G4@0.82           Bb4@0.86  Eb5@0.92 ~      _       _
+              | F5@0.92  ~        A5@0.96  ~         ~        G5@0.86 F5@0.92  C5@0.86   F5@0.9   ~ C5@0.84           A4@0.82   C5@0.88  ~      _       _
+              | _        C5@0.84  Eb5@0.88 ~         G5@0.96  ~       Eb5@0.88 C5@0.84   Eb5@0.9  ~ C5@0.84           _         _        G4@0.8 C5@0.84 Eb5@0.88
+              | Ab5@0.96 ~        Eb5@0.9  C5@0.86   Eb5@0.94 ~       ~        C5@0.86   Ab4@0.84 ~ C5@0.88           Eb5@0.92  ~        ~      _       _
+              | _        _        D5@0.86  F#5@0.92  A5@0.98  ~       F#5@0.92 D5@0.88   F#5@0.94 ~ D5@0.88           C5@0.84   D5@0.92  ~      _       _
+              | Bb5@0.98 ~        G5@0.92  D5@0.88   G5@0.96  ~       D5@0.88  Bb4@0.86  D5@0.9   ~ Bb4@0.86          G4@0.88   ~        ~      _       _
+              | A5@0.96  ~        ~        _         _        _       F#5@0.92 ~         A5@0.96  _ F#5@0.94->A5@0.98 ~         ~        ~      _       _        ]
+
+nylon_drop_counter = [ _ _ _ _  _ _ _ _  _ _ D5@0.78 Bb4@0.74  G4@0.8 ~ D4@0.74 _
+                     | _ _ _ _  _ _ _ _  _ _ Eb5@0.78 Bb4@0.74  G4@0.8 ~ _ _
+                     | _ _ _ _  _ _ _ _  _ _ F5@0.78 C5@0.74  A4@0.8 ~ _ _
+                     | _ _ _ _  _ _ _ _  G4@0.8 C5@0.82 Eb5@0.86 C5@0.8  G4@0.78 ~ _ _
+                     | _ _ _ _  _ _ _ _  _ _ Eb5@0.8 C5@0.76  Ab4@0.8 ~ _ _
+                     | _ _ _ _  _ _ _ _  _ _ F#5@0.8 D5@0.76  A4@0.8 ~ _ _
+                     | _ _ _ _  _ _ _ _  _ _ D5@0.8 Bb4@0.76  G4@0.82 ~ _ _
+                     | _:1bar ]
+
+// Wordless Latin Coro `#aah` Swells on Drop & Climax Harmonies:
+coro_swells = [ <G4 Bb4 D5>@0.8 ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _
+              | _:1bar
+              | <F4 A4 C5>@0.8 ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _
+              | _:1bar
+              | <Ab4 C5 Eb5>@0.84 ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _
+              | <F#4 A4 D5>@0.86 ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _
+              | <G4 Bb4 D5>@0.84 ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _
+              | <F#4 A4 D5>@0.88 ~ ~ _  _ _ <A4 C5 F#5>@0.9 ~  <A4 D5 F#5>@0.92 ~ ~ _  _ _ _ _ ]
+
+// --- 5. Light Studio Master & Warm Multi-Voice Afro-Cuban / Reggaeton Palette ---
+out = MasterBus(
+    preset: #transparent,
+    mono_off: 0,
+    mono_crossover: 125hz,
+    mono_amount: 1,
+    mono_width: 1.28,
+    eq_low_freq: 68hz,
+    eq_low_gain: 0.5db,
+    eq_peak1_freq: 330hz,
+    eq_peak1_gain: -1.8db,
+    eq_peak1_q: 0.95,
+    eq_peak2_freq: 4.2khz,
+    eq_peak2_gain: 1.8db,
+    eq_peak2_q: 0.85,
+    eq_high_freq: 8.5khz,
+    eq_high_gain: 2.8db,
+    comp_thresh: -12.5db,
+    comp_ratio: 1.4,
+    comp_attack: 12ms,
+    comp_release: 80ms,
+    comp_makeup: 1.8db,
+    comp_sc_hpf: 130hz,
+    limiter_ceiling: -1.4db,
+    maximizer_ceiling: -1.4db,
+    maximizer_drive: 0,
+)
+
+havana_plate = Bus()
+    .hpf(230hz)
+    .reverb(
+        mode: #plate,
+        rt60: 1.55s,
+        pre_delay: 20ms,
+        damp: 0.34,
+        width: 1.12,
+        mix: 1,
+    )
+    .lpf(13.5khz)
+
+kick = Drum(
+    #kick,
+    pitch: 0.22,
+    punch: 0.92,
+    tone: 0.36,
+    decay: 250ms,
+    gain: 0.92,
+)
+    .hpf(30hz)
+    .saturate(0.18)
+    .eq(
+        low_freq: 56hz,
+        low: 1.8db,
+        peak1_freq: 260hz,
+        peak1_gain: -3.5db,
+        peak1_q: 1.1,
+        peak2_freq: 2.1khz,
+        peak2_gain: 1.4db,
+        peak2_q: 0.9,
+    )
+    .lpf(6.2khz)
+
+snare = Drum(
+    #snare,
+    pitch: 0.44,
+    snap: 0.64,
+    tone: 0.56,
+    punch: 0.78,
+    decay: 155ms,
+    gain: 0.82,
+)
+    .hpf(160hz)
+    .saturate(0.14)
+    .eq(
+        low_freq: 200hz,
+        low: 1.6db,
+        peak1_freq: 370hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1.1,
+        peak2_freq: 2.75khz,
+        peak2_gain: -1.6db,
+        peak2_q: 1,
+        high_freq: 7khz,
+        high: 2.2db,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.1s,
+        pre_delay: 14ms,
+        damp: 0.36,
+        mix: 0.22,
+        width: 1.02,
+    )
+    .lpf(14.2khz)
+
+snare_body = Synth(
+    osc1_waveform: #triangle,
+    cutoff: 480hz,
+    res: 0.22,
+    attack: 1ms,
+    decay: 75ms,
+    sustain: 0,
+    release: 25ms,
+    spread: 0,
+    gain: 0.52,
+)
+    .hpf(165hz)
+    .lpf(1.2khz)
+
+snare_roll = Drum(
+    #snare,
+    pitch: 0.48,
+    snap: 0.6,
+    tone: 0.54,
+    punch: 0.76,
+    decay: 110ms,
+    gain: 0.74,
+)
+    .hpf(190hz)
+    .reverb(
+        mode: #plate,
+        rt60: 1.05s,
+        pre_delay: 12ms,
+        damp: 0.38,
+        mix: 0.2,
+        width: 0.92,
+    )
+    .lpf(13.2khz)
+
+clap = Drum(
+    #clap,
+    spread: 0.62,
+    tone: 0.54,
+    decay: 165ms,
+    gain: 0.74,
+)
+    .hpf(230hz)
+    .eq(high_freq: 7.2khz, high: 2db)
+    .reverb(
+        mode: #plate,
+        rt60: 1.25s,
+        pre_delay: 15ms,
+        damp: 0.36,
+        mix: 0.24,
+        width: 1.04,
+    )
+    .lpf(13.8khz)
+
+rim = Drum(
+    #rim,
+    pitch: 0.58,
+    decay: 68ms,
+    punch: 0.54,
+    gain: 0.6,
+)
+    .hpf(340hz)
+    .eq(
+        peak1_freq: 2.55khz,
+        peak1_gain: -1.8db,
+        peak1_q: 1.1,
+        high_freq: 5.5khz,
+        high: 1.2db,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.15s,
+        pre_delay: 14ms,
+        damp: 0.38,
+        mix: 0.24,
+        width: 0.98,
+    )
+    .lpf(8.5khz)
+
+hat_c = Drum(
+    #hat_closed,
+    spread: 0.54,
+    decay: 52ms,
+    brightness: 9.8khz,
+    tone: 0.6,
+    gain: 0.8,
+)
+    .hpf(2.8khz)
+    .eq(high_freq: 8khz, high: 2db)
+    .lpf(15.2khz)
+
+hat_o = Drum(
+    #hat_open,
+    spread: 0.58,
+    decay: 185ms,
+    brightness: 9.8khz,
+    tone: 0.58,
+    gain: 0.76,
+)
+    .hpf(2.6khz)
+    .eq(high_freq: 8khz, high: 2db)
+    .lpf(15.2khz)
+
+conga = Drum(
+    #conga_hi,
+    pitch: 0.52,
+    decay: 185ms,
+    snap: 0.54,
+    tone: 0.58,
+    gain: 0.86,
+)
+    .hpf(155hz)
+    .eq(
+        low_freq: 210hz,
+        low: 1.2db,
+        peak1_freq: 360hz,
+        peak1_gain: -2db,
+        peak1_q: 1.1,
+        high_freq: 4.5khz,
+        high: 1.2db,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.2s,
+        pre_delay: 15ms,
+        damp: 0.38,
+        mix: 0.24,
+        width: 1,
+    )
+    .lpf(8khz)
+
+bongo = Drum(
+    #bongo_hi,
+    pitch: 0.6,
+    decay: 125ms,
+    snap: 0.54,
+    tone: 0.58,
+    gain: 0.8,
+)
+    .hpf(210hz)
+    .eq(high_freq: 4.8khz, high: 1.2db)
+    .reverb(
+        mode: #plate,
+        rt60: 1.15s,
+        pre_delay: 14ms,
+        damp: 0.4,
+        mix: 0.22,
+        width: 0.98,
+    )
+    .lpf(8.2khz)
+
+cowbell = Drum(
+    #cowbell,
+    pitch: 0.48,
+    brightness: 5.4khz,
+    decay: 78ms,
+    gain: 0.58,
+)
+    .hpf(420hz)
+    .reverb(
+        mode: #plate,
+        rt60: 1.1s,
+        pre_delay: 14ms,
+        damp: 0.4,
+        mix: 0.2,
+        width: 0.94,
+    )
+    .lpf(8.2khz)
+
+riser = Noise(#pink, gain: 0.38)
+    .hpf(650hz)
+    .lpf(1.4khz)
+    .reverb(
+        mode: #plate,
+        rt60: 1.4s,
+        damp: 0.36,
+        mix: 0.28,
+        width: 1,
+    )
+
+drum_bus = Bus(
+    kick,
+    snare,
+    snare_body,
+    snare_roll,
+    clap,
+    rim,
+    hat_c,
+    hat_o,
+    conga,
+    bongo,
+    cowbell,
+)
+    .saturate(0.1)
+    .compress(
+        thresh: -16.5db,
+        ratio: 1.8,
+        attack: 8ms,
+        release: 65ms,
+        makeup: 0.6db,
+    )
+
+sub = Synth(
+    osc1_waveform: #sine,
+    osc2_waveform: #triangle,
+    detune: 0.002,
+    cutoff: 185hz,
+    res: 0.1,
+    env_mod: 55hz,
+    drive: 0.28,
+    attack: 6ms,
+    decay: 280ms,
+    sustain: 0.78,
+    release: 65ms,
+    gain: 0.88,
+)
+    .hpf(32hz)
+    .lpf(175hz)
+    .eq(
+        low_freq: 58hz,
+        low: 1.4db,
+        peak1_freq: 170hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1.1,
+    )
+    .mono_maker(125hz)
+
+bass = PolySynth(
+    voices: 2,
+    waveform: #upright,
+    waveform_secondary: #saw,
+    osc_mix: 0.32,
+    unison: 0.12,
+    detune: 0.02,
+    slop: 0.16,
+    timbre: 0.54,
+    filter_type: #ladder24,
+    cutoff: 860hz,
+    res: 0.1,
+    filter_env_amount: 8,
+    filter_attack: 6ms,
+    filter_decay: 210ms,
+    filter_sustain: 0.42,
+    attack: 6ms,
+    decay: 340ms,
+    sustain: 0.62,
+    release: 80ms,
+    keyboard_pan: 0,
+    gain: 0.92,
+)
+    .hpf(85hz)
+    .saturate(0.18)
+    .eq(
+        low_freq: 130hz,
+        low: 1.4db,
+        peak1_freq: 330hz,
+        peak1_gain: -3db,
+        peak1_q: 1.1,
+    )
+    .lpf(2.2khz)
+    .mono_maker(135hz)
+
+epiano = PolySynth(
+    voices: 10,
+    waveform: #piano,
+    waveform_secondary: #tine,
+    osc_mix: 0.44,
+    unison: 0.36,
+    detune: 0.048,
+    spread: 0.48,
+    slop: 0.2,
+    timbre: 0.58,
+    filter_type: #ladder24,
+    cutoff: 5.4khz,
+    res: 0.08,
+    filter_env_amount: 12,
+    filter_attack: 5ms,
+    filter_decay: 440ms,
+    filter_sustain: 0.46,
+    attack: 5ms,
+    decay: 1.5s,
+    sustain: 0.36,
+    release: 320ms,
+    decay_keytrack: 0.35,
+    vel_to_cutoff: 12,
+    keyboard_pan: 0.22,
+    gain: 0.98,
+)
+    .hpf(185hz)
+    .eq(
+        low_freq: 220hz,
+        low: 0.8db,
+        peak1_freq: 350hz,
+        peak1_gain: -2.6db,
+        peak1_q: 1,
+        high_freq: 6.2khz,
+        high: 2.2db,
+    )
+    .chorus(
+        mode: #ensemble,
+        rate: 0.34hz,
+        depth: 0.24,
+        warmth: 0.24,
+        mix: 0.24,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.45s,
+        pre_delay: 18ms,
+        damp: 0.34,
+        mix: 0.26,
+        width: 1,
+    )
+    .lpf(14.2khz)
+
+// Warm Spanish Acoustic Nylon Guitar (`waveform: #guitar` + `#pluck`) with natural body & plate bloom:
+nylon_guitar = PolySynth(
+    voices: 8,
+    waveform: #guitar,
+    waveform_secondary: #pluck,
+    osc_mix: 0.32,
+    unison: 0.24,
+    detune: 0.032,
+    spread: 0.4,
+    slop: 0.16,
+    timbre: 0.52,
+    cutoff: 6khz,
+    res: 0.08,
+    filter_env_amount: 14,
+    filter_attack: 4ms,
+    filter_decay: 340ms,
+    filter_sustain: 0.34,
+    attack: 4ms,
+    decay: 950ms,
+    sustain: 0.24,
+    release: 260ms,
+    vel_to_cutoff: 12,
+    keyboard_pan: 0.24,
+    gain: 1.1,
+)
+    .hpf(180hz)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -2.2db,
+        peak1_q: 1,
+        high_freq: 6khz,
+        high: 2.2db,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.4s,
+        pre_delay: 18ms,
+        damp: 0.34,
+        mix: 0.26,
+        width: 0.98,
+    )
+    .lpf(14khz)
+
+pad = PolySynth(
+    voices: 8,
+    waveform: #strings,
+    waveform_secondary: #pad,
+    osc_mix: 0.44,
+    unison: 0.52,
+    detune: 0.062,
+    spread: 0.48,
+    slop: 0.24,
+    timbre: 0.54,
+    filter_type: #ladder24,
+    cutoff: 4.6khz,
+    res: 0.08,
+    attack: 95ms,
+    decay: 1.1s,
+    sustain: 0.82,
+    release: 380ms,
+    vibrato_rate: 4.6hz,
+    vibrato_depth: 0.022,
+    vibrato_delay: 260ms,
+    keyboard_pan: 0.2,
+    gain: 0.88,
+)
+    .hpf(210hz)
+    .eq(
+        peak1_freq: 350hz,
+        peak1_gain: -2.8db,
+        peak1_q: 1,
+        high_freq: 6.5khz,
+        high: 2.2db,
+    )
+    .chorus(
+        mode: #ensemble,
+        rate: 0.32hz,
+        depth: 0.26,
+        warmth: 0.24,
+        mix: 0.24,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.6s,
+        pre_delay: 22ms,
+        damp: 0.34,
+        mix: 0.28,
+        width: 0.92,
+    )
+    .lpf(13.8khz)
+
+brass = PolySynth(
+    voices: 8,
+    waveform: #brass,
+    waveform_secondary: #saw,
+    osc_mix: 0.4,
+    unison: 0.52,
+    detune: 0.062,
+    spread: 0.48,
+    slop: 0.22,
+    timbre: 0.62,
+    filter_type: #ladder24,
+    cutoff: 4.6khz,
+    res: 0.12,
+    filter_env_amount: 14,
+    filter_attack: 14ms,
+    filter_decay: 300ms,
+    filter_sustain: 0.62,
+    attack: 12ms,
+    decay: 420ms,
+    sustain: 0.74,
+    release: 150ms,
+    vibrato_rate: 5hz,
+    vibrato_depth: 0.026,
+    vibrato_delay: 220ms,
+    keyboard_pan: 0.2,
+    gain: 0.94,
+)
+    .hpf(215hz)
+    .saturate(0.14)
+    .eq(
+        peak1_freq: 350hz,
+        peak1_gain: -2.6db,
+        peak1_q: 1,
+        high_freq: 6.2khz,
+        high: 2db,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.4s,
+        pre_delay: 18ms,
+        damp: 0.34,
+        mix: 0.24,
+        width: 0.94,
+    )
+    .lpf(13.8khz)
+
+// Expressive Multi-Voice Mambo Horn / Saw Lead (`#horns` + `#saw`, `unison` + `slop`, smooth LPF + stereo delay & `#plate`):
+lead = PolySynth(
+    voices: 6,
+    waveform: #horns,
+    waveform_secondary: #saw,
+    osc_mix: 0.44,
+    unison: 0.56,
+    detune: 0.062,
+    spread: 0.46,
+    slop: 0.22,
+    timbre: 0.62,
+    filter_type: #ladder24,
+    cutoff: 4.4khz,
+    res: 0.1,
+    filter_env_amount: 12,
+    filter_attack: 12ms,
+    filter_decay: 280ms,
+    filter_sustain: 0.68,
+    attack: 10ms,
+    decay: 420ms,
+    sustain: 0.84,
+    release: 160ms,
+    glide: 22ms,
+    vibrato_rate: 5hz,
+    vibrato_depth: 0.028,
+    vibrato_delay: 240ms,
+    drive: 0.16,
+    vel_to_cutoff: 10,
+    keyboard_pan: 0.08,
+    gain: 1.06,
+)
+    .hpf(210hz)
+    .saturate(0.12)
+    .eq(
+        peak1_freq: 350hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1,
+        peak2_freq: 1.65khz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.9,
+        high_freq: 6.4khz,
+        high: 2db,
+    )
+    .compress(
+        thresh: -17.5db,
+        ratio: 1.8,
+        attack: 8ms,
+        release: 70ms,
+        makeup: 1db,
+    )
+    .ping_pong(time: 3/16, feedback: 0.2, mix: 0.16)
+    .reverb(
+        mode: #plate,
+        rt60: 1.45s,
+        pre_delay: 22ms,
+        damp: 0.34,
+        mix: 0.24,
+        width: 0.96,
+    )
+    .lpf(14.5khz)
+
+latin_choir = Voice(
+    voice: #choir,
+    vowel: #aah,
+    vibrato: 0.035,
+    breath: 0.04,
+    gain: 0.8,
+)
+    .hpf(230hz)
+    .eq(
+        peak1_freq: 350hz,
+        peak1_gain: -2.2db,
+        peak1_q: 1,
+        high_freq: 6.8khz,
+        high: 1.8db,
+    )
+    .chorus(
+        mode: #ensemble,
+        rate: 0.32hz,
+        depth: 0.2,
+        warmth: 0.24,
+        mix: 0.18,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.55s,
+        pre_delay: 20ms,
+        damp: 0.36,
+        mix: 0.24,
+        width: 0.86,
+    )
+    .lpf(13.8khz)
+
+music_bus = Bus(
+    epiano,
+    nylon_guitar,
+    pad,
+    brass,
+    latin_choir,
+    lead,
+)
+    .eq(peak1_freq: 340hz, peak1_gain: -1.5db, peak1_q: 0.95)
+    .compress(
+        thresh: -12db,
+        ratio: 1.3,
+        attack: 12ms,
+        release: 75ms,
+        makeup: 0db,
+    )
+
+kick.duck(
+    sub,
+    bass,
+    amount: 0.52,
+    release: 75ms,
+)
+kick.duck(
+    pad,
+    epiano,
+    brass,
+    latin_choir,
+    amount: 0.28,
+    release: 80ms,
+)
+kick.duck(lead, amount: 0.1, release: 55ms)
+lead.duck(
+    epiano,
+    pad,
+    latin_choir,
+    amount: 0.12,
+    release: 80ms,
+)
+
+mix {
+    kick          -1.6db  havana_plate: -15db
+    snare         -2.4db  havana_plate: -7.5db
+    snare_body    -8db
+    snare_roll    -4.6db  havana_plate: -8db
+    clap          -4db    havana_plate: -7db
+    rim           -6.2db  pan: -0.44  havana_plate: -8db
+    hat_c         -4.4db  pan: 0.52   havana_plate: -10.5db
+    hat_o         -4.8db  pan: -0.54  havana_plate: -10db
+    conga         -2.6db  pan: -0.48  havana_plate: -6.5db
+    bongo         -4db    pan: 0.48   havana_plate: -7.5db
+    cowbell       -6.2db  pan: 0.4    havana_plate: -8.5db
+    riser         -9.5db
+    drum_bus      -0.4db
+    sub           -1.8db
+    bass          -1.8db
+    epiano        -2.8db  pan: -0.32  havana_plate: -6.5db
+    nylon_guitar  -2db    pan: 0.32   havana_plate: -6db
+    pad           -3.8db  havana_plate: -6db
+    brass         -2.8db  pan: 0.36   havana_plate: -6.5db
+    latin_choir   -4.4db  havana_plate: -6.5db
+    lead          2.6db   pan: -0.06  havana_plate: -6db
+    music_bus     0.2db
+    havana_plate  -4.4db
+}
+
+// --- 6. Dynamic 7-Movement Arrangement (64 Bars @ 105 BPM, Clear Drop Lift) ---
+// Section 1 (Bars 1-8): Warm Havana Studio Opening — Montuno Keys, Ensemble Pad, Sub & Percussion -> Air Pocket
+#percussion_montuno_intro 8bars {
+    drum_bus.gain = 0.64
+    music_bus.gain = 0.88
+    nylon_guitar.gain = 1.65
+    epiano.gain = 1.28
+    kick (kick_intro_heartbeat.vel(0.68))
+    rim (rim_clave.vel(0.76))
+    conga (conga_tumbao.vel(0.8))
+    bongo (bongo_martillo.vel(0.72))
+    hat_c (hat_shaker.vel(0.64))
+    conga.humanize(timing: 3ms, velocity: 0.06)
+    bongo.humanize(timing: 3ms, velocity: 0.06)
+    sub (sub_tumbao.vel(0.66 -> 0.82))
+    bass (bass_guajeo.vel(0.68 -> 0.84))
+    epiano ((montuno_keys.strum(12ms)).vel(0.72 -> 0.88))
+    epiano.humanize(timing: 4ms, velocity: 0.07)
+    pad (pad_voicings.vel(0.66 -> 0.8))
+    nylon_guitar (nylon_verse_ans.vel(0.8))
+    nylon_guitar.humanize(timing: 4ms, velocity: 0.07)
+    epiano.cutoff 3.6khz -> 5.2khz over 8bars
+    at(4bars, dur: 4bars) {
+        kick (kick_pulse.vel(0.78))
+        latin_choir ([ <Ab4 C5 Eb5>@0.72 ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _
+                     | <F#4 A4 D5>@0.74  ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _
+                     | <G4 Bb4 D5>@0.76  ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _
+                     | <F#4 A4 D5>@0.78  ~ ~ _  _ _ _ _  _ _ _ _  _ _ _ _ ])
+    }
+    at(6bars, dur: 2bars) {
+        kick        [ X@0.8  _      _      _       X@0.82 _     x@0.72 _       X@0.84 _ x@0.74 _  X@0.86 _ x@0.76 _
+                    | X@0.88 x@0.76 X@0.86 x@0.78  X@0.9  x@0.8 X@0.88 x@0.82  X@0.92 _ _      _  _      _ _      _ ]
+        snare_roll (snare_build_roll.vel(0.76))
+        riser (riser_sweep.vel(0.74))
+        riser.lpf.cutoff 1.2khz -> 7.6khz over 1.8bars #exp
+    }
+    last(2beats) {
+        conga       [_:8]
+        bongo       [_:8]
+        hat_c       [_:8]
+        sub         [_:8]
+        bass        [_:8]
+        epiano      [_:8]
+        pad         [_:8]
+    }
+}
+
+// Section 2 (Bars 9-16): Intimate 3-3-2 Dembow Verse + Conversational Horn <-> Nylon Guitar Duet
+#dembow_verse 8bars {
+    drum_bus.gain = 0.84
+    music_bus.gain = 0.86
+    nylon_guitar.gain = 1
+    epiano.gain = 1
+    lead.gain = 0.98
+    kick (kick_dembow.vel(0.88))
+    snare (snare_dembow.vel(0.86))
+    snare_body (snare_body_dembow.vel(0.82))
+    rim (rim_clave.vel(0.8))
+    hat_c (hat_shaker.vel(0.74))
+    conga (conga_tumbao.vel(0.82))
+    conga.humanize(timing: 3ms, velocity: 0.06)
+    sub (sub_tumbao.vel(0.86))
+    bass (bass_guajeo.vel(0.86))
+    epiano ((montuno_keys.strum(10ms)).vel(0.82))
+    epiano.humanize(timing: 4ms, velocity: 0.07)
+    pad (pad_voicings.vel(0.7))
+    nylon_guitar (nylon_verse_ans.vel(0.86))
+    nylon_guitar.humanize(timing: 4ms, velocity: 0.07)
+    lead (lead_verse_call.vel(0.86))
+    lead.humanize(timing: 3ms, velocity: 0.05)
+}
+
+// Section 3 (Bars 17-24): Controlled Pre-Drop Lift — Mambo Brass Hints + Timbale Roll & 2-Beat Air Pocket
+#pre_drop_fuego 8bars {
+    drum_bus.gain = 0.82
+    music_bus.gain = 0.86
+    lead.gain = 1
+    kick (kick_dembow.vel(0.86))
+    snare (snare_dembow.vel(0.84))
+    snare_body (snare_body_dembow.vel(0.8))
+    rim (rim_clave.vel(0.8))
+    hat_c (hat_shaker.vel(0.74))
+    conga (conga_tumbao.vel(0.82))
+    conga.humanize(timing: 3ms, velocity: 0.06)
+    sub (sub_tumbao.vel(0.84))
+    bass (bass_guajeo.vel(0.84))
+    epiano ((montuno_keys.strum(10ms)).vel(0.82))
+    nylon_guitar (nylon_verse_ans.vel(0.84))
+    pad (pad_voicings.vel(0.76))
+    brass (brass_mambo.vel(0.78))
+    lead (lead_verse_call.vel(0.88))
+    lead.cutoff 3.1khz -> 3.8khz over 7.5bars
+    at(5bars, dur: 3bars) {
+        kick (kick_build.vel(0.84))
+    }
+    at(6bars, dur: 2bars) {
+        snare      [_:2bars]
+        snare_body [_:2bars]
+        sub        [_:2bars]
+        snare_roll (snare_build_roll.vel(0.78))
+        riser (riser_sweep.vel(0.76))
+        riser.lpf.cutoff 1.2khz -> 7.8khz over 1.8bars #exp
+    }
+    last(2beats) {
+        conga      [_:8]
+        hat_c      [_:8]
+        bass       [_:8]
+        epiano     [_:8]
+        pad        [_:8]
+        brass      [_:8]
+        lead       [_ _ _ _  D4@0.82 F#4@0.86 A4@0.9 D5@0.94]
+    }
+}
+
+// Section 4 (Bars 25-32): FUEGO DROP I — Full Dembow Slam + Singing Mambo Horn + Brass & Coro!
+#fuego_drop_1 8bars {
+    drum_bus.gain = 0.98
+    music_bus.gain = 1.04
+    lead.gain = 1.12
+    kick kick_dembow
+    snare snare_dembow
+    snare_body snare_body_dembow
+    clap clap_tresillo
+    rim rim_clave
+    hat_c hat_shaker
+    hat_o hat_open_up
+    conga conga_tumbao
+    conga.humanize(timing: 2ms, velocity: 0.05)
+    sub sub_tumbao
+    bass bass_guajeo
+    epiano (montuno_keys.strum(10ms))
+    nylon_guitar nylon_drop_counter
+    pad pad_voicings
+    latin_choir coro_swells
+    brass brass_mambo
+    lead lead_fuego_drop
+    lead.humanize(timing: 3ms, velocity: 0.05)
+}
+
+// Section 5 (Bars 33-40): Havana Midnight Breakdown — Intimate Nylon Guitar, Warm Keys, Pad & Congas
+#havana_midnight_break 8bars {
+    lead.gain = 0.68
+    bass.gain = 0.68
+    bass.cutoff = 680hz
+    music_bus.gain = 0.66
+    drum_bus.gain = 0.6
+    rim (rim_clave.vel(0.74))
+    conga (conga_tumbao.vel(0.76))
+    bongo (bongo_martillo.vel(0.7))
+    hat_c (hat_shaker.vel(0.6))
+    conga.humanize(timing: 4ms, velocity: 0.07)
+    bongo.humanize(timing: 4ms, velocity: 0.07)
+    sub (sub_tumbao.vel(0.62))
+    bass (bass_guajeo.vel(0.72))
+    epiano ((montuno_keys.strum(14ms)).vel(0.76))
+    nylon_guitar (nylon_verse_ans.vel(0.84))
+    pad (pad_voicings.vel(0.76))
+    lead (lead_verse_call.vel(0.78))
+    pad.cutoff 2.8khz -> 4.4khz over 7.5bars
+    at(6bars, dur: 2bars) {
+        snare_roll (snare_build_roll.vel(0.74))
+        riser (riser_sweep.vel(0.72))
+        riser.lpf.cutoff 1.2khz -> 7.8khz over 1.8bars #exp
+    }
+    last(2beats) {
+        conga      [_:8]
+        bongo      [_:8]
+        hat_c      [_:8]
+        sub        [_:8]
+        bass       [_:8]
+        epiano     [_:8]
+        pad        [_:8]
+    }
+}
+
+// Section 6 (Bars 41-56): MAMBO DESCARGA CLIMAX — Clean Pocket Under Expressive Multi-Voice Horn Solo!
+#climax_descarga 16bars {
+    lead.gain = 1.12
+    bass.gain = 1
+    bass.cutoff = 860hz
+    music_bus.gain = 1.08
+    drum_bus.gain = 1
+    kick kick_dembow
+    snare snare_dembow
+    snare_body snare_body_dembow
+    clap clap_tresillo
+    rim rim_clave
+    hat_c hat_shaker
+    conga conga_tumbao
+    cowbell cowbell_campana
+    conga.humanize(timing: 2ms, velocity: 0.05)
+    sub sub_tumbao
+    bass bass_guajeo
+    epiano (montuno_keys.strum(10ms))
+    nylon_guitar nylon_drop_counter
+    pad (pad_voicings * 2)
+    latin_choir (coro_swells * 2)
+    brass brass_mambo
+    lead lead_fuego_drop
+    lead.humanize(timing: 3ms, velocity: 0.05)
+    at(8bars, dur: 8bars) {
+        lead lead_climax
+        lead.cutoff 3.6khz -> 4.2khz over 8bars
+    }
+}
+
+// Section 7 (Bars 57-64): Sunset Twilight Clean Club Fadeout (3-bar natural plate tail decay -> < -90 dB)
+#sunset_outro 8bars {
+    drum_bus.gain = 0.64
+    music_bus.gain = 0.88
+    epiano.gain = 1.42
+    kick ((kick_pulse * 5 + [_:3bars]).vel(0.8 -> 0.2))
+    rim (([X@0.76 _ _ X@0.7  _ _ X@0.74 _  _ _ X@0.68 _  X@0.72 _ _ _] * 5 + [_:3bars]).vel(0.74 -> 0.18))
+    conga (((conga_tumbao * 2) + conga_tumbao[0..16] + [_:3bars]).vel(0.76 -> 0.2))
+    hat_c ((hat_shaker * 5 + [_:3bars]).vel(0.68 -> 0.18))
+    sub ([ G1@0.86 ~ ~ _  _ _ D1@0.78 ~  ~ _ G1@0.72 ~  _ D1@0.66 _ _
+         | Eb1@0.8 ~ ~ _  _ _ Bb1@0.72 ~  ~ _ Eb1@0.66 ~  _ Bb1@0.6 _ _
+         | F1@0.74 ~ ~ _  _ _ C1@0.64 ~  ~ _ F1@0.58 ~  _ C1@0.54 _ _
+         | C1@0.64 ~ ~ _  _ _ G1@0.54 ~  C1@0.56 ~ _ _  _ _ _ _
+         | G1@0.52:2beats _:2beats
+         | _:3bars ])
+    bass ([ G2@0.82 ~ ~ _  _ D2@0.68 Bb2@0.76 ~  _ G2@0.72 _ D2@0.66  G2@0.7 ~ _ _
+          | Eb2@0.76 ~ ~ _  _ Bb1@0.62 G2@0.7 ~  _ Eb2@0.66 _ Bb1@0.58  Eb2@0.64 ~ _ _
+          | F2@0.68 ~ ~ _  _ C2@0.56 A2@0.62 ~  _ F2@0.58 _ C2@0.5  F2@0.56 ~ _ _
+          | C2@0.56 ~ ~ _  _ G2@0.48 Eb2@0.5 ~  C2@0.46 ~ _ _  _ _ _ _
+          | G2@0.42:2beats _:2beats
+          | _:3bars ])
+    epiano ([ v_gm@0.78 ~ ~ v_gm2@0.68  ~ v_gm@0.74 ~ ~  _ v_gm2@0.7 ~ v_gm@0.72  ~ ~ _ _
+            | v_eb@0.7 ~ _ v_eb2@0.62  ~ ~ v_eb@0.68 ~  _ v_eb2@0.62 ~ v_eb@0.62  ~ ~ _ _
+            | v_f@0.62 ~ ~ v_f2@0.56  ~ v_f@0.6 ~ ~  _ v_f2@0.56 ~ v_f@0.56  ~ ~ _ _
+            | v_cm@0.52 ~ _ v_cm2@0.46  ~ v_cm@0.48 ~ _  v_cm2@0.44 ~ _ _  _ _ _ _
+            | v_gm@0.42:2beats _:2beats
+            | _:3bars ])
+    nylon_guitar ([ G4@0.72 Bb4@0.66 D5@0.74 Bb4@0.64  G4@0.68 ~ _ _  _ _ _ _  _ _ _ _
+                  | Eb4@0.66 G4@0.6 Bb4@0.68 G4@0.58  Eb4@0.62 ~ _ _  _ _ _ _  _ _ _ _
+                  | F4@0.58 A4@0.52 C5@0.6 A4@0.5  F4@0.54 ~ _ _  _ _ _ _  _ _ _ _
+                  | C4@0.48 Eb4@0.44 G4@0.5 Eb4@0.42  C4@0.44 ~ _ _  _ _ _ _  _ _ _ _
+                  | G4@0.38:2beats _:2beats
+                  | _:3bars ])
+    pad ([ <G3 D4 Bb4>@0.72:1bar
+         | <Eb3 Bb3 G4>@0.62:1bar
+         | <F3 C4 A4>@0.52:1bar
+         | <G3 Eb4 G4>@0.42:1bar
+         | <G3 D4 Bb4>@0.34:2beats _:2beats
+         | _:3bars ])
+    epiano.cutoff 4.8khz -> 1.6khz over 5.5bars
+}
+
+song {
+    #percussion_montuno_intro
+    #dembow_verse
+    #pre_drop_fuego
+    #fuego_drop_1
+    #havana_midnight_break
+    #climax_descarga
+    #sunset_outro
+}

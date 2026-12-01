@@ -1,0 +1,100 @@
+// 01 — Cyberpunk Spectrum & Outrun Core (#cyberpunk_spectrum)
+// 3D SDF morphing torus-octahedron core, synthwave sun, laser horizon grid, 64-bin waterfall & stereo scope.
+
+use "stdlib/instruments/pads.tona"
+
+bpm: 124
+root: A2
+scale: #minor
+
+kick = Drum(
+    #kick,
+    punch: 0.68,
+    decay: 210ms,
+    gain: 0.6,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+snare = Drum(
+    #snare,
+    decay: 185ms,
+    tone: 0.55,
+    gain: 0.44,
+    analog_drift: 0.14,
+)
+    .lpf(15.6khz)
+hat = Drum(
+    #hat_closed,
+    decay: 65ms,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+    .eq(high_freq: 10khz, high: 2.5db)
+    .lpf(16.2khz)
+bass = PolySynth(
+    waveform: #saw,
+    cutoff: 200hz,
+    res: 0.2,
+    unison: 0.45,
+    detune: 0.1,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .lpf(200hz)
+pad = WarmPad(voices: 8, cutoff: 4.6khz, gain: 0.72)
+    .hpf(320hz)
+    .chorus(rate: 0.4hz, depth: 0.55, mix: 0.48)
+    .widen(1.68)
+lead = PolySynth(
+    waveform: #synthwave_lead,
+    cutoff: 6.2khz,
+    res: 0.22,
+    unison: 0.76,
+    detune: 0.16,
+    spread: 0.78,
+    attack: 15ms,
+    sustain: 0.88,
+    release: 450ms,
+    gain: 0.66,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.46hz, depth: 0.5, mix: 0.44)
+    .widen(1.62)
+kick_env = EnvelopeFollower(attack: 4ms, release: 90ms)
+
+scene = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #cyberpunk_spectrum,
+    bloom: 0.95,
+    reactivity: 1.35,
+    camera_shake: 0.35,
+    zoom: 1.05,
+)
+
+kick > kick_env
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+kick_env -> scene.bloom_intensity
+
+#outrun_core 8bars {
+    kick  [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat   [_ _ X _  _ _ X _  _ _ X _  _ _ X _]
+    bass  [ A1 A2 A1 A2  A1 A2 A1 A2  A1 A2 A1 A2  A1 A2 A1 A2
+          | F1 F2 F1 F2  F1 F2 F1 F2  F1 F2 F1 F2  F1 F2 F1 F2
+          | D1 D2 D1 D2  D1 D2 D1 D2  D1 D2 D1 D2  D1 D2 D1 D2
+          | E1 E2 E1 E2  E1 E2 E1 E2  E1 E2 E1 E2  E1 E2 E1 E2 ]
+    pad   [<A3 C4 E4>:1bar <F3 A3 C4>:1bar <D3 F3 A3>:1bar <E3 G3 B3>:1bar]
+    lead  [A4 C5 E5 A5  G5 E5 C5 B4  A4 C5 F5 A5  G5 F5 E5 C5]
+}
+
+kick
+snare
+hat
+bass
+pad
+lead

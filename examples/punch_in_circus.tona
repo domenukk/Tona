@@ -1,0 +1,591 @@
+// Punch-In Circus — Funky Syncopated Breakbeat & Phaser Groove, 126 BPM, A Minor
+// Interlocked breakbeat drums, dual sub and funk bass, phaser chord stabs, and analog tape glue.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 126
+root: A2
+scale: #minor
+swing: 0.08
+
+// -------------------------------------------------------------------------
+// 1. CHORD VOICINGS & INTERLOCKED GROOVE PATTERNS (A Minor / Dorian Funk)
+// -------------------------------------------------------------------------
+c_am9   = <A3 C4 E4 G4 B4>
+c_fmaj9 = <F3 A3 C4 E4 G4>
+c_dm9   = <D3 F3 A3 C4 E4>
+c_em7   = <E3 G3 B3 D4 G4>
+c_gmaj9 = <G3 B3 D4 F#4 A4>
+c_cmaj9 = <C3 E3 G3 B3 D4>
+
+kick_break    = [X _ _ _  _ _ x _  X _ x _  _ _ x _]
+snare_break   = [_ _ _ _  X _ _ o  _ _ _ _  X _ _ _]
+clap_offbeat  = [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _]
+hat_funky     = [x o x o  x o x _  x o x o  x o x _]
+hat_open_funk = [_ _ _ _  _ _ _ x  _ _ _ _  _ _ _ x]
+perc_fill     = [_ o _ o  _ o _ _  _ _ _ o  _ o _ _]
+
+sub_funk = [
+            A1@0.88 ~ C2@0.76 _  E1@0.82 _ G1@0.76 _
+           | F1@0.86 ~ A1@0.76 _  C1@0.8 _ E1@0.74 _
+           | D1@0.86 ~ F1@0.76 _  A1@0.8 _ G1@0.74 _
+           | E1@0.86 ~ G1@0.78 _  B1@0.8 _ A1@0.84 _
+            ]/8
+
+bass_funk = [
+             A2@0.86 _ C3@0.76 _  E3@0.8 _ G2@0.74 _
+            | F2@0.84 _ A2@0.76 _  C3@0.78 _ E2@0.72 _
+            | D2@0.84 _ F2@0.76 _  A2@0.78 _ G2@0.72 _
+            | E2@0.84 _ G2@0.78 _  B2@0.8 _ A2@0.82 _
+             ]/8
+
+stab_chords = [
+               c_am9@0.82 _ c_am9@0.72 _  _ c_am9@0.68 c_fmaj9@0.76 _
+              | c_fmaj9@0.8 _ c_fmaj9@0.7 _  _ c_fmaj9@0.68 c_dm9@0.76 _
+              | c_dm9@0.82 _ c_dm9@0.72 _  _ c_dm9@0.68 c_em7@0.76 _
+              | c_em7@0.8 _ c_em7@0.72 _  c_gmaj9@0.8 _ c_cmaj9@0.76 _
+               ]/8
+
+lead_lick = [
+             A4@0.86 ~ G4@0.78 E4@0.76  C5@0.9 ~ A4@0.82 _
+            | F4@0.84 G4@0.78 A4@0.88 ~  C5@0.9 D5@0.84 C5@0.8 _
+            | D5@0.88 ~ C5@0.8 A4@0.78  F4@0.84 ~ A4@0.8 _
+            | B4@0.86 ~ G4@0.8 E4@0.78  A4@0.9 ~ ~ _
+             ]/8
+
+circus_arp = [
+              E4@0.68 _ A4@0.64 _  C5@0.68 _ E5@0.64 _
+             | F4@0.68 _ A4@0.64 _  C5@0.68 _ E5@0.62 _
+             | D4@0.68 _ F4@0.64 _  A4@0.68 _ C5@0.64 _
+             | E4@0.68 _ G4@0.64 _  B4@0.68 _ D5@0.64 _
+              ]/8
+
+pad_prog = [
+            c_am9:1bar  c_fmaj9:1bar  c_dm9:1bar  c_em7:1bar
+           | c_gmaj9:1bar c_cmaj9:1bar  c_fmaj9:1bar c_em7:1bar
+            ]
+
+// -------------------------------------------------------------------------
+// 2. DRUM & SYNTH VOICES
+// -------------------------------------------------------------------------
+kick = Drum(
+    #kick,
+    pitch: 0.22,
+    punch: 0.92,
+    decay: 230ms,
+    tone: 0.36,
+    gain: 0.96,
+    analog_drift: 0.14,
+)
+snare = Drum(
+    #snare,
+    punch: 0.88,
+    snap: 0.62,
+    tone: 195hz,
+    decay: 170ms,
+    gain: 0.88,
+    analog_drift: 0.14,
+)
+hat_c = Drum(
+    #hat_closed,
+    brightness: 9khz,
+    tone: 0.62,
+    decay: 32ms,
+    gain: 0.5,
+    analog_drift: 0.14,
+)
+hat_o = Drum(
+    #hat_open,
+    brightness: 9khz,
+    tone: 0.54,
+    decay: 165ms,
+    gain: 0.42,
+    analog_drift: 0.14,
+)
+clap = Drum(
+    #clap,
+    spread: 0.65,
+    tone: 0.54,
+    decay: 150ms,
+    gain: 0.64,
+    analog_drift: 0.14,
+)
+perc = Drum(
+    #perc,
+    punch: 0.72,
+    tone: 0.52,
+    decay: 75ms,
+    gain: 0.54,
+    analog_drift: 0.14,
+)
+
+sub_bass = SubBass(voices: 2, cutoff: 240hz, gain: 0.8)
+bass = PolySynth(
+    voices: 2,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.42,
+    unison: 0.35,
+    detune: 0.1,
+    spread: 0.2,
+    drive: 0.32,
+    cutoff: 1.8khz,
+    res: 0.24,
+    filter_env_amount: 14,
+    filter_attack: 5ms,
+    filter_decay: 165ms,
+    attack: 6ms,
+    decay: 210ms,
+    sustain: 0.58,
+    release: 80ms,
+    gain: 0.78,
+)
+stab = PolySynth(
+    voices: 12,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.44,
+    unison: 0.76,
+    detune: 0.16,
+    spread: 0.72,
+    timbre: 0.64,
+    drive: 0.24,
+    cutoff: 3.1khz,
+    res: 0.18,
+    filter_env_amount: 14,
+    filter_attack: 5ms,
+    filter_decay: 190ms,
+    attack: 6ms,
+    decay: 320ms,
+    sustain: 0.48,
+    release: 190ms,
+    gain: 0.5,
+)
+pad = PolySynth(
+    voices: 12,
+    waveform: #pad,
+    waveform_secondary: #saw,
+    osc_mix: 0.38,
+    unison: 0.78,
+    detune: 0.18,
+    spread: 0.84,
+    timbre: 0.52,
+    drive: 0.16,
+    cutoff: 2.5khz,
+    res: 0.14,
+    attack: 90ms,
+    decay: 800ms,
+    sustain: 0.82,
+    release: 550ms,
+    gain: 0.52,
+)
+lead = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.38,
+    unison: 0.78,
+    detune: 0.18,
+    spread: 0.68,
+    timbre: 0.66,
+    drive: 0.26,
+    cutoff: 2.4khz,
+    res: 0.2,
+    filter_env_amount: 14,
+    filter_attack: 6ms,
+    filter_decay: 220ms,
+    attack: 7ms,
+    decay: 280ms,
+    sustain: 0.7,
+    release: 180ms,
+    vibrato_rate: 4.8hz,
+    vibrato_depth: 0.08,
+    vibrato_delay: 200ms,
+    gain: 0.56,
+)
+sparkle = PolySynth(
+    voices: 8,
+    waveform: #vibes,
+    waveform_secondary: #pluck,
+    osc_mix: 0.45,
+    unison: 0.55,
+    detune: 0.12,
+    spread: 0.65,
+    cutoff: 4.4khz,
+    res: 0.12,
+    attack: 5ms,
+    decay: 220ms,
+    sustain: 0.28,
+    release: 150ms,
+    gain: 0.28,
+)
+
+// -------------------------------------------------------------------------
+// 3. DSP CHAIN & MASTERING
+// -------------------------------------------------------------------------
+kick_filter = Eq(
+    low_freq: 65hz,
+    low: 2.2db,
+    peak1_freq: 270hz,
+    peak1_gain: -3.2db,
+    peak1_q: 1.1,
+    peak2_freq: 2.9khz,
+    peak2_gain: -1.4db,
+    peak2_q: 1,
+    high_freq: 6khz,
+    high: 0.8db,
+)
+hat_hpf = HighPass(cutoff: 580hz, q: 0.707)
+hat_lpf = LowPass(cutoff: 9.8khz, q: 0.707)
+snare_verb = Reverb(
+    mode: #plate,
+    room: 0.46,
+    damp: 0.4,
+    pre_delay: 14ms,
+    mix: 0.18,
+    er_level: 0.22,
+)
+drum_comp = Compressor(
+    thresh: -18db,
+    ratio: 3.5,
+    attack: 4ms,
+    release: 46ms,
+    makeup: 1db,
+)
+drum_tape = TapeEffect(
+    drive: 1.2,
+    tone: 9.4khz,
+    flutter_rate: 5hz,
+    flutter_depth: 0.001,
+    mix: 0.45,
+    head_bump: 0.18,
+)
+
+sub_sc = Compressor(
+    thresh: -20db,
+    ratio: 5,
+    attack: 3ms,
+    release: 75ms,
+    makeup: 1.2db,
+    sidechain_hpf: 20hz,
+)
+bass_mono = MonoMaker(crossover: 135hz, mono_amount: 1)
+
+bass_filter = LadderFilter(
+    cutoff: 1.7khz,
+    res: 0.2,
+    drive: 1.15,
+    oversample: 2,
+)
+bass_demask = SpectralDemask(amount: 0.6)
+
+stab_hpf   = HighPass(cutoff: 155hz, q: 0.707)
+stab_sweep = LadderFilter(cutoff: 3.4khz, res: 0.16, oversample: 2)
+stab_eq = Eq(
+    low_freq: 240hz,
+    low: 1.5db,
+    peak1_freq: 420hz,
+    peak1_gain: 1db,
+    peak1_q: 0.9,
+    peak2_freq: 3.1khz,
+    peak2_gain: -1db,
+    peak2_q: 1.1,
+    high_freq: 7.5khz,
+    high: 1db,
+)
+phaser_fx  = Phaser(rate: 0.45hz, depth: 0.38, mix: 0.28)
+stab_delay = PingPongDelay(time: 238ms, feedback: 0.22, mix: 0.18)
+stab_verb = Reverb(
+    mode: #plate,
+    room: 0.56,
+    damp: 0.36,
+    pre_delay: 18ms,
+    mix: 0.2,
+    er_level: 0.22,
+)
+stab_imager = StereoImager(width: 1.26, haas_ms: 0ms, freq_width: 0.28)
+
+pad_hpf      = HighPass(cutoff: 150hz, q: 0.707)
+sweep_filter = LadderFilter(cutoff: 2.8khz, res: 0.14, oversample: 2)
+pad_eq = Eq(
+    low_freq: 240hz,
+    low: 1.5db,
+    peak1_freq: 420hz,
+    peak1_gain: 1db,
+    peak1_q: 0.9,
+    peak2_freq: 3khz,
+    peak2_gain: -1db,
+    peak2_q: 1.1,
+    high_freq: 7.5khz,
+    high: 1db,
+)
+pad_chorus = Chorus(
+    rate: 0.32hz,
+    depth: 0.45,
+    mix: 0.36,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+pad_verb = Reverb(
+    mode: #plate,
+    room: 0.65,
+    damp: 0.34,
+    pre_delay: 22ms,
+    mix: 0.26,
+    er_level: 0.22,
+)
+harm_sc = Compressor(
+    thresh: -20db,
+    ratio: 3.8,
+    attack: 4ms,
+    release: 78ms,
+    makeup: 1.2db,
+    sidechain_hpf: 20hz,
+)
+
+lead_hpf = HighPass(cutoff: 220hz, q: 0.707)
+lead_filter = LadderFilter(
+    cutoff: 3.8khz,
+    res: 0.18,
+    drive: 1.12,
+    oversample: 2,
+)
+lead_chorus = Chorus(
+    rate: 0.52hz,
+    depth: 0.32,
+    mix: 0.24,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+lead_eq = Eq(
+    low_freq: 240hz,
+    low: 1db,
+    peak1_freq: 450hz,
+    peak1_gain: 0.8db,
+    peak1_q: 0.9,
+    peak2_freq: 3.1khz,
+    peak2_gain: -1db,
+    peak2_q: 1.1,
+    high_freq: 7.5khz,
+    high: 1db,
+)
+lead_delay = PingPongDelay(time: 238ms, feedback: 0.22, mix: 0.18)
+lead_verb = Reverb(
+    mode: #plate,
+    room: 0.54,
+    damp: 0.36,
+    pre_delay: 16ms,
+    mix: 0.18,
+    er_level: 0.22,
+)
+lead_sc = Compressor(
+    thresh: -19db,
+    ratio: 2.2,
+    attack: 8ms,
+    release: 70ms,
+    makeup: 1db,
+    sidechain_hpf: 20hz,
+)
+
+arp_hpf   = HighPass(cutoff: 320hz, q: 0.707)
+arp_lpf   = LowPass(cutoff: 2.2khz, q: 0.707)
+arp_delay = PingPongDelay(time: 238ms, feedback: 0.22, mix: 0.18)
+arp_verb = Reverb(
+    mode: #plate,
+    room: 0.58,
+    damp: 0.32,
+    pre_delay: 15ms,
+    mix: 0.2,
+    er_level: 0.22,
+)
+
+pad_lfo  = Lfo(rate: 0.19hz, depth: 0.16, shape: #sine)
+lead_lfo = Lfo(rate: 0.24hz, depth: 0.12, shape: #triangle)
+
+mid_high_comp = Compressor(
+    thresh: -21db,
+    ratio: 3.8,
+    attack: 5ms,
+    release: 42ms,
+    knee: 2.5db,
+    makeup: 1.8db,
+    sidechain_hpf: 150hz,
+)
+mid_high_tape = TapeEffect(
+    drive: 1.35,
+    tone: 9.2khz,
+    wow_depth: 0.0003,
+    flutter_depth: 0.0003,
+    mix: 0.55,
+    head_bump: 0.18,
+)
+
+master_mono  = MonoMaker(crossover: 120hz, mono_amount: 1)
+master_width = StereoImager(width: 1.4, haas_ms: 2.8ms, freq_width: 0.45)
+master_mb = MultibandCompressor(
+    crossover1: 180hz,
+    crossover2: 2.5khz,
+    l_thresh: -16db,
+    l_ratio: 2.8,
+    l_attack: 10ms,
+    l_release: 80ms,
+    l_makeup: 0db,
+    m_thresh: -18db,
+    m_ratio: 2.8,
+    m_attack: 8ms,
+    m_release: 55ms,
+    m_makeup: 1.2db,
+    h_thresh: -20db,
+    h_ratio: 3,
+    h_attack: 6ms,
+    h_release: 45ms,
+    h_makeup: 0.6db,
+    lookahead: 3ms,
+)
+master_comp = Compressor(
+    thresh: -18db,
+    ratio: 3,
+    attack: 6ms,
+    release: 50ms,
+    makeup: 2.2db,
+    sidechain_hpf: 140hz,
+)
+master_tape = TapeEffect(
+    drive: 1.15,
+    tone: 10khz,
+    flutter: 0.0005,
+    mix: 0.4,
+    head_bump: 0.18,
+)
+main_eq = Eq(
+    low_freq: 95hz,
+    low: 1.4db,
+    peak1_freq: 340hz,
+    peak1_gain: -2db,
+    peak1_q: 0.95,
+    peak2_freq: 2.75khz,
+    peak2_gain: -1db,
+    peak2_q: 1.15,
+    high_freq: 8khz,
+    high: 2db,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// -------------------------------------------------------------------------
+// 4. SIGNAL ROUTING
+// -------------------------------------------------------------------------
+kick -> sub_sc.sidechain
+kick -> harm_sc.sidechain
+kick -> lead_sc.sidechain
+kick -> bass_demask.sidechain
+
+kick -> kick_filter -> master_mono
+sub_bass -> sub_sc -> bass_mono -> master_mono
+
+snare -> snare_verb -> drum_comp
+clap -> drum_comp
+perc -> hat_hpf
+hat_c -> hat_hpf
+hat_o -> hat_hpf
+hat_hpf -> hat_lpf -> drum_comp
+drum_comp -> drum_tape -> mid_high_comp
+
+bass -> bass_filter -> bass_demask -> mid_high_comp
+
+stab -> stab_hpf -> stab_sweep -> stab_eq -> phaser_fx -> stab_delay -> stab_verb -> stab_imager -> harm_sc
+pad -> pad_hpf -> sweep_filter -> pad_eq -> pad_chorus -> pad_verb -> harm_sc
+harm_sc -> mid_high_comp
+
+lead -> lead_hpf -> lead_filter -> lead_chorus -> lead_eq -> lead_delay -> lead_verb -> lead_sc -> mid_high_comp
+sparkle -> arp_hpf -> arp_lpf -> arp_delay -> arp_verb -> mid_high_comp
+
+mid_high_comp -> mid_high_tape -> master_mono
+master_mono -> master_width -> master_mb -> master_comp -> master_tape -> main_eq
+
+pad_lfo -> pad_chorus.depth
+lead_lfo -> lead_chorus.depth
+
+// -------------------------------------------------------------------------
+// 5. ARRANGEMENT TIMELINE (48 Bars @ 126 BPM)
+// -------------------------------------------------------------------------
+#groove_intro 8bars {
+    hat_c (hat_funky.vel(0.68))
+    perc (perc_fill.vel(0.62))
+    bass (bass_funk.vel(0.76))
+    stab (stab_chords.gate(0.58).vel(0.74))
+    pad (pad_prog.gate(0.96).vel(0.72))
+
+    sweep_filter.cutoff 1.4khz -> 2.8khz over 8bars
+    stab_sweep.cutoff 1.8khz -> 3.4khz over 8bars
+
+    at(4bars, dur: 4bars) {
+        kick (kick_break.vel(0.84))
+        snare (snare_break.vel(0.8))
+        sub_bass (sub_funk.vel(0.8))
+    }
+    last(1bar) {
+        snare    [_ _ x _  X _ x o  x X x X  _ _ _ _]
+    }
+}
+
+#funky_verse 16bars {
+    kick (kick_break.vel(0.94))
+    snare (snare_break.vel(0.9))
+    clap (clap_offbeat.vel(0.76))
+    hat_c (hat_funky.vel(0.74))
+    hat_o (hat_open_funk.vel(0.7))
+    perc (perc_fill.vel(0.68))
+
+    sub_bass (sub_funk.vel(0.9))
+    bass (bass_funk.vel(0.88))
+    stab (stab_chords.gate(0.56).vel(0.84))
+    pad (pad_prog.gate(0.96).vel(0.78))
+    lead (lead_lick.vel(0.88))
+    sparkle (circus_arp.vel(0.72))
+
+    bass_filter.cutoff 1.5khz -> 2.2khz over 16bars
+    stab_sweep.cutoff 2khz -> 2.7khz over 16bars
+    lead_filter.cutoff 2.2khz -> 3khz over 16bars
+}
+
+#phaser_break 8bars {
+    hat_c (hat_funky.vel(0.64))
+    perc (perc_fill.vel(0.64))
+    bass (bass_funk.vel(0.74))
+    stab (stab_chords.gate(0.62).vel(0.8))
+    pad (pad_prog.gate(0.98).vel(0.8))
+    sparkle (circus_arp.vel(0.74))
+
+    sweep_filter.cutoff 1.8khz -> 3.2khz over 8bars
+    stab_sweep.cutoff 2khz -> 3.8khz over 8bars
+    phaser_fx.mix 0.28 -> 0.48 over 6bars -> 0.28 over 2bars
+
+    at(6bars, dur: 2bars) {
+        kick  [ X _ _ _  X _ X _  X _ X _  _ _ _ _
+              | X X X X  _ _ _ _  _ _ _ _  _ _ _ _ ]
+        snare [ _ _ _ _  X _ x _  x _ X _  x X x X
+              | X X X X  X X X X  _ _ _ _  _ _ _ _ ]
+    }
+}
+
+#peak_circus 16bars {
+    kick (kick_break.vel(0.98))
+    snare (snare_break.vel(0.94))
+    clap (clap_offbeat.vel(0.82))
+    hat_c (hat_funky.vel(0.78))
+    hat_o (hat_open_funk.vel(0.74))
+    perc (perc_fill.vel(0.74))
+
+    sub_bass (sub_funk.vel(0.94))
+    bass (bass_funk.vel(0.92))
+    stab (stab_chords.gate(0.56).vel(0.88))
+    pad (pad_prog.gate(0.96).vel(0.82))
+    lead (lead_lick.vel(0.94))
+    sparkle (circus_arp.vel(0.78))
+
+    bass_filter.cutoff 1.8khz -> 2.4khz over 16bars
+    sweep_filter.cutoff 2.4khz -> 3.4khz over 16bars
+    stab_sweep.cutoff 2.2khz -> 2.9khz over 16bars
+    lead_filter.cutoff 2.4khz -> 3.2khz over 16bars
+}

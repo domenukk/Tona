@@ -1,0 +1,23 @@
+// Acoustic Alto Saxophone (Karoryfer Alto Sax CC0, 2 RR)
+// License: CC0-1.0 Public Domain
+
+<region> sample=brass/sax_d2_rr1.flac lokey=0 hikey=51 pitch_keycenter=50 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_f2_rr1.flac lokey=52 hikey=54 pitch_keycenter=53 tune=1 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_ab2_rr1.flac lokey=55 hikey=57 pitch_keycenter=56 tune=1 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_b2_rr1.flac lokey=58 hikey=60 pitch_keycenter=59 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_d3_rr1.flac lokey=61 hikey=63 pitch_keycenter=62 tune=1 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_f3_rr1.flac lokey=64 hikey=66 pitch_keycenter=65 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_ab3_rr1.flac lokey=67 hikey=69 pitch_keycenter=68 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_b3_rr1.flac lokey=70 hikey=72 pitch_keycenter=71 tune=-1 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_d4_rr1.flac lokey=73 hikey=75 pitch_keycenter=74 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_f4_rr1.flac lokey=76 hikey=127 pitch_keycenter=77 seq_length=2 seq_position=1 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_d2_rr2.flac lokey=0 hikey=51 pitch_keycenter=50 seq_length=2 seq_position=2 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_f2_rr2.flac lokey=52 hikey=54 pitch_keycenter=53 seq_length=2 seq_position=2 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_ab2_rr2.flac lokey=55 hikey=57 pitch_keycenter=56 seq_length=2 seq_position=2 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_b2_rr2.flac lokey=58 hikey=60 pitch_keycenter=59 tune=1 seq_length=2 seq_position=2 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_d3_rr2.flac lokey=61 hikey=63 pitch_keycenter=62 tune=1 seq_length=2 seq_position=2 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_f3_rr2.flac lokey=64 hikey=66 pitch_keycenter=65 seq_length=2 seq_position=2 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_ab3_rr2.flac lokey=67 hikey=69 pitch_keycenter=68 seq_length=2 seq_position=2 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_b3_rr2.flac lokey=70 hikey=72 pitch_keycenter=71 tune=-1 seq_length=2 seq_position=2 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_d4_rr2.flac lokey=73 hikey=75 pitch_keycenter=74 tune=-1 seq_length=2 seq_position=2 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09
+<region> sample=brass/sax_f4_rr2.flac lokey=76 hikey=127 pitch_keycenter=77 tune=-1 seq_length=2 seq_position=2 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.010 ampeg_release=0.09

@@ -1,0 +1,720 @@
+// Quantic & El Combo del Mar — "Cumbia Eléctrica: Selva Neón" (Authentic Colombian Cumbia, 96 BPM)
+// Genre: Authentic Colombian Cumbia / Analog Tropical Combo (Quantic / Ondatrópica)
+// Tempo: 96 BPM | Key: A Minor (Aeolian / Dorian & E7 Phrygian Dominant)
+//
+// Producer-Grade Multi-Timbral Analog Session Architecture:
+//   - Deep, woody plucked Contrabajo with ghost-note 16th pickups, per-note filter
+//     envelope snap, LadderFilter saturation, and Bombo sidechain pocket
+//   - Multi-velocity Colombian percussion: muffled leather Bombo with heel-toe ghost
+//     strokes, wooden Llamador & Tambor Alegre hand-drum conversations (ghost taps +
+//     open tones + rim/palm slaps), and cane Guacharaca "chucu-CHUCU" dynamics
+//   - Tube-driven Wurlitzer skank with ghosted 16th chucks answering
+//     barking offbeat chops through a warm analog EQ & vintage Chorus
+//   - Pacific Coast wooden Marimba de Chonta with soft yarn-mallet ghost rolls and
+//     accented guadua-bamboo resonator strikes
+//   - Soulful Colombian 3-Reed Button Accordion routed through a wooden reed-chamber
+//     EQ + analog Chorus with wide bellows velocity swells
+//   - Spring-reverb tube-driven Coastal Chicha Electric Guitar trading phrases
+//     with the accordion with palm-muted ghost picks and singing single-string lines
+//   - Warm 3-horn tropical brass section with bell-flare bite & call-and-response mambos
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 96
+root: A3
+scale: #minor
+
+// =============================================================================
+// 1. EXPRESSIVE MUSICAL PHRASES (4-Bar Melodic & Harmonic Loops)
+// =============================================================================
+// --- CONTRABAJO TUMBAO (4 bars): Deep Plucks + Ghost Finger Pickups ---
+// Bar 1: Am | Bar 2: G | Bar 3: F | Bar 4: E7
+tumbao_cumbia = [
+                 A1@0.96 ~ ~ _  _ E1@0.36 E2@0.82 ~  A2@0.88 ~ _ A1@0.34  E2@0.76 ~ _ G#1@0.42
+                | G1@0.94 ~ ~ _  _ D1@0.34 D2@0.8 ~  G2@0.86 ~ _ G1@0.32  D2@0.74 ~ _ F#1@0.4
+                | F1@0.94 ~ ~ _  _ C1@0.34 C2@0.8 ~  F2@0.86 ~ _ F1@0.32  C2@0.76 ~ _ D#1@0.42
+                | E1@0.96 ~ ~ _  _ B1@0.38 B1@0.84 ~  E2@0.9 ~ _ E1@0.36  G#1@0.84 ~ B1@0.88 ~
+                 ]
+
+// Turnaround tumbao (Dm7 -> Am7 -> E7 -> Am)
+tumbao_coro = [
+               D1@0.96 ~ ~ _  _ A1@0.36 A1@0.8 ~  D2@0.88 ~ _ D1@0.34  A1@0.76 ~ _ G#1@0.4
+              | A1@0.94 ~ ~ _  _ E1@0.34 E2@0.8 ~  A2@0.86 ~ _ A1@0.32  E2@0.76 ~ _ F1@0.4
+              | E1@0.96 ~ ~ _  _ B1@0.38 B1@0.84 ~  E2@0.9 ~ _ E1@0.36  B1@0.8 ~ G#1@0.84 ~
+              | A1@0.96 ~ ~ _  _ E1@0.36 E2@0.82 ~  A2@0.9 ~ _ E2@0.38  A1@0.86 ~ _ _
+               ]
+
+// --- WURLITZER GUAJEO (4 bars): Warm Syncopated Dyads ---
+skank_versos = [
+                _ _ <C4 E4>@0.76 ~  _ _ A4@0.68 ~  _ _ <C4 E4>@0.72 ~  _ E4@0.56 A4@0.7 ~
+               | _ _ <B3 D4>@0.74 ~  _ _ G4@0.66 ~  _ _ <B3 D4>@0.7 ~  _ D4@0.54 G4@0.68 ~
+               | _ _ <A3 C4>@0.74 ~  _ _ F4@0.66 ~  _ _ <A3 C4>@0.7 ~  _ C4@0.54 F4@0.68 ~
+               | _ _ <G#3 B3>@0.78 ~  _ _ E4@0.7 ~  _ _ <G#3 D4>@0.76 ~  _ B3@0.58 E4@0.72 ~
+                ]
+
+skank_coro = [
+              _ _ <A3 F4>@0.78 ~  _ _ D4@0.68 ~  _ _ <A3 F4>@0.74 ~  _ D4@0.56 F4@0.7 ~
+             | _ _ <C4 E4>@0.76 ~  _ _ A4@0.66 ~  _ _ <C4 E4>@0.72 ~  _ E4@0.54 A4@0.68 ~
+             | _ _ <G#3 D4>@0.8 ~  _ _ E4@0.7 ~  _ _ <G#3 D4>@0.76 ~  _ B3@0.58 E4@0.72 ~
+             | _ _ <C4 E4>@0.78 ~  _ _ A4@0.68 ~  _ _ <C4 A4>@0.74 ~  _ E4@0.58 A4@0.7 ~
+              ]
+
+// --- ACORDEÓN SABANERO (4 bars): Singing Chest-Register Bellows Melodies ---
+acordeon_tema_a = [
+                   _ _ E4@0.64 G4@0.78  A4@0.92 ~ ~ ~  ~ G4@0.76 E4@0.86 ~  ~ C4@0.58 _ _
+                  | <B3 G4>@0.88 ~ ~ ~  D4@0.74 ~ _ _  _ _ _ _  _ _ C4@0.56 D4@0.72
+                  | F4@0.88 ~ ~ G4@0.76  A4@0.92 ~ ~ ~  G4@0.78 F4@0.84 ~ E4@0.68  C4@0.78 ~ _ _
+                  | E4@0.84 ~ G#4@0.9 ~  ~ ~ E4@0.64 ~  _ _ _ _  _ _ _ _
+                   ]
+
+acordeon_tema_b = [
+                   _ _ _ _  _ _ D4@0.68 F4@0.82  A4@0.92 ~ ~ ~  F4@0.84 ~ D4@0.62 _
+                  | E4@0.86 ~ A4@0.9 ~  ~ ~ E4@0.68 _  _ _ _ _  _ _ _ _
+                  | _ _ _ _  _ _ E4@0.7 G#4@0.84  B4@0.94 ~ ~ ~  G#4@0.86 ~ E4@0.64 _
+                  | <C4 A4>@0.9 ~ ~ ~  E4@0.78 ~ _ _  _ _ _ _  _ _ _ _
+                   ]
+
+// --- GUITARRA ELÉCTRICA COSTEÑA (4 bars): Call-and-Response Coastal Lines ---
+guitarra_respuesta = [
+                      _ _ E4@0.58 _  _ _ _ _  _ _ _ _  A4@0.78 ~ E4@0.72 C4@0.64
+                     | _ _ _ _  _ _ D4@0.74 G4@0.86  B4@0.92 ~ A4@0.8 G4@0.86  ~ D4@0.72 _ _
+                     | _ _ C4@0.56 _  _ _ _ _  _ _ _ _  F4@0.78 ~ A4@0.84 F4@0.68
+                     | _ _ _ _  _ _ E4@0.76 G#4@0.86  B4@0.94 ~ D5@0.88 B4@0.84  G#4@0.82 E4@0.86 ~ _
+                      ]
+
+guitarra_solo_melodia = [
+                         _ _ E4@0.74 A4@0.88  ~ ~ C5@0.94 ~  B4@0.82 A4@0.88 ~ G4@0.74  E4@0.84 ~ _ _
+                        | _ _ D4@0.72 G4@0.86  ~ ~ B4@0.92 ~  A4@0.8 G4@0.86 ~ E4@0.72  D4@0.82 ~ _ _
+                        | _ _ C4@0.72 F4@0.86  ~ ~ A4@0.92 ~  G4@0.8 F4@0.86 ~ E4@0.72  C4@0.8 ~ _ _
+                        | E4@0.82 ~ G#4@0.88 ~  B4@0.94 ~ G#4@0.84 ~  E4@0.86 ~ D4@0.74 B3@0.78  ~ ~ _ _
+                         ]
+
+// --- MARIMBA DE CHONTA (4 bars): Warm Wooden Resonator Counter-Melody ---
+marimba_toques = [
+                  _ _ C4@0.62 _  E4@0.76 _ A4@0.86 ~  _ G4@0.66 E4@0.74 ~  C4@0.62 _ _ _
+                 | _ _ B3@0.6 _  D4@0.74 _ G4@0.84 ~  _ D4@0.64 B3@0.72 ~  G3@0.6 _ _ _
+                 | _ _ A3@0.6 _  C4@0.74 _ F4@0.84 ~  _ C4@0.64 A3@0.72 ~  F3@0.6 _ _ _
+                 | _ _ B3@0.7 _  E4@0.82 _ G#4@0.88 ~  E4@0.74 ~ B3@0.66 _  _ _ _ _
+                  ]
+
+// --- METALES DEL COMBO (4 bars at 8th-note grid): Warm 3-Horn Swells & Mambo ---
+metales_respuestas = [
+                      _ _ _ <C4 E4>@0.54  <C4 E4 A4>@0.84 ~ ~ _
+                     | _ _ _ <B3 D4>@0.54  <B3 D4 G4>@0.86 ~ ~ _
+                     | _ _ _ <A3 C4>@0.52  <A3 C4 F4>@0.82 ~ ~ _
+                     | _ _ _ <G#3 B3>@0.56  <G#3 B3 E4>@0.88 ~ ~ _
+                      ]/8
+
+metales_mambo = [
+                 <D4 F4 A4>@0.88 ~ ~ ~  _ _ _ _
+                | _ _ _ <C4 E4>@0.54  <C4 E4 A4>@0.86 ~ ~ _
+                | <E4 G#4 B4>@0.9 ~ ~ ~  _ _ _ _
+                | _ _ _ <C4 E4>@0.56  <A3 C4 E4>@0.88 ~ ~ _
+                 ]/8
+
+// =============================================================================
+// 2. MASTERING & 1968 BARRANQUILLA ANALOG CONSOLE BUS
+// =============================================================================
+bombo_eq = Eq(
+    low_freq: 60hz,
+    low: 0.5db,
+    peak1_freq: 290hz,
+    peak1_gain: -3.5db,
+    peak1_q: 1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1.8db,
+    peak2_q: 0.9,
+    high_freq: 5.5khz,
+    high: 1.5db,
+)
+
+mid_high_eq = Eq(
+    low_freq: 260hz,
+    low: -1.8db,
+    peak1_freq: 2.75khz,
+    peak1_gain: -0.8db,
+    peak1_q: 0.9,
+    peak2_freq: 3.4khz,
+    peak2_gain: 2.4db,
+    peak2_q: 1,
+    high_freq: 5.6khz,
+    high: 4db,
+)
+
+mid_high_comp = Compressor(
+    thresh: -19db,
+    ratio: 3.2,
+    attack: 3ms,
+    release: 65ms,
+    knee: 3db,
+    makeup: 4.8db,
+)
+
+mid_high_tape = TapeEffect(
+    drive: 1.25,
+    tone: 18khz,
+    flutter: 0.002,
+    mix: 0.28,
+)
+
+sub_mono    = MonoMaker(crossover: 120hz, mono_amount: 1)
+console_hpf = HighPass(cutoff: 42hz, q: 0.707)
+
+master_mb = MultibandCompressor(
+    crossover1: 160hz,
+    crossover2: 2.2khz,
+    l_thresh: -17db,
+    l_ratio: 2.8,
+    l_makeup: 0.5db,
+    m_thresh: -17db,
+    m_ratio: 2.5,
+    m_makeup: 1.2db,
+    h_thresh: -19db,
+    h_ratio: 2.8,
+    h_makeup: 1.2db,
+)
+
+console_eq = Eq(
+    low_freq: 110hz,
+    low: -2db,
+    peak1_freq: 340hz,
+    peak1_gain: -3.2db,
+    peak1_q: 0.85,
+    peak2_freq: 2.85khz,
+    peak2_gain: 0.8db,
+    peak2_q: 1,
+    high_freq: 5.2khz,
+    high: 7.4db,
+)
+
+room_stereo = StereoImager(width: 1.22, haas_ms: 0ms, freq_width: 0.42)
+console_tape = TapeEffect(
+    drive: 1.05,
+    tone: 18.5khz,
+    flutter: 0.002,
+    mix: 0.24,
+    head_bump: 0.18,
+)
+
+console_comp = Compressor(
+    thresh: -18db,
+    ratio: 3.2,
+    attack: 3ms,
+    release: 80ms,
+    knee: 4db,
+    makeup: 3.6db,
+)
+
+bombo_pocket = Compressor(
+    thresh: -22db,
+    ratio: 2.6,
+    attack: 6ms,
+    release: 130ms,
+    knee: 5db,
+)
+
+// =============================================================================
+// 3. ANALOG LFO MODULATION SOURCES (Bellows & Tape Chorus Breathing)
+// =============================================================================
+selva_lfo_a = Lfo(shape: #sine, rate: 0.22hz, depth: 0.06)
+selva_lfo_b = Lfo(shape: #sine, rate: 0.29hz, depth: 0.06)
+
+// =============================================================================
+// 4. AUTHENTIC COLOMBIAN PERCUSSION (Bombo, Llamador, Alegre, Guacharaca)
+// =============================================================================
+bombo = Drum(
+    #kick,
+    pitch: 58hz,
+    punch: 0.88,
+    tone: 0.56,
+    decay: 320ms,
+    gain: 0.36,
+    analog_drift: 0.14,
+)
+
+tambores = Drum(
+    #conga,
+    pitch: 265hz,
+    punch: 0.56,
+    tone: 0.72,
+    decay: 780ms,
+    gain: 3.8,
+    analog_drift: 0.14,
+)
+tambor_hpf = HighPass(cutoff: 235hz, q: 0.707)
+tambor_lpf = LowPass(cutoff: 5.4khz, q: 0.707)
+tambor_eq = Eq(
+    low_freq: 240hz,
+    low: -1.6db,
+    peak1_freq: 360hz,
+    peak1_gain: 2.2db,
+    peak1_q: 0.9,
+    peak2_freq: 1.45khz,
+    peak2_gain: 5.6db,
+    peak2_q: 0.8,
+    high_freq: 4.4khz,
+    high: 3.2db,
+)
+tambor_room = Reverb(
+    mode: #plate,
+    room: 0.54,
+    damp: 0.36,
+    pre_delay: 12ms,
+    mod_depth: 0,
+    mix: 0.48,
+    er_level: 0.24,
+)
+
+guacharaca = Drum(
+    #shaker,
+    pitch: 0.58,
+    punch: 0.54,
+    tone: 0.54,
+    decay: 480ms,
+    gain: 2.6,
+    analog_drift: 0.14,
+)
+guacharaca_hpf      = HighPass(cutoff: 1.4khz, q: 0.707)
+guacharaca_silk_lpf = LowPass(cutoff: 16.5khz, q: 0.707)
+guacharaca_room = Reverb(
+    mode: #plate,
+    room: 0.42,
+    damp: 0.35,
+    pre_delay: 8ms,
+    mod_depth: 0,
+    mix: 0.24,
+    er_level: 0.22,
+)
+
+// =============================================================================
+// 5. CONTRABAJO (Plucked Acoustic Upright Bass with Filter Envelope & Warmth)
+// =============================================================================
+contrabajo = UprightBass(gain: 1.55)
+
+bass_filter = LadderFilter(cutoff: 2.2khz, res: 0.16, drive: 1.16)
+bass_warmth_eq = Eq(
+    low_freq: 95hz,
+    low: -0.8db,
+    peak1_freq: 280hz,
+    peak1_gain: -3.2db,
+    peak1_q: 0.9,
+    peak2_freq: 1.15khz,
+    peak2_gain: 3db,
+    peak2_q: 0.9,
+    high_freq: 2.8khz,
+    high: 2.4db,
+)
+
+// =============================================================================
+// 6. RHYTHM SECTION: WURLITZER GUAJEO & WOODEN MARIMBA DE CHONTA
+// =============================================================================
+wurli_skank = PolySynth(
+    voices: 8,
+    waveform: #reed_piano,
+    waveform_secondary: #epiano,
+    osc_mix: 0.36,
+    unison: 0.24,
+    detune: 0.06,
+    spread: 0.62,
+    drive: 0.28,
+    filter_type: #svf_lp,
+    cutoff: 5.8khz,
+    res: 0.14,
+    filter_env_amount: 16,
+    filter_attack: 3ms,
+    filter_decay: 380ms,
+    filter_sustain: 0.32,
+    filter_release: 140ms,
+    attack: 3ms,
+    decay: 440ms,
+    sustain: 0.32,
+    release: 140ms,
+    timbre: 0.78,
+    gain: 0.26,
+)
+
+wurli_hpf = HighPass(cutoff: 240hz, q: 0.707)
+wurli_eq = Eq(
+    low_freq: 260hz,
+    low: -2.8db,
+    peak1_freq: 380hz,
+    peak1_gain: -3.6db,
+    peak1_q: 0.85,
+    peak2_freq: 2.15khz,
+    peak2_gain: 3.4db,
+    peak2_q: 0.85,
+    high_freq: 5.4khz,
+    high: 2.8db,
+)
+wurli_tremolo = Chorus(
+    rate: 0.82hz,
+    depth: 0.24,
+    mix: 0.28,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+wurli_room = Reverb(
+    mode: #plate,
+    room: 0.48,
+    damp: 0.28,
+    pre_delay: 14ms,
+    mod_depth: 0,
+    mix: 0.18,
+    er_level: 0.22,
+)
+
+marimba_chonta = PolySynth(
+    voices: 8,
+    waveform: #vibes,
+    waveform_secondary: #pluck,
+    osc_mix: 0.46,
+    unison: 0.22,
+    detune: 0.05,
+    spread: 0.58,
+    drive: 0.2,
+    filter_type: #svf_lp,
+    cutoff: 6.4khz,
+    res: 0.14,
+    filter_env_amount: 14,
+    filter_attack: 2ms,
+    filter_decay: 260ms,
+    filter_sustain: 0.2,
+    filter_release: 110ms,
+    attack: 2ms,
+    decay: 360ms,
+    sustain: 0.18,
+    release: 120ms,
+    timbre: 0.76,
+    gain: 0.48,
+)
+
+marimba_hpf = HighPass(cutoff: 250hz, q: 0.707)
+marimba_eq = Eq(
+    low_freq: 260hz,
+    low: -2.6db,
+    peak1_freq: 380hz,
+    peak1_gain: -3.5db,
+    peak1_q: 0.9,
+    peak2_freq: 2.15khz,
+    peak2_gain: 3.4db,
+    peak2_q: 0.8,
+    high_freq: 5.4khz,
+    high: 2.8db,
+)
+marimba_space = Reverb(
+    mode: #plate,
+    room: 0.46,
+    damp: 0.32,
+    pre_delay: 14ms,
+    mod_depth: 0,
+    mix: 0.16,
+    er_level: 0.22,
+)
+
+// =============================================================================
+// 7. LEAD 1: ACORDEÓN SABANERO (3-Reed Wet Musette + Wooden Reed Chamber EQ)
+// =============================================================================
+acordeon = PolySynth(
+    voices: 8,
+    waveform: #accordion,
+    waveform_secondary: #saw,
+    osc_mix: 0.3,
+    unison: 0.36,
+    detune: 0.08,
+    spread: 0.58,
+    drive: 0.22,
+    filter_type: #ladder24,
+    cutoff: 7.2khz,
+    res: 0.2,
+    filter_env_amount: 22,
+    filter_attack: 18ms,
+    filter_decay: 460ms,
+    filter_sustain: 0.62,
+    filter_release: 180ms,
+    attack: 16ms,
+    decay: 560ms,
+    sustain: 0.74,
+    release: 170ms,
+    timbre: 0.68,
+    vibrato_rate: 5,
+    vibrato_depth: 0.09,
+    vibrato_delay: 210ms,
+    glide: 12ms,
+    gain: 1.85,
+)
+
+acordeon_hpf   = HighPass(cutoff: 230hz, q: 0.707)
+acordeon_sweep = LowPass(cutoff: 8.6khz, q: 0.707)
+acordeon_box_eq = Eq(
+    low_freq: 250hz,
+    low: -2.8db,
+    peak1_freq: 380hz,
+    peak1_gain: -3.8db,
+    peak1_q: 0.85,
+    peak2_freq: 2.15khz,
+    peak2_gain: 6db,
+    peak2_q: 0.85,
+    high_freq: 5.2khz,
+    high: 4.8db,
+)
+acordeon_chorus = Chorus(
+    rate: 0.55hz,
+    depth: 0.28,
+    mix: 0.24,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+acordeon_room = Reverb(
+    mode: #plate,
+    room: 0.52,
+    damp: 0.34,
+    pre_delay: 16ms,
+    mod_depth: 0,
+    mix: 0.18,
+    er_level: 0.22,
+)
+
+// =============================================================================
+// 8. LEAD 2: GUITARRA ELÉCTRICA COSTEÑA (Plucked Tube Combo + Spring Reverb)
+// =============================================================================
+guitarra_costa = PolySynth(
+    voices: 6,
+    waveform: #guitar,
+    waveform_secondary: #pluck,
+    osc_mix: 0.36,
+    unison: 0.18,
+    detune: 0.04,
+    spread: 0.48,
+    drive: 0.28,
+    filter_type: #svf_lp,
+    cutoff: 6.2khz,
+    res: 0.16,
+    filter_env_amount: 16,
+    filter_attack: 3ms,
+    filter_decay: 290ms,
+    filter_sustain: 0.28,
+    filter_release: 140ms,
+    attack: 3ms,
+    decay: 440ms,
+    sustain: 0.24,
+    release: 150ms,
+    timbre: 0.74,
+    vibrato_rate: 4.8,
+    vibrato_depth: 0.07,
+    vibrato_delay: 190ms,
+    glide: 10ms,
+    gain: 0.62,
+)
+
+guitarra_hpf   = HighPass(cutoff: 380hz, q: 0.707)
+guitarra_sweep = LowPass(cutoff: 9.8khz, q: 0.707)
+guitarra_eq = Eq(
+    low_freq: 320hz,
+    low: -5.2db,
+    peak1_freq: 440hz,
+    peak1_gain: -4.4db,
+    peak1_q: 0.85,
+    peak2_freq: 2.6khz,
+    peak2_gain: 6.8db,
+    peak2_q: 0.8,
+    high_freq: 5.2khz,
+    high: 5.8db,
+)
+guitarra_slapback = PingPongDelay(time: 312ms, feedback: 0.2, mix: 0.18)
+guitarra_spring = Reverb(
+    mode: #plate,
+    room: 0.56,
+    damp: 0.32,
+    pre_delay: 16ms,
+    mod_depth: 0,
+    mix: 0.2,
+    er_level: 0.22,
+)
+
+// =============================================================================
+// 9. METALES DEL COMBO (Warm Analog Tropical Brass Section)
+// =============================================================================
+metales = PolySynth(
+    voices: 8,
+    waveform: #horns,
+    waveform_secondary: #saw,
+    osc_mix: 0.34,
+    unison: 0.32,
+    detune: 0.08,
+    spread: 0.64,
+    drive: 0.24,
+    filter_type: #ladder24,
+    cutoff: 5.2khz,
+    res: 0.16,
+    filter_env_amount: 18,
+    filter_attack: 32ms,
+    filter_decay: 440ms,
+    filter_sustain: 0.48,
+    filter_release: 200ms,
+    attack: 26ms,
+    decay: 540ms,
+    sustain: 0.68,
+    release: 180ms,
+    timbre: 0.72,
+    vibrato_rate: 5.1,
+    vibrato_depth: 0.06,
+    vibrato_delay: 300ms,
+    gain: 0.54,
+)
+
+metales_hpf = HighPass(cutoff: 230hz, q: 0.707)
+metales_eq = Eq(
+    low_freq: 250hz,
+    low: -2.6db,
+    peak1_freq: 380hz,
+    peak1_gain: -3.4db,
+    peak1_q: 0.85,
+    peak2_freq: 2.1khz,
+    peak2_gain: 3.6db,
+    peak2_q: 0.85,
+    high_freq: 5.4khz,
+    high: 2.2db,
+)
+metales_hall = Reverb(
+    mode: #plate,
+    room: 0.58,
+    damp: 0.34,
+    pre_delay: 18ms,
+    mod_depth: 0,
+    mix: 0.2,
+    er_level: 0.22,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+mid_high_eq -> mid_high_comp -> mid_high_tape -> sub_mono
+sub_mono -> console_hpf -> master_mb -> console_eq -> room_stereo -> console_tape -> console_comp
+
+bombo -> bombo_eq -> sub_mono
+bombo -> bombo_pocket.sidechain
+
+tambores -> tambor_hpf -> tambor_lpf -> tambor_eq -> tambor_room -> mid_high_eq
+
+guacharaca -> guacharaca_hpf -> guacharaca_silk_lpf -> guacharaca_room -> mid_high_eq
+
+contrabajo -> bass_filter -> bass_warmth_eq -> bombo_pocket -> mid_high_eq
+
+wurli_skank -> wurli_hpf -> wurli_eq -> wurli_tremolo -> wurli_room -> mid_high_eq
+
+marimba_chonta -> marimba_hpf -> marimba_eq -> marimba_space -> mid_high_eq
+
+acordeon -> acordeon_hpf -> acordeon_sweep -> acordeon_box_eq -> acordeon_chorus -> acordeon_room -> mid_high_eq
+
+guitarra_costa -> guitarra_hpf -> guitarra_sweep -> guitarra_eq -> guitarra_slapback -> guitarra_spring -> mid_high_eq
+
+metales -> metales_hpf -> metales_eq -> metales_hall -> mid_high_eq
+
+selva_lfo_b -> wurli_skank.cutoff
+selva_lfo_a -> marimba_chonta.cutoff
+
+// =============================================================================
+// 10. FULL SONG ARRANGEMENT (36 Bars = 144.0 Beats — 6 Dynamic Sections)
+// =============================================================================
+// --- SECTION 1: I. LA LLAMADA (Bars 1..5 — 16 Beats Intro) ---
+#la_llamada 4bars {
+    acordeon_sweep.cutoff 4.2khz -> 8.6khz over 4bars #exp
+    acordeon.gain 0.2 -> 0.38 over 4bars
+
+    bombo          [x@0.86 _ _ o@0.26  _ _ x@0.7 _  x@0.82 _ _ _  _ _ x@0.74 _].vel(0.42)
+        .swing(0.05)
+    tambores.conga_hi [o@0.48 _ x@0.88 o@0.46  o@0.44 _ x@0.9 o@0.46  o@0.48 _ x@0.88 o@0.46  o@0.46 _ x@0.86 o@0.48].vel(0.56)
+        .swing(0.05)
+    tambores.tom [x@0.82 o@0.46 _ x@0.76  o@0.44 _ o@0.48 _  o@0.46 _ o@0.44 x@0.76  x@0.88 o@0.48 _ o@0.44].vel(0.56)
+        .swing(0.05)
+    guacharaca     [o _ X _  o _ x _  o _ X _  o o x _].vel(0.58).swing(0.05)
+    contrabajo tumbao_cumbia.vel(0.46).swing(0.05)
+    wurli_skank skank_versos.vel(0.34).swing(0.05)
+    marimba_chonta marimba_toques.vel(0.42).swing(0.05)
+    acordeon acordeon_tema_a.vel(0.44).swing(0.05)
+}
+
+// --- SECTION 2: II. EL PASEO DEL ACORDEON (Bars 5..13 — 32 Beats) ---
+#el_paseo_del_acordeon 8bars {
+    acordeon.gain = 0.84
+    guitarra_sweep.cutoff 5.2khz -> 8.8khz over 8bars #exp
+
+    bombo          [X@0.94 _ _ o  _ _ x@0.78 _  X@0.9 _ _ o@0.3  _ _ x@0.84 _].vel(0.84).swing(0.05)
+    tambores.conga_hi [_ _ x@0.84 _  _ _ x _  _ _ x@0.86 _  _ _ x@0.82 _].vel(0.78).swing(0.05)
+    tambores.tom [x@0.86 _ _ x@0.78  _ o@0.32 _ _  x _ _ x@0.76  X@0.92 _ _ _].vel(0.78).swing(0.05)
+    guacharaca     [o _ X _  o _ x _  o _ X _  o o x _].vel(0.68).swing(0.05)
+    contrabajo (tumbao_cumbia * 2).vel(0.82).swing(0.05)
+    wurli_skank (skank_versos * 2).vel(0.62).swing(0.05)
+    marimba_chonta (marimba_toques * 2).vel(0.78).swing(0.05)
+    acordeon (acordeon_tema_a * 2).vel(0.88).swing(0.05)
+    guitarra_costa (guitarra_respuesta * 2).vel(0.86).swing(0.05)
+}
+
+// --- SECTION 3: III. GUITARRA COSTENA (Bars 13..21 — 32 Beats) ---
+#guitarra_costena 8bars {
+    acordeon_sweep.cutoff 5.4khz -> 8.8khz over 8bars #exp
+
+    bombo          [X@0.94 _ _ o  _ _ x@0.78 _  X@0.9 _ _ o@0.3  _ _ x@0.84 _].vel(0.86).swing(0.05)
+    tambores.conga_hi [_ _ x@0.84 _  _ _ x _  _ _ x@0.86 _  _ _ x@0.82 _].vel(0.78).swing(0.05)
+    tambores.tom [x@0.86 _ _ x@0.78  _ o@0.32 _ _  x _ _ x@0.76  X@0.92 _ _ _].vel(0.78).swing(0.05)
+    guacharaca     [o _ X _  o _ x _  o _ X _  o o x _].vel(0.7).swing(0.05)
+    contrabajo (tumbao_cumbia * 2).vel(0.84).swing(0.05)
+    wurli_skank (skank_versos * 2).vel(0.62).swing(0.05)
+    marimba_chonta (marimba_toques * 2).vel(0.84).swing(0.05)
+    guitarra_costa (guitarra_solo_melodia * 2).vel(0.92).swing(0.05)
+    metales (metales_respuestas * 2).vel(0.82).swing(0.05)
+}
+
+// --- SECTION 4: IV. SABOR A TAMBOR (Bars 21..25 — 16 Beats Breakdown) ---
+#sabor_a_tambor 4bars {
+    guitarra_sweep.cutoff 8.8khz -> 4.8khz over 4bars #exp
+
+    bombo          [x@0.68 _ _ _  _ _ x@0.58 _  x@0.64 _ _ _  _ _ x@0.56 _].vel(0.48).swing(0.05)
+    tambores.conga_hi [_ _ x@0.64 _  _ _ x@0.6 _  _ _ x@0.66 _  _ _ x@0.62 _].vel(0.5).swing(0.05)
+    tambores.tom [x@0.64 _ _ x@0.54  _ _ _ _  _ _ _ x@0.52  x@0.7 _ _ _].vel(0.48).swing(0.05)
+    guacharaca     [o _ x _  _ _ x _  o _ x _  _ _ x _].vel(0.54).swing(0.05)
+    contrabajo tumbao_coro.vel(0.46).swing(0.05)
+    marimba_chonta marimba_toques.vel(0.44).swing(0.05)
+}
+
+// --- SECTION 5: V. DESCARGA DEL COMBO (Bars 25..33 — 32 Beats Climax) ---
+#descarga_del_combo 8bars {
+    acordeon.gain = 0.92
+    acordeon_sweep.cutoff 5.6khz -> 9.2khz over 8bars #exp
+
+    bombo          [X@0.98 _ _ o@0.38  _ _ x@0.84 _  X@0.94 _ _ o@0.36  o@0.44 _ x@0.88 _].vel(0.96)
+        .swing(0.05)
+    tambores.conga_hi [_ _ x@0.84 _  _ _ x _  _ _ x@0.86 _  _ _ x@0.82 _].vel(0.88).swing(0.05)
+    tambores.tom [X@0.92 _ _ x@0.84  _ o@0.38 _ o@0.32  x@0.86 _ _ x  X@0.96 o@0.38 _ _].vel(0.86)
+        .swing(0.05)
+    guacharaca     [o _ X _  o _ x _  o _ X _  o o x _].vel(0.8).swing(0.05)
+    contrabajo (tumbao_coro * 2).vel(0.84).swing(0.05)
+    wurli_skank (skank_coro * 2).vel(0.7).swing(0.05)
+    marimba_chonta (marimba_toques * 2).vel(0.86).swing(0.05)
+    acordeon (acordeon_tema_b * 2).vel(0.96).swing(0.05)
+    metales (metales_mambo * 2).vel(0.9).swing(0.05)
+    guitarra_costa (guitarra_respuesta * 2).vel(0.92).swing(0.05)
+}
+
+// --- SECTION 6: VI. DESPEDIDA EN EL PUERTO (Bars 33..37 — 16 Beats Outro) ---
+#despedida_en_el_puerto 4bars {
+    acordeon.gain 0.36 -> 0.12 over 4bars
+    guitarra_sweep.cutoff 8.4khz -> 4.6khz over 4bars #exp
+
+    bombo          [x@0.86 _ _ o@0.26  _ _ x@0.7 _  x@0.82 _ _ _  _ _ x@0.74 _].vel(0.28)
+        .swing(0.05)
+    tambores.conga_hi [_ _ x@0.64 _  _ _ x@0.6 _  _ _ x@0.66 _  _ _ x@0.62 _].vel(0.3).swing(0.05)
+    tambores.tom [x@0.64 _ _ x@0.54  _ _ _ _  _ _ _ x@0.52  x@0.7 _ _ _].vel(0.28).swing(0.05)
+    guacharaca     [o _ x _  _ _ x _  o _ x _  _ _ x _].vel(0.34).swing(0.05)
+    contrabajo tumbao_cumbia.vel(0.28).swing(0.05)
+    marimba_chonta marimba_toques.vel(0.28).swing(0.05)
+    acordeon acordeon_tema_a.vel(0.28).swing(0.05)
+}
+
+song {
+    #la_llamada
+    #el_paseo_del_acordeon
+    #guitarra_costena
+    #sabor_a_tambor
+    #descarga_del_combo
+    #despedida_en_el_puerto
+}

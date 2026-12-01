@@ -1,0 +1,47 @@
+{
+  "name": "DJ Deck",
+  "category": "DJ",
+  "description": "DJ deck setup with EQ and effects for live mixing.",
+  "modules": [
+    {
+      "module_type": "DJ Deck",
+      "parameters": {
+        "pitch": 0.0,
+        "tempo_sync": true,
+        "loop_length": 4,
+        "cue_point": 0.0,
+        "playback_speed": 1.0
+      },
+      "bypassed": false
+    },
+    {
+      "module_type": "DJ EQ",
+      "parameters": {
+        "low": 0.0,
+        "mid": 0.0,
+        "high": 0.0,
+        "low_kill": false,
+        "mid_kill": false,
+        "high_kill": false
+      },
+      "bypassed": false
+    },
+    {
+      "module_type": "DJ FX",
+      "parameters": {
+        "effect_type": "filter",
+        "wet_dry": 0.0,
+        "param1": 0.5,
+        "param2": 0.5,
+        "beat_sync": true
+      },
+      "bypassed": false
+    }
+  ],
+  "sends": [],
+  "routing": {
+    "input": "Deck",
+    "output": "Mixer",
+    "sidechain": null
+  }
+}

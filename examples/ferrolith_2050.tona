@@ -1,0 +1,526 @@
+// FERROLITH 2050 — Autechre-lineage glitch / IDM, 108 BPM, D minor, 64 bars.
+// Rule-based rhythm: voices loop at their own odd lengths (5, 7, 9, 11, 13, 14 steps)
+// against the 16-step grid, so the groove keeps re-aligning without repeating.
+// Every drop-out, filter move and texture swell is steered per section by hand.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 108
+root: D1
+scale: #minor
+automix: off
+
+// ─── Material ─────────────────────────────────────────────────────────────
+// Modal cluster voicings (Dm9 -> Bbmaj7#11 -> Gm9 -> A7b9) in clear midrange register (capped at A5)
+chords       = [<D4 A4 E5 F5> <Bb3 F4 C5 D5> <G3 D4 A4 Bb4> <A3 E4 Bb4 C#5>]
+chords_open  = [<D4 A4 E5 F5 A5> <Bb3 F4 C5 D5 A5> <G3 D4 A4 Bb4 F5> <A3 E4 Bb4 C#5 G5>]
+chords_dense = [<D4 A4 C5 E5 F5 A5> <Bb3 F4 A4 C5 D5 A5> <G3 D4 F4 A4 Bb4 F5> <A3 E4 G4 Bb4 C#5 G5>]
+
+kick_broken = [ X _ _ x  _ _ X _  _ _ x _  X _ _ _
+              | X _ _ x  _ _ _ X  _ x X _  _ _ _ _ ]
+kick_drive_line = [ X _ _ x  _ _ X _  _ _ x _  X _ _ _
+                  | X _ _ x  _ _ _ X  _ x [X X] _  _ _ _ _ ]
+kick_singular = [ X _ _ x  _ _ X _  [x x] _ x _  X _ _ _
+                | X _ _ x  _ _ [x x] X  _ x x(pitch: 0.24, decay: 0.12) _ _  x _ [x x] ]
+kick_ghosts = [_ _ o _  _ _ _ o  _ _ _ o  _ _]
+snare_displaced = [ _ _ _ _  x _ _ _  _ _ _ _  [x o] _ _ _
+                  | _ _ _ _  x _ _ _  _ o _ _  x _ x _ ]
+snare_singular = [ _ _ _ _  x _ _ o  _ _ _ _  [x o] _ _ o
+                 | _ _ _ _  x _ _ _  [o o o] _ _ x(decay: 0.18, pitch: 0.42)  _ x _ _ ]
+ticks_cycle  = [x _ x(decay: 0.07) o x _  x(pitch: 0.82) x o _ x]
+ticks_dense  = [[x x] o x o  [x o] x(decay: 0.09) x o  [o x] x [x x x]]
+rim_cycle    = [_ _ x _  _ x _]
+clave_cycle  = [x _ _ _  _ _ o _  _ _ _ x  _]
+zap_cycle    = [D5 _ A4 _  _]
+zap_dense    = [D5 _ A4 F5  _]
+clang_sparse = [D5 _ _ _  Ab5? _ _ _  _]
+clang_cycle  = [D5 _ Eb6 _  _ Ab5 _ D4  _]
+clang_dense  = [D5 _ Eb6 D6  _ Ab5 _ D4  A6]
+
+sub_pulse = [ D2  ~ ~ ~  ~ ~ _ D2   ~ ~ _ _  D2  ~ ~  _
+            | Bb1 ~ ~ ~  ~ ~ _ Bb1  ~ ~ _ _  Bb1 ~ ~  _
+            | G1  ~ ~ ~  ~ ~ _ G1   ~ ~ _ _  G1  ~ ~  _
+            | A1  ~ ~ ~  ~ ~ _ A1   ~ ~ _ _  A2  ~ A1 _ ]
+sub_held = [ D2  ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~
+           | Bb1 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~
+           | G1  ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~
+           | A1  ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~ ]
+gnarl_intro = [D2 _ _ D3  _ _ D2 _  F2->D2 _ _ _  D2 _ A1 _]
+gnarl_drive_line = [ D2  _ D3  D2   _ _ D2  _  F2->D2  _ D3  _  D2  _ A1 C2
+                   | Bb1 _ Bb2 Bb1  _ _ Bb1 _  D2->Bb1 _ Bb2 _  Bb1 _ F2 A1
+                   | G1  _ G2  G1   _ _ G1  _  Bb1->G1 _ G2  _  G1  _ D2 F2
+                   | A1  _ A2  A1   _ _ A1  _  C#2->A1 _ A2  _  E2  _ A1 G1 ]
+gnarl_singular = [ D2  D3  _ D2   _ D3  D2  _  F2->D2  _ D3  _  D2  Eb2 A1 C2
+                 | Bb1 Bb2 _ Bb1  _ Bb2 Bb1 _  D2->Bb1 _ Bb2 _  Bb1 C2  F2 A1
+                 | G1  G2  _ G1   _ G2  G1  _  Bb1->G1 _ G2  _  G1  A1  D2 F2
+                 | A1  A2  _ A1   _ A2  A1  _  C#2->A1 _ A2  _  E2  F2  A1 G1 ]
+glass_theme = [ A4 ~ ~ ~  F4     ~ E4 ~  ~ ~ D4  ~  ~  ~ ~  ~
+              | C5 ~ ~ ~  Bb4    ~ A4 ~  ~ ~ ~   ~  G4 ~ A4 ~
+              | F4 ~ ~ ~  E4     ~ D4 ~  ~ ~ C#4 ~  ~  ~ ~  ~
+              | E4 ~ ~ ~  D4->A4 ~ ~  ~  ~ ~ ~   ~  ~  ~ ~  ~ ]
+
+// ─── Drums ────────────────────────────────────────────────────────────────
+kick = Drum(
+    #kick,
+    pitch: 0.16,
+    decay: 300ms,
+    punch: 0.44,
+    gain: 0.64,
+    analog_drift: 0.14,
+)
+kick_drive = Distortion(#tube, drive: 0.28, mix: 0.28)
+kick_eq    = Eq(peak1_freq: 260hz, peak1_gain: -5.5db, peak1_q: 1.1)
+kick_ghost = Drum(
+    #kick,
+    pitch: 0.28,
+    decay: 100ms,
+    punch: 0.35,
+    gain: 0.28,
+    analog_drift: 0.14,
+)
+
+snare = Drum(
+    #snare,
+    pitch: 0.55,
+    decay: 130ms,
+    snap: 0.42,
+    gain: 0.42,
+    analog_drift: 0.14,
+)
+snare_crush   = Bitcrusher(bits: 11, downsample: 2, mix: 0.22)
+snare_lp      = LowPass(cutoff: 11khz, q: 0.707)
+snare_hp      = HighPass(cutoff: 180hz, q: 0.707)
+snare_bits_sh = Lfo(shape: #random, rate: 7.2hz, depth: 1)
+
+ticks = Drum(
+    #hat_closed,
+    pitch: 0.78,
+    decay: 45ms,
+    gain: 0.4,
+    analog_drift: 0.14,
+)
+ticks_pan = AutoPan(rate: 0.37hz, depth: 0.28)
+rim = Drum(
+    #rim,
+    pitch: 0.92,
+    decay: 50ms,
+    gain: 0.36,
+    analog_drift: 0.14,
+)
+clave = Drum(
+    #clave,
+    pitch: 0.95,
+    decay: 30ms,
+    gain: 0.3,
+    analog_drift: 0.14,
+)
+static_burst = Drum(
+    #hat_open,
+    pitch: 0.35,
+    decay: 140ms,
+    gain: 0.14,
+    analog_drift: 0.14,
+)
+burst_crush   = Bitcrusher(bits: 7, downsample: 4, mix: 0.45)
+burst_bp      = LadderFilter(cutoff: 2.1khz, res: 0.3, filter_type: #bp)
+burst_rate_sh = Lfo(shape: #random, rate: 5.4hz, depth: 1)
+
+zap = PolySynth(
+    waveform: #sine,
+    attack: 5ms,
+    decay: 28ms,
+    sustain: 0,
+    release: 16ms,
+    pitch_env_amount: 10,
+    cutoff: 4.5khz,
+    gain: 0.12,
+    slop: 0.18,
+)
+zap_pan = AutoPan(rate: 3.1hz, depth: 0.28)
+
+clang = Fm(
+    algo: 1,
+    op1_ratio: 1,
+    op2_ratio: 1.41,
+    op2_level: 0.75,
+    op3_ratio: 3.73,
+    op3_level: 0.45,
+    op4_ratio: 5.19,
+    op4_level: 0.35,
+    op1_decay: 0.16,
+    op1_sustain: 0,
+    op1_release: 0.08,
+    op2_decay: 0.07,
+    op2_sustain: 0,
+    op3_decay: 0.04,
+    op3_sustain: 0,
+    op4_decay: 0.02,
+    op4_sustain: 0,
+    feedback: 0.35,
+    gain: 0.42,
+)
+clang_ring    = RingModulator(frequency: 370hz, mix: 0.26)
+clang_hp      = HighPass(cutoff: 450hz, q: 0.707)
+clang_echo    = PingPongDelay(time: 416.5ms, feedback: 0.32, mix: 0.18)
+clang_ring_sh = Lfo(shape: #random, rate: 3.6hz, depth: 1)
+
+drum_glue = Compressor(
+    thresh: -20.5db,
+    ratio: 4.5,
+    attack: 0.2ms,
+    release: 35ms,
+    makeup: 1db,
+)
+drum_hp = HighPass(cutoff: 28hz, q: 0.707)
+drum_eq = Eq(
+    peak1_freq: 265hz,
+    peak1_gain: -4.5db,
+    peak1_q: 1.1,
+    peak2_freq: 3khz,
+    peak2_gain: -1db,
+    peak2_q: 1.2,
+    high_freq: 7.5khz,
+    high_gain: 2db,
+)
+drum_tape = TapeEffect(drive: 0.2, flutter: 0.006, head_bump: 0.18)
+
+kick > kick_drive > kick_eq > drum_glue
+kick_ghost > kick_eq
+snare > snare_crush > snare_lp > snare_hp > drum_glue
+ticks > ticks_pan > drum_glue
+rim > drum_glue
+clave > drum_glue
+static_burst > burst_crush > burst_bp > drum_glue
+zap > zap_pan > drum_glue
+clang > clang_ring > clang_hp > clang_echo > drum_glue
+drum_glue > drum_hp > drum_eq > drum_tape
+
+// ─── Bass ─────────────────────────────────────────────────────────────────
+sub      = SubBass(voices: 2, cutoff: 170hz, gain: 0.56)
+sub_mono = MonoMaker(crossover: 130hz, mono_amount: 1)
+
+gnarl = Synth(
+    osc1_waveform: #saw,
+    detune: 0.32,
+    cutoff: 8.8khz,
+    attack: 2ms,
+    decay: 220ms,
+    sustain: 0.55,
+    release: 70ms,
+    glide: 35ms,
+    sub_level: 0,
+    gain: 0.64,
+)
+gnarl_lp    = LadderFilter(cutoff: 680hz, res: 0.52, drive: 0.44)
+gnarl_fold  = Wavefolder(folds: 2.1, symmetry: 0.08, mix: 0.34)
+gnarl_drive = Distortion(#tube, drive: 0.28, mix: 0.32)
+gnarl_hp    = HighPass(cutoff: 145hz, q: 0.707)
+gnarl_eq = Eq(
+    peak1_freq: 275hz,
+    peak1_gain: -6db,
+    peak1_q: 1.1,
+    peak2_freq: 2.9khz,
+    peak2_gain: -1db,
+    peak2_q: 1.2,
+)
+gnarl_sc = Compressor(
+    thresh: -22db,
+    ratio: 5,
+    attack: 1ms,
+    release: 100ms,
+)
+gnarl_sh      = Lfo(shape: #random, rate: 7.2hz, depth: 0.25)
+gnarl_fold_sh = Lfo(shape: #random, rate: 1.8hz, depth: 1)
+
+sub > sub_mono
+gnarl > gnarl_lp > gnarl_drive > gnarl_fold > gnarl_hp > gnarl_eq > gnarl_sc
+kick > gnarl_sc.sidechain
+
+// ─── Harmony (SIGN / PLUS Modal Chords & Granular Glass Lead) ─────────────
+lattice = PolySynth(
+    waveform: #saw,
+    waveform_secondary: #pad,
+    osc_mix: 0.52,
+    unison: 0.88,
+    cutoff: 9.2khz,
+    filter_type: #ladder24,
+    attack: 240ms,
+    decay: 1.4s,
+    sustain: 0.94,
+    release: 2.2s,
+    lfo_rate: 0.06hz,
+    lfo_depth: 0.15,
+    gain: 1.34,
+    slop: 0.18,
+)
+lattice_hp = HighPass(cutoff: 380hz, q: 0.707)
+lattice_eq = Eq(
+    peak1_freq: 300hz,
+    peak1_gain: -8db,
+    peak1_q: 1.1,
+    peak2_freq: 650hz,
+    peak2_gain: -2.8db,
+    peak2_q: 0.85,
+    high_freq: 6.8khz,
+    high_gain: 4db,
+)
+lattice_chorus = Chorus(
+    rate: 0.23hz,
+    depth: 0.58,
+    mix: 0.42,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+lattice_sc = Compressor(
+    thresh: -18.5db,
+    ratio: 2.2,
+    attack: 12ms,
+    release: 115ms,
+)
+lattice_width = StereoImager(width: 1.2, haas_ms: 0ms, freq_width: 0.35)
+lattice_hall = Reverb(
+    mode: #plate,
+    decay: 5.8s,
+    mix: 0.28,
+    damping: 0.3,
+    pre_delay: 26ms,
+    mod_depth: 0,
+    width: 0.82,
+    er_level: 0.22,
+)
+
+lattice > lattice_hp > lattice_eq > lattice_chorus > lattice_sc > lattice_width > lattice_hall
+kick > lattice_sc.sidechain
+
+glass = Synth(
+    osc1_waveform: #triangle,
+    detune: 0.24,
+    cutoff: 6.4khz,
+    res: 0.2,
+    attack: 12ms,
+    decay: 600ms,
+    sustain: 0.48,
+    release: 900ms,
+    glide: 90ms,
+    gain: 0.86,
+)
+glass_grain = GrainDelay(
+    time: 278ms,
+    pitch: 12,
+    size: 90ms,
+    mix: 0.3,
+)
+glass_shift       = FrequencyShifter(shift: 3.2hz, mix: 0.3)
+glass_grain_drift = Lfo(shape: #sine, rate: 0.11hz, depth: 1)
+glass_space = Reverb(
+    mode: #plate,
+    decay: 7.5s,
+    mix: 0.4,
+    damping: 0.28,
+    pre_delay: 40ms,
+    mod_depth: 0,
+    width: 0.85,
+    er_level: 0.22,
+)
+
+glass > glass_grain > glass_shift > glass_space
+
+// ─── Texture (Subtle Atmospheric Crackle Floor) ───────────────────────────
+crackle       = Noise(color: 0.46)
+crackle_bp    = LadderFilter(cutoff: 2.6khz, res: 0.22, filter_type: #bp)
+crackle_crush = Bitcrusher(bits: 9, downsample: 2, mix: 0.25)
+crackle_amp   = Amplifier(gain: 0)
+crackle_sweep = Lfo(shape: #sine, rate: 0.05hz, depth: 1)
+
+crackle > crackle_bp > crackle_crush > crackle_amp
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// Per-hit timbre: sample-and-hold re-rolls crush depth, crush rate and ring pitch.
+snare_bits_sh * 0.3 -> snare_crush.bits
+burst_rate_sh * 0.25 -> burst_crush.downsample
+clang_ring_sh * 0.35 -> clang_ring.frequency
+gnarl_sh -> gnarl_lp.cutoff
+gnarl_fold_sh * 0.18 -> gnarl_fold.folds
+glass_grain_drift * 0.28 -> glass_grain.mix
+crackle_sweep * 0.4 -> crackle_bp.cutoff
+
+// ─── Arrangement ──────────────────────────────────────────────────────────
+#boot 8bars {
+    crackle_amp.gain 0 -> 0.008 over 8bars
+    drum_hp.cutoff = 28hz
+    lattice (chords/0.5).gate(0.98)
+    lattice.cutoff 2.4khz -> 8.5khz over 8bars #exp
+    clang clang_sparse
+    clave clave_cycle
+    sub     [ D2 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~
+            | _  _ _ _  _ _ _ _  _ _ _ _  _ _ _ _ ]
+}
+
+#lattice_forms 8bars {
+    crackle_amp.gain = 0.005
+    lattice (chords_open/0.5).gate(0.98)
+    lattice.cutoff = 8.8khz
+    kick kick_broken
+    ticks ticks_cycle
+    rim rim_cycle
+    clang   [D5 _ Eb6 _  _ Ab5? _ D4  _]
+    sub sub_pulse
+    gnarl gnarl_intro
+    gnarl_lp.cutoff 420hz -> 1.2khz over 8bars #exp
+}
+
+#drive_a 7bars {
+    crackle_amp.gain = 0.004
+    lattice (chords_open/0.5).gate(0.98)
+    lattice.cutoff = 9.2khz
+    kick kick_drive_line
+    kick_ghost kick_ghosts
+    snare snare_displaced
+    ticks ticks_cycle
+    rim rim_cycle
+    clave clave_cycle
+    zap zap_cycle
+    clang clang_cycle
+    static_burst [ _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
+                 | _ _ _ _  _ _ _ _  _ _ _ _  x _ _ _ ]
+    sub sub_pulse
+    gnarl gnarl_drive_line
+    gnarl_lp.cutoff 1.1khz -> 1.85khz over 7bars #exp
+}
+
+// Bar 24: the groove trips over itself and drops out for the final beat.
+#trip_a 1bar {
+    lattice.cutoff = 6.2khz
+    lattice      [<A3 E4 Bb4 C#5 G5> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  _ _ _ _]
+    kick         [X _ _ x  _ _ X _  [x x] [x x] _ _  _ _]
+    snare        [_ _ _ _  X _ _ x  [x x x x] _ _ _  _ _]
+    ticks        [[x x x x] [x x x x] x _  [x x x] x _ [x x x x]  x _ _ _  _]
+    static_burst [_ _ _ _  _ _ _ _  _ _ _ _  x _ _ _]
+    sub          [A1 ~ ~ ~  ~ ~ A2 ~  ~ ~ ~ ~  _ _ _ _]
+    gnarl        [A1 _ A2 A1  _ _ A1 _  C#2->A1 _ E2 _  _ _ _ _]
+}
+
+#drive_b 7bars {
+    crackle_amp.gain = 0.005
+    lattice (chords_dense/0.5).gate(0.98)
+    lattice.cutoff 8.8khz -> 10.5khz over 7bars
+    kick kick_drive_line
+    kick_ghost kick_ghosts
+    snare snare_displaced
+    ticks ticks_dense
+    rim rim_cycle
+    clave clave_cycle
+    zap zap_dense
+    clang clang_cycle
+    static_burst [_ _ _ _  _ _ _ _  _ _ _ _  x?0.6 _ _ _  _ _ _ _  _ _ _ _  _ _ x _  [x x] _ _]
+    sub sub_pulse
+    gnarl gnarl_drive_line
+    gnarl_lp.cutoff 1.6khz -> 2.5khz over 7bars #exp
+}
+
+// Bar 32: hard stop — everything but the pad tail and a crushed shard vanishes.
+#trip_b 1bar {
+    lattice.cutoff = 6.2khz
+    lattice      [<A3 E4 Bb4 C#5 G5> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  _ _ _ _]
+    kick         [X _ _ x  _ _ X _  [x x] _ _ [x x x x]  _ _ _ _]
+    snare        [_ _ _ _  X _ _ _  [x x x x] [x x x x] _ _  _ _]
+    ticks        [x _ x o  x _ [x x x x] x  [x x x x] x _ _  _ _]
+    static_burst [_ _ _ _  _ _ _ _  _ _ _ _  x _ _ _]
+    sub          [A1 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  _ _ _ _]
+}
+
+#fracture 6bars {
+    crackle_amp.gain 0.005 -> 0.01 over 6bars
+    ticks.stutter(1/32, dur: 1beat)
+    lattice (chords_open/0.5).gate(0.98)
+    lattice.cutoff 8.2khz -> 4.8khz over 6bars #exp
+    glass glass_theme
+    clang clang_sparse
+    kick_ghost [ o _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
+               | _ _ _ _  _ _ _ _  o _ _ _  _ _ _ _ ]
+    sub sub_held
+}
+
+#build 2bars {
+    crackle_amp.gain 0.01 -> 0.014 over 2bars #exp
+    drum_hp.cutoff 28hz -> 380hz over 2bars #exp
+    lattice [ <A3 E4 G4 Bb4 C#5 G5> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~
+            | ~                     ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  _ _ _ _ ]
+    lattice.cutoff 4.8khz -> 9.5khz over 2bars #exp
+    snare   [ x _ _ _  x _ _ _  x _ _ _  x _ _ _
+            | x _ x _  x _ x _  x _ x _  x _ x _
+            | [x x] [x x] [x x] [x x]  [x x] [x x] [x x] [x x]  [o o o o] [o o o o] [o o o o] [o o o o]  [x x x x] [x x x x] _ _ ]
+    glass   [ A4     ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~
+            | A4->D5 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  _ _ _ _ ]
+    gnarl   [A1 _ _ _  A1 _ _ _  A1 _ A1 _  A1 A1 A1 _]
+    gnarl_lp.cutoff 600hz -> 2khz over 2bars #exp
+}
+
+#singularity_a 7bars {
+    crackle_amp.gain = 0.005
+    drum_hp.cutoff = 28hz
+    lattice (chords_dense/0.5).gate(0.98)
+    lattice.cutoff = 9.8khz
+    kick kick_singular
+    kick_ghost kick_ghosts
+    snare snare_singular
+    ticks ticks_dense
+    rim rim_cycle
+    clave clave_cycle
+    zap zap_dense
+    clang clang_dense
+    static_burst [_ _ _ _  _ _ _ _  _ _ _ _  x _ _ _  _ _ _ _  _ _ _ _  _ _ x _  [x x] _ _]
+    sub sub_pulse
+    gnarl gnarl_singular
+    gnarl_lp.cutoff 1.5khz -> 2.8khz over 7bars #exp
+    at(3bars, dur: 4bars) {
+        glass glass_theme
+    }
+}
+
+// Bar 48: one-bar break — kick and sub fall away under an interlocked ratcheting glitch fill.
+#trip_c 1bar {
+    gnarl_lp.cutoff = 850hz
+    lattice.cutoff = 6.2khz
+    lattice      [<A3 E4 G4 Bb4 C#5 G5> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  _ _ _ _]
+    snare        [[o o o] _ _ _  [x o] _ _ _  [o o o o] [o o o o] [o o o o] [o o o o]  [x o x o] [x o x o] _ _  _ _]
+    ticks        [[o o o o] [x o x o] [o o o o] [x o x o]  [o o o o] [x o x o] [o o o o] [o o o o]  [o o o o] [o o o o] [o o o o] [o o o o]  _ _ _ _]
+    zap          [D6 A5 D6 A5  F5 D5 A4 F4  D4 A3 F3 D3  _ _ _ _]
+    static_burst [o _ _ _  o _ _ _  _ _ o _  o o o o]
+    gnarl        [A1 ~ ~ ~  ~ ~ ~ ~  A1->A2 ~ ~ ~  _ _ _ _]
+}
+
+#singularity_b 8bars {
+    crackle_amp.gain = 0.005
+    lattice (chords_dense/0.5).gate(0.98)
+    lattice.cutoff = 10.4khz
+    kick kick_singular
+    kick_ghost kick_ghosts
+    snare snare_singular
+    ticks ticks_dense
+    rim rim_cycle
+    clave clave_cycle
+    zap zap_dense
+    clang clang_dense
+    static_burst [_ _ _ _  _ _ _ _  _ _ _ _  x _ _ _  _ _ _ _  x?0.5 _ _ _  _ _ x _  [x x] _ _]
+    sub sub_pulse
+    gnarl gnarl_singular
+    gnarl_lp.cutoff 2khz -> 3.4khz over 8bars #exp
+    glass glass_theme + 1octave
+}
+
+#decay 8bars {
+    crackle_amp.gain 0.005 -> 0 over 8bars
+    lattice (chords_open/0.5).gate(0.98)
+    lattice.cutoff 8.8khz -> 1.2khz over 8bars #exp
+    kick    [ X _ _ x  _ _ X _  _ _ x _  X _ _ _
+            | _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _ ]
+    ticks ticks_cycle
+    clang clang_sparse
+    clave clave_cycle
+    sub     [ D2 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~
+            | ~  ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~
+            | _  _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
+            | _  _ _ _  _ _ _ _  _ _ _ _  _ _ _ _ ]
+}

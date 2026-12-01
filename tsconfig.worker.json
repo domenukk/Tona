@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ES2020",
+    "moduleDetection": "auto",
+    "strict": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "lib": ["ES2020", "DOM"],
+    "rootDir": "src/worker",
+    "outDir": "tona/web",
+    "removeComments": false
+  },
+  "files": [
+    "src/worker/telemetry_decoder.ts",
+    "src/worker/live_session_bridge.ts",
+    "src/worker/tona_studio_worker.ts",
+    "src/worker/tonband.ts",
+    "src/worker/tona_rust_worklet.ts",
+    "src/worker/wasm_plugin_host.ts",
+    "src/worker/web_video_muxer.ts",
+    "src/worker/sw.ts"
+  ]
+}

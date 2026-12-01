@@ -1,0 +1,46 @@
+[package]
+name = "tona-studio-core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95.0"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+documentation = "https://docs.rs/tona-studio-core"
+repository.workspace = true
+description = "Core state machine, AST code lens synchronization, and transport controller for Tona."
+keywords = ["audio", "daw", "sequencer", "tona", "no-std"]
+categories = ["multimedia::audio", "no-std"]
+exclude = ["tests/*"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints]
+workspace = true
+
+[features]
+default = ["tonalang"]
+tonalang = ["dep:tonalang"]
+
+[dependencies]
+tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.1.0", default-features = false, features = [
+  "alloc",
+] }
+tonalang = { path = "../tonalang", version = "0.1.0", default-features = false, features = [
+  "all_modules",
+  "super-nodes",
+], optional = true }
+serde = { version = "1.0", default-features = false, features = [
+  "alloc",
+  "derive",
+] }
+serde_json = { version = "1.0", default-features = false, features = ["alloc"] }
+tracing = { version = "0.1", default-features = false }
+
+[dev-dependencies]
+serde_json = { version = "1.0", features = ["alloc"] }
+tonalang = { path = "../tonalang", version = "0.1.0", default-features = false, features = [
+  "std",
+  "all_modules",
+  "super-nodes",
+] }

@@ -1,0 +1,112 @@
+// 11 — Quantum Strange Attractor & Harmonic Orbitals (#quantum_attractor)
+// Connected 3D Lorenz/Aizawa strange-attractor ribbon trajectory & probability orbital nodes
+// rotating calmly in phase space, synced to hypnotic IDM chords and FM harmonics.
+
+use "stdlib/instruments/pads.tona"
+
+bpm: 96
+root: F#2
+scale: #minor
+
+kick = Drum(
+    #kick,
+    punch: 0.7,
+    decay: 230ms,
+    gain: 0.62,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+snare = Drum(
+    #snare,
+    decay: 190ms,
+    tone: 0.55,
+    gain: 0.46,
+    analog_drift: 0.14,
+)
+    .lpf(15.6khz)
+hat = Drum(
+    #hat_closed,
+    decay: 60ms,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+    .eq(high_freq: 10khz, high: 2.5db)
+    .lpf(16.2khz)
+bass = PolySynth(
+    waveform: #saw,
+    cutoff: 210hz,
+    res: 0.22,
+    attack: 10ms,
+    release: 220ms,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .lpf(210hz)
+fm_op = PolySynth(
+    waveform: #vibes,
+    cutoff: 6.2khz,
+    res: 0.2,
+    unison: 0.65,
+    detune: 0.14,
+    spread: 0.76,
+    attack: 10ms,
+    decay: 340ms,
+    sustain: 0.7,
+    release: 380ms,
+    gain: 0.6,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.44hz, depth: 0.5, mix: 0.44)
+    .widen(1.62)
+pad = WarmPad(voices: 8, cutoff: 4.4khz, gain: 0.7)
+    .hpf(320hz)
+    .chorus(rate: 0.35hz, depth: 0.55, mix: 0.48)
+    .widen(1.68)
+
+env = EnvelopeFollower(attack: 10ms, release: 160ms)
+
+scene = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #quantum_attractor,
+    spectrum: #off,
+    scope: #off,
+    theme: #ultraviolet,
+    bloom: 0.82,
+    reactivity: 1.08,
+    camera_shake: 0,
+    aberration: 0.18,
+    vignette: 0.46,
+    contrast: 1.08,
+    speed: 0.84,
+)
+
+kick > env
+
+kick  > out
+snare > out
+hat   > out
+bass  > out
+fm_op > out
+pad   > out
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+env  -> scene.bloom_intensity
+
+#quantum_orbitals 8bars {
+    kick  [X _ _ _  _ _ X _  X _ _ _  _ _ X _]
+    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat   [x _ x _  x _ x o  x _ x _  x _ x o]
+    bass  [ F#1 F#2 C#2 F#1  F#1 F#2 C#2 F#1  F#1 F#2 C#2 F#1  F#1 F#2 C#2 F#1
+          | D1  D2  A1  D2   D1  D2  A1  D2   D1  D2  A1  D2   D1  D2  A1  D2
+          | B1  B2  F#2 B1   B1  B2  F#2 B1   B1  B2  F#2 B1   B1  B2  F#2 B1
+          | C#2 G#1 C#2 F2   C#2 G#1 C#2 F2   C#2 G#1 C#2 F2   C#2 G#1 C#2 F2  ]
+    pad   [<F#3 A3 C#4 E4>:1bar  <D3 F#3 A3 C#4>:1bar  <B2 D3 F#3 A3>:1bar  <C#3 E3 G#3 B3>:1bar]
+    fm_op [ C#5 A4  F#4 C#5  C#5 A4  F#4 C#5  C#5 A4  F#4 C#5  C#5 A4  F#4 C#5
+          | A4  F#4 D4  A4   A4  F#4 D4  A4   A4  F#4 D4  A4   A4  F#4 D4  A4
+          | F#4 D4  B3  F#4  F#4 D4  B3  F#4  F#4 D4  B3  F#4  F#4 D4  B3  F#4
+          | G#4 E4  C#4 G#4  G#4 E4  C#4 G#4  G#4 E4  C#4 G#4  G#4 E4  C#4 G#4 ]
+}

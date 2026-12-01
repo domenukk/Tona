@@ -1,0 +1,493 @@
+// Lead synths for melodies and hooks.
+//
+// Leads are single-line instruments: centred, with glide and a delayed vibrato. Feed them one
+// note at a time; use a pad or keys preset for chords.
+
+/// Searing singing lead: warm detuned saws with expressive filter envelope bloom, LFO breathing, delayed vibrato, dimension chorus and a dotted-eighth echo.
+preset SingingLead = PolySynth(
+    voices: 4,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.32,
+    slop: 0.34,
+    cutoff: 4.2khz,
+    res: 0.22,
+    filter_env_amount: 16,
+    filter_attack: 18ms,
+    filter_decay: 420ms,
+    filter_sustain: 0.45,
+    filter_release: 240ms,
+    filter_decay_curve: -0.6,
+    lfo_rate: 0.32,
+    lfo_depth: 0.14,
+    unison: 0.35,
+    attack: 14ms,
+    decay: 450ms,
+    sustain: 0.76,
+    release: 240ms,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.45,
+    vibrato_rate: 5.2,
+    vibrato_depth: 0.14,
+    vibrato_delay: 280ms,
+    glide: 30ms,
+    keyboard_pan: 0,
+    gain: 1.05,
+)
+    .chorus(#dimension, mix: 0.24)
+    .delay(time: 0.1875, feedback: 0.32, mix: 0.18)
+    .reverb(
+        #plate,
+        decay: 1.6s,
+        damp: 0.38,
+        er_level: 0.24,
+        mix: 0.18,
+    )
+
+/// Festival supersaw lead: huge unison saw stack with warm analog filter contour and LFO movement, wide and full-bodied for anthem drops.
+preset SupersawLead = PolySynth(
+    voices: 6,
+    waveform: #supersaw,
+    waveform_secondary: #saw,
+    osc_mix: 0.22,
+    unison: 0.88,
+    osc_detune: 0.18,
+    slop: 0.42,
+    cutoff: 7.2khz,
+    res: 0.16,
+    filter_env_amount: 18,
+    filter_attack: 12ms,
+    filter_decay: 480ms,
+    filter_sustain: 0.55,
+    filter_release: 300ms,
+    filter_decay_curve: -0.5,
+    lfo_rate: 0.28,
+    lfo_depth: 0.16,
+    attack: 10ms,
+    decay: 500ms,
+    sustain: 0.82,
+    release: 300ms,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.4,
+    vibrato_rate: 5,
+    vibrato_depth: 0.08,
+    vibrato_delay: 320ms,
+    keyboard_pan: 0,
+    gain: 1.28,
+)
+    .chorus(#ensemble, warmth: 0.35, mix: 0.24)
+    .delay(time: 0.375, feedback: 0.28, mix: 0.18)
+    .reverb(
+        #hall,
+        decay: 2s,
+        damp: 0.36,
+        er_level: 0.22,
+        mix: 0.2,
+    )
+
+/// Hollow square lead (chip / synth-pop): warm filtered pulse wave with punchy filter envelope, glide and vibrato, clean and focused.
+preset SquareLead = PolySynth(
+    voices: 1,
+    waveform: #pulse,
+    waveform_secondary: #triangle,
+    osc_mix: 0.22,
+    slop: 0.26,
+    timbre: 0.48,
+    cutoff: 4.4khz,
+    res: 0.18,
+    filter_env_amount: 16,
+    filter_attack: 6ms,
+    filter_decay: 260ms,
+    filter_sustain: 0.42,
+    filter_release: 160ms,
+    filter_decay_curve: -0.6,
+    lfo_rate: 0.38,
+    lfo_depth: 0.12,
+    attack: 6ms,
+    decay: 300ms,
+    sustain: 0.76,
+    release: 150ms,
+    vel_to_cutoff: 14,
+    vibrato_rate: 5.6,
+    vibrato_depth: 0.14,
+    vibrato_delay: 240ms,
+    glide: 32ms,
+    keyboard_pan: 0,
+    gain: 0.58,
+)
+    .chorus(#dimension, mix: 0.18)
+    .delay(time: 0.25, feedback: 0.28, mix: 0.16)
+    .reverb(
+        #plate,
+        decay: 1.2s,
+        damp: 0.4,
+        er_level: 0.25,
+        mix: 0.14,
+    )
+
+/// Soft whistle / sine lead: pure tone with warm 2nd-harmonic breath, gentle filter bloom and vibrato, for dreamy toplines and ambient melodies.
+preset WhistleLead = PolySynth(
+    voices: 1,
+    waveform: #sine,
+    waveform_secondary: #triangle,
+    osc_mix: 0.22,
+    slop: 0.25,
+    cutoff: 3.4khz,
+    filter_env_amount: 10,
+    filter_attack: 45ms,
+    filter_decay: 420ms,
+    filter_sustain: 0.55,
+    filter_release: 260ms,
+    lfo_rate: 0.25,
+    lfo_depth: 0.1,
+    attack: 35ms,
+    decay: 400ms,
+    sustain: 0.84,
+    release: 260ms,
+    vel_to_cutoff: 12,
+    vibrato_rate: 5,
+    vibrato_depth: 0.16,
+    vibrato_delay: 250ms,
+    glide: 45ms,
+    keyboard_pan: 0,
+    gain: 0.92,
+)
+    .chorus(#dimension, mix: 0.16)
+    .delay(time: 0.375, feedback: 0.32, mix: 0.2)
+    .reverb(
+        #hall,
+        decay: 1.9s,
+        damp: 0.42,
+        er_level: 0.24,
+        mix: 0.24,
+    )
+
+/// Gritty mono lead: overdriven saw-plus-square with a resonant ladder filter bite, for rock and electro solos.
+preset GritLead = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.42,
+    osc_detune: 0.08,
+    slop: 0.34,
+    cutoff: 3.8khz,
+    res: 0.3,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 18,
+    filter_attack: 6ms,
+    filter_decay: 280ms,
+    filter_sustain: 0.44,
+    filter_decay_curve: -0.6,
+    lfo_rate: 0.35,
+    lfo_depth: 0.14,
+    attack: 6ms,
+    decay: 400ms,
+    sustain: 0.78,
+    release: 160ms,
+    vel_to_cutoff: 16,
+    vibrato_rate: 5.4,
+    vibrato_depth: 0.15,
+    vibrato_delay: 300ms,
+    glide: 28ms,
+    keyboard_pan: 0,
+    gain: 0.34,
+)
+    .saturate(0.18)
+    .chorus(#dimension, mix: 0.18)
+    .delay(time: 0.1875, feedback: 0.28, mix: 0.14)
+    .reverb(
+        #plate,
+        decay: 1.2s,
+        damp: 0.42,
+        er_level: 0.26,
+        mix: 0.14,
+    )
+
+/// Expressive unison analog synth lead: rich detuned saw-plus-pulse through a warm 24 dB ladder filter with vocal filter bloom, portamento glide, delayed pitch vibrato, ensemble chorus and lush echo.
+preset VintageUnisonLead = PolySynth(
+    voices: 4,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.38,
+    osc_detune: 0.09,
+    unison: 0.32,
+    slop: 0.38,
+    cutoff: 4khz,
+    res: 0.24,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 18,
+    filter_attack: 16ms,
+    filter_decay: 440ms,
+    filter_sustain: 0.48,
+    filter_release: 260ms,
+    filter_decay_curve: -0.55,
+    lfo_rate: 0.3,
+    lfo_depth: 0.12,
+    attack: 14ms,
+    decay: 460ms,
+    sustain: 0.8,
+    release: 260ms,
+    vel_to_cutoff: 15,
+    vel_to_filter_env: 0.45,
+    vibrato_rate: 5.4,
+    vibrato_depth: 0.15,
+    vibrato_delay: 260ms,
+    glide: 35ms,
+    keyboard_pan: 0,
+    gain: 0.84,
+)
+    .chorus(#ensemble, warmth: 0.4, mix: 0.24)
+    .delay(time: 0.375, feedback: 0.3, mix: 0.2)
+    .reverb(
+        #hall,
+        decay: 1.8s,
+        damp: 0.38,
+        er_level: 0.24,
+        mix: 0.22,
+    )
+
+/// Expressive semi-modular singing lead with 24 dB ladder filter bloom, portamento glide, delayed vibrato, 4-stage phaser, echo and hall reverb.
+preset ModularPhaserLead = PolySynth(
+    voices: 2,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.4,
+    unison: 0.18,
+    osc_detune: 0.05,
+    slop: 0.32,
+    cutoff: 4.4khz,
+    res: 0.24,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 18,
+    filter_attack: 8ms,
+    filter_decay: 320ms,
+    filter_sustain: 0.48,
+    filter_release: 180ms,
+    attack: 8ms,
+    decay: 360ms,
+    sustain: 0.74,
+    release: 180ms,
+    glide: 15ms,
+    vibrato_rate: 5.2,
+    vibrato_depth: 0.09,
+    vibrato_delay: 220ms,
+    vel_to_amp: 0.55,
+    vel_to_cutoff: 15,
+    vel_to_filter_env: 0.45,
+    keyboard_pan: 0,
+    gain: 0.9,
+)
+    .chorus(#dimension, mix: 0.16)
+    .phaser(
+        0.28hz,
+        depth: 0.2,
+        feedback: 0.16,
+        stages: 4,
+        mix: 0.14,
+    )
+    .delay(time: 0.25, feedback: 0.18, mix: 0.1)
+    .reverb(
+        #hall,
+        decay: 1.6s,
+        damp: 0.36,
+        er_level: 0.24,
+        mix: 0.16,
+    )
+
+/// Expressive solo pulse-plus-saw synth lead with touch-sensitive filter bloom, delayed vibrato, dimension chorus and hall reverb.
+preset TouchFilterLead = PolySynth(
+    voices: 2,
+    waveform: #pulse,
+    waveform_secondary: #saw,
+    osc_mix: 0.42,
+    unison: 0.22,
+    osc_detune: 0.05,
+    slop: 0.34,
+    cutoff: 4.2khz,
+    res: 0.24,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 20,
+    filter_attack: 12ms,
+    filter_decay: 320ms,
+    filter_sustain: 0.5,
+    filter_release: 180ms,
+    attack: 10ms,
+    decay: 340ms,
+    sustain: 0.72,
+    release: 180ms,
+    vibrato_rate: 5.4,
+    vibrato_depth: 0.11,
+    vibrato_delay: 200ms,
+    vel_to_amp: 0.55,
+    vel_to_cutoff: 15,
+    vel_to_filter_env: 0.45,
+    keyboard_pan: 0,
+    gain: 1.15,
+)
+    .chorus(#dimension, mix: 0.2)
+    .reverb(
+        #hall,
+        decay: 1.7s,
+        damp: 0.34,
+        er_level: 0.24,
+        mix: 0.18,
+    )
+
+/// Articulate staccato counter-melody lead: saw-plus-triangle through a 24 dB ladder filter with studio plate ambience.
+preset StaccatoCounterLead = PolySynth(
+    voices: 2,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.36,
+    slop: 0.26,
+    cutoff: 4khz,
+    res: 0.2,
+    filter_type: #ladder24,
+    drive: 1.85,
+    filter_env_amount: 16,
+    filter_attack: 5.5ms,
+    filter_decay: 155ms,
+    filter_sustain: 0.38,
+    filter_release: 95ms,
+    attack: 5.5ms,
+    decay: 210ms,
+    sustain: 0.48,
+    release: 95ms,
+    vel_to_amp: 0.55,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.42,
+    keyboard_pan: 0,
+    gain: 0.88,
+)
+    .chorus(#dimension, mix: 0.14)
+    .reverb(
+        #plate,
+        decay: 1.1s,
+        damp: 0.38,
+        er_level: 0.28,
+        mix: 0.14,
+    )
+
+/// Soulful Deep House melodic hook lead: warm sine-plus-triangle dub lead in the 600–1400 Hz pocket with legato glide, subtle delayed vibrato, dimension chorus, 3/16 dotted-eighth dub echo and warm hall reverb.
+preset DeepHouseMotifLead = PolySynth(
+    voices: 6,
+    waveform: #sine,
+    waveform_secondary: #triangle,
+    osc_mix: 0.44,
+    unison: 0.31,
+    detune: 0.04,
+    slop: 0.28,
+    timbre: 0.34,
+    keyboard_pan: 0,
+    cutoff: 1.85khz,
+    res: 0.04,
+    filter_env_amount: 340hz,
+    filter_attack: 22ms,
+    filter_decay: 320ms,
+    filter_sustain: 0.44,
+    filter_release: 240ms,
+    filter_keytrack: 0.35,
+    attack: 22ms,
+    decay: 380ms,
+    sustain: 0.46,
+    release: 260ms,
+    decay_keytrack: 0.35,
+    glide: 25ms,
+    vibrato_rate: 4.5,
+    vibrato_depth: 0.014,
+    vibrato_delay: 280ms,
+    vel_to_amp: 0.84,
+    vel_to_filter_env: 0.36,
+    gain: 4.05,
+)
+    .hpf(cutoff: 320hz, q: 0.707)
+    .eq(
+        low_freq: 320hz,
+        low: -2db,
+        peak1_freq: 480hz,
+        peak1_gain: -3.2db,
+        peak1_q: 0.9,
+        peak2_freq: 1.2khz,
+        peak2_gain: 2.6db,
+        peak2_q: 0.85,
+        high_freq: 4.8khz,
+        high: -1db,
+    )
+    .chorus(#dimension, mix: 0.22)
+    .ping_pong(time: 3/16, feedback: 0.36, mix: 0.14)
+    .reverb(
+        #hall,
+        decay: 1.8s,
+        damp: 0.4,
+        er_level: 0.22,
+        width: 0.86,
+        mix: 0.26,
+    )
+
+/// Spectral-morphing wavetable lead: smooth harmonic wavetable voice with stereo unison detune, dimension chorus, synced quarter-note delay and studio plate reverb for modern electronic hooks.
+preset WavetableLead = Wavetable(
+    morph: 0.46,
+    spectral_morph: 1,
+    unison: 3,
+    detune: 0.12,
+    spread: 0.36,
+    legato: true,
+    attack: 10ms,
+    decay: 340ms,
+    sustain: 0.78,
+    release: 200ms,
+    vel_to_amp: 0.85,
+    gain: 0.62,
+)
+    .lpf(9.6khz)
+    .chorus(#dimension, mix: 0.22)
+    .delay(time: 0.25, feedback: 0.26, mix: 0.16)
+    .reverb(
+        #plate,
+        decay: 1.5s,
+        damp: 0.38,
+        er_level: 0.24,
+        mix: 0.18,
+    )
+
+/// Vocal-formant talk lead: expressive analog saw-plus-pulse lead sculpted through a resonant vowel formant filter with portamento glide, dimension chorus and tight plate ambience for electro-funk hooks.
+preset FormantTalkLead = PolySynth(
+    voices: 2,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.38,
+    osc_detune: 0.05,
+    slop: 0.28,
+    cutoff: 5.8khz,
+    res: 0.18,
+    filter_env_amount: 16,
+    filter_attack: 8ms,
+    filter_decay: 260ms,
+    filter_sustain: 0.52,
+    filter_release: 160ms,
+    attack: 8ms,
+    decay: 320ms,
+    sustain: 0.76,
+    release: 160ms,
+    glide: 24ms,
+    vibrato_rate: 5.2,
+    vibrato_depth: 0.1,
+    vibrato_delay: 240ms,
+    vel_to_amp: 0.84,
+    vel_to_cutoff: 14,
+    keyboard_pan: 0,
+    gain: 2.25,
+)
+    .formant(vowel: #e, res: 0.48)
+    .chorus(#dimension, mix: 0.18)
+    .reverb(
+        #plate,
+        decay: 1.3s,
+        damp: 0.4,
+        er_level: 0.25,
+        mix: 0.16,
+    )

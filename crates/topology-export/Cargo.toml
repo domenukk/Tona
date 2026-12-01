@@ -1,0 +1,17 @@
+[package]
+name = "topology-export"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+audio_engine = { package = "tonband", path = "../tonband", version = "0.1.0", default-features = false }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+uuid = "1.29"

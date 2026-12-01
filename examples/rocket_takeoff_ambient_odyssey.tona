@@ -1,0 +1,522 @@
+// Rocket Takeoff Ambient Odyssey — Cinematic Liftoff & D Lydian Space Drift, 84 BPM
+// Stage-ignition telemetry pulse, spring-reverb exhaust tail, and luminous cosmic pads.
+
+use "stdlib/instruments/pads.tona"
+
+bpm: 84
+root: D3
+scale: #lydian
+
+// ----------------------------------------------------------------------------
+// 1. MUSICAL HARMONY & MOTIF DATA (D Lydian)
+// ----------------------------------------------------------------------------
+pulse_grid = [X _ _ _  x _ _ _  X _ _ _  x _ _ _]
+rim_grid   = [_ _ x _  _ _ x _  _ _ x _  _ _ x _]
+hat_grid   = [x o x o  x o x o  x o x o  x o x o]
+
+engine_bass_a = [
+                 D2 D2 A1 D2  E2 E2 B1 E2
+                | F#2 F#2 C#2 F#2  E2 E2 B1 A1
+                 ]/8
+
+engine_bass_b = [
+                 B1 B1 F#2 B1  C#2 C#2 G#1 C#2
+                | D2 D2 A1 D2  E2 E2 B1 E2
+                 ]/8
+
+pad_chords_a = [
+                <D3 F#3 A3 C#4>:2bars
+               | <E3 G#3 B3 D4>:2bars
+               | <F#3 A3 C#4 E4>:2bars
+               | <E3 G#3 B3 D4>:2bars
+                ]
+
+pad_chords_b = [
+                <B2 D3 F#3 A3>:2bars
+               | <C#3 E3 G#3 B3>:2bars
+               | <D3 F#3 A3 C#4>:2bars
+               | <E3 G#3 B3 D4>:2bars
+                ]
+
+pad_chords_c = [
+                <E3 G#3 B3 D4>:3bars
+               | <D3 F#3 A3 C#4>:3bars
+               | <B2 D3 F#3 A3>:3bars
+               | <D3 F#3 A3 C#4>:3bars
+                ]
+
+shimmer_notes_a = [
+                   D4@0.76 F#4@0.7 A4@0.78 C#5@0.72  E4@0.74 G#4@0.7 B4@0.76 D5@0.72
+                  | F#4@0.76 A4@0.7 C#5@0.78 E5@0.72  E4@0.74 G#4@0.7 B4@0.76 G#4@0.68
+                   ]/8
+
+shimmer_notes_b = [
+                   B3@0.74 D4@0.68 F#4@0.76 A4@0.72  C#4@0.74 E4@0.7 G#4@0.76 B4@0.72
+                  | D4@0.76 F#4@0.72 A4@0.78 C#5@0.74  E4@0.76 G#4@0.72 B4@0.78 D5@0.72
+                   ]/8
+
+shimmer_notes_c = [
+                   D4@0.76 A4@0.7 F#4@0.76 C#5@0.72  E4@0.74 B4@0.7 G#4@0.76 D5@0.72
+                  | F#4@0.76 C#5@0.7 A4@0.76 E5@0.72  D4@0.76 A4@0.7 F#4@0.76 D5@0.72
+                   ]/8
+
+lead_melody_a = [
+                 A4@0.76 ~ C#5@0.72 G#5@0.78  A5@0.82 ~ F#5@0.74 _
+                | B4@0.76 ~ D5@0.72 G#5@0.78  F#5@0.8 ~ E5@0.72 _
+                 ]/4
+
+lead_melody_b = [
+                 C#5@0.76 ~ E5@0.72 A5@0.8  B5@0.82 ~ G#5@0.74 _
+                | D5@0.78 ~ F#5@0.74 B5@0.8  A5@0.82 ~ F#5@0.74 _
+                 ]/4
+
+beacon_notes = [D4@0.64:1bar  A4@0.6:1bar  G#4@0.62:1bar  F#4@0.58:1bar  E4@0.62:1bar  B4@0.58:1bar  G#4@0.6:1bar  A4@0.62:1bar]
+
+// ----------------------------------------------------------------------------
+// 2. ROCKET ENGINE SOUND DESIGN & TELEMETRY PULSE
+// ----------------------------------------------------------------------------
+telemetry_kick = Drum(
+    #kick,
+    pitch: 0.24,
+    punch: 0.78,
+    decay: 210ms,
+    tone: 0.34,
+    gain: 0.56,
+    analog_drift: 0.14,
+)
+telemetry_rim = Drum(
+    #rim,
+    punch: 0.65,
+    decay: 48ms,
+    tone: 0.45,
+    pan: -0.28,
+    gain: 0.36,
+    analog_drift: 0.14,
+)
+telemetry_hat = Drum(
+    #hat_closed,
+    brightness: 10.5khz,
+    decay: 36ms,
+    tone: 0.62,
+    pan: 0.28,
+    gain: 0.42,
+    analog_drift: 0.14,
+)
+
+hat_hpf = HighPass(cutoff: 520hz, q: 0.707)
+hat_lpf = LowPass(cutoff: 13.5khz, q: 0.707)
+hat_chorus = Chorus(
+    rate: 0.52hz,
+    depth: 0.4,
+    mix: 0.38,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+kick_eq = Eq(
+    low_freq: 65hz,
+    low: 0.5db,
+    peak1_freq: 280hz,
+    peak1_gain: -3db,
+    peak1_q: 1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1,
+    high_freq: 5.5khz,
+    high: -1db,
+)
+
+sub_noise = Noise(#brown)
+sub_flt = LadderFilter(
+    cutoff: 135hz,
+    res: 0.24,
+    drive: 1.25,
+    oversample: 2,
+)
+sub_lpf = LowPass(cutoff: 210hz, q: 0.707)
+sub_dist = Distortion(
+    #overdrive,
+    drive: 0.2,
+    mix: 0.28,
+    oversample: 2,
+)
+sub_amp = Amplifier(gain: 0)
+
+engine_sub = Synth(
+    osc1_waveform: 0,
+    osc2_waveform: 3,
+    detune: 0.015,
+    spread: 0,
+    cutoff: 320hz,
+    res: 0.18,
+    env_mod: 180hz,
+    attack: 14ms,
+    decay: 230ms,
+    sustain: 0.48,
+    release: 160ms,
+    drive: 0.3,
+    gain: 0.42,
+)
+
+thrust_noise = Noise(#pink)
+thrust_flt = LadderFilter(
+    cutoff: 1.6khz,
+    res: 0.2,
+    drive: 1.2,
+    oversample: 2,
+)
+thrust_lpf = LowPass(cutoff: 3.4khz, q: 0.707)
+thrust_dist = Distortion(
+    #tube,
+    drive: 0.2,
+    mix: 0.28,
+    oversample: 2,
+)
+thrust_amp = Amplifier(gain: 0)
+
+exhaust_noise = Noise(#pink)
+exhaust_hpf   = HighPass(cutoff: 450hz, q: 0.707)
+exhaust_flt   = LadderFilter(cutoff: 3.2khz, res: 0.16, oversample: 2)
+exhaust_lpf   = LowPass(cutoff: 5.2khz, q: 0.707)
+exhaust_chor = Chorus(
+    rate: 0.28hz,
+    depth: 0.42,
+    mix: 0.38,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+exhaust_amp = Amplifier(gain: 0)
+
+vent_noise = Noise(#pink)
+vent_hpf   = HighPass(cutoff: 900hz, q: 0.707)
+vent_lpf   = LowPass(cutoff: 4.6khz, q: 0.707)
+vent_pan   = AutoPan(rate: 0.24hz, depth: 0.25)
+vent_amp   = Amplifier(gain: 0)
+
+turbopump = Fm(
+    algo: 2,
+    op1_ratio: 1,
+    op1_level: 0.85,
+    op2_ratio: 2,
+    op2_level: 0.45,
+    op3_ratio: 3,
+    op3_level: 0.22,
+    op4_ratio: 4,
+    op4_level: 0.12,
+    fm_depth: 0.62,
+    cutoff: 4.8khz,
+    feedback: 0.05,
+)
+
+modal_beacon = ModalSynth(
+    damping: 0.52,
+    brightness: 0.56,
+    material: 0,
+    mix: 0.25,
+)
+beacon_lpf = LowPass(cutoff: 9.5khz, q: 0.707)
+
+// ----------------------------------------------------------------------------
+// 3. SPRING DELAY & REVERB TANK
+// ----------------------------------------------------------------------------
+rocket_spring = SpringReverb(
+    tension: 0.72,
+    damp: 0.32,
+    feedback: 0.46,
+    drive: 0.15,
+    spring_count: 5,
+    mix: 0.24,
+)
+space_spring_delay = PingPongDelay(time: 357ms, feedback: 0.34, mix: 0.24)
+rocket_space = Reverb(
+    mode: #plate,
+    room: 0.84,
+    damp: 0.26,
+    mix: 0.32,
+    pre_delay: 14ms,
+    er_level: 0.22,
+)
+rocket_bus_lpf = LowPass(cutoff: 8.5khz, q: 0.707)
+
+// ----------------------------------------------------------------------------
+// 4. ATMOSPHERIC AMBIENT MUSIC ENGINE
+// ----------------------------------------------------------------------------
+orbit_drone = Synth(
+    osc1_waveform: 0,
+    osc2_waveform: 3,
+    detune: 0.015,
+    spread: 0,
+    cutoff: 320hz,
+    res: 0.16,
+    env_mod: 160hz,
+    attack: 18ms,
+    decay: 240ms,
+    sustain: 0.52,
+    release: 180ms,
+    drive: 0.28,
+    gain: 0.4,
+)
+drone_hpf = HighPass(cutoff: 42hz, q: 0.707)
+drone_lpf = LowPass(cutoff: 310hz, q: 0.707)
+
+ambient_pad = WarmPad(voices: 8, cutoff: 10.5khz, gain: 0.58)
+pad_hpf     = HighPass(cutoff: 195hz, q: 0.707)
+pad_eq = Eq(
+    low_freq: 220hz,
+    low: -3db,
+    peak1_freq: 420hz,
+    peak1_gain: -6.5db,
+    peak1_q: 1,
+    peak2_freq: 2.1khz,
+    peak2_gain: 3.6db,
+    peak2_q: 0.85,
+    high_freq: 7.5khz,
+    high: 3.8db,
+)
+pad_flt = LowPass(cutoff: 13khz, q: 0.707)
+pad_chorus = Chorus(
+    rate: 0.24hz,
+    depth: 0.44,
+    mix: 0.36,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+pad_delay = PingPongDelay(time: 357ms, feedback: 0.26, mix: 0.18)
+pad_reverb = Reverb(
+    mode: #plate,
+    room: 0.84,
+    damp: 0.24,
+    pre_delay: 16ms,
+    mix: 0.34,
+    er_level: 0.22,
+)
+
+star_shimmer = PolySynth(
+    voices: 8,
+    waveform: #supersaw,
+    waveform_secondary: #vibes,
+    osc_mix: 0.44,
+    unison: 0.62,
+    detune: 0.14,
+    spread: 0.68,
+    drive: 0.14,
+    filter_type: #svf_lp,
+    cutoff: 12khz,
+    res: 0.14,
+    attack: 12ms,
+    decay: 240ms,
+    sustain: 0.24,
+    release: 180ms,
+    gain: 0.44,
+)
+shimmer_hpf   = HighPass(cutoff: 280hz, q: 0.707)
+shimmer_lpf   = LowPass(cutoff: 17.5khz, q: 0.707)
+shimmer_pan   = AutoPan(rate: 0.18hz, depth: 0.55)
+shimmer_delay = PingPongDelay(time: 357ms, feedback: 0.28, mix: 0.24)
+
+orbit_lead = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.42,
+    attack: 45ms,
+    decay: 420ms,
+    sustain: 0.68,
+    release: 360ms,
+    unison: 0.68,
+    detune: 0.15,
+    spread: 0.56,
+    drive: 0.18,
+    filter_type: #svf_lp,
+    cutoff: 6.8khz,
+    res: 0.15,
+    glide: 65ms,
+    vibrato_rate: 4.6hz,
+    vibrato_depth: 0.08,
+    vibrato_delay: 240ms,
+    gain: 0.5,
+)
+lead_hpf   = HighPass(cutoff: 240hz, q: 0.707)
+lead_delay = PingPongDelay(time: 357ms, feedback: 0.28, mix: 0.22)
+lead_reverb = Reverb(
+    mode: #plate,
+    room: 0.8,
+    damp: 0.24,
+    pre_delay: 14ms,
+    mix: 0.3,
+    er_level: 0.22,
+)
+
+cosmos_lfo = Lfo(rate: 0.14hz, depth: 0.12, shape: #sine)
+nebula_lfo = Lfo(rate: 0.21hz, depth: 0.1, shape: #triangle)
+
+// ----------------------------------------------------------------------------
+// 5. MASTER BUS CHAIN & SIGNAL ROUTING
+// ----------------------------------------------------------------------------
+mid_high_comp = Compressor(
+    thresh: -22db,
+    ratio: 3.2,
+    attack: 6ms,
+    release: 55ms,
+    knee: 2.5db,
+    makeup: 1.8db,
+    sidechain_hpf: 160hz,
+)
+mid_high_tape = TapeEffect(
+    drive: 1.25,
+    tone: 11.5khz,
+    wow_depth: 0.0004,
+    flutter_depth: 0.0004,
+    mix: 0.45,
+    head_bump: 0.18,
+)
+
+master_sub_mono = MonoMaker(crossover: 130hz, mono_amount: 1)
+master_eq = Eq(
+    low_freq: 75hz,
+    low: -1.5db,
+    peak1_freq: 420hz,
+    peak1_gain: -6db,
+    peak1_q: 0.95,
+    peak2_freq: 2.2khz,
+    peak2_gain: 2.4db,
+    peak2_q: 0.85,
+    high_freq: 8khz,
+    high: 5.5db,
+)
+master_imager = StereoImager(width: 1.48, haas_ms: 0ms, freq_width: 0.3)
+master_comp = Compressor(
+    thresh: -21db,
+    ratio: 2.4,
+    attack: 12ms,
+    release: 95ms,
+    makeup: 1.4db,
+    sidechain_hpf: 125hz,
+)
+master_tape = TapeEffect(
+    drive: 1.1,
+    tone: 12khz,
+    wow_depth: 0.0005,
+    flutter_depth: 0.0005,
+    mix: 0.3,
+    head_bump: 0.18,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+telemetry_kick -> kick_eq -> master_sub_mono
+telemetry_rim -> hat_hpf
+telemetry_hat -> hat_hpf
+hat_hpf -> hat_lpf -> hat_chorus -> mid_high_comp
+
+sub_noise -> sub_flt -> sub_lpf -> sub_dist -> sub_amp -> rocket_spring
+thrust_noise -> thrust_flt -> thrust_lpf -> thrust_dist -> thrust_amp -> rocket_spring
+exhaust_noise -> exhaust_hpf -> exhaust_flt -> exhaust_lpf -> exhaust_chor -> exhaust_amp -> rocket_spring
+vent_noise -> vent_hpf -> vent_lpf -> vent_pan -> vent_amp -> rocket_spring
+rocket_spring -> space_spring_delay -> rocket_space -> rocket_bus_lpf -> mid_high_comp
+
+engine_sub -> drone_hpf -> drone_lpf -> master_sub_mono
+orbit_drone -> drone_hpf
+
+ambient_pad -> pad_hpf -> pad_eq -> pad_flt -> pad_chorus -> pad_delay -> pad_reverb -> mid_high_comp
+star_shimmer -> shimmer_hpf -> shimmer_lpf -> shimmer_pan -> shimmer_delay -> mid_high_comp
+turbopump -> lead_delay
+orbit_lead -> lead_hpf -> lead_delay -> lead_reverb -> mid_high_comp
+modal_beacon -> beacon_lpf -> mid_high_comp
+
+mid_high_comp -> mid_high_tape -> master_sub_mono
+master_sub_mono -> master_eq -> master_imager -> master_comp -> master_tape
+
+cosmos_lfo -> pad_chorus.depth
+nebula_lfo -> shimmer_pan.depth
+
+// ----------------------------------------------------------------------------
+// 6. COMPOSITION SECTIONS & DYNAMIC TRANSITION TIMELINE (44 Bars @ 84 BPM)
+// ----------------------------------------------------------------------------
+#ignition_cryogenic_blast 8bars {
+    telemetry_kick (pulse_grid.vel(0.68))
+    telemetry_hat (hat_grid.vel(0.58))
+
+    vent_amp.gain 0 -> 0.06 over 8bars
+    sub_amp.gain 0 -> 0.12 over 8bars
+    sub_flt.cutoff 65hz -> 140hz over 8bars
+
+    thrust_amp.gain 0 -> 0.1 over 8bars
+    thrust_flt.cutoff 420hz -> 1.6khz over 8bars
+
+    exhaust_amp.gain 0 -> 0.06 over 8bars
+    exhaust_flt.cutoff 900hz -> 2.8khz over 8bars
+
+    engine_sub (engine_bass_a.vel(0.66))
+    ambient_pad (pad_chords_a.gate(0.95).vel(0.64))
+    modal_beacon (beacon_notes.vel(0.46))
+
+    pad_flt.cutoff 3.2khz -> 6.8khz over 8bars
+}
+
+#liftoff_max_q_roar 8bars {
+    telemetry_kick (pulse_grid.vel(0.78))
+    telemetry_rim (rim_grid.vel(0.68))
+    telemetry_hat (hat_grid.vel(0.68))
+
+    sub_amp.gain 0.12 -> 0.16 over 8bars
+    thrust_amp.gain 0.1 -> 0.14 over 8bars
+    exhaust_amp.gain 0.06 -> 0.08 over 8bars
+    vent_amp.gain 0.06 -> 0.04 over 8bars
+
+    engine_sub (engine_bass_b.vel(0.76))
+    ambient_pad (pad_chords_b.gate(0.95).vel(0.74))
+    star_shimmer (shimmer_notes_b.vel(0.68))
+    turbopump (lead_melody_a.vel(0.58))
+    modal_beacon (beacon_notes.vel(0.48))
+
+    pad_flt.cutoff 6.8khz -> 9.8khz over 8bars
+    rocket_spring.mix 0.22 -> 0.38 over 8bars
+    space_spring_delay.feedback 0.28 -> 0.42 over 8bars
+}
+
+#atmospheric_exit_spring_tail 8bars {
+    telemetry_kick (pulse_grid.vel(0.7))
+    telemetry_hat (hat_grid.vel(0.6))
+
+    sub_amp.gain 0.16 -> 0 over 8bars
+    thrust_amp.gain 0.14 -> 0 over 8bars
+    exhaust_amp.gain 0.08 -> 0 over 8bars
+    vent_amp.gain 0.04 -> 0 over 8bars
+
+    rocket_spring.mix 0.38 -> 0.56 over 8bars
+    rocket_spring.feedback 0.44 -> 0.58 over 8bars
+    space_spring_delay.mix 0.24 -> 0.4 over 8bars
+    space_spring_delay.feedback 0.42 -> 0.52 over 8bars
+
+    orbit_drone (engine_bass_a.vel(0.72))
+    ambient_pad (pad_chords_a.gate(0.96).vel(0.8))
+    star_shimmer (shimmer_notes_a.vel(0.74))
+    orbit_lead (lead_melody_b.vel(0.74))
+    modal_beacon (beacon_notes.vel(0.44))
+
+    pad_flt.cutoff 8.5khz -> 11khz over 8bars
+}
+
+#orbital_insertion 8bars {
+    telemetry_kick [X _ _ _  _ _ _ _  x _ _ _  _ _ _ _].vel(0.6)
+    telemetry_rim  [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _].vel(0.54)
+
+    orbit_drone (engine_bass_b.vel(0.74))
+    ambient_pad (pad_chords_b.gate(0.96).vel(0.84))
+    star_shimmer (shimmer_notes_b.vel(0.78))
+    orbit_lead (lead_melody_a.vel(0.82))
+    turbopump (lead_melody_a.vel(0.42))
+
+    pad_flt.cutoff 11khz -> 9khz over 8bars
+}
+
+#infinite_stellar_drift 12bars {
+    orbit_drone  [E1:3bars  D1:3bars  B0:3bars  D1:3bars].vel(0.68)
+    ambient_pad (pad_chords_c.gate(0.98).vel(0.78))
+    star_shimmer (shimmer_notes_c.vel(0.7))
+    orbit_lead (lead_melody_b.vel(0.74))
+    modal_beacon (beacon_notes.vel(0.4))
+
+    pad_flt.cutoff 9khz -> 5.8khz over 12bars
+    pad_reverb.mix 0.34 -> 0.46 over 12bars
+}

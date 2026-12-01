@@ -1,0 +1,24 @@
+// First song: two sections that play in order.
+bpm: 120
+root: A1
+scale: #minor
+
+kick  = Drum(#kick)
+snare = Drum(#snare).reverb(0.2)
+hats  = Drum(#hat_closed, decay: 60.ms)
+bass  = Saw(cutoff: 400.hz, decay: 200.ms)
+keys  = Saw(voices: 6, attack: 20.ms, release: 600.ms).chorus(0.5.hz).reverb(0.4)
+
+#intro 4.bars {
+    keys [Am9:2.bars  Fmaj7:2.bars]
+    hats [. . x .  . . x .  . . x .  . . x .]
+}
+
+#groove 8.bars {
+    kick  [X . . .  . . x .  X . . .  . . . .]
+    snare [. . . .  X . . .  . . . .  X . . .]
+    hats  [x . x .  x . x .  x . x .  x . x o]
+    bass  [A1 - . A1  . . C2 .  E1 - . G1  A1 . . .]
+    keys  [Am9:2.bars  Fmaj7:2.bars]
+    keys.cutoff 800.hz -> 3.khz over 8.bars
+}

@@ -1,0 +1,114 @@
+[workspace]
+
+# Lints mirror the root workspace (../../Cargo.toml). This crate is a separate
+# workspace (conflicting native FFI deps), so the table is kept in sync manually.
+[workspace.lints.rust]
+unused_variables = "deny"
+dead_code = "deny"
+unused_assignments = "deny"
+unused_imports = "deny"
+unused_must_use = "deny"
+bad_style = { level = "deny", priority = -1 }
+improper_ctypes = "deny"
+missing_debug_implementations = "deny"
+non_shorthand_field_patterns = "deny"
+overflowing_literals = "deny"
+path_statements = "deny"
+patterns_in_fns_without_body = "deny"
+trivial_numeric_casts = "deny"
+unconditional_recursion = "deny"
+unused_allocation = "deny"
+unused_comparisons = "deny"
+unused_parens = "deny"
+deprecated = "deny"
+unexpected_cfgs = { level = "deny", check-cfg = [
+  'cfg(feature, values("cxx", "lv2-sys", "webcam", "wasm-plugins", "python", "nih-plug", "full", "lite"))',
+] }
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+nursery = { level = "deny", priority = -1 }
+# Enforce documented unsafe: every unsafe block/impl needs a // SAFETY: comment.
+undocumented_unsafe_blocks = "deny"
+# --- Documented allow-list: lints that are counterproductive in a real-time DSP/audio engine ---
+# DSP pervasively converts between f32 samples and integer indices/counts; these
+# conversions are intentional and bounds-checked at the call sites.
+cast_precision_loss = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+cast_possible_wrap = "allow"
+# Audio code compares floats directly (e.g. `== 0.0` fast-path guards, exact
+# sentinel values); an epsilon compare would change semantics at these sites.
+float_cmp = "allow"
+# `mul_add` changes rounding behavior and requires hardware FMA to be faster;
+# forcing it would alter numerical output of the DSP graph.
+suboptimal_flops = "allow"
+# DSP naturally uses short, similar names (l/r, x/y, in/out, a/b filter coeffs).
+similar_names = "allow"
+# Re-exported module items intentionally repeat the module name in the public API.
+module_name_repetitions = "allow"
+# map_or_else is less readable than if/let in quote!{} proc-macro codegen contexts.
+option_if_let_else = "allow"
+# Proc-macro token assembly and bevy UI/graph setup functions are cohesive units;
+# the arbitrary 100-line threshold flags them unhelpfully.
+too_many_lines = "allow"
+# Codegen helper structs use consistent, meaningful field suffixes (e.g. `_logic`).
+struct_field_names = "allow"
+# `cast_lossless` suggests `T::from(x)`, which is not const-callable; this codebase
+# performs many casts inside `const fn`s where only `as` works.
+cast_lossless = "allow"
+# DSP math naturally uses single-character names (n, x, y, i, t, dt, ...).
+many_single_char_names = "allow"
+# Nursery lint with frequent false positives; our hits are correct Pearson-correlation
+# math and normal `a == x && b == y` equalities.
+suspicious_operation_groupings = "allow"
+# Bevy system functions require `Res<T>`, `Commands`, `Query<T>`, and `On<T>` by value;
+# the `SystemParam` and `ObserverSystem` traits do not support references.
+needless_pass_by_value = "allow"
+# `#[inline(always)]` is deliberate on DSP hot paths where inlining is required.
+inline_always = "allow"
+# Config/state structs legitimately carry several independent boolean flags.
+struct_excessive_bools = "allow"
+# Its autofix emits fully-qualified method paths (e.g. `Channels::count`) for types
+# that are not in scope, generating code that does not compile.
+redundant_closure_for_method_calls = "allow"
+needless_raw_string_hashes = "allow"
+uninlined_format_args = "allow"
+field_reassign_with_default = "allow"
+useless_let_if_seq = "allow"
+missing_panics_doc = "allow"
+# `wgsl-tmpl` typestate shader codegen emits uninhabited zero-variant
+# typestate marker enums on stable Rust where `!` is unstable.
+empty_enums = "allow"
+
+
+[package]
+name = "tonband-clap-host"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+# Standalone workspace (excluded from root Cargo.toml); mirrors [workspace.package].repository.
+repository = "https://github.com/domenukk/vibevy"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+clap-sys = "0.5.0"
+log = "0.4"
+crossbeam-channel = "0.5"
+audio_engine = { package = "tonband", path = "../tonband", version = "0.1.0", default-features = false, features = [
+  "std",
+  "all_modules",
+] }
+libloading = "0.9"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

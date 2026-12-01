@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>TonaRack Modular Synth</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='none'%3E%3Cpath fill='%23E8623C' d='M114 196C142 196 154 190 168 190C182 190 194 182 206 164C209.5 158.5 217.5 161.5 215.5 168C212 179 207.5 187.5 203 194.5C208.5 200.5 214 208.5 218.5 218C221 223.5 213.5 227.5 209 222.5C196 209.5 184 206.5 168 206.5C154 206.5 142 212 114 212Z'/%3E%3Ccircle cx='114' cy='128' r='84' fill='%231B6B93'/%3E%3Cg transform='translate(114 128) rotate(-135)'%3E%3Crect x='46' y='-24' width='62' height='48' rx='22' fill='%231B6B93'/%3E%3C/g%3E%3Ccircle cx='114' cy='128' r='76.5' fill='%230F2233'/%3E%3Ccircle cx='114' cy='128' r='72' fill='%23FAF4E8'/%3E%3Ccircle cx='114' cy='128' r='64.5' fill='%23142536'/%3E%3Cpath stroke='%23E8623C' stroke-width='9.4' stroke-linecap='round' d='M124.29 79.58A49.5 49.5 0 0 1 141.68 169.04'/%3E%3Cpath stroke='%23E8623C' stroke-width='9.4' stroke-linecap='round' d='M103.71 176.42A49.5 49.5 0 0 1 86.32 86.96'/%3E%3Cpath stroke='%23FAF4E8' stroke-width='5.2' stroke-linecap='round' d='M140.87 101.13A38 38 0 0 1 145.87 148.7'/%3E%3Cpath stroke='%23FAF4E8' stroke-width='5.2' stroke-linecap='round' d='M87.13 154.87A38 38 0 0 1 82.13 107.3'/%3E%3Ccircle cx='114' cy='128' r='27' fill='%23F4B83A'/%3E%3Cg transform='translate(114.5 128.5) scale(0.9)'%3E%3Cellipse cx='-4.4' cy='9.4' rx='8.8' ry='6.5' transform='rotate(-22 -4.4 9.4)' fill='%230F2233'/%3E%3Crect x='1' y='-16.8' width='5.4' height='26' rx='2.3' fill='%230F2233'/%3E%3Cpath fill='%230F2233' d='M3.8 -16.8C11.8 -15.2 17.2 -9.8 17.2 -2C17.2 1.8 15 4.6 12.6 6C11.7 6.5 10.7 5.6 11.2 4.5C12.4 1.6 11.9 -3.2 6 -7.2Z'/%3E%3C/g%3E%3Cg transform='translate(114 128) rotate(-135)'%3E%3Crect x='50' y='-20' width='54' height='40' rx='18' fill='%230F2233'/%3E%3Crect x='54' y='-16' width='46' height='32' rx='14' fill='%23F4B83A'/%3E%3Crect x='70' y='-9' width='21' height='18' rx='8' fill='%230F2233'/%3E%3Ccircle cx='61' cy='0' r='4.8' fill='%230F2233'/%3E%3C/g%3E%3C/svg%3E">
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #d7d8d5;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            color: #16191f;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+        }
+
+        #loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: #d7d8d5;
+            background-image: radial-gradient(#bbbdb9 1px, transparent 1px);
+            background-size: 24px 24px;
+            z-index: 100;
+            transition: opacity 0.35s ease-out;
+            pointer-events: none;
+        }
+
+        #loading-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .spinner {
+            width: 44px;
+            height: 44px;
+            border: 3px solid #b4b5b1;
+            border-top: 3px solid #d4943a;
+            border-radius: 50%;
+            animation: spin 0.85s linear infinite;
+            margin-bottom: 18px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        #status-title {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            color: #16191f;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+        }
+
+        #status-text {
+            font-size: 12px;
+            letter-spacing: 0.05em;
+            color: #4e5460;
+        }
+
+        html[data-theme="dark"], html[data-theme="dark"] body {
+            background-color: #131519;
+            color: #edeff3;
+        }
+
+        html[data-theme="dark"] #loading-overlay {
+            background-color: #131519;
+            background-image: radial-gradient(#272c36 1px, transparent 1px);
+        }
+
+        html[data-theme="dark"] .spinner {
+            border-color: #2b303b;
+            border-top-color: #e6a84c;
+        }
+
+        html[data-theme="dark"] #status-title {
+            color: #edeff3;
+        }
+
+        html[data-theme="dark"] #status-text {
+            color: #9fa7b6;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            outline: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="loading-overlay">
+        <svg style="width:52px;height:52px;margin-bottom:16px;" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+            <path fill="#E8623C" d="M 118 196 L 168 196 C 181 196 191 188 203 169 C 206.5 163.5 214.5 166.5 212.5 173 C 209 184 205 191.5 201 198 C 206 203.5 211.5 211 216 220 C 218.5 225.5 211 229.5 206.5 224.5 C 194 213 183 212 168 212 L 118 212 Z" />
+            <circle cx="118" cy="128" r="84" fill="#1B6B93" />
+            <g transform="translate(118 128) rotate(-135)">
+                <rect x="40" y="-25" width="64" height="50" rx="23" fill="#1B6B93" />
+            </g>
+            <circle cx="118" cy="128" r="76.5" fill="#0F2233" />
+            <circle cx="118" cy="128" r="56" fill="#182C3E" />
+            <circle cx="118" cy="128" r="45" stroke="#E8623C" stroke-width="11" />
+            <g transform="translate(118 128)">
+                <g style="transform-origin:0px 0px;animation:spin 2.4s linear infinite;">
+                    <path fill="#FAF4E8" fill-rule="evenodd" clip-rule="evenodd" d="M -72 0 A 72 72 0 1 1 72 0 A 72 72 0 1 1 -72 0 Z M -3.19 -29.83 Q -10.26 -28.19 -12.72 -34.96 L -17.89 -49.15 Q -20.35 -55.91 -13.43 -57.96 A 59.5 59.5 0 0 1 40.62 -43.48 Q 45.58 -38.25 40.06 -33.62 L 28.5 -23.91 Q 22.98 -19.28 17.68 -24.24 A 30 30 0 0 0 -3.19 -29.83 Z M 27.43 12.15 Q 29.54 5.21 36.63 6.46 L 51.51 9.08 Q 58.6 10.33 56.92 17.35 A 59.5 59.5 0 0 1 17.35 56.92 Q 10.33 58.6 9.08 51.51 L 6.46 36.63 Q 5.21 29.54 12.15 27.43 A 30 30 0 0 0 27.43 12.15 Z M -24.24 17.68 Q -19.28 22.98 -23.91 28.5 L -33.62 40.06 Q -38.25 45.58 -43.48 40.62 A 59.5 59.5 0 0 1 -57.96 -13.43 Q -55.91 -20.35 -49.15 -17.89 L -34.96 -12.72 Q -28.19 -10.26 -29.83 -3.19 A 30 30 0 0 0 -24.24 17.68 Z" />
+                    <circle cx="0" cy="0" r="22.5" fill="#F4B83A" />
+                    <circle cx="0" cy="0" r="10.5" fill="#0F2233" />
+                </g>
+            </g>
+            <g transform="translate(118 128) rotate(-135)">
+                <rect x="44" y="-21" width="56" height="42" rx="19" fill="#0F2233" />
+                <rect x="48" y="-17" width="48" height="34" rx="15" fill="#F4B83A" />
+                <rect x="65" y="-9.5" width="22" height="19" rx="8.5" fill="#0F2233" />
+                <circle cx="55.5" cy="0" r="5" fill="#0F2233" />
+            </g>
+        </svg>
+        <div id="status-title">TonaRack Modular Synth</div>
+        <div id="status-text">Initializing WASM runtime...</div>
+    </div>
+
+    <canvas id="tonarack-canvas" tabindex="0"></canvas>
+    <input
+        id="tonarack-ime-input"
+        type="text"
+        inputmode="text"
+        enterkeyhint="search"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        aria-label="Search input"
+        style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;margin:0;pointer-events:none;z-index:-1;"
+    />
+
+    <script type="module">
+        try {
+            if (window.localStorage && window.localStorage.getItem('tonarack_theme') === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        } catch (err) {
+            console.debug('Theme preference lookup deferred:', err);
+        }
+        const statusEl = document.getElementById('status-text');
+        const overlayEl = document.getElementById('loading-overlay');
+
+        function setStatus(text) {
+            if (statusEl) statusEl.textContent = text;
+            console.log(`[TonaRack] ${text}`);
+        }
+
+        // Automatically unlock mobile WebAudio contexts on first touch/pointer/key gesture.
+        const trackedAudioContexts = [];
+        const NativeAudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (NativeAudioCtx) {
+            const PatchedAudioCtx = function (...args) {
+                const ctx = new NativeAudioCtx(...args);
+                trackedAudioContexts.push(ctx);
+                return ctx;
+            };
+            PatchedAudioCtx.prototype = NativeAudioCtx.prototype;
+            Object.setPrototypeOf(PatchedAudioCtx, NativeAudioCtx);
+            window.AudioContext = PatchedAudioCtx;
+            if (window.webkitAudioContext) {
+                window.webkitAudioContext = PatchedAudioCtx;
+            }
+            const unlockAudio = () => {
+                for (const ctx of trackedAudioContexts) {
+                    if (ctx && ctx.state === 'suspended') {
+                        ctx.resume().catch(err => console.debug('AudioContext resume deferred:', err));
+                    }
+                }
+            };
+            for (const ev of ['touchstart', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'keydown']) {
+                window.addEventListener(ev, unlockAudio, { passive: true });
+            }
+        }
+
+        // Suppress the native browser right-click menu on the synth workspace so right-click
+        // cleanly opens TonaRack's Add Module / node context menu without browser menu overlap.
+        window.addEventListener('contextmenu', (e) => {
+            const tag = e.target && e.target.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA') {
+                return;
+            }
+            e.preventDefault();
+        }, { capture: true, passive: false });
+
+        // Prevent browser shortcuts from stealing Ctrl+G (Group), Ctrl+A (Select All), Ctrl+S/O/P/T.
+        window.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                const k = (e.key || '').toLowerCase();
+                if (k === 'b' || k === 'g' || k === 'a' || k === 's' || k === 'o' || k === 'p' || k === 't' || k === 'z' || k === 'y') {
+                    e.preventDefault();
+                }
+            }
+        }, { passive: false });
+
+        // Wire hidden mobile OS soft-keyboard bridge (`Enter` commits search, `Escape` blurs,
+        // `Ctrl`/`Meta` shortcuts pass straight through to Bevy).
+        const imeInput = document.getElementById('tonarack-ime-input');
+        const mainCanvas = document.getElementById('tonarack-canvas');
+        if (imeInput) {
+            imeInput.addEventListener('keydown', (e) => {
+                if (e.ctrlKey || e.metaKey) {
+                    return;
+                }
+                e.stopPropagation();
+                if (e.key === 'Enter') {
+                    imeInput.setAttribute('data-enter', '1');
+                } else if (e.key === 'Escape') {
+                    imeInput.blur();
+                    if (mainCanvas) mainCanvas.focus({ preventScroll: true });
+                }
+            });
+            imeInput.addEventListener('blur', () => {
+                if (mainCanvas) mainCanvas.focus({ preventScroll: true });
+            });
+        }
+
+        const BUILD_VERSION = "20261130_r44";
+        const jsUrl = `./out/tonarack.js?v=${BUILD_VERSION}`;
+        const wasmUrl = `./out/tonarack_bg.wasm?v=${BUILD_VERSION}`;
+
+        import(jsUrl).then(async module => {
+            try {
+                setStatus("Loading WebAssembly binary...");
+                await module.default({ module_or_path: wasmUrl });
+
+                const urlParams = new URLSearchParams(window.location.search);
+                const threadsParam = urlParams.get('threads');
+                const disableThreads = threadsParam === '0';
+                if (!disableThreads && window.crossOriginIsolated && typeof SharedArrayBuffer !== 'undefined') {
+                    const MAX_WASM_THREADS = 8;
+                    const hwCores = navigator.hardwareConcurrency || 2;
+                    const defaultThreads = hwCores >= 4 ? 3 : (hwCores >= 2 ? 2 : 1);
+                    const nav_threads = threadsParam
+                        ? Math.min(Math.max(1, parseInt(threadsParam, 10) || defaultThreads), MAX_WASM_THREADS)
+                        : defaultThreads;
+                    setStatus(`Starting dedicated audio worker (${nav_threads} threads)...`);
+                    try {
+                        const timeoutPromise = new Promise((_, reject) =>
+                            setTimeout(() => reject(new Error("Worker pool init timed out")), 3000)
+                        );
+                        await Promise.race([module.start_worker_pool(nav_threads), timeoutPromise]);
+                        if (typeof module.mark_wasm_worker_pool_ready === 'function') {
+                            module.mark_wasm_worker_pool_ready();
+                        }
+                    } catch (threadErr) {
+                        console.debug("Audio worker pool init fallback:", threadErr);
+                    }
+                } else if (!window.crossOriginIsolated) {
+                    console.info(
+                        "[TonaRack] Running without SharedArrayBuffer/crossOriginIsolated: " +
+                        "using hardware-clock scheduled WebAudio lookahead ring (use HTTPS or localhost for dedicated AudioWorklet)."
+                    );
+                }
+
+                setStatus("Starting Bevy Modular Synthesizer engine...");
+                module.start_app();
+                setTimeout(() => {
+                    overlayEl.classList.add('hidden');
+                }, 600);
+            } catch (e) {
+                const msg = String((e && e.message) || e || "");
+                if (msg.includes("Using exceptions for control flow")) {
+                    setTimeout(() => {
+                        overlayEl.classList.add('hidden');
+                    }, 600);
+                    return;
+                }
+                overlayEl.classList.remove('hidden');
+                console.error("❌ Fatal Error loading TonaRack:", e);
+                setStatus(`Failed to start: ${msg}`);
+            }
+        }).catch(e => {
+            console.error("❌ Fatal Error importing TonaRack JS:", e);
+            setStatus(`Failed to import script: ${e.message || e}`);
+        });
+    </script>
+</body>
+
+</html>

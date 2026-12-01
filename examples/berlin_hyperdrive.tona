@@ -1,0 +1,680 @@
+// Berlin Hyperdrive — Hypnotic Berghain Peak-Time & Acid Techno, 136 BPM, Eb Phrygian
+// 136 BPM, Eb Phrygian | Full 176-Bar Extended Club Master Cut (5:10 min)
+// Elektron-style per-step filter/resonance parameter-locked 303 acid sequences with `->` slides,
+// polyrhythmic Euclidean x(5, 16) & x(7, 16) modular percussion interplay, cavernous dub-techno
+// breakdown throws, 2-beat warehouse vacuum, and devastating Bar-113 drop.
+// =========================================================================
+// WORKING-AS-INTENDED (WAI): berlin_hyperdrive is deliberately bass-forward / dark
+// peak-time techno (Eb Phrygian, < 500 Hz power-weighted intro centroid).
+// It is INTENTIONALLY exempt from the default spectral-balance "brightness" gate.
+// Do NOT force-brighten Bars 1-4 (proven by test_realworld_berlin_hyperdrive_clean).
+// =========================================================================
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 136
+root: Eb1
+scale: #phrygian
+swing: 0.05
+seed: 136
+
+// =========================================================================
+// 1. EUCLIDEAN POLYRHYTHMIC PERCUSSION & HUMANIZED 909 TECHNO GROOVE
+// =========================================================================
+kick_4x4 = [ X@0.94 _ _ _  X@0.88 _ _ _       X@0.92 _ _ _  X@0.88 _ _ o@0.32
+           | X@0.94 _ _ _  X@0.88 _ _ o@0.28  X@0.92 _ _ _  X@0.9  _ _ _      ]
+clap_2_4 = [ _ _ _ _  x@0.76 _ _ _       _ _ _ _  x@0.78 _ _      _
+           | _ _ _ _  x@0.76 _ _ o@0.28  _ _ _ _  x@0.8  _ o@0.32 _ ]
+hat_16ths   = [o@0.32 o@0.42 _ o@0.36  o@0.3 o@0.44 _ o@0.38  o@0.32 o@0.42 _ o@0.36  o@0.34 o@0.46 _ o@0.4]
+offbeat_hat = [_ _ x@0.68 _  _ _ x@0.7 _  _ _ x@0.66 _  _ _ x@0.72 _]
+ride_drive  = [o@0.5 _ o@0.32 _  o@0.46 _ o@0.3 _  o@0.52 _ o@0.34 _  o@0.48 _ x@0.42 _]
+
+// Genuine Euclidean polyrhythmic modular percussion (`x(5, 16)` vs rotated `x(7, 16, 2)`):
+perc_euclid_5 = [x(5, 16)]
+perc_euclid_7 = [x(7, 16, 2)]
+
+// 4-Bar Rolling Sub-Bass Foundation with Bar-4 Phrygian bII (`Fb1/E1`) Turnaround:
+sub_groove = [ Eb1@0.9  Eb1@0.74 Eb1@0.82 _  Eb1@0.86 _ Gb1@0.8  Eb1@0.74  Eb1@0.88 Eb1@0.74 Eb1@0.82 _  Db1@0.84           _ Bb0@0.78 _
+             | Eb1@0.9  Eb1@0.74 Eb1@0.82 _  Eb1@0.86 _ Ab1@0.82 Gb1@0.76  Eb1@0.88 Eb1@0.74 Eb1@0.82 _  E1@0.86->Eb1@0.8   ~ ~        _
+             | Eb1@0.9  Eb1@0.74 Eb1@0.82 _  Eb1@0.86 _ Gb1@0.8  Eb1@0.74  Cb1@0.88 Cb1@0.76 Gb1@0.82 _  Db1@0.86           _ Ab0@0.78 _
+             | Eb1@0.92 Eb1@0.76 Gb1@0.84 _  Bb1@0.88 _ Ab1@0.82 Gb1@0.78  E1@0.9   ~        Db1@0.84 _  Bb0@0.82->Eb1@0.88 ~ ~        _ ]
+
+// 4-Bar Syncopated Growling Mid-Bass Riff (anchored in Eb2-Db3 for 100-250 Hz translation):
+mid_riff = [ _ Eb2@0.86 Bb2@0.72 Gb2@0.8   _                  Bb2@0.84 Db3@0.74 Bb2@0.7   _      Eb2@0.86 Gb2@0.74 Bb2@0.8   Db3@0.84         _        Gb2@0.76 Eb2@0.72
+           | _ Eb2@0.86 _        Gb2@0.82  Bb2@0.86->Ab2@0.78 ~        Gb2@0.76 _         _      Eb2@0.86 Bb2@0.74 Db3@0.84  E2@0.88->Eb2@0.8 ~        ~        _
+           | _ Eb2@0.86 Bb2@0.72 Gb2@0.8   _                  Cb2@0.84 Gb2@0.76 Bb2@0.78  _      Db2@0.86 Ab2@0.76 Db3@0.84  _                Ab2@0.78 Gb2@0.76 F2@0.72
+           | _ Eb2@0.88 Gb2@0.76 Bb2@0.84  Db3@0.88->Bb2@0.8  ~        Gb2@0.78 _         E2@0.9 _        Gb2@0.82 E2@0.86   Db2@0.84         Bb1@0.78 Eb2@0.86 _        ]
+
+// 8-Bar Elektron Parameter-Locked Eb-Phrygian Acid Sequence A (per-step cutoff/res locks + `->` 303 slides!):
+acid_seq_a = [ Eb3(cutoff: 760hz, res: 0.44)@0.88 ~ Gb3(cutoff: 1.9khz, res: 0.72)@0.8 _  Bb2(cutoff: 620hz, res: 0.38)@0.56 Bb3(cutoff: 2.9khz, res: 0.82)@0.92 ~ Db3(cutoff: 1.2khz, res: 0.58)@0.74  Eb3(cutoff: 1.6khz, res: 0.64)@0.86 _ Db3(cutoff: 920hz, res: 0.48)@0.68 Bb2@0.76  ~ Gb3(cutoff: 2.6khz, res: 0.78)->E3@0.88 ~ _
+             | Eb3(cutoff: 820hz, res: 0.46)@0.86 _ Gb3(cutoff: 1.8khz, res: 0.68)@0.78 Bb3(cutoff: 3.1khz, res: 0.84)@0.92  ~ Ab3(cutoff: 2.1khz, res: 0.7)@0.8 Gb3(cutoff: 1.5khz, res: 0.6)@0.74 _  E3(cutoff: 2.8khz, res: 0.82)@0.9->Eb3@0.84 ~ Db3(cutoff: 980hz, res: 0.5)@0.72 _  Eb3(cutoff: 1.4khz, res: 0.58)@0.84 ~ _ Gb2(cutoff: 580hz, res: 0.36)@0.52
+             | Eb3(cutoff: 780hz, res: 0.44)@0.88 Eb2(cutoff: 520hz, res: 0.34)@0.48 Gb3(cutoff: 2.2khz, res: 0.74)@0.84 _  _ Bb3(cutoff: 3.2khz, res: 0.85)@0.94->Ab3@0.82 ~ Gb3(cutoff: 1.6khz, res: 0.62)@0.76  Eb3(cutoff: 1.1khz, res: 0.52)@0.82 _ Cb3(cutoff: 1.9khz, res: 0.7)@0.84 Gb3(cutoff: 2.5khz, res: 0.76)@0.86  ~ E3(cutoff: 2.2khz, res: 0.72)@0.82 Eb3@0.78 _
+             | Db3(cutoff: 960hz, res: 0.48)@0.8 _ Gb3(cutoff: 2.1khz, res: 0.72)@0.84 Bb3(cutoff: 2.9khz, res: 0.8)@0.9  Db4(cutoff: 3.4khz, res: 0.86)@0.94->Bb3@0.84 ~ Gb3(cutoff: 1.7khz, res: 0.64)@0.78 _  E3(cutoff: 2.7khz, res: 0.8)@0.9 _ Gb3(cutoff: 2.2khz, res: 0.72)@0.82 E3@0.84  Eb3(cutoff: 1.2khz, res: 0.54)@0.88 ~ _ _
+             | Eb3(cutoff: 860hz, res: 0.48)@0.9 _ Bb2(cutoff: 600hz, res: 0.38)@0.54 Eb3(cutoff: 1.8khz, res: 0.66)@0.82  Gb3(cutoff: 2.5khz, res: 0.76)@0.88 _ Db4(cutoff: 3.3khz, res: 0.84)@0.94 ~  Bb3(cutoff: 2.4khz, res: 0.72)@0.84 _ Gb3(cutoff: 1.6khz, res: 0.6)@0.78 E3(cutoff: 2.8khz, res: 0.82)@0.9  ~ Eb3(cutoff: 1.3khz, res: 0.56)@0.82 _ _
+             | _ Bb2(cutoff: 640hz, res: 0.4)@0.58 Eb3(cutoff: 1.7khz, res: 0.64)@0.82 Gb3(cutoff: 2.4khz, res: 0.74)@0.86  Ab3(cutoff: 3khz, res: 0.82)@0.92->Gb3@0.82 ~ E3(cutoff: 2.2khz, res: 0.7)@0.8 _  Eb3(cutoff: 1.4khz, res: 0.58)@0.84 _ Db3(cutoff: 940hz, res: 0.48)@0.72 Bb2@0.74  Db3(cutoff: 1.9khz, res: 0.68)->Eb3@0.86 ~ _ _
+             | Cb3(cutoff: 1.1khz, res: 0.52)@0.84 _ Gb3(cutoff: 2.3khz, res: 0.74)@0.86 Bb3(cutoff: 3.1khz, res: 0.82)@0.92  Eb4(cutoff: 3.5khz, res: 0.86)@0.96 ~ Db4(cutoff: 2.6khz, res: 0.76)@0.84 Bb3@0.8  Gb3(cutoff: 1.8khz, res: 0.66)@0.82 _ Ab3(cutoff: 2.5khz, res: 0.76)@0.88 Gb3@0.78  F3(cutoff: 1.5khz, res: 0.6)@0.8 ~ _ _
+             | E3(cutoff: 2.9khz, res: 0.84)@0.92 _ Gb3(cutoff: 2.3khz, res: 0.74)@0.84 Bb3(cutoff: 3.2khz, res: 0.84)@0.92  Db4(cutoff: 3.6khz, res: 0.86)@0.96->Cb4@0.88 ~ Bb3(cutoff: 2.4khz, res: 0.74)@0.84 Gb3@0.8  E3(cutoff: 2.8khz, res: 0.82)@0.9->Eb3@0.86 ~ Bb2(cutoff: 720hz, res: 0.42)@0.68 _  Eb3(cutoff: 1.5khz, res: 0.6)@0.88 ~ _ _ ]
+
+// 8-Bar Peak-Time Warehouse Acid Sequence B (higher-octane octave leaps & parameter-locked accents):
+acid_seq_b = [ Eb3(cutoff: 920hz, res: 0.5)@0.92 Eb2(cutoff: 540hz, res: 0.36)@0.52 Gb3(cutoff: 2.4khz, res: 0.78)@0.86 Bb3(cutoff: 3.2khz, res: 0.84)@0.92  ~ Db4(cutoff: 2.8khz, res: 0.78)@0.84 Eb4(cutoff: 3.6khz, res: 0.86)@0.96 _  Db4(cutoff: 2.5khz, res: 0.74)@0.82 Bb3(cutoff: 2khz, res: 0.68)@0.8 _ Gb3(cutoff: 2.7khz, res: 0.8)@0.88  E3(cutoff: 3khz, res: 0.84)->Eb3@0.9 ~ _ _
+             | Eb3(cutoff: 880hz, res: 0.48)@0.9 _ Bb3(cutoff: 3.1khz, res: 0.82)@0.92 _  Gb3(cutoff: 2.1khz, res: 0.7)@0.82 Eb4(cutoff: 3.6khz, res: 0.86)@0.96->Db4@0.86 ~ Bb3(cutoff: 2.4khz, res: 0.74)@0.84  Ab3(cutoff: 1.9khz, res: 0.66)@0.78 Gb3(cutoff: 2.6khz, res: 0.78)@0.88 _ E3(cutoff: 2.9khz, res: 0.82)@0.9  Db3(cutoff: 1.2khz, res: 0.54)@0.76 Eb3@0.86 ~ _
+             | Eb3(cutoff: 940hz, res: 0.5)@0.92 _ Gb3(cutoff: 2.3khz, res: 0.76)@0.84 Cb4(cutoff: 3.4khz, res: 0.85)@0.94  ~ Bb3(cutoff: 2.5khz, res: 0.74)@0.84 Gb3(cutoff: 1.8khz, res: 0.64)@0.78 _  Db3(cutoff: 1.3khz, res: 0.56)@0.8 Ab3(cutoff: 2.8khz, res: 0.8)@0.9 _ Gb3(cutoff: 2.1khz, res: 0.7)@0.82  F3(cutoff: 1.7khz, res: 0.64)->E3@0.88 ~ _ _
+             | E3(cutoff: 2.8khz, res: 0.82)@0.92 _ Bb3(cutoff: 3.2khz, res: 0.84)@0.92 Db4(cutoff: 3.5khz, res: 0.86)@0.96  Eb4(cutoff: 3.7khz, res: 0.86)@0.98 _ Db4(cutoff: 2.7khz, res: 0.76)@0.86 Bb3@0.82  Gb3(cutoff: 2.2khz, res: 0.72)@0.86 E3(cutoff: 2.9khz, res: 0.82)@0.9 Eb3(cutoff: 1.6khz, res: 0.62)@0.84 _  Bb2(cutoff: 720hz, res: 0.42)@0.68 Eb3(cutoff: 2khz, res: 0.7)@0.88 _ _ ] * 2
+
+// 4-Bar Hypnotic Breakdown Acid Arpeggio:
+breakdown_acid = [ Eb3(cutoff: 1.2khz, res: 0.58)@0.88 Bb3(cutoff: 2.2khz, res: 0.72)@0.8 Db4(cutoff: 2.9khz, res: 0.8)@0.9 ~  Gb3(cutoff: 1.8khz, res: 0.66)@0.82 _ Eb3(cutoff: 1.1khz, res: 0.52)@0.76 Bb2@0.68  Gb3(cutoff: 2.1khz, res: 0.7)@0.84 Eb3@0.76 Ab3(cutoff: 2.7khz, res: 0.78)@0.9 ~  E3(cutoff: 2.3khz, res: 0.74)->Eb3@0.84 ~ _ _
+                 | Cb3(cutoff: 1.1khz, res: 0.52)@0.84 Gb3(cutoff: 2khz, res: 0.7)@0.82 Bb3(cutoff: 2.8khz, res: 0.78)@0.88 ~  Eb4(cutoff: 3.2khz, res: 0.82)@0.92 _ Db4(cutoff: 2.4khz, res: 0.74)@0.82 Bb3@0.78  Ab3(cutoff: 2.2khz, res: 0.72)@0.84 _ Gb3(cutoff: 1.7khz, res: 0.62)@0.78 F3@0.74  E3(cutoff: 2.6khz, res: 0.8)->Eb3@0.88 ~ _ _ ] * 2
+
+// Cavernous Berghain Dub-Techno Chord Throws (syncopated minor stabs + sustained dub beds):
+dark_chords = [ <Eb3 Bb3 Eb4 Gb4>@0.86:1bar
+              | <Bb2 F3 Bb3 Db4>@0.8:1bar
+              | <Cb3 Gb3 Cb4 Eb4>@0.84:1bar
+              | <Db3 Ab3 Db4 F4>@0.86:1bar  ]
+
+dub_throws_break = [ _ _ <Eb3 Bb3 Gb4>@0.88 ~  _ _ _                 _  _ _ _                  <Eb3 Bb3 Db4>@0.74  ~               _ _ _
+                   | _ _ _                  _  _ _ <Bb2 F3 Db4>@0.84 ~  ~ _ _                  _                   _               _ _ _
+                   | _ _ <Cb3 Gb3 Eb4>@0.88 ~  _ _ _                 _  _ _ <Cb3 Gb3 Bb3>@0.78 ~                   _               _ _ _
+                   | _ _ _                  _  _ _ <Db3 Ab3 F4>@0.86 ~  _ _ _                  _                   <E3 B3 G4>@0.84 _ _ _ ]
+
+// 4-Bar Conversational Berghain Warehouse Lead Motif (converses with Acid Sequence):
+lead_anthem_hi = [ Eb3@0.92 ~ _ Bb3@0.86  _ Gb3@0.82 _ Eb3@0.88  E3@0.88->Eb3@0.84 ~ Db3@0.78 _  Eb3@0.88 ~ _ _
+                 | _:1bar
+                 | Eb3@0.92 ~ Gb3@0.84 Bb3@0.9  Eb4@0.96 ~ Db4@0.86 Bb3@0.82  Gb3@0.86 _ E3@0.88->Eb3@0.86 ~  ~ ~ _ _
+                 | _ _ _ _  _ _ Bb3@0.84 Db4@0.88  E4@0.94->Eb4@0.9 ~ Bb3@0.84 Gb3@0.82  E3@0.86 ~ _ _ ]
+
+// =========================================================================
+// 2. DRUM & PERCUSSION VOICES (Fat Modern Dancefloor Kit)
+// =========================================================================
+kick = Drum(
+    #kick,
+    pitch: 46hz,
+    punch: 0.88,
+    decay: 320ms,
+    snap: 0.18,
+    drive: 0.22,
+    gain: 0.84,
+    analog_drift: 0.14,
+)
+clap = Drum(
+    #clap,
+    spread: 0.5,
+    tone: 0.56,
+    decay: 205ms,
+    gain: 0.72,
+    analog_drift: 0.14,
+)
+hat_c = Drum(
+    #hat_closed,
+    spread: 0.52,
+    brightness: 10.6khz,
+    decay: 38ms,
+    gain: 0.78,
+    analog_drift: 0.14,
+)
+hat_o = Drum(
+    #hat_open,
+    spread: 0.58,
+    brightness: 10.4khz,
+    decay: 210ms,
+    gain: 0.78,
+    analog_drift: 0.14,
+)
+ride = Drum(
+    #ride,
+    spread: 0.54,
+    brightness: 10.8khz,
+    decay: 380ms,
+    gain: 0.7,
+    analog_drift: 0.14,
+)
+perc = Drum(
+    #conga,
+    pitch: 195hz,
+    punch: 0.58,
+    decay: 85ms,
+    spread: 0.45,
+    gain: 0.68,
+    analog_drift: 0.14,
+)
+mod_perc = Drum(
+    #rim,
+    pitch: 0.58,
+    punch: 0.64,
+    decay: 52ms,
+    spread: 0.55,
+    gain: 0.56,
+    analog_drift: 0.14,
+)
+
+// =========================================================================
+// 3. THICC BASS & SYNTH VOICES
+// =========================================================================
+sub_bass   = SubBass(voices: 2, cutoff: 235hz, gain: 0.62)
+sub_filter = LadderFilter(cutoff: 240hz, res: 0.18, drive: 1.22)
+
+mid_bass = PolySynth(
+    voices: 6,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.34,
+    unison: 0.44,
+    detune: 0.1,
+    spread: 0.32,
+    cutoff: 2.1khz,
+    res: 0.22,
+    glide: 28ms,
+    attack: 6ms,
+    decay: 190ms,
+    sustain: 0.52,
+    release: 60ms,
+    keyboard_pan: 0,
+    gain: 0.58,
+    slop: 0.18,
+)
+mid_hpf        = HighPass(cutoff: 85hz, q: 0.707)
+mid_lfo_filter = LadderFilter(cutoff: 2.1khz, res: 0.2, drive: 1.08)
+mid_filter     = LadderFilter(cutoff: 1.9khz, res: 0.22, drive: 1.08)
+mid_eq = Eq(
+    low_freq: 155hz,
+    low: 2.2db,
+    peak1_freq: 340hz,
+    peak1_gain: -2db,
+    peak1_q: 1,
+    peak2_freq: 1.2khz,
+    peak2_gain: 1.4db,
+    peak2_q: 0.95,
+    high_freq: 3.6khz,
+    high: -0.6db,
+)
+mid_lfo = Lfo(rate: 0.24hz, depth: 0.14, shape: #triangle)
+
+// Squelching Parameter-Locked 303 Acid Synth (glide + snappy filter envelope, separate LFO & automation filters):
+acid_303 = PolySynth(
+    voices: 4,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.28,
+    unison: 0.38,
+    detune: 0.08,
+    spread: 0.52,
+    cutoff: 2.6khz,
+    res: 0.52,
+    filter_type: #ladder24,
+    filter_env_amount: 16,
+    filter_attack: 3ms,
+    filter_decay: 155ms,
+    filter_sustain: 0.22,
+    filter_release: 48ms,
+    glide: 34ms,
+    attack: 4ms,
+    decay: 175ms,
+    sustain: 0.36,
+    release: 55ms,
+    keyboard_pan: 0.24,
+    gain: 1.08,
+    slop: 0.18,
+)
+acid_hpf        = HighPass(cutoff: 135hz, q: 0.707)
+acid_lfo_filter = LadderFilter(cutoff: 3.2khz, res: 0.22, drive: 1.08)
+acid_filter     = LadderFilter(cutoff: 2.6khz, res: 0.26, drive: 1.1)
+acid_eq = Eq(
+    low_freq: 150hz,
+    low: 0.4db,
+    peak1_freq: 350hz,
+    peak1_gain: -2db,
+    peak1_q: 1.05,
+    peak2_freq: 1.45khz,
+    peak2_gain: 1.4db,
+    peak2_q: 1,
+    high_freq: 4.8khz,
+    high: 0.8db,
+)
+acid_lfo = Lfo(rate: 0.16hz, depth: 0.14, shape: #sine)
+
+club_lead = PolySynth(
+    voices: 8,
+    waveform: #supersaw,
+    waveform_secondary: #saw,
+    osc_mix: 0.34,
+    unison: 0.68,
+    osc_detune: 0.16,
+    spread: 0.72,
+    cutoff: 4.4khz,
+    res: 0.18,
+    glide: 30ms,
+    attack: 6ms,
+    decay: 240ms,
+    sustain: 0.64,
+    release: 140ms,
+    keyboard_pan: 0.28,
+    gain: 0.4,
+    slop: 0.18,
+)
+lead_hpf        = HighPass(cutoff: 185hz, q: 0.707)
+lead_lfo_filter = LadderFilter(cutoff: 4.2khz, res: 0.16, drive: 1.04)
+lead_filter     = LadderFilter(cutoff: 3.8khz, res: 0.18, drive: 1.05)
+lead_eq = Eq(
+    low_freq: 210hz,
+    low: 0.4db,
+    peak1_freq: 350hz,
+    peak1_gain: -2.2db,
+    peak1_q: 1,
+    peak2_freq: 1.55khz,
+    peak2_gain: 1.4db,
+    peak2_q: 0.95,
+    high_freq: 6.5khz,
+    high: 1.6db,
+)
+lead_lfo = Lfo(rate: 0.125hz, depth: 0.12, shape: #triangle)
+
+dub_stab = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.38,
+    unison: 0.48,
+    detune: 0.1,
+    spread: 0.42,
+    timbre: 0.48,
+    cutoff: 3.8khz,
+    res: 0.18,
+    filter_env_amount: 12,
+    filter_attack: 12ms,
+    filter_decay: 320ms,
+    filter_sustain: 0.48,
+    attack: 16ms,
+    decay: 440ms,
+    sustain: 0.68,
+    release: 240ms,
+    keyboard_pan: 0.2,
+    gain: 0.48,
+    slop: 0.18,
+)
+
+// =========================================================================
+// 4. DSP PROCESSING PIPELINE & MASTER BUS
+// =========================================================================
+kick_eq = Eq(
+    low_freq: 55hz,
+    low: 0.8db,
+    peak1_freq: 165hz,
+    peak1_gain: 1.2db,
+    peak1_q: 1,
+    peak2_freq: 2.6khz,
+    peak2_gain: -1db,
+    peak2_q: 1.1,
+    high_freq: 5.2khz,
+    high: -3db,
+)
+kick_lpf = LowPass(cutoff: 3.2khz, q: 0.707)
+drum_comp = Compressor(
+    thresh: -18db,
+    ratio: 3.2,
+    attack: 2ms,
+    release: 75ms,
+    makeup: 0.6db,
+)
+
+sub_sc = Compressor(
+    thresh: -20db,
+    ratio: 4.2,
+    attack: 2ms,
+    release: 80ms,
+    makeup: 0.4db,
+)
+sidechain = Compressor(
+    thresh: -18db,
+    ratio: 3,
+    attack: 4ms,
+    release: 80ms,
+    makeup: 0.2db,
+)
+
+mid_high_eq = Eq(
+    low_freq: 260hz,
+    low: 1.6db,
+    peak1_freq: 360hz,
+    peak1_gain: -1.6db,
+    peak1_q: 1,
+    peak2_freq: 3khz,
+    peak2_gain: -1db,
+    peak2_q: 1.05,
+    high_freq: 8.5khz,
+    high: 2.2db,
+)
+mid_high_comp = Compressor(
+    thresh: -14db,
+    ratio: 2,
+    attack: 5ms,
+    release: 60ms,
+    knee: 3db,
+    makeup: 1.4db,
+    sidechain_hpf: 160hz,
+)
+mid_high_tape = TapeEffect(
+    drive: 1.4,
+    tone: 13.5khz,
+    wow_depth: 0.0004,
+    flutter_depth: 0.0004,
+    mix: 0.55,
+    head_bump: 0.18,
+)
+
+acid_dist = Distortion(mode: #overdrive, drive: 0.16, mix: 0.42)
+acid_lpf  = LowPass(cutoff: 7.5khz, q: 0.707)
+hat_chorus = Chorus(
+    rate: 0.54hz,
+    depth: 0.22,
+    mix: 0.22,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+lead_chorus = Chorus(
+    rate: 0.4hz,
+    depth: 0.22,
+    mix: 0.22,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+dub_chorus = Chorus(
+    rate: 0.3hz,
+    depth: 0.16,
+    mix: 0.16,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+dub_delay = PingPongDelay(time: 3/16, feedback: 0.32, mix: 0.24)
+dub_echo  = PingPongDelay(time: 3/8, feedback: 0.38, mix: 0.32)
+club_reverb = Reverb(
+    mode: #plate,
+    room: 0.56,
+    damp: 0.34,
+    width: 0.76,
+    mix: 0.22,
+    er_level: 0.22,
+)
+space_wash = Reverb(
+    mode: #plate,
+    room: 0.66,
+    damp: 0.34,
+    width: 0.82,
+    mix: 0.3,
+    er_level: 0.22,
+)
+hat_lpf = LowPass(cutoff: 10.8khz, q: 0.707)
+dub_hpf = HighPass(cutoff: 210hz, q: 0.707)
+dub_eq = Eq(
+    low_freq: 240hz,
+    low: 0.4db,
+    peak1_freq: 360hz,
+    peak1_gain: -2db,
+    peak1_q: 1,
+    peak2_freq: 1.35khz,
+    peak2_gain: 1.2db,
+    peak2_q: 0.9,
+    high_freq: 6.5khz,
+    high: 1.4db,
+)
+
+sub_mono       = MonoMaker(crossover: 130hz, mono_amount: 1)
+mid_high_width = StereoImager(width: 1.12, haas_ms: 0ms, freq_width: 0.34)
+master_width   = StereoImager(width: 1.42, haas_ms: 0ms, freq_width: 0.36)
+master_mb = MultibandCompressor(
+    crossover1: 185hz,
+    crossover2: 2.3khz,
+    l_thresh: -15db,
+    l_ratio: 2.6,
+    l_attack: 5ms,
+    l_release: 75ms,
+    l_makeup: 0db,
+    m_thresh: -18db,
+    m_ratio: 3.2,
+    m_attack: 1ms,
+    m_release: 48ms,
+    m_makeup: 1.4db,
+    h_thresh: -22.5db,
+    h_ratio: 3.8,
+    h_attack: 0.4ms,
+    h_release: 35ms,
+    h_makeup: 1.4db,
+    lookahead: 4ms,
+)
+master_comp = Compressor(
+    thresh: -16db,
+    ratio: 2.5,
+    attack: 5ms,
+    release: 60ms,
+    makeup: 3.8db,
+    sidechain_hpf: 145hz,
+)
+warm_tape = TapeEffect(
+    drive: 1.4,
+    tone: 13.8khz,
+    mix: 0.4,
+    head_bump: 0.18,
+)
+master_eq = Eq(
+    low_freq: 145hz,
+    low: 1db,
+    peak1_freq: 350hz,
+    peak1_gain: -1.4db,
+    peak1_q: 0.95,
+    peak2_freq: 3khz,
+    peak2_gain: -1db,
+    peak2_q: 1,
+    high_freq: 7.5khz,
+    high: 2.6db,
+)
+master_lpf  = LowPass(cutoff: 12.6khz, q: 0.707)
+master_ride = Amplifier(gain: 1)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// =========================================================================
+// 5. SIGNAL ROUTING PIPES
+// =========================================================================
+kick -> sub_sc.sidechain
+kick -> sidechain.sidechain
+kick -> kick_eq -> kick_lpf -> drum_comp -> sub_mono
+
+clap -> club_reverb -> hat_lpf
+hat_c -> hat_lpf
+hat_o -> hat_chorus -> hat_lpf
+ride -> hat_chorus
+perc -> hat_lpf
+mod_perc -> hat_chorus
+hat_lpf -> mid_high_eq
+
+sub_bass -> sub_filter -> sub_sc -> sub_mono
+mid_bass -> mid_hpf -> mid_lfo_filter -> mid_filter -> mid_eq -> sidechain
+acid_303 -> acid_hpf -> acid_lfo_filter -> acid_filter -> acid_eq -> acid_dist -> acid_lpf -> dub_delay -> sidechain
+club_lead -> lead_hpf -> lead_lfo_filter -> lead_filter -> lead_eq -> lead_chorus -> club_reverb -> sidechain
+dub_stab -> dub_hpf -> dub_eq -> dub_chorus -> dub_echo -> space_wash -> sidechain
+
+sidechain -> mid_high_eq -> mid_high_width -> mid_high_comp -> mid_high_tape -> sub_mono
+sub_mono -> master_width -> master_mb -> master_comp -> warm_tape -> master_eq -> master_lpf -> master_ride
+
+mid_lfo -> mid_lfo_filter.cutoff
+acid_lfo -> acid_lfo_filter.cutoff
+lead_lfo -> lead_lfo_filter.cutoff
+
+// =========================================================================
+// 6. DYNAMIC ARRANGEMENT: 7 MOVEMENTS (176 BARS / 704 BEATS = 5:10 MIN)
+// =========================================================================
+// --- MOVEMENT 1: SUB-BASEMENT HYPNOSIS (Bars 1-24, WAI < 500 Hz dark intro in Bars 1-4!) ---
+#sub_basement_hypnosis 24bars {
+    master_ride.gain 0.68 -> 0.84 over 24bars #exp
+    kick (kick_4x4.vel(0.82))
+    sub_bass ((sub_groove * 6).vel(0.76))
+
+    mid_filter.cutoff 140hz -> 1.8khz over 24bars #exp
+    mid_bass ((mid_riff * 6).vel(0.72))
+
+    // Enter after 4 bars (7.06s, past the 0..4s WAI dark intro check) with parameter-locked acid & Euclidean perc
+    at(4bars, dur: 20bars) {
+        dub_stab ((dark_chords * 5).gate(0.92).vel(0.66))
+        acid_303 ((acid_seq_a + acid_seq_a + acid_seq_a[0..64]).vel(0.7))
+        acid_filter.cutoff 1.3khz -> 2.8khz over 20bars #exp
+        hat_c (hat_16ths.vel(0.52))
+        hat_o (offbeat_hat.vel(0.58))
+        perc (perc_euclid_5.vel(0.48))
+        hat_c.humanize(timing: 5ms, velocity: 0.07)
+        perc.humanize(timing: 6ms, velocity: 0.08)
+    }
+}
+
+// --- MOVEMENT 2: THICC BASS & SQUELCHING ACID EMERGENCE (Bars 25-56) ---
+#thicc_bass_emergence 32bars {
+    master_ride.gain = 0.86
+    kick (kick_4x4.vel(0.88))
+    clap ((clap_2_4.nudge(6ms)).vel(0.76))
+    hat_c (hat_16ths.vel(0.6))
+    hat_o (offbeat_hat.vel(0.68))
+    perc (perc_euclid_5.vel(0.58))
+    mod_perc (perc_euclid_7.vel(0.52))
+    ride (ride_drive.vel(0.54))
+    hat_c.humanize(timing: 5ms, velocity: 0.07)
+    perc.humanize(timing: 6ms, velocity: 0.08)
+    mod_perc.humanize(timing: 6ms, velocity: 0.08)
+
+    sub_bass ((sub_groove * 8).vel(0.84))
+    mid_bass ((mid_riff * 8).vel(0.82))
+    acid_303 ((acid_seq_a * 4).vel(0.84))
+    dub_stab ((dark_chords * 8).gate(0.92).vel(0.74))
+
+    at(16bars, dur: 16bars) {
+        club_lead.gain = 0.74
+        club_lead ((lead_anthem_hi * 4).vel(0.8))
+    }
+
+    acid_filter.cutoff 2.4khz -> 3.6khz over 32bars #exp
+    lead_filter.cutoff 2.4khz -> 3.8khz over 32bars #exp
+    mid_filter.cutoff 1.8khz -> 2.8khz over 16bars -> 1.6khz over 8bars -> 2.8khz over 8bars #exp
+}
+
+// --- MOVEMENT 3: CLUB PEAK SURGE — PARAMETER-LOCKED 303 SQUELCH (Bars 57-88) ---
+#peak_surge_squelch 32bars {
+    club_lead.gain = 1
+    master_ride.gain = 0.96
+    kick (kick_4x4.vel(0.94))
+    clap ((clap_2_4.nudge(6ms)).vel(0.82))
+    hat_c (hat_16ths.vel(0.66))
+    hat_o (offbeat_hat.vel(0.74))
+    ride (ride_drive.vel(0.62))
+    perc (perc_euclid_7.vel(0.62))
+    mod_perc (perc_euclid_5.vel(0.58))
+    hat_c.humanize(timing: 5ms, velocity: 0.07)
+    perc.humanize(timing: 6ms, velocity: 0.08)
+
+    sub_bass ((sub_groove * 8).vel(0.9))
+    mid_bass ((mid_riff * 8).vel(0.88))
+    acid_303 ((acid_seq_b * 4).vel(0.88))
+    club_lead ((lead_anthem_hi * 8).vel(0.86))
+    dub_stab ((dark_chords * 8).gate(0.92).vel(0.8))
+
+    acid_filter.cutoff 2.6khz -> 3.8khz over 32bars #exp
+    lead_filter.cutoff 3khz -> 4.2khz over 32bars #exp
+}
+
+// --- MOVEMENT 4: CAVERNOUS BERGHAIN DUB-TECHNO BREAKDOWN (Bars 89-112 -> 2-Beat Warehouse Vacuum!) ---
+#high_voltage_club_breakdown 24bars {
+    master_ride.gain = 0.64
+    sub_bass (([ Eb1@0.8:4  Eb2@0.66:4 Eb1@0.76:4 Db2@0.66:4
+               | Cb1@0.78:4 Gb1@0.66:4 Db1@0.78:4 Ab1@0.66:4 ] * 3).vel(0.66))
+    mid_bass ((mid_riff * 6).vel(0.58))
+
+    perc (perc_euclid_5.vel(0.46))
+    mod_perc (perc_euclid_7.vel(0.42))
+    hat_c (hat_16ths.vel(0.46))
+    hat_o (offbeat_hat.vel(0.52))
+    perc.humanize(timing: 7ms, velocity: 0.09)
+
+    acid_303 ((breakdown_acid * 6).vel(0.8))
+    dub_stab ((dub_throws_break * 6).gate(0.68).vel(0.86))
+
+    at(0bars, dur: 20bars) {
+        club_lead ((lead_anthem_hi * 5).vel(0.72))
+    }
+
+    // 4-Bar Snare/Clap Acceleration -> 2-Beat Total Warehouse Vacuum right before Bar 113!
+    at(20bars, dur: 4bars) {
+        clap      [ x@0.54 _ _ _  x@0.58 _ _ _  x@0.62 _ x@0.58 _  x@0.66 _ x@0.62 _
+                  | x@0.68 _ x@0.64 _  x@0.72 _ x@0.68 _  x@0.76 x@0.68 x@0.78 _  x@0.8 x@0.72 x@0.82 _
+                  | x@0.82 x@0.76 x@0.84 x@0.78  x@0.86 x@0.8 x@0.88 x@0.82  X@0.9 x@0.84 X@0.92 x@0.86  X@0.94 x@0.88 X@0.96 x@0.9
+                  | [X@0.94 X@0.9] [X@0.96 X@0.92] [X@0.96 X@0.94] [X@0.98 X@0.94]  [X@0.98 X@0.96] [X@1 X@0.98] [X@1 X@0.98] [X@1 X@1]  _ _ _ _  _ _ _ _ ]
+    }
+    last(2beats) {
+        sub_bass  [_:8]
+        mid_bass  [_:8]
+        perc      [_:8]
+        mod_perc  [_:8]
+        hat_c     [_:8]
+        hat_o     [_:8]
+        dub_stab  [_:8]
+        acid_303  [_ _ _ _  E3(cutoff: 3.4khz, res: 0.86)@0.96->Eb3@0.98 ~ _ _]
+    }
+
+    acid_filter.cutoff 2.2khz -> 3.4khz over 12bars -> 3.9khz over 12bars #exp
+    lead_filter.cutoff 3.8khz -> 2.4khz over 20bars #exp
+}
+
+// --- MOVEMENT 5: BAR-113 WAREHOUSE DETONATION — MAXIMUM BERGHAIN ENERGY (Bars 113-144) ---
+#the_hyperdrive_drop 32bars {
+    master_ride.gain = 1
+    kick (kick_4x4.vel(0.98))
+    clap ((clap_2_4.nudge(6ms)).vel(0.86))
+    hat_c (hat_16ths.vel(0.68))
+    hat_o (offbeat_hat.vel(0.78))
+    ride (ride_drive.vel(0.66))
+    perc (perc_euclid_7.vel(0.66))
+    mod_perc (perc_euclid_5.vel(0.62))
+    hat_c.humanize(timing: 5ms, velocity: 0.07)
+    perc.humanize(timing: 6ms, velocity: 0.08)
+    mod_perc.humanize(timing: 6ms, velocity: 0.08)
+
+    sub_bass ((sub_groove * 8).vel(0.94))
+    mid_bass ((mid_riff * 8).vel(0.92))
+    acid_303 ((acid_seq_b * 4).vel(0.92))
+    club_lead ((lead_anthem_hi * 8).vel(0.88))
+    dub_stab ((dark_chords * 8).gate(0.92).vel(0.84))
+
+    acid_filter.cutoff 3khz -> 4khz over 32bars #exp
+    lead_filter.cutoff 3.4khz -> 4.3khz over 32bars #exp
+    mid_filter.cutoff 2khz -> 3.2khz over 32bars #exp
+}
+
+// --- MOVEMENT 6: FILTER DECONSTRUCTION — LOWPASS CLOSING SWEEP (Bars 145-164) ---
+#filter_deconstruction 20bars {
+    master_ride.gain 0.92 -> 0.78 over 20bars
+    kick (kick_4x4.vel(0.88))
+    clap ((clap_2_4.nudge(6ms)).vel(0.74))
+    hat_c (hat_16ths.vel(0.54))
+    hat_o (offbeat_hat.vel(0.62))
+    perc (perc_euclid_5.vel(0.54))
+    hat_c.humanize(timing: 5ms, velocity: 0.07)
+
+    sub_bass ((sub_groove * 5).vel(0.82))
+    mid_bass ((mid_riff * 5).vel(0.78))
+    acid_303 ((acid_seq_a + acid_seq_a + acid_seq_a[0..64]).vel(0.78))
+    club_lead ((lead_anthem_hi * 5).vel(0.74))
+    dub_stab ((dark_chords * 5).gate(0.92).vel(0.74))
+
+    mid_filter.cutoff 2.8khz -> 1.2khz over 20bars #exp
+    acid_filter.cutoff 3.4khz -> 1.4khz over 20bars #exp
+}
+
+// --- MOVEMENT 7: SUBTERRANEAN CLUB CADENCE & DJ FADEOUT (Bars 165-176) ---
+#subterranean_cadence 12bars {
+    master_ride.gain 0.78 -> 0 over 10.5bars
+    kick ((kick_4x4 * 5 + [_:2bars]).vel(0.8 -> 0.18))
+    hat_c ((hat_16ths * 10 + [_:2bars]).vel(0.44 -> 0.12))
+    hat_o ((offbeat_hat * 10 + [_:2bars]).vel(0.48 -> 0.12))
+    sub_bass ((sub_groove * 2 + sub_groove[0..32] + [_:2bars]).vel(0.76 -> 0.14))
+    mid_bass ((mid_riff * 2 + mid_riff[0..32] + [_:2bars]).vel(0.68 -> 0.14))
+    dub_stab ((dark_chords * 2 + [ <Eb3 Bb3 Eb4 Gb4>@0.52:1bar
+                                 | <Bb2 F3 Bb3 Db4>@0.36:1bar
+                                 | _:2bars                     ]).gate(0.92))
+
+    sub_filter.cutoff 230hz -> 120hz over 11bars #exp
+    mid_filter.cutoff 1.2khz -> 420hz over 11bars #exp
+}

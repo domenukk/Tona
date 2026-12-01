@@ -1,0 +1,159 @@
+// Plucked instruments: physical-modeling digital waveguide guitars, concert harp and synth plucks.
+
+/// Steel-string acoustic guitar: polyphonic digital-waveguide phosphor-bronze strings with velocity-sensitive pick articulation, coupled spruce soundboard resonance and natural wood room.
+preset AcousticGuitar = Waveguide(
+    damp: 0.36,
+    feedback: 0.996,
+    stiffness: 0.055,
+    pick_pos: 0.21,
+    exciter: 0.68,
+    body_size: 0.58,
+    tone: 0.74,
+    gain: 2.18,
+)
+    .eq(
+        low_freq: 130hz,
+        low: 1db,
+        peak1_freq: 240hz,
+        peak1_gain: 1.2db,
+        peak1_q: 0.9,
+        high_freq: 5.5khz,
+        high: 0.8db,
+    )
+    .reverb(
+        #hall,
+        decay: 1.25s,
+        damp: 0.46,
+        er_level: 0.28,
+        mix: 0.15,
+    )
+
+/// Concert harp: polyphonic digital-waveguide gut and nylon strings plucked near the center for a pure, glowing fundamental, deep soundbox resonance and a lush concert hall.
+preset Harp = Waveguide(
+    damp: 0.46,
+    feedback: 0.997,
+    stiffness: 0.025,
+    pick_pos: 0.32,
+    exciter: 0.68,
+    body_size: 0.72,
+    tone: 0.74,
+    gain: 2.08,
+)
+    .reverb(
+        #hall,
+        decay: 2.4s,
+        damp: 0.44,
+        er_level: 0.24,
+        mix: 0.28,
+    )
+
+/// Modern synth pluck: saw with a fast ladder filter snap, short and punchy, with dimension chorus and a synced echo. Great for arps and house chords.
+preset SynthPluck = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.22,
+    unison: 0.3,
+    slop: 0.3,
+    cutoff: 620hz,
+    res: 0.2,
+    filter_type: #ladder24,
+    drive: 1.9,
+    filter_env_amount: 30,
+    filter_attack: 3.5ms,
+    filter_decay: 165ms,
+    filter_sustain: 0,
+    filter_release: 120ms,
+    filter_decay_curve: -0.65,
+    attack: 4ms,
+    decay: 320ms,
+    sustain: 0,
+    release: 140ms,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.48,
+    keyboard_pan: 0.45,
+    gain: 2.02,
+)
+    .chorus(#dimension, mix: 0.18)
+    .delay(time: 0.1875, feedback: 0.28, mix: 0.18)
+    .reverb(
+        #plate,
+        decay: 1.5s,
+        damp: 0.44,
+        er_level: 0.26,
+        mix: 0.18,
+    )
+
+/// Classical nylon-string pluck: warm finger-plucked digital-waveguide nylon strings with cedar rosette body resonance and organic high-frequency damping.
+preset NylonPluck = Waveguide(
+    damp: 0.58,
+    feedback: 0.994,
+    stiffness: 0.015,
+    pick_pos: 0.27,
+    exciter: 0.68,
+    body_size: 0.66,
+    tone: 0.68,
+    gain: 2.06,
+)
+    .eq(
+        low_freq: 140hz,
+        low: 1.4db,
+        peak1_freq: 260hz,
+        peak1_gain: 1.4db,
+        peak1_q: 0.95,
+        high_freq: 5khz,
+        high: -1.2db,
+    )
+    .reverb(
+        #hall,
+        decay: 1.4s,
+        damp: 0.48,
+        er_level: 0.28,
+        mix: 0.17,
+    )
+
+/// Vintage modular staccato pluck: warm, woody zero-sustain 24 dB ladder filter water-drop pop with liquid resonant contour sweep and tight studio plate ambience for classic 1970s synth-pop hooks.
+preset StaccatoLadderPluck = PolySynth(
+    voices: 8,
+    waveform: #triangle,
+    waveform_secondary: #saw,
+    osc_mix: 0.28,
+    unison: 0,
+    osc_detune: 0.004,
+    pitch_drift: 0.03,
+    slop: 0.24,
+    spread: 0,
+    filter_type: #ladder24,
+    cutoff: 260hz,
+    res: 0.9,
+    filter_env_amount: 38,
+    filter_attack: 1.2ms,
+    filter_decay: 48ms,
+    filter_sustain: 0,
+    filter_release: 32ms,
+    filter_decay_curve: -0.58,
+    filter_keytrack: 0.85,
+    pitch_env_amount: 0.55,
+    pitch_attack: 0.4ms,
+    pitch_decay: 8ms,
+    pitch_sustain: 0,
+    pitch_release: 8ms,
+    attack: 1.8ms,
+    decay: 96ms,
+    sustain: 0,
+    release: 32ms,
+    decay_curve: -0.45,
+    drive: 0.14,
+    vel_to_amp: 0.84,
+    vel_to_cutoff: 0,
+    vel_to_filter_env: 0.24,
+    keyboard_pan: 0,
+    gain: 2.95,
+)
+    .reverb(
+        #plate,
+        decay: 0.85s,
+        damp: 0.54,
+        er_level: 0.3,
+        mix: 0.06,
+    )

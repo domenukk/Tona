@@ -1,0 +1,258 @@
+[package]
+name = "tonalang"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95.0"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+documentation = "https://docs.rs/tonalang"
+repository.workspace = true
+description = "Compiler, formatter, AST workspace lens, real-time AudioRuntime, offline renderer, and collaboration server for Tona (.tona)."
+keywords = ["audio", "music", "synthesizer", "dsl", "live-coding"]
+categories = [
+  "multimedia::audio",
+  "compilers",
+  "command-line-utilities",
+  "wasm",
+]
+exclude = [
+  "TODO.md",
+  "tests/*",
+  "examples/**/*.wav",
+  "examples/**/*.flac",
+  "examples/**/*.ogg",
+  "examples/**/*.mp3",
+  "examples/**/*.mp4",
+  "examples/**/*.webm",
+  "audio/**",
+]
+
+[package.metadata.docs.rs]
+features = ["default", "server", "flm"]
+
+[lints]
+workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "tona-render"
+path = "src/bin/tona_render/main.rs"
+required-features = ["std", "native-codecs", "video"]
+
+[[bin]]
+name = "tona-fmt"
+path = "src/bin/tona_fmt.rs"
+required-features = ["std"]
+
+[[bin]]
+name = "tona-measure"
+path = "src/bin/tona_measure.rs"
+required-features = ["std", "native-codecs"]
+
+[[bin]]
+name = "module-tester"
+path = "src/bin/module_tester.rs"
+required-features = ["std", "dev-tools"]
+
+[[bin]]
+name = "tona-server"
+path = "src/bin/tona_server.rs"
+required-features = ["server"]
+
+[[bin]]
+name = "tona_test"
+path = "src/bin/tona_test.rs"
+required-features = ["std", "dev-tools"]
+
+[[bin]]
+name = "gen_reference_docs"
+path = "src/bin/gen_reference_docs/main.rs"
+required-features = ["std", "dev-tools"]
+
+[[example]]
+name = "game_adaptive_music"
+required-features = ["std", "all_modules", "native-codecs"]
+
+[[example]]
+name = "render_track"
+required-features = ["std", "all_modules", "native-codecs"]
+
+[[example]]
+name = "render_jazz"
+required-features = ["std", "all_modules", "native-codecs"]
+
+[[example]]
+name = "render_lofi"
+required-features = ["std", "all_modules", "native-codecs"]
+
+
+[features]
+default = [
+  "std",
+  "all_modules",
+  "super-nodes",
+  "time-stretch",
+  "flacenc",
+  "symphonia",
+  "pack-archive",
+  "native-codecs",
+  "video",
+]
+std = [
+  "serde/std",
+  "serde_json/std",
+  "audio_engine/std",
+  "tona-studio-protocol/std",
+  "tona-studio-protocol/json",
+]
+video = ["std", "dep:tona-video"]
+flm = ["audio_engine/flm"]
+all_modules = ["audio_engine/all_modules"]
+# Enables heavy graph nodes (`MasterBusNode`, `SamplerNode`) in `tonband`.
+super-nodes = ["audio_engine/super-nodes"]
+# Enables phase-vocoder / pitch-preserving time stretching in `tonband`.
+time-stretch = ["audio_engine/time-stretch"]
+# Enables pure-Rust lossless FLAC encoding (`RenderedAudio::to_flac16_bytes`, stem FLAC export).
+flacenc = ["audio_engine/flacenc"]
+# Enables multi-format Symphonia audio decoding (MP3, FLAC, OGG, AAC, ALAC, AIFF, ISOMP4, WAV).
+symphonia = ["audio_engine/symphonia"]
+# Enables `.zip` stem archive packaging and Zstd `.tona` v3 bundle compression/decompression.
+pack-archive = ["dep:zip", "dep:ruzstd", "dep:zstd"]
+native-midi = ["std", "dep:midir"]
+server = [
+  "std",
+  "super-nodes",
+  "flacenc",
+  "symphonia",
+  "pack-archive",
+  "native-midi",
+  "tona-studio-protocol/std",
+  "tona-studio-protocol/json",
+  "dep:axum",
+  "dep:bytes",
+  "dep:futures-util",
+  "dep:http-body-util",
+  "dep:hyper",
+  "dep:hyper-util",
+  "dep:agy-bridge",
+  "dep:llm-tool",
+  "dep:md-tmpl",
+  "dep:tokio",
+  "dep:tower",
+  "dep:schemars",
+  "dep:subtle",
+  "dep:gethostname",
+]
+# Permissive pure-Rust audio/image codecs enabled by default (MIT/Apache-2.0; WAV, FLAC, OGG, PNG).
+native-codecs = [
+  "audio_engine/ogg",
+  "flacenc",
+  "symphonia",
+  "dep:png",
+  "dep:ab_glyph",
+]
+# Opt-in MP3 export via LAME (`audio_engine/mp3-lame`, LGPL-3.0-or-later; see THIRD_PARTY_NOTICES.md).
+mp3 = ["audio_engine/mp3-lame"]
+# Opt-in repository helper CLI binaries (`module-tester`, `gen_reference_docs`, `tona_test`).
+dev-tools = []
+wasm = ["wasm-bindgen", "serde-wasm-bindgen", "getrandom/wasm_js"]
+
+[dependencies]
+tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.1.0", default-features = false, features = [
+  "alloc",
+] }
+serde = { version = "1.0", default-features = false, features = [
+  "derive",
+  "alloc",
+] }
+serde_json = { version = "1.0", default-features = false, features = ["alloc"] }
+hashbrown = { version = "0.17", default-features = false, features = [
+  "serde",
+  "inline-more",
+  "default-hasher",
+] }
+rtrb = { version = "0.4", default-features = false }
+spin = "0.12.3"
+fast_rands = { version = "0.16.1", default-features = false }
+libm = { version = "0.2", default-features = false }
+audio_engine = { package = "tonband", path = "../tonband", version = "0.1.0", default-features = false, features = [
+  "std",
+  "fundsp-drums",
+] }
+wasm-bindgen = { version = "0.2", optional = true }
+serde-wasm-bindgen = { version = "0.6", optional = true }
+getrandom = { version = "0.4", optional = true }
+axum = { version = "0.8", default-features = false, features = [
+  "http1",
+  "json",
+  "original-uri",
+  "query",
+  "tokio",
+  "tracing",
+  "ws",
+], optional = true }
+bytes = { version = "1", optional = true }
+futures-util = { version = "0.3", default-features = false, features = [
+  "alloc",
+  "sink",
+  "std",
+], optional = true }
+http-body-util = { version = "0.1", optional = true }
+hyper = { version = "1", features = ["http1", "server"], optional = true }
+hyper-util = { version = "0.1", features = [
+  "http1",
+  "server",
+  "service",
+  "tokio",
+], optional = true }
+agy-bridge = { version = "0.16.8", optional = true }
+llm-tool = { version = "0.10.7", optional = true }
+md-tmpl = { version = "0.10.8", optional = true }
+tokio = { version = "1", features = [
+  "io-util",
+  "macros",
+  "net",
+  "rt-multi-thread",
+  "sync",
+  "time",
+], optional = true }
+tower = { version = "0.5", default-features = false, features = [
+  "util",
+], optional = true }
+schemars = { version = "1", optional = true }
+sha2 = { version = "0.11", default-features = false }
+flate2 = "1.1"
+zip = { version = "9.1", default-features = false, features = [
+  "deflate-flate2",
+], optional = true }
+ruzstd = { version = "0.9", optional = true }
+subtle = { version = "2.6", default-features = false, optional = true }
+wgsl-tmpl = { workspace = true }
+tracing = { version = "0.1", default-features = false }
+# Listening-report charts (native tooling only, enabled by `native-codecs`).
+png = { version = "0.18", optional = true }
+ab_glyph = { version = "0.2", optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tona-video = { path = "../tona-video", version = "0.1.0", optional = true }
+# OS hostname call (`gethostname` / `GetComputerNameExW`) for `tona-server` same-origin trust.
+gethostname = { version = "1.1", optional = true }
+
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "ios")))'.dependencies]
+zstd = { version = "0.14", optional = true }
+
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android")))'.dependencies]
+midir = { version = "0.11", optional = true }
+
+[dev-dependencies]
+naga = { version = "30.0.1", features = ["wgsl-in"] }
+tempfile = "3.27.0"
+tungstenite = "0.30"
+tonalang_test_support = { path = "../tonalang-test-support" }
+libafl = { version = "0.16.1", default-features = false, features = ["std"] }
+libafl_bolts = { version = "0.16.1", default-features = false, features = [
+  "std",
+  "serdeany_autoreg",
+] }

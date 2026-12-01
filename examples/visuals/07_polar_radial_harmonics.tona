@@ -1,0 +1,99 @@
+// 07 — Polar 360° Harmonic Ring & Shockwaves (#radial_harmonics)
+// Polar 64-bin radial equalizer rays around a pulsing solar core with transient shockwaves & circular waveform halo.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 130
+root: F#2
+scale: #minor
+
+kick = Drum(
+    #kick,
+    punch: 0.68,
+    decay: 210ms,
+    gain: 0.58,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+clap = Drum(
+    #snare,
+    decay: 185ms,
+    tone: 0.5,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+    .lpf(15.6khz)
+hat = Drum(
+    #hat_closed,
+    decay: 65ms,
+    gain: 0.36,
+    analog_drift: 0.14,
+)
+    .eq(high_freq: 10khz, high: 2.5db)
+    .lpf(16.2khz)
+bass = SubBass(voices: 2, cutoff: 280hz, gain: 0.39)
+    .lpf(210hz)
+lead = PolySynth(
+    waveform: #vibes,
+    cutoff: 6.4khz,
+    res: 0.22,
+    unison: 0.68,
+    detune: 0.14,
+    spread: 0.76,
+    attack: 12ms,
+    sustain: 0.75,
+    release: 360ms,
+    gain: 0.6,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.44hz, depth: 0.5, mix: 0.44)
+    .widen(1.58)
+stab = PolySynth(
+    waveform: #supersaw,
+    cutoff: 4.6khz,
+    res: 0.18,
+    unison: 0.8,
+    detune: 0.16,
+    spread: 0.82,
+    attack: 25ms,
+    sustain: 0.94,
+    release: 720ms,
+    gain: 0.76,
+    slop: 0.18,
+)
+    .hpf(320hz)
+    .chorus(rate: 0.36hz, depth: 0.55, mix: 0.48)
+    .widen(1.65)
+
+scene = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #radial_harmonics,
+    bloom: 0.95,
+    reactivity: 1.4,
+    camera_shake: 0.3,
+    zoom: 1,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+#radial_harmonics_ring 8bars {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    clap [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat  [x _ x _  x _ x _  x _ x _  x _ x _]
+    bass [ F#1 F#2 A1  C#2  F#1 F#2 A1  C#2  F#1 F#2 A1  C#2  F#1 F#2 A1  C#2
+         | D1  D2  A1  D2   D1  D2  A1  D2   D1  D2  A1  D2   D1  D2  A1  D2
+         | B1  B2  F#2 B2   B1  B2  F#2 B2   B1  B2  F#2 B2   B1  B2  F#2 B2
+         | C#2 G#1 C#2 B1   C#2 G#1 C#2 B1   C#2 G#1 C#2 B1   C#2 G#1 C#2 B1  ]
+    stab [<F#3 A3 C#4 E4>:1bar <D3 F#3 A3 C#4>:1bar <B3 D4 F#4 A4>:1bar <C#4 E4 G#4 B4>:1bar]
+    lead [F#4 A4 C#5 F#5  E5 C#5 A4 G#4  D4 F#4 A4 D5  C#5 B4 A4 G#4]
+}
+
+kick
+clap
+hat
+bass
+lead
+stab

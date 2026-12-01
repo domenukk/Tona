@@ -1,0 +1,26 @@
+// Acoustic French Horn Staccato (VSCO-2-CE)
+// License: CC0-1.0 Public Domain
+
+<region> sample=brass/fh_stac_c1_v2.flac lokey=0 hikey=37 pitch_keycenter=36 tune=28 lovel=1 hivel=88 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_ds1_v2.flac lokey=38 hikey=41 pitch_keycenter=39 tune=-3 lovel=1 hivel=88 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_g1_v2.flac lokey=42 hikey=44 pitch_keycenter=43 tune=7 lovel=1 hivel=88 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_as1_v2.flac lokey=45 hikey=48 pitch_keycenter=46 tune=2 lovel=1 hivel=88 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_d2_v2.flac lokey=49 hikey=51 pitch_keycenter=50 tune=3 lovel=1 hivel=88 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_f2_v2.flac lokey=52 hikey=55 pitch_keycenter=53 tune=2 lovel=1 hivel=88 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_a2_v2.flac lokey=56 hikey=58 pitch_keycenter=57 tune=1 lovel=1 hivel=88 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_c3_v2.flac lokey=59 hikey=67 pitch_keycenter=60 tune=-8 lovel=1 hivel=88 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_d4_v2.flac lokey=68 hikey=75 pitch_keycenter=74 lovel=1 hivel=88 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_f4_v2.flac lokey=76 hikey=127 pitch_keycenter=77 tune=-1 lovel=1 hivel=88 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_as1_v3_rr1.flac lokey=0 hikey=48 pitch_keycenter=46 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_d2_v3_rr1.flac lokey=49 hikey=51 pitch_keycenter=50 tune=5 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_f2_v3_rr1.flac lokey=52 hikey=55 pitch_keycenter=53 tune=-1 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_a2_v3_rr1.flac lokey=56 hikey=58 pitch_keycenter=57 tune=1 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_c3_v3_rr1.flac lokey=59 hikey=67 pitch_keycenter=60 tune=-8 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_d4_v3_rr1.flac lokey=68 hikey=75 pitch_keycenter=74 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_f4_v3_rr1.flac lokey=76 hikey=127 pitch_keycenter=77 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_as1_v3_rr2.flac lokey=0 hikey=48 pitch_keycenter=46 tune=-2 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_d2_v3_rr2.flac lokey=49 hikey=51 pitch_keycenter=50 tune=3 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_f2_v3_rr2.flac lokey=52 hikey=55 pitch_keycenter=53 tune=-2 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_a2_v3_rr2.flac lokey=56 hikey=58 pitch_keycenter=57 tune=2 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_c3_v3_rr2.flac lokey=59 hikey=67 pitch_keycenter=60 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/fh_stac_d4_v3_rr2.flac lokey=68 hikey=127 pitch_keycenter=74 tune=3 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.005 ampeg_release=0.10

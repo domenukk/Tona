@@ -1,0 +1,17 @@
+// patterns/fills.tona: drum fill pattern values, usable anywhere a step pattern is expected
+// (`snare (fill_snare)` or `snare [fill_snare]`).
+
+/// Two-hit pickup into a 16th-note snare roll on the last beat.
+fill_snare = [_ _ [x x] [x*4]]
+
+/// Ratcheted 16th burst on beat three.
+fill_ratchet = [x x [x x x x] x]
+
+/// Syncopated breakbeat fill ending in a 16th roll.
+fill_break = [x _ x _  x x [x*4]]
+
+/// Straight 16th-note roll across the bar.
+roll16 = [x*16]
+
+/// Straight 32nd-note roll across the bar.
+roll32 = [x*32]

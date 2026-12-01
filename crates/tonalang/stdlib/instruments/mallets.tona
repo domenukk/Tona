@@ -1,0 +1,389 @@
+// Mallet and bell instruments: modal physical-modeling struck bars, bronze bells, timpani and tines.
+
+/// Vibraphone: aluminium bars with the 1 : 4 : 10 mode tuning, a long pedal-down ring that is damped on note release, and motor tremolo.
+preset Vibraphone = Fm(
+    algo: 6,
+    op1_ratio: 1,
+    op1_level: 0.8,
+    op1_attack: 0.004,
+    op1_decay: 18,
+    op1_sustain: 0,
+    op1_release: 0.5,
+    op2_ratio: 4,
+    op2_level: 0.26,
+    op2_attack: 0.003,
+    op2_decay: 1.8,
+    op2_sustain: 0,
+    op2_release: 0.3,
+    op3_ratio: 10,
+    op3_level: 0.65,
+    op3_attack: 0.0015,
+    op3_decay: 0.35,
+    op3_sustain: 0,
+    op3_release: 0.1,
+    cutoff: 1.8khz,
+    vel_to_cutoff: 12,
+    gain: 0.84,
+)
+    .tremolo(rate: 4.5hz, depth: 0.16)
+    .reverb(
+        #hall,
+        decay: 1.8s,
+        damp: 0.44,
+        er_level: 0.24,
+        mix: 0.2,
+    )
+
+/// Marimba: rosewood bars with the 1 : 4 : 10 mode tuning, a short woody knock and a free ring that note release does not damp.
+preset Marimba = Fm(
+    algo: 6,
+    op1_ratio: 1,
+    op1_level: 0.85,
+    op1_attack: 0.003,
+    op1_decay: 2,
+    op1_sustain: 0,
+    op1_release: 2,
+    op2_ratio: 4,
+    op2_level: 0.3,
+    op2_attack: 0.002,
+    op2_decay: 0.6,
+    op2_sustain: 0,
+    op2_release: 0.6,
+    op3_ratio: 10,
+    op3_level: 0.7,
+    op3_attack: 0.001,
+    op3_decay: 0.18,
+    op3_sustain: 0,
+    op3_release: 0.18,
+    op4_ratio: 3,
+    op4_level: 0.04,
+    op4_attack: 0.003,
+    op4_decay: 0.8,
+    op4_sustain: 0,
+    op4_release: 0.8,
+    cutoff: 0.95khz,
+    vel_to_cutoff: 12,
+    gain: 1.06,
+)
+    .eq(low: 2db)
+    .reverb(
+        #hall,
+        decay: 1.2s,
+        damp: 0.46,
+        er_level: 0.26,
+        mix: 0.15,
+    )
+
+/// Glockenspiel: steel bars struck with brass mallets; bright 3.13 / 6.21 / 9.72 overtones flash and fade, leaving a long pure ring.
+preset Glockenspiel = Fm(
+    algo: 6,
+    op1_ratio: 1,
+    op1_level: 0.28,
+    op1_attack: 0.0015,
+    op1_decay: 10,
+    op1_sustain: 0,
+    op1_release: 4,
+    op2_ratio: 3.13,
+    op2_level: 0.06,
+    op2_attack: 0.001,
+    op2_decay: 0.75,
+    op2_sustain: 0,
+    op2_release: 0.75,
+    op3_ratio: 6.21,
+    op3_level: 0.98,
+    op3_attack: 0.0018,
+    op3_decay: 0.18,
+    op3_sustain: 0,
+    op3_release: 0.18,
+    op4_ratio: 9.72,
+    op4_level: 0.44,
+    op4_attack: 0.0018,
+    op4_decay: 0.34,
+    op4_sustain: 0,
+    op4_release: 0.34,
+    cutoff: 6.2khz,
+    vel_to_cutoff: 12,
+    gain: 1.56,
+)
+    .reverb(
+        #hall,
+        decay: 2s,
+        damp: 0.38,
+        er_level: 0.24,
+        mix: 0.22,
+    )
+
+/// Church bell: bronze minor-third bell with an octave-below hum, prime, tierce and bright nominal over a long cathedral ring.
+preset Bell = Fm(
+    algo: 6,
+    op1_ratio: 1,
+    op1_level: 0.46,
+    op1_attack: 0.002,
+    op1_decay: 9,
+    op1_sustain: 0,
+    op1_release: 4,
+    op2_ratio: 1.19,
+    op2_level: 0.36,
+    op2_attack: 0.002,
+    op2_decay: 7,
+    op2_sustain: 0,
+    op2_release: 3.5,
+    op3_ratio: 0.5,
+    op3_level: 0.34,
+    op3_attack: 0.004,
+    op3_decay: 18,
+    op3_sustain: 0,
+    op3_release: 6,
+    op4_ratio: 2,
+    op4_level: 0.75,
+    op4_attack: 0.0015,
+    op4_decay: 4,
+    op4_sustain: 0,
+    op4_release: 2,
+    feedback: 0.35,
+    gain: 0.66,
+)
+    .eq(high_freq: 6khz, high: 2db)
+    .reverb(
+        #hall,
+        decay: 2.8s,
+        damp: 0.38,
+        er_level: 0.22,
+        mix: 0.28,
+    )
+
+/// Music box / celesta: steel tines whose 6.27x cantilever overtone pings over a clear, gently ringing fundamental.
+preset MusicBox = Fm(
+    algo: 6,
+    op1_ratio: 1,
+    op1_level: 0.8,
+    op1_attack: 0.0015,
+    op1_decay: 2.8,
+    op1_sustain: 0,
+    op1_release: 1.2,
+    op2_ratio: 6.27,
+    op2_level: 0.3,
+    op2_attack: 0.001,
+    op2_decay: 0.5,
+    op2_sustain: 0,
+    op2_release: 0.3,
+    op3_ratio: 2,
+    op3_level: 0.06,
+    op3_attack: 0.002,
+    op3_decay: 1.2,
+    op3_sustain: 0,
+    op3_release: 0.6,
+    op4_ratio: 17.55,
+    op4_level: 0.1,
+    op4_attack: 0.0008,
+    op4_decay: 0.06,
+    op4_sustain: 0,
+    op4_release: 0.04,
+    cutoff: 5khz,
+    vel_to_cutoff: 12,
+    gain: 1.08,
+)
+    .chorus(#dimension, mix: 0.22)
+    .reverb(
+        #plate,
+        decay: 1.7s,
+        damp: 0.4,
+        er_level: 0.25,
+        mix: 0.22,
+    )
+
+/// Kalimba (thumb piano): plucked steel tines with a short 6.27x overtone ping and a soft wooden box resonance.
+preset Kalimba = Fm(
+    algo: 6,
+    op1_ratio: 1,
+    op1_level: 0.85,
+    op1_attack: 0.002,
+    op1_decay: 1.6,
+    op1_sustain: 0,
+    op1_release: 0.8,
+    op2_ratio: 6.27,
+    op2_level: 0.28,
+    op2_attack: 0.001,
+    op2_decay: 0.22,
+    op2_sustain: 0,
+    op2_release: 0.12,
+    op3_ratio: 2,
+    op3_level: 0.1,
+    op3_attack: 0.003,
+    op3_decay: 0.6,
+    op3_sustain: 0,
+    op3_release: 0.3,
+    op4_ratio: 17.55,
+    op4_level: 0.1,
+    op4_attack: 0.0008,
+    op4_decay: 0.05,
+    op4_sustain: 0,
+    op4_release: 0.03,
+    cutoff: 3khz,
+    vel_to_cutoff: 12,
+    gain: 1.16,
+)
+    .eq(low: 1.5db, mid: 2db, high: -1.5db)
+    .reverb(
+        #hall,
+        decay: 1.2s,
+        damp: 0.45,
+        er_level: 0.28,
+        mix: 0.16,
+    )
+
+/// Orchestral timpani (kettle drum): felt-mallet strike on a tuned copper-bowl membrane with a short pitch-drop transient, warm resonant fundamental and concert-hall bloom.
+preset OrchestralTimpani = PolySynth(
+    voices: 8,
+    waveform: #triangle,
+    waveform_secondary: #sine,
+    osc_mix: 0.48,
+    osc_detune: -12,
+    unison: 0,
+    slop: 0.12,
+    cutoff: 620hz,
+    res: 0.22,
+    filter_type: #ladder24,
+    drive: 1.48,
+    filter_env_amount: 16,
+    filter_attack: 3ms,
+    filter_decay: 260ms,
+    filter_sustain: 0.2,
+    filter_release: 340ms,
+    filter_keytrack: 0,
+    decay_keytrack: 0.35,
+    pitch_attack: 1ms,
+    pitch_decay: 65ms,
+    pitch_sustain: 0,
+    pitch_release: 60ms,
+    pitch_env_amount: 2.2,
+    attack: 3.5ms,
+    decay: 820ms,
+    sustain: 0.18,
+    release: 560ms,
+    vel_to_cutoff: 8,
+    vel_to_filter_env: 0.25,
+    keyboard_pan: 0.2,
+    gain: 1.2,
+)
+    .eq(low_freq: 85hz, low: 5db, mid: -1db)
+    .compress(
+        thresh: -9db,
+        ratio: 2.4,
+        attack: 2ms,
+        release: 85ms,
+        makeup: 2.2db,
+    )
+    .reverb(
+        #hall,
+        decay: 2.2s,
+        damp: 0.45,
+        er_level: 0.24,
+        mix: 0.24,
+    )
+
+/// Modal vibraphone: physical-modeling arch-undercut aluminium resonator bars (`1 : 4 : 10`) with `NoteOff` felt-bar damper and motor tremolo.
+preset TonaMallet = ModalSynth(
+    material: #tona_bar,
+    damp: 0.54,
+    brightness: 0.82,
+    gain: 1.72,
+)
+    .eq(
+        low_freq: 220hz,
+        low: -0.6db,
+        high_freq: 4.5khz,
+        high: -1db,
+    )
+    .tremolo(rate: 4.5hz, depth: 0.12)
+    .reverb(
+        #hall,
+        decay: 1.8s,
+        damp: 0.43,
+        er_level: 0.24,
+        mix: 0.18,
+    )
+
+/// Modal concert marimba: physical-modeling Honduras rosewood arch-undercut bars (`1 : 4 : 9.88`) with Helmholtz tube resonator and yarn-mallet velocity shading.
+preset ConcertMarimba = ModalSynth(
+    material: #marimba_bar,
+    damp: 0.44,
+    brightness: 0.8,
+    gain: 2.35,
+)
+    .eq(
+        low_freq: 200hz,
+        low: 1db,
+        high_freq: 4khz,
+        high: -1.4db,
+    )
+    .reverb(
+        #hall,
+        decay: 1.2s,
+        damp: 0.45,
+        er_level: 0.26,
+        mix: 0.14,
+    )
+
+/// Modal tubular / carillon bells: physical-modeling 5-point-tuned cast bronze resonator bank (`0.5 : 1 : 1.19 : 1.5 : 2 : 3 : 4`).
+preset TubularBells = ModalSynth(
+    material: #bronze,
+    damp: 0.4,
+    brightness: 0.84,
+    gain: 1.52,
+)
+    .eq(
+        low_freq: 210hz,
+        low: -1db,
+        high_freq: 5.5khz,
+        high: 0.8db,
+    )
+    .reverb(
+        #hall,
+        decay: 2.5s,
+        damp: 0.4,
+        er_level: 0.22,
+        mix: 0.24,
+    )
+
+/// Modal kettle drum: physical-modeling air-loaded parabolic copper-bowl timpani head (`1 : 1.5 : 2 : 2.44 : 2.89`) with `NoteOff` hand muffle.
+preset KettleDrum = ModalSynth(
+    material: #timpani,
+    damp: 0.4,
+    brightness: 0.82,
+    gain: 2.65,
+)
+    .hpf(cutoff: 42hz, q: 0.707)
+    .eq(
+        low_freq: 105hz,
+        low: 1.4db,
+        peak1_freq: 280hz,
+        peak1_gain: -1db,
+        peak1_q: 0.9,
+        high_freq: 3.2khz,
+        high: -1.2db,
+    )
+    .reverb(
+        #hall,
+        decay: 1.7s,
+        damp: 0.44,
+        er_level: 0.24,
+        mix: 0.18,
+    )
+
+/// Crystalline glass bowls: modal blown-glass resonators with sparse luminous upper overtones, gentle dimension chorus and a long concert-hall tail.
+preset GlassBowls = ModalSynth(
+    material: #glass,
+    damp: 0.54,
+    brightness: 0.72,
+    gain: 0.19,
+)
+    .lpf(cutoff: 12.2khz, type: #ladder24)
+    .chorus(#dimension, mix: 0.2)
+    .reverb(
+        #hall,
+        decay: 2.2s,
+        damp: 0.4,
+        er_level: 0.24,
+        mix: 0.24,
+    )

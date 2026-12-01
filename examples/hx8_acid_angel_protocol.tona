@@ -1,0 +1,854 @@
+// Hackceler8: Acid Angel Protocol — Live-Coded Acid Trance Anthem, 138 BPM, F Minor
+// Polymetric 303 Acid Riff, Galloping Triple-Octave Trance Bass, Supersaw Chords & Sung Hacker Vocals
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 138
+root: F3
+scale: #minor
+
+harmony [i:1bar  bVI:1bar  bIII:1bar  bVII:1bar] * 20
+
+// ============================================================================
+// PATTERN LIBRARY
+// ============================================================================
+// Drums
+kick_four   = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+clap_two    = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+clap_drive  = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ o]
+hat_tick    = [_ _ x _  _ _ x _  _ _ x _  _ _ x _]
+hat_c_drive = [x o x o  x o x o  x o x o  x o X o]
+hat_o_off   = [_ _ X _  _ _ X _  _ _ X _  _ _ X _]
+
+// Accelerating snare roll: quarters -> 8ths -> 16ths -> accented 16ths
+snare_build = [ x _ _ _  x _ _ _  x _ _ _  x _ _ _
+              | x _ x _  x _ x _  x _ x _  x _ x _
+              | x x x x  x x x x  x x x x  x x x x
+              | X x X x  X x X x  X X X X  X X X X ]
+
+// Final pre-drop bar: kick + roll stop on beat 4 for the clean air pocket
+kick_pocket = [ X _ _ _  X _ _ _  X _ _ _  X _ _ _
+              | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+              | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+              | X _ _ _  X _ _ _  X _ _ _  _ _ _ _ ]
+snare_pocket = [ x x x x  x x x x  x x x x  x x x x
+               | x x x x  x x x x  x x x x  x x x x
+               | X x X x  X x X x  X x X x  X x X x
+               | X X X X  X X X X  X X X X  _ _ _ _ ]
+
+// Sub-bass (Octave 1-2: F1, Db2, Ab1, Eb2) with dynamic velocity phrasing
+sub_off = [ _ _ F1@0.96  _  _ _ F1@0.72  _  _ _ F1@0.92  _  _ _ F2@0.78  _
+          | _ _ Db2@0.96 _  _ _ Db2@0.72 _  _ _ Db2@0.92 _  _ _ Db2@0.78 _
+          | _ _ Ab1@0.96 _  _ _ Ab1@0.72 _  _ _ Ab1@0.92 _  _ _ Ab1@0.78 _
+          | _ _ Eb2@0.96 _  _ _ Eb2@0.72 _  _ _ Eb2@0.92 _  _ _ Eb2@0.78 _ ]
+
+sub_roll = [ _ F1@0.96  F1@0.7  F1@0.86   _ F1@0.94  F1@0.68  F1@0.84   _ F1@0.96  F1@0.7  F1@0.86   _ F1@0.92  F1@0.72  F2@0.94
+           | _ Db2@0.96 Db2@0.7 Db2@0.86  _ Db2@0.94 Db2@0.68 Db2@0.84  _ Db2@0.96 Db2@0.7 Db2@0.86  _ Db2@0.92 Db2@0.72 Db2@0.94
+           | _ Ab1@0.96 Ab1@0.7 Ab1@0.86  _ Ab1@0.94 Ab1@0.68 Ab1@0.84  _ Ab1@0.96 Ab1@0.7 Ab1@0.86  _ Ab1@0.92 Ab1@0.72 Ab1@0.94
+           | _ Eb2@0.96 Eb2@0.7 Eb2@0.86  _ Eb2@0.94 Eb2@0.68 Eb2@0.84  _ Eb2@0.96 Eb2@0.7 Eb2@0.86  _ Eb2@0.92 Eb2@0.72 Eb2@0.94 ]
+
+// Rolling mid-bass (Octave 2-3: F2..Eb3, Switch Angel style octave-cloned bassline)
+bass_off = [ _ _ F2@0.96  _  _ _ F2@0.72  _  _ _ C3@0.92  _  _ _ F2@0.76  _
+           | _ _ Db2@0.96 _  _ _ Db2@0.72 _  _ _ Ab2@0.92 _  _ _ Db2@0.76 _
+           | _ _ Ab2@0.96 _  _ _ Ab2@0.72 _  _ _ Eb3@0.92 _  _ _ Ab2@0.76 _
+           | _ _ Eb2@0.96 _  _ _ Eb2@0.72 _  _ _ Bb2@0.92 _  _ _ Eb2@0.76 _ ]
+
+bass_roll = [ _ F2@0.96  F2@0.7  F3@0.88   _ F2@0.92  F2@0.68  C3@0.86   _ F2@0.96  F2@0.7  F3@0.9   _ F2@0.92  C3@0.74  F3@0.94
+            | _ Db2@0.96 Db2@0.7 Db3@0.88  _ Db2@0.92 Db2@0.68 Ab2@0.86  _ Db2@0.96 Db2@0.7 Db3@0.9  _ Db2@0.92 Ab2@0.74 Db3@0.94
+            | _ Ab2@0.96 Ab2@0.7 Ab3@0.88  _ Ab2@0.92 Ab2@0.68 Eb3@0.86  _ Ab2@0.96 Ab2@0.7 Ab3@0.9  _ Ab2@0.92 Eb3@0.74 Ab3@0.94
+            | _ Eb2@0.96 Eb2@0.7 Eb3@0.88  _ Eb2@0.92 Eb2@0.68 Bb2@0.86  _ Eb2@0.96 Eb2@0.7 Eb3@0.9  _ Eb2@0.92 Bb2@0.74 Eb3@0.94 ]
+
+// Switch Angel 5-note polymetric acid riff in Octave 3-4 (aligned with i - bVI - bIII - bVII)
+acid_riff = [ F3@0.96  C4@0.68  F3@0.86  Eb4@0.94  Db4@0.74 F3@0.66  C4@0.92  F3@0.68   Eb4@0.96 Db4@0.72 F3@0.66  C4@0.88   F3@0.7  F4@0.98  Eb4@0.78 C4@0.82
+            | Db3@0.96 Ab3@0.68 Db3@0.86 F4@0.94   Db4@0.74 Db3@0.66 Ab3@0.92 Db3@0.68  F4@0.96  Db4@0.72 Db3@0.66 Ab3@0.88  Db3@0.7 F4@0.98  Db4@0.78 Ab3@0.82
+            | Ab3@0.96 Eb4@0.68 Ab3@0.86 C4@0.94   Eb4@0.74 Ab3@0.66 C4@0.92  Ab3@0.68  Eb4@0.96 C4@0.72  Ab3@0.66 Eb4@0.88  Ab3@0.7 Ab4@0.98 Eb4@0.78 C4@0.82
+            | Eb3@0.96 Bb3@0.68 Eb3@0.86 G4@0.94   Eb4@0.74 Eb3@0.66 Bb3@0.92 Eb3@0.68  G4@0.96  Eb4@0.72 Eb3@0.66 Bb3@0.88  Eb3@0.7 G4@0.98  Eb4@0.78 Bb3@0.82 ]
+
+// High-energy acid climax variation with 303 octave jumps and glides
+acid_scream = [ F3@1  F4@0.72  C4@0.66  F4@0.96   Eb4@0.88 F3@0.66  G4@0.98  F4@0.74   Eb4->F4@0.94  ~ C4@0.68  Eb4@0.9  F3@0.68  Ab4@1 G4@0.82  F4@0.86
+              | Db3@1 Db4@0.72 Ab3@0.66 F4@0.96   Db4@0.88 Db3@0.66 F4@0.98  Db4@0.74  C4->Db4@0.94  ~ Ab3@0.68 Db4@0.9  Db3@0.68 F4@1  Db4@0.82 Ab3@0.86
+              | Ab3@1 Eb4@0.72 C4@0.66  Ab4@0.96  Eb4@0.88 Ab3@0.66 Ab4@0.98 Eb4@0.74  Eb4->Ab4@0.94 ~ C4@0.68  Eb4@0.9  Ab3@0.68 Ab4@1 Eb4@0.82 C4@0.86
+              | Eb3@1 Eb4@0.72 Bb3@0.66 G4@0.96   Eb4@0.88 Eb3@0.66 G4@0.98  Eb4@0.74  F4->G4@0.94   ~ Bb3@0.68 Eb4@0.9  Eb3@0.68 G4@1  F4@0.82  Eb4@0.86 ]
+
+// Sparse breakdown acid pulse in Octave 3-4
+acid_drift = [ F3@0.92  ~ ~ _  C4@0.74  ~ _ _  Ab3@0.86 ~ ~ _  C4@0.68  ~ _ _
+             | Db3@0.92 ~ ~ _  Ab3@0.74 ~ _ _  F3@0.86  ~ ~ _  Ab3@0.68 ~ _ _
+             | Ab3@0.92 ~ ~ _  Eb4@0.74 ~ _ _  C4@0.86  ~ ~ _  Eb4@0.68 ~ _ _
+             | Eb3@0.92 ~ ~ _  Bb3@0.74 ~ _ _  G3@0.86  ~ ~ _  Bb3@0.68 ~ _ _ ]
+
+// Euphoric Trance Hook Lead (Octave 5, full instrumental drop melody)
+trance_hook = [ F5@0.96  _ C5@0.74  F5@0.9   Ab5@0.98 _ G5@0.8  F5@0.86   Eb5@0.92 _ C5@0.72  Eb5@0.88  F5@0.96  ~ C5@0.78  _
+              | Db5@0.96 _ Ab4@0.74 Db5@0.9  F5@0.98  _ Eb5@0.8 Db5@0.86  C5@0.92  _ Ab4@0.72 C5@0.88   Db5@0.96 ~ Ab4@0.78 _
+              | Eb5@0.96 _ C5@0.74  Eb5@0.9  Ab5@0.98 _ G5@0.8  Ab5@0.88  Bb5@0.94 _ Ab5@0.76 G5@0.84   C6@0.98  ~ Ab5@0.78 _
+              | G5@0.96  _ Eb5@0.74 G5@0.9   Bb5@0.98 _ Ab5@0.8 G5@0.86   F5@0.94  _ Eb5@0.74 G5@0.88   F5@0.98  ~ C5@0.78  _ ]
+
+// Call-and-response trance hook for vocal drops (rests on beats 1-2 while lead_vox sings, answers on beats 3-4)
+trance_hook_ans = [ _ _ _ _  _ _ _ _  F5@0.94  ~ C5@0.72  ~  Ab5@0.9 ~ C5@0.68 ~
+                  | _ _ _ _  _ _ _ _  Db5@0.94 ~ F5@0.74  ~  Ab5@0.9 ~ Db5@0.7 ~
+                  | _ _ _ _  _ _ _ _  C5@0.94  ~ Eb5@0.74 ~  Ab5@0.9 ~ C5@0.7  ~
+                  | _ _ _ _  _ _ _ _  Bb4@0.92 ~ Eb5@0.74 ~  G5@0.9  ~ Bb4@0.7 ~ ]
+
+// Filtered hook preview for the build
+hook_preview = [ C5@0.72  ~ ~ _  F5@0.82  ~ ~ _  Ab5@0.9  ~ ~ _  G5@0.76  ~ ~ _
+               | Db5@0.74 ~ ~ _  F5@0.84  ~ ~ _  Ab5@0.92 ~ ~ _  F5@0.78  ~ ~ _
+               | Eb5@0.78 ~ ~ _  Ab5@0.88 ~ ~ _  C6@0.96  ~ ~ _  Bb5@0.84 ~ ~ _
+               | Bb5@0.82 ~ ~ _  G5@0.9   ~ ~ _  Eb5@0.94 ~ ~ _  F5@0.98  ~ ~ _ ]
+
+// --- 0. Linear MasterBus: gentle high-passed glue without auto-loudness pumping ---
+master = MasterBus(preset: #transparent, limiter_ceiling: -1db, maximizer_ceiling: -1db)
+
+// --- 1. Drums: punchy 909 trance kick, crisp clap/snare, 16th closed & open hats ---
+kick = Drum(
+    #kick,
+    punch: 0.94,
+    tone: 0.28,
+    decay: 250ms,
+    gain: 0.9,
+    analog_drift: 0.14,
+)
+    .hpf(30hz)
+    .eq(
+        low_freq: 58hz,
+        low: 2.2db,
+        peak1_freq: 280hz,
+        peak1_gain: -5.5db,
+        peak1_q: 1.2,
+        peak2_freq: 2.2khz,
+        peak2_gain: 0.5db,
+        peak2_q: 1,
+    )
+
+clap = Drum(
+    #clap,
+    decay: 155ms,
+    tone: 0.58,
+    gain: 0.68,
+    analog_drift: 0.14,
+)
+    .hpf(240hz)
+    .lpf(11.5khz)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -3.5db,
+        peak1_q: 1.2,
+        peak2_freq: 2.7khz,
+        peak2_gain: -1.5db,
+        peak2_q: 1.2,
+        high_freq: 8khz,
+        high: 1.8db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 4,
+        attack: 1ms,
+        release: 50ms,
+        makeup: 1db,
+    )
+    .stereo_imager(width: 1.34, haas_ms: 0ms, freq_width: 0.36)
+    .reverb(decay: 1.1s, mix: 0.14, width: 0.65)
+
+hat_c = Drum(
+    #hat_closed,
+    decay: 40ms,
+    gain: 0.52,
+    spread: 0.65,
+    analog_drift: 0.14,
+)
+    .hpf(5.5khz)
+    .lpf(15.5khz)
+    .eq(high_freq: 10khz, high: 2db)
+
+hat_o = Drum(
+    #hat_open,
+    decay: 150ms,
+    gain: 0.48,
+    spread: 0.7,
+    analog_drift: 0.14,
+)
+    .hpf(4.8khz)
+    .lpf(15.5khz)
+    .eq(high_freq: 9.5khz, high: 1.8db)
+
+snare_roll = Drum(
+    #snare,
+    pitch: 0.5,
+    decay: 115ms,
+    tone: 0.58,
+    punch: 0.75,
+    gain: 0.6,
+    analog_drift: 0.14,
+)
+    .hpf(230hz)
+    .lpf(12khz)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -3.5db,
+        peak1_q: 1.2,
+        peak2_freq: 2.7khz,
+        peak2_gain: -1.5db,
+        peak2_q: 1.2,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 4,
+        attack: 1ms,
+        release: 50ms,
+        makeup: 1db,
+    )
+    .stereo_imager(width: 1.32, haas_ms: 0ms, freq_width: 0.35)
+    .reverb(decay: 0.9s, mix: 0.14, width: 0.6)
+
+// --- 2. Bass: mono sub-bass (Octave 1-2) + rolling sawtooth mid-bass (Octave 2-3) ---
+sub_bass = Sine(
+    cutoff: 135hz,
+    attack: 3ms,
+    decay: 220ms,
+    sustain: 0.8,
+    release: 45ms,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    gain: 0.82,
+)
+    .hpf(32hz)
+    .lpf(130hz)
+    .eq(
+        low_freq: 55hz,
+        low: 2db,
+        peak1_freq: 160hz,
+        peak1_gain: -6db,
+        peak1_q: 1.2,
+    )
+
+roll_bass = Saw(
+    cutoff: 1.85khz,
+    res: 0.16,
+    attack: 3ms,
+    decay: 200ms,
+    sustain: 0.72,
+    release: 50ms,
+    drive: 0.18,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    gain: 0.74,
+)
+    .hpf(115hz)
+    .lpf(2.1khz)
+    .eq(
+        peak1_freq: 260hz,
+        peak1_gain: -4.5db,
+        peak1_q: 1.2,
+        peak2_freq: 780hz,
+        peak2_gain: 2.6db,
+        peak2_q: 0.85,
+    )
+    .compress(
+        thresh: -16db,
+        ratio: 3.2,
+        attack: 2ms,
+        release: 55ms,
+        makeup: 1.4db,
+    )
+    .stereo_imager(width: 1.4, haas_ms: 0ms, freq_width: 0.52)
+
+// --- 3. The Acid: Switch Angel 303-style saw in Octave 3-4 with vocal-pocket EQ ---
+acid = AcidBass(cutoff: 760hz, gain: 0.42)
+    .hpf(165hz)
+    .lpf(4.4khz)
+    .eq(
+        peak1_freq: 300hz,
+        peak1_gain: -3.5db,
+        peak1_q: 1.2,
+        peak2_freq: 2.7khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 3.8,
+        attack: 1.5ms,
+        release: 55ms,
+        makeup: 1.6db,
+    )
+    .stereo_imager(width: 1.56, haas_ms: 0ms, freq_width: 0.5)
+    .delay(time: 3/16, feedback: 0.24, mix: 0.16)
+    .reverb(decay: 1.2s, mix: 0.12, width: 0.8)
+
+// --- 4. Harmony & Melodic Synths: phase-safe supersaw, Octave-5 pluck arp & trance lead ---
+supersaw = PolySynth(
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.35,
+    voices: 6,
+    unison: 0.76,
+    detune: 0.2,
+    spread: 0.78,
+    timbre: 0.74,
+    cutoff: 5.6khz,
+    res: 0.12,
+    attack: 10ms,
+    decay: 420ms,
+    sustain: 0.9,
+    release: 240ms,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    drive: 0.14,
+    gain: 0.6,
+    slop: 0.18,
+)
+    .hpf(230hz)
+    .lpf(11.5khz)
+    .eq(
+        peak1_freq: 350hz,
+        peak1_gain: -3.8db,
+        peak1_q: 1.2,
+        peak2_freq: 2.7khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+        high_freq: 7.5khz,
+        high: 2.6db,
+    )
+    .chorus(rate: 0.32hz, depth: 0.28, mix: 0.28)
+    .stereo_imager(width: 1.52, haas_ms: 0ms, freq_width: 0.56)
+    .reverb(decay: 1.9s, mix: 0.22, width: 0.92)
+
+pluck_arp = Pluck(
+    cutoff: 8.2khz,
+    decay: 210ms,
+    sustain: 0.38,
+    release: 130ms,
+    gain: 0.58,
+)
+    .hpf(400hz)
+    .lpf(12.5khz)
+    .eq(
+        peak1_freq: 2.7khz,
+        peak1_gain: -1db,
+        peak1_q: 1.2,
+        high_freq: 7.5khz,
+        high: 2.6db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 3.5,
+        attack: 1.5ms,
+        release: 55ms,
+        makeup: 1.2db,
+    )
+    .stereo_imager(width: 1.56, haas_ms: 0ms, freq_width: 0.52)
+    .delay(time: 3/16, feedback: 0.24, mix: 0.18)
+
+hook_lead = PolySynth(
+    waveform: #saw,
+    voices: 4,
+    unison: 0.68,
+    detune: 0.17,
+    spread: 0.68,
+    timbre: 0.8,
+    cutoff: 6.8khz,
+    res: 0.14,
+    attack: 5ms,
+    decay: 280ms,
+    sustain: 0.84,
+    release: 170ms,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    gain: 0.58,
+    slop: 0.18,
+)
+    .hpf(400hz)
+    .lpf(12.5khz)
+    .eq(
+        peak1_freq: 420hz,
+        peak1_gain: -3.2db,
+        peak1_q: 1.2,
+        peak2_freq: 2.7khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+        high_freq: 7.2khz,
+        high: 2.4db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 3.5,
+        attack: 1.5ms,
+        release: 60ms,
+        makeup: 1.2db,
+    )
+    .stereo_imager(width: 1.54, haas_ms: 0ms, freq_width: 0.5)
+    .delay(time: 3/8, feedback: 0.22, mix: 0.16)
+    .reverb(decay: 1.6s, mix: 0.18, width: 0.85)
+
+// --- 5. Lead Vocals: warm trance vocal chain with stereo double, dotted delay & plate reverb ---
+lead_vox = Voice(
+    voice: #nova,
+    model: #flm,
+    vibrato: 0.04,
+    gain: 1.65,
+)
+    .hpf(135hz)
+    .lpf(10.8khz)
+    .eq(
+        low_gain: 1.2db,
+        peak1_freq: 240hz,
+        peak1_gain: 2.4db,
+        peak1_q: 0.9,
+        peak2_freq: 2.2khz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.9,
+        high_freq: 7.5khz,
+        high: 1.6db,
+    )
+    .compress(
+        thresh: -21db,
+        ratio: 3.2,
+        attack: 4ms,
+        release: 75ms,
+        makeup: 4db,
+    )
+    .chorus(rate: 0.36hz, depth: 0.16, mix: 0.18)
+    .stereo_imager(width: 1.38, haas_ms: 0ms, freq_width: 0.42)
+    .ping_pong(
+        3/16,
+        feedback: 0.22,
+        mix: 0.16,
+        width: 0.85,
+    )
+    .reverb(
+        0.22,
+        room: 0.72,
+        damp: 0.34,
+        pre_delay: 22ms,
+        width: 0.9,
+    )
+
+// --- 6. Sidechain: tight trance pump on bass/pads + smooth vocal pocket ducking on mid synths ---
+kick.duck(
+    sub_bass,
+    roll_bass,
+    supersaw,
+    amount: 0.42,
+    release: 60ms,
+)
+kick.duck(
+    acid,
+    pluck_arp,
+    hook_lead,
+    amount: 0.22,
+    release: 50ms,
+)
+lead_vox.duck(
+    supersaw,
+    acid,
+    pluck_arp,
+    hook_lead,
+    roll_bass,
+    amount: 0.32,
+    release: 90ms,
+)
+
+mix {
+    kick        -2.2db
+    clap        -5db
+    hat_c       -5.6db  pan: -0.34
+    hat_o       -5.6db  pan: 0.36
+    snare_roll  -5.4db
+    sub_bass    -1.6db
+    roll_bass   -2.4db
+    acid        -3.8db
+    supersaw    -3.6db
+    pluck_arp   -5db    pan: -0.34
+    hook_lead   -4.6db  pan: 0.3
+    lead_vox    3.8db
+    master      0db
+}
+
+// ============================================================================
+// ACT I: LIVE-CODED ACID BOOT & 8-BAR HACKER VOCAL ANTHEM (Bars 1-24 / 0:00-0:41.7)
+// ============================================================================
+// Bars 1-4: Switch Angel style opening — polymetric 303 acid line + ticking hat, filter opening
+#acid_boot 4bars {
+    hat_c hat_tick
+    acid acid_riff
+    acid.cutoff 480hz -> 950hz over 4bars #exp
+}
+
+// Bars 5-8: 909 four-on-the-floor kick + offbeat sub & mid-bass lock in
+#kick_in 4bars {
+    kick kick_four
+    hat_c hat_c_drive
+    sub_bass sub_off
+    roll_bass bass_off
+    acid acid_riff
+    acid.cutoff 950hz -> 1.45khz over 4bars #exp
+}
+
+// Bars 9-12: Clap, open hats, supersaw pad, and sparkling Octave-5 pluck arp expand the stereo field
+#groove 4bars {
+    kick kick_four
+    clap clap_two
+    hat_c hat_c_drive
+    hat_o hat_o_off
+    sub_bass sub_off
+    roll_bass bass_off
+    supersaw harmony
+    acid acid_riff
+    pluck_arp.arp(
+        harmony,
+        1/16,
+        mode: #up,
+        octaves: 2,
+        gate: 0.58,
+    )
+    acid.cutoff 1.45khz -> 1.9khz over 4bars #exp
+}
+
+// Bars 13-16: Part 1 of the 8-Bar (13.9s) Act I Vocal Verse — warm Eb3..Bb3 chest vocals
+#groove_vox_1a 4bars {
+    kick kick_four
+    clap clap_two
+    hat_c hat_c_drive
+    hat_o hat_o_off
+    sub_bass sub_off
+    roll_bass bass_off
+    supersaw harmony
+    acid acid_riff
+    pluck_arp.arp(
+        harmony,
+        1/16,
+        mode: #up,
+        octaves: 2,
+        gate: 0.55,
+    )
+    acid.cutoff 1.9khz -> 1.5khz over 4bars #exp
+    lead_vox  [ Ab3@0.98:3 G3@0.86:2 F3@0.94:2  Ab3@0.9:3   F3@0.98:4  _:2
+              | Ab3@0.98:3 G3@0.86:2 F3@0.9:2   Eb3@0.88:2  F3@0.98:5  _:2
+              | Ab3@0.98:3 G3@0.86:2 Eb3@0.92:3 F3@0.88:2   Ab3@0.98:4 _:2
+              | Ab3@0.98:3 G3@0.9:2  F3@0.94:2  Ab3@0.94:3  G3@0.98:4  _:2 ]
+        """
+        Hear the hack-er call
+        Break the ci-pher wall
+        Run-ning through the code
+        Hack cel-er-ate now
+        """
+}
+
+// Bars 17-20: Part 2 of the 8-Bar Act I Vocal Verse — galloping bass + Hackceler8 chorus
+#groove_vox_1b 4bars {
+    kick kick_four
+    clap clap_drive
+    hat_c hat_c_drive
+    hat_o hat_o_off
+    sub_bass sub_roll
+    roll_bass bass_roll
+    supersaw harmony
+    acid acid_riff
+    pluck_arp.arp(
+        harmony,
+        1/16,
+        mode: #up,
+        octaves: 2,
+        gate: 0.55,
+    )
+    acid.cutoff 1.5khz -> 1.95khz over 4bars #exp
+    lead_vox  [ Ab3@0.98:3 G3@0.86:2 F3@0.94:2  Ab3@0.9:3   F3@0.98:4  _:2
+              | Ab3@0.98:3 G3@0.86:2 F3@0.9:2   Eb3@0.88:2  F3@0.98:5  _:2
+              | Ab3@0.98:3 G3@0.86:2 Eb3@0.92:3 F3@0.88:2   Ab3@0.98:4 _:2
+              | Ab3@0.98:3 G3@0.9:2  F3@0.94:2  Ab3@0.94:3  G3@0.98:4  _:2 ]
+        """
+        Scan the o-pen ports
+        Trace the hid-den key
+        Root the sys-tem now
+        Hack cel-er-ate now
+        """
+}
+
+// Bars 21-24: Full rolling acid trance groove with Octave-5 trance lead preview
+#groove_roll 4bars {
+    kick kick_four
+    clap clap_drive
+    hat_c hat_c_drive
+    hat_o hat_o_off
+    sub_bass sub_roll
+    roll_bass bass_roll
+    supersaw harmony
+    acid acid_riff
+    pluck_arp.arp(
+        harmony,
+        1/16,
+        mode: #up,
+        octaves: 2,
+        gate: 0.58,
+    )
+    hook_lead hook_preview
+    acid.cutoff 1.95khz -> 1.4khz over 4bars #exp
+}
+
+// ============================================================================
+// ACT II: EUPHORIC BREAKDOWN, 8-BAR VOCAL BUILD & AIR POCKET (Bars 25-40 / 0:41.7-1:09.6)
+// ============================================================================
+// Bars 25-28: Atmospheric trance breakdown — supersaw pad + sparkling arp + drifting acid
+#breakdown 4bars {
+    supersaw harmony
+    pluck_arp.arp(
+        harmony,
+        1/16,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.55,
+    )
+    acid acid_drift
+    hat_c hat_tick
+    acid.cutoff 1.4khz -> 950hz over 4bars #exp
+}
+
+// Bars 29-32: Part 1 of the 8-Bar Act II Breakdown/Build Vocal Hook
+#breakdown_vox 4bars {
+    supersaw harmony
+    pluck_arp.arp(
+        harmony,
+        1/16,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.52,
+    )
+    acid acid_drift
+    hat_c hat_c_drive
+    hat_o hat_o_off
+    acid.cutoff 950hz -> 1.35khz over 4bars #exp
+    lead_vox [ Ab3@0.98:3 G3@0.86:2 F3@0.94:2  Ab3@0.9:3   F3@0.98:4  _:2
+             | Ab3@0.98:3 G3@0.86:2 F3@0.9:2   Eb3@0.88:2  F3@0.98:5  _:2
+             | Ab3@0.98:3 G3@0.86:2 Eb3@0.92:3 F3@0.88:2   Ab3@0.98:4 _:2
+             | Ab3@0.98:3 G3@0.9:2  F3@0.94:2  Ab3@0.94:3  G3@0.98:4  _:2 ]
+        """
+        Lost in-side the code
+        Sig-nals in the dark
+        Ev-ery byte a-light
+        Hack cel-er-ate now
+        """
+}
+
+// Bars 33-36: Part 2 of the 8-Bar Act II Vocal Hook as kick, bass, and snare roll build energy
+#build_vox 4bars {
+    kick kick_four
+    snare_roll snare_build
+    hat_c hat_c_drive
+    sub_bass sub_off
+    roll_bass bass_off
+    supersaw harmony
+    acid acid_riff
+    acid.cutoff 1.35khz -> 2khz over 4bars #exp
+    lead_vox   [ Ab3@0.98:3 G3@0.86:2 F3@0.94:2  Ab3@0.9:3   F3@0.98:4  _:2
+               | Ab3@0.98:3 G3@0.86:2 F3@0.9:2   Eb3@0.88:2  F3@0.98:5  _:2
+               | Ab3@0.98:3 G3@0.86:2 Eb3@0.92:3 F3@0.88:2   Ab3@0.98:4 _:2
+               | Ab3@0.98:3 G3@0.9:2  F3@0.94:2  Ab3@0.94:3  G3@0.98:4  _:2 ]
+        """
+        Stack the gad-get chain
+        Pass the la-ser grid
+        Own the hack-er game
+        Hack cel-er-ate now
+        """
+}
+
+// Bars 37-40: Pre-drop climax build + beat-4 air pocket before the Main Drop
+#build_peak 4bars {
+    kick kick_pocket
+    snare_roll snare_pocket
+    hat_c hat_c_drive
+    hat_o hat_o_off
+    sub_bass sub_off
+    roll_bass bass_off
+    supersaw harmony
+    hook_lead hook_preview
+    acid acid_riff
+    acid.cutoff 2khz -> 2.8khz over 4bars #exp
+}
+
+// ============================================================================
+// ACT III: MAIN ACID TRANCE DROP & 8-BAR VOCAL ANTHEM (Bars 41-56 / 1:09.6-1:37.4)
+// ============================================================================
+// Bars 41-44: Main Drop — galloping triple-octave bass, supersaw, trance hook, acid & arp
+#drop 4bars {
+    kick kick_four
+    clap clap_drive
+    hat_c hat_c_drive
+    hat_o hat_o_off
+    sub_bass sub_roll
+    roll_bass bass_roll
+    supersaw harmony
+    hook_lead trance_hook
+    acid acid_riff
+    pluck_arp.arp(
+        harmony,
+        1/16,
+        mode: #up,
+        octaves: 2,
+        gate: 0.58,
+    )
+    acid.cutoff 2.8khz -> 3.2khz over 4bars #exp
+}
+
+// Bars 45-48: Part 1 of the 8-Bar (13.9s) Drop Vocal Chorus with call-and-response trance lead
+#drop_vox_1 4bars < #drop {
+    hook_lead trance_hook_ans
+    acid.cutoff 2.6khz -> 2.2khz over 4bars #exp
+    lead_vox  [ Ab3@0.98:3 G3@0.9:2  F3@0.94:2  Ab3@0.9:3   F3@0.98:4  _:2
+              | Ab3@0.98:3 G3@0.86:2 F3@0.9:2   Eb3@0.88:2  F3@0.98:5  _:2
+              | Ab3@0.98:3 G3@0.86:2 Eb3@0.92:3 F3@0.88:2   Ab3@0.98:4 _:2
+              | Ab3@0.98:3 G3@0.9:2  F3@0.94:2  Ab3@0.94:3  G3@0.98:4  _:2 ]
+        """
+        Hack cel-er-ate now
+        Break the ci-pher wall
+        Cap-ture ev-ery flag
+        Hack cel-er-ate now
+        """
+}
+
+// Bars 49-52: Part 2 of the 8-Bar Drop Vocal Chorus
+#drop_vox_2 4bars < #drop {
+    hook_lead trance_hook_ans
+    acid.cutoff 2.2khz -> 2.7khz over 4bars #exp
+    lead_vox  [ Ab3@0.98:3 G3@0.86:2 F3@0.94:2  Ab3@0.9:3   F3@0.98:4  _:2
+              | Ab3@0.98:3 G3@0.86:2 F3@0.9:2   Eb3@0.88:2  F3@0.98:5  _:2
+              | Ab3@0.98:3 G3@0.86:2 Eb3@0.92:3 F3@0.88:2   Ab3@0.98:4 _:2
+              | Ab3@0.98:3 G3@0.9:2  F3@0.94:2  Ab3@0.94:3  G3@0.98:4  _:2 ]
+        """
+        Own the boss stage now
+        Bend the game to-night
+        Speed-run through the code
+        Hack cel-er-ate now
+        """
+}
+
+// Bars 53-56: Instrumental Drop Climax with screaming 303 filter sweep
+#drop_climax 4bars < #drop {
+    acid acid_scream
+    acid.cutoff 3khz -> 3.6khz over 4bars #exp
+}
+
+// ============================================================================
+// ACT IV: ACID SOLO BREAK, 8-BAR FINAL VOCAL ANTHEM & OUTRO (Bars 57-80 / 1:37.4-2:19.1)
+// ============================================================================
+// Bars 57-60: Switch Angel Acid Break — stripped to kick, galloping bass & screaming 303
+#acid_break 4bars {
+    kick kick_four
+    hat_c hat_c_drive
+    hat_o hat_o_off
+    sub_bass sub_roll
+    roll_bass bass_roll
+    acid acid_scream
+    acid.cutoff 3.6khz -> 4.2khz over 4bars #exp
+}
+
+// Bars 61-64: Snare roll & pluck arp pull back into the Final Climax Drop
+#acid_peak 4bars {
+    kick kick_four
+    clap clap_drive
+    hat_c hat_c_drive
+    hat_o hat_o_off
+    snare_roll snare_build
+    sub_bass sub_roll
+    roll_bass bass_roll
+    supersaw harmony
+    pluck_arp.arp(
+        harmony,
+        1/16,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.58,
+    )
+    acid acid_scream
+    acid.cutoff 4.2khz -> 2.8khz over 4bars #exp
+}
+
+// Bars 65-68: Part 1 of the 8-Bar Final Vocal Anthem over the Acid Trance Drop
+#final_vox_1 4bars < #drop {
+    hook_lead trance_hook_ans
+    acid acid_scream
+    acid.cutoff 2.6khz -> 2.2khz over 4bars #exp
+    lead_vox  [ Ab3@0.98:3 G3@0.86:2 F3@0.94:2  Ab3@0.9:3   F3@0.98:4  _:2
+              | Ab3@0.98:3 G3@0.86:2 F3@0.9:2   Eb3@0.88:2  F3@0.98:5  _:2
+              | Ab3@0.98:3 G3@0.86:2 Eb3@0.92:3 F3@0.88:2   Ab3@0.98:4 _:2
+              | Ab3@0.98:3 G3@0.9:2  F3@0.94:2  Ab3@0.94:3  G3@0.98:4  _:2 ]
+        """
+        Win the fi-nal round
+        Clear the fi-nal stage
+        Hold the gold-en crown
+        Hack cel-er-ate now
+        """
+}
+
+// Bars 69-72: Part 2 of the 8-Bar Final Vocal Anthem — grand finale chorus
+#final_vox_2 4bars < #drop {
+    hook_lead trance_hook_ans
+    acid acid_scream
+    acid.cutoff 2.2khz -> 2.8khz over 4bars #exp
+    lead_vox  [ Ab3@0.98:3 G3@0.9:2  F3@0.94:2  Ab3@0.9:3   F3@0.98:4  _:2
+              | Ab3@0.98:3 G3@0.86:2 F3@0.9:2   Eb3@0.88:2  F3@0.98:5  _:2
+              | Ab3@0.98:3 G3@0.86:2 Eb3@0.92:3 F3@0.88:2   Ab3@0.98:4 _:2
+              | Ab3@0.98:3 G3@0.9:2  F3@0.94:2  Ab3@0.94:3  G3@0.98:4  _:2 ]
+        """
+        Hack cel-er-ate now
+        Ev-ery flag is ours
+        Lights out on the grid
+        Hack cel-er-ate now
+        """
+}
+
+// Bars 73-76: Neon Trance Outro — drums, bass, supersaw & acid unwind with trance hook echo
+#outro 4bars {
+    kick kick_four
+    clap clap_two
+    hat_c hat_c_drive
+    hat_o hat_o_off
+    sub_bass sub_off
+    roll_bass bass_off
+    supersaw harmony
+    hook_lead hook_preview
+    pluck_arp.arp(
+        harmony,
+        1/16,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.55,
+    )
+    acid acid_drift
+    acid.cutoff 3.2khz -> 1.4khz over 4bars #exp
+}
+
+// Bars 77-80: Live-coded filter shutdown — back to the lone acid line closing down
+#shutdown 4bars {
+    hat_c hat_tick
+    supersaw harmony
+    pluck_arp.arp(
+        harmony,
+        1/16,
+        mode: #up,
+        octaves: 2,
+        gate: 0.5,
+    )
+    acid acid_riff
+    acid.cutoff 1.4khz -> 480hz over 4bars #exp
+}
+
+song {
+    #acid_boot
+    #kick_in
+    #groove
+    #groove_vox_1a
+    #groove_vox_1b
+    #groove_roll
+    #breakdown
+    #breakdown_vox
+    #build_vox
+    #build_peak
+    #drop
+    #drop_vox_1
+    #drop_vox_2
+    #drop_climax
+    #acid_break
+    #acid_peak
+    #final_vox_1
+    #final_vox_2
+    #outro
+    #shutdown
+}

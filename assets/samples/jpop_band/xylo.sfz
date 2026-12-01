@@ -1,0 +1,11 @@
+// Acoustic Xylophone (VSCO-2-CE)
+// License: CC0-1.0 Public Domain
+
+<region> sample=mallets/xylo_g3.flac lokey=0 hikey=57 pitch_keycenter=55 tune=-1 ampeg_attack=0.001 ampeg_release=0.18
+<region> sample=mallets/xylo_c4.flac lokey=58 hikey=63 pitch_keycenter=60 tune=24 ampeg_attack=0.001 ampeg_release=0.18
+<region> sample=mallets/xylo_g4.flac lokey=64 hikey=69 pitch_keycenter=67 tune=-20 ampeg_attack=0.001 ampeg_release=0.18
+<region> sample=mallets/xylo_c5.flac lokey=70 hikey=75 pitch_keycenter=72 tune=-14 ampeg_attack=0.001 ampeg_release=0.18
+<region> sample=mallets/xylo_g5.flac lokey=76 hikey=81 pitch_keycenter=79 tune=18 ampeg_attack=0.001 ampeg_release=0.18
+<region> sample=mallets/xylo_c6.flac lokey=82 hikey=87 pitch_keycenter=84 tune=-18 ampeg_attack=0.001 ampeg_release=0.18
+<region> sample=mallets/xylo_g6.flac lokey=88 hikey=93 pitch_keycenter=91 tune=-23 ampeg_attack=0.001 ampeg_release=0.18
+<region> sample=mallets/xylo_c7.flac lokey=94 hikey=127 pitch_keycenter=96 tune=-21 ampeg_attack=0.001 ampeg_release=0.18

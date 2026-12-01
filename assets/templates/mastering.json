@@ -1,0 +1,77 @@
+{
+  "name": "Mastering",
+  "category": "Mastering",
+  "description": "Mastering chain with EQ, multiband compression, limiting, and stereo imaging.",
+  "modules": [
+    {
+      "module_type": "EQ",
+      "parameters": {
+        "low_gain": 0.5,
+        "mid_gain": 0.0,
+        "high_gain": 0.5,
+        "low_freq": 60.0,
+        "mid_freq": 1000.0,
+        "high_freq": 12000.0,
+        "high_pass_freq": 30.0,
+        "high_pass_enabled": true
+      },
+      "bypassed": false
+    },
+    {
+      "module_type": "Multiband Compressor",
+      "parameters": {
+        "bands": [
+          {
+            "freq": 200.0,
+            "threshold": -16.0,
+            "ratio": 2.5,
+            "attack_ms": 15.0,
+            "release_ms": 120.0
+          },
+          {
+            "freq": 2000.0,
+            "threshold": -14.0,
+            "ratio": 2.0,
+            "attack_ms": 10.0,
+            "release_ms": 100.0
+          },
+          {
+            "freq": 8000.0,
+            "threshold": -12.0,
+            "ratio": 1.8,
+            "attack_ms": 8.0,
+            "release_ms": 80.0
+          }
+        ],
+        "crossover_slopes": 24
+      },
+      "bypassed": false
+    },
+    {
+      "module_type": "Limiter",
+      "parameters": {
+        "ceiling": -0.1,
+        "release_ms": 50.0,
+        "lookahead_ms": 5.0
+      },
+      "bypassed": false
+    },
+    {
+      "module_type": "Stereo Imager",
+      "parameters": {
+        "width": 1.1,
+        "low_width": 0.8,
+        "mid_width": 1.0,
+        "high_width": 1.3,
+        "crossover_freq": 300.0
+      },
+      "bypassed": false
+    }
+  ],
+  "sends": [],
+  "routing": {
+    "input": "Mixer",
+    "output": "Main Out",
+    "sidechain": null
+  }
+}

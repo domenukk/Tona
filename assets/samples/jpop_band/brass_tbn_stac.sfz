@@ -1,0 +1,20 @@
+// Acoustic Tenor Trombone Staccato (VSCO-2-CE)
+// License: CC0-1.0 Public Domain
+
+<region> sample=brass/tbn_stac_f1_v3.flac lokey=0 hikey=43 pitch_keycenter=41 lovel=1 hivel=88 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_as1_v3.flac lokey=44 hikey=49 pitch_keycenter=46 tune=-1 lovel=1 hivel=88 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_f2_v3.flac lokey=50 hikey=55 pitch_keycenter=53 tune=-1 lovel=1 hivel=88 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_as2_v3.flac lokey=56 hikey=60 pitch_keycenter=58 tune=-1 lovel=1 hivel=88 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_d3_v3.flac lokey=61 hikey=63 pitch_keycenter=62 tune=-1 lovel=1 hivel=88 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_f3_v3.flac lokey=64 hikey=127 pitch_keycenter=65 lovel=1 hivel=88 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_f1_v4_rr1.flac lokey=0 hikey=43 pitch_keycenter=41 tune=-2 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_as1_v4_rr1.flac lokey=44 hikey=49 pitch_keycenter=46 tune=3 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_f2_v4_rr1.flac lokey=50 hikey=55 pitch_keycenter=53 tune=2 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_as2_v4_rr1.flac lokey=56 hikey=60 pitch_keycenter=58 tune=-3 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_d3_v4_rr1.flac lokey=61 hikey=63 pitch_keycenter=62 tune=-1 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_f3_v4_rr1.flac lokey=64 hikey=127 pitch_keycenter=65 tune=2 lovel=89 hivel=127 seq_length=2 seq_position=1 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_f1_v4_rr2.flac lokey=0 hikey=43 pitch_keycenter=41 tune=-13 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_as1_v4_rr2.flac lokey=44 hikey=49 pitch_keycenter=46 tune=8 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_f2_v4_rr2.flac lokey=50 hikey=57 pitch_keycenter=53 tune=-1 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_d3_v4_rr2.flac lokey=58 hikey=63 pitch_keycenter=62 tune=1 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.004 ampeg_release=0.09
+<region> sample=brass/tbn_stac_f3_v4_rr2.flac lokey=64 hikey=127 pitch_keycenter=65 tune=1 lovel=89 hivel=127 seq_length=2 seq_position=2 ampeg_attack=0.004 ampeg_release=0.09

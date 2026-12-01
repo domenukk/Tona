@@ -1,0 +1,333 @@
+// fx/tone_shapers.tona: FX-only chain fragments, applied to any voice like a builtin method
+// (`lead.telephone()`, `drums.cassette()`).
+
+/// Band-limited telephone voice: high-pass, low-pass and a touch of saturation.
+preset telephone = .hpf(400hz).lpf(3.2khz).saturate(0.2)
+
+/// Submerged underwater filter: heavy low-pass with mild resonance.
+preset underwater = .lpf(360hz, res: 0.75)
+
+/// AM radio broadcast: aggressive band-pass and medium saturation.
+preset radio = .hpf(650hz).lpf(4.2khz).saturate(0.4)
+
+/// Acid squelch: resonant ladder low-pass.
+preset acid_squelch = .lpf(1.2khz, res: 0.92, type: #ladder)
+
+/// Sub boost: deep low-end lift with the rumble filtered out.
+preset sub_boost = .hpf(28hz).lpf(220hz).gain(2.6db)
+
+/// Air: clears the low end and keeps the top open to 18 kHz.
+preset air = .hpf(80hz).lpf(18khz)
+
+/// Dub echo chamber: warm tape head-bump saturation into a dotted delay and spacious plate reverb.
+preset dub = .tape(
+    drive: 1.25,
+    head_bump: 0.32,
+    tone: 8.5khz,
+    mix: 0.45,
+)
+    .delay(time: 3/16, feedback: 0.62, mix: 0.48)
+    .reverb(
+        #plate,
+        decay: 2.4s,
+        damp: 0.44,
+        er_level: 0.22,
+        mix: 0.34,
+    )
+
+/// Lo-fi bit-reduced crunch and warm top roll-off.
+preset lofi = .bitcrush(bits: 8, rate: 8khz)
+
+/// Lo-fi bit-reduced crunch.
+preset lofi_crunch = .bitcrush(bits: 8, rate: 8khz)
+
+/// Analog warmth: magnetic tape hysteresis, 72 Hz playback head bump and a smooth top end.
+preset warm = .tape(
+    drive: 1.35,
+    head_bump: 0.38,
+    tone: 11khz,
+    wow: 0.001,
+    flutter: 0.0008,
+    mix: 0.65,
+)
+
+/// Vinyl: warm analog platter wow, subtle dust and vintage roll-off.
+preset vinyl = .tape(
+    drive: 1.3,
+    head_bump: 0.36,
+    tone: 8.2khz,
+    wow: 0.0025,
+    flutter: 0.0012,
+    crackle: 0.006,
+    mix: 0.72,
+)
+
+/// Cassette deck: narrow-gauge tape saturation, head bump and gentle transport flutter.
+preset cassette = .hpf(55hz)
+    .tape(
+        drive: 1.65,
+        head_bump: 0.45,
+        tone: 6.2khz,
+        wow: 0.003,
+        flutter: 0.002,
+        mix: 0.82,
+    )
+
+/// Overdriven guitar amp with a small studio room.
+preset overdrive_amp = .saturate(0.62)
+    .lpf(4.6khz)
+    .reverb(
+        #hall,
+        decay: 1.1s,
+        damp: 0.48,
+        er_level: 0.3,
+        mix: 0.18,
+    )
+
+/// Wide stereo dimension chorus and concert hall space.
+preset spatial_chorus = .chorus(#dimension, mix: 0.38)
+    .reverb(
+        #hall,
+        decay: 2.4s,
+        damp: 0.42,
+        er_level: 0.24,
+        mix: 0.28,
+    )
+
+/// Vintage ensemble phaser chain: 6-stage analog phaser, 3-phase bucket-brigade ensemble chorus and warm tape saturation for swirling string-machine textures.
+preset vintage_phaser(rate = 0.48, depth = 0.52, mix = 0.35) = .phaser(
+    rate: rate,
+    depth: depth,
+    feedback: 0.32,
+    stages: 6,
+    mix: mix,
+)
+    .chorus(#ensemble, warmth: 0.44, mix: 0.22)
+    .tape(
+        drive: 1.22,
+        head_bump: 0.24,
+        tone: 13khz,
+        mix: 0.42,
+    )
+
+/// Warm analog tape-echo space: gentle magnetic tape saturation into damped stereo ping-pong echo and lush hall reverb.
+preset tape_echo_space(time = 375ms, feedback = 0.38, damping = 0.45, mix = 0.28) = .tape(
+    drive: 1.32,
+    head_bump: 0.3,
+    tone: 12khz,
+    wow: 0.0012,
+    flutter: 0.0008,
+    mix: 0.48,
+)
+    .ping_pong(
+        time: time,
+        feedback: feedback,
+        mix: mix,
+        damp: damping,
+    )
+    .reverb(
+        #hall,
+        decay: 2.1s,
+        damp: 0.42,
+        er_level: 0.24,
+        mix: 0.24,
+    )
+
+/// Warm 1970s/1980s analog bus glue: gentle optical-style bus compression into magnetic tape head-bump saturation.
+preset vintage_analog_glue = .compress(thresh: -16.5db, ratio: 2.2, makeup: 1db)
+    .tape(
+        drive: 1.28,
+        head_bump: 0.34,
+        tone: 15khz,
+        wow: 0.0006,
+        flutter: 0.0005,
+        mix: 0.52,
+    )
+
+/// Focused synth-bass channel strip: sub-rumble high-pass, 115 Hz fundamental punch boost, 280 Hz boxiness dip and tight 3.2:1 compression.
+preset bass_punch_strip = .hpf(55hz)
+    .eq(
+        low_freq: 115hz,
+        low: 2.2db,
+        peak1_freq: 280hz,
+        peak1_gain: -2.8db,
+        peak1_q: 1.2,
+    )
+    .compress(thresh: -16db, ratio: 3.2, makeup: 1.4db)
+
+/// Warm analog bass channel strip: sub-rumble high-pass, 115 Hz warmth control, 250 Hz mud cut, smooth 2.5:1 leveling and magnetic tape head-bump warmth.
+preset analog_bass_strip = .hpf(52hz)
+    .eq(
+        low_freq: 115hz,
+        low: -1.4db,
+        peak1_freq: 250hz,
+        peak1_gain: -2db,
+        peak1_q: 1.1,
+        high_freq: 1.8khz,
+        high: 1.2db,
+    )
+    .compress(thresh: -16.5db, ratio: 2.5, makeup: 0.6db)
+    .tape(
+        drive: 1.24,
+        head_bump: 0.36,
+        tone: 12khz,
+        wow: 0,
+        flutter: 0,
+        mix: 0.48,
+    )
+
+/// Expressive lead spatial channel strip: low-mid cleanup, gentle presence shelf, smooth 2.4:1 leveling, dimension chorus, damped ping-pong echo and plate ambience.
+preset lead_space_strip = .hpf(185hz)
+    .eq(
+        low_freq: 280hz,
+        low: -1.2db,
+        peak1_freq: 480hz,
+        peak1_gain: -1.8db,
+        peak1_q: 1,
+        peak2_freq: 2khz,
+        peak2_gain: 1.4db,
+        peak2_q: 0.9,
+        high_freq: 6.2khz,
+        high: 1.8db,
+    )
+    .compress(thresh: -18db, ratio: 2.4, makeup: 0.8db)
+    .chorus(#dimension, mix: 0.16)
+    .ping_pong(
+        time: 360ms,
+        feedback: 0.18,
+        mix: 0.12,
+        damp: 0.45,
+    )
+    .reverb(
+        #plate,
+        decay: 1.7s,
+        damp: 0.4,
+        er_level: 0.24,
+        mix: 0.18,
+    )
+
+/// Lush ensemble pad channel strip: low-end mud filter, 460 Hz boxiness carve, airy top shelf, smooth 2.2:1 leveling, 3-phase ensemble chorus and hall reverb.
+preset ensemble_pad_strip = .hpf(210hz)
+    .eq(
+        low_freq: 280hz,
+        low: -1.6db,
+        peak1_freq: 460hz,
+        peak1_gain: -2db,
+        peak1_q: 1,
+        peak2_freq: 1.9khz,
+        peak2_gain: 1.2db,
+        peak2_q: 0.9,
+        high_freq: 6.5khz,
+        high: 1.8db,
+    )
+    .compress(thresh: -18.5db, ratio: 2.2, makeup: 0.8db)
+    .chorus(#ensemble, warmth: 0.42, mix: 0.18)
+    .reverb(
+        #hall,
+        decay: 2.2s,
+        damp: 0.42,
+        er_level: 0.24,
+        mix: 0.2,
+    )
+
+/// Tight sub-kick sculpting strip: 30 Hz subsonic guard, 145 Hz low-pass focus, 62 Hz thump boost, 210 Hz boxiness scoop and punchy 3.5:1 transient glue.
+preset sub_kick_sculpt = .hpf(30hz)
+    .lpf(145hz)
+    .eq(
+        low_freq: 62hz,
+        low: 0.6db,
+        peak1_freq: 210hz,
+        peak1_gain: -4db,
+        peak1_q: 1.2,
+        peak2_freq: 420hz,
+        peak2_gain: -2db,
+        peak2_q: 1,
+    )
+    .compress(thresh: -19.5db, ratio: 3.5, makeup: 0.4db)
+
+/// Cohesive drum-bus glue strip: subsonic high-pass, smooth 13.5 kHz top roll-off, low-end weight, 320 Hz boxiness dip, crisp top-end air and 3.2:1 bus compression.
+preset drum_bus_glue = .hpf(35hz)
+    .lpf(13.5khz)
+    .eq(
+        low_freq: 85hz,
+        low: 1db,
+        peak1_freq: 320hz,
+        peak1_gain: -2.2db,
+        peak1_q: 1.2,
+        high_freq: 7.5khz,
+        high: 1.2db,
+    )
+    .compress(thresh: -20db, ratio: 3.2, makeup: 0.8db)
+
+/// Intimate studio lead-vocal strip: rumble high-pass, warm chest fullness, smooth 2.5 kHz anti-pinch contour, subtle tape warmth, post-saturation sibilance control, optical leveling and lush plate ambience.
+preset silk_vocal_strip = .hpf(115hz)
+    .eq(
+        low_freq: 210hz,
+        low: 1db,
+        peak1_freq: 2.5khz,
+        peak1_gain: -1.8db,
+        peak1_q: 1,
+        peak2_freq: 4.5khz,
+        peak2_gain: 1.2db,
+        peak2_q: 0.85,
+        high_freq: 8.5khz,
+        high: 1.2db,
+    )
+    .saturate(0.07)
+    .de_ess(thresh: -23db, ratio: 3.4)
+    .compress(
+        thresh: -19db,
+        ratio: 2.4,
+        attack: 10ms,
+        release: 80ms,
+        makeup: 1.8db,
+    )
+    .ping_pong(
+        time: 3/16,
+        feedback: 0.2,
+        mix: 0.12,
+        damp: 0.54,
+    )
+    .reverb(
+        #plate,
+        decay: 1.75s,
+        predelay: 26ms,
+        damp: 0.48,
+        er_level: 0.22,
+        width: 0.94,
+        mix: 0.24,
+    )
+
+/// Dreamy backing-vocal space: gentle mud filter, optical level glue, soft stereo ensemble width, damped dotted-eighth echo and warm plate tail.
+preset dream_vocal_space = .hpf(175hz)
+    .lpf(9.8khz)
+    .eq(
+        peak1_freq: 360hz,
+        peak1_gain: -2db,
+        peak1_q: 1.1,
+        high_freq: 7.2khz,
+        high: 1.4db,
+    )
+    .compress(
+        thresh: -20db,
+        ratio: 2.2,
+        attack: 12ms,
+        release: 90ms,
+        makeup: 3.6db,
+    )
+    .chorus(#ensemble, warmth: 0.38, mix: 0.2)
+    .ping_pong(
+        time: 3/16,
+        feedback: 0.22,
+        mix: 0.14,
+        damp: 0.55,
+    )
+    .reverb(
+        #plate,
+        decay: 1.85s,
+        predelay: 26ms,
+        damp: 0.52,
+        er_level: 0.22,
+        width: 0.95,
+        mix: 0.28,
+    )

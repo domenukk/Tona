@@ -1,0 +1,92 @@
+// 06 — Volumetric Aurora Nebula & Ferrofluid Core (#plasma_aurora)
+// 4-octave domain-warped FBM aurora borealis curtains with a raymarched 6-sphere liquid-chrome ferrofluid cluster.
+
+use "stdlib/instruments/pads.tona"
+
+bpm: 118
+root: G2
+scale: #lydian
+
+kick = Drum(
+    #kick,
+    punch: 0.68,
+    decay: 225ms,
+    gain: 0.6,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+snare = Drum(
+    #snare,
+    decay: 195ms,
+    gain: 0.44,
+    analog_drift: 0.14,
+)
+    .lpf(15.6khz)
+hat = Drum(
+    #hat_closed,
+    decay: 68ms,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+    .eq(high_freq: 10khz, high: 2.5db)
+    .lpf(16.2khz)
+bass = PolySynth(
+    waveform: #reese,
+    cutoff: 210hz,
+    res: 0.22,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .lpf(210hz)
+lead = PolySynth(
+    waveform: #synthwave_lead,
+    cutoff: 6.2khz,
+    res: 0.22,
+    unison: 0.76,
+    detune: 0.16,
+    spread: 0.78,
+    attack: 18ms,
+    sustain: 0.88,
+    release: 460ms,
+    gain: 0.64,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.46hz, depth: 0.5, mix: 0.44)
+    .widen(1.62)
+pad = WarmPad(voices: 8, cutoff: 4.6khz, gain: 0.72)
+    .hpf(320hz)
+    .chorus(rate: 0.38hz, depth: 0.55, mix: 0.48)
+    .widen(1.68)
+
+scene = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #plasma_aurora,
+    bloom: 1,
+    reactivity: 1.4,
+    camera_shake: 0.25,
+    zoom: 1.02,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+#aurora_nebula 8bars {
+    kick  [X _ _ _  _ _ X _  X _ _ _  _ _ X _]
+    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat   [_ _ x _  _ _ x _  _ _ x _  _ _ x _]
+    bass  [ G1 G2 D2  G2   G1 G2 D2  G2   G1 G2 D2  G2   G1 G2 D2  G2
+          | A1 A2 E2  A2   A1 A2 E2  A2   A1 A2 E2  A2   A1 A2 E2  A2
+          | B1 B2 F#2 B2   B1 B2 F#2 B2   B1 B2 F#2 B2   B1 B2 F#2 B2
+          | D2 A2 B2  F#2  D2 A2 B2  F#2  D2 A2 B2  F#2  D2 A2 B2  F#2 ]
+    pad   [<G3 B3 D4 F#4>:1bar <A3 C#4 E4 G4>:1bar <B3 D4 F#4 A4>:1bar <D4 F#4 A4 C#5>:1bar]
+    lead  [G4 B4 D5 F#5  G5 F#5 D5 B4  A4 C#5 E5 G5  F#5 E5 D5 A4]
+}
+
+kick
+snare
+hat
+bass
+lead
+pad

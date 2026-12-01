@@ -1,0 +1,1193 @@
+// Vintage 1972 Synth-Pop Instrumental — Staccato Ladder Pluck Groove, 134.07 BPM, B Minor
+// Authentic 85-Bar B-Minor / D-Major Studio Recreation (152.16 s)
+// - Crisp Woody 24 dB/oct Ladder Water-Drop Plucks with Stereo Plate Ambience
+// - Gentle Warm Analog Intro Pops, Dual-Harmony Pluck Counterpoint & Soaring Legato Bridge
+// - Swung 1972 Studio Acoustic Kit (swing 0.024), Warm Ensemble Pad & Punchy Ladder Bass
+
+use "stdlib/drums/kits.tona"
+use "stdlib/instruments/plucks.tona"
+
+bpm: 134.07
+root: B1
+scale: #minor
+swing: 0.024
+kit: #studio_kit
+
+// ── Swung 1972 Studio Acoustic Drum & Tuned Tom Patterns (16-step 1/16 grid) ─
+hc_cnt1  = [X _ x _  X _ x _  X _ x _  X _ x _]
+hc_cnt2  = [X _ x _  X _ x _  X _ x _  X _ x X]
+hc_chug  = [X _ o _  x _ o _  X _ o _  x _ x o]
+hc_a1    = [X _ x _  X _ x _  X _ x _  X _ x o]
+hc_drive = [X o x _  X o x _  X o x _  X o x o]
+hc_coda  = [x _ o _  x _ o _  x _ o _  x _ _ _]
+ho_lift  = [_ _ _ _  _ _ _ _  _ _ _ _  _ _ X _]
+cr_hit   = [x _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+k_intro  = [x _ _ _  _ _ o _  x _ o _  _ _ _ _]
+k_groove = [X _ _ _  _ _ x _  X _ x _  _ _ x _]
+k_funky  = [X _ _ x  _ _ x _  X _ x _  _ _ x _]
+k_fill   = [X _ _ _  _ _ x _  X _ _ _  x _ X _]
+s_intro  = [_ _ _ _  x _ _ o  _ _ _ _  x _ _ o]
+s_main   = [_ _ _ _  X _ _ o  _ _ _ _  X _ _ o]
+s_drive  = [_ _ _ _  X _ _ o  _ _ o _  X _ _ o]
+s_mid    = [_ _ _ _  X _ _ o  _ o x _  X _ o x]
+s_turn   = [_ _ _ _  X _ o x  x X o x  _ o x _]
+th_mid   = [_ _ _ _  _ _ _ _  _ _ _ _  X _ x _]
+tl_mid   = [_ _ _ _  _ _ _ _  _ _ _ _  _ X _ x]
+th_turn  = [_ _ _ _  _ _ _ _  _ _ X x  X x _ _]
+tl_turn  = [_ _ _ _  _ _ _ _  _ _ _ _  _ x X x]
+
+// ── Bars 1–6 Crisp Upper-Register B6/F#6 Intro Pops, Chugs & Ensemble Beds ─
+intro_pings = [B6@0.72 B6@0.56 B6@0.68 F#6@0.54  B6@0.76 B6@0.58 B6@0.74 B6@0.6] + [B6@0.78 B6@0.6 B6@0.74 F#6@0.58  B6@0.8 B6@0.64 B6@0.82 B6@0.66] + [B6@0.84 B6@0.68 B6@0.8 F#6@0.64  B6@0.84 B6@0.68 B6@0.82 B6@0.7] * 4
+pad_intro_6 = [<B3 D4 F#4>@0.34 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~] * 6
+stabs_intro = [_] * 16 + [_ <B3 D4 F#4>@0.62 _ <F#3 B3 D4>@0.74  _ <B3 D4 F#4>@0.62 _ <F#3 B3 D4>@0.72] * 3 + [_ <B3 D4 F#4>@0.62 _ <F#3 B3 D4>@0.74  _ <B3 D4 F#4>@0.62 _ _]
+stb_bm      = [_ <B3 D4 F#4>@0.62 _ <F#3 B3 D4>@0.76  _ <B3 D4 F#4>@0.62 _ <F#3 B3 D4>@0.74]
+stabs_a     = stb_bm * 2 + [_ <B3 D4 F#4>@0.62 _ <F#3 B3 D4>@0.76  _ <B3 D4 F#4>@0.62 _ <A3 C#4 E4>@0.78] + [_ <A3 C#4 E4>@0.62 _ <G3 B3 D4>@0.78  _ <G3 B3 D4>@0.62 _ <B3 D4 F#4>@0.76] + stb_bm * 2 + [_ <B3 D4 F#4>@0.62 _ <F#3 B3 D4>@0.76  _ <B3 D4 F#4>@0.62 _ <A3 C#4 E4>@0.78] + [_ <A3 C#4 E4>@0.62 _ <G3 B3 D4>@0.78  _ <A3 C#4 E4>@0.64 _ <A3 D4 F#4>@0.78]
+stabs_fin   = ([_ <F#4 C#5>@0.56 _ <B4 F#5>@0.76  _ <F#4 C#5>@0.54 _ <B4 F#5>@0.72] * 2 + [_ <F#4 C#5>@0.56 _ <B4 F#5>@0.76  _ <F#4 C#5>@0.54 _ <E4 B4>@0.76] + [_ <E4 B4>@0.56 _ <D4 A4>@0.76  _ <D4 A4>@0.54 _ <F#4 C#5>@0.72]) * 2
+stabs_b     = ([_ <A3 C#4 E4>@0.64 _ <A3 D4 F#4>@0.78  _ <A3 C#4 E4>@0.62 _ <A3 D4 F#4>@0.76] * 2 + [_ <A3 C#4 E4>@0.64 _ <A3 C#4 F#4>@0.78  _ <A3 C#4 F#4>@0.62 _ <G#3 B3 E4>@0.64] + [_ <G#3 B3 E4>@0.64 _ <A3 D4 F#4>@0.78  _ <A3 C#4 E4>@0.62 _ <A3 D4 F#4>@0.64]) + [_ <A3 C#4 E4>@0.64 _ <A3 D4 F#4>@0.78  _ <A3 C#4 E4>@0.62 _ <A3 D4 F#4>@0.76] * 2 + [_ <A3 C#4 E4>@0.64 _ <A3 C#4 F#4>@0.78  _ <A3 C#4 F#4>@0.62 _ <G#3 B3 E4>@0.64] + [_ <G#3 B3 E4>@0.64 _ <A3 D4 F#4>@0.78  _ <A3 C#4 E4>@0.64 _ <B3 D4 F#4>@0.68]
+pad_a3_4 = [ <B3 D4 F#4>@0.44 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~
+           | <B3 D4 F#4>@0.38 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~ ] + [<B3 D4 F#4>@0.42 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  <A3 C#4 E4>@0.52 ~ ~ ~
+                                                                  | <A3 C#4 E4>@0.4 ~ ~ ~  <G3 B3 D4>@0.54 ~ ~ ~  ~ ~ ~ ~  <B3 D4 F#4>@0.48 ~ ~ ~]
+pad_b2_4 = [ <A3 C#4 E4>@0.42 ~ ~ ~  <A3 D4 F#4>@0.56 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~
+           | <A3 E4>@0.38     ~ ~ ~  <A3 D4 F#4>@0.52 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~ ] + [<A3 C#4 E4>@0.44 ~ ~ ~  <A3 C#4 F#4>@0.58 ~ ~ ~  ~ ~ ~ ~  <G#3 B3 E4>@0.5 ~ ~ ~
+                                                                             | <G#3 B3 E4>@0.4 ~ ~ ~  <A3 D4 F#4>@0.6 ~ ~ ~  ~ ~ ~ ~  <A3 C#4 E4>@0.46 ~ ~ ~]
+pad_bridge = pad_a3_4 * 2 + pad_b2_4 * 2
+
+// ── Theme A Water-Drop Ladder Hook (B4..D5 -> B3) & Dual-Pluck Counterpoint ─
+ld_a1_1      = [B4@0.92 A4@0.78 B4@0.9 F#4@0.78  D4@0.84 F#4@0.86 B3@0.92 _]
+lead_a1_8    = ld_a1_1 * 2 + [B4@0.9 C#5@0.8 D5@0.94 C#5@0.8  D5@0.88 B4@0.78 C#5@0.86 B4@0.8] + [C#5@0.9 A4@0.78 B4@0.88 A4@0.76  B4@0.88 G4@0.82 B4@0.92 _] + ld_a1_1 * 2 + [B4@0.9 C#5@0.8 D5@0.94 C#5@0.8  D5@0.88 B4@0.78 C#5@0.86 B4@0.8] + [C#5@0.92 A4@0.8 B4@0.9 A4@0.78  B4@0.9 A4@0.84 B4@0.94 _]
+lead_lo_a1   = lead_a1_8 - 1octave
+ld_a_1       = [B4@0.94 A4@0.82 B4@0.92 F#4@0.82  D4@0.88 F#4@0.9 B3@0.94 _]
+ld_a_3       = [B4@0.92 C#5@0.84 D5@0.94 C#5@0.84  D5@0.9 B4@0.82 C#5@0.88 B4@0.84]
+lead_theme_a = ld_a_1 * 2 + ld_a_3 + [C#5@0.92 A4@0.82 B4@0.9 A4@0.8  B4@0.9 G4@0.86 B4@0.94 _] + ld_a_1 * 2 + ld_a_3 + [C#5@0.92 A4@0.82 B4@0.9 A4@0.8  B4@0.9 A4@0.86 B4@0.94 _]
+lead_a3_rep  = ld_a_1 + [B4@0.94 A4@0.82 B4@0.92 F#4@0.82  D4@0.88 F#4@0.88 B3@0.94 F#4@0.76] + ld_a_3 + [C#5@0.92 A4@0.82 B4@0.9 A4@0.8  B4@0.9 G4@0.86 B4@0.94 _] + ld_a_1 + [B4@0.94 A4@0.82 B4@0.92 F#4@0.84  D4@0.88 F#4@0.9 B3@0.94 D4@0.78] + ld_a_3 + [C#5@0.92 A4@0.82 B4@0.9 A4@0.82  B4@0.82 C#5@0.76 D5@0.8 _]
+duet_3rd_1   = [D5@0.88 C#5@0.76 D5@0.86 A4@0.76  F#4@0.82 A4@0.84 D4@0.88 _]
+duet_a2      = (duet_3rd_1 * 2 + [D5@0.86 E5@0.78 F#5@0.9 E5@0.78  F#5@0.86 D5@0.76 E5@0.84 D5@0.78] + [E5@0.86 C#5@0.76 D5@0.86 C#5@0.76  D5@0.84 B4@0.78 D5@0.88 _]) * 2
+duet_a3      = ([D5@0.88 C#5@0.76 D5@0.86 A4@0.76  F#4@0.84 A4@0.82 D4@0.88 A4@0.74] + duet_3rd_1 + [D5@0.86 E5@0.78 F#5@0.9 E5@0.78  F#5@0.86 D5@0.76 E5@0.84 D5@0.78] + [E5@0.88 C#5@0.78 D5@0.86 B4@0.76  D5@0.86 B4@0.8 F#4@0.86 _]) * 2
+cnt_a_4bar   = [_ _ F#3@0.9 B3@0.84  D4@0.92 B3@0.82 F#3@0.94 _] * 2 + [_ F#3@0.84 B3@0.92 _  D4@0.9 F#4@0.94 E4@0.88 C#4@0.82  E4@0.9 C#4@0.8 D4@0.92 B3@0.84  G3@0.88 A3@0.88 B3@0.94 _]
+counter_a3   = cnt_a_4bar + [_ F#3@0.88 B3@0.84 D4@0.92  F#4@0.88 D4@0.84 B3@0.92 F#3@0.8] * 2 + [B3@0.88 F#3@0.82 D4@0.92 B3@0.84  F#4@0.92 D4@0.86 E4@0.9 C#4@0.82  E4@0.9 C#4@0.82 D4@0.92 B3@0.84  A3@0.88 C#4@0.86 D4@0.92 _]
+
+// ── Theme B Upward 5th Lift (F#5..A5) & Smooth Portamento Counter-Line ──────
+lead_b1_sup  = ([F#5@0.9 E5@0.78 F#5@0.88 D5@0.78  A4@0.84 D5@0.86 F#4@0.9 _] * 2 + [F#5@0.88 G#5@0.8 A5@0.92 G#5@0.8  A5@0.88 F#5@0.78 G#5@0.86 F#5@0.8] + [G#5@0.88 E5@0.78 F#5@0.86 E5@0.76  F#5@0.86 D5@0.8 F#5@0.9 _]) * 2
+ld_b_1       = [F#5@0.92 E5@0.82 F#5@0.9 D5@0.82  A4@0.86 D5@0.88 F#4@0.92 _]
+lead_theme_b = (ld_b_1 * 2 + [F#5@0.9 G#5@0.82 A5@0.94 G#5@0.82  A5@0.9 F#5@0.82 G#5@0.88 F#5@0.82] + [G#5@0.9 E5@0.82 F#5@0.88 E5@0.8  F#5@0.88 D5@0.82 F#5@0.92 _]) * 2
+lead_b3_rep  = (ld_b_1 + [F#5@0.92 E5@0.82 F#5@0.9 D5@0.82  A4@0.88 D5@0.88 F#4@0.92 D5@0.76] + [F#5@0.9 G#5@0.82 A5@0.94 G#5@0.82  A5@0.9 F#5@0.82 G#5@0.88 F#5@0.74] + [G#5@0.9 E5@0.82 F#5@0.88 E5@0.82  F#5@0.9 G#5@0.84 A5@0.92 _]) * 2
+duet_b2      = (duet_3rd_1 * 2 + [C#5@0.84 E5@0.76 F#5@0.88 E5@0.76  F#5@0.84 C#5@0.76 E5@0.82 B4@0.76] + [E5@0.84 C#5@0.76 D5@0.84 C#5@0.74  D5@0.84 A4@0.76 D5@0.86 _]) * 2
+duet_b3      = ([D5@0.86 C#5@0.76 D5@0.84 A4@0.76  F#4@0.82 A4@0.82 D4@0.86 A4@0.72] + duet_3rd_1 + [C#5@0.84 E5@0.76 F#5@0.88 E5@0.76  F#5@0.84 D5@0.76 E5@0.82 C#5@0.76] + [E5@0.84 C#5@0.76 D5@0.84 A4@0.74  D5@0.84 A4@0.78 F#4@0.86 _]) * 2
+sng_b_23 = [ A4@0.58  ~ ~       ~  F#4@0.64 ~ ~ ~  D4@0.52 ~ ~       _  _       _ _ _
+           | F#4@0.58 ~ A4@0.56 ~  C#5@0.7  ~ ~ ~  ~       ~ A4@0.54 ~  B4@0.64 ~ ~ ~ ]
+theme_b1_sng = [_ _ _ _  A4@0.62 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~] + sng_b_23 + [ B4@0.6 ~ G#4@0.52 ~  A4@0.62 ~ ~ ~  ~ ~ ~ ~  F#4@0.52 ~ _ _
+                                                                       | _      _ _        _  A4@0.62 ~ ~ ~  ~ ~ ~ ~  ~        ~ ~ ~ ] + sng_b_23 + [B4@0.6 ~ G#4@0.52 ~  A4@0.62 ~ ~ ~  ~ ~ ~ ~  F#4@0.52 ~ _ _]
+theme_b3_sng = [_ _ _ _  A4@0.64 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~] + sng_b_23 + [ B4@0.6 ~ G#4@0.52 ~  A4@0.62 ~ ~ ~  E4@0.5 ~ ~ ~  F#4@0.54 ~ _ _
+                                                                       | _      _ _        _  A4@0.64 ~ ~ ~  ~      ~ ~ ~  ~        ~ ~ ~ ] + sng_b_23 + [B4@0.6 ~ G#4@0.52 ~  A4@0.62 ~ ~ ~  ~ ~ ~ ~  F#4@0.54 ~ _ _]
+
+// ── Bridge (Soaring D6–F#6 Portamento Lead + Percolating Plucks), Finale & Coda ─
+sng_br_23 = [ D6@0.78 ~ ~       ~  B5@0.74  ~ ~ ~  ~ ~ ~ ~  ~       ~ ~ _
+            | D6@0.76 ~ E6@0.74 ~  F#6@0.84 ~ ~ ~  ~ ~ ~ ~  E6@0.78 ~ ~ ~ ]
+sing_br_all  = ([_ _ _ _  D6@0.82 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~] + sng_br_23 + [E6@0.78 ~ C#6@0.7 ~  D6@0.8 ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _]) * 2 + ([_ _ _ _  A5@0.58 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~] + [A5@0.56 ~ ~ ~  F#5@0.56 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _] + [F#5@0.56 ~ A5@0.54 ~  C#6@0.62 ~ ~ ~  ~ ~ ~ ~  G#5@0.56 ~ ~ ~] + [G#5@0.56 ~ B5@0.54 ~  A5@0.58 ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _]) * 2
+plk_br_bm    = [F#5@0.86 D5@0.74 B4@0.82 D5@0.74  F#5@0.82 D5@0.72 B4@0.82 D5@0.74  D5@0.84 B4@0.74 F#5@0.82 B4@0.72  D5@0.82 B4@0.74 F#5@0.82 B4@0.72] + [F#5@0.86 D5@0.74 B4@0.82 D5@0.74  F#5@0.82 D5@0.72 A4@0.82 C#5@0.74  E5@0.84 C#5@0.74 G4@0.8 B4@0.72  G4@0.82 B4@0.74 F#5@0.84 D5@0.74]
+plk_br_hi    = [A5@0.92 F#5@0.82 D5@0.9 F#5@0.84  A5@0.92 F#5@0.82 D5@0.9 F#5@0.84  A5@0.94 F#5@0.84 D5@0.9 F#5@0.82  A5@0.92 E5@0.84 F#5@0.94 _] + [A5@0.94 E5@0.84 F#5@0.92 C#5@0.84  F#5@0.92 C#5@0.82 E5@0.92 B4@0.84  G#5@0.92 E5@0.84 F#5@0.92 D5@0.82  E5@0.9 C#5@0.84 D5@0.94 _]
+plk_br_lo    = [E5@0.88 C#5@0.78 A4@0.84 D5@0.78  F#5@0.86 D5@0.76 A4@0.84 D5@0.78  E5@0.86 C#5@0.78 A4@0.84 D5@0.76  E5@0.84 C#5@0.78 D5@0.88 _] + [E5@0.88 C#5@0.78 C#5@0.84 A4@0.78  C#5@0.84 A4@0.76 B4@0.84 G#4@0.78  E5@0.86 B4@0.78 D5@0.84 A4@0.76  C#5@0.82 A4@0.78 A4@0.88 _]
+finale_low_8 = ([B3@0.96 A3@0.82 B3@0.94 F#3@0.82  D3@0.88 F#3@0.9 B2@0.96 _] * 2 + [B3@0.94 C#4@0.84 D4@0.96 C#4@0.84  D4@0.92 B3@0.82 C#4@0.9 B3@0.84  C#4@0.94 A3@0.82 B3@0.92 A3@0.8  B3@0.92 G3@0.86 B3@0.96 _]) * 2
+coda_horn    = [<F#4 B4>@0.9 <B4 D5>@0.82 <F#4 B4>@0.88 <B4 D5>@0.8  <F#4 B4>@0.88 <B4 D5>@0.8 <F#4 B4>@0.86 <B4 D5>@0.78] * 4 + [<F#4 B4>@0.76 <B4 D5>@0.68 <F#4 B4>@0.72 <B4 D5>@0.64  <F#4 B4>@0.68 <B4 D5>@0.6 <F#4 B4>@0.64 <B4 D5>@0.56] + [<F#4 B4>@0.58 <B4 D5>@0.52 <F#4 B4>@0.54 <B4 D5>@0.48  <F#4 B4>@0.5 <B4 D5>@0.44 <F#4 B4>@0.46 <B4 D5>@0.42] + [<B4 D5>@0.52 <F#4 B4>@0.58 _ _  _ _ _ _]
+stabs_coda   = stb_bm * 4 + [_ <B3 D4 F#4>@0.52 _ <F#3 B3 D4>@0.6  _ <B3 D4 F#4>@0.46 _ <F#3 B3 D4>@0.54] + [_ <B3 D4 F#4>@0.38 _ <F#3 B3 D4>@0.44  _ <B3 D4 F#4>@0.3 _ _] + [_] * 8
+
+// ── Warm Syncopated Root-Fifth-Octave Analog Ladder Bassline ────────────────
+bass_intro_6  = [_] * 32 + [_ _ _ B1@0.86  _ B2@0.74 F#2@0.68 _  B1@0.86 _ B2@0.74 B1@0.66  _ B1@0.78 F#2@0.82 _] + [B1@0.9 _ B2@0.72 _  B1@0.84 _ F#2@0.68 _  B1@0.88 _ B2@0.74 _  D2@0.72 _ F#2@0.82 _] * 2 + [B1@0.9 _ B2@0.74 _  B1@0.84 _ F#2@0.68 _  B1@0.88 _ B2@0.74 _  F#2@0.86 A2@0.7 B2@0.84 F#2@0.74]
+bas_a1_3bar   = [B1@0.86 _ B2@0.76 _  B1@0.82 _ F#2@0.74 _  B1@0.84 _ B2@0.76 _  B1@0.8 _ F#2@0.74 _] + [B1@0.86 _ B2@0.76 _  B1@0.82 _ F#2@0.74 _  B1@0.84 _ D2@0.76 _  F#2@0.78 _ B2@0.76 _] + [B1@0.86 _ B2@0.76 _  B1@0.82 _ F#2@0.74 _  B1@0.84 _ B2@0.76 _  A1@0.86 _ E2@0.76 _]
+bass_a1_8     = bas_a1_3bar + [A1@0.86 _ E2@0.76 _  G1@0.88 _ D2@0.78 _  G1@0.82 _ F#2@0.76 _  B1@0.88 _ B2@0.78 _] + bas_a1_3bar + [A1@0.86 _ E2@0.76 _  G1@0.88 _ D2@0.78 _  A1@0.86 _ E2@0.76 _  D2@0.86 _ F#2@0.78 _]
+bas_bm_1      = [B1@0.94 _ B2@0.84 _  B1@0.9 _ F#2@0.82 _  B1@0.92 _ B2@0.84 _  B1@0.88 _ F#2@0.82 _]
+bas_bm_2      = [B1@0.94 _ B2@0.84 _  B1@0.9 _ F#2@0.82 _  B1@0.92 _ D2@0.84 _  F#2@0.86 _ B2@0.84 _]
+bas_bm_to_a   = [B1@0.94 _ B2@0.84 _  B1@0.9 _ F#2@0.82 _  B1@0.92 _ B2@0.84 _  A1@0.94 _ E2@0.84 _]
+bas_a_g_bm    = [A1@0.94 _ E2@0.84 _  G1@0.96 _ D2@0.86 _  G1@0.9 _ F#2@0.84 _  B1@0.96 _ B2@0.86 _]
+bass_theme_a  = bas_bm_1 + bas_bm_2 + bas_bm_to_a + bas_a_g_bm + bas_bm_1 + bas_bm_2 + bas_bm_to_a + [A1@0.94 _ E2@0.84 _  G1@0.96 _ D2@0.86 _  A1@0.94 _ E2@0.84 _  D2@0.92 _ F#2@0.86 _]
+bass_theme_a3 = [B1@0.94 _ B2@0.84 F#2@0.74  B1@0.9 _ F#2@0.82 _  B1@0.92 _ D2@0.84 _  F#2@0.88 _ B2@0.84 _] + bas_bm_2 + bas_bm_to_a + bas_a_g_bm + [B1@0.94 _ B2@0.84 F#2@0.74  B1@0.9 _ F#2@0.82 _  B1@0.92 _ D2@0.84 _  F#2@0.88 _ B2@0.84 _] + bas_bm_2 + bas_bm_to_a + [A1@0.94 _ E2@0.84 _  G1@0.96 _ D2@0.86 _  A1@0.94 E2@0.8 A2@0.84 _  D2@0.94 _ F#2@0.86 _]
+bass_finale_8 = (bas_bm_1 * 2 + bas_bm_to_a + bas_a_g_bm) * 2
+bas_ad_3bar   = [A1@0.92 _ E2@0.82 _  D2@0.92 _ A2@0.82 _  A1@0.9 _ E2@0.82 _  D2@0.9 _ A2@0.82 _] + [A1@0.92 _ E2@0.82 _  D2@0.92 _ A2@0.82 _  A1@0.9 _ E2@0.82 _  D2@0.9 E2@0.8 F#2@0.86 _] + [A1@0.92 _ E2@0.82 _  F#2@0.92 _ C#2@0.82 _  F#2@0.88 _ C#2@0.82 _  E2@0.92 _ B1@0.84 _]
+bass_theme_b  = bas_ad_3bar + [E2@0.92 _ B1@0.82 _  D2@0.92 _ A2@0.82 _  A1@0.9 _ E2@0.82 _  D2@0.92 _ A2@0.8 _] + bas_ad_3bar + [E2@0.92 _ B1@0.82 _  D2@0.92 _ A2@0.82 _  A1@0.9 _ E2@0.84 _  B1@0.94 _ F#2@0.84 _]
+bass_theme_b3 = (bas_ad_3bar + [E2@0.92 B1@0.76 E2@0.82 _  D2@0.92 _ A2@0.82 _  A1@0.9 E2@0.78 A2@0.82 _  B1@0.94 _ F#2@0.84 _]) * 2
+bass_coda_7   = (bas_bm_1 + bas_bm_2) * 2 + [B1@0.84 _ B2@0.74 _  B1@0.78 _ F#2@0.7 _  B1@0.8 _ B2@0.72 _  B1@0.76 _ F#2@0.68 _] + [B1@0.76 _ B2@0.66 _  _ _ F#2@0.64 _  B1@0.72 _ _ _  F#2@0.66 _ B1@0.7 _] + [_ _ F#2@0.74 _  B1@0.9 _ _ _  _ _ _ _  _ _ _ _]
+
+// ── 1972 Modular Synthesizers, Studio Acoustic Kit & Transparent Master ─────
+kick = kick { punch: 0.62, decay: 165ms, tone: 74hz, gain: 0.36 }.hpf(48hz)
+    .eq(
+        low_freq: 92hz,
+        low: 1.2db,
+        peak1_freq: 215hz,
+        peak1_gain: -3db,
+        peak1_q: 1.15,
+        high_freq: 3.2khz,
+        high: 0.8db,
+    )
+    .lpf(5.4khz)
+    .compress(
+        thresh: -16.5db,
+        ratio: 2.2,
+        attack: 6ms,
+        release: 55ms,
+        makeup: 0.6db,
+    )
+    .amp(gain: -0.6db)
+snare = snare { snap: 0.52, tone: 194hz, decay: 155ms, gain: 0.42 }.hpf(125hz)
+    .eq(
+        low_freq: 192hz,
+        low: 1.2db,
+        peak1_freq: 360hz,
+        peak1_gain: -2db,
+        peak1_q: 1,
+        peak2_freq: 4.2khz,
+        peak2_gain: 2db,
+        peak2_q: 0.9,
+        high_freq: 7.5khz,
+        high: 2.4db,
+    )
+    .lpf(15.2khz)
+crash = crash { pan: -0.46, decay: 920ms, gain: 0.34 }.hpf(480hz)
+    .eq(high_freq: 8khz, high: 1.8db)
+    .lpf(16.2khz)
+hat_c = hat_c { pan: 0.48, brightness: 9.8khz, tone: 0.46, decay: 52ms, gain: 0.32 }.hpf(3khz)
+    .eq(
+        peak1_freq: 4.8khz,
+        peak1_gain: 1.6db,
+        peak1_q: 0.9,
+        high_freq: 8khz,
+        high: 2.6db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 2,
+        attack: 5ms,
+        release: 42ms,
+        makeup: 0.6db,
+    )
+    .lpf(16.6khz)
+hat_o = hat_o { pan: -0.46, brightness: 9.6khz, tone: 0.46, decay: 155ms, gain: 0.52 }.hpf(2.8khz)
+    .eq(
+        peak1_freq: 4.8khz,
+        peak1_gain: 1.6db,
+        peak1_q: 0.9,
+        high_freq: 8khz,
+        high: 2.4db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 2,
+        attack: 5ms,
+        release: 45ms,
+        makeup: 0.6db,
+    )
+    .lpf(16.6khz)
+tom_hi = Drum(
+    #high_tom,
+    pitch: 0.68,
+    decay: 215ms,
+    snap: 0.48,
+    tone: 0.7,
+    gain: 0.64,
+    analog_drift: 0.14,
+)
+    .hpf(115hz)
+    .eq(
+        peak1_freq: 205hz,
+        peak1_gain: 2db,
+        peak1_q: 1.05,
+        peak2_freq: 1.8khz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.95,
+    )
+    .lpf(7.2khz)
+    .amp(pan: 0.38, gain: 1db)
+tom_lo = Drum(
+    #low_tom,
+    pitch: 0.36,
+    decay: 245ms,
+    snap: 0.48,
+    tone: 0.7,
+    gain: 0.68,
+    analog_drift: 0.14,
+)
+    .hpf(88hz)
+    .eq(
+        peak1_freq: 138hz,
+        peak1_gain: 2.2db,
+        peak1_q: 1.05,
+        peak2_freq: 1.5khz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.95,
+    )
+    .lpf(6.8khz)
+    .amp(pan: -0.36, gain: 0.8db)
+
+ladder_bass = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.3,
+    timbre: 0.22,
+    osc_detune: 0.005,
+    slop: 0.22,
+    cutoff: 940hz,
+    res: 0.36,
+    filter_type: #ladder24,
+    drive: 1.48,
+    filter_env_amount: 20,
+    filter_attack: 4.5ms,
+    filter_decay: 145ms,
+    filter_sustain: 0.32,
+    filter_decay_curve: -0.55,
+    attack: 4.5ms,
+    decay: 185ms,
+    sustain: 0.5,
+    release: 80ms,
+    glide: 0,
+    keyboard_pan: 0,
+    gain: 0.62,
+    vel_to_amp: 0.84,
+    vel_to_cutoff: 5,
+    vel_to_filter_env: 0.25,
+)
+    .saturate(0.18)
+    .hpf(58hz)
+    .eq(
+        low_freq: 78hz,
+        low: -2db,
+        peak1_freq: 155hz,
+        peak1_gain: 1.8db,
+        peak1_q: 0.9,
+        peak2_freq: 320hz,
+        peak2_gain: -2.2db,
+        peak2_q: 0.95,
+        high_freq: 1.1khz,
+        high: 2.6db,
+    )
+    .lpf(3.4khz)
+    .compress(
+        thresh: -16.5db,
+        ratio: 2.2,
+        attack: 6ms,
+        release: 65ms,
+        makeup: 0.8db,
+    )
+    .mono_maker(120hz)
+    .amp(pan: -0.08, gain: -3.6db)
+
+intro_pop = PolySynth(
+    voices: 4,
+    waveform: #triangle,
+    waveform_secondary: #saw,
+    osc_mix: 0.46,
+    unison: 0.22,
+    osc_detune: 0.016,
+    slop: 0.2,
+    spread: 0.36,
+    filter_type: #ladder24,
+    cutoff: 4.4khz,
+    res: 0.54,
+    filter_env_amount: 22,
+    filter_attack: 2.5ms,
+    filter_decay: 68ms,
+    filter_sustain: 0.06,
+    filter_release: 38ms,
+    filter_decay_curve: -0.52,
+    filter_keytrack: 0.72,
+    pitch_env_amount: 2.1,
+    pitch_attack: 1.2ms,
+    pitch_decay: 20ms,
+    pitch_sustain: 0,
+    pitch_release: 10ms,
+    attack: 3ms,
+    decay: 98ms,
+    sustain: 0.04,
+    release: 40ms,
+    drive: 0.16,
+    keyboard_pan: 0,
+    gain: 0.96,
+    vel_to_amp: 0.84,
+    vel_to_cutoff: 4,
+)
+    .hpf(520hz)
+    .eq(
+        peak1_freq: 3.5khz,
+        peak1_gain: 2db,
+        peak1_q: 0.9,
+        high_freq: 6.8khz,
+        high: 2.4db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 2,
+        attack: 5ms,
+        release: 50ms,
+        makeup: 1db,
+    )
+    .chorus(#dimension, mix: 0.2)
+    .reverb(
+        #plate,
+        decay: 1.1s,
+        pre_delay: 12ms,
+        damp: 0.28,
+        er_level: 0.26,
+        width: 0.88,
+        mix: 0.22,
+    )
+    .lpf(16.5khz)
+    .amp(pan: -0.3, gain: 4.2db)
+
+popcorn_pluck = PolySynth(
+    voices: 6,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.38,
+    timbre: 0.44,
+    unison: 0.18,
+    osc_detune: 0.014,
+    pitch_drift: 0.024,
+    slop: 0.22,
+    spread: 0.26,
+    filter_type: #ladder24,
+    cutoff: 2.4khz,
+    res: 0.56,
+    filter_env_amount: 26,
+    filter_attack: 2.5ms,
+    filter_decay: 92ms,
+    filter_sustain: 0.22,
+    filter_release: 42ms,
+    filter_decay_curve: -0.52,
+    filter_keytrack: 0.75,
+    pitch_env_amount: 0.45,
+    pitch_attack: 0.8ms,
+    pitch_decay: 9ms,
+    pitch_sustain: 0,
+    pitch_release: 8ms,
+    attack: 3.5ms,
+    decay: 155ms,
+    sustain: 0.18,
+    release: 42ms,
+    drive: 0.2,
+    vel_to_amp: 0.84,
+    vel_to_filter_env: 0.24,
+    keyboard_pan: 0,
+    gain: 0.96,
+)
+    .hpf(240hz)
+    .eq(
+        low_freq: 350hz,
+        low: -2.4db,
+        peak1_freq: 960hz,
+        peak1_gain: -2.2db,
+        peak1_q: 0.95,
+        peak2_freq: 3.8khz,
+        peak2_gain: 2.8db,
+        peak2_q: 0.85,
+        high_freq: 7.4khz,
+        high: 3.4db,
+    )
+    .compress(
+        thresh: -19db,
+        ratio: 2,
+        attack: 6ms,
+        release: 50ms,
+        makeup: 1.4db,
+    )
+    .chorus(#dimension, mix: 0.18)
+    .reverb(
+        #plate,
+        decay: 1.05s,
+        pre_delay: 10ms,
+        damp: 0.28,
+        er_level: 0.26,
+        width: 0.88,
+        mix: 0.18,
+    )
+    .lpf(16.5khz)
+    .amp(pan: 0.38, gain: 4.2db)
+
+bridge_arp_comp = StaccatoLadderPluck(
+    voices: 6,
+    cutoff: 2.2khz,
+    res: 0.58,
+    filter_env_amount: 28,
+    filter_attack: 3ms,
+    filter_decay: 92ms,
+    filter_sustain: 0.2,
+    pitch_attack: 1.5ms,
+    attack: 4ms,
+    decay: 158ms,
+    sustain: 0.18,
+    gain: 1.84,
+)
+    .saturate(0.18)
+    .hpf(250hz)
+    .eq(
+        low_freq: 350hz,
+        low: -2.6db,
+        peak1_freq: 980hz,
+        peak1_gain: -1.8db,
+        peak1_q: 0.95,
+        peak2_freq: 3.8khz,
+        peak2_gain: 2.8db,
+        peak2_q: 0.85,
+        high_freq: 7.4khz,
+        high: 3.4db,
+    )
+    .compress(
+        thresh: -20db,
+        ratio: 2,
+        attack: 6ms,
+        release: 50ms,
+        makeup: 1.8db,
+    )
+    .chorus(#dimension, mix: 0.18)
+    .reverb(
+        #plate,
+        decay: 1.05s,
+        pre_delay: 10ms,
+        damp: 0.28,
+        er_level: 0.26,
+        width: 0.88,
+        mix: 0.18,
+    )
+    .lpf(16.5khz)
+    .amp(pan: -0.38, gain: 2.4db)
+
+popcorn_duet = PolySynth(
+    voices: 6,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.38,
+    timbre: 0.44,
+    unison: 0.18,
+    osc_detune: 0.014,
+    pitch_drift: 0.024,
+    slop: 0.22,
+    spread: 0.26,
+    filter_type: #ladder24,
+    cutoff: 2.3khz,
+    res: 0.56,
+    filter_env_amount: 26,
+    filter_attack: 2.5ms,
+    filter_decay: 90ms,
+    filter_sustain: 0.22,
+    filter_release: 42ms,
+    filter_decay_curve: -0.52,
+    filter_keytrack: 0.75,
+    pitch_env_amount: 0.45,
+    pitch_attack: 0.8ms,
+    pitch_decay: 9ms,
+    pitch_sustain: 0,
+    pitch_release: 8ms,
+    attack: 3.5ms,
+    decay: 152ms,
+    sustain: 0.18,
+    release: 42ms,
+    drive: 0.2,
+    vel_to_amp: 0.84,
+    vel_to_filter_env: 0.24,
+    keyboard_pan: 0,
+    gain: 0.92,
+)
+    .hpf(210hz)
+    .eq(
+        low_freq: 340hz,
+        low: -2db,
+        peak1_freq: 960hz,
+        peak1_gain: -2db,
+        peak1_q: 0.95,
+        peak2_freq: 3.8khz,
+        peak2_gain: 2.8db,
+        peak2_q: 0.85,
+        high_freq: 7.4khz,
+        high: 3.4db,
+    )
+    .compress(
+        thresh: -19db,
+        ratio: 2,
+        attack: 6ms,
+        release: 50ms,
+        makeup: 1.4db,
+    )
+    .chorus(#dimension, mix: 0.18)
+    .reverb(
+        #plate,
+        decay: 1.05s,
+        pre_delay: 10ms,
+        damp: 0.28,
+        er_level: 0.26,
+        width: 0.88,
+        mix: 0.18,
+    )
+    .lpf(16.5khz)
+    .amp(pan: -0.38, gain: 3.8db)
+
+low_pluck = StaccatoLadderPluck(
+    voices: 4,
+    cutoff: 1.85khz,
+    res: 0.56,
+    filter_env_amount: 29,
+    filter_attack: 3ms,
+    filter_decay: 92ms,
+    filter_sustain: 0.18,
+    pitch_attack: 1.5ms,
+    attack: 4ms,
+    decay: 158ms,
+    sustain: 0.18,
+    gain: 1.88,
+)
+    .saturate(0.18)
+    .hpf(195hz)
+    .eq(
+        low_freq: 330hz,
+        low: -2.6db,
+        peak1_freq: 960hz,
+        peak1_gain: -1.2db,
+        peak1_q: 0.9,
+        peak2_freq: 3.4khz,
+        peak2_gain: 2.8db,
+        peak2_q: 0.85,
+        high_freq: 7khz,
+        high: 3.4db,
+    )
+    .compress(
+        thresh: -20db,
+        ratio: 2.2,
+        attack: 6ms,
+        release: 50ms,
+        makeup: 1.8db,
+    )
+    .chorus(#dimension, mix: 0.22)
+    .reverb(
+        #plate,
+        decay: 1.15s,
+        pre_delay: 12ms,
+        damp: 0.28,
+        er_level: 0.26,
+        width: 0.92,
+        mix: 0.22,
+    )
+    .lpf(16khz)
+    .amp(pan: -0.32, gain: 2.8db)
+
+low_counter_comp = StaccatoLadderPluck(
+    voices: 4,
+    cutoff: 1.8khz,
+    res: 0.56,
+    filter_env_amount: 29,
+    filter_attack: 3ms,
+    filter_decay: 88ms,
+    filter_sustain: 0.16,
+    pitch_attack: 1.5ms,
+    attack: 4ms,
+    decay: 152ms,
+    sustain: 0.16,
+    gain: 1.76,
+)
+    .saturate(0.18)
+    .hpf(205hz)
+    .eq(
+        low_freq: 330hz,
+        low: -2.8db,
+        peak1_freq: 960hz,
+        peak1_gain: -1.2db,
+        peak1_q: 0.9,
+        peak2_freq: 3.4khz,
+        peak2_gain: 2.6db,
+        peak2_q: 0.85,
+        high_freq: 7khz,
+        high: 3.2db,
+    )
+    .compress(
+        thresh: -20db,
+        ratio: 2.2,
+        attack: 6ms,
+        release: 50ms,
+        makeup: 1.6db,
+    )
+    .chorus(#dimension, mix: 0.18)
+    .reverb(
+        #plate,
+        decay: 1.05s,
+        pre_delay: 10ms,
+        damp: 0.28,
+        er_level: 0.26,
+        width: 0.88,
+        mix: 0.18,
+    )
+    .lpf(16khz)
+    .amp(pan: -0.34, gain: 1.8db)
+
+singing_lead = PolySynth(
+    voices: 1,
+    mode: #legato,
+    glide: 92ms,
+    waveform: #saw,
+    waveform_secondary: #horns,
+    osc_mix: 0.36,
+    timbre: 0.52,
+    unison: 0.34,
+    osc_detune: 0.042,
+    pitch_drift: 0.018,
+    slop: 0.22,
+    spread: 0.38,
+    filter_type: #ladder24,
+    cutoff: 3.8khz,
+    res: 0.24,
+    filter_env_amount: 14,
+    filter_attack: 18ms,
+    filter_decay: 240ms,
+    filter_sustain: 0.78,
+    filter_release: 130ms,
+    filter_keytrack: 0.52,
+    attack: 16ms,
+    decay: 230ms,
+    sustain: 0.84,
+    release: 130ms,
+    vibrato_rate: 5.2,
+    vibrato_depth: 0.036,
+    vibrato_delay: 180ms,
+    drive: 0.24,
+    keyboard_pan: 0,
+    gain: 0.88,
+    vel_to_amp: 0.88,
+    vel_to_cutoff: 4,
+)
+    .hpf(240hz)
+    .eq(
+        low_freq: 380hz,
+        low: -2.2db,
+        peak1_freq: 1.5khz,
+        peak1_gain: 1.6db,
+        peak1_q: 0.9,
+        peak2_freq: 4.4khz,
+        peak2_gain: 1.4db,
+        peak2_q: 0.9,
+        high_freq: 7.4khz,
+        high: 2.4db,
+    )
+    .compress(
+        thresh: -17db,
+        ratio: 2.2,
+        attack: 6ms,
+        release: 65ms,
+        makeup: 1.2db,
+    )
+    .chorus(#dimension, mix: 0.18)
+    .reverb(
+        #plate,
+        decay: 1.3s,
+        pre_delay: 12ms,
+        damp: 0.32,
+        er_level: 0.26,
+        width: 0.88,
+        mix: 0.22,
+    )
+    .lpf(16khz)
+    .amp(pan: 0.32, gain: 0.8db)
+
+horn_coda = PolySynth(
+    voices: 6,
+    waveform: #horns,
+    waveform_secondary: #saw,
+    osc_mix: 0.42,
+    timbre: 0.56,
+    unison: 0.38,
+    osc_detune: 0.046,
+    pitch_drift: 0.02,
+    slop: 0.22,
+    spread: 0.46,
+    filter_type: #ladder24,
+    cutoff: 3.4khz,
+    res: 0.26,
+    drive: 1.42,
+    filter_env_amount: 20,
+    filter_attack: 6ms,
+    filter_decay: 145ms,
+    filter_sustain: 0.42,
+    filter_release: 70ms,
+    filter_decay_curve: -0.45,
+    attack: 6ms,
+    decay: 180ms,
+    sustain: 0.48,
+    release: 75ms,
+    keyboard_pan: 0,
+    gain: 1.15,
+    vel_to_amp: 0.85,
+    vel_to_cutoff: 4,
+)
+    .hpf(225hz)
+    .eq(
+        low_freq: 350hz,
+        low: -2db,
+        peak1_freq: 1.5khz,
+        peak1_gain: 2.2db,
+        peak1_q: 0.95,
+        high_freq: 7khz,
+        high: 2.4db,
+    )
+    .compress(
+        thresh: -17db,
+        ratio: 2.2,
+        attack: 6ms,
+        release: 58ms,
+        makeup: 1.6db,
+    )
+    .chorus(#ensemble, warmth: 0.38, mix: 0.24)
+    .reverb(
+        #plate,
+        decay: 1.2s,
+        pre_delay: 10ms,
+        damp: 0.32,
+        er_level: 0.26,
+        width: 0.92,
+        mix: 0.24,
+    )
+    .lpf(15.5khz)
+    .amp(pan: 0.28, gain: 5.2db)
+
+chord_stabs = PolySynth(
+    voices: 8,
+    waveform: #triangle,
+    waveform_secondary: #saw,
+    osc_mix: 0.46,
+    timbre: 0.44,
+    unison: 0.36,
+    osc_detune: 0.04,
+    pitch_drift: 0.02,
+    slop: 0.22,
+    spread: 0.48,
+    filter_type: #ladder24,
+    cutoff: 3.8khz,
+    res: 0.24,
+    filter_env_amount: 22,
+    filter_attack: 4.5ms,
+    filter_decay: 135ms,
+    filter_sustain: 0.32,
+    filter_release: 62ms,
+    filter_decay_curve: -0.48,
+    attack: 4.5ms,
+    decay: 185ms,
+    sustain: 0.38,
+    release: 65ms,
+    drive: 0.24,
+    keyboard_pan: 0.18,
+    gain: 0.96,
+    vel_to_amp: 0.82,
+    vel_to_cutoff: 4,
+    vel_to_filter_env: 0.24,
+)
+    .chorus(#ensemble, warmth: 0.38, mix: 0.24)
+    .hpf(275hz)
+    .eq(
+        low_freq: 380hz,
+        low: -2.8db,
+        peak1_freq: 2.4khz,
+        peak1_gain: 2db,
+        peak1_q: 0.85,
+        peak2_freq: 4.8khz,
+        peak2_gain: 2.4db,
+        peak2_q: 0.85,
+        high_freq: 7.4khz,
+        high: 3.2db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 2.2,
+        attack: 6ms,
+        release: 55ms,
+        makeup: 1.2db,
+    )
+    .reverb(
+        #plate,
+        decay: 1.15s,
+        pre_delay: 10ms,
+        damp: 0.32,
+        er_level: 0.26,
+        width: 0.92,
+        mix: 0.22,
+    )
+    .lpf(16.2khz)
+    .amp(pan: 0.18, gain: 1.2db)
+
+ensemble_pad = PolySynth(
+    voices: 8,
+    waveform: #strings,
+    waveform_secondary: #saw,
+    osc_mix: 0.38,
+    timbre: 0.48,
+    unison: 0.42,
+    osc_detune: 0.05,
+    pitch_drift: 0.02,
+    slop: 0.22,
+    spread: 0.48,
+    filter_type: #ladder24,
+    cutoff: 5.4khz,
+    res: 0.12,
+    filter_env_amount: 12,
+    filter_attack: 65ms,
+    filter_decay: 360ms,
+    filter_sustain: 0.84,
+    filter_release: 220ms,
+    attack: 58ms,
+    decay: 320ms,
+    sustain: 0.88,
+    release: 220ms,
+    drive: 0.2,
+    keyboard_pan: 0.16,
+    gain: 0.8,
+    vel_to_amp: 0.82,
+    vel_to_cutoff: 4,
+    vel_to_filter_env: 0.25,
+)
+    .chorus(#ensemble, warmth: 0.42, mix: 0.26)
+    .reverb(
+        #plate,
+        decay: 1.5s,
+        pre_delay: 16ms,
+        damp: 0.3,
+        er_level: 0.24,
+        width: 0.92,
+        mix: 0.26,
+    )
+    .hpf(280hz)
+    .eq(
+        low_freq: 380hz,
+        low: -2.6db,
+        peak1_freq: 520hz,
+        peak1_gain: -1.8db,
+        peak1_q: 1,
+        peak2_freq: 4.2khz,
+        peak2_gain: 2.4db,
+        peak2_q: 0.85,
+        high_freq: 7.6khz,
+        high: 3.4db,
+    )
+    .lpf(16.5khz)
+    .amp(pan: -0.22, gain: 3.4db)
+
+drum_bus = Bus(
+    hat_c,
+    hat_o,
+    crash,
+    snare,
+    tom_hi,
+    tom_lo,
+)
+    .hpf(85hz)
+    .eq(
+        low_freq: 185hz,
+        low: 0.8db,
+        peak1_freq: 350hz,
+        peak1_gain: -2db,
+        peak1_q: 1.05,
+        peak2_freq: 4.8khz,
+        peak2_gain: 1.6db,
+        peak2_q: 0.9,
+        high_freq: 8.2khz,
+        high: 2.2db,
+    )
+    .compress(
+        thresh: -17.5db,
+        ratio: 2,
+        attack: 6ms,
+        release: 55ms,
+        makeup: 0.6db,
+    )
+    .reverb(
+        #plate,
+        decay: 0.85s,
+        pre_delay: 10ms,
+        damp: 0.32,
+        er_level: 0.28,
+        width: 0.9,
+        mix: 0.16,
+    )
+    .lpf(16.8khz)
+    .amp(gain: 1.2db)
+
+mix_bus = Bus(
+    kick,
+    ladder_bass,
+    drum_bus,
+    intro_pop,
+    popcorn_pluck,
+    bridge_arp_comp,
+    popcorn_duet,
+    low_pluck,
+    low_counter_comp,
+    chord_stabs,
+    ensemble_pad,
+    singing_lead,
+    horn_coda,
+)
+    .mono_maker(crossover: 120hz, mono_amount: 1)
+    .stereo_imager(width: 1.38, haas_ms: 0ms, freq_width: 0.34)
+    .eq(
+        low_freq: 115hz,
+        low: 0db,
+        peak1_freq: 340hz,
+        peak1_gain: -2.4db,
+        peak1_q: 0.9,
+        peak2_freq: 3.8khz,
+        peak2_gain: 2.4db,
+        peak2_q: 0.85,
+        high_freq: 8.4khz,
+        high: 2.8db,
+    )
+    .lpf(17.2khz)
+
+out = MasterBus(preset: #transparent, limiter_ceiling: -1.6db, maximizer_ceiling: -1.6db)
+
+mix {
+    mix_bus  1.4db
+}
+
+// ── Arrangement (85 Bars — Complete 1972 Synth-Pop Studio Form) ─────────────
+#intro 6bars {
+    mix_bus.gain 0.56 -> 0.68 over 6bars
+    drum_bus.gain 0.66 -> 0.74 over 6bars
+    kick         (([_] * 32 + [_ _ _ x  _ _ o _  x _ _ _  _ _ o _] + k_intro * 2 + k_fill).vel(0.68))
+    snare        (([_] * 32 + s_intro * 3 + s_turn).vel(0.68))
+    snare.humanize(timing: 4.5ms, vel: 0.08)
+    tom_hi       ([_] * 80 + th_turn)
+    tom_hi.humanize(timing: 5ms, vel: 0.09)
+    tom_lo       ([_] * 80 + tl_turn)
+    tom_lo.humanize(timing: 5ms, vel: 0.09)
+    hat_c        ((hc_cnt1 + hc_cnt2 + hc_chug * 4).vel(0.68 -> 0.84))
+    hat_c.humanize(timing: 3.5ms, vel: 0.07)
+    ladder_bass  (bass_intro_6.gate(0.76))
+    ladder_bass.humanize(timing: 3ms, vel: 0.06)
+    intro_pop    ((intro_pings.gate(0.58)) / 8)
+    intro_pop.humanize(timing: 3ms, vel: 0.06)
+    ensemble_pad ((pad_intro_6.strum(16ms)).gate(0.92).vel(0.58 -> 0.74))
+    ensemble_pad.humanize(timing: 7ms, vel: 0.06)
+    chord_stabs  ((stabs_intro.gate(0.48)) / 8)
+    chord_stabs.humanize(timing: 4ms, vel: 0.07)
+}
+
+#theme_a1 8bars {
+    mix_bus.gain 0.72 -> 0.78 over 8bars
+    drum_bus.gain 0.76 -> 0.8 over 8bars
+    popcorn_pluck.cutoff 2.2khz -> 2.5khz over 8bars
+    kick          ((k_groove * 3 + k_fill) * 2).vel(0.84)
+    snare         ((s_main * 3 + s_mid + s_main * 3 + s_turn).vel(0.84))
+    snare.humanize(timing: 4.5ms, vel: 0.08)
+    tom_hi        ([_] * 48 + th_mid + [_] * 48 + th_turn)
+    tom_hi.humanize(timing: 5ms, vel: 0.09)
+    tom_lo        ([_] * 48 + tl_mid + [_] * 48 + tl_turn)
+    tom_lo.humanize(timing: 5ms, vel: 0.09)
+    hat_c         ((hc_a1 * 8).vel(0.84))
+    hat_c.humanize(timing: 3.5ms, vel: 0.07)
+    ladder_bass   (bass_a1_8.gate(0.74))
+    ladder_bass.humanize(timing: 3ms, vel: 0.06)
+    popcorn_pluck ((lead_a1_8.gate(0.52)) / 8)
+    popcorn_pluck.humanize(timing: 3ms, vel: 0.06)
+    popcorn_duet  ((lead_lo_a1.gate(0.52)) / 8)
+    popcorn_duet.humanize(timing: 3.5ms, vel: 0.06)
+    chord_stabs   ((stabs_a.gate(0.48)) / 8)
+    chord_stabs.humanize(timing: 4ms, vel: 0.07)
+}
+
+#theme_b1 8bars {
+    mix_bus.gain 0.7 -> 0.74 over 8bars
+    drum_bus.gain 0.76 -> 0.8 over 8bars
+    singing_lead.cutoff 3.5khz -> 4.1khz over 8bars
+    kick            ((k_groove * 3 + k_fill) * 2).vel(0.86)
+    snare           ((s_main * 3 + s_mid + s_main * 3 + s_turn).vel(0.86))
+    snare.humanize(timing: 4.5ms, vel: 0.08)
+    crash           (cr_hit + [_] * 112)
+    tom_hi          ([_] * 48 + th_mid + [_] * 48 + th_turn)
+    tom_hi.humanize(timing: 5ms, vel: 0.09)
+    tom_lo          ([_] * 48 + tl_mid + [_] * 48 + tl_turn)
+    tom_lo.humanize(timing: 5ms, vel: 0.09)
+    hat_c           ((hc_a1 * 8).vel(0.86))
+    hat_c.humanize(timing: 3.5ms, vel: 0.07)
+    ladder_bass     (bass_theme_b.gate(0.74))
+    ladder_bass.humanize(timing: 3ms, vel: 0.06)
+    popcorn_pluck   ((lead_b1_sup.gate(0.5)) / 8)
+    popcorn_pluck.humanize(timing: 3ms, vel: 0.06)
+    bridge_arp_comp ((duet_b2.gate(0.5)) / 8)
+    bridge_arp_comp.humanize(timing: 3.5ms, vel: 0.06)
+    singing_lead    (theme_b1_sng.gate(1.02))
+    singing_lead.humanize(timing: 6ms, vel: 0.08)
+    chord_stabs     ((stabs_b.gate(0.48)) / 8)
+    chord_stabs.humanize(timing: 4ms, vel: 0.07)
+}
+
+#theme_a2 8bars {
+    mix_bus.gain 0.88 -> 0.92 over 8bars
+    drum_bus.gain 0.82 -> 0.86 over 8bars
+    popcorn_pluck.cutoff 2.3khz -> 2.6khz over 8bars
+    kick             ((k_funky * 3 + k_fill) * 2)
+    snare            (s_drive * 3 + s_mid + s_drive * 3 + s_turn)
+    snare.humanize(timing: 4.5ms, vel: 0.08)
+    tom_hi           ([_] * 48 + th_mid + [_] * 48 + th_turn)
+    tom_hi.humanize(timing: 5ms, vel: 0.09)
+    tom_lo           ([_] * 48 + tl_mid + [_] * 48 + tl_turn)
+    tom_lo.humanize(timing: 5ms, vel: 0.09)
+    hat_c            (hc_drive * 8)
+    hat_c.humanize(timing: 3.5ms, vel: 0.07)
+    ladder_bass      (bass_theme_a.gate(0.74))
+    ladder_bass.humanize(timing: 3ms, vel: 0.06)
+    popcorn_pluck    ((lead_theme_a.gate(0.52)) / 8)
+    popcorn_pluck.humanize(timing: 3ms, vel: 0.06)
+    popcorn_duet     ((duet_a2.gate(0.52)) / 8)
+    popcorn_duet.humanize(timing: 3.5ms, vel: 0.06)
+    low_counter_comp (((cnt_a_4bar * 2).gate(0.52)) / 8)
+    low_counter_comp.humanize(timing: 3.5ms, vel: 0.06)
+    chord_stabs      ((stabs_a.gate(0.5)) / 8)
+    chord_stabs.humanize(timing: 4ms, vel: 0.07)
+}
+
+#theme_b2 8bars {
+    mix_bus.gain 0.94 -> 0.98 over 8bars
+    drum_bus.gain 0.84 -> 0.88 over 8bars
+    singing_lead.cutoff 3.6khz -> 4.3khz over 8bars
+    kick            ((k_funky * 3 + k_fill) * 2)
+    snare           (s_drive * 3 + s_mid + s_drive * 3 + s_turn)
+    snare.humanize(timing: 4.5ms, vel: 0.08)
+    crash           (cr_hit + [_] * 112)
+    tom_hi          ([_] * 48 + th_mid + [_] * 48 + th_turn)
+    tom_hi.humanize(timing: 5ms, vel: 0.09)
+    tom_lo          ([_] * 48 + tl_mid + [_] * 48 + tl_turn)
+    tom_lo.humanize(timing: 5ms, vel: 0.09)
+    hat_c           (hc_drive * 8)
+    hat_c.humanize(timing: 3.5ms, vel: 0.07)
+    hat_o           (([_] * 16 + ho_lift) * 4)
+    ladder_bass     (bass_theme_b.gate(0.74))
+    ladder_bass.humanize(timing: 3ms, vel: 0.06)
+    popcorn_pluck   ((lead_theme_b.gate(0.52)) / 8)
+    popcorn_pluck.humanize(timing: 3ms, vel: 0.06)
+    bridge_arp_comp ((duet_b2.gate(0.52)) / 8)
+    bridge_arp_comp.humanize(timing: 3.5ms, vel: 0.06)
+    singing_lead    (theme_b1_sng.gate(1.02))
+    singing_lead.humanize(timing: 6ms, vel: 0.08)
+    ensemble_pad    (((pad_b2_4 * 2).strum(14ms)).gate(0.92))
+    ensemble_pad.humanize(timing: 7ms, vel: 0.06)
+    chord_stabs     ((stabs_b.gate(0.5)) / 8)
+    chord_stabs.humanize(timing: 4ms, vel: 0.07)
+}
+
+#bridge 16bars {
+    mix_bus.gain 0.62 -> 0.7 over 16bars
+    drum_bus.gain 0.76 -> 0.82 over 16bars
+    singing_lead.cutoff 3.4khz -> 4.3khz over 16bars
+    kick            (((k_funky * 3 + k_fill) * 4).vel(0.78))
+    snare           ((s_drive * 3 + s_mid + s_drive * 3 + s_turn) * 2)
+    snare.humanize(timing: 4.5ms, vel: 0.08)
+    crash           (cr_hit + [_] * 112 + cr_hit + [_] * 112)
+    tom_hi          (([_] * 48 + th_mid + [_] * 48 + th_turn) * 2)
+    tom_hi.humanize(timing: 5ms, vel: 0.09)
+    tom_lo          (([_] * 48 + tl_mid + [_] * 48 + tl_turn) * 2)
+    tom_lo.humanize(timing: 5ms, vel: 0.09)
+    hat_c           (hc_drive * 16)
+    hat_c.humanize(timing: 3.5ms, vel: 0.07)
+    hat_o           (([_] * 16 + ho_lift) * 8)
+    ladder_bass     ((bass_theme_a + bass_theme_b).gate(0.74))
+    ladder_bass.humanize(timing: 3ms, vel: 0.06)
+    popcorn_pluck   ((([_] * 64 + plk_br_hi * 2).gate(0.5)) / 8)
+    popcorn_pluck.humanize(timing: 3ms, vel: 0.06)
+    bridge_arp_comp (((plk_br_bm * 2 + plk_br_lo * 2).gate(0.5)) / 8)
+    bridge_arp_comp.humanize(timing: 3.5ms, vel: 0.06)
+    singing_lead    (sing_br_all.gate(1.02))
+    singing_lead.humanize(timing: 6ms, vel: 0.08)
+    ensemble_pad    ((pad_bridge.strum(14ms)).gate(0.92))
+    ensemble_pad.humanize(timing: 7ms, vel: 0.06)
+    chord_stabs     (((stabs_a + stabs_b).gate(0.5)) / 8)
+    chord_stabs.humanize(timing: 4ms, vel: 0.07)
+}
+
+#theme_a3 8bars < #theme_a2 {
+    mix_bus.gain 0.96 -> 1 over 8bars
+    drum_bus.gain 0.84 -> 0.88 over 8bars
+    popcorn_pluck.cutoff 2.4khz -> 2.75khz over 8bars
+    crash            (cr_hit + [_] * 112)
+    tom_hi           ((([_] * 48 + th_mid + [_] * 48 + th_turn).vel(0.84)))
+    tom_hi.humanize(timing: 5ms, vel: 0.09)
+    hat_o            (([_] * 16 + ho_lift) * 4)
+    ladder_bass      (bass_theme_a3.gate(0.74))
+    ladder_bass.humanize(timing: 3ms, vel: 0.06)
+    popcorn_pluck    ((lead_a3_rep.gate(0.52)) / 8)
+    popcorn_pluck.humanize(timing: 3ms, vel: 0.06)
+    popcorn_duet     ((duet_a3.gate(0.52)) / 8)
+    popcorn_duet.humanize(timing: 3.5ms, vel: 0.06)
+    low_counter_comp ((counter_a3.gate(0.52)) / 8)
+    low_counter_comp.humanize(timing: 3.5ms, vel: 0.06)
+    ensemble_pad     (((pad_a3_4 * 2).strum(14ms)).gate(0.92).vel(0.84))
+    ensemble_pad.humanize(timing: 7ms, vel: 0.06)
+    chord_stabs      ((stabs_a.gate(0.52)) / 8)
+    chord_stabs.humanize(timing: 4ms, vel: 0.07)
+}
+
+#theme_b3 8bars < #theme_b2 {
+    mix_bus.gain 1 -> 1.05 over 8bars
+    drum_bus.gain 0.86 -> 0.9 over 8bars
+    singing_lead.cutoff 3.8khz -> 4.5khz over 8bars
+    hat_o           (([_] * 16 + ho_lift) * 4)
+    ladder_bass     (bass_theme_b3.gate(0.74))
+    ladder_bass.humanize(timing: 3ms, vel: 0.06)
+    popcorn_pluck   ((lead_b3_rep.gate(0.54)) / 8)
+    popcorn_pluck.humanize(timing: 3ms, vel: 0.06)
+    bridge_arp_comp ((duet_b3.gate(0.54)) / 8)
+    bridge_arp_comp.humanize(timing: 3.5ms, vel: 0.06)
+    singing_lead    (theme_b3_sng.gate(1.02))
+    singing_lead.humanize(timing: 6ms, vel: 0.08)
+    ensemble_pad    (((pad_b2_4 * 2).strum(14ms)).gate(0.92))
+    ensemble_pad.humanize(timing: 7ms, vel: 0.06)
+    chord_stabs     ((stabs_b.gate(0.52)) / 8)
+    chord_stabs.humanize(timing: 4ms, vel: 0.07)
+}
+
+#finale 8bars {
+    mix_bus.gain 0.9 -> 0.94 over 8bars
+    drum_bus.gain 0.82 -> 0.86 over 8bars
+    kick         ((k_funky * 3 + k_fill) * 2)
+    snare        (s_drive * 3 + s_mid + s_drive * 3 + s_turn)
+    snare.humanize(timing: 4.5ms, vel: 0.08)
+    tom_hi       ([_] * 48 + th_mid + [_] * 48 + th_turn)
+    tom_hi.humanize(timing: 5ms, vel: 0.09)
+    tom_lo       ([_] * 48 + tl_mid + [_] * 48 + tl_turn)
+    tom_lo.humanize(timing: 5ms, vel: 0.09)
+    hat_c        (hc_drive * 8)
+    hat_c.humanize(timing: 3.5ms, vel: 0.07)
+    hat_o        (([_] * 16 + ho_lift) * 4)
+    ladder_bass  (bass_finale_8.gate(0.74))
+    ladder_bass.humanize(timing: 3ms, vel: 0.06)
+    low_pluck    ((finale_low_8.gate(0.52)) / 8)
+    low_pluck.humanize(timing: 3.5ms, vel: 0.06)
+    ensemble_pad (((pad_a3_4 * 2).strum(14ms)).gate(0.92).vel(0.84))
+    ensemble_pad.humanize(timing: 7ms, vel: 0.06)
+    chord_stabs  ((stabs_fin.gate(0.5)) / 8)
+    chord_stabs.humanize(timing: 4ms, vel: 0.07)
+}
+
+#coda 7bars {
+    mix_bus.gain 0.82 -> 0.24 over 5bars -> 0 over 2bars
+    drum_bus.gain 0.7 -> 0.24 over 7bars
+    horn_coda.cutoff 3.2khz -> 1.8khz over 7bars
+    kick        ((k_funky * 4 + k_fill + [x _ _ _  _ _ o _  x _ _ _  _ _ o _] + [_ _ o _  X _ _ _  _ _ _ _  _ _ _ _]).vel(0.8))
+    snare       (s_drive * 4 + s_turn + [_ _ _ _  x _ _ _  _ _ _ _  o _ _ _] + [_ _ _ _  X _ _ _  _ _ _ _  _ _ _ _])
+    snare.humanize(timing: 4.5ms, vel: 0.08)
+    tom_hi      ([_] * 64 + th_turn + [_] * 32)
+    tom_hi.humanize(timing: 5ms, vel: 0.09)
+    tom_lo      ([_] * 64 + tl_turn + [_] * 32)
+    tom_lo.humanize(timing: 5ms, vel: 0.09)
+    hat_c       (hc_drive * 4 + hc_coda * 2 + [o _ x _  x _ _ _  _ _ _ _  _ _ _ _])
+    hat_c.humanize(timing: 3.5ms, vel: 0.07)
+    ladder_bass (bass_coda_7.gate(0.74))
+    ladder_bass.humanize(timing: 3ms, vel: 0.06)
+    horn_coda   ((coda_horn.strum(8ms).gate(0.5)) / 8)
+    horn_coda.humanize(timing: 4.5ms, vel: 0.07)
+    chord_stabs ((stabs_coda.gate(0.48)) / 8)
+    chord_stabs.humanize(timing: 4ms, vel: 0.07)
+}
+
+song {
+    #intro
+    #theme_a1
+    #theme_b1
+    #theme_a2
+    #theme_b2
+    #bridge
+    #theme_a3
+    #theme_b3
+    #finale
+    #coda
+}

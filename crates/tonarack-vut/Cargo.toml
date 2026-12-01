@@ -1,0 +1,46 @@
+[package]
+name = "tonarack-vut"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+repository.workspace = true
+description = "TonaRack UI widgets and inspectors built on the vut toolkit."
+# Depends on the unpublishable tona crate (git dependencies and vendored workspace patches).
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+bevy = { version = "0.20.1", default-features = false }
+vut = { version = "0.2.0", path = "../vut" }
+vut-audio = { version = "0.2.0", path = "../vut-audio" }
+bevy_picking = "0.20.1"
+
+tonarack-common = { version = "0.1.0", path = "../tonarack-common" }
+uuid = "1.29"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+audio_engine = { package = "tonband", version = "0.1.0", path = "../tonband" }
+tonarack = { version = "0.1.0", path = "../tonarack" }
+rfd = "0.18.0"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+audio_engine = { package = "tonband", version = "0.1.0", path = "../tonband", default-features = false, features = [
+  "bevy",
+] }
+tonarack = { version = "0.1.0", path = "../tonarack", default-features = false }
+
+[dev-dependencies]
+vut = { version = "0.2.0", path = "../vut", features = ["test-harness"] }
+vut-audio = { version = "0.2.0", path = "../vut-audio", features = [
+  "test-harness",
+] }
+bevy_picking = "0.20.1"
+bevy_camera = "0.20.1"
+criterion = "0.8"
+
+[[bench]]
+name = "ui_render_bench"
+harness = false

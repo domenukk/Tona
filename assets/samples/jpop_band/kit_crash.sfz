@@ -1,0 +1,9 @@
+// Acoustic Crash Cymbal (Virtuosity Drums, 2 vel x 3 RR)
+// License: CC0-1.0 Public Domain
+
+<region> sample=drums/crash_v2_rr1.flac lovel=1 hivel=88 seq_length=3 seq_position=1 lokey=0 hikey=127 pitch_keycenter=60 ampeg_attack=0.001 ampeg_release=4.0
+<region> sample=drums/crash_v2_rr2.flac lovel=1 hivel=88 seq_length=3 seq_position=2 lokey=0 hikey=127 pitch_keycenter=60 ampeg_attack=0.001 ampeg_release=4.0
+<region> sample=drums/crash_v2_rr3.flac lovel=1 hivel=88 seq_length=3 seq_position=3 lokey=0 hikey=127 pitch_keycenter=60 ampeg_attack=0.001 ampeg_release=4.0
+<region> sample=drums/crash_v3_rr1.flac lovel=89 hivel=127 seq_length=3 seq_position=1 lokey=0 hikey=127 pitch_keycenter=60 ampeg_attack=0.001 ampeg_release=4.0
+<region> sample=drums/crash_v3_rr2.flac lovel=89 hivel=127 seq_length=3 seq_position=2 lokey=0 hikey=127 pitch_keycenter=60 ampeg_attack=0.001 ampeg_release=4.0
+<region> sample=drums/crash_v3_rr3.flac lovel=89 hivel=127 seq_length=3 seq_position=3 lokey=0 hikey=127 pitch_keycenter=60 ampeg_attack=0.001 ampeg_release=4.0

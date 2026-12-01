@@ -1,0 +1,378 @@
+// Resonance — nostalgic chillwave & analog synthwave anthem, 87.5 BPM, D minor
+
+use "stdlib/instruments/pads.tona"
+
+bpm: 87.5
+root: D2
+scale: #minor
+groove: #outrun
+
+harmony [Bbmaj7:1bar  C69:1bar  Dm9:1bar  Am9:1bar] * 16
+
+kick_four   = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+kick_half   = [X _ _ _  _ _ _ _  x _ _ _  _ _ _ _]
+snare_two   = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+snare_fill  = [_ _ _ _  X _ _ o  _ _ x _  X x X _]
+clap_two    = [_ _ _ _  x _ _ _  _ _ _ _  x _ _ o]
+hat_eight   = [x _ x _  x _ x _  x _ x _  x _ x _]
+hat_sixteen = [_ o _ o  _ o _ o  _ o _ o  _ o _ x]
+hat_off     = [_ _ X _  _ _ x _  _ _ X _  _ _ x _]
+
+pad_chords = [ Bbmaj7@0.86:1bar
+             | C69@0.84:1bar
+             | Dm9@0.88:1bar
+             | Am9@0.84:1bar    ]
+
+sub_line = [ Bb1@0.94 ~ ~ _  _ _ Bb1@0.82 _  Bb1@0.9 ~ ~ ~        ~ _ F1@0.8 _
+           | C1@0.94  ~ ~ _  _ _ C1@0.82  _  C1@0.9  ~ ~ ~        ~ _ G1@0.8 _
+           | D1@0.94  ~ ~ _  _ _ D1@0.82  _  D1@0.9  ~ ~ ~        ~ _ A1@0.8 _
+           | A1@0.94  ~ ~ _  _ _ A1@0.82  _  A1@0.9  ~ ~ G1@0.84  ~ _ E1@0.8 _ ]
+
+bass_pluck_line = [ Bb1@0.92 _ Bb2@0.8 _  F2@0.84 _ Bb2@0.82 _  Bb1@0.9 _ Bb2@0.78 _  D2@0.84 _ F2@0.86 _
+                  | C2@0.92  _ C3@0.8  _  G2@0.84 _ C3@0.82  _  C2@0.9  _ C3@0.78  _  E2@0.84 _ G2@0.86 _
+                  | D2@0.92  _ D3@0.8  _  A2@0.84 _ D3@0.82  _  D2@0.9  _ D3@0.78  _  F2@0.84 _ A2@0.86 _
+                  | A1@0.92  _ A2@0.8  _  E2@0.84 _ A2@0.82  _  A1@0.9  _ A2@0.8   _  G2@0.86 _ E2@0.84 _ ]
+
+arp_shimmer = [ Bb3@0.74 D4@0.68 F4@0.76 A4@0.7  C5@0.78 A4@0.68 F4@0.72 D4@0.66
+              | C4@0.74  E4@0.68 G4@0.76 B4@0.7  D5@0.78 B4@0.68 G4@0.72 E4@0.66
+              | D4@0.74  F4@0.68 A4@0.76 C5@0.7  E5@0.78 C5@0.68 A4@0.72 F4@0.66
+              | A3@0.74  C4@0.68 E4@0.76 G4@0.7  C5@0.78 G4@0.68 E4@0.72 C4@0.66 ]/8
+
+lead_phrase_a = [ _:2 A4@0.88:2 C5@0.9:2 D5@0.92 F5@0.96  ~ E5@0.88 D5@0.86 C5@0.9  ~ ~ ~ _
+                | _:2 G4@0.86:2 C5@0.9:2 E5@0.92 G5@0.96  ~ F5@0.9 E5@0.88 D5@0.92  ~ ~ ~ _
+                | _:2 A4@0.88:2 D5@0.92:2 F5@0.96:2  ~ E5@0.88 D5@0.86 A4@0.9  ~ ~ G4@0.82 _
+                | A4@0.9:2 C5@0.92:2 E5@0.95:4  D5@0.88:2 C5@0.86:2 A4@0.9:4 ]
+
+lead_phrase_b = [ _:2 D5@0.9:2 F5@0.92:2 A5@0.98:2  ~ G5@0.9 F5@0.88 D5@0.92  ~ ~ C5@0.84 _
+                | E5@0.94:2 G5@0.96:4 E5@0.9:2  D5@0.88:2 C5@0.86:2 D5@0.92:4
+                | _:2 A4@0.88:2 D5@0.92:2 F5@0.96:2  ~ E5@0.9 D5@0.88 C5@0.86  A4@0.92 ~ ~ _
+                | G4@0.86:2 A4@0.88:2 C5@0.92:2 E5@0.96:4  D5@0.92:4 _:2 ]
+
+kick = Drum(
+    #kick,
+    punch: 0.94,
+    snap: 0.36,
+    tone: 0.34,
+    decay: 295ms,
+    gain: 0.96,
+    analog_drift: 0.14,
+)
+    .hpf(30hz)
+    .lpf(3khz)
+    .eq(
+        low_freq: 58hz,
+        low: 2.2db,
+        peak1_freq: 165hz,
+        peak1_gain: 1.6db,
+        peak1_q: 1.1,
+        peak2_freq: 310hz,
+        peak2_gain: -4.2db,
+        peak2_q: 1.2,
+    )
+    .tape(0.18)
+
+snare = Drum(
+    #snare,
+    snap: 0.84,
+    tone: 0.5,
+    decay: 225ms,
+    gain: 0.82,
+    analog_drift: 0.14,
+)
+    .hpf(185hz)
+    .lpf(12.8khz)
+    .eq(
+        peak1_freq: 330hz,
+        peak1_gain: -3db,
+        peak1_q: 1.2,
+        peak2_freq: 2.8khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+    )
+    .reverb(room: 0.66, damp: 0.42, mix: 0.28)
+
+clap = Drum(
+    #clap,
+    spread: 0.76,
+    tone: 0.52,
+    decay: 195ms,
+    gain: 0.76,
+    analog_drift: 0.14,
+)
+    .hpf(240hz)
+    .lpf(12.5khz)
+    .eq(peak1_freq: 2.8khz, peak1_gain: -1db, peak1_q: 1.2)
+    .stereo_imager(width: 1.32, haas_ms: 2.4, freq_width: 0.4)
+    .reverb(room: 0.64, damp: 0.42, mix: 0.26)
+
+hats_c = Drum(
+    #hat_closed,
+    decay: 38ms,
+    spread: 0.56,
+    gain: 0.48,
+    analog_drift: 0.14,
+)
+    .hpf(5.2khz)
+    .lpf(13.8khz)
+
+hats_o = Drum(
+    #hat_open,
+    decay: 215ms,
+    spread: 0.64,
+    gain: 0.5,
+    analog_drift: 0.14,
+)
+    .hpf(4.6khz)
+    .lpf(13.8khz)
+
+sub_bass = Sine(
+    cutoff: 135hz,
+    attack: 10ms,
+    decay: 280ms,
+    sustain: 0.84,
+    release: 80ms,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    gain: 0.86,
+)
+    .hpf(32hz)
+    .lpf(130hz)
+    .eq(
+        low_freq: 54hz,
+        low: 2db,
+        peak1_freq: 165hz,
+        peak1_gain: -5db,
+        peak1_q: 1.2,
+    )
+
+pluck_bass = PolySynth(
+    voices: 6,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.38,
+    unison: 0.24,
+    detune: 0.06,
+    spread: 0.14,
+    cutoff: 1.65khz,
+    res: 0.2,
+    filter_type: #ladder24,
+    filter_env_amount: 14,
+    filter_attack: 5ms,
+    filter_decay: 210ms,
+    filter_sustain: 0.32,
+    filter_release: 90ms,
+    attack: 6ms,
+    decay: 230ms,
+    sustain: 0.42,
+    release: 90ms,
+    gain: 0.84,
+    slop: 0.18,
+)
+    .hpf(100hz)
+    .lpf(2.4khz)
+    .eq(
+        peak1_freq: 290hz,
+        peak1_gain: -3.5db,
+        peak1_q: 1.2,
+        peak2_freq: 720hz,
+        peak2_gain: 2.4db,
+        peak2_q: 0.9,
+    )
+
+lush_pad = WarmPad(voices: 8, cutoff: 3.4khz, gain: 0.78)
+    .hpf(210hz)
+    .lpf(9.5khz)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -3.4db,
+        peak1_q: 1.2,
+        peak2_freq: 2.8khz,
+        peak2_gain: -1db,
+        peak2_q: 1.3,
+        high_freq: 8khz,
+        high: 1.2db,
+    )
+    .chorus(rate: 0.38hz, depth: 0.32, mix: 0.34)
+    .stereo_imager(width: 1.4, haas_ms: 0, freq_width: 0.36)
+    .reverb(room: 0.76, damp: 0.42, mix: 0.3)
+
+sync_lead = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.38,
+    unison: 0.48,
+    detune: 0.14,
+    spread: 0.34,
+    cutoff: 3.8khz,
+    res: 0.16,
+    filter_type: #ladder24,
+    filter_env_amount: 12,
+    filter_attack: 12ms,
+    filter_decay: 380ms,
+    filter_sustain: 0.54,
+    filter_release: 260ms,
+    attack: 12ms,
+    decay: 440ms,
+    sustain: 0.78,
+    release: 260ms,
+    glide: 36ms,
+    vibrato_rate: 4.8,
+    vibrato_depth: 0.1,
+    vibrato_delay: 220ms,
+    gain: 0.76,
+    slop: 0.18,
+)
+    .hpf(250hz)
+    .lpf(8.8khz)
+    .eq(
+        peak1_freq: 350hz,
+        peak1_gain: -3db,
+        peak1_q: 1.2,
+        peak2_freq: 2.8khz,
+        peak2_gain: -1db,
+        peak2_q: 1.3,
+    )
+    .chorus(rate: 0.46hz, depth: 0.28, mix: 0.3)
+    .ping_pong(time: 3/16, feedback: 0.36, mix: 0.28)
+    .reverb(room: 0.72, damp: 0.4, mix: 0.28)
+
+ambient_env = PolySynth(
+    voices: 8,
+    waveform: #pluck,
+    waveform_secondary: #triangle,
+    osc_mix: 0.38,
+    unison: 0.34,
+    detune: 0.1,
+    spread: 0.42,
+    cutoff: 4.4khz,
+    res: 0.12,
+    attack: 8ms,
+    decay: 290ms,
+    sustain: 0.24,
+    release: 190ms,
+    gain: 0.62,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .lpf(9.8khz)
+    .eq(
+        peak1_freq: 380hz,
+        peak1_gain: -3db,
+        peak1_q: 1.2,
+        peak2_freq: 2.8khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+    )
+    .stereo_imager(width: 1.42, haas_ms: 0, freq_width: 0.44)
+    .ping_pong(time: 3/16, feedback: 0.34, mix: 0.26)
+    .reverb(room: 0.74, damp: 0.4, mix: 0.28)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+kick.duck(
+    sub_bass,
+    pluck_bass,
+    lush_pad,
+    amount: 0.6,
+    release: 110ms,
+)
+kick.duck(
+    sync_lead,
+    ambient_env,
+    amount: 0.22,
+    release: 75ms,
+)
+
+mix {
+    kick         -0.8db
+    snare        -2.4db
+    clap         -4db
+    hats_c       -5.6db  pan: -0.24
+    hats_o       -5.2db  pan: 0.26
+    sub_bass     -1.6db
+    pluck_bass   -1.6db
+    lush_pad     -3.8db
+    sync_lead    -2.6db
+    ambient_env  -5.6db  pan: 0.2
+    master       -1.2db
+}
+
+#nostalgic_sunrise 8bars {
+    lush_pad (pad_chords * 2).vel(0.46)
+    lush_pad.cutoff 1.2khz -> 2.8khz over 8bars #exp
+    at(4bars, dur: 4bars) {
+        ambient_env (arp_shimmer).vel(0.56)
+        hats_c (hat_eight).vel(0.48)
+    }
+}
+
+#synthwave_groove 8bars {
+    kick (kick_four).vel(0.84)
+    snare (snare_two).vel(0.82)
+    hats_c (hat_eight).vel(0.66)
+    sub_bass (sub_line * 2).vel(0.82)
+    pluck_bass (bass_pluck_line * 2).vel(0.8)
+    lush_pad (pad_chords * 2).vel(0.74)
+    at(4bars, dur: 4bars) {
+        hats_c hat_sixteen
+        hats_o hat_off
+        sync_lead (lead_phrase_a).vel(0.82)
+    }
+    last(1bar) {
+        snare snare_fill
+    }
+}
+
+#soaring_anthem 16bars {
+    kick kick_four
+    snare snare_two
+    clap clap_two
+    hats_c hat_sixteen
+    hats_o hat_off
+    sub_bass (sub_line * 4)
+    pluck_bass (bass_pluck_line * 4)
+    lush_pad (pad_chords * 4)
+    lush_pad.cutoff 2.8khz -> 4.8khz over 16bars
+    ambient_env (arp_shimmer * 4)
+    sync_lead (lead_phrase_a * 2)
+    at(8bars, dur: 8bars) {
+        sync_lead (lead_phrase_b * 2)
+    }
+    last(1bar) {
+        snare snare_fill
+    }
+}
+
+#cosmic_reflection 8bars {
+    lush_pad (pad_chords * 2).vel(0.68)
+    lush_pad.cutoff 3.6khz -> 1.8khz over 4bars -> 3.8khz over 4bars
+    ambient_env (arp_shimmer * 2).vel(0.68)
+    at(4bars, dur: 4bars) {
+        kick (kick_half).vel(0.74)
+        hats_c (hat_eight).vel(0.56)
+        sub_bass (sub_line).vel(0.72)
+        sync_lead (lead_phrase_a).vel(0.78)
+    }
+    last(1bar) {
+        snare snare_fill
+    }
+}
+
+#final_crescendo 16bars < #soaring_anthem {
+    lush_pad.cutoff 3.4khz -> 5.2khz over 16bars
+    sync_lead (lead_phrase_b * 2)
+    at(8bars, dur: 8bars) {
+        sync_lead (lead_phrase_a * 2)
+    }
+}
+
+#dusk_tape_flutter 8bars {
+    kick (kick_half).vel(0.64)
+    hats_c (hat_eight).vel(0.45)
+    sub_bass (sub_line * 2).vel(0.64)
+    lush_pad (pad_chords * 2).vel(0.62)
+    lush_pad.cutoff 3.2khz -> 1.2khz over 8bars
+    ambient_env (arp_shimmer * 2).vel(0.54)
+    ambient_env.cutoff 3.6khz -> 1.6khz over 8bars
+}

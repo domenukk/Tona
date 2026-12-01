@@ -1,0 +1,24 @@
+bpm: 124
+root: F3
+scale: #minor
+
+kick      = Drum(#kick, punch: 0.36, tone: 0.44, decay: 205ms, gain: 0.64).lpf(6800hz)
+clap      = Drum(#clap, decay: 135ms, gain: 0.42).lpf(8500hz).reverb(mix: 0.14, decay: 1.1s, width: 0.48)
+hat_c     = Drum(#hat_closed, decay: 38ms, gain: 0.44, spread: 0.55).lpf(16500hz)
+hat_o     = Drum(#hat_open, decay: 120ms, gain: 0.34, spread: 0.65).lpf(16500hz)
+sub_bass  = Sine(cutoff: 155hz, attack: 8ms, decay: 200ms, sustain: 0.65, release: 80ms, gain: 0.44)
+mid_bass  = Saw(cutoff: 1350hz, res: 0.22, attack: 8ms, decay: 190ms, sustain: 0.50, release: 85ms, gain: 0.40).hpf(95hz).lpf(1550hz)
+warm_pad  = Pad(cutoff: 3800hz, attack: 45ms, release: 340ms, gain: 0.32).hpf(220hz).chorus(rate: 0.32hz, depth: 0.30, mix: 0.26).reverb(decay: 1.8s, mix: 0.22, width: 0.64)
+pluck_arp = Pluck(cutoff: 5400hz, decay: 210ms, sustain: 0.28, release: 140ms, gain: 0.36).hpf(320hz).delay(time: 242ms, feedback: 0.20, mix: 0.16)
+
+#chorus 4bars {
+    kick  [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    clap  [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat_c [o _ x _  o _ x _  o _ x _  o _ x _]
+    hat_o [_ _ x _  _ _ x _  _ _ x _  _ _ x _]
+
+    sub_bass  [_ F1@0.82 F1@0.92 _  _ Db1@0.80 Db1@0.90 _  _ Ab1@0.82 Ab1@0.92 _  _ Eb1@0.78 Eb1@0.88 _]
+    mid_bass  [F2@0.88 C3@0.74 Ab2@0.84 F2@0.76  Db2@0.86 Ab2@0.72 F2@0.82 Db2@0.74  Ab1@0.88 Eb2@0.74 C2@0.84 Ab1@0.76  Eb2@0.86 Bb2@0.72 G2@0.82 Eb2@0.74]
+    warm_pad  [Fm:1bar  Db:1bar  Ab:1bar  Eb:1bar]
+    pluck_arp [F4@0.88 Ab4@0.72 C5@0.82 F5@0.76  Db4@0.86 F4@0.70 Ab4@0.80 Db5@0.74  Ab3@0.88 C4@0.72 Eb4@0.82 Ab4@0.76  Eb4@0.86 G4@0.70 Bb4@0.80 Eb5@0.74]
+}

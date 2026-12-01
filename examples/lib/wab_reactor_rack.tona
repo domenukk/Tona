@@ -1,0 +1,796 @@
+// Instrument rack, wobble arsenal, and mastering routing for Wab Reactor (Dubstep).
+
+use "stdlib/instruments/bass.tona"
+
+// --- 4. HEAVY DUBSTEP DRUM KIT & 3-LAYER 200 HZ SNARE CANNON ---
+kick = Drum(
+    #kick,
+    pitch: 0.2,
+    decay: 0.48,
+    tone: 0.42,
+    punch: 0,
+    gain: 1.24,
+    analog_drift: 0.14,
+)
+snare = Drum(
+    #snare,
+    pitch: 0.4,
+    decay: 0.4,
+    tone: 0.6,
+    punch: 1,
+    gain: 1.04,
+    analog_drift: 0.14,
+)
+snare_roll = Drum(
+    #snare,
+    pitch: 0.48,
+    decay: 0.15,
+    tone: 0.62,
+    punch: 0.95,
+    gain: 0.54,
+    analog_drift: 0.14,
+)
+snare_body = Synth(
+    waveform: #triangle,
+    osc2_waveform: #saw,
+    osc3_waveform: #saw,
+    detune: 0.02,
+    sub_level: 0,
+    drive: 0.32,
+    cutoff: 1.1khz,
+    res: 0.72,
+    env_mod: 780hz,
+    attack: 2ms,
+    decay: 155ms,
+    sustain: 0,
+    release: 45ms,
+    gain: 1.28,
+)
+
+clap = Drum(
+    #clap,
+    pitch: 0.52,
+    decay: 0.38,
+    tone: 0.58,
+    gain: 0.86,
+    analog_drift: 0.14,
+)
+hat_c = Drum(
+    #hat_closed,
+    pitch: 0.46,
+    decay: 0.08,
+    brightness: 13.4khz,
+    tone: 0.64,
+    gain: 0.66,
+    analog_drift: 0.14,
+)
+hat_o = Drum(
+    #hat_open,
+    pitch: 0.44,
+    decay: 0.24,
+    brightness: 13khz,
+    tone: 0.62,
+    gain: 0.64,
+    analog_drift: 0.14,
+)
+ride = Drum(
+    #ride,
+    pitch: 0.52,
+    decay: 0.32,
+    brightness: 12.6khz,
+    tone: 0.6,
+    gain: 0.5,
+    analog_drift: 0.14,
+)
+crash = Drum(
+    #crash,
+    pitch: 0.46,
+    decay: 0.56,
+    brightness: 12.6khz,
+    tone: 0.54,
+    gain: 0.42,
+    analog_drift: 0.14,
+)
+
+snare_verb = Reverb(
+    mode: #plate,
+    room: 0.42,
+    decay: 1.66s,
+    damp: 0.56,
+    pre_delay: 10ms,
+    mod_depth: 0,
+    mod_rate: 0,
+    width: 1,
+    mix: 0.18,
+    er_level: 0.22,
+)
+snare_eq = Eq(
+    low_freq: 196hz,
+    low: 4.2db,
+    peak1_freq: 380hz,
+    peak1_gain: -1db,
+    peak1_q: 1.2,
+    peak2_freq: 2.6khz,
+    peak2_gain: 0.8db,
+    peak2_q: 1.3,
+    high_freq: 6.8khz,
+    high: 1.6db,
+)
+snare_lpf = LowPass(cutoff: 7.2khz, q: 0.707)
+hat_chorus = Chorus(
+    rate: 0.65hz,
+    depth: 0.46,
+    mix: 0.46,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+hat_lpf = LowPass(cutoff: 15khz, q: 0.707)
+drum_bus = Compressor(
+    thresh: -15db,
+    ratio: 4.5,
+    attack: 0.6ms,
+    release: 50ms,
+    makeup: 0.6db,
+)
+
+// --- 5. SUB-BASS & PHASER-SWEPT NEURO-REESE BASS ---
+sub_bass = SubBass(voices: 2, cutoff: 300hz, gain: 0.5)
+reese_bass = Synth(
+    waveform: #saw,
+    osc2_waveform: #triangle,
+    osc3_waveform: #square,
+    detune: 0.24,
+    sub_level: 0.6,
+    pwm: 0.4,
+    cutoff: 1.35khz,
+    res: 0.64,
+    env_mod: 520hz,
+    drive: 0.38,
+    attack: 10ms,
+    decay: 450ms,
+    sustain: 0.86,
+    release: 95ms,
+    glide: 38ms,
+    gain: 0.64,
+)
+    .phaser(
+        rate: 0.32hz,
+        depth: 0.48,
+        feedback: 0.36,
+        mix: 0.28,
+    )
+    .wavefolder(
+        drive: 1.05,
+        folds: 1.15,
+        symmetry: 0.04,
+        mix: 0.14,
+    )
+
+sub_mono = MonoMaker(crossover: 135hz, mono_amount: 1)
+sub_sc = Compressor(
+    thresh: -20.5db,
+    ratio: 7.5,
+    attack: 4.5ms,
+    release: 54ms,
+    sidechain_hpf: 20hz,
+    makeup: 0.9db,
+)
+
+// --- 6. 4-SPEED OCTAVE-2 VOWEL-FORMANT WOBBLE ARSENAL ---
+lfo_quarter   = Lfo(rate: 1/4, shape: #sine, depth: 0.8)
+lfo_eighth    = Lfo(rate: 1/8, shape: #sine, depth: 0.8)
+lfo_triplet   = Lfo(rate: 1/12, shape: #sine, depth: 0.8)
+lfo_sixteenth = Lfo(rate: 1/16, shape: #sine, depth: 0.62)
+
+wab_quarter = Fm(
+    op1_ratio: 1,
+    op1_level: 0.96,
+    op1_attack: 5ms,
+    op1_decay: 440ms,
+    op1_sustain: 0.9,
+    op1_release: 55ms,
+    op2_ratio: 2,
+    op2_level: 0.86,
+    op2_attack: 5ms,
+    op2_decay: 380ms,
+    op2_sustain: 0.8,
+    op2_release: 50ms,
+    op3_ratio: 3,
+    op3_level: 0.68,
+    op3_attack: 5ms,
+    op3_decay: 300ms,
+    op3_sustain: 0.64,
+    op3_release: 45ms,
+    op4_ratio: 4,
+    op4_level: 0.5,
+    op4_attack: 5ms,
+    op4_decay: 240ms,
+    op4_sustain: 0.48,
+    op4_release: 40ms,
+    algo: 2,
+    carrier_1: 1,
+    carrier_2: 0.85,
+    fm_depth: 0.36,
+    feedback: 0.07,
+    cutoff: 4.6khz,
+    res: 0.32,
+    glide: 24ms,
+    gain: 0.92,
+)
+saw_quarter = Synth(
+    waveform: #saw,
+    osc2_waveform: #triangle,
+    osc3_waveform: #square,
+    detune: 0.22,
+    cutoff: 4.2khz,
+    res: 0.35,
+    env_mod: 650hz,
+    drive: 0.52,
+    glide: 24ms,
+    attack: 5ms,
+    decay: 420ms,
+    sustain: 0.88,
+    release: 55ms,
+    gain: 0.86,
+)
+growl_flt = LadderFilter(
+    cutoff: 520hz,
+    res: 0.72,
+    drive: 2.45,
+    oversample: 2,
+)
+growl_formant = Formant(vowel: 0.38, res: 0.38)
+growl_dist = Distortion(
+    mode: #tanh,
+    drive: 0.6,
+    mix: 0.7,
+    gain: 1.38,
+    oversample: 2,
+)
+
+wab_eighth = Fm(
+    op1_ratio: 1,
+    op1_level: 0.96,
+    op1_attack: 5ms,
+    op1_decay: 380ms,
+    op1_sustain: 0.88,
+    op1_release: 50ms,
+    op2_ratio: 2,
+    op2_level: 0.88,
+    op2_attack: 5ms,
+    op2_decay: 340ms,
+    op2_sustain: 0.78,
+    op2_release: 45ms,
+    op3_ratio: 3,
+    op3_level: 0.72,
+    op3_attack: 5ms,
+    op3_decay: 280ms,
+    op3_sustain: 0.64,
+    op3_release: 40ms,
+    op4_ratio: 4,
+    op4_level: 0.52,
+    op4_attack: 5ms,
+    op4_decay: 220ms,
+    op4_sustain: 0.48,
+    op4_release: 35ms,
+    algo: 2,
+    carrier_1: 1,
+    carrier_2: 0.85,
+    fm_depth: 0.38,
+    feedback: 0.08,
+    cutoff: 4.8khz,
+    res: 0.34,
+    glide: 22ms,
+    gain: 0.92,
+)
+saw_eighth = Synth(
+    waveform: #saw,
+    osc2_waveform: #triangle,
+    osc3_waveform: #square,
+    detune: 0.2,
+    cutoff: 4.4khz,
+    res: 0.36,
+    env_mod: 700hz,
+    drive: 0.54,
+    glide: 22ms,
+    attack: 5ms,
+    decay: 360ms,
+    sustain: 0.86,
+    release: 50ms,
+    gain: 0.86,
+)
+wab_flt = LadderFilter(
+    cutoff: 560hz,
+    res: 0.72,
+    drive: 2.45,
+    oversample: 2,
+)
+wab_formant = Formant(vowel: 0.44, res: 0.38)
+wab_dist = Distortion(
+    mode: #tanh,
+    drive: 0.6,
+    mix: 0.7,
+    gain: 1.38,
+    oversample: 2,
+)
+
+wab_triplet = Fm(
+    op1_ratio: 1,
+    op1_level: 0.96,
+    op1_attack: 5ms,
+    op1_decay: 320ms,
+    op1_sustain: 0.86,
+    op1_release: 45ms,
+    op2_ratio: 2,
+    op2_level: 0.86,
+    op2_attack: 5ms,
+    op2_decay: 280ms,
+    op2_sustain: 0.76,
+    op2_release: 40ms,
+    op3_ratio: 3,
+    op3_level: 0.7,
+    op3_attack: 5ms,
+    op3_decay: 240ms,
+    op3_sustain: 0.62,
+    op3_release: 35ms,
+    op4_ratio: 6,
+    op4_level: 0.48,
+    op4_attack: 5ms,
+    op4_decay: 200ms,
+    op4_sustain: 0.46,
+    op4_release: 30ms,
+    algo: 2,
+    carrier_1: 1,
+    carrier_2: 0.85,
+    fm_depth: 0.4,
+    feedback: 0.08,
+    cutoff: 5khz,
+    res: 0.36,
+    glide: 20ms,
+    gain: 0.92,
+)
+saw_triplet = Synth(
+    waveform: #saw,
+    osc2_waveform: #triangle,
+    osc3_waveform: #square,
+    detune: 0.2,
+    cutoff: 4.5khz,
+    res: 0.38,
+    env_mod: 720hz,
+    drive: 0.54,
+    glide: 20ms,
+    attack: 5ms,
+    decay: 320ms,
+    sustain: 0.86,
+    release: 45ms,
+    gain: 0.86,
+)
+trip_flt = LadderFilter(
+    cutoff: 600hz,
+    res: 0.7,
+    drive: 2.4,
+    oversample: 2,
+)
+trip_formant = Formant(vowel: 0.42, res: 0.38)
+trip_dist = Distortion(
+    mode: #tanh,
+    drive: 0.58,
+    mix: 0.68,
+    gain: 1.36,
+    oversample: 2,
+)
+
+yoi_sixteenth = Fm(
+    op1_ratio: 1,
+    op1_level: 0.94,
+    op1_attack: 6ms,
+    op1_decay: 260ms,
+    op1_sustain: 0.84,
+    op1_release: 55ms,
+    op2_ratio: 2,
+    op2_level: 0.86,
+    op2_attack: 6ms,
+    op2_decay: 220ms,
+    op2_sustain: 0.74,
+    op2_release: 50ms,
+    op3_ratio: 3,
+    op3_level: 0.72,
+    op3_attack: 6ms,
+    op3_decay: 190ms,
+    op3_sustain: 0.6,
+    op3_release: 45ms,
+    op4_ratio: 5,
+    op4_level: 0.44,
+    op4_attack: 6ms,
+    op4_decay: 160ms,
+    op4_sustain: 0.42,
+    op4_release: 40ms,
+    algo: 2,
+    carrier_1: 1,
+    carrier_2: 0.82,
+    fm_depth: 0.36,
+    feedback: 0.06,
+    cutoff: 3.8khz,
+    res: 0.3,
+    glide: 18ms,
+    gain: 0.88,
+)
+saw_sixteenth = Synth(
+    waveform: #pulse,
+    osc2_waveform: #square,
+    osc3_waveform: #triangle,
+    pulse_width: 0.42,
+    detune: 0.18,
+    cutoff: 3.2khz,
+    res: 0.34,
+    env_mod: 480hz,
+    drive: 0.42,
+    glide: 18ms,
+    attack: 6ms,
+    decay: 260ms,
+    sustain: 0.84,
+    release: 55ms,
+    gain: 0.78,
+)
+yoi_flt = LadderFilter(
+    cutoff: 520hz,
+    res: 0.64,
+    drive: 2.05,
+    oversample: 2,
+)
+yoi_formant = Formant(vowel: 0.48, res: 0.34)
+yoi_dist = Distortion(
+    mode: #tanh,
+    drive: 0.48,
+    mix: 0.62,
+    gain: 1.32,
+    oversample: 2,
+)
+
+bass_hpf = HighPass(cutoff: 108hz, q: 0.707)
+bass_eq = Eq(
+    low_freq: 135hz,
+    low: 1.6db,
+    peak1_freq: 330hz,
+    peak1_gain: -4db,
+    peak1_q: 1.2,
+    peak2_freq: 1.55khz,
+    peak2_gain: 4.4db,
+    peak2_q: 1,
+    high_freq: 4khz,
+    high: -1.8db,
+)
+bass_ott = MultibandCompressor(
+    crossover1: 200hz,
+    crossover2: 2khz,
+    l_thresh: -16db,
+    l_ratio: 3.5,
+    l_makeup: 1.4db,
+    m_thresh: -16.5db,
+    m_ratio: 3.8,
+    m_makeup: 2.8db,
+    h_thresh: -18.5db,
+    h_ratio: 4.2,
+    h_makeup: 0.8db,
+)
+bass_lpf = LowPass(cutoff: 2.55khz, q: 0.707)
+bass_chorus = Chorus(
+    rate: 0.42hz,
+    depth: 0.44,
+    mix: 0.42,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+bass_sc = Compressor(
+    thresh: -20db,
+    ratio: 7,
+    attack: 4.5ms,
+    release: 52ms,
+    sidechain_hpf: 20hz,
+    makeup: 1.8db,
+)
+
+// --- 7. PHRYGIAN REACTOR LEAD, SLICED VOCAL CHOPS, STABS, PAD & SIREN ---
+reactor_lead = PolySynth(
+    voices: 6,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.36,
+    unison: 0.66,
+    detune: 0.14,
+    spread: 0.42,
+    timbre: 0.62,
+    cutoff: 4.6khz,
+    res: 0.2,
+    filter_env_amount: 14,
+    filter_attack: 4ms,
+    filter_decay: 260ms,
+    filter_sustain: 0.48,
+    attack: 5ms,
+    decay: 340ms,
+    sustain: 0.72,
+    release: 130ms,
+    glide: 26ms,
+    vibrato_rate: 5.4hz,
+    vibrato_depth: 0.05,
+    vibrato_delay: 180ms,
+    keyboard_pan: 0.12,
+    gain: 0.62,
+    slop: 0.18,
+)
+lead_hpf = HighPass(cutoff: 240hz, q: 0.707)
+lead_eq = Eq(
+    low_freq: 280hz,
+    low: -2db,
+    peak1_freq: 360hz,
+    peak1_gain: -2.4db,
+    peak1_q: 1.1,
+    peak2_freq: 1.75khz,
+    peak2_gain: 2.2db,
+    peak2_q: 0.95,
+    high_freq: 6.8khz,
+    high: 2db,
+)
+lead_delay = PingPongDelay(time: 3/16, feedback: 0.22, mix: 0.18)
+lead_verb = Reverb(
+    mode: #plate,
+    room: 0.56,
+    decay: 1.95s,
+    damp: 0.38,
+    pre_delay: 14ms,
+    width: 0.9,
+    mix: 0.2,
+    er_level: 0.22,
+)
+lead_lpf = LowPass(cutoff: 10.5khz, q: 0.707)
+lead_sc = Compressor(
+    thresh: -19db,
+    ratio: 2.8,
+    attack: 6ms,
+    release: 65ms,
+    sidechain_hpf: 20hz,
+    makeup: 1.4db,
+)
+
+vox_chop = Sample(
+    "vocal_chop_1.wav",
+    slice_count: 16,
+    attack: 10ms,
+    decay: 0.24,
+    sustain: 0.8,
+    release: 75ms,
+    gain: 0.56,
+)
+    .formant(vowel: 0.44, res: 0.4)
+    .distortion(
+        mode: #overdrive,
+        drive: 1.25,
+        tone: 0.48,
+        mix: 0.2,
+        gain: 1,
+        oversample: 2,
+    )
+
+dark_stab = PolySynth(
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.42,
+    unison: 0.14,
+    detune: 0.04,
+    spread: 0.2,
+    timbre: 0.8,
+    cutoff: 3.8khz,
+    res: 0.36,
+    env_mod: 1.05khz,
+    attack: 6ms,
+    decay: 280ms,
+    sustain: 0.56,
+    release: 90ms,
+    gain: 0.68,
+    slop: 0.18,
+)
+dark_pad = PolySynth(
+    waveform: #saw,
+    waveform_secondary: #strings,
+    osc_mix: 0.45,
+    unison: 0.52,
+    detune: 0.14,
+    timbre: 0.58,
+    cutoff: 4.2khz,
+    res: 0.2,
+    env_mod: 340hz,
+    attack: 160ms,
+    decay: 1.2s,
+    sustain: 0.8,
+    release: 420ms,
+    gain: 0.36,
+    slop: 0.18,
+)
+dub_siren = Synth(
+    waveform: #saw,
+    osc2_waveform: #triangle,
+    osc3_waveform: #square,
+    detune: 0.16,
+    cutoff: 3.4khz,
+    res: 0.52,
+    env_mod: 750hz,
+    drive: 0.42,
+    attack: 8ms,
+    decay: 380ms,
+    sustain: 0.82,
+    release: 110ms,
+    glide: 55ms,
+    gain: 0.66,
+)
+siren_flt = LadderFilter(
+    cutoff: 1.45khz,
+    res: 0.48,
+    drive: 1.7,
+    oversample: 2,
+)
+
+synth_hpf = HighPass(cutoff: 160hz, q: 0.707)
+synth_eq = Eq(
+    low_freq: 240hz,
+    low: 1db,
+    peak1_freq: 420hz,
+    peak1_gain: 0.4db,
+    peak1_q: 1.2,
+    peak2_freq: 2.75khz,
+    peak2_gain: -1.2db,
+    peak2_q: 1.2,
+    high_freq: 8khz,
+    high: 3.8db,
+)
+synth_chorus = Chorus(
+    rate: 0.5hz,
+    depth: 0.16,
+    mix: 0.14,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+synth_delay = PingPongDelay(time: 1/8, feedback: 0.26, mix: 0.2)
+synth_verb = Reverb(
+    mode: #plate,
+    room: 0.58,
+    decay: 2s,
+    damp: 0.4,
+    pre_delay: 18ms,
+    mod_depth: 0,
+    mod_rate: 0,
+    width: 1,
+    mix: 0.22,
+    er_level: 0.22,
+)
+synth_sc = Compressor(
+    thresh: -20db,
+    ratio: 6.5,
+    attack: 5ms,
+    release: 75ms,
+    sidechain_hpf: 20hz,
+    makeup: 0.8db,
+)
+
+// --- 8. MULTI-DEVICE CALIBRATED STUDIO MASTERING CHAIN & ROUTING ---
+kick_lpf = LowPass(cutoff: 195hz, q: 0.707)
+mid_high_comp = Compressor(
+    thresh: -25db,
+    ratio: 5.8,
+    attack: 0.4ms,
+    release: 48ms,
+    makeup: 6.2db,
+    sidechain_hpf: 150hz,
+)
+mid_high_lpf = LowPass(cutoff: 15.8khz, q: 0.707)
+
+master_mono   = MonoMaker(crossover: 125hz, mono_amount: 1)
+master_imager = StereoImager(width: 1.52, haas_ms: 0ms, freq_width: 0.28)
+master_mb = MultibandCompressor(
+    crossover1: 210hz,
+    crossover2: 2.2khz,
+    l_thresh: -15db,
+    l_ratio: 3,
+    l_attack: 5ms,
+    l_release: 65ms,
+    l_makeup: 0db,
+    m_thresh: -18db,
+    m_ratio: 4,
+    m_attack: 0.6ms,
+    m_release: 42ms,
+    m_makeup: 3.4db,
+    h_thresh: -23db,
+    h_ratio: 4.8,
+    h_attack: 0.3ms,
+    h_release: 30ms,
+    h_makeup: 3.6db,
+    lookahead: 3.5ms,
+)
+master_comp = Compressor(
+    thresh: -14db,
+    ratio: 2.8,
+    attack: 6ms,
+    release: 45ms,
+    makeup: 1.4db,
+    sidechain_hpf: 130hz,
+)
+master_eq = Eq(
+    low_freq: 95hz,
+    low: -2.8db,
+    peak1_freq: 330hz,
+    peak1_gain: -4.2db,
+    peak1_q: 1.1,
+    peak2_freq: 2.75khz,
+    peak2_gain: -1db,
+    peak2_q: 1.3,
+    high_freq: 8khz,
+    high: 7.4db,
+)
+master_lpf = LowPass(cutoff: 16.8khz, q: 0.707)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+kick -> sub_sc.sidechain
+kick -> bass_sc.sidechain
+kick -> synth_sc.sidechain
+kick -> lead_sc.sidechain
+snare -> sub_sc.sidechain
+snare -> bass_sc.sidechain
+snare -> synth_sc.sidechain
+snare -> lead_sc.sidechain
+
+kick -> kick_lpf -> master_mono
+snare -> snare_eq
+snare_roll -> snare_eq
+snare_body -> snare_eq
+clap -> snare_verb -> snare_eq
+snare_eq -> snare_lpf -> drum_bus
+
+hat_c -> hat_chorus
+hat_o -> hat_chorus
+ride -> hat_chorus
+crash -> hat_chorus
+hat_chorus -> hat_lpf -> drum_bus
+drum_bus -> mid_high_comp
+
+sub_bass -> sub_mono
+reese_bass -> sub_mono
+sub_mono -> sub_sc -> master_mono
+
+wab_quarter -> growl_flt
+saw_quarter -> growl_flt
+growl_flt -> growl_formant -> growl_dist -> bass_hpf
+
+wab_eighth -> wab_flt
+saw_eighth -> wab_flt
+wab_flt -> wab_formant -> wab_dist -> bass_hpf
+
+wab_triplet -> trip_flt
+saw_triplet -> trip_flt
+trip_flt -> trip_formant -> trip_dist -> bass_hpf
+
+yoi_sixteenth -> yoi_flt
+saw_sixteenth -> yoi_flt
+yoi_flt -> yoi_formant -> yoi_dist -> bass_hpf
+
+bass_hpf -> bass_eq -> bass_ott -> bass_lpf -> bass_chorus -> bass_sc -> mid_high_comp
+
+reactor_lead -> lead_hpf -> lead_eq -> lead_delay -> lead_verb -> lead_lpf -> lead_sc -> master_mono
+
+vox_chop -> synth_hpf
+dark_stab -> synth_hpf
+dark_pad -> synth_hpf
+dub_siren -> siren_flt -> synth_hpf
+synth_hpf -> synth_eq -> synth_chorus -> synth_delay -> synth_verb -> synth_sc -> mid_high_comp
+
+mid_high_comp -> mid_high_lpf -> master_mono
+master_mono -> master_imager -> master_mb -> master_comp -> master_eq -> master_lpf
+
+lfo_quarter -> growl_flt.cutoff
+lfo_quarter -> growl_formant.vowel
+lfo_eighth -> wab_flt.cutoff
+lfo_eighth -> wab_formant.vowel
+lfo_triplet -> trip_flt.cutoff
+lfo_triplet -> trip_formant.vowel
+lfo_sixteenth -> yoi_flt.cutoff
+lfo_sixteenth -> yoi_formant.vowel
+lfo_triplet -> siren_flt.cutoff

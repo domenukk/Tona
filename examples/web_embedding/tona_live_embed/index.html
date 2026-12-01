@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>tonalang Web Embedding — Live AudioWorklet Interpreter</title>
+  <link rel="icon" type="image/svg+xml" href="../../../tona/web/favicon.svg" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-canvas: #0d0f14;
+      --bg-panel: #13161e;
+      --bg-elevated: #191d28;
+      --bg-button: #202636;
+      --bg-button-active: #1e3a5f;
+      --divider: #1e2330;
+      --text-primary: #eef2f8;
+      --text-secondary: #9aa4b8;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #f59e0b;
+      --accent-emerald: #34d399;
+      --accent-rose: #fb7185;
+      --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .shell {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--bg-panel);
+      border: 1px solid var(--divider);
+      border-radius: 10px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .title-group p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      min-width: 31ch;
+      max-width: 100%;
+      padding: 6px 12px;
+      border: 1px solid var(--divider);
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 560px) {
+      .status-pill {
+        min-width: 22ch;
+      }
+    }
+
+    .status-pill.is-active {
+      color: var(--accent-emerald);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .status-pill.is-queued {
+      color: var(--accent-amber);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .status-pill.error {
+      color: var(--accent-rose);
+      border-color: rgba(251, 113, 133, 0.35);
+    }
+
+    button {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--divider);
+      border-radius: 8px;
+      background: var(--bg-button);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+
+    button:hover {
+      background: #283044;
+      border-color: #2e374d;
+    }
+
+    button.is-active {
+      background: var(--bg-button-active);
+      border-color: #2b5282;
+      color: #e0f2fe;
+    }
+
+    #btn-play-toggle {
+      min-width: 10ch;
+      text-align: center;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 18px;
+    }
+
+    @media (max-width: 860px) {
+      body {
+        padding: 14px;
+      }
+      .topbar,
+      .panel {
+        padding: 14px 16px;
+      }
+      .grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--divider);
+      border-radius: 10px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    textarea#vs-editor {
+      width: 100%;
+      min-height: 340px;
+      padding: 14px;
+      border: 1px solid var(--divider);
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea#vs-editor:focus {
+      border-color: #2b5282;
+    }
+
+    .transport-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .transport-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .metric-card {
+      padding: 10px 10px;
+      border: 1px solid var(--divider);
+      border-radius: 8px;
+      background: var(--bg-elevated);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .metric-val {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    #metric-bpm {
+      min-width: 6ch;
+    }
+
+    #metric-beat {
+      min-width: 7ch;
+    }
+
+    #metric-swap {
+      min-width: 9ch;
+    }
+
+    #metric-peaks {
+      min-width: 9ch;
+    }
+
+    .scrubber-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .scrubber-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .scrubber-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .tabular {
+      display: inline-block;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    #val-lead-cutoff {
+      min-width: 9ch;
+    }
+
+    #val-lead-drive {
+      min-width: 5ch;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      min-height: 44px;
+      height: 44px;
+      margin: 0;
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+    }
+
+    .canvas-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--divider);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 180px;
+    }
+
+    .diag-wrap {
+      overflow-x: auto;
+      background: var(--bg-elevated);
+      border: 1px solid var(--divider);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 6px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .export-status {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="title-group" style="display:flex;align-items:center;gap:12px;">
+        <img src="../../../tona/web/favicon.svg" alt="Tona" width="32" height="32" style="flex-shrink:0;" />
+        <div>
+          <h1><code>tonalang</code> Live Interpreter Embed</h1>
+          <p>Bar-quantized <code>WasmAudioRuntime</code>, zero-alloc binary telemetry &amp; WAV/FLAC export</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="btn-play-toggle" type="button">Play</button>
+        <button id="btn-format" type="button">Format (tona-fmt)</button>
+        <button id="btn-hot-reload" type="button">Hot-Reload Next Bar</button>
+        <button id="btn-export-wav" type="button">Export WAV</button>
+        <button id="btn-export-flac" type="button">Export FLAC</button>
+        <span id="runtime-status" class="status-pill">Loading WASM…</span>
+      </div>
+    </header>
+
+    <section class="grid">
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Live Tona Source (<code>starter_patch.tona</code>)</h2>
+          <span id="export-status" class="export-status">Ready</span>
+        </div>
+        <textarea id="vs-editor" spellcheck="false" aria-label="Tona source editor"></textarea>
+
+        <div class="panel-header">
+          <h2 class="panel-title">Compiler Diagnostics</h2>
+          <span id="diag-summary" class="tabular">0 diagnostics</span>
+        </div>
+        <div class="diag-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Loc</th>
+                <th>Severity</th>
+                <th>Code</th>
+                <th>Message</th>
+              </tr>
+            </thead>
+            <tbody id="diag-tbody">
+              <tr>
+                <td colspan="4">0 errors, 0 warnings</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Transport &amp; Meter Telemetry</h2>
+        </div>
+        <div class="transport-strip">
+          <div class="metric-card">
+            <span class="metric-label">BPM</span>
+            <span id="metric-bpm" class="metric-val">124.0</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Beat</span>
+            <span id="metric-beat" class="metric-val">0.00</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Next Swap</span>
+            <span id="metric-swap" class="metric-val">None</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Peak L / R</span>
+            <span id="metric-peaks" class="metric-val">0.00/0.00</span>
+          </div>
+        </div>
+
+        <div class="panel-header">
+          <h2 class="panel-title">Sub-Block Live Parameter Scrubbers</h2>
+        </div>
+        <div class="scrubber-group">
+          <div class="scrubber-row">
+            <div class="scrubber-head">
+              <label for="scrub-cutoff"><code>lead.cutoff</code></label>
+              <span id="val-lead-cutoff" class="tabular">1600 Hz</span>
+            </div>
+            <input id="scrub-cutoff" type="range" min="120" max="10000" step="20" value="1600" />
+          </div>
+          <div class="scrubber-row">
+            <div class="scrubber-head">
+              <label for="scrub-drive"><code>lead.drive</code></label>
+              <span id="val-lead-drive" class="tabular">0.30</span>
+            </div>
+            <input id="scrub-drive" type="range" min="0" max="1" step="0.01" value="0.30" />
+          </div>
+        </div>
+
+        <div class="panel-header">
+          <h2 class="panel-title">60 FPS Oscilloscope &amp; Spectrum</h2>
+        </div>
+        <div class="canvas-box">
+          <canvas id="telemetry-canvas" width="480" height="180"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

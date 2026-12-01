@@ -1,0 +1,811 @@
+// Cosmic 1978 Berlin School Electronic Synthwave — 113.68 BPM, A Minor
+// Bubbling 16th-Note Octave-Locked Sequencer Bass, Crystal Arpeggio, Multidimensional Analog Lead & Sea-Wind Surf
+
+use "stdlib/drums/kits.tona"
+use "stdlib/fx/tone_shapers.tona"
+
+bpm: 113.68
+root: A1
+scale: #minor
+swing: 0
+kit: #vintage_rhythm_box
+
+kick = kick(
+    decay: 86ms,
+    punch: 0.78,
+    tone: 62hz,
+    gain: 0.84,
+)
+    .transient(attack: -2db, sustain: 1db)
+snare = snare(
+    decay: 112ms,
+    snap: 0.42,
+    tone: 0.52,
+    gain: 0.76,
+)
+    .transient(attack: -3.5db, sustain: 2.5db)
+    .drum_bus_glue()
+hat_c = hat_c(
+    decay: 38ms,
+    brightness: 10khz,
+    choke: 1,
+    pan: 0.06,
+    gain: 0.92,
+)
+    .transient(attack: -2.5db, sustain: 1.5db)
+rim = rim(
+    decay: 48ms,
+    tone: 720hz,
+    pan: -0.08,
+    gain: 0.92,
+)
+    .transient(attack: -4.5db, sustain: 3.5db)
+    .drum_bus_glue()
+
+// =========================================================================
+// Canonical Rhythm, Bass, Pad, Crystal Arpeggio & Analog Lead Motifs
+// =========================================================================
+k_main    = [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+k_fill    = [X _ _ _  _ _ x _  X _ _ _  _ _ x _]
+s_main    = [_ _ _ _  X _ _ o  _ _ _ _  X _ _ o]
+s_fill    = [_ _ _ o  X _ _ o  _ _ x _  X _ _ o]
+r_beguine = [_ _ x _  _ _ _ _  _ _ x _  _ o _ _]
+hc_bgn    = [o o _ x  x x o x  _ o _ x  x o _ x]
+ho_bgn    = [_ _ x _  _ _ _ _  _ _ x _  _ _ _ _]
+
+// ── Smooth Continuous Pink-Noise Sea-Wind Gusts (Zero Quarter-Note Crunch) ─
+wnd_intro_surf  = [C4@0.68 ~ * 11]/4
+wnd_pickup_surf = [C4@0.58 ~ * 15  _ * 8]/4
+wnd_coda_surf   = [C4@0.62 ~ * 59  _ * 12]/4
+
+// ── Sub-Bass 8th-Note Foundation (1:1 Aligned with Sequencer Roots) ───────
+sub_am = [A1@0.96 ~ A1@0.78 ~  A1@0.9 ~ A1@0.76 ~]/8
+sub_dm = [D2@0.96 ~ D2@0.78 ~  D2@0.9 ~ D2@0.76 ~]/8
+sub_f  = [F1@0.96 ~ F1@0.78 ~  F1@0.9 ~ F1@0.76 ~]/8
+sub_e7 = [E1@0.96 ~ E1@0.78 ~  E1@0.9 ~ E1@0.76 ~]/8
+sub_a7 = [A1@0.96 ~ A1@0.78 ~  A1@0.9 ~ G1@0.76 ~]/8
+sub_bb = [Bb1@0.96 ~ Bb1@0.78 ~  Bb1@0.9 ~ Bb1@0.76 ~]/8
+sub_gm = [G1@0.96 ~ G1@0.78 ~  G1@0.9 ~ G1@0.76 ~]/8
+sub_db = [Db2@0.96 ~ Db2@0.78 ~  Db2@0.9 ~ Db2@0.76 ~]/8
+sub_c  = [C2@0.96 ~ C2@0.78 ~  C2@0.9 ~ C2@0.76 ~]/8
+
+// ── True 16th-Note Bubbling Octave/Fifth Sequencer Basslines ──────────────
+seq_am   = [A1@0.94 A2@0.76 E2@0.86 A2@0.74  A1@0.9 A2@0.74 E2@0.84 A2@0.72  A1@0.92 A2@0.76 E2@0.86 A2@0.74  A1@0.88 E2@0.78 A2@0.84 E2@0.72]
+seq_am_v = [A1@0.96 A2@0.78 E2@0.88 A2@0.76  A1@0.92 A2@0.76 E2@0.86 G2@0.78  A1@0.94 A2@0.78 E2@0.88 A2@0.76  A1@0.9 C2@0.8 E2@0.86 A2@0.78]
+seq_dm   = [D2@0.94 D3@0.76 A2@0.86 D3@0.74  D2@0.9 D3@0.74 A2@0.84 D3@0.72  D2@0.92 D3@0.76 A2@0.86 D3@0.74  D2@0.88 A2@0.78 D3@0.84 A2@0.72]
+seq_f    = [F1@0.94 F2@0.76 C2@0.86 F2@0.74  F1@0.9 F2@0.74 C2@0.84 F2@0.72  F1@0.92 F2@0.76 C2@0.86 F2@0.74  F1@0.88 C2@0.78 F2@0.84 C2@0.72]
+seq_e7   = [E1@0.94 E2@0.76 B1@0.86 E2@0.74  E1@0.9 E2@0.74 B1@0.84 E2@0.72  E1@0.92 E2@0.76 B1@0.86 E2@0.74  E1@0.88 B1@0.78 E2@0.84 B1@0.74]
+seq_a7   = [A1@0.94 A2@0.76 E2@0.86 G2@0.78  A1@0.9 A2@0.74 E2@0.84 G2@0.76  A1@0.92 A2@0.76 E2@0.86 G2@0.78  A1@0.88 C#2@0.8 E2@0.86 G2@0.78]
+seq_bb   = [Bb1@0.94 Bb2@0.76 F2@0.86 Bb2@0.74  Bb1@0.9 Bb2@0.74 F2@0.84 Bb2@0.72  Bb1@0.92 Bb2@0.76 F2@0.86 Bb2@0.74  Bb1@0.88 F2@0.78 Bb2@0.84 F2@0.72]
+seq_gm   = [G1@0.94 G2@0.76 D2@0.86 G2@0.74  G1@0.9 G2@0.74 D2@0.84 G2@0.72  G1@0.92 G2@0.76 D2@0.86 G2@0.74  G1@0.88 D2@0.78 G2@0.84 D2@0.72]
+seq_db   = [Db2@0.94 Db3@0.76 Ab2@0.86 Db3@0.74  Db2@0.9 Db3@0.74 Ab2@0.84 Db3@0.72  Db2@0.92 Db3@0.76 Ab2@0.86 Db3@0.74  Db2@0.88 Ab2@0.78 Db3@0.84 Ab2@0.72]
+seq_c    = [C2@0.94 C3@0.76 G2@0.86 C3@0.74  C2@0.9 C3@0.74 G2@0.84 C3@0.72  C2@0.92 C3@0.76 G2@0.86 C3@0.74  C2@0.88 G2@0.78 C3@0.84 G2@0.72]
+
+// ── Phased String Machine Chords (Whole-Bar & Half-Bar Open Clusters) ─────
+pad_am = [<A3 E4 C5>@0.84 ~ <A3 E4 A4>@0.72 ~]/4
+pad_dm = [<A3 D4 F4>@0.84 ~ <A3 D4 A4>@0.72 ~]/4
+pad_f  = [<A3 C4 F4>@0.86 ~ <A3 C4 A4>@0.72 ~]/4
+pad_e7 = [<G#3 B3 E4>@0.86 ~ <G#3 B3 G#4>@0.72 ~]/4
+pad_a7 = [<A3 C#4 G4>@0.86 ~ <A3 E4 G4>@0.74 ~]/4
+pad_bb = [<Bb3 D4 F4>@0.84 ~ <Bb3 D4 Bb4>@0.72 ~]/4
+pad_gm = [<G3 D4 Bb4>@0.84 ~ <G3 D4 G4>@0.72 ~]/4
+pad_db = [<Ab3 Db4 F4>@0.82 ~ <Ab3 Db4 Ab4>@0.7 ~]/4
+pad_c  = [<G3 C4 E4>@0.82 ~ <G3 C4 G4>@0.7 ~]/4
+
+// ── Continuous 16th-Note Crystal Accompaniment Arpeggios ──────────────────
+arp_am    = [A3@0.86 E4@0.66 A4@0.76 C5@0.9  E5@0.82 C5@0.7 A4@0.78 E4@0.64  A3@0.84 E4@0.66 A4@0.76 C5@0.88  E5@0.8 C5@0.68 A4@0.76 E4@0.62]
+arp_am_hi = [A3@0.88 E4@0.68 A4@0.78 C5@0.92  A5@0.86 E5@0.74 C5@0.8 A4@0.68  A3@0.86 E4@0.68 A4@0.78 C5@0.9  E5@0.82 C5@0.7 A4@0.78 E4@0.64]
+arp_dm    = [D4@0.86 F4@0.66 A4@0.76 D5@0.9  F5@0.82 D5@0.7 A4@0.78 F4@0.64  D4@0.84 F4@0.66 A4@0.76 D5@0.88  F5@0.8 D5@0.68 A4@0.76 F4@0.62]
+arp_f     = [F3@0.86 C4@0.66 F4@0.76 A4@0.9  C5@0.82 A4@0.7 F4@0.78 C4@0.64  F3@0.84 C4@0.66 F4@0.76 A4@0.88  C5@0.8 A4@0.68 F4@0.76 C4@0.62]
+arp_e7    = [E3@0.86 B3@0.66 E4@0.76 G#4@0.9  B4@0.82 G#4@0.7 E4@0.78 B3@0.64  E3@0.84 B3@0.66 E4@0.76 G#4@0.88  B4@0.8 G#4@0.68 E4@0.76 B3@0.62]
+arp_a7    = [A3@0.86 C#4@0.66 E4@0.76 G4@0.9  C#5@0.82 G4@0.7 E4@0.78 C#4@0.64  A3@0.84 C#4@0.66 E4@0.76 G4@0.88  C#5@0.8 G4@0.68 E4@0.76 C#4@0.62]
+arp_bb    = [Bb3@0.86 D4@0.66 F4@0.76 Bb4@0.9  D5@0.82 Bb4@0.7 F4@0.78 D4@0.64  Bb3@0.84 D4@0.66 F4@0.76 Bb4@0.88  D5@0.8 Bb4@0.68 F4@0.76 D4@0.62]
+arp_gm    = [G3@0.86 Bb3@0.66 D4@0.76 G4@0.9  Bb4@0.82 G4@0.7 D4@0.78 Bb3@0.64  G3@0.84 Bb3@0.66 D4@0.76 G4@0.88  Bb4@0.8 G4@0.68 D4@0.76 Bb3@0.62]
+arp_db    = [Db4@0.86 F4@0.66 Ab4@0.76 Db5@0.9  F5@0.82 Db5@0.7 Ab4@0.78 F4@0.64  Db4@0.84 F4@0.66 Ab4@0.76 Db5@0.88  F5@0.8 Db5@0.68 Ab4@0.76 F4@0.62]
+arp_c     = [C4@0.86 E4@0.66 G4@0.76 C5@0.9  E5@0.82 C5@0.7 G4@0.78 E4@0.64  C4@0.84 E4@0.66 G4@0.76 C5@0.88  E5@0.8 C5@0.68 G4@0.76 E4@0.62]
+
+// ── Section Progression Macros (100% Unified Harmonic Roots) ──────────────
+// Intro Pt. 2 (6 bars): Am | Am | Dm | F | E7 | Am
+sub_in6 = sub_am + sub_am + sub_dm + sub_f + sub_e7 + sub_am
+seq_in6 = seq_am + seq_am_v + seq_dm + seq_f + seq_e7 + seq_am
+pad_in6 = pad_am + pad_am + pad_dm + pad_f + pad_e7 + pad_am
+arp_in6 = arp_am + arp_am_hi + arp_dm + arp_f + arp_e7 + arp_am_hi
+
+// Theme A1 (16 bars = 8 + 8): Am | Am | F | E7 | Am | Dm | F | E7  +  Am | Am | F | E7 | Dm | Am | E7 | A7
+sub_a1 = sub_am + sub_am + sub_f + sub_e7 + sub_am + sub_dm + sub_f + sub_e7 + sub_am + sub_am + sub_f + sub_e7 + sub_dm + sub_am + sub_e7 + sub_a7
+seq_a1 = seq_am + seq_am_v + seq_f + seq_e7 + seq_am + seq_dm + seq_f + seq_e7 + seq_am_v + seq_am + seq_f + seq_e7 + seq_dm + seq_am_v + seq_e7 + seq_a7
+pad_a1 = pad_am + pad_am + pad_f + pad_e7 + pad_am + pad_dm + pad_f + pad_e7 + pad_am + pad_am + pad_f + pad_e7 + pad_dm + pad_am + pad_e7 + pad_a7
+arp_a1 = arp_am + arp_am_hi + arp_f + arp_e7 + arp_am + arp_dm + arp_f + arp_e7 + arp_am_hi + arp_am + arp_f + arp_e7 + arp_dm + arp_am_hi + arp_e7 + arp_a7
+
+// Theme B (11-bar modulation): Dm | Dm | Bb | Bb | Gm | Gm | A7 | Am | Am | Dm | A7
+sub_b11 = sub_dm + sub_dm + sub_bb + sub_bb + sub_gm + sub_gm + sub_a7 + sub_am + sub_am + sub_dm + sub_a7
+seq_b11 = seq_dm + seq_dm + seq_bb + seq_bb + seq_gm + seq_gm + seq_a7 + seq_am + seq_am_v + seq_dm + seq_a7
+pad_b11 = pad_dm + pad_dm + pad_bb + pad_bb + pad_gm + pad_gm + pad_a7 + pad_am + pad_am + pad_dm + pad_a7
+arp_b11 = arp_dm + arp_dm + arp_bb + arp_bb + arp_gm + arp_gm + arp_a7 + arp_am + arp_am_hi + arp_dm + arp_a7
+
+// Theme A2 Reprise (20 bars = 16 + 4): Theme A1 (16) + Dm | F | E7 | A7 (4-bar climax extension)
+sub_a2 = sub_a1 + sub_dm + sub_f + sub_e7 + sub_a7
+seq_a2 = seq_a1 + seq_dm + seq_f + seq_e7 + seq_a7
+pad_a2 = pad_a1 + pad_dm + pad_f + pad_e7 + pad_a7
+arp_a2 = arp_a1 + arp_dm + arp_f + arp_e7 + arp_a7
+
+// Finale Coda (18 bars = 3x5 + 2 + 1 silent tail): F*3 | Db*3 | F*3 | Db*3 | Bb*3 | C*2 | silence
+sub_coda = sub_f * 3 + sub_db * 3 + sub_f * 3 + sub_db * 3 + sub_bb * 3 + sub_c * 2 + [_:1bar]
+seq_coda = seq_f * 3 + seq_db * 3 + seq_f * 3 + seq_db * 3 + seq_bb * 3 + seq_c * 2 + [_:1bar]
+pad_coda = pad_f * 3 + pad_db * 3 + pad_f * 3 + pad_db * 3 + pad_bb * 3 + pad_c * 2 + [_:1bar]
+arp_coda = arp_f * 3 + arp_db * 3 + arp_f * 3 + arp_db * 3 + arp_bb * 3 + arp_c * 2 + [_:1bar]
+
+// ── Soaring Legato Analog Synth Melodies in A4..A5 (Rich ~ Ties) ──────────
+mel_in_pickup = [ A4@0.82 ~ ~ ~  D5@0.88 ~ F5@0.92 ~  D5@0.84 ~ A4@0.78 ~  _ _ _ _
+                | C5@0.86 ~ ~ ~  F5@0.92 ~ A5@0.94 ~  F5@0.86 ~ C5@0.8  ~  _ _ _ _
+                | B4@0.88 ~ ~ ~  E5@0.94 ~ ~       ~  D5@0.86 ~ B4@0.82 ~  _ _ _ _
+                | A4@0.9  ~ ~ ~  C5@0.86 ~ E5@0.92 ~  A4@0.86 ~ ~       ~  ~ ~ _ _ ]
+
+mel_eq_a1 = [ E5@0.94 ~ ~       ~  ~       ~ D5@0.84 C5@0.88  A4@0.9  ~ C5@0.86 ~        E5@0.92 ~ ~ _
+            | E5@0.96 ~ ~       ~  G5@0.9  ~ E5@0.88 ~        D5@0.86 ~ C5@0.84 ~        A4@0.88 ~ ~ _
+            | F5@0.94 ~ ~       ~  ~       ~ G5@0.86 A5@0.96  F5@0.9  ~ C5@0.84 ~        A4@0.82 ~ ~ _
+            | E5@0.94 ~ ~       ~  ~       ~ D5@0.86 B4@0.9   E5@0.92 ~ ~       ~        ~       ~ _ _
+            | A4@0.86 ~ C5@0.88 ~  E5@0.94 ~ A5@0.98 ~        ~       ~ G5@0.9  E5@0.88  C5@0.84 ~ ~ _
+            | F5@0.94 ~ ~       ~  ~       ~ E5@0.84 D5@0.9   A4@0.84 ~ D5@0.88 ~        F5@0.92 ~ ~ _
+            | C5@0.88 ~ F5@0.92 ~  A5@0.96 ~ ~       ~        G5@0.88 ~ F5@0.86 ~        C5@0.82 ~ ~ _
+            | E5@0.96 ~ ~       ~  ~       ~ D5@0.88 ~        B4@0.9  ~ ~       ~        ~       ~ _ _ ]
+
+mel_eq_a2 = [ E5@0.96  ~ ~       ~  A5@0.98 ~ ~       ~       G5@0.9   ~ E5@0.88  ~  C5@0.84 ~ A4@0.82 _
+            | C5@0.88  ~ E5@0.92 ~  G5@0.94 ~ E5@0.88 ~       D5@0.86  ~ C5@0.84  ~  A4@0.86 ~ ~       _
+            | F5@0.94  ~ A5@0.98 ~  ~       ~ G5@0.88 F5@0.9  C5@0.86  ~ F5@0.9   ~  A5@0.94 ~ ~       _
+            | G#5@0.94 ~ ~       ~  E5@0.9  ~ B4@0.86 ~       D5@0.88  ~ E5@0.92  ~  B4@0.84 ~ ~       _
+            | F5@0.94  ~ ~       ~  D5@0.88 ~ A4@0.84 ~       D5@0.9   ~ F5@0.94  ~  A5@0.96 ~ ~       _
+            | E5@0.94  ~ ~       ~  C5@0.88 ~ A4@0.84 ~       C5@0.88  ~ E5@0.92  ~  G5@0.9  ~ ~       _
+            | E5@0.94  ~ ~       ~  B4@0.88 ~ D5@0.9  ~       E5@0.94  ~ G#5@0.96 ~  E5@0.88 ~ ~       _
+            | A5@0.98  ~ ~       ~  G5@0.92 ~ E5@0.9  ~       C#5@0.92 ~ E5@0.94  ~  A4@0.88 ~ _       _ ]
+
+mel_eq_a3 = [ A5@0.98 ~ ~       ~  ~        ~ G5@0.9  E5@0.92  C5@0.88 ~ E5@0.92 ~  A5@0.96 ~ ~ _
+            | G5@0.94 ~ E5@0.9  ~  C5@0.86  ~ A4@0.84 ~        C5@0.88 ~ D5@0.86 ~  E5@0.92 ~ ~ _
+            | F5@0.94 ~ ~       ~  A5@0.98  ~ ~       ~        G5@0.9  ~ F5@0.88 ~  C5@0.84 ~ ~ _
+            | E5@0.96 ~ ~       ~  G#5@0.94 ~ E5@0.9  ~        D5@0.86 ~ B4@0.84 ~  E5@0.9  ~ ~ _
+            | C5@0.88 ~ E5@0.92 ~  A5@0.98  ~ ~       ~        G5@0.9  ~ E5@0.88 ~  C5@0.84 ~ ~ _
+            | D5@0.9  ~ F5@0.94 ~  A5@0.98  ~ ~       ~        F5@0.9  ~ D5@0.86 ~  A4@0.82 ~ ~ _
+            | F5@0.94 ~ ~       ~  C5@0.86  ~ F5@0.9  ~        A5@0.96 ~ F5@0.88 ~  C5@0.84 ~ ~ _
+            | E5@0.96 ~ ~       ~  G#5@0.94 ~ B4@0.86 ~        E5@0.92 ~ ~       ~  ~       ~ _ _ ]
+
+mel_eq_ext = [ F5@0.94 ~ A5@0.98  ~  ~       ~ F5@0.9 D5@0.88  A4@0.84  ~ D5@0.88 ~  F5@0.92 ~ ~ _
+             | C5@0.88 ~ F5@0.92  ~  A5@0.96 ~ ~      ~        G5@0.9   ~ F5@0.88 ~  C5@0.84 ~ ~ _
+             | E5@0.94 ~ G#5@0.96 ~  ~       ~ E5@0.9 D5@0.88  B4@0.86  ~ D5@0.88 ~  E5@0.92 ~ ~ _
+             | A5@0.98 ~ ~        ~  G5@0.92 ~ E5@0.9 ~        C#5@0.92 ~ E5@0.94 ~  A4@0.88 ~ _ _ ]
+
+mel_eq_b1 = [ D5@0.92  ~ F5@0.96 ~  A5@0.98 ~ ~       ~        G5@0.88  ~ F5@0.9   ~  D5@0.86  ~ A4@0.82  _
+            | D5@0.9   ~ ~       ~  F5@0.94 ~ G5@0.88 F5@0.9   D5@0.88  ~ A4@0.84  ~  ~        ~ _        _
+            | Bb4@0.88 ~ D5@0.92 ~  F5@0.96 ~ ~       ~        G5@0.9   ~ F5@0.88  ~  D5@0.84  ~ Bb4@0.82 _
+            | D5@0.92  ~ ~       ~  F5@0.96 ~ ~       ~        D5@0.88  ~ Bb4@0.84 ~  ~        ~ _        _
+            | Bb4@0.88 ~ D5@0.92 ~  G5@0.96 ~ ~       ~        F5@0.88  ~ D5@0.86  ~  Bb4@0.84 ~ ~        _
+            | G5@0.96  ~ ~       ~  ~       ~ F5@0.88 D5@0.9   Bb4@0.86 ~ D5@0.88  ~  G5@0.92  ~ ~        _
+            | E5@0.94  ~ ~       ~  G5@0.92 ~ E5@0.88 ~        C#5@0.9  ~ E5@0.94  ~  A5@0.96  ~ ~        _
+            | E5@0.96  ~ ~       ~  ~       ~ D5@0.86 C5@0.88  A4@0.9   ~ C5@0.86  ~  E5@0.92  ~ ~        _
+            | A5@0.98  ~ ~       ~  ~       ~ G5@0.9  E5@0.92  C5@0.88  ~ E5@0.9   ~  A4@0.86  ~ ~        _
+            | F5@0.94  ~ ~       ~  D5@0.88 ~ A4@0.84 ~        D5@0.9   ~ F5@0.94  ~  A5@0.96  ~ ~        _
+            | E5@0.94  ~ G5@0.92 ~  A5@0.98 ~ ~       ~        G5@0.9   ~ E5@0.88  ~  C#5@0.86 ~ _        _ ]
+
+mel_eq_b2 = [ A5@0.98 ~ ~       ~  ~        ~ G5@0.9   F5@0.94  D5@0.9   ~ F5@0.92  ~  A5@0.96 ~ ~ _
+            | F5@0.94 ~ ~       ~  A5@0.98  ~ G5@0.9   F5@0.92  D5@0.88  ~ A4@0.84  ~  D5@0.88 ~ _ _
+            | F5@0.96 ~ ~       ~  ~        ~ G5@0.9   F5@0.92  D5@0.88  ~ Bb4@0.84 ~  F5@0.94 ~ ~ _
+            | G5@0.94 ~ F5@0.92 ~  D5@0.88  ~ Bb4@0.84 ~        D5@0.9   ~ F5@0.94  ~  D5@0.86 ~ _ _
+            | G5@0.96 ~ ~       ~  ~        ~ F5@0.88  D5@0.9   Bb4@0.86 ~ D5@0.9   ~  G5@0.94 ~ ~ _
+            | D5@0.9  ~ G5@0.96 ~  ~        ~ F5@0.88  D5@0.9   Bb4@0.86 ~ ~        ~  ~       ~ _ _
+            | C#5@0.9 ~ E5@0.94 ~  G5@0.96  ~ A5@0.98  ~        ~        ~ G5@0.9   ~  E5@0.88 ~ _ _
+            | A5@0.98 ~ ~       ~  E5@0.92  ~ C5@0.88  ~        A4@0.86  ~ C5@0.88  ~  E5@0.94 ~ ~ _
+            | G5@0.94 ~ E5@0.92 ~  C5@0.88  ~ A4@0.84  ~        C5@0.88  ~ E5@0.92  ~  A5@0.96 ~ _ _
+            | A5@0.98 ~ ~       ~  F5@0.92  ~ D5@0.88  ~        A4@0.84  ~ D5@0.88  ~  F5@0.94 ~ ~ _
+            | G5@0.94 ~ E5@0.9  ~  C#5@0.92 ~ E5@0.94  ~        A5@0.98  ~ ~        ~  ~       ~ _ _ ]
+
+mel_coda = [ F5@0.9   ~ ~        ~  ~        ~ ~        ~  C5@0.84  ~ A4@0.8   ~  F5@0.88  ~ ~ ~
+           | ~        ~ ~        ~  C5@0.82  ~ A4@0.78  ~  C5@0.84  ~ ~        ~  _        _ _ _
+           | A4@0.8   ~ C5@0.84  ~  F5@0.88  ~ ~        ~  ~        ~ ~        ~  _        _ _ _
+           | F5@0.88  ~ ~        ~  ~        ~ ~        ~  Db5@0.84 ~ Ab4@0.78 ~  Db5@0.86 ~ ~ ~
+           | ~        ~ ~        ~  Ab4@0.76 ~ ~        ~  ~        ~ ~        ~  _        _ _ _
+           | Ab4@0.78 ~ Db5@0.84 ~  F5@0.88  ~ ~        ~  Db5@0.82 ~ ~        ~  _        _ _ _
+           | A5@0.92  ~ ~        ~  ~        ~ F5@0.86  ~  C5@0.82  ~ ~        ~  A4@0.78  ~ ~ ~
+           | ~        ~ ~        ~  C5@0.82  ~ F5@0.86  ~  C5@0.8   ~ ~        ~  _        _ _ _
+           | F5@0.86  ~ ~        ~  C5@0.8   ~ A4@0.76  ~  ~        ~ ~        ~  _        _ _ _
+           | F5@0.86  ~ ~        ~  Db5@0.82 ~ Ab4@0.78 ~  Db5@0.84 ~ ~        ~  ~        ~ _ _
+           | Ab4@0.76 ~ ~        ~  Db5@0.82 ~ ~        ~  F5@0.84  ~ ~        ~  _        _ _ _
+           | Db5@0.8  ~ ~        ~  Ab4@0.74 ~ ~        ~  ~        ~ ~        ~  _        _ _ _
+           | F5@0.86  ~ ~        ~  D5@0.82  ~ Bb4@0.78 ~  D5@0.84  ~ ~        ~  ~        ~ _ _
+           | Bb4@0.76 ~ D5@0.8   ~  F5@0.84  ~ ~        ~  D5@0.78  ~ ~        ~  _        _ _ _
+           | Bb4@0.76 ~ ~        ~  ~        ~ ~        ~  ~        ~ ~        ~  _        _ _ _
+           | G5@0.88  ~ ~        ~  E5@0.84  ~ C5@0.8   ~  E5@0.84  ~ ~        ~  ~        ~ _ _
+           | C5@0.78  ~ E5@0.82  ~  G5@0.84  ~ ~        ~  E5@0.78  ~ C5@0.74  ~  ~        ~ _ _
+           | _        _ _        _  _        _ _        _  _        _ _        _  _        _ _ _ ]
+
+hat_o = Drum(
+    #hat_open,
+    brightness: 9.6khz,
+    decay: 150ms,
+    choke: 1,
+    analog_drift: 0.34,
+    pan: -0.06,
+    gain: 0.72,
+)
+    .transient(attack: -2.5db, sustain: 1.5db)
+
+// ── Bass: Sub Foundation + Bubbling 16th-Note Sequencer Bass ──────────────
+sub_bass = PolySynth(
+    voices: 1,
+    waveform: #triangle,
+    waveform_secondary: #saw,
+    osc_mix: 0.28,
+    slop: 0.16,
+    cutoff: 195hz,
+    filter_env_amount: 5,
+    filter_attack: 3.5ms,
+    filter_decay: 155ms,
+    filter_sustain: 0.54,
+    attack: 3.5ms,
+    decay: 165ms,
+    sustain: 0.58,
+    release: 42ms,
+    keyboard_pan: 0,
+    gain: 0.78,
+    vel_to_amp: 0.88,
+)
+sub_filter = LadderFilter(cutoff: 195hz, res: 0.1, drive: 1.04)
+sub_lpf    = LowPass(cutoff: 215hz)
+
+seq_bass = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.42,
+    timbre: 0.2,
+    unison: 0.14,
+    osc_detune: 0.036,
+    slop: 0.24,
+    spread: 0.06,
+    cutoff: 1.15khz,
+    res: 0.24,
+    filter_type: #ladder24,
+    drive: 1.18,
+    filter_env_amount: 20,
+    filter_attack: 3ms,
+    filter_decay: 125ms,
+    filter_sustain: 0.38,
+    filter_release: 38ms,
+    filter_decay_curve: -0.48,
+    attack: 3ms,
+    decay: 140ms,
+    sustain: 0.46,
+    release: 38ms,
+    keyboard_pan: 0,
+    gain: 0.74,
+    vel_to_amp: 0.88,
+    vel_to_cutoff: 10,
+    vel_to_filter_env: 0.4,
+)
+bass_hpf = HighPass(cutoff: 42hz)
+bass_eq = Eq(
+    low_freq: 120hz,
+    low: 2.8db,
+    peak1_freq: 300hz,
+    peak1_gain: -1.6db,
+    peak1_q: 1.05,
+    peak2_freq: 1.15khz,
+    peak2_gain: 1.8db,
+    peak2_q: 0.9,
+)
+bass_lpf = LowPass(cutoff: 2.6khz)
+
+// ── Leads: Multidimensional Unison Analog Lead & 16th-Note Crystal Arpeggio ─
+analog_lead = PolySynth(
+    voices: 6,
+    waveform: #saw,
+    waveform_secondary: #horns,
+    osc_mix: 0.38,
+    timbre: 0.28,
+    unison: 0.36,
+    osc_detune: 0.044,
+    slop: 0.22,
+    spread: 0.36,
+    cutoff: 5.4khz,
+    res: 0.14,
+    filter_type: #ladder24,
+    drive: 1.06,
+    filter_env_amount: 18,
+    filter_attack: 16ms,
+    filter_decay: 420ms,
+    filter_sustain: 0.78,
+    filter_release: 185ms,
+    filter_decay_curve: -0.32,
+    lfo_rate: 0.28,
+    lfo_depth: 0.1,
+    attack: 14ms,
+    decay: 430ms,
+    sustain: 0.84,
+    release: 185ms,
+    glide: 36ms,
+    vibrato_rate: 4.9,
+    vibrato_depth: 0.028,
+    vibrato_delay: 230ms,
+    keyboard_pan: 0,
+    pan: -0.06,
+    gain: 0.64,
+    vel_to_amp: 0.88,
+    vel_to_cutoff: 12,
+    vel_to_filter_env: 0.38,
+)
+    .chorus(#ensemble, warmth: 0.42, mix: 0.2)
+    .phaser(
+        0.24hz,
+        depth: 0.24,
+        feedback: 0.18,
+        stages: 6,
+        mix: 0.16,
+    )
+    .ping_pong(
+        time: 3/16,
+        feedback: 0.2,
+        damp: 0.42,
+        mix: 0.14,
+    )
+    .reverb(
+        #plate,
+        decay: 1.9s,
+        pre_delay: 18ms,
+        damp: 0.3,
+        er_level: 0.24,
+        width: 0.84,
+        mix: 0.2,
+    )
+lead_hpf = HighPass(cutoff: 195hz)
+lead_eq = Eq(
+    low_freq: 240hz,
+    low: -1db,
+    peak1_freq: 520hz,
+    peak1_gain: 0.8db,
+    peak1_q: 0.9,
+    peak2_freq: 3.4khz,
+    peak2_gain: 2.6db,
+    peak2_q: 0.85,
+    high_freq: 7.8khz,
+    high: 2.8db,
+)
+lead_comp = Compressor(
+    thresh: -20.5db,
+    ratio: 2.1,
+    attack: 8ms,
+    release: 65ms,
+    makeup: 0.6db,
+)
+lead_imager = StereoImager(width: 1.24, haas_ms: 0ms, freq_width: 0)
+
+crystal_comp_arp = PolySynth(
+    voices: 6,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.4,
+    timbre: 0.26,
+    unison: 0.28,
+    osc_detune: 0.042,
+    slop: 0.22,
+    spread: 0.38,
+    cutoff: 5.2khz,
+    res: 0.14,
+    filter_type: #ladder24,
+    drive: 1.06,
+    filter_env_amount: 18,
+    filter_attack: 5ms,
+    filter_decay: 160ms,
+    filter_sustain: 0.54,
+    filter_release: 72ms,
+    filter_decay_curve: -0.4,
+    attack: 4.5ms,
+    decay: 170ms,
+    sustain: 0.56,
+    release: 72ms,
+    keyboard_pan: 0,
+    pan: -0.22,
+    gain: 0.58,
+    vel_to_amp: 0.88,
+    vel_to_cutoff: 10,
+    vel_to_filter_env: 0.36,
+)
+    .chorus(#dimension, mix: 0.2)
+    .phaser(
+        0.24hz,
+        depth: 0.22,
+        feedback: 0.16,
+        stages: 6,
+        mix: 0.16,
+    )
+    .reverb(
+        #plate,
+        decay: 1.5s,
+        pre_delay: 14ms,
+        damp: 0.3,
+        er_level: 0.24,
+        width: 0.86,
+        mix: 0.18,
+    )
+arp_hpf = HighPass(cutoff: 255hz)
+arp_lpf = LowPass(cutoff: 16.5khz)
+arp_eq = Eq(
+    low_freq: 270hz,
+    low: -1.4db,
+    peak1_freq: 430hz,
+    peak1_gain: -1.8db,
+    peak1_q: 1,
+    peak2_freq: 3khz,
+    peak2_gain: 2.6db,
+    peak2_q: 0.85,
+    high_freq: 7.6khz,
+    high: 2.6db,
+)
+arp_comp = Compressor(
+    thresh: -21db,
+    ratio: 2.1,
+    attack: 6ms,
+    release: 55ms,
+    makeup: 0.6db,
+)
+arp_imager = StereoImager(width: 1.28, haas_ms: 0ms, freq_width: 0)
+
+// ── Pads & FX: Phased String Ensemble & Atmospheric Sea-Wind Surf ─────────
+phaser_strings = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #strings,
+    osc_mix: 0.44,
+    timbre: 0.26,
+    unison: 0.32,
+    osc_detune: 0.044,
+    slop: 0.26,
+    spread: 0.4,
+    cutoff: 4.8khz,
+    res: 0.1,
+    filter_type: #ladder24,
+    drive: 1.05,
+    filter_env_amount: 15,
+    filter_attack: 105ms,
+    filter_decay: 600ms,
+    filter_sustain: 0.84,
+    filter_release: 340ms,
+    filter_keytrack: 0.48,
+    lfo_rate: 0.21,
+    lfo_depth: 0.08,
+    attack: 90ms,
+    decay: 600ms,
+    sustain: 0.86,
+    release: 340ms,
+    vibrato_rate: 5,
+    vibrato_depth: 0.028,
+    vibrato_delay: 220ms,
+    keyboard_pan: 0,
+    pan: 0.16,
+    gain: 0.62,
+    vel_to_amp: 0.86,
+    vel_to_cutoff: 9,
+    vel_to_filter_env: 0.34,
+)
+    .chorus(#ensemble, warmth: 0.44, mix: 0.24)
+    .phaser(
+        0.22hz,
+        depth: 0.34,
+        feedback: 0.22,
+        stages: 6,
+        mix: 0.22,
+    )
+    .reverb(
+        #hall,
+        decay: 2.2s,
+        pre_delay: 18ms,
+        damp: 0.32,
+        er_level: 0.24,
+        width: 0.88,
+        mix: 0.22,
+    )
+pad_hpf = HighPass(cutoff: 220hz)
+pad_eq = Eq(
+    low_freq: 260hz,
+    low: -1db,
+    peak1_freq: 420hz,
+    peak1_gain: -1.6db,
+    peak1_q: 1,
+    peak2_freq: 2.8khz,
+    peak2_gain: 1.4db,
+    peak2_q: 0.85,
+    high_freq: 7.4khz,
+    high: 1.4db,
+)
+pad_imager = StereoImager(width: 0.78, haas_ms: 0ms, freq_width: 0)
+
+cosmic_wind = Noise(
+    color: #pink,
+    width: 0.36,
+    attack: 1.2s,
+    release: 3.2s,
+    gain: 0.3,
+)
+wind_hpf = HighPass(cutoff: 260hz)
+wind_flt = ZdfFilter(
+    mode: #lp,
+    cutoff: 1.1khz,
+    res: 0.18,
+    drive: 1,
+)
+wind_phaser = Phaser(
+    rate: 0.19hz,
+    depth: 0.42,
+    feedback: 0.22,
+    stages: 6,
+    mix: 0.28,
+)
+wind_lpf = LowPass(cutoff: 2.2khz)
+wind_rev = Reverb(
+    #hall,
+    decay: 2.5s,
+    damp: 0.38,
+    er_level: 0.24,
+    width: 0.8,
+    mix: 0.34,
+)
+wind_imager = StereoImager(width: 0.7, haas_ms: 0ms, freq_width: 0)
+
+// ── Drum & Clean Analog Studio Master Chain ───────────────────────────────
+kick_hpf = HighPass(cutoff: 34hz)
+kick_lpf = LowPass(cutoff: 4.5khz)
+kick_eq = Eq(
+    low_freq: 60hz,
+    low: 0.4db,
+    peak1_freq: 215hz,
+    peak1_gain: -3.8db,
+    peak1_q: 1.2,
+    peak2_freq: 1.85khz,
+    peak2_gain: 1.2db,
+    peak2_q: 1,
+)
+kick_comp = Compressor(
+    thresh: -19.5db,
+    ratio: 3.4,
+    attack: 3.5ms,
+    release: 55ms,
+    makeup: 0.4db,
+)
+snare_hpf    = HighPass(cutoff: 110hz)
+snare_filter = LowPass(cutoff: 11.5khz)
+snare_comp = Compressor(
+    thresh: -22db,
+    ratio: 3.2,
+    attack: 0.4ms,
+    release: 52ms,
+    lookahead: 2ms,
+    makeup: 0.8db,
+)
+hat_filter = LowPass(cutoff: 13.6khz)
+hat_comp = Compressor(
+    thresh: -23db,
+    ratio: 3,
+    attack: 0.4ms,
+    release: 45ms,
+    lookahead: 2ms,
+    makeup: 0.5db,
+)
+
+demask = SpectralDemask(amount: 0.22)
+sidechain = Compressor(
+    thresh: -18.5db,
+    ratio: 1.45,
+    attack: 7ms,
+    release: 65ms,
+    makeup: 0.4db,
+    detection_mode: #rms,
+)
+sub_mono       = MonoMaker(crossover: 115hz, mono_amount: 1)
+console_imager = StereoImager(width: 1.54, haas_ms: 0ms, freq_width: 0.24)
+console_eq = Eq(
+    low_freq: 130hz,
+    low: 1.2db,
+    peak1_freq: 340hz,
+    peak1_gain: -2db,
+    peak1_q: 0.95,
+    peak2_freq: 3.8khz,
+    peak2_gain: 1.8db,
+    peak2_q: 0.85,
+    high_freq: 8.2khz,
+    high: 2.4db,
+)
+warm_tape = TapeEffect(
+    drive: 0.12,
+    head_bump: 0.18,
+    tone: 17.4khz,
+    wow_depth: 0.0004,
+    flutter_depth: 0.0004,
+    mix: 0.22,
+)
+master_lpf    = LowPass(cutoff: 17.2khz)
+section_fader = Gain()
+out           = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+kick > sidechain.sidechain
+kick > demask.sc
+kick > kick_hpf > kick_lpf > kick_eq > kick_comp > sub_mono
+snare > snare_hpf > snare_filter > snare_comp > sub_mono
+rim > snare_hpf
+hat_c > hat_filter > hat_comp > sub_mono
+hat_o > hat_filter
+sub_bass > sub_filter > sub_lpf > demask > sub_mono
+seq_bass > bass_hpf > bass_eq > bass_lpf > sidechain
+analog_lead > lead_hpf > lead_eq > lead_comp > lead_imager > sidechain
+crystal_comp_arp > arp_hpf > arp_lpf > arp_eq > arp_comp > arp_imager > sidechain
+phaser_strings > pad_hpf > pad_eq > pad_imager > sidechain
+cosmic_wind > wind_hpf > wind_flt > wind_phaser > wind_lpf > wind_rev > wind_imager > sub_mono
+sidechain > sub_mono
+sub_mono > console_imager > console_eq > warm_tape > master_lpf > section_fader
+
+// =========================================================================
+// 7-Section Arrangement (96 Bars — Complete 1978 Symphonic Studio Form)
+// =========================================================================
+#intro_cosmic_wind 3bars {
+    console_imager.width = 1.32
+    wind_flt.cutoff 780hz -> 1.65khz over 3bars
+    crystal_comp_arp.cutoff 3.8khz -> 4.2khz over 3bars
+    phaser_strings.cutoff 4.1khz -> 4.5khz over 3bars
+    section_fader.gain 0.76 -> 0.94 over 3bars
+    cosmic_wind (wnd_intro_surf.gate(0.98)), gain: 0.66
+    sub_bass ((sub_am * 3).gate(0.88).vel(0.54 -> 0.78)), gain: 0.44
+    hat_c (([_:1bar] + hc_bgn * 2).vel(0.54))
+    hat_c.humanize(timing: 3ms, vel: 0.06)
+    phaser_strings ((pad_am * 3).strum(16ms).gate(0.96).vel(0.72 -> 0.92)), gain: 0.58
+    phaser_strings.humanize(timing: 7ms, vel: 0.06)
+    crystal_comp_arp (((arp_am + arp_am_hi + arp_am).gate(0.74)).vel(0.76 -> 0.94)), gain: 0.66
+    crystal_comp_arp.humanize(timing: 2.5ms, vel: 0.07)
+}
+
+#intro_sequencer_pickup 6bars {
+    console_imager.width 1.32 -> 1.54 over 6bars
+    wind_flt.cutoff 1.65khz -> 950hz over 6bars
+    analog_lead.cutoff 4.1khz -> 4.6khz over 6bars
+    crystal_comp_arp.cutoff 4.2khz -> 4.4khz over 6bars
+    phaser_strings.cutoff 4.5khz -> 4.7khz over 6bars
+    section_fader.gain 0.94 -> 1.06 over 6bars
+    cosmic_wind (wnd_pickup_surf.gate(0.98)), gain: 0.54
+    hat_c ((hc_bgn * 6).vel(0.64))
+    hat_c.humanize(timing: 3ms, vel: 0.06)
+    sub_bass (sub_in6.gate(0.88)), gain: 0.62
+    seq_bass (seq_in6.gate(0.76)), gain: 0.6
+    seq_bass.humanize(timing: 2.5ms, vel: 0.05)
+    crystal_comp_arp (arp_in6.gate(0.74)), gain: 0.62
+    crystal_comp_arp.humanize(timing: 2.5ms, vel: 0.07)
+    phaser_strings (pad_in6.strum(16ms).gate(0.96)), gain: 0.58
+    phaser_strings.humanize(timing: 7ms, vel: 0.06)
+    analog_lead (([_:1bar] * 2 + mel_in_pickup).gate(0.94)), gain: 0.8
+    analog_lead.humanize(timing: 6ms, vel: 0.09)
+}
+
+#theme_a1_analog_main 16bars {
+    section_fader.gain 1.08 -> 1.18 over 16bars
+    analog_lead.cutoff 4.6khz -> 4.9khz over 16bars
+    crystal_comp_arp.cutoff 4.4khz -> 4.6khz over 16bars
+    phaser_strings.cutoff 4.7khz -> 4.9khz over 16bars
+    kick ((k_main * 7 + k_fill + k_main * 7 + k_fill).vel(0.88))
+    snare ((s_main * 7 + s_fill + s_main * 7 + s_fill).vel(0.84))
+    snare.humanize(timing: 4ms, vel: 0.07)
+    rim ((r_beguine * 16).vel(0.84))
+    rim.humanize(timing: 3.5ms, vel: 0.07)
+    hat_c ((hc_bgn * 16).vel(0.8))
+    hat_c.humanize(timing: 3ms, vel: 0.06)
+    hat_o ((ho_bgn * 16).vel(0.84))
+    sub_bass (sub_a1.gate(0.92)), gain: 0.96
+    seq_bass (seq_a1.gate(0.8)), gain: 0.96
+    seq_bass.humanize(timing: 2.5ms, vel: 0.05)
+    crystal_comp_arp (arp_a1.gate(0.76)), gain: 0.84
+    crystal_comp_arp.humanize(timing: 2.5ms, vel: 0.07)
+    phaser_strings (pad_a1.strum(16ms).gate(0.96)), gain: 0.82
+    phaser_strings.humanize(timing: 7ms, vel: 0.06)
+    analog_lead ((mel_eq_a1 + mel_eq_a2).gate(0.95)), gain: 0.9
+    analog_lead.humanize(timing: 6ms, vel: 0.09)
+}
+
+#theme_b1_modulation 22bars {
+    section_fader.gain 1.22 -> 1.3 over 22bars
+    analog_lead.cutoff 4.9khz -> 5.15khz over 22bars
+    crystal_comp_arp.cutoff 4.6khz -> 4.75khz over 22bars
+    phaser_strings.cutoff 4.9khz -> 5.1khz over 22bars
+    kick ((k_main * 10 + k_fill + k_main * 10 + k_fill).vel(0.92))
+    snare ((s_main * 10 + s_fill + s_main * 10 + s_fill).vel(0.88))
+    snare.humanize(timing: 4ms, vel: 0.07)
+    rim ((r_beguine * 22).vel(0.86))
+    rim.humanize(timing: 3.5ms, vel: 0.07)
+    hat_c ((hc_bgn * 22).vel(0.84))
+    hat_c.humanize(timing: 3ms, vel: 0.06)
+    hat_o ((ho_bgn * 22).vel(0.88))
+    sub_bass ((sub_b11 * 2).gate(0.9)), gain: 0.92
+    seq_bass ((seq_b11 * 2).gate(0.78)), gain: 0.9
+    seq_bass.humanize(timing: 2.5ms, vel: 0.05)
+    crystal_comp_arp ((arp_b11 * 2).gate(0.78)), gain: 0.88
+    crystal_comp_arp.humanize(timing: 2.5ms, vel: 0.07)
+    phaser_strings ((pad_b11 * 2).strum(16ms).gate(0.96)), gain: 0.86
+    phaser_strings.humanize(timing: 7ms, vel: 0.06)
+    analog_lead ((mel_eq_b1 + mel_eq_b2).gate(0.95)), gain: 0.94
+    analog_lead.humanize(timing: 6ms, vel: 0.09)
+}
+
+#theme_a2_main_reprise 20bars {
+    section_fader.gain 1.08 -> 1.18 over 20bars
+    analog_lead.cutoff 5.15khz -> 4.4khz over 10bars -> 4.85khz over 10bars
+    crystal_comp_arp.cutoff 4.75khz -> 4.2khz over 10bars -> 4.55khz over 10bars
+    phaser_strings.cutoff 5.1khz -> 4.5khz over 20bars
+    kick ((k_main * 7 + k_fill + k_main * 7 + k_fill + k_main * 3 + k_fill).vel(0.88))
+    snare ((s_main * 7 + s_fill + s_main * 7 + s_fill + s_main * 3 + s_fill).vel(0.84))
+    snare.humanize(timing: 4ms, vel: 0.07)
+    rim ((r_beguine * 20).vel(0.84))
+    rim.humanize(timing: 3.5ms, vel: 0.07)
+    hat_c ((hc_bgn * 20).vel(0.8))
+    hat_c.humanize(timing: 3ms, vel: 0.06)
+    hat_o ((ho_bgn * 20).vel(0.84))
+    sub_bass (sub_a2.gate(0.9)), gain: 0.88
+    seq_bass (seq_a2.gate(0.78)), gain: 0.88
+    seq_bass.humanize(timing: 2.5ms, vel: 0.05)
+    crystal_comp_arp (arp_a2.gate(0.76)), gain: 0.86
+    crystal_comp_arp.humanize(timing: 2.5ms, vel: 0.07)
+    phaser_strings (pad_a2.strum(16ms).gate(0.96)), gain: 0.84
+    phaser_strings.humanize(timing: 7ms, vel: 0.06)
+    analog_lead ((mel_eq_a3 + mel_eq_a2 + mel_eq_ext).gate(0.95)), gain: 0.92
+    analog_lead.humanize(timing: 6ms, vel: 0.09)
+}
+
+#theme_b2_climax_reprise 11bars {
+    section_fader.gain 1.28 -> 1.38 over 11bars
+    analog_lead.cutoff 4.85khz -> 5.25khz over 11bars
+    crystal_comp_arp.cutoff 4.55khz -> 4.8khz over 11bars
+    phaser_strings.cutoff 4.5khz -> 5.1khz over 11bars
+    phaser_strings.gain = 0.48
+    kick ((k_main * 5 + k_fill + k_main * 4 + k_fill).vel(0.96))
+    snare ((s_main * 5 + s_fill + s_main * 4 + s_fill).vel(0.9))
+    snare.humanize(timing: 4ms, vel: 0.07)
+    rim ((r_beguine * 11).vel(0.88))
+    rim.humanize(timing: 3.5ms, vel: 0.07)
+    hat_c ((hc_bgn * 11).vel(0.86))
+    hat_c.humanize(timing: 3ms, vel: 0.06)
+    hat_o ((ho_bgn * 11).vel(0.88))
+    sub_bass (sub_b11.gate(0.9)), gain: 0.94
+    seq_bass (seq_b11.gate(0.78)), gain: 0.92
+    seq_bass.humanize(timing: 2.5ms, vel: 0.05)
+    crystal_comp_arp (arp_b11.gate(0.78)), gain: 0.94
+    crystal_comp_arp.humanize(timing: 2.5ms, vel: 0.07)
+    phaser_strings (pad_b11.strum(16ms).gate(0.96)), gain: 0.84
+    phaser_strings.humanize(timing: 7ms, vel: 0.06)
+    analog_lead (mel_eq_b2.gate(0.95)), gain: 0.96
+    analog_lead.humanize(timing: 6ms, vel: 0.09)
+}
+
+#finale_coda_cosmic_outro 18bars {
+    wind_flt.cutoff 950hz -> 1.75khz over 9bars -> 820hz over 9bars
+    analog_lead.cutoff 5.25khz -> 3.2khz over 18bars
+    crystal_comp_arp.cutoff 4.8khz -> 3.1khz over 18bars
+    phaser_strings.cutoff 5.1khz -> 3.3khz over 18bars
+    section_fader.gain 1.2 -> 1.06 over 12bars -> 0 over 6bars
+    phaser_strings.gain = 0.52
+    cosmic_wind (wnd_coda_surf.gate(0.98)), gain: 0.62
+    kick ((k_main * 8 + k_fill + k_main * 5 + [_:1bar] * 4).vel(0.78))
+    snare ((s_main * 8 + s_fill + s_main * 5 + [_:1bar] * 4).vel(0.76))
+    snare.humanize(timing: 4ms, vel: 0.07)
+    hat_c ((hc_bgn * 17 + [_:1bar]).vel(0.72))
+    hat_c.humanize(timing: 3ms, vel: 0.06)
+    sub_bass (sub_coda.gate(0.9)), gain: 0.8
+    seq_bass (seq_coda.gate(0.76)), gain: 0.78
+    seq_bass.humanize(timing: 2.5ms, vel: 0.05)
+    crystal_comp_arp (arp_coda.gate(0.72)), gain: 0.74
+    crystal_comp_arp.humanize(timing: 2.5ms, vel: 0.07)
+    phaser_strings (pad_coda.strum(18ms).gate(0.96)), gain: 0.78
+    phaser_strings.humanize(timing: 7ms, vel: 0.06)
+    analog_lead (mel_coda.gate(0.95)), gain: 0.84
+    analog_lead.humanize(timing: 6ms, vel: 0.09)
+}
+
+song {
+    #intro_cosmic_wind
+    #intro_sequencer_pickup
+    #theme_a1_analog_main
+    #theme_b1_modulation
+    #theme_a2_main_reprise
+    #theme_b2_climax_reprise
+    #finale_coda_cosmic_outro
+}

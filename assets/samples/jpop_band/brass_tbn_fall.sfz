@@ -1,0 +1,10 @@
+// Acoustic Trombone Falls (VSCO-2-CE)
+// License: CC0-1.0 Public Domain
+
+<region> sample=brass/tbn_fall_g1.flac lokey=0 hikey=44 pitch_keycenter=43 tune=2 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/tbn_fall_as1.flac lokey=45 hikey=47 pitch_keycenter=46 tune=17 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/tbn_fall_c2.flac lokey=48 hikey=49 pitch_keycenter=48 tune=4 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/tbn_fall_ds2.flac lokey=50 hikey=52 pitch_keycenter=51 tune=7 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/tbn_fall_f2.flac lokey=53 hikey=54 pitch_keycenter=53 tune=10 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/tbn_fall_g2.flac lokey=55 hikey=56 pitch_keycenter=55 tune=-4 ampeg_attack=0.005 ampeg_release=0.10
+<region> sample=brass/tbn_fall_as2.flac lokey=57 hikey=127 pitch_keycenter=58 tune=2 ampeg_attack=0.005 ampeg_release=0.10

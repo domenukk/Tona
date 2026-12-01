@@ -1,0 +1,43 @@
+[package]
+name = "tona-project-store"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95.0"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+documentation = "https://docs.rs/tona-project-store"
+repository.workspace = true
+description = "Durable write-ahead log and snapshot storage for Tona studio projects."
+keywords = ["audio", "daw", "wal", "persistence", "tona"]
+categories = ["multimedia::audio", "database-implementations"]
+exclude = ["tests/*"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints]
+workspace = true
+
+[dependencies]
+tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.1.0", features = [
+  "std",
+  "alloc",
+  "json",
+] }
+tona-studio-core = { path = "../tona-studio-core", version = "0.1.0" }
+crc32fast = "1.5"
+serde = { version = "1.0", features = ["derive", "alloc"] }
+serde_json = { version = "1.0", features = ["alloc"] }
+postcard = { version = "1.1", default-features = false, features = ["alloc"] }
+tracing = "0.1"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+fs2 = "0.4"
+
+[dev-dependencies]
+tempfile = "3"
+libafl = { version = "0.16.1", default-features = false, features = ["std"] }
+libafl_bolts = { version = "0.16.1", default-features = false, features = [
+  "std",
+  "serdeany_autoreg",
+] }

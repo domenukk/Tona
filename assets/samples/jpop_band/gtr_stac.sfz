@@ -1,0 +1,27 @@
+// Staccato Funk Guitar Chucks (Karoryfer CC0, 2 RR)
+// License: CC0-1.0 Public Domain
+
+<region> sample=guitar/gtr_stac_e3_rr1.flac lokey=0 hikey=41 pitch_keycenter=40 tune=-22 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_g3_rr1.flac lokey=42 hikey=44 pitch_keycenter=43 tune=-17 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_bb3_rr1.flac lokey=45 hikey=47 pitch_keycenter=46 tune=-12 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_db4_rr1.flac lokey=48 hikey=50 pitch_keycenter=49 tune=-18 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_e4_rr1.flac lokey=51 hikey=53 pitch_keycenter=52 tune=-11 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_g4_rr1.flac lokey=54 hikey=56 pitch_keycenter=55 tune=-18 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_bb4_rr1.flac lokey=57 hikey=59 pitch_keycenter=58 tune=-6 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_db5_rr1.flac lokey=60 hikey=62 pitch_keycenter=61 tune=-4 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_e5_rr1.flac lokey=63 hikey=65 pitch_keycenter=64 tune=-5 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_g5_rr1.flac lokey=66 hikey=68 pitch_keycenter=67 tune=-4 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_bb5_rr1.flac lokey=69 hikey=71 pitch_keycenter=70 tune=2 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_c6_rr1.flac lokey=72 hikey=127 pitch_keycenter=72 tune=1 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_e3_rr2.flac lokey=0 hikey=41 pitch_keycenter=40 tune=-15 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_g3_rr2.flac lokey=42 hikey=44 pitch_keycenter=43 tune=-16 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_bb3_rr2.flac lokey=45 hikey=47 pitch_keycenter=46 tune=-14 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_db4_rr2.flac lokey=48 hikey=50 pitch_keycenter=49 tune=-10 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_e4_rr2.flac lokey=51 hikey=53 pitch_keycenter=52 tune=-10 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_g4_rr2.flac lokey=54 hikey=56 pitch_keycenter=55 tune=-20 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_bb4_rr2.flac lokey=57 hikey=59 pitch_keycenter=58 tune=-9 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_db5_rr2.flac lokey=60 hikey=62 pitch_keycenter=61 tune=-1 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_e5_rr2.flac lokey=63 hikey=65 pitch_keycenter=64 tune=-5 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_g5_rr2.flac lokey=66 hikey=68 pitch_keycenter=67 tune=-2 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_bb5_rr2.flac lokey=69 hikey=71 pitch_keycenter=70 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.04
+<region> sample=guitar/gtr_stac_c6_rr2.flac lokey=72 hikey=127 pitch_keycenter=72 tune=2 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.04

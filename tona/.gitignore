@@ -1,0 +1,70 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub/iOS related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+**/.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/flutter/ephemeral/
+**/Flutter/ephemeral/
+**/Pods/
+**/GeneratedPluginRegistrant.java
+.pub-cache/
+.pub/
+/build/
+/coverage/
+*.dill
+*.dill.deps
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android, Gradle, signing keystores, packages, & local secrets
+/android/build/
+/android/app/build/
+/android/app/debug
+/android/app/profile
+/android/app/release
+**/.gradle/
+**/.cxx/
+**/local.properties
+**/key.properties
+**/*.keystore
+**/*.jks
+*.apk
+*.aab
+*.tgz
+.env
+.env.*
+!.env.example
+
+# Widget Preview related
+.widget_preview/

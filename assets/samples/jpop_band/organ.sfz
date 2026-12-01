@@ -1,0 +1,11 @@
+// Pipe/Combo Organ (VSCO-2-CE, looped)
+// License: CC0-1.0 Public Domain
+
+<region> sample=keys/organ_01.flac lokey=0 hikey=40 pitch_keycenter=36 tune=2 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.012 ampeg_release=0.15
+<region> sample=keys/organ_10.flac lokey=41 hikey=46 pitch_keycenter=45 tune=5 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.012 ampeg_release=0.15
+<region> sample=keys/organ_13.flac lokey=47 hikey=52 pitch_keycenter=48 tune=-1 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.012 ampeg_release=0.15
+<region> sample=keys/organ_22.flac lokey=53 hikey=58 pitch_keycenter=57 tune=3 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.012 ampeg_release=0.15
+<region> sample=keys/organ_25.flac lokey=59 hikey=66 pitch_keycenter=60 tune=3 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.012 ampeg_release=0.15
+<region> sample=keys/organ_37.flac lokey=67 hikey=78 pitch_keycenter=72 tune=1 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.012 ampeg_release=0.15
+<region> sample=keys/organ_49.flac lokey=79 hikey=90 pitch_keycenter=84 tune=-2 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.012 ampeg_release=0.15
+<region> sample=keys/organ_61.flac lokey=91 hikey=127 pitch_keycenter=96 tune=4 loop_mode=loop_continuous loop_start=12800 loop_end=45439 ampeg_attack=0.012 ampeg_release=0.15

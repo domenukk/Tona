@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc c69a60fc00bd3ca1ce982b21dde848eadd99662cb8bd91651657affb8f593f38 # shrinks to phase_inc = -0.4249042, start_phase = 0.0, waveform_idx = 0
+cc 3b0ddd2399667c81d3b7a9fef27822e3a643793f5fca696eca98ca2f2c3f5cb4 # shrinks to phase_inc = 1.5586503, start_phase = 0.53079814, wave_id = 0
+cc 7557cd3be378fff863d146b7f2eb19b30400cb41c6b03bf2b5682e062d9be068 # shrinks to phase_inc = -0.20906802, wave_id = 0

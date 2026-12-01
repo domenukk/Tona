@@ -1,0 +1,20 @@
+bpm: 142;  root: F#1;  scale: #phrygian
+
+kick  = Drum(#kick, punch: 0.85).tape(0.28).gain(-1.5.db)
+clap  = Drum(#clap).reverb(0.22)
+hats  = Drum(#hat_closed, decay: 65.ms)
+drums = Bus(kick, clap, hats).compress(ratio: 4.0, thresh: -16.db).tape(0.18)
+
+bass  = Saw(cutoff: 320.hz, decay: 220.ms)
+acid  = Saw(decay: 260.ms).ladder(820.hz, res: 0.89, drive: 0.52).phaser().ping_pong(211.ms).reverb(0.90)
+space = Reverb(room: 0.95, mix: 1.0);  acid.send(space, -6.db)
+
+#drop 16.bars {
+    kick.four;  clap.2_4
+    hats [o o x o  o o X o  o o x o  o o X o]          // 4-beat visual grid
+    bass [F#1 - _ _  F#1 G1 _ _  F#1 - _ _  A1 - G1 _] // "-" holds, "_" rests
+    acid [F#2 _ F#3 _  G2 _ F#2->A2 _                  // bars 1-2
+          G2 _ F#2->C3 _  Bb2 _ _ _]                   // bars 3-4
+    acid.cutoff 300.hz -> 1.8.khz over 8.bars curve: #exp
+    kick.duck(bass, acid, amount: 0.85, release: 80.ms)
+}

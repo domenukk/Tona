@@ -1,0 +1,953 @@
+// Sunlit Meadow & Paper Boats — Cozy Lo-Fi Chillhop, 86 BPM, D major
+// Suitcase Rhodes, finger-plucked nylon guitar, felted piano, 4-op FM kalimba,
+// upright contrabajo, singing analog Moog lead, and 11-section filter/dynamic arc.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 86
+root: D2
+scale: #major
+swing: 0.14
+
+// 1. Humanized groove contours, drum patterns & pickup fills
+vels_chord_breathe_8  = [0.88 0.7 0.8 0.92  0.86 0.74 0.78 0.84]
+gates_bass_warm_8     = [0.82 0.64 0.76 0.68  0.84 0.66 0.78 0.62]
+gates_singing_lead_16 = [0.92 0.84 0.95 0.76  0.68 0.88 0.94 0.72  0.9 0.82 0.94 0.78  0.7 0.86 0.92 0.74]
+
+rest_1b                 = [_:1bar]
+intro_kick_pickup_4bar  = rest_1b * 3 + [_ _ _ _  _ _ _ _  X _ _ o  X _ _ _]
+intro_snare_pickup_4bar = rest_1b * 3 + [_ _ _ _  _ _ o _  _ o x _  X _ o X]
+intro_rim_pickup_4bar = rest_1b * 2 + [ _ _ _ _  _ _ _ _  x _ _ _  o _ _ _
+                                      | x _ _ o  x _ _ _  _ _ x o  _ x _ _ ]
+intro_conga_pickup_4bar = rest_1b * 3 + [_ _ _ _  _ o _ x  _ o _ x  o _ X _]
+
+lofi_kick_4bar = [ X _ _ _  _ _ _ _  _ _ x _  _ _ _ _
+                 | X _ _ _  _ _ _ o  _ _ x _  _ _ _ _
+                 | X _ _ _  _ _ _ _  _ _ x _  _ _ _ _
+                 | X _ _ _  _ _ o _  _ _ x _  _ _ o _ ]
+lofi_kick_reprise = [ X _ _ _  _ _ _ _  _ _ x _  _ _ _ _
+                    | X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _ ]
+lofi_snare_4bar = [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                  | _ _ _ _  X _ _ o  _ _ _ _  X _ _ o
+                  | _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                  | _ _ _ _  X _ _ o  _ _ _ o  X _ o X ]
+lofi_rim_pocket  = [_ _ _ _  x _ _ _  _ o _ _  x _ _ _]
+lofi_rim_whisper = [_ _ _ _  o _ _ _  _ _ _ _  o _ _ _]
+lofi_clap_accent = [_ _ _ _  _ _ _ _  _ _ _ _  x _ _ _]
+lofi_ride_bell   = [X _ _ o  _ _ x _  X _ _ o  _ _ x _]
+lofi_hat_c_15913 = [x _ _ _  o _ _ _  x _ _ _  o _ _ _]
+lofi_shaker_2610 = [_ o _ _  _ x _ _  _ o _ _  _ x _ _]
+lofi_hat_o_air = [ _ _ _ _  _ _ _ _  _ _ x _  _ _ _ _
+                 | _ _ _ _  _ _ _ _  _ _ _ _  _ _ o _ ]
+lofi_conga_pocket = [ _ _ _ o  _ _ _ _  _ _ _ o  _ _ _ _
+                    | _ _ _ o  _ _ _ x  _ _ _ _  _ _ _ o ]
+
+// 2. Harmonic progressions & melodic/arpeggio compositions
+c_gmaj9   = <G3 B3 D4 G4 B4>
+c_fsm7    = <F#3 A3 C#4 F#4 A4>
+c_em9     = <E3 G3 B3 E4 G4>
+c_dmaj9   = <D3 F#3 A3 D4 F#4>
+c_gm6     = <G3 Bb3 D4 G4 Bb4>
+c_bm9     = <F#3 B3 D4 F#4 B4>
+c_a13sus  = <E3 A3 C#4 E4 A4>
+c_gmaj711 = <G3 B3 D4 F#4 B4>
+c_fsm9    = <F#3 A3 C#4 F#4 A4>
+
+prog_intro_bars_1_4       = [c_gmaj9@0.72 c_fsm7@0.64 c_em9@0.68 c_dmaj9@0.76]
+prog_intro_bars_5_8       = [c_gmaj9@0.78 c_gm6@0.84 c_bm9@0.76 c_a13sus@0.88]
+prog_sunlit_8bar          = [c_gmaj9@0.88 c_fsm7@0.74 c_em9@0.8 c_dmaj9@0.9  c_gmaj9@0.92 c_gm6@0.86 c_bm9@0.78 c_a13sus@0.84]
+prog_bridge_submerge_4bar = [c_bm9@0.84 c_fsm9@0.72 c_gmaj9@0.8 c_gm6@0.88]
+prog_bridge_riser_4bar    = [c_em9@0.78 c_bm9@0.84 c_gmaj711@0.9 c_a13sus@0.96]
+prog_final_resolution     = [c_dmaj9@0.82 _ _ _]
+
+bass_pickup_bar8_32   = [_:28 A1@0.54 B1@0.68 C#2@0.82  D2@0.94]
+bass_bridge_pickup_32 = [_:20 G1@0.48 _ A1@0.58 _  A1@0.72 _ E2@0.64 F#2@0.76  A1@0.84 B1@0.88 C#2@0.92 D2@0.96]
+
+kick_sub_8bar_64 = [ G1@0.92 _ _ _  _ G1@0.74 _ _  F#1@0.86 _ _ C#1@0.52  _ F#1@0.72 _ _
+                   | E1@0.9  _ _ _  _ E1@0.74 _ _  D1@0.94  _ _ A0@0.54   _ D1@0.78  _ F#1@0.62
+                   | G1@0.92 _ _ _  _ G1@0.76 _ _  G1@0.9   _ _ D1@0.56   _ Bb0@0.8  _ _
+                   | B0@0.86 _ _ _  _ B0@0.72 _ _  A0@0.9   _ _ E1@0.56   _ A0@0.78  _ D1@0.66  ]
+
+bass_meadow_8bar_64 = [ G1@0.94 ~ _ D2@0.46   _ G2@0.82 _ G1@0.52  F#1@0.88 ~ _ C#2@0.44  _ F#2@0.78 _       F1@0.5
+                      | E1@0.92 ~ _ B1@0.46   _ E2@0.8  _ A1@0.54  D1@0.96  ~ _ A1@0.48   _ D2@0.84  E2@0.58 F#2@0.76
+                      | G1@0.92 ~ _ D2@0.46   _ G2@0.82 _ D2@0.52  G1@0.9   ~ _ D2@0.48   _ Bb1@0.88 _       A1@0.56
+                      | B1@0.88 ~ _ F#1@0.44  _ B1@0.78 _ F#1@0.5  A1@0.92  ~ _ E2@0.5    _ A1@0.82  E2@0.62 F#2@0.78 ]
+
+kalimba_intro_4bar_32 = [ _ D5@0.82 _ A4@0.34  _ F#4@0.58 _ _  _ C#5@0.76 _        A4@0.3  _       _ E4@0.48 _
+                        | _ B4@0.84 _ G4@0.36  _ D4@0.62  _ _  _ A4@0.9   F#4@0.42 _       E4@0.66 _ D4@0.28 _ ]
+
+guitar_intro_4bar_32 = [ _ _ _ D4@0.4    G4@0.68 B4@0.9  A4@0.5   _  _      _       Bb3@0.44 D4@0.72   G4@0.94 E4@0.56 _ _
+                       | _ _ _ F#3@0.38  A3@0.66 D4@0.88 C#4@0.48 _  A3@0.5 D4@0.72 E4@0.86  F#4@0.96  _       _       _ _ ]
+
+piano_sunbeam_8bar_64 = [ _ D4@0.42  F#4@0.72 A4@0.94  B4@0.98 A4@0.52  F#4@0.3 _  _ A4@0.78  F#4@0.42 E4@0.68  C#4@0.32 _        _ _
+                        | _ B3@0.36  D4@0.64  F#4@0.9  G4@0.96 F#4@0.54 E4@0.3  _  _ F#4@0.84 E4@0.46  D4@0.74  C#4@0.34 D4@0.92  _ _
+                        | _ F#4@0.44 A4@0.74  B4@0.94  D5@0.98 B4@0.6   A4@0.36 _  _ Bb4@0.96 A4@0.7   G4@0.46  E4@0.32  D4@0.8   _ _
+                        | _ F#4@0.82 A4@0.94  F#4@0.5  D4@0.34 B3@0.68  A3@0.28 _  _ E4@0.56  F#4@0.86 G4@0.44  E4@0.32  F#4@0.92 _ _ ]
+
+piano_chorus_soar_8bar_64 = [ _ F#4@0.42 A4@0.72  B4@0.88  ~        D5@0.78 B4@0.52 A4@0.3  _ C#5@0.86 A4@0.46  F#4@0.72  E4@0.34  _        _ _
+                            | _ D4@0.38  F#4@0.68 B4@0.9   A4@0.74  G4@0.46 F#4@0.3 _       _ A4@0.84  F#4@0.48 E4@0.72   C#4@0.36 D4@0.9   _ _
+                            | _ A4@0.46  B4@0.72  D5@0.86  ~        E5@0.78 D5@0.52 B4@0.3  _ D5@0.88  Bb4@0.76 A4@0.52   G4@0.34  E4@0.76  _ _
+                            | _ A4@0.82  C#5@0.9  A4@0.54  F#4@0.36 E4@0.68 D4@0.3  _       _ F#4@0.58 A4@0.86  B4@0.5    A4@0.34  F#4@0.88 _ _ ]
+
+guitar_answer_8bar_64 = [ _ _ _ _  _ D4@0.36  F#4@0.64 A4@0.92  _ _ _ _  A3@0.32 C#4@0.58 E4@0.76 A4@0.46
+                        | _ _ _ _  _ B3@0.34  D4@0.62  G4@0.9   _ _ _ _  A3@0.36 C#4@0.64 E4@0.78 A4@0.94
+                        | _ _ _ _  _ D4@0.38  G4@0.66  B4@0.94  _ _ _ _  Bb3@0.4 D4@0.7   E4@0.78 A4@0.96
+                        | _ _ _ _  _ F#3@0.34 A3@0.62  D4@0.88  _ _ _ _  A3@0.42 D4@0.68  E4@0.86 _       ]
+
+guitar_bridge_solo_32 = [ F#4@0.88 D4@0.4  B3@0.64 _  D4@0.5  F#4@0.78 A4@0.96  _  G#4@0.84 E4@0.42 C#4@0.68 _       A3@0.34 C#4@0.62 F#4@0.9 _
+                        | B4@0.94  G4@0.48 D4@0.72 _  B3@0.36 D4@0.64  F#4@0.86 _  Bb4@0.98 G4@0.56 E4@0.76  D4@0.4  A3@0.84 _        _       _ ]
+
+moog_lead_chorus_64 = [ _ D4@0.36 F#4@0.62 A4@0.84   B4@0.88  ~       A4@0.52  _        _ _        _        _        A4@0.42 F#4@0.74 E4@0.84 _
+                      | _ B3@0.34 D4@0.58  F#4@0.82  G4@0.9   ~       F#4@0.56 E4@0.38  _ D4@0.86  ~        _        _       _        _       _
+                      | _ F#4@0.4 A4@0.64  B4@0.82   D5@0.82  ~       B4@0.54  _        _ Bb4@0.88 A4@0.72  G4@0.48  E4@0.82 ~        _       _
+                      | _ D4@0.38 F#4@0.66 A4@0.88   F#4@0.54 D4@0.36 B3@0.7   _        _ E4@0.6   F#4@0.86 ~        A4@0.88 ~        _       _ ]
+
+analog_pluck_arp_64 = [ _ G4@0.56  B4@0.78 D5@0.96  B4@0.64 G4@0.82 D5@0.88 B4@0.52  _ F#4@0.54 A4@0.78  C#5@0.94  A4@0.62  F#4@0.8  C#5@0.86 A4@0.5
+                      | _ G4@0.52  B4@0.76 E5@0.94  B4@0.6  G4@0.78 B4@0.86 G4@0.48  _ F#4@0.56 A4@0.8   D5@0.96   A4@0.64  F#4@0.82 D5@0.88  A4@0.52
+                      | _ G4@0.58  B4@0.82 D5@0.98  B4@0.66 G4@0.84 D5@0.9  B4@0.54  _ G4@0.6   Bb4@0.86 D5@0.98   Bb4@0.68 G4@0.84  D5@0.9   Bb4@0.54
+                      | _ F#4@0.54 B4@0.78 D5@0.94  B4@0.62 F#4@0.8 D5@0.86 B4@0.5   _ E4@0.56  A4@0.8   C#5@0.96  A4@0.64  E4@0.82  C#5@0.88 A4@0.52  ]
+
+analog_pluck_riser_32 = [ B3@0.28 E4@0.42 G4@0.58  B4@0.74  E4@0.34 G4@0.52  B4@0.78  D5@0.88  F#4@0.34 A4@0.5 D5@0.68 F#5@0.84  A4@0.4  D5@0.64 F#5@0.88 A5@0.92
+                        | G4@0.42 B4@0.58 C#5@0.74 F#5@0.9  B4@0.48 C#5@0.72 F#5@0.92 A5@0.96  A4@0.54  D5@0.7 E5@0.84 F#5@0.94  A5@0.98 _       _        _       ]
+
+kalimba_sparkle_8bar_64 = [ _ D5@0.88  _ _  B4@0.36 _ A4@0.64  _  _ C#5@0.82 _ _  A4@0.32  _ F#4@0.58 _
+                          | _ B4@0.86  _ _  G4@0.34 _ F#4@0.62 _  _ C#5@0.9  _ _  A4@0.38  _ F#4@0.66 _
+                          | _ D5@0.92  _ _  B4@0.4  _ A4@0.68  _  _ D5@0.94  _ _  Bb4@0.42 _ G4@0.66  _
+                          | _ C#5@0.86 _ _  A4@0.36 _ F#4@0.6  _  _ B4@0.9   _ _  A4@0.4   _ F#4@0.64 _ ]
+
+horns_cadence_8bar_16 = [_ _ _ _  _ _ <D4 F#4 A4 D5>@0.88 ~  _ _ <G4 Bb4 D5>@0.9 ~  _ _ <E4 A4 C#5>@0.92 ~]
+
+// 3. Lo-fi drum kit, contrabajo, suitcase Rhodes, Juno pad & expressive soloists
+kick_sub = PolySynth(
+    voices: 1,
+    waveform: #sine,
+    cutoff: 110hz,
+    attack: 6ms,
+    decay: 210ms,
+    sustain: 0.12,
+    release: 55ms,
+    vel_to_amp: 0.85,
+    keyboard_pan: 0,
+    gain: 0.52,
+    slop: 0.18,
+)
+kick_body = Drum(
+    #kick,
+    punch: 0.56,
+    decay: 125ms,
+    tone: 0.24,
+    gain: 0.84,
+    analog_drift: 0.14,
+)
+clap = Drum(
+    #clap,
+    spread: 0.45,
+    decay: 135ms,
+    gain: 0.34,
+    analog_drift: 0.14,
+)
+rim = Drum(
+    #rim,
+    decay: 52ms,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+snare = Drum(
+    #snare,
+    snap: 0.32,
+    tone: 190hz,
+    decay: 140ms,
+    gain: 0.32,
+    analog_drift: 0.14,
+)
+hat_c = Drum(
+    #hat_closed,
+    brightness: 10.4khz,
+    decay: 35ms,
+    gain: 0.3,
+    spread: 0.28,
+    analog_drift: 0.14,
+)
+hat_o = Drum(
+    #hat_open,
+    brightness: 9.8khz,
+    decay: 170ms,
+    gain: 0.26,
+    spread: 0.32,
+    analog_drift: 0.14,
+)
+shaker = Drum(
+    #shaker,
+    decay: 50ms,
+    gain: 0.22,
+    spread: 0.28,
+    analog_drift: 0.14,
+)
+ride = Drum(
+    #ride,
+    brightness: 9.6khz,
+    decay: 350ms,
+    gain: 0.26,
+    spread: 0.32,
+    analog_drift: 0.14,
+)
+perc = Drum(
+    #conga,
+    pitch: 215hz,
+    punch: 0.48,
+    tone: 0.4,
+    decay: 115ms,
+    gain: 0.38,
+    spread: 0.25,
+    analog_drift: 0.14,
+)
+
+sub_bass = SubBass(voices: 2, cutoff: 190hz, gain: 0.44)
+    .lpf(170hz)
+upright_bass = PolySynth(
+    voices: 6,
+    waveform: #upright,
+    cutoff: 2.4khz,
+    res: 0.08,
+    filter_env_amount: 12,
+    filter_attack: 45ms,
+    filter_decay: 260ms,
+    filter_sustain: 0.18,
+    filter_release: 120ms,
+    attack: 35ms,
+    decay: 580ms,
+    sustain: 0.18,
+    release: 140ms,
+    vel_to_amp: 0.92,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.5,
+    vel_curve: 0.3,
+    keyboard_pan: 0,
+    gain: 0.52,
+    slop: 0.18,
+)
+    .lpf(1.65khz)
+soul_bass = Synth(
+    waveform: #saw,
+    osc2_waveform: #triangle,
+    osc3_waveform: #square,
+    detune: 0.006,
+    sub_level: 0.36,
+    pwm: 0.44,
+    cutoff: 360hz,
+    res: 0.2,
+    env_mod: 1.1khz,
+    filter_attack: 42ms,
+    filter_decay: 210ms,
+    filter_sustain: 0.2,
+    filter_release: 85ms,
+    attack: 32ms,
+    decay: 270ms,
+    sustain: 0.5,
+    release: 90ms,
+    vel_to_amp: 0.92,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.55,
+    vel_curve: 0.3,
+    drive: 0.22,
+    spread: 0,
+    gain: 0.6,
+)
+    .distortion(
+        mode: #overdrive,
+        drive: 1.15,
+        tone: 0.56,
+        oversample: 2,
+    )
+    .lpf(1.75khz)
+    .eq(
+        low_freq: 95hz,
+        low: 0.6db,
+        peak1_freq: 310hz,
+        peak1_gain: -5.2db,
+        peak2_freq: 1.35khz,
+        peak2_gain: 2.2db,
+        high_freq: 3.2khz,
+        high: -3db,
+    )
+
+rhodes = PolySynth(
+    voices: 12,
+    waveform: #tine_piano,
+    timbre: 0.54,
+    cutoff: 3.2khz,
+    res: 0.1,
+    filter_env_amount: 14,
+    filter_attack: 95ms,
+    filter_decay: 780ms,
+    filter_sustain: 0.55,
+    filter_release: 380ms,
+    attack: 55ms,
+    decay: 1.6s,
+    sustain: 0.64,
+    release: 420ms,
+    vel_to_amp: 0.88,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.5,
+    vel_curve: 0.3,
+    filter_keytrack: 0.55,
+    keyboard_pan: 0.14,
+    gain: 0.78,
+    slop: 0.18,
+)
+    .phaser(
+        rate: 0.22hz,
+        depth: 0.28,
+        feedback: 0.16,
+        mix: 0.22,
+    )
+    .tremolo(rate: 3.2hz, depth: 0.16)
+
+warm_juno_pad = Synth(
+    waveform: #saw,
+    osc2_waveform: #square,
+    osc3_waveform: #triangle,
+    detune: 0.006,
+    sub_level: 0.14,
+    pwm: 0.38,
+    cutoff: 680hz,
+    res: 0.16,
+    env_mod: 2.4khz,
+    filter_attack: 220ms,
+    filter_decay: 1.6s,
+    filter_sustain: 0.62,
+    filter_release: 1.1s,
+    attack: 165ms,
+    decay: 1.5s,
+    sustain: 0.8,
+    release: 1.2s,
+    lfo_rate: 0.28hz,
+    lfo_depth: 0.14,
+    lfo_dest: #filter,
+    vel_to_amp: 0.88,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.5,
+    vel_curve: 0.3,
+    drive: 0.14,
+    spread: 0.38,
+    gain: 0.34,
+)
+    .hpf(185hz)
+    .chorus(rate: 0.38hz, depth: 0.38, mix: 0.34)
+    .reverb(room: 0.74, damp: 0.36, mix: 0.22)
+
+symphonic_strings = PolySynth(
+    voices: 14,
+    waveform: #strings,
+    waveform_secondary: #triangle,
+    osc_mix: 0.28,
+    unison: 0.24,
+    timbre: 0.54,
+    cutoff: 3.8khz,
+    res: 0.06,
+    filter_env_amount: 12,
+    filter_attack: 170ms,
+    filter_decay: 950ms,
+    filter_sustain: 0.72,
+    filter_release: 750ms,
+    attack: 140ms,
+    decay: 980ms,
+    sustain: 0.78,
+    release: 750ms,
+    vibrato_rate: 4.6,
+    vibrato_depth: 0.07,
+    vibrato_delay: 380ms,
+    vel_to_amp: 0.88,
+    vel_to_cutoff: 12,
+    keyboard_pan: 0.18,
+    gain: 0.52,
+    slop: 0.18,
+)
+    .hpf(200hz)
+    .reverb(room: 0.76, damp: 0.34, mix: 0.2)
+
+warm_horns = PolySynth(
+    voices: 10,
+    waveform: #horns,
+    waveform_secondary: #triangle,
+    osc_mix: 0.28,
+    unison: 0.22,
+    timbre: 0.54,
+    cutoff: 3.6khz,
+    res: 0.08,
+    filter_env_amount: 12,
+    filter_attack: 85ms,
+    filter_decay: 480ms,
+    filter_sustain: 0.64,
+    filter_release: 260ms,
+    attack: 65ms,
+    decay: 540ms,
+    sustain: 0.7,
+    release: 280ms,
+    vibrato_rate: 4.8,
+    vibrato_depth: 0.07,
+    vibrato_delay: 320ms,
+    vel_to_amp: 0.88,
+    vel_to_cutoff: 14,
+    keyboard_pan: 0.16,
+    gain: 0.92,
+    slop: 0.18,
+)
+    .hpf(200hz)
+    .reverb(room: 0.76, damp: 0.34, mix: 0.2)
+
+analog_pluck = Synth(
+    waveform: #saw,
+    osc2_waveform: #triangle,
+    osc3_waveform: #sine,
+    detune: 0.005,
+    sub_level: 0.12,
+    pwm: 0.42,
+    cutoff: 980hz,
+    res: 0.22,
+    env_mod: 3.4khz,
+    filter_attack: 4ms,
+    filter_decay: 310ms,
+    filter_sustain: 0.38,
+    filter_release: 140ms,
+    attack: 4ms,
+    decay: 350ms,
+    sustain: 0.44,
+    release: 150ms,
+    vel_to_amp: 0.88,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.62,
+    vel_curve: 0.3,
+    drive: 0.16,
+    spread: 0.2,
+    gain: 0.92,
+)
+    .hpf(240hz)
+    .auto_pan(rate: 0.34hz, amount: 0.12)
+    .ping_pong(time: 523ms, feedback: 0.22, mix: 0.12)
+
+moog_lead = Synth(
+    waveform: #saw,
+    osc2_waveform: #square,
+    osc3_waveform: #sine,
+    detune: 0.006,
+    sub_level: 0.14,
+    pwm: 0.46,
+    cutoff: 1.45khz,
+    res: 0.18,
+    env_mod: 3.1khz,
+    filter_attack: 140ms,
+    filter_decay: 480ms,
+    filter_sustain: 0.42,
+    filter_release: 250ms,
+    attack: 52ms,
+    decay: 520ms,
+    sustain: 0.72,
+    release: 280ms,
+    lfo_rate: 5.2hz,
+    lfo_depth: 0.14,
+    lfo_dest: #pitch,
+    glide: 65ms,
+    vel_to_amp: 0.92,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.65,
+    vel_curve: 0.34,
+    drive: 0.18,
+    spread: 0,
+    gain: 0.84,
+)
+    .hpf(220hz)
+    .chorus(rate: 0.42hz, depth: 0.18, mix: 0.14)
+    .ping_pong(time: 348ms, feedback: 0.22, mix: 0.12)
+    .reverb(room: 0.7, damp: 0.34, mix: 0.16)
+
+felted_piano = PolySynth(
+    voices: 12,
+    waveform: #piano,
+    timbre: 0.58,
+    cutoff: 4.8khz,
+    res: 0.05,
+    filter_env_amount: 14,
+    filter_attack: 4ms,
+    filter_decay: 580ms,
+    filter_sustain: 0.18,
+    filter_release: 340ms,
+    attack: 4ms,
+    decay: 1.15s,
+    sustain: 0,
+    release: 380ms,
+    vel_to_amp: 0.92,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.58,
+    vel_curve: 0.34,
+    filter_keytrack: 0.55,
+    keyboard_pan: 0.16,
+    gain: 0.76,
+    slop: 0.18,
+)
+    .hpf(200hz)
+    .reverb(room: 0.66, damp: 0.34, mix: 0.18)
+
+nylon_guitar = PolySynth(
+    voices: 8,
+    waveform: #guitar,
+    waveform_secondary: #triangle,
+    osc_mix: 0.28,
+    timbre: 0.56,
+    cutoff: 3.6khz,
+    res: 0.06,
+    filter_env_amount: 15,
+    filter_attack: 4ms,
+    filter_decay: 360ms,
+    filter_sustain: 0.14,
+    filter_release: 220ms,
+    attack: 4ms,
+    decay: 780ms,
+    sustain: 0,
+    release: 250ms,
+    vel_to_amp: 0.9,
+    vel_to_cutoff: 16,
+    vel_to_filter_env: 0.58,
+    vel_curve: 0.32,
+    vibrato_rate: 4.8,
+    vibrato_depth: 0.05,
+    vibrato_delay: 240ms,
+    keyboard_pan: 0,
+    pan: -0.06,
+    gain: 0.9,
+    slop: 0.18,
+)
+    .hpf(210hz)
+    .spring(decay: 0.4, tone: 0.6, mix: 0.18)
+
+kalimba = Fm(
+    algo: 3,
+    op1_ratio: 1,
+    op1_level: 0.88,
+    op1_attack: 3ms,
+    op1_decay: 680ms,
+    op1_sustain: 0,
+    op1_release: 280ms,
+    op2_ratio: 1,
+    op2_level: 0.42,
+    op2_attack: 3ms,
+    op2_decay: 460ms,
+    op2_sustain: 0,
+    op2_release: 200ms,
+    op3_ratio: 3,
+    op3_level: 0.22,
+    op3_attack: 3ms,
+    op3_decay: 95ms,
+    op3_sustain: 0,
+    op3_release: 50ms,
+    op4_ratio: 6,
+    op4_level: 0.16,
+    op4_attack: 3ms,
+    op4_decay: 48ms,
+    op4_sustain: 0,
+    op4_release: 30ms,
+    gain: 0.88,
+)
+    .hpf(260hz)
+    .ping_pong(time: 348ms, feedback: 0.22, mix: 0.14)
+
+// 4. Shared bus filter sweeps, audible kick sidechains & transparent mastering
+kick_eq = Eq(
+    low_freq: 85hz,
+    low: 0.4db,
+    peak1_freq: 260hz,
+    peak1_gain: -7.5db,
+    peak1_q: 0.95,
+    peak2_freq: 650hz,
+    peak2_gain: -6.5db,
+    peak2_q: 0.95,
+    high_freq: 3.2khz,
+    high: -4.5db,
+)
+kick_lpf = LowPass(cutoff: 220hz, q: 0.707)
+drum_comp = Compressor(
+    thresh: -20db,
+    ratio: 3.2,
+    attack: 5ms,
+    release: 55ms,
+    makeup: 0.6db,
+    detection_mode: #peak,
+    lookahead: 3ms,
+)
+hat_filter = LowPass(cutoff: 12.2khz, q: 0.68)
+
+bass_sc = Compressor(
+    thresh: -31db,
+    ratio: 12,
+    attack: 4.5ms,
+    release: 75ms,
+    makeup: 0.8db,
+    detection_mode: #peak,
+)
+
+chord_sweep = LadderFilter(cutoff: 360hz, res: 0.16, drive: 1.04)
+chord_eq = Eq(
+    low_freq: 195hz,
+    low: -4db,
+    peak1_freq: 330hz,
+    peak1_gain: -3.5db,
+    peak1_q: 0.85,
+    peak2_freq: 2.75khz,
+    peak2_gain: -1db,
+    peak2_q: 1,
+    high_freq: 4.4khz,
+    high: 3.2db,
+)
+chord_sc = Compressor(
+    thresh: -34db,
+    ratio: 14,
+    attack: 5ms,
+    release: 75ms,
+    makeup: 1.8db,
+    detection_mode: #peak,
+)
+
+melody_sweep = LadderFilter(cutoff: 360hz, res: 0.14, drive: 1.04)
+melody_eq = Eq(
+    low_freq: 210hz,
+    low: -4db,
+    peak1_freq: 340hz,
+    peak1_gain: -3.5db,
+    peak1_q: 0.85,
+    peak2_freq: 2.75khz,
+    peak2_gain: -1db,
+    peak2_q: 1,
+    high_freq: 4.6khz,
+    high: 3.2db,
+)
+melody_tape = TapeEffect(
+    drive: 1.15,
+    tone: 15.2khz,
+    flutter: 0.0012,
+    mix: 0.24,
+    head_bump: 0.18,
+)
+melody_clip = SoftClipper(
+    drive: 1.35,
+    knee: 0.72,
+    thresh: 0.64,
+    oversample: 2,
+)
+melody_imager = StereoImager(width: 1, haas_ms: 0ms, freq_width: 0.16)
+melody_sc = Compressor(
+    thresh: -26.5db,
+    ratio: 5,
+    attack: 5ms,
+    release: 75ms,
+    makeup: 0.6db,
+    detection_mode: #peak,
+)
+
+sub_mono      = MonoMaker(crossover: 135hz)
+master_imager = StereoImager(width: 1.2, haas_ms: 0ms, freq_width: 0.26)
+master_eq = Eq(
+    low_freq: 145hz,
+    low: -3db,
+    peak1_freq: 310hz,
+    peak1_gain: -3.5db,
+    peak1_q: 0.85,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1,
+    high_freq: 4.8khz,
+    high: 3.6db,
+)
+multiband_master = MultibandCompressor(
+    crossover1: 220hz,
+    crossover2: 2.1khz,
+    lookahead: 4ms,
+    l_thresh: -20.5db,
+    l_ratio: 2.4,
+    l_attack: 8ms,
+    l_release: 85ms,
+    l_makeup: -0.4db,
+    m_thresh: -23db,
+    m_ratio: 2.4,
+    m_attack: 6ms,
+    m_release: 65ms,
+    m_makeup: 1.4db,
+    h_thresh: -25db,
+    h_ratio: 2.5,
+    h_attack: 5ms,
+    h_release: 55ms,
+    h_makeup: 1.8db,
+)
+warm_tape = TapeEffect(
+    drive: 1.15,
+    tone: 15.8khz,
+    flutter: 0.0012,
+    mix: 0.26,
+    head_bump: 0.18,
+)
+master_comp = Compressor(
+    thresh: -20db,
+    ratio: 2.6,
+    attack: 6ms,
+    release: 65ms,
+    makeup: 2db,
+    detection_mode: #peak,
+    lookahead: 5ms,
+    sidechain_hpf: 210hz,
+)
+master_ride = Amplifier(gain: 1)
+
+master = MasterBus(
+    preset: #transparent,
+    comp_makeup: 6db,
+    limiter_ceiling: -1.5db,
+    maximizer_ceiling: -1.5db,
+)
+
+kick_sub -> sub_mono
+kick_body -> kick_eq -> kick_lpf -> sub_mono
+kick_body -> bass_sc.sidechain
+kick_body -> chord_sc.sidechain
+kick_body -> melody_sc.sidechain
+
+clap -> drum_comp
+rim -> drum_comp
+snare -> drum_comp
+perc -> drum_comp
+hat_c -> drum_comp
+hat_o -> drum_comp
+shaker -> drum_comp
+ride -> drum_comp
+drum_comp -> hat_filter -> sub_mono
+
+sub_bass -> bass_sc
+upright_bass -> bass_sc
+soul_bass -> bass_sc
+bass_sc -> sub_mono
+
+rhodes -> chord_sweep
+warm_juno_pad -> chord_sweep
+symphonic_strings -> chord_sweep
+warm_horns -> chord_sweep
+chord_sweep -> chord_eq -> chord_sc -> sub_mono
+
+analog_pluck -> melody_sweep
+moog_lead -> melody_sweep
+felted_piano -> melody_sweep
+nylon_guitar -> melody_sweep
+kalimba -> melody_sweep
+melody_sweep -> melody_eq -> melody_tape -> melody_clip -> melody_imager -> melody_sc -> sub_mono
+
+sub_mono -> master_imager -> master_eq -> multiband_master -> master_comp -> warm_tape -> master_ride
+
+// 5. 11-Section dynamic arrangement (64 bars @ 86 BPM, global swing: 0.14)
+#vinyl_dawn_muffled 4bars {
+    master_ride.gain 0.16 -> 0.44 #exp
+    chord_sweep.cutoff 360hz -> 1.25khz #exp
+    melody_sweep.cutoff 380hz -> 1.35khz #exp
+
+    rhodes (prog_intro_bars_1_4/1).vel(vels_chord_breathe_8), gain: 0.68
+    kalimba (kalimba_intro_4bar_32/8), gain: 0.64
+}
+
+#morning_blinds_pickup 4bars {
+    master_ride.gain 0.44 -> 0.84 #exp
+    chord_sweep.cutoff 1.25khz -> 3.2khz #exp
+    melody_sweep.cutoff 1.35khz -> 3.3khz #exp
+
+    kick_body intro_kick_pickup_4bar, gain: 0.72
+    snare intro_snare_pickup_4bar, gain: 0.64, humanize: 0.06
+    rim intro_rim_pickup_4bar, gain: 0.52, humanize: 0.06
+    perc intro_conga_pickup_4bar, gain: 0.48, humanize: 0.06
+    upright_bass (bass_pickup_bar8_32/8), gain: 0.76
+
+    rhodes (prog_intro_bars_5_8/1).vel(vels_chord_breathe_8), gain: 0.74
+    warm_juno_pad (prog_intro_bars_5_8/1).vel(vels_chord_breathe_8), gain: 0.56
+    nylon_guitar (guitar_intro_4bar_32/8), gain: 0.76, humanize: 0.06
+    kalimba (kalimba_intro_4bar_32/8), gain: 0.68
+}
+
+#coffee_shop_verse 8bars {
+    master_ride.gain 0.84 -> 0.92 #exp
+    chord_sweep.cutoff 3.2khz -> 4.8khz #exp
+    melody_sweep.cutoff 3.3khz -> 5.2khz #exp
+
+    kick_sub (kick_sub_8bar_64/8).gate(gates_bass_warm_8), gain: 0.78
+    kick_body lofi_kick_4bar, gain: 0.84
+    snare lofi_snare_4bar, gain: 0.64, humanize: 0.06
+    rim lofi_rim_pocket, gain: 0.52, humanize: 0.06
+    hat_c lofi_hat_c_15913, gain: 0.42, humanize: 0.06
+    shaker lofi_shaker_2610, gain: 0.38, humanize: 0.06
+
+    sub_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.74
+    upright_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.8, humanize: 0.06
+    rhodes (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.78
+    warm_juno_pad (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.58
+
+    felted_piano (piano_sunbeam_8bar_64/8).gate(gates_singing_lead_16), gain: 0.86, humanize: 0.06
+    nylon_guitar (guitar_answer_8bar_64/8).gate(gates_singing_lead_16), gain: 0.82, humanize: 0.06
+}
+
+#bicycle_meadow_chorus 8bars {
+    master_ride.gain 0.92 -> 1 #exp
+    chord_sweep.cutoff 4.8khz -> 7.5khz #exp
+    melody_sweep.cutoff 5.2khz -> 7.8khz #exp
+
+    kick_sub (kick_sub_8bar_64/8).gate(gates_bass_warm_8), gain: 0.78
+    kick_body lofi_kick_4bar, gain: 0.86
+    snare lofi_snare_4bar, gain: 0.66, humanize: 0.06
+    clap lofi_clap_accent, gain: 0.42, humanize: 0.06
+    rim lofi_rim_pocket, gain: 0.52, humanize: 0.06
+    ride lofi_ride_bell, gain: 0.44, humanize: 0.06
+    hat_c lofi_hat_c_15913, gain: 0.42, humanize: 0.06
+    shaker lofi_shaker_2610, gain: 0.38, humanize: 0.06
+    hat_o lofi_hat_o_air, gain: 0.34, humanize: 0.06
+
+    sub_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.76
+    upright_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.8, humanize: 0.06
+    soul_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.66
+
+    rhodes (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.78
+    warm_juno_pad (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.68
+    symphonic_strings (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.52
+
+    moog_lead (moog_lead_chorus_64/8).gate(gates_singing_lead_16), gain: 0.92, humanize: 0.05
+    analog_pluck (analog_pluck_arp_64/8), gain: 0.92, humanize: 0.05
+}
+
+#rain_on_leaves_submerge 4bars {
+    master_ride.gain 0.5 -> 0.42 #exp
+    chord_sweep.cutoff 7.5khz -> 460hz #exp
+    melody_sweep.cutoff 7.8khz -> 1.9khz #exp
+
+    rim lofi_rim_whisper, gain: 0.36, humanize: 0.08
+    rhodes (prog_bridge_submerge_4bar/1).vel(vels_chord_breathe_8), gain: 0.72
+    warm_juno_pad (prog_bridge_submerge_4bar/1).vel(vels_chord_breathe_8), gain: 0.62
+    nylon_guitar (guitar_bridge_solo_32/8).gate(gates_singing_lead_16), gain: 0.84, humanize: 0.06
+    kalimba (kalimba_intro_4bar_32/8), gain: 0.74, humanize: 0.06
+}
+
+#sunbeam_breakthrough_riser 4bars {
+    master_ride.gain 0.52 -> 0.86 #exp
+    chord_sweep.cutoff 460hz -> 6.8khz #exp
+    melody_sweep.cutoff 1.9khz -> 7khz #exp
+
+    kick_body intro_kick_pickup_4bar, gain: 0.78
+    snare intro_snare_pickup_4bar, gain: 0.66, humanize: 0.06
+    rim intro_rim_pickup_4bar, gain: 0.52, humanize: 0.06
+    perc intro_conga_pickup_4bar, gain: 0.5, humanize: 0.06
+    upright_bass (bass_bridge_pickup_32/8), gain: 0.76
+    sub_bass (bass_bridge_pickup_32/8), gain: 0.68
+
+    rhodes (prog_bridge_riser_4bar/1).vel(vels_chord_breathe_8), gain: 0.76
+    warm_juno_pad (prog_bridge_riser_4bar/1).vel(vels_chord_breathe_8), gain: 0.66
+    analog_pluck (analog_pluck_riser_32/8), gain: 0.84
+    kalimba (kalimba_intro_4bar_32/8), gain: 0.72
+}
+
+#golden_hour_climax_a 8bars {
+    master_ride.gain 0.84 -> 0.9 #exp
+    chord_sweep.cutoff 6.8khz -> 8khz #exp
+    melody_sweep.cutoff 7khz -> 8.4khz #exp
+
+    kick_sub (kick_sub_8bar_64/8).gate(gates_bass_warm_8), gain: 0.78
+    kick_body lofi_kick_4bar, gain: 0.86
+    snare lofi_snare_4bar, gain: 0.66, humanize: 0.06
+    clap lofi_clap_accent, gain: 0.44, humanize: 0.06
+    rim lofi_rim_pocket, gain: 0.54, humanize: 0.06
+    ride lofi_ride_bell, gain: 0.44, humanize: 0.06
+    hat_c lofi_hat_c_15913, gain: 0.42, humanize: 0.06
+    shaker lofi_shaker_2610, gain: 0.38, humanize: 0.06
+    hat_o lofi_hat_o_air, gain: 0.34, humanize: 0.06
+    perc lofi_conga_pocket, gain: 0.38, humanize: 0.06
+
+    sub_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.76
+    upright_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.8, humanize: 0.06
+    soul_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.68
+
+    rhodes (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.8
+    warm_juno_pad (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.7
+    symphonic_strings (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.56
+
+    felted_piano (piano_chorus_soar_8bar_64/8)
+        .gate(gates_singing_lead_16), gain: 0.9, humanize: 0.05
+    moog_lead (moog_lead_chorus_64/8).gate(gates_singing_lead_16), gain: 0.92, humanize: 0.05
+}
+
+#golden_hour_climax_b 8bars {
+    master_ride.gain 0.96 -> 1 #exp
+    chord_sweep.cutoff 8khz -> 5.5khz #exp
+    melody_sweep.cutoff 8.4khz -> 5.6khz #exp
+
+    kick_sub (kick_sub_8bar_64/8).gate(gates_bass_warm_8), gain: 0.76
+    kick_body lofi_kick_4bar, gain: 0.84
+    snare lofi_snare_4bar, gain: 0.64, humanize: 0.06
+    clap lofi_clap_accent, gain: 0.42, humanize: 0.06
+    rim lofi_rim_pocket, gain: 0.52, humanize: 0.06
+    ride lofi_ride_bell, gain: 0.42, humanize: 0.06
+    hat_c lofi_hat_c_15913, gain: 0.4, humanize: 0.06
+    shaker lofi_shaker_2610, gain: 0.36, humanize: 0.06
+
+    sub_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.74
+    upright_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.78, humanize: 0.06
+    soul_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.64
+
+    rhodes (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.78
+    warm_juno_pad (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.66
+    symphonic_strings (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.52
+    warm_horns (horns_cadence_8bar_16/2), gain: 0.62
+
+    analog_pluck (analog_pluck_arp_64/8), gain: 0.94, humanize: 0.05
+    kalimba (kalimba_sparkle_8bar_64/8), gain: 0.88, humanize: 0.05
+    moog_lead (moog_lead_chorus_64/8).gate(gates_singing_lead_16), gain: 0.92, humanize: 0.05
+}
+
+#paper_boats_reprise 8bars {
+    master_ride.gain 0.9 -> 0.52 #exp
+    chord_sweep.cutoff 5.5khz -> 1.9khz #exp
+    melody_sweep.cutoff 5.6khz -> 2khz #exp
+
+    kick_body lofi_kick_reprise, gain: 0.58
+    rim lofi_rim_whisper, gain: 0.42, humanize: 0.08
+    shaker lofi_shaker_2610, gain: 0.28, humanize: 0.08
+
+    sub_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.6
+    upright_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.68, humanize: 0.08
+
+    rhodes (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.7
+    felted_piano (piano_sunbeam_8bar_64/8).gate(gates_singing_lead_16), gain: 0.72, humanize: 0.08
+    nylon_guitar (guitar_answer_8bar_64/8).gate(gates_singing_lead_16), gain: 0.7, humanize: 0.08
+}
+
+#sunset_twilight_cadence 4bars {
+    master_ride.gain 0.52 -> 0.28 #exp
+    chord_sweep.cutoff 1.9khz -> 580hz #exp
+    melody_sweep.cutoff 2khz -> 680hz #exp
+
+    rhodes (prog_intro_bars_5_8/1).vel(vels_chord_breathe_8), gain: 0.64
+    nylon_guitar (guitar_intro_4bar_32/8), gain: 0.64, humanize: 0.08
+    kalimba (kalimba_intro_4bar_32/8), gain: 0.58, humanize: 0.08
+}
+
+#final_chord_fade_to_silence 4bars {
+    master_ride.gain 0.28 -> 0.004 #exp
+    chord_sweep.cutoff 580hz -> 260hz #exp
+    melody_sweep.cutoff 680hz -> 300hz #exp
+
+    rhodes (prog_final_resolution/1), gain: 0.72
+    nylon_guitar ([A4@0.74 D5@0.82 _:30]/8), gain: 0.78
+    kalimba ([_ A5@0.76 _ D5@0.42  _:28]/8), gain: 0.68
+}
+
+song {
+    #vinyl_dawn_muffled
+    #morning_blinds_pickup
+    #coffee_shop_verse
+    #bicycle_meadow_chorus
+    #rain_on_leaves_submerge
+    #sunbeam_breakthrough_riser
+    #golden_hour_climax_a
+    #golden_hour_climax_b
+    #paper_boats_reprise
+    #sunset_twilight_cadence
+    #final_chord_fade_to_silence
+}

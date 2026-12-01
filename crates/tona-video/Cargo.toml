@@ -1,0 +1,40 @@
+[package]
+name = "tona-video"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95.0"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+documentation = "https://docs.rs/tona-video"
+repository.workspace = true
+description = "GPU compute shader audio-reactive video renderer and MP4/Y4M/GIF/PNG exporter."
+keywords = ["video", "audio", "webgpu", "vulkan", "wgsl"]
+categories = ["multimedia::video", "rendering", "graphics"]
+exclude = ["tests/*"]
+
+[package.metadata.docs.rs]
+all-features = true
+
+[lints]
+workspace = true
+
+[dependencies]
+audio_engine = { package = "tonband", path = "../tonband", version = "0.1.0", features = [
+  "std",
+] }
+bytemuck = { version = "1.25.2", features = ["derive", "min_const_generics"] }
+gif = "0.14"
+gpu-compute = { workspace = true, features = ["vulkan", "wgpu", "wgsl"] }
+mp4 = "0.14"
+oxideav-aac = "0.1.7"
+png = "0.18"
+rtrb = { version = "0.4", default-features = false }
+thiserror = "2.0"
+wgsl-tmpl = { workspace = true }
+y4m = "0.8"
+
+[build-dependencies]
+wgsl-tmpl = { workspace = true }
+
+[dev-dependencies]
+serial_test = "4.0"

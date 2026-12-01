@@ -1,0 +1,11 @@
+bpm: 174;  root: C2;  scale: #minor
+
+brk   = Sample("@breaks/amen.wav").slice(16, choke: true).tape(0.35)
+reese = Layer(
+    Saw(voices: 4, unison: 0.8, detune: 18.cents, glide: 45.ms).ladder(550.hz, res: 0.75),
+    Sine(cutoff: 120.hz, glide: 45.ms)
+).distortion(#tube, 0.30)
+
+brk   [0 1 2 3  0 1 6.rev 7  12^+5 13 14 15  8 9^-7 10 11]
+reese [C1 - - -  _ _ _ _  C1->Eb1 - - -  _ _ _ _]
+brk.duck(reese, amount: 0.90, release: 50.ms)

@@ -1,0 +1,23 @@
+// Electric Staccato/Pop Bass (Karoryfer CC0, 2 RR)
+// License: CC0-1.0 Public Domain
+
+<region> sample=bass/bass_stac_e2_rr1.flac lokey=0 hikey=29 pitch_keycenter=28 tune=-5 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_g2_rr1.flac lokey=30 hikey=32 pitch_keycenter=31 tune=-5 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_bb2_rr1.flac lokey=33 hikey=35 pitch_keycenter=34 tune=-15 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_db3_rr1.flac lokey=36 hikey=38 pitch_keycenter=37 tune=-14 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_e3_rr1.flac lokey=39 hikey=41 pitch_keycenter=40 tune=-5 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_g3_rr1.flac lokey=42 hikey=44 pitch_keycenter=43 tune=3 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_bb3_rr1.flac lokey=45 hikey=47 pitch_keycenter=46 tune=-1 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_db4_rr1.flac lokey=48 hikey=50 pitch_keycenter=49 tune=1 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_e4_rr1.flac lokey=51 hikey=53 pitch_keycenter=52 tune=7 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_g4_rr1.flac lokey=54 hikey=127 pitch_keycenter=55 tune=13 seq_length=2 seq_position=1 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_e2_rr2.flac lokey=0 hikey=29 pitch_keycenter=28 tune=-4 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_g2_rr2.flac lokey=30 hikey=32 pitch_keycenter=31 tune=-7 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_bb2_rr2.flac lokey=33 hikey=35 pitch_keycenter=34 tune=-17 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_db3_rr2.flac lokey=36 hikey=38 pitch_keycenter=37 tune=-15 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_e3_rr2.flac lokey=39 hikey=41 pitch_keycenter=40 tune=-4 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_g3_rr2.flac lokey=42 hikey=44 pitch_keycenter=43 tune=2 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_bb3_rr2.flac lokey=45 hikey=47 pitch_keycenter=46 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_db4_rr2.flac lokey=48 hikey=50 pitch_keycenter=49 tune=1 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_e4_rr2.flac lokey=51 hikey=53 pitch_keycenter=52 tune=5 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.045
+<region> sample=bass/bass_stac_g4_rr2.flac lokey=54 hikey=127 pitch_keycenter=55 tune=11 seq_length=2 seq_position=2 ampeg_attack=0.001 ampeg_release=0.045

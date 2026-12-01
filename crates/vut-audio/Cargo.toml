@@ -1,0 +1,116 @@
+[package]
+name = "vut-audio"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT OR Apache-2.0"
+readme = "README.md"
+documentation = "https://docs.rs/vut-audio"
+repository.workspace = true
+description = "Audio and DAW-specific Bevy UI widgets built on top of the generic vut toolkit (piano roll, arrangement timeline, mixer, meters, spectrum analyzers, and automation)."
+keywords = ["bevy", "ui", "audio", "daw", "widgets"]
+categories = ["gui", "multimedia::audio"]
+exclude = ["TODO.md", "autosaves", "samples", "Cargo.lock", "tests/*"]
+
+[package.metadata.docs.rs]
+no-default-features = true
+features = ["std", "video", "test-harness"]
+
+[lints]
+workspace = true
+
+[dependencies]
+vut = { path = "../vut", version = "0.2.0", default-features = false, features = [
+  "std",
+  "bevy_ui",
+] }
+bevy = { version = "0.20.1", default-features = false, features = [
+  "default_font",
+  "png",
+  "bevy_ui",
+  "bevy_ui_render",
+  "bevy_sprite",
+  "bevy_sprite_render",
+  "bevy_render",
+  "bevy_core_pipeline",
+  "bevy_text",
+  "bevy_asset",
+  "bevy_log",
+  "bevy_state",
+  "bevy_picking",
+  "ui_picking",
+] }
+bevy_picking = "0.20.1"
+num-complex = "0.4.6"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+tracing = "0.1.44"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+audio_engine = { package = "tonband", path = "../tonband", version = "0.1.0", default-features = false, features = [
+  "bevy",
+  "time-stretch",
+] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+audio_engine = { package = "tonband", path = "../tonband", version = "0.1.0", default-features = false, features = [
+  "bevy",
+  "thread-priority",
+  "time-stretch",
+] }
+gif = { version = "0.14.2", optional = true }
+matroska-demuxer = { version = "0.8.1", optional = true }
+mp4 = { version = "0.14.0", optional = true }
+rust_h264 = { version = "0.6.1", optional = true }
+vp9dec = { version = "0.2.0", optional = true }
+y4m = { version = "0.8.0", optional = true }
+yuv = { version = "0.8.21", optional = true }
+
+[target.'cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))'.dependencies]
+rfd = { version = "0.18.0", optional = true }
+
+[dev-dependencies]
+vut-audio = { path = ".", default-features = false, features = [
+  "test-harness",
+] }
+vut = { path = "../vut", version = "=0.2.0", default-features = false, features = [
+  "std",
+  "bevy_ui",
+  "test-harness",
+] }
+bevy_camera = "0.20.1"
+tempfile = "3.27"
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+bevy = { version = "0.20.1", default-features = false, features = [
+  "bevy_winit",
+  "x11",
+] }
+
+[features]
+default = ["desktop", "x11"]
+std = ["audio_engine/std", "vut/std"]
+desktop = ["std", "vut/desktop", "dep:rfd"]
+x11 = ["desktop", "vut/x11"]
+wayland = ["desktop", "vut/wayland"]
+video = [
+  "std",
+  "dep:gif",
+  "dep:matroska-demuxer",
+  "dep:mp4",
+  "dep:rust_h264",
+  "dep:vp9dec",
+  "dep:y4m",
+  "dep:yuv",
+]
+test-harness = ["std", "vut/test-harness"]
+
+[[example]]
+name = "vut_playground"
+path = "examples/vut_playground/main.rs"
+required-features = ["desktop"]
+
+[[test]]
+name = "test_video_player"
+path = "tests/test_video_player.rs"
+required-features = ["video"]

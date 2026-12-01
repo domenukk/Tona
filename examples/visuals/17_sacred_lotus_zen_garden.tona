@@ -1,0 +1,134 @@
+// 17 — Sacred Golden-Ratio Translucent Lotus & Moonlit Acoustic Ripple Zen Garden (#lotus_zen_garden)
+// 4 concentric tiers of phyllotaxis rose-quartz & jade lotus petals with golden filigree veins
+// unfolding over a moonlit acoustic ripple pond with warm lantern fireflies.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 86
+root: F2
+scale: #major
+
+kick = Drum(
+    #kick,
+    punch: 0.68,
+    decay: 230ms,
+    gain: 0.58,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+clap = Drum(
+    #snare,
+    decay: 180ms,
+    tone: 0.5,
+    gain: 0.38,
+    analog_drift: 0.14,
+)
+    .lpf(15.6khz)
+hat = Drum(
+    #hat_closed,
+    decay: 60ms,
+    gain: 0.36,
+    analog_drift: 0.14,
+)
+    .eq(high_freq: 10khz, high: 2.5db)
+    .lpf(16.2khz)
+sub = SubBass(voices: 2, cutoff: 210hz, gain: 0.6)
+    .lpf(210hz)
+pad = PolySynth(
+    waveform: #supersaw,
+    cutoff: 4.4khz,
+    res: 0.18,
+    unison: 0.8,
+    detune: 0.16,
+    spread: 0.82,
+    attack: 45ms,
+    sustain: 0.94,
+    release: 920ms,
+    gain: 0.72,
+    slop: 0.18,
+)
+    .hpf(320hz)
+    .chorus(rate: 0.34hz, depth: 0.55, mix: 0.48)
+    .widen(1.65)
+keys = PolySynth(
+    waveform: #supersaw,
+    cutoff: 4.8khz,
+    res: 0.2,
+    unison: 0.72,
+    detune: 0.15,
+    spread: 0.78,
+    attack: 22ms,
+    sustain: 0.88,
+    release: 680ms,
+    gain: 0.6,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.4hz, depth: 0.5, mix: 0.44)
+    .widen(1.58)
+bells = PolySynth(
+    waveform: #vibes,
+    cutoff: 6.4khz,
+    res: 0.18,
+    unison: 0.65,
+    detune: 0.14,
+    spread: 0.74,
+    attack: 12ms,
+    decay: 460ms,
+    sustain: 0.65,
+    release: 560ms,
+    gain: 0.54,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.46hz, depth: 0.48, mix: 0.42)
+    .widen(1.55)
+
+env = EnvelopeFollower(attack: 15ms, release: 210ms)
+
+scene = VideoOut(
+    fps: 60,
+    width: 1280,
+    height: 720,
+    scene: #lotus_zen_garden,
+    spectrum: #off,
+    scope: #off,
+    theme: #auto,
+    bloom: 0.78,
+    reactivity: 1.05,
+    camera_shake: 0,
+    aberration: 0.14,
+    vignette: 0.44,
+    contrast: 1.06,
+    speed: 0.78,
+)
+
+kick > env
+
+kick  > out
+clap  > out
+hat   > out
+sub   > out
+pad   > out
+keys  > out
+bells > out
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+env  -> scene.bloom_intensity
+
+#lotus_sanctuary 8bars {
+    kick  [X _ _ _  _ _ X _  X _ _ _  _ _ X _]
+    clap  [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat   [x _ x _  x _ x _  x _ x _  x _ x _]
+    sub   [F1:1beat F2:1beat C2:1beat F2:1beat  D1:1beat A1:1beat Bb1:1beat C2:1beat]
+    pad   [<F3 A3 C4 E4>:1bar  <D3 F3 A3 C4>:1bar  <Bb2 D3 F3 A3>:1bar  <C3 E3 G3 B3>:1bar]
+    keys  [ C5 A4 F4  A4  C5 A4 F4  A4  C5 A4 F4  A4  C5 A4 F4  A4
+          | A4 F4 D4  F4  A4 F4 D4  F4  A4 F4 D4  F4  A4 F4 D4  F4
+          | F4 D4 Bb3 D4  F4 D4 Bb3 D4  F4 D4 Bb3 D4  F4 D4 Bb3 D4
+          | G4 E4 C4  E4  G4 E4 C4  E4  G4 E4 C4  E4  G4 E4 C4  E4 ]
+    bells [ F5  C5 A4 C5  F5  C5 A4 C5  F5  C5 A4 C5  F5  C5 A4 C5
+          | D5  A4 F4 A4  D5  A4 F4 A4  D5  A4 F4 A4  D5  A4 F4 A4
+          | Bb4 F4 D4 F4  Bb4 F4 D4 F4  Bb4 F4 D4 F4  Bb4 F4 D4 F4
+          | C5  G4 E4 G4  C5  G4 E4 G4  C5  G4 E4 G4  C5  G4 E4 G4 ]
+}

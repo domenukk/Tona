@@ -1,0 +1,5 @@
+mod sampler_comprehensive_test;
+mod sampler_module_config_test;
+mod sampler_persistence_test;
+mod sampler_sequencer_integration;
+mod test_sampler_advanced;

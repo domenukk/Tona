@@ -1,0 +1,866 @@
+// Silhouette of the Horizon — Melodic Progressive House & Festival Anthem, 128 BPM, F# Minor
+// Key: F# Minor / A Major (vi - IV - I - V: F#m -> D -> A -> E) | Tempo: 128 BPM
+//
+// Musical & Production Architecture:
+//   1. Syncopated Progressive Grand Piano (`avicii_piano`) playing a 6-stab house groove
+//      with moving top-note counter-melody and sixteenth-note breathing rests (`_`).
+//   2. 4-Layer Octave-Doubled Festival Anthem Hook Stack:
+//      - `supersaw_lead`: Wide stereo-chorused unison supersaw (`#saw` + `#pulse`) in `F#4–A5`
+//      - `hyper_lead`: Warm analog octave double (`F#3–A4`) for deep chest weight
+//      - `lead_piano`: Acoustic house piano doubling the melody attack
+//      - `anthem_pluck`: Crisp transient pluck with 3/16 ping-pong delay
+//   3. 7-Section Progressive House x Melodic Techno Journey (72 Bars = 135.0s):
+//      - Bars 1–8:   Nordic Dawn Intro (Piano, Strings & Pluck — beatless atmosphere)
+//      - Bars 9–16:  Melodic Techno Pulse (4/4 Kick + Rolling Bass + Chest Arp)
+//      - Bars 17–24: Euphoric Piano & Strings Breakdown
+//      - Bars 25–32: Festival Supersaw Buildup + 2-Beat Pre-Drop Silence
+//      - Bars 33–48: Main Anthem Drop (Full 4-Layer Octave Hook)
+//      - Bars 49–64: Melodic Techno Encore Drop (Upper Counter-Arp)
+//      - Bars 65–72: Sunset Piano Outro & Hall Decay
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 128
+root: F#3
+scale: #minor
+
+// ============================================================================
+// 1. REUSABLE PATTERNS (vi - IV - I - V: F#m -> D -> A -> E)
+// ============================================================================
+four_kick = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+clap_2_4  = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+hat_o_off = [_ _ X _  _ _ X _  _ _ X _  _ _ X _]
+shaker_8  = [x _ x _  x _ x _  x _ x _  x _ x _]
+shaker_up = [_ x _ x  _ x _ x  _ x _ x  _ x _ x]
+
+sub_intro_4bar = [
+                  F#1 ~ ~ ~  ~ _ F#1 ~  ~ ~ ~ _  F#2 ~ _ _
+                 | D1 ~ ~ ~  ~ _ D1 ~  ~ ~ ~ _  D2 ~ _ _
+                 | A1 ~ ~ ~  ~ _ A1 ~  ~ ~ ~ _  A2 ~ _ _
+                 | E1 ~ ~ ~  ~ _ C#2 ~  ~ ~ ~ _  E2 ~ _ _
+                  ]
+
+sub_offbeat_4bar = [
+                    _ F#1 ~ _  _ F#1 ~ _  _ F#1 ~ _  _ F#2 ~ _
+                   | _ D1 ~ _  _ D1 ~ _  _ D1 ~ _  _ D2 ~ _
+                   | _ A1 ~ _  _ A1 ~ _  _ A1 ~ _  _ A2 ~ _
+                   | _ E1 ~ _  _ E1 ~ _  _ C#2 ~ _  _ E2 ~ _
+                    ]
+
+sub_sustained_4bar = [
+                      F#1 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _
+                     | D1 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _
+                     | A1 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _
+                     | E1 ~ ~ ~  ~ ~ ~ ~  C#2 ~ ~ ~  ~ ~ _ _
+                      ]
+
+techno_bass_4bar = [
+                    _ F#2 F#2 F#3  _ F#2 F#2 E2  _ F#2 F#2 C#3  _ F#2 A2 C#3
+                   | _ D2 D2 D3  _ D2 D2 A2  _ D2 D2 A2  _ D2 F#2 A2
+                   | _ A1 A1 A2  _ A1 A1 E2  _ A1 A1 E2  _ A1 C#2 E2
+                   | _ E2 E2 E3  _ E2 E2 B2  _ C#2 C#2 G#2  _ C#2 E2 G#2
+                    ]
+
+strings_open_4bar = [<F#3 A3 C#4 E4>:1bar <D3 F#3 A3 C#4>:1bar <E3 A3 C#4 E4>:1bar <E3 G#3 B3 E4>:1bar]
+strings_full_4bar = [<F#3 A3 C#4 F#4>:1bar <D3 F#3 A3 D4>:1bar <E3 A3 C#4 E4>:1bar <E3 G#3 B3 E4>:1bar]
+
+piano_stabs_4bar = [
+                    <F#3 A3 C#4 F#4> ~ _ <F#3 A3 C#4 E4>  _ _ <F#3 A3 C#4 F#4> ~  _ <F#3 A3 C#4 E4> _ <F#3 A3 C#4 F#4>  _ _ <E3 A3 C#4 E4> ~
+                   | <D3 F#3 A3 C#4> ~ _ <D3 F#3 A3 D4>  _ _ <D3 F#3 A3 E4> ~  _ <D3 F#3 A3 C#4> _ <D3 F#3 A3 D4>  _ _ <D3 F#3 A3 E4> ~
+                   | <E3 A3 C#4 E4> ~ _ <E3 A3 C#4 G#4>  _ _ <E3 A3 C#4 A4> ~  _ <E3 A3 C#4 E4> _ <E3 A3 C#4 G#4>  _ _ <E3 A3 C#4 E4> ~
+                   | <E3 G#3 B3 E4> ~ _ <E3 G#3 B3 F#4>  _ _ <E3 G#3 B3 G#4> ~  _ <E3 G#3 C#4 E4> _ <E3 G#3 B3 E4>  _ _ <E3 G#3 B3 C#4> ~
+                    ]
+
+piano_break_4bar = [
+                    <F#3 A3 C#4 F#4> ~ _ <F#3 A3 C#4 E4>  _ _ <F#3 A3 C#4 F#4> ~  _ <F#3 A3 C#4 G#4> _ <F#3 A3 C#4 A4>  _ _ <E3 A3 C#4 E4> ~
+                   | <D3 F#3 A3 D4> ~ _ <D3 F#3 A3 C#4>  _ _ <D3 F#3 A3 E4> ~  _ <D3 F#3 A3 F#4> _ <D3 F#3 A3 E4>  _ _ <D3 F#3 A3 C#4> ~
+                   | <E3 A3 C#4 E4> ~ _ <E3 A3 C#4 F#4>  _ _ <E3 A3 C#4 G#4> ~  _ <E3 A3 C#4 A4> _ <E3 A3 C#4 G#4>  _ _ <E3 A3 C#4 E4> ~
+                   | <E3 G#3 B3 E4> ~ _ <E3 G#3 B3 F#4>  _ _ <E3 G#3 B3 G#4> ~  _ <E3 G#3 C#4 E4> _ <E3 G#3 B3 E4>  _ _ <E3 G#3 B3 C#4> ~
+                    ]
+
+buildup_stabs_4bar = [
+                      <F#3 A3 C#4 F#4> _ <F#3 A3 C#4 F#4> _  <F#3 A3 C#4 F#4> _ <F#3 A3 C#4 F#4> _  <F#3 A3 C#4 F#4> _ <F#3 A3 C#4 F#4> _  <F#3 A3 C#4 F#4> _ <F#3 A3 C#4 F#4> _
+                     | <D3 F#3 A3 D4> _ <D3 F#3 A3 D4> _  <D3 F#3 A3 D4> _ <D3 F#3 A3 D4> _  <D3 F#3 A3 D4> _ <D3 F#3 A3 D4> _  <D3 F#3 A3 D4> _ <D3 F#3 A3 D4> _
+                     | <E3 A3 C#4 E4> _ <E3 A3 C#4 E4> _  <E3 A3 C#4 E4> _ <E3 A3 C#4 E4> _  <E3 A3 C#4 E4> _ <E3 A3 C#4 E4> _  <E3 A3 C#4 E4> _ <E3 A3 C#4 E4> _
+                     | <E3 G#3 B3 E4> _ <E3 G#3 B3 E4> _  <E3 G#3 B3 G#4> _ <E3 G#3 B3 G#4> _  <E3 G#3 C#4 E4> ~ _ _  _ _ _ _
+                      ]
+
+hook_phrase_a = [
+                 F#5 ~ E5 C#5  ~ A4 B4 C#5  _ E5 F#5 ~  E5 C#5 _ _
+                | D5 ~ C#5 A4  ~ F#4 A4 D5  _ E5 F#5 ~  E5 C#5 _ _
+                | E5 ~ F#5 G#5  ~ A5 G#5 E5  _ C#5 E5 ~  F#5 E5 _ _
+                | B4 ~ C#5 E5  ~ F#5 G#5 E5  _ C#5 B4 ~  _ _ _ _
+                 ]
+
+hook_phrase_b = [
+                 F#5 ~ G#5 A5  ~ G#5 F#5 C#5  _ E5 F#5 ~  G#5 F#5 _ _
+                | F#5 ~ E5 D5  ~ C#5 D5 F#5  _ G#5 A5 ~  F#5 E5 _ _
+                | E5 ~ F#5 G#5  ~ A5 G#5 E5  _ C#5 E5 ~  F#5 E5 _ _
+                | B4 ~ C#5 E5  ~ G#5 A5 G#5  _ F#5 F#5 ~  _ _ _ _
+                 ]
+
+hook_buildup_end = [
+                    F#5 ~ E5 C#5  ~ A4 B4 C#5  _ E5 F#5 ~  E5 C#5 _ _
+                   | D5 ~ C#5 A4  ~ F#4 A4 D5  _ E5 F#5 ~  E5 C#5 _ _
+                   | E5 ~ F#5 G#5  ~ A5 G#5 E5  _ C#5 E5 ~  F#5 E5 _ _
+                   | B4 ~ C#5 E5  ~ F#5 G#5 _  G#5 ~ _ _  _ _ _ _
+                    ]
+
+hook_outro_4bar = [
+                   F#5 ~ E5 C#5  ~ A4 B4 C#5  _ E5 F#5 ~  E5 C#5 _ _
+                  | D5 ~ C#5 A4  ~ F#4 A4 D5  _ E5 F#5 ~  E5 C#5 _ _
+                  | E5 ~ F#5 G#5  ~ A5 G#5 E5  _ C#5 E5 ~  F#5 E5 _ _
+                  | B4 ~ C#5 E5  ~ F#5 G#5 E5  _ C#5 F#4 ~  ~ _ _ _
+                   ]
+
+arp_chest_4bar = [
+                  F#3 A3 C#4 F#4  E4 C#4 A3 C#4  F#3 A3 C#4 E4  F#4 E4 C#4 A3
+                 | D3 F#3 A3 D4  C#4 A3 F#3 A3  D3 F#3 A3 C#4  D4 C#4 A3 F#3
+                 | A3 C#4 E4 A4  G#4 E4 C#4 E4  A3 C#4 E4 G#4  A4 G#4 E4 C#4
+                 | E3 G#3 B3 E4  G#4 E4 B3 G#3  C#3 E3 G#3 C#4  E4 C#4 G#3 E3
+                  ]
+
+arp_upper_4bar = [
+                  F#3 A3 C#4 F#4  A4 F#4 C#4 A3  F#3 C#4 F#4 A4  C#5 A4 F#4 C#4
+                 | D3 F#3 A3 D4  F#4 D4 A3 F#3  D3 A3 D4 F#4  A4 F#4 D4 A3
+                 | A3 C#4 E4 A4  C#5 A4 E4 C#4  A3 E4 A4 C#5  E5 C#5 A4 E4
+                 | E3 G#3 B3 E4  G#4 E4 B3 G#3  C#3 G#3 C#4 E4  G#4 E4 C#4 G#3
+                  ]
+
+hook_drop_ab        = hook_phrase_a + hook_phrase_b
+hook_drop_ba        = hook_phrase_b + hook_phrase_a
+hook_buildup_8bar   = hook_phrase_a + hook_buildup_end
+buildup_chords_8bar = piano_stabs_4bar + buildup_stabs_4bar
+
+// ============================================================================
+// 2. DRUM & PERCUSSION ARCHITECTURE (PUNCHY 4/4 CLUB ENGINE)
+// ============================================================================
+kick = Drum(
+    #kick,
+    pitch: 46hz,
+    decay: 255ms,
+    snap: 0.08,
+    punch: 0.78,
+    gain: -2.2db,
+    analog_drift: 0.14,
+)
+clap = Drum(
+    #clap,
+    decay: 185ms,
+    tone: 0.62,
+    snap: 0.5,
+    spread: 0.55,
+    gain: -6db,
+    analog_drift: 0.14,
+)
+snare = Drum(
+    #snare,
+    pitch: 190hz,
+    decay: 175ms,
+    snap: 0.48,
+    tone: 0.58,
+    gain: -6.4db,
+    analog_drift: 0.14,
+)
+snare_roll = Drum(
+    #snare,
+    pitch: 215hz,
+    decay: 145ms,
+    snap: 0.5,
+    tone: 0.6,
+    gain: -6.2db,
+    analog_drift: 0.14,
+)
+hat_closed = Drum(
+    #hat_closed,
+    brightness: 14.5khz,
+    decay: 42ms,
+    tone: 0.78,
+    gain: -5.2db,
+    analog_drift: 0.14,
+)
+hat_open = Drum(
+    #hat_open,
+    brightness: 14.2khz,
+    decay: 210ms,
+    tone: 0.78,
+    gain: -4.4db,
+    analog_drift: 0.14,
+)
+shaker = Drum(
+    #shaker,
+    decay: 54ms,
+    tone: 0.58,
+    gain: -7.2db,
+    analog_drift: 0.14,
+)
+crash = Drum(
+    #crash,
+    brightness: 14khz,
+    decay: 1.4s,
+    tone: 0.68,
+    gain: -11db,
+    analog_drift: 0.14,
+)
+
+kick_eq = Eq(
+    low_freq: 55hz,
+    low: 0.6db,
+    peak1_freq: 210hz,
+    peak1_gain: -3.5db,
+    peak1_q: 1.1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -4db,
+    peak2_q: 1.1,
+    high_freq: 5.5khz,
+    high: -3db,
+)
+kick_lpf = LowPass(cutoff: 1.35khz)
+
+clap_lpf = LowPass(cutoff: 18khz, res: 0.1)
+clap_verb = Reverb(
+    mode: #plate,
+    room: 0.54,
+    damp: 0.34,
+    pre_delay: 16ms,
+    mod_depth: 0,
+    mix: 0.22,
+    er_level: 0.22,
+)
+
+hat_lpf = LowPass(cutoff: 19.5khz, res: 0.1)
+hat_room = Reverb(
+    mode: #plate,
+    room: 0.32,
+    damp: 0.36,
+    mod_depth: 0,
+    mix: 0.15,
+    er_level: 0.22,
+)
+
+crash_lpf = LowPass(cutoff: 18.5khz, res: 0.1)
+crash_verb = Reverb(
+    mode: #plate,
+    room: 0.78,
+    damp: 0.32,
+    mod_depth: 0,
+    mix: 0.36,
+    er_level: 0.22,
+)
+
+// ============================================================================
+// 3. BASS ENGINE (SATURATED SUB-BASS + MELODIC TECHNO MID-BASS)
+// ============================================================================
+sub_bass = SubBass(voices: 2, cutoff: 220hz, gain: -1.6db)
+
+sub_hpf = HighPass(cutoff: 30hz, q: 0.707)
+sub_lpf = LowPass(cutoff: 220hz, res: 0.1)
+sub_sc = Compressor(
+    thresh: -20db,
+    ratio: 5,
+    attack: 2ms,
+    release: 85ms,
+    knee: 3db,
+)
+
+techno_bass = Synth(
+    osc1: #saw,
+    osc2: #pulse,
+    osc3: #saw,
+    pwm: 0.46,
+    detune: 0.004,
+    cutoff: 520hz,
+    res: 0.24,
+    env_mod: 680hz,
+    attack: 4ms,
+    decay: 155ms,
+    sustain: 0.42,
+    release: 65ms,
+    drive: 0.38,
+    spread: 0.16,
+    gain: 2.5db,
+)
+
+mb_hpf    = HighPass(cutoff: 85hz, q: 0.707)
+mb_wobble = LadderFilter(cutoff: 2.1khz, res: 0.22, drive: 1.24)
+mb_eq = Eq(
+    low_freq: 150hz,
+    low: 1.8db,
+    peak1_freq: 350hz,
+    peak1_gain: -4db,
+    peak1_q: 1.1,
+    peak2_freq: 1.4khz,
+    peak2_gain: 2.2db,
+    peak2_q: 1,
+    high_freq: 4.5khz,
+    high: 0db,
+)
+mb_drive  = Distortion(mode: #overdrive, drive: 0.2, mix: 0.32)
+mb_demask = SpectralDemask(amount: 0.58)
+mb_sc = Compressor(
+    thresh: -19db,
+    ratio: 4.4,
+    attack: 3ms,
+    release: 88ms,
+    knee: 3db,
+)
+
+bass_lfo = Lfo(shape: #sine, rate: 0.28hz, depth: 0.2)
+
+// ============================================================================
+// 4. HARMONIC ENGINE (GRAND PIANO + SUPERSAW CHORDS + STRINGS PAD)
+// ============================================================================
+avicii_piano = PolySynth(
+    waveform: #piano,
+    timbre: 0.68,
+    voices: 10,
+    unison: 0.24,
+    detune: 0.05,
+    spread: 0.68,
+    cutoff: 11.5khz,
+    res: 0.12,
+    attack: 4ms,
+    decay: 920ms,
+    sustain: 0.38,
+    release: 240ms,
+    gain: -2.4db,
+)
+
+piano_hpf = HighPass(cutoff: 195hz, q: 0.707)
+piano_eq = Eq(
+    low_freq: 240hz,
+    low: -2db,
+    peak1_freq: 360hz,
+    peak1_gain: -3.4db,
+    peak1_q: 1.1,
+    peak2_freq: 2.75khz,
+    peak2_gain: -1db,
+    peak2_q: 1.2,
+    high_freq: 9.5khz,
+    high: 2.6db,
+)
+piano_chorus = Chorus(
+    rate: 0.52hz,
+    depth: 0.28,
+    mix: 0.22,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+piano_verb = Reverb(
+    mode: #plate,
+    room: 0.66,
+    damp: 0.28,
+    pre_delay: 20ms,
+    mod_depth: 0,
+    mix: 0.22,
+    er_level: 0.22,
+)
+piano_sc = Compressor(
+    thresh: -18db,
+    ratio: 3.6,
+    attack: 4ms,
+    release: 95ms,
+)
+
+drop_chords = PolySynth(
+    waveform: #supersaw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.34,
+    timbre: 0.72,
+    voices: 12,
+    unison: 0.84,
+    detune: 0.16,
+    spread: 0.88,
+    cutoff: 14khz,
+    res: 0.14,
+    attack: 6ms,
+    decay: 560ms,
+    sustain: 0.78,
+    release: 210ms,
+    gain: -1.8db,
+)
+
+chords_hpf    = HighPass(cutoff: 210hz, q: 0.707)
+chords_wobble = LadderFilter(cutoff: 13.5khz, res: 0.14, drive: 1.12)
+chords_chorus = Chorus(
+    rate: 0.58hz,
+    depth: 0.36,
+    mix: 0.3,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+chords_verb = Reverb(
+    mode: #plate,
+    room: 0.68,
+    damp: 0.26,
+    pre_delay: 24ms,
+    mod_depth: 0,
+    mix: 0.22,
+    er_level: 0.22,
+)
+chords_sc = Compressor(
+    thresh: -18db,
+    ratio: 2.6,
+    attack: 4ms,
+    release: 80ms,
+)
+
+chord_lfo = Lfo(shape: #sine, rate: 0.22hz, depth: 0.16)
+
+strings_pad = PolySynth(
+    waveform: #strings,
+    waveform_secondary: #pad,
+    osc_mix: 0.36,
+    timbre: 0.68,
+    voices: 8,
+    unison: 0.62,
+    detune: 0.12,
+    spread: 0.84,
+    cutoff: 9.5khz,
+    res: 0.1,
+    attack: 180ms,
+    decay: 950ms,
+    sustain: 0.78,
+    release: 420ms,
+    gain: -4.5db,
+)
+
+pad_hpf = HighPass(cutoff: 210hz, q: 0.707)
+pad_verb = Reverb(
+    mode: #plate,
+    room: 0.82,
+    damp: 0.28,
+    pre_delay: 30ms,
+    mod_depth: 0,
+    mix: 0.3,
+    er_level: 0.22,
+)
+pad_sc = Compressor(
+    thresh: -18db,
+    ratio: 4,
+    attack: 5ms,
+    release: 110ms,
+)
+
+// ============================================================================
+// 5. 4-LAYER OCTAVE-DOUBLED FESTIVAL ANTHEM LEAD STACK
+// ============================================================================
+supersaw_lead = PolySynth(
+    waveform: #supersaw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.32,
+    timbre: 0.78,
+    voices: 8,
+    unison: 0.9,
+    detune: 0.18,
+    spread: 0.86,
+    glide: 14ms,
+    cutoff: 16.5khz,
+    res: 0.14,
+    filter_env_amount: 16,
+    attack: 5ms,
+    decay: 440ms,
+    sustain: 0.68,
+    release: 160ms,
+    gain: -4.8db,
+)
+
+hyper_lead = PolySynth(
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.34,
+    timbre: 0.68,
+    voices: 8,
+    unison: 0.56,
+    detune: 0.12,
+    spread: 0.68,
+    cutoff: 9.5khz,
+    res: 0.14,
+    attack: 5ms,
+    decay: 540ms,
+    sustain: 0.52,
+    release: 180ms,
+    gain: -3.4db,
+)
+
+lead_piano = PolySynth(
+    waveform: #piano,
+    timbre: 0.7,
+    voices: 8,
+    unison: 0.24,
+    detune: 0.05,
+    spread: 0.68,
+    cutoff: 11.5khz,
+    res: 0.12,
+    attack: 7ms,
+    decay: 560ms,
+    sustain: 0.32,
+    release: 190ms,
+    gain: -5db,
+)
+
+lead_hpf    = HighPass(cutoff: 210hz, q: 0.707)
+lead_filter = LadderFilter(cutoff: 17khz, res: 0.12, drive: 1.12)
+lead_eq = Eq(
+    low_freq: 240hz,
+    low: -2db,
+    peak1_freq: 360hz,
+    peak1_gain: -3.4db,
+    peak1_q: 1.1,
+    peak2_freq: 2.75khz,
+    peak2_gain: -1db,
+    peak2_q: 1.25,
+    high_freq: 9.5khz,
+    high: 3.4db,
+)
+lead_chorus = Chorus(
+    rate: 0.62hz,
+    depth: 0.38,
+    mix: 0.32,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+lead_delay = PingPongDelay(time: 234ms, feedback: 0.26, mix: 0.2)
+lead_verb = Reverb(
+    mode: #plate,
+    room: 0.72,
+    damp: 0.24,
+    pre_delay: 24ms,
+    mod_depth: 0,
+    mix: 0.22,
+    er_level: 0.22,
+)
+lead_sc = Compressor(
+    thresh: -18db,
+    ratio: 2.6,
+    attack: 6ms,
+    release: 80ms,
+)
+
+anthem_pluck = PolySynth(
+    waveform: #pluck,
+    waveform_secondary: #saw,
+    osc_mix: 0.32,
+    timbre: 0.74,
+    voices: 8,
+    unison: 0.48,
+    detune: 0.1,
+    spread: 0.72,
+    cutoff: 14khz,
+    res: 0.14,
+    filter_env_amount: 16,
+    attack: 7ms,
+    decay: 320ms,
+    sustain: 0.26,
+    release: 140ms,
+    gain: -4.8db,
+)
+
+pluck_hpf    = HighPass(cutoff: 230hz, q: 0.707)
+pluck_filter = LadderFilter(cutoff: 15khz, res: 0.14, drive: 1.12)
+pluck_chorus = Chorus(
+    rate: 0.55hz,
+    depth: 0.3,
+    mix: 0.24,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+pluck_delay = PingPongDelay(time: 351ms, feedback: 0.3, mix: 0.2)
+pluck_verb = Reverb(
+    mode: #plate,
+    room: 0.68,
+    damp: 0.28,
+    pre_delay: 20ms,
+    mod_depth: 0,
+    mix: 0.2,
+    er_level: 0.22,
+)
+pluck_sc = Compressor(
+    thresh: -18db,
+    ratio: 3,
+    attack: 4ms,
+    release: 85ms,
+)
+
+// ============================================================================
+// 6. MELODIC TECHNO LFO ARPEGGIATOR (WARM CHEST REGISTER IN F#3–A4)
+// ============================================================================
+techno_arp = Synth(
+    osc1: #saw,
+    osc2: #triangle,
+    osc3: #pulse,
+    pwm: 0.38,
+    detune: 0.004,
+    cutoff: 2.2khz,
+    res: 0.38,
+    env_mod: 1.65khz,
+    attack: 3ms,
+    decay: 125ms,
+    sustain: 0.2,
+    release: 70ms,
+    drive: 0.22,
+    spread: 0.68,
+    gain: -5.6db,
+)
+
+arp_hpf     = HighPass(cutoff: 220hz, q: 0.707)
+arp_wobble  = LadderFilter(cutoff: 4.2khz, res: 0.22, drive: 1.14)
+arp_autopan = AutoPan(rate: 0.5hz, depth: 0.42)
+arp_delay   = PingPongDelay(time: 351ms, feedback: 0.32, mix: 0.22)
+arp_verb = Reverb(
+    mode: #plate,
+    room: 0.68,
+    damp: 0.3,
+    pre_delay: 18ms,
+    mod_depth: 0,
+    mix: 0.22,
+    er_level: 0.22,
+)
+arp_sc = Compressor(
+    thresh: -18db,
+    ratio: 3.4,
+    attack: 4ms,
+    release: 88ms,
+)
+
+arp_lfo = Lfo(shape: #triangle, rate: 0.36hz, depth: 0.22)
+
+// ============================================================================
+// 7. STUDIO MASTERING & ROUTING TOPOLOGY
+// ============================================================================
+synth_mb_comp = MultibandCompressor(
+    crossover1: 160hz,
+    crossover2: 2.5khz,
+    l_thresh: -18db,
+    l_ratio: 3,
+    l_makeup: 0.6db,
+    m_thresh: -20db,
+    m_ratio: 3.6,
+    m_makeup: 2db,
+    h_thresh: -22db,
+    h_ratio: 3.6,
+    h_makeup: 1.2db,
+    lookahead: 3ms,
+)
+
+synth_eq = Eq(
+    low_freq: 210hz,
+    low: 0.6db,
+    peak1_freq: 350hz,
+    peak1_gain: -1.4db,
+    peak1_q: 1,
+    peak2_freq: 2.9khz,
+    peak2_gain: -3.2db,
+    peak2_q: 1.1,
+    high_freq: 10khz,
+    high: 3db,
+)
+
+synth_tape = TapeEffect(
+    drive: 1.85,
+    tone: 18.5khz,
+    mix: 0.58,
+    head_bump: 0.18,
+)
+synth_imager = StereoImager(width: 1.16, haas_ms: 0ms, freq_width: 0.35)
+master_mono  = MonoMaker(crossover: 130hz, mono_amount: 1)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// Explicit sidechain key triggers from kick drum
+kick -> sub_sc.sidechain
+kick -> mb_demask.sc
+kick -> mb_sc.sidechain
+kick -> piano_sc.sidechain
+kick -> chords_sc.sidechain
+kick -> pad_sc.sidechain
+kick -> lead_sc.sidechain
+kick -> pluck_sc.sidechain
+kick -> arp_sc.sidechain
+
+// Drum & Bass routing
+kick -> kick_eq -> kick_lpf -> master_mono
+sub_bass -> sub_hpf -> sub_lpf -> sub_sc -> master_mono
+techno_bass -> mb_hpf -> mb_wobble -> mb_eq -> mb_drive -> mb_demask -> mb_sc -> synth_mb_comp
+
+clap -> clap_lpf -> clap_verb -> synth_mb_comp
+snare -> clap_lpf
+snare_roll -> clap_lpf
+hat_closed -> hat_lpf -> hat_room -> synth_mb_comp
+hat_open -> hat_lpf
+shaker -> hat_lpf
+crash -> crash_lpf -> crash_verb -> synth_mb_comp
+
+// Harmonic, Lead, Pluck & Arp routing through shared Mid/High Bus
+avicii_piano -> piano_hpf -> piano_eq -> piano_chorus -> piano_verb -> piano_sc -> synth_mb_comp
+drop_chords -> chords_hpf -> chords_wobble -> chords_chorus -> chords_verb -> chords_sc -> synth_mb_comp
+strings_pad -> pad_hpf -> pad_verb -> pad_sc -> synth_mb_comp
+supersaw_lead -> lead_hpf -> lead_filter -> lead_eq -> lead_chorus -> lead_delay -> lead_verb -> lead_sc -> synth_mb_comp
+hyper_lead -> lead_hpf
+lead_piano -> lead_hpf
+anthem_pluck -> pluck_hpf -> pluck_filter -> pluck_chorus -> pluck_delay -> pluck_verb -> pluck_sc -> synth_mb_comp
+techno_arp -> arp_hpf -> arp_wobble -> arp_autopan -> arp_delay -> arp_verb -> arp_sc -> synth_mb_comp
+
+synth_mb_comp -> synth_eq -> synth_tape -> synth_imager -> master_mono
+
+bass_lfo -> mb_wobble.cutoff
+chord_lfo -> chords_wobble.cutoff
+arp_lfo -> arp_wobble.cutoff
+
+// ============================================================================
+// 8. FULL ARRANGEMENT (72 BARS = 288 BEATS = 135.0 SECONDS @ 128 BPM)
+// ============================================================================
+#nordic_dawn_intro 8bars {
+    sub_bass (sub_intro_4bar * 2).vel(0.7)
+    strings_pad (strings_open_4bar * 2).vel(0.74)
+    avicii_piano (piano_stabs_4bar * 2).vel(0.76)
+    anthem_pluck (hook_phrase_a * 2).vel(0.72)
+
+    at(4bars, dur: 4bars) {
+        hat_closed [_ _ x _  _ _ o _  _ _ x _  _ _ o _].vel(0.62)
+        lead_piano hook_phrase_a.vel(0.76)
+    }
+
+    pluck_filter.cutoff 4.2khz -> 8.2khz over 8bars #exp
+}
+
+#melodic_techno_pulse 8bars {
+    crash        [X:8bars].vel(0.76)
+    kick         [
+                  X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                 | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                 | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                 | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                 | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                 | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                 | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                 | X _ _ _  X _ _ _  X _ _ _  _ _ _ _
+                  ].vel(0.86)
+    clap clap_2_4.vel(0.8)
+    hat_closed   [_ x _ _  _ x _ _  _ x _ _  _ x _ o].vel(0.74)
+    hat_open hat_o_off.vel(0.74)
+    shaker shaker_up.vel(0.72)
+    sub_bass (sub_offbeat_4bar * 2).vel(0.84)
+    techno_bass (techno_bass_4bar * 2).vel(0.84)
+    avicii_piano (piano_stabs_4bar * 2).vel(0.82)
+    anthem_pluck (hook_phrase_a * 2).vel(0.8)
+    lead_piano (hook_phrase_a * 2).vel(0.8)
+    techno_arp (arp_chest_4bar * 2).vel(0.8)
+}
+
+#euphoric_piano_breakdown 8bars {
+    crash        [X:8bars].vel(0.72)
+    at(4bars, dur: 4bars) {
+        hyper_lead (hook_phrase_a - 1octave).vel(0.78)
+    }
+    avicii_piano (piano_break_4bar * 2).vel(0.82)
+    strings_pad (strings_full_4bar * 2).vel(0.82)
+    sub_bass (sub_sustained_4bar * 2).vel(0.76)
+    lead_piano (hook_phrase_a * 2).vel(0.82)
+    anthem_pluck (hook_phrase_a * 2).vel(0.8)
+
+    lead_filter.cutoff 7.2khz -> 14.5khz over 8bars #exp
+}
+
+#festival_supersaw_buildup 8bars {
+    crash         [X:8bars].vel(0.78)
+    kick          [
+                   X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                  | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                  | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                  | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                  | X _ X _  X _ X _  X _ X _  X _ X _
+                  | X _ X _  X _ X _  X _ X _  X _ X _
+                  | _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
+                  | _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
+                   ].vel(0.86)
+    snare_roll    [
+                   x _ _ _  x _ _ _  x _ _ _  x _ _ _
+                  | x _ _ _  x _ _ _  x _ _ _  x _ _ _
+                  | x _ x _  x _ x _  x _ x _  x _ x _
+                  | x _ x _  x _ x _  x _ x _  x _ x _
+                  | x _ x _  x _ x _  x x x _  x x x _
+                  | x x x x  x x x x  x x x x  x x x x
+                  | X x X x  X x X x  X x X x  X x X x
+                  | X X X X  X X X X  _ _ _ _  _ _ _ _
+                   ].vel(0.84)
+    sub_bass      [
+                   F#1 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _
+                  | D1 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _
+                  | A1 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _
+                  | E1 ~ ~ ~  ~ ~ ~ ~  C#2 ~ ~ ~  ~ ~ _ _
+                  | F#1 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _
+                  | D1 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _
+                  | A1 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _
+                  | E1 ~ ~ ~  ~ ~ ~ _  _ _ _ _  _ _ _ _
+                   ].vel(0.82)
+    avicii_piano buildup_chords_8bar.vel(0.84)
+    drop_chords buildup_chords_8bar.vel(0.84)
+    supersaw_lead hook_buildup_8bar.vel(0.86)
+    hyper_lead (hook_buildup_8bar - 1octave).vel(0.84)
+    lead_piano hook_buildup_8bar.vel(0.84)
+    anthem_pluck hook_buildup_8bar.vel(0.84)
+
+    lead_filter.cutoff 8.5khz -> 17.5khz over 8bars #exp
+}
+
+#main_anthem_drop 16bars {
+    crash         [X:8bars X:8bars].vel(0.88)
+    kick four_kick.vel(0.96)
+    clap clap_2_4.vel(0.92)
+    snare         [_ _ _ _  x _ _ _  _ _ _ _  x _ _ o].vel(0.86)
+    hat_closed    [_ x _ _  _ x _ o  _ x _ _  _ x _ o].vel(0.86)
+    hat_open hat_o_off.vel(0.88)
+    shaker shaker_8.vel(0.84)
+    sub_bass (sub_offbeat_4bar * 4).vel(0.94)
+    techno_bass (techno_bass_4bar * 4).vel(0.94)
+    drop_chords (piano_stabs_4bar * 4).vel(0.92)
+    avicii_piano (piano_stabs_4bar * 4).vel(0.9)
+    strings_pad (strings_full_4bar * 4).vel(0.88)
+    techno_arp (arp_chest_4bar * 4).vel(0.88)
+    supersaw_lead (hook_drop_ab * 2).vel(0.96)
+    hyper_lead ((hook_drop_ab - 1octave) * 2).vel(0.94)
+    lead_piano (hook_drop_ab * 2).vel(0.92)
+    anthem_pluck (hook_drop_ab * 2).vel(0.92)
+}
+
+#afterlife_techno_encore_drop 16bars {
+    crash         [X:8bars X:8bars].vel(0.88)
+    kick four_kick.vel(0.98)
+    clap clap_2_4.vel(0.94)
+    snare         [_ _ _ _  x _ _ o  _ _ _ _  x _ o _].vel(0.88)
+    hat_closed    [_ x _ o  _ x _ _  _ x _ o  _ x _ _].vel(0.88)
+    hat_open hat_o_off.vel(0.9)
+    shaker shaker_8.vel(0.86)
+    sub_bass (sub_offbeat_4bar * 4).vel(0.96)
+    techno_bass (techno_bass_4bar * 4).vel(0.96)
+    drop_chords (piano_stabs_4bar * 4).vel(0.94)
+    avicii_piano (piano_stabs_4bar * 4).vel(0.92)
+    strings_pad (strings_full_4bar * 4).vel(0.9)
+    techno_arp (arp_upper_4bar * 4).vel(0.92)
+    supersaw_lead (hook_drop_ba * 2).vel(0.98)
+    hyper_lead ((hook_drop_ba - 1octave) * 2).vel(0.96)
+    lead_piano (hook_drop_ba * 2).vel(0.94)
+    anthem_pluck (hook_drop_ba * 2).vel(0.94)
+}
+
+#nordic_sunset_outro 8bars {
+    kick         [
+                  X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                 | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                 | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                 | X _ _ _  X _ _ _  X _ _ _  _ _ _ _
+                 | _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
+                 | _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
+                 | _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
+                 | _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
+                  ].vel(0.78)
+    hat_closed   [_ _ x _  _ _ o _  _ _ x _  _ _ _ _].vel(0.62)
+    sub_bass (sub_sustained_4bar * 2).vel(0.74)
+    strings_pad (strings_open_4bar * 2).vel(0.76)
+    avicii_piano (piano_stabs_4bar * 2).vel(0.76)
+    lead_piano (hook_outro_4bar * 2).vel(0.74)
+    anthem_pluck (hook_outro_4bar * 2).vel(0.74)
+
+    pluck_filter.cutoff 8.2khz -> 3.4khz over 8bars #exp
+}

@@ -1,0 +1,87 @@
+// 20 — Minimalist Precision Spline Curve on Pitch Black (`#minimal_spline` / `#black_curve` / `#op1`)
+// Inspired by Teenage Engineering OP-1, Braun / Dieter Rams, and FabFilter Pro-Q:
+//   - 100% pure pitch-black negative space (#000000) with zero background clutter
+//   - Gradient-corrected constant-width anti-aliased porcelain spline curve
+//   - Whisper-thin studio zero-baseline, harmonic division micro-ticks, and
+//     5 hollow CAD/EQ precision control nodes (center node accented in
+//     Teenage-Engineering international orange on beat transients)
+//   - Continuous intra-scene morphing (`scene.morph(0.0 -> 0.72)`) from a single
+//     minimal curve into subtle counter-harmonic parallel ridgelines
+
+use "visuals/viz_library.tona"
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 112
+root: D2
+scale: #dorian
+
+kick = Drum(
+    #kick,
+    punch: 0.68,
+    decay: 230ms,
+    gain: 0.58,
+    analog_drift: 0.14,
+)
+    .lpf(160hz)
+snare = VizSnare {}
+hat   = VizHatClosed {}
+sub = SubBass(voices: 2, cutoff: 210hz, gain: 0.6)
+    .lpf(210hz)
+keys = PolySynth(
+    waveform: #supersaw,
+    cutoff: 4.6khz,
+    res: 0.18,
+    unison: 0.8,
+    detune: 0.16,
+    spread: 0.82,
+    attack: 30ms,
+    sustain: 0.94,
+    release: 680ms,
+    gain: 0.76,
+    slop: 0.18,
+)
+    .hpf(320hz)
+    .chorus(rate: 0.35hz, depth: 0.55, mix: 0.48)
+    .widen(1.65)
+pluck = PolySynth(
+    waveform: #vibes,
+    cutoff: 6.2khz,
+    res: 0.2,
+    unison: 0.65,
+    detune: 0.14,
+    spread: 0.74,
+    attack: 12ms,
+    decay: 280ms,
+    sustain: 0.72,
+    release: 340ms,
+    gain: 0.58,
+    slop: 0.18,
+)
+    .hpf(340hz)
+    .chorus(rate: 0.45hz, depth: 0.5, mix: 0.44)
+    .widen(1.58)
+
+scene = VizMinimalSpline { morph: 0.12 }
+
+kick  > out
+snare > out
+hat   > out
+sub   > out
+keys  > out
+pluck > out
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+#minimal_black_spline_curve 8bars {
+    kick  [X _ _ _  X _ _ _  X _ _ _  X _ X _]
+    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat   [x _ x _  x _ x _  x _ x _  x _ x x]
+    sub   [D1 _ D2 _  A1 _ D1 _  F1 _ C2 _  G1 _ A1 _]
+    keys  [<D3 F3 A3 C4 E4>:1bar  <A2 C3 E3 G3 B3>:1bar  <F3 A3 C4 E4 G4>:1bar  <G3 B3 D4 F4 A4>:1bar]
+    pluck [ A4 F4 D4 F4  A4 F4 D4 F4  A4 F4 D4 F4  A4 F4 D4 F4
+          | E4 C4 A3 C4  E4 C4 A3 C4  E4 C4 A3 C4  E4 C4 A3 C4
+          | C5 A4 F4 A4  C5 A4 F4 A4  C5 A4 F4 A4  C5 A4 F4 A4
+          | B4 G4 D4 F4  B4 G4 D4 F4  B4 G4 D4 F4  B4 G4 D4 F4 ]
+    scene.morph 0.05 -> 0.78 over 4bars
+}

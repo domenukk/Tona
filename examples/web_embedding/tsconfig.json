@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM"],
+    "types": [],
+    "strict": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "rootDir": ".",
+    "removeComments": false
+  },
+  "include": [
+    "shared/**/*.ts",
+    "audio_engine_worklet/*.ts",
+    "tona_live_embed/*.ts"
+  ],
+  "exclude": [
+    "pkg"
+  ]
+}
