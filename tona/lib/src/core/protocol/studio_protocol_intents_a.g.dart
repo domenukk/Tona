@@ -8,8 +8,9 @@ sealed class StudioIntent {
   const StudioIntent();
   Map<String, Object?> toJson();
   static StudioIntent fromJson(Map<String, Object?> json) {
-    if (json.isEmpty)
+    if (json.isEmpty) {
       throw const FormatException('Empty JSON map for StudioIntent');
+    }
     final tag = json.keys.first;
     final payload = json[tag];
     final p =

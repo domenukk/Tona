@@ -197,6 +197,60 @@ bass_g_8bar           = bass_f_8bar + 2semitones
 hbd_theme_g_8bar      = hbd_theme_f_8bar + 2semitones
 brass_response_g_8bar = brass_response_f_8bar + 2semitones
 
+// Warm Ensemble-Blended Happy Birthday Vocal & Lush Singalong Choir
+lead_vox = Voice(
+    voice: #echo,
+    model: #flm,
+    vibrato: 0.06,
+    gain: 0.92,
+)
+    .hpf(145hz)
+    .de_ess(thresh: -22db, ratio: 4.5)
+    .eq(
+        low_freq: 220hz,
+        low: 1.4db,
+        peak1_freq: 370hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1,
+        peak2_freq: 1.65khz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.9,
+        high_freq: 6.5khz,
+        high: 2db,
+    )
+    .compress(
+        thresh: -18.5db,
+        ratio: 2.3,
+        attack: 6ms,
+        release: 72ms,
+        makeup: 3.2db,
+    )
+    .chorus(
+        mode: #ensemble,
+        rate: 0.36hz,
+        depth: 0.2,
+        mix: 0.22,
+    )
+    .reverb(
+        mode: #plate,
+        rt60: 1.35s,
+        pre_delay: 22ms,
+        damp: 0.36,
+        mix: 0.24,
+        width: 0.95,
+    )
+    .lpf(15.6khz)
+
+lead_vox.duck(
+    pop_piano,
+    tine_keys,
+    arena_strings,
+    festive_choir,
+    amount: 0.18,
+    release: 90ms,
+)
+lead_vox.duck(schlager_accordion, amount: 0.14, release: 80ms)
+
 mix {
     kick_body           -4.2db
     snare               -5db

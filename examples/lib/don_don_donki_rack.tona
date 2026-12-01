@@ -557,66 +557,6 @@ brass_plate = Bus()
     )
     .eq(high_freq: 8.5khz, high: 2.5db)
 
-// Stacked svs_v13 vocals: crisp center lead + stereo vocal doubler + chorus unison + belted shouts
-lead_vox = Voice(
-    voice: #nova,
-    model: #flm,
-    vibrato: 0.04,
-    formant: 0,
-    breathiness: 0,
-    gain: 1.55,
-)
-    .vox_clean()
-girls = Voice(
-    voice: #choir,
-    model: #flm,
-    vibrato: 0.04,
-    formant: 0,
-    breathiness: 0,
-    gain: 1.35,
-)
-    .vox_clean()
-    .eq(peak2_freq: 2.8khz, peak2_gain: 4db, peak2_q: 0.8)
-    .width(0.55)
-whoop_f = Voice(
-    voice: #shimmer,
-    model: #flm,
-    vibrato: 0.04,
-    formant: 0,
-    breathiness: 0.04,
-    gain: 1.65,
-)
-    .vox_clean()
-call_f = Voice(
-    voice: #nova,
-    model: #flm,
-    vibrato: 0.01,
-    formant: 0,
-    breathiness: 0,
-    gain: 1.7,
-)
-    .vox_clean()
-    .eq(peak2_freq: 2.8khz, peak2_gain: 4db, peak2_q: 0.8)
-    .delay(time: 1/4, feedback: 0.14, mix: 0.14)
-male_hi = Voice(
-    voice: #echo,
-    model: #flm,
-    vibrato: 0.02,
-    formant: 0,
-    breathiness: 0,
-    gain: 1.85,
-)
-    .male_clean()
-male_lo = Voice(
-    voice: #fable,
-    model: #flm,
-    vibrato: 0.02,
-    formant: 0,
-    breathiness: 0,
-    gain: 1.75,
-)
-    .male_clean()
-
 vox_dbl = Bus()
     .hpf(480hz)
     .chorus(
@@ -688,23 +628,4 @@ kick.duck(
     bass_slap,
     amount: 0.16,
     release: 52ms,
-)
-lead_vox.duck(
-    gtr_funk,
-    piano,
-    organ,
-    strings,
-    brass_bus,
-    amount: 0.22,
-    release: 72ms,
-)
-girls.duck(
-    gtr_funk,
-    gtr_stac,
-    piano,
-    organ,
-    strings,
-    brass_bus,
-    amount: 0.3,
-    release: 72ms,
 )

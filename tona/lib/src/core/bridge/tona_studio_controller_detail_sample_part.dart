@@ -772,8 +772,9 @@ extension TonaStudioControllerDetailSampleDelegates on TonaStudioController {
           map[raw] ??
           (normalized.isNotEmpty ? map[normalized] : null) ??
           (baseName.isNotEmpty ? map[baseName] : null);
-      if (hit != null && hit.isNotEmpty)
+      if (hit != null && hit.isNotEmpty) {
         return resampleWaveformPeakBuckets(hit, bucketCount);
+      }
     }
     for (final chop in detailEditor.sampleChops) {
       if ((chop.samplePath == raw ||
@@ -840,10 +841,12 @@ extension TonaStudioControllerDetailSampleDelegates on TonaStudioController {
     }
     if (peaks.isNotEmpty) {
       _storeCachedSamplePeaks(clean, peaks);
-      if (normalized.isNotEmpty && normalized != clean)
+      if (normalized.isNotEmpty && normalized != clean) {
         _storeCachedSamplePeaks(normalized, peaks);
-      if (baseName.isNotEmpty && baseName != clean && baseName != normalized)
+      }
+      if (baseName.isNotEmpty && baseName != clean && baseName != normalized) {
         _storeCachedSamplePeaks(baseName, peaks);
+      }
       return resampleWaveformPeakBuckets(peaks, bucketCount);
     }
     return const <double>[];

@@ -606,7 +606,6 @@ fn remove_bare_terminal_hop(code: &str) -> String {
     let trimmed = code.trim_end();
     if trimmed.ends_with('\'')
         || trimmed.ends_with('"')
-        || starts_with_keyword(trimmed, "let")
         || starts_with_keyword(trimmed, "if")
         || starts_with_keyword(trimmed, "return")
         || starts_with_keyword(trimmed, "while")

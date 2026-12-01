@@ -503,7 +503,14 @@ void main() {
         );
         expect(
           controller.sourceCode,
-          contains('.slice(16, start: 0.12, end: 0.88, pitch: 2.5)'),
+          contains(
+            '.slice(\n'
+            '        16,\n'
+            '        start: 0.12,\n'
+            '        end: 0.88,\n'
+            '        pitch: 2.5,\n'
+            '    )',
+          ),
         );
         expect(controller.sourceCode, contains('.hpf(1.85khz, res: 0.62)'));
         expect(driver.cutoffHz, closeTo(1850.0, 1.0));

@@ -103,6 +103,7 @@ part 'tona_studio_controller_projects_interchange_part.dart';
 part 'tona_studio_controller_automation_part.dart';
 part 'tona_studio_controller_multi_clip_part.dart';
 part 'tona_studio_controller_live_commands_part.dart';
+part 'tona_studio_controller_accessors_part.dart';
 
 /// Central facade coordinating Tona Studio UI components, view models, and the Rust SSOT (`Track MC.6`).
 class TonaStudioController extends ChangeNotifier {
@@ -746,16 +747,6 @@ class TonaStudioController extends ChangeNotifier {
   String get activePresetName => _activePresetName;
   VoidCallback? _pendingEditorFlushCallback;
 
-  /// Registers the active code editor's pending debounce-compile flush hook (`M40.10`).
-  void registerPendingEditorFlush(VoidCallback? callback) {
-    _pendingEditorFlushCallback = callback;
-  }
-
-  /// Synchronously flushes any pending debounced code editor edits before transport start (`M40.10`).
-  void flushPendingEditorChanges() {
-    _pendingEditorFlushCallback?.call();
-  }
-
   StudioWorkbenchTab _activeTab = StudioWorkbenchTab.pianoRoll;
   int _selectedMelodicSequenceIndex = 0, _selectedDrumPatternIndex = 0;
   String? _pinnedMelodicInstrumentId, _pinnedMelodicSectionName;
@@ -782,19 +773,6 @@ class TonaStudioController extends ChangeNotifier {
   /// While `main.tona` still equals this snapshot, the user's literal lane buffer
   /// is authoritative.
   final Map<String, String> _stemBufferMainSnapshots = <String, String>{};
-
-  /// Whether the user's literal buffer for [path] is still in sync with `main.tona`.
-  bool _isUserStemBufferCurrent(String path) =>
-      _workspaceFileSources.containsKey(path) &&
-      _stemBufferMainSnapshots[path] == _sourceCode;
-
-  /// Stores a workspace lane source unless the user's literal buffer for
-  /// [path] is still current (see [_stemBufferMainSnapshots]).
-  void _storeProjectedTrackSource(String path, String projected) {
-    if (_isUserStemBufferCurrent(path)) return;
-    _stemBufferMainSnapshots.remove(path);
-    _workspaceFileSources[path] = projected;
-  }
 
   final List<String> _workspaceTrackFiles = <String>['main.tona'];
   bool _dualStackedDetailVisible = false, _codeDrawerVisible = true;
@@ -832,93 +810,12 @@ class TonaStudioController extends ChangeNotifier {
     return resp;
   }
 
-  void _handleBridgeMessage(Map<String, dynamic> resp) {
-    if (_isDisposed) return;
-    _applyBridgeResponse(_normalizeBridgeResponse(resp));
-  }
-
-  // Public Properties
-  String get sourceCode => _sourceCode;
-  int get revision => _revision;
-  String get sha256Hex => _sha256Hex;
-  TonaDocumentLens get lens => _lens;
-  RuntimeTelemetryFrame get telemetry => _telemetry;
-  List<TouchCompletionItem> get completions => _completions;
-  List<ModuleCatalogEntry> get moduleCatalog => _moduleCatalog;
-  List<String> get supportedScales => _supportedScales;
-  List<TonaPresetEntry> get presets => _presets;
-  StudioWorkbenchTab get activeTab => _activeTab;
-  int get selectedMelodicSequenceIndex => _selectedMelodicSequenceIndex;
-  int get selectedDrumPatternIndex => _selectedDrumPatternIndex;
-  String? get selectedInstrumentId => _selectedInstrumentId;
-  String? get selectedArrangementTrackId =>
-      (_selectedInstrumentId != null &&
-              arrangementTrackStrips.any(
-                (t) => t.trackId == _selectedInstrumentId,
-              ))
-          ? _selectedInstrumentId
-          : (arrangementTrackStrips.isNotEmpty
-              ? arrangementTrackStrips.first.trackId
-              : null);
-  int get cursorByteOffset => _cursorByteOffset;
-  int get activeLineNumber => _activeLineNumber;
-  bool get scaleLockEnabled => _scaleLockEnabled;
-  bool get inCodeLineFilterEnabled => _inCodeLineFilterEnabled;
-  String? get lastStatusBanner => _lastStatusBanner;
-  void setStatusBanner(String? value) {
-    _pendingSlidieBannerOverride = null;
-    _lastStatusBanner = value;
-    notifyStudioChanged();
-  }
-
-  String get activeTrackFile => _activeTrackFile;
-  List<String> get workspaceTrackFiles =>
-      List<String>.unmodifiable(_workspaceTrackFiles);
-  Map<String, String> get trackFileSources =>
-      Map<String, String>.unmodifiable(_workspaceFileSources);
-  String get activeFileSourceCode => trackFileSource(_activeTrackFile);
-  bool get dualStackedDetailVisible => _dualStackedDetailVisible;
-  bool get codeDrawerVisible => _codeDrawerVisible;
   bool _leftBrowserVisible = false;
-  bool get leftBrowserVisible => _leftBrowserVisible;
-  void toggleLeftBrowser() {
-    _leftBrowserVisible = !_leftBrowserVisible;
-    notifyListeners();
-  }
-
-  void updateSaveState(SaveState state) {
-    saveStateNotifier.value = state;
-    notifyListeners();
-  }
-
-  int get outboxCount =>
-      saveState is SaveStateOfflinePending
-          ? (saveState as SaveStateOfflinePending).outboxCount
-          : 0;
-  String get storageBackend => preferencesViewModel.storageBackend;
-  bool get isOfflineSession => preferencesViewModel.isOfflineSession;
   DateTime? _lastServerSyncAt;
-  DateTime? get lastServerSyncTimestamp => _lastServerSyncAt;
-  String get lastServerSyncFormatted {
-    final ts = _lastServerSyncAt;
-    if (ts == null) return 'Never';
-    final elapsed = DateTime.now().difference(ts);
-    if (elapsed.inSeconds < 10) return 'Just now';
-    if (elapsed.inSeconds < 60) return '${elapsed.inSeconds}s ago';
-    if (elapsed.inMinutes < 60) return '${elapsed.inMinutes}m ago';
-    return '${elapsed.inHours}h ago';
-  }
-
-  void recordServerSync([DateTime? timestamp]) {
-    _lastServerSyncAt = timestamp ?? DateTime.now();
-  }
-
+  void _notifyBareListeners() => notifyListeners();
   bool get isCollabConnected => isWsSessionConnected || collab.isWsConnected;
   void sendSliderSlidie(String p, double v, [String u = '']) =>
       collab.sendSliderSlidie(p, v, u);
-
-  ValueListenable<double> get playheadBeatNotifier =>
-      transport.playheadBeatNotifier;
 
   static bool _isStaleLegacyStarterCode(String? code) {
     if (code == null || code.isEmpty) return false;

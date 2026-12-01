@@ -28,10 +28,12 @@ export '../visualizers_and_collab/inline_element_comment_popover.dart';
 export '../visualizers_and_collab/session_peer_chat_panel.dart';
 
 part 'tona_code_editor_autocomplete_part.dart';
+part 'tona_code_editor_autocomplete_overlay_part.dart';
 part 'tona_code_editor_canvas_part.dart';
 part 'tona_code_editor_diagnostics_part.dart';
 part 'tona_code_editor_ide_models_part.dart';
 part 'tona_code_editor_find_hover_part.dart';
+part 'tona_code_editor_find_hover_widgets_part.dart';
 part 'tona_code_editor_ribbons_part.dart';
 part 'tona_code_editor_scrubber_card_part.dart';
 part 'tona_code_editor_header_part.dart';

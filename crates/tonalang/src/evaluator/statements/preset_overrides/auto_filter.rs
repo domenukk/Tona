@@ -267,6 +267,9 @@ impl Evaluator {
             cfg.iter().map(|(k, v)| (k.as_str(), v)).collect();
         sorted.sort_by_key(|(k, _)| *k);
 
+        let has_existing_inline_filter = self
+            .find_any_chain_filter_stage(dst_root, chain_tail)
+            .is_some();
         let needs_new_auto_filter = crate::evaluator::routing_graph::is_generator_module(&root_mod)
             && !dst_root.ends_with(crate::evaluator::AUTO_FILTER_SUFFIX)
             && !self.has_existing_or_immediate_filter(dst_root)
@@ -275,18 +278,19 @@ impl Evaluator {
                     && (k
                         .trim()
                         .eq_ignore_ascii_case(crate::types::constants::PARAM_LPF)
-                        || Self::map_auto_filter_override_key(k).is_some_and(|f_param| {
-                            if root_canon == crate::types::constants::MODULE_SAMPLER {
-                                k.trim().eq_ignore_ascii_case("drv")
-                                    || (f_param == crate::types::constants::PARAM_CUTOFF
-                                        && Self::expr_requests_hz_sampler_filter(v, env))
-                            } else {
-                                !crate::evaluator::routing_graph::module_exposes_port(
-                                    &root_canon,
-                                    f_param,
-                                )
-                            }
-                        })
+                        || (!has_existing_inline_filter
+                            && Self::map_auto_filter_override_key(k).is_some_and(|f_param| {
+                                if root_canon == crate::types::constants::MODULE_SAMPLER {
+                                    k.trim().eq_ignore_ascii_case("drv")
+                                        || (f_param == crate::types::constants::PARAM_CUTOFF
+                                            && Self::expr_requests_hz_sampler_filter(v, env))
+                                } else {
+                                    !crate::evaluator::routing_graph::module_exposes_port(
+                                        &root_canon,
+                                        f_param,
+                                    )
+                                }
+                            }))
                         || (Self::uses_companion_filter_env(&root_canon)
                             && Self::is_companion_filter_env_key(k)))
             });
@@ -782,7 +786,17 @@ impl Evaluator {
             self.promote_filter_stage_for_drive(&cand);
             cand
         } else {
-            let Some(cand) = self.find_chain_filter_stage(dst_root, chain_tail, false) else {
+            let allow_non_lowpass_fallback = !k
+                .trim()
+                .eq_ignore_ascii_case(crate::types::constants::PARAM_LPF);
+            let Some(cand) = self
+                .find_chain_filter_stage(dst_root, chain_tail, false)
+                .or_else(|| {
+                    allow_non_lowpass_fallback
+                        .then(|| self.find_any_chain_filter_stage(dst_root, chain_tail))
+                        .flatten()
+                })
+            else {
                 return false;
             };
             cand

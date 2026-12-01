@@ -333,7 +333,11 @@ pub(crate) fn format_line_calls(
     comment_part: &str,
     is_continuation_line: bool,
 ) -> Option<Vec<String>> {
-    if !code.contains('(') || code.starts_with('|') || has_depth_zero_brace(code) {
+    if !code.contains('(')
+        || code.starts_with('|')
+        || has_depth_zero_brace(code)
+        || scan_paren_line(code, 0).end_paren_depth > 0
+    {
         return None;
     }
     if starts_with_any_keyword(code, &SKIP_LINE_KEYWORDS) {

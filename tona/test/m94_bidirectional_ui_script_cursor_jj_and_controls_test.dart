@@ -962,10 +962,10 @@ lead = PolySynth(waveform: #saw, cutoff: 1200hz, res: 0.35)
           expect(
             controller.sourceCode,
             contains(
-              'attack: ${controller.activeAdsrAttackMs}ms, '
-              'decay: ${controller.activeAdsrDecayMs}ms, '
-              'sustain: ${controller.activeAdsrSustainNorm.toStringAsFixed(2)}, '
-              'release: ${controller.activeAdsrReleaseMs}ms',
+              '    attack: ${controller.activeAdsrAttackMs}ms,\n'
+              '    decay: ${controller.activeAdsrDecayMs}ms,\n'
+              '    sustain: ${controller.activeAdsrSustainNorm.toStringAsFixed(2)},\n'
+              '    release: ${controller.activeAdsrReleaseMs}ms,',
             ),
           );
           expect(audioDriver.nodeParams['lead.attack'], isNotNull);

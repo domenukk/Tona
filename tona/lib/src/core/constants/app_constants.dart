@@ -296,11 +296,33 @@ macro pump   = 0.6 { kick.punch: 0.4..0.7 }
 
 kick  = Drum(#kick, punch: 0.56, gain: 0.72)
 snare = Drum(#snare, snap: 0.4, gain: 0.52)
-hat   = Drum(#hat_closed, brightness: 8.6khz, decay: 80ms, tone: 0.7, spread: 0.85, gain: 0.7)
-clap  = Drum(#clap, gain: 0.6).reverb(mode: #plate, mix: 0.32)
-sub = PolySynth(waveform: #sine, cutoff: 145hz, drive: 0.2, gain: 0.48)
+hat = Drum(
+    #hat_closed,
+    brightness: 8.6khz,
+    decay: 80ms,
+    tone: 0.7,
+    spread: 0.85,
+    gain: 0.7,
+)
+clap = Drum(#clap, gain: 0.6).reverb(mode: #plate, mix: 0.32)
+sub = PolySynth(
+    waveform: #sine,
+    cutoff: 145hz,
+    drive: 0.2,
+    gain: 0.48,
+)
     .compress(sidechain: kick, ratio: 5, thresh: -18db)
-lead = PolySynth(waveform: #supersaw, waveform_secondary: #pulse, osc_mix: 0.4, fm_amount: 0.34, unison: 0.9, detune: 0.13, cutoff: 12.5khz, drive: 0.22, gain: 0.78)
+lead = PolySynth(
+    waveform: #supersaw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.4,
+    fm_amount: 0.34,
+    unison: 0.9,
+    detune: 0.13,
+    cutoff: 12.5khz,
+    drive: 0.22,
+    gain: 0.78,
+)
     .chorus(mode: #ensemble, mix: 0.44)
     .width(1.36)
 

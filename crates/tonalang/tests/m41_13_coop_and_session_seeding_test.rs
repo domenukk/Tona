@@ -68,7 +68,14 @@ impl EphemeralTonaServer {
         fs::create_dir_all(&data_dir).expect("create data_dir");
 
         for _attempt in 0..5 {
-            let listener = TcpListener::bind("0.0.0.0:0").expect("reserve ephemeral port");
+            let listener = match TcpListener::bind("0.0.0.0:0") {
+                Ok(l) => l,
+                Err(err) => {
+                    tracing::debug!(error = %err, "Transient ephemeral port bind failure; retrying");
+                    std::thread::sleep(Duration::from_millis(50));
+                    continue;
+                }
+            };
             let port = listener.local_addr().expect("local_addr").port();
             drop(listener);
 

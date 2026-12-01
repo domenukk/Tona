@@ -92,21 +92,21 @@ pub fn generate_params_part() -> String {
          \x20 final String preFaderParam;\n\n\
          \x20 static SendBusSlot? fromIndex(int index) {\n\
          \x20   for (final slot in values) {\n\
-         \x20     if (slot.bitIndex == index) return slot;\n\
+         \x20     if (slot.bitIndex == index) { return slot; }\n\
          \x20   }\n\
          \x20   return null;\n\
          \x20 }\n\n\
          \x20 static SendBusSlot? fromLevelDbParam(String param) {\n\
          \x20   final lower = param.trim().toLowerCase();\n\
          \x20   for (final slot in values) {\n\
-         \x20     if (slot.levelDbParam == lower) return slot;\n\
+         \x20     if (slot.levelDbParam == lower) { return slot; }\n\
          \x20   }\n\
          \x20   return null;\n\
          \x20 }\n\n\
          \x20 static SendBusSlot? fromPreFaderParam(String param) {\n\
          \x20   final lower = param.trim().toLowerCase();\n\
          \x20   for (final slot in values) {\n\
-         \x20     if (slot.preFaderParam == lower) return slot;\n\
+         \x20     if (slot.preFaderParam == lower) { return slot; }\n\
          \x20   }\n\
          \x20   return null;\n\
          \x20 }\n\

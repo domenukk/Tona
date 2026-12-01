@@ -225,8 +225,9 @@ class SessionCommunityDialog extends StatelessWidget {
                       key: const Key('session_community_close_button'),
                       borderRadius: BorderRadius.circular(5.0),
                       onTap: () {
-                        if (Navigator.of(context).canPop())
+                        if (Navigator.of(context).canPop()) {
                           Navigator.of(context).pop();
+                        }
                       },
                       child: Container(
                         width: 28.0,
