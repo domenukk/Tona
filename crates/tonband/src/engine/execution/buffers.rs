@@ -835,7 +835,10 @@ impl AudioThreadState {
             for frame in 0..fade_frames {
                 let rem = self.master_disconnect_fade_remaining.saturating_sub(frame);
                 let progress = 1.0 - (rem as f32 / total);
-                let gain = f32::midpoint(1.0, libm::cosf(core::f32::consts::PI * progress));
+                let gain = f32::midpoint(
+                    1.0,
+                    crate::fast_math::cos_exact_f32(core::f32::consts::PI * progress),
+                );
                 let base = frame * hw_ch;
                 for ch in 0..hw_ch.min(self.last_output_samples.len()) {
                     output[base + ch] += self.last_output_samples[ch] * gain;

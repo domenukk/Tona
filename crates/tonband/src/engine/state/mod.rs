@@ -1015,7 +1015,10 @@ impl AudioThreadState {
         self.hardware_channels = clamped_ch;
         self.last_output_samples
             .resize(clamped_ch, DEFAULT_SAMPLE_VALUE);
-        self.master_disconnect_fade_total = ((clamped_sr * 0.002) as usize).max(32);
+        const MASTER_DISCONNECT_FADE_SECS: f32 = 0.002;
+        const MIN_MASTER_DISCONNECT_FADE_SAMPLES: usize = 32;
+        self.master_disconnect_fade_total = ((new_sr * MASTER_DISCONNECT_FADE_SECS) as usize)
+            .max(MIN_MASTER_DISCONNECT_FADE_SAMPLES);
         self.master_disconnect_fade_remaining = 0;
         if self.topology_crossfade_total_samples > 0 {
             const TOPOLOGY_XFADE_SECS: f32 = 0.005;
