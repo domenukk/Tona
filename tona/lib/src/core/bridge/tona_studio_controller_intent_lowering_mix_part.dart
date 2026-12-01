@@ -63,6 +63,8 @@ String _ensureReturnBusDeclared(String src, int sendIndex) {
           : 'send_2 = Delay(time: 0.25, feedback: 0.45, mix: 1.0)';
   final lines = src.split('\n');
   int braceDepth = 0;
+  int parenDepth = 0;
+  int bracketDepth = 0;
   int insertIdx = -1;
   for (int i = 0; i < lines.length; i++) {
     final raw = lines[i];
@@ -70,6 +72,8 @@ String _ensureReturnBusDeclared(String src, int sendIndex) {
     final codePart = commentPos >= 0 ? raw.substring(0, commentPos) : raw;
     final trimmed = codePart.trimLeft();
     if (braceDepth == 0 &&
+        parenDepth == 0 &&
+        bracketDepth == 0 &&
         (trimmed.startsWith('#') ||
             _startsWithTopLevelBlock(trimmed, 'mix') ||
             _startsWithTopLevelBlock(trimmed, 'song') ||
@@ -83,6 +87,14 @@ String _ensureReturnBusDeclared(String src, int sendIndex) {
         braceDepth++;
       } else if (cu == 0x7D && braceDepth > 0) {
         braceDepth--;
+      } else if (cu == 0x28) {
+        parenDepth++;
+      } else if (cu == 0x29 && parenDepth > 0) {
+        parenDepth--;
+      } else if (cu == 0x5B) {
+        bracketDepth++;
+      } else if (cu == 0x5D && bracketDepth > 0) {
+        bracketDepth--;
       }
     }
   }

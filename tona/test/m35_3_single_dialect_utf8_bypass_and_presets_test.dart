@@ -364,7 +364,14 @@ void main() {
         final rewrittenFm = controller.sourceCode;
         expect(
           rewrittenFm,
-          contains('Fm(algo: 3, index: 2, cutoff: 1.4khz, res: 0.55)'),
+          contains(
+            'Fm(\n'
+            '    algo: 3,\n'
+            '    index: 2,\n'
+            '    cutoff: 1.4khz,\n'
+            '    res: 0.55,\n'
+            ')',
+          ),
         );
         _assertZeroErrorsAndSingleDialect(
           controller,

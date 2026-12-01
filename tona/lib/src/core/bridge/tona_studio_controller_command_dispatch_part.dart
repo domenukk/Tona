@@ -208,16 +208,30 @@ extension TonaStudioControllerCommandDispatchExt on TonaStudioController {
           }),
         ),
       );
-      _applyBridgeResponse(
-        bridge.executeNativeCommandSync(<String, dynamic>{
-          'cmd': 'collab_create_or_join',
-          'session_hash': initialSessionHash ?? sessionHash,
-          'title': collab.sessionTitle,
-          'peer_id': localPeerId,
-          'display_name': localDisplayName,
-          'color_hex': localColorHex,
-        }),
-      );
+      final explicitEmptyInitial =
+          !restoreFromDisk &&
+          !bridge.hasExplicitStorageDir &&
+          initialSessionHash == null &&
+          _sourceCode.trim().isEmpty;
+      final collabResp = bridge.executeNativeCommandSync(<String, dynamic>{
+        'cmd': 'collab_create_or_join',
+        'session_hash': initialSessionHash ?? sessionHash,
+        'title': collab.sessionTitle,
+        'peer_id': localPeerId,
+        'display_name': localDisplayName,
+        'color_hex': localColorHex,
+      });
+      if (explicitEmptyInitial) {
+        _applyBridgeResponse(
+          bridge.executeNativeCommandSync(<String, dynamic>{
+            'cmd': 'load_script',
+            'code': _sourceCode,
+            'quantized': false,
+          }),
+        );
+      } else {
+        _applyBridgeResponse(collabResp);
+      }
       _applyBridgeResponse(
         bridge.executeNativeCommandSync(<String, dynamic>{
           'cmd': 'get_touch_completions',
