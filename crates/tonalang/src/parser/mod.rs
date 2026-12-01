@@ -146,6 +146,10 @@ pub struct Parser {
     pub(crate) lambda_params: Vec<Vec<String>>,
     /// Set of track names declared as `Voice(...)`.
     pub(crate) voice_tracks: hashbrown::HashSet<String>,
+    /// Set of locally declared names known not to be `Voice` tracks.
+    pub(crate) known_non_voice_tracks: hashbrown::HashSet<String>,
+    /// True once a `use`/`import`/`from` statement has been parsed in the current file.
+    pub(crate) has_imports: bool,
     /// Global beats per bar (default 4.0).
     pub(crate) beats_per_bar: f64,
 }
@@ -173,6 +177,8 @@ impl Parser {
             rewritten_sweep_idents: hashbrown::HashSet::new(),
             lambda_params: Vec::new(),
             voice_tracks: hashbrown::HashSet::new(),
+            known_non_voice_tracks: hashbrown::HashSet::new(),
+            has_imports: false,
             beats_per_bar: 4.0,
         }
     }
@@ -445,6 +451,7 @@ impl Parser {
             && !self.keyword_is_binding_name()
         {
             results.push(self.parse_use_statement()?);
+            self.has_imports = true;
             return Ok(results);
         }
 
@@ -453,6 +460,7 @@ impl Parser {
             && !self.keyword_is_binding_name()
         {
             results.push(self.parse_from_import_statement()?);
+            self.has_imports = true;
             return Ok(results);
         }
 

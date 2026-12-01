@@ -689,18 +689,13 @@ impl Evaluator {
     }
 
     #[must_use]
-    pub(super) fn find_chain_filter_stage(
+    pub(super) fn find_chain_filter_stage_matching(
         &self,
         dst_root: &str,
         chain_tail: &str,
-        want_highpass: bool,
+        pred: fn(&crate::types::AudioNodeConfig) -> bool,
     ) -> Option<String> {
         const MAX_FILTER_CHAIN_HOPS: usize = 32;
-        let pred: fn(&crate::types::AudioNodeConfig) -> bool = if want_highpass {
-            Self::is_highpass_filter_stage_node
-        } else {
-            Self::is_lowpass_filter_stage_node
-        };
         let mut cur = chain_tail.to_string();
         for _ in 0..MAX_FILTER_CHAIN_HOPS {
             if cur == dst_root {
@@ -720,6 +715,30 @@ impl Evaluator {
             }
         }
         None
+    }
+
+    #[must_use]
+    pub(super) fn find_chain_filter_stage(
+        &self,
+        dst_root: &str,
+        chain_tail: &str,
+        want_highpass: bool,
+    ) -> Option<String> {
+        let pred: fn(&crate::types::AudioNodeConfig) -> bool = if want_highpass {
+            Self::is_highpass_filter_stage_node
+        } else {
+            Self::is_lowpass_filter_stage_node
+        };
+        self.find_chain_filter_stage_matching(dst_root, chain_tail, pred)
+    }
+
+    #[must_use]
+    pub(super) fn find_any_chain_filter_stage(
+        &self,
+        dst_root: &str,
+        chain_tail: &str,
+    ) -> Option<String> {
+        self.find_chain_filter_stage_matching(dst_root, chain_tail, Self::is_any_filter_stage_node)
     }
 
     pub(super) fn apply_cloned_hpf_override(

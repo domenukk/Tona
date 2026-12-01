@@ -984,8 +984,8 @@ pub fn load_and_compile_input_path(path: &Path) -> Result<LoadedTonaInput, Strin
         });
     }
 
-    let raw_bytes =
-        std::fs::read(path).map_err(|err| format!("Error reading '{}': {err}", path.display()))?;
+    let raw_bytes = std::fs::read(path)
+        .map_err(|err| format!("Error reading file '{}': {err}", path.display()))?;
 
     if is_tona_bundle_v3_bytes(&raw_bytes) {
         let tree = unpack_tona_bundle_v3_to_tree(&raw_bytes)?;

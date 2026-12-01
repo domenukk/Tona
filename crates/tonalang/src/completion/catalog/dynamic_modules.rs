@@ -207,6 +207,46 @@ pub fn append_dynamic_call_param_completions(
         }
         return;
     }
+    if call_name.eq_ignore_ascii_case("Voice") {
+        for (name, detail) in [
+            (
+                "voice",
+                "Singer timbre preset (#nova, #shimmer, #echo, #fable, #onyx, #robot, #choir)",
+            ),
+            (
+                "model",
+                "Vocal engine (#formant, #flm, #pocket_tts, #flm_rvq, #edge0)",
+            ),
+            (
+                "vowel",
+                "Sustained vowel without lyrics (#aah, #ooh, #eh, #ee, #oh)",
+            ),
+            ("vibrato", "Vibrato depth in semitones (0..2)"),
+            ("breath", "Breathiness amount (0..1)"),
+            ("formant", "Formant shift in semitones (-12..12)"),
+            ("gain", "Post-voice level (0..4 or dB)"),
+            (
+                "phrase",
+                "Spoken phrase text for speech-phrase / vocoder mode",
+            ),
+            ("bars", "Target length in bars for speech-phrase mode"),
+            ("line_dur", "Target duration per spoken line"),
+            (
+                "pitch",
+                "Base note or MIDI pitch for speech-phrase rendering",
+            ),
+            ("slice", "Speech-phrase slicing mode (#line or slice count)"),
+        ] {
+            if !used_params.contains(name) {
+                items.push(CompletionItem {
+                    label: format!("{name}:"),
+                    kind: "parameter".to_string(),
+                    detail: Some(detail.to_string()),
+                });
+            }
+        }
+        return;
+    }
     let resolved_target = resolve_call_target_module(call_name);
     if let Some(mod_entry) = resolve_receiver_module_entry("", resolved_target)
         && !super::super::sanitize::is_hidden_internal_symbol(&mod_entry.canonical_name)

@@ -278,11 +278,20 @@ fn test_m37_1b_tona_server_cas_blobs_sha256_integrity_and_multifile_http_sync() 
     let valid_sha = compute_sha256_bytes_hex(&blob_payload);
     let wrong_sha = compute_sha256_bytes_hex(b"completely different payload");
 
-    // 1. Missing blob GET -> 404
-    let (st_missing, _) = send_raw_http_bytes(
+    // 1. Missing session_id GET -> 403; session-scoped missing blob GET -> 404
+    let (st_no_session, _) = send_raw_http_bytes(
         srv.port,
         "GET",
         &format!("/api/vibe/blobs/{valid_sha}"),
+        "application/octet-stream",
+        &[],
+    );
+    assert_eq!(st_no_session, 403);
+
+    let (st_missing, _) = send_raw_http_bytes(
+        srv.port,
+        "GET",
+        &format!("/api/vibe/blobs/{valid_sha}?session_id=m37blobsession"),
         "application/octet-stream",
         &[],
     );
@@ -302,7 +311,7 @@ fn test_m37_1b_tona_server_cas_blobs_sha256_integrity_and_multifile_http_sync() 
     let (st_mismatch, _) = send_raw_http_bytes(
         srv.port,
         "PUT",
-        &format!("/api/vibe/blobs/{wrong_sha}"),
+        &format!("/api/vibe/blobs/{wrong_sha}?session_id=m37blobsession"),
         "application/octet-stream",
         &blob_payload,
     );
@@ -310,7 +319,7 @@ fn test_m37_1b_tona_server_cas_blobs_sha256_integrity_and_multifile_http_sync() 
     let (st_still_missing, _) = send_raw_http_bytes(
         srv.port,
         "GET",
-        &format!("/api/vibe/blobs/{wrong_sha}"),
+        &format!("/api/vibe/blobs/{wrong_sha}?session_id=m37blobsession"),
         "application/octet-stream",
         &[],
     );

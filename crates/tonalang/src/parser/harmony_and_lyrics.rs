@@ -70,6 +70,44 @@ impl Parser {
         }
     }
 
+    /// Returns true if `expr` roots at a name that may resolve to a `Voice` via an unresolved `use` import.
+    #[must_use]
+    pub(crate) fn is_unresolved_imported_track_expr(&self, expr: &Expression) -> bool {
+        if !self.has_imports {
+            return false;
+        }
+        match expr {
+            Expression::Identifier { name, .. } => {
+                !self.voice_tracks.contains(name.as_str())
+                    && !self.known_non_voice_tracks.contains(name.as_str())
+            }
+            Expression::FunctionCall { callee, .. } => {
+                !callee.eq_ignore_ascii_case("Voice")
+                    && !self.voice_tracks.contains(callee.as_str())
+                    && !self.known_non_voice_tracks.contains(callee.as_str())
+                    && !crate::audio_engine_bridge::module_registry().is_registered(
+                        &crate::audio_engine_bridge::resolve_canonical_module(callee),
+                    )
+            }
+            Expression::MethodCall { object, .. } => self.is_unresolved_imported_track_expr(object),
+            _ => false,
+        }
+    }
+
+    /// Records whether a locally bound identifier is a `Voice`, a known non-`Voice`, or deferred to import resolution.
+    pub(crate) fn record_track_voice_classification(&mut self, name: &str, expr: &Expression) {
+        if self.is_voice_track_expr(expr) {
+            self.voice_tracks.insert(name.to_string());
+            self.known_non_voice_tracks.remove(name);
+        } else if self.is_unresolved_imported_track_expr(expr) {
+            self.voice_tracks.remove(name);
+            self.known_non_voice_tracks.remove(name);
+        } else {
+            self.voice_tracks.remove(name);
+            self.known_non_voice_tracks.insert(name.to_string());
+        }
+    }
+
     /// Checks whether an expression can take a bare content/pattern statement (SPEC §0.8, §6, §14.4):
     /// `track [pattern]`, `track "clip.wav"`, `track #tag`, `track harmony`, `track (expression)`.
     #[must_use]
@@ -179,8 +217,9 @@ impl Parser {
         };
 
         let is_voice = self.is_voice_track_expr(target_expr);
+        let defer_to_evaluator = !is_voice && self.is_unresolved_imported_track_expr(target_expr);
 
-        if !is_voice {
+        if !is_voice && !defer_to_evaluator {
             let mut diag = Diagnostic::new(
                 "LyricWithoutVoice: a lyric line follows a pattern on a track that is not a Voice",
                 lyric_loc.line,

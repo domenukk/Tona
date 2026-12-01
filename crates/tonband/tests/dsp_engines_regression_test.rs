@@ -155,6 +155,7 @@ fn make_midi_in_batch(
 #[test]
 fn test_live_looper_periodic_sine_seam_step_is_smooth_and_dc_step_crossfades() {
     let mut looper = LiveLooperNode::new();
+    looper.activate(48_000.0, 256);
     let loop_frames = 1024usize;
     let cycles = 7.0_f32;
     let omega = core::f32::consts::TAU * cycles / (loop_frames as f32);
@@ -231,6 +232,7 @@ fn test_live_looper_periodic_sine_seam_step_is_smooth_and_dc_step_crossfades() {
 
     // Hard DC jump (+0.7 at end -> -0.7 at start) must smoothly crossfade across the seam!
     let mut dc = LiveLooperNode::new();
+    dc.activate(48_000.0, 256);
     dc.loop_length = loop_frames;
     for f in 0..loop_frames {
         let s = if f < loop_frames / 2 { -0.7 } else { 0.7 };
@@ -301,6 +303,7 @@ fn test_live_looper_capacity_clamps_to_playing_without_wrapping() {
 #[test]
 fn test_live_looper_undo_single_redo_clear_and_layer_mute() {
     let mut looper = LiveLooperNode::new();
+    looper.activate(48_000.0, 256);
     looper.loop_length = 64;
     looper.base_buffer[..128].fill(0.25);
     looper.layers[0][..128].fill(0.5);

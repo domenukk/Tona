@@ -306,8 +306,7 @@ _LOW_END_EXCESS_RE: Final[re.Pattern[str]] = re.compile(
 class SubprocessHost(Protocol):
     workdir: Path
 
-    def checked_run(self, argv: Sequence[str]) -> str:
-        ...
+    def checked_run(self, argv: Sequence[str]) -> str: ...
 
 
 @dataclasses.dataclass(frozen=True, slots=True)

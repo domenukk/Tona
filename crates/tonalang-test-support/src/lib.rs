@@ -110,11 +110,74 @@ const PRESET_PROBE_BINDING: &str = "preset_probe";
 #[must_use]
 pub fn stdlib_preset_constructor(name: &str) -> &'static str {
     let header = format!("{PRESET_KEYWORD} {name} = ");
-    tonalang::stdlib::units()
-        .iter()
-        .flat_map(|unit| unit.source.lines())
-        .find_map(|line| line.strip_prefix(header.as_str()))
-        .unwrap_or_else(|| panic!("stdlib preset `{name}` is not defined"))
+    for unit in tonalang::stdlib::units() {
+        let src = unit.source;
+        let mut offset = 0usize;
+        while offset < src.len() {
+            let line_end_rel = src[offset..].find('\n').unwrap_or(src.len() - offset);
+            let line = src[offset..offset + line_end_rel].trim_end_matches('\r');
+            if line.starts_with(header.as_str()) {
+                let expr_start = offset + header.len();
+                let mut cursor = expr_start;
+                let mut paren_depth = 0usize;
+                let mut bracket_depth = 0usize;
+                let mut brace_depth = 0usize;
+                let mut in_string = false;
+                let mut escaped = false;
+                let mut end;
+                loop {
+                    let cur_line_end = src[cursor..]
+                        .find('\n')
+                        .map_or(src.len(), |rel| cursor + rel);
+                    for ch in src[cursor..cur_line_end].chars() {
+                        if in_string {
+                            if escaped {
+                                escaped = false;
+                            } else if ch == '\\' {
+                                escaped = true;
+                            } else if ch == '"' {
+                                in_string = false;
+                            }
+                            continue;
+                        }
+                        match ch {
+                            '"' => in_string = true,
+                            '(' => paren_depth += 1,
+                            ')' => paren_depth = paren_depth.saturating_sub(1),
+                            '[' => bracket_depth += 1,
+                            ']' => bracket_depth = bracket_depth.saturating_sub(1),
+                            '{' => brace_depth += 1,
+                            '}' => brace_depth = brace_depth.saturating_sub(1),
+                            _ => {}
+                        }
+                    }
+                    end = cur_line_end;
+                    if cur_line_end >= src.len() {
+                        break;
+                    }
+                    let next_start = cur_line_end + 1;
+                    let next_line_end = src[next_start..]
+                        .find('\n')
+                        .map_or(src.len(), |rel| next_start + rel);
+                    let next_line = src[next_start..next_line_end].trim_end_matches('\r');
+                    let is_indented_chain = (next_line.starts_with(' ')
+                        || next_line.starts_with('\t'))
+                        && next_line.trim_start().starts_with('.');
+                    if paren_depth == 0
+                        && bracket_depth == 0
+                        && brace_depth == 0
+                        && !is_indented_chain
+                    {
+                        break;
+                    }
+                    cursor = next_start;
+                }
+                return src[expr_start..end].trim_end_matches('\r');
+            }
+            offset += line_end_rel + usize::from(offset + line_end_rel < src.len());
+        }
+    }
+    panic!("stdlib preset `{name}` is not defined")
 }
 
 /// Root generator node of stdlib preset `name`, compiled from its constructor expression bound

@@ -901,9 +901,12 @@ mod tests {
                 strobe: 0.15,
             },
         );
-        assert!(s15.contains(
-            "stage = VideoOut(scene: #cyberpunk_tunnel, spectrum_mode: #circular, scope_mode: #lissajous, color_theme: #neon_cyan, mirror_mode: #kaleidoscope_4x, bloom: 0.75, strobe: 0.15)"
-        ));
+        assert!(
+            s15.contains(
+                "stage = VideoOut(\n    scene: #cyberpunk_tunnel,\n    spectrum_mode: #circular,\n    scope_mode: #lissajous,\n    color_theme: #neon_cyan,\n    mirror_mode: #kaleidoscope_4x,\n    bloom: 0.75,\n    strobe: 0.15,\n)"
+            ),
+            "Unexpected s15:\n{s15}"
+        );
         let s16 = capture_retroactive_midi_in_source(
             &s15,
             "lead",
@@ -934,10 +937,16 @@ mod tests {
                 filter_mode: "lpf",
             },
         );
-        assert!(spawned.contains(
-            "amen_chop = Sample(\"breaks/amen_168.wav\").slice(16).lpf(5200hz, res: 0.35)"
-        ));
-        assert!(spawned.contains("    amen_chop [0 1 2 3 4*2 5 6 7 8 9 10 11 12*2 13 14 15.rev]"));
+        assert!(
+            spawned.contains(
+                "amen_chop = Sample(\"breaks/amen_168.wav\").slice(16).lpf(5.2khz, res: 0.35)"
+            ),
+            "Unexpected spawned:\n{spawned}"
+        );
+        assert!(
+            spawned.contains("    amen_chop [0 1 2 3  4*2 5 6 7  8 9 10 11  12*2 13 14 15.rev]"),
+            "Unexpected spawned pattern:\n{spawned}"
+        );
         assert!(!spawned.contains(".play"));
 
         let steps_replaced = replace_sample_chop_steps_in_source(
@@ -980,7 +989,7 @@ mod tests {
         // calls continued one per line once the line would exceed 100 characters).
         assert!(
             params_updated.contains(
-                "amen_chop = Sample(\"breaks/think_120.wav\")\n    .slice(8, start: 0.12, end: 0.88, pitch: 2.5)\n    .hpf(3.4khz, res: 0.55)"
+                "amen_chop = Sample(\"breaks/think_120.wav\")\n    .slice(\n        8,\n        start: 0.12,\n        end: 0.88,\n        pitch: 2.5,\n    )\n    .hpf(3.4khz, res: 0.55)"
             ),
             "{params_updated}"
         );
@@ -992,7 +1001,7 @@ mod tests {
         let resliced = slice_sample_to_drum_pattern_in_source(&params_updated, "amen_chop", 4);
         assert!(
             resliced.contains(
-                "amen_chop = Sample(\"breaks/think_120.wav\")\n    .slice(4, start: 0.12, end: 0.88, pitch: 2.5)\n    .hpf(3.4khz, res: 0.55)"
+                "amen_chop = Sample(\"breaks/think_120.wav\")\n    .slice(\n        4,\n        start: 0.12,\n        end: 0.88,\n        pitch: 2.5,\n    )\n    .hpf(3.4khz, res: 0.55)"
             ),
             "{resliced}"
         );

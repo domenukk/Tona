@@ -63,6 +63,12 @@ impl Evaluator {
     }
 
     #[must_use]
+    pub(crate) fn is_any_filter_stage_node(node: &AudioNodeConfig) -> bool {
+        let canonical = crate::audio_engine_bridge::resolve_canonical_module(&node.module_type);
+        is_explicit_filter_module(&canonical)
+    }
+
+    #[must_use]
     pub(crate) fn is_highpass_filter_stage_node(node: &AudioNodeConfig) -> bool {
         let canonical = crate::audio_engine_bridge::resolve_canonical_module(&node.module_type);
         if !is_explicit_filter_module(&canonical) {

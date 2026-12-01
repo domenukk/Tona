@@ -145,10 +145,12 @@ impl Parser {
             self.const_value_bindings = saved_const;
             PresetBody::Instrument(expr?)
         };
-        if let PresetBody::Instrument(ref expr) = body
-            && self.is_voice_track_expr(expr)
-        {
-            self.voice_tracks.insert(name_tok.value.to_string());
+        if let PresetBody::Instrument(ref expr) = body {
+            self.record_track_voice_classification(name_tok.value.as_str(), expr);
+        } else {
+            self.voice_tracks.remove(name_tok.value.as_str());
+            self.known_non_voice_tracks
+                .insert(name_tok.value.to_string());
         }
         self.match_semicolon();
 
@@ -656,9 +658,23 @@ impl Parser {
         if module_type
             .as_deref()
             .is_some_and(|m| m.eq_ignore_ascii_case("Voice") || self.voice_tracks.contains(m))
-            || init.as_ref().is_some_and(|e| self.is_voice_track_expr(e))
         {
             self.voice_tracks.insert(name_tok.value.to_string());
+            self.known_non_voice_tracks.remove(name_tok.value.as_str());
+        } else if let Some(ref expr) = init {
+            self.record_track_voice_classification(name_tok.value.as_str(), expr);
+        } else if module_type.as_deref().is_some_and(|m| {
+            self.has_imports
+                && !self.known_non_voice_tracks.contains(m)
+                && !crate::audio_engine_bridge::module_registry()
+                    .is_registered(&crate::audio_engine_bridge::resolve_canonical_module(m))
+        }) {
+            self.voice_tracks.remove(name_tok.value.as_str());
+            self.known_non_voice_tracks.remove(name_tok.value.as_str());
+        } else {
+            self.voice_tracks.remove(name_tok.value.as_str());
+            self.known_non_voice_tracks
+                .insert(name_tok.value.to_string());
         }
 
         stmts.push(Statement::Declaration {

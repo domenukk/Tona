@@ -4,6 +4,7 @@
 part 'studio_protocol_params.g.dart';
 part 'studio_protocol_server.g.dart';
 part 'studio_protocol_slices.g.dart';
+part 'studio_protocol_slices_b.g.dart';
 part 'studio_protocol_intents_a.g.dart';
 part 'studio_protocol_intents_b.g.dart';
 

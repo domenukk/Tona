@@ -366,7 +366,7 @@ fn test_tona_full_aaa_parameter_and_module_exposure_e2e() {
             attack: 5ms,
             release: 120ms,
             sc_hpf_hz: 150hz,
-            sc_filter_mode: #hp,
+            sc_filter_mode: #high_pass,
             auto_release: true,
             sc_listen: false
         )
@@ -440,7 +440,7 @@ fn test_tona_full_aaa_parameter_and_module_exposure_e2e() {
     assert_eq!(
         comp_node.parameters.get("sc_filter_mode").copied(),
         Some(0.0)
-    ); // #hp
+    ); // #high_pass
     assert_eq!(comp_node.parameters.get("auto_release").copied(), Some(1.0));
 
     let rev_node = serialized

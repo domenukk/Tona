@@ -136,16 +136,10 @@ kit: #techno
 mastering: #raw
 ```
 
-- `bpm:` sets the initial song tempo at bar 1 (default `120`).
-- `meter:` sets the time signature (`4/4`, `3/4`, `7/8`, `11/16`).
-- `root:` sets the key centre (default `C1`); `scale:` sets the mode/scale (default `#minor`).
-- `tuning:` sets concert pitch for `A4` (default `440hz`, e.g. `432hz`).
+- `bpm:` sets the initial song tempo at bar 1 (default `120`); `meter:` sets the time signature (`4/4`, `3/4`, `7/8`, `11/16`); `root:` sets the key centre (default `C1`); `scale:` sets the mode/scale (default `#minor`); `tuning:` sets concert pitch for `A4` (default `440hz`, e.g. `432hz`).
 - `seed:` sets the deterministic random-number generator seed for `choose`, `?p`, `.drunk()`, `.mutate()` and `rand(...)` so generative patterns reproduce identically across renders.
-- `kit:` loads preset drum and genre tracks (`kick snare clap hats hats_o perc ...`): stdlib genre kits (`#techno #house #trap #dnb #lofi #synthwave #ambient #cyber_electro #jazz #orchestral #rock #pop`) and built-in drum kits (`#default #acoustic #boom_bap #punchy_dance #sub_boom`, adding `hat_c hat_o ride crash tom_lo tom_hi`).
-- `mastering:` selects `#auto` (default), `#raw` (bypass master EQ/compression/auto-gain), or a genre tonal target (`#club`, `#deep_house`, `#dub_techno`, `#lofi`, `#boom_bap`).
-- Scales: `#major #minor #dorian #phrygian #lydian #mixolydian #locrian #harmonic_minor #melodic_minor #phrygian_dominant #hungarian_minor #pentatonic_major #pentatonic_minor #blues #whole_tone #chromatic #arabic #japanese_inzen #hirajoshi #slendro #pelog`.
-- Grooves: `#straight #vintage_swing #swing62 #shuffle #funk #dilla #cumbia #french_touch #outrun #arp16 #laidback`. `swing` sets the swing amount; it overrides the groove's own swing. Swing delays every second 16th by `swing * 2/3` of a step.
-- Settings are written once, at the top, with a colon. Tempo and meter changes over time are section settings (§12) or arrangement lanes (§13).
+- `kit:` loads preset drum and genre tracks (`kick snare clap hats hats_o perc ...`): stdlib genre kits (`#techno #house #trap #dnb #lofi #synthwave #ambient #cyber_electro #jazz #orchestral #rock #pop`) and built-in drum kits (`#default #acoustic #boom_bap #punchy_dance #sub_boom`, adding `hat_c hat_o ride crash tom_lo tom_hi`). `mastering:` selects `#auto` (default), `#raw` (bypass master EQ/compression/auto-gain), or a genre tonal target (`#club`, `#deep_house`, `#dub_techno`, `#lofi`, `#boom_bap`).
+- Scales: `#major #minor #dorian #phrygian #lydian #mixolydian #locrian #harmonic_minor #melodic_minor #phrygian_dominant #hungarian_minor #pentatonic_major #pentatonic_minor #blues #whole_tone #chromatic #arabic #japanese_inzen #hirajoshi #slendro #pelog`. Grooves: `#straight #vintage_swing #swing62 #shuffle #funk #dilla #cumbia #french_touch #outrun #arp16 #laidback`. `swing` sets the swing amount (overriding the groove's own swing) and delays every second 16th by `swing * 2/3` of a step. Settings are written once at the top with a colon; tempo and meter changes over time are section settings (§12) or arrangement lanes (§13).
 
 ## 5. Patterns
 
@@ -199,11 +193,8 @@ Modifiers attach to a step without spaces, in this order: length, velocity, chan
 | `^n`          | Chord inversion                            | `Dm9^1`                                                     |
 | `.rev`        | Play this slice reversed                   | `6.rev`                                                     |
 
-- A group's length sets how its steps divide time: `[D3 E3 F3]:4` puts three notes in one beat (triplet eighths); `[C3 D3 E3 F3 G3]:16` spreads five notes over one bar.
-- `[x x _ x] * 4` repeats a pattern four times; `F4:3` holds a note for three steps.
-- Lockable parameters: `cutoff res drive attack decay sustain release env_mod pan gain pitch timbre pressure bend reverse`. A lock lasts one step, then the track's own value returns. In clusters each note may carry its own locks and glides (MPE).
-- Drum glyph runs without spaces (`[x__x__x_]`) are accepted; the formatter writes them spaced.
-- A note plays at the pattern's `.vel(...)` scaling x its step velocity (`@v` or a drum glyph). Velocities run `0..1`; anything above `1.0` is clamped to full scale, so the compiler warns when a call would clamp notes and flatten their accents.
+- A group's length sets how its steps divide time: `[D3 E3 F3]:4` puts three notes in one beat (triplet eighths); `[C3 D3 E3 F3 G3]:16` spreads five notes over one bar. `[x x _ x] * 4` repeats a pattern four times; `F4:3` holds a note for three steps. Drum glyph runs without spaces (`[x__x__x_]`) are accepted; the formatter writes them spaced.
+- Lockable parameters: `cutoff res drive attack decay sustain release env_mod pan gain pitch timbre pressure bend reverse`. A lock lasts one step, then the track's own value returns; in clusters each note may carry its own locks and glides (MPE). A note plays at the pattern's `.vel(...)` scaling x its step velocity (`@v` or a drum glyph). Velocities run `0..1`; anything above `1.0` is clamped to full scale, so the compiler warns when a call would clamp notes and flatten their accents.
 
 ### 5.3 Length, bar lines and looping
 
@@ -368,13 +359,8 @@ hiss = Noise(#pink)
 grit = Pulse().distortion(#tube, drive: 0.3)
 ```
 
-One rule covers every constructor and every device:
-
-- Positional arguments bind, in order, to the module's declared parameters. The order is the **Positional order** column of `docs/reference/modules.md`, generated from the engine. Its first entry is the module's main control: `mix` for `.reverb`, `time` for `.delay`, `cutoff` for `.lpf`, `drive` for `.tape`, `color` for `Noise`.
-- A call spelled like one of the module's parameters binds that parameter first, wherever it sits in the order: `.gain(-3db)` inserts an `Amplifier` with `gain` at `-3db` (while channel panning lives in `mix { }` `pan:`).
-- A constructor that picks a variant takes it first: `Drum(#kick)`. Anywhere else a `#tag` is an ordinary value: `Noise(#pink)` sets `color`, `.distortion(#tube)` sets `mode`.
-- Named arguments come after positional ones. An extra positional argument, or a parameter given both positionally and by name, is an error.
-- Write at most one positional argument and name the rest.
+- One rule covers every constructor and device: positional arguments bind, in order, to the module's declared parameters (**Positional order** column of `docs/reference/modules.md`, generated from the engine; first entry is the main control: `mix` for `.reverb`, `time` for `.delay`, `cutoff` for `.lpf`, `drive` for `.tape`, `color` for `Noise`). A call spelled like one of the module's parameters binds that parameter first, wherever it sits in the order: `.gain(-3db)` inserts an `Amplifier` with `gain` at `-3db` (while channel panning lives in `mix { }` `pan:`).
+- A constructor that picks a variant takes it first: `Drum(#kick)`. Anywhere else a `#tag` is an ordinary value: `Noise(#pink)` sets `color`, `.distortion(#tube)` sets `mode`. Named arguments come after positional ones; write at most one positional argument and name the rest (an extra positional argument, or a parameter given both positionally and by name, is an error).
 
 ## 9. Device chains
 
@@ -386,11 +372,8 @@ lead = Saw(cutoff: 2khz)
     .reverb(mix: 0.2)
 ```
 
-- Devices run in the written order. A chain with three or more devices, or longer than 100 characters, is written one device per line (formatter rule). Inserting, removing or moving a device is then a one-line edit; removing one leaves nothing behind.
-- `bypass: true` switches a device off without removing it.
-- A device is addressed as `track.device.param`: `lead.chorus.mix`, `drums.compress.thresh`. If a chain holds the same device twice, the second is `lead.eq#2`.
-- `track.name` is a parameter when the track's source or any device in its chain has a parameter of that name (`lead.pan`, `pad.drive`); otherwise it names a device (`keys.lpf`). In a longer path every part but the last is a device (`pad.tape.drive`), and `track.device#n` is always a device.
-- Arguments follow §8.2: `.lpf(1.2khz)` sets `cutoff`, `.reverb(0.35)` sets `mix`.
+- Devices run in the written order. A chain with three or more devices, or longer than 100 characters, is written one device per line (formatter rule) so inserting, removing or moving a device is a one-line edit; `bypass: true` switches a device off without removing it. Arguments follow §8.2: `.lpf(1.2khz)` sets `cutoff`, `.reverb(0.35)` sets `mix`.
+- A device is addressed as `track.device.param`: `lead.chorus.mix`, `drums.compress.thresh` (duplicates use `lead.eq#2`). `track.name` is a parameter when the track's source or any device in its chain has a parameter of that name (`lead.pan`, `pad.drive`); otherwise it names a device (`keys.lpf`). In a longer path every part but the last is a device (`pad.tape.drive`), and `track.device#n` is always a device.
 
 ```tona
 keys = Saw(voices: 6)
@@ -443,11 +426,8 @@ mix {
 }
 ```
 
-- **Groups.** `Bus(a, b, ...)` sums tracks into a shared chain.
-- **Returns.** `Bus()` without members is a return. Effects on a return are fully wet by default.
-- **Sidechain.** `source.duck(targets..., amount:, release:)` ducks targets on each hit. For other keyed devices route explicitly with canonical `->`: `kick -> bass.compress.sidechain` (`>` is also accepted on named-node routing statements, whereas inline device-chain `>` pipes are removed per Appendix B).
-- **`mix` table.** One row per channel strip, in display order (track order in the UI). Columns, all optional: fader level (first value, `db`), `pan:` (`-1..1`), sends as `return_name: level`, `mute`, `color: #name`. `solo` is live session/audition state and is never saved in `mix` so a peer never accidentally commits a soloed track that silences the song. Tracks without a row keep automatic levels (automix) and appear after the listed ones in declaration order.
-- The master channel is the row `master` (fader only). The implicit `out` is a spectrally neutral default `MasterBus` (matching `preset: #transparent`: flat `0db` EQ, `120hz` sub-mono, `1.5:1` glue, `-1.2db` true-peak ceiling, exciter/balancer/loudness-normalizer off); `master = MasterBus(preset: #club | #warm | #dynamic | #cinematic)` opts into character mastering, and `mastering: #raw` turns off master dynamics while keeping the safety limiter.
+- **Groups & returns.** `Bus(a, b, ...)` sums tracks into a shared chain; `Bus()` without members is a return (effects on a return are fully wet by default). **Sidechain:** `source.duck(targets..., amount:, release:)` ducks targets on each hit; for other keyed devices route explicitly with canonical `->`: `kick -> bass.compress.sidechain` (`>` is also accepted on named-node routing statements, whereas inline device-chain `>` pipes are removed per Appendix B).
+- **`mix` table.** One row per channel strip, in display order (track order in the UI). Columns, all optional: fader level (first value, `db`), `pan:` (`-1..1`), sends as `return_name: level`, `mute`, `color: #name`. `solo` is live session/audition state and is never saved in `mix` so a peer never accidentally commits a soloed track that silences the song. Tracks without a row keep automatic levels (automix) and appear after the listed ones in declaration order. The master channel is the row `master` (fader only). The implicit `out` is a spectrally neutral default `MasterBus` (matching `preset: #transparent`: flat `0db` EQ, `120hz` sub-mono, `1.5:1` glue, `-1.2db` true-peak ceiling, exciter/balancer/loudness-normalizer off); `master = MasterBus(preset: #club | #warm | #dynamic | #cinematic)` opts into character mastering, and `mastering: #raw` turns off master dynamics while keeping the safety limiter.
 
 ## 11. Parameters: set, ramp, step, modulate
 
@@ -538,20 +518,11 @@ song {
 
 ### 13.1 Section rows
 
-`[position] #section [xN] [props]`
-
-- Places every track's part of the section. Tracks without a part in that section are silent there.
-- Without a position, the row starts where the previous row ends. With a position (`49` or `49.3`), it starts at that bar/beat; later rows without a position follow it. A gap is silence.
-- `xN` repeats the row N times back to back. Rows must not overlap (except in a `morph:`).
+`[position] #section [xN] [props]` — places every track's part of the section (tracks without a part are silent). Without a position, the row starts where the previous row ends; with a position (`49` or `49.3`), it starts at that bar/beat and later rows follow (gaps are silence). `xN` repeats the row N times back to back; rows must not overlap (except in a `morph:`).
 
 ### 13.2 Track rows
 
-`track position content [props]`
-
-- `content` is one of: `#section` (that track's part of the section), a pattern name (`riff`), an audio file `"name.wav"` (§14), a video scene or shader (§15), or `_` (rest: nothing plays).
-- A track row replaces what section rows give that track during its time range. This is how you move, shorten, split or remove one track's clip without touching the others.
-- Track rows on the same track never overlap. The studio resolves overlaps when you drop a clip (the clip you placed last wins: covered clips are shortened, split or removed); overlapping rows written by hand are a compile error.
-- A rest row `_` without `dur:` covers the section-row clip that starts at its position.
+`track position content [props]` — `content` is `#section` (that track's part of the section), a pattern name (`riff`), an audio file `"name.wav"` (§14), a video scene or shader (§15), or `_` (rest: nothing plays; without `dur:`, covers the section-row clip starting at its position). A track row replaces what section rows give that track during its time range so you can move, shorten, split or remove one track's clip independently. Track rows on the same track never overlap: the studio resolves drops last-wins (shortening, splitting or removing covered clips), while overlapping rows written by hand are a compile error.
 
 ### 13.3 Clip properties
 
@@ -619,18 +590,9 @@ vinyl = Audio()
 
 ### 14.3 Recording and resampling
 
-- `Audio(in: 1)` records from input 1. The take is saved as `audio/rec/<track>_<n>.wav` and a track row is written at the recorded position. Arming and monitoring are live state, not text. Offline renders never hear the live input.
-- `resample(target, dur: 4bars, ...)` renders a track, bus, section or the master (`out`) into an in-memory stereo buffer and returns a sample value for `Sample(...)`, `Granular(...)`, `Wavetable(...)`, `Audio(...)` or `.vocoder(...)`. It is the one bounce form; a chain that should be chopped is `Sample(resample(vox, dur: 2bars, slices: 8))`.
-  - `from: 2bars`: start offset within the target or section.
-  - `dur: 2bars`: duration to bounce (defaults to the section length when `section:` is given, else `4bars`).
-  - `section: #verse`: bounce only the events inside `#verse`.
-  - `notes: [C4 Eb4 G4 C5]` / `chord: Cm9`: trigger notes or a chord when bouncing an inline instrument (`resample(Voice(voice: #choir).pitch_lock(#chord), dur: 1bar, chord: Cm9)`).
-  - `tail: 250ms`: extra decay tail appended after `dur`.
-  - `slices: 16`: pre-partition the bounced audio into `N` equal slices.
-  - `normalize: true`: peak-normalize the bounced stereo buffer (default `true`).
-- `drum_loop = Looper(bars: 2)` captures live audio: `drum_loop.record(drums)`, then `drum_loop [0 1 2 3]`.
-- **Bounce in place** (studio action): renders a track to `audio/bounce/<track>.wav`, adds `<track>_audio = Audio()` with track rows at the same positions, and mutes the original in `mix`. Undo removes all three edits.
-- **Stems**: `tona-render song.tona --stems out/` writes one file per mixer channel.
+- `Audio(in: 1)` records from input 1 (`audio/rec/<track>_<n>.wav` + track row at the recorded position; arming and monitoring are live state, not text; offline renders never hear live input). `drum_loop = Looper(bars: 2)` captures live audio: `drum_loop.record(drums)`, then `drum_loop [0 1 2 3]`.
+- `resample(target, dur: 4bars, ...)` renders a track, bus, section or the master (`out`) into an in-memory stereo buffer and returns a sample value for `Sample(...)`, `Granular(...)`, `Wavetable(...)`, `Audio(...)` or `.vocoder(...)` (e.g. `Sample(resample(vox, dur: 2bars, slices: 8))`). Options: `from: 2bars` (start offset), `dur: 2bars` (defaults to section length when `section:` is given, else `4bars`), `section: #verse` (bounce only events inside `#verse`), `notes: [C4 Eb4 G4 C5]` / `chord: Cm9` (trigger notes or chord when bouncing an inline instrument, e.g. `resample(Voice(voice: #choir).pitch_lock(#chord), dur: 1bar, chord: Cm9)`), `tail: 250ms` (extra decay tail), `slices: 16` (pre-partition into `N` equal slices), `normalize: true` (peak-normalize stereo buffer, default `true`).
+- **Bounce in place** (studio action) renders a track to `audio/bounce/<track>.wav`, adds `<track>_audio = Audio()` with track rows at the same positions, and mutes the original in `mix` (undo removes all three edits). **Stems**: `tona-render song.tona --stems out/` writes one file per mixer channel.
 
 ### 14.4 Vocals: `Voice`, lyric lines and `.pitch_lock`
 
@@ -664,20 +626,10 @@ take  = Audio(warp: #complex).pitch_lock(#scale, speed: 0.6)
 }
 ```
 
-- **`Voice(voice:, model:, vowel:, vibrato:, breath:, formant:, gain:)`** declares a singer.
-  - `voice:` the singer: `#nova` (alto lead, default), `#shimmer` (soprano), `#echo` (tenor), `#fable` (baritone), `#onyx` (bass), `#robot` (vocoder carrier), `#choir` (ensemble).
-  - `model:` the engine: `#formant` (default; built-in synthesis, no files, works everywhere), `#flm` (local neural vocal engine: sings lyric melodies directly via `TechSinger` + `48 kHz` `HifiGAN_NSF` SVS when installed, and speaks `phrase:` hooks via `PocketTTS`), `#pocket_tts` (local `PocketTTS` speech + `WORLD` vocoder), `#flm_rvq` / `#edge0` (direct neural singing / RVQ model). A missing neural model is the error `ModelNotInstalled`; there is no silent downgrade.
-  - `vowel:` what a voice sings without a lyric line: `#aah` (default), `#ooh`, `#eh`, `#ee`, `#oh`.
-  - `vibrato:` `0..2` semitones; `breath:` `0..1`; `formant:` `-12..+12` semitones; `gain:` level after the voice, `0..4` or in dB (`gain: +3db`). Values outside these ranges are errors.
+- **`Voice(voice:, model:, vowel:, vibrato:, breath:, formant:, gain:)`** declares a singer: `voice:` selects `#nova` (alto lead, default), `#shimmer` (soprano), `#echo` (tenor), `#fable` (baritone), `#onyx` (bass), `#robot` (vocoder carrier), or `#choir` (ensemble); `model:` selects `#formant` (default; built-in synthesis, no files, works everywhere), `#flm` (local neural vocal engine: sings lyric melodies directly via `TechSinger` + `48 kHz` `HifiGAN_NSF` SVS when installed, and speaks `phrase:` hooks via `PocketTTS`), `#pocket_tts` (local `PocketTTS` speech + `WORLD` vocoder), or `#flm_rvq` / `#edge0` (direct neural singing / RVQ model) — a missing neural model is the error `ModelNotInstalled`, with no silent downgrade; `vowel:` sets what a voice sings without a lyric line (`#aah` default, `#ooh`, `#eh`, `#ee`, `#oh`); `vibrato:` `0..2` semitones, `breath:` `0..1`, `formant:` `-12..+12` semitones, `gain:` `0..4` or in dB (`gain: +3db`) (values outside these ranges are errors).
 - **Speech-phrase mode** `Voice(phrase: ..., bars:, line_dur:, pitch:, slice:)` renders spoken lines for rhythmic or vocoder hooks, cut by line (`slice: #line`) or into `N` slices across `bars:` or `line_dur:` at base `pitch:`, and plays them as `[0 1 2 3]` slices or note-gated.
-- **Lyric line.** A string directly after a `Voice` track's pattern gives one syllable per note onset, in order. Spaces separate words, `-` splits a word into syllables (`Walk-ing`), `_` is a melisma: the previous syllable keeps sounding through the next note. Ties (`~`) and rests (`_`) are not onsets; a glide (`C4->Eb4`) is one, and a cluster (`<C4 E4 G4>`) is one onset whose notes sing that syllable together. Multi-bar patterns take a triple-quoted string with one line per bar; grid suffixes (`[...]/8`, `/8t`, `/32`) count the same way. The compiler reports `LyricCountMismatch` ("bar 2: 7 syllables, 6 notes") whenever the counts differ, so words and notes can never drift apart. A `Voice` without a lyric line sings its `vowel:`.
-- **Sung by construction.** Each syllable is sung at its note's pitch for its note's length: consonants keep their natural length, vowels stretch, and the pitch follows the written note (plus `vibrato:`), not the model's speaking melody. A lyric line written in Japanese romaji, one mora per note (`do n ki ho _ te`, `tat ta`, `ryu`), is detected as a whole line and sung with Japanese mora phonetics (five pure vowels, moraic `n`, geminate stops) instead of English spelling rules.
-- **`.pitch_lock(mode, ...)`** is a device for audio that already exists: recorded takes (`Audio`), sampled vocals, or a `Voice` that should be thickened.
-  - `#scale` (default): corrects the detected pitch to the nearest tone of the current `harmony` chord, or of `(root, scale)` when there is no `harmony`.
-  - `#melody`: locks the detected pitch to the notes of the track's own pattern (`take [C4:4 Eb4:4]`) — the way to make a recorded take sing a written melody.
-  - `#chord`: four-voice harmonizer. Follows `harmony` (or `chord:` when given); `spread:` (`0..1`) widens the harmony voices and `dry:` (`0..1`) blends the lead back in.
-  - Shared parameters: `speed` (`0..1`, `1.0` snaps hard), `amount` (`0..1`), `mix`, `formant_preserve` (`true` default), `formant` (`-12..+12` st), `transpose` (`-24..+24` st).
-- **Live editing.** Changing a lyric line or a `Voice` argument while playing re-renders that part in the background and swaps it in on the next bar; the previous render keeps playing until then (§20.1).
+- **Lyric line & sung by construction.** A string directly after a `Voice` track's pattern gives one syllable per note onset, in order (spaces separate words, `-` splits syllables `Walk-ing`, `_` is a melisma; ties `~` and rests `_` are not onsets; glides `C4->Eb4` and clusters `<C4 E4 G4>` are one onset). Multi-bar patterns take a triple-quoted string with one line per bar; grid suffixes (`[...]/8`, `/8t`, `/32`) count the same way, and `LyricCountMismatch` ("bar 2: 7 syllables, 6 notes") fires whenever counts differ. A `Voice` without a lyric line sings its `vowel:`. Each syllable is sung at its note's pitch and length (plus `vibrato:`); Japanese romaji lines (`do n ki ho _ te`, `tat ta`, `ryu`) are detected whole-line and sung with Japanese mora phonetics (five pure vowels, moraic `n`, geminate stops).
+- **`.pitch_lock(mode, ...)`** processes recorded takes (`Audio`), sampled vocals, or a `Voice`: `#scale` (default, snaps to nearest tone of `harmony` or `(root, scale)`), `#melody` (locks to the track's own pattern `take [C4:4 Eb4:4]`), `#chord` (four-voice harmonizer following `harmony` or `chord:`, with `spread:` `0..1` and `dry:` `0..1`). Shared parameters: `speed` (`0..1`, `1.0` snaps hard), `amount` (`0..1`), `mix`, `formant_preserve` (`true` default), `formant` (`-12..+12` st), `transpose` (`-24..+24` st). **Live editing:** changing a lyric line or `Voice` argument while playing re-renders in the background and swaps on the next bar (§20.1).
 
 ## 15. Video
 
@@ -737,15 +689,9 @@ A shader is a function `fn name(p, t)` returning a colour (2D, `p` in `-1..1` wi
 - **Bindings**: `t` (`time`), `px` (one output pixel in `p` units, zoom-aware), `uv` (current `p`), `r`, `angle`, `beat`, `bar`, `bpm`, `pi`, `tau`, `phi`, master audio features `bass`, `mid`, `high`, `rms`, `peak`, `flux`, `gate`, `centroid`, `corr`, `lufs`, `VideoOut` controls `morph`, `zoom`, `rotation`, `speed`, `bloom`, `kaleidoscope`, `reactivity`, and the parameter bank `p0` .. `p19` (`p0`, `p1`, `p2`, `p3`, `p4`, `p5`, `p6`, `p7`, `p8`, `p9`, `p10`, `p11`, `p12`, `p13`, `p14`, `p15`, `p16`, `p17`, `p18`, `p19`). Top-level numeric constants (`RIDGES = 6`) are inlined.
 - **Track features**: any track by name (`kick.env`, `bass.rms`, `lead.centroid`, `hats.flux`, `pad.low` / `.mid` / `.high`) exposing `rms`, `peak`, `env`, `flux`, `centroid`, `low`, `mid`, `high`.
 - **Themes**: `palette(x)` uses the `VideoOut` theme; `palette(x, #tag)` picks one of `#auto`, `#cyberpunk`, `#emerald_crt`, `#solar_gold`, `#arctic_ice`, `#ultraviolet`, `#monochrome`, `#infrared`.
-- **Builtins**:
-  - Math: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `abs`, `sign`, `floor`, `ceil`, `round`, `fract`, `exp`, `exp2`, `log`, `log2`, `saturate`, `pow` (`^` is chord inversion, not power), `mod`, `min`, `max`, `clamp`, `step`, `smoothstep`, `mix`, `select(cond, a, b)`.
-  - Vectors: `vec2`, `vec3` (`rgb`), `vec4` (`rgba`, `sdf_mat`), `length`, `distance`, `dot`, `cross`, `normalize`, `reflect`.
-  - Colour & drawing: `palette`, `hsv`, `iq_palette(x, a, b, c, d)`, `stroke(d, width_px)`, `fill(d)`, `glow(d, radius, [intensity])`.
-  - Domain: `rot2`, `rot_x`, `rot_y`, `rot_z`, `kaleido`, `fold_radial3`, `repeat2`, `repeat3`, `twist3`, `bend3`.
-  - SDF: `smin`, `smax`, `ssub`, `op_onion`; 2D `sd_circle`, `sd_ring`, `sd_box2`, `sd_hex`, `sd_polygon`, `sd_star`, `sd_segment`; 3D `sd_sphere`, `sd_box`, `sd_cube`, `sd_torus`, `sd_octahedron`, `sd_hex_prism`, `sd_cylinder`, `sd_capsule`, `sd_gyroid`, `sd_mandelbulb`.
-  - Patterns & live audio: `hash21`, `noise`, `fbm`, `domain_warp`, `voronoi`, `chladni`, `starfield`, `neon_grid`, `spectrum(f)`, `wave(x)`, `wave_l(x)`, `wave_r(x)`.
-  - Higher-order forms: `fold(n, init, (i, acc) => next)` (`n` in `1..=256`) and `curve_dist(p, x => y)` (slope-corrected signed distance to `y = f(x)`).
-- A string containing `@compute` is used verbatim as a WGSL kernel.
+- **Builtins — Math & vectors**: `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `sinh`, `cosh`, `tanh`, `sqrt`, `abs`, `sign`, `floor`, `ceil`, `round`, `fract`, `exp`, `exp2`, `log`, `log2`, `saturate`, `pow` (`^` is chord inversion, not power), `mod`, `min`, `max`, `clamp`, `step`, `smoothstep`, `mix`, `select(cond, a, b)`; `vec2`, `vec3` (`rgb`), `vec4` (`rgba`, `sdf_mat`), `length`, `distance`, `dot`, `cross`, `normalize`, `reflect`.
+- **Builtins — Colour, drawing & domain**: `palette`, `hsv`, `iq_palette(x, a, b, c, d)`, `stroke(d, width_px)`, `fill(d)`, `glow(d, radius, [intensity])`; `rot2`, `rot_x`, `rot_y`, `rot_z`, `kaleido`, `fold_radial3`, `repeat2`, `repeat3`, `twist3`, `bend3`.
+- **Builtins — SDF, patterns & higher-order**: `smin`, `smax`, `ssub`, `op_onion`; 2D `sd_circle`, `sd_ring`, `sd_box2`, `sd_hex`, `sd_polygon`, `sd_star`, `sd_segment`; 3D `sd_sphere`, `sd_box`, `sd_cube`, `sd_torus`, `sd_octahedron`, `sd_hex_prism`, `sd_cylinder`, `sd_capsule`, `sd_gyroid`, `sd_mandelbulb`; `hash21`, `noise`, `fbm`, `domain_warp`, `voronoi`, `chladni`, `starfield`, `neon_grid`, `spectrum(f)`, `wave(x)`, `wave_l(x)`, `wave_r(x)`; `fold(n, init, (i, acc) => next)` (`n` in `1..=256`) and `curve_dist(p, x => y)` (slope-corrected signed distance to `y = f(x)`). A string containing `@compute` is used verbatim as a WGSL kernel.
 
 ### 15.2 Other outputs
 

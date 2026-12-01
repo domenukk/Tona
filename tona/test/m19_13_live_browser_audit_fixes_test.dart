@@ -279,7 +279,8 @@ void main() {
       expect(
         localTscCli,
         isNotNull,
-        reason: 'TypeScript is not installed; run `npm ci` in the repository root',
+        reason:
+            'TypeScript is not installed; run `npm ci` in the repository root',
       );
       final String tsconfigAbsPath =
           _resolveRepoFile('tsconfig.worker.json').absolute.path;

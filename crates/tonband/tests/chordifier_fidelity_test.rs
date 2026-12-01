@@ -13,7 +13,6 @@ use tonband::{
 fn test_chordifier_basic_chords() {
     let mut harness = TestHarness::new();
     harness.set_playing(true);
-    let mut chordifier = ChordifierNode::default();
 
     // Test Major, Minor, Maj7, Min7, Sus4, Power, Octave, Dim, Aug
     let test_cases = vec![
@@ -29,6 +28,7 @@ fn test_chordifier_basic_chords() {
     ];
 
     for (scheme_idx, expected_notes) in test_cases {
+        let mut chordifier = ChordifierNode::default();
         chordifier.set_parameter("scheme", harness.create_control(scheme_idx));
         chordifier.set_parameter("inversion", harness.create_control(0.0));
         chordifier.set_parameter("strum", harness.create_control(0.0));

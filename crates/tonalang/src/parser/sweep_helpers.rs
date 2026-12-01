@@ -303,9 +303,7 @@ impl Parser {
     }
 
     pub(super) fn record_binding_rhs_metadata(&mut self, name: &str, value: &Expression) {
-        if self.is_voice_track_expr(value) {
-            self.voice_tracks.insert(name.to_string());
-        }
+        self.record_track_voice_classification(name, value);
         let db_opt = crate::evaluator::decibels::decibel_const_expr(value, &|ident| {
             (!self.is_lambda_param(ident))
                 .then(|| self.db_const_bindings.get(ident).copied())
