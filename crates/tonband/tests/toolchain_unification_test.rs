@@ -25,7 +25,7 @@ const BOUNDED_THREADS_TOKEN: &str = "--test-threads=2";
 const SINGLE_THREADED_TEST_FLAG: &str = "--test-threads=1";
 const SINGLE_JOB_CARGO_FLAG: &str = " -j 1 ";
 const GETRANDOM_WASM_JS_CFG: &str = "--cfg getrandom_backend=\"wasm_js\"";
-const WASM_GZIP_REFRESH_CMD: &str = "gzip -6 -k -f ./out/tonarack_bg.wasm ./out/tonarack.js";
+const WASM_GZIP_REFRESH_CMD: &str = "gzip -9 -k -f ./out/tonarack_bg.wasm ./out/tonarack.js";
 const WASM_DEV_STALE_GZ_CLEAR_CMD: &str = "rm -f ./out/tonarack_bg.wasm.gz ./out/tonarack.js.gz";
 const PLAYWRIGHT_WASM_SPEC_PATH: &str = "e2e/tonarack_and_tona_browser_screenshots.spec.ts";
 const PLAYWRIGHT_WASM_HEADLESS_CMD: &str =
