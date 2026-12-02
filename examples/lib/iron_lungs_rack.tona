@@ -647,10 +647,10 @@ synths_bus = Bus(
         mode: 2,
         oversample: 2,
     )
-    .stereo_imager(width: 1.34, haas_ms: 0ms, freq_width: 0.32)
+    .stereo_imager(width: 1.14, haas_ms: 0ms, freq_width: 0)
     .reverb(decay: 0.65s, mix: 0.08, width: 0.78)
     .lpf(12khz)
-siren_lead_bus = Bus(siren_lead, gain: 0.86)
+siren_lead_bus = Bus(siren_lead, gain: 1.02)
     .hpf(165hz)
     .chorus(rate: 0.54hz, depth: 0.32, mix: 0.3)
     .eq(
@@ -672,7 +672,7 @@ siren_lead_bus = Bus(siren_lead, gain: 0.86)
         release: 50ms,
         makeup: 3.2db,
     )
-    .stereo_imager(width: 1.52, haas_ms: 0ms, freq_width: 0.4)
+    .stereo_imager(width: 1.16, haas_ms: 0ms, freq_width: 0)
     .reverb(decay: 0.65s, mix: 0.08, width: 0.72)
     .lpf(5khz)
     .amp()
@@ -725,7 +725,7 @@ cymbal_bus = Bus(
         high_freq: 12.5khz,
         high: 4.2db,
     )
-    .stereo_imager(width: 1.52, haas_ms: 0ms, freq_width: 0.4)
+    .stereo_imager(width: 1.18, haas_ms: 0ms, freq_width: 0)
     .lpf(14.8khz)
 mix_bus = Bus(
     drums_bus,
@@ -749,7 +749,7 @@ mix_bus = Bus(
         high: 1db,
     )
     .eq(peak1_freq: 2.75khz, peak1_gain: -1db, peak1_q: 1.15)
-    .stereo_imager(width: 1.3, haas_ms: 0ms, freq_width: 0.3)
+    .stereo_imager(width: 1.14, haas_ms: 0ms, freq_width: 0)
     .lpf(16khz)
     .amp()
 master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)

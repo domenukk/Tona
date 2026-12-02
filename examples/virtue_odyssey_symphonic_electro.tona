@@ -441,7 +441,7 @@ violin_chorus = Chorus(
     mode: #ensemble,
     warmth: 0.34,
 )
-violin_imager = StereoImager(width: 1.55)
+violin_imager = StereoImager(width: 1.12)
 
 cinematic_brass = PolySynth(
     vel_to_amp: 1,
@@ -513,7 +513,7 @@ drop_saw_sat = Distortion(
     oversample: 2,
     tone: 0.62,
 )
-drop_saw_imager = StereoImager(width: 1.45, freq_width: 0.62)
+drop_saw_imager = StereoImager(width: 1.18, freq_width: 0)
 drop_saw_comp = Compressor(
     thresh: -16db,
     ratio: 4,
@@ -555,7 +555,7 @@ lead_reverb = Reverb(
     mix: 0.22,
     er_level: 0.22,
 )
-lead_imager = StereoImager(width: 1.45, freq_width: 0.62)
+lead_imager = StereoImager(width: 1.14, freq_width: 0)
 
 transient_stab = PolySynth(
     keyboard_pan: 0,
@@ -615,7 +615,7 @@ drum_comp = Compressor(
     makeup: 0.6db,
     detection_mode: #rms,
 )
-drum_lpf    = LowPass(cutoff: 14.5khz, q: 0.707)
+drum_lpf    = LowPass(cutoff: 19khz, q: 0.707)
 drum_imager = StereoImager(width: 1.32, haas_ms: 0ms)
 hat_filter  = LowPass(cutoff: 12.6khz, q: 0.707)
 hat_hpf     = HighPass(cutoff: 580hz, q: 0.707)
@@ -635,7 +635,7 @@ bass_comp = Compressor(
     makeup: 2.2db,
     detection_mode: #rms,
 )
-bass_imager = StereoImager(width: 1.44, haas_ms: 0ms, freq_width: 0.58)
+bass_imager = StereoImager(width: 1.16, haas_ms: 0ms, freq_width: 0)
 
 // Dedicated Mid/High Transient & Slew Control Bus (Eliminates high-frequency sample jumps)
 mid_high_comp = Compressor(
@@ -661,7 +661,7 @@ mid_high_clip = SoftClipper(
 )
 
 sub_mono      = MonoMaker(crossover: 135hz)
-master_imager = StereoImager(width: 1.56, haas_ms: 0ms, freq_width: 0.32)
+master_imager = StereoImager(width: 1.2, haas_ms: 0ms, freq_width: 0)
 
 multiband_master = MultibandCompressor(
     crossover1: 150hz,
@@ -693,8 +693,8 @@ master_eq = Eq(
     peak2_freq: 2.95khz,
     peak2_gain: -1db,
     peak2_q: 1.1,
-    high_freq: 8.2khz,
-    high: 6.6db,
+    high_freq: 9.5khz,
+    high: 9.2db,
 )
 warm_tape = TapeEffect(
     drive: 1.4,
@@ -804,8 +804,8 @@ arp_lfo -> arp_filter.cutoff
     electro_bass electro_bass_riff, gain: 0.198
 
     grand_piano piano_baroque_stabs, gain: 0.112
-    baroque_arp baroque_arp_theme, gain: 0.099
-    staccato_violins violin_staccato_motif, gain: 0.112
+    baroque_arp baroque_arp_theme, gain: 0.24
+    staccato_violins violin_staccato_motif, gain: 0.26
 
     at(8bars, dur: 8bars) {
         talkbox_bass talkbox_chops, gain: 0.149

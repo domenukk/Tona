@@ -306,7 +306,7 @@ drum_verb = Reverb(
     er_level: 0.22,
 )
 hat_hpf = HighPass(cutoff: 1.8khz, q: 0.707)
-hat_lpf = LowPass(cutoff: 11khz, q: 0.707)
+hat_lpf = LowPass(cutoff: 18.5khz, q: 0.707)
 drum_tape = TapeEffect(
     drive: 1.4,
     tone: 10.2khz,
@@ -331,7 +331,7 @@ bass_eq = Eq(
 )
 
 chord_hpf    = HighPass(cutoff: 185hz, q: 0.707)
-chord_filter = LadderFilter(cutoff: 4khz, res: 0.12)
+chord_filter = LadderFilter(cutoff: 8.2khz, res: 0.1)
 chord_chorus = Chorus(
     rate: 0.46hz,
     depth: 0.44,
@@ -364,7 +364,7 @@ chord_eq = Eq(
 )
 
 pad_hpf    = HighPass(cutoff: 205hz, q: 0.707)
-pad_filter = LadderFilter(cutoff: 3khz, res: 0.1)
+pad_filter = LadderFilter(cutoff: 6.8khz, res: 0.1)
 pad_chorus = Chorus(
     rate: 0.34hz,
     depth: 0.46,
@@ -384,7 +384,7 @@ pad_verb = Reverb(
 )
 
 lead_hpf    = HighPass(cutoff: 220hz, q: 0.707)
-lead_filter = LadderFilter(cutoff: 4khz, res: 0.14, drive: 1.08)
+lead_filter = LadderFilter(cutoff: 8.8khz, res: 0.12, drive: 1.06)
 lead_eq = Eq(
     low_freq: 240hz,
     low_gain: -1.5db,
@@ -431,18 +431,18 @@ mid_high_comp = Compressor(
 )
 
 sub_mono     = MonoMaker(crossover: 120hz, mono_amount: 1)
-master_width = StereoImager(width: 1.52, haas_ms: 0ms, freq_width: 0.44)
+master_width = StereoImager(width: 1.16, haas_ms: 0ms, freq_width: 0)
 master_eq = Eq(
     low_freq: 80hz,
     low_gain: 0.2db,
-    peak1_freq: 335hz,
-    peak1_gain: -4.2db,
-    peak1_q: 1.1,
-    peak2_freq: 1.75khz,
-    peak2_gain: 1.6db,
-    peak2_q: 1.1,
-    high_freq: 7.5khz,
-    high_gain: 2.2db,
+    peak1_freq: 340hz,
+    peak1_gain: -7.2db,
+    peak1_q: 0.95,
+    peak2_freq: 2.2khz,
+    peak2_gain: 3.6db,
+    peak2_q: 0.85,
+    high_freq: 8khz,
+    high_gain: 4.2db,
 )
 master_comp = Compressor(
     thresh: -16.5db,

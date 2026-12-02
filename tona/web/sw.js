@@ -1,11 +1,119 @@
 "use strict";
-// Service Worker for Tona Live Touch Studio.
+// Service Worker & Cross-Origin Isolation (COOP/COEP) Bootstrap for Tona & TonaRack.
 // Compiled from TypeScript (`src/worker/sw.ts`) via `tsc -p tsconfig.worker.json` into `tona/web/sw.js`.
-// Provides network-first fresh asset delivery with offline cache fallback for
-// the app shell, CanvasKit, fonts, starter samples, WASM modules, audio worklets, and Web Worker runtime.
+// - In `ServiceWorkerGlobalScope`: provides COOP/COEP/CORP headers (enabling `SharedArrayBuffer`,
+//   `wasm-bindgen-rayon`, and dedicated `AudioWorklet` rings on headerless hosts like GitHub Pages)
+//   plus network-first fresh asset delivery with offline cache fallback.
+// - In `Window` scope (`<script src="sw.js"></script>`): registers `sw.js?coi=1` on cold un-isolated
+//   top-level visits and reloads at most once so `window.crossOriginIsolated` becomes `true`.
 (() => {
-    const swScope = self;
     const CACHE_NAME = 'tona-studio-shell-v15';
+    const COI_QUERY_PARAM = 'coi';
+    const COI_QUERY_ENABLED = '1';
+    const COI_SW_REL_URL = 'sw.js?coi=1';
+    const COI_RELOAD_GUARD_KEY = 'tona_coi_reloaded_v1';
+    const HEADER_COOP = 'Cross-Origin-Opener-Policy';
+    const COOP_SAME_ORIGIN = 'same-origin';
+    const HEADER_COEP = 'Cross-Origin-Embedder-Policy';
+    const COEP_REQUIRE_CORP = 'require-corp';
+    const HEADER_CORP = 'Cross-Origin-Resource-Policy';
+    const CORP_SAME_ORIGIN = 'same-origin';
+    const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
+    const rawSelf = self;
+    const isServiceWorkerScope = typeof rawSelf.skipWaiting === 'function' &&
+        typeof rawSelf.clients === 'object' &&
+        rawSelf.clients !== null;
+    if (!isServiceWorkerScope) {
+        const win = self;
+        if (win.crossOriginIsolated) {
+            try {
+                win.sessionStorage?.removeItem(COI_RELOAD_GUARD_KEY);
+            }
+            catch (err) {
+                console.debug('[COI] Session guard cleanup skipped:', err);
+            }
+            return;
+        }
+        if (win.top && win.top !== win) {
+            return;
+        }
+        const swContainer = win.navigator?.serviceWorker;
+        if (!win.isSecureContext || !swContainer || !win.document?.baseURI || !win.location) {
+            return;
+        }
+        let reloadTriggered = false;
+        const reloadOnce = () => {
+            if (reloadTriggered)
+                return;
+            reloadTriggered = true;
+            try {
+                if (win.sessionStorage?.getItem(COI_RELOAD_GUARD_KEY) === COI_QUERY_ENABLED) {
+                    console.warn('[COI] Reload guard active; skipping repeat reload on un-isolated host.');
+                    return;
+                }
+                win.sessionStorage?.setItem(COI_RELOAD_GUARD_KEY, COI_QUERY_ENABLED);
+            }
+            catch (err) {
+                console.debug('[COI] Session guard write skipped:', err);
+            }
+            win.location?.reload();
+        };
+        try {
+            if (win.sessionStorage?.getItem(COI_RELOAD_GUARD_KEY) === COI_QUERY_ENABLED) {
+                return;
+            }
+        }
+        catch (err) {
+            console.debug('[COI] Session guard read skipped:', err);
+        }
+        swContainer.addEventListener('controllerchange', reloadOnce);
+        const swScriptUrl = new URL(COI_SW_REL_URL, win.document.baseURI).href;
+        void swContainer
+            .register(swScriptUrl)
+            .then(() => {
+            if (swContainer.controller) {
+                reloadOnce();
+            }
+        })
+            .catch((err) => {
+            console.warn('[COI] ServiceWorker registration failed:', err);
+        });
+        return;
+    }
+    const swScope = self;
+    const isCoiBootstrapOnly = () => {
+        const href = swScope.location?.href;
+        if (!href)
+            return false;
+        try {
+            return new URL(href).searchParams.get(COI_QUERY_PARAM) === COI_QUERY_ENABLED;
+        }
+        catch (err) {
+            console.debug('[ServiceWorker] Location URL parse skipped:', err);
+            return false;
+        }
+    };
+    const withCrossOriginIsolation = (resp) => {
+        if (!resp || resp.status === 0) {
+            return resp;
+        }
+        if (!resp.redirected &&
+            resp.headers.get(HEADER_COOP) === COOP_SAME_ORIGIN &&
+            resp.headers.get(HEADER_COEP) === COEP_REQUIRE_CORP &&
+            resp.headers.get(HEADER_CORP) === CORP_SAME_ORIGIN) {
+            return resp;
+        }
+        const headers = new Headers(resp.headers);
+        headers.set(HEADER_COOP, COOP_SAME_ORIGIN);
+        headers.set(HEADER_COEP, COEP_REQUIRE_CORP);
+        headers.set(HEADER_CORP, CORP_SAME_ORIGIN);
+        const body = NULL_BODY_STATUSES.has(resp.status) ? null : resp.body;
+        return new Response(body, {
+            status: resp.status,
+            statusText: resp.statusText,
+            headers,
+        });
+    };
     const PRECACHE_ASSETS = [
         './',
         './index.html',
@@ -58,6 +166,10 @@
         './samples/vocal_chop_1.wav',
     ];
     swScope.addEventListener('install', (event) => {
+        if (isCoiBootstrapOnly()) {
+            event.waitUntil(swScope.skipWaiting());
+            return;
+        }
         event.waitUntil(caches
             .open(CACHE_NAME)
             .then((cache) => Promise.all(PRECACHE_ASSETS.map(async (asset) => {
@@ -94,36 +206,37 @@
             Boolean(reqHeaders?.has('X-Tona-Auth-Token'))) {
             return;
         }
-        // Network-first strategy so code/WASM updates are served immediately, falling back to cache offline.
+        // Network-first strategy with COOP/COEP isolation headers, falling back to cache offline.
         event.respondWith(fetch(event.request, { cache: 'no-cache' })
             .then((networkResponse) => {
+            const isolatedResponse = withCrossOriginIsolation(networkResponse);
             if (networkResponse &&
                 networkResponse.status === 200 &&
                 (networkResponse.type === 'basic' || networkResponse.type === 'cors')) {
-                const responseToCache = networkResponse.clone();
+                const responseToCache = isolatedResponse.clone();
                 void caches.open(CACHE_NAME).then((cache) => {
                     void cache.put(event.request, responseToCache).catch((err) => {
                         console.debug('[ServiceWorker] Cache put skipped:', err);
                     });
                 });
             }
-            return networkResponse;
+            return isolatedResponse;
         })
             .catch(() => caches.match(event.request, { ignoreSearch: true }).then(async (cachedResponse) => {
             if (cachedResponse) {
-                return cachedResponse;
+                return withCrossOriginIsolation(cachedResponse);
             }
             if (event.request.mode === 'navigate') {
                 const fallback = (await caches.match('./index.html')) ?? (await caches.match('./'));
                 if (fallback) {
-                    return fallback;
+                    return withCrossOriginIsolation(fallback);
                 }
             }
-            return new Response('Offline: Resource unavailable', {
+            return withCrossOriginIsolation(new Response('Offline: Resource unavailable', {
                 status: 503,
                 statusText: 'Service Unavailable',
                 headers: new Headers({ 'Content-Type': 'text/plain' }),
-            });
+            }));
         })));
     });
 })();

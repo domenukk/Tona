@@ -338,14 +338,14 @@ space_wash = Reverb(
     mix: 0.34,
     er_level: 0.22,
 )
-hat_lpf = LowPass(cutoff: 17khz, q: 0.707)
+hat_lpf = LowPass(cutoff: 19khz, q: 0.707)
 
 // Intro lowpass filter for gradual entry sweep getting louder and opening up
 intro_sweep = LadderFilter(cutoff: 18khz, res: 0.16)
 
 // MASTER BUS CHAIN
 sub_mono     = MonoMaker(crossover: 120hz, mono_amount: 1)
-master_width = StereoImager(width: 1.48, haas_ms: 0ms, freq_width: 0.22)
+master_width = StereoImager(width: 1.24, haas_ms: 0ms, freq_width: 0)
 master_mb = MultibandCompressor(
     crossover1: 160hz,
     crossover2: 2.5khz,

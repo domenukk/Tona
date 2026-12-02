@@ -735,7 +735,7 @@ mid_high_clip = SoftClipper(
 )
 
 master_mono   = MonoMaker(crossover: 120hz, mono_amount: 1)
-master_imager = StereoImager(width: 1.28, haas_ms: 0ms, freq_width: 0.4)
+master_imager = StereoImager(width: 1.14, haas_ms: 0ms, freq_width: 0)
 master_eq = Eq(
     low_freq: 80hz,
     low: -1.4db,

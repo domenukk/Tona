@@ -281,7 +281,7 @@ pad_reverb = Reverb(
     mix: 0.25,
     er_level: 0.22,
 )
-pad_imager = StereoImager(width: 1.22, freq_width: 0.4)
+pad_imager = StereoImager(width: 1.12, freq_width: 0)
 
 // C. Syncopated analog brass stabs
 synth_brass = Synth(
@@ -390,7 +390,7 @@ lead_reverb = Reverb(
     mix: 0.22,
     er_level: 0.22,
 )
-lead_imager = StereoImager(width: 1.14, freq_width: 0.42)
+lead_imager = StereoImager(width: 1.1, freq_width: 0)
 
 // E. Analog synth choir
 synth_choir = Synth(
@@ -516,7 +516,7 @@ master_pre = Eq(
     high_freq: 6.5khz,
     high: 2.8db,
 )
-master_imager = StereoImager(width: 1.18, haas_ms: 0ms, freq_width: 0.38)
+master_imager = StereoImager(width: 1.12, haas_ms: 0ms, freq_width: 0)
 master_mb = MultibandCompressor(
     crossover1: 160hz,
     crossover2: 2.6khz,
@@ -658,7 +658,7 @@ chorus_lfo -> pad_chorus.depth
     synth_brass (brass_stab_pattern).vel(0.76)
     lead_filter.cutoff 3.8khz -> 6.8khz over 12bars #exp
     at(4bars, dur: 8bars) {
-        solo_lead (lead_theme).vel(0.94)
+        solo_lead (lead_theme).vel(0.84)
     }
     at(11bars, dur: 1bar) {
         snare (tom_pickup_fill).vel(0.94)
@@ -682,7 +682,7 @@ chorus_lfo -> pad_chorus.depth
     synth_choir (main_chords/1).gate(0.96).vel(0.56)
     synth_brass (brass_stab_pattern).vel(0.84)
     lead_filter.cutoff 4.5khz -> 8.2khz over 12bars #exp
-    solo_lead (lead_theme).vel(0.96)
+    solo_lead (lead_theme).vel(0.86)
     harmony_lead (counter_theme).vel(0.92)
     at(11bars, dur: 1bar) {
         tom_hi (tom_pickup_fill).vel(0.95)
@@ -730,7 +730,7 @@ chorus_lfo -> pad_chorus.depth
     synth_choir (main_chords/1).gate(0.96).vel(0.6)
     synth_brass (brass_stab_pattern).vel(0.86)
     lead_filter.cutoff 5.5khz -> 9khz over 16bars #exp
-    solo_lead (lead_theme).vel(0.98)
+    solo_lead (lead_theme).vel(0.88)
     harmony_lead (counter_theme).vel(0.94)
     at(7bars, dur: 1bar) {
         tom_hi (tom_pickup_fill).vel(0.94)

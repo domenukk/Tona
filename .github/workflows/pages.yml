@@ -1,9 +1,19 @@
 name: Pages
 
-# Builds the server-less static site (Tondaw + TonaRack) and deploys it to GitHub Pages.
-# Runs only when started by hand; enable Pages with "GitHub Actions" as the source first.
+# Builds the server-less static site (`tondaw` = Tondaw + TonaRack, or `tonarack` = standalone TonaRack SPA)
+# with COOP/COEP Service Worker isolation (`SharedArrayBuffer` + `AudioWorklet`) and deploys it to GitHub Pages.
+# Set repository variable `TONA_PAGES_MODE=tonarack` (or pick `site_mode` on manual dispatch) for standalone TonaRack.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      site_mode:
+        description: "Static site target (`tondaw` = Tondaw + TonaRack, `tonarack` = standalone TonaRack SPA)"
+        required: false
+        type: choice
+        default: tondaw
+        options:
+          - tondaw
+          - tonarack
 
 permissions:
   contents: read
@@ -16,10 +26,11 @@ env:
   CARGO_TERM_COLOR: always
   WASM_BINDGEN_CLI_VERSION: "0.2.130"
   STATIC_SITE_DIR: target/static-site
+  SITE_MODE: ${{ inputs.site_mode || vars.TONA_PAGES_MODE || 'tondaw' }}
 
 jobs:
   build-static-site:
-    name: Build Static Site
+    name: Build Static Site (${{ inputs.site_mode || vars.TONA_PAGES_MODE || 'tondaw' }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
@@ -57,6 +68,7 @@ jobs:
           cache: "npm"
 
       - name: Set up Flutter
+        if: env.SITE_MODE == 'tondaw'
         uses: subosito/flutter-action@v2
         with:
           channel: "stable"
@@ -65,18 +77,24 @@ jobs:
         id: pages
         uses: actions/configure-pages@v5
 
-      - name: Build Tondaw web, worker, and TonaRack WASM
+      - name: Build TonaRack WASM and Service Worker
         run: |
           npm ci
-          npm run build:wasm
-          npm run build
+          npm run build:worker
           just wasm-build-release
+
+      - name: Build Tondaw web and studio worker WASM
+        if: env.SITE_MODE == 'tondaw'
+        run: |
+          npm run build:wasm
+          npm run build:embed
           (cd tona && flutter pub get && flutter build web --wasm --release --no-web-resources-cdn --pwa-strategy=none)
           python3 -B scripts/sync_daw_worker_js.py
 
       - name: Assemble static site
         run: |
           python3 -B scripts/build_static_site.py \
+            --mode "$SITE_MODE" \
             --base-href "${{ steps.pages.outputs.base_path }}/" \
             --output "$STATIC_SITE_DIR"
 

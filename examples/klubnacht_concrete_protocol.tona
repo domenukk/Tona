@@ -91,7 +91,7 @@ clap = Drum(
     pitch: 0.52,
     decay: 260ms,
     tone: 0.58,
-    spread: 0.72,
+    spread: 0.48,
     gain: 0.76,
     analog_drift: 0.14,
 )
@@ -425,7 +425,7 @@ mid_high_tape = TapeEffect(
     head_bump: 0.18,
 )
 sub_mono     = MonoMaker(crossover: 130hz, mono_amount: 1)
-master_width = StereoImager(width: 1.12, haas_ms: 0ms, freq_width: 0.22)
+master_width = StereoImager(width: 1.06, haas_ms: 0ms, freq_width: 0)
 master_eq = Eq(
     low_freq: 85hz,
     low: -2.4db,

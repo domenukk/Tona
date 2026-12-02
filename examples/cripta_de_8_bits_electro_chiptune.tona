@@ -448,7 +448,7 @@ electro_bass = Pulse(
     keyboard_pan: 0,
     gain: 0.84,
 )
-    .bitcrush(bits: 5, downsample: 2, mix: 0.62)
+    .bitcrush(bits: 7, downsample: 2, mix: 0.3)
     .hpf(74hz)
     .lpf(6.5khz)
     .eq(
@@ -552,12 +552,12 @@ chip_arp_comp = Pulse(
         peak1_gain: -2.8db,
         peak1_q: 1.2,
         peak2_freq: 3.5khz,
-        peak2_gain: 2.6db,
+        peak2_gain: -1.4db,
         peak2_q: 0.9,
         high_freq: 10khz,
         high: 2db,
     )
-    .stereo_imager(width: 1.18, haas_ms: 3.5, freq_width: 0.24)
+    .stereo_imager(width: 1.14, haas_ms: 2, freq_width: 0)
 
 // chip_lead: 25%-duty pulse lead with sustain and delayed vibrato
 chip_lead = Pulse(
@@ -574,8 +574,8 @@ chip_lead = Pulse(
     sustain: 0.64,
     release: 18ms,
     vibrato_rate: 6,
-    vibrato_depth: 0.2,
-    vibrato_delay: 60ms,
+    vibrato_depth: 0.09,
+    vibrato_delay: 120ms,
     glide: 0ms,
     keyboard_pan: 0,
     gain: 0.72,
@@ -587,8 +587,8 @@ chip_lead = Pulse(
         peak1_freq: 300hz,
         peak1_gain: -2.8db,
         peak1_q: 1.2,
-        peak2_freq: 2.4khz,
-        peak2_gain: 0.4db,
+        peak2_freq: 3.3khz,
+        peak2_gain: -1.6db,
         peak2_q: 0.9,
         high_freq: 9.5khz,
         high: 1.8db,
@@ -635,16 +635,17 @@ mix {
     kick               -1.4db
     dembow_snare       -0.4db
     chip_rim           -0.6db  pan: -0.36
-    noise_hat_c        -1.4db  pan: -0.5
-    noise_hat_o        -1.6db  pan: 0.52
+    noise_hat_c        -1.4db  pan: -0.66
+    noise_hat_o        -1.6db  pan: 0.68
     sub_bass           -1.4db
     chip_bass          -1db    pan: -0.14
     electro_bass       -0.8db  pan: 0.2
     chip_cuatro_comp   0.5db   pan: -0.7
     creepy_box_comp    2db     pan: 0.7
-    chip_arp_comp      1db     pan: 0.6
-    chip_lead          -1.6db  pan: -0.26
-    chip_counter_comp  -0.5db  pan: 0.55
+    chip_arp_comp      -1.4db  pan: 0.74
+    chip_lead          -0.8db  pan: -0.32
+    chip_counter_comp  -1.2db  pan: 0.68
+    master             -1.2db
 }
 
 // ============================================================================

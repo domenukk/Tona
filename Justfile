@@ -73,9 +73,15 @@ check-release:
     python3 -B scripts/verify_release_packages.py --fast
     (cd examples/web_embedding/pkg && npm pack --dry-run)
 
-# Assemble the server-less static site (Tondaw + TonaRack) from existing web builds into target/static-site
-static-site base_href="/":
-    python3 -B scripts/build_static_site.py --base-href {{ base_href }}
+# Assemble the server-less static site (`tondaw` or standalone `tonarack`) from existing web builds into target/static-site
+static-site base_href="/" mode="tondaw":
+    python3 -B scripts/build_static_site.py --mode {{ mode }} --base-href {{ base_href }}
+
+# Build and assemble a standalone TonaRack GitHub Pages SPA bundle into target/static-site
+static-site-tonarack base_href="/":
+    npm run build:worker
+    just wasm-build-release
+    python3 -B scripts/build_static_site.py --mode tonarack --base-href {{ base_href }}
 
 # Install dependencies (wasm-bindgen-cli pinned to Cargo.lock)
 install-deps:

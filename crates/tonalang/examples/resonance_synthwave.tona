@@ -92,8 +92,8 @@ snare = Drum(
         peak1_freq: 330hz,
         peak1_gain: -3db,
         peak1_q: 1.2,
-        peak2_freq: 2.8khz,
-        peak2_gain: -1db,
+        peak2_freq: 1.65khz,
+        peak2_gain: 2.8db,
         peak2_q: 1.2,
     )
     .reverb(room: 0.66, damp: 0.42, mix: 0.28)
@@ -109,28 +109,30 @@ clap = Drum(
     .hpf(240hz)
     .lpf(12.5khz)
     .eq(peak1_freq: 2.8khz, peak1_gain: -1db, peak1_q: 1.2)
-    .stereo_imager(width: 1.32, haas_ms: 2.4, freq_width: 0.4)
+    .stereo_imager(width: 1.85, haas_ms: 2.4, freq_width: 0)
     .reverb(room: 0.64, damp: 0.42, mix: 0.26)
 
 hats_c = Drum(
     #hat_closed,
     decay: 38ms,
-    spread: 0.56,
+    spread: 0.9,
     gain: 0.48,
     analog_drift: 0.14,
 )
     .hpf(5.2khz)
-    .lpf(13.8khz)
+    .lpf(18khz)
+    .eq(high_freq: 10khz, high: 2.4db)
 
 hats_o = Drum(
     #hat_open,
     decay: 215ms,
-    spread: 0.64,
+    spread: 0.9,
     gain: 0.5,
     analog_drift: 0.14,
 )
     .hpf(4.6khz)
-    .lpf(13.8khz)
+    .lpf(18khz)
+    .eq(high_freq: 10khz, high: 2.4db)
 
 sub_bass = Sine(
     cutoff: 135hz,
@@ -159,7 +161,7 @@ pluck_bass = PolySynth(
     osc_mix: 0.38,
     unison: 0.24,
     detune: 0.06,
-    spread: 0.14,
+    spread: 0.9,
     cutoff: 1.65khz,
     res: 0.2,
     filter_type: #ladder24,
@@ -186,21 +188,21 @@ pluck_bass = PolySynth(
         peak2_q: 0.9,
     )
 
-lush_pad = WarmPad(voices: 8, cutoff: 3.4khz, gain: 0.78)
-    .hpf(210hz)
-    .lpf(9.5khz)
+lush_pad = WarmPad(voices: 8, cutoff: 5.4khz, gain: 0.52)
+    .hpf(280hz)
+    .lpf(16.5khz)
     .eq(
         peak1_freq: 340hz,
         peak1_gain: -3.4db,
         peak1_q: 1.2,
-        peak2_freq: 2.8khz,
-        peak2_gain: -1db,
+        peak2_freq: 1.65khz,
+        peak2_gain: 2.8db,
         peak2_q: 1.3,
         high_freq: 8khz,
         high: 1.2db,
     )
     .chorus(rate: 0.38hz, depth: 0.32, mix: 0.34)
-    .stereo_imager(width: 1.4, haas_ms: 0, freq_width: 0.36)
+    .stereo_imager(width: 1.85, haas_ms: 2.4, freq_width: 0)
     .reverb(room: 0.76, damp: 0.42, mix: 0.3)
 
 sync_lead = PolySynth(
@@ -210,7 +212,7 @@ sync_lead = PolySynth(
     osc_mix: 0.38,
     unison: 0.48,
     detune: 0.14,
-    spread: 0.34,
+    spread: 0.9,
     cutoff: 3.8khz,
     res: 0.16,
     filter_type: #ladder24,
@@ -231,18 +233,19 @@ sync_lead = PolySynth(
     slop: 0.18,
 )
     .hpf(250hz)
-    .lpf(8.8khz)
+    .lpf(15.5khz)
     .eq(
         peak1_freq: 350hz,
         peak1_gain: -3db,
         peak1_q: 1.2,
-        peak2_freq: 2.8khz,
-        peak2_gain: -1db,
+        peak2_freq: 1.65khz,
+        peak2_gain: 2.8db,
         peak2_q: 1.3,
     )
     .chorus(rate: 0.46hz, depth: 0.28, mix: 0.3)
     .ping_pong(time: 3/16, feedback: 0.36, mix: 0.28)
     .reverb(room: 0.72, damp: 0.4, mix: 0.28)
+    .stereo_imager(width: 1.95, haas_ms: 4.2, freq_width: 0)
 
 ambient_env = PolySynth(
     voices: 8,
@@ -251,7 +254,7 @@ ambient_env = PolySynth(
     osc_mix: 0.38,
     unison: 0.34,
     detune: 0.1,
-    spread: 0.42,
+    spread: 0.9,
     cutoff: 4.4khz,
     res: 0.12,
     attack: 8ms,
@@ -262,16 +265,16 @@ ambient_env = PolySynth(
     slop: 0.18,
 )
     .hpf(340hz)
-    .lpf(9.8khz)
+    .lpf(16.5khz)
     .eq(
         peak1_freq: 380hz,
         peak1_gain: -3db,
         peak1_q: 1.2,
-        peak2_freq: 2.8khz,
-        peak2_gain: -1db,
+        peak2_freq: 1.65khz,
+        peak2_gain: 2.8db,
         peak2_q: 1.2,
     )
-    .stereo_imager(width: 1.42, haas_ms: 0, freq_width: 0.44)
+    .stereo_imager(width: 1.85, haas_ms: 2.4, freq_width: 0)
     .ping_pong(time: 3/16, feedback: 0.34, mix: 0.26)
     .reverb(room: 0.74, damp: 0.4, mix: 0.28)
 
@@ -292,17 +295,17 @@ kick.duck(
 )
 
 mix {
-    kick         -0.8db
+    kick         -2.4db
     snare        -2.4db
     clap         -4db
-    hats_c       -5.6db  pan: -0.24
-    hats_o       -5.2db  pan: 0.26
-    sub_bass     -1.6db
-    pluck_bass   -1.6db
-    lush_pad     -3.8db
-    sync_lead    -2.6db
-    ambient_env  -5.6db  pan: 0.2
-    master       -1.2db
+    hats_c       -3.4db  pan: -0.74
+    hats_o       -2.8db  pan: 0.76
+    sub_bass     -3.4db
+    pluck_bass   -5.2db
+    lush_pad     -6.2db
+    sync_lead    0.8db   pan: -0.76
+    ambient_env  2.4db   pan: 0.88
+    master       4.2db
 }
 
 #nostalgic_sunrise 8bars {

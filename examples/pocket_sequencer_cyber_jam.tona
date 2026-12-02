@@ -227,7 +227,7 @@ snare_verb = Reverb(
     er_level: 0.22,
 )
 hat_hpf = HighPass(cutoff: 620hz, q: 0.707)
-hat_lpf = LowPass(cutoff: 10.5khz, q: 0.707)
+hat_lpf = LowPass(cutoff: 18.5khz, q: 0.707)
 drum_comp = Compressor(
     thresh: -18db,
     ratio: 4,
@@ -273,7 +273,7 @@ bass_eq = Eq(
 
 lead_hpf = HighPass(cutoff: 220hz, q: 0.707)
 lead_filter = LadderFilter(
-    cutoff: 3.8khz,
+    cutoff: 9.5khz,
     res: 0.2,
     drive: 1.15,
     oversample: 2,
@@ -325,8 +325,8 @@ pluck_pan   = Amplifier(pan: -0.34, gain: 1)
 pluck_delay = PingPongDelay(time: 217ms, feedback: 0.34, mix: 0.34)
 fm_pan      = Amplifier(pan: 0.34, gain: 1)
 
-synth_imager = StereoImager(width: 1.12, haas_ms: 0ms, freq_width: 0.42)
-synth_filter = LadderFilter(cutoff: 4.8khz, res: 0.12, oversample: 2)
+synth_imager = StereoImager(width: 1.08, haas_ms: 0ms, freq_width: 0)
+synth_filter = LadderFilter(cutoff: 12.5khz, res: 0.1, oversample: 2)
 synth_eq = Eq(
     low_freq: 200hz,
     low: -1.5db,
@@ -378,13 +378,13 @@ master_eq = Eq(
     peak1_freq: 215hz,
     peak1_gain: -3.2db,
     peak1_q: 1.1,
-    peak2_freq: 3khz,
-    peak2_gain: -1db,
-    peak2_q: 1.1,
-    high_freq: 8.5khz,
-    high: 3db,
+    peak2_freq: 4.2khz,
+    peak2_gain: 2.8db,
+    peak2_q: 0.75,
+    high_freq: 8khz,
+    high: 8db,
 )
-master_width = StereoImager(width: 1.18, haas_ms: 0ms, freq_width: 0.45)
+master_width = StereoImager(width: 1.12, haas_ms: 0ms, freq_width: 0)
 master_comp = Compressor(
     thresh: -17.5db,
     ratio: 3,
@@ -450,7 +450,7 @@ lead_lfo -> lead_chorus.depth
     pluck (pluck_arp.gate(0.82).vel(0.68))
     fm_crystal (chord_verse.gate(0.76).vel(0.46))
 
-    synth_filter.cutoff 1.4khz -> 3.6khz over 8bars
+    synth_filter.cutoff 3.1khz -> 7.9khz over 8bars
 
     at(4bars, dur: 4bars) {
         kick (kick_glitch.vel(0.72))
@@ -474,7 +474,7 @@ lead_lfo -> lead_chorus.depth
     pad (pad_prog.gate(0.96).vel(0.8))
 
     bass_filter.cutoff 1.4khz -> 2.4khz over 8bars
-    synth_filter.cutoff 3.2khz -> 4.6khz over 8bars
+    synth_filter.cutoff 7khz -> 10.1khz over 8bars
 
     last(1bar) {
         kick  [X _ _ _  X _ _ _  _ _ _ _  _ _ _ _]
@@ -499,8 +499,8 @@ lead_lfo -> lead_chorus.depth
     pad (pad_prog.gate(0.96).vel(0.84))
 
     bass_filter.cutoff 1.9khz -> 2.8khz over 16bars
-    lead_filter.cutoff 3.2khz -> 4.6khz over 16bars
-    synth_filter.cutoff 3.8khz -> 5.2khz over 16bars
+    lead_filter.cutoff 7khz -> 10.1khz over 16bars
+    synth_filter.cutoff 8.4khz -> 11.4khz over 16bars
 }
 
 // --- Section 4: Void Breakdown & Build (Bars 33-40) ---
@@ -509,7 +509,7 @@ lead_lfo -> lead_chorus.depth
     fm_crystal (chord_verse.gate(0.84).vel(0.58))
     pluck (pluck_arp.gate(0.84).vel(0.72))
 
-    synth_filter.cutoff 1.8khz -> 4.6khz over 8bars
+    synth_filter.cutoff 4khz -> 10.1khz over 8bars
     pad_verb.mix 0.28 -> 0.42 over 4bars -> 0.26 over 4bars
 
     at(4bars, dur: 4bars) {
@@ -539,5 +539,5 @@ lead_lfo -> lead_chorus.depth
     pad (pad_prog.gate(0.96).vel(0.86))
 
     bass_filter.cutoff 2.1khz -> 3khz over 16bars
-    lead_filter.cutoff 3.6khz -> 5khz over 16bars
+    lead_filter.cutoff 7.9khz -> 11khz over 16bars
 }

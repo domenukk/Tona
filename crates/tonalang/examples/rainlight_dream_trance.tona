@@ -1,7 +1,7 @@
 // Rainlight — piano-led dream trance, 132 BPM, A minor
-// A sparse piano theme over a string bed, falling pluck figure and offbeat rolling bass on
-// Am9 - Fmaj7 - Cmaj7 - G6.
-// Structure: ambient intro, piano entrance, full drop, breakdown with build, climax, outro (64 bars).
+// Luminous grand-piano themes over a wide stereo string ensemble, crystalline upper-octave pluck
+// arpeggios, and an offbeat rolling trance bass on Am9 - Fmaj7 - Cmaj7 - G6.
+// Structure: ambient intro, piano entrance, full drop, breakdown & build, climax zenith, outro (64 bars).
 
 use "stdlib/instruments/pads.tona"
 
@@ -11,12 +11,13 @@ scale: #minor
 
 harmony [Am9:1bar  Fmaj7:1bar  Cmaj7:1bar  G6:1bar] * 16
 
-kick_four = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
-clap_two  = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ o]
-snare_two = [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _]
-hat_tick  = [_ o _ o  _ o _ o  _ o _ o  _ o _ x]
-hat_off   = [_ _ X _  _ _ x _  _ _ X _  _ _ x _]
-perc_sync = [_ _ _ x  _ _ x _  _ x _ _  _ _ _ o]
+kick_four  = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+clap_two   = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ o]
+snare_two  = [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _]
+hat_tick   = [_ o _ o  _ o _ o  _ o _ o  _ o _ x]
+hat_off    = [_ _ X _  _ _ x _  _ _ X _  _ _ x _]
+shaker_air = [o _ x _  o _ x _  o _ x _  o _ x o]
+perc_sync  = [_ _ _ x  _ _ x _  _ x _ _  _ _ _ o]
 crash_hit = [ X@0.92 _:15
             | _:1bar
             | _:1bar
@@ -32,10 +33,10 @@ roll_build = [ o _ _ _  o _ _ _  o _ _ _  o _ _ _
              | X x X x  X x X x  X x X x  X x X x
              | X X X X  X X X X  _ _ _ _  _ _ _ _ ]
 
-riser_sweep = [ A3@0.6:1bar
-              | A3@0.74:1bar
-              | A3@0.86:1bar
-              | A3@0.92:2beats _:2beats ]
+riser_sweep = [ A3@0.58:1bar
+              | A3@0.72:1bar
+              | A3@0.84:1bar
+              | A3@0.9:2beats _:2beats ]
 
 sub_offbeat = [ _ _ A1@0.94 _  _ _ A1@0.78 _  _ _ A1@0.92 _  _ _ A1@0.8  _
               | _ _ F1@0.94 _  _ _ F1@0.78 _  _ _ F1@0.92 _  _ _ F1@0.8  _
@@ -47,301 +48,321 @@ rolling_bass = [ _ A1@0.9 A1@0.72 E2@0.84  _ A1@0.88 A2@0.8 E2@0.78  _ A1@0.9 A1
                | _ C2@0.9 C2@0.72 G2@0.84  _ C2@0.88 C3@0.8 G2@0.78  _ C2@0.9 C2@0.72 G2@0.84  _ C3@0.86 B2@0.78 G2@0.84
                | _ G1@0.9 G1@0.72 D2@0.84  _ G1@0.88 G2@0.8 D2@0.78  _ G1@0.9 G1@0.72 D2@0.84  _ G2@0.88 D2@0.8  B1@0.86 ]
 
-strings_bed = [ Am9@0.88:1bar
-              | Fmaj7@0.86:1bar
-              | Cmaj7@0.88:1bar
-              | G6@0.86:1bar    ]
+strings_bed = [ Am9@0.84:1bar
+              | Fmaj7@0.82:1bar
+              | Cmaj7@0.84:1bar
+              | G6@0.82:1bar    ]
 
-// Falling pluck figure with gaps, under the piano theme.
-pizz_arp = [ E4@0.82 _ C4@0.76 A3@0.74  _ E4@0.78 _ C4@0.72  B4@0.8  _ A4@0.74 E4@0.76  _ C4@0.76 _ A3@0.72
-           | F4@0.82 _ C4@0.76 A3@0.74  _ F4@0.78 _ C4@0.72  A4@0.8  _ F4@0.74 E4@0.76  _ C4@0.76 _ A3@0.72
-           | E4@0.82 _ C4@0.76 G3@0.74  _ E4@0.78 _ C4@0.72  B4@0.8  _ G4@0.74 E4@0.76  _ C4@0.76 _ G3@0.72
-           | D4@0.82 _ B3@0.76 G3@0.74  _ D4@0.78 _ B3@0.72  B4@0.82 _ A4@0.76 G4@0.78  _ D4@0.76 _ B3@0.74 ]
+// Crystalline upper-octave pluck arpeggio above the piano register for airy separation.
+pizz_arp = [ E5@0.84 _ C5@0.78 A4@0.74  _ E5@0.8 _ C5@0.74  B5@0.82 _ A5@0.76 E5@0.78  _ C5@0.76 _ A4@0.72
+           | F5@0.84 _ C5@0.78 A4@0.74  _ F5@0.8 _ C5@0.74  A5@0.82 _ F5@0.76 E5@0.78  _ C5@0.76 _ A4@0.72
+           | E5@0.84 _ C5@0.78 G4@0.74  _ E5@0.8 _ C5@0.74  G5@0.82 _ E5@0.76 C5@0.78  _ G4@0.76 _ E5@0.74
+           | D5@0.84 _ B4@0.78 G4@0.74  _ D5@0.8 _ B4@0.74  A5@0.84 _ G5@0.78 D5@0.8   _ B4@0.76 _ G4@0.74 ]
 
-// Theme A: two rising eighth-note pickups into a held note, answered by a falling line.
-// Bars 1-4 ask (ending on the third of the last chord), bars 5-8 lift the motif and settle.
-rain_theme_a = [ _:2 E4@0.86:2 A4@0.9:2 <E4 C5>@0.96:6  B4@0.9:4
-               | <C4 A4>@0.92:10 _:2 C4@0.8:2 F4@0.84:2
-               | _:2 E4@0.86:2 G4@0.9:2 <E4 B4>@0.94:6  G4@0.88:4
-               | A4@0.88:2 <B3 G4>@0.9:6 <D4 B4>@0.92:6 _:2
-               | _:2 E4@0.88:2 A4@0.92:2 <E4 C5>@0.96:6  E5@0.98:4
-               | D5@0.94:4 <F4 C5>@0.94:6 A4@0.88:4 _:2
-               | _:2 G4@0.88:2 C5@0.94:2 <E4 B4>@0.94:6  G4@0.88:4
-               | B4@0.9:4 A4@0.86:4 <B3 G4>@0.9:6 _:2 ]
+// Theme A: clear singing piano melody in C5-A5 with open fifth/sixth anchors and lyrical breaths.
+rain_theme_a = [ _:2 A4@0.86:2 C5@0.9:2 <A4 E5>@0.96:6  D5@0.9:4
+               | <F4 C5>@0.94:8 E5@0.9:2 C5@0.88:4 _:2
+               | _:2 G4@0.86:2 C5@0.9:2 <G4 E5>@0.96:6  G5@0.94:4
+               | D5@0.92:4 <G4 B4>@0.9:6 D5@0.9:4 _:2
+               | _:2 A4@0.88:2 E5@0.92:2 <C5 A5>@0.98:6  G5@0.94:4
+               | F5@0.94:4 <A4 E5>@0.94:6 C5@0.9:4 _:2
+               | _:2 C5@0.88:2 E5@0.92:2 <G4 G5>@0.96:6  E5@0.9:4
+               | D5@0.92:4 C5@0.88:2 B4@0.9:2 <G4 D5>@0.94:6  _:2 ]
 
-// Theme B: the answer shape leads, starting high in dotted rhythm; peaks in bar 6.
-rain_theme_b = [ <E4 C5>@0.96:6 B4@0.88:2 A4@0.9:4 E4@0.86:4
-               | F4@0.88:6 A4@0.9:2 <F4 C5>@0.94:8
-               | <G4 E5>@0.98:6 D5@0.9:2 C5@0.92:4 G4@0.86:4
-               | <D4 B4>@0.92:6 D5@0.9:2 <D4 B4>@0.9:6 _:2
-               | <E4 C5>@0.96:6 B4@0.88:2 A4@0.9:4 C5@0.92:4
-               | <A4 E5>@0.98:6 F5@0.98:2 E5@0.94:4 C5@0.9:4
-               | D5@0.92:4 C5@0.9:4 <E4 B4>@0.92:4 G4@0.86:4
-               | <D4 B4>@0.92:4 D5@0.9:4 <D4 B4>@0.9:6 _:2 ]
+// Theme B: soaring dotted-rhythm chorus response cresting on A5 and cascading cleanly to G.
+rain_theme_b = [ <A4 E5>@0.96:6 D5@0.88:2 C5@0.92:4 E5@0.9:4
+               | <A4 F5>@0.96:6 G5@0.92:2 <A4 E5>@0.94:6 _:2
+               | <C5 G5>@0.98:6 E5@0.9:2 D5@0.9:4 C5@0.88:4
+               | <G4 D5>@0.94:6 E5@0.9:2 <G4 B4>@0.92:6 _:2
+               | <C5 A5>@0.98:6 G5@0.92:2 E5@0.94:4 C5@0.9:4
+               | <A4 F5>@0.96:4 G5@0.94:2 A5@0.98:4 E5@0.92:4  _:2
+               | G5@0.96:4 E5@0.92:4 <G4 D5>@0.92:4 C5@0.9:4
+               | <G4 B4>@0.92:4 D5@0.92:4 <B4 G5>@0.96:6 _:2 ]
 
 kick = Drum(
     #kick,
     punch: 0.9,
-    snap: 0.36,
-    tone: 0.34,
-    decay: 290ms,
-    gain: 0.9,
-    analog_drift: 0.14,
+    snap: 0.4,
+    tone: 0.35,
+    decay: 275ms,
+    gain: 0.88,
+    analog_drift: 0.12,
 )
     .hpf(30hz)
-    .lpf(2.8khz)
+    .lpf(3.4khz)
     .eq(
-        low_freq: 58hz,
-        low: 2db,
-        peak1_freq: 165hz,
-        peak1_gain: 1.4db,
-        peak1_q: 1.1,
-        peak2_freq: 310hz,
-        peak2_gain: -4.2db,
-        peak2_q: 1.2,
+        low_freq: 56hz,
+        low: 1.8db,
+        peak1_freq: 310hz,
+        peak1_gain: -4.8db,
+        peak1_q: 1.2,
     )
-    .tape(0.16)
 
 snare = Drum(
     #snare,
     snap: 0.78,
-    tone: 0.48,
-    decay: 190ms,
+    tone: 0.5,
+    decay: 185ms,
     gain: 0.74,
-    analog_drift: 0.14,
+    analog_drift: 0.12,
 )
-    .hpf(190hz)
-    .lpf(11.8khz)
-    .eq(
-        peak1_freq: 330hz,
-        peak1_gain: -3.2db,
-        peak1_q: 1.2,
-        peak2_freq: 2.75khz,
-        peak2_gain: -1db,
-        peak2_q: 1.2,
-    )
-    .reverb(room: 0.56, damp: 0.44, mix: 0.24)
+    .hpf(200hz)
+    .lpf(14.5khz)
+    .eq(peak1_freq: 330hz, peak1_gain: -3.8db, peak1_q: 1.2)
+    .reverb(room: 0.54, damp: 0.4, mix: 0.22)
 
 snare_roll = Drum(
     #snare,
-    pitch: 0.5,
-    snap: 0.76,
+    pitch: 0.52,
+    snap: 0.78,
     tone: 0.52,
     decay: 110ms,
     gain: 0.66,
-    analog_drift: 0.14,
+    analog_drift: 0.12,
 )
-    .hpf(220hz)
-    .lpf(11.5khz)
-    .eq(
-        peak1_freq: 340hz,
-        peak1_gain: -3.5db,
-        peak1_q: 1.2,
-        peak2_freq: 2.75khz,
-        peak2_gain: -1db,
-        peak2_q: 1.2,
-    )
-    .reverb(room: 0.54, damp: 0.44, mix: 0.24)
+    .hpf(230hz)
+    .lpf(14khz)
+    .eq(peak1_freq: 340hz, peak1_gain: -3.8db, peak1_q: 1.2)
+    .reverb(room: 0.52, damp: 0.4, mix: 0.22)
 
 clap = Drum(
     #clap,
-    spread: 0.78,
-    tone: 0.54,
-    decay: 210ms,
+    spread: 0.74,
+    tone: 0.56,
+    decay: 205ms,
     gain: 0.78,
-    analog_drift: 0.14,
+    analog_drift: 0.12,
 )
-    .hpf(240hz)
-    .lpf(12khz)
-    .eq(
-        peak1_freq: 340hz,
-        peak1_gain: -3.5db,
-        peak1_q: 1.2,
-        peak2_freq: 2.75khz,
-        peak2_gain: -1db,
-        peak2_q: 1.2,
-    )
-    .stereo_imager(width: 1.36, haas_ms: 2.6, freq_width: 0.4)
-    .reverb(room: 0.64, damp: 0.42, mix: 0.28)
+    .hpf(260hz)
+    .lpf(15.5khz)
+    .eq(peak1_freq: 340hz, peak1_gain: -4db, peak1_q: 1.2)
+    .stereo_imager(width: 1.45, haas_ms: 0, freq_width: 0)
+    .reverb(room: 0.62, damp: 0.38, mix: 0.26)
 
 hat_c = Drum(
     #hat_closed,
-    decay: 38ms,
+    decay: 40ms,
     spread: 0.6,
     gain: 0.48,
-    analog_drift: 0.14,
+    analog_drift: 0.12,
 )
-    .hpf(5.4khz)
-    .lpf(15.5khz)
+    .hpf(5.8khz)
+    .lpf(18.5khz)
+    .eq(high_freq: 9khz, high: 4db)
 
 hat_o = Drum(
     #hat_open,
-    decay: 210ms,
-    spread: 0.66,
-    gain: 0.48,
-    analog_drift: 0.14,
+    decay: 220ms,
+    spread: 0.68,
+    gain: 0.52,
+    analog_drift: 0.12,
 )
-    .hpf(4.6khz)
-    .lpf(15.5khz)
+    .hpf(4.8khz)
+    .lpf(17.5khz)
+    .eq(high_freq: 9.5khz, high: 4db)
+
+shaker = Drum(
+    #shaker,
+    decay: 48ms,
+    spread: 0.68,
+    gain: 0.38,
+    analog_drift: 0.12,
+)
+    .hpf(7.5khz)
+    .lpf(18.5khz)
+    .eq(high_freq: 10khz, high: 4.5db)
 
 perc = Drum(
     #perc,
-    pitch: 0.56,
-    decay: 105ms,
-    gain: 0.5,
-    analog_drift: 0.14,
+    pitch: 0.58,
+    decay: 100ms,
+    gain: 0.48,
+    analog_drift: 0.12,
 )
-    .hpf(280hz)
-    .lpf(9khz)
-    .delay(time: 3/16, feedback: 0.28, mix: 0.22)
+    .hpf(320hz)
+    .lpf(11khz)
+    .ping_pong(time: 3/16, feedback: 0.26, mix: 0.22)
 
 crash = Drum(
     #crash,
     decay: 1.2s,
     spread: 0.74,
     gain: 0.56,
-    analog_drift: 0.14,
+    analog_drift: 0.12,
 )
-    .hpf(3.2khz)
-    .lpf(13.2khz)
-    .reverb(room: 0.78, damp: 0.42, mix: 0.44)
+    .hpf(3.6khz)
+    .lpf(17.5khz)
+    .reverb(room: 0.76, damp: 0.34, mix: 0.4)
 
-riser = Noise(#white, gain: 0.48)
-    .hpf(900hz)
-    .lpf(1.2khz)
-    .stereo_imager(width: 1.32, haas_ms: 0, freq_width: 0.38)
-    .reverb(room: 0.8, damp: 0.4, mix: 0.44)
+riser = Noise(#white, gain: 0.44)
+    .hpf(1.2khz)
+    .lpf(1.6khz)
+    .stereo_imager(width: 1.4, haas_ms: 0, freq_width: 0)
+    .reverb(room: 0.78, damp: 0.36, mix: 0.4)
 
 sub_bass = Sine(
-    cutoff: 135hz,
+    cutoff: 132hz,
     attack: 6ms,
-    decay: 210ms,
-    sustain: 0.82,
+    decay: 205ms,
+    sustain: 0.8,
     release: 65ms,
     vel_to_cutoff: 0,
     filter_keytrack: 0,
-    gain: 0.82,
+    gain: 0.8,
 )
     .hpf(32hz)
-    .lpf(128hz)
+    .lpf(125hz)
     .eq(
         low_freq: 55hz,
-        low: 1.6db,
-        peak1_freq: 165hz,
-        peak1_gain: -5.5db,
+        low: 1.4db,
+        peak1_freq: 175hz,
+        peak1_gain: -6db,
         peak1_q: 1.2,
     )
 
 rolling_b = Saw(
-    cutoff: 1.75khz,
-    res: 0.14,
+    cutoff: 2.4khz,
+    res: 0.12,
     attack: 5ms,
-    decay: 175ms,
-    sustain: 0.54,
-    release: 60ms,
-    drive: 0.18,
+    decay: 165ms,
+    sustain: 0.5,
+    release: 58ms,
+    drive: 0.14,
     vel_to_cutoff: 0,
     filter_keytrack: 0,
-    gain: 0.76,
+    gain: 0.7,
 )
-    .hpf(115hz)
-    .lpf(1.95khz)
-    .tape(0.18)
+    .hpf(125hz)
+    .lpf(3.2khz)
     .eq(
-        peak1_freq: 275hz,
-        peak1_gain: -4db,
-        peak1_q: 1.2,
-        peak2_freq: 720hz,
-        peak2_gain: 2.2db,
-        peak2_q: 0.85,
+        peak1_freq: 310hz,
+        peak1_gain: -5.8db,
+        peak1_q: 1.1,
+        peak2_freq: 950hz,
+        peak2_gain: 2.4db,
+        peak2_q: 0.9,
     )
-    .stereo_imager(width: 1.26, haas_ms: 0, freq_width: 0.4)
 
 piano = PolySynth(
     voices: 16,
     waveform: #piano,
-    waveform_secondary: #triangle,
-    osc_mix: 0.2,
-    timbre: 0.5,
-    unison: 0.28,
-    detune: 0.06,
-    spread: 0.42,
-    cutoff: 10khz,
+    waveform_secondary: #pluck,
+    osc_mix: 0.42,
+    timbre: 0.74,
+    unison: 0.46,
+    detune: 0.07,
+    spread: 0.72,
+    cutoff: 16khz,
     res: 0.08,
+    filter_type: #svf_lp,
     attack: 4ms,
-    decay: 2.2s,
-    sustain: 0.42,
-    release: 520ms,
-    gain: 0.94,
-    slop: 0.18,
+    decay: 2.1s,
+    sustain: 0.38,
+    release: 480ms,
+    gain: 0.98,
+    slop: 0.06,
 )
-    .hpf(170hz)
-    .lpf(11.8khz)
+    .hpf(220hz)
+    .lpf(16.5khz)
     .eq(
-        peak1_freq: 320hz,
-        peak1_gain: -3.5db,
-        peak1_q: 1.2,
-        peak2_freq: 2.75khz,
-        peak2_gain: -1db,
-        peak2_q: 1.3,
-        high_freq: 7.5khz,
-        high: 3.2db,
+        peak1_freq: 340hz,
+        peak1_gain: -5db,
+        peak1_q: 1,
+        peak2_freq: 2.4khz,
+        peak2_gain: 3.4db,
+        peak2_q: 0.85,
+        high_freq: 6.5khz,
+        high: 6.5db,
     )
-    .chorus(rate: 0.34hz, depth: 0.18, mix: 0.22)
-    .stereo_imager(width: 1.38, haas_ms: 0, freq_width: 0.38)
-    .ping_pong(time: 3/16, feedback: 0.32, mix: 0.24)
-    .reverb(room: 0.84, damp: 0.36, mix: 0.36)
+    .chorus(rate: 0.32hz, depth: 0.14, mix: 0.16)
+    .stereo_imager(width: 1.75, haas_ms: 1.1, freq_width: 0)
+    .ping_pong(time: 3/16, feedback: 0.3, mix: 0.22)
+    .reverb(
+        room: 0.78,
+        damp: 0.3,
+        pre_delay: 26ms,
+        mix: 0.3,
+    )
 
 pizz_pluck = PolySynth(
     voices: 12,
     waveform: #pluck,
     waveform_secondary: #triangle,
-    osc_mix: 0.3,
-    unison: 0.36,
-    detune: 0.1,
-    spread: 0.44,
-    cutoff: 8khz,
-    res: 0.12,
-    attack: 5ms,
-    decay: 260ms,
-    sustain: 0.24,
-    release: 170ms,
-    gain: 0.72,
-    slop: 0.18,
+    osc_mix: 0.28,
+    timbre: 0.52,
+    unison: 0.38,
+    detune: 0.08,
+    spread: 0.84,
+    cutoff: 15.5khz,
+    res: 0.1,
+    filter_type: #svf_lp,
+    attack: 4ms,
+    decay: 250ms,
+    sustain: 0.22,
+    release: 165ms,
+    gain: 0.88,
+    slop: 0.08,
 )
-    .hpf(250hz)
-    .lpf(11.2khz)
+    .hpf(360hz)
+    .lpf(17khz)
+    .eq(
+        peak1_freq: 380hz,
+        peak1_gain: -4.5db,
+        peak1_q: 1.2,
+        peak2_freq: 2.9khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+        high_freq: 10khz,
+        high: 4.5db,
+    )
+    .stereo_imager(width: 1.75, haas_ms: 0.9, freq_width: 0)
+    .ping_pong(time: 3/16, feedback: 0.32, mix: 0.26)
+    .reverb(
+        room: 0.74,
+        damp: 0.3,
+        pre_delay: 18ms,
+        mix: 0.26,
+    )
+
+strings_pad = PolySynth(
+    voices: 12,
+    waveform: #strings,
+    waveform_secondary: #pad,
+    osc_mix: 0.38,
+    unison: 0.6,
+    detune: 0.14,
+    spread: 0.88,
+    cutoff: 7.8khz,
+    res: 0.1,
+    filter_type: #svf_lp,
+    attack: 140ms,
+    decay: 1.4s,
+    sustain: 0.84,
+    release: 720ms,
+    gain: 0.62,
+    slop: 0.08,
+)
+    .hpf(290hz)
+    .lpf(16.5khz)
     .eq(
         peak1_freq: 350hz,
-        peak1_gain: -3.6db,
-        peak1_q: 1.2,
-        peak2_freq: 2.75khz,
-        peak2_gain: -1db,
-        peak2_q: 1.2,
-        high_freq: 7.5khz,
-        high: 3.2db,
+        peak1_gain: -5.5db,
+        peak1_q: 1,
+        peak2_freq: 1.8khz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.9,
+        high_freq: 9.5khz,
+        high: 3.6db,
     )
-    .stereo_imager(width: 1.44, haas_ms: 0, freq_width: 0.42)
-    .ping_pong(time: 3/16, feedback: 0.34, mix: 0.28)
-    .reverb(room: 0.8, damp: 0.38, mix: 0.3)
-
-strings_pad = WarmPad(voices: 8, cutoff: 2.8khz, gain: 0.55)
-    .hpf(210hz)
-    .lpf(10.8khz)
-    .eq(
-        peak1_freq: 340hz,
-        peak1_gain: -4.2db,
-        peak1_q: 1.2,
-        peak2_freq: 2.75khz,
-        peak2_gain: -1db,
-        peak2_q: 1.2,
-        high_freq: 7.8khz,
-        high: 2.2db,
+    .chorus(rate: 0.3hz, depth: 0.22, mix: 0.22)
+    .stereo_imager(width: 1.75, haas_ms: 0.9, freq_width: 0)
+    .shimmer(mix: 0.24, decay: 0.72)
+    .reverb(
+        room: 0.82,
+        damp: 0.28,
+        pre_delay: 24ms,
+        mix: 0.32,
     )
-    .chorus(rate: 0.32hz, depth: 0.28, mix: 0.3)
-    .stereo_imager(width: 1.46, haas_ms: 0, freq_width: 0.38)
-    .shimmer(mix: 0.28, decay: 0.78)
-    .reverb(room: 0.88, damp: 0.34, mix: 0.38)
 
 master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
 
@@ -349,47 +370,46 @@ kick.duck(
     sub_bass,
     rolling_b,
     strings_pad,
-    amount: 0.5,
+    amount: 0.48,
     release: 88ms,
 )
-kick.duck(
-    piano,
-    pizz_pluck,
-    amount: 0.16,
-    release: 58ms,
-)
+kick.duck(pizz_pluck, amount: 0.14, release: 58ms)
 
 mix {
-    kick         -1.8db
-    snare        -4.8db
-    snare_roll   -5db
-    clap         -3db
-    hat_c        -4.2db  pan: -0.28
-    hat_o        -3.8db  pan: 0.3
-    perc         -6db    pan: -0.32
-    crash        -4.8db  pan: 0.18
+    kick         -2db
+    snare        -4.4db
+    snare_roll   -4.8db
+    clap         -2.8db
+    hat_c        -0.4db  pan: -0.78
+    hat_o        0.4db   pan: 0.8
+    shaker       -1.4db  pan: -0.82
+    perc         -4.2db  pan: 0.68
+    crash        -3.2db  pan: 0.5
     riser        -7db
-    sub_bass     -2db
+    sub_bass     -2.6db
     rolling_b    -2.2db
-    piano        -0.4db
-    pizz_pluck   -3.4db  pan: 0.18
-    strings_pad  -1.8db
-    master       -1db
+    piano        1.6db   pan: -0.36
+    pizz_pluck   1.6db   pan: 0.72
+    strings_pad  -5.2db
+    master       3.2db
 }
 
 #ambient_intro 8bars {
-    strings_pad (strings_bed * 2).vel(0.52)
-    strings_pad.cutoff 1.4khz -> 4.2khz over 8bars #exp
-    at(4bars, dur: 4bars) {
-        pizz_pluck (pizz_arp).vel(0.56)
-        pizz_pluck.cutoff 1.8khz -> 4.2khz over 4bars #exp
-    }
+    strings_pad (strings_bed * 2).vel(0.56)
+    strings_pad.cutoff 2.4khz -> 6.4khz over 8bars #exp
+    pizz_pluck (pizz_arp * 2).vel(0.68)
+    pizz_pluck.cutoff 3.2khz -> 9.5khz over 8bars #exp
 }
 
 #piano_entrance 8bars {
     strings_pad (strings_bed * 2).vel(0.64)
-    pizz_pluck (pizz_arp * 2).vel(0.64)
-    piano (rain_theme_a).vel(0.76)
+    strings_pad.cutoff 6.2khz -> 7.8khz over 8bars
+    pizz_pluck (pizz_arp * 2).vel(0.74)
+    piano (rain_theme_a).vel(0.88)
+    at(4bars, dur: 4bars) {
+        hat_c (hat_tick).vel(0.52)
+        shaker (shaker_air).vel(0.5)
+    }
 }
 
 #full_drop 16bars {
@@ -398,48 +418,44 @@ mix {
     clap clap_two
     hat_c hat_tick
     hat_o hat_off
+    shaker shaker_air
     perc perc_sync
     crash crash_hit
     sub_bass sub_offbeat
     rolling_b rolling_bass
     strings_pad strings_bed
-    strings_pad.cutoff 4.6khz -> 6.8khz over 16bars
+    strings_pad.cutoff 6.6khz -> 8.8khz over 16bars
     pizz_pluck pizz_arp
-    piano rain_theme_a
-    at(8bars, dur: 8bars) {
-        piano rain_theme_b
-    }
+    piano       [rain_theme_a rain_theme_b]
 }
 
 #breakdown 8bars {
-    strings_pad (strings_bed * 2).vel(0.76)
-    pizz_pluck (pizz_arp * 2).vel(0.74)
-    piano (rain_theme_a).vel(0.84)
-    strings_pad.cutoff 4.2khz -> 6.8khz over 8bars
+    strings_pad (strings_bed * 2).vel(0.72)
+    pizz_pluck (pizz_arp * 2).vel(0.8)
+    piano (rain_theme_a).vel(0.9)
+    strings_pad.cutoff 5.8khz -> 8.6khz over 8bars
     at(4bars, dur: 4bars) {
-        kick (kick_build).vel(0.78)
-        snare_roll (roll_build).vel(0.8)
+        kick (kick_build).vel(0.8)
+        snare_roll (roll_build).vel(0.82)
+        shaker (shaker_air).vel(0.72)
         riser riser_sweep
-        riser.lpf.cutoff 1.2khz -> 9.8khz over 4bars #exp
+        riser.lpf.cutoff 1.6khz -> 13khz over 4bars #exp
     }
 }
 
 #climax_zenith 16bars < #full_drop {
-    piano rain_theme_b
-    strings_pad.cutoff 5.4khz -> 7.6khz over 16bars
-    at(8bars, dur: 8bars) {
-        piano rain_theme_a
-    }
+    strings_pad.cutoff 7.4khz -> 9.8khz over 16bars
+    piano [rain_theme_b rain_theme_a]
 }
 
 #outro 8bars {
-    kick (kick_four).vel(0.7)
-    hat_c (hat_tick).vel(0.56)
-    hat_o (hat_off).vel(0.56)
+    kick (kick_four).vel(0.72)
+    hat_c (hat_tick).vel(0.6)
+    hat_o (hat_off).vel(0.58)
     sub_bass (sub_offbeat * 2).vel(0.68)
-    strings_pad (strings_bed * 2).vel(0.68)
-    pizz_pluck (pizz_arp * 2).vel(0.64)
-    piano (rain_theme_a).vel(0.72)
-    pizz_pluck.cutoff 5khz -> 1.8khz over 8bars
-    strings_pad.cutoff 5.2khz -> 1.8khz over 8bars
+    strings_pad (strings_bed * 2).vel(0.62)
+    pizz_pluck (pizz_arp * 2).vel(0.72)
+    piano (rain_theme_a).vel(0.82)
+    pizz_pluck.cutoff 9khz -> 3.4khz over 8bars
+    strings_pad.cutoff 7.6khz -> 3khz over 8bars
 }

@@ -372,12 +372,12 @@ piano_lead = Sample("jpop_band/piano.sfz", rr_mode: #cycle)
         peak1_gain: -2.4db,
         peak1_q: 0.9,
         peak2_freq: 4khz,
-        peak2_gain: 2.8db,
+        peak2_gain: 1.6db,
         peak2_q: 0.85,
         high_freq: 8.5khz,
         high: 3.4db,
     )
-    .width(0.55)
+    .width(0.42)
     .compress(
         thresh: -15.5db,
         ratio: 2.4,

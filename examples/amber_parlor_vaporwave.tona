@@ -101,12 +101,36 @@ slide_climax_lick = [
                      A4->F#4 ~ ~ ~  _ C#4 E4 _
                      ]
 
-// Glassy Dream Vibraphone Arpeggios (16 quarter-notes = 4 bars)
+// Sparse conversational verse motif (leaves breathing space before the chorus hook enters)
+organ_verse_motif = [
+                     _ A4 ~ F#4  E4 ~ _ _
+                     _ F#4 ~ A4  B4 ~ ~ _
+                    | _ C#5 ~ A4  F#4 ~ E4 _
+                     _ G#4 ~ B4  C#5 ~ _ _
+                     ]
+
+// Suspended bridge melody floating over Bm9 -> F#m11 -> Dmaj7#11 -> C#m7
+organ_bridge_motif = [
+                      D5 ~ C#5 ~  B4 ~ F#4 _
+                      A4 ~ ~ B4  C#5 ~ ~ _
+                     | F#5 ~ E5 ~  C#5 ~ A4 _
+                      B4 ~ G#4 ~  E4 ~ ~ _
+                      ]
+
+// Verse Vibraphone Arpeggios locked to F#m9 -> Bm9 -> Dmaj9 -> C#m7 (zero half-step rubs)
+verse_vibes = [
+               A4 C#5 E5 C#5
+               F#4 B4 D5 C#5
+               F#4 A4 C#5 E5
+               G#4 B4 E5 C#5
+               ]
+
+// Chorus Vibraphone Arpeggios locked to Dmaj9 -> E13sus4 -> C#m7 -> F#m11 (zero sus4 rubs)
 chorus_vibes = [
                 A4 C#5 F#5 E5
-                B4 E5 G#5 F#5
-                G#4 B4 E5 C#5
-                A4 C#5 F#5 E5
+                B4 D5 F#5 E5
+                G#4 B4 E5 B4
+                A4 C#5 E5 C#5
                 ]
 
 // --- Mid/High Bus & Studio Master Chain ---
@@ -138,8 +162,8 @@ master_eq = Eq(
     peak2_freq: 2.85khz,
     peak2_gain: -1db,
     peak2_q: 1.1,
-    high_freq: 8.5khz,
-    high: 2.4db,
+    high_freq: 7.5khz,
+    high: 5.8db,
 )
 master_mb = MultibandCompressor(
     crossover1: 180hz,
@@ -158,7 +182,7 @@ master_mb = MultibandCompressor(
     h_ratio: 2.2,
     h_attack: 6ms,
     h_release: 55ms,
-    h_makeup: 0.8db,
+    h_makeup: 2.4db,
     lookahead: 3ms,
 )
 post_eq = Eq(
@@ -170,8 +194,8 @@ post_eq = Eq(
     peak2_freq: 2.85khz,
     peak2_gain: -1.4db,
     peak2_q: 0.85,
-    high_freq: 9.5khz,
-    high: 1.8db,
+    high_freq: 10khz,
+    high: 4.8db,
 )
 master_comp = Compressor(
     thresh: -18db,
@@ -189,8 +213,8 @@ master_tape = TapeEffect(
     mix: 0.32,
     head_bump: 0.18,
 )
-master_imager = StereoImager(width: 1.52, haas_ms: 0ms, freq_width: 0.32)
-master_lpf    = LowPass(cutoff: 16khz, q: 0.707)
+master_imager = StereoImager(width: 1.18, haas_ms: 0ms, freq_width: 0)
+master_lpf    = LowPass(cutoff: 18.5khz, q: 0.707)
 
 mid_high_comp > mid_high_tape > master_eq
 sub_mono > master_eq
@@ -303,28 +327,28 @@ clap_warm = Drum(
 )
 hat_closed = Drum(
     #hat_closed,
-    brightness: 11.5khz,
-    decay: 42ms,
-    pan: -0.18,
+    brightness: 16khz,
+    decay: 44ms,
+    pan: -0.22,
     gain: 0.34,
-    analog_drift: 0.14,
+    analog_drift: 0.12,
 )
 hat_open = Drum(
     #hat_open,
-    brightness: 11khz,
-    decay: 165ms,
-    pan: 0.18,
-    gain: 0.24,
-    analog_drift: 0.14,
+    brightness: 16khz,
+    decay: 175ms,
+    pan: 0.24,
+    gain: 0.27,
+    analog_drift: 0.12,
 )
 shaker = Drum(
     #shaker,
-    tone: 0.58,
-    brightness: 11.5khz,
-    decay: 48ms,
-    pan: 0.08,
-    gain: 0.26,
-    analog_drift: 0.14,
+    tone: 0.64,
+    brightness: 17khz,
+    decay: 52ms,
+    pan: 0.16,
+    gain: 0.3,
+    analog_drift: 0.12,
 )
 rim = Drum(
     #rim,
@@ -539,10 +563,10 @@ slide_gtr = PolySynth(
     sustain: 0.54,
     release: 340ms,
     pan: 0.14,
-    gain: 0.38,
-    slop: 0.18,
+    gain: 0.56,
+    slop: 0.1,
 )
-slide_gtr_flt = LowPass(cutoff: 4.8khz, q: 0.75)
+slide_gtr_flt = LowPass(cutoff: 9.2khz, q: 0.75)
 slide_gtr > slide_gtr_flt > lead_chorus
 
 vapor_vibes = PolySynth(
@@ -553,17 +577,17 @@ vapor_vibes = PolySynth(
     unison: 0.2,
     detune: 6cents,
     spread: 0.28,
-    cutoff: 5.2khz,
+    cutoff: 10.5khz,
     res: 0.08,
     filter_env_amount: 10,
     attack: 4ms,
     decay: 860ms,
-    sustain: 0.24,
+    sustain: 0.26,
     release: 400ms,
-    gain: 0.22,
-    slop: 0.18,
+    gain: 0.38,
+    slop: 0.1,
 )
-vibes_flt = LowPass(cutoff: 5.8khz, q: 0.707)
+vibes_flt = LowPass(cutoff: 12.5khz, q: 0.707)
 vapor_vibes > vibes_flt > lead_chorus
 
 lush_strings = PolySynth(
@@ -574,16 +598,16 @@ lush_strings = PolySynth(
     unison: 0.34,
     detune: 12cents,
     spread: 0.62,
-    cutoff: 3.8khz,
+    cutoff: 8.8khz,
     res: 0.08,
     attack: 180ms,
     decay: 1.4s,
-    sustain: 0.68,
+    sustain: 0.66,
     release: 620ms,
     gain: 0.16,
-    slop: 0.18,
+    slop: 0.1,
 )
-strings_flt = LowPass(cutoff: 4.6khz, q: 0.707)
+strings_flt = LowPass(cutoff: 12.5khz, q: 0.707)
 strings_hp  = HighPass(cutoff: 240hz, q: 0.707)
 lush_strings > strings_flt > strings_hp > chord_chorus
 
@@ -681,8 +705,8 @@ organ_vibrato -> organ_lfo_flt.cutoff
 
     // Warm palm-muted flatwound bass, jangle guitar, strings & lead echo across intro
     jangle_gtr ((verse_gtr_strum/4) * 2).gate(0.92), vel: 0.78
-    lush_strings ((verse_chords * 2).gate(0.95)), vel: 0.72
-    organ_lead (organ_hook/8).gate(0.86), vel: 0.72
+    lush_strings ((verse_chords * 2).gate(0.95)), vel: 0.58
+    vapor_vibes (verse_vibes/4).gate(0.82), vel: 0.56
     flatwound_bass (verse_bass/8).gate(0.85), vel: 0.74
     sub_bass (verse_sub/4).gate(0.88), vel: 0.7
     at(4bars, dur: 4bars) {
@@ -734,8 +758,8 @@ organ_vibrato -> organ_lfo_flt.cutoff
 
     // Second 8 bars of Verse A (Bars 5-12): brass-organ counter-phrase joins
     at(4bars, dur: 8bars) {
-        organ_lead (organ_hook/8).gate(0.88), vel: 0.74
-        vapor_vibes (chorus_vibes/4).gate(0.82), vel: 0.66
+        organ_lead (organ_verse_motif/8).gate(0.86), vel: 0.74
+        vapor_vibes (verse_vibes/4).gate(0.82), vel: 0.68
     }
 
     // Bar 12 Drum & Vocal Chop Turnaround into Chorus A
@@ -813,7 +837,7 @@ organ_vibrato -> organ_lfo_flt.cutoff
     tine_warm (bridge_chords * 2), gain: 0.72
     jangle_gtr ((verse_gtr_strum/4) * 2).gate(0.92), vel: 0.78
     lush_strings ((bridge_chords * 2).gate(0.96)), vel: 0.72
-    organ_lead (organ_hook/8).gate(0.86), vel: 0.74
+    organ_lead (organ_bridge_motif/8).gate(0.86), vel: 0.72
 
     flatwound_bass (bridge_bass/8).gate(0.88), vel: 0.76
     sub_bass (bridge_sub/4).gate(0.9), vel: 0.72
@@ -922,9 +946,9 @@ organ_vibrato -> organ_lfo_flt.cutoff
     sub_bass (verse_sub/4).gate(0.88), vel: 0.68
 
     // Nostalgic Echo of the Organ Lead Hook
-    organ_lead (organ_hook/8).gate(0.88), vel: 0.74
-    slide_gtr (slide_verse_lick/8).gate(0.86), vel: 0.72
-    vapor_vibes (chorus_vibes/4).gate(0.85), vel: 0.68
+    organ_lead (organ_verse_motif/8).gate(0.86), vel: 0.64
+    slide_gtr (slide_verse_lick/8).gate(0.86), vel: 0.68
+    vapor_vibes (verse_vibes/4).gate(0.85), vel: 0.62
 
     // Epiano & Vocal Sample Memories
     epiano_chop    [

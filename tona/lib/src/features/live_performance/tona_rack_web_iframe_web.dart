@@ -34,7 +34,7 @@ const String _kDomEventMessage = 'message';
 const String _kDomPropOrigin = 'origin';
 const String _kDomPropData = 'data';
 const String _kIframeAllowPolicy =
-    'autoplay; midi; clipboard-read; clipboard-write';
+    'autoplay; midi; clipboard-read; clipboard-write; cross-origin-isolated';
 const String _kStyleWidth = 'width';
 const String _kStyleHeight = 'height';
 const String _kStyleBorder = 'border';

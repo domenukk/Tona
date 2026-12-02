@@ -1,7 +1,8 @@
 // Filter House Carousel — filter house, 124 BPM, E minor
-// Syncopated octave bass under a slow filter sweep, a vowel-filter lead hook answered by a
-// ladder-filter lead, chord stabs and string pad over Em9 - Cmaj9 - Am9 - Bm7.
-// Structure: bass intro, hook entrance, drop, breakdown with build, climax, outro (64 bars).
+// Syncopated octave bass under a sweeping low-pass filter, an 8-bar call-and-response vowel-lead
+// hook with an octave-lifted B-theme, answering analog solo lines, rhythmic electric-piano stabs,
+// and wide phased string pads over Em9 - Cmaj9 - Am9 - Bm7.
+// Structure: bass intro, hook entrance, main drop, harmonic bridge & build, climax drop, outro (64 bars).
 
 use "stdlib/instruments/bass.tona"
 
@@ -17,6 +18,7 @@ clap_two    = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
 snare_two   = [_ _ _ _  x _ _ o  _ _ _ _  x _ _ _]
 hat_sixteen = [_ o _ o  _ o _ o  _ o _ o  _ o _ x]
 hat_off     = [_ _ X _  _ _ x _  _ _ X _  _ _ x _]
+shaker_air  = [o _ x _  o _ x _  o _ x _  o _ x o]
 perc_groove = [_ _ _ x  _ _ x _  _ x _ _  _ _ _ o]
 crash_hit = [ X@0.9 _:15
             | _:1bar
@@ -33,7 +35,7 @@ roll_build = [ o _ _ _  o _ _ _  o _ _ _  o _ _ _
              | X x X x  X x X x  X x X x  X x X x
              | X X X X  X X X X  _ _ _ _  _ _ _ _ ]
 
-// Octave-pop bass: root on the downbeat, octave and seventh pushed onto the offbeats.
+// Octave-pop French-house bass: punchy downbeat root, syncopated 7th/octave bounce, bar-4 turnaround.
 disco_bass = [ E2@0.94 _ E3@0.8 _  _ D3@0.84 E3@0.88 _  _       B2@0.86 _       E2@0.9  _       G2@0.82  B2@0.86 _
              | C2@0.94 _ C3@0.8 _  _ B2@0.84 C3@0.88 _  _       G2@0.86 _       C2@0.9  _       E2@0.82  G2@0.86 _
              | A1@0.94 _ A2@0.8 _  _ G2@0.84 A2@0.88 _  _       E2@0.86 _       A1@0.9  _       C2@0.82  E2@0.86 _
@@ -49,78 +51,85 @@ funk_stabs = [ _ _ _ Em9@0.84    _ _ Em9@0.72   _  _ Em9@0.86   ~ _  _ _ Em9@0.8
              | _ _ _ Am9@0.84    _ _ Am9@0.72   _  _ Am9@0.86   ~ _  _ _ Am9@0.8   _
              | _ _ _ Bm7@0.84    _ _ Bm7@0.72   _  _ Bm7@0.86   ~ _  _ _ Bm7@0.82  _ ]
 
-disco_chords = [ Em9@0.88:1bar
-               | Cmaj9@0.86:1bar
-               | Am9@0.88:1bar
-               | Bm7@0.9:1bar    ]
+disco_chords = [ Em9@0.86:1bar
+               | Cmaj9@0.84:1bar
+               | Am9@0.86:1bar
+               | Bm7@0.88:1bar   ]
 
-// Hook: a falling three-note turn answered by a leap; bar 2 lifts it to the peak (E5),
-// bar 3 restates it and bar 4 settles on the fifth of the dominant and leaves the bar open.
-carousel_hook = [ B4@0.92 ~ ~ A4@0.86   G4@0.9 ~ _ _  _ F#4@0.82 G4@0.86 _  D5@0.94 ~ ~       _
-                | E5@0.96 ~ ~ D5@0.88   B4@0.9 ~ _ _  _ A4@0.82  B4@0.86 _  G4@0.9  ~ ~       _
-                | B4@0.92 ~ ~ A4@0.86   G4@0.9 ~ _ _  _ E4@0.82  G4@0.86 _  C5@0.94 ~ B4@0.86 _
-                | A4@0.9  ~ ~ F#4@0.88  ~      ~ ~ _  _ _        _       _  _       _ _       _ ]
+// 8-bar Theme A: syncopated chord-tone call (bars 1-4, open on D5) and rising answer (bars 5-8,
+// cresting on G5 over Cmaj9, resolving cleanly onto C5 over Am9 and F#4 over Bm7 with breath space).
+carousel_hook_a = [ _       _ B4@0.92  ~        G4@0.88 _ A4@0.84 B4@0.92   ~       _       D5@0.94 ~  B4@0.86  ~       _       _
+                  | E5@0.95 ~ ~        D5@0.88  B4@0.9  ~ _       _         _       G4@0.82 B4@0.88 _  D5@0.92  ~       _       _
+                  | C5@0.94 ~ ~        A4@0.86  G4@0.88 ~ E4@0.82 _         _       G4@0.84 A4@0.9  _  C5@0.94  ~       A4@0.86 _
+                  | B4@0.92 ~ F#4@0.86 ~        A4@0.88 ~ D5@0.92 ~         ~       _       _       _  _        _       _       _
+                  | _       _ E5@0.94  ~        D5@0.88 _ B4@0.86 G4@0.84   B4@0.92 ~       E5@0.96 ~  F#5@0.92 ~       _       _
+                  | G5@0.98 ~ ~        E5@0.9   D5@0.92 ~ B4@0.86 _         _       B4@0.84 D5@0.9  _  E5@0.94  ~       D5@0.86 _
+                  | C5@0.94 ~ E5@0.92  ~        A4@0.88 _ C5@0.9  E5@0.96   ~       _       D5@0.9  _  C5@0.92  A4@0.84 _       _
+                  | F#4@0.9 ~ A4@0.88  B4@0.94  ~       ~ A4@0.86 F#4@0.88  ~       ~       _       _  _        _       _       _ ]
 
-disco_arp = [ E5@0.76  _ B5@0.8 G5@0.72  _ F#5@0.76 _ D5@0.7
-            | E5@0.76  _ B5@0.8 G5@0.72  _ D5@0.76  _ C5@0.7
-            | E5@0.76  _ C6@0.8 A5@0.72  _ G5@0.76  _ E5@0.7
-            | F#5@0.76 _ B5@0.8 A5@0.74  _ F#5@0.78 _ D5@0.74 ]/8
+// 8-bar Theme B: syncopated funk-disco variation shifting rhythmic accents onto the 16th pickups
+// and climbing to A5 in bar 7 before a crisp cadential turn back into E minor.
+carousel_hook_b = [ E5@0.94 _       _       D5@0.88   _       B4@0.9 _        G4@0.84  A4@0.86 B4@0.92 ~       _        _       D5@0.9  E5@0.94 _
+                  | G5@0.96 ~       E5@0.9  _         D5@0.88 ~      B4@0.84  _        _       G4@0.82 _       B4@0.88  D5@0.92 ~       _       _
+                  | E5@0.94 _       C5@0.9  _         A4@0.88 ~      _        G4@0.82  A4@0.88 C5@0.92 _       E5@0.96  ~       D5@0.88 C5@0.86 _
+                  | D5@0.92 ~       B4@0.9  ~         _       _      F#4@0.84 A4@0.88  B4@0.92 ~       _       _        _       _       _       _
+                  | G5@0.96 ~       F#5@0.9 E5@0.92   ~       _      B4@0.86  _        D5@0.9  _       E5@0.94 ~        G5@0.96 ~       _       _
+                  | D5@0.9  E5@0.92 G5@0.98 ~         ~       E5@0.9 D5@0.88  B4@0.86  ~       _       _       _        B4@0.84 D5@0.9  ~       _
+                  | E5@0.94 ~       G5@0.96 A5@0.98   ~       ~      G5@0.92  E5@0.9   C5@0.92 ~       ~       _        _       A4@0.84 C5@0.88 _
+                  | B4@0.94 ~       D5@0.92 F#5@0.96  ~       E5@0.9 D5@0.88  B4@0.92  ~       ~       _       _        _       _       _       _ ]
 
-// Answer line: a rising pickup into the gaps of the hook, sequenced upwards, then a run
-// through the open fourth bar.
-ladder_solo_a = [ _       _ _ _  _ _ E5@0.86  G5@0.9   B5@0.94 ~ ~       _         _      _ _       _
-                | _       _ _ _  _ _ G5@0.88  B5@0.92  D6@0.96 ~ ~       _         _      _ B5@0.86 G5@0.84
-                | A5@0.92 ~ _ _  _ _ E5@0.86  G5@0.9   A5@0.94 ~ ~       _         _      _ _       _
-                | _       _ _ _  _ _ F#5@0.88 A5@0.9   B5@0.94 ~ A5@0.88 F#5@0.86  D5@0.9 ~ ~       _       ]
+// Sparkling upper-octave triad arpeggio locked cleanly to chord tones (zero half-step rubs).
+disco_arp = [ G5@0.78  _ B5@0.82 E5@0.74  _ F#5@0.78 _ B5@0.76
+            | G5@0.78  _ B5@0.82 E5@0.74  _ D5@0.78  _ G5@0.76
+            | E5@0.78  _ A5@0.82 C6@0.76  _ G5@0.78  _ E5@0.74
+            | F#5@0.78 _ B5@0.82 D6@0.78  _ A5@0.78  _ F#5@0.74 ]/8
 
-// Climax line: long notes above the hook, climbing to E6 in bar 3.
-ladder_solo_b = [ E5@0.9  ~ ~ ~  ~ ~ G5@0.88 ~  B5@0.94 ~ ~       ~        ~       ~ A5@0.86 G5@0.84
-                | G5@0.9  ~ ~ ~  ~ ~ ~       _  _       _ E5@0.84 G5@0.88  B5@0.92 ~ D6@0.94 ~
-                | E6@0.96 ~ ~ ~  ~ ~ D6@0.9  ~  C6@0.92 ~ ~       ~        B5@0.88 ~ A5@0.86 ~
-                | F#5@0.9 ~ ~ ~  ~ ~ A5@0.88 ~  B5@0.94 ~ ~       ~        ~       ~ _       _       ]
+// Counter-lead: answers strictly inside the breathing gaps of carousel_hook_a/b, culminating in bar 4.
+ladder_answer = [ _ _ _ _  _ _ _ _  _      _ _        _        _       _ E5@0.86 F#5@0.88
+                | _ _ _ _  _ _ _ _  G5@0.9 ~ _        _        _       _ G5@0.88 B5@0.92
+                | _ _ _ _  _ _ _ _  _      _ _        _        _       _ C6@0.9  A5@0.86
+                | _ _ _ _  _ _ _ _  _      _ F#5@0.88 A5@0.92  B5@0.96 ~ A5@0.9  F#5@0.86 ]
+
+// Climax descant: singing upper harmony soaring cleanly on 3rds, 5ths and 9ths above the hook.
+ladder_descant = [ B5@0.9  ~ ~ ~  ~ ~ G5@0.86 ~  F#5@0.88 ~ ~ ~  G5@0.9  ~ ~        _
+                 | B5@0.92 ~ ~ ~  ~ ~ G5@0.88 ~  E5@0.86  ~ ~ _  _       _ G5@0.88  B5@0.92
+                 | C6@0.95 ~ ~ ~  ~ ~ B5@0.88 ~  A5@0.92  ~ ~ ~  G5@0.88 ~ E5@0.86  _
+                 | F#5@0.9 ~ ~ ~  ~ ~ A5@0.9  ~  B5@0.94  ~ ~ ~  A5@0.88 ~ F#5@0.86 _       ]
 
 kick = Drum(
     #kick,
-    punch: 0.96,
-    snap: 0.4,
+    punch: 0.94,
+    snap: 0.42,
     tone: 0.36,
-    decay: 295ms,
-    gain: 0.94,
-    analog_drift: 0.14,
+    decay: 285ms,
+    gain: 0.92,
+    analog_drift: 0.12,
 )
     .hpf(30hz)
-    .lpf(2.8khz)
+    .lpf(3.4khz)
     .eq(
-        low_freq: 60hz,
-        low: 2.2db,
-        peak1_freq: 165hz,
-        peak1_gain: 1.8db,
+        low_freq: 58hz,
+        low: 2db,
+        peak1_freq: 155hz,
+        peak1_gain: 1.4db,
         peak1_q: 1.1,
         peak2_freq: 320hz,
         peak2_gain: -4.2db,
         peak2_q: 1.2,
     )
-    .tape(0.18)
 
 snare = Drum(
     #snare,
     snap: 0.8,
     tone: 0.5,
-    decay: 195ms,
+    decay: 190ms,
     gain: 0.76,
-    analog_drift: 0.14,
+    analog_drift: 0.12,
 )
     .hpf(185hz)
-    .lpf(12khz)
-    .eq(
-        peak1_freq: 330hz,
-        peak1_gain: -3db,
-        peak1_q: 1.2,
-        peak2_freq: 2.8khz,
-        peak2_gain: -1db,
-        peak2_q: 1.2,
-    )
-    .reverb(room: 0.42, damp: 0.46, mix: 0.16)
+    .lpf(14.5khz)
+    .eq(peak1_freq: 330hz, peak1_gain: -3db, peak1_q: 1.2)
+    .reverb(room: 0.42, damp: 0.42, mix: 0.16)
 
 snare_roll = Drum(
     #snare,
@@ -129,89 +138,86 @@ snare_roll = Drum(
     tone: 0.52,
     decay: 110ms,
     gain: 0.68,
-    analog_drift: 0.14,
+    analog_drift: 0.12,
 )
     .hpf(220hz)
-    .lpf(11.5khz)
-    .eq(
-        peak1_freq: 340hz,
-        peak1_gain: -3.5db,
-        peak1_q: 1.2,
-        peak2_freq: 2.8khz,
-        peak2_gain: -1db,
-        peak2_q: 1.2,
-    )
-    .reverb(room: 0.45, damp: 0.45, mix: 0.18)
+    .lpf(14khz)
+    .eq(peak1_freq: 340hz, peak1_gain: -3.5db, peak1_q: 1.2)
+    .reverb(room: 0.45, damp: 0.42, mix: 0.18)
 
 clap = Drum(
     #clap,
-    spread: 0.78,
+    spread: 0.74,
     tone: 0.54,
     decay: 190ms,
     gain: 0.78,
-    analog_drift: 0.14,
+    analog_drift: 0.12,
 )
     .hpf(240hz)
-    .lpf(12khz)
-    .eq(
-        peak1_freq: 340hz,
-        peak1_gain: -3.5db,
-        peak1_q: 1.2,
-        peak2_freq: 2.8khz,
-        peak2_gain: -1db,
-        peak2_q: 1.2,
-    )
+    .lpf(15khz)
+    .eq(peak1_freq: 340hz, peak1_gain: -3.5db, peak1_q: 1.2)
     .compress(
         thresh: -18db,
-        ratio: 3,
-        attack: 2ms,
+        ratio: 2.6,
+        attack: 3ms,
         release: 55ms,
-        makeup: 1.4db,
+        makeup: 1.2db,
     )
-    .stereo_imager(width: 1.36, haas_ms: 2.4, freq_width: 0.4)
-    .reverb(room: 0.48, damp: 0.44, mix: 0.2)
+    .stereo_imager(width: 1.45, haas_ms: 0, freq_width: 0)
+    .reverb(room: 0.48, damp: 0.4, mix: 0.2)
 
 hat_c = Drum(
     #hat_closed,
-    decay: 38ms,
-    spread: 0.56,
-    gain: 0.46,
-    analog_drift: 0.14,
+    decay: 42ms,
+    spread: 0.58,
+    gain: 0.48,
+    analog_drift: 0.12,
 )
-    .hpf(5.2khz)
-    .lpf(12.8khz)
+    .hpf(5.8khz)
+    .lpf(17khz)
 
 hat_o = Drum(
     #hat_open,
-    decay: 210ms,
-    spread: 0.64,
-    gain: 0.48,
-    analog_drift: 0.14,
+    decay: 220ms,
+    spread: 0.66,
+    gain: 0.52,
+    analog_drift: 0.12,
 )
-    .hpf(4.5khz)
-    .lpf(12.8khz)
+    .hpf(4.8khz)
+    .lpf(17.5khz)
+    .eq(high_freq: 11khz, high: 1.2db)
+
+shaker = Drum(
+    #shaker,
+    decay: 52ms,
+    spread: 0.68,
+    gain: 0.4,
+    analog_drift: 0.12,
+)
+    .hpf(7.2khz)
+    .lpf(17.5khz)
 
 perc = Drum(
     #conga_hi,
     decay: 115ms,
     tone: 0.52,
     gain: 0.56,
-    analog_drift: 0.14,
+    analog_drift: 0.12,
 )
     .hpf(240hz)
-    .lpf(8.5khz)
-    .delay(time: 3/16, feedback: 0.24, mix: 0.16)
+    .lpf(9.5khz)
+    .ping_pong(time: 3/16, feedback: 0.22, mix: 0.16)
 
 crash = Drum(
     #crash,
-    decay: 950ms,
-    spread: 0.7,
-    gain: 0.54,
-    analog_drift: 0.14,
+    decay: 1.05s,
+    spread: 0.72,
+    gain: 0.56,
+    analog_drift: 0.12,
 )
-    .hpf(3.2khz)
-    .lpf(12.8khz)
-    .reverb(room: 0.68, damp: 0.44, mix: 0.34)
+    .hpf(3.5khz)
+    .lpf(17.5khz)
+    .reverb(room: 0.68, damp: 0.36, mix: 0.32)
 
 sub_bass = Sine(
     cutoff: 135hz,
@@ -233,216 +239,232 @@ sub_bass = Sine(
         peak1_q: 1.2,
     )
 
-funk_bass = SubBass(voices: 2, cutoff: 280hz, gain: 0.56)
+funk_bass = SubBass(voices: 2, cutoff: 420hz, gain: 0.64)
     .hpf(95hz)
-    .lpf(3khz)
+    .lpf(3.6khz)
     .eq(
         peak1_freq: 290hz,
         peak1_gain: -3.8db,
         peak1_q: 1.2,
-        peak2_freq: 760hz,
-        peak2_gain: 2.8db,
+        peak2_freq: 780hz,
+        peak2_gain: 3db,
         peak2_q: 0.9,
     )
     .compress(
         thresh: -16db,
-        ratio: 3.2,
-        attack: 4ms,
+        ratio: 2.8,
+        attack: 5ms,
         release: 60ms,
-        makeup: 1.5db,
+        makeup: 1.4db,
     )
 
 funk_keys = PolySynth(
     voices: 10,
     waveform: #pluck,
     waveform_secondary: #pulse,
-    osc_mix: 0.4,
-    timbre: 0.46,
-    unison: 0.3,
+    osc_mix: 0.36,
+    timbre: 0.5,
+    unison: 0.34,
     detune: 0.08,
-    spread: 0.4,
-    cutoff: 3.2khz,
-    res: 0.16,
+    spread: 0.9,
+    cutoff: 4.4khz,
+    res: 0.14,
     filter_env_amount: 14,
     filter_attack: 5ms,
     filter_decay: 190ms,
-    filter_sustain: 0.24,
+    filter_sustain: 0.26,
     filter_release: 130ms,
     attack: 5ms,
     decay: 320ms,
     sustain: 0.3,
     release: 130ms,
-    gain: 0.72,
-    slop: 0.18,
+    gain: 0.74,
+    slop: 0.1,
 )
-    .hpf(230hz)
-    .lpf(9.2khz)
-    .eq(
-        peak1_freq: 340hz,
-        peak1_gain: -4db,
-        peak1_q: 1.2,
-        peak2_freq: 2.8khz,
-        peak2_gain: -1db,
-        peak2_q: 1.2,
-    )
-    .phaser(
-        0.3hz,
-        depth: 0.24,
-        feedback: 0.18,
-        stages: 4,
-        mix: 0.2,
-    )
-    .stereo_imager(width: 1.42, haas_ms: 0, freq_width: 0.38)
-    .reverb(room: 0.44, damp: 0.44, mix: 0.18)
-
-disco_pad = PolySynth(
-    voices: 12,
-    waveform: #strings,
-    waveform_secondary: #pad,
-    osc_mix: 0.4,
-    unison: 0.62,
-    detune: 0.16,
-    spread: 0.52,
-    cutoff: 5.2khz,
-    res: 0.16,
-    filter_type: #ladder24,
-    attack: 120ms,
-    decay: 1.2s,
-    sustain: 0.88,
-    release: 700ms,
-    gain: 0.86,
-    slop: 0.18,
-)
-    .hpf(220hz)
-    .lpf(10.5khz)
+    .hpf(240hz)
+    .lpf(13.5khz)
     .eq(
         peak1_freq: 340hz,
         peak1_gain: -4.2db,
         peak1_q: 1.2,
-        peak2_freq: 2.8khz,
-        peak2_gain: -1db,
+        peak2_freq: 3.2khz,
+        peak2_gain: -1.4db,
         peak2_q: 1.2,
-        high_freq: 7.5khz,
-        high: 1.6db,
     )
     .phaser(
-        0.24hz,
-        depth: 0.28,
-        feedback: 0.2,
+        0.28hz,
+        depth: 0.22,
+        feedback: 0.16,
         stages: 4,
-        mix: 0.24,
+        mix: 0.18,
     )
-    .chorus(rate: 0.38hz, depth: 0.3, mix: 0.3)
-    .stereo_imager(width: 1.46, haas_ms: 0, freq_width: 0.38)
-    .reverb(room: 0.64, damp: 0.4, mix: 0.26)
+    .stereo_imager(width: 1.75, haas_ms: 0.9, freq_width: 0)
+    .reverb(room: 0.44, damp: 0.38, mix: 0.18)
+
+disco_pad = PolySynth(
+    voices: 12,
+    waveform: #strings,
+    waveform_secondary: #saw,
+    osc_mix: 0.32,
+    unison: 0.58,
+    detune: 0.14,
+    spread: 0.92,
+    cutoff: 6.8khz,
+    res: 0.12,
+    filter_type: #svf_lp,
+    attack: 110ms,
+    decay: 1.2s,
+    sustain: 0.86,
+    release: 680ms,
+    gain: 0.72,
+    slop: 0.1,
+)
+    .hpf(250hz)
+    .lpf(16khz)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -4.8db,
+        peak1_q: 1.2,
+        peak2_freq: 2.9khz,
+        peak2_gain: -1.4db,
+        peak2_q: 1.2,
+        high_freq: 9khz,
+        high: 2.6db,
+    )
+    .phaser(
+        0.22hz,
+        depth: 0.24,
+        feedback: 0.16,
+        stages: 4,
+        mix: 0.2,
+    )
+    .chorus(rate: 0.36hz, depth: 0.34, mix: 0.38)
+    .stereo_imager(width: 1.75, haas_ms: 0.9, freq_width: 0)
+    .reverb(room: 0.64, damp: 0.34, mix: 0.26)
 
 talkbox_lead = PolySynth(
     voices: 8,
     waveform: #saw,
-    waveform_secondary: #pulse,
-    osc_mix: 0.42,
-    unison: 0.38,
-    detune: 0.1,
-    spread: 0.32,
-    cutoff: 4.4khz,
-    res: 0.2,
+    waveform_secondary: #strings,
+    osc_mix: 0.36,
+    unison: 0.42,
+    detune: 0.09,
+    spread: 0.88,
+    cutoff: 6.4khz,
+    res: 0.18,
+    filter_type: #svf_lp,
     filter_env_amount: 12,
-    filter_attack: 8ms,
-    filter_decay: 260ms,
-    filter_sustain: 0.52,
+    filter_attack: 6ms,
+    filter_decay: 250ms,
+    filter_sustain: 0.54,
     filter_release: 180ms,
-    attack: 8ms,
-    decay: 340ms,
-    sustain: 0.74,
-    release: 180ms,
-    glide: 34ms,
+    attack: 7ms,
+    decay: 320ms,
+    sustain: 0.76,
+    release: 175ms,
+    glide: 28ms,
     vibrato_rate: 5.2,
-    vibrato_depth: 0.08,
-    vibrato_delay: 180ms,
-    gain: 0.78,
-    slop: 0.18,
+    vibrato_depth: 0.05,
+    vibrato_delay: 190ms,
+    gain: 0.92,
+    slop: 0.08,
 )
-    .hpf(250hz)
-    .formant(vowel: #a, res: 0.34)
-    .lpf(9.2khz)
+    .hpf(260hz)
+    .formant(vowel: #a, res: 0.28)
+    .lpf(14.5khz)
     .eq(
         peak1_freq: 350hz,
-        peak1_gain: -3.8db,
+        peak1_gain: -3.6db,
         peak1_q: 1.2,
-        peak2_freq: 2.8khz,
-        peak2_gain: -1db,
-        peak2_q: 1.2,
+        peak2_freq: 3.4khz,
+        peak2_gain: -2.4db,
+        peak2_q: 1.3,
+        high_freq: 10khz,
+        high: 1db,
     )
-    .chorus(rate: 0.55hz, depth: 0.24, mix: 0.26)
-    .stereo_imager(width: 1.32, haas_ms: 0, freq_width: 0.36)
-    .delay(time: 3/16, feedback: 0.26, mix: 0.18)
-    .reverb(room: 0.5, damp: 0.42, mix: 0.18)
+    .chorus(rate: 0.52hz, depth: 0.32, mix: 0.36)
+    .stereo_imager(width: 1.75, haas_ms: 0.9, freq_width: 0)
+    .ping_pong(time: 3/16, feedback: 0.3, mix: 0.34)
+    .reverb(
+        room: 0.48,
+        damp: 0.38,
+        pre_delay: 22ms,
+        mix: 0.18,
+    )
 
 analog_lead = PolySynth(
     voices: 8,
     waveform: #saw,
     waveform_secondary: #triangle,
-    osc_mix: 0.36,
-    unison: 0.52,
-    detune: 0.14,
-    spread: 0.38,
-    cutoff: 4.8khz,
-    res: 0.18,
-    filter_type: #ladder24,
-    filter_env_amount: 12,
-    filter_attack: 10ms,
-    filter_decay: 320ms,
-    filter_sustain: 0.56,
-    filter_release: 220ms,
-    attack: 10ms,
-    decay: 360ms,
+    osc_mix: 0.34,
+    unison: 0.46,
+    detune: 0.11,
+    spread: 0.88,
+    cutoff: 7.2khz,
+    res: 0.15,
+    filter_type: #svf_lp,
+    filter_env_amount: 11,
+    filter_attack: 8ms,
+    filter_decay: 300ms,
+    filter_sustain: 0.58,
+    filter_release: 210ms,
+    attack: 9ms,
+    decay: 340ms,
     sustain: 0.78,
-    release: 220ms,
-    glide: 28ms,
+    release: 210ms,
+    glide: 24ms,
     vibrato_rate: 5.2,
-    vibrato_depth: 0.09,
-    vibrato_delay: 220ms,
-    gain: 0.76,
-    slop: 0.18,
+    vibrato_depth: 0.05,
+    vibrato_delay: 210ms,
+    gain: 0.88,
+    slop: 0.08,
 )
-    .hpf(260hz)
-    .lpf(9.5khz)
+    .hpf(280hz)
+    .lpf(15khz)
     .eq(
         peak1_freq: 350hz,
-        peak1_gain: -3.8db,
+        peak1_gain: -3.6db,
         peak1_q: 1.2,
-        peak2_freq: 2.75khz,
-        peak2_gain: -1db,
+        peak2_freq: 3.2khz,
+        peak2_gain: -1.5db,
         peak2_q: 1.2,
+        high_freq: 9.5khz,
+        high: 2db,
     )
-    .chorus(rate: 0.48hz, depth: 0.26, mix: 0.26)
-    .stereo_imager(width: 1.36, haas_ms: 0, freq_width: 0.38)
-    .ping_pong(time: 3/16, feedback: 0.28, mix: 0.22)
-    .reverb(room: 0.56, damp: 0.42, mix: 0.2)
+    .chorus(rate: 0.46hz, depth: 0.2, mix: 0.22)
+    .stereo_imager(width: 1.52, haas_ms: 0, freq_width: 0)
+    .ping_pong(time: 3/16, feedback: 0.26, mix: 0.22)
+    .reverb(
+        room: 0.54,
+        damp: 0.38,
+        pre_delay: 20ms,
+        mix: 0.2,
+    )
 
 arp_synth = PolySynth(
     voices: 8,
     waveform: #pluck,
     waveform_secondary: #triangle,
-    osc_mix: 0.34,
+    osc_mix: 0.28,
+    timbre: 0.56,
     unison: 0.34,
-    detune: 0.1,
-    spread: 0.42,
-    cutoff: 5.6khz,
-    res: 0.12,
-    attack: 6ms,
-    decay: 220ms,
+    detune: 0.08,
+    spread: 0.52,
+    cutoff: 9.2khz,
+    res: 0.1,
+    attack: 5ms,
+    decay: 230ms,
     sustain: 0.24,
     release: 150ms,
-    gain: 0.62,
-    slop: 0.18,
+    gain: 0.82,
+    slop: 0.08,
 )
     .hpf(420hz)
-    .lpf(10.5khz)
-    .eq(peak1_freq: 2.75khz, peak1_gain: -1db, peak1_q: 1.2)
-    .stereo_imager(width: 1.44, haas_ms: 0, freq_width: 0.42)
-    .ping_pong(time: 3/16, feedback: 0.28, mix: 0.22)
-    .reverb(room: 0.56, damp: 0.4, mix: 0.22)
+    .lpf(16khz)
+    .eq(high_freq: 9.5khz, high: 2.4db)
+    .stereo_imager(width: 1.6, haas_ms: 0, freq_width: 0)
+    .ping_pong(time: 3/16, feedback: 0.28, mix: 0.24)
+    .reverb(room: 0.56, damp: 0.36, mix: 0.22)
 
 master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
 
@@ -450,57 +472,59 @@ kick.duck(
     sub_bass,
     funk_bass,
     disco_pad,
-    amount: 0.68,
-    release: 95ms,
+    amount: 0.54,
+    release: 92ms,
 )
 kick.duck(
     funk_keys,
-    talkbox_lead,
-    analog_lead,
     arp_synth,
-    amount: 0.26,
-    release: 68ms,
+    amount: 0.18,
+    release: 65ms,
 )
 
 mix {
-    kick          -2db
-    snare         -4.5db
-    snare_roll    -4.8db
-    clap          -2.8db
-    hat_c         -6db    pan: -0.26
-    hat_o         -5.4db  pan: 0.28
-    perc          -5.6db  pan: -0.34
-    crash         -5db    pan: 0.18
-    sub_bass      -2.4db
-    funk_bass     -1.8db
-    funk_keys     -3.2db  pan: -0.22
-    disco_pad     -1.8db
-    talkbox_lead  -2.2db
-    analog_lead   -2.2db
-    arp_synth     -4.6db  pan: 0.24
-    master        -1db
+    kick          -1.8db
+    snare         -4db
+    snare_roll    -4.4db
+    clap          -2.4db
+    hat_c         -4.6db  pan: -0.72
+    hat_o         -3.8db  pan: 0.74
+    shaker        -6.4db  pan: -0.76
+    perc          -4.2db  pan: 0.68
+    crash         -3.8db  pan: 0.52
+    sub_bass      -2.2db
+    funk_bass     -1.4db
+    funk_keys     -1.4db  pan: -0.72
+    disco_pad     -2.8db
+    talkbox_lead  1.4db   pan: -0.38
+    analog_lead   0.8db   pan: 0.52
+    arp_synth     -0.6db  pan: 0.74
+    master        2.8db
 }
 
 #genesis 8bars {
-    funk_bass (disco_bass * 2).vel(0.52)
-    funk_bass.cutoff 600hz -> 1.6khz over 8bars #exp
+    funk_bass (disco_bass * 2).vel(0.58)
+    funk_bass.cutoff 750hz -> 2.2khz over 8bars #exp
+    disco_pad (disco_chords * 2).vel(0.46)
+    disco_pad.cutoff 1.4khz -> 3.6khz over 8bars #exp
     at(4bars, dur: 4bars) {
-        hat_c (hat_sixteen).vel(0.48)
-        funk_keys (funk_stabs).vel(0.55)
+        hat_c (hat_sixteen).vel(0.54)
+        funk_keys (funk_stabs).vel(0.64)
+        arp_synth (disco_arp).vel(0.62)
     }
 }
 
 #talkbox_entrance 8bars {
-    kick (kick_four).vel(0.66)
-    clap (clap_two).vel(0.66)
-    hat_c (hat_sixteen).vel(0.64)
-    hat_o (hat_off).vel(0.64)
-    sub_bass (disco_sub * 2).vel(0.64)
-    funk_bass (disco_bass * 2).vel(0.68)
-    funk_keys (funk_stabs * 2).vel(0.68)
+    kick (kick_four).vel(0.72)
+    clap (clap_two).vel(0.72)
+    hat_c (hat_sixteen).vel(0.7)
+    hat_o (hat_off).vel(0.7)
+    sub_bass (disco_sub * 2).vel(0.7)
+    funk_bass (disco_bass * 2).vel(0.74)
+    funk_keys (funk_stabs * 2).vel(0.72)
     disco_pad (disco_chords * 2).vel(0.62)
-    talkbox_lead (carousel_hook * 2).vel(0.72)
-    talkbox_lead.cutoff 1.8khz -> 4khz over 8bars
+    talkbox_lead (carousel_hook_a).vel(0.84)
+    talkbox_lead.cutoff 2.6khz -> 6.4khz over 8bars #exp
 }
 
 #main_drop_a 16bars {
@@ -509,53 +533,57 @@ mix {
     clap clap_two
     hat_c hat_sixteen
     hat_o hat_off
+    shaker shaker_air
     perc perc_groove
     crash crash_hit
     sub_bass disco_sub
     funk_bass disco_bass
     funk_keys funk_stabs
     disco_pad disco_chords
-    disco_pad.cutoff 2.2khz -> 6khz over 8bars -> 2.8khz over 4bars -> 6.4khz over 4bars
-    talkbox_lead carousel_hook
+    disco_pad.cutoff 3.4khz -> 7.6khz over 8bars -> 4khz over 4bars -> 8.2khz over 4bars
+    talkbox_lead [carousel_hook_a carousel_hook_b]
     arp_synth disco_arp
     at(8bars, dur: 8bars) {
-        analog_lead ladder_solo_a
+        analog_lead (ladder_answer * 2)
     }
 }
 
 #breakdown 8bars {
     harmony   [Am9:1bar  Bm7:1bar  Cmaj9:1bar  D9:1bar] * 2
-    disco_pad [Am9@0.8:1bar  Bm7@0.78:1bar  Cmaj9@0.8:1bar  D9@0.82:1bar] * 2
-    disco_pad.cutoff 4.4khz -> 1.6khz over 4bars -> 5.6khz over 4bars #exp
+    disco_pad [Am9@0.8:1bar  Bm7@0.78:1bar  Cmaj9@0.82:1bar  D9@0.86:1bar] * 2
+    disco_pad.cutoff 5.2khz -> 2.2khz over 4bars -> 7.8khz over 4bars #exp
+    funk_keys (funk_stabs * 2).vel(0.64)
     arp_synth.arp(
         harmony,
         1/16,
         mode: #updown,
         octaves: 2,
-        gate: 0.58,
+        gate: 0.62,
     )
     at(4bars, dur: 4bars) {
-        kick (kick_build).vel(0.78)
-        snare_roll (roll_build).vel(0.8)
+        kick (kick_build).vel(0.82)
+        snare_roll (roll_build).vel(0.84)
+        shaker (shaker_air).vel(0.76)
     }
 }
 
 #climax_drop 16bars < #main_drop_a {
-    disco_pad.cutoff 2.8khz -> 6.8khz over 8bars -> 3.4khz over 4bars -> 7.2khz over 4bars
-    analog_lead ladder_solo_b
+    disco_pad.cutoff 4.2khz -> 8.4khz over 8bars -> 4.8khz over 4bars -> 9khz over 4bars
+    talkbox_lead [carousel_hook_b carousel_hook_a]
+    analog_lead (ladder_descant * 2)
     at(8bars, dur: 8bars) {
-        analog_lead ladder_solo_a
+        analog_lead (ladder_answer * 2)
     }
 }
 
 #outro 8bars {
-    kick (kick_four).vel(0.72)
-    hat_c (hat_sixteen).vel(0.62)
-    hat_o (hat_off).vel(0.62)
-    sub_bass (disco_sub * 2).vel(0.7)
-    funk_bass (disco_bass * 2).vel(0.72)
+    kick (kick_four).vel(0.74)
+    hat_c (hat_sixteen).vel(0.66)
+    hat_o (hat_off).vel(0.64)
+    sub_bass (disco_sub * 2).vel(0.72)
+    funk_bass (disco_bass * 2).vel(0.74)
     funk_keys (funk_stabs * 2).vel(0.68)
-    talkbox_lead (carousel_hook * 2).vel(0.7)
-    funk_bass.cutoff 1.9khz -> 750hz over 8bars
-    talkbox_lead.cutoff 3.8khz -> 1.2khz over 8bars
+    talkbox_lead (carousel_hook_a).vel(0.78)
+    funk_bass.cutoff 2.2khz -> 850hz over 8bars
+    talkbox_lead.cutoff 5.6khz -> 1.8khz over 8bars
 }

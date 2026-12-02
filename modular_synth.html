@@ -251,10 +251,65 @@
         }
 
         const BUILD_VERSION = "20261130_r44";
-        const jsUrl = `./out/tonarack.js?v=${BUILD_VERSION}`;
-        const wasmUrl = `./out/tonarack_bg.wasm?v=${BUILD_VERSION}`;
+        const COI_RELOAD_GUARD_KEY = "tona_coi_reloaded_v1";
+        const jsUrl = new URL(`out/tonarack.js?v=${BUILD_VERSION}`, document.baseURI).href;
+        const wasmUrl = new URL(`out/tonarack_bg.wasm?v=${BUILD_VERSION}`, document.baseURI).href;
 
-        import(jsUrl).then(async module => {
+        async function ensureCrossOriginIsolatedForSharedWasm() {
+            if (window.crossOriginIsolated) {
+                try {
+                    window.sessionStorage?.removeItem(COI_RELOAD_GUARD_KEY);
+                } catch (err) {
+                    console.debug("COI session guard cleanup skipped:", err);
+                }
+                return true;
+            }
+            if (window.top && window.top !== window) {
+                return true;
+            }
+            if (!window.isSecureContext || !("serviceWorker" in navigator) || !navigator.serviceWorker) {
+                return true;
+            }
+            try {
+                if (window.sessionStorage?.getItem(COI_RELOAD_GUARD_KEY) === "1") {
+                    return true;
+                }
+            } catch (err) {
+                console.debug("COI session guard read skipped:", err);
+            }
+
+            setStatus("Enabling cross-origin audio isolation...");
+            let reloaded = false;
+            const triggerReload = () => {
+                if (reloaded) return;
+                reloaded = true;
+                try {
+                    window.sessionStorage?.setItem(COI_RELOAD_GUARD_KEY, "1");
+                } catch (err) {
+                    console.debug("COI session guard write skipped:", err);
+                }
+                window.location.reload();
+            };
+
+            navigator.serviceWorker.addEventListener("controllerchange", triggerReload, { once: true });
+            try {
+                const swUrl = new URL("sw.js?coi=1", document.baseURI).href;
+                await navigator.serviceWorker.register(swUrl);
+                if (navigator.serviceWorker.controller) {
+                    triggerReload();
+                    return false;
+                }
+                await new Promise((resolve) => setTimeout(resolve, 1500));
+                return !reloaded;
+            } catch (err) {
+                console.warn("[TonaRack] COI ServiceWorker bootstrap skipped:", err);
+                return true;
+            }
+        }
+
+        ensureCrossOriginIsolatedForSharedWasm().then(shouldBoot => {
+            if (!shouldBoot) return;
+            return import(jsUrl).then(async module => {
             try {
                 setStatus("Loading WebAssembly binary...");
                 await module.default({ module_or_path: wasmUrl });
@@ -305,6 +360,7 @@
                 console.error("❌ Fatal Error loading TonaRack:", e);
                 setStatus(`Failed to start: ${msg}`);
             }
+            });
         }).catch(e => {
             console.error("❌ Fatal Error importing TonaRack JS:", e);
             setStatus(`Failed to import script: ${e.message || e}`);

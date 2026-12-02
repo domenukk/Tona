@@ -2,7 +2,7 @@
 
 All notable changes to this repository are documented in this file.
 
-## [0.1.0] - 2026-11-30
+## [0.1.0] - 2026-12-02
 
 Initial `0.1.0` workspace release (`MIT OR Apache-2.0`).
 
@@ -10,9 +10,9 @@ Initial `0.1.0` workspace release (`MIT OR Apache-2.0`).
 
 - Modular audio, MIDI, and control-rate DSP node graph (`EmbeddedModularGraph`, `OfflineRenderContext`, `AudioThreadPool`) with off-thread topology compilation (`BackgroundPlanBuilder`), deadline-bounded parallel DAG execution, feedback loop delay buffers, automatic plugin delay compensation (PDC), and bypassed pure-FX fast paths.
 - Pre-allocated buffer pools, per-node scratch buffers, wait-free `TripleBuffer` telemetry, real-time callback overbudget tracking (`ProcessWatchdog`), and cached parameter/automation dispatch (`CachedAutomationDispatch`) for zero steady-state heap allocations on the audio callback.
-- Real-time hardware, MIDI, transport, and disk streaming subsystems: unified `HwDriver` abstraction (CPAL, optional direct ALSA and JACK) with full-duplex `RealtimeAudioDriver` and MTDM loopback latency calibration; MPE v1.1 per-note expression, `MidiClockSync`, and soft-takeover `MidiLearnState`; piecewise `TempoMap`, Read/Touch/Latch/Write `AutomationRecorder`, and bar-quantized `SceneSwitch`; plus seekable `SharedDiskStreamPool` and single-pass multi-stem offline bounce.
+- Real-time hardware, MIDI, transport, and disk streaming subsystems: unified `HwDriver` abstraction (CPAL, optional direct ALSA and JACK) with full-duplex `RealtimeAudioDriver` and MTDM loopback latency calibration; MPE v1.1 per-note expression, `MidiClockSync`, and soft-takeover `MidiLearnState`; piecewise `TempoMap`, Read/Touch/Latch/Write `AutomationRecorder`, and bar-quantized `SceneSwitch`; plus single-open `REX2`/`WAVE`/`RSLI` slice marker parsing, seekable `SharedDiskStreamPool`, constant-memory streaming FLAC/Ogg writers, and single-pass multi-stem offline bounce.
 - Target support across `std` desktop/mobile (CPAL, optional ALSA and JACK), `no_std` + `alloc` (`thumbv7em-none-eabihf`, `thumbv8m.main-none-eabihf`), SIMD (`wide`), Cranelift JIT chains (`jit`), and WebAssembly (`wasm32-unknown-unknown`).
-- 158 built-in DSP modules including polyphonic, FM, wavetable, granular, vocal, and modal synthesizers, multi-zone samplers with WSOLA/STFT time-warp, ZDF/Ladder/Sallen-Key/Diode filters with HIIR oversampling, FDN and spring reverbs, magnetic tape modeling, delays, dynamics, modulation matrices, ITU-R BS.1770-4 loudness and 4x true-peak processors, and external signal sinks (`VideoOut`, `OscOut`, `DmxOut`, `ShmOut`, `NetDsp`).
+- 158 built-in DSP modules including polyphonic, FM, wavetable, granular, vocal, and modal synthesizers, opt-in cross-platform `flm-audio` (`0.2.0`) `PocketTTS` & `AudioSpeechDecoder` RVQ neural speech/singing synthesis (`flm`, `flm-gpu-wgpu`, `flm-gpu-vulkan`), multi-zone samplers with WSOLA/STFT time-warp, ZDF/Ladder/Sallen-Key/Diode filters with HIIR oversampling, FDN and spring reverbs, magnetic tape modeling, delays, dynamics, modulation matrices, ITU-R BS.1770-4 loudness and 4x true-peak processors, and external signal sinks (`VideoOut`, `OscOut`, `DmxOut`, `ShmOut`, `NetDsp`).
 - Permissive VST3 COM plugin hosting (`tonband --features vst3` and `tonband-plugin-host`) built on crates.io `vst3 = "0.3"` (`MIT OR Apache-2.0`, zero git or GPL dependencies) with crash-isolated out-of-process plugin discovery (`scan_plugin_out_of_process`), plus self-contained module reference docs (`crates/tonband/docs/modules/*.md`).
 - `#[audio_node]` and `#[derive(ParamEnum)]` procedural macros (`tonband-macros`) emitting `::tonband` traits, port tables, typed parameter enums, and SIMD helpers.
 
@@ -20,10 +20,10 @@ Initial `0.1.0` workspace release (`MIT OR Apache-2.0`).
 
 - `Tona` (`.tona`) lexer, parser, evaluator, embedded `stdlib/` instrument/drum/FX library, and structured compiler diagnostics (`tonalang::compile`), packaged with self-contained font (`assets/fonts/`) and shader (`shaders/`) assets.
 - Canonical source formatter (`tona-fmt`, `format_script`, `tona_fmt_fix`), context-aware completion engine, and byte-exact surgical AST workspace lens (`tonalang::lens`).
-- Real-time and offline `AudioRuntime` with bar-quantized hot-reload, smooth section morphing, live performance `macro` control, click-free warm seek, sidechain ducking, and 60 FPS scope/spectrum/loudness telemetry.
+- Real-time and offline `AudioRuntime` with bar-quantized hot-reload, smooth section morphing, live performance `macro` control, click-free warm seek, sidechain ducking, zero-touch custom module registration (`register_custom_module`), inline external `.vst3`/`.clap`/`.au` FX chains, and 60 FPS scope/spectrum/loudness telemetry.
 - `tona-render` CLI supporting pure-Rust 24-bit/16-bit/32-bit-float `.wav`, 24-bit/16-bit lossless `.flac`, and `.ogg` output by default (plus opt-in `.mp3` via `--features mp3`), two-pass `--target-lufs` loudness normalization, single-pass `--stems` / `--solo` / `--export-instruments` / `--export-melody` exports, constant-memory streaming beat-window chapter rendering and `--video` GPU export, `--analyze` / `--analyze-json` (including 4-device playback translation) / `--listen` diagnostics, and `--compare-reference` (`--auto-align` / `--reference-offset` / `--compare-json`) bar-aligned stem/chroma/octave-MAE diffing; accompanied by `tona-measure` (`--analyze-audio`, `--reference`, `--tokens`) and opt-in `tona_test` (`--features dev-tools`).
-- Opt-in `tona-server` (`--features server`, built on upstream `axum`, `hyper`, and `tokio`) single-port HTTP + WebSocket `#<hash>` collaborative studio server defaulting to `127.0.0.1`, enforcing `--auth-token` on non-loopback binds, Origin/CORS allowlists, role-based track locks, Span-OT rebasing, and AI Co-Producer tool dispatch.
-- `tona-video` 4-stage `wgsl-tmpl` / `gpu-compute` (Vulkan and WebGPU) audio-reactive shader renderer with 18 built-in scenes, custom user Tona shaders, constant-RAM RAII `.mp4` audio spooling (`Mp4AudioSpool`), and `.mp4` / `.y4m` / `.gif` / `.png` export.
+- Opt-in `tona-server` (`--features server`, built on upstream `axum`, `hyper`, and `tokio`, with optional in-process `flm-agy-bridge` `0.2.0` agent runtime via `--features flm-agent`) single-port HTTP + WebSocket `#<hash>` collaborative studio server defaulting to `127.0.0.1`, enforcing `--auth-token` on non-loopback binds, Origin/CORS allowlists, role-based track locks, Span-OT rebasing, and AI Co-Producer tool dispatch.
+- `tona-video` 4-stage `wgsl-tmpl` / `gpu-compute` (`0.2.0`, Vulkan and WebGPU) audio-reactive shader renderer with 18 built-in scenes, custom user Tona shaders, constant-RAM RAII `.mp4` audio spooling (`Mp4AudioSpool`) with pure-Rust `oxideav-aac` fallback, and `.mp4` / `.y4m` / `.gif` / `.png` export.
 
 ### Web & Node.js SDK (`tonband-wasm`, `tonband` on npm)
 
