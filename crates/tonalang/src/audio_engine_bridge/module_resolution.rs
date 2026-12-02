@@ -486,6 +486,28 @@ pub fn create_plugin_audio_module(
     canonical_name: &str,
     plugin_path: Option<&str>,
 ) -> Box<dyn GraphNode> {
+    create_plugin_audio_module_with_patch(canonical_name, plugin_path, None)
+}
+
+/// Instantiates an `audio_engine` `GraphNode`, executing an in-process [`super::TonaRackSubgraphNode`]
+/// when `patch_json` is supplied (on both Web and native/offline renderers) or when hosting
+/// `TonaRack` on `wasm32`.
+#[must_use]
+pub fn create_plugin_audio_module_with_patch(
+    canonical_name: &str,
+    plugin_path: Option<&str>,
+    patch_json: Option<&str>,
+) -> Box<dyn GraphNode> {
+    let clean_patch = patch_json.map(str::trim).filter(|s| !s.is_empty());
+    let is_tonarack_ref =
+        plugin_path.is_some_and(tona_studio_protocol::params::is_tonarack_plugin_reference);
+    if is_plugin_or_synth_alias(canonical_name)
+        && (clean_patch.is_some() || (cfg!(target_arch = "wasm32") && is_tonarack_ref))
+    {
+        return Box::new(super::tonarack_subgraph::TonaRackSubgraphNode::new(
+            clean_patch,
+        ));
+    }
     if is_server_plugin_sandbox_active() && is_sandboxed_external_plugin_module(canonical_name) {
         return create_sandboxed_plugin_fallback(canonical_name);
     }

@@ -11,6 +11,7 @@ The Sampler module is a heavyweight audio node designed for advanced loop and in
 - **Per-Voice Processing**: Each voice has its own amplitude envelope and multi-mode filter.
 
 ## Inputs
+
 - **`midi`**: MIDI Input
 - **`pitch`**: VPO Pitch Offset
 - **`cutoff`**: Filter Cutoff (0.0 - 1.0)
@@ -21,6 +22,7 @@ The Sampler module is a heavyweight audio node designed for advanced loop and in
 - **`pan`**: Stereo Pan
 
 ## Outputs
+
 - **`out`**: Audio Output
 
 ## Parameters

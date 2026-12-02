@@ -19,9 +19,10 @@ Currently, the DiskWriter has no automatable parameters.
   - `out`: Pass-through audio output.
 
 ## Inputs
+
 - **`in`**: Audio input to record.
 - **`record`**: Gate to record (1.0 = recording).
 
 ## Outputs
-- **`out`**: Pass-through audio output.
 
+- **`out`**: Pass-through audio output.

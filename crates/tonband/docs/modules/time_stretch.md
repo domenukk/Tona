@@ -3,6 +3,7 @@
 Phase-vocoder and granular time-stretching and pitch-shifting processor (`TimeStretch`).
 
 ## Inputs
+
 - **`in`**: Input Audio Stream
 - **`time_ratio`**: Time ratio / speed multiplier (1.0 = normal speed, 2.0 = half speed)
 - **`pitch`**: Pitch shift in semitones (-24 to +24)
@@ -12,6 +13,7 @@ Phase-vocoder and granular time-stretching and pitch-shifting processor (`TimeSt
 - **`transient_sensitivity`**: Transient locking sensitivity
 
 ## Outputs
+
 - **`out`**: Stretched Output
 
 ## Parameters

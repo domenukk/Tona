@@ -24,6 +24,7 @@ The `Euclidean` sequencer module generates rhythmic patterns based on the Euclid
 - Depending on the input clock format (BPM vs edge triggers), it calculates evenly spaced hits within the specified sequence bounds. Hit indices are resolved via the `generate_euclidean` function.
 
 ## Inputs
+
 - **`clock`**: Clock input to drive the sequencer
 - **`steps`**: Number of Steps (1-32)
 - **`hits`**: Number of Hits (0-Steps)
@@ -31,5 +32,5 @@ The `Euclidean` sequencer module generates rhythmic patterns based on the Euclid
 - **`probability`**: Probability of hit triggering (0.0 - 1.0)
 
 ## Outputs
-- **`trigger`**: Outputs 1.0 on hits, 0.0 otherwise
 
+- **`trigger`**: Outputs 1.0 on hits, 0.0 otherwise

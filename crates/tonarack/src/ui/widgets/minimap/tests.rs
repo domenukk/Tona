@@ -247,3 +247,163 @@ fn test_minimap_hidpi_content_bounds_and_click_coordinates() {
     assert!((size - Vec2::new(204.0, 128.0)).length() < 1e-3);
     assert!((rel - Vec2::new(102.0, 64.0)).length() < 1e-3);
 }
+
+#[test]
+fn test_minimap_full_coverage_suppresses_nested_double_box_border() {
+    let mut app = App::new();
+    let vp_ent = app
+        .world_mut()
+        .spawn((
+            Node {
+                border: UiRect::all(Val::Px(1.0)),
+                ..default()
+            },
+            BackgroundColor(VIEWPORT_RECT_BG),
+            BorderColor::from(VIEWPORT_RECT_BORDER),
+            MinimapViewportRect,
+        ))
+        .id();
+
+    let minimap_size = Vec2::new(DEFAULT_MINIMAP_WIDTH, DEFAULT_MINIMAP_HEIGHT);
+    let bounds = Rect::new(0.0, 0.0, 1000.0, 600.0);
+    let transform = MinimapTransform::new(bounds, minimap_size, MINIMAP_MARGIN_PX);
+    let palette = crate::ui::theme::ThemePalette::LIGHT;
+
+    {
+        let mut sys = bevy::ecs::system::SystemState::<ViewportRectQuery>::new(app.world_mut());
+        let mut q = sys.get_mut(app.world_mut()).expect("SystemState valid");
+        sync_viewport_rect(
+            &mut q,
+            Some(bounds),
+            bounds,
+            &transform,
+            minimap_size,
+            1.0,
+            &palette,
+        );
+    }
+    let full_node = app.world().get::<Node>(vp_ent).expect("vp node");
+    let full_border = app.world().get::<BorderColor>(vp_ent).expect("vp border");
+    assert_eq!(full_node.border, UiRect::ZERO);
+    assert_eq!(*full_border, BorderColor::from(Color::NONE));
+
+    // Zoomed-in viewport (< 92% coverage) restores crisp 1 px focus rectangle.
+    let zoomed = Rect::new(200.0, 150.0, 500.0, 350.0);
+    {
+        let mut sys = bevy::ecs::system::SystemState::<ViewportRectQuery>::new(app.world_mut());
+        let mut q = sys.get_mut(app.world_mut()).expect("SystemState valid");
+        sync_viewport_rect(
+            &mut q,
+            Some(zoomed),
+            bounds,
+            &transform,
+            minimap_size,
+            1.0,
+            &palette,
+        );
+    }
+    let zoomed_node = app.world().get::<Node>(vp_ent).expect("vp node");
+    let zoomed_border = app.world().get::<BorderColor>(vp_ent).expect("vp border");
+    assert_eq!(zoomed_node.border, UiRect::all(Val::Px(1.0)));
+    assert_eq!(*zoomed_border, BorderColor::from(palette.minimap_vp_border));
+}
+
+#[test]
+fn test_minimap_renders_hinted_signal_lanes_and_despawns_orphans() {
+    use crate::audio::graph::{NodeId, Wire};
+
+    let mut app = App::new();
+    let minimap_ent = app.world_mut().spawn((Node::default(), Minimap)).id();
+    let src_id = NodeId::new();
+    let dst_id = NodeId::new();
+    let entries = vec![
+        MinimapNodeEntry {
+            entity: Entity::from_bits(1),
+            node_id: Some(src_id.0),
+            rect: Rect::new(0.0, 100.0, 200.0, 220.0),
+            icon_svg_path: None,
+            accent_color: None,
+        },
+        MinimapNodeEntry {
+            entity: Entity::from_bits(2),
+            node_id: Some(dst_id.0),
+            rect: Rect::new(500.0, 260.0, 700.0, 380.0),
+            icon_svg_path: None,
+            accent_color: None,
+        },
+    ];
+    let wires = vec![
+        Wire {
+            source_node: src_id,
+            source_pin: String::from("out"),
+            target_node: dst_id,
+            target_pin: String::from("in"),
+        },
+        Wire {
+            source_node: src_id,
+            source_pin: String::from("midi_out_0"),
+            target_node: dst_id,
+            target_pin: String::from("midi"),
+        },
+    ];
+    let transform = MinimapTransform::new(
+        Rect::new(0.0, 0.0, 800.0, 500.0),
+        Vec2::new(DEFAULT_MINIMAP_WIDTH, DEFAULT_MINIMAP_HEIGHT),
+        MINIMAP_MARGIN_PX,
+    );
+    let mut wire_scratch = MinimapWireScratch::default();
+    {
+        let mut sys =
+            bevy::ecs::system::SystemState::<(Commands, WireSegmentQuery)>::new(app.world_mut());
+        let (mut commands, mut wire_q) = sys.get_mut(app.world_mut()).expect("SystemState valid");
+        sync_minimap_wires(
+            &mut commands,
+            minimap_ent,
+            &mut wire_q,
+            &entries,
+            &wires,
+            &mut wire_scratch,
+            WireSyncStyle {
+                transform: &transform,
+                hud_inv: 1.0,
+                is_dark: true,
+            },
+        );
+        sys.apply(app.world_mut());
+    }
+    let spawned: Vec<(&Node, &UiTransform, &BackgroundColor)> = app
+        .world_mut()
+        .query_filtered::<(&Node, &UiTransform, &BackgroundColor), With<MinimapWireSegment>>()
+        .iter(app.world())
+        .collect();
+    assert_eq!(spawned.len(), 2);
+    assert!(spawned[0].1.rotation.as_radians().abs() > 0.05);
+    assert_ne!(spawned[0].2.0, spawned[1].2.0);
+
+    // Removing all wires despawns surplus segments cleanly.
+    {
+        let mut sys =
+            bevy::ecs::system::SystemState::<(Commands, WireSegmentQuery)>::new(app.world_mut());
+        let (mut commands, mut wire_q) = sys.get_mut(app.world_mut()).expect("SystemState valid");
+        sync_minimap_wires(
+            &mut commands,
+            minimap_ent,
+            &mut wire_q,
+            &entries,
+            &[],
+            &mut wire_scratch,
+            WireSyncStyle {
+                transform: &transform,
+                hud_inv: 1.0,
+                is_dark: true,
+            },
+        );
+        sys.apply(app.world_mut());
+    }
+    let remaining = app
+        .world_mut()
+        .query_filtered::<Entity, With<MinimapWireSegment>>()
+        .iter(app.world())
+        .count();
+    assert_eq!(remaining, 0);
+}

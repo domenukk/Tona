@@ -16,8 +16,9 @@ The Keyboard Input module provides a way to play instruments using the computer 
 Connect this module to any synthesizer or MIDI effect to play it using your computer keyboard.
 
 ## Inputs
+
 - None
 
 ## Outputs
-- **`out`**: MIDI events from Keyboard.
 
+- **`out`**: MIDI events from Keyboard.

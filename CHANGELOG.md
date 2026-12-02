@@ -37,9 +37,15 @@ Initial `0.1.0` workspace release (`MIT OR Apache-2.0`).
 - Collaborative Flutter DAW (`tona/`) running on Web (`AudioWorklet` + Web Worker + OPFS via `tona-studio-wasm`) and native desktop/mobile (`dart:ffi` + CPAL via `tona-studio-native`), synchronizing arrangement clips, live session launcher, mixer, device rack, piano roll, 16-pad drum rack, sample warp/comping, and `.tona` code.
 - Shared `no_std` + `alloc` wire protocol and Dart generator (`tona-studio-protocol`), state reducer and AST sync engine (`tona-studio-core`), and CRC32 write-ahead log + snapshot + SHA-256 sample CAS store (`tona-project-store`).
 
-### TonaRack Modular Synthesizer, UI Toolkit, Packaging, & CI
+### VUT Cross-Platform UI Toolkit (`vut`, `vut-core`, `vut-derive`, `vut-audio` — `0.2.0`)
 
-- `tonarack` Bevy desktop and WebGL2 browser modular synthesizer (`tonarack_bin`, `simulator`, `profile_audio`), 43 built-in patches, and VST3/CLAP plugin export, built on `tonarack-common`, `vut-core` (`#![no_std]`), `vut` (including direct inline numeric entry on continuous controls), `vut-audio`, `vut-derive`, and `tonarack-vut`.
+- `#![no_std]` + `alloc`, `#![forbid(unsafe_code)]` core (`vut-core 0.2.0`) providing 3-tier design tokens, 13 WCAG-audited light/dark presets, `.theme.ron` / `.theme.json` / W3C DTCG `.tokens.json` codecs, W3C SVG/SMIL/Lottie & 4-lane SIMD path morphing, 16 analytical 2D SDF `ShapeContour` silhouettes, `GradientFillSpec` & `GlassOpacityRamp`, 4-lane SIMD springs & `OpacityEnvelope`, `RouteStack` / `MultiTabStacks` / `SplitBreakpointState`, foldable `DisplayFold` solvers, and `AccessKit` projection.
+- Bevy `0.20` declarative UI runtime (`vut 0.2.0`, `vut-derive 0.2.0`) with `vut!` DSL, unified `Bg` colors/gradients/ramps/GPU shaders, multi-camera Dual-Kawase frosted/liquid glass, `Svg` / `AnimatedVectorView`, `Navigator` & `SplitNavigator` with `HeroTag` FLIP and edge-swipe back, draggable `SubWindow` & `DockArea`, zero-layout-churn 3D game HUD widgets, `SizeGroupId`, `MarkdownView` (`md-tmpl`), and `0 Hz` `VutAppThrottler`.
+- Optional audio/DAW widget suite (`vut-audio 0.2.0`) with `PianoRoll`, `ArrangementTimeline`, `MixerPanel`, `SpectrumAnalyzer`, `AutomationCurve`, `ModularGrid`, and pure-Rust `VideoPlayer`.
+
+### TonaRack Modular Synthesizer, Packaging, & CI
+
+- `tonarack` Bevy desktop and WebGL2 browser modular synthesizer (`tonarack_bin`, `simulator`, `profile_audio`), 43 built-in patches, and VST3/CLAP plugin export, built on `tonarack-common`, `vut-core`, `vut`, `vut-audio`, `vut-derive`, and `tonarack-vut`.
 - Out-of-process binary shared-memory v2 plugin host daemons (`tonband-plugin-host`, `tonband-clap-host`, `tonband-au-host`, `tonband-daemon-common`) and in-process CLAP adapter (`clack-host-node`).
 - Ahead-of-time DSP graph compiler (`tona-compiler`) emitting native Cranelift object files with a C99 fallback for 32-bit ARM and Cortex-M targets.
 - Automated 14-crate `.crate` verification (`scripts/verify_release_packages.py`, `just check-release`), 6-job GitHub Actions CI matrix (`.github/workflows/rust.yml`: Linux build/test/ARM/packaging, rustdoc/doctests, TypeScript/Vitest, Chromium Playwright web-embedding E2E, Flutter DAW, and macOS/Windows `cross-os-check`), automated tag/dry-run release workflow (`.github/workflows/release.yml`), security disclosure policy (`SECURITY.md`), and third-party license catalog (`THIRD_PARTY_NOTICES.md`).

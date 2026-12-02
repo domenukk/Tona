@@ -15,11 +15,12 @@ It simulates the exact acoustic propagation delay and distance attenuation, allo
 - **Spacing**: The physical distance between each loudspeaker in your linear speaker array (in meters).
 
 ## Inputs
+
 - **`in`**: Audio input (Mono or Stereo).
 - **`x`**: Virtual X position.
 - **`y`**: Virtual Y position.
 - **`spacing`**: Speaker spacing in meters.
 
 ## Outputs
-- **`out`**: N-channel Wavefield Synthesized output.
 
+- **`out`**: N-channel Wavefield Synthesized output.

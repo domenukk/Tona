@@ -7,6 +7,7 @@ Dedicated discrete analog handclap circuit synthesizer with 4-burst flam trigger
 The `ClapSynth` module models an analog handclap circuit. It schedules 4 distinct noise bursts spaced by a configurable flam interval (`spread`), transitioning from individual hand slap transients into a prolonged diffused decay tail shaped through a resonant bandpass filter, with deterministic hit-to-hit `analog_drift` component tolerances (`0.0` = bit-identical hits).
 
 ## Inputs
+
 - **`trigger`**: Trigger pulse (rising edge triggers hit)
 - **`decay`**: Tail reverb decay time (s)
 - **`spread`**: Flam burst spacing interval (s)
@@ -14,6 +15,7 @@ The `ClapSynth` module models an analog handclap circuit. It schedules 4 distinc
 - **`analog_drift`**: Hit-to-hit analog component drift amount
 
 ## Outputs
+
 - **`out`**: Analog Clap Output
 
 ## Parameters

@@ -17,6 +17,7 @@ It consists of a bank of 16 resonant bandpass filters (partials) that respond to
 Connect an excitation source like a `Noise` node (short burst) or a `Sampler` (with a transient) to the `in` port. Use an `Envelope` to trigger the excitation.
 
 ## Inputs
+
 - **`in`**: Excitation Input
 - **`freq`**: Fundamental Frequency
 - **`structure`**: Inharmonicity
@@ -28,5 +29,5 @@ Connect an excitation source like a `Noise` node (short burst) or a `Sampler` (w
 - **`coupling`**: Mode Coupling
 
 ## Outputs
-- **`out`**: Mono/Stereo Output
 
+- **`out`**: Mono/Stereo Output

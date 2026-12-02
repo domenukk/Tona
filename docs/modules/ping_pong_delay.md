@@ -3,6 +3,7 @@
 Stereo ping-pong delay that bounces echoes between left and right channels.
 
 ## Inputs
+
 - **`input`**: Audio input
 - **`time`**: Delay time (seconds)
 - **`feedback`**: Feedback amount
@@ -10,5 +11,5 @@ Stereo ping-pong delay that bounces echoes between left and right channels.
 - **`damping`**: High-frequency feedback damping (0=bright, 1=dark)
 
 ## Outputs
-- **`out`**: Audio output
 
+- **`out`**: Audio output

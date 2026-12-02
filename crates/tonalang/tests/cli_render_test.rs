@@ -8,6 +8,7 @@ use tonalang::{
 
 #[test]
 fn test_all_example_vs_scripts_compile_and_render() {
+    tonalang_test_support::ensure_flm_voice_cache_for_tests();
     let examples_dir = Path::new("../../examples");
     let fallback_dir = Path::new("examples");
     let actual_dir = if examples_dir.exists() {

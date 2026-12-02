@@ -924,7 +924,11 @@ pub fn try_start_wasm_worklet_audio(
                 return;
             }
         };
-        if let Err(err) = worklet_node.connect_with_audio_node(&ctx.destination()) {
+        if crate::audio::embed_bridge::is_embedded_plugin_mode() {
+            bevy::log::info!(
+                "Embedded plugin mode (?embed=1): muting standalone speaker output (routed through Tondaw AudioWorklet)"
+            );
+        } else if let Err(err) = worklet_node.connect_with_audio_node(&ctx.destination()) {
             bevy::log::error!("AudioWorkletNode connect failed: {err:?}");
             return;
         }

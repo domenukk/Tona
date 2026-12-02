@@ -13,9 +13,11 @@ The Tuning Fork node parses Scala files and maps incoming MIDI notes to precise 
 - **Dynamic Allocation**: Automatically allocates MIDI channels (1-15) for voices.
 
 ## Inputs
+
 - **`midi_in`**: MIDI Input
 
 ## Outputs
+
 - **`midi_out`**: Microtonal MPE MIDI
 
 ## Parameters

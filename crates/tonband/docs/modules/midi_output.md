@@ -22,8 +22,9 @@ The Midi Output module collects MIDI events from the graph and dispatches them o
 The module stores received MIDI events for UI/graph inspection and pushes encoded wire events lock-free to `ExternalIoWorker`, which transmits exact wire bytes to the active hardware `MidiOutputSink`.
 
 ## Inputs
+
 - **`midi_in`**: MIDI input to send to hardware/UI
 
 ## Outputs
-- None
 
+- None

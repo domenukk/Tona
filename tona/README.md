@@ -6,7 +6,7 @@
   <img src="../assets/brand/tona_bongo_mascot.svg" alt="Tona Bongo Tuna mascot" height="96" />
 </p>
 
-<h1>TonaDAW</h1>
+<h1>Tondaw</h1>
 
 <p>
   Collaborative digital audio workstation for <a href="../crates/tonalang/README.md"><code>tonalang</code></a> (<code>.tona</code>) and <a href="../crates/tonband/README.md"><code>tonband</code></a>, built with Flutter and Rust.

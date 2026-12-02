@@ -41,10 +41,10 @@ const SDK_TSCONFIG_PATH = path.join(REPO_ROOT, "tsconfig.sdk.json");
 const SDK_STAGING_DIR = path.join(REPO_ROOT, "target", "tonband_sdk_build");
 
 const REPOSITORY_TYPE = "git";
-const REPOSITORY_URL = "git+https://github.com/domenukk/vibevy.git";
+const REPOSITORY_URL = "git+https://github.com/domenukk/tona.git";
 const REPOSITORY_DIRECTORY = "crates/tonband-wasm";
-const HOMEPAGE_URL = "https://github.com/domenukk/vibevy#readme";
-const BUGS_URL = "https://github.com/domenukk/vibevy/issues";
+const HOMEPAGE_URL = "https://github.com/domenukk/tona#readme";
+const BUGS_URL = "https://github.com/domenukk/tona/issues";
 const MIN_NODE_ENGINE = ">=20.0.0";
 const SAMPLE_RATE_PROBE_HZ = 48_000;
 const PROBE_QUANTUM_FRAMES = 128;

@@ -904,4 +904,46 @@ extension TonaStudioControllerCommandDispatchExt on TonaStudioController {
   /// Whether at least one dispatched async bridge mutation RPC is still in flight.
   bool get hasInFlightBridgeMutation =>
       !_isDisposed && _inFlightBridgeMutations > 0;
+
+  /// Resolves a track's `TonaRack` patch JSON (from `patches/<track>.tonarack.json` or inline JSON)
+  /// directly via the Rust bridge (zero `.tona` parsing in Dart).
+  Future<String?> getTonaRackPatch(String trackName) async {
+    final trimmed = trackName.trim();
+    if (_isDisposed || trimmed.isEmpty) return null;
+    final req = <String, Object?>{
+      'cmd': StudioEmbeddedPluginKeys.cmdGetTonaRackPatch,
+      StudioEmbeddedPluginKeys.reqFieldTrackName: trimmed,
+    };
+    try {
+      final resp =
+          webBridge != null
+              ? await webBridge!.executeCommand(req)
+              : await bridge.executeCommand(req);
+      final raw = resp[StudioEmbeddedPluginKeys.respFieldPatchJson];
+      return (raw is String && raw.trim().isNotEmpty) ? raw : null;
+    } on Object catch (err) {
+      debugPrint(
+        '[TonaStudioController] getTonaRackPatch("$trimmed") failed: $err',
+      );
+      return null;
+    }
+  }
+
+  /// Validates and persists [patchJson] to `patches/<track>.tonarack.json` via Rust, keeping
+  /// `main.tona` a canonical single line (`patch: "patches/<track>.tonarack.json"`).
+  Future<void> saveTonaRackPatch(String trackName, String patchJson) async {
+    final trimmedTrack = trackName.trim();
+    if (_isDisposed || trimmedTrack.isEmpty || patchJson.trim().isEmpty) return;
+    final req = <String, Object?>{
+      'cmd': StudioEmbeddedPluginKeys.cmdSaveTonaRackPatch,
+      StudioEmbeddedPluginKeys.reqFieldTrackName: trimmedTrack,
+      StudioEmbeddedPluginKeys.msgFieldPatchJson: patchJson,
+    };
+    final prevSource = _sourceCode;
+    _dispatchCommand(req);
+    await awaitInFlightBridgeMutations();
+    if (!_isDisposed && webBridge != null && _sourceCode == prevSource) {
+      _webAudio.reloadScript(_sourceCode);
+    }
+  }
 }

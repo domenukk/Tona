@@ -632,7 +632,7 @@ class _TimelineRulerAndMarkersState extends State<TimelineRulerAndMarkers>
                     alignment: Alignment.centerLeft,
                     child: Padding(
                       padding: EdgeInsets.only(
-                        left: math.max(8.0, -clampedStartX + 8.0),
+                        left: math.max(18.0, -clampedStartX + 18.0),
                       ),
                       child: Container(
                         key: const Key('timeline_loop_brace_label_badge'),

@@ -12,12 +12,14 @@ The Sampling Recorder module provides signal processing for Tona.
 - Modular integration.
 
 ## Inputs
+
 - **`in`**: Audio input to record.
 - **`control`**: Control signal (0=Idle, 1=Arm, 2=Force Start, 3=Stop).
 - **`threshold`**: Threshold
 - **`max_samples`**: Max Samples
 
 ## Outputs
+
 - **`out`**: Pass-through audio output.
 
 ## Parameters

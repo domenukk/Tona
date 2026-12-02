@@ -693,8 +693,8 @@ class BottomDetailTrayState extends State<BottomDetailTray> {
 
   static const double _kPianoRollSplitMinWidth = 1380.0;
   static const double _kDefaultSplitMinWidth = 1320.0;
-  static const double _kPianoRollSplitRackMinW = 436.0;
-  static const double _kPianoRollSplitRackMaxW = 488.0;
+  static const double _kPianoRollSplitRackMinW = 460.0;
+  static const double _kPianoRollSplitRackMaxW = 508.0;
 
   Widget _buildShellEmbeddedBody(BuildContext context, StudioThemeData theme) {
     if (_activeTab == BottomDetailTab.devices &&
@@ -741,7 +741,7 @@ class BottomDetailTrayState extends State<BottomDetailTray> {
               isDevicesMode
                   ? (constraints.maxWidth * 0.44).clamp(400.0, 580.0)
                   : isPianoRollMode
-                  ? (constraints.maxWidth * 0.312).clamp(
+                  ? (constraints.maxWidth * 0.336).clamp(
                     _kPianoRollSplitRackMinW,
                     _kPianoRollSplitRackMaxW,
                   )

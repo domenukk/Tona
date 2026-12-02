@@ -1,6 +1,6 @@
 # Tona Documentation
 
-Technical documentation for **TonaDAW** ([`tona/`](../tona/README.md)), **TonaRack** ([`crates/tonarack/`](../crates/tonarack/README.md)), the **Tona** language &amp; `tona-render` ([`crates/tonalang/`](../crates/tonalang/README.md)), **`tonband`** ([`crates/tonband/`](../crates/tonband/README.md)), and **`vut`** ([`crates/vut/`](../crates/vut/README.md)).
+Technical documentation for **Tondaw** ([`tona/`](../tona/README.md)), **TonaRack** ([`crates/tonarack/`](../crates/tonarack/README.md)), the **Tona** language &amp; `tona-render` ([`crates/tonalang/`](../crates/tonalang/README.md)), **`tonband`** ([`crates/tonband/`](../crates/tonband/README.md)), and **`vut`** ([`crates/vut/`](../crates/vut/README.md)).
 
 ## Guides & References
 

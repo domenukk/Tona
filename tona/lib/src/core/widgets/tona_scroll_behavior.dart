@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Shared scrollbar sizing and opacity tokens for Tona DAW workspaces.
+/// Shared scrollbar sizing and opacity tokens for Tondaw workspaces.
 const double kTonaScrollbarIdleThickness = 4.0;
 const double kTonaScrollbarActiveThickness = 6.0;
 const double kTonaScrollbarRadius = 3.0;

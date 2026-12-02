@@ -790,7 +790,7 @@ fn rf09_spec_clarity_headings_flm_rvq_preservation_and_zero_contradictions() {
     // Formatter edge-case guards for SPEC.md §17 (`///` doc comment) and §5.4 (`.vel(0.3 -> 1)`)
     let doc_preset = "/// Warm electric piano.\npreset Rhodes = PolySynth(waveform: #tine_piano)\n";
     assert_eq!(format_script(doc_preset), doc_preset);
-    let ornaments = "lead.arp(Cm9, 1/16, mode: #updown, octaves: 2)\nsnare.roll(16, dur: 2bars).vel(0.3 -> 1)\n";
+    let ornaments = "lead.arp(\n    Cm9,\n    1/16,\n    mode: #updown,\n    octaves: 2,\n)\nsnare.roll(16, dur: 2bars).vel(0.3 -> 1)\n";
     assert_eq!(format_script(ornaments), ornaments);
 }
 

@@ -26,6 +26,7 @@ The Nitro module is a dual-sweeping resonant state-variable filter featuring two
 - **routing**: Filter routing (Series, Parallel).
 
 ## Inputs
+
 - **`in`**: Audio Input
 - **`cutoff1`**: Filter 1 Cutoff
 - **`res1`**: Filter 1 Resonance
@@ -36,5 +37,5 @@ The Nitro module is a dual-sweeping resonant state-variable filter featuring two
 - **`routing`**: Filter Routing (0=Series, 1=Parallel)
 
 ## Outputs
-- **`out`**: Filtered Output
 
+- **`out`**: Filtered Output

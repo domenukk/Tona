@@ -345,12 +345,23 @@ extension _HardwareDeviceRackStripCardsPart on _HardwareDeviceRackStripState {
     return false;
   }
 
-  void _openRemotePluginViewportDialog(
+  bool _isEmbeddedTonaRackPlugin(
+    DeviceCardData device,
+    TrackId trackId,
+    String? trackName,
+  ) => isEmbeddedTonaRackPluginDeclaration(
+    deviceName: device.name,
+    deviceType: device.deviceType,
+    trackName: trackName,
+    sourceCode: widget.controller.sourceCode,
+  );
+
+  Future<void> _openRemotePluginViewportDialog(
     BuildContext context,
     TrackId trackId,
     DeviceCardData device,
     String? trackName,
-  ) {
+  ) async {
     DeviceCardParam? matchParam(String name) {
       final low = name.toLowerCase();
       return device.params.firstWhereOrNull((DeviceCardParam p) {
@@ -368,20 +379,55 @@ extension _HardwareDeviceRackStripCardsPart on _HardwareDeviceRackStripState {
       return m == null ? null : _resolveClampedParam(trackId, device.id, m);
     }
 
-    RemoteVstPluginViewport.showModalDialog(
+    final isEmbeddedRack = _isEmbeddedTonaRackPlugin(
+      device,
+      trackId,
+      trackName,
+    );
+    final resolvedTrackName =
+        (trackName != null && trackName.trim().isNotEmpty)
+            ? trackName.trim()
+            : _resolveTrackName(trackId);
+    final initialPatchJson =
+        isEmbeddedRack
+            ? await widget.controller.getTonaRackPatch(resolvedTrackName)
+            : null;
+    if (!context.mounted) return;
+    final pluginIdStr = '${device.id.value}';
+
+    await RemoteVstPluginViewport.showModalDialog(
       context,
-      pluginId: '${device.id.value}',
+      pluginId: pluginIdStr,
       pluginName: _formatDeviceHeaderDisplayName(device.name),
       theme: _effectiveStudioTheme,
       themeManager:
           StudioThemeScope.maybeOf(context)?.themeManager ??
           widget.controller.themeManager,
       isWebPlatform: widget.isWebPlatform,
+      isEmbeddedTonaRack: isEmbeddedRack,
+      initialPatchJson: initialPatchJson,
+      isPlaying: widget.controller.transport.isPlaying,
+      bpm: widget.controller.transport.bpm,
+      beat: widget.controller.transport.playheadBeat,
+      onPatchChanged:
+          isEmbeddedRack
+              ? (String patchJson) {
+                unawaited(
+                  widget.controller.saveTonaRackPatch(
+                    resolvedTrackName,
+                    patchJson,
+                  ),
+                );
+              }
+              : null,
       cutoff: readParam('cutoff'),
       resonance: readParam('resonance'),
       drive: readParam('drive'),
       mix: readParam('mix'),
       onParameterChanged: (String paramName, double val) {
+        if (isEmbeddedRack) {
+          postEmbeddedTonaRackParam(pluginIdStr, paramName, val);
+        }
         final m = matchParam(paramName);
         if (m != null) {
           _handleParamLive(
@@ -685,7 +731,8 @@ extension _HardwareDeviceRackStripCardsPart on _HardwareDeviceRackStripState {
       ),
       if (_isHostedExternalPlugin(device, trackId)) ...<Widget>[
         SizedBox(width: isTightSplitCard ? 2.5 : 5.0),
-        widget.isWebPlatform
+        (widget.isWebPlatform &&
+                !_isEmbeddedTonaRackPlugin(device, trackId, trackName))
             ? Tooltip(
               message: 'Native VST3/CLAP plugin GUI requires Tona Desktop',
               child: InkWell(

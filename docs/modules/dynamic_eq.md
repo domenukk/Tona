@@ -7,6 +7,7 @@
 `DynamicEq` (`DynamicEqNode`) processes audio and control signals inside the `TonaRack` modular graph and `Tona` engine with real-time parameter smoothing and zero-allocation buffer pooling.
 
 ## Inputs
+
 - **`in`**: Audio Input
 - **`sidechain`**: Optional external sidechain for detection
 - **`freq`**: Center frequency (Band 4)
@@ -58,5 +59,5 @@
 - **`b8_q`**: Band 8 Q factor
 
 ## Outputs
-- **`out`**: Audio Output
 
+- **`out`**: Audio Output

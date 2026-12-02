@@ -1,4 +1,4 @@
-//! User interface for the Tona DAW.
+//! User interface for Tondaw.
 //!
 //! Contains the graph editor, arrangement view, context menus,
 //! keybindings, and custom widgets.

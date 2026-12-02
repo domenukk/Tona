@@ -547,9 +547,9 @@ fn sync_one_styled_entity(
     );
 }
 
-/// Perceptual linear-alpha contrast exponent (`1 / 1.48`) countering GPU linear-space stem thinning
-/// on light backgrounds while keeping curved anti-aliased edges smooth on both light and dark UIs.
-const GLYPH_CONTRAST_INV_GAMMA: f32 = 1.0 / 1.48;
+/// Perceptual linear-alpha contrast exponent (`1 / 1.22`) countering GPU linear-space stem thinning
+/// on light backgrounds without thickening anti-aliased glyph fringes into adjacent characters.
+const GLYPH_CONTRAST_INV_GAMMA: f32 = 1.0 / 1.22;
 
 /// Tracks how many glyph rectangles per [`bevy::text::FontAtlas`] image have had contrast applied.
 #[derive(Default, Debug)]
@@ -683,7 +683,8 @@ pub fn snap_ui_text_glyphs_to_pixel_grid(
     const KERNING_ERROR_CARRY: f32 = 0.42;
     const WORD_GAP_ERROR_CARRY: f32 = 0.72;
     const MAX_ROUNDING_RESIDUAL: f32 = 0.5;
-    const MIN_WORD_GAP_RATIO: f32 = 0.22;
+    const MIN_WORD_GAP_RATIO: f32 = 0.14;
+    const MIN_WORD_GAP_PX: f32 = 1.6;
     const MAX_COUPLED_GAP_RATIO: f32 = 1.5;
 
     for (entity, mut info, comp_opt, ui_gt_opt, vis_opt, snap_opt) in &mut layouts {
@@ -734,13 +735,14 @@ pub fn snap_ui_text_glyphs_to_pixel_grid(
                     let half = sz * 0.5;
                     let raw_tl = g.position - half;
                     let raw_gap = raw_tl.x - prev_right;
+                    let word_gap_floor = (sz.y * MIN_WORD_GAP_RATIO).max(MIN_WORD_GAP_PX);
                     let carry = if g.line_index != prev_line
                         || !(0.0..=sz.y * MAX_COUPLED_GAP_RATIO).contains(&raw_gap)
                     {
                         0.0
-                    } else if raw_gap >= sz.y * MIN_WORD_GAP_RATIO {
-                        // Preserve visual word boundaries so opposite-direction rounding across a
-                        // space never collapses `"Northern Horizon"` or `"0 Hz Idle"` by a full px.
+                    } else if raw_gap >= word_gap_floor {
+                        // Preserve visual word boundaries even on tight-space display typefaces
+                        // (~0.17 em) so opposite-direction rounding after ascenders never fuses words.
                         WORD_GAP_ERROR_CARRY
                     } else {
                         KERNING_ERROR_CARRY

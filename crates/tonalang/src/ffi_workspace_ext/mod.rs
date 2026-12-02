@@ -426,7 +426,8 @@ pub(crate) fn restore_working_copy_from_jj(state: &mut StudioInnerState) {
         state.last_left = l;
         state.last_right = r;
     }
-    let next_ws_files = crate::lens::workspace_files_from_source(&state.source);
+    let mut next_ws_files = crate::lens::workspace_files_from_source(&state.source);
+    crate::lens::preserve_workspace_patch_files(&state.workspace_files, &mut next_ws_files);
     let changed_files = crate::lens::diff_workspace_files(&state.workspace_files, &next_ws_files);
     if !changed_files.is_empty() {
         state.workspace_rev = state.workspace_rev.saturating_add(1);

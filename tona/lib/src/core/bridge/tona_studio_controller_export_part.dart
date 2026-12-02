@@ -579,6 +579,10 @@ extension TonaStudioControllerExportDelegates on TonaStudioController {
         }
       } else if (isSupportedOsAbletonAlsFileName(file.fileName)) {
         if (await importAbletonAls(file.bytes)) importedProjectBundle = true;
+      } else if (isSupportedOsProjectTreeZipFileName(file.fileName)) {
+        if (await importProjectTreeZip(file.bytes)) {
+          importedProjectBundle = true;
+        }
       }
     }
     final midiFiles = files

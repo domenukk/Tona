@@ -120,13 +120,19 @@ impl ShowcaseMode {
     /// Native `HiDPI` device pixel ratio (`2.0` Retina on mobile, responsive, & game UI modes).
     pub const fn default_scale_factor(self) -> f32 {
         match self {
-            Self::MobilePortrait
+            Self::Gallery
+            | Self::MobilePortrait
             | Self::MobileLandscape
             | Self::MobileNative
+            | Self::MobileHybrid
             | Self::GameHud
             | Self::Overlay3d
+            | Self::Markdown
             | Self::Contours
+            | Self::Navigator
+            | Self::Svg
             | Self::VideoHud
+            | Self::VideoNavigation
             | Self::VideoResponsive => 2.0,
             _ => 1.0,
         }

@@ -89,7 +89,7 @@ applies at the individual file level:
 - **Copyright:** Copyright (c) 2012-2015, The Mozilla Foundation and Telefonica S.A.
 - **License text:** [assets/fonts/OFL.txt](assets/fonts/OFL.txt).
 
-### `assets/fonts/NotoSansMono-Regular.ttf` (`NotoSansMono-Regular`)
+### `assets/fonts/NotoSans-Regular.ttf` & `NotoSansMono-Regular.ttf` (`NotoSans-Regular`, `NotoSansMono-Regular`)
 
 - **License:** SIL Open Font License 1.1 (`OFL-1.1`)
 - **Copyright:** Copyright 2015-2022 Google LLC. All Rights Reserved.

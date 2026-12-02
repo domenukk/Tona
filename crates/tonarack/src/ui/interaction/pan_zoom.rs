@@ -81,13 +81,18 @@ const TOP_BAR_SAFE_Y_PX: f32 = 46.0;
 #[must_use]
 pub fn check_pan_start(params: &GraphInteractions) -> bool {
     if is_overlay_or_scroll_blocking(params)
-        || is_ui_control_or_node_blocking_pan(params)
         || is_cursor_in_hud_zone(params, params.state.cursor_pos)
     {
         return false;
     }
-    if params.mouse_button.just_pressed(MouseButton::Middle) {
+    let space_held = params.keyboard.pressed(KeyCode::Space);
+    if params.mouse_button.just_pressed(MouseButton::Middle)
+        || (space_held && params.mouse_button.just_pressed(MouseButton::Left))
+    {
         return true;
+    }
+    if is_ui_control_or_node_blocking_pan(params) {
+        return false;
     }
     if params.mouse_button.just_pressed(MouseButton::Left) || params.touches.any_just_pressed() {
         for interaction in params.canvas_query.iter() {

@@ -654,9 +654,326 @@ impl SynthVoiceFamily {
     }
 }
 
+/// Canonical uncompressed RIFF WAVE extension (`wav`).
+pub const EXT_WAV: &str = "wav";
+/// Canonical MPEG Layer III audio extension (`mp3`).
+pub const EXT_MP3: &str = "mp3";
+/// Canonical FLAC lossless audio extension (`flac`).
+pub const EXT_FLAC: &str = "flac";
+/// Canonical Ogg Vorbis/Opus audio extension (`ogg`).
+pub const EXT_OGG: &str = "ogg";
+/// Canonical AAC audio extension (`aac`).
+pub const EXT_AAC: &str = "aac";
+/// Canonical MPEG-4 audio container extension (`m4a`).
+pub const EXT_M4A: &str = "m4a";
+/// Canonical AIFF audio extension (`aiff`).
+pub const EXT_AIFF: &str = "aiff";
+/// Canonical short AIFF audio extension (`aif`).
+pub const EXT_AIF: &str = "aif";
+/// Canonical short Standard MIDI File extension (`mid`).
+pub const EXT_MID: &str = "mid";
+/// Canonical Standard MIDI File extension (`midi`).
+pub const EXT_MIDI: &str = "midi";
+/// Canonical Tonalang script and project bundle extension (`tona`).
+pub const EXT_TONA: &str = "tona";
+/// Legacy `.vibe` project bundle extension accepted on import (`vibe`).
+pub const EXT_LEGACY_VIBE: &str = "vibe";
+/// Canonical Ableton Live Set extension (`als`).
+pub const EXT_ABLETON_ALS: &str = "als";
+/// Canonical multi-file Tona project tree archive extension (`zip`).
+pub const EXT_PROJECT_TREE_ZIP: &str = "zip";
+
+/// Canonical MIME type wildcard for HTML5 audio file pickers.
+pub const MIME_AUDIO_WILDCARD: &str = "audio/*";
+/// Canonical fallback MIME type for dropped audio files.
+pub const MIME_AUDIO_WAV: &str = "audio/wav";
+/// Canonical fallback MIME type for dropped Standard MIDI Files.
+pub const MIME_AUDIO_MIDI: &str = "audio/midi";
+/// Canonical fallback MIME type for dropped `.tona` / legacy `.vibe` bundles.
+pub const MIME_TONA_BUNDLE: &str = "application/x-tona-bundle";
+/// Canonical fallback MIME type for dropped Ableton Live Set `.als` files.
+pub const MIME_ABLETON_ALS: &str = "application/x-ableton-live-set";
+/// Canonical fallback MIME type for dropped `.zip` multi-file project tree archives.
+pub const MIME_PROJECT_TREE_ZIP: &str = "application/zip";
+
+/// Supported OS drag-and-drop and multi-stem picker audio file extensions.
+pub const SUPPORTED_OS_AUDIO_EXTENSIONS: &[&str] = &[
+    EXT_WAV, EXT_MP3, EXT_FLAC, EXT_OGG, EXT_AAC, EXT_M4A, EXT_AIFF, EXT_AIF,
+];
+/// Built-in repository audio extensions served by `tona-server` fallback lookup.
+pub const ALLOWED_BUILTIN_REPO_AUDIO_EXTENSIONS: &[&str] = &[EXT_WAV, EXT_FLAC, EXT_OGG, EXT_MP3];
+/// Supported OS drag-and-drop Standard MIDI File extensions.
+pub const SUPPORTED_OS_MIDI_EXTENSIONS: &[&str] = &[EXT_MID, EXT_MIDI];
+/// Supported `.tona` (and legacy `.vibe`) bundle extensions.
+pub const SUPPORTED_OS_TONA_BUNDLE_EXTENSIONS: &[&str] = &[EXT_TONA, EXT_LEGACY_VIBE];
+/// Supported Ableton Live Set extensions.
+pub const SUPPORTED_OS_ABLETON_ALS_EXTENSIONS: &[&str] = &[EXT_ABLETON_ALS];
+/// Supported multi-file `.zip` project tree archive extensions.
+pub const SUPPORTED_OS_PROJECT_TREE_ZIP_EXTENSIONS: &[&str] = &[EXT_PROJECT_TREE_ZIP];
+/// Supported OS drag-and-drop project bundle extensions (`.tona`, `.vibe`, `.als`, `.zip`).
+pub const SUPPORTED_OS_PROJECT_BUNDLE_EXTENSIONS: &[&str] = &[
+    EXT_TONA,
+    EXT_LEGACY_VIBE,
+    EXT_ABLETON_ALS,
+    EXT_PROJECT_TREE_ZIP,
+];
+
+/// Complete list of `(dartConstName, value)` file extension constants emitted into `StudioFileExtensions`.
+pub const STUDIO_FILE_EXTENSION_CONSTANTS: &[(&str, &str)] = &[
+    ("wav", EXT_WAV),
+    ("mp3", EXT_MP3),
+    ("flac", EXT_FLAC),
+    ("ogg", EXT_OGG),
+    ("aac", EXT_AAC),
+    ("m4a", EXT_M4A),
+    ("aiff", EXT_AIFF),
+    ("aif", EXT_AIF),
+    ("mid", EXT_MID),
+    ("midi", EXT_MIDI),
+    ("tona", EXT_TONA),
+    ("legacyVibe", EXT_LEGACY_VIBE),
+    ("abletonAls", EXT_ABLETON_ALS),
+    ("projectTreeZip", EXT_PROJECT_TREE_ZIP),
+];
+
+/// Complete list of `(dartConstName, value)` MIME constants emitted into `StudioFileExtensions`.
+pub const STUDIO_MIME_CONSTANTS: &[(&str, &str)] = &[
+    ("mimeAudioWildcard", MIME_AUDIO_WILDCARD),
+    ("mimeAudioWav", MIME_AUDIO_WAV),
+    ("mimeAudioMidi", MIME_AUDIO_MIDI),
+    ("mimeTonaBundle", MIME_TONA_BUNDLE),
+    ("mimeAbletonAls", MIME_ABLETON_ALS),
+    ("mimeProjectTreeZip", MIME_PROJECT_TREE_ZIP),
+];
+
+/// Extracts the raw file extension after the final `.` in `file_name` without heap allocation.
+#[inline]
+#[must_use]
+pub fn extract_file_extension(file_name: &str) -> &str {
+    let trimmed = file_name.trim();
+    match trimmed.rfind('.') {
+        Some(dot) if dot + 1 < trimmed.len() => &trimmed[dot + 1..],
+        _ => "",
+    }
+}
+
+/// Canonical OS drag-and-drop asset categories shared between Rust and Flutter.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum OsDropFileKind {
+    Audio,
+    Midi,
+    TonaBundle,
+    AbletonAls,
+    ProjectTreeZip,
+}
+
+impl OsDropFileKind {
+    /// Complete list of supported OS drag-and-drop asset categories.
+    pub const ALL: [Self; 5] = [
+        Self::Audio,
+        Self::Midi,
+        Self::TonaBundle,
+        Self::AbletonAls,
+        Self::ProjectTreeZip,
+    ];
+
+    /// Canonical wire tag.
+    #[inline]
+    #[must_use]
+    pub const fn tag(self) -> &'static str {
+        match self {
+            Self::Audio => "audio",
+            Self::Midi => "midi",
+            Self::TonaBundle => "tona_bundle",
+            Self::AbletonAls => "ableton_als",
+            Self::ProjectTreeZip => "project_tree_zip",
+        }
+    }
+
+    /// Dart enum variant name emitted by `gen_dart_protocol`.
+    #[inline]
+    #[must_use]
+    pub const fn dart_variant_name(self) -> &'static str {
+        match self {
+            Self::Audio => "audio",
+            Self::Midi => "midi",
+            Self::TonaBundle => "tonaBundle",
+            Self::AbletonAls => "abletonAls",
+            Self::ProjectTreeZip => "projectTreeZip",
+        }
+    }
+
+    /// Canonical fallback MIME type when the browser reports an empty `File.type`.
+    #[inline]
+    #[must_use]
+    pub const fn default_mime(self) -> &'static str {
+        match self {
+            Self::Audio => MIME_AUDIO_WAV,
+            Self::Midi => MIME_AUDIO_MIDI,
+            Self::TonaBundle => MIME_TONA_BUNDLE,
+            Self::AbletonAls => MIME_ABLETON_ALS,
+            Self::ProjectTreeZip => MIME_PROJECT_TREE_ZIP,
+        }
+    }
+
+    /// Canonical lowercase extensions belonging to this category.
+    #[inline]
+    #[must_use]
+    pub const fn extensions(self) -> &'static [&'static str] {
+        match self {
+            Self::Audio => SUPPORTED_OS_AUDIO_EXTENSIONS,
+            Self::Midi => SUPPORTED_OS_MIDI_EXTENSIONS,
+            Self::TonaBundle => SUPPORTED_OS_TONA_BUNDLE_EXTENSIONS,
+            Self::AbletonAls => SUPPORTED_OS_ABLETON_ALS_EXTENSIONS,
+            Self::ProjectTreeZip => SUPPORTED_OS_PROJECT_TREE_ZIP_EXTENSIONS,
+        }
+    }
+
+    /// Returns `true` when this category is a project bundle/archive import.
+    #[inline]
+    #[must_use]
+    pub const fn is_project_bundle(self) -> bool {
+        matches!(
+            self,
+            Self::TonaBundle | Self::AbletonAls | Self::ProjectTreeZip
+        )
+    }
+
+    /// Classifies `file_name` by its case-insensitive ASCII file extension.
+    #[must_use]
+    pub fn classify_file_name(file_name: &str) -> Option<Self> {
+        let ext = extract_file_extension(file_name);
+        if ext.is_empty() {
+            return None;
+        }
+        Self::ALL.into_iter().find(|kind| {
+            kind.extensions()
+                .iter()
+                .any(|c| ext.eq_ignore_ascii_case(c))
+        })
+    }
+}
+
+/// Case-insensitive identifier token matching `TonaRack` plugins across Rust and Flutter.
+pub const TONARACK_PLUGIN_TOKEN: &str = "tonarack";
+/// Cross-platform browser catalog ID for the embedded `TonaRack` modular plugin.
+pub const TONARACK_BROWSER_ITEM_ID: &str = "tonarack_modular";
+/// Canonical CLAP plugin bundle filename for `TonaRack`.
+pub const TONARACK_CLAP_FILENAME: &str = "TonaRack.clap";
+/// Canonical VST3 plugin bundle filename for `TonaRack`.
+pub const TONARACK_VST3_FILENAME: &str = "TonaRack.vst3";
+/// Relative repository entry path for the `TonaRack` WebGL2 canvas HTML shell.
+pub const TONARACK_EMBED_ENTRY_REL_PATH: &str = "modular_synth.html";
+/// Same-origin URL path served by `tona-server` for the embedded `TonaRack` WebGL2 canvas.
+pub const TONARACK_EMBED_PATH: &str = "/modular_synth.html";
+/// Query flag enabling embedded framing headers (`?embed=1`).
+pub const TONARACK_EMBED_QUERY_FLAG: &str = "embed=1";
+/// Query parameter carrying the hosted plugin device identifier.
+pub const TONARACK_EMBED_PLUGIN_QUERY_PARAM: &str = "plugin";
+/// Prefix for wasm-bindgen JS snippet files served alongside `out/tonarack_bg.wasm`.
+pub const ALLOWED_TONARACK_WEB_SNIPPETS_PREFIX: &str = "out/snippets/";
+/// Prefix for bundled typography assets loaded by the `TonaRack` WebGL2 canvas.
+pub const ALLOWED_TONARACK_WEB_FONTS_PREFIX: &str = "assets/fonts/";
+/// Strict font file extensions permitted under [`ALLOWED_TONARACK_WEB_FONTS_PREFIX`].
+pub const ALLOWED_TONARACK_FONT_EXTENSIONS: &[&str] = &["ttf", "otf", "woff2"];
+/// Strict allowlist of exact `TonaRack` web bundle paths served by `tona-server`.
+pub const ALLOWED_TONARACK_WEB_EXACT_ASSETS: &[&str] = &[
+    TONARACK_EMBED_ENTRY_REL_PATH,
+    "out/tonarack.js",
+    "out/tonarack_bg.wasm",
+    "out/tonarack.d.ts",
+    "out/tonarack_bg.wasm.d.ts",
+];
+
+/// Complete list of `(dartConstName, value)` embedded plugin constants emitted into `StudioEmbeddedPluginKeys`.
+pub const STUDIO_EMBEDDED_PLUGIN_CONSTANTS: &[(&str, &str)] = &[
+    ("tonaRackToken", TONARACK_PLUGIN_TOKEN),
+    ("tonaRackBrowserItemId", TONARACK_BROWSER_ITEM_ID),
+    ("tonaRackClapFile", TONARACK_CLAP_FILENAME),
+    ("tonaRackVst3File", TONARACK_VST3_FILENAME),
+    ("tonaRackEmbedEntryRelPath", TONARACK_EMBED_ENTRY_REL_PATH),
+    ("tonaRackEmbedPath", TONARACK_EMBED_PATH),
+    ("tonaRackEmbedQueryFlag", TONARACK_EMBED_QUERY_FLAG),
+    (
+        "tonaRackEmbedPluginQueryParam",
+        TONARACK_EMBED_PLUGIN_QUERY_PARAM,
+    ),
+];
+
+/// Returns `true` when `clean_path` is in the strict allowlist of `TonaRack` WebGL2 bundle assets.
+#[inline]
+#[must_use]
+pub fn is_allowed_tonarack_web_asset(clean_path: &str) -> bool {
+    if ALLOWED_TONARACK_WEB_EXACT_ASSETS.contains(&clean_path)
+        || clean_path.starts_with(ALLOWED_TONARACK_WEB_SNIPPETS_PREFIX)
+    {
+        return true;
+    }
+    if clean_path.starts_with(ALLOWED_TONARACK_WEB_FONTS_PREFIX) {
+        let ext = extract_file_extension(clean_path);
+        return ALLOWED_TONARACK_FONT_EXTENSIONS
+            .iter()
+            .any(|allowed| ext.eq_ignore_ascii_case(allowed));
+    }
+    false
+}
+
+/// Returns `true` when `value` references `TonaRack` (case-insensitive ASCII substring match).
+#[inline]
+#[must_use]
+pub fn is_tonarack_plugin_reference(value: &str) -> bool {
+    contains_ascii_ignore_case(value, TONARACK_PLUGIN_TOKEN)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn os_drop_file_kind_and_tonarack_allowlist_match_ssot() {
+        assert_eq!(
+            OsDropFileKind::classify_file_name("kick.WAV"),
+            Some(OsDropFileKind::Audio)
+        );
+        assert_eq!(
+            OsDropFileKind::classify_file_name("lead.MIDI"),
+            Some(OsDropFileKind::Midi)
+        );
+        assert_eq!(
+            OsDropFileKind::classify_file_name("song.tona"),
+            Some(OsDropFileKind::TonaBundle)
+        );
+        assert_eq!(
+            OsDropFileKind::classify_file_name("legacy.VIBE"),
+            Some(OsDropFileKind::TonaBundle)
+        );
+        assert_eq!(
+            OsDropFileKind::classify_file_name("set.als"),
+            Some(OsDropFileKind::AbletonAls)
+        );
+        assert_eq!(
+            OsDropFileKind::classify_file_name("project_tree.ZIP"),
+            Some(OsDropFileKind::ProjectTreeZip)
+        );
+        assert_eq!(
+            OsDropFileKind::ProjectTreeZip.default_mime(),
+            MIME_PROJECT_TREE_ZIP
+        );
+        assert_eq!(OsDropFileKind::classify_file_name("notes.txt"), None);
+        assert_eq!(OsDropFileKind::classify_file_name("no_ext."), None);
+        assert!(is_allowed_tonarack_web_asset(TONARACK_EMBED_ENTRY_REL_PATH));
+        assert!(is_allowed_tonarack_web_asset("out/tonarack_bg.wasm"));
+        assert!(is_allowed_tonarack_web_asset("out/snippets/foo/bar.js"));
+        assert!(is_allowed_tonarack_web_asset(
+            "assets/fonts/NotoSansMono-Regular.ttf"
+        ));
+        assert!(!is_allowed_tonarack_web_asset("assets/fonts/OFL.txt"));
+        assert!(!is_allowed_tonarack_web_asset("Cargo.toml"));
+        assert!(is_tonarack_plugin_reference(TONARACK_CLAP_FILENAME));
+        assert!(is_tonarack_plugin_reference(TONARACK_VST3_FILENAME));
+        assert!(!is_tonarack_plugin_reference("ThirdParty.vst3"));
+    }
 
     #[test]
     fn send_bus_slot_roundtrips_canonical_params_and_buses() {

@@ -181,9 +181,11 @@ pub fn estimated_node_dimensions_for_state(
             )
         }
         "Compressor" | "CompressorState" => DIMS_WIDE_PORT_FX,
-        "EffectsProcessor" | "Effects Processor" | "Reverb" | "Delay" | "Distortion"
-        | "Ladder Filter" | "Filter" | "Filter Selection" | "PitchShifter" | "Pitch Shifter"
-        | "Noise Gate" | "ModEffect" | "Mod Effect" => DIMS_STANDARD_FX,
+        "EffectsProcessor" | "Effects Processor" | "Reverb" | "Delay" | "Chorus"
+        | "ChorusState" | "Distortion" | "Ladder Filter" | "Filter" | "Filter Selection"
+        | "PitchShifter" | "Pitch Shifter" | "Noise Gate" | "ModEffect" | "Mod Effect" => {
+            DIMS_STANDARD_FX
+        }
         "Amplifier" | "AmplifierState" => DIMS_IN_SIGNAL_TWO_KNOB,
         "Output" | "Limiter" | "Auto-Pan" | "AutoPan" | "Audio Input" | "NoteToFrequency"
         | "Note to Freq" => DIMS_TWO_KNOB_MODULE,

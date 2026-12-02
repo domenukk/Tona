@@ -12,6 +12,7 @@ The Groove module provides signal processing for Tona.
 - Modular integration.
 
 ## Inputs
+
 - **`midi_in`**: MIDI Input
 - **`swing`**: Swing Amount
 - **`humanize`**: Humanize (Jitter)
@@ -20,6 +21,7 @@ The Groove module provides signal processing for Tona.
 - **`bypass`**: Bypass
 
 ## Outputs
+
 - **`out`**: MIDI Output
 
 ## Parameters

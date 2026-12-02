@@ -278,6 +278,15 @@ pub enum StudioBridgeResponse {
         unified_diff: String,
         changed_files: Vec<String>,
     },
+    /// Emitted for `get_tonarack_patch`.
+    #[serde(rename = "tonarack_patch_loaded")]
+    TonaRackPatchLoaded {
+        track_name: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        patch_path: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        patch_json: Option<String>,
+    },
     /// Emitted when a request fails validation or execution.
     Error { message: String },
 }

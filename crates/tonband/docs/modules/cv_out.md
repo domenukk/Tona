@@ -23,9 +23,11 @@ It supports different mapping modes to handle linear control, pitch-to-Hz/Volt, 
   - `out`: CV Output (normalized -1.0 to 1.0)
 
 ## Inputs
+
 - **`in`**: Modulation input (0.0 to 1.0).
 
 ## Outputs
+
 - **`out`**: CV Audio output.
 
 ## Details

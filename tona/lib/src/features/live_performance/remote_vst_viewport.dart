@@ -10,6 +10,7 @@ import '../../core/icons/tona_icons.dart';
 import '../../core/widgets/tactile_rotary_knob.dart';
 import '../../core/widgets/tona_zero_latency_tap.dart';
 import '../preferences/theme_manager.dart';
+import 'tona_rack_web_iframe.dart';
 
 /// 3-Tier Hybrid Remote VST Streaming status (`Track Group AF`).
 enum RemoteVstTier {
@@ -139,6 +140,12 @@ class RemoteVstPluginViewport extends StatefulWidget {
     this.initialTier = RemoteVstTier.tier1LiveHost,
     this.initialMode = RemoteVstDisplayMode.modeAVectorRack,
     this.isWebPlatform = kIsWeb,
+    this.isEmbeddedTonaRack = false,
+    this.initialPatchJson,
+    this.isPlaying = false,
+    this.bpm = 120.0,
+    this.beat = 0.0,
+    this.onPatchChanged,
     this.cutoff,
     this.resonance,
     this.drive,
@@ -155,6 +162,12 @@ class RemoteVstPluginViewport extends StatefulWidget {
   final RemoteVstTier initialTier;
   final RemoteVstDisplayMode initialMode;
   final bool isWebPlatform;
+  final bool isEmbeddedTonaRack;
+  final String? initialPatchJson;
+  final bool isPlaying;
+  final double bpm;
+  final double beat;
+  final ValueChanged<String>? onPatchChanged;
   final double? cutoff;
   final double? resonance;
   final double? drive;
@@ -172,6 +185,12 @@ class RemoteVstPluginViewport extends StatefulWidget {
     required StudioThemeData theme,
     StudioThemeManager? themeManager,
     bool isWebPlatform = kIsWeb,
+    bool isEmbeddedTonaRack = false,
+    String? initialPatchJson,
+    bool isPlaying = false,
+    double bpm = 120.0,
+    double beat = 0.0,
+    ValueChanged<String>? onPatchChanged,
     double? cutoff,
     double? resonance,
     double? drive,
@@ -182,6 +201,16 @@ class RemoteVstPluginViewport extends StatefulWidget {
     if (Navigator.maybeOf(context) == null) {
       return Future<void>.value();
     }
+    final useExpandedWebRack = isEmbeddedTonaRack && isWebPlatform;
+    final viewportSize = MediaQuery.sizeOf(context);
+    final dialogW =
+        useExpandedWebRack
+            ? (viewportSize.width * 0.90).clamp(520.0, 1080.0)
+            : 500.0;
+    final dialogH =
+        useExpandedWebRack
+            ? (viewportSize.height * 0.84).clamp(360.0, 660.0)
+            : 240.0;
     return showDialog<void>(
       context: context,
       builder: (BuildContext dialogCtx) {
@@ -197,14 +226,24 @@ class RemoteVstPluginViewport extends StatefulWidget {
               side: BorderSide(color: theme.border, width: 0.8),
             ),
             child: SizedBox(
-              width: 500.0,
-              height: 240.0,
+              width: dialogW,
+              height: dialogH,
               child: Padding(
                 padding: const EdgeInsets.all(8.0),
                 child: RemoteVstPluginViewport(
                   pluginId: pluginId,
                   pluginName: pluginName,
+                  initialMode:
+                      useExpandedWebRack
+                          ? RemoteVstDisplayMode.modeBPixelStream
+                          : RemoteVstDisplayMode.modeAVectorRack,
                   isWebPlatform: isWebPlatform,
+                  isEmbeddedTonaRack: isEmbeddedTonaRack,
+                  initialPatchJson: initialPatchJson,
+                  isPlaying: isPlaying,
+                  bpm: bpm,
+                  beat: beat,
+                  onPatchChanged: onPatchChanged,
                   cutoff: cutoff,
                   resonance: resonance,
                   drive: drive,
@@ -331,7 +370,7 @@ class _RemoteVstPluginViewportState extends State<RemoteVstPluginViewport> {
                   ),
                 }
                 : _tier.badgeColor;
-        if (widget.isWebPlatform) {
+        if (widget.isWebPlatform && !widget.isEmbeddedTonaRack) {
           return StudioThemeScope(
             theme: studioTheme,
             themeManager: scoped?.themeManager,
@@ -709,6 +748,20 @@ class _RemoteVstPluginViewportState extends State<RemoteVstPluginViewport> {
     required Color activeCyan,
     required bool isLightMode,
   }) {
+    if (widget.isEmbeddedTonaRack && widget.isWebPlatform) {
+      return buildEmbeddedTonaRackSurface(
+        pluginId: widget.pluginId ?? widget.pluginName,
+        pluginName: widget.pluginName,
+        backgroundColor: studioTheme.background,
+        foregroundColor: studioTheme.primaryText,
+        accentColor: activeCyan,
+        initialPatchJson: widget.initialPatchJson,
+        isPlaying: widget.isPlaying,
+        bpm: widget.bpm,
+        beat: widget.beat,
+        onPatchChanged: widget.onPatchChanged,
+      );
+    }
     final packet = widget.framePacket;
     if (packet == null || packet.ycocgTriplets.isEmpty) {
       return Container(

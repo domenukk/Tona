@@ -365,20 +365,40 @@ fn audit_drum_kits_source(src: &str) {
 
 fn audit_tone_shapers_source(src: &str) {
     let mut tape_head_bump_presets = BTreeSet::new();
-    for (idx, line) in src.lines().enumerate() {
-        let code = line.split("//").next().unwrap_or("").trim();
-        let Some((sig, rhs)) = code
+    let lines: Vec<&str> = src.lines().collect();
+    let mut idx = 0usize;
+    while idx < lines.len() {
+        let code = lines[idx].split("//").next().unwrap_or("").trim();
+        let Some((sig, first_rhs)) = code
             .strip_prefix("preset ")
             .and_then(|rest| rest.split_once('='))
         else {
+            idx += 1;
             continue;
         };
+        let start_line = idx + 1;
+        let mut rhs_buf = String::from(first_rhs);
+        idx += 1;
+        while idx < lines.len() {
+            let raw_next = lines[idx];
+            let next_code = raw_next.split("//").next().unwrap_or("");
+            if !next_code.trim().is_empty()
+                && !raw_next.starts_with(' ')
+                && !raw_next.starts_with('\t')
+                && !next_code.trim_start().starts_with(')')
+            {
+                break;
+            }
+            rhs_buf.push('\n');
+            rhs_buf.push_str(next_code);
+            idx += 1;
+        }
+        let rhs = rhs_buf.as_str();
         let preset_name = sig.split('(').next().unwrap_or("").trim();
         for tape_span in extract_method_calls(rhs, ".tape(") {
             assert!(
                 tape_span.contains("drive:") && tape_span.contains("head_bump:"),
-                "fx/tone_shapers.tona:{}: `.tape({tape_span})` must set `drive:` and `head_bump:`",
-                idx + 1
+                "fx/tone_shapers.tona:{start_line}: `.tape({tape_span})` must set `drive:` and `head_bump:`",
             );
             tape_head_bump_presets.insert(preset_name.to_string());
         }
@@ -389,12 +409,11 @@ fn audit_tone_shapers_source(src: &str) {
                     .find(|(k, _)| *k == "ratio")
                     .and_then(|(_, v)| parse_f64_opt(v))
                     .unwrap_or_else(|| {
-                        panic!("fx/tone_shapers.tona:{}: missing `ratio:`", idx + 1)
+                        panic!("fx/tone_shapers.tona:{start_line}: missing `ratio:`")
                     });
                 assert!(
                     (MIN_STRIP_COMP_RATIO..=MAX_STRIP_COMP_RATIO).contains(&ratio),
-                    "fx/tone_shapers.tona:{}: `{preset_name}` ratio {ratio} outside [{MIN_STRIP_COMP_RATIO}, {MAX_STRIP_COMP_RATIO}]",
-                    idx + 1
+                    "fx/tone_shapers.tona:{start_line}: `{preset_name}` ratio {ratio} outside [{MIN_STRIP_COMP_RATIO}, {MAX_STRIP_COMP_RATIO}]",
                 );
             }
         }
@@ -465,6 +484,7 @@ fn test_ml87_stdlib_source_audit_no_hacks_no_brands_and_ml84_85_coverage() {
         {
             continue;
         }
+        let mut stripped_lines = Vec::new();
         for (idx, line) in src.lines().enumerate() {
             let line_no = idx + 1;
             let code = line.split("//").next().unwrap_or("");
@@ -472,27 +492,29 @@ fn test_ml87_stdlib_source_audit_no_hacks_no_brands_and_ml84_85_coverage() {
                 !code.contains(".limiter(") && !code.contains(".limit("),
                 "stdlib/{rel}:{line_no} contains banned inline brickwall limiter: {code}"
             );
-            for eq_span in extract_method_calls(code, ".eq(") {
-                audit_eq_call_span(&rel, line_no, eq_span);
-            }
-            audit_reverb_and_chorus_spans(&rel, line_no, code);
-            if rel.starts_with("instruments/") {
-                instrument_reverb_count += extract_method_calls(code, ".reverb(").len();
-                instrument_chorus_count += extract_method_calls(code, ".chorus(").len();
-                fm_count += extract_method_calls(code, "Fm(").len();
-                waveguide_count += extract_method_calls(code, "Waveguide(").len();
-                modal_count += extract_method_calls(code, "ModalSynth(").len();
-                additive_count += extract_method_calls(code, "Additive(").len();
-                wavetable_count += extract_method_calls(code, "Wavetable(").len();
-                granular_count += extract_method_calls(code, "Granular(").len();
-                formant_fx_count += extract_method_calls(code, ".formant(").len();
-                for poly_span in extract_method_calls(code, "PolySynth(") {
-                    assert!(
-                        poly_span.contains("slop:"),
-                        "stdlib/{rel}:{line_no}: PolySynth preset must set `slop:`"
-                    );
-                    poly_slop_count += 1;
-                }
+            stripped_lines.push(code);
+        }
+        let stripped_src = stripped_lines.join("\n");
+        for eq_span in extract_method_calls(&stripped_src, ".eq(") {
+            audit_eq_call_span(&rel, 1, eq_span);
+        }
+        audit_reverb_and_chorus_spans(&rel, 1, &stripped_src);
+        if rel.starts_with("instruments/") {
+            instrument_reverb_count += extract_method_calls(&stripped_src, ".reverb(").len();
+            instrument_chorus_count += extract_method_calls(&stripped_src, ".chorus(").len();
+            fm_count += extract_method_calls(&stripped_src, "Fm(").len();
+            waveguide_count += extract_method_calls(&stripped_src, "Waveguide(").len();
+            modal_count += extract_method_calls(&stripped_src, "ModalSynth(").len();
+            additive_count += extract_method_calls(&stripped_src, "Additive(").len();
+            wavetable_count += extract_method_calls(&stripped_src, "Wavetable(").len();
+            granular_count += extract_method_calls(&stripped_src, "Granular(").len();
+            formant_fx_count += extract_method_calls(&stripped_src, ".formant(").len();
+            for poly_span in extract_method_calls(&stripped_src, "PolySynth(") {
+                assert!(
+                    poly_span.contains("slop:"),
+                    "stdlib/{rel}: PolySynth preset must set `slop:`"
+                );
+                poly_slop_count += 1;
             }
         }
         if rel == "drums/kits.tona" {

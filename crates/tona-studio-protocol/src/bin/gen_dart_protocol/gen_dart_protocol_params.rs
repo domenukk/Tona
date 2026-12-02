@@ -2,10 +2,24 @@
 
 use std::fmt::Write as _;
 
-use tona_studio_protocol::params::{
-    DrumVoiceKind, STUDIO_BOUND_CONSTANTS, STUDIO_NODE_CONSTANTS, STUDIO_PARAM_CONSTANTS,
-    SendBusSlot, SynthVoiceFamily,
+use tona_studio_protocol::{
+    params::{
+        DrumVoiceKind, MIME_AUDIO_WILDCARD, OsDropFileKind, STUDIO_BOUND_CONSTANTS,
+        STUDIO_EMBEDDED_PLUGIN_CONSTANTS, STUDIO_FILE_EXTENSION_CONSTANTS, STUDIO_MIME_CONSTANTS,
+        STUDIO_NODE_CONSTANTS, STUDIO_PARAM_CONSTANTS, SUPPORTED_OS_AUDIO_EXTENSIONS,
+        SUPPORTED_OS_MIDI_EXTENSIONS, SUPPORTED_OS_PROJECT_BUNDLE_EXTENSIONS,
+        SUPPORTED_OS_TONA_BUNDLE_EXTENSIONS, SendBusSlot, SynthVoiceFamily,
+    },
+    tonarack_patch::STUDIO_TONARACK_BRIDGE_CONSTANTS,
 };
+
+fn write_dart_const_string_set(out: &mut String, name: &str, items: &[&str]) {
+    writeln!(out, "  static const Set<String> {name} = <String>{{").expect("String fmt infallible");
+    for item in items {
+        writeln!(out, "    '{item}',").expect("String fmt infallible");
+    }
+    writeln!(out, "  }};").expect("String fmt infallible");
+}
 
 fn format_dart_double(value: f32) -> String {
     let raw = f64::from(value);
@@ -141,6 +155,114 @@ pub fn generate_params_part() -> String {
     out.push_str(
         "\n  const SynthVoiceFamily(this.tag);\n\
          \x20 final String tag;\n\
+         }\n\n\
+         /// Canonical OS drag-and-drop file extensions and MIME types shared with Rust.\n\
+         abstract final class StudioFileExtensions {\n",
+    );
+    for &(dart_name, value) in STUDIO_FILE_EXTENSION_CONSTANTS {
+        writeln!(out, "  static const String {dart_name} = '{value}';")
+            .expect("String fmt infallible");
+    }
+    for &(dart_name, value) in STUDIO_MIME_CONSTANTS {
+        writeln!(out, "  static const String {dart_name} = '{value}';")
+            .expect("String fmt infallible");
+    }
+    let mut accept_filter = String::from(MIME_AUDIO_WILDCARD);
+    for ext in SUPPORTED_OS_AUDIO_EXTENSIONS {
+        write!(accept_filter, ",.{ext}").expect("String fmt infallible");
+    }
+    writeln!(
+        out,
+        "  static const String audioAcceptFilter = '{accept_filter}';"
+    )
+    .expect("String fmt infallible");
+    write_dart_const_string_set(&mut out, "audioExtensions", SUPPORTED_OS_AUDIO_EXTENSIONS);
+    write_dart_const_string_set(&mut out, "midiExtensions", SUPPORTED_OS_MIDI_EXTENSIONS);
+    write_dart_const_string_set(
+        &mut out,
+        "tonaBundleExtensions",
+        SUPPORTED_OS_TONA_BUNDLE_EXTENSIONS,
+    );
+    write_dart_const_string_set(
+        &mut out,
+        "projectBundleExtensions",
+        SUPPORTED_OS_PROJECT_BUNDLE_EXTENSIONS,
+    );
+    out.push_str(
+        "\n  static String extractLowercaseExtension(String fileName) {\n\
+         \x20   final trimmed = fileName.trim();\n\
+         \x20   final dot = trimmed.lastIndexOf('.');\n\
+         \x20   if (dot < 0 || dot >= trimmed.length - 1) {\n\
+         \x20     return '';\n\
+         \x20   }\n\
+         \x20   return trimmed.substring(dot + 1).toLowerCase();\n\
+         \x20 }\n\n\
+         \x20 static String defaultMimeForFileName(String fileName) =>\n\
+         \x20     OsDropFileKind.classifyFileName(fileName)?.defaultMime ?? mimeAudioWav;\n\
+         }\n\n\
+         /// Canonical OS drag-and-drop asset categories shared with Rust.\n\
+         enum OsDropFileKind {\n",
+    );
+    for (idx, kind) in OsDropFileKind::ALL.iter().copied().enumerate() {
+        let sep = if idx + 1 == OsDropFileKind::ALL.len() {
+            ";"
+        } else {
+            ","
+        };
+        let mut exts = String::new();
+        for ext in kind.extensions() {
+            write!(exts, "'{ext}', ").expect("String fmt infallible");
+        }
+        writeln!(
+            out,
+            "  {}(\n    tag: '{}',\n    defaultMime: '{}',\n    isProjectBundle: {},\n    extensions: <String>{{ {exts}}},\n  ){sep}",
+            kind.dart_variant_name(),
+            kind.tag(),
+            kind.default_mime(),
+            kind.is_project_bundle(),
+        )
+        .expect("String fmt infallible");
+    }
+    out.push_str(
+        "\n  const OsDropFileKind({\n\
+         \x20   required this.tag,\n\
+         \x20   required this.defaultMime,\n\
+         \x20   required this.isProjectBundle,\n\
+         \x20   required this.extensions,\n\
+         \x20 });\n\n\
+         \x20 final String tag;\n\
+         \x20 final String defaultMime;\n\
+         \x20 final bool isProjectBundle;\n\
+         \x20 final Set<String> extensions;\n\n\
+         \x20 static OsDropFileKind? classifyFileName(String fileName) {\n\
+         \x20   final ext = StudioFileExtensions.extractLowercaseExtension(fileName);\n\
+         \x20   if (ext.isEmpty) {\n\
+         \x20     return null;\n\
+         \x20   }\n\
+         \x20   for (final kind in values) {\n\
+         \x20     if (kind.extensions.contains(ext)) {\n\
+         \x20       return kind;\n\
+         \x20     }\n\
+         \x20   }\n\
+         \x20   return null;\n\
+         \x20 }\n\
+         }\n\n\
+         /// Canonical embedded plugin tokens and Web embed URLs shared with `tona-server`.\n\
+         abstract final class StudioEmbeddedPluginKeys {\n",
+    );
+    for &(dart_name, value) in STUDIO_EMBEDDED_PLUGIN_CONSTANTS {
+        writeln!(out, "  static const String {dart_name} = '{value}';")
+            .expect("String fmt infallible");
+    }
+    for &(dart_name, value) in STUDIO_TONARACK_BRIDGE_CONSTANTS {
+        writeln!(out, "  static const String {dart_name} = '{value}';")
+            .expect("String fmt infallible");
+    }
+    out.push_str(
+        "\n  static bool isTonaRackReference(String value) =>\n\
+         \x20     value.toLowerCase().contains(tonaRackToken);\n\n\
+         \x20 static String buildTonaRackEmbedUrl(String pluginId, {bool isDark = true}) =>\n\
+         \x20     '$tonaRackEmbedPath?$tonaRackEmbedQueryFlag&$tonaRackEmbedPluginQueryParam=${Uri.encodeQueryComponent(pluginId)}&$embedThemeQueryParam=${isDark ? themeDark : themeLight}';\n\
          }\n",
     );
     out

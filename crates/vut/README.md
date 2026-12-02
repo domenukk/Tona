@@ -10,7 +10,7 @@
   <a href="#motion--animated-showcase">Motion</a> &middot;
   <a href="#screenshot-gallery">Screenshots</a> &middot;
   <a href="#crates">Crates</a> &middot;
-  <a href="https://github.com/domenukk/vibevy/blob/main/docs/vut/index.html">HTML Showcase</a>
+  <a href="https://github.com/domenukk/tona/blob/main/docs/vut/index.html">HTML Showcase</a>
 </p>
 
 </div>
@@ -19,19 +19,19 @@
 
 ## Motion & Animated Showcase
 
-Animated previews recorded directly from the `vut_showcase` example (see [`docs/vut/index.html`](https://github.com/domenukk/vibevy/blob/main/docs/vut/index.html) for the interactive showcase page):
+Animated previews recorded directly from the `vut_showcase` example (see [`docs/vut/index.html`](https://github.com/domenukk/tona/blob/main/docs/vut/index.html) for the interactive showcase page):
 
-|                                    3D Scene Glass HUD, `RadialMenu` Orb & `TelemetryHud`                                     |                                            60 FPS Zero-Layout-Churn 3D HUD Suite                                             |
-| :--------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------: |
-| ![3D Overlay Preview](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/preview_02_touch_3d_overlay.gif) | ![60 FPS HUD Preview](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/preview_05_hud_combat_60fps.gif) |
+|                                   3D Scene Glass HUD, `RadialMenu` Orb & `TelemetryHud`                                    |                                           60 FPS Zero-Layout-Churn 3D HUD Suite                                            |
+| :------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------: |
+| ![3D Overlay Preview](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/preview_02_touch_3d_overlay.gif) | ![60 FPS HUD Preview](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/preview_05_hud_combat_60fps.gif) |
 
-|                                                Restrained Sequential Springs & Presence Motion                                                |                                                    Spatial Frosted-Glass Windows Over 3D Scene                                                     |
-| :-------------------------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------------: |
-| ![Springs and Keyframes Preview](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/preview_03_animations_and_springs.gif) | ![Spatial Glass 3D Windows Preview](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/preview_06_spatial_glass_3d_windows.gif) |
+|                                               Restrained Sequential Springs & Presence Motion                                               |                                                   Spatial Frosted-Glass Windows Over 3D Scene                                                    |
+| :-----------------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------------: |
+| ![Springs and Keyframes Preview](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/preview_03_animations_and_springs.gif) | ![Spatial Glass 3D Windows Preview](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/preview_06_spatial_glass_3d_windows.gif) |
 
-|                                                 `Navigator`, `SplitNavigator` & `HeroTag` FLIP                                                 |                                               Foldable Hinge (`DisplayFold`) & Live DPI Reflow                                               |
-| :--------------------------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------: |
-| ![Navigation Transitions Preview](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/preview_08_navigation_transitions.gif) | ![Foldable and DPI Reflow Preview](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/preview_09_responsive_fold_dpi.gif) |
+|                                                `Navigator`, `SplitNavigator` & `HeroTag` FLIP                                                |                                              Foldable Hinge (`DisplayFold`) & Live DPI Reflow                                              |
+| :------------------------------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------------------------: |
+| ![Navigation Transitions Preview](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/preview_08_navigation_transitions.gif) | ![Foldable and DPI Reflow Preview](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/preview_09_responsive_fold_dpi.gif) |
 
 Additional local 60 FPS `.mp4` scenes generated by `cargo run -p vut --example vut_showcase` (`.mp4` files are gitignored):
 
@@ -41,36 +41,36 @@ Additional local 60 FPS `.mp4` scenes generated by `cargo run -p vut --example v
 
 ## Screenshot Gallery
 
-|                                         Frosted Dark & Scoped `ThemeScope`                                         |                                                 Editorial Light Hot-Swap                                                 |
-| :----------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------: |
-| ![Frosted Dark](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/01_widgets_frosted_dark.png) | ![Editorial Light](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/02_widgets_editorial_light.png) |
+|                                        Frosted Dark & Scoped `ThemeScope`                                        |                                                Editorial Light Hot-Swap                                                |
+| :--------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------: |
+| ![Frosted Dark](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/01_widgets_frosted_dark.png) | ![Editorial Light](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/02_widgets_editorial_light.png) |
 
-|                                 3D Scene Glass HUD, `RadialMenu` & `TelemetryHud`                                  |                                 Stylized SDF `ShapeContour`s, Opacity Ramps & GPU Shaders                                  |
-| :----------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------: |
-| ![3D Scene Overlay](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/06_overlay_3d_scene.png) | ![SDF Contours and Skins](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/15_contours_and_skins.png) |
+|                                3D Scene Glass HUD, `RadialMenu` & `TelemetryHud`                                 |                                Stylized SDF `ShapeContour`s, Opacity Ramps & GPU Shaders                                 |
+| :--------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------: |
+| ![3D Scene Overlay](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/06_overlay_3d_scene.png) | ![SDF Contours and Skins](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/15_contours_and_skins.png) |
 
-|                                      Game UI & 3D HUD Suite (11 Widgets)                                       |                                     Draggable Floating Windows & Split-Pane Docking                                      |
-| :------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------: |
-| ![Game HUD Suite](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/12_game_hud_suite.png) | ![Windows and Docking](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/09_windows_and_docking.png) |
+|                                     Game UI & 3D HUD Suite (11 Widgets)                                      |                                    Draggable Floating Windows & Split-Pane Docking                                     |
+| :----------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------: |
+| ![Game HUD Suite](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/12_game_hud_suite.png) | ![Windows and Docking](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/09_windows_and_docking.png) |
 
-|                                   Mobile Portrait (`390×844`, Safe Area + Keyboard Lift)                                    |                                       Mobile Native Flat (`mobile_native_light`)                                       |
-| :-------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------: |
-| ![Mobile Portrait](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/07_responsive_mobile_portrait.png) | ![Mobile Native Flat](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/10_mobile_native_flat.png) |
+|                                  Mobile Portrait (`390×844`, Safe Area + Keyboard Lift)                                   |                                      Mobile Native Flat (`mobile_native_light`)                                      |
+| :-----------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------: |
+| ![Mobile Portrait](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/07_responsive_mobile_portrait.png) | ![Mobile Native Flat](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/10_mobile_native_flat.png) |
 
-|                                         Mobile & Hybrid Component Suite (11 Widgets)                                         |                                         Adaptive `Navigator` & Resizable `SplitNavigator`                                          |
-| :--------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------: |
-| ![Mobile and Hybrid Suite](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/11_mobile_hybrid_suite.png) | ![Adaptive Navigator Suite](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/14_adaptive_navigator_suite.png) |
+|                                        Mobile & Hybrid Component Suite (11 Widgets)                                        |                                        Adaptive `Navigator` & Resizable `SplitNavigator`                                         |
+| :------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------: |
+| ![Mobile and Hybrid Suite](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/11_mobile_hybrid_suite.png) | ![Adaptive Navigator Suite](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/14_adaptive_navigator_suite.png) |
 
-|                                          SVG, Animated Vectors & Everyday Themes                                          |                             Markdown & Typed `md-tmpl` Renderer (`features = ["markdown", "md-tmpl"]`)                              |
-| :-----------------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------------------: |
-| ![SVG and Animated Vectors](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/16_svg_and_vectors.png) | ![Markdown and md-tmpl Renderer](https://raw.githubusercontent.com/domenukk/vibevy/main/docs/vut/media/13_markdown_and_md_tmpl.png) |
+|                                         SVG, Animated Vectors & Everyday Themes                                         |                            Markdown & Typed `md-tmpl` Renderer (`features = ["markdown", "md-tmpl"]`)                             |
+| :---------------------------------------------------------------------------------------------------------------------: | :-------------------------------------------------------------------------------------------------------------------------------: |
+| ![SVG and Animated Vectors](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/16_svg_and_vectors.png) | ![Markdown and md-tmpl Renderer](https://raw.githubusercontent.com/domenukk/tona/main/docs/vut/media/13_markdown_and_md_tmpl.png) |
 
 ## Crates
 
-- **[`vut-core`](https://github.com/domenukk/vibevy/blob/main/crates/vut-core/README.md)** (`#![no_std] + alloc`, `#![forbid(unsafe_code)]`): 3-tier design tokens, 13 built-in light and dark presets, `.theme.ron` / `.theme.json` / W3C DTCG `.tokens.json` codecs, `OKLab`/`OKLCH` color math and WCAG 2.2 / APCA contrast, SVG & animated vector engine (SMIL, Lottie JSON, stroke trim, 4-lane SIMD path morphing), 16 analytical 2D SDF `ShapeContour` silhouettes, `GradientFillSpec` (`Linear`, `Radial`, `Conic`, `Aurora`, `Caustic`, `Pulse`) and `GlassOpacityRamp`, closed-form springs, `RouteStack` & `SplitBreakpointState`, touch gesture solvers, focus graph, `AccessKit` projection, RTL helpers, HUD projection math, and optional headless `taffy` layout.
+- **[`vut-core`](https://github.com/domenukk/tona/blob/main/crates/vut-core/README.md)** (`#![no_std] + alloc`, `#![forbid(unsafe_code)]`): 3-tier design tokens, 13 built-in light and dark presets, `.theme.ron` / `.theme.json` / W3C DTCG `.tokens.json` codecs, `OKLab`/`OKLCH` color math and WCAG 2.2 / APCA contrast, SVG & animated vector engine (SMIL, Lottie JSON, stroke trim, 4-lane SIMD path morphing), 16 analytical 2D SDF `ShapeContour` silhouettes, `GradientFillSpec` (`Linear`, `Radial`, `Conic`, `Aurora`, `Caustic`, `Pulse`) and `GlassOpacityRamp`, closed-form springs, `RouteStack` & `SplitBreakpointState`, touch gesture solvers, focus graph, `AccessKit` projection, RTL helpers, HUD projection math, and optional headless `taffy` layout.
 - **`vut`** (`#![forbid(unsafe_code)]`): Bevy `0.20` UI runtime with declarative `vut!` DSL, unified `Bg` backgrounds and GPU shaders, Dual-Kawase frosted/liquid glass, SDF contours and exact `ContourHitMask` pointer picking, W3C SVG/SVGZ (`resvg`) and `AnimatedVectorView`, `HiDPI` raster and material interning, reactive `Signal<T>` entities and `Bind` lenses, `SizeGroupId` size equalization, spring/presence/`FLIP` motion, lazy `Navigator` & `SplitNavigator`, draggable/dockable `SubWindow` & `DockArea`, desktop, mobile, and game HUD widgets, `TouchGestureArena`, two-way `AccessKit`, and IME support.
-- **[`vut-derive`](https://github.com/domenukk/vibevy/blob/main/crates/vut-derive/README.md)**: `#[derive(VutWidget)]` builder proc-macro (re-exported as `vut::VutWidget`).
-- **[`vut-audio`](https://github.com/domenukk/vibevy/blob/main/crates/vut-audio/README.md)**: Optional audio-production and DAW widgets built on `vut` (`PianoRoll`, `ArrangementTimeline`, `MixerPanel`, `SpectrumAnalyzer`, `AutomationCurve`, `ModularGrid`).
+- **[`vut-derive`](https://github.com/domenukk/tona/blob/main/crates/vut-derive/README.md)**: `#[derive(VutWidget)]` builder proc-macro (re-exported as `vut::VutWidget`).
+- **[`vut-audio`](https://github.com/domenukk/tona/blob/main/crates/vut-audio/README.md)**: Optional audio-production and DAW widgets built on `vut` (`PianoRoll`, `ArrangementTimeline`, `MixerPanel`, `SpectrumAnalyzer`, `AutomationCurve`, `ModularGrid`).
 
 ## Widget & Subsystem Catalog
 

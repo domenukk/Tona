@@ -304,7 +304,7 @@ void main() {
           final laneSrc = controller.trackFileSource('tracks/$trackName.tona');
           expect(laneSrc.trim(), isNotEmpty);
           if (modType == 'Drum') {
-            expect(laneSrc, contains('Drum(#kick'));
+            expect(laneSrc, matches(RegExp(r'Drum\(\s*#kick')));
           }
           expect(laneSrc, isNot(contains('1..5 #intro')));
           final isExternalPluginLane = modType == 'Clap' || modType == 'Vst3';

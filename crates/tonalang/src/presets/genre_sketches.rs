@@ -452,7 +452,7 @@ macro filter = 0.5 {
 }
 macro space = 0.5 {
     reverb.mix: 0.1..0.38,
-    delay.mix: 0.04..0.16,
+    delay.mix: 0.02..0.1,
 }
 macro drive = 0.5 {
     drum_tape.mix: 0.16..0.52,
@@ -510,7 +510,7 @@ seq_stab = PolySynth(
     osc_mix: 0.4,
     unison: 0.62,
     detune: 0.15,
-    spread: 0.42,
+    spread: 0.34,
     cutoff: 17.5khz,
     res: 0.18,
     attack: 10ms,
@@ -566,16 +566,16 @@ res_sweep = LadderFilter(cutoff: 10.5khz, res: 0.24, drive: 1.2)
 synth_hpf = HighPass(cutoff: 200hz, q: 0.707)
 chorus = Chorus(
     rate: 0.58hz,
-    depth: 0.46,
-    mix: 0.32,
+    depth: 0.36,
+    mix: 0.28,
     mode: #ensemble,
     warmth: 0.36,
 )
 delay = PingPongDelay(
     time: 3/16,
-    feedback: 0.32,
+    feedback: 0.28,
     damp: 0.24,
-    mix: 0.1,
+    mix: 0.06,
 )
 reverb = Reverb(
     mode: #plate,

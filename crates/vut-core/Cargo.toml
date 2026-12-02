@@ -41,7 +41,7 @@ taffy = { version = "0.14.0", default-features = false, features = [
   "block_layout",
   "calc",
 ], optional = true }
-md-tmpl-core = { version = "0.10.8", default-features = false, features = [
+md-tmpl-core = { version = "0.10.9", default-features = false, features = [
   "serde",
 ], optional = true }
 kurbo = { version = "0.13.0", default-features = false, features = [

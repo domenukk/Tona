@@ -13,9 +13,11 @@ The Audio Clip module plays back an audio sample synchronized to a beat-based po
 - **BPM Sync**: Automatic synchronization between source and target BPM.
 
 ## Inputs
+
 - **`position_in`**: Current Position Ramp
 
 ## Outputs
+
 - **`audio_out`**: Audio Output
 
 ## Parameters

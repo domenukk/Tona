@@ -694,8 +694,13 @@ impl AudioRuntime {
         let preroll_beats_rendered = (resolved_beat - warm_start_beat).max(0.0);
 
         let total_preroll = target_frame.saturating_sub(warm_start_frame);
+        #[cfg(feature = "super-nodes")]
         let master_advanced_early =
             self.run_preroll_with_master_lookahead_prime(total_preroll, warm_start_frame);
+        #[cfg(not(feature = "super-nodes"))]
+        {
+            self.run_preroll_with_master_lookahead_prime(total_preroll, warm_start_frame);
+        }
         for auto_idx in 0..self.automations.len() {
             let end_beat = self.automations[auto_idx].end_beat;
             let superseded = self.automations[auto_idx].superseded_at_beat;
@@ -724,8 +729,6 @@ impl AudioRuntime {
                 warp_node.seek_and_prime((resolved_beat - warp_node.start_beat).max(0.0));
             }
         }
-        #[cfg(not(feature = "super-nodes"))]
-        let _unused_master_advanced_early = master_advanced_early;
 
         #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
         if preroll_beats_rendered > 1e-6 {

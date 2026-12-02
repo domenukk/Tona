@@ -61,7 +61,7 @@ serde_json = { version = "1.0.154", default-features = false, features = [
 tracing = "0.1.44"
 wgsl-tmpl = { workspace = true }
 pulldown-cmark = { version = "0.13.6", default-features = false, optional = true }
-md-tmpl-core = { version = "0.10.8", default-features = false, features = [
+md-tmpl-core = { version = "0.10.9", default-features = false, features = [
   "serde",
 ], optional = true }
 resvg = { version = "0.50.0", default-features = false, features = [

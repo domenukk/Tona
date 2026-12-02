@@ -7,6 +7,7 @@
 `DJ Isolator EQ` (`DjEqNode`) processes audio and control signals inside the `TonaRack` modular graph and `Tona` engine with real-time parameter smoothing and zero-allocation buffer pooling.
 
 ## Inputs
+
 - **`in`**: Audio In
 - **`low`**: Low Band Gain (0.0 = Kill, 0.5 = Unity, 1.0 = +6dB)
 - **`mid`**: Mid Band Gain (0.0 = Kill, 0.5 = Unity, 1.0 = +6dB)
@@ -15,5 +16,5 @@
 - **`mid_high_freq`**: Mid/High Crossover Freq
 
 ## Outputs
-- **`out`**: Audio Out
 
+- **`out`**: Audio Out

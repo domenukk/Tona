@@ -98,8 +98,12 @@ impl Plugin for GamePlugin {
             #[cfg(feature = "std")]
             {
                 app.insert_resource(vut::throttler::VutAppThrottler::event_driven())
-                    .add_plugins(vut::throttler::VutThrottlerPlugin)
-                    .add_systems(Update, sync_audio_visual_keep_awake);
+                    .add_plugins((
+                        vut::throttler::VutThrottlerPlugin,
+                        audio::embed_bridge::EmbedBridgePlugin,
+                    ))
+                    .add_systems(Update, sync_audio_visual_keep_awake)
+                    .add_systems(PostUpdate, keep_awake_while_fonts_hydrating);
             }
         }
 
@@ -162,6 +166,93 @@ struct AudioVisualKeepAwakeGuard;
 
 #[cfg(feature = "std")]
 const KEEP_AWAKE_ENERGY_EPS: f32 = 1e-4;
+#[cfg(feature = "std")]
+const FONT_HYDRATION_SETTLE_FRAMES: u8 = 6;
+#[cfg(feature = "std")]
+const MAX_FONT_HYDRATION_WAIT_FRAMES: u16 = 300;
+
+#[cfg(feature = "std")]
+#[derive(Debug, Default)]
+struct FontHydrationWakeState {
+    main_font: Option<Handle<Font>>,
+    mono_font: Option<Handle<Font>>,
+    wait_frames: u16,
+    settle_frames: u8,
+    saw_all_loaded: bool,
+}
+
+/// Keeps `WinitSettings` continuous while bundled UI fonts load asynchronously over HTTP.
+///
+/// Prevents unfocused embedded plugin `<iframe>` windows from parking at `0 Hz` on a blank
+/// pre-font frame by holding `unfocused_mode = UpdateMode::Continuous` until both fonts finish
+/// loading and settle for [`FONT_HYDRATION_SETTLE_FRAMES`] frames.
+#[cfg(feature = "std")]
+fn keep_awake_while_fonts_hydrating(
+    asset_server: Option<Res<AssetServer>>,
+    interaction_state: Option<Res<crate::ui::interaction::InteractionState>>,
+    mut font_events: MessageReader<AssetEvent<Font>>,
+    mut winit_settings: Option<ResMut<bevy::winit::WinitSettings>>,
+    mut redraw_writer: MessageWriter<bevy::window::RequestRedraw>,
+    mut state: Local<FontHydrationWakeState>,
+) {
+    let had_font_event = font_events.read().any(|ev| {
+        matches!(
+            ev,
+            AssetEvent::Added { .. }
+                | AssetEvent::Modified { .. }
+                | AssetEvent::LoadedWithDependencies { .. }
+        )
+    });
+    if had_font_event {
+        state.settle_frames = FONT_HYDRATION_SETTLE_FRAMES;
+    }
+
+    let fonts_loaded = asset_server.as_deref().is_some_and(|server| {
+        use bevy::asset::LoadState;
+        let main_handle = state
+            .main_font
+            .get_or_insert_with(|| server.load(crate::ui::theme::Theme::font_main()))
+            .id();
+        let mono_handle = state
+            .mono_font
+            .get_or_insert_with(|| server.load(crate::ui::theme::Theme::font_mono()))
+            .id();
+        let main_ok = server
+            .get_load_state(main_handle)
+            .is_some_and(|ls| matches!(ls, LoadState::Loaded | LoadState::Failed(_)));
+        let mono_ok = server
+            .get_load_state(mono_handle)
+            .is_some_and(|ls| matches!(ls, LoadState::Loaded | LoadState::Failed(_)));
+        main_ok && mono_ok
+    });
+
+    if fonts_loaded && !state.saw_all_loaded {
+        state.saw_all_loaded = true;
+        state.settle_frames = state.settle_frames.max(FONT_HYDRATION_SETTLE_FRAMES);
+    }
+
+    let pending_reframe = interaction_state
+        .as_deref()
+        .is_some_and(|is| is.pending_post_layout_reframe);
+    let still_waiting = (!fonts_loaded || pending_reframe)
+        && asset_server.is_some()
+        && state.wait_frames < MAX_FONT_HYDRATION_WAIT_FRAMES;
+    if still_waiting {
+        state.wait_frames = state.wait_frames.saturating_add(1);
+    }
+    let settling = state.settle_frames > 0;
+    if settling {
+        state.settle_frames = state.settle_frames.saturating_sub(1);
+    }
+
+    if still_waiting || settling {
+        if let Some(settings) = winit_settings.as_deref_mut() {
+            settings.focused_mode = bevy::winit::UpdateMode::Continuous;
+            settings.unfocused_mode = bevy::winit::UpdateMode::Continuous;
+        }
+        redraw_writer.write(bevy::window::RequestRedraw);
+    }
+}
 
 /// Maintains a [`vut::throttler::KeepAwake`] marker only while transport is playing, live
 /// keyboard notes are held, or ambient visualizer energies have not yet decayed to zero —

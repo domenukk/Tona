@@ -21,11 +21,12 @@ The Output module represents the hardware audio output (Speakers/Headphones). Si
 - None.
 
 ## Inputs
+
 - **`in`**: System Audio Output.
 - **`aux_in`**: Auxiliary/Preview Audio Input.
 - **`gain`**: Gain
 - **`pan`**: Pan
 
 ## Outputs
-- **`out`**: Passthrough.
 
+- **`out`**: Passthrough.

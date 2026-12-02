@@ -14,6 +14,7 @@ The `PhaseDistortion` module implements classic digital Phase Distortion (PD) sy
 - **Internal Envelope Decay**: Rate/depth envelope directly modulating the DCW index.
 
 ## Inputs
+
 - **`freq`**: Base frequency (Hz)
 - **`dcw`**: DCW Wave Distortion Index (0-1)
 - **`waveform`**: CZ Waveform (0=Saw, 1=Square, 2=Pulse, 3=DoubleSine, 4=ResoSaw, 5=ResoTri, 6=ResoTrap, 7=SawPulse)
@@ -22,5 +23,5 @@ The `PhaseDistortion` module implements classic digital Phase Distortion (PD) sy
 - **`env_rate`**: Internal decay envelope rate (Hz)
 
 ## Outputs
-- **`out`**: Phase Distortion Output
 
+- **`out`**: Phase Distortion Output

@@ -9,7 +9,7 @@ exclude = [
 default-members = ["crates/tonarack"]
 
 [workspace.package]
-repository = "https://github.com/domenukk/vibevy"
+repository = "https://github.com/domenukk/tona"
 
 [workspace.dependencies]
 gpu-compute = { version = "0.2.0", default-features = false }
@@ -225,11 +225,6 @@ opt-level = 3
 
 [patch.crates-io]
 bevy_tasks = { path = "third_party/bevy_tasks" }
-# Temporary local overrides until 0.2.0 is published to crates.io from edge0-rs
-# (publish `wgsl-tmpl` and `gpu-compute-derive` first, then `gpu-compute`).
-wgsl-tmpl = { path = "../edge0-rs/crates/wgsl-tmpl" }
-gpu-compute = { path = "../edge0-rs/crates/gpu-compute" }
-gpu-compute-derive = { path = "../edge0-rs/crates/gpu-compute-derive" }
 
 # Vendored vst3-sys with the `vtable!` trailing-semicolon fix; see third_party/vst3-sys/VENDORED.md.
 [patch."https://github.com/robbert-vdh/vst3-sys.git"]

@@ -58,6 +58,7 @@ The **Poly Synth** (`PolySynthNode`) is Tona's multi-timbral algorithmic and uni
 ---
 
 ## Inputs
+
 - **`in`**: MIDI events for synthesis.
 - **`gain`**: Overall synth gain.
 - **`cutoff`**: Filter Cutoff (Hz)
@@ -81,6 +82,7 @@ The **Poly Synth** (`PolySynthNode`) is Tona's multi-timbral algorithmic and uni
 - **`pitch_drift`**: Physical-model pitch tension/scoop drift depth (0.0 = off, 1.0 = default)
 
 ## Outputs
+
 - **`out`**: Stereo synth output.
 
 ## Parameters

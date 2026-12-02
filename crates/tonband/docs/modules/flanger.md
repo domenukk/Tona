@@ -3,6 +3,7 @@
 The Flanger node applies a sweeping comb filter effect created by a short, modulated delay with feedback.
 
 ## Inputs
+
 - **`input`**: Audio input
 - **`rate`**: LFO Rate
 - **`depth`**: LFO Depth
@@ -10,5 +11,5 @@ The Flanger node applies a sweeping comb filter effect created by a short, modul
 - **`mix`**: Dry/Wet mix
 
 ## Outputs
-- **`out`**: Flanger audio output
 
+- **`out`**: Flanger audio output

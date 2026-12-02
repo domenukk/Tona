@@ -266,6 +266,7 @@ fn build_universal_valid_parameters_for(
         "filter".to_string(),
         // External plugin hosting & external signal sink string parameters
         "plugin_path".to_string(),
+        tona_studio_protocol::tonarack_patch::PARAM_PATCH.to_string(),
         "ir".to_string(),
         "ir_path".to_string(),
         "param_mod_id".to_string(),
@@ -914,19 +915,22 @@ pub mod instrument_params;
 pub(crate) mod modulation_mapping;
 pub(crate) mod module_resolution;
 mod port_resolution;
+pub mod tonarack_subgraph;
 use self::module_resolution::is_plugin_or_synth_alias;
 pub use self::{
     module_resolution::{
         FilterResponseFamily, chain_device_signature, closest_module_name, create_audio_module,
-        create_plugin_audio_module, get_module_description, is_bus_constructor,
-        is_known_audio_module, resolve_canonical_module, resolve_canonical_module_cow,
-        resolve_filter_topology_with_family, resolve_node_filter_topology, unknown_module_message,
-        validate_module_type, waveform_for_callee,
+        create_plugin_audio_module, create_plugin_audio_module_with_patch, get_module_description,
+        is_bus_constructor, is_known_audio_module, resolve_canonical_module,
+        resolve_canonical_module_cow, resolve_filter_topology_with_family,
+        resolve_node_filter_topology, unknown_module_message, validate_module_type,
+        waveform_for_callee,
     },
     port_resolution::{
         cached_module_definition, resolve_automatable_parameter, resolve_modulation_target_port,
         resolve_named_input_port, resolve_source_port, resolve_target_port,
     },
+    tonarack_subgraph::TonaRackSubgraphNode,
 };
 pub(crate) mod wiring_and_params;
 pub(crate) use self::wiring_and_params::default_spawned_node_param_si;

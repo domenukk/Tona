@@ -6,7 +6,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/models/studio_preferences_models.dart'
     show StudioThemePreset;
 
-/// Supported studio theme presets for Tona DAW UI (backed by Rust `StudioThemePaletteSpec`).
+/// Supported studio theme presets for Tondaw UI (backed by Rust `StudioThemePaletteSpec`).
 enum StudioThemeMode {
   nordicObsidian(
     'Nordic Indigo',

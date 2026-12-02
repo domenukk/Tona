@@ -212,6 +212,11 @@ pub struct AudioRuntime {
     pub(crate) voice_node_runtime_state: HashMap<NodeId, voice_phrase_rt::VoiceNodeRuntimeState>,
     /// Active parsed microtonal tuning table (`tuning: 432hz | #19edo | #24edo | #31edo | #just`).
     pub(crate) active_tuning: Option<audio_engine::tuning::Tuning>,
+    /// In-memory sidecar `TonaRack` patch files (`"patches/<track>.tonarack.json"` -> JSON).
+    pub workspace_patch_files: alloc::collections::BTreeMap<String, String>,
+    /// Optional workspace root directory used on native targets to resolve sidecar patch paths.
+    #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
+    pub patch_base_dir: Option<std::path::PathBuf>,
 }
 
 /// Cached cable offset and parameter domain clamp for synchronizing [`audio_engine::modules::ModMapNode`]
@@ -306,7 +311,28 @@ impl AudioRuntime {
             precomputed_voice_phrases: HashMap::new(),
             voice_node_runtime_state: HashMap::new(),
             active_tuning: None,
+            workspace_patch_files: alloc::collections::BTreeMap::new(),
+            #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
+            patch_base_dir: None,
         }
+    }
+
+    /// Registers or updates a workspace-relative sidecar `TonaRack` patch JSON payload.
+    pub fn set_workspace_patch_file(&mut self, rel_path: String, patch_json: String) {
+        if tona_studio_protocol::tonarack_patch::is_safe_workspace_patch_path(&rel_path) {
+            self.workspace_patch_files.insert(rel_path, patch_json);
+        }
+    }
+
+    /// Resolves a `patch:` parameter string (inline `{...}` JSON or safe sidecar path) into JSON.
+    #[must_use]
+    pub fn resolve_patch_arg(&self, raw_patch: &str) -> Option<String> {
+        crate::lens::tonarack_patch::resolve_tonarack_patch_json(
+            raw_patch,
+            &self.workspace_patch_files,
+            #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
+            self.patch_base_dir.as_deref(),
+        )
     }
 
     /// Returns the current transport beat position.

@@ -1,6 +1,6 @@
 # `tonband-macros`
 
-Procedural macros for defining real-time DSP modules and typed parameter enums in [`tonband`](https://github.com/domenukk/vibevy/blob/main/crates/tonband/README.md).
+Procedural macros for defining real-time DSP modules and typed parameter enums in [`tonband`](https://github.com/domenukk/tona/blob/main/crates/tonband/README.md).
 
 ## When to Use It
 

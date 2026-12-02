@@ -5,21 +5,26 @@ use std::collections::HashMap;
 use bevy::prelude::*;
 
 use super::{
-    DIRTY_EPS, GraphEditorWorld, MINIMAP_DOT_Z_INDEX, Minimap, MinimapTransform, Selected,
+    DIRTY_EPS, GraphEditorWorld, MINIMAP_DOT_Z_INDEX, Minimap, MinimapTransform,
+    MinimapWireSegment, Selected,
 };
 use crate::ui::widgets::svg_path::{ModuleSvgIcon, ModuleSvgIconPriority, spawn_module_svg_icon};
 
-const DOT_INSET_PX: f32 = 1.5;
-const MIN_DOT_WIDTH_PX: f32 = 14.0;
-const MIN_DOT_HEIGHT_PX: f32 = 12.0;
+pub(super) const DOT_INSET_PX: f32 = 1.5;
+pub(super) const MIN_DOT_WIDTH_PX: f32 = 14.0;
+pub(super) const MIN_DOT_HEIGHT_PX: f32 = 12.0;
 const DOT_RADIUS_PX: f32 = 2.5;
-const DOT_ICON_FILL_RATIO: f32 = 0.76;
-const MIN_DOT_ICON_PX: f32 = 8.0;
-const MAX_DOT_ICON_PX: f32 = 22.0;
+const DOT_ACCENT_TOP_PX: f32 = 2.0;
+const DOT_ICON_FILL_RATIO: f32 = 0.62;
+const MIN_DOT_ICON_PX: f32 = 9.0;
+const MAX_DOT_ICON_PX: f32 = 20.0;
 
-const ICON_TINT_LIGHT_UNSELECTED: Color = Color::srgba(0.98, 0.99, 1.0, 0.96);
+const DOT_FILL_LIGHT: Color = Color::srgba(0.988, 0.988, 0.980, 0.96);
+const DOT_FILL_DARK: Color = Color::srgba(0.19, 0.21, 0.26, 0.94);
+const DEFAULT_DOT_ACCENT: Color = Color::srgba(0.46, 0.50, 0.57, 0.85);
+const ICON_TINT_LIGHT_UNSELECTED: Color = Color::srgba(0.16, 0.19, 0.25, 0.86);
 const ICON_TINT_LIGHT_SELECTED: Color = Color::WHITE;
-const ICON_TINT_DARK_UNSELECTED: Color = Color::srgba(0.95, 0.97, 1.0, 0.95);
+const ICON_TINT_DARK_UNSELECTED: Color = Color::srgba(0.92, 0.94, 0.98, 0.90);
 const ICON_TINT_DARK_SELECTED: Color = Color::srgb(0.08, 0.10, 0.14);
 
 /// A tile on the minimap representing a module node.
@@ -33,12 +38,14 @@ pub struct MinimapDot {
 #[derive(Component, Debug, Default)]
 pub struct MinimapDotIcon;
 
-/// Cached per-node geometry and optional module SVG path for minimap tile sync.
+/// Cached per-node geometry, category accent stripe color, and optional module SVG path for minimap tile sync.
 #[derive(Debug, Clone, Copy)]
 pub struct MinimapNodeEntry {
     pub entity: Entity,
+    pub node_id: Option<uuid::Uuid>,
     pub rect: Rect,
     pub icon_svg_path: Option<&'static str>,
+    pub accent_color: Option<Color>,
 }
 
 pub(super) type DotQuery<'w, 's> = Query<
@@ -55,6 +62,7 @@ pub(super) type DotQuery<'w, 's> = Query<
     (
         Without<Minimap>,
         Without<MinimapDotIcon>,
+        Without<MinimapWireSegment>,
         Without<GraphEditorWorld>,
     ),
 >;
@@ -67,6 +75,7 @@ pub(super) type DotIconQuery<'w, 's> = Query<
         With<MinimapDotIcon>,
         Without<Minimap>,
         Without<MinimapDot>,
+        Without<MinimapWireSegment>,
         Without<GraphEditorWorld>,
     ),
 >;
@@ -116,11 +125,11 @@ pub(super) fn sync_minimap_dots(
         existing_dots.insert(dot.target_node, entity);
     }
 
-    let none_border = BorderColor::from(Color::NONE);
     let dot_inset = DOT_INSET_PX * hud_inv;
     let min_dot_w = MIN_DOT_WIDTH_PX * hud_inv;
     let min_dot_h = MIN_DOT_HEIGHT_PX * hud_inv;
     let dot_radius = BorderRadius::all(Val::Px(DOT_RADIUS_PX * hud_inv));
+    let dot_border = UiRect::top(Val::Px(DOT_ACCENT_TOP_PX * hud_inv));
 
     for entry in node_entries {
         let node_entity = entry.entity;
@@ -133,9 +142,12 @@ pub(super) fn sync_minimap_dots(
         let is_selected = selected_query.contains(node_entity);
         let bg_color = if is_selected {
             palette.minimap_node_selected
+        } else if is_dark {
+            DOT_FILL_DARK
         } else {
-            palette.minimap_node
+            DOT_FILL_LIGHT
         };
+        let accent_border = BorderColor::from(entry.accent_color.unwrap_or(DEFAULT_DOT_ACCENT));
         let icon_tint = minimap_dot_icon_tint(is_selected, is_dark);
 
         if let Some(dot_entity) = existing_dots.remove(&node_entity) {
@@ -152,14 +164,17 @@ pub(super) fn sync_minimap_dots(
                         node.width = Val::Px(dot_width);
                         node.height = Val::Px(dot_height);
                     }
+                    if node.border != dot_border {
+                        node.border = dot_border;
+                    }
                     if node.border_radius != dot_radius {
                         node.border_radius = dot_radius;
                     }
                     if bg.0 != bg_color {
                         bg.0 = bg_color;
                     }
-                    if *border != none_border {
-                        *border = none_border;
+                    if *border != accent_border {
+                        *border = accent_border;
                     }
                     if let Some(children) = children_opt {
                         for &child in children {
@@ -216,6 +231,7 @@ pub(super) fn sync_minimap_dots(
                         top: Val::Px(dot_pos.y),
                         width: Val::Px(dot_width),
                         height: Val::Px(dot_height),
+                        border: dot_border,
                         border_radius: dot_radius,
                         align_items: AlignItems::Center,
                         justify_content: JustifyContent::Center,
@@ -223,7 +239,7 @@ pub(super) fn sync_minimap_dots(
                         ..default()
                     },
                     BackgroundColor(bg_color),
-                    none_border,
+                    accent_border,
                     crate::ui::theme::FixedThemeSurface,
                     MinimapDot {
                         target_node: node_entity,

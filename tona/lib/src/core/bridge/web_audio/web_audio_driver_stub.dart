@@ -26,6 +26,9 @@ class WebAudioDriverStub
   void loadScript(String source) {}
 
   @override
+  void reloadScript(String source) {}
+
+  @override
   void playSynthNote(
     String noteName, {
     double durationSec = 0.35,

@@ -10,8 +10,9 @@ The Audio To Midi module converts real-time audio input into MIDI notes using YI
 | Midi  | `out_midi`  | Output    | Output MIDI |
 
 ## Inputs
+
 - **`in_signal`**: Input Audio
 
 ## Outputs
-- **`out_midi`**: Output MIDI
 
+- **`out_midi`**: Output MIDI

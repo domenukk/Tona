@@ -141,13 +141,21 @@ pub fn active_erased_agy_bridge() -> Result<Arc<dyn ErasedAgyBridge>, String> {
     }
     DEFAULT_BRIDGE
         .get_or_init(|| {
-            agy_bridge::AgyBridge::builder()
-                .build()
-                .map(|b| {
-                    let erased: Arc<dyn ErasedAgyBridge> = Arc::new(b);
-                    erased
-                })
-                .map_err(|e| format!("Failed to build shared AgyBridge: {e}"))
+            #[cfg(feature = "flm-agent")]
+            {
+                let erased: Arc<dyn ErasedAgyBridge> = Arc::new(flm_agy_bridge::flm_bridge());
+                Ok(erased)
+            }
+            #[cfg(not(feature = "flm-agent"))]
+            {
+                agy_bridge::AgyBridge::builder()
+                    .build()
+                    .map(|b| {
+                        let erased: Arc<dyn ErasedAgyBridge> = Arc::new(b);
+                        erased
+                    })
+                    .map_err(|e| format!("Failed to build shared AgyBridge: {e}"))
+            }
         })
         .clone()
 }

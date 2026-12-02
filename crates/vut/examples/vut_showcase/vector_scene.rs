@@ -347,7 +347,7 @@ pub fn spawn_svg_and_vectors_scene(commands: &mut Commands, camera: Entity) {
                     .spawn(panel, &env);
 
                 // Clean subtle motion info card
-                Surface::sunken()
+                Surface::card(0)
                     .fill_width()
                     .pad(16.0)
                     .row_gap(Val::Px(6.0))

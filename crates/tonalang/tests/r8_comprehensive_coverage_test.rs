@@ -433,6 +433,7 @@ lead -> filter -> out
 
 #[test]
 fn test_all_example_files_compile() {
+    tonalang_test_support::ensure_flm_voice_cache_for_tests();
     // For each .tona file in examples/: parse + compile, verify no errors
     let examples_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()

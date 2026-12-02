@@ -17,6 +17,7 @@ A polyphonic 4-operator FM (Frequency Modulation) synthesizer.
 - **`mod_[src]_[dst]`**: Modulation amount from operator `src` to operator `dst`.
 
 ## Inputs
+
 - **`midi`**: MIDI Input
 - **`cutoff`**: Master Cutoff
 - **`resonance`**: Master Resonance
@@ -76,5 +77,5 @@ A polyphonic 4-operator FM (Frequency Modulation) synthesizer.
 - **`feedback`**: FM Operator Feedback / Self-Modulation
 
 ## Outputs
-- **`out`**: Audio Output
 
+- **`out`**: Audio Output

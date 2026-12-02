@@ -61,7 +61,8 @@ pub fn sync_state_from_code_lens(state: &mut StudioState) {
 fn sync_non_empty_code_lens(state: &mut StudioState) {
     state.transport.time_signature =
         parse_header_meter_signature(&state.code_text).unwrap_or((4_u8, 4_u8));
-    let next_ws = tonalang::lens::workspace_files_from_source(&state.code_text);
+    let mut next_ws = tonalang::lens::workspace_files_from_source(&state.code_text);
+    tonalang::lens::preserve_workspace_patch_files(&state.workspace_files, &mut next_ws);
     let changed = tonalang::lens::diff_workspace_files(&state.workspace_files, &next_ws);
     if !changed.is_empty() {
         state.workspace_rev = state.workspace_rev.saturating_add(1);
@@ -232,7 +233,8 @@ pub fn sync_state_after_song_edit_capturing_undo(
     let mut prev_last_changed_files = state.last_changed_files.clone();
     let mut changed_workspace_prev = Vec::new();
     if refresh_workspace_files {
-        let next_ws = tonalang::lens::workspace_files_from_source(&state.code_text);
+        let mut next_ws = tonalang::lens::workspace_files_from_source(&state.code_text);
+        tonalang::lens::preserve_workspace_patch_files(&state.workspace_files, &mut next_ws);
         let changed = tonalang::lens::diff_workspace_files(&state.workspace_files, &next_ws);
         changed_workspace_prev.reserve(changed.len() + 1);
         for k in &changed {

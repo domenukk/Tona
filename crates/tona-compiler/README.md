@@ -1,6 +1,6 @@
 # `tona-compiler`
 
-Ahead-of-time (AOT) graph compiler for [`tonband`](https://github.com/domenukk/vibevy/blob/main/crates/tonband/README.md). Turns serialized patch graphs (`SerializedGraph` JSON) into relocatable native object files via Cranelift or standalone C99 source code for 32-bit ARM and Cortex-M targets.
+Ahead-of-time (AOT) graph compiler for [`tonband`](https://github.com/domenukk/tona/blob/main/crates/tonband/README.md). Turns serialized patch graphs (`SerializedGraph` JSON) into relocatable native object files via Cranelift or standalone C99 source code for 32-bit ARM and Cortex-M targets.
 
 ## When to Use It
 

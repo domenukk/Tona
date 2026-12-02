@@ -339,6 +339,12 @@ fn main() -> ExitCode {
     };
     let script_name = session.script_name;
     let mut graph = session.graph;
+    let patch_base_dir = opts
+        .input_file
+        .as_deref()
+        .and_then(|p| if p.is_dir() { Some(p) } else { p.parent() });
+    let empty_ws = std::collections::BTreeMap::new();
+    tonalang::lens::resolve_compiled_graph_patches(&mut graph, &empty_ws, patch_base_dir);
     let tree = session.tree;
     let loaded_input_guard = session.loaded_input;
     let timing = compute_export_timing(&opts, &graph);

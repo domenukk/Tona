@@ -373,7 +373,7 @@ fn spawn_gallery_col3(
                     ),
                 ])
             ],
-            Surface::sunken() { pad_rem: 0.6, gap_rem: 0.35 } [
+            Surface::card(0) { pad_rem: 0.6, gap_rem: 0.35 } [
                 BodyText::caption("Loading"),
                 Skeleton::line(Val::Percent(92.0)),
                 Skeleton::line(Val::Percent(64.0))

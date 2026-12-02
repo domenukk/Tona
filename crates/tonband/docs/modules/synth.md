@@ -54,6 +54,7 @@ The **Synth** (`SynthNode`) module is Tona's classic **3-Oscillator + Sub-Oscill
 ---
 
 ## Inputs
+
 - **`midi`**: MIDI Input
 - **`cutoff`**: Filter Cutoff (Hz)
 - **`resonance`**: Filter Resonance
@@ -81,6 +82,7 @@ The **Synth** (`SynthNode`) module is Tona's classic **3-Oscillator + Sub-Oscill
 - **`gain`**: Output Gain
 
 ## Outputs
+
 - **`out`**: Audio Output
 
 ## Parameters

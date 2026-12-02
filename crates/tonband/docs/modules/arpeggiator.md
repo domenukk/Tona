@@ -8,9 +8,11 @@ Generates arpeggios from chords.
 - **Chance**: Probability of playing a step.
 
 ## Inputs
+
 - **`in_midi`**: MIDI Input
 
 ## Outputs
+
 - **`out`**: MIDI Output
 - **`freq`**: Frequency Output (CV)
 

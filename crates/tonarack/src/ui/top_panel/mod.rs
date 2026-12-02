@@ -592,15 +592,6 @@ fn build_presets_menu_section(parent: &mut ChildSpawnerCommands, font: &Handle<F
                 CableModeButton,
                 CableModeIcon,
             );
-            spawn_top_bar_button_with_icon(
-                menu_root,
-                font,
-                SvgIconKind::ThemeMoon,
-                "Theme",
-                TopPanelTooltipKind::ThemeToggle,
-                ThemeToggleButton,
-                ThemeToggleIcon,
-            );
             spawn_top_bar_button(
                 menu_root,
                 font,

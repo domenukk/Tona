@@ -3,6 +3,7 @@
 Audio-rate 4x4 modulation matrix router (`AudioModMatrix`) with bipolar attenuverter scaling.
 
 ## Inputs
+
 - **`in0`**: Audio Input 0.
 - **`in1`**: Audio Input 1.
 - **`in2`**: Audio Input 2.
@@ -21,6 +22,7 @@ Audio-rate 4x4 modulation matrix router (`AudioModMatrix`) with bipolar attenuve
 - **`in15`**: Audio Input 15.
 
 ## Outputs
+
 - **`out0`**: Audio Output 0
 - **`out1`**: Audio Output 1
 - **`out2`**: Audio Output 2
@@ -37,4 +39,3 @@ Audio-rate 4x4 modulation matrix router (`AudioModMatrix`) with bipolar attenuve
 - **`out13`**: Audio Output 13
 - **`out14`**: Audio Output 14
 - **`out15`**: Audio Output 15
-

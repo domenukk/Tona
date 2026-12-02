@@ -180,7 +180,7 @@ song {\n    #main\n}\n";
     assert!((chain_arp_hold - EXPECTED_CHAIN_ARP_HOLD).abs() < PARAM_TOL);
 
     assert!(has_removed_spelling_error(
-        "bpm: 120\nlead = Saw(hold: 2)\nlead [C3 _ _ _]\n"
+        "bpm: 120\nlead = Noise(hold: 2)\nlead [C3 _ _ _]\n"
     ));
     assert!(has_removed_spelling_error(
         "bpm: 120\nlead = Saw()\nlead [[C3, hold: 2]]\n"

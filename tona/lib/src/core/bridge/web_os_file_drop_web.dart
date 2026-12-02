@@ -4,6 +4,7 @@ import 'dart:js_interop';
 import 'package:flutter/foundation.dart'
     show VoidCallback, ValueChanged, debugPrint;
 
+import '../protocol/studio_protocol.g.dart';
 import 'web_os_file_drop.dart';
 
 @JS('window.addEventListener')
@@ -63,6 +64,11 @@ extension type _JsMultiFileInput(JSObject _) implements JSObject {
 }
 
 const String _kFileItemKind = 'file';
+const String _kDomEventDragOver = 'dragover';
+const String _kDomEventDragLeave = 'dragleave';
+const String _kDomEventDrop = 'drop';
+const String _kDropEffectCopy = 'copy';
+const String _kDomTagInput = 'input';
 
 const Set<String> _kHtml5FileTransferTypes = <String>{
   'Files',
@@ -150,14 +156,7 @@ Future<List<OsDroppedAudioFile>> _readSupportedJsFiles(
       final bytes = ab.toDart.asUint8List();
       if (bytes.isEmpty) continue;
       final mime = file.type.toDart;
-      final fallbackMime =
-          isSupportedOsMidiFileName(name)
-              ? 'audio/midi'
-              : (isSupportedOsTonaBundleFileName(name)
-                  ? 'application/x-tona-bundle'
-                  : (isSupportedOsAbletonAlsFileName(name)
-                      ? 'application/x-ableton-live-set'
-                      : 'audio/wav'));
+      final fallbackMime = StudioFileExtensions.defaultMimeForFileName(name);
       out.add(
         OsDroppedAudioFile(
           fileName: name,
@@ -206,9 +205,9 @@ final class _WebOsFileDropSubscription implements OsFileDropSubscription {
   void cancel() {
     if (_cancelled) return;
     _cancelled = true;
-    _windowRemoveEventListener('dragover'.toJS, dragOverFn);
-    _windowRemoveEventListener('dragleave'.toJS, dragLeaveFn);
-    _windowRemoveEventListener('drop'.toJS, dropFn);
+    _windowRemoveEventListener(_kDomEventDragOver.toJS, dragOverFn);
+    _windowRemoveEventListener(_kDomEventDragLeave.toJS, dragLeaveFn);
+    _windowRemoveEventListener(_kDomEventDrop.toJS, dropFn);
   }
 }
 
@@ -224,7 +223,7 @@ OsFileDropSubscription registerPlatformOsFileDropListeners({
         final dt = ev.dataTransfer;
         if (dt == null || !_dataTransferHasFiles(dt)) return;
         ev.preventDefault();
-        dt.dropEffect = 'copy'.toJS;
+        dt.dropEffect = _kDropEffectCopy.toJS;
         final fileItemsLen = _countDataTransferFileItems(dt);
         final filesLen = dt.files?.length ?? 0;
         final count =
@@ -281,9 +280,9 @@ OsFileDropSubscription registerPlatformOsFileDropListeners({
         );
       }).toJS;
 
-  _windowAddEventListener('dragover'.toJS, dragOverFn);
-  _windowAddEventListener('dragleave'.toJS, dragLeaveFn);
-  _windowAddEventListener('drop'.toJS, dropFn);
+  _windowAddEventListener(_kDomEventDragOver.toJS, dragOverFn);
+  _windowAddEventListener(_kDomEventDragLeave.toJS, dragLeaveFn);
+  _windowAddEventListener(_kDomEventDrop.toJS, dropFn);
 
   return _WebOsFileDropSubscription(
     dragOverFn: dragOverFn,
@@ -296,8 +295,8 @@ OsFileDropSubscription registerPlatformOsFileDropListeners({
 Future<List<OsDroppedAudioFile>> pickMultiplePlatformOsAudioFiles() {
   final completer = Completer<List<OsDroppedAudioFile>>();
   try {
-    final input = _JsMultiFileInput(_createElement('input'.toJS));
-    input.type = 'file'.toJS;
+    final input = _JsMultiFileInput(_createElement(_kDomTagInput.toJS));
+    input.type = _kFileItemKind.toJS;
     input.accept = kOsAudioFileAcceptFilter.toJS;
     input.multiple = true;
     input.oncancel =

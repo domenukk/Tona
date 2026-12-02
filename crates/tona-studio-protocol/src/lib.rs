@@ -8,6 +8,7 @@ pub mod intent;
 pub mod params;
 pub mod server;
 pub mod sync;
+pub mod tonarack_patch;
 
 pub use command::*;
 pub use ids::*;
@@ -15,6 +16,7 @@ pub use intent::*;
 pub use params::*;
 pub use server::*;
 pub use sync::*;
+pub use tonarack_patch::*;
 
 /// Serializes a value into a postcard binary payload.
 ///

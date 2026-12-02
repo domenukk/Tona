@@ -649,6 +649,82 @@ impl SessionInstanceRegistry {
     }
 }
 
+const CSP_SCRIPT_SRC_DIRECTIVE: &str = "script-src ";
+const CSP_BLOB_SCHEME_TOKEN: &str = " blob:";
+const HTML_SCRIPT_OPEN_PREFIX: &str = "<script";
+const HTML_SCRIPT_CLOSE_TAG: &str = "</script>";
+const HTML_SCRIPT_SRC_ATTR: &str = "src=";
+
+/// Appends CSP3 `'sha256-<base64>'` hashes for inline `<script>` tags to `script-src`.
+///
+/// Omits external `<script src=...>` tags and avoids `'unsafe-inline'` while allowing static HTML
+/// entrypoints such as `modular_synth.html` to execute their bootstrap module script.
+#[must_use]
+pub fn csp_with_inline_script_hashes(base_csp: &str, html_bytes: &[u8]) -> String {
+    use base64::Engine as _;
+
+    let html = match std::str::from_utf8(html_bytes) {
+        Ok(text) => text,
+        Err(err) => {
+            tracing::debug!(error = %err, "Skipped inline script CSP hashing for non-UTF-8 asset");
+            return base_csp.to_owned();
+        }
+    };
+    let lower = html.to_ascii_lowercase();
+    let mut hashes = String::new();
+    let mut cursor = 0usize;
+    while let Some(rel_open) = lower[cursor..].find(HTML_SCRIPT_OPEN_PREFIX) {
+        let open_start = cursor + rel_open;
+        let Some(rel_tag_end) = lower[open_start..].find('>') else {
+            break;
+        };
+        let open_tag_end = open_start + rel_tag_end;
+        let open_tag = &lower[open_start..=open_tag_end];
+        let body_start = open_tag_end + 1;
+        let Some(rel_close) = lower[body_start..].find(HTML_SCRIPT_CLOSE_TAG) else {
+            break;
+        };
+        let body_end = body_start + rel_close;
+        cursor = body_end + HTML_SCRIPT_CLOSE_TAG.len();
+        if open_tag.contains(HTML_SCRIPT_SRC_ATTR) {
+            continue;
+        }
+        let body = &html.as_bytes()[body_start..body_end];
+        if body.is_empty() {
+            continue;
+        }
+        let digest = Sha256::digest(body);
+        let encoded = base64::engine::general_purpose::STANDARD.encode(digest);
+        hashes.push_str(" 'sha256-");
+        hashes.push_str(&encoded);
+        hashes.push('\'');
+    }
+    if hashes.is_empty() {
+        return base_csp.to_owned();
+    }
+    let Some(dir_start) = base_csp.find(CSP_SCRIPT_SRC_DIRECTIVE) else {
+        return base_csp.to_owned();
+    };
+    let insert_at = base_csp[dir_start..]
+        .find(';')
+        .map_or(base_csp.len(), |semi| dir_start + semi);
+    let needs_blob = !base_csp[dir_start..insert_at].contains(CSP_BLOB_SCHEME_TOKEN);
+    let extra_len = hashes.len()
+        + if needs_blob {
+            CSP_BLOB_SCHEME_TOKEN.len()
+        } else {
+            0
+        };
+    let mut out = String::with_capacity(base_csp.len() + extra_len);
+    out.push_str(&base_csp[..insert_at]);
+    if needs_blob {
+        out.push_str(CSP_BLOB_SCHEME_TOKEN);
+    }
+    out.push_str(&hashes);
+    out.push_str(&base_csp[insert_at..]);
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -749,5 +825,24 @@ mod tests {
         )
         .expect("verified public host");
         assert_eq!(ok_remote.as_deref(), Some("https://llm.public.example/v1"));
+    }
+
+    #[test]
+    fn csp_with_inline_script_hashes_allows_exact_inline_module_without_unsafe_inline() {
+        let html = br#"<html><body><script src="/a.js"></script><script type="module">console.log(1);</script></body></html>"#;
+        let updated = super::csp_with_inline_script_hashes(super::HEADER_VALUE_CSP_EMBED, html);
+        assert!(updated.contains("'sha256-"), "got: {updated}");
+        let script_dir = updated
+            .split(';')
+            .find(|d| d.trim_start().starts_with(super::CSP_SCRIPT_SRC_DIRECTIVE))
+            .expect("script-src directive");
+        assert!(
+            !script_dir.contains("unsafe-inline"),
+            "unexpected unsafe-inline in script-src: {script_dir}"
+        );
+        assert!(
+            updated.contains("script-src 'self' 'wasm-unsafe-eval' blob: 'sha256-"),
+            "blob: (for AudioWorklet addModule) and sha256 hash must be injected inside script-src: {updated}"
+        );
     }
 }

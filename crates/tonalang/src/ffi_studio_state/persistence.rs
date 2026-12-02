@@ -84,7 +84,48 @@ pub(crate) fn build_studio_inner_state(sample_rate: f32, storage_dir: PathBuf) -
     let last_known_good_rev = revision;
     let last_known_good_source = source.clone();
     let last_known_good_lens_json = serialize_document_lens_json(&lens);
-    let initial_workspace_files = crate::lens::workspace_files_from_source(&source);
+    let mut initial_workspace_files = crate::lens::workspace_files_from_source(&source);
+    let ws_root_dir = storage_dir.join("workspace");
+    runtime.patch_base_dir = Some(ws_root_dir.clone());
+    let patches_dir = ws_root_dir.join("patches");
+    if patches_dir.is_dir() {
+        match std::fs::read_dir(&patches_dir) {
+            Ok(entries) => {
+                for entry_res in entries {
+                    let entry = match entry_res {
+                        Ok(e) => e,
+                        Err(err) => {
+                            tracing::debug!(error = %err, "Skipping unreadable entry in patches dir");
+                            continue;
+                        }
+                    };
+                    let file_name = entry.file_name();
+                    let Some(name_str) = file_name.to_str() else {
+                        continue;
+                    };
+                    let rel_path = alloc::format!(
+                        "{}{name_str}",
+                        tona_studio_protocol::tonarack_patch::TONARACK_PATCH_DIR_PREFIX
+                    );
+                    if !crate::lens::is_workspace_patch_sidecar_key(&rel_path) {
+                        continue;
+                    }
+                    match std::fs::read_to_string(entry.path()) {
+                        Ok(text) => {
+                            runtime.set_workspace_patch_file(rel_path.clone(), text.clone());
+                            initial_workspace_files.insert(rel_path, text);
+                        }
+                        Err(err) => {
+                            tracing::debug!(path = %rel_path, error = %err, "Failed reading persisted TonaRack patch");
+                        }
+                    }
+                }
+            }
+            Err(err) => {
+                tracing::debug!(dir = %patches_dir.display(), error = %err, "Failed reading persisted patches dir");
+            }
+        }
+    }
     let initial_project_id =
         crate::ffi_studio_events::ffi_studio_events_ext::load_active_project_id_from_disk(
             &storage_dir,
@@ -287,6 +328,15 @@ pub(crate) fn try_persist_studio_state_to_disk(
             )),
             src.clone(),
         ));
+    }
+    for (rel_path, contents) in &state.workspace_files {
+        if crate::lens::is_workspace_patch_sidecar_key(rel_path) {
+            let full_path = ws_dir.join(rel_path);
+            if let Some(parent) = full_path.parent() {
+                std::fs::create_dir_all(parent)?;
+            }
+            workspace_files.push((full_path, contents.clone()));
+        }
     }
     for (path, contents) in workspace_files {
         write_if_changed(&mut state.persisted_file_digests, &path, &contents)?;
@@ -680,7 +730,8 @@ pub(crate) fn apply_new_source_with_compile_result_and_persist(
             .any(|d| d.severity == crate::types::constants::SEVERITY_ERROR);
 
     state.redo_stack.clear();
-    let next_ws_files = crate::lens::workspace_files_from_source(&new_source);
+    let mut next_ws_files = crate::lens::workspace_files_from_source(&new_source);
+    crate::lens::preserve_workspace_patch_files(&state.workspace_files, &mut next_ws_files);
     let changed_files = crate::lens::diff_workspace_files(&state.workspace_files, &next_ws_files);
     if !changed_files.is_empty() {
         state.workspace_rev = state.workspace_rev.saturating_add(1);

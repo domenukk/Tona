@@ -34,6 +34,7 @@ A 4-Band Parametric Equalizer with per-band `Q` and selectable 2nd-order filter 
   - `out`: Audio Out.
 
 ## Inputs
+
 - **`in`**: Audio In
 - **`low_freq`**: Low Shelf Freq
 - **`low_gain`**: Low Shelf Gain
@@ -54,6 +55,7 @@ A 4-Band Parametric Equalizer with per-band `Q` and selectable 2nd-order filter 
 - **`high_shape`**: High Band Shape (0=HPF, 1=LowShelf, 2=Bell, 3=Notch, 4=HighShelf, 5=LPF)
 
 ## Outputs
+
 - **`out`**: Audio Out
 
 ## Parameters

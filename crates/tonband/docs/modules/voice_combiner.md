@@ -9,6 +9,7 @@ It is primarily used to mix down multiple synthesizer voices or parallel process
 - **Stereo Support**: Maintains stereo positioning of individual inputs.
 
 ## Inputs
+
 - **`in0`**: Voice Input 0.
 - **`in1`**: Voice Input 1.
 - **`in2`**: Voice Input 2.
@@ -19,5 +20,5 @@ It is primarily used to mix down multiple synthesizer voices or parallel process
 - **`in7`**: Voice Input 7.
 
 ## Outputs
-- **`out`**: Mixed Output Bus
 
+- **`out`**: Mixed Output Bus

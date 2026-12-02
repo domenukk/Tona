@@ -296,3 +296,59 @@ pub fn start_at_first_onset(graph: &mut CompiledGraph) {
         graph.entry_beat = graph.entry_beat.max(first_onset.floor());
     }
 }
+
+/// Seeds a deterministic `flm_pocket_conformance_seed.wav` file inside `FLM_VOICE_CACHE_DIR`.
+///
+/// Runs once per test process so corpus tests compiling `examples/*.tona` containing
+/// `Voice(model: #flm)` succeed without an installed local neural vocal checkpoint.
+///
+/// # Panics
+///
+/// Panics if the temporary cache directory cannot be created or the seed sample cannot be copied.
+pub fn ensure_flm_voice_cache_for_tests() {
+    use std::{
+        path::{Path, PathBuf},
+        sync::OnceLock,
+    };
+
+    const VOICE_CACHE_SUBDIR: &str = "flm_voice_cache";
+    const SEED_WAV_FILENAME: &str = "flm_pocket_conformance_seed.wav";
+    const SEED_SAMPLE_REL_PATH: &str = "assets/samples/vocal_chop_1.wav";
+    const ENV_FLM_VOICE_CACHE_DIR: &str = "FLM_VOICE_CACHE_DIR";
+    const ENV_FLM_MODEL_DIR: &str = "FLM_MODEL_DIR";
+
+    static INIT: OnceLock<()> = OnceLock::new();
+    INIT.get_or_init(|| {
+        if std::env::var_os(ENV_FLM_MODEL_DIR).is_some_and(|v| !v.is_empty()) {
+            return;
+        }
+        let cache_dir = std::env::temp_dir().join(VOICE_CACHE_SUBDIR);
+        if let Err(err) = std::fs::create_dir_all(&cache_dir) {
+            panic!(
+                "Failed to create voice cache dir {}: {err}",
+                cache_dir.display()
+            );
+        }
+        let seed_wav = cache_dir.join(SEED_WAV_FILENAME);
+        if !seed_wav.exists() {
+            let workspace_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .parent()
+                .and_then(Path::parent)
+                .expect("workspace root above crates/tonalang-test-support")
+                .to_path_buf();
+            let sample_src = workspace_root.join(SEED_SAMPLE_REL_PATH);
+            if let Err(err) = std::fs::copy(&sample_src, &seed_wav) {
+                panic!(
+                    "Failed to seed {} from {}: {err}",
+                    seed_wav.display(),
+                    sample_src.display()
+                );
+            }
+        }
+        // SAFETY: Synchronized via `OnceLock::get_or_init` so `FLM_VOICE_CACHE_DIR` is set
+        // at most once per test process before `Voice(model: #flm)` compilation inspects it.
+        unsafe {
+            std::env::set_var(ENV_FLM_VOICE_CACHE_DIR, &cache_dir);
+        }
+    });
+}

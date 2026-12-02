@@ -7,6 +7,7 @@ Dedicated discrete analog kick drum circuit synthesizer modeling a bridged T-net
 The `KickSynth` module models an analog kick drum circuit. It features a bridged T-network sine wave resonator excited by an initial impulse, dynamic exponential pitch dive modulation, transient click shaping, cubic soft-knee overdrive saturation, and deterministic hit-to-hit `analog_drift` component tolerances (`0.0` = bit-identical hits).
 
 ## Inputs
+
 - **`trigger`**: Trigger pulse (rising edge triggers hit)
 - **`tune`**: Fundamental pitch frequency (Hz)
 - **`decay`**: Amplitude decay time constant (s)
@@ -17,6 +18,7 @@ The `KickSynth` module models an analog kick drum circuit. It features a bridged
 - **`analog_drift`**: Hit-to-hit analog component drift amount
 
 ## Outputs
+
 - **`out`**: Analog Kick Output
 
 ## Parameters

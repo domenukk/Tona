@@ -117,11 +117,17 @@ fn worker_holds_matching_compiled_graph(
     project_matches && has_compiled_graph && w.core.state().code_text == source
 }
 
+/// Clears cached precompiled worklet payloads after a sidecar `patches/*.tonarack.json` update.
+pub(crate) fn invalidate_worklet_compile_cache() {
+    LAST_COMPILED_WORKLET_CACHE.with(|cell| cell.borrow_mut().clear());
+}
+
 fn pack_compile_result(
     compiled: &CompileResult,
     norm_project_id: &str,
     source: &str,
     from_worker_cache: bool,
+    workspace_files: Option<&alloc::collections::BTreeMap<String, String>>,
 ) -> WorkletCompileResponse {
     let diagnostics: Vec<String> = compiled
         .diagnostics
@@ -153,6 +159,9 @@ fn pack_compile_result(
     };
     let mut graph = raw_graph.clone();
     graph.section_time_scales.remove(INTERNAL_SPAN_INDEX_ID_KEY);
+    if let Some(ws_files) = workspace_files {
+        tonalang::lens::resolve_compiled_graph_patches_in_memory(&mut graph, ws_files);
+    }
     let payload = PrecompiledScriptPayload {
         schema_version: PRECOMPILED_SCRIPT_SCHEMA_VERSION,
         graph,
@@ -199,12 +208,13 @@ pub(crate) fn compile_worklet_graph_with_worker(
             cache_hit: true,
         };
     }
+    let ws_files = active_worker.map(|w| &w.core.state().workspace_files);
     if worker_holds_matching_compiled_graph(active_worker, project_id, &norm_pid, source) {
         let cached_arc = compile_cached_arc(source);
-        return pack_compile_result(&cached_arc, &norm_pid, source, true);
+        return pack_compile_result(&cached_arc, &norm_pid, source, true, ws_files);
     }
     let fresh = compile(source);
-    pack_compile_result(&fresh, &norm_pid, source, false)
+    pack_compile_result(&fresh, &norm_pid, source, false, ws_files)
 }
 
 /// Serializes a [`WorkletCompileResponse`] to JSON with logged error handling.

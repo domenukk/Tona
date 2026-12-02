@@ -299,6 +299,38 @@ class StudioPreferences {
     return resolveDefaultAiProxyUrl();
   }
 
+  static const String _openAiV1Suffix = '/v1';
+  static const String _openAiV1ChatCompletionsSuffix = '/v1/chat/completions';
+  static const String _openAiV1ModelsSuffix = '/v1/models';
+  static const String _openAiModelsSegment = '/models';
+
+  /// Resolves the canonical `/v1/models` discovery URL without duplicating `/v1` when
+  /// [endpointUrl] already points at `/v1`, `/v1/chat/completions`, or `/v1/models`
+  /// (e.g. `flm serve` at `http://127.0.0.1:8080/v1`).
+  static String resolveModelsEndpointUrl(String endpointUrl) {
+    var base = endpointUrl.trim();
+    while (base.endsWith('/')) {
+      base = base.substring(0, base.length - 1);
+    }
+    if (base.isEmpty) {
+      return _openAiV1ModelsSuffix;
+    }
+    if (base.endsWith(_openAiV1ModelsSuffix)) {
+      return base;
+    }
+    if (base.endsWith(_openAiV1ChatCompletionsSuffix)) {
+      final root = base.substring(
+        0,
+        base.length - _openAiV1ChatCompletionsSuffix.length,
+      );
+      return '$root$_openAiV1ModelsSuffix';
+    }
+    if (base.endsWith(_openAiV1Suffix)) {
+      return '$base$_openAiModelsSegment';
+    }
+    return '$base$_openAiV1ModelsSuffix';
+  }
+
   /// Queries `/v1/models` from the configured AI proxy endpoint.
   /// Fails loudly with an explicit diagnostic if the endpoint is unreachable (M6.3).
   static Future<List<String>> fetchModelsFromEndpoint(
@@ -314,7 +346,7 @@ class StudioPreferences {
         'Cannot discover models: endpoint URL is empty',
       );
     }
-    final modelsUrl = '$base/v1/models';
+    final modelsUrl = resolveModelsEndpointUrl(base);
     final String body;
     if (httpGetOverride != null) {
       try {

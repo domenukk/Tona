@@ -44,8 +44,9 @@ Every module (e.g., `GainModule`, `PolySynthModule`) implements this trait to de
 4.  **DSP Processing**: The `GraphNode` on the audio thread receives the message and updates its internal parameters for the next audio block.
 
 ## Inputs
+
 - None
 
 ## Outputs
-- None
 
+- None

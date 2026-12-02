@@ -4,7 +4,7 @@ use vst3::Steinberg::{
     kNoInterface, kNotImplemented, kResultFalse, kResultOk, tresult,
 };
 
-const HOST_APP_NAME: &[u8] = b"Tona DAW\0";
+const HOST_APP_NAME: &[u8] = b"Tondaw\0";
 
 #[repr(C)]
 pub struct IHostApplicationVtbl {

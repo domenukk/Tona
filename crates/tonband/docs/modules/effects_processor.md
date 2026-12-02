@@ -27,6 +27,7 @@ The Effects Processor module provides signal processing for Tona, including Dist
   - `out`: Processed audio output.
 
 ## Inputs
+
 - **`in`**: Audio input.
 - **`drive`**: Distortion drive amount
 - **`crush`**: Bitcrush amount
@@ -36,6 +37,7 @@ The Effects Processor module provides signal processing for Tona, including Dist
 - **`rate`**: Modulation rate (Hz)
 
 ## Outputs
+
 - **`out`**: Processed audio output.
 
 ## Parameters

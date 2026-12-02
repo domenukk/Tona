@@ -21,7 +21,7 @@
 
 Runs natively on desktop, in the browser over WebGL2, and inside third-party DAWs, and hosts external VST3, CLAP, and macOS AudioUnit plugins through out-of-process shared-memory daemons.
 
-_(For the collaborative Flutter DAW **TonaDAW**, see [`tona/`](../../tona/README.md). This crate is marked `publish = false` because its plugin stack depends on git revisions of `clack`, `baseview`, and `nih-plug`; build it directly from the workspace.)_
+_(For the collaborative Flutter DAW **Tondaw**, see [`tona/`](../../tona/README.md). This crate is marked `publish = false` because its plugin stack depends on git revisions of `clack`, `baseview`, and `nih-plug`; build it directly from the workspace.)_
 
 ## Visual Overview
 

@@ -350,14 +350,23 @@ impl AudioRuntime {
         let mut node_ids = Vec::with_capacity(serialized.nodes.len());
         let graph_tuning = resolve_graph_tuning(compiled);
         for (node_id, s_node) in sorted_serialized_nodes(serialized, id_to_name) {
-            let plugin_path = id_to_name
+            let node_cfg = id_to_name
                 .get(node_id)
-                .and_then(|n| compiled.nodes.get(n.as_str()))
+                .and_then(|n| compiled.nodes.get(n.as_str()));
+            let plugin_path = node_cfg
                 .and_then(|cfg| cfg.params.get(crate::types::constants::PARAM_PLUGIN_PATH))
                 .and_then(serde_json::Value::as_str);
-            let node = crate::audio_engine_bridge::create_plugin_audio_module(
+            let resolved_patch = node_cfg
+                .and_then(|cfg| {
+                    cfg.params
+                        .get(tona_studio_protocol::tonarack_patch::PARAM_PATCH)
+                })
+                .and_then(serde_json::Value::as_str)
+                .and_then(|raw| self.resolve_patch_arg(raw));
+            let node = crate::audio_engine_bridge::create_plugin_audio_module_with_patch(
                 &s_node.module_type,
                 plugin_path,
+                resolved_patch.as_deref(),
             );
             definitions.insert(*node_id, node.definition());
             node_ids.push(*node_id);
@@ -371,7 +380,7 @@ impl AudioRuntime {
                 .get(node_id)
                 .and_then(|n| compiled.nodes.get(n.as_str()))
             {
-                Self::forward_node_string_parameters(&context.command_sender(), *node_id, cfg);
+                self.forward_node_string_parameters(&context.command_sender(), *node_id, cfg);
             }
             self.apply_serialized_node_params(*node_id, s_node, &context.command_sender(), false);
             dispatch_node_graph_tuning(
@@ -663,11 +672,17 @@ impl AudioRuntime {
         let graph_tuning = resolve_graph_tuning(compiled);
 
         for (node_id, s_node) in sorted_serialized_nodes(serialized, id_to_name) {
-            let plugin_path = id_to_name
-                .get(node_id)
-                .and_then(|n| compiled.nodes.get(n))
+            let node_cfg = id_to_name.get(node_id).and_then(|n| compiled.nodes.get(n));
+            let plugin_path = node_cfg
                 .and_then(|cfg| cfg.params.get(crate::types::constants::PARAM_PLUGIN_PATH))
                 .and_then(serde_json::Value::as_str);
+            let resolved_patch = node_cfg
+                .and_then(|cfg| {
+                    cfg.params
+                        .get(tona_studio_protocol::tonarack_patch::PARAM_PATCH)
+                })
+                .and_then(serde_json::Value::as_str)
+                .and_then(|raw| self.resolve_patch_arg(raw));
             if topology_changed {
                 definitions.insert(
                     *node_id,
@@ -678,9 +693,10 @@ impl AudioRuntime {
 
             let is_persisted = prev_persisted_ids.contains(node_id);
             if !is_persisted {
-                let node = crate::audio_engine_bridge::create_plugin_audio_module(
+                let node = crate::audio_engine_bridge::create_plugin_audio_module_with_patch(
                     &s_node.module_type,
                     plugin_path,
+                    resolved_patch.as_deref(),
                 );
                 self.seed_node_parameter_baselines(*node_id, &s_node.module_type, node.as_ref());
                 send_audio_command!(
@@ -693,7 +709,7 @@ impl AudioRuntime {
                 .get(node_id)
                 .and_then(|n| compiled.nodes.get(n.as_str()))
             {
-                Self::forward_node_string_parameters(&sender, *node_id, cfg);
+                self.forward_node_string_parameters(&sender, *node_id, cfg);
             }
             self.apply_serialized_node_params(*node_id, s_node, &sender, is_persisted);
             dispatch_node_graph_tuning(

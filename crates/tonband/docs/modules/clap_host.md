@@ -35,9 +35,11 @@ Once loaded, the module automatically scans the plugin's parameters and generate
 - **Stereo Only**: The host currently sets up a fixed stereo input/output configuration.
 
 ## Inputs
+
 - **`midi`**: MIDI events input.
 
 ## Outputs
+
 - None
 
 ## Parameters

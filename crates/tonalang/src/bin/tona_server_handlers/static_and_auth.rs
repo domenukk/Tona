@@ -39,8 +39,9 @@ use tonalang::{
         HEADER_VALUE_WWW_AUTHENTICATE_BEARER, HEADER_VALUE_XFO_SAMEORIGIN, HEADER_WWW_AUTHENTICATE,
         HEADER_X_CONTENT_TYPE_OPTIONS, HEADER_X_FORWARDED_PROTO, HEADER_X_FRAME_OPTIONS,
         HEADER_X_TONA_AUTH_TOKEN, STATUS_FORBIDDEN, STATUS_TOO_MANY_REQUESTS, STATUS_UNAUTHORIZED,
-        extract_auth_token_from_headers, extract_ws_query_auth_token,
-        is_potentially_trustworthy_coop_origin, verify_auth_token_constant_time,
+        csp_with_inline_script_hashes, extract_auth_token_from_headers,
+        extract_ws_query_auth_token, is_potentially_trustworthy_coop_origin,
+        verify_auth_token_constant_time,
     },
 };
 
@@ -60,7 +61,8 @@ const HEADER_VALUE_GZIP: &str = "gzip";
 const STATUS_NOT_MODIFIED: u16 = 304;
 const MAX_WASM_ETAG_CACHE_ENTRIES: usize = 64;
 const MAX_EXE_ANCESTOR_SEARCH: usize = 4;
-const ALLOWED_BUILTIN_AUDIO_EXTENSIONS: &[&str] = &["wav", "flac", "ogg", "mp3"];
+const ALLOWED_BUILTIN_AUDIO_EXTENSIONS: &[&str] =
+    tona_studio_protocol::params::ALLOWED_BUILTIN_REPO_AUDIO_EXTENSIONS;
 
 type WasmEtagCacheKey = (PathBuf, u128, u64);
 
@@ -256,12 +258,13 @@ pub fn is_embed_query(query: &str) -> bool {
     })
 }
 
-fn attach_static_security_headers(resp: &mut Response, is_embed: bool) {
-    let csp = if is_embed {
+fn attach_static_security_headers(resp: &mut Response, is_embed: bool, csp_override: Option<&str>) {
+    let base_csp = if is_embed {
         HEADER_VALUE_CSP_EMBED
     } else {
         HEADER_VALUE_CSP_STUDIO
     };
+    let csp = csp_override.unwrap_or(base_csp);
     let corp = if is_embed {
         HEADER_VALUE_CORP_CROSS_ORIGIN
     } else {
@@ -561,6 +564,49 @@ fn resolve_builtin_repo_audio_asset(clean_path: &str) -> Option<(PathBuf, PathBu
     None
 }
 
+fn collect_runtime_repo_roots() -> Vec<PathBuf> {
+    let mut roots = vec![PathBuf::from(".")];
+    match std::env::current_exe() {
+        Ok(exe_path) => {
+            let mut ancestor = exe_path.parent();
+            for _ in 0..MAX_EXE_ANCESTOR_SEARCH {
+                let Some(dir) = ancestor else {
+                    break;
+                };
+                roots.push(dir.to_path_buf());
+                ancestor = dir.parent();
+            }
+        }
+        Err(err) => {
+            tracing::debug!(error = %err, "Failed to resolve current_exe for TonaRack web asset fallback");
+        }
+    }
+    roots
+}
+
+fn resolve_builtin_tonarack_web_asset(clean_path: &str) -> Option<(PathBuf, PathBuf)> {
+    if !tona_studio_protocol::params::is_allowed_tonarack_web_asset(clean_path) {
+        return None;
+    }
+    for root in collect_runtime_repo_roots() {
+        if !root.exists() {
+            continue;
+        }
+        match resolve_verified_file_under_base(&root, clean_path) {
+            Ok(Some(verified)) => return Some((root, verified)),
+            Ok(None) => {}
+            Err(reason) => {
+                tracing::debug!(
+                    clean_path,
+                    reason,
+                    "Rejected built-in TonaRack web asset path"
+                );
+            }
+        }
+    }
+    None
+}
+
 #[derive(Debug, Clone, Copy, Default)]
 pub struct StaticRequestHeaders<'a> {
     pub if_none_match: Option<&'a str>,
@@ -634,7 +680,8 @@ pub fn serve_static_file_with_headers(
         && static_dir_origin == StaticDirOrigin::Default
         && !clean_path.is_empty()
     {
-        found_entry = resolve_builtin_repo_audio_asset(&clean_path);
+        found_entry = resolve_builtin_repo_audio_asset(&clean_path)
+            .or_else(|| resolve_builtin_tonarack_web_asset(&clean_path));
     }
 
     if found_entry.is_none() && !clean_path.is_empty() && !has_known_asset_extension(&clean_path) {
@@ -681,6 +728,16 @@ pub fn serve_static_file_with_headers(
     } else {
         asset.etag
     };
+    let is_tonarack_html =
+        clean_path == tona_studio_protocol::params::TONARACK_EMBED_ENTRY_REL_PATH;
+    let tonarack_csp = is_tonarack_html.then(|| {
+        let base_csp = if is_embed {
+            HEADER_VALUE_CSP_EMBED
+        } else {
+            HEADER_VALUE_CSP_STUDIO
+        };
+        csp_with_inline_script_hashes(base_csp, &asset.raw_bytes)
+    });
     if let Some(inm) = req_headers.if_none_match
         && if_none_match_satisfied(inm, &effective_etag)
     {
@@ -705,7 +762,7 @@ pub fn serve_static_file_with_headers(
         if emit_coop_coep {
             attach_cross_origin_isolation(&mut not_modified);
         }
-        attach_static_security_headers(&mut not_modified, is_embed);
+        attach_static_security_headers(&mut not_modified, is_embed, tonarack_csp.as_deref());
         attach_static_cors(&mut not_modified);
         return StaticAssetOutcome::Served(not_modified);
     }
@@ -758,7 +815,7 @@ pub fn serve_static_file_with_headers(
     if emit_coop_coep {
         attach_cross_origin_isolation(&mut resp);
     }
-    attach_static_security_headers(&mut resp, is_embed);
+    attach_static_security_headers(&mut resp, is_embed, tonarack_csp.as_deref());
     attach_static_cors(&mut resp);
     StaticAssetOutcome::Served(resp)
 }

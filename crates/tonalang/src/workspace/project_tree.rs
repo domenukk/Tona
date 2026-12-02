@@ -99,6 +99,9 @@ pub struct ProjectTreeSnapshot {
     pub main_source: String,
     /// Ordered relative path -> formatted source map (`tracks/<id>.tona`, etc.).
     pub track_files: BTreeMap<String, String>,
+    /// Ordered relative path -> pretty-printed JSON map for sidecar `TonaRack` patches (`patches/*.tonarack.json`).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub patch_files: BTreeMap<String, String>,
     /// Pretty-printed `project.json` ([`ProjectManifest`]) text.
     pub manifest_json: String,
     /// Ordered relative path -> raw bytes map for bundled audio samples (`samples/<file>.wav`, etc.).
@@ -109,10 +112,13 @@ impl ProjectTreeSnapshot {
     /// Returns the sorted list of relative file paths inside the tree (without `root_dir_name/`).
     #[must_use]
     pub fn relative_paths(&self) -> Vec<String> {
-        let mut paths = Vec::with_capacity(2 + self.track_files.len() + self.samples.len());
+        let mut paths = Vec::with_capacity(
+            2 + self.track_files.len() + self.patch_files.len() + self.samples.len(),
+        );
         paths.push(String::from(DEFAULT_MASTER_SOURCE));
         paths.push(String::from(PROJECT_MANIFEST_FILENAME));
         paths.extend(self.track_files.keys().cloned());
+        paths.extend(self.patch_files.keys().cloned());
         paths.extend(self.samples.keys().cloned());
         paths
     }
@@ -397,6 +403,7 @@ pub fn build_canonical_project_tree(
         root_dir_name,
         main_source: ws.master_source,
         track_files,
+        patch_files: BTreeMap::new(),
         manifest_json,
         samples: normalized_samples,
     })
@@ -479,6 +486,9 @@ pub fn package_project_tree_zip(tree: &ProjectTreeSnapshot) -> Result<Vec<u8>, S
         write_entry(PROJECT_MANIFEST_FILENAME, tree.manifest_json.as_bytes())?;
         for (rel_path, src) in &tree.track_files {
             write_entry(rel_path, src.as_bytes())?;
+        }
+        for (rel_path, json) in &tree.patch_files {
+            write_entry(rel_path, json.as_bytes())?;
         }
         for (rel_path, sample_bytes) in &tree.samples {
             write_entry(rel_path, sample_bytes)?;
@@ -566,7 +576,10 @@ pub fn unpack_project_tree_zip(zip_bytes: &[u8]) -> Result<ProjectTreeSnapshot, 
                 || normalized_name.ends_with(&format!("/{LEGACY_MASTER_SOURCE}"))
                 || normalized_name == PROJECT_MANIFEST_FILENAME
                 || normalized_name.ends_with(&format!("/{PROJECT_MANIFEST_FILENAME}"))
-                || has_tona_source_extension(&normalized_name);
+                || has_tona_source_extension(&normalized_name)
+                || Path::new(&normalized_name)
+                    .extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("json"));
             let entry_cap = if is_text {
                 MAX_BUNDLE_TEXT_BYTES as u64
             } else {
@@ -600,6 +613,7 @@ pub fn unpack_project_tree_zip(zip_bytes: &[u8]) -> Result<ProjectTreeSnapshot, 
         let mut main_source: Option<String> = None;
         let mut manifest_json: Option<String> = None;
         let mut track_files = BTreeMap::new();
+        let mut patch_files = BTreeMap::new();
         let mut samples = BTreeMap::new();
 
         for (full_path, bytes) in raw_entries {
@@ -627,6 +641,16 @@ pub fn unpack_project_tree_zip(zip_bytes: &[u8]) -> Result<ProjectTreeSnapshot, 
                 let text = String::from_utf8(bytes)
                     .map_err(|err| format!("Invalid UTF-8 in '{clean_rel}': {err}"))?;
                 track_files.insert(clean_rel, text);
+            } else if crate::lens::is_workspace_patch_sidecar_key(&clean_rel) {
+                let text = String::from_utf8(bytes)
+                    .map_err(|err| format!("Invalid UTF-8 in '{clean_rel}': {err}"))?;
+                let parsed: tona_studio_protocol::tonarack_patch::TonaRackPatchSpec =
+                    serde_json::from_str(&text)
+                        .map_err(|err| format!("Invalid patch JSON in '{clean_rel}': {err}"))?;
+                let mut pretty = serde_json::to_string_pretty(&parsed)
+                    .map_err(|err| format!("Failed formatting patch JSON '{clean_rel}': {err}"))?;
+                pretty.push('\n');
+                patch_files.insert(clean_rel, pretty);
             } else {
                 let sample_path = normalize_sample_tree_path(&clean_rel)?;
                 samples.insert(sample_path, bytes);
@@ -658,6 +682,7 @@ pub fn unpack_project_tree_zip(zip_bytes: &[u8]) -> Result<ProjectTreeSnapshot, 
             root_dir_name,
             main_source: main_src,
             track_files,
+            patch_files,
             manifest_json: final_manifest_json,
             samples,
         })
@@ -744,6 +769,7 @@ pub fn unpack_tona_bundle_v3_to_tree(bundle_bytes: &[u8]) -> Result<ProjectTreeS
         root_dir_name,
         main_source: raw_main,
         track_files,
+        patch_files: BTreeMap::new(),
         manifest_json,
         samples,
     })
@@ -787,6 +813,9 @@ pub fn write_project_tree_to_dir(
     write_file(PROJECT_MANIFEST_FILENAME, tree.manifest_json.as_bytes())?;
     for (rel_path, src) in &tree.track_files {
         write_file(rel_path, src.as_bytes())?;
+    }
+    for (rel_path, json) in &tree.patch_files {
+        write_file(rel_path, json.as_bytes())?;
     }
     for (rel_path, sample_bytes) in &tree.samples {
         write_file(rel_path, sample_bytes)?;
@@ -869,6 +898,17 @@ pub fn read_project_tree_from_dir(dir: &Path) -> Result<ProjectTreeSnapshot, Str
         }
     }
 
+    let mut patch_files = BTreeMap::new();
+    let mut patch_paths = Vec::new();
+    collect_dir_files_recursive(dir, "patches", &mut patch_paths)?;
+    for (rel, disk_path) in patch_paths {
+        if crate::lens::is_workspace_patch_sidecar_key(&rel) {
+            let text = std::fs::read_to_string(&disk_path)
+                .map_err(|err| format!("Failed reading '{}': {err}", disk_path.display()))?;
+            patch_files.insert(rel, text);
+        }
+    }
+
     let mut samples = BTreeMap::new();
     let mut sample_paths = Vec::new();
     collect_dir_files_recursive(dir, "samples", &mut sample_paths)?;
@@ -898,6 +938,7 @@ pub fn read_project_tree_from_dir(dir: &Path) -> Result<ProjectTreeSnapshot, Str
         root_dir_name,
         main_source,
         track_files,
+        patch_files,
         manifest_json,
         samples,
     })
@@ -1059,6 +1100,7 @@ pub fn load_and_compile_input_path(path: &Path) -> Result<LoadedTonaInput, Strin
                     root_dir_name: sanitize_project_tree_slug(file_stem.as_deref()),
                     main_source: ws.master_source,
                     track_files: BTreeMap::new(),
+                    patch_files: BTreeMap::new(),
                     manifest_json: serialize_manifest_pretty(&ws.manifest)?,
                     samples: sibling_samples,
                 }

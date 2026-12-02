@@ -15,9 +15,11 @@ This module simulates a continuous magnetic tape loop delay line. It supports dy
 - **Adjustable Mix**: Continuous dry/wet blend.
 
 ## Inputs
+
 - **`in`**: Audio input.
 
 ## Outputs
+
 - **`out`**: Stereo Out with tape loop effect.
 
 ## Parameters

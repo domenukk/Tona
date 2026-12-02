@@ -53,7 +53,11 @@ default = [
 ]
 all_modules = ["fundsp-drums"]
 time-stretch = []
-flm = ["std"]
+flm = ["std", "dep:flm-audio"]
+# Enables cross-platform WebGPU / `wgpu` GPU acceleration for `flm-audio` `PocketTTS` & `RVQ`.
+flm-gpu-wgpu = ["flm", "flm-audio/wgpu"]
+# Enables direct native Vulkan 1.1+ GPU acceleration for `flm-audio` `PocketTTS` & `RVQ`.
+flm-gpu-vulkan = ["flm", "flm-audio/vulkan"]
 # Enables polymorphic `Box<dyn NodeState>` JSON serialization via `typetag` + `inventory`.
 serde-typetag = ["std", "dep:typetag"]
 # Enables Rhai hardware controller surface scripting (`scripting::controller_api`).
@@ -235,6 +239,7 @@ cranelift-native = { version = "0.138.0", optional = true }
 lv2-sys = { version = "2.0.0", optional = true }
 base64 = { version = "0.23.1", optional = true }
 flacenc = { version = "0.5.1", default-features = false, optional = true }
+flm-audio = { version = "0.2.0", optional = true }
 serde_json = { version = "1.0.154", default-features = false, features = [
   "alloc",
 ] }

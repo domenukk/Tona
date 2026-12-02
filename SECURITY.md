@@ -16,7 +16,7 @@ Please **do not** report security vulnerabilities through public GitHub issues o
 requests.
 
 Instead, open a private report via **GitHub Security Advisories**:
-<https://github.com/domenukk/vibevy/security/advisories/new>
+<https://github.com/domenukk/tona/security/advisories/new>
 
 Include, where possible:
 

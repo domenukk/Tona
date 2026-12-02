@@ -1080,6 +1080,7 @@ fn is_string_passthrough_param_key(p_key: &str) -> bool {
             | "server"
             | "server_addr"
             | "plugin_path"
+            | tona_studio_protocol::tonarack_patch::PARAM_PATCH
             | "sample"
             | "voice_text"
             | "voice_preset"

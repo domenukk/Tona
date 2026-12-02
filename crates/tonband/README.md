@@ -1,7 +1,7 @@
 <div align="center">
 
 <p>
-  <img src="https://raw.githubusercontent.com/domenukk/vibevy/main/assets/brand/tona_studio_tin_reel.svg" alt="tonband emblem" height="84" />
+  <img src="https://raw.githubusercontent.com/domenukk/tona/main/assets/brand/tona_studio_tin_reel.svg" alt="tonband emblem" height="84" />
 </p>
 
 <h1><code>tonband</code></h1>
@@ -51,33 +51,33 @@ tonband = { version = "0.1", default-features = false, features = ["all_modules"
 
 ## Cargo Feature Flags
 
-| Feature         |    Default    | License Note                              | Description                                                                                                                                                                                          |
-| :-------------- | :-----------: | :---------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `default`       |      Yes      | Permissive                                | Enables `all_modules`, `fundsp-drums`, `super-nodes`, `time-stretch`, and `realtime-cpal` (implies `std`)                                                                                            |
-| `std`           | Via `default` | Permissive (+ `MPL-2.0` `symphonia`)      | Standard library support, threads, `typetag` serialization, `rhai` scripting, shared-memory IPC, `simd`, `symphonia`, `ogg`, and `flacenc`                                                           |
-| `all_modules`   |      Yes      | Permissive                                | Registers the full built-in synthesizer, filter, effect, and utility module catalog (enables `fundsp-drums`)                                                                                         |
-| `realtime-cpal` |      Yes      | Permissive                                | Cross-platform real-time audio I/O via `cpal` (ALSA, `CoreAudio`, WASAPI, Web Audio; enables `std`)                                                                                                  |
-| `hw-alsa`       |      No       | Permissive                                | Direct Linux ALSA hardware driver backend (enables `std`)                                                                                                                                            |
-| `hw-jack`       |      No       | Permissive                                | Unix JACK real-time client backend (enables `std`)                                                                                                                                                   |
-| `vst3`          |      No       | Permissive (`MIT OR Apache-2.0`)          | In-process VST3 plugin hosting using crates.io `vst3 = "0.3"` COM bindings and `libloading` (zero GPL dependencies)                                                                                  |
-| `flacenc`       |   Via `std`   | Permissive                                | Pure-Rust lossless FLAC audio export (`flacenc`)                                                                                                                                                     |
-| `ogg`           |   Via `std`   | Permissive                                | Ogg container encoding support                                                                                                                                                                       |
-| `opus`          |      No       | Permissive                                | Opus audio stream decoding (enables `ogg` and `std`)                                                                                                                                                 |
-| `mp3-lame`      |      No       | Opt-in `LGPL-3.0`                         | MP3 encoding via `mp3lame-encoder` `0.3.0` / `mp3lame-sys` `0.2.0` (LAME); disabled by default (see [`THIRD_PARTY_NOTICES.md`](https://github.com/domenukk/vibevy/blob/main/THIRD_PARTY_NOTICES.md)) |
-| `link`          |      No       | Opt-in `GPL-2.0-or-later`                 | Network tempo sync via `rusty_link`; disabled by default (see [`THIRD_PARTY_NOTICES.md`](https://github.com/domenukk/vibevy/blob/main/THIRD_PARTY_NOTICES.md))                                       |
-| `jit`           |      No       | Permissive                                | Cranelift JIT fusion for linear DSP chains (enables `std`)                                                                                                                                           |
-| `embedded-dsp`  |      No       | Permissive                                | Disables heavy oversampling and high-memory paths for bare-metal `no_std` microcontrollers                                                                                                           |
-| `aot-exports`   |      No       | Permissive                                | Exports unmangled C-ABI wrappers for ahead-of-time compiled patches (`tona-compiler`)                                                                                                                |
-| `super-nodes`   |      Yes      | Permissive                                | Includes high-footprint modules (`FlexSampler`, `MasterBus`); omit on RAM-constrained MCUs                                                                                                           |
-| `time-stretch`  |      Yes      | Permissive                                | Phase-vocoder and WSOLA time-stretching / pitch-shifting processors                                                                                                                                  |
-| `simd`          |   Via `std`   | Permissive                                | Vectorized multi-lane `f32` block processing                                                                                                                                                         |
-| `f64_mixing`    |      No       | Permissive                                | Double-precision `f64` mix-bus accumulation                                                                                                                                                          |
-| `bevy`          |      No       | Permissive                                | Derives `bevy_ecs` and `bevy_reflect` integration for Bevy applications                                                                                                                              |
-| `flm`           |      No       | Permissive                                | Optional in-process RVQ neural vocal synthesis backend (enables `std`)                                                                                                                               |
-| `usb-hid`       |      No       | Opt-in `LGPL-2.1-or-later` (`libusb-1.0`) | Optional USB HID DJ deck controller transport via `rusb` / `libusb1-sys`; disabled by default (see [`THIRD_PARTY_NOTICES.md`](https://github.com/domenukk/vibevy/blob/main/THIRD_PARTY_NOTICES.md))  |
-| `daw`           |      No       | Opt-in `LGPL-3.0`                         | Full desktop host bundle (`cxx`, `vst3`, `tract-onnx`, `jit`, `lv2-sys`, and opt-in `mp3-lame`)                                                                                                      |
-| `dev-tools`     |      No       | Permissive                                | Enables repository profiling, inspection, and fuzzing helper binaries (`sampler_profile`, `inspect_frame`, `polyphony_profile`, `spatial_orbit_demo`, `fuzz_parser`)                                 |
-| `logging`       |      No       | Permissive                                | Emits internal diagnostics through the `log` crate facade                                                                                                                                            |
+| Feature         |    Default    | License Note                              | Description                                                                                                                                                                                        |
+| :-------------- | :-----------: | :---------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default`       |      Yes      | Permissive                                | Enables `all_modules`, `fundsp-drums`, `super-nodes`, `time-stretch`, and `realtime-cpal` (implies `std`)                                                                                          |
+| `std`           | Via `default` | Permissive (+ `MPL-2.0` `symphonia`)      | Standard library support, threads, `typetag` serialization, `rhai` scripting, shared-memory IPC, `simd`, `symphonia`, `ogg`, and `flacenc`                                                         |
+| `all_modules`   |      Yes      | Permissive                                | Registers the full built-in synthesizer, filter, effect, and utility module catalog (enables `fundsp-drums`)                                                                                       |
+| `realtime-cpal` |      Yes      | Permissive                                | Cross-platform real-time audio I/O via `cpal` (ALSA, `CoreAudio`, WASAPI, Web Audio; enables `std`)                                                                                                |
+| `hw-alsa`       |      No       | Permissive                                | Direct Linux ALSA hardware driver backend (enables `std`)                                                                                                                                          |
+| `hw-jack`       |      No       | Permissive                                | Unix JACK real-time client backend (enables `std`)                                                                                                                                                 |
+| `vst3`          |      No       | Permissive (`MIT OR Apache-2.0`)          | In-process VST3 plugin hosting using crates.io `vst3 = "0.3"` COM bindings and `libloading` (zero GPL dependencies)                                                                                |
+| `flacenc`       |   Via `std`   | Permissive                                | Pure-Rust lossless FLAC audio export (`flacenc`)                                                                                                                                                   |
+| `ogg`           |   Via `std`   | Permissive                                | Ogg container encoding support                                                                                                                                                                     |
+| `opus`          |      No       | Permissive                                | Opus audio stream decoding (enables `ogg` and `std`)                                                                                                                                               |
+| `mp3-lame`      |      No       | Opt-in `LGPL-3.0`                         | MP3 encoding via `mp3lame-encoder` `0.3.0` / `mp3lame-sys` `0.2.0` (LAME); disabled by default (see [`THIRD_PARTY_NOTICES.md`](https://github.com/domenukk/tona/blob/main/THIRD_PARTY_NOTICES.md)) |
+| `link`          |      No       | Opt-in `GPL-2.0-or-later`                 | Network tempo sync via `rusty_link`; disabled by default (see [`THIRD_PARTY_NOTICES.md`](https://github.com/domenukk/tona/blob/main/THIRD_PARTY_NOTICES.md))                                       |
+| `jit`           |      No       | Permissive                                | Cranelift JIT fusion for linear DSP chains (enables `std`)                                                                                                                                         |
+| `embedded-dsp`  |      No       | Permissive                                | Disables heavy oversampling and high-memory paths for bare-metal `no_std` microcontrollers                                                                                                         |
+| `aot-exports`   |      No       | Permissive                                | Exports unmangled C-ABI wrappers for ahead-of-time compiled patches (`tona-compiler`)                                                                                                              |
+| `super-nodes`   |      Yes      | Permissive                                | Includes high-footprint modules (`FlexSampler`, `MasterBus`); omit on RAM-constrained MCUs                                                                                                         |
+| `time-stretch`  |      Yes      | Permissive                                | Phase-vocoder and WSOLA time-stretching / pitch-shifting processors                                                                                                                                |
+| `simd`          |   Via `std`   | Permissive                                | Vectorized multi-lane `f32` block processing                                                                                                                                                       |
+| `f64_mixing`    |      No       | Permissive                                | Double-precision `f64` mix-bus accumulation                                                                                                                                                        |
+| `bevy`          |      No       | Permissive                                | Derives `bevy_ecs` and `bevy_reflect` integration for Bevy applications                                                                                                                            |
+| `flm`           |      No       | Permissive                                | Optional in-process RVQ neural vocal synthesis backend (enables `std`)                                                                                                                             |
+| `usb-hid`       |      No       | Opt-in `LGPL-2.1-or-later` (`libusb-1.0`) | Optional USB HID DJ deck controller transport via `rusb` / `libusb1-sys`; disabled by default (see [`THIRD_PARTY_NOTICES.md`](https://github.com/domenukk/tona/blob/main/THIRD_PARTY_NOTICES.md))  |
+| `daw`           |      No       | Opt-in `LGPL-3.0`                         | Full desktop host bundle (`cxx`, `vst3`, `tract-onnx`, `jit`, `lv2-sys`, and opt-in `mp3-lame`)                                                                                                    |
+| `dev-tools`     |      No       | Permissive                                | Enables repository profiling, inspection, and fuzzing helper binaries (`sampler_profile`, `inspect_frame`, `polyphony_profile`, `spatial_orbit_demo`, `fuzz_parser`)                               |
+| `logging`       |      No       | Permissive                                | Emits internal diagnostics through the `log` crate facade                                                                                                                                          |
 
 ## Quick Start: `tonband::prelude::*` & `EmbeddedModularGraph`
 
@@ -172,15 +172,15 @@ let pcm_interleaved = ctx.render(0.1, |_| {});
 assert!(!pcm_interleaved.is_empty());
 ```
 
-Author custom DSP modules with `#[audio_node]` and `#[derive(ParamEnum)]` (re-exported in `tonband::prelude::*` from the companion [`tonband-macros`](https://github.com/domenukk/vibevy/blob/main/crates/tonband-macros/README.md) crate).
+Author custom DSP modules with `#[audio_node]` and `#[derive(ParamEnum)]` (re-exported in `tonband::prelude::*` from the companion [`tonband-macros`](https://github.com/domenukk/tona/blob/main/crates/tonband-macros/README.md) crate).
 
 ## Node.js & Browser `AudioWorklet` SDK (`npm install tonband`)
 
-`EmbeddedModularGraph` is published to npm as `WasmModularGraph` in the unscoped `tonband` package (built from [`crates/tonband-wasm`](https://github.com/domenukk/vibevy/blob/main/crates/tonband-wasm/README.md)), paired with zero-allocation worklet helpers (`installWorkletPolyfills`, `PlanarRenderView`, `encodeWavPcm16`, `encodeWavFloat32`) in `"tonband/worklet"`:
+`EmbeddedModularGraph` is published to npm as `WasmModularGraph` in the unscoped `tonband` package (built from [`crates/tonband-wasm`](https://github.com/domenukk/tona/blob/main/crates/tonband-wasm/README.md)), paired with zero-allocation worklet helpers (`installWorkletPolyfills`, `PlanarRenderView`, `encodeWavPcm16`, `encodeWavFloat32`) in `"tonband/worklet"`:
 
-- Web & Node.js embedding guide: [`docs/web_embedding.md`](https://github.com/domenukk/vibevy/blob/main/docs/web_embedding.md)
-- Node.js examples: [`examples/node_embedding/README.md`](https://github.com/domenukk/vibevy/blob/main/examples/node_embedding/README.md)
-- Browser `AudioWorklet` examples: [`examples/web_embedding/README.md`](https://github.com/domenukk/vibevy/blob/main/examples/web_embedding/README.md)
+- Web & Node.js embedding guide: [`docs/web_embedding.md`](https://github.com/domenukk/tona/blob/main/docs/web_embedding.md)
+- Node.js examples: [`examples/node_embedding/README.md`](https://github.com/domenukk/tona/blob/main/examples/node_embedding/README.md)
+- Browser `AudioWorklet` examples: [`examples/web_embedding/README.md`](https://github.com/domenukk/tona/blob/main/examples/web_embedding/README.md)
 
 ## Examples & Verification
 

@@ -16,6 +16,7 @@ The Mixer module sums multiple audio inputs, allowing for level control of each 
 - **Master Level**: Overall output gain.
 
 ## Inputs
+
 - **`master_gain`**: Master Volume
 - **`aux1_in`**: Aux 1 Return
 - **`aux2_in`**: Aux 2 Return
@@ -255,6 +256,7 @@ The Mixer module sums multiple audio inputs, allowing for level control of each 
 - **`vca_assign17`**: VCA Assign 17.
 
 ## Outputs
+
 - **`out`**: Main Output
 - **`aux1_out`**: Aux 1 Send
 - **`aux2_out`**: Aux 2 Send

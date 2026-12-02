@@ -1,9 +1,8 @@
-//! Neural speech and `ferrisLM` vocal synthesis backends (`PocketTTS` speech + WSOLA
-//! alongside standalone pure-Rust `AudioSpeechDecoder` RVQ & `flm-serve` pitch-conditioned singing).
+//! Neural speech and `ferrisLM` vocal synthesis backends (in-process `flm-audio` `PocketTTS`
+//! speech + `AudioSpeechDecoder` RVQ vocoder across desktop, mobile, and WebAssembly, plus
+//! `flm-serve` pitch-conditioned singing via pluggable HTTP transport).
 
 mod nsf_singer;
-#[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
-mod rvq_decoder;
 mod rvq_dsp;
 pub mod rvq_sung;
 pub mod svs;
@@ -12,9 +11,13 @@ use alloc::{string::String, vec, vec::Vec};
 
 pub use rvq_dsp::{try_render_notes_with_ferrislm_rvq, try_synthesize_ferrislm_rvq_vocal};
 pub use rvq_sung::{
-    ENV_FLM_SERVE_URL, ENV_FLM_VOICE_MODEL, active_neural_backend_cache_fingerprint,
-    is_ferrislm_available, is_ferrislm_rvq_available, should_prefer_rvq_for_flm,
+    AudioSpeechHttpTransport, ENV_FLM_SERVE_URL, ENV_FLM_VOICE_MODEL,
+    active_neural_backend_cache_fingerprint, clear_audio_speech_http_transport,
+    has_audio_speech_http_transport, install_audio_speech_http_transport, is_ferrislm_available,
+    is_ferrislm_rvq_available, should_prefer_rvq_for_flm,
 };
+#[cfg(feature = "flm")]
+pub use rvq_sung::{clear_registered_rvq_vocoder, register_rvq_vocoder_bytes};
 pub use svs::{
     is_techsinger_svs_available,
     phonemizer::{SyllablePhonemes, phonemize_syllable_sequence},
@@ -26,7 +29,6 @@ use super::{SynthesizedVocal, VocalSynthConfig, VoicePreset};
 
 const ENV_FLM_VOICE_CACHE_DIR: &str = "FLM_VOICE_CACHE_DIR";
 pub(super) const ENV_FLM_MODEL_DIR: &str = "FLM_MODEL_DIR";
-pub(super) const ENV_FLM_BIN: &str = "FLM_BIN";
 const ENV_FLM_DISABLE_EXTERNAL_TTS: &str = "FLM_DISABLE_EXTERNAL_TTS";
 const ENV_XDG_CACHE_HOME: &str = "XDG_CACHE_HOME";
 const ENV_LOCALAPPDATA: &str = "LOCALAPPDATA";
@@ -603,41 +605,141 @@ pub(super) fn estimate_frame_yin_f0(
     None
 }
 
-/// Discovers the local offline `ferrisLM` (`flm`) CLI binary on disk or `PATH`.
-fn resolve_local_flm_binary() -> Option<std::path::PathBuf> {
-    match std::env::var(ENV_FLM_BIN) {
-        Ok(bin) => {
-            let trimmed = bin.trim();
-            if trimmed.is_empty() {
-                return None;
+#[cfg(all(feature = "flm-gpu-wgpu", not(target_arch = "wasm32")))]
+fn try_attach_default_wgpu(model: &flm_audio::pocket_tts::PocketTtsModel) {
+    if let Err(err) = model.attach_default_wgpu_device() {
+        crate::logging::warn!(
+            "PocketTTS default wgpu GPU attach failed; using CPU SIMD fallback: {err}"
+        );
+    }
+}
+
+/// Initializes the default cross-platform `wgpu` compute device (Vulkan, Metal, or DX12) and
+/// attaches persistent GPU-resident `SEANet` weights to any registered or cached `PocketTTS`
+/// model.
+///
+/// # Errors
+/// Returns an error string if no compatible `wgpu` adapter is available or weight upload fails.
+#[cfg(all(feature = "flm-gpu-wgpu", not(target_arch = "wasm32")))]
+pub fn enable_pocket_tts_default_wgpu() -> Result<(), String> {
+    let device = flm_audio::create_default_wgpu_device().map_err(|err| {
+        alloc::format!("Failed creating default wgpu device for PocketTTS: {err}")
+    })?;
+    if let Some(global) = flm_audio::pocket_tts::PocketTtsModel::global_registered() {
+        global
+            .attach_gpu_device(alloc::sync::Arc::clone(&device))
+            .map_err(|err| {
+                alloc::format!("Failed attaching wgpu device to global PocketTTS: {err}")
+            })?;
+    }
+    if let Some(cache) = CACHED_POCKET_TTS.get() {
+        match cache.lock() {
+            Ok(guard) => {
+                if let Some((_, ref cached_model)) = *guard {
+                    cached_model.attach_gpu_device(device).map_err(|err| {
+                        alloc::format!("Failed attaching wgpu device to cached PocketTTS: {err}")
+                    })?;
+                }
             }
-            let p = std::path::PathBuf::from(trimmed);
-            return if p.exists() { Some(p) } else { None };
+            Err(err) => {
+                crate::logging::warn!("PocketTTS cache mutex poisoned during GPU attach: {err}");
+            }
         }
-        Err(std::env::VarError::NotPresent) => {}
+    }
+    Ok(())
+}
+
+/// Registers an in-memory `PocketTTS` model from raw bytes (desktop, mobile, and WebAssembly/OPFS)
+/// as the process-wide default offline speech synthesizer with zero subprocess or filesystem I/O.
+///
+/// # Errors
+/// Returns an error string if the safetensors weights, tokenizer JSON, or voice embeddings are
+/// malformed or empty.
+#[cfg(feature = "flm")]
+pub fn register_pocket_tts_model_bytes(
+    weights_safetensors: &[u8],
+    tokenizer_json: &[u8],
+    voice_embeddings: &[(&str, &[u8])],
+) -> Result<(), String> {
+    let model = flm_audio::pocket_tts::PocketTtsModel::load_from_bytes(
+        weights_safetensors,
+        tokenizer_json,
+        voice_embeddings,
+    )
+    .map_err(|err| alloc::format!("Failed loading in-memory PocketTTS model: {err}"))?;
+    #[cfg(all(feature = "flm-gpu-wgpu", not(target_arch = "wasm32")))]
+    try_attach_default_wgpu(&model);
+    flm_audio::pocket_tts::PocketTtsModel::register_global(alloc::sync::Arc::new(model));
+    Ok(())
+}
+
+#[cfg(feature = "flm")]
+#[must_use]
+pub(super) fn has_registered_pocket_tts() -> bool {
+    flm_audio::pocket_tts::PocketTtsModel::global_registered().is_some()
+}
+
+#[cfg(not(feature = "flm"))]
+#[must_use]
+pub(super) const fn has_registered_pocket_tts() -> bool {
+    false
+}
+
+#[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
+type CachedPocketTtsEntry = (
+    std::path::PathBuf,
+    alloc::sync::Arc<flm_audio::pocket_tts::PocketTtsModel>,
+);
+
+#[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
+static CACHED_POCKET_TTS: std::sync::OnceLock<std::sync::Mutex<Option<CachedPocketTtsEntry>>> =
+    std::sync::OnceLock::new();
+
+#[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
+fn load_or_get_cached_pocket_tts(
+    checkpoint_path: &std::path::Path,
+) -> Option<alloc::sync::Arc<flm_audio::pocket_tts::PocketTtsModel>> {
+    let model_dir = if checkpoint_path.is_dir() {
+        checkpoint_path
+    } else {
+        checkpoint_path.parent()?
+    };
+    let cache = CACHED_POCKET_TTS.get_or_init(|| std::sync::Mutex::new(None));
+    match cache.lock() {
+        Ok(guard) => {
+            if let Some((ref cached_dir, ref model)) = *guard
+                && cached_dir == model_dir
+            {
+                return Some(alloc::sync::Arc::clone(model));
+            }
+        }
         Err(err) => {
-            crate::logging::debug!("FLM_BIN invalid UTF-8: {err}");
+            crate::logging::debug!("PocketTTS cache mutex poisoned on read: {err}");
         }
     }
-    let bin_name = alloc::format!("flm{}", std::env::consts::EXE_SUFFIX);
-    if let Some(path_var) = std::env::var_os("PATH") {
-        for dir in std::env::split_paths(&path_var) {
-            let cand = dir.join(&bin_name);
-            if cand.is_file() {
-                return Some(cand);
-            }
+    let loaded = match flm_audio::pocket_tts::PocketTtsModel::load_from_dir(model_dir) {
+        Ok(model) => {
+            #[cfg(feature = "flm-gpu-wgpu")]
+            try_attach_default_wgpu(&model);
+            alloc::sync::Arc::new(model)
+        }
+        Err(err) => {
+            crate::logging::debug!(
+                "In-process PocketTtsModel::load_from_dir failed for {}: {err}",
+                model_dir.display()
+            );
+            return None;
+        }
+    };
+    match cache.lock() {
+        Ok(mut guard) => {
+            *guard = Some((model_dir.to_path_buf(), alloc::sync::Arc::clone(&loaded)));
+        }
+        Err(err) => {
+            crate::logging::debug!("PocketTTS cache mutex poisoned on write: {err}");
         }
     }
-    if let Some(home) = resolve_user_home_os() {
-        let p = std::path::PathBuf::from(home)
-            .join(".cargo")
-            .join("bin")
-            .join(&bin_name);
-        if p.is_file() {
-            return Some(p);
-        }
-    }
-    None
+    Some(loaded)
 }
 
 fn find_pocket_tts_in_base(base: &std::path::Path) -> Option<std::path::PathBuf> {
@@ -729,14 +831,18 @@ fn is_cached_pocket_tts_wav_path(path: &std::path::Path) -> bool {
             .is_some_and(|ext| ext.eq_ignore_ascii_case("wav"))
 }
 
-/// Returns `true` when the offline `ferrisLM` `PocketTTS` model is installed and available locally.
+/// Returns `true` when offline `ferrisLM` `PocketTTS` speech synthesis is available.
 ///
-/// Checks for the local `flm` binary + `tts_b6369a24.safetensors` weights or pre-rendered WAV
-/// cache entries in `$FLM_VOICE_CACHE_DIR`.
+/// Checks registered in-memory bytes (all platforms including `wasm32`), local
+/// `tts_b6369a24.safetensors` weights on native builds with the `flm` feature, and pre-rendered
+/// WAV cache entries in `$FLM_VOICE_CACHE_DIR`.
 #[must_use]
 pub fn is_ferrislm_pocket_tts_available() -> bool {
     if is_external_tts_disabled() {
         return false;
+    }
+    if has_registered_pocket_tts() {
+        return true;
     }
     let has_custom_path = match std::env::var(ENV_FLM_VOICE_MODEL) {
         Ok(v) => rvq_sung::looks_like_filesystem_path(v.trim()),
@@ -757,7 +863,8 @@ pub fn is_ferrislm_pocket_tts_available() -> bool {
     if (has_custom_path || has_custom_model_dir) && resolve_local_pocket_tts_model().is_none() {
         return false;
     }
-    if resolve_local_flm_binary().is_some() && resolve_local_pocket_tts_model().is_some() {
+    #[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
+    if resolve_local_pocket_tts_model().is_some() {
         return true;
     }
     let cache_dir = resolve_voice_cache_dir();
@@ -787,6 +894,7 @@ pub fn is_ferrislm_pocket_tts_available() -> bool {
     false
 }
 
+#[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
 fn cleanup_temp_pocket_wav(tmp_path: &std::path::Path) {
     if tmp_path.exists()
         && let Err(rm_err) = std::fs::remove_file(tmp_path)
@@ -798,19 +906,30 @@ fn cleanup_temp_pocket_wav(tmp_path: &std::path::Path) {
     }
 }
 
-/// Offline `ferrisLM` (`PocketTTS` via local `flm tts` CLI or WAV cache) raw mono speech loader & resampler.
+/// Offline `ferrisLM` in-process `PocketTTS` (`flm-audio`) raw mono speech synthesizer & WAV cache
+/// loader (zero external `flm` subprocess; works across desktop, mobile, and WebAssembly).
 #[must_use]
 pub(super) fn synthesize_ferrislm_cached(
     config: &VocalSynthConfig,
     dst_sr: f32,
 ) -> Option<Vec<f32>> {
-    static POCKET_TTS_TMP_SEQ: core::sync::atomic::AtomicU64 =
-        core::sync::atomic::AtomicU64::new(0);
-
     let flm_voice = flm_speaker_for_preset(config.voice);
+    let external_tts_enabled = !is_external_tts_disabled();
+
+    // Cross-platform in-memory fast path (WebAssembly/OPFS, iOS, Android, and desktop embedders).
+    #[cfg(feature = "flm")]
+    if external_tts_enabled
+        && let Some(model) = flm_audio::pocket_tts::PocketTtsModel::global_registered()
+    {
+        let pcm = model.synthesize(config.text.trim(), flm_voice);
+        if !pcm.is_empty() {
+            let sr = model.sample_rate_hz().max(8_000) as f32;
+            return resample_trimmed_mono_speech(&pcm, sr, dst_sr);
+        }
+    }
+
     let cache_dir = resolve_voice_cache_dir();
     let cache_tag = alloc::format!("flm_pocket_v3_{flm_voice}");
-    let external_tts_enabled = !is_external_tts_disabled();
     let pocket_model = if external_tts_enabled {
         resolve_local_pocket_tts_model()
     } else {
@@ -822,36 +941,32 @@ pub(super) fn synthesize_ferrislm_cached(
         "{POCKET_TTS_CACHE_FILE_PREFIX}{hash:016x}.wav"
     ));
 
+    #[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
     if !wav_path.exists()
         && external_tts_enabled
-        && pocket_model.is_some()
-        && let Some(flm_bin) = resolve_local_flm_binary()
+        && let Some(ref model_path) = pocket_model
+        && let Some(model) = load_or_get_cached_pocket_tts(model_path)
     {
-        if let Err(err) = std::fs::create_dir_all(&cache_dir) {
-            crate::logging::debug!("Failed to create FLM voice cache dir: {err}");
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        let pid = std::process::id();
-        #[cfg(target_arch = "wasm32")]
-        let pid = 0_u32;
-        let seq = POCKET_TTS_TMP_SEQ.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
-        let tmp_path = cache_dir.join(alloc::format!(
-            "{POCKET_TTS_CACHE_FILE_PREFIX}{hash:016x}{POCKET_TTS_CACHE_TMP_INFIX}{pid}.{seq}.wav"
-        ));
-        if let Some(tmp_str) = tmp_path.to_str() {
-            let status_res = std::process::Command::new(&flm_bin)
-                .arg("tts")
-                .arg("--voice")
-                .arg(flm_voice)
-                .arg("-o")
-                .arg(tmp_str)
-                .arg(config.text.trim())
-                .stdout(std::process::Stdio::null())
-                .stderr(std::process::Stdio::null())
-                .status();
-            match status_res {
-                Ok(st) if st.success() && tmp_path.is_file() => {
-                    if let Err(err) = std::fs::rename(&tmp_path, &wav_path) {
+        static POCKET_TTS_TMP_SEQ: core::sync::atomic::AtomicU64 =
+            core::sync::atomic::AtomicU64::new(0);
+
+        let pcm = model.synthesize(config.text.trim(), flm_voice);
+        if !pcm.is_empty() {
+            let sr_hz = model.sample_rate_hz().max(8_000);
+            if let Err(err) = std::fs::create_dir_all(&cache_dir) {
+                crate::logging::debug!("Failed to create FLM voice cache dir: {err}");
+            }
+            let pid = std::process::id();
+            let seq = POCKET_TTS_TMP_SEQ.fetch_add(1, core::sync::atomic::Ordering::Relaxed);
+            let tmp_path = cache_dir.join(alloc::format!(
+                "{POCKET_TTS_CACHE_FILE_PREFIX}{hash:016x}{POCKET_TTS_CACHE_TMP_INFIX}{pid}.{seq}.wav"
+            ));
+            match flm_audio::pocket_tts::encode_wav_pcm16_mono(&pcm, sr_hz) {
+                Ok(wav_bytes) => {
+                    if let Err(err) = std::fs::write(&tmp_path, &wav_bytes) {
+                        crate::logging::debug!("Failed writing cached PocketTTS WAV: {err}");
+                        cleanup_temp_pocket_wav(&tmp_path);
+                    } else if let Err(err) = std::fs::rename(&tmp_path, &wav_path) {
                         crate::logging::debug!(
                             "Failed renaming PocketTTS WAV {} -> {}: {err}",
                             tmp_path.display(),
@@ -860,15 +975,11 @@ pub(super) fn synthesize_ferrislm_cached(
                         cleanup_temp_pocket_wav(&tmp_path);
                     }
                 }
-                Ok(st) => {
-                    crate::logging::debug!("offline flm tts exited with non-zero status: {st}");
-                    cleanup_temp_pocket_wav(&tmp_path);
-                }
                 Err(err) => {
-                    crate::logging::debug!("offline flm tts invocation failed: {err}");
-                    cleanup_temp_pocket_wav(&tmp_path);
+                    crate::logging::debug!("Failed encoding cached PocketTTS WAV: {err}");
                 }
             }
+            return resample_trimmed_mono_speech(&pcm, sr_hz as f32, dst_sr);
         }
     }
 
@@ -877,7 +988,7 @@ pub(super) fn synthesize_ferrislm_cached(
             Ok(reader) => {
                 let sr = reader.sample_rate.max(8_000) as f32;
                 let ch = reader.channels.max(1) as usize;
-                let pcm = reader.read_samples();
+                let pcm = reader.into_samples();
                 if !pcm.is_empty() {
                     let mono_pcm: Vec<f32> = if ch > 1 {
                         pcm.chunks(ch)

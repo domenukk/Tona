@@ -215,3 +215,179 @@ enum SynthVoiceFamily {
   const SynthVoiceFamily(this.tag);
   final String tag;
 }
+
+/// Canonical OS drag-and-drop file extensions and MIME types shared with Rust.
+abstract final class StudioFileExtensions {
+  static const String wav = 'wav';
+  static const String mp3 = 'mp3';
+  static const String flac = 'flac';
+  static const String ogg = 'ogg';
+  static const String aac = 'aac';
+  static const String m4a = 'm4a';
+  static const String aiff = 'aiff';
+  static const String aif = 'aif';
+  static const String mid = 'mid';
+  static const String midi = 'midi';
+  static const String tona = 'tona';
+  static const String legacyVibe = 'vibe';
+  static const String abletonAls = 'als';
+  static const String projectTreeZip = 'zip';
+  static const String mimeAudioWildcard = 'audio/*';
+  static const String mimeAudioWav = 'audio/wav';
+  static const String mimeAudioMidi = 'audio/midi';
+  static const String mimeTonaBundle = 'application/x-tona-bundle';
+  static const String mimeAbletonAls = 'application/x-ableton-live-set';
+  static const String mimeProjectTreeZip = 'application/zip';
+  static const String audioAcceptFilter =
+      'audio/*,.wav,.mp3,.flac,.ogg,.aac,.m4a,.aiff,.aif';
+  static const Set<String> audioExtensions = <String>{
+    'wav',
+    'mp3',
+    'flac',
+    'ogg',
+    'aac',
+    'm4a',
+    'aiff',
+    'aif',
+  };
+  static const Set<String> midiExtensions = <String>{'mid', 'midi'};
+  static const Set<String> tonaBundleExtensions = <String>{'tona', 'vibe'};
+  static const Set<String> projectBundleExtensions = <String>{
+    'tona',
+    'vibe',
+    'als',
+    'zip',
+  };
+
+  static String extractLowercaseExtension(String fileName) {
+    final trimmed = fileName.trim();
+    final dot = trimmed.lastIndexOf('.');
+    if (dot < 0 || dot >= trimmed.length - 1) {
+      return '';
+    }
+    return trimmed.substring(dot + 1).toLowerCase();
+  }
+
+  static String defaultMimeForFileName(String fileName) =>
+      OsDropFileKind.classifyFileName(fileName)?.defaultMime ?? mimeAudioWav;
+}
+
+/// Canonical OS drag-and-drop asset categories shared with Rust.
+enum OsDropFileKind {
+  audio(
+    tag: 'audio',
+    defaultMime: 'audio/wav',
+    isProjectBundle: false,
+    extensions: <String>{
+      'wav',
+      'mp3',
+      'flac',
+      'ogg',
+      'aac',
+      'm4a',
+      'aiff',
+      'aif',
+    },
+  ),
+  midi(
+    tag: 'midi',
+    defaultMime: 'audio/midi',
+    isProjectBundle: false,
+    extensions: <String>{'mid', 'midi'},
+  ),
+  tonaBundle(
+    tag: 'tona_bundle',
+    defaultMime: 'application/x-tona-bundle',
+    isProjectBundle: true,
+    extensions: <String>{'tona', 'vibe'},
+  ),
+  abletonAls(
+    tag: 'ableton_als',
+    defaultMime: 'application/x-ableton-live-set',
+    isProjectBundle: true,
+    extensions: <String>{'als'},
+  ),
+  projectTreeZip(
+    tag: 'project_tree_zip',
+    defaultMime: 'application/zip',
+    isProjectBundle: true,
+    extensions: <String>{'zip'},
+  );
+
+  const OsDropFileKind({
+    required this.tag,
+    required this.defaultMime,
+    required this.isProjectBundle,
+    required this.extensions,
+  });
+
+  final String tag;
+  final String defaultMime;
+  final bool isProjectBundle;
+  final Set<String> extensions;
+
+  static OsDropFileKind? classifyFileName(String fileName) {
+    final ext = StudioFileExtensions.extractLowercaseExtension(fileName);
+    if (ext.isEmpty) {
+      return null;
+    }
+    for (final kind in values) {
+      if (kind.extensions.contains(ext)) {
+        return kind;
+      }
+    }
+    return null;
+  }
+}
+
+/// Canonical embedded plugin tokens and Web embed URLs shared with `tona-server`.
+abstract final class StudioEmbeddedPluginKeys {
+  static const String tonaRackToken = 'tonarack';
+  static const String tonaRackBrowserItemId = 'tonarack_modular';
+  static const String tonaRackClapFile = 'TonaRack.clap';
+  static const String tonaRackVst3File = 'TonaRack.vst3';
+  static const String tonaRackEmbedEntryRelPath = 'modular_synth.html';
+  static const String tonaRackEmbedPath = '/modular_synth.html';
+  static const String tonaRackEmbedQueryFlag = 'embed=1';
+  static const String tonaRackEmbedPluginQueryParam = 'plugin';
+  static const String paramPatch = 'patch';
+  static const String patchDirPrefix = 'patches/';
+  static const String patchFileSuffix = '.tonarack.json';
+  static const String cmdGetTonaRackPatch = 'get_tonarack_patch';
+  static const String cmdSaveTonaRackPatch = 'save_tonarack_patch';
+  static const String embedThemeQueryParam = 'theme';
+  static const String themeDark = 'dark';
+  static const String themeLight = 'light';
+  static const String darkBackdropHex = '#171614';
+  static const String respFieldPatchJson = 'patch_json';
+  static const String respFieldPatchPath = 'patch_path';
+  static const String reqFieldTrackName = 'track_name';
+  static const String embedChannel = 'tonarack_embed_v1';
+  static const String msgFieldChannel = 'channel';
+  static const String msgFieldPluginId = 'plugin_id';
+  static const String msgFieldType = 'type';
+  static const String msgFieldPatchJson = 'patch_json';
+  static const String msgFieldParam = 'param';
+  static const String msgFieldValue = 'value';
+  static const String msgFieldPlaying = 'playing';
+  static const String msgFieldBpm = 'bpm';
+  static const String msgFieldBeat = 'beat';
+  static const String msgFieldNote = 'note';
+  static const String msgFieldVelocity = 'velocity';
+  static const String msgFieldIsNoteOn = 'is_note_on';
+  static const String msgFieldIsDark = 'is_dark';
+  static const String msgTypeReady = 'ready';
+  static const String msgTypeLoadPatch = 'load_patch';
+  static const String msgTypePatchChanged = 'patch_changed';
+  static const String msgTypeSetParam = 'set_param';
+  static const String msgTypeTransport = 'transport';
+  static const String msgTypeNoteEvent = 'note_event';
+  static const String msgTypeTheme = 'theme';
+  static const String nodeParamDoubleUnderscore = '__';
+
+  static bool isTonaRackReference(String value) =>
+      value.toLowerCase().contains(tonaRackToken);
+
+  static String buildTonaRackEmbedUrl(String pluginId, {bool isDark = true}) =>
+      '$tonaRackEmbedPath?$tonaRackEmbedQueryFlag&$tonaRackEmbedPluginQueryParam=${Uri.encodeQueryComponent(pluginId)}&$embedThemeQueryParam=${isDark ? themeDark : themeLight}';
+}

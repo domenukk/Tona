@@ -9,6 +9,7 @@ The `Tona` module embeds a self-contained recursive `Tona` synthesis and effect 
 External audio (`in`) can be routed into the inner `Tona` FX chain, incoming MIDI (`midi`) transposes the inner sequence in real time, and dedicated multi-stem outputs (`out`, `stem_synth`, `stem_drums`, `midi_out`, `cv_out`) follow the $N+1$ grow-on-demand port rule.
 
 ## Inputs
+
 - **`in`**: External stereo audio input routed into the inner `Tona` FX chain
 - **`midi`**: MIDI note and pitch input transposing the inner `Tona` sub-session
 - **`program`**: Inner `Tona` program preset (0: `AcidInception`, 1: `BerlinSubgraph`, 2: `LydianRecursion`, 3: `BreakbeatMatrix`, 4: `FractalArp`, 5: `GlitchWeaver`, 6: `DubSirenTank`, 7: `CyberChoir`)
@@ -20,9 +21,9 @@ External audio (`in`) can be routed into the inner `Tona` FX chain, incoming MID
 - **`gain`**: Master output gain of the `Tona` sub-session
 
 ## Outputs
+
 - **`out`**: Master stereo audio output of the inner `Tona` sub-graph
 - **`stem_synth`**: Isolated recursive synth and harmonic layer stem output
 - **`stem_drums`**: Isolated recursive rhythm and percussion stem output
 - **`midi_out`**: Generated inner `Tona` MIDI note event stream
 - **`cv_out`**: Inner script envelope and LFO modulation telemetry
-

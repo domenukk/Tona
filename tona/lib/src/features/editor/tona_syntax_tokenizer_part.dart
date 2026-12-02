@@ -149,17 +149,62 @@ class _TonaLexicalTokenizer {
     return numberUnits.contains(unit);
   }
 
+  static bool _isEscapedAt(String line, int index) {
+    int backslashes = 0;
+    int k = index;
+    while (k > 0 && line.codeUnitAt(k - 1) == 0x5C) {
+      backslashes++;
+      k--;
+    }
+    return backslashes.isOdd;
+  }
+
+  static int? _tripleQuoteUnitAt(String line, int index) {
+    if (index + 2 >= line.length || _isEscapedAt(line, index)) return null;
+    final ch = line.codeUnitAt(index);
+    if ((ch == 0x22 || ch == 0x27) &&
+        line.codeUnitAt(index + 1) == ch &&
+        line.codeUnitAt(index + 2) == ch) {
+      return ch;
+    }
+    return null;
+  }
+
   static List<SemanticToken> tokenizeSource(String source) {
     if (source.isEmpty) return const <SemanticToken>[];
     final tokens = <SemanticToken>[];
     final lines = source.split('\n');
     int bracketDepth = 0;
+    int? activeTripleQuote;
 
     for (int lineIdx = 0; lineIdx < lines.length; lineIdx++) {
       final line = lines[lineIdx];
       final lineNum = lineIdx + 1;
       int i = 0;
       final n = line.length;
+
+      if (activeTripleQuote != null) {
+        int end = 0;
+        while (end < n) {
+          if (_tripleQuoteUnitAt(line, end) == activeTripleQuote) {
+            end += 3;
+            activeTripleQuote = null;
+            break;
+          }
+          end++;
+        }
+        if (end > 0) {
+          tokens.add(
+            SemanticToken(
+              line: lineNum,
+              column: 1,
+              length: end,
+              kind: SemanticTokenKind.string,
+            ),
+          );
+        }
+        i = end;
+      }
 
       while (i < n) {
         final ch = line.codeUnitAt(i);
@@ -178,11 +223,36 @@ class _TonaLexicalTokenizer {
           );
           break;
         }
-        if (ch == 0x22) {
+        final tripleQuote = _tripleQuoteUnitAt(line, i);
+        if (tripleQuote != null) {
+          int end = i + 3;
+          bool closed = false;
+          while (end < n) {
+            if (_tripleQuoteUnitAt(line, end) == tripleQuote) {
+              end += 3;
+              closed = true;
+              break;
+            }
+            end++;
+          }
+          if (!closed) {
+            activeTripleQuote = tripleQuote;
+          }
+          tokens.add(
+            SemanticToken(
+              line: lineNum,
+              column: i + 1,
+              length: end - i,
+              kind: SemanticTokenKind.string,
+            ),
+          );
+          i = end;
+          continue;
+        }
+        if (ch == 0x22 || ch == 0x27) {
           int end = i + 1;
           while (end < n) {
-            if (line.codeUnitAt(end) == 0x22 &&
-                line.codeUnitAt(end - 1) != 0x5C) {
+            if (line.codeUnitAt(end) == ch && !_isEscapedAt(line, end)) {
               end++;
               break;
             }

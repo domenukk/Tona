@@ -398,6 +398,7 @@ impl AudioRuntime {
     /// compiled [`crate::types::AudioNodeConfig`] to a spawned node via
     /// [`AudioCommand::SetStringParameter`].
     pub(crate) fn forward_node_string_parameters(
+        &self,
         sender: &audio_engine::offline_renderer::OfflineCommandSender,
         node_id: audio_engine::NodeId,
         cfg: &crate::types::AudioNodeConfig,
@@ -425,23 +426,33 @@ impl AudioRuntime {
                         | "server"
                         | "server_addr"
                         | "scl_data"
+                        | tona_studio_protocol::tonarack_patch::PARAM_PATCH
                 )
-                && let Err(err) = sender.send(AudioCommand::SetStringParameter(
+            {
+                let payload = if k.as_str() == tona_studio_protocol::tonarack_patch::PARAM_PATCH {
+                    let Some(resolved) = self.resolve_patch_arg(s) else {
+                        continue;
+                    };
+                    resolved
+                } else {
+                    alloc::string::ToString::to_string(s)
+                };
+                if let Err(err) = sender.send(AudioCommand::SetStringParameter(
                     node_id,
                     alloc::borrow::Cow::Owned(k.clone()),
-                    alloc::string::ToString::to_string(s),
-                ))
-            {
-                #[cfg(feature = "std")]
-                std::eprintln!(
-                    "[AudioRuntime::forward_node_string_parameters] SetStringParameter({k}) failed: {err:?}"
-                );
-                #[cfg(not(feature = "std"))]
-                tracing::error!(
-                    error = ?err,
-                    param = %k,
-                    "[AudioRuntime::forward_node_string_parameters] SetStringParameter failed"
-                );
+                    payload,
+                )) {
+                    #[cfg(feature = "std")]
+                    std::eprintln!(
+                        "[AudioRuntime::forward_node_string_parameters] SetStringParameter({k}) failed: {err:?}"
+                    );
+                    #[cfg(not(feature = "std"))]
+                    tracing::error!(
+                        error = ?err,
+                        param = %k,
+                        "[AudioRuntime::forward_node_string_parameters] SetStringParameter failed"
+                    );
+                }
             }
         }
     }

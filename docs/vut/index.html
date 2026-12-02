@@ -895,7 +895,7 @@
       <div class="video-grid">
         <div class="video-card">
           <video controls playsinline muted loop preload="metadata" poster="./media/12_game_hud_suite.png">
-            <source src="./media/video_05_hud_combat_60fps.mp4" type="video/mp4" />
+            <source src="./media/video_05_hud_combat_60fps.mp4" type="video/mp4" data-fallback="./media/preview_05_hud_combat_60fps.gif" onerror="const v=this.closest('video');if(v){const i=document.createElement('img');i.src=this.dataset.fallback;i.alt='3D Game HUD Suite';i.style.cssText='display:block;width:100%;height:auto';v.replaceWith(i);}" />
           </video>
           <div class="card-body">
             <h3>Zero-Layout-Churn 3D Game HUD Suite (60 FPS)</h3>
@@ -904,7 +904,7 @@
         </div>
         <div class="video-card">
           <video controls playsinline muted loop preload="metadata" poster="./media/09_windows_and_docking.png">
-            <source src="./media/video_06_spatial_glass_3d_windows.mp4" type="video/mp4" />
+            <source src="./media/video_06_spatial_glass_3d_windows.mp4" type="video/mp4" data-fallback="./media/preview_06_spatial_glass_3d_windows.gif" onerror="const v=this.closest('video');if(v){const i=document.createElement('img');i.src=this.dataset.fallback;i.alt='Spatial 3D Frosted-Glass Windows';i.style.cssText='display:block;width:100%;height:auto';v.replaceWith(i);}" />
           </video>
           <div class="card-body">
             <h3>Spatial 3D Frosted-Glass Windows (60 FPS)</h3>
@@ -913,7 +913,7 @@
         </div>
         <div class="video-card">
           <video controls playsinline muted loop preload="metadata" poster="./media/07_responsive_mobile_portrait.png">
-            <source src="./media/video_09_responsive_fold_dpi.mp4" type="video/mp4" />
+            <source src="./media/video_09_responsive_fold_dpi.mp4" type="video/mp4" data-fallback="./media/preview_09_responsive_fold_dpi.gif" onerror="const v=this.closest('video');if(v){const i=document.createElement('img');i.src=this.dataset.fallback;i.alt='Responsive Foldable and Scale Reflow';i.style.cssText='display:block;width:100%;height:auto';v.replaceWith(i);}" />
           </video>
           <div class="card-body">
             <h3>Live Window Resize, Book Foldable, Phone &amp; Scale (60 FPS)</h3>
@@ -922,16 +922,16 @@
         </div>
         <div class="video-card">
           <video controls playsinline muted loop preload="metadata" poster="./media/14_adaptive_navigator_suite.png">
-            <source src="./media/video_08_navigation_transitions.mp4" type="video/mp4" />
+            <source src="./media/video_08_navigation_transitions.mp4" type="video/mp4" data-fallback="./media/preview_08_navigation_transitions.gif" onerror="const v=this.closest('video');if(v){const i=document.createElement('img');i.src=this.dataset.fallback;i.alt='Navigation and Gliding Indicators';i.style.cssText='display:block;width:100%;height:auto';v.replaceWith(i);}" />
           </video>
           <div class="card-body">
             <h3>Navigation, Modal Sheets &amp; Gliding Indicators (60 FPS)</h3>
-            <p>Staggered entrance, 2D HeroTag shared-element morph, retained-underlay modal sheet, live edge-swipe back, SharedAxisX tabs, SplitNavigator FadeThrough, and GPU shimmer.</p>
+            <p>Staggered entrance, 2D HeroTag shared-element morph, retained-underlay modal sheet, live edge-swipe back, SharedAxisX tabs, SplitNavigator FadeThrough, and gliding spring controls.</p>
           </div>
         </div>
         <div class="video-card">
           <video controls playsinline muted loop preload="metadata" poster="./media/16_svg_and_vectors.png">
-            <source src="./media/video_07_svg_and_vectors.mp4" type="video/mp4" />
+            <source src="./media/video_07_svg_and_vectors.mp4" type="video/mp4" data-fallback="./media/16_svg_and_vectors.png" onerror="const v=this.closest('video');if(v){const i=document.createElement('img');i.src=this.dataset.fallback;i.alt='SVG and Animated Vectors';i.style.cssText='display:block;width:100%;height:auto';v.replaceWith(i);}" />
           </video>
           <div class="card-body">
             <h3>SVG, GPU Vector Compositor &amp; Everyday Themes (60 FPS)</h3>
@@ -940,7 +940,7 @@
         </div>
         <div class="video-card">
           <video controls playsinline muted loop preload="metadata" poster="./media/01_widgets_frosted_dark.png">
-            <source src="./media/video_03_animations_and_springs.mp4" type="video/mp4" />
+            <source src="./media/video_03_animations_and_springs.mp4" type="video/mp4" data-fallback="./media/preview_03_animations_and_springs.gif" onerror="const v=this.closest('video');if(v){const i=document.createElement('img');i.src=this.dataset.fallback;i.alt='SIMD Springs and FLIP Layout';i.style.cssText='display:block;width:100%;height:auto';v.replaceWith(i);}" />
           </video>
           <div class="card-body">
             <h3>SIMD Springs, Presence &amp; FLIP Layout (60 FPS)</h3>
@@ -949,7 +949,7 @@
         </div>
         <div class="video-card">
           <video controls playsinline muted loop preload="metadata" poster="./media/09_windows_and_docking.png">
-            <source src="./media/video_04_docking_and_motion.mp4" type="video/mp4" />
+            <source src="./media/video_04_docking_and_motion.mp4" type="video/mp4" data-fallback="./media/09_windows_and_docking.png" onerror="const v=this.closest('video');if(v){const i=document.createElement('img');i.src=this.dataset.fallback;i.alt='Docking Windows';i.style.cssText='display:block;width:100%;height:auto';v.replaceWith(i);}" />
           </video>
           <div class="card-body">
             <h3>Docking Windows &amp; Optical Glass Dissolve (60 FPS)</h3>
@@ -958,7 +958,7 @@
         </div>
         <div class="video-card">
           <video controls playsinline muted loop preload="metadata" poster="./media/02_widgets_editorial_light.png">
-            <source src="./media/video_01_keyboard_a11y_themes.mp4" type="video/mp4" />
+            <source src="./media/video_01_keyboard_a11y_themes.mp4" type="video/mp4" data-fallback="./media/02_widgets_editorial_light.png" onerror="const v=this.closest('video');if(v){const i=document.createElement('img');i.src=this.dataset.fallback;i.alt='Keyboard and Live Themes';i.style.cssText='display:block;width:100%;height:auto';v.replaceWith(i);}" />
           </video>
           <div class="card-body">
             <h3>Keyboard, IME, Focus Trap &amp; Live Themes (60 FPS)</h3>
@@ -967,7 +967,7 @@
         </div>
         <div class="video-card">
           <video controls playsinline muted loop preload="metadata" poster="./media/06_overlay_3d_scene.png">
-            <source src="./media/video_02_touch_3d_overlay.mp4" type="video/mp4" />
+            <source src="./media/video_02_touch_3d_overlay.mp4" type="video/mp4" data-fallback="./media/preview_02_touch_3d_overlay.gif" onerror="const v=this.closest('video');if(v){const i=document.createElement('img');i.src=this.dataset.fallback;i.alt='Multi-Touch 3D Overlay';i.style.cssText='display:block;width:100%;height:auto';v.replaceWith(i);}" />
           </video>
           <div class="card-body">
             <h3>Multi-Touch, 3D Pinch Zoom &amp; Diurnal Blend (60 FPS)</h3>
@@ -1141,7 +1141,7 @@ cargo check -p vut-core --no-default-features \
 
   <footer class="container">
     <span>VUT · Dual-licensed under <a href="../../LICENSE-MIT">MIT</a> or <a href="../../LICENSE-APACHE">Apache-2.0</a>.</span>
-    <span><a href="../../crates/vut/README.md">vut README</a> · <a href="../../crates/vut-core/README.md">vut-core README</a> · <a href="../../crates/vut-derive/README.md">vut-derive README</a></span>
+    <span><a href="../../crates/vut/README.md">vut README</a> · <a href="../../crates/vut-core/README.md">vut-core README</a> · <a href="../../crates/vut-derive/README.md">vut-derive README</a> · <a href="../../crates/vut-audio/README.md">vut-audio README</a></span>
   </footer>
 </body>
 </html>

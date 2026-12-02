@@ -1,8 +1,8 @@
 //! Checkpoint discovery, header-only `.safetensors` RVQ probing, cached in-process
-//! [`super::rvq_decoder::AudioSpeechDecoder`] loading, and pure-Rust `flm-serve`
-//! (`POST /v1/audio/speech`) HTTP client for `ML.73`.
+//! `flm_audio::audio_resampler::AudioSpeechDecoder` loading, and cross-platform `flm-serve`
+//! (`POST /v1/audio/speech`) HTTP client / pluggable transport for `ML.73`.
 
-use alloc::{string::String, vec, vec::Vec};
+use alloc::{string::String, sync::Arc, vec, vec::Vec};
 #[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
 use std::path::PathBuf;
 use std::{
@@ -12,15 +12,18 @@ use std::{
     time::Duration,
 };
 
+#[cfg(feature = "flm")]
+use flm_audio::audio_resampler::AudioSpeechDecoder;
+
 use super::{
     super::{SyllableVocalConditioning, VoicePreset, VoiceSynthModel},
-    ENV_FLM_BIN, ENV_FLM_MODEL_DIR, flm_speaker_for_preset, is_external_tts_disabled,
+    ENV_FLM_MODEL_DIR, flm_speaker_for_preset, has_registered_pocket_tts, is_external_tts_disabled,
     resolve_voice_cache_dir,
 };
 #[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
 use super::{
     DOT_CACHE_DIR, GENERIC_SAFETENSORS_FILE, MODEL_CACHE_NAMESPACES, resolve_cache_home_os,
-    resolve_user_home_os, rvq_decoder::AudioSpeechDecoder,
+    resolve_user_home_os,
 };
 
 /// Environment variable selecting a `ferrisLM` vocal model tag (`flm_rvq`, `edge0`, `pocket_tts`)
@@ -303,19 +306,136 @@ pub(super) fn stat_file_stamp_u64(path: &Path) -> Option<(u64, u64)> {
     Some((meta.len(), modified_ns))
 }
 
+/// Pluggable HTTP transport callback for `POST /v1/audio/speech`.
+///
+/// Supports browser `fetch()` on `wasm32` or TLS-capable clients on mobile and desktop. Receives
+/// `(endpoint_url, json_request_bytes)` and returns raw WAV response bytes.
+pub type AudioSpeechHttpTransport =
+    Arc<dyn Fn(&str, &[u8]) -> Result<Vec<u8>, String> + Send + Sync>;
+
+static CUSTOM_SPEECH_HTTP_TRANSPORT: std::sync::OnceLock<
+    std::sync::Mutex<Option<AudioSpeechHttpTransport>>,
+> = std::sync::OnceLock::new();
+
+fn speech_http_transport_slot() -> &'static std::sync::Mutex<Option<AudioSpeechHttpTransport>> {
+    CUSTOM_SPEECH_HTTP_TRANSPORT.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+/// Installs a custom cross-platform HTTP transport for `POST /v1/audio/speech`.
+pub fn install_audio_speech_http_transport(transport: AudioSpeechHttpTransport) {
+    match speech_http_transport_slot().lock() {
+        Ok(mut guard) => *guard = Some(transport),
+        Err(err) => {
+            crate::logging::debug!("AudioSpeechHttpTransport mutex poisoned on write: {err}");
+        }
+    }
+}
+
+/// Clears any installed custom [`AudioSpeechHttpTransport`].
+pub fn clear_audio_speech_http_transport() {
+    match speech_http_transport_slot().lock() {
+        Ok(mut guard) => *guard = None,
+        Err(err) => {
+            crate::logging::debug!("AudioSpeechHttpTransport mutex poisoned on clear: {err}");
+        }
+    }
+}
+
+fn active_audio_speech_http_transport() -> Option<AudioSpeechHttpTransport> {
+    match speech_http_transport_slot().lock() {
+        Ok(guard) => guard.clone(),
+        Err(err) => {
+            crate::logging::debug!("AudioSpeechHttpTransport mutex poisoned on read: {err}");
+            None
+        }
+    }
+}
+
+/// Returns `true` when a custom [`AudioSpeechHttpTransport`] has been installed.
+#[must_use]
+pub fn has_audio_speech_http_transport() -> bool {
+    active_audio_speech_http_transport().is_some()
+}
+
+#[cfg(feature = "flm")]
+static REGISTERED_RVQ_VOCODER: std::sync::OnceLock<
+    std::sync::Mutex<Option<Arc<AudioSpeechDecoder>>>,
+> = std::sync::OnceLock::new();
+
+#[cfg(feature = "flm")]
+fn registered_rvq_vocoder_slot() -> &'static std::sync::Mutex<Option<Arc<AudioSpeechDecoder>>> {
+    REGISTERED_RVQ_VOCODER.get_or_init(|| std::sync::Mutex::new(None))
+}
+
+/// Registers an in-memory `speech_vocoder.safetensors` RVQ vocoder for desktop, mobile, and
+/// WebAssembly (`wasm32`) without requiring filesystem access.
+///
+/// # Errors
+/// Returns an error string if the safetensors bytes or tensor shapes are invalid.
+#[cfg(feature = "flm")]
+pub fn register_rvq_vocoder_bytes(
+    bytes: &[u8],
+    sample_rate_hz: u32,
+    vocab_size: usize,
+    latent_dim: usize,
+    upsample_stride: usize,
+) -> Result<(), String> {
+    let dec = AudioSpeechDecoder::from_safetensors(
+        bytes,
+        sample_rate_hz,
+        vocab_size,
+        latent_dim,
+        upsample_stride,
+    )
+    .map_err(|err| alloc::format!("Invalid RVQ vocoder safetensors: {err}"))?;
+    let arc = Arc::new(dec);
+    match registered_rvq_vocoder_slot().lock() {
+        Ok(mut guard) => *guard = Some(arc),
+        Err(err) => {
+            return Err(alloc::format!("RVQ vocoder registry lock poisoned: {err}"));
+        }
+    }
+    Ok(())
+}
+
+/// Clears any in-memory registered [`AudioSpeechDecoder`].
+#[cfg(feature = "flm")]
+pub fn clear_registered_rvq_vocoder() {
+    match registered_rvq_vocoder_slot().lock() {
+        Ok(mut guard) => *guard = None,
+        Err(err) => {
+            crate::logging::debug!("RVQ vocoder registry lock poisoned on clear: {err}");
+        }
+    }
+}
+
+#[cfg(feature = "flm")]
+#[must_use]
+pub(super) fn has_registered_rvq_vocoder() -> bool {
+    match registered_rvq_vocoder_slot().lock() {
+        Ok(guard) => guard.is_some(),
+        Err(err) => {
+            crate::logging::debug!("RVQ vocoder registry lock poisoned on read: {err}");
+            false
+        }
+    }
+}
+
+#[cfg(not(feature = "flm"))]
+#[must_use]
+pub(super) const fn has_registered_rvq_vocoder() -> bool {
+    false
+}
+
 #[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
-type CachedRvqVocoderEntry = (
-    PathBuf,
-    Option<(u64, u64)>,
-    alloc::sync::Arc<AudioSpeechDecoder>,
-);
+type CachedRvqVocoderEntry = (PathBuf, Option<(u64, u64)>, Arc<AudioSpeechDecoder>);
 
 #[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
 static CACHED_RVQ_VOCODER: std::sync::OnceLock<std::sync::Mutex<Option<CachedRvqVocoderEntry>>> =
     std::sync::OnceLock::new();
 
 #[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
-fn load_or_get_cached_rvq_vocoder(st_path: &Path) -> Option<alloc::sync::Arc<AudioSpeechDecoder>> {
+fn load_or_get_cached_rvq_vocoder(st_path: &Path) -> Option<Arc<AudioSpeechDecoder>> {
     let cur_stamp = stat_file_stamp_u64(st_path);
     let cache_mutex = CACHED_RVQ_VOCODER.get_or_init(|| std::sync::Mutex::new(None));
     match cache_mutex.lock() {
@@ -324,7 +444,7 @@ fn load_or_get_cached_rvq_vocoder(st_path: &Path) -> Option<alloc::sync::Arc<Aud
                 && cached_path == st_path
                 && cached_stamp == cur_stamp
             {
-                return Some(alloc::sync::Arc::clone(decoder));
+                return Some(Arc::clone(decoder));
             }
         }
         Err(err) => {
@@ -332,27 +452,26 @@ fn load_or_get_cached_rvq_vocoder(st_path: &Path) -> Option<alloc::sync::Arc<Aud
         }
     }
     let (vocab_size, latent_dim, upsample_stride) = inspect_rvq_safetensors_dims(st_path)?;
-    let Some(dec) = AudioSpeechDecoder::load_from_path(
+    let dec = match AudioSpeechDecoder::from_safetensors_file(
         st_path,
         DEFAULT_RVQ_SAMPLE_RATE_HZ,
         vocab_size,
         latent_dim,
         upsample_stride,
-    ) else {
-        crate::logging::debug!(
-            "AudioSpeechDecoder::load_from_path failed on {}",
-            st_path.display()
-        );
-        return None;
+    ) {
+        Ok(dec) => dec,
+        Err(err) => {
+            crate::logging::debug!(
+                "AudioSpeechDecoder::from_safetensors_file failed on {}: {err}",
+                st_path.display()
+            );
+            return None;
+        }
     };
-    let loaded = alloc::sync::Arc::new(dec);
+    let loaded = Arc::new(dec);
     match cache_mutex.lock() {
         Ok(mut guard) => {
-            *guard = Some((
-                st_path.to_path_buf(),
-                cur_stamp,
-                alloc::sync::Arc::clone(&loaded),
-            ));
+            *guard = Some((st_path.to_path_buf(), cur_stamp, Arc::clone(&loaded)));
         }
         Err(err) => {
             crate::logging::debug!("RVQ vocoder cache mutex poisoned on write: {err}");
@@ -361,18 +480,34 @@ fn load_or_get_cached_rvq_vocoder(st_path: &Path) -> Option<alloc::sync::Arc<Aud
     Some(loaded)
 }
 
-#[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
+#[cfg(feature = "flm")]
 #[must_use]
-pub(super) fn resolve_active_in_process_rvq_vocoder() -> Option<alloc::sync::Arc<AudioSpeechDecoder>>
-{
+pub(super) fn resolve_active_in_process_rvq_vocoder() -> Option<Arc<AudioSpeechDecoder>> {
     if let Some(vm) = read_trimmed_env(ENV_FLM_VOICE_MODEL) {
         let clean = vm.trim_start_matches('#').to_ascii_lowercase();
         if matches!(clean.as_str(), "pocket_tts" | "pocket-tts" | "pockettts") {
             return None;
         }
     }
-    let st_path = resolve_local_rvq_vocoder_safetensors()?;
-    load_or_get_cached_rvq_vocoder(&st_path)
+    match registered_rvq_vocoder_slot().lock() {
+        Ok(guard) => {
+            if let Some(ref dec) = *guard {
+                return Some(Arc::clone(dec));
+            }
+        }
+        Err(err) => {
+            crate::logging::debug!("RVQ vocoder registry lock poisoned on read: {err}");
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let st_path = resolve_local_rvq_vocoder_safetensors()?;
+        load_or_get_cached_rvq_vocoder(&st_path)
+    }
+    #[cfg(target_arch = "wasm32")]
+    {
+        None
+    }
 }
 
 #[must_use]
@@ -478,12 +613,15 @@ fn probe_flm_serve_once(raw_url: &str) -> bool {
 }
 
 #[cfg(target_arch = "wasm32")]
-pub(super) const fn is_flm_serve_reachable() -> bool {
-    false
+pub(super) fn is_flm_serve_reachable() -> bool {
+    has_audio_speech_http_transport()
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) fn is_flm_serve_reachable() -> bool {
+    if has_audio_speech_http_transport() {
+        return true;
+    }
     let Some(raw_url) = read_trimmed_env(ENV_FLM_SERVE_URL) else {
         return false;
     };
@@ -553,6 +691,31 @@ fn decode_chunked_body(raw: &[u8]) -> Option<Vec<u8>> {
     None
 }
 
+fn parse_wav_bytes_to_mono(body_slice: &[u8]) -> Option<(Vec<f32>, f32)> {
+    let reader = match crate::io::WavReader::from_bytes(body_slice) {
+        Ok(r) => r,
+        Err(err) => {
+            crate::logging::debug!("flm-serve returned invalid WAV payload: {err}");
+            return None;
+        }
+    };
+    let ch = reader.channels.max(1) as usize;
+    let sr = reader.sample_rate.max(8_000) as f32;
+    let interleaved = reader.into_samples();
+    if interleaved.is_empty() {
+        return None;
+    }
+    let mono = if ch > 1 {
+        interleaved
+            .chunks(ch)
+            .map(|f| f.iter().copied().sum::<f32>() / ch as f32)
+            .collect()
+    } else {
+        interleaved
+    };
+    Some((mono, sr))
+}
+
 fn parse_wav_from_http_response(resp_bytes: &[u8]) -> Option<(Vec<f32>, f32)> {
     let hdr_end = resp_bytes.windows(4).position(|w| w == b"\r\n\r\n")?;
     let hdr_str = match core::str::from_utf8(&resp_bytes[..hdr_end]) {
@@ -579,37 +742,14 @@ fn parse_wav_from_http_response(resp_bytes: &[u8]) -> Option<(Vec<f32>, f32)> {
     } else {
         raw_body
     };
-    let reader = match crate::io::WavReader::from_bytes(body_slice) {
-        Ok(r) => r,
-        Err(err) => {
-            crate::logging::debug!("flm-serve returned invalid WAV payload: {err}");
-            return None;
-        }
-    };
-    let ch = reader.channels.max(1) as usize;
-    let sr = reader.sample_rate.max(8_000) as f32;
-    let interleaved = reader.read_samples();
-    if interleaved.is_empty() {
-        return None;
-    }
-    let mono = if ch > 1 {
-        interleaved
-            .chunks(ch)
-            .map(|f| f.iter().copied().sum::<f32>() / ch as f32)
-            .collect()
-    } else {
-        interleaved
-    };
-    Some((mono, sr))
+    parse_wav_bytes_to_mono(body_slice)
 }
 
-#[must_use]
-pub(super) fn synthesize_conditioned_via_flm_serve(
-    endpoint: &ParsedHttpEndpoint,
+fn build_flm_serve_speech_json(
     cond: &SyllableVocalConditioning<'_>,
     voice: VoicePreset,
     rvq_frames: &[Vec<u32>],
-) -> Option<(Vec<f32>, f32)> {
+) -> Option<Vec<u8>> {
     let model_id = read_trimmed_env(ENV_FLM_VOICE_MODEL)
         .filter(|m| !looks_like_filesystem_path(m))
         .unwrap_or_else(|| String::from(DEFAULT_FLM_SERVE_MODEL));
@@ -632,13 +772,50 @@ pub(super) fn synthesize_conditioned_via_flm_serve(
         response_format: WAV_RESPONSE_FORMAT,
         rvq_tokens: Some(rvq_frames),
     };
-    let json_body = match serde_json::to_vec(&payload) {
-        Ok(b) => b,
+    match serde_json::to_vec(&payload) {
+        Ok(b) => Some(b),
         Err(err) => {
             crate::logging::debug!("Failed to serialize FlmServeAudioSpeechRequest: {err}");
-            return None;
+            None
         }
-    };
+    }
+}
+
+#[must_use]
+pub(super) fn synthesize_conditioned_via_transport_or_url(
+    raw_url: Option<&str>,
+    cond: &SyllableVocalConditioning<'_>,
+    voice: VoicePreset,
+    rvq_frames: &[Vec<u32>],
+) -> Option<(Vec<f32>, f32)> {
+    if let Some(transport) = active_audio_speech_http_transport() {
+        let base = raw_url.map_or("", |u| u.trim().trim_end_matches('/'));
+        let target_url = if base.ends_with(SPEECH_ENDPOINT_PATH) {
+            String::from(base)
+        } else {
+            alloc::format!("{base}{SPEECH_ENDPOINT_PATH}")
+        };
+        let json_body = build_flm_serve_speech_json(cond, voice, rvq_frames)?;
+        return match transport(&target_url, &json_body) {
+            Ok(wav_bytes) => parse_wav_bytes_to_mono(&wav_bytes),
+            Err(err) => {
+                crate::logging::debug!("Custom AudioSpeechHttpTransport failed: {err}");
+                None
+            }
+        };
+    }
+    let endpoint = parse_http_endpoint(raw_url?)?;
+    synthesize_conditioned_via_flm_serve(&endpoint, cond, voice, rvq_frames)
+}
+
+#[must_use]
+pub(super) fn synthesize_conditioned_via_flm_serve(
+    endpoint: &ParsedHttpEndpoint,
+    cond: &SyllableVocalConditioning<'_>,
+    voice: VoicePreset,
+    rvq_frames: &[Vec<u32>],
+) -> Option<(Vec<f32>, f32)> {
+    let json_body = build_flm_serve_speech_json(cond, voice, rvq_frames)?;
     let mut stream = match TcpStream::connect_timeout(
         &endpoint.addr,
         Duration::from_millis(HTTP_CONNECT_TIMEOUT_MS),
@@ -707,7 +884,7 @@ pub fn is_ferrislm_rvq_available() -> bool {
     if super::svs::is_techsinger_svs_available() {
         return true;
     }
-    #[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
+    #[cfg(feature = "flm")]
     if resolve_active_in_process_rvq_vocoder().is_some() {
         return true;
     }
@@ -800,7 +977,15 @@ pub fn active_neural_backend_cache_fingerprint(model: VoiceSynthModel) -> u64 {
         let serve_live = !is_external_tts_disabled() && is_flm_serve_reachable();
         fnv1a_mix_raw(&mut hash, &[FINGERPRINT_FIELD_SEP, u8::from(serve_live)]);
     }
-    fnv1a_mix_optional_str(&mut hash, read_trimmed_env(ENV_FLM_BIN).as_deref());
+    fnv1a_mix_raw(
+        &mut hash,
+        &[
+            FINGERPRINT_FIELD_SEP,
+            u8::from(has_registered_rvq_vocoder()),
+            u8::from(has_registered_pocket_tts()),
+            u8::from(has_audio_speech_http_transport()),
+        ],
+    );
     if matches!(
         model,
         VoiceSynthModel::FerrisLmRvq | VoiceSynthModel::FerrisLm

@@ -13,12 +13,12 @@ use serde::Deserialize;
 const EXPECTED_CRATE_COUNT: usize = 29;
 const DUAL_LICENSE_SPDX: &str = "MIT OR Apache-2.0";
 const EXPECTED_README_FILE: &str = "README.md";
-const EXPECTED_REPOSITORY_URL: &str = "https://github.com/domenukk/vibevy";
+const EXPECTED_REPOSITORY_URL: &str = "https://github.com/domenukk/tona";
 const MAX_CRATES_IO_KEYWORDS: usize = 5;
 const MAX_CRATES_IO_KEYWORD_LEN: usize = 20;
 const MAX_CRATES_IO_CATEGORIES: usize = 5;
 const EXPECTED_NPM_PACKAGE_NAME: &str = "tonband";
-const EXPECTED_NPM_GIT_REPO_URL: &str = "git+https://github.com/domenukk/vibevy.git";
+const EXPECTED_NPM_GIT_REPO_URL: &str = "git+https://github.com/domenukk/tona.git";
 const EXPECTED_NPM_REPO_DIRECTORY: &str = "crates/tonband-wasm";
 const EXPECTED_NODE_MJS_EXPORT: &str = "./tonband_wasm.node.mjs";
 const EXPECTED_NODE_DMTS_TYPES: &str = "./tonband_wasm.node.d.mts";
@@ -497,9 +497,9 @@ fn assert_readme_exists_and_links_resolve(
         }
         for target in extract_markdown_link_targets(line) {
             if let Some(repo_rel) = target
-                .strip_prefix("https://github.com/domenukk/vibevy/blob/main/")
+                .strip_prefix("https://github.com/domenukk/tona/blob/main/")
                 .or_else(|| {
-                    target.strip_prefix("https://raw.githubusercontent.com/domenukk/vibevy/main/")
+                    target.strip_prefix("https://raw.githubusercontent.com/domenukk/tona/main/")
                 })
             {
                 let resolved_full = root.join(repo_rel);
@@ -923,7 +923,7 @@ fn setup_npm_fixture(pkg_json: &str, lock_json: Option<&str>) -> tempfile::TempD
     fs::create_dir_all(&scripts_dir).expect("create scripts dir");
     fs::write(
         scripts_dir.join("finalize_tonband_wasm_pkg.mjs"),
-        "const L = \"MIT OR Apache-2.0\";\nconst R = \"git+https://github.com/domenukk/vibevy.git\";\nconst E = \"./tonband_wasm.node.mjs\";\n",
+        "const L = \"MIT OR Apache-2.0\";\nconst R = \"git+https://github.com/domenukk/tona.git\";\nconst E = \"./tonband_wasm.node.mjs\";\n",
     )
     .expect("write finalize script");
     temp

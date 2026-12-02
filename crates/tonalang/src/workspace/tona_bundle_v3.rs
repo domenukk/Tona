@@ -84,7 +84,8 @@ fn compress_text_chunk(raw_utf8: &[u8]) -> Result<Vec<u8>, String> {
 ))]
 fn compress_text_chunk(raw_utf8: &[u8]) -> Result<Vec<u8>, String> {
     const MAX_ZSTD_BLOCK_SIZE: usize = 128 * 1024;
-    let total_len = raw_utf8.len() as u32;
+    let total_len = u32::try_from(raw_utf8.len())
+        .map_err(|e| format!("ZstdText chunk exceeds 4 GiB Zstd frame limit: {e}"))?;
     let mut out = Vec::with_capacity(14 + raw_utf8.len());
     out.extend_from_slice(&ZSTD_FRAME_MAGIC);
     // Frame_Header_Descriptor: FCS_Field_Size=2 (4 bytes, bits 7..6 = 0b10), Single_Segment_Flag=1 (bit 5 = 1) -> 0xA0

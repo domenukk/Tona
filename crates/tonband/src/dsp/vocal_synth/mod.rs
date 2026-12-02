@@ -20,12 +20,20 @@ pub use sung_syllables::{
 mod neural_models;
 use alloc::{string::String, vec, vec::Vec};
 
+#[cfg(all(feature = "flm-gpu-wgpu", not(target_arch = "wasm32")))]
+pub use neural_models::enable_pocket_tts_default_wgpu;
 #[cfg(feature = "std")]
 pub use neural_models::{
-    ENV_FLM_SERVE_URL, ENV_FLM_VOICE_MODEL, SyllablePhonemes, is_ferrislm_available,
-    is_ferrislm_pocket_tts_available, is_ferrislm_rvq_available, is_techsinger_svs_available,
-    phonemize_syllable_sequence, pocket_tts_cache_wav_filename, resample_cubic_to_length,
-    svs_worker_spawn_count, warp_svs_formants_48k,
+    AudioSpeechHttpTransport, ENV_FLM_SERVE_URL, ENV_FLM_VOICE_MODEL, SyllablePhonemes,
+    clear_audio_speech_http_transport, has_audio_speech_http_transport,
+    install_audio_speech_http_transport, is_ferrislm_available, is_ferrislm_pocket_tts_available,
+    is_ferrislm_rvq_available, is_techsinger_svs_available, phonemize_syllable_sequence,
+    pocket_tts_cache_wav_filename, resample_cubic_to_length, svs_worker_spawn_count,
+    warp_svs_formants_48k,
+};
+#[cfg(feature = "flm")]
+pub use neural_models::{
+    clear_registered_rvq_vocoder, register_pocket_tts_model_bytes, register_rvq_vocoder_bytes,
 };
 
 use crate::fast_math::ext::MissingFloatExt;

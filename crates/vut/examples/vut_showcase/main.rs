@@ -189,12 +189,11 @@ fn main() {
     ))
     .insert_resource(TimeUpdateStrategy::ManualDuration(frame_dt))
     .insert_resource(ClearColor(
-        if matches!(
+        if matches!(mode, ShowcaseMode::VideoNavigation) {
+            Color::srgb(0.963, 0.960, 0.953)
+        } else if matches!(
             mode,
-            ShowcaseMode::Svg
-                | ShowcaseMode::VideoVectors
-                | ShowcaseMode::VideoNavigation
-                | ShowcaseMode::VideoResponsive
+            ShowcaseMode::Svg | ShowcaseMode::VideoVectors | ShowcaseMode::VideoResponsive
         ) {
             Color::srgb(0.953, 0.957, 0.969)
         } else if matches!(
@@ -277,11 +276,21 @@ struct SetupSceneCtx<'w> {
     subtitle_queue: ResMut<'w, SubtitleQueue>,
 }
 
-fn setup_scene(mut commands: Commands, mut ctx: SetupSceneCtx) {
+fn setup_scene(
+    mut commands: Commands,
+    mut ctx: SetupSceneCtx,
+    mut theme_fonts: ResMut<ThemeFonts>,
+) {
+    let sans = ctx.asset_server.load("fonts/NotoSans-Regular.ttf");
+    let display = ctx.asset_server.load("fonts/PlusJakartaSans-SemiBold.ttf");
+    let mono = ctx.asset_server.load("fonts/NotoSansMono-Regular.ttf");
+    theme_fonts.sans = FontSource::Handle(sans.clone());
+    theme_fonts.display = FontSource::Handle(display.clone());
+    theme_fonts.mono = FontSource::Handle(mono.clone());
     commands.insert_resource(ShowcaseFontHandles {
-        sans: ctx.asset_server.load("fonts/PlusJakartaSans-Regular.ttf"),
-        display: ctx.asset_server.load("fonts/PlusJakartaSans-SemiBold.ttf"),
-        mono: ctx.asset_server.load("fonts/NotoSansMono-Regular.ttf"),
+        sans,
+        display,
+        mono,
     });
 
     let (w, h) = ctx.cfg.mode.dimensions();

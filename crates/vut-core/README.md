@@ -1,6 +1,6 @@
 # `vut-core`
 
-Pure `#![no_std]` + `alloc`, `#![forbid(unsafe_code)]` foundation for the [`vut`](https://github.com/domenukk/vibevy/blob/main/crates/vut/README.md) cross-platform UI toolkit.
+Pure `#![no_std]` + `alloc`, `#![forbid(unsafe_code)]` foundation for the [`vut`](https://github.com/domenukk/tona/blob/main/crates/vut/README.md) cross-platform UI toolkit.
 
 ## Capabilities
 

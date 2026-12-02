@@ -389,7 +389,7 @@ pub(crate) fn parse_state_json_with_title(
     Ok((loaded_state, title_opt))
 }
 
-fn cleanup_existing_graph(
+pub(crate) fn cleanup_existing_graph(
     commands: &mut Commands,
     queries: &LoadStateQueries,
     audio_graph: &mut crate::audio::graph::AudioGraph,
@@ -440,7 +440,7 @@ fn cleanup_existing_graph(
     }
 }
 
-fn rehydrate_state(
+pub(crate) fn rehydrate_state(
     commands: &mut Commands,
     asset_server: &AssetServer,
     registry: &crate::core::module::ModuleRegistry,

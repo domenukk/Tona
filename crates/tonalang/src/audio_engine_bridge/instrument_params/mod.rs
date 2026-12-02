@@ -148,6 +148,9 @@ pub fn is_valid_bridge_param_for_module(canonical_module: &str, param: &str) -> 
     let m = m_str.as_str();
     if m == "sandboxedvst3" || m == "clap" {
         return super::is_plugin_param_key(p)
+            || p == tona_studio_protocol::tonarack_patch::PARAM_PATCH
+            || tona_studio_protocol::tonarack_patch::split_tonarack_node_param(p).is_some()
+            || p.starts_with("macro_")
             || matches!(p, "plugin_path" | "param_mod_id" | "param_id")
             || audio_engine::modules::plugin_host_common::resolve_default_plugin_param_name(p)
                 .is_some();

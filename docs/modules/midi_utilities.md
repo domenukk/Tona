@@ -16,10 +16,11 @@ Connect a MIDI source to the `in` port. The `out` port will emit the frequency o
   - `gate`: Gate signal (1.0 = Note On, 0.0 = Note Off).
 
 ## Inputs
+
 - **`in`**: MIDI Note events or Note Number (Control).
 - **`events`**: Alias for 'in' (Legacy)
 
 ## Outputs
+
 - **`out`**: Frequency (Hz) of last note.
 - **`gate`**: Gate signal (1.0 = Note On, 0.0 = Note Off).
-

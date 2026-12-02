@@ -328,69 +328,87 @@ impl AudioRuntime {
         }
     }
 
+    #[cfg(feature = "super-nodes")]
     fn dispatch_multisample_zones(
         &mut self,
         node_id: NodeId,
         decoded: Vec<DecodedZoneBuffer>,
         sender: &OfflineCommandSender,
     ) {
-        #[cfg(feature = "super-nodes")]
-        {
-            const MIN_NORM_VELOCITY: f32 = 0.0;
-            const MAX_NORM_VELOCITY: f32 = 1.0;
+        const MIN_NORM_VELOCITY: f32 = 0.0;
+        const MAX_NORM_VELOCITY: f32 = 1.0;
 
-            let roots: Vec<u8> = decoded.iter().map(|z| z.root_midi).collect();
-            let ranges = partition_zone_note_ranges(&roots);
-            let first_path = decoded.first().map_or_else(String::new, |z| z.path.clone());
-            let mut max_dur = 0.0_f64;
-            let mut zones = Vec::with_capacity(decoded.len());
+        let roots: Vec<u8> = decoded.iter().map(|z| z.root_midi).collect();
+        let ranges = partition_zone_note_ranges(&roots);
+        let first_path = decoded.first().map_or_else(String::new, |z| z.path.clone());
+        let mut max_dur = 0.0_f64;
+        let mut zones = Vec::with_capacity(decoded.len());
 
-            for (zone, &(low, high)) in decoded.into_iter().zip(&ranges) {
-                let clean_channels = zone.channels.max(MIN_CHANNELS);
-                let clean_sr = zone.sample_rate.max(MIN_POSITIVE_SR);
-                let frames = zone.data.len() / clean_channels;
-                let dur = (frames as f64) / f64::from(clean_sr);
-                max_dur = max_dur.max(dur);
-                zones.push(audio_engine::modules::sampler::SampleZone {
-                    data: audio_engine::modules::sampler::SampleData::Ram(zone.data),
-                    channels: clean_channels as u32,
-                    sample_rate: clean_sr,
-                    root_note: zone.root_midi,
-                    note_range: (low, high),
-                    velocity_range: (MIN_NORM_VELOCITY, MAX_NORM_VELOCITY),
-                    layer: DEFAULT_ZONE_LAYER,
-                    ..audio_engine::modules::sampler::SampleZone::default()
-                });
-            }
+        for (zone, &(low, high)) in decoded.into_iter().zip(&ranges) {
+            let clean_channels = zone.channels.max(MIN_CHANNELS);
+            let clean_sr = zone.sample_rate.max(MIN_POSITIVE_SR);
+            let frames = zone.data.len() / clean_channels;
+            let dur = (frames as f64) / f64::from(clean_sr);
+            max_dur = max_dur.max(dur);
+            zones.push(audio_engine::modules::sampler::SampleZone {
+                data: audio_engine::modules::sampler::SampleData::Ram(zone.data),
+                channels: clean_channels as u32,
+                sample_rate: clean_sr,
+                root_note: zone.root_midi,
+                note_range: (low, high),
+                velocity_range: (MIN_NORM_VELOCITY, MAX_NORM_VELOCITY),
+                layer: DEFAULT_ZONE_LAYER,
+                ..audio_engine::modules::sampler::SampleZone::default()
+            });
+        }
 
-            send_audio_command!(
-                sender,
-                AudioCommand::SendNodeMessage(node_id, GraphMessage::LoadSampleZones { zones }),
-                "load_graph:LoadMultisampleZones"
-            );
+        send_audio_command!(
+            sender,
+            AudioCommand::SendNodeMessage(node_id, GraphMessage::LoadSampleZones { zones }),
+            "load_graph:LoadMultisampleZones"
+        );
 
-            self.sampler_clip_meta.insert(
-                node_id,
-                SamplerClipMeta {
-                    sample_ref: Arc::from(first_path.as_str()),
-                    duration_secs: max_dur,
-                },
+        self.sampler_clip_meta.insert(
+            node_id,
+            SamplerClipMeta {
+                sample_ref: Arc::from(first_path.as_str()),
+                duration_secs: max_dur,
+            },
+        );
+    }
+
+    #[cfg(not(feature = "super-nodes"))]
+    fn dispatch_multisample_zones(
+        &mut self,
+        node_id: NodeId,
+        decoded: Vec<DecodedZoneBuffer>,
+        _: &OfflineCommandSender,
+    ) {
+        let first_path = decoded.first().map_or_else(String::new, |z| z.path.clone());
+        let mut max_dur = 0.0_f64;
+        for zone in &decoded {
+            let clean_channels = zone.channels.max(MIN_CHANNELS);
+            let clean_sr = zone.sample_rate.max(MIN_POSITIVE_SR);
+            let frames = zone.data.len() / clean_channels;
+            max_dur = max_dur.max((frames as f64) / f64::from(clean_sr));
+            tracing::warn!(
+                node = ?node_id,
+                runtime_sr = self.sample_rate,
+                root_midi = zone.root_midi,
+                path = %zone.path,
+                samples = zone.data.len(),
+                sample_rate = zone.sample_rate,
+                channels = zone.channels,
+                "Multisample zone loading requires the `super-nodes` feature in `tonalang`"
             );
         }
-        #[cfg(not(feature = "super-nodes"))]
-        {
-            let _unused = (self, node_id, sender);
-            for zone in &decoded {
-                tracing::warn!(
-                    root_midi = zone.root_midi,
-                    path = %zone.path,
-                    samples = zone.data.len(),
-                    sample_rate = zone.sample_rate,
-                    channels = zone.channels,
-                    "Multisample zone loading requires the `super-nodes` feature in `tonalang`"
-                );
-            }
-        }
+        self.sampler_clip_meta.insert(
+            node_id,
+            SamplerClipMeta {
+                sample_ref: Arc::from(first_path.as_str()),
+                duration_secs: max_dur,
+            },
+        );
     }
 
     fn load_multisample_zones_node(

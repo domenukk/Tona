@@ -16,7 +16,7 @@ extension _PreferencesModalAgentAndPluginsExt on _PreferencesModalState {
       });
       return;
     }
-    final modelsUrl = '$baseEndpoint/v1/models';
+    final modelsUrl = StudioPreferences.resolveModelsEndpointUrl(baseEndpoint);
     final authToken = _prefs.collab.serverAuthToken;
     if (_isWeb && getOverride == null) {
       final statusUrl =

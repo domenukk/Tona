@@ -21,9 +21,10 @@ White noise contains all frequencies with equal intensity. It is useful for crea
 Without notes the noise runs continuously. As a sequenced track (for example a riser `riser [C5:8.bars]`) it only sounds while notes are held, scaled by velocity, so it stays silent in sections where it has no pattern.
 
 ## Inputs
+
 - **`color`**: Noise Color: 0.0=Brown/Red, 0.25=Pink, 0.5=White, 0.75=Blue, 1.0=Violet, 2.0=Crackle
 - **`midi`**: Note gate: notes open the noise with an attack/release envelope
 
 ## Outputs
-- **`out`**: Audio Output
 
+- **`out`**: Audio Output

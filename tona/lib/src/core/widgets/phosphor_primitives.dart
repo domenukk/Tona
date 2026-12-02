@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../constants/app_constants.dart';
 
-/// Restrained backlit phosphor hardware visual constants shared across TonaDAW widgets.
+/// Restrained backlit phosphor hardware visual constants shared across Tondaw widgets.
 abstract final class PhosphorStyle {
   /// Pitch-black recessed OLED display well color.
   static const Color oledWellBackground = Color(0xFF070707);

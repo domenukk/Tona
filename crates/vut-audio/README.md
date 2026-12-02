@@ -1,6 +1,6 @@
 # `vut-audio`
 
-Audio-production and DAW UI widgets built on top of the generic [`vut`](https://github.com/domenukk/vibevy/blob/main/crates/vut/README.md) Bevy UI toolkit.
+Audio-production and DAW UI widgets built on top of the generic [`vut`](https://github.com/domenukk/tona/blob/main/crates/vut/README.md) Bevy UI toolkit.
 
 ## Included Widgets
 

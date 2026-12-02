@@ -3,6 +3,7 @@
 The Overdrive node applies soft-clip distortion with a tone-shaping low-pass filter.
 
 ## Inputs
+
 - **`input`**: Audio input
 - **`drive`**: Drive amount
 - **`tone`**: Tone low-pass filter
@@ -10,5 +11,5 @@ The Overdrive node applies soft-clip distortion with a tone-shaping low-pass fil
 - **`oversample`**: Oversampling (0=Off, 1=On)
 
 ## Outputs
-- **`out`**: Audio output
 
+- **`out`**: Audio output

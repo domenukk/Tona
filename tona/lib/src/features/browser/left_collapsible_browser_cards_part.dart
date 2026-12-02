@@ -215,9 +215,9 @@ extension _LeftCollapsibleBrowserCardsPart on LeftCollapsibleBrowserState {
         theme.mode == StudioThemeMode.abletonLight ||
         theme.background.computeLuminance() > 0.45;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
+      padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 3.0),
       child: Wrap(
-        spacing: 3.0,
+        spacing: 2.5,
         runSpacing: 3.0,
         children: <Widget>[
           for (var index = 0; index < categories.length; index++)
@@ -243,7 +243,7 @@ extension _LeftCollapsibleBrowserCardsPart on LeftCollapsibleBrowserState {
                   child: Container(
                     key: Key('browser_category_pill_box_$cat'),
                     height: 22.0,
-                    padding: const EdgeInsets.symmetric(horizontal: 4.5),
+                    padding: const EdgeInsets.symmetric(horizontal: 3.5),
                     decoration: BoxDecoration(
                       color:
                           isSelected
@@ -260,10 +260,10 @@ extension _LeftCollapsibleBrowserCardsPart on LeftCollapsibleBrowserState {
                         children: <Widget>[
                           TonaSvgIcon(
                             _iconForCategory(cat),
-                            size: 9.5,
+                            size: 9.0,
                             color: effectiveCatFg,
                           ),
-                          const SizedBox(width: 1.5),
+                          const SizedBox(width: 1.0),
                           Text(
                             cat,
                             style: TextStyle(

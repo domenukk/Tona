@@ -7,6 +7,7 @@ Dedicated discrete analog snare drum circuit synthesizer with dual resonant shel
 The `SnareSynth` module implements an analog snare drum circuit. It mixes two resonant shell modes (fundamental `f0` and second mode `1.833 * f0`) with highpass- and lowpass-filtered white noise for the snare wires, independent decay envelopes for shell resonance and snappy wire buzz, and deterministic hit-to-hit `analog_drift` component tolerances (`0.0` = bit-identical hits).
 
 ## Inputs
+
 - **`trigger`**: Trigger pulse (rising edge triggers hit)
 - **`tune`**: Shell fundamental tune (Hz)
 - **`decay`**: Shell tone decay time (s)
@@ -16,6 +17,7 @@ The `SnareSynth` module implements an analog snare drum circuit. It mixes two re
 - **`analog_drift`**: Hit-to-hit analog component drift amount
 
 ## Outputs
+
 - **`out`**: Analog Snare Output
 
 ## Parameters

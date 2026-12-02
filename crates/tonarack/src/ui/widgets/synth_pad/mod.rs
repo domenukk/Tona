@@ -55,7 +55,6 @@ const VISUAL_RENDER_EPS: f32 = 1e-3;
 const MAX_NODE_ANCESTOR_HOPS: usize = 10;
 
 pub(super) const PILL_IDLE_BG: Color = Theme::CHASSIS_KEYCAP;
-const PILL_HOVER_BG: Color = Theme::CHASSIS_KEYCAP_HOVER;
 const PILL_ACTIVE_BG: Color = Color::srgb(0.76, 0.48, 0.14);
 const PILL_ACTIVE_TEXT: Color = Color::WHITE;
 pub(super) const PILL_IDLE_TEXT: Color = Theme::INK_PRIMARY;
@@ -200,11 +199,18 @@ pub fn handle_synth_patch_buttons(
     )>,
     (mut radios_q, mut pads_q): PatchRadioAndPadQueries,
     (node_id_q, parent_q): (Query<&NodeId>, Query<&ChildOf>),
-    mut app_events: MessageWriter<AppEvent>,
+    (theme_mode, mut app_events): (
+        Option<Res<crate::ui::theme::WorkspaceThemeMode>>,
+        MessageWriter<AppEvent>,
+    ),
 ) {
     if changed_q.is_empty() {
         return;
     }
+    let palette = crate::ui::theme::WorkspaceThemeMode::resolve(theme_mode.as_deref()).palette();
+    let pill_idle_bg = palette.chassis_keycap;
+    let pill_hover_bg = palette.chassis_keycap_hover;
+    let pill_idle_text = palette.ink_primary;
 
     let mut triggered: Vec<(NodeId, SynthCharacterPreset)> = Vec::new();
     for (btn_ent, inter, patch_btn) in &changed_q {
@@ -219,9 +225,9 @@ pub fn handle_synth_patch_buttons(
         for (btn_ent, inter, _, mut bg, _) in &mut all_btns_q {
             if changed_q.contains(btn_ent) && bg.0 != PILL_ACTIVE_BG {
                 let target = if *inter == Interaction::Hovered {
-                    PILL_HOVER_BG
+                    pill_hover_bg
                 } else {
-                    PILL_IDLE_BG
+                    pill_idle_bg
                 };
                 if bg.0 != target {
                     bg.0 = target;
@@ -280,12 +286,12 @@ pub fn handle_synth_patch_buttons(
                 bg.0 = if is_selected {
                     PILL_ACTIVE_BG
                 } else {
-                    PILL_IDLE_BG
+                    pill_idle_bg
                 };
                 let text_target = if is_selected {
                     PILL_ACTIVE_TEXT
                 } else {
-                    PILL_IDLE_TEXT
+                    pill_idle_text
                 };
                 for &child in children {
                     if let Ok(mut tc) = text_col_q.get_mut(child) {
@@ -367,14 +373,18 @@ pub fn handle_synth_audition_button(
     changed_q: Query<(), (Changed<Interaction>, With<SynthAuditionButton>)>,
     mut icon_q: Query<&mut crate::ui::widgets::svg_icons::SvgIcon, With<SynthAuditionLabel>>,
     (mouse_button, touches): (Option<Res<ButtonInput<MouseButton>>>, Option<Res<Touches>>),
-    node_q: Query<(Entity, &NodeId, Has<NodeCollapsed>, Has<NodeBypassed>)>,
+    node_q: MorphOwnerNodeQuery,
     parent_q: Query<&ChildOf>,
-    backend: Option<Res<AudioBackend>>,
+    (theme_mode, backend): (
+        Option<Res<crate::ui::theme::WorkspaceThemeMode>>,
+        Option<Res<AudioBackend>>,
+    ),
 ) {
     let any_currently_playing = btn_q.iter().any(|(_, _, a, _, _)| a.is_playing);
     if !any_currently_playing && changed_q.is_empty() {
         return;
     }
+    let palette = crate::ui::theme::WorkspaceThemeMode::resolve(theme_mode.as_deref()).palette();
 
     let pointer_released_globally = mouse_button
         .as_ref()
@@ -390,9 +400,9 @@ pub fn handle_synth_audition_button(
         let target_bg = if want_playing {
             PILL_ACTIVE_BG
         } else if *inter == Interaction::Hovered {
-            PILL_HOVER_BG
+            palette.chassis_keycap_hover
         } else {
-            PILL_IDLE_BG
+            palette.chassis_keycap
         };
         if bg.0 != target_bg {
             bg.0 = target_bg;

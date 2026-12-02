@@ -57,6 +57,7 @@ abstract class WebAudioDriver {
   /// Hot-reloads the active Tona source code into the WebAssembly runtime
   /// inside the AudioWorklet thread without re-instantiating the audio context.
   void loadScript(String source) {}
+  void reloadScript(String source) => loadScript(source);
 
   void playSynthNote(
     String noteName, {

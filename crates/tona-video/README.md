@@ -1,10 +1,10 @@
 # `tona-video`
 
-GPU compute shader renderer and `.mp4` / `.y4m` / `.gif` / `.png` exporter for audio-reactive visuals driven by [`tonband`](https://github.com/domenukk/vibevy/blob/main/crates/tonband/README.md) and [`tonalang`](https://github.com/domenukk/vibevy/blob/main/crates/tonalang/README.md).
+GPU compute shader renderer and `.mp4` / `.y4m` / `.gif` / `.png` exporter for audio-reactive visuals driven by [`tonband`](https://github.com/domenukk/tona/blob/main/crates/tonband/README.md) and [`tonalang`](https://github.com/domenukk/tona/blob/main/crates/tonalang/README.md).
 
 ## When to Use It
 
-Add `tona-video` when you want to render lock-step audio-reactive 2D pixel and 3D signed-distance-field (SDF) compute shaders on Vulkan or WebGPU from Rust—either programmatically or via [`tona-render --video`](https://github.com/domenukk/vibevy/blob/main/docs/tona_render.md).
+Add `tona-video` when you want to render lock-step audio-reactive 2D pixel and 3D signed-distance-field (SDF) compute shaders on Vulkan or WebGPU from Rust—either programmatically or via [`tona-render --video`](https://github.com/domenukk/tona/blob/main/docs/tona_render.md).
 
 ## Installation
 
@@ -25,7 +25,7 @@ cargo add tona-video
 cargo test -p tona-video -j 4 -- --test-threads=2
 ```
 
-See [`examples/visuals/README.md`](https://github.com/domenukk/vibevy/blob/main/examples/visuals/README.md) for 22 runnable shader showcases.
+See [`examples/visuals/README.md`](https://github.com/domenukk/tona/blob/main/examples/visuals/README.md) for 22 runnable shader showcases.
 
 ## License
 

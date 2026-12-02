@@ -269,7 +269,8 @@ impl WasmStudioWorker {
         if self.core.state().code_text == new_source {
             let prev_files = self.core.state().workspace_files();
             self.core.state_mut().bump_revision();
-            let next_files = tonalang::lens::workspace_files_from_source(&new_source);
+            let mut next_files = tonalang::lens::workspace_files_from_source(&new_source);
+            tonalang::lens::preserve_workspace_patch_files(&prev_files, &mut next_files);
             let changed = tonalang::lens::diff_workspace_files(&prev_files, &next_files);
             if !changed.is_empty() {
                 self.core.state_mut().workspace_rev =
@@ -325,7 +326,8 @@ impl WasmStudioWorker {
             return;
         }
         let prev_files = self.core.state().workspace_files();
-        let next_files = tonalang::lens::workspace_files_from_source(code);
+        let mut next_files = tonalang::lens::workspace_files_from_source(code);
+        tonalang::lens::preserve_workspace_patch_files(&prev_files, &mut next_files);
         let changed = tonalang::lens::diff_workspace_files(&prev_files, &next_files);
         if !changed.is_empty() {
             self.core.state_mut().workspace_rev = self.core.state().workspace_rev.saturating_add(1);

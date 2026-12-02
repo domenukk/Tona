@@ -3,6 +3,7 @@
 Oversampled Zero-Delay Feedback (TPT implicit solving) multi-topology analog model filter supporting state-variable (LP, HP, BP, Notch, continuous Morph), transistor ladder (12dB & 24dB), nonlinear dual-transistor Sallen-Key (LP & HP), and diode ladder topologies with selectable minimum-phase IIR or linear-phase FIR oversampling (`1x`, `2x`, `4x`, `8x`) and passband bass compensation.
 
 ## Inputs
+
 - **`in_audio`**: Audio Input
 - **`cutoff`**: Cutoff Frequency Modulation
 - **`resonance`**: Resonance Modulation
@@ -14,6 +15,7 @@ Oversampled Zero-Delay Feedback (TPT implicit solving) multi-topology analog mod
 - **`bass_comp`**: Passband Bass Compensation (0.0..1.0)
 
 ## Outputs
+
 - **`out_audio`**: Audio Output
 
 ## Parameters

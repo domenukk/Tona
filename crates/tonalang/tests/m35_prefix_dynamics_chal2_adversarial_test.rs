@@ -35,6 +35,7 @@ fn compile_clean(code: &str) -> CompiledGraph {
 
 #[test]
 fn test_corpus_wide_examples_compile_cleanly() {
+    tonalang_test_support::ensure_flm_voice_cache_for_tests();
     let dirs = [
         Path::new(env!("CARGO_MANIFEST_DIR"))
             .parent()

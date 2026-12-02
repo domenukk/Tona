@@ -696,12 +696,13 @@ pub(crate) fn handle_export_project_tree_zip(
 ) -> StudioBridgeResponse {
     let export_ws = crate::ffi_workspace_ext::prepare_workspace_for_export(state);
     let cas_blobs = collect_export_sample_blobs(state);
-    let tree =
+    let mut tree =
         match crate::workspace::project_tree_from_workspace(&export_ws, &cas_blobs, title_override)
         {
             Ok(tree) => tree,
             Err(message) => return StudioBridgeResponse::Error { message },
         };
+    crate::lens::preserve_workspace_patch_files(&state.workspace_files, &mut tree.patch_files);
     let entry_names = tree.rooted_zip_paths();
     let track_count = tree.track_files.len();
     let sample_count = tree.samples.len();
@@ -757,6 +758,12 @@ pub(crate) fn handle_import_project_tree_zip(
             .metadata
             .sample_cas_refs
             .insert(rel_path.clone(), sha_hex);
+    }
+    for (rel_path, json) in &tree.patch_files {
+        state.workspace_files.insert(rel_path.clone(), json.clone());
+        state
+            .runtime
+            .set_workspace_patch_file(rel_path.clone(), json.clone());
     }
     let ws = tree.to_tona_workspace();
     activate_imported_workspace(state, ws, "Import project tree ZIP")

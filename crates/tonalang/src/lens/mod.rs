@@ -20,6 +20,7 @@ pub mod piano_roll;
 pub mod presets;
 pub mod sidechain;
 pub mod surgical_rewrites;
+pub mod tonarack_patch;
 pub mod track_stems;
 pub mod values;
 pub mod workspace;
@@ -106,6 +107,13 @@ pub use self::{
     surgical_rewrites::{
         SampleChopLens, set_sample_slice_markers_in_source, set_sample_warp_mode_in_source,
         slice_sample_to_drum_rack_in_source, swap_track_generator_in_source,
+    },
+    tonarack_patch::{
+        SavedTonaRackPatch, extract_tonarack_patch_ref, is_tonarack_plugin_declaration,
+        is_workspace_patch_sidecar_key, preserve_workspace_patch_files,
+        resolve_compiled_graph_patches, resolve_compiled_graph_patches_in_memory,
+        resolve_tonarack_patch_json, resolve_tonarack_patch_json_in_memory,
+        save_tonarack_patch_sidecar, upsert_tonarack_patch_ref,
     },
     track_stems::{
         ScopedStatement, StatementMergeKey, apply_workspace_byte_range_edit_to_source,

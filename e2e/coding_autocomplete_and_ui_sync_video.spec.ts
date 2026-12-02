@@ -405,7 +405,7 @@ function record(outcomes: CheckOutcome[], name: string, passed: boolean, detail:
   console.info(`[${passed ? 'PASS' : 'FAIL'}] ${name}: ${detail}`);
 }
 
-test.describe('TonaDAW Live Coding, Autocomplete & Bidirectional UI-to-Code Sync (Video)', () => {
+test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync (Video)', () => {
   test.setTimeout(240_000);
 
   test.beforeAll(async () => {

@@ -3,6 +3,7 @@
 Studio-grade non-linear time-warping and pitch-shifting audio clip processor supporting piece-wise beat-to-sample warp markers and four distinct DSP engines: **Beats** (transient-locked loop/decay modes), **Tones** (pitch-tracked Hann-windowed granular overlap-add), **Texture / Complex Pro** (formant-preserving spectral-envelope texture warping), and **Complex** (2048-point identity-phase-locked STFT phase vocoder).
 
 ## Inputs
+
 - **`position_in`**: Transport position ramp in beats
 - **`pitch`**: Clip pitch shift in semitones
 - **`warp_mode`**: 0: Beats, 1: Tones, 2: Texture, 3: Complex
@@ -10,6 +11,7 @@ Studio-grade non-linear time-warping and pitch-shifting audio clip processor sup
 - **`transient_loop_mode`**: 0: Off, 1: Forward, 2: Alternate
 
 ## Outputs
+
 - **`audio_out`**: Warped Audio Output
 
 ## Parameters

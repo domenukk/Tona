@@ -82,6 +82,7 @@ mod real_world_green {
 
     #[test]
     fn test_realworld_all_examples_compile_and_render_clean() {
+        tonalang_test_support::ensure_flm_voice_cache_for_tests();
         let files = collect_vs_files();
         assert!(
             files.len() >= MIN_CORPUS_FILES,

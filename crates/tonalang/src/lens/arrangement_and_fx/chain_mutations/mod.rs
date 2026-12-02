@@ -455,8 +455,8 @@ const SPAWN_DRUM_RACK_NAME: &str = "DrumRack";
 const SPAWN_SAMPLE_SHORT_NAME: &str = "Sample";
 const SPAWN_OSC_SHORT_NAME: &str = "Osc";
 const SPAWN_SANDBOXED_VST3_CANONICAL: &str = "SandboxedVst3";
-const DEFAULT_CLAP_PLUGIN_FILE: &str = "TonaRack.clap";
-const DEFAULT_VST3_PLUGIN_FILE: &str = "TonaRack.vst3";
+const DEFAULT_CLAP_PLUGIN_FILE: &str = tona_studio_protocol::params::TONARACK_CLAP_FILENAME;
+const DEFAULT_VST3_PLUGIN_FILE: &str = tona_studio_protocol::params::TONARACK_VST3_FILENAME;
 const ACID_BASS_SNAKE_ALIAS: &str = "acid_bass";
 const TINE_PIANO_SNAKE_ALIAS: &str = "tine_piano";
 

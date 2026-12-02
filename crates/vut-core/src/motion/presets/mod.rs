@@ -11,7 +11,7 @@ use crate::i18n::TextDirection;
 
 const FADE_THROUGH_OUT_SPAN: f32 = 0.30;
 const FADE_THROUGH_IN_START: f32 = 0.36;
-const COVER_INCOMING_FULL_AT: f32 = 0.36;
+const COVER_INCOMING_FULL_AT: f32 = 0.10;
 const MIN_TIMELINE_DUR_SECS: f32 = 0.001;
 
 /// Opacity transfer curve mapping normalized [`Presence`](crate::PresencePhase) progress `p`
@@ -23,7 +23,7 @@ pub enum OpacityEnvelope {
     /// Linear `1:1` mapping (`alpha = p`) for standard modals, toasts, and crossfades.
     #[default]
     Standard,
-    /// Incoming cover slide/sheet: reaches full `1.0` opacity quickly by `p = 0.38` so the
+    /// Incoming cover slide/sheet: reaches full `1.0` opacity quickly by `p = 0.10` so the
     /// entering surface glides over the covered route cleanly without see-through ghosting.
     CoverIncoming,
     /// Outgoing covered route underneath a push/sheet: dims calmly from `1.0` down to `min_alpha`

@@ -123,6 +123,33 @@ fn pixel_grid_text_snapping_aligns_fractional_glyphs_without_idle_churn() {
         (hidpi_tl.y - hidpi_tl.y.round()).abs() < 1e-4,
         "HiDPI text must snap baseline Y to exact integer physical pixels"
     );
+
+    // Tight display-font word spaces (~0.17 em = 2.38 px after an 11 px ascender like 't' -> 'd'
+    // in "Split detail") must never collapse to a 1-2 px intra-word gap under opposite rounding.
+    let word_space_ent = app
+        .world_mut()
+        .spawn(TextLayoutInfo {
+            glyphs: vec![
+                // 't' at raw_tl.x = 26.51 (w = 5, h = 13 -> raw_right = 31.51)
+                make_glyph(Vec2::new(29.01, 6.5), 5.0, 13.0),
+                // 'd' across a 2.67 px space (< 13 * 0.22 = 2.86): raw_tl.x = 34.18 (w = 7, h = 13)
+                make_glyph(Vec2::new(37.68, 6.5), 7.0, 13.0),
+            ],
+            ..default()
+        })
+        .id();
+    app.update();
+    let ws_info = app
+        .world()
+        .get::<TextLayoutInfo>(word_space_ent)
+        .expect("word-space TextLayoutInfo");
+    let g0_right = ws_info.glyphs[0].position.x + ws_info.glyphs[0].atlas_info.rect.size().x * 0.5;
+    let g1_left = ws_info.glyphs[1].position.x - ws_info.glyphs[1].atlas_info.rect.size().x * 0.5;
+    assert!(
+        g1_left - g0_right >= 2.99,
+        "Word space after ascender must preserve >= 3 px integer gap (got {} px: g0_right={g0_right}, g1_left={g1_left})",
+        g1_left - g0_right
+    );
 }
 
 #[test]

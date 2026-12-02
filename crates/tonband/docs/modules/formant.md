@@ -24,6 +24,7 @@ the classic adult-male Peterson & Barney measurements.
 - **out**: Audio output
 
 ## Inputs
+
 - **`input`**: Audio input
 - **`vowel`**: Vowel morph position across a(0), e, i, o, u(1)
 - **`resonance`**: Formant emphasis (wet/dry blend toward the resonators)
@@ -39,5 +40,5 @@ the classic adult-male Peterson & Barney measurements.
 | u     | 300 | 870  | 2240 |
 
 ## Outputs
-- **`out`**: Audio output
 
+- **`out`**: Audio output

@@ -313,14 +313,16 @@ pub fn handle_idle_interaction(params: &mut GraphInteractions, graph: &mut Audio
         }
     }
 
-    // 2. Handle left click (port/node selection)
-    if left_or_touch_pressed && handle_left_click(params, graph) {
+    // 2. Handle left click (port/node selection), yielding to Space+Left-Drag canvas panning.
+    let space_pan_pressed = params.keyboard.pressed(KeyCode::Space)
+        && params.mouse_button.just_pressed(MouseButton::Left);
+    if left_or_touch_pressed && !space_pan_pressed && handle_left_click(params, graph) {
         return;
     }
 
     // 3. Marquee box-select (Shift+Left-Drag or active BoxSelect tool) or Canvas Pan start
     if check_pan_start(params) {
-        let is_middle = params.mouse_button.just_pressed(MouseButton::Middle);
+        let is_middle = params.mouse_button.just_pressed(MouseButton::Middle) || space_pan_pressed;
         let is_shift = params
             .keyboard
             .any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);

@@ -776,11 +776,20 @@ pub fn handle_load_preset(
     };
     info!("Loading Preset: {}", event.0.name());
 
-    let mut new_state = event.0.build_state(&params.registry);
+    let is_embedded_initial =
+        !*has_loaded_initial && crate::audio::embed_bridge::is_embedded_plugin_mode();
+    let mut new_state = if is_embedded_initial {
+        info!("Embedded plugin mode active: loading warm MIDI-playable default patch");
+        let spec = tona_studio_protocol::tonarack_patch::default_embedded_plugin_patch_spec();
+        crate::audio::embed_bridge::patch_spec_to_tonarack_state(&spec, &params.registry)
+    } else {
+        event.0.build_state(&params.registry)
+    };
     sanitize_connections(&mut new_state);
     resolve_preset_node_overlaps(&mut new_state);
 
-    if !new_state.wires.is_empty()
+    if !is_embedded_initial
+        && !new_state.wires.is_empty()
         && let Err(e) = validate_preset_state(&new_state, &params.registry)
     {
         error!("Preset validation failed for '{}': {}", event.0.name(), e);

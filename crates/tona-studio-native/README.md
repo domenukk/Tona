@@ -1,6 +1,6 @@
 # `tona-studio-native`
 
-Native C-ABI FFI bridge, background studio worker, and real-time CPAL audio engine host connecting [`tona-studio-core`](https://github.com/domenukk/vibevy/blob/main/crates/tona-studio-core/README.md), [`tona-project-store`](https://github.com/domenukk/vibevy/blob/main/crates/tona-project-store/README.md), [`tonalang`](https://github.com/domenukk/vibevy/blob/main/crates/tonalang/README.md), and [`tonband`](https://github.com/domenukk/vibevy/blob/main/crates/tonband/README.md) to desktop and mobile frontends such as [`Tona`](https://github.com/domenukk/vibevy/blob/main/tona/README.md).
+Native C-ABI FFI bridge, background studio worker, and real-time CPAL audio engine host connecting [`tona-studio-core`](https://github.com/domenukk/tona/blob/main/crates/tona-studio-core/README.md), [`tona-project-store`](https://github.com/domenukk/tona/blob/main/crates/tona-project-store/README.md), [`tonalang`](https://github.com/domenukk/tona/blob/main/crates/tonalang/README.md), and [`tonband`](https://github.com/domenukk/tona/blob/main/crates/tonband/README.md) to desktop and mobile frontends such as [`Tona`](https://github.com/domenukk/tona/blob/main/tona/README.md).
 
 ## When to Use It
 
@@ -20,7 +20,7 @@ cargo build --release -p tona-studio-native
 
 ## Key Modules
 
-- **`ffi`**: Panic-contained (`catch_unwind`) C-ABI entrypoints accepting [`tona-studio-protocol`](https://github.com/domenukk/vibevy/blob/main/crates/tona-studio-protocol/README.md) envelopes and delivering asynchronous state deltas, diagnostics, and 60 Hz audio telemetry to host listener callbacks (such as Dart `NativeCallable.listener`).
+- **`ffi`**: Panic-contained (`catch_unwind`) C-ABI entrypoints accepting [`tona-studio-protocol`](https://github.com/domenukk/tona/blob/main/crates/tona-studio-protocol/README.md) envelopes and delivering asynchronous state deltas, diagnostics, and 60 Hz audio telemetry to host listener callbacks (such as Dart `NativeCallable.listener`).
 - **`worker`**: Dedicated background worker thread coordinating `StudioCore` intent reduction, sample-accurate CPAL sequence playback (including per-step parameter locks, MPE pitch bend, and transport clock), audio device preference switching, and recording.
 - **`persistence`**: Durable project lifecycle, snapshot compaction, and UI session restoration backed by `FsProjectStore`.
 - **`export`**: Background offline rendering for WAV, FLAC, stems, MIDI, and project bundle exports without blocking the UI or live audio callback.

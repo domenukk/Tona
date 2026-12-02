@@ -2,79 +2,66 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show VoidCallback, ValueChanged;
 
+import '../protocol/studio_protocol.g.dart';
 import 'web_os_file_drop_stub.dart'
     if (dart.library.js_interop) 'web_os_file_drop_web.dart'
     as impl;
 
-/// Supported audio file extensions for OS drag-and-drop and multi-stem import.
-const Set<String> kSupportedOsAudioExtensions = <String>{
-  'wav',
-  'mp3',
-  'flac',
-  'ogg',
-  'aac',
-  'm4a',
-  'aiff',
-  'aif',
-};
+/// Supported audio file extensions for OS drag-and-drop and multi-stem import
+/// (single source of truth generated from `crates/tona-studio-protocol/src/params.rs`).
+const Set<String> kSupportedOsAudioExtensions =
+    StudioFileExtensions.audioExtensions;
 
 /// Supported MIDI file extensions for OS drag-and-drop import.
-const Set<String> kSupportedOsMidiExtensions = <String>{'mid', 'midi'};
+const Set<String> kSupportedOsMidiExtensions =
+    StudioFileExtensions.midiExtensions;
 
-/// Supported project bundle file extensions for OS drag-and-drop import (`.tona`, `.als`).
-const Set<String> kSupportedOsProjectBundleExtensions = <String>{
-  'tona',
-  'vibe',
-  'als',
-};
+/// Supported project bundle file extensions for OS drag-and-drop import
+/// (`.tona`, legacy `.vibe`, `.als`, `.zip`).
+const Set<String> kSupportedOsProjectBundleExtensions =
+    StudioFileExtensions.projectBundleExtensions;
 
 /// Accept filter string for `<input type="file" multiple>` multi-stem audio pickers.
-const String kOsAudioFileAcceptFilter =
-    'audio/*,.wav,.mp3,.flac,.ogg,.aac,.m4a,.aiff,.aif';
+const String kOsAudioFileAcceptFilter = StudioFileExtensions.audioAcceptFilter;
 
-String _extractLowercaseFileExtension(String fileName) {
-  final trimmed = fileName.trim();
-  final dot = trimmed.lastIndexOf('.');
-  if (dot < 0 || dot >= trimmed.length - 1) return '';
-  return trimmed.substring(dot + 1).toLowerCase();
-}
+/// Classifies [fileName] into its canonical Rust-defined [OsDropFileKind].
+OsDropFileKind? classifyOsDropFileName(String fileName) =>
+    OsDropFileKind.classifyFileName(fileName);
 
 /// Returns `true` when [fileName] ends with a supported audio file extension.
-bool isSupportedOsAudioFileName(String fileName) => kSupportedOsAudioExtensions
-    .contains(_extractLowercaseFileExtension(fileName));
+bool isSupportedOsAudioFileName(String fileName) =>
+    classifyOsDropFileName(fileName) == OsDropFileKind.audio;
 
 /// Returns `true` when [fileName] ends with a Standard MIDI File extension (`.mid` / `.midi`).
-bool isSupportedOsMidiFileName(String fileName) => kSupportedOsMidiExtensions
-    .contains(_extractLowercaseFileExtension(fileName));
+bool isSupportedOsMidiFileName(String fileName) =>
+    classifyOsDropFileName(fileName) == OsDropFileKind.midi;
 
 /// Returns `true` when [fileName] ends with a `.tona` (or legacy `.vibe`) project bundle extension.
-bool isSupportedOsTonaBundleFileName(String fileName) {
-  final ext = _extractLowercaseFileExtension(fileName);
-  return ext == 'tona' || ext == 'vibe';
-}
+bool isSupportedOsTonaBundleFileName(String fileName) =>
+    classifyOsDropFileName(fileName) == OsDropFileKind.tonaBundle;
 
 /// Returns `true` when [fileName] ends with an Ableton Live Set `.als` extension.
 bool isSupportedOsAbletonAlsFileName(String fileName) =>
-    _extractLowercaseFileExtension(fileName) == 'als';
+    classifyOsDropFileName(fileName) == OsDropFileKind.abletonAls;
 
-/// Returns `true` when [fileName] ends with a supported project bundle extension (`.tona` / `.als`).
+/// Returns `true` when [fileName] ends with a `.zip` project tree archive extension.
+bool isSupportedOsProjectTreeZipFileName(String fileName) =>
+    classifyOsDropFileName(fileName) == OsDropFileKind.projectTreeZip;
+
+/// Returns `true` when [fileName] ends with a supported project bundle extension.
 bool isSupportedOsProjectBundleFileName(String fileName) =>
-    kSupportedOsProjectBundleExtensions.contains(
-      _extractLowercaseFileExtension(fileName),
-    );
+    classifyOsDropFileName(fileName)?.isProjectBundle ?? false;
 
 /// Returns `true` when [fileName] is a supported OS drag-and-drop audio, MIDI, or project bundle asset.
 bool isSupportedOsDropFileName(String fileName) =>
-    isSupportedOsAudioFileName(fileName) ||
-    isSupportedOsMidiFileName(fileName) ||
-    isSupportedOsProjectBundleFileName(fileName);
+    classifyOsDropFileName(fileName) != null;
 
 /// One OS audio file delivered via HTML5 drag-and-drop or multi-file picker.
 final class OsDroppedAudioFile {
   const OsDroppedAudioFile({
     required this.fileName,
     required this.bytes,
-    this.mimeType = 'audio/wav',
+    this.mimeType = StudioFileExtensions.mimeAudioWav,
   });
 
   final String fileName;

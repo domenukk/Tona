@@ -9,7 +9,7 @@ use vut::{AppBar, GlassSurface, ThemedStyle, VutEnvironment, Widget};
 #[cfg(feature = "markdown")]
 const DOCS_MARKDOWN: &str = r"# VUT Markdown & Codex Engine
 
-Token-styled CommonMark + GFM rendered directly on `bevy_ui` with **bold**, *italic*, `inline_code`, and interactive [Documentation](https://github.com/domenukk/vibevy) actions.
+Token-styled CommonMark + GFM rendered directly on `bevy_ui` with **bold**, *italic*, `inline_code`, and interactive [Documentation](https://github.com/domenukk/tona) actions.
 
 > [!TIP]
 > Opt-in via `features = [&quot;markdown&quot;]` or `features = [&quot;md-tmpl&quot;]` — games that skip Markdown pay **0 bytes** of binary size.

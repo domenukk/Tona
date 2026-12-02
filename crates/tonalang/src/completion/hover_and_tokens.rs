@@ -472,21 +472,51 @@ pub fn get_semantic_tokens_with_tokens(
     tokens: &[crate::types::Token],
 ) -> Vec<SemanticToken> {
     let mut semantic = Vec::new();
+    let lines: Vec<&str> = source.lines().collect();
 
-    // 1. Collect comment tokens (`// ...`) line by line since the AST lexer skips comments.
-    for (line_idx, raw_line) in source.lines().enumerate() {
+    // 1. Collect comment tokens (`// ...`) line by line since the AST lexer skips comments,
+    //    respecting odd/even backslash escapes and multi-line `"""..."""` / `'''...'''` literals.
+    let mut active_triple: Option<crate::formatter::scan::TripleQuoteKind> = None;
+    for (line_idx, raw_line) in lines.iter().copied().enumerate() {
         let bytes = raw_line.as_bytes();
-        let mut in_string = false;
+        let mut quote_char: Option<u8> = None;
         let mut i = 0;
         while i < bytes.len() {
-            if bytes[i] == b'"' && (i == 0 || bytes[i - 1] != b'\\') {
-                in_string = !in_string;
-            } else if !in_string && i + 1 < bytes.len() && bytes[i] == b'/' && bytes[i + 1] == b'/'
+            if let Some(tk) = active_triple {
+                if crate::formatter::scan::triple_quote_at(bytes, i)
+                    .is_some_and(|found| found.same_kind(tk))
+                {
+                    active_triple = None;
+                    i += 3;
+                    continue;
+                }
+                i += 1;
+                continue;
+            }
+            if let Some(q) = quote_char {
+                if bytes[i] == q && !crate::formatter::scan::is_escaped_quote(bytes, i) {
+                    quote_char = None;
+                }
+                i += 1;
+                continue;
+            }
+            if let Some(tk) = crate::formatter::scan::triple_quote_at(bytes, i) {
+                active_triple = Some(tk);
+                i += 3;
+                continue;
+            }
+            if matches!(bytes[i], b'"' | b'\'')
+                && !crate::formatter::scan::is_escaped_quote(bytes, i)
             {
+                quote_char = Some(bytes[i]);
+            } else if i + 1 < bytes.len() && bytes[i] == b'/' && bytes[i + 1] == b'/' {
                 semantic.push(SemanticToken {
                     line: line_idx + 1,
                     column: i + 1,
-                    length: raw_line.len().saturating_sub(i),
+                    length: raw_line
+                        .chars()
+                        .count()
+                        .saturating_sub(raw_line[..i].chars().count()),
                     token_type: "comment".to_string(),
                 });
                 break;
@@ -568,7 +598,41 @@ pub fn get_semantic_tokens_with_tokens(
                     .map_or(0, |u| if u.is_empty() { 0 } else { u.len() + 1 });
                 ("number", tok.value.len() + unit_extra)
             }
-            crate::types::TokenType::String => ("string", tok.value.len() + 2),
+            crate::types::TokenType::String => {
+                if tok.end.line > tok.start.line {
+                    for line_num in tok.start.line..=tok.end.line {
+                        let line_char_len = lines
+                            .get(line_num.saturating_sub(1))
+                            .map_or(0, |l| l.chars().count());
+                        let col_start = if line_num == tok.start.line {
+                            tok.start.column
+                        } else {
+                            1
+                        };
+                        let col_end = if line_num == tok.end.line {
+                            tok.end.column
+                        } else {
+                            line_char_len + 1
+                        };
+                        let seg_len = col_end.saturating_sub(col_start);
+                        if seg_len > 0 {
+                            semantic.push(SemanticToken {
+                                line: line_num,
+                                column: col_start,
+                                length: seg_len,
+                                token_type: "string".to_string(),
+                            });
+                        }
+                    }
+                    continue;
+                }
+                let raw_span = tok
+                    .end
+                    .column
+                    .saturating_sub(tok.start.column)
+                    .max(tok.value.chars().count() + 2);
+                ("string", raw_span)
+            }
             crate::types::TokenType::Pipe
             | crate::types::TokenType::PipeRev
             | crate::types::TokenType::SumPipe
@@ -640,5 +704,34 @@ mod tests {
         assert!(tokens.iter().any(|t| t.token_type == "keyword"));
         assert!(tokens.iter().any(|t| t.token_type == "number"));
         assert!(tokens.iter().any(|t| t.token_type == "type"));
+    }
+
+    #[test]
+    fn test_semantic_tokens_exact_span_for_escaped_and_triple_quoted_strings() {
+        let escaped_line = "rack = Clap(\"TonaRack.clap\", patch: \"{\\\"v\\\":1}\")";
+        let tokens = get_semantic_tokens(escaped_line);
+        let patch_tok = tokens
+            .iter()
+            .filter(|t| t.token_type == "string")
+            .nth(1)
+            .expect("second string token");
+        let expected_raw = "\"{\\\"v\\\":1}\"";
+        assert_eq!(patch_tok.length, expected_raw.len());
+
+        let multiline =
+            "rack = Clap(\"TonaRack.clap\", patch: \"\"\"\n{\"v\": 1} // not a comment\n\"\"\")";
+        let ml_tokens = get_semantic_tokens(multiline);
+        assert!(
+            !ml_tokens.iter().any(|t| t.token_type == "comment"),
+            "double-slash inside triple-quoted string must not be tagged as comment"
+        );
+        let ml_string_lines: Vec<usize> = ml_tokens
+            .iter()
+            .filter(|t| t.token_type == "string")
+            .map(|t| t.line)
+            .collect();
+        assert!(ml_string_lines.contains(&1));
+        assert!(ml_string_lines.contains(&2));
+        assert!(ml_string_lines.contains(&3));
     }
 }

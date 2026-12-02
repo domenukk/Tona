@@ -188,7 +188,14 @@ fn lazy_mounting_directional_spring_animation_and_despawn_on_exit() {
         "On Push, incoming screen must layer visually above outgoing screen"
     );
     assert!(exiting.3.0 > 0.0 && exiting.3.0 < 1.0);
-    assert!(entering.3.0 > 0.0 && entering.3.0 < 1.0);
+    assert!(
+        entering.0.progress.value > 0.0 && entering.0.progress.value < 1.0,
+        "Incoming route must still be mid-slide at tick 3"
+    );
+    assert!(
+        (entering.3.0 - 1.0).abs() < 1e-4,
+        "CoverIncoming envelope reaches full 1.0 opacity by p=0.10 to prevent see-through text ghosting"
+    );
 
     // Advance until spring settles: Home and all its buttons/scrollview must be completely despawned!
     harness.tick(SETTLE_FRAMES);

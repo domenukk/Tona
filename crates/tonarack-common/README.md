@@ -1,6 +1,6 @@
 # `tonarack-common`
 
-Shared Bevy ECS state types and entity-command extension traits used by [`tonarack`](https://github.com/domenukk/vibevy/blob/main/crates/tonarack/README.md) and [`tonarack-vut`](https://github.com/domenukk/vibevy/blob/main/crates/tonarack-vut/README.md).
+Shared Bevy ECS state types and entity-command extension traits used by [`tonarack`](https://github.com/domenukk/tona/blob/main/crates/tonarack/README.md) and [`tonarack-vut`](https://github.com/domenukk/tona/blob/main/crates/tonarack-vut/README.md).
 
 ## When to Use It
 

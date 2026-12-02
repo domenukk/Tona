@@ -7,11 +7,12 @@ A multi-purpose random modulation source. Select between three modes:
 - **Perlin Noise**: A continuous, smoothly gliding random signal scaled by `rate`. Use this for organic, slowly evolving drift.
 
 ## Inputs
+
 - **`in_signal`**: Source Signal (S&H)
 - **`trig`**: Trigger Signal (S&H/Turing)
 - **`prob`**: Probability (0.0-1.0) (Turing)
 - **`rate`**: Modulation Rate Hz (Perlin)
 
 ## Outputs
-- **`out`**: Random CV Output
 
+- **`out`**: Random CV Output

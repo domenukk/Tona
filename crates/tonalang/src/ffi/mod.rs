@@ -288,6 +288,52 @@ fn execute_studio_command_locked(
                     loaded_wasm_plugins,
                 },
             ),
+            StudioBridgeRequest::GetTonaRackPatch { track_name } => {
+                let raw_ref =
+                    crate::lens::extract_tonarack_patch_ref(&bundle.state.source, &track_name);
+                let patch_path = raw_ref.as_deref().filter(|r| {
+                    !tona_studio_protocol::tonarack_patch::is_inline_json_patch(r)
+                        && tona_studio_protocol::tonarack_patch::is_safe_workspace_patch_path(r)
+                });
+                let patch_json = raw_ref.as_deref().and_then(|r| {
+                    crate::lens::resolve_tonarack_patch_json(
+                        r,
+                        &bundle.state.workspace_files,
+                        bundle.state.runtime.patch_base_dir.as_deref(),
+                    )
+                });
+                StudioBridgeResponse::TonaRackPatchLoaded {
+                    track_name,
+                    patch_path: patch_path.map(String::from),
+                    patch_json,
+                }
+            }
+            StudioBridgeRequest::SaveTonaRackPatch {
+                track_name,
+                patch_json,
+            } => match crate::lens::save_tonarack_patch_sidecar(
+                &bundle.state.source,
+                &track_name,
+                &patch_json,
+            ) {
+                Ok(saved) => {
+                    bundle
+                        .state
+                        .workspace_files
+                        .insert(saved.patch_path.clone(), saved.pretty_json.clone());
+                    bundle
+                        .state
+                        .runtime
+                        .set_workspace_patch_file(saved.patch_path, saved.pretty_json);
+                    apply_new_source(
+                        &mut bundle.state,
+                        saved.updated_source,
+                        true,
+                        "Save TonaRack patch",
+                    )
+                }
+                Err(message) => StudioBridgeResponse::Error { message },
+            },
             other => {
                 ffi_collab_dispatch::execute_collab_or_extended_command(&mut bundle.state, other)
             }

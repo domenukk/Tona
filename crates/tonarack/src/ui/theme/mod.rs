@@ -21,20 +21,20 @@ const THEME_STORAGE_DARK: &str = "dark";
 )]
 #[reflect(Resource)]
 pub enum WorkspaceThemeMode {
-    /// Natural bead-blasted silver-aluminum finish (default).
-    #[default]
+    /// Natural bead-blasted silver-aluminum finish.
     Light,
-    /// Matte black-anodized obsidian field finish.
+    /// Matte black-anodized obsidian field finish (default).
+    #[default]
     Dark,
 }
 
 impl WorkspaceThemeMode {
-    /// Resolves an optional resource reference to an explicit mode (defaulting to [`Self::Light`]).
+    /// Resolves an optional resource reference to an explicit mode (defaulting to [`Self::Dark`]).
     #[must_use]
     pub const fn resolve(opt: Option<&Self>) -> Self {
         match opt {
             Some(mode) => *mode,
-            None => Self::Light,
+            None => Self::Dark,
         }
     }
 
@@ -81,11 +81,36 @@ impl WorkspaceThemeMode {
         }
     }
 
-    /// Loads the persisted mode on `wasm32` (defaulting to [`Self::Light`]).
+    /// Parses an optional `?theme=dark|light` override from a URL query string.
+    #[must_use]
+    pub fn from_query_str(raw_search: &str) -> Option<Self> {
+        let prefix = format!(
+            "{}=",
+            tona_studio_protocol::tonarack_patch::TONARACK_EMBED_THEME_QUERY_PARAM
+        );
+        for part in raw_search.trim().trim_start_matches('?').split('&') {
+            if let Some(raw_val) = part.trim().strip_prefix(&prefix)
+                && let Some(mode) = Self::from_storage_str(raw_val)
+            {
+                return Some(mode);
+            }
+        }
+        None
+    }
+
+    /// Loads the persisted mode on `wasm32` (checking `?theme=` first, defaulting to [`Self::Dark`]).
     #[cfg(target_arch = "wasm32")]
     #[must_use]
     pub fn load_persisted() -> Self {
         if let Some(window) = web_sys::window() {
+            match window.location().search() {
+                Ok(search) => {
+                    if let Some(mode) = Self::from_query_str(&search) {
+                        return mode;
+                    }
+                }
+                Err(err) => debug!("Theme query search read skipped: {err:?}"),
+            }
             match window.local_storage() {
                 Ok(Some(storage)) => match storage.get_item(WEB_THEME_STORAGE_KEY) {
                     Ok(Some(val)) => {
@@ -100,14 +125,14 @@ impl WorkspaceThemeMode {
                 Err(err) => debug!("Theme localStorage unavailable: {err:?}"),
             }
         }
-        Self::Light
+        Self::Dark
     }
 
-    /// Returns the default workspace mode ([`Self::Light`]) on native desktop.
+    /// Returns the default workspace mode ([`Self::Dark`]) on native desktop.
     #[cfg(not(target_arch = "wasm32"))]
     #[must_use]
     pub const fn load_persisted() -> Self {
-        Self::Light
+        Self::Dark
     }
 
     /// Persists the current mode and updates the host HTML document background on `wasm32`.
@@ -585,6 +610,17 @@ mod tests {
             WorkspaceThemeMode::from_storage_str("light"),
             Some(WorkspaceThemeMode::Light)
         );
+        assert_eq!(WorkspaceThemeMode::default(), WorkspaceThemeMode::Dark);
+        assert_eq!(WorkspaceThemeMode::resolve(None), WorkspaceThemeMode::Dark);
+        assert_eq!(
+            WorkspaceThemeMode::from_query_str("?embed=1&theme=light"),
+            Some(WorkspaceThemeMode::Light)
+        );
+        assert_eq!(
+            WorkspaceThemeMode::from_query_str("?embed=1&theme=dark"),
+            Some(WorkspaceThemeMode::Dark)
+        );
+        assert_eq!(WorkspaceThemeMode::from_query_str("?embed=1"), None);
         assert_eq!(WorkspaceThemeMode::from_storage_str("unknown"), None);
 
         let light = ThemePalette::LIGHT;

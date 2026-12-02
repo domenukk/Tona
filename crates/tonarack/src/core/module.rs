@@ -214,17 +214,33 @@ impl ModuleRegistry {
         self.modules.insert(ui_name, Box::new(instance));
     }
 
-    /// Retrieves a module by name (UI name or serde/engine name).
+    /// Retrieves a module by name (UI name, serde/engine alias, or compact alphanumeric match).
     #[must_use]
     pub fn get(&self, name: &str) -> Option<&dyn TonaRackModule> {
+        if let Some(exact) = self.modules.get(name).or_else(|| {
+            self.aliases
+                .get(name)
+                .and_then(|canonical| self.modules.get(canonical))
+        }) {
+            return Some(exact.as_ref());
+        }
+        let target_compact: String = name
+            .chars()
+            .filter(char::is_ascii_alphanumeric)
+            .map(|c| c.to_ascii_lowercase())
+            .collect();
+        if target_compact.is_empty() {
+            return None;
+        }
         self.modules
-            .get(name)
-            .or_else(|| {
-                self.aliases
-                    .get(name)
-                    .and_then(|canonical| self.modules.get(canonical))
+            .iter()
+            .find(|(key, _)| {
+                key.chars()
+                    .filter(char::is_ascii_alphanumeric)
+                    .map(|c| c.to_ascii_lowercase())
+                    .eq(target_compact.chars())
             })
-            .map(std::convert::AsRef::as_ref)
+            .map(|(_, module)| module.as_ref())
     }
 
     /// Spawns an audio node by module name.

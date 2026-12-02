@@ -1,6 +1,6 @@
 # `tona-project-store`
 
-Local-first durable project storage engine for [`tona-studio-core`](https://github.com/domenukk/vibevy/blob/main/crates/tona-studio-core/README.md), [`Tona`](https://github.com/domenukk/vibevy/blob/main/tona/README.md), and `tona-server`, combining a CRC32-framed write-ahead log (WAL), atomic compacted snapshots, and a SHA-256 content-addressed audio sample store.
+Local-first durable project storage engine for [`tona-studio-core`](https://github.com/domenukk/tona/blob/main/crates/tona-studio-core/README.md), [`Tona`](https://github.com/domenukk/tona/blob/main/tona/README.md), and `tona-server`, combining a CRC32-framed write-ahead log (WAL), atomic compacted snapshots, and a SHA-256 content-addressed audio sample store.
 
 ## When to Use It
 

@@ -174,8 +174,14 @@ pub(super) fn default_constructor_call_for_module(module_type: &str) -> String {
     }
     let canonical = tonalang::resolve_canonical_module(module_type);
     match canonical.as_str() {
-        "Clap" => String::from("Clap(\"TonaRack.clap\")"),
-        "SandboxedVst3" => String::from("Vst3(\"TonaRack.vst3\")"),
+        "Clap" => format!(
+            "Clap(\"{}\")",
+            tona_studio_protocol::params::TONARACK_CLAP_FILENAME
+        ),
+        "SandboxedVst3" => format!(
+            "Vst3(\"{}\")",
+            tona_studio_protocol::params::TONARACK_VST3_FILENAME
+        ),
         "Fm" => String::from("Fm(cutoff: 3.2khz, res: 0.25, op1_ratio: 2, op1_level: 0.85)"),
         "DrumRack" => String::from("DrumRack()"),
         "DrumMachine" | "Drum" => String::from("Drum(#kick)"),

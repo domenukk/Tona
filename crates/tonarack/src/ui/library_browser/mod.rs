@@ -539,6 +539,49 @@ fn spawn_browser_header(
                             Button,
                             lib_node(
                                 Node {
+                                    height: Val::Px(CLOSE_BUTTON_SIZE),
+                                    padding: UiRect::horizontal(Val::Px(8.0)),
+                                    column_gap: Val::Px(5.0),
+                                    justify_content: JustifyContent::Center,
+                                    align_items: AlignItems::Center,
+                                    border_radius: BorderRadius::all(Val::Px(CLOSE_BUTTON_RADIUS)),
+                                    ..default()
+                                },
+                                inv_scale,
+                            ),
+                            BackgroundColor(CLOSE_BTN_BG_REST),
+                            BorderColor::from(Color::NONE),
+                            crate::ui::top_panel::ThemeToggleButton,
+                            Interaction::default(),
+                        ))
+                        .with_children(|btn| {
+                            let theme_icon = crate::ui::widgets::svg_icons::spawn_svg_icon(
+                                btn,
+                                crate::ui::widgets::svg_icons::SvgIconKind::ThemeSun,
+                                13.0 * inv_scale,
+                                Theme::INK_SECONDARY,
+                            );
+                            btn.commands().entity(theme_icon).insert((
+                                crate::ui::top_panel::ThemeToggleIcon,
+                                LibraryBaseNode(Node {
+                                    width: Val::Px(13.0),
+                                    height: Val::Px(13.0),
+                                    flex_shrink: 0.0,
+                                    ..default()
+                                }),
+                            ));
+                            btn.spawn((
+                                Text::new("Theme"),
+                                TextLayout::new(Justify::Left, LineBreak::NoWrap).with_no_wrap(),
+                                lib_font(font_main, 11.0, inv_scale),
+                                TextColor(Theme::INK_SECONDARY),
+                            ));
+                        });
+                    actions
+                        .spawn((
+                            Button,
+                            lib_node(
+                                Node {
                                     width: Val::Px(CLOSE_BUTTON_SIZE),
                                     height: Val::Px(CLOSE_BUTTON_SIZE),
                                     justify_content: JustifyContent::Center,

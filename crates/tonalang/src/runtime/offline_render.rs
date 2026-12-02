@@ -621,6 +621,7 @@ impl AudioRuntime {
     ) {
         let warm_origin = (start - warm_tail).max(0.0);
         let sr = f64::from(self.sample_rate);
+        #[cfg(feature = "super-nodes")]
         let warm_start_frame = libm::round(tempo_map.seconds_at_beat(warm_origin) * sr) as usize;
         let preroll_frames =
             libm::round(tempo_map.duration_secs_between(warm_origin, start) * sr) as usize;
@@ -651,8 +652,6 @@ impl AudioRuntime {
                 }
             }
         }
-        #[cfg(not(feature = "super-nodes"))]
-        let _unused_warm_start_frame = warm_start_frame;
 
         // Hold back events at `>= start - 1e-6` so block discretization near `start` can never
         // prematurely consume window-start note or automation events during pre-roll.

@@ -28,8 +28,9 @@ Supports continuous note-by-note voicing glides, independent bass split/voicing,
 Connect a MIDI source (like a Sequencer or Keyboard) to the `in` port. Connect the `out` port to a synthesizer or other MIDI-compatible module.
 
 ## Inputs
+
 - **`in`**: MIDI Input
 
 ## Outputs
-- **`out`**: MIDI Output
 
+- **`out`**: MIDI Output

@@ -3,6 +3,7 @@
 Classic Phase Shifter effect using cascaded all-pass filters.
 
 ## Inputs
+
 - **`in`**: Audio Input
 - **`rate`**: LFO Rate (Hz)
 - **`depth`**: LFO Depth (0-1)
@@ -11,6 +12,7 @@ Classic Phase Shifter effect using cascaded all-pass filters.
 - **`mix`**: Dry/Wet Mix (0-1)
 
 ## Outputs
+
 - **`out`**: Audio Output
 
 ## Parameters

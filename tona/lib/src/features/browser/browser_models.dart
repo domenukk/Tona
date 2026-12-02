@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/protocol/studio_protocol.g.dart';
+
 part 'browser_preset_catalog_part.dart';
 
 /// Active tab within the Left Collapsible Browser.
@@ -464,8 +466,9 @@ List<BrowserItem> browserCatalogForPlatform({bool isWebPlatform = kIsWeb}) {
   }
   return <BrowserItem>[
     for (final item in defaultBrowserCatalog)
-      if (!isNativeOnlyPluginModuleName(item.id) &&
-          !isNativeOnlyPluginModuleName(item.moduleType ?? ''))
+      if (item.id == StudioEmbeddedPluginKeys.tonaRackBrowserItemId ||
+          (!isNativeOnlyPluginModuleName(item.id) &&
+              !isNativeOnlyPluginModuleName(item.moduleType ?? '')))
         item,
     kWebWasmDspPluginBrowserItem,
   ];
@@ -517,6 +520,27 @@ const List<BrowserItem> defaultBrowserCatalog = <BrowserItem>[
     trackType: 'synth',
     previewNote: 'C3',
     tags: <String>['synth', 'wavetable', 'modern', 'bass', 'lead'],
+  ),
+  BrowserItem(
+    id: StudioEmbeddedPluginKeys.tonaRackBrowserItemId,
+    name: 'TonaRack Modular',
+    tab: BrowserTab.instruments,
+    category: 'Synths',
+    description:
+        'Live TonaRack modular synthesizer plugin (Web WASM & Desktop CLAP/VST3)',
+    moduleType: 'Clap',
+    trackType: 'clap',
+    previewNote: 'C4',
+    tags: <String>[
+      StudioEmbeddedPluginKeys.tonaRackToken,
+      'modular',
+      'rack',
+      'plugin',
+      'clap',
+      'vst',
+      'synth',
+      'wasm',
+    ],
   ),
   if (!kIsWeb)
     BrowserItem(

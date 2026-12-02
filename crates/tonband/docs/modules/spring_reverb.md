@@ -15,6 +15,7 @@ The Spring Reverb module emulates vintage mechanical spring reverbs with authent
 - **Dry/Wet Mix**: Seamless blend between dry and wet output.
 
 ## Inputs
+
 - **`in`**: Stereo Input
 - **`tension`**: Spring Tension (dispersion)
 - **`damping`**: HF Damping
@@ -24,5 +25,5 @@ The Spring Reverb module emulates vintage mechanical spring reverbs with authent
 - **`mix`**: Dry/Wet Mix
 
 ## Outputs
-- **`out`**: Stereo Output
 
+- **`out`**: Stereo Output

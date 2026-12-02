@@ -78,7 +78,22 @@ int resolveByteOffsetForScriptLine(String source, int line1Based) {
     if (trackId != null && controller.activeFileSourceCode.isNotEmpty) {
       final srcLines = controller.activeFileSourceCode.split('\n');
       if (editLine >= 1 && editLine <= srcLines.length) {
-        lineMatchesTrack = srcLines[editLine - 1].contains(trackId);
+        final editedText = srcLines[editLine - 1];
+        lineMatchesTrack = editedText.contains(trackId);
+        if (!lineMatchesTrack &&
+            (editedText.startsWith(' ') || editedText.startsWith('\t'))) {
+          final assignPattern = RegExp(
+            r'^' + RegExp.escape(trackId) + r'(?:\s*=|\.)',
+          );
+          for (int idx = editLine - 2; idx >= 0; idx--) {
+            final prev = srcLines[idx];
+            if (prev.trim().isEmpty) break;
+            if (!prev.startsWith(' ') && !prev.startsWith('\t')) {
+              lineMatchesTrack = assignPattern.hasMatch(prev.trimLeft());
+              break;
+            }
+          }
+        }
       }
     }
     if (isGlobal ||

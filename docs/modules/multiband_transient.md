@@ -9,6 +9,7 @@ The `MultibandTransient` module splits an incoming audio stream into Low, Mid, a
 This is ideal for punch shaping on complex drum buses (e.g. boosting kick thud at 60 Hz without harsh hi-hat attack, or softening snappy snare transients without losing high-frequency shimmer).
 
 ## Inputs
+
 - **`in`**: Audio input
 - **`low_attack`**: Low band attack punch gain in dB (-24.0 to +24.0 dB)
 - **`low_sustain`**: Low band sustain body gain in dB (-24.0 to +24.0 dB)
@@ -22,5 +23,5 @@ This is ideal for punch shaping on complex drum buses (e.g. boosting kick thud a
 - **`gain`**: Master output linear gain factor
 
 ## Outputs
-- **`out`**: Multiband transient shaped stereo audio output
 
+- **`out`**: Multiband transient shaped stereo audio output

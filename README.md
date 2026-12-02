@@ -29,7 +29,7 @@
 </p>
 
 <p>
-  <a href="./tona/README.md"><img src="./docs/media/tonadaw_arrange_code_piano_roll.png" alt="TonaDAW Arrangement, Live .tona Code, and Piano Roll" width="88%" /></a>
+  <a href="./tona/README.md"><img src="./docs/media/tonadaw_arrange_code_piano_roll.png" alt="Tondaw Arrangement, Live .tona Code, and Piano Roll" width="88%" /></a>
 </p>
 
 </div>
@@ -40,14 +40,14 @@
 
 Tona is a Rust music-production and UI workspace where the visual studio, modular synthesizer rack, and plain-text `.tona` score language share one real-time DSP engine:
 
-- **[TonaDAW (`tona/`)](./tona/README.md)** — Collaborative DAW for Web (`AudioWorklet` + WASM + OPFS), desktop, and mobile. Edits on the timeline, piano roll, drum/Euclidean step matrix, mixer, or hardware device rack stay in two-way sync with `.tona` code.
+- **[Tondaw (`tona/`)](./tona/README.md)** — Collaborative DAW for Web (`AudioWorklet` + WASM + OPFS), desktop, and mobile. Edits on the timeline, piano roll, drum/Euclidean step matrix, mixer, or hardware device rack stay in two-way sync with `.tona` code.
 - **[TonaRack (`crates/tonarack/`)](./crates/tonarack/README.md)** — Visual modular synthesizer rack (43 patches) and **VST3 / CLAP** plugin running natively on desktop and in WebGL2 browsers, with out-of-process external plugin hosting.
 - **[Tona Language (`crates/tonalang/`)](./crates/tonalang/README.md)** — Plain-text `.tona` music and GPU shader language, `AudioRuntime` hot-reload engine, `tona-render` offline/video/mastering CLI, `tona-fmt` formatter, and `tona-server`.
 - **[`tonband` (`crates/tonband/`)](./crates/tonband/README.md)** — Real-time, zero-allocation modular DSP audio graph with **158 built-in modules**, `#![no_std]` Cortex-M support, Node.js / Browser `AudioWorklet` packages, and a C11/C++17 header.
 - **[`vut` (`crates/vut/`)](./crates/vut/README.md)** — Cross-platform Bevy `0.20` and `#![no_std]` (`vut-core`) UI toolkit with Dual-Kawase glass, SDF contours, SVG/Lottie vectors, docking windows, and 60 FPS 3D HUD widgets.
 
 <p align="center">
-  <a href="./tona/README.md"><img src="./docs/media/tonadaw_devices_rack.png" alt="TonaDAW Hardware Device Rack" width="49%" /></a>
+  <a href="./tona/README.md"><img src="./docs/media/tonadaw_devices_rack.png" alt="Tondaw Hardware Device Rack" width="49%" /></a>
   <a href="./crates/tonarack/README.md"><img src="./docs/media/tonarack_active_keyboard.png" alt="TonaRack Modular Synth Rack" width="49%" /></a>
 </p>
 
@@ -57,8 +57,8 @@ Tona is a Rust music-production and UI workspace where the visual studio, modula
 <br />
 
 <p align="center">
-  <img src="./docs/media/tonadaw_drum_euclidean_matrix.png" alt="TonaDAW Drum and Euclidean Matrix" width="49%" />
-  <img src="./docs/media/tonadaw_mix_console.png" alt="TonaDAW Mix Console" width="49%" />
+  <img src="./docs/media/tonadaw_drum_euclidean_matrix.png" alt="Tondaw Drum and Euclidean Matrix" width="49%" />
+  <img src="./docs/media/tonadaw_mix_console.png" alt="Tondaw Mix Console" width="49%" />
 </p>
 <p align="center">
   <img src="./docs/media/tonarack_dark_obsidian.png" alt="TonaRack Dark Obsidian" width="49%" />
@@ -86,7 +86,7 @@ cargo run --release -p tonarack --bin tonarack_bin
 just wasm-release
 ```
 
-**Launch TonaDAW** (local `tona-server` + Flutter web/desktop client):
+**Launch Tondaw** (local `tona-server` + Flutter web/desktop client):
 
 ```bash
 cargo run --release -p tonalang --features server --bin tona-server -- --port 3000
@@ -272,7 +272,7 @@ Runnable Rust examples: `cargo run --release -p tonband --example embedded_modul
 
 ## Repository Guide
 
-- **Applications** — [`tona/`](./tona/README.md) (TonaDAW Flutter studio) &middot; [`crates/tonarack/`](./crates/tonarack/README.md) (TonaRack modular synth &amp; VST3/CLAP plugin)
+- **Applications** — [`tona/`](./tona/README.md) (Tondaw Flutter studio) &middot; [`crates/tonarack/`](./crates/tonarack/README.md) (TonaRack modular synth &amp; VST3/CLAP plugin)
 - **Audio &amp; Language Crates** — [`crates/tonband/`](./crates/tonband/README.md) (DSP engine) &middot; [`crates/tonband-macros/`](./crates/tonband-macros/README.md) (`#[audio_node]`) &middot; [`crates/tonband-wasm/`](./crates/tonband-wasm/README.md) ([npm SDK](./examples/web_embedding/pkg/README.md)) &middot; [`crates/tonalang/`](./crates/tonalang/README.md) ([`SPEC.md`](./crates/tonalang/SPEC.md), [`GRAMMAR.md`](./crates/tonalang/GRAMMAR.md)) &middot; [`crates/tona-video/`](./crates/tona-video/README.md) &middot; [`crates/tona-compiler/`](./crates/tona-compiler/README.md)
 - **UI &amp; Studio Infrastructure** — [`crates/vut/`](./crates/vut/README.md) ([`vut-core`](./crates/vut-core/README.md), [`vut-derive`](./crates/vut-derive/README.md), [`vut-audio`](./crates/vut-audio/README.md), [`tonarack-common`](./crates/tonarack-common/README.md), [`tonarack-vut`](./crates/tonarack-vut/README.md)) &middot; [`crates/tona-studio-core/`](./crates/tona-studio-core/README.md) ([`protocol`](./crates/tona-studio-protocol/README.md), [`project-store`](./crates/tona-project-store/README.md), [`native`](./crates/tona-studio-native/README.md), [`wasm`](./crates/tona-studio-wasm/README.md)) &middot; [`crates/tonband-plugin-host/`](./crates/tonband-plugin-host/README.md) ([`clap-host`](./crates/tonband-clap-host/README.md), [`au-host`](./crates/tonband-au-host/README.md), [`daemon-common`](./crates/tonband-daemon-common/README.md))
 - **Examples, Guides &amp; Docs** — [`examples/`](./examples/README.md) (70+ `.tona` songs &amp; 22 shader demos) &middot; [`docs/`](./docs/README.md) ([`engine_architecture.md`](./engine_architecture.md), [`web_bundles.md`](./docs/web_bundles.md)) &middot; [`skills/`](./skills/README.md) &middot; [`e2e/`](./e2e/README.md) &middot; [`RELEASING.md`](./RELEASING.md)

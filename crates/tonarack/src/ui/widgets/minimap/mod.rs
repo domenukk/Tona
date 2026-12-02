@@ -1,4 +1,5 @@
 mod dots;
+mod wires;
 
 use std::collections::HashMap;
 
@@ -6,6 +7,8 @@ use bevy::{prelude::*, ui::UiGlobalTransform};
 use dots::{DotIconQuery, DotQuery, DotSyncStyle, sync_minimap_dots};
 pub use dots::{MinimapDot, MinimapDotIcon, MinimapNodeEntry};
 use vut::Interaction;
+pub use wires::MinimapWireSegment;
+use wires::{MinimapWireScratch, WireSegmentQuery, WireSyncStyle, sync_minimap_wires};
 
 use crate::ui::{
     editor::GraphEditorWorld,
@@ -23,8 +26,8 @@ const COMPACT_MINIMAP_BREAKPOINT_H_PX: f32 = 540.0;
 const HUD_MINIMAP_RIGHT_PX: f32 = 14.0;
 const HUD_MINIMAP_BOTTOM_PX: f32 = 14.0;
 const COMPACT_MINIMAP_EDGE_PX: f32 = 10.0;
-const MINIMAP_BORDER_PX: f32 = 1.5;
-const MINIMAP_RADIUS_PX: f32 = 6.0;
+const MINIMAP_BORDER_PX: f32 = 0.8;
+const MINIMAP_RADIUS_PX: f32 = 8.0;
 const MINIMAP_HIDE_TINY_SPAN_PX: f32 = 240.0;
 const MINIMAP_HIDE_LANDSCAPE_KB_HEIGHT_PX: f32 = 560.0;
 const MINIMAP_Z_INDEX: i32 = 95;
@@ -33,19 +36,20 @@ const MIN_HUD_UI_SCALE: f32 = 0.20;
 const MAX_HUD_UI_SCALE: f32 = 5.0;
 const MIN_SCALE_FLOOR: f32 = 0.01;
 const SCALE_SYNC_EPS: f32 = 1e-4;
-const MINIMAP_PADDING_PX: f32 = 180.0;
+const MINIMAP_PADDING_PX: f32 = 110.0;
 const HEADLESS_FALLBACK_PAD_PX: f32 = 500.0;
 const EMPTY_GRAPH_SPAN_PX: f32 = 1000.0;
-const MINIMAP_MARGIN_PX: f32 = 6.0;
+const MINIMAP_MARGIN_PX: f32 = 4.0;
 const FALLBACK_NODE_WIDTH_PX: f32 = 240.0;
 const FALLBACK_NODE_HEIGHT_PX: f32 = 160.0;
 const MIN_VALID_NODE_SIZE_PX: f32 = 20.0;
-const CONTENT_PAD_X_RATIO: f32 = 0.15;
-const CONTENT_PAD_Y_RATIO: f32 = 0.20;
+const CONTENT_PAD_X_RATIO: f32 = 0.08;
+const CONTENT_PAD_Y_RATIO: f32 = 0.10;
 const MIN_INNER_SIZE_PX: f32 = 10.0;
 const VP_RECT_EDGE_INSET_PX: f32 = 2.0;
 const VP_RECT_MIN_SPAN_PX: f32 = 12.0;
-const VP_RECT_RADIUS_PX: f32 = 3.0;
+const VP_RECT_RADIUS_PX: f32 = 4.0;
+const CONTENT_CONTAIN_TOLERANCE_PX: f32 = 2.0;
 pub(super) const DIRTY_EPS: f32 = 0.05;
 
 // Semi-translucent architectural drafting radar palette (zero brown, crisp graphite/silver selection).
@@ -71,6 +75,7 @@ pub struct MinimapViewportRect;
 pub struct MinimapScratch {
     node_rects: Vec<MinimapNodeEntry>,
     existing_dots: HashMap<Entity, Entity>,
+    wire_scratch: MinimapWireScratch,
     initialized: bool,
     last_kb_visible: bool,
     last_dark: bool,
@@ -81,6 +86,7 @@ pub struct MinimapScratch {
     last_world_offset: Vec2,
     last_node_count: usize,
     last_dot_count: usize,
+    last_wire_count: usize,
 }
 
 /// Spawns the architectural drafting radar minimap UI in the bottom-right corner on `OverlayCamera`.
@@ -200,6 +206,7 @@ type ViewportRectQuery<'w, 's> = Query<
         Without<Minimap>,
         Without<MinimapDot>,
         Without<MinimapDotIcon>,
+        Without<MinimapWireSegment>,
         Without<NodeViewport>,
         Without<GraphEditorWorld>,
     ),
@@ -212,12 +219,14 @@ type NodeViewportQuery<'w, 's> = Query<
         &'static Node,
         Option<&'static ComputedNode>,
         Option<&'static crate::core::module::ModuleTypeComponent>,
+        Option<&'static crate::audio::graph::NodeId>,
     ),
     (
         With<NodeViewport>,
         Without<Minimap>,
         Without<MinimapDot>,
         Without<MinimapDotIcon>,
+        Without<MinimapWireSegment>,
         Without<MinimapViewportRect>,
         Without<GraphEditorWorld>,
     ),
@@ -231,6 +240,7 @@ type DirtyViewportQuery<'w, 's> = Query<
         Without<Minimap>,
         Without<MinimapDot>,
         Without<MinimapDotIcon>,
+        Without<MinimapWireSegment>,
         Without<MinimapViewportRect>,
         Without<GraphEditorWorld>,
         Or<(
@@ -258,6 +268,7 @@ type MinimapQueries<'w, 's> = (
     MinimapEntityQuery<'w, 's>,
     DotQuery<'w, 's>,
     DotIconQuery<'w, 's>,
+    WireSegmentQuery<'w, 's>,
     ViewportRectQuery<'w, 's>,
     NodeViewportQuery<'w, 's>,
 );
@@ -271,6 +282,7 @@ type MinimapFileBrowserQuery<'w, 's> = Query<
         Without<Minimap>,
         Without<MinimapDot>,
         Without<MinimapDotIcon>,
+        Without<MinimapWireSegment>,
         Without<MinimapViewportRect>,
         Without<GraphEditorWorld>,
     ),
@@ -293,6 +305,7 @@ pub struct UpdateMinimapParams<'w, 's> {
     pub interaction_state: Option<Res<'w, InteractionState>>,
     pub theme_mode: Option<Res<'w, crate::ui::theme::WorkspaceThemeMode>>,
     pub registry: Option<Res<'w, crate::core::module::ModuleRegistry>>,
+    pub audio_graph: Option<Res<'w, crate::audio::graph::AudioGraph>>,
     pub selected_query: Query<'w, 's, Entity, With<Selected>>,
     pub scratch: Local<'s, MinimapScratch>,
 }
@@ -344,6 +357,7 @@ type MinimapHudScaleQueries<'w, 's> = (
             Or<(
                 With<MinimapDot>,
                 With<MinimapDotIcon>,
+                With<MinimapWireSegment>,
                 With<MinimapViewportRect>,
             )>,
             Without<Minimap>,
@@ -464,7 +478,14 @@ pub fn update_minimap(params: UpdateMinimapParams) {
     let UpdateMinimapParams {
         mut commands,
         queries:
-            (mut minimap_query, mut dot_query, mut dot_icon_query, mut viewport_rect_query, node_query),
+            (
+                mut minimap_query,
+                mut dot_query,
+                mut dot_icon_query,
+                mut wire_query,
+                mut viewport_rect_query,
+                node_query,
+            ),
         dirty_nodes,
         mut removed_selected,
         world_query,
@@ -476,6 +497,7 @@ pub fn update_minimap(params: UpdateMinimapParams) {
         interaction_state,
         theme_mode,
         registry,
+        audio_graph,
         selected_query,
         mut scratch,
     } = params;
@@ -534,14 +556,18 @@ pub fn update_minimap(params: UpdateMinimapParams) {
     });
     let node_count = node_query.iter().count();
     let dot_count = dot_query.iter().count();
+    let wire_count = audio_graph.as_deref().map_or(0, |g| g.wires.len());
+    let wires_changed = audio_graph.as_ref().is_some_and(Res::is_changed);
 
     let clean_idle = scratch.initialized
         && !had_deselect
+        && !wires_changed
         && dirty_nodes.is_empty()
         && kb_visible == scratch.last_kb_visible
         && is_dark == scratch.last_dark
         && node_count == scratch.last_node_count
         && dot_count == scratch.last_dot_count
+        && wire_count == scratch.last_wire_count
         && (scale - scratch.last_scale).abs() <= SCALE_SYNC_EPS
         && (world_zoom - scratch.last_world_zoom).abs() <= SCALE_SYNC_EPS
         && (target_bottom_logical - scratch.last_bottom_px).abs() <= DIRTY_EPS
@@ -598,6 +624,21 @@ pub fn update_minimap(params: UpdateMinimapParams) {
     let transform = MinimapTransform::new(total_bounds, minimap_size, margin);
 
     let hud_inv = if is_hud_managed { inv } else { 1.0 };
+    let wires_slice: &[crate::audio::graph::Wire] =
+        audio_graph.as_deref().map_or(&[], |g| g.wires.as_slice());
+    sync_minimap_wires(
+        &mut commands,
+        minimap_entity,
+        &mut wire_query,
+        &scratch_ref.node_rects,
+        wires_slice,
+        &mut scratch_ref.wire_scratch,
+        WireSyncStyle {
+            transform: &transform,
+            hud_inv,
+            is_dark,
+        },
+    );
     sync_minimap_dots(
         &mut commands,
         minimap_entity,
@@ -616,6 +657,7 @@ pub fn update_minimap(params: UpdateMinimapParams) {
     sync_viewport_rect(
         &mut viewport_rect_query,
         viewport_rect,
+        content_bounds,
         &transform,
         minimap_size,
         hud_inv,
@@ -632,6 +674,7 @@ pub fn update_minimap(params: UpdateMinimapParams) {
     scratch_ref.last_world_offset = world_offset;
     scratch_ref.last_node_count = node_count;
     scratch_ref.last_dot_count = node_count;
+    scratch_ref.last_wire_count = wire_count;
 }
 
 const fn val_px(val: Val, default: f32) -> f32 {
@@ -649,7 +692,7 @@ fn fill_content_bounds(
     let mut max = Vec2::splat(f32::MIN);
     node_rects.clear();
 
-    for (entity, node, computed, module_type_opt) in nodes {
+    for (entity, node, computed, module_type_opt, node_id_opt) in nodes {
         let pos = Vec2::new(val_px(node.left, 0.0), val_px(node.top, 0.0));
         let size = if let Some(c) = computed {
             let inv_scale = if c.inverse_scale_factor > 0.0 {
@@ -682,10 +725,14 @@ fn fill_content_bounds(
         let icon_svg_path = registry
             .and_then(|reg| module_type_opt.and_then(|mt| reg.get(&mt.0)))
             .map(|module| module.icon_svg_path());
+        let accent_color =
+            module_type_opt.map(|mt| crate::ui::widgets::node::module_header_accent(&mt.0));
         node_rects.push(MinimapNodeEntry {
             entity,
+            node_id: node_id_opt.map(|id| id.0),
             rect,
             icon_svg_path,
+            accent_color,
         });
     }
 
@@ -766,6 +813,7 @@ fn calculate_minimap_bounds(
 fn sync_viewport_rect(
     viewport_rect_query: &mut ViewportRectQuery,
     viewport_rect: Option<Rect>,
+    content_bounds: Rect,
     transform: &MinimapTransform,
     minimap_size: Vec2,
     border_inv_scale: f32,
@@ -795,8 +843,27 @@ fn sync_viewport_rect(
         .clamp(top + min_span, (minimap_size.y - inset).max(top + min_span));
     let width = right - left;
     let height = bottom - top;
-    let target_border = UiRect::all(Val::Px(border_inv_scale));
-    let target_vp_border_col = BorderColor::from(palette.minimap_vp_border);
+    // Suppress the redundant nested inner rectangle border whenever the entire patch already fits
+    // inside the viewport (aspect-ratio independent), avoiding a double-box frame at fit zoom.
+    let covers_entire_patch = vp.min.x <= content_bounds.min.x + CONTENT_CONTAIN_TOLERANCE_PX
+        && vp.min.y <= content_bounds.min.y + CONTENT_CONTAIN_TOLERANCE_PX
+        && vp.max.x >= content_bounds.max.x - CONTENT_CONTAIN_TOLERANCE_PX
+        && vp.max.y >= content_bounds.max.y - CONTENT_CONTAIN_TOLERANCE_PX;
+    let target_border = if covers_entire_patch {
+        UiRect::ZERO
+    } else {
+        UiRect::all(Val::Px(border_inv_scale))
+    };
+    let target_vp_border_col = if covers_entire_patch {
+        BorderColor::from(Color::NONE)
+    } else {
+        BorderColor::from(palette.minimap_vp_border)
+    };
+    let target_vp_bg = if covers_entire_patch {
+        Color::NONE
+    } else {
+        palette.minimap_vp_bg
+    };
 
     for (mut node, mut bg, mut border_col) in viewport_rect_query {
         let changed = !matches!(node.left, Val::Px(v) if (v - left).abs() <= DIRTY_EPS)
@@ -811,8 +878,8 @@ fn sync_viewport_rect(
             node.height = Val::Px(height);
             node.border = target_border;
         }
-        if bg.0 != palette.minimap_vp_bg {
-            bg.0 = palette.minimap_vp_bg;
+        if bg.0 != target_vp_bg {
+            bg.0 = target_vp_bg;
         }
         if *border_col != target_vp_border_col {
             *border_col = target_vp_border_col;

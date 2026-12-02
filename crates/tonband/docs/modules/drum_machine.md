@@ -16,6 +16,7 @@ A sample-based drum machine module.
   - `out`: Audio output.
 
 ## Inputs
+
 - **`midi`**: MIDI Input
 - **`gain`**: Drum kit master output gain
 - **`pad_gain0`**: Pad Gain CV 0.
@@ -100,6 +101,7 @@ A sample-based drum machine module.
 - **`pad_tone15`**: Pad Tone CV 15.
 
 ## Outputs
+
 - **`out`**: Drum mix output.
 - **`pad0`**: Individual pad outputs. 0
 - **`pad1`**: Individual pad outputs. 1

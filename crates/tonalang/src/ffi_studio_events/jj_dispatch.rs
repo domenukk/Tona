@@ -383,7 +383,8 @@ pub fn apply_live_source_without_jj_undo(
             .iter()
             .any(|d| d.severity == crate::types::constants::SEVERITY_ERROR);
 
-    let next_ws_files = crate::lens::workspace_files_from_source(&new_source);
+    let mut next_ws_files = crate::lens::workspace_files_from_source(&new_source);
+    crate::lens::preserve_workspace_patch_files(&state.workspace_files, &mut next_ws_files);
     let changed_files = crate::lens::diff_workspace_files(&state.workspace_files, &next_ws_files);
     if !changed_files.is_empty() {
         state.workspace_rev = state.workspace_rev.saturating_add(1);

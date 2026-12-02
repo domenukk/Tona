@@ -33,9 +33,9 @@ const BAR_LINE_TOLERANCE: f64 = 1e-3;
 /// Minimum allowed beats per bar (`1/16` time signature).
 const MIN_BEATS_PER_BAR: f64 = 0.25;
 /// Named argument key attaching a parser-validated lyric line to a `.play(...)` call.
-pub(crate) const LYRIC_ARG_KEY: &str = "lyric";
+pub const LYRIC_ARG_KEY: &str = "lyric";
 /// Named argument key attaching a lyric line whose `Voice`/count validation was deferred to import resolution.
-pub(crate) const DEFERRED_LYRIC_ARG_KEY: &str = "__lyric_line";
+pub const DEFERRED_LYRIC_ARG_KEY: &str = "__lyric_line";
 
 impl Parser {
     /// Returns true if the next tokens begin a `harmony [...]` statement (SPEC §7).

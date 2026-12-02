@@ -35,6 +35,7 @@ fn find_examples_dir() -> PathBuf {
 
 #[test]
 fn test_all_example_compositions_acoustic_e2e() {
+    tonalang_test_support::ensure_flm_voice_cache_for_tests();
     let examples_dir = find_examples_dir();
     let entries = fs::read_dir(&examples_dir).expect("Read examples dir");
 

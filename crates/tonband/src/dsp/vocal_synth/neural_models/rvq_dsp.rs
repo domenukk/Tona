@@ -4,7 +4,7 @@
 use alloc::{string::String, vec, vec::Vec};
 use core::f32::consts::TAU;
 
-#[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
+#[cfg(feature = "flm")]
 use super::rvq_sung::resolve_active_in_process_rvq_vocoder;
 use super::{
     super::{
@@ -25,10 +25,7 @@ use super::{
         NsfNoteContext, NsfSingerState, build_nsf_syllable_plan, compute_neural_brightness_drive,
         extract_eight_band_bark_gains, render_nsf_syllable,
     },
-    rvq_sung::{
-        ENV_FLM_SERVE_URL, parse_http_endpoint, read_trimmed_env,
-        synthesize_conditioned_via_flm_serve,
-    },
+    rvq_sung::{ENV_FLM_SERVE_URL, read_trimmed_env, synthesize_conditioned_via_transport_or_url},
 };
 use crate::fast_math::ext::MissingFloatExt;
 
@@ -147,31 +144,33 @@ fn decode_conditioned_syllable_rvq(
     let ref_16k = render_formant_conditioning_16k(cond, next_text, is_jp, tract_scale);
     let max_tokens = ref_16k.len().div_ceil(RVQ_FRAME_SAMPLES_16K).max(1);
 
-    #[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
+    #[cfg(feature = "flm")]
     let in_proc_vocoder = resolve_active_in_process_rvq_vocoder();
 
-    #[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
+    #[cfg(feature = "flm")]
     let rvq_frames = if let Some(ref voc) = in_proc_vocoder {
         voc.encode_pcm_to_rvq_tokens(&ref_16k, max_tokens)
     } else {
         encode_fallback_rvq_frames_from_16k(&ref_16k, max_tokens)
     };
-    #[cfg(not(all(feature = "flm", not(target_arch = "wasm32"))))]
+    #[cfg(not(feature = "flm"))]
     let rvq_frames = encode_fallback_rvq_frames_from_16k(&ref_16k, max_tokens);
 
     if rvq_frames.is_empty() {
         return None;
     }
 
-    if let Some(raw_url) = read_trimmed_env(ENV_FLM_SERVE_URL)
-        && let Some(endpoint) = parse_http_endpoint(&raw_url)
-        && let Some(http_audio) =
-            synthesize_conditioned_via_flm_serve(&endpoint, cond, voice, &rvq_frames)
-    {
+    let raw_serve_url = read_trimmed_env(ENV_FLM_SERVE_URL);
+    if let Some(http_audio) = synthesize_conditioned_via_transport_or_url(
+        raw_serve_url.as_deref(),
+        cond,
+        voice,
+        &rvq_frames,
+    ) {
         return Some(http_audio);
     }
 
-    #[cfg(all(feature = "flm", not(target_arch = "wasm32")))]
+    #[cfg(feature = "flm")]
     if let Some(vocoder) = in_proc_vocoder {
         let pcm = vocoder.synthesize_rvq_tokens(&rvq_frames);
         if !pcm.is_empty() {

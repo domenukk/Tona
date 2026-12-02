@@ -179,6 +179,48 @@ void main() {
     });
 
     test(
+      'resolveModelsEndpointUrl avoids duplicating /v1 for flm serve endpoints',
+      () async {
+        expect(
+          StudioPreferences.resolveModelsEndpointUrl('http://127.0.0.1:8080'),
+          equals('http://127.0.0.1:8080/v1/models'),
+        );
+        expect(
+          StudioPreferences.resolveModelsEndpointUrl(
+            'http://127.0.0.1:8080/v1/',
+          ),
+          equals('http://127.0.0.1:8080/v1/models'),
+        );
+        expect(
+          StudioPreferences.resolveModelsEndpointUrl(
+            'http://127.0.0.1:8080/v1/chat/completions',
+          ),
+          equals('http://127.0.0.1:8080/v1/models'),
+        );
+        expect(
+          StudioPreferences.resolveModelsEndpointUrl(
+            'http://127.0.0.1:8080/v1/models',
+          ),
+          equals('http://127.0.0.1:8080/v1/models'),
+        );
+        String? queriedUrl;
+        final models = await StudioPreferences.fetchModelsFromEndpoint(
+          'http://127.0.0.1:8080/v1',
+          httpGetOverride: (String url) async {
+            queriedUrl = url;
+            return jsonEncode(<String, dynamic>{
+              'data': <Map<String, dynamic>>[
+                <String, dynamic>{'id': 'local-flm-model'},
+              ],
+            });
+          },
+        );
+        expect(queriedUrl, equals('http://127.0.0.1:8080/v1/models'));
+        expect(models, equals(<String>['local-flm-model']));
+      },
+    );
+
+    test(
       'fetchModelsFromEndpoint fails loudly with HttpException on server error',
       () async {
         expect(

@@ -1,4 +1,4 @@
-//! Audio subsystem for the Tona DAW.
+//! Audio subsystem for Tondaw.
 //!
 //! Manages the audio backend, graph construction, real-time
 //! rendering, and audio I/O for the application.
@@ -8,6 +8,9 @@ pub mod backend;
 
 /// Default audio graph implementation.
 pub mod default_graph;
+/// Same-origin embedded plugin iframe bridge (`?embed=1&plugin=<id>`).
+#[cfg(feature = "std")]
+pub mod embed_bridge;
 /// Audio feedback mechanisms (monitoring).
 pub mod feedback;
 /// Core audio graph data structures (Node, Wire, Graph).

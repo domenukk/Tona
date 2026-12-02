@@ -100,7 +100,8 @@ pub(crate) fn handle_load_workspace_files(
         &guard.source,
         &guard.lens,
     );
-    let next_ws_files = crate::lens::workspace_files_from_source(&guard.source);
+    let mut next_ws_files = crate::lens::workspace_files_from_source(&guard.source);
+    crate::lens::preserve_workspace_patch_files(&guard.workspace_files, &mut next_ws_files);
     let changed_files = crate::lens::diff_workspace_files(&guard.workspace_files, &next_ws_files);
     if !changed_files.is_empty() {
         guard.workspace_rev = guard.workspace_rev.saturating_add(1);
@@ -193,7 +194,8 @@ pub(crate) fn handle_apply_workspace_surgical_edit(
                     &guard.lens,
                 );
             }
-            let next_ws_files = crate::lens::workspace_files_from_source(&guard.source);
+            let mut next_ws_files = crate::lens::workspace_files_from_source(&guard.source);
+            crate::lens::preserve_workspace_patch_files(&guard.workspace_files, &mut next_ws_files);
             let mut changed_files =
                 crate::lens::diff_workspace_files(&guard.workspace_files, &next_ws_files);
             if changed_files.is_empty() && !relative_path.trim().is_empty() {

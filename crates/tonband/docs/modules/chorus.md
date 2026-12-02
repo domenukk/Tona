@@ -9,6 +9,7 @@ The Chorus node applies multi-mode modulated delay (`Classic`, `Ensemble`, `Dime
 - **`2` / `#dimension` (`ChorusMode::Dimension`, aliases `#spatial`, `#cross`, `#wide`)**: Cross-coupled dual-BBD triangle-LFO spatial chorus (`0.28 * rate` Hz) with opposite-channel high-passed phase relief for wide, motionless, mono-solid stereo depth.
 
 ## Inputs
+
 - **`input`**: Audio input
 - **`rate`**: LFO Rate
 - **`depth`**: LFO Depth
@@ -17,6 +18,7 @@ The Chorus node applies multi-mode modulated delay (`Classic`, `Ensemble`, `Dime
 - **`warmth`**: BBD wet low-pass warmth (20 kHz down to 7.5 kHz)
 
 ## Outputs
+
 - **`out`**: Chorus audio output
 
 ## Parameters

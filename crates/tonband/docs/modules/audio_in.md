@@ -17,8 +17,9 @@ The Audio In module provides access to the live hardware audio input of the syst
 - **`out`**: Audio buffer containing the live hardware input signal.
 
 ## Inputs
+
 - None
 
 ## Outputs
-- **`out`**: Live Hardware Input
 
+- **`out`**: Live Hardware Input

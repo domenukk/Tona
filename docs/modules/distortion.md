@@ -7,6 +7,7 @@ A multi-mode distortion effect (Tanh, Overdrive, Wavefolder, and Bitcrusher) wit
 Select **Mode** (`0=Tanh`, `1=Overdrive`, `2=Wavefolder`, `3=Bitcrusher`), adjust **Drive** to increase saturation, and enable **Oversample** (`1`) to suppress high-frequency aliasing.
 
 ## Inputs
+
 - **`in`**: Mono/Stereo Input
 - **`mode`**: Mode: 0=Tanh, 1=Overdrive, 2=Wavefolder, 3=Bitcrusher
 - **`drive`**: Drive amount (Tanh: 0-1, Overdrive: 1-20, Wavefolder: 1-8)
@@ -19,5 +20,5 @@ Select **Mode** (`0=Tanh`, `1=Overdrive`, `2=Wavefolder`, `3=Bitcrusher`), adjus
 - **`downsample`**: Downsample factor (Bitcrusher mode)
 
 ## Outputs
-- **`out`**: Mono/Stereo Output
 
+- **`out`**: Mono/Stereo Output

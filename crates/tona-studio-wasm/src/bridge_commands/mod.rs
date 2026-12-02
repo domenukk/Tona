@@ -209,6 +209,8 @@ pub struct BridgeCommandRequest {
     #[serde(default)]
     pub slot_index: Option<usize>,
     #[serde(default)]
+    pub patch_json: Option<String>,
+    #[serde(default)]
     pub from_index: Option<usize>,
     #[serde(default)]
     pub to_index: Option<usize>,
@@ -764,6 +766,12 @@ impl WasmStudioWorker {
             "preview_sample" => self.handle_preview_sample_worklet(req.event.as_ref(), req),
             "preview_instrument" => self.handle_preview_instrument_worklet(req.event.as_ref(), req),
             "spawn_instrument" => self.execute_spawn_instrument_command(req),
+            tona_studio_protocol::tonarack_patch::CMD_GET_TONARACK_PATCH => {
+                self.execute_get_tonarack_patch(req)
+            }
+            tona_studio_protocol::tonarack_patch::CMD_SAVE_TONARACK_PATCH => {
+                self.execute_save_tonarack_patch(req)
+            }
             "render_video_stage_frame" => self.execute_render_video_stage_frame(req),
             "export_video" => self.execute_export_video(req),
             "" => (
@@ -817,6 +825,84 @@ impl WasmStudioWorker {
             var_name,
             &effective_mod,
         ))
+    }
+
+    fn execute_get_tonarack_patch(&self, req: &BridgeCommandRequest) -> (serde_json::Value, bool) {
+        #[derive(Serialize)]
+        struct TonaRackPatchLoadedDto<'a> {
+            status: &'static str,
+            track_name: &'a str,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            patch_path: Option<String>,
+            #[serde(skip_serializing_if = "Option::is_none")]
+            patch_json: Option<String>,
+        }
+
+        let track_name = req
+            .track_name
+            .as_deref()
+            .or(req.instrument_id.as_deref())
+            .unwrap_or("")
+            .trim();
+        if track_name.is_empty() {
+            return (
+                crate::wasm_dtos::error_response_val("get_tonarack_patch requires track_name"),
+                false,
+            );
+        }
+        let state = self.core.state();
+        let raw_ref = tonalang::lens::extract_tonarack_patch_ref(&state.code_text, track_name);
+        let patch_path = raw_ref
+            .as_deref()
+            .filter(|r| {
+                !tona_studio_protocol::tonarack_patch::is_inline_json_patch(r)
+                    && tona_studio_protocol::tonarack_patch::is_safe_workspace_patch_path(r)
+            })
+            .map(String::from);
+        let patch_json = raw_ref.as_deref().and_then(|r| {
+            tonalang::lens::resolve_tonarack_patch_json_in_memory(r, &state.workspace_files)
+        });
+        (
+            crate::wasm_dtos::to_json_val(&TonaRackPatchLoadedDto {
+                status: "tonarack_patch_loaded",
+                track_name,
+                patch_path,
+                patch_json,
+            }),
+            false,
+        )
+    }
+
+    fn execute_save_tonarack_patch(
+        &mut self,
+        req: &BridgeCommandRequest,
+    ) -> (serde_json::Value, bool) {
+        let track_name = req
+            .track_name
+            .as_deref()
+            .or(req.instrument_id.as_deref())
+            .unwrap_or("")
+            .trim();
+        let Some(patch_json) = req.patch_json.as_deref() else {
+            return (
+                crate::wasm_dtos::error_response_val("save_tonarack_patch requires patch_json"),
+                false,
+            );
+        };
+        let source_snapshot = self.core.state().code_text.clone();
+        match tonalang::lens::save_tonarack_patch_sidecar(&source_snapshot, track_name, patch_json)
+        {
+            Ok(saved) => {
+                self.core
+                    .state_mut()
+                    .workspace_files
+                    .insert(saved.patch_path, saved.pretty_json);
+                crate::precompiled_worklet::invalidate_worklet_compile_cache();
+                self.bump_workspace_cache_epoch();
+                self.apply_mutated_code_verbatim(saved.updated_source)
+            }
+            Err(err) => (crate::wasm_dtos::error_response_val(&err), false),
+        }
     }
 
     fn run_with_comp_and_cas_sync(

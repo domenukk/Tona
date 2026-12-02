@@ -1,6 +1,6 @@
 # `vut-derive`
 
-Procedural derive macro crate for the [`vut`](https://github.com/domenukk/vibevy/blob/main/crates/vut/README.md) Bevy ECS UI widget toolkit.
+Procedural derive macro crate for the [`vut`](https://github.com/domenukk/tona/blob/main/crates/vut/README.md) Bevy ECS UI widget toolkit.
 
 ## When to Use It
 

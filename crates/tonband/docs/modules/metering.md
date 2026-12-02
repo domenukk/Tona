@@ -61,11 +61,12 @@ Stereo Correlation Meter (-1.0 to 1.0) for phase coherency monitoring.
 - **`out`**: Audio Output (Mandatory, Passthrough)
 
 ## Inputs
+
 - **`in`**: Audio Input
 
 ## Outputs
+
 - **`out`**: Audio Output
 - **`momentary_lufs`**: Momentary (400 ms) loudness in LUFS, held between 100 ms hops
 - **`short_term_lufs`**: Short-term (3 s) loudness in LUFS, held between 100 ms hops
 - **`integrated_lufs`**: Gated integrated programme loudness in LUFS, held between 100 ms hops
-

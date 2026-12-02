@@ -1,6 +1,6 @@
 # `tona-studio-protocol`
 
-Shared `no_std` + `alloc` wire protocol types (`Postcard` binary and optional `serde_json` JSON) for [`Tona`](https://github.com/domenukk/vibevy/blob/main/tona/README.md), [`tona-studio-core`](https://github.com/domenukk/vibevy/blob/main/crates/tona-studio-core/README.md), [`tona-studio-native`](https://github.com/domenukk/vibevy/blob/main/crates/tona-studio-native/README.md), [`tona-studio-wasm`](https://github.com/domenukk/vibevy/blob/main/crates/tona-studio-wasm/README.md), and `tona-server`.
+Shared `no_std` + `alloc` wire protocol types (`Postcard` binary and optional `serde_json` JSON) for [`Tona`](https://github.com/domenukk/tona/blob/main/tona/README.md), [`tona-studio-core`](https://github.com/domenukk/tona/blob/main/crates/tona-studio-core/README.md), [`tona-studio-native`](https://github.com/domenukk/tona/blob/main/crates/tona-studio-native/README.md), [`tona-studio-wasm`](https://github.com/domenukk/tona/blob/main/crates/tona-studio-wasm/README.md), and `tona-server`.
 
 ## When to Use It
 

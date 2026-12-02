@@ -692,6 +692,15 @@ pub enum StudioBridgeRequest {
     GetDefinitionSpan(Box<crate::ffi_studio_state::HoverOrDefinitionInput>),
     /// Rebases client unacknowledged local edits against an incoming remote edit (`M39.10`).
     RebaseClientPendingEdits(Box<crate::ffi_studio_state::RebaseClientPendingEditsInput>),
+    /// Returns the resolved `TonaRack` patch JSON and sidecar path for `track_name`.
+    #[serde(rename = "get_tonarack_patch")]
+    GetTonaRackPatch { track_name: String },
+    /// Validates and saves `patch_json` to `patches/<track>.tonarack.json` and updates `.tona`.
+    #[serde(rename = "save_tonarack_patch")]
+    SaveTonaRackPatch {
+        track_name: String,
+        patch_json: String,
+    },
 }
 
 impl Serialize for StudioBridgeRequest {
@@ -767,6 +776,7 @@ impl StudioBridgeRequest {
                 | Self::GetModuleCatalog
                 | Self::GetHoverInfo(_)
                 | Self::GetDefinitionSpan(_)
+                | Self::GetTonaRackPatch { .. }
         )
     }
 

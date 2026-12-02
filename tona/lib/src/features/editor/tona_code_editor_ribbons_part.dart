@@ -580,32 +580,52 @@ class InCodeValueTouchRibbon extends StatelessWidget {
                                         }
                                       }
                                     }
-                                    return ListView.separated(
-                                      key: ValueKey<String>(
-                                        'ribbon_${controller.activeTrackFile}_${selectedOwner ?? "none"}',
+                                    return ShaderMask(
+                                      shaderCallback:
+                                          (Rect bounds) => const LinearGradient(
+                                            begin: Alignment.centerLeft,
+                                            end: Alignment.centerRight,
+                                            colors: <Color>[
+                                              Colors.white,
+                                              Colors.white,
+                                              Colors.transparent,
+                                            ],
+                                            stops: <double>[0.0, 0.94, 1.0],
+                                          ).createShader(bounds),
+                                      blendMode: BlendMode.dstIn,
+                                      child: ListView.separated(
+                                        key: ValueKey<String>(
+                                          'ribbon_${controller.activeTrackFile}_${selectedOwner ?? "none"}',
+                                        ),
+                                        scrollDirection: Axis.horizontal,
+                                        padding: const EdgeInsets.only(
+                                          right: 14.0,
+                                        ),
+                                        scrollCacheExtent:
+                                            const ScrollCacheExtent.pixels(
+                                              800.0,
+                                            ),
+                                        itemCount: visibleIndexed.length,
+                                        separatorBuilder:
+                                            (_, _) =>
+                                                const SizedBox(width: 4.5),
+                                        itemBuilder: (
+                                          BuildContext context,
+                                          int i,
+                                        ) {
+                                          final entry = visibleIndexed[i];
+                                          return _InCodeValueCard(
+                                            index: entry.$1 >= 0 ? entry.$1 : i,
+                                            valueLens: entry.$2,
+                                            controller: controller,
+                                            compact: isCompact,
+                                            overrideWidth:
+                                                i < overrideWidths.length
+                                                    ? overrideWidths[i]
+                                                    : null,
+                                          );
+                                        },
                                       ),
-                                      scrollDirection: Axis.horizontal,
-                                      scrollCacheExtent:
-                                          const ScrollCacheExtent.pixels(800.0),
-                                      itemCount: visibleIndexed.length,
-                                      separatorBuilder:
-                                          (_, _) => const SizedBox(width: 4.5),
-                                      itemBuilder: (
-                                        BuildContext context,
-                                        int i,
-                                      ) {
-                                        final entry = visibleIndexed[i];
-                                        return _InCodeValueCard(
-                                          index: entry.$1 >= 0 ? entry.$1 : i,
-                                          valueLens: entry.$2,
-                                          controller: controller,
-                                          compact: isCompact,
-                                          overrideWidth:
-                                              i < overrideWidths.length
-                                                  ? overrideWidths[i]
-                                                  : null,
-                                        );
-                                      },
                                     );
                                   },
                                 ),

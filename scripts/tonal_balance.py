@@ -15,7 +15,6 @@ from dataclasses import dataclass, field
 
 import numpy as np
 from audio_signal import DeliveryTarget, loudest_window_bounds
-from scipy import signal
 
 OCTAVE_CENTERS_HZ: tuple[int, ...] = (63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
 REFERENCE_CENTER_HZ = 1000
@@ -86,6 +85,8 @@ def octave_band_levels_db(mono: np.ndarray, rate: int) -> dict[int, float]:
     """Absolute octave-band power (dB) per center frequency below Nyquist."""
     if rate <= 0 or len(mono) < MIN_WELCH_SAMPLES:
         return {}
+    from scipy import signal
+
     segment = min(WELCH_SEGMENT_SAMPLES, len(mono))
     freqs, psd = signal.welch(mono, rate, nperseg=segment)
     nyquist = rate / 2.0

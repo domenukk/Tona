@@ -14,9 +14,11 @@ This module provides program-level-calibrated analog magnetic saturation (`~ -18
 - **Phase-Matched Dry/Wet Mix & Crackle**: Phase-aligned 2x oversampled wet/dry blend plus optional analog crackle/hiss layer.
 
 ## Inputs
+
 - **`in`**: Audio input.
 
 ## Outputs
+
 - **`out`**: Stereo Out with tape effect.
 
 ## Parameters

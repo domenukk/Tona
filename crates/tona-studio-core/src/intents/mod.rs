@@ -645,6 +645,7 @@ fn reconcile_workspace_files_after_intent(
     single_lane_name: Option<&str>,
 ) {
     let mut next_files = tonalang::lens::workspace_files_from_source(&state.code_text);
+    tonalang::lens::preserve_workspace_patch_files(prev_files, &mut next_files);
     if let Some(raw_lane) = single_lane_name
         && !raw_lane.eq_ignore_ascii_case("master")
     {

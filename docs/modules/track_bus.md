@@ -12,9 +12,11 @@ The Track Bus module provides signal processing for Tona.
 - Modular integration.
 
 ## Inputs
+
 - None
 
 ## Outputs
+
 - **`out`**: Internal Track Bus Input (Resampled)
 
 ## Parameters

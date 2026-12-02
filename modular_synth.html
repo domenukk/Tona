@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 
 <head>
     <meta charset="UTF-8">
@@ -162,7 +162,12 @@
 
     <script type="module">
         try {
-            if (window.localStorage && window.localStorage.getItem('tonarack_theme') === 'dark') {
+            const qTheme = new URLSearchParams(window.location.search).get('theme');
+            const storedTheme = window.localStorage ? window.localStorage.getItem('tonarack_theme') : null;
+            const resolved = (qTheme === 'light' || qTheme === 'dark') ? qTheme : (storedTheme === 'light' || storedTheme === 'dark') ? storedTheme : 'dark';
+            if (resolved === 'light') {
+                document.documentElement.removeAttribute('data-theme');
+            } else {
                 document.documentElement.setAttribute('data-theme', 'dark');
             }
         } catch (err) {

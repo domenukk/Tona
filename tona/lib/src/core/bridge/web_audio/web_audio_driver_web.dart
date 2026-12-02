@@ -22,6 +22,7 @@ extension TonbandBridgeJSExtension on TonbandBridgeJS {
   external void resumeContext();
   external JSBoolean isContextSuspended();
   external void loadScript(JSString source);
+  external void loadCompiledGraph(JSString source, JSString compiledGraphJson);
   external void playNote(
     JSString noteName,
     JSNumber durationSec,
@@ -156,6 +157,15 @@ class WebAudioDriverWeb
       _bridge?.loadScript(source.toJS);
     } on Object catch (err) {
       debugPrint('[WebAudioDriverWeb] loadScript error: $err');
+    }
+  }
+
+  @override
+  void reloadScript(String source) {
+    try {
+      _bridge?.loadCompiledGraph(source.toJS, ''.toJS);
+    } on Object catch (err) {
+      debugPrint('[WebAudioDriverWeb] reloadScript error: $err');
     }
   }
 

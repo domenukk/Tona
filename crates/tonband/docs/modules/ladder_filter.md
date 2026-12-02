@@ -18,6 +18,7 @@ Classic 4-pole 24dB/octave resonant transistor ladder low-pass filter emulation.
 - **drive**: Input Drive Amount
 
 ## Inputs
+
 - **`in`**: Audio Input
 - **`sidechain`**: Sidechain Key Input
 - **`cutoff`**: Cutoff Frequency (Hz)
@@ -27,5 +28,5 @@ Classic 4-pole 24dB/octave resonant transistor ladder low-pass filter emulation.
 - **`filter_type`**: Filter Type (0=LP24, 1=HP24, 2=BP24, 3=Notch, 4=LP12, 5=LP18)
 
 ## Outputs
-- **`out`**: Filtered Output
 
+- **`out`**: Filtered Output

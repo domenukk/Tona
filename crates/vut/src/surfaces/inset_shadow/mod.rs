@@ -192,11 +192,18 @@ fn sync_one_inset_entity(
     let tok = surf
         .spec
         .or_else(|| theme.elevation(1).inset)
-        .unwrap_or_else(|| InsetShadowToken {
-            offset: [0.0, 1.5],
-            blur: 4.5,
-            color: vut_core::RgbaColor::new(0.0, 0.0, 0.0, 0.32),
-            highlight: theme.colors.rim_highlight.mul_alpha(0.45),
+        .unwrap_or_else(|| {
+            let shadow_alpha = match theme.scheme {
+                vut_core::ColorScheme::Light if theme.is_borderless() => 0.04,
+                vut_core::ColorScheme::Light => 0.08,
+                vut_core::ColorScheme::Dark => 0.28,
+            };
+            InsetShadowToken {
+                offset: [0.0, 1.0],
+                blur: 3.5,
+                color: vut_core::RgbaColor::new(0.0, 0.0, 0.0, shadow_alpha),
+                highlight: theme.colors.rim_highlight.mul_alpha(0.35),
+            }
         });
     let uniform = InsetShadowUniform {
         fill: rgba_to_lin_vec4(theme.colors.surface_sunken),

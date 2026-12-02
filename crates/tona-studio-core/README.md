@@ -1,10 +1,10 @@
 # `tona-studio-core`
 
-Deterministic `no_std` + `alloc` state machine, AST code-lens synchronizer, operational transformation engine, and per-user undo stack powering [`Tona`](https://github.com/domenukk/vibevy/blob/main/tona/README.md) across both native (`tona-studio-native`) and browser Web Worker (`tona-studio-wasm`) runtimes.
+Deterministic `no_std` + `alloc` state machine, AST code-lens synchronizer, operational transformation engine, and per-user undo stack powering [`Tona`](https://github.com/domenukk/tona/blob/main/tona/README.md) across both native (`tona-studio-native`) and browser Web Worker (`tona-studio-wasm`) runtimes.
 
 ## When to Use It
 
-Add `tona-studio-core` when building a custom DAW frontend, collaborative `.tona` editor, or headless project automation tool that needs bidirectional synchronization between structured UI intents ([`tona-studio-protocol`](https://github.com/domenukk/vibevy/blob/main/crates/tona-studio-protocol/README.md)) and canonical [`tonalang`](https://github.com/domenukk/vibevy/blob/main/crates/tonalang/README.md) source text with automatic rollback on invalid edits.
+Add `tona-studio-core` when building a custom DAW frontend, collaborative `.tona` editor, or headless project automation tool that needs bidirectional synchronization between structured UI intents ([`tona-studio-protocol`](https://github.com/domenukk/tona/blob/main/crates/tona-studio-protocol/README.md)) and canonical [`tonalang`](https://github.com/domenukk/tona/blob/main/crates/tonalang/README.md) source text with automatic rollback on invalid edits.
 
 ## Installation
 
