@@ -6,6 +6,7 @@ Python utilities used for repository hygiene checks, audio QA, documentation syn
 
 - **`sync_ports.py`**: Synchronizes port definitions from Rust DSP module sources (`crates/tonband/src/modules/`) to `docs/modules/*.md`.
 - **`serve_wasm.py`**: Local HTTP server for serving WebAssembly builds with `.wasm` and `.js` MIME types.
+- **`publish_crates.py`**: Publishes all 14 publishable workspace crates to `crates.io` step by step in topological wave order with isolated `target/publish-staging` cleanup between crates, free-disk guards, sparse-index visibility polling, and automatic HTTP `429` retry handling (`just publish`).
 
 ## Hygiene, Audio QA & Verification
 

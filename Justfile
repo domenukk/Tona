@@ -83,6 +83,10 @@ static-site-tonarack base_href="/":
     just wasm-build-release
     python3 -B scripts/build_static_site.py --mode tonarack --base-href {{ base_href }}
 
+# Publish all 14 publishable workspace crates to crates.io step by step in topological wave order, cleaning staging artifacts between crates to avoid running out of disk space (e.g. `just publish`, `just publish --list`, `just publish --dry-run`, `just publish --from-wave 2`)
+publish *args="":
+    python3 -B scripts/publish_crates.py {{ args }}
+
 # Install dependencies (wasm-bindgen-cli pinned to Cargo.lock)
 install-deps:
     cargo install wasm-bindgen-cli --version 0.2.130 --locked
