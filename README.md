@@ -6,7 +6,7 @@
   <img src="./assets/brand/tona_bongo_mascot.svg" alt="Tona Bongo Tuna mascot" height="112" />
 </p>
 
-<h1>Tona</h1>
+<h1>Tona - Music language, synth, audio engine</h1>
 
 <p>
   Modular audio engine, plain-text music &amp; shader language, visual synth rack, and collaborative DAW in Rust.
@@ -97,7 +97,7 @@ cd tona && flutter run -d chrome
 
 ---
 
-## The `.tona` Language &amp; `tona-render`
+## The `.tona` Language
 
 `.tona` files describe instruments, inline FX chains, external `.vst3` / `.clap` plugins, sidechain ducking, macros, mix routing, patterns, lyrics, and GPU shaders in readable plain text. Browse [`crates/tonalang/SPEC.md`](./crates/tonalang/SPEC.md) for the language reference and [`examples/README.md`](./examples/README.md) for 70+ complete tracks.
 
