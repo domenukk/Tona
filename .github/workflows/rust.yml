@@ -115,7 +115,7 @@ jobs:
           npm run build
 
       - name: Check canonical Tona formatting
-        run: ./target/debug/tona-fmt --check crates/tonalang/stdlib crates/tonalang/examples examples
+        run: cargo run -q -j 4 -p tonalang --bin tona-fmt -- --check crates/tonalang/stdlib crates/tonalang/examples examples
 
       - name: Run lint hygiene gate (including self-test)
         run: |

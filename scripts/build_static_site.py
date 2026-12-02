@@ -5,15 +5,16 @@ Supports two deployment modes:
 - `tondaw` (default): Full Tondaw Flutter web workstation at `/` plus TonaRack at `/modular_synth.html`.
 - `tonarack`: Standalone TonaRack WebGL2 modular synthesizer SPA at `/` (no Flutter build required).
 
-Both modes bundle the unified COOP/COEP Service Worker (`sw.js`) so `SharedArrayBuffer`,
-`wasm-bindgen-rayon`, and dedicated real-time `AudioWorklet` rings run natively on headerless
-static hosts such as GitHub Pages, including `/<repo>/` Project Pages subpaths and `404.html` SPA routes.
+Both modes bundle the unified COOP/COEP Service Worker (`sw.js`), stamp `modular_synth.html` with the
+content SHA-256 of `tonarack.{js,_bg.wasm}` for Cache-First zero-byte warm reloads, and prune dead
+debug symbols, sourcemaps, `.d.ts` declarations, and unreferenced renderer/font files.
 """
 
 from __future__ import annotations
 
 import argparse
 from enum import StrEnum
+import hashlib
 import shutil
 import sys
 from pathlib import Path
@@ -28,20 +29,36 @@ TONARACK_BUNDLE_DIR_REL: Final[Path] = Path("out")
 TONARACK_BUNDLE_FILES: Final[tuple[str, ...]] = ("tonarack.js", "tonarack_bg.wasm")
 TONARACK_SNIPPETS_DIR_NAME: Final[str] = "snippets"
 TONARACK_FONTS_REL: Final[Path] = Path("assets") / "fonts"
-TONARACK_FONT_SUFFIXES: Final[frozenset[str]] = frozenset({".ttf", ".otf", ".woff2"})
-DEFAULT_OUTPUT_REL: Final[Path] = Path("target") / "static-site"
+TONARACK_REFERENCED_FONTS: Final[tuple[str, ...]] = (
+    "FiraSans-Bold.ttf",
+    "NotoSansMono-Regular.ttf",
+)
+DEFAULT_OUTPUT_REL: Final[Path] = Path("dist") / "static-site"
 
 INDEX_FILENAME: Final[str] = "index.html"
 SPA_FALLBACK_FILENAME: Final[str] = "404.html"
 NO_JEKYLL_FILENAME: Final[str] = ".nojekyll"
 SERVICE_WORKER_FILENAME: Final[str] = "sw.js"
 FAVICON_SVG_FILENAME: Final[str] = "favicon.svg"
-PRECOMPRESSED_SUFFIX: Final[str] = ".gz"
+FLUTTER_BASE_PLACEHOLDER: Final[str] = "$FLUTTER_BASE_HREF"
 ROOT_BASE_HREF: Final[str] = "/"
 BUILT_BASE_TAG: Final[str] = f'<base href="{ROOT_BASE_HREF}">'
 COI_SW_SCRIPT_TAG: Final[str] = f'<script src="{SERVICE_WORKER_FILENAME}"></script>'
+TONARACK_META_TAG: Final[str] = '<meta name="tona-app" content="tonarack">'
 HEAD_OPEN_TAG: Final[str] = "<head>"
+BUILD_VERSION_PREFIX: Final[str] = 'const BUILD_VERSION = "'
+BUNDLE_HASH_HEX_LEN: Final[int] = 12
 URL_PATH_SEPARATOR: Final[str] = "/"
+
+PRUNED_SUFFIXES: Final[tuple[str, ...]] = (".gz", ".symbols", ".map", ".d.ts")
+PRUNED_FILENAMES: Final[frozenset[str]] = frozenset(
+    {
+        ".last_build_id",
+        "flutter_service_worker.js",
+        "wimp.js",
+        "wimp.wasm",
+    }
+)
 
 
 class SiteMode(StrEnum):
@@ -71,32 +88,66 @@ def validate_base_href(base_href: str) -> str:
     return base_href
 
 
+def compute_tonarack_bundle_version(bundle_sources: list[Path]) -> str:
+    """Computes a 12-hex-char SHA-256 content version across `tonarack.js` + `tonarack_bg.wasm`."""
+    digest = hashlib.sha256()
+    for src in bundle_sources:
+        digest.update(src.name.encode("utf-8"))
+        digest.update(b"\0")
+        with src.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                digest.update(chunk)
+    return digest.hexdigest()[:BUNDLE_HASH_HEX_LEN]
+
+
 def rewrite_base_href(index_html: str, base_href: str) -> str:
     """Replaces the single root `<base>` tag of the Flutter build and ensures COI `sw.js` bootstrap."""
-    occurrences = index_html.count(BUILT_BASE_TAG)
+    normalized = index_html.replace(
+        f'<base href="{FLUTTER_BASE_PLACEHOLDER}">', BUILT_BASE_TAG
+    )
+    occurrences = normalized.count(BUILT_BASE_TAG)
     if occurrences != 1:
         raise StaticSiteError(
             f"expected exactly one {BUILT_BASE_TAG!r} in {INDEX_FILENAME}, found {occurrences}; "
             "build with `flutter build web` using the default base href"
         )
     target_base_tag = f'<base href="{base_href}">'
-    if COI_SW_SCRIPT_TAG in index_html:
-        return index_html.replace(BUILT_BASE_TAG, target_base_tag, 1)
-    return index_html.replace(
+    if COI_SW_SCRIPT_TAG in normalized:
+        return normalized.replace(BUILT_BASE_TAG, target_base_tag, 1)
+    return normalized.replace(
         BUILT_BASE_TAG, f"{target_base_tag}\n  {COI_SW_SCRIPT_TAG}", 1
     )
 
 
-def rewrite_tonarack_shell(shell_html: str, base_href: str) -> str:
-    """Injects `<base href="...">` into `modular_synth.html` so subpath and `404.html` routes resolve."""
-    base_tag = f'<base href="{base_href}">'
-    if BUILT_BASE_TAG in shell_html:
-        return shell_html.replace(BUILT_BASE_TAG, base_tag, 1)
-    if HEAD_OPEN_TAG not in shell_html:
+def _stamp_build_version(shell_html: str, bundle_version: str) -> str:
+    start = shell_html.find(BUILD_VERSION_PREFIX)
+    if start < 0:
+        return shell_html
+    val_start = start + len(BUILD_VERSION_PREFIX)
+    val_end = shell_html.find('";', val_start)
+    if val_end < 0:
+        return shell_html
+    return f"{shell_html[:val_start]}{bundle_version}{shell_html[val_end:]}"
+
+
+def rewrite_tonarack_shell(
+    shell_html: str,
+    base_href: str,
+    bundle_version: str,
+) -> str:
+    """Injects `<base href="...">`, COI `sw.js`, and content `BUILD_VERSION` into `modular_synth.html`."""
+    stamped = _stamp_build_version(shell_html, bundle_version)
+    meta_prefix = "" if TONARACK_META_TAG in stamped else f"{TONARACK_META_TAG}\n    "
+    base_and_sw = f'<base href="{base_href}">\n    {meta_prefix}{COI_SW_SCRIPT_TAG}'
+    if BUILT_BASE_TAG in stamped:
+        if COI_SW_SCRIPT_TAG in stamped:
+            return stamped.replace(BUILT_BASE_TAG, f'<base href="{base_href}">', 1)
+        return stamped.replace(BUILT_BASE_TAG, base_and_sw, 1)
+    if HEAD_OPEN_TAG not in stamped:
         raise StaticSiteError(
-            f"expected {HEAD_OPEN_TAG!r} in {TONARACK_SHELL_REL} to inject {base_tag!r}"
+            f"expected {HEAD_OPEN_TAG!r} in {TONARACK_SHELL_REL} to inject <base href>"
         )
-    return shell_html.replace(HEAD_OPEN_TAG, f"{HEAD_OPEN_TAG}\n    {base_tag}", 1)
+    return stamped.replace(HEAD_OPEN_TAG, f"{HEAD_OPEN_TAG}\n    {base_and_sw}", 1)
 
 
 def _require_file(path: Path) -> Path:
@@ -111,8 +162,12 @@ def _require_dir(path: Path) -> Path:
     return path
 
 
-def _skip_precompressed(_directory: str, names: list[str]) -> set[str]:
-    return {name for name in names if name.endswith(PRECOMPRESSED_SUFFIX)}
+def _ignore_static_bloat(_directory: str, names: list[str]) -> set[str]:
+    return {
+        name
+        for name in names
+        if name in PRUNED_FILENAMES or name.endswith(PRUNED_SUFFIXES)
+    }
 
 
 def _copy_tonarack_assets(
@@ -130,14 +185,14 @@ def _copy_tonarack_assets(
         shutil.copytree(
             snippets,
             bundle_out / TONARACK_SNIPPETS_DIR_NAME,
-            ignore=_skip_precompressed,
+            ignore=_ignore_static_bloat,
         )
 
     fonts_out = output_dir / TONARACK_FONTS_REL
     fonts_out.mkdir(parents=True, exist_ok=True)
-    for font in sorted(fonts_dir.iterdir()):
-        if font.is_file() and font.suffix.lower() in TONARACK_FONT_SUFFIXES:
-            shutil.copy2(font, fonts_out / font.name)
+    for font_name in TONARACK_REFERENCED_FONTS:
+        font_src = _require_file(fonts_dir / font_name)
+        shutil.copy2(font_src, fonts_out / font_name)
 
 
 def assemble_static_site(
@@ -155,16 +210,22 @@ def assemble_static_site(
         _require_file(bundle_dir / name) for name in TONARACK_BUNDLE_FILES
     ]
     fonts_dir = _require_dir(repo_root / TONARACK_FONTS_REL)
+    bundle_version = compute_tonarack_bundle_version(bundle_sources)
     rack_html = rewrite_tonarack_shell(
-        shell_source.read_text(encoding="utf-8"), base_href
+        shell_source.read_text(encoding="utf-8"), base_href, bundle_version
     )
 
     if mode == SiteMode.TONDAW:
         flutter_build = _require_dir(repo_root / FLUTTER_WEB_BUILD_REL)
-        index_source = _require_file(flutter_build / INDEX_FILENAME)
+        src_index = repo_root / TONDAW_WEB_SRC_REL / INDEX_FILENAME
+        index_source = (
+            src_index
+            if src_index.is_file()
+            else _require_file(flutter_build / INDEX_FILENAME)
+        )
         if output_dir.exists():
             shutil.rmtree(output_dir)
-        shutil.copytree(flutter_build, output_dir, ignore=_skip_precompressed)
+        shutil.copytree(flutter_build, output_dir, ignore=_ignore_static_bloat)
 
         index_html = rewrite_base_href(
             index_source.read_text(encoding="utf-8"), base_href

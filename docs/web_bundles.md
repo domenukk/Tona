@@ -61,27 +61,22 @@ RUSTFLAGS="--cfg getrandom_backend=\"wasm_js\" -C target-feature=+bulk-memory,+s
 
 ## Static Hosting Without `tona-server` (GitHub Pages)
 
-Tondaw and TonaRack run as a plain static site. The DAW engine runs in the in-browser worker and
-worklet, so no backend is needed to compose, play, edit, or export.
+Tondaw and TonaRack both run as server-less static SPAs in two modes (`tondaw` and standalone `tonarack`):
 
 ```bash
-# After the builds above plus `flutter build web --wasm --release` in tona/
-python3 -B scripts/build_static_site.py --base-href /my-repo/   # or: just static-site /my-repo/
+# 1. Combined Tondaw (`/`) + TonaRack (`/modular_synth.html`):
+python3 -B scripts/build_static_site.py --mode tondaw --base-href /my-repo/
+
+# 2. Standalone TonaRack SPA at `/` (no Flutter build required):
+just static-site-tonarack /my-repo/
 ```
 
-This writes `target/static-site/` (Flutter build, `modular_synth.html`, `out/tonarack*`, TonaRack
-fonts, `404.html`, `.nojekyll`) with `<base href>` set to the given path. Use `/` for a user or
-custom-domain site and `/<repository>/` for a project page. The manual
-[`pages.yml`](../.github/workflows/pages.yml) workflow builds and deploys the same directory.
+This writes `dist/static-site/` (`index.html`, `404.html`, `.nojekyll`, `sw.js`, `out/tonarack*`, and referenced TonaRack fonts — pruning `.gz`, `.symbols`, `.map`, `.d.ts`, and unused renderer files) with `<base href>` set to `/` or `/<repository>/` and `modular_synth.html` stamped with the SHA-256 of `tonarack.{js,_bg.wasm}` for Cache-First zero-byte warm reloads. [`pages.yml`](../.github/workflows/pages.yml) accepts `site_mode` (`tondaw` or `tonarack`, or repository variable `TONA_PAGES_MODE`).
 
 What differs from a `tona-server` deployment:
 
-- Not available: live collaboration sessions and presence, shared sample storage (`/api/tona/blobs`),
-  the AI co-producer, and server-side auth. Projects stay in the browser; use project zip export
-  and import to move them.
-- Static hosts cannot send `Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy`, so
-  `SharedArrayBuffer` is unavailable. TonaRack then uses its single-threaded audio backend, and
-  Tondaw's worklet uses message passing instead of shared ring buffers.
+- **Cross-Origin Isolation (`SharedArrayBuffer` + `AudioWorklet`):** Even on headerless static hosts such as GitHub Pages, `sw.js` (`src/worker/sw.ts`) performs a one-time cold-visit bootstrap (`sw.js?coi=1`) and injects `Cross-Origin-Opener-Policy: same-origin` + `Cross-Origin-Embedder-Policy: require-corp` + `Cross-Origin-Resource-Policy: same-origin` on same-origin responses, enabling `SharedArrayBuffer`, `wasm-bindgen-rayon`, and TonaRack's dedicated real-time `AudioWorklet` ring.
+- **Server-only features unavailable:** Live collaboration sessions and presence, shared sample storage (`/api/tona/blobs`), the AI co-producer, and server-side auth require `tona-server`. Projects stay in local browser storage; use project `.zip` export and import to move them.
 
 ## Cargo Profiles and Web Feature Set
 

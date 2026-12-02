@@ -169,6 +169,7 @@ describe('GitHub Pages Cross-Origin Isolation (COOP/COEP), Cache-First Immutable
       crossOriginIsolated: boolean;
       isTopWindow?: boolean;
       hasController?: boolean;
+      isTonaRackApp?: boolean;
     }): Record<string, unknown> => {
       const sessionStorageMock = {
         getItem: (k: string) => sessionStore.get(k) ?? null,
@@ -190,7 +191,11 @@ describe('GitHub Pages Cross-Origin Isolation (COOP/COEP), Cache-First Immutable
         isSecureContext: true,
         sessionStorage: sessionStorageMock,
         navigator: { serviceWorker: serviceWorkerContainer },
-        document: { baseURI: 'https://user.github.io/my-repo/' },
+        document: {
+          baseURI: 'https://user.github.io/my-repo/',
+          querySelector: (sel: string) =>
+            opts.isTonaRackApp !== false && sel.includes('tonarack') ? {} : null,
+        },
         location: {
           href: 'https://user.github.io/my-repo/',
           reload: () => {

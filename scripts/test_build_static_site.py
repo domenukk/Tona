@@ -47,7 +47,9 @@ def _write_tonarack_inputs(root: Path) -> None:
     )
     bundle = root / TONARACK_BUNDLE_DIR_REL
     (bundle / "snippets" / "a").mkdir(parents=True, exist_ok=True)
-    (bundle / TONARACK_BUNDLE_FILES[0]).write_bytes(b"export default function init() {}\n")
+    (bundle / TONARACK_BUNDLE_FILES[0]).write_bytes(
+        b"export default function init() {}\n"
+    )
     (bundle / TONARACK_BUNDLE_FILES[1]).write_bytes(b"\0asm\x01\x00\x00\x00tonarack")
     (bundle / "tonarack.js.gz").write_bytes(b"gz")
     (bundle / "tonarack.d.ts").write_text("export {};\n", encoding="utf-8")
@@ -80,7 +82,9 @@ def _write_fake_repo(root: Path) -> None:
     (web / "pkg" / "engine.wasm.gz").write_bytes(b"gz")
 
 
-def test_assembles_tondaw_site_prunes_bloat_and_stamps_bundle_hash(tmp_path: Path) -> None:
+def test_assembles_tondaw_site_prunes_bloat_and_stamps_bundle_hash(
+    tmp_path: Path,
+) -> None:
     repo = tmp_path / "repo"
     _write_fake_repo(repo)
     out = tmp_path / "site"
@@ -100,7 +104,9 @@ def test_assembles_tondaw_site_prunes_bloat_and_stamps_bundle_hash(tmp_path: Pat
     assert f'const BUILD_VERSION = "{expected_ver}";' in rack_html
     assert (out / SPA_FALLBACK_FILENAME).read_text(encoding="utf-8") == index_html
     assert (out / NO_JEKYLL_FILENAME).is_file()
-    assert (out / SERVICE_WORKER_FILENAME).read_text(encoding="utf-8") == "// coi + cache sw\n"
+    assert (out / SERVICE_WORKER_FILENAME).read_text(
+        encoding="utf-8"
+    ) == "// coi + cache sw\n"
     for name in TONARACK_BUNDLE_FILES:
         assert (out / TONARACK_BUNDLE_DIR_REL / name).is_file()
     assert (out / TONARACK_BUNDLE_DIR_REL / "snippets" / "a" / "inline0.js").is_file()
@@ -122,7 +128,9 @@ def test_assembles_tondaw_site_prunes_bloat_and_stamps_bundle_hash(tmp_path: Pat
     assert expected_base not in (repo / TONARACK_SHELL_REL).read_text(encoding="utf-8")
 
 
-def test_assembles_standalone_tonarack_site_without_flutter_build(tmp_path: Path) -> None:
+def test_assembles_standalone_tonarack_site_without_flutter_build(
+    tmp_path: Path,
+) -> None:
     repo = tmp_path / "repo"
     _write_tonarack_inputs(repo)
     assert not (repo / FLUTTER_WEB_BUILD_REL).exists()
@@ -140,7 +148,9 @@ def test_assembles_standalone_tonarack_site_without_flutter_build(tmp_path: Path
     assert alias_html == index_html
     assert (out / NO_JEKYLL_FILENAME).is_file()
     assert (out / FAVICON_SVG_FILENAME).is_file()
-    assert (out / SERVICE_WORKER_FILENAME).read_text(encoding="utf-8") == "// coi + cache sw\n"
+    assert (out / SERVICE_WORKER_FILENAME).read_text(
+        encoding="utf-8"
+    ) == "// coi + cache sw\n"
     for name in TONARACK_BUNDLE_FILES:
         assert (out / TONARACK_BUNDLE_DIR_REL / name).is_file()
     assert "main.dart.js" not in written
@@ -165,12 +175,16 @@ def test_missing_tonarack_bundle_or_sw_fails_loudly(tmp_path: Path) -> None:
     (repo / TONDAW_WEB_SRC_REL / SERVICE_WORKER_FILENAME).unlink()
 
     with pytest.raises(StaticSiteError, match="missing build output"):
-        assemble_static_site(repo, tmp_path / "site_missing_sw", "/", mode=SiteMode.TONARACK)
+        assemble_static_site(
+            repo, tmp_path / "site_missing_sw", "/", mode=SiteMode.TONARACK
+        )
 
     _write_tonarack_inputs(repo)
     (repo / TONARACK_BUNDLE_DIR_REL / TONARACK_BUNDLE_FILES[1]).unlink()
     with pytest.raises(StaticSiteError, match="missing build output"):
-        assemble_static_site(repo, tmp_path / "site_missing_wasm", "/", mode=SiteMode.TONARACK)
+        assemble_static_site(
+            repo, tmp_path / "site_missing_wasm", "/", mode=SiteMode.TONARACK
+        )
 
 
 @pytest.mark.parametrize("bad", ["repo/", "/repo", "", '/a"b/', "/<x>/"])
@@ -185,4 +199,6 @@ def test_rewrite_requires_exactly_one_root_base_tag_or_head_tag() -> None:
     with pytest.raises(StaticSiteError, match="found 2"):
         rewrite_base_href(BUILT_BASE_TAG * 2, PROJECT_BASE_HREF)
     with pytest.raises(StaticSiteError, match="<head>"):
-        rewrite_tonarack_shell("<html><body>no head</body></html>", PROJECT_BASE_HREF, "deadbeefcafe")
+        rewrite_tonarack_shell(
+            "<html><body>no head</body></html>", PROJECT_BASE_HREF, "deadbeefcafe"
+        )

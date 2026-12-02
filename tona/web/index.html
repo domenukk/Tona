@@ -137,13 +137,28 @@
     <div class="tona-progress-track"><div class="tona-progress-fill"></div></div>
   </div>
 
-  <script src="pkg/tonband_wasm.js"></script>
-  <script src="telemetry_decoder.js"></script>
-  <script src="live_session_bridge.js"></script>
-  <script src="wasm_plugin_host.js"></script>
-  <script src="tona_rust_worklet.js"></script>
-  <script src="web_video_muxer.js"></script>
-  <script src="tonband.js"></script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+    if (!window.__tonaCoiReloading) {
+      const bootScripts = [
+        'pkg/tonband_wasm.js',
+        'telemetry_decoder.js',
+        'live_session_bridge.js',
+        'wasm_plugin_host.js',
+        'tona_rust_worklet.js',
+        'web_video_muxer.js',
+        'tonband.js',
+      ];
+      for (const src of bootScripts) {
+        const scriptEl = document.createElement('script');
+        scriptEl.src = src;
+        scriptEl.async = false;
+        document.body.appendChild(scriptEl);
+      }
+      const bootstrapEl = document.createElement('script');
+      bootstrapEl.src = 'flutter_bootstrap.js';
+      bootstrapEl.async = true;
+      document.body.appendChild(bootstrapEl);
+    }
+  </script>
 </body>
 </html>

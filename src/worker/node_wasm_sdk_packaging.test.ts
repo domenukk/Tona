@@ -555,7 +555,9 @@ describe("tonband npm tarball packaging & Node embedding examples", () => {
           `/${"home"}/`,
           `/${"Users"}/`,
           os.homedir(),
-          ...(currentUser.length >= 3 ? [currentUser] : []),
+          ...(currentUser.length >= 3
+            ? [`/${currentUser}/`, `\\${currentUser}\\`]
+            : []),
         ];
         const pkgDirs = [
           PKG_DIR,

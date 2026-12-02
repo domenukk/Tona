@@ -1,18 +1,27 @@
-// Service Worker & Cross-Origin Isolation (COOP/COEP) Bootstrap for Tona & TonaRack.
+// Service Worker & Cross-Origin Isolation (COOP/COEP) SSoT for Tona & TonaRack.
 // Compiled from TypeScript (`src/worker/sw.ts`) via `tsc -p tsconfig.worker.json` into `tona/web/sw.js`.
-// - In `ServiceWorkerGlobalScope`: provides COOP/COEP/CORP headers (enabling `SharedArrayBuffer`,
-//   `wasm-bindgen-rayon`, and dedicated `AudioWorklet` rings on headerless hosts like GitHub Pages)
-//   plus network-first fresh asset delivery with offline cache fallback.
-// - In `Window` scope (`<script src="sw.js"></script>`): registers `sw.js?coi=1` on cold un-isolated
-//   top-level visits and reloads at most once so `window.crossOriginIsolated` becomes `true`.
+// - In `ServiceWorkerGlobalScope`: attaches COOP/COEP/CORP headers on same-origin responses, serves
+//   content-versioned (`?v=`) & immutable `/snippets/` / `/assets/fonts/` assets Cache-First (with
+//   stale `?v=` pruning), revalidates unversioned assets via `If-None-Match` (`304` zero-byte hit),
+//   and provides offline CacheStorage fallback.
+// - In `Window` scope (`<script src="sw.js"></script>`): single SSoT setting `__tonaCoiReloading` and
+//   `__tonaCoiReady` so pages skip pre-reload downloads during cold first-visit COI bootstrap.
 (() => {
   interface ExtendableEventCompat extends Event {
-    waitUntil(promise: Promise<unknown>): void;
+    waitUntil?(promise: Promise<unknown>): void;
   }
 
   interface FetchEventCompat extends ExtendableEventCompat {
     readonly request: Request;
     respondWith(response: Promise<Response> | Response): void;
+  }
+
+  interface CacheCompat {
+    add(request: RequestInfo | URL): Promise<void>;
+    put(request: RequestInfo | URL, response: Response): Promise<void>;
+    match?(request: RequestInfo | URL, options?: CacheQueryOptions): Promise<Response | undefined>;
+    keys?(request?: RequestInfo | URL, options?: CacheQueryOptions): Promise<readonly Request[]>;
+    delete?(request: RequestInfo | URL, options?: CacheQueryOptions): Promise<boolean>;
   }
 
   interface ServiceWorkerGlobalCompat {
@@ -23,17 +32,33 @@
     addEventListener(type: 'fetch', listener: (event: FetchEventCompat) => void): void;
   }
 
+  interface ServiceWorkerLike {
+    readonly state?: string;
+    addEventListener?(type: 'statechange', listener: () => void): void;
+  }
+
+  interface ServiceWorkerRegistrationLike {
+    readonly installing?: ServiceWorkerLike | null;
+    readonly waiting?: ServiceWorkerLike | null;
+    readonly active?: ServiceWorkerLike | null;
+  }
+
   interface WindowCoiCompat {
+    __tonaCoiReloading?: boolean;
+    __tonaCoiReady?: Promise<boolean>;
     readonly crossOriginIsolated?: boolean;
     readonly isSecureContext?: boolean;
     readonly top?: unknown;
     readonly sessionStorage?: Storage;
-    readonly document?: { readonly baseURI: string };
+    readonly document?: {
+      readonly baseURI: string;
+      querySelector?(selector: string): unknown;
+    };
     readonly location?: { reload(): void };
     readonly navigator?: {
       readonly serviceWorker?: {
         readonly controller?: unknown;
-        register(scriptURL: string): Promise<unknown>;
+        register(scriptURL: string): Promise<ServiceWorkerRegistrationLike>;
         addEventListener(type: 'controllerchange', listener: () => void): void;
       };
     };
@@ -42,8 +67,11 @@
   const CACHE_NAME = 'tona-studio-shell-v15';
   const COI_QUERY_PARAM = 'coi';
   const COI_QUERY_ENABLED = '1';
+  const FULL_SW_REL_URL = 'sw.js';
   const COI_SW_REL_URL = 'sw.js?coi=1';
+  const TONARACK_APP_META_SELECTOR = 'meta[name="tona-app"][content="tonarack"]';
   const COI_RELOAD_GUARD_KEY = 'tona_coi_reloaded_v1';
+  const COI_FALLBACK_TIMEOUT_MS = 5000;
 
   const HEADER_COOP = 'Cross-Origin-Opener-Policy';
   const COOP_SAME_ORIGIN = 'same-origin';
@@ -51,6 +79,9 @@
   const COEP_REQUIRE_CORP = 'require-corp';
   const HEADER_CORP = 'Cross-Origin-Resource-Policy';
   const CORP_SAME_ORIGIN = 'same-origin';
+  const HEADER_ETAG = 'ETag';
+  const HEADER_IF_NONE_MATCH = 'If-None-Match';
+  const VERSION_QUERY_KEY = 'v';
   const NULL_BODY_STATUSES: ReadonlySet<number> = new Set<number>([101, 204, 205, 304]);
 
   const rawSelf = self as unknown as Record<string, unknown>;
@@ -62,6 +93,8 @@
   if (!isServiceWorkerScope) {
     const win = self as unknown as WindowCoiCompat;
     if (win.crossOriginIsolated) {
+      win.__tonaCoiReloading = false;
+      win.__tonaCoiReady = Promise.resolve(true);
       try {
         win.sessionStorage?.removeItem(COI_RELOAD_GUARD_KEY);
       } catch (err: unknown) {
@@ -69,54 +102,107 @@
       }
       return;
     }
+
     if (win.top && win.top !== (win as unknown)) {
-      return;
-    }
-    const swContainer = win.navigator?.serviceWorker;
-    if (!win.isSecureContext || !swContainer || !win.document?.baseURI || !win.location) {
+      win.__tonaCoiReloading = false;
+      win.__tonaCoiReady = Promise.resolve(true);
       return;
     }
 
-    let reloadTriggered = false;
-    const reloadOnce = (): void => {
-      if (reloadTriggered) return;
-      reloadTriggered = true;
-      try {
-        if (win.sessionStorage?.getItem(COI_RELOAD_GUARD_KEY) === COI_QUERY_ENABLED) {
-          console.warn('[COI] Reload guard active; skipping repeat reload on un-isolated host.');
-          return;
-        }
-        win.sessionStorage?.setItem(COI_RELOAD_GUARD_KEY, COI_QUERY_ENABLED);
-      } catch (err: unknown) {
-        console.debug('[COI] Session guard write skipped:', err);
-      }
-      win.location?.reload();
-    };
+    const swContainer = win.navigator?.serviceWorker;
+    if (!win.isSecureContext || !swContainer || !win.document?.baseURI || !win.location) {
+      win.__tonaCoiReloading = false;
+      win.__tonaCoiReady = Promise.resolve(true);
+      return;
+    }
+    const baseUri = win.document.baseURI;
+    const isStandaloneTonaRack = Boolean(
+      win.document.querySelector?.(TONARACK_APP_META_SELECTOR),
+    );
+    const targetSwRelUrl = isStandaloneTonaRack ? COI_SW_REL_URL : FULL_SW_REL_URL;
 
     try {
       if (win.sessionStorage?.getItem(COI_RELOAD_GUARD_KEY) === COI_QUERY_ENABLED) {
+        win.__tonaCoiReloading = false;
+        win.__tonaCoiReady = Promise.resolve(true);
         return;
       }
     } catch (err: unknown) {
       console.debug('[COI] Session guard read skipped:', err);
     }
 
-    swContainer.addEventListener('controllerchange', reloadOnce);
-    const swScriptUrl = new URL(COI_SW_REL_URL, win.document.baseURI).href;
-    void swContainer
-      .register(swScriptUrl)
-      .then(() => {
-        if (swContainer.controller) {
-          reloadOnce();
+    win.__tonaCoiReloading = true;
+    win.__tonaCoiReady = new Promise<boolean>((resolve) => {
+      let settled = false;
+      const fallbackTimer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        win.__tonaCoiReloading = false;
+        resolve(true);
+      }, COI_FALLBACK_TIMEOUT_MS);
+
+      const reloadOnce = (): void => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(fallbackTimer);
+        try {
+          if (win.sessionStorage?.getItem(COI_RELOAD_GUARD_KEY) === COI_QUERY_ENABLED) {
+            win.__tonaCoiReloading = false;
+            resolve(true);
+            return;
+          }
+          win.sessionStorage?.setItem(COI_RELOAD_GUARD_KEY, COI_QUERY_ENABLED);
+        } catch (err: unknown) {
+          console.debug('[COI] Session guard write skipped:', err);
         }
-      })
-      .catch((err: unknown) => {
-        console.warn('[COI] ServiceWorker registration failed:', err);
-      });
+        resolve(false);
+        win.location?.reload();
+      };
+
+      swContainer.addEventListener('controllerchange', reloadOnce);
+      const swScriptUrl = new URL(targetSwRelUrl, baseUri).href;
+      void swContainer
+        .register(swScriptUrl)
+        .then((reg) => {
+          if (swContainer.controller) {
+            reloadOnce();
+            return;
+          }
+          const candidate = reg?.installing ?? reg?.waiting;
+          candidate?.addEventListener?.('statechange', () => {
+            if (candidate.state === 'redundant' && !settled) {
+              settled = true;
+              clearTimeout(fallbackTimer);
+              win.__tonaCoiReloading = false;
+              resolve(true);
+            }
+          });
+        })
+        .catch((err: unknown) => {
+          console.warn('[COI] ServiceWorker registration failed:', err);
+          if (!settled) {
+            settled = true;
+            clearTimeout(fallbackTimer);
+            win.__tonaCoiReloading = false;
+            resolve(true);
+          }
+        });
+    });
     return;
   }
 
   const swScope = self as unknown as ServiceWorkerGlobalCompat;
+
+  const resolveSwOrigin = (): string | null => {
+    const href = swScope.location?.href;
+    if (!href) return null;
+    try {
+      return new URL(href).origin;
+    } catch (err: unknown) {
+      console.debug('[ServiceWorker] Origin parse skipped:', err);
+      return null;
+    }
+  };
 
   const isCoiBootstrapOnly = (): boolean => {
     const href = swScope.location?.href;
@@ -128,6 +214,11 @@
       return false;
     }
   };
+
+  const isImmutableAssetUrl = (url: URL): boolean =>
+    url.searchParams.has(VERSION_QUERY_KEY) ||
+    url.pathname.includes('/snippets/') ||
+    url.pathname.includes('/assets/fonts/');
 
   const withCrossOriginIsolation = (resp: Response): Response => {
     if (!resp || resp.status === 0) {
@@ -151,6 +242,32 @@
       statusText: resp.statusText,
       headers,
     });
+  };
+
+  const storeAndPruneVersionedAsset = async (
+    request: Request,
+    url: URL,
+    responseToCache: Response,
+  ): Promise<void> => {
+    const cache = (await caches.open(CACHE_NAME)) as unknown as CacheCompat;
+    await cache.put(request, responseToCache);
+    if (
+      url.searchParams.has(VERSION_QUERY_KEY) &&
+      typeof cache.keys === 'function' &&
+      typeof cache.delete === 'function'
+    ) {
+      const entries = await cache.keys();
+      for (const existingReq of entries) {
+        try {
+          const existingUrl = new URL(existingReq.url);
+          if (existingUrl.pathname === url.pathname && existingUrl.href !== url.href) {
+            await cache.delete(existingReq);
+          }
+        } catch (err: unknown) {
+          console.debug('[ServiceWorker] Stale version cleanup skipped:', err);
+        }
+      }
+    }
   };
 
   const PRECACHE_ASSETS: readonly string[] = [
@@ -206,41 +323,50 @@
   ];
 
   swScope.addEventListener('install', (event: ExtendableEventCompat) => {
-    if (isCoiBootstrapOnly()) {
-      event.waitUntil(swScope.skipWaiting());
-      return;
-    }
-    event.waitUntil(
-      caches
-        .open(CACHE_NAME)
-        .then((cache) =>
-          Promise.all(
-            PRECACHE_ASSETS.map(async (asset) => {
-              try {
-                await cache.add(asset);
-              } catch (err) {
-                console.debug('[ServiceWorker] Precache skipped optional asset:', asset, err);
+    const assetsToWarm = isCoiBootstrapOnly() ? (['./index.html'] as const) : PRECACHE_ASSETS;
+    const installTask = caches
+      .open(CACHE_NAME)
+      .then(async (rawCache) => {
+        const cache = rawCache as unknown as CacheCompat;
+        await Promise.all(
+          assetsToWarm.map(async (asset) => {
+            try {
+              if (typeof cache.match === 'function') {
+                const already = await cache.match(asset);
+                if (already) return;
               }
-            }),
-          ),
-        )
-        .then(() => swScope.skipWaiting()),
-    );
+              await cache.add(asset);
+            } catch (err: unknown) {
+              console.debug('[ServiceWorker] Precache skipped optional asset:', asset, err);
+            }
+          }),
+        );
+      })
+      .then(() => swScope.skipWaiting());
+    event.waitUntil?.(installTask);
   });
 
   swScope.addEventListener('activate', (event: ExtendableEventCompat) => {
-    event.waitUntil(
-      caches
-        .keys()
-        .then((keys) =>
-          Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
-        )
-        .then(() => swScope.clients.claim()),
-    );
+    const activateTask = caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))),
+      )
+      .then(() => swScope.clients.claim());
+    event.waitUntil?.(activateTask);
   });
 
   swScope.addEventListener('fetch', (event: FetchEventCompat) => {
     if (event.request.method !== 'GET') {
+      return;
+    }
+
+    const reqMeta = event.request as {
+      readonly cache?: string;
+      readonly mode?: string;
+      readonly headers?: Headers;
+    };
+    if (reqMeta.cache === 'only-if-cached' && reqMeta.mode !== 'same-origin') {
       return;
     }
 
@@ -249,7 +375,12 @@
       return;
     }
 
-    const reqHeaders = (event.request as { readonly headers?: Headers }).headers;
+    const swOrigin = resolveSwOrigin();
+    if (swOrigin !== null && url.origin !== swOrigin) {
+      return;
+    }
+
+    const reqHeaders = reqMeta.headers;
     if (
       url.pathname === '/api' ||
       url.pathname.startsWith('/api/') ||
@@ -262,35 +393,36 @@
       return;
     }
 
-    // Network-first strategy with COOP/COEP isolation headers, falling back to cache offline.
-    event.respondWith(
-      fetch(event.request, { cache: 'no-cache' })
-        .then((networkResponse) => {
-          const isolatedResponse = withCrossOriginIsolation(networkResponse);
-          if (
-            networkResponse &&
-            networkResponse.status === 200 &&
-            (networkResponse.type === 'basic' || networkResponse.type === 'cors')
-          ) {
-            const responseToCache = isolatedResponse.clone();
-            void caches.open(CACHE_NAME).then((cache) => {
-              void cache.put(event.request, responseToCache).catch((err: unknown) => {
-                console.debug('[ServiceWorker] Cache put skipped:', err);
-              });
-            });
+    // Fast Cache-First path for content-versioned (`?v=`) & immutable `/snippets/` / `/assets/fonts/` assets.
+    if (isImmutableAssetUrl(url)) {
+      event.respondWith(
+        caches.match(event.request).then(async (cachedHit) => {
+          if (cachedHit) {
+            return withCrossOriginIsolation(cachedHit);
           }
-          return isolatedResponse;
-        })
-        .catch(() =>
-          caches.match(event.request, { ignoreSearch: true }).then(async (cachedResponse) => {
-            if (cachedResponse) {
-              return withCrossOriginIsolation(cachedResponse);
+          try {
+            const networkResponse = await fetch(event.request);
+            const isolatedResponse = withCrossOriginIsolation(networkResponse);
+            if (
+              networkResponse &&
+              networkResponse.status === 200 &&
+              (networkResponse.type === 'basic' || networkResponse.type === 'cors')
+            ) {
+              const cacheTask = storeAndPruneVersionedAsset(
+                event.request,
+                url,
+                isolatedResponse.clone(),
+              ).catch((err: unknown) => {
+                console.debug('[ServiceWorker] Immutable cache put skipped:', err);
+              });
+              event.waitUntil?.(cacheTask);
             }
-            if (event.request.mode === 'navigate') {
-              const fallback = (await caches.match('./index.html')) ?? (await caches.match('./'));
-              if (fallback) {
-                return withCrossOriginIsolation(fallback);
-              }
+            return isolatedResponse;
+          } catch (err: unknown) {
+            console.debug('[ServiceWorker] Immutable fetch fell back to CacheStorage:', err);
+            const fuzzyCached = await caches.match(event.request, { ignoreSearch: true });
+            if (fuzzyCached) {
+              return withCrossOriginIsolation(fuzzyCached);
             }
             return withCrossOriginIsolation(
               new Response('Offline: Resource unavailable', {
@@ -299,8 +431,72 @@
                 headers: new Headers({ 'Content-Type': 'text/plain' }),
               }),
             );
-          }),
-        ),
+          }
+        }),
+      );
+      return;
+    }
+
+    // Network-first with ETag `If-None-Match` 304 zero-byte revalidation and offline CacheStorage fallback.
+    event.respondWith(
+      caches.match(event.request).then(async (cachedEntry) => {
+        try {
+          const cachedEtag = cachedEntry?.headers.get(HEADER_ETAG) ?? null;
+          let networkResponse: Response;
+          if (cachedEntry && cachedEtag && event.request instanceof Request) {
+            const condHeaders = new Headers(event.request.headers);
+            condHeaders.set(HEADER_IF_NONE_MATCH, cachedEtag);
+            networkResponse = await fetch(new Request(event.request, { headers: condHeaders }));
+            if (networkResponse.status === 304) {
+              return withCrossOriginIsolation(cachedEntry);
+            }
+          } else {
+            networkResponse = await fetch(
+              event.request,
+              reqMeta.mode === 'navigate' ? { cache: 'no-cache' } : undefined,
+            );
+          }
+
+          const isolatedResponse = withCrossOriginIsolation(networkResponse);
+          if (
+            networkResponse &&
+            networkResponse.status === 200 &&
+            (networkResponse.type === 'basic' || networkResponse.type === 'cors')
+          ) {
+            const responseToCache = isolatedResponse.clone();
+            const putTask = caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put(event.request, responseToCache))
+              .catch((err: unknown) => {
+                console.debug('[ServiceWorker] Cache put skipped:', err);
+              });
+            event.waitUntil?.(putTask);
+          }
+          return isolatedResponse;
+        } catch (err: unknown) {
+          console.debug('[ServiceWorker] Network fetch fell back to CacheStorage:', err);
+          if (cachedEntry) {
+            return withCrossOriginIsolation(cachedEntry);
+          }
+          const fuzzyCached = await caches.match(event.request, { ignoreSearch: true });
+          if (fuzzyCached) {
+            return withCrossOriginIsolation(fuzzyCached);
+          }
+          if (reqMeta.mode === 'navigate') {
+            const fallback = (await caches.match('./index.html')) ?? (await caches.match('./'));
+            if (fallback) {
+              return withCrossOriginIsolation(fallback);
+            }
+          }
+          return withCrossOriginIsolation(
+            new Response('Offline: Resource unavailable', {
+              status: 503,
+              statusText: 'Service Unavailable',
+              headers: new Headers({ 'Content-Type': 'text/plain' }),
+            }),
+          );
+        }
+      }),
     );
   });
 })();

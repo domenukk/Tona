@@ -5,7 +5,7 @@ sandbox := "scripts/cgroup_run.sh " + mem_limit + " -- "
 wasm_rustflags := '--cfg getrandom_backend="wasm_js" -C target-feature=+atomics,+bulk-memory,+mutable-globals,+simd128 -C link-arg=--max-memory=2147483648 -C link-arg=--shared-memory -C link-arg=--import-memory -C link-arg=--export=__wasm_init_tls -C link-arg=--export=__tls_size -C link-arg=--export=__tls_align -C link-arg=--export=__tls_base -C link-arg=--export=__heap_base'
 wasm_opt_feature_flags := "--enable-reference-types --enable-multivalue --enable-bulk-memory --enable-simd --enable-mutable-globals --enable-nontrapping-float-to-int --enable-sign-ext --strip-debug"
 wasm_opt_flags := "-Oz " + wasm_opt_feature_flags
-wasm_mt_target_dir := "target/wasm_mt"
+wasm_mt_target_dir := env_var_or_default("TONARACK_WASM_TARGET_DIR", "target/wasm_mt")
 
 # Run any command inside a memory-bounded cgroup sandbox
 cgroup +cmd:
@@ -52,7 +52,7 @@ wasm-build-release:
     wasm-bindgen --out-dir ./out --target web --out-name tonarack {{ wasm_mt_target_dir }}/wasm32-unknown-unknown/wasm-release/tonarack_bin.wasm
     BINARYEN_CORES="${BINARYEN_CORES:-4}" wasm-opt -Oz --converge --enable-threads {{ wasm_opt_feature_flags }} ./out/tonarack_bg.wasm -o ./out/tonarack_bg.wasm
     wasm-strip ./out/tonarack_bg.wasm
-    gzip -9 -k -f ./out/tonarack_bg.wasm ./out/tonarack.js
+    if [ "${TONA_SKIP_WASM_GZIP:-0}" != "1" ]; then gzip -9 -k -f ./out/tonarack_bg.wasm ./out/tonarack.js; fi
 
 # Build and serve WASM (Release)
 wasm-release: wasm-build-release
