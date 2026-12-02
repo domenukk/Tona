@@ -6,7 +6,7 @@
   <img src="./assets/brand/tona_bongo_mascot.svg" alt="Tona Bongo Tuna mascot" height="112" />
 </p>
 
-<h1>Tona</h1>
+<h1>Tona - Music language, synth, audio engine</h1>
 
 <p>
   Modular audio engine, plain-text music &amp; shader language, visual synth rack, and collaborative DAW in Rust.
