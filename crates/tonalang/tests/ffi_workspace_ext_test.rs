@@ -169,7 +169,11 @@ fn test_studio_events_disk_persistence_across_reboot_jj_undo_and_hybrid_sync() {
             track_id: String::from("arp"),
             track_name: String::from("Arp Pluck"),
             color_hex: String::from("#5B9BD5"),
-            initial_source: String::from("// Arp\narp = PolySynth()\n"),
+            initial_source: String::from(
+                r#"// Arp
+arp = PolySynth()
+"#,
+            ),
         },
     });
     let StudioBridgeResponse::DocumentUpdated {

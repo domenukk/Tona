@@ -368,17 +368,27 @@ describe('src/worker/tona_rust_worklet.ts + tonband.ts clock, meter loop, zero-a
       setFilterCutoff: (hz: number) => void;
       setResonance: (res: number) => void;
     };
-    bridge.loadScript('bpm: 140\nloop 2..6\n');
+    bridge.loadScript(`bpm: 140
+loop 2..6
+`);
     expect(JSON.parse(bridge.getLoopState())).toEqual({
       loopStart: 4, loopLen: 16, loopEnabled: true, bpm: 140, hasScriptEvents: true,
     });
 
     // Verify meter: 3/4 (3.0 beats/bar) and meter: 5/4 (5.0 beats/bar) loop calculation
-    bridge.loadScript('bpm: 126\nmeter: 3/4\nlead = PolySynth(waveform: #saw)\nloop 2..6\n');
+    bridge.loadScript(`bpm: 126
+meter: 3/4
+lead = PolySynth(waveform: #saw)
+loop 2..6
+`);
     expect(JSON.parse(bridge.getLoopState())).toEqual({
       loopStart: 3, loopLen: 12, loopEnabled: true, bpm: 126, hasScriptEvents: true,
     });
-    bridge.loadScript('bpm: 110\nmeter: 5/4\npad = PolySynth(waveform: #sine)\nloop 2..4\n');
+    bridge.loadScript(`bpm: 110
+meter: 5/4
+pad = PolySynth(waveform: #sine)
+loop 2..4
+`);
     expect(JSON.parse(bridge.getLoopState())).toEqual({
       loopStart: 5, loopLen: 10, loopEnabled: true, bpm: 110, hasScriptEvents: true,
     });

@@ -368,7 +368,10 @@ fn test_pluggable_ferrislm_agy_runtime_and_openai_v1_http_tool_loop() {
     };
     let resp = execute_developer_agent_streaming_configured(
         "Add a 130 BPM acid bassline",
-        "bpm: 128\nroot: C2\nscale: #minor\n",
+        r#"bpm: 128
+root: C2
+scale: #minor
+"#,
         128.0,
         "C2",
         "minor",
@@ -486,7 +489,10 @@ fn test_pluggable_ferrislm_agy_runtime_and_openai_v1_http_tool_loop() {
     };
     let http_resp = execute_developer_agent_streaming_configured(
         "Create a warm Dorian pad",
-        "bpm: 120\nroot: C2\nscale: #minor\n",
+        r#"bpm: 120
+root: C2
+scale: #minor
+"#,
         120.0,
         "C2",
         "minor",

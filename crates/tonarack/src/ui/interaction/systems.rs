@@ -314,7 +314,9 @@ pub fn handle_idle_interaction(params: &mut GraphInteractions, graph: &mut Audio
     }
 
     // 2. Handle left click (port/node selection), yielding to Space+Left-Drag canvas panning.
-    let space_pan_pressed = params.keyboard.pressed(KeyCode::Space)
+    let space_pan_pressed = params
+        .keyboard
+        .pressed(crate::ui::keybindings::CANVAS_PAN_MODIFIER_KEY)
         && params.mouse_button.just_pressed(MouseButton::Left);
     if left_or_touch_pressed && !space_pan_pressed && handle_left_click(params, graph) {
         return;

@@ -205,17 +205,23 @@ fn sample_two_bar_pad0_decay(graph: CompiledGraph) -> TwoBarDecaySample {
 
 #[test]
 fn r21_f01_single_voice_drum_target_only_decay_ramp_no_beat0_jump() {
-    let src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        kick = Drum(#kick)\n\
-        #s1 1bar {\n\
-            kick.decay -> 0.40s over 1bar #lin\n\
-            kick [x _ _ _  x _ _ _  x _ _ _  x _ _ _]\n\
-        }\n\
-        #s2 1bar {\n\
-            kick.decay -> 1.60s over 1bar #lin\n\
-            kick [x _ _ _  x _ _ _  x _ _ _  x _ _ _]\n\
-        }\n\
-        song {\n    #s1\n    #s2\n}\n";
+    let src = r#"bpm: 120
+mastering: #raw
+automix: off
+kick = Drum(#kick)
+#s1 1bar {
+kick.decay -> 0.40s over 1bar #lin
+kick [x _ _ _  x _ _ _  x _ _ _  x _ _ _]
+}
+#s2 1bar {
+kick.decay -> 1.60s over 1bar #lin
+kick [x _ _ _  x _ _ _  x _ _ _  x _ _ _]
+}
+song {
+    #s1
+    #s2
+}
+"#;
     let graph = compile_clean_graph(src);
     let (q0, q2, q4, q8) = (
         param_si_at(&graph, "kick", "decay", BEAT_0),
@@ -246,10 +252,17 @@ fn r21_f01_single_voice_drum_target_only_decay_ramp_no_beat0_jump() {
 
 #[test]
 fn r21_f02_drum_dotted_subpad_ctor_args_and_kit_wide_decay_broadcast() {
-    let subpad_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(kick.decay: 300ms, snare.decay: 1.4s, gain: 0db)\n\
-        #s1 1bar {\n    drums [kick:4 snare:4 kick:4 snare:4]\n}\n\
-        song {\n    #s1\n}\n";
+    let subpad_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(kick.decay: 300ms, snare.decay: 1.4s, gain: 0db)
+#s1 1bar {
+    drums [kick:4 snare:4 kick:4 snare:4]
+}
+song {
+    #s1
+}
+"#;
     let g_sub = compile_clean_graph(subpad_src);
     let q_kick = param_si_at(&g_sub, "drums.kick", "decay", BEAT_0);
     let q_snare = param_si_at(&g_sub, "drums.snare", "decay", BEAT_0);
@@ -266,14 +279,28 @@ fn r21_f02_drum_dotted_subpad_ctor_args_and_kit_wide_decay_broadcast() {
     );
 
     let kit_variants = [
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-            drums = Drum(decay: 600ms, snare.decay: 1.2s)\n\
-            #s1 1bar {\n    drums [kick:4 snare:4 hat_c:4 snare:4]\n}\n\
-            song {\n    #s1\n}\n",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-            drums = Drum(snare.decay: 1.2s, decay: 600ms)\n\
-            #s1 1bar {\n    drums [kick:4 snare:4 hat_c:4 snare:4]\n}\n\
-            song {\n    #s1\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(decay: 600ms, snare.decay: 1.2s)
+#s1 1bar {
+    drums [kick:4 snare:4 hat_c:4 snare:4]
+}
+song {
+    #s1
+}
+"#,
+        r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(snare.decay: 1.2s, decay: 600ms)
+#s1 1bar {
+    drums [kick:4 snare:4 hat_c:4 snare:4]
+}
+song {
+    #s1
+}
+"#,
     ];
     for trial in 0..SEED_TRIALS {
         let g_kit = compile_clean_graph(kit_variants[trial % kit_variants.len()]);
@@ -304,10 +331,14 @@ fn r21_f02_drum_dotted_subpad_ctor_args_and_kit_wide_decay_broadcast() {
     }
 
     assert!(has_error_diagnostic(
-        "drums = Drum(bogus.decay: 300ms)\n#s 1bar { drums [x] }\nsong { #s }"
+        r#"drums = Drum(bogus.decay: 300ms)
+#s 1bar { drums [x] }
+song { #s }"#
     ));
     assert!(has_error_diagnostic(
-        "drums = Drum(kick.bogus: 300ms)\n#s 1bar { drums [x] }\nsong { #s }"
+        r#"drums = Drum(kick.bogus: 300ms)
+#s 1bar { drums [x] }
+song { #s }"#
     ));
 }
 
@@ -332,13 +363,18 @@ fn r21_f03_drum_pad_bank_default_matches_default_pads_tambourine_decay() {
         );
     }
 
-    let tamb_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        tamb = Drum(#tambourine)\n\
-        #s1 1bar {\n\
-            tamb.decay -> 0.50s over 1bar #lin\n\
-            tamb [x _ x _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let tamb_src = r#"bpm: 120
+mastering: #raw
+automix: off
+tamb = Drum(#tambourine)
+#s1 1bar {
+tamb.decay -> 0.50s over 1bar #lin
+tamb [x _ x _]
+}
+song {
+    #s1
+}
+"#;
     let g_tamb = compile_clean_graph(tamb_src);
     let q0 = param_si_at(&g_tamb, "tamb", "decay", BEAT_0);
     let q4 = param_si_at(&g_tamb, "tamb", "decay", BEAT_4);
@@ -366,18 +402,39 @@ fn r21_f03_drum_pad_bank_default_matches_default_pads_tambourine_decay() {
 
 #[test]
 fn r21_f04_fm_dual_pair_partial_operator_override_activates_other_modulator() {
-    let ovr_op4_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        fm = Fm(algo: 3, index: 2.4, op4_level: 0.25, sustain: 1.0)\n\
-        #s1 1bar {\n    fm [C3:1bar]\n}\n\
-        song {\n    #s1\n}\n";
-    let ovr_op4_reload_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        fm = Fm(algo: 3, index: 3.0, op4_level: 0.25, sustain: 1.0)\n\
-        #s1 1bar {\n    fm [E3:1bar]\n}\n\
-        song {\n    #s1\n}\n";
-    let ovr_op2_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        fm = Fm(algo: 3, index: 2.4, op2_level: 0.25, sustain: 1.0)\n\
-        #s1 1bar {\n    fm [C3:1bar]\n}\n\
-        song {\n    #s1\n}\n";
+    let ovr_op4_src = r#"bpm: 120
+mastering: #raw
+automix: off
+fm = Fm(algo: 3, index: 2.4, op4_level: 0.25, sustain: 1.0)
+#s1 1bar {
+    fm [C3:1bar]
+}
+song {
+    #s1
+}
+"#;
+    let ovr_op4_reload_src = r#"bpm: 120
+mastering: #raw
+automix: off
+fm = Fm(algo: 3, index: 3.0, op4_level: 0.25, sustain: 1.0)
+#s1 1bar {
+    fm [E3:1bar]
+}
+song {
+    #s1
+}
+"#;
+    let ovr_op2_src = r#"bpm: 120
+mastering: #raw
+automix: off
+fm = Fm(algo: 3, index: 2.4, op2_level: 0.25, sustain: 1.0)
+#s1 1bar {
+    fm [C3:1bar]
+}
+song {
+    #s1
+}
+"#;
 
     let g_op4 = compile_clean_graph(ovr_op4_src);
     let g_op4_reload = compile_clean_graph(ovr_op4_reload_src);

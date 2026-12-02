@@ -809,7 +809,6 @@ pub fn resolve_video_scene_tag_id(lower: &str) -> Option<f32> {
         | "black_hole"
         | "gravitational"
         | "singularity"
-        | "gargantua"
         | "event_horizon"
         | "accretion" => Some(11.0_f32),
         "cyber_city_rain" | "cyber_city" | "city_rain" | "neon_city" | "tokyo_rain" | "skyline"
@@ -822,18 +821,11 @@ pub fn resolve_video_scene_tag_id(lower: &str) -> Option<f32> {
         }
         "lotus_zen_garden" | "lotus" | "zen_garden" | "zen" | "sacred_lotus" | "water_lily"
         | "pond" => Some(15.0_f32),
-        "celestial_magnetosphere"
-        | "itunes_magnetosphere"
-        | "magnetosphere"
-        | "itunes"
-        | "itunes_cosmos"
-        | "apple_cosmos"
-        | "apple"
-        | "cosmos"
-        | "space_ribbon"
-        | "celestial" => Some(16.0_f32),
+        "celestial_magnetosphere" | "magnetosphere" | "cosmos" | "space_ribbon" | "celestial" => {
+            Some(16.0_f32)
+        }
         "minimal_spline" | "minimal_curve" | "minimal" | "spline" | "black_curve" | "curve"
-        | "op1" | "braun" | "monochrome_curve" | "clean_curve" => Some(17.0_f32),
+        | "monochrome_curve" | "clean_curve" => Some(17.0_f32),
         "custom" | "custom_shader" | "user" | "user_shader" | "shader" | "script" | "tona" => {
             Some(18.0_f32)
         }

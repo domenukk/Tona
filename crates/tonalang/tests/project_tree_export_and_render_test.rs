@@ -321,7 +321,9 @@ song {
 #[test]
 fn missing_imported_track_file_emits_clear_error_and_aliased_use_works() {
     let tmp = ScopedTempDir::new("missing_and_alias");
-    let missing_main = "use \"tracks/missing_lead.tona\"\nbpm: 128\n";
+    let missing_main = r#"use "tracks/missing_lead.tona"
+bpm: 128
+"#;
     let res = compile_with_base_dir(missing_main, &tmp.path);
     assert!(res.graph.is_none());
     assert!(
@@ -335,11 +337,21 @@ fn missing_imported_track_file_emits_clear_error_and_aliased_use_works() {
     std::fs::create_dir_all(tmp.path.join("tracks")).expect("mkdir tracks");
     std::fs::write(
         tmp.path.join("tracks/kick.tona"),
-        "kick = Drum(#kick)\n\n#intro {\n    kick [X _ X _]\n}\n",
+        r#"kick = Drum(#kick)
+
+#intro {
+    kick [X _ X _]
+}
+"#,
     )
     .expect("write kick");
-    let aliased_main =
-        "use \"tracks/kick.tona\" as kick\nbpm: 128\n#intro 1bar { }\nsong {\n    #intro\n}\n";
+    let aliased_main = r#"use "tracks/kick.tona" as kick
+bpm: 128
+#intro 1bar { }
+song {
+    #intro
+}
+"#;
     let ok_res = compile_with_base_dir(aliased_main, &tmp.path);
     assert!(
         ok_res.graph.is_some()

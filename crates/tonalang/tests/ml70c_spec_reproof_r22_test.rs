@@ -110,19 +110,22 @@ fn read_runtime_node_param(rt: &AudioRuntime, node_name: &str, param: &str) -> f
 
 #[test]
 fn r22_f01_tona_fmt_orders_inline_module_definitions_before_local_use_and_song() {
-    let src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        module groove_pack {\n\
-            arp_lead = Saw()\n\
-            arp_lead > out\n\
-            #hook 1bar {\n\
-                arp_lead [C4 E4 G4 B4]\n\
-            }\n\
-        }\n\
-        use { hook, arp_lead } from groove_pack\n\
-        song {\n\
-            #hook\n\
-            arp_lead 2 #hook\n\
-        }\n";
+    let src = r#"bpm: 120
+mastering: #raw
+automix: off
+module groove_pack {
+arp_lead = Saw()
+arp_lead > out
+#hook 1bar {
+arp_lead [C4 E4 G4 B4]
+}
+}
+use { hook, arp_lead } from groove_pack
+song {
+#hook
+arp_lead 2 #hook
+}
+"#;
     let _unformatted_graph = compile_clean_graph(src);
 
     let fmt1 = format_script(src);
@@ -164,15 +167,39 @@ fn r22_f02_user_preset_calls_reject_non_drum_dotted_and_invalid_drum_voice_args(
     let invalid_cases = [
         (
             "preset_non_drum_dotted",
-            "preset p = Saw(cutoff: 1khz)\ns = p(kick.decay: 300ms)\n#s1 1bar {\n    s [C3]\n}\nsong {\n    #s1\n}\n",
+            r#"preset p = Saw(cutoff: 1khz)
+s = p(kick.decay: 300ms)
+#s1 1bar {
+    s [C3]
+}
+song {
+    #s1
+}
+"#,
         ),
         (
             "preset_drum_bogus_voice",
-            "preset d = Drum(decay: 500ms)\nx = d(bogus_voice.decay: 300ms)\n#s1 1bar {\n    x [x]\n}\nsong {\n    #s1\n}\n",
+            r#"preset d = Drum(decay: 500ms)
+x = d(bogus_voice.decay: 300ms)
+#s1 1bar {
+    x [x]
+}
+song {
+    #s1
+}
+"#,
         ),
         (
             "preset_unknown_named_arg",
-            "preset p = Saw(cutoff: 1khz)\ns = p(nonexistent_arg: 1.0)\n#s1 1bar {\n    s [C3]\n}\nsong {\n    #s1\n}\n",
+            r#"preset p = Saw(cutoff: 1khz)
+s = p(nonexistent_arg: 1.0)
+#s1 1bar {
+    s [C3]
+}
+song {
+    #s1
+}
+"#,
         ),
     ];
     for (label, script) in invalid_cases {
@@ -182,18 +209,32 @@ fn r22_f02_user_preset_calls_reject_non_drum_dotted_and_invalid_drum_voice_args(
         );
     }
 
-    let valid_saw_preset = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        preset p(custom_cut: 1200hz) = Saw(cutoff: custom_cut)\n\
-        s = p(custom_cut: 800hz, res: 0.4)\n\
-        #s1 1bar {\n    s [C3 E3 G3 C4]\n}\n\
-        song {\n    #s1\n}\n";
+    let valid_saw_preset = r#"bpm: 120
+mastering: #raw
+automix: off
+preset p(custom_cut: 1200hz) = Saw(cutoff: custom_cut)
+s = p(custom_cut: 800hz, res: 0.4)
+#s1 1bar {
+    s [C3 E3 G3 C4]
+}
+song {
+    #s1
+}
+"#;
     let _g_saw = compile_clean_graph(valid_saw_preset);
 
-    let valid_drum_preset = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        preset d = Drum(decay: 500ms)\n\
-        x = d(snare.decay: 900ms)\n\
-        #s1 1bar {\n    x [kick snare kick snare]\n}\n\
-        song {\n    #s1\n}\n";
+    let valid_drum_preset = r#"bpm: 120
+mastering: #raw
+automix: off
+preset d = Drum(decay: 500ms)
+x = d(snare.decay: 900ms)
+#s1 1bar {
+    x [kick snare kick snare]
+}
+song {
+    #s1
+}
+"#;
     let g_drum = compile_clean_graph(valid_drum_preset);
     let mut rt = AudioRuntime::new(SR_48K);
     rt.load_graph(g_drum, false);
@@ -211,19 +252,47 @@ fn r22_f03_drum_decay_rejects_wrong_units_and_validates_si_range() {
     let invalid_cases = [
         (
             "dotted_decay_hz",
-            "drums = Drum(kick.decay: 440hz)\n#s 1bar {\n    drums [x]\n}\nsong {\n    #s\n}\n",
+            r#"drums = Drum(kick.decay: 440hz)
+#s 1bar {
+    drums [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "kit_decay_hz",
-            "drums = Drum(decay: 440hz)\n#s 1bar {\n    drums [x]\n}\nsong {\n    #s\n}\n",
+            r#"drums = Drum(decay: 440hz)
+#s 1bar {
+    drums [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "dotted_decay_db",
-            "drums = Drum(kick.decay: -6db)\n#s 1bar {\n    drums [x]\n}\nsong {\n    #s\n}\n",
+            r#"drums = Drum(kick.decay: -6db)
+#s 1bar {
+    drums [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "dotted_decay_out_of_range_99s",
-            "drums = Drum(kick.decay: 99s)\n#s 1bar {\n    drums [x]\n}\nsong {\n    #s\n}\n",
+            r#"drums = Drum(kick.decay: 99s)
+#s 1bar {
+    drums [x]
+}
+song {
+    #s
+}
+"#,
         ),
     ];
     for (label, script) in invalid_cases {
@@ -240,10 +309,17 @@ fn r22_f03_drum_decay_rejects_wrong_units_and_validates_si_range() {
     ];
     for (label, arg, expected_rt) in valid_cases {
         let src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n\
-             drums = Drum({arg})\n\
-             #s 1bar {{\n    drums [x]\n}}\n\
-             song {{\n    #s\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum({arg})
+#s 1bar {{
+    drums [x]
+}}
+song {{
+    #s
+}}
+"#
         );
         let graph = compile_clean_graph(&src);
         let mut rt = AudioRuntime::new(SR_48K);
@@ -261,23 +337,58 @@ fn r22_f04_numeric_named_params_reject_symbol_tags_and_drum_subpads_reject_kit_o
     let invalid_cases = [
         (
             "bogus_tag_dotted_drum_decay",
-            "drums = Drum(kick.decay: #bogus_tag)\n#s 1bar {\n    drums [x]\n}\nsong {\n    #s\n}\n",
+            r#"drums = Drum(kick.decay: #bogus_tag)
+#s 1bar {
+    drums [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "bogus_tag_saw_cutoff",
-            "s = Saw(cutoff: #bogus_tag)\n#s 1bar {\n    s [C3]\n}\nsong {\n    #s\n}\n",
+            r#"s = Saw(cutoff: #bogus_tag)
+#s 1bar {
+    s [C3]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "dotted_drum_kit_only_voices",
-            "drums = Drum(kick.voices: 4)\n#s 1bar {\n    drums [x]\n}\nsong {\n    #s\n}\n",
+            r#"drums = Drum(kick.voices: 4)
+#s 1bar {
+    drums [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "dotted_drum_kit_only_spread",
-            "drums = Drum(snare.spread: 0.5)\n#s 1bar {\n    drums [x]\n}\nsong {\n    #s\n}\n",
+            r#"drums = Drum(snare.spread: 0.5)
+#s 1bar {
+    drums [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "dotted_drum_kit_only_master_tune",
-            "drums = Drum(kick.master_tune: 0.5)\n#s 1bar {\n    drums [x]\n}\nsong {\n    #s\n}\n",
+            r#"drums = Drum(kick.master_tune: 0.5)
+#s 1bar {
+    drums [x]
+}
+song {
+    #s
+}
+"#,
         ),
     ];
     for (label, script) in invalid_cases {
@@ -315,17 +426,38 @@ fn r22_f05_dotted_drum_removed_spellings_and_per_pad_fine_model_slice_allowlist(
     let removed_cases: &[(&str, &str, &[&str])] = &[
         (
             "kick.resonance",
-            "drums = Drum(kick.resonance: 0.5)\n#s 1bar {\n    drums [x]\n}\nsong {\n    #s\n}\n",
+            r#"drums = Drum(kick.resonance: 0.5)
+#s 1bar {
+    drums [x]
+}
+song {
+    #s
+}
+"#,
             &["res", "kick.res"],
         ),
         (
             "kick.vol",
-            "drums = Drum(kick.vol: 0.5)\n#s 1bar {\n    drums [x]\n}\nsong {\n    #s\n}\n",
+            r#"drums = Drum(kick.vol: 0.5)
+#s 1bar {
+    drums [x]
+}
+song {
+    #s
+}
+"#,
             &["kick.gain"],
         ),
         (
             "kick.dec",
-            "drums = Drum(kick.dec: 300ms)\n#s 1bar {\n    drums [x]\n}\nsong {\n    #s\n}\n",
+            r#"drums = Drum(kick.dec: 300ms)
+#s 1bar {
+    drums [x]
+}
+song {
+    #s
+}
+"#,
             &["kick.decay"],
         ),
     ];
@@ -348,10 +480,17 @@ fn r22_f05_dotted_drum_removed_spellings_and_per_pad_fine_model_slice_allowlist(
         );
     }
 
-    let valid_per_pad = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(kick.fine: 0.5, snare.model: 1, hat.slice_start: 0.1, hat.slice_len: 0.8)\n\
-        #s 1bar {\n    drums [kick snare hat_c snare]\n}\n\
-        song {\n    #s\n}\n";
+    let valid_per_pad = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(kick.fine: 0.5, snare.model: 1, hat.slice_start: 0.1, hat.slice_len: 0.8)
+#s 1bar {
+    drums [kick snare hat_c snare]
+}
+song {
+    #s
+}
+"#;
     let graph = compile_clean_graph(valid_per_pad);
     let mut rt = AudioRuntime::new(SR_48K);
     rt.load_graph(graph, false);

@@ -25,9 +25,18 @@ const MAX_DISCONTINUITIES: usize = 5;
 const SCRIPT_HEADER: &str = "bpm: 120\n\n";
 const SYNTH_TRACK: &str = "synth_node";
 const DRUM_TRACK: &str = "drum_node";
-const SYNTH_SECTION: &str = "\n\n#a 2bars {\n    synth_node [A3:2bars]\n}\n";
-const DRUM_SECTION: &str =
-    "\n\n#a 2bars {\n    drum_node [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n}\n";
+const SYNTH_SECTION: &str = r#"
+
+#a 2bars {
+    synth_node [A3:2bars]
+}
+"#;
+const DRUM_SECTION: &str = r#"
+
+#a 2bars {
+    drum_node [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}
+"#;
 
 const SYNTH_WAVEFORMS: &[&str] = &[
     "saw", "sine", "square", "triangle", "pulse", "piano", "pluck", "pad",

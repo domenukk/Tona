@@ -53,19 +53,20 @@ fn build_scaling_script(binding_count: usize, step_count: usize) -> String {
     append_outer_array_bindings(&mut src, binding_count, OUTER_ARRAY_ELEMENTS);
     write!(
         src,
-        "{KEY_OUTER_SHIFT} = 2\n\
-         fn shift_step(note_val, idx) {{\n\
-             return note_val + {KEY_OUTER_SHIFT} + (idx % 3)\n\
-         }}\n\
-         seed_pat = [60, 62, 64, 67] * {}\n\
-         mapped_pat = seed_pat.map((n, i) => shift_step(n, i))\n\
-         filtered_pat = mapped_pat.filter((n, i) => n >= 60)\n\
-         vel_pat = filtered_pat.map_velocity((i, v) => v * 0.85)\n\
-         final_pat = vel_pat.sometimes(1.0, (step_el, i) => step_el)\n\
-         lead = Saw(cutoff: 2200hz, res: 0.2)\n\
-         #main 4bars {{\n\
-             lead final_pat\n\
-         }}\n",
+        r#"{KEY_OUTER_SHIFT} = 2
+fn shift_step(note_val, idx) {{
+return note_val + {KEY_OUTER_SHIFT} + (idx % 3)
+}}
+seed_pat = [60, 62, 64, 67] * {}
+mapped_pat = seed_pat.map((n, i) => shift_step(n, i))
+filtered_pat = mapped_pat.filter((n, i) => n >= 60)
+vel_pat = filtered_pat.map_velocity((i, v) => v * 0.85)
+final_pat = vel_pat.sometimes(1.0, (step_el, i) => step_el)
+lead = Saw(cutoff: 2200hz, res: 0.2)
+#main 4bars {{
+lead final_pat
+}}
+"#,
         step_count / 4
     )
     .expect("write scaling script body");
@@ -328,7 +329,12 @@ lead = Saw(cutoff: 2400hz, res: 0.25, release: 120ms)
 ";
 
     let mut script_with_500 = String::with_capacity(LARGE_BINDING_COUNT * 280 + 1024);
-    script_with_500.push_str("bpm: 120\nmastering: #raw\nautomix: off\n");
+    script_with_500.push_str(
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
+    );
     append_outer_array_bindings(
         &mut script_with_500,
         LARGE_BINDING_COUNT,
@@ -336,18 +342,24 @@ lead = Saw(cutoff: 2400hz, res: 0.25, release: 120ms)
     );
     let mut base_500 = script_with_500.clone();
     base_500.push_str(
-        "shift_semitones = 7\n\
-         fn transpose_step(n) { return n + shift_semitones }\n\
-         base_notes = [60]\n\
-         kept = base_notes.filter((n) => n >= 53)\n\
-         shifted = kept.map((n) => transpose_step(n))\n\
-         accented = shifted.map_velocity((i, v) => v * 0.75)\n\
-         lead = Saw(cutoff: 2400hz, res: 0.25, release: 120ms)\n\
-         #groove 2bars { lead accented }\n",
+        r#"shift_semitones = 7
+fn transpose_step(n) { return n + shift_semitones }
+base_notes = [60]
+kept = base_notes.filter((n) => n >= 53)
+shifted = kept.map((n) => transpose_step(n))
+accented = shifted.map_velocity((i, v) => v * 0.75)
+lead = Saw(cutoff: 2400hz, res: 0.25, release: 120ms)
+#groove 2bars { lead accented }
+"#,
     );
     script_with_500.push_str(core_song);
 
-    let mut script_with_0 = String::from("bpm: 120\nmastering: #raw\nautomix: off\n");
+    let mut script_with_0 = String::from(
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
+    );
     script_with_0.push_str(core_song);
 
     let explicit_reference = "\

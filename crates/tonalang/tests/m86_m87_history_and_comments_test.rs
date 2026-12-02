@@ -39,16 +39,31 @@ fn m86_jj_snapshot_delete_track_restore_pre_drop_and_persist_tona_commits() {
     let mut initial_files = BTreeMap::new();
     initial_files.insert(
         String::from("main.tona"),
-        String::from("bpm: 128\nimport \"tracks/drums.tona\"\nimport \"tracks/lead.tona\"\n"),
+        String::from(
+            r#"bpm: 128
+import "tracks/drums.tona"
+import "tracks/lead.tona"
+"#,
+        ),
     );
     initial_files.insert(
         String::from("tracks/drums.tona"),
-        String::from("kick = DrumMachine\nkick.four()\nkick > out;\n"),
+        String::from(
+            r#"kick = DrumMachine
+kick.four()
+kick > out;
+"#,
+        ),
     );
     initial_files.insert(
         String::from("tracks/lead.tona"),
         String::from(
-            "lead = PolySynth( waveform: #saw, cutoff: 2400.hz )\nlead > out;\nloop(1.bars) {\n  lead.play([C4 E4 G4 B4], dur: 1.bars);\n}\n",
+            r#"lead = PolySynth( waveform: #saw, cutoff: 2400.hz )
+lead > out;
+loop(1.bars) {
+  lead.play([C4 E4 G4 B4], dur: 1.bars);
+}
+"#,
         ),
     );
 

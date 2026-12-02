@@ -108,10 +108,11 @@ fn energy_centroid(buf: &[f32]) -> f32 {
 #[test]
 fn sampler_chop_plays_distinct_slices_at_step_times() {
     let script = format!(
-        "bpm: 120\n\
-         brk = Sample(\"{}\").slice(4)\n\
-         brk [0 1 2 3]\n\
-         brk -> out\n",
+        r#"bpm: 120
+brk = Sample("{}").slice(4)
+brk [0 1 2 3]
+brk -> out
+"#,
         asset_path()
     );
     let audio = compile_and_render(&script, 1.0);
@@ -161,17 +162,19 @@ fn sampler_chop_plays_distinct_slices_at_step_times() {
 #[test]
 fn sampler_chop_reverse_time_flips_slice() {
     let fwd_script = format!(
-        "bpm: 120\n\
-         brk = Sample(\"{}\").slice(4)\n\
-         brk [0:1bar]\n\
-         brk -> out\n",
+        r#"bpm: 120
+brk = Sample("{}").slice(4)
+brk [0:1bar]
+brk -> out
+"#,
         asset_path()
     );
     let rev_script = format!(
-        "bpm: 120\n\
-         brk = Sample(\"{}\").slice(4)\n\
-         brk [0.rev:1bar]\n\
-         brk -> out\n",
+        r#"bpm: 120
+brk = Sample("{}").slice(4)
+brk [0.rev:1bar]
+brk -> out
+"#,
         asset_path()
     );
 
@@ -202,10 +205,11 @@ fn sampler_chop_reverse_time_flips_slice() {
 #[test]
 fn sampler_chop_trim_window_partitions_subrange() {
     let script = format!(
-        "bpm: 120\n\
-         brk = Sample(\"{}\").slice(2, start: 0.5, end: 1.0)\n\
-         brk [0 1]\n\
-         brk -> out\n",
+        r#"bpm: 120
+brk = Sample("{}").slice(2, start: 0.5, end: 1.0)
+brk [0 1]
+brk -> out
+"#,
         asset_path()
     );
     let audio = compile_and_render(&script, 0.5);
@@ -237,24 +241,27 @@ fn sampler_chop_trim_window_partitions_subrange() {
 #[test]
 fn sampler_chop_combined_pitch_and_reverse_renders_transposed_time_flip() {
     let fwd_script = format!(
-        "bpm: 120\n\
-         brk = Sample(\"{}\").slice(4)\n\
-         brk [0:1bar]\n\
-         brk -> out\n",
+        r#"bpm: 120
+brk = Sample("{}").slice(4)
+brk [0:1bar]
+brk -> out
+"#,
         asset_path()
     );
     let pitch_rev_a = format!(
-        "bpm: 120\n\
-         brk = Sample(\"{}\").slice(4)\n\
-         brk [0:1bar(pitch: +12semitones, reverse: true)]\n\
-         brk -> out\n",
+        r#"bpm: 120
+brk = Sample("{}").slice(4)
+brk [0:1bar(pitch: +12semitones, reverse: true)]
+brk -> out
+"#,
         asset_path()
     );
     let pitch_rev_b = format!(
-        "bpm: 120\n\
-         brk = Sample(\"{}\").slice(4)\n\
-         brk [0:1bar(reverse: true, pitch: +1octave)]\n\
-         brk -> out\n",
+        r#"bpm: 120
+brk = Sample("{}").slice(4)
+brk [0:1bar(reverse: true, pitch: +1octave)]
+brk -> out
+"#,
         asset_path()
     );
 

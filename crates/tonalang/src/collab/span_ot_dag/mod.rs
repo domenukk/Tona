@@ -808,7 +808,12 @@ pub fn lower_intent_or_rebase_patch(
                 Ok(TextSpanPatch::new(close_idx, close_idx, row_line))
             } else {
                 let suffix = if source.ends_with('\n') { "" } else { "\n" };
-                let block = format!("{suffix}\nmix {{\n{row_line}}}\n");
+                let block = format!(
+                    r#"{suffix}
+mix {{
+{row_line}}}
+"#
+                );
                 Ok(TextSpanPatch::new(source.len(), source.len(), block))
             }
         }

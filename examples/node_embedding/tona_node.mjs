@@ -117,7 +117,8 @@ for (const [label, src] of [
   }
 }
 
-const completionProbe = "lead = PolySynth()\nlead.";
+const completionProbe = `lead = PolySynth()
+lead.`;
 const completions = JSON.parse(
   get_tona_script_completions_json(completionProbe, completionProbe.length),
 );

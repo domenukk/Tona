@@ -1,0 +1,145 @@
+// Movement VIII: Fractured Lattice — polymetric IDM & chamber piano, 118 BPM
+// Act IV (The Silicon Singularity) — mallet resonators, intimate chamber piano & 3:2 bridge:
+//   1. #mvt08_mallet_resonators      (20 bars @ 116 BPM) — Polymetric marimba & pluck lattice
+//   2. #mvt08_chamber_piano_heart    (20 bars @ 116 BPM, morph: 4bars) — Felted piano & cello heart
+//   3. #mvt08_polymetric_bloom       (20 bars @ 118 BPM, morph: 4bars) — Electro-acoustic IDM bloom
+//   4. #mvt08_morph_to_jungle_3_to_2 (20 bars @ 120 BPM, morph: 4bars) — Sliced break & detuned bass 3:2 pivot
+
+use "../lib/leitmotifs.tona"
+use "../lib/mix_console.tona"
+
+bpm: 118
+root: D2
+scale: #minor
+swing: 0
+
+mvt08_sub_pulse_d = [
+                     D1@0.92 _ _ D1@0.76  _ _ C1@0.86 _  _ Bb1@0.88 _ _  A1@0.9 _ _ _
+                    | D1@0.92 _ _ A1@0.76  C1@0.88 _ _ G1@0.76  Bb1@0.88 _ _ F1@0.78  A1@0.9 _ G1@0.84 _
+                     ]
+mvt08_backbeat_snare = [
+                        _ _ _ _  X _ _ _  _ _ _ _  X _ _ o
+                       | _ _ _ _  X _ _ o  _ o _ _  X _ o x
+                        ]
+mvt08_snare_fill    = [o _ x _  x o x X  X _ X X  _ _ _ _]
+mvt08_backbeat_clap = [_ _ _ _  x _ _ o  _ _ _ _  x _ _ _]
+mvt08_hat_c_15913   = [x _ _ _  o _ _ _  x _ _ _  o _ _ _]
+mvt08_shaker_261014 = [_ o _ _  _ x _ _  _ o _ _  _ x _ _]
+mvt08_hat_o_371115  = [_ _ x _  _ _ o _  _ _ x _  _ _ o _]
+mvt08_ride_481216   = [_ _ _ o  _ _ _ x  _ _ _ o  _ _ _ x]
+
+#mvt08_mallet_resonators 20bars, bpm: 116 {
+    master_ride.gain 0.95 -> 0.99 over 20bars
+    celesta_filter.cutoff 3.4khz -> 5khz over 20bars #exp
+    tine_filter.cutoff 3khz -> 4.6khz over 20bars #exp
+    lead_filter.cutoff 3khz -> 4.8khz over 20bars #exp
+
+    kick_sub mvt08_sub_pulse_d, vol: 0.82
+    kick_body motif_gamma_lattice, vol: 0.84, humanize: 0.04
+    snare mvt08_backbeat_snare, vol: 0.7, humanize: 0.05
+    rim motif_gamma_tresillo, vol: 0.52, humanize: 0.05
+    hat_c mvt08_hat_c_15913, vol: 0.48, vel: vels_sequencer_16
+    hat_o mvt08_hat_o_371115, vol: 0.48
+
+    sub_bass motif_beta_pedal_d, vol: 0.84
+    finger_bass (motif_beta_pedal_d.gate(gates_funk_tight_16)), vol: 0.8
+
+    selva_marimba (motif_alpha_prime.gate(gates_staccato_plucks_16)), vol: 0.84, vel: vels_sequencer_16
+    tropical_kalimba (motif_alpha_inversion.gate(gates_staccato_plucks_16)), vol: 0.8, vel: vels_lazy_swing_16
+    analog_pad prog_beta_dorian_d, vol: 0.76
+    tine_piano prog_beta_dorian_d, vol: 0.78
+
+    at(8bars) {
+        perc motif_gamma_upbeat, vol: 0.52
+        celesta theme_bell_triad, vol: 0.78
+        analog_brass alpha_call_dorian_16, vol: 0.88
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        snare_roll mvt08_snare_fill, vol: 0.72
+    }
+}
+
+#mvt08_chamber_piano_heart 20bars, bpm: 116, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 0.98 -> 1 over 20bars
+    piano_filter.cutoff 3.4khz -> 5khz over 20bars #exp
+    tine_filter.cutoff 3.2khz -> 4.8khz over 20bars #exp
+    violin_filter.cutoff 3.4khz -> 5khz over 20bars #exp
+
+    kick_sub mvt08_sub_pulse_d, vol: 0.78
+    kick_body motif_gamma_lattice, vol: 0.78, humanize: 0.05
+    snare mvt08_backbeat_snare, vol: 0.64, humanize: 0.05
+    hat_c mvt08_hat_c_15913, vol: 0.44, vel: vels_pocket_16
+    shaker mvt08_shaker_261014, vol: 0.38
+
+    sub_bass motif_beta_pedal_d, vol: 0.8
+    upright_bass (motif_beta_pedal_d.gate(gates_funk_tight_16)), vol: 0.8
+
+    felted_piano theme_chamber_piano, vol: 0.9, humanize: 0.05
+    tine_piano prog_beta_dorian_d, vol: 0.8
+    solo_cello alpha_call_dorian_16, vol: 0.88, humanize: 0.05
+    glass_pad prog_beta_dorian_d, vol: 0.72
+
+    at(8bars) {
+        ride mvt08_ride_481216, vol: 0.42
+        concert_flute motif_alpha_retrograde, vol: 0.86, humanize: 0.05
+        concert_harp theme_bell_triad, vol: 0.76
+        symphonic_strings prog_beta_dorian_d, vol: 0.76
+    }
+}
+
+#mvt08_polymetric_bloom 20bars, bpm: 118, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 1 -> 1 over 20bars
+    acid_filter.cutoff 1.5khz -> 3khz over 20bars #exp
+    piano_filter.cutoff 3.6khz -> 5khz over 20bars #exp
+    lead_filter.cutoff 3.4khz -> 5khz over 20bars #exp
+
+    kick_sub mvt08_sub_pulse_d, vol: 0.84
+    kick_body motif_gamma_lattice, vol: 0.86, humanize: 0.04
+    snare mvt08_backbeat_snare, vol: 0.74
+    clap mvt08_backbeat_clap, vol: 0.64
+    hat_c mvt08_hat_c_15913, vol: 0.5, vel: vels_sequencer_16
+    hat_o mvt08_hat_o_371115, vol: 0.5
+
+    sub_bass motif_beta_pedal_d, vol: 0.86
+    funk_bass (pocket_bass_d.gate(gates_funk_tight_16)), vol: 0.82
+
+    selva_marimba (motif_alpha_prime.gate(gates_staccato_plucks_16)), vol: 0.82
+    felted_piano theme_chamber_piano, vol: 0.86
+    analog_brass alpha_call_dorian_16, vol: 0.9
+    analog_pad prog_beta_dorian_d, vol: 0.76
+
+    at(8bars) {
+        sequencer_pluck (motif_alpha_retrograde.gate(gates_staccato_plucks_16)), vol: 0.78
+        solo_cello (theme_chamber_piano + alpha_call_dorian_16), vol: 0.86
+        horn_section (horn_answer_dm.gate(gates_funk_tight_16)), vol: 0.74
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        snare_roll mvt08_snare_fill, vol: 0.76
+    }
+}
+
+#mvt08_morph_to_jungle_3_to_2 20bars, bpm: 120, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 1 -> 0.98 over 20bars
+    tine_filter.cutoff 3.4khz -> 4.8khz over 20bars #exp
+    lead_filter.cutoff 3.2khz -> 5khz over 20bars #exp
+
+    sliced_break [0 _ _ 3  _ _ 6 _  _ 9 _ _  12 _ 14 _]@0.58
+    kick_sub mvt08_sub_pulse_d, vol: 0.84, vel: vels_crescendo_16
+    kick_body motif_gamma_lattice, vol: 0.84
+    snare mvt08_backbeat_snare, vol: 0.72
+    hat_c mvt08_hat_c_15913, vol: 0.5, vel: vels_sequencer_16
+    hat_o mvt08_hat_o_371115, vol: 0.52
+
+    sub_bass motif_beta_detuned_glide, vol: 0.86, vel: vels_crescendo_16
+    detuned_bass motif_beta_detuned_glide, vol: 0.84, vel: vels_crescendo_16
+
+    whistle_lead alpha_call_jungle_c16, vol: 0.88, vel: vels_crescendo_16
+    tine_piano prog_beta_horizon_f, vol: 0.8
+    glass_pad prog_beta_horizon_f, vol: 0.74
+
+    at(8bars) {
+        ride mvt08_ride_481216, vol: 0.46
+        analog_brass alpha_call_jungle_c16, vol: 0.88, vel: vels_crescendo_16
+        cathedral_choir prog_beta_horizon_f, vol: 0.76
+    }
+}

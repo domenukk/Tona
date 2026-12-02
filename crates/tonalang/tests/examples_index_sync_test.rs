@@ -387,7 +387,7 @@ fn test_zero_duplicate_tona_examples_across_workspace_and_crate() {
         "Exact byte-for-byte duplicate .tona examples found: {exact_duplicates:?}"
     );
 
-    // Prevent standalone vs crate/movement stem collisions (e.g., `overwerk_virtue_odyssey.tona`,
+    // Prevent standalone vs crate/movement stem collisions (e.g., `virtue_odyssey_symphonic_electro.tona`,
     // `starlight_horizon_anthem.tona`, `05_speakeasy_hyperdrive.tona` vs `speakeasy_hyperdrive.tona`).
     let mut seen_canonical_stems: BTreeMap<String, String> = BTreeMap::new();
     for full_path in &all_vs_files {

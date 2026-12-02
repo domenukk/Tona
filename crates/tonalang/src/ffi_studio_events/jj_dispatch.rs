@@ -973,10 +973,23 @@ mod tests {
         let inst = TonaNativeStudioInstance::new(48_000.0, dir.path().to_path_buf())
             .expect("create native studio");
 
-        let base = "bpm: 120\nkick = Drum(#kick)\nbass = Saw(cutoff: 400hz)\n";
-        let local_1 = "bpm: 124\nkick = Drum(#kick)\nbass = Saw(cutoff: 400hz)\n";
-        let local_2 = "bpm: 128\nkick = Drum(#kick)\nbass = Saw(cutoff: 400hz)\n";
-        let remote_1 = "// 🎹 peer_edit\nbpm: 128\nkick = Drum(#kick)\nbass = Saw(cutoff: 900hz)\n";
+        let base = r#"bpm: 120
+kick = Drum(#kick)
+bass = Saw(cutoff: 400hz)
+"#;
+        let local_1 = r#"bpm: 124
+kick = Drum(#kick)
+bass = Saw(cutoff: 400hz)
+"#;
+        let local_2 = r#"bpm: 128
+kick = Drum(#kick)
+bass = Saw(cutoff: 400hz)
+"#;
+        let remote_1 = r#"// 🎹 peer_edit
+bpm: 128
+kick = Drum(#kick)
+bass = Saw(cutoff: 900hz)
+"#;
 
         let _r0 = inst.execute_command(StudioBridgeRequest::LoadScript {
             code: String::from(base),
@@ -1024,7 +1037,11 @@ mod tests {
             StudioBridgeResponse::DocumentUpdated { code, .. } => {
                 assert_eq!(
                     code,
-                    "// 🎹 peer_edit\nbpm: 124\nkick = Drum(#kick)\nbass = Saw(cutoff: 900hz)\n"
+                    r#"// 🎹 peer_edit
+bpm: 124
+kick = Drum(#kick)
+bass = Saw(cutoff: 900hz)
+"#
                 );
             }
             other => panic!("Expected DocumentUpdated after selective undo #1, got {other:?}"),
@@ -1037,7 +1054,11 @@ mod tests {
             StudioBridgeResponse::DocumentUpdated { code, .. } => {
                 assert_eq!(
                     code,
-                    "// 🎹 peer_edit\nbpm: 120\nkick = Drum(#kick)\nbass = Saw(cutoff: 900hz)\n"
+                    r#"// 🎹 peer_edit
+bpm: 120
+kick = Drum(#kick)
+bass = Saw(cutoff: 900hz)
+"#
                 );
             }
             other => panic!("Expected DocumentUpdated after selective undo #2, got {other:?}"),
@@ -1050,7 +1071,11 @@ mod tests {
             StudioBridgeResponse::DocumentUpdated { code, .. } => {
                 assert_eq!(
                     code,
-                    "// 🎹 peer_edit\nbpm: 124\nkick = Drum(#kick)\nbass = Saw(cutoff: 900hz)\n"
+                    r#"// 🎹 peer_edit
+bpm: 124
+kick = Drum(#kick)
+bass = Saw(cutoff: 900hz)
+"#
                 );
             }
             other => panic!("Expected DocumentUpdated after selective redo, got {other:?}"),

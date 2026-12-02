@@ -21,7 +21,11 @@ const fn active_budget_ms() -> f64 {
 
 fn build_24_track_64_bar_script() -> String {
     let mut lines = vec![String::from(
-        "bpm: 128\nmeter: 4/4\nroot: C3\nscale: #minor\n",
+        r#"bpm: 128
+meter: 4/4
+root: C3
+scale: #minor
+"#,
     )];
     for idx in 0..8_usize {
         lines.push(format!(
@@ -65,7 +69,11 @@ fn build_24_track_64_bar_script() -> String {
         }
         lines.push(String::from("}"));
     }
-    lines.push(String::from("\nsong {\n    loop 1..65"));
+    lines.push(String::from(
+        r#"
+song {
+    loop 1..65"#,
+    ));
     for (sec, _) in sections {
         lines.push(format!("    #{sec}"));
     }

@@ -406,19 +406,50 @@ mix {
     for (label, hard_src) in [
         (
             "Audio(pan: -1.0)",
-            "bpm: 120\nautomix: off\nvox = Audio(pan: -1.0)\nsong {\n    vox 1 \"samples/full_center.wav\" dur: 2beats name: \"a\"\n    vox 1.3 \"samples/full_b.wav\" dur: 2beats name: \"b\"\n}\n",
+            r#"bpm: 120
+automix: off
+vox = Audio(pan: -1.0)
+song {
+    vox 1 "samples/full_center.wav" dur: 2beats name: "a"
+    vox 1.3 "samples/full_b.wav" dur: 2beats name: "b"
+}
+"#,
         ),
         (
             "Audio(pan: 1.0)",
-            "bpm: 120\nautomix: off\nvox = Audio(pan: 1.0)\nsong {\n    vox 1 \"samples/full_center.wav\" dur: 2beats name: \"a\"\n    vox 1.3 \"samples/full_b.wav\" dur: 2beats name: \"b\"\n}\n",
+            r#"bpm: 120
+automix: off
+vox = Audio(pan: 1.0)
+song {
+    vox 1 "samples/full_center.wav" dur: 2beats name: "a"
+    vox 1.3 "samples/full_b.wav" dur: 2beats name: "b"
+}
+"#,
         ),
         (
             "mix pan -1.0",
-            "bpm: 120\nautomix: off\nvox = Audio()\nsong {\n    vox 1 \"samples/full_center.wav\" dur: 2beats name: \"a\"\n    vox 1.3 \"samples/full_b.wav\" dur: 2beats name: \"b\"\n}\nmix {\n    vox: 0.0db  pan: -1.0\n}\n",
+            r#"bpm: 120
+automix: off
+vox = Audio()
+song {
+    vox 1 "samples/full_center.wav" dur: 2beats name: "a"
+    vox 1.3 "samples/full_b.wav" dur: 2beats name: "b"
+}
+mix {
+    vox: 0.0db  pan: -1.0
+}
+"#,
         ),
         (
             "hard L/R stereo WAV",
-            "bpm: 120\nautomix: off\nvox = Audio()\nsong {\n    vox 1 \"samples/hard_l.wav\" dur: 2beats name: \"a\"\n    vox 1.3 \"samples/hard_r.wav\" dur: 2beats name: \"b\"\n}\n",
+            r#"bpm: 120
+automix: off
+vox = Audio()
+song {
+    vox 1 "samples/hard_l.wav" dur: 2beats name: "a"
+    vox 1.3 "samples/hard_r.wav" dur: 2beats name: "b"
+}
+"#,
         ),
     ] {
         let hc = consolidate_audio_or_mixed_clips_with_samples(
@@ -516,10 +547,34 @@ mix {
 
     // 4. Contiguous faded / crossfaded / warp_markers / panned slices MUST NOT losslessly drop DSP!
     for must_render_src in [
-        "bpm: 120\nvox = Audio()\nsong {\n    vox 1 \"samples/full_center.wav\" dur: 2beats fade_out: 0.5beats\n    vox 1.3 \"samples/full_center.wav\" from: 2beats dur: 2beats fade_in: 0.5beats\n}\n",
-        "bpm: 120\nvox = Audio()\nsong {\n    vox 1 \"samples/full_center.wav\" dur: 3beats\n    vox 1.3 \"samples/full_center.wav\" from: 2beats dur: 2beats\n}\n",
-        "bpm: 120\nvox = Audio()\nsong {\n    vox 1 \"samples/full_center.wav\" dur: 2beats warp_markers: \"0->0, 0.5->1.2, 2->2\"\n    vox 1.3 \"samples/full_center.wav\" from: 2beats dur: 2beats\n}\n",
-        "bpm: 120\nvox = Audio()\nsong {\n    vox 1 \"samples/full_center.wav\" dur: 2beats pan: -0.7\n    vox 1.3 \"samples/full_center.wav\" from: 2beats dur: 2beats\n}\n",
+        r#"bpm: 120
+vox = Audio()
+song {
+    vox 1 "samples/full_center.wav" dur: 2beats fade_out: 0.5beats
+    vox 1.3 "samples/full_center.wav" from: 2beats dur: 2beats fade_in: 0.5beats
+}
+"#,
+        r#"bpm: 120
+vox = Audio()
+song {
+    vox 1 "samples/full_center.wav" dur: 3beats
+    vox 1.3 "samples/full_center.wav" from: 2beats dur: 2beats
+}
+"#,
+        r#"bpm: 120
+vox = Audio()
+song {
+    vox 1 "samples/full_center.wav" dur: 2beats warp_markers: "0->0, 0.5->1.2, 2->2"
+    vox 1.3 "samples/full_center.wav" from: 2beats dur: 2beats
+}
+"#,
+        r#"bpm: 120
+vox = Audio()
+song {
+    vox 1 "samples/full_center.wav" dur: 2beats pan: -0.7
+    vox 1.3 "samples/full_center.wav" from: 2beats dur: 2beats
+}
+"#,
     ] {
         let lens = extract_document_lens(must_render_src);
         assert!(
@@ -528,7 +583,13 @@ mix {
             "Slices with fades/crossfade/warp_markers/pan must go through WAV render:\n{must_render_src}"
         );
     }
-    let faded_slices = "bpm: 120\nvox = Audio()\nsong {\n    vox 1 \"samples/full_center.wav\" dur: 2beats fade_out: 1beat\n    vox 1.3 \"samples/full_center.wav\" from: 2beats dur: 2beats fade_in: 1beat\n}\n";
+    let faded_slices = r#"bpm: 120
+vox = Audio()
+song {
+    vox 1 "samples/full_center.wav" dur: 2beats fade_out: 1beat
+    vox 1.3 "samples/full_center.wav" from: 2beats dur: 2beats fade_in: 1beat
+}
+"#;
     let faded_cons = consolidate_audio_or_mixed_clips_with_samples(
         faded_slices,
         "vox",
@@ -610,7 +671,15 @@ mix {
 
     let frozen_buf = decode_wav_bytes_to_sample_buffer(&frozen.wav_bytes).expect("decode freeze");
     // Eventless non-target continuous generator (`Osc`) yields strictly 0.0 leakage into `lead`:
-    let silent_src = "bpm: 120\nautomix: off\ndrone = Osc(freq: 137hz, gain: 0.5)\ndrone > out\nlead = Sine()\n#v 1bar {\n    lead [_ _ _ _]\n}\n";
+    let silent_src = r#"bpm: 120
+automix: off
+drone = Osc(freq: 137hz, gain: 0.5)
+drone > out
+lead = Sine()
+#v 1bar {
+    lead [_ _ _ _]
+}
+"#;
     let silent_frz =
         freeze_track_with_rendered_stem(silent_src, "lead", None, SR, &empty).expect("silent frz");
     assert!(
@@ -661,8 +730,12 @@ mix {
     );
 
     // Freeze on an Audio() track referencing a missing sample fails and leaves source untouched:
-    let bad_audio =
-        "bpm: 120\nvox = Audio()\nsong {\n    vox 1 \"samples/does_not_exist.wav\" dur: 1bar\n}\n";
+    let bad_audio = r#"bpm: 120
+vox = Audio()
+song {
+    vox 1 "samples/does_not_exist.wav" dur: 1bar
+}
+"#;
     assert!(freeze_track_with_rendered_stem(bad_audio, "vox", None, SR, &empty).is_err());
 }
 
@@ -781,7 +854,10 @@ fn m40_2_diamond_ot_chained_deltas_insert_backspace_and_ffi_remote_op_id() {
     assert_eq!(after_dup.composed_source, "aXYb!");
 
     // (b) 3 sequentially chained edits with `+3` and `-3` length deltas vs remote insert & delete
-    let d0 = "bpm: 120\nlead = SawOsc()\nbass = Sine()\n";
+    let d0 = r#"bpm: 120
+lead = SawOsc()
+bass = Sine()
+"#;
     let mut local = String::from(d0);
     // e0: "120" (3) -> "128.50" (6) => +3 delta
     let p0 = local.find("120").expect("p0");
@@ -795,7 +871,13 @@ fn m40_2_diamond_ot_chained_deltas_insert_backspace_and_ffi_remote_op_id() {
     let p2 = local.find("Sine").expect("p2");
     let e2 = mk("e2_plus3", 1, p2, p2 + 4, "FmSynth");
     local.replace_range(p2..p2 + 4, "FmSynth");
-    assert_eq!(local, "bpm: 128.50\nlead = Saw()\nbass = FmSynth()\n");
+    assert_eq!(
+        local,
+        r#"bpm: 128.50
+lead = Saw()
+bass = FmSynth()
+"#
+    );
 
     // Remote r1 inserts "// hdr\n" (7B) at 0; then remote r2 deletes "// " (3B) at 0;
     // then remote r3 inserts "\npad = Tri()\n" between lead and bass!
@@ -856,7 +938,12 @@ fn m40_2_diamond_ot_chained_deltas_insert_backspace_and_ffi_remote_op_id() {
     );
     assert_eq!(
         out3.composed_source,
-        "// h\nbpm: 128.50\nlead = Saw()\npad = Tri()\nbass = FmSynth()\n"
+        r#"// h
+bpm: 128.50
+lead = Saw()
+pad = Tri()
+bass = FmSynth()
+"#
     );
 
     // (c) Insert `"hello"` ([1..1] -> "hello") + immediate backspace ([5..6] -> "") inside `"hello"`!
@@ -976,7 +1063,13 @@ fn m40_2_diamond_ot_chained_deltas_insert_backspace_and_ffi_remote_op_id() {
         std::fs::write(dir.path().join("samples/l2.wav"), w(0.2)).expect("w2");
         call(serde_json::json!({
             "cmd": "load_script",
-            "code": "bpm: 120\nvox = Audio()\nsong {\n    vox 1 \"samples/l1.wav\" dur: 1beat name: \"a\"\n    vox 1.3 \"samples/l2.wav\" dur: 1beat name: \"b\"\n}\n",
+            "code": r#"bpm: 120
+vox = Audio()
+song {
+    vox 1 "samples/l1.wav" dur: 1beat name: "a"
+    vox 1.3 "samples/l2.wav" dur: 1beat name: "b"
+}
+"#,
             "quantized": false
         }));
         let bad_empty = call(serde_json::json!({
@@ -1004,8 +1097,26 @@ fn m40_2_diamond_ot_chained_deltas_insert_backspace_and_ffi_remote_op_id() {
             "wav_bytes": vox_wav
         }));
         assert_ne!(reg_vox["status"], "error", "{reg_vox}");
-        let vox_src = "bpm: 120\nautomix: off\nvox = Sample(\"samples/vox.wav\").lpf(cutoff: 700hz)\n#a 1bar {\n    vox [C4 _ _ _]\n}\nsong {\n    #a\n}\n";
-        let bare_src = "bpm: 120\nautomix: off\nvox = Sample(\"vox.wav\")\n#a 1bar {\n    vox [C4 _ _ _]\n}\nsong {\n    #a\n}\n";
+        let vox_src = r#"bpm: 120
+automix: off
+vox = Sample("samples/vox.wav").lpf(cutoff: 700hz)
+#a 1bar {
+    vox [C4 _ _ _]
+}
+song {
+    #a
+}
+"#;
+        let bare_src = r#"bpm: 120
+automix: off
+vox = Sample("vox.wav")
+#a 1bar {
+    vox [C4 _ _ _]
+}
+song {
+    #a
+}
+"#;
         let render_left = |code: &str| -> Vec<f32> {
             let r = call(serde_json::json!({
                 "cmd": "render_offline_audio",
@@ -1044,7 +1155,12 @@ fn m40_2_diamond_ot_chained_deltas_insert_backspace_and_ffi_remote_op_id() {
         for purged in ["audio/freeze/vox.wav", "audio/freeze/vox"] {
             let chk = call(serde_json::json!({
                 "cmd": "load_script",
-                "code": format!("bpm: 120\nt = Sample(\"{purged}\")\n#a 1bar {{\n    t [C4]\n}}\n"),
+                "code": format!(r#"bpm: 120
+t = Sample("{purged}")
+#a 1bar {{
+    t [C4]
+}}
+"#),
                 "quantized": false
             }));
             assert!(

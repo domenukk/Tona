@@ -231,14 +231,22 @@ fn assert_f32_slices_bit_exact(actual: &[f32], expected: &[f32], context: &str) 
 
 #[test]
 fn test_ml106c_compile_script_graph_json_errors_and_bit_exact_pcm_and_telemetry_parity() {
-    let broken_err =
-        compile_script_graph_json("bpm: 120\nlead = ((( broken\n").expect_err("must reject syntax");
+    let broken_err = compile_script_graph_json(
+        r#"bpm: 120
+lead = ((( broken
+"#,
+    )
+    .expect_err("must reject syntax");
     assert!(
         broken_err.starts_with("Tona compilation failed:"),
         "expected canonical prefix, got: {broken_err}"
     );
-    let typed_err = try_compile_script_graph_json("bpm: 120\nlead = ((( broken\n")
-        .expect_err("typed helper must reject syntax");
+    let typed_err = try_compile_script_graph_json(
+        r#"bpm: 120
+lead = ((( broken
+"#,
+    )
+    .expect_err("typed helper must reject syntax");
     assert_eq!(typed_err.to_string(), broken_err);
 
     let graph_json =

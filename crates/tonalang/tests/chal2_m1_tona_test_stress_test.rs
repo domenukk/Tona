@@ -325,13 +325,29 @@ fn test_opt_out_directives_non_interference_with_test_blocks() {
     let scripts = [
         // automix: off
         (
-            "automix: off\nbpm: 120\nlead = Saw()\n#a 2bars { lead [C3] }",
-            "test \"audit automix\" { automix = 1 }\nautomix: off\ntest \"mid\" { x = 2 }\nbpm: 120\nlead = Saw()\n#a 2bars { lead [C3] }\ntest \"end\" { y = 3 }",
+            r#"automix: off
+bpm: 120
+lead = Saw()
+#a 2bars { lead [C3] }"#,
+            r#"test "audit automix" { automix = 1 }
+automix: off
+test "mid" { x = 2 }
+bpm: 120
+lead = Saw()
+#a 2bars { lead [C3] }
+test "end" { y = 3 }"#,
         ),
         // mastering: #raw
         (
-            "mastering: #raw\nbpm: 128\nbass = SubBass\n#a 2bars { bass [C2] }",
-            "mastering: #raw\ntest \"audit mastering\" { mastering = #raw }\nbpm: 128\nbass = SubBass\n#a 2bars { bass [C2] }",
+            r#"mastering: #raw
+bpm: 128
+bass = SubBass
+#a 2bars { bass [C2] }"#,
+            r#"mastering: #raw
+test "audit mastering" { mastering = #raw }
+bpm: 128
+bass = SubBass
+#a 2bars { bass [C2] }"#,
         ),
     ];
 

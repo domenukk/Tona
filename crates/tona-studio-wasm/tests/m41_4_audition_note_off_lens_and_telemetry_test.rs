@@ -320,7 +320,14 @@ lead = PolySynth(waveform: #saw)
             cmd: String::from("apply_workspace_file_edit"),
             relative_path: Some(String::from("tracks/lead.tona")),
             content: Some(String::from(
-                "lead = PolySynth(waveform: #saw)\n#intro 4bars {\n    lead [C4 D4 E4 G4]\n}\n#drop 4bars {\n    lead [G4 _ B4 _]\n}\n",
+                r#"lead = PolySynth(waveform: #saw)
+#intro 4bars {
+    lead [C4 D4 E4 G4]
+}
+#drop 4bars {
+    lead [G4 _ B4 _]
+}
+"#,
             )),
             main_source: Some(String::from(init)),
             ..BridgeCommandRequest::default()
@@ -431,7 +438,12 @@ fn m41_4_telemetry_768_float_snapshot_populates_extended_server_envelope_fields(
         &BridgeCommandRequest {
             cmd: String::from("load_script"),
             code: Some(String::from(
-                "bpm: 128\nlead = PolySynth(waveform: #saw)\n#intro 2bars {\n    lead [C4 E4 G4 B4]\n}\n",
+                r#"bpm: 128
+lead = PolySynth(waveform: #saw)
+#intro 2bars {
+    lead [C4 E4 G4 B4]
+}
+"#,
             )),
             ..BridgeCommandRequest::default()
         },

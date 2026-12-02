@@ -440,11 +440,18 @@ bass [C2:4]
     );
 
     // 24-channel mixer scale test: strictly 1x engine passes (not 24x).
-    let mut script_24 = String::from("bpm: 120\nautomix: off\nmaster: off\n");
+    let mut script_24 = String::from(
+        r#"bpm: 120
+automix: off
+master: off
+"#,
+    );
     for idx in 0..24_usize {
         writeln!(
             script_24,
-            "ch{idx:02} = PolySynth(waveform: #sine, gain: 0.04)\nch{idx:02} > out\nch{idx:02} [C4 E4]"
+            r#"ch{idx:02} = PolySynth(waveform: #sine, gain: 0.04)
+ch{idx:02} > out
+ch{idx:02} [C4 E4]"#
         )
         .expect("append channel script");
     }

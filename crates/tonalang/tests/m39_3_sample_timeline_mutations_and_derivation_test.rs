@@ -41,7 +41,15 @@ fn build_asymmetric_stereo_sample(frames: usize, sample_rate: f32) -> SampleBuff
 
 #[test]
 fn spawn_audio_track_emits_canonical_audio_decl_without_sampler_or_melodic_pattern() {
-    let src = "bpm: 124\nlead = PolySynth()\nmix {\n    lead 0db\n}\n#main 4bars {\n    lead [C4 _ E4 _]\n}\n";
+    let src = r#"bpm: 124
+lead = PolySynth()
+mix {
+    lead 0db
+}
+#main 4bars {
+    lead [C4 _ E4 _]
+}
+"#;
     let res = spawn_instrument_in_script(src, "New Audio", "Audio")
         .expect("spawn_instrument_in_script must succeed for Audio");
     assert!(
@@ -69,7 +77,17 @@ fn spawn_audio_track_emits_canonical_audio_decl_without_sampler_or_melodic_patte
 
 #[test]
 fn place_audio_clip_reuses_audio_track_or_creates_canonical_audio_tracks_at_exact_beat() {
-    let base = "bpm: 120\nlead = PolySynth()\nvox = Audio()\nmix {\n    lead 0db\n    vox 0db\n}\n#main 4bars {\n    lead [C4 _ E4 _]\n}\n";
+    let base = r#"bpm: 120
+lead = PolySynth()
+vox = Audio()
+mix {
+    lead 0db
+    vox 0db
+}
+#main 4bars {
+    lead [C4 _ E4 _]
+}
+"#;
 
     // 1. Dropping onto existing Audio() track at beat 9.0 (bar 3, beat 2 -> 3.2) reuses `vox`.
     let (with_vox_clip, tid1) = place_audio_clip_on_timeline_in_source(
@@ -162,7 +180,12 @@ fn place_audio_clip_reuses_audio_track_or_creates_canonical_audio_tracks_at_exac
 
 #[test]
 fn update_audio_properties_mutates_pitch_reverse_warp_bpm_and_preserves_explicit_loop_dur() {
-    let initial = "bpm: 120\nvox = Audio()\nsong {\n    vox 1 \"audio/take1.wav\" dur: 4bars loop: 2bars\n}\n";
+    let initial = r#"bpm: 120
+vox = Audio()
+song {
+    vox 1 "audio/take1.wav" dur: 4bars loop: 2bars
+}
+"#;
     let lens = extract_document_lens(initial);
 
     // 1. Mutate warp (#complex_pro), bpm (92), pitch (+3semitones), reverse (true), preserving loop: 2bars

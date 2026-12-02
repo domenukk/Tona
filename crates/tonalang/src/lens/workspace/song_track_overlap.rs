@@ -483,7 +483,17 @@ mod tests {
     use super::{audio_file_track_row, place_track_row_last_wins};
     use crate::lens::extract_document_lens;
 
-    const SOURCE: &str = "bpm: 120\nvox = Audio(in: 1)\n\n#verse 4bars {\n    vox \"take.wav\"\n}\n\nsong {\n    vox 1 #verse\n}\n";
+    const SOURCE: &str = r#"bpm: 120
+vox = Audio(in: 1)
+
+#verse 4bars {
+    vox "take.wav"
+}
+
+song {
+    vox 1 #verse
+}
+"#;
 
     fn place(start_beat: f64, dur_beats: f64) -> String {
         let lens = extract_document_lens(SOURCE);
@@ -539,7 +549,17 @@ mod tests {
 
     #[test]
     fn splitting_row_with_fades_keeps_fade_in_on_left_and_fade_out_on_right() {
-        let source_with_fades = "bpm: 120\nvox = Audio(in: 1)\n\n#verse 4bars {\n    vox \"take.wav\"\n}\n\nsong {\n    vox 1 #verse fade_in: 1beat #exp fade_out: 2beats #sine\n}\n";
+        let source_with_fades = r#"bpm: 120
+vox = Audio(in: 1)
+
+#verse 4bars {
+    vox "take.wav"
+}
+
+song {
+    vox 1 #verse fade_in: 1beat #exp fade_out: 2beats #sine
+}
+"#;
         let lens = extract_document_lens(source_with_fades);
         let row = audio_file_track_row("vox", "t.wav", 120.0);
         let src = match place_track_row_last_wins(source_with_fades, &lens, row, (4.0, 4.0)) {

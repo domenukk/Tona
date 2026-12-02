@@ -47,10 +47,22 @@ pub(crate) fn default_studio_workspace() -> TonaWorkspace {
         "Drums",
         "#00E5FF",
         "tracks/01_drums.tona",
-        "// 909 Drums\nkick = Drum(#kick)\n\n#main 2bars {\n    kick [X _ _ _  X _ _ _]\n}\n",
+        r#"// 909 Drums
+kick = Drum(#kick)
+
+#main 2bars {
+    kick [X _ _ _  X _ _ _]
+}
+"#,
     );
     let bass_src = format!(
-        "// Sub Bass\nsub = PolySynth(waveform: #saw, cutoff: {STARTER_SUB_BASS_CUTOFF_HZ}.hz)\n\n#main 2bars {{\n    sub [C2:4 Eb2:4 G2:4 Bb2:4]\n}}\n"
+        r#"// Sub Bass
+sub = PolySynth(waveform: #saw, cutoff: {STARTER_SUB_BASS_CUTOFF_HZ}.hz)
+
+#main 2bars {{
+    sub [C2:4 Eb2:4 G2:4 Bb2:4]
+}}
+"#
     );
     ws.upsert_track_with_path(
         "02_bass",

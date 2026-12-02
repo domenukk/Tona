@@ -733,7 +733,11 @@ pub fn create_empty_lane_clip_in_source(
         if !working.ends_with('\n') {
             working.push('\n');
         }
-        working.push_str("song {\n}\n");
+        working.push_str(
+            r#"song {
+}
+"#,
+        );
     }
     let row = crate::ast::SongTrackRow {
         track: clean_ident.to_string(),

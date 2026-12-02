@@ -12,11 +12,15 @@ fn test_jj_repo_working_copy_auto_snapshot_stable_change_id_and_op_log_restore()
     let files = map_of(&[
         (
             "main.tona",
-            "bpm: 128\nimport \"tracks/02_bass.tona\" as bass\n",
+            r#"bpm: 128
+import "tracks/02_bass.tona" as bass
+"#,
         ),
         (
             "tracks/02_bass.tona",
-            "let sub = PolySynth { cutoff: 300.hz }\nsub > out;\n",
+            r#"let sub = PolySynth { cutoff: 300.hz }
+sub > out;
+"#,
         ),
     ]);
     let cas = map_of(&[("samples/amen.flac", "e3b0c44298fc1c149afbf4c8996fb924")]);
@@ -63,11 +67,18 @@ fn test_jj_repo_working_copy_auto_snapshot_stable_change_id_and_op_log_restore()
 #[test]
 fn test_jj_three_way_merge_disjoint_ast_auto_resolves_and_overlapping_creates_playable_algebraic_conflict()
  {
-    let base_s = "sub = PolySynth(cutoff: 300hz, res: 0.25)\nsub > out\n#drop 4bars {\n    sub [C2:1bar C2:1bar Eb2:1bar G2:1bar]\n}\n";
+    let base_s = r#"sub = PolySynth(cutoff: 300hz, res: 0.25)
+sub > out
+#drop 4bars {
+    sub [C2:1bar C2:1bar Eb2:1bar G2:1bar]
+}
+"#;
     let files = map_of(&[
         (
             "main.tona",
-            "bpm: 128\nuse \"tracks/02_bass.tona\" as bass\n",
+            r#"bpm: 128
+use "tracks/02_bass.tona" as bass
+"#,
         ),
         ("tracks/02_bass.tona", base_s),
     ]);

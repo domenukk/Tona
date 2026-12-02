@@ -574,7 +574,9 @@ fn test_m167_resolve_char_boundary_spans_utf8_byte_offsets() {
     let studio = TonaNativeStudioInstance::new(48_000.0, temp_dir.clone()).expect("studio");
 
     // Contains 3-byte UTF-8 box-drawing characters `─` (U+2500, 3 bytes each)
-    let source = "// ─────── Section ───────\nbpm: 128\n";
+    let source = r#"// ─────── Section ───────
+bpm: 128
+"#;
     drop(studio.execute_command(StudioBridgeRequest::LoadScript {
         code: String::from(source),
         quantized: false,

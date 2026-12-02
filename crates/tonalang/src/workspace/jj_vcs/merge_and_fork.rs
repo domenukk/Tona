@@ -138,7 +138,12 @@ impl TonaJjRepo {
         let Some(wc) = self.working_copy_commit() else {
             return crate::compile("");
         };
-        let mut master = String::from("bpm: 128\nroot: C3\nscale: #minor\n");
+        let mut master = String::from(
+            r#"bpm: 128
+root: C3
+scale: #minor
+"#,
+        );
         let mut tracks = BTreeMap::new();
         for (path, mv) in &wc.tree.files {
             if path == "main.tona" {

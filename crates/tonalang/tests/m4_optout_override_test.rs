@@ -657,7 +657,10 @@ fn compile_errors_use_lowercase_error_severity() {
     );
 
     // Unterminated string literal → guaranteed lexer error.
-    let comp = compile("bpm: 120\nbad = \"unterminated");
+    let comp = compile(
+        r#"bpm: 120
+bad = "unterminated"#,
+    );
     assert!(
         comp.diagnostics
             .iter()

@@ -415,8 +415,16 @@ fn natural_song_duration_secs(graph: &CompiledGraph, bpm: f64) -> f64 {
 /// ```
 /// use tonalang::render_script;
 ///
-/// let src =
-///     "bpm: 120\nlead = PolySynth(waveform: #saw)\n#a 1bar { lead [C4 E4 G4 C5] }\nsong { #a }\n";
+/// let src = r#"
+/// bpm: 120
+/// lead = PolySynth(waveform: #saw)
+/// #a 1bar {
+///     lead [C4 E4 G4 C5]
+/// }
+/// song {
+///     #a
+/// }
+/// "#;
 /// let audio = render_script(src, 48_000.0, Some(0.25))?;
 /// assert_eq!(audio.frames(), 12_000);
 /// assert!(audio.peak_amplitude() > 1.0e-3);
@@ -862,9 +870,17 @@ mod tests {
         assert_eq!(sanitize_entry_beat(f64::INFINITY), 0.0);
         assert_eq!(sanitize_entry_beat(f64::NEG_INFINITY), 0.0);
 
-        let (mut graph, _warnings) =
-            compile_checked("bpm: 120\nlead = PolySynth()\n#a 1bar { lead [C4] }\nsong { #a }\n")
-                .expect("compile minimal song");
+        let minimal = r#"
+bpm: 120
+lead = PolySynth()
+#a 1bar {
+    lead [C4]
+}
+song {
+    #a
+}
+"#;
+        let (mut graph, _warnings) = compile_checked(minimal).expect("compile minimal song");
         graph.entry_beat = f64::NAN;
         let dur_nan = natural_song_duration_secs(&graph, 120.0);
         assert!(dur_nan.is_finite() && (dur_nan - 2.0).abs() < 1.0e-6);
@@ -897,7 +913,16 @@ mod tests {
         assert!((buf[1] + 1.0).abs() < 1.0e-5);
         assert!(buf[200].abs() < 1.0e-5);
 
-        let src = "bpm: 120\nlead = PolySynth(waveform: #saw)\n#a 1bar { lead [C4 E4 G4 C5] }\nsong { #a }\n";
+        let src = r#"
+bpm: 120
+lead = PolySynth(waveform: #saw)
+#a 1bar {
+    lead [C4 E4 G4 C5]
+}
+song {
+    #a
+}
+"#;
         let wav = render_seamless_loop_wav16(
             src,
             48_000.0,

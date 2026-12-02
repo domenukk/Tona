@@ -172,9 +172,15 @@ fn test_r42_f01_multi_surface_drive_scaling_parity_and_monotonic_unity_endpoint(
     for drive in NORM_DRIVE_SWEEP {
         let src = format!(
             concat!(
-                "bpm: 120\nmastering: #raw\nautomix: off\n",
+                r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
                 "b_stat = Bass(cutoff: 2khz, res: 0.1, drive: {d}, filter_env_amount: 0, pitch_drift: 0, gain: -6db)\n",
-                "lf_stat = LadderFilter(cutoff: 2khz, res: 0.1, drive: {d})\ns_in = Saw(gain: -6db)\ns_in -> lf_stat -> out\n",
+                r#"lf_stat = LadderFilter(cutoff: 2khz, res: 0.1, drive: {d})
+s_in = Saw(gain: -6db)
+s_in -> lf_stat -> out
+"#,
                 "b_lock = Bass(cutoff: 2khz, res: 0.1, drive: 0.25, filter_env_amount: 0, pitch_drift: 0, gain: -6db)\n",
                 "b_snap = Bass(cutoff: 2khz, res: 0.1, drive: 0.0, filter_env_amount: 0, pitch_drift: 0, gain: -6db)\n",
                 "b_lane = Bass(cutoff: 2khz, res: 0.1, drive: 0.0, filter_env_amount: 0, pitch_drift: 0, gain: -6db)\n",
@@ -185,7 +191,11 @@ fn test_r42_f01_multi_surface_drive_scaling_parity_and_monotonic_unity_endpoint(
                 "    b_snap [C3:1bar] ; b_snap.drive = {d}\n",
                 "    b_lane [C3:1bar] ; b_live [C3:1bar]\n",
                 "}}\n",
-                "song {{\n    #s\n    b_lane.drive 1: {d}\n}}\n",
+                r#"song {{
+    #s
+    b_lane.drive 1: {d}
+}}
+"#,
             ),
             d = drive
         );
@@ -250,7 +260,13 @@ fn test_r42_f01_multi_surface_drive_scaling_parity_and_monotonic_unity_endpoint(
         );
     }
 
-    let ramp_src = "bpm: 120\nmastering: #raw\nautomix: off\nb = Bass(cutoff: 2khz, res: 0.1, drive: 0.0, filter_env_amount: 0, pitch_drift: 0, gain: -6db)\n#s 1bar { b [C3:1bar] ; b.drive 0.0 -> 1.0 #lin over 1bar }\nsong { #s }\n";
+    let ramp_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b = Bass(cutoff: 2khz, res: 0.1, drive: 0.0, filter_env_amount: 0, pitch_drift: 0, gain: -6db)
+#s 1bar { b [C3:1bar] ; b.drive 0.0 -> 1.0 #lin over 1bar }
+song { #s }
+"#;
     let mut rt_ramp = AudioRuntime::new(SR_48K);
     rt_ramp.load_graph(compile_clean_str(ramp_src), false);
     rt_ramp.play();
@@ -276,31 +292,92 @@ fn test_r42_f02_fractional_step_division_across_follow_nested_modified_walk_and_
     let cases: [(&str, &str, f64, &[i32]); 5] = [
         (
             "follow(harmony, [1 ~/2 _/2 5/2 _/2])",
-            "bpm: 120\nroot: C3\nscale: #major\nharmony [I:1bar]\nmastering: #raw\nautomix: off\ns = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -4db)\n#s 1bar {\n    s.follow(harmony, [1 ~/2 _/2 5/2 _/2])\n}\nsong {\n    #s\n}\n",
+            r#"bpm: 120
+root: C3
+scale: #major
+harmony [I:1bar]
+mastering: #raw
+automix: off
+s = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -4db)
+#s 1bar {
+    s.follow(harmony, [1 ~/2 _/2 5/2 _/2])
+}
+song {
+    #s
+}
+"#,
             0.75,
             &[48, 55],
         ),
         (
             "[[C4 ~/2 _/2] [G4 +2/2 _/2]]",
-            "bpm: 120\nroot: C4\nscale: #major\nmastering: #raw\nautomix: off\ns = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -4db)\n#s 1bar {\n    s [[C4 ~/2 _/2] [G4 +2/2 _/2]]\n}\nsong {\n    #s\n}\n",
+            r#"bpm: 120
+root: C4
+scale: #major
+mastering: #raw
+automix: off
+s = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -4db)
+#s 1bar {
+    s [[C4 ~/2 _/2] [G4 +2/2 _/2]]
+}
+song {
+    #s
+}
+"#,
             0.50,
             &[60, 67, 71],
         ),
         (
             "[[C4 ~/2 _/2] [G4 B4/2 _/2]]",
-            "bpm: 120\nroot: C4\nscale: #major\nmastering: #raw\nautomix: off\ns = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -4db)\n#s 1bar {\n    s [[C4 ~/2 _/2] [G4 B4/2 _/2]]\n}\nsong {\n    #s\n}\n",
+            r#"bpm: 120
+root: C4
+scale: #major
+mastering: #raw
+automix: off
+s = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -4db)
+#s 1bar {
+    s [[C4 ~/2 _/2] [G4 B4/2 _/2]]
+}
+song {
+    #s
+}
+"#,
             0.50,
             &[60, 67, 71],
         ),
         (
             "[C4 (+2@0.8)/2 _/2]",
-            "bpm: 120\nroot: C4\nscale: #major\nmastering: #raw\nautomix: off\ns = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -4db)\n#s 1bar {\n    s [C4 (+2@0.8)/2 _/2]\n}\nsong {\n    #s\n}\n",
+            r#"bpm: 120
+root: C4
+scale: #major
+mastering: #raw
+automix: off
+s = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -4db)
+#s 1bar {
+    s [C4 (+2@0.8)/2 _/2]
+}
+song {
+    #s
+}
+"#,
             0.50,
             &[60, 64],
         ),
         (
             "chained [C4/2/2 E4/4 G4/2 _/4]",
-            "bpm: 120\nroot: C4\nscale: #major\nmastering: #raw\nautomix: off\ns = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -4db)\n#s 1bar {\n    s [C4/2/2 E4/4 G4/2 _/4]\n}\nsong {\n    #s\n}\n",
+            r#"bpm: 120
+root: C4
+scale: #major
+mastering: #raw
+automix: off
+s = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -4db)
+#s 1bar {
+    s [C4/2/2 E4/4 G4/2 _/4]
+}
+song {
+    #s
+}
+"#,
             0.3125,
             &[60, 64, 67],
         ),
@@ -367,7 +444,10 @@ fn test_r42_f02_fractional_step_division_across_follow_nested_modified_walk_and_
 #[test]
 fn test_r42_f03_unfiltered_noise_additive_and_modal_clones_with_drive_and_res_overrides() {
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "n0 = Noise(#pink, gain: -6db).reverb(0.1)\n",
         "n0_f = n0(cutoff: 500hz + Lfo(3hz, shape: #sine) * 350hz, res: 0.30, drive: 0.4)\n",
         "ad0 = Additive(partials: 8, gain: -6db).chorus(0.1)\n",
@@ -469,7 +549,15 @@ fn test_r42_f04_truncated_looped_clip_nonlinear_ramps_match_untruncated_prefix()
     for (label, decl, ramp_stmt, query) in ramp_specs {
         let mk_song = |dur_str: &str| {
             format!(
-                "bpm: 120\nmastering: #raw\nautomix: off\nlead = Sine(gain: -6db)\n{decl}\n#sec 1bar {{ vox [C3:1bar] ; {ramp_stmt} }}\n#tail 1bar {{ lead [_] }}\nsong {{ #sec 1 dur: {dur_str} ; #tail 4 }}\n"
+                r#"bpm: 120
+mastering: #raw
+automix: off
+lead = Sine(gain: -6db)
+{decl}
+#sec 1bar {{ vox [C3:1bar] ; {ramp_stmt} }}
+#tail 1bar {{ lead [_] }}
+song {{ #sec 1 dur: {dur_str} ; #tail 4 }}
+"#
             )
         };
         let graph_trunc = compile_clean_str(&mk_song("2.5bars"));
@@ -524,11 +612,24 @@ fn test_r42_f05_symbol_tag_lenses_for_pitch_lock_formant_vowel_and_arp_mode() {
     let snippets: [(&str, &str); 2] = [
         (
             ".pitch_lock(#scale / mode: #chord / type: #melody)",
-            "bpm: 120\ns1 = Saw(gain: -6db).pitch_lock(#scale)\ns2 = Saw(gain: -6db).pitch_lock(mode: #chord)\ns3 = Saw(gain: -6db).pitch_lock(type: #melody)\n#s 1bar { s1 [C3:1bar] ; s2 [E3:1bar] ; s3 [G3:1bar] }\nsong { #s }\n",
+            r#"bpm: 120
+s1 = Saw(gain: -6db).pitch_lock(#scale)
+s2 = Saw(gain: -6db).pitch_lock(mode: #chord)
+s3 = Saw(gain: -6db).pitch_lock(type: #melody)
+#s 1bar { s1 [C3:1bar] ; s2 [E3:1bar] ; s3 [G3:1bar] }
+song { #s }
+"#,
         ),
         (
             "Formant(vowel: #a) & lead.arp(Cm9, 1/16, mode: #updown / #up)",
-            "bpm: 120\nfmt = Formant(vowel: #a, mix: 0.5)\nlead = Saw(gain: -6db)\nlead2 = Saw(gain: -6db)\nlead -> fmt -> out\n#s 1bar { lead.arp(Cm9, 1/16, mode: #updown, octaves: 2) ; lead2.arp(Cm9, 1/16, #up) }\nsong { #s }\n",
+            r#"bpm: 120
+fmt = Formant(vowel: #a, mix: 0.5)
+lead = Saw(gain: -6db)
+lead2 = Saw(gain: -6db)
+lead -> fmt -> out
+#s 1bar { lead.arp(Cm9, 1/16, mode: #updown, octaves: 2) ; lead2.arp(Cm9, 1/16, #up) }
+song { #s }
+"#,
         ),
     ];
 
@@ -598,18 +699,28 @@ fn test_r42_f05_symbol_tag_lenses_for_pitch_lock_formant_vowel_and_arp_mode() {
 #[test]
 fn test_r42_f06_polysynth_and_bass_accept_high_ladder_drive_domain_up_to_ten() {
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "b_stat = Bass(cutoff: 2khz, res: 0.1, drive: 2.5, filter_env_amount: 0, pitch_drift: 0, gain: -6db)\n",
         "b_lane = Bass(cutoff: 2khz, res: 0.1, drive: 0.0, filter_env_amount: 0, pitch_drift: 0, gain: -6db)\n",
         "b_snap = Bass(cutoff: 2khz, res: 0.1, drive: 0.0, filter_env_amount: 0, pitch_drift: 0, gain: -6db)\n",
         "b_lock = Bass(cutoff: 2khz, res: 0.1, drive: 0.25, filter_env_amount: 0, pitch_drift: 0, gain: -6db)\n",
-        "lf_hi = LadderFilter(cutoff: 2khz, res: 0.1, drive: 2.5)\ns_in = Saw(gain: -6db)\ns_in -> lf_hi -> out\n",
+        r#"lf_hi = LadderFilter(cutoff: 2khz, res: 0.1, drive: 2.5)
+s_in = Saw(gain: -6db)
+s_in -> lf_hi -> out
+"#,
         "#s 1bar {\n",
         "    b_stat [C3:1bar] ; b_lane [C3:1bar]\n",
         "    b_snap [C3:1bar] ; b_snap.drive = 2.5\n",
         "    b_lock [C3:1beat(drive: 2.5) C3:3beats] ; s_in [C3:1bar]\n",
         "}\n",
-        "song {\n    #s\n    b_lane.drive 1: 2.5\n}\n",
+        r#"song {
+    #s
+    b_lane.drive 1: 2.5
+}
+"#,
     );
     let graph = compile_clean_str(src);
     let b_stat_timbre = graph
@@ -644,7 +755,11 @@ fn test_r42_f06_polysynth_and_bass_accept_high_ladder_drive_domain_up_to_ten() {
         );
     }
 
-    let out_of_bounds_src = "bpm: 120\nb_bad = Bass(cutoff: 2khz, drive: 12.0)\n#s 1bar { b_bad [C3:1bar] }\nsong { #s }\n";
+    let out_of_bounds_src = r#"bpm: 120
+b_bad = Bass(cutoff: 2khz, drive: 12.0)
+#s 1bar { b_bad [C3:1bar] }
+song { #s }
+"#;
     let (_, bad_issues) = blocking_diagnostics(out_of_bounds_src);
     assert!(
         !bad_issues.is_empty(),

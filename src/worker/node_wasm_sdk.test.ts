@@ -388,7 +388,11 @@ describe("tonband + tonband/worklet SDK & npm package", () => {
       graph.note_on(1, 0, 64, 0.85, 0);
 
       runtime.load_script_quantized(
-        "bpm: 120\nlead = PolySynth(waveform: #saw, attack: 0.002, sustain: 0.9)\n#a 2bars { lead [C4:1bar C4:1bar] }\nsong { #a }\n",
+        `bpm: 120
+lead = PolySynth(waveform: #saw, attack: 0.002, sustain: 0.9)
+#a 2bars { lead [C4:1bar C4:1bar] }
+song { #a }
+`,
         0,
       );
 

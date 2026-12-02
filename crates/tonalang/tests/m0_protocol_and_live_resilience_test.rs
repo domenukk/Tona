@@ -299,7 +299,16 @@ fn test_m0_all_12_command_aliases_and_payloads() {
 
     // 11. apply_surgical_edit after multibyte characters
     // Multibyte string containing musical signs and emoji:
-    let unicode_script = "bpm: 120\nroot: C3\nscale: #minor\n// C♯ major 🎵 groove\nlead = PolySynth(waveform: #saw, cutoff: 440hz)\nlead -> out\n#main 1bar {\n    lead [C4]\n}\n";
+    let unicode_script = r#"bpm: 120
+root: C3
+scale: #minor
+// C♯ major 🎵 groove
+lead = PolySynth(waveform: #saw, cutoff: 440hz)
+lead -> out
+#main 1bar {
+    lead [C4]
+}
+"#;
     let load_unicode_resp = instance.execute_command(StudioBridgeRequest::LoadScript {
         code: unicode_script.to_string(),
         quantized: false,
@@ -314,7 +323,11 @@ fn test_m0_all_12_command_aliases_and_payloads() {
     // '🎵' is 4 UTF-8 bytes (0xF0, 0x9F, 0x8E, 0xB5), 2 UTF-16 code units (surrogate pair)
     // Protocol text positions are always UTF-8 byte offsets (core_sync_persistence.md §3.2),
     // so "440hz" is addressed by its byte span, which differs from its UTF-16 span here.
-    let prefix = "bpm: 120\nroot: C3\nscale: #minor\n// C♯ major 🎵 groove\nlead = PolySynth(waveform: #saw, cutoff: ";
+    let prefix = r#"bpm: 120
+root: C3
+scale: #minor
+// C♯ major 🎵 groove
+lead = PolySynth(waveform: #saw, cutoff: "#;
     let target = "440hz";
     let byte_start = prefix.len();
     let byte_end = byte_start + target.len();
@@ -370,7 +383,16 @@ fn test_m0_last_known_good_audio_retention_and_recovery() {
     let instance = create_test_studio("lkg_retention");
 
     // 1. Load an initial valid script with active notes to render real PCM
-    let initial_valid_script = "bpm: 120\nroot: C3\nscale: #minor\n\nlead = PolySynth(waveform: #saw, cutoff: 440hz)\n\n#intro 4bars {\n    lead [C4 E4 G4 B4]\n}\n";
+    let initial_valid_script = r#"bpm: 120
+root: C3
+scale: #minor
+
+lead = PolySynth(waveform: #saw, cutoff: 440hz)
+
+#intro 4bars {
+    lead [C4 E4 G4 B4]
+}
+"#;
     let init_resp = instance.execute_command(StudioBridgeRequest::LoadScript {
         code: initial_valid_script.to_string(),
         quantized: false,
@@ -412,7 +434,11 @@ fn test_m0_last_known_good_audio_retention_and_recovery() {
     }
 
     // 2. Introduce a syntax compile error
-    let invalid_script = "bpm: 120\nroot: C3\nscale: #minor\nlead = PolySynth(waveform: #saw, cutoff: broken syntax )))\n";
+    let invalid_script = r#"bpm: 120
+root: C3
+scale: #minor
+lead = PolySynth(waveform: #saw, cutoff: broken syntax )))
+"#;
     let broken_resp = instance.execute_command(StudioBridgeRequest::LoadScript {
         code: invalid_script.to_string(),
         quantized: false,
@@ -471,7 +497,16 @@ fn test_m0_last_known_good_audio_retention_and_recovery() {
     }
 
     // 4. Recover syntax by sending a new valid script
-    let recovered_valid_script = "bpm: 136\nroot: D3\nscale: #minor\n\nlead = PolySynth(waveform: #saw, cutoff: 880hz)\n\n#main 4bars {\n    lead [D4 F4 A4 C5]\n}\n";
+    let recovered_valid_script = r#"bpm: 136
+root: D3
+scale: #minor
+
+lead = PolySynth(waveform: #saw, cutoff: 880hz)
+
+#main 4bars {
+    lead [D4 F4 A4 C5]
+}
+"#;
     let recovered_resp = instance.execute_command(StudioBridgeRequest::LoadScript {
         code: recovered_valid_script.to_string(),
         quantized: false,
@@ -586,7 +621,15 @@ fn test_m0_property_and_fuzz_panic_resistance() {
     }
 
     // 2. Fuzz surgical edits on invalid / out-of-bound spans
-    let test_src = "bpm: 120\nroot: C3\nscale: #minor\nlead = PolySynth(waveform: #saw, cutoff: 440hz)\nlead -> out\n#main 1bar {\n    lead [C4]\n}\n";
+    let test_src = r#"bpm: 120
+root: C3
+scale: #minor
+lead = PolySynth(waveform: #saw, cutoff: 440hz)
+lead -> out
+#main 1bar {
+    lead [C4]
+}
+"#;
     let load_test_resp = instance.execute_command(StudioBridgeRequest::LoadScript {
         code: test_src.to_string(),
         quantized: false,

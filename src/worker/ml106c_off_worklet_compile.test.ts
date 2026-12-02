@@ -310,7 +310,10 @@ async function bootOffWorkletCompileStack(opts: BootOptions = {}) {
 describe('ML.106c: off-worklet Tona compilation & precompiled graph handoff', () => {
   it('compiles bridge.loadScript off-RT in tona_studio_worker with zero audio-thread load_script calls', async () => {
     const h = await bootOffWorkletCompileStack({ projectId: 'daw_proj_42' });
-    const song = 'bpm: 134\nkick = Drum(#kick)\nkick [X _ _ _]\n';
+    const song = `bpm: 134
+kick = Drum(#kick)
+kick [X _ _ _]
+`;
     h.bridge.loadScript(song);
 
     expect(h.runtimeCalls.loadScriptCalls).toHaveLength(0);
@@ -322,13 +325,19 @@ describe('ML.106c: off-worklet Tona compilation & precompiled graph handoff', ()
     expect(h.bridge.getAudioHealthStats().scriptReloadCount).toBe(1);
     expect(h.channel.sent2to1[0]).toMatchObject({ type: 'compiled_worklet_script', reqSeq: 1, ok: true, source: song, cacheHit: false });
 
-    const song2 = 'bpm: 140\nkick = Drum(#kick)\nkick [X _ X _]\n';
+    const song2 = `bpm: 140
+kick = Drum(#kick)
+kick [X _ X _]
+`;
     h.bridge.postWorkletCommand({ type: 'load_script', source: song2, quantizeBeats: 8 });
     expect(h.runtimeCalls.loadScriptCalls).toHaveLength(0);
     expect(h.runtimeCalls.loadCompiledCalls[1]).toMatchObject({ source: song2, quantizeBars: 2 });
 
     // Re-loading `song` after switching via `bridge.loadScript` hits the worker's O(1) cache.
-    h.bridge.loadScript('bpm: 138\nkick = Drum(#kick)\nkick [X X _ _]\n');
+    h.bridge.loadScript(`bpm: 138
+kick = Drum(#kick)
+kick [X X _ _]
+`);
     h.bridge.loadScript(song);
     expect(h.runtimeCalls.loadScriptCalls).toHaveLength(0);
     expect(h.runtimeCalls.loadCompiledCalls).toHaveLength(4);
@@ -344,9 +353,15 @@ describe('ML.106c: off-worklet Tona compilation & precompiled graph handoff', ()
   it('suppresses stale out-of-order reqSeq replies during rapid live-coding edits', async () => {
     const h = await bootOffWorkletCompileStack();
     h.channel.setHold2to1(true);
-    const edit1 = 'bpm: 110\nkick = Drum(#kick)\n';
-    const edit2 = 'bpm: 125\nkick = Drum(#kick)\n';
-    const edit3 = 'bpm: 148\nkick = Drum(#kick)\n';
+    const edit1 = `bpm: 110
+kick = Drum(#kick)
+`;
+    const edit2 = `bpm: 125
+kick = Drum(#kick)
+`;
+    const edit3 = `bpm: 148
+kick = Drum(#kick)
+`;
     h.bridge.loadScript(edit1);
     h.bridge.loadScript(edit2);
     h.bridge.loadScript(edit3);
@@ -366,9 +381,13 @@ describe('ML.106c: off-worklet Tona compilation & precompiled graph handoff', ()
     expect(h.bridge.getAudioHealthStats().scriptReloadCount).toBe(1);
 
     // Direct loadCompiledGraph cancels an older in-flight worker compile reply.
-    h.bridge.loadScript('bpm: 115\nkick = Drum(#kick)\n');
+    h.bridge.loadScript(`bpm: 115
+kick = Drum(#kick)
+`);
     const inFlight = h.channel.takeHeld2to1();
-    const edit5 = 'bpm: 160\nkick = Drum(#kick)\n';
+    const edit5 = `bpm: 160
+kick = Drum(#kick)
+`;
     h.bridge.loadCompiledGraph(edit5, buildPrecompiledGraphJson(edit5, 'direct:edit5'), false);
     h.channel.deliverTo1(inFlight[0] ?? {});
     expect(h.runtimeCalls.loadScriptCalls).toHaveLength(0);
@@ -378,11 +397,16 @@ describe('ML.106c: off-worklet Tona compilation & precompiled graph handoff', ()
 
   it('preserves running audio graph and emits script_error when worker compile fails', async () => {
     const h = await bootOffWorkletCompileStack();
-    h.bridge.loadScript('bpm: 132\nlead = PolySynth()\nlead [C4 E4 G4 B4]\n');
+    h.bridge.loadScript(`bpm: 132
+lead = PolySynth()
+lead [C4 E4 G4 B4]
+`);
     expect(Math.max(...Array.from(h.renderWorkletBlock().left, Math.abs))).toBeGreaterThan(0.1);
 
     h.bridgeEvents.length = 0;
-    h.bridge.loadScript('bpm: 90\nlead = SYNTAX_ERR\n');
+    h.bridge.loadScript(`bpm: 90
+lead = SYNTAX_ERR
+`);
     expect(h.runtimeCalls.loadScriptCalls).toHaveLength(0);
     expect(h.runtimeCalls.loadCompiledCalls).toHaveLength(1);
     expect(h.runtimeCalls.activeBpm).toBe(132);
@@ -394,7 +418,10 @@ describe('ML.106c: off-worklet Tona compilation & precompiled graph handoff', ()
   });
 
   it('falls back seamlessly to load_script on unsupported: true, legacy runtime, or missing worker port', async () => {
-    const song = 'bpm: 122\nkick = Drum(#kick)\nkick [X _ _ _]\n';
+    const song = `bpm: 122
+kick = Drum(#kick)
+kick [X _ _ _]
+`;
     const legacyWorker = await bootOffWorkletCompileStack({ supportWorkerCompile: false });
     legacyWorker.bridge.postWorkletCommand({ type: 'load_script', source: song, quantized: false });
     expect(legacyWorker.channel.sent2to1[0]).toMatchObject({ type: 'compiled_worklet_script', reqSeq: 1, ok: false, unsupported: true, source: song, quantized: false });
@@ -414,8 +441,13 @@ describe('ML.106c: off-worklet Tona compilation & precompiled graph handoff', ()
 
   it('installs direct bridge.loadCompiledGraph with zero worker roundtrips and keeps tonband.js < 300 lines', async () => {
     const h = await bootOffWorkletCompileStack();
-    const songA = 'bpm: 128\nloop 1..5\npad = PolySynth()\n', graphA = buildPrecompiledGraphJson(songA, 'pre_a');
-    const songB = 'bpm: 145\npad = PolySynth()\n', graphB = buildPrecompiledGraphJson(songB, 'pre_b');
+    const songA = `bpm: 128
+loop 1..5
+pad = PolySynth()
+`, graphA = buildPrecompiledGraphJson(songA, 'pre_a');
+    const songB = `bpm: 145
+pad = PolySynth()
+`, graphB = buildPrecompiledGraphJson(songB, 'pre_b');
     h.bridge.loadCompiledGraph(songA, graphA);
     h.bridge.loadCompiledGraph(songB, graphB, false);
 

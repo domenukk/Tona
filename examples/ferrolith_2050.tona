@@ -1,4 +1,4 @@
-// FERROLITH 2050 — Autechre-lineage glitch / IDM, 108 BPM, D minor, 64 bars.
+// FERROLITH 2050 — Glitch / IDM, 108 BPM, D minor, 64 bars.
 // Rule-based rhythm: voices loop at their own odd lengths (5, 7, 9, 11, 13, 14 steps)
 // against the 16-step grid, so the groove keeps re-aligning without repeating.
 // Every drop-out, filter move and texture swell is steered per section by hand.
@@ -236,7 +236,7 @@ sub > sub_mono
 gnarl > gnarl_lp > gnarl_drive > gnarl_fold > gnarl_hp > gnarl_eq > gnarl_sc
 kick > gnarl_sc.sidechain
 
-// ─── Harmony (SIGN / PLUS Modal Chords & Granular Glass Lead) ─────────────
+// ─── Harmony (Modal Cluster Chords & Granular Glass Lead) ─────────────
 lattice = PolySynth(
     waveform: #saw,
     waveform_secondary: #pad,

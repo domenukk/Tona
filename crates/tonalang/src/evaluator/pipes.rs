@@ -1127,7 +1127,14 @@ mod decl_pipe_unit_tests {
     #[test]
     fn test_pipe_routing_preserves_sidechain_and_audio_connections() {
         let res = compile(
-            "kick = Drum(#kick)\nbass = Synth(waveform: #saw)\nsc = Compressor(ratio: 5.0)\nkick > sc.sidechain\nkick > out\nbass > sc > out\nkick.four()\nbass [F1]",
+            r#"kick = Drum(#kick)
+bass = Synth(waveform: #saw)
+sc = Compressor(ratio: 5.0)
+kick > sc.sidechain
+kick > out
+bass > sc > out
+kick.four()
+bass [F1]"#,
         );
         let g = res.graph.expect("compiled graph");
         assert!(g.connections.iter().any(|c| c.source_id == "kick"
@@ -1143,7 +1150,10 @@ mod decl_pipe_unit_tests {
     #[test]
     fn test_multi_hop_inline_pipe_does_not_duplicate_nodes() {
         let res = compile(
-            "automix: off\nhat = Drum(#hat_closed).hpf(420hz).lpf(8000hz).gain(0.34)\nhat > out\nhat [x x x x]",
+            r#"automix: off
+hat = Drum(#hat_closed).hpf(420hz).lpf(8000hz).gain(0.34)
+hat > out
+hat [x x x x]"#,
         );
         let g = res.graph.expect("compiled graph");
         let hpf_nodes: Vec<&String> = g

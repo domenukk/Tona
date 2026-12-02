@@ -118,7 +118,10 @@ impl MixLintCode {
                 identifier: "WARN_UNKEYED_SIDECHAIN",
                 severity: SEVERITY_WARNING,
                 summary: "A dynamics node named as a sidechain/ducker receives audio input without a sidechain key trigger.",
-                trigger_example: "kick = Drum(#kick)\nbass = Saw(cutoff: 240hz)\nbass_duck = Compressor(thresh: -18db, ratio: 4)\nbass -> bass_duck -> out",
+                trigger_example: r#"kick = Drum(#kick)
+bass = Saw(cutoff: 240hz)
+bass_duck = Compressor(thresh: -18db, ratio: 4)
+bass -> bass_duck -> out"#,
                 remediation: "Route the trigger source with `kick.duck(bass, amount: 0.75)` or `kick -> bass_duck.sidechain` instead of leaving the sidechain port unconnected.",
             },
             Self::InvertedHighPassFilter => MixLintMetadata {
@@ -126,7 +129,9 @@ impl MixLintCode {
                 identifier: "WARN_INVERTED_HPF_LADDER",
                 severity: SEVERITY_WARNING,
                 summary: "A `LadderFilter` (4-pole low-pass by default) is named like a high-pass filter with `cutoff <= 45 Hz`.",
-                trigger_example: "pad_hpf = LadderFilter(cutoff: 30hz)\npad = Saw()\npad -> pad_hpf -> out",
+                trigger_example: r#"pad_hpf = LadderFilter(cutoff: 30hz)
+pad = Saw()
+pad -> pad_hpf -> out"#,
                 remediation: "Use `.hpf(30hz)` or `HighPass(cutoff: 30hz)` to remove sub-rumble without low-passing audible content.",
             },
             Self::DanglingEffectNode => MixLintMetadata {
@@ -134,7 +139,9 @@ impl MixLintCode {
                 identifier: "WARN_DANGLING_EFFECT_NODE",
                 severity: SEVERITY_WARNING,
                 summary: "An effect node receives incoming audio but has no outgoing audio connection to a bus or master.",
-                trigger_example: "lead = Saw()\nhall = Reverb(mix: 0.35)\nlead -> hall",
+                trigger_example: r#"lead = Saw()
+hall = Reverb(mix: 0.35)
+lead -> hall"#,
                 remediation: "Chain the effect inline (`lead = Saw().reverb(0.35)`) or route its output into a bus or `out`.",
             },
             Self::SerialBrickwallLimiters => MixLintMetadata {
@@ -142,7 +149,9 @@ impl MixLintCode {
                 identifier: "WARN_SERIAL_BRICKWALL_LIMITERS",
                 severity: SEVERITY_WARNING,
                 summary: "A directed audio path traverses two or more explicit brickwall limiters (`Limiter` or `TruePeakMaximizer`) in series.",
-                trigger_example: "drums = Bus(Drum(#kick), Drum(#snare)).limit(ceiling: -1db)\nmaster_lim = Limiter(ceiling: -1db)\ndrums -> master_lim -> out",
+                trigger_example: r#"drums = Bus(Drum(#kick), Drum(#snare)).limit(ceiling: -1db)
+master_lim = Limiter(ceiling: -1db)
+drums -> master_lim -> out"#,
                 remediation: "Remove inline track/bus brickwall `.limit(...)` stages and leave peak ceiling protection to a single final limiter or `MasterBus(preset: #transparent)`.",
             },
             Self::StackedEnclosureNotches => MixLintMetadata {
@@ -150,7 +159,8 @@ impl MixLintCode {
                 identifier: "WARN_STACKED_ENCLOSURE_NOTCHES",
                 severity: SEVERITY_WARNING,
                 summary: "Three or more `2.5–3.3 kHz` peaking/notch cuts (`gain <= -2.0 dB`) appear across the graph, or two or more stack in series on one signal path.",
-                trigger_example: "lead = Saw().eq(peak2_freq: 2.9khz, peak2_gain: -4db)\nbus = Bus(lead).eq(peak2_freq: 3.1khz, peak2_gain: -3.5db)",
+                trigger_example: r#"lead = Saw().eq(peak2_freq: 2.9khz, peak2_gain: -4db)
+bus = Bus(lead).eq(peak2_freq: 3.1khz, peak2_gain: -3.5db)"#,
                 remediation: "Do not carve stacked `2.5–3.3 kHz` enclosure notches to chase small-speaker crest advisories; shape source filter cutoff/envelope or apply at most one gentle tonal adjustment.",
             },
             Self::ExcessiveBusStereoWidth => MixLintMetadata {

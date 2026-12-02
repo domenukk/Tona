@@ -166,7 +166,12 @@ amen32 = Sample(\"amen_break_168bpm.wav\").slice(32)
     );
 
     // 1-slice chop (`1..32` spec) emits `.slice(1)` and `[0]` without clamping up to 2!
-    let chop_1_src = "bpm: 128\none = Sample(\"amen_break_168bpm.wav\").slice(4)\n#main 1bar {\n    one [0 1 2 3]\n}\n";
+    let chop_1_src = r#"bpm: 128
+one = Sample("amen_break_168bpm.wav").slice(4)
+#main 1bar {
+    one [0 1 2 3]
+}
+"#;
     let sliced_1 = slice_sample_to_drum_pattern_in_source(chop_1_src, "one", 1);
     assert!(
         sliced_1.contains(".slice(1)"),
@@ -319,7 +324,14 @@ stage = VideoOut(
     );
 
     // 2. Custom slice markers + warp mode on multi-line Sample(...) AND legacy Sampler(...)
-    let legacy_sampler = "bpm: 124\nchop = Sampler(\n    \"drum_break_120bpm.wav\"\n)\n#main 1bar {\n    chop [0 1 2 3]\n}\n";
+    let legacy_sampler = r#"bpm: 124
+chop = Sampler(
+    "drum_break_120bpm.wav"
+)
+#main 1bar {
+    chop [0 1 2 3]
+}
+"#;
     let upgraded_legacy =
         set_sample_slice_markers_in_source(legacy_sampler, "chop", &[0.0, 0.25, 0.5, 0.75])
             .expect("set custom slice markers on legacy Sampler(...)");

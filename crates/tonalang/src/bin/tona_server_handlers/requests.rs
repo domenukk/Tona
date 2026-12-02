@@ -781,7 +781,11 @@ mod tests {
         assert_eq!(parsed.session_id.as_deref(), Some("collab_alpha"));
         assert_eq!(
             parsed.code.as_deref(),
-            Some("bpm: 124\npad = PolySynth()\n")
+            Some(
+                r#"bpm: 124
+pad = PolySynth()
+"#
+            )
         );
         assert_eq!(parsed.prompt.as_deref(), Some("add warm pad chords"));
         assert_eq!(parsed.mode.as_deref(), Some("Compose"));

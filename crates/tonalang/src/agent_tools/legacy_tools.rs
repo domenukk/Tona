@@ -596,7 +596,14 @@ where
             .get("main.tona")
             .cloned()
             .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| format!("bpm: {bpm}\nroot: {root}\nscale: #{scale}\n"))
+            .unwrap_or_else(|| {
+                format!(
+                    r#"bpm: {bpm}
+root: {root}
+scale: #{scale}
+"#
+                )
+            })
     } else {
         current_code.to_string()
     };

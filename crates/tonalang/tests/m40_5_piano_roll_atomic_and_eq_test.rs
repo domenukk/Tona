@@ -118,8 +118,15 @@ fn m40_5_atomic_move_transpose_preserves_siblings_and_compiles_in_one_edit() {
 
 #[test]
 fn m40_5_atomic_move_adjacent_notes_avoids_step_collisions() {
-    let src =
-        "bpm: 120\nlead = Saw()\n#s 1bar {\n    lead [C4 D4 E4 _] /4\n}\nsong {\n    #s 1bar\n}\n";
+    let src = r#"bpm: 120
+lead = Saw()
+#s 1bar {
+    lead [C4 D4 E4 _] /4
+}
+song {
+    #s 1bar
+}
+"#;
     let moved = move_polyphonic_notes(
         src,
         0,
@@ -554,7 +561,15 @@ fn render_rms(source: &str, duration_secs: f64) -> f64 {
 
 #[test]
 fn m40_5_eq_shapes_and_shelf_q_shape_rendered_pcm_and_round_trip_through_lens() {
-    let flat_low = "bpm: 120\nsub = Sine().eq(low_freq: 400hz, low_gain: 0db)\n#s 1bar {\n    sub [C2:1bar]\n}\nsong {\n    #s 1bar\n}\n";
+    let flat_low = r#"bpm: 120
+sub = Sine().eq(low_freq: 400hz, low_gain: 0db)
+#s 1bar {
+    sub [C2:1bar]
+}
+song {
+    #s 1bar
+}
+"#;
     let hpf_low = update_track_eq_band_with_shape(
         flat_low,
         "sub",
@@ -574,7 +589,15 @@ fn m40_5_eq_shapes_and_shelf_q_shape_rendered_pcm_and_round_trip_through_lens() 
         "low_shape: #hpf at 400Hz must strongly attenuate C2 (~65Hz): flat={rms_flat_low:.4}, hpf={rms_hpf_low:.4}"
     );
 
-    let flat_mid = "bpm: 120\ntone = Sine().eq(peak1_freq: 440hz, peak1_gain: 0db, peak1_q: 2.5)\n#s 1bar {\n    tone [A4:1bar]\n}\nsong {\n    #s 1bar\n}\n";
+    let flat_mid = r#"bpm: 120
+tone = Sine().eq(peak1_freq: 440hz, peak1_gain: 0db, peak1_q: 2.5)
+#s 1bar {
+    tone [A4:1bar]
+}
+song {
+    #s 1bar
+}
+"#;
     let notch_mid = update_track_eq_band_with_shape(
         flat_mid,
         "tone",
@@ -593,7 +616,15 @@ fn m40_5_eq_shapes_and_shelf_q_shape_rendered_pcm_and_round_trip_through_lens() 
         "peak1_shape: #notch at 440Hz must notch out A4 (440Hz): flat={rms_flat_mid:.4}, notch={rms_notch_mid:.4}"
     );
 
-    let flat_hi = "bpm: 120\nair = Sine().eq(high_freq: 1200hz, high_gain: 0db)\n#s 1bar {\n    air [C8:1bar]\n}\nsong {\n    #s 1bar\n}\n";
+    let flat_hi = r#"bpm: 120
+air = Sine().eq(high_freq: 1200hz, high_gain: 0db)
+#s 1bar {
+    air [C8:1bar]
+}
+song {
+    #s 1bar
+}
+"#;
     let lpf_hi = update_track_eq_band_with_shape(
         flat_hi,
         "air",
@@ -615,8 +646,24 @@ fn m40_5_eq_shapes_and_shelf_q_shape_rendered_pcm_and_round_trip_through_lens() 
 
     // Verify shelf Q (`low_q` & `high_q`) measurably alters rendered PCM near the shelf corner
     // AND round-trips all 4 band shapes + Qs cleanly through `extract_track_eq_lens`.
-    let gentle_shelf = "bpm: 120\nlead = Saw().eq(low_freq: 320hz, low: 12db, low_q: 0.35, low_shape: #low_shelf, high_freq: 2500hz, high: 9db, high_q: 0.4, high_shape: #high_shelf)\n#s 1bar {\n    lead [E4:1bar]\n}\nsong {\n    #s 1bar\n}\n";
-    let resonant_shelf = "bpm: 120\nlead = Saw().eq(low_freq: 320hz, low: 12db, low_q: 3.6, low_shape: #low_shelf, high_freq: 2500hz, high: 9db, high_q: 3.4, high_shape: #high_shelf)\n#s 1bar {\n    lead [E4:1bar]\n}\nsong {\n    #s 1bar\n}\n";
+    let gentle_shelf = r#"bpm: 120
+lead = Saw().eq(low_freq: 320hz, low: 12db, low_q: 0.35, low_shape: #low_shelf, high_freq: 2500hz, high: 9db, high_q: 0.4, high_shape: #high_shelf)
+#s 1bar {
+    lead [E4:1bar]
+}
+song {
+    #s 1bar
+}
+"#;
+    let resonant_shelf = r#"bpm: 120
+lead = Saw().eq(low_freq: 320hz, low: 12db, low_q: 3.6, low_shape: #low_shelf, high_freq: 2500hz, high: 9db, high_q: 3.4, high_shape: #high_shelf)
+#s 1bar {
+    lead [E4:1bar]
+}
+song {
+    #s 1bar
+}
+"#;
     let rms_gentle = render_rms(gentle_shelf, 0.35);
     let rms_resonant = render_rms(resonant_shelf, 0.35);
     assert!(
@@ -624,7 +671,12 @@ fn m40_5_eq_shapes_and_shelf_q_shape_rendered_pcm_and_round_trip_through_lens() 
         "low_q / high_q shelf resonance must measurably shape rendered audio: gentle={rms_gentle:.4}, resonant={rms_resonant:.4}"
     );
 
-    let full_eq = "bpm: 120\nlead = Saw().eq(low_freq: 95hz, low_q: 0.85, low_shape: #hpf, mid_freq: 620hz, mid: -3db, mid_q: 2.4, peak1_shape: #notch, peak2_freq: 2.6khz, peak2_gain: 2.5db, peak2_q: 1.6, peak2_shape: #bell, high_freq: 9khz, high_q: 1.2, high_shape: #lpf)\n#s 1bar {\n    lead [C4:1bar]\n}\n";
+    let full_eq = r#"bpm: 120
+lead = Saw().eq(low_freq: 95hz, low_q: 0.85, low_shape: #hpf, mid_freq: 620hz, mid: -3db, mid_q: 2.4, peak1_shape: #notch, peak2_freq: 2.6khz, peak2_gain: 2.5db, peak2_q: 1.6, peak2_shape: #bell, high_freq: 9khz, high_q: 1.2, high_shape: #lpf)
+#s 1bar {
+    lead [C4:1bar]
+}
+"#;
     let lens = extract_track_eq_lens(full_eq, "lead").expect("4-band EQ lens");
     assert_eq!(lens.bands.len(), 4);
     assert_eq!(lens.bands[0].shape, "hpf");

@@ -71,8 +71,8 @@ mod real_world_green {
     }
 
     #[test]
-    fn test_realworld_ko2_hiphop_groove_clean() {
-        assert_corpus_clean_bundle("ko2_hiphop_groove.tona");
+    fn test_realworld_pocket_sampler_hiphop_groove_clean() {
+        assert_corpus_clean_bundle("pocket_sampler_hiphop_groove.tona");
     }
 
     #[test]
@@ -106,7 +106,7 @@ mod real_world_green {
             );
             let mut graph = comp.graph.expect("clean compile must produce a graph");
             // Render the short window from the first scheduled note so a composed count-in
-            // (`vangelis_pulstar_1976.tona` / `vangelis_chariots_of_fire_1981.tona`) is not mistaken
+            // (`quasar_fanfare_cosmic_synth.tona` / `first_light_processional.tona`) is not mistaken
             // for a silent render.
             tonalang_test_support::start_at_first_onset(&mut graph);
             let report = render_graph(graph, SR, SHORT_RENDER_SECS);
@@ -146,7 +146,7 @@ mod balanced_spectrum_acceptance_green {
     #[test]
     fn klubnacht_balanced_spectrum_green() {
         let report =
-            render_and_analyze_representative(&load_song("klubnacht_berghain_protocol.tona"));
+            render_and_analyze_representative(&load_song("klubnacht_concrete_protocol.tona"));
         assert_balanced_spectrum_report(&report, "klubnacht balanced spectrum");
     }
 
@@ -349,7 +349,7 @@ mod acceptance_targets_green {
         // current unmastered corpus render peaks ABOVE the -1 dBTP ceiling (no limiter),
         // so it sits outside the mastered band -> fails (red).
         let report =
-            render_and_analyze_representative(&load_song("klubnacht_berghain_protocol.tona"));
+            render_and_analyze_representative(&load_song("klubnacht_concrete_protocol.tona"));
         let in_band =
             |tp: f32| (TRUE_PEAK_MASTERED_FLOOR_DBTP..=TRUE_PEAK_TARGET_DBTP).contains(&tp);
         assert!(

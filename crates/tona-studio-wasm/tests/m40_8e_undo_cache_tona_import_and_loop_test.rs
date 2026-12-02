@@ -355,11 +355,12 @@ song {
     );
 
     // Removing an explicit `loop 1..5` row in code must reset loop_enabled = false and loop_region = 0..12!
-    let looped_src = worker
-        .core
-        .state()
-        .code_text
-        .replace("song {\n", "song {\n    loop 1..5\n");
+    let looped_src = worker.core.state().code_text.replace(
+        "song {\n",
+        r#"song {
+    loop 1..5
+"#,
+    );
     load_script_cmd(&mut worker, pid, looped_src.clone());
     assert!(worker.core.state().transport.loop_enabled);
     let unlooped_again = looped_src.replace("    loop 1..5\n", "");
@@ -1122,13 +1123,26 @@ song {
 
     // 3. `.tona` v3 import with an extra non-lane `ZstdText` file returns it immediately in `resp["workspace_files"]`!
     let mut extra_ws = tonalang::workspace::TonaWorkspace::new_starter("Extra Bundle", 122.0);
-    extra_ws.master_source =
-        String::from("bpm: 122\n\nuse \"tracks/kick.tona\"\n\nsong {\n    #main\n}\n");
+    extra_ws.master_source = String::from(
+        r#"bpm: 122
+
+use "tracks/kick.tona"
+
+song {
+    #main
+}
+"#,
+    );
     extra_ws.upsert_track(
         "kick",
         "Kick",
         "#00E5FF",
-        "kick = Drum(#kick)\n\n#main 4bars {\n    kick [x _ x _]\n}\n",
+        r#"kick = Drum(#kick)
+
+#main 4bars {
+    kick [x _ x _]
+}
+"#,
     );
     extra_ws.upsert_track(
         "scratch_notes",

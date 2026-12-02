@@ -16,7 +16,11 @@ use super::{
 fn sync_compiled_graph_tracks_active_nodes_and_deduplicates_params() {
     let mut core = StudioCore::new();
     core.apply_intent(StudioIntent::EditCodeText {
-        new_text: String::from("bpm: 128\nlead = PolySynth(waveform: #saw, cutoff: 1800hz)\n"),
+        new_text: String::from(
+            r#"bpm: 128
+lead = PolySynth(waveform: #saw, cutoff: 1800hz)
+"#,
+        ),
     })
     .expect("seed valid script");
     core.apply_intent(StudioIntent::AddTrack {
@@ -126,7 +130,12 @@ fn chained_effect_live_intents_target_effect_nodes_and_expand_note_offs() {
     let mut core = StudioCore::new();
     core.apply_intent(StudioIntent::EditCodeText {
         new_text: String::from(
-            "bpm: 128\nlead = Saw(cutoff: 1200hz).lpf(1800hz).reverb(mix: 0.25)\n#intro 4bars {\n    lead [C4 _ E4 _]\n}\n",
+            r#"bpm: 128
+lead = Saw(cutoff: 1200hz).lpf(1800hz).reverb(mix: 0.25)
+#intro 4bars {
+    lead [C4 _ E4 _]
+}
+"#,
         ),
     })
     .expect("seed chained effect script");

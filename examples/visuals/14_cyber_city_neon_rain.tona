@@ -1,6 +1,6 @@
-// 14 — Cyber-Noir Neo-Tokyo Skyline & Rain-Slicked Street Reflections (#cyber_city_rain)
+// 14 — Cyber-Noir Megacity Skyline & Rain-Slicked Street Reflections (#cyber_city_rain)
 // Parallax skyscraper skyline with 64-bin FFT window equalizer illumination, sweeping searchlights,
-// neon rain streaks, and wet asphalt mirror reflections synced to chill Blade-Runner synth pads.
+// neon rain streaks, and wet asphalt mirror reflections synced to chill noir synth pads.
 
 use "stdlib/instruments/pads.tona"
 

@@ -161,11 +161,22 @@ fn assert_workspace_canonical(ws: &LaneWorkspace) {
 #[test]
 fn empty_section_bodies_stay_separate_sections() {
     assert_eq!(
-        section_names("#intro 4bars { }\n#drop 4bars { }\n"),
+        section_names(
+            r#"#intro 4bars { }
+#drop 4bars { }
+"#
+        ),
         ["intro", "drop"]
     );
     assert_eq!(
-        section_names("#a 4bars {\n}\n#b {\n    bass [C2]\n}\n"),
+        section_names(
+            r#"#a 4bars {
+}
+#b {
+    bass [C2]
+}
+"#
+        ),
         ["a", "b"]
     );
 }
@@ -686,7 +697,8 @@ song {
     ws1_with_refs.lanes[kick_idx].source =
         format_script(&ws1_with_refs.lanes[kick_idx].source.replace(
             "kick.duck(bass, amount: 0.6, release: 90ms)",
-            "kick.duck(bass, lead, amount: 0.6, release: 90ms)\nkick.env(release: 80ms) * -200hz -> lead.cutoff",
+            r#"kick.duck(bass, lead, amount: 0.6, release: 90ms)
+kick.env(release: 80ms) * -200hz -> lead.cutoff"#,
         ));
     assert_workspace_canonical(&ws1_with_refs);
 

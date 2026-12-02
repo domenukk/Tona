@@ -63,12 +63,12 @@ fn render_rms_window(src: &str, start_sec: f64, end_sec: f64) -> f64 {
 }
 
 #[test]
-fn preset_clip_visibility_on_berghain_monolith_and_titan_protocol() {
+fn preset_clip_visibility_on_concrete_monolith_and_titan_protocol() {
     let presets = get_presets();
     let monolith = presets
         .iter()
-        .find(|p| p.id == "berghain_monolith")
-        .expect("berghain_monolith preset");
+        .find(|p| p.id == "concrete_monolith")
+        .expect("concrete_monolith preset");
     let res_mono = compile(&monolith.code);
     let lens_mono = extract_document_lens_with_compile_result(&monolith.code, &res_mono);
 
@@ -101,7 +101,7 @@ fn preset_clip_visibility_on_berghain_monolith_and_titan_protocol() {
         );
         assert!(
             !clips.is_empty(),
-            "berghain_monolith track '{expected_track}' must have visible timeline clips"
+            "concrete_monolith track '{expected_track}' must have visible timeline clips"
         );
     }
     assert!(
@@ -154,7 +154,10 @@ fn preset_clip_visibility_on_berghain_monolith_and_titan_protocol() {
 
 #[test]
 fn top_level_pattern_only_script_materializes_editable_clip() {
-    let raw = "bpm: 120\nkick = Drum(#kick)\nkick [X _ X _  X _ X _]\n";
+    let raw = r#"bpm: 120
+kick = Drum(#kick)
+kick [X _ X _  X _ X _]
+"#;
     let res = compile(raw);
     let lens = extract_document_lens_with_compile_result(raw, &res);
     let clips = extract_clips_from_source_for_track("kick", raw, &lens, res.graph.as_ref());
@@ -178,7 +181,18 @@ fn top_level_pattern_only_script_materializes_editable_clip() {
 #[test]
 fn cross_track_move_rewrites_section_ref_and_plays_audible_pcm_on_dest_track() {
     let src = format_script(
-        "bpm: 120\nlead = PolySynth(waveform: #saw, gain: 0.7)\npad = PolySynth(waveform: #triangle, gain: 0.7)\n\n#intro 2bars {\n    lead [C4:4 E4:4 G4:4 B4:4 | C5:4 B4:4 G4:4 E4:4]\n}\n\nsong {\n    #intro\n}\n",
+        r#"bpm: 120
+lead = PolySynth(waveform: #saw, gain: 0.7)
+pad = PolySynth(waveform: #triangle, gain: 0.7)
+
+#intro 2bars {
+    lead [C4:4 E4:4 G4:4 B4:4 | C5:4 B4:4 G4:4 E4:4]
+}
+
+song {
+    #intro
+}
+"#,
     );
     let lens = extract_document_lens(&src);
     let (moved, _) = apply_song_clip_mutation_to_source(
@@ -237,7 +251,22 @@ fn cross_track_move_rewrites_section_ref_and_plays_audible_pcm_on_dest_track() {
 #[test]
 fn delete_then_move_into_deleted_range_and_tona_fmt_preserve_playback() {
     let src = format_script(
-        "bpm: 120\nlead = PolySynth(waveform: #saw)\n\n#intro 4bars {\n    lead [C4 _ E4 _]\n}\n\n#drop 4bars {\n    lead [G4 _ B4 _]\n}\n\nsong {\n    #intro\n    #drop\n}\n",
+        r#"bpm: 120
+lead = PolySynth(waveform: #saw)
+
+#intro 4bars {
+    lead [C4 _ E4 _]
+}
+
+#drop 4bars {
+    lead [G4 _ B4 _]
+}
+
+song {
+    #intro
+    #drop
+}
+"#,
     );
     let lens1 = extract_document_lens(&src);
     let (after_del, _) = apply_song_clip_mutation_to_source(
@@ -277,7 +306,17 @@ fn delete_then_move_into_deleted_range_and_tona_fmt_preserve_playback() {
 #[test]
 fn update_properties_rename_quotes_and_hex_color_produce_valid_canonical_vs() {
     let src = format_script(
-        "bpm: 124\nlead = PolySynth(waveform: #saw)\n\n#intro 4bars {\n    lead [C4 E4 G4 B4]\n}\n\nsong {\n    #intro\n}\n",
+        r#"bpm: 124
+lead = PolySynth(waveform: #saw)
+
+#intro 4bars {
+    lead [C4 E4 G4 B4]
+}
+
+song {
+    #intro
+}
+"#,
     );
     let lens = extract_document_lens(&src);
     let (updated, _) = apply_song_clip_mutation_to_source(
@@ -343,7 +382,23 @@ fn update_properties_rename_quotes_and_hex_color_produce_valid_canonical_vs() {
 #[test]
 fn meter_6_8_and_3_4_consolidate_markers_duplicate_section_and_bounce_in_place() {
     let src_6_8 = format_script(
-        "meter: 6/8\nbpm: 120\nlead = PolySynth(waveform: #saw)\n\n#intro 4bars {\n    lead [C4 E4 G4]\n}\n\n#drop 4bars {\n    lead [G4 B4 D5]\n}\n\nsong {\n    #intro\n    #drop\n}\n",
+        r#"meter: 6/8
+bpm: 120
+lead = PolySynth(waveform: #saw)
+
+#intro 4bars {
+    lead [C4 E4 G4]
+}
+
+#drop 4bars {
+    lead [G4 B4 D5]
+}
+
+song {
+    #intro
+    #drop
+}
+"#,
     );
     assert!(
         (extract_source_beats_per_bar(&src_6_8) - 3.0).abs() < 1e-6,
@@ -411,7 +466,18 @@ fn native_ffi_empty_lane_audio_clip_and_multi_clip_selection() {
     }
     let inst = TonaNativeStudioInstance::new(SAMPLE_RATE_HZ, dir.clone()).expect("studio");
     let seed = format_script(
-        "bpm: 120\nvox = Audio()\nkick = Drum(#kick)\n\n#intro 4bars {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n}\n\nsong {\n    #intro\n}\n",
+        r#"bpm: 120
+vox = Audio()
+kick = Drum(#kick)
+
+#intro 4bars {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}
+
+song {
+    #intro
+}
+"#,
     );
     let load_resp = inst.execute_command(StudioBridgeRequest::LoadScript {
         code: seed,
@@ -437,7 +503,11 @@ fn native_ffi_empty_lane_audio_clip_and_multi_clip_selection() {
     };
     assert_eq!(format_script(&code), code);
 
-    let synth_seed = format_script("bpm: 120\nlead = PolySynth(waveform: #saw)\n");
+    let synth_seed = format_script(
+        r#"bpm: 120
+lead = PolySynth(waveform: #saw)
+"#,
+    );
     let synth_lens = extract_document_lens(&synth_seed);
     let (synth_created, synth_clip_name) =
         create_empty_lane_clip_in_source(&synth_seed, "lead", 4.0, 4.0, &synth_lens)
@@ -447,7 +517,22 @@ fn native_ffi_empty_lane_audio_clip_and_multi_clip_selection() {
 
     // Verify Split, Duplicate, cross-track Paste, paste_arrangement_clip, Section CRUD, and mid-song meter markers
     let base_song = format_script(
-        "bpm: 120\nlead = PolySynth(waveform: #saw)\npad = PolySynth(waveform: #triangle)\n\n#intro 4bars {\n    lead [C4:4 E4:4 G4:4 B4:4]\n}\n\nsong {\n    #intro\n}\n\nlive {\n    #intro then stop\n}\n",
+        r#"bpm: 120
+lead = PolySynth(waveform: #saw)
+pad = PolySynth(waveform: #triangle)
+
+#intro 4bars {
+    lead [C4:4 E4:4 G4:4 B4:4]
+}
+
+song {
+    #intro
+}
+
+live {
+    #intro then stop
+}
+"#,
     );
     let base_lens = extract_document_lens(&base_song);
     let (split_src, _) = apply_song_clip_mutation_to_source(

@@ -100,7 +100,7 @@ void postEmbeddedTonaRackThemeImpl(String pluginId, {required bool isDark}) {
   });
 }
 
-/// Embeds the same-origin Bevy WebGL2 TonaRack modular synthesizer (`/modular_synth.html?embed=1`)
+/// Embeds the same-origin Bevy WebGL2 TonaRack modular synthesizer (`modular_synth.html?embed=1`)
 /// inside an `HtmlElementView` iframe with bidirectional same-origin `postMessage` sync.
 Widget buildEmbeddedTonaRackSurfaceImpl({
   required String pluginId,

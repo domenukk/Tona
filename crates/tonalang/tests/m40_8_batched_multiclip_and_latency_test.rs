@@ -82,7 +82,14 @@ const RELEASE_TARGET_BUDGET_MS: f64 = 25.0;
 
 /// Builds a realistic 24-track / 64-bar multi-section electronic & live-instrument arrangement.
 fn build_24_track_64_bar_session() -> (String, Vec<String>) {
-    let mut src = String::from("bpm: 128\nmeter: 4/4\nroot: C3\nscale: #minor\n\n");
+    let mut src = String::from(
+        r#"bpm: 128
+meter: 4/4
+root: C3
+scale: #minor
+
+"#,
+    );
     let mut track_names = Vec::with_capacity(TRACK_COUNT_24);
 
     let drum_specs = [
@@ -163,7 +170,12 @@ fn build_24_track_64_bar_session() -> (String, Vec<String>) {
     src.push_str("    master: 0db\n}\n");
 
     // Explicit 64-bar `song { }` with named clips across synth and audio stem tracks.
-    src.push_str("\nsong {\n    loop 1..65\n");
+    src.push_str(
+        r#"
+song {
+    loop 1..65
+"#,
+    );
     let mut bar_cursor = 1_u32;
     for (sec_name, bars) in sections {
         writeln!(src, "    #{sec_name} at: {bar_cursor}").expect("write song sec");
@@ -341,7 +353,23 @@ fn m40_8_batched_multiclip_move_trim_paste_and_delete_match_sequential_and_forma
 #[test]
 fn m40_8_same_track_adjacent_batch_move_and_single_pass_consolidate_preserve_all_siblings() {
     let mut adj_src = String::from(
-        "bpm: 128\nmeter: 4/4\nsyn_00 = Saw(cutoff: 900hz)\n\n#intro 4bars {\n    syn_00 [C3 E3 G3 B3]\n}\n\n#drop 4bars {\n    syn_00 [G3 Bb3 D4 F4]\n}\n\nsong {\n    loop 1..65\n    #intro\n    syn_00 1 _ dur: 64bars\n",
+        r#"bpm: 128
+meter: 4/4
+syn_00 = Saw(cutoff: 900hz)
+
+#intro 4bars {
+    syn_00 [C3 E3 G3 B3]
+}
+
+#drop 4bars {
+    syn_00 [G3 Bb3 D4 F4]
+}
+
+song {
+    loop 1..65
+    #intro
+    syn_00 1 _ dur: 64bars
+"#,
     );
     for i in 0..6_u32 {
         let bar = 5 + i * 4;
@@ -446,7 +474,25 @@ fn m40_8_same_track_adjacent_batch_move_and_single_pass_consolidate_preserve_all
 
     // Also verify appended drum-section consolidation preserves 1:1 `drum_patterns` & `sections` parity.
     let drum_src = format_script(
-        "bpm: 128\nmeter: 4/4\nkick_00 = Drum(#kick, decay: 200ms)\n\n#intro 2bars {\n    kick_00 [x _ _ _ x _ _ _]\n}\n\n#drop 2bars {\n    kick_00 [x _ x _ x _ x _]\n}\n\nsong {\n    loop 1..17\n    #intro\n    kick_00 5 #intro dur: 2bars name: \"dk_0\"\n    kick_00 7 #drop dur: 2bars name: \"dk_1\"\n}\n",
+        r#"bpm: 128
+meter: 4/4
+kick_00 = Drum(#kick, decay: 200ms)
+
+#intro 2bars {
+    kick_00 [x _ _ _ x _ _ _]
+}
+
+#drop 2bars {
+    kick_00 [x _ x _ x _ x _]
+}
+
+song {
+    loop 1..17
+    #intro
+    kick_00 5 #intro dur: 2bars name: "dk_0"
+    kick_00 7 #drop dur: 2bars name: "dk_1"
+}
+"#,
     );
     let drum_base_lens = extract_document_lens_arc(&drum_src);
     let drum_ids = vec![String::from("dk_0"), String::from("dk_1")];
@@ -508,7 +554,15 @@ song {
     );
 
     // Also verify `__auto_delay` updates in place when `bpm:` changes on an invariant synth script.
-    let auto_delay_120 = "bpm: 120\nlead = Saw(cutoff: 1000hz)\n#main 1bar {\n    lead [C4 E4 G4 B4]\n}\nsong {\n    #main\n}\n";
+    let auto_delay_120 = r#"bpm: 120
+lead = Saw(cutoff: 1000hz)
+#main 1bar {
+    lead [C4 E4 G4 B4]
+}
+song {
+    #main
+}
+"#;
     assert!(compile_cached_arc(auto_delay_120).graph.is_some());
     let auto_delay_150 = auto_delay_120.replacen("bpm: 120", "bpm: 150", 1);
     let cached_ad = compile_cached_arc(&auto_delay_150);

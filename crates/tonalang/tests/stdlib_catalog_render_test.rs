@@ -45,37 +45,76 @@ const MIN_VELOCITY_DYNAMIC_RATIO: f32 = 1.40;
 const INSTRUMENT_PHRASE: &str =
     "inst ([C3:4 E3:4 [F3 A3 C4]:4 G3:4 | C4:4 [C4 E4 G4]:4 E4:4 C4:4].gate(0.9))";
 /// Pattern using the voice names every drum kit shares.
-const DRUM_PATTERN: &str = "kick  [X _ _ _  _ _ x _  X _ _ _  _ _ _ _]\n  snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]\n  hat_c [x _ x _  x _ x _  x _ x _  x _ x _]";
+const DRUM_PATTERN: &str = r#"kick  [X _ _ _  _ _ x _  X _ _ _  _ _ _ _]
+  snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+  hat_c [x _ x _  x _ x _  x _ x _  x _ x _]"#;
 
 fn instrument_script(name: &str) -> String {
-    format!("bpm: 120\ninst = {name}\n#audition 2bars {{\n  {INSTRUMENT_PHRASE}\n}}\n")
+    format!(
+        r#"bpm: 120
+inst = {name}
+#audition 2bars {{
+  {INSTRUMENT_PHRASE}
+}}
+"#
+    )
 }
 
 fn instrument_velocity_probe_script(name: &str, note: &str, vel: f32) -> String {
     format!(
-        "mastering: #raw\nbpm: 120\ninst = {name}\n#probe 1bar {{\n  inst ([{note}:8 _:8].gate(0.85).vel({vel:.2}))\n}}\n"
+        r#"mastering: #raw
+bpm: 120
+inst = {name}
+#probe 1bar {{
+  inst ([{note}:8 _:8].gate(0.85).vel({vel:.2}))
+}}
+"#
     )
 }
 
 fn drum_kit_script(name: &str) -> String {
-    format!("bpm: 120\nkit: #{name}\n#audition 1bar {{\n  {DRUM_PATTERN}\n}}\n")
+    format!(
+        r#"bpm: 120
+kit: #{name}
+#audition 1bar {{
+  {DRUM_PATTERN}
+}}
+"#
+    )
 }
 
 fn genre_kit_script(name: &str) -> String {
     format!(
-        "bpm: 120\nkit: #{name}\n#audition 1bar {{\n  kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n}}\n"
+        r#"bpm: 120
+kit: #{name}
+#audition 1bar {{
+  kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}}
+"#
     )
 }
 
 fn fx_chain_script(name: &str) -> String {
     format!(
-        "bpm: 120\ninst = GrandPiano\ninst.{name}()\n#audition 2bars {{\n  {INSTRUMENT_PHRASE}\n}}\n"
+        r#"bpm: 120
+inst = GrandPiano
+inst.{name}()
+#audition 2bars {{
+  {INSTRUMENT_PHRASE}
+}}
+"#
     )
 }
 
 fn pattern_macro_script(name: &str) -> String {
     format!(
-        "bpm: 120\nkit: #club_drum_kit\n#audition 1bar {{\n  kick  [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n  snare [{name}]\n}}\n"
+        r#"bpm: 120
+kit: #club_drum_kit
+#audition 1bar {{
+  kick  [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+  snare [{name}]
+}}
+"#
     )
 }
 

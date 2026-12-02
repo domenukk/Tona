@@ -339,7 +339,13 @@ mod tests {
             crate::collab::current_unix_ms()
         ));
         let mut state = build_studio_inner_state(48_000.0, tmp.clone());
-        let src = "bpm: 120\nvox = Audio(in: 1)\n\nsong {\n    vox 1 \"audio/rec/vox_take1.wav\" dur: 4beats\n}\n";
+        let src = r#"bpm: 120
+vox = Audio(in: 1)
+
+song {
+    vox 1 "audio/rec/vox_take1.wav" dur: 4beats
+}
+"#;
         let init_resp = apply_new_source_and_persist(&mut state, String::from(src), false, "init");
         assert!(!matches!(init_resp, StudioBridgeResponse::Error { .. }));
 
@@ -433,7 +439,17 @@ mod tests {
             crate::collab::current_unix_ms()
         ));
         let mut state = build_studio_inner_state(44_100.0, tmp.clone());
-        let src = "bpm: 120\nlead = PolySynth()\nvox = Audio()\nmix {\n    lead 0db\n    vox 0db\n}\n#main 4bars {\n    lead [C4 _ E4 _]\n}\n";
+        let src = r#"bpm: 120
+lead = PolySynth()
+vox = Audio()
+mix {
+    lead 0db
+    vox 0db
+}
+#main 4bars {
+    lead [C4 _ E4 _]
+}
+"#;
         let init_resp = apply_new_source_and_persist(&mut state, String::from(src), false, "init");
         assert!(!matches!(init_resp, StudioBridgeResponse::Error { .. }));
 

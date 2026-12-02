@@ -47,7 +47,7 @@ In `tona/lib/src/features/studio/hardware_device_rack_strip.dart` (`lines 890-96
 
 In `crates/tonalang/src/presets.rs` and `crates/tonalang/src/presets/showcase.rs`:
 
-1. Rewrite all 13 built-in studio presets (`berghain_monolith`, `apex_techno`, `poly_acid_303`, `euclidean_techno`, `cyberpunk_synthwave_arp`, `ambient_lydian_drift`, `opxy_cyber_jam`, `titan_protocol`, `punch_in_circus`, etc.) into 100% canonical `SPEC.md` syntax:
+1. Rewrite all 13 built-in studio presets (`concrete_monolith`, `apex_techno`, `poly_acid_303`, `euclidean_techno`, `cyberpunk_synthwave_arp`, `ambient_lydian_drift`, `pocket_sequencer_cyber_jam`, `titan_protocol`, `punch_in_circus`, etc.) into 100% canonical `SPEC.md` syntax:
    - Zero `let` / `synth` declaration prefixes (`kick = Drum(#kick, punch: 0.68, decay: 200.ms)`).
    - Method-chain effects (`.lpf(...)`, `.tape(...)`, `.chorus(...)`, `.reverb(...)`) and `Bus(...)` / `.duck(...)` instead of `{ ... }` constructors and `>` pipes.
    - Declarative `mix { }` and `song { }` blocks with `_` canonical rests and 2-space beat groups (`tona_fmt(code) == code`).

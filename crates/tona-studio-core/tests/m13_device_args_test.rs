@@ -32,8 +32,14 @@ const AUDIBLE_RMS: f32 = 1e-4;
 /// Minimum relative RMS change that counts as an audible parameter change.
 const MIN_RELATIVE_RMS_CHANGE: f32 = 0.05;
 
-const KICK_SOURCE: &str = "bpm: 120\n\nkick = Drum(#kick, punch: 0.85)\n";
-const LEAD_SOURCE: &str = "bpm: 120\n\nlead = Saw().lpf(1.2khz)\n";
+const KICK_SOURCE: &str = r#"bpm: 120
+
+kick = Drum(#kick, punch: 0.85)
+"#;
+const LEAD_SOURCE: &str = r#"bpm: 120
+
+lead = Saw().lpf(1.2khz)
+"#;
 
 fn studio_with_code(code: &str) -> StudioCore {
     assert_eq!(format_script(code), code, "fixture must be canonical");
@@ -106,7 +112,10 @@ fn decay_knob_inserts_decay_without_touching_punch_and_reset_removes_it() {
     .expect("SetDeviceParam decay");
     assert_eq!(
         core.state().code_text,
-        "bpm: 120\n\nkick = Drum(#kick, punch: 0.85, decay: 0.3)\n"
+        r#"bpm: 120
+
+kick = Drum(#kick, punch: 0.85, decay: 0.3)
+"#
     );
     assert_valid(&core.state().code_text);
 
@@ -121,7 +130,10 @@ fn decay_knob_inserts_decay_without_touching_punch_and_reset_removes_it() {
 
 #[test]
 fn knob_on_bare_constructor_inserts_the_argument() {
-    let source = "bpm: 120\n\nhat = Drum(#hat_closed)\n";
+    let source = r#"bpm: 120
+
+hat = Drum(#hat_closed)
+"#;
     let mut core = studio_with_code(source);
     let hat = track_id(&core, "hat");
     let drum = device_id(&core, hat, "Drum", 0);
@@ -134,7 +146,10 @@ fn knob_on_bare_constructor_inserts_the_argument() {
     .expect("SetDeviceParam tone");
     assert_eq!(
         core.state().code_text,
-        "bpm: 120\n\nhat = Drum(#hat_closed, tone: 0.6)\n"
+        r#"bpm: 120
+
+hat = Drum(#hat_closed, tone: 0.6)
+"#
     );
 }
 
@@ -152,7 +167,10 @@ fn positional_cutoff_is_updated_in_place() {
     .expect("SetDeviceParam cutoff");
     assert_eq!(
         core.state().code_text,
-        "bpm: 120\n\nlead = Saw().lpf(900hz)\n"
+        r#"bpm: 120
+
+lead = Saw().lpf(900hz)
+"#
     );
     assert_valid(&core.state().code_text);
 }
@@ -164,7 +182,10 @@ fn bool_switch_parameter_writes_true() {
         .iter()
         .find(|entry| matches!(entry.kind, ModuleParamKind::Bool { .. }))
         .expect("Synth declares an integer 0..1 switch");
-    let source = "bpm: 120\n\npad = Synth()\n";
+    let source = r#"bpm: 120
+
+pad = Synth()
+"#;
     let mut core = studio_with_code(source);
     let pad = track_id(&core, "pad");
     let synth = device_id(&core, pad, "Synth", 0);
@@ -177,7 +198,13 @@ fn bool_switch_parameter_writes_true() {
     .expect("SetDeviceParam switch");
     assert_eq!(
         core.state().code_text,
-        format!("bpm: 120\n\npad = Synth({}: true)\n", switch.name)
+        format!(
+            r#"bpm: 120
+
+pad = Synth({}: true)
+"#,
+            switch.name
+        )
     );
     assert_valid(&core.state().code_text);
 }
@@ -194,7 +221,10 @@ fn enum_tag_argument_is_written_on_lpf() {
     .expect("set type tag");
     assert_eq!(
         edit.new_source,
-        "bpm: 120\n\nlead = Saw().lpf(1.2khz, type: #ladder)\n"
+        r#"bpm: 120
+
+lead = Saw().lpf(1.2khz, type: #ladder)
+"#
     );
     assert_valid(&edit.new_source);
     let reset = reset_device_arg(&edit.new_source, "lead", 1, "type").expect("reset type");
@@ -203,7 +233,10 @@ fn enum_tag_argument_is_written_on_lpf() {
 
 #[test]
 fn legacy_config_block_constructor_is_edited() {
-    let source = "bpm: 120\n\nkick = DrumMachine { type: #kick, punch: 0.9 }\n";
+    let source = r#"bpm: 120
+
+kick = DrumMachine { type: #kick, punch: 0.9 }
+"#;
     let mut core = studio_with_code(source);
     let kick = track_id(&core, "kick");
     let drum = device_id(&core, kick, "DrumMachine", 0);
@@ -216,14 +249,22 @@ fn legacy_config_block_constructor_is_edited() {
     .expect("SetDeviceParam decay on config block");
     assert_eq!(
         core.state().code_text,
-        "bpm: 120\n\nkick = DrumMachine { type: #kick, punch: 0.9, decay: 0.25 }\n"
+        r#"bpm: 120
+
+kick = DrumMachine { type: #kick, punch: 0.9, decay: 0.25 }
+"#
     );
 }
 
 #[test]
 fn second_device_of_same_type_is_addressed() {
-    let source =
-        "bpm: 120\n\nkeys = Saw()\n    .eq(low: -2db)\n    .eq(high: 1db)\n    .reverb(0.35)\n";
+    let source = r#"bpm: 120
+
+keys = Saw()
+    .eq(low: -2db)
+    .eq(high: 1db)
+    .reverb(0.35)
+"#;
     let mut core = studio_with_code(source);
     let keys = track_id(&core, "keys");
     let second_eq = device_id(&core, keys, "eq", 1);
@@ -243,7 +284,13 @@ fn second_device_of_same_type_is_addressed() {
     .expect("SetDeviceParam on second eq");
     assert_eq!(
         core.state().code_text,
-        "bpm: 120\n\nkeys = Saw()\n    .eq(low: -2db)\n    .eq(high: 4db)\n    .reverb(0.35)\n"
+        r#"bpm: 120
+
+keys = Saw()
+    .eq(low: -2db)
+    .eq(high: 4db)
+    .reverb(0.35)
+"#
     );
 }
 
@@ -260,7 +307,14 @@ fn render_rms(code: &str) -> f32 {
 
 #[test]
 fn rendered_pcm_changes_after_knob_edit() {
-    let source = "bpm: 120\n\nlead = Saw().lpf(8khz)\n\n#beat 1bar {\n    lead [C3 C3 C3 C3]\n}\n";
+    let source = r#"bpm: 120
+
+lead = Saw().lpf(8khz)
+
+#beat 1bar {
+    lead [C3 C3 C3 C3]
+}
+"#;
     let mut core = studio_with_code(source);
     let lead = track_id(&core, "lead");
     let lpf = device_id(&core, lead, "lpf", 0);

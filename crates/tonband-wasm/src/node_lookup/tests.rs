@@ -117,7 +117,15 @@ fn m40_1_distinct_basename_aliases_share_one_arc_and_render_as_multiclip_and_sli
     rt_clips.register_sample_pcm_with_aliases("stems/outro_charlie.wav", "", &pcm_hook, sr, 2);
     assert_eq!(rt_clips.runtime.sample_bank.len(), 2);
 
-    let script = "bpm: 240\nautomix: off\nvox = Audio(warp: #off)\nsong {\n    vox 1 \"audio/intro_pad.wav\" dur: 1bar\n    vox 2 \"audio/chorus_bravo.wav\" dur: 1bar\n    vox 3 \"stems/outro_charlie.wav\" dur: 1bar\n}\n";
+    let script = r#"bpm: 240
+automix: off
+vox = Audio(warp: #off)
+song {
+    vox 1 "audio/intro_pad.wav" dur: 1bar
+    vox 2 "audio/chorus_bravo.wav" dur: 1bar
+    vox 3 "stems/outro_charlie.wav" dur: 1bar
+}
+"#;
     assert!(
         rt_clips
             .load_script(script)
@@ -142,8 +150,11 @@ fn m40_1_distinct_basename_aliases_share_one_arc_and_render_as_multiclip_and_sli
     );
 
     // 4. Verify `play_sample_slice` plays BOTH a declared sampler node AND an unattached alias!
-    let sampler_script =
-        "bpm: 120\nautomix: off\nchop = Audio(\"stems/outro_charlie.wav\")\nchop > out\n";
+    let sampler_script = r#"bpm: 120
+automix: off
+chop = Audio("stems/outro_charlie.wav")
+chop > out
+"#;
     rt_clips
         .load_script(sampler_script)
         .expect("load sampler script");

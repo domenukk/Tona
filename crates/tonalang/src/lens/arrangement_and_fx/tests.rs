@@ -2,7 +2,23 @@ use super::*;
 
 #[test]
 fn extract_sections_ignores_song_mix_perform_blocks_and_loop_ranges() {
-    let src = "bpm: 174\nloop: 4.bars\nreese = PolySynth(cutoff: 240.hz)\n#intro 4.bars {\n    reese[F1 _ _ _ C1 _ Eb1 _]\n}\nmix {\n    reese: -2.db\n}\nperform {\n    reese.cutoff = 400.hz\n}\nsong {\n    loop 1..5\n    1..5 #intro\n}\n";
+    let src = r#"bpm: 174
+loop: 4.bars
+reese = PolySynth(cutoff: 240.hz)
+#intro 4.bars {
+    reese[F1 _ _ _ C1 _ Eb1 _]
+}
+mix {
+    reese: -2.db
+}
+perform {
+    reese.cutoff = 400.hz
+}
+song {
+    loop 1..5
+    1..5 #intro
+}
+"#;
     let tokens = Lexer::new(src).tokenize().expect("tokenize");
     let (sections, _) = extract_sections_and_routing(src, &tokens);
     assert_eq!(sections.len(), 1);
@@ -51,7 +67,13 @@ fn extract_sections_and_routing_recognizes_voice_and_multiline_pipe_chains() {
 
 #[test]
 fn test_vst3_bare_decl_in_lens() {
-    let src = "bpm: 120\nlead = Vst3()\nmix {\n    lead 0.db\n    master 0.db\n}\n";
+    let src = r#"bpm: 120
+lead = Vst3()
+mix {
+    lead 0.db
+    master 0.db
+}
+"#;
     let lens = crate::lens::extract_document_lens(src);
     let inst_ids: Vec<&str> = lens
         .instruments

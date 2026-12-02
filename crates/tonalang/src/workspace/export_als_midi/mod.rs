@@ -364,7 +364,10 @@ fn collect_standalone_harmony_track_notes(
     }
     let master_lens = crate::lens::extract_document_lens(&workspace.master_source);
     let mut probe_src = format!(
-        "{}\n{track_src}\n{HARMONY_EXPORT_PROBE_ID} = PolySynth()\n",
+        r#"{}
+{track_src}
+{HARMONY_EXPORT_PROBE_ID} = PolySynth()
+"#,
         workspace.master_source
     );
     if master_lens.sections.is_empty() {
@@ -687,21 +690,48 @@ mod tests {
     fn test_midi_smf_export_and_import_preserves_actual_track_notes_and_velocities() {
         let mut ws = TonaWorkspace::new_starter("MIDI Fidelity Test", 128.0);
         ws.master_source = String::from(
-            "bpm: 128\nroot: C3\nscale: #minor\n\n#main 1bar { }\n\nsong {\n    #main\n}\n",
+            r#"bpm: 128
+root: C3
+scale: #minor
+
+#main 1bar { }
+
+song {
+    #main
+}
+"#,
         );
         ws.upsert_track_with_path(
             "lead",
             "Lead",
             "#00E5FF",
             "tracks/lead.tona",
-            "lead = PolySynth(waveform: #saw)\n\nmix {\n    lead  0db\n}\n\n#main {\n    lead [F3:4@0.9 Ab3:4@0.75 C4:4@1 Eb4:4@0.8]\n}\n",
+            r#"lead = PolySynth(waveform: #saw)
+
+mix {
+    lead  0db
+}
+
+#main {
+    lead [F3:4@0.9 Ab3:4@0.75 C4:4@1 Eb4:4@0.8]
+}
+"#,
         );
         ws.upsert_track_with_path(
             "bass",
             "Bass",
             "#7C4DFF",
             "tracks/bass.tona",
-            "bass = Synth(waveform: #saw)\n\nmix {\n    bass  0db\n}\n\n#main {\n    bass [F1:8@0.95 C2:8@0.85]\n}\n",
+            r#"bass = Synth(waveform: #saw)
+
+mix {
+    bass  0db
+}
+
+#main {
+    bass [F1:8@0.95 C2:8@0.85]
+}
+"#,
         );
 
         let smf_bytes = export_workspace_to_midi_smf(&ws);
@@ -741,14 +771,35 @@ mod tests {
     fn test_ableton_als_export_reflects_real_workspace_sections_and_audio_clip_warp_markers() {
         let mut ws = TonaWorkspace::new_starter("ALS Fidelity Test", 125.0);
         ws.master_source = String::from(
-            "bpm: 125\nroot: C3\nscale: #minor\n\n#verse 8bars { }\n#chorus 8bars { }\n\nsong {\n    #verse\n    #chorus\n}\n",
+            r#"bpm: 125
+root: C3
+scale: #minor
+
+#verse 8bars { }
+#chorus 8bars { }
+
+song {
+    #verse
+    #chorus
+}
+"#,
         );
         ws.upsert_track_with_path(
             "vox_audio",
             "Vocal Clip",
             "#FF007F",
             "tracks/vox_audio.tona",
-            "// markers: [(0.0: 0.0), (0.920: 2.0), (1.920: 4.0)]\nvox_audio = Audio(warp: #complex)\n\nmix {\n    vox_audio  0db\n}\n\nsong {\n    vox_audio  1  \"vox.wav\"  dur: 2bars\n}\n",
+            r#"// markers: [(0.0: 0.0), (0.920: 2.0), (1.920: 4.0)]
+vox_audio = Audio(warp: #complex)
+
+mix {
+    vox_audio  0db
+}
+
+song {
+    vox_audio  1  "vox.wav"  dur: 2bars
+}
+"#,
         );
 
         let als_bytes = export_workspace_to_ableton_als_bytes(&ws);
@@ -768,21 +819,55 @@ mod tests {
     fn test_parallel_stem_bouncer_genuine_engine_pre_master_null_test_with_return_busses() {
         let mut ws = TonaWorkspace::new_starter("Genuine Pre-Master Null Test", 128.0);
         ws.master_source = String::from(
-            "bpm: 128\nroot: C3\nscale: #minor\n\nshared_reverb = Reverb(room: 0.85, decay: 2.2s, mix: 1)\nshared_reverb -> out\n\n#main 2bars { }\n\nsong {\n    #main\n}\n",
+            r#"bpm: 128
+root: C3
+scale: #minor
+
+shared_reverb = Reverb(room: 0.85, decay: 2.2s, mix: 1)
+shared_reverb -> out
+
+#main 2bars { }
+
+song {
+    #main
+}
+"#,
         );
         ws.upsert_track_with_path(
             "drums",
             "Drums",
             "#F43F5E",
             "tracks/drums.tona",
-            "drums = Synth(waveform: #sine, gain: 0.85, attack: 1ms, decay: 160ms, sustain: 0, release: 40ms)\n\nmix {\n    drums  0db\n}\n\n#main {\n    drums [C1:2beats C1:2beats | C1:2beats C1:2beats]\n}\n",
+            r#"drums = Synth(waveform: #sine, gain: 0.85, attack: 1ms, decay: 160ms, sustain: 0, release: 40ms)
+
+mix {
+    drums  0db
+}
+
+#main {
+    drums [C1:2beats C1:2beats | C1:2beats C1:2beats]
+}
+"#,
         );
         ws.upsert_track_with_path(
             "bass",
             "Bass",
             "#2DD4BF",
             "tracks/bass.tona",
-            "bass = Synth(waveform: #saw, gain: 0.65, attack: 2ms, sustain: 0.9)\ncomp = Compressor(thresh: -28db, ratio: 10, attack: 1ms, release: 80ms)\n\ndrums -> comp.sidechain\nbass -> comp -> out\n\nmix {\n    comp  0db  shared_reverb: 0db\n}\n\n#main {\n    bass [C2:2beats Eb2:2beats | G2:2beats Bb2:2beats]\n}\n",
+            r#"bass = Synth(waveform: #saw, gain: 0.65, attack: 2ms, sustain: 0.9)
+comp = Compressor(thresh: -28db, ratio: 10, attack: 1ms, release: 80ms)
+
+drums -> comp.sidechain
+bass -> comp -> out
+
+mix {
+    comp  0db  shared_reverb: 0db
+}
+
+#main {
+    bass [C2:2beats Eb2:2beats | G2:2beats Bb2:2beats]
+}
+"#,
         );
 
         let (stems, (pre_master_l, pre_master_r)) =

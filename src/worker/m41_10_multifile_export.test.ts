@@ -139,7 +139,13 @@ describe('M41.10: Multi-file use "tracks/..." worker export forwarding & MasterT
     postedCalls.length = 0;
 
     // 1. Multi-file Stems ZIP request carrying top-level `workspace_files` & `track_sources`:
-    const mainWithImports = 'bpm: 120\nuse "tracks/drums.tona"\nuse "tracks/bass.tona"\nsong {\n    #groove\n}\n';
+    const mainWithImports = `bpm: 120
+use "tracks/drums.tona"
+use "tracks/bass.tona"
+song {
+    #groove
+}
+`;
     await onmessage({
       data: {
         type: 'bridge_command',
@@ -149,10 +155,18 @@ describe('M41.10: Multi-file use "tracks/..." worker export forwarding & MasterT
           code: mainWithImports,
           workspace_files: {
             'main.tona': mainWithImports,
-            'tracks/drums.tona': 'drums = Drum(#kick)\n#groove 2bars {\n    drums [X _ X _]\n}\n',
+            'tracks/drums.tona': `drums = Drum(#kick)
+#groove 2bars {
+    drums [X _ X _]
+}
+`,
           },
           track_sources: {
-            bass: 'bass = Saw(cutoff: 420hz)\n#groove 2bars {\n    bass [C2 _ G2 _]\n}\n',
+            bass: `bass = Saw(cutoff: 420hz)
+#groove 2bars {
+    bass [C2 _ G2 _]
+}
+`,
           },
         },
       },

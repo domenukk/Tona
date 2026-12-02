@@ -368,15 +368,39 @@ fn m41_10_jj_multifile_tree_sync_lcs_diff_and_checkout_restore() {
     let mut init_files = BTreeMap::new();
     init_files.insert(
         String::from("main.tona"),
-        String::from("bpm: 120\n\nuse \"tracks/drums.tona\"\nuse \"tracks/bass.tona\"\n\nsong {\n    #groove\n}\n"),
+        String::from(
+            r#"bpm: 120
+
+use "tracks/drums.tona"
+use "tracks/bass.tona"
+
+song {
+    #groove
+}
+"#,
+        ),
     );
     init_files.insert(
         String::from("tracks/drums.tona"),
-        String::from("drums = Drum(#kick)\n\n#groove 1bar {\n    drums [X _ X _]\n}\n"),
+        String::from(
+            r#"drums = Drum(#kick)
+
+#groove 1bar {
+    drums [X _ X _]
+}
+"#,
+        ),
     );
     init_files.insert(
         String::from("tracks/bass.tona"),
-        String::from("bass = Saw(cutoff: 400hz)\n\n#groove 1bar {\n    bass [C2 _ G2 _]\n}\n"),
+        String::from(
+            r#"bass = Saw(cutoff: 400hz)
+
+#groove 1bar {
+    bass [C2 _ G2 _]
+}
+"#,
+        ),
     );
     init_files.insert(
         String::from(".vibe_project_meta.json"),
@@ -396,16 +420,38 @@ fn m41_10_jj_multifile_tree_sync_lcs_diff_and_checkout_restore() {
     let mut v2_files = BTreeMap::new();
     v2_files.insert(
         String::from("main.tona"),
-        String::from("bpm: 136\n\nuse \"tracks/bass.tona\"\nuse \"tracks/lead.tona\"\n\nsong {\n    #groove\n}\n"),
+        String::from(
+            r#"bpm: 136
+
+use "tracks/bass.tona"
+use "tracks/lead.tona"
+
+song {
+    #groove
+}
+"#,
+        ),
     );
     v2_files.insert(
         String::from("tracks/bass.tona"),
-        String::from("bass = Saw(cutoff: 1600hz)\n\n#groove 1bar {\n    bass [F2 _ C3 _]\n}\n"),
+        String::from(
+            r#"bass = Saw(cutoff: 1600hz)
+
+#groove 1bar {
+    bass [F2 _ C3 _]
+}
+"#,
+        ),
     );
     v2_files.insert(
         String::from("tracks/lead.tona"),
         String::from(
-            "lead = PolySynth(waveform: #saw)\n\n#groove 1bar {\n    lead [C4 Eb4 G4 Bb4]\n}\n",
+            r#"lead = PolySynth(waveform: #saw)
+
+#groove 1bar {
+    lead [C4 Eb4 G4 Bb4]
+}
+"#,
         ),
     );
     repo.sync_working_copy_tree(v2_files, None, "Edit v2 multi-file", 3_000);
@@ -423,7 +469,10 @@ fn m41_10_jj_multifile_tree_sync_lcs_diff_and_checkout_restore() {
         .diff_commits("v1", repo.wc_commit_id.as_str())
         .expect("multi-file diff");
     assert!(diff.contains("--- a/main.tona\n+++ b/main.tona"));
-    assert!(diff.contains("-bpm: 120\n+bpm: 136"));
+    assert!(diff.contains(
+        r#"-bpm: 120
++bpm: 136"#
+    ));
     assert!(diff.contains("--- a/tracks/bass.tona\n+++ b/tracks/bass.tona"));
     assert!(diff.contains("--- a/tracks/drums.tona\n+++ /dev/null"));
     assert!(diff.contains("--- /dev/null\n+++ b/tracks/lead.tona"));
@@ -569,7 +618,14 @@ bass = PolySynth(waveform: #saw, cutoff: 520hz, gain: 0.45)
     mutated_ws.insert(String::from("tracks/drums.tona"), String::from(drums_vs));
     mutated_ws.insert(
         String::from("tracks/bass.tona"),
-        String::from("bass = PolySynth(waveform: #saw, cutoff: 2100hz, gain: 0.55)\n\n#rit 4bars {\n    bass [F2:4 Ab2:4 C3:4 Eb3:4]\n}\n"),
+        String::from(
+            r#"bass = PolySynth(waveform: #saw, cutoff: 2100hz, gain: 0.55)
+
+#rit 4bars {
+    bass [F2:4 Ab2:4 C3:4 Eb3:4]
+}
+"#,
+        ),
     );
 
     let top_cmd_req: StudioBridgeRequest = serde_json::from_value(serde_json::json!({

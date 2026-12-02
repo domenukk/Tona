@@ -121,7 +121,12 @@ fn test_f7_1_polysynth_cutoff_unit_hz_and_mod_map_linear_scale() {
         "PolySynth cutoff port must declare unit = \"Hz\""
     );
 
-    let script = "bpm: 120\nlead = Saw(cutoff: 800hz)\nwob = Lfo(rate: 2hz)\nwob * 350hz -> lead.cutoff\n#a 4bars { lead [C3:16] }\n";
+    let script = r#"bpm: 120
+lead = Saw(cutoff: 800hz)
+wob = Lfo(rate: 2hz)
+wob * 350hz -> lead.cutoff
+#a 4bars { lead [C3:16] }
+"#;
     let res = compile(script);
     assert!(
         res.diagnostics.is_empty(),
@@ -176,8 +181,10 @@ fn test_f7_1_polysynth_cutoff_unit_hz_and_mod_map_linear_scale() {
 
 #[test]
 fn test_f7_2_inline_modulation_single_base_centering_and_ms_conversion() {
-    let script =
-        "bpm: 120\nlead = Saw(cutoff: 800hz + Lfo(2hz) * 350hz)\n#a 2bars { lead [C3:8] }\n";
+    let script = r#"bpm: 120
+lead = Saw(cutoff: 800hz + Lfo(2hz) * 350hz)
+#a 2bars { lead [C3:8] }
+"#;
     let res = compile(script);
     assert!(
         res.diagnostics.is_empty(),
@@ -205,7 +212,10 @@ fn test_f7_2_inline_modulation_single_base_centering_and_ms_conversion() {
 
     // Mean spectral centroid over 1 full LFO cycle (0.5 s at 2 Hz, skipping first 0.25 s attack)
     // must match unmodulated Saw(cutoff: 800hz) within ±15%.
-    let ref_script = "bpm: 120\nlead = Saw(cutoff: 800hz)\n#a 2bars { lead [C3:8] }\n";
+    let ref_script = r#"bpm: 120
+lead = Saw(cutoff: 800hz)
+#a 2bars { lead [C3:8] }
+"#;
     let mod_pcm = render_mono(script, (SAMPLE_RATE * 1.0) as usize);
     let ref_pcm = render_mono(ref_script, (SAMPLE_RATE * 1.0) as usize);
     let win = (SAMPLE_RATE * 0.025) as usize;
@@ -229,7 +239,12 @@ fn test_f7_2_inline_modulation_single_base_centering_and_ms_conversion() {
     );
 
     // Milliseconds target parameter: Compressor(release: 250ms + Lfo(2hz) * 15ms)
-    let ms_script = "bpm: 120\nlead = Saw()\ncomp = Compressor(release: 250ms + Lfo(2hz) * 15ms)\nlead > comp > out\n#a 1bar { lead [C3] }\n";
+    let ms_script = r#"bpm: 120
+lead = Saw()
+comp = Compressor(release: 250ms + Lfo(2hz) * 15ms)
+lead > comp > out
+#a 1bar { lead [C3] }
+"#;
     let ms_graph = compile(ms_script).graph.expect("ms graph");
     let (ms_ser, _) = compile_to_serialized_graph(&ms_graph);
     let ms_map = ms_ser
@@ -251,7 +266,14 @@ fn test_f7_2_inline_modulation_single_base_centering_and_ms_conversion() {
 
 #[test]
 fn test_f7_4_shared_modulator_per_cable_signed_attenuverter_without_source_mutation() {
-    let script = "bpm: 120\nwob = Lfo(rate: 2hz)\na = Synth(cutoff: 1200hz)\nb = Synth(cutoff: 1200hz)\nwob * 0.5 -> a.cutoff\nwob * -0.5 -> b.cutoff\n#s 2bars { a [C3:8]; b [C3:8] }\n";
+    let script = r#"bpm: 120
+wob = Lfo(rate: 2hz)
+a = Synth(cutoff: 1200hz)
+b = Synth(cutoff: 1200hz)
+wob * 0.5 -> a.cutoff
+wob * -0.5 -> b.cutoff
+#s 2bars { a [C3:8]; b [C3:8] }
+"#;
     let res = compile(script);
     assert!(
         res.diagnostics.is_empty(),
@@ -283,8 +305,20 @@ fn test_f7_4_shared_modulator_per_cable_signed_attenuverter_without_source_mutat
 
     // Render voice a (+0.5) and voice b (-0.5) separately and assert their log-spectral-centroid
     // trajectories are anti-correlated (correlation < -0.8).
-    let script_a = "bpm: 120\nautomix: off\nwob = Lfo(rate: 2hz)\na = Saw(cutoff: 1200hz, filter_env_amount: 0, vel_to_cutoff: 0, sustain: 1.0)\nwob * 0.5 -> a.cutoff\n#s 2bars { a [C3:16] }\n";
-    let script_b = "bpm: 120\nautomix: off\nwob = Lfo(rate: 2hz)\nb = Saw(cutoff: 1200hz, filter_env_amount: 0, vel_to_cutoff: 0, sustain: 1.0)\nwob * -0.5 -> b.cutoff\n#s 2bars { b [C3:16] }\n";
+    let script_a = r#"bpm: 120
+automix: off
+wob = Lfo(rate: 2hz)
+a = Saw(cutoff: 1200hz, filter_env_amount: 0, vel_to_cutoff: 0, sustain: 1.0)
+wob * 0.5 -> a.cutoff
+#s 2bars { a [C3:16] }
+"#;
+    let script_b = r#"bpm: 120
+automix: off
+wob = Lfo(rate: 2hz)
+b = Saw(cutoff: 1200hz, filter_env_amount: 0, vel_to_cutoff: 0, sustain: 1.0)
+wob * -0.5 -> b.cutoff
+#s 2bars { b [C3:16] }
+"#;
     let pcm_a = render_mono(script_a, (SAMPLE_RATE * 1.25) as usize);
     let pcm_b = render_mono(script_b, (SAMPLE_RATE * 1.25) as usize);
     let win = (SAMPLE_RATE * 0.020) as usize;
@@ -328,8 +362,12 @@ fn test_f2_1_and_f7_8_lpf_filter_topology_selection_and_spectral_slope() {
     );
 
     // 2. .lpf(1khz, type: #ladder) -> LadderFilter with filter_type 0 (LowPass24)
-    let ladder_res =
-        compile("bpm: 120\nlead = Saw().lpf(1khz, type: #ladder)\n#a 1bar { lead [C2:4] }\n");
+    let ladder_res = compile(
+        r#"bpm: 120
+lead = Saw().lpf(1khz, type: #ladder)
+#a 1bar { lead [C2:4] }
+"#,
+    );
     assert!(
         ladder_res.diagnostics.is_empty(),
         "Unexpected diagnostics for type: #ladder: {:?}",
@@ -349,7 +387,10 @@ fn test_f2_1_and_f7_8_lpf_filter_topology_selection_and_spectral_slope() {
 
     // 3. .lpf(800hz, res: 0.8, type: #diode) -> ZdfFilter with filter_type 8 (DiodeLadder)
     let diode_res = compile(
-        "bpm: 120\nlead = Saw().lpf(800hz, res: 0.8, type: #diode)\n#a 1bar { lead [C2:4] }\n",
+        r#"bpm: 120
+lead = Saw().lpf(800hz, res: 0.8, type: #diode)
+#a 1bar { lead [C2:4] }
+"#,
     );
     assert!(
         diode_res.diagnostics.is_empty(),
@@ -370,11 +411,17 @@ fn test_f2_1_and_f7_8_lpf_filter_topology_selection_and_spectral_slope() {
 
     // 4. Audio check: 110 Hz (A2) saw through .lpf(1khz, type: #ladder) (24 dB/oct) vs default SVF .lpf(1khz) (12 dB/oct)
     let pcm_ladder = render_mono(
-        "bpm: 120\nlead = Saw(cutoff: 20khz).lpf(1khz, type: #ladder)\n#a 1bar { lead [A2:4] }\n",
+        r#"bpm: 120
+lead = Saw(cutoff: 20khz).lpf(1khz, type: #ladder)
+#a 1bar { lead [A2:4] }
+"#,
         (SAMPLE_RATE * 0.5) as usize,
     );
     let pcm_svf = render_mono(
-        "bpm: 120\nlead = Saw(cutoff: 20khz).lpf(1khz)\n#a 1bar { lead [A2:4] }\n",
+        r#"bpm: 120
+lead = Saw(cutoff: 20khz).lpf(1khz)
+#a 1bar { lead [A2:4] }
+"#,
         (SAMPLE_RATE * 0.5) as usize,
     );
     let seg_ladder = &pcm_ladder[4096..4096 + 8192];
@@ -396,7 +443,12 @@ fn test_f2_1_and_f7_8_lpf_filter_topology_selection_and_spectral_slope() {
     );
 
     // 5. Unknown filter type tag emits diagnostic
-    let bogus = compile("bpm: 120\nlead = Saw().lpf(1khz, type: #bogus)\n#a 1bar { lead [C3] }\n");
+    let bogus = compile(
+        r#"bpm: 120
+lead = Saw().lpf(1khz, type: #bogus)
+#a 1bar { lead [C3] }
+"#,
+    );
     assert!(
         bogus
             .diagnostics
@@ -409,8 +461,22 @@ fn test_f2_1_and_f7_8_lpf_filter_topology_selection_and_spectral_slope() {
 
 #[test]
 fn test_f7_9_automatic_summing_submixer_unity_channel_gain() {
-    let two_src = "bpm: 120\nautomix: off\na = Sine(cutoff: 20khz, gain: 0.5)\nb = Sine(cutoff: 20khz, gain: 0.0)\nfx = Amplifier(gain: 1.0)\na > fx > out\nb > fx > out\n#s 1bar { a [A4:4]; b [A4:4] }\n";
-    let one_src = "bpm: 120\nautomix: off\na = Sine(cutoff: 20khz, gain: 0.5)\nfx = Amplifier(gain: 1.0)\na > fx > out\n#s 1bar { a [A4:4] }\n";
+    let two_src = r#"bpm: 120
+automix: off
+a = Sine(cutoff: 20khz, gain: 0.5)
+b = Sine(cutoff: 20khz, gain: 0.0)
+fx = Amplifier(gain: 1.0)
+a > fx > out
+b > fx > out
+#s 1bar { a [A4:4]; b [A4:4] }
+"#;
+    let one_src = r#"bpm: 120
+automix: off
+a = Sine(cutoff: 20khz, gain: 0.5)
+fx = Amplifier(gain: 1.0)
+a > fx > out
+#s 1bar { a [A4:4] }
+"#;
 
     let graph = compile(two_src).graph.expect("two_src graph");
     let (serialized, _) = compile_to_serialized_graph(&graph);
@@ -438,7 +504,11 @@ fn test_f7_9_automatic_summing_submixer_unity_channel_gain() {
 #[test]
 fn test_f7_7_and_f8_5_module_scoped_parameter_validation_and_removed_param_spellings() {
     // 1. Cross-module parameter on constructor: Saw(room: 0.9) and Saw(threshold: -20db)
-    let saw_room = compile("lead = Saw(room: 0.9)\nlead [C3]\n");
+    let saw_room = compile(
+        r#"lead = Saw(room: 0.9)
+lead [C3]
+"#,
+    );
     let room_diag = saw_room
         .diagnostics
         .iter()
@@ -451,7 +521,11 @@ fn test_f7_7_and_f8_5_module_scoped_parameter_validation_and_removed_param_spell
         room_diag.column
     );
 
-    let saw_thresh = compile("lead = Saw(threshold: -20db)\nlead [C3]\n");
+    let saw_thresh = compile(
+        r#"lead = Saw(threshold: -20db)
+lead [C3]
+"#,
+    );
     assert!(
         saw_thresh
             .diagnostics
@@ -462,7 +536,11 @@ fn test_f7_7_and_f8_5_module_scoped_parameter_validation_and_removed_param_spell
     );
 
     // 2. Cross-module parameter on chain method: Saw().reverb(cutoff: 2khz)
-    let rev_cutoff = compile("lead = Saw().reverb(cutoff: 2khz)\nlead [C3]\n");
+    let rev_cutoff = compile(
+        r#"lead = Saw().reverb(cutoff: 2khz)
+lead [C3]
+"#,
+    );
     let rev_diag = rev_cutoff
         .diagnostics
         .iter()
@@ -473,11 +551,19 @@ fn test_f7_7_and_f8_5_module_scoped_parameter_validation_and_removed_param_spell
 
     // 3. Audio proof: Saw(room: 0.9) vs Saw() are bit-identical because room is a no-op on PolySynth
     let pcm_with_room = render_mono(
-        "bpm: 120\nautomix: off\nsynth_a = Saw(room: 0.9)\n#s 1bar { synth_a [C3:4] }\n",
+        r#"bpm: 120
+automix: off
+synth_a = Saw(room: 0.9)
+#s 1bar { synth_a [C3:4] }
+"#,
         4096,
     );
     let pcm_plain = render_mono(
-        "bpm: 120\nautomix: off\nsynth_a = Saw()\n#s 1bar { synth_a [C3:4] }\n",
+        r#"bpm: 120
+automix: off
+synth_a = Saw()
+#s 1bar { synth_a [C3:4] }
+"#,
         4096,
     );
     assert_eq!(
@@ -495,7 +581,11 @@ fn test_f7_7_and_f8_5_module_scoped_parameter_validation_and_removed_param_spell
         ("vol", "gain"),
         ("level", "gain"),
     ] {
-        let src = format!("lead = Saw({removed}: 0.5)\nlead [C3]\n");
+        let src = format!(
+            r#"lead = Saw({removed}: 0.5)
+lead [C3]
+"#
+        );
         let res = compile(&src);
         let diag = res
             .diagnostics
@@ -517,7 +607,11 @@ fn test_f7_7_and_f8_5_module_scoped_parameter_validation_and_removed_param_spell
 #[test]
 fn test_f8_4_removed_ramp_spellings_and_unknown_curve_tag_diagnostics() {
     // 1. `in <dur>` on ramp -> RemovedSpelling suggesting `over`
-    let in_res = compile("lead = Saw()\n#a 4bars { lead [C3]; lead.cutoff -> 4khz in 2bars }\n");
+    let in_res = compile(
+        r#"lead = Saw()
+#a 4bars { lead [C3]; lead.cutoff -> 4khz in 2bars }
+"#,
+    );
     let in_diag = in_res
         .diagnostics
         .iter()
@@ -530,7 +624,9 @@ fn test_f8_4_removed_ramp_spellings_and_unknown_curve_tag_diagnostics() {
 
     // 2. `curve: #exp` on ramp -> RemovedSpelling suggesting `over 2bars #exp`
     let curve_res = compile(
-        "lead = Saw()\n#a 4bars { lead [C3]; lead.cutoff -> 4khz over 2bars curve: #exp }\n",
+        r#"lead = Saw()
+#a 4bars { lead [C3]; lead.cutoff -> 4khz over 2bars curve: #exp }
+"#,
     );
     let curve_diag = curve_res
         .diagnostics
@@ -547,8 +643,11 @@ fn test_f8_4_removed_ramp_spellings_and_unknown_curve_tag_diagnostics() {
     );
 
     // 3. Unknown curve tag `#expo` -> error listing valid curve tags
-    let expo_res =
-        compile("lead = Saw()\n#a 4bars { lead [C3]; lead.cutoff -> 4khz over 2bars #expo }\n");
+    let expo_res = compile(
+        r#"lead = Saw()
+#a 4bars { lead [C3]; lead.cutoff -> 4khz over 2bars #expo }
+"#,
+    );
     assert!(
         expo_res.diagnostics.iter().any(|d| {
             d.severity == SEVERITY_ERROR
@@ -560,8 +659,12 @@ fn test_f8_4_removed_ramp_spellings_and_unknown_curve_tag_diagnostics() {
     );
 
     // 4. `n -> n > C3` lambda inside call arguments -> RemovedSpelling suggesting `=>`
-    let arrow_lambda =
-        compile("lead = Saw()\nriff = [C3 E3 G3]\n#a 1bar { lead (riff.filter(n -> n > C3)) }\n");
+    let arrow_lambda = compile(
+        r#"lead = Saw()
+riff = [C3 E3 G3]
+#a 1bar { lead (riff.filter(n -> n > C3)) }
+"#,
+    );
     let lam_diag = arrow_lambda
         .diagnostics
         .iter()
@@ -572,7 +675,11 @@ fn test_f8_4_removed_ramp_spellings_and_unknown_curve_tag_diagnostics() {
 
 #[test]
 fn test_f8_6_removed_methods_diagnostics_and_completion_filtering() {
-    let mute_res = compile("kick = Drum(#kick)\n#a 1bar { kick [x _ _ _]; kick.mute() }\n");
+    let mute_res = compile(
+        r#"kick = Drum(#kick)
+#a 1bar { kick [x _ _ _]; kick.mute() }
+"#,
+    );
     let mute_diag = mute_res
         .diagnostics
         .iter()
@@ -586,7 +693,11 @@ fn test_f8_6_removed_methods_diagnostics_and_completion_filtering() {
             .is_some_and(|s| s.contains("mix { kick mute }"))
     );
 
-    let mel_res = compile("lead = Saw()\n#a 1bar { lead.melody([C3 E3]) }\n");
+    let mel_res = compile(
+        r#"lead = Saw()
+#a 1bar { lead.melody([C3 E3]) }
+"#,
+    );
     let mel_diag = mel_res
         .diagnostics
         .iter()
@@ -603,7 +714,12 @@ fn test_f8_6_removed_methods_diagnostics_and_completion_filtering() {
     );
 
     // Completion filtering check
-    let lead_dot = get_completions_at("lead = Saw()\nlead.", 2, 5);
+    let lead_dot = get_completions_at(
+        r#"lead = Saw()
+lead."#,
+        2,
+        5,
+    );
     for removed_method in [
         "mute",
         "solo",

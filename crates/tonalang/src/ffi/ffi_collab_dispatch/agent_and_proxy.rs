@@ -319,7 +319,9 @@ mod tests {
     #[test]
     fn extract_fallback_submission_preserves_master_routing_verbatim() {
         let (_, _, _, code) = extract_fallback_submission(
-            "```tona\nlead > master\n```",
+            r#"```tona
+lead > master
+```"#,
             "bpm: 120\n",
             "test-backend",
         );

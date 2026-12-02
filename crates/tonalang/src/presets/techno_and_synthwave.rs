@@ -8,7 +8,7 @@ use super::TonaPreset;
 pub(super) fn techno_and_synthwave_presets() -> Vec<TonaPreset> {
     vec![
         TonaPreset {
-            id: "berghain_monolith".to_string(),
+            id: "concrete_monolith".to_string(),
             name: "Monolith: Warehouse Peak-Time Techno".to_string(),
             category: "Full Composition / Industrial Techno".to_string(),
             description: "32-bar warehouse techno with acid bass, ladder sweeps, and sidechain.".to_string(),

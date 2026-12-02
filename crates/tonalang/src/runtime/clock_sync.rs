@@ -276,7 +276,12 @@ mod tests {
         // Also verify two live AudioRuntime instances rendering audio with a 50 ppm sample-rate skew
         // stay phase-locked within < 0.5 ms with zero sample discontinuities.
         let compiled = crate::compile(
-            "bpm: 120\nlead = Saw(cutoff: 1200hz)\n#main 4bars {\n    lead [C4 E4 G4 B4]\n}\n",
+            r#"bpm: 120
+lead = Saw(cutoff: 1200hz)
+#main 4bars {
+    lead [C4 E4 G4 B4]
+}
+"#,
         );
         let graph = compiled.graph.expect("compiled graph");
         let mut master_rt = crate::runtime::AudioRuntime::new(48_000.0);

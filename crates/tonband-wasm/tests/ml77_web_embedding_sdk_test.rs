@@ -510,7 +510,10 @@ fn test_wasm_audio_runtime_quantized_hot_reload_lkg_wav_and_flac_export() {
     );
 
     // Syntax error during live coding must fail cleanly while keeping LKG audio playing!
-    let broken_patch = "bpm: 120\nlead = PolySynth(\n#loop 1bars {\n";
+    let broken_patch = r#"bpm: 120
+lead = PolySynth(
+#loop 1bars {
+"#;
     assert!(rt.load_script_quantized(broken_patch, 1.0).is_err());
 
     let mut lkg_l = Vec::with_capacity(BLOCK_FRAMES * 64);
@@ -777,7 +780,8 @@ fn test_sdk_introspection_live_macro_sweep_interleaved_chunks_flac_and_completio
     assert!(render_tona_script_offline_flac_wasm("bad = (\n", 0.5, SAMPLE_RATE_HZ).is_err());
 
     // 4. Context-aware Tona editor completions (assignment RHS, dot chain, and mid-UTF-8 safety).
-    let rhs_code = "// ♪\npad = ";
+    let rhs_code = r#"// ♪
+pad = "#;
     let rhs_items: Vec<WasmCompletionItem> = serde_json::from_str(
         &get_tona_script_completions_json(rhs_code, rhs_code.len()).expect("RHS completions"),
     )
@@ -788,7 +792,8 @@ fn test_sdk_introspection_live_macro_sweep_interleaved_chunks_flac_and_completio
         rhs_items.len()
     );
 
-    let dot_code = "pad = PolySynth()\npad.rev";
+    let dot_code = r#"pad = PolySynth()
+pad.rev"#;
     let dot_items: Vec<WasmCompletionItem> = serde_json::from_str(
         &get_tona_script_completions_json(dot_code, dot_code.len()).expect("dot completions"),
     )

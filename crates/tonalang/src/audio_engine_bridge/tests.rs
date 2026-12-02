@@ -732,7 +732,10 @@ fn drum_kick_punch_and_snap_do_not_clobber_each_other() {
 fn polysynth_build_time_drive_matches_runtime_timbre_scaling() {
     const RAW_DRIVE: f64 = 1.25;
     let src = format!(
-        "bpm: 136\nlead = PolySynth(waveform: #saw, drive: {RAW_DRIVE})\n#a 1bar {{ lead [B4 _ _ _] }}\n"
+        r#"bpm: 136
+lead = PolySynth(waveform: #saw, drive: {RAW_DRIVE})
+#a 1bar {{ lead [B4 _ _ _] }}
+"#
     );
     let compiled = crate::compile(&src).graph.expect("compile");
     let (serialized, _) = compile_to_serialized_graph(&compiled);

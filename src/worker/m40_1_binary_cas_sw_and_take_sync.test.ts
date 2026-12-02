@@ -156,7 +156,9 @@ describe('M40.1 durable binary CAS, named-blob hydration, zero-copy transfers, s
     const casInWasm = new Map<string, Uint8Array>();
     let pendingCasHashes: string[] = [];
     let revision = 1;
-    let currentCode = 'bpm: 120\nvox = Audio(in: 1)\n';
+    let currentCode = `bpm: 120
+vox = Audio(in: 1)
+`;
     const recordedTakes: { name: string; sha: string; beat: number }[] = [];
 
     const audioPort = {

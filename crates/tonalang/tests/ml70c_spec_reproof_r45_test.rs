@@ -237,7 +237,10 @@ fn test_r45_f01_bare_generators_lazy_companion_filter_external_modulation() {
     }
     let vs_path = guard.path.join("bare_ext_pipes.tona");
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "wob = Lfo(4hz, shape: #sine)\n",
         "fm_cut = Fm(cutoff: 900hz, res: 0.25, gain: -9db)\n",
         "n_bare = Noise(#pink, gain: -9db)\n",
@@ -257,7 +260,10 @@ fn test_r45_f01_bare_generators_lazy_companion_filter_external_modulation() {
         "    fm_cut [C3:1bar] ; n_bare [C3:1bar] ; smp_bare [C4:1bar] ; aud_bare \"loop.wav\"\n",
         "    wt_bare [E3:1bar] ; ad_bare [G3:1bar] ; md_bare [C4:1bar]\n",
         "}\n",
-        "song {\n    #s\n}\n",
+        r#"song {
+    #s
+}
+"#,
     );
     if let Err(err) = std::fs::write(&vs_path, src) {
         panic!("write bare_ext_pipes.tona: {err}");
@@ -331,7 +337,10 @@ fn assert_bare_filter_live_excursion(graph: CompiledGraph) {
 #[test]
 fn test_r45_f01_blast_radius_fx_chained_bare_generator_and_distortion_tail_isolation() {
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "wob1 = Lfo(4hz, shape: #sine)\n",
         "wob2 = Lfo(6hz, shape: #triangle)\n",
         "n_fx = Noise(#pink, gain: -9db).chorus(0.1)\n",
@@ -340,8 +349,14 @@ fn test_r45_f01_blast_radius_fx_chained_bare_generator_and_distortion_tail_isola
         "wob1 * 300hz -> n_fx.cutoff\n",
         "wob2 * 0.15 -> n_fx.res\n",
         "wob1 * 0.35 -> lead_dist.drive\n",
-        "#s 1bar {\n    n_fx [C3:1bar] ; lead_dist [C4:1bar]\n}\n",
-        "song {\n    #s\n}\n",
+        r#"#s 1bar {
+    n_fx [C3:1bar] ; lead_dist [C4:1bar]
+}
+"#,
+        r#"song {
+    #s
+}
+"#,
     );
     let graph = compile_clean_str(src, false);
     let (sg, ids) = compile_to_serialized_graph(&graph);
@@ -413,10 +428,20 @@ fn test_r45_f02_companion_filter_noise_ramps_param_at_beat_matches_runtime() {
     for curve in ["#lin", "#smooth", "#exp", "#log", "#step"] {
         let src = format!(
             concat!(
-                "bpm: 120\nmastering: #raw\nautomix: off\n",
+                r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
                 "n = Noise(#pink, cutoff: 300hz, res: 0.15, drive: 0.5, gain: -8db)\n",
-                "#s 1bar {{\n    n [C3:1bar]\n    n.drive 0.5 -> 6.5 {curve} over 1bar\n}}\n",
-                "song {{\n    #s\n}}\n",
+                r#"#s 1bar {{
+    n [C3:1bar]
+    n.drive 0.5 -> 6.5 {curve} over 1bar
+}}
+"#,
+                r#"song {{
+    #s
+}}
+"#,
             ),
             curve = curve
         );
@@ -440,10 +465,21 @@ fn test_r45_f02_companion_filter_noise_ramps_param_at_beat_matches_runtime() {
     }
 
     let lane_override_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "n = Noise(#pink, cutoff: 300hz, res: 0.15, drive: 0.5, gain: -8db)\n",
-        "#s 1bar {\n    n [C3:1bar]\n    n.drive 0.5 -> 6.5 #lin over 1bar\n}\n",
-        "song {\n    #s\n    n.drive 1: 1.0 2: 5.0 #lin\n}\n",
+        r#"#s 1bar {
+    n [C3:1bar]
+    n.drive 0.5 -> 6.5 #lin over 1bar
+}
+"#,
+        r#"song {
+    #s
+    n.drive 1: 1.0 2: 5.0 #lin
+}
+"#,
     );
     let g_lane = compile_clean_str(lane_override_src, true);
     let pq_lane = g_lane
@@ -458,14 +494,20 @@ fn test_r45_f02_companion_filter_noise_ramps_param_at_beat_matches_runtime() {
 #[test]
 fn test_r45_f02_fx_chained_synth_drive_param_at_beat_and_update_parameter_live() {
     let fx_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "s_dist = Saw(gain: -6db).distortion(#tube, drive: 0.2, mix: 0.5)\n",
         "n_liv = Noise(#pink, cutoff: 500hz, res: 0.20, drive: 0.25, gain: -9db)\n",
         "#s 1bar {\n",
         "    s_dist [C3:1bar] ; n_liv [C3:1bar]\n",
         "    s_dist.drive 0.2 -> 1.8 #lin over 1bar\n",
         "}\n",
-        "song {\n    #s\n}\n",
+        r#"song {
+    #s
+}
+"#,
     );
     let g = compile_clean_str(fx_src, false);
     let pq_mid = g
@@ -531,7 +573,10 @@ fn test_r45_f03_f04_sampler_audio_lpf_pipes_and_drv_constructor_alias_matrix() {
     }
     let vs_path = guard.path.join("lpf_and_drv_matrix.tona");
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "w = Lfo(3hz, shape: #sine)\n",
         "aud_p = Audio(\"loop.wav\", cutoff: 900hz, res: 0.25, drive: 0.5, gain: -9db)\n",
         "smp_p = Sample(\"hit.wav\", cutoff: 900hz, res: 0.25, drive: 0.5, gain: -9db)\n",
@@ -548,7 +593,10 @@ fn test_r45_f03_f04_sampler_audio_lpf_pipes_and_drv_constructor_alias_matrix() {
         "    aud_p \"loop.wav\" ; smp_p [C4:1bar]\n",
         "    d_fm [C4:1bar] ; d_wt [E4:1bar] ; d_nz [C3:1bar] ; d_sm [C4:1bar] ; d_au \"loop.wav\" ; d_ad [G3:1bar] ; d_md [C4:1bar]\n",
         "}\n",
-        "song {\n    #s\n}\n",
+        r#"song {
+    #s
+}
+"#,
     );
     if let Err(err) = std::fs::write(&vs_path, src) {
         panic!("write lpf_and_drv_matrix.tona: {err}");
@@ -584,7 +632,11 @@ fn test_r45_f03_f04_sampler_audio_lpf_pipes_and_drv_constructor_alias_matrix() {
         );
     }
 
-    let oob_src = "bpm: 120\nn_bad = Noise(#pink, cutoff: 900hz, drv: 12.0)\n#s 1bar { n_bad [C3:1bar] }\nsong { #s }\n";
+    let oob_src = r#"bpm: 120
+n_bad = Noise(#pink, cutoff: 900hz, drv: 12.0)
+#s 1bar { n_bad [C3:1bar] }
+song { #s }
+"#;
     let oob_res = compile(oob_src);
     assert!(
         oob_res

@@ -376,7 +376,14 @@ pub fn spawn_instrument_in_script(
             apply_surgical_replacement(source, insert_pos, insert_pos, format!("{decl_line}\n\n"))?
         }
     } else {
-        let replacement = format!("{decl_line}\n\n#main 4bars {{\n    {pattern_line}\n}}\n");
+        let replacement = format!(
+            r#"{decl_line}
+
+#main 4bars {{
+    {pattern_line}
+}}
+"#
+        );
         apply_surgical_replacement(source, insert_pos, insert_pos, replacement)?
     };
 
@@ -492,12 +499,16 @@ fn format_spawn_drum_declaration(
         }
         DrumVoiceKind::Snare => {
             format!(
-                "\n{var_name} = Drum(#{tag}, snap: 0.84, tone: 0.58, decay: 185ms, gain: 0.88)\n    .reverb(mode: #plate, decay: 0.95s, damp: 0.36, mix: 0.24)"
+                r#"
+{var_name} = Drum(#{tag}, snap: 0.84, tone: 0.58, decay: 185ms, gain: 0.88)
+    .reverb(mode: #plate, decay: 0.95s, damp: 0.36, mix: 0.24)"#
             )
         }
         DrumVoiceKind::Clap => {
             format!(
-                "\n{var_name} = Drum(#{tag}, tone: 0.56, decay: 190ms, spread: 0.9, gain: 0.82)\n    .reverb(mode: #plate, decay: 1.1s, damp: 0.38, mix: 0.26)"
+                r#"
+{var_name} = Drum(#{tag}, tone: 0.56, decay: 190ms, spread: 0.9, gain: 0.82)
+    .reverb(mode: #plate, decay: 1.1s, damp: 0.38, mix: 0.26)"#
             )
         }
         DrumVoiceKind::HatClosed => {
@@ -568,7 +579,23 @@ mod tests {
 
     #[test]
     fn extract_sections_ignores_song_mix_perform_blocks_and_loop_ranges() {
-        let src = "bpm: 174\nloop: 4.bars\nreese = PolySynth(cutoff: 240.hz)\n#intro 4.bars {\n    reese[F1 _ _ _ C1 _ Eb1 _]\n}\nmix {\n    reese: -2.db\n}\nperform {\n    reese.cutoff = 400.hz\n}\nsong {\n    loop 1..5\n    1..5 #intro\n}\n";
+        let src = r#"bpm: 174
+loop: 4.bars
+reese = PolySynth(cutoff: 240.hz)
+#intro 4.bars {
+    reese[F1 _ _ _ C1 _ Eb1 _]
+}
+mix {
+    reese: -2.db
+}
+perform {
+    reese.cutoff = 400.hz
+}
+song {
+    loop 1..5
+    1..5 #intro
+}
+"#;
         let tokens = Lexer::new(src).tokenize().expect("tokenize");
         let (sections, _) = extract_sections_and_routing(src, &tokens);
         assert_eq!(sections.len(), 1);
@@ -591,7 +618,9 @@ mod tests {
 
     #[test]
     fn spawn_instrument_uniquifies_with_suffix_two_and_collapsed_separators() {
-        let src = "bpm: 120\nnew_instrument = PolySynth()\n";
+        let src = r#"bpm: 120
+new_instrument = PolySynth()
+"#;
         let spawned =
             spawn_instrument_in_script(src, "New Instrument", "PolySynth").expect("spawn");
         assert!(
@@ -609,7 +638,12 @@ mod tests {
 
     #[test]
     fn spawn_instrument_maps_distinct_drums_synths_and_populates_empty_song() {
-        let src = "bpm: 124\n#intro 4bars {\n}\nsong {\n}\n";
+        let src = r#"bpm: 124
+#intro 4bars {
+}
+song {
+}
+"#;
         let clap = spawn_instrument_in_script(src, "clap", "ClapSynth").expect("spawn clap");
         assert!(
             clap.new_source.contains("clap = Drum(#clap"),

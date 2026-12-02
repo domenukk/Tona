@@ -31,7 +31,9 @@ use tonalang::lens::{
 fn test_m39_5_duplicate_fx_slot_targeting_and_slot_zero_guard() {
     let mut state = StudioState::new();
     state.code_text = String::from(
-        "bpm: 128\nlead = PolySynth(waveform: #saw).delay(time: 0.25, mix: 0.3).delay(time: 0.5, mix: 0.6)\n",
+        r#"bpm: 128
+lead = PolySynth(waveform: #saw).delay(time: 0.25, mix: 0.3).delay(time: 0.5, mix: 0.6)
+"#,
     );
     let mut lead = TrackState::new(TrackId(1), String::from("lead"), String::from("Synth"));
     lead.devices = vec![

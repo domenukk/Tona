@@ -123,7 +123,12 @@ test.describe('M25 Full DAW Hookup Browser E2E Suite', () => {
       const sessionAResult = await pageA.evaluate(
         async ({ port, wav }) => {
           const sessionId = 'm25e2esess01';
-          const codeA = 'bpm: 138\ntone_a = Audio("m25_sess01_tone.wav")\n#intro 4bars {\n    tone_a [x _ _ _]\n}\n';
+          const codeA = `bpm: 138
+tone_a = Audio("m25_sess01_tone.wav")
+#intro 4bars {
+    tone_a [x _ _ _]
+}
+`;
           await new Promise<void>((resolve, reject) => {
             const ws = new WebSocket(`ws://127.0.0.1:${port}/ws/session/${sessionId}`);
             const timer = setTimeout(() => reject(new Error('WS session A timeout')), 8_000);
@@ -200,7 +205,12 @@ test.describe('M25 Full DAW Hookup Browser E2E Suite', () => {
 
       const sessionBResult = await pageB.evaluate(async (port) => {
         const sessionId = 'm25e2esess02';
-        const codeB = 'bpm: 96\nlead_b = Saw(cutoff: 1200hz)\n#intro 4bars {\n    lead_b [C4 _ E4 _]\n}\n';
+        const codeB = `bpm: 96
+lead_b = Saw(cutoff: 1200hz)
+#intro 4bars {
+    lead_b [C4 _ E4 _]
+}
+`;
         await new Promise<void>((resolve, reject) => {
           const ws = new WebSocket(`ws://127.0.0.1:${port}/ws/session/${sessionId}`);
           const timer = setTimeout(() => reject(new Error('WS session B timeout')), 8_000);

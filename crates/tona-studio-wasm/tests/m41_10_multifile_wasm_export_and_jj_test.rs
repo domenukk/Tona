@@ -384,7 +384,12 @@ song {
             "event": {
                 "event_kind": "apply_workspace_file_edit",
                 "relative_path": "tracks/bass.tona",
-                "content": "bass = Saw(cutoff: 2200hz)\n\n#main 2bars {\n    bass [G2 _ Bb2 _]\n}\n"
+                "content": r#"bass = Saw(cutoff: 2200hz)
+
+#main 2bars {
+    bass [G2 _ Bb2 _]
+}
+"#
             }
         }),
     );

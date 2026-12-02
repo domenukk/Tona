@@ -87,7 +87,10 @@ pub fn format_tonalang_card_text(program_idx: usize, recursion_depth: usize) -> 
     let depth_clamped = recursion_depth.clamp(MIN_RECURSION_DEPTH, MAX_RECURSION_DEPTH);
     let tier = RECURSION_LAYER_NAMES[depth_clamped - MIN_RECURSION_DEPTH];
     format!(
-        "// Recursive Synth [Depth {depth_clamped} - {tier}]\n// #{prog_name}\n{code_line}\nvibe = Tona(depth: {depth_clamped}) >> out"
+        r#"// Recursive Synth [Depth {depth_clamped} - {tier}]
+// #{prog_name}
+{code_line}
+vibe = Tona(depth: {depth_clamped}) >> out"#
     )
 }
 
@@ -98,7 +101,10 @@ pub fn format_tonalang_preview(program_idx: usize, recursion_depth: usize) -> St
     let depth_clamped = recursion_depth.clamp(MIN_RECURSION_DEPTH, MAX_RECURSION_DEPTH);
     let layer_name = RECURSION_LAYER_NAMES[depth_clamped - MIN_RECURSION_DEPTH];
     format!(
-        "// WE HAVE TO GO DEEPER [{layer_name}]\n// #{prog_name}\n{code_line}\nvibe = Tona(depth: {depth_clamped}) >> out"
+        r#"// WE HAVE TO GO DEEPER [{layer_name}]
+// #{prog_name}
+{code_line}
+vibe = Tona(depth: {depth_clamped}) >> out"#
     )
 }
 

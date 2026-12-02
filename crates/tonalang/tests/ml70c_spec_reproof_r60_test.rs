@@ -147,7 +147,10 @@ fn read_live_param(rt: &AudioRuntime, node_name: &str, param: &str) -> Option<f3
 
 fn verify_rest_clone_chains_and_aux_cables() {
     let arch_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "b1 = Bass(cutoff: 300hz + Lfo(3hz, shape: #sine) * 200hz, res: 0.5, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\n",
         "b2 = b1(cutoff: 3.5khz, res: 0.2)\n",
         "b3 = b2(cutoff: 800hz + Lfo(6hz, shape: #sine) * 400hz)\n",
@@ -183,13 +186,26 @@ fn verify_rest_clone_chains_and_aux_cables() {
     }));
 
     let aux_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
-        "car = Saw(sustain: 1.0, gain: 0db)\nkick = Drum(#kick, gain: 0db)\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
+        r#"car = Saw(sustain: 1.0, gain: 0db)
+kick = Drum(#kick, gain: 0db)
+"#,
         "vox1 = Saw(sustain: 1.0, gain: 0db).vocoder(carrier: car, bands: 16, mix: 1.0)\n",
-        "vox2 = vox1(gain: -3db, vocoder.mix: 0.85)\nvox3 = vox2(gain: -1db)\n",
+        r#"vox2 = vox1(gain: -3db, vocoder.mix: 0.85)
+vox3 = vox2(gain: -1db)
+"#,
         "pad1 = Saw(sustain: 1.0, gain: -3db).compress(sidechain: kick, ratio: 4, thresh: -18db)\n",
-        "pad2 = pad1(gain: -5db)\npad3 = pad2(gain: -6db)\n",
-        "#s 1bar {\n    vox1 [_] ; vox2 [_] ; vox3 [C3:1bar]\n    pad1 [_] ; pad2 [_] ; pad3 [E3:1bar]\n}\n",
+        r#"pad2 = pad1(gain: -5db)
+pad3 = pad2(gain: -6db)
+"#,
+        r#"#s 1bar {
+    vox1 [_] ; vox2 [_] ; vox3 [C3:1bar]
+    pad1 [_] ; pad2 [_] ; pad3 [E3:1bar]
+}
+"#,
         "song { #s }\n",
     );
     let g_aux = compile_clean_str(aux_src);
@@ -212,11 +228,20 @@ fn r60_f01_companion_filter_rest_clones_and_external_drive_pipe_regressions() {
     verify_rest_clone_chains_and_aux_cables();
 
     let ext_drv_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "lfo = Lfo(3hz, shape: #sine)\n",
         "b = Bass(cutoff: 900hz, res: 0.25, drive: 0.0, filter_env_amount: 0, pitch_drift: 0, gain: -9db)\n",
         "0.6 + lfo * 0.3 -> b.drive\n",
-        "#s 1bar {\n    b [C3:1bar]\n}\nsong {\n    #s\n}\n",
+        r#"#s 1bar {
+    b [C3:1bar]
+}
+song {
+    #s
+}
+"#,
     );
     let g_mod = compile_clean_str(ext_drv_src);
     let (sg, ids) = compile_to_serialized_graph(&g_mod);
@@ -251,121 +276,224 @@ fn r60_f01_companion_filter_rest_clones_and_external_drive_pipe_regressions() {
     );
 
     let hdr = concat!(
-        "bpm: 120\nseed: 97\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 97
+mastering: #raw
+automix: off
+"#,
         "preset polish(width = 1.0) = .chorus(0.25, mix: 0.35).width(width)\n",
         "preset SpatialChain = Saw(gain: -9db).polish(1.2).reverb(0.4, wid: 0.3).mid_side(wid: 1.4)\n",
     );
-    let bare = "bpm: 120\nseed: 97\nmastering: #raw\nautomix: off\n";
-    let tail_a = "#m 1bar {\n    a [C2:1bar]\n}\nsong {\n    #m\n}\n";
+    let bare = r#"bpm: 120
+seed: 97
+mastering: #raw
+automix: off
+"#;
+    let tail_a = r#"#m 1bar {
+    a [C2:1bar]
+}
+song {
+    #m
+}
+"#;
     assert_pcm_equiv(
         "unsequenced_spatial_chain_clone_template_severs_terminal_wire",
         &format!(
             "{hdr}s0 = SpatialChain()\na = s0 {{ stereo_imager.wid: 1.85, reverb.wid: 0.9, mid_side.wid: 0.25 }}\n{tail_a}"
         ),
         &format!(
-            "{bare}a = Saw(gain: -9db).chorus(0.25, mix: 0.35).width(1.85).reverb(0.4, width: 0.9).mid_side(width: 0.25)\n{tail_a}"
+            r#"{bare}a = Saw(gain: -9db).chorus(0.25, mix: 0.35).width(1.85).reverb(0.4, width: 0.9).mid_side(width: 0.25)
+{tail_a}"#
         ),
     );
 }
 
 #[test]
 fn r60_f02_named_db_bindings_in_constructors_voice_and_preset_formals() {
-    let hdr = "bpm: 120\nseed: 113\nmastering: #raw\nautomix: off\n";
-    let tail_a = "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n";
+    let hdr = r#"bpm: 120
+seed: 113
+mastering: #raw
+automix: off
+"#;
+    let tail_a = r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#;
 
     assert_pcm_equiv(
         "ctor_saw_gain_named_0db",
         &format!(
-            "{hdr}lvl0 = 0db\na = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: lvl0)\n{tail_a}"
+            r#"{hdr}lvl0 = 0db
+a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: lvl0)
+{tail_a}"#
         ),
-        &format!("{hdr}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: 0db)\n{tail_a}"),
+        &format!(
+            r#"{hdr}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: 0db)
+{tail_a}"#
+        ),
     );
     assert_pcm_equiv(
         "ctor_saw_gain_named_minus6db",
         &format!(
-            "{hdr}lvl = -6db\na = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: lvl)\n{tail_a}"
+            r#"{hdr}lvl = -6db
+a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: lvl)
+{tail_a}"#
         ),
-        &format!("{hdr}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -6db)\n{tail_a}"),
+        &format!(
+            r#"{hdr}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -6db)
+{tail_a}"#
+        ),
     );
     assert_pcm_equiv_frames(
         "ctor_saw_gain_named_db_plus_inline_mod",
         &format!(
-            "{hdr}lvl = -6db\nwob = Lfo(rate: 4hz, shape: #sine)\na = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: lvl + wob * 0.25)\n{tail_a}"
+            r#"{hdr}lvl = -6db
+wob = Lfo(rate: 4hz, shape: #sine)
+a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: lvl + wob * 0.25)
+{tail_a}"#
         ),
         &format!(
-            "{hdr}wob = Lfo(rate: 4hz, shape: #sine)\na = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -6db + wob * 0.25)\n{tail_a}"
+            r#"{hdr}wob = Lfo(rate: 4hz, shape: #sine)
+a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -6db + wob * 0.25)
+{tail_a}"#
         ),
         FRAMES_ONE_BEAT,
     );
 
-    let vox_tail = "#m 1bar {\n    vox [C4:1bar]\n    \"la\"\n}\nsong {\n    #m\n}\n";
+    let vox_tail = r#"#m 1bar {
+    vox [C4:1bar]
+    "la"
+}
+song {
+    #m
+}
+"#;
     assert_pcm_equiv_frames(
         "voice_formant_gain_named_minus6db",
         &format!(
-            "{hdr}vox_lvl = -6db\nvox = Voice(voice: #nova, model: #formant, vowel: #a, gain: vox_lvl)\n{vox_tail}"
+            r#"{hdr}vox_lvl = -6db
+vox = Voice(voice: #nova, model: #formant, vowel: #a, gain: vox_lvl)
+{vox_tail}"#
         ),
         &format!(
-            "{hdr}vox = Voice(voice: #nova, model: #formant, vowel: #a, gain: -6db)\n{vox_tail}"
+            r#"{hdr}vox = Voice(voice: #nova, model: #formant, vowel: #a, gain: -6db)
+{vox_tail}"#
         ),
         FRAMES_ONE_BEAT,
     );
 
     let p_hdr = concat!(
-        "bpm: 120\nseed: 127\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 127
+mastering: #raw
+automix: off
+"#,
         "preset WarmSaw(gain = -6db) = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: gain)\n",
         "preset TrimChain(lvl = -6db) = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).gain(lvl)\n",
         "preset polish_trim(lvl = -6db) = .chorus(0.25, mix: 0.35).gain(lvl)\n",
     );
-    let bare_p = "bpm: 120\nseed: 127\nmastering: #raw\nautomix: off\n";
+    let bare_p = r#"bpm: 120
+seed: 127
+mastering: #raw
+automix: off
+"#;
     assert_pcm_equiv(
         "inst_preset_warmsaw_positional_minus12db",
-        &format!("{p_hdr}a = WarmSaw(-12db)\n{tail_a}"),
-        &format!("{bare_p}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -12db)\n{tail_a}"),
+        &format!(
+            r#"{p_hdr}a = WarmSaw(-12db)
+{tail_a}"#
+        ),
+        &format!(
+            r#"{bare_p}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -12db)
+{tail_a}"#
+        ),
     );
     assert_pcm_equiv(
         "fx_preset_polish_trim_default_minus6db",
         &format!(
-            "{p_hdr}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).polish_trim()\n{tail_a}"
+            r#"{p_hdr}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).polish_trim()
+{tail_a}"#
         ),
         &format!(
-            "{bare_p}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).chorus(0.25, mix: 0.35).gain(-6db)\n{tail_a}"
+            r#"{bare_p}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).chorus(0.25, mix: 0.35).gain(-6db)
+{tail_a}"#
         ),
     );
     assert_pcm_equiv(
         "outer_db_binding_does_not_poison_unitless_fx_preset_arg",
         &format!(
-            "{p_hdr}lvl = -12db\na = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).polish_trim(0.5)\n{tail_a}"
+            r#"{p_hdr}lvl = -12db
+a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).polish_trim(0.5)
+{tail_a}"#
         ),
         &format!(
-            "{bare_p}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).chorus(0.25, mix: 0.35).gain(0.5)\n{tail_a}"
+            r#"{bare_p}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).chorus(0.25, mix: 0.35).gain(0.5)
+{tail_a}"#
         ),
     );
     assert_pcm_equiv(
         "outer_db_binding_does_not_poison_unitless_inst_preset_arg",
         &format!("{p_hdr}lvl = -12db\na = TrimChain(0.5)\n{tail_a}"),
         &format!(
-            "{bare_p}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).gain(0.5)\n{tail_a}"
+            r#"{bare_p}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).gain(0.5)
+{tail_a}"#
         ),
     );
 }
 
 #[test]
 fn r60_f03_module_db_scope_isolation_and_upper_snake_non_eq_section_ramps() {
-    let hdr = "bpm: 120\nseed: 131\nmastering: #raw\nautomix: off\n";
+    let hdr = r#"bpm: 120
+seed: 131
+mastering: #raw
+automix: off
+"#;
     let mod_iso_src = concat!(
-        "bpm: 120\nseed: 131\nmastering: #raw\nautomix: off\n",
-        "lo_g = -12db\nhi_g = 0db\n",
-        "fn local_shadow_helper() {\n    hi_g = -24db\n    lo_g = 0.5\n    return hi_g\n}\n",
+        r#"bpm: 120
+seed: 131
+mastering: #raw
+automix: off
+"#,
+        r#"lo_g = -12db
+hi_g = 0db
+"#,
+        r#"fn local_shadow_helper() {
+    hi_g = -24db
+    lo_g = 0.5
+    return hi_g
+}
+"#,
         "module InnerLevels {\n    hi_g = -24db\n    lo_g = -30db\n}\n",
         "a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).gain(-12db)\n",
-        "#verse 1bar {\n    a [C3:1bar]\n    a.amp.gain = lo_g -> hi_g\n}\n",
-        "song {\n    #verse\n}\n",
+        r#"#verse 1bar {
+    a [C3:1bar]
+    a.amp.gain = lo_g -> hi_g
+}
+"#,
+        r#"song {
+    #verse
+}
+"#,
     );
     let mod_iso_ref = concat!(
-        "bpm: 120\nseed: 131\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 131
+mastering: #raw
+automix: off
+"#,
         "a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).gain(-12db)\n",
-        "#verse 1bar {\n    a [C3:1bar]\n    a.amp.gain = -12db -> 0db\n}\n",
-        "song {\n    #verse\n}\n",
+        r#"#verse 1bar {
+    a [C3:1bar]
+    a.amp.gain = -12db -> 0db
+}
+"#,
+        r#"song {
+    #verse
+}
+"#,
     );
     assert_pcm_equiv_frames(
         "module_and_fn_body_do_not_clobber_outer_db_consts",
@@ -377,20 +505,54 @@ fn r60_f03_module_db_scope_isolation_and_upper_snake_non_eq_section_ramps() {
     assert_pcm_equiv_frames(
         "non_eq_section_sweep_upper_snake_hi_gain_db",
         &format!(
-            "{hdr}HI_GAIN = 0db\na = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).gain(-12db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain -> HI_GAIN\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}HI_GAIN = 0db
+a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).gain(-12db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain -> HI_GAIN
+}}
+song {{
+    #m
+}}
+"#
         ),
         &format!(
-            "{hdr}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).gain(-12db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain = -12db -> 0db\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}a = Saw(voices: 1, unison: 0, pitch_drift: 0, gain: -9db).gain(-12db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain = -12db -> 0db
+}}
+song {{
+    #m
+}}
+"#
         ),
         FRAMES_FOUR_BEATS,
     );
     assert_pcm_equiv_frames(
         "non_eq_section_sweep_upper_snake_max_cut_hz",
         &format!(
-            "{hdr}MAX_CUT = 3.6khz\na = Saw(voices: 1, unison: 0, pitch_drift: 0, cutoff: 450hz, gain: -9db)\n#m 1bar {{\n    a [C3:1bar]\n    a.cutoff -> MAX_CUT\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}MAX_CUT = 3.6khz
+a = Saw(voices: 1, unison: 0, pitch_drift: 0, cutoff: 450hz, gain: -9db)
+#m 1bar {{
+    a [C3:1bar]
+    a.cutoff -> MAX_CUT
+}}
+song {{
+    #m
+}}
+"#
         ),
         &format!(
-            "{hdr}a = Saw(voices: 1, unison: 0, pitch_drift: 0, cutoff: 450hz, gain: -9db)\n#m 1bar {{\n    a [C3:1bar]\n    a.cutoff = 450hz -> 3.6khz\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}a = Saw(voices: 1, unison: 0, pitch_drift: 0, cutoff: 450hz, gain: -9db)
+#m 1bar {{
+    a [C3:1bar]
+    a.cutoff = 450hz -> 3.6khz
+}}
+song {{
+    #m
+}}
+"#
         ),
         FRAMES_FOUR_BEATS,
     );
@@ -408,27 +570,39 @@ fn r60_f05_fx_preset_duplicate_shorthand_and_canonical_kwargs_rejected() {
     for (label, body) in [
         (
             "dup_wid_width",
-            "a = Saw().polish(wid: 0.3, width: 1.8)\na [C3]\n",
+            r#"a = Saw().polish(wid: 0.3, width: 1.8)
+a [C3]
+"#,
         ),
         (
             "dup_drv_drive",
-            "a = Saw().dirt(drv: 1.5, drive: 7.0)\na [C3]\n",
+            r#"a = Saw().dirt(drv: 1.5, drive: 7.0)
+a [C3]
+"#,
         ),
         (
             "dup_damp_damping",
-            "a = Saw().hall_fx(damp: 0.2, damping: 0.8)\na [C3]\n",
+            r#"a = Saw().hall_fx(damp: 0.2, damping: 0.8)
+a [C3]
+"#,
         ),
         (
             "dup_room_room_size",
-            "a = Saw().hall_fx(room: 0.3, room_size: 0.8)\na [C3]\n",
+            r#"a = Saw().hall_fx(room: 0.3, room_size: 0.8)
+a [C3]
+"#,
         ),
         (
             "dup_fb_feedback",
-            "a = Saw().echo_fx(fb: 0.2, feedback: 0.7)\na [C3]\n",
+            r#"a = Saw().echo_fx(fb: 0.2, feedback: 0.7)
+a [C3]
+"#,
         ),
         (
             "pos_and_shorthand_wid",
-            "a = Saw().polish(1.2, wid: 1.6)\na [C3]\n",
+            r#"a = Saw().polish(1.2, wid: 1.6)
+a [C3]
+"#,
         ),
     ] {
         assert_has_error(label, &format!("{hdr}{body}"));
@@ -440,44 +614,95 @@ fn r60_f06_named_constant_oob_and_unit_mismatch_diagnostics() {
     for (label, src) in [
         (
             "named_const_reverb_wid_above_max",
-            "bpm: 120\nbad_w = 5.0\na = Saw().reverb(wid: bad_w)\na [C3]\n",
+            r#"bpm: 120
+bad_w = 5.0
+a = Saw().reverb(wid: bad_w)
+a [C3]
+"#,
         ),
         (
             "named_const_reverb_wid_negative",
-            "bpm: 120\nbad_w = -0.5\na = Saw().reverb(wid: bad_w)\na [C3]\n",
+            r#"bpm: 120
+bad_w = -0.5
+a = Saw().reverb(wid: bad_w)
+a [C3]
+"#,
         ),
         (
             "named_const_saw_cutoff_above_max",
-            "bpm: 120\nbad_f = 50khz\na = Saw(cutoff: bad_f)\na [C3]\n",
+            r#"bpm: 120
+bad_f = 50khz
+a = Saw(cutoff: bad_f)
+a [C3]
+"#,
         ),
         (
             "named_const_overdrive_drv_above_max",
-            "bpm: 120\nbad_d = 25.0\na = Saw().overdrive(drv: bad_d)\na [C3]\n",
+            r#"bpm: 120
+bad_d = 25.0
+a = Saw().overdrive(drv: bad_d)
+a [C3]
+"#,
         ),
         (
             "named_const_wrong_unit_hz_on_reverb_wid",
-            "bpm: 120\nbad_u = 500hz\na = Saw().reverb(wid: bad_u)\na [C3]\n",
+            r#"bpm: 120
+bad_u = 500hz
+a = Saw().reverb(wid: bad_u)
+a [C3]
+"#,
         ),
         (
             "named_const_clone_override_reverb_wid_oob",
-            "bpm: 120\ns0 = Saw().reverb(wid: 0.8)\nbad_w = 4.5\na = s0 { reverb.wid: bad_w }\na [C3]\n",
+            r#"bpm: 120
+s0 = Saw().reverb(wid: 0.8)
+bad_w = 4.5
+a = s0 { reverb.wid: bad_w }
+a [C3]
+"#,
         ),
         (
             "named_const_section_sweep_reverb_wid_oob",
-            "bpm: 120\nbad_w = 4.5\na = Saw().reverb(wid: 0.8)\n#m 1bar {\n    a [C3:1bar]\n    a.reverb.wid = 0.5 -> bad_w\n}\nsong {\n    #m\n}\n",
+            r#"bpm: 120
+bad_w = 4.5
+a = Saw().reverb(wid: 0.8)
+#m 1bar {
+    a [C3:1bar]
+    a.reverb.wid = 0.5 -> bad_w
+}
+song {
+    #m
+}
+"#,
         ),
     ] {
         assert_has_error(label, src);
     }
 
     let valid_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
-        "ok_w0 = 0.0\nok_w2 = 2.0\nok_f = 18khz\nok_d = 9.5\nbad_outer = 5.0\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
+        r#"ok_w0 = 0.0
+ok_w2 = 2.0
+ok_f = 18khz
+ok_d = 9.5
+bad_outer = 5.0
+"#,
         "preset safe_space(bad_outer = 1.0) = .reverb(wid: bad_outer)\n",
         "a = Saw(cutoff: ok_f, gain: -9db).overdrive(drv: ok_d).reverb(mode: #spring, wid: ok_w0)\n",
         "b = Saw(cutoff: 20hz, gain: -9db).safe_space(ok_w2)\n",
-        "#m 1bar {\n    a [C2:1bar]\n    b [C3:1bar]\n    a.reverb.wid = ok_w0 -> ok_w2\n}\n",
-        "song {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C2:1bar]
+    b [C3:1bar]
+    a.reverb.wid = ok_w0 -> ok_w2
+}
+"#,
+        r#"song {
+    #m
+}
+"#,
     );
     let _g = compile_clean_str(valid_src);
 }
@@ -495,7 +720,11 @@ fn ml72_polysynth_preset_cutoff_override_preserves_filter_env_without_spurious_l
 
     let src = concat!(
         "use \"stdlib/instruments/plucks.tona\"\n",
-        "bpm: 120\nseed: 42\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 42
+mastering: #raw
+automix: off
+"#,
         "SHARED_CUT = 640hz\n",
         "preset MonoSub = Synth(cutoff: 280hz, res: 0.4, filter_env_amount: 18)\n",
         "preset KickSamp = Sample(\"kick.wav\")\n",
@@ -508,8 +737,19 @@ fn ml72_polysynth_preset_cutoff_override_preserves_filter_env_without_spurious_l
         "p2 = StaccatoLadderPluck(lpf: 4khz)\n",
         "w = WtPad(cutoff: 900hz, res: 0.4)\n",
         "#s 1bar {\n",
-        "    p [B4]\n    bus_pad [D4]\n    m [B2]\n    s [C3]\n    s2 [C3]\n    p2 [F#4]\n    w [B3]\n",
-        "}\nsong {\n    #s\n}\n",
+        r#"    p [B4]
+    bus_pad [D4]
+    m [B2]
+    s [C3]
+    s2 [C3]
+    p2 [F#4]
+    w [B3]
+"#,
+        r#"}
+song {
+    #s
+}
+"#,
     );
     let g = compile_clean_str(src);
 
@@ -581,14 +821,34 @@ fn ml72_polysynth_preset_cutoff_override_preserves_filter_env_without_spurious_l
 
     let preset_pcm_src = concat!(
         "use \"stdlib/instruments/plucks.tona\"\n",
-        "bpm: 134\nseed: 7\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 134
+seed: 7
+mastering: #raw
+automix: off
+"#,
         "p = StaccatoLadderPluck(voices: 6, cutoff: 530hz, filter_env_amount: 34, pitch_drift: 0, gain: 0.8)\n",
-        "#s 1bar {\n    p [B4 A4 B4 F#4 D4 F#4 B3 _]\n}\nsong {\n    #s\n}\n",
+        r#"#s 1bar {
+    p [B4 A4 B4 F#4 D4 F#4 B3 _]
+}
+song {
+    #s
+}
+"#,
     );
     let inline_pcm_src = concat!(
-        "bpm: 134\nseed: 7\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 134
+seed: 7
+mastering: #raw
+automix: off
+"#,
         "p = PolySynth(voices: 6, waveform: #triangle, waveform_secondary: #saw, osc_mix: 0.28, unison: 0, osc_detune: 0.004, pitch_drift: 0, slop: 0.24, spread: 0, filter_type: #ladder24, cutoff: 530hz, res: 0.9, filter_env_amount: 34, filter_attack: 1.2ms, filter_decay: 48ms, filter_sustain: 0, filter_release: 32ms, filter_decay_curve: -0.58, filter_keytrack: 0.85, pitch_env_amount: 0.55, pitch_attack: 0.4ms, pitch_decay: 8ms, pitch_sustain: 0, pitch_release: 8ms, attack: 1.8ms, decay: 96ms, sustain: 0, release: 32ms, decay_curve: -0.45, drive: 0.14, vel_to_amp: 0.84, vel_to_cutoff: 0, vel_to_filter_env: 0.24, keyboard_pan: 0, gain: 0.8).reverb(#plate, decay: 0.85s, damp: 0.54, er_level: 0.3, mix: 0.06)\n",
-        "#s 1bar {\n    p [B4 A4 B4 F#4 D4 F#4 B3 _]\n}\nsong {\n    #s\n}\n",
+        r#"#s 1bar {
+    p [B4 A4 B4 F#4 D4 F#4 B3 _]
+}
+song {
+    #s
+}
+"#,
     );
     assert_pcm_equiv_frames(
         "staccato_ladder_pluck_cutoff_override_matches_inline_polysynth",

@@ -782,7 +782,12 @@ master -> out
 fn test_fu3_all_terminal_keywords_error_as_generator_names() {
     // Every reserved terminal alias must be rejected as a generator name.
     for kw in ["out", "master", "main", "dac", "output"] {
-        let script = format!("bpm: 120\n{kw} = PolySynth(waveform: #saw)\n{kw} -> out\n");
+        let script = format!(
+            r#"bpm: 120
+{kw} = PolySynth(waveform: #saw)
+{kw} -> out
+"#
+        );
         let res = compile(&script);
         assert!(
             res.diagnostics
@@ -849,19 +854,31 @@ lead -> out
 const MASTER_ALIAS: &str = "master";
 
 /// Master-override params shared by the `master` and `out` binding parity test.
-const MASTER_OVERRIDE_PARAMS: &str = "MasterBus(comp_thresh: -2db, limiter_ceiling: -1.5db)\nlead = PolySynth(waveform: #saw)\nlead -> out\n#test 1bar {\n    lead [C3:1bar]\n}\n";
+const MASTER_OVERRIDE_PARAMS: &str = r#"MasterBus(comp_thresh: -2db, limiter_ceiling: -1.5db)
+lead = PolySynth(waveform: #saw)
+lead -> out
+#test 1bar {
+    lead [C3:1bar]
+}
+"#;
 
 #[test]
 fn test_bare_master_binding_matches_let_declaration() {
     // Bare `master = MasterBus(...)` and `out = MasterBus(...)` must fold onto the single `out`
     // terminal (`NODE_MASTER`) without creating a phantom `master` node, while removed `let` is
     // strictly rejected.
-    let via_master = compile(&format!("bpm: 120\nmaster = {MASTER_OVERRIDE_PARAMS}"))
-        .graph
-        .expect("bare master override compiles");
-    let via_out = compile(&format!("bpm: 120\nout = {MASTER_OVERRIDE_PARAMS}"))
-        .graph
-        .expect("bare out override compiles");
+    let via_master = compile(&format!(
+        r#"bpm: 120
+master = {MASTER_OVERRIDE_PARAMS}"#
+    ))
+    .graph
+    .expect("bare master override compiles");
+    let via_out = compile(&format!(
+        r#"bpm: 120
+out = {MASTER_OVERRIDE_PARAMS}"#
+    ))
+    .graph
+    .expect("bare out override compiles");
     let node_ids = |graph: &CompiledGraph| {
         let mut ids: Vec<String> = graph.nodes.keys().cloned().collect();
         ids.sort();
@@ -888,7 +905,12 @@ fn test_bare_master_binding_matches_let_declaration() {
 fn test_fu3_bare_terminal_keywords_error_as_generator_names() {
     // The bare spelling must hit the FU3 guard on every non-out terminal alias.
     for kw in ["master", "main", "dac", "output"] {
-        let script = format!("bpm: 120\n{kw} = PolySynth(waveform: #saw)\n{kw} -> out\n");
+        let script = format!(
+            r#"bpm: 120
+{kw} = PolySynth(waveform: #saw)
+{kw} -> out
+"#
+        );
         let res = compile(&script);
         assert!(
             res.diagnostics
@@ -904,7 +926,13 @@ fn test_fu3_bare_terminal_keywords_error_as_generator_names() {
 /// Builds a one-bar melody script around `pattern` for tie-repetition parity checks.
 fn tie_repetition_script(pattern: &str) -> String {
     format!(
-        "bpm: 120\nlead = PolySynth(waveform: #saw)\nlead -> out\n#a 1bar {{\n    lead {pattern}/8\n}}\n"
+        r#"bpm: 120
+lead = PolySynth(waveform: #saw)
+lead -> out
+#a 1bar {{
+    lead {pattern}/8
+}}
+"#
     )
 }
 

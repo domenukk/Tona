@@ -923,7 +923,14 @@ mod tests {
         );
 
         let eval_global = crate::compile(
-            "bpm: 120\ngroove: #vintage_swing\nswing: 0.0\nperc = Drum(#perc)\n#a 1beat {\n    perc [x(4, 4)]\n}\n",
+            r#"bpm: 120
+groove: #vintage_swing
+swing: 0.0
+perc = Drum(#perc)
+#a 1beat {
+    perc [x(4, 4)]
+}
+"#,
         );
         let global_graph = eval_global.graph.expect("compiled global euclid graph");
         let global_evs: Vec<_> = global_graph
@@ -935,7 +942,13 @@ mod tests {
         assert!((global_evs[1].time_in_beats - 0.25).abs() < 1e-9);
 
         let eval_local = crate::compile(
-            "bpm: 120\ngroove: #vintage_swing\nperc = Drum(#perc)\n#a 1beat {\n    perc [x(4, 4)].swing(0.0)\n}\n",
+            r#"bpm: 120
+groove: #vintage_swing
+perc = Drum(#perc)
+#a 1beat {
+    perc [x(4, 4)].swing(0.0)
+}
+"#,
         );
         let local_graph = eval_local.graph.expect("compiled local euclid graph");
         let local_evs: Vec<_> = local_graph

@@ -134,7 +134,9 @@ fn assert_pcm_equiv(label: &str, lhs_src: &str, rhs_src: &str) {
 
 #[test]
 fn r56_f01_utility_gain_width_amplifiers_imagers_ramps_and_positional_filters_reject_oob() {
-    let ctx = "bpm: 120\na = Saw().gain(-6db).width(1.0)\n";
+    let ctx = r#"bpm: 120
+a = Saw().gain(-6db).width(1.0)
+"#;
     for (lbl, bad_stmt) in [
         ("gain_99db", "bad = Saw().gain(99db)"),
         ("gain_pan_5", "bad = Saw().gain(-1db, pan: 5.0)"),
@@ -170,7 +172,16 @@ fn r56_f01_utility_gain_width_amplifiers_imagers_ramps_and_positional_filters_re
         ),
     ] {
         let src = format!(
-            "bpm: 120\na = Saw().gain(-6db).width(1.0)\n#m 1bar {{\n    a [C3]\n    {bad_sec}\n}}\nsong {{\n    #m\n}}\n"
+            r#"bpm: 120
+a = Saw().gain(-6db).width(1.0)
+#m 1bar {{
+    a [C3]
+    {bad_sec}
+}}
+song {{
+    #m
+}}
+"#
         );
         assert_has_error(lbl, &src);
     }
@@ -182,20 +193,47 @@ fn r56_f01_utility_gain_width_amplifiers_imagers_ramps_and_positional_filters_re
         "n = Noise(#pink).bpf(1.2khz, res: 0.55)\n",
         "lp = LowPass(1.8khz, 0.65)\n",
         "s -> lp\n",
-        "#m 1bar {\n    s [C3]\n    k [X _ _ _]\n    n [C4]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    s [C3]
+    k [X _ _ _]
+    n [C4]
+}
+song {
+    #m
+}
+"#,
     );
     let _graph = compile_clean_str(valid_src);
 }
 
 #[test]
 fn r56_f02_track_clones_route_bare_width_and_stage_params_to_inline_stereo_imager() {
-    let hdr = "bpm: 120\nseed: 29\nmastering: #raw\nautomix: off\n";
+    let hdr = r#"bpm: 120
+seed: 29
+mastering: #raw
+automix: off
+"#;
     let trk_base = "t1 = Saw(gain: -9db).lpf(900hz).gain(-6db, pan: 0.3).chorus(0.2, mix: 0.35).width(1.25).gain(-3db)\n";
     let gen3_lhs = format!(
-        "{hdr}{trk_base}t2 = t1(amp#1.gain: -2db, amp#2.pan: -0.45, stereo_imager.width: 1.75)\nt3 = t2 {{ width: 0.25, amp#1.pan: 0.55 }}\n#m 1bar {{\n    t3 [C3:1bar]\n}}\nsong {{\n    #m\n}}\n"
+        r#"{hdr}{trk_base}t2 = t1(amp#1.gain: -2db, amp#2.pan: -0.45, stereo_imager.width: 1.75)
+t3 = t2 {{ width: 0.25, amp#1.pan: 0.55 }}
+#m 1bar {{
+    t3 [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
     );
     let gen3_rhs = format!(
-        "{hdr}t_r = Saw(gain: -9db).lpf(900hz).gain(-2db, pan: 0.55).chorus(0.2, mix: 0.35).width(0.25).gain(-3db, pan: -0.45)\n#m 1bar {{\n    t_r [C3:1bar]\n}}\nsong {{\n    #m\n}}\n"
+        r#"{hdr}t_r = Saw(gain: -9db).lpf(900hz).gain(-2db, pan: 0.55).chorus(0.2, mix: 0.35).width(0.25).gain(-3db, pan: -0.45)
+#m 1bar {{
+    t_r [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
     );
     let gen3_graph = compile_clean_str(&gen3_lhs);
     let t3_root = gen3_graph.nodes.get("t3").expect("t3 root PolySynth node");
@@ -212,25 +250,63 @@ fn r56_f02_track_clones_route_bare_width_and_stage_params_to_inline_stereo_image
     assert_pcm_equiv(
         "fm_clone_bare_width_and_haas_ms_route_to_imager",
         &format!(
-            "{hdr}f1 = Fm(gain: -9db).chorus(0.2, mix: 0.35).width(1.25)\nf2 = f1 {{ width: 1.75, haas_ms: 6ms }}\n#m 1bar {{\n    f2 [C3:1bar]\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}f1 = Fm(gain: -9db).chorus(0.2, mix: 0.35).width(1.25)
+f2 = f1 {{ width: 1.75, haas_ms: 6ms }}
+#m 1bar {{
+    f2 [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
         ),
         &format!(
-            "{hdr}f_r = Fm(gain: -9db).chorus(0.2, mix: 0.35).width(1.75, haas_ms: 6ms)\n#m 1bar {{\n    f_r [C3:1bar]\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}f_r = Fm(gain: -9db).chorus(0.2, mix: 0.35).width(1.75, haas_ms: 6ms)
+#m 1bar {{
+    f_r [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
         ),
     );
 
     assert_pcm_equiv(
         "drum_clone_bare_width_routes_to_imager",
         &format!(
-            "{hdr}d1 = Drum(#hat_closed, gain: 0.4).chorus(0.25, mix: 0.4).width(1.4)\nd2 = d1 {{ width: 0.3 }}\n#m 1bar {{\n    d2 [x x x x]\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}d1 = Drum(#hat_closed, gain: 0.4).chorus(0.25, mix: 0.4).width(1.4)
+d2 = d1 {{ width: 0.3 }}
+#m 1bar {{
+    d2 [x x x x]
+}}
+song {{
+    #m
+}}
+"#
         ),
         &format!(
-            "{hdr}d_r = Drum(#hat_closed, gain: 0.4).chorus(0.25, mix: 0.4).width(0.3)\n#m 1bar {{\n    d_r [x x x x]\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}d_r = Drum(#hat_closed, gain: 0.4).chorus(0.25, mix: 0.4).width(0.3)
+#m 1bar {{
+    d_r [x x x x]
+}}
+song {{
+    #m
+}}
+"#
         ),
     );
 
     let pulse_src = format!(
-        "{hdr}p1 = Pulse(width: 0.3)\np2 = p1 {{ width: 0.65 }}\n#m 1bar {{\n    p2 [C3:1bar]\n}}\nsong {{\n    #m\n}}\n"
+        r#"{hdr}p1 = Pulse(width: 0.3)
+p2 = p1 {{ width: 0.65 }}
+#m 1bar {{
+    p2 [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
     );
     let pulse_graph = compile_clean_str(&pulse_src);
     let p2_pw = pulse_graph
@@ -258,14 +334,38 @@ fn r56_f02_track_clones_route_bare_width_and_stage_params_to_inline_stereo_image
 #[test]
 fn r56_f03_section_assignment_ramps_without_over_parse_render_and_validate_bounds() {
     let overless_src = concat!(
-        "bpm: 120\nseed: 37\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 37
+mastering: #raw
+automix: off
+"#,
         "a = Saw(gain: -6db).chorus(0.35, mix: 0.45).gain(-12db).width(0.2)\n",
-        "#m 1bar {\n    a [C3:1bar]\n    a.amp.gain = -12db -> 0db\n    a.stereo_imager.width = 0.2 -> 1.8\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C3:1bar]
+    a.amp.gain = -12db -> 0db
+    a.stereo_imager.width = 0.2 -> 1.8
+}
+song {
+    #m
+}
+"#,
     );
     let explicit_src = concat!(
-        "bpm: 120\nseed: 37\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 37
+mastering: #raw
+automix: off
+"#,
         "a = Saw(gain: -6db).chorus(0.35, mix: 0.45).gain(-12db).width(0.2)\n",
-        "#m 1bar {\n    a [C3:1bar]\n    a.amp.gain = -12db -> 0db over 1bar\n    a.stereo_imager.width = 0.2 -> 1.8 over 1bar\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C3:1bar]
+    a.amp.gain = -12db -> 0db over 1bar
+    a.stereo_imager.width = 0.2 -> 1.8 over 1bar
+}
+song {
+    #m
+}
+"#,
     );
 
     let pcm_overless = render_stereo(compile_clean_str(overless_src), FRAMES_FOUR_BEATS);
@@ -303,7 +403,16 @@ fn r56_f03_section_assignment_ramps_without_over_parse_render_and_validate_bound
         ),
     ] {
         let src = format!(
-            "bpm: 120\na = Saw().gain(-6db).width(1.0)\n#m 1bar {{\n    a [C3]\n    {bad_ramp}\n}}\nsong {{\n    #m\n}}\n"
+            r#"bpm: 120
+a = Saw().gain(-6db).width(1.0)
+#m 1bar {{
+    a [C3]
+    {bad_ramp}
+}}
+song {{
+    #m
+}}
+"#
         );
         assert_has_error(lbl, &src);
     }
@@ -321,20 +430,41 @@ fn r56_f05_preset_formal_param_defaults_and_caller_instantiations_enforce_sink_b
         "Expected canonical `synth.overdrive(2.5)` in hover doc, got: {overdrive_doc}"
     );
 
-    let preset_hdr = "bpm: 120\npreset AcidVoice(cutoff = 900hz, drive = 2.5) = Saw(cutoff: cutoff).overdrive(drive: drive)\n";
+    let preset_hdr = r#"bpm: 120
+preset AcidVoice(cutoff = 900hz, drive = 2.5) = Saw(cutoff: cutoff).overdrive(drive: drive)
+"#;
     let ok_src = format!(
-        "{preset_hdr}av1 = AcidVoice(drive: 2.5)\nav2 = AcidVoice {{ drive: 4.0 }}\nav3 = AcidVoice(1.2khz, 3.0)\n#m 1bar {{\n    av1 [C2]\n    av2 [G2]\n    av3 [C3]\n}}\nsong {{\n    #m\n}}\n"
+        r#"{preset_hdr}av1 = AcidVoice(drive: 2.5)
+av2 = AcidVoice {{ drive: 4.0 }}
+av3 = AcidVoice(1.2khz, 3.0)
+#m 1bar {{
+    av1 [C2]
+    av2 [G2]
+    av3 [C3]
+}}
+song {{
+    #m
+}}
+"#
     );
     let ok_pcm = render_stereo(compile_clean_str(&ok_src), DETERMINISM_FRAMES_2048);
     assert!(stereo_rms(&ok_pcm) > MIN_AUDIBLE_RMS);
 
-    let scaled_ok = "bpm: 120\npreset ScaledAcid(amt = 0.3) = Saw().overdrive(drive: 1.0 + amt * 10.0)\nav = ScaledAcid(amt: 0.3)\nav [C2]\n";
+    let scaled_ok = r#"bpm: 120
+preset ScaledAcid(amt = 0.3) = Saw().overdrive(drive: 1.0 + amt * 10.0)
+av = ScaledAcid(amt: 0.3)
+av [C2]
+"#;
     let _scaled_graph = compile_clean_str(scaled_ok);
 
     for (lbl, bad_src) in [
         (
             "preset_call_named_drive_oob_low",
-            format!("{preset_hdr}bad = AcidVoice(drive: 0.3)\nbad [C2]\n"),
+            format!(
+                r#"{preset_hdr}bad = AcidVoice(drive: 0.3)
+bad [C2]
+"#
+            ),
         ),
         (
             "preset_brace_named_drive_oob_low",
@@ -342,20 +472,37 @@ fn r56_f05_preset_formal_param_defaults_and_caller_instantiations_enforce_sink_b
         ),
         (
             "preset_call_positional_drive_oob_low",
-            format!("{preset_hdr}bad = AcidVoice(900hz, 0.3)\nbad [C2]\n"),
+            format!(
+                r#"{preset_hdr}bad = AcidVoice(900hz, 0.3)
+bad [C2]
+"#
+            ),
         ),
         (
             "preset_call_named_drive_oob_high",
-            format!("{preset_hdr}bad = AcidVoice(drive: 99.0)\nbad [C2]\n"),
+            format!(
+                r#"{preset_hdr}bad = AcidVoice(drive: 99.0)
+bad [C2]
+"#
+            ),
         ),
         (
             "preset_def_default_drive_oob_low",
-            "bpm: 120\npreset BadAcid(drive = 0.3) = Saw().overdrive(drive: drive)\ns = Saw()\ns [C2]\n".to_string(),
+            r#"bpm: 120
+preset BadAcid(drive = 0.3) = Saw().overdrive(drive: drive)
+s = Saw()
+s [C2]
+"#
+            .to_string(),
         ),
         (
             "preset_fragment_default_drive_oob_low",
-            "bpm: 120\npreset BadFrag(drive = 0.3) = .overdrive(drive)\ns = Saw()\ns [C2]\n"
-                .to_string(),
+            r#"bpm: 120
+preset BadFrag(drive = 0.3) = .overdrive(drive)
+s = Saw()
+s [C2]
+"#
+            .to_string(),
         ),
     ] {
         assert_has_error(lbl, &bad_src);

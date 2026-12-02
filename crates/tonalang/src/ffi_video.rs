@@ -469,7 +469,11 @@ mod tests {
 
         let load_script = inst.execute_command(StudioBridgeRequest::LoadScript {
             code: String::from(
-                "bpm: 120\nlet smp = Sample(\"@user/custom_vid_tone.wav\")\nsmp > out\n#main 1.bars { smp[x _ x _] }\n",
+                r#"bpm: 120
+let smp = Sample("@user/custom_vid_tone.wav")
+smp > out
+#main 1.bars { smp[x _ x _] }
+"#,
             ),
             quantized: false,
         });

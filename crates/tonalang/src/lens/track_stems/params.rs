@@ -822,14 +822,25 @@ fn replace_or_insert_song_lane_row(source: &str, target: &str, lane_line: Option
         if joined.ends_with('\n') {
             format!("song {{{joined}}}")
         } else {
-            format!("song {{{joined}\n}}")
+            format!(
+                r#"song {{{joined}
+}}"#
+            )
         }
     } else if let Some(new_row) = lane_line {
         let body_trimmed = body.trim_end_matches([' ', '\t', '\n']);
         if body_trimmed.is_empty() {
-            format!("song {{\n{new_row}\n}}")
+            format!(
+                r#"song {{
+{new_row}
+}}"#
+            )
         } else {
-            format!("song {{{body_trimmed}\n{new_row}\n}}")
+            format!(
+                r#"song {{{body_trimmed}
+{new_row}
+}}"#
+            )
         }
     } else {
         return working_src;

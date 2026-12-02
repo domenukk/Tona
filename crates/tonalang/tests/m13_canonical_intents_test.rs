@@ -189,8 +189,10 @@ fn test_all_set_track_and_sample_helpers_emit_canonical_spec_syntax() {
     assert!(eq_fallback.contains("lead.eq(low_freq: 250hz, low_gain: 4.5db)"));
     assert_canonical(&eq_fallback, "set_track_eq_low_shelf_in_source (fallback)");
 
-    let eq_chained_src =
-        "bpm: 128\n\nlead = Saw(cutoff: 1.2khz).eq(low_freq: 180hz, low_gain: -2db)\n";
+    let eq_chained_src = r#"bpm: 128
+
+lead = Saw(cutoff: 1.2khz).eq(low_freq: 180hz, low_gain: -2db)
+"#;
     assert_canonical(eq_chained_src, "eq_chained_src initial");
     let eq_slot_updated = set_track_eq_low_shelf_in_source(eq_chained_src, "lead", 1200.0, 3.0);
     assert!(eq_slot_updated.contains(".eq(low_freq: 1.2khz, low_gain: 3db)"));
@@ -205,7 +207,10 @@ fn test_all_set_track_and_sample_helpers_emit_canonical_spec_syntax() {
         "set_track_filter_cutoff_resonance_in_source (fallback)",
     );
 
-    let flt_chained_src = "bpm: 128\n\nlead = Saw(cutoff: 2khz).lpf(cutoff: 800hz, res: 0.3)\n";
+    let flt_chained_src = r#"bpm: 128
+
+lead = Saw(cutoff: 2khz).lpf(cutoff: 800hz, res: 0.3)
+"#;
     assert_canonical(flt_chained_src, "flt_chained_src initial");
     let flt_slot_updated =
         set_track_filter_cutoff_resonance_in_source(flt_chained_src, "lead", 2400.0, 0.7);
@@ -240,8 +245,12 @@ fn test_all_set_track_and_sample_helpers_emit_canonical_spec_syntax() {
     assert_canonical(&rev_fallback, "set_track_reverb_2d_in_source (fallback)");
 
     // 7. Sample reverse (on a Sample track) & MacroRack mode
-    let sample_track_src =
-        "bpm: 128\nroot: C3\nscale: #minor\n\namen = Sample(\"drum_break_120bpm.wav\")\n";
+    let sample_track_src = r#"bpm: 128
+root: C3
+scale: #minor
+
+amen = Sample("drum_break_120bpm.wav")
+"#;
     assert_canonical(sample_track_src, "sample_track_src initial");
     let rev_smp = set_track_sample_reverse_in_source(sample_track_src, "amen", true);
     assert!(rev_smp.contains("amen.reverse()"));
@@ -305,10 +314,19 @@ fn test_all_set_track_and_sample_helpers_emit_canonical_spec_syntax() {
     assert_canonical(&stage, "update_video_out_stage_in_source");
 
     // 11. Sample chop helpers & customize_spawned_sample_chop_source
-    let sample_base =
-        "bpm: 128\nroot: C3\nscale: #minor\n\n#intro 4bars {\n    amen_chop [0 1 2 3]\n}\n";
+    let sample_base = r#"bpm: 128
+root: C3
+scale: #minor
+
+#intro 4bars {
+    amen_chop [0 1 2 3]
+}
+"#;
     let spawned = spawn_sample_chop_in_source(
-        "bpm: 128\nroot: C3\nscale: #minor\n",
+        r#"bpm: 128
+root: C3
+scale: #minor
+"#,
         &SampleChopSpawnParams {
             instrument_id: "amen_chop",
             file_name: "drum_break_120bpm.wav",
@@ -367,7 +385,12 @@ fn test_all_set_track_and_sample_helpers_emit_canonical_spec_syntax() {
 
     let customized = customize_spawned_sample_chop_source(
         SurgicalEditResult {
-            new_source: String::from("bpm: 128\n\nchop_1 = Sampler { waveform: #saw }\n"),
+            new_source: String::from(
+                r#"bpm: 128
+
+chop_1 = Sampler { waveform: #saw }
+"#,
+            ),
             edit_start_byte: 0,
             edit_end_byte: 0,
             replacement_text: String::new(),
@@ -379,7 +402,10 @@ fn test_all_set_track_and_sample_helpers_emit_canonical_spec_syntax() {
     );
     assert_eq!(
         customized.new_source,
-        "bpm: 128\n\nchop_1 = Sample(\"drum_break_120bpm.wav\").slice(16)\n"
+        r#"bpm: 128
+
+chop_1 = Sample("drum_break_120bpm.wav").slice(16)
+"#
     );
     assert_canonical(
         &customized.new_source,

@@ -794,7 +794,13 @@ song { #s }
 
     // Standalone single `i(3, 8)` in a 1-bar section: 8 steps -> 3 hits at [0.0, 1.5, 3.0]
     let rom_single = compile_ok(
-        "bpm: 120\nroot: C3\nscale: #minor\nrom = PolySynth()\n#s 1bar { rom [i(3, 8)] }\nsong { #s }\n",
+        r#"bpm: 120
+root: C3
+scale: #minor
+rom = PolySynth()
+#s 1bar { rom [i(3, 8)] }
+song { #s }
+"#,
     );
     let rom_single_chords = group_simultaneous_midis(&rom_single, "rom");
     assert_eq!(
@@ -832,7 +838,14 @@ song { #s }
 fn gate_r_step_locks_chance_and_seed_variation() {
     let make_src = |seed: u64, lock_expr: &str| -> String {
         format!(
-            "bpm: 120\nseed: {seed}\nkick = Drum(#kick)\n#s 1bar {{\n    kick [{lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr}]\n}}\nsong {{ #s }}\n"
+            r#"bpm: 120
+seed: {seed}
+kick = Drum(#kick)
+#s 1bar {{
+    kick [{lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr} {lock_expr}]
+}}
+song {{ #s }}
+"#
         )
     };
 
@@ -925,7 +938,11 @@ song { #s }
     );
 
     // 3. Reject unknown step identifiers like `D4v2` and `bogus_step` instead of silently playing C4!
-    let d4v2_src = "bpm: 120\nlead = Saw()\n#s 1bar { lead [D4v2 _ _ _] }\nsong { #s }\n";
+    let d4v2_src = r#"bpm: 120
+lead = Saw()
+#s 1bar { lead [D4v2 _ _ _] }
+song { #s }
+"#;
     let d4v2_errs = error_messages(d4v2_src);
     assert!(
         !d4v2_errs.is_empty(),
@@ -939,7 +956,11 @@ song { #s }
         );
     }
 
-    let bogus_src = "bpm: 120\nlead = Saw()\n#s 1bar { lead [Q4 bogus_xyz _ _] }\nsong { #s }\n";
+    let bogus_src = r#"bpm: 120
+lead = Saw()
+#s 1bar { lead [Q4 bogus_xyz _ _] }
+song { #s }
+"#;
     let bogus_errs = error_messages(bogus_src);
     assert!(
         bogus_errs.len() >= 2,

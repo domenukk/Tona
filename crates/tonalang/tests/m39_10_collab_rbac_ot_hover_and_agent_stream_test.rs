@@ -29,7 +29,9 @@ fn make_temp_manager() -> (tempfile::TempDir, CollabSessionManager) {
 fn m39_10_collab_rbac_rejects_viewer_edits_and_validates_capability_tokens() {
     let (_dir, manager) = make_temp_manager();
     let hash = "m3910rbac01";
-    let init_src = "bpm: 124\nlead = PolySynth(cutoff: 1200hz)\n";
+    let init_src = r#"bpm: 124
+lead = PolySynth(cutoff: 1200hz)
+"#;
     let created = manager
         .create_or_get_session(Some(hash), Some("RBAC Session"), Some(init_src))
         .expect("create session");
@@ -143,7 +145,9 @@ fn m39_10_collab_rbac_rejects_viewer_edits_and_validates_capability_tokens() {
 fn m39_10_client_unacked_edit_ot_rebasing_preserves_concurrent_keystrokes() {
     // Initial document:
     // "bpm: 120\nlead = Saw()\n"
-    let base = "bpm: 120\nlead = Saw()\n";
+    let base = r#"bpm: 120
+lead = Saw()
+"#;
     let lead_pos = base.find("Saw").expect("Saw offset");
 
     // Local peer typed an unacked edit replacing "Saw" -> "PolySynth" at [lead_pos..lead_pos+3]
@@ -192,7 +196,10 @@ fn m39_10_client_unacked_edit_ot_rebasing_preserves_concurrent_keystrokes() {
     );
     assert_eq!(
         outcome.composed_source,
-        "// collab\nbpm: 120\nlead = PolySynth()\n"
+        r#"// collab
+bpm: 120
+lead = PolySynth()
+"#
     );
 
     // When the server echoes local peer's own edit back, the pending entry is retired cleanly
@@ -340,7 +347,9 @@ fn m39_10_collab_manager_broadcasts_agent_stream_delta_and_cancel_events() {
 fn m39_10_live_ws_server_enforces_viewer_rbac_and_capability_token_validation() {
     let (_dir, manager) = make_temp_manager();
     let hash = "m3910wsrbac";
-    let init_src = "bpm: 120\nlead = PolySynth()\n";
+    let init_src = r#"bpm: 120
+lead = PolySynth()
+"#;
     let _created = manager
         .create_or_get_session(Some(hash), Some("Live WS RBAC"), Some(init_src))
         .expect("create ws session");
@@ -470,7 +479,9 @@ fn m39_10_live_ws_server_enforces_viewer_rbac_and_capability_token_validation() 
 fn m39_10_live_ws_server_blocks_peerless_and_comment_rbac_bypass_for_registered_viewer() {
     let (_dir, manager) = make_temp_manager();
     let hash = "m3910peerless";
-    let init_src = "bpm: 120\nlead = PolySynth()\n";
+    let init_src = r#"bpm: 120
+lead = PolySynth()
+"#;
     let _created = manager
         .create_or_get_session(Some(hash), Some("Peerless RBAC"), Some(init_src))
         .expect("create ws session");
@@ -631,8 +642,13 @@ fn m39_9_and_m39_10_native_ffi_durable_projects_flac_stems_zip_hover_def_and_ot(
 
     // 1. Create Native studio instance, exercise all 7 durable Multi-Project CRUD ops + disk persistence
     let inst1 = TonaNativeStudioInstance::new(44_100.0, storage.clone()).expect("init studio 1");
-    let song_a =
-        "bpm: 126\nlead = PolySynth(cutoff: 1400hz)\n\n#drop 2bars {\n  lead [C4 E4 G4 B4]\n}\n";
+    let song_a = r#"bpm: 126
+lead = PolySynth(cutoff: 1400hz)
+
+#drop 2bars {
+  lead [C4 E4 G4 B4]
+}
+"#;
     let load_resp = inst1.execute_command(StudioBridgeRequest::LoadScript {
         code: String::from(song_a),
         quantized: false,
@@ -649,7 +665,13 @@ fn m39_9_and_m39_10_native_ffi_durable_projects_flac_stems_zip_hover_def_and_ot(
     assert!(storage.join("projects_catalog.json").exists());
     assert!(storage.join("default_project.tona").exists());
 
-    let song_b = "bpm: 138\nbass = Saw(cutoff: 420hz)\n\n#main 2bars {\n  bass [C2 ~ G1 ~]\n}\n";
+    let song_b = r#"bpm: 138
+bass = Saw(cutoff: 420hz)
+
+#main 2bars {
+  bass [C2 ~ G1 ~]
+}
+"#;
     let create_req: StudioBridgeRequest = serde_json::from_value(serde_json::json!({
         "cmd": "create_project",
         "new_name": "Warehouse Bass",
@@ -694,7 +716,12 @@ fn m39_9_and_m39_10_native_ffi_durable_projects_flac_stems_zip_hover_def_and_ot(
     let import_req: StudioBridgeRequest = serde_json::from_value(serde_json::json!({
         "cmd": "import_tona_file",
         "file_path": "sunset_arp.tona",
-        "code": "bpm: 112\narp = PolySynth(cutoff: 2600hz)\n#main 1bar {\n  arp [A3 C4 E4 G4]\n}\n",
+        "code": r#"bpm: 112
+arp = PolySynth(cutoff: 2600hz)
+#main 1bar {
+  arp [A3 C4 E4 G4]
+}
+"#,
         "open_as_new_project": true
     }))
     .expect("import req");
@@ -831,7 +858,9 @@ fn m39_9_and_m39_10_native_ffi_durable_projects_flac_stems_zip_hover_def_and_ot(
         other => panic!("Expected DefinitionSpan, got {other:?}"),
     }
 
-    let base_ot = "bpm: 120\nlead = Saw()\n";
+    let base_ot = r#"bpm: 120
+lead = Saw()
+"#;
     let saw_pos = base_ot.find("Saw").expect("Saw");
     let ot_req: StudioBridgeRequest = serde_json::from_value(serde_json::json!({
         "cmd": "dispatch_studio_event",
@@ -861,7 +890,10 @@ fn m39_9_and_m39_10_native_ffi_durable_projects_flac_stems_zip_hover_def_and_ot(
         StudioBridgeResponse::RebasedClientEdits { outcome } => {
             assert_eq!(
                 outcome.composed_source,
-                "// header\nbpm: 120\nlead = PolySynth()\n"
+                r#"// header
+bpm: 120
+lead = PolySynth()
+"#
             );
             assert_eq!(outcome.rebased_pending_edits[0].start_byte, saw_pos + 10);
         }

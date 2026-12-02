@@ -67,7 +67,7 @@ fn test_m35_exact_velocity_assertions() {
 }
 
 #[test]
-fn test_m35_schwarze_sonne_pattern_separation() {
+fn test_m35_eclipse_drift_hypnotic_techno_pattern_separation() {
     let code = r"
         hat_c = Drum(#hat_closed)
         #drop 1bar {
@@ -196,8 +196,12 @@ fn test_m35_nested_patterns_and_tuplet_subdivisions() {
 #[test]
 fn test_m35_legacy_bang_and_tilde_prefixes_emit_removed_spelling() {
     for legacy in [
-        "lead = PolySynth()\nlead [!C3 _ _ _]\n",
-        "lead = PolySynth()\nlead [~C3 _ _ _]\n",
+        r#"lead = PolySynth()
+lead [!C3 _ _ _]
+"#,
+        r#"lead = PolySynth()
+lead [~C3 _ _ _]
+"#,
     ] {
         let res = compile(legacy);
         assert!(

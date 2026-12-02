@@ -162,8 +162,12 @@ fn test_m39_9_multi_project_manager_crud_and_import_vs_persistence() {
 
     // 7. Import .tona file creates a new project with derived title & imported script
     let cur_id = worker.project_id.clone();
-    let imported_src =
-        "bpm: 138\nsyn = PolySynth(cutoff: 2600hz)\n#rave 1bar {\n    syn [D4 F4 A4 C5]\n}\n";
+    let imported_src = r#"bpm: 138
+syn = PolySynth(cutoff: 2600hz)
+#rave 1bar {
+    syn [D4 F4 A4 C5]
+}
+"#;
     let (imported, _) = worker.execute_bridge_command(
         &BridgeCommandRequest {
             cmd: String::from("import_tona_file"),
@@ -638,7 +642,11 @@ fn test_m39_9_wasm_project_catalog_hydrates_across_fresh_worker_and_opfs_fallbac
         &BridgeCommandRequest {
             cmd: String::from("create_project"),
             new_name: Some(String::from("Berlin Techno")),
-            code: Some(String::from("bpm: 135\nlead = PolySynth(cutoff: 1600hz)\n")),
+            code: Some(String::from(
+                r#"bpm: 135
+lead = PolySynth(cutoff: 1600hz)
+"#,
+            )),
             ..BridgeCommandRequest::default()
         },
         "default_project",
@@ -653,7 +661,11 @@ fn test_m39_9_wasm_project_catalog_hydrates_across_fresh_worker_and_opfs_fallbac
         &BridgeCommandRequest {
             cmd: String::from("create_project"),
             new_name: Some(String::from("Deep Dub")),
-            code: Some(String::from("bpm: 118\nbass = Saw(cutoff: 450hz)\n")),
+            code: Some(String::from(
+                r#"bpm: 118
+bass = Saw(cutoff: 450hz)
+"#,
+            )),
             ..BridgeCommandRequest::default()
         },
         &pid1,
@@ -712,13 +724,24 @@ fn test_m39_9_wasm_project_catalog_hydrates_across_fresh_worker_and_opfs_fallbac
 #[test]
 fn test_m40_4_wasm_midi_import_top_level_append_event_append_and_single_new_project() {
     let mut seed_ws = tonalang::workspace::TonaWorkspace::new_starter("MIDI Source", 134.0);
-    seed_ws.master_source = String::from("bpm: 134\n#main 1bar { }\nsong {\n    #main\n}\n");
+    seed_ws.master_source = String::from(
+        r#"bpm: 134
+#main 1bar { }
+song {
+    #main
+}
+"#,
+    );
     seed_ws.upsert_track_with_path(
         "arp",
         "arp",
         "#00E5FF",
         "tracks/arp.tona",
-        "arp = PolySynth(waveform: #saw)\n#main {\n    arp [D4:4 F#4:4 A4:4 D5:4]\n}\n",
+        r#"arp = PolySynth(waveform: #saw)
+#main {
+    arp [D4:4 F#4:4 A4:4 D5:4]
+}
+"#,
     );
     let smf_bytes = tonalang::workspace::export_workspace_to_midi_smf(&seed_ws);
 

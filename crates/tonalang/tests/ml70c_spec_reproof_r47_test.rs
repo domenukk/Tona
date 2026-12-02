@@ -299,7 +299,10 @@ fn test_r47_f01_lowpass_to_ladder_promotion_and_inline_filter_routing_all_four_s
 
 fn assert_f01_inline_kwarg_clone_and_macro() {
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "w1 = Lfo(4hz, shape: #sine)\n",
         "n_in = Noise(#pink, gain: -8db).lpf(cutoff: 900hz, res: 0.3, drv: 3.5)\n",
         "n1 = Noise(#pink, gain: -8db).lpf(cutoff: 900hz, res: 0.3)\n",
@@ -307,7 +310,10 @@ fn assert_f01_inline_kwarg_clone_and_macro() {
         "n2 = n1(drv: 3.0)\n",
         "m_lpf = Noise(#pink, gain: -8db).lpf(cutoff: 900hz, res: 0.25)\n",
         "macro mac_p = 0.5 { m_lpf.drv: 0.0..8.0 }\n",
-        "#s 1bar {\n    n_in [C3:1bar] ; n1 [C3:1bar] ; n2 [E3:1bar] ; m_lpf [G3:1bar]\n}\n",
+        r#"#s 1bar {
+    n_in [C3:1bar] ; n1 [C3:1bar] ; n2 [E3:1bar] ; m_lpf [G3:1bar]
+}
+"#,
         "song { #s }\n",
     );
     let g = compile_clean_str(src, false);
@@ -397,7 +403,10 @@ fn assert_f01_inline_kwarg_clone_and_macro() {
 
 fn assert_f01_inline_lpf_step_locks_and_restore() {
     let lock_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "n_unprom = Noise(#pink, gain: -6db).lpf(cutoff: 900hz, res: 0.35)\n",
         "n_explicit = Noise(#pink, gain: -6db).lpf(cutoff: 900hz, res: 0.35, drv: 1.0)\n",
         "#s 1bar {\n",
@@ -445,7 +454,10 @@ fn assert_f01_inline_lpf_step_locks_and_restore() {
 #[test]
 fn test_r47_f02_polysynth_bass_song_lane_timbre_sync_and_step_seq_companion_filter_sync() {
     let lane_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "b = Bass(cutoff: 250hz, res: 0.1, drv: 0.5, filter_env_amount: 0, pitch_drift: 0, gain: -9db)\n",
         "b_sq = Bass(cutoff: 400hz, res: 0.2, drv: 1.0, filter_env_amount: 0, pitch_drift: 0, gain: -9db)\n",
         "#sec 4bars {\n",
@@ -480,9 +492,16 @@ fn test_r47_f02_polysynth_bass_song_lane_timbre_sync_and_step_seq_companion_filt
     }
 
     let step_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "b_sq = Bass(cutoff: 400hz, res: 0.2, drv: 1.0, filter_env_amount: 0, pitch_drift: 0, gain: -9db)\n",
-        "#s 1bar {\n    b_sq [C2:1bar]\n    b_sq.drive [2.5 4.0 5.5 7.0]\n}\n",
+        r#"#s 1bar {
+    b_sq [C2:1bar]
+    b_sq.drive [2.5 4.0 5.5 7.0]
+}
+"#,
         "song { #s }\n",
     );
     let gs = compile_clean_str(step_src, false);
@@ -510,7 +529,10 @@ fn test_r47_f02_polysynth_bass_song_lane_timbre_sync_and_step_seq_companion_filt
 #[test]
 fn test_r47_f03_lpf_and_hpf_alias_section_ramps_interpolate_in_log_hz() {
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "nz = Noise(#pink, lpf: 300hz, res: 0.15, gain: -9db)\n",
         "hp_trk = Noise(#pink, gain: -9db).hpf(cutoff: 100hz)\n",
         "#sec 4bars {\n",
@@ -571,7 +593,14 @@ fn test_r47_f04_initial_macro_values_sync_companion_filter_and_param_at_beat() {
             format!("{tracks}{mac}")
         };
         let src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n{decl_part}#s 1bar {{\n    b [C2:1bar] ; n [C3:1bar] ; sm [C4:1bar] ; au \"loop.wav\"\n}}\nsong {{ #s }}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+{decl_part}#s 1bar {{
+    b [C2:1bar] ; n [C3:1bar] ; sm [C4:1bar] ; au "loop.wav"
+}}
+song {{ #s }}
+"#
         );
         let vp = guard.path.join(format!("mac_{name}.tona"));
         write_vs(&vp, &src);
@@ -651,7 +680,15 @@ fn test_r47_f05_drv_constructor_alias_accepted_across_all_registered_drive_modul
         let (mi, ma, _, _, _) = infer_parameter_bounds(fx_mod, "drv", None);
         let mid = f64::midpoint(mi, ma);
         let src = format!(
-            "bpm: 120\ns = Saw(gain: -9db)\nfx = {fx_mod}(drv: {mid:.2})\ns > fx > out\n#m 1bar {{\n    s [C3:1bar]\n}}\nsong {{ #m }}\n"
+            r#"bpm: 120
+s = Saw(gain: -9db)
+fx = {fx_mod}(drv: {mid:.2})
+s > fx > out
+#m 1bar {{
+    s [C3:1bar]
+}}
+song {{ #m }}
+"#
         );
         let g = compile_clean_str(&src, false);
         let mut rt = AudioRuntime::new(SR_48K);
@@ -674,7 +711,13 @@ fn test_r47_f05_drv_constructor_alias_accepted_across_all_registered_drive_modul
     }
 
     let invalid_reverb = compile(
-        "bpm: 120\ns = Saw()\nfx = Reverb(drv: 0.5)\ns > fx\n#m 1bar { s [C3:1bar] }\nsong { #m }\n",
+        r#"bpm: 120
+s = Saw()
+fx = Reverb(drv: 0.5)
+s > fx
+#m 1bar { s [C3:1bar] }
+song { #m }
+"#,
     );
     assert!(
         invalid_reverb
@@ -696,7 +739,17 @@ fn test_r47_f06_tona_fmt_preserves_arrow_pipes_when_stripping_terminal_out_and_m
         ("angle_master", "s > fx > master"),
     ] {
         let src = format!(
-            "bpm: 120\ns = Saw(gain: -9db)\nfx = Distortion(drv: 4.0, mix: 0.4)\n{raw_pipe}\n#m 1bar {{\n    s [C3:1bar]\n}}\nsong {{\n    #m\n}}\n"
+            r#"bpm: 120
+s = Saw(gain: -9db)
+fx = Distortion(drv: 4.0, mix: 0.4)
+{raw_pipe}
+#m 1bar {{
+    s [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
         );
         let formatted = tona_fmt(&src);
         assert!(
@@ -718,7 +771,13 @@ fn test_r47_f06_tona_fmt_preserves_arrow_pipes_when_stripping_terminal_out_and_m
 #[test]
 fn test_r47_f07_lane_workspace_explode_and_join_preserve_section_lengths_and_cross_node_pipes() {
     let studio_src = tona_fmt(concat!(
-        "bpm: 122\nroot: C3\nscale: #minor\nmastering: #raw\nautomix: off\n\n",
+        r#"bpm: 122
+root: C3
+scale: #minor
+mastering: #raw
+automix: off
+
+"#,
         "b = Bass(cutoff: 420hz, res: 0.3, drv: 2.5, gain: -6db)\n",
         "smp = Sample(\"hit.wav\", lpf: 1200hz, res: 0.25, drv: 3.0, gain: -6db)\n",
         "s_in = Saw(gain: -10db)\n",
@@ -727,8 +786,18 @@ fn test_r47_f07_lane_workspace_explode_and_join_preserve_section_lengths_and_cro
         "fx_sc = SoftClipper(drv: 4.0)\n",
         "fx_od = Overdrive(drv: 5.0, mix: 0.4)\n\n",
         "s_in > fx_d > fx_z > fx_sc > fx_od > out\n\n",
-        "#main 1bar {\n    b [C2:1beat(drv: 4.5, lpf: 1800hz) G2:3beats]\n    smp [C4:1bar]\n    s_in [C3:1bar]\n}\n\n",
-        "song {\n    #main\n    b.drv 1: 1.5 2: 5.5 #smooth\n}\n",
+        r#"#main 1bar {
+    b [C2:1beat(drv: 4.5, lpf: 1800hz) G2:3beats]
+    smp [C4:1bar]
+    s_in [C3:1bar]
+}
+
+"#,
+        r#"song {
+    #main
+    b.drv 1: 1.5 2: 5.5 #smooth
+}
+"#,
     ));
     assert_eq!(format_script(&studio_src), studio_src);
 

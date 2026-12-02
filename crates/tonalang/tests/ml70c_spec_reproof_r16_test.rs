@@ -254,21 +254,47 @@ const fn note_off(timing: u32, note: u8) -> TimedMidiEvent {
 
 fn assert_cutoff_step_lock_restore(label: &str, decl: &str) {
     let locked_mod_src = format!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n{decl}\n\
-         wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)\nwob * 0.5 -> syn.cutoff\n\
-         #s1 1bar {{\n    syn [C3(cutoff: 320hz) _ _ _  D3 _ _ _  E3 _ _ _  F3 _ _ _]\n}}\n\
-         song {{\n    #s1\n}}\n"
+        r#"bpm: 120
+mastering: #raw
+automix: off
+{decl}
+wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)
+wob * 0.5 -> syn.cutoff
+#s1 1bar {{
+    syn [C3(cutoff: 320hz) _ _ _  D3 _ _ _  E3 _ _ _  F3 _ _ _]
+}}
+song {{
+    #s1
+}}
+"#
     );
     let unlocked_mod_src = format!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n{decl}\n\
-         wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)\nwob * 0.5 -> syn.cutoff\n\
-         #s1 1bar {{\n    syn [C3 _ _ _  D3 _ _ _  E3 _ _ _  F3 _ _ _]\n}}\n\
-         song {{\n    #s1\n}}\n"
+        r#"bpm: 120
+mastering: #raw
+automix: off
+{decl}
+wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)
+wob * 0.5 -> syn.cutoff
+#s1 1bar {{
+    syn [C3 _ _ _  D3 _ _ _  E3 _ _ _  F3 _ _ _]
+}}
+song {{
+    #s1
+}}
+"#
     );
     let locked_unmod_src = format!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n{decl}\n\
-         #s1 1bar {{\n    syn [C3(cutoff: 320hz) _ _ _  D3 _ _ _  E3 _ _ _  F3 _ _ _]\n}}\n\
-         song {{\n    #s1\n}}\n"
+        r#"bpm: 120
+mastering: #raw
+automix: off
+{decl}
+#s1 1bar {{
+    syn [C3(cutoff: 320hz) _ _ _  D3 _ _ _  E3 _ _ _  F3 _ _ _]
+}}
+song {{
+    #s1
+}}
+"#
     );
 
     let (lm_l, lm_r, _) = compile_clean_and_render(&locked_mod_src, TWO_SECS);
@@ -332,45 +358,116 @@ fn r16_f01_relative_attenuverter_mod_map_preserves_cutoff_step_lock_restore_and_
 
     assert_cutoff_macro_sweep_with_cable(
         "Synth",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         syn = Saw(cutoff: 1000hz, env_mod: 0)\n\
-         wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)\nwob * 0.4 -> syn.cutoff\n\
-         macro sweep_f = 0.5 {\n    syn.cutoff: 200hz..4000hz\n}\n\
-         #s1 1bar {\n    sweep_f = 0.0\n    syn [C3:1bar]\n}\n\
-         #s2 1bar {\n    sweep_f -> 1.0 over 1bar\n    syn [C3:1bar]\n}\n\
-         song {\n    #s1\n    #s2\n}\n",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         syn = Saw(cutoff: 1000hz, env_mod: 0)\n\
-         macro sweep_f = 0.5 {\n    syn.cutoff: 200hz..4000hz\n}\n\
-         #s1 1bar {\n    sweep_f = 0.0\n    syn [C3:1bar]\n}\n\
-         #s2 1bar {\n    sweep_f -> 1.0 over 1bar\n    syn [C3:1bar]\n}\n\
-         song {\n    #s1\n    #s2\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Saw(cutoff: 1000hz, env_mod: 0)
+wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)
+wob * 0.4 -> syn.cutoff
+macro sweep_f = 0.5 {
+    syn.cutoff: 200hz..4000hz
+}
+#s1 1bar {
+    sweep_f = 0.0
+    syn [C3:1bar]
+}
+#s2 1bar {
+    sweep_f -> 1.0 over 1bar
+    syn [C3:1bar]
+}
+song {
+    #s1
+    #s2
+}
+"#,
+        r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Saw(cutoff: 1000hz, env_mod: 0)
+macro sweep_f = 0.5 {
+    syn.cutoff: 200hz..4000hz
+}
+#s1 1bar {
+    sweep_f = 0.0
+    syn [C3:1bar]
+}
+#s2 1bar {
+    sweep_f -> 1.0 over 1bar
+    syn [C3:1bar]
+}
+song {
+    #s1
+    #s2
+}
+"#,
     );
 
     assert_cutoff_macro_sweep_with_cable(
         "LadderFilter",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         syn = Saw(cutoff: 18khz, env_mod: 0)\n\
-         lad = LadderFilter(cutoff: 1000hz, res: 0.3)\nsyn -> lad -> out\n\
-         wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)\nwob * 0.4 -> lad.cutoff\n\
-         macro sweep_f = 0.5 {\n    lad.cutoff: 200hz..4000hz\n}\n\
-         #s1 1bar {\n    sweep_f = 0.0\n    syn [C3:1bar]\n}\n\
-         #s2 1bar {\n    sweep_f -> 1.0 over 1bar\n    syn [C3:1bar]\n}\n\
-         song {\n    #s1\n    #s2\n}\n",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         syn = Saw(cutoff: 18khz, env_mod: 0)\n\
-         lad = LadderFilter(cutoff: 1000hz, res: 0.3)\nsyn -> lad -> out\n\
-         macro sweep_f = 0.5 {\n    lad.cutoff: 200hz..4000hz\n}\n\
-         #s1 1bar {\n    sweep_f = 0.0\n    syn [C3:1bar]\n}\n\
-         #s2 1bar {\n    sweep_f -> 1.0 over 1bar\n    syn [C3:1bar]\n}\n\
-         song {\n    #s1\n    #s2\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Saw(cutoff: 18khz, env_mod: 0)
+lad = LadderFilter(cutoff: 1000hz, res: 0.3)
+syn -> lad -> out
+wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)
+wob * 0.4 -> lad.cutoff
+macro sweep_f = 0.5 {
+    lad.cutoff: 200hz..4000hz
+}
+#s1 1bar {
+    sweep_f = 0.0
+    syn [C3:1bar]
+}
+#s2 1bar {
+    sweep_f -> 1.0 over 1bar
+    syn [C3:1bar]
+}
+song {
+    #s1
+    #s2
+}
+"#,
+        r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Saw(cutoff: 18khz, env_mod: 0)
+lad = LadderFilter(cutoff: 1000hz, res: 0.3)
+syn -> lad -> out
+macro sweep_f = 0.5 {
+    lad.cutoff: 200hz..4000hz
+}
+#s1 1bar {
+    sweep_f = 0.0
+    syn [C3:1bar]
+}
+#s2 1bar {
+    sweep_f -> 1.0 over 1bar
+    syn [C3:1bar]
+}
+song {
+    #s1
+    #s2
+}
+"#,
     );
 
     let offset_graph = compile_clean_graph(
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         src = Sine(gain: 0.5)\namp = Amplifier(gain: 0.30)\nsrc -> amp -> out\n\
-         wob = Lfo(rate: 4hz, depth: 0.5)\nwob * 0.2 + 0.15 -> amp.gain\n\
-         #s1 1bar {\n    src [C4:1bar]\n}\nsong {\n    #s1\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+src = Sine(gain: 0.5)
+amp = Amplifier(gain: 0.30)
+src -> amp -> out
+wob = Lfo(rate: 4hz, depth: 0.5)
+wob * 0.2 + 0.15 -> amp.gain
+#s1 1bar {
+    src [C4:1bar]
+}
+song {
+    #s1
+}
+"#,
     );
     let mut rt_off = AudioRuntime::new(SR_48K);
     rt_off.load_graph(offset_graph, false);
@@ -398,11 +495,22 @@ fn r16_f01_relative_attenuverter_mod_map_preserves_cutoff_step_lock_restore_and_
 }
 
 fn check_non_port_modulation_isolation() -> (f32, bool, bool) {
-    let silent_fx_mod_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Synth(gain: 0.0)\nverb = Reverb(mix: 1.0)\nsyn -> verb -> out\n\
-        wob = Lfo(rate: 45hz, depth: 1.0, shape: #sine)\n\
-        wob * 0.5 -> verb.predelay\nwob * 0.5 -> syn.nonexistent_port\n\
-        #s1 1bar {\n    syn [C4:1bar]\n}\nsong {\n    #s1\n}\n";
+    let silent_fx_mod_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth(gain: 0.0)
+verb = Reverb(mix: 1.0)
+syn -> verb -> out
+wob = Lfo(rate: 45hz, depth: 1.0, shape: #sine)
+wob * 0.5 -> verb.predelay
+wob * 0.5 -> syn.nonexistent_port
+#s1 1bar {
+    syn [C4:1bar]
+}
+song {
+    #s1
+}
+"#;
     let fx_res = compile(silent_fx_mod_src);
     let Some(fx_g) = fx_res.graph else {
         return (ZERO_F32, false, false);
@@ -437,20 +545,43 @@ fn r16_f02_drum_machine_gain_port_modulates_kit_gain_and_unknown_mod_port_is_not
         "R16-F02 `DrumMachineNode::definition().inputs` must expose `gain`"
     );
 
-    let drum_mod_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(gain: -6db)\n\
-        wob = Lfo(rate: 7hz, depth: 0.8, shape: #sine)\nwob * 0.5 -> drums.gain\n\
-        #s1 1bar {\n    drums [x(gain: -18db) _ _ _  x _ _ _  x _ _ _  x _ _ _]\n}\n\
-        song {\n    #s1\n}\n";
-    let drum_unmod_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(gain: -6db)\n\
-        #s1 1bar {\n    drums [x(gain: -18db) _ _ _  x _ _ _  x _ _ _  x _ _ _]\n}\n\
-        song {\n    #s1\n}\n";
-    let drum_unlocked_mod_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(gain: -6db)\n\
-        wob = Lfo(rate: 7hz, depth: 0.8, shape: #sine)\nwob * 0.5 -> drums.gain\n\
-        #s1 1bar {\n    drums [x _ _ _  x _ _ _  x _ _ _  x _ _ _]\n}\n\
-        song {\n    #s1\n}\n";
+    let drum_mod_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: -6db)
+wob = Lfo(rate: 7hz, depth: 0.8, shape: #sine)
+wob * 0.5 -> drums.gain
+#s1 1bar {
+    drums [x(gain: -18db) _ _ _  x _ _ _  x _ _ _  x _ _ _]
+}
+song {
+    #s1
+}
+"#;
+    let drum_unmod_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: -6db)
+#s1 1bar {
+    drums [x(gain: -18db) _ _ _  x _ _ _  x _ _ _  x _ _ _]
+}
+song {
+    #s1
+}
+"#;
+    let drum_unlocked_mod_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: -6db)
+wob = Lfo(rate: 7hz, depth: 0.8, shape: #sine)
+wob * 0.5 -> drums.gain
+#s1 1bar {
+    drums [x _ _ _  x _ _ _  x _ _ _  x _ _ _]
+}
+song {
+    #s1
+}
+"#;
 
     let (dm_l, dm_r, dm_g) = compile_clean_and_render(drum_mod_src, TWO_SECS);
     let (du_l, du_r, _) = compile_clean_and_render(drum_unmod_src, TWO_SECS);
@@ -493,9 +624,19 @@ fn r16_f02_drum_machine_gain_port_modulates_kit_gain_and_unknown_mod_port_is_not
 #[test]
 fn r16_f03_update_parameter_live_syncs_step_lock_baseline_and_canonical_aliases() {
     let rhodes_graph = compile_clean_graph(
-        "bpm: 120\nmastering: #raw\nautomix: off\nr = PolySynth(waveform: #tine_piano, gain: -6db)\n\
-         wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)\nwob * 0.5 -> r.gain\n\
-         #s1 2bars {\n    r [C4:2bars]\n}\nsong {\n    #s1\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+r = PolySynth(waveform: #tine_piano, gain: -6db)
+wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)
+wob * 0.5 -> r.gain
+#s1 2bars {
+    r [C4:2bars]
+}
+song {
+    #s1
+}
+"#,
     );
     let mut rt_rhodes = AudioRuntime::new(SR_48K);
     rt_rhodes.load_graph(rhodes_graph, false);
@@ -509,9 +650,19 @@ fn r16_f03_update_parameter_live_syncs_step_lock_baseline_and_canonical_aliases(
     let rhodes_vol_mute_rms = rms_slice(&rl_mute).max(rms_slice(&rr_mute));
 
     let step_graph = compile_clean_graph(
-        "bpm: 120\nmastering: #raw\nautomix: off\nsyn = Synth(gain: -6db, release: 5ms)\n\
-         wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)\nwob * 0.5 -> syn.gain\n\
-         #s1 1bar {\n    syn [C4 _ C4(gain: -18db) D4]\n}\nsong {\n    #s1\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth(gain: -6db, release: 5ms)
+wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)
+wob * 0.5 -> syn.gain
+#s1 1bar {
+    syn [C4 _ C4(gain: -18db) D4]
+}
+song {
+    #s1
+}
+"#,
     );
     let mut rt_step = AudioRuntime::new(SR_48K);
     rt_step.load_graph(step_graph, false);
@@ -766,12 +917,26 @@ fn r16_f05_synth_apply_state_and_sync_inputs_reject_nan_and_inf_across_all_field
 fn r16_f06_parser_accepts_identifier_like_macro_names_such_as_filter_and_fx() {
     for macro_name in ["filter", "filt", "fx", "mod", "synth", "sample"] {
         let script = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n\
-             syn = Saw(cutoff: 1000hz, env_mod: 0)\n\
-             macro {macro_name} = 0.5 {{\n    syn.cutoff: 200hz..4000hz\n}}\n\
-             #s1 1bar {{\n    {macro_name} = 0.0\n    syn [C3:1bar]\n}}\n\
-             #s2 1bar {{\n    {macro_name} = 1.0\n    syn [C3:1bar]\n}}\n\
-             song {{\n    #s1\n    #s2\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Saw(cutoff: 1000hz, env_mod: 0)
+macro {macro_name} = 0.5 {{
+    syn.cutoff: 200hz..4000hz
+}}
+#s1 1bar {{
+    {macro_name} = 0.0
+    syn [C3:1bar]
+}}
+#s2 1bar {{
+    {macro_name} = 1.0
+    syn [C3:1bar]
+}}
+song {{
+    #s1
+    #s2
+}}
+"#
         );
         let (left, _, _) = compile_clean_and_render(&script, FOUR_SECS);
         let s1_hf = hf_diff_rms(window_slice(&left, MACRO_S1_START_S, MACRO_S1_END_S));

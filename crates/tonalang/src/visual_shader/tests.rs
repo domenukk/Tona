@@ -242,21 +242,41 @@ fn stem_aliases_match_videoout_stem_slots() {
 #[test]
 fn let_shadowing_and_typed_assignment() {
     compile_pixel_ok(
-        "fn f(p, t) { let x = 0.5\n let x = vec2(x, x)\n x = x * 2.0\n vec3(x, 1.0) }",
+        r#"fn f(p, t) { let x = 0.5
+ let x = vec2(x, x)
+ x = x * 2.0
+ vec3(x, 1.0) }"#,
         "f",
     );
-    let err = compile_pixel_err("fn f(p, t) { let c = 0.5\n c = vec3(1.0)\n c }", "f");
+    let err = compile_pixel_err(
+        r#"fn f(p, t) { let c = 0.5
+ c = vec3(1.0)
+ c }"#,
+        "f",
+    );
     assert!(err.contains("Cannot assign"), "{err}");
 }
 
 #[test]
 fn rejects_no_op_expressions_early_returns_and_recursion() {
-    assert!(compile_pixel_err("fn f(p, t) { sin(t)\n vec3(1.0) }", "f").contains("no effect"));
     assert!(
-        compile_pixel_err("fn f(p, t) { return vec3(0.0)\n vec3(1.0) }", "f")
-            .contains("final `return")
+        compile_pixel_err(
+            r#"fn f(p, t) { sin(t)
+ vec3(1.0) }"#,
+            "f"
+        )
+        .contains("no effect")
     );
-    let recursive = "fn r(x) { r(x) }\nfn f(p, t) { vec3(r(1.0)) }";
+    assert!(
+        compile_pixel_err(
+            r#"fn f(p, t) { return vec3(0.0)
+ vec3(1.0) }"#,
+            "f"
+        )
+        .contains("final `return")
+    );
+    let recursive = r#"fn r(x) { r(x) }
+fn f(p, t) { vec3(r(1.0)) }"#;
     assert!(compile_pixel_err(recursive, "f").contains("Recursive"));
 }
 

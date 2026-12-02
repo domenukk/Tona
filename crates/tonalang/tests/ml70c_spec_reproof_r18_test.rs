@@ -144,10 +144,17 @@ fn find_input_idx(node: &dyn GraphNode, port_name: &str) -> usize {
 
 #[test]
 fn r18_f01_drum_subpad_live_and_query_do_not_clobber_master_kit_gain() {
-    let snare_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(gain: 0db)\n\
-        #s1 1bar {\n    drums [snare snare snare snare]\n}\n\
-        song {\n    #s1 x4\n}\n";
+    let snare_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: 0db)
+#s1 1bar {
+    drums [snare snare snare snare]
+}
+song {
+    #s1 x4
+}
+"#;
     let mut rt_snare = AudioRuntime::new(SR_48K);
     rt_snare.load_graph(compile_clean_graph(snare_src), false);
     rt_snare.play();
@@ -165,10 +172,18 @@ fn r18_f01_drum_subpad_live_and_query_do_not_clobber_master_kit_gain() {
         "Expected snare D2 muted (< {MAX_MUTED_RMS}), got {snare_muted_rms}"
     );
 
-    let kick_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(gain: 0db)\n\
-        #s1 1bar {\n    drums [x x x x]\n}\n\
-        song {\n    #s1 x4\n    drums.snare.gain 1: 0.25\n}\n";
+    let kick_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: 0db)
+#s1 1bar {
+    drums [x x x x]
+}
+song {
+    #s1 x4
+    drums.snare.gain 1: 0.25
+}
+"#;
     let g_kick = compile_clean_graph(kick_src);
     let queried_snare = g_kick
         .param_at_beat("drums.snare", "gain", QUERY_BEAT_1)
@@ -206,10 +221,17 @@ fn r18_f01_drum_subpad_live_and_query_do_not_clobber_master_kit_gain() {
         "Expected kick C2 loud (> {MIN_KICK_RMS}) when snare is muted, got {kick_rms}"
     );
 
-    let fx_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(gain: 0db).reverb(mix: 0.2)\n\
-        #s1 1bar {\n    drums [kick _ snare _]\n}\n\
-        song {\n    #s1\n}\n";
+    let fx_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: 0db).reverb(mix: 0.2)
+#s1 1bar {
+    drums [kick _ snare _]
+}
+song {
+    #s1
+}
+"#;
     let mut rt_fx = AudioRuntime::new(SR_48K);
     rt_fx.load_graph(compile_clean_graph(fx_src), false);
     rt_fx.play();
@@ -223,22 +245,44 @@ fn r18_f01_drum_subpad_live_and_query_do_not_clobber_master_kit_gain() {
 
 #[test]
 fn r18_f02_three_segment_unknown_stage_selectors_emit_errors_without_bad_wires() {
-    let gt_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        lead = Saw().lpf(cutoff: 2000hz)\n\
-        wob = Lfo(rate: 4hz)\n\
-        wob > lead.nonexistent_stage.cutoff\n\
-        #s1 1bar {\n    lead [C3:1bar]\n}\n\
-        song {\n    #s1\n}\n";
-    let arrow_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        lead = Saw().lpf(cutoff: 2000hz)\n\
-        wob = Lfo(rate: 4hz)\n\
-        wob -> lead.nonexistent_stage.cutoff\n\
-        #s1 1bar {\n    lead [C3:1bar]\n}\n\
-        song {\n    #s1\n}\n";
-    let ramp_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        lead = Saw().lpf(cutoff: 2000hz)\n\
-        #s1 1bar {\n    lead.nonexistent_stage.cutoff -> 400hz over 1bar\n    lead [C3:1bar]\n}\n\
-        song {\n    #s1\n}\n";
+    let gt_src = r#"bpm: 120
+mastering: #raw
+automix: off
+lead = Saw().lpf(cutoff: 2000hz)
+wob = Lfo(rate: 4hz)
+wob > lead.nonexistent_stage.cutoff
+#s1 1bar {
+    lead [C3:1bar]
+}
+song {
+    #s1
+}
+"#;
+    let arrow_src = r#"bpm: 120
+mastering: #raw
+automix: off
+lead = Saw().lpf(cutoff: 2000hz)
+wob = Lfo(rate: 4hz)
+wob -> lead.nonexistent_stage.cutoff
+#s1 1bar {
+    lead [C3:1bar]
+}
+song {
+    #s1
+}
+"#;
+    let ramp_src = r#"bpm: 120
+mastering: #raw
+automix: off
+lead = Saw().lpf(cutoff: 2000hz)
+#s1 1bar {
+    lead.nonexistent_stage.cutoff -> 400hz over 1bar
+    lead [C3:1bar]
+}
+song {
+    #s1
+}
+"#;
 
     for (label, src) in [("gt", gt_src), ("arrow", arrow_src), ("ramp", ramp_src)] {
         let res = compile(src);
@@ -258,18 +302,23 @@ fn r18_f02_three_segment_unknown_stage_selectors_emit_errors_without_bad_wires()
         }
     }
 
-    let valid_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        lead = Saw().lpf(cutoff: 2000hz)\n\
-        drums = Drum()\n\
-        wob = Lfo(rate: 4hz)\n\
-        wob -> lead.lpf.cutoff\n\
-        wob -> drums.kick.decay\n\
-        #s1 1bar {\n\
-            lead.lpf.cutoff -> 400hz over 1bar\n\
-            lead [C3:1bar]\n\
-            drums [x _ x _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let valid_src = r#"bpm: 120
+mastering: #raw
+automix: off
+lead = Saw().lpf(cutoff: 2000hz)
+drums = Drum()
+wob = Lfo(rate: 4hz)
+wob -> lead.lpf.cutoff
+wob -> drums.kick.decay
+#s1 1bar {
+lead.lpf.cutoff -> 400hz over 1bar
+lead [C3:1bar]
+drums [x _ x _]
+}
+song {
+    #s1
+}
+"#;
     let res_valid = compile(valid_src);
     assert!(
         res_valid
@@ -283,10 +332,17 @@ fn r18_f02_three_segment_unknown_stage_selectors_emit_errors_without_bad_wires()
 
 #[test]
 fn r18_f03_fm_sequential_live_and_macro_algo_index_companion_levels() {
-    let live_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        fm2 = Fm(sustain: 1.0)\n\
-        #s1 1bar {\n    fm2 [C4:1bar]\n}\n\
-        song {\n    #s1 x2\n}\n";
+    let live_src = r#"bpm: 120
+mastering: #raw
+automix: off
+fm2 = Fm(sustain: 1.0)
+#s1 1bar {
+    fm2 [C4:1bar]
+}
+song {
+    #s1 x2
+}
+"#;
     let mut rt_live = AudioRuntime::new(SR_48K);
     rt_live.load_graph(compile_clean_graph(live_src), false);
     rt_live.play();
@@ -312,12 +368,23 @@ fn r18_f03_fm_sequential_live_and_macro_algo_index_companion_levels() {
         "Live algo=6 drawbars expected (1.0, 0.75, 0.50), got ({live_a6_op2}, {live_a6_op3}, {live_a6_op4})"
     );
 
-    let macro_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        fm = Fm(sustain: 1.0)\n\
-        macro m_algo = 0.0 {\n    fm.algo: 0.0..6.0\n}\n\
-        macro m_idx = 0.0 {\n    fm.index: 0.0..4.0\n}\n\
-        #s1 1bar {\n    fm [C4:1bar]\n}\n\
-        song {\n    #s1 x2\n}\n";
+    let macro_src = r#"bpm: 120
+mastering: #raw
+automix: off
+fm = Fm(sustain: 1.0)
+macro m_algo = 0.0 {
+    fm.algo: 0.0..6.0
+}
+macro m_idx = 0.0 {
+    fm.index: 0.0..4.0
+}
+#s1 1bar {
+    fm [C4:1bar]
+}
+song {
+    #s1 x2
+}
+"#;
     let mut rt_mac = AudioRuntime::new(SR_48K);
     rt_mac.load_graph(compile_clean_graph(macro_src), false);
     rt_mac.play();
@@ -346,13 +413,16 @@ fn r18_f03_fm_sequential_live_and_macro_algo_index_companion_levels() {
 
 #[test]
 fn r18_f04_module_def_valid_pipes_clean_and_unknown_ports_flagged() {
-    let valid_mod_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        module rig {\n\
-            syn = Saw()\n\
-            rev = Reverb(mix: 0.3)\n\
-            syn > rev > out\n\
-            syn [C3 E3 G3 C4]\n\
-        }\n";
+    let valid_mod_src = r#"bpm: 120
+mastering: #raw
+automix: off
+module rig {
+syn = Saw()
+rev = Reverb(mix: 0.3)
+syn > rev > out
+syn [C3 E3 G3 C4]
+}
+"#;
     let res_valid = compile(valid_mod_src);
     let valid_errs: Vec<&str> = res_valid
         .diagnostics
@@ -365,13 +435,16 @@ fn r18_f04_module_def_valid_pipes_clean_and_unknown_ports_flagged() {
         "Expected 0 SEVERITY_ERROR diagnostics on valid `module rig`, got: {valid_errs:?}"
     );
 
-    let inv_mod_pipe_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        module rig {\n\
-            syn = Saw()\n\
-            wob = Lfo(rate: 4hz)\n\
-            wob > syn.nonexistent_port\n\
-            syn [C3 E3 G3 C4]\n\
-        }\n";
+    let inv_mod_pipe_src = r#"bpm: 120
+mastering: #raw
+automix: off
+module rig {
+syn = Saw()
+wob = Lfo(rate: 4hz)
+wob > syn.nonexistent_port
+syn [C3 E3 G3 C4]
+}
+"#;
     let res_inv_mod = compile(inv_mod_pipe_src);
     let inv_mod_errs: Vec<&str> = res_inv_mod
         .diagnostics
@@ -390,14 +463,17 @@ fn r18_f04_module_def_valid_pipes_clean_and_unknown_ports_flagged() {
         "Module-local `syn`/`wob` must not be misclassified as unknown tracks: {inv_mod_errs:?}"
     );
 
-    let inv_aud_pipe_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        module rig {\n\
-            syn = Saw()\n\
-            rev = Reverb(mix: 0.3)\n\
-            syn > rev.nonexistent_port\n\
-            rev > out\n\
-            syn [C3 E3 G3 C4]\n\
-        }\n";
+    let inv_aud_pipe_src = r#"bpm: 120
+mastering: #raw
+automix: off
+module rig {
+syn = Saw()
+rev = Reverb(mix: 0.3)
+syn > rev.nonexistent_port
+rev > out
+syn [C3 E3 G3 C4]
+}
+"#;
     let res_inv_aud = compile(inv_aud_pipe_src);
     let inv_aud_errs: Vec<&str> = res_inv_aud
         .diagnostics

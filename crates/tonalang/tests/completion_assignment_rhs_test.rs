@@ -44,7 +44,10 @@ fn assert_offers_all_constructors(items: &[CompletionItem]) {
 
 #[test]
 fn assignment_rhs_offers_module_constructors_first() {
-    let items = completions_at_end("bpm: 120\ntest = ");
+    let items = completions_at_end(
+        r#"bpm: 120
+test = "#,
+    );
     assert_offers_all_constructors(&items);
     let first = items
         .first()
@@ -97,7 +100,10 @@ fn assignment_rhs_with_let_keyword_offers_modules() {
 
 #[test]
 fn assignment_rhs_offers_other_in_scope_bindings_after_modules() {
-    let items = completions_at_end("lead = PolySynth()\ntest = ");
+    let items = completions_at_end(
+        r#"lead = PolySynth()
+test = "#,
+    );
     let offered = labels(&items);
     assert!(
         offered.contains(&"lead"),
@@ -123,7 +129,8 @@ fn equality_comparison_is_not_an_assignment_rhs() {
 
 #[test]
 fn non_ascii_before_cursor_does_not_panic_and_offers_modules() {
-    let source = "// —\ntest = ";
+    let source = r#"// —
+test = "#;
     let items = completions_at_end(source);
     assert_offers_all_constructors(&items);
     // A column landing inside the multi-byte em dash must be floored, not panic.
@@ -134,7 +141,8 @@ fn non_ascii_before_cursor_does_not_panic_and_offers_modules() {
 
 #[test]
 fn touch_completions_accept_utf8_byte_offsets() {
-    let source = "// — ünïcödé\ntest = ";
+    let source = r#"// — ünïcödé
+test = "#;
     let items = get_touch_completions(source, source.len());
     assert_offers_all_constructors(&items);
     let first = items.first().expect("touch completions must not be empty");
@@ -143,7 +151,8 @@ fn touch_completions_accept_utf8_byte_offsets() {
 
 #[test]
 fn touch_completions_floor_offsets_inside_multibyte_chars() {
-    let source = "// —\ntest = ";
+    let source = r#"// —
+test = "#;
     let inside_em_dash = "// ".len() + 1;
     let items = get_touch_completions(source, inside_em_dash);
     assert!(items.iter().all(|item| !item.label.is_empty()));
@@ -161,7 +170,8 @@ fn multibyte_separators_at_end_of_prefix_do_not_panic_in_any_extractor() {
         "—Drum[",
         "—(",
         "—PolySynth(",
-        "let café_pad = PolySynth()\npol",
+        r#"let café_pad = PolySynth()
+pol"#,
     ] {
         let items = completions_at_end(snippet);
         assert!(

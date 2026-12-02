@@ -279,7 +279,7 @@ drum_bus = Bus(
 // ============================================================================
 // 3. WARM GOTHIC CHOIR/BRASS PADS & SINGING JESTER LEAD (Zero Brittle Harpsichord!)
 // ============================================================================
-reese_drone = PolySynth(
+detuned_drone = PolySynth(
     voices: 4,
     waveform: #saw,
     waveform_secondary: #triangle,
@@ -879,7 +879,7 @@ frog_flt_8th -> frog_vow_8th
 // Deeper pocket ducking on sub, squelch bass & chord pads; gentle ducking on lead!
 kick.duck(
     sub_bass,
-    reese_drone,
+    detuned_drone,
     amount: 0.52,
     release: 78ms,
 )
@@ -898,7 +898,7 @@ mix {
     crash           -6db    pan: -0.34
     drum_bus        -2.6db
     sub_bass        -4db
-    reese_drone     -5db
+    detuned_drone   -5db
     squelch_bus     -2.4db
     intro_synth     -4.2db  pan: -0.42
     warm_brass_pad  -4.6db  pan: 0.42
@@ -911,16 +911,16 @@ mix {
 // ============================================================================
 // 6. ARRANGEMENT (32 Bars @ 150 BPM = Theatrical Jester Riddim Banger)
 // ============================================================================
-// Bars 1-4: Warm Gothic Choir/Brass + Reese Sub Bed + Singing Horn-Saw Jester Fanfare
+// Bars 1-4: Warm Gothic Choir/Brass + Detuned Sub Bed + Singing Horn-Saw Jester Fanfare
 #jester_fanfare 4bars {
     jester_lead.gain = 0.48
     jester_bell.gain = 0.96
     pad_bus.gain = 1.45
     drum_bus.gain = 1.22
-    reese_drone.gain = 0.92
+    detuned_drone.gain = 0.92
     intro_synth.cutoff 2.8khz -> 5khz over 4bars
     warm_brass_pad.cutoff 2.5khz -> 4.6khz over 4bars
-    reese_drone.cutoff 260hz -> 520hz over 4bars
+    detuned_drone.cutoff 260hz -> 520hz over 4bars
 
     kick           [ o@0.48 _ _ _  _ _ _ _  _      _ _ _  _ _ _ _
                    | _      _ _ _  _ _ _ _  _      _ _ _  _ _ _ _
@@ -929,7 +929,7 @@ mix {
     hat_c          [_ _ o@0.42 _  _ _ x@0.56 _  _ _ o@0.44 _  _ _ x@0.6 _]
     hat_c.humanize(timing: 6ms, velocity: 0.08)
 
-    reese_drone (intro_sub_4bar.vel(0.72 -> 0.86))
+    detuned_drone (intro_sub_4bar.vel(0.72 -> 0.86))
     sub_bass (intro_sub_4bar.vel(0.6 -> 0.74))
     intro_synth (intro_chords_4bar.strum(14ms).vel(0.72 -> 0.88))
     warm_brass_pad (intro_chords_4bar.strum(12ms).vel(0.68 -> 0.84))
@@ -944,12 +944,12 @@ mix {
     jester_lead.gain = 0.5
     jester_bell.gain = 0.95
     pad_bus.gain = 1.45
-    reese_drone.gain = 0.86
+    detuned_drone.gain = 0.86
     drum_bus.gain = 1.28
     snare_roll.gain = 1.35
     squelch_bus.gain = 0.52
     intro_synth.cutoff 2.8khz -> 5khz over 3.5bars
-    reese_drone.cutoff 360hz -> 920hz over 3.5bars
+    detuned_drone.cutoff 360hz -> 920hz over 3.5bars
     jester_lead.cutoff 3khz -> 5.4khz over 3.5bars
 
     // Bar 5 drives immediately on 4-on-the-floor kick + quarter -> 8th -> 16th snare roll -> 2-beat silence:
@@ -968,7 +968,7 @@ mix {
                    | <A2 E3 C#4>@0.86:2beats _:2beats ]
     intro_synth (build_chords.strum(16ms))
     warm_brass_pad (build_chords.strum(14ms))
-    reese_drone    [ D1@0.72:1bar
+    detuned_drone  [ D1@0.72:1bar
                    | Eb1@0.74:1bar
                    | G1@0.78:1bar
                    | A1@0.82:2beats _:2beats ]
@@ -998,7 +998,7 @@ mix {
     jester_lead.gain = 1.04
     jester_bell.gain = 0.58
     pad_bus.gain = 0.78
-    reese_drone.gain = 0
+    detuned_drone.gain = 0
     jester_lead.cutoff = 5.4khz
     intro_synth.cutoff = 4.6khz
 
@@ -1042,27 +1042,27 @@ mix {
     jester_lead.gain = 0.72
     jester_bell.gain = 0.72
     pad_bus.gain = 0.72
-    reese_drone.gain = 0.68
+    detuned_drone.gain = 0.68
 
-    kick         [ x@0.66 _ _      _  _      _ _      _  _ _ _      _  _ _ o@0.4 _
-                 | _      _ x@0.68 _  _      _ o@0.42 _  _ _ _      _  _ _ _     _
-                 | x@0.7  _ _      _  _      _ _      _  _ _ o@0.44 _  _ _ _     _
-                 | X@0.82 _ x@0.72 _  X@0.86 _ x@0.76 _  _ _ _      _  _ _ _     _ ]@0.62
-    snare        [ _ _ _ _  _ _ _ _  x@0.62 _ _ _       _ _ _ _
-                 | _ _ _ _  _ _ _ _  x@0.64 _ _ o@0.34  _ _ _ _
-                 | _ _ _ _  _ _ _ _  x@0.66 _ _ _       _ _ _ _
-                 | _ _ _ _  _ _ _ _  _      _ _ _       _ _ _ _ ]@0.58
-    snare_roll   [ _:3bars
-                 | x@0.6 X@0.68 x@0.66 X@0.72  X@0.76 X@0.8 X@0.84 X@0.88  _ _ _ _  _ _ _ _ ]@0.72
-    hat_c        [ _ _ o@0.4  _  _ _ x@0.52 _  _ _ o@0.42 _  _ _ x@0.54 _
-                 | _ _ o@0.4  _  _ _ x@0.52 _  _ _ o@0.42 _  _ _ x@0.54 _
-                 | _ _ o@0.42 _  _ _ x@0.54 _  _ _ o@0.44 _  _ _ x@0.56 _
-                 | _ _ _      _  _ _ _      _  _ _ _      _  _ _ _      _ ]@0.52
+    kick          [ x@0.66 _ _      _  _      _ _      _  _ _ _      _  _ _ o@0.4 _
+                  | _      _ x@0.68 _  _      _ o@0.42 _  _ _ _      _  _ _ _     _
+                  | x@0.7  _ _      _  _      _ _      _  _ _ o@0.44 _  _ _ _     _
+                  | X@0.82 _ x@0.72 _  X@0.86 _ x@0.76 _  _ _ _      _  _ _ _     _ ]@0.62
+    snare         [ _ _ _ _  _ _ _ _  x@0.62 _ _ _       _ _ _ _
+                  | _ _ _ _  _ _ _ _  x@0.64 _ _ o@0.34  _ _ _ _
+                  | _ _ _ _  _ _ _ _  x@0.66 _ _ _       _ _ _ _
+                  | _ _ _ _  _ _ _ _  _      _ _ _       _ _ _ _ ]@0.58
+    snare_roll    [ _:3bars
+                  | x@0.6 X@0.68 x@0.66 X@0.72  X@0.76 X@0.8 X@0.84 X@0.88  _ _ _ _  _ _ _ _ ]@0.72
+    hat_c         [ _ _ o@0.4  _  _ _ x@0.52 _  _ _ o@0.42 _  _ _ x@0.54 _
+                  | _ _ o@0.4  _  _ _ x@0.52 _  _ _ o@0.42 _  _ _ x@0.54 _
+                  | _ _ o@0.42 _  _ _ x@0.54 _  _ _ o@0.44 _  _ _ x@0.56 _
+                  | _ _ _      _  _ _ _      _  _ _ _      _  _ _ _      _ ]@0.52
 
-    reese_drone  [ D1@0.64:1bar
-                 | Eb1@0.66:1bar
-                 | G1@0.68:1bar
-                 | A1@0.72:2beats _:2beats ]
+    detuned_drone [ D1@0.64:1bar
+                  | Eb1@0.66:1bar
+                  | G1@0.68:1bar
+                  | A1@0.72:2beats _:2beats ]
     intro_synth ([ <D3 A3 F4>@0.64:1bar
                  | <Eb3 Bb3 G4>@0.66:1bar
                  | <G3 D4 Bb4>@0.68:1bar
@@ -1084,8 +1084,8 @@ mix {
               | _ _ _ _  _ _ _ _  _ _ _ _  Bb2@0.86->A2@0.9 ~ D2@0.92 _ ]
     frog_fm_8th (sw_trip.gate(0.84).vel(0.68))
     frog_saw_8th (sw_trip.gate(0.84).vel(0.68))
-    vox_rasp     [ _:3bars
-                 | _ _ _ _  _ _ _ _  Bb3@0.82->A3@0.88 ~ _ _  _ _ _ _ ]
+    vox_rasp      [ _:3bars
+                  | _ _ _ _  _ _ _ _  Bb3@0.82->A3@0.88 ~ _ _  _ _ _ _ ]
 }
 
 // Bars 21-28: DROP PHRASE 2 CLIMAX — Faster 1/8 Riddim + 4x4 Stomp + Full Theatrical Fanfare!
@@ -1095,7 +1095,7 @@ mix {
     jester_lead.gain = 1.04
     jester_bell.gain = 0.68
     pad_bus.gain = 0.88
-    reese_drone.gain = 0
+    detuned_drone.gain = 0
 
     crash          [ X@0.94 _:15
                    | _:3bars
@@ -1147,14 +1147,14 @@ mix {
     intro_synth.cutoff 2.6khz -> 540hz over 3bars #exp
     warm_brass_pad.cutoff 2.4khz -> 500hz over 3bars #exp
     pad_bus.gain 0.82 -> 0 over 3.2bars
-    reese_drone.gain 0.68 -> 0 over 3bars
+    detuned_drone.gain 0.68 -> 0 over 3bars
     jester_lead.gain 0.16 -> 0 over 2.8bars
     jester_bell.gain 0.5 -> 0 over 2.8bars
 
     at(0bars, dur: 2bars) {
         hat_c          [ _ _ o@0.38 _  _ _ o@0.28 _  _ _ _ _  _ _ _ _
                        | _ _ o@0.22 _  _ _ _      _  _ _ _ _  _ _ _ _ ]
-        reese_drone    [ Eb1@0.58:1bar
+        detuned_drone  [ Eb1@0.58:1bar
                        | D1@0.5:1bar   ]
         intro_synth ([ <Eb3 Bb3 G4>@0.62:1bar
                      | <D3 A3 F4>@0.56:1bar   ].strum(18ms))

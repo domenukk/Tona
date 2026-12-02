@@ -249,7 +249,13 @@ fn test_encode_flac_panic_safety_and_valid_bit_depth_headers() {
         Err(TonbandWasmError::InvalidRenderConfig(_))
     ));
     assert!(matches!(
-        try_render_tona_script_offline_wav16("bpm: 120\nbad = (\n", 0.5, 48_000.0),
+        try_render_tona_script_offline_wav16(
+            r#"bpm: 120
+bad = (
+"#,
+            0.5,
+            48_000.0
+        ),
         Err(TonbandWasmError::ScriptCompile(_))
     ));
     assert!(matches!(

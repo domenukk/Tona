@@ -21,7 +21,15 @@ use super::{BEAT_TOL, SR_48K, compile_ok, compile_ok_in_dir, make_sine_pcm, writ
 fn gate_r_wave_r1_bugs_11_to_17_meter_security_modules_curves_tuning_scale_slice() {
     // Bug 11: `meter: 7/8` & `6/8` with later `song { meter ... }` preserve bar-1 sig and emit no 10.5/14.5 wrap hits.
     let g_78 = compile_ok(
-        "bpm: 120\nmeter: 7/8\nkick = Drum(#kick)\n#a 1bar { kick [X:1bar] }\nsong {\n    #a x4\n    meter 3: 4/4\n}\n",
+        r#"bpm: 120
+meter: 7/8
+kick = Drum(#kick)
+#a 1bar { kick [X:1bar] }
+song {
+    #a x4
+    meter 3: 4/4
+}
+"#,
     );
     assert_eq!(g_78.meter(), (7, 8));
     let hits_78: Vec<f64> = g_78
@@ -42,7 +50,15 @@ fn gate_r_wave_r1_bugs_11_to_17_meter_security_modules_curves_tuning_scale_slice
         );
     }
     let g_68 = compile_ok(
-        "bpm: 120\nmeter: 6/8\nkick = Drum(#kick)\n#a 1bar { kick [X:1bar] }\nsong {\n    #a x4\n    meter 3: 4/4\n}\n",
+        r#"bpm: 120
+meter: 6/8
+kick = Drum(#kick)
+#a 1bar { kick [X:1bar] }
+song {
+    #a x4
+    meter 3: 4/4
+}
+"#,
     );
     assert_eq!(g_68.meter(), (6, 8));
 
@@ -51,9 +67,18 @@ fn gate_r_wave_r1_bugs_11_to_17_meter_security_modules_curves_tuning_scale_slice
     let proj = tmp.path().join("proj");
     std::fs::create_dir_all(&proj).expect("mkdir proj");
     let secret = tmp.path().join("outside_secret.tona");
-    std::fs::write(&secret, "automix: off\nmastering: #raw\n").expect("write secret");
+    std::fs::write(
+        &secret,
+        r#"automix: off
+mastering: #raw
+"#,
+    )
+    .expect("write secret");
     let trav = compile_with_base_dir(
-        "use \"../outside_secret.tona\"\nlead = Saw()\n#a 1bar { lead [C4:1bar] }\n",
+        r#"use "../outside_secret.tona"
+lead = Saw()
+#a 1bar { lead [C4:1bar] }
+"#,
         &proj,
     );
     assert!(
@@ -73,7 +98,12 @@ fn gate_r_wave_r1_bugs_11_to_17_meter_security_modules_curves_tuning_scale_slice
     {
         let sym = proj.join("innocent.tona");
         std::os::unix::fs::symlink(&secret, &sym).expect("symlink");
-        let sym_res = compile_with_base_dir("use \"innocent.tona\"\nlead = Saw()\n", &proj);
+        let sym_res = compile_with_base_dir(
+            r#"use "innocent.tona"
+lead = Saw()
+"#,
+            &proj,
+        );
         assert!(
             sym_res
                 .diagnostics
@@ -86,11 +116,19 @@ fn gate_r_wave_r1_bugs_11_to_17_meter_security_modules_curves_tuning_scale_slice
     // Bug 13: selective `use { play_riff } from "lib.tona"` preserves nodes referenced inside `play_riff`'s body.
     std::fs::write(
         proj.join("lib.tona"),
-        "my_lead = Saw(cutoff: 1khz)\nunused_bass = Saw()\nfn play_riff() {\n    my_lead [C4 E4 G4 B4]\n}\n",
+        r#"my_lead = Saw(cutoff: 1khz)
+unused_bass = Saw()
+fn play_riff() {
+    my_lead [C4 E4 G4 B4]
+}
+"#,
     )
     .expect("write lib");
     let sel_res = compile_with_base_dir(
-        "bpm: 120\nuse { play_riff } from \"lib.tona\"\n#a 1bar { play_riff() }\n",
+        r#"bpm: 120
+use { play_riff } from "lib.tona"
+#a 1bar { play_riff() }
+"#,
         &proj,
     );
     let sel_g = sel_res.graph.expect("selective graph");
@@ -105,7 +143,14 @@ fn gate_r_wave_r1_bugs_11_to_17_meter_security_modules_curves_tuning_scale_slice
 
     // Bug 14: `#equal_power` maps to `equal_power` and uses `sin(t * pi / 2)` curve.
     let g_ep = compile_ok(
-        "bpm: 120\nlead = Saw()\n#a 2bars { lead [C4:1bar] }\nsong {\n    #a\n    lead.gain 1: -6db  2: 0db #equal_power\n}\n",
+        r#"bpm: 120
+lead = Saw()
+#a 2bars { lead [C4:1bar] }
+song {
+    #a
+    lead.gain 1: -6db  2: 0db #equal_power
+}
+"#,
     );
     let ep_curves: Vec<&str> = g_ep
         .events
@@ -124,7 +169,14 @@ fn gate_r_wave_r1_bugs_11_to_17_meter_security_modules_curves_tuning_scale_slice
     );
 
     // Bug 15: `Tuning(scl_data: ...)` is not overwritten by global `tuning: 432hz` (cold load & hot reload).
-    let scl_src = "bpm: 120\ntuning: 432hz\nmastering: #raw\nautomix: off\ntun = Tuning(scl_data: \"! custom-unique-scl\\n1-step\\n1\\n1200.0\\n\")\nlead = Sine(gain: 0.5)\n#a 1bar { lead [C4:1bar] }\n";
+    let scl_src = r#"bpm: 120
+tuning: 432hz
+mastering: #raw
+automix: off
+tun = Tuning(scl_data: "! custom-unique-scl\n1-step\n1\n1200.0\n")
+lead = Sine(gain: 0.5)
+#a 1bar { lead [C4:1bar] }
+"#;
     let g_tun = compile_ok(scl_src);
     let mut rt_tun = AudioRuntime::new(SR_48K);
     rt_tun.load_graph(g_tun.clone(), false);
@@ -149,7 +201,12 @@ fn gate_r_wave_r1_bugs_11_to_17_meter_security_modules_curves_tuning_scale_slice
 
     // Bug 16: custom `scale: [0, 200, 350, 700]` works on mixed note+degree `[C4 2 3 4]` and `.quantize()`.
     let g_mix = compile_ok(
-        "bpm: 120\nroot: C4\nscale: [0, 200, 350, 700]\nlead = Saw()\n#a 1bar { lead [C4 2 3 4] }\n",
+        r#"bpm: 120
+root: C4
+scale: [0, 200, 350, 700]
+lead = Saw()
+#a 1bar { lead [C4 2 3 4] }
+"#,
     );
     let mix_midis: Vec<f64> = g_mix
         .events
@@ -165,7 +222,12 @@ fn gate_r_wave_r1_bugs_11_to_17_meter_security_modules_curves_tuning_scale_slice
         );
     }
     let g_q = compile_ok(
-        "bpm: 120\nroot: C4\nscale: [0, 200, 350, 700]\nlead = Saw()\n#a 1bar { lead ([C4 D4 Eb4 E4].quantize()) }\n",
+        r#"bpm: 120
+root: C4
+scale: [0, 200, 350, 700]
+lead = Saw()
+#a 1bar { lead ([C4 D4 Eb4 E4].quantize()) }
+"#,
     );
     let q_midis: Vec<f64> = g_q
         .events
@@ -185,7 +247,12 @@ fn gate_r_wave_r1_bugs_11_to_17_meter_security_modules_curves_tuning_scale_slice
         &make_sine_pcm(440.0, SR_48K, 48_000),
     );
     let g_sl = compile_ok_in_dir(
-        "bpm: 120\npts = [150ms, 500ms]\nassert_eq(pts[0], 0.15)\ns = Sample(\"timed.wav\").slice(pts)\n#a 1bar { s [0 1] }\n",
+        r#"bpm: 120
+pts = [150ms, 500ms]
+assert_eq(pts[0], 0.15)
+s = Sample("timed.wav").slice(pts)
+#a 1bar { s [0 1] }
+"#,
         &proj,
     );
     let s_params = &g_sl.nodes["s"].params;
@@ -208,7 +275,17 @@ fn gate_r_wave_r1_bugs_11_to_17_meter_security_modules_curves_tuning_scale_slice
 #[test]
 fn gate_r_wave_r1_bugs_18_to_19_formatter_and_surgical_lens() {
     // Bug 18: Allman-brace `fn`, top-level `let ok = level > master`, and `'...'` single-quoted strings.
-    let fmt_src = "fn check(level, master)\n{\n    let ok = f(level) > master\n    return ok\n}\nlet ok = level > master\na = '1500ms'\nb = 'Synth(gain: 0db, pan: 0)'\nc = 'a -> b curve: #smooth'\nd = '\"\"\"'\n";
+    let fmt_src = r#"fn check(level, master)
+{
+    let ok = f(level) > master
+    return ok
+}
+let ok = level > master
+a = '1500ms'
+b = 'Synth(gain: 0db, pan: 0)'
+c = 'a -> b curve: #smooth'
+d = '"""'
+"#;
     let formatted = format_script(fmt_src);
     for expected in [
         "f(level) > master",
@@ -225,7 +302,12 @@ fn gate_r_wave_r1_bugs_18_to_19_formatter_and_surgical_lens() {
     }
 
     // Bug 19a: Piano Roll preserves `D4^2` and `<C4 E4 G4>^1` as atomic steps when editing a neighbor.
-    let bend_src = "bpm: 120\nlead = Saw()\n#a 1bar {\n    lead [D4^2 <C4 E4 G4>^1 E4 _]\n}\n";
+    let bend_src = r#"bpm: 120
+lead = Saw()
+#a 1bar {
+    lead [D4^2 <C4 E4 G4>^1 E4 _]
+}
+"#;
     let bend_ed = update_piano_roll_step(bend_src, 0, 2, vec!["F4".to_string()], 0.8, 1.0, 1.0)
         .expect("edit bend neighbor");
     assert!(
@@ -237,7 +319,12 @@ fn gate_r_wave_r1_bugs_18_to_19_formatter_and_surgical_lens() {
     );
 
     // Bug 19b: Drums lens handles `[x x]@0.8` and `kick(5, 8)` without orphan `@0.8` or broken Euclidean.
-    let sub_src = "bpm: 120\nkick = Drum(#kick)\n#a 1bar {\n    kick [[x x]@0.8 _ x _]\n}\n";
+    let sub_src = r#"bpm: 120
+kick = Drum(#kick)
+#a 1bar {
+    kick [[x x]@0.8 _ x _]
+}
+"#;
     let sub_ed = update_drum_step_cell(sub_src, 0, 1, DrumStepState::Hit, 0.8, 1.0, 1)
         .expect("edit drum sub neighbor");
     assert!(
@@ -245,7 +332,12 @@ fn gate_r_wave_r1_bugs_18_to_19_formatter_and_surgical_lens() {
         "drum [x x]@0.8 corrupted:\n{}",
         sub_ed.new_source
     );
-    let euc_src = "bpm: 120\nkick = Drum(#kick)\n#a 1bar {\n    kick [kick(5, 8)]\n}\n";
+    let euc_src = r#"bpm: 120
+kick = Drum(#kick)
+#a 1bar {
+    kick [kick(5, 8)]
+}
+"#;
     let euc_ed = update_drum_step_cell(euc_src, 0, 1, DrumStepState::Hit, 0.8, 1.0, 1)
         .expect("edit kick(5,8)");
     assert!(
@@ -255,7 +347,12 @@ fn gate_r_wave_r1_bugs_18_to_19_formatter_and_surgical_lens() {
     );
 
     // Bug 19c: Updating velocity on `C4?fill@0.7` and `x?fill@0.8` must not leave duplicate `@vel`.
-    let pr_cond = "bpm: 120\nlead = Saw()\n#a 1bar {\n    lead [C4?fill@0.7 _ _ _]\n}\n";
+    let pr_cond = r#"bpm: 120
+lead = Saw()
+#a 1bar {
+    lead [C4?fill@0.7 _ _ _]
+}
+"#;
     let pr_cond_ed = update_piano_roll_step(pr_cond, 0, 0, vec!["C4".to_string()], 0.5, 1.0, 1.0)
         .expect("edit C4?fill@0.7");
     assert!(
@@ -263,7 +360,12 @@ fn gate_r_wave_r1_bugs_18_to_19_formatter_and_surgical_lens() {
         "duplicate @vel in PR:\n{}",
         pr_cond_ed.new_source
     );
-    let dr_cond = "bpm: 120\nkick = Drum(#kick)\n#a 1bar {\n    kick [x?fill@0.8 _ _ _]\n}\n";
+    let dr_cond = r#"bpm: 120
+kick = Drum(#kick)
+#a 1bar {
+    kick [x?fill@0.8 _ _ _]
+}
+"#;
     let dr_cond_ed = update_drum_step_cell(dr_cond, 0, 0, DrumStepState::Hit, 0.5, 1.0, 1)
         .expect("edit x?fill@0.8");
     assert!(
@@ -273,7 +375,14 @@ fn gate_r_wave_r1_bugs_18_to_19_formatter_and_surgical_lens() {
     );
 
     // Bug 19d: `materialize_default_mix_block` must not mistake `#kick` inside multi-line `Drum(\n  #kick\n)` for a `#section`.
-    let ml_drum = "bpm: 120\nkick = Drum(\n    #kick\n)\n#verse 1bar {\n    kick [X _ _ _]\n}\n";
+    let ml_drum = r#"bpm: 120
+kick = Drum(
+    #kick
+)
+#verse 1bar {
+    kick [X _ _ _]
+}
+"#;
     let ml_mat = materialize_default_mix_block(ml_drum, &extract_document_lens(ml_drum));
     let drum_close = ml_mat.find(')').expect("closing paren");
     let mix_pos = ml_mat.find("mix {").expect("mix block");

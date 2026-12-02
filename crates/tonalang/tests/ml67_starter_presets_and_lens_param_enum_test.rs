@@ -1,6 +1,6 @@
 //! Integration tests for `ML.67`:
 //! 1. Zero-warning `DEFAULT_INITIAL_SCRIPT` & `AppConstants.defaultStarterScript` (`clap [x(3, 8)]`),
-//! 2. Accurate descriptions on `microtonal_19edo_chillhop`, `punch_in_circus`, and `midnight_village_vanguard`,
+//! 2. Accurate descriptions on `microtonal_19edo_chillhop`, `punch_in_circus`, and `midnight_cellar_nu_jazz`,
 //! 3. Canonical zero-warning `VstFallbackEngine` codegen in `remote_vst/fallback.rs`, and
 //! 4. `ParamEnum` SSOT in `extract_in_code_values` + `O(1)` `query_numeric_bounds` without `(desc.factory)()`.
 
@@ -124,17 +124,17 @@ fn test_ml67_preset_descriptions_accurately_match_tona_sources() {
 
     let vanguard = presets
         .iter()
-        .find(|p| p.id == "midnight_village_vanguard")
-        .expect("midnight_village_vanguard preset");
+        .find(|p| p.id == "midnight_cellar_nu_jazz")
+        .expect("midnight_cellar_nu_jazz preset");
     assert!(
         vanguard.description.contains("110 BPM") && vanguard.description.contains("C Dorian"),
-        "midnight_village_vanguard description must state exact 110 BPM and C Dorian: {}",
+        "midnight_cellar_nu_jazz description must state exact 110 BPM and C Dorian: {}",
         vanguard.description
     );
     assert!(
         !vanguard.description.contains("114 BPM")
             && !vanguard.description.contains("hollow-body guitar"),
-        "midnight_village_vanguard description must not state 114 BPM or absent acoustic instruments: {}",
+        "midnight_cellar_nu_jazz description must not state 114 BPM or absent acoustic instruments: {}",
         vanguard.description
     );
 }
@@ -170,7 +170,12 @@ fn test_ml67_remote_vst_fallback_generates_canonical_zero_warning_tona() {
             "Fallback for `{plugin}` must not use removed brace/pipe syntax: `{}`",
             plan.tona_fallback_code
         );
-        let script = format!("bpm: 120\ninst = {}\n", plan.tona_fallback_code);
+        let script = format!(
+            r#"bpm: 120
+inst = {}
+"#,
+            plan.tona_fallback_code
+        );
         let res = compile(&script);
         assert!(
             res.diagnostics.is_empty() && res.graph.is_some(),

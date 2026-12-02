@@ -257,7 +257,10 @@ fn test_r44_f01_external_modulation_pipes_mirror_onto_companion_auto_filter() {
     );
     let vs_path = guard.path.join("ext_mod.tona");
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "wob_ext = Lfo(4hz, shape: #sine)\n",
         "b_ext = Bass(cutoff: 900hz, res: 0.25, drive: 0.5, filter_env_amount: 0, pitch_drift: 0, gain: -9db)\n",
         "b_fx = Bass(cutoff: 900hz, res: 0.25, drive: 0.5, filter_env_amount: 0, pitch_drift: 0, gain: -9db).chorus(0.1)\n",
@@ -276,8 +279,14 @@ fn test_r44_f01_external_modulation_pipes_mirror_onto_companion_auto_filter() {
         "wob_ext * 0.4 -> smp_ext.drive\n",
         "wob_ext * 300hz -> smp_ext.cutoff\n",
         "wob_ext * 0.4 -> ad_ext.drive\n",
-        "#s 1bar {\n    b_ext [C3:1bar] ; b_fx [E3:1bar] ; n_ext [C3:1bar] ; n_fx [C3:1bar] ; smp_ext [C4:1bar] ; ad_ext [G3:1bar]\n}\n",
-        "song {\n    #s\n}\n",
+        r#"#s 1bar {
+    b_ext [C3:1bar] ; b_fx [E3:1bar] ; n_ext [C3:1bar] ; n_fx [C3:1bar] ; smp_ext [C4:1bar] ; ad_ext [G3:1bar]
+}
+"#,
+        r#"song {
+    #s
+}
+"#,
     );
     if let Err(err) = std::fs::write(&vs_path, src) {
         panic!("write ext_mod.tona: {err}");
@@ -356,7 +365,10 @@ fn assert_dynamic_external_drive_lfo_excursion(graph: CompiledGraph) {
 #[test]
 fn test_r44_f01_blast_radius_fx_tail_drive_and_explicit_timbre_isolation() {
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "wob = Lfo(3hz, shape: #sine)\n",
         "lead_dist = Saw(cutoff: 1.2khz, gain: -8db).distortion(#tube, drive: 0.3, mix: 0.5)\n",
         "lead_sat = Saw(cutoff: 1.2khz, gain: -8db).saturate(type: #tape, drive: 0.4, mix: 0.5)\n",
@@ -368,8 +380,14 @@ fn test_r44_f01_blast_radius_fx_tail_drive_and_explicit_timbre_isolation() {
         "wob * 0.30 -> lead_sat.drive\n",
         "wob * 0.40 -> b_drv.drv\n",
         "wob * 0.20 -> b_tim_ext.timbre\n",
-        "#s 1bar {\n    lead_dist [C4:1bar] ; lead_sat [E4:1bar] ; b_drv [C3:1bar] ; b_tim_in [G3:1bar] ; b_tim_ext [A3:1bar] ; b_in_cut [C3:1bar]\n}\n",
-        "song {\n    #s\n}\n",
+        r#"#s 1bar {
+    lead_dist [C4:1bar] ; lead_sat [E4:1bar] ; b_drv [C3:1bar] ; b_tim_in [G3:1bar] ; b_tim_ext [A3:1bar] ; b_in_cut [C3:1bar]
+}
+"#,
+        r#"song {
+    #s
+}
+"#,
     );
     let graph = compile_clean_str(src);
     let (sg, ids) = compile_to_serialized_graph(&graph);
@@ -449,11 +467,20 @@ fn test_r44_f01_blast_radius_fx_tail_drive_and_explicit_timbre_isolation() {
 #[test]
 fn test_r44_f02_resample_notes_comma_polyrhythm_layers_play_in_parallel() {
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "src_poly = PolySynth(#sine, attack: 1ms, sustain: 1.0, release: 5ms, gain: -6db)\n",
         "bounced = resample(src_poly, dur: 1bar, notes: [A3 ~*3, <C4 E4 G4> ~ _ _])\n",
-        "#s 1bar {\n    src_poly [_] ; bounced [C3:1bar]\n}\n",
-        "song {\n    #s\n}\n",
+        r#"#s 1bar {
+    src_poly [_] ; bounced [C3:1bar]
+}
+"#,
+        r#"song {
+    #s
+}
+"#,
     );
     let graph = compile_clean_str(src);
     let sb = lookup_node_sample_buffer(&graph, "bounced");
@@ -518,11 +545,20 @@ fn test_r44_f02_resample_notes_comma_polyrhythm_layers_play_in_parallel() {
 #[test]
 fn test_r44_f02_resample_notes_nested_substep_polyrhythm_schedules_parallel_window() {
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "src_nest = PolySynth(#sine, attack: 1ms, sustain: 1.0, release: 5ms, gain: -6db)\n",
         "bounced_nest = resample(src_nest, dur: 1bar, notes: [C3 [E4 G4, B4 C4 A4]])\n",
-        "#s 1bar {\n    src_nest [_] ; bounced_nest [C3:1bar]\n}\n",
-        "song {\n    #s\n}\n",
+        r#"#s 1bar {
+    src_nest [_] ; bounced_nest [C3:1bar]
+}
+"#,
+        r#"song {
+    #s
+}
+"#,
     );
     let graph = compile_clean_str(src);
     let sb = lookup_node_sample_buffer(&graph, "bounced_nest");
@@ -593,12 +629,21 @@ fn test_r44_f02_resample_notes_nested_substep_polyrhythm_schedules_parallel_wind
 #[test]
 fn test_r44_f03_resample_notes_fractional_step_divisions_preserve_exact_spans() {
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "src_frac = PolySynth(#sine, attack: 1ms, sustain: 1.0, release: 5ms, gain: -6db)\n",
         "bounced_frac = resample(src_frac, dur: 1bar, notes: [A3 ~/2 _/2 C4])\n",
         "bounced_div = resample(src_frac, dur: 1bar, notes: [A3/2 C4/2 _])\n",
-        "#s 1bar {\n    src_frac [_] ; bounced_frac [C3:1bar] ; bounced_div [C3:1bar]\n}\n",
-        "song {\n    #s\n}\n",
+        r#"#s 1bar {
+    src_frac [_] ; bounced_frac [C3:1bar] ; bounced_div [C3:1bar]
+}
+"#,
+        r#"song {
+    #s
+}
+"#,
     );
     let graph = compile_clean_str(src);
     let sb_frac = lookup_node_sample_buffer(&graph, "bounced_frac");
@@ -659,7 +704,9 @@ fn test_r44_f04_lens_and_track_stem_drive_bounds_ssot_with_fx_blast_radius() {
         );
     }
 
-    let base_src = "bpm: 120\nb = Bass(cutoff: 900hz)\n";
+    let base_src = r#"bpm: 120
+b = Bass(cutoff: 900hz)
+"#;
     let set_25 = set_track_drive_in_source(base_src, "b", SCRUB_TEST_DRIVE_25);
     assert!(
         set_25.contains("b.drive(2.5)"),

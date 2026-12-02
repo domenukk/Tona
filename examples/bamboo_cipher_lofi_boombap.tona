@@ -108,23 +108,23 @@ c_b7b9    = <B2 D#3 F#3 A3 C4>
 c_b7alt   = <D#3 G3 A3 C4 F#4>
 c_fshm7b5 = <F#3 A3 C4 E4>
 
-rhodes_mpc_chops_8bar_128 = [
-                             c_em9@0.88 ~ ~ _  _ _ c_em9@0.68 ~  ~ _ _ c_em9_hi@0.54  _ _ _ c_cmaj9@0.48
-                            | c_cmaj9@0.84 ~ ~ _  _ _ c_cmaj9@0.64 ~  ~ _ c_cmaj_hi@0.72 ~  _ _ _ _
-                            | c_am9@0.86 ~ ~ _  _ _ c_am9@0.66 ~  ~ _ _ c_am9_hi@0.52  _ _ _ c_b7b9@0.5
-                            | c_b7b9@0.88 ~ ~ _  _ _ c_b7b9@0.7 ~  _ _ c_b7alt@0.78 ~  _ _ c_b7alt@0.56 _
-                            | c_em9@0.9 ~ ~ _  _ _ c_em9@0.68 ~  ~ _ _ c_em9_hi@0.56  _ _ _ c_fshm7b5@0.48
-                            | c_fshm7b5@0.84 ~ ~ _  _ _ c_fshm7b5@0.66 ~  ~ _ c_am9@0.72 ~  _ _ _ _
-                            | c_cmaj9@0.86 ~ ~ _  _ _ c_cmaj9@0.66 ~  ~ _ _ c_cmaj_hi@0.54  _ _ _ c_b7b9@0.5
-                            | c_b7b9@0.9 ~ ~ _  _ _ c_b7b9@0.72 ~  _ _ c_b7alt@0.82 ~  _ _ _ _
-                             ]
+tine_chops_8bar_128 = [
+                       c_em9@0.88 ~ ~ _  _ _ c_em9@0.68 ~  ~ _ _ c_em9_hi@0.54  _ _ _ c_cmaj9@0.48
+                      | c_cmaj9@0.84 ~ ~ _  _ _ c_cmaj9@0.64 ~  ~ _ c_cmaj_hi@0.72 ~  _ _ _ _
+                      | c_am9@0.86 ~ ~ _  _ _ c_am9@0.66 ~  ~ _ _ c_am9_hi@0.52  _ _ _ c_b7b9@0.5
+                      | c_b7b9@0.88 ~ ~ _  _ _ c_b7b9@0.7 ~  _ _ c_b7alt@0.78 ~  _ _ c_b7alt@0.56 _
+                      | c_em9@0.9 ~ ~ _  _ _ c_em9@0.68 ~  ~ _ _ c_em9_hi@0.56  _ _ _ c_fshm7b5@0.48
+                      | c_fshm7b5@0.84 ~ ~ _  _ _ c_fshm7b5@0.66 ~  ~ _ c_am9@0.72 ~  _ _ _ _
+                      | c_cmaj9@0.86 ~ ~ _  _ _ c_cmaj9@0.66 ~  ~ _ _ c_cmaj_hi@0.54  _ _ _ c_b7b9@0.5
+                      | c_b7b9@0.9 ~ ~ _  _ _ c_b7b9@0.72 ~  _ _ c_b7alt@0.82 ~  _ _ _ _
+                       ]
 
-rhodes_intro_chops_4bar_64 = [
-                              c_em9@0.78 ~ ~ ~  _ _ c_em9@0.58 ~  ~ _ _ _  _ _ _ c_cmaj9@0.44
-                             | c_cmaj9@0.74 ~ ~ ~  _ _ c_cmaj9@0.56 ~  ~ _ _ _  _ _ _ _
-                             | c_am9@0.76 ~ ~ ~  _ _ c_am9@0.58 ~  ~ _ _ _  _ _ _ c_b7b9@0.46
-                             | c_b7b9@0.8 ~ ~ ~  _ _ c_b7alt@0.66 ~  ~ _ c_b7alt@0.74 ~  _ _ _ _
-                              ]
+tine_intro_chops_4bar_64 = [
+                            c_em9@0.78 ~ ~ ~  _ _ c_em9@0.58 ~  ~ _ _ _  _ _ _ c_cmaj9@0.44
+                           | c_cmaj9@0.74 ~ ~ ~  _ _ c_cmaj9@0.56 ~  ~ _ _ _  _ _ _ _
+                           | c_am9@0.76 ~ ~ ~  _ _ c_am9@0.58 ~  ~ _ _ _  _ _ _ c_b7b9@0.46
+                           | c_b7b9@0.8 ~ ~ ~  _ _ c_b7alt@0.66 ~  ~ _ c_b7alt@0.74 ~  _ _ _ _
+                            ]
 
 prog_pad_8bar = [
                  c_em9_hi@0.64:1bar
@@ -375,9 +375,9 @@ upright_hpf    = HighPass(cutoff: 110hz)
 upright_filter = LadderFilter(cutoff: 1.95khz, res: 0.12, drive: 1.24)
 
 // ============================================================================
-// 6. DUSTY CHOPPED SUITCASE RHODES & LO-FI JAZZ PIANO
+// 6. DUSTY CHOPPED TINE ELECTRIC PIANO & LO-FI JAZZ PIANO
 // ============================================================================
-rhodes = PolySynth(
+tine_keys = PolySynth(
     voices: 10,
     waveform: #tine_piano,
     timbre: 0.5,
@@ -400,28 +400,28 @@ rhodes = PolySynth(
     keyboard_pan: 0.48,
     gain: 0.68,
 )
-rhodes_hpf    = HighPass(cutoff: 185hz)
-rhodes_filter = LadderFilter(cutoff: 2.6khz, res: 0.12, drive: 1.08)
-rhodes_vinyl = Vinyl(
+tine_keys_hpf    = HighPass(cutoff: 185hz)
+tine_keys_filter = LadderFilter(cutoff: 2.6khz, res: 0.12, drive: 1.08)
+tine_keys_vinyl = Vinyl(
     crackle: 0.06,
     noise: 0.03,
     cutoff: 5.4khz,
     mix: 0.08,
 )
-rhodes_phaser = Phaser(
+tine_keys_phaser = Phaser(
     rate: 0.24hz,
     depth: 0.38,
     feedback: 0.18,
     mix: 0.28,
 )
-rhodes_chorus = Chorus(
+tine_keys_chorus = Chorus(
     rate: 0.42hz,
     depth: 0.46,
     mix: 0.44,
     mode: #ensemble,
     warmth: 0.34,
 )
-rhodes_imager = StereoImager(width: 1.56, haas_ms: 0ms, freq_width: 0.25)
+tine_keys_imager = StereoImager(width: 1.56, haas_ms: 0ms, freq_width: 0.25)
 
 lofi_piano = PolySynth(
     voices: 8,
@@ -829,7 +829,7 @@ drum_eq -> drum_lpf -> drum_comp -> drum_tape -> mid_high_eq
 sub_bass -> sub_filter -> demask -> bass_eq -> bass_sc -> sub_mono
 upright_bass -> upright_hpf -> upright_filter -> upright_eq -> upright_sc -> mid_high_eq
 
-rhodes -> rhodes_hpf -> rhodes_filter -> rhodes_vinyl -> rhodes_phaser -> rhodes_chorus -> rhodes_imager -> chord_eq
+tine_keys -> tine_keys_hpf -> tine_keys_filter -> tine_keys_vinyl -> tine_keys_phaser -> tine_keys_chorus -> tine_keys_imager -> chord_eq
 vinyl_pad -> pad_hpf -> pad_chorus -> pad_filter -> chord_eq
 chord_eq -> chord_sc -> mid_high_eq
 
@@ -844,7 +844,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
 
 #vinyl_crate_intro 4bars {
     master_ride.gain 0.56 -> 0.92 #exp
-    rhodes_filter.cutoff 1.1khz -> 2.4khz #exp
+    tine_keys_filter.cutoff 1.1khz -> 2.4khz #exp
     flute_filter.cutoff 1.6khz -> 2.8khz #exp
     piano_filter.cutoff 1.1khz -> 2.2khz #exp
     pad_filter.cutoff 950hz -> 1.9khz #exp
@@ -856,7 +856,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
     upright_bass bass_intro_pickup_64.vel(0.88)
     sub_bass bass_intro_pickup_64.vel(0.84)
 
-    rhodes rhodes_intro_chops_4bar_64.vel(0.78)
+    tine_keys tine_intro_chops_4bar_64.vel(0.78)
     vinyl_pad prog_bridge_4bar.vel(0.58)
 
     pan_flute_pipe panflute_intro_teaser_64.vel(0.84)
@@ -866,7 +866,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
 // SECTION 2: HOOK 1 — THE BAMBOO CIPHER BOOM-BAP ANTHEM (Bars 5-12)
 #bamboo_cipher_hook_1 8bars {
     master_ride.gain 0.94 -> 0.98 #exp
-    rhodes_filter.cutoff 2.4khz -> 2.8khz #exp
+    tine_keys_filter.cutoff 2.4khz -> 2.8khz #exp
     flute_filter.cutoff 2.8khz -> 3.4khz #exp
     piano_filter.cutoff 2.2khz -> 2.6khz #exp
     pad_filter.cutoff 1.9khz -> 2.2khz #exp
@@ -884,7 +884,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
     sub_bass bass_boombap_8bar_128.vel(0.9)
     upright_bass bass_boombap_8bar_128.vel(0.92)
 
-    rhodes rhodes_mpc_chops_8bar_128.vel(0.8)
+    tine_keys tine_chops_8bar_128.vel(0.8)
     vinyl_pad prog_pad_8bar.vel(0.58)
 
     pan_flute_pipe panflute_hook_8bar_128.vel(0.9)
@@ -894,7 +894,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
 // SECTION 3: VERSE 1 — CYPHER GROOVE (Bars 13-20)
 #queensbridge_cypher_verse 8bars {
     master_ride.gain 0.96 -> 0.94 #exp
-    rhodes_filter.cutoff 2.5khz -> 2.2khz #exp
+    tine_keys_filter.cutoff 2.5khz -> 2.2khz #exp
     flute_filter.cutoff 2.8khz -> 3.1khz #exp
     piano_filter.cutoff 2.4khz -> 2.8khz #exp
     pad_filter.cutoff 2.1khz -> 1.8khz #exp
@@ -911,7 +911,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
     sub_bass bass_boombap_8bar_128.vel(0.9)
     upright_bass bass_boombap_8bar_128.vel(0.92)
 
-    rhodes rhodes_mpc_chops_8bar_128.vel(0.78)
+    tine_keys tine_chops_8bar_128.vel(0.78)
     vinyl_pad prog_pad_8bar.vel(0.56)
     lofi_piano piano_verse_boombap_128.vel(0.86)
 
@@ -922,7 +922,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
 // SECTION 4: HOOK 2 — FULL BOOM-BAP & PANFLUTE ANTHEM (Bars 21-28)
 #bamboo_cipher_hook_2 8bars {
     master_ride.gain 0.94 -> 0.98 #exp
-    rhodes_filter.cutoff 2.4khz -> 2.9khz #exp
+    tine_keys_filter.cutoff 2.4khz -> 2.9khz #exp
     flute_filter.cutoff 2.9khz -> 3.5khz #exp
     piano_filter.cutoff 2.4khz -> 2.8khz #exp
     pad_filter.cutoff 2khz -> 2.3khz #exp
@@ -941,7 +941,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
     sub_bass bass_boombap_8bar_128.vel(0.9)
     upright_bass bass_boombap_8bar_128.vel(0.92)
 
-    rhodes rhodes_mpc_chops_8bar_128.vel(0.82)
+    tine_keys tine_chops_8bar_128.vel(0.82)
     vinyl_pad prog_pad_8bar.vel(0.6)
 
     pan_flute_pipe panflute_hook_8bar_128.vel(0.92)
@@ -949,15 +949,15 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
 }
 
 // SECTION 5A: BRIDGE PART A — SUBMERGED BREAKDOWN (Bars 29-32)
-#sp404_submerged_bridge 4bars {
+#submerged_bridge 4bars {
     master_ride.gain 0.94 -> 0.78 #exp
-    rhodes_filter.cutoff 2.5khz -> 1.3khz #exp
+    tine_keys_filter.cutoff 2.5khz -> 1.3khz #exp
     flute_filter.cutoff 3.2khz -> 2khz #exp
     piano_filter.cutoff 2.4khz -> 1.3khz #exp
     pad_filter.cutoff 2.1khz -> 1.2khz #exp
 
     rim boombap_rim_whisper.vel(0.44)
-    rhodes rhodes_intro_chops_4bar_64.vel(0.76)
+    tine_keys tine_intro_chops_4bar_64.vel(0.76)
     vinyl_pad prog_bridge_4bar.vel(0.6)
 
     pan_flute_pipe panflute_bridge_64.vel(0.86)
@@ -967,7 +967,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
 // SECTION 5B: BRIDGE PART B — FILTER RISER & BREAK FILL (Bars 33-36)
 #bridge_riser_boombap_fill 4bars {
     master_ride.gain 0.78 -> 0.96 #exp
-    rhodes_filter.cutoff 1.3khz -> 2.6khz #exp
+    tine_keys_filter.cutoff 1.3khz -> 2.6khz #exp
     flute_filter.cutoff 2khz -> 3.4khz #exp
     piano_filter.cutoff 1.3khz -> 2.6khz #exp
     pad_filter.cutoff 1.2khz -> 2.2khz #exp
@@ -979,7 +979,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
     upright_bass bass_intro_pickup_64.vel(0.88)
     sub_bass bass_intro_pickup_64.vel(0.84)
 
-    rhodes rhodes_intro_chops_4bar_64.vel(0.78)
+    tine_keys tine_intro_chops_4bar_64.vel(0.78)
     vinyl_pad prog_bridge_4bar.vel(0.6)
 
     pan_flute_pipe panflute_bridge_riser_64.vel(0.88)
@@ -989,7 +989,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
 // SECTION 6: FINAL CLIMAX HOOK — GOLDEN CIPHER ANTHEM (Bars 37-44)
 #golden_cipher_climax_hook 8bars {
     master_ride.gain 0.96 -> 1 #exp
-    rhodes_filter.cutoff 2.5khz -> 3khz #exp
+    tine_keys_filter.cutoff 2.5khz -> 3khz #exp
     flute_filter.cutoff 3.1khz -> 3.6khz #exp
     piano_filter.cutoff 2.5khz -> 2.9khz #exp
     pad_filter.cutoff 2.1khz -> 2.4khz #exp
@@ -1009,7 +1009,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
     sub_bass bass_boombap_8bar_128.vel(0.92)
     upright_bass bass_boombap_8bar_128.vel(0.94)
 
-    rhodes rhodes_mpc_chops_8bar_128.vel(0.84)
+    tine_keys tine_chops_8bar_128.vel(0.84)
     vinyl_pad prog_pad_8bar.vel(0.62)
 
     pan_flute_pipe panflute_hook_8bar_128.vel(0.94)
@@ -1019,7 +1019,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
 // SECTION 7A: TWILIGHT VINYL REPRISE (Bars 45-48)
 #twilight_vinyl_reprise 4bars {
     master_ride.gain 0.94 -> 0.7 #exp
-    rhodes_filter.cutoff 2.4khz -> 1.4khz #exp
+    tine_keys_filter.cutoff 2.4khz -> 1.4khz #exp
     flute_filter.cutoff 3.1khz -> 2khz #exp
     piano_filter.cutoff 2.4khz -> 1.4khz #exp
     pad_filter.cutoff 2khz -> 1.3khz #exp
@@ -1031,7 +1031,7 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
     sub_bass (bass_boombap_8bar_128[0..64]).vel(0.78)
     upright_bass (bass_boombap_8bar_128[0..64]).vel(0.8)
 
-    rhodes rhodes_intro_chops_4bar_64.vel(0.72)
+    tine_keys tine_intro_chops_4bar_64.vel(0.72)
     vinyl_pad prog_bridge_4bar.vel(0.56)
     pan_flute_pipe panflute_reprise_64.vel(0.8)
     pan_flute_air panflute_reprise_64.vel(0.66)
@@ -1040,12 +1040,12 @@ master_imager -> sub_mono -> master_eq -> multiband_master -> master_comp -> mas
 // SECTION 7B: FINAL CHORD & FADE TO SILENCE (Bars 49-50)
 #final_chord_fade_to_silence 2bars {
     master_ride.gain 0.7 -> 0.12 #exp
-    rhodes_filter.cutoff 1.4khz -> 680hz #exp
+    tine_keys_filter.cutoff 1.4khz -> 680hz #exp
     flute_filter.cutoff 2khz -> 750hz #exp
     piano_filter.cutoff 1.4khz -> 680hz #exp
     pad_filter.cutoff 1.3khz -> 620hz #exp
 
-    rhodes prog_final_resolution_2bar.vel(0.68)
+    tine_keys prog_final_resolution_2bar.vel(0.68)
     vinyl_pad prog_final_resolution_2bar.vel(0.56)
     pan_flute_pipe panflute_final_breath_32.vel(0.76)
     pan_flute_air panflute_final_breath_32.vel(0.62)
@@ -1056,7 +1056,7 @@ song {
     #bamboo_cipher_hook_1
     #queensbridge_cypher_verse
     #bamboo_cipher_hook_2
-    #sp404_submerged_bridge
+    #submerged_bridge
     #bridge_riser_boombap_fill
     #golden_cipher_climax_hook
     #twilight_vinyl_reprise

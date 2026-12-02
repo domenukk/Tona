@@ -461,7 +461,13 @@ song {
     );
 
     // Case C: Single sine clip physically split via SongClipMutation::Split then crossfaded -> zero silence dip
-    let single_clip = "bpm: 120\nautomix: off\nvox = Audio()\nsong {\n    vox 1 \"audio/take_a.wav\" dur: 2bars name: \"take\"\n}\n";
+    let single_clip = r#"bpm: 120
+automix: off
+vox = Audio()
+song {
+    vox 1 "audio/take_a.wav" dur: 2bars name: "take"
+}
+"#;
     let (split_src, _) = apply_song_clip_mutation_to_source(
         single_clip,
         "vox",
@@ -722,19 +728,39 @@ fn m40_8b_brand_free_completion_catalog_and_pwa_strategy_none_docs_ci() {
     );
     assert_brand_free_items(
         "get_completions_at(\"lead = Saw()\\nlead.\", 2, 5)",
-        &get_completions_at("lead = Saw()\nlead.", 2, 5),
+        &get_completions_at(
+            r#"lead = Saw()
+lead."#,
+            2,
+            5,
+        ),
     );
     assert_brand_free_items(
         "get_completions_at(\"kick = Drum(#kick)\\nkick.\", 2, 5)",
-        &get_completions_at("kick = Drum(#kick)\nkick.", 2, 5),
+        &get_completions_at(
+            r#"kick = Drum(#kick)
+kick."#,
+            2,
+            5,
+        ),
     );
     assert_brand_free_items(
         "get_completions_at(\"vox = Sample(\\\"a.wav\\\")\\nvox.\", 2, 4)",
-        &get_completions_at("vox = Sample(\"a.wav\")\nvox.", 2, 4),
+        &get_completions_at(
+            r#"vox = Sample("a.wav")
+vox."#,
+            2,
+            4,
+        ),
     );
     assert_brand_free_items(
         "get_completions_at(\"bus = Bus(lead)\\nbus.\", 2, 4)",
-        &get_completions_at("bus = Bus(lead)\nbus.", 2, 4),
+        &get_completions_at(
+            r#"bus = Bus(lead)
+bus."#,
+            2,
+            4,
+        ),
     );
     assert_brand_free_items(
         "get_touch_completions(\"x = \", 4)",
@@ -742,7 +768,11 @@ fn m40_8b_brand_free_completion_catalog_and_pwa_strategy_none_docs_ci() {
     );
     assert_brand_free_items(
         "get_touch_completions(\"lead = Saw()\\nlead.\", 18)",
-        &get_touch_completions("lead = Saw()\nlead.", 18),
+        &get_touch_completions(
+            r#"lead = Saw()
+lead."#,
+            18,
+        ),
     );
     for recv_kind in [
         "synth",

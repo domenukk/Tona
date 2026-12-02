@@ -59,6 +59,30 @@ RUSTFLAGS="--cfg getrandom_backend=\"wasm_js\" -C target-feature=+bulk-memory,+s
   cargo build --target wasm32-unknown-unknown --profile wasm-release -j 4 -p tonband-wasm -p tona-studio-wasm
 ```
 
+## Static Hosting Without `tona-server` (GitHub Pages)
+
+Tondaw and TonaRack run as a plain static site. The DAW engine runs in the in-browser worker and
+worklet, so no backend is needed to compose, play, edit, or export.
+
+```bash
+# After the builds above plus `flutter build web --wasm --release` in tona/
+python3 -B scripts/build_static_site.py --base-href /my-repo/   # or: just static-site /my-repo/
+```
+
+This writes `target/static-site/` (Flutter build, `modular_synth.html`, `out/tonarack*`, TonaRack
+fonts, `404.html`, `.nojekyll`) with `<base href>` set to the given path. Use `/` for a user or
+custom-domain site and `/<repository>/` for a project page. The manual
+[`pages.yml`](../.github/workflows/pages.yml) workflow builds and deploys the same directory.
+
+What differs from a `tona-server` deployment:
+
+- Not available: live collaboration sessions and presence, shared sample storage (`/api/tona/blobs`),
+  the AI co-producer, and server-side auth. Projects stay in the browser; use project zip export
+  and import to move them.
+- Static hosts cannot send `Cross-Origin-Opener-Policy` / `Cross-Origin-Embedder-Policy`, so
+  `SharedArrayBuffer` is unavailable. TonaRack then uses its single-threaded audio backend, and
+  Tondaw's worklet uses message passing instead of shared ring buffers.
+
 ## Cargo Profiles and Web Feature Set
 
 ### `[profile.wasm-release]` (used by `out/tonarack_bg.wasm`)

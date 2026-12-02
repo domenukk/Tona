@@ -268,7 +268,10 @@ kick = Drum(#kick)
     assert_eq!(no_song_slice.clips.len(), 1);
 
     // Top-level un-sectioned pattern (no `#section` blocks) must still materialize `kick_loop`.
-    let top_only = "bpm: 124\nkick = Drum(#kick)\nkick [x _ x _]\n";
+    let top_only = r#"bpm: 124
+kick = Drum(#kick)
+kick [x _ x _]
+"#;
     let top_res = compile(top_only);
     let top_lens = extract_document_lens_with_compile_result(top_only, &top_res);
     let top_clips =
@@ -520,7 +523,12 @@ fn test_m41_10c_server_empty_code_overwrites_main_vs_while_none_preserves_sessio
     // 1. Seed session `sess_m41_10c` with an audible script via `LoadScript`.
     let seed_payload = serde_json::json!({
         "cmd": "load_script",
-        "code": "bpm: 120\nkick = Drum(#kick, punch: 0.9)\n#intro 1bar {\n    kick [X _ X _  X _ X _]\n}\n",
+        "code": r#"bpm: 120
+kick = Drum(#kick, punch: 0.9)
+#intro 1bar {
+    kick [X _ X _  X _ X _]
+}
+"#,
         "quantized": true,
         "session_id": "sess_m41_10c"
     })

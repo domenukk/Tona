@@ -1,0 +1,625 @@
+// Eclipse Drift — Hypnotic Warehouse Techno, 133 BPM, D Phrygian
+// Deep analog drum machine kick and rumble sub, resonant diode-ladder acid sweeps, and cavernous dub chords.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 133
+root: D1
+scale: #phrygian
+
+// -------------------------------------------------------------------------
+// 1. QUANTIZED RHYTHM & MELODIC PATTERNS (D Phrygian)
+// -------------------------------------------------------------------------
+kick_sub_4x4 = [D1@0.9 _ _ _  D1@0.86 _ _ _  D1@0.88 _ _ _  D1@0.84 _ _ _]
+kick_4x4     = [X _ _ _  x _ _ _  X _ _ _  x _ _ _]
+clap_2_4     = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+hat_16ths    = [x o x o  x o x o  x o x o  x o x o]
+hat_peak     = [x@1 x@0.35 x@1 x@0.35  x@1 x@0.35 x@1 x@0.35  x@1 x@0.35 x@1 x@0.35  x@1 x@0.35 x@1 x]
+offbeat_hat  = [_ _ x _  _ _ X _  _ _ x _  _ _ X _]
+ride_drive   = [_ o _ _  _ o _ _  _ o _ _  _ o _ _]
+
+sub_groove = [
+              _ D1@0.86 D1@0.8 D1@0.76  _ D1@0.86 Eb1@0.82 D1@0.78
+              _ D1@0.86 D1@0.8 D1@0.76  _ C1@0.84 Bb0@0.82 A0@0.78
+              ]
+
+bass_groove = [
+               D2@0.88 D3@0.72 Eb2@0.82 D3@0.7  F2@0.86 Eb3@0.78 D2@0.88 C3@0.74
+               D2@0.88 Eb3@0.8 D2@0.72 G2@0.84  F2@0.8 Eb3@0.84 D2@0.76 C3@0.8
+               ]
+
+acid_motif_a = [
+                D2@0.9 A2@0.76 Eb2@0.84 D3@0.74  A2@0.88 D2@0.76 C3@0.84 A2@0.74
+                D2@0.9 Eb2@0.8 F2@0.78 G2@0.84  F2@0.82 D3@0.86 C3@0.78 A2@0.76
+                ]
+
+acid_motif_b = [
+                D2@0.92 F2@0.82 G2@0.86 A2@0.9  Bb2@0.88 A2@0.82 G2@0.84 F2@0.78
+                Eb2@0.88 D3@0.82 Eb2@0.86 F2@0.82  G2@0.9 F2@0.84 Eb2@0.88 D3@0.92
+                ]
+
+arp_motif = [
+             D3@0.86 A3@0.78 D4@0.82 A3@0.74  F3@0.84 A3@0.78 D4@0.82 A3@0.76
+             Eb3@0.86 Bb3@0.78 Eb4@0.82 Bb3@0.76  D3@0.84 A3@0.78 D4@0.82 A3@0.8
+             ]
+
+dark_chords_4bar = [
+                    <D3 A3 D4 F4>:1bar
+                   | <Eb3 Bb3 Eb4 G4>:1bar
+                   | <Bb2 F3 Bb3 D4>:1bar
+                   | <A2 E3 A3 C4>:1bar
+                    ]
+
+dark_chords_8bar = [
+                    <D3 A3 D4 F4>:2bars
+                   | <Eb3 Bb3 Eb4 G4>:2bars
+                   | <Bb2 F3 Bb3 D4>:2bars
+                   | <A2 E3 A3 C4>:2bars
+                    ]
+
+dark_chords_16bar = [
+                     <D3 A3 D4 F4>:4bars
+                    | <Eb3 Bb3 Eb4 G4>:4bars
+                    | <Bb2 F3 Bb3 D4>:4bars
+                    | <A2 E3 A3 C4>:4bars
+                     ]
+
+// -------------------------------------------------------------------------
+// 2. CLUB DRUMS, SUB, BASS, ACID, PADS, STABS & ARP
+// -------------------------------------------------------------------------
+kick_sub = PolySynth(
+    voices: 2,
+    waveform: #sine,
+    cutoff: 110hz,
+    attack: 4ms,
+    decay: 230ms,
+    sustain: 0,
+    release: 35ms,
+    gain: 0.56,
+    slop: 0.18,
+)
+kick_body = Drum(
+    #kick,
+    pitch: 0.22,
+    punch: 0.88,
+    decay: 235ms,
+    tone: 0.36,
+    gain: 0.88,
+    analog_drift: 0.14,
+)
+kick_lpf = LowPass(cutoff: 3.8khz, q: 0.707)
+kick_eq = Eq(
+    low_freq: 65hz,
+    low: 0.6db,
+    peak1_freq: 250hz,
+    peak1_gain: -3.6db,
+    peak1_q: 1.15,
+    peak2_freq: 2.9khz,
+    peak2_gain: -1.4db,
+    peak2_q: 1,
+    high_freq: 6.5khz,
+    high: 0.6db,
+)
+
+clap = Drum(
+    #clap,
+    spread: 0.65,
+    tone: 0.54,
+    decay: 185ms,
+    gain: 0.72,
+    analog_drift: 0.14,
+)
+snare = Drum(
+    #snare,
+    snap: 0.58,
+    tone: 205hz,
+    punch: 0.82,
+    decay: 155ms,
+    gain: 0.68,
+    analog_drift: 0.14,
+)
+hat_c = Drum(
+    #hat_closed,
+    brightness: 10.2khz,
+    tone: 0.66,
+    decay: 36ms,
+    gain: 0.56,
+    analog_drift: 0.14,
+)
+hat_o = Drum(
+    #hat_open,
+    brightness: 8.4khz,
+    tone: 0.56,
+    decay: 210ms,
+    gain: 0.58,
+    analog_drift: 0.14,
+)
+ride = Drum(
+    #ride,
+    brightness: 9khz,
+    tone: 0.54,
+    decay: 380ms,
+    gain: 0.52,
+    analog_drift: 0.14,
+)
+perc = Drum(
+    #perc,
+    punch: 0.68,
+    tone: 0.5,
+    decay: 85ms,
+    gain: 0.54,
+    analog_drift: 0.14,
+)
+
+sub_bass = SubBass(voices: 2, cutoff: 260hz, gain: 0.64)
+sub_filter = LadderFilter(
+    cutoff: 280hz,
+    res: 0.18,
+    drive: 1.2,
+    oversample: 2,
+)
+
+bass_synth = PolySynth(
+    voices: 4,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.42,
+    unison: 0.45,
+    detune: 0.12,
+    spread: 0.25,
+    drive: 0.32,
+    cutoff: 1.9khz,
+    res: 0.24,
+    attack: 6ms,
+    decay: 165ms,
+    sustain: 0.52,
+    release: 60ms,
+    gain: 0.68,
+)
+bass_hpf = HighPass(cutoff: 85hz, q: 0.707)
+bass_filter = LadderFilter(
+    cutoff: 2.1khz,
+    res: 0.24,
+    drive: 1.18,
+    oversample: 2,
+)
+bass_lfo = Lfo(rate: 0.22hz, depth: 0.12, shape: #triangle)
+
+acid_line = PolySynth(
+    voices: 4,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.4,
+    unison: 0.42,
+    detune: 0.1,
+    spread: 0.32,
+    drive: 0.36,
+    filter_type: #svf_lp,
+    cutoff: 2.3khz,
+    res: 0.46,
+    filter_env_amount: 16,
+    filter_attack: 5ms,
+    filter_decay: 160ms,
+    attack: 6ms,
+    decay: 170ms,
+    sustain: 0.38,
+    release: 65ms,
+    gain: 0.74,
+)
+acid_hpf = HighPass(cutoff: 180hz, q: 0.707)
+acid_filter = LadderFilter(
+    cutoff: 2.8khz,
+    res: 0.36,
+    drive: 1.22,
+    oversample: 2,
+)
+
+synth_arp = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.44,
+    unison: 0.65,
+    detune: 0.14,
+    spread: 0.68,
+    timbre: 0.56,
+    drive: 0.22,
+    cutoff: 3.1khz,
+    res: 0.2,
+    filter_env_amount: 14,
+    filter_attack: 5ms,
+    filter_decay: 145ms,
+    attack: 6ms,
+    decay: 165ms,
+    sustain: 0.36,
+    release: 95ms,
+    gain: 0.56,
+)
+arp_hpf = HighPass(cutoff: 230hz, q: 0.707)
+arp_filter = LadderFilter(
+    cutoff: 4.6khz,
+    res: 0.2,
+    drive: 1.1,
+    oversample: 2,
+)
+arp_lfo = Lfo(rate: 0.16hz, depth: 0.14, shape: #sine)
+
+pad_synth = PolySynth(
+    voices: 12,
+    waveform: #pad,
+    waveform_secondary: #saw,
+    osc_mix: 0.42,
+    unison: 0.8,
+    detune: 0.16,
+    spread: 0.84,
+    timbre: 0.52,
+    drive: 0.16,
+    cutoff: 2.5khz,
+    res: 0.16,
+    attack: 95ms,
+    decay: 650ms,
+    sustain: 0.82,
+    release: 450ms,
+    gain: 0.58,
+)
+pad_hpf = HighPass(cutoff: 185hz, q: 0.707)
+
+stab_synth = PolySynth(
+    voices: 12,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.46,
+    unison: 0.76,
+    detune: 0.16,
+    spread: 0.74,
+    timbre: 0.62,
+    drive: 0.26,
+    cutoff: 2.8khz,
+    res: 0.22,
+    filter_env_amount: 14,
+    filter_attack: 6ms,
+    filter_decay: 210ms,
+    attack: 7ms,
+    decay: 240ms,
+    sustain: 0.38,
+    release: 150ms,
+    gain: 0.62,
+)
+stab_hpf = HighPass(cutoff: 210hz, q: 0.707)
+
+drone_synth = PolySynth(
+    voices: 6,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.48,
+    unison: 0.55,
+    detune: 0.12,
+    spread: 0.4,
+    timbre: 0.45,
+    drive: 0.2,
+    cutoff: 1.8khz,
+    res: 0.18,
+    attack: 320ms,
+    decay: 2.2s,
+    sustain: 0.78,
+    release: 1.6s,
+    gain: 0.48,
+)
+drone_hpf = HighPass(cutoff: 140hz, q: 0.707)
+
+// -------------------------------------------------------------------------
+// 3. DSP PROCESSORS & MASTERING CHAIN
+// -------------------------------------------------------------------------
+drum_comp = Compressor(
+    thresh: -16db,
+    ratio: 3.5,
+    attack: 4ms,
+    release: 52ms,
+    makeup: 0.8db,
+)
+sub_sc = Compressor(
+    thresh: -21db,
+    ratio: 6,
+    attack: 2ms,
+    release: 72ms,
+    makeup: 1.2db,
+    sidechain_hpf: 20hz,
+)
+sidechain = Compressor(
+    thresh: -21db,
+    ratio: 4.5,
+    attack: 2ms,
+    release: 78ms,
+    makeup: 1.4db,
+    sidechain_hpf: 20hz,
+)
+mid_high_comp = Compressor(
+    thresh: -21db,
+    ratio: 3.8,
+    attack: 4ms,
+    release: 42ms,
+    knee: 2.5db,
+    makeup: 2db,
+    sidechain_hpf: 160hz,
+)
+mid_high_tape = TapeEffect(
+    drive: 1.35,
+    tone: 8.8khz,
+    wow_depth: 0.0004,
+    flutter_depth: 0.0004,
+    mix: 0.58,
+    head_bump: 0.18,
+)
+
+acid_dist = Distortion(
+    #overdrive,
+    drive: 0.18,
+    mix: 0.35,
+    oversample: 2,
+)
+pad_chorus = Chorus(
+    rate: 0.35hz,
+    depth: 0.46,
+    mix: 0.38,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+dub_delay  = PingPongDelay(time: 338ms, feedback: 0.3, mix: 0.22)
+stab_delay = PingPongDelay(time: 338ms, feedback: 0.28, mix: 0.2)
+arp_delay  = PingPongDelay(time: 226ms, feedback: 0.28, mix: 0.22)
+clap_reverb = Reverb(
+    mode: #plate,
+    room: 0.65,
+    damp: 0.38,
+    mix: 0.2,
+    er_level: 0.22,
+)
+club_reverb = Reverb(
+    mode: #plate,
+    room: 0.72,
+    damp: 0.32,
+    mix: 0.24,
+    er_level: 0.22,
+)
+stab_reverb = Reverb(
+    mode: #plate,
+    room: 0.72,
+    damp: 0.34,
+    mix: 0.22,
+    er_level: 0.22,
+)
+pad_reverb = Reverb(
+    mode: #plate,
+    room: 0.82,
+    damp: 0.3,
+    mix: 0.32,
+    er_level: 0.22,
+)
+space_wash = Reverb(
+    mode: #plate,
+    room: 0.86,
+    damp: 0.32,
+    mix: 0.34,
+    er_level: 0.22,
+)
+
+hat_hpf = HighPass(cutoff: 580hz, q: 0.707)
+hat_lpf = LowPass(cutoff: 11.8khz, q: 0.707)
+hat_chorus = Chorus(
+    rate: 0.56hz,
+    depth: 0.44,
+    mix: 0.4,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+
+intro_sweep = LadderFilter(cutoff: 4.4khz, res: 0.18, oversample: 2)
+sub_sweep   = LadderFilter(cutoff: 320hz, res: 0.16, oversample: 2)
+bass_sweep  = LadderFilter(cutoff: 2.6khz, res: 0.18, oversample: 2)
+
+sub_mono     = MonoMaker(crossover: 125hz, mono_amount: 1)
+master_width = StereoImager(width: 1.34, haas_ms: 0ms, freq_width: 0.28)
+master_mb = MultibandCompressor(
+    crossover1: 160hz,
+    crossover2: 2.6khz,
+    l_thresh: -16db,
+    l_ratio: 3,
+    l_attack: 8ms,
+    l_release: 78ms,
+    l_makeup: 0db,
+    m_thresh: -19db,
+    m_ratio: 3.4,
+    m_attack: 5ms,
+    m_release: 48ms,
+    m_makeup: 1.4db,
+    h_thresh: -21db,
+    h_ratio: 3.4,
+    h_attack: 4ms,
+    h_release: 42ms,
+    h_makeup: 0.6db,
+    lookahead: 3ms,
+)
+master_comp = Compressor(
+    thresh: -18.5db,
+    ratio: 3.2,
+    attack: 4ms,
+    release: 48ms,
+    makeup: 2.4db,
+    sidechain_hpf: 130hz,
+)
+warm_tape = TapeEffect(
+    drive: 1.2,
+    tone: 9.8khz,
+    mix: 0.45,
+    head_bump: 0.18,
+)
+master_eq = Eq(
+    low_freq: 75hz,
+    low: 0db,
+    peak1_freq: 250hz,
+    peak1_gain: 0.8db,
+    peak1_q: 0.9,
+    peak2_freq: 3.05khz,
+    peak2_gain: -1db,
+    peak2_q: 1.05,
+    high_freq: 8.5khz,
+    high: 4.5db,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// -------------------------------------------------------------------------
+// 4. SIGNAL ROUTING
+// -------------------------------------------------------------------------
+kick_sub -> drum_comp
+kick_body -> kick_lpf -> kick_eq -> drum_comp
+kick_body -> sub_sc.sidechain
+kick_body -> sidechain.sidechain
+drum_comp -> sub_mono
+
+clap -> clap_reverb -> mid_high_comp
+snare -> clap_reverb
+hat_c -> hat_hpf -> hat_lpf -> hat_chorus -> mid_high_comp
+hat_o -> hat_hpf
+ride -> hat_hpf
+perc -> hat_hpf
+
+sub_bass -> sub_sweep -> sub_filter -> sub_sc -> sub_mono
+bass_synth -> bass_hpf -> bass_sweep -> bass_filter -> sidechain
+
+acid_line -> acid_hpf -> intro_sweep -> acid_filter -> acid_dist -> dub_delay -> sidechain
+synth_arp -> arp_hpf -> arp_filter -> arp_delay -> club_reverb -> sidechain
+pad_synth -> pad_hpf -> pad_chorus -> pad_reverb -> sidechain
+stab_synth -> stab_hpf -> stab_delay -> stab_reverb -> sidechain
+drone_synth -> drone_hpf -> space_wash -> sidechain
+sidechain -> mid_high_comp
+mid_high_comp -> mid_high_tape -> sub_mono
+
+sub_mono -> master_width -> master_mb -> master_comp -> warm_tape -> master_eq
+
+bass_lfo -> bass_filter.cutoff
+arp_lfo -> arp_filter.cutoff
+
+// -------------------------------------------------------------------------
+// 5. ARRANGEMENT: 7 MOVEMENTS (156 BARS @ 133 BPM)
+// -------------------------------------------------------------------------
+#filtered_intro 16bars {
+    intro_sweep.cutoff 900hz -> 3.2khz over 16bars
+    sub_sweep.cutoff 160hz -> 300hz over 16bars
+    bass_sweep.cutoff 850hz -> 2.2khz over 16bars
+
+    hat_c (hat_16ths.vel(0.52))
+    pad_synth (dark_chords_16bar.gate(0.94).vel(0.74))
+    drone_synth [D2:4bars  D2:4bars  Eb2:4bars  D2:4bars].vel(0.58)
+
+    at(8bars, dur: 8bars) {
+        bass_synth (bass_groove.vel(0.78))
+        acid_line (acid_motif_a.vel(0.74))
+        perc       [x(5, 16)].vel(0.6)
+    }
+}
+
+#groove_locked 24bars {
+    kick_sub (kick_sub_4x4.vel(0.9))
+    kick_body (kick_4x4.vel(0.9))
+    clap (clap_2_4.vel(0.8))
+    hat_c (hat_16ths.vel(0.7))
+    hat_o (offbeat_hat.vel(0.7))
+    ride (ride_drive.vel(0.62))
+    perc       [x(5, 16)].vel(0.7)
+
+    sub_bass (sub_groove.vel(0.88))
+    bass_synth (bass_groove.vel(0.88))
+
+    acid_filter.cutoff 1.4khz -> 3.4khz over 24bars
+    acid_line (acid_motif_a.vel(0.88))
+    synth_arp (arp_motif.vel(0.78))
+    pad_synth ((dark_chords_8bar * 3).gate(0.94).vel(0.78))
+}
+
+#breakdown 8bars {
+    hat_c (hat_16ths.vel(0.54))
+    acid_filter.cutoff 3.2khz -> 1.1khz over 8bars
+    acid_line (acid_motif_a.vel(0.7))
+    synth_arp (arp_motif.vel(0.76))
+    pad_synth (dark_chords_8bar.gate(0.96).vel(0.84))
+    drone_synth [D2:4bars  Eb2:4bars].vel(0.68)
+}
+
+#tension_build 12bars {
+    kick_body (kick_4x4.vel(0.84))
+    hat_c (hat_16ths.vel(0.7))
+    ride (ride_drive.vel(0.64))
+
+    sub_bass (sub_groove.vel(0.84))
+    bass_synth (bass_groove.vel(0.86))
+
+    acid_filter.cutoff 1.2khz -> 3.8khz over 12bars
+    acid_line (acid_motif_b.vel(0.9))
+    synth_arp (arp_motif.vel(0.84))
+    pad_synth ((dark_chords_4bar * 3).gate(0.94).vel(0.8))
+
+    last(2bars) {
+        kick_body [ X _ X _  X _ X _  X X X X  _ _ _ _
+                  | _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _ ]
+        snare     [ o o x x  x x x X  X X X X  X X _ _
+                  | X X X X  X X X X  _ _ _ _  _ _ _ _ ]
+    }
+}
+
+#peak_drop 32bars {
+    kick_sub (kick_sub_4x4.vel(0.96))
+    kick_body (kick_4x4.vel(0.96))
+    clap (clap_2_4.vel(0.88))
+    hat_c (hat_peak.vel(0.76))
+    hat_o (offbeat_hat.vel(0.76))
+    ride (ride_drive.vel(0.68))
+    perc       [x(7, 16)].vel(0.74)
+
+    sub_bass (sub_groove.vel(0.94))
+    bass_synth (bass_groove.vel(0.92))
+
+    acid_filter.cutoff 2khz -> 4.2khz over 32bars
+    acid_line (acid_motif_a.vel(0.94))
+
+    synth_arp (arp_motif.vel(0.86))
+    stab_synth ((dark_chords_4bar * 8).gate(0.55).vel(0.82))
+    pad_synth ((dark_chords_16bar * 2).gate(0.94).vel(0.8))
+}
+
+#second_drop 32bars {
+    kick_sub (kick_sub_4x4.vel(0.98))
+    kick_body (kick_4x4.vel(0.98))
+    clap (clap_2_4.vel(0.9))
+    hat_c hat_peak
+    hat_o (offbeat_hat.vel(0.78))
+    ride (ride_drive.vel(0.7))
+    perc        [x(9, 16)].vel(0.76)
+
+    sub_bass (sub_groove.vel(0.96))
+    bass_synth (bass_groove.vel(0.94))
+
+    acid_filter.cutoff 2.4khz -> 4.4khz over 32bars
+    acid_line (acid_motif_b.vel(0.96))
+
+    synth_arp (arp_motif.vel(0.88))
+    stab_synth ((dark_chords_4bar * 8).gate(0.55).vel(0.84))
+    pad_synth ((dark_chords_16bar * 2).gate(0.94).vel(0.82))
+    drone_synth ([D2:8bars  Eb2:8bars  D2:8bars  C2:8bars].vel(0.62))
+}
+
+#outro 32bars {
+    kick_sub (kick_sub_4x4.vel(0.86))
+    kick_body (kick_4x4.vel(0.84))
+    hat_c (hat_16ths.vel(0.64))
+
+    sub_bass (sub_groove.vel(0.84))
+    bass_synth (bass_groove.vel(0.8))
+
+    intro_sweep.cutoff 3.8khz -> 800hz over 32bars
+    acid_line (acid_motif_a.vel(0.76))
+    synth_arp (arp_motif.vel(0.68))
+
+    pad_synth ((dark_chords_16bar * 2).gate(0.94).vel(0.74))
+    drone_synth ([D2:16bars  D2:16bars].vel(0.6))
+}

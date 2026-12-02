@@ -124,7 +124,11 @@ fn assert_pcm_equiv(label: &str, lhs_src: &str, rhs_src: &str) {
 #[test]
 fn r58_f01_fragment_preset_shorthand_kwargs_stage_expansion_and_downstream_adhoc_overrides() {
     let hdr = concat!(
-        "bpm: 120\nseed: 67\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 67
+mastering: #raw
+automix: off
+"#,
         "preset acid_chain(cutoff = 900hz, drive = 2.5) = .lpf(cutoff).overdrive(drive: drive)\n",
         "preset polish(width = 1.0) = .chorus(0.25, mix: 0.35).width(width)\n",
         "preset PolishedSaw = Saw(gain: -9db).polish(1.2)\n",
@@ -132,34 +136,66 @@ fn r58_f01_fragment_preset_shorthand_kwargs_stage_expansion_and_downstream_adhoc
         "preset L2Acid(c = 1.1khz, d = 2.5) = L1Acid(c).overdrive(drive: d)\n",
         "preset L3Acid(c = 1.2khz, d = 3.5) = L2Acid(c, drive: d).width(1.3)\n",
     );
-    let tail_a = "#m 1bar {\n    a [C2:1bar]\n}\nsong {\n    #m\n}\n";
-    let base_hdr = "bpm: 120\nseed: 67\nmastering: #raw\nautomix: off\n";
+    let tail_a = r#"#m 1bar {
+    a [C2:1bar]
+}
+song {
+    #m
+}
+"#;
+    let base_hdr = r#"bpm: 120
+seed: 67
+mastering: #raw
+automix: off
+"#;
 
     assert_pcm_equiv(
         "fragment_preset_shorthand_drv_kwarg",
-        &format!("{hdr}a = Saw(gain: -9db).acid_chain(drv: 6.5)\n{tail_a}"),
-        &format!("{base_hdr}a = Saw(gain: -9db).lpf(900hz).overdrive(drive: 6.5)\n{tail_a}"),
+        &format!(
+            r#"{hdr}a = Saw(gain: -9db).acid_chain(drv: 6.5)
+{tail_a}"#
+        ),
+        &format!(
+            r#"{base_hdr}a = Saw(gain: -9db).lpf(900hz).overdrive(drive: 6.5)
+{tail_a}"#
+        ),
     );
     assert_pcm_equiv(
         "fragment_preset_case_insensitive_DRIVE_kwarg",
-        &format!("{hdr}a = Saw(gain: -9db).acid_chain(DRIVE: 6.5)\n{tail_a}"),
-        &format!("{base_hdr}a = Saw(gain: -9db).lpf(900hz).overdrive(drive: 6.5)\n{tail_a}"),
+        &format!(
+            r#"{hdr}a = Saw(gain: -9db).acid_chain(DRIVE: 6.5)
+{tail_a}"#
+        ),
+        &format!(
+            r#"{base_hdr}a = Saw(gain: -9db).lpf(900hz).overdrive(drive: 6.5)
+{tail_a}"#
+        ),
     );
     assert_pcm_equiv(
         "fragment_preset_shorthand_wid_kwarg",
-        &format!("{hdr}a = Saw(gain: -9db).polish(wid: 1.85)\n{tail_a}"),
-        &format!("{base_hdr}a = Saw(gain: -9db).chorus(0.25, mix: 0.35).width(1.85)\n{tail_a}"),
+        &format!(
+            r#"{hdr}a = Saw(gain: -9db).polish(wid: 1.85)
+{tail_a}"#
+        ),
+        &format!(
+            r#"{base_hdr}a = Saw(gain: -9db).chorus(0.25, mix: 0.35).width(1.85)
+{tail_a}"#
+        ),
     );
     assert_pcm_equiv(
         "preset_using_fragment_stage_overrides_stereo_imager_and_chorus",
         &format!("{hdr}a = PolishedSaw {{ stereo_imager.width: 1.8, chorus.mix: 0.45 }}\n{tail_a}"),
-        &format!("{base_hdr}a = Saw(gain: -9db).chorus(0.25, mix: 0.45).width(1.8)\n{tail_a}"),
+        &format!(
+            r#"{base_hdr}a = Saw(gain: -9db).chorus(0.25, mix: 0.45).width(1.8)
+{tail_a}"#
+        ),
     );
     assert_pcm_equiv(
         "nested_3level_preset_with_adhoc_width_and_haas_ms_overrides",
         &format!("{hdr}a = L3Acid(1.4khz, 4.5, width: 1.8, haas_ms: 6ms)\n{tail_a}"),
         &format!(
-            "{base_hdr}a = Saw(gain: -9db).lpf(1.4khz).overdrive(drive: 4.5).width(1.8, haas_ms: 6ms)\n{tail_a}"
+            r#"{base_hdr}a = Saw(gain: -9db).lpf(1.4khz).overdrive(drive: 4.5).width(1.8, haas_ms: 6ms)
+{tail_a}"#
         ),
     );
 
@@ -176,36 +212,93 @@ fn r58_f01_fragment_preset_shorthand_kwargs_stage_expansion_and_downstream_adhoc
 #[test]
 fn r58_f02_compound_signed_computed_db_ramps_overless_ident_ramps_assign_pipes_and_nextline_braces()
 {
-    let hdr = "bpm: 120\nseed: 71\nmastering: #raw\nautomix: off\n";
+    let hdr = r#"bpm: 120
+seed: 71
+mastering: #raw
+automix: off
+"#;
 
     assert_pcm_equiv_frames(
         "paren_arithmetic_db_endpoint_lo_plus_6db_to_hi_g",
         &format!(
-            "{hdr}lo_g = -18db\nhi_g = 0db\na = Saw(gain: -6db).gain(-12db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain = (lo_g + 6db) -> hi_g\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}lo_g = -18db
+hi_g = 0db
+a = Saw(gain: -6db).gain(-12db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain = (lo_g + 6db) -> hi_g
+}}
+song {{
+    #m
+}}
+"#
         ),
         &format!(
-            "{hdr}a = Saw(gain: -6db).gain(-12db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain = -12db -> 0db\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}a = Saw(gain: -6db).gain(-12db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain = -12db -> 0db
+}}
+song {{
+    #m
+}}
+"#
         ),
         FRAMES_FOUR_BEATS,
     );
     assert_pcm_equiv_frames(
         "signed_neg_g_to_pos_g_db_ramp",
         &format!(
-            "{hdr}g = 6db\na = Saw(gain: -9db).gain(-6db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain = -g -> g\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}g = 6db
+a = Saw(gain: -9db).gain(-6db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain = -g -> g
+}}
+song {{
+    #m
+}}
+"#
         ),
         &format!(
-            "{hdr}a = Saw(gain: -9db).gain(-6db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain = -6db -> 6db\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}a = Saw(gain: -9db).gain(-6db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain = -6db -> 6db
+}}
+song {{
+    #m
+}}
+"#
         ),
         FRAMES_FOUR_BEATS,
     );
     let computed_lhs = format!(
-        "{hdr}lo_calc = -18db + 6db\nhi_g = 0db\na = Saw(gain: -6db).gain(-12db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain = lo_calc -> hi_g\n}}\nsong {{\n    #m\n}}\n"
+        r#"{hdr}lo_calc = -18db + 6db
+hi_g = 0db
+a = Saw(gain: -6db).gain(-12db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain = lo_calc -> hi_g
+}}
+song {{
+    #m
+}}
+"#
     );
     assert_pcm_equiv_frames(
         "computed_db_const_lo_calc_to_hi_g",
         &computed_lhs,
         &format!(
-            "{hdr}a = Saw(gain: -6db).gain(-12db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain = -12db -> 0db\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}a = Saw(gain: -6db).gain(-12db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain = -12db -> 0db
+}}
+song {{
+    #m
+}}
+"#
         ),
         FRAMES_FOUR_BEATS,
     );
@@ -221,55 +314,135 @@ fn r58_f02_compound_signed_computed_db_ramps_overless_ident_ramps_assign_pipes_a
     assert_pcm_equiv_frames(
         "overless_non_eq_single_target_named_ident_ramp",
         &format!(
-            "{hdr}hi_f = 3.2khz\na = Saw(gain: -6db).lpf(400hz, res: 0.35)\n#m 1bar {{\n    a [C3:1bar]\n    a.lpf.cutoff -> hi_f\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}hi_f = 3.2khz
+a = Saw(gain: -6db).lpf(400hz, res: 0.35)
+#m 1bar {{
+    a [C3:1bar]
+    a.lpf.cutoff -> hi_f
+}}
+song {{
+    #m
+}}
+"#
         ),
         &format!(
-            "{hdr}a = Saw(gain: -6db).lpf(400hz, res: 0.35)\n#m 1bar {{\n    a [C3:1bar]\n    a.lpf.cutoff -> 3.2khz over 1bar\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}a = Saw(gain: -6db).lpf(400hz, res: 0.35)
+#m 1bar {{
+    a [C3:1bar]
+    a.lpf.cutoff -> 3.2khz over 1bar
+}}
+song {{
+    #m
+}}
+"#
         ),
         FRAMES_FOUR_BEATS,
     );
     assert_pcm_equiv_frames(
         "decl_pipe_saw_arrow_flt",
         &format!(
-            "{hdr}flt = LadderFilter(cutoff: 1.4khz, res: 0.3)\na = Saw(gain: -6db) -> flt\n#m 1bar {{\n    a [C3:1bar]\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}flt = LadderFilter(cutoff: 1.4khz, res: 0.3)
+a = Saw(gain: -6db) -> flt
+#m 1bar {{
+    a [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
         ),
         &format!(
-            "{hdr}flt = LadderFilter(cutoff: 1.4khz, res: 0.3)\na = Saw(gain: -6db)\na -> flt\n#m 1bar {{\n    a [C3:1bar]\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}flt = LadderFilter(cutoff: 1.4khz, res: 0.3)
+a = Saw(gain: -6db)
+a -> flt
+#m 1bar {{
+    a [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
         ),
         FRAMES_FOUR_BEATS,
     );
     assert_pcm_equiv_frames(
         "nested_brace_block_after_pattern_stmt_overless_ramp",
         &format!(
-            "{hdr}flt = LadderFilter(cutoff: 1.4khz, res: 0.3)\na = Saw(gain: -6db)\na -> flt\n#m 1bar {{\n    a [C3:1bar]\n    {{ flt.cutoff = 600hz -> 2.8khz }}\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}flt = LadderFilter(cutoff: 1.4khz, res: 0.3)
+a = Saw(gain: -6db)
+a -> flt
+#m 1bar {{
+    a [C3:1bar]
+    {{ flt.cutoff = 600hz -> 2.8khz }}
+}}
+song {{
+    #m
+}}
+"#
         ),
         &format!(
-            "{hdr}flt = LadderFilter(cutoff: 1.4khz, res: 0.3)\na = Saw(gain: -6db)\na -> flt\n#m 1bar {{\n    a [C3:1bar]\n    flt.cutoff = 600hz -> 2.8khz over 1bar\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}flt = LadderFilter(cutoff: 1.4khz, res: 0.3)
+a = Saw(gain: -6db)
+a -> flt
+#m 1bar {{
+    a [C3:1bar]
+    flt.cutoff = 600hz -> 2.8khz over 1bar
+}}
+song {{
+    #m
+}}
+"#
         ),
         FRAMES_FOUR_BEATS,
     );
     assert_has_error(
         "same_line_removed_loop_block_still_errors",
-        "bpm: 120\na = Saw()\nloop(4) { a [C3] }\n",
+        r#"bpm: 120
+a = Saw()
+loop(4) { a [C3] }
+"#,
     );
 }
 
 #[test]
 fn r58_f03_mid_side_wid_shorthand_and_reverb_mid_side_wid_range_bounds() {
-    let hdr = "bpm: 120\nseed: 61\nmastering: #raw\nautomix: off\n";
-    let tail_p = "#m 1bar {\n    p [C3:1bar]\n}\nsong {\n    #m\n}\n";
+    let hdr = r#"bpm: 120
+seed: 61
+mastering: #raw
+automix: off
+"#;
+    let tail_p = r#"#m 1bar {
+    p [C3:1bar]
+}
+song {
+    #m
+}
+"#;
 
     assert_pcm_equiv(
         "mid_side_chain_wid_vs_width",
-        &format!("{hdr}p = Saw(gain: -9db).chorus(0.25, mix: 0.4).mid_side(wid: 1.75)\n{tail_p}"),
-        &format!("{hdr}p = Saw(gain: -9db).chorus(0.25, mix: 0.4).mid_side(width: 1.75)\n{tail_p}"),
+        &format!(
+            r#"{hdr}p = Saw(gain: -9db).chorus(0.25, mix: 0.4).mid_side(wid: 1.75)
+{tail_p}"#
+        ),
+        &format!(
+            r#"{hdr}p = Saw(gain: -9db).chorus(0.25, mix: 0.4).mid_side(width: 1.75)
+{tail_p}"#
+        ),
     );
 
     let valid_bounds = concat!(
         "bpm: 120\n",
         "p1 = Pulse(width: 0.0, gain: -9db).reverb(0.3, wid: 0.0).mid_side(wid: 0.0)\n",
         "p2 = Pulse(pulse_width: 1.0, gain: -9db).reverb(0.3, wid: 1.0).mid_side(wid: 2.0)\n",
-        "#m 1bar {\n    p1 [C3]\n    p2 [G3]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    p1 [C3]
+    p2 [G3]
+}
+song {
+    #m
+}
+"#,
     );
     assert!(!compile_clean_str(valid_bounds).nodes.is_empty());
 
@@ -325,7 +498,14 @@ fn r58_f03_mid_side_wid_shorthand_and_reverb_mid_side_wid_range_bounds() {
         assert_has_error(
             lbl,
             &format!(
-                "{ctx}#m 2bars {{\n    r_trk [C3:2bars]\n    {bad_sec}\n}}\nsong {{\n    #m\n}}\n"
+                r#"{ctx}#m 2bars {{
+    r_trk [C3:2bars]
+    {bad_sec}
+}}
+song {{
+    #m
+}}
+"#
             ),
         );
     }
@@ -334,7 +514,11 @@ fn r58_f03_mid_side_wid_shorthand_and_reverb_mid_side_wid_range_bounds() {
 #[test]
 fn r58_f05_preset_strict_arity_duplicate_positional_named_and_missing_required_params() {
     let hdr = concat!(
-        "bpm: 120\nseed: 79\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 79
+mastering: #raw
+automix: off
+"#,
         "preset BaseAcid(cutoff = 900hz, drive = 2.5) = Saw(gain: -9db).lpf(cutoff).overdrive(drive: drive)\n",
         "preset ReqAcid(cutoff, drive) = Saw(gain: -9db).lpf(cutoff).overdrive(drive: drive)\n",
         "preset StaticFm = Fm(gain: -9db).wid(1.25)\n",
@@ -374,8 +558,25 @@ fn r58_f05_preset_strict_arity_duplicate_positional_named_and_missing_required_p
         assert_has_error(lbl, &format!("{hdr}{bad_stmt}\nbad [C2]\n"));
     }
 
-    let tail_a = "#m 1bar {\n    a [C2:1bar]\n}\nsong {\n    #m\n}\n";
-    let explicit_ref = "bpm: 120\nseed: 79\nmastering: #raw\nautomix: off\na = Saw(gain: -9db).lpf(1.2khz).overdrive(drive: 3.5)\n#m 1bar {\n    a [C2:1bar]\n}\nsong {\n    #m\n}\n";
+    let tail_a = r#"#m 1bar {
+    a [C2:1bar]
+}
+song {
+    #m
+}
+"#;
+    let explicit_ref = r#"bpm: 120
+seed: 79
+mastering: #raw
+automix: off
+a = Saw(gain: -9db).lpf(1.2khz).overdrive(drive: 3.5)
+#m 1bar {
+    a [C2:1bar]
+}
+song {
+    #m
+}
+"#;
     assert_pcm_equiv(
         "req_acid_valid_positional_args",
         &format!("{hdr}a = ReqAcid(1.2khz, 3.5)\n{tail_a}"),
@@ -383,7 +584,10 @@ fn r58_f05_preset_strict_arity_duplicate_positional_named_and_missing_required_p
     );
     assert_pcm_equiv(
         "req_fx_valid_positional_and_shorthand_named_args",
-        &format!("{hdr}a = Saw(gain: -9db).req_fx(1.2khz, drv: 3.5)\n{tail_a}"),
+        &format!(
+            r#"{hdr}a = Saw(gain: -9db).req_fx(1.2khz, drv: 3.5)
+{tail_a}"#
+        ),
         explicit_ref,
     );
 }

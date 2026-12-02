@@ -783,7 +783,7 @@
   - **Required Optimal Tests**: `test_chapter_window_render_with_warm_preroll_parity`.
 
 - [x] **Q.3 – Q.6: Core Leitmotif DNA Library & Acts I–V (Movements I–XI, `55m 34.4s` Unified Master)** (validated)
-  - **Modular Implementation**: Encode Leitmotifs $\alpha, \beta, \gamma$ in `lib/leitmotifs.tona`, `lib/westlake_console.tona`, and Movements `01_tintinnabuli_tears.tona` through `11_spiegel_im_silizium.tona` (`1,662` local bars across 54 sections).
+  - **Modular Implementation**: Encode Leitmotifs $\alpha, \beta, \gamma$ in `lib/leitmotifs.tona`, `lib/mix_console.tona`, and Movements `01_tintinnabuli_tears.tona` through `11_stille_im_silizium.tona` (`1,662` local bars across 54 sections).
   - **Required Optimal Verification**: Full 55-minute unified master + all 11 chapters pass `tona-render --analyze` (`PASSED (Studio Grade)`) and `scripts/analyze_audio.py --device-check` (`100/100`).
 
 ---

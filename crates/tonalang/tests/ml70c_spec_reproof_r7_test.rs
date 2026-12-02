@@ -369,8 +369,24 @@ fn exercise_module_nan_inf_safety(mod_name: &'static str) -> (usize, u128) {
 
 #[test]
 fn r7_f01_overless_signed_section_ramps_schedule_automation() {
-    let gain_up = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw()\n#s 1bar {\n    x [C3:16]\n    x.gain -24db -> 0db\n}\n";
-    let gain_dn = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw()\n#s 1bar {\n    x [C3:16]\n    x.gain 0db -> -24db\n}\n";
+    let gain_up = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw()
+#s 1bar {
+    x [C3:16]
+    x.gain -24db -> 0db
+}
+"#;
+    let gain_dn = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw()
+#s 1bar {
+    x [C3:16]
+    x.gain 0db -> -24db
+}
+"#;
     let (gu_l, _, gu_auto) = render_and_count_automations(gain_up, ONE_BAR_SECS);
     let (gd_l, _, gd_auto) = render_and_count_automations(gain_dn, ONE_BAR_SECS);
     let gu_early = slice_rms(&gu_l, EARLY_WIN_START_SECS, EARLY_WIN_END_SECS);
@@ -383,8 +399,24 @@ fn r7_f01_overless_signed_section_ramps_schedule_automation() {
         "R7-F01: over-less `x.gain -24db -> 0db` failed (auto={gu_auto}, early={gu_early}, late={gu_late})"
     );
 
-    let pitch_up = "bpm: 120\nmastering: #raw\nautomix: false\nk = Drum(#cowbell)\n#s 1bar {\n    k [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    k.pitch -6st -> +6st\n}\n";
-    let pitch_dn = "bpm: 120\nmastering: #raw\nautomix: false\nk = Drum(#cowbell)\n#s 1bar {\n    k [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    k.pitch +6st -> -6st\n}\n";
+    let pitch_up = r#"bpm: 120
+mastering: #raw
+automix: false
+k = Drum(#cowbell)
+#s 1bar {
+    k [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    k.pitch -6st -> +6st
+}
+"#;
+    let pitch_dn = r#"bpm: 120
+mastering: #raw
+automix: false
+k = Drum(#cowbell)
+#s 1bar {
+    k [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    k.pitch +6st -> -6st
+}
+"#;
     let (pu_l, _, pu_auto) = render_and_count_automations(pitch_up, ONE_BAR_SECS);
     let (pd_l, _, pd_auto) = render_and_count_automations(pitch_dn, ONE_BAR_SECS);
     let c0 = dense_centroid_hz(&pu_l, 0.0, HIT0_END_SECS);
@@ -397,7 +429,15 @@ fn r7_f01_overless_signed_section_ramps_schedule_automation() {
         "R7-F01: over-less `k.pitch -6st -> +6st` failed (auto={pu_auto}/{pd_auto}, {c0:.1}->{c3:.1})"
     );
 
-    let pan_ramp = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(spread: 0.0)\n#s 1bar {\n    x [C3:16]\n    x.pan -0.8 -> +0.8\n}\n";
+    let pan_ramp = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(spread: 0.0)
+#s 1bar {
+    x [C3:16]
+    x.pan -0.8 -> +0.8
+}
+"#;
     let (pl, pr, pan_auto) = render_and_count_automations(pan_ramp, ONE_BAR_SECS);
     let l_early = slice_rms(&pl, EARLY_WIN_START_SECS, EARLY_WIN_END_SECS);
     let r_early = slice_rms(&pr, EARLY_WIN_START_SECS, EARLY_WIN_END_SECS);
@@ -411,8 +451,24 @@ fn r7_f01_overless_signed_section_ramps_schedule_automation() {
     );
 
     for dev_src in [
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw().eq(low: 0db)\n#s 1bar {\n    x [C2:16]\n    x.eq.low -12db -> +12db\n}\n",
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw().compress(thresh: -18db, ratio: 8)\n#s 1bar {\n    x [C3:16]\n    x.compress.thresh -30db -> -3db\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw().eq(low: 0db)
+#s 1bar {
+    x [C2:16]
+    x.eq.low -12db -> +12db
+}
+"#,
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw().compress(thresh: -18db, ratio: 8)
+#s 1bar {
+    x [C3:16]
+    x.compress.thresh -30db -> -3db
+}
+"#,
     ] {
         let (dl, _, d_auto) = render_and_count_automations(dev_src, ONE_BAR_SECS);
         let d_early = slice_rms(&dl, EARLY_WIN_START_SECS, EARLY_WIN_END_SECS);
@@ -423,7 +479,15 @@ fn r7_f01_overless_signed_section_ramps_schedule_automation() {
         );
     }
 
-    let chain_4pt = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw()\n#s 3bars {\n    x [C3:48]\n    x.gain -24db -> -6db -> +3db -> -18db\n}\n";
+    let chain_4pt = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw()
+#s 3bars {
+    x [C3:48]
+    x.gain -24db -> -6db -> +3db -> -18db
+}
+"#;
     let (cl, _, c_auto) = render_and_count_automations(chain_4pt, THREE_BAR_SECS);
     let r_t0 = slice_rms(&cl, EARLY_WIN_START_SECS, EARLY_WIN_END_SECS);
     let r_t4 = slice_rms(&cl, BAR2_PEAK_START_SECS, BAR2_PEAK_END_SECS);
@@ -436,15 +500,39 @@ fn r7_f01_overless_signed_section_ramps_schedule_automation() {
     );
 
     let (ll, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw()\n#s 1bar {\n    x [C3:16]\n    x.gain -24db -> 0db over 1bar #lin\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw()
+#s 1bar {
+    x [C3:16]
+    x.gain -24db -> 0db over 1bar #lin
+}
+"#,
         ONE_BAR_SECS,
     );
     let (el, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw()\n#s 1bar {\n    x [C3:16]\n    x.gain -24db -> 0db over 1bar #exp\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw()
+#s 1bar {
+    x [C3:16]
+    x.gain -24db -> 0db over 1bar #exp
+}
+"#,
         ONE_BAR_SECS,
     );
     let (sl, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw()\n#s 1bar {\n    x [C3:16]\n    x.gain -24db -> 0db over 1bar #step\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw()
+#s 1bar {
+    x [C3:16]
+    x.gain -24db -> 0db over 1bar #step
+}
+"#,
         ONE_BAR_SECS,
     );
     let mid_lin = slice_rms(&ll, MID_BAR_START_SECS, MID_BAR_END_SECS);
@@ -458,37 +546,88 @@ fn r7_f01_overless_signed_section_ramps_schedule_automation() {
 
     assert_zero_diags(
         "neg_mod_cable_pipe",
-        "bpm: 120\nkick = Drum(#kick)\nlead = Saw()\nkick.env(release: 90ms) * -400hz -> lead.cutoff\n#s 1bar {\n    kick [X _ _ _]\n    lead [C3 _ E3 _]\n}\n",
+        r#"bpm: 120
+kick = Drum(#kick)
+lead = Saw()
+kick.env(release: 90ms) * -400hz -> lead.cutoff
+#s 1bar {
+    kick [X _ _ _]
+    lead [C3 _ E3 _]
+}
+"#,
     );
 }
 
 #[test]
 fn r7_f02_polysynth_semitone_and_cent_pitch_offsets_in_ctor_section_and_locks() {
     let (ref_c4, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0)\nx [C4 _ _ _]\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0)
+x [C4 _ _ _]
+"#,
         SHORT_NOTE_SECS,
     );
     let (ref_as3, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0)\nx [A#3 _ _ _]\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0)
+x [A#3 _ _ _]
+"#,
         SHORT_NOTE_SECS,
     );
     let (ref_cs4, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0)\nx [C#4 _ _ _]\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0)
+x [C#4 _ _ _]
+"#,
         SHORT_NOTE_SECS,
     );
     let (ref_d4, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0)\nx [D4 _ _ _]\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0)
+x [D4 _ _ _]
+"#,
         SHORT_NOTE_SECS,
     );
     let (ref_g4, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0)\nx [G4 _ _ _]\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0)
+x [G4 _ _ _]
+"#,
         SHORT_NOTE_SECS,
     );
 
     for zero_src in [
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0, pitch: 0st)\nx [C4 _ _ _]\n",
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0)\n#s 1bar {\n    x [C4 _ _ _]\n    x.pitch = 0st\n}\n",
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0)\nx [C4(pitch: 0st) _ _ _]\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0, pitch: 0st)
+x [C4 _ _ _]
+"#,
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0)
+#s 1bar {
+    x [C4 _ _ _]
+    x.pitch = 0st
+}
+"#,
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0)
+x [C4(pitch: 0st) _ _ _]
+"#,
     ] {
         let (p0, _, _) = render_and_count_automations(zero_src, SHORT_NOTE_SECS);
         assert!(
@@ -499,15 +638,33 @@ fn r7_f02_polysynth_semitone_and_cent_pitch_offsets_in_ctor_section_and_locks() 
     }
 
     let (ctor_p2, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0, pitch: +2st)\nx [C4 _ _ _]\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0, pitch: +2st)
+x [C4 _ _ _]
+"#,
         SHORT_NOTE_SECS,
     );
     let (sec_p2, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0)\n#s 1bar {\n    x [C4 _ _ _]\n    x.pitch = +2st\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0)
+#s 1bar {
+    x [C4 _ _ _]
+    x.pitch = +2st
+}
+"#,
         SHORT_NOTE_SECS,
     );
     let (lock_p2, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0)\nx [C4(pitch: +2st) _ _ _]\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0)
+x [C4(pitch: +2st) _ _ _]
+"#,
         SHORT_NOTE_SECS,
     );
     assert!(
@@ -517,15 +674,30 @@ fn r7_f02_polysynth_semitone_and_cent_pitch_offsets_in_ctor_section_and_locks() 
     );
 
     let (lock_m2, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0)\nx [C4(pitch: -2st) _ _ _]\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0)
+x [C4(pitch: -2st) _ _ _]
+"#,
         SHORT_NOTE_SECS,
     );
     let (lock_50c, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0)\nx [C4(pitch: +50cents) _ _ _]\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0)
+x [C4(pitch: +50cents) _ _ _]
+"#,
         SHORT_NOTE_SECS,
     );
     let (lock_p7, _, _) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(pitch_drift: 0.0)\nx [C4(pitch: +7st) _ _ _]\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0)
+x [C4(pitch: +7st) _ _ _]
+"#,
         SHORT_NOTE_SECS,
     );
 
@@ -550,7 +722,15 @@ fn r7_f02_polysynth_semitone_and_cent_pitch_offsets_in_ctor_section_and_locks() 
     );
 
     let (ramp_l, _, ramp_auto) = render_and_count_automations(
-        "bpm: 120\nmastering: #raw\nautomix: false\nx = Sine()\n#s 1bar {\n    x [C4:16]\n    x.pitch -2st -> +2st over 1bar #lin\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+x = Sine()
+#s 1bar {
+    x [C4:16]
+    x.pitch -2st -> +2st over 1bar #lin
+}
+"#,
         ONE_BAR_SECS,
     );
     let r_early_hz = fundamental_peak_hz(&ramp_l, EARLY_WIN_START_SECS, EARLY_WIN_END_SECS);
@@ -566,28 +746,29 @@ fn r7_f02_polysynth_semitone_and_cent_pitch_offsets_in_ctor_section_and_locks() 
 
 #[test]
 fn r7_f03_first_section_assignments_and_tags_restore_on_song_revisit() {
-    let revisit_script = "bpm: 120\n\
-        mastering: #raw\n\
-        automix: false\n\
-        f = Fm(algo: #cascade, index: 3.0)\n\
-        cb = Drum(#cowbell)\n\
-        #s1 1bar {\n\
-            f [C3 _ _ _]\n\
-            cb [X _ _ _]\n\
-            f.algo = #additive\n\
-            cb.pitch = +6st\n\
-        }\n\
-        #s2 1bar {\n\
-            f [C3 _ _ _]\n\
-            cb [X _ _ _]\n\
-            f.algo = #cascade\n\
-            cb.pitch = -6st\n\
-        }\n\
-        song {\n\
-            #s1\n\
-            #s2\n\
-            #s1\n\
-        }\n";
+    let revisit_script = r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: #cascade, index: 3.0)
+cb = Drum(#cowbell)
+#s1 1bar {
+f [C3 _ _ _]
+cb [X _ _ _]
+f.algo = #additive
+cb.pitch = +6st
+}
+#s2 1bar {
+f [C3 _ _ _]
+cb [X _ _ _]
+f.algo = #cascade
+cb.pitch = -6st
+}
+song {
+#s1
+#s2
+#s1
+}
+"#;
     let (pcm, _, auto_count) = render_and_count_automations(revisit_script, THREE_BAR_SECS);
     let bar1 = window_slice(&pcm, SONG_BAR1_START_SECS, SONG_CMP_WIN_SECS);
     let bar2 = window_slice(&pcm, SONG_BAR2_START_SECS, SONG_CMP_WIN_SECS);
@@ -603,7 +784,24 @@ fn r7_f03_first_section_assignments_and_tags_restore_on_song_revisit() {
         "R7-F03: `song {{ #s1; #s2; #s1 }}` failed to snap back at bar 3 (auto={auto_count}, d12={d_1_2}, d13={d_1_3}, d23={d_2_3})"
     );
 
-    let fm_only = "bpm: 120\nmastering: #raw\nautomix: false\nf = Fm(algo: #cascade, index: 3.0)\n#s1 1bar {\n    f [C3 _ _ _]\n    f.algo = #additive\n}\n#s2 1bar {\n    f [C3 _ _ _]\n    f.algo = #cascade\n}\nsong {\n    #s1\n    #s2\n    #s1\n}\n";
+    let fm_only = r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: #cascade, index: 3.0)
+#s1 1bar {
+    f [C3 _ _ _]
+    f.algo = #additive
+}
+#s2 1bar {
+    f [C3 _ _ _]
+    f.algo = #cascade
+}
+song {
+    #s1
+    #s2
+    #s1
+}
+"#;
     let (fm_pcm, _, _) = render_and_count_automations(fm_only, THREE_BAR_SECS);
     let fb1 = window_slice(&fm_pcm, SONG_BAR1_START_SECS, SONG_CMP_WIN_SECS);
     let fb2 = window_slice(&fm_pcm, SONG_BAR2_START_SECS, SONG_CMP_WIN_SECS);
@@ -616,8 +814,38 @@ fn r7_f03_first_section_assignments_and_tags_restore_on_song_revisit() {
         max_abs_diff(fb2, fb3)
     );
 
-    let skip_s1 = "bpm: 120\nmastering: #raw\nautomix: false\nf = Fm(algo: #cascade, index: 3.0)\ncb = Drum(#cowbell, pitch: 0st)\n#s1 1bar {\n    f [C3 _ _ _]\n    cb [X _ _ _]\n    f.algo = #additive\n    cb.pitch = +12st\n}\n#s2 1bar {\n    f [C3 _ _ _]\n    cb [X _ _ _]\n}\nsong {\n    #s2\n}\n";
-    let clean_s2 = "bpm: 120\nmastering: #raw\nautomix: false\nf = Fm(algo: #cascade, index: 3.0)\ncb = Drum(#cowbell, pitch: 0st)\n#s2 1bar {\n    f [C3 _ _ _]\n    cb [X _ _ _]\n}\nsong {\n    #s2\n}\n";
+    let skip_s1 = r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: #cascade, index: 3.0)
+cb = Drum(#cowbell, pitch: 0st)
+#s1 1bar {
+    f [C3 _ _ _]
+    cb [X _ _ _]
+    f.algo = #additive
+    cb.pitch = +12st
+}
+#s2 1bar {
+    f [C3 _ _ _]
+    cb [X _ _ _]
+}
+song {
+    #s2
+}
+"#;
+    let clean_s2 = r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: #cascade, index: 3.0)
+cb = Drum(#cowbell, pitch: 0st)
+#s2 1bar {
+    f [C3 _ _ _]
+    cb [X _ _ _]
+}
+song {
+    #s2
+}
+"#;
     let (skip_l, _, _) = render_and_count_automations(skip_s1, ONE_BAR_SECS);
     let (clean_l, _, _) = render_and_count_automations(clean_s2, ONE_BAR_SECS);
     assert!(
@@ -637,7 +865,22 @@ fn r7_f03b_opening_section_dual_static_and_snap_invariant() {
     const BAR1_END_SECS: f32 = 2.0;
     const BAR3_END_SECS: f32 = 6.0;
 
-    let song_s1_first = "bpm: 120\nkick = Drum(#kick, decay: 220ms)\n#s1 1bar {\n    kick.decay = 120ms\n    kick [X _ _ _]\n}\n#s2 1bar {\n    kick.decay = 340ms\n    kick [X _ _ _]\n}\nsong {\n    #s1\n    #s2\n    #s1\n}\n";
+    let song_s1_first = r#"bpm: 120
+kick = Drum(#kick, decay: 220ms)
+#s1 1bar {
+    kick.decay = 120ms
+    kick [X _ _ _]
+}
+#s2 1bar {
+    kick.decay = 340ms
+    kick [X _ _ _]
+}
+song {
+    #s1
+    #s2
+    #s1
+}
+"#;
     let Some(g_s1) = compile(song_s1_first).graph else {
         panic!("Expected graph for song_s1_first");
     };
@@ -658,7 +901,20 @@ fn r7_f03b_opening_section_dual_static_and_snap_invariant() {
         "Expected `automate` snap events at bars 1, 2, and 3 for `song {{ #s1; #s2; #s1 }}`"
     );
 
-    let song_s2_first = "bpm: 120\nkick = Drum(#kick, decay: 220ms)\n#s1 1bar {\n    kick.decay = 120ms\n    kick [X _ _ _]\n}\n#s2 1bar {\n    kick.decay = 340ms\n    kick [X _ _ _]\n}\nsong {\n    #s2\n}\n";
+    let song_s2_first = r#"bpm: 120
+kick = Drum(#kick, decay: 220ms)
+#s1 1bar {
+    kick.decay = 120ms
+    kick [X _ _ _]
+}
+#s2 1bar {
+    kick.decay = 340ms
+    kick [X _ _ _]
+}
+song {
+    #s2
+}
+"#;
     let Some(g_s2) = compile(song_s2_first).graph else {
         panic!("Expected graph for song_s2_first");
     };
@@ -671,8 +927,37 @@ fn r7_f03b_opening_section_dual_static_and_snap_invariant() {
         "Opening section `#s2` in `song {{ #s2 }}` must write static `kick.decay` without `#s1` pollution"
     );
 
-    let snapped_hpf = "bpm: 120\nmastering: #raw\nautomix: false\nkick = Drum(#kick, pitch: 0.3, decay: 0.3, gain: 0.9).hpf(cutoff: 20hz, q: 0.707)\n#a 1bar {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n}\n#b 1bar {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    kick.hpf.cutoff 20hz -> 520hz over 1bar #exp\n}\n#c 1bar {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    kick.hpf.cutoff = 20hz\n}\n";
-    let unsnapped_hpf = "bpm: 120\nmastering: #raw\nautomix: false\nkick = Drum(#kick, pitch: 0.3, decay: 0.3, gain: 0.9).hpf(cutoff: 20hz, q: 0.707)\n#a 1bar {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n}\n#b 1bar {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    kick.hpf.cutoff 20hz -> 520hz over 1bar #exp\n}\n#c 1bar {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n}\n";
+    let snapped_hpf = r#"bpm: 120
+mastering: #raw
+automix: false
+kick = Drum(#kick, pitch: 0.3, decay: 0.3, gain: 0.9).hpf(cutoff: 20hz, q: 0.707)
+#a 1bar {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}
+#b 1bar {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    kick.hpf.cutoff 20hz -> 520hz over 1bar #exp
+}
+#c 1bar {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    kick.hpf.cutoff = 20hz
+}
+"#;
+    let unsnapped_hpf = r#"bpm: 120
+mastering: #raw
+automix: false
+kick = Drum(#kick, pitch: 0.3, decay: 0.3, gain: 0.9).hpf(cutoff: 20hz, q: 0.707)
+#a 1bar {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}
+#b 1bar {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    kick.hpf.cutoff 20hz -> 520hz over 1bar #exp
+}
+#c 1bar {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}
+"#;
     let (snap_l, _, _) = render_and_count_automations(snapped_hpf, THREE_BAR_SECS);
     let (unsnap_l, _, _) = render_and_count_automations(unsnapped_hpf, THREE_BAR_SECS);
     let open_rms = slice_rms(&snap_l, SONG_BAR1_START_SECS, BAR1_END_SECS);
@@ -716,31 +1001,74 @@ fn r7_f05_strict_diagnostics_section_enum_sweeps_and_fn_return_local_chains() {
     let bad_cases = [
         (
             "sweep_2val_to_bogus",
-            "bpm: 120\nf = Fm()\n#s 4bars {\n    f [C3 _ _ _]\n    f.algo #cascade -> #bogus\n}\n",
+            r#"bpm: 120
+f = Fm()
+#s 4bars {
+    f [C3 _ _ _]
+    f.algo #cascade -> #bogus
+}
+"#,
         ),
         (
             "sweep_2val_from_bogus",
-            "bpm: 120\nf = Fm()\n#s 4bars {\n    f [C3 _ _ _]\n    f.algo #bogus -> #cascade over 2bars\n}\n",
+            r#"bpm: 120
+f = Fm()
+#s 4bars {
+    f [C3 _ _ _]
+    f.algo #bogus -> #cascade over 2bars
+}
+"#,
         ),
         (
             "sweep_1val_to_bogus_overless",
-            "bpm: 120\nf = Fm()\n#s 4bars {\n    f [C3 _ _ _]\n    f.algo -> #bogus\n}\n",
+            r#"bpm: 120
+f = Fm()
+#s 4bars {
+    f [C3 _ _ _]
+    f.algo -> #bogus
+}
+"#,
         ),
         (
             "sweep_1val_to_bogus_over",
-            "bpm: 120\nf = Fm()\n#s 4bars {\n    f [C3 _ _ _]\n    f.algo -> #bogus over 2bars\n}\n",
+            r#"bpm: 120
+f = Fm()
+#s 4bars {
+    f [C3 _ _ _]
+    f.algo -> #bogus over 2bars
+}
+"#,
         ),
         (
             "sweep_fx_reverb_mode_bogus",
-            "bpm: 120\nx = Saw().reverb()\n#s 4bars {\n    x [C3 _ _ _]\n    x.reverb.mode #hall -> #bogus\n}\n",
+            r#"bpm: 120
+x = Saw().reverb()
+#s 4bars {
+    x [C3 _ _ _]
+    x.reverb.mode #hall -> #bogus
+}
+"#,
         ),
         (
             "unused_fn_return_bogus_fx",
-            "bpm: 120\nfn bad_ret(t) {\n    return t.lpf(800hz).completely_bogus_fx(drive: 0.5)\n}\nk = Drum(#kick)\nk [X _ _ _]\n",
+            r#"bpm: 120
+fn bad_ret(t) {
+    return t.lpf(800hz).completely_bogus_fx(drive: 0.5)
+}
+k = Drum(#kick)
+k [X _ _ _]
+"#,
         ),
         (
             "unused_fn_let_local_bogus_fx",
-            "bpm: 120\nfn bad_let(t) {\n    y = t.lpf(800hz)\n    y.completely_bogus_fx(drive: 0.5)\n}\nk = Drum(#kick)\nk [X _ _ _]\n",
+            r#"bpm: 120
+fn bad_let(t) {
+    y = t.lpf(800hz)
+    y.completely_bogus_fx(drive: 0.5)
+}
+k = Drum(#kick)
+k [X _ _ _]
+"#,
         ),
     ];
     for (label, src) in bad_cases {
@@ -749,21 +1077,22 @@ fn r7_f05_strict_diagnostics_section_enum_sweeps_and_fn_return_local_chains() {
 
     assert_zero_diags(
         "valid_enum_sweeps_and_fn_return_local_chains",
-        "bpm: 120\n\
-         fn good_ret(t) {\n\
-             return t.lpf(cutoff: 800hz).reverb(mode: #plate, mix: 0.2)\n\
-         }\n\
-         fn good_let(t) {\n\
-             y = t.lpf(cutoff: 800hz)\n\
-             return y.chorus(mix: 0.25)\n\
-         }\n\
-         f = Fm(algo: #cascade)\n\
-         x = good_ret(Saw())\n\
-         #s 4bars {\n\
-             f [C3 _ G3 _]\n\
-             x [C3 _ E3 _]\n\
-             f.algo #cascade -> #bell\n\
-             x.reverb.mode #hall -> #plate\n\
-         }\n",
+        r#"bpm: 120
+fn good_ret(t) {
+return t.lpf(cutoff: 800hz).reverb(mode: #plate, mix: 0.2)
+}
+fn good_let(t) {
+y = t.lpf(cutoff: 800hz)
+return y.chorus(mix: 0.25)
+}
+f = Fm(algo: #cascade)
+x = good_ret(Saw())
+#s 4bars {
+f [C3 _ G3 _]
+x [C3 _ E3 _]
+f.algo #cascade -> #bell
+x.reverb.mode #hall -> #plate
+}
+"#,
     );
 }

@@ -1,13 +1,16 @@
-// Resonance — nostalgic chillwave & analog synthwave anthem, 87.5 BPM, D minor
+// Tape Dusk — chillwave / synthwave, 92 BPM, D minor
+// Detuned lead over a warm pad, octave pluck bass and a slow shimmer arpeggio on
+// Dm9 - Fmaj7 - Gm9 - Bbmaj7.
+// Structure: pad intro, groove, lead section, half-time reflection, final lead section, outro (64 bars).
 
 use "stdlib/instruments/pads.tona"
 
-bpm: 87.5
+bpm: 92
 root: D2
 scale: #minor
 groove: #outrun
 
-harmony [Bbmaj7:1bar  C69:1bar  Dm9:1bar  Am9:1bar] * 16
+harmony [Dm9:1bar  Fmaj7:1bar  Gm9:1bar  Bbmaj7:1bar] * 16
 
 kick_four   = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
 kick_half   = [X _ _ _  _ _ _ _  x _ _ _  _ _ _ _]
@@ -18,35 +21,39 @@ hat_eight   = [x _ x _  x _ x _  x _ x _  x _ x _]
 hat_sixteen = [_ o _ o  _ o _ o  _ o _ o  _ o _ x]
 hat_off     = [_ _ X _  _ _ x _  _ _ X _  _ _ x _]
 
-pad_chords = [ Bbmaj7@0.86:1bar
-             | C69@0.84:1bar
-             | Dm9@0.88:1bar
-             | Am9@0.84:1bar    ]
+pad_chords = [ Dm9@0.86:1bar
+             | Fmaj7@0.84:1bar
+             | Gm9@0.88:1bar
+             | Bbmaj7@0.84:1bar ]
 
-sub_line = [ Bb1@0.94 ~ ~ _  _ _ Bb1@0.82 _  Bb1@0.9 ~ ~ ~        ~ _ F1@0.8 _
-           | C1@0.94  ~ ~ _  _ _ C1@0.82  _  C1@0.9  ~ ~ ~        ~ _ G1@0.8 _
-           | D1@0.94  ~ ~ _  _ _ D1@0.82  _  D1@0.9  ~ ~ ~        ~ _ A1@0.8 _
-           | A1@0.94  ~ ~ _  _ _ A1@0.82  _  A1@0.9  ~ ~ G1@0.84  ~ _ E1@0.8 _ ]
+sub_line = [ D1@0.94  ~ ~ _  _ _ D1@0.82  _  D1@0.9  ~ ~ ~        ~ _ A1@0.8 _
+           | F1@0.94  ~ ~ _  _ _ F1@0.82  _  F1@0.9  ~ ~ ~        ~ _ C2@0.8 _
+           | G1@0.94  ~ ~ _  _ _ G1@0.82  _  G1@0.9  ~ ~ ~        ~ _ D2@0.8 _
+           | Bb1@0.94 ~ ~ _  _ _ Bb1@0.82 _  Bb1@0.9 ~ ~ A1@0.84  ~ _ F1@0.8 _ ]
 
-bass_pluck_line = [ Bb1@0.92 _ Bb2@0.8 _  F2@0.84 _ Bb2@0.82 _  Bb1@0.9 _ Bb2@0.78 _  D2@0.84 _ F2@0.86 _
-                  | C2@0.92  _ C3@0.8  _  G2@0.84 _ C3@0.82  _  C2@0.9  _ C3@0.78  _  E2@0.84 _ G2@0.86 _
-                  | D2@0.92  _ D3@0.8  _  A2@0.84 _ D3@0.82  _  D2@0.9  _ D3@0.78  _  F2@0.84 _ A2@0.86 _
-                  | A1@0.92  _ A2@0.8  _  E2@0.84 _ A2@0.82  _  A1@0.9  _ A2@0.8   _  G2@0.86 _ E2@0.84 _ ]
+bass_pluck_line = [ D2@0.92  _ D3@0.8  _  A2@0.84 _ D3@0.82  _  D2@0.9  _ D3@0.78 _  F2@0.84  _ A2@0.86 _
+                  | F2@0.92  _ F3@0.8  _  C3@0.84 _ F3@0.82  _  F2@0.9  _ F3@0.78 _  A2@0.84  _ C3@0.86 _
+                  | G2@0.92  _ G3@0.8  _  D3@0.84 _ G3@0.82  _  G2@0.9  _ G3@0.78 _  Bb2@0.84 _ D3@0.86 _
+                  | Bb1@0.92 _ Bb2@0.8 _  F2@0.84 _ Bb2@0.82 _  Bb1@0.9 _ Bb2@0.8 _  A2@0.86  _ F2@0.84 _ ]
 
-arp_shimmer = [ Bb3@0.74 D4@0.68 F4@0.76 A4@0.7  C5@0.78 A4@0.68 F4@0.72 D4@0.66
-              | C4@0.74  E4@0.68 G4@0.76 B4@0.7  D5@0.78 B4@0.68 G4@0.72 E4@0.66
-              | D4@0.74  F4@0.68 A4@0.76 C5@0.7  E5@0.78 C5@0.68 A4@0.72 F4@0.66
-              | A3@0.74  C4@0.68 E4@0.76 G4@0.7  C5@0.78 G4@0.68 E4@0.72 C4@0.66 ]/8
+// Shimmer arpeggio: a low anchor alternating with a slow upper turn.
+arp_shimmer = [ D4@0.74 A4@0.68  E5@0.76 A4@0.7   F5@0.78 A4@0.68  E5@0.72 C5@0.66
+              | C4@0.74 A4@0.68  E5@0.76 A4@0.7   F5@0.78 A4@0.68  E5@0.72 C5@0.66
+              | D4@0.74 Bb4@0.68 F5@0.76 Bb4@0.7  A5@0.78 Bb4@0.68 F5@0.72 D5@0.66
+              | F4@0.74 Bb4@0.68 D5@0.76 Bb4@0.7  A5@0.78 F5@0.68  D5@0.72 Bb4@0.66 ]/8
 
-lead_phrase_a = [ _:2 A4@0.88:2 C5@0.9:2 D5@0.92 F5@0.96  ~ E5@0.88 D5@0.86 C5@0.9  ~ ~ ~ _
-                | _:2 G4@0.86:2 C5@0.9:2 E5@0.92 G5@0.96  ~ F5@0.9 E5@0.88 D5@0.92  ~ ~ ~ _
-                | _:2 A4@0.88:2 D5@0.92:2 F5@0.96:2  ~ E5@0.88 D5@0.86 A4@0.9  ~ ~ G4@0.82 _
-                | A4@0.9:2 C5@0.92:2 E5@0.95:4  D5@0.88:2 C5@0.86:2 A4@0.9:4 ]
+// Lead phrase A: a dotted falling motif from F5, sequenced down and then up to the peak (A5)
+// in bar 4, which ends open on the fifth of the chord.
+lead_phrase_a = [ F5@0.92:3 E5@0.84 D5@0.88:2 A4@0.84:2  C5@0.86:2 D5@0.88:2 F5@0.92:3 _
+                | E5@0.9:3 C5@0.84 A4@0.86:2 C5@0.86:2  E5@0.9:4 _:2 C5@0.84:2
+                | D5@0.9:3 Bb4@0.84 D5@0.88:2 F5@0.9:2  G5@0.94:3 F5@0.86 D5@0.88:2 F5@0.9:2
+                | A5@0.96:4 F5@0.9:2 D5@0.88:2  F5@0.92:6 _:2 ]
 
-lead_phrase_b = [ _:2 D5@0.9:2 F5@0.92:2 A5@0.98:2  ~ G5@0.9 F5@0.88 D5@0.92  ~ ~ C5@0.84 _
-                | E5@0.94:2 G5@0.96:4 E5@0.9:2  D5@0.88:2 C5@0.86:2 D5@0.92:4
-                | _:2 A4@0.88:2 D5@0.92:2 F5@0.96:2  ~ E5@0.9 D5@0.88 C5@0.86  A4@0.92 ~ ~ _
-                | G4@0.86:2 A4@0.88:2 C5@0.92:2 E5@0.96:4  D5@0.92:4 _:2 ]
+// Lead phrase B: the same motif started from the peak; climbs to Bb5 in bar 4 and resolves on D5.
+lead_phrase_b = [ A5@0.96:3 G5@0.88 F5@0.9:2 E5@0.88:2  D5@0.9:3 E5@0.84 F5@0.9:2 A4@0.84:2
+                | C5@0.9:3 A4@0.84 C5@0.86:2 E5@0.9:2  F5@0.92:2 E5@0.88:2 C5@0.9:4
+                | G5@0.94:3 F5@0.88 D5@0.88:2 Bb4@0.86:2  D5@0.88:2 F5@0.9:2 G5@0.92:2 A5@0.94:2
+                | Bb5@0.98:3 A5@0.9 F5@0.9:2 D5@0.88:2  D5@0.92:6 _:2 ]
 
 kick = Drum(
     #kick,

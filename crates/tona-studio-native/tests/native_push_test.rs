@@ -675,8 +675,12 @@ fn test_m25_3_export_file_wav_mid_als_tona_v3_vs_and_invalid_format_reject() {
     );
     assert!(collector.wait_for_state_deltas(1, Duration::from_secs(5)));
 
-    let song_script =
-        "bpm: 124\nlead = Saw(cutoff: 1800hz)\n#intro 2bars {\n    lead [C4 E4 G4 B4]\n}\n";
+    let song_script = r#"bpm: 124
+lead = Saw(cutoff: 1800hz)
+#intro 2bars {
+    lead [C4 E4 G4 B4]
+}
+"#;
     post_cmd_checked(
         instance,
         2,
@@ -920,7 +924,14 @@ fn test_m25_3_accept_diff_applies_staged_patch_and_unified_diff_clears_pending_a
 
     let mut core = StudioCore::new();
     core.apply_intent(StudioIntent::EditCodeText {
-        new_text: String::from("bpm: 120\nlead = Saw()\n#intro 2.bars {\n    lead [C4 _ _ _]\n}\n"),
+        new_text: String::from(
+            r#"bpm: 120
+lead = Saw()
+#intro 2.bars {
+    lead [C4 _ _ _]
+}
+"#,
+        ),
     })
     .expect("seed initial script");
     core.state_mut().agent_pending_diff = Some(String::from(
@@ -998,7 +1009,11 @@ fn test_m25_3_accept_diff_applies_staged_patch_and_unified_diff_clears_pending_a
         .is_some()
     );
 
-    let unified_diff = "@@ -1,2 +1,2 @@\n-bpm: 136\n+bpm: 142\n lead = Saw()\n";
+    let unified_diff = r#"@@ -1,2 +1,2 @@
+-bpm: 136
++bpm: 142
+ lead = Saw()
+"#;
     assert!(worker.post_envelope(ClientEnvelope::new(
         ClientSeq(3),
         Rev(0),

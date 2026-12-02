@@ -889,7 +889,15 @@ mod tests {
     fn unfreeze_purges_all_freeze_aliases_and_preserves_same_basename_user_sample() {
         let dir = tempfile::tempdir().expect("tempdir");
         let mut st = build_studio_inner_state(48_000.0, dir.path().to_path_buf());
-        let synth_src = "bpm: 120\nlead = Saw(cutoff: 1600hz)\n#v 1bar {\n    lead [C4 E4 G4 B4]\n}\nsong {\n    #v\n}\n";
+        let synth_src = r#"bpm: 120
+lead = Saw(cutoff: 1600hz)
+#v 1bar {
+    lead [C4 E4 G4 B4]
+}
+song {
+    #v
+}
+"#;
         let loaded = super::apply_verbatim_validated_source(&mut st, synth_src.into(), "init");
         assert!(!matches!(loaded, StudioBridgeResponse::Error { .. }));
         assert!(st.runtime.sample_bank.is_empty());
@@ -939,7 +947,15 @@ mod tests {
         assert_eq!(expected_pcm, orig_pcm);
         assert_eq!(vst.runtime.sample_bank["vox.wav"].data, orig_pcm);
 
-        let vox_src = "bpm: 120\nvox = Sample(\"samples/vox.wav\").lpf(cutoff: 900hz)\n#a 1bar {\n    vox [C4 _ C4 _]\n}\nsong {\n    #a\n}\n";
+        let vox_src = r#"bpm: 120
+vox = Sample("samples/vox.wav").lpf(cutoff: 900hz)
+#a 1bar {
+    vox [C4 _ C4 _]
+}
+song {
+    #a
+}
+"#;
         let vload = super::apply_verbatim_validated_source(&mut vst, vox_src.into(), "init vox");
         assert!(!matches!(vload, StudioBridgeResponse::Error { .. }));
 

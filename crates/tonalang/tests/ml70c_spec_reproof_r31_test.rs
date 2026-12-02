@@ -183,16 +183,20 @@ fn write_workspace_files(root: &Path, main_src: &str, files: &[(&str, &str)]) {
 
 #[test]
 fn r31_f01_drum_pad_step_locks_reroll_choose_rand_preserve_nodes_and_unity_0db_gain() {
-    let src = "bpm: 120\nseed: 29\nmastering: #raw\nautomix: off\n\
-        kick = Drum(#kick, decay: 250ms)\n\
-        d = Drum(#kick, decay: 200ms)\n\
-        #s 16bars {\n\
-            kick [X _ _ _]\n\
-            d [kick(decay: choose([100ms, 400ms], [0.5, 0.5])) _ snare(gain: rand(-6db, 0db)) _]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let src = r#"bpm: 120
+seed: 29
+mastering: #raw
+automix: off
+kick = Drum(#kick, decay: 250ms)
+d = Drum(#kick, decay: 200ms)
+#s 16bars {
+kick [X _ _ _]
+d [kick(decay: choose([100ms, 400ms], [0.5, 0.5])) _ snare(gain: rand(-6db, 0db)) _]
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(src);
 
     let kick_decay = graph
@@ -255,10 +259,30 @@ fn r31_f01_drum_pad_step_locks_reroll_choose_rand_preserve_nodes_and_unity_0db_g
         "Drum-pad `snare(gain: rand(-6db, 0db))` must re-roll in linear ~0.501..=1.0: {d_snare_gains:?}"
     );
 
-    let lit_0db = "bpm: 120\nseed: 7\nmastering: #raw\nautomix: off\n\
-        d = Drum(#snare)\n#s 1bar {\n    d [snare(gain: 0db) _ snare(gain: 0db) _]\n}\nsong {\n    #s\n}\n";
-    let stoch_0db = "bpm: 120\nseed: 7\nmastering: #raw\nautomix: off\n\
-        d = Drum(#snare)\n#s 1bar {\n    d [snare(gain: choose([0db, 0db], [0.5, 0.5])) _ snare(gain: choose([0db, 0db], [0.5, 0.5])) _]\n}\nsong {\n    #s\n}\n";
+    let lit_0db = r#"bpm: 120
+seed: 7
+mastering: #raw
+automix: off
+d = Drum(#snare)
+#s 1bar {
+    d [snare(gain: 0db) _ snare(gain: 0db) _]
+}
+song {
+    #s
+}
+"#;
+    let stoch_0db = r#"bpm: 120
+seed: 7
+mastering: #raw
+automix: off
+d = Drum(#snare)
+#s 1bar {
+    d [snare(gain: choose([0db, 0db], [0.5, 0.5])) _ snare(gain: choose([0db, 0db], [0.5, 0.5])) _]
+}
+song {
+    #s
+}
+"#;
     let mut rt_lit = AudioRuntime::new(SR_48K);
     rt_lit.load_graph(compile_clean_graph(lit_0db), false);
     rt_lit.play();
@@ -277,18 +301,24 @@ fn r31_f01_drum_pad_step_locks_reroll_choose_rand_preserve_nodes_and_unity_0db_g
 
 #[test]
 fn r31_f02_follow_harmony_degree_step_locks_reroll_and_variable_rests_compile() {
-    let src = "bpm: 120\nseed: 31\nroot: C3\nscale: #minor\nmastering: #raw\nautomix: off\n\
-        harmony [i:1bar  bVI:1bar] * 8\n\
-        deg_pat = [1(cutoff: rand(400hz, 2khz)) _ 5(cutoff: choose([400hz, 2khz], [0.5, 0.5])) _]\n\
-        lead_inline = Saw(cutoff: 900hz)\n\
-        lead_var = Saw(cutoff: 900hz)\n\
-        #s 16bars {\n\
-            lead_inline.follow(harmony, [1(cutoff: rand(400hz, 2khz)) _ 5(cutoff: choose([400hz, 2khz], [0.5, 0.5])) _])\n\
-            lead_var.follow(harmony, deg_pat)\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let src = r#"bpm: 120
+seed: 31
+root: C3
+scale: #minor
+mastering: #raw
+automix: off
+harmony [i:1bar  bVI:1bar] * 8
+deg_pat = [1(cutoff: rand(400hz, 2khz)) _ 5(cutoff: choose([400hz, 2khz], [0.5, 0.5])) _]
+lead_inline = Saw(cutoff: 900hz)
+lead_var = Saw(cutoff: 900hz)
+#s 16bars {
+lead_inline.follow(harmony, [1(cutoff: rand(400hz, 2khz)) _ 5(cutoff: choose([400hz, 2khz], [0.5, 0.5])) _])
+lead_var.follow(harmony, deg_pat)
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(src);
 
     for target in ["lead_inline", "lead_var"] {
@@ -348,20 +378,27 @@ fn r31_f02_follow_harmony_degree_step_locks_reroll_and_variable_rests_compile() 
 
 #[test]
 fn r31_f03_roman_numeral_lambda_params_index_arrays_and_tona_fmt_preserves_subdivisions() {
-    let src = "bpm: 120\n\n\
-        f = (arr, i) => arr[i + 1] * 2\n\
-        slice_head = (xs, i, v) => (xs[i..v])[0]\n\
-        fv = f([10, 20, 30], 1)\n\
-        sh = slice_head([10, 20, 30, 40], 1, 3)\n\
-        assert_eq(fv, 60)\n\
-        assert_eq(sh, 20)\n\n\
-        hats = Drum(#hat_closed, decay: 55ms)\n\
-        hats2 = Drum(#hat_closed, decay: 55ms)\n\n\
-        #s 2bars {\n\
-            hats [x[XX] _ x[X _ X] _]\n\
-            hats2 [x _ x _  x _ x _  x _ x _  x _ x[X _ X]]\n\
-        }\n\n\
-        song {\n    #s\n}\n";
+    let src = r#"bpm: 120
+
+f = (arr, i) => arr[i + 1] * 2
+slice_head = (xs, i, v) => (xs[i..v])[0]
+fv = f([10, 20, 30], 1)
+sh = slice_head([10, 20, 30, 40], 1, 3)
+assert_eq(fv, 60)
+assert_eq(sh, 20)
+
+hats = Drum(#hat_closed, decay: 55ms)
+hats2 = Drum(#hat_closed, decay: 55ms)
+
+#s 2bars {
+hats [x[XX] _ x[X _ X] _]
+hats2 [x _ x _  x _ x _  x _ x _  x _ x[X _ X]]
+}
+
+song {
+    #s
+}
+"#;
 
     assert!(!compile_clean_graph(src).nodes.is_empty());
 
@@ -380,34 +417,41 @@ fn r31_f03_roman_numeral_lambda_params_index_arrays_and_tona_fmt_preserves_subdi
 
 #[test]
 fn r31_f04_video_out_track_explodes_to_lane_file_and_roundtrips_canonically() {
-    let raw = "// Round-31 VideoOut Archetype Roundtrip\n\
-        bpm: 124\n\
-        root: C3\n\
-        scale: #minor\n\
-        harmony [i:1bar  bVI:1bar]\n\n\
-        preset WarmPad = PolySynth(waveform: #pad, voices: 6).chorus(mix: 0.25)\n\n\
-        kick = Drum(#kick, decay: 200ms)\n\
-        pad = WarmPad { cutoff: 1.5khz }\n\
-        visuals = VideoOut(theme: #cyberpunk, bloom: 0.6)\n\
-        space = Bus().reverb(room: 0.85)\n\n\
-        mix {\n\
-            kick   -2db\n\
-            pad    -7db   space: -8db\n\
-            space  -6db\n\
-        }\n\n\
-        #intro 2bars {\n\
-            pad harmony\n\
-            visuals #plasma_aurora\n\
-        }\n\n\
-        #drop 2bars {\n\
-            kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-            pad harmony\n\
-            visuals #neon_tunnel\n\
-        }\n\n\
-        song {\n\
-            #intro\n\
-            #drop\n\
-        }\n";
+    let raw = r#"// Round-31 VideoOut Archetype Roundtrip
+bpm: 124
+root: C3
+scale: #minor
+harmony [i:1bar  bVI:1bar]
+
+preset WarmPad = PolySynth(waveform: #pad, voices: 6).chorus(mix: 0.25)
+
+kick = Drum(#kick, decay: 200ms)
+pad = WarmPad { cutoff: 1.5khz }
+visuals = VideoOut(theme: #cyberpunk, bloom: 0.6)
+space = Bus().reverb(room: 0.85)
+
+mix {
+kick   -2db
+pad    -7db   space: -8db
+space  -6db
+}
+
+#intro 2bars {
+pad harmony
+visuals #plasma_aurora
+}
+
+#drop 2bars {
+kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+pad harmony
+visuals #neon_tunnel
+}
+
+song {
+#intro
+#drop
+}
+"#;
 
     let canon = tona_fmt(raw);
     assert_eq!(tona_fmt(&canon), canon);
@@ -473,10 +517,15 @@ fn r31_f05_sample_and_audio_paths_resolve_project_audio_subdirectory() {
         "Resolved path `{resolved}` must exist on disk"
     );
 
-    let main_src = "bpm: 120\n\
-        brk = Sample(\"breaks/think_test.wav\").slice(4)\n\
-        #s 1bar {\n    brk [0 1 2 3]\n}\n\
-        song {\n    #s\n}\n";
+    let main_src = r#"bpm: 120
+brk = Sample("breaks/think_test.wav").slice(4)
+#s 1bar {
+    brk [0 1 2 3]
+}
+song {
+    #s
+}
+"#;
     std::fs::write(ws_dir.join("main.tona"), main_src).expect("write main.tona");
     let res = compile_file(&ws_dir.join("main.tona"));
     let issues: Vec<String> = res
@@ -493,17 +542,20 @@ fn r31_f05_sample_and_audio_paths_resolve_project_audio_subdirectory() {
 
 #[test]
 fn r31_f06_step_seq_param_automation_schedules_subdivisions_and_validates_spans_and_divisions() {
-    let valid_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        lead = Saw(cutoff: 2.2khz).lpf(cutoff: 800hz).lpf(cutoff: 2khz)\n\
-        #s 1bar {\n\
-            lead.cutoff [500hz 900hz 1.4khz 1.9khz]/4\n\
-            lead.lpf#1.cutoff [400hz:2 1.6khz:2]\n\
-            lead.lpf#2.cutoff [[2khz 2khz] * 2]\n\
-            lead [C4 E4 G4 B4]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let valid_src = r#"bpm: 120
+mastering: #raw
+automix: off
+lead = Saw(cutoff: 2.2khz).lpf(cutoff: 800hz).lpf(cutoff: 2khz)
+#s 1bar {
+lead.cutoff [500hz 900hz 1.4khz 1.9khz]/4
+lead.lpf#1.cutoff [400hz:2 1.6khz:2]
+lead.lpf#2.cutoff [[2khz 2khz] * 2]
+lead [C4 E4 G4 B4]
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(valid_src);
     let stages = collect_filter_stages(&graph, "lead");
     assert!(stages.len() >= 2, "Expected 2 lpf stages, got {stages:?}");
@@ -531,13 +583,39 @@ fn r31_f06_step_seq_param_automation_schedules_subdivisions_and_validates_spans_
     assert!(stereo_rms(&half_a) > MIN_AUDIBLE_RMS && stereo_rms(&half_b) > MIN_AUDIBLE_RMS);
 
     let invalid_cases = [
-        "lead = Saw()\n#s 1bar {\n    lead.cutoff [400hz:2 999khz:2]\n    lead [C4]\n}\n",
-        "lead = Saw()\n#s 1bar {\n    lead.cutoff [400hz:2 50ms:2]\n    lead [C4]\n}\n",
-        "lead = Saw()\n#s 1bar {\n    lead.waveform [#saw:2 #bogus_wave:2]\n    lead [C4]\n}\n",
-        "lead = Saw()\n#s 1bar {\n    lead.cutoff [400hz 50ms]/8\n    lead [C4]\n}\n",
+        r#"lead = Saw()
+#s 1bar {
+    lead.cutoff [400hz:2 999khz:2]
+    lead [C4]
+}
+"#,
+        r#"lead = Saw()
+#s 1bar {
+    lead.cutoff [400hz:2 50ms:2]
+    lead [C4]
+}
+"#,
+        r#"lead = Saw()
+#s 1bar {
+    lead.waveform [#saw:2 #bogus_wave:2]
+    lead [C4]
+}
+"#,
+        r#"lead = Saw()
+#s 1bar {
+    lead.cutoff [400hz 50ms]/8
+    lead [C4]
+}
+"#,
     ];
     for body in invalid_cases {
-        let full = format!("bpm: 120\n{body}song {{\n    #s\n}}\n");
+        let full = format!(
+            r#"bpm: 120
+{body}song {{
+    #s
+}}
+"#
+        );
         assert!(
             has_error_diagnostic(&full),
             "Invalid step-seq automation `{body}` must emit SEVERITY_ERROR"
@@ -547,19 +625,22 @@ fn r31_f06_step_seq_param_automation_schedules_subdivisions_and_validates_spans_
 
 #[test]
 fn r31_f07_song_lane_and_section_multi_stage_automation_never_conflate_lpf1_and_lpf2() {
-    let src = "bpm: 126\nmastering: #raw\nautomix: off\n\
-        macro energy = 0.5 { lead.lpf#2.cutoff: 1.5khz..3.8khz }\n\
-        lead = Saw(cutoff: 2.4khz)\n\
-            .lpf(900hz, res: 0.3)\n\
-            .lpf(2.8khz, res: 0.2)\n\
-        #verse 4bars {\n\
-            lead [C4 _ Eb4 _  G4 _ C5 _]\n\
-            lead.lpf#1.cutoff [500hz * 2 1.8khz * 2]\n\
-        }\n\
-        song {\n\
-            #verse\n\
-            energy  1: 0.3  5: 0.85\n\
-        }\n";
+    let src = r#"bpm: 126
+mastering: #raw
+automix: off
+macro energy = 0.5 { lead.lpf#2.cutoff: 1.5khz..3.8khz }
+lead = Saw(cutoff: 2.4khz)
+.lpf(900hz, res: 0.3)
+.lpf(2.8khz, res: 0.2)
+#verse 4bars {
+lead [C4 _ Eb4 _  G4 _ C5 _]
+lead.lpf#1.cutoff [500hz * 2 1.8khz * 2]
+}
+song {
+#verse
+energy  1: 0.3  5: 0.85
+}
+"#;
     let graph = compile_clean_graph(src);
     let stages = collect_filter_stages(&graph, "lead");
     assert!(stages.len() >= 2, "Expected 2 lpf stages, got {stages:?}");

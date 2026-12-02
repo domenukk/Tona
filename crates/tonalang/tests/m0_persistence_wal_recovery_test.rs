@@ -56,7 +56,13 @@ fn find_quarantined_corrupt_files(dir: &Path) -> Vec<PathBuf> {
 #[test]
 fn test_m0_12_truncated_studio_state_json_is_quarantined_and_recovers_main_vs_from_disk() {
     let temp_dir = unique_test_dir("m0_12_quarantine");
-    let custom_code = "bpm: 142\nsynth acid_lead: PolySynth { waveform: #saw, cutoff: 1337.hz }\nacid_lead > out;\n#drop 4.bars {\n  acid_lead [C3 Eb3 G3 Bb3]\n}\n";
+    let custom_code = r#"bpm: 142
+synth acid_lead: PolySynth { waveform: #saw, cutoff: 1337.hz }
+acid_lead > out;
+#drop 4.bars {
+  acid_lead [C3 Eb3 G3 Bb3]
+}
+"#;
 
     {
         let studio =
@@ -169,9 +175,18 @@ fn test_m0_16_collab_server_wal_replay_under_5_edit_snapshot_threshold() {
     let temp_dir = unique_test_dir("m0_16_wal_replay");
     let session_hash = "walreplay001";
 
-    let step1_src = "bpm: 128\nsynth lead: PolySynth { cutoff: 400.hz }\nlead > out;\n";
-    let step2_src = "bpm: 135\nsynth lead: PolySynth { cutoff: 400.hz }\nlead > out;\n";
-    let step3_src = "bpm: 135\nsynth lead: PolySynth { cutoff: 1850.hz }\nlead > out;\n";
+    let step1_src = r#"bpm: 128
+synth lead: PolySynth { cutoff: 400.hz }
+lead > out;
+"#;
+    let step2_src = r#"bpm: 135
+synth lead: PolySynth { cutoff: 400.hz }
+lead > out;
+"#;
+    let step3_src = r#"bpm: 135
+synth lead: PolySynth { cutoff: 1850.hz }
+lead > out;
+"#;
 
     {
         let server = CollabServer::with_storage(&temp_dir).expect("Init CollabServer");
@@ -271,7 +286,13 @@ fn test_m0_15_400_sequential_studio_commands_keep_studio_state_json_under_512_kb
         let bpm = 110.0 + (f64::from(i % 40) * 0.5);
         let cutoff = 250 + (i * 5) % 2400;
         let script = format!(
-            "bpm: {bpm:.1}\nsynth sub: PolySynth {{ waveform: #saw, cutoff: {cutoff}.hz }}\nsub > out;\n#main 4.bars {{\n  sub [C2 Eb2 G2 Bb2]\n}}\n"
+            r#"bpm: {bpm:.1}
+synth sub: PolySynth {{ waveform: #saw, cutoff: {cutoff}.hz }}
+sub > out;
+#main 4.bars {{
+  sub [C2 Eb2 G2 Bb2]
+}}
+"#
         );
         let resp = studio.execute_command(StudioBridgeRequest::LoadScript {
             code: script,

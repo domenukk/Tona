@@ -178,16 +178,29 @@ sub = PolySynth(waveform: #saw, cutoff: 620hz, res: 0.40)
 #[test]
 fn test_project_metadata_derived_from_workspace_without_hardcoded_comment_pins_or_fake_tempo_nodes()
 {
-    let master_src = "bpm: 124\nroot: D3\nscale: #dorian\nuse \"tracks/01_drums.tona\"\nuse \"tracks/02_bass.tona\"\n";
+    let master_src = r#"bpm: 124
+root: D3
+scale: #dorian
+use "tracks/01_drums.tona"
+use "tracks/02_bass.tona"
+"#;
     let mut tracks = std::collections::BTreeMap::new();
     tracks.insert(
         String::from("tracks/01_drums.tona"),
-        String::from("kick = Sample(\"samples/kick_909.wav\")\nkick.four()\n"),
+        String::from(
+            r#"kick = Sample("samples/kick_909.wav")
+kick.four()
+"#,
+        ),
     );
     tracks.insert(
         String::from("tracks/02_bass.tona"),
         String::from(
-            "sub = PolySynth(waveform: #saw, cutoff: 380hz)\n#loop_sec 2bars {\n    sub [D2 F2 A2 C3]\n}\n",
+            r#"sub = PolySynth(waveform: #saw, cutoff: 380hz)
+#loop_sec 2bars {
+    sub [D2 F2 A2 C3]
+}
+"#,
         ),
     );
     let ws = TonaWorkspace::from_bare_sources(String::from(master_src), tracks);
@@ -222,7 +235,12 @@ fn test_jj_named_snapshot_bookmark_creation_and_checkout_restores_full_studio_st
     let dir = unique_temp_dir("jj_named_snap");
     let instance = TonaNativeStudioInstance::new(48_000.0, dir.clone()).expect("Create studio");
 
-    let v1_code = "bpm: 122\nsub = PolySynth(waveform: #sine, cutoff: 310hz, res: 0.25)\n#intro 4bars {\n    sub [C2 C2 G2 C2]\n}\n";
+    let v1_code = r#"bpm: 122
+sub = PolySynth(waveform: #sine, cutoff: 310hz, res: 0.25)
+#intro 4bars {
+    sub [C2 C2 G2 C2]
+}
+"#;
     assert_studio_ok(&instance.execute_command(StudioBridgeRequest::LoadScript {
         code: String::from(v1_code),
         quantized: false,
@@ -268,7 +286,12 @@ fn test_jj_named_snapshot_bookmark_creation_and_checkout_restores_full_studio_st
     );
 
     // Mutate script and mixer heavily (V2)
-    let v2_code = "bpm: 150\nsub = PolySynth(waveform: #saw, cutoff: 2.4khz, res: 0.25)\n#intro 4bars {\n    sub [F2 F2 Ab2 C3]\n}\n";
+    let v2_code = r#"bpm: 150
+sub = PolySynth(waveform: #saw, cutoff: 2.4khz, res: 0.25)
+#intro 4bars {
+    sub [F2 F2 Ab2 C3]
+}
+"#;
     assert_studio_ok(&instance.execute_command(StudioBridgeRequest::LoadScript {
         code: String::from(v2_code),
         quantized: false,
@@ -576,7 +599,12 @@ fn test_jj_three_way_merge_conflict_audition_on_cue_bus_and_one_tap_resolution()
     let dir = unique_temp_dir("jj_merge_cue");
     let instance = TonaNativeStudioInstance::new(48_000.0, dir.clone()).expect("Create studio");
 
-    let base_code = "bpm: 128\nsub = PolySynth(waveform: #saw, cutoff: 300hz, res: 0.25)\n#drop 4bars {\n    sub [C2 C2 Eb2 G2]\n}\n";
+    let base_code = r#"bpm: 128
+sub = PolySynth(waveform: #saw, cutoff: 300hz, res: 0.25)
+#drop 4bars {
+    sub [C2 C2 Eb2 G2]
+}
+"#;
     let base_resp = instance.execute_command(StudioBridgeRequest::LoadScript {
         code: String::from(base_code),
         quantized: false,

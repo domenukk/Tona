@@ -1,10 +1,10 @@
-// 20 — Minimalist Precision Spline Curve on Pitch Black (`#minimal_spline` / `#black_curve` / `#op1`)
-// Inspired by Teenage Engineering OP-1, Braun / Dieter Rams, and FabFilter Pro-Q:
+// 20 — Minimalist Precision Spline Curve on Pitch Black (`#minimal_spline` / `#black_curve`)
+// Reduced industrial-design look in the manner of a precision parametric EQ display:
 //   - 100% pure pitch-black negative space (#000000) with zero background clutter
 //   - Gradient-corrected constant-width anti-aliased porcelain spline curve
 //   - Whisper-thin studio zero-baseline, harmonic division micro-ticks, and
 //     5 hollow CAD/EQ precision control nodes (center node accented in
-//     Teenage-Engineering international orange on beat transients)
+//     international orange on beat transients)
 //   - Continuous intra-scene morphing (`scene.morph(0.0 -> 0.72)`) from a single
 //     minimal curve into subtle counter-harmonic parallel ridgelines
 

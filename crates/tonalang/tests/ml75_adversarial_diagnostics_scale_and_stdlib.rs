@@ -162,19 +162,39 @@ fn diagnostics_reject_unknown_params_on_voice_de_ess_and_follow() {
     let cases = [
         (
             "Voice unknown kwarg",
-            "bpm: 120\nlead = Voice(voice: #nova, totally_unknown_voice_param: 42)\nlead [C4:4 _ _ _]\n",
+            r#"bpm: 120
+lead = Voice(voice: #nova, totally_unknown_voice_param: 42)
+lead [C4:4 _ _ _]
+"#,
         ),
         (
             "de_ess unknown kwarg",
-            "bpm: 120\nlead = Saw().de_ess(threshold: -20db, totally_unknown_deess_param: 42)\nlead [C4:4 _ _ _]\n",
+            r#"bpm: 120
+lead = Saw().de_ess(threshold: -20db, totally_unknown_deess_param: 42)
+lead [C4:4 _ _ _]
+"#,
         ),
         (
             "de_ess unknown kwarg alongside dur:",
-            "bpm: 120\nlead = Saw()\n#v 1bar {\n    lead [C4:4 _ _ _]\n    lead.de_ess(dur: 1bar, totally_unknown_deess_param: 42)\n}\n",
+            r#"bpm: 120
+lead = Saw()
+#v 1bar {
+    lead [C4:4 _ _ _]
+    lead.de_ess(dur: 1bar, totally_unknown_deess_param: 42)
+}
+"#,
         ),
         (
             "follow unknown kwarg",
-            "bpm: 120\nroot: C3\nscale: #major\nharmony [C:1bar]\nbass = Saw()\n#v 1bar {\n    bass.follow(harmony, [1 5 1 5], totally_unknown_follow_param: 42)\n}\n",
+            r#"bpm: 120
+root: C3
+scale: #major
+harmony [C:1bar]
+bass = Saw()
+#v 1bar {
+    bass.follow(harmony, [1 5 1 5], totally_unknown_follow_param: 42)
+}
+"#,
         ),
     ];
     let mut accepted_silently = Vec::new();
@@ -201,35 +221,59 @@ fn diagnostics_reject_out_of_range_and_wrong_unit_on_voice_and_de_ess() {
     let invalid_cases = [
         (
             "Voice(breath: 2.5) > 1.0",
-            "bpm: 120\nlead = Voice(voice: #nova, model: #formant, breath: 2.5)\nlead [C4:4 _ _ _]\n",
+            r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, breath: 2.5)
+lead [C4:4 _ _ _]
+"#,
         ),
         (
             "Voice(breath: -0.2) < 0.0",
-            "bpm: 120\nlead = Voice(voice: #nova, model: #formant, breath: -0.2)\nlead [C4:4 _ _ _]\n",
+            r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, breath: -0.2)
+lead [C4:4 _ _ _]
+"#,
         ),
         (
             "Voice(formant: +24semitones) > +12st",
-            "bpm: 120\nlead = Voice(voice: #nova, model: #formant, formant: +24semitones)\nlead [C4:4 _ _ _]\n",
+            r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, formant: +24semitones)
+lead [C4:4 _ _ _]
+"#,
         ),
         (
             "Voice(formant: -18semitones) < -12st",
-            "bpm: 120\nlead = Voice(voice: #nova, model: #formant, formant: -18semitones)\nlead [C4:4 _ _ _]\n",
+            r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, formant: -18semitones)
+lead [C4:4 _ _ _]
+"#,
         ),
         (
             "Voice(vibrato: 500hz) wrong unit hz",
-            "bpm: 120\nlead = Voice(voice: #nova, model: #formant, vibrato: 500hz)\nlead [C4:4 _ _ _]\n",
+            r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, vibrato: 500hz)
+lead [C4:4 _ _ _]
+"#,
         ),
         (
             "de_ess(threshold: 500hz) wrong unit hz",
-            "bpm: 120\nlead = Saw().de_ess(threshold: 500hz, ratio: 4)\nlead [C4:4 _ _ _]\n",
+            r#"bpm: 120
+lead = Saw().de_ess(threshold: 500hz, ratio: 4)
+lead [C4:4 _ _ _]
+"#,
         ),
         (
             "de_ess(threshold: +12db) > 0dB",
-            "bpm: 120\nlead = Saw().de_ess(threshold: +12db, ratio: 4)\nlead [C4:4 _ _ _]\n",
+            r#"bpm: 120
+lead = Saw().de_ess(threshold: +12db, ratio: 4)
+lead [C4:4 _ _ _]
+"#,
         ),
         (
             "de_ess(ratio: 50) > 20",
-            "bpm: 120\nlead = Saw().de_ess(threshold: -20db, ratio: 50)\nlead [C4:4 _ _ _]\n",
+            r#"bpm: 120
+lead = Saw().de_ess(threshold: -20db, ratio: 50)
+lead [C4:4 _ _ _]
+"#,
         ),
     ];
 
@@ -492,12 +536,26 @@ kit: #studio_kit
 
     let (hat_c_l, _, _) = render_and_check_bounds(
         "studio_kit hat_c",
-        "bpm: 120\nmastering: #raw\nautomix: false\nkit: #studio_kit\n#g 1bar {\n    hat_c [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+kit: #studio_kit
+#g 1bar {
+    hat_c [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#,
         1.0,
     );
     let (hat_o_l, _, _) = render_and_check_bounds(
         "studio_kit hat_o",
-        "bpm: 120\nmastering: #raw\nautomix: false\nkit: #studio_kit\n#g 1bar {\n    hat_o [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+kit: #studio_kit
+#g 1bar {
+    hat_o [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#,
         1.0,
     );
     let tail_lo = (0.12 * SAMPLE_RATE_HZ) as usize;
@@ -519,7 +577,14 @@ kit: #studio_kit
     //    documented invariant: "Every bass is mono-compatible and centred (`keyboard_pan: 0`)".
     for bass_preset in ["FingerBass", "FmBass", "UprightBass", "SubBass"] {
         let script = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\nbass = {bass_preset}()\n#g 1bar {{\n    bass [E1:4 G1:4 A1:4 B1:4]\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+bass = {bass_preset}()
+#g 1bar {{
+    bass [E1:4 G1:4 A1:4 B1:4]
+}}
+"#
         );
         let (left, right, _) = render_and_check_bounds(bass_preset, &script, RENDER_TWO_SECS);
         let corr = stereo_correlation(&left, &right);
@@ -551,7 +616,14 @@ kit: #studio_kit
 
     for preset_name in &guitar_presets {
         let chord_script = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\ngtr = {preset_name}()\n#g 1bar {{\n    gtr [<E3 B3 G#4>:16]\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+gtr = {preset_name}()
+#g 1bar {{
+    gtr [<E3 B3 G#4>:16]
+}}
+"#
         );
         let (chord_l, _, _) = render_and_check_bounds(preset_name, &chord_script, RENDER_TWO_SECS);
         let seg = &chord_l[(0.05 * SAMPLE_RATE_HZ) as usize..(0.80 * SAMPLE_RATE_HZ) as usize];
@@ -572,10 +644,20 @@ fn stdlib_kit_missing_voice_reports_diagnostic_per_kits_vs_contract() {
     //  so you hear about it instead of getting silence."
     assert_has_error_diagnostic(
         "jazz_kit missing clap voice",
-        "bpm: 120\nkit: #jazz_kit\n#g 1bar {\n    clap [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]\n}\n",
+        r#"bpm: 120
+kit: #jazz_kit
+#g 1bar {
+    clap [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+}
+"#,
     );
     assert_has_error_diagnostic(
         "studio_kit missing clap voice",
-        "bpm: 120\nkit: #studio_kit\n#g 1bar {\n    clap [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]\n}\n",
+        r#"bpm: 120
+kit: #studio_kit
+#g 1bar {
+    clap [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+}
+"#,
     );
 }

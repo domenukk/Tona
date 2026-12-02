@@ -167,10 +167,18 @@ fn r51_f01_cross_newline_unary_plus_minus_and_slice_range_disambiguation() {
     // Glued same-line `arr[0..2]` remains a postfix slice, while next-line `[0..2]` does not attach.
     assert_stmt_count(
         "same_line_slice",
-        "x = arr[0..2]\ny = 1\n",
+        r#"x = arr[0..2]
+y = 1
+"#,
         EXPECTED_TWO_STMTS,
     );
-    let nl_slice_toks = match Lexer::new("a = Saw(gain: -9db)\n[0..2]\n").tokenize() {
+    let nl_slice_toks = match Lexer::new(
+        r#"a = Saw(gain: -9db)
+[0..2]
+"#,
+    )
+    .tokenize()
+    {
         Ok(toks) => toks,
         Err(err) => panic!("lex failed: {err}"),
     };
@@ -193,16 +201,50 @@ fn r51_f01_cross_newline_unary_plus_minus_and_slice_range_disambiguation() {
     );
 
     let unary_order_a = concat!(
-        "bpm: 120\nseed: 13\nmastering: #raw\nautomix: off\na1 = Lfo(2hz, shape: #sine)\nb1 = Lfo(4hz, shape: #triangle)\n",
-        "c1 = Saw(gain: -10db).lpf(cutoff: 900hz, res: 0.3)\nd2 = Distortion(drv: 3.0, mix: 0.35)\n",
-        "b1 * 180hz + 40hz -> c1.lpf\n-a1 * 0.35 -> d2.drive\nc1 -> d2 -> out\n",
-        "#m 1bar {\n    c1 [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"bpm: 120
+seed: 13
+mastering: #raw
+automix: off
+a1 = Lfo(2hz, shape: #sine)
+b1 = Lfo(4hz, shape: #triangle)
+"#,
+        r#"c1 = Saw(gain: -10db).lpf(cutoff: 900hz, res: 0.3)
+d2 = Distortion(drv: 3.0, mix: 0.35)
+"#,
+        r#"b1 * 180hz + 40hz -> c1.lpf
+-a1 * 0.35 -> d2.drive
+c1 -> d2 -> out
+"#,
+        r#"#m 1bar {
+    c1 [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let unary_order_b = concat!(
-        "bpm: 120\nseed: 13\nmastering: #raw\nautomix: off\na1 = Lfo(2hz, shape: #sine)\nb1 = Lfo(4hz, shape: #triangle)\n",
-        "c1 = Saw(gain: -10db).lpf(cutoff: 900hz, res: 0.3)\nd2 = Distortion(drv: 3.0, mix: 0.35)\n",
-        "a1 * -0.35 -> d2.drive\nb1 * 180hz + 40hz -> c1.lpf\nc1 -> d2 -> out\n",
-        "#m 1bar {\n    c1 [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"bpm: 120
+seed: 13
+mastering: #raw
+automix: off
+a1 = Lfo(2hz, shape: #sine)
+b1 = Lfo(4hz, shape: #triangle)
+"#,
+        r#"c1 = Saw(gain: -10db).lpf(cutoff: 900hz, res: 0.3)
+d2 = Distortion(drv: 3.0, mix: 0.35)
+"#,
+        r#"a1 * -0.35 -> d2.drive
+b1 * 180hz + 40hz -> c1.lpf
+c1 -> d2 -> out
+"#,
+        r#"#m 1bar {
+    c1 [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     assert_pcm_equiv(
         "member_dest_newline_unary_minus_pipe",
@@ -214,32 +256,102 @@ fn r51_f01_cross_newline_unary_plus_minus_and_slice_range_disambiguation() {
 #[test]
 fn r51_f02a_b_cloned_multistage_fx_chain_and_mix_send_entry_resolution() {
     let clone_call_src = concat!(
-        "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\n",
+        r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+"#,
         "fx_chain = HighPass(120hz).distortion(drv: 3.5, mix: 0.4).chorus(0.2).reverb(mix: 0.15)\n",
-        "fx2 = fx_chain(mix: 0.25)\na -> fx2\n#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"fx2 = fx_chain(mix: 0.25)
+a -> fx2
+#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let clone_brace_src = concat!(
-        "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\n",
+        r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+"#,
         "fx_chain = HighPass(120hz).distortion(drv: 3.5, mix: 0.4).chorus(0.2).reverb(mix: 0.15)\n",
-        "fx2 = fx_chain { mix: 0.25 }\na -> fx2\n#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"fx2 = fx_chain { mix: 0.25 }
+a -> fx2
+#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let clone_ref = concat!(
-        "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\n",
-        "hp = HighPass(120hz)\ndist = Distortion(drv: 3.5, mix: 0.4)\nchor = Chorus(0.2)\nrev = Reverb(mix: 0.25)\n",
-        "a -> hp -> dist -> chor -> rev -> out\n#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+"#,
+        r#"hp = HighPass(120hz)
+dist = Distortion(drv: 3.5, mix: 0.4)
+chor = Chorus(0.2)
+rev = Reverb(mix: 0.25)
+"#,
+        r#"a -> hp -> dist -> chor -> rev -> out
+#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     assert_pcm_equiv("cloned_4stage_fx_chain_call", clone_call_src, clone_ref);
     assert_pcm_equiv("cloned_4stage_fx_chain_brace", clone_brace_src, clone_ref);
 
     let mix_send_src = concat!(
-        "bpm: 120\nseed: 15\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\n",
+        r#"bpm: 120
+seed: 15
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+"#,
         "fx_chain = HighPass(120hz).distortion(drv: 4.0, mix: 1.0).chorus(0.3).reverb(mix: 1.0)\n",
-        "mix {\n    a 0db fx_chain: -6db\n}\n#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"mix {
+    a 0db fx_chain: -6db
+}
+#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let mix_send_bus_ref = concat!(
-        "bpm: 120\nseed: 15\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\n",
+        r#"bpm: 120
+seed: 15
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+"#,
         "fx_chain = Bus().hpf(120hz).distortion(drv: 4.0, mix: 1.0).chorus(0.3).reverb(mix: 1.0)\n",
-        "mix {\n    a 0db fx_chain: -6db\n}\n#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"mix {
+    a 0db fx_chain: -6db
+}
+#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     assert_pcm_equiv(
         "mix_send_to_4stage_fx_chain",
@@ -251,9 +363,21 @@ fn r51_f02a_b_cloned_multistage_fx_chain_and_mix_send_entry_resolution() {
 #[test]
 fn r51_f02c_d_tona_fmt_fix_send_rewrite_dedup_diag_and_duck_tail_scoping() {
     let legacy_send_raw = concat!(
-        "bpm: 120\nseed: 15\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\n",
+        r#"bpm: 120
+seed: 15
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+"#,
         "fx_chain = HighPass(120hz).distortion(drv: 4.0, mix: 1.0).chorus(0.3).reverb(mix: 1.0)\n",
-        "a.send(fx_chain, -6db)\n#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"a.send(fx_chain, -6db)
+#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let raw_diags: Vec<_> = compile(legacy_send_raw)
         .diagnostics
@@ -267,9 +391,23 @@ fn r51_f02c_d_tona_fmt_fix_send_rewrite_dedup_diag_and_duck_tail_scoping() {
     );
 
     let mix_send_bus_ref = concat!(
-        "bpm: 120\nseed: 15\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\n",
+        r#"bpm: 120
+seed: 15
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+"#,
         "fx_chain = Bus().hpf(120hz).distortion(drv: 4.0, mix: 1.0).chorus(0.3).reverb(mix: 1.0)\n",
-        "mix {\n    a 0db fx_chain: -6db\n}\n#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"mix {
+    a 0db fx_chain: -6db
+}
+#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let fixed_send = tona_fmt_fix(legacy_send_raw);
     assert_eq!(format_script(&fixed_send), fixed_send);
@@ -281,18 +419,51 @@ fn r51_f02c_d_tona_fmt_fix_send_rewrite_dedup_diag_and_duck_tail_scoping() {
     );
 
     let duck_before_pipe = concat!(
-        "bpm: 120\nseed: 21\nmastering: #raw\nautomix: off\n",
-        "kick = Drum(#kick, gain: -6db)\na = Saw(gain: -10db).lpf(900hz).chorus(0.2)\nb = Sine(gain: -10db)\n",
+        r#"bpm: 120
+seed: 21
+mastering: #raw
+automix: off
+"#,
+        r#"kick = Drum(#kick, gain: -6db)
+a = Saw(gain: -10db).lpf(900hz).chorus(0.2)
+b = Sine(gain: -10db)
+"#,
         "fx_chain = HighPass(120hz).distortion(drv: 3.5, mix: 0.4).chorus(0.2).reverb(mix: 0.15)\n",
         "kick.duck(a, amount: 0.7)\n[a, b] -> fx_chain\n",
-        "#m 1bar {\n    kick [X _ _ _  X _ _ _]\n    a [C3:1bar]\n    b [G3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    kick [X _ _ _  X _ _ _]
+    a [C3:1bar]
+    b [G3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let duck_after_pipe = concat!(
-        "bpm: 120\nseed: 21\nmastering: #raw\nautomix: off\n",
-        "kick = Drum(#kick, gain: -6db)\na = Saw(gain: -10db)\na\n    .lpf(900hz)\n    .chorus(0.2)\nb = Sine(gain: -10db)\n",
+        r#"bpm: 120
+seed: 21
+mastering: #raw
+automix: off
+"#,
+        r#"kick = Drum(#kick, gain: -6db)
+a = Saw(gain: -10db)
+a
+    .lpf(900hz)
+    .chorus(0.2)
+b = Sine(gain: -10db)
+"#,
         "fx_chain = HighPass(120hz).distortion(drv: 3.5, mix: 0.4).chorus(0.2).reverb(mix: 0.15)\n",
         "[a, b] -> fx_chain\nkick.duck(a, amount: 0.7)\n",
-        "#m 1bar {\n    kick [X _ _ _  X _ _ _]\n    a [C3:1bar]\n    b [G3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    kick [X _ _ _  X _ _ _]
+    a [C3:1bar]
+    b [G3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     assert_pcm_equiv(
         "duck_before_vs_after_multihop_fx_chain",
@@ -304,16 +475,38 @@ fn r51_f02c_d_tona_fmt_fix_send_rewrite_dedup_diag_and_duck_tail_scoping() {
 #[test]
 fn r51_f03_envelope_modulator_gate_mirroring_and_constructor_adsr_env_dicts() {
     let adsr_pos_mod_src = concat!(
-        "bpm: 120\nseed: 7\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 7
+mastering: #raw
+automix: off
+"#,
         "env1 = Adsr(attack: 5ms, decay: 120ms, sustain: 0.8, release: 80ms)\n",
         "t = Saw(gain: -8db).lpf(cutoff: 600hz, res: 0.4)\n",
-        "env1 * 1800hz -> t.lpf\n#s 1bar {\n    t [C3:1beat _ E3:1beat _]\n}\nsong {\n    #s\n}\n",
+        r#"env1 * 1800hz -> t.lpf
+#s 1bar {
+    t [C3:1beat _ E3:1beat _]
+}
+song {
+    #s
+}
+"#,
     );
     let adsr_neg_mod_src = concat!(
-        "bpm: 120\nseed: 7\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 7
+mastering: #raw
+automix: off
+"#,
         "env1 = Adsr(attack: 5ms, decay: 120ms, sustain: 0.8, release: 80ms)\n",
         "t = Saw(gain: -8db).lpf(cutoff: 600hz, res: 0.4)\n",
-        "env1 * -450hz -> t.lpf\n#s 1bar {\n    t [C3:1beat _ E3:1beat _]\n}\nsong {\n    #s\n}\n",
+        r#"env1 * -450hz -> t.lpf
+#s 1bar {
+    t [C3:1beat _ E3:1beat _]
+}
+song {
+    #s
+}
+"#,
     );
     let pos_pcm = render_stereo(compile_clean_str(adsr_pos_mod_src), MOD_RENDER_FRAMES_12000);
     let neg_pcm = render_stereo(compile_clean_str(adsr_neg_mod_src), MOD_RENDER_FRAMES_12000);
@@ -324,19 +517,49 @@ fn r51_f03_envelope_modulator_gate_mirroring_and_constructor_adsr_env_dicts() {
     );
 
     let ctor_env_dict = concat!(
-        "bpm: 120\nseed: 9\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 9
+mastering: #raw
+automix: off
+"#,
         "pad = PolySynth(#pad, env: Adsr(attack: 350ms, decay: 140ms, sustain: 0.25, release: 120ms), gain: -8db)\n",
-        "#s 1bar {\n    pad [C4:2beats _ _]\n}\nsong {\n    #s\n}\n",
+        r#"#s 1bar {
+    pad [C4:2beats _ _]
+}
+song {
+    #s
+}
+"#,
     );
     let ctor_adsr_dict = concat!(
-        "bpm: 120\nseed: 9\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 9
+mastering: #raw
+automix: off
+"#,
         "pad = PolySynth(#pad, adsr: Adsr(attack: 350ms, decay: 140ms, sustain: 0.25, release: 120ms), gain: -8db)\n",
-        "#s 1bar {\n    pad [C4:2beats _ _]\n}\nsong {\n    #s\n}\n",
+        r#"#s 1bar {
+    pad [C4:2beats _ _]
+}
+song {
+    #s
+}
+"#,
     );
     let ctor_env_explicit = concat!(
-        "bpm: 120\nseed: 9\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 9
+mastering: #raw
+automix: off
+"#,
         "pad = PolySynth(#pad, attack: 350ms, decay: 140ms, sustain: 0.25, release: 120ms, gain: -8db)\n",
-        "#s 1bar {\n    pad [C4:2beats _ _]\n}\nsong {\n    #s\n}\n",
+        r#"#s 1bar {
+    pad [C4:2beats _ _]
+}
+song {
+    #s
+}
+"#,
     );
     assert_pcm_equiv(
         "polysynth_env_adsr_dict_vs_explicit",
@@ -353,15 +576,31 @@ fn r51_f03_envelope_modulator_gate_mirroring_and_constructor_adsr_env_dicts() {
 #[test]
 fn r51_f04_lane_workspace_delete_lane_token_bounded_call_stripping() {
     let orig = tona_fmt(concat!(
-        "bpm: 122\nseed: 51\nmastering: #raw\nautomix: off\n\n",
+        r#"bpm: 122
+seed: 51
+mastering: #raw
+automix: off
+
+"#,
         "inst = Pluck(cutoff: 1300hz, gain: -12db)\n",
         "synth = PolySynth(#pad, cutoff: 1200hz, gain: -12db)\n",
         "syn = Bass(cutoff: 360hz, res: 0.3, gain: -11db)\n",
         "a = Saw(cutoff: 1000hz, gain: -11db)\n",
         "fx = Sine(gain: -12db)\n\n",
         "fx.duck(inst, synth, syn, a, amount: 0.6)\n\n",
-        "#intro 1bar {\n    inst [E4:1bar]\n    synth [C4:1bar]\n    syn [C2:1bar]\n    a [C3:1bar]\n    fx [G3:1bar]\n}\n\n",
-        "song {\n    #intro\n}\n",
+        r#"#intro 1bar {
+    inst [E4:1bar]
+    synth [C4:1bar]
+    syn [C2:1bar]
+    a [C3:1bar]
+    fx [G3:1bar]
+}
+
+"#,
+        r#"song {
+    #intro
+}
+"#,
     ));
     let ws0 = match explode_into_lane_files(&orig) {
         Ok(ws) => ws,
@@ -386,13 +625,43 @@ fn r51_f04_lane_workspace_delete_lane_token_bounded_call_stripping() {
 #[test]
 fn r51_f05_legacy_declaration_prefix_parity_across_fmt_fix_and_strict_diags() {
     let legacy_and_bare = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\nlet x = 2hz\nconst c = 140hz\n",
-        "synth s = PolySynth(#pad, cutoff: 900hz, gain: -11db)\ninst i_plk = Pluck(cutoff: 1200hz, gain: -11db)\n",
-        "mod m_lfo = Lfo(x)\nfx f_rev = Reverb(mix: 0.15)\neff e_cho = Chorus(0.2)\neffect ef_ph = Phaser(mix: 0.15)\n",
-        "filt fl_lp = LowPass(cutoff: 1100hz)\nfilter flt_hp = HighPass(cutoff: 120hz)\nsyn sy_b = Saw(cutoff: 800hz, gain: -11db)\n",
-        "plugin pl_p = Sine(gain: -11db)\nsynth = PolySynth(#pad, cutoff: 1000hz, gain: -11db)\ninst = Pluck(cutoff: 1300hz, gain: -11db)\n",
-        "#m 1bar {\n    s [C4:1bar]\n    i_plk [E4:1bar]\n    sy_b [G3:1bar]\n    pl_p [C5:1bar]\n    synth [G4:1bar]\n    inst [B4:1bar]\n}\n",
-        "song {\n    #m\n}\nm_lfo * c -> synth.cutoff\nsy_b -> flt_hp -> fl_lp -> e_cho -> ef_ph -> f_rev\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+let x = 2hz
+const c = 140hz
+"#,
+        r#"synth s = PolySynth(#pad, cutoff: 900hz, gain: -11db)
+inst i_plk = Pluck(cutoff: 1200hz, gain: -11db)
+"#,
+        r#"mod m_lfo = Lfo(x)
+fx f_rev = Reverb(mix: 0.15)
+eff e_cho = Chorus(0.2)
+effect ef_ph = Phaser(mix: 0.15)
+"#,
+        r#"filt fl_lp = LowPass(cutoff: 1100hz)
+filter flt_hp = HighPass(cutoff: 120hz)
+syn sy_b = Saw(cutoff: 800hz, gain: -11db)
+"#,
+        r#"plugin pl_p = Sine(gain: -11db)
+synth = PolySynth(#pad, cutoff: 1000hz, gain: -11db)
+inst = Pluck(cutoff: 1300hz, gain: -11db)
+"#,
+        r#"#m 1bar {
+    s [C4:1bar]
+    i_plk [E4:1bar]
+    sy_b [G3:1bar]
+    pl_p [C5:1bar]
+    synth [G4:1bar]
+    inst [B4:1bar]
+}
+"#,
+        r#"song {
+    #m
+}
+m_lfo * c -> synth.cutoff
+sy_b -> flt_hp -> fl_lp -> e_cho -> ef_ph -> f_rev
+"#,
     );
     let fmt_only = tona_fmt(legacy_and_bare);
     assert_eq!(tona_fmt(&fmt_only), fmt_only);
@@ -455,7 +724,14 @@ fn r51_f05_legacy_declaration_prefix_parity_across_fmt_fix_and_strict_diags() {
 #[test]
 fn r51_f06_lane_workspace_join_replays_interleaved_group5_routing_slots() {
     let orig = tona_fmt(concat!(
-        "bpm: 122\nseed: 51\nroot: C3\nscale: #minor\nmastering: #raw\nautomix: off\n\n",
+        r#"bpm: 122
+seed: 51
+root: C3
+scale: #minor
+mastering: #raw
+automix: off
+
+"#,
         "w_mod = Lfo(2hz, shape: #sine)\n\n",
         "bus_a = Bus().reverb(mix: 0.12)\n",
         "synth = PolySynth(#pad, cutoff: 1200hz, gain: -12db)\n",
@@ -469,9 +745,34 @@ fn r51_f06_lane_workspace_join_replays_interleaved_group5_routing_slots() {
         "vis = VideoOut(#neon_tunnel, theme: #cyberpunk, bloom: 0.5)\n",
         "fx_end = Delay(time: 1/8, mix: 0.2)\n\n",
         "eff -> fx_mid\na -> fx_end\nw_mod * 140hz -> plugin.lpf\nfx.duck(inst, synth, syn, a, amount: 0.6)\n\n",
-        "mix {\n    synth -7db bus_a: -10db\n    inst -7db\n    plugin -6db\n    fx -7db\n    eff -6db\n    syn -5db\n    a -6db\n    bus_a -4db\n}\n\n",
-        "#intro 2bars {\n    synth [C4:2bars]\n    inst [E4:2bars]\n    plugin [G4:2bars]\n    fx [G3:2bars]\n    eff [C4:2bars]\n    syn [C2:2bars]\n    a [C3:2bars]\n    vis.scene = #neon_tunnel\n}\n\n",
-        "song {\n    #intro\n}\n",
+        r#"mix {
+    synth -7db bus_a: -10db
+    inst -7db
+    plugin -6db
+    fx -7db
+    eff -6db
+    syn -5db
+    a -6db
+    bus_a -4db
+}
+
+"#,
+        r#"#intro 2bars {
+    synth [C4:2bars]
+    inst [E4:2bars]
+    plugin [G4:2bars]
+    fx [G3:2bars]
+    eff [C4:2bars]
+    syn [C2:2bars]
+    a [C3:2bars]
+    vis.scene = #neon_tunnel
+}
+
+"#,
+        r#"song {
+    #intro
+}
+"#,
     ));
     assert_eq!(format_script(&orig), orig);
     let ws0 = match explode_into_lane_files(&orig) {

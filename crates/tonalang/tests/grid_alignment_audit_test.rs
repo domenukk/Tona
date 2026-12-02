@@ -43,7 +43,12 @@ fn test_on_grid_beats_exact_no_drift() {
     // 256 steps over 64 beats => step = 0.25 beat. Long enough that any
     // per-step accumulation would show as a growing deviation.
     let g = graph_of(
-        "bpm: 120\nkick = Drum(#kick)\n#main 16bars {\n    kick [x x x x  x x x x  x x x x  x x x x]\n}\n",
+        r#"bpm: 120
+kick = Drum(#kick)
+#main 16bars {
+    kick [x x x x  x x x x  x x x x  x x x x]
+}
+"#,
     );
     let onsets = sorted_onsets(&g, "kick");
     assert_eq!(onsets.len(), 256, "expected 256 hits, got {}", onsets.len());
@@ -68,7 +73,12 @@ fn test_swing_keeps_on_beats_on_grid() {
     let step = 0.5_f64;
     for &amt in &[0.0_f64, 0.3, 0.6, 1.0] {
         let script = format!(
-            "bpm: 120\nkick = Drum(#kick)\n#main 8bars {{\n    kick ([x x x x  x x x x]/8 * 8).swing({amt})\n}}\n"
+            r#"bpm: 120
+kick = Drum(#kick)
+#main 8bars {{
+    kick ([x x x x  x x x x]/8 * 8).swing({amt})
+}}
+"#
         );
         let g = graph_of(&script);
         let onsets = sorted_onsets(&g, "kick");
@@ -112,7 +122,12 @@ fn test_triplet_positions_are_exact_rationals() {
     // Triplets are intentionally off the binary grid but must be exact rationals
     // (1/3, 2/3), not drifting floats: `[x:4 x:4 [o o o]:4 x:4]` over 4 beats.
     let g = graph_of(
-        "bpm: 120\nkick = Drum(#kick)\n#main 1bar {\n    kick [x:4 x:4 [o o o]:4 x:4]\n}\n",
+        r#"bpm: 120
+kick = Drum(#kick)
+#main 1bar {
+    kick [x:4 x:4 [o o o]:4 x:4]
+}
+"#,
     );
     let onsets = sorted_onsets(&g, "kick");
     let expected = [0.0, 1.0, 2.0, 2.0 + 1.0 / 3.0, 2.0 + 2.0 / 3.0, 3.0];

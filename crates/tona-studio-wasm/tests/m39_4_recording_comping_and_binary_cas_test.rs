@@ -32,7 +32,17 @@ fn build_constant_wav(amplitude: f32, frames: usize, sample_rate: u32) -> Vec<u8
 #[test]
 fn test_m39_4_auto_numbered_takes_insert_audio_track_and_song_rows_with_latency_comp() {
     let mut worker = WasmStudioWorker::for_project("#s=m39_4_takes");
-    let seed = "bpm: 120\nlead = Saw()\n\n#intro 4bars {\n    lead [C4 _ E4 _]\n}\n\nsong {\n    #intro\n}\n";
+    let seed = r#"bpm: 120
+lead = Saw()
+
+#intro 4bars {
+    lead [C4 _ E4 _]
+}
+
+song {
+    #intro
+}
+"#;
     let env = worker.process_envelope(&ClientEnvelope::new(
         ClientSeq(1),
         Rev(1),
@@ -180,7 +190,13 @@ fn test_m39_4_malformed_wav_fails_loudly_without_raw_i16le_static_fallback() {
 #[test]
 fn test_m39_4_multi_take_comping_crossfades_slices_into_song_and_binary_cas() {
     let mut worker = WasmStudioWorker::for_project("#s=m39_4_comping");
-    let seed = "bpm: 120\nvox = Audio(in: 1)\n\nsong {\n    vox 1 \"audio/rec/vox_take1.wav\" dur: 4beats\n}\n";
+    let seed = r#"bpm: 120
+vox = Audio(in: 1)
+
+song {
+    vox 1 "audio/rec/vox_take1.wav" dur: 4beats
+}
+"#;
     let env = worker.process_envelope(&ClientEnvelope::new(
         ClientSeq(1),
         Rev(1),
@@ -341,7 +357,13 @@ fn test_m39_4_binary_cas_eliminates_hex_json_bloat_and_migrates_legacy_hex_manif
 #[test]
 fn test_m39_4_wasm_bridge_routes_render_comp_takes_cas_assets_and_multi_stem_placement() {
     let mut worker = WasmStudioWorker::for_project("#s=m39_4_bridge_router");
-    let seed = "bpm: 120\nvox = Audio(in: 1)\n\nsong {\n    vox 1 \"audio/rec/vox_take1.wav\" dur: 4beats\n}\n";
+    let seed = r#"bpm: 120
+vox = Audio(in: 1)
+
+song {
+    vox 1 "audio/rec/vox_take1.wav" dur: 4beats
+}
+"#;
     let load_json = serde_json::json!({ "cmd": "load_script", "code": seed }).to_string();
     let load_resp = worker.execute_bridge_command_json(&load_json, "#s=m39_4_bridge_router");
     assert!(load_resp.contains("\"status\":\"document_updated\""));

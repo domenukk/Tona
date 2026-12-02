@@ -144,7 +144,11 @@ fn sanitized_track_name_inserts_device_and_updates_param_in_script() {
 #[test]
 fn draft_code_text_allows_rename_insert_device_and_set_param() {
     let mut state = StudioState::new();
-    state.code_text = String::from("// Initial project draft\nfn main() { return; }\n");
+    state.code_text = String::from(
+        r#"// Initial project draft
+fn main() { return; }
+"#,
+    );
 
     reduce_intent(
         &mut state,
@@ -194,7 +198,14 @@ fn draft_code_text_allows_rename_insert_device_and_set_param() {
 fn slot0_generator_toggle_device_bypass_roundtrips_paren_and_brace_constructors() {
     let mut state = StudioState::new();
     state.code_text = String::from(
-        "bpm: 122\nkeys = ElectricPiano { tine: 0.55, decay: 1.1s }.reverb(room: 0.4)\nlead = PolySynth(waveform: #saw, cutoff: 1800hz)\n#intro 2bars {\n    keys [C4 E4 G4 B4]\n    lead [C3 _ G3 _]\n}\n",
+        r#"bpm: 122
+keys = ElectricPiano { tine: 0.55, decay: 1.1s }.reverb(room: 0.4)
+lead = PolySynth(waveform: #saw, cutoff: 1800hz)
+#intro 2bars {
+    keys [C4 E4 G4 B4]
+    lead [C3 _ G3 _]
+}
+"#,
     );
     let lens = tonalang::lens::extract_document_lens(&state.code_text);
     crate::sync_state_with_document_lens(&mut state, &lens);

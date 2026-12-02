@@ -158,7 +158,11 @@ acid > visuals.stem_lead
     );
 
     // Also verify legacy `>> visuals.stem(5)` / `stem5` is rejected as RemovedSpelling
-    let legacy = "fn rings(p, t) { glow(0.02, 1.5, 1.0) * stem5.rms }\nacid = Saw(decay: 200ms)\nvisuals = VideoOut(shader: rings)\nacid >> visuals.stem(5)\n";
+    let legacy = r#"fn rings(p, t) { glow(0.02, 1.5, 1.0) * stem5.rms }
+acid = Saw(decay: 200ms)
+visuals = VideoOut(shader: rings)
+acid >> visuals.stem(5)
+"#;
     let legacy_res = compile(legacy);
     assert!(
         legacy_res

@@ -104,7 +104,11 @@ fn test_m39_1_wasm_note_off_releases_held_note_cleanly() {
     let mut rt = WasmAudioRuntime::new(SR);
     let summary = rt
         .load_script(
-            "bpm: 120\nautomix: off\nlead = PolySynth(waveform: #saw, release: 0.02, sustain: 1.0)\nlead > out\n",
+            r#"bpm: 120
+automix: off
+lead = PolySynth(waveform: #saw, release: 0.02, sustain: 1.0)
+lead > out
+"#,
         )
         .expect("load synth script");
     assert!(summary.contains("\"ok\":true"));

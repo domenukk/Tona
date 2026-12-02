@@ -51,59 +51,89 @@ fn assert_compiles_clean(src: &str, label: &str) {
 fn wildcard_param_prefixes_and_cross_module_buckets_rejected() {
     let bad_cases = [
         (
-            "s = Saw().eq(low_banana: 999)\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"s = Saw().eq(low_banana: 999)
+#a 1bar { s [C3 _ _ _] }
+"#,
             "Eq low_banana",
         ),
         (
-            "s = Saw().eq(peak_unicorn: 3db)\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"s = Saw().eq(peak_unicorn: 3db)
+#a 1bar { s [C3 _ _ _] }
+"#,
             "Eq peak_unicorn",
         ),
         (
-            "s = Saw().eq(band_nonsense: 1)\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"s = Saw().eq(band_nonsense: 1)
+#a 1bar { s [C3 _ _ _] }
+"#,
             "Eq band_nonsense",
         ),
         (
-            "s = Saw().eq(eq_potato: 2)\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"s = Saw().eq(eq_potato: 2)
+#a 1bar { s [C3 _ _ _] }
+"#,
             "Eq eq_potato",
         ),
         (
-            "s = Saw().compress(l_bogus: 42, crossover_unicorn: 100hz)\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"s = Saw().compress(l_bogus: 42, crossover_unicorn: 100hz)
+#a 1bar { s [C3 _ _ _] }
+"#,
             "Compressor l_bogus + crossover_unicorn",
         ),
         (
-            "s = Saw().compress(punch: 0.5)\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"s = Saw().compress(punch: 0.5)
+#a 1bar { s [C3 _ _ _] }
+"#,
             "Compressor cross-bucket punch",
         ),
         (
-            "s = Saw().bitcrush(wow: 0.9, packet_loss: 0.9, folds: 6)\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"s = Saw().bitcrush(wow: 0.9, packet_loss: 0.9, folds: 6)
+#a 1bar { s [C3 _ _ _] }
+"#,
             "Bitcrusher cross-bucket wow/packet_loss/folds",
         ),
         (
-            "s = Saw().chorus(haas_ms: 20ms, shift: 100hz)\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"s = Saw().chorus(haas_ms: 20ms, shift: 100hz)
+#a 1bar { s [C3 _ _ _] }
+"#,
             "Chorus cross-bucket haas_ms/shift",
         ),
         (
-            "s = Sample(\"@drums/snare.wav\", slice_banana: 1)\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"s = Sample("@drums/snare.wav", slice_banana: 1)
+#a 1bar { s [C3 _ _ _] }
+"#,
             "Sampler slice_banana",
         ),
         (
-            "s = Sample(\"@drums/snare.wav\", loop_unicorn: 1)\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"s = Sample("@drums/snare.wav", loop_unicorn: 1)
+#a 1bar { s [C3 _ _ _] }
+"#,
             "Sampler loop_unicorn",
         ),
         (
-            "s = Sample(\"@drums/snare.wav\", grain_potato: 1)\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"s = Sample("@drums/snare.wav", grain_potato: 1)
+#a 1bar { s [C3 _ _ _] }
+"#,
             "Sampler grain_potato",
         ),
         (
-            "s = Sample(\"@drums/snare.wav\", clip_bogus: 1)\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"s = Sample("@drums/snare.wav", clip_bogus: 1)
+#a 1bar { s [C3 _ _ _] }
+"#,
             "Sampler clip_bogus",
         ),
         (
-            "s = Sample(\"@drums/snare.wav\", voice_nonsense: 1)\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"s = Sample("@drums/snare.wav", voice_nonsense: 1)
+#a 1bar { s [C3 _ _ _] }
+"#,
             "Sampler voice_nonsense",
         ),
         (
-            "d = SpectralDemask(crossover_unicorn: 100hz)\ns = Saw()\ns -> d\n#a 1bar { s [C3 _ _ _] }\n",
+            r#"d = SpectralDemask(crossover_unicorn: 100hz)
+s = Saw()
+s -> d
+#a 1bar { s [C3 _ _ _] }
+"#,
             "SpectralDemask crossover_unicorn",
         ),
     ];
@@ -118,7 +148,9 @@ fn wildcard_param_prefixes_and_cross_module_buckets_rejected() {
 
     // Multi-kwarg bad cases must report every invalid kwarg.
     let bitcrush_errs = error_diags(
-        "s = Saw().bitcrush(wow: 0.9, packet_loss: 0.9, folds: 6)\n#a 1bar { s [C3 _ _ _] }\n",
+        r#"s = Saw().bitcrush(wow: 0.9, packet_loss: 0.9, folds: 6)
+#a 1bar { s [C3 _ _ _] }
+"#,
     );
     for kw in ["wow", "packet_loss", "folds"] {
         assert!(
@@ -126,8 +158,11 @@ fn wildcard_param_prefixes_and_cross_module_buckets_rejected() {
             "Expected error mentioning '{kw}' on .bitcrush(), got: {bitcrush_errs:?}"
         );
     }
-    let chorus_errs =
-        error_diags("s = Saw().chorus(haas_ms: 20ms, shift: 100hz)\n#a 1bar { s [C3 _ _ _] }\n");
+    let chorus_errs = error_diags(
+        r#"s = Saw().chorus(haas_ms: 20ms, shift: 100hz)
+#a 1bar { s [C3 _ _ _] }
+"#,
+    );
     for kw in ["haas_ms", "shift"] {
         assert!(
             chorus_errs.iter().any(|d| d.message.contains(kw)),
@@ -137,14 +172,19 @@ fn wildcard_param_prefixes_and_cross_module_buckets_rejected() {
 
     // Legitimate module parameters and bridge aliases compile cleanly.
     assert_compiles_clean(
-        "s = Saw().eq(low: 2db, low_freq: 100hz, mid: -1db, mid_freq: 1khz, mid_q: 1.2, high: 1.5db, high_freq: 8khz)\n\
-         mb = MultibandCompressor(crossover1: 120hz, crossover2: 2.5khz, l_thresh: -18db, l_ratio: 3, m_thresh: -16db, m_ratio: 2.5, h_thresh: -14db, h_ratio: 2)\n\
-         eq2 = Eq(low_gain: 1db, peak1_gain: -2db, peak1_freq: 400hz, peak1_q: 2.0, peak2_gain: 1db, peak2_freq: 3khz, peak2_q: 1.5, high_gain: 1db)\n\
-         smp = Sample(\"@drums/snare.wav\", loop_start: 0.1, loop_end: 0.8, rr_mode: #no_repeat)\n\
-         gr = Granular(grain_size_ms: 40ms, grain_density: 0.6, pos_jitter: 0.2, pitch_spread: 0.1)\n\
-         s -> mb -> eq2\n\
-         #a 1bar {\n    s [C3 _ E3 _]\n    smp [C3 _ _ _]\n    gr [C4 _ _ _]\n}\n\
-         song { #a }\n",
+        r#"s = Saw().eq(low: 2db, low_freq: 100hz, mid: -1db, mid_freq: 1khz, mid_q: 1.2, high: 1.5db, high_freq: 8khz)
+mb = MultibandCompressor(crossover1: 120hz, crossover2: 2.5khz, l_thresh: -18db, l_ratio: 3, m_thresh: -16db, m_ratio: 2.5, h_thresh: -14db, h_ratio: 2)
+eq2 = Eq(low_gain: 1db, peak1_gain: -2db, peak1_freq: 400hz, peak1_q: 2.0, peak2_gain: 1db, peak2_freq: 3khz, peak2_q: 1.5, high_gain: 1db)
+smp = Sample("@drums/snare.wav", loop_start: 0.1, loop_end: 0.8, rr_mode: #no_repeat)
+gr = Granular(grain_size_ms: 40ms, grain_density: 0.6, pos_jitter: 0.2, pitch_spread: 0.1)
+s -> mb -> eq2
+#a 1bar {
+    s [C3 _ E3 _]
+    smp [C3 _ _ _]
+    gr [C4 _ _ _]
+}
+song { #a }
+"#,
         "valid Eq / MultibandCompressor / Sampler / Granular params",
     );
 }
@@ -159,26 +199,43 @@ fn track_kind_step_domains_enforced() {
         ("1 b3 _ _", "drum scale degrees"),
         ("0 2 _ _", "drum slice integers"),
     ] {
-        let src = format!("k = Drum(#kick)\n#a 1bar {{ k [{pat}] }}\nsong {{ #a }}\n");
+        let src = format!(
+            r#"k = Drum(#kick)
+#a 1bar {{ k [{pat}] }}
+song {{ #a }}
+"#
+        );
         assert_has_error(&src, label);
     }
     assert_compiles_clean(
-        "k = Drum(#kick)\n#a 1bar { k [X _ x o@0.5] }\nsong { #a }\n",
+        r#"k = Drum(#kick)
+#a 1bar { k [X _ x o@0.5] }
+song { #a }
+"#,
         "drum hit glyphs",
     );
 
     // Melodic and sung Voice tracks reject bare slice `0`.
     assert_has_error(
-        "s = Saw()\n#a 1bar { s [0 _ _ _] }\nsong { #a }\n",
+        r#"s = Saw()
+#a 1bar { s [0 _ _ _] }
+song { #a }
+"#,
         "melodic bare slice 0",
     );
     assert_has_error(
-        "vx = Voice()\n#a 1bar { vx [0 _ _ _] }\nsong { #a }\n",
+        r#"vx = Voice()
+#a 1bar { vx [0 _ _ _] }
+song { #a }
+"#,
         "sung Voice bare slice 0",
     );
     // Speech-sliced Voice accepts slice integers.
     assert_compiles_clean(
-        "vx = Voice(phrase: \"one two three four\", bars: 1, slice: 4)\n#a 1bar { vx [0 1 2 3] }\nsong { #a }\n",
+        r#"vx = Voice(phrase: "one two three four", bars: 1, slice: 4)
+#a 1bar { vx [0 1 2 3] }
+song { #a }
+"#,
         "speech-sliced Voice slice pattern",
     );
 
@@ -192,24 +249,40 @@ fn track_kind_step_domains_enforced() {
         ("0 99 _ _", "sliced sampler index 99 >= N"),
         ("0 99.rev _ _", "sliced sampler reversed index 99 >= N"),
     ] {
-        let src =
-            format!("b = Sample(\"amen.wav\").slice(4)\n#a 1bar {{ b [{pat}] }}\nsong {{ #a }}\n");
+        let src = format!(
+            r#"b = Sample("amen.wav").slice(4)
+#a 1bar {{ b [{pat}] }}
+song {{ #a }}
+"#
+        );
         assert_has_error(&src, label);
     }
     assert_compiles_clean(
-        "b = Sample(\"amen.wav\").slice(4)\n#a 1bar { b [0 1 2.rev 3(pitch: +2semitones)].vel([0.8 0.5 0.9 0.6]).mask([1 0 1 1]) }\nsong { #a }\n",
+        r#"b = Sample("amen.wav").slice(4)
+#a 1bar { b [0 1 2.rev 3(pitch: +2semitones)].vel([0.8 0.5 0.9 0.6]).mask([1 0 1 1]) }
+song { #a }
+"#,
         "valid sliced sampler steps with numeric .vel and .mask arrays",
     );
     assert_has_error(
-        "b = Sample(\"amen.wav\").slice(4)\n#a 1bar { b [0 1].interleave([C3 E3]) }\nsong { #a }\n",
+        r#"b = Sample("amen.wav").slice(4)
+#a 1bar { b [0 1].interleave([C3 E3]) }
+song { #a }
+"#,
         "sliced sampler .interleave rejects pitched note argument",
     );
     assert_compiles_clean(
-        "vx = Voice(phrase: \"stamina\", voice: #robot, pitch: C3, bars: 2, slice: 4)\n#a 1bar { vx [0 1 2 3] }\nsong { #a }\n",
+        r#"vx = Voice(phrase: "stamina", voice: #robot, pitch: C3, bars: 2, slice: 4)
+#a 1bar { vx [0 1 2 3] }
+song { #a }
+"#,
         "single-word Voice(phrase:, slice: 4) accepts slice indices 0..3",
     );
     assert_compiles_clean(
-        "p = Sample(\"@drums/snare.wav\")\n#a 1bar { p [C3 Eb3 G3 _] }\nsong { #a }\n",
+        r#"p = Sample("@drums/snare.wav")
+#a 1bar { p [C3 Eb3 G3 _] }
+song { #a }
+"#,
         "un-sliced melodic sampler accepts pitched notes",
     );
 }
@@ -218,35 +291,59 @@ fn track_kind_step_domains_enforced() {
 fn chord_bindings_call_arg_order_duplicate_kwargs_prob_vel_and_packs() {
     // Chord-symbol binding names rejected (SPEC.md §3), while lower_snake_case names pass.
     for chord_name in ["Am7", "Fm9", "Dbmaj7", "Gm", "G6"] {
-        let src = format!("{chord_name} = Saw()\n#a 1bar {{ {chord_name} [C3 _ _ _] }}\n");
+        let src = format!(
+            r#"{chord_name} = Saw()
+#a 1bar {{ {chord_name} [C3 _ _ _] }}
+"#
+        );
         assert_has_error(&src, &format!("chord binding {chord_name}"));
     }
     assert_compiles_clean(
-        "i_1 = 2\nv_1 = 3\ngm = 0.5\nfm2 = Fm()\ng6 = Saw(gain: gm)\n#a 1bar {\n    fm2 [C4 _ _ _]\n    g6 [C3 _ _ _]\n}\nsong { #a }\n",
+        r#"i_1 = 2
+v_1 = 3
+gm = 0.5
+fm2 = Fm()
+g6 = Saw(gain: gm)
+#a 1bar {
+    fm2 [C4 _ _ _]
+    g6 [C3 _ _ _]
+}
+song { #a }
+"#,
         "lower_snake_case and lowercase alphanumeric names accepted",
     );
 
     // Positional argument after named argument rejected (SPEC.md §8.2).
     assert_has_error(
-        "s = Saw().lpf(res: 0.5, 1khz)\n#a 1bar { s [C3 _ _ _] }\n",
+        r#"s = Saw().lpf(res: 0.5, 1khz)
+#a 1bar { s [C3 _ _ _] }
+"#,
         "positional after named arg",
     );
 
     // Duplicate named arguments rejected (SPEC.md §8.2).
     assert_has_error(
-        "s = Saw(cutoff: 400hz, cutoff: 2khz)\n#a 1bar { s [C3 _ _ _] }\n",
+        r#"s = Saw(cutoff: 400hz, cutoff: 2khz)
+#a 1bar { s [C3 _ _ _] }
+"#,
         "duplicate named arg",
     );
 
     // Out-of-range step probability ?p rejected (SPEC.md §5.2).
     assert_has_error(
-        "s = Saw()\n#a 1bar { s [C3?1.5 _ _ _] }\nsong { #a }\n",
+        r#"s = Saw()
+#a 1bar { s [C3?1.5 _ _ _] }
+song { #a }
+"#,
         "step probability > 1.0",
     );
 
     // Out-of-range fractional velocity C3@1.5 reports accurate range error (never '@0.15').
     let vel_errs = assert_has_error(
-        "s = Saw()\n#a 1bar { s [C3@1.5 _ _ _] }\nsong { #a }\n",
+        r#"s = Saw()
+#a 1bar { s [C3@1.5 _ _ _] }
+song { #a }
+"#,
         "step velocity 1.5 > 1.0",
     );
     assert!(
@@ -258,8 +355,12 @@ fn chord_bindings_call_arg_order_duplicate_kwargs_prob_vel_and_packs() {
 
     // @pack/... validation (SPEC.md §14.1).
     for bad_pack in ["@breaks/amen.wav", "@vocals/hook.wav", "@nonexistent/x.wav"] {
-        let src =
-            format!("s = Sample(\"{bad_pack}\")\n#a 1bar {{ s [C3 _ _ _] }}\nsong {{ #a }}\n");
+        let src = format!(
+            r#"s = Sample("{bad_pack}")
+#a 1bar {{ s [C3 _ _ _] }}
+song {{ #a }}
+"#
+        );
         let errs = assert_has_error(&src, bad_pack);
         assert!(
             errs.iter()
@@ -268,7 +369,14 @@ fn chord_bindings_call_arg_order_duplicate_kwargs_prob_vel_and_packs() {
         );
     }
     assert_compiles_clean(
-        "s = Sample(\"@drums/snare.wav\")\nu = Sample(\"@user/my_take.wav\")\n#a 1bar {\n    s [C3 _ _ _]\n    u [C3 _ _ _]\n}\nsong { #a }\n",
+        r#"s = Sample("@drums/snare.wav")
+u = Sample("@user/my_take.wav")
+#a 1bar {
+    s [C3 _ _ _]
+    u [C3 _ _ _]
+}
+song { #a }
+"#,
         "valid @drums and @user packs",
     );
 }
@@ -277,17 +385,35 @@ fn chord_bindings_call_arg_order_duplicate_kwargs_prob_vel_and_packs() {
 fn mix_master_feedback_loops_song_morph_section_kwargs_pitch_lock_and_appendix_b() {
     // Non-fader props on `mix { master ... }` rejected (SPEC.md §10).
     assert_has_error(
-        "s = Saw()\nmix {\n    s -3db\n    master -2db pan: 0.5 mute\n}\n#a 1bar { s [C3 _ _ _] }\nsong { #a }\n",
+        r#"s = Saw()
+mix {
+    s -3db
+    master -2db pan: 0.5 mute
+}
+#a 1bar { s [C3 _ _ _] }
+song { #a }
+"#,
         "mix master pan + mute",
     );
     assert_compiles_clean(
-        "s = Saw()\nmix {\n    s -3db pan: -0.2\n    master -2db\n}\n#a 1bar { s [C3 _ _ _] }\nsong { #a }\n",
+        r#"s = Saw()
+mix {
+    s -3db pan: -0.2
+    master -2db
+}
+#a 1bar { s [C3 _ _ _] }
+song { #a }
+"#,
         "mix master fader only",
     );
 
     // Self-loop `x -> x` & self-containing `b = Bus(a, b)` -> AudioFeedbackLoop.
     let self_pipe = assert_has_error(
-        "x = Saw()\nx -> x\n#a 1bar { x [C3 _ _ _] }\nsong { #a }\n",
+        r#"x = Saw()
+x -> x
+#a 1bar { x [C3 _ _ _] }
+song { #a }
+"#,
         "self-loop x -> x",
     );
     assert!(
@@ -297,7 +423,11 @@ fn mix_master_feedback_loops_song_morph_section_kwargs_pitch_lock_and_appendix_b
         "Expected AudioFeedbackLoop on `x -> x`, got: {self_pipe:?}"
     );
     let self_bus = assert_has_error(
-        "a = Saw()\nb = Bus(a, b)\n#s 1bar { a [C3 _ _ _] }\nsong { #s }\n",
+        r#"a = Saw()
+b = Bus(a, b)
+#s 1bar { a [C3 _ _ _] }
+song { #s }
+"#,
         "self-containing b = Bus(a, b)",
     );
     assert!(
@@ -309,23 +439,36 @@ fn mix_master_feedback_loops_song_morph_section_kwargs_pitch_lock_and_appendix_b
 
     // `morph:` on `song {}` track row rejected (SPEC.md §13.3).
     assert_has_error(
-        "s = Saw()\n#a 2bars { s [C3 _ E3 _] }\nsong {\n    #a\n    s 1 #a morph: 1bar\n}\n",
+        r#"s = Saw()
+#a 2bars { s [C3 _ E3 _] }
+song {
+    #a
+    s 1 #a morph: 1bar
+}
+"#,
         "morph: on song track row",
     );
 
     // Unknown section header kwargs rejected.
     assert_has_error(
-        "s = Saw()\n#a 4bars, bogus: 123 { s [C3 _ _ _] }\nsong { #a }\n",
+        r#"s = Saw()
+#a 4bars, bogus: 123 { s [C3 _ _ _] }
+song { #a }
+"#,
         "unknown section header kwarg",
     );
 
     // Canonical #smooth and #lin accepted alongside #scurve and #linear on morph_curve:.
     for curve in ["#smooth", "#lin", "#scurve", "#linear"] {
         let src = format!(
-            "s = Saw()\n\
-             #a 4bars {{ s [C3 _ E3 _] * 4 }}\n\
-             #b 4bars, morph: 2bars, morph_curve: {curve} {{ s [G3 _ B3 _] * 4 }}\n\
-             song {{\n    #a\n    #b\n}}\n"
+            r#"s = Saw()
+#a 4bars {{ s [C3 _ E3 _] * 4 }}
+#b 4bars, morph: 2bars, morph_curve: {curve} {{ s [G3 _ B3 _] * 4 }}
+song {{
+    #a
+    #b
+}}
+"#
         );
         assert_compiles_clean(&src, &format!("section morph_curve: {curve}"));
     }
@@ -338,7 +481,10 @@ fn mix_master_feedback_loops_song_morph_section_kwargs_pitch_lock_and_appendix_b
         ("transpose: -25semitones", "pitch_lock transpose -25"),
     ] {
         let src = format!(
-            "vox = Audio().pitch_lock(#scale, {kw})\n#a 1bar {{ vox \"amen.wav\" }}\nsong {{ #a }}\n"
+            r#"vox = Audio().pitch_lock(#scale, {kw})
+#a 1bar {{ vox "amen.wav" }}
+song {{ #a }}
+"#
         );
         let errs = assert_has_error(&src, label);
         assert!(
@@ -347,40 +493,62 @@ fn mix_master_feedback_loops_song_morph_section_kwargs_pitch_lock_and_appendix_b
         );
     }
     assert_compiles_clean(
-        "vox = Audio().pitch_lock(#scale, formant: -12semitones, transpose: +24semitones)\n#a 1bar { vox \"amen.wav\" }\nsong { #a }\n",
+        r#"vox = Audio().pitch_lock(#scale, formant: -12semitones, transpose: +24semitones)
+#a 1bar { vox "amen.wav" }
+song { #a }
+"#,
         "in-range pitch_lock formant & transpose",
     );
 
     // Appendix B removed spellings: #a.fast(2), drums {}, drumkit {}, Soundfont/Sfz/Rompler/Multisample.
     for (src, label) in [
         (
-            "k = Drum(#kick)\n#a 1bar { k [x _ x _] }\n#a.fast(2)\n",
+            r#"k = Drum(#kick)
+#a 1bar { k [x _ x _] }
+#a.fast(2)
+"#,
             "#a.fast(2)",
         ),
         ("drums { }\n", "empty drums { }"),
         ("drumkit { }\n", "empty drumkit { }"),
         (
-            "drums {\n    kick punch: 0.8\n}\n#a 1bar { kick [x _ x _] }\n",
+            r#"drums {
+    kick punch: 0.8
+}
+#a 1bar { kick [x _ x _] }
+"#,
             "drums { kick }",
         ),
         (
-            "drumkit {\n    kick punch: 0.8\n}\n#a 1bar { kick [x _ x _] }\n",
+            r#"drumkit {
+    kick punch: 0.8
+}
+#a 1bar { kick [x _ x _] }
+"#,
             "drumkit { kick }",
         ),
         (
-            "p = Soundfont(\"@user/a.sf2\")\n#a 1bar { p [C3 _ _ _] }\n",
+            r#"p = Soundfont("@user/a.sf2")
+#a 1bar { p [C3 _ _ _] }
+"#,
             "Soundfont(...)",
         ),
         (
-            "p = Sfz(\"@user/a.sfz\")\n#a 1bar { p [C3 _ _ _] }\n",
+            r#"p = Sfz("@user/a.sfz")
+#a 1bar { p [C3 _ _ _] }
+"#,
             "Sfz(...)",
         ),
         (
-            "p = Rompler(\"@user/a.wav\")\n#a 1bar { p [C3 _ _ _] }\n",
+            r#"p = Rompler("@user/a.wav")
+#a 1bar { p [C3 _ _ _] }
+"#,
             "Rompler(...)",
         ),
         (
-            "p = Multisample(\"@user/a.wav\")\n#a 1bar { p [C3 _ _ _] }\n",
+            r#"p = Multisample("@user/a.wav")
+#a 1bar { p [C3 _ _ _] }
+"#,
             "Multisample(...)",
         ),
     ] {
@@ -397,7 +565,13 @@ fn mix_master_feedback_loops_song_morph_section_kwargs_pitch_lock_and_appendix_b
 fn deduplicated_diagnostics_accurate_harmony_span_clean_voice_methods_and_ownership() {
     // SoloInMixBlock emitted once, not twice.
     let solo_errs = error_diags(
-        "k = Drum(#kick)\nmix {\n    k -2db solo\n}\n#a 1bar { k [x _ x _] }\nsong { #a }\n",
+        r#"k = Drum(#kick)
+mix {
+    k -2db solo
+}
+#a 1bar { k [x _ x _] }
+song { #a }
+"#,
     );
     assert_eq!(
         solo_errs.len(),
@@ -408,7 +582,13 @@ fn deduplicated_diagnostics_accurate_harmony_span_clean_voice_methods_and_owners
 
     // LyricWithoutVoice emitted once, not twice.
     let lyric_errs = error_diags(
-        "s = Saw()\n#a 1bar {\n    s [C4 D4 E4 F4]\n    \"one two three four\"\n}\nsong { #a }\n",
+        r#"s = Saw()
+#a 1bar {
+    s [C4 D4 E4 F4]
+    "one two three four"
+}
+song { #a }
+"#,
     );
     let lwv_count = lyric_errs
         .iter()
@@ -426,7 +606,14 @@ fn deduplicated_diagnostics_accurate_harmony_span_clean_voice_methods_and_owners
 
     // HarmonyIsNotATrack on `mix { harmony 0db }` points at real line/col (line 4, col 5), not 1:1.
     let harm_errs = error_diags(
-        "s = Saw()\nharmony [Cm7]\nmix {\n    harmony 0db\n}\n#a 1bar { s [C3 _ _ _] }\nsong { #a }\n",
+        r#"s = Saw()
+harmony [Cm7]
+mix {
+    harmony 0db
+}
+#a 1bar { s [C3 _ _ _] }
+song { #a }
+"#,
     );
     let h_diag = harm_errs
         .iter()
@@ -441,7 +628,12 @@ fn deduplicated_diagnostics_accurate_harmony_span_clean_voice_methods_and_owners
     // Removed voice lyric methods emit clean RemovedSpelling without leaking internal `_voice_gain_`.
     for method in ["lyrics", "say", "sing"] {
         let src = format!(
-            "vx = Voice(gain: -2db)\n#a 1bar {{\n    vx.{method}(\"hello\")\n}}\nsong {{ #a }}\n"
+            r#"vx = Voice(gain: -2db)
+#a 1bar {{
+    vx.{method}("hello")
+}}
+song {{ #a }}
+"#
         );
         let errs = assert_has_error(&src, &format!("vx.{method}(...)"));
         assert!(
@@ -457,20 +649,24 @@ fn deduplicated_diagnostics_accurate_harmony_span_clean_voice_methods_and_owners
     }
 
     // Ownership: lyric lines attached to Voice patterns & escaped backslash `\"\\\"` does not break spans.
-    let lane_src = "vx = Voice()\n\n\
-        vx [C4 D4 E4 F4]\n\
-        \"one two three four\"\n\n\
-        #verse 2bars {\n    \
-            vx [C4 D4 E4 F4 | G4 F4 E4 D4]\n    \
-            \"\"\"\n    \
-            one two three four\n    \
-            five six sev-en\n    \
-            \"\"\"\n\
-        }\n\n\
-        song {\n    \
-            #verse\n    \
-            marker 1 \"trail\\\\\"\n\
-        }\n";
+    let lane_src = r#"vx = Voice()
+
+vx [C4 D4 E4 F4]
+"one two three four"
+
+#verse 2bars {
+    vx [C4 D4 E4 F4 | G4 F4 E4 D4]
+    """
+    one two three four
+    five six sev-en
+    """
+}
+
+song {
+    #verse
+    marker 1 "trail\\"
+}
+"#;
     let map = build_ownership_map(&[("main.tona", lane_src)]).expect("ownership map builds");
     let part = map
         .span_of(&tonalang::workspace::OwnedElement::SectionPart {
@@ -493,11 +689,28 @@ fn deduplicated_diagnostics_accurate_harmony_span_clean_voice_methods_and_owners
     // Top-level Voice pattern + lyric line (single-line and multi-line) moves together into lane file.
     for (top_src, expected_lyric) in [
         (
-            "bpm: 120\n\nvx = Voice()\nk = Drum(#kick)\n\nvx [C4 D4 E4 F4]\n\"one two three four\"\nk [x _ x _]\n",
+            r#"bpm: 120
+
+vx = Voice()
+k = Drum(#kick)
+
+vx [C4 D4 E4 F4]
+"one two three four"
+k [x _ x _]
+"#,
             "\"one two three four\"",
         ),
         (
-            "bpm: 120\n\nvx = Voice()\n\nvx [C4 D4 E4 F4 | G4 F4 E4 D4]/4\n\"\"\"\none two three four\nfive six sev-en\n\"\"\"\n",
+            r#"bpm: 120
+
+vx = Voice()
+
+vx [C4 D4 E4 F4 | G4 F4 E4 D4]/4
+"""
+one two three four
+five six sev-en
+"""
+"#,
             "five six sev-en",
         ),
     ] {
@@ -517,7 +730,9 @@ fn deduplicated_diagnostics_accurate_harmony_span_clean_voice_methods_and_owners
     }
 
     // Escaped backslash in track constructor string must not swallow `.lpf(...)` device slot.
-    let bs_src = "s = Sample(\"dir\\\\\")\n    .lpf(800hz) // filter comment\n";
+    let bs_src = r#"s = Sample("dir\\")
+    .lpf(800hz) // filter comment
+"#;
     let bs_map =
         build_ownership_map(&[("main.tona", bs_src)]).expect("escaped backslash ownership");
     let dev = bs_map

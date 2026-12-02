@@ -677,7 +677,12 @@ pub fn align_mix_rows(rows: &[MixRow]) -> Vec<String> {
 #[must_use]
 pub fn format_mix_block_rows(rows: &[MixRow]) -> String {
     let lines = align_mix_rows(rows);
-    format!("mix {{\n{}\n}}", lines.join("\n"))
+    format!(
+        r#"mix {{
+{}
+}}"#,
+        lines.join("\n")
+    )
 }
 
 /// Parses existing [`MixRow`]s from a `mix { }` snippet.

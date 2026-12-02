@@ -177,8 +177,17 @@ fn read_runtime_node_param(rt: &AudioRuntime, node_name: &str, param: &str) -> f
 #[must_use]
 fn lambda_recursion_probe_script(kind: &str) -> &'static str {
     match kind {
-        "direct_lambda" => "f = (x_arg) => f(x_arg)\ny = f(1)\n",
-        "reassigned_lambda" => "f = (x_arg) => x_arg\nf = (x_arg) => f(x_arg)\ny = f(1)\n",
+        "direct_lambda" => {
+            r#"f = (x_arg) => f(x_arg)
+y = f(1)
+"#
+        }
+        "reassigned_lambda" => {
+            r#"f = (x_arg) => x_arg
+f = (x_arg) => f(x_arg)
+y = f(1)
+"#
+        }
         _ => panic!("Unknown lambda recursion probe kind: {kind}"),
     }
 }
@@ -229,27 +238,43 @@ fn r26_f01_lambda_self_recursion_and_reassignment() {
         );
     }
 
-    let shadow_src = "bpm: 120\nf = (f) => f + 1\nans = f(41)\nassert_eq(ans, 42)\ns = Saw()\n#p 1bar {\n    s [C4]\n}\nsong {\n    #p\n}\n";
+    let shadow_src = r#"bpm: 120
+f = (f) => f + 1
+ans = f(41)
+assert_eq(ans, 42)
+s = Saw()
+#p 1bar {
+    s [C4]
+}
+song {
+    #p
+}
+"#;
     assert!(!compile_clean_graph(shadow_src).nodes.is_empty());
 }
 
 #[test]
 fn r26_f02_copy_with_overrides_validation_and_cloned_fx_stages() {
-    let valid_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        kit1 = Drum(decay: 250ms)\n\
-        kit2 = kit1 { kick.decay: 500ms, snare.gain: -6db }\n\
-        lead1 = Saw(cutoff: 1800hz).lpf(cutoff: 400hz, res: 0.2)\n\
-        lead2 = lead1 { lpf.cutoff: 900hz }\n\
-        preset MyKit(p: 0.8) = Drum(#kick, punch: p, decay: 200ms)\n\
-        kit3 = MyKit { kick.decay: 600ms }\n\
-        #s 1bar {\n\
-            kit1 [kick _ snare _]\n\
-            kit2 [_ kick _ snare]\n\
-            kit3 [kick _ _ _]\n\
-            lead1 [C3 _ _ _]\n\
-            lead2 [_ _ E3 _]\n\
-        }\n\
-        song {\n    #s\n}\n";
+    let valid_src = r#"bpm: 120
+mastering: #raw
+automix: off
+kit1 = Drum(decay: 250ms)
+kit2 = kit1 { kick.decay: 500ms, snare.gain: -6db }
+lead1 = Saw(cutoff: 1800hz).lpf(cutoff: 400hz, res: 0.2)
+lead2 = lead1 { lpf.cutoff: 900hz }
+preset MyKit(p: 0.8) = Drum(#kick, punch: p, decay: 200ms)
+kit3 = MyKit { kick.decay: 600ms }
+#s 1bar {
+kit1 [kick _ snare _]
+kit2 [_ kick _ snare]
+kit3 [kick _ _ _]
+lead1 [C3 _ _ _]
+lead2 [_ _ E3 _]
+}
+song {
+    #s
+}
+"#;
     let g = compile_clean_graph(valid_src);
     let lpf1 = find_fx_stage_node_name(&g, "lead1", "filter");
     let lpf2 = find_fx_stage_node_name(&g, "lead2", "filter");
@@ -282,13 +307,29 @@ fn r26_f02_copy_with_overrides_validation_and_cloned_fx_stages() {
     );
 
     for bad_body in [
-        "kit1 = Drum()\nkit2 = kit1 { kick.bogus: 1 }\n",
-        "lead1 = Saw()\nlead2 = lead1 { totally_bogus: 1 }\n",
-        "lead1 = Saw().lpf(cutoff: 400hz)\nlead2 = lead1 { lpf.bogus_param: 1 }\n",
-        "preset MyKit(p: 0.8) = Drum(#kick, punch: p, decay: 200ms)\nk = MyKit { kick.bogus: 1 }\n",
+        r#"kit1 = Drum()
+kit2 = kit1 { kick.bogus: 1 }
+"#,
+        r#"lead1 = Saw()
+lead2 = lead1 { totally_bogus: 1 }
+"#,
+        r#"lead1 = Saw().lpf(cutoff: 400hz)
+lead2 = lead1 { lpf.bogus_param: 1 }
+"#,
+        r#"preset MyKit(p: 0.8) = Drum(#kick, punch: p, decay: 200ms)
+k = MyKit { kick.bogus: 1 }
+"#,
     ] {
         let full = format!(
-            "bpm: 120\n{bad_body}s = Saw()\n#p 1bar {{\n    s [C4]\n}}\nsong {{\n    #p\n}}\n"
+            r#"bpm: 120
+{bad_body}s = Saw()
+#p 1bar {{
+    s [C4]
+}}
+song {{
+    #p
+}}
+"#
         );
         assert!(
             has_error_diagnostic(&full),
@@ -299,12 +340,17 @@ fn r26_f02_copy_with_overrides_validation_and_cloned_fx_stages() {
 
 #[test]
 fn r26_f03_drum_voice_step_locks_and_invalid_step_token_diagnostics() {
-    let lock_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        d = Drum()\n\
-        #s 1bar {\n\
-            d [kick(decay: 350ms) cowbell(decay: 180ms) snare?1.0 hat_closed@0.6]\n\
-        }\n\
-        song {\n    #s\n}\n";
+    let lock_src = r#"bpm: 120
+mastering: #raw
+automix: off
+d = Drum()
+#s 1bar {
+d [kick(decay: 350ms) cowbell(decay: 180ms) snare?1.0 hat_closed@0.6]
+}
+song {
+    #s
+}
+"#;
     let g = compile_clean_graph(lock_src);
     let note_ons: Vec<_> = g
         .events
@@ -327,7 +373,15 @@ fn r26_f03_drum_voice_step_locks_and_invalid_step_token_diagnostics() {
         "Expected audible drum pattern, got rms={rms}"
     );
 
-    let valid_glyphs = "bpm: 120\nd = Drum()\n#s 1bar {\n    d [X x o _]\n}\nsong {\n    #s\n}\n";
+    let valid_glyphs = r#"bpm: 120
+d = Drum()
+#s 1bar {
+    d [X x o _]
+}
+song {
+    #s
+}
+"#;
     assert!(compile_clean_graph(valid_glyphs).events.len() >= 3);
 
     for bad_pat in [
@@ -335,8 +389,17 @@ fn r26_f03_drum_voice_step_locks_and_invalid_step_token_diagnostics() {
         "d [bogus_drum_voice _ _ _]",
         "d [<kick bogus_drum_voice> _ _ _]",
     ] {
-        let bad_src =
-            format!("bpm: 120\nd = Drum()\n#s 1bar {{\n    {bad_pat}\n}}\nsong {{\n    #s\n}}\n");
+        let bad_src = format!(
+            r#"bpm: 120
+d = Drum()
+#s 1bar {{
+    {bad_pat}
+}}
+song {{
+    #s
+}}
+"#
+        );
         assert!(
             has_error_diagnostic(&bad_src),
             "Expected SEVERITY_ERROR for invalid drum step pattern `{bad_pat}`"
@@ -346,32 +409,35 @@ fn r26_f03_drum_voice_step_locks_and_invalid_step_token_diagnostics() {
 
 #[test]
 fn r26_f04_multi_section_symbolic_tag_snaps() {
-    let snap_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = PolySynth(waveform: #saw, filter_type: #svf)\n\
-        grit = Saw().distortion(#soft, drive: 0.4)\n\
-        #s1 1bar {\n\
-            syn [C4 E4 G4 B4]\n\
-            grit [C3 _ _ _]\n\
-        }\n\
-        #s2 1bar {\n\
-            syn.waveform = #square\n\
-            syn.filter_type = #diode\n\
-            grit.distortion.mode = #fuzz\n\
-            syn [D4 F4 A4 C5]\n\
-            grit [D3 _ _ _]\n\
-        }\n\
-        #s3 1bar {\n\
-            syn.waveform = #triangle\n\
-            syn.filter_type = #ladder\n\
-            grit.distortion.mode = #fold\n\
-            syn [E4 G4 B4 D5]\n\
-            grit [E3 _ _ _]\n\
-        }\n\
-        song {\n\
-            #s1\n\
-            #s2\n\
-            #s3\n\
-        }\n";
+    let snap_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = PolySynth(waveform: #saw, filter_type: #svf)
+grit = Saw().distortion(#soft, drive: 0.4)
+#s1 1bar {
+syn [C4 E4 G4 B4]
+grit [C3 _ _ _]
+}
+#s2 1bar {
+syn.waveform = #square
+syn.filter_type = #diode
+grit.distortion.mode = #fuzz
+syn [D4 F4 A4 C5]
+grit [D3 _ _ _]
+}
+#s3 1bar {
+syn.waveform = #triangle
+syn.filter_type = #ladder
+grit.distortion.mode = #fold
+syn [E4 G4 B4 D5]
+grit [E3 _ _ _]
+}
+song {
+#s1
+#s2
+#s3
+}
+"#;
     let g = compile_clean_graph(snap_src);
     let dist_node = find_fx_stage_node_name(&g, "grit", "Distortion");
 
@@ -431,11 +497,12 @@ fn r26_f05_fmt_fix_slice_velocity_tuples_and_expression_arrays() {
         "bass [C2@0.9 _ G2@0.6 _]"
     );
 
-    let expr_arrays = "bpm: 120\n\
-        pair = [0, 0]\n\
-        pair2 = [1, 2]\n\
-        matrix = [[0, 1], [2, 3]]\n\
-        cube = [[[1, 2]], [[3, 4]]]\n";
+    let expr_arrays = r#"bpm: 120
+pair = [0, 0]
+pair2 = [1, 2]
+matrix = [[0, 1], [2, 3]]
+cube = [[[1, 2]], [[3, 4]]]
+"#;
     let fixed = tona_fmt_fix(expr_arrays);
     assert!(fixed.contains("[0, 0]"));
     assert!(fixed.contains("[1, 2]"));
@@ -445,13 +512,20 @@ fn r26_f05_fmt_fix_slice_velocity_tuples_and_expression_arrays() {
 
 #[test]
 fn r26_f06_ladder_filter_res_registry_key_and_macro_bounds() {
-    let valid_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        lead = Saw(cutoff: 1khz).lpf(cutoff: 800hz, res: 0.3, type: #ladder)\n\
-        macro m_res = 0.5 {\n\
-            lead.lpf.res: 0.1..0.95\n\
-        }\n\
-        #s 1bar {\n    lead [C4 E4 G4 B4]\n}\n\
-        song {\n    #s\n}\n";
+    let valid_src = r#"bpm: 120
+mastering: #raw
+automix: off
+lead = Saw(cutoff: 1khz).lpf(cutoff: 800hz, res: 0.3, type: #ladder)
+macro m_res = 0.5 {
+lead.lpf.res: 0.1..0.95
+}
+#s 1bar {
+    lead [C4 E4 G4 B4]
+}
+song {
+    #s
+}
+"#;
     let g = compile_clean_graph(valid_src);
     let lpf_node = find_fx_stage_node_name(&g, "lead", "LadderFilter");
     let mut rt = AudioRuntime::new(SR_48K);
@@ -465,11 +539,23 @@ fn r26_f06_ladder_filter_res_registry_key_and_macro_bounds() {
     );
 
     for bad_macro in [
-        "lead = Saw().lpf(800hz, type: #ladder)\nmacro m = 0.5 { lead.lpf.res: 0.1..5.5 }\n",
-        "lead = Saw().lpf(800hz, type: #ladder)\nmacro m = 0.5 { lead.lpf.res: 10hz..100hz }\n",
+        r#"lead = Saw().lpf(800hz, type: #ladder)
+macro m = 0.5 { lead.lpf.res: 0.1..5.5 }
+"#,
+        r#"lead = Saw().lpf(800hz, type: #ladder)
+macro m = 0.5 { lead.lpf.res: 10hz..100hz }
+"#,
     ] {
-        let full =
-            format!("bpm: 120\n{bad_macro}#s 1bar {{\n    lead [C4]\n}}\nsong {{\n    #s\n}}\n");
+        let full = format!(
+            r#"bpm: 120
+{bad_macro}#s 1bar {{
+    lead [C4]
+}}
+song {{
+    #s
+}}
+"#
+        );
         assert!(
             has_error_diagnostic(&full),
             "Expected SEVERITY_ERROR on invalid LadderFilter.res macro:\n{full}"
@@ -479,16 +565,21 @@ fn r26_f06_ladder_filter_res_registry_key_and_macro_bounds() {
 
 #[test]
 fn r26_f07_tona_fmt_multiline_triple_quote_in_call_pops_closing_delim() {
-    let src = "bpm: 120\n\
-        vid = VideoOut(shader: \"\"\"\n\
-        @compute @workgroup_size(8, 8, 1)\n\
-        fn main() {\n\
-            let uv = vec2<f32>(0.5, 0.5);\n\
-        }\n\
-        \"\"\")\n\
-        lead = Saw(cutoff: 1.4khz)\n\
-        #verse 1bar {\n    lead [C4 E4 G4 B4]\n}\n\
-        song {\n    #verse\n}\n";
+    let src = r#"bpm: 120
+vid = VideoOut(shader: """
+@compute @workgroup_size(8, 8, 1)
+fn main() {
+let uv = vec2<f32>(0.5, 0.5);
+}
+""")
+lead = Saw(cutoff: 1.4khz)
+#verse 1bar {
+    lead [C4 E4 G4 B4]
+}
+song {
+    #verse
+}
+"#;
     let fmt1 = tona_fmt(src);
     let fmt2 = tona_fmt(&fmt1);
     assert_eq!(fmt1, fmt2, "`tona_fmt` must be idempotent:\n{fmt1}");
@@ -499,11 +590,16 @@ fn r26_f07_tona_fmt_multiline_triple_quote_in_call_pops_closing_delim() {
 
 #[test]
 fn r26_f08_even_backslash_string_quotes_before_comments_and_triple_quotes() {
-    let src = "tempo: 120\n\
-        win_dir = \"dir\\\\\" // trailing comment with [0, 0] . 80.ms \"\"\"not triple\"\"\"\n\
-        s = Saw()\n\
-        #p 1.bar {\n    s [C4]\n}\n\
-        arrangement {\n    #p\n}\n";
+    let src = r#"tempo: 120
+win_dir = "dir\\" // trailing comment with [0, 0] . 80.ms """not triple"""
+s = Saw()
+#p 1.bar {
+    s [C4]
+}
+arrangement {
+    #p
+}
+"#;
     let fixed1 = tona_fmt_fix(src);
     let fixed2 = tona_fmt_fix(&fixed1);
     let fmt1 = tona_fmt(&fixed1);

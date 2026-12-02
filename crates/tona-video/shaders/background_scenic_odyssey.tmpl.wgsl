@@ -555,7 +555,7 @@ fn render_lotus_zen_garden(p_screen: vec2<f32>, bass_pulse: f32, transient_kick:
     return col;
 }
 
-// Preset 16: Apple iTunes / Flight404 Magnetosphere-Inspired Celestial Cosmos with Beat-Synced 3D Silk Ribbons & Bokeh Orbs
+// Preset 16: Celestial Magnetosphere Cosmos with Beat-Synced 3D Silk Ribbons & Bokeh Orbs
 fn render_celestial_magnetosphere(p_screen: vec2<f32>, bass_pulse: f32, transient_kick: f32, centroid_norm: f32, beat_env: f32, ts: f32, morph: f32) -> vec3<f32> {
     let beat_phase = u.beat_position * TAU;
     let breath_zoom = max(1.0 - 0.058 * bass_pulse - 0.042 * beat_env, 0.74);
@@ -629,7 +629,7 @@ fn render_celestial_magnetosphere(p_screen: vec2<f32>, bass_pulse: f32, transien
         col += ring_col * ring_glow * 0.42;
     }
 
-    // 4. Five inclined 3D flowing silk light ribbons (seamless 360-degree iTunes Lathe / Magnetosphere filaments)
+    // 4. Five inclined 3D flowing silk light ribbons (seamless 360-degree lathed magnetosphere filaments)
     let core_r = 0.108 + 0.030 * bass_pulse + 0.018 * beat_env + 0.012 * morph;
     for (var rib: u32 = 0u; rib < 5u; rib = rib + 1u) {
         let rf = f32(rib);

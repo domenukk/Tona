@@ -919,15 +919,16 @@ mod tests {
     fn toggle_device_bypass_survives_document_lens_sync_for_generator_and_fx() {
         let mut state = StudioState::new();
         state.code_text = String::from(
-            "bpm: 126\n\
-             verb = Reverb(room: 0.7)\n\
-             pad = PolySynth(waveform: #triangle)\n\
-             pad > verb > out\n\
-             lead = PolySynth(waveform: #saw, cutoff: 1200hz).chorus(rate: 0.8hz, depth: 0.35)\n\
-             lead > verb > out\n\
-             #main 2bars {\n\
-                 lead [C4 Eb4 G4 Bb4]\n\
-             }\n",
+            r#"bpm: 126
+verb = Reverb(room: 0.7)
+pad = PolySynth(waveform: #triangle)
+pad > verb > out
+lead = PolySynth(waveform: #saw, cutoff: 1200hz).chorus(rate: 0.8hz, depth: 0.35)
+lead > verb > out
+#main 2bars {
+lead [C4 Eb4 G4 Bb4]
+}
+"#,
         );
         sync_state_from_code_lens(&mut state);
 

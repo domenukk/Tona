@@ -2,7 +2,7 @@
 // ============================================================================
 // Sliced breakbeat, 17-voice acoustic/analog drum & hand-percussion kit,
 // soaring emotional UK electronica lead, vowel-morphed vocal chops,
-// resampled vintage electric piano, and gliding analog Reese bass.
+// resampled vintage electric piano, and gliding detuned analog saw bass.
 // ============================================================================
 
 use "lib/fractured_halo_rack.tona"
@@ -76,8 +76,8 @@ halo_anthem_climax = [ C5@0.94  ~ F5@0.98  ~     Eb5@0.92 C5@0.88  Ab4@0.9  ~   
     break_tamer.cutoff 2.6khz -> 3.4khz over 32beats #exp
 }
 
-// --- SECTION 2: GROOVE IGNITION & REESE BASS ENTRY (Bars 9..16) ---
-#groove_ignition_reese_entry 8bars {
+// --- SECTION 2: GROOVE IGNITION & DETUNED BASS ENTRY (Bars 9..16) ---
+#groove_ignition_bass_entry 8bars {
     break_chop    [
                    0 1@0.5 2@0.62 _  4@0.88 _ 6@0.56 7@0.66  8@0.78 9@0.54 10@0.84 _  12@0.88 _ 14@0.64 15@0.72
                   | 0 _ 2@0.64 3@0.58  4@0.88 _ 6@0.6 7@0.68  8@0.8 _ 10@0.86 11@0.54  12@0.88 _ 14@0.66 15.rev
@@ -167,7 +167,7 @@ halo_anthem_climax = [ C5@0.94  ~ F5@0.98  ~     Eb5@0.92 C5@0.88  Ab4@0.9  ~   
                    F1:1.8@0.92 _ Ab1:1.8@0.86 _  Db1:1.8@0.9 _ C1:1.8@0.86 _
                    Bb0:1.8@0.88 _ Db1:1.8@0.86 _  C1:1.8@0.9 _ G1:1.5@0.84 _
                    ]/2
-    reese_bass    [
+    detuned_bass  [
                    F2:1.9@0.88 Ab2:1.9@0.82 _ _  Db2:1.9@0.86 F2:1.9@0.82 _ _
                    Bb1:1.9@0.84 Db2:1.9@0.82 _ _  C2:1.9@0.88 G2:1.5@0.84 _ _
                    ]/2
@@ -251,7 +251,7 @@ halo_anthem_climax = [ C5@0.94  ~ F5@0.98  ~     Eb5@0.92 C5@0.88  Ab4@0.9  ~   
                    F1:1.5@0.94 _ Ab1:1.5@0.88 C2:1@0.84  Db1:1.5@0.92 _ Bb0:1.5@0.88 C1:1@0.9
                    F1:1.5@0.94 _ Eb1:1.5@0.88 Ab1:1@0.86  Db1:1.5@0.92 _ C1:1.5@0.9 G1:1@0.86
                    ]/2
-    reese_bass    [
+    detuned_bass  [
                    F2:1.9@0.86 Ab2:1.9@0.8 _ _  Db2:1.9@0.84 F2:1.9@0.8 _ _
                    Bb1:1.9@0.82 Db2:1.9@0.8 _ _  C2:1.9@0.86 G2:1.8@0.82 _ _
                    ]/2
@@ -341,7 +341,7 @@ halo_anthem_climax = [ C5@0.94  ~ F5@0.98  ~     Eb5@0.92 C5@0.88  Ab4@0.9  ~   
                    F1:1.5@0.94 _ Ab1:1.5@0.88 C2:1@0.84  Db1:1.5@0.92 _ Bb0:1.5@0.88 C1:1@0.9
                    F1:1.5@0.94 _ Eb1:1.5@0.88 Ab1:1@0.86  Db1:1.5@0.92 _ C1:1.5@0.9 _  _
                    ]/2
-    reese_bass    [
+    detuned_bass  [
                    F2:1.9@0.86 Ab2:1.9@0.8 _ _  Db2:1.9@0.84 F2:1.9@0.8 _ _
                    Bb1:1.9@0.82 Db2:1.9@0.8 _ _  C2:1.9@0.86 G2:1.5@0.82 _ _
                    ]/2
@@ -413,7 +413,7 @@ halo_anthem_climax = [ C5@0.94  ~ F5@0.98  ~     Eb5@0.92 C5@0.88  Ab4@0.9  ~   
                   | _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
                   | _ _ _ _  _ _ _ _  _ _ _ _  _ x@0.96 _ x@0.98
                    ]
-    reese_bass    [
+    detuned_bass  [
                    F2:1.9@0.84 C3:1.9@0.8 _ _  Db2:1.9@0.82 Ab2:1.9@0.8 _ _
                    Bb1:1.9@0.84 F2:1.9@0.8 _ _  C2:1.9@0.86 G2:1.9@0.84 _ _
                    ]/2
@@ -510,7 +510,7 @@ halo_anthem_climax = [ C5@0.94  ~ F5@0.98  ~     Eb5@0.92 C5@0.88  Ab4@0.9  ~   
                    F1:1.5@0.96 _ Ab1:1.5@0.9 C2:1@0.86  Db1:1.5@0.94 _ Bb0:1.5@0.9 C1:1@0.92
                    F1:1.5@0.96 _ Eb1:1.5@0.9 Ab1:1@0.88  Db1:1.5@0.94 _ C1:1.5@0.92 G1:1@0.88
                    ]/2
-    reese_bass    [
+    detuned_bass  [
                    F2:1.9@0.88 Ab2:1.9@0.82 _ _  Db2:1.9@0.86 F2:1.9@0.82 _ _
                    Bb1:1.9@0.84 Db2:1.9@0.82 _ _  C2:1.9@0.88 G2:1.8@0.84 _ _
                    ]/2
@@ -584,7 +584,7 @@ halo_anthem_climax = [ C5@0.94  ~ F5@0.98  ~     Eb5@0.92 C5@0.88  Ab4@0.9  ~   
                    F1:1.8@0.86 _ _ _  Db1:1.8@0.82 _ C1:1.8@0.78 _
                    F1:1.8@0.8 _ _ _  Db1:1.8@0.76 _ _ _
                    ]/2
-    reese_bass    [
+    detuned_bass  [
                    F2:1.9@0.8 Ab2:1.9@0.76 _ _  Db2:1.9@0.78 C2:1.9@0.74 _ _
                    F2:1.9@0.74 Ab2:1.9@0.7 _ _  _ _ _ _
                    ]/2
@@ -605,7 +605,7 @@ halo_anthem_climax = [ C5@0.94  ~ F5@0.98  ~     Eb5@0.92 C5@0.88  Ab4@0.9  ~   
 
 song {
     #atmospheric_breakbeat_intro
-    #groove_ignition_reese_entry
+    #groove_ignition_bass_entry
     #main_breakbeat_drop_a
     #drop_evolution_conga_acid
     #filter_sweep_breakdown

@@ -89,7 +89,13 @@ fn test_m93_1_collab_websocket_jj_unified_diff_and_runtime_hot_reload() {
     let manager = CollabSessionManager::new(storage);
     let server = CollabServerHandle::spawn("127.0.0.1:0", manager).expect("spawn server");
 
-    let initial_source = "bpm: 128\nroot: C3\nscale: #minor\nlead = PolySynth(waveform: #saw, cutoff: 1200hz)\nlead > out\nlead [C4 E4 G4 B4]\n";
+    let initial_source = r#"bpm: 128
+root: C3
+scale: #minor
+lead = PolySynth(waveform: #saw, cutoff: 1200hz)
+lead > out
+lead [C4 E4 G4 B4]
+"#;
     let view = server
         .manager()
         .create_or_get_session(
@@ -253,7 +259,21 @@ fn test_m93_1_collab_websocket_jj_unified_diff_and_runtime_hot_reload() {
 
 #[test]
 fn test_m93_2_loop_regions_and_meter_3_4_song_mutation_zero_stuck_notes() {
-    let src_3_4 = "bpm: 120\nmeter: 3/4\nlead = PolySynth(waveform: #saw)\nlead > out\n#intro 2bars {\n    lead [C4 E4 G4]\n}\n#drop 2bars {\n    lead [G4 E4 C4]\n}\nsong {\n    #intro\n    #drop\n}\n";
+    let src_3_4 = r#"bpm: 120
+meter: 3/4
+lead = PolySynth(waveform: #saw)
+lead > out
+#intro 2bars {
+    lead [C4 E4 G4]
+}
+#drop 2bars {
+    lead [G4 E4 C4]
+}
+song {
+    #intro
+    #drop
+}
+"#;
     let lens = extract_document_lens(src_3_4);
     // In 3/4 meter, 1 bar = 3.0 beats. Loop from beat 3.0 (bar 2) to beat 9.0 (bar 4):
     let mutated = update_song_loop_region_in_source(src_3_4, &lens, 3.0, 9.0, true)
@@ -302,8 +322,24 @@ fn test_m93_2_loop_regions_and_meter_3_4_song_mutation_zero_stuck_notes() {
 
 #[test]
 fn test_m93_3_euclidean_positional_rotation_events_and_pcm_transients() {
-    let src_rot0 = "automix: off\nmastering: #raw\nbpm: 120\nkick = Drum(#kick, punch: 0.9)\nkick > out\n#main 1bar {\n    kick [x(3, 8, 0)]\n}\n";
-    let src_rot1 = "automix: off\nmastering: #raw\nbpm: 120\nkick = Drum(#kick, punch: 0.9)\nkick > out\n#main 1bar {\n    kick [x(3, 8, 1)]\n}\n";
+    let src_rot0 = r#"automix: off
+mastering: #raw
+bpm: 120
+kick = Drum(#kick, punch: 0.9)
+kick > out
+#main 1bar {
+    kick [x(3, 8, 0)]
+}
+"#;
+    let src_rot1 = r#"automix: off
+mastering: #raw
+bpm: 120
+kick = Drum(#kick, punch: 0.9)
+kick > out
+#main 1bar {
+    kick [x(3, 8, 1)]
+}
+"#;
 
     let g0 = compile(src_rot0).graph.expect("g0");
     let g1 = compile(src_rot1).graph.expect("g1");
@@ -354,9 +390,30 @@ fn test_m93_3_euclidean_positional_rotation_events_and_pcm_transients() {
 
 #[test]
 fn test_m93_4_global_tuning_directive_432hz_vs_440hz_pcm_frequency() {
-    let src_440 = "automix: off\nmastering: #raw\nbpm: 120\ntuning: 440hz\nlead = PolySynth(waveform: #sine, attack: 1ms, decay: 2s, sustain: 1.0, release: 100ms, cutoff: 18000hz)\nlead > out\nlead [A4:4]\n";
-    let src_432 = "automix: off\nmastering: #raw\nbpm: 120\ntuning: 432hz\nlead = PolySynth(waveform: #sine, attack: 1ms, decay: 2s, sustain: 1.0, release: 100ms, cutoff: 18000hz)\nlead > out\nlead [A4:4]\n";
-    let src_baroque = "automix: off\nmastering: #raw\nbpm: 120\ntuning: #baroque\nlead = PolySynth(waveform: #sine, attack: 1ms, decay: 2s, sustain: 1.0, release: 100ms, cutoff: 18000hz)\nlead > out\nlead [A4:4]\n";
+    let src_440 = r#"automix: off
+mastering: #raw
+bpm: 120
+tuning: 440hz
+lead = PolySynth(waveform: #sine, attack: 1ms, decay: 2s, sustain: 1.0, release: 100ms, cutoff: 18000hz)
+lead > out
+lead [A4:4]
+"#;
+    let src_432 = r#"automix: off
+mastering: #raw
+bpm: 120
+tuning: 432hz
+lead = PolySynth(waveform: #sine, attack: 1ms, decay: 2s, sustain: 1.0, release: 100ms, cutoff: 18000hz)
+lead > out
+lead [A4:4]
+"#;
+    let src_baroque = r#"automix: off
+mastering: #raw
+bpm: 120
+tuning: #baroque
+lead = PolySynth(waveform: #sine, attack: 1ms, decay: 2s, sustain: 1.0, release: 100ms, cutoff: 18000hz)
+lead > out
+lead [A4:4]
+"#;
 
     let g440 = compile(src_440).graph.expect("g440");
     let g432 = compile(src_432).graph.expect("g432");
@@ -416,8 +473,20 @@ fn test_m93_5_sampler_node_level_reverse_slice_pitch_and_cutoff_pcm() {
         slices: Vec::new(),
     };
 
-    let src_fwd = "automix: off\nmastering: #raw\nbpm: 120\nchop_smp = Sample(\"user://asym_ramp\", sustain: 1.0, release: 500ms).slice(1).pitch(0).cutoff(12000hz)\nchop_smp > out\nchop_smp [0 ~ ~ ~]\n";
-    let src_rev = "automix: off\nmastering: #raw\nbpm: 120\nchop_smp = Sample(\"user://asym_ramp\", sustain: 1.0, release: 500ms).slice(1).reverse().pitch(0).cutoff(12000hz)\nchop_smp > out\nchop_smp [0 ~ ~ ~]\n";
+    let src_fwd = r#"automix: off
+mastering: #raw
+bpm: 120
+chop_smp = Sample("user://asym_ramp", sustain: 1.0, release: 500ms).slice(1).pitch(0).cutoff(12000hz)
+chop_smp > out
+chop_smp [0 ~ ~ ~]
+"#;
+    let src_rev = r#"automix: off
+mastering: #raw
+bpm: 120
+chop_smp = Sample("user://asym_ramp", sustain: 1.0, release: 500ms).slice(1).reverse().pitch(0).cutoff(12000hz)
+chop_smp > out
+chop_smp [0 ~ ~ ~]
+"#;
 
     let mut g_fwd = compile(src_fwd).graph.expect("g_fwd");
     g_fwd
@@ -452,7 +521,13 @@ fn test_m93_5_sampler_node_level_reverse_slice_pitch_and_cutoff_pcm() {
     );
 
     // Also verify .slice(16) + .reverse() + .pitch(5) + .cutoff(900hz) renders active audio
-    let src_pitched = "automix: off\nmastering: #raw\nbpm: 120\nchop_smp = Sample(\"user://asym_ramp\").slice(16).reverse().pitch(5).cutoff(900hz)\nchop_smp > out\nchop_smp [15 14 13 12]\n";
+    let src_pitched = r#"automix: off
+mastering: #raw
+bpm: 120
+chop_smp = Sample("user://asym_ramp").slice(16).reverse().pitch(5).cutoff(900hz)
+chop_smp > out
+chop_smp [15 14 13 12]
+"#;
     let mut g_pitched = compile(src_pitched).graph.expect("g_pitched");
     g_pitched
         .sample_buffers
@@ -468,7 +543,13 @@ fn test_m93_5_sampler_node_level_reverse_slice_pitch_and_cutoff_pcm() {
 
 #[test]
 fn test_m93_6_piano_roll_glide_and_per_step_locks_pcm_verification() {
-    let base_src = "automix: off\nmastering: #raw\nbpm: 120\nlead = PolySynth(waveform: #saw, attack: 1ms, decay: 2s, sustain: 1.0, release: 50ms, cutoff: 8000hz)\nlead > out\nlead [C4 _ _ _]\n";
+    let base_src = r#"automix: off
+mastering: #raw
+bpm: 120
+lead = PolySynth(waveform: #saw, attack: 1ms, decay: 2s, sustain: 1.0, release: 50ms, cutoff: 8000hz)
+lead > out
+lead [C4 _ _ _]
+"#;
 
     // 1. Update step 0 to a pitch glide "C4->G4"
     let glide_edit =
@@ -635,7 +716,15 @@ fn test_m97_structured_xy_morph_video_stage_retroactive_midi_and_presets_clean()
     let code_after_stage = stage_resp["code"].as_str().expect("code string");
     assert!(
         code_after_stage.contains(
-            "stage = VideoOut(\n    scene: #neon_tunnel,\n    spectrum_mode: #horizon_bars,\n    scope_mode: #lissajous,\n    color_theme: #cyberpunk,\n    mirror_mode: #quad,\n    bloom: 0.68,\n    strobe: 0.12,\n)"
+            r#"stage = VideoOut(
+    scene: #neon_tunnel,
+    spectrum_mode: #horizon_bars,
+    scope_mode: #lissajous,
+    color_theme: #cyberpunk,
+    mirror_mode: #quad,
+    bloom: 0.68,
+    strobe: 0.12,
+)"#
         ),
         "Expected VideoOut declaration in code, got:\n{code_after_stage}"
     );
@@ -706,20 +795,20 @@ fn test_m97_structured_xy_morph_video_stage_retroactive_midi_and_presets_clean()
     for (id, code) in [
         ("DEFAULT_INITIAL_SCRIPT", tonalang::DEFAULT_INITIAL_SCRIPT),
         (
-            "opxy_cyber_jam",
+            "pocket_sequencer_cyber_jam",
             presets
                 .iter()
-                .find(|p| p.id == "opxy_cyber_jam")
-                .expect("opxy_cyber_jam")
+                .find(|p| p.id == "pocket_sequencer_cyber_jam")
+                .expect("pocket_sequencer_cyber_jam")
                 .code
                 .as_str(),
         ),
         (
-            "midnight_village_vanguard",
+            "midnight_cellar_nu_jazz",
             presets
                 .iter()
-                .find(|p| p.id == "midnight_village_vanguard")
-                .expect("midnight_village_vanguard")
+                .find(|p| p.id == "midnight_cellar_nu_jazz")
+                .expect("midnight_cellar_nu_jazz")
                 .code
                 .as_str(),
         ),
@@ -854,7 +943,14 @@ fn test_m97_sample_chop_domain_events_ffi_e2e() {
     // calls continued one per line past 100 characters, and steps grouped in fours.
     assert!(
         code_after_params.contains(
-            "amen_chop = Sample(\"amen_break_168bpm.wav\")\n    .slice(\n        8,\n        start: 0.1,\n        end: 0.9,\n        pitch: 3,\n    )\n    .bpf(3.8khz, res: 0.5)"
+            r#"amen_chop = Sample("amen_break_168bpm.wav")
+    .slice(
+        8,
+        start: 0.1,
+        end: 0.9,
+        pitch: 3,
+    )
+    .bpf(3.8khz, res: 0.5)"#
         ),
         "Expected updated Sample declaration in code, got:\n{code_after_params}"
     );

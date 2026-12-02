@@ -2,7 +2,7 @@
 //!
 //! Tests:
 //! 1. All 7 genre kits (`#techno_909`, `#trap_808`, `#dnb`, `#house`, `#synthwave`, `#ambient`, `#cyber_electro`)
-//!    and all 18+ aliases (`#techno`, `#berghain`, `#peak_time`, `#trap`, `#hiphop_808`, `#jungle`,
+//!    and all 18+ aliases (`#techno`, `#warehouse`, `#peak_time`, `#trap`, `#hiphop_808`, `#jungle`,
 //!    `#drum_and_bass`, `#deep_house`, `#retrowave`, `#ambient`, `#cinematic`, `#cyber_electro`, `#cyber`,
 //!    `#electro`, `#lofi`, `#lofi_hiphop`, `#boombap`, `#chillhop`) with both `kit #alias` and `kit: #alias`,
 //!    verifying all instruments, sends, connections, and audible audio rendering.
@@ -175,7 +175,12 @@ fn test_all_genre_kits_and_aliases_instantiation_and_routing() {
     for kit_def in kits {
         for alias in kit_def.aliases {
             // Canonical `kit: #{alias}` compiles and renders; legacy `kit #{alias}` emits RemovedSpelling
-            let legacy_res = compile(&format!("bpm: 128\nkit #{alias}\nkick.four()\n"));
+            let legacy_res = compile(&format!(
+                r#"bpm: 128
+kit #{alias}
+kick.four()
+"#
+            ));
             assert!(
                 legacy_res
                     .diagnostics

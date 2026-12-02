@@ -256,7 +256,14 @@ mod tests {
     #[test]
     fn test_compile_worklet_graph_cold_compile_and_repeat_cache_hit() {
         clear_thread_cache();
-        let src = "bpm: 132\nkick = Drum(#kick)\nlead = PolySynth(cutoff: 1.4khz)\n#main 2bars {\n  kick [X _ _ _  X _ _ _]\n  lead [C4 E4 G4 B4]\n}\n";
+        let src = r#"bpm: 132
+kick = Drum(#kick)
+lead = PolySynth(cutoff: 1.4khz)
+#main 2bars {
+  kick [X _ _ _  X _ _ _]
+  lead [C4 E4 G4 B4]
+}
+"#;
 
         let cold = parse_response(&tona_studio_wasm_compile_worklet_graph_json(
             src,
@@ -287,7 +294,12 @@ mod tests {
     fn test_compile_worklet_graph_reuses_active_studio_worker_compiled_graph() {
         clear_thread_cache();
         let mut worker = WasmStudioWorker::for_project("ml106c_worker_reuse");
-        let src = "bpm: 124\nbass = PolySynth()\n#groove 1bars {\n  bass [C2 G2]\n}\n";
+        let src = r#"bpm: 124
+bass = PolySynth()
+#groove 1bars {
+  bass [C2 G2]
+}
+"#;
         let env = ClientEnvelope {
             client_seq: ClientSeq(1),
             base_rev: worker.core.state().revision,
@@ -309,7 +321,10 @@ mod tests {
     fn test_compile_worklet_graph_error_preserves_cached_last_known_good_and_bounds_lru() {
         clear_thread_cache();
         tona_studio_wasm_init_for_project("ml106c_err_proj");
-        let good_src = "bpm: 128\nkick = Drum(#kick)\nkick [X _ _ _]\n";
+        let good_src = r#"bpm: 128
+kick = Drum(#kick)
+kick [X _ _ _]
+"#;
         let first = parse_response(&tona_studio_wasm_compile_worklet_graph_json(
             good_src,
             "ml106c_err_proj",
@@ -317,7 +332,9 @@ mod tests {
         assert!(first.ok, "unexpected error: {:?}", first.error);
         assert!(!first.cache_hit);
 
-        let broken = "bpm: 128\nkick = ((( @@@ unclosed syntax error\n";
+        let broken = r#"bpm: 128
+kick = ((( @@@ unclosed syntax error
+"#;
         let err_resp = parse_response(&tona_studio_wasm_compile_worklet_graph_json(
             broken,
             "ml106c_err_proj",
@@ -336,7 +353,13 @@ mod tests {
         assert!(cached_lkg.ok && cached_lkg.cache_hit);
 
         for idx in 0..=MAX_CACHED_WORKLET_GRAPHS {
-            let s = format!("bpm: {}\nkick = Drum(#kick)\nkick [X _ _ _]\n", 100 + idx);
+            let s = format!(
+                r#"bpm: {}
+kick = Drum(#kick)
+kick [X _ _ _]
+"#,
+                100 + idx
+            );
             let r = parse_response(&tona_studio_wasm_compile_worklet_graph_json(
                 &s,
                 "ml106c_err_proj",

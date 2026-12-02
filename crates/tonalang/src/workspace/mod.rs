@@ -171,7 +171,14 @@ impl TonaWorkspace {
     pub fn new_starter(title: &str, bpm: f64) -> Self {
         let manifest = ProjectManifest::new_starter(title, bpm);
         let master_source = format!(
-            "// Master Bus & Routing Chain\nbpm: {}\nroot: {}\nscale: #{}\n\nmaster_limiter = Limiter(ceiling: -1.0, release: 50ms)\nmaster_limiter > out\n",
+            r#"// Master Bus & Routing Chain
+bpm: {}
+root: {}
+scale: #{}
+
+master_limiter = Limiter(ceiling: -1.0, release: 50ms)
+master_limiter > out
+"#,
             manifest.metadata.bpm, manifest.metadata.root_key, manifest.metadata.scale
         );
         Self {
@@ -354,7 +361,11 @@ impl TonaWorkspace {
     fn metadata_header(&self) -> String {
         let metadata = &self.manifest.metadata;
         format!(
-            "bpm: {}\nroot: {}\nscale: #{}\n\n",
+            r#"bpm: {}
+root: {}
+scale: #{}
+
+"#,
             metadata.bpm, metadata.root_key, metadata.scale
         )
     }

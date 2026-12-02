@@ -470,7 +470,9 @@ fn test_tona_self_hosted_clap_and_vst3_spawn_and_zero_w011_compilation() {
     );
 
     let res = compile(
-        "tonarack_clap = Clap(\"TonaRack.clap\")\ntonarack_vst3 = Vst3(\"TonaRack.vst3\")\n",
+        r#"tonarack_clap = Clap("TonaRack.clap")
+tonarack_vst3 = Vst3("TonaRack.vst3")
+"#,
     );
     assert!(res.graph.is_some(), "Compiled graph must be produced");
     let has_w011 = res

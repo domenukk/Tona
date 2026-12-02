@@ -246,14 +246,18 @@ fn r33_f01_sampler_slice_reverse_step_locks_and_stereo_pan_baseline() {
         FRAMES_TWO_BEATS_120BPM_48K,
     );
 
-    let vs_src = "bpm: 120\nseed: 19\nmastering: #raw\nautomix: off\n\
-        brk = Sample(\"chop_loop.wav\", release: 5ms).slice(4)\n\
-        #s 8bars {\n\
-            brk [0(pan: -0.85, gain: choose([-6db, 0db], [0.5, 0.5])) 1.rev(pitch: choose([-3semitones, +3semitones], [0.5, 0.5])) 2 3]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let vs_src = r#"bpm: 120
+seed: 19
+mastering: #raw
+automix: off
+brk = Sample("chop_loop.wav", release: 5ms).slice(4)
+#s 8bars {
+brk [0(pan: -0.85, gain: choose([-6db, 0db], [0.5, 0.5])) 1.rev(pitch: choose([-3semitones, +3semitones], [0.5, 0.5])) 2 3]
+}
+song {
+#s
+}
+"#;
     let main_vs = ws.join("main.tona");
     std::fs::write(&main_vs, vs_src).expect("write r33_f01 main.tona");
     let graph = compile_file_clean_graph(&main_vs);
@@ -308,18 +312,21 @@ fn r33_f01_sampler_slice_reverse_step_locks_and_stereo_pan_baseline() {
 
 #[test]
 fn r33_f02_staged_filter_addressing_resolves_typed_zdf_and_ladder_stages() {
-    let src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        t_pat = [#svf #ladder #diode #sallen_key]\n\
-        c_pat = [500hz 900hz 1.4khz 2.2khz]\n\
-        lead = Saw(cutoff: 2khz).lpf(1.6khz, type: #svf).lpf(900hz, type: #ladder)\n\
-        #s 1bar {\n\
-            lead.lpf#1.cutoff c_pat\n\
-            lead.lpf#2.type t_pat\n\
-            lead [C4 E4 G4 B4]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let src = r#"bpm: 120
+mastering: #raw
+automix: off
+t_pat = [#svf #ladder #diode #sallen_key]
+c_pat = [500hz 900hz 1.4khz 2.2khz]
+lead = Saw(cutoff: 2khz).lpf(1.6khz, type: #svf).lpf(900hz, type: #ladder)
+#s 1bar {
+lead.lpf#1.cutoff c_pat
+lead.lpf#2.type t_pat
+lead [C4 E4 G4 B4]
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(src);
 
     let lpf2_type_events: Vec<&ScheduledEvent> = graph
@@ -385,27 +392,81 @@ fn r33_f03_variable_bound_step_sequence_diagnostics_catch_bad_tags_units_ranges_
     let invalid_cases = [
         (
             "bad_w = [#saw #bogus_wave]; lead.waveform bad_w",
-            "bpm: 120\nlead = Saw()\nbad_w = [#saw #bogus_wave]\n#s 1bar {\n    lead.waveform bad_w\n}\nsong {\n    #s\n}\n",
+            r#"bpm: 120
+lead = Saw()
+bad_w = [#saw #bogus_wave]
+#s 1bar {
+    lead.waveform bad_w
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "bad_t = [#svf #not_a_filter]; lead.lpf#2.type bad_t",
-            "bpm: 120\nlead = Saw().lpf(1.4khz).lpf(900hz)\nbad_t = [#svf #not_a_filter]\n#s 1bar {\n    lead.lpf#2.type bad_t\n}\nsong {\n    #s\n}\n",
+            r#"bpm: 120
+lead = Saw().lpf(1.4khz).lpf(900hz)
+bad_t = [#svf #not_a_filter]
+#s 1bar {
+    lead.lpf#2.type bad_t
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "bad_u = [400hz 50ms]; lead.cutoff bad_u",
-            "bpm: 120\nlead = Saw()\nbad_u = [400hz 50ms]\n#s 1bar {\n    lead.cutoff bad_u\n}\nsong {\n    #s\n}\n",
+            r#"bpm: 120
+lead = Saw()
+bad_u = [400hz 50ms]
+#s 1bar {
+    lead.cutoff bad_u
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "bad_r = [400hz 999khz]; lead.cutoff bad_r",
-            "bpm: 120\nlead = Saw()\nbad_r = [400hz 999khz]\n#s 1bar {\n    lead.cutoff bad_r\n}\nsong {\n    #s\n}\n",
+            r#"bpm: 120
+lead = Saw()
+bad_r = [400hz 999khz]
+#s 1bar {
+    lead.cutoff bad_r
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "bad_mul = [#saw #bogus_wave]; lead.waveform (bad_mul * 2)",
-            "bpm: 120\nlead = Saw()\nbad_mul = [#saw #bogus_wave]\n#s 1bar {\n    lead.waveform (bad_mul * 2)\n}\nsong {\n    #s\n}\n",
+            r#"bpm: 120
+lead = Saw()
+bad_mul = [#saw #bogus_wave]
+#s 1bar {
+    lead.waveform (bad_mul * 2)
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "t_ok = [#svf #ladder]; lead.lpf#99.type t_ok",
-            "bpm: 120\nlead = Saw().lpf(1.2khz)\nt_ok = [#svf #ladder]\n#s 1bar {\n    lead.lpf#99.type t_ok\n}\nsong {\n    #s\n}\n",
+            r#"bpm: 120
+lead = Saw().lpf(1.2khz)
+t_ok = [#svf #ladder]
+#s 1bar {
+    lead.lpf#99.type t_ok
+}
+song {
+    #s
+}
+"#,
         ),
     ];
 
@@ -437,14 +498,17 @@ fn r33_f04_audio_clip_from_slip_property_offsets_playback_in_song_and_multifile(
     let slip_file = ws.join("slip_and_switch.tona");
     std::fs::write(
         &slip_file,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         vox = Audio()\n\
-         #s 1bar { }\n\
-         song {\n\
-             #s x2\n\
-             vox  1  \"two_tone.wav\"     from: 2beats  dur: 2beats\n\
-             vox  2  \"second_take.wav\"  dur: 2beats\n\
-         }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+vox = Audio()
+#s 1bar { }
+song {
+#s x2
+vox  1  "two_tone.wav"     from: 2beats  dur: 2beats
+vox  2  "second_take.wav"  dur: 2beats
+}
+"#,
     )
     .expect("write slip_and_switch.tona");
 
@@ -485,14 +549,17 @@ fn r33_f05_audio_track_zero_db_unity_and_song_clip_minus_six_db_exact_linear_sca
     let base_file = ws.join("base.tona");
     std::fs::write(
         &base_file,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         vox = Audio()\n\
-         #verse 2beats {\n\
-             vox \"two_tone.wav\"\n\
-         }\n\
-         song {\n\
-             #verse\n\
-         }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+vox = Audio()
+#verse 2beats {
+vox "two_tone.wav"
+}
+song {
+#verse
+}
+"#,
     )
     .expect("write base.tona");
     let base_stereo = render_stereo_finite(
@@ -508,14 +575,17 @@ fn r33_f05_audio_track_zero_db_unity_and_song_clip_minus_six_db_exact_linear_sca
     let zero_db_file = ws.join("zero_db.tona");
     std::fs::write(
         &zero_db_file,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         vox = Audio(gain: 0db)\n\
-         #verse 2beats {\n\
-             vox \"two_tone.wav\"\n\
-         }\n\
-         song {\n\
-             #verse\n\
-         }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+vox = Audio(gain: 0db)
+#verse 2beats {
+vox "two_tone.wav"
+}
+song {
+#verse
+}
+"#,
     )
     .expect("write zero_db.tona");
     let zero_db_stereo = render_stereo_finite(
@@ -531,13 +601,16 @@ fn r33_f05_audio_track_zero_db_unity_and_song_clip_minus_six_db_exact_linear_sca
     let m6db_file = ws.join("minus_6db.tona");
     std::fs::write(
         &m6db_file,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         vox = Audio().hpf(80hz)\n\
-         #intro 2beats { }\n\
-         song {\n\
-             #intro\n\
-             vox  1  \"two_tone.wav\"  from: 2beats  dur: 2beats  gain: -6db\n\
-         }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+vox = Audio().hpf(80hz)
+#intro 2beats { }
+song {
+#intro
+vox  1  "two_tone.wav"  from: 2beats  dur: 2beats  gain: -6db
+}
+"#,
     )
     .expect("write minus_6db.tona");
     let m6db_stereo = render_stereo_finite(
@@ -567,15 +640,16 @@ fn r33_f06_compile_file_resolves_workspace_relative_imports_independently_of_cwd
     let lane_file = ws.join("tracks/lead.tona");
     std::fs::write(
         &lane_file,
-        "bpm: 120\n\
-         use \"tracks/shared_fx.tona\"\n\
-         lead = Saw(cutoff: 1.5khz).warm_room()\n\
-         #s 1bar {\n\
-             lead [C4 E4 G4 B4]\n\
-         }\n\
-         song {\n\
-             #s\n\
-         }\n",
+        r#"bpm: 120
+use "tracks/shared_fx.tona"
+lead = Saw(cutoff: 1.5khz).warm_room()
+#s 1bar {
+lead [C4 E4 G4 B4]
+}
+song {
+#s
+}
+"#,
     )
     .expect("write lead.tona");
 

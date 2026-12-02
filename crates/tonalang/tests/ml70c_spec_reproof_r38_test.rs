@@ -281,27 +281,65 @@ fn r38_f01_multi_modulator_modmap_fan_in_and_inline_sum_pan() {
 
     std::fs::write(
         &w1_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\nw1 = Lfo(2hz, shape: #sine)\ns = Sample(\"multi.wav\", pan: -0.3)\nw1 * 0.35 -> s.pan\n#s 1bar { s [C4:1bar] }\nsong { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+w1 = Lfo(2hz, shape: #sine)
+s = Sample("multi.wav", pan: -0.3)
+w1 * 0.35 -> s.pan
+#s 1bar { s [C4:1bar] }
+song { #s }
+"#,
     )
     .expect("write w1_only.tona");
     std::fs::write(
         &w2_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\nw2 = Lfo(5hz, shape: #triangle)\ns = Sample(\"multi.wav\", pan: -0.3)\nw2 * 0.35 -> s.pan\n#s 1bar { s [C4:1bar] }\nsong { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+w2 = Lfo(5hz, shape: #triangle)
+s = Sample("multi.wav", pan: -0.3)
+w2 * 0.35 -> s.pan
+#s 1bar { s [C4:1bar] }
+song { #s }
+"#,
     )
     .expect("write w2_only.tona");
     std::fs::write(
         &dual_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\nw1 = Lfo(2hz, shape: #sine)\nw2 = Lfo(5hz, shape: #triangle)\ns = Sample(\"multi.wav\", pan: -0.3)\nw1 * 0.35 -> s.pan\nw2 * 0.35 -> s.pan\n#s 1bar { s [C4:1bar] }\nsong { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+w1 = Lfo(2hz, shape: #sine)
+w2 = Lfo(5hz, shape: #triangle)
+s = Sample("multi.wav", pan: -0.3)
+w1 * 0.35 -> s.pan
+w2 * 0.35 -> s.pan
+#s 1bar { s [C4:1bar] }
+song { #s }
+"#,
     )
     .expect("write dual_cable.tona");
     std::fs::write(
         &inline_sum_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\ns = Sample(\"multi.wav\", pan: Lfo(2hz, shape: #sine) * 0.4 + Lfo(5hz, shape: #triangle) * 0.4)\n#s 1bar { s [C4:1bar] }\nsong { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+s = Sample("multi.wav", pan: Lfo(2hz, shape: #sine) * 0.4 + Lfo(5hz, shape: #triangle) * 0.4)
+#s 1bar { s [C4:1bar] }
+song { #s }
+"#,
     )
     .expect("write inline_sum.tona");
     std::fs::write(
         &inline_offset_diff_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\ns = Sample(\"multi.wav\", pan: -0.25 + Lfo(2hz, shape: #sine) * 0.35 - Lfo(5hz, shape: #triangle) * 0.25)\n#s 1bar { s [C4:1bar] }\nsong { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+s = Sample("multi.wav", pan: -0.25 + Lfo(2hz, shape: #sine) * 0.35 - Lfo(5hz, shape: #triangle) * 0.25)
+#s 1bar { s [C4:1bar] }
+song { #s }
+"#,
     )
     .expect("write inline_offset_diff.tona");
 
@@ -361,10 +399,40 @@ fn r38_f01_multi_modulator_modmap_fan_in_and_inline_sum_pan() {
 
 #[test]
 fn r38_f02_cloned_track_overrides_sync_companion_auto_filter() {
-    let b1_src = "bpm: 120\nmastering: #raw\nautomix: off\nb1 = Bass(cutoff: 200hz, pitch_drift: 0, gain: -3db)\n#s 1bar { b1 [C3:1bar] }\nsong { #s }\n";
-    let b2_src = "bpm: 120\nmastering: #raw\nautomix: off\nb1 = Bass(cutoff: 200hz, pitch_drift: 0, gain: -3db)\nb2 = b1(cutoff: 4khz, res: 0.6)\n#s 1bar { b1 [_] ; b2 [C3:1bar] }\nsong { #s }\n";
-    let b3_src = "bpm: 120\nmastering: #raw\nautomix: off\nb1 = Bass(cutoff: 200hz, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\nb2 = b1(cutoff: 4khz)\nb3 = b2 { cutoff: 1.2khz + Lfo(4hz, shape: #sine) * 0.8 }\n#s 1bar { b1 [_] ; b2 [_] ; b3 [C3:1bar] }\nsong { #s }\n";
-    let b4_src = "bpm: 120\nmastering: #raw\nautomix: off\nb1 = Bass(cutoff: 200hz, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\nb2 = b1(cutoff: 4khz)\nb3 = b2 { cutoff: 1.2khz + Lfo(4hz, shape: #sine) * 0.8 }\nb4 = b3(cutoff: 800hz)\n#s 1bar { b1 [_] ; b2 [_] ; b3 [_] ; b4 [C3:1bar] }\nsong { #s }\n";
+    let b1_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b1 = Bass(cutoff: 200hz, pitch_drift: 0, gain: -3db)
+#s 1bar { b1 [C3:1bar] }
+song { #s }
+"#;
+    let b2_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b1 = Bass(cutoff: 200hz, pitch_drift: 0, gain: -3db)
+b2 = b1(cutoff: 4khz, res: 0.6)
+#s 1bar { b1 [_] ; b2 [C3:1bar] }
+song { #s }
+"#;
+    let b3_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b1 = Bass(cutoff: 200hz, filter_env_amount: 0, pitch_drift: 0, gain: -3db)
+b2 = b1(cutoff: 4khz)
+b3 = b2 { cutoff: 1.2khz + Lfo(4hz, shape: #sine) * 0.8 }
+#s 1bar { b1 [_] ; b2 [_] ; b3 [C3:1bar] }
+song { #s }
+"#;
+    let b4_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b1 = Bass(cutoff: 200hz, filter_env_amount: 0, pitch_drift: 0, gain: -3db)
+b2 = b1(cutoff: 4khz)
+b3 = b2 { cutoff: 1.2khz + Lfo(4hz, shape: #sine) * 0.8 }
+b4 = b3(cutoff: 800hz)
+#s 1bar { b1 [_] ; b2 [_] ; b3 [_] ; b4 [C3:1bar] }
+song { #s }
+"#;
 
     let gb1 = compile_clean_str(b1_src);
     let gb2 = compile_clean_str(b2_src);
@@ -409,7 +477,13 @@ fn r38_f02_cloned_track_overrides_sync_companion_auto_filter() {
         "Cloned `b2 = b1(cutoff: 4khz)` must open series `b2_filter`: hl1={hl1:.5}, hl2={hl2:.5}"
     );
 
-    let b_ref_src = "bpm: 120\nmastering: #raw\nautomix: off\nb4 = Bass(cutoff: 800hz, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\n#s 1bar { b4 [C3:1bar] }\nsong { #s }\n";
+    let b_ref_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b4 = Bass(cutoff: 800hz, filter_env_amount: 0, pitch_drift: 0, gain: -3db)
+#s 1bar { b4 [C3:1bar] }
+song { #s }
+"#;
     let sb3 = render_stereo_finite(compile_clean_str(b3_src), FRAMES_TWO_BEATS_120BPM_48K);
     let gb4 = compile_clean_str(b4_src);
     assert!(
@@ -453,7 +527,13 @@ fn r38_f03_granular_and_wavetable_resample_no_orphan_nodes_or_type_pollution() {
         ),
     ] {
         let src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n{decl_stmt}\n#s 1bar {{ {play_stmt} }}\nsong {{ #s }}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+{decl_stmt}
+#s 1bar {{ {play_stmt} }}
+song {{ #s }}
+"#
         );
         let graph = compile_clean_str(&src);
         assert!(
@@ -506,7 +586,13 @@ fn r38_f04_vocoder_inline_resample_carrier_stage_id_and_audible_render() {
         ),
     ] {
         let src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n{decl_stmt}\n#s 2bars {{ c [C3:2bars] }}\nsong {{ #s }}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+{decl_stmt}
+#s 2bars {{ c [C3:2bars] }}
+song {{ #s }}
+"#
         );
         let graph = compile_clean_str(&src);
         assert!(
@@ -538,8 +624,20 @@ fn r38_f04_vocoder_inline_resample_carrier_stage_id_and_audible_render() {
 
 #[test]
 fn r38_f05_resample_notes_canonical_tilde_tie_and_repeated_ties() {
-    let tie1_src = "bpm: 120\nmastering: #raw\nautomix: off\nt = Sample(resample(Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: 0db), dur: 1bar, notes: [A4 ~ _ _]))\n#s 1bar { t [C4:1bar] }\nsong { #s }\n";
-    let tie2_src = "bpm: 120\nmastering: #raw\nautomix: off\nt = Sample(resample(Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: 0db), dur: 1bar, notes: [A4 ~ * 2 _]))\n#s 1bar { t [C4:1bar] }\nsong { #s }\n";
+    let tie1_src = r#"bpm: 120
+mastering: #raw
+automix: off
+t = Sample(resample(Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: 0db), dur: 1bar, notes: [A4 ~ _ _]))
+#s 1bar { t [C4:1bar] }
+song { #s }
+"#;
+    let tie2_src = r#"bpm: 120
+mastering: #raw
+automix: off
+t = Sample(resample(Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: 0db), dur: 1bar, notes: [A4 ~ * 2 _]))
+#s 1bar { t [C4:1bar] }
+song { #s }
+"#;
 
     let st1 = render_stereo_finite(compile_clean_str(tie1_src), FRAMES_FOUR_BEATS_120BPM_48K);
     let b2_rms_1 = slice_rms(

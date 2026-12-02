@@ -155,32 +155,36 @@ fn write_workspace_files(root: &Path, main_src: &str, files: &[(&str, &str)]) {
 
 #[test]
 fn r29_f01_weighted_choose_literal_and_variable_pools_across_expressions_and_scheduling() {
-    let src = "bpm: 120\nseed: 19\nmastering: #raw\nautomix: off\n\
-        pool_nums = [10, 20]\n\
-        pool_notes = [C4, G4]\n\
-        zero_second = [1.0, 0.0]\n\
-        skew_weights = [0.8, 0.2]\n\
-        assert_eq(choose([10, 20], [1.0, 0.0]), 10)\n\
-        assert_eq(choose([10, 20], [1.0, 0.0]), 10)\n\
-        assert_eq(choose([10, 20], [1.0, 0.0]), 10)\n\
-        assert_eq(choose([10, 20], [1.0, 0.0]), 10)\n\
-        assert_eq(choose(pool_nums, zero_second), 10)\n\
-        assert_eq(choose(pool_nums, zero_second), 10)\n\
-        assert_eq(choose(pool_nums, zero_second), 10)\n\
-        assert_eq(choose(pool_nums, zero_second), 10)\n\
-        w_lead = Saw(cutoff: 900hz)\n\
-        z_lead = Saw(cutoff: 900hz)\n\
-        vz_lead = Saw(cutoff: 900hz)\n\
-        var2_lead = Saw(cutoff: 900hz)\n\
-        #s 32bars {\n\
-            w_lead [choose([C4, G4], [0.8, 0.2]) choose([C4, G4], [0.8, 0.2]) choose(pool_notes, skew_weights) choose([C4, G4], [0.8, 0.2])]\n\
-            z_lead [choose([C4, G4], [1.0, 0.0]) choose([C4, G4], [1.0, 0.0]) _ _]\n\
-            vz_lead [choose(pool_notes, zero_second) choose(pool_notes, zero_second) _ _]\n\
-            var2_lead [choose(Eb3, G3) _ _ _]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let src = r#"bpm: 120
+seed: 19
+mastering: #raw
+automix: off
+pool_nums = [10, 20]
+pool_notes = [C4, G4]
+zero_second = [1.0, 0.0]
+skew_weights = [0.8, 0.2]
+assert_eq(choose([10, 20], [1.0, 0.0]), 10)
+assert_eq(choose([10, 20], [1.0, 0.0]), 10)
+assert_eq(choose([10, 20], [1.0, 0.0]), 10)
+assert_eq(choose([10, 20], [1.0, 0.0]), 10)
+assert_eq(choose(pool_nums, zero_second), 10)
+assert_eq(choose(pool_nums, zero_second), 10)
+assert_eq(choose(pool_nums, zero_second), 10)
+assert_eq(choose(pool_nums, zero_second), 10)
+w_lead = Saw(cutoff: 900hz)
+z_lead = Saw(cutoff: 900hz)
+vz_lead = Saw(cutoff: 900hz)
+var2_lead = Saw(cutoff: 900hz)
+#s 32bars {
+w_lead [choose([C4, G4], [0.8, 0.2]) choose([C4, G4], [0.8, 0.2]) choose(pool_notes, skew_weights) choose([C4, G4], [0.8, 0.2])]
+z_lead [choose([C4, G4], [1.0, 0.0]) choose([C4, G4], [1.0, 0.0]) _ _]
+vz_lead [choose(pool_notes, zero_second) choose(pool_notes, zero_second) _ _]
+var2_lead [choose(Eb3, G3) _ _ _]
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(src);
 
     let w_c4 = count_target_pitch(&graph, "w_lead", MIDI_C4);
@@ -212,29 +216,32 @@ fn r29_f01_weighted_choose_literal_and_variable_pools_across_expressions_and_sch
 
 #[test]
 fn r29_f02_postfix_array_single_index_and_bounds_diagnostics() {
-    let pos_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        arr = [100hz, 200hz, 400hz]\n\
-        idx = 1\n\
-        picked = arr[2]\n\
-        expr_picked = arr[idx + 1]\n\
-        nested = [[10, 20], [30, 40]]\n\
-        riff = [C4 E4 F4 G4  A4 B4 C5 D5]\n\
-        assert_eq(picked, 400hz)\n\
-        assert_eq(expr_picked, 400hz)\n\
-        assert_eq(nested[1][0], 30)\n\
-        s = Saw(cutoff: arr[2])\n\
-        d = Drum(#hat, decay: 60ms)\n\
-        #p 1bar {\n\
-            s [C4 _ E4 _]\n\
-            d [x[XX] _ x _]\n\
-        }\n\
-        #q 1bar {\n\
-            s riff[0..4]\n\
-        }\n\
-        song {\n\
-            #p\n\
-            #q\n\
-        }\n";
+    let pos_src = r#"bpm: 120
+mastering: #raw
+automix: off
+arr = [100hz, 200hz, 400hz]
+idx = 1
+picked = arr[2]
+expr_picked = arr[idx + 1]
+nested = [[10, 20], [30, 40]]
+riff = [C4 E4 F4 G4  A4 B4 C5 D5]
+assert_eq(picked, 400hz)
+assert_eq(expr_picked, 400hz)
+assert_eq(nested[1][0], 30)
+s = Saw(cutoff: arr[2])
+d = Drum(#hat, decay: 60ms)
+#p 1bar {
+s [C4 _ E4 _]
+d [x[XX] _ x _]
+}
+#q 1bar {
+s riff[0..4]
+}
+song {
+#p
+#q
+}
+"#;
     let graph = compile_clean_graph(pos_src);
     let mut rt = AudioRuntime::new(SR_48K);
     rt.load_graph(graph, false);
@@ -248,14 +255,31 @@ fn r29_f02_postfix_array_single_index_and_bounds_diagnostics() {
     assert!(rms > MIN_AUDIBLE_RMS, "Expected audible output, got {rms}");
 
     let neg_cases = [
-        "arr = [100hz, 200hz, 400hz]\nx = arr[3]\n",
-        "arr = [100hz, 200hz, 400hz]\ni = -1\nx = arr[i]\n",
-        "arr = [100hz, 200hz, 400hz]\nx = arr[1.5]\n",
-        "not_arr = 42\nx = not_arr[0]\n",
+        r#"arr = [100hz, 200hz, 400hz]
+x = arr[3]
+"#,
+        r#"arr = [100hz, 200hz, 400hz]
+i = -1
+x = arr[i]
+"#,
+        r#"arr = [100hz, 200hz, 400hz]
+x = arr[1.5]
+"#,
+        r#"not_arr = 42
+x = not_arr[0]
+"#,
     ];
     for snippet in neg_cases {
         let full = format!(
-            "bpm: 120\n{snippet}s = Saw()\n#p 1bar {{\n    s [C4]\n}}\nsong {{\n    #p\n}}\n"
+            r#"bpm: 120
+{snippet}s = Saw()
+#p 1bar {{
+    s [C4]
+}}
+song {{
+    #p
+}}
+"#
         );
         assert!(
             has_error_diagnostic(&full),
@@ -268,23 +292,32 @@ fn r29_f02_postfix_array_single_index_and_bounds_diagnostics() {
 fn r29_f03_lane_workspace_preserves_non_lane_stdlib_and_shared_use_imports_in_main() {
     let tmp = tempfile::tempdir().expect("create tempdir");
     let ws_dir = tmp.path().join("ws_main_imports");
-    let main_src = "bpm: 124\nroot: C3\nscale: #minor\n\n\
-        use \"stdlib/instruments/plucks.tona\"\n\
-        use \"shared/constants.tona\"\n\
-        use \"tracks/lead.tona\"\n\n\
-        assert_eq(SHARED_CUT, 680hz)\n\
-        bus_pad = StaccatoLadderPluck { cutoff: SHARED_CUT }\n\n\
-        #verse 2bars {\n\
-            bus_pad [C4 _ G4 _  Eb4 _ Bb3 _]\n\
-        }\n\n\
-        song {\n\
-            #verse\n\
-        }\n";
+    let main_src = r#"bpm: 124
+root: C3
+scale: #minor
+
+use "stdlib/instruments/plucks.tona"
+use "shared/constants.tona"
+use "tracks/lead.tona"
+
+assert_eq(SHARED_CUT, 680hz)
+bus_pad = StaccatoLadderPluck { cutoff: SHARED_CUT }
+
+#verse 2bars {
+bus_pad [C4 _ G4 _  Eb4 _ Bb3 _]
+}
+
+song {
+#verse
+}
+"#;
     let shared_src = "SHARED_CUT = 680hz\n";
-    let lead_src = "lead = Saw(cutoff: 900hz)\n\n\
-        #verse {\n\
-            lead [C3 _ Eb3 _  G3 _ C4 _]\n\
-        }\n";
+    let lead_src = r#"lead = Saw(cutoff: 900hz)
+
+#verse {
+lead [C3 _ Eb3 _  G3 _ C4 _]
+}
+"#;
     write_workspace_files(
         &ws_dir,
         main_src,
@@ -328,82 +361,147 @@ fn r29_f03_lane_workspace_preserves_non_lane_stdlib_and_shared_use_imports_in_ma
 #[test]
 fn r29_f04_strict_diagnostics_on_ctor_rand_bounds_and_variable_choose_pools() {
     let neg_cases = [
-        "lead = Saw(cutoff: rand(300hz, 999khz))\n#s 1bar {\n    lead [C4]\n}\n",
-        "lead = Saw(cutoff: rand(300hz, 50ms))\n#s 1bar {\n    lead [C4]\n}\n",
-        "pool_with_bad = [C4, kick]\nlead = Saw()\n#s 1bar {\n    lead [choose(pool_with_bad) _ _ _]\n}\n",
-        "pool_bad_unit = [300hz, 50ms]\nlead = Saw()\n#s 1bar {\n    lead [C4(cutoff: choose(pool_bad_unit)) _ _ _]\n}\n",
-        "pool_bad_range = [300hz, 999khz]\nlead = Saw()\n#s 1bar {\n    lead [C4(cutoff: choose(pool_bad_range)) _ _ _]\n}\n",
-        "pool_bad_wave = [#saw, #bogus_wave]\nlead = Saw(waveform: choose(pool_bad_wave))\n#s 1bar {\n    lead [C4]\n}\n",
+        r#"lead = Saw(cutoff: rand(300hz, 999khz))
+#s 1bar {
+    lead [C4]
+}
+"#,
+        r#"lead = Saw(cutoff: rand(300hz, 50ms))
+#s 1bar {
+    lead [C4]
+}
+"#,
+        r#"pool_with_bad = [C4, kick]
+lead = Saw()
+#s 1bar {
+    lead [choose(pool_with_bad) _ _ _]
+}
+"#,
+        r#"pool_bad_unit = [300hz, 50ms]
+lead = Saw()
+#s 1bar {
+    lead [C4(cutoff: choose(pool_bad_unit)) _ _ _]
+}
+"#,
+        r#"pool_bad_range = [300hz, 999khz]
+lead = Saw()
+#s 1bar {
+    lead [C4(cutoff: choose(pool_bad_range)) _ _ _]
+}
+"#,
+        r#"pool_bad_wave = [#saw, #bogus_wave]
+lead = Saw(waveform: choose(pool_bad_wave))
+#s 1bar {
+    lead [C4]
+}
+"#,
     ];
     for body in neg_cases {
-        let full = format!("bpm: 120\n{body}song {{\n    #s\n}}\n");
+        let full = format!(
+            r#"bpm: 120
+{body}song {{
+    #s
+}}
+"#
+        );
         assert!(
             has_error_diagnostic(&full),
             "Invalid stochastic param/pool `{body}` must emit SEVERITY_ERROR"
         );
     }
 
-    let pos = "bpm: 120\nseed: 5\n\
-        pool_ok_notes = [C4, E4, G4]\n\
-        pool_ok_cuts = [300hz, 1.2khz]\n\
-        pool_ok_waves = [#saw, #square]\n\
-        lead = Saw(waveform: choose(pool_ok_waves), cutoff: rand(300hz, 1.5khz))\n\
-        #s 1bar {\n\
-            lead [choose(pool_ok_notes) C4(cutoff: choose(pool_ok_cuts)) _ _]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let pos = r#"bpm: 120
+seed: 5
+pool_ok_notes = [C4, E4, G4]
+pool_ok_cuts = [300hz, 1.2khz]
+pool_ok_waves = [#saw, #square]
+lead = Saw(waveform: choose(pool_ok_waves), cutoff: rand(300hz, 1.5khz))
+#s 1bar {
+lead [choose(pool_ok_notes) C4(cutoff: choose(pool_ok_cuts)) _ _]
+}
+song {
+#s
+}
+"#;
     assert!(!compile_clean_graph(pos).nodes.is_empty());
 }
 
 #[test]
 fn r29_f05_step_sequenced_param_automation_rejects_stage_zero_and_oob_stages() {
     let neg_cases = [
-        "lead = Saw().lpf(800hz).lpf(2khz)\n#s 1bar {\n    lead.lpf#0.cutoff [400hz 800hz 1.6khz 3.2khz]\n    lead [C4]\n}\n",
-        "lead = Saw().lpf(800hz).lpf(2khz)\n#s 1bar {\n    lead.lpf#3.cutoff [400hz 800hz 1.6khz 3.2khz]\n    lead [C4]\n}\n",
-        "lead = Saw().lpf(800hz).lpf(2khz)\n#s 1bar {\n    lead.bogus_stage.cutoff [400hz 800hz]\n    lead [C4]\n}\n",
+        r#"lead = Saw().lpf(800hz).lpf(2khz)
+#s 1bar {
+    lead.lpf#0.cutoff [400hz 800hz 1.6khz 3.2khz]
+    lead [C4]
+}
+"#,
+        r#"lead = Saw().lpf(800hz).lpf(2khz)
+#s 1bar {
+    lead.lpf#3.cutoff [400hz 800hz 1.6khz 3.2khz]
+    lead [C4]
+}
+"#,
+        r#"lead = Saw().lpf(800hz).lpf(2khz)
+#s 1bar {
+    lead.bogus_stage.cutoff [400hz 800hz]
+    lead [C4]
+}
+"#,
     ];
     for body in neg_cases {
-        let full = format!("bpm: 120\n{body}song {{\n    #s\n}}\n");
+        let full = format!(
+            r#"bpm: 120
+{body}song {{
+    #s
+}}
+"#
+        );
         assert!(
             has_error_diagnostic(&full),
             "Invalid step-sequenced stage target `{body}` must emit SEVERITY_ERROR"
         );
     }
 
-    let pos = "bpm: 120\n\
-        lead = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)\n\
-        #s 1bar {\n\
-            lead.res [0 0.8]\n\
-            lead.lpf#1.cutoff [400hz 800hz 1.2khz 1.6khz]\n\
-            lead.lpf#2.cutoff [1.5khz 2khz 2.5khz 3khz]\n\
-            lead [C4 E4 G4 B4]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let pos = r#"bpm: 120
+lead = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)
+#s 1bar {
+lead.res [0 0.8]
+lead.lpf#1.cutoff [400hz 800hz 1.2khz 1.6khz]
+lead.lpf#2.cutoff [1.5khz 2khz 2.5khz 3khz]
+lead [C4 E4 G4 B4]
+}
+song {
+#s
+}
+"#;
     assert!(!compile_clean_graph(pos).nodes.is_empty());
 }
 
 #[test]
 fn r29_f06_explode_and_join_lane_files_lossless_canonical_roundtrip() {
     let single_src = tona_fmt(
-        "bpm: 126\nroot: F2\nscale: #minor\n\n\
-         kick = Drum(#kick, decay: 200ms)\n\
-         bass = Saw(cutoff: 380hz, res: 0.35).saturate(0.2)\n\n\
-         mix {\n\
-             kick -2db\n\
-             bass -4db\n\
-         }\n\n\
-         #groove 2bars {\n\
-             kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-             bass [F1 _ F1 _  Ab1 _ C2 _  F1 _ F1 _  Eb1 _ C1 _]\n\
-         }\n\n\
-         song {\n\
-             #groove\n\
-             bass.cutoff  1: 380hz  2: 1.1khz\n\
-         }\n",
+        r#"bpm: 126
+root: F2
+scale: #minor
+
+kick = Drum(#kick, decay: 200ms)
+bass = Saw(cutoff: 380hz, res: 0.35).saturate(0.2)
+
+mix {
+kick -2db
+bass -4db
+}
+
+#groove 2bars {
+kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+bass [F1 _ F1 _  Ab1 _ C2 _  F1 _ F1 _  Eb1 _ C1 _]
+}
+
+song {
+#groove
+bass.cutoff  1: 380hz  2: 1.1khz
+}
+"#,
     );
 
     let exploded = explode_into_lane_files(&single_src).expect("explode_into_lane_files");

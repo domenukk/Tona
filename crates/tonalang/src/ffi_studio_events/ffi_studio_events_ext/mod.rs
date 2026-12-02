@@ -103,7 +103,10 @@ pub fn rewrite_song_bpm_setting(
             }
         }
     }
-    format!("bpm: {bpm:.1}\n{source}")
+    format!(
+        r#"bpm: {bpm:.1}
+{source}"#
+    )
 }
 
 #[derive(Debug, Default, Deserialize)]

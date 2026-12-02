@@ -249,7 +249,16 @@ pub fn try_materialize_top_level_patterns_into_main_section(
 
     let trimmed = working.trim_end();
     let materialized = format!(
-        "{trimmed}\n\n#main {dur_header} {{\n{}\n}}\n\nsong {{\n    #main\n}}\n",
+        r#"{trimmed}
+
+#main {dur_header} {{
+{}
+}}
+
+song {{
+    #main
+}}
+"#,
         body_lines.join("\n")
     );
     let next_lens = crate::lens::extract_document_lens(&materialized);

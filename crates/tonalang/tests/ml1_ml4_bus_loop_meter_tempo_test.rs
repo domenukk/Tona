@@ -163,7 +163,10 @@ pad [C3 _ _ _  G3 _ _ _  Eb3 _ _ _  F3 _ _ _]
 fn ml2_top_level_patterns_loop_across_entire_song_and_under_sections() {
     // 1. Standalone top-level `kick [X _ _ _]` over 4 bars (16 beats) produces 16 kick events
     // across all 4 bars and renders non-silent audio in bar 4 ([6.0s .. 8.0s] at 120 BPM).
-    let script = "bpm: 120\nkick = Drum(#kick)\nkick [X _ _ _]\n";
+    let script = r#"bpm: 120
+kick = Drum(#kick)
+kick [X _ _ _]
+"#;
     let res = compile(script);
     assert!(
         res.diagnostics.iter().all(|d| d.severity != SEVERITY_ERROR),
@@ -387,7 +390,9 @@ kick = Drum(#kick)
 
 #[test]
 fn m0_6_apply_value_scrub_checked_rejects_stale_span_when_source_shifted() {
-    let original_source = "bpm: 128\nlead = Saw(cutoff: 400hz, res: 0.4)\n";
+    let original_source = r#"bpm: 128
+lead = Saw(cutoff: 400hz, res: 0.4)
+"#;
     let lens = extract_document_lens(original_source);
     let cutoff_lens = lens
         .in_code_values
@@ -407,11 +412,18 @@ fn m0_6_apply_value_scrub_checked_rejects_stale_span_when_source_shifted() {
         "1200hz",
     )
     .expect("valid span should succeed");
-    assert_eq!(updated, "bpm: 128\nlead = Saw(cutoff: 1200hz, res: 0.4)\n");
+    assert_eq!(
+        updated,
+        r#"bpm: 128
+lead = Saw(cutoff: 1200hz, res: 0.4)
+"#
+    );
 
     // 2. Mutate the source before the span so byte offsets shift into the middle of `cutoff`.
-    let shifted_source =
-        "// header comment inserted\nbpm: 128\nlead = Saw(cutoff: 400hz, res: 0.4)\n";
+    let shifted_source = r#"// header comment inserted
+bpm: 128
+lead = Saw(cutoff: 400hz, res: 0.4)
+"#;
     let err = apply_value_scrub_checked(
         shifted_source,
         span_start,

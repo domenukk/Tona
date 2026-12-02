@@ -189,7 +189,13 @@ mix {
     );
     assert!(
         formatted.contains(
-            "lead = Saw(\n    cutoff: 1.25khz,\n    decay: 1.5s,\n    detune: 1cent,\n    voices: 2,\n)\n    .lpf(9khz, res: 0.25)"
+            r#"lead = Saw(
+    cutoff: 1.25khz,
+    decay: 1.5s,
+    detune: 1cent,
+    voices: 2,
+)
+    .lpf(9khz, res: 0.25)"#
         ),
         "1250.hz -> 1.25khz, 1500.ms -> 1.5s, 1cents -> 1cent, 2.0 -> 2 (>3 args struct-style):\n{formatted}"
     );
@@ -361,7 +367,10 @@ fn test_ml57_zero_legacy_lens_codegen() {
         .expect("ms"),
         "1.5s"
     );
-    let src = "bpm: 120\n\nkick = Drum(#kick, punch: 0.85)\n";
+    let src = r#"bpm: 120
+
+kick = Drum(#kick, punch: 0.85)
+"#;
     let edit = set_device_arg(
         src,
         "kick",
@@ -375,7 +384,10 @@ fn test_ml57_zero_legacy_lens_codegen() {
     .expect("set decay");
     assert_eq!(
         edit.new_source,
-        "bpm: 120\n\nkick = Drum(#kick, punch: 0.85, decay: 220ms)\n"
+        r#"bpm: 120
+
+kick = Drum(#kick, punch: 0.85, decay: 220ms)
+"#
     );
 
     // 2. curves
@@ -383,8 +395,15 @@ fn test_ml57_zero_legacy_lens_codegen() {
     assert_eq!(format_frequency_hz(440.0), "440hz");
     assert_eq!(format_gain_db_value(-3.0), "-3db");
     assert_eq!(format_time_ms(1500.0), "1.5s");
-    let flt = update_track_filter("bpm: 120\nlead = Saw()\n", "lead", Some(1200.0), Some(0.5))
-        .expect("update_track_filter");
+    let flt = update_track_filter(
+        r#"bpm: 120
+lead = Saw()
+"#,
+        "lead",
+        Some(1200.0),
+        Some(0.5),
+    )
+    .expect("update_track_filter");
     assert!(
         flt.new_source.contains(".lpf(cutoff: 1.2khz, res: 0.5)"),
         "got: {}",
@@ -395,7 +414,12 @@ fn test_ml57_zero_legacy_lens_codegen() {
     assert_eq!(format_gain_db(-3.0), "-3db");
     assert_eq!(format_gain_db(-4.5), "-4.5db");
     let mix_updated = update_mix_row(
-        "bpm: 120\nkick = Drum(#kick)\nmix {\n    kick -2db\n}\n",
+        r#"bpm: 120
+kick = Drum(#kick)
+mix {
+    kick -2db
+}
+"#,
         "kick",
         &TrackMixMutation::volume(-6.0),
     )
@@ -406,7 +430,12 @@ fn test_ml57_zero_legacy_lens_codegen() {
     );
 
     // 4. arrangement_and_fx
-    let sec_src = "bpm: 120\nkick = Drum(#kick)\n#intro 4bars {\n    kick [X _ _ _]\n}\n";
+    let sec_src = r#"bpm: 120
+kick = Drum(#kick)
+#intro 4bars {
+    kick [X _ _ _]
+}
+"#;
     let resized = resize_section_beats(sec_src, 0, 32.0).expect("resize");
     assert!(resized.new_source.contains("#intro 8bars {"));
     let dup = duplicate_section(sec_src, 0, "verse").expect("dup");
@@ -421,7 +450,12 @@ fn test_ml57_zero_legacy_lens_codegen() {
     );
 
     // 5. drums
-    let legacy_drum = "bpm: 120\nkick = Drum(#kick)\n#intro 4bars {\n    kick.step([x _ _ _])\n}\n";
+    let legacy_drum = r#"bpm: 120
+kick = Drum(#kick)
+#intro 4bars {
+    kick.step([x _ _ _])
+}
+"#;
     let cell_edited =
         set_drum_step_cell(legacy_drum, 0, 0, DrumStepState::Accent, 1.0).expect("drum cell");
     assert!(
@@ -438,8 +472,15 @@ fn test_ml57_zero_legacy_lens_codegen() {
     );
 
     // 6. modulators, presets, values, workspace
-    let mod_added = add_modulator_declaration("bpm: 120\nbass = Saw()\n", "env1", "EnvFollow", "")
-        .expect("env");
+    let mod_added = add_modulator_declaration(
+        r#"bpm: 120
+bass = Saw()
+"#,
+        "env1",
+        "EnvFollow",
+        "",
+    )
+    .expect("env");
     assert!(
         mod_added
             .new_source

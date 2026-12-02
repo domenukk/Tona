@@ -640,7 +640,11 @@ mod tests {
             "bass = PolySynth(waveform: #square, cutoff: 400hz)\n",
             "lead = PolySynth(waveform: #saw, cutoff: 1600hz).eq(high_freq: 6000hz, high_gain: 2db).compress(thresh: -14db, ratio: 3)\n",
             "Lfo(rate: 4hz) * 0.4 -> lead.cutoff\n",
-            "#a 1bar {\n    bass [C2 _ C2 _]\n    lead [C4 E4 G4 B4]\n}\n",
+            r#"#a 1bar {
+    bass [C2 _ C2 _]
+    lead [C4 E4 G4 B4]
+}
+"#,
             "song { #a }\n",
         );
         let mut rt = WasmAudioRuntime::new(48_000.0);

@@ -501,7 +501,10 @@ fn test_m76_root_md_tmpl_prompts_render_and_reference_canonical_grammar() {
         "C",
         "minor",
         AgentTaskMode::Compose,
-        "bpm: 128\nroot: C2\nscale: #minor\n",
+        r#"bpm: 128
+root: C2
+scale: #minor
+"#,
     )
     .expect("coproducer_system.tmpl.md should render cleanly");
     assert!(coproducer.contains("list_workspace_files"));
@@ -580,8 +583,20 @@ fn test_m72_session_isolated_tool_registries_and_typed_tool_outputs() {
         exec_inspect_studio_graph, exec_lint_mix_topology, exec_search_dsp_modules,
     };
 
-    let ws_a = StudioWorkspaceState::new("bpm: 120\nroot: C2\nscale: #minor\n", 10);
-    let ws_b = StudioWorkspaceState::new("bpm: 140\nroot: F2\nscale: #dorian\n", 20);
+    let ws_a = StudioWorkspaceState::new(
+        r#"bpm: 120
+root: C2
+scale: #minor
+"#,
+        10,
+    );
+    let ws_b = StudioWorkspaceState::new(
+        r#"bpm: 140
+root: F2
+scale: #dorian
+"#,
+        20,
+    );
     let session_a = WorkspaceToolSessionHandle::new(ws_a);
     let session_b = WorkspaceToolSessionHandle::new(ws_b);
 
@@ -629,8 +644,13 @@ fn test_m72_session_isolated_tool_registries_and_typed_tool_outputs() {
     assert!(search.matches_count >= 1);
 
     let graph: InspectStudioGraphReport = serde_json::from_str(
-        &exec_inspect_studio_graph("bpm: 128\ns = Saw() > out;\n".to_string())
-            .expect("inspect_studio_graph"),
+        &exec_inspect_studio_graph(
+            r#"bpm: 128
+s = Saw() > out;
+"#
+            .to_string(),
+        )
+        .expect("inspect_studio_graph"),
     )
     .expect("InspectStudioGraphReport");
     assert!(graph.nodes_count >= 1);
@@ -649,8 +669,13 @@ fn test_m72_session_isolated_tool_registries_and_typed_tool_outputs() {
     assert!(lint.findings_count >= 1);
 
     let comp: CompileTonalangReport = serde_json::from_str(
-        &exec_compile_tonalang("bpm: 128\ns = Saw() > out;\n".to_string())
-            .expect("compile_tonalang"),
+        &exec_compile_tonalang(
+            r#"bpm: 128
+s = Saw() > out;
+"#
+            .to_string(),
+        )
+        .expect("compile_tonalang"),
     )
     .expect("CompileTonalangReport");
     assert_eq!(comp.status, "valid");

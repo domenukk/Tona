@@ -908,12 +908,22 @@ mod tests {
 
     #[test]
     fn step_lock_gain_db_and_linear_match_expected_ratios_and_restore() {
-        let unlocked_src = "bpm: 120\nmastering: #raw\nautomix: false\n\
-            lead = Saw(cutoff: 3khz, attack: 2ms, decay: 80ms, sustain: 0.8, release: 15ms)\n\
-            #a 1bar {\n    lead [C3 _ _ _  C3 _ _ _  C3 _ _ _  C3 _ _ _]\n}\n";
-        let locked_src = "bpm: 120\nmastering: #raw\nautomix: false\n\
-            lead = Saw(cutoff: 3khz, attack: 2ms, decay: 80ms, sustain: 0.8, release: 15ms)\n\
-            #a 1bar {\n    lead [C3(gain: -12db) _ _ _  C3 _ _ _  C3(gain: 0.25) _ _ _  C3 _ _ _]\n}\n";
+        let unlocked_src = r#"bpm: 120
+mastering: #raw
+automix: false
+lead = Saw(cutoff: 3khz, attack: 2ms, decay: 80ms, sustain: 0.8, release: 15ms)
+#a 1bar {
+    lead [C3 _ _ _  C3 _ _ _  C3 _ _ _  C3 _ _ _]
+}
+"#;
+        let locked_src = r#"bpm: 120
+mastering: #raw
+automix: false
+lead = Saw(cutoff: 3khz, attack: 2ms, decay: 80ms, sustain: 0.8, release: 15ms)
+#a 1bar {
+    lead [C3(gain: -12db) _ _ _  C3 _ _ _  C3(gain: 0.25) _ _ _  C3 _ _ _]
+}
+"#;
         let g_un = compile(unlocked_src).graph.expect("unlocked graph");
         let g_lo = compile(locked_src).graph.expect("locked graph");
         let mut rt_un = AudioRuntime::new(SR);

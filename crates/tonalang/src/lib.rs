@@ -963,15 +963,15 @@ mod tests {
     }
 
     #[test]
-    fn test_schwarze_sonne_renders_correctly() {
+    fn test_eclipse_drift_hypnotic_techno_renders_correctly() {
         let example_path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../examples/schwarze_sonne.tona");
+            .join("../../examples/eclipse_drift_hypnotic_techno.tona");
         let code = std::fs::read_to_string(&example_path)
             .unwrap_or_else(|e| panic!("read {}: {e}", example_path.display()));
         let (left, right) = render_vs(&code, 10.0);
 
-        assert_audible(&left, "Schwarze Sonne left channel (first 10s)");
-        assert_audible(&right, "Schwarze Sonne right channel (first 10s)");
+        assert_audible(&left, "Eclipse Drift left channel (first 10s)");
+        assert_audible(&right, "Eclipse Drift right channel (first 10s)");
 
         let peak: f64 = left
             .iter()

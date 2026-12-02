@@ -243,7 +243,13 @@ fn test_lsp_completions_sigils_and_context() {
     );
 
     // Test inside bracket pitch suggestions in F# phrygian
-    let bracket_completions = get_completions_at("root: F#1\nscale: #phrygian\nlead [", 3, 6);
+    let bracket_completions = get_completions_at(
+        r#"root: F#1
+scale: #phrygian
+lead ["#,
+        3,
+        6,
+    );
     assert!(bracket_completions.iter().any(|c| c.label.contains("F#")));
     assert!(
         bracket_completions

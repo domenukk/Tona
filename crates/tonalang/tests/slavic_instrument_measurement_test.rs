@@ -1,4 +1,4 @@
-//! Instrument-Level Measurement and Diagnostic Audit for Slavic `EuroMir` / Vitaly Grachev (Vitas) Maximum Rapture Composition.
+//! Instrument-Level Measurement and Diagnostic Audit for the Slavic Orbital Rapture Eurodance Composition.
 
 use tonalang::{analysis::AudioAnalyzer, compile, runtime::AudioRuntime};
 
@@ -44,7 +44,7 @@ fn measure_track(name: &str, script: &str, dur_secs: f32) -> InstrumentAudit {
 }
 
 #[test]
-fn test_audit_all_slavic_euromir_instruments() {
+fn test_audit_all_slavic_orbital_rapture_instruments() {
     let audits = vec![
         // 1. Kick 909 Punch (Tight, punchy, no pitched sub dunk)
         measure_track(
@@ -137,7 +137,7 @@ fn test_audit_all_slavic_euromir_instruments() {
             4.0,
         ),
         measure_track(
-            "Rolling Slavic Bass (Moog Drive)",
+            "Rolling Slavic Bass (Ladder Drive)",
             r"
             bpm: 142
             slavic_bass = PolySynth(voices: 4, waveform: #saw, cutoff: 750hz, res: 0.45, attack: 2ms, decay: 130ms, sustain: 0.35, release: 25ms, gain: 1.02)
@@ -204,48 +204,48 @@ fn test_audit_all_slavic_euromir_instruments() {
             ",
             4.0,
         ),
-        // 5. Vitaly Grachev (Vitas) Vocals (Warm, rich, heroic, no squeaks)
+        // 5. Lead Tenor Vocals (Warm, rich, heroic, no squeaks)
         measure_track(
-            "Vitaly Grachev 7th Element Vocal (Warm Heroic)",
+            "Lead Tenor Vocal (Warm Heroic)",
             r"
             bpm: 142
-            vitas_vocal = PolySynth(voices: 6, waveform: #saw, timbre: 0.48, cutoff: 4.2khz, res: 0.22, attack: 12ms, decay: 260ms, sustain: 0.88, release: 220ms, gain: 0.98)
+            tenor_vocal = PolySynth(voices: 6, waveform: #saw, timbre: 0.48, cutoff: 4.2khz, res: 0.22, attack: 12ms, decay: 260ms, sustain: 0.88, release: 220ms, gain: 0.98)
             vocal_filter = LadderFilter(cutoff: 5khz, res: 0.25, drive: 1.15)
             vocal_chorus = Chorus(rate: 0.85hz, depth: 0.55, mix: 0.4)
             vocal_delay = PingPongDelay(time: 211ms, feedback: 0.42, mix: 0.38)
             vocal_hall = Reverb(decay: 0.9, damp: 0.15, mix: 0.45, shimmer: 0.4)
-            vitas_vocal -> vocal_filter -> vocal_chorus -> vocal_delay -> vocal_hall -> out
+            tenor_vocal -> vocal_filter -> vocal_chorus -> vocal_delay -> vocal_hall -> out
             #test 4bars {
-                vitas_vocal [A4@0.88 A4@0.74 A4@0.84 A4@0.72  F4@0.78 A4@0.76 D5@0.96 _  D5@0.92 D5@0.74 D5@0.86 D5@0.72  F5@1 _ E5@0.9 _] * 4
+                tenor_vocal [A4@0.88 A4@0.74 A4@0.84 A4@0.72  F4@0.78 A4@0.76 D5@0.96 _  D5@0.92 D5@0.74 D5@0.86 D5@0.72  F5@1 _ E5@0.9 _] * 4
             }
             ",
             4.0,
         ),
         measure_track(
-            "Vitaly Grachev Whistle (Celestial Reverb)",
+            "Lead Tenor Whistle (Celestial Reverb)",
             r"
             bpm: 142
-            vitas_whistle = PolySynth(voices: 4, waveform: #sine, cutoff: 8khz, res: 0.15, attack: 25ms, decay: 300ms, sustain: 0.9, release: 260ms, gain: 0.98)
+            tenor_whistle = PolySynth(voices: 4, waveform: #sine, cutoff: 8khz, res: 0.15, attack: 25ms, decay: 300ms, sustain: 0.9, release: 260ms, gain: 0.98)
             whistle_space = Reverb(decay: 0.95, damp: 0.1, mix: 0.55, shimmer: 0.65)
-            vitas_whistle -> whistle_space -> out
+            tenor_whistle -> whistle_space -> out
             #test 4bars {
-                vitas_whistle [D5@0.89 _ F5@0.93 _  A5@1 _ F5@0.89 _  E5@0.85 _ D5@0.81 _  C#6@0.85 _ D5@0.89 _] * 4
+                tenor_whistle [D5@0.89 _ F5@0.93 _  A5@1 _ F5@0.89 _  E5@0.85 _ D5@0.81 _  C#6@0.85 _ D5@0.89 _] * 4
             }
             ",
             4.0,
         ),
-        // 6. EuroMir Supersaw Anthem & Cosmic Arp
+        // 6. Orbital Supersaw Anthem & Cosmic Arp
         measure_track(
-            "EuroMir Supersaw Anthem Lead",
+            "Orbital Supersaw Anthem Lead",
             r"
             bpm: 142
-            euromir_lead = PolySynth(voices: 8, waveform: #saw, timbre: 0.6, cutoff: 7.5khz, res: 0.3, attack: 5ms, decay: 260ms, sustain: 0.82, release: 180ms, gain: 0.98)
-            euromir_filter = LadderFilter(cutoff: 8.5khz, res: 0.35, drive: 1.2)
-            euromir_delay = PingPongDelay(time: 317ms, feedback: 0.42, mix: 0.35)
-            euromir_hall = Reverb(decay: 0.88, damp: 0.2, mix: 0.4, shimmer: 0.5)
-            euromir_lead -> euromir_filter -> euromir_delay -> euromir_hall -> out
+            orbital_lead = PolySynth(voices: 8, waveform: #saw, timbre: 0.6, cutoff: 7.5khz, res: 0.3, attack: 5ms, decay: 260ms, sustain: 0.82, release: 180ms, gain: 0.98)
+            orbital_filter = LadderFilter(cutoff: 8.5khz, res: 0.35, drive: 1.2)
+            orbital_delay = PingPongDelay(time: 317ms, feedback: 0.42, mix: 0.35)
+            orbital_hall = Reverb(decay: 0.88, damp: 0.2, mix: 0.4, shimmer: 0.5)
+            orbital_lead -> orbital_filter -> orbital_delay -> orbital_hall -> out
             #test 4bars {
-                euromir_lead [D4@0.86 D4@0.74 F4@0.82 A4@0.88  D5@0.95 _ C5@0.86 A4@0.8  F4@0.82 _ A4@0.86 D5@0.94  F5@1 _ E5@0.9 _] * 4
+                orbital_lead [D4@0.86 D4@0.74 F4@0.82 A4@0.88  D5@0.95 _ C5@0.86 A4@0.8  F4@0.82 _ A4@0.86 D5@0.94  F5@1 _ E5@0.9 _] * 4
             }
             ",
             4.0,
@@ -269,9 +269,7 @@ fn test_audit_all_slavic_euromir_instruments() {
     println!(
         "\n========================================================================================================="
     );
-    println!(
-        "  SLAVIC EUROMIR & VITALY GRACHEV (VITAS) MAXIMUM RAPTURE INSTRUMENT MEASUREMENT & AUDIT REPORT"
-    );
+    println!("  SLAVIC ORBITAL RAPTURE EURODANCE INSTRUMENT MEASUREMENT & AUDIT REPORT");
     println!(
         "========================================================================================================="
     );

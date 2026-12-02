@@ -66,7 +66,24 @@ fn test_ffi_c_abi_roundtrip_lens_surgical_edit_audio_render_and_collab() {
     assert!(!handle.is_null(), "tona_studio_create returned null");
 
     // 1. Load a multi-section script
-    let script = "bpm: 132\nroot: D3\nscale: #dorian\nkit: #punchy_dance\n\nlead = PolySynth(waveform: #saw, cutoff: 640hz, res: 0.45)\nkick = Drum(#kick)\n\n#intro 2bars {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    lead [D3 _ F3 A3]\n}\n\n#drop 2bars {\n    kick [x _ X _  x _ X _]\n    lead [D4 A3 F3 D3]\n}\n";
+    let script = r#"bpm: 132
+root: D3
+scale: #dorian
+kit: #punchy_dance
+
+lead = PolySynth(waveform: #saw, cutoff: 640hz, res: 0.45)
+kick = Drum(#kick)
+
+#intro 2bars {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    lead [D3 _ F3 A3]
+}
+
+#drop 2bars {
+    kick [x _ X _  x _ X _]
+    lead [D4 A3 F3 D3]
+}
+"#;
 
     let load_resp = call_ffi(
         handle,
@@ -275,7 +292,20 @@ fn test_ffi_c_abi_distributed_sync_warm_seek_and_section_ops() {
     let handle = unsafe { tona_studio_create(44_100.0, dir_cstr.as_ptr()) };
     assert!(!handle.is_null(), "tona_studio_create returned null");
 
-    let script = "bpm: 128\nroot: C3\nscale: #minor\n\npad = PolySynth(waveform: #saw, cutoff: 1.2khz)\n\n#intro 2bars {\n    pad [<C3 Eb3 G3>:1bar]\n}\n\n#verse 2bars {\n    pad [<F3 Ab3 C4>:1bar]\n}\n";
+    let script = r#"bpm: 128
+root: C3
+scale: #minor
+
+pad = PolySynth(waveform: #saw, cutoff: 1.2khz)
+
+#intro 2bars {
+    pad [<C3 Eb3 G3>:1bar]
+}
+
+#verse 2bars {
+    pad [<F3 Ab3 C4>:1bar]
+}
+"#;
 
     let load_resp = call_ffi(
         handle,
@@ -440,9 +470,18 @@ fn test_ffi_c_abi_offline_edits_do_not_clobber_saved_sessions() {
     let dir_cstr =
         CString::new(storage_dir.to_string_lossy().into_owned()).expect("CString storage_dir");
 
-    let script_a = "bpm: 120\nroot: C3\nscale: #minor\n";
-    let script_b = "bpm: 145\nroot: F#2\nscale: #phrygian\n";
-    let script_offline = "bpm: 95\nroot: G3\nscale: #major\n";
+    let script_a = r#"bpm: 120
+root: C3
+scale: #minor
+"#;
+    let script_b = r#"bpm: 145
+root: F#2
+scale: #phrygian
+"#;
+    let script_offline = r#"bpm: 95
+root: G3
+scale: #major
+"#;
 
     // Phase 1: Populate two distinct persisted sessions (#s=aaaa11112222 and #s=bbbb33334444) on disk.
     {
@@ -529,7 +568,10 @@ fn test_ffi_c_abi_offline_edits_do_not_clobber_saved_sessions() {
         }
 
         // Edit while connected to #s=aaaa11112222 and verify #s=bbbb33334444 is still untouched.
-        let updated_a = "bpm: 124\nroot: C3\nscale: #minor\n";
+        let updated_a = r#"bpm: 124
+root: C3
+scale: #minor
+"#;
         assert_ffi_ok(&call_ffi(
             handle,
             &StudioBridgeRequest::LoadScript {

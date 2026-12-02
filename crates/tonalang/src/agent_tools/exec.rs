@@ -704,7 +704,12 @@ where
     caller_session.reset_trace_and_submission();
     let existing_ws = caller_session.workspace();
 
-    let blank_header = format!("bpm: {bpm}\nroot: {root}\nscale: #{scale}\n");
+    let blank_header = format!(
+        r#"bpm: {bpm}
+root: {root}
+scale: #{scale}
+"#
+    );
     let explicit_empty = current_code.trim().is_empty() && config.replace_workspace_if_empty;
     let header_code = if explicit_empty {
         blank_header

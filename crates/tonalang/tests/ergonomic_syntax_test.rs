@@ -107,8 +107,8 @@ fn test_concise_drum_macros_and_offbeat_shorthand() {
 }
 
 #[test]
-fn test_deadmau5_strobe_odyssey_compiles_and_renders_cleanly() {
-    let script = include_str!("../../../examples/deadmau5_strobe_odyssey.tona");
+fn test_slow_aurora_progressive_house_compiles_and_renders_cleanly() {
+    let script = include_str!("../../../examples/slow_aurora_progressive_house.tona");
     let (left, right) = render(script, 5.0);
     let peak = left
         .iter()
@@ -116,7 +116,7 @@ fn test_deadmau5_strobe_odyssey_compiles_and_renders_cleanly() {
         .fold(0.0_f32, |acc, &s| acc.max(s.abs()));
     assert!(
         peak > 0.1,
-        "deadmau5 Strobe Odyssey renders audible sound: peak = {peak:.3}"
+        "Slow Aurora Progressive House renders audible sound: peak = {peak:.3}"
     );
     assert!(peak <= 1.2, "Safe master limiting: peak = {peak:.3}");
 }

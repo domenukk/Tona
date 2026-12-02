@@ -836,9 +836,17 @@ mod tests {
     fn gate_r_h2_h5_actor_title_history_locks_roles_wal_recompose_and_restore_oplog() {
         let dir = tempfile::tempdir().expect("tempdir");
         let hash = "h2h5persist01";
-        let main_src = "use \"tracks/lead.tona\"\nbpm: 124\n#main 2bars { }\nsong { #main }\n";
-        let lead_v1 = "lead = PolySynth(cutoff: 1000hz)\n#main { lead [C4 E4 G4 B4] }\n";
-        let lead_v2 = "lead = PolySynth(cutoff: 1850hz)\n#main { lead [C4 E4 G4 B4] }\n";
+        let main_src = r#"use "tracks/lead.tona"
+bpm: 124
+#main 2bars { }
+song { #main }
+"#;
+        let lead_v1 = r#"lead = PolySynth(cutoff: 1000hz)
+#main { lead [C4 E4 G4 B4] }
+"#;
+        let lead_v2 = r#"lead = PolySynth(cutoff: 1850hz)
+#main { lead [C4 E4 G4 B4] }
+"#;
 
         // 1. Seed session with custom title, locks, and peer roles; submit lane OpLogRecord.
         {
@@ -979,7 +987,9 @@ mod tests {
                     "tracks/lead.tona",
                     0,
                     lead_v2.len(),
-                    "lead = PolySynth(cutoff: 2400hz)\n#main { lead [C4 E4 G4 B4] }\n",
+                    r#"lead = PolySynth(cutoff: 2400hz)
+#main { lead [C4 E4 G4 B4] }
+"#,
                     "r3 lane edit",
                 ),
             )

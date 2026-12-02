@@ -46,7 +46,9 @@ fn gate_r_p0_1_non_ascii_concurrent_edit_no_panic_and_multiline_track_lock() {
     // 4. Multi-line edit starting on UNLOCKED `drums` and spanning into LOCKED `lead` MUST reject!
     let cur2 = mgr.get_session(hash).expect("g").expect("p");
     let d0 = cur2.source.find("drums =").expect("drums");
-    let repl = "drums = Drum(#kick, punch: 0.9)\nlead = PolySynth(cutoff: 4000hz)\n";
+    let repl = r#"drums = Drum(#kick, punch: 0.9)
+lead = PolySynth(cutoff: 4000hz)
+"#;
     let bypass = mgr
         .apply_surgical_edit(
             hash,
@@ -121,10 +123,20 @@ fn gate_r_p0_2_sample_cas_manifest_persists_across_join_and_reload() {
 fn gate_r_p0_5_p0_10_multifile_wal_restore_legacy_submit_and_actor_sync() {
     let dir = tempfile::tempdir().expect("tempdir");
     let hash = "p05multifile1";
-    let main_src = "use \"tracks/lead.tona\"\nbpm: 126\n#main 2bars { }\nsong { #main }\n";
-    let lead_v1 = "lead = PolySynth(cutoff: 1000hz)\n#main { lead [C4 E4 G4 B4] }\n";
-    let lead_v2 = "lead = PolySynth(cutoff: 1800hz)\n#main { lead [C4 E4 G4 B4] }\n";
-    let lead_v3 = "lead = PolySynth(cutoff: 2600hz)\n#main { lead [C4 E4 G4 B4] }\n";
+    let main_src = r#"use "tracks/lead.tona"
+bpm: 126
+#main 2bars { }
+song { #main }
+"#;
+    let lead_v1 = r#"lead = PolySynth(cutoff: 1000hz)
+#main { lead [C4 E4 G4 B4] }
+"#;
+    let lead_v2 = r#"lead = PolySynth(cutoff: 1800hz)
+#main { lead [C4 E4 G4 B4] }
+"#;
+    let lead_v3 = r#"lead = PolySynth(cutoff: 2600hz)
+#main { lead [C4 E4 G4 B4] }
+"#;
     let lane = "tracks/lead.tona";
 
     {
@@ -240,7 +252,11 @@ fn gate_r_p0_5_p0_10_multifile_wal_restore_legacy_submit_and_actor_sync() {
 #[test]
 fn gate_r_p0_8_shared_room_proposal_only_registry_and_agent_policy() {
     let ws_sess = WorkspaceToolSessionHandle::new(StudioWorkspaceState::new(
-        String::from("bpm: 120\nlead = PolySynth()\n"),
+        String::from(
+            r#"bpm: 120
+lead = PolySynth()
+"#,
+        ),
         1,
     ));
     let solo: Vec<String> = create_workspace_tool_registry_for_mode(ws_sess.clone(), false)
@@ -319,7 +335,10 @@ fn gate_r_p0_8_shared_room_proposal_only_registry_and_agent_policy() {
 fn gate_r_p1_1_rbac_ws_header_peer_spoofing_jammer_and_audition() {
     let (_dir, mgr) = temp_mgr();
     let hash = "p11rbacws0001";
-    let src = "bpm: 120\nlead = PolySynth(cutoff: 1000hz)\nbass = Synth(cutoff: 400hz)\n";
+    let src = r#"bpm: 120
+lead = PolySynth(cutoff: 1000hz)
+bass = Synth(cutoff: 400hz)
+"#;
     let _c = mgr
         .create_or_get_session(Some(hash), Some("RBAC WS"), Some(src))
         .expect("c");
@@ -556,7 +575,9 @@ fn gate_r_p1_3_p1_5_p1_6_clock_pong_lru_ephemeral_and_comment_rebasing() {
     // 3. with_ephemeral_session_mut hydrates persisted disk session instead of DEFAULT_INITIAL_SCRIPT.
     let eph_dir = tempfile::tempdir().expect("eph");
     let eph_hash = "ephemeral001";
-    let custom_src = "bpm: 137\nlead = PolySynth(cutoff: 1777hz)\n";
+    let custom_src = r#"bpm: 137
+lead = PolySynth(cutoff: 1777hz)
+"#;
     let _c = mgr_at(eph_dir.path())
         .create_or_get_session(Some(eph_hash), Some("Persisted"), Some(custom_src))
         .expect("c");
@@ -577,8 +598,12 @@ fn gate_r_p1_3_p1_5_p1_6_clock_pong_lru_ephemeral_and_comment_rebasing() {
 
     // 4. Comment-pin line rebasing scoped strictly to matching rel_path + byte-0 newline shift!
     let c_hash = "p16comments1";
-    let main_doc = "bpm: 120\nlead = PolySynth()\n";
-    let lane_doc = "lead = PolySynth(cutoff: 900hz)\n#main { lead [C4 E4] }\n";
+    let main_doc = r#"bpm: 120
+lead = PolySynth()
+"#;
+    let lane_doc = r#"lead = PolySynth(cutoff: 900hz)
+#main { lead [C4 E4] }
+"#;
     let files = BTreeMap::from([
         (String::from("main.tona"), String::from(main_doc)),
         (String::from("tracks/lead.tona"), String::from(lane_doc)),

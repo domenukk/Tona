@@ -9,7 +9,7 @@ swing: 0.12
 automix: off
 
 // =============================================================================
-// 1. PATTERNS — Laid-Back 85 BPM LinnDrum Groove, Lush Voicings & Neon Hooks
+// 1. PATTERNS — Laid-Back 85 BPM Drum Machine Groove, Lush Voicings & Neon Hooks
 // =============================================================================
 kick_groove = [
                X _ _ _  _ _ _ _  X _ x _  _ _ _ _
@@ -78,7 +78,7 @@ lead_chorus_hook = [
 // =============================================================================
 // 2. VINTAGE 1980s INSTRUMENTS (Warm Lofi Tape & Analog Synthesis)
 // =============================================================================
-linn_kick = Drum(
+lofi_kick = Drum(
     #kick,
     pitch: 0.25,
     punch: 0.72,
@@ -88,7 +88,7 @@ linn_kick = Drum(
     gain: 0.31,
     analog_drift: 0.14,
 )
-linn_snare = Drum(
+lofi_snare = Drum(
     #snare,
     pitch: 0.4,
     punch: 0.68,
@@ -98,7 +98,7 @@ linn_snare = Drum(
     gain: 0.48,
     analog_drift: 0.14,
 )
-linn_hat_c = Drum(
+lofi_hat_c = Drum(
     #hat_closed,
     pitch: 0.52,
     brightness: 12.6khz,
@@ -107,7 +107,7 @@ linn_hat_c = Drum(
     gain: 0.52,
     analog_drift: 0.14,
 )
-linn_hat_o = Drum(
+lofi_hat_o = Drum(
     #hat_open,
     pitch: 0.46,
     brightness: 12.2khz,
@@ -119,7 +119,7 @@ linn_hat_o = Drum(
 
 miami_bass = LadderBass(cutoff: 620hz, gain: 0.42)
 
-juno_pads = PolySynth(
+chorus_pads = PolySynth(
     voices: 8,
     waveform: #pad,
     waveform_secondary: #saw,
@@ -139,7 +139,7 @@ juno_pads = PolySynth(
     gain: 0.52,
 )
 
-dx7_keys = Fm(
+fm_keys = Fm(
     voices: 6,
     algo: 2,
     op1_ratio: 1,
@@ -192,8 +192,8 @@ neon_lead = PolySynth(
 // =============================================================================
 // 3. LFO MODULATION & LOFI ANALOG DSP CHAIN
 // =============================================================================
-juno_lfo = Lfo(rate: 0.18hz, depth: 0.14, shape: #sine)
-fm_lfo   = Lfo(rate: 0.24hz, depth: 0.14, shape: #triangle)
+pad_chorus_lfo = Lfo(rate: 0.18hz, depth: 0.14, shape: #sine)
+fm_lfo         = Lfo(rate: 0.24hz, depth: 0.14, shape: #triangle)
 
 snare_verb = Reverb(
     mode: #plate,
@@ -253,7 +253,7 @@ pad_eq = Eq(
     high_freq: 5.2khz,
     high: 5.2db,
 )
-juno_chorus = Chorus(
+pad_chorus = Chorus(
     rate: 0.34hz,
     depth: 0.54,
     mix: 0.54,
@@ -352,22 +352,22 @@ master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceil
 // =============================================================================
 // 4. SIGNAL ROUTING
 // =============================================================================
-linn_kick -> bass_sc.sidechain
-linn_kick -> pad_sc.sidechain
+lofi_kick -> bass_sc.sidechain
+lofi_kick -> pad_sc.sidechain
 
-juno_lfo -> juno_chorus.depth
+pad_chorus_lfo -> pad_chorus.depth
 fm_lfo -> keys_pan.depth
 
-linn_kick -> kick_lpf -> sub_mono
-linn_snare -> snare_verb -> drum_tape
-linn_hat_c -> hat_hpf
-linn_hat_o -> hat_hpf
+lofi_kick -> kick_lpf -> sub_mono
+lofi_snare -> snare_verb -> drum_tape
+lofi_hat_c -> hat_hpf
+lofi_hat_o -> hat_hpf
 hat_hpf -> hat_bus_lpf -> drum_tape
 drum_tape -> sub_mono
 
 miami_bass -> bass_hpf -> bass_eq -> bass_sc -> sub_mono
-juno_pads -> pad_hpf -> pad_filter -> pad_eq -> juno_chorus -> pad_reverb -> pad_sc -> sub_mono
-dx7_keys -> keys_hpf -> keys_filter -> keys_pan -> keys_echo -> keys_reverb -> sub_mono
+chorus_pads -> pad_hpf -> pad_filter -> pad_eq -> pad_chorus -> pad_reverb -> pad_sc -> sub_mono
+fm_keys -> keys_hpf -> keys_filter -> keys_pan -> keys_echo -> keys_reverb -> sub_mono
 neon_lead -> lead_hpf -> lead_filter -> lead_chorus -> tape_echo -> space_verb -> sub_mono
 
 sub_mono -> master_eq -> master_width -> master_comp -> master_tape
@@ -375,28 +375,28 @@ sub_mono -> master_eq -> master_width -> master_comp -> master_tape
 // =============================================================================
 // 5. ARRANGEMENT (40 Bars @ 85 BPM = 1:53 Ocean Drive Midnight Cruise)
 // =============================================================================
-// Bars 1-8: Ocean Mist Intro — Warm Juno Pads & Shimmering DX7 Keys
+// Bars 1-8: Ocean Mist Intro — Warm Chorus Pads & Shimmering FM Keys
 #ocean_mist_intro 8bars {
     pad_filter.cutoff 2.8khz -> 5.2khz over 8bars
     keys_filter.cutoff 4.2khz -> 7.2khz over 8bars
-    juno_pads ((ocean_chords * 2).gate(0.95))
-    dx7_keys ((keys_arp_verse * 2).gate(0.82))
+    chorus_pads ((ocean_chords * 2).gate(0.95))
+    fm_keys ((keys_arp_verse * 2).gate(0.82))
 
     last(1bar) {
-        linn_snare [_ _ _ _  _ _ _ _  x _ _ _  X _ x _]
+        lofi_snare [_ _ _ _  _ _ _ _  x _ _ _  X _ x _]
     }
 }
 
-// Bars 9-16: Biscayne Groove — LinnDrum & Synth Bass Lock In, Verse Hook Enters at Bar 13
+// Bars 9-16: Biscayne Groove — Drum Machine & Synth Bass Lock In, Verse Hook Enters at Bar 13
 #biscayne_groove 8bars {
     pad_filter.cutoff = 5.4khz
     keys_filter.cutoff = 7.8khz
-    linn_kick (kick_groove * 4)
-    linn_snare snare_2_4
-    linn_hat_c hat_c_8ths
+    lofi_kick (kick_groove * 4)
+    lofi_snare snare_2_4
+    lofi_hat_c hat_c_8ths
     miami_bass ((bass_line * 2).gate(0.84))
-    juno_pads ((ocean_chords * 2).gate(0.95))
-    dx7_keys ((keys_arp_verse * 2).gate(0.82))
+    chorus_pads ((ocean_chords * 2).gate(0.95))
+    fm_keys ((keys_arp_verse * 2).gate(0.82))
 
     at(4bars, dur: 4bars) {
         lead_filter.cutoff 2.6khz -> 3.8khz over 4bars
@@ -409,13 +409,13 @@ sub_mono -> master_eq -> master_width -> master_comp -> master_tape
     pad_filter.cutoff = 8.4khz
     keys_filter.cutoff = 11.5khz
     lead_filter.cutoff 6.8khz -> 9.2khz over 8bars
-    linn_kick (kick_groove * 4)
-    linn_snare snare_2_4
-    linn_hat_c hat_c_8ths
-    linn_hat_o hat_o_off
+    lofi_kick (kick_groove * 4)
+    lofi_snare snare_2_4
+    lofi_hat_c hat_c_8ths
+    lofi_hat_o hat_o_off
     miami_bass ((bass_chorus * 2).gate(0.86))
-    juno_pads ((ocean_chords_chorus * 2).gate(0.95))
-    dx7_keys ((keys_arp_chorus * 2).gate(0.84))
+    chorus_pads ((ocean_chords_chorus * 2).gate(0.95))
+    fm_keys ((keys_arp_chorus * 2).gate(0.84))
     neon_lead ((lead_chorus_hook * 2).gate(0.9))
 }
 
@@ -423,17 +423,17 @@ sub_mono -> master_eq -> master_width -> master_comp -> master_tape
 #bayshore_break 8bars {
     pad_filter.cutoff 4.8khz -> 2.6khz over 4bars -> 6.4khz over 4bars
     keys_filter.cutoff 7.2khz -> 3.8khz over 4bars -> 9.2khz over 4bars
-    linn_hat_c [_ _ o _  _ _ o _  _ _ o _  _ _ o _]@0.68
-    juno_pads ((ocean_chords * 2).gate(0.96))
-    dx7_keys ((keys_arp_verse * 2).gate(0.84))
+    lofi_hat_c  [_ _ o _  _ _ o _  _ _ o _  _ _ o _]@0.68
+    chorus_pads ((ocean_chords * 2).gate(0.96))
+    fm_keys ((keys_arp_verse * 2).gate(0.84))
 
     at(4bars, dur: 4bars) {
         miami_bass (bass_line.gate(0.8))
         neon_lead (lead_verse_hook.gate(0.86))
     }
     last(1bar) {
-        linn_kick  [x _ _ _  _ _ x _  X _ _ _  _ _ _ _]
-        linn_snare [_ _ _ _  x _ _ _  x _ x _  X _ _ _]
+        lofi_kick  [x _ _ _  _ _ x _  X _ _ _  _ _ _ _]
+        lofi_snare [_ _ _ _  x _ _ _  x _ x _  X _ _ _]
     }
 }
 
@@ -442,17 +442,17 @@ sub_mono -> master_eq -> master_width -> master_comp -> master_tape
     pad_filter.cutoff 7.6khz -> 3.2khz over 8bars
     keys_filter.cutoff 10.5khz -> 4.2khz over 8bars
     lead_filter.cutoff 8.4khz -> 3.6khz over 8bars
-    linn_kick ((kick_groove * 4).vel(0.84))
-    linn_snare (snare_2_4.vel(0.82))
-    linn_hat_c (hat_c_8ths.vel(0.76))
+    lofi_kick ((kick_groove * 4).vel(0.84))
+    lofi_snare (snare_2_4.vel(0.82))
+    lofi_hat_c (hat_c_8ths.vel(0.76))
     miami_bass ((bass_chorus * 2).gate(0.82))
-    juno_pads ((ocean_chords_chorus * 2).gate(0.95))
-    dx7_keys ((keys_arp_chorus * 2).gate(0.8))
+    chorus_pads ((ocean_chords_chorus * 2).gate(0.95))
+    fm_keys ((keys_arp_chorus * 2).gate(0.8))
     neon_lead ((lead_chorus_hook * 2).gate(0.88))
 
     last(2bars) {
-        linn_kick  [_:2bars]
-        linn_snare [_:2bars]
-        linn_hat_c [_:2bars]
+        lofi_kick  [_:2bars]
+        lofi_snare [_:2bars]
+        lofi_hat_c [_:2bars]
     }
 }

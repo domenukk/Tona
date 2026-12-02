@@ -74,7 +74,10 @@ lead = PolySynth()
 
 #[test]
 fn test_set_sidechain_source_insert_fresh() {
-    let script = "kick = Drum()\nbass = Synth().compress(thresh: -20db)\nbass [C2]\n";
+    let script = r#"kick = Drum()
+bass = Synth().compress(thresh: -20db)
+bass [C2]
+"#;
     let edit_res = set_sidechain_source(script, "bass", "compress", Some("kick"))
         .expect("Inserting sidechain routing should succeed");
 
@@ -94,7 +97,12 @@ fn test_set_sidechain_source_insert_fresh() {
 
 #[test]
 fn test_set_sidechain_source_update_from_kick_to_snare() {
-    let script = "kick = Drum()\nsnare = Drum()\nbass = Synth().compress(thresh: -20db)\nkick > bass.compress.sidechain\nbass [C2]\n";
+    let script = r#"kick = Drum()
+snare = Drum()
+bass = Synth().compress(thresh: -20db)
+kick > bass.compress.sidechain
+bass [C2]
+"#;
     let edit_res = set_sidechain_source(script, "bass", "compress", Some("snare"))
         .expect("Updating sidechain routing should succeed");
 
@@ -123,7 +131,11 @@ fn test_set_sidechain_source_update_from_kick_to_snare() {
 
 #[test]
 fn test_set_sidechain_source_clear() {
-    let script = "kick = Drum()\nbass = Synth().compress(thresh: -20db)\nkick > bass.compress.sidechain\nbass [C2]\n";
+    let script = r#"kick = Drum()
+bass = Synth().compress(thresh: -20db)
+kick > bass.compress.sidechain
+bass [C2]
+"#;
     let edit_res = set_sidechain_source(script, "bass", "compress", None)
         .expect("Clearing sidechain routing should succeed");
 
@@ -145,8 +157,10 @@ fn test_set_sidechain_source_clear() {
 
 #[test]
 fn test_set_sidechain_source_argument_style_update_and_clear() {
-    let script =
-        "kick = Drum()\nsnare = Drum()\nbass = Synth().compress(thresh: -20db, sidechain: kick)\n";
+    let script = r#"kick = Drum()
+snare = Drum()
+bass = Synth().compress(thresh: -20db, sidechain: kick)
+"#;
     let edit_update = set_sidechain_source(script, "bass", "compress", Some("snare"))
         .expect("Updating argument sidechain routing should succeed");
 

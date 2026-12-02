@@ -772,7 +772,14 @@ pad = Sine()
         assert_eq!(user_track_count(&core), 6);
         assert!(!core.can_undo());
 
-        let proj_b = "bpm: 96\nkick = Drum(#kick)\nbass = Sine()\nkeys = Saw()\n#a 2bars {\n    kick [x _]\n}\n";
+        let proj_b = r#"bpm: 96
+kick = Drum(#kick)
+bass = Sine()
+keys = Saw()
+#a 2bars {
+    kick [x _]
+}
+"#;
         assert!(core.open_project_baseline(String::from(proj_b)).is_ok());
         assert_eq!(user_track_count(&core), 3);
         assert!(!core.can_undo());

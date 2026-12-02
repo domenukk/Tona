@@ -517,12 +517,12 @@ mod tests {
     fn reference_examples_emit_zero_continuity_or_warning_findings() {
         let example_names = [
             "velvet_hours_deep_house.tona",
-            "hot_butter_popcorn_1972.tona",
-            "jan_hammer_crocketts_theme_1984.tona",
-            "jarre_equinoxe_pt4_1978.tona",
-            "jarre_oxygene_pt2_1976.tona",
-            "vangelis_chariots_of_fire_1981.tona",
-            "vangelis_pulstar_1976.tona",
+            "copper_kettle_pluck_parade.tona",
+            "marina_afterglow_synth_ballad.tona",
+            "tidal_sequence_space_synth.tona",
+            "baroque_nebula_space_synth.tona",
+            "first_light_processional.tona",
+            "quasar_fanfare_cosmic_synth.tona",
         ];
         for name in example_names {
             let source = read_repo_example(name);

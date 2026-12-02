@@ -446,8 +446,11 @@ mod tests {
 
     #[test]
     fn test_ast_constant_folding_pass() {
-        let mut prog =
-            parse_script("s = Saw(cutoff: 440hz * 2.0 + 100hz)\npat = [x _] * 4").expect("parse");
+        let mut prog = parse_script(
+            r#"s = Saw(cutoff: 440hz * 2.0 + 100hz)
+pat = [x _] * 4"#,
+        )
+        .expect("parse");
         optimize_program(&mut prog);
 
         let Statement::Assignment { value, .. } = &prog.body[0] else {
@@ -491,7 +494,12 @@ mod tests {
 
         // Verify folding inside section Block, UnaryExpression (-12cents * 2), and Sweep
         let compiled = crate::compile(
-            "keys = Saw(detune: -12cents * 2.0)\n#drop 8bars {\n    keys.cutoff = 220hz * 4.0\n    keys [C4 _ _ _]\n}\n",
+            r#"keys = Saw(detune: -12cents * 2.0)
+#drop 8bars {
+    keys.cutoff = 220hz * 4.0
+    keys [C4 _ _ _]
+}
+"#,
         );
         assert!(
             compiled.diagnostics.is_empty(),

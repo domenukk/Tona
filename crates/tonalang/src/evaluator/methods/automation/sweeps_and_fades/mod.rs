@@ -924,7 +924,9 @@ mod tests {
     #[test]
     fn test_lpf_and_hpf_automation_schedules_cutoff_events() {
         let res = compile(
-            "lead = PolySynth(cutoff: 400hz)\nlead.lpf(from: 300hz, to: 3200hz, dur: 4beats)\nlead [C4]",
+            r#"lead = PolySynth(cutoff: 400hz)
+lead.lpf(from: 300hz, to: 3200hz, dur: 4beats)
+lead [C4]"#,
         );
         let g = res.graph.expect("compiled graph");
         assert!(

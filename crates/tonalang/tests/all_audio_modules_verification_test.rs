@@ -67,61 +67,111 @@ fn test_all_generators_produce_audible_sound() {
     let generators = &[
         (
             "PolySynth",
-            "s = PolySynth(waveform: #saw)\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
         (
             "DrumMachine",
-            "drm = Drum(#kick, punch: 0.9, decay: 400ms)\n#test 2bars {\n    drm [X _ _ _  X _ _ _]\n}",
+            r#"drm = Drum(#kick, punch: 0.9, decay: 400ms)
+#test 2bars {
+    drm [X _ _ _  X _ _ _]
+}"#,
         ),
         (
             "Sampler",
-            "smp = Sample(\"@drums/snare.wav\")\n#test 2bars {\n    smp [C4:1bar]\n}",
+            r#"smp = Sample("@drums/snare.wav")
+#test 2bars {
+    smp [C4:1bar]
+}"#,
         ),
         (
             "Fm",
-            "s = Fm(carrier: 1, index: 2.0)\n#test 2bars {\n    s [A2 C3 E3 A3]\n}",
+            r#"s = Fm(carrier: 1, index: 2.0)
+#test 2bars {
+    s [A2 C3 E3 A3]
+}"#,
         ),
         (
             "SubBass",
-            "s = SubBass\n#test 2bars {\n    s [C1 D1 E1 G1]\n}",
+            r#"s = SubBass
+#test 2bars {
+    s [C1 D1 E1 G1]
+}"#,
         ),
         (
             "AcidBass",
-            "s = AcidBass { cutoff: 1.2khz, res: 0.8 }\n#test 2bars {\n    s [C2 D2 Eb2 F2]\n}",
+            r#"s = AcidBass { cutoff: 1.2khz, res: 0.8 }
+#test 2bars {
+    s [C2 D2 Eb2 F2]
+}"#,
         ),
         (
             "Supersaw",
-            "s = Supersaw(detune: 0.4st)\n#test 2bars {\n    s [F3 A3 C4 E4]\n}",
+            r#"s = Supersaw(detune: 0.4st)
+#test 2bars {
+    s [F3 A3 C4 E4]
+}"#,
         ),
         (
             "Wavetable",
-            "s = Wavetable()\n#test 2bars {\n    s [C3 G3 C4 E4]\n}",
+            r#"s = Wavetable()
+#test 2bars {
+    s [C3 G3 C4 E4]
+}"#,
         ),
         (
             "Waveguide",
-            "s = Waveguide(stiffness: 0.4)\n#test 2bars {\n    s [E3 B3 E4 G4]\n}",
+            r#"s = Waveguide(stiffness: 0.4)
+#test 2bars {
+    s [E3 B3 E4 G4]
+}"#,
         ),
-        ("Organ", "s = Organ\n#test 2bars {\n    s [C3 E3 G3 C4]\n}"),
+        (
+            "Organ",
+            r#"s = Organ
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
+        ),
         (
             "Pluck",
-            "s = Pluck(decay: 250ms)\n#test 2bars {\n    s [A3 C4 E4 A4]\n}",
+            r#"s = Pluck(decay: 250ms)
+#test 2bars {
+    s [A3 C4 E4 A4]
+}"#,
         ),
         (
             "TinePiano",
-            "s = TinePiano\n#test 2bars {\n    s [D3 F#3 A3 C4]\n}",
+            r#"s = TinePiano
+#test 2bars {
+    s [D3 F#3 A3 C4]
+}"#,
         ),
         (
             "AnalogMono",
-            "s = AnalogMono()\n#test 2bars {\n    s [C2 G2 C3 Eb3]\n}",
+            r#"s = AnalogMono()
+#test 2bars {
+    s [C2 G2 C3 Eb3]
+}"#,
         ),
         (
             "Chiptune",
-            "s = PolySynth(waveform: #pulse)\n#test 2bars {\n    s [C4 E4 G4 B4]\n}",
+            r#"s = PolySynth(waveform: #pulse)
+#test 2bars {
+    s [C4 E4 G4 B4]
+}"#,
         ),
     ];
 
     for (name, script) in generators {
-        let full_script = format!("bpm: 130\nroot: C1\n{script}\n");
+        let full_script = format!(
+            r#"bpm: 130
+root: C1
+{script}
+"#
+        );
         let (left, right) = render_snippet(&full_script, 1.5);
         let (peak_l, rms_l, dc_l) = measure_audio(&left);
         let (peak_r, rms_r, dc_r) = measure_audio(&right);
@@ -156,36 +206,76 @@ fn test_all_filters_and_eqs_process_audio() {
     let filters = &[
         (
             "LadderFilter",
-            "s = PolySynth(waveform: #saw)\nflt = LadderFilter(cutoff: 800hz, res: 0.6)\ns -> flt -> out\n#test 2bars {\n    s [C3 G3 C4 E4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+flt = LadderFilter(cutoff: 800hz, res: 0.6)
+s -> flt -> out
+#test 2bars {
+    s [C3 G3 C4 E4]
+}"#,
         ),
         (
             "ZDFFilter",
-            "s = PolySynth(waveform: #saw)\nflt = ZdfFilter(cutoff: 1.2khz, res: 0.5)\ns -> flt -> out\n#test 2bars {\n    s [C3 G3 C4 E4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+flt = ZdfFilter(cutoff: 1.2khz, res: 0.5)
+s -> flt -> out
+#test 2bars {
+    s [C3 G3 C4 E4]
+}"#,
         ),
         (
             "Eq",
-            "s = PolySynth(waveform: #saw)\nflt = Eq(low: 3db, mid: -2db, high: 4db)\ns -> flt -> out\n#test 2bars {\n    s [C3 G3 C4 E4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+flt = Eq(low: 3db, mid: -2db, high: 4db)
+s -> flt -> out
+#test 2bars {
+    s [C3 G3 C4 E4]
+}"#,
         ),
         (
             "DJEq",
-            "s = PolySynth(waveform: #saw)\nflt = DjEq(low: 0.5, mid: 1.0, high: 0.8)\ns -> flt -> out\n#test 2bars {\n    s [C3 G3 C4 E4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+flt = DjEq(low: 0.5, mid: 1.0, high: 0.8)
+s -> flt -> out
+#test 2bars {
+    s [C3 G3 C4 E4]
+}"#,
         ),
         (
             "FilterSelection",
-            "s = PolySynth(waveform: #saw)\nflt = FilterSelection(cutoff: 1.5khz, res: 0.4)\ns -> flt -> out\n#test 2bars {\n    s [C3 G3 C4 E4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+flt = FilterSelection(cutoff: 1.5khz, res: 0.4)
+s -> flt -> out
+#test 2bars {
+    s [C3 G3 C4 E4]
+}"#,
         ),
         (
             "Resonator",
-            "s = PolySynth(waveform: #saw)\nflt = Resonator(freq: 440hz, damping: 0.5)\ns -> flt -> out\n#test 2bars {\n    s [C3 G3 C4 E4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+flt = Resonator(freq: 440hz, damping: 0.5)
+s -> flt -> out
+#test 2bars {
+    s [C3 G3 C4 E4]
+}"#,
         ),
         (
             "DynamicEq",
-            "s = PolySynth(waveform: #saw)\nflt = DynamicEq(freq: 1khz, gain: -6db, thresh: -12db)\ns -> flt -> out\n#test 2bars {\n    s [C3 G3 C4 E4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+flt = DynamicEq(freq: 1khz, gain: -6db, thresh: -12db)
+s -> flt -> out
+#test 2bars {
+    s [C3 G3 C4 E4]
+}"#,
         ),
     ];
 
     for (name, script) in filters {
-        let full_script = format!("bpm: 130\nroot: C1\n{script}\n");
+        let full_script = format!(
+            r#"bpm: 130
+root: C1
+{script}
+"#
+        );
         let (left, right) = render_snippet(&full_script, 1.5);
         let (peak_l, rms_l, _) = measure_audio(&left);
         let (peak_r, rms_r, _) = measure_audio(&right);
@@ -213,64 +303,139 @@ fn test_all_time_and_spatial_effects_process_audio() {
     let effects = &[
         (
             "Reverb",
-            "s = PolySynth(waveform: #saw)\nfx_node = Reverb(room: 0.6, mix: 0.4)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Reverb(room: 0.6, mix: 0.4)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
         (
             "SpringReverb",
-            "s = PolySynth(waveform: #saw)\nfx_node = SpringReverb(feedback: 0.5, mix: 0.35)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = SpringReverb(feedback: 0.5, mix: 0.35)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
         (
             "Delay",
-            "s = PolySynth(waveform: #saw)\nfx_node = Delay(time: 250ms, feedback: 0.4, mix: 0.3)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Delay(time: 250ms, feedback: 0.4, mix: 0.3)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
         (
             "PingPongDelay",
-            "s = PolySynth(waveform: #saw)\nfx_node = PingPongDelay(time: 375ms, feedback: 0.35, mix: 0.3)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = PingPongDelay(time: 375ms, feedback: 0.35, mix: 0.3)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
         (
             "Chorus",
-            "s = PolySynth(waveform: #saw)\nfx_node = Chorus(rate: 0.8hz, depth: 0.5, mix: 0.4)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Chorus(rate: 0.8hz, depth: 0.5, mix: 0.4)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
         (
             "Flanger",
-            "s = PolySynth(waveform: #saw)\nfx_node = Flanger(rate: 0.3hz, depth: 0.6, feedback: 0.4, mix: 0.4)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Flanger(rate: 0.3hz, depth: 0.6, feedback: 0.4, mix: 0.4)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
         (
             "Phaser",
-            "s = PolySynth(waveform: #saw)\nfx_node = Phaser(rate: 0.4hz, depth: 0.7, feedback: 0.5, mix: 0.4)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Phaser(rate: 0.4hz, depth: 0.7, feedback: 0.5, mix: 0.4)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
         (
             "Tremolo",
-            "s = PolySynth(waveform: #saw)\nfx_node = Tremolo(rate: 4hz, depth: 0.6)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Tremolo(rate: 4hz, depth: 0.6)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
         (
             "StereoImager",
-            "s = PolySynth(waveform: #saw)\nfx_node = StereoImager(width: 1.5)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = StereoImager(width: 1.5)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
         (
             "MidSide",
-            "s = PolySynth(waveform: #saw)\nfx_node = MidSide(side_gain: 1.2)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = MidSide(side_gain: 1.2)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
         (
             "TapeEffect",
-            "s = PolySynth(waveform: #saw)\nfx_node = TapeEffect(drive: 0.3, flutter: 0.05)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = TapeEffect(drive: 0.3, flutter: 0.05)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
         (
             "Shimmer",
-            "s = PolySynth(waveform: #saw)\nfx_node = Shimmer(mix: 0.4, room: 0.7)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Shimmer(mix: 0.4, room: 0.7)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
         (
             "PitchShifter",
-            "s = PolySynth(waveform: #saw)\nfx_node = PitchShifter(pitch: 7semitones, mix: 0.5)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = PitchShifter(pitch: 7semitones, mix: 0.5)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
         (
             "RingModulator",
-            "s = PolySynth(waveform: #saw)\nfx_node = RingModulator(frequency: 120hz, mix: 0.4)\ns -> fx_node -> out\n#test 2bars {\n    s [C4 E4 G4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = RingModulator(frequency: 120hz, mix: 0.4)
+s -> fx_node -> out
+#test 2bars {
+    s [C4 E4 G4]
+}"#,
         ),
     ];
 
     for (name, script) in effects {
-        let full_script = format!("bpm: 130\nroot: C1\n{script}\n");
+        let full_script = format!(
+            r#"bpm: 130
+root: C1
+{script}
+"#
+        );
         let (left, right) = render_snippet(&full_script, 1.5);
         let (peak_l, rms_l, _) = measure_audio(&left);
         let (peak_r, rms_r, _) = measure_audio(&right);
@@ -298,48 +463,103 @@ fn test_all_dynamics_and_distortions_process_audio() {
     let dynamics = &[
         (
             "Compressor",
-            "s = PolySynth(waveform: #saw)\nfx_node = Compressor(thresh: -16db, ratio: 4.0, attack: 10ms, release: 100ms)\ns -> fx_node -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Compressor(thresh: -16db, ratio: 4.0, attack: 10ms, release: 100ms)
+s -> fx_node -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
         (
             "Limiter",
-            "s = PolySynth(waveform: #saw)\nfx_node = Limiter(ceiling: -1db, release: 50ms)\ns -> fx_node -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Limiter(ceiling: -1db, release: 50ms)
+s -> fx_node -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
         (
             "Distortion",
-            "s = PolySynth(waveform: #saw)\nfx_node = Distortion(drive: 0.6, mix: 0.5)\ns -> fx_node -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Distortion(drive: 0.6, mix: 0.5)
+s -> fx_node -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
         (
             "Overdrive",
-            "s = PolySynth(waveform: #saw)\nfx_node = Overdrive(drive: 2.0, tone: 0.6)\ns -> fx_node -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Overdrive(drive: 2.0, tone: 0.6)
+s -> fx_node -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
         (
             "Saturation",
-            "s = PolySynth(waveform: #saw)\nfx_node = Saturation(drive: 0.4)\ns -> fx_node -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Saturation(drive: 0.4)
+s -> fx_node -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
         (
             "Bitcrusher",
-            "s = PolySynth(waveform: #saw)\nfx_node = Bitcrusher(bits: 8, downsample: 4)\ns -> fx_node -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Bitcrusher(bits: 8, downsample: 4)
+s -> fx_node -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
         (
             "Wavefolder",
-            "s = PolySynth(waveform: #saw)\nfx_node = Wavefolder(folds: 3.0)\ns -> fx_node -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = Wavefolder(folds: 3.0)
+s -> fx_node -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
         (
             "TransientShaper",
-            "s = PolySynth(waveform: #saw)\nfx_node = TransientShaper(attack: 3db, sustain: -2db)\ns -> fx_node -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = TransientShaper(attack: 3db, sustain: -2db)
+s -> fx_node -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
         (
             "MultibandCompressor",
-            "s = PolySynth(waveform: #saw)\nfx_node = MultibandCompressor()\ns -> fx_node -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = MultibandCompressor()
+s -> fx_node -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
         (
             "DeEsser",
-            "s = PolySynth(waveform: #saw)\nfx_node = DeEsser(thresh: -20db, ratio: 5)\ns -> fx_node -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+fx_node = DeEsser(thresh: -20db, ratio: 5)
+s -> fx_node -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
     ];
 
     for (name, script) in dynamics {
-        let full_script = format!("bpm: 130\nroot: C1\n{script}\n");
+        let full_script = format!(
+            r#"bpm: 130
+root: C1
+{script}
+"#
+        );
         let (left, right) = render_snippet(&full_script, 1.5);
         let (peak_l, rms_l, _) = measure_audio(&left);
         let (peak_r, rms_r, _) = measure_audio(&right);
@@ -370,28 +590,61 @@ fn test_all_utilities_and_controls_render_cleanly() {
     let utilities = &[
         (
             "Mixer",
-            "s1 = PolySynth(waveform: #saw)\ns2 = PolySynth(waveform: #pulse)\nm = Mixer()\ns1 -> m\ns2 -> m\nm -> out\n#test 2bars {\n    s1 [C3 E3]\n    s2 [G3 B3]\n}",
+            r#"s1 = PolySynth(waveform: #saw)
+s2 = PolySynth(waveform: #pulse)
+m = Mixer()
+s1 -> m
+s2 -> m
+m -> out
+#test 2bars {
+    s1 [C3 E3]
+    s2 [G3 B3]
+}"#,
         ),
         (
             "MasterBus",
-            "s = PolySynth(waveform: #saw)\ns -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+s -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
         (
             "Amplifier",
-            "s = PolySynth(waveform: #saw)\namp_stage = Amplifier(gain: 0.8)\ns -> amp_stage -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+amp_stage = Amplifier(gain: 0.8)
+s -> amp_stage -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
         (
             "MonoMaker",
-            "s = PolySynth(waveform: #saw)\nmono = MonoMaker(crossover: 150hz)\ns -> mono -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+mono = MonoMaker(crossover: 150hz)
+s -> mono -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
         (
             "LufsMeter",
-            "s = PolySynth(waveform: #saw)\nmeter_node = LufsMeter()\ns -> meter_node -> out\n#test 2bars {\n    s [C3 E3 G3 C4]\n}",
+            r#"s = PolySynth(waveform: #saw)
+meter_node = LufsMeter()
+s -> meter_node -> out
+#test 2bars {
+    s [C3 E3 G3 C4]
+}"#,
         ),
     ];
 
     for (name, script) in utilities {
-        let full_script = format!("bpm: 130\nroot: C1\n{script}\n");
+        let full_script = format!(
+            r#"bpm: 130
+root: C1
+{script}
+"#
+        );
         let (left, right) = render_snippet(&full_script, 1.5);
         let (peak_l, rms_l, _) = measure_audio(&left);
         let (peak_r, rms_r, _) = measure_audio(&right);

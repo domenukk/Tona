@@ -892,7 +892,26 @@ mod tests {
 
     #[test]
     fn test_render_offline_audio_window_section_and_beat_range() {
-        let src = "bpm: 120\nroot: C3\nscale: #minor\nautomix: off\n\nkick = Drum(#kick, punch: 0.6, gain: 0.25)\nlead = PolySynth(waveform: #saw, cutoff: 1800hz, gain: 0.25)\n\nkick > master\nlead > master\n\n#intro 2bars {\n    kick [x _ x _ x _ x _].vel(0.5)\n}\n\n#drop 2bars {\n    kick [x x x x x x x x].vel(0.5)\n    lead [C3 Eb3 G3 Bb3 C4 Bb3 G3 Eb3].vel(0.5)\n}\n";
+        let src = r#"bpm: 120
+root: C3
+scale: #minor
+automix: off
+
+kick = Drum(#kick, punch: 0.6, gain: 0.25)
+lead = PolySynth(waveform: #saw, cutoff: 1800hz, gain: 0.25)
+
+kick > master
+lead > master
+
+#intro 2bars {
+    kick [x _ x _ x _ x _].vel(0.5)
+}
+
+#drop 2bars {
+    kick [x x x x x x x x].vel(0.5)
+    lead [C3 Eb3 G3 Bb3 C4 Bb3 G3 Eb3].vel(0.5)
+}
+"#;
         let lens = crate::lens::extract_document_lens(src);
         let sample_bank = alloc::collections::BTreeMap::new();
         let drop_lead = render_offline_audio_window(

@@ -540,7 +540,15 @@ test.describe('ML.78 — Zero-Alloc Web Embedding SDKs, UTF-8 Polyfill, UI Calmn
       const flacHeader = String.fromCharCode(flac[0] ?? 0, flac[1] ?? 0, flac[2] ?? 0, flac[3] ?? 0);
 
       const badReport = demo.setEditorSource(
-        'bpm: 124\nlead = PolySynth(waveform: #saw)\n#s 1bars {\n    lead [C4 . G4 .]\n}\nsong {\n    #s\n}\n',
+        `bpm: 124
+lead = PolySynth(waveform: #saw)
+#s 1bars {
+    lead [C4 . G4 .]
+}
+song {
+    #s
+}
+`,
       );
       const failedReload = demo.hotReloadQuantized(1.0);
       const lkgSnap = demo.renderBlocks(32, 128);

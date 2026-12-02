@@ -200,7 +200,14 @@ pad = GranularCloudPad
 fn test_ml104_strings_triad_mono_compat_glass_bowls_spurs_and_keys_calibration() {
     for preset in ["Strings", "TriadEnsemblePad"] {
         let src = format!(
-            "mastering: #raw\nautomix: false\nbpm: 120\ninst = {preset}\n#s 1bar {{\n    inst [C4:2beats _:2beats]\n}}\n"
+            r#"mastering: #raw
+automix: false
+bpm: 120
+inst = {preset}
+#s 1bar {{
+    inst [C4:2beats _:2beats]
+}}
+"#
         );
         let (l, r) = compile_and_render_sr(&src, 2.0, SR_44K);
         let corr = stereo_corr(&l, &r);
@@ -224,7 +231,14 @@ fn test_ml104_strings_triad_mono_compat_glass_bowls_spurs_and_keys_calibration()
         );
     }
 
-    let glass_src = "mastering: #raw\nautomix: false\nbpm: 120\ng = GlassBowls\n#s 1bar {\n    g [C4:2beats _:2beats]\n}\n";
+    let glass_src = r#"mastering: #raw
+automix: false
+bpm: 120
+g = GlassBowls
+#s 1bar {
+    g [C4:2beats _:2beats]
+}
+"#;
     let (gl, gr) = compile_and_render_sr(glass_src, 2.5, SR_44K);
     let glass_rep = AudioAnalyzer::analyze_samples(&gl, &gr, SR_44K, DEFAULT_BPM);
     assert_eq!(
@@ -237,7 +251,12 @@ fn test_ml104_strings_triad_mono_compat_glass_bowls_spurs_and_keys_calibration()
         "GlassBowls lost glassy chime overtones: high_mid_db {:.1} dB < {MIN_GLASS_CHIME_HIGH_MID_DB} dB",
         glass_rep.spectral.high_mid_db
     );
-    let glass_phrase = "bpm: 120\ninst = GlassBowls\n#audition 2bars {\n    inst ([C3:4 E3:4 [F3 A3 C4]:4 G3:4 | C4:4 [C4 E4 G4]:4 E4:4 C4:4].gate(0.9))\n}\n";
+    let glass_phrase = r#"bpm: 120
+inst = GlassBowls
+#audition 2bars {
+    inst ([C3:4 E3:4 [F3 A3 C4]:4 G3:4 | C4:4 [C4 E4 G4]:4 E4:4 C4:4].gate(0.9))
+}
+"#;
     let (gpl, gpr) = compile_and_render_sr(glass_phrase, 4.5, SR_44K);
     let mut g_meter = StreamingMasterMeter::new(SR_44K);
     g_meter.push(&gpl, &gpr);
@@ -248,7 +267,14 @@ fn test_ml104_strings_triad_mono_compat_glass_bowls_spurs_and_keys_calibration()
         g_mrep.rms_dbfs
     );
 
-    let organ_src = "mastering: #raw\nautomix: false\nbpm: 120\no = CathedralOrgan\n#s 1bar {\n    o [C4:1bar]\n}\n";
+    let organ_src = r#"mastering: #raw
+automix: false
+bpm: 120
+o = CathedralOrgan
+#s 1bar {
+    o [C4:1bar]
+}
+"#;
     let (ol, or_ch) = compile_and_render_sr(organ_src, 2.0, SR_44K);
     let mut o_meter = StreamingMasterMeter::new(SR_44K);
     o_meter.push(&ol, &or_ch);
@@ -258,7 +284,12 @@ fn test_ml104_strings_triad_mono_compat_glass_bowls_spurs_and_keys_calibration()
         "CathedralOrgan 2s C4 RMS {o_rms:.2} dBFS outside [{MIN_CALIB_RMS_DBFS}, {MAX_CATHEDRAL_SOLO_DBFS}]"
     );
 
-    let dh_src = "bpm: 120\ninst = DeepHouseChords\n#audition 2bars {\n    inst ([C3:4 E3:4 [F3 A3 C4]:4 G3:4 | C4:4 [C4 E4 G4]:4 E4:4 C4:4].gate(0.9))\n}\n";
+    let dh_src = r#"bpm: 120
+inst = DeepHouseChords
+#audition 2bars {
+    inst ([C3:4 E3:4 [F3 A3 C4]:4 G3:4 | C4:4 [C4 E4 G4]:4 E4:4 C4:4].gate(0.9))
+}
+"#;
     for sr in [SR_44K, SR_48K] {
         let (dl, dr) = compile_and_render_sr(dh_src, 4.5, sr);
         let mut d_meter = StreamingMasterMeter::new(sr);
@@ -281,10 +312,24 @@ fn test_ml104_waveguide_filter_and_decay_overrides_and_non_hijacked_compressor()
         "ArchtopJazzGuitar",
     ] {
         let dark = format!(
-            "mastering: #raw\nautomix: false\nbpm: 120\ng = {preset}(cutoff: 900hz, res: 0.05)\n#s 1bar {{\n    g [E4 G4 B4 E5]\n}}\n"
+            r#"mastering: #raw
+automix: false
+bpm: 120
+g = {preset}(cutoff: 900hz, res: 0.05)
+#s 1bar {{
+    g [E4 G4 B4 E5]
+}}
+"#
         );
         let bright = format!(
-            "mastering: #raw\nautomix: false\nbpm: 120\ng = {preset}(cutoff: 9000hz, res: 0.05)\n#s 1bar {{\n    g [E4 G4 B4 E5]\n}}\n"
+            r#"mastering: #raw
+automix: false
+bpm: 120
+g = {preset}(cutoff: 9000hz, res: 0.05)
+#s 1bar {{
+    g [E4 G4 B4 E5]
+}}
+"#
         );
         let (dl, dr) = compile_and_render_sr(&dark, 2.0, SR_44K);
         let (bl, br) = compile_and_render_sr(&bright, 2.0, SR_44K);
@@ -302,8 +347,22 @@ fn test_ml104_waveguide_filter_and_decay_overrides_and_non_hijacked_compressor()
         );
     }
 
-    let short_wg = "mastering: #raw\nautomix: false\nbpm: 120\ng = ArchtopJazzGuitar(decay: 80ms)\n#s 1bar {\n    g [C3:1 _ _ _]\n}\n";
-    let long_wg = "mastering: #raw\nautomix: false\nbpm: 120\ng = ArchtopJazzGuitar(decay: 3s)\n#s 1bar {\n    g [C3:1 _ _ _]\n}\n";
+    let short_wg = r#"mastering: #raw
+automix: false
+bpm: 120
+g = ArchtopJazzGuitar(decay: 80ms)
+#s 1bar {
+    g [C3:1 _ _ _]
+}
+"#;
+    let long_wg = r#"mastering: #raw
+automix: false
+bpm: 120
+g = ArchtopJazzGuitar(decay: 3s)
+#s 1bar {
+    g [C3:1 _ _ _]
+}
+"#;
     let (sl, sr) = compile_and_render_sr(short_wg, 1.4, SR_44K);
     let (ll, lr) = compile_and_render_sr(long_wg, 1.4, SR_44K);
     let short_tail = window_rms(&sl, &sr, SR_44K, 0.55, 1.25);
@@ -314,7 +373,12 @@ fn test_ml104_waveguide_filter_and_decay_overrides_and_non_hijacked_compressor()
     );
 
     // CRITICAL: Bare `attack:` / `release:` on `ArchtopJazzGuitar` must NEVER hijack `.compress(...)`!
-    let bad_attack = compile("bpm: 120\ng = ArchtopJazzGuitar(attack: 250ms)\ng [C3]\n");
+    let bad_attack = compile(
+        r#"bpm: 120
+g = ArchtopJazzGuitar(attack: 250ms)
+g [C3]
+"#,
+    );
     assert!(
         bad_attack
             .diagnostics
@@ -338,14 +402,31 @@ fn test_ml104_waveguide_filter_and_decay_overrides_and_non_hijacked_compressor()
     }
     assert_has_compile_error(
         "archtop_bare_release_rejected",
-        "bpm: 120\ng = ArchtopJazzGuitar(release: 900ms)\ng [C3]\n",
+        r#"bpm: 120
+g = ArchtopJazzGuitar(release: 900ms)
+g [C3]
+"#,
     );
 }
 
 #[test]
 fn test_ml104_kettle_drum_hpf_plus_auto_lpf_and_voice_choir_filter_overrides() {
-    let kd_dark_src = "mastering: #raw\nautomix: false\nbpm: 120\nkd = KettleDrum(cutoff: 500hz)\n#s 1bar {\n    kd [C4:2beats _:2beats]\n}\n";
-    let kd_bright_src = "mastering: #raw\nautomix: false\nbpm: 120\nkd = KettleDrum(cutoff: 9000hz)\n#s 1bar {\n    kd [C4:2beats _:2beats]\n}\n";
+    let kd_dark_src = r#"mastering: #raw
+automix: false
+bpm: 120
+kd = KettleDrum(cutoff: 500hz)
+#s 1bar {
+    kd [C4:2beats _:2beats]
+}
+"#;
+    let kd_bright_src = r#"mastering: #raw
+automix: false
+bpm: 120
+kd = KettleDrum(cutoff: 9000hz)
+#s 1bar {
+    kd [C4:2beats _:2beats]
+}
+"#;
     let kd_res = compile(kd_dark_src);
     assert!(kd_res.diagnostics.is_empty(), "{:?}", kd_res.diagnostics);
     let kd_graph = kd_res.graph.expect("KettleDrum graph");
@@ -383,10 +464,24 @@ fn test_ml104_kettle_drum_hpf_plus_auto_lpf_and_voice_choir_filter_overrides() {
 
     for choir in ["VelvetChoir", "AngelicChoir"] {
         let dark_v = format!(
-            "mastering: #raw\nautomix: false\nbpm: 120\nvc = {choir}(cutoff: 900hz, res: 0.4, hpf: 320hz)\n#s 1bar {{\n    vc [C4:1bar]\n}}\n"
+            r#"mastering: #raw
+automix: false
+bpm: 120
+vc = {choir}(cutoff: 900hz, res: 0.4, hpf: 320hz)
+#s 1bar {{
+    vc [C4:1bar]
+}}
+"#
         );
         let open_v = format!(
-            "mastering: #raw\nautomix: false\nbpm: 120\nvc = {choir}(lpf: 12khz)\n#s 1bar {{\n    vc [C4:1bar]\n}}\n"
+            r#"mastering: #raw
+automix: false
+bpm: 120
+vc = {choir}(lpf: 12khz)
+#s 1bar {{
+    vc [C4:1bar]
+}}
+"#
         );
         let dark_g = compile(&dark_v).graph.expect("choir dark graph");
         for eq_n in dark_g.nodes.values().filter(|n| n.module_type == "Eq") {
@@ -421,9 +516,19 @@ automix: false
 bpm: 120
 preset FmBrass = Fm(algo: 0, op1_ratio: 1, op1_level: 0.9, op1_attack: 0.006, op1_decay: 0.4, op1_sustain: 0.78, op1_release: 0.08, op2_ratio: 1, op2_level: 0.62, op2_attack: 0.012, op2_decay: 0.35, op2_sustain: 0.5, op2_release: 0.08, fm_depth: 1.35, gain: 0.85)
 ";
-    let fm_base = format!("{fm_hdr}b = FmBrass\n#s 1bar {{\n    b [C4:4 _:4 _:2]\n}}\n");
+    let fm_base = format!(
+        r#"{fm_hdr}b = FmBrass
+#s 1bar {{
+    b [C4:4 _:4 _:2]
+}}
+"#
+    );
     let fm_slow = format!(
-        "{fm_hdr}b = FmBrass(attack: 250ms, release: 900ms)\n#s 1bar {{\n    b [C4:4 _:4 _:2]\n}}\n"
+        r#"{fm_hdr}b = FmBrass(attack: 250ms, release: 900ms)
+#s 1bar {{
+    b [C4:4 _:4 _:2]
+}}
+"#
     );
     let slow_graph = compile(&fm_slow).graph.expect("FmBrass slow graph");
     let (slow_ser, slow_ids) = compile_to_serialized_graph(&slow_graph);
@@ -448,9 +553,14 @@ preset FmBrass = Fm(algo: 0, op1_ratio: 1, op1_level: 0.9, op1_attack: 0.006, op
     );
 
     // Dual-carrier `FmPiano` (`algo: 3` -> carriers op1 & op3) must update both carriers!
-    let fmp_g = compile("bpm: 120\np = FmPiano(attack: 250ms, release: 900ms)\np [C4]\n")
-        .graph
-        .expect("FmPiano graph");
+    let fmp_g = compile(
+        r#"bpm: 120
+p = FmPiano(attack: 250ms, release: 900ms)
+p [C4]
+"#,
+    )
+    .graph
+    .expect("FmPiano graph");
     let (fmp_ser, fmp_ids) = compile_to_serialized_graph(&fmp_g);
     let fmp_tr = &fmp_ser.nodes[&fmp_ids["p"]].parameters;
     assert!((fmp_tr["op1_attack"] - 0.25).abs() < 1.0e-4);
@@ -460,12 +570,26 @@ preset FmBrass = Fm(algo: 0, op1_ratio: 1, op1_level: 0.9, op1_attack: 0.006, op
 
     // `FmBass(cutoff: 4000hz)` and `CleanElectricGuitar(cutoff: 8000hz)` must open centroid!
     let (fb0_l, fb0_r) = compile_and_render_sr(
-        "mastering: #raw\nautomix: false\nbpm: 120\nb = FmBass\n#s 1bar {\n    b [C3 E3 G3 C4]\n}\n",
+        r#"mastering: #raw
+automix: false
+bpm: 120
+b = FmBass
+#s 1bar {
+    b [C3 E3 G3 C4]
+}
+"#,
         2.0,
         SR_44K,
     );
     let (fb1_l, fb1_r) = compile_and_render_sr(
-        "mastering: #raw\nautomix: false\nbpm: 120\nb = FmBass(cutoff: 4000hz)\n#s 1bar {\n    b [C3 E3 G3 C4]\n}\n",
+        r#"mastering: #raw
+automix: false
+bpm: 120
+b = FmBass(cutoff: 4000hz)
+#s 1bar {
+    b [C3 E3 G3 C4]
+}
+"#,
         2.0,
         SR_44K,
     );
@@ -479,12 +603,26 @@ preset FmBrass = Fm(algo: 0, op1_ratio: 1, op1_level: 0.9, op1_attack: 0.006, op
     );
 
     let (cg0_l, cg0_r) = compile_and_render_sr(
-        "mastering: #raw\nautomix: false\nbpm: 120\ng = CleanElectricGuitar(cutoff: 700hz)\n#s 1bar {\n    g [E4 G4 B4 E5]\n}\n",
+        r#"mastering: #raw
+automix: false
+bpm: 120
+g = CleanElectricGuitar(cutoff: 700hz)
+#s 1bar {
+    g [E4 G4 B4 E5]
+}
+"#,
         2.0,
         SR_44K,
     );
     let (cg1_l, cg1_r) = compile_and_render_sr(
-        "mastering: #raw\nautomix: false\nbpm: 120\ng = CleanElectricGuitar(cutoff: 8000hz)\n#s 1bar {\n    g [E4 G4 B4 E5]\n}\n",
+        r#"mastering: #raw
+automix: false
+bpm: 120
+g = CleanElectricGuitar(cutoff: 8000hz)
+#s 1bar {
+    g [E4 G4 B4 E5]
+}
+"#,
         2.0,
         SR_44K,
     );
@@ -499,12 +637,26 @@ preset FmBrass = Fm(algo: 0, op1_ratio: 1, op1_level: 0.9, op1_attack: 0.006, op
 
     // `ModalSynth` `release:` / `decay:` -> `damping`, and unwired ghost `attack:` rejected!
     let (vm_short_l, vm_short_r) = compile_and_render_sr(
-        "mastering: #raw\nautomix: false\nbpm: 120\nm = TonaMallet(release: 80ms)\n#s 1bar {\n    m [C4:2beats _:2beats]\n}\n",
+        r#"mastering: #raw
+automix: false
+bpm: 120
+m = TonaMallet(release: 80ms)
+#s 1bar {
+    m [C4:2beats _:2beats]
+}
+"#,
         2.0,
         SR_44K,
     );
     let (vm_long_l, vm_long_r) = compile_and_render_sr(
-        "mastering: #raw\nautomix: false\nbpm: 120\nm = TonaMallet(release: 950ms)\n#s 1bar {\n    m [C4:2beats _:2beats]\n}\n",
+        r#"mastering: #raw
+automix: false
+bpm: 120
+m = TonaMallet(release: 950ms)
+#s 1bar {
+    m [C4:2beats _:2beats]
+}
+"#,
         2.0,
         SR_44K,
     );
@@ -514,21 +666,41 @@ preset FmBrass = Fm(algo: 0, op1_ratio: 1, op1_level: 0.9, op1_attack: 0.006, op
     );
     assert_has_compile_error(
         "modal_ghost_attack_rejected",
-        "bpm: 120\nm = TonaMallet(attack: 250ms)\nm [C4]\n",
+        r#"bpm: 120
+m = TonaMallet(attack: 250ms)
+m [C4]
+"#,
     );
     assert_has_compile_error(
         "granular_ghost_attack_rejected",
-        "bpm: 120\ng = GranularCloudPad(attack: 250ms)\ng [C4]\n",
+        r#"bpm: 120
+g = GranularCloudPad(attack: 250ms)
+g [C4]
+"#,
     );
 
     // `DubChordThrow` post-chain `.gain(-6db)` attenuates by `-6.02 dB` while `DubChordThrow(gain: 0.5)` sets root `gain = 0.5` (`SPEC.md`).
     let (dub0_l, dub0_r) = compile_and_render_sr(
-        "mastering: #raw\nautomix: false\nbpm: 120\nd = DubChordThrow\n#s 1bar {\n    d [<C4 Eb4 G4>:2beats _:2beats]\n}\n",
+        r#"mastering: #raw
+automix: false
+bpm: 120
+d = DubChordThrow
+#s 1bar {
+    d [<C4 Eb4 G4>:2beats _:2beats]
+}
+"#,
         2.0,
         SR_44K,
     );
     let (dub_trim_l, dub_trim_r) = compile_and_render_sr(
-        "mastering: #raw\nautomix: false\nbpm: 120\nd = DubChordThrow().gain(-6db)\n#s 1bar {\n    d [<C4 Eb4 G4>:2beats _:2beats]\n}\n",
+        r#"mastering: #raw
+automix: false
+bpm: 120
+d = DubChordThrow().gain(-6db)
+#s 1bar {
+    d [<C4 Eb4 G4>:2beats _:2beats]
+}
+"#,
         2.0,
         SR_44K,
     );
@@ -539,9 +711,14 @@ preset FmBrass = Fm(algo: 0, op1_ratio: 1, op1_level: 0.9, op1_attack: 0.006, op
         (trim_db - EXPECTED_MINUS_6DB).abs() <= GAIN_DB_TOL,
         "DubChordThrow().gain(-6db) expected ~ -6.02 dB, got {trim_db:+.2} dB"
     );
-    let dub_ovr_g = compile("bpm: 120\nd = DubChordThrow(gain: 0.5)\nd [C4]\n")
-        .graph
-        .expect("DubChordThrow(gain: 0.5)");
+    let dub_ovr_g = compile(
+        r#"bpm: 120
+d = DubChordThrow(gain: 0.5)
+d [C4]
+"#,
+    )
+    .graph
+    .expect("DubChordThrow(gain: 0.5)");
     let dub_root_gain = dub_ovr_g.nodes["d"].params["gain"]
         .as_f64()
         .expect("root gain");
@@ -554,25 +731,67 @@ fn test_ml104_companion_auto_filter_env_mapper_default_zero_res_ssot() {
         (
             "wt_ramp_mapper",
             "wt",
-            "mastering: #raw\nautomix: false\nbpm: 120\nwt = Wavetable(position: 0.45)\n#s 1bar {\n    wt [C4:2beats _:2beats]\n    wt.filter_env_amount 0.15 -> 0.85 #lin over 1bar\n}\nsong {\n    #s\n}\n",
+            r#"mastering: #raw
+automix: false
+bpm: 120
+wt = Wavetable(position: 0.45)
+#s 1bar {
+    wt [C4:2beats _:2beats]
+    wt.filter_env_amount 0.15 -> 0.85 #lin over 1bar
+}
+song {
+    #s
+}
+"#,
             true,
         ),
         (
             "wt_clone_override",
             "wt_c",
-            "mastering: #raw\nautomix: false\nbpm: 120\nbase = Wavetable(position: 0.45)\nwt_c = base(filter_env_amount: 0.75, filter_decay: 180ms)\n#s 1bar {\n    wt_c [C4:2beats _:2beats]\n}\nsong {\n    #s\n}\n",
+            r#"mastering: #raw
+automix: false
+bpm: 120
+base = Wavetable(position: 0.45)
+wt_c = base(filter_env_amount: 0.75, filter_decay: 180ms)
+#s 1bar {
+    wt_c [C4:2beats _:2beats]
+}
+song {
+    #s
+}
+"#,
             false,
         ),
         (
             "kd_cutoff_override",
             "kd",
-            "mastering: #raw\nautomix: false\nbpm: 120\nkd = KettleDrum(cutoff: 1200hz)\n#s 1bar {\n    kd [C4:2beats _:2beats]\n}\nsong {\n    #s\n}\n",
+            r#"mastering: #raw
+automix: false
+bpm: 120
+kd = KettleDrum(cutoff: 1200hz)
+#s 1bar {
+    kd [C4:2beats _:2beats]
+}
+song {
+    #s
+}
+"#,
             false,
         ),
         (
             "wt_bind_override",
             "wt",
-            "mastering: #raw\nautomix: false\nbpm: 120\nwt = Wavetable(position: 0.45, filter_env_amount: 0.75, filter_decay: 180ms)\n#s 1bar {\n    wt [C4:2beats _:2beats]\n}\nsong {\n    #s\n}\n",
+            r#"mastering: #raw
+automix: false
+bpm: 120
+wt = Wavetable(position: 0.45, filter_env_amount: 0.75, filter_decay: 180ms)
+#s 1bar {
+    wt [C4:2beats _:2beats]
+}
+song {
+    #s
+}
+"#,
             false,
         ),
     ];

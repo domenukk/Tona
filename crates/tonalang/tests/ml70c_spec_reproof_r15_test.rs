@@ -269,88 +269,208 @@ fn r15_f01_cable_modulated_gain_obeys_runtime_fade_and_mute_automations_across_s
     assert_modulated_fade_and_mute(
         "Synth",
         "syn",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         syn = Synth(gain: -6db)\n\
-         wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)\n\
-         wob * 0.5 -> syn.gain\n\
-         #s1 1bar {\n    syn [C4:1bar]\n}\n\
-         #s2 1bar {\n    syn.gain -> -infdb over 1bar #lin\n    syn [C4:1bar]\n}\n\
-         #s3 1bar {\n    syn [C4:1bar]\n}\n\
-         song {\n    #s1\n    #s2\n    #s3\n}\n",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         syn = Synth(gain: -6db)\n\
-         wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)\n\
-         wob * 0.5 -> syn.gain\n\
-         #s1 1bar {\n    syn [C4:1bar]\n}\n\
-         #s2 1bar {\n    syn [C4:1bar]\n}\n\
-         #s3 1bar {\n    syn [C4:1bar]\n}\n\
-         song {\n    #s1\n    #s2\n    #s3\n}\n",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         syn = Synth(gain: -6db)\n\
-         #s1 1bar {\n    syn [C4:1bar]\n}\n\
-         #s2 1bar {\n    syn [C4:1bar]\n}\n\
-         #s3 1bar {\n    syn [C4:1bar]\n}\n\
-         song {\n    #s1\n    #s2\n    #s3\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth(gain: -6db)
+wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)
+wob * 0.5 -> syn.gain
+#s1 1bar {
+    syn [C4:1bar]
+}
+#s2 1bar {
+    syn.gain -> -infdb over 1bar #lin
+    syn [C4:1bar]
+}
+#s3 1bar {
+    syn [C4:1bar]
+}
+song {
+    #s1
+    #s2
+    #s3
+}
+"#,
+        r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth(gain: -6db)
+wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)
+wob * 0.5 -> syn.gain
+#s1 1bar {
+    syn [C4:1bar]
+}
+#s2 1bar {
+    syn [C4:1bar]
+}
+#s3 1bar {
+    syn [C4:1bar]
+}
+song {
+    #s1
+    #s2
+    #s3
+}
+"#,
+        r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth(gain: -6db)
+#s1 1bar {
+    syn [C4:1bar]
+}
+#s2 1bar {
+    syn [C4:1bar]
+}
+#s3 1bar {
+    syn [C4:1bar]
+}
+song {
+    #s1
+    #s2
+    #s3
+}
+"#,
     );
 
     assert_modulated_fade_and_mute(
         "PolySynth",
         "r",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         r = TinePiano(gain: -6db)\n\
-         wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)\n\
-         wob * 0.5 -> r.gain\n\
-         #s1 1bar {\n    r [C4:1bar]\n}\n\
-         #s2 1bar {\n    r.gain -> -infdb over 1bar #lin\n    r [C4:1bar]\n}\n\
-         #s3 1bar {\n    r [C4:1bar]\n}\n\
-         song {\n    #s1\n    #s2\n    #s3\n}\n",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         r = TinePiano(gain: -6db)\n\
-         wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)\n\
-         wob * 0.5 -> r.gain\n\
-         #s1 1bar {\n    r [C4:1bar]\n}\n\
-         #s2 1bar {\n    r [C4:1bar]\n}\n\
-         #s3 1bar {\n    r [C4:1bar]\n}\n\
-         song {\n    #s1\n    #s2\n    #s3\n}\n",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         r = TinePiano(gain: -6db)\n\
-         #s1 1bar {\n    r [C4:1bar]\n}\n\
-         #s2 1bar {\n    r [C4:1bar]\n}\n\
-         #s3 1bar {\n    r [C4:1bar]\n}\n\
-         song {\n    #s1\n    #s2\n    #s3\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+r = TinePiano(gain: -6db)
+wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)
+wob * 0.5 -> r.gain
+#s1 1bar {
+    r [C4:1bar]
+}
+#s2 1bar {
+    r.gain -> -infdb over 1bar #lin
+    r [C4:1bar]
+}
+#s3 1bar {
+    r [C4:1bar]
+}
+song {
+    #s1
+    #s2
+    #s3
+}
+"#,
+        r#"bpm: 120
+mastering: #raw
+automix: off
+r = TinePiano(gain: -6db)
+wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)
+wob * 0.5 -> r.gain
+#s1 1bar {
+    r [C4:1bar]
+}
+#s2 1bar {
+    r [C4:1bar]
+}
+#s3 1bar {
+    r [C4:1bar]
+}
+song {
+    #s1
+    #s2
+    #s3
+}
+"#,
+        r#"bpm: 120
+mastering: #raw
+automix: off
+r = TinePiano(gain: -6db)
+#s1 1bar {
+    r [C4:1bar]
+}
+#s2 1bar {
+    r [C4:1bar]
+}
+#s3 1bar {
+    r [C4:1bar]
+}
+song {
+    #s1
+    #s2
+    #s3
+}
+"#,
     );
 
     assert_modulated_fade_and_mute(
         "Amplifier",
         "amp",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         src = Sine(cutoff: 20khz, gain: 0.5)\n\
-         amp = Amplifier(gain: -6db)\n\
-         src -> amp -> out\n\
-         wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)\n\
-         wob * 0.5 -> amp.gain\n\
-         #s1 1bar {\n    src [C4:1bar]\n}\n\
-         #s2 1bar {\n    amp.gain -> -infdb over 1bar #lin\n    src [C4:1bar]\n}\n\
-         #s3 1bar {\n    src [C4:1bar]\n}\n\
-         song {\n    #s1\n    #s2\n    #s3\n}\n",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         src = Sine(cutoff: 20khz, gain: 0.5)\n\
-         amp = Amplifier(gain: -6db)\n\
-         src -> amp -> out\n\
-         wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)\n\
-         wob * 0.5 -> amp.gain\n\
-         #s1 1bar {\n    src [C4:1bar]\n}\n\
-         #s2 1bar {\n    src [C4:1bar]\n}\n\
-         #s3 1bar {\n    src [C4:1bar]\n}\n\
-         song {\n    #s1\n    #s2\n    #s3\n}\n",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         src = Sine(cutoff: 20khz, gain: 0.5)\n\
-         amp = Amplifier(gain: -6db)\n\
-         src -> amp -> out\n\
-         #s1 1bar {\n    src [C4:1bar]\n}\n\
-         #s2 1bar {\n    src [C4:1bar]\n}\n\
-         #s3 1bar {\n    src [C4:1bar]\n}\n\
-         song {\n    #s1\n    #s2\n    #s3\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+src = Sine(cutoff: 20khz, gain: 0.5)
+amp = Amplifier(gain: -6db)
+src -> amp -> out
+wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)
+wob * 0.5 -> amp.gain
+#s1 1bar {
+    src [C4:1bar]
+}
+#s2 1bar {
+    amp.gain -> -infdb over 1bar #lin
+    src [C4:1bar]
+}
+#s3 1bar {
+    src [C4:1bar]
+}
+song {
+    #s1
+    #s2
+    #s3
+}
+"#,
+        r#"bpm: 120
+mastering: #raw
+automix: off
+src = Sine(cutoff: 20khz, gain: 0.5)
+amp = Amplifier(gain: -6db)
+src -> amp -> out
+wob = Lfo(rate: 6hz, depth: 0.6, shape: #sine)
+wob * 0.5 -> amp.gain
+#s1 1bar {
+    src [C4:1bar]
+}
+#s2 1bar {
+    src [C4:1bar]
+}
+#s3 1bar {
+    src [C4:1bar]
+}
+song {
+    #s1
+    #s2
+    #s3
+}
+"#,
+        r#"bpm: 120
+mastering: #raw
+automix: off
+src = Sine(cutoff: 20khz, gain: 0.5)
+amp = Amplifier(gain: -6db)
+src -> amp -> out
+#s1 1bar {
+    src [C4:1bar]
+}
+#s2 1bar {
+    src [C4:1bar]
+}
+#s3 1bar {
+    src [C4:1bar]
+}
+song {
+    #s1
+    #s2
+    #s3
+}
+"#,
     );
 }
 
@@ -530,18 +650,27 @@ fn r15_f03_synth_reset_impl_restores_prng_for_multi_sr_bit_identical_spread_rend
 
 #[test]
 fn r15_f04_bottom_of_file_automix_false_is_not_clobbered_by_imported_automix_true() {
-    let body = "kick = Drum(#kick)\n\
-        bass = Saw(cutoff: 400hz)\n\
-        lead = TinePiano().reverb(0.2)\n\
-        #s1 1bar {\n\
-            kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-            bass [C2 _ G2 _  C2 _ G2 _  C2 _ G2 _  C2 _ G2 _]\n\
-            lead [C4 _ E4 _  G4 _ B4 _  C4 _ E4 _  G4 _ B4 _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let body = r#"kick = Drum(#kick)
+bass = Saw(cutoff: 400hz)
+lead = TinePiano().reverb(0.2)
+#s1 1bar {
+kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+bass [C2 _ G2 _  C2 _ G2 _  C2 _ G2 _  C2 _ G2 _]
+lead [C4 _ E4 _  G4 _ B4 _  C4 _ E4 _  G4 _ B4 _]
+}
+song {
+    #s1
+}
+"#;
 
-    let (l_ref_false, r_ref_false, g_ref_false) =
-        compile_clean_and_render(&format!("bpm: 120\nautomix: false\n{body}"), ONE_SEC);
+    let (l_ref_false, r_ref_false, g_ref_false) = compile_clean_and_render(
+        &format!(
+            r#"bpm: 120
+automix: false
+{body}"#
+        ),
+        ONE_SEC,
+    );
 
     let tmp_dir = tempfile::tempdir().expect("create tempdir for transitive automix override test");
     let sub1 = tmp_dir.path().join("sub1");
@@ -553,12 +682,22 @@ fn r15_f04_bottom_of_file_automix_false_is_not_clobbered_by_imported_automix_tru
     std::fs::write(&a_vs, "use \"sub2/b.tona\"\n").expect("write sub1/a.tona");
 
     let (l_bot_imp, r_bot_imp, g_bot_imp) = compile_clean_and_render_with_base_dir(
-        &format!("use \"sub1/a.tona\"\nbpm: 120\n{body}automix: false\n"),
+        &format!(
+            r#"use "sub1/a.tona"
+bpm: 120
+{body}automix: false
+"#
+        ),
         Some(tmp_dir.path()),
         ONE_SEC,
     );
     let (l_bot_inline, r_bot_inline, g_bot_inline) = compile_clean_and_render(
-        &format!("bpm: 120\nautomix: true\n{body}automix: false\n"),
+        &format!(
+            r#"bpm: 120
+automix: true
+{body}automix: false
+"#
+        ),
         ONE_SEC,
     );
 
@@ -595,7 +734,14 @@ fn count_directive_errors(
 
 #[test]
 fn r15_f05_invalid_automix_and_mastering_inside_inline_module_emit_diagnostic() {
-    let tail = "syn = Synth()\n#s1 1bar {\n    syn [C4:1bar]\n}\nsong {\n    #s1\n}\n";
+    let tail = r#"syn = Synth()
+#s1 1bar {
+    syn [C4:1bar]
+}
+song {
+    #s1
+}
+"#;
     let tmp_dir = tempfile::tempdir().expect("create tempdir for directive diagnostic parity test");
     let bad_automix_vs = tmp_dir.path().join("bad_automix.tona");
     let bad_mastering_vs = tmp_dir.path().join("bad_mastering.tona");
@@ -603,33 +749,63 @@ fn r15_f05_invalid_automix_and_mastering_inside_inline_module_emit_diagnostic() 
     std::fs::write(&bad_mastering_vs, "mastering: #foo\n").expect("write bad_mastering.tona");
 
     let top_automix = count_directive_errors(
-        &format!("bpm: 120\nautomix: #foo\n{tail}"),
+        &format!(
+            r#"bpm: 120
+automix: #foo
+{tail}"#
+        ),
         None,
         "automix:",
     );
     let use_automix = count_directive_errors(
-        &format!("use \"bad_automix.tona\"\nbpm: 120\n{tail}"),
+        &format!(
+            r#"use "bad_automix.tona"
+bpm: 120
+{tail}"#
+        ),
         Some(tmp_dir.path()),
         "automix:",
     );
     let mod_automix = count_directive_errors(
-        &format!("bpm: 120\nmodule M {{\n    automix: #foo\n}}\nuse M\n{tail}"),
+        &format!(
+            r#"bpm: 120
+module M {{
+    automix: #foo
+}}
+use M
+{tail}"#
+        ),
         None,
         "automix:",
     );
 
     let top_mastering = count_directive_errors(
-        &format!("bpm: 120\nmastering: #foo\n{tail}"),
+        &format!(
+            r#"bpm: 120
+mastering: #foo
+{tail}"#
+        ),
         None,
         "mastering:",
     );
     let use_mastering = count_directive_errors(
-        &format!("use \"bad_mastering.tona\"\nbpm: 120\n{tail}"),
+        &format!(
+            r#"use "bad_mastering.tona"
+bpm: 120
+{tail}"#
+        ),
         Some(tmp_dir.path()),
         "mastering:",
     );
     let mod_mastering = count_directive_errors(
-        &format!("bpm: 120\nmodule M {{\n    mastering: #foo\n}}\nuse M\n{tail}"),
+        &format!(
+            r#"bpm: 120
+module M {{
+    mastering: #foo
+}}
+use M
+{tail}"#
+        ),
         None,
         "mastering:",
     );

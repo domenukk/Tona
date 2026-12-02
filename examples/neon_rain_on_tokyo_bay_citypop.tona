@@ -75,7 +75,7 @@ bell_prog_4bar = bl_1 + bl_2 + bl_3 + bl_4
 bell_prog_8bar = bell_prog_4bar * 2
 
 // =========================================================================
-// 2. DRUM KIT (1983 LinnDrum / TR-707 Gated Snare & Boogie Percussion)
+// 2. DRUM KIT (Early-80s Drum Machine Gated Snare & Boogie Percussion)
 // =========================================================================
 kick = Drum(
     #kick,
@@ -235,7 +235,7 @@ slap_eq = Eq(
 )
 
 // =========================================================================
-// 4. HARMONIC & MELODIC ENSEMBLE (Dyno-Rhodes, OB-Xa Brass, Juno Pad, Lead & DX7 Bells)
+// 4. HARMONIC & MELODIC ENSEMBLE (Bright Tine Piano, Analog Poly Brass, Chorus Pad, Lead & FM Bells)
 // =========================================================================
 epiano = PolySynth(
     voices: 8,
@@ -502,7 +502,7 @@ master_mono -> master_imager -> master_eq -> master_comp
 // =========================================================================
 // 7. ARRANGEMENT (44 Bars @ 116 BPM = 1:31 Bayshore Highway Night Cruise)
 // =========================================================================
-// Bars 1-8: Neon Intro — Sparkling Dyno-Rhodes, DX7 Bells, Warm Pad & Slap Bass Tease
+// Bars 1-8: Neon Intro — Sparkling Bright Tine Piano, FM Bells, Warm Pad & Slap Bass Tease
 #neon_intro 8bars {
     epiano.cutoff 1.4khz -> 2.7khz over 8bars
     hat_c     [x _ o _  x _ o _  x _ o _  x _ o _]@0.72
@@ -517,7 +517,7 @@ master_mono -> master_imager -> master_eq -> master_comp
     }
 }
 
-// Bars 9-16: Bayshore Verse — Groove Locks In with Sub, Slap Bass, Rhodes & Verse Lead
+// Bars 9-16: Bayshore Verse — Groove Locks In with Sub, Slap Bass, Tine Piano & Verse Lead
 #bayshore_verse 8bars {
     kick      [X _ _ _  _ _ x _  X _ _ _  _ _ o _]
     snare     [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
@@ -532,7 +532,7 @@ master_mono -> master_imager -> master_eq -> master_comp
     lead (lead_verse_8bar.gate(0.88))
 }
 
-// Bars 17-24: Tokyo Chorus 1 — Full Boogie Groove with OB-Xa Brass, Chorus Lead & DX7 Bells
+// Bars 17-24: Tokyo Chorus 1 — Full Boogie Groove with Analog Poly Brass, Chorus Lead & FM Bells
 #tokyo_chorus_1 8bars {
     kick      [X _ _ _  X _ _ _  X _ _ x  X _ _ _]
     snare     [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
@@ -584,7 +584,7 @@ master_mono -> master_imager -> master_eq -> master_comp
     bell_arp (bell_prog_8bar.gate(0.84))
 }
 
-// Bars 41-44: Midnight Outro — Warm Rhodes, Brass Stabs & DX7 Bell Tail
+// Bars 41-44: Midnight Outro — Warm Tine Piano, Brass Stabs & FM Bell Tail
 #midnight_outro 4bars {
     epiano.cutoff 2.7khz -> 1.1khz over 4bars
     kick      [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]@0.76

@@ -222,35 +222,49 @@ fn peak_fundamental_hz(
 
 #[test]
 fn r11_f01_order4_and_order5_drum_semitone_pitch_macro_is_monotonic_and_neutral_at_half() {
-    let neutral_tom_ref = "bpm: 120\nmastering: #raw\nautomix: off\ndrums = Drum()\n\
-        #s1 1bar {\n\
-            drums.tom.pitch = 0st\n\
-            drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n\
-        }\n";
+    let neutral_tom_ref = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum()
+#s1 1bar {
+drums.tom.pitch = 0st
+drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
     let (ref_l, ref_r, _) = compile_clean_and_render_stereo(neutral_tom_ref, HALF_SEC);
 
     let mut order4_pitches = Vec::with_capacity(DRUM_ST_KNOBS.len());
     let mut order5_pitches = Vec::with_capacity(DRUM_ST_KNOBS.len());
     for (idx, &kv) in DRUM_ST_KNOBS.iter().enumerate() {
         let order4_src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n\
-             macro kit_m = {kv} {{\n\
-                 drums.cowbell.gain: -18db..0db\n\
-                 drums.cowbell.tone: 0.1..0.9\n\
-                 drums.tom.pitch: -6st..6st\n\
-             }}\n\
-             drums = Drum()\n\
-             #s1 1bar {{\n    drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+macro kit_m = {kv} {{
+drums.cowbell.gain: -18db..0db
+drums.cowbell.tone: 0.1..0.9
+drums.tom.pitch: -6st..6st
+}}
+drums = Drum()
+#s1 1bar {{
+    drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}}
+"#
         );
         let order5_src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n\
-             drums = Drum()\n\
-             macro kit_m = {kv} {{\n\
-                 drums.cowbell.gain: -18db..0db\n\
-                 drums.cowbell.tone: 0.1..0.9\n\
-                 drums.tom.pitch: -6st..6st\n\
-             }}\n\
-             #s1 1bar {{\n    drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum()
+macro kit_m = {kv} {{
+drums.cowbell.gain: -18db..0db
+drums.cowbell.tone: 0.1..0.9
+drums.tom.pitch: -6st..6st
+}}
+#s1 1bar {{
+    drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}}
+"#
         );
         let (o4_l, o4_r, o4_g) = compile_clean_and_render_stereo(&order4_src, HALF_SEC);
         let (o5_l, o5_r, o5_g) = compile_clean_and_render_stereo(&order5_src, HALF_SEC);
@@ -294,18 +308,23 @@ fn assert_drum_semitone_macro_section_sweep_lane_and_sibling_isolation(
     neutral_ref_l: &[f32],
     neutral_ref_r: &[f32],
 ) {
-    let sec_set_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro kit_m = 0.0 {\n\
-            drums.cowbell.gain: -18db..0db\n\
-            drums.cowbell.tone: 0.1..0.9\n\
-            drums.tom.pitch: -6st..6st\n\
-        }\n\
-        drums = Drum()\n\
-        #s1 1bar {\n\
-            kit_m = 0.5\n\
-            drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let sec_set_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro kit_m = 0.0 {
+drums.cowbell.gain: -18db..0db
+drums.cowbell.tone: 0.1..0.9
+drums.tom.pitch: -6st..6st
+}
+drums = Drum()
+#s1 1bar {
+kit_m = 0.5
+drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+song {
+    #s1
+}
+"#;
     let (set_l, set_r, set_g) = compile_clean_and_render_stereo(sec_set_src, HALF_SEC);
     let set_ev = find_automate_event(&set_g, "drums", "tom.pitch", BEAT_ZERO);
     let set_to = set_ev
@@ -319,18 +338,23 @@ fn assert_drum_semitone_macro_section_sweep_lane_and_sibling_isolation(
         "Section `kit_m = 0.5` failed neutral parity: set_to={set_to}"
     );
 
-    let sec_sweep_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro kit_m = 0.5 {\n\
-            drums.cowbell.gain: -18db..0db\n\
-            drums.cowbell.tone: 0.1..0.9\n\
-            drums.tom.pitch: -6st..6st\n\
-        }\n\
-        drums = Drum()\n\
-        #s1 1bar {\n\
-            kit_m 0.0 -> 1.0 over 1bar #lin\n\
-            drums.tom [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let sec_sweep_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro kit_m = 0.5 {
+drums.cowbell.gain: -18db..0db
+drums.cowbell.tone: 0.1..0.9
+drums.tom.pitch: -6st..6st
+}
+drums = Drum()
+#s1 1bar {
+kit_m 0.0 -> 1.0 over 1bar #lin
+drums.tom [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+}
+song {
+    #s1
+}
+"#;
     let (_, _, sweep_g) = compile_clean_and_render_stereo(sec_sweep_src, HALF_SEC);
     let sweep_ev = find_automate_event(&sweep_g, "drums", "tom.pitch", BEAT_ZERO);
     let Some(sweep_curve) = parse_automation_event(sweep_ev) else {
@@ -349,28 +373,37 @@ fn assert_drum_semitone_macro_section_sweep_lane_and_sibling_isolation(
         sweep_curve.value_at_beat(BEAT_END_ONE_BAR)
     );
 
-    let lane_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro kit_m = 0.5 {\n\
-            drums.cowbell.gain: -18db..0db\n\
-            drums.cowbell.tone: 0.1..0.9\n\
-            drums.tom.pitch: -6st..6st\n\
-        }\n\
-        drums = Drum()\n\
-        #s1 1bar {\n\
-            drums.kick [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n\
-            drums.hat [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n\
-            drums.tom [_ _ _ _  _ _ _ _  X _ _ _  _ _ _ _]\n\
-        }\n\
-        song {\n\
-            #s1\n\
-            kit_m 1: 0.0  2: 1.0\n\
-        }\n";
-    let plain_kh_src = "bpm: 120\nmastering: #raw\nautomix: off\ndrums = Drum()\n\
-        #s1 1bar {\n\
-            drums.kick [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n\
-            drums.hat [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let lane_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro kit_m = 0.5 {
+drums.cowbell.gain: -18db..0db
+drums.cowbell.tone: 0.1..0.9
+drums.tom.pitch: -6st..6st
+}
+drums = Drum()
+#s1 1bar {
+drums.kick [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+drums.hat [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+drums.tom [_ _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+}
+song {
+#s1
+kit_m 1: 0.0  2: 1.0
+}
+"#;
+    let plain_kh_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum()
+#s1 1bar {
+drums.kick [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+drums.hat [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+song {
+    #s1
+}
+"#;
     let (lane_l, lane_r, lane_g) = compile_clean_and_render_stereo(lane_src, ONE_BAR_SECS);
     let (kh_l, kh_r, _) = compile_clean_and_render_stereo(plain_kh_src, ONE_BAR_SECS);
     let lane_ev = find_automate_event(&lane_g, "drums", "tom.pitch", BEAT_ZERO);
@@ -402,12 +435,17 @@ fn assert_drum_semitone_macro_section_sweep_lane_and_sibling_isolation(
 
 #[test]
 fn r11_f01_polysynth_semitone_pitch_macro_static_set_sweep_and_song_lane() {
-    let neutral_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro bend_m = 0.5 {\n\
-            r.pitch: -12st..12st\n\
-        }\n\
-        r = TinePiano()\n\
-        #s1 1bar {\n    r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n";
+    let neutral_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro bend_m = 0.5 {
+r.pitch: -12st..12st
+}
+r = TinePiano()
+#s1 1bar {
+    r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
     let (c4_l, _, c4_g) = compile_clean_and_render_stereo(neutral_src, HALF_SEC);
     let c4_pitch = serialized_node_param(&c4_g, "r", "pitch");
     let c4_f0 = peak_fundamental_hz(
@@ -423,16 +461,21 @@ fn r11_f01_polysynth_semitone_pitch_macro_static_set_sweep_and_song_lane() {
         "Order-4 bend_m=0.5 on TinePiano() expected pitch=1.0 & f0~261.6Hz, got pitch={c4_pitch:.4}, f0={c4_f0:.1}Hz"
     );
 
-    let low_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro bend_m = 0.5 {\n\
-            r.pitch: -12st..12st\n\
-        }\n\
-        r = TinePiano()\n\
-        #s1 1bar {\n\
-            bend_m = 0.0\n\
-            r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let low_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro bend_m = 0.5 {
+r.pitch: -12st..12st
+}
+r = TinePiano()
+#s1 1bar {
+bend_m = 0.0
+r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+song {
+    #s1
+}
+"#;
     let (c3_l, _, c3_g) = compile_clean_and_render_stereo(low_src, HALF_SEC);
     let c3_pitch = serialized_node_param(&c3_g, "r", "pitch");
     let c3_f0 = peak_fundamental_hz(
@@ -448,16 +491,21 @@ fn r11_f01_polysynth_semitone_pitch_macro_static_set_sweep_and_song_lane() {
         "bend_m=0.0 (-12st) expected pitch=0.5 & f0~130.8Hz, got pitch={c3_pitch:.4}, f0={c3_f0:.1}Hz"
     );
 
-    let high_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro bend_m = 0.5 {\n\
-            r.pitch: -12st..12st\n\
-        }\n\
-        r = TinePiano()\n\
-        #s1 1bar {\n\
-            bend_m = 1.0\n\
-            r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let high_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro bend_m = 0.5 {
+r.pitch: -12st..12st
+}
+r = TinePiano()
+#s1 1bar {
+bend_m = 1.0
+r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+song {
+    #s1
+}
+"#;
     let (c5_l, _, c5_g) = compile_clean_and_render_stereo(high_src, HALF_SEC);
     let c5_pitch = serialized_node_param(&c5_g, "r", "pitch");
     let c5_f0 = peak_fundamental_hz(
@@ -477,16 +525,21 @@ fn r11_f01_polysynth_semitone_pitch_macro_static_set_sweep_and_song_lane() {
 }
 
 fn assert_polysynth_semitone_macro_sweep_and_song_lane_per_octave() {
-    let sweep_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro bend_m = 0.5 {\n\
-            r.pitch: -12st..12st\n\
-        }\n\
-        r = TinePiano()\n\
-        #s1 1bar {\n\
-            bend_m 0.0 -> 1.0 over 1bar #lin\n\
-            r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let sweep_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro bend_m = 0.5 {
+r.pitch: -12st..12st
+}
+r = TinePiano()
+#s1 1bar {
+bend_m 0.0 -> 1.0 over 1bar #lin
+r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+song {
+    #s1
+}
+"#;
     let (_, _, sweep_g) = compile_clean_and_render_stereo(sweep_src, HALF_SEC);
     let sweep_ev = find_automate_event(&sweep_g, "r", "pitch", BEAT_ZERO);
     assert_eq!(
@@ -515,16 +568,21 @@ fn assert_polysynth_semitone_macro_sweep_and_song_lane_per_octave() {
         sweep_curve.value_at_beat(BEAT_MID_ONE_BAR)
     );
 
-    let lane_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro bend_m = 0.5 {\n\
-            r.pitch: -12st..12st\n\
-        }\n\
-        r = TinePiano()\n\
-        #s1 1bar {\n    r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n\
-        song {\n\
-            #s1\n\
-            bend_m 1: 0.0  2: 1.0 #lin\n\
-        }\n";
+    let lane_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro bend_m = 0.5 {
+r.pitch: -12st..12st
+}
+r = TinePiano()
+#s1 1bar {
+    r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+song {
+#s1
+bend_m 1: 0.0  2: 1.0 #lin
+}
+"#;
     let (_, _, lane_g) = compile_clean_and_render_stereo(lane_src, HALF_SEC);
     let lane_ev = find_automate_event(&lane_g, "r", "pitch", BEAT_ZERO);
     let Some(lane_curve) = parse_automation_event(lane_ev) else {
@@ -542,18 +600,26 @@ fn assert_polysynth_semitone_macro_sweep_and_song_lane_per_octave() {
 
 #[test]
 fn r11_f02_normalized_unitless_drum_pitch_macro_interpolates_linearly_per_spec() {
-    let macro_norm_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro kit_m = 0.5 {\n\
-            drums.tom.pitch: 0.1..0.9\n\
-        }\n\
-        drums = Drum()\n\
-        #s1 1bar {\n    drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n";
-    let direct_norm_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum()\n\
-        #s1 1bar {\n\
-            drums.tom.pitch = 0.5\n\
-            drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n\
-        }\n";
+    let macro_norm_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro kit_m = 0.5 {
+drums.tom.pitch: 0.1..0.9
+}
+drums = Drum()
+#s1 1bar {
+    drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
+    let direct_norm_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum()
+#s1 1bar {
+drums.tom.pitch = 0.5
+drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
     let (mn_l, mn_r, mn_g) = compile_clean_and_render_stereo(macro_norm_src, HALF_SEC);
     let (dn_l, dn_r, _) = compile_clean_and_render_stereo(direct_norm_src, HALF_SEC);
     let pad10_norm = serialized_node_param(&mn_g, "drums", "pad10_pitch");
@@ -573,18 +639,26 @@ fn r11_f02_normalized_unitless_drum_pitch_macro_interpolates_linearly_per_spec()
         "Expected linear pad10_pitch=0.5000 & wav_diff < 1e-4, got pad10_pitch={pad10_norm:.4}, wav_diff={norm_wav_diff:.6}"
     );
 
-    let macro_hz_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro hz_m = 0.5 {\n\
-            drums.tom.pitch: 80hz..180hz\n\
-        }\n\
-        drums = Drum()\n\
-        #s1 1bar {\n    drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n";
-    let direct_120hz_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum()\n\
-        #s1 1bar {\n\
-            drums.tom.pitch = 120hz\n\
-            drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n\
-        }\n";
+    let macro_hz_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro hz_m = 0.5 {
+drums.tom.pitch: 80hz..180hz
+}
+drums = Drum()
+#s1 1bar {
+    drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
+    let direct_120hz_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum()
+#s1 1bar {
+drums.tom.pitch = 120hz
+drums.tom [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
     let (mh_l, mh_r, mh_g) = compile_clean_and_render_stereo(macro_hz_src, HALF_SEC);
     let (dh_l, dh_r, _) = compile_clean_and_render_stereo(direct_120hz_src, HALF_SEC);
     let pad10_hz = serialized_node_param(&mh_g, "drums", "pad10_pitch");

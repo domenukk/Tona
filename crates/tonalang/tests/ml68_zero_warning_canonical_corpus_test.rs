@@ -288,10 +288,10 @@ fn test_reactive_torus_and_root_migrations_preserve_musical_events() {
     }
 
     for root_song in [
-        "avicii_silhouette_horizon.tona",
+        "horizon_embers_progressive_house.tona",
         "gothic_cathedral_bells_soundscape.tona",
         "hypercore_euphoria_174.tona",
-        "kavinsky_testarossa_nightdrive.tona",
+        "crimson_coupe_nightdrive.tona",
         "ladder_runner_dnb.tona",
         "obsidian_reactor.tona",
         "rocket_takeoff_ambient_odyssey.tona",

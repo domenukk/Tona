@@ -156,10 +156,17 @@ fn sample_pad0_decay_trajectory(graph: CompiledGraph) -> (f32, f32, f32, f32) {
 #[must_use]
 fn render_fm_dual_pair_half_sec(op4_ratio: f32) -> (Vec<f32>, f32, f32) {
     let src = format!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-        fm = Fm(algo: 3, index: 2.4, op4_ratio: {op4_ratio}, sustain: 1.0)\n\
-        #s1 1bar {{\n    fm [C3:1bar]\n}}\n\
-        song {{\n    #s1\n}}\n"
+        r#"bpm: 120
+mastering: #raw
+automix: off
+fm = Fm(algo: 3, index: 2.4, op4_ratio: {op4_ratio}, sustain: 1.0)
+#s1 1bar {{
+    fm [C3:1bar]
+}}
+song {{
+    #s1
+}}
+"#
     );
     let mut rt = AudioRuntime::new(SR_48K);
     rt.load_graph(compile_clean_graph(&src), false);
@@ -172,13 +179,18 @@ fn render_fm_dual_pair_half_sec(op4_ratio: f32) -> (Vec<f32>, f32, f32) {
 
 #[test]
 fn r20_f01_drum_subpad_target_only_decay_ramp_si_seconds_invariance() {
-    let default_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(gain: 0db).hpf(cutoff: 40hz).reverb(mix: 0.2)\n\
-        #s1 1bar {\n\
-            drums.kick.decay -> 0.80s over 1bar #lin\n\
-            drums [x:4 x:4 x:4 x:4]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let default_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: 0db).hpf(cutoff: 40hz).reverb(mix: 0.2)
+#s1 1bar {
+drums.kick.decay -> 0.80s over 1bar #lin
+drums [x:4 x:4 x:4 x:4]
+}
+song {
+    #s1
+}
+"#;
     let g_def = compile_clean_graph(default_src);
 
     let q_b0 = g_def
@@ -210,13 +222,18 @@ fn r20_f01_drum_subpad_target_only_decay_ramp_si_seconds_invariance() {
         "Expected runtime pad0_decay (0.50 -> 0.45 -> 0.40), got ({init_d}, {start_d}, {mid_d}, {end_d})"
     );
 
-    let explicit_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(decay: 400ms, gain: 0db).hpf(cutoff: 40hz)\n\
-        #s1 1bar {\n\
-            drums.kick.decay -> 1.2s over 1bar #lin\n\
-            drums [x:4 x:4 x:4 x:4]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let explicit_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(decay: 400ms, gain: 0db).hpf(cutoff: 40hz)
+#s1 1bar {
+drums.kick.decay -> 1.2s over 1bar #lin
+drums [x:4 x:4 x:4 x:4]
+}
+song {
+    #s1
+}
+"#;
     let g_exp = compile_clean_graph(explicit_src);
     let e_b0 = g_exp
         .param_at_beat("drums.kick", "decay", BEAT_0)
@@ -262,10 +279,17 @@ fn r20_f02_fm_dual_pair_algo3_activates_both_op2_and_op4_modulators() {
         "Expected DualPair op4_ratio 2.0 vs 7.0 max_abs_diff > {MIN_FM_DUAL_PAIR_DIFF}, got {diff}"
     );
 
-    let base_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        fm = Fm(sustain: 1.0)\n\
-        #s1 1bar {\n    fm [C3:1bar]\n}\n\
-        song {\n    #s1\n}\n";
+    let base_src = r#"bpm: 120
+mastering: #raw
+automix: off
+fm = Fm(sustain: 1.0)
+#s1 1bar {
+    fm [C3:1bar]
+}
+song {
+    #s1
+}
+"#;
     let base_graph = compile_clean_graph(base_src);
 
     for algo_first in [true, false] {
@@ -294,23 +318,32 @@ fn r20_f02_fm_dual_pair_algo3_activates_both_op2_and_op4_modulators() {
 
 #[test]
 fn r20_f03_song_and_live_blocks_resolve_sections_imported_via_use_module() {
-    let song_and_live_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        module outer {\n\
-            module mid {\n\
-                module inner {\n\
-                    syn = Saw()\n\
-                    syn > out\n\
-                    #part 1bar {\n                        syn [C3 E3 G3 C4]\n                    }\n\
-                    #outro 1bar {\n                        syn [G3 E3 C3 G2]\n                    }\n\
-                }\n\
-            }\n\
-        }\n\
-        use outer.mid.inner\n\
-        live {\n\
-            #part then #outro\n\
-            #outro then stop\n\
-        }\n\
-        song {\n    #part\n}\n";
+    let song_and_live_src = r#"bpm: 120
+mastering: #raw
+automix: off
+module outer {
+module mid {
+module inner {
+syn = Saw()
+syn > out
+#part 1bar {
+                        syn [C3 E3 G3 C4]
+                    }
+#outro 1bar {
+                        syn [G3 E3 C3 G2]
+                    }
+}
+}
+}
+use outer.mid.inner
+live {
+#part then #outro
+#outro then stop
+}
+song {
+    #part
+}
+"#;
 
     let res_song = compile(song_and_live_src);
     let song_errs: Vec<&str> = res_song
@@ -352,18 +385,25 @@ fn r20_f03_song_and_live_blocks_resolve_sections_imported_via_use_module() {
     );
     assert_eq!(sm.on_section_iteration_end(), LiveTransition::Stop);
 
-    let track_row_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        module outer {\n\
-            module mid {\n\
-                module inner {\n\
-                    syn = Saw().lpf(cutoff: 1800hz)\n\
-                    syn > out\n\
-                    #part 1bar {\n                        syn [C3 E3 G3 C4]\n                    }\n\
-                }\n\
-            }\n\
-        }\n\
-        use outer.mid.inner\n\
-        song {\n    syn 1 #part\n}\n";
+    let track_row_src = r#"bpm: 120
+mastering: #raw
+automix: off
+module outer {
+module mid {
+module inner {
+syn = Saw().lpf(cutoff: 1800hz)
+syn > out
+#part 1bar {
+                        syn [C3 E3 G3 C4]
+                    }
+}
+}
+}
+use outer.mid.inner
+song {
+    syn 1 #part
+}
+"#;
     let graph_trk = compile_clean_graph(track_row_src);
     let mut rt_trk = AudioRuntime::new(SR_48K);
     rt_trk.load_graph(graph_trk, false);

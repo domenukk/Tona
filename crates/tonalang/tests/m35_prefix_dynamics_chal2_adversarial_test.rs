@@ -83,12 +83,12 @@ fn test_corpus_wide_examples_compile_cleanly() {
 }
 
 #[test]
-fn test_schwarze_sonne_prefix_dynamics_events() {
-    let path = Path::new("../../examples/schwarze_sonne.tona");
+fn test_eclipse_drift_hypnotic_techno_prefix_dynamics_events() {
+    let path = Path::new("../../examples/eclipse_drift_hypnotic_techno.tona");
     if !path.exists() {
         return;
     }
-    let code = fs::read_to_string(path).expect("Failed to read schwarze_sonne.tona");
+    let code = fs::read_to_string(path).expect("Failed to read eclipse_drift_hypnotic_techno.tona");
     let graph = compile_clean(&code);
 
     let hat_events: Vec<_> = graph
@@ -99,7 +99,7 @@ fn test_schwarze_sonne_prefix_dynamics_events() {
 
     assert!(
         !hat_events.is_empty(),
-        "schwarze_sonne.tona must generate hat_c note_on events"
+        "eclipse_drift_hypnotic_techno.tona must generate hat_c note_on events"
     );
 
     let mut has_accent = false;
@@ -120,15 +120,15 @@ fn test_schwarze_sonne_prefix_dynamics_events() {
 
     assert!(
         has_accent,
-        "schwarze_sonne.tona should contain accent (!1) events with velocity 1.0"
+        "eclipse_drift_hypnotic_techno.tona should contain accent (!1) events with velocity 1.0"
     );
     assert!(
         has_ghost,
-        "schwarze_sonne.tona should contain ghost (~1) events with velocity 0.35"
+        "eclipse_drift_hypnotic_techno.tona should contain ghost (~1) events with velocity 0.35"
     );
     assert!(
         has_normal,
-        "schwarze_sonne.tona should contain normal (1) events"
+        "eclipse_drift_hypnotic_techno.tona should contain normal (1) events"
     );
 }
 

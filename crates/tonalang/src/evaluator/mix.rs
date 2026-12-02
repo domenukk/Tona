@@ -616,7 +616,17 @@ mix {
 
         // Single-output compiled graph keeps the exact `__master_fader` node ID.
         let single_compiled = compile(
-            "automix: off\nbpm: 120\nlead = Saw()\nlead > out\nmix {\n    master -6.0db\n}\n#a 1bar {\n    lead [C4 _ _ _]\n}\n",
+            r#"automix: off
+bpm: 120
+lead = Saw()
+lead > out
+mix {
+    master -6.0db
+}
+#a 1bar {
+    lead [C4 _ _ _]
+}
+"#,
         );
         assert!(single_compiled.diagnostics.is_empty(), "expected empty");
         let single_graph = single_compiled.graph.expect("single-output graph");

@@ -257,7 +257,18 @@ sub_syn = Synth(cutoff: 400hz)
 #[test]
 fn test_m35_1_chained_fx_modulators_and_quantized_launch_dotless_ssot() {
     let initial = format_script(
-        "bpm: 126\n\nlead = Saw(cutoff: 1.4khz).lpf(900hz).reverb(0.35)\n\n#intro 2bars {\n    lead [C4 E4 G4 B4]\n}\n\nlive {\n    launch: 1bar\n}\n",
+        r#"bpm: 126
+
+lead = Saw(cutoff: 1.4khz).lpf(900hz).reverb(0.35)
+
+#intro 2bars {
+    lead [C4 E4 G4 B4]
+}
+
+live {
+    launch: 1bar
+}
+"#,
     );
     let mut state = StudioState::new();
     reduce_intent(&mut state, StudioIntent::EditCodeText { new_text: initial })

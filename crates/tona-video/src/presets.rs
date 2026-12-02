@@ -39,7 +39,7 @@ pub enum VideoPreset {
     SolarEclipse,
     /// Sacred golden-ratio phyllotaxis glass lotus mandala unfolding over a moonlit acoustic ripple pond.
     LotusZenGarden,
-    /// Apple iTunes / Flight404 Magnetosphere-inspired deep-space cosmos with beat-breathing 3D silk ribbons, glowing celestial core, and orbiting starlight bokeh orbs.
+    /// Deep-space magnetosphere cosmos with beat-breathing 3D silk ribbons, glowing celestial core, and orbiting starlight bokeh orbs.
     CelestialMagnetosphere,
     /// Ultra-clean minimalist precision spline curve and optional parallel ridgelines on a pitch-black studio canvas.
     MinimalSpline,
@@ -227,7 +227,7 @@ impl VideoPreset {
                 "Golden-ratio phyllotaxis 3D translucent glass lotus petals with gold-filigree veins unfolding over a moonlit acoustic ripple pond."
             }
             Self::CelestialMagnetosphere => {
-                "Clean iTunes Magnetosphere-inspired deep-space cosmos where stars, 3D orbital silk light ribbons, and glowing bokeh orbs gently breathe and dance to the beat."
+                "Clean deep-space magnetosphere cosmos where stars, 3D orbital silk light ribbons, and glowing bokeh orbs gently breathe and dance to the beat."
             }
             Self::MinimalSpline => {
                 "Ultra-clean anti-aliased harmonic spline curve, subtle zero-baseline graticule, and precision node anchors on a pure pitch-black studio canvas."
@@ -285,13 +285,11 @@ impl VideoPreset {
             | "gravitational"
             | "singularity"
             | "accretion"
-            | "gargantua"
             | "event_horizon"
             | "lensing"
             | "11" => Ok(Self::BlackholeGravitational),
-            "cyber_city_rain" | "cyber_city" | "blade_runner" | "blade_runner_rain"
-            | "neon_rain" | "neon_city" | "tokyo_rain" | "skyline" | "metropolis" | "city_rain"
-            | "12" => Ok(Self::CyberCityRain),
+            "cyber_city_rain" | "cyber_city" | "neon_rain" | "neon_city" | "tokyo_rain"
+            | "skyline" | "metropolis" | "city_rain" | "12" => Ok(Self::CyberCityRain),
             "crystal_cavern" | "geode_sanctuary" | "amethyst_cavern" | "amethyst"
             | "crystal_cave" | "crystals" | "geode" | "cavern" | "13" => Ok(Self::CrystalCavern),
             "solar_eclipse" | "celestial_eclipse" | "eclipse" | "diamond_ring" | "corona"
@@ -301,20 +299,13 @@ impl VideoPreset {
                 Ok(Self::LotusZenGarden)
             }
             "celestial_magnetosphere"
-            | "itunes_magnetosphere"
             | "magnetosphere"
-            | "itunes"
-            | "itunes_cosmos"
-            | "apple_cosmos"
-            | "apple"
             | "cosmos"
             | "space_ribbon"
             | "celestial"
             | "16" => Ok(Self::CelestialMagnetosphere),
             "minimal_spline" | "minimal_curve" | "minimal" | "spline" | "black_curve" | "curve"
-            | "op1" | "braun" | "monochrome_curve" | "clean_curve" | "17" => {
-                Ok(Self::MinimalSpline)
-            }
+            | "monochrome_curve" | "clean_curve" | "17" => Ok(Self::MinimalSpline),
             "custom" | "custom_shader" | "user" | "user_shader" | "shader" | "script" | "tona"
             | "18" => Ok(Self::CustomShader),
             other => Err(VideoError::InvalidConfig(format!(

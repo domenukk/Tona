@@ -350,7 +350,10 @@ song {
     // Case 2: Appended empty `#spacer 2bars { }` before `song {}` when `dirty_lower` is empty!
     let song_idx = base.rfind("song {").expect("song block");
     let with_empty_sec = format!(
-        "{}#spacer 2bars {{\n}}\n\n{}",
+        r#"{}#spacer 2bars {{
+}}
+
+{}"#,
         &base[..song_idx],
         &base[song_idx..]
     );
@@ -412,7 +415,12 @@ song {
             "    lead: -6db",
             "    lead: -9.5db pan: -0.25\n    master: -1db",
         )
-        .replace("    #intro\n    #drop", "    #intro x2\n    #drop");
+        .replace(
+            r#"    #intro
+    #drop"#,
+            r#"    #intro x2
+    #drop"#,
+        );
     assert_ne!(s1, s2);
 
     let inc_lens_s2 = extract_document_lens_arc(&s2);
@@ -442,7 +450,11 @@ song {
 
 #[test]
 fn m40_8d_client_ot_empty_op_id_requires_exact_span_match_before_retiring_pending_edit() {
-    let base_doc = "lead = Saw(cutoff: 1200hz)\n#intro {\n    lead [C4 E4 G4 B4]\n}\n";
+    let base_doc = r#"lead = Saw(cutoff: 1200hz)
+#intro {
+    lead [C4 E4 G4 B4]
+}
+"#;
     let cutoff_offset = base_doc.find("1200hz").expect("1200hz offset");
     let pending = vec![PendingLocalEdit {
         op_id: String::from("op_local_cutoff"),

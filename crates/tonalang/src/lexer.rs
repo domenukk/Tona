@@ -1078,7 +1078,8 @@ mod tests {
 
     #[test]
     fn test_lex_binding_identifier_tokens() {
-        let input = "let test = 1;\nlet assert = 2;";
+        let input = r#"let test = 1;
+let assert = 2;"#;
         let mut lexer = Lexer::new(input);
         let tokens = lexer.tokenize().expect("Tokenize failed");
 

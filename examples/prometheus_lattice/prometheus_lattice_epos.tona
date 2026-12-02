@@ -1,35 +1,35 @@
-// The Prometheus Lattice: From Bronze to Silicon and Back — 11-Movement Symphonic-Electronic Epos
-// Produced in the tradition of Quincy Jones & Bruce Swedien (Westlake Audio Studio D).
-// Continuous 5-Act symphonic, acoustic, jazz, Latin, and electronic odyssey across 11 movements:
-//   Act I   — The Anamnesis:           Mvts I (Tintinnabuli & Tears) & II (Phaedra's Prism)
-//   Act II  — The Nocturnal Sanctuary: Mvts III (Selva de Bronce) & IV (Rain on the Rhodes)
+// The Prometheus Lattice: From Bronze to Silicon and Back — 11-movement symphonic-electronic suite
+// One shared mixing console and one leitmotif library drive every movement.
+// Continuous 5-act acoustic, jazz, Latin and electronic journey across 11 movements:
+//   Act I   — The Anamnesis:           Mvts I (Tintinnabuli & Tears) & II (Prism Sequencer)
+//   Act II  — The Nocturnal Sanctuary: Mvts III (Selva de Bronce) & IV (Rain on the Tines)
 //   Act III — The Brass Crucible:      Mvts V (Speakeasy Hyperdrive) & VI (Cross & Toccata)
-//   Act IV  — The Silicon Singularity: Mvts VII (Berghain Furnace), VIII (Confield) & IX (Timeless)
-//   Act V   — Apotheosis & Return:     Mvts X (Strobe & Grand Synthesis) & XI (Spiegel im Silizium)
+//   Act IV  — The Silicon Singularity: Mvts VII (0xEDGE0 Furnace), VIII (Fractured Lattice) & IX (Timeless Pendulum)
+//   Act V   — Apotheosis & Return:     Mvts X (Grand Synthesis) & XI (Stille im Silizium)
 
 use "lib/leitmotifs.tona"
-use "lib/westlake_console.tona"
+use "lib/mix_console.tona"
 
 // Act I: The Anamnesis
 use "movements/01_tintinnabuli_tears.tona"
-use "movements/02_phaedra_diamond.tona"
+use "movements/02_prism_sequencer.tona"
 
 // Act II: The Equatorial & Nocturnal Sanctuary
 use "movements/03_selva_de_bronce.tona"
-use "movements/04_rain_on_the_rhodes.tona"
+use "movements/04_rain_on_the_tines.tona"
 
 // Act III: The Brass & Chrome Crucible
 use "movements/05_speakeasy_hyperdrive.tona"
 use "movements/06_cross_and_toccata.tona"
 
 // Act IV: The Silicon Singularity
-use "movements/07_0xedge0_berghain_furnace.tona"
-use "movements/08_confield_lattice.tona"
+use "movements/07_0xedge0_furnace.tona"
+use "movements/08_fractured_lattice.tona"
 use "movements/09_timeless_pendulum.tona"
 
 // Act V: Apotheosis & Return to the Eternal Bell
-use "movements/10_strobe_grand_synthesis.tona"
-use "movements/11_spiegel_im_silizium.tona"
+use "movements/10_grand_synthesis.tona"
+use "movements/11_stille_im_silizium.tona"
 
 bpm: 112
 root: D2

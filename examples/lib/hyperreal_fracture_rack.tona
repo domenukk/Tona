@@ -1,0 +1,614 @@
+// Instrument rack, granular synths, vocal samplers, and routing for Hyperreal Fracture.
+
+use "stdlib/instruments/bass.tona"
+
+// --- 0. Linear MasterBus: preserves macro-dynamic arc & kick/sub weight ---
+// --- 1. Ongoing 16th-Note Warehouse Techno Drum & Breakbeat Kit ---
+kick = Drum(
+    #kick,
+    punch: 0.92,
+    tone: 0.28,
+    decay: 255ms,
+    gain: 0.88,
+    analog_drift: 0.14,
+)
+    .hpf(30hz)
+    .eq(
+        low_freq: 56hz,
+        low: 2db,
+        peak1_freq: 250hz,
+        peak1_gain: -5.5db,
+        peak1_q: 1.2,
+        peak2_freq: 2.2khz,
+        peak2_gain: -1db,
+        peak2_q: 1,
+    )
+
+clap = Drum(
+    #clap,
+    decay: 160ms,
+    tone: 0.65,
+    gain: 0.68,
+    analog_drift: 0.14,
+)
+    .hpf(260hz)
+    .lpf(18khz)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -3.5db,
+        peak1_q: 1.2,
+        peak2_freq: 1.65khz,
+        peak2_gain: 2db,
+        peak2_q: 1,
+        high_freq: 8.5khz,
+        high: 2.4db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 4,
+        attack: 1ms,
+        release: 50ms,
+        makeup: 1.6db,
+    )
+    .stereo_imager(width: 1.34, haas_ms: 0ms, freq_width: 0.36)
+    .reverb(decay: 1.1s, mix: 0.14, width: 0.6)
+
+snare_main = Drum(
+    #snare,
+    pitch: 0.46,
+    decay: 150ms,
+    tone: 0.66,
+    punch: 0.82,
+    gain: 0.68,
+    analog_drift: 0.14,
+)
+    .hpf(195hz)
+    .lpf(18.5khz)
+    .eq(
+        peak1_freq: 215hz,
+        peak1_gain: 1.8db,
+        peak1_q: 1.1,
+        peak2_freq: 2.7khz,
+        peak2_gain: -1db,
+        peak2_q: 1.2,
+        high_freq: 8khz,
+        high: 2.4db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 4,
+        attack: 1ms,
+        release: 50ms,
+        makeup: 1.6db,
+    )
+    .stereo_imager(width: 1.3, haas_ms: 0ms, freq_width: 0.34)
+    .reverb(decay: 1s, mix: 0.14, width: 0.56)
+
+hat_c = Drum(
+    #hat_closed,
+    brightness: 15khz,
+    decay: 40ms,
+    tone: 0.86,
+    gain: 0.66,
+    spread: 0.66,
+    analog_drift: 0.14,
+)
+    .hpf(5.4khz)
+    .lpf(19.5khz)
+    .eq(high_freq: 9.5khz, high: 4.5db)
+
+hat_o = Drum(
+    #hat_open,
+    brightness: 14.8khz,
+    decay: 150ms,
+    tone: 0.86,
+    gain: 0.62,
+    spread: 0.7,
+    analog_drift: 0.14,
+)
+    .hpf(4.7khz)
+    .lpf(19.5khz)
+    .eq(high_freq: 9.5khz, high: 4.2db)
+
+break_sampler = Sample(
+    "drum_break_120bpm.wav",
+    slice_count: 16,
+    attack: 4ms,
+    decay: 175ms,
+    sustain: 0.76,
+    release: 45ms,
+    gain: 0.72,
+)
+    .hpf(260hz)
+    .lpf(17.5khz)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -3.5db,
+        peak1_q: 1.1,
+        peak2_freq: 1.45khz,
+        peak2_gain: 2.2db,
+        peak2_q: 0.9,
+    )
+    .autopan(rate: 0.94hz, depth: 0.24)
+    .compress(
+        thresh: -18db,
+        ratio: 3.6,
+        attack: 2ms,
+        release: 50ms,
+        makeup: 2.2db,
+    )
+    .stereo_imager(width: 1.36, haas_ms: 0ms, freq_width: 0.36)
+
+// --- 2. Low-End: Gliding Sub-Bass + Detuned Growl Bass + Acid Squelch ---
+sub_bass = Triangle(
+    cutoff: 230hz,
+    drive: 0.3,
+    attack: 3ms,
+    decay: 220ms,
+    sustain: 0.82,
+    release: 45ms,
+    glide: 35ms,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    gain: 0.88,
+)
+    .hpf(32hz)
+    .lpf(215hz)
+    .eq(
+        low_freq: 56hz,
+        low: 1.8db,
+        peak1_freq: 145hz,
+        peak1_gain: 2.2db,
+        peak1_q: 0.85,
+    )
+    .mono_maker(135hz)
+
+growl_bass = Saw(
+    cutoff: 1.85khz,
+    res: 0.18,
+    attack: 4ms,
+    decay: 210ms,
+    sustain: 0.76,
+    release: 50ms,
+    drive: 0.24,
+    glide: 55ms,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    gain: 0.86,
+)
+    .hpf(95hz)
+    .lpf(2.2khz)
+    .eq(
+        low_freq: 140hz,
+        low: 2db,
+        peak1_freq: 260hz,
+        peak1_gain: -1db,
+        peak1_q: 1.1,
+        peak2_freq: 580hz,
+        peak2_gain: 2.4db,
+        peak2_q: 0.85,
+    )
+    .chorus(rate: 0.52hz, depth: 0.24, mix: 0.22)
+    .compress(
+        thresh: -16db,
+        ratio: 3.2,
+        attack: 2ms,
+        release: 55ms,
+        makeup: 2db,
+    )
+    .stereo_imager(width: 1.32, haas_ms: 0ms, freq_width: 0.42)
+
+acid_bass = AcidBass(cutoff: 820hz, gain: 0.44)
+    .lpf(
+        cutoff: 2.3khz,
+        res: 0.24,
+        drive: 1.18,
+        type: #ladder,
+    )
+    .hpf(130hz)
+    .lpf(5.2khz)
+    .eq(
+        low_freq: 170hz,
+        low: 1.5db,
+        peak1_freq: 310hz,
+        peak1_gain: -1.8db,
+        peak1_q: 1.1,
+        peak2_freq: 1.35khz,
+        peak2_gain: 2.6db,
+        peak2_q: 0.9,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 3.5,
+        attack: 2ms,
+        release: 55ms,
+        makeup: 2.2db,
+    )
+    .stereo_imager(width: 1.34, haas_ms: 0ms, freq_width: 0.4)
+    .ping_pong(time: 224ms, feedback: 0.22, mix: 0.14)
+    .reverb(decay: 1.2s, mix: 0.1, width: 0.62)
+
+acid_lfo = Lfo(rate: 3.35hz, shape: #saw, depth: 0.28)
+
+// --- 3. Gated Stutter Synths (`stutter_bed` + `warm_brass`), 3D Granular Cathedral (`grain_cloud`), Lead & Arp ---
+stutter_bed = PolySynth(
+    waveform: #supersaw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.32,
+    voices: 6,
+    unison: 0.88,
+    detune: 0.18,
+    spread: 0.78,
+    timbre: 0.74,
+    cutoff: 14.5khz,
+    res: 0.12,
+    attack: 5ms,
+    decay: 340ms,
+    sustain: 0.84,
+    release: 28ms,
+    filter_attack: 5ms,
+    filter_decay: 280ms,
+    filter_sustain: 0.72,
+    filter_release: 28ms,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    drive: 0.16,
+    gain: 0.82,
+    slop: 0.18,
+)
+    .lpf(
+        cutoff: 11.2khz,
+        res: 0.16,
+        drive: 1.15,
+        type: #ladder,
+    )
+    .hpf(155hz)
+    .lpf(18.5khz)
+    .eq(
+        low_freq: 200hz,
+        low: 1.4db,
+        peak1_freq: 340hz,
+        peak1_gain: -1.5db,
+        peak1_q: 1.1,
+        peak2_freq: 2.8khz,
+        peak2_gain: -1.8db,
+        peak2_q: 1.1,
+        high_freq: 8.5khz,
+        high: 4db,
+    )
+    .chorus(rate: 0.32hz, depth: 0.22, mix: 0.2)
+    .grain_delay(
+        time: 112ms,
+        size: 44ms,
+        pitch: 12,
+        mix: 0.12,
+    )
+    .compress(
+        thresh: -16db,
+        ratio: 3.2,
+        attack: 2ms,
+        release: 55ms,
+        makeup: 1db,
+    )
+    .stereo_imager(width: 1.24, haas_ms: 0ms, freq_width: 0.34)
+
+flutter_lfo = Lfo(rate: 8.933hz, shape: #triangle, depth: 0.32)
+
+warm_brass = PolySynth(
+    waveform: #saw,
+    waveform_secondary: #horns,
+    osc_mix: 0.38,
+    voices: 6,
+    unison: 0.72,
+    detune: 0.16,
+    spread: 0.6,
+    timbre: 0.7,
+    cutoff: 12.5khz,
+    res: 0.14,
+    attack: 8ms,
+    decay: 360ms,
+    sustain: 0.78,
+    release: 32ms,
+    filter_attack: 8ms,
+    filter_decay: 320ms,
+    filter_sustain: 0.68,
+    filter_release: 32ms,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    drive: 0.15,
+    gain: 0.78,
+    slop: 0.18,
+)
+    .lpf(
+        cutoff: 10.2khz,
+        res: 0.16,
+        drive: 1.12,
+        type: #ladder,
+    )
+    .hpf(150hz)
+    .lpf(18khz)
+    .eq(
+        low_freq: 195hz,
+        low: 1.5db,
+        peak1_freq: 340hz,
+        peak1_gain: -1.6db,
+        peak1_q: 1.1,
+        peak2_freq: 2.8khz,
+        peak2_gain: -1.8db,
+        peak2_q: 1,
+        high_freq: 8.5khz,
+        high: 3.6db,
+    )
+    .phaser(
+        rate: 0.42hz,
+        depth: 0.32,
+        feedback: 0.22,
+        mix: 0.22,
+    )
+    .autopan(rate: 0.42hz, depth: 0.22)
+    .compress(
+        thresh: -16db,
+        ratio: 3.2,
+        attack: 2ms,
+        release: 55ms,
+        makeup: 1db,
+    )
+    .stereo_imager(width: 1.22, haas_ms: 0ms, freq_width: 0.32)
+
+brass_lfo = Lfo(rate: 3.35hz, shape: #triangle, depth: 0.32)
+
+grain_cloud = PolySynth(
+    waveform: #pad,
+    waveform_secondary: #strings,
+    osc_mix: 0.46,
+    voices: 6,
+    unison: 0.68,
+    detune: 0.16,
+    spread: 0.64,
+    timbre: 0.56,
+    cutoff: 13.5khz,
+    attack: 28ms,
+    decay: 420ms,
+    sustain: 0.78,
+    release: 340ms,
+    gain: 0.8,
+    slop: 0.18,
+)
+    .hpf(210hz)
+    .lpf(18khz)
+    .phaser(
+        rate: 0.44hz,
+        depth: 0.36,
+        feedback: 0.22,
+        mix: 0.26,
+    )
+    .shimmer(size: 0.86, shimmer: 0.58, mix: 0.3)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -2db,
+        peak1_q: 1,
+        peak2_freq: 2.65khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+        high_freq: 8khz,
+        high: 3.4db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 3,
+        attack: 4ms,
+        release: 60ms,
+        makeup: 2.2db,
+    )
+    .reverb(decay: 2.1s, mix: 0.3, width: 0.68)
+
+crystal_arp_comp = Pluck(
+    cutoff: 14khz,
+    decay: 210ms,
+    sustain: 0.4,
+    release: 130ms,
+    gain: 0.64,
+)
+    .hpf(420hz)
+    .lpf(18.5khz)
+    .eq(
+        peak1_freq: 2.6khz,
+        peak1_gain: -1db,
+        peak1_q: 1.1,
+        high_freq: 9khz,
+        high: 2.8db,
+    )
+    .autopan(rate: 0.37hz, depth: 0.24)
+    .compress(
+        thresh: -18db,
+        ratio: 3.5,
+        attack: 1.5ms,
+        release: 55ms,
+        makeup: 1.6db,
+    )
+    .stereo_imager(width: 1.38, haas_ms: 0ms, freq_width: 0.38)
+    .ping_pong(time: 336ms, feedback: 0.24, mix: 0.16)
+
+bend_lead = PolySynth(
+    waveform: #supersaw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.32,
+    voices: 4,
+    unison: 0.86,
+    detune: 0.18,
+    spread: 0.76,
+    timbre: 0.82,
+    cutoff: 15.5khz,
+    res: 0.14,
+    glide: 55ms,
+    attack: 5ms,
+    decay: 280ms,
+    sustain: 0.86,
+    release: 110ms,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    gain: 0.76,
+    slop: 0.18,
+)
+    .hpf(320hz)
+    .lpf(18.5khz)
+    .eq(
+        peak1_freq: 380hz,
+        peak1_gain: -2db,
+        peak1_q: 1.1,
+        peak2_freq: 2.6khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+        high_freq: 8khz,
+        high: 3.6db,
+    )
+    .autopan(rate: 1.12hz, depth: 0.22)
+    .compress(
+        thresh: -18db,
+        ratio: 3.2,
+        attack: 2ms,
+        release: 60ms,
+        makeup: 2.4db,
+    )
+    .stereo_imager(width: 1.38, haas_ms: 0ms, freq_width: 0.38)
+    .ping_pong(time: 336ms, feedback: 0.22, mix: 0.16)
+    .reverb(decay: 1.5s, mix: 0.16, width: 0.66)
+
+// --- 4. Neural Lead Vocals, Resampled E-Piano Chops & Dual Formant-Shifted Vocal Chop Samplers ---
+epiano_chop = Sample(
+    "vintage_epiano_chord.wav",
+    slice_count: 16,
+    attack: 6ms,
+    decay: 240ms,
+    sustain: 0.82,
+    release: 80ms,
+    gain: 0.88,
+)
+    .hpf(200hz)
+    .lpf(17.5khz)
+    .chorus(rate: 0.48hz, depth: 0.24, mix: 0.22)
+    .grain_delay(
+        time: 224ms,
+        size: 60ms,
+        pitch: 7,
+        mix: 0.14,
+    )
+    .eq(
+        peak1_freq: 980hz,
+        peak1_gain: 2.2db,
+        peak1_q: 0.85,
+        peak2_freq: 2.6khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+        high_freq: 8khz,
+        high: 2.4db,
+    )
+    .autopan(rate: 0.56hz, depth: 0.22)
+    .compress(
+        thresh: -18db,
+        ratio: 3,
+        attack: 3ms,
+        release: 55ms,
+        makeup: 2.8db,
+    )
+    .stereo_imager(width: 1.34, haas_ms: 0ms, freq_width: 0.36)
+    .ping_pong(time: 336ms, feedback: 0.22, mix: 0.16)
+    .reverb(decay: 1.5s, mix: 0.2, width: 0.64)
+
+vox_chop = Sample(
+    "vocal_chop_1.wav",
+    slice_count: 16,
+    attack: 6ms,
+    decay: 220ms,
+    sustain: 0.82,
+    release: 75ms,
+    gain: 0.86,
+)
+    .formant(vowel: 0.48, res: 0.26, mix: 0.34)
+    .hpf(240hz)
+    .lpf(17.5khz)
+    .eq(
+        peak1_freq: 1.45khz,
+        peak1_gain: 2db,
+        peak1_q: 0.85,
+        peak2_freq: 2.6khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+        high_freq: 8.5khz,
+        high: 2.4db,
+    )
+    .autopan(rate: 0.84hz, depth: 0.22)
+    .compress(
+        thresh: -18db,
+        ratio: 3,
+        attack: 3ms,
+        release: 55ms,
+        makeup: 3db,
+    )
+    .stereo_imager(width: 1.34, haas_ms: 0ms, freq_width: 0.36)
+    .ping_pong(time: 224ms, feedback: 0.24, mix: 0.18)
+    .reverb(decay: 1.4s, mix: 0.2, width: 0.64)
+
+vox_high = Sample(
+    "vocal_chop_2.wav",
+    slice_count: 16,
+    attack: 6ms,
+    decay: 220ms,
+    sustain: 0.82,
+    release: 80ms,
+    gain: 0.84,
+)
+    .formant(vowel: 0.56, res: 0.24, mix: 0.3)
+    .hpf(280hz)
+    .lpf(17.8khz)
+    .eq(
+        peak1_freq: 1.75khz,
+        peak1_gain: 1.8db,
+        peak1_q: 0.85,
+        peak2_freq: 2.6khz,
+        peak2_gain: -1db,
+        peak2_q: 1.1,
+        high_freq: 8.5khz,
+        high: 2.4db,
+    )
+    .autopan(rate: 0.68hz, depth: 0.22)
+    .compress(
+        thresh: -18db,
+        ratio: 3,
+        attack: 3ms,
+        release: 55ms,
+        makeup: 2.8db,
+    )
+    .stereo_imager(width: 1.34, haas_ms: 0ms, freq_width: 0.36)
+    .ping_pong(time: 336ms, feedback: 0.24, mix: 0.18)
+    .reverb(decay: 1.5s, mix: 0.2, width: 0.64)
+
+vox_lfo = Lfo(rate: 2.233hz, shape: #sine, depth: 0.26)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// --- 5. Modulation Patchbay, Sidechain Routing & Mix Console ---
+flutter_lfo -> stutter_bed.ladder.cutoff
+brass_lfo -> warm_brass.ladder.cutoff
+acid_lfo -> acid_bass.ladder.cutoff
+vox_lfo -> vox_chop.formant.vowel
+
+kick.duck(
+    sub_bass,
+    growl_bass,
+    stutter_bed,
+    warm_brass,
+    grain_cloud,
+    amount: 0.32,
+    release: 60ms,
+)
+kick.duck(
+    acid_bass,
+    crystal_arp_comp,
+    epiano_chop,
+    bend_lead,
+    vox_chop,
+    vox_high,
+    amount: 0.16,
+    release: 50ms,
+)

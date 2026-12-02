@@ -114,8 +114,10 @@ lead [C4@0.5:4 E4@0.5:4 G4@0.5:4 C5@0.5:4]
 
 #[test]
 fn voice_out_of_range_gain_and_vibrato_emit_compile_errors() {
-    let bad_gain_high =
-        "bpm: 120\nlead = Voice(voice: #nova, model: #formant, gain: 5.0)\nlead [C4:4 _ _ _]\n";
+    let bad_gain_high = r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, gain: 5.0)
+lead [C4:4 _ _ _]
+"#;
     let res_gain_high = compile(bad_gain_high);
     assert!(
         res_gain_high.graph.is_none()
@@ -127,8 +129,10 @@ fn voice_out_of_range_gain_and_vibrato_emit_compile_errors() {
         res_gain_high.diagnostics
     );
 
-    let bad_gain_neg =
-        "bpm: 120\nlead = Voice(voice: #nova, model: #formant, gain: -0.5)\nlead [C4:4 _ _ _]\n";
+    let bad_gain_neg = r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, gain: -0.5)
+lead [C4:4 _ _ _]
+"#;
     let res_gain_neg = compile(bad_gain_neg);
     assert!(
         res_gain_neg.graph.is_none()
@@ -140,8 +144,10 @@ fn voice_out_of_range_gain_and_vibrato_emit_compile_errors() {
         res_gain_neg.diagnostics
     );
 
-    let bad_vib_high =
-        "bpm: 120\nlead = Voice(voice: #nova, model: #formant, vibrato: 2.5)\nlead [C4:4 _ _ _]\n";
+    let bad_vib_high = r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, vibrato: 2.5)
+lead [C4:4 _ _ _]
+"#;
     let res_vib_high = compile(bad_vib_high);
     assert!(
         res_vib_high.graph.is_none()
@@ -153,8 +159,10 @@ fn voice_out_of_range_gain_and_vibrato_emit_compile_errors() {
         res_vib_high.diagnostics
     );
 
-    let bad_vib_neg =
-        "bpm: 120\nlead = Voice(voice: #nova, model: #formant, vibrato: -0.2)\nlead [C4:4 _ _ _]\n";
+    let bad_vib_neg = r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, vibrato: -0.2)
+lead [C4:4 _ _ _]
+"#;
     let res_vib_neg = compile(bad_vib_neg);
     assert!(
         res_vib_neg.graph.is_none()

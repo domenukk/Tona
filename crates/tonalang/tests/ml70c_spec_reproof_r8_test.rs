@@ -223,15 +223,34 @@ fn automate_from_at_beat(graph: &CompiledGraph, target: &str, beat: f64) -> Opti
 
 #[test]
 fn r8_f01_target_only_section_ramps_resolve_from_against_song_timeline() {
-    let unplayed_s1 = "bpm: 120\nmastering: #raw\nautomix: false\n\
-        x = Saw(pitch_drift: 0.0, cutoff: 200hz)\n\
-        #s1 1bar {\n    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]\n    x.cutoff = 8000hz\n}\n\
-        #s2 1bar {\n    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]\n    x.cutoff -> 1500hz over 1bar\n}\n\
-        song {\n    #s2\n}\n";
-    let clean_s2 = "bpm: 120\nmastering: #raw\nautomix: false\n\
-        x = Saw(pitch_drift: 0.0, cutoff: 200hz)\n\
-        #s2 1bar {\n    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]\n    x.cutoff -> 1500hz over 1bar\n}\n\
-        song {\n    #s2\n}\n";
+    let unplayed_s1 = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0, cutoff: 200hz)
+#s1 1bar {
+    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]
+    x.cutoff = 8000hz
+}
+#s2 1bar {
+    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]
+    x.cutoff -> 1500hz over 1bar
+}
+song {
+    #s2
+}
+"#;
+    let clean_s2 = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0, cutoff: 200hz)
+#s2 1bar {
+    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]
+    x.cutoff -> 1500hz over 1bar
+}
+song {
+    #s2
+}
+"#;
     let (pol_pcm, pol_g) = compile_clean_and_render(unplayed_s1, ONE_BAR_SECS);
     let (cln_pcm, cln_g) = compile_clean_and_render(clean_s2, ONE_BAR_SECS);
     assert_eq!(automate_from_at_beat(&pol_g, "x", 0.0), Some(CUTOFF_LOW_HZ));
@@ -248,12 +267,29 @@ fn r8_f01_target_only_section_ramps_resolve_from_against_song_timeline() {
         "Expected upward sweep centroid rise > {CENTROID_MIN_RISE_HZ}: early={early_c:.1} Hz, late={late_c:.1} Hz"
     );
 
-    let revisit = "bpm: 120\nmastering: #raw\nautomix: false\n\
-        x = Saw(pitch_drift: 0.0, cutoff: 200hz)\n\
-        #s1 1bar {\n    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]\n    x.cutoff = 8000hz\n}\n\
-        #s2 1bar {\n    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]\n    x.cutoff -> 1500hz over 1bar\n}\n\
-        #s3 1bar {\n    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]\n    x.cutoff = 200hz\n}\n\
-        song {\n    #s1\n    #s2\n    #s3\n    #s2\n}\n";
+    let revisit = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0, cutoff: 200hz)
+#s1 1bar {
+    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]
+    x.cutoff = 8000hz
+}
+#s2 1bar {
+    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]
+    x.cutoff -> 1500hz over 1bar
+}
+#s3 1bar {
+    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]
+    x.cutoff = 200hz
+}
+song {
+    #s1
+    #s2
+    #s3
+    #s2
+}
+"#;
     let (rev_pcm, rev_g) = compile_clean_and_render(revisit, FOUR_BAR_SECS);
     assert_eq!(
         automate_from_at_beat(&rev_g, "x", BAR4_START_BEAT),
@@ -270,10 +306,19 @@ fn r8_f01_target_only_section_ramps_resolve_from_against_song_timeline() {
 }
 
 fn assert_sequential_and_db_target_only_ramps() {
-    let seq = "bpm: 120\nmastering: #raw\nautomix: false\n\
-        x = Saw(pitch_drift: 0.0, cutoff: 200hz)\n\
-        #s1 1bar {\n    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]\n    x.cutoff = 8000hz\n}\n\
-        #s2 1bar {\n    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]\n    x.cutoff -> 1500hz over 1bar\n}\n";
+    let seq = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(pitch_drift: 0.0, cutoff: 200hz)
+#s1 1bar {
+    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]
+    x.cutoff = 8000hz
+}
+#s2 1bar {
+    x [C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3  C3 C3 C3 C3]
+    x.cutoff -> 1500hz over 1bar
+}
+"#;
     let (seq_pcm, seq_g) = compile_clean_and_render(seq, TWO_BAR_SECS);
     assert_eq!(
         automate_from_at_beat(&seq_g, "x", TWO_BAR_BEATS * HANN_HALF),
@@ -283,11 +328,22 @@ fn assert_sequential_and_db_target_only_ramps() {
     let s2_late = dense_centroid_hz(&seq_pcm, BAR2_LATE_START_SECS, BAR2_LATE_END_SECS);
     assert!(s2_early > s2_late + CENTROID_MIN_FALL_HZ);
 
-    let db_song = "bpm: 120\nmastering: #raw\nautomix: false\n\
-        x = Saw(gain: -24db)\n\
-        #s1 1bar {\n    x [C3:16]\n    x.gain = 0db\n}\n\
-        #s2 1bar {\n    x [C3:16]\n    x.gain -> -6db over 1bar\n}\n\
-        song {\n    #s2\n}\n";
+    let db_song = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(gain: -24db)
+#s1 1bar {
+    x [C3:16]
+    x.gain = 0db
+}
+#s2 1bar {
+    x [C3:16]
+    x.gain -> -6db over 1bar
+}
+song {
+    #s2
+}
+"#;
     let (_db_pcm, db_g) = compile_clean_and_render(db_song, ONE_BAR_SECS);
     let db_from = automate_from_at_beat(&db_g, "x", 0.0).unwrap_or(0.0);
     assert!((db_from - GAIN_QUIET_DB).abs() < 1.0e-3);
@@ -295,14 +351,17 @@ fn assert_sequential_and_db_target_only_ramps() {
 
 #[test]
 fn r8_f02_parse_sweep_tail_does_not_cross_newlines_into_next_statement_or_section() {
-    let over_track_src = "bpm: 120\nmastering: #raw\nautomix: false\n\
-        over = Saw()\n\
-        x = Saw()\n\
-        #s1 2bars {\n\
-            x [C3 _ E3 _]\n\
-            x.gain -24db -> 0db\n\
-            over [G3 _ B3 _]\n\
-        }\n";
+    let over_track_src = r#"bpm: 120
+mastering: #raw
+automix: false
+over = Saw()
+x = Saw()
+#s1 2bars {
+x [C3 _ E3 _]
+x.gain -24db -> 0db
+over [G3 _ B3 _]
+}
+"#;
     let res_over = compile(over_track_src);
     assert!(
         res_over.diagnostics.is_empty(),
@@ -331,7 +390,14 @@ fn r8_f02_parse_sweep_tail_does_not_cross_newlines_into_next_statement_or_sectio
 
     for sec_hdr in ["#s1", "#smooth"] {
         let sec_after_ramp = format!(
-            "bpm: 120\nkick = Drum(#kick)\nbpm -> 140 over 4bars\n\n{sec_hdr} 4bars {{\n    kick [X _ _ _]\n}}\n"
+            r#"bpm: 120
+kick = Drum(#kick)
+bpm -> 140 over 4bars
+
+{sec_hdr} 4bars {{
+    kick [X _ _ _]
+}}
+"#
         );
         let res = compile(&sec_after_ramp);
         assert!(
@@ -344,10 +410,26 @@ fn r8_f02_parse_sweep_tail_does_not_cross_newlines_into_next_statement_or_sectio
 
 #[test]
 fn r8_f03_multipad_drum_subpad_section_assignments_and_ramps_target_single_pad() {
-    let subpad_p6 = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n\
-        #s 1bar {\n    drums.cowbell [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n    drums.kick [_ _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n    drums.cowbell.pitch = +6st\n}\n";
-    let subpad_m6 = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n\
-        #s 1bar {\n    drums.cowbell [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n    drums.kick [_ _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n    drums.cowbell.pitch = -6st\n}\n";
+    let subpad_p6 = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s 1bar {
+    drums.cowbell [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+    drums.kick [_ _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+    drums.cowbell.pitch = +6st
+}
+"#;
+    let subpad_m6 = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s 1bar {
+    drums.cowbell [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+    drums.kick [_ _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+    drums.cowbell.pitch = -6st
+}
+"#;
     let (sp_l, _) = compile_clean_and_render(subpad_p6, ONE_BAR_SECS);
     let (sm_l, _) = compile_clean_and_render(subpad_m6, ONE_BAR_SECS);
     let cb_diff = max_abs_diff(
@@ -366,8 +448,14 @@ fn r8_f03_multipad_drum_subpad_section_assignments_and_ramps_target_single_pad()
         "drums.cowbell.pitch = +/-6st bled onto drums.kick: {kick_assign_bleed}"
     );
 
-    let kick_ref_src = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n\
-        #s 1bar {\n    drums.kick [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n}\n";
+    let kick_ref_src = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s 1bar {
+    drums.kick [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+}
+"#;
     let (kick_ref, _) = compile_clean_and_render(kick_ref_src, ONE_BAR_SECS);
 
     for ramp_stmt in [
@@ -376,9 +464,15 @@ fn r8_f03_multipad_drum_subpad_section_assignments_and_ramps_target_single_pad()
         "drums.cowbell.pitch -> +8st over 1bar",
     ] {
         let solo_kick_with_cb_ramp = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n#s 1bar {{\n\
-             drums.kick [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n\
-             {ramp_stmt}\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s 1bar {{
+drums.kick [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+{ramp_stmt}
+}}
+"#
         );
         let (solo_pcm, _) = compile_clean_and_render(&solo_kick_with_cb_ramp, ONE_BAR_SECS);
         let solo_bleed = max_abs_diff(&solo_pcm, &kick_ref);
@@ -388,10 +482,16 @@ fn r8_f03_multipad_drum_subpad_section_assignments_and_ramps_target_single_pad()
         );
 
         let ramp_src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n#s 1bar {{\n\
-             drums.kick [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n\
-             drums.cowbell [_ X _ _  _ _ _ _  _ X _ _  _ _ _ _]\n\
-             {ramp_stmt}\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s 1bar {{
+drums.kick [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+drums.cowbell [_ X _ _  _ _ _ _  _ X _ _  _ _ _ _]
+{ramp_stmt}
+}}
+"#
         );
         let (srl, srg) = compile_clean_and_render(&ramp_src, ONE_BAR_SECS);
         let param = srg
@@ -442,12 +542,18 @@ fn r8_p2_smoother_hybrid_nan_guards_and_synth_step_lock_baseline_pitch() {
         assert_module_recovers_from_hybrid_nan(mod_name);
     }
 
-    let synth_lock = "bpm: 120\nmastering: #raw\nautomix: false\n\
-        x = Synth(detune: 0.0, sub_level: 0.0, osc1_waveform: #sine, osc2_waveform: #sine, osc3_waveform: #sine, pitch: +2st)\n\
-        x [C4(pitch: +7st) _ _ _]\n";
-    let synth_ref = "bpm: 120\nmastering: #raw\nautomix: false\n\
-        x = Synth(detune: 0.0, sub_level: 0.0, osc1_waveform: #sine, osc2_waveform: #sine, osc3_waveform: #sine, pitch: +9st)\n\
-        x [C4 _ _ _]\n";
+    let synth_lock = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Synth(detune: 0.0, sub_level: 0.0, osc1_waveform: #sine, osc2_waveform: #sine, osc3_waveform: #sine, pitch: +2st)
+x [C4(pitch: +7st) _ _ _]
+"#;
+    let synth_ref = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Synth(detune: 0.0, sub_level: 0.0, osc1_waveform: #sine, osc2_waveform: #sine, osc3_waveform: #sine, pitch: +9st)
+x [C4 _ _ _]
+"#;
     let (sl_pcm, _) = compile_clean_and_render(synth_lock, SHORT_NOTE_SECS);
     let (sr_pcm, _) = compile_clean_and_render(synth_ref, SHORT_NOTE_SECS);
     let pk = fundamental_peak_hz(
@@ -463,8 +569,30 @@ fn r8_p2_smoother_hybrid_nan_guards_and_synth_step_lock_baseline_pitch() {
     );
     assert!(max_abs_diff(&sl_pcm, &sr_pcm) < SYNTH_PARITY_TOLERANCE);
 
-    let fm_ctor = "bpm: 120\nmastering: #raw\nautomix: false\nf = Fm(algo: #additive, index: 3.0)\n#s1 1bar {\n    f [C3 _ _ _]\n}\n";
-    let fm_sec = "bpm: 120\nmastering: #raw\nautomix: false\nf = Fm(algo: #cascade, index: 3.0)\n#s1 1bar {\n    f [C3 _ _ _]\n}\n#s2 1bar {\n    f [C3 _ _ _]\n    f.algo = #additive\n}\nsong {\n    #s1\n    #s2\n}\n";
+    let fm_ctor = r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: #additive, index: 3.0)
+#s1 1bar {
+    f [C3 _ _ _]
+}
+"#;
+    let fm_sec = r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: #cascade, index: 3.0)
+#s1 1bar {
+    f [C3 _ _ _]
+}
+#s2 1bar {
+    f [C3 _ _ _]
+    f.algo = #additive
+}
+song {
+    #s1
+    #s2
+}
+"#;
     let (fca, _) = compile_clean_and_render(fm_ctor, HALF_SEC);
     let (fsa, _) = compile_clean_and_render(fm_sec, FM_RENDER_SECS);
     let fm_diff = max_abs_diff(

@@ -65,12 +65,13 @@ fn test_fu3_note_name_let_binding_resolves() {
     // `a = PolySynth(...)` — `a` is lowercase, so per Law 3 it is a binding, not
     // the pitch A. It must compile AND the later `a`-reference must resolve to the
     // node (audible), proving the old FU3 orphaned-node bug is fixed by resolution.
-    let script = "bpm: 120\n\
-        a = PolySynth(waveform: #saw)\n\
-        a -> out\n\
-        #t 1bar {\n\
-            a [C3:4 E3:4 G3:4 _:4]\n\
-        }\n";
+    let script = r#"bpm: 120
+a = PolySynth(waveform: #saw)
+a -> out
+#t 1bar {
+a [C3:4 E3:4 G3:4 _:4]
+}
+"#;
     let res = compile(script);
     assert!(
         res.diagnostics.iter().all(|d| d.severity != "error"),
@@ -92,12 +93,13 @@ fn test_fu3_all_bare_note_letters_bind_and_resolve() {
     // Every bare diatonic pitch letter is a legal binding name and resolves.
     for note in ["a", "b", "c", "d", "e", "f", "g"] {
         let script = format!(
-            "bpm: 120\n\
-             {note} = PolySynth(waveform: #saw)\n\
-             {note} -> out\n\
-             #t 1bar {{\n\
-                 {note} [C3:4 E3:4 G3:4 _:4]\n\
-             }}\n"
+            r#"bpm: 120
+{note} = PolySynth(waveform: #saw)
+{note} -> out
+#t 1bar {{
+{note} [C3:4 E3:4 G3:4 _:4]
+}}
+"#
         );
         assert!(
             errors_of(&script).is_empty(),
@@ -117,12 +119,13 @@ fn test_fu3_note_with_accidental_or_octave_binds_and_resolves() {
     // and must bind and resolve like any other name.
     for note in ["c4", "bb", "eb1"] {
         let script = format!(
-            "bpm: 120\n\
-             {note} = PolySynth(waveform: #saw)\n\
-             {note} -> out\n\
-             #t 1bar {{\n\
-                 {note} [C3:4 E3:4 G3:4 _:4]\n\
-             }}\n"
+            r#"bpm: 120
+{note} = PolySynth(waveform: #saw)
+{note} -> out
+#t 1bar {{
+{note} [C3:4 E3:4 G3:4 _:4]
+}}
+"#
         );
         assert!(
             errors_of(&script).is_empty(),
@@ -140,13 +143,14 @@ fn test_fu3_note_with_accidental_or_octave_binds_and_resolves() {
 fn test_fu3_const_binding_note_name_resolves() {
     // `c = 440hz` — `c` is a lowercase value binding. It must resolve when later
     // referenced (here as a synth cutoff), producing a rendering graph.
-    let script = "bpm: 120\n\
-        c = 440hz\n\
-        lead = PolySynth(cutoff: c, waveform: #saw)\n\
-        lead -> out\n\
-        #t 1bar {\n\
-            lead [C3:4 E3:4 G3:4 _:4]\n\
-        }\n";
+    let script = r#"bpm: 120
+c = 440hz
+lead = PolySynth(cutoff: c, waveform: #saw)
+lead -> out
+#t 1bar {
+lead [C3:4 E3:4 G3:4 _:4]
+}
+"#;
     assert!(
         errors_of(script).is_empty(),
         "note-named value `c` must be a legal binding; got: {:?}",
@@ -161,12 +165,13 @@ fn test_fu3_const_binding_note_name_resolves() {
 #[test]
 fn test_fu3_drum_voice_note_name_resolves() {
     // A note-named drum voice binds and resolves: `c` plays a kick pattern.
-    let script = "bpm: 120\n\
-        c = Drum(#kick, punch: 0.9)\n\
-        c -> out\n\
-        #t 1bar {\n\
-            c [x _ _ _  x _ _ _  x _ _ _  x _ _ _]\n\
-        }\n";
+    let script = r#"bpm: 120
+c = Drum(#kick, punch: 0.9)
+c -> out
+#t 1bar {
+c [x _ _ _  x _ _ _  x _ _ _  x _ _ _]
+}
+"#;
     assert!(
         errors_of(script).is_empty(),
         "note-named drum voice `c` must be a legal binding; got: {:?}",
@@ -181,13 +186,14 @@ fn test_fu3_drum_voice_note_name_resolves() {
 #[test]
 fn test_fu3_synth_definition_note_name_resolves() {
     // A note-named instrument preset/track binds and can be routed to `out`.
-    let script = "bpm: 120\n\
-        preset warm_saw = PolySynth(waveform: #saw)\n\
-        e = warm_saw()\n\
-        e -> out\n\
-        #t 1bar {\n\
-            e [C3:4 E3:4 G3:4 _:4]\n\
-        }\n";
+    let script = r#"bpm: 120
+preset warm_saw = PolySynth(waveform: #saw)
+e = warm_saw()
+e -> out
+#t 1bar {
+e [C3:4 E3:4 G3:4 _:4]
+}
+"#;
     assert!(
         errors_of(script).is_empty(),
         "note-named synth binding `e` must be a legal binding; got: {:?}",
@@ -203,15 +209,16 @@ fn test_fu3_synth_definition_note_name_resolves() {
 fn test_fu3_function_note_name_param_resolves() {
     // A note-named function PARAMETER (`a`) is a legal binding; the function
     // compiles and the surrounding graph renders.
-    let script = "bpm: 120\n\
-        fn shift(a) {\n\
-            return a + 7\n\
-        }\n\
-        lead = PolySynth(waveform: #saw)\n\
-        lead -> out\n\
-        #t 1bar {\n\
-            lead [C3:4 E3:4 G3:4 _:4]\n\
-        }\n";
+    let script = r#"bpm: 120
+fn shift(a) {
+return a + 7
+}
+lead = PolySynth(waveform: #saw)
+lead -> out
+#t 1bar {
+lead [C3:4 E3:4 G3:4 _:4]
+}
+"#;
     assert!(
         errors_of(script).is_empty(),
         "note-named function parameter `a` must be a legal binding; got: {:?}",
@@ -230,7 +237,10 @@ fn test_fu3_function_note_name_param_resolves() {
 #[test]
 fn test_fu3_roman_numeral_name_let_binding_errors() {
     // `v = ...` — `v` lexes as the roman-numeral chord degree V.
-    let script = "bpm: 120\nv = PolySynth(waveform: #saw)\nv -> out\n";
+    let script = r#"bpm: 120
+v = PolySynth(waveform: #saw)
+v -> out
+"#;
     let errors = errors_of(script);
     assert!(
         errors
@@ -247,7 +257,11 @@ fn test_fu3_roman_numeral_name_let_binding_errors() {
 #[test]
 fn test_fu3_all_roman_numerals_rejected_as_binding_names() {
     for roman in ["i", "ii", "iii", "iv", "v", "vi", "vii"] {
-        let script = format!("bpm: 120\n{roman} = PolySynth(waveform: #saw)\n");
+        let script = format!(
+            r#"bpm: 120
+{roman} = PolySynth(waveform: #saw)
+"#
+        );
         let errors = errors_of(&script);
         assert!(
             !errors.is_empty(),
@@ -263,7 +277,10 @@ fn test_fu3_all_roman_numerals_rejected_as_binding_names() {
 #[test]
 fn test_fu3_function_name_roman_numeral_rejected() {
     // Function definition NAME that lexes as a roman numeral is rejected.
-    let name_script = "bpm: 120\nfn i() {\n}\n";
+    let name_script = r#"bpm: 120
+fn i() {
+}
+"#;
     assert!(
         errors_of(name_script)
             .iter()
@@ -277,7 +294,9 @@ fn test_fu3_hash_containing_binding_name_rejected() {
     // `f#` lexes into a bare word, but `#` is not a valid identifier character —
     // it belongs only in a pitch/chord literal (`F#2`) or a `#symbol` tag. It must
     // be rejected as an invalid identifier (NOT as a note-pitch binding).
-    let script = "bpm: 120\nf# = PolySynth(waveform: #saw)\n";
+    let script = r#"bpm: 120
+f# = PolySynth(waveform: #saw)
+"#;
     let errors = errors_of(script);
     assert!(
         errors
@@ -329,7 +348,12 @@ fn test_fu3_note_prefixed_identifiers_still_compile() {
     // lex as plain identifiers, not Note/RomanNum, and must NOT be rejected.
     // These mirror real corpus names (bass, arp, gate, echo, drone, …).
     for name in ["bass", "arp", "gate", "echo", "drone", "acid", "chords_a"] {
-        let script = format!("bpm: 120\n{name} = PolySynth(waveform: #saw)\n{name} -> out\n");
+        let script = format!(
+            r#"bpm: 120
+{name} = PolySynth(waveform: #saw)
+{name} -> out
+"#
+        );
         let res = compile(&script);
         assert!(
             res.diagnostics.iter().all(|d| d.severity != "error"),

@@ -33,7 +33,15 @@ const BINDING: &str = "fx";
 type DeviceParams = BTreeMap<String, String>;
 
 fn script(declaration: &str) -> String {
-    format!("bpm: 120\nautomix: off\n{declaration}\n#a 1bar {{\n    lead [C4 _ _ _]\n}}\n")
+    format!(
+        r#"bpm: 120
+automix: off
+{declaration}
+#a 1bar {{
+    lead [C4 _ _ _]
+}}
+"#
+    )
 }
 
 fn compile_errors(declaration: &str) -> Vec<String> {
@@ -115,7 +123,10 @@ fn tag_is_an_ordinary_positional_value() {
 
 #[test]
 fn call_spelled_like_a_parameter_binds_it_first() {
-    let graph = graph_of(&format!("lead = Saw()\n{BINDING} = pan({PAN_POSITION})"));
+    let graph = graph_of(&format!(
+        r#"lead = Saw()
+{BINDING} = pan({PAN_POSITION})"#
+    ));
     let amplifier = &graph.nodes[BINDING];
     assert_eq!(amplifier.module_type, MODULE_AMPLIFIER);
     let pan = amplifier
@@ -176,7 +187,10 @@ fn let_declaration_constructors_bind_positionals_and_waveforms() {
             .and_then(serde_json::Value::as_str),
         Some(WAVE_PULSE),
     );
-    let pan_decl = graph_of(&format!("lead = Saw()\n{BINDING} = pan({PAN_POSITION})"));
+    let pan_decl = graph_of(&format!(
+        r#"lead = Saw()
+{BINDING} = pan({PAN_POSITION})"#
+    ));
     let pan = pan_decl.nodes[BINDING]
         .params
         .get(PARAM_PAN)
@@ -184,7 +198,10 @@ fn let_declaration_constructors_bind_positionals_and_waveforms() {
         .expect("fx = pan(x) must set pan");
     assert!((pan - PAN_POSITION).abs() < PAN_TOLERANCE, "pan = {pan}");
 
-    let dup_errors = compile_errors("lead = Saw()\nfx = Reverb(0.4, mix: 0.5)");
+    let dup_errors = compile_errors(
+        r#"lead = Saw()
+fx = Reverb(0.4, mix: 0.5)"#,
+    );
     assert!(
         dup_errors.iter().any(|e| e.contains(GIVEN_TWICE)),
         "let declaration must reject positional+named duplicates, got {dup_errors:?}"
@@ -196,7 +213,15 @@ fn explicit_stage_path_addresses_stage_even_when_source_declares_parameter() {
     const SOURCE_CUTOFF_HZ: f64 = 600.0;
     const STAGE_CUTOFF_HZ: f64 = 800.0;
     let src = format!(
-        "bpm: 120\nautomix: off\nlead = Saw(cutoff: 2khz).lpf(1.2khz)\n#a 1bar {{\n    lead.cutoff = {SOURCE_CUTOFF_HZ}hz\n    lead.lpf.cutoff = {STAGE_CUTOFF_HZ}hz\n    lead [C4 _ _ _]\n}}\n"
+        r#"bpm: 120
+automix: off
+lead = Saw(cutoff: 2khz).lpf(1.2khz)
+#a 1bar {{
+    lead.cutoff = {SOURCE_CUTOFF_HZ}hz
+    lead.lpf.cutoff = {STAGE_CUTOFF_HZ}hz
+    lead [C4 _ _ _]
+}}
+"#
     );
     let res = compile(&src);
     let errors: Vec<String> = res

@@ -1,0 +1,933 @@
+// La Cripta de 8-Bits — 8-bit chiptune over a dembow groove, 112 BPM, B harmonic minor
+// ============================================================================
+// 112 BPM | B harmonic minor | 56 bars (2m 00s) | 14 four-bar sections
+//
+// Sound: pulse, triangle and noise chip voices over a bit-crushed electro kick,
+// a clean sub and a 1/32 tracker-style arpeggio that follows the harmony.
+//
+// Harmony (one chord per bar, every phrase closes on the dominant F#):
+//   - Crypt phrase  (intro, verses, builds, breakdown):  Bm - A  - G  - F#
+//   - Grito phrase  (both drops):                        Em - Bm - G  - F#
+//   - Mambo phrase  (mambo and descarga):                G  - A  - Bm - F#
+//   - Adios phrase  (outro, resolves to the tonic):      A  - G  - F# - Bm
+//
+// Form:
+//   Act I   (bars 1-16):  music-box intro -> paseo (lead motif enters) ->
+//                         verse A (full dembow) -> verse B (counter-melody answers)
+//   Act II  (bars 17-32): build with a two-beat gap -> drop call -> drop call
+//                         displaced by a 16th -> mambo riff
+//   Act III (bars 33-40): music-box breakdown -> second build
+//   Act IV  (bars 41-56): final drops (call, then displaced call) -> descarga ->
+//                         clockwork outro
+// ============================================================================
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 112
+root: B2
+scale: #minor
+
+harmony [Bm:1bar  A:1bar  G:1bar  F#:1bar] * 14
+
+// ============================================================================
+// PATTERN LIBRARY
+// ============================================================================
+// --- 1. Dembow and electro drum patterns ---
+kick_tresillo = [X@0.94 _ _ X@0.78  _ _ X@0.86 _  X@0.92 _ _ X@0.78  _ _ X@0.84 _] * 4
+kick_dembow   = [X@0.98 _ _ _  X@0.92 _ _ X@0.8  X@0.96 _ _ _  X@0.92 _ X@0.84 _] * 4
+kick_slap     = [X@1 _ _ X@0.88  X@0.94 _ X@0.86 _  X@1 _ _ X@0.88  X@0.94 _ X@0.9 X@0.86] * 4
+kick_boss     = [X@1 _ X@0.82 X@0.88  X@0.94 _ X@0.9 _  X@0.98 _ _ X@0.88  X@0.94 X@0.86 X@0.9 _] * 4
+
+// Build kick: the pulse doubles each bar and stops on beat 3 of bar 4, leaving a two-beat gap
+kick_build = [ X@0.94 _      _      _       X@0.94 _ _      _  X@0.94 _      _      _       X@0.94 _      _      _
+             | X@0.96 _      X@0.84 _       X@0.96 _ X@0.84 _  X@0.96 _      X@0.84 _       X@0.96 _      X@0.84 _
+             | X@0.98 _      X@0.88 _       X@0.98 _ X@0.88 _  X@0.98 X@0.86 X@0.94 X@0.86  X@0.98 X@0.88 X@0.96 X@0.9
+             | X@1    X@0.92 X@0.98 X@0.92  X@1    _ _      _  _      _      _      _       _      _      _      _     ]
+
+// 3-3-2 dembow snare with a roll in the fourth bar
+snare_dembow = [ _ _ _ C4@0.94  _ _ C4@0.98 _  _ _ _      C4@0.94  _       _       C4@0.98 _
+               | _ _ _ C4@0.94  _ _ C4@0.98 _  _ _ _      C4@0.94  _       _       C4@0.98 C4@0.78
+               | _ _ _ C4@0.94  _ _ C4@0.98 _  _ _ _      C4@0.94  _       _       C4@0.98 _
+               | _ _ _ C4@0.94  _ _ C4@0.98 _  _ _ C4@0.9 _        C4@0.98 C4@0.86 C4@0.94 C4@0.98 ]
+
+// Final-act dembow snare with ghost flams
+snare_boss = [ _ _ _ C4@0.96  _ C4@0.78 C4@1 _  _      _ _       C4@0.96  _    _      C4@1    C4@0.82
+             | _ _ _ C4@0.96  _ _       C4@1 _  _      _ C4@0.8  C4@0.96  _    _      C4@1    C4@0.86
+             | _ _ _ C4@0.96  _ C4@0.78 C4@1 _  _      _ _       C4@0.96  _    _      C4@1    C4@0.82
+             | _ _ _ C4@0.96  _ _       C4@1 _  C4@0.9 _ C4@0.94 _        C4@1 C4@0.9 C4@0.96 C4@1    ]
+
+// Accelerating snare roll that stops with the kick on beat 3 of bar 4
+snare_build = [ _       _       _       C4@0.88  _       _      C4@0.92 _        _       _       _       C4@0.88  _       _       C4@0.92 _
+              | C4@0.86 _       C4@0.9  _        C4@0.86 _      C4@0.92 _        C4@0.88 _       C4@0.92 _        C4@0.9  _       C4@0.94 _
+              | C4@0.9  C4@0.78 C4@0.92 C4@0.8   C4@0.92 C4@0.8 C4@0.94 C4@0.82  C4@0.94 C4@0.84 C4@0.96 C4@0.86  C4@0.98 C4@0.88 C4@0.98 C4@0.92
+              | C4@1    C4@0.92 C4@1    C4@0.94  C4@1    _      _       _        _       _       _       _        _       _       _       _       ]
+
+// Noise-channel rim: 3-2 clave and a doubled variant
+rim_clave  = [C5@0.88 _ _ C5@0.84  _ _ C5@0.9 _  _ _ C5@0.84 _  C5@0.88 _ _ _] * 4
+rim_double = [C5@0.9 _ C5@0.76 C5@0.86  _ C5@0.78 C5@0.92 _  C5@0.88 _ C5@0.78 C5@0.86  C5@0.92 _ C5@0.82 C5@0.88] * 4
+
+hat_c_tick  = [C5@0.82 _ C5@0.9 _  C5@0.8 _ C5@0.92 _  C5@0.82 _ C5@0.9 _  C5@0.84 _ C5@0.94 _] * 4
+hat_c_drive = [C5@0.84 C5@0.7 C5@0.92 C5@0.74  C5@0.82 C5@0.7 C5@0.94 C5@0.76  C5@0.84 C5@0.7 C5@0.92 C5@0.74  C5@0.86 C5@0.74 C5@0.94 C5@0.8] * 4
+hat_o_off   = [_ _ C5@0.88 _  _ _ C5@0.84 _  _ _ C5@0.9 _  _ _ C5@0.92 _] * 4
+
+// --- 2. One-bar chord cells (Bm, A, G, F#, Em), joined into the four phrases ---
+// Sub tumbao: held root on the tresillo, fifth as the pickup
+sub_tum_bm     = [B1@0.98 ~ ~ B1@0.78  ~ _ F#1@0.88 ~  B1@0.94 ~ ~ _  F#1@0.8 ~ B1@0.72 _]
+sub_tum_a      = [A1@0.98 ~ ~ A1@0.78  ~ _ E2@0.88 ~  A1@0.94 ~ ~ _  E2@0.8 ~ A1@0.72 _]
+sub_tum_g      = [G1@0.98 ~ ~ G1@0.78  ~ _ D2@0.88 ~  G1@0.94 ~ ~ _  D2@0.8 ~ G1@0.72 _]
+sub_tum_fs     = [F#1@0.98 ~ ~ F#1@0.78  ~ _ C#2@0.88 ~  F#1@0.94 ~ ~ _  C#2@0.8 ~ F#1@0.72 _]
+sub_tum_em     = [E2@0.98 ~ ~ E2@0.78  ~ _ B1@0.88 ~  E2@0.94 ~ ~ _  B1@0.8 ~ E2@0.72 _]
+sub_tum_cripta = (sub_tum_bm + sub_tum_a + sub_tum_g + sub_tum_fs)
+
+// Sub for the drops: the same roots with a doubled push into beat 2
+sub_slap_bm    = [B1@1 ~ _ B1@0.8  _ B1@0.9 F#1@0.76 ~  B1@0.98 ~ _ B1@0.82  F#1@0.86 ~ B1@0.72 _]
+sub_slap_a     = [A1@1 ~ _ A1@0.8  _ A1@0.9 E2@0.76 ~  A1@0.98 ~ _ A1@0.82  E2@0.86 ~ A1@0.72 _]
+sub_slap_g     = [G1@1 ~ _ G1@0.8  _ G1@0.9 D2@0.76 ~  G1@0.98 ~ _ G1@0.82  D2@0.86 ~ G1@0.72 _]
+sub_slap_fs    = [F#1@1 ~ _ F#1@0.8  _ F#1@0.9 C#2@0.76 ~  F#1@0.98 ~ _ F#1@0.82  C#2@0.86 ~ F#1@0.72 _]
+sub_slap_em    = [E2@1 ~ _ E2@0.8  _ E2@0.9 B1@0.76 ~  E2@0.98 ~ _ E2@0.82  B1@0.86 ~ E2@0.72 _]
+sub_slap_grito = (sub_slap_em + sub_slap_bm + sub_slap_g + sub_slap_fs)
+sub_slap_mambo = (sub_slap_g + sub_slap_a + sub_slap_bm + sub_slap_fs)
+
+// Verse bass: root, octave and fifth bounce with a third as the passing tone
+bass_tres_bm     = [B1@0.92 ~ _ B2@0.86  _ _ F#2@0.84 ~  B1@0.9 ~ _ B2@0.86  _ F#2@0.82 D2@0.84 _]
+bass_tres_a      = [A1@0.92 ~ _ A2@0.86  _ _ E2@0.84 ~  A1@0.9 ~ _ A2@0.86  _ E2@0.82 C#2@0.84 _]
+bass_tres_g      = [G1@0.92 ~ _ G2@0.86  _ _ D2@0.84 ~  G1@0.9 ~ _ G2@0.86  _ D2@0.82 B1@0.84 _]
+bass_tres_fs     = [F#1@0.94 ~ _ F#2@0.88  _ _ C#2@0.86 ~  F#1@0.92 ~ _ F#2@0.88  C#2@0.86 E2@0.88 F#2@0.92 _]
+bass_tres_em     = [E2@0.92 ~ _ E3@0.86  _ _ B2@0.84 ~  E2@0.9 ~ _ E3@0.86  _ B2@0.82 G2@0.84 _]
+bass_tres_cripta = (bass_tres_bm + bass_tres_a + bass_tres_g + bass_tres_fs)
+bass_tres_adios  = (bass_tres_a + bass_tres_g + bass_tres_fs + bass_tres_bm)
+
+// Drop bass: 16th octave slap
+bass_slap_bm     = [B1@1 _ B2@0.94 B1@0.9  _ B2@0.94 F#2@0.9 _  B1@1 _ B2@0.94 B1@0.9  F#2@0.92 _ B2@0.94 F#2@0.9]
+bass_slap_a      = [A1@1 _ A2@0.94 A1@0.9  _ A2@0.94 E2@0.9 _  A1@1 _ A2@0.94 A1@0.9  E2@0.92 _ A2@0.94 E2@0.9]
+bass_slap_g      = [G1@1 _ G2@0.94 G1@0.9  _ G2@0.94 D2@0.9 _  G1@1 _ G2@0.94 G1@0.9  D2@0.92 _ G2@0.94 D2@0.9]
+bass_slap_fs     = [F#1@1 _ F#2@0.94 F#1@0.9  _ F#2@0.94 C#2@0.9 _  F#1@1 _ F#2@0.94 A#1@0.9  C#2@0.92 E2@0.92 F#2@0.96 A#1@0.94]
+bass_slap_em     = [E2@1 _ E3@0.94 E2@0.9  _ E3@0.94 B2@0.9 _  E2@1 _ E3@0.94 E2@0.9  B2@0.92 _ E3@0.94 B2@0.9]
+bass_slap_cripta = (bass_slap_bm + bass_slap_a + bass_slap_g + bass_slap_fs)
+bass_slap_grito  = (bass_slap_em + bass_slap_bm + bass_slap_g + bass_slap_fs)
+bass_slap_mambo  = (bass_slap_g + bass_slap_a + bass_slap_bm + bass_slap_fs)
+
+// Final-act bass: constant octave slap with a third-fifth-octave climb on beat 4
+bass_boss_bm    = [B1@1 B2@0.9 B1@0.94 B2@0.92  _ B1@0.96 F#2@0.92 B2@0.94  B1@1 _ B2@0.96 B1@0.92  D2@0.92 F#2@0.94 B2@0.96 F#2@0.92]
+bass_boss_a     = [A1@1 A2@0.9 A1@0.94 A2@0.92  _ A1@0.96 E2@0.92 A2@0.94  A1@1 _ A2@0.96 A1@0.92  C#2@0.92 E2@0.94 A2@0.96 E2@0.92]
+bass_boss_g     = [G1@1 G2@0.9 G1@0.94 G2@0.92  _ G1@0.96 D2@0.92 G2@0.94  G1@1 _ G2@0.96 G1@0.92  B1@0.92 D2@0.94 G2@0.96 D2@0.92]
+bass_boss_fs    = [F#1@1 F#2@0.9 F#1@0.94 F#2@0.92  _ F#1@0.96 C#2@0.92 F#2@0.94  F#1@1 _ F#2@0.96 F#1@0.92  A#1@0.94 C#2@0.94 E2@0.96 F#2@0.98]
+bass_boss_em    = [E2@1 E3@0.9 E2@0.94 E3@0.92  _ E2@0.96 B2@0.92 E3@0.94  E2@1 _ E3@0.96 E2@0.92  G2@0.92 B2@0.94 E3@0.96 B2@0.92]
+bass_boss_grito = (bass_boss_em + bass_boss_bm + bass_boss_g + bass_boss_fs)
+bass_boss_mambo = (bass_boss_g + bass_boss_a + bass_boss_bm + bass_boss_fs)
+
+// Plucked cuatro, pattern A: rolled chord into a held top note, short answers
+cuatro_fl_bm     = [_ _ B3@0.8 F#4@0.7  B4@0.96 ~ ~ D4@0.66  _ F#4@0.82 ~ _  B4@0.9 _ D4@0.7 _]
+cuatro_fl_a      = [_ _ A3@0.8 E4@0.7  A4@0.96 ~ ~ C#4@0.66  _ E4@0.82 ~ _  A4@0.9 _ C#4@0.7 _]
+cuatro_fl_g      = [_ _ G3@0.8 D4@0.7  G4@0.96 ~ ~ B3@0.66  _ D4@0.82 ~ _  G4@0.9 _ B3@0.7 _]
+cuatro_fl_fs     = [_ _ F#3@0.8 C#4@0.7  F#4@0.96 ~ ~ A#3@0.66  _ C#4@0.82 ~ _  F#4@0.9 _ A#3@0.7 _]
+cuatro_fl_em     = [_ _ G3@0.8 E4@0.7  G4@0.96 ~ ~ B3@0.66  _ E4@0.82 ~ _  G4@0.9 _ B3@0.7 _]
+cuatro_fl_cripta = (cuatro_fl_bm + cuatro_fl_a + cuatro_fl_g + cuatro_fl_fs)
+cuatro_fl_mambo  = (cuatro_fl_g + cuatro_fl_a + cuatro_fl_bm + cuatro_fl_fs)
+
+// Plucked cuatro, pattern B: offbeat guajeo chops between inner note and top note
+cuatro_gj_bm     = [D4@0.82 _ B4@0.96 _  _ F#4@0.68 _ B4@0.92  ~ _ D4@0.7 _  F#4@0.78 B4@0.94 _ F#4@0.64]
+cuatro_gj_a      = [C#4@0.82 _ A4@0.96 _  _ E4@0.68 _ A4@0.92  ~ _ C#4@0.7 _  E4@0.78 A4@0.94 _ E4@0.64]
+cuatro_gj_g      = [B3@0.82 _ G4@0.96 _  _ D4@0.68 _ G4@0.92  ~ _ B3@0.7 _  D4@0.78 G4@0.94 _ D4@0.64]
+cuatro_gj_fs     = [A#3@0.82 _ F#4@0.96 _  _ C#4@0.68 _ F#4@0.92  ~ _ A#3@0.7 _  C#4@0.78 F#4@0.94 _ C#4@0.64]
+cuatro_gj_em     = [B3@0.82 _ G4@0.96 _  _ E4@0.68 _ G4@0.92  ~ _ B3@0.7 _  E4@0.78 G4@0.94 _ E4@0.64]
+cuatro_gj_cripta = (cuatro_gj_bm + cuatro_gj_a + cuatro_gj_g + cuatro_gj_fs)
+cuatro_gj_grito  = (cuatro_gj_em + cuatro_gj_bm + cuatro_gj_g + cuatro_gj_fs)
+cuatro_gj_adios  = (cuatro_gj_a + cuatro_gj_g + cuatro_gj_fs + cuatro_gj_bm)
+
+// Music box: three offbeat chimes per bar, placed in the gaps of the lead
+box_bm     = [_ _ B4@0.92 ~  _ _ D5@0.72 ~  ~ _ F#4@0.6 ~  _ _ B4@0.82 _]
+box_a      = [_ _ A4@0.92 ~  _ _ C#5@0.72 ~  ~ _ E4@0.6 ~  _ _ A4@0.82 _]
+box_g      = [_ _ G4@0.92 ~  _ _ B4@0.72 ~  ~ _ D4@0.6 ~  _ _ G4@0.82 _]
+box_fs     = [_ _ F#4@0.92 ~  _ _ A#4@0.72 ~  ~ _ C#4@0.6 ~  _ _ F#4@0.82 _]
+box_em     = [_ _ G4@0.92 ~  _ _ B4@0.72 ~  ~ _ E4@0.6 ~  _ _ G4@0.82 _]
+box_cripta = (box_bm + box_a + box_g + box_fs)
+box_grito  = (box_em + box_bm + box_g + box_fs)
+box_mambo  = (box_g + box_a + box_bm + box_fs)
+box_adios  = (box_a + box_g + box_fs + box_bm)
+// Breakdown: the music box alone carries a slow falling sequence; the cuatro marks each chord once
+box_crypt = [ F#4@0.38 ~ ~ ~  B4@0.3  ~ D5@0.34  ~  ~ ~ C#5@0.26 ~  B4@0.3  ~ ~ _
+            | E4@0.36  ~ ~ ~  A4@0.28 ~ C#5@0.32 ~  ~ ~ B4@0.24  ~  A4@0.28 ~ ~ _
+            | D4@0.36  ~ ~ ~  G4@0.28 ~ B4@0.32  ~  ~ ~ A4@0.24  ~  G4@0.28 ~ ~ _
+            | C#4@0.38 ~ ~ ~  F#4@0.3 ~ A#4@0.34 ~  ~ ~ ~        ~  _       _ _ _ ]
+
+cuatro_crypt = [ _ _ _ _  B3@0.3   ~ ~ ~  _ _ F#4@0.18 ~  _        _ _ _
+               | _ _ _ _  A3@0.28  ~ ~ ~  _ _ E4@0.16  ~  _        _ _ _
+               | _ _ _ _  G3@0.3   ~ ~ ~  _ _ D4@0.18  ~  _        _ _ _
+               | _ _ _ _  F#3@0.32 ~ ~ ~  _ _ C#4@0.2  ~  A#3@0.24 ~ _ _ ]
+
+// --- 3. Lead themes (chip_lead) and their answers (chip_counter_comp) ---
+// Paseo: only the head of the verse motif, answered two bars later
+lead_paseo = [ _ _ B3@0.9 D4@0.88  F#4@0.94 ~ ~ ~  _        _ _ _        _       _ _ _
+             | _ _ _      _        _        _ _ _  E4@0.9   ~ ~ D4@0.84  C#4@0.9 ~ _ _
+             | _ _ G3@0.9 B3@0.88  D4@0.94  ~ ~ ~  _        _ _ _        _       _ _ _
+             | _ _ _      _        _        _ _ _  F#4@0.96 ~ ~ ~        E4@0.88 ~ _ _ ]
+
+// Verse: two-note pickup into a held note, step down, then a three-note tail.
+// Bar 2 answers, bar 3 repeats bar 1 a third lower, bar 4 cadences on the dominant seventh.
+lead_verse = [ _        _ B3@0.9 D4@0.88  F#4@0.96 ~ ~        E4@0.86   D4@0.9   ~ _ _        C#4@0.84 D4@0.86 E4@0.9 _
+             | C#4@0.94 ~ ~      _        _        _ A3@0.86  C#4@0.88  E4@0.94  ~ ~ D4@0.84  C#4@0.9  ~       _      _
+             | _        _ G3@0.9 B3@0.88  D4@0.96  ~ ~        C#4@0.84  B3@0.9   ~ _ _        A3@0.84  B3@0.86 D4@0.9 _
+             | C#4@0.96 ~ ~      _        _        _ A#3@0.88 C#4@0.9   F#4@0.98 ~ ~ ~        E4@0.88  ~       _      _ ]
+
+harm_verse = [ _ _ _ _         _        _ _ _  _ _ F#4@0.72 B4@0.76  ~ ~ _        _
+             | _ _ _ E4@0.72   A4@0.76  ~ _ _  _ _ _        _        _ _ _        _
+             | _ _ _ _         _        _ _ _  _ _ D4@0.72  G4@0.76  ~ ~ _        _
+             | _ _ _ C#4@0.72  F#4@0.76 ~ _ _  _ _ _        _        _ _ A#4@0.78 ~ ]
+
+// Build: each bar climbs to a higher held note; the last bar falls, leaves the gap and
+// gives a three-note pickup into the drop
+lead_build = [ B3@0.9  ~ C#4@0.86 D4@0.88  F#4@0.94 ~ _ _  D4@0.86 E4@0.88  F#4@0.92 B4@0.96   ~ ~        _        _
+             | C#4@0.9 ~ D4@0.86  E4@0.88  A4@0.94  ~ _ _  E4@0.86 F#4@0.88 A4@0.92  C#5@0.96  ~ ~        _        _
+             | D4@0.92 ~ E4@0.88  G4@0.9   B4@0.96  ~ _ _  G4@0.88 A4@0.9   B4@0.94  D5@0.98   ~ ~        _        _
+             | C#5@1   ~ A#4@0.94 ~        F#4@0.96 ~ _ _  _       _        _        _         _ F#4@0.94 A#4@0.96 C#5@1 ]
+
+harm_build = [ _        _ _        _  _       _ D4@0.74  F#4@0.76  ~ _ _ _  F#4@0.8 ~       ~        _
+             | _        _ _        _  _       _ C#4@0.74 E4@0.76   ~ _ _ _  E4@0.8  ~       ~        _
+             | _        _ _        _  _       _ D4@0.76  G4@0.78   ~ _ _ _  G4@0.82 ~       ~        _
+             | A#4@0.86 ~ F#4@0.82 ~  C#4@0.8 ~ _        _         _ _ _ _  _       C#4@0.8 F#4@0.84 A#4@0.88 ]
+
+// Drop call: a held note that falls a third and a fifth, then rebounds.
+// Bar 2 repeats the shape a fourth lower, bar 3 lifts it to the peak (F#5), bar 4 cadences.
+lead_drop_call = [ E5@0.98  ~ ~ D5@0.9   B4@0.92  ~ _ G4@0.84   B4@0.94  ~ ~     _  _       _ G4@0.84 A4@0.88
+                 | B4@0.96  ~ ~ A4@0.88  F#4@0.9  ~ _ D4@0.84   F#4@0.92 ~ ~     _  _       _ _       _
+                 | D5@0.96  ~ ~ B4@0.9   G4@0.9   ~ _ B4@0.88   D5@0.94  ~ F#5@1 ~  E5@0.94 ~ D5@0.9  _
+                 | C#5@0.98 ~ ~ A#4@0.9  F#4@0.92 ~ _ A#4@0.88  C#5@0.96 ~ ~     ~  _       _ _       _       ]
+
+harm_drop_call = [ _ _ _ _  _ _ _ _  _       _ _      B3@0.76   E4@0.8   ~       _        _
+                 | _ _ _ _  _ _ _ _  _       _ _      F#3@0.76  B3@0.8   ~       D4@0.82  ~
+                 | _ _ _ _  _ _ _ _  B3@0.76 ~ D4@0.8 ~         C#4@0.78 ~       B3@0.76  _
+                 | _ _ _ _  _ _ _ _  _       _ _      _         A#3@0.78 C#4@0.8 F#4@0.84 ~ ]
+
+// Displaced call: the same falling shape starts a 16th late and ends with a rising three-note tail
+lead_drop_shift = [ _ E5@0.96  ~ D5@0.88  ~ B4@0.9  _ _  G4@0.86 A4@0.88  B4@0.94  ~  ~        _ _       _
+                  | _ D5@0.94  ~ B4@0.88  ~ F#4@0.9 _ _  D4@0.84 E4@0.86  F#4@0.92 ~  ~        _ _       _
+                  | _ D5@0.96  ~ B4@0.9   ~ G4@0.9  _ _  B4@0.88 D5@0.92  E5@0.98  ~  D5@0.92  ~ B4@0.88 _
+                  | _ C#5@0.96 ~ A#4@0.9  ~ F#4@0.9 _ _  E4@0.86 F#4@0.88 A#4@0.94 ~  C#5@0.98 ~ _       _ ]
+
+harm_drop_shift = [ E4@0.8   _ _ _  _ _ G4@0.74  ~  _ _ _ _  _ B3@0.74 E4@0.78  _
+                  | D4@0.8   _ _ _  _ _ F#4@0.74 ~  _ _ _ _  _ B3@0.74 D4@0.78  _
+                  | D4@0.8   _ _ _  _ _ B3@0.74  ~  _ _ _ _  _ _       _        _
+                  | C#4@0.82 _ _ _  _ _ A#3@0.76 ~  _ _ _ _  _ _       A#3@0.78 C#4@0.82 ]
+
+// Mambo: staccato repeated-note riff that climbs one chord tone per bar
+lead_mambo = [ B4@0.94  _ B4@0.86  D5@0.92   _ B4@0.86  _ G4@0.84  _        _       B4@0.9  _      D5@0.96 ~ _       _
+             | C#5@0.94 _ C#5@0.86 E5@0.92   _ C#5@0.86 _ A4@0.84  _        _       C#5@0.9 _      E5@0.96 ~ _       _
+             | D5@0.96  _ D5@0.88  F#5@0.98  _ D5@0.88  _ B4@0.86  _        D5@0.92 _       F#5@1  ~       ~ E5@0.92 D5@0.9
+             | C#5@0.98 ~ _        A#4@0.9   _ F#4@0.86 _ A#4@0.9  C#5@0.96 ~       ~       _      _       _ _       _      ]
+
+harm_mambo = [ _ _ _ _  _ _ _ _  D4@0.78 D4@0.74 _       _         _       _       B3@0.76  D4@0.8
+             | _ _ _ _  _ _ _ _  E4@0.78 E4@0.74 _       _         _       _       C#4@0.76 E4@0.8
+             | _ _ _ _  _ _ _ _  B3@0.78 _       B3@0.76 _         _       _       _        _
+             | _ _ _ _  _ _ _ _  _       _       _       A#3@0.78  C#4@0.8 E4@0.82 F#4@0.86 ~      ]
+
+// Final drop A: the drop call with an arpeggio answer in each gap
+lead_boss_call = [ E5@0.98  ~ ~ D5@0.9   B4@0.92  ~ _ G4@0.86   B4@0.94  ~       _        E4@0.84  G4@0.88  B4@0.92 E5@0.96 _
+                 | B4@0.96  ~ ~ A4@0.88  F#4@0.9  ~ _ D4@0.84   F#4@0.92 ~       _        B3@0.84  D4@0.86  F#4@0.9 B4@0.94 _
+                 | D5@0.96  ~ ~ B4@0.9   G4@0.9   ~ _ B4@0.88   D5@0.94  ~       F#5@1    ~        E5@0.94  ~       D5@0.9  B4@0.86
+                 | C#5@0.98 ~ ~ A#4@0.9  F#4@0.92 ~ _ A#4@0.88  C#5@0.94 E5@0.96 C#5@0.92 A#4@0.9  F#4@0.94 ~       _       _       ]
+
+// Final drop B: the displaced call with its tail lifted an octave
+lead_boss_shift = [ _ E5@0.96  ~ D5@0.88  ~ B4@0.9  _ _  G4@0.86 A4@0.88  B4@0.94  ~         ~       _ B4@0.9   E5@0.96
+                  | _ D5@0.94  ~ B4@0.88  ~ F#4@0.9 _ _  D4@0.84 E4@0.86  F#4@0.92 ~         ~       _ F#4@0.88 B4@0.94
+                  | _ D5@0.96  ~ B4@0.9   ~ G4@0.9  _ _  B4@0.88 D5@0.92  E5@0.96  ~         F#5@1   ~ E5@0.94  D5@0.9
+                  | _ C#5@0.96 ~ A#4@0.9  ~ F#4@0.9 _ _  E4@0.86 F#4@0.88 A#4@0.92 C#5@0.96  E5@0.98 ~ C#5@0.92 _       ]
+
+// Descarga: a turn around each chord, two detached chord tones, then a held top note with a neighbour
+lead_descarga = [ G4@0.92  B4@0.9   D5@0.94  B4@0.88   G4@0.9  _ B4@0.9   _  D5@0.96 ~        _        B4@0.88   D5@0.92 E5@0.94  D5@0.9 _
+                | A4@0.92  C#5@0.9  E5@0.94  C#5@0.88  A4@0.9  _ C#5@0.9  _  E5@0.96 ~        _        C#5@0.88  E5@0.92 F#5@0.96 E5@0.9 _
+                | B4@0.94  D5@0.92  F#5@0.96 D5@0.9    B4@0.9  _ D5@0.92  _  F#5@1   ~        ~        E5@0.92   D5@0.9  C#5@0.88 B4@0.9 _
+                | A#4@0.94 C#5@0.92 E5@0.96  C#5@0.9   A#4@0.9 _ F#4@0.88 _  F#4@0.9 A#4@0.94 C#5@0.98 ~         ~       ~        _      _ ]
+
+harm_descarga = [ _ _ _ _  _ D4@0.76  _ D4@0.78  B3@0.8  ~ _        _  _       _ _ D4@0.78
+                | _ _ _ _  _ E4@0.76  _ E4@0.78  C#4@0.8 ~ _        _  _       _ _ E4@0.78
+                | _ _ _ _  _ F#4@0.78 _ F#4@0.8  D4@0.82 ~ ~        _  _       _ _ _
+                | _ _ _ _  _ C#4@0.78 _ C#4@0.8  _       _ A#3@0.78 ~  C#4@0.8 ~ _ _       ]
+
+// Outro: the verse fall slowed to one chord tone per beat, leading tone into the final tonic
+lead_adios = [ E4@0.92  ~ ~ ~  C#4@0.82 ~ _ _  A3@0.78  ~ ~ ~  _ _ _       _
+             | D4@0.9   ~ ~ ~  B3@0.8   ~ _ _  G3@0.76  ~ ~ ~  _ _ _       _
+             | C#4@0.88 ~ ~ ~  A#3@0.8  ~ _ _  F#3@0.76 ~ ~ ~  _ _ A#3@0.8 ~
+             | B3@0.9   ~ ~ ~  ~        ~ ~ ~  ~        ~ ~ ~  _ _ _       _ ]
+
+// Linear MasterBus: preserves full dynamic contrast between eerie breakdowns and drops
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// --- 1. 8-bit noise-channel and electro dembow percussion ---
+kick = Drum(
+    #kick,
+    punch: 0.96,
+    decay: 86ms,
+    tone: 0.72,
+    gain: 0.92,
+    analog_drift: 0.14,
+)
+    .bitcrush(bits: 5, downsample: 3, mix: 0.68)
+    .hpf(36hz)
+    .eq(
+        low_freq: 78hz,
+        low: 2.8db,
+        peak1_freq: 250hz,
+        peak1_gain: -3.6db,
+        peak1_q: 1.2,
+        peak2_freq: 1.7khz,
+        peak2_gain: 2.6db,
+        peak2_q: 0.9,
+    )
+    .lpf(3.4khz)
+
+dembow_snare = Synth(
+    noise: 1,
+    attack: 1.5ms,
+    decay: 92ms,
+    sustain: 0.26,
+    release: 16ms,
+    cutoff: 16.2khz,
+    res: 0.18,
+    env_mod: 0,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    drive: 0.82,
+    gain: 2.45,
+)
+    .bitcrush(bits: 5, downsample: 4, mix: 0.9)
+    .hpf(220hz)
+    .eq(
+        peak1_freq: 320hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1.1,
+        peak2_freq: 2.2khz,
+        peak2_gain: 2.6db,
+        peak2_q: 0.85,
+        high_freq: 6khz,
+        high: 2.2db,
+    )
+    .lpf(13.2khz)
+
+chip_rim = Synth(
+    noise: 1,
+    attack: 1.5ms,
+    decay: 42ms,
+    sustain: 0.26,
+    release: 10ms,
+    cutoff: 5.4khz,
+    res: 0.42,
+    env_mod: 0,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    drive: 0.86,
+    gain: 2.75,
+)
+    .bitcrush(bits: 5, downsample: 4, mix: 0.9)
+    .hpf(950hz)
+    .eq(
+        peak1_freq: 2.1khz,
+        peak1_gain: 4.8db,
+        peak1_q: 1.3,
+        peak2_freq: 3.6khz,
+        peak2_gain: 2.5db,
+        peak2_q: 1,
+    )
+    .lpf(5.6khz)
+
+noise_hat_c = Synth(
+    noise: 1,
+    attack: 1.5ms,
+    decay: 40ms,
+    sustain: 0.22,
+    release: 10ms,
+    cutoff: 17khz,
+    res: 0.14,
+    env_mod: 0,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    drive: 0.78,
+    gain: 2.15,
+)
+    .bitcrush(bits: 5, downsample: 4, mix: 0.9)
+    .hpf(2.4khz)
+    .eq(
+        peak1_freq: 6.5khz,
+        peak1_gain: 2db,
+        peak1_q: 0.9,
+        high_freq: 9.5khz,
+        high: 2.2db,
+    )
+    .lpf(14khz)
+
+noise_hat_o = Synth(
+    noise: 1,
+    attack: 1.5ms,
+    decay: 90ms,
+    sustain: 0.24,
+    release: 16ms,
+    cutoff: 16.8khz,
+    res: 0.14,
+    env_mod: 0,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    drive: 0.78,
+    gain: 2.1,
+)
+    .bitcrush(bits: 5, downsample: 4, mix: 0.9)
+    .hpf(2khz)
+    .eq(
+        peak1_freq: 5.8khz,
+        peak1_gain: 2db,
+        peak1_q: 0.9,
+        high_freq: 9.2khz,
+        high: 2db,
+    )
+    .lpf(13.8khz)
+
+// --- 2. Three bass layers, one octave apart ---
+// sub_bass: clean octave 1-2 sub (41-123 Hz) for club and headphone weight
+sub_bass = SubBass(
+    cutoff: 140hz,
+    attack: 2ms,
+    decay: 105ms,
+    sustain: 0.6,
+    release: 15ms,
+    gain: 0.58,
+)
+    .hpf(35hz)
+    .lpf(132hz)
+    .eq(
+        low_freq: 62hz,
+        low: 2db,
+        peak1_freq: 175hz,
+        peak1_gain: -4.2db,
+        peak1_q: 1.3,
+    )
+
+// chip_bass: triangle chip voice, octave 2 tumbao and octave-slap bass
+chip_bass = Triangle(
+    voices: 1,
+    unison: 0,
+    cutoff: 4.8khz,
+    res: 0.06,
+    env_mod: 0,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    drive: 0.24,
+    attack: 1.8ms,
+    decay: 90ms,
+    sustain: 0.5,
+    release: 12ms,
+    keyboard_pan: 0,
+    gain: 0.88,
+)
+    .bitcrush(bits: 5, downsample: 2, mix: 0.58)
+    .hpf(58hz)
+    .lpf(4.4khz)
+    .eq(
+        low_freq: 96hz,
+        low: 2.8db,
+        peak1_freq: 250hz,
+        peak1_gain: -3.6db,
+        peak1_q: 1.2,
+        high_freq: 1.5khz,
+        high: 2.4db,
+    )
+
+// electro_bass: gritty 25%-duty pulse chip voice, octave 2-3
+electro_bass = Pulse(
+    voices: 1,
+    timbre: 0.72,
+    unison: 0,
+    cutoff: 7.6khz,
+    res: 0.08,
+    env_mod: 0,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    drive: 0.24,
+    attack: 1.5ms,
+    decay: 80ms,
+    sustain: 0.44,
+    release: 10ms,
+    keyboard_pan: 0,
+    gain: 0.84,
+)
+    .bitcrush(bits: 5, downsample: 2, mix: 0.62)
+    .hpf(74hz)
+    .lpf(6.5khz)
+    .eq(
+        low_freq: 105hz,
+        low: 2.8db,
+        peak1_freq: 250hz,
+        peak1_gain: -3.6db,
+        peak1_q: 1.2,
+        peak2_freq: 1.38khz,
+        peak2_gain: 2.8db,
+        peak2_q: 0.85,
+    )
+
+// --- 3. Melodic and harmonic chip voices ---
+// chip_cuatro_comp: plucked pulse voice in the role of a cuatro, octave 3-4, panned left
+chip_cuatro_comp = Pulse(
+    voices: 1,
+    timbre: 0.64,
+    unison: 0,
+    cutoff: 16.5khz,
+    res: 0.06,
+    env_mod: 0,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    attack: 1.8ms,
+    decay: 110ms,
+    sustain: 0.36,
+    release: 14ms,
+    keyboard_pan: 0.62,
+    gain: 0.8,
+)
+    .bitcrush(bits: 5, downsample: 2, mix: 0.64)
+    .hpf(220hz)
+    .lpf(15khz)
+    .eq(
+        peak1_freq: 300hz,
+        peak1_gain: -2.6db,
+        peak1_q: 1.2,
+        peak2_freq: 1.6khz,
+        peak2_gain: 2.2db,
+        peak2_q: 0.9,
+        high_freq: 9.5khz,
+        high: 1.8db,
+    )
+    .stereo_imager(width: 1.46, haas_ms: 4.8, freq_width: 0.44)
+
+// creepy_box_comp: music-box chimes, octave 4-5, panned right
+creepy_box_comp = Pulse(
+    voices: 1,
+    timbre: 0.8,
+    unison: 0,
+    cutoff: 17khz,
+    res: 0.06,
+    env_mod: 0,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    attack: 1.8ms,
+    decay: 125ms,
+    sustain: 0.32,
+    release: 18ms,
+    keyboard_pan: 0.62,
+    gain: 0.86,
+)
+    .bitcrush(bits: 5, downsample: 2, mix: 0.64)
+    .hpf(300hz)
+    .lpf(15.5khz)
+    .eq(
+        peak1_freq: 350hz,
+        peak1_gain: -2.6db,
+        peak1_q: 1.1,
+        peak2_freq: 3.1khz,
+        peak2_gain: 2.8db,
+        peak2_q: 0.9,
+        high_freq: 10khz,
+        high: 2db,
+    )
+    .stereo_imager(width: 1.24, haas_ms: 4.5, freq_width: 0.28)
+
+// chip_arp_comp: 1/32-note tracker-style chord arpeggio, panned right
+chip_arp_comp = Pulse(
+    voices: 1,
+    timbre: 0.78,
+    unison: 0,
+    cutoff: 16.5khz,
+    res: 0.06,
+    env_mod: 0,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    attack: 2ms,
+    decay: 42ms,
+    sustain: 0.24,
+    release: 6ms,
+    keyboard_pan: 0.58,
+    gain: 0.76,
+)
+    .bitcrush(bits: 5, downsample: 2, mix: 0.65)
+    .hpf(340hz)
+    .lpf(15.5khz)
+    .eq(
+        peak1_freq: 340hz,
+        peak1_gain: -2.8db,
+        peak1_q: 1.2,
+        peak2_freq: 3.5khz,
+        peak2_gain: 2.6db,
+        peak2_q: 0.9,
+        high_freq: 10khz,
+        high: 2db,
+    )
+    .stereo_imager(width: 1.18, haas_ms: 3.5, freq_width: 0.24)
+
+// chip_lead: 25%-duty pulse lead with sustain and delayed vibrato
+chip_lead = Pulse(
+    voices: 1,
+    timbre: 0.74,
+    unison: 0,
+    cutoff: 16.8khz,
+    res: 0.08,
+    env_mod: 0,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    attack: 2ms,
+    decay: 180ms,
+    sustain: 0.64,
+    release: 18ms,
+    vibrato_rate: 6,
+    vibrato_depth: 0.2,
+    vibrato_delay: 60ms,
+    glide: 0ms,
+    keyboard_pan: 0,
+    gain: 0.72,
+)
+    .bitcrush(bits: 5, downsample: 2, mix: 0.62)
+    .hpf(220hz)
+    .lpf(15.5khz)
+    .eq(
+        peak1_freq: 300hz,
+        peak1_gain: -2.8db,
+        peak1_q: 1.2,
+        peak2_freq: 2.4khz,
+        peak2_gain: 0.4db,
+        peak2_q: 0.9,
+        high_freq: 9.5khz,
+        high: 1.8db,
+    )
+
+// chip_counter_comp: 50%-duty square counter-melody, answers the lead from octave 3-4
+chip_counter_comp = Pulse(
+    voices: 1,
+    timbre: 0,
+    unison: 0,
+    cutoff: 16.5khz,
+    res: 0.06,
+    env_mod: 0,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    attack: 2ms,
+    decay: 165ms,
+    sustain: 0.58,
+    release: 16ms,
+    vibrato_rate: 6,
+    vibrato_depth: 0.15,
+    vibrato_delay: 70ms,
+    glide: 0ms,
+    keyboard_pan: 0.56,
+    gain: 0.72,
+)
+    .bitcrush(bits: 5, downsample: 2, mix: 0.6)
+    .hpf(210hz)
+    .lpf(15khz)
+    .eq(
+        peak1_freq: 300hz,
+        peak1_gain: -2.8db,
+        peak1_q: 1.2,
+        peak2_freq: 2.15khz,
+        peak2_gain: 0.4db,
+        peak2_q: 0.9,
+        high_freq: 9.5khz,
+        high: 1.8db,
+    )
+    .stereo_imager(width: 1.46, haas_ms: 4.8, freq_width: 0.46)
+
+// --- 4. Mix ---
+mix {
+    kick               -1.4db
+    dembow_snare       -0.4db
+    chip_rim           -0.6db  pan: -0.36
+    noise_hat_c        -1.4db  pan: -0.5
+    noise_hat_o        -1.6db  pan: 0.52
+    sub_bass           -1.4db
+    chip_bass          -1db    pan: -0.14
+    electro_bass       -0.8db  pan: 0.2
+    chip_cuatro_comp   0.5db   pan: -0.7
+    creepy_box_comp    2db     pan: 0.7
+    chip_arp_comp      1db     pan: 0.6
+    chip_lead          -1.6db  pan: -0.26
+    chip_counter_comp  -0.5db  pan: 0.55
+}
+
+// ============================================================================
+// ACT I: MUSIC BOX, PASEO AND VERSES (bars 1-16)
+// ============================================================================
+// Bars 1-4: music box, plucked cuatro and bass alone
+#cursed_music_box 4bars {
+    chip_rim rim_clave
+    noise_hat_c hat_c_tick
+    chip_bass bass_tres_cripta
+    chip_cuatro_comp cuatro_fl_cripta
+    creepy_box_comp box_cripta
+    chip_arp_comp.arp(
+        harmony,
+        1/32,
+        mode: #up,
+        octaves: 2,
+        gate: 0.62,
+    )
+}
+
+// Bars 5-8: tresillo kick enters, the lead states only the head of its motif
+#phantom_paseo 4bars {
+    kick kick_tresillo
+    chip_rim rim_clave
+    noise_hat_c hat_c_tick
+    noise_hat_o hat_o_off
+    chip_bass bass_tres_cripta
+    chip_cuatro_comp cuatro_fl_cripta
+    creepy_box_comp box_cripta
+    chip_arp_comp.arp(
+        harmony,
+        1/32,
+        mode: #up,
+        octaves: 2,
+        gate: 0.65,
+    )
+    chip_lead lead_paseo
+}
+
+// Bars 9-12: full dembow beat, sub and the complete verse melody
+#haunted_verse_a 4bars {
+    kick kick_dembow
+    dembow_snare snare_dembow
+    chip_rim rim_clave
+    noise_hat_c hat_c_drive
+    noise_hat_o hat_o_off
+    sub_bass sub_tum_cripta
+    chip_bass bass_tres_cripta
+    electro_bass bass_tres_cripta
+    chip_cuatro_comp cuatro_fl_cripta
+    creepy_box_comp box_cripta
+    chip_arp_comp.arp(
+        harmony,
+        1/32,
+        mode: #up,
+        octaves: 2,
+        gate: 0.65,
+    )
+    chip_lead lead_verse
+}
+
+// Bars 13-16: cuatro switches to guajeo chops, the square counter-melody answers the lead
+#haunted_verse_b 4bars {
+    kick kick_dembow
+    dembow_snare snare_dembow
+    chip_rim rim_clave
+    noise_hat_c hat_c_drive
+    noise_hat_o hat_o_off
+    sub_bass sub_tum_cripta
+    chip_bass bass_tres_cripta
+    electro_bass bass_tres_cripta
+    chip_cuatro_comp cuatro_gj_cripta
+    creepy_box_comp box_cripta
+    chip_arp_comp.arp(
+        harmony,
+        1/32,
+        mode: #up,
+        octaves: 2,
+        gate: 0.65,
+    )
+    chip_lead lead_verse
+    chip_counter_comp harm_verse
+}
+
+// ============================================================================
+// ACT II: BUILD, DROPS AND MAMBO (bars 17-32)
+// ============================================================================
+// Bars 17-20: snare roll and climbing lead; everything but the lead pickup stops for two beats
+#ascenso_build 4bars {
+    kick kick_build
+    dembow_snare snare_build
+    chip_rim rim_double
+    noise_hat_c hat_c_drive
+    noise_hat_o hat_o_off
+    chip_bass bass_tres_cripta
+    electro_bass bass_tres_cripta
+    chip_cuatro_comp cuatro_gj_cripta
+    creepy_box_comp box_cripta
+    chip_arp_comp.arp(
+        harmony,
+        1/32,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.65,
+    )
+    chip_lead lead_build
+    chip_counter_comp harm_build
+}
+
+// Bars 21-24: drop I, the harmony moves to the grito phrase (Em - Bm - G - F#)
+#grito_drop_1a 4bars {
+    harmony           [Em:1bar  Bm:1bar  G:1bar  F#:1bar]
+    kick kick_slap
+    dembow_snare snare_dembow
+    chip_rim rim_double
+    noise_hat_c hat_c_drive
+    noise_hat_o hat_o_off
+    sub_bass sub_slap_grito
+    chip_bass bass_slap_grito
+    electro_bass bass_slap_grito
+    chip_cuatro_comp cuatro_gj_grito
+    creepy_box_comp box_grito
+    chip_arp_comp.arp(
+        harmony,
+        1/32,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.68,
+    )
+    chip_lead lead_drop_call
+    chip_counter_comp harm_drop_call
+}
+
+// Bars 25-28: the call returns displaced by a 16th
+#grito_drop_1b 4bars < #grito_drop_1a {
+    chip_lead lead_drop_shift
+    chip_counter_comp harm_drop_shift
+}
+
+// Bars 29-32: mambo riff over the rising phrase (G - A - Bm - F#)
+#electro_mambo_climax 4bars {
+    harmony           [G:1bar  A:1bar  Bm:1bar  F#:1bar]
+    kick kick_slap
+    dembow_snare snare_dembow
+    chip_rim rim_double
+    noise_hat_c hat_c_drive
+    noise_hat_o hat_o_off
+    sub_bass sub_slap_mambo
+    chip_bass bass_slap_mambo
+    electro_bass bass_slap_mambo
+    chip_cuatro_comp cuatro_fl_mambo
+    creepy_box_comp box_mambo
+    chip_arp_comp.arp(
+        harmony,
+        1/32,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.68,
+    )
+    chip_lead lead_mambo
+    chip_counter_comp harm_mambo
+}
+
+// ============================================================================
+// ACT III: BREAKDOWN AND SECOND BUILD (bars 33-40)
+// ============================================================================
+// Bars 33-36: only the quiet music-box melody and one cuatro note per chord
+#crypt_break 4bars {
+    chip_cuatro_comp cuatro_crypt
+    creepy_box_comp box_crypt
+}
+
+// Bars 37-40: second build with the drop bass already running
+#cazador_bridge_build 4bars {
+    kick kick_build
+    dembow_snare snare_build
+    chip_rim rim_double
+    noise_hat_c hat_c_drive
+    noise_hat_o hat_o_off
+    chip_bass bass_slap_cripta
+    electro_bass bass_slap_cripta
+    chip_cuatro_comp cuatro_gj_cripta
+    creepy_box_comp box_cripta
+    chip_arp_comp.arp(
+        harmony,
+        1/32,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.66,
+    )
+    chip_lead lead_build
+    chip_counter_comp harm_build
+}
+
+// ============================================================================
+// ACT IV: FINAL DROPS, DESCARGA AND OUTRO (bars 41-56)
+// ============================================================================
+// Bars 41-44: final drop A, busier kick, snare and bass under the call with arpeggio answers
+#boss_drop_2a 4bars {
+    harmony           [Em:1bar  Bm:1bar  G:1bar  F#:1bar]
+    kick kick_boss
+    dembow_snare snare_boss
+    chip_rim rim_double
+    noise_hat_c hat_c_drive
+    noise_hat_o hat_o_off
+    sub_bass sub_slap_grito
+    chip_bass bass_boss_grito
+    electro_bass bass_boss_grito
+    chip_cuatro_comp cuatro_gj_grito
+    creepy_box_comp box_grito
+    chip_arp_comp.arp(
+        harmony,
+        1/32,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.68,
+    )
+    chip_lead lead_boss_call
+    chip_counter_comp harm_drop_call
+}
+
+// Bars 45-48: final drop B, the displaced call with its tail an octave higher
+#boss_drop_2b 4bars < #boss_drop_2a {
+    chip_lead lead_boss_shift
+    chip_counter_comp harm_drop_shift
+}
+
+// Bars 49-52: descarga, all voices over the rising phrase
+#descarga_final 4bars {
+    harmony           [G:1bar  A:1bar  Bm:1bar  F#:1bar]
+    kick kick_boss
+    dembow_snare snare_boss
+    chip_rim rim_double
+    noise_hat_c hat_c_drive
+    noise_hat_o hat_o_off
+    sub_bass sub_slap_mambo
+    chip_bass bass_boss_mambo
+    electro_bass bass_boss_mambo
+    chip_cuatro_comp cuatro_fl_mambo
+    creepy_box_comp box_mambo
+    chip_arp_comp.arp(
+        harmony,
+        1/32,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.68,
+    )
+    chip_lead lead_descarga
+    chip_counter_comp harm_descarga
+}
+
+// Bars 53-56: clockwork outro, the phrase is rotated so that it ends on the tonic
+#cursed_outro 4bars {
+    harmony          [A:1bar  G:1bar  F#:1bar  Bm:1bar]
+    chip_rim rim_clave
+    noise_hat_c hat_c_tick
+    chip_bass bass_tres_adios
+    chip_cuatro_comp cuatro_gj_adios
+    creepy_box_comp box_adios
+    chip_arp_comp.arp(
+        harmony,
+        1/32,
+        mode: #down,
+        octaves: 2,
+        gate: 0.58,
+    )
+    chip_lead lead_adios
+}
+
+song {
+    #cursed_music_box
+    #phantom_paseo
+    #haunted_verse_a
+    #haunted_verse_b
+    #ascenso_build
+    #grito_drop_1a
+    #grito_drop_1b
+    #electro_mambo_climax
+    #crypt_break
+    #cazador_bridge_build
+    #boss_drop_2a
+    #boss_drop_2b
+    #descarga_final
+    #cursed_outro
+}

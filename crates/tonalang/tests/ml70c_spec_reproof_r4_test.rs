@@ -135,8 +135,12 @@ fn assert_zero_diags(case_name: &str, script: &str) {
 #[test]
 fn r4_f01_lfo_sample_and_hold_holds_flat_step_without_white_noise_bursts() {
     // 1. End-to-end Tona `Lfo(rate: 1hz, shape: #snh)` across first 200ms (includes 0..50ms t < 0.05).
-    let snh_script =
-        "bpm: 120\nmastering: #raw\nautomix: false\nl = Lfo(rate: 1hz, shape: #snh)\nl > out\n";
+    let snh_script = r#"bpm: 120
+mastering: #raw
+automix: false
+l = Lfo(rate: 1hz, shape: #snh)
+l > out
+"#;
     assert_zero_diags("lfo_snh_script", snh_script);
     let (snh_l, _) = render_pcm(snh_script, 0.2);
     // Pre-fix `Lfo(rate: 1hz, shape: #snh)` re-drew white noise on every sample of `0..50 ms`
@@ -228,10 +232,30 @@ fn r4_f01_lfo_sample_and_hold_holds_flat_step_without_white_noise_bursts() {
 #[test]
 fn r4_f02_fm_algo_4_stack_plus_sub_and_all_algorithms_index_modulation() {
     // 1. `Fm(algo: 4)` (`#stack_plus_sub`) must connect its 3-op stack `4 -> 3 -> 2` to output!
-    let fm4_dry = "bpm: 120\nmastering: #raw\nautomix: false\nf = Fm(algo: 4, index: 0.0, feedback: 0.0)\nf [C3:4 _ _ _]\n";
-    let fm4_idx = "bpm: 120\nmastering: #raw\nautomix: false\nf = Fm(algo: 4, index: 6.0, feedback: 0.0)\nf [C3:4 _ _ _]\n";
-    let fm4_fb = "bpm: 120\nmastering: #raw\nautomix: false\nf = Fm(algo: 4, index: 2.0, feedback: 0.95)\nf [C3:4 _ _ _]\n";
-    let fm4_no_fb = "bpm: 120\nmastering: #raw\nautomix: false\nf = Fm(algo: 4, index: 2.0, feedback: 0.0)\nf [C3:4 _ _ _]\n";
+    let fm4_dry = r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: 4, index: 0.0, feedback: 0.0)
+f [C3:4 _ _ _]
+"#;
+    let fm4_idx = r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: 4, index: 6.0, feedback: 0.0)
+f [C3:4 _ _ _]
+"#;
+    let fm4_fb = r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: 4, index: 2.0, feedback: 0.95)
+f [C3:4 _ _ _]
+"#;
+    let fm4_no_fb = r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: 4, index: 2.0, feedback: 0.0)
+f [C3:4 _ _ _]
+"#;
     let (f4_0, _) = render_pcm(fm4_dry, 0.5);
     let (f4_i, _) = render_pcm(fm4_idx, 0.5);
     let (f4_fb1, _) = render_pcm(fm4_fb, 0.5);
@@ -250,10 +274,20 @@ fn r4_f02_fm_algo_4_stack_plus_sub_and_all_algorithms_index_modulation() {
     // 2. Across ALL 8 algorithms `0..=7`, `Fm(algo: a, index: 0.0)` vs `Fm(algo: a, index: 4.0)` must modulate audibly.
     for algo in 0..=7 {
         let s0 = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\nf = Fm(algo: {algo}, index: 0.0)\nf [C3:4 _ _ _]\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: {algo}, index: 0.0)
+f [C3:4 _ _ _]
+"#
         );
         let s4 = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\nf = Fm(algo: {algo}, index: 4.0)\nf [C3:4 _ _ _]\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: {algo}, index: 4.0)
+f [C3:4 _ _ _]
+"#
         );
         let (l0, _) = render_pcm(&s0, 0.5);
         let (l4, _) = render_pcm(&s4, 0.5);
@@ -268,10 +302,30 @@ fn r4_f02_fm_algo_4_stack_plus_sub_and_all_algorithms_index_modulation() {
 #[test]
 fn r4_f03_chord_symbol_ratchets_and_parameter_locks_render_audibly() {
     // 1. `Cm9*2` and `Cm9*2(cutoff: ...)` must schedule non-zero chord hits with audible `*2` ratchet AND cutoff lock!
-    let cm9_single = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, attack: 1ms, decay: 55ms, sustain: 0.0, release: 8ms, cutoff: 7khz)\nx [Cm9(cutoff: 7khz) _ _ _]\n";
-    let cm9_ratchet_hi = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, attack: 1ms, decay: 55ms, sustain: 0.0, release: 8ms, cutoff: 2khz)\nx [Cm9*2(cutoff: 7khz) _ _ _]\n";
-    let cm9_ratchet_lo = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, attack: 1ms, decay: 55ms, sustain: 0.0, release: 8ms, cutoff: 2khz)\nx [Cm9*2(cutoff: 300hz) _ _ _]\n";
-    let cm9_plain_ratchet = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, cutoff: 2khz)\nx [Cm9*2 _ _ _]\n";
+    let cm9_single = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, attack: 1ms, decay: 55ms, sustain: 0.0, release: 8ms, cutoff: 7khz)
+x [Cm9(cutoff: 7khz) _ _ _]
+"#;
+    let cm9_ratchet_hi = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, attack: 1ms, decay: 55ms, sustain: 0.0, release: 8ms, cutoff: 2khz)
+x [Cm9*2(cutoff: 7khz) _ _ _]
+"#;
+    let cm9_ratchet_lo = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, attack: 1ms, decay: 55ms, sustain: 0.0, release: 8ms, cutoff: 2khz)
+x [Cm9*2(cutoff: 300hz) _ _ _]
+"#;
+    let cm9_plain_ratchet = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, cutoff: 2khz)
+x [Cm9*2 _ _ _]
+"#;
     assert_zero_diags("cm9_plain_ratchet", cm9_plain_ratchet);
     let (pr_l, _) = render_pcm(cm9_plain_ratchet, 0.4);
     assert!(
@@ -296,8 +350,18 @@ fn r4_f03_chord_symbol_ratchets_and_parameter_locks_render_audibly() {
     );
 
     // 2. Standalone locked chord symbols `Cm9(cutoff: 300hz)` vs `Cm9(cutoff: 7khz)` and `pan:` lock restoration.
-    let chord_lo = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, cutoff: 2khz)\nx [Cm9(cutoff: 280hz, pan: -0.85) Fm9 _ _]\n";
-    let chord_hi = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, cutoff: 2khz)\nx [Cm9(cutoff: 7khz, pan: 0.85) Fm9 _ _]\n";
+    let chord_lo = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, cutoff: 2khz)
+x [Cm9(cutoff: 280hz, pan: -0.85) Fm9 _ _]
+"#;
+    let chord_hi = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, cutoff: 2khz)
+x [Cm9(cutoff: 7khz, pan: 0.85) Fm9 _ _]
+"#;
     assert_zero_diags("chord_lock_lo", chord_lo);
     assert_zero_diags("chord_lock_hi", chord_hi);
     let (clo_l, clo_r) = render_pcm(chord_lo, 0.6);
@@ -316,51 +380,100 @@ fn r4_f04_section_and_pipe_removed_params_and_preset_fragment_validation() {
     // 1. `#section` parameter assignments, ramps, and `->` modulation pipes with Appendix B removed spellings.
     assert_removed_spelling(
         "section_assign_cut",
-        "bpm: 120\nx = Saw()\n#v 4bars {\n    x [C3 _ _ _]\n    x.cut = 800hz\n}\n",
+        r#"bpm: 120
+x = Saw()
+#v 4bars {
+    x [C3 _ _ _]
+    x.cut = 800hz
+}
+"#,
         "cutoff",
     );
     assert_removed_spelling(
         "section_ramp_cut",
-        "bpm: 120\nx = Saw()\n#v 4bars {\n    x [C3 _ _ _]\n    x.cut 200hz -> 2khz over 4bars\n}\n",
+        r#"bpm: 120
+x = Saw()
+#v 4bars {
+    x [C3 _ _ _]
+    x.cut 200hz -> 2khz over 4bars
+}
+"#,
         "cutoff",
     );
     assert_removed_spelling(
         "section_assign_dec",
-        "bpm: 120\nx = Saw()\n#v 4bars {\n    x [C3 _ _ _]\n    x.dec = 200ms\n}\n",
+        r#"bpm: 120
+x = Saw()
+#v 4bars {
+    x [C3 _ _ _]
+    x.dec = 200ms
+}
+"#,
         "decay",
     );
     assert_removed_spelling(
         "pipe_removed_cut",
-        "bpm: 120\nx = Saw()\nl = Lfo(rate: 2hz)\nl * 200hz -> x.cut\nx [C3 _ _ _]\n",
+        r#"bpm: 120
+x = Saw()
+l = Lfo(rate: 2hz)
+l * 200hz -> x.cut
+x [C3 _ _ _]
+"#,
         "cutoff",
     );
 
     // 2. `PresetBody::Fragment` must reject `.filter(...)`, `.pitch_lock(key:)`, `.vel(+...)`, and bogus `#tag`s.
     assert_removed_spelling(
         "preset_fragment_filter_method",
-        "bpm: 120\npreset warm = .filter(cutoff: 800hz)\nk = Drum(#kick)\nk [X _ _ _]\n",
+        r#"bpm: 120
+preset warm = .filter(cutoff: 800hz)
+k = Drum(#kick)
+k [X _ _ _]
+"#,
         "lpf",
     );
     assert_removed_spelling(
         "preset_fragment_pitch_lock_key",
-        "bpm: 120\npreset vox_fx = .pitch_lock(#hard, key: C3)\nk = Drum(#kick)\nk [X _ _ _]\n",
+        r#"bpm: 120
+preset vox_fx = .pitch_lock(#hard, key: C3)
+k = Drum(#kick)
+k [X _ _ _]
+"#,
         "root",
     );
     assert_strict_error(
         "preset_fragment_fake_distortion_tag",
-        "bpm: 120\npreset grit = .distortion(#fake_dist_xyz, drive: 0.5)\nk = Drum(#kick)\nk [X _ _ _]\n",
+        r#"bpm: 120
+preset grit = .distortion(#fake_dist_xyz, drive: 0.5)
+k = Drum(#kick)
+k [X _ _ _]
+"#,
     );
     assert_strict_error(
         "preset_fragment_fake_pitch_lock_tag",
-        "bpm: 120\npreset tune = .pitch_lock(#fake_plock_xyz)\nk = Drum(#kick)\nk [X _ _ _]\n",
+        r#"bpm: 120
+preset tune = .pitch_lock(#fake_plock_xyz)
+k = Drum(#kick)
+k [X _ _ _]
+"#,
     );
 }
 
 #[test]
 fn r4_f05_drum_semitones_saw_osc_mix_detune_polysynth_spread_and_osc_tag() {
     // 1. `Drum(#kick, pitch: -6semitones)` vs `Drum(#kick, pitch: +6semitones)`
-    let kick_lo = "bpm: 120\nmastering: #raw\nautomix: false\nk = Drum(#kick, pitch: -6semitones)\nk [X _ _ _]\n";
-    let kick_hi = "bpm: 120\nmastering: #raw\nautomix: false\nk = Drum(#kick, pitch: +6semitones)\nk [X _ _ _]\n";
+    let kick_lo = r#"bpm: 120
+mastering: #raw
+automix: false
+k = Drum(#kick, pitch: -6semitones)
+k [X _ _ _]
+"#;
+    let kick_hi = r#"bpm: 120
+mastering: #raw
+automix: false
+k = Drum(#kick, pitch: +6semitones)
+k [X _ _ _]
+"#;
     assert_zero_diags("drum_kick_minus_6st", kick_lo);
     assert_zero_diags("drum_kick_plus_6st", kick_hi);
     let (kl_l, _) = render_pcm(kick_lo, 0.4);
@@ -372,8 +485,18 @@ fn r4_f05_drum_semitones_saw_osc_mix_detune_polysynth_spread_and_osc_tag() {
     );
 
     // 2. `Saw(detune: 0cents, osc_mix: 0.5)` vs `Saw(detune: 50cents, osc_mix: 0.5)`
-    let saw_mix_0 = "bpm: 120\nmastering: #raw\nautomix: false\ns = Saw(detune: 0cents, osc_mix: 0.5)\ns [C3:4 _ _ _]\n";
-    let saw_mix_50 = "bpm: 120\nmastering: #raw\nautomix: false\ns = Saw(detune: 50cents, osc_mix: 0.5)\ns [C3:4 _ _ _]\n";
+    let saw_mix_0 = r#"bpm: 120
+mastering: #raw
+automix: false
+s = Saw(detune: 0cents, osc_mix: 0.5)
+s [C3:4 _ _ _]
+"#;
+    let saw_mix_50 = r#"bpm: 120
+mastering: #raw
+automix: false
+s = Saw(detune: 50cents, osc_mix: 0.5)
+s [C3:4 _ _ _]
+"#;
     let (sm0_l, _) = render_pcm(saw_mix_0, 0.5);
     let (sm50_l, _) = render_pcm(saw_mix_50, 0.5);
     assert!(
@@ -383,8 +506,18 @@ fn r4_f05_drum_semitones_saw_osc_mix_detune_polysynth_spread_and_osc_tag() {
     );
 
     // 3. `PolySynth(waveform: #saw, unison: 0.8, detune: 20cents, spread: 0.0 vs 1.0)`
-    let ps_mono = "bpm: 120\nmastering: #raw\nautomix: false\np = PolySynth(waveform: #saw, unison: 0.8, detune: 20cents, spread: 0.0)\np [C3:4 _ _ _]\n";
-    let ps_wide = "bpm: 120\nmastering: #raw\nautomix: false\np = PolySynth(waveform: #saw, unison: 0.8, detune: 20cents, spread: 1.0)\np [C3:4 _ _ _]\n";
+    let ps_mono = r#"bpm: 120
+mastering: #raw
+automix: false
+p = PolySynth(waveform: #saw, unison: 0.8, detune: 20cents, spread: 0.0)
+p [C3:4 _ _ _]
+"#;
+    let ps_wide = r#"bpm: 120
+mastering: #raw
+automix: false
+p = PolySynth(waveform: #saw, unison: 0.8, detune: 20cents, spread: 1.0)
+p [C3:4 _ _ _]
+"#;
     let (pm_l, pm_r) = render_pcm(ps_mono, 0.5);
     let (pw_l, pw_r) = render_pcm(ps_wide, 0.5);
     assert!(
@@ -402,11 +535,24 @@ fn r4_f05_drum_semitones_saw_osc_mix_detune_polysynth_spread_and_osc_tag() {
     );
 
     // 4. `Osc(#sine, freq: 220hz)` vs `Osc(#sine, freq: 440hz)` and `Osc(#saw)` (`SPEC.md:340`)
-    let osc_220 =
-        "bpm: 120\nmastering: #raw\nautomix: false\no = Osc(#sine, freq: 220hz)\no > out\n";
-    let osc_440 =
-        "bpm: 120\nmastering: #raw\nautomix: false\no = Osc(#sine, freq: 440hz)\no > out\n";
-    let osc_saw = "bpm: 120\nmastering: #raw\nautomix: false\no = Osc(#saw)\no > out\n";
+    let osc_220 = r#"bpm: 120
+mastering: #raw
+automix: false
+o = Osc(#sine, freq: 220hz)
+o > out
+"#;
+    let osc_440 = r#"bpm: 120
+mastering: #raw
+automix: false
+o = Osc(#sine, freq: 440hz)
+o > out
+"#;
+    let osc_saw = r#"bpm: 120
+mastering: #raw
+automix: false
+o = Osc(#saw)
+o > out
+"#;
     assert_zero_diags("osc_sine_220", osc_220);
     assert_zero_diags("osc_saw", osc_saw);
     let (o220_l, _) = render_pcm(osc_220, 0.25);

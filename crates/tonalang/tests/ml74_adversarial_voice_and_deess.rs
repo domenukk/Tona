@@ -66,7 +66,15 @@ fn assert_compile_error_mentions(script: &str, needle: &str) {
 fn voice_gain_exact_linear_and_db_boundaries() {
     for zero_spelling in ["0", "0.0"] {
         let script = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\nlead = Voice(voice: #nova, model: #formant, gain: {zero_spelling})\n#v 1bar {{\n    lead [C4@0.4:4 E4@0.4:4 G4@0.4:4 C5@0.4:4]\n        \"la la la la\"\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+lead = Voice(voice: #nova, model: #formant, gain: {zero_spelling})
+#v 1bar {{
+    lead [C4@0.4:4 E4@0.4:4 G4@0.4:4 C5@0.4:4]
+        "la la la la"
+}}
+"#
         );
         let (peak, _) = render_stereo_stats(&script);
         assert!(
@@ -77,7 +85,15 @@ fn voice_gain_exact_linear_and_db_boundaries() {
 
     let make_voice = |gain_lit: &str| {
         format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\nlead = Voice(voice: #nova, model: #formant, gain: {gain_lit})\n#v 1bar {{\n    lead [C4@0.15:4 E4@0.15:4 G4@0.15:4 C5@0.15:4]\n        \"la la la la\"\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+lead = Voice(voice: #nova, model: #formant, gain: {gain_lit})
+#v 1bar {{
+    lead [C4@0.15:4 E4@0.15:4 G4@0.15:4 C5@0.15:4]
+        "la la la la"
+}}
+"#
         )
     };
     let (_, db_unity) = render_stereo_stats(&make_voice("1.0"));
@@ -107,15 +123,24 @@ fn voice_gain_exact_linear_and_db_boundaries() {
     );
 
     assert_compile_error_mentions(
-        "bpm: 120\nlead = Voice(voice: #nova, model: #formant, gain: 4.0001)\nlead [C4:4 _ _ _]\n",
+        r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, gain: 4.0001)
+lead [C4:4 _ _ _]
+"#,
         "gain",
     );
     assert_compile_error_mentions(
-        "bpm: 120\nlead = Voice(voice: #nova, model: #formant, gain: +12.1db)\nlead [C4:4 _ _ _]\n",
+        r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, gain: +12.1db)
+lead [C4:4 _ _ _]
+"#,
         "gain",
     );
     assert_compile_error_mentions(
-        "bpm: 120\nlead = Voice(voice: #nova, model: #formant, gain: -0.0001)\nlead [C4:4 _ _ _]\n",
+        r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, gain: -0.0001)
+lead [C4:4 _ _ _]
+"#,
         "gain",
     );
 }
@@ -124,7 +149,10 @@ fn voice_gain_exact_linear_and_db_boundaries() {
 fn voice_vibrato_exact_boundaries_zero_two_and_two_point_zero_one() {
     for valid_vib in ["0.0", "2.0"] {
         let script = format!(
-            "bpm: 120\nlead = Voice(voice: #nova, model: #formant, vibrato: {valid_vib})\nlead [C4:4 _ _ _]\n"
+            r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, vibrato: {valid_vib})
+lead [C4:4 _ _ _]
+"#
         );
         let res = compile(&script);
         assert!(
@@ -135,11 +163,17 @@ fn voice_vibrato_exact_boundaries_zero_two_and_two_point_zero_one() {
     }
 
     assert_compile_error_mentions(
-        "bpm: 120\nlead = Voice(voice: #nova, model: #formant, vibrato: 2.01)\nlead [C4:4 _ _ _]\n",
+        r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, vibrato: 2.01)
+lead [C4:4 _ _ _]
+"#,
         "vibrato",
     );
     assert_compile_error_mentions(
-        "bpm: 120\nlead = Voice(voice: #nova, model: #formant, vibrato: -0.01)\nlead [C4:4 _ _ _]\n",
+        r#"bpm: 120
+lead = Voice(voice: #nova, model: #formant, vibrato: -0.01)
+lead [C4:4 _ _ _]
+"#,
         "vibrato",
     );
 }

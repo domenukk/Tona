@@ -88,6 +88,7 @@ part 'tona_studio_controller_detail_sample_part.dart';
 part 'tona_studio_controller_io_delegates.dart';
 part 'tona_studio_controller_comping_part.dart';
 part 'tona_studio_controller_io_script_part.dart';
+part 'tona_studio_controller_track_freeze_part.dart';
 part 'tona_studio_controller_export_part.dart';
 part 'tona_studio_controller_projects_part.dart';
 part 'tona_studio_controller_ast_delegates.dart';

@@ -153,7 +153,12 @@ fn test_bypass_toggle_dispatches_audio_command_and_preserves_selection_border() 
         .single(app.world())
         .expect("NodeBypassButton spawned");
 
-    // Mark node as Selected and verify update_node_bypass_visuals preserves BORDER_SELECTED.
+    // Mark node as Selected and verify update_node_bypass_visuals preserves the active palette's selected border.
+    let expected_selected_border = BorderColor::from(
+        crate::ui::theme::WorkspaceThemeMode::default()
+            .palette()
+            .selected_border,
+    );
     app.world_mut().entity_mut(root_entity).insert(Selected);
     app.update();
     let selected_border = app
@@ -161,9 +166,8 @@ fn test_bypass_toggle_dispatches_audio_command_and_preserves_selection_border() 
         .get::<BorderColor>(root_entity)
         .expect("BorderColor");
     assert_eq!(
-        *selected_border,
-        BorderColor::from(Theme::BORDER_SELECTED),
-        "Selected non-bypassed node must preserve Theme::BORDER_SELECTED"
+        *selected_border, expected_selected_border,
+        "Selected non-bypassed node must preserve active palette selected_border"
     );
 
     // Toggle bypass ON -> must send AudioCommand::SetNodeBypass(node_id, true).
@@ -220,8 +224,8 @@ fn test_bypass_toggle_dispatches_audio_command_and_preserves_selection_border() 
         *app.world()
             .get::<BorderColor>(root_entity)
             .expect("BorderColor"),
-        BorderColor::from(Theme::BORDER_SELECTED),
-        "Un-bypassing a selected node must restore Theme::BORDER_SELECTED"
+        expected_selected_border,
+        "Un-bypassing a selected node must restore active palette selected_border"
     );
 }
 

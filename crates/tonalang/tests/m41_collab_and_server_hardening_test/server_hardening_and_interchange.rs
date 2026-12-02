@@ -165,9 +165,19 @@ fn gate_r_server_hardening_blobs_rate_limit_headers_and_default_prefs() {
 fn gate_r_midi_smf_export_and_ableton_als_import_interchange_fidelity() {
     let mut ws = TonaWorkspace::new_starter("Interchange Fidelity", 120.0);
     ws.master_source = String::from(concat!(
-        "bpm: 120\nmeter: 4/4\nroot: C3\nscale: #minor\n\n",
+        r#"bpm: 120
+meter: 4/4
+root: C3
+scale: #minor
+
+"#,
         "#main 4bars { }\n\n",
-        "song {\n    #main\n    meter 1: 4/4  3: 3/4\n    bpm 1: 120 #step  3: 144 #step\n}\n",
+        r#"song {
+    #main
+    meter 1: 4/4  3: 3/4
+    bpm 1: 120 #step  3: 144 #step
+}
+"#,
     ));
     ws.upsert_track_with_path(
         "lead",

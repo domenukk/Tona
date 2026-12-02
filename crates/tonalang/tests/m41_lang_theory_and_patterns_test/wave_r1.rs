@@ -30,7 +30,11 @@ fn gate_r_wave_r1_bugs_1_to_4_lexer_and_harmony_theory() {
         assert_eq!(tok_kind(tag), Some(TokenType::SymbolTag), "{tag}");
     }
     let g_sharp = compile_ok(
-        "bpm: 120\nroot: C4\npad = PolySynth()\n#s 2bars { pad [#IV:1bar #iv°:1bar] }\n",
+        r#"bpm: 120
+root: C4
+pad = PolySynth()
+#s 2bars { pad [#IV:1bar #iv°:1bar] }
+"#,
     );
     let sharp_evs = collect_pitched_events(&g_sharp, "pad");
     assert_eq!(
@@ -105,7 +109,12 @@ fn gate_r_wave_r1_bugs_1_to_4_lexer_and_harmony_theory() {
 #[test]
 fn gate_r_wave_r1_bugs_5_to_10_durations_gate_prob_chords_reverb_adsr() {
     // Bug 5: unitless `(dur: 2)` at 180 BPM stays 2.0 beats; `1:250ms` is 0.5 beats at 120 BPM; `|` bar-line passes.
-    let g_dur = compile_ok("bpm: 180\nlead = Saw()\n#s 1bar { lead [C4(dur: 2) E4(dur: 2)] }\n");
+    let g_dur = compile_ok(
+        r#"bpm: 180
+lead = Saw()
+#s 1bar { lead [C4(dur: 2) E4(dur: 2)] }
+"#,
+    );
     let dur_evs = collect_pitched_events(&g_dur, "lead");
     assert_eq!(dur_evs.len(), 2);
     assert!(
@@ -120,7 +129,12 @@ fn gate_r_wave_r1_bugs_5_to_10_durations_gate_prob_chords_reverb_adsr() {
     );
 
     let g_deg_ms = compile_ok(
-        "bpm: 120\nroot: C4\nscale: #major\nlead = Saw()\n#s 1bar { lead [1:250ms 3:250ms] }\n",
+        r#"bpm: 120
+root: C4
+scale: #major
+lead = Saw()
+#s 1bar { lead [1:250ms 3:250ms] }
+"#,
     );
     let deg_ms_evs = collect_pitched_events(&g_deg_ms, "lead");
     assert!(
@@ -134,26 +148,40 @@ fn gate_r_wave_r1_bugs_5_to_10_durations_gate_prob_chords_reverb_adsr() {
         deg_ms_evs[1].0
     );
 
-    let g_bar_ms =
-        compile_ok("bpm: 120\nlead = Saw()\n#s 2bars { lead [C4:1000ms D4:1000ms | E4:2000ms] }\n");
+    let g_bar_ms = compile_ok(
+        r#"bpm: 120
+lead = Saw()
+#s 2bars { lead [C4:1000ms D4:1000ms | E4:2000ms] }
+"#,
+    );
     assert_eq!(collect_pitched_events(&g_bar_ms, "lead").len(), 3);
 
     // Bug 6: scalar `.gate(0.5)` on explicit `:1beat` and `:4` step spans preserves spacing and scales gate.
     let g_gate = compile_ok(
-        "bpm: 120\nlead = Saw()\n#s 1bar { lead ([C4:1beat E4:1beat G4:1beat B4:1beat].gate(0.5)) }\n",
+        r#"bpm: 120
+lead = Saw()
+#s 1bar { lead ([C4:1beat E4:1beat G4:1beat B4:1beat].gate(0.5)) }
+"#,
     );
     let gate_evs = collect_pitched_events(&g_gate, "lead");
     assert_eq!(gate_evs.len(), 4);
     assert!((gate_evs[0].2 - 0.5).abs() < VEL_TOL && (gate_evs[1].0 - 1.0).abs() < BEAT_TOL);
-    let g_span =
-        compile_ok("bpm: 120\nlead = Saw()\n#s 1bar { lead ([C4:4 E4:4 G4:4 B4:4].gate(0.5)) }\n");
+    let g_span = compile_ok(
+        r#"bpm: 120
+lead = Saw()
+#s 1bar { lead ([C4:4 E4:4 G4:4 B4:4].gate(0.5)) }
+"#,
+    );
     let span_evs = collect_pitched_events(&g_span, "lead");
     assert_eq!(span_evs.len(), 4);
     assert!((span_evs[0].2 - 0.5).abs() < VEL_TOL && (span_evs[1].0 - 1.0).abs() < BEAT_TOL);
 
     // Bug 7: `(prob: 0.0)` and `(chance: 0.0)` silence chords and never leak `chance` into DSP params.
     let g_prob = compile_ok(
-        "bpm: 120\npad = PolySynth()\n#s 2bars { pad [Cmaj7(prob: 0.0):1bar Fmaj7(chance: 0.0):1bar] }\n",
+        r#"bpm: 120
+pad = PolySynth()
+#s 2bars { pad [Cmaj7(prob: 0.0):1bar Fmaj7(chance: 0.0):1bar] }
+"#,
     );
     let prob_evs = collect_pitched_events(&g_prob, "pad");
     assert_eq!(
@@ -161,8 +189,12 @@ fn gate_r_wave_r1_bugs_5_to_10_durations_gate_prob_chords_reverb_adsr() {
         0,
         "prob:0.0 / chance:0.0 must silence chords, got {prob_evs:?}"
     );
-    let g_ch =
-        compile_ok("bpm: 120\npad = PolySynth()\n#s 1bar { pad [Cmaj7(chance: 1.0):1bar] }\n");
+    let g_ch = compile_ok(
+        r#"bpm: 120
+pad = PolySynth()
+#s 1bar { pad [Cmaj7(chance: 1.0):1bar] }
+"#,
+    );
     let ch_evs: Vec<_> = g_ch
         .events
         .iter()
@@ -175,7 +207,12 @@ fn gate_r_wave_r1_bugs_5_to_10_durations_gate_prob_chords_reverb_adsr() {
     );
 
     // Bug 8: top-level `pad [C6/9/G:1bar]` and `pad [i(3,8)]` must emit clean non-duplicated events.
-    let g_top_c = compile_ok("bpm: 120\npad = PolySynth()\npad [C6/9/G:1bar]\n");
+    let g_top_c = compile_ok(
+        r#"bpm: 120
+pad = PolySynth()
+pad [C6/9/G:1bar]
+"#,
+    );
     let top_c_times: Vec<f64> = collect_pitched_events(&g_top_c, "pad")
         .into_iter()
         .map(|e| e.0)
@@ -185,8 +222,14 @@ fn gate_r_wave_r1_bugs_5_to_10_durations_gate_prob_chords_reverb_adsr() {
         4,
         "expected 4 clean 1bar chords, got {top_c_times:?}"
     );
-    let g_top_e =
-        compile_ok("bpm: 120\nroot: C4\nscale: #minor\npad = PolySynth()\npad [i(3,8)]\n");
+    let g_top_e = compile_ok(
+        r#"bpm: 120
+root: C4
+scale: #minor
+pad = PolySynth()
+pad [i(3,8)]
+"#,
+    );
     let mut top_e_times: Vec<i64> = collect_pitched_events(&g_top_e, "pad")
         .into_iter()
         .map(|e| (e.0 * 1000.0).round() as i64)
@@ -205,8 +248,12 @@ fn gate_r_wave_r1_bugs_5_to_10_durations_gate_prob_chords_reverb_adsr() {
     );
 
     // Bug 9: `reverb(decay: 1bar)` and `Reverb(decay: 1bar)` reroute to `rt60` and pass range check.
-    let g_rev1 =
-        compile_ok("bpm: 120\nlead = Saw().reverb(decay: 1bar)\n#s 1bar { lead [C4:1bar] }\n");
+    let g_rev1 = compile_ok(
+        r#"bpm: 120
+lead = Saw().reverb(decay: 1bar)
+#s 1bar { lead [C4:1bar] }
+"#,
+    );
     let rev1 = g_rev1
         .nodes
         .values()
@@ -222,7 +269,12 @@ fn gate_r_wave_r1_bugs_5_to_10_durations_gate_prob_chords_reverb_adsr() {
         "expected rt60=2.0s, got {rt60_1}"
     );
     let g_rev2 = compile_ok(
-        "bpm: 120\nrev = Reverb(decay: 1bar)\nlead = Saw()\nlead > rev\n#s 1bar { lead [C4:1bar] }\n",
+        r#"bpm: 120
+rev = Reverb(decay: 1bar)
+lead = Saw()
+lead > rev
+#s 1bar { lead [C4:1bar] }
+"#,
     );
     let rt60_2 = g_rev2.nodes["rev"]
         .params
@@ -237,7 +289,15 @@ fn gate_r_wave_r1_bugs_5_to_10_durations_gate_prob_chords_reverb_adsr() {
     // Bug 10: positional `adsr(1beat, 2beats, 0.5, 1bar)` compiles cleanly with tempo-synced seconds
     // both as a value builtin (`eval_builtin_adsr_fn`) and as a module constructor (`e = adsr(...)`).
     let g_adsr = compile_ok(
-        "bpm: 120\nassert_eq(adsr(1beat, 2beats, 0.5, 1bar).attack, 0.5)\nassert_eq(adsr(1beat, 2beats, 0.5, 1bar).decay, 1.0)\nassert_eq(adsr(1beat, 2beats, 0.5, 1bar).sustain, 0.5)\nassert_eq(adsr(1beat, 2beats, 0.5, 1bar).release, 2.0)\ne = adsr(1beat, 2beats, 0.5, 1bar)\nlead = Saw()\n#s 1bar { lead [C4:1bar] }\n",
+        r#"bpm: 120
+assert_eq(adsr(1beat, 2beats, 0.5, 1bar).attack, 0.5)
+assert_eq(adsr(1beat, 2beats, 0.5, 1bar).decay, 1.0)
+assert_eq(adsr(1beat, 2beats, 0.5, 1bar).sustain, 0.5)
+assert_eq(adsr(1beat, 2beats, 0.5, 1bar).release, 2.0)
+e = adsr(1beat, 2beats, 0.5, 1bar)
+lead = Saw()
+#s 1bar { lead [C4:1bar] }
+"#,
     );
     let e_params = &g_adsr.nodes["e"].params;
     for (k, exp) in [

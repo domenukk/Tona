@@ -135,19 +135,34 @@ describe('src/worker/tonband.ts + tona_rust_worklet.ts loop, play-in, count-in, 
   it('parses SPEC.md §13.1 1-based bar.beat loop bounds across 4/4, 3/4, and 6/8 meters', () => {
     const { bridge } = bootRealWorkletAndBridgeVm();
 
-    bridge.loadScript('bpm: 124\nmeter: 4/4\nsong {\n    loop 1.3..5.3\n}\n');
+    bridge.loadScript(`bpm: 124
+meter: 4/4
+song {
+    loop 1.3..5.3
+}
+`);
     const fourFour = JSON.parse(bridge.getLoopState()) as LoopStateDto;
     expect(fourFour.loopStart).toBeCloseTo(2.0, 5);
     expect(fourFour.loopLen).toBeCloseTo(16.0, 5);
     expect(fourFour.loopEnabled).toBe(true);
 
-    bridge.loadScript('bpm: 110\nmeter: 3/4\nsong {\n    loop 2.2..4.2\n}\n');
+    bridge.loadScript(`bpm: 110
+meter: 3/4
+song {
+    loop 2.2..4.2
+}
+`);
     const threeFour = JSON.parse(bridge.getLoopState()) as LoopStateDto;
     expect(threeFour.loopStart).toBeCloseTo(4.0, 5);
     expect(threeFour.loopLen).toBeCloseTo(6.0, 5);
     expect(threeFour.loopEnabled).toBe(true);
 
-    bridge.loadScript('bpm: 120\nmeter: 6/8\nsong {\n    loop 2..6\n}\n');
+    bridge.loadScript(`bpm: 120
+meter: 6/8
+song {
+    loop 2..6
+}
+`);
     const sixEight = JSON.parse(bridge.getLoopState()) as LoopStateDto;
     expect(sixEight.loopStart).toBeCloseTo(3.0, 5);
     expect(sixEight.loopLen).toBeCloseTo(12.0, 5);
@@ -196,7 +211,12 @@ describe('src/worker/tonband.ts + tona_rust_worklet.ts loop, play-in, count-in, 
     const clock = { nowSec: 0.0 };
     const { bridge, WorkletCtor } = bootRealWorkletAndBridgeVm(clock);
 
-    bridge.loadScript('bpm: 120\nmeter: 4/4\nsong {\n    loop 5..9\n}\n');
+    bridge.loadScript(`bpm: 120
+meter: 4/4
+song {
+    loop 5..9
+}
+`);
     // Seek to Bar 1 (0.0) and Bar 4 (12.0) while stopped: must NEVER jump to 16.0 or 28.0!
     bridge.seekToBeat(12.0);
     expect(bridge.getCurrentBeat()).toBeCloseTo(12.0, 5);
@@ -388,7 +408,9 @@ describe('src/worker/tonband.ts + tona_rust_worklet.ts loop, play-in, count-in, 
     const proc = new WorkletCtor();
     const schedEvents: Record<string, unknown>[] = [];
     proc.port.postMessage = (m) => schedEvents.push(m);
-    proc.port.onmessage?.({ data: { type: 'load_script', source: 'bpm: 120\nmeter: 3/4\n' } });
+    proc.port.onmessage?.({ data: { type: 'load_script', source: `bpm: 120
+meter: 3/4
+` } });
     proc.port.onmessage?.({ data: { type: 'set_schedule', schedule: JSON.stringify({ bpm: 120, totalBeats: 12, drums: [] }) } });
     proc.port.onmessage?.({ data: { type: 'seek_to_beat', targetBeat: 1.2 } });
     proc.port.onmessage?.({ data: { type: 'set_playing', playing: true, bpm: 120 } });

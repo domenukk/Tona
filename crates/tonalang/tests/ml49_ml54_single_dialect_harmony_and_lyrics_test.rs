@@ -99,7 +99,11 @@ arp   = Pluck()
 
 #[test]
 fn test_ml49_harmony_is_not_a_track_and_length_mismatch_diagnostics() {
-    let assign_res = compile("bpm: 120\nharmony = Saw()\n");
+    let assign_res = compile(
+        r#"bpm: 120
+harmony = Saw()
+"#,
+    );
     assert!(
         assign_res
             .diagnostics
@@ -109,7 +113,11 @@ fn test_ml49_harmony_is_not_a_track_and_length_mismatch_diagnostics() {
         assign_res.diagnostics
     );
 
-    let fx_res = compile("bpm: 120\nharmony.reverb(0.4)\n");
+    let fx_res = compile(
+        r#"bpm: 120
+harmony.reverb(0.4)
+"#,
+    );
     assert!(
         fx_res
             .diagnostics
@@ -119,7 +127,14 @@ fn test_ml49_harmony_is_not_a_track_and_length_mismatch_diagnostics() {
         fx_res.diagnostics
     );
 
-    let mix_res = compile("bpm: 120\npad = Pad()\nmix {\n    harmony -3db\n}\n");
+    let mix_res = compile(
+        r#"bpm: 120
+pad = Pad()
+mix {
+    harmony -3db
+}
+"#,
+    );
     assert!(
         mix_res
             .diagnostics
@@ -130,7 +145,15 @@ fn test_ml49_harmony_is_not_a_track_and_length_mismatch_diagnostics() {
     );
 
     let mismatch_res = compile(
-        "bpm: 120\nroot: F\nscale: #minor\npad = Pad()\n#verse 4bars {\n    harmony [i:1bar bVI:1bar bIII:1bar]\n    pad harmony\n}\n",
+        r#"bpm: 120
+root: F
+scale: #minor
+pad = Pad()
+#verse 4bars {
+    harmony [i:1bar bVI:1bar bIII:1bar]
+    pad harmony
+}
+"#,
     );
     assert!(
         mismatch_res
@@ -145,7 +168,12 @@ fn test_ml49_harmony_is_not_a_track_and_length_mismatch_diagnostics() {
 #[test]
 fn test_ml50_bar_line_misplaced_and_progression_loops_in_section() {
     let valid_bars = compile(
-        "bpm: 120\npad = Pad()\n#verse 4bars {\n    pad [Fm:1bar | Db:1bar | Ab:1bar | Eb:1bar]\n}\n",
+        r#"bpm: 120
+pad = Pad()
+#verse 4bars {
+    pad [Fm:1bar | Db:1bar | Ab:1bar | Eb:1bar]
+}
+"#,
     );
     let valid_errors: Vec<_> = valid_bars
         .diagnostics
@@ -157,7 +185,12 @@ fn test_ml50_bar_line_misplaced_and_progression_loops_in_section() {
         "Expected 0 errors for 4-beat bars separated by `|`, got: {valid_errors:?}"
     );
 
-    let bad_bars = compile("bpm: 120\npad = Pad()\npad [C4:3beats | D4:1bar]\n");
+    let bad_bars = compile(
+        r#"bpm: 120
+pad = Pad()
+pad [C4:3beats | D4:1bar]
+"#,
+    );
     assert!(
         bad_bars
             .diagnostics
@@ -168,7 +201,12 @@ fn test_ml50_bar_line_misplaced_and_progression_loops_in_section() {
     );
 
     let looping_prog = compile(
-        "bpm: 120\npad = Pad()\n#verse 4bars {\n    pad [Fm:1beat Db:1beat Ab:1beat Eb:1beat]\n}\n",
+        r#"bpm: 120
+pad = Pad()
+#verse 4bars {
+    pad [Fm:1beat Db:1beat Ab:1beat Eb:1beat]
+}
+"#,
     );
     assert!(
         looping_prog
@@ -252,7 +290,11 @@ lead = Saw()
         non_voice_res.diagnostics
     );
 
-    let removed_tts = compile("bpm: 120\nvox = Voice(voice: #nova, model: #tts)\n");
+    let removed_tts = compile(
+        r#"bpm: 120
+vox = Voice(voice: #nova, model: #tts)
+"#,
+    );
     assert!(
         removed_tts
             .diagnostics

@@ -1,5 +1,5 @@
-// Quantic & El Combo del Mar — "Cumbia Eléctrica: Selva Neón" (Authentic Colombian Cumbia, 96 BPM)
-// Genre: Authentic Colombian Cumbia / Analog Tropical Combo (Quantic / Ondatrópica)
+// Cumbia Eléctrica: Selva Neón — Colombian Cumbia, 96 BPM
+// Genre: Colombian Cumbia / Analog Tropical Combo
 // Tempo: 96 BPM | Key: A Minor (Aeolian / Dorian & E7 Phrygian Dominant)
 //
 // Producer-Grade Multi-Timbral Analog Session Architecture:
@@ -8,7 +8,7 @@
 //   - Multi-velocity Colombian percussion: muffled leather Bombo with heel-toe ghost
 //     strokes, wooden Llamador & Tambor Alegre hand-drum conversations (ghost taps +
 //     open tones + rim/palm slaps), and cane Guacharaca "chucu-CHUCU" dynamics
-//   - Tube-driven Wurlitzer skank with ghosted 16th chucks answering
+//   - Tube-driven reed electric piano skank with ghosted 16th chucks answering
 //     barking offbeat chops through a warm analog EQ & vintage Chorus
 //   - Pacific Coast wooden Marimba de Chonta with soft yarn-mallet ghost rolls and
 //     accented guadua-bamboo resonator strikes
@@ -44,7 +44,7 @@ tumbao_coro = [
               | A1@0.96 ~ ~ _  _ E1@0.36 E2@0.82 ~  A2@0.9 ~ _ E2@0.38  A1@0.86 ~ _ _
                ]
 
-// --- WURLITZER GUAJEO (4 bars): Warm Syncopated Dyads ---
+// --- REED PIANO GUAJEO (4 bars): Warm Syncopated Dyads ---
 skank_versos = [
                 _ _ <C4 E4>@0.76 ~  _ _ A4@0.68 ~  _ _ <C4 E4>@0.72 ~  _ E4@0.56 A4@0.7 ~
                | _ _ <B3 D4>@0.74 ~  _ _ G4@0.66 ~  _ _ <B3 D4>@0.7 ~  _ D4@0.54 G4@0.68 ~
@@ -113,7 +113,7 @@ metales_mambo = [
                  ]/8
 
 // =============================================================================
-// 2. MASTERING & 1968 BARRANQUILLA ANALOG CONSOLE BUS
+// 2. MASTERING & COASTAL ANALOG CONSOLE BUS
 // =============================================================================
 bombo_eq = Eq(
     low_freq: 60hz,
@@ -235,25 +235,25 @@ bombo = Drum(
 tambores = Drum(
     #conga,
     pitch: 265hz,
-    punch: 0.56,
-    tone: 0.72,
+    punch: 0.52,
+    tone: 0.7,
     decay: 780ms,
-    gain: 3.8,
+    gain: 2.7,
     analog_drift: 0.14,
 )
 tambor_hpf = HighPass(cutoff: 235hz, q: 0.707)
-tambor_lpf = LowPass(cutoff: 5.4khz, q: 0.707)
+tambor_lpf = LowPass(cutoff: 4.6khz, q: 0.707)
 tambor_eq = Eq(
     low_freq: 240hz,
-    low: -1.6db,
+    low: -2.2db,
     peak1_freq: 360hz,
-    peak1_gain: 2.2db,
+    peak1_gain: 1.2db,
     peak1_q: 0.9,
     peak2_freq: 1.45khz,
-    peak2_gain: 5.6db,
+    peak2_gain: 5.8db,
     peak2_q: 0.8,
     high_freq: 4.4khz,
-    high: 3.2db,
+    high: 2.2db,
 )
 tambor_room = Reverb(
     mode: #plate,
@@ -306,9 +306,9 @@ bass_warmth_eq = Eq(
 )
 
 // =============================================================================
-// 6. RHYTHM SECTION: WURLITZER GUAJEO & WOODEN MARIMBA DE CHONTA
+// 6. RHYTHM SECTION: REED PIANO GUAJEO & WOODEN MARIMBA DE CHONTA
 // =============================================================================
-wurli_skank = PolySynth(
+reed_skank = PolySynth(
     voices: 8,
     waveform: #reed_piano,
     waveform_secondary: #epiano,
@@ -333,8 +333,8 @@ wurli_skank = PolySynth(
     gain: 0.26,
 )
 
-wurli_hpf = HighPass(cutoff: 240hz, q: 0.707)
-wurli_eq = Eq(
+reed_hpf = HighPass(cutoff: 240hz, q: 0.707)
+reed_eq = Eq(
     low_freq: 260hz,
     low: -2.8db,
     peak1_freq: 380hz,
@@ -346,14 +346,14 @@ wurli_eq = Eq(
     high_freq: 5.4khz,
     high: 2.8db,
 )
-wurli_tremolo = Chorus(
+reed_tremolo = Chorus(
     rate: 0.82hz,
     depth: 0.24,
     mix: 0.28,
     mode: #ensemble,
     warmth: 0.34,
 )
-wurli_room = Reverb(
+reed_room = Reverb(
     mode: #plate,
     room: 0.48,
     damp: 0.28,
@@ -599,7 +599,7 @@ guacharaca -> guacharaca_hpf -> guacharaca_silk_lpf -> guacharaca_room -> mid_hi
 
 contrabajo -> bass_filter -> bass_warmth_eq -> bombo_pocket -> mid_high_eq
 
-wurli_skank -> wurli_hpf -> wurli_eq -> wurli_tremolo -> wurli_room -> mid_high_eq
+reed_skank -> reed_hpf -> reed_eq -> reed_tremolo -> reed_room -> mid_high_eq
 
 marimba_chonta -> marimba_hpf -> marimba_eq -> marimba_space -> mid_high_eq
 
@@ -609,7 +609,7 @@ guitarra_costa -> guitarra_hpf -> guitarra_sweep -> guitarra_eq -> guitarra_slap
 
 metales -> metales_hpf -> metales_eq -> metales_hall -> mid_high_eq
 
-selva_lfo_b -> wurli_skank.cutoff
+selva_lfo_b -> reed_skank.cutoff
 selva_lfo_a -> marimba_chonta.cutoff
 
 // =============================================================================
@@ -628,7 +628,7 @@ selva_lfo_a -> marimba_chonta.cutoff
         .swing(0.05)
     guacharaca     [o _ X _  o _ x _  o _ X _  o o x _].vel(0.58).swing(0.05)
     contrabajo tumbao_cumbia.vel(0.46).swing(0.05)
-    wurli_skank skank_versos.vel(0.34).swing(0.05)
+    reed_skank skank_versos.vel(0.34).swing(0.05)
     marimba_chonta marimba_toques.vel(0.42).swing(0.05)
     acordeon acordeon_tema_a.vel(0.44).swing(0.05)
 }
@@ -643,7 +643,7 @@ selva_lfo_a -> marimba_chonta.cutoff
     tambores.tom [x@0.86 _ _ x@0.78  _ o@0.32 _ _  x _ _ x@0.76  X@0.92 _ _ _].vel(0.78).swing(0.05)
     guacharaca     [o _ X _  o _ x _  o _ X _  o o x _].vel(0.68).swing(0.05)
     contrabajo (tumbao_cumbia * 2).vel(0.82).swing(0.05)
-    wurli_skank (skank_versos * 2).vel(0.62).swing(0.05)
+    reed_skank (skank_versos * 2).vel(0.62).swing(0.05)
     marimba_chonta (marimba_toques * 2).vel(0.78).swing(0.05)
     acordeon (acordeon_tema_a * 2).vel(0.88).swing(0.05)
     guitarra_costa (guitarra_respuesta * 2).vel(0.86).swing(0.05)
@@ -658,7 +658,7 @@ selva_lfo_a -> marimba_chonta.cutoff
     tambores.tom [x@0.86 _ _ x@0.78  _ o@0.32 _ _  x _ _ x@0.76  X@0.92 _ _ _].vel(0.78).swing(0.05)
     guacharaca     [o _ X _  o _ x _  o _ X _  o o x _].vel(0.7).swing(0.05)
     contrabajo (tumbao_cumbia * 2).vel(0.84).swing(0.05)
-    wurli_skank (skank_versos * 2).vel(0.62).swing(0.05)
+    reed_skank (skank_versos * 2).vel(0.62).swing(0.05)
     marimba_chonta (marimba_toques * 2).vel(0.84).swing(0.05)
     guitarra_costa (guitarra_solo_melodia * 2).vel(0.92).swing(0.05)
     metales (metales_respuestas * 2).vel(0.82).swing(0.05)
@@ -688,7 +688,7 @@ selva_lfo_a -> marimba_chonta.cutoff
         .swing(0.05)
     guacharaca     [o _ X _  o _ x _  o _ X _  o o x _].vel(0.8).swing(0.05)
     contrabajo (tumbao_coro * 2).vel(0.84).swing(0.05)
-    wurli_skank (skank_coro * 2).vel(0.7).swing(0.05)
+    reed_skank (skank_coro * 2).vel(0.7).swing(0.05)
     marimba_chonta (marimba_toques * 2).vel(0.86).swing(0.05)
     acordeon (acordeon_tema_b * 2).vel(0.96).swing(0.05)
     metales (metales_mambo * 2).vel(0.9).swing(0.05)

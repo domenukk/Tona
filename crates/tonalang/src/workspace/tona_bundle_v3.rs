@@ -495,13 +495,18 @@ mod tests {
             "01_drums",
             "Drums",
             "#00E5FF",
-            "let kick = DrumMachine { type: #kick }\nkick.four();\nkick > out;\n",
+            r#"let kick = DrumMachine { type: #kick }
+kick.four();
+kick > out;
+"#,
         );
         ws.upsert_track(
             "02_bass",
             "Bass",
             "#7C4DFF",
-            "let sub = PolySynth { waveform: #saw, cutoff: 420.hz }\nsub > out;\n",
+            r#"let sub = PolySynth { waveform: #saw, cutoff: 420.hz }
+sub > out;
+"#,
         );
 
         let sample_size = 1_048_576_usize;

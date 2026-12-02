@@ -426,13 +426,20 @@ reese = Layer(Saw(detune: 14cents), Sine(octave: -1)).lpf(820hz, res: 0.35, type
     );
 
     // 5. Verify drum bracket completions prioritize step glyphs (`x`, `X`, `o`, `_`, `x(3, 8)`)
-    let drum_bracket = get_completions_at("kick = Drum(#kick)\nkick [", 2, 6);
+    let drum_bracket = get_completions_at(
+        r#"kick = Drum(#kick)
+kick ["#,
+        2,
+        6,
+    );
     assert_eq!(drum_bracket[0].label, "x");
     assert!(drum_bracket.iter().any(|c| c.label == "x(3, 8)"));
 
     // 6. Verify Bus(...) completion suggests in-scope tracks (`kick`, `snare`)
     let bus_args = get_completions_at(
-        "kick = Drum(#kick)\nsnare = Drum(#snare)\ndrums = Bus(",
+        r#"kick = Drum(#kick)
+snare = Drum(#snare)
+drums = Bus("#,
         3,
         12,
     );
@@ -460,7 +467,11 @@ reese = Layer(Saw(detune: 14cents), Sine(octave: -1)).lpf(820hz, res: 0.35, type
 
 #[test]
 fn test_browser_display_labels_and_leading_digit_spawn_compile_cleanly() {
-    let base = "bpm: 128\nlead = PolySynth(waveform: #saw)\nlead -> out\nlead [C3]\n";
+    let base = r#"bpm: 128
+lead = PolySynth(waveform: #saw)
+lead -> out
+lead [C3]
+"#;
     let with_fx = insert_effect_into_chain(base, "lead", "Space Reverb")
         .expect("Space Reverb display label should resolve cleanly");
     assert!(

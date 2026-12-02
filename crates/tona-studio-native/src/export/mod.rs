@@ -768,7 +768,9 @@ mod tests {
 
     #[test]
     fn resolve_accepted_diff_source_rejects_malformed_json_instead_of_overwriting_source() {
-        let current_code = "bpm: 120\nlead = Saw()\n";
+        let current_code = r#"bpm: 120
+lead = Saw()
+"#;
 
         let truncated_obj = r#"{"path":"main.tona","proposed_code":"bpm: 140"#;
         let obj_err = resolve_accepted_diff_source(current_code, Some(truncated_obj), "req-1")
@@ -796,6 +798,13 @@ mod tests {
         let valid_patch = r#"{"path":"main.tona","proposed_code":"bpm: 132\nlead = Saw()\n"}"#;
         let applied = resolve_accepted_diff_source(current_code, Some(valid_patch), "req-4")
             .expect("valid JSON patch must succeed");
-        assert_eq!(applied.as_deref(), Some("bpm: 132\nlead = Saw()\n"));
+        assert_eq!(
+            applied.as_deref(),
+            Some(
+                r#"bpm: 132
+lead = Saw()
+"#
+            )
+        );
     }
 }

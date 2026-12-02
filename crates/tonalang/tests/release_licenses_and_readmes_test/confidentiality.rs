@@ -415,7 +415,21 @@ fn default_feature_tona_render_cli_roundtrip() {
     let vs = temp.path().join("probe.tona");
     fs::write(
         &vs,
-        "bpm: 120\nlead = Sine(gain: -12db)\nbass = Triangle(gain: -14db)\n#intro 1bar {\n    lead [C4 E4 G4 C5]\n}\n#outro 1bar {\n    lead [G4 E4 C4 G3]\n    bass [C2 _ G2 _]\n}\nsong {\n    #intro\n    #outro\n}\n",
+        r#"bpm: 120
+lead = Sine(gain: -12db)
+bass = Triangle(gain: -14db)
+#intro 1bar {
+    lead [C4 E4 G4 C5]
+}
+#outro 1bar {
+    lead [G4 E4 C4 G3]
+    bass [C2 _ G2 _]
+}
+song {
+    #intro
+    #outro
+}
+"#,
     )
     .expect("write probe.tona");
     let run = |args: &[&str]| {

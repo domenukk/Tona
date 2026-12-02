@@ -184,7 +184,13 @@ fn moving_a_section_clip_in_the_starter_song_writes_exact_rows_and_keeps_other_t
     let moved = mutate(STARTER, "lead", "lead_intro", &move_to(2.0, None));
     assert_eq!(
         song_block(&moved),
-        "song {\n#intro\n#drop\nlead  1  _       dur: 8bars\nlead  2  #intro  dur: 4bars  name: \"lead_intro\"\nlead  6  #drop   from: 4beats  dur: 12beats  name: \"lead_drop\"\n}"
+        r#"song {
+#intro
+#drop
+lead  1  _       dur: 8bars
+lead  2  #intro  dur: 4bars  name: "lead_intro"
+lead  6  #drop   from: 4beats  dur: 12beats  name: "lead_drop"
+}"#
     );
     let graph = assert_compiles_cleanly(&moved);
     assert_spans(
@@ -220,7 +226,15 @@ fn moving_a_clip_to_another_track_plays_it_there_and_vacates_the_source() {
     let moved = mutate(STARTER, "hat", "hat_intro", &move_to(1.0, Some("snare")));
     assert_eq!(
         song_block(&moved),
-        "song {\n#intro\n#drop\nsnare  1  _                  dur: 8bars\nsnare  1  #snare_intro_clip  dur: 4bars  name: \"hat_intro\"\nsnare  5  #drop              dur: 4bars  name: \"snare_drop\"\nhat    1  _                  dur: 8bars\nhat    5  #drop              dur: 4bars  name: \"hat_drop\"\n}"
+        r#"song {
+#intro
+#drop
+snare  1  _                  dur: 8bars
+snare  1  #snare_intro_clip  dur: 4bars  name: "hat_intro"
+snare  5  #drop              dur: 4bars  name: "snare_drop"
+hat    1  _                  dur: 8bars
+hat    5  #drop              dur: 4bars  name: "hat_drop"
+}"#
     );
     let graph = assert_compiles_cleanly(&moved);
     assert_spans(
@@ -247,7 +261,13 @@ fn right_edge_trim_shortens_dur_and_silences_the_cut_tail() {
     let trimmed = mutate(STARTER, "lead", "lead_intro", &trim);
     assert_eq!(
         song_block(&trimmed),
-        "song {\n#intro\n#drop\nlead  1  _       dur: 8bars\nlead  1  #intro  dur: 2bars  name: \"lead_intro\"\nlead  5  #drop   dur: 4bars  name: \"lead_drop\"\n}"
+        r#"song {
+#intro
+#drop
+lead  1  _       dur: 8bars
+lead  1  #intro  dur: 2bars  name: "lead_intro"
+lead  5  #drop   dur: 4bars  name: "lead_drop"
+}"#
     );
     let graph = assert_compiles_cleanly(&trimmed);
     assert_spans(
@@ -270,7 +290,13 @@ fn left_edge_trim_advances_from_and_start() {
     let trimmed = mutate(STARTER, "lead", "lead_intro", &trim);
     assert_eq!(
         song_block(&trimmed),
-        "song {\n#intro\n#drop\nlead  1  _       dur: 8bars\nlead  2  #intro  from: 4beats  dur: 3bars  name: \"lead_intro\"\nlead  5  #drop   dur: 4bars  name: \"lead_drop\"\n}"
+        r#"song {
+#intro
+#drop
+lead  1  _       dur: 8bars
+lead  2  #intro  from: 4beats  dur: 3bars  name: "lead_intro"
+lead  5  #drop   dur: 4bars  name: "lead_drop"
+}"#
     );
     let graph = assert_compiles_cleanly(&trimmed);
     assert_spans(
@@ -286,7 +312,12 @@ fn left_edge_trim_advances_from_and_start() {
 
 #[test]
 fn moving_the_second_repeat_of_a_section_leaves_the_first_repeat_in_place() {
-    let source = with_song("song {\n    #intro x2\n    #drop\n}");
+    let source = with_song(
+        r#"song {
+    #intro x2
+    #drop
+}"#,
+    );
     assert_spans(
         &clip_spans(&source, "lead"),
         &[
@@ -298,7 +329,14 @@ fn moving_the_second_repeat_of_a_section_leaves_the_first_repeat_in_place() {
     let moved = mutate(&source, "lead", "lead_intro_1", &move_to(13.0, None));
     assert_eq!(
         song_block(&moved),
-        "song {\n#intro x2\n#drop\nlead  1   _       dur: 12bars\nlead  1   #intro  dur: 4bars  name: \"lead_intro\"\nlead  9   #drop   dur: 4bars  name: \"lead_drop\"\nlead  13  #intro  dur: 4bars  name: \"lead_intro_1\"\n}"
+        r#"song {
+#intro x2
+#drop
+lead  1   _       dur: 12bars
+lead  1   #intro  dur: 4bars  name: "lead_intro"
+lead  9   #drop   dur: 4bars  name: "lead_drop"
+lead  13  #intro  dur: 4bars  name: "lead_intro_1"
+}"#
     );
     assert_compiles_cleanly(&moved);
     assert_spans(
@@ -313,19 +351,42 @@ fn moving_the_second_repeat_of_a_section_leaves_the_first_repeat_in_place() {
 
 #[test]
 fn a_second_section_row_gets_its_own_clip_identity() {
-    let source = with_song("song {\n    #intro\n    #drop\n    #intro\n}");
+    let source = with_song(
+        r#"song {
+    #intro
+    #drop
+    #intro
+}"#,
+    );
     let moved = mutate(&source, "lead", "lead_intro_1", &move_to(13.0, None));
     assert_eq!(
         song_block(&moved),
-        "song {\n#intro\n#drop\n#intro\nlead  1   _       dur: 12bars\nlead  1   #intro  dur: 4bars  name: \"lead_intro\"\nlead  5   #drop   dur: 4bars  name: \"lead_drop\"\nlead  13  #intro  dur: 4bars  name: \"lead_intro_1\"\n}"
+        r#"song {
+#intro
+#drop
+#intro
+lead  1   _       dur: 12bars
+lead  1   #intro  dur: 4bars  name: "lead_intro"
+lead  5   #drop   dur: 4bars  name: "lead_drop"
+lead  13  #intro  dur: 4bars  name: "lead_intro_1"
+}"#
     );
     assert_compiles_cleanly(&moved);
 }
 
 #[test]
 fn clip_bars_follow_the_song_meter() {
-    let source =
-        with_song("song {\n    #intro\n    #drop\n}").replace("bpm: 128", "bpm: 128\nmeter: 3/4");
+    let source = with_song(
+        r#"song {
+    #intro
+    #drop
+}"#,
+    )
+    .replace(
+        "bpm: 128",
+        r#"bpm: 128
+meter: 3/4"#,
+    );
     let lens = extract_document_lens(&source);
     let intro_beats = lens
         .sections
@@ -363,7 +424,12 @@ fn overlapping_clips_on_different_tracks_blend_and_the_same_track_is_last_wins()
     let moved = mutate(STARTER, "lead", "lead_intro", &move_to(5.0, None));
     assert_eq!(
         song_block(&moved),
-        "song {\n#intro\n#drop\nlead  1  _       dur: 8bars\nlead  5  #intro  dur: 4bars  name: \"lead_intro\"\n}"
+        r#"song {
+#intro
+#drop
+lead  1  _       dur: 8bars
+lead  5  #intro  dur: 4bars  name: "lead_intro"
+}"#
     );
     let graph = assert_compiles_cleanly(&moved);
     assert!(!onsets(&graph, "kick", 16.0, 32.0).is_empty(), "kick drop");

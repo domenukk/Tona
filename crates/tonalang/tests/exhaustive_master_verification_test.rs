@@ -4,7 +4,7 @@
 //! 1. All `AudioEngine` DSP modules (`PolySynth` waveforms, `DrumMachine` pads, Filters, Dynamics, Spatial FX, Tape, `MonoMaker`).
 //! 2. All `Tona` language features (drums block, parameter automations, sequencing repeats, roll subdivisions).
 //! 3. All section transitions (#riser, #`wash_out`, #`tape_stop`, #`filter_drop`, #break, #impact).
-//! 4. Full E2E rendering and acoustic measurement of '`avicii_sunrise_anthem.tona`'.
+//! 4. Full E2E rendering and acoustic measurement of '`slow_aurora_progressive_house.tona`'.
 
 use std::{fs, path::Path};
 
@@ -289,29 +289,29 @@ fn test_all_automated_section_transitions() {
 }
 
 // =========================================================================
-// 5. FULL E2E COMPOSITION VERIFICATION: 'avicii_sunrise_anthem.tona'
+// 5. FULL E2E COMPOSITION VERIFICATION: 'slow_aurora_progressive_house.tona'
 // =========================================================================
 #[test]
-fn test_avicii_sunrise_anthem_full_e2e_verification() {
+fn test_slow_aurora_progressive_house_full_e2e_verification() {
     const MIN_PHASE_CORRELATION: f32 = 0.65;
     let script_path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap()
         .parent()
         .unwrap()
-        .join("examples/deadmau5_strobe_odyssey.tona");
+        .join("examples/slow_aurora_progressive_house.tona");
     assert!(
         script_path.exists(),
-        "deadmau5_strobe_odyssey.tona not found at expected path: {script_path:?}"
+        "slow_aurora_progressive_house.tona not found at expected path: {script_path:?}"
     );
 
-    let script_content =
-        fs::read_to_string(&script_path).expect("Failed to read deadmau5_strobe_odyssey.tona");
+    let script_content = fs::read_to_string(&script_path)
+        .expect("Failed to read slow_aurora_progressive_house.tona");
 
     let (left, right) = render_script(&script_content, 60.0);
     let metrics = analyze_stereo(&left, &right);
 
-    println!("\n=== E2E AVICII SUNRISE ANTHEM TEST METRICS ===");
+    println!("\n=== E2E SLOW AURORA PROGRESSIVE HOUSE TEST METRICS ===");
     println!(
         "  Duration: {:.2}s ({} samples)",
         left.len() as f32 / SAMPLE_RATE,

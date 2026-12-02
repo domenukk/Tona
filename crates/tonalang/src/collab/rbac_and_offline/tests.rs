@@ -4,14 +4,33 @@ use crate::{collab::comments::TimelinePinRequest, workspace::JjMerge};
 #[test]
 fn test_offline_mode_full_daw_and_reconnect_jj_rebase_convergence() {
     let mut initial_files = BTreeMap::new();
-    initial_files.insert(String::from("main.tona"), String::from("bpm: 128\nroot: C3\nscale: #minor\nuse \"tracks/01_drums.tona\" as drums\nuse \"tracks/02_bass.tona\" as bass\n"));
+    initial_files.insert(
+        String::from("main.tona"),
+        String::from(
+            r#"bpm: 128
+root: C3
+scale: #minor
+use "tracks/01_drums.tona" as drums
+use "tracks/02_bass.tona" as bass
+"#,
+        ),
+    );
     initial_files.insert(
         String::from("tracks/01_drums.tona"),
-        String::from("kick = Drum(#kick, punch: 0.70)\nkick.four()\nkick > out\n"),
+        String::from(
+            r#"kick = Drum(#kick, punch: 0.70)
+kick.four()
+kick > out
+"#,
+        ),
     );
     initial_files.insert(
         String::from("tracks/02_bass.tona"),
-        String::from("sub = PolySynth(waveform: #saw, cutoff: 320hz)\nsub > out\n"),
+        String::from(
+            r#"sub = PolySynth(waveform: #saw, cutoff: 320hz)
+sub > out
+"#,
+        ),
     );
 
     let base_repo = TonaJjRepo::new(
@@ -37,7 +56,12 @@ fn test_offline_mode_full_daw_and_reconnect_jj_rebase_convergence() {
 
     let local_commit = offline_coord.apply_local_edit(
         "tracks/01_drums.tona",
-        String::from("kick = Drum(#kick, punch: 0.95)\nkick.four()\nkick > out\n"),
+        String::from(
+            r#"kick = Drum(#kick, punch: 0.95)
+kick.four()
+kick > out
+"#,
+        ),
         "Boost kick punch",
         1_100,
     );
@@ -52,7 +76,11 @@ fn test_offline_mode_full_daw_and_reconnect_jj_rebase_convergence() {
 
     let remote_commit = remote_repo.snapshot_working_copy(
         "tracks/02_bass.tona",
-        String::from("sub = PolySynth(waveform: #saw, cutoff: 880hz)\nsub > out\n"),
+        String::from(
+            r#"sub = PolySynth(waveform: #saw, cutoff: 880hz)
+sub > out
+"#,
+        ),
         "Open bass cutoff",
         1_200,
     );
@@ -86,7 +114,12 @@ fn test_offline_mode_full_daw_and_reconnect_jj_rebase_convergence() {
 fn test_comment_only_role_allows_pins_blocks_ast_edits_and_never_auto_triggers_agent() {
     let secret = b"tona_master_owner_secret_256bit_key";
     let mut ws = TonaWorkspace::new_starter("RBAC Review Session", 128.0);
-    let original_bass = "sub = Synth(waveform: #saw, cutoff: 1800hz, gain: 0.85)\nsub > out\n#main 2bars {\n    sub [C2:2beats C2:2beats Eb2:2beats G2:2beats]\n}\n";
+    let original_bass = r#"sub = Synth(waveform: #saw, cutoff: 1800hz, gain: 0.85)
+sub > out
+#main 2bars {
+    sub [C2:2beats C2:2beats Eb2:2beats G2:2beats]
+}
+"#;
     ws.upsert_track("02_bass", "Bass", "#7C4DFF", original_bass);
 
     let mut init_files = BTreeMap::new();
@@ -117,7 +150,9 @@ fn test_comment_only_role_allows_pins_blocks_ast_edits_and_never_auto_triggers_a
         &comment_only_token,
         10_000,
         "02_bass",
-        "sub = Synth(cutoff: 9999hz)\nsub > out\n",
+        r#"sub = Synth(cutoff: 9999hz)
+sub > out
+"#,
         "Unauthorized",
     );
     assert!(unauthorized_res.is_err());
@@ -237,7 +272,10 @@ fn test_read_only_viewer_blocks_all_writes_and_allows_one_click_fork() {
             &forked_owner_token,
             20_010,
             "01_drums",
-            "let kick = DrumMachine { type: #kick }\nkick.four();\nkick > out;\n",
+            r#"let kick = DrumMachine { type: #kick }
+kick.four();
+kick > out;
+"#,
             "Owner of fork edit",
         )
         .expect("Owner of fork can edit AST");
@@ -248,6 +286,11 @@ fn test_read_only_viewer_blocks_all_writes_and_allows_one_click_fork() {
             .get_file_merge("tracks/01_drums.tona")
             .map(JjMerge::active_value)
             .map(String::as_str),
-        Some("let kick = DrumMachine { type: #kick }\nkick.four();\nkick > out;\n")
+        Some(
+            r#"let kick = DrumMachine { type: #kick }
+kick.four();
+kick > out;
+"#
+        )
     );
 }

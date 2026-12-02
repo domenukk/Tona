@@ -235,7 +235,11 @@ fn test_store_crash_recovery_37_operations() {
     let operations: [StudioIntent; 37] = [
         // 1. Initial code text edit.
         StudioIntent::EditCodeText {
-            new_text: String::from("// Initial project draft\nfn main() { return; }\n"),
+            new_text: String::from(
+                r#"// Initial project draft
+fn main() { return; }
+"#,
+            ),
         },
         // 2. Set tempo.
         StudioIntent::SetTempoBpm { bpm: 128.0 },
@@ -376,7 +380,14 @@ fn test_store_crash_recovery_37_operations() {
         },
         // 28. Edit code text with arrangement logic.
         StudioIntent::EditCodeText {
-            new_text: String::from("// Tona Arranger\nfn main() {\n  intro();\n  drop();\n}\n"),
+            new_text: String::from(
+                r#"// Tona Arranger
+fn main() {
+  intro();
+  drop();
+}
+"#,
+            ),
         },
         // 29. Change tempo for drop.
         StudioIntent::SetTempoBpm { bpm: 142.0 },
@@ -416,7 +427,12 @@ fn test_store_crash_recovery_37_operations() {
         // 37. Final production code text.
         StudioIntent::EditCodeText {
             new_text: String::from(
-                "// Cyberpunk Anthem 2026\n// Author: AI & Producer\nfn main() {\n  play_stems();\n}\n",
+                r#"// Cyberpunk Anthem 2026
+// Author: AI & Producer
+fn main() {
+  play_stems();
+}
+"#,
             ),
         },
     ];
@@ -449,7 +465,12 @@ fn test_store_crash_recovery_37_operations() {
     assert_eq!(expected_state.markers.len(), 3);
     assert_eq!(
         expected_code,
-        "// Cyberpunk Anthem 2026\n// Author: AI & Producer\nfn main() {\n  play_stems();\n}\n"
+        r#"// Cyberpunk Anthem 2026
+// Author: AI & Producer
+fn main() {
+  play_stems();
+}
+"#
     );
 
     // Verify workspace/main.tona mirror matches code_text.
@@ -574,7 +595,11 @@ fn test_store_crash_recovery_37_operations() {
 fn build_37_operations() -> [StudioIntent; 37] {
     [
         StudioIntent::EditCodeText {
-            new_text: String::from("// Initial project draft\nfn main() { return; }\n"),
+            new_text: String::from(
+                r#"// Initial project draft
+fn main() { return; }
+"#,
+            ),
         },
         StudioIntent::SetTempoBpm { bpm: 128.0 },
         StudioIntent::SetTimeSignature {
@@ -687,7 +712,14 @@ fn build_37_operations() -> [StudioIntent; 37] {
             marker_id: MarkerId(4),
         },
         StudioIntent::EditCodeText {
-            new_text: String::from("// Tona Arranger\nfn main() {\n  intro();\n  drop();\n}\n"),
+            new_text: String::from(
+                r#"// Tona Arranger
+fn main() {
+  intro();
+  drop();
+}
+"#,
+            ),
         },
         StudioIntent::SetTempoBpm { bpm: 142.0 },
         StudioIntent::SetTrackVolumeDb {
@@ -718,7 +750,12 @@ fn build_37_operations() -> [StudioIntent; 37] {
         },
         StudioIntent::EditCodeText {
             new_text: String::from(
-                "// Cyberpunk Anthem 2026\n// Author: AI & Producer\nfn main() {\n  play_stems();\n}\n",
+                r#"// Cyberpunk Anthem 2026
+// Author: AI & Producer
+fn main() {
+  play_stems();
+}
+"#,
             ),
         },
     ]
@@ -831,7 +868,12 @@ fn test_mc5_child_process_sigkill_crash_recovery_37_ops_3_vs_files() {
 
     assert_eq!(
         fs::read_to_string(&main_vs).expect("read main.tona"),
-        "// Cyberpunk Anthem 2026\n// Author: AI & Producer\nfn main() {\n  play_stems();\n}\n"
+        r#"// Cyberpunk Anthem 2026
+// Author: AI & Producer
+fn main() {
+  play_stems();
+}
+"#
     );
     assert!(
         fs::read_to_string(&drums_vs)

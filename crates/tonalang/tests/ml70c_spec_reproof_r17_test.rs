@@ -355,10 +355,17 @@ fn r17_f01_drum_machine_rapid_retrigger_zero_rt_allocs_and_bounded_voices() {
 
 #[test]
 fn r17_f02_update_parameter_live_resolves_chained_fx_and_drum_subpads() {
-    let noise_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        noise = Noise(gain: -6db).lpf(cutoff: 4000hz)\n\
-        #s1 2bars {\n    noise [x:2bars]\n}\n\
-        song {\n    #s1\n}\n";
+    let noise_src = r#"bpm: 120
+mastering: #raw
+automix: off
+noise = Noise(gain: -6db).lpf(cutoff: 4000hz)
+#s1 2bars {
+    noise [x:2bars]
+}
+song {
+    #s1
+}
+"#;
 
     let mut rt_track = AudioRuntime::new(SR_48K);
     rt_track.load_graph(compile_clean_graph(noise_src), false);
@@ -379,10 +386,17 @@ fn r17_f02_update_parameter_live_resolves_chained_fx_and_drum_subpads() {
     let (n_dark_stage, _) = rt_stage.process_block(FRAMES_250MS);
     let hf_dark_stage = hf_diff_rms(&n_dark_stage);
 
-    let lead_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        lead = Saw(cutoff: 18khz, env_mod: 0).lpf(cutoff: 4000hz)\n\
-        #s1 2bars {\n    lead [C3:2bars]\n}\n\
-        song {\n    #s1\n}\n";
+    let lead_src = r#"bpm: 120
+mastering: #raw
+automix: off
+lead = Saw(cutoff: 18khz, env_mod: 0).lpf(cutoff: 4000hz)
+#s1 2bars {
+    lead [C3:2bars]
+}
+song {
+    #s1
+}
+"#;
     let mut rt_lead = AudioRuntime::new(SR_48K);
     rt_lead.load_graph(compile_clean_graph(lead_src), false);
     rt_lead.play();
@@ -400,10 +414,17 @@ fn r17_f02_update_parameter_live_resolves_chained_fx_and_drum_subpads() {
         "Chained FX live cutoff failed: noise({hf_bright:.5} -> {hf_dark_track:.5}, {hf_dark_stage:.5}), lead({l_hf_bright:.5} -> {l_hf_dark:.5})"
     );
 
-    let kit_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(gain: 0db)\n\
-        #s1 2bars {\n    drums [x x x(gain: -12db) x x x x x]\n}\n\
-        song {\n    #s1\n}\n";
+    let kit_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: 0db)
+#s1 2bars {
+    drums [x x x(gain: -12db) x x x x x]
+}
+song {
+    #s1
+}
+"#;
     let mut rt_kit = AudioRuntime::new(SR_48K);
     rt_kit.load_graph(compile_clean_graph(kit_src), false);
     rt_kit.play();
@@ -417,10 +438,17 @@ fn r17_f02_update_parameter_live_resolves_chained_fx_and_drum_subpads() {
         "Sub-pad live mute did not silence kick"
     );
 
-    let voice_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        kick = Drum(#kick, decay: 80ms)\n\
-        #s1 2bars {\n    kick [x _ x(decay: 40ms) x x _ x _]\n}\n\
-        song {\n    #s1\n}\n";
+    let voice_src = r#"bpm: 120
+mastering: #raw
+automix: off
+kick = Drum(#kick, decay: 80ms)
+#s1 2bars {
+    kick [x _ x(decay: 40ms) x x _ x _]
+}
+song {
+    #s1
+}
+"#;
     let mut rt_voice = AudioRuntime::new(SR_48K);
     rt_voice.load_graph(compile_clean_graph(voice_src), false);
     rt_voice.play();
@@ -457,15 +485,26 @@ fn r17_f02_update_parameter_live_resolves_chained_fx_and_drum_subpads() {
 
 #[test]
 fn r17_f03_mod_map_cable_offset_persists_across_boundary_clamps() {
-    let src_hi = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Saw(gain: -6db)\n\
-        rev = Reverb(mix: 0.9)\n\
-        syn > rev > out\n\
-        wob = Lfo(rate: 4hz, depth: 0.5, shape: #sine)\n\
-        wob * 0.2 + 0.2 -> rev.mix\n\
-        #s1 1bar {\n    syn [C3:1bar]\n}\n\
-        #s2 1bar {\n    rev.mix = 0.3\n    syn [C3:1bar]\n}\n\
-        song {\n    #s1\n    #s2\n}\n";
+    let src_hi = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Saw(gain: -6db)
+rev = Reverb(mix: 0.9)
+syn > rev > out
+wob = Lfo(rate: 4hz, depth: 0.5, shape: #sine)
+wob * 0.2 + 0.2 -> rev.mix
+#s1 1bar {
+    syn [C3:1bar]
+}
+#s2 1bar {
+    rev.mix = 0.3
+    syn [C3:1bar]
+}
+song {
+    #s1
+    #s2
+}
+"#;
     let mut rt_hi = AudioRuntime::new(SR_48K);
     rt_hi.load_graph(compile_clean_graph(src_hi), false);
     rt_hi.play();
@@ -483,15 +522,26 @@ fn r17_f03_mod_map_cable_offset_persists_across_boundary_clamps() {
     rt_hi.update_parameter_live("rev", "mix", LIVE_REV_MIX_MID);
     assert!((first_mod_map_center(&rt_hi) - EXPECTED_HI_OFFSET_CENTER).abs() < PARAM_TOL);
 
-    let src_lo = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Saw(gain: -6db)\n\
-        amp = Gain(gain: 0.0)\n\
-        syn > amp > out\n\
-        wob = Lfo(rate: 4hz, depth: 0.5, shape: #sine)\n\
-        wob * 0.3 - 0.2 -> amp.gain\n\
-        #s1 1bar {\n    syn [C3:1bar]\n}\n\
-        #s2 1bar {\n    amp.gain = 0.6\n    syn [C3:1bar]\n}\n\
-        song {\n    #s1\n    #s2\n}\n";
+    let src_lo = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Saw(gain: -6db)
+amp = Gain(gain: 0.0)
+syn > amp > out
+wob = Lfo(rate: 4hz, depth: 0.5, shape: #sine)
+wob * 0.3 - 0.2 -> amp.gain
+#s1 1bar {
+    syn [C3:1bar]
+}
+#s2 1bar {
+    amp.gain = 0.6
+    syn [C3:1bar]
+}
+song {
+    #s1
+    #s2
+}
+"#;
     let mut rt_lo = AudioRuntime::new(SR_48K);
     rt_lo.load_graph(compile_clean_graph(src_lo), false);
     rt_lo.play();
@@ -609,12 +659,19 @@ fn r17_f04_drum_machine_state_gain_pan_spread_and_nan_hydration() {
 
 #[test]
 fn r17_f05_routing_pipe_gt_rejects_unknown_target_ports() {
-    let gt_mod_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Saw()\n\
-        wob = Lfo(rate: 4hz)\n\
-        wob > syn.nonexistent_port\n\
-        #s1 1bar {\n    syn [C3:1bar]\n}\n\
-        song {\n    #s1\n}\n";
+    let gt_mod_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Saw()
+wob = Lfo(rate: 4hz)
+wob > syn.nonexistent_port
+#s1 1bar {
+    syn [C3:1bar]
+}
+song {
+    #s1
+}
+"#;
     let res_mod = compile(gt_mod_src);
     assert!(
         res_mod
@@ -640,13 +697,20 @@ fn r17_f05_routing_pipe_gt_rejects_unknown_target_ports() {
         assert_eq!(bad_wires, 0, "Unknown mod port must not wire to midi/in");
     }
 
-    let gt_aud_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Saw()\n\
-        rev = Reverb(mix: 0.3)\n\
-        syn > rev.nonexistent_port\n\
-        rev > out\n\
-        #s1 1bar {\n    syn [C3:1bar]\n}\n\
-        song {\n    #s1\n}\n";
+    let gt_aud_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Saw()
+rev = Reverb(mix: 0.3)
+syn > rev.nonexistent_port
+rev > out
+#s1 1bar {
+    syn [C3:1bar]
+}
+song {
+    #s1
+}
+"#;
     let res_aud = compile(gt_aud_src);
     assert!(
         res_aud
@@ -657,12 +721,20 @@ fn r17_f05_routing_pipe_gt_rejects_unknown_target_ports() {
         res_aud.diagnostics
     );
 
-    let sec_gt_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Saw()\n\
-        rev = Reverb(mix: 0.3)\n\
-        rev > out\n\
-        #s1 1bar {\n    syn > rev.nonexistent_port\n    syn [C3:1bar]\n}\n\
-        song {\n    #s1\n}\n";
+    let sec_gt_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Saw()
+rev = Reverb(mix: 0.3)
+rev > out
+#s1 1bar {
+    syn > rev.nonexistent_port
+    syn [C3:1bar]
+}
+song {
+    #s1
+}
+"#;
     let res_sec = compile(sec_gt_src);
     assert!(
         res_sec
@@ -673,14 +745,22 @@ fn r17_f05_routing_pipe_gt_rejects_unknown_target_ports() {
         res_sec.diagnostics
     );
 
-    let valid_sc_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        kick = Drum(#kick)\n\
-        comp = Compressor(ratio: 4.0)\n\
-        syn = Saw()\n\
-        syn > comp > out\n\
-        kick > comp.sidechain\n\
-        #s1 1bar {\n    kick [x _ x _]\n    syn [C3:1bar]\n}\n\
-        song {\n    #s1\n}\n";
+    let valid_sc_src = r#"bpm: 120
+mastering: #raw
+automix: off
+kick = Drum(#kick)
+comp = Compressor(ratio: 4.0)
+syn = Saw()
+syn > comp > out
+kick > comp.sidechain
+#s1 1bar {
+    kick [x _ x _]
+    syn [C3:1bar]
+}
+song {
+    #s1
+}
+"#;
     let res_valid = compile(valid_sc_src);
     assert!(
         res_valid

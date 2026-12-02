@@ -38,7 +38,17 @@ song {
 fn add_track_resolves_clap_and_handclap_to_drum_and_explicit_clap_plugin_to_clap() {
     let mut core = StudioCore::new();
     let load = core.apply_intent(StudioIntent::EditCodeText {
-        new_text: String::from("bpm: 124\nkick = Drum(#kick)\n#intro 4bars {\n    kick [x _ _ _]\n}\nsong {\n    #intro\n}\n"),
+        new_text: String::from(
+            r#"bpm: 124
+kick = Drum(#kick)
+#intro 4bars {
+    kick [x _ _ _]
+}
+song {
+    #intro
+}
+"#,
+        ),
     });
     assert!(load.is_ok(), "initial script load must succeed: {load:?}");
 
@@ -97,7 +107,17 @@ fn add_track_resolves_clap_and_handclap_to_drum_and_explicit_clap_plugin_to_clap
 
     let mut suffix_core = StudioCore::new();
     let suffix_load = suffix_core.apply_intent(StudioIntent::EditCodeText {
-        new_text: String::from("bpm: 120\nkick = Drum(#kick)\n#intro 4bars {\n    kick [x _ _ _]\n}\nsong {\n    #intro\n}\n"),
+        new_text: String::from(
+            r#"bpm: 120
+kick = Drum(#kick)
+#intro 4bars {
+    kick [x _ _ _]
+}
+song {
+    #intro
+}
+"#,
+        ),
     });
     assert!(suffix_load.is_ok());
     let add_suffix = suffix_core.apply_intent(StudioIntent::AddTrack {

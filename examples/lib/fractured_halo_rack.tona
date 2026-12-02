@@ -19,7 +19,7 @@ break_chop = Sample(
     .hpf(165hz)
 
 kick = Drum(
-    kit: #909,
+    kit: #punchy_dance,
     type: #kick,
     pitch: 0.28,
     decay: 310ms,
@@ -49,7 +49,7 @@ kick = Drum(
         makeup: 1.4db,
     )
 snare_main = Drum(
-    kit: #909,
+    kit: #punchy_dance,
     type: #snare,
     pitch: 0.46,
     decay: 185ms,
@@ -59,7 +59,7 @@ snare_main = Drum(
     analog_drift: 0.14,
 )
 snare_ghost = Drum(
-    kit: #909,
+    kit: #punchy_dance,
     type: #snare,
     pitch: 0.54,
     decay: 105ms,
@@ -69,7 +69,7 @@ snare_ghost = Drum(
     analog_drift: 0.14,
 )
 clap_snap = Drum(
-    kit: #909,
+    kit: #punchy_dance,
     type: #clap,
     pitch: 0.48,
     decay: 155ms,
@@ -79,7 +79,7 @@ clap_snap = Drum(
     analog_drift: 0.14,
 )
 rim_shot = Drum(
-    kit: #909,
+    kit: #punchy_dance,
     type: #rim,
     pitch: 0.62,
     decay: 90ms,
@@ -89,7 +89,7 @@ rim_shot = Drum(
     analog_drift: 0.14,
 )
 hat_closed = Drum(
-    kit: #909,
+    kit: #punchy_dance,
     type: #hat_closed,
     pitch: 0.52,
     decay: 62ms,
@@ -99,7 +99,7 @@ hat_closed = Drum(
     analog_drift: 0.14,
 )
 hat_open = Drum(
-    kit: #909,
+    kit: #punchy_dance,
     type: #hat_open,
     pitch: 0.5,
     decay: 240ms,
@@ -213,7 +213,7 @@ crash_cym = Drum(
 sub_bass = SubBass(voices: 2, cutoff: 210hz, gain: 0.78)
     .lpf(205hz)
 
-reese_bass = Synth(
+detuned_bass = Synth(
     osc1: #saw,
     osc2: #pulse,
     osc3: #triangle,
@@ -398,14 +398,14 @@ epiano_chop = Sample(
 // ============================================================================
 // 3. CONTINUOUS CLOCK-SYNCED LFO MODULATORS, FILTERS, & STUDIO FX GRAPH
 // ============================================================================
-reese_lfo       = Lfo(rate: 0.55hz, shape: #sine, depth: 0.42)
-reese_vowel_lfo = Lfo(rate: 0.275hz, shape: #triangle, depth: 0.32)
-pad_sweep_lfo   = Lfo(rate: 0.22hz, shape: #sine, depth: 0.38)
-flutter_lfo     = Lfo(rate: 0.55hz, shape: #sine, depth: 0.42)
-acid_lfo        = Lfo(rate: 0.275hz, shape: #sine, depth: 0.42)
-vox_vowel_lfo   = Lfo(rate: 0.55hz, shape: #sine, depth: 0.32)
-epiano_lfo      = Lfo(rate: 0.366hz, shape: #sine, depth: 0.4)
-break_lfo       = Lfo(rate: 0.275hz, shape: #sine, depth: 0.28)
+detuned_lfo       = Lfo(rate: 0.55hz, shape: #sine, depth: 0.42)
+detuned_vowel_lfo = Lfo(rate: 0.275hz, shape: #triangle, depth: 0.32)
+pad_sweep_lfo     = Lfo(rate: 0.22hz, shape: #sine, depth: 0.38)
+flutter_lfo       = Lfo(rate: 0.55hz, shape: #sine, depth: 0.42)
+acid_lfo          = Lfo(rate: 0.275hz, shape: #sine, depth: 0.42)
+vox_vowel_lfo     = Lfo(rate: 0.55hz, shape: #sine, depth: 0.32)
+epiano_lfo        = Lfo(rate: 0.366hz, shape: #sine, depth: 0.4)
+break_lfo         = Lfo(rate: 0.275hz, shape: #sine, depth: 0.28)
 
 // --- Kick, Snare, Breakbeat & Percussion Processing ---
 break_lpf = LadderFilter(
@@ -488,14 +488,14 @@ sub_duck = Compressor(
     makeup: 0.8db,
 )
 
-reese_formant = Formant(vowel: 0.48, res: 0.28, mix: 0.38)
-reese_ladder = LadderFilter(
+detuned_formant = Formant(vowel: 0.48, res: 0.28, mix: 0.38)
+detuned_ladder = LadderFilter(
     mode: #lp24,
     cutoff: 1.85khz,
     res: 0.34,
     drive: 1.18,
 )
-reese_chorus = Chorus(
+detuned_chorus = Chorus(
     rate: 0.44hz,
     depth: 0.32,
     mix: 0.28,
@@ -710,7 +710,7 @@ hat_open > hat_silk_lpf
 ride_bell > hat_silk_lpf
 hat_silk_lpf > hat_pan > perc_space
 
-reese_bass > reese_formant > reese_ladder > reese_chorus > bass_duck > mid_high_comp
+detuned_bass > detuned_formant > detuned_ladder > detuned_chorus > bass_duck > mid_high_comp
 
 halo_pad > pad_ladder > pad_shimmer > synth_sc
 epiano_chop > epiano_filter > epiano_pan > epiano_delay > synth_sc
@@ -729,8 +729,8 @@ master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceil
 // 4. SIGNAL ROUTING, AUDIO-RATE LFO PATCHBAY & SIDECHAIN KEYING
 // ============================================================================
 break_lfo -> break_lpf.cutoff
-reese_vowel_lfo -> reese_formant.vowel
-reese_lfo -> reese_ladder.cutoff
+detuned_vowel_lfo -> detuned_formant.vowel
+detuned_lfo -> detuned_ladder.cutoff
 pad_sweep_lfo -> pad_ladder.cutoff
 flutter_lfo -> flutter_filter.cutoff
 acid_lfo -> acid_zdf.cutoff

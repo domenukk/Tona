@@ -138,8 +138,16 @@ bpm: 120
 
 #[test]
 fn test_50_consecutive_hot_reloads_zero_drift() {
-    let script_a = "bpm: 120\n#main 1bar {\n    kick [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]\n}\n";
-    let script_b = "bpm: 120\n#main 1bar {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n}\n";
+    let script_a = r#"bpm: 120
+#main 1bar {
+    kick [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+}
+"#;
+    let script_b = r#"bpm: 120
+#main 1bar {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}
+"#;
 
     let g_a = compile(script_a).graph.unwrap();
     let g_b = compile(script_b).graph.unwrap();

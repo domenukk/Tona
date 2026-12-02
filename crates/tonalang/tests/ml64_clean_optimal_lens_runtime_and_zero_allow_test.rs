@@ -26,7 +26,11 @@ use tonalang::{
 
 #[test]
 fn test_record_touch_automation_release_is_canonical_and_idempotent() {
-    let base_src = "bpm: 120\n\nf = Saw(cutoff: 400hz)\n\n";
+    let base_src = r#"bpm: 120
+
+f = Saw(cutoff: 400hz)
+
+"#;
     let recorded =
         record_touch_automation_release(base_src, "f", "cutoff", (0.0, 900.0), (4.0, 400.0), "hz");
     assert!(
@@ -53,7 +57,12 @@ fn test_record_touch_automation_release_is_canonical_and_idempotent() {
 
 #[test]
 fn test_sectionless_slice_retroactive_midi_filter_and_live_follow_action_are_canonical() {
-    let sectionless = "bpm: 128\nroot: C3\nscale: #minor\n\nlead = Saw(cutoff: 800hz)\n";
+    let sectionless = r#"bpm: 128
+root: C3
+scale: #minor
+
+lead = Saw(cutoff: 800hz)
+"#;
 
     let sliced = slice_sample_to_drum_pattern_in_source(sectionless, "amen", 4);
     assert!(
@@ -90,8 +99,14 @@ fn test_sectionless_slice_retroactive_midi_filter_and_live_follow_action_are_can
     );
     assert!(!flt.contains("resonance:"));
 
-    let with_sec =
-        "bpm: 128\nroot: C3\nscale: #minor\n\n#intro 4bars {\n    lead [C4 Eb4 G4 Bb4]\n}\n";
+    let with_sec = r#"bpm: 128
+root: C3
+scale: #minor
+
+#intro 4bars {
+    lead [C4 Eb4 G4 Bb4]
+}
+"#;
     let with_live = upsert_live_scene_follow_action_in_source(with_sec, "intro", "next");
     assert!(
         with_live.contains("launch: 1bar"),

@@ -1,5 +1,5 @@
 // Hackceler8: Acid Angel Protocol — Live-Coded Acid Trance Anthem, 138 BPM, F Minor
-// Polymetric 303 Acid Riff, Galloping Triple-Octave Trance Bass, Supersaw Chords & Sung Hacker Vocals
+// Polymetric Acid Riff, Galloping Triple-Octave Trance Bass, Supersaw Chords & Sung Hacker Vocals
 
 use "stdlib/instruments/bass.tona"
 
@@ -47,7 +47,7 @@ sub_roll = [ _ F1@0.96  F1@0.7  F1@0.86   _ F1@0.94  F1@0.68  F1@0.84   _ F1@0.9
            | _ Ab1@0.96 Ab1@0.7 Ab1@0.86  _ Ab1@0.94 Ab1@0.68 Ab1@0.84  _ Ab1@0.96 Ab1@0.7 Ab1@0.86  _ Ab1@0.92 Ab1@0.72 Ab1@0.94
            | _ Eb2@0.96 Eb2@0.7 Eb2@0.86  _ Eb2@0.94 Eb2@0.68 Eb2@0.84  _ Eb2@0.96 Eb2@0.7 Eb2@0.86  _ Eb2@0.92 Eb2@0.72 Eb2@0.94 ]
 
-// Rolling mid-bass (Octave 2-3: F2..Eb3, Switch Angel style octave-cloned bassline)
+// Rolling mid-bass (Octave 2-3: F2..Eb3, octave-cloned bassline)
 bass_off = [ _ _ F2@0.96  _  _ _ F2@0.72  _  _ _ C3@0.92  _  _ _ F2@0.76  _
            | _ _ Db2@0.96 _  _ _ Db2@0.72 _  _ _ Ab2@0.92 _  _ _ Db2@0.76 _
            | _ _ Ab2@0.96 _  _ _ Ab2@0.72 _  _ _ Eb3@0.92 _  _ _ Ab2@0.76 _
@@ -58,13 +58,13 @@ bass_roll = [ _ F2@0.96  F2@0.7  F3@0.88   _ F2@0.92  F2@0.68  C3@0.86   _ F2@0.
             | _ Ab2@0.96 Ab2@0.7 Ab3@0.88  _ Ab2@0.92 Ab2@0.68 Eb3@0.86  _ Ab2@0.96 Ab2@0.7 Ab3@0.9  _ Ab2@0.92 Eb3@0.74 Ab3@0.94
             | _ Eb2@0.96 Eb2@0.7 Eb3@0.88  _ Eb2@0.92 Eb2@0.68 Bb2@0.86  _ Eb2@0.96 Eb2@0.7 Eb3@0.9  _ Eb2@0.92 Bb2@0.74 Eb3@0.94 ]
 
-// Switch Angel 5-note polymetric acid riff in Octave 3-4 (aligned with i - bVI - bIII - bVII)
+// 5-note polymetric acid riff in Octave 3-4 (aligned with i - bVI - bIII - bVII)
 acid_riff = [ F3@0.96  C4@0.68  F3@0.86  Eb4@0.94  Db4@0.74 F3@0.66  C4@0.92  F3@0.68   Eb4@0.96 Db4@0.72 F3@0.66  C4@0.88   F3@0.7  F4@0.98  Eb4@0.78 C4@0.82
             | Db3@0.96 Ab3@0.68 Db3@0.86 F4@0.94   Db4@0.74 Db3@0.66 Ab3@0.92 Db3@0.68  F4@0.96  Db4@0.72 Db3@0.66 Ab3@0.88  Db3@0.7 F4@0.98  Db4@0.78 Ab3@0.82
             | Ab3@0.96 Eb4@0.68 Ab3@0.86 C4@0.94   Eb4@0.74 Ab3@0.66 C4@0.92  Ab3@0.68  Eb4@0.96 C4@0.72  Ab3@0.66 Eb4@0.88  Ab3@0.7 Ab4@0.98 Eb4@0.78 C4@0.82
             | Eb3@0.96 Bb3@0.68 Eb3@0.86 G4@0.94   Eb4@0.74 Eb3@0.66 Bb3@0.92 Eb3@0.68  G4@0.96  Eb4@0.72 Eb3@0.66 Bb3@0.88  Eb3@0.7 G4@0.98  Eb4@0.78 Bb3@0.82 ]
 
-// High-energy acid climax variation with 303 octave jumps and glides
+// High-energy acid climax variation with octave jumps and glides
 acid_scream = [ F3@1  F4@0.72  C4@0.66  F4@0.96   Eb4@0.88 F3@0.66  G4@0.98  F4@0.74   Eb4->F4@0.94  ~ C4@0.68  Eb4@0.9  F3@0.68  Ab4@1 G4@0.82  F4@0.86
               | Db3@1 Db4@0.72 Ab3@0.66 F4@0.96   Db4@0.88 Db3@0.66 F4@0.98  Db4@0.74  C4->Db4@0.94  ~ Ab3@0.68 Db4@0.9  Db3@0.68 F4@1  Db4@0.82 Ab3@0.86
               | Ab3@1 Eb4@0.72 C4@0.66  Ab4@0.96  Eb4@0.88 Ab3@0.66 Ab4@0.98 Eb4@0.74  Eb4->Ab4@0.94 ~ C4@0.68  Eb4@0.9  Ab3@0.68 Ab4@1 Eb4@0.82 C4@0.86
@@ -97,7 +97,7 @@ hook_preview = [ C5@0.72  ~ ~ _  F5@0.82  ~ ~ _  Ab5@0.9  ~ ~ _  G5@0.76  ~ ~ _
 // --- 0. Linear MasterBus: gentle high-passed glue without auto-loudness pumping ---
 master = MasterBus(preset: #transparent, limiter_ceiling: -1db, maximizer_ceiling: -1db)
 
-// --- 1. Drums: punchy 909 trance kick, crisp clap/snare, 16th closed & open hats ---
+// --- 1. Drums: punchy trance kick, crisp clap/snare, 16th closed & open hats ---
 kick = Drum(
     #kick,
     punch: 0.94,
@@ -250,7 +250,7 @@ roll_bass = Saw(
     )
     .stereo_imager(width: 1.4, haas_ms: 0ms, freq_width: 0.52)
 
-// --- 3. The Acid: Switch Angel 303-style saw in Octave 3-4 with vocal-pocket EQ ---
+// --- 3. The Acid: resonant diode-filter saw in Octave 3-4 with vocal-pocket EQ ---
 acid = AcidBass(cutoff: 760hz, gain: 0.42)
     .hpf(165hz)
     .lpf(4.4khz)
@@ -465,14 +465,14 @@ mix {
 // ============================================================================
 // ACT I: LIVE-CODED ACID BOOT & 8-BAR HACKER VOCAL ANTHEM (Bars 1-24 / 0:00-0:41.7)
 // ============================================================================
-// Bars 1-4: Switch Angel style opening — polymetric 303 acid line + ticking hat, filter opening
+// Bars 1-4: Live-coded opening — polymetric acid line + ticking hat, filter opening
 #acid_boot 4bars {
     hat_c hat_tick
     acid acid_riff
     acid.cutoff 480hz -> 950hz over 4bars #exp
 }
 
-// Bars 5-8: 909 four-on-the-floor kick + offbeat sub & mid-bass lock in
+// Bars 5-8: Four-on-the-floor kick + offbeat sub & mid-bass lock in
 #kick_in 4bars {
     kick kick_four
     hat_c hat_c_drive
@@ -719,7 +719,7 @@ mix {
         """
 }
 
-// Bars 53-56: Instrumental Drop Climax with screaming 303 filter sweep
+// Bars 53-56: Instrumental Drop Climax with screaming acid filter sweep
 #drop_climax 4bars < #drop {
     acid acid_scream
     acid.cutoff 3khz -> 3.6khz over 4bars #exp
@@ -728,7 +728,7 @@ mix {
 // ============================================================================
 // ACT IV: ACID SOLO BREAK, 8-BAR FINAL VOCAL ANTHEM & OUTRO (Bars 57-80 / 1:37.4-2:19.1)
 // ============================================================================
-// Bars 57-60: Switch Angel Acid Break — stripped to kick, galloping bass & screaming 303
+// Bars 57-60: Acid Break — stripped to kick, galloping bass & screaming acid line
 #acid_break 4bars {
     kick kick_four
     hat_c hat_c_drive

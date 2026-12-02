@@ -684,14 +684,14 @@ arp_lfo -> arp_filter.cutoff
         festival_riser [<F#5 C#6 F#6 A6>:3bars], gain: 0.44
     }
 
-    // The Iconic 1-Bar Drop Gap & Tom Turnaround (1:28 - 1:30)
+    // One-bar drop gap & tom turnaround (1:28 - 1:30)
     at(15bars, dur: 1bar) {
         tom_hi turnaround_fill, gain: 0.9
         tom_lo turnaround_fill, gain: 0.92
     }
 }
 
-// --- MOVEMENT 4: ◢ ◤ FESTIVAL DROP 1 (Bars 48-80 / 1:30 - 2:30) ---
+// --- MOVEMENT 4: FESTIVAL DROP 1 (Bars 48-80 / 1:30 - 2:30) ---
 #festival_drop_1 32bars {
     master_ride.gain = 0.96
     drop_supersaw_chords ((pad_chords * 8).gate(0.92)), gain: 0.54
@@ -824,7 +824,7 @@ arp_lfo -> arp_filter.cutoff
     }
 }
 
-// --- MOVEMENT 7: ◢ ◤ MAXIMUM POWER DROP 2 (Bars 120-152 / 3:45 - 4:45) ---
+// --- MOVEMENT 7: MAXIMUM POWER DROP 2 (Bars 120-152 / 3:45 - 4:45) ---
 #maximum_power_drop_2 32bars {
     master_ride.gain = 1
     drop_supersaw_chords ((pad_chords * 8).gate(0.92)), gain: 0.58

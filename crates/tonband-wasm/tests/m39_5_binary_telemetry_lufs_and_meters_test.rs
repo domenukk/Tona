@@ -221,7 +221,10 @@ fn test_m39_5_bs1770_k_weighting_and_real_phase_correlation() {
     // 1. K-weighting must read lower LUFS at 50 Hz than at 1000 Hz for identical amplitude
     let measure_sine_lufs = |freq_hz: f32| -> (f32, f32, f32) {
         let mut rt = WasmAudioRuntime::new(SAMPLE_RATE);
-        let script = "bpm: 120\nautomix: off\nlead = PolySynth(waveform: #sine)\n";
+        let script = r#"bpm: 120
+automix: off
+lead = PolySynth(waveform: #sine)
+"#;
         let _ok = rt.load_script(script).expect("load");
         rt.set_playing(true);
         rt.set_calibration_test_tone(true, freq_hz, -12.0);

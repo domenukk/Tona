@@ -297,7 +297,7 @@ abstract final class SampleWaveformDecoder {
     required String canonicalUrl,
   }) async {
     try {
-      final uri = Uri.base.resolve(canonicalUrl);
+      final uri = resolveStaticAssetUri(canonicalUrl);
       final response = await http.get(uri);
       if (response.statusCode == 200 && response.bodyBytes.length >= 44) {
         _storeWavAndSignedPcm(samplePath, response.bodyBytes);

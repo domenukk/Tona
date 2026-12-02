@@ -15,8 +15,13 @@ const TIME_EPSILON: f64 = 1e-9;
 
 /// Compiles `section_body` for a mono bass and returns its note-on events sorted by time.
 fn note_ons(section_header: &str, play_line: &str) -> Vec<ScheduledEvent> {
-    let script =
-        format!("sub = Synth(waveform: #sine)\n{section_header} {{\n    {play_line}\n}}\n");
+    let script = format!(
+        r#"sub = Synth(waveform: #sine)
+{section_header} {{
+    {play_line}
+}}
+"#
+    );
     let result = tonalang::compile(&script);
     assert!(
         result.diagnostics.is_empty(),

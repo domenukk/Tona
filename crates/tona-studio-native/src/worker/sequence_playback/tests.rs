@@ -159,7 +159,14 @@ fn test_native_step_locks_apply_and_restore_baselines() {
     )
     .replace('\\', "/");
     let script = format!(
-        "bpm: 120\nlead = Saw(cutoff: 4200hz, res: 0.25)\nbrk = Sample(\"{chop_path}\").slice(4)\n#main 1bar {{\n    lead [C4(cutoff: 220hz, res: 0.80, bend: 12.0) C4 _ _]\n    brk [0(pitch: 7.0, sample_offset: 0.35, reverse: true) 1 _ _]\n}}\n"
+        r#"bpm: 120
+lead = Saw(cutoff: 4200hz, res: 0.25)
+brk = Sample("{chop_path}").slice(4)
+#main 1bar {{
+    lead [C4(cutoff: 220hz, res: 0.80, bend: 12.0) C4 _ _]
+    brk [0(pitch: 7.0, sample_offset: 0.35, reverse: true) 1 _ _]
+}}
+"#
     );
     core.apply_intent(StudioIntent::EditCodeText { new_text: script })
         .expect("seed script");
@@ -214,7 +221,23 @@ fn test_m40_2_native_driver_invert_phase_prefader_crossfade_zones_and_warp_marke
     let pa_vs = pa.to_string_lossy().replace('\\', "/");
     let pb_vs = pb.to_string_lossy().replace('\\', "/");
     let base = format!(
-        "bpm: 120\nsend_1 = Amplifier(gain: 1.0)\nlead = Sine()\nvox = Audio(warp: #beats)\n#p 1bar {{\n    lead [A4:1bar]\n}}\nsong {{\n    lead 1 #p dur: 2bars\n    vox 1 \"{pa_vs}\" dur: 3beats warp_markers: \"0->0, 0.5->1.2, 2.0->2.0\"\n    vox 1.3 \"{pb_vs}\" dur: 3beats\n}}\nmix {{\n    lead: 0db\n    send_1: 0db\n}}\n"
+        r#"bpm: 120
+send_1 = Amplifier(gain: 1.0)
+lead = Sine()
+vox = Audio(warp: #beats)
+#p 1bar {{
+    lead [A4:1bar]
+}}
+song {{
+    lead 1 #p dur: 2bars
+    vox 1 "{pa_vs}" dur: 3beats warp_markers: "0->0, 0.5->1.2, 2.0->2.0"
+    vox 1.3 "{pb_vs}" dur: 3beats
+}}
+mix {{
+    lead: 0db
+    send_1: 0db
+}}
+"#
     );
     let with_send = update_mix_row(
         &base,

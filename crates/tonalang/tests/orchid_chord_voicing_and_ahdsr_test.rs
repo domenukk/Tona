@@ -516,7 +516,11 @@ harm_keys = PolySynth(waveform: #saw)
         "eval_seq_slop must preserve reads_harmony when expanding play_chord"
     );
 
-    let bad_src = "bpm: 120\n#a 2bars {\n    typo_track.voicing -> 0.5 over 2bars\n}\n";
+    let bad_src = r#"bpm: 120
+#a 2bars {
+    typo_track.voicing -> 0.5 over 2bars
+}
+"#;
     let bad_compiled = compile(bad_src);
     assert!(
         bad_compiled

@@ -218,11 +218,11 @@ fn test_cli_list_presets() {
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("Available Tona Presets"));
-    assert!(stdout.contains("berghain_monolith"));
+    assert!(stdout.contains("concrete_monolith"));
     assert!(stdout.contains("apex_techno"));
     assert!(stdout.contains("neon_horizon"));
-    assert!(stdout.contains("midnight_village_vanguard"));
-    assert!(stdout.contains("opxy_cyber_jam"));
+    assert!(stdout.contains("midnight_cellar_nu_jazz"));
+    assert!(stdout.contains("pocket_sequencer_cyber_jam"));
     assert!(stdout.contains("titan_protocol"));
 }
 
@@ -230,12 +230,12 @@ fn test_cli_list_presets() {
 fn test_cli_render_preset_e2e() {
     let bin = find_tona_render_binary();
     let temp_dir = tempfile::tempdir().expect("Failed to create tempdir");
-    let out_wav = temp_dir.path().join("berghain_preset.wav");
+    let out_wav = temp_dir.path().join("monolith_preset.wav");
 
     let output = Command::new(&bin)
         .args([
             "--preset",
-            "berghain_monolith",
+            "concrete_monolith",
             "-o",
             out_wav.to_str().unwrap(),
             "-d",
@@ -359,7 +359,8 @@ fn test_cli_error_handling_invalid_syntax() {
     let invalid_script = temp_dir.path().join("syntax_error.tona");
     fs::write(
         &invalid_script,
-        "bpm: 120\nsyn = UnknownModule {} $$$ invalid syntax",
+        r#"bpm: 120
+syn = UnknownModule {} $$$ invalid syntax"#,
     )
     .expect("write file");
 

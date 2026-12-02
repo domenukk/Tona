@@ -93,7 +93,10 @@ fn decay_time_to_minus_40db_secs(samples: &[f32], sample_rate: f32) -> f32 {
 
 #[test]
 fn test_f7_3_lfo_method_applies_depth_once() {
-    let script = "lead = Synth()\nwob = Lfo(rate: 1hz)\nwob * 0.5 -> lead.cutoff\n";
+    let script = r#"lead = Synth()
+wob = Lfo(rate: 1hz)
+wob * 0.5 -> lead.cutoff
+"#;
     let res = compile(script);
     assert!(
         res.diagnostics.iter().all(|d| d.severity != "error"),
@@ -130,7 +133,13 @@ fn test_f7_3_lfo_method_applies_depth_once() {
     );
 
     // Render 2 seconds of a held saw note with a 1 Hz LFO at depth 0.5 on cutoff (1200 Hz center)
-    let render_script = "automix: off\nbpm: 120\nlead = Synth(cutoff: 1200hz, res: 0.2)\nwob = Lfo(rate: 1hz)\nwob * 0.5 -> lead.cutoff\n#a 1bar { lead [C1:4] }\n";
+    let render_script = r#"automix: off
+bpm: 120
+lead = Synth(cutoff: 1200hz, res: 0.2)
+wob = Lfo(rate: 1hz)
+wob * 0.5 -> lead.cutoff
+#a 1bar { lead [C1:4] }
+"#;
     let render_res = compile(render_script);
     let render_graph = render_res.graph.expect("render graph");
     let mut runtime = AudioRuntime::new(SAMPLE_RATE);
@@ -168,7 +177,12 @@ fn test_f7_3_lfo_method_applies_depth_once() {
 
 #[test]
 fn test_f7_5_declaration_db_gain_0db_is_unity_and_plus6db_is_double() {
-    let res_0db = compile("automix: off\nlead = Saw(gain: 0db)\nlead [C3]\n");
+    let res_0db = compile(
+        r#"automix: off
+lead = Saw(gain: 0db)
+lead [C3]
+"#,
+    );
     assert!(
         res_0db.diagnostics.is_empty(),
         "Unexpected diagnostics for 0db: {:?}",
@@ -187,7 +201,12 @@ fn test_f7_5_declaration_db_gain_0db_is_unity_and_plus6db_is_double() {
         "Expected Saw(gain: 0db) to compile to linear gain 1.0 ± 5e-3, got {gain_0db}"
     );
 
-    let res_6db = compile("automix: off\nlead = Saw(gain: +6db)\nlead [C3]\n");
+    let res_6db = compile(
+        r#"automix: off
+lead = Saw(gain: +6db)
+lead [C3]
+"#,
+    );
     assert!(
         res_6db.diagnostics.is_empty(),
         "Unexpected diagnostics for +6db: {:?}",
@@ -207,7 +226,12 @@ fn test_f7_5_declaration_db_gain_0db_is_unity_and_plus6db_is_double() {
     );
 
     // Render 1 s comparing Saw(gain: 0db) vs Saw() with no gain arg
-    let res_default = compile("automix: off\nlead = Saw()\nlead [C3]\n");
+    let res_default = compile(
+        r#"automix: off
+lead = Saw()
+lead [C3]
+"#,
+    );
     let graph_default = res_default.graph.expect("default graph");
 
     let frames_1s = SAMPLE_RATE as usize;

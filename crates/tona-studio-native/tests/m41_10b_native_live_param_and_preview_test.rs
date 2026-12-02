@@ -105,7 +105,20 @@ fn m41_10b_native_set_node_parameter_prioritizes_src_on_fx_chain_and_preserves_f
     // `chords_src` (`PolySynth`) starts choked at `cutoff: 30hz` while `chords_fx_1` (`LadderFilter`)
     // starts wide open at `cutoff: 16000hz` on a sustained `C6` (`1046.5 Hz`) sine note.
     // Both `PolySynth` and `LadderFilter` own `"cutoff"`.
-    let script = "bpm: 120\nautomix: off\nchords = PolySynth(waveform: #sine, cutoff: 30hz, res: 0.15, attack: 0.002, sustain: 1.0, release: 0.3, gain: 0.90).lpf(16000hz)\nmix {\n    chords 0db\n    master 0db\n}\n#hold 8bars {\n    chords [C6:8bars]\n}\nsong {\n    1 #hold\n}\n";
+    let script = r#"bpm: 120
+automix: off
+chords = PolySynth(waveform: #sine, cutoff: 30hz, res: 0.15, attack: 0.002, sustain: 1.0, release: 0.3, gain: 0.90).lpf(16000hz)
+mix {
+    chords 0db
+    master 0db
+}
+#hold 8bars {
+    chords [C6:8bars]
+}
+song {
+    1 #hold
+}
+"#;
     let check = tonalang::compile(script);
     assert!(
         check.graph.is_some() && !check.diagnostics.iter().any(|d| d.severity == "error"),
@@ -240,7 +253,22 @@ fn m41_10b_native_preview_instrument_ignores_muted_user_track_collision_while_pa
     let mut core = StudioCore::new();
     // User project defines tracks named `polysynth` and `kick` that are muted (`gain: 0.0`, `-60db`).
     core.open_project_baseline(String::from(
-        "bpm: 124\nautomix: off\npolysynth = PolySynth(waveform: #saw, cutoff: 40hz, gain: 0.0)\nkick = Drum(#kick, gain: 0.0)\nmix {\n    polysynth -60db\n    kick -60db\n    master 0db\n}\n#a 1bar {\n    polysynth [C4]\n}\nsong {\n    1 #a\n}\n",
+        r#"bpm: 124
+automix: off
+polysynth = PolySynth(waveform: #saw, cutoff: 40hz, gain: 0.0)
+kick = Drum(#kick, gain: 0.0)
+mix {
+    polysynth -60db
+    kick -60db
+    master 0db
+}
+#a 1bar {
+    polysynth [C4]
+}
+song {
+    1 #a
+}
+"#,
     ))
     .expect("seed muted colliding tracks");
 

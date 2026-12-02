@@ -181,7 +181,16 @@ macro energy = 0.5 { lead.cutoff: 400hz..6khz }
         ("2-value over-less", "energy 0.0 -> 1.0"),
     ] {
         let src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\nmacro energy = 0.0 {{ lead.cutoff: 250hz..8khz, lead.tape.drive: 0.1..0.7 }}\nlead = Saw(cutoff: 250hz).tape(0.1)\n#intro 4bars {{\n    lead [C2:4bars]\n    {ramp_stmt}\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+macro energy = 0.0 {{ lead.cutoff: 250hz..8khz, lead.tape.drive: 0.1..0.7 }}
+lead = Saw(cutoff: 250hz).tape(0.1)
+#intro 4bars {{
+    lead [C2:4bars]
+    {ramp_stmt}
+}}
+"#
         );
         let res = compile(&src);
         assert!(
@@ -534,7 +543,11 @@ arrange [#verse]
         "F-02: `macro p = [...]` must rewrite to `p = [...]`:\n{fixed}"
     );
     assert!(
-        fixed.contains("song {\n    #verse\n}"),
+        fixed.contains(
+            r#"song {
+    #verse
+}"#
+        ),
         "F-02: `arrange [#verse]` must rewrite to `song {{\\n    #verse\\n}}`:\n{fixed}"
     );
     assert!(
@@ -550,7 +563,11 @@ arrange [#verse]
     );
 
     // Named-node `>` routing pipes must NOT be rewritten into dead `.` member-access chains!
-    let named_pipe = tona_fmt_fix("kick > kick_filter > master_mono\nkick > bass_demask.sc\n");
+    let named_pipe = tona_fmt_fix(
+        r#"kick > kick_filter > master_mono
+kick > bass_demask.sc
+"#,
+    );
     assert!(
         named_pipe.contains("kick > kick_filter > master_mono")
             && named_pipe.contains("kick > bass_demask.sc"),
@@ -622,7 +639,15 @@ fn f11_and_f12_spec_grammar_and_reference_docs_ssot_and_zero_removed_syntax() {
     // Both `->` and `>` must work cleanly on explicit `.sidechain` routing
     for op in ["->", ">"] {
         let sc_src = format!(
-            "bpm: 120\nkick = Drum(#kick)\nbass = Saw().compress(ratio: 4, thresh: -18db)\nkick {op} bass.compress.sidechain\n#a 1bar {{\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    bass [C2:1bar]\n}}\n"
+            r#"bpm: 120
+kick = Drum(#kick)
+bass = Saw().compress(ratio: 4, thresh: -18db)
+kick {op} bass.compress.sidechain
+#a 1bar {{
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    bass [C2:1bar]
+}}
+"#
         );
         let sc_res = compile(&sc_src);
         let sc_errs: Vec<_> = sc_res

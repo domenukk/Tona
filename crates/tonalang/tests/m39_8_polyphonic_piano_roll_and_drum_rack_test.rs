@@ -105,7 +105,16 @@ fn assert_compiles_cleanly(source: &str, context: &str) {
 
 #[test]
 fn polyphonic_overlapping_notes_hold_independent_lengths_and_velocities_without_clobber() {
-    let base = "bpm: 120\nroot: C3\nscale: #minor\n\nlead = PolySynth(waveform: #saw)\n\n#main 2bars {\n    lead [C4:4@0.9 _ _ _  _ _ _ _]\n}\n";
+    let base = r#"bpm: 120
+root: C3
+scale: #minor
+
+lead = PolySynth(waveform: #saw)
+
+#main 2bars {
+    lead [C4:4@0.9 _ _ _  _ _ _ _]
+}
+"#;
     assert_compiles_cleanly(base, "base");
 
     // Upsert sibling E4 on step 0 with independent duration (2 steps) and velocity (0.52)
@@ -213,7 +222,13 @@ fn polyphonic_overlapping_notes_hold_independent_lengths_and_velocities_without_
 
     // Gate S: Render actual stereo PCM for overlapping <C4:4@0.9 E4:2@0.52> and verify BOTH pitches sound
     // during overlap AND E4 decays earlier while C4 sustains!
-    let pcm_script = "bpm: 120\nautomix: off\nlead = PolySynth(waveform: #sine, attack: 0.005, release: 0.015, sustain: 1.0)\n#main 1bar {\n    lead [<C4:4@0.9 E4:2@0.65> _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n";
+    let pcm_script = r#"bpm: 120
+automix: off
+lead = PolySynth(waveform: #sine, attack: 0.005, release: 0.015, sustain: 1.0)
+#main 1bar {
+    lead [<C4:4@0.9 E4:2@0.65> _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
     let pcm_graph = compile_and_assert_clean(pcm_script, "polyphonic PCM overlap");
     let (pcm_l, _pcm_r) = render_graph_stereo(pcm_graph, 0.7);
     assert!(
@@ -256,7 +271,12 @@ fn polyphonic_overlapping_notes_hold_independent_lengths_and_velocities_without_
     assert!(!after_rm.new_source.contains("E4"));
 
     // Parallel voice expression `([...] | [...])` also extracts cleanly into unified polyphonic lens
-    let parallel_src = "bpm: 120\nlead = PolySynth()\n#main 1bar {\n    lead ([C4:4@0.9 _ _ _] | [E4:2@0.5 _ G4:2@0.75 _])\n}\n";
+    let parallel_src = r#"bpm: 120
+lead = PolySynth()
+#main 1bar {
+    lead ([C4:4@0.9 _ _ _] | [E4:2@0.5 _ G4:2@0.75 _])
+}
+"#;
     assert_compiles_cleanly(parallel_src, "parallel voices");
     let p_toks = Lexer::new(parallel_src).tokenize().expect("lex parallel");
     let p_seqs = extract_melodic_sequences(parallel_src, &p_toks, "C3", "minor");
@@ -268,7 +288,16 @@ fn polyphonic_overlapping_notes_hold_independent_lengths_and_velocities_without_
 
 #[test]
 fn triplet_grids_micro_timing_nudge_and_melodic_ratchets_compile_and_roundtrip() {
-    let base = "bpm: 120\nroot: C3\nscale: #minor\n\nlead = PolySynth(waveform: #saw)\n\n#main 1bar {\n    lead [C4 _ E4 _  G4 _ B4 _  C5 _ B4 _  G4 _ E4 _]\n}\n";
+    let base = r#"bpm: 120
+root: C3
+scale: #minor
+
+lead = PolySynth(waveform: #saw)
+
+#main 1bar {
+    lead [C4 _ E4 _  G4 _ B4 _  C5 _ B4 _  G4 _ E4 _]
+}
+"#;
 
     // 1. Switch to 1/8T triplet grid (/8t -> step_duration_beats = 1/3)
     let trip8 = set_melodic_grid_division(base, 0, "1/8T").expect("set 1/8T");
@@ -377,7 +406,16 @@ fn triplet_grids_micro_timing_nudge_and_melodic_ratchets_compile_and_roundtrip()
 
 #[test]
 fn unquantized_overdub_and_replace_midi_recording_preserves_durations_and_micro_timing() {
-    let base = "bpm: 120\nroot: C3\nscale: #minor\n\nlead = PolySynth(waveform: #saw)\n\n#main 1bar {\n    lead [C4:2@0.85 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n";
+    let base = r#"bpm: 120
+root: C3
+scale: #minor
+
+lead = PolySynth(waveform: #saw)
+
+#main 1bar {
+    lead [C4:2@0.85 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
 
     // Overdub unquantized note at beat 0.04 (nudge = +0.04 beats), held for 0.75 beats (3 steps)
     let overdub = record_polyphonic_midi_notes(
@@ -427,7 +465,16 @@ fn unquantized_overdub_and_replace_midi_recording_preserves_durations_and_micro_
 
 #[test]
 fn multi_bar_4_and_8_bar_drum_patterns_flams_swing_and_groove_compile_cleanly() {
-    let base = "bpm: 128\n\nkick  = Drum(#kick)\nsnare = Drum(#snare)\n\n#main 8bars {\n    kick  [X _ _ _  x _ _ _  X _ _ _  x _ _ _]\n    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]\n}\n";
+    let base = r#"bpm: 128
+
+kick  = Drum(#kick)
+snare = Drum(#snare)
+
+#main 8bars {
+    kick  [X _ _ _  x _ _ _  X _ _ _  x _ _ _]
+    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+}
+"#;
 
     // 1. Expand kick to 4 bars (64 steps) and toggle step 48 (bar 4 beat 1)
     let four_bar = set_drum_pattern_bars(base, 0, 4).expect("set 4 bars");
@@ -535,7 +582,14 @@ fn multi_bar_4_and_8_bar_drum_patterns_flams_swing_and_groove_compile_cleanly() 
 
 #[test]
 fn multi_pad_drum_rack_sample_binding_and_choke_groups_roundtrip_and_compile() {
-    let base = "bpm: 124\n\nrack = DrumRack(sample: \"analog_kick_909\")\n\n#main 2bars {\n    rack [X _ _ _  x _ _ _  X _ _ _  x _ _ _]\n}\n";
+    let base = r#"bpm: 124
+
+rack = DrumRack(sample: "analog_kick_909")
+
+#main 2bars {
+    rack [X _ _ _  x _ _ _  X _ _ _  x _ _ _]
+}
+"#;
     assert_compiles_cleanly(base, "base drum rack");
 
     // 1. Set choke group 1 on closed hat (pad 6) & open hat (pad 10) + gain/pan/tune on snare (pad 2)

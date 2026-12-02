@@ -20,7 +20,7 @@ use techno_and_synthwave::techno_and_synthwave_presets;
 /// a particular genre, technique, or production style.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TonaPreset {
-    /// Unique machine-readable identifier (e.g. `"berghain_monolith"`).
+    /// Unique machine-readable identifier (e.g. `"concrete_monolith"`).
     pub id: String,
     /// Human-readable display name (e.g. `"Monolith: Warehouse Peak-Time Techno"`).
     pub name: String,

@@ -15,6 +15,15 @@ use crate::{
     },
 };
 
+/// Modifier key turning left-drag into canvas pan; its bound action fires only on drag-free release.
+pub const CANVAS_PAN_MODIFIER_KEY: KeyCode = KeyCode::Space;
+
+/// Whether the current hold of [`CANVAS_PAN_MODIFIER_KEY`] was consumed by a pointer drag.
+#[derive(Default, Debug)]
+struct PanModifierHold {
+    used_for_drag: bool,
+}
+
 /// Number of available UI themes cycled by `Action::ToggleTheme`.
 const THEME_CYCLE_COUNT: usize = 6;
 
@@ -523,8 +532,20 @@ fn handle_keybindings(
     keyboard: Res<ButtonInput<KeyCode>>,
     manager: Res<KeybindingManager>,
     guard: TextInputOrModalGuard,
+    mouse: Option<Res<ButtonInput<MouseButton>>>,
+    mut pan_hold: Local<PanModifierHold>,
     mut action_events: MessageWriter<ActionEvent>,
 ) {
+    if keyboard.just_pressed(CANVAS_PAN_MODIFIER_KEY) {
+        pan_hold.used_for_drag = false;
+    }
+    if keyboard.pressed(CANVAS_PAN_MODIFIER_KEY)
+        && mouse
+            .as_ref()
+            .is_some_and(|m| m.any_pressed([MouseButton::Left, MouseButton::Middle]))
+    {
+        pan_hold.used_for_drag = true;
+    }
     let blocking = guard.is_blocking_shortcuts();
     let only_context_menu_open = blocking
         && guard.context_menu.as_ref().is_some_and(|cm| cm.is_open)
@@ -552,11 +573,12 @@ fn handle_keybindings(
         if blocking && *action != Action::ToggleCommandPalette {
             continue;
         }
-        if ctrl == chord.ctrl
-            && shift == chord.shift
-            && alt == chord.alt
-            && keyboard.just_pressed(chord.key)
-        {
+        let triggered = if chord.key == CANVAS_PAN_MODIFIER_KEY {
+            keyboard.just_released(chord.key) && !pan_hold.used_for_drag
+        } else {
+            keyboard.just_pressed(chord.key)
+        };
+        if ctrl == chord.ctrl && shift == chord.shift && alt == chord.alt && triggered {
             action_events.write(ActionEvent(*action));
         }
     }
@@ -807,10 +829,7 @@ mod tests {
         app.world_mut()
             .resource_mut::<crate::ui::context_menu::ContextMenuState>()
             .is_open = true;
-        app.world_mut()
-            .resource_mut::<ButtonInput<KeyCode>>()
-            .press(KeyCode::Space);
-        app.update();
+        tap_space(&mut app);
 
         let count_open = app
             .world()
@@ -828,10 +847,7 @@ mod tests {
         app.world_mut()
             .resource_mut::<crate::ui::context_menu::ContextMenuState>()
             .is_open = false;
-        app.world_mut()
-            .resource_mut::<ButtonInput<KeyCode>>()
-            .press(KeyCode::Space);
-        app.update();
+        tap_space(&mut app);
 
         let count_closed = app
             .world()
@@ -841,6 +857,48 @@ mod tests {
         assert_eq!(
             count_closed, 1,
             "Spacebar when modals are closed must emit PlayPause"
+        );
+    }
+
+    /// Presses and releases Space within one frame, then runs the schedule.
+    fn tap_space(app: &mut App) {
+        let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+        keys.press(KeyCode::Space);
+        keys.release(KeyCode::Space);
+        app.update();
+    }
+
+    #[test]
+    fn test_space_drag_pan_does_not_toggle_play_pause() {
+        let mut app = App::new();
+        app.init_resource::<ButtonInput<KeyCode>>()
+            .init_resource::<ButtonInput<MouseButton>>()
+            .init_resource::<KeybindingManager>()
+            .init_resource::<crate::ui::context_menu::ContextMenuState>()
+            .add_message::<ActionEvent>()
+            .add_systems(Update, handle_keybindings);
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .press(KeyCode::Space);
+        app.world_mut()
+            .resource_mut::<ButtonInput<MouseButton>>()
+            .press(MouseButton::Left);
+        app.update();
+        app.world_mut()
+            .resource_mut::<ButtonInput<MouseButton>>()
+            .reset_all();
+        let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+        keys.clear();
+        keys.release(KeyCode::Space);
+        app.update();
+        let emitted = app
+            .world()
+            .resource::<Messages<ActionEvent>>()
+            .iter_current_update_messages()
+            .count();
+        assert_eq!(
+            emitted, 0,
+            "Space+drag pans the canvas and must not emit PlayPause"
         );
     }
 
@@ -869,10 +927,7 @@ mod tests {
                 .is_playing
         );
 
-        app.world_mut()
-            .resource_mut::<ButtonInput<KeyCode>>()
-            .press(KeyCode::Space);
-        app.update();
+        tap_space(&mut app);
 
         assert!(
             app.world()
@@ -919,10 +974,7 @@ mod tests {
         app.world_mut()
             .resource_mut::<crate::ui::context_menu::ContextMenuState>()
             .is_open = true;
-        app.world_mut()
-            .resource_mut::<ButtonInput<KeyCode>>()
-            .press(KeyCode::Space);
-        app.update();
+        tap_space(&mut app);
         assert!(
             !app.world()
                 .resource::<crate::audio::music::Transport>()
@@ -944,10 +996,7 @@ mod tests {
         app.world_mut()
             .resource_mut::<vut::FocusManager>()
             .focused_entity = Some(text_input);
-        app.world_mut()
-            .resource_mut::<ButtonInput<KeyCode>>()
-            .press(KeyCode::Space);
-        app.update();
+        tap_space(&mut app);
         assert!(
             !app.world()
                 .resource::<crate::audio::music::Transport>()

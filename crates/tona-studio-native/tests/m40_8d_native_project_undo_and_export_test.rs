@@ -148,7 +148,17 @@ fn m40_8d_open_project_seals_baseline_and_resets_sync_outbox_across_projects() {
         core_b_seed
             .apply_intent(StudioIntent::EditCodeText {
                 new_text: String::from(
-                    "bpm: 96\npad = Sine()\n\n#calm 2bars {\n    pad [C3:2bars]\n}\n\nsong {\n    #calm\n}\n",
+                    r#"bpm: 96
+pad = Sine()
+
+#calm 2bars {
+    pad [C3:2bars]
+}
+
+song {
+    #calm
+}
+"#,
                 ),
             })
             .expect("seed proj b");
@@ -182,7 +192,17 @@ fn m40_8d_open_project_seals_baseline_and_resets_sync_outbox_across_projects() {
         let pre = core.state().clone();
         let intent = StudioIntent::EditCodeText {
             new_text: format!(
-                "bpm: {}\nkick = Drum(#kick)\n\n#loop 1bar {{\n    kick [x _ x _]\n}}\n\nsong {{\n    #loop\n}}\n",
+                r#"bpm: {}
+kick = Drum(#kick)
+
+#loop 1bar {{
+    kick [x _ x _]
+}}
+
+song {{
+    #loop
+}}
+"#,
                 120 + step * 4
             ),
         };
@@ -343,7 +363,15 @@ song {
     .expect("write custom_hit.wav");
 
     let proj_root = persistence.project_root().expect("project_root");
-    let sample_probe = "bpm: 120\nhit = Sample(\"samples/custom_hit.wav\")\n#s 1bar {\n    hit [C4 _ _ _]\n}\nsong {\n    #s\n}\n";
+    let sample_probe = r#"bpm: 120
+hit = Sample("samples/custom_hit.wav")
+#s 1bar {
+    hit [C4 _ _ _]
+}
+song {
+    #s
+}
+"#;
     let wrong_base_dir = tonalang::compile_with_base_dir(sample_probe, tmp.path());
     assert_ne!(
         wrong_base_dir.diagnostics,
@@ -734,7 +762,16 @@ fn m40_8d_native_worker_undo_redo_syncs_bpm_and_loop_and_wires_vst_preferences()
     let mut core = StudioCore::new();
     core.apply_intent(StudioIntent::EditCodeText {
         new_text: String::from(
-            "bpm: 120\nlead = Saw(cutoff: 1000hz)\n#a 2bars {\n    lead [C4 E4 G4 B4]\n}\nsong {\n    loop 1..5\n    #a\n}\n",
+            r#"bpm: 120
+lead = Saw(cutoff: 1000hz)
+#a 2bars {
+    lead [C4 E4 G4 B4]
+}
+song {
+    loop 1..5
+    #a
+}
+"#,
         ),
     })
     .expect("seed baseline");
@@ -768,7 +805,16 @@ fn m40_8d_native_worker_undo_redo_syncs_bpm_and_loop_and_wires_vst_preferences()
         Rev(0),
         StudioCommand::ApplyIntent(StudioIntent::EditCodeText {
             new_text: String::from(
-                "bpm: 148\nlead = Saw(cutoff: 1000hz)\n#a 2bars {\n    lead [C4 E4 G4 B4]\n}\nsong {\n    loop 1..9\n    #a\n}\n",
+                r#"bpm: 148
+lead = Saw(cutoff: 1000hz)
+#a 2bars {
+    lead [C4 E4 G4 B4]
+}
+song {
+    loop 1..9
+    #a
+}
+"#,
             ),
         }),
     )));

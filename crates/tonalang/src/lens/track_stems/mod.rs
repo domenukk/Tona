@@ -828,7 +828,11 @@ mod tests {
 
     #[test]
     fn test_update_scale_in_source_surgical_spans() {
-        let src = "// root: A2 in comment\nbpm: 124\nroot: C3\nscale: #minor\n";
+        let src = r#"// root: A2 in comment
+bpm: 124
+root: C3
+scale: #minor
+"#;
         let updated = update_scale_in_source(src, "F#3", "dorian");
         assert!(updated.contains("// root: A2 in comment"));
         assert!(updated.contains("root: F#3"));
@@ -837,7 +841,12 @@ mod tests {
 
     #[test]
     fn test_m96_structured_track_device_and_step_lock_mutations() {
-        let src = "bpm: 128\nroot: C3\nscale: #minor\nlead = PolySynth(waveform: #saw, cutoff: 1200hz)\nlead.play([C4 Eb4 G4 Bb4])\n";
+        let src = r#"bpm: 128
+root: C3
+scale: #minor
+lead = PolySynth(waveform: #saw, cutoff: 1200hz)
+lead.play([C4 Eb4 G4 Bb4])
+"#;
         let s1 = set_track_adsr_in_source(src, "lead", 15, 220, 0.72, 340);
         assert!(
             s1.contains(
@@ -903,7 +912,15 @@ mod tests {
         );
         assert!(
             s15.contains(
-                "stage = VideoOut(\n    scene: #cyberpunk_tunnel,\n    spectrum_mode: #circular,\n    scope_mode: #lissajous,\n    color_theme: #neon_cyan,\n    mirror_mode: #kaleidoscope_4x,\n    bloom: 0.75,\n    strobe: 0.15,\n)"
+                r#"stage = VideoOut(
+    scene: #cyberpunk_tunnel,
+    spectrum_mode: #circular,
+    scope_mode: #lissajous,
+    color_theme: #neon_cyan,
+    mirror_mode: #kaleidoscope_4x,
+    bloom: 0.75,
+    strobe: 0.15,
+)"#
             ),
             "Unexpected s15:\n{s15}"
         );
@@ -921,8 +938,14 @@ mod tests {
 
     #[test]
     fn test_sample_chop_spawn_steps_and_params_mutators() {
-        let base_with_sec =
-            "bpm: 128\nroot: C3\nscale: #minor\n\n#intro 4bars {\n    kick [x _ _ _]\n}\n";
+        let base_with_sec = r#"bpm: 128
+root: C3
+scale: #minor
+
+#intro 4bars {
+    kick [x _ _ _]
+}
+"#;
         let spawned = spawn_sample_chop_in_source(
             base_with_sec,
             &SampleChopSpawnParams {
@@ -989,7 +1012,14 @@ mod tests {
         // calls continued one per line once the line would exceed 100 characters).
         assert!(
             params_updated.contains(
-                "amen_chop = Sample(\"breaks/think_120.wav\")\n    .slice(\n        8,\n        start: 0.12,\n        end: 0.88,\n        pitch: 2.5,\n    )\n    .hpf(3.4khz, res: 0.55)"
+                r#"amen_chop = Sample("breaks/think_120.wav")
+    .slice(
+        8,
+        start: 0.12,
+        end: 0.88,
+        pitch: 2.5,
+    )
+    .hpf(3.4khz, res: 0.55)"#
             ),
             "{params_updated}"
         );
@@ -1001,7 +1031,14 @@ mod tests {
         let resliced = slice_sample_to_drum_pattern_in_source(&params_updated, "amen_chop", 4);
         assert!(
             resliced.contains(
-                "amen_chop = Sample(\"breaks/think_120.wav\")\n    .slice(\n        4,\n        start: 0.12,\n        end: 0.88,\n        pitch: 2.5,\n    )\n    .hpf(3.4khz, res: 0.55)"
+                r#"amen_chop = Sample("breaks/think_120.wav")
+    .slice(
+        4,
+        start: 0.12,
+        end: 0.88,
+        pitch: 2.5,
+    )
+    .hpf(3.4khz, res: 0.55)"#
             ),
             "{resliced}"
         );

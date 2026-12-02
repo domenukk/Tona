@@ -878,7 +878,8 @@ mod tests {
 
     #[test]
     fn test_tona_fmt_handles_single_line_section_and_blocks_without_panic() {
-        let src = "let sub = PolySynth(cutoff: 160.hz, resonance: 0.25).autopan()\n#drop 4.bars { sub[C2 _ C2 Eb2] }";
+        let src = r#"let sub = PolySynth(cutoff: 160.hz, resonance: 0.25).autopan()
+#drop 4.bars { sub[C2 _ C2 Eb2] }"#;
         let formatted = tona_fmt(src);
         assert!(formatted.contains("PolySynth(cutoff: 160hz, resonance: 0.25).autopan()"));
         assert!(formatted.contains("#drop 4bars"));
@@ -887,7 +888,15 @@ mod tests {
 
     #[test]
     fn test_fmt_idempotence_complex() {
-        let src = "bpm: 120\nlead = Saw(cutoff: 1250.hz, decay: 1500.ms, detune: 1cents).lpf(9000.hz).chorus(.5).reverb(mix: 2.0)\n#drop 4.bars {\n    lead [C3 _ Eb3 G3]\n}\nmix {\n    lead -3.0.db\n}\n";
+        let src = r#"bpm: 120
+lead = Saw(cutoff: 1250.hz, decay: 1500.ms, detune: 1cents).lpf(9000.hz).chorus(.5).reverb(mix: 2.0)
+#drop 4.bars {
+    lead [C3 _ Eb3 G3]
+}
+mix {
+    lead -3.0.db
+}
+"#;
         let pass1 = tona_fmt(src);
         let pass2 = tona_fmt(&pass1);
         assert_eq!(pass1, pass2);
@@ -948,7 +957,12 @@ preset GranularCloudPad = Granular(
         assert_eq!(tona_fmt(&pass1), pass1, "must be strictly idempotent");
 
         // <= 3 args collapses back to compact single line.
-        let multiline_three = "kick = Drum(\n    #kick,\n    punch: 0.85,\n    decay: 220ms,\n)\n";
+        let multiline_three = r#"kick = Drum(
+    #kick,
+    punch: 0.85,
+    decay: 220ms,
+)
+"#;
         assert_eq!(
             tona_fmt(multiline_three),
             "kick = Drum(#kick, punch: 0.85, decay: 220ms)\n"

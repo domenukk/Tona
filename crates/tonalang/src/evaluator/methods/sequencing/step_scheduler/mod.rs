@@ -610,7 +610,12 @@ mod tests {
     #[test]
     fn test_step_scheduler_handles_accents_ghosts_and_glides() {
         let res = compile(
-            "hat = Drum(#hat_closed)\nacid = Synth()\n#main 1bar {\n    hat [X:4 o:4 _:4 x:4]\n    acid [F1->Gb1:4 _:4 C2:4 _:4]\n}",
+            r#"hat = Drum(#hat_closed)
+acid = Synth()
+#main 1bar {
+    hat [X:4 o:4 _:4 x:4]
+    acid [F1->Gb1:4 _:4 C2:4 _:4]
+}"#,
         );
         let g = res.graph.expect("compiled graph");
         assert_eq!(g.events.iter().filter(|e| e.target_id == "hat").count(), 3);

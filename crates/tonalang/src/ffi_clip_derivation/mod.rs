@@ -1108,7 +1108,18 @@ mod tests {
 
     #[test]
     fn derive_sequence_label_formats_drum_steps_and_euclid_without_bare_jargon() {
-        let src = "bpm: 128\nkick = DrumMachine { type: #kick }\nsnare = DrumMachine { type: #snare }\nclap = DrumMachine { type: #clap }\nperc = DrumMachine { type: #perc }\n#intro 4.bars {\n    kick [x _ _ _  x _ _ _  x _ _ _  x _ _ _]\n    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]\n    clap [x(3, 8)]\n    perc [x(5, 16, 2)]\n}\n";
+        let src = r#"bpm: 128
+kick = DrumMachine { type: #kick }
+snare = DrumMachine { type: #snare }
+clap = DrumMachine { type: #clap }
+perc = DrumMachine { type: #perc }
+#intro 4.bars {
+    kick [x _ _ _  x _ _ _  x _ _ _  x _ _ _]
+    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    clap [x(3, 8)]
+    perc [x(5, 16, 2)]
+}
+"#;
         let res = crate::compile(src);
         let lens = crate::lens::extract_document_lens_with_compile_result(src, &res);
 

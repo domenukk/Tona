@@ -519,7 +519,11 @@ mod tests {
         let inst = TonaNativeStudioInstance::new(48_000.0, dir.clone()).expect("studio");
         let load_resp = inst.execute_command(StudioBridgeRequest::LoadScript {
             code: crate::formatter::format_script(
-                "sub = PolySynth(cutoff: 160hz, res: 0.25)\n#drop 4bars {\n    sub [C2 _ C2 Eb2]\n}\n",
+                r#"sub = PolySynth(cutoff: 160hz, res: 0.25)
+#drop 4bars {
+    sub [C2 _ C2 Eb2]
+}
+"#,
             ),
             quantized: false,
         });
@@ -545,13 +549,23 @@ mod tests {
             "lead",
             "Lead",
             "#00E5FF",
-            "lead_syn = PolySynth(waveform: #saw)\nlead_syn > out\n#main 1bar {\n    lead_syn [F3:4@0.9 Ab3:4@0.75 C4:4@1 Eb4:4@0.8]\n}\n",
+            r#"lead_syn = PolySynth(waveform: #saw)
+lead_syn > out
+#main 1bar {
+    lead_syn [F3:4@0.9 Ab3:4@0.75 C4:4@1 Eb4:4@0.8]
+}
+"#,
         );
         ws.upsert_track(
             "bass",
             "Bass",
             "#7C4DFF",
-            "bass_syn = Synth(waveform: #saw)\nbass_syn > out\n#main 1bar {\n    bass_syn [F1:8@0.95 C2:8@0.85]\n}\n",
+            r#"bass_syn = Synth(waveform: #saw)
+bass_syn > out
+#main 1bar {
+    bass_syn [F1:8@0.95 C2:8@0.85]
+}
+"#,
         );
         let midi_bytes = export_workspace_to_midi_smf(&ws);
         let StudioBridgeResponse::DocumentUpdated { code: midi_src, .. } =

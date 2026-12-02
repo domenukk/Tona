@@ -1067,7 +1067,15 @@ mod stmt_unit_tests {
     #[test]
     fn test_global_settings_and_module_import_evaluation() {
         let res = compile(
-            "bpm: 138\nroot: F1\nscale: phrygian\nmodule Techno {\n    preset Sub = Sine(cutoff: 90hz)\n}\nuse Techno\ns = Sub()\ns [F1]",
+            r#"bpm: 138
+root: F1
+scale: phrygian
+module Techno {
+    preset Sub = Sine(cutoff: 90hz)
+}
+use Techno
+s = Sub()
+s [F1]"#,
         );
         let g = res.graph.expect("compiled graph");
         assert!((g.bpm - 138.0).abs() < 1e-6);
@@ -1083,7 +1091,14 @@ mod stmt_unit_tests {
             ("limiter_ceiling: -1.0db", -1.0),
         ] {
             let src = alloc::format!(
-                "bpm: 128\n{decl}\nmaster = MasterBus(style: #club)\nsub = Sine(cutoff: 90hz)\n#intro 4bars {{\n    sub [C2 _ C2 _]\n}}\n"
+                r#"bpm: 128
+{decl}
+master = MasterBus(style: #club)
+sub = Sine(cutoff: 90hz)
+#intro 4bars {{
+    sub [C2 _ C2 _]
+}}
+"#
             );
             let g = compile(&src).graph.expect("compiled graph");
             let master = g

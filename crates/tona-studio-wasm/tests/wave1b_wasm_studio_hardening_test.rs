@@ -32,8 +32,28 @@ fn multi_project_jj_undo_isolation_save_as_samples_delete_cleanup_and_undo_trans
     let mut worker = WasmStudioWorker::for_project("proj_a");
 
     // Author Project A and perform two edits (with tempo, meter, and loop changes).
-    let a_v1 = "bpm: 118\nmeter: 4/4\nbass_a = Saw()\n#intro 4bars {\n    bass_a [C2 E2 G2 B2]\n}\nsong {\n    #intro\n    loop 1..5\n}\n";
-    let a_v2 = "bpm: 144\nmeter: 3/4\nbass_a = Saw()\n#intro 4bars {\n    bass_a [C2 F2 G2]\n}\nsong {\n    #intro\n    loop 2..4 off\n}\n";
+    let a_v1 = r#"bpm: 118
+meter: 4/4
+bass_a = Saw()
+#intro 4bars {
+    bass_a [C2 E2 G2 B2]
+}
+song {
+    #intro
+    loop 1..5
+}
+"#;
+    let a_v2 = r#"bpm: 144
+meter: 3/4
+bass_a = Saw()
+#intro 4bars {
+    bass_a [C2 F2 G2]
+}
+song {
+    #intro
+    loop 2..4 off
+}
+"#;
     let (_, m1) = worker.execute_bridge_command(
         &BridgeCommandRequest {
             cmd: String::from("load_script"),
@@ -128,7 +148,15 @@ fn multi_project_jj_undo_isolation_save_as_samples_delete_cleanup_and_undo_trans
     assert!(samples_json.contains("vox_take1.wav"));
 
     // Create brand-new Project B with distinct song; pressing jj_undo MUST NOT leak Project A!
-    let proj_b_src = "bpm: 96\npad_b = PolySynth(waveform: #tri)\n#ambient 4bars {\n    pad_b [A3 C4 E4]\n}\nsong {\n    #ambient\n}\n";
+    let proj_b_src = r#"bpm: 96
+pad_b = PolySynth(waveform: #tri)
+#ambient 4bars {
+    pad_b [A3 C4 E4]
+}
+song {
+    #ambient
+}
+"#;
     let (create_b_resp, _) = worker.execute_bridge_command(
         &BridgeCommandRequest {
             cmd: String::from("create_project"),
@@ -184,7 +212,15 @@ fn multi_project_jj_undo_isolation_save_as_samples_delete_cleanup_and_undo_trans
 #[test]
 fn bounce_in_place_error_leaves_source_untouched_without_broken_wav_reference() {
     let mut worker = WasmStudioWorker::for_project("bounce_err_proj");
-    let original = "bpm: 128\nsmp = Sample(\"missing_unloaded_file.wav\")\n#intro 4bars {\n    smp [C4 _ _ _]\n}\nsong {\n    #intro\n}\n";
+    let original = r#"bpm: 128
+smp = Sample("missing_unloaded_file.wav")
+#intro 4bars {
+    smp [C4 _ _ _]
+}
+song {
+    #intro
+}
+"#;
     let (_, loaded) = worker.execute_bridge_command(
         &BridgeCommandRequest {
             cmd: String::from("load_script"),
@@ -230,7 +266,13 @@ fn comp_takes_sorts_segments_zero_pads_timeline_gaps_and_crossfades_only_abuttin
     let (_, ok) = worker.execute_bridge_command(
         &BridgeCommandRequest {
             cmd: String::from("load_script"),
-            code: Some(String::from("bpm: 120\nvox = Synth()\nsong {\n}\n")),
+            code: Some(String::from(
+                r#"bpm: 120
+vox = Synth()
+song {
+}
+"#,
+            )),
             ..BridgeCommandRequest::default()
         },
         "comp_gap_proj",
@@ -404,7 +446,15 @@ fn audition_duration_ms_warp_metronome_morph_options_and_honest_gif_metadata() {
         &BridgeCommandRequest {
             cmd: String::from("export_video"),
             code: Some(String::from(
-                "bpm: 120\nlead = Saw()\n#intro 4bars {\n    lead [C4 E4 G4 B4]\n}\nsong {\n    #intro\n}\n",
+                r#"bpm: 120
+lead = Saw()
+#intro 4bars {
+    lead [C4 E4 G4 B4]
+}
+song {
+    #intro
+}
+"#,
             )),
             format: Some(String::from("gif")),
             width: Some(32),

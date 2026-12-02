@@ -73,6 +73,10 @@ check-release:
     python3 -B scripts/verify_release_packages.py --fast
     (cd examples/web_embedding/pkg && npm pack --dry-run)
 
+# Assemble the server-less static site (Tondaw + TonaRack) from existing web builds into target/static-site
+static-site base_href="/":
+    python3 -B scripts/build_static_site.py --base-href {{ base_href }}
+
 # Install dependencies (wasm-bindgen-cli pinned to Cargo.lock)
 install-deps:
     cargo install wasm-bindgen-cli --version 0.2.130 --locked

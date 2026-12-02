@@ -79,11 +79,11 @@ OPTIONS:
     -V, --version                 Print version information
 
 EXAMPLES:
-    tona-render examples/berghain_heavy_industry.tona -o /tmp/berghain.wav
-    tona-render examples/berghain_heavy_industry.tona --stems /tmp/stems
+    tona-render examples/foundry_floor_industrial_techno.tona -o /tmp/foundry_floor.wav
+    tona-render examples/foundry_floor_industrial_techno.tona --stems /tmp/stems
     tona-render examples/obsidian_reactor.tona -o /tmp/obsidian.wav --analyze --analyze-json /tmp/obsidian_analysis.json
     tona-render examples/obsidian_reactor.tona -o /tmp/obsidian.wav --compare-reference /tmp/ref.wav --auto-align --compare-json /tmp/compare.json
-    tona-render examples/berghain_heavy_industry.tona -o /tmp/berghain.wav --video /tmp/berghain.y4m --video-resolution 640x360 --video-fps 30";
+    tona-render examples/foundry_floor_industrial_techno.tona -o /tmp/foundry_floor.wav --video /tmp/foundry_floor.y4m --video-resolution 640x360 --video-fps 30";
 
 /// Parsed command-line options for a `tona-render` invocation.
 #[derive(Debug)]

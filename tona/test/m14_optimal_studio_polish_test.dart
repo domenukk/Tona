@@ -85,12 +85,12 @@ void main() {
         }
       }
 
-      // 2. Load berghain_monolith and verify 1. DrumMachine renders 68% for punch and 200.0 ms for decay
+      // 2. Load concrete_monolith and verify 1. DrumMachine renders 68% for punch and 200.0 ms for decay
       // even if a stale DeviceEntry carries 140.0 in params[0]
-      final berghain = controller.presets.firstWhere(
-        (p) => p.id == 'berghain_monolith',
+      final monolith = controller.presets.firstWhere(
+        (p) => p.id == 'concrete_monolith',
       );
-      controller.loadScript(berghain.code, quantized: false);
+      controller.loadScript(monolith.code, quantized: false);
       controller.selectTrackByIndex(0);
 
       tester.view.physicalSize = const Size(1440, 900);
@@ -191,10 +191,10 @@ void main() {
       addTearDown(controller.dispose);
 
       await controller.initialize(startTelemetryLoop: false);
-      final berghain = controller.presets.firstWhere(
-        (p) => p.id == 'berghain_monolith',
+      final monolith = controller.presets.firstWhere(
+        (p) => p.id == 'concrete_monolith',
       );
-      controller.loadScript(berghain.code, quantized: false);
+      controller.loadScript(monolith.code, quantized: false);
 
       tester.view.physicalSize = const Size(1440, 900);
       tester.view.devicePixelRatio = 1.0;

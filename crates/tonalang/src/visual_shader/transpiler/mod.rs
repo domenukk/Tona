@@ -506,7 +506,10 @@ impl<'env> ShaderTranspiler<'env> {
         })?;
         let ret = statements::coerce_entry_value(&value, role);
         Ok(format!(
-            "fn {}({ENTRY_POSITION_ARG}: {}, {ENTRY_TIME_ARG}: f32) -> {} {{\n{}{INDENT}return {ret};\n}}\n",
+            r#"fn {}({ENTRY_POSITION_ARG}: {}, {ENTRY_TIME_ARG}: f32) -> {} {{
+{}{INDENT}return {ret};
+}}
+"#,
             role.hook_name(),
             role.position_type().as_wgsl(),
             role.return_type().as_wgsl(),
@@ -567,7 +570,9 @@ impl<'env> ShaderTranspiler<'env> {
             })
         })?;
         let wgsl_code = format!(
-            "fn {wgsl_name}({}) -> {} {{\n{}{INDENT}return {};\n}}",
+            r#"fn {wgsl_name}({}) -> {} {{
+{}{INDENT}return {};
+}}"#,
             signature.join(", "),
             value.ty.as_wgsl(),
             indent_lines(&lines, 1),

@@ -122,15 +122,22 @@ fn r24_scratch_dir() -> PathBuf {
 
 #[test]
 fn r24_f01_selective_and_file_chained_preset_and_helper_fn_lexical_scope() {
-    let src_selective = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        module b {\n\
-            preset BaseKit(p: 0.5) = Drum(punch: p)\n\
-            preset SubKit(p: 0.7) = BaseKit(p: p)\n\
-        }\n\
-        use { SubKit } from b\n\
-        drums_s = SubKit(p: 0.8, kick.decay: 300ms)\n\
-        #s 1bar {\n    drums_s [kick snare kick snare]\n}\n\
-        song {\n    #s\n}\n";
+    let src_selective = r#"bpm: 120
+mastering: #raw
+automix: off
+module b {
+preset BaseKit(p: 0.5) = Drum(punch: p)
+preset SubKit(p: 0.7) = BaseKit(p: p)
+}
+use { SubKit } from b
+drums_s = SubKit(p: 0.8, kick.decay: 300ms)
+#s 1bar {
+    drums_s [kick snare kick snare]
+}
+song {
+    #s
+}
+"#;
     let g_sel = compile_clean_graph(src_selective);
     let has_drum = g_sel
         .nodes
@@ -163,17 +170,26 @@ fn r24_f01_selective_and_file_chained_preset_and_helper_fn_lexical_scope() {
     let main_path = dir.join("chained_kit_main.tona");
     if let Err(err) = std::fs::write(
         &lib_path,
-        "preset BaseKit(p: 0.5) = Drum(punch: p)\npreset SubKit(p: 0.7) = BaseKit(p: p)\n",
+        r#"preset BaseKit(p: 0.5) = Drum(punch: p)
+preset SubKit(p: 0.7) = BaseKit(p: p)
+"#,
     ) {
         panic!("Failed writing lib file: {err}");
     }
     if let Err(err) = std::fs::write(
         &main_path,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         use { SubKit } from \"chained_kit_lib.tona\"\n\
-         drums_f = SubKit(p: 0.8, kick.decay: 300ms)\n\
-         #s 1bar {\n    drums_f [kick snare kick snare]\n}\n\
-         song {\n    #s\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+use { SubKit } from "chained_kit_lib.tona"
+drums_f = SubKit(p: 0.8, kick.decay: 300ms)
+#s 1bar {
+    drums_f [kick snare kick snare]
+}
+song {
+    #s
+}
+"#,
     ) {
         panic!("Failed writing main file: {err}");
     }
@@ -202,12 +218,17 @@ fn r24_f01_selective_and_file_chained_preset_and_helper_fn_lexical_scope() {
         "File-selective `use {{ SubKit }}` must instantiate `DrumMachine`"
     );
 
-    let src_mod_fn = "module m_fn {\n\
-            fn double_val(x) {\n        return x * 2\n    }\n\
-            fn quad_val(x) {\n        return double_val(double_val(x))\n    }\n\
-        }\n\
-        use { quad_val } from m_fn\n\
-        assert_eq(quad_val(3), 12)\n";
+    let src_mod_fn = r#"module m_fn {
+fn double_val(x) {
+        return x * 2
+    }
+fn quad_val(x) {
+        return double_val(double_val(x))
+    }
+}
+use { quad_val } from m_fn
+assert_eq(quad_val(3), 12)
+"#;
     assert_compiles_cleanly(src_mod_fn);
 }
 
@@ -221,10 +242,17 @@ fn r24_f02_drum_rr_mode_and_round_robin_kit_bridge_and_validation() {
         ("round_robin", "#random", RR_MODE_RANDOM_ID),
     ] {
         let src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n\
-             d = Drum({kw}: {tag})\n\
-             #s 1bar {{\n    d [x x x x]\n}}\n\
-             song {{\n    #s\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+d = Drum({kw}: {tag})
+#s 1bar {{
+    d [x x x x]
+}}
+song {{
+    #s
+}}
+"#
         );
         let g = compile_clean_graph(&src);
         let mut rt = AudioRuntime::new(SR_48K);
@@ -238,21 +266,54 @@ fn r24_f02_drum_rr_mode_and_round_robin_kit_bridge_and_validation() {
         );
     }
 
-    let qual_src = "bpm: 120\n\
-        module b {\n\
-            preset BaseKit(p: 0.5) = Drum(punch: p)\n\
-            preset SubKit(p: 0.7) = BaseKit(p: p)\n\
-        }\n\
-        d = b.SubKit(p: 0.8, kick.decay: 300ms, rr_mode: #cycle)\n\
-        #s 1bar {\n    d [x]\n}\n\
-        song {\n    #s\n}\n";
+    let qual_src = r#"bpm: 120
+module b {
+preset BaseKit(p: 0.5) = Drum(punch: p)
+preset SubKit(p: 0.7) = BaseKit(p: p)
+}
+d = b.SubKit(p: 0.8, kick.decay: 300ms, rr_mode: #cycle)
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#;
     assert_compiles_cleanly(qual_src);
 
     for bad in [
-        "d = Drum(rr_mode: #bogus)\n#s 1bar {\n    d [x]\n}\nsong {\n    #s\n}\n",
-        "d = Drum(rr_mode: 1)\n#s 1bar {\n    d [x]\n}\nsong {\n    #s\n}\n",
-        "d = Drum(round_robin: 0)\n#s 1bar {\n    d [x]\n}\nsong {\n    #s\n}\n",
-        "d = Drum(clap.rr_mode: #random)\n#s 1bar {\n    d [x]\n}\nsong {\n    #s\n}\n",
+        r#"d = Drum(rr_mode: #bogus)
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#,
+        r#"d = Drum(rr_mode: 1)
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#,
+        r#"d = Drum(round_robin: 0)
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#,
+        r#"d = Drum(clap.rr_mode: #random)
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#,
     ] {
         assert!(
             has_error_diagnostic(bad),
@@ -263,16 +324,17 @@ fn r24_f02_drum_rr_mode_and_round_robin_kit_bridge_and_validation() {
 
 #[test]
 fn r24_f03_tona_fmt_fix_preserves_expression_arrays_and_quoted_strings() {
-    let array_and_str_src = "arr_zero = [0, 0]\n\
-        arr_pair = [1, 2]\n\
-        names = [\"a\", \"b\"]\n\
-        tags = [\"user@8\", \"q?50%\"]\n\
-        banner = \"keep [0, 0] and . untouched\"\n\
-        assert_eq(arr_zero, [0, 0])\n\
-        assert_eq(arr_pair, [1, 2])\n\
-        assert_eq(names, [\"a\", \"b\"])\n\
-        assert_eq(tags, [\"user@8\", \"q?50%\"])\n\
-        assert_eq(banner, \"keep [0, 0] and . untouched\")\n";
+    let array_and_str_src = r#"arr_zero = [0, 0]
+arr_pair = [1, 2]
+names = ["a", "b"]
+tags = ["user@8", "q?50%"]
+banner = "keep [0, 0] and . untouched"
+assert_eq(arr_zero, [0, 0])
+assert_eq(arr_pair, [1, 2])
+assert_eq(names, ["a", "b"])
+assert_eq(tags, ["user@8", "q?50%"])
+assert_eq(banner, "keep [0, 0] and . untouched")
+"#;
     let fixed_arrays = tona_fmt_fix(array_and_str_src);
     assert!(
         fixed_arrays.contains("[0, 0]") || fixed_arrays.contains("[0 0]"),
@@ -287,14 +349,17 @@ fn r24_f03_tona_fmt_fix_preserves_expression_arrays_and_quoted_strings() {
     assert_compiles_cleanly(&fixed_arrays);
     assert_eq!(format_script(&fixed_arrays), fixed_arrays);
 
-    let pat_src = "bpm: 120\n\
-        lead = Saw(cutoff: 1.5khz)\n\
-        drums = Drum(kick.vol: 0.85, snare.dec: 220.ms, kick.resonance: 0.4)\n\
-        #s 1.bar {\n\
-            lead [<C3 E3 G3>, ., [D3, E3, F3]/3, C4(decay: 200.ms, vol: -3.db), E4]\n\
-            drums [x(3, 8)]\n\
-        }\n\
-        song {\n    #s\n}\n";
+    let pat_src = r#"bpm: 120
+lead = Saw(cutoff: 1.5khz)
+drums = Drum(kick.vol: 0.85, snare.dec: 220.ms, kick.resonance: 0.4)
+#s 1.bar {
+lead [<C3 E3 G3>, ., [D3, E3, F3]/3, C4(decay: 200.ms, vol: -3.db), E4]
+drums [x(3, 8)]
+}
+song {
+    #s
+}
+"#;
     let fixed_pat = tona_fmt_fix(pat_src);
     assert!(
         fixed_pat.contains("kick.gain: 0.85")
@@ -319,10 +384,17 @@ fn r24_f04_canonical_drum_voices_pad_routing_and_dotted_selectors() {
         ("sub_kick", "pad0_decay"),
     ] {
         let single_src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n\
-             d = Drum(#{voice_name}, decay: 1800ms)\n\
-             #s 1bar {{\n    d [x]\n}}\n\
-             song {{\n    #s\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+d = Drum(#{voice_name}, decay: 1800ms)
+#s 1bar {{
+    d [x]
+}}
+song {{
+    #s
+}}
+"#
         );
         let g = compile_clean_graph(&single_src);
         let mut rt = AudioRuntime::new(SR_48K);
@@ -336,10 +408,18 @@ fn r24_f04_canonical_drum_voices_pad_routing_and_dotted_selectors() {
         );
 
         let dotted_src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n\
-             d = Drum({voice_name}.decay: 360ms)\n\
-             #s 1bar {{\n    d.{voice_name}.decay -> 600ms over 1bar #lin\n    d [x]\n}}\n\
-             song {{\n    #s\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+d = Drum({voice_name}.decay: 360ms)
+#s 1bar {{
+    d.{voice_name}.decay -> 600ms over 1bar #lin
+    d [x]
+}}
+song {{
+    #s
+}}
+"#
         );
         assert_compiles_cleanly(&dotted_src);
     }
@@ -347,26 +427,31 @@ fn r24_f04_canonical_drum_voices_pad_routing_and_dotted_selectors() {
 
 #[test]
 fn r24_f05_macro_endpoint_bounds_drum_choke_range_and_dimensionless_unit_rejection() {
-    let hdr = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        lead = Saw(cutoff: 800hz).lpf(cutoff: 1.2khz).reverb(room: 0.5, mix: 0.2)\n\
-        drums = Drum(decay: 250ms, hat_c.choke: 16)\n\
-        fm = Fm(algo: #cascade, op2_level: 0.3)\n";
+    let hdr = r#"bpm: 120
+mastering: #raw
+automix: off
+lead = Saw(cutoff: 800hz).lpf(cutoff: 1.2khz).reverb(room: 0.5, mix: 0.2)
+drums = Drum(decay: 250ms, hat_c.choke: 16)
+fm = Fm(algo: #cascade, op2_level: 0.3)
+"#;
     let valid_macro = format!(
-        "{hdr}\
-        macro energy = 0.5 {{\n\
-            lead.lpf.cutoff: 300hz..4.2khz,\n\
-            lead.reverb.mix: 0.1..0.75,\n\
-            drums.kick.decay: 150ms..900ms,\n\
-            drums.snare.gain: -12db..0db,\n\
-            fm.op2_level: 0.2..0.9\n\
-        }}\n\
-        #s 1bar {{\n\
-            energy -> 1.0 over 1bar #lin\n\
-            lead [C4]\n\
-            drums [x]\n\
-            fm [C3]\n\
-        }}\n\
-        song {{\n    #s\n}}\n"
+        r#"{hdr}macro energy = 0.5 {{
+lead.lpf.cutoff: 300hz..4.2khz,
+lead.reverb.mix: 0.1..0.75,
+drums.kick.decay: 150ms..900ms,
+drums.snare.gain: -12db..0db,
+fm.op2_level: 0.2..0.9
+}}
+#s 1bar {{
+energy -> 1.0 over 1bar #lin
+lead [C4]
+drums [x]
+fm [C3]
+}}
+song {{
+    #s
+}}
+"#
     );
     assert_compiles_cleanly(&valid_macro);
 
@@ -380,9 +465,17 @@ fn r24_f05_macro_endpoint_bounds_drum_choke_range_and_dimensionless_unit_rejecti
         "fm.op2_level: 50ms..500ms",
     ] {
         let src = format!(
-            "{hdr}macro bad_m = 0.5 {{ {bad_target} }}\n\
-             #s 1bar {{\n    bad_m -> 1.0 over 1bar\n    lead [C4]\n    drums [x]\n    fm [C3]\n}}\n\
-             song {{\n    #s\n}}\n"
+            r#"{hdr}macro bad_m = 0.5 {{ {bad_target} }}
+#s 1bar {{
+    bad_m -> 1.0 over 1bar
+    lead [C4]
+    drums [x]
+    fm [C3]
+}}
+song {{
+    #s
+}}
+"#
         );
         assert!(
             has_error_diagnostic(&src),
@@ -391,13 +484,66 @@ fn r24_f05_macro_endpoint_bounds_drum_choke_range_and_dimensionless_unit_rejecti
     }
 
     for bad_unit_or_range in [
-        "d = Drum(hat_c.choke: -1)\n#s 1bar {\n    d [hat_c]\n}\nsong {\n    #s\n}\n",
-        "d = Drum(hat_c.choke: 17)\n#s 1bar {\n    d [hat_c]\n}\nsong {\n    #s\n}\n",
-        "d = Drum(hat_c.choke: 200ms)\n#s 1bar {\n    d [hat_c]\n}\nsong {\n    #s\n}\n",
-        "fm = Fm(algo: #cascade, op2_level: 0.4)\n#s 1bar {\n    fm.op2_level -> 440hz over 1bar\n    fm [C3]\n}\nsong {\n    #s\n}\n",
-        "fm = Fm(algo: #cascade, op2_level: 0.4)\n#s 1bar {\n    fm.op2_level -> 300ms over 1bar\n    fm [C3]\n}\nsong {\n    #s\n}\n",
-        "lead = Saw()\nvis = VideoOut(scene: #cyberpunk, bloom: 440hz)\n#s 1bar {\n    lead [C4]\n}\nsong {\n    #s\n}\n",
-        "lead = Saw()\nvis = VideoOut(scene: #cyberpunk, zoom: -3db)\n#s 1bar {\n    lead [C4]\n}\nsong {\n    #s\n}\n",
+        r#"d = Drum(hat_c.choke: -1)
+#s 1bar {
+    d [hat_c]
+}
+song {
+    #s
+}
+"#,
+        r#"d = Drum(hat_c.choke: 17)
+#s 1bar {
+    d [hat_c]
+}
+song {
+    #s
+}
+"#,
+        r#"d = Drum(hat_c.choke: 200ms)
+#s 1bar {
+    d [hat_c]
+}
+song {
+    #s
+}
+"#,
+        r#"fm = Fm(algo: #cascade, op2_level: 0.4)
+#s 1bar {
+    fm.op2_level -> 440hz over 1bar
+    fm [C3]
+}
+song {
+    #s
+}
+"#,
+        r#"fm = Fm(algo: #cascade, op2_level: 0.4)
+#s 1bar {
+    fm.op2_level -> 300ms over 1bar
+    fm [C3]
+}
+song {
+    #s
+}
+"#,
+        r#"lead = Saw()
+vis = VideoOut(scene: #cyberpunk, bloom: 440hz)
+#s 1bar {
+    lead [C4]
+}
+song {
+    #s
+}
+"#,
+        r#"lead = Saw()
+vis = VideoOut(scene: #cyberpunk, zoom: -3db)
+#s 1bar {
+    lead [C4]
+}
+song {
+    #s
+}
+"#,
     ] {
         assert!(
             has_error_diagnostic(bad_unit_or_range),
@@ -408,12 +554,21 @@ fn r24_f05_macro_endpoint_bounds_drum_choke_range_and_dimensionless_unit_rejecti
 
 #[test]
 fn r24_f06_voice_and_video_out_symbolic_tag_params_reject_numeric_indices_and_digit_tags() {
-    let valid_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        vox = Voice(voice: #nova, model: #formant, vowel: #a, slice: #even, vibrato_depth: 0.4st, breath: 0.2, formant: -2st, gain: -3db)\n\
-        phrase_vox = Voice(phrase: \"stamina\", voice: #robot, pitch: C3, bars: 2, slice: 4)\n\
-        vis = VideoOut(scene: #cyberpunk, target_scene: #cyberpunk_spectrum, theme: #neon, transition: #crossfade, spectrum: #horizon_bars, scope: #lissajous, mirror: #quad, fps: 60, bloom: 0.45, zoom: 1.1)\n\
-        #s 1bar {\n    vox [C4 D4 E4 G4]\n    \"la la la la\"\n    phrase_vox [0 1 2 3]\n}\n\
-        song {\n    #s\n}\n";
+    let valid_src = r#"bpm: 120
+mastering: #raw
+automix: off
+vox = Voice(voice: #nova, model: #formant, vowel: #a, slice: #even, vibrato_depth: 0.4st, breath: 0.2, formant: -2st, gain: -3db)
+phrase_vox = Voice(phrase: "stamina", voice: #robot, pitch: C3, bars: 2, slice: 4)
+vis = VideoOut(scene: #cyberpunk, target_scene: #cyberpunk_spectrum, theme: #neon, transition: #crossfade, spectrum: #horizon_bars, scope: #lissajous, mirror: #quad, fps: 60, bloom: 0.45, zoom: 1.1)
+#s 1bar {
+    vox [C4 D4 E4 G4]
+    "la la la la"
+    phrase_vox [0 1 2 3]
+}
+song {
+    #s
+}
+"#;
     assert_compiles_cleanly(valid_src);
 
     for bad_vox_arg in [
@@ -423,7 +578,16 @@ fn r24_f06_voice_and_video_out_symbolic_tag_params_reject_numeric_indices_and_di
         "Voice(model: #formant, slice: 0)",
     ] {
         let src = format!(
-            "bpm: 120\nvox = {bad_vox_arg}\n#s 1bar {{\n    vox [C4]\n    \"la\"\n}}\nsong {{\n    #s\n}}\n"
+            r#"bpm: 120
+vox = {bad_vox_arg}
+#s 1bar {{
+    vox [C4]
+    "la"
+}}
+song {{
+    #s
+}}
+"#
         );
         assert!(
             has_error_diagnostic(&src),
@@ -445,7 +609,16 @@ fn r24_f06_voice_and_video_out_symbolic_tag_params_reject_numeric_indices_and_di
         "VideoOut(scope: #1)",
     ] {
         let src = format!(
-            "bpm: 120\nlead = Saw()\nvis = {bad_vid}\n#s 1bar {{\n    lead [C4]\n}}\nsong {{\n    #s\n}}\n"
+            r#"bpm: 120
+lead = Saw()
+vis = {bad_vid}
+#s 1bar {{
+    lead [C4]
+}}
+song {{
+    #s
+}}
+"#
         );
         assert!(
             has_error_diagnostic(&src),

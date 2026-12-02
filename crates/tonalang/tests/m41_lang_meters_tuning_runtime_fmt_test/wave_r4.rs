@@ -216,11 +216,16 @@ assert_eq(get_hz(2), 880)
     std::fs::write(scratch_root.join("b.tona"), "sib_hz = 660\n").expect("write b");
     std::fs::write(
         scratch_sub.join("a.tona"),
-        "use \"../b.tona\"\nout_hz = sib_hz\n",
+        r#"use "../b.tona"
+out_hz = sib_hz
+"#,
     )
     .expect("write a");
-    let sib_res =
-        compile("use \"target/wave_r4_import_root_test/sub/a.tona\"\nassert_eq(out_hz, 660)\n");
+    let sib_res = compile(
+        r#"use "target/wave_r4_import_root_test/sub/a.tona"
+assert_eq(out_hz, 660)
+"#,
+    );
     let sib_errs: Vec<&str> = sib_res
         .diagnostics
         .iter()
@@ -236,7 +241,12 @@ assert_eq(get_hz(2), 880)
 #[test]
 fn gate_r_wave_r4_items_9_and_10_lens_and_sampler_loader() {
     // 9a: `kick(5, 8)` expands to 8 steps (5 hits) in drums lens.
-    let euc_src = "bpm: 120\nkick = Drum(#kick)\n#a 1bar {\n    kick [kick(5, 8)]\n}\n";
+    let euc_src = r#"bpm: 120
+kick = Drum(#kick)
+#a 1bar {
+    kick [kick(5, 8)]
+}
+"#;
     let euc_lens = extract_document_lens(euc_src);
     assert_eq!(euc_lens.drum_patterns[0].cells.len(), 8);
     let euc_hits = euc_lens.drum_patterns[0]
@@ -247,7 +257,12 @@ fn gate_r_wave_r4_items_9_and_10_lens_and_sampler_loader() {
     assert_eq!(euc_hits, 5);
 
     // 9b: `[x x]@0.8`, `?fill@0.7`, `?1/4`, `?2nd`, `(cutoff: 400hz)` must not spawn phantom Hit steps.
-    let drum_rich = "bpm: 120\nkick = Drum(#kick)\n#a 1bar {\n    kick [[x x]@0.8 x?fill@0.7 x?1/4 x?2nd x(cutoff: 400hz)]\n}\n";
+    let drum_rich = r#"bpm: 120
+kick = Drum(#kick)
+#a 1bar {
+    kick [[x x]@0.8 x?fill@0.7 x?1/4 x?2nd x(cutoff: 400hz)]
+}
+"#;
     let dr_lens = extract_document_lens(drum_rich);
     let cells = &dr_lens.drum_patterns[0].cells;
     assert_eq!(
@@ -270,7 +285,12 @@ fn gate_r_wave_r4_items_9_and_10_lens_and_sampler_loader() {
     );
 
     // 9c: Piano roll `?2nd` / `?4th` preserve probability = 1.0 (not 0.02/0.04) and `C4?fill@0.7` parses cleanly.
-    let pr_ord = "bpm: 120\nlead = Saw()\n#a 1bar {\n    lead [C4?2nd D4?4th E4?fill@0.7 _]\n}\n";
+    let pr_ord = r#"bpm: 120
+lead = Saw()
+#a 1bar {
+    lead [C4?2nd D4?4th E4?fill@0.7 _]
+}
+"#;
     let pr_lens = extract_document_lens(pr_ord);
     let pr_steps = &pr_lens.melodic_sequences[0].steps;
     assert_eq!(pr_steps.len(), 4);
@@ -294,7 +314,12 @@ fn gate_r_wave_r4_items_9_and_10_lens_and_sampler_loader() {
     );
 
     // 9d: `^N` preserved on `D4^2`, `Cm9^1`, and `<D4^2@0.9 F4>` across parse, append, and transpose.
-    let hat_src = "bpm: 120\nlead = Saw()\n#a 1bar {\n    lead [D4^2 Cm9^1 <D4^2@0.9 F4> _]\n}\n";
+    let hat_src = r#"bpm: 120
+lead = Saw()
+#a 1bar {
+    lead [D4^2 Cm9^1 <D4^2@0.9 F4> _]
+}
+"#;
     let hat_lens = extract_document_lens(hat_src);
     let hat_steps = &hat_lens.melodic_sequences[0].steps;
     assert_eq!(hat_steps[0].pitches[0].note_name, "D4^2");
@@ -323,7 +348,14 @@ fn gate_r_wave_r4_items_9_and_10_lens_and_sampler_loader() {
     );
 
     // 9e: Multi-line `Drum(\n  #kick\n)` must NOT be split by `route_track_to_bus_in_source` or `add_drum_voice`.
-    let ml_drum = "bpm: 120\nkick = Drum(\n    #kick\n)\n#verse 1bar {\n    kick [X _ _ _]\n}\n";
+    let ml_drum = r#"bpm: 120
+kick = Drum(
+    #kick
+)
+#verse 1bar {
+    kick [X _ _ _]
+}
+"#;
     let bus_ed =
         route_track_to_bus_in_source(ml_drum, "kick", Some("drums")).expect("route_track_to_bus");
     let close_p = bus_ed.find(')').expect("closing paren");

@@ -30,8 +30,16 @@ const KICK_DECL: &str = "kick = Drum(#kick, pitch: 0.3, decay: 300ms, gain: 0.9)
 /// Builds a dry one-bar kick pattern.
 fn kick_script(pattern: &str) -> String {
     format!(
-        "mastering: #raw\nbpm: 120\n{KICK_DECL}\nmix {{\n    kick 0db\n}}\n\
-         #a 1bar {{\n    kick [{pattern}]\n}}\n"
+        r#"mastering: #raw
+bpm: 120
+{KICK_DECL}
+mix {{
+    kick 0db
+}}
+#a 1bar {{
+    kick [{pattern}]
+}}
+"#
     )
 }
 

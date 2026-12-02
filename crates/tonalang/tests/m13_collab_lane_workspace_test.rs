@@ -58,19 +58,52 @@ fn seed_three_file_lane_workspace() -> BTreeMap<String, String> {
     files.insert(
         String::from("main.tona"),
         String::from(
-            "bpm: 128\nroot: C3\nscale: #minor\n\nuse \"tracks/kick.tona\"\nuse \"tracks/bass.tona\"\n\n#intro 4bars { }\n#drop 4bars { }\n\nsong {\n    #intro\n    #drop\n}\n",
+            r#"bpm: 128
+root: C3
+scale: #minor
+
+use "tracks/kick.tona"
+use "tracks/bass.tona"
+
+#intro 4bars { }
+#drop 4bars { }
+
+song {
+    #intro
+    #drop
+}
+"#,
         ),
     );
     files.insert(
         String::from("tracks/kick.tona"),
         String::from(
-            "kick = Drum(#kick, punch: 0.75, decay: 180ms)\n\nmix {\n    kick  0db  pan: 0\n}\n\n#drop {\n    kick [x _ _ _  x _ _ _  x _ _ _  x _ _ _]\n}\n",
+            r#"kick = Drum(#kick, punch: 0.75, decay: 180ms)
+
+mix {
+    kick  0db  pan: 0
+}
+
+#drop {
+    kick [x _ _ _  x _ _ _  x _ _ _  x _ _ _]
+}
+"#,
         ),
     );
     files.insert(
         String::from("tracks/bass.tona"),
         String::from(
-            "bass = Saw(cutoff: 320hz, decay: 220ms)\n    .lpf(1200hz, res: 0.4)\n\nmix {\n    bass  -4db  pan: -0.1\n}\n\n#drop {\n    bass [C2 C2 Eb2 C2  F2 F2 G2 Bb1]\n}\n",
+            r#"bass = Saw(cutoff: 320hz, decay: 220ms)
+    .lpf(1200hz, res: 0.4)
+
+mix {
+    bass  -4db  pan: -0.1
+}
+
+#drop {
+    bass [C2 C2 Eb2 C2  F2 F2 G2 Bb1]
+}
+"#,
         ),
     );
     files
@@ -263,7 +296,22 @@ fn test_m13_7_two_ws_clients_concurrent_lane_file_edits_converge_without_cross_f
 
 #[test]
 fn test_m13_7_cross_track_modulation_and_dynamic_registry_bounds_and_enums() {
-    let src = "bpm: 128\nroot: C3\nscale: #minor\n\nbass = Saw(cutoff: 420hz, decay: 200ms).lpf(1200hz, res: 0.4)\nlfo_a = LFO(rate: 0.5hz, depth: 0.35)\nlfo_a -> bass.cutoff\n\n#drop 4bars {\n    bass [C2 _ Eb2 _  F2 _ G2 _] * 2\n}\n\nsong {\n    #drop\n}\n";
+    let src = r#"bpm: 128
+root: C3
+scale: #minor
+
+bass = Saw(cutoff: 420hz, decay: 200ms).lpf(1200hz, res: 0.4)
+lfo_a = LFO(rate: 0.5hz, depth: 0.35)
+lfo_a -> bass.cutoff
+
+#drop 4bars {
+    bass [C2 _ Eb2 _  F2 _ G2 _] * 2
+}
+
+song {
+    #drop
+}
+"#;
     let lane_ws = tonalang::workspace::lanes::explode_into_lane_files(src)
         .expect("explode_into_lane_files should succeed");
     assert!(
@@ -350,7 +398,21 @@ fn test_regression_extract_step_symbol_never_spawns_phantom_x_synth_node() {
     );
 
     // Also verify `Cm9*2` and `Gm7*2` inside `harmony [...]` and melodic patterns unwrap `*` cleanly
-    let harmony_mult_src = "bpm: 126\nroot: C3\nscale: #minor\n\nharmony [Cm9:1bar * 2  Gm7:1bar * 2]\npad = PolySynth(waveform: #saw, cutoff: 1800hz)\n\n#main 4bars {\n    pad harmony\n}\n\nsong {\n    #main\n}\n";
+    let harmony_mult_src = r#"bpm: 126
+root: C3
+scale: #minor
+
+harmony [Cm9:1bar * 2  Gm7:1bar * 2]
+pad = PolySynth(waveform: #saw, cutoff: 1800hz)
+
+#main 4bars {
+    pad harmony
+}
+
+song {
+    #main
+}
+"#;
     let compiled_h = tonalang::compile(harmony_mult_src);
     assert!(
         compiled_h.diagnostics.is_empty(),
@@ -366,7 +428,29 @@ fn test_regression_extract_step_symbol_never_spawns_phantom_x_synth_node() {
 
 #[test]
 fn test_regression_dynamic_module_registry_param_validation_bounds_and_enum_tags() {
-    let src = "bpm: 128\nroot: C3\nscale: #minor\n\nsuper_lead = PolySynth(waveform: #supersaw, cutoff: 2400hz, detune: 0.22)\nacid_line  = PolySynth(waveform: #acid, cutoff: 680hz, res: 0.55)\nflange_fx  = ModEffect(mode: #flanger, rate: 0.45hz, depth: 3.2ms, voices: 3, mix: 0.5)\nvib_fx     = ModEffect(mode: #vibrato, rate: 4.5hz, depth: 1.5ms, mix: 0.4)\npan_fx     = ModEffect(mode: #autopan, rate: 1.2hz, depth: 12ms, mix: 0.6)\nstretcher  = TimeStretch(time_ratio: 1.25, pitch: -2.0)\nperf_fx    = PerformanceFx(stutter: 0.0, tape_stop: 0.0, mix: 0.5)\nsuper_lead -> flange_fx -> vib_fx -> pan_fx -> out\nacid_line -> stretcher -> perf_fx -> out\n\n#loop 4bars {\n    super_lead [C4 _ Eb4 _  G4 _ Bb4 _] * 2\n    acid_line  [C2 _ Eb2 _  G2 _ Bb2 _] * 2\n}\n\nsong {\n    #loop\n}\n";
+    let src = r#"bpm: 128
+root: C3
+scale: #minor
+
+super_lead = PolySynth(waveform: #supersaw, cutoff: 2400hz, detune: 0.22)
+acid_line  = PolySynth(waveform: #acid, cutoff: 680hz, res: 0.55)
+flange_fx  = ModEffect(mode: #flanger, rate: 0.45hz, depth: 3.2ms, voices: 3, mix: 0.5)
+vib_fx     = ModEffect(mode: #vibrato, rate: 4.5hz, depth: 1.5ms, mix: 0.4)
+pan_fx     = ModEffect(mode: #autopan, rate: 1.2hz, depth: 12ms, mix: 0.6)
+stretcher  = TimeStretch(time_ratio: 1.25, pitch: -2.0)
+perf_fx    = PerformanceFx(stutter: 0.0, tape_stop: 0.0, mix: 0.5)
+super_lead -> flange_fx -> vib_fx -> pan_fx -> out
+acid_line -> stretcher -> perf_fx -> out
+
+#loop 4bars {
+    super_lead [C4 _ Eb4 _  G4 _ Bb4 _] * 2
+    acid_line  [C2 _ Eb2 _  G2 _ Bb2 _] * 2
+}
+
+song {
+    #loop
+}
+"#;
     let compiled = tonalang::compile(src);
     assert!(
         compiled.diagnostics.is_empty(),
@@ -430,7 +514,26 @@ fn test_regression_dynamic_module_registry_param_validation_bounds_and_enum_tags
 
 #[test]
 fn test_regression_statement_harmony_and_voice_lyric_named_arg_and_docstring() {
-    let src = "bpm: 124\nroot: F3\nscale: #minor\n\nharmony [i:1bar  bVI:1bar  bIII:1bar  bVII:1bar]\n\npad  = Pad(cutoff: 2600hz)\nbass = Saw(cutoff: 480hz)\nvox  = Voice(voice: #nova, model: #formant)\n\n#verse 4bars {\n    pad harmony\n    bass.follow(harmony, [1 _ 1 5  1 _ 3 5  1 _ 1 5  1 _ 3 5])\n    vox [F4:4 Ab4:4 G4:4 F4:4] lyric: \"neon city lights tonight\"\n}\n\nsong {\n    #verse\n}\n";
+    let src = r#"bpm: 124
+root: F3
+scale: #minor
+
+harmony [i:1bar  bVI:1bar  bIII:1bar  bVII:1bar]
+
+pad  = Pad(cutoff: 2600hz)
+bass = Saw(cutoff: 480hz)
+vox  = Voice(voice: #nova, model: #formant)
+
+#verse 4bars {
+    pad harmony
+    bass.follow(harmony, [1 _ 1 5  1 _ 3 5  1 _ 1 5  1 _ 3 5])
+    vox [F4:4 Ab4:4 G4:4 F4:4] lyric: "neon city lights tonight"
+}
+
+song {
+    #verse
+}
+"#;
     let compiled = tonalang::compile(src);
     let errors: Vec<_> = compiled
         .diagnostics

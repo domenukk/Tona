@@ -719,7 +719,13 @@ mod tests {
     fn bare_fx_chained_track_routes_generator_priority_params_to_src_and_fx_slot_to_fx() {
         let mut core = StudioCore::new();
         core.open_project_baseline(String::from(
-            "bpm: 124\nautomix: off\nchords = PolySynth(waveform: #saw, cutoff: 220hz, decay: 0.15).lpf(4200hz).reverb(mix: 0.25)\n#a 1bar {\n    chords [C4]\n}\n",
+            r#"bpm: 124
+automix: off
+chords = PolySynth(waveform: #saw, cutoff: 220hz, decay: 0.15).lpf(4200hz).reverb(mix: 0.25)
+#a 1bar {
+    chords [C4]
+}
+"#,
         ))
         .expect("compile FX-chained script");
         let driver = RealtimeAudioDriver::new_headless(RealtimeAudioConfig::default());

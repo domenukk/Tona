@@ -284,16 +284,29 @@ fn test_r46_f01_drv_alias_song_lanes_live_macros_and_step_locks() {
 fn assert_f01_song_lanes(ws: &Path) {
     let lane_vp = ws.join("f01_lanes.tona");
     let lane_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "l_b = Bass(cutoff: 400hz, res: 0.2, drv: 1.0, filter_env_amount: 0, pitch_drift: 0, gain: -9db)\n",
-        "l_fm = Fm(drv: 1.0, gain: -9db)\nl_wt = Wavetable(drv: 1.0, gain: -9db)\n",
-        "l_nz = Noise(#pink, drv: 1.0, gain: -9db)\nl_sm = Sample(\"hit.wav\", drv: 1.0, lpf: 900hz, gain: -9db)\n",
+        r#"l_fm = Fm(drv: 1.0, gain: -9db)
+l_wt = Wavetable(drv: 1.0, gain: -9db)
+"#,
+        r#"l_nz = Noise(#pink, drv: 1.0, gain: -9db)
+l_sm = Sample("hit.wav", drv: 1.0, lpf: 900hz, gain: -9db)
+"#,
         "l_au = Audio(\"loop.wav\", drv: 1.0, lpf: 900hz, gain: -9db)\n",
-        "l_ad = Additive(partials: 6, drv: 1.0, gain: -9db)\nl_md = ModalSynth(brightness: 0.5, drv: 1.0, gain: -9db)\n",
+        r#"l_ad = Additive(partials: 6, drv: 1.0, gain: -9db)
+l_md = ModalSynth(brightness: 0.5, drv: 1.0, gain: -9db)
+"#,
         "#s 1bar {\n",
         "    l_b [C2:1bar] ; l_fm [C4:1bar] ; l_wt [E4:1bar] ; l_nz [C3:1bar]\n",
-        "    l_sm [C4:1bar] ; l_au \"loop.wav\" ; l_ad [G3:1bar] ; l_md [C4:1bar]\n}\n",
-        "song {\n    #s\n",
+        r#"    l_sm [C4:1bar] ; l_au "loop.wav" ; l_ad [G3:1bar] ; l_md [C4:1bar]
+}
+"#,
+        r#"song {
+    #s
+"#,
         "    l_b.drv 1: 1.0 2: 5.0 #lin\n    l_fm.drv 1: 1.0 2: 5.0 #lin\n",
         "    l_wt.drv 1: 1.0 2: 5.0 #lin\n    l_nz.drv 1: 1.0 2: 5.0 #lin\n",
         "    l_sm.drv 1: 1.0 2: 5.0 #lin\n    l_au.drv 1: 1.0 2: 5.0 #lin\n",
@@ -326,12 +339,19 @@ fn assert_f01_song_lanes(ws: &Path) {
 fn assert_f01_live_macros(ws: &Path) {
     let mac_vp = ws.join("f01_macro.tona");
     let mac_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "m_b = Bass(cutoff: 400hz, res: 0.2, drv: 0.0, filter_env_amount: 0, pitch_drift: 0, gain: -9db)\n",
         "m_nz = Noise(#pink, drv: 0.0, gain: -9db)\n",
         "m_sm = Sample(\"hit.wav\", drv: 0.0, lpf: 900hz, gain: -9db)\n",
         "macro mac_drv = 0.5 { m_b.drv: 0.0..8.0, m_nz.drv: 0.0..8.0, m_sm.drv: 0.0..8.0 }\n",
-        "#s 1bar {\n    m_b [C2:1bar] ; m_nz [C3:1bar] ; m_sm [C4:1bar]\n}\nsong { #s }\n",
+        r#"#s 1bar {
+    m_b [C2:1bar] ; m_nz [C3:1bar] ; m_sm [C4:1bar]
+}
+song { #s }
+"#,
     );
     write_vs(&mac_vp, mac_src);
     let g = compile_file_filtered(&mac_vp, false);
@@ -366,17 +386,29 @@ fn assert_f01_live_macros(ws: &Path) {
 fn assert_f01_step_locks(ws: &Path) {
     let lock_vp = ws.join("f01_locks.tona");
     let lock_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "k_b = Bass(cutoff: 400hz, res: 0.2, drv: 2.5, filter_env_amount: 0, pitch_drift: 0, gain: -9db)\n",
-        "k_fm = Fm(drv: 2.5, gain: -9db)\nk_wt = Wavetable(drv: 2.5, gain: -9db)\n",
-        "k_nz = Noise(#pink, drv: 2.5, gain: -9db)\nk_sm = Sample(\"hit.wav\", drv: 2.5, lpf: 900hz, gain: -9db)\n",
+        r#"k_fm = Fm(drv: 2.5, gain: -9db)
+k_wt = Wavetable(drv: 2.5, gain: -9db)
+"#,
+        r#"k_nz = Noise(#pink, drv: 2.5, gain: -9db)
+k_sm = Sample("hit.wav", drv: 2.5, lpf: 900hz, gain: -9db)
+"#,
         "k_au = Audio(\"loop.wav\", drv: 2.5, lpf: 900hz, gain: -9db)\n",
-        "k_ad = Additive(partials: 6, drv: 2.5, gain: -9db)\nk_md = ModalSynth(brightness: 0.5, drv: 2.5, gain: -9db)\n",
+        r#"k_ad = Additive(partials: 6, drv: 2.5, gain: -9db)
+k_md = ModalSynth(brightness: 0.5, drv: 2.5, gain: -9db)
+"#,
         "#s 1bar {\n",
         "    k_b [C2:1beat(drv: 4.5) C2:3beats] ; k_fm [C4:1beat(drv: 4.5) C4:3beats]\n",
         "    k_wt [E4:1beat(drv: 4.5) E4:3beats] ; k_nz [C3:1beat(drv: 4.5) C3:3beats]\n",
         "    k_sm [C4:1beat(drv: 4.5, lpf: 2.4khz) C4:3beats] ; k_au [C4:1beat(drv: 4.5, lpf: 2.4khz) C4:3beats]\n",
-        "    k_ad [G3:1beat(drv: 4.5) G3:3beats] ; k_md [C4:1beat(drv: 4.5) C4:3beats]\n}\nsong { #s }\n",
+        r#"    k_ad [G3:1beat(drv: 4.5) G3:3beats] ; k_md [C4:1beat(drv: 4.5) C4:3beats]
+}
+song { #s }
+"#,
     );
     write_vs(&lock_vp, lock_src);
     let g = compile_file_filtered(&lock_vp, false);
@@ -414,7 +446,10 @@ fn assert_f01_step_locks(ws: &Path) {
 #[test]
 fn test_r46_f02_explicit_lpf_chain_external_drive_pipe_and_section_song_automation_single_filter() {
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "w1 = Lfo(4hz, shape: #sine)\n",
         "n_lpf = Noise(#pink, gain: -8db).lpf(cutoff: 900hz)\n",
         "n_lpf_ch = Noise(#pink, gain: -8db).lpf(cutoff: 900hz).chorus(0.1)\n",
@@ -547,15 +582,27 @@ fn test_r46_f03_companion_filtered_split_overlap_lane_end_boundary_parity() {
     write_stereo_multitone_wav(&guard.path.join("audio/hit.wav"), FRAMES_FOUR_BEATS_48K);
     let ov_vp = guard.path.join("comp_overlap.tona");
     let ov_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "n = Noise(#pink, cutoff: 300hz, res: 0.15, drive: 0.5, gain: -8db)\n",
         "smp = Sample(\"hit.wav\", cutoff: 300hz, res: 0.15, drive: 0.5, gain: -8db)\n",
         "ad = Additive(partials: 6, cutoff: 300hz, res: 0.15, drive: 0.5, gain: -8db)\n",
         "md = ModalSynth(brightness: 0.5, cutoff: 300hz, res: 0.15, drive: 0.5, gain: -8db)\n",
-        "#sec 2bars {\n    n [C3:2bars] ; smp [C4:2bars] ; ad [G3:2bars] ; md [C4:2bars]\n",
-        "    n.drive 0.5 -> 6.5 #smooth over 2bars\n    smp.drive 0.5 -> 6.5 #smooth over 2bars\n",
-        "    ad.drive 0.5 -> 6.5 #smooth over 2bars\n    md.drive 0.5 -> 6.5 #smooth over 2bars\n}\n",
-        "song {\n    #sec\n",
+        r#"#sec 2bars {
+    n [C3:2bars] ; smp [C4:2bars] ; ad [G3:2bars] ; md [C4:2bars]
+"#,
+        r#"    n.drive 0.5 -> 6.5 #smooth over 2bars
+    smp.drive 0.5 -> 6.5 #smooth over 2bars
+"#,
+        r#"    ad.drive 0.5 -> 6.5 #smooth over 2bars
+    md.drive 0.5 -> 6.5 #smooth over 2bars
+}
+"#,
+        r#"song {
+    #sec
+"#,
         "    n.drive 1.2: 8.0 1.4: 8.0\n    smp.drive 1.2: 8.0 1.4: 8.0\n",
         "    ad.drv 1.2: 8.0 1.4: 8.0\n    md.drv 1.2: 8.0 1.4: 8.0\n}\n",
     );
@@ -602,12 +649,18 @@ fn test_r46_f04_param_at_beat_sampler_audio_drv_drive_and_lpf_constructor_and_cl
     }
     let vp = guard.path.join("sampler_audio_ctor_clone.tona");
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "sm1 = Sample(\"hit.wav\", drv: 2.5, lpf: 900hz, gain: -9db)\n",
         "sm2 = sm1(drv: 3.5, lpf: 1500hz)\n",
         "au1 = Audio(\"loop.wav\", drv: 2.5, lpf: 900hz, gain: -9db)\n",
         "au2 = au1(drv: 3.5, lpf: 1500hz)\n",
-        "#s 1bar {\n    sm1 [C4:1bar] ; sm2 [C4:1bar] ; au1 \"loop.wav\" ; au2 \"loop.wav\"\n}\n",
+        r#"#s 1bar {
+    sm1 [C4:1bar] ; sm2 [C4:1bar] ; au1 "loop.wav" ; au2 "loop.wav"
+}
+"#,
         "song { #s }\n",
     );
     write_vs(&vp, src);
@@ -680,7 +733,10 @@ fn test_r46_f04_param_at_beat_sampler_audio_drv_drive_and_lpf_constructor_and_cl
 #[test]
 fn test_r46_f05_track_clone_drv_override_clears_inherited_drive_modulation_cable() {
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "w1 = Lfo(3hz, shape: #sine)\n",
         "m1 = Noise(#pink, gain: -9db)\n",
         "w1 * 0.4 -> m1.drive\n",
@@ -689,7 +745,10 @@ fn test_r46_f05_track_clone_drv_override_clears_inherited_drive_modulation_cable
         "w1 * 0.4 -> k1.drv\n",
         "w1 * 300hz -> k1.cutoff\n",
         "k2 = k1(drive: 3.5, lpf: 1500hz)\n",
-        "#s 1bar {\n    m1 [C3:1bar] ; m2 [E3:1bar] ; k1 [C3:1bar] ; k2 [E3:1bar]\n}\n",
+        r#"#s 1bar {
+    m1 [C3:1bar] ; m2 [E3:1bar] ; k1 [C3:1bar] ; k2 [E3:1bar]
+}
+"#,
         "song { #s }\n",
     );
     let g = compile_clean_str(src, false);

@@ -1,0 +1,110 @@
+// Movement XI: Stille im Silizium — shimmer ambient & meditative synth soundscape, 88 BPM
+// Act V (Return to the Eternal Bell) — luminous D-Lydian shimmer pads, celesta & analog coda:
+//   1. #mvt11_ascent_catharsis      (16 bars @ 90 BPM) — Shimmer pad & analog flute catharsis
+//   2. #mvt11_stille_reconciliation (20 bars @ 88 BPM, morph: 4bars) — Felted synth keys & harp duet
+//   3. #mvt11_eternal_bourdon_bell  (16 bars @ 84 BPM, morph: 4bars) — Eternal D2 bell & fade out
+
+use "../lib/leitmotifs.tona"
+use "../lib/mix_console.tona"
+
+bpm: 88
+root: D2
+scale: #lydian
+swing: 0
+
+mvt11_kick_heartbeat = [X _ _ _  _ _ _ _  o _ _ _  _ _ _ _]
+mvt11_kick_sub_pulse = [
+                        D1@0.86 ~ ~ ~  _ _ _ _  A1@0.76 ~ ~ ~  _ _ _ _
+                       | B1@0.82 ~ ~ ~  _ _ _ _  G1@0.78 ~ ~ ~  A1@0.72 ~ ~ ~
+                        ]
+mvt11_hat_shimmer   = [x _ o _  x _ o _  x _ o _  x _ o _]
+mvt11_shaker_breath = [_ o _ x  _ o _ x  _ o _ x  _ o _ x]
+
+mvt11_bourdon_d2_bell = [
+                         D2@0.86 ~ ~ ~  _ _ _ _  A2@0.72 ~ ~ ~  _ _ _ _
+                        | D3@0.8 ~ ~ ~  _ _ _ _  A2@0.68 ~ ~ ~  D2@0.82 ~ ~ ~
+                         ]
+
+mvt11_sparkle_arp = [
+                     D4@0.66 _ A4@0.58 _  F#4@0.62 _ D5@0.68 _  C#5@0.64 _ A4@0.56 _  E4@0.6 _ _ _
+                    | D4@0.64 _ B4@0.58 _  F#4@0.62 _ D5@0.66 _  G4@0.62 _ F#4@0.58 _  E4@0.56 _ D4@0.62 _
+                     ]
+
+#mvt11_ascent_catharsis 16bars, bpm: 90 {
+    master_ride.gain 0.9 -> 0.98 over 16bars
+    piano_filter.cutoff 4.4khz -> 6.2khz over 16bars #exp
+    celesta_filter.cutoff 4.6khz -> 6.4khz over 16bars #exp
+    lead_filter.cutoff 4.2khz -> 6.2khz over 16bars #exp
+    violin_filter.cutoff 4.4khz -> 6.2khz over 16bars #exp
+
+    kick_sub mvt11_kick_sub_pulse, vol: 0.78
+    kick_body mvt11_kick_heartbeat, vol: 0.66, humanize: 0.04
+    hat_c mvt11_hat_shimmer, vol: 0.46
+    shaker mvt11_shaker_breath, vol: 0.42, humanize: 0.05
+
+    sub_bass motif_beta_pedal_d, vol: 0.82
+    glass_pad prog_beta_lydian_d, vol: 0.8
+    cathedral_choir prog_beta_lydian_d, vol: 0.78
+    concert_flute alpha_call_lydian_16, vol: 0.9, humanize: 0.05
+
+    at(4bars) {
+        celesta mvt11_sparkle_arp, vol: 0.72
+        ride              [o _ _ _  _ _ _ _  o _ _ _  _ _ _ _], vol: 0.36
+    }
+    at(8bars) {
+        analog_brass (theme_rain_brass + motif_alpha_lydian), vol: 0.9, humanize: 0.05
+        concert_harp prog_beta_lydian_d, vol: 0.78
+        symphonic_strings prog_beta_lydian_d, vol: 0.78
+    }
+}
+
+#mvt11_stille_reconciliation 20bars, bpm: 88, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 0.98 -> 0.94 over 20bars
+    celesta_filter.cutoff 6khz -> 5.2khz over 20bars #exp
+    piano_filter.cutoff 6khz -> 5.2khz over 20bars #exp
+    tine_filter.cutoff 5.6khz -> 4.8khz over 20bars #exp
+
+    kick_sub mvt11_kick_sub_pulse, vol: 0.76, vel: vels_decrescendo_16
+    kick_body mvt11_kick_heartbeat, vol: 0.64, humanize: 0.04
+    hat_c mvt11_hat_shimmer, vol: 0.48
+    shaker mvt11_shaker_breath, vol: 0.44
+
+    sub_bass motif_beta_pedal_d, vol: 0.8
+    felted_piano theme_bell_triad, vol: 0.9, humanize: 0.05
+    tine_piano prog_beta_lydian_d, vol: 0.82
+    warm_pad prog_beta_lydian_d, vol: 0.76
+    glass_pad prog_beta_lydian_d, vol: 0.76
+
+    at(6bars) {
+        glockenspiel mvt11_sparkle_arp, vol: 0.62
+        solo_cello motif_alpha_lydian, vol: 0.88, humanize: 0.05
+    }
+    at(12bars) {
+        celesta theme_bell_triad, vol: 0.78
+        jazz_vibes prog_beta_lydian_d, vol: 0.74
+        whistle_lead (theme_rain_brass + motif_alpha_lydian), vol: 0.88, humanize: 0.05
+    }
+}
+
+#mvt11_eternal_bourdon_bell 16bars, bpm: 84, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 0.94 -> 0.74 over 16bars
+    celesta_filter.cutoff 5.2khz -> 4.4khz over 16bars #exp
+    piano_filter.cutoff 5.2khz -> 4.4khz over 16bars #exp
+    violin_filter.cutoff 5.2khz -> 4.4khz over 16bars #exp
+
+    kick_sub mvt11_kick_sub_pulse, vol: 0.72, vel: vels_decrescendo_16
+    shaker mvt11_shaker_breath, vol: 0.3, vel: vels_decrescendo_16
+
+    sub_bass motif_beta_pedal_d, vol: 0.76, vel: vels_decrescendo_16
+    bourdon_bell mvt11_bourdon_d2_bell, vol: 0.78, vel: vels_decrescendo_16
+    felted_piano theme_bell_triad, vol: 0.86, vel: vels_decrescendo_16
+    solo_cello motif_alpha_lydian, vol: 0.86, vel: vels_decrescendo_16
+    glass_pad prog_beta_lydian_d, vol: 0.78
+
+    at(8bars) {
+        celesta mvt11_sparkle_arp, vol: 0.68, vel: vels_decrescendo_16
+        concert_harp theme_bell_triad, vol: 0.78, vel: vels_decrescendo_16
+        cathedral_choir prog_beta_lydian_d, vol: 0.76
+        symphonic_strings prog_beta_lydian_d, vol: 0.74
+    }
+}

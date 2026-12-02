@@ -151,8 +151,16 @@ fn test_m24_4_tona_fmt_help_version_and_strict_unknown_flags() {
 #[test]
 fn test_m24_4_tona_fmt_multi_file_check_and_format_never_drops_early_args() {
     let dir = TempTargetDir::new("multi_file");
-    let canonical = "bpm: 128\n\nkick = Drum(#kick)\n";
-    let unformatted = "bpm: 128\n\n\n\nkick=Drum(#kick)\n";
+    let canonical = r#"bpm: 128
+
+kick = Drum(#kick)
+"#;
+    let unformatted = r#"bpm: 128
+
+
+
+kick=Drum(#kick)
+"#;
 
     let bad_vs = dir.path().join("bad.tona");
     let good1_vs = dir.path().join("good1.tona");
@@ -247,8 +255,16 @@ fn test_tona_fmt_in_place_format_agrees_with_check_and_preserves_crlf_line_endin
     const CANONICAL_BPM_LINE: &str = "bpm: 120";
     const MESSY_BPM_LINE: &str = "bpm:      120";
 
-    let canonical_lf =
-        tona_fmt("bpm: 120\n\nkick = Drum(#kick)\n\n#a 1bar {\n    kick [X _ _ _]\n}\n");
+    let canonical_lf = tona_fmt(
+        r#"bpm: 120
+
+kick = Drum(#kick)
+
+#a 1bar {
+    kick [X _ _ _]
+}
+"#,
+    );
     assert_eq!(
         tona_fmt(&canonical_lf),
         canonical_lf,
@@ -311,7 +327,7 @@ fn test_m24_4_builtin_presets_brand_free_concise_and_id_preserved() {
     assert_eq!(presets.len(), via_get.len());
 
     let expected_ids = [
-        "berghain_monolith",
+        "concrete_monolith",
         "apex_techno",
         "neon_horizon",
         "ambient_lydian_drift",
@@ -320,10 +336,10 @@ fn test_m24_4_builtin_presets_brand_free_concise_and_id_preserved() {
         "microtonal_19edo_chillhop",
         "cyberpunk_synthwave_arp",
         "titan_protocol",
-        "opxy_cyber_jam",
-        "ko2_hiphop_groove",
+        "pocket_sequencer_cyber_jam",
+        "pocket_sampler_hiphop_groove",
         "punch_in_circus",
-        "midnight_village_vanguard",
+        "midnight_cellar_nu_jazz",
     ];
     let actual_ids: Vec<&str> = presets.iter().map(|p| p.id.as_str()).collect();
     assert_eq!(

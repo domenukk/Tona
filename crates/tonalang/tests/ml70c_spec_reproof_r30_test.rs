@@ -127,23 +127,27 @@ fn write_workspace_files(root: &Path, main_src: &str, files: &[(&str, &str)]) {
 
 #[test]
 fn r30_f01_step_parameter_locks_reroll_choose_and_rand_per_trigger() {
-    let src = "bpm: 120\nseed: 23\nmastering: #raw\nautomix: off\n\
-        pool_cuts = [400hz, 2khz]\n\
-        only_second = [0.0, 1.0]\n\
-        even_weights = [0.5, 0.5]\n\
-        lock_det = Saw(cutoff: 900hz)\n\
-        lock_var = Saw(cutoff: 900hz)\n\
-        lock_reroll = Saw(cutoff: 900hz)\n\
-        lock_rand = Saw(cutoff: 900hz)\n\
-        #s 16bars {\n\
-            lock_det [C4(cutoff: choose([400hz, 2khz], [0.0, 1.0])) _ _ _]\n\
-            lock_var [C4(cutoff: choose(pool_cuts, only_second)) _ _ _]\n\
-            lock_reroll [C4(cutoff: choose([400hz, 2khz], even_weights)) _ _ _]\n\
-            lock_rand [C4(cutoff: rand(400hz, 2khz)) _ _ _]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let src = r#"bpm: 120
+seed: 23
+mastering: #raw
+automix: off
+pool_cuts = [400hz, 2khz]
+only_second = [0.0, 1.0]
+even_weights = [0.5, 0.5]
+lock_det = Saw(cutoff: 900hz)
+lock_var = Saw(cutoff: 900hz)
+lock_reroll = Saw(cutoff: 900hz)
+lock_rand = Saw(cutoff: 900hz)
+#s 16bars {
+lock_det [C4(cutoff: choose([400hz, 2khz], [0.0, 1.0])) _ _ _]
+lock_var [C4(cutoff: choose(pool_cuts, only_second)) _ _ _]
+lock_reroll [C4(cutoff: choose([400hz, 2khz], even_weights)) _ _ _]
+lock_rand [C4(cutoff: rand(400hz, 2khz)) _ _ _]
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(src);
 
     for tgt in ["lock_det", "lock_var"] {
@@ -200,64 +204,118 @@ fn r30_f01_step_parameter_locks_reroll_choose_and_rand_per_trigger() {
 #[test]
 fn r30_f02_weighted_choose_rejects_mismatched_lengths_and_negative_zero_nan_weights() {
     let invalid_cases = [
-        "lead = Saw()\n#s 1bar {\n    lead [choose([C4, E4, G4], [0.8, 0.2]) _ _ _]\n}\n",
-        "pool = [C4, E4, G4]\nw = [0.8, 0.2]\nlead = Saw()\n#s 1bar {\n    lead [choose(pool, w) _ _ _]\n}\n",
-        "lead = Saw()\n#s 1bar {\n    lead [choose([C4, G4], [-1.0, 0.0]) _ _ _]\n}\n",
-        "lead = Saw()\n#s 1bar {\n    lead [choose([C4, G4], [-0.5, 1.0]) _ _ _]\n}\n",
-        "lead = Saw()\n#s 1bar {\n    lead [choose([C4, G4], [0.0, 0.0]) _ _ _]\n}\n",
-        "lead = Saw()\n#s 1bar {\n    lead [choose([C4, G4], [0.0 / 0.0, 1.0]) _ _ _]\n}\n",
-        "x = choose([10, 20, 30], [0.5, 0.5])\nlead = Saw()\n#s 1bar {\n    lead [C4]\n}\n",
+        r#"lead = Saw()
+#s 1bar {
+    lead [choose([C4, E4, G4], [0.8, 0.2]) _ _ _]
+}
+"#,
+        r#"pool = [C4, E4, G4]
+w = [0.8, 0.2]
+lead = Saw()
+#s 1bar {
+    lead [choose(pool, w) _ _ _]
+}
+"#,
+        r#"lead = Saw()
+#s 1bar {
+    lead [choose([C4, G4], [-1.0, 0.0]) _ _ _]
+}
+"#,
+        r#"lead = Saw()
+#s 1bar {
+    lead [choose([C4, G4], [-0.5, 1.0]) _ _ _]
+}
+"#,
+        r#"lead = Saw()
+#s 1bar {
+    lead [choose([C4, G4], [0.0, 0.0]) _ _ _]
+}
+"#,
+        r#"lead = Saw()
+#s 1bar {
+    lead [choose([C4, G4], [0.0 / 0.0, 1.0]) _ _ _]
+}
+"#,
+        r#"x = choose([10, 20, 30], [0.5, 0.5])
+lead = Saw()
+#s 1bar {
+    lead [C4]
+}
+"#,
     ];
     for body in invalid_cases {
-        let full = format!("bpm: 120\n{body}song {{\n    #s\n}}\n");
+        let full = format!(
+            r#"bpm: 120
+{body}song {{
+    #s
+}}
+"#
+        );
         assert!(
             has_error_diagnostic(&full),
             "Invalid weighted choose `{body}` must emit SEVERITY_ERROR"
         );
     }
 
-    let valid_src = "bpm: 120\nseed: 11\n\
-        pool = [C4, E4, G4]\n\
-        w = [0.5, 0.3, 0.2]\n\
-        lead = Saw()\n\
-        #s 1bar {\n\
-            lead [choose(pool, w) choose([C4, G4], [1.0, 0.0]) _ _]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let valid_src = r#"bpm: 120
+seed: 11
+pool = [C4, E4, G4]
+w = [0.5, 0.3, 0.2]
+lead = Saw()
+#s 1bar {
+lead [choose(pool, w) choose([C4, G4], [1.0, 0.0]) _ _]
+}
+song {
+#s
+}
+"#;
     assert!(!compile_clean_graph(valid_src).nodes.is_empty());
 }
 
 #[test]
 fn r30_f03_tona_fmt_preserves_comma_arrays_and_postfix_index_slice_expressions() {
-    let raw_src = "bpm: 120\n\n\
-        fn make_arr() {\n    return [100hz, 200hz, 400hz]\n}\n\
-        fn pick_cell(m, r, c) {\n    return m[r][c]\n}\n\n\
-        arr = [10, 20, 30]\n\
-        matrix = [[10, 20], [30, 40]]\n\
-        lut20 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]\n\
-        riff = [C4 E4 F4 G4  A4 B4 C5 D5]\n\
-        idx_a = 0\n\
-        idx_b = 1\n\
-        idx_c = 1\n\
-        val_x = arr[2]\n\
-        y = matrix[1][0]\n\
-        elem_19 = lut20[19]\n\
-        z = riff[1..4][2]\n\
-        w = (make_arr())[2]\n\
-        q = arr[idx_a + idx_b + idx_c]\n\
-        p = pick_cell(matrix, 1, 0)\n\
-        assert_eq(val_x, 30)\n\
-        assert_eq(y, 30)\n\
-        assert_eq(elem_19, 19)\n\
-        assert_eq(w, 400hz)\n\
-        assert_eq(q, 30)\n\
-        assert_eq(p, 30)\n\n\
-        hats = Drum(#hat_closed, decay: 55ms)\n\
-        lead = Saw(cutoff: w)\n\n\
-        #s 1bar {\n    hats [x[XX] _ x _]\n    lead [z _ E4 _]\n}\n\n\
-        song {\n    #s\n}\n";
+    let raw_src = r#"bpm: 120
+
+fn make_arr() {
+    return [100hz, 200hz, 400hz]
+}
+fn pick_cell(m, r, c) {
+    return m[r][c]
+}
+
+arr = [10, 20, 30]
+matrix = [[10, 20], [30, 40]]
+lut20 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+riff = [C4 E4 F4 G4  A4 B4 C5 D5]
+idx_a = 0
+idx_b = 1
+idx_c = 1
+val_x = arr[2]
+y = matrix[1][0]
+elem_19 = lut20[19]
+z = riff[1..4][2]
+w = (make_arr())[2]
+q = arr[idx_a + idx_b + idx_c]
+p = pick_cell(matrix, 1, 0)
+assert_eq(val_x, 30)
+assert_eq(y, 30)
+assert_eq(elem_19, 19)
+assert_eq(w, 400hz)
+assert_eq(q, 30)
+assert_eq(p, 30)
+
+hats = Drum(#hat_closed, decay: 55ms)
+lead = Saw(cutoff: w)
+
+#s 1bar {
+    hats [x[XX] _ x _]
+    lead [z _ E4 _]
+}
+
+song {
+    #s
+}
+"#;
 
     assert!(!compile_clean_graph(raw_src).nodes.is_empty());
 
@@ -293,14 +351,28 @@ fn r30_f04_lane_workspace_resolves_file_relative_use_imports_inside_track_files(
     let tmp = tempfile::tempdir().expect("create tempdir");
     let shared_src = "SHARED_CUT = 720hz\n";
     let local_helper_src = "LEAD_RES = 0.35\n";
-    let main_src = "bpm: 124\nroot: C3\nscale: #minor\n\n\
-        use \"tracks/lead.tona\"\n\n\
-        #verse 2bars {\n}\n\n\
-        song {\n    #verse\n}\n";
-    let lead_rel_src = "use \"../shared/constants.tona\"\n\
-        use \"./lead_helper.tona\"\n\n\
-        lead = Saw(cutoff: SHARED_CUT, res: LEAD_RES)\n\n\
-        #verse {\n    lead [C3 _ Eb3 _  G3 _ C4 _]\n}\n";
+    let main_src = r#"bpm: 124
+root: C3
+scale: #minor
+
+use "tracks/lead.tona"
+
+#verse 2bars {
+}
+
+song {
+    #verse
+}
+"#;
+    let lead_rel_src = r#"use "../shared/constants.tona"
+use "./lead_helper.tona"
+
+lead = Saw(cutoff: SHARED_CUT, res: LEAD_RES)
+
+#verse {
+    lead [C3 _ Eb3 _  G3 _ C4 _]
+}
+"#;
 
     let ws_rel = tmp.path().join("ws_rel");
     write_workspace_files(
@@ -334,48 +406,57 @@ fn r30_f04_lane_workspace_resolves_file_relative_use_imports_inside_track_files(
 
 #[test]
 fn r30_f05_explode_and_join_lane_files_roundtrips_preset_tracks_bus_mix_and_harmony() {
-    let raw_torture = "// Round-30 Lane Roundtrip Torture\n\
-        bpm: 126\n\
-        root: F2\n\
-        scale: #minor\n\
-        harmony [i:1bar  bVI:1bar]\n\n\
-        preset WarmPad = PolySynth(waveform: #pad, voices: 6).chorus(mix: 0.3)\n\
-        macro energy = 0.5 { lead.lpf#1.cutoff: 500hz..3khz }\n\n\
-        kick = Drum(#kick, decay: 200ms)\n\
-        lead = Saw(cutoff: 2khz)\n\
-            .lpf(900hz, res: 0.35)\n\
-            .lpf(2.4khz, res: 0.25)\n\
-            .chorus(mix: 0.25)\n\
-            .reverb(mix: 0.2)\n\
-        keys = WarmPad { cutoff: 1.6khz }\n\
-        space = Bus().reverb(room: 0.85)\n\n\
-        kick.duck(lead, amount: 0.7, release: 80ms)\n\n\
-        mix {\n\
-            kick   -2db\n\
-            lead   -5db   space: -12db\n\
-            keys   -7db   space: -8db\n\
-            space  -6db\n\
-        }\n\n\
-        #intro 2bars {\n\
-            keys harmony\n\
-        }\n\n\
-        #drop 2bars {\n\
-            kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-            keys harmony\n\
-            lead.follow(harmony, [1 _ 3 5  _ 5 3 _  1 _ 3 5  _ 7 5 _])\n\
-        }\n\n\
-        song {\n\
-            #intro\n\
-            #drop\n\
-            marker 3 \"Drop In\"\n\
-            loop 3..5\n\
-            lead.lpf#1.cutoff  3: 600hz  5: 2.8khz\n\
-        }\n\n\
-        live {\n\
-            launch: 1bar\n\
-            #intro  then #drop\n\
-            #drop   then stop\n\
-        }\n";
+    let raw_torture = r#"// Round-30 Lane Roundtrip Torture
+bpm: 126
+root: F2
+scale: #minor
+harmony [i:1bar  bVI:1bar]
+
+preset WarmPad = PolySynth(waveform: #pad, voices: 6).chorus(mix: 0.3)
+macro energy = 0.5 { lead.lpf#1.cutoff: 500hz..3khz }
+
+kick = Drum(#kick, decay: 200ms)
+lead = Saw(cutoff: 2khz)
+.lpf(900hz, res: 0.35)
+.lpf(2.4khz, res: 0.25)
+.chorus(mix: 0.25)
+.reverb(mix: 0.2)
+keys = WarmPad { cutoff: 1.6khz }
+space = Bus().reverb(room: 0.85)
+
+kick.duck(lead, amount: 0.7, release: 80ms)
+
+mix {
+kick   -2db
+lead   -5db   space: -12db
+keys   -7db   space: -8db
+space  -6db
+}
+
+#intro 2bars {
+keys harmony
+}
+
+#drop 2bars {
+kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+keys harmony
+lead.follow(harmony, [1 _ 3 5  _ 5 3 _  1 _ 3 5  _ 7 5 _])
+}
+
+song {
+#intro
+#drop
+marker 3 "Drop In"
+loop 3..5
+lead.lpf#1.cutoff  3: 600hz  5: 2.8khz
+}
+
+live {
+launch: 1bar
+#intro  then #drop
+#drop   then stop
+}
+"#;
 
     let canon_single = tona_fmt(raw_torture);
     assert_eq!(tona_fmt(&canon_single), canon_single);
@@ -450,33 +531,80 @@ fn r30_f05_explode_and_join_lane_files_roundtrips_preset_tracks_bus_mix_and_harm
 #[test]
 fn r30_f06_step_sequenced_param_arrays_validate_units_ranges_tags_and_single_dot_targets() {
     let neg_cases = [
-        "lead = Saw()\n#s 1bar {\n    lead.cutoff [400hz 50ms]\n    lead [C4]\n}\n",
-        "lead = Saw()\n#s 1bar {\n    lead.cutoff [400hz 999khz]\n    lead [C4]\n}\n",
-        "lead = Saw().lpf(800hz).lpf(2khz)\n#s 1bar {\n    lead.lpf#2.cutoff [400hz 50ms]\n    lead [C4]\n}\n",
-        "lead = Saw().lpf(800hz).lpf(2khz)\n#s 1bar {\n    lead.lpf#2.cutoff [400hz 999khz]\n    lead [C4]\n}\n",
-        "lead = Saw()\n#s 1bar {\n    lead.waveform [#saw #bogus_wave]\n    lead [C4]\n}\n",
-        "d = Drum(#kick)\n#s 1bar {\n    d.cutoff [400hz 800hz]\n    d [X _ _ _]\n}\n",
-        "lead = Saw().lpf(800hz).lpf(2khz)\n#s 1bar {\n    lead.lpf#0.cutoff [400hz 800hz]\n    lead [C4]\n}\n",
-        "lead = Saw().lpf(800hz).lpf(2khz)\n#s 1bar {\n    lead.lpf#3.cutoff [400hz 800hz]\n    lead [C4]\n}\n",
+        r#"lead = Saw()
+#s 1bar {
+    lead.cutoff [400hz 50ms]
+    lead [C4]
+}
+"#,
+        r#"lead = Saw()
+#s 1bar {
+    lead.cutoff [400hz 999khz]
+    lead [C4]
+}
+"#,
+        r#"lead = Saw().lpf(800hz).lpf(2khz)
+#s 1bar {
+    lead.lpf#2.cutoff [400hz 50ms]
+    lead [C4]
+}
+"#,
+        r#"lead = Saw().lpf(800hz).lpf(2khz)
+#s 1bar {
+    lead.lpf#2.cutoff [400hz 999khz]
+    lead [C4]
+}
+"#,
+        r#"lead = Saw()
+#s 1bar {
+    lead.waveform [#saw #bogus_wave]
+    lead [C4]
+}
+"#,
+        r#"d = Drum(#kick)
+#s 1bar {
+    d.cutoff [400hz 800hz]
+    d [X _ _ _]
+}
+"#,
+        r#"lead = Saw().lpf(800hz).lpf(2khz)
+#s 1bar {
+    lead.lpf#0.cutoff [400hz 800hz]
+    lead [C4]
+}
+"#,
+        r#"lead = Saw().lpf(800hz).lpf(2khz)
+#s 1bar {
+    lead.lpf#3.cutoff [400hz 800hz]
+    lead [C4]
+}
+"#,
     ];
     for body in neg_cases {
-        let full = format!("bpm: 120\n{body}song {{\n    #s\n}}\n");
+        let full = format!(
+            r#"bpm: 120
+{body}song {{
+    #s
+}}
+"#
+        );
         assert!(
             has_error_diagnostic(&full),
             "Invalid step-sequenced parameter array `{body}` must emit SEVERITY_ERROR"
         );
     }
 
-    let pos_src = "bpm: 120\n\
-        lead = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)\n\
-        #s 1bar {\n\
-            lead.cutoff [400hz _ 1.2khz ~]\n\
-            lead.waveform [#saw #square]\n\
-            lead.lpf#2.cutoff [400hz * 2 2khz * 2]\n\
-            lead [C4 E4 G4 B4]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let pos_src = r#"bpm: 120
+lead = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)
+#s 1bar {
+lead.cutoff [400hz _ 1.2khz ~]
+lead.waveform [#saw #square]
+lead.lpf#2.cutoff [400hz * 2 2khz * 2]
+lead [C4 E4 G4 B4]
+}
+song {
+#s
+}
+"#;
     assert!(!compile_clean_graph(pos_src).nodes.is_empty());
 }

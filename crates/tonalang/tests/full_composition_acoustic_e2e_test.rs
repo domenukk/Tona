@@ -79,7 +79,7 @@ fn test_all_example_compositions_acoustic_e2e() {
             "Graph must have active nodes in {file_stem}"
         );
         // Start the short render window from the first scheduled note/trigger so a
-        // composed count-in (`vangelis_chariots_of_fire_1981.tona` opens with 2 silent bars)
+        // composed count-in (`first_light_processional.tona` opens with 2 silent bars)
         // is not mistaken for a silent render.
         tonalang_test_support::start_at_first_onset(&mut graph);
 

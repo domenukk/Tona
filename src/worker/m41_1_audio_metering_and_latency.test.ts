@@ -272,7 +272,12 @@ describe('M41.1 metering, stop click detection, latency playhead sync, previewSa
 
     try {
       // 120 BPM = 2 beats/sec; 50 ms output latency = 0.10 beats.
-      bridge.loadScript('bpm: 120\nmeter: 4/4\nsong {\n    loop 2..6\n}\n');
+      bridge.loadScript(`bpm: 120
+meter: 4/4
+song {
+    loop 2..6
+}
+`);
       bridge.seekToBeat(0.0);
       bridge.setPlaying(true, 120.0);
 

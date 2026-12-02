@@ -682,7 +682,19 @@ test.describe('TonaRack Modular Synth & Tona Studio Full Browser Verification + 
 
         const browserOfflineRender = await page.evaluate(async () => {
           const src =
-            'bpm: 128\ntonarack_vst3 = Vst3("TonaRack.vst3", cutoff: 1800hz, res: 0.40, detune: 0.22, drive: 0.25, release: 0.35s)\ntonarack_clap = Clap("TonaRack.clap", cutoff: 2200hz, res: 0.35, detune: 0.18, drive: 0.20)\nlfo = Lfo(rate: 4hz, depth: 0.8)\nlfo -> tonarack_vst3.cutoff\ntonarack_vst3 > out\ntonarack_clap > out\n#intro 4bars {\n  tonarack_vst3 [C3:4@0.9 Eb3:4@0.9 G3:4@0.9 Bb3:4@0.9]\n  tonarack_clap [C4:4@0.8 G4:4@0.8 Eb4:4@0.8 Bb4:4@0.8]\n  tonarack_clap.cutoff 800hz -> 6000hz over 4bars\n}\n';
+            `bpm: 128
+tonarack_vst3 = Vst3("TonaRack.vst3", cutoff: 1800hz, res: 0.40, detune: 0.22, drive: 0.25, release: 0.35s)
+tonarack_clap = Clap("TonaRack.clap", cutoff: 2200hz, res: 0.35, detune: 0.18, drive: 0.20)
+lfo = Lfo(rate: 4hz, depth: 0.8)
+lfo -> tonarack_vst3.cutoff
+tonarack_vst3 > out
+tonarack_clap > out
+#intro 4bars {
+  tonarack_vst3 [C3:4@0.9 Eb3:4@0.9 G3:4@0.9 Bb3:4@0.9]
+  tonarack_clap [C4:4@0.8 G4:4@0.8 Eb4:4@0.8 Bb4:4@0.8]
+  tonarack_clap.cutoff 800hz -> 6000hz over 4bars
+}
+`;
           const win = window as unknown as {
             TonbandBridge?: {
               loadScript?: (s: string) => void;
@@ -804,7 +816,15 @@ test.describe('TonaRack Modular Synth & Tona Studio Full Browser Verification + 
           const beforeReloads =
             bridge.getAudioHealthStats?.().scriptReloadCount ?? 0;
           bridge.loadScript?.(
-            'bpm: 128\nkick = Drum(#kick, punch: 0.9)\n#beat_loop 4bars {\n  kick [X _ X _  X _ X _  X _ X _  X _ X _]\n}\nsong {\n  #beat_loop\n}\n',
+            `bpm: 128
+kick = Drum(#kick, punch: 0.9)
+#beat_loop 4bars {
+  kick [X _ X _  X _ X _  X _ X _  X _ X _]
+}
+song {
+  #beat_loop
+}
+`,
           );
           const deadline = Date.now() + 2500;
           while (

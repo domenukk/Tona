@@ -12,7 +12,20 @@ use tonalang::{
     compile, format_script,
 };
 
-const INITIAL_CONCURRENT_VS: &str = "bpm: 128\nroot: C3\nscale: #minor\n\nkick = Drum(#kick, punch: 0.50, decay: 250ms)\nbass = PolySynth(waveform: #saw, cutoff: 220hz, res: 0.20)\nlead = PolySynth(waveform: #saw, cutoff: 1000hz, res: 0.40)\n\n#intro 4bars {\n    kick [x _ _ _ x _ _ _ x _ _ _ x _ _ _]\n    bass [C2 _ C2 _ Eb2 _ G2 _]\n    lead [C4 Eb4 G4 Bb4 G4 Eb4 C4 G3]\n}\n";
+const INITIAL_CONCURRENT_VS: &str = r#"bpm: 128
+root: C3
+scale: #minor
+
+kick = Drum(#kick, punch: 0.50, decay: 250ms)
+bass = PolySynth(waveform: #saw, cutoff: 220hz, res: 0.20)
+lead = PolySynth(waveform: #saw, cutoff: 1000hz, res: 0.40)
+
+#intro 4bars {
+    kick [x _ _ _ x _ _ _ x _ _ _ x _ _ _]
+    bass [C2 _ C2 _ Eb2 _ G2 _]
+    lead [C4 Eb4 G4 Bb4 G4 Eb4 C4 G3]
+}
+"#;
 
 #[test]
 fn test_m82_two_clients_20_concurrent_edits_each_converge_to_rev_40_zero_dropped() {

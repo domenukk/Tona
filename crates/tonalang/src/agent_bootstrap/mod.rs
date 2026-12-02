@@ -263,7 +263,35 @@ impl AgentBootstrapper {
         let root_note = Self::canonical_root_note(root);
         ws.manifest.metadata.root_key.clone_from(&root_note);
         ws.master_source = format!(
-            "// French Complextro — {bpm_fmt} BPM\n\nuse \"tracks/kick.tona\"\nuse \"tracks/snare.tona\"\nuse \"tracks/hats.tona\"\nuse \"tracks/sub.tona\"\nuse \"tracks/growl.tona\"\nuse \"tracks/lead.tona\"\n\nbpm: {bpm_fmt}\nroot: {root_note}\nscale: #{scale}\n\ndrums = Bus(kick, snare, hats).compress(thresh: -16db, ratio: 3.5, attack: 20ms, release: 110ms)\nspace = Bus().reverb(room: 0.75, damp: 0.35, mix: 1)\n\nkick.duck(sub, growl, amount: 0.65, release: 90ms)\n\nmix {{\n    drums  -1.5db\n    space  -8db\n}}\n\n#main 4bars {{ }}\n\nsong {{\n    #main\n}}\n"
+            r#"// French Complextro — {bpm_fmt} BPM
+
+use "tracks/kick.tona"
+use "tracks/snare.tona"
+use "tracks/hats.tona"
+use "tracks/sub.tona"
+use "tracks/growl.tona"
+use "tracks/lead.tona"
+
+bpm: {bpm_fmt}
+root: {root_note}
+scale: #{scale}
+
+drums = Bus(kick, snare, hats).compress(thresh: -16db, ratio: 3.5, attack: 20ms, release: 110ms)
+space = Bus().reverb(room: 0.75, damp: 0.35, mix: 1)
+
+kick.duck(sub, growl, amount: 0.65, release: 90ms)
+
+mix {{
+    drums  -1.5db
+    space  -8db
+}}
+
+#main 4bars {{ }}
+
+song {{
+    #main
+}}
+"#
         );
 
         ws.upsert_track_with_path(
@@ -271,7 +299,17 @@ impl AgentBootstrapper {
             "Kick",
             "#00E5FF",
             "tracks/kick.tona",
-            "// Punchy Electro Kick\nkick = Drum(#kick, punch: 0.85, decay: 220ms).saturate(0.18)\n\nmix {\n    kick  -1db\n}\n\n#main {\n    kick.four()\n}\n",
+            r#"// Punchy Electro Kick
+kick = Drum(#kick, punch: 0.85, decay: 220ms).saturate(0.18)
+
+mix {
+    kick  -1db
+}
+
+#main {
+    kick.four()
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -279,7 +317,17 @@ impl AgentBootstrapper {
             "Snare",
             "#26C6DA",
             "tracks/snare.tona",
-            "// Crisp Backbeat Snare\nsnare = Drum(#snare, snap: 0.75, decay: 200ms).reverb(0.15)\n\nmix {\n    snare  -2.5db\n}\n\n#main {\n    snare.backbeat()\n}\n",
+            r#"// Crisp Backbeat Snare
+snare = Drum(#snare, snap: 0.75, decay: 200ms).reverb(0.15)
+
+mix {
+    snare  -2.5db
+}
+
+#main {
+    snare.backbeat()
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -287,7 +335,17 @@ impl AgentBootstrapper {
             "Swing Hats",
             "#80DEEA",
             "tracks/hats.tona",
-            "// Offbeat Hi-Hats\nhats = Drum(#hat_closed, decay: 50ms)\n\nmix {\n    hats  -6db  pan: 0.12\n}\n\n#main {\n    hats.offbeat()\n}\n",
+            r#"// Offbeat Hi-Hats
+hats = Drum(#hat_closed, decay: 50ms)
+
+mix {
+    hats  -6db  pan: 0.12
+}
+
+#main {
+    hats.offbeat()
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -295,7 +353,17 @@ impl AgentBootstrapper {
             "Sub Bass",
             "#7C4DFF",
             "tracks/sub.tona",
-            "// Focused Sub Bass\nsub = SubBass { cutoff: 260hz }\n\nmix {\n    sub  -4db\n}\n\n#main {\n    sub [F1:1bar  Db1:1bar  Ab1:1bar  Eb1:1bar]\n}\n",
+            r#"// Focused Sub Bass
+sub = SubBass { cutoff: 260hz }
+
+mix {
+    sub  -4db
+}
+
+#main {
+    sub [F1:1bar  Db1:1bar  Ab1:1bar  Eb1:1bar]
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -303,7 +371,17 @@ impl AgentBootstrapper {
             "Complextro Growl",
             "#FF007F",
             "tracks/growl.tona",
-            "// Resonant Complextro Growl\ngrowl = GritLead { cutoff: 1.6khz, res: 0.42 }\n\nmix {\n    growl  -5.5db\n}\n\n#main {\n    growl [F2:8 _:2 F2:4 _:2  | Db2:8 _:2 Db2:4 _:2  | Ab2:8 _:2 Ab2:4 _:2  | Eb2:8 _:2 Eb2:4 _:2]\n}\n",
+            r#"// Resonant Complextro Growl
+growl = GritLead { cutoff: 1.6khz, res: 0.42 }
+
+mix {
+    growl  -5.5db
+}
+
+#main {
+    growl [F2:8 _:2 F2:4 _:2  | Db2:8 _:2 Db2:4 _:2  | Ab2:8 _:2 Ab2:4 _:2  | Eb2:8 _:2 Eb2:4 _:2]
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -311,7 +389,17 @@ impl AgentBootstrapper {
             "Anthem Lead",
             "#FFD600",
             "tracks/lead.tona",
-            "// Supersaw Anthem Lead\nlead = SupersawLead { unison: 0.45, cutoff: 2.4khz }\n\nmix {\n    lead  -7db  space: -12db\n}\n\n#main {\n    lead [F4:1bar  Db4:1bar  Ab4:1bar  Eb4:1bar]\n}\n",
+            r#"// Supersaw Anthem Lead
+lead = SupersawLead { unison: 0.45, cutoff: 2.4khz }
+
+mix {
+    lead  -7db  space: -12db
+}
+
+#main {
+    lead [F4:1bar  Db4:1bar  Ab4:1bar  Eb4:1bar]
+}
+"#,
         );
     }
 
@@ -320,7 +408,31 @@ impl AgentBootstrapper {
         let root_note = Self::canonical_root_note(root);
         ws.manifest.metadata.root_key.clone_from(&root_note);
         ws.master_source = format!(
-            "// Cyberpunk Industrial Midtempo — {bpm_fmt} BPM\n\nuse \"tracks/kick.tona\"\nuse \"tracks/snare.tona\"\nuse \"tracks/reese.tona\"\nuse \"tracks/lead.tona\"\n\nbpm: {bpm_fmt}\nroot: {root_note}\nscale: #{scale}\n\ndrums = Bus(kick, snare).compress(thresh: -14db, ratio: 4, attack: 15ms, release: 100ms)\n\nkick.duck(reese, amount: 0.7, release: 100ms)\n\nmix {{\n    drums  -1db\n}}\n\n#main 4bars {{ }}\n\nsong {{\n    #main\n}}\n"
+            r#"// Cyberpunk Industrial Midtempo — {bpm_fmt} BPM
+
+use "tracks/kick.tona"
+use "tracks/snare.tona"
+use "tracks/reese.tona"
+use "tracks/lead.tona"
+
+bpm: {bpm_fmt}
+root: {root_note}
+scale: #{scale}
+
+drums = Bus(kick, snare).compress(thresh: -14db, ratio: 4, attack: 15ms, release: 100ms)
+
+kick.duck(reese, amount: 0.7, release: 100ms)
+
+mix {{
+    drums  -1db
+}}
+
+#main 4bars {{ }}
+
+song {{
+    #main
+}}
+"#
         );
 
         ws.upsert_track_with_path(
@@ -328,7 +440,17 @@ impl AgentBootstrapper {
             "Industrial Kick",
             "#00F0FF",
             "tracks/kick.tona",
-            "// Heavy 100 BPM Industrial Kick\nkick = Drum(#kick, punch: 0.9, decay: 260ms).saturate(0.22)\n\nmix {\n    kick  -1db\n}\n\n#main {\n    kick.four()\n}\n",
+            r#"// Heavy 100 BPM Industrial Kick
+kick = Drum(#kick, punch: 0.9, decay: 260ms).saturate(0.22)
+
+mix {
+    kick  -1db
+}
+
+#main {
+    kick.four()
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -336,7 +458,17 @@ impl AgentBootstrapper {
             "Industrial Snare",
             "#38BDF8",
             "tracks/snare.tona",
-            "// Heavy Backbeat Snare\nsnare = Drum(#snare, snap: 0.85, decay: 240ms).reverb(0.18)\n\nmix {\n    snare  -2db\n}\n\n#main {\n    snare.backbeat()\n}\n",
+            r#"// Heavy Backbeat Snare
+snare = Drum(#snare, snap: 0.85, decay: 240ms).reverb(0.18)
+
+mix {
+    snare  -2db
+}
+
+#main {
+    snare.backbeat()
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -344,7 +476,17 @@ impl AgentBootstrapper {
             "Distorted Reese",
             "#FF0055",
             "tracks/reese.tona",
-            "// Heavy Detuned Reese Bass\nreese = Reese { cutoff: 540hz, res: 0.38 }\n\nmix {\n    reese  -4db\n}\n\n#main {\n    reese [D1:1bar  D1:1bar  C1:1bar  Bb0:1bar]\n}\n",
+            r#"// Heavy Detuned Reese Bass
+reese = Reese { cutoff: 540hz, res: 0.38 }
+
+mix {
+    reese  -4db
+}
+
+#main {
+    reese [D1:1bar  D1:1bar  C1:1bar  Bb0:1bar]
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -352,7 +494,17 @@ impl AgentBootstrapper {
             "Cyber Acid Lead",
             "#7000FF",
             "tracks/lead.tona",
-            "// Resonant Cyber Lead Hook\nlead = AcidBass { cutoff: 1.4khz, res: 0.52 }\n\nmix {\n    lead  -5.5db\n}\n\n#main {\n    lead [D3:1bar  D3:1bar  C3:1bar  Bb2:1bar]\n}\n",
+            r#"// Resonant Cyber Lead Hook
+lead = AcidBass { cutoff: 1.4khz, res: 0.52 }
+
+mix {
+    lead  -5.5db
+}
+
+#main {
+    lead [D3:1bar  D3:1bar  C3:1bar  Bb2:1bar]
+}
+"#,
         );
     }
 
@@ -361,7 +513,33 @@ impl AgentBootstrapper {
         let root_note = Self::canonical_root_note(root);
         ws.manifest.metadata.root_key.clone_from(&root_note);
         ws.master_source = format!(
-            "// Neo-Trance Euphoria — {bpm_fmt} BPM\n\nuse \"tracks/kick.tona\"\nuse \"tracks/hats.tona\"\nuse \"tracks/bass.tona\"\nuse \"tracks/supersaw.tona\"\n\nbpm: {bpm_fmt}\nroot: {root_note}\nscale: #{scale}\n\ndrums = Bus(kick, hats).compress(thresh: -15db, ratio: 3, attack: 15ms, release: 90ms)\nspace = Bus().reverb(room: 0.85, damp: 0.35, mix: 1)\n\nkick.duck(bass, supersaw, amount: 0.65, release: 80ms)\n\nmix {{\n    drums  -1.5db\n    space  -7db\n}}\n\n#main 4bars {{ }}\n\nsong {{\n    #main\n}}\n"
+            r#"// Neo-Trance Euphoria — {bpm_fmt} BPM
+
+use "tracks/kick.tona"
+use "tracks/hats.tona"
+use "tracks/bass.tona"
+use "tracks/supersaw.tona"
+
+bpm: {bpm_fmt}
+root: {root_note}
+scale: #{scale}
+
+drums = Bus(kick, hats).compress(thresh: -15db, ratio: 3, attack: 15ms, release: 90ms)
+space = Bus().reverb(room: 0.85, damp: 0.35, mix: 1)
+
+kick.duck(bass, supersaw, amount: 0.65, release: 80ms)
+
+mix {{
+    drums  -1.5db
+    space  -7db
+}}
+
+#main 4bars {{ }}
+
+song {{
+    #main
+}}
+"#
         );
 
         ws.upsert_track_with_path(
@@ -369,7 +547,17 @@ impl AgentBootstrapper {
             "Trance Kick",
             "#00E5FF",
             "tracks/kick.tona",
-            "// 140 BPM Trance Kick\nkick = Drum(#kick, punch: 0.9, decay: 240ms)\n\nmix {\n    kick  -1db\n}\n\n#main {\n    kick.four()\n}\n",
+            r#"// 140 BPM Trance Kick
+kick = Drum(#kick, punch: 0.9, decay: 240ms)
+
+mix {
+    kick  -1db
+}
+
+#main {
+    kick.four()
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -377,7 +565,17 @@ impl AgentBootstrapper {
             "Offbeat Hats",
             "#4DD0E1",
             "tracks/hats.tona",
-            "// Crisp Offbeat Hats\nhats = Drum(#hat_closed, decay: 45ms)\n\nmix {\n    hats  -6db  pan: 0.1\n}\n\n#main {\n    hats.offbeat()\n}\n",
+            r#"// Crisp Offbeat Hats
+hats = Drum(#hat_closed, decay: 45ms)
+
+mix {
+    hats  -6db  pan: 0.1
+}
+
+#main {
+    hats.offbeat()
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -385,7 +583,17 @@ impl AgentBootstrapper {
             "Rolling Bass",
             "#00E676",
             "tracks/bass.tona",
-            "// 16th Rolling Offbeat Bass\nbass = SequencerOstinatoBass { cutoff: 620hz }\n\nmix {\n    bass  -4.5db\n}\n\n#main {\n    bass [_ A1@0.9 A1@0.85 A1@0.9  _ A1@0.9 A1@0.85 A1@0.9  _ A1@0.9 A1@0.85 A1@0.9  _ A1@0.9 A1@0.85 A1@0.9]\n}\n",
+            r#"// 16th Rolling Offbeat Bass
+bass = SequencerOstinatoBass { cutoff: 620hz }
+
+mix {
+    bass  -4.5db
+}
+
+#main {
+    bass [_ A1@0.9 A1@0.85 A1@0.9  _ A1@0.9 A1@0.85 A1@0.9  _ A1@0.9 A1@0.85 A1@0.9  _ A1@0.9 A1@0.85 A1@0.9]
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -393,7 +601,17 @@ impl AgentBootstrapper {
             "Euphoria Supersaw",
             "#D500F9",
             "tracks/supersaw.tona",
-            "// Euphoria Supersaw Lead\nsupersaw = SupersawLead { unison: 0.45, cutoff: 2.5khz }\n\nmix {\n    supersaw  -7db  space: -10db\n}\n\n#main {\n    supersaw [A4:1bar  A4:1bar  A4:1bar  A4:1bar]\n}\n",
+            r#"// Euphoria Supersaw Lead
+supersaw = SupersawLead { unison: 0.45, cutoff: 2.5khz }
+
+mix {
+    supersaw  -7db  space: -10db
+}
+
+#main {
+    supersaw [A4:1bar  A4:1bar  A4:1bar  A4:1bar]
+}
+"#,
         );
     }
 
@@ -402,7 +620,30 @@ impl AgentBootstrapper {
         let root_note = Self::canonical_root_note(root);
         ws.manifest.metadata.root_key.clone_from(&root_note);
         ws.master_source = format!(
-            "// Peak-Time Acid Techno — {bpm_fmt} BPM\n\nuse \"tracks/kick.tona\"\nuse \"tracks/ride.tona\"\nuse \"tracks/acid_bass.tona\"\n\nbpm: {bpm_fmt}\nroot: {root_note}\nscale: #{scale}\n\ndrums = Bus(kick, ride).compress(thresh: -12db, ratio: 4, attack: 10ms, release: 80ms)\n\nkick.duck(acid_bass, amount: 0.65, release: 85ms)\n\nmix {{\n    drums  -1db\n}}\n\n#main 2bars {{ }}\n\nsong {{\n    #main\n}}\n"
+            r#"// Peak-Time Acid Techno — {bpm_fmt} BPM
+
+use "tracks/kick.tona"
+use "tracks/ride.tona"
+use "tracks/acid_bass.tona"
+
+bpm: {bpm_fmt}
+root: {root_note}
+scale: #{scale}
+
+drums = Bus(kick, ride).compress(thresh: -12db, ratio: 4, attack: 10ms, release: 80ms)
+
+kick.duck(acid_bass, amount: 0.65, release: 85ms)
+
+mix {{
+    drums  -1db
+}}
+
+#main 2bars {{ }}
+
+song {{
+    #main
+}}
+"#
         );
 
         ws.upsert_track_with_path(
@@ -410,7 +651,17 @@ impl AgentBootstrapper {
             "Club Kick",
             "#FF3D00",
             "tracks/kick.tona",
-            "// Punchy Club Techno Kick\nkick = Drum(#kick, punch: 0.92, decay: 280ms).saturate(0.2)\n\nmix {\n    kick  -1db\n}\n\n#main {\n    kick.four()\n}\n",
+            r#"// Punchy Club Techno Kick
+kick = Drum(#kick, punch: 0.92, decay: 280ms).saturate(0.2)
+
+mix {
+    kick  -1db
+}
+
+#main {
+    kick.four()
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -418,7 +669,17 @@ impl AgentBootstrapper {
             "Club Ride",
             "#FF6E40",
             "tracks/ride.tona",
-            "// Offbeat Ride Cymbal\nride = Drum(#ride, decay: 420ms)\n\nmix {\n    ride  -6.5db  pan: 0.15\n}\n\n#main {\n    ride.offbeat()\n}\n",
+            r#"// Offbeat Ride Cymbal
+ride = Drum(#ride, decay: 420ms)
+
+mix {
+    ride  -6.5db  pan: 0.15
+}
+
+#main {
+    ride.offbeat()
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -426,7 +687,18 @@ impl AgentBootstrapper {
             "Acid Bass",
             "#76FF03",
             "tracks/acid_bass.tona",
-            "// Resonant Acid Squelch\nacid_bass = AcidBass { cutoff: 920hz, res: 0.58 }\n    .delay(time: 3/16, feedback: 0.35, mix: 0.22)\n\nmix {\n    acid_bass  -4.5db\n}\n\n#main {\n    acid_bass [C2:4@0.9 C3:4@1 Db2:4@0.8 C2:4@0.85  | G2:8@0.95 Bb2:8@1]\n}\n",
+            r#"// Resonant Acid Squelch
+acid_bass = AcidBass { cutoff: 920hz, res: 0.58 }
+    .delay(time: 3/16, feedback: 0.35, mix: 0.22)
+
+mix {
+    acid_bass  -4.5db
+}
+
+#main {
+    acid_bass [C2:4@0.9 C3:4@1 Db2:4@0.8 C2:4@0.85  | G2:8@0.95 Bb2:8@1]
+}
+"#,
         );
     }
 
@@ -435,7 +707,30 @@ impl AgentBootstrapper {
         let root_note = Self::canonical_root_note(root);
         ws.manifest.metadata.root_key.clone_from(&root_note);
         ws.master_source = format!(
-            "// Afro-Cuban Tech House — {bpm_fmt} BPM\n\nuse \"tracks/kick.tona\"\nuse \"tracks/perc.tona\"\nuse \"tracks/bass.tona\"\n\nbpm: {bpm_fmt}\nroot: {root_note}\nscale: #{scale}\n\ndrums = Bus(kick, perc).tape(drive: 0.15)\n\nkick.duck(bass, amount: 0.6, release: 85ms)\n\nmix {{\n    drums  -1db\n}}\n\n#main 2bars {{ }}\n\nsong {{\n    #main\n}}\n"
+            r#"// Afro-Cuban Tech House — {bpm_fmt} BPM
+
+use "tracks/kick.tona"
+use "tracks/perc.tona"
+use "tracks/bass.tona"
+
+bpm: {bpm_fmt}
+root: {root_note}
+scale: #{scale}
+
+drums = Bus(kick, perc).tape(drive: 0.15)
+
+kick.duck(bass, amount: 0.6, release: 85ms)
+
+mix {{
+    drums  -1db
+}}
+
+#main 2bars {{ }}
+
+song {{
+    #main
+}}
+"#
         );
 
         ws.upsert_track_with_path(
@@ -443,7 +738,17 @@ impl AgentBootstrapper {
             "Groove Kick",
             "#FF9100",
             "tracks/kick.tona",
-            "// Tight Tech House Kick\nkick = Drum(#kick, punch: 0.86, decay: 230ms)\n\nmix {\n    kick  -1db\n}\n\n#main {\n    kick.four()\n}\n",
+            r#"// Tight Tech House Kick
+kick = Drum(#kick, punch: 0.86, decay: 230ms)
+
+mix {
+    kick  -1db
+}
+
+#main {
+    kick.four()
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -451,7 +756,17 @@ impl AgentBootstrapper {
             "Clave & Percussion",
             "#FFB74D",
             "tracks/perc.tona",
-            "// Afro-Cuban Percussion Groove\nperc = Drum(#conga, decay: 160ms)\n\nmix {\n    perc  -4.5db  pan: -0.15\n}\n\n#main {\n    perc [x _ _ x  _ _ x _  _ _ x _  x _ _ _]\n}\n",
+            r#"// Afro-Cuban Percussion Groove
+perc = Drum(#conga, decay: 160ms)
+
+mix {
+    perc  -4.5db  pan: -0.15
+}
+
+#main {
+    perc [x _ _ x  _ _ x _  _ _ x _  x _ _ _]
+}
+"#,
         );
 
         ws.upsert_track_with_path(
@@ -459,7 +774,17 @@ impl AgentBootstrapper {
             "Rolling Sub",
             "#00B0FF",
             "tracks/bass.tona",
-            "// Rolling Groove Sub\nbass = SubBass { cutoff: 220hz }\n\nmix {\n    bass  -3.5db\n}\n\n#main {\n    bass [G1:4@0.95 _:4 G1:4@0.8 F1:4@0.85  | _:8 Bb1:8@0.9]\n}\n",
+            r#"// Rolling Groove Sub
+bass = SubBass { cutoff: 220hz }
+
+mix {
+    bass  -3.5db
+}
+
+#main {
+    bass [G1:4@0.95 _:4 G1:4@0.8 F1:4@0.85  | _:8 Bb1:8@0.9]
+}
+"#,
         );
     }
 
@@ -717,7 +1042,18 @@ mod tests {
         };
 
         // Test 1: 420hz cutoff + melodic sequence + drum pattern in canonical single-dialect syntax
-        let src_420 = "bpm: 128\nroot: C2\nscale: #minor\n\nkick = Drum(#kick)\nbass = Synth().lpf(cutoff: 420hz, res: 0.4, drive: 1.5, type: #ladder)\n\n#main 1bar {\n    kick.four()\n    bass [C2:4 Eb2:4 G2:4 Bb2:4]\n}\n";
+        let src_420 = r#"bpm: 128
+root: C2
+scale: #minor
+
+kick = Drum(#kick)
+bass = Synth().lpf(cutoff: 420hz, res: 0.4, drive: 1.5, type: #ladder)
+
+#main 1bar {
+    kick.four()
+    bass [C2:4 Eb2:4 G2:4 Bb2:4]
+}
+"#;
         let mutated_420 = bootstrapper
             .mutate_track_style(src_420, &mutation)
             .expect("Mutate 420hz script");
@@ -745,7 +1081,16 @@ mod tests {
         );
 
         // Test 2: 1250hz cutoff script in canonical single-dialect syntax
-        let src_1250 = "bpm: 128\nroot: F3\nscale: #minor\n\nlead = Synth().lpf(cutoff: 1250hz, type: #ladder)\n\n#main 1bar {\n    lead [F4:4 Ab4:4 C5:4 Eb5:4]\n}\n";
+        let src_1250 = r#"bpm: 128
+root: F3
+scale: #minor
+
+lead = Synth().lpf(cutoff: 1250hz, type: #ladder)
+
+#main 1bar {
+    lead [F4:4 Ab4:4 C5:4 Eb5:4]
+}
+"#;
         let mutated_1250 = bootstrapper
             .mutate_track_style(src_1250, &mutation)
             .expect("Mutate 1250hz script");

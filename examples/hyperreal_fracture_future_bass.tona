@@ -1,0 +1,630 @@
+// Hyperreal Fracture — granular future bass and melodic techno with sung vocals, 134 BPM, F minor
+// ============================================================================
+// 134 BPM | F minor | 64 bars (1m 55s) | i - bVI - bIII - bVII (Fm - Db - Ab - Eb), one chord per bar
+//
+// Sound design and arrangement:
+//   - 16th-note warehouse techno drums and a sliced breakbeat (`kick`, `snare_main`, `clap`,
+//     `hat_c`, `hat_o`, `break_sampler`)
+//   - Gated stutter supersaw (`stutter_bed`, short release, 1/16 filter flutter, grain delay)
+//     and `warm_brass` (1/8T filter flutter, phaser, auto-pan) that cut to silence between hits
+//   - Granular shimmer pad (`grain_cloud`) that blooms in the gaps the stutter chords leave
+//   - Detuned `growl_bass` glides, `acid_bass` squelches, resampled `epiano_chop` and two
+//     formant-modulated vocal chop samplers (`vox_chop`, `vox_high`) hocketing in the same gaps
+//   - Pitch-bending `bend_lead`: the drop hook glides up a sixth and steps back down, the
+//     second drop inverts it; in the vocal sections it only answers the end of each sung line
+//   - Sung lead vocal (`lead_vox`): a verse melody with an offbeat pickup and a chorus melody
+//     that starts on the downbeat and climbs in sequence to its peak in bar 3
+// ============================================================================
+
+use "lib/hyperreal_fracture_rack.tona"
+
+bpm: 134
+root: F3
+scale: #minor
+
+harmony [i:1bar bVI:1bar bIII:1bar bVII:1bar] * 16
+
+// ============================================================================
+// PATTERN LIBRARY — ONGOING 16TH-NOTE DRUMS, SILENCE POCKETS & MPE GLIDES
+// ============================================================================
+// Ongoing 16th-note warehouse kicks + syncopated ghost kicks
+kick_pulse = [ X _ _ _  X _ _ _       X _ _     _  X _ _      _
+             | X _ _ _  X _ _ x@0.76  X _ _     _  X _ _      _
+             | X _ _ _  X _ _ _       X _ _     _  X _ x@0.78 _
+             | X _ _ _  X _ _ x@0.78  X _ x@0.8 _  X _ _      _ ]
+
+kick_drive = [ X _ _ _  X _ _ _  X _ _ _  X _ _ _
+             | X _ _ _  X _ _ x@0.8  X _ _ _  X _ x@0.82 _
+             | X _ _ _  X _ _ _  X _ _ x@0.78  X _ x@0.8 _
+             | X _ _ _  X _ _ x@0.82  X _ x@0.8 _  X _ [x@0.78 x@0.86] _ ]
+
+// Pre-drop turnaround: 2 beats of complete drum silence at Bar 4 Beats 3-4!
+kick_pre_drop = [ X _ _      _  X _ _      _       X _ _      _  X _ _      _
+                | X _ _      _  X _ _      x@0.78  X _ _      _  X _ _      _
+                | X _ x@0.82 _  X _ x@0.84 _       X _ x@0.86 _  X _ x@0.88 _
+                | X _ X      _  X _ X      _       _ _ _      _  _ _ _      _ ]
+
+clap_backbeat = [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                | _ _ _ _  X _ _ _  _ _ _ _  X _ _ o@0.68
+                | _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+                | _ _ _ _  X _ _ _  _ _ _ _  X _ [o@0.66 x@0.78] _ ]
+
+snare_groove = [ _ _ _ _  X _ _ o@0.56  _ _ _ _  X _ _ _
+               | _ _ o@0.54 _  X _ _ x@0.72  _ o@0.56 _ _  X _ [o@0.6 x@0.74] _
+               | _ _ _ _  X _ _ o@0.58  _ _ x@0.74 _  X _ _ _
+               | _ o@0.56 _ _  X _ _ x@0.76  _ _ x@0.78 _  X _ [x@0.82 x@0.9] _ ]
+
+// Accelerating snare build with 2-beat dead-air vacuum before the drop
+snare_build = [ x _ _ _  x _ _ _  x _ _ _  x _ _ _
+              | x _ x _  x _ x _  x _ x _  x _ x _
+              | x X x X  x X x X  x X x X  x X x X
+              | X X X X  [X X] [X X] [X X] [X X]  _ _ _ _  _ _ _ _ ]
+
+hat_c_groove = [ x o x o  x o x o  x o x o  x o [o x] o
+               | x o x o  x o [x o] o  x o x o  x o [x x] o
+               | x o x o  x o x o  x o x o  x o [o x] o
+               | x o x o  x o [x x] o  x o [x x] o  [x x] o [x x] [x x] ]
+
+hat_c_pre_drop = [ x o x o  x o x o  x o x o  x o x o
+                 | x o x o  x o x o  x o x o  x o [x x] o
+                 | x x x x  x x x x  x x x x  x x [x x] [x x]
+                 | [x x] [x x] [x x] [x x]  [x x] [x x] [x x] [x x]  _ _ _ _  _ _ _ _ ]
+
+hat_o_upbeat = [_ _ X _  _ _ X _  _ _ X _  _ _ X _]
+
+// Chopped acoustic breakbeat with reverse slices & semitone pitch shifts
+break_chop = [ 0      _     2@0.76 4@0.92  _      6.rev  8@0.82                 _       0      _     3.rev                 4@0.92  _      7@0.78                 11.rev                 _
+             | 1@0.8  3.rev _      7@0.9   10.rev _      13(pitch: +5semitones) 15.rev  0      _     4@0.92                6.rev   _      10.rev                 13(pitch: +5semitones) 15.rev
+             | 0      _     3.rev  4@0.92  _      7@0.8  9(pitch: +5semitones)  _       2@0.82 _     5.rev                 8@0.9   _      11.rev                 14@0.86                _
+             | 1@0.82 _     4@0.92 6.rev   8@0.86 11.rev 13(pitch: +7semitones) 15.rev  0      3.rev 5(pitch: +5semitones) 7@0.94  10.rev 12(pitch: +7semitones) 14.rev                 15(pitch: +12semitones) ]
+
+// Gliding MPE Sub-Bass locked to i - bVI - bIII - bVII (Fm - Db - Ab - Eb)
+sub_glide = [ _ F1@0.96  F1@0.76  F1@0.9    _ F1@0.84  F1->Ab1@0.92 _  _ F1@0.96  F1@0.76  F1@0.9    _ Ab1@0.86 G1@0.78 F1@0.88
+            | _ Db1@0.96 Db1@0.76 Db1@0.9   _ Db1@0.84 Eb1->F1@0.92 _  _ Db1@0.94 Db1@0.76 Db1@0.9   _ Eb1@0.86 F1@0.78 G1@0.86
+            | _ Ab1@0.94 Ab1@0.76 Ab1@0.9   _ Ab1@0.84 Bb1->C2@0.9  _  _ Ab1@0.94 Ab1@0.76 Ab1@0.9   _ G1@0.86  F1@0.78 Eb1@0.86
+            | _ Eb1@0.96 Eb1@0.78 Eb1@0.92  _ Eb1@0.86 G1->Bb1@0.92 _  _ Eb1@0.96 Eb1@0.78 Eb1@0.92  _ G1@0.88  Bb1@0.8 Eb1@0.94 ]
+
+sub_sparse = [ F1@0.94  ~ ~ _  _ _ _ _  _ F1@0.76       F1->Ab1@0.9   ~  _ _ _ _
+             | Db1@0.92 ~ ~ _  _ _ _ _  _ Db1@0.76      Db1->F1@0.9   ~  _ _ _ _
+             | Ab1@0.9  ~ ~ _  _ _ _ _  _ Ab1@0.76      Ab1->Eb1@0.88 ~  _ _ _ _
+             | Eb1@0.94 ~ ~ _  _ _ _ _  _ Eb1->Bb1@0.92 ~             ~  _ _ _ _ ]
+
+// Growl bass: detuned saws with pitch slides inside the silent chord pockets
+growl_pocket = [ _             _ _ _  F2->Ab2@0.96 ~ ~ _  _ _ _ _  C2->F2@0.82   ~ _ _
+               | _             _ _ _  Db2->F2@0.94 ~ ~ _  _ _ _ _  Ab1->Db2@0.82 ~ _ _
+               | Ab1->Eb2@0.96 ~ ~ ~  C2->Ab2@0.88 ~ _ _  _ _ _ _  _             _ _ _
+               | _             _ _ _  Eb2->G2@0.96 ~ ~ _  _ _ _ _  Bb1->Eb2@0.86 ~ _ _ ]
+
+// Acid bass line: syncopated 16th-note squelch answering in Beats 3-4
+acid_hocket = [ _ _ _ _  _ _ _ _  F2@0.94  C3@0.78  F3->Ab3@0.96 _         Eb3@0.88 C3@0.76  Ab2@0.82 F2@0.9
+              | _ _ _ _  _ _ _ _  Db2@0.92 Ab2@0.78 Db3->F3@0.96 _         Eb3@0.88 C3@0.76  Ab2@0.8  Db2@0.88
+              | _ _ _ _  _ _ _ _  Ab2@0.94 Eb3@0.8  Ab3->C4@0.96 _         G3@0.88  Eb3@0.76 C3@0.82  Ab2@0.9
+              | _ _ _ _  _ _ _ _  Eb2@0.96 Bb2@0.82 Eb3->G3@0.98 Bb3@0.94  G3@0.88  Eb3@0.78 Bb2@0.82 Eb2@0.94 ]
+
+acid_overdrive = [ F2@0.94  C3@0.76  F3@0.9   Ab2@0.74  C3@0.88  F3->Ab3@0.96 _ Eb3@0.82  F2@0.94  C3@0.78  F3->Ab3@0.98 _         G3@0.9   Eb3@0.78 C3@0.86  F2@0.92
+                 | Db2@0.94 Ab2@0.76 Db3@0.9  F2@0.74   Ab2@0.88 Db3->F3@0.96 _ C3@0.82   Db2@0.92 Ab2@0.78 Db3->F3@0.96 _         Eb3@0.88 C3@0.78  Ab2@0.82 Db2@0.9
+                 | Ab2@0.94 Eb3@0.76 Ab3@0.9  C3@0.74   Eb3@0.88 Ab3->C4@0.96 _ G3@0.82   Ab2@0.94 Eb3@0.8  Ab3->C4@0.98 _         Bb3@0.9  G3@0.78  Eb3@0.86 Ab2@0.92
+                 | Eb2@0.96 Bb2@0.78 Eb3@0.92 G2@0.76   Bb2@0.9  Eb3->G3@0.98 _ Bb3@0.86  Eb2@0.96 Bb2@0.82 Eb3->G3@0.98 Bb3@0.96  G3@0.92  Eb3@0.82 Bb2@0.84 Eb2@0.96 ]
+
+// Gated stutter chords (`stutter_bed` + `warm_brass`, Open 5th/10th Voicings — 0 minor-2nd clashes):
+// Swell across Beats 1-1.5 & 2.5-3, cut to razor-sharp silence on Beat 2 & Beat 3.5-4,
+// and leave Bar 3 Beats 1-2 wide open for the vocal chop, E-piano & growl bass spotlight!
+stutter_intro = [ <F3 C4 Eb4 Ab4>@0.94 ~ ~ _  _ <F3 C4 Ab4 C5>@0.76 ~ _  <F3 C4 Eb4 Ab4>@0.88 ~ _ _  _ _ _ _
+                | <Db3 Ab3 C4 F4> @0.92 ~ ~  _ _ <Db3 Ab3 F4 Ab4> @0.74  ~ _ <Db3 Ab3 C4 F4> @0.86  ~ _ _ _  _ _ _
+                | <Ab3 Eb4 Ab4 C5> @0.9 ~ ~  _ _ <Ab3 Eb4 G4 C5> @0.74  ~ _ <Ab3 Eb4 Ab4 C5> @0.86  ~ _ _ _  _ _ _
+                | <Eb3 Bb3 Eb4 G4> @0.96 ~ ~  _ _ <Eb3 Bb3 G4 Bb4> @0.78  ~ _ <Eb3 Bb3 Eb4 G4> @0.9  ~ _ _ _  _ _ _ ]
+
+stutter_pre_drop = [ <F3 C4 Eb4 Ab4>@0.94 ~ ~ _  <F3 C4 Ab4 C5>@0.78 ~ _ _  <F3 C4 Eb4 Ab4>@0.9 ~ ~ _  _ _ _ _
+                   | <Db3 Ab3 C4 F4> @0.92 ~ ~  _ <Db3 Ab3 F4 Ab4> @0.76 ~  _ _ <Db3 Ab3 C4 F4> @0.9  ~ ~ _ _  _ _ _
+                   | <Ab3 Eb4 Ab4 C5> @0.94 ~ ~  _ <Ab3 Eb4 G4 C5> @0.8 ~  _ _ <Ab3 Eb4 Ab4 C5> @0.96  ~ ~ _ _  _ _ _
+                   | <Eb3 Bb3 Eb4 G4> @0.98 ~ ~  _ <Eb3 Bb3 G4 Bb4> @0.92 ~  _ _ _ _  _ _ _ _  _ _ ]
+
+stutter_drop = [ <F3 C4 Ab4 C5>@0.98 ~ ~ _  _ <F3 C4 Eb4 Ab4>@0.8 ~ _  <F3 C4 Ab4 C5>@0.94 ~ ~ _  _ _ _ _
+               | <Db3 Ab3 F4 Ab4> @0.96 ~ ~  _ _ <Db3 Ab3 C4 F4> @0.78  ~ _ <Db3 Ab3 F4 Ab4> @0.92  ~ ~ _ _  _ _ _
+               | _ _ _ _  _ _ _ _  <Ab3 Eb4 Ab4 C5> @0.96 ~ ~  _ <Ab3 Eb4 G4 C5> @0.86 ~  _ _
+               | <Eb3 Bb3 G4 Bb4> @0.98 ~ ~  _ _ <Eb3 Bb3 Eb4 G4> @0.82  ~ _ <Eb3 Bb3 G4 Bb4> @0.96  ~ ~ _ _  _ _ _ ]
+
+stutter_climax = [ <F3 C4 Eb4 Ab4>@0.98 ~ _ _  <F3 C4 Ab4 C5>@0.86 ~ _ _  <F3 C4 Eb4 Ab4>@0.94 ~ _ _  <F3 C4 Ab4 C5>@0.82 ~ _ _
+                 | <Db3 Ab3 C4 F4> @0.96 ~ _  _ <Db3 Ab3 F4 Ab4> @0.84 ~  _ _ <Db3 Ab3 C4 F4> @0.92  ~ _ _ <Db3 Ab3 F4 Ab4>  @0.8 ~ _ _
+                 | <Ab3 Eb4 Ab4 C5> @0.96 ~ _  _ <Ab3 Eb4 G4 C5> @0.84 ~  _ _ <Ab3 Eb4 Ab4 C5> @0.94  ~ _ _ _  _ _ _
+                 | <Eb3 Bb3 Eb4 G4> @0.98 ~ _  _ <Eb3 Bb3 G4 Bb4> @0.88 ~  _ _ <Eb3 Bb3 Eb4 G4> @0.96  ~ _ _ _  _ _ _ ]
+
+// Parallel 3D Granular Shimmer Cathedral (`grain_cloud`): blooms in Beats 3-4 when `stutter_bed` & `warm_brass` cut to silence!
+grain_bloom = [ _ _ _ _  _ _ _ _  <C4 F4 Ab4 C5>@0.9 ~ ~ ~  <C4 Eb4 Ab4 C5>@0.8 ~ _ _
+              | _ _ _ _  _ _ _ _  <Ab3 Db4 F4 Ab4> @0.88 ~ ~  ~ <Ab3 C4 F4 Ab4> @0.78 ~  _ _
+              | <Ab3 Eb4 Ab4 C5> @0.92 ~ ~  ~ _ _ _  _ _ _ _  _ _ _ _  _
+              | _ _ _ _  _ _ _ _  <Bb3 Eb4 G4 Bb4> @0.92 ~ ~  ~ <Bb3 Eb4 G4 Bb4> @0.82 ~  _ _ ]
+
+// Pitch-bending leads (`bend_lead`)
+// Drop hook: glide up a sixth to a held note, two quick steps down, one more step, then a
+// held chord tone. Bar 2 repeats it a third lower, bar 3 stays empty for the chops, bar 4
+// turns the tail upwards.
+bend_lead_hook_1 = [ C5->Ab5@0.98 ~ ~ _  _ _ G5@0.86  F5@0.9    ~ _ Eb5@0.88 _  C5@0.9   ~ _ _
+                   | Ab4->F5@0.96 ~ ~ _  _ _ Eb5@0.84 Db5@0.88  ~ _ C5@0.86  _  Ab4@0.88 ~ _ _
+                   | _            _ _ _  _ _ _        _         _ _ _        _  _        _ _ _
+                   | Bb4->G5@0.98 ~ ~ _  _ _ F5@0.88  Eb5@0.9   ~ _ G5@0.92  _  Bb5@0.96 ~ _ _ ]
+
+// Answer: a short glide at the end of each bar, a longer fill closing the phrase
+bend_lead_ans = [ _ _ _ _  _ _ _ _  _             _ _      _  C5->F5@0.92   ~ Eb5@0.84 _
+                | _ _ _ _  _ _ _ _  _             _ _      _  Ab4->Db5@0.9  ~ C5@0.84  _
+                | _ _ _ _  _ _ _ _  _             _ _      _  Eb5->Ab5@0.94 ~ G5@0.86  _
+                | _ _ _ _  _ _ _ _  Bb4->Eb5@0.94 ~ G5@0.9 ~  F5@0.92       ~ Eb5@0.94 _ ]
+
+// Second drop: the hook inverted (glide down, climb back to the held note), an octave up
+bend_lead_apex = [ C6->Ab5@0.98 ~ ~ _  _ _ F5@0.86  G5@0.9    ~ _ Ab5@0.9 _  C6@0.96      ~ _ _
+                 | Ab5->F5@0.96 ~ ~ _  _ _ Db5@0.84 Eb5@0.88  ~ _ F5@0.88 _  Ab5@0.92     ~ _ _
+                 | _            _ _ _  _ _ _        _         _ _ _       _  _            _ _ _
+                 | Bb5->G5@0.98 ~ ~ _  _ _ Eb5@0.88 F5@0.9    ~ _ G5@0.94 _  G5->Bb5@0.98 ~ ~ _ ]
+
+// Finale answer: the same end-of-bar glides a fourth higher
+bend_lead_finale = [ _ _ _ _  _ _ _ _  _            _ _        _  F5->Ab5@0.94 ~ G5@0.86  _
+                   | _ _ _ _  _ _ _ _  _            _ _        _  Db5->F5@0.92 ~ Eb5@0.84 _
+                   | _ _ _ _  _ _ _ _  _            _ _        _  Ab5->C6@0.96 ~ Bb5@0.88 _
+                   | _ _ _ _  _ _ _ _  Eb5->G5@0.94 ~ Bb5@0.92 ~  Ab5@0.92     ~ G5@0.96  _ ]
+
+// Last chorus: an octave glide answers each sung line from above
+bend_lead_climax = [ _            _ _ _  _ _ _ _  C5->C6@0.98   ~ ~ _  Bb5@0.9 _ Ab5@0.94 ~
+                   | _            _ _ _  _ _ _ _  Ab4->Ab5@0.96 ~ ~ _  G5@0.88 _ F5@0.92  ~
+                   | _            _ _ _  _ _ _ _  Eb5->C6@0.98  ~ ~ _  Bb5@0.9 _ Ab5@0.94 ~
+                   | Bb4->G5@0.94 ~ _ _  _ _ _ _  Bb5@0.98      ~ ~ _  G5@0.92 _ Eb5@0.96 ~ ]
+
+// Resampled E-Piano & Dual Vocal Chops: reverse slices (`.rev`) & pitch-shifts (`^+7`, `^+12`) in the silent chord pockets!
+epiano_pocket = [ _ _ _     _                      0      _      4.rev                   _  _                       _ _                      _  9(pitch: +7semitones) _ 12.rev                  _
+                | _ _ _     _                      2@0.9  _      _                       _  _                       _ 11(pitch: +7semitones) _  14.rev                _ 15(pitch: +12semitones) _
+                | 0 _ 3.rev 5(pitch: +7semitones)  _      8@0.92 10.rev                  _  12(pitch: +12semitones) _ 15.rev                 _  _                     _ _                       _
+                | _ _ _     _                      7@0.94 _      11(pitch: +12semitones) _  _                       _ _                      _  14.rev                _ 15.rev                  _ ]
+
+vox_chop_sparse = [ _ _ _ _  _ _ _      _  _ _ 4.rev  _  _                      _ 8(pitch: +7semitones)   _
+                  | _ _ _ _  _ _ 2@0.92 _  _ _ _      _  11.rev                 _ 15(pitch: +12semitones) _
+                  | _ _ _ _  _ _ _      _  _ _ 6.rev  _  _                      _ 9(pitch: +12semitones)  _
+                  | _ _ _ _  _ _ 5@0.94 _  _ _ 13.rev _  15(pitch: +7semitones) _ _                       _ ]
+
+vox_chop_drop = [ _ _ 0      _                      _ _      4.rev                 _  _                       _ _      _  11(pitch: +7semitones)  _ 15.rev                 _
+                | _ _ 2@0.92 _                      _ _      6.rev                 _  _                       _ _      _  9(pitch: +7semitones)   _ 14.rev                 _
+                | 0 _ 3.rev  5(pitch: +7semitones)  _ 8@0.94 10.rev                _  12(pitch: +12semitones) _ 15.rev _  6.rev                   _ 11(pitch: +7semitones) _
+                | _ _ 4.rev  _                      _ _      7(pitch: +7semitones) _  _                       _ _      _  12(pitch: +12semitones) _ 15.rev                 _ ]
+
+vox_high_hocket = [ _ _                     _ _      3(pitch: +7semitones) _                       _ _       _ _ _                       _  7(pitch: +12semitones) _ 10.rev                  _
+                  | _ _                     _ _      5(pitch: +7semitones) _                       _ _       _ _ _                       _  9(pitch: +12semitones) _ 13.rev                  _
+                  | _ 2(pitch: +7semitones) _ 6.rev  _                     10(pitch: +12semitones) _ 14.rev  _ _ _                       _  8(pitch: +7semitones)  _ 15(pitch: +12semitones) _
+                  | _ _                     _ _      4(pitch: +7semitones) _                       _ _       _ _ 11(pitch: +12semitones) _  _                      _ 15.rev                  _ ]
+
+lead_vox = Voice(
+    voice: #nova,
+    model: #flm,
+    vibrato: 0.03,
+    gain: 1.45,
+)
+    .hpf(170hz)
+    .lpf(17.5khz)
+    .eq(
+        low: -0.5db,
+        peak1_freq: 290hz,
+        peak1_gain: -1.8db,
+        peak1_q: 1.1,
+        peak2_freq: 2.7khz,
+        peak2_gain: -2db,
+        peak2_q: 1,
+        high_freq: 8.5khz,
+        high: 2.4db,
+    )
+    .compress(
+        thresh: -20db,
+        ratio: 3.4,
+        attack: 1.5ms,
+        release: 65ms,
+        makeup: 2db,
+    )
+    .stereo_imager(width: 1.2, haas_ms: 0ms, freq_width: 0.34)
+    .delay(time: 1/8, feedback: 0.12, mix: 0.09)
+    .reverb(decay: 1.3s, mix: 0.14, width: 0.68)
+
+lead_vox.duck(
+    stutter_bed,
+    warm_brass,
+    growl_bass,
+    acid_bass,
+    crystal_arp_comp,
+    epiano_chop,
+    amount: 0.22,
+    release: 75ms,
+)
+
+mix {
+    kick              -2.8db
+    clap              -6db
+    snare_main        -5.8db
+    hat_c             -4.3db  pan: -0.34
+    hat_o             -4.3db  pan: 0.36
+    break_sampler     -6.6db  pan: -0.2
+    sub_bass          -2.2db
+    growl_bass        -1.2db
+    acid_bass         -1.6db  pan: 0.24
+    stutter_bed       1.2db
+    warm_brass        0.4db
+    grain_cloud       -0.2db
+    crystal_arp_comp  -4db    pan: -0.32
+    epiano_chop       -1.6db  pan: 0.22
+    bend_lead         2.6db   pan: -0.18
+    vox_chop          -1.6db  pan: -0.26
+    vox_high          -1.8db  pan: 0.26
+    lead_vox          4.2db
+    master            0db
+}
+
+// ============================================================================
+// ACT I: GRANULAR FRACTURE INTRO & WAREHOUSE BUILD (Bars 1-16 / 0:00-0:28.6)
+// ============================================================================
+// Bars 1-4: Intimate kickless intro — fluttering chords, sub pulse, 3D granular cathedral, E-piano & neural vocals
+#fracture_intro 4bars {
+    hat_c       [_ _ x _  _ _ x o  _ _ x _  _ _ x o]
+    sub_bass sub_sparse
+    stutter_bed stutter_intro
+    warm_brass stutter_intro
+    grain_cloud grain_bloom
+    epiano_chop epiano_pocket
+    vox_chop vox_chop_sparse
+    stutter_bed.cutoff 5.5khz -> 7.5khz over 4bars #exp
+    lead_vox    [ _:2 C4@1:2     Ab3@0.72:2 Bb3@0.8:3   C4@0.9:3   F3@0.98:4
+                | _:2 Ab3@0.96:2 F3@0.7:2   Ab3@0.8:3   Bb3@0.88:3 Ab3@0.96:4
+                | _:2 C4@1:2     Ab3@0.72:2 Bb3@0.82:3  C4@0.92:3  Eb4@1:4
+                | _:2 Bb3@0.96:2 G3@0.7:2   Bb3@0.84:3  Ab3@0.76:3 G3@0.96:4  ]
+        """
+        Glass be-neath my feet
+        Cracks in ev-ery street
+        Mir-rors learn my name
+        No-thing stays the same
+        """
+}
+
+// Bars 5-8: 4x4 warehouse kick & crystal arp enter as vocals build to the pre-drop
+#warehouse_awaken 4bars {
+    kick kick_pulse
+    snare_main  [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat_c hat_c_groove
+    sub_bass sub_glide
+    stutter_bed stutter_intro
+    warm_brass stutter_intro
+    grain_cloud grain_bloom
+    crystal_arp_comp.arp(
+        harmony,
+        1/16,
+        mode: #up,
+        octaves: 2,
+        gate: 0.54,
+    )
+    epiano_chop epiano_pocket
+    stutter_bed.cutoff 7.5khz -> 9khz over 4bars #exp
+    lead_vox    [ _:2 C4@1:2     Ab3@0.72:2 Bb3@0.8:3   C4@0.9:3   F3@0.98:4
+                | _:2 Ab3@0.96:2 F3@0.7:2   Ab3@0.8:3   Bb3@0.88:3 Ab3@0.96:4
+                | _:2 C4@1:2     Ab3@0.72:2 Bb3@0.82:3  C4@0.92:3  Eb4@1:4
+                | _:2 Bb3@0.96:2 G3@0.7:2   Bb3@0.84:3  Ab3@0.76:3 G3@0.96:4  ]
+        """
+        Sig-nal in the wire
+        Stat-ic turns to choir
+        Co-lours o-ver-flow
+        Tell me where to go
+        """
+}
+
+// Bars 9-12: Warehouse Ignition — chopped breakbeats, upbeat open hats & the acid bass join the groove
+#warehouse_ignition 4bars {
+    kick kick_drive
+    clap clap_backbeat
+    snare_main snare_groove
+    hat_c hat_c_groove
+    hat_o hat_o_upbeat
+    break_sampler break_chop
+    sub_bass sub_glide
+    acid_bass acid_hocket
+    stutter_bed stutter_drop
+    warm_brass stutter_drop
+    epiano_chop epiano_pocket
+    vox_chop vox_chop_sparse
+    vox_high vox_high_hocket
+    stutter_bed.cutoff 9khz -> 10.5khz over 4bars #exp
+    acid_bass.cutoff 900hz -> 1.85khz over 4bars #exp
+}
+
+// Bars 13-16: Pre-Drop Tension Build + 2-Beat Complete Silence Air-Pocket at Bar 16 Beats 3-4!
+#pre_drop_fracture 4bars {
+    kick kick_pre_drop
+    snare_main snare_build
+    hat_c hat_c_pre_drop
+    sub_bass sub_sparse
+    stutter_bed stutter_pre_drop
+    warm_brass stutter_pre_drop
+    grain_cloud grain_bloom
+    crystal_arp_comp.arp(
+        harmony,
+        1/16,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.56,
+    )
+    vox_chop vox_chop_drop
+    vox_high vox_high_hocket
+    stutter_bed.cutoff 9.5khz -> 11.5khz over 4bars #exp
+}
+
+// ============================================================================
+// ACT II: WAREHOUSE TECHNO DROP I & VOCAL ANTHEM (Bars 17-32 / 0:28.6-0:57.3)
+// ============================================================================
+// Bars 17-20: Drop I Part A — Full ongoing 16th-note warehouse drums + stutter chords
+// + pitch-bending lead + growl bass & dual vocal chops in the silent chord pockets!
+#fracture_drop_1a 4bars {
+    kick kick_drive
+    clap clap_backbeat
+    snare_main snare_groove
+    hat_c hat_c_groove
+    hat_o hat_o_upbeat
+    break_sampler break_chop
+    sub_bass sub_glide
+    growl_bass growl_pocket
+    acid_bass acid_hocket
+    stutter_bed stutter_drop
+    warm_brass stutter_drop
+    grain_cloud grain_bloom
+    epiano_chop epiano_pocket
+    bend_lead bend_lead_hook_1
+    vox_chop vox_chop_drop
+    vox_high vox_high_hocket
+    stutter_bed.cutoff 10.5khz -> 14.8khz over 4bars #exp
+    acid_bass.cutoff 1.85khz -> 2.6khz over 4bars #exp
+}
+
+// Bars 21-24: Drop I Part B — Crystal arp & screaming acid bass intensify the hocket
+#fracture_drop_1b 4bars < #fracture_drop_1a {
+    crystal_arp_comp.arp(
+        harmony,
+        1/16,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.58,
+    )
+    acid_bass.cutoff 2.6khz -> 3.2khz over 4bars #exp
+}
+
+// Bars 25-28: Drop Vocal Chorus Part 1 — Sung vocals soar over the ongoing warehouse techno groove
+#drop_vox_1a 4bars < #fracture_drop_1a {
+    bend_lead bend_lead_ans
+    crystal_arp_comp.arp(
+        harmony,
+        1/16,
+        mode: #up,
+        octaves: 2,
+        gate: 0.56,
+    )
+    acid_bass.cutoff 2.4khz -> 2khz over 4bars #exp
+    lead_vox  [ C4@0.98:4  Bb3@0.74:2 Ab3@0.8:2  C4@0.94:4   F3@0.84:2  _:2
+              | Db4@0.98:4 Ab3@0.74:2 F3@0.78:2  Ab3@0.92:4  F3@0.82:2  _:2
+              | Eb4@1:4    C4@0.78:2  Bb3@0.76:2 Eb4@0.98:4  Ab3@0.84:2 _:2
+              | Bb3@0.94:3 Ab3@0.72:3 G3@0.8:2   Bb3@0.96:4  G3@0.88:2  _:2 ]
+        """
+        Hy-per-re-al sky
+        Break-ing as we fly
+        Ev-ery piece of light
+        Fall-ing through to-night
+        """
+}
+
+// Bars 29-32: Drop Vocal Chorus Part 2
+#drop_vox_1b 4bars < #fracture_drop_1a {
+    stutter_bed stutter_climax
+    warm_brass stutter_climax
+    bend_lead bend_lead_ans
+    crystal_arp_comp.arp(
+        harmony,
+        1/16,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.58,
+    )
+    acid_bass.cutoff 2khz -> 2.8khz over 4bars #exp
+    lead_vox    [ C4@0.98:4  Bb3@0.74:2 Ab3@0.8:2  C4@0.94:4   F3@0.84:2  _:2
+                | Db4@0.98:4 Ab3@0.74:2 F3@0.78:2  Ab3@0.92:4  F3@0.82:2  _:2
+                | Eb4@1:4    C4@0.78:2  Bb3@0.76:2 Eb4@0.98:4  Ab3@0.84:2 _:2
+                | Bb3@0.94:3 Ab3@0.72:3 G3@0.8:2   Bb3@0.96:4  G3@0.88:2  _:2 ]
+        """
+        Hold me in the frame
+        Pix-els in the rain
+        Ev-ery frac-tured line
+        Draws your hand to mine
+        """
+}
+
+// ============================================================================
+// ACT III: GRANULAR CATHEDRAL BREAKDOWN & PRE-DROP VACUUM (Bars 33-40 / 0:57.3-1:11.6)
+// ============================================================================
+// Bars 33-36: Lush Half-Time Suspension — warehouse kick drops out into deep negative space
+// while the stutter chords swell on Beat 1 and leave Beats 2.5-4 wide open for 3D Shimmer, vocals & echoes!
+#granular_suspension 4bars {
+    snare_main  [_ _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+    clap        [_ _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+    hat_c       [x _ x _  x _ x [o x]  x _ x _  x _ x _]
+    sub_bass sub_sparse
+    stutter_bed stutter_intro
+    warm_brass stutter_intro
+    grain_cloud grain_bloom
+    crystal_arp_comp.arp(
+        harmony,
+        1/16,
+        mode: #up,
+        octaves: 2,
+        gate: 0.52,
+    )
+    epiano_chop epiano_pocket
+    vox_chop vox_chop_sparse
+    vox_high vox_high_hocket
+    stutter_bed.cutoff 9khz -> 6.5khz over 4bars #exp
+    lead_vox    [ _:2 C4@1:2     Ab3@0.72:2 Bb3@0.8:3   C4@0.9:3   F3@0.98:4
+                | _:2 Ab3@0.96:2 F3@0.7:2   Ab3@0.8:3   Bb3@0.88:3 Ab3@0.96:4
+                | _:2 C4@1:2     Ab3@0.72:2 Bb3@0.82:3  C4@0.92:3  Eb4@1:4
+                | _:2 Bb3@0.96:2 G3@0.7:2   Bb3@0.84:3  Ab3@0.76:3 G3@0.96:4  ]
+        """
+        Qui-et in the glow
+        Time is mov-ing slow
+        Wait un-til it breaks
+        Then the morn-ing wakes
+        """
+}
+
+// Bars 37-40: Accelerating Snare Build + Filter Rise + 2-Beat Silence Vacuum at Bar 40 Beats 3-4!
+#cathedral_lift 4bars {
+    kick kick_pre_drop
+    snare_main snare_build
+    hat_c hat_c_pre_drop
+    hat_o hat_o_upbeat
+    sub_bass sub_sparse
+    growl_bass growl_pocket
+    stutter_bed stutter_pre_drop
+    warm_brass stutter_pre_drop
+    grain_cloud grain_bloom
+    epiano_chop epiano_pocket
+    vox_chop vox_chop_drop
+    vox_high vox_high_hocket
+    stutter_bed.cutoff 6.5khz -> 11.5khz over 4bars #exp
+}
+
+// ============================================================================
+// ACT IV: APEX HYPER-TECHNO DROP II & GRAND FINALE (Bars 41-64 / 1:11.6-1:54.6)
+// ============================================================================
+// Bars 41-44: Apex Hyper-Techno Drop II — the hook inverted in the upper octave (glide down, climb back),
+// rapid stutter-silence chords, growl bass, 16th-note acid overdrive & sliced breakbeats!
+#apex_drop_2a 4bars {
+    kick kick_drive
+    clap clap_backbeat
+    snare_main snare_groove
+    hat_c hat_c_groove
+    hat_o hat_o_upbeat
+    break_sampler break_chop
+    sub_bass sub_glide
+    growl_bass growl_pocket
+    acid_bass acid_overdrive
+    stutter_bed stutter_drop
+    warm_brass stutter_drop
+    grain_cloud grain_bloom
+    crystal_arp_comp.arp(
+        harmony,
+        1/16,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.6,
+    )
+    epiano_chop epiano_pocket
+    bend_lead bend_lead_apex
+    vox_chop vox_chop_drop
+    vox_high vox_high_hocket
+    stutter_bed.cutoff 11.5khz -> 15.5khz over 4bars #exp
+    acid_bass.cutoff 2.6khz -> 3.6khz over 4bars #exp
+}
+
+// Bars 45-48: Polyrhythmic Acid & Vocal Chop Overdrive — lead answers the acid bass + vocal chop duel
+#polyrhythmic_overdrive 4bars < #apex_drop_2a {
+    bend_lead bend_lead_ans
+    acid_bass.cutoff 3.6khz -> 4khz over 4bars #exp
+}
+
+// Bars 49-52: Grand Finale Vocal Anthem Part 1
+#finale_vox_1 4bars < #apex_drop_2a {
+    bend_lead bend_lead_finale
+    acid_bass.cutoff 3khz -> 2.4khz over 4bars #exp
+    lead_vox  [ C4@0.98:4  Bb3@0.74:2 Ab3@0.8:2  C4@0.94:4   F3@0.84:2  _:2
+              | Db4@0.98:4 Ab3@0.74:2 F3@0.78:2  Ab3@0.92:4  F3@0.82:2  _:2
+              | Eb4@1:4    C4@0.78:2  Bb3@0.76:2 Eb4@0.98:4  Ab3@0.84:2 _:2
+              | Bb3@0.94:3 Ab3@0.72:3 G3@0.8:2   Bb3@0.96:4  G3@0.88:2  _:2 ]
+        """
+        Hy-per-re-al sky
+        Break-ing as we fly
+        Ev-ery piece of light
+        Fall-ing through to-night
+        """
+}
+
+// Bars 53-56: Grand Finale Vocal Anthem Part 2
+#finale_vox_2 4bars < #apex_drop_2a {
+    acid_bass acid_hocket
+    stutter_bed stutter_climax
+    warm_brass stutter_climax
+    crystal_arp_comp.arp(
+        harmony,
+        1/16,
+        mode: #up,
+        octaves: 3,
+        gate: 0.62,
+    )
+    bend_lead bend_lead_climax
+    acid_bass.cutoff 2.4khz -> 3.2khz over 4bars #exp
+    lead_vox    [ C4@0.98:4  Bb3@0.74:2 Ab3@0.8:2  C4@0.94:4   F3@0.84:2  _:2
+                | Db4@0.98:4 Ab3@0.74:2 F3@0.78:2  Ab3@0.92:4  F3@0.82:2  _:2
+                | Eb4@1:4    C4@0.78:2  Bb3@0.76:2 Eb4@0.98:4  Ab3@0.84:2 _:2
+                | Bb3@0.94:3 Ab3@0.72:3 G3@0.8:2   Bb3@0.96:4  G3@0.88:2  _:2 ]
+        """
+        Hold me in the frame
+        Pix-els in the rain
+        Ev-ery frac-tured line
+        Draws your hand to mine
+        """
+}
+
+// Bars 57-60: Warehouse Afterglow — ongoing pulse kick, sub, acid & fluttering chords unwind
+#warehouse_afterglow 4bars {
+    kick kick_pulse
+    clap clap_backbeat
+    hat_c hat_c_groove
+    hat_o hat_o_upbeat
+    sub_bass sub_glide
+    acid_bass acid_hocket
+    stutter_bed stutter_intro
+    warm_brass stutter_intro
+    grain_cloud grain_bloom
+    crystal_arp_comp.arp(
+        harmony,
+        1/16,
+        mode: #updown,
+        octaves: 2,
+        gate: 0.54,
+    )
+    epiano_chop epiano_pocket
+    vox_chop vox_chop_sparse
+    stutter_bed.cutoff 9.5khz -> 7.5khz over 4bars #exp
+    acid_bass.cutoff 2.8khz -> 1.4khz over 4bars #exp
+}
+
+// Bars 61-64: Deconstruction Outro — drums & bass strip down into long stereo vocal chop & chord tails
+#deconstruction_outro 4bars {
+    hat_c       [_ _ x _  _ _ x o  _ _ x _  _ _ _ _]
+    sub_bass sub_sparse
+    stutter_bed stutter_intro
+    warm_brass stutter_intro
+    grain_cloud grain_bloom
+    crystal_arp_comp.arp(
+        harmony,
+        1/16,
+        mode: #up,
+        octaves: 2,
+        gate: 0.48,
+    )
+    epiano_chop epiano_pocket
+    vox_chop vox_chop_sparse
+    stutter_bed.cutoff 7.5khz -> 5.5khz over 4bars #exp
+}
+
+song {
+    #fracture_intro
+    #warehouse_awaken
+    #warehouse_ignition
+    #pre_drop_fracture
+    #fracture_drop_1a
+    #fracture_drop_1b
+    #drop_vox_1a
+    #drop_vox_1b
+    #granular_suspension
+    #cathedral_lift
+    #apex_drop_2a
+    #polyrhythmic_overdrive
+    #finale_vox_1
+    #finale_vox_2
+    #warehouse_afterglow
+    #deconstruction_outro
+}

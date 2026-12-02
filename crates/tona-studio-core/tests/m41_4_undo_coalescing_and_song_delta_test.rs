@@ -20,7 +20,14 @@ use tona_studio_protocol::{
 fn m41_4_gesture_coalescing_coalesces_60hz_drags_within_250ms_and_splits_after_pause() {
     let mut core = StudioCore::new();
     core.open_project_baseline(String::from(
-        "bpm: 128\nlead = PolySynth(waveform: #saw).lpf(cutoff: 800hz)\npad = PolySynth(waveform: #triangle)\n#intro 4bars {\n    lead [C4 Eb4 G4 Bb4]\n    pad [C3:1bar]\n}\n",
+        r#"bpm: 128
+lead = PolySynth(waveform: #saw).lpf(cutoff: 800hz)
+pad = PolySynth(waveform: #triangle)
+#intro 4bars {
+    lead [C4 Eb4 G4 Bb4]
+    pad [C3:1bar]
+}
+"#,
     ))
     .expect("open baseline");
 
@@ -282,7 +289,15 @@ song {
 fn m41_4_live_scene_follow_action_preserves_repeats_in_source() {
     let mut core = StudioCore::new();
     core.open_project_baseline(String::from(
-        "bpm: 128\nlead = PolySynth(waveform: #saw)\n#intro 4bars {\n    lead [C4 Eb4 G4 Bb4]\n}\n#drop 4bars {\n    lead [G4 Bb4 C5 Eb5]\n}\n",
+        r#"bpm: 128
+lead = PolySynth(waveform: #saw)
+#intro 4bars {
+    lead [C4 Eb4 G4 Bb4]
+}
+#drop 4bars {
+    lead [G4 Bb4 C5 Eb5]
+}
+"#,
     ))
     .expect("open baseline");
 

@@ -758,7 +758,12 @@ kick = Drum(#kick)
 
     // 5. `bounce_in_place` emits canonical dotless `4bars`, `lead_audio = Audio()`, and `mix { lead mute }`
     let bounced = bounce_in_place(
-        "lead = Saw()\n#a 4bars { lead [C4:4bars] }\nsong {\n    #a\n}\n",
+        r#"lead = Saw()
+#a 4bars { lead [C4:4bars] }
+song {
+    #a
+}
+"#,
         "lead",
         0.0,
         16.0,

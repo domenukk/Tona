@@ -816,7 +816,13 @@ lead > out
           });
         };
 
-        const scriptBeforeBake = `bpm: 128\nlead = PolySynth(waveform: #saw, cutoff: 1800hz)\nlead > out\n#drop 4bars {\n    lead [C4 Eb4 G4 C5]\n}\n`;
+        const scriptBeforeBake = `bpm: 128
+lead = PolySynth(waveform: #saw, cutoff: 1800hz)
+lead > out
+#drop 4bars {
+    lead [C4 Eb4 G4 C5]
+}
+`;
         await sendBridgeCmd({ cmd: 'load_script', code: scriptBeforeBake, revision: 1 });
         const bakeResp = await sendBridgeCmd({
           cmd: 'bake_punch_in_fx',
@@ -1007,7 +1013,13 @@ lead = PolySynth(waveform: #saw, cutoff: 1450hz, res: 0.45)
           return (await res.json()) as JjPostResp;
         };
 
-        const v1Script = `bpm: 120\nlead = PolySynth(waveform: #saw, cutoff: 900hz)\nlead > out\n#intro 4bars {\n    lead [C4 E4 G4 B4]\n}\n`;
+        const v1Script = `bpm: 120
+lead = PolySynth(waveform: #saw, cutoff: 900hz)
+lead > out
+#intro 4bars {
+    lead [C4 E4 G4 B4]
+}
+`;
         await postCmd({ cmd: 'load_script', code: v1Script, quantized: false });
         const snap1Resp = await postCmd({
           cmd: 'dispatch_studio_event',
@@ -1018,7 +1030,13 @@ lead = PolySynth(waveform: #saw, cutoff: 1450hz, res: 0.45)
         const v1CommitId = String(v1Snap?.commit_id ?? snap1Resp?.studio_state?.jj_working_copy_commit_id ?? '');
         const v1OpCount = Number(snap1Resp?.studio_state?.jj_op_count ?? 1);
 
-        const v2Script = `bpm: 140\nlead = PolySynth(waveform: #saw, cutoff: 2400hz)\nlead > out\n#intro 4bars {\n    lead [C4 G4 C5 E5]\n}\n`;
+        const v2Script = `bpm: 140
+lead = PolySynth(waveform: #saw, cutoff: 2400hz)
+lead > out
+#intro 4bars {
+    lead [C4 G4 C5 E5]
+}
+`;
         await postCmd({ cmd: 'load_script', code: v2Script, quantized: false });
         const snap2Resp = await postCmd({
           cmd: 'dispatch_studio_event',
@@ -1035,7 +1053,13 @@ lead = PolySynth(waveform: #saw, cutoff: 1450hz, res: 0.45)
         });
         const codeAfterCheckoutV1 = String(checkoutV1Resp?.code ?? '');
 
-        const v3Script = `bpm: 120\nlead = PolySynth(waveform: #square, cutoff: 600hz)\nlead > out\n#intro 4bars {\n    lead [A3 C4 E4 A4]\n}\n`;
+        const v3Script = `bpm: 120
+lead = PolySynth(waveform: #square, cutoff: 600hz)
+lead > out
+#intro 4bars {
+    lead [A3 C4 E4 A4]
+}
+`;
         await postCmd({ cmd: 'load_script', code: v3Script, quantized: false });
         const snap3Resp = await postCmd({
           cmd: 'dispatch_studio_event',

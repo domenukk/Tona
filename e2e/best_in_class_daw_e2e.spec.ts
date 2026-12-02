@@ -356,7 +356,21 @@ test.describe('Best-in-Class DAW — Production WASM, Transport, SSOT & Responsi
       try {
         // 1. Bootstrap load establishes undo floor (Ctrl+Z never wipes to 0 tracks).
         const alphaSrc =
-          'bpm: 128\nkick = Kick()\nbass = Saw(cutoff: 900hz).compress(sidechain: kick, ratio: 4)\nvox = Audio()\n#hook 4bars {\n    kick [x _ _ _ x _ _ _ x _ _ _ x _ _ _]\n    bass [C2 _ E2 _]\n}\nsong {\n    bass 1 #hook dur: 4bars\n    bass 17 #hook dur: 16bars\n    vox 1 "samples/a.wav" dur: 2bars name: "a"\n    vox 3 "samples/b.wav" dur: 2bars name: "b"\n}\n';
+          `bpm: 128
+kick = Kick()
+bass = Saw(cutoff: 900hz).compress(sidechain: kick, ratio: 4)
+vox = Audio()
+#hook 4bars {
+    kick [x _ _ _ x _ _ _ x _ _ _ x _ _ _]
+    bass [C2 _ E2 _]
+}
+song {
+    bass 1 #hook dur: 4bars
+    bass 17 #hook dur: 16bars
+    vox 1 "samples/a.wav" dur: 2bars name: "a"
+    vox 3 "samples/b.wav" dur: 2bars name: "b"
+}
+`;
         await sendBridge({ cmd: 'load_script', code: alphaSrc }, 'e2e_proj_alpha');
         const floorUndo = await sendBridge(
           { cmd: 'dispatch_studio_event', event: { event_kind: 'jj_undo' } },
@@ -404,7 +418,19 @@ test.describe('Best-in-Class DAW — Production WASM, Transport, SSOT & Responsi
             cmd: 'create_project',
             project_id: 'e2e_proj_beta',
             name: 'Beta Session',
-            code: 'bpm: 120\na = Sine()\nb = Sine()\n#part 1bar {\n    a [A4 A4 A4 A4]\n    b [A4 A4 A4 A4]\n}\nmix {\n    a: -6db\n    b: -6db\n}\n// @mix b invert_phase=true\n',
+            code: `bpm: 120
+a = Sine()
+b = Sine()
+#part 1bar {
+    a [A4 A4 A4 A4]
+    b [A4 A4 A4 A4]
+}
+mix {
+    a: -6db
+    b: -6db
+}
+// @mix b invert_phase=true
+`,
           },
           'e2e_proj_beta',
         );

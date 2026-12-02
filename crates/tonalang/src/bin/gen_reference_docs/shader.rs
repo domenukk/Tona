@@ -758,8 +758,10 @@ pub fn generate_shader_builtins_markdown() -> Result<String, fmt::Error> {
         "> **Normative Reference**: Transpiler builtins & bindings in `crates/tonalang/src/visual_shader/`\n\n",
     );
     out.push_str(
-        "Tona includes a built-in domain-specific shader sub-language for custom 2D/3D visualizers\n\
-         (`VideoOut(shader: ...)`). The transpiler converts mathematical expressions directly to validated WGSL compute kernels.\n\n",
+        r#"Tona includes a built-in domain-specific shader sub-language for custom 2D/3D visualizers
+(`VideoOut(shader: ...)`). The transpiler converts mathematical expressions directly to validated WGSL compute kernels.
+
+"#,
     );
 
     append_plain_builtins(&mut out)?;

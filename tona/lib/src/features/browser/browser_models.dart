@@ -224,6 +224,20 @@ bool hasSupportedAudioFileExtension(String path) {
   return false;
 }
 
+/// Path prefix of `tona-server` API routes, which always stay origin-absolute.
+const String kServerApiPathPrefix = '/api/';
+
+/// Resolves a static asset URL against the hosting document, so root-style paths such as
+/// `/samples/amen.wav` also load when the app is served from a sub-path (a static project page).
+Uri resolveStaticAssetUri(String url, {Uri? baseUri}) {
+  final base = baseUri ?? Uri.base;
+  final isRootStylePath =
+      url.startsWith('/') &&
+      !url.startsWith('//') &&
+      !url.startsWith(kServerApiPathPrefix);
+  return base.resolve(isRootStylePath ? url.substring(1) : url);
+}
+
 /// Resolves the canonical web server URL for a built-in sample asset (e.g. `/samples/amen.wav`),
 /// eliminating double `/samples/assets/samples/` and bare-token (`/samples/take1`) 404 requests (`M40.3`, `M40.8c`).
 String resolveBuiltinSampleWebUrl(String rawPath) {

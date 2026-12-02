@@ -1,5 +1,5 @@
 // Obsidian Reactor — Peak-Time Hypnotic Berlin Warehouse Techno, 138 BPM, F Phrygian
-// Analog subtractive bass, 303 diode acid, modular sequences, and dub-techno chord stabs.
+// Analog subtractive bass, diode-ladder acid line, modular sequences, and dub-techno chord stabs.
 
 use "lib/obsidian_reactor_rack.tona"
 
@@ -96,7 +96,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
 
     sub_bass (sub_roll.vel(0.86))
     mid_bass (mid_roll.vel(0.82))
-    acid_303    [ F2 F2 Gb2 C3  _ C3  Gb2 F2   F2  Gb2 C3 F3   _ F3 Gb2 C3
+    acid_line   [ F2 F2 Gb2 C3  _ C3  Gb2 F2   F2  Gb2 C3 F3   _ F3 Gb2 C3
                 | F2 F2 Gb2 C3  _ Db3 C3  Gb2  Ab2 Gb2 F2 Db3  _ C3 Gb2 F2 ].vel(0.84)
     modular_seq (mod_seq_24.vel(0.8))
     wt_cyber (wt_seq_1b.vel(0.78))
@@ -131,7 +131,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
 
     sub_bass      [_ F1 F2 F1  _ F1 Gb1 F2  _ F1 F2 Gb1  _ _ _ _].vel(0.84)
     mid_bass      [F1 F1 F2 Gb1  F1 F1 C2 Gb1  F1 F1 F2 Ab1  Gb1 F1 _ _].vel(0.82)
-    acid_303      [F2 Gb2 C3 F3  Gb3 F3 C3 Gb2  F2 Gb2 C3 Db3  F3 Gb3 C4 _].vel(0.88)
+    acid_line     [F2 Gb2 C3 F3  Gb3 F3 C3 Gb2  F2 Gb2 C3 Db3  F3 Gb3 C4 _].vel(0.88)
     modular_seq (mod_seq_12.vel(0.78))
     wt_cyber      [_ F4 Gb4 _  C5 _ Gb4 F4  _ Gb4 C5 Db5  F5 Gb5 Ab5 _].vel(0.8)
     dub_stab      [_ ch_fm _ _  _ _ ch_gb _  _ ch_fm _ _  _ ch_c7 _ _].slow(2).gate(0.74).vel(0.82)
@@ -159,7 +159,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
 
     sub_bass (sub_roll.vel(0.94))
     mid_bass (mid_roll.vel(0.9))
-    acid_303        [ F2 F3 Gb2 F2  C3 Gb2 Db3 Db3  F2  Gb2 C3 F3  Gb3 C3 C3  Gb2
+    acid_line       [ F2 F3 Gb2 F2  C3 Gb2 Db3 Db3  F2  Gb2 C3 F3  Gb3 C3 C3  Gb2
                     | F2 F3 Gb2 F2  C3 Db3 F3  Gb3  Gb3 Gb3 F3 C3  Db3 C3 Gb2 F2  ].vel(0.92)
     modular_seq (mod_seq_24.vel(0.88))
     wt_cyber (wt_seq_2b.vel(0.88))
@@ -190,7 +190,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
     hat_o (hat_o_groove.vel(0.86))
     sub_bass (sub_roll.vel(0.94))
     mid_bass (mid_roll.vel(0.9))
-    acid_303        [ F2 F3 Gb2 F2  C3 Gb2 Db3 Db3  F2  Gb2 C3 F3  Gb3 C3 C3  Gb2
+    acid_line       [ F2 F3 Gb2 F2  C3 Gb2 Db3 Db3  F2  Gb2 C3 F3  Gb3 C3 C3  Gb2
                     | F2 F3 Gb2 F2  C3 Db3 F3  Gb3  Gb3 Gb3 F3 C3  Db3 C3 Gb2 F2  ].vel(0.92)
     modular_seq (mod_seq_24.vel(0.88))
     wt_cyber (wt_seq_2b.vel(0.88))
@@ -229,7 +229,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
 
     sub_bass (sub_roll.vel(0.84))
     mid_bass (mid_roll.vel(0.82))
-    acid_303        [Ab3 Gb3 F3 C3  Db3 C3 Gb2 F2  F2 Gb2 C3 Db3  F3 Gb3 C4 C4].vel(0.84)
+    acid_line       [Ab3 Gb3 F3 C3  Db3 C3 Gb2 F2  F2 Gb2 C3 Db3  F3 Gb3 C4 C4].vel(0.84)
     modular_seq (mod_seq_12.vel(0.78))
     wt_cyber (wt_seq_1b.vel(0.78))
     industrial_lead [_ _ F4 Gb4  _ _ Ab4 G4  _ _ Gb4 F4  _ Db4 F4 _].vel(0.78)
@@ -252,7 +252,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
     hat_o (hat_o_groove.vel(0.54))
 
     sub_bass    [_ F1 _ F1  _ F1 _ Gb1  _ F1 _ F1  _ Gb1 _ F1].vel(0.48)
-    acid_303    [ F2 Gb2 C3 F3  _   Gb3 F3 C3  Db3 C3 Gb2 F2  _  C3  Db3 F3
+    acid_line   [ F2 Gb2 C3 F3  _   Gb3 F3 C3  Db3 C3 Gb2 F2  _  C3  Db3 F3
                 | F2 Gb2 C3 F3  Gb3 Gb3 F3 C3  Db3 C3 Gb2 F2  C3 Db3 F3  Gb3 ].vel(0.56)
     modular_seq (mod_seq_24.vel(0.54))
     wt_cyber (wt_seq_1b.vel(0.54))
@@ -284,7 +284,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
 
     sub_bass (sub_roll.vel(0.82))
     mid_bass (mid_roll.vel(0.82))
-    acid_303        [F2 Gb2 C3 F3  Gb3 F3 C3 Gb2  F2 Gb2 C3 Db3  F3 Gb3 Ab3 C4].vel(0.86)
+    acid_line       [F2 Gb2 C3 F3  Gb3 F3 C3 Gb2  F2 Gb2 C3 Db3  F3 Gb3 Ab3 C4].vel(0.86)
     modular_seq (mod_seq_12.vel(0.8))
     wt_cyber (wt_seq_1b.vel(0.8))
     dub_stab        [_ ch_fm _ _  _ _ ch_gb _  _ ch_fm _ _  _ ch_db _ ch_c7].slow(2)
@@ -321,7 +321,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
 
     sub_bass        [_ F1 F2 F1  _ F1 Gb1 F2  _ F1 F2 Gb1  _ _ _ _].vel(0.84)
     mid_bass        [F1 F1 F2 Gb1  F1 F1 C2 Gb1  F1 F1 F2 Ab1  Gb1 F1 _ _].vel(0.82)
-    acid_303        [C4 Ab3 Gb3 F3  Db3 C3 Gb2 F2  F2 Gb2 C3 F3  Gb3 Ab3 F4 _].vel(0.9)
+    acid_line       [C4 Ab3 Gb3 F3  Db3 C3 Gb2 F2  F2 Gb2 C3 F3  Gb3 Ab3 F4 _].vel(0.9)
     modular_seq (mod_seq_12.vel(0.82))
     wt_cyber        [_ C5 _ F5  _ Ab5 _ C6  _ C5 _ F5  _ Ab5 C6 _].vel(0.82)
     dub_stab        [_ ch_fm _ _  _ _ ch_gb _  _ ch_fm _ _  _ ch_c7 _ _].slow(2)
@@ -353,7 +353,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
 
     sub_bass (sub_roll.vel(0.96))
     mid_bass (mid_roll.vel(0.92))
-    acid_303        [ F2 F3 Gb3 F3  C3 Gb2 Db3 Db3  F2  Gb2 C3 F3   Gb3 Ab3 Gb3 Gb3
+    acid_line       [ F2 F3 Gb3 F3  C3 Gb2 Db3 Db3  F2  Gb2 C3 F3   Gb3 Ab3 Gb3 Gb3
                     | F2 F3 Gb3 F3  C3 Db3 F3  Gb3  Ab3 Gb3 F3 Db3  C3  Gb2 F2  C3  ].vel(0.94)
     modular_seq (mod_seq_24.vel(0.9))
     wt_cyber (wt_seq_2b.vel(0.9))
@@ -395,7 +395,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
                     | _ _ x _  o _ _ _  o _ x _  _ x _ _ ].vel(0.84)
     ride (ride_groove.vel(0.84))
 
-    acid_303        [ F2  F3  Gb3 F3   C3 Db3 C4 Gb3  F2 Gb2 C3  F3   Gb3 Ab3 F4  C4
+    acid_line       [ F2  F3  Gb3 F3   C3 Db3 C4 Gb3  F2 Gb2 C3  F3   Gb3 Ab3 F4  C4
                     | Ab3 Gb3 F3  Db3  C3 Gb2 F2 C3   F2 F3  Gb3 Ab3  Gb3 F3  Db3 C3 ].vel(0.96)
     dub_stab ([_ ch_fm _ ch_fm  _ _ ch_gb _  _ ch_fm _ ch_db  _ ch_db _ ch_c7] * 3)
         .slow(2)
@@ -428,7 +428,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
 
     sub_bass (sub_roll.vel(0.82))
     mid_bass (mid_roll.vel(0.8))
-    acid_303    [C4 Ab3 Gb3 F3  Db3 C3 Gb2 F2  F2 Gb2 C3 Db3  F3 Gb3 F3 C3].vel(0.82)
+    acid_line   [C4 Ab3 Gb3 F3  Db3 C3 Gb2 F2  F2 Gb2 C3 Db3  F3 Gb3 F3 C3].vel(0.82)
     modular_seq (mod_seq_12.vel(0.76))
     noise_sweep [F4@0.46 ~ Ab4@0.54 ~  C5@0.62 ~ F5@0.7 ~].slow(4).vel(0.54)
 
@@ -452,7 +452,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
 
     sub_bass (sub_roll.vel(0.8))
     mid_bass (mid_roll.vel(0.74))
-    acid_303    [F2 F2 Gb2 C3  _ C3 Gb2 F2  F2 Gb2 C3 Db3  _ C3 Gb2 F2].vel(0.72)
+    acid_line   [F2 F2 Gb2 C3  _ C3 Gb2 F2  F2 Gb2 C3 Db3  _ C3 Gb2 F2].vel(0.72)
     modular_seq [F2 _ C3 Gb2  _ F2 C3 _  Gb2 F2 _ Db3].vel(0.7)
     dub_stab ([_ ch_fm _ _  _ _ ch_gb _  _ ch_fm _ _  _ ch_db _ _] * 4)
         .slow(2)

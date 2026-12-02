@@ -1,0 +1,165 @@
+// Movement IV: Rain on the Tines — electronic chillhop & lush analog downtempo, 94 BPM
+// Act II (The Nocturnal Sanctuary) — warm tine electric piano, swung chillhop drums & synth leads:
+//   1. #mvt04_celesta_refrain     (20 bars @ 90 BPM) — Crystalline bells, cello & tine piano
+//   2. #mvt04_swung_sax_dialogue  (20 bars @ 90 BPM, morph: 4bars) — Swung pocket & unison lead
+//   3. #mvt04_lyrical_flute_bloom (20 bars @ 90 BPM, morph: 4bars) — Lyrical keys & motif flute
+//   4. #mvt04_morph_to_speakeasy  (20 bars @ 108 BPM, morph: 4bars) — Nu-disco synth-funk bridge
+
+use "../lib/leitmotifs.tona"
+use "../lib/mix_console.tona"
+
+bpm: 94
+root: F1
+scale: #dorian
+swing: 0
+
+mvt04_lazy_sub = [
+                  F1@0.92 _ _ F1@0.76  _ _ F1@0.86 _  Eb1@0.88 _ _ _  _ C1@0.84 _ _
+                 | D1@0.9 _ _ D1@0.74  _ _ Db1@0.86 _  C1@0.88 _ _ _  _ G1@0.82 _ _
+                  ]
+
+mvt04_swing_sub = [
+                   D1@0.92 _ _ _  C1@0.86 _ _ _  B1@0.88 _ _ _  Bb1@0.9 _ A1@0.84 _
+                   ]
+
+mvt04_cello_refrain = [
+                       Ab4@0.82 ~ ~ ~  ~ ~ G4@0.8 ~  ~ ~ C5@0.88 ~  ~ ~ _ _
+                      | Bb4@0.84 ~ ~ ~  ~ ~ G4@0.8 ~  ~ ~ F4@0.84 ~  ~ ~ _ _
+                       ]
+
+mvt04_cello_drift = [
+                     D5@0.86 ~ ~ ~  ~ ~ C5@0.84 ~  ~ ~ Ab4@0.8 ~  ~ ~ _ _
+                    | G4@0.8 ~ ~ ~  ~ ~ Bb4@0.84 ~  ~ ~ C5@0.88 ~  ~ ~ _ _
+                     ]
+
+mvt04_pompe_bridge = [
+                      D3@0.76 A3@0.88 D4@0.78 A3@0.86  C3@0.74 G3@0.86 C4@0.76 G3@0.84
+                      B2@0.74 F3@0.86 B3@0.76 F3@0.84  Bb2@0.76 F3@0.88 A3@0.8 E3@0.86
+                      ]
+
+mvt04_chill_fill = [o _ x _  x o x X  X _ x X  _ _ _ _]
+
+#mvt04_celesta_refrain 20bars, bpm: 90 {
+    master_ride.gain 0.94 -> 0.99 over 20bars
+    celesta_filter.cutoff 3.6khz -> 5.8khz over 20bars #exp
+    tine_filter.cutoff 3khz -> 5.6khz over 20bars #exp
+    violin_filter.cutoff 3khz -> 5.6khz over 20bars #exp
+
+    kick_sub mvt04_lazy_sub, vol: 0.84, vel: vels_lazy_swing_16
+    kick_body    [X _ _ x  _ _ x _  X _ _ _  _ x _ _], vol: 0.84, swing: 0.14, humanize: 0.05
+    rim          [_ _ _ _  x _ _ _  _ _ _ _  x _ _ o], vol: 0.56, swing: 0.14, humanize: 0.05
+    hat_c        [x _ o _  x _ o _  x _ o _  x _ o x], vol: 0.48, vel: vels_lazy_swing_16, swing: 0.14
+    shaker       [_ o _ x  _ o _ x  _ o _ x  _ o _ x], vol: 0.4, swing: 0.14
+
+    upright_bass (lazy_bass_f.gate(gates_funk_tight_16)), vol: 0.84, vel: vels_lazy_swing_16, swing: 0.14
+    sub_bass lazy_bass_f, vol: 0.84
+
+    celesta theme_celesta_refrain, vol: 0.84, humanize: 0.04
+    tine_piano prog_beta_jazz_f, vol: 0.86
+    solo_cello mvt04_cello_refrain, vol: 0.88, humanize: 0.05
+    warm_pad prog_beta_jazz_f, vol: 0.74
+
+    at(4bars) {
+        concert_harp motif_alpha_celesta_f, vol: 0.78, humanize: 0.04
+    }
+    at(10bars) {
+        snare             [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _], vol: 0.62, swing: 0.14
+        ride              [x _ _ o  _ x _ _  x _ _ o  _ x _ _], vol: 0.46, swing: 0.14
+        symphonic_strings prog_beta_jazz_f, vol: 0.76
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        snare_roll mvt04_chill_fill, vol: 0.68, swing: 0.14
+    }
+}
+
+#mvt04_swung_sax_dialogue 20bars, bpm: 90, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 0.99 -> 1 over 20bars
+    tine_filter.cutoff 3.2khz -> 5.8khz over 20bars #exp
+    lead_filter.cutoff 3khz -> 6khz over 20bars #exp
+    brass_filter.cutoff 3khz -> 5.6khz over 20bars #exp
+
+    kick_sub mvt04_lazy_sub, vol: 0.86, vel: vels_lazy_swing_16
+    kick_body   [X _ _ x  _ _ x _  X _ _ _  _ x _ _], vol: 0.86, swing: 0.14, humanize: 0.05
+    snare       [_ _ _ _  X _ _ _  _ _ _ _  X _ _ o], vol: 0.72, swing: 0.14, humanize: 0.05
+    hat_c       [x _ o x  x _ o _  x _ o x  x _ o x], vol: 0.5, vel: vels_lazy_swing_16, swing: 0.14
+    hat_o       [_ _ x _  _ _ o _  _ _ x _  _ _ x _], vol: 0.44, swing: 0.14
+
+    finger_bass (lazy_bass_f.gate(gates_funk_tight_16)), vol: 0.84, vel: vels_lazy_swing_16, swing: 0.14
+    sub_bass lazy_bass_f, vol: 0.86
+
+    solo_sax (alpha_call_jazz_f16 + motif_alpha_celesta_f), vol: 0.92, swing: 0.14, humanize: 0.05
+    tine_piano prog_beta_jazz_f, vol: 0.84
+    warm_pad prog_beta_jazz_f, vol: 0.74
+
+    at(4bars) {
+        reed_piano (prog_beta_jazz_f/2), vol: 0.76, swing: 0.14
+        jazz_vibes theme_celesta_refrain, vol: 0.76, swing: 0.14
+    }
+    at(10bars) {
+        ride          [x _ _ o  _ x _ _  x _ _ o  _ x _ _], vol: 0.48, swing: 0.14
+        concert_flute theme_flute_drift, vol: 0.86, swing: 0.14
+        horn_section (horn_answer_fm.gate(gates_funk_tight_16)), vol: 0.76, swing: 0.14
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        snare_roll mvt04_chill_fill, vol: 0.72, swing: 0.14
+    }
+}
+
+#mvt04_lyrical_flute_bloom 20bars, bpm: 90, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 1 -> 1 over 20bars
+    piano_filter.cutoff 3.6khz -> 6khz over 20bars #exp
+    tine_filter.cutoff 3.4khz -> 5.8khz over 20bars #exp
+    lead_filter.cutoff 3.4khz -> 6khz over 20bars #exp
+
+    kick_sub mvt04_lazy_sub, vol: 0.86, vel: vels_lazy_swing_16
+    kick_body         [X _ _ x  _ _ x _  X _ _ x  _ x _ _], vol: 0.86, swing: 0.12, humanize: 0.05
+    snare             [_ _ _ _  X _ _ o  _ _ _ _  X _ _ _], vol: 0.72, swing: 0.12, humanize: 0.05
+    hat_c             [x _ o _  x _ o _  x _ o _  x _ o x], vol: 0.5, vel: vels_lazy_swing_16, swing: 0.12
+    ride              [x _ _ o  _ x _ _  x _ _ o  _ x _ _], vol: 0.48, swing: 0.12
+    shaker            [_ o _ x  _ o _ x  _ o _ x  _ o _ x], vol: 0.4, swing: 0.12
+
+    upright_bass (lazy_bass_f.gate(gates_funk_tight_16)), vol: 0.84, vel: vels_lazy_swing_16, swing: 0.12
+    sub_bass lazy_bass_f, vol: 0.84
+
+    felted_piano theme_flute_drift, vol: 0.9, humanize: 0.05
+    tine_piano prog_beta_jazz_f, vol: 0.82
+    symphonic_strings prog_beta_jazz_f, vol: 0.76
+
+    at(4bars) {
+        acoustic_guitar (theme_flute_drift.gate(gates_staccato_plucks_16)), vol: 0.76, swing: 0.12
+    }
+    at(10bars) {
+        concert_flute (theme_flute_drift + alpha_call_jazz_f16), vol: 0.88, humanize: 0.05
+        solo_cello mvt04_cello_drift, vol: 0.86, humanize: 0.05
+    }
+    every(8bars, at: 7bars, dur: 1bar) {
+        snare_roll mvt04_chill_fill, vol: 0.72, swing: 0.12
+    }
+}
+
+#mvt04_morph_to_speakeasy 20bars, bpm: 108, morph: 4bars, morph_curve: #scurve {
+    master_ride.gain 1 -> 0.98 over 20bars
+    piano_filter.cutoff 3.8khz -> 6khz over 20bars #exp
+    upright_filter.cutoff 1.8khz -> 2.4khz over 20bars #exp
+    brass_filter.cutoff 3.2khz -> 5.8khz over 20bars #exp
+
+    kick_sub mvt04_swing_sub, vol: 0.86, swing: 0.1
+    kick_body       [X _ _ _  X _ _ _  X _ _ _  X _ _ _], vol: 0.88, swing: 0.1
+    snare           [_ _ _ _  X _ _ o  _ _ _ _  X _ _ o], vol: 0.72, swing: 0.1
+    hat_c           [x _ o _  x _ o _  x _ o _  x _ o _], vol: 0.48, swing: 0.1
+    hat_o           [_ _ x _  _ _ x _  _ _ x _  _ _ x _], vol: 0.5, swing: 0.1
+
+    funk_bass (motif_beta_swing_walk.gate(gates_funk_tight_16)), vol: 0.84, swing: 0.1
+    sub_bass motif_beta_swing_walk, vol: 0.84, swing: 0.1
+
+    stride_piano prog_beta_swing_d, vol: 0.84, swing: 0.1
+    acoustic_guitar (mvt04_pompe_bridge.gate(gates_staccato_plucks_16)), vol: 0.82, swing: 0.1
+    tine_piano prog_beta_swing_d, vol: 0.78, swing: 0.1
+
+    at(8bars) {
+        tom_lo (theme_tom_call.gate(gates_staccato_plucks_16)), vol: 0.64, swing: 0.1
+        analog_brass theme_brass_serpent, vol: 0.9, swing: 0.1
+        pizz_strings prog_beta_swing_d, vol: 0.76, swing: 0.1
+        horn_section (horn_tutti_fanfare.gate(gates_funk_tight_16)), vol: 0.78, swing: 0.1
+    }
+}

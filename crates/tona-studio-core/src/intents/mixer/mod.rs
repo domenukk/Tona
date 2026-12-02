@@ -895,7 +895,12 @@ mod tests {
     #[test]
     fn test_add_track_leading_digit_prefix_and_instrument_constructors() {
         let mut state = StudioState::new();
-        state.code_text = String::from("bpm: 128\n#intro 4bars {\n}\n");
+        state.code_text = String::from(
+            r#"bpm: 128
+#intro 4bars {
+}
+"#,
+        );
         for (name, track_type) in [
             ("808 Core", "drum"),
             ("Clap", "drum"),

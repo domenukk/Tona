@@ -178,23 +178,38 @@ fn test_values_are_equal_comprehensive() {
 fn test_eval_time_signature_expr_arbitrary_fractions() {
     for (src, expected_bpb) in [
         (
-            "meter: 4/4\nkick = Drum(#kick)\n#a 1bar { kick [x _ _ _] }\n",
+            r#"meter: 4/4
+kick = Drum(#kick)
+#a 1bar { kick [x _ _ _] }
+"#,
             4.0,
         ),
         (
-            "meter: 11/8\nkick = Drum(#kick)\n#a 1bar { kick [x _ _ _] }\n",
+            r#"meter: 11/8
+kick = Drum(#kick)
+#a 1bar { kick [x _ _ _] }
+"#,
             5.5,
         ),
         (
-            "meter: 9/8\nkick = Drum(#kick)\n#a 1bar { kick [x _ _ _] }\n",
+            r#"meter: 9/8
+kick = Drum(#kick)
+#a 1bar { kick [x _ _ _] }
+"#,
             4.5,
         ),
         (
-            "meter: 5/8\nkick = Drum(#kick)\n#a 1bar { kick [x _ _ _] }\n",
+            r#"meter: 5/8
+kick = Drum(#kick)
+#a 1bar { kick [x _ _ _] }
+"#,
             2.5,
         ),
         (
-            "meter: 13/8\nkick = Drum(#kick)\n#a 1bar { kick [x _ _ _] }\n",
+            r#"meter: 13/8
+kick = Drum(#kick)
+#a 1bar { kick [x _ _ _] }
+"#,
             6.5,
         ),
     ] {

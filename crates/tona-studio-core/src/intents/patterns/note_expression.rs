@@ -494,7 +494,15 @@ mod tests {
     #[test]
     fn set_note_expression_preserves_vel_and_locks_scales_cutoff_hz_and_emits_bend() {
         let mut state = StudioState::default();
-        let src = "bpm: 128\nlead = PolySynth(cutoff: 1.2khz)\n#loop 1bars {\n  lead [C4@0.92(res: 0.65) _ _ _]\n}\nsong {\n  #loop\n}\n";
+        let src = r#"bpm: 128
+lead = PolySynth(cutoff: 1.2khz)
+#loop 1bars {
+  lead [C4@0.92(res: 0.65) _ _ _]
+}
+song {
+  #loop
+}
+"#;
         apply_ok(
             &mut state,
             StudioIntent::EditCodeText {
@@ -556,7 +564,15 @@ mod tests {
     #[test]
     fn set_note_expression_targets_exact_step_across_rests() {
         let mut state = StudioState::default();
-        let src = "bpm: 128\nlead = PolySynth(cutoff: 1.2khz)\n#loop 1bar {\n  lead [C4 _ _ Eb4]\n}\nsong {\n  #loop\n}\n";
+        let src = r#"bpm: 128
+lead = PolySynth(cutoff: 1.2khz)
+#loop 1bar {
+  lead [C4 _ _ Eb4]
+}
+song {
+  #loop
+}
+"#;
         apply_ok(
             &mut state,
             StudioIntent::EditCodeText {
@@ -599,7 +615,15 @@ mod tests {
     #[test]
     fn polyphonic_intents_preserve_independent_durations_velocities_ratchets_and_nudge() {
         let mut state = StudioState::default();
-        let src = "bpm: 120\nlead = PolySynth(cutoff: 1.2khz)\n#loop 2bars {\n    lead [C4:4@0.9 _ _ _  _ _ _ _]\n}\nsong {\n    #loop\n}\n";
+        let src = r#"bpm: 120
+lead = PolySynth(cutoff: 1.2khz)
+#loop 2bars {
+    lead [C4:4@0.9 _ _ _  _ _ _ _]
+}
+song {
+    #loop
+}
+"#;
         apply_ok(
             &mut state,
             StudioIntent::EditCodeText {

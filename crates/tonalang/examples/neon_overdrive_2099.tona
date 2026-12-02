@@ -361,7 +361,7 @@ kick_punch.duck(
     }
 }
 
-#nightcall_pulse 8bars {
+#midnight_pulse 8bars {
     kick_punch (kick_four).vel(0.88)
     snare_gated (snare_two).vel(0.82)
     hat_cyber (hat_eight).vel(0.7)
@@ -441,7 +441,7 @@ kick_punch.duck(
     lead_anthem (chorus_hook_b * 2)
 }
 
-#neo_tokyo_outro 8bars {
+#skyline_outro 8bars {
     pad_horizon (pad_chords * 2).vel(0.64)
     pad_horizon.cutoff 4.2khz -> 1.6khz over 8bars
     cyber_arp (arp_motif * 2).vel(0.58)

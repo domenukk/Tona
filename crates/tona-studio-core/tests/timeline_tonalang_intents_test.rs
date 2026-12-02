@@ -263,7 +263,20 @@ fn studio_core_all_timeline_clip_section_loop_and_multifile_intents_succeed_with
 #[test]
 fn multifile_workspace_tracks_vs_reconciliation_and_validation() {
     let joined = tonalang::formatter::format_script(
-        "bpm: 128\nkick = Drum(#kick)\nlead = PolySynth(waveform: #saw)\npad  = PolySynth(waveform: #triangle)\n\n#intro 4bars {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    lead [C4:4 E4:4 G4:4 B4:4]\n}\n\nsong {\n    #intro\n}\n",
+        r#"bpm: 128
+kick = Drum(#kick)
+lead = PolySynth(waveform: #saw)
+pad  = PolySynth(waveform: #triangle)
+
+#intro 4bars {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    lead [C4:4 E4:4 G4:4 B4:4]
+}
+
+song {
+    #intro
+}
+"#,
     );
     let mut core = StudioCore::new();
     core.apply_intent(StudioIntent::EditCodeText { new_text: joined })

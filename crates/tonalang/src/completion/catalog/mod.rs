@@ -1017,7 +1017,10 @@ mod tests {
 
     #[test]
     fn test_collect_in_scope_bindings_extracts_declarations() {
-        let src = "let bass = Saw {}\nsynth lead = PolySynth {}\npreset Acid = Saw()\n";
+        let src = r#"let bass = Saw {}
+synth lead = PolySynth {}
+preset Acid = Saw()
+"#;
         let mut items = Vec::new();
         collect_in_scope_bindings(src, &mut items);
         let labels: Vec<&str> = items.iter().map(|i| i.label.as_str()).collect();
@@ -1038,8 +1041,12 @@ mod tests {
                 .any(|i| i.kind == "port" && i.label == "sidechain")
         );
 
-        let receiver_items =
-            crate::completion::get_completions_at("wobble = ZdfFilter()\nwobble.", 2, 7);
+        let receiver_items = crate::completion::get_completions_at(
+            r#"wobble = ZdfFilter()
+wobble."#,
+            2,
+            7,
+        );
         assert!(receiver_items.iter().any(|i| i.label == "cutoff"));
 
         let call_items = crate::completion::get_completions_at("wobble = ZdfFilter(", 1, 19);

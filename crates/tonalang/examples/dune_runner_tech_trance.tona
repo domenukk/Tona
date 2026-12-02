@@ -1,0 +1,942 @@
+// Dune Runner — tech trance, 140 BPM, G minor (108 bars, about 3:05)
+// The hook is a 4-bar phrase of dotted-eighth leaps (3+3+3+3+2+2 sixteenths per bar): bars 1-2
+// climb G - Bb - D and fall back from F, bar 3 repeats the climb over Eb, bar 4 drops from the
+// peak (G5) through the F chord and picks up into the repeat. Intro, breakdown and ride-out use a
+// two-bar reduction of the same rhythm on G, D and F. Leads stay short and fairly dry; drums are
+// a plain four-on-the-floor with offbeat open hats.
+
+bpm: 140
+root: G1
+scale: #minor
+seed: 7
+
+harmony [Gm:1bar  Gm7:1bar  Eb:1bar  F:1bar] * 27
+
+kick_four  = [X@1 _ _ _  X@0.96 _ _ _  X@0.98 _ _ _  X@0.96 _ _ _]
+clap_two   = [_ _ _ _  X@0.96 _ _ _  _ _ _ _  X@0.98 _ _ _]
+hat_tick   = [_ _ x@0.78 _  _ _ o@0.56 _  _ _ x@0.82 _  _ _ o@0.58 _]
+hat_drive  = [x@0.82 o@0.56 _ o@0.62  x@0.8 o@0.54 _ o@0.6  x@0.84 o@0.58 _ o@0.62  x@0.8 o@0.56 _ o@0.64]
+hat_off    = [_ _ X@0.96 _  _ _ x@0.9 _  _ _ X@0.96 _  _ _ x@0.9 _]
+shaker_16  = [o@0.48 x@0.76 o@0.54 x@0.82  o@0.48 x@0.74 o@0.54 x@0.8  o@0.5 x@0.78 o@0.56 x@0.84  o@0.5 x@0.76 o@0.56 x@0.82]
+ride_drive = [x@0.78 _ o@0.5 _  x@0.76 _ o@0.48 _  x@0.8 _ o@0.52 _  x@0.76 _ o@0.5 _]
+
+crash_impact = [ X@0.98 _:15
+               | _:7bars ]
+
+riser_sweep = [ G4@0.8:1bar
+              | G4@0.88:1bar
+              | G4@0.95:1bar
+              | G4@1:2beats _:2beats ]
+
+// Snare roll on the grid: 8ths for two bars, 16ths for one and a half, then two beats of air.
+roll_4bar = [ x@0.58 _      x@0.58 _       x@0.6  _      x@0.6  _       x@0.62 _     x@0.62 _       x@0.64 _      x@0.64 _
+            | x@0.68 _      x@0.68 _       x@0.7  _      x@0.7  _       x@0.74 _     x@0.74 _       x@0.78 _      x@0.78 _
+            | X@0.8  x@0.72 X@0.82 x@0.74  X@0.84 x@0.76 X@0.86 x@0.78  X@0.88 x@0.8 X@0.9  x@0.82  X@0.92 x@0.84 X@0.94 x@0.86
+            | X@0.96 x@0.88 X@0.98 x@0.9   X@1    x@0.94 X@1    X@1     _      _     _      _       _      _      _      _      ]
+
+pad_main = [ <G3 Bb3 D4>@0.8:1bar
+           | <G3 Bb3 D4 F4>@0.84:1bar
+           | <Eb3 Bb3 G4>@0.82:1bar
+           | <F3 C4 A4>@0.84:1bar     ]
+
+sub_long = [ G1@0.9   ~ ~ ~  ~ ~ ~ ~  ~       ~ ~ ~  ~ ~ ~ _
+           | G1@0.9   ~ ~ ~  ~ ~ ~ _  G1@0.86 ~ ~ ~  ~ ~ ~ _
+           | Eb1@0.92 ~ ~ ~  ~ ~ ~ ~  ~       ~ ~ ~  ~ ~ ~ _
+           | F1@0.9   ~ ~ ~  ~ ~ ~ ~  ~       ~ ~ ~  ~ ~ ~ _ ]
+
+// Offbeat sub, held through the "and" of every beat:
+sub_roll = [ _ _ G1@0.98  ~  _ _ G1@0.92  ~  _ _ G1@0.98  ~  _ _ G1@0.94  ~
+           | _ _ G1@0.98  ~  _ _ G1@0.92  ~  _ _ G1@0.98  ~  _ _ D2@0.92  ~
+           | _ _ Eb1@0.98 ~  _ _ Eb1@0.92 ~  _ _ Eb1@0.98 ~  _ _ Eb1@0.94 ~
+           | _ _ F1@0.98  ~  _ _ F1@0.92  ~  _ _ F1@0.98  ~  _ _ F1@0.94  ~ ]
+
+// Rolling 16th-note bass in the kick gaps, following the harmony (Gm | Gm7 | Eb | F):
+bass_gallop = [ _ G1@0.96  G1@0.76  G2@0.9   _ G1@0.94  Bb1@0.8 G1@0.88   _ G1@0.96  G1@0.76  G2@0.9   _ D2@0.92  F2@0.8   G2@0.9
+              | _ G1@0.96  G1@0.76  G2@0.9   _ G1@0.94  Bb1@0.8 G1@0.88   _ G1@0.96  G1@0.76  D2@0.9   _ F2@0.92  D2@0.8   Bb1@0.9
+              | _ Eb1@0.96 Eb1@0.76 Eb2@0.9  _ Eb1@0.94 G1@0.8  Eb1@0.88  _ Eb1@0.96 Eb1@0.76 Eb2@0.9  _ Bb1@0.92 C2@0.8   Eb2@0.9
+              | _ F1@0.96  F1@0.76  F2@0.9   _ F1@0.94  A1@0.8  F1@0.88   _ F1@0.96  F1@0.76  F2@0.9   _ C2@0.9   Eb2@0.84 F2@0.92 ]
+
+// The hook: dotted-eighth leaps, each note cut short; bar 4 carries the peak and the pickup.
+dune_riff = ([ G4@0.98 ~ _ Bb4@0.9  ~ _ D5@0.94  ~  _       Bb4@0.88 ~ _  C5@0.92 ~ D5@0.96  ~
+             | F5@0.98 ~ _ D5@0.9   ~ _ Bb4@0.9  ~  _       D5@0.92  ~ _  C5@0.9  ~ Bb4@0.88 ~
+             | G4@0.98 ~ _ Bb4@0.9  ~ _ Eb5@0.96 ~  _       Bb4@0.88 ~ _  D5@0.92 ~ Eb5@0.96 ~
+             | G5@1    ~ _ F5@0.94  ~ _ C5@0.9   ~  A4@0.92 ~        ~ ~  _       _ F4@0.84  A4@0.9 ]).gate(0.6)
+
+// Two-bar reduction of the hook rhythm for the intro, breakdown and ride-out:
+riff_seed = ([ G4@0.98 ~ _ G4@0.88  ~ _ D5@0.94 ~  _ G4@0.88 ~ _  D5@0.92 ~ G4@0.9  ~
+             | G4@0.98 ~ _ G4@0.88  ~ _ D5@0.94 ~  _ F5@0.96 ~ _  D5@0.92 ~ C5@0.88 ~ ]).gate(0.6)
+
+dune_body = (dune_riff - 1octave)
+dune_top  = (dune_riff + 1octave)
+
+// Low resonant acid line under the second half of each drop:
+acid_line = ([ G2@0.9   G2@0.76  _ Bb2@0.84  _ G2@0.78  _ D3@0.86   _ C3@0.9  Bb2@0.78 _  G2@0.88  _ F2@0.8   G2@0.86
+             | G2@0.92  G2@0.76  _ Bb2@0.84  _ G2@0.78  _ F3@0.88   _ D3@0.9  C3@0.78  _  Bb2@0.86 _ C3@0.82  D3@0.9
+             | Eb2@0.92 Eb2@0.76 _ G2@0.84   _ Eb2@0.78 _ Bb2@0.86  _ G2@0.88 Bb2@0.8  _  Eb3@0.92 _ D3@0.8   Bb2@0.84
+             | F2@0.92  F2@0.76  _ A2@0.84   _ F2@0.78  _ C3@0.86   _ A2@0.88 C3@0.82  _  F3@0.92  ~ Eb3@0.84 D3@0.88  ]).gate(0.72)
+
+// === Instruments ===
+kick = Drum(
+    #kick,
+    pitch: 0.42,
+    punch: 0.88,
+    snap: 0.86,
+    tone: 0.74,
+    decay: 330ms,
+    gain: 0.96,
+    analog_drift: 0.12,
+)
+    .hpf(cutoff: 28hz, slope: 12)
+    .eq(
+        low_freq: 58hz,
+        low: 0.8db,
+        peak1_freq: 118hz,
+        peak1_gain: 2.2db,
+        peak1_q: 1,
+        peak2_freq: 300hz,
+        peak2_gain: -3.6db,
+        peak2_q: 1.1,
+        high_freq: 2.8khz,
+        high: 3.4db,
+    )
+    .lpf(8.5khz)
+
+clap = Drum(
+    #clap,
+    decay: 210ms,
+    tone: 0.62,
+    spread: 0.72,
+    gain: 0.96,
+    analog_drift: 0.14,
+)
+    .hpf(cutoff: 230hz, slope: 12)
+    .eq(
+        peak1_freq: 420hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1.1,
+        high_freq: 7khz,
+        high: 2.2db,
+    )
+    .compress(
+        thresh: -19db,
+        ratio: 3.2,
+        attack: 1.2ms,
+        release: 52ms,
+        makeup: 2.2db,
+    )
+    .reverb(
+        #plate,
+        decay: 1.2s,
+        predelay: 16ms,
+        damp: 0.32,
+        er_level: 0.24,
+        width: 0.92,
+        mix: 0.18,
+    )
+    .lpf(14.8khz)
+
+snare_roll = Drum(
+    #snare,
+    pitch: 0.52,
+    decay: 80ms,
+    tone: 0.6,
+    punch: 0.82,
+    snap: 0.76,
+    gain: 0.94,
+    analog_drift: 0.12,
+)
+    .hpf(cutoff: 220hz, slope: 12)
+    .eq(
+        peak1_freq: 400hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1.1,
+        high_freq: 7.5khz,
+        high: 1.8db,
+    )
+    .reverb(
+        #plate,
+        decay: 0.9s,
+        predelay: 12ms,
+        damp: 0.36,
+        width: 0.78,
+        mix: 0.08,
+    )
+    .lpf(14.4khz)
+
+hat_c = Drum(
+    #hat_closed,
+    decay: 46ms,
+    spread: 0.6,
+    brightness: 11khz,
+    gain: 0.94,
+    analog_drift: 0.14,
+)
+    .hpf(cutoff: 3.6khz, slope: 12)
+    .eq(high_freq: 8.5khz, high: 1.8db)
+    .lpf(15.6khz)
+
+hat_o = Drum(
+    #hat_open,
+    decay: 210ms,
+    spread: 0.68,
+    brightness: 10.6khz,
+    gain: 0.92,
+    analog_drift: 0.14,
+)
+    .hpf(cutoff: 4khz, slope: 12)
+    .eq(high_freq: 8.5khz, high: 1.6db)
+    .lpf(15.2khz)
+
+shaker = Drum(
+    #shaker,
+    decay: 68ms,
+    tone: 0.68,
+    spread: 0.62,
+    gain: 0.88,
+    analog_drift: 0.14,
+)
+    .hpf(cutoff: 4.4khz, slope: 12)
+    .lpf(15khz)
+
+ride = Drum(
+    #ride,
+    decay: 340ms,
+    spread: 0.64,
+    brightness: 11khz,
+    gain: 0.88,
+    analog_drift: 0.14,
+)
+    .hpf(cutoff: 3.6khz, slope: 12)
+    .eq(
+        peak1_freq: 5.8khz,
+        peak1_gain: 1.6db,
+        peak1_q: 0.9,
+        high_freq: 9khz,
+        high: 1.6db,
+    )
+    .lpf(15.4khz)
+
+crash = Drum(
+    #crash,
+    decay: 1.5s,
+    spread: 0.68,
+    brightness: 11khz,
+    gain: 0.88,
+    analog_drift: 0.14,
+)
+    .hpf(cutoff: 2.8khz, slope: 12)
+    .reverb(
+        #hall,
+        decay: 2.2s,
+        predelay: 22ms,
+        damp: 0.32,
+        width: 0.92,
+        mix: 0.26,
+    )
+    .lpf(15.6khz)
+
+drum_bus = Bus(
+    clap,
+    snare_roll,
+    hat_c,
+    hat_o,
+    shaker,
+    ride,
+    crash,
+)
+    .eq(
+        peak1_freq: 2.8khz,
+        peak1_gain: -1.4db,
+        peak1_q: 1.1,
+        high_freq: 9.5khz,
+        high: 1.4db,
+    )
+    .compress(
+        thresh: -18db,
+        ratio: 3.2,
+        attack: 1.2ms,
+        release: 52ms,
+        makeup: 3db,
+    )
+    .tape(drive: 0.22, tone: 14.5khz, mix: 0.3)
+    .lpf(15.8khz)
+
+riser = Noise(#white, gain: 0.58)
+    .hpf(cutoff: 650hz, slope: 12)
+    .lpf(1.6khz)
+    .reverb(
+        #hall,
+        decay: 2s,
+        damp: 0.32,
+        width: 0.42,
+        mix: 0.2,
+    )
+
+sub = PolySynth(
+    voices: 1,
+    waveform: #sine,
+    waveform_secondary: #triangle,
+    osc_mix: 0.34,
+    slop: 0.08,
+    cutoff: 280hz,
+    res: 0.08,
+    filter_type: #ladder24,
+    drive: 1.35,
+    attack: 3ms,
+    decay: 260ms,
+    sustain: 0.86,
+    release: 48ms,
+    vel_to_cutoff: 0,
+    filter_keytrack: 0,
+    keyboard_pan: 0,
+    gain: 0.44,
+)
+    .hpf(cutoff: 30hz, slope: 12)
+    .eq(
+        low_freq: 58hz,
+        low: 0.6db,
+        peak1_freq: 124hz,
+        peak1_gain: 2.4db,
+        peak1_q: 1.1,
+    )
+    .mono_maker(125hz)
+
+mid_bass = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    waveform_secondary: #saw,
+    osc_mix: 0.44,
+    osc_detune: 0.08,
+    slop: 0.16,
+    cutoff: 640hz,
+    res: 0.26,
+    filter_type: #ladder24,
+    drive: 1.8,
+    filter_env_amount: 26,
+    filter_attack: 1.8ms,
+    filter_decay: 140ms,
+    filter_sustain: 0.24,
+    filter_decay_curve: -0.65,
+    attack: 2.5ms,
+    decay: 215ms,
+    sustain: 0.6,
+    release: 45ms,
+    vel_to_cutoff: 12,
+    vel_to_filter_env: 0.42,
+    filter_keytrack: 0.2,
+    keyboard_pan: 0,
+    gain: 0.84,
+)
+    .hpf(cutoff: 62hz, slope: 12)
+    .distortion(
+        mode: #tube,
+        drive: 1.5,
+        tone: 0.68,
+        mix: 0.24,
+        oversample: 1,
+    )
+    .eq(
+        low_freq: 145hz,
+        low: 2.4db,
+        peak1_freq: 380hz,
+        peak1_gain: -3.2db,
+        peak1_q: 1.1,
+        peak2_freq: 980hz,
+        peak2_gain: 1.8db,
+        peak2_q: 0.9,
+    )
+    .compress(
+        thresh: -17db,
+        ratio: 2.6,
+        attack: 3ms,
+        release: 55ms,
+        makeup: 1.8db,
+    )
+    .mono_maker(135hz)
+
+// Supersaw-string bed, pumped by the kick. Kept behind the leads.
+pad = PolySynth(
+    voices: 12,
+    waveform: #supersaw,
+    waveform_secondary: #strings,
+    osc_mix: 0.46,
+    unison: 0.88,
+    osc_detune: 0.22,
+    spread: 0.68,
+    slop: 0.28,
+    cutoff: 6.8khz,
+    res: 0.12,
+    filter_type: #svf_lp,
+    filter_env_amount: 12,
+    filter_attack: 220ms,
+    filter_decay: 1.2s,
+    filter_sustain: 0.72,
+    attack: 160ms,
+    decay: 950ms,
+    sustain: 0.9,
+    release: 700ms,
+    keyboard_pan: 0.18,
+    gain: 1.28,
+)
+    .hpf(cutoff: 230hz, slope: 12)
+    .eq(
+        peak1_freq: 380hz,
+        peak1_gain: -3.2db,
+        peak1_q: 1,
+        high_freq: 7.2khz,
+        high: 2.8db,
+    )
+    .chorus(#ensemble, warmth: 0.44, mix: 0.24)
+    .reverb(
+        #hall,
+        decay: 2.4s,
+        predelay: 26ms,
+        damp: 0.3,
+        er_level: 0.24,
+        width: 0.92,
+        mix: 0.24,
+    )
+    .lpf(16khz)
+
+// Main lead: 7-voice supersaw, short release, light plate and echo.
+lead = PolySynth(
+    voices: 10,
+    waveform: #supersaw,
+    waveform_secondary: #saw,
+    osc_mix: 0.38,
+    unison: 0.96,
+    osc_detune: 0.24,
+    spread: 0.56,
+    cutoff: 4.8khz,
+    res: 0.16,
+    filter_type: #ladder24,
+    drive: 1.55,
+    filter_env_amount: 18,
+    filter_attack: 2.5ms,
+    filter_decay: 135ms,
+    filter_sustain: 0.46,
+    filter_release: 60ms,
+    filter_decay_curve: -0.6,
+    attack: 2.5ms,
+    decay: 170ms,
+    sustain: 0.7,
+    release: 55ms,
+    vel_to_amp: 0.5,
+    vel_to_cutoff: 8,
+    vel_to_filter_env: 0.3,
+    filter_keytrack: 0.45,
+    keyboard_pan: 0.14,
+    gain: 0.96,
+    slop: 0.26,
+)
+    .hpf(cutoff: 180hz, slope: 12)
+    .tape(drive: 0.26, tone: 14.5khz, mix: 0.36)
+    .eq(
+        low_freq: 480hz,
+        low: -1.5db,
+        peak1_freq: 2.5khz,
+        peak1_gain: -0.6db,
+        peak1_q: 1,
+        peak2_freq: 4.2khz,
+        peak2_gain: 1.4db,
+        peak2_q: 0.85,
+        high_freq: 8khz,
+        high: 2.2db,
+    )
+    .chorus(#ensemble, warmth: 0.42, mix: 0.16)
+    .compress(
+        thresh: -19db,
+        ratio: 2.6,
+        attack: 1.5ms,
+        release: 58ms,
+        makeup: 2db,
+    )
+    .ping_pong(
+        time: 3/16,
+        feedback: 0.2,
+        mix: 0.1,
+        damp: 0.36,
+    )
+    .reverb(
+        #plate,
+        decay: 1.2s,
+        predelay: 20ms,
+        damp: 0.32,
+        er_level: 0.26,
+        width: 0.9,
+        mix: 0.12,
+    )
+    .lpf(16khz)
+
+// Second supersaw bank, wider and more detuned, in the drops only.
+lead_wide = PolySynth(
+    voices: 10,
+    waveform: #supersaw,
+    waveform_secondary: #saw,
+    osc_mix: 0.45,
+    unison: 1,
+    osc_detune: 0.34,
+    spread: 0.74,
+    cutoff: 6.2khz,
+    res: 0.14,
+    filter_type: #svf_lp,
+    filter_env_amount: 14,
+    filter_attack: 3ms,
+    filter_decay: 145ms,
+    filter_sustain: 0.52,
+    filter_release: 60ms,
+    attack: 3ms,
+    decay: 180ms,
+    sustain: 0.72,
+    release: 60ms,
+    vel_to_amp: 0.5,
+    vel_to_cutoff: 8,
+    filter_keytrack: 0.45,
+    keyboard_pan: 0.22,
+    gain: 0.86,
+    slop: 0.32,
+)
+    .hpf(cutoff: 240hz, slope: 12)
+    .eq(
+        peak1_freq: 420hz,
+        peak1_gain: -2.8db,
+        peak1_q: 1,
+        peak2_freq: 3.8khz,
+        peak2_gain: 1.2db,
+        peak2_q: 0.9,
+        high_freq: 8.5khz,
+        high: 2.4db,
+    )
+    .chorus(#dimension, mix: 0.2)
+    .ping_pong(
+        time: 3/16,
+        feedback: 0.2,
+        mix: 0.12,
+        damp: 0.36,
+    )
+    .reverb(
+        #plate,
+        decay: 1.4s,
+        predelay: 24ms,
+        damp: 0.3,
+        er_level: 0.24,
+        width: 0.94,
+        mix: 0.16,
+    )
+    .lpf(16khz)
+
+// Octave-down double for weight in the drops.
+lead_body = PolySynth(
+    voices: 8,
+    waveform: #supersaw,
+    waveform_secondary: #saw,
+    osc_mix: 0.4,
+    unison: 0.78,
+    osc_detune: 0.18,
+    spread: 0.32,
+    cutoff: 2.8khz,
+    res: 0.18,
+    filter_type: #ladder24,
+    drive: 1.6,
+    filter_env_amount: 20,
+    filter_attack: 2ms,
+    filter_decay: 115ms,
+    filter_sustain: 0.34,
+    filter_release: 50ms,
+    attack: 2ms,
+    decay: 160ms,
+    sustain: 0.6,
+    release: 50ms,
+    vel_to_amp: 0.5,
+    vel_to_cutoff: 8,
+    filter_keytrack: 0.3,
+    gain: 0.76,
+    slop: 0.2,
+)
+    .hpf(cutoff: 240hz, slope: 12)
+    .eq(
+        peak1_freq: 400hz,
+        peak1_gain: -2.8db,
+        peak1_q: 1,
+        peak2_freq: 1.4khz,
+        peak2_gain: 1.6db,
+        peak2_q: 0.9,
+    )
+    .reverb(
+        #plate,
+        decay: 1.1s,
+        predelay: 18ms,
+        damp: 0.36,
+        width: 0.74,
+        mix: 0.08,
+    )
+    .lpf(13.5khz)
+
+// Octave-up double for the climax.
+lead_top = PolySynth(
+    voices: 8,
+    waveform: #supersaw,
+    waveform_secondary: #saw,
+    osc_mix: 0.36,
+    unison: 0.9,
+    osc_detune: 0.22,
+    spread: 0.64,
+    cutoff: 7.2khz,
+    res: 0.14,
+    filter_type: #svf_lp,
+    filter_env_amount: 14,
+    filter_attack: 2.5ms,
+    filter_decay: 130ms,
+    filter_sustain: 0.4,
+    attack: 2.5ms,
+    decay: 160ms,
+    sustain: 0.58,
+    release: 55ms,
+    vel_to_amp: 0.5,
+    vel_to_cutoff: 8,
+    keyboard_pan: 0.18,
+    gain: 0.88,
+    slop: 0.22,
+)
+    .hpf(cutoff: 460hz, slope: 12)
+    .eq(
+        peak1_freq: 2.6khz,
+        peak1_gain: -1.6db,
+        peak1_q: 1,
+        high_freq: 8.5khz,
+        high: 1.8db,
+    )
+    .ping_pong(
+        time: 3/16,
+        feedback: 0.2,
+        mix: 0.1,
+        damp: 0.36,
+    )
+    .reverb(
+        #plate,
+        decay: 1.4s,
+        predelay: 24ms,
+        damp: 0.3,
+        width: 0.92,
+        mix: 0.14,
+    )
+    .lpf(16khz)
+
+acid_mono = PolySynth(
+    voices: 1,
+    waveform: #saw,
+    slop: 0.24,
+    cutoff: 760hz,
+    res: 0.44,
+    filter_type: #diode,
+    drive: 1.8,
+    filter_env_amount: 26,
+    filter_attack: 2.5ms,
+    filter_decay: 135ms,
+    filter_sustain: 0.22,
+    filter_decay_curve: -0.7,
+    attack: 2ms,
+    decay: 195ms,
+    sustain: 0.52,
+    release: 52ms,
+    glide: 28ms,
+    vel_to_amp: 0.78,
+    vel_to_cutoff: 14,
+    vel_to_filter_env: 0.48,
+    keyboard_pan: 0,
+    gain: 0.66,
+)
+    .hpf(cutoff: 210hz, slope: 12)
+    .distortion(
+        mode: #tube,
+        drive: 1.7,
+        tone: 0.7,
+        mix: 0.28,
+        oversample: 1,
+    )
+    .eq(
+        peak1_freq: 440hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1,
+        high_freq: 6.5khz,
+        high: 1.4db,
+    )
+    .compress(
+        thresh: -19db,
+        ratio: 2.8,
+        attack: 1ms,
+        release: 48ms,
+        makeup: 1.8db,
+    )
+    .ping_pong(
+        time: 3/16,
+        feedback: 0.2,
+        mix: 0.1,
+        damp: 0.4,
+    )
+    .reverb(
+        #plate,
+        decay: 1.2s,
+        predelay: 20ms,
+        damp: 0.34,
+        width: 0.84,
+        mix: 0.1,
+    )
+    .lpf(14.8khz)
+
+master = MasterBus(
+    preset: #transparent,
+    mono_crossover: 125hz,
+    mono_width: 1.24,
+    eq_low_freq: 62hz,
+    eq_low_gain: 0db,
+    eq_peak1_freq: 380hz,
+    eq_peak1_gain: -1.4db,
+    eq_peak1_q: 1,
+    eq_high_freq: 9.5khz,
+    eq_high_gain: 1.8db,
+    comp_thresh: -14.5db,
+    comp_ratio: 1.7,
+    comp_attack: 24ms,
+    comp_release: 115ms,
+    comp_sc_hpf: 125hz,
+    comp_makeup: 2db,
+    limiter_ceiling: -1.3db,
+    maximizer_ceiling: -1.3db,
+)
+
+kick.duck(
+    sub,
+    mid_bass,
+    amount: 0.52,
+    release: 72ms,
+)
+kick.duck(pad, amount: 0.72, release: 115ms)
+kick.duck(
+    lead,
+    lead_wide,
+    lead_body,
+    acid_mono,
+    lead_top,
+    amount: 0.12,
+    release: 52ms,
+)
+
+mix {
+    kick        -1.2db
+    clap        5db
+    snare_roll  1.6db
+    hat_c       1.6db   pan: -0.46
+    hat_o       1.6db   pan: 0.52
+    shaker      0.6db   pan: 0.32
+    ride        0.4db   pan: -0.42
+    crash       0.6db   pan: 0.34
+    drum_bus    1.4db
+    riser       -6.4db
+    sub         -3.4db
+    mid_bass    -1.2db
+    pad         -2.2db
+    lead        5.4db
+    lead_wide   3db
+    lead_body   0.6db
+    acid_mono   2.4db   pan: 0.22
+    lead_top    4db
+}
+
+// Bars 1-8: pad swell, sub, and the reduced riff behind a closed filter
+#intro 8bars {
+    sub.gain = 0.24
+    pad.gain = 0.6
+    lead.gain = 0.84
+    kick.hpf.cutoff = 28hz
+    mid_bass.hpf.cutoff = 62hz
+    sub (sub_long.vel(0.64))
+    pad (pad_main.vel(0.78))
+    pad.cutoff 1.4khz -> 5.8khz over 8bars #exp
+    lead (riff_seed.vel(0.84))
+    lead.cutoff 900hz -> 2.8khz over 8bars #exp
+    at(4bars, dur: 4bars) {
+        hat_c (hat_tick.vel(0.6))
+    }
+}
+
+// Bars 9-24: kick, hats and rolling bass; the riff opens up and the full hook arrives at bar 17
+#groove_in 16bars {
+    sub.gain = 0.3
+    mid_bass.gain = 0.5
+    pad.gain = 0.74
+    lead.gain = 0.94
+    kick.hpf.cutoff = 28hz
+    mid_bass.hpf.cutoff = 62hz
+    kick (kick_four.vel(0.8))
+    hat_c (hat_drive.vel(0.78))
+    hat_o (hat_off.vel(0.78))
+    sub (sub_roll.vel(0.78))
+    mid_bass (bass_gallop.vel(0.76))
+    mid_bass.cutoff 480hz -> 860hz over 16bars #exp
+    pad (pad_main.vel(0.8))
+    pad.cutoff 4.2khz -> 6.8khz over 16bars
+    lead ((riff_seed * 4 + dune_riff * 2).vel(0.92))
+    lead.cutoff 2.2khz -> 6khz over 16bars #exp
+    at(8bars, dur: 8bars) {
+        clap (clap_two.vel(0.8))
+        shaker (shaker_16.vel(0.66))
+    }
+}
+
+// Bars 25-32: build; the snare roll starts at bar 29 and the last two beats are silent
+#build_1 8bars {
+    sub.gain = 0.3
+    mid_bass.gain = 0.56
+    pad.gain = 0.94
+    lead.gain = 1
+    kick.hpf.cutoff = 28hz
+    mid_bass.hpf.cutoff = 62hz
+    kick (kick_four.vel(0.84))
+    hat_c (hat_drive.vel(0.84))
+    hat_o (hat_off.vel(0.84))
+    sub (sub_roll.vel(0.78))
+    mid_bass (bass_gallop.vel(0.78))
+    pad (pad_main.vel(0.86))
+    pad.cutoff 4.8khz -> 9.6khz over 8bars #exp
+    lead (dune_riff.vel(0.94))
+    lead.cutoff 3.6khz -> 8.4khz over 8bars #exp
+    at(4bars, dur: 4bars) {
+        sub        [_:4bars]
+        snare_roll roll_4bar
+        riser riser_sweep
+        riser.lpf.cutoff 1.4khz -> 13khz over 3.5bars #exp
+        mid_bass.hpf.cutoff 120hz -> 540hz over 3.5bars #exp
+    }
+    last(2beats) {
+        kick       [_:8]
+        pad        [_:8]
+        hat_c      [_:8]
+        hat_o      [_:8]
+        mid_bass   [_:8]
+        lead       [_:8]
+    }
+}
+
+// Bars 33-48: drop 1, the full hook on three supersaw layers
+#drop_1 16bars {
+    sub.gain = 0.44
+    mid_bass.gain = 0.84
+    lead.gain = 1.06
+    lead_wide.gain = 0.86
+    lead_body.gain = 0.76
+    pad.gain = 1
+    kick.hpf.cutoff = 28hz
+    mid_bass.hpf.cutoff = 62hz
+    kick kick_four
+    clap clap_two
+    hat_c hat_drive
+    hat_o hat_off
+    shaker shaker_16
+    sub sub_roll
+    mid_bass bass_gallop
+    mid_bass.cutoff 660hz -> 960hz over 16bars
+    pad pad_main
+    pad.cutoff 6.2khz -> 8.8khz over 16bars
+    lead dune_riff
+    lead_wide dune_riff
+    lead_body dune_body
+    crash crash_impact
+    lead.cutoff 5.6khz -> 8.4khz over 16bars
+}
+
+// Bars 49-56: drop 1 continues with ride and the acid line, then the lead filter closes
+#drop_1b 8bars < #drop_1 {
+    acid_mono.gain = 0.7
+    kick.hpf.cutoff = 28hz
+    mid_bass.hpf.cutoff = 62hz
+    mid_bass.cutoff 960hz -> 640hz over 8bars
+    ride ride_drive
+    acid_mono acid_line
+    acid_mono.cutoff 680hz -> 2khz over 6bars -> 720hz over 2bars #exp
+    pad.cutoff 8.8khz -> 7.2khz over 6bars -> 3.4khz over 2bars #exp
+    lead.cutoff 8.4khz -> 6khz over 6bars -> 1.8khz over 2bars #exp
+}
+
+// Bars 57-72: breakdown; no drums, reduced riff rising out of the pad, full hook returns at bar 65
+#breakdown 16bars {
+    sub.gain = 0.2
+    pad.gain = 0.7
+    lead.gain = 0.8
+    kick.hpf.cutoff = 28hz
+    mid_bass.hpf.cutoff = 62hz
+    sub (sub_long.vel(0.62))
+    pad (pad_main.vel(0.86))
+    pad.cutoff 3.2khz -> 9.2khz over 16bars #exp
+    lead ((riff_seed * 4 + dune_riff * 2).vel(0.86))
+    lead.cutoff 1.2khz -> 6khz over 16bars #exp
+    at(8bars, dur: 8bars) {
+        hat_c (hat_tick.vel(0.62))
+        shaker (shaker_16.vel(0.56))
+    }
+}
+
+// Bars 73-80: build 2, same shape as build 1
+#build_2 8bars < #build_1 {
+    lead_wide.gain = 0.8
+    lead_wide (dune_riff.vel(0.86))
+    last(2beats) {
+        lead_wide [_:8]
+    }
+}
+
+// Bars 81-96: climax, drop 1 plus the octave-up layer, ride and the acid line
+#climax 16bars < #drop_1 {
+    sub.gain = 0.48
+    mid_bass.gain = 0.92
+    lead.gain = 1.12
+    lead_wide.gain = 0.92
+    lead_body.gain = 0.8
+    lead_top.gain = 0.84
+    acid_mono.gain = 0.72
+    pad.gain = 1.08
+    kick.hpf.cutoff = 28hz
+    mid_bass.hpf.cutoff = 62hz
+    mid_bass.cutoff 780hz -> 1.15khz over 16bars
+    ride ride_drive
+    lead_top dune_top
+    acid_mono acid_line
+    acid_mono.cutoff 920hz -> 2.3khz over 16bars #exp
+    pad.cutoff 7.2khz -> 10.6khz over 16bars
+    lead.cutoff 6.4khz -> 9.4khz over 16bars #exp
+}
+
+// Bars 97-104: ride-out; drums and bass carry on, the riff falls back to its reduction and filters down
+#ride_out 8bars {
+    sub.gain = 0.4
+    mid_bass.gain = 0.7
+    pad.gain = 0.8
+    lead.gain = 0.9
+    kick.hpf.cutoff = 28hz
+    mid_bass.hpf.cutoff = 62hz
+    kick (kick_four.vel(0.9))
+    hat_c (hat_drive.vel(0.8))
+    hat_o (hat_off.vel(0.8))
+    sub (sub_roll.vel(0.84))
+    mid_bass (bass_gallop.vel(0.8))
+    mid_bass.cutoff 860hz -> 420hz over 8bars #exp
+    pad (pad_main.vel(0.8))
+    pad.cutoff 6.8khz -> 2.4khz over 8bars #exp
+    lead (riff_seed.vel(0.88))
+    lead.cutoff 5khz -> 800hz over 8bars #exp
+}
+
+// Bars 105-108: last kicks and a held G minor chord
+#outro 4bars {
+    sub.gain = 0.36
+    pad.gain = 0.86
+    kick.hpf.cutoff = 28hz
+    kick  [ X@0.86 _ _ _  X@0.72 _ _ _  X@0.56 _ _ _  _ _ _ _
+          | _:3bars ]
+    hat_c [ _ _ x@0.72 _  _ _ o@0.54 _  _ _ x@0.42 _  _ _ _ _
+          | _:3bars ]
+    sub   [ _ _ G1@0.78 ~  _ _ G1@0.6 ~  G1@0.44 ~ _ _  _ _ _ _
+          | _:3bars ]
+    pad   [ <G3 Bb3 D4>@0.78:3beats _:1beat
+          | _:3bars ]
+}

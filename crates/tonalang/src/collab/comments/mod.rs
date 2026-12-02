@@ -562,7 +562,11 @@ pub fn handle_agent_comment_mention(
     let start_beat = thread.anchor_beat;
     let bpm = workspace.manifest.metadata.bpm.max(20.0);
     let header = format!(
-        "bpm: {}\nroot: {}\nscale: #{}\n\n",
+        r#"bpm: {}
+root: {}
+scale: #{}
+
+"#,
         bpm, workspace.manifest.metadata.root_key, workspace.manifest.metadata.scale
     );
     let full_before = format!("{header}{before_source}");
@@ -626,12 +630,22 @@ pub fn handle_agent_comment_mention(
     } else if prompt_lower.contains("sidechain") || prompt_lower.contains("duck") {
         let routed = if before_source.contains(&format!("{primary_inst} > out")) {
             let replacement = format!(
-                "sc_kick = Drum(#kick)\nsc_kick.four()\nsc_duck = Compressor(thresh: -28db, ratio: 10.0, attack: 1ms, release: 90ms)\nsc_kick > sc_duck.sidechain\n{primary_inst} > sc_duck > out"
+                r#"sc_kick = Drum(#kick)
+sc_kick.four()
+sc_duck = Compressor(thresh: -28db, ratio: 10.0, attack: 1ms, release: 90ms)
+sc_kick > sc_duck.sidechain
+{primary_inst} > sc_duck > out"#
             );
             before_source.replacen(&format!("{primary_inst} > out"), &replacement, 1)
         } else {
             format!(
-                "{before_source}\nsc_kick = Drum(#kick)\nsc_kick.four()\nsc_duck = Compressor(thresh: -28db, ratio: 10.0, attack: 1ms, release: 90ms)\nsc_kick > sc_duck.sidechain\n{primary_inst} > sc_duck > out\n"
+                r#"{before_source}
+sc_kick = Drum(#kick)
+sc_kick.four()
+sc_duck = Compressor(thresh: -28db, ratio: 10.0, attack: 1ms, release: 90ms)
+sc_kick > sc_duck.sidechain
+{primary_inst} > sc_duck > out
+"#
             )
         };
         let edit_json = crate::agent_tools::exec_surgical_edit_track(
@@ -694,7 +708,8 @@ pub fn handle_agent_comment_mention(
                 updated = updated.replacen(
                     &format!("{primary_inst} > out"),
                     &format!(
-                        "hpf_mud = HighPass(cutoff: {hpf_hz})\n{primary_inst} > hpf_mud > out"
+                        r#"hpf_mud = HighPass(cutoff: {hpf_hz})
+{primary_inst} > hpf_mud > out"#
                     ),
                     1,
                 );

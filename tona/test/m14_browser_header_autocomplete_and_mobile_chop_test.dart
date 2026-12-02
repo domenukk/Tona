@@ -89,9 +89,9 @@ void main() {
         restoreFromDisk: false,
       );
 
-      // Load berghain_monolith preset so tracks 7. sub_rumble and 8. acid_303 are mounted
+      // Load concrete_monolith preset so tracks 7. sub_rumble and 8. acid_303 are mounted
       final monolithPreset = controller.presets.firstWhere(
-        (TonaPresetEntry p) => p.id == 'berghain_monolith',
+        (TonaPresetEntry p) => p.id == 'concrete_monolith',
         orElse: () => controller.presets.first,
       );
       controller.loadPreset(monolithPreset);

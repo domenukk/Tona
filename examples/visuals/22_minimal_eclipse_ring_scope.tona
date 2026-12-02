@@ -1,8 +1,8 @@
 // 22 — Minimal Eclipse Polar Ring & Horizon Thread (`#custom` Minimalist Tona Shader)
-// Inspired by Dieter Rams / Braun, Leica, and minimalist architectural light art:
+// Reduced functionalist industrial-design look and minimalist architectural light art:
 // a single surgical porcelain circle on a 100% pitch-black (#000000) screen that flexes
 // with the live stereo waveform and sub-bass pulse, pierced by a whisper-thin horizon
-// waveform thread and an orbiting Teenage-Engineering international-orange phase dot.
+// waveform thread and an orbiting international-orange phase dot.
 
 use "stdlib/instruments/pads.tona"
 
@@ -68,7 +68,7 @@ fn minimal_eclipse_ring(p, t) {
     ) * smoothstep(r_ring + 0.02, r_ring + 0.12, abs(p.x))
     let thread_stroke = stroke(curve_dist(p, x => thread_y(x, t)), THREAD_PX) * in_span * 0.85
 
-    // 4. Orbiting Teenage-Engineering international-orange phase node on the primary ring
+    // 4. Orbiting international-orange phase node on the primary ring
     let orb_a = t * 0.95 + morph * pi
     let r_orb = ring_radius_at(orb_a, t)
     let orb_pos = vec2(cos(orb_a), sin(orb_a)) * r_orb

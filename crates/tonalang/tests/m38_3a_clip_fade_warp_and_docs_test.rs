@@ -65,17 +65,18 @@ fn assert_compiles_with_zero_diagnostics(source: &str) {
 #[test]
 fn update_properties_adds_and_strips_zero_fades_cleanly() {
     let base = format_script(
-        "bpm: 128\n\
-         lead = PolySynth(waveform: #saw, cutoff: 1.4khz, res: 0.3)\n\
-         \n\
-         #intro 4bars {\n\
-             lead [C4 _ E4 G4]\n\
-         }\n\
-         \n\
-         song {\n\
-             #intro\n\
-             lead  1  #intro\n\
-         }\n",
+        r#"bpm: 128
+lead = PolySynth(waveform: #saw, cutoff: 1.4khz, res: 0.3)
+
+#intro 4bars {
+lead [C4 _ E4 G4]
+}
+
+song {
+#intro
+lead  1  #intro
+}
+"#,
     );
     assert_compiles_with_zero_diagnostics(&base);
 
@@ -168,12 +169,13 @@ fn update_properties_adds_and_strips_zero_fades_cleanly() {
     );
 
     // 4. Creating a brand-new song row with 0.0 fades must never emit `0beats` or `0.0beats`.
-    let songless = "bpm: 128\n\
-                    lead = PolySynth(waveform: #saw)\n\
-                    \n\
-                    #intro 4bars {\n\
-                        lead [C4 _ E4 G4]\n\
-                    }\n";
+    let songless = r#"bpm: 128
+lead = PolySynth(waveform: #saw)
+
+#intro 4bars {
+lead [C4 _ E4 G4]
+}
+"#;
     let inserted_zero = apply_props(
         songless,
         "lead",
@@ -200,16 +202,17 @@ fn update_properties_adds_and_strips_zero_fades_cleanly() {
 #[test]
 fn update_properties_warp_lowers_canonical_tags_and_preserves_complex() {
     let base = format_script(
-        "bpm: 128\n\
-         vox = Audio(\"assets/samples/vocal_chop_1.wav\", warp: #beats)\n\
-         \n\
-         #intro 4bars {\n\
-         }\n\
-         \n\
-         song {\n\
-             #intro\n\
-             vox  1  \"assets/samples/vocal_chop_1.wav\"  dur: 4bars\n\
-         }\n",
+        r#"bpm: 128
+vox = Audio("assets/samples/vocal_chop_1.wav", warp: #beats)
+
+#intro 4bars {
+}
+
+song {
+#intro
+vox  1  "assets/samples/vocal_chop_1.wav"  dur: 4bars
+}
+"#,
     );
     assert_compiles_with_zero_diagnostics(&base);
 

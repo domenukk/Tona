@@ -84,7 +84,13 @@ fn sample_proposed_patch() -> ProposedAgentPatch {
         explanation: "Add warm low-pass filter".to_string(),
         original_source: "bass = Saw();\n".to_string(),
         formatted_source: "bass = Saw().lpf(cutoff: 350hz) > out;\n".to_string(),
-        unified_diff: "--- a/tracks/bass.tona\n+++ b/tracks/bass.tona\n@@ -1 +1 @@\n-bass = Saw();\n+bass = Saw().lpf(cutoff: 350hz) > out;\n".to_string(),
+        unified_diff: r#"--- a/tracks/bass.tona
++++ b/tracks/bass.tona
+@@ -1 +1 @@
+-bass = Saw();
++bass = Saw().lpf(cutoff: 350hz) > out;
+"#
+        .to_string(),
         peak_dbfs: -6.2,
         lufs: -14.1,
         event_count: 8,

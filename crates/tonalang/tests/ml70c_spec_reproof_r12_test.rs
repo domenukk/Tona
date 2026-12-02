@@ -226,21 +226,24 @@ fn r12_f01_song_automation_lanes_scale_cents_and_octaves_across_drum_polysynth_s
 }
 
 fn assert_drum_and_polysynth_cents_and_octaves_lanes() {
-    let drum_and_poly_cents = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum()\n\
-        r = TinePiano()\n\
-        sw = Saw()\n\
-        #s1 1bar {\n\
-            drums.tom [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]\n\
-            r [_ _ _ _  _ _ _ _  C4 _ _ _  _ _ _ _]\n\
-            sw [_ _ _ _  _ _ _ _  C4 _ _ _  _ _ _ _]\n\
-        }\n\
-        song {\n\
-            #s1\n\
-            drums.tom.pitch 1: -50cents  2: 50cents #lin\n\
-            r.pitch 1: -50cents  2: 50cents #lin\n\
-            sw.pitch 1: -1200cents  2: 1200cents #lin\n\
-        }\n";
+    let drum_and_poly_cents = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum()
+r = TinePiano()
+sw = Saw()
+#s1 1bar {
+drums.tom [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+r [_ _ _ _  _ _ _ _  C4 _ _ _  _ _ _ _]
+sw [_ _ _ _  _ _ _ _  C4 _ _ _  _ _ _ _]
+}
+song {
+#s1
+drums.tom.pitch 1: -50cents  2: 50cents #lin
+r.pitch 1: -50cents  2: 50cents #lin
+sw.pitch 1: -1200cents  2: 1200cents #lin
+}
+"#;
     let (l, r, g, _) = compile_and_render(drum_and_poly_cents, ONE_BAR_SECS, false);
     assert!(
         l.iter().chain(r.iter()).all(|s| s.is_finite()),
@@ -291,15 +294,21 @@ fn assert_drum_and_polysynth_cents_and_octaves_lanes() {
         sw_c.to
     );
 
-    let oct_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum()\n\
-        r = TinePiano()\n\
-        #s1 1bar {\n    drums.tom [X _ _ _]\n    r [C4 _ _ _]\n}\n\
-        song {\n\
-            #s1\n\
-            drums.tom.pitch 1: -1octave  2: 1octave #lin\n\
-            r.pitch 1: -1octave  2: 1octave #lin\n\
-        }\n";
+    let oct_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum()
+r = TinePiano()
+#s1 1bar {
+    drums.tom [X _ _ _]
+    r [C4 _ _ _]
+}
+song {
+#s1
+drums.tom.pitch 1: -1octave  2: 1octave #lin
+r.pitch 1: -1octave  2: 1octave #lin
+}
+"#;
     let (_, _, g_oct, _) = compile_and_render(oct_src, HALF_SEC, false);
     let d_oct =
         parse_automation_event(find_automate_event(&g_oct, "drums", "tom.pitch", BEAT_ZERO))
@@ -324,15 +333,21 @@ fn assert_drum_and_polysynth_cents_and_octaves_lanes() {
 fn assert_synth_and_sample_cents_and_octaves_lanes() {
     let wav_path = ensure_temp_sine_440_wav();
     let cents_src = format!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         syn = Synth()\n\
-         smp = Sample(\"{wav_path}\")\n\
-         #s1 1bar {{\n    syn [C4:4 _ _ _]\n    smp [C4:4 _ _ _]\n}}\n\
-         song {{\n\
-             #s1\n\
-             syn.pitch 1: -50cents  2: 50cents #lin\n\
-             smp.pitch 1: -50cents  2: 50cents #lin\n\
-         }}\n"
+        r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth()
+smp = Sample("{wav_path}")
+#s1 1bar {{
+    syn [C4:4 _ _ _]
+    smp [C4:4 _ _ _]
+}}
+song {{
+#s1
+syn.pitch 1: -50cents  2: 50cents #lin
+smp.pitch 1: -50cents  2: 50cents #lin
+}}
+"#
     );
     let (_, _, g_cents, _) = compile_and_render(&cents_src, HALF_SEC, false);
     let syn_c = parse_automation_event(find_automate_event(&g_cents, "syn", "pitch", BEAT_ZERO))
@@ -354,15 +369,21 @@ fn assert_synth_and_sample_cents_and_octaves_lanes() {
     );
 
     let oct_src = format!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         syn = Synth()\n\
-         smp = Sample(\"{wav_path}\")\n\
-         #s1 1bar {{\n    syn [C4:4 _ _ _]\n    smp [C4:4 _ _ _]\n}}\n\
-         song {{\n\
-             #s1\n\
-             syn.pitch 1: -1octave  2: 1octave #lin\n\
-             smp.pitch 1: -1octave  2: 1octave #lin\n\
-         }}\n"
+        r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth()
+smp = Sample("{wav_path}")
+#s1 1bar {{
+    syn [C4:4 _ _ _]
+    smp [C4:4 _ _ _]
+}}
+song {{
+#s1
+syn.pitch 1: -1octave  2: 1octave #lin
+smp.pitch 1: -1octave  2: 1octave #lin
+}}
+"#
     );
     let (_, _, g_oct, _) = compile_and_render(&oct_src, HALF_SEC, false);
     let syn_o = parse_automation_event(find_automate_event(&g_oct, "syn", "pitch", BEAT_ZERO))
@@ -384,20 +405,30 @@ fn assert_synth_and_sample_cents_and_octaves_lanes() {
 
 #[test]
 fn r12_f02_chained_fx_order4_and_order5_macros_do_not_clobber_sibling_chain_nodes() {
-    let stage_o4 = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro fx_m = 0.5 {\n\
-            r.lpf.cutoff: 400hz..4000hz\n\
-            r.reverb.mix: 0.1..0.7\n\
-        }\n\
-        r = TinePiano().lpf(3000hz).reverb(0.4)\n\
-        #s1 1bar {\n    r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n";
-    let stage_o5 = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        r = TinePiano().lpf(3000hz).reverb(0.4)\n\
-        macro fx_m = 0.5 {\n\
-            r.lpf.cutoff: 400hz..4000hz\n\
-            r.reverb.mix: 0.1..0.7\n\
-        }\n\
-        #s1 1bar {\n    r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n";
+    let stage_o4 = r#"bpm: 120
+mastering: #raw
+automix: off
+macro fx_m = 0.5 {
+r.lpf.cutoff: 400hz..4000hz
+r.reverb.mix: 0.1..0.7
+}
+r = TinePiano().lpf(3000hz).reverb(0.4)
+#s1 1bar {
+    r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
+    let stage_o5 = r#"bpm: 120
+mastering: #raw
+automix: off
+r = TinePiano().lpf(3000hz).reverb(0.4)
+macro fx_m = 0.5 {
+r.lpf.cutoff: 400hz..4000hz
+r.reverb.mix: 0.1..0.7
+}
+#s1 1bar {
+    r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
     let (so4_l, so4_r, g_so4, _) = compile_and_render(stage_o4, HALF_SEC, false);
     let (so5_l, so5_r, g_so5, _) = compile_and_render(stage_o5, HALF_SEC, false);
     let poly_cut_o4 = serialized_node_param(&g_so4, "r", "cutoff");
@@ -410,14 +441,28 @@ fn r12_f02_chained_fx_order4_and_order5_macros_do_not_clobber_sibling_chain_node
         "Order-4 stage macro clobbered root PolySynth cutoff or diverged from Order-5: o4_cut={poly_cut_o4}, o5_cut={poly_cut_o5}, wav_diff={stage_wav_diff}"
     );
 
-    let dec_o4 = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro dec_m = 0.1 {\n    r.decay: 100ms..900ms\n}\n\
-        r = TinePiano().lpf(3000hz).reverb(0.4)\n\
-        #s1 1bar {\n    r [C4:1 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n";
-    let dec_o5 = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        r = TinePiano().lpf(3000hz).reverb(0.4)\n\
-        macro dec_m = 0.1 {\n    r.decay: 100ms..900ms\n}\n\
-        #s1 1bar {\n    r [C4:1 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n";
+    let dec_o4 = r#"bpm: 120
+mastering: #raw
+automix: off
+macro dec_m = 0.1 {
+    r.decay: 100ms..900ms
+}
+r = TinePiano().lpf(3000hz).reverb(0.4)
+#s1 1bar {
+    r [C4:1 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
+    let dec_o5 = r#"bpm: 120
+mastering: #raw
+automix: off
+r = TinePiano().lpf(3000hz).reverb(0.4)
+macro dec_m = 0.1 {
+    r.decay: 100ms..900ms
+}
+#s1 1bar {
+    r [C4:1 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
     let (do4_l, do4_r, g_do4, _) = compile_and_render(dec_o4, ONE_SEC, false);
     let (do5_l, do5_r, g_do5, _) = compile_and_render(dec_o5, ONE_SEC, false);
     let rev_dec_o4 = g_do4
@@ -436,14 +481,21 @@ fn r12_f02_chained_fx_order4_and_order5_macros_do_not_clobber_sibling_chain_node
         "Order-5 `r.decay` macro clobbered tail Reverb decay or diverged from Order-4: o4={rev_dec_o4:?}, o5={rev_dec_o5:?}, wav_diff={dec_wav_diff}"
     );
 
-    let lane_stage = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        r = TinePiano().lpf(3000hz).reverb(0.4)\n\
-        macro fx_m = 0.5 {\n    r.lpf.cutoff: 400hz..4000hz\n}\n\
-        #s1 1bar {\n    r [C4 _ _ _]\n}\n\
-        song {\n\
-            #s1\n\
-            fx_m 1: 0.0  2: 1.0 #lin\n\
-        }\n";
+    let lane_stage = r#"bpm: 120
+mastering: #raw
+automix: off
+r = TinePiano().lpf(3000hz).reverb(0.4)
+macro fx_m = 0.5 {
+    r.lpf.cutoff: 400hz..4000hz
+}
+#s1 1bar {
+    r [C4 _ _ _]
+}
+song {
+#s1
+fx_m 1: 0.0  2: 1.0 #lin
+}
+"#;
     let (_, _, g_lane, _) = compile_and_render(lane_stage, HALF_SEC, false);
     let lpf_auto_count = g_lane
         .events
@@ -463,22 +515,36 @@ fn r12_f02_chained_fx_order4_and_order5_macros_do_not_clobber_sibling_chain_node
 
 #[test]
 fn r12_f03_compiled_graph_param_at_beat_honors_unit_hz_and_db_sweeps() {
-    let sec_hz_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro inv_r = 0.5 {\n    r.pitch: 12st..-12st\n}\n\
-        r = TinePiano()\n\
-        #s1 1bar {\n\
-            inv_r 0.0 -> 1.0 over 1bar #lin\n\
-            r [C4 _ _ _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
-    let lane_hz_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro inv_r = 0.5 {\n    r.pitch: 12st..-12st\n}\n\
-        r = TinePiano()\n\
-        #s1 1bar {\n    r [C4 _ _ _]\n}\n\
-        song {\n\
-            #s1\n\
-            inv_r 1: 0.0  2: 1.0 #lin\n\
-        }\n";
+    let sec_hz_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro inv_r = 0.5 {
+    r.pitch: 12st..-12st
+}
+r = TinePiano()
+#s1 1bar {
+inv_r 0.0 -> 1.0 over 1bar #lin
+r [C4 _ _ _]
+}
+song {
+    #s1
+}
+"#;
+    let lane_hz_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro inv_r = 0.5 {
+    r.pitch: 12st..-12st
+}
+r = TinePiano()
+#s1 1bar {
+    r [C4 _ _ _]
+}
+song {
+#s1
+inv_r 1: 0.0  2: 1.0 #lin
+}
+"#;
     let (_, _, g_sec_hz, _) = compile_and_render(sec_hz_src, HALF_SEC, false);
     let (_, _, g_lane_hz, _) = compile_and_render(lane_hz_src, HALF_SEC, false);
     for (label, g) in [("section", &g_sec_hz), ("song_lane", &g_lane_hz)] {
@@ -499,21 +565,33 @@ fn r12_f03_compiled_graph_param_at_beat_honors_unit_hz_and_db_sweeps() {
         );
     }
 
-    let sec_db_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Synth()\n\
-        #s1 1bar {\n\
-            syn.gain -12db -> 0db over 1bar #lin\n\
-            syn [C4:4 _ _ _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
-    let lane_db_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro gm = 0.5 {\n    syn.gain: -12db..0db\n}\n\
-        syn = Synth()\n\
-        #s1 1bar {\n    syn [C4:4 _ _ _]\n}\n\
-        song {\n\
-            #s1\n\
-            gm 1: 0.0  2: 1.0 #lin\n\
-        }\n";
+    let sec_db_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth()
+#s1 1bar {
+syn.gain -12db -> 0db over 1bar #lin
+syn [C4:4 _ _ _]
+}
+song {
+    #s1
+}
+"#;
+    let lane_db_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro gm = 0.5 {
+    syn.gain: -12db..0db
+}
+syn = Synth()
+#s1 1bar {
+    syn [C4:4 _ _ _]
+}
+song {
+#s1
+gm 1: 0.0  2: 1.0 #lin
+}
+"#;
     let (_, _, g_sec_db, _) = compile_and_render(sec_db_src, HALF_SEC, false);
     let (_, _, g_lane_db, _) = compile_and_render(lane_db_src, HALF_SEC, false);
     let exp_m12_lin = f64::from(db_ramp_value_to_linear(DB_MINUS_12));
@@ -541,30 +619,49 @@ fn r12_f03_compiled_graph_param_at_beat_honors_unit_hz_and_db_sweeps() {
 fn r12_f04_resolve_lane_section_overlap_matches_runtime_scurve_and_all_8_shapes() {
     for surface_tag in ["smooth", "lin", "exp", "step"] {
         let unsplit_src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\nr = TinePiano()\n\
-             #s1 1bar {{\n\
-                 r.pitch -12st -> 12st over 1bar #{surface_tag}\n\
-                 r [C4 _ _ _]\n\
-             }}\n\
-             song {{\n    #s1\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+r = TinePiano()
+#s1 1bar {{
+r.pitch -12st -> 12st over 1bar #{surface_tag}
+r [C4 _ _ _]
+}}
+song {{
+    #s1
+}}
+"#
         );
         let split_src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\nr = TinePiano()\n\
-             #s1 1bar {{\n\
-                 r.pitch -12st -> 12st over 1bar #{surface_tag}\n\
-                 r [C4 _ _ _]\n\
-             }}\n\
-             song {{\n\
-                 #s1\n\
-                 r.pitch 1.2: 0st  1.4: 6st #lin\n\
-             }}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+r = TinePiano()
+#s1 1bar {{
+r.pitch -12st -> 12st over 1bar #{surface_tag}
+r [C4 _ _ _]
+}}
+song {{
+#s1
+r.pitch 1.2: 0st  1.4: 6st #lin
+}}
+"#
         );
         assert_overlap_split_matches_unsplit(&unsplit_src, &split_src, surface_tag);
     }
 
-    let base_src = "bpm: 120\nmastering: #raw\nautomix: off\nr = TinePiano()\n\
-        #s1 1bar {\n    r.pitch -12st -> 12st over 1bar #smooth\n    r [C4 _ _ _]\n}\n\
-        song {\n    #s1\n}\n";
+    let base_src = r#"bpm: 120
+mastering: #raw
+automix: off
+r = TinePiano()
+#s1 1bar {
+    r.pitch -12st -> 12st over 1bar #smooth
+    r [C4 _ _ _]
+}
+song {
+    #s1
+}
+"#;
     let (_, _, g_base, _) = compile_and_render(base_src, HALF_SEC, false);
     let template_ev = find_automate_event(&g_base, "r", "pitch", BEAT_ZERO);
     for curve_name in ALL_EIGHT_CURVE_TAGS {

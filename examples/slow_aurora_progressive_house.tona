@@ -1,0 +1,687 @@
+// Slow Aurora — Long-Build Progressive House, 128 BPM, Eb Minor
+// Key: Eb Minor (Eb1) | Tempo: 128 BPM | Meter: 4/4 | Duration: 80 Bars (2:30)
+//
+// Harmony: Ebm9 - Gbmaj9 - Abm9 - Bmaj7 / Db, one bar each (the last bar splits in two).
+//
+// Structure:
+//   - Bars 1-16:  Ignition. The pluck theme grows from a three-note seed to running 16ths.
+//   - Bars 17-32: Surge. Full drums and bass; the slow lead enters halfway.
+//   - Bars 33-48: Breakdown and build. Drums drop out, snare riser, two beats of silence.
+//   - Bars 49-68: Drop. Lead, pluck theme with its running variation, full kit.
+//   - Bars 69-80: Outro. The theme thins from 16ths back to the seed while the filters close.
+//
+// Sound design: punchy club kick with sine sub layer, rolling saw mid-bass, filtered analog pluck
+// with dotted-eighth delay, wide unison supersaw lead, offbeat chord stabs and a slow pad.
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 128
+root: Eb1
+scale: #minor
+swing: 0.02
+
+// =========================================================================
+// 1. RHYTHMIC & MELODIC PATTERNS (Ebm9 - Gbmaj9 - Abm9 - Bmaj7 / Db)
+// =========================================================================
+kick_sub_4x4   = [Eb1@1 _ _ _  Eb1@0.96 _ _ _  Eb1@0.98 _ _ _  Eb1@0.95 _ _ _]
+kick_4x4       = [X _ _ _  X@0.96 _ _ _  X@0.98 _ _ _  X@0.95 _ _ _]
+clap_backbeat  = [_ _ _ _  x@0.76 _ _ _  _ _ _ _  x@0.78 _ _ _]
+snare_backbeat = [_ _ _ _  x@0.68 _ _ _  _ _ _ _  x@0.7 _ _ _]
+hat_c_16ths    = [x@0.66 o@0.4 _ o@0.38  o@0.28 o@0.4 _ o@0.38  x@0.66 o@0.4 _ o@0.38  o@0.28 o@0.42 _ o@0.4]
+hat_o_offbeat  = [_ _ x@0.68 _  _ _ x@0.7 _  _ _ x@0.68 _  _ _ x@0.72 _]
+ride_8ths      = [x@0.54 _ o@0.44 _  _ _ o@0.44 _  x@0.56 _ o@0.44 _  _ _ o@0.46 _]
+perc_groove    = [_ _ _ x@0.56  _ _ _ x@0.54  _ x@0.56 _ _  _ x@0.58 _ x@0.52]
+
+sub_groove = [
+              Eb1@0.94 ~ Eb1@0.86 _  Eb1@0.92 ~ Eb1@0.86 _  Eb1@0.94 ~ Eb1@0.86 _  Eb1@0.9 ~ F1@0.88 _
+             | Gb1@0.94 ~ Gb1@0.86 _  Gb1@0.92 ~ Gb1@0.86 _  Gb1@0.94 ~ Gb1@0.86 _  Gb1@0.9 ~ Gb1@0.88 _
+             | Ab1@0.94 ~ Ab1@0.86 _  Ab1@0.92 ~ Ab1@0.86 _  Ab1@0.94 ~ Ab1@0.86 _  Ab1@0.9 ~ Bb1@0.88 _
+             | B0@0.94 ~ B0@0.86 _  B0@0.92 ~ B0@0.86 _  Db1@0.94 ~ Db1@0.86 _  Db1@0.92 ~ Db1@0.88 _
+              ]
+
+mid_groove = [
+              _ Eb2@0.88 Eb2@0.84 Eb3@0.92  _ Eb2@0.9 Bb2@0.88 Eb2@0.86  _ Eb2@0.88 Eb2@0.84 Eb3@0.92  _ Db3@0.9 Bb2@0.88 F2@0.86
+             | _ Gb2@0.88 Gb2@0.84 Gb3@0.92  _ Gb2@0.9 Db3@0.88 Gb2@0.86  _ Gb2@0.88 Gb2@0.84 Gb3@0.92  _ F3@0.9 Db3@0.88 Bb2@0.86
+             | _ Ab2@0.88 Ab2@0.84 Ab3@0.92  _ Ab2@0.9 Eb3@0.88 Ab2@0.86  _ Ab2@0.88 Ab2@0.84 Ab3@0.92  _ Gb3@0.9 Eb3@0.88 B2@0.86
+             | _ B1@0.88 B1@0.84 B2@0.92  _ B1@0.9 Gb2@0.88 B1@0.86  _ Db2@0.88 Db2@0.84 Db3@0.92  _ Db2@0.92 Ab2@0.88 Db3@0.86
+              ]
+
+chord_stabs = [
+               _ _ <Eb3 Gb3 Bb3 Db4>@0.9 ~  _ _ <Eb3 Gb3 Bb3 Db4>@0.84 ~  _ _ <Eb3 Gb3 Bb3 F4>@0.92 ~  _ _ <Eb3 Gb3 Bb3 Db4>@0.86 _
+              | _ _ <Gb3 Bb3 Db4 F4>@0.9 ~  _ _ <Gb3 Bb3 Db4 F4>@0.84 ~  _ _ <Gb3 Bb3 Db4 Ab4>@0.92 ~  _ _ <Gb3 Bb3 Db4 F4>@0.86 _
+              | _ _ <Ab3 B3 Eb4 Gb4>@0.9 ~  _ _ <Ab3 B3 Eb4 Gb4>@0.84 ~  _ _ <Ab3 B3 Eb4 Bb4>@0.92 ~  _ _ <Ab3 B3 Eb4 Gb4>@0.86 _
+              | _ _ <Gb3 B3 Eb4 Bb4>@0.9 ~  _ _ <Gb3 B3 Eb4 Bb4>@0.84 ~  _ _ <Ab3 Db4 F4 Ab4>@0.92 ~  _ _ <Ab3 Db4 F4 Bb4>@0.94 _
+               ]
+
+// Pluck theme, stage 1: a three-note seed (root or fifth, fifth, ninth) and silence.
+pluck_theme_seed = [
+                    Eb4@0.94 _ Bb4@0.86 _  F5@0.96 _ _ _  _ _ _ _  _ _ Bb4@0.8 _
+                   | Db4@0.94 _ Bb4@0.86 _  F5@0.96 _ _ _  _ _ _ _  _ _ Ab4@0.8 _
+                   | Eb4@0.94 _ B4@0.86 _  Gb5@0.98 _ _ _  _ _ _ _  _ _ B4@0.8 _
+                   | Eb4@0.94 _ Bb4@0.86 _  Gb5@0.98 _ _ _  F4@0.9 _ Ab4@0.84 _  Db5@0.92 _ _ _
+                    ]
+
+// Stage 2: the seed is answered by a falling tail in the second half of each bar.
+pluck_theme_a = [
+                 Eb4@0.94 _ Bb4@0.86 _  F5@0.96 _ Bb4@0.8 Db5@0.9  _ Bb4@0.84 _ Gb4@0.86  _ F4@0.82 Gb4@0.86 _
+                | Db4@0.94 _ Bb4@0.86 _  F5@0.96 _ Bb4@0.8 Db5@0.9  _ Ab4@0.84 _ F4@0.86  _ Db4@0.82 F4@0.86 _
+                | Eb4@0.94 _ B4@0.86 _  Gb5@0.98 _ B4@0.8 Eb5@0.9  _ B4@0.84 _ Ab4@0.86  _ Gb4@0.82 Ab4@0.86 _
+                | Eb4@0.94 _ Bb4@0.86 _  Gb5@0.98 _ Bb4@0.8 Eb5@0.9  _ Db5@0.88 _ Ab4@0.86  _ F4@0.82 Ab4@0.86 _
+                 ]
+
+// Stage 3: the answer phrase starts a third higher, climbs to Bb5 and falls to the cadence.
+pluck_theme_b = [
+                 Gb4@0.92 _ Bb4@0.86 _  Eb5@0.94 _ F5@0.86 Gb5@0.96  _ F5@0.88 _ Db5@0.86  _ Bb4@0.82 Db5@0.86 _
+                | F4@0.92 _ Bb4@0.86 _  Db5@0.94 _ F5@0.86 Ab5@0.98  _ F5@0.88 _ Db5@0.86  _ Bb4@0.82 Ab4@0.84 _
+                | Gb4@0.92 _ B4@0.86 _  Eb5@0.94 _ Gb5@0.88 Bb5@1  _ Ab5@0.9 _ Gb5@0.88  _ Eb5@0.84 B4@0.82 _
+                | Gb5@0.96 _ Eb5@0.88 _  Bb4@0.86 _ Gb4@0.82 _  F4@0.88 _ Ab4@0.86 _  Db5@0.92 _ _ _
+                 ]
+
+// Stage 4: the seed runs in unbroken 16ths around a pedal fifth.
+pluck_theme_run = [
+                   Eb4@0.94 Bb4@0.8 F5@0.92 Bb4@0.78  Gb5@0.98 Bb4@0.8 F5@0.9 Db5@0.84  Eb4@0.92 Bb4@0.8 F5@0.92 Bb4@0.78  Db5@0.9 Bb4@0.82 Gb4@0.82 F4@0.78
+                  | Db4@0.94 Bb4@0.8 F5@0.92 Bb4@0.78  Ab5@0.98 Bb4@0.8 F5@0.9 Db5@0.84  Db4@0.92 Bb4@0.8 F5@0.92 Bb4@0.78  Db5@0.9 Ab4@0.82 F4@0.82 Db4@0.78
+                  | Eb4@0.94 B4@0.8 Gb5@0.92 B4@0.78  Bb5@1 B4@0.8 Gb5@0.9 Eb5@0.84  Eb4@0.92 B4@0.8 Gb5@0.92 B4@0.78  Eb5@0.9 B4@0.82 Ab4@0.82 Gb4@0.78
+                  | Eb4@0.94 Bb4@0.8 Gb5@0.92 Bb4@0.78  Eb5@0.94 Bb4@0.8 Gb4@0.84 Eb4@0.8  F4@0.92 Ab4@0.82 Db5@0.9 F5@0.94  Ab5@0.98 F5@0.88 Db5@0.84 Ab4@0.8
+                   ]
+
+// Slow lead, 8 bars: long notes approached by a two-note pickup; the answer peaks on Bb5.
+anthem_lead_question = [
+                        _ _ _ _  Bb4@0.94 ~ ~ ~  ~ ~ Db5@0.88 ~  Eb5@0.92 ~ F5@0.94 ~
+                       | Db5@0.96 ~ ~ ~  ~ ~ ~ ~  ~ ~ Bb4@0.86 ~  Db5@0.9 ~ F5@0.94 ~
+                       | Gb5@0.98 ~ ~ ~  ~ ~ ~ ~  Eb5@0.92 ~ ~ ~  B4@0.86 ~ Eb5@0.9 ~
+                       | Eb5@0.94 ~ ~ ~  ~ ~ Db5@0.92 ~  ~ ~ ~ ~  ~ ~ _ _
+                        ]
+anthem_lead_answer = [
+                      _ _ _ _  Bb4@0.94 ~ ~ ~  ~ ~ Db5@0.88 ~  Eb5@0.92 ~ Gb5@0.96 ~
+                     | F5@0.98 ~ ~ ~  ~ ~ ~ ~  ~ ~ Db5@0.88 ~  F5@0.92 ~ Ab5@0.96 ~
+                     | Bb5@1 ~ ~ ~  Ab5@0.94 ~ ~ ~  Gb5@0.94 ~ ~ ~  Eb5@0.9 ~ ~ ~
+                     | Gb5@0.96 ~ ~ ~  ~ ~ F5@0.94 ~  ~ ~ ~ ~  Eb5@0.92 ~ _ _
+                      ]
+
+progressive_chords = [
+                      <Eb3 Gb3 Bb3 Db4 F4>:1bar
+                     | <Gb3 Bb3 Db4 F4 Ab4>:1bar
+                     | <Ab3 B3 Eb4 Gb4 Bb4>:1bar
+                     | <Gb3 B3 Eb4 Bb4>:2beats <Ab3 Db4 F4 Ab4>:2beats
+                      ]
+
+anthem_lead_8bar = anthem_lead_question + anthem_lead_answer
+pluck_theme_ab   = pluck_theme_a + pluck_theme_b
+pluck_theme_grow = pluck_theme_seed + pluck_theme_a + pluck_theme_b + pluck_theme_run
+pluck_theme_drop = pluck_theme_ab + pluck_theme_run + pluck_theme_b + pluck_theme_a
+pluck_theme_fade = pluck_theme_run + pluck_theme_a + pluck_theme_seed
+
+// =========================================================================
+// 2. PROGRESSIVE STUDIO DRUM KIT
+// =========================================================================
+kick_sub = PolySynth(
+    voices: 1,
+    waveform: #sine,
+    cutoff: 95hz,
+    attack: 2ms,
+    decay: 205ms,
+    sustain: 0,
+    release: 22ms,
+    gain: -5.5db,
+    slop: 0.18,
+)
+kick_body = Drum(
+    #kick,
+    pitch: 46hz,
+    punch: 0.9,
+    decay: 245ms,
+    snap: 0.16,
+    gain: -1.2db,
+    analog_drift: 0.14,
+)
+clap = Drum(
+    #clap,
+    spread: 0.72,
+    tone: 0.58,
+    decay: 220ms,
+    gain: -4.6db,
+    analog_drift: 0.14,
+)
+snare = Drum(
+    #snare,
+    snap: 0.48,
+    tone: 210hz,
+    decay: 185ms,
+    gain: -4.8db,
+    analog_drift: 0.14,
+)
+snare_roll = Drum(
+    #snare,
+    pitch: 225hz,
+    snap: 0.5,
+    decay: 145ms,
+    gain: -4.8db,
+    analog_drift: 0.14,
+)
+hat_c = Drum(
+    #hat_closed,
+    brightness: 14.5khz,
+    decay: 38ms,
+    gain: -3.8db,
+    analog_drift: 0.14,
+)
+hat_o = Drum(
+    #hat_open,
+    brightness: 14.2khz,
+    decay: 220ms,
+    gain: -3db,
+    analog_drift: 0.14,
+)
+ride = Drum(
+    #ride,
+    brightness: 14.8khz,
+    decay: 420ms,
+    gain: -4.2db,
+    analog_drift: 0.14,
+)
+perc = Drum(
+    #conga,
+    pitch: 210hz,
+    punch: 0.68,
+    decay: 85ms,
+    gain: -4.5db,
+    analog_drift: 0.14,
+)
+
+// =========================================================================
+// 3. ANALOG & UNISON SYNTHESIZER ENGINES
+// =========================================================================
+// A. Deep Sub-Bass & Rolling Progressive Saw Mid-Bass
+sub_bass   = SubBass(voices: 2, cutoff: 260hz, gain: -1.2db)
+sub_filter = LadderFilter(cutoff: 260hz, res: 0.12, drive: 1.45)
+sub_sc = Compressor(
+    thresh: -21db,
+    ratio: 3.2,
+    attack: 2ms,
+    release: 80ms,
+    makeup: 1.4db,
+)
+
+mid_bass = Synth(
+    osc1: #saw,
+    osc2: #square,
+    osc3: #saw,
+    detune: 0.005,
+    cutoff: 920hz,
+    res: 0.28,
+    env_mod: 1.6khz,
+    attack: 4ms,
+    decay: 165ms,
+    sustain: 0.5,
+    release: 55ms,
+    spread: 0.2,
+    drive: 0.48,
+    gain: 3.2db,
+)
+bass_hpf = HighPass(cutoff: 105hz)
+bass_eq = Eq(
+    low_freq: 160hz,
+    low: 2.6db,
+    peak1_freq: 240hz,
+    peak1_gain: 1.8db,
+    peak1_q: 1,
+    peak2_freq: 1.35khz,
+    peak2_gain: 2.4db,
+    peak2_q: 1,
+    high_freq: 4.5khz,
+    high: 0db,
+)
+bass_comp = Compressor(
+    thresh: -16db,
+    ratio: 3.5,
+    attack: 5ms,
+    release: 75ms,
+    makeup: 1.5db,
+)
+
+// B. Filtered Analog Pluck (Theme Voice)
+aurora_pluck = PolySynth(
+    voices: 8,
+    waveform: #saw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.38,
+    unison: 0.56,
+    detune: 0.12,
+    spread: 0.64,
+    timbre: 0.58,
+    cutoff: 11.5khz,
+    res: 0.18,
+    filter_env_amount: 18,
+    filter_attack: 3ms,
+    filter_decay: 185ms,
+    filter_sustain: 0.28,
+    filter_release: 120ms,
+    attack: 4ms,
+    decay: 220ms,
+    sustain: 0.34,
+    release: 130ms,
+    gain: 0.5db,
+)
+pluck_hpf    = HighPass(cutoff: 230hz)
+pluck_filter = LadderFilter(cutoff: 13khz, res: 0.14, drive: 1.08)
+pluck_chorus = Chorus(
+    rate: 0.42hz,
+    depth: 0.32,
+    mix: 0.3,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+pluck_delay = PingPongDelay(time: 351ms, feedback: 0.26, mix: 0.2)
+pluck_reverb = Reverb(
+    mode: #plate,
+    room: 0.78,
+    damp: 0.24,
+    pre_delay: 18ms,
+    mix: 0.22,
+    er_level: 0.22,
+)
+pluck_imager = StereoImager(width: 1.14, haas_ms: 0ms, freq_width: 0.3)
+
+// C. 8-Voice Unison Supersaw Lead
+anthem_lead = PolySynth(
+    voices: 8,
+    waveform: #supersaw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.32,
+    unison: 0.9,
+    detune: 0.18,
+    spread: 0.82,
+    timbre: 0.68,
+    cutoff: 15.5khz,
+    res: 0.14,
+    attack: 6ms,
+    decay: 360ms,
+    sustain: 0.78,
+    release: 200ms,
+    glide: 14ms,
+    gain: -2.4db,
+)
+lead_hpf    = HighPass(cutoff: 230hz)
+lead_filter = LadderFilter(cutoff: 16.5khz, res: 0.14, drive: 1.08)
+lead_eq = Eq(
+    low_freq: 240hz,
+    low: -2db,
+    peak1_freq: 350hz,
+    peak1_gain: -3.5db,
+    peak1_q: 1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1.1,
+    high_freq: 9.5khz,
+    high: 2.8db,
+)
+lead_chorus = Chorus(
+    rate: 0.55hz,
+    depth: 0.32,
+    mix: 0.28,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+lead_delay = PingPongDelay(time: 234ms, feedback: 0.24, mix: 0.18)
+lead_reverb = Reverb(
+    mode: #plate,
+    room: 0.8,
+    damp: 0.24,
+    pre_delay: 22ms,
+    mix: 0.22,
+    er_level: 0.22,
+)
+lead_sc = Compressor(
+    thresh: -18db,
+    ratio: 2.4,
+    attack: 6ms,
+    release: 75ms,
+    makeup: 0.8db,
+)
+
+// D. Warm Analog Progressive Chord Stabs
+warm_chords = PolySynth(
+    voices: 8,
+    waveform: #supersaw,
+    waveform_secondary: #pulse,
+    osc_mix: 0.34,
+    unison: 0.82,
+    detune: 0.14,
+    spread: 0.76,
+    timbre: 0.54,
+    cutoff: 11.5khz,
+    res: 0.16,
+    filter_env_amount: 14,
+    filter_attack: 6ms,
+    filter_decay: 320ms,
+    filter_sustain: 0.48,
+    filter_release: 180ms,
+    attack: 8ms,
+    decay: 420ms,
+    sustain: 0.72,
+    release: 210ms,
+    gain: -1.8db,
+)
+chords_hpf    = HighPass(cutoff: 220hz)
+chords_filter = LadderFilter(cutoff: 12.5khz, res: 0.14, drive: 1.06)
+chords_reverb = Reverb(
+    mode: #plate,
+    room: 0.76,
+    damp: 0.24,
+    pre_delay: 15ms,
+    mix: 0.22,
+    er_level: 0.22,
+)
+
+// E. Celestial Atmospheric Pad
+ethereal_pad = PolySynth(
+    voices: 8,
+    waveform: #pad,
+    waveform_secondary: #triangle,
+    osc_mix: 0.38,
+    unison: 0.52,
+    detune: 0.1,
+    spread: 0.74,
+    timbre: 0.42,
+    cutoff: 6.8khz,
+    res: 0.12,
+    attack: 260ms,
+    decay: 1.4s,
+    sustain: 0.84,
+    release: 900ms,
+    gain: -4db,
+)
+pad_hpf = HighPass(cutoff: 240hz)
+pad_chorus = Chorus(
+    rate: 0.34hz,
+    depth: 0.36,
+    mix: 0.34,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+pad_reverb = Reverb(
+    mode: #plate,
+    room: 0.86,
+    damp: 0.28,
+    pre_delay: 24ms,
+    mix: 0.28,
+    er_level: 0.22,
+)
+
+pad_breath_lfo   = Lfo(shape: #sine, rate: 0.18hz, depth: 0.12)
+pluck_chorus_lfo = Lfo(shape: #sine, rate: 0.24hz, depth: 0.1)
+
+// =========================================================================
+// 4. DRUM BUS, SIDECHAIN DUCKING & MULTI-DEVICE STUDIO MASTERING CHAIN
+// =========================================================================
+kick_eq = Eq(
+    low_freq: 60hz,
+    low: 0.8db,
+    peak1_freq: 210hz,
+    peak1_gain: -3.5db,
+    peak1_q: 1.1,
+    peak2_freq: 2.8khz,
+    peak2_gain: -1db,
+    peak2_q: 1,
+    high_freq: 5.5khz,
+    high: -2db,
+)
+kick_lpf = LowPass(cutoff: 4.8khz)
+drum_comp = Compressor(
+    thresh: -17db,
+    ratio: 4,
+    attack: 1.5ms,
+    release: 75ms,
+    makeup: 0.8db,
+)
+drum_room = Reverb(
+    mode: #plate,
+    room: 0.6,
+    damp: 0.3,
+    pre_delay: 12ms,
+    mix: 0.16,
+    er_level: 0.22,
+)
+hat_filter = LowPass(cutoff: 19.2khz)
+
+// Dual Sidechain Buses (deep pump on chords/pads/pluck, gentle pocket duck on lead)
+sidechain = Compressor(
+    thresh: -19db,
+    ratio: 3,
+    attack: 4ms,
+    release: 78ms,
+    makeup: 1.4db,
+)
+
+mid_high_comp = Compressor(
+    thresh: -19db,
+    ratio: 4.2,
+    attack: 2ms,
+    release: 48ms,
+    makeup: 2.2db,
+    sidechain_hpf: 150hz,
+)
+mid_high_tape = TapeEffect(
+    drive: 1.55,
+    tone: 18.5khz,
+    wow_depth: 0,
+    flutter_depth: 0,
+    mix: 0.48,
+    head_bump: 0.18,
+)
+
+master_mono = MonoMaker(crossover: 135hz, mono_amount: 1)
+master_pre = Eq(
+    low_freq: 75hz,
+    low: 0.2db,
+    peak1_freq: 340hz,
+    peak1_gain: -0.8db,
+    peak1_q: 0.9,
+    peak2_freq: 2.85khz,
+    peak2_gain: -2.6db,
+    peak2_q: 1.1,
+    high_freq: 8.8khz,
+    high: 2.2db,
+)
+master_imager = StereoImager(width: 1.26, haas_ms: 0ms, freq_width: 0.24)
+master_mb = MultibandCompressor(
+    crossover1: 165hz,
+    crossover2: 2.4khz,
+    l_thresh: -18db,
+    l_ratio: 3,
+    l_makeup: 0.8db,
+    m_thresh: -20db,
+    m_ratio: 3.6,
+    m_makeup: 1.8db,
+    h_thresh: -22db,
+    h_ratio: 3.4,
+    h_makeup: 1.4db,
+    lookahead: 3ms,
+)
+master_comp = Compressor(
+    thresh: -17db,
+    ratio: 3.2,
+    attack: 4ms,
+    release: 55ms,
+    makeup: 1.8db,
+    sidechain_hpf: 135hz,
+)
+master_tape = TapeEffect(
+    drive: 0.75,
+    tone: 18.8khz,
+    wow_depth: 0,
+    flutter_depth: 0.001,
+    mix: 0.36,
+    head_bump: 0.18,
+)
+master_eq = Eq(
+    low_freq: 60hz,
+    low: 0.2db,
+    peak1_freq: 320hz,
+    peak1_gain: -0.5db,
+    peak1_q: 0.9,
+    peak2_freq: 3.1khz,
+    peak2_gain: -1.8db,
+    peak2_q: 1.1,
+    high_freq: 10khz,
+    high: 3db,
+)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// =========================================================================
+// 5. SIGNAL ROUTING GRAPH
+// =========================================================================
+kick_body -> sub_sc.sidechain
+kick_body -> sidechain.sidechain
+kick_body -> lead_sc.sidechain
+
+kick_sub -> master_mono
+kick_body -> kick_eq -> kick_lpf -> master_mono
+sub_bass -> sub_filter -> sub_sc -> master_mono
+mid_bass -> bass_hpf -> bass_eq -> bass_comp -> sub_sc
+
+clap -> drum_room
+snare -> drum_room
+snare_roll -> drum_room
+perc -> drum_room
+drum_room -> drum_comp -> hat_filter
+
+hat_c -> hat_filter
+hat_o -> hat_filter
+ride -> hat_filter
+hat_filter -> mid_high_comp
+
+aurora_pluck -> pluck_hpf -> pluck_filter -> pluck_chorus -> pluck_delay -> pluck_reverb -> pluck_imager -> sidechain
+warm_chords -> chords_hpf -> chords_filter -> chords_reverb -> sidechain
+ethereal_pad -> pad_hpf -> pad_chorus -> pad_reverb -> sidechain
+anthem_lead -> lead_hpf -> lead_filter -> lead_eq -> lead_chorus -> lead_delay -> lead_reverb -> lead_sc -> mid_high_comp
+
+sidechain -> mid_high_comp -> mid_high_tape -> master_mono
+master_mono -> master_pre -> master_imager -> master_mb -> master_comp -> master_tape -> master_eq
+
+pad_breath_lfo -> ethereal_pad.cutoff
+pluck_chorus_lfo -> pluck_chorus.depth
+
+// =========================================================================
+// 6. FULL 80-BAR PROGRESSIVE HOUSE ARRANGEMENT (5 SECTIONS)
+// =========================================================================
+// --- SECTION 1: IGNITION (Bars 1-16) ---
+#aurora_ignition 16bars {
+    sub_bass (sub_groove * 4).vel(0.48)
+    aurora_pluck pluck_theme_grow.vel(0.94)
+    ethereal_pad (progressive_chords * 4).gate(0.96).vel(0.76)
+
+    pluck_filter.cutoff 2.2khz -> 5.8khz over 16bars #exp
+
+    at(4bars, dur: 12bars) {
+        kick_sub kick_sub_4x4.vel(0.62)
+        kick_body kick_4x4.vel(0.7)
+        hat_c hat_c_16ths.vel(0.58)
+        mid_bass (mid_groove * 3).vel(0.72)
+    }
+
+    at(8bars, dur: 8bars) {
+        clap clap_backbeat.vel(0.76)
+        warm_chords (chord_stabs * 2).vel(0.78)
+    }
+}
+
+// --- SECTION 2: SURGE (Bars 17-32) ---
+#clockwork_surge 16bars {
+    kick_sub kick_sub_4x4.vel(0.82)
+    kick_body kick_4x4.vel(0.88)
+    clap clap_backbeat.vel(0.82)
+    snare snare_backbeat.vel(0.76)
+    hat_c hat_c_16ths.vel(0.7)
+    hat_o hat_o_offbeat.vel(0.72)
+    perc perc_groove.vel(0.62)
+
+    sub_bass (sub_groove * 4).vel(0.84)
+    mid_bass (mid_groove * 4).vel(0.86)
+    warm_chords (chord_stabs * 4).vel(0.84)
+    aurora_pluck (pluck_theme_ab * 2).vel(0.9)
+    ethereal_pad (progressive_chords * 4).gate(0.96).vel(0.74)
+
+    at(8bars, dur: 8bars) {
+        anthem_lead anthem_lead_8bar.vel(0.84)
+    }
+
+    chords_filter.cutoff 6.2khz -> 12.5khz over 16bars #exp
+    pluck_filter.cutoff 6.8khz -> 13.5khz over 16bars #exp
+}
+
+// --- SECTION 3: BREAKDOWN & BUILD (Bars 33-48) ---
+#anthem_lift 16bars {
+    sub_bass (sub_groove * 4).vel(0.76)
+    warm_chords (chord_stabs * 4).vel(0.82)
+    aurora_pluck pluck_theme_grow.vel(0.88)
+    anthem_lead (anthem_lead_8bar * 2).vel(0.88)
+    ethereal_pad (progressive_chords * 4).gate(0.98).vel(0.82)
+
+    at(8bars, dur: 8bars) {
+        kick_body  [
+                    X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                   | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                   | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                   | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+                   | X _ X _  X _ X _  X _ X _  X _ X _
+                   | X _ X _  X _ X _  X _ X _  X _ X _
+                   | _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
+                   | _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _
+                    ].vel(0.84)
+        snare_roll [
+                    x _ _ _  x _ _ _  x _ _ _  x _ _ _
+                   | x _ _ _  x _ _ _  x _ _ _  x _ _ _
+                   | x _ x _  x _ x _  x _ x _  x _ x _
+                   | x _ x _  x _ x _  x _ x _  x _ x _
+                   | x _ x _  x _ x _  x x x _  x x x _
+                   | x x x x  x x x x  x x x x  x x x x
+                   | X x X x  X x X x  X x X x  X x X x
+                   | X X X X  X X X X  _ _ _ _  _ _ _ _
+                    ].vel(0.82)
+    }
+
+    lead_filter.cutoff 7.5khz -> 16khz over 16bars #exp
+    pluck_filter.cutoff 6.5khz -> 14khz over 16bars #exp
+}
+
+// --- SECTION 4: DROP (Bars 49-68) ---
+#apex_drop 20bars {
+    kick_sub kick_sub_4x4.vel(0.94)
+    kick_body kick_4x4.vel(0.96)
+    clap clap_backbeat.vel(0.9)
+    snare snare_backbeat.vel(0.84)
+    hat_c hat_c_16ths.vel(0.76)
+    hat_o hat_o_offbeat.vel(0.8)
+    ride ride_8ths.vel(0.7)
+    perc perc_groove.vel(0.68)
+
+    sub_bass (sub_groove * 5).vel(0.94)
+    mid_bass (mid_groove * 5).vel(0.94)
+    anthem_lead (anthem_lead_8bar * 2 + anthem_lead_question).vel(0.96)
+    aurora_pluck pluck_theme_drop.vel(0.94)
+    warm_chords (chord_stabs * 5).vel(0.9)
+    ethereal_pad (progressive_chords * 5).gate(0.96).vel(0.78)
+
+    lead_filter.cutoff 12.5khz -> 17.5khz over 20bars #exp
+    pluck_filter.cutoff 10.5khz -> 15.5khz over 20bars #exp
+}
+
+// --- SECTION 5: OUTRO (Bars 69-80) ---
+#midnight_horizon_outro 12bars {
+    kick_sub kick_sub_4x4.vel(0.76)
+    kick_body kick_4x4.vel(0.82)
+    clap clap_backbeat.vel(0.76)
+    hat_c hat_c_16ths.vel(0.64)
+    perc perc_groove.vel(0.56)
+
+    sub_bass (sub_groove * 3).vel(0.78)
+    mid_bass (mid_groove * 3).vel(0.8)
+    aurora_pluck pluck_theme_fade.vel(0.94)
+    ethereal_pad (progressive_chords * 3).gate(0.98).vel(0.74)
+
+    pluck_filter.cutoff 7.2khz -> 2.4khz over 12bars #exp
+    chords_filter.cutoff 6.4khz -> 2.2khz over 12bars #exp
+}

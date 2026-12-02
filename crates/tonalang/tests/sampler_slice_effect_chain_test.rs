@@ -39,7 +39,15 @@ fn graph_of(script: &str) -> CompiledGraph {
 }
 
 fn song(declarations: &str, section_rows: &str) -> String {
-    format!("bpm: 174\nautomix: off\n{declarations}\n#a 1bar {{\n{section_rows}\n}}\n")
+    format!(
+        r#"bpm: 174
+automix: off
+{declarations}
+#a 1bar {{
+{section_rows}
+}}
+"#
+    )
 }
 
 fn audio_out_of<'a>(g: &'a CompiledGraph, source: &str) -> Vec<&'a AudioConnection> {
@@ -237,8 +245,12 @@ fn cutoff_sweep_targets(g: &CompiledGraph) -> Vec<&str> {
 #[test]
 fn track_cutoff_addresses_source_or_chain_filter() {
     let g = graph_of(&song(
-        "arp = Saw(cutoff: 800hz).lpf(2khz)\nriser = Noise().lpf(2khz)",
-        "    arp [C4 E4]\n    riser [x x]\n    arp.cutoff 800hz -> 9khz over 1bar\n    riser.cutoff 800hz -> 9khz over 1bar",
+        r#"arp = Saw(cutoff: 800hz).lpf(2khz)
+riser = Noise().lpf(2khz)"#,
+        r#"    arp [C4 E4]
+    riser [x x]
+    arp.cutoff 800hz -> 9khz over 1bar
+    riser.cutoff 800hz -> 9khz over 1bar"#,
     ));
     let riser_lpf = chain_from(&g, "riser")[1].clone();
     assert_eq!(module_of(&g, &riser_lpf), MODULE_LOW_PASS);

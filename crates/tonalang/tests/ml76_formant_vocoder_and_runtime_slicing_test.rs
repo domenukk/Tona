@@ -96,9 +96,14 @@ fn band_power(signal: &[f32], center_hz: f32, half_bw_hz: f32, step_hz: f32, sr:
 #[must_use]
 fn formant_saw_script(fx_chain: &str, extra_section_line: &str) -> String {
     format!(
-        "bpm: 120\nmastering: #raw\nautomix: false\n\
-         lead = PolySynth(waveform: #saw, cutoff: 20khz, res: 0.0, attack: 1ms, decay: 50ms, sustain: 1.0, release: 50ms, pitch_drift: 0.0, gain: 0.25){fx_chain}\n\
-         #main 1bar {{\n    lead [D1:16]\n{extra_section_line}}}\n"
+        r#"bpm: 120
+mastering: #raw
+automix: false
+lead = PolySynth(waveform: #saw, cutoff: 20khz, res: 0.0, attack: 1ms, decay: 50ms, sustain: 1.0, release: 50ms, pitch_drift: 0.0, gain: 0.25){fx_chain}
+#main 1bar {{
+    lead [D1:16]
+{extra_section_line}}}
+"#
     )
 }
 
@@ -124,9 +129,16 @@ fn test_ml76_formant_mix_wet_aliases_and_independent_q_factor_scaling() {
         SR_48K,
         ONE_BAR_SECS_AT_120BPM,
     );
-    let standalone_script = "bpm: 120\nmastering: #raw\nautomix: false\n\
-        lead = PolySynth(waveform: #saw, cutoff: 20khz, res: 0.0, attack: 1ms, decay: 50ms, sustain: 1.0, release: 50ms, pitch_drift: 0.0, gain: 0.25)\n\
-        fmt = Formant(vowel: #a, emphasis: 0.90, mix: 0.0)\nlead -> fmt -> out\n#main 1bar {\n    lead [D1:16]\n}\n";
+    let standalone_script = r#"bpm: 120
+mastering: #raw
+automix: false
+lead = PolySynth(waveform: #saw, cutoff: 20khz, res: 0.0, attack: 1ms, decay: 50ms, sustain: 1.0, release: 50ms, pitch_drift: 0.0, gain: 0.25)
+fmt = Formant(vowel: #a, emphasis: 0.90, mix: 0.0)
+lead -> fmt -> out
+#main 1bar {
+    lead [D1:16]
+}
+"#;
     let (standalone_pcm, mut canon_res_graph) =
         render_mono(standalone_script, SR_48K, ONE_BAR_SECS_AT_120BPM);
     let fmt_cfg = canon_res_graph.nodes.get_mut("fmt").expect("fmt node");
@@ -316,7 +328,14 @@ fn test_ml76_formant_mix_wet_aliases_and_independent_q_factor_scaling() {
     // so modulation cables (`lfo -> formant.vowel`) use relative offsets (`center = 0.0`) rather
     // than inserting an absolute `ModMap` that `FormantNode` would double-add to `self.vowel`:
     let unity_mod_graph = compile(
-        "bpm: 120\nmastering: #raw\nautomix: false\nwob = Lfo(rate: 2hz, depth: 0.3)\nlead = Saw().formant(vowel: 0.5, res: 0.8)\nwob -> lead.formant.vowel\nlead [D1:16]\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+wob = Lfo(rate: 2hz, depth: 0.3)
+lead = Saw().formant(vowel: 0.5, res: 0.8)
+wob -> lead.formant.vowel
+lead [D1:16]
+"#,
     );
     assert!(
         unity_mod_graph.diagnostics.is_empty(),
@@ -334,7 +353,14 @@ fn test_ml76_formant_mix_wet_aliases_and_independent_q_factor_scaling() {
     );
 
     let atten_mod_graph = compile(
-        "bpm: 120\nmastering: #raw\nautomix: false\nwob = Lfo(rate: 2hz, depth: 1.0)\nlead = Saw().formant(vowel: 0.5, res: 0.8)\nwob * 0.4 -> lead.formant.vowel\nlead [D1:16]\n",
+        r#"bpm: 120
+mastering: #raw
+automix: false
+wob = Lfo(rate: 2hz, depth: 1.0)
+lead = Saw().formant(vowel: 0.5, res: 0.8)
+wob * 0.4 -> lead.formant.vowel
+lead [D1:16]
+"#,
     );
     assert!(
         atten_mod_graph.diagnostics.is_empty(),
@@ -436,10 +462,16 @@ lead = PolySynth(waveform: #sine, cutoff: 20khz, res: 0.0, attack: 1ms, decay: 2
 fn test_ml76_step_lock_pass_boundary_scoped_per_target_node() {
     let make_lock_script = |lead_pat: &str, arp_pat: &str| -> String {
         format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\n\
-             locked_lead = PolySynth(waveform: #saw, cutoff: 4khz, res: 0.2, attack: 1ms, decay: 100ms, sustain: 0.8, release: 40ms, pitch_drift: 0.0, gain: 0.2)\n\
-             unrelated_arp = PolySynth(waveform: #triangle, cutoff: 3khz, res: 0.1, attack: 1ms, decay: 40ms, sustain: 0.5, release: 20ms, pitch_drift: 0.0, gain: 0.2)\n\
-             #main 1bar {{\n    locked_lead {lead_pat}\n    unrelated_arp {arp_pat}\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+locked_lead = PolySynth(waveform: #saw, cutoff: 4khz, res: 0.2, attack: 1ms, decay: 100ms, sustain: 0.8, release: 40ms, pitch_drift: 0.0, gain: 0.2)
+unrelated_arp = PolySynth(waveform: #triangle, cutoff: 3khz, res: 0.1, attack: 1ms, decay: 40ms, sustain: 0.5, release: 20ms, pitch_drift: 0.0, gain: 0.2)
+#main 1bar {{
+    locked_lead {lead_pat}
+    unrelated_arp {arp_pat}
+}}
+"#
         )
     };
     let script_a = make_lock_script(

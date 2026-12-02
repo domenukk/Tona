@@ -13,7 +13,15 @@ fn get_spec_and_grammar_paths() -> (PathBuf, PathBuf) {
 
 #[test]
 fn test_regression_guard_ml1_bus_silence() {
-    let script = "bpm: 120\nkick  = Drum(#kick)\nsnare = Drum(#snare)\nhats  = Drum(#hat_closed)\ndrums = Bus(kick, snare, hats).compress(ratio: 3, thresh: -14db)\nkick  [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\nsnare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]\nhats  [_ _ x _  _ _ x _  _ _ x _  _ _ x _]\n";
+    let script = r#"bpm: 120
+kick  = Drum(#kick)
+snare = Drum(#snare)
+hats  = Drum(#hat_closed)
+drums = Bus(kick, snare, hats).compress(ratio: 3, thresh: -14db)
+kick  [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+hats  [_ _ x _  _ _ x _  _ _ x _  _ _ x _]
+"#;
     let res = compile(script);
     assert!(
         res.diagnostics.iter().all(|d| d.severity != SEVERITY_ERROR),
@@ -37,7 +45,14 @@ fn test_regression_guard_ml1_bus_silence() {
         "ML.1 Regression: Bussed drum mix must not render silence, max_peak = {max_peak}"
     );
 
-    let ret_script = "bpm: 120\npad = Saw(cutoff: 1200hz)\nspace = Bus().reverb(room: 0.9)\nmix {\n    pad  0db  space: -6db\n}\npad [C3 _ _ _  G3 _ _ _]\n";
+    let ret_script = r#"bpm: 120
+pad = Saw(cutoff: 1200hz)
+space = Bus().reverb(room: 0.9)
+mix {
+    pad  0db  space: -6db
+}
+pad [C3 _ _ _  G3 _ _ _]
+"#;
     let ret_res = compile(ret_script);
     assert!(
         ret_res
@@ -59,7 +74,10 @@ fn test_regression_guard_ml1_bus_silence() {
 
 #[test]
 fn test_regression_guard_ml2_top_level_pattern_one_bar() {
-    let script = "bpm: 120\nkick = Drum(#kick)\nkick [X _ _ _]\n";
+    let script = r#"bpm: 120
+kick = Drum(#kick)
+kick [X _ _ _]
+"#;
     let res = compile(script);
     assert!(
         res.diagnostics.iter().all(|d| d.severity != SEVERITY_ERROR),
@@ -376,7 +394,11 @@ energy = 0.75
             Some(expected_cutoff)
         );
     }
-    let collision = compile("bpm: 120\n#neon_tunnel 4bars { }\n");
+    let collision = compile(
+        r#"bpm: 120
+#neon_tunnel 4bars { }
+"#,
+    );
     assert!(
         collision
             .diagnostics
@@ -384,8 +406,15 @@ energy = 0.75
             .any(|d| d.severity == SEVERITY_ERROR
                 && d.message.contains("collides with built-in VideoOut scene"))
     );
-    let odd_meter_res =
-        compile("bpm: 120\nmeter: 3/4\nlead = Saw()\n#waltz 1bar {\n    lead [C3 E3 G3]/8\n}\n");
+    let odd_meter_res = compile(
+        r#"bpm: 120
+meter: 3/4
+lead = Saw()
+#waltz 1bar {
+    lead [C3 E3 G3]/8
+}
+"#,
+    );
     assert!(
         odd_meter_res.diagnostics.is_empty(),
         "{:?}",
@@ -401,14 +430,24 @@ energy = 0.75
         .collect();
     assert_eq!(odd_times, vec![0.0, 0.5, 1.0, 1.5, 2.0, 2.5]);
     let fixed = tonalang::formatter::fix::apply_legacy_fixes(
-        "let d = DrumMachine(decay: 80.ms)\nfx r = Reverb(mix: 0.3)\nd.step([x . . x])\n",
+        r#"let d = DrumMachine(decay: 80.ms)
+fx r = Reverb(mix: 0.3)
+d.step([x . . x])
+"#,
     );
     assert_eq!(
         fixed,
-        "d = Drum(decay: 80ms)\nr = Reverb(mix: 0.3)\nd [x _ _ x]\n"
+        r#"d = Drum(decay: 80ms)
+r = Reverb(mix: 0.3)
+d [x _ _ x]
+"#
     );
     let dep_res = compile(
-        "bpm: 120\nlet a = Saw()\nd = DrumMachine(decay: 80.ms)\n#s 1.bar { a [C3 _ _ _]; d [x _ _ _] }\n",
+        r#"bpm: 120
+let a = Saw()
+d = DrumMachine(decay: 80.ms)
+#s 1.bar { a [C3 _ _ _]; d [x _ _ _] }
+"#,
     );
     assert!(
         dep_res

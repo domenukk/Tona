@@ -304,7 +304,15 @@ mod tests {
     fn add_track_spawns_drum_rack_and_canonical_drum_tags_with_single_step_undo() {
         let mut core = StudioCore::new();
         core.open_project_baseline(String::from(
-            "bpm: 126\nkick = Drum(#kick)\n#intro 2bars {\n    kick [x _ _ _] * 4\n}\nsong {\n    #intro\n}\n",
+            r#"bpm: 126
+kick = Drum(#kick)
+#intro 2bars {
+    kick [x _ _ _] * 4
+}
+song {
+    #intro
+}
+"#,
         ))
         .expect("seed baseline");
 

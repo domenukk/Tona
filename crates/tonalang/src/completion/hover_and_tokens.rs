@@ -718,8 +718,9 @@ mod tests {
         let expected_raw = "\"{\\\"v\\\":1}\"";
         assert_eq!(patch_tok.length, expected_raw.len());
 
-        let multiline =
-            "rack = Clap(\"TonaRack.clap\", patch: \"\"\"\n{\"v\": 1} // not a comment\n\"\"\")";
+        let multiline = r#"rack = Clap("TonaRack.clap", patch: """
+{"v": 1} // not a comment
+""")"#;
         let ml_tokens = get_semantic_tokens(multiline);
         assert!(
             !ml_tokens.iter().any(|t| t.token_type == "comment"),

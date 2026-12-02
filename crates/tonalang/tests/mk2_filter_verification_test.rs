@@ -1,4 +1,4 @@
-//! Filter Verification Tests for Vitas × Euro-Mir MK2
+//! Filter Verification Tests for Orbital Rapture Eurodance (MK2)
 //!
 //! Tests that every `LadderFilter` in the MK2 track actually affects the audio,
 //! that filter automations produce measurable spectral changes over time,
@@ -177,26 +177,26 @@ fn test_filter_automation_produces_spectral_change() {
 }
 
 // ============================================================================
-// TEST 3: Vitas vocal filter automation works
+// TEST 3: Lead vocal filter automation works
 // ============================================================================
 
 #[test]
-fn test_vitas_filter_automation() {
+fn test_lead_vocal_filter_automation() {
     let (left, right) = render(
         r"
         bpm: 138
-        vitas = PolySynth(voices: 4, waveform: #pulse, timbre: 0.65, cutoff: 6500hz, res: 0.32, attack: 8ms, decay: 280ms, sustain: 0.72, release: 200ms)
-        vitas_flt = LadderFilter(cutoff: 3000hz, res: 0.35, drive: 0.60)
+        lead_vocal = PolySynth(voices: 4, waveform: #pulse, timbre: 0.65, cutoff: 6500hz, res: 0.32, attack: 8ms, decay: 280ms, sustain: 0.72, release: 200ms)
+        vocal_flt = LadderFilter(cutoff: 3000hz, res: 0.35, drive: 0.60)
         reverb = Reverb(room: 0.95, damp: 0.15, mix: 0.45)
-        vitas > vitas_flt > reverb > out
+        lead_vocal > vocal_flt > reverb > out
         #test 8bars {
-            vitas ([
+            lead_vocal ([
                 D4@0.82 F4@0.90 E4@0.78 D4@0.75
               | A3@0.80 C4@0.78 D4@0.92 _
               | Bb3@0.80 D4@0.88 F4@0.85 G4@0.78
               | A4@0.92 G4@0.80 F4@0.85 _
             ]/4).humanize(0.12).vel(0.72)
-            vitas_flt.cutoff 3000hz -> 6500hz over 8bars #exp
+            vocal_flt.cutoff 3000hz -> 6500hz over 8bars #exp
         }
         ",
         14.0,
@@ -206,33 +206,33 @@ fn test_vitas_filter_automation() {
     let late = analyze_segment(&left, &right, 10.0, 13.0, 138.0);
 
     println!(
-        "Vitas filter: early centroid={:.1} Hz, late centroid={:.1} Hz",
+        "Lead vocal filter: early centroid={:.1} Hz, late centroid={:.1} Hz",
         early.spectral_centroid_hz, late.spectral_centroid_hz
     );
 
     // Must be audible
     assert!(
         early.rms_db_l > -50.0,
-        "Vitas early should be audible: {:.1} dBFS",
+        "Lead vocal early should be audible: {:.1} dBFS",
         early.rms_db_l
     );
     assert!(
         late.rms_db_l > -50.0,
-        "Vitas late should be audible: {:.1} dBFS",
+        "Lead vocal late should be audible: {:.1} dBFS",
         late.rms_db_l
     );
 
     // Filter opening should brighten the sound
     assert!(
         late.spectral_centroid_hz > early.spectral_centroid_hz,
-        "Vitas filter sweep should increase brightness: early={:.1}, late={:.1}",
+        "Lead vocal filter sweep should increase brightness: early={:.1}, late={:.1}",
         early.spectral_centroid_hz,
         late.spectral_centroid_hz
     );
 
     // No clipping
-    assert_eq!(early.clipping_samples_count, 0, "Vitas early clipping");
-    assert_eq!(late.clipping_samples_count, 0, "Vitas late clipping");
+    assert_eq!(early.clipping_samples_count, 0, "Lead vocal early clipping");
+    assert_eq!(late.clipping_samples_count, 0, "Lead vocal late clipping");
 }
 
 // ============================================================================
@@ -446,7 +446,7 @@ fn test_ping_pong_delay_stereo() {
 fn test_full_mk2_renders_clean() {
     let script = std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../examples/euromir_vitas_orbital_rapture.tona"
+        "/../../examples/orbital_rapture_eurodance.tona"
     ))
     .expect("MK2 script file should exist");
 

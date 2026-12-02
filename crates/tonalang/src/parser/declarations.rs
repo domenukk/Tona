@@ -964,7 +964,8 @@ mod decl_unit_tests {
 
     #[test]
     fn test_parse_preset_and_macro_declarations() {
-        let src = "preset AcidChain = Saw(cutoff: 400hz).lpf(res: 0.8, type: #ladder)\nmacro cutoff_val = 820hz";
+        let src = r#"preset AcidChain = Saw(cutoff: 400hz).lpf(res: 0.8, type: #ladder)
+macro cutoff_val = 820hz"#;
         let tokens = Lexer::new(src).tokenize().expect("lexing succeeded");
         let mut parser = Parser::new(tokens);
         let prog = parser.parse();

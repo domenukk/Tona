@@ -221,8 +221,10 @@ fn m40_1_durable_named_blobs_preserve_jj_history_and_append_global_user_presets_
     {
         let mut w1 = WasmStudioWorker::for_project("song_alpha");
         w1.execute_bridge_command_json(
-            &serde_json::json!({ "cmd": "load_script", "code": "bpm: 126\nlead = PolySynth()\n" })
-                .to_string(),
+            &serde_json::json!({ "cmd": "load_script", "code": r#"bpm: 126
+lead = PolySynth()
+"# })
+            .to_string(),
             "song_alpha",
         );
         w1.execute_bridge_command_json(
@@ -407,7 +409,17 @@ fn m40_1_deduplicated_cas_memory_zero_duplicate_flac_streaming_stems_zip_and_con
     worker.execute_bridge_command_json(
         &serde_json::json!({
             "cmd": "load_script",
-            "code": "bpm: 120\nbass = PolySynth()\nlead = Saw()\n#main 2bars {\n    bass [C2 _ G2 _]\n    lead [C4 E4 G4 C5]\n}\nsong {\n    #main\n}\n"
+            "code": r#"bpm: 120
+bass = PolySynth()
+lead = Saw()
+#main 2bars {
+    bass [C2 _ G2 _]
+    lead [C4 E4 G4 C5]
+}
+song {
+    #main
+}
+"#
         })
         .to_string(),
         "m40_mem_proj",
@@ -663,7 +675,12 @@ fn m40_8b_multi_take_sample_cas_refs_comp_path_unfreeze_cas_deletes_and_note_off
     let init_raw = w1.execute_bridge_command_json(
         &serde_json::json!({
             "cmd": "load_script",
-            "code": "bpm: 120\nvox = Audio()\nsong {\n    loop 1..2\n}\n"
+            "code": r#"bpm: 120
+vox = Audio()
+song {
+    loop 1..2
+}
+"#
         })
         .to_string(),
         "#s=m40_8b_takes_and_comp",
@@ -791,7 +808,15 @@ fn m40_8b_multi_take_sample_cas_refs_comp_path_unfreeze_cas_deletes_and_note_off
     wf.execute_bridge_command_json(
         &serde_json::json!({
             "cmd": "load_script",
-            "code": "bpm: 120\nlead = PolySynth()\n#main 2bars {\n    lead [C4 E4 G4 B4]\n}\nsong {\n    #main\n}\n"
+            "code": r#"bpm: 120
+lead = PolySynth()
+#main 2bars {
+    lead [C4 E4 G4 B4]
+}
+song {
+    #main
+}
+"#
         })
         .to_string(),
         "m40_8b_unfreeze_cas_evict",
@@ -856,7 +881,15 @@ fn m40_8b_multi_take_sample_cas_refs_comp_path_unfreeze_cas_deletes_and_note_off
         let g_load = tona_studio_wasm::tona_studio_wasm_execute_bridge_command_json(
             &serde_json::json!({
                 "cmd": "load_script",
-                "code": "bpm: 120\nlead = PolySynth()\n#main 1bar {\n    lead [C4 E4 G4 C5]\n}\nsong {\n    #main\n}\n"
+                "code": r#"bpm: 120
+lead = PolySynth()
+#main 1bar {
+    lead [C4 E4 G4 C5]
+}
+song {
+    #main
+}
+"#
             })
             .to_string(),
             "m40_8b_global_unfreeze",
@@ -968,7 +1001,16 @@ song {
 
     // 1. Binary import_midi_bytes with append_to_project: true preserves existing kick + appends lead_2
     let mut dst = WasmStudioWorker::for_project("m40_8g_dst");
-    let base_code = "bpm: 120\nkick = Drum(#kick)\nlead = PolySynth(cutoff: 900hz)\n#a 1bar {\n    kick [X _ _ _]\n}\nsong {\n    #a\n}\n";
+    let base_code = r#"bpm: 120
+kick = Drum(#kick)
+lead = PolySynth(cutoff: 900hz)
+#a 1bar {
+    kick [X _ _ _]
+}
+song {
+    #a
+}
+"#;
     dst.execute_bridge_command_json(
         &format!(
             r#"{{"cmd":"load_script","code":{}}}"#,

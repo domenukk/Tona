@@ -203,14 +203,19 @@ fn render_one_bar_left(source: &str) -> Vec<f32> {
 
 #[test]
 fn r19_f01_chained_drum_subpad_section_ramps_locks_and_param_at_beat() {
-    let ramp_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(gain: 0db).hpf(cutoff: 40hz).reverb(mix: 0.2)\n\
-        #s1 1bar {\n\
-            drums.snare.gain -> 0.25 over 1bar #lin\n\
-            drums.reverb.mix -> 0.75 over 1bar #lin\n\
-            drums [kick snare kick snare]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let ramp_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: 0db).hpf(cutoff: 40hz).reverb(mix: 0.2)
+#s1 1bar {
+drums.snare.gain -> 0.25 over 1bar #lin
+drums.reverb.mix -> 0.75 over 1bar #lin
+drums [kick snare kick snare]
+}
+song {
+    #s1
+}
+"#;
     let g_ramp = compile_clean_graph(ramp_src);
 
     let master_b2 = g_ramp
@@ -264,13 +269,18 @@ fn r19_f01_chained_drum_subpad_section_ramps_locks_and_param_at_beat() {
         "Expected runtime (pad1_gain=0.25, gain=1.0, rev.mix=0.75), got ({rt_pad1}, {rt_master}, {rt_rev})"
     );
 
-    let assign_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(gain: 0db).hpf(cutoff: 40hz).reverb(mix: 0.2)\n\
-        #s1 1bar {\n\
-            drums.snare.gain = 0.45\n\
-            drums [kick snare kick snare]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let assign_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: 0db).hpf(cutoff: 40hz).reverb(mix: 0.2)
+#s1 1bar {
+drums.snare.gain = 0.45
+drums [kick snare kick snare]
+}
+song {
+    #s1
+}
+"#;
     let g_assign = compile_clean_graph(assign_src);
     let assign_b1 = g_assign
         .param_at_beat("drums.snare", "gain", BEAT_1)
@@ -296,20 +306,41 @@ fn r19_f01_chained_drum_subpad_section_ramps_locks_and_param_at_beat() {
 #[test]
 fn r19_f02_drum_subpad_modulation_pipe_wires_mod_map_and_syncs_center() {
     let cmd_err_before = AUDIO_CMD_ERROR_COUNT.load(Ordering::SeqCst);
-    let subpad_v1 = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(gain: 0db).hpf(cutoff: 40hz).reverb(mix: 0.25)\n\
-        wob = Lfo(rate: 4hz, depth: 0.5, shape: #sine)\n\
-        wob * 0.2 -> drums.snare.gain\n\
-        #s1 1bar {\n    drums [kick snare kick snare]\n}\n\
-        #s2 1bar {\n    drums [kick snare kick snare]\n}\n\
-        song {\n    #s1\n    #s2\n}\n";
-    let subpad_v2 = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum(gain: 0db).hpf(cutoff: 40hz).reverb(mix: 0.25)\n\
-        wob = Lfo(rate: 4hz, depth: 0.5, shape: #sine)\n\
-        wob * 0.2 -> drums.snare.gain\n\
-        #s1 1bar {\n    drums [kick snare kick snare]\n}\n\
-        #s2 1bar {\n    drums.snare.gain = 0.45\n    drums [kick snare kick snare]\n}\n\
-        song {\n    #s1\n    #s2\n}\n";
+    let subpad_v1 = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: 0db).hpf(cutoff: 40hz).reverb(mix: 0.25)
+wob = Lfo(rate: 4hz, depth: 0.5, shape: #sine)
+wob * 0.2 -> drums.snare.gain
+#s1 1bar {
+    drums [kick snare kick snare]
+}
+#s2 1bar {
+    drums [kick snare kick snare]
+}
+song {
+    #s1
+    #s2
+}
+"#;
+    let subpad_v2 = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: 0db).hpf(cutoff: 40hz).reverb(mix: 0.25)
+wob = Lfo(rate: 4hz, depth: 0.5, shape: #sine)
+wob * 0.2 -> drums.snare.gain
+#s1 1bar {
+    drums [kick snare kick snare]
+}
+#s2 1bar {
+    drums.snare.gain = 0.45
+    drums [kick snare kick snare]
+}
+song {
+    #s1
+    #s2
+}
+"#;
 
     let g_v1 = compile_clean_graph(subpad_v1);
     let g_v2 = compile_clean_graph(subpad_v2);
@@ -355,13 +386,32 @@ fn r19_f02_drum_subpad_modulation_pipe_wires_mod_map_and_syncs_center() {
     );
 
     let snare_dry = render_one_bar_left(
-        "bpm: 120\nmastering: #raw\nautomix: off\ndrums = Drum(gain: 0db)\n\
-        #s1 1bar {\n    drums [snare snare snare snare]\n}\nsong {\n    #s1\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: 0db)
+#s1 1bar {
+    drums [snare snare snare snare]
+}
+song {
+    #s1
+}
+"#,
     );
     let snare_mod = render_one_bar_left(
-        "bpm: 120\nmastering: #raw\nautomix: off\ndrums = Drum(gain: 0db)\n\
-        wob = Lfo(rate: 0.5hz, depth: 1.0, shape: #sine)\nwob * 0.8 -> drums.snare.gain\n\
-        #s1 1bar {\n    drums [snare snare snare snare]\n}\nsong {\n    #s1\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: 0db)
+wob = Lfo(rate: 0.5hz, depth: 1.0, shape: #sine)
+wob * 0.8 -> drums.snare.gain
+#s1 1bar {
+    drums [snare snare snare snare]
+}
+song {
+    #s1
+}
+"#,
     );
     let snare_b1_rms = rms_slice(&snare_mod[FRAMES_HALF_SEC..FRAMES_HALF_SEC * 2]);
     let snare_b3_rms = rms_slice(&snare_mod[FRAMES_HALF_SEC * 3..FRAMES_ONE_BAR_120BPM]);
@@ -372,13 +422,32 @@ fn r19_f02_drum_subpad_modulation_pipe_wires_mod_map_and_syncs_center() {
     );
 
     let kick_dry = render_one_bar_left(
-        "bpm: 120\nmastering: #raw\nautomix: off\ndrums = Drum(gain: 0db)\n\
-        #s1 1bar {\n    drums [x x x x]\n}\nsong {\n    #s1\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: 0db)
+#s1 1bar {
+    drums [x x x x]
+}
+song {
+    #s1
+}
+"#,
     );
     let kick_mod = render_one_bar_left(
-        "bpm: 120\nmastering: #raw\nautomix: off\ndrums = Drum(gain: 0db)\n\
-        wob = Lfo(rate: 0.5hz, depth: 1.0, shape: #sine)\nwob * 0.8 -> drums.snare.gain\n\
-        #s1 1bar {\n    drums [x x x x]\n}\nsong {\n    #s1\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum(gain: 0db)
+wob = Lfo(rate: 0.5hz, depth: 1.0, shape: #sine)
+wob * 0.8 -> drums.snare.gain
+#s1 1bar {
+    drums [x x x x]
+}
+song {
+    #s1
+}
+"#,
     );
     assert!(
         rms_slice(&kick_mod) > MIN_KICK_RMS
@@ -397,10 +466,17 @@ struct FmAliasCase {
 
 #[test]
 fn r19_f03_fm_algorithm_and_depth_aliases_update_companion_operators() {
-    let src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        fm = Fm(sustain: 1.0)\n\
-        #s1 1bar {\n    fm [C3:1bar]\n}\n\
-        song {\n    #s1\n}\n";
+    let src = r#"bpm: 120
+mastering: #raw
+automix: off
+fm = Fm(sustain: 1.0)
+#s1 1bar {
+    fm [C3:1bar]
+}
+song {
+    #s1
+}
+"#;
     let graph = compile_clean_graph(src);
 
     let cases = [
@@ -464,15 +540,18 @@ fn r19_f03_fm_algorithm_and_depth_aliases_update_companion_operators() {
 
 #[test]
 fn r19_f04_nested_module_scope_rewrites_noderefs_cleanly() {
-    let valid_nested = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        module outer {\n\
-            module inner {\n\
-                syn = Saw()\n\
-                rev = Reverb(mix: 0.2)\n\
-                syn > rev > out\n\
-                syn [C3 E3 G3 C4]\n\
-            }\n\
-        }\n";
+    let valid_nested = r#"bpm: 120
+mastering: #raw
+automix: off
+module outer {
+module inner {
+syn = Saw()
+rev = Reverb(mix: 0.2)
+syn > rev > out
+syn [C3 E3 G3 C4]
+}
+}
+"#;
     let res_valid = compile(valid_nested);
     let valid_errs: Vec<&str> = res_valid
         .diagnostics
@@ -485,18 +564,21 @@ fn r19_f04_nested_module_scope_rewrites_noderefs_cleanly() {
         "Expected 0 SEVERITY_ERROR diagnostics on valid nested module, got: {valid_errs:?}"
     );
 
-    let invalid_nested = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        module outer {\n\
-            module inner {\n\
-                syn = Saw()\n\
-                rev = Reverb(mix: 0.2)\n\
-                wob = Lfo(rate: 4hz)\n\
-                wob > syn.nonexistent_port\n\
-                syn > rev.nonexistent_port\n\
-                rev > out\n\
-                syn [C3 E3 G3 C4]\n\
-            }\n\
-        }\n";
+    let invalid_nested = r#"bpm: 120
+mastering: #raw
+automix: off
+module outer {
+module inner {
+syn = Saw()
+rev = Reverb(mix: 0.2)
+wob = Lfo(rate: 4hz)
+wob > syn.nonexistent_port
+syn > rev.nonexistent_port
+rev > out
+syn [C3 E3 G3 C4]
+}
+}
+"#;
     let res_inv = compile(invalid_nested);
     let inv_errs: Vec<&str> = res_inv
         .diagnostics

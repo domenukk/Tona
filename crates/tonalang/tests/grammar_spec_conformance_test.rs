@@ -928,7 +928,20 @@ fn verify_ducking_turnaround_and_inheritance(graph: &tonalang::types::CompiledGr
 
 #[test]
 fn test_stage_indexing_and_path_targeted_lfo_modulation() {
-    let script = "bpm: 126\nroot: C3\nscale: #minor\nkeys = Saw(voices: 6).eq(low: -2db).eq(high: 1db).lpf(1.4khz, res: 0.25, type: #ladder).reverb(0.35)\nlfo1 = Lfo(rate: 0.5hz)\nlfo1 * 600hz -> keys.cutoff\nlfo2 = Lfo(2hz)\nlfo2 * 0.3 -> keys.lpf.res\n#main 4bars {\n    keys.eq#1.low = -5db\n    keys.eq#2.high = 4db\n    keys [Cm9:1bar  Fm9:1bar  Abmaj7:1bar  G7:1bar]\n}\n";
+    let script = r#"bpm: 126
+root: C3
+scale: #minor
+keys = Saw(voices: 6).eq(low: -2db).eq(high: 1db).lpf(1.4khz, res: 0.25, type: #ladder).reverb(0.35)
+lfo1 = Lfo(rate: 0.5hz)
+lfo1 * 600hz -> keys.cutoff
+lfo2 = Lfo(2hz)
+lfo2 * 0.3 -> keys.lpf.res
+#main 4bars {
+    keys.eq#1.low = -5db
+    keys.eq#2.high = 4db
+    keys [Cm9:1bar  Fm9:1bar  Abmaj7:1bar  G7:1bar]
+}
+"#;
     let res = compile(script);
     let errors: Vec<_> = res
         .diagnostics
@@ -1025,8 +1038,16 @@ fn test_ml55_canonical_midnight_signal_and_zero_next_tona_fences() {
         ".follow(harmony,",
         ".arp(\n        harmony,\n        1/16,\n        mode: #up,\n        octaves: 2,\n    )",
         "choir_vox harmony",
-        "Sample(\n    resample(\n        choir_vox,\n        dur: 2bars,\n        slices: 8,\n        chord: Fm,\n    ),",
-        "Voice(\n    voice: #nova,\n    model: #flm,",
+        r#"Sample(
+    resample(
+        choir_vox,
+        dur: 2bars,
+        slices: 8,
+        chord: Fm,
+    ),"#,
+        r#"Voice(
+    voice: #nova,
+    model: #flm,"#,
         "Walk-ing through the rain",
         "Hold the mid-night light",
     ] {
@@ -1114,7 +1135,18 @@ fn test_ml55_canonical_midnight_signal_and_zero_next_tona_fences() {
 fn test_spectral_demask_rejects_dead_kwargs_and_accepts_amount() {
     for dead_kwarg in ["crossover: 115hz", "speed: 0.88"] {
         let bad = format!(
-            "bpm: 128\nkick = Drum(#kick)\nbass = Saw()\ndemask = SpectralDemask({dead_kwarg})\nkick -> demask.sidechain\nkick -> out\nbass -> demask -> out\n#a 1bar {{\n    kick [X _ _ _]\n    bass [C2 _ _ _]\n}}\n"
+            r#"bpm: 128
+kick = Drum(#kick)
+bass = Saw()
+demask = SpectralDemask({dead_kwarg})
+kick -> demask.sidechain
+kick -> out
+bass -> demask -> out
+#a 1bar {{
+    kick [X _ _ _]
+    bass [C2 _ _ _]
+}}
+"#
         );
         let res = compile(&bad);
         assert!(
@@ -1124,7 +1156,18 @@ fn test_spectral_demask_rejects_dead_kwargs_and_accepts_amount() {
         );
     }
 
-    let good = "bpm: 128\nkick = Drum(#kick)\nbass = Saw()\ndemask = SpectralDemask(amount: 0.65)\nkick -> demask.sidechain\nkick -> out\nbass -> demask -> out\n#a 1bar {\n    kick [X _ _ _]\n    bass [C2 _ _ _]\n}\n";
+    let good = r#"bpm: 128
+kick = Drum(#kick)
+bass = Saw()
+demask = SpectralDemask(amount: 0.65)
+kick -> demask.sidechain
+kick -> out
+bass -> demask -> out
+#a 1bar {
+    kick [X _ _ _]
+    bass [C2 _ _ _]
+}
+"#;
     let ok_res = compile(good);
     assert!(
         ok_res.diagnostics.is_empty(),

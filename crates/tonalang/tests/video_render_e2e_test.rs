@@ -449,7 +449,7 @@ fn test_visual_library_showcase_scripts_compile_and_render_all_presets() {
         ("16_total_solar_eclipse_corona.tona", 14u32),
         ("17_sacred_lotus_zen_garden.tona", 15u32),
         ("18_user_codable_tona_shader.tona", 18u32),
-        ("19_itunes_magnetosphere_cosmos.tona", 16u32),
+        ("19_celestial_magnetosphere_cosmos.tona", 16u32),
         ("20_minimal_black_spline_curve.tona", 17u32),
     ];
 

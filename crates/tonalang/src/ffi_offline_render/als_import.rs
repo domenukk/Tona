@@ -876,7 +876,10 @@ pub fn parse_ableton_als_to_source(
         .any(|(_, _, _, clips)| !clips.is_empty());
     let meter_line = meter_opt.map_or_else(String::new, |(n, d)| format!("meter: {n}/{d}\n"));
     let mut lines: Vec<String> = alloc::vec![format!(
-        "bpm: {bpm_fmt}\n{meter_line}root: {root_key}\nscale: #{scale_tag}\n"
+        r#"bpm: {bpm_fmt}
+{meter_line}root: {root_key}
+scale: #{scale_tag}
+"#
     )];
     for (ident, kind, _, _) in &track_entries {
         let ctor = match kind {

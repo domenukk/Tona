@@ -697,7 +697,13 @@ mod tests {
             crate::collab::current_unix_ms()
         ));
         let mut state = build_studio_inner_state(48_000.0, tmp.clone());
-        let src = "bpm: 120\nvox = Audio(in: 1)\n\nsong {\n    vox 1 \"audio/rec/vox_take1.wav\" dur: 4beats\n}\n";
+        let src = r#"bpm: 120
+vox = Audio(in: 1)
+
+song {
+    vox 1 "audio/rec/vox_take1.wav" dur: 4beats
+}
+"#;
         let init_resp = crate::ffi_studio_state::apply_new_source_and_persist(
             &mut state,
             String::from(src),
@@ -779,7 +785,17 @@ mod tests {
             crate::collab::current_unix_ms()
         ));
         let mut state = build_studio_inner_state(44_100.0, tmp.clone());
-        let src = "bpm: 120\nvox = Audio(in: 1)\n\n#verse 4bars {\n    vox [C4 _ E4 _]\n}\n\nsong {\n    vox 1 #verse\n}\n";
+        let src = r#"bpm: 120
+vox = Audio(in: 1)
+
+#verse 4bars {
+    vox [C4 _ E4 _]
+}
+
+song {
+    vox 1 #verse
+}
+"#;
         let init_resp = crate::ffi_studio_state::apply_new_source_and_persist(
             &mut state,
             String::from(src),

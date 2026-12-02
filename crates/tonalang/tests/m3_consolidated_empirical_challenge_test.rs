@@ -31,7 +31,9 @@ fn compile_clean(code: &str) -> CompiledGraph {
 fn stdlib_preset_root_param_canonical(name: &str, param: &str) -> f64 {
     let constructor = stdlib_preset_constructor(name);
     let graph = compile_clean(&format!(
-        "preset_probe = {constructor}\npreset_probe > master\n"
+        r#"preset_probe = {constructor}
+preset_probe > master
+"#
     ));
     graph.nodes["preset_probe"]
         .params

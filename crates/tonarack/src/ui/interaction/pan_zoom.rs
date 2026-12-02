@@ -85,7 +85,9 @@ pub fn check_pan_start(params: &GraphInteractions) -> bool {
     {
         return false;
     }
-    let space_held = params.keyboard.pressed(KeyCode::Space);
+    let space_held = params
+        .keyboard
+        .pressed(crate::ui::keybindings::CANVAS_PAN_MODIFIER_KEY);
     if params.mouse_button.just_pressed(MouseButton::Middle)
         || (space_held && params.mouse_button.just_pressed(MouseButton::Left))
     {

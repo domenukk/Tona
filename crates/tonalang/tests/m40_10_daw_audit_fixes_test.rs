@@ -122,7 +122,12 @@ pad = PolySynth(waveform: #saw, cutoff: 900hz)
 
 #[test]
 fn spawn_instrument_into_empty_song_block_produces_audible_render() {
-    let src = "bpm: 124\n#intro 4bars {\n}\nsong {\n}\n";
+    let src = r#"bpm: 124
+#intro 4bars {
+}
+song {
+}
+"#;
     let spawned = spawn_instrument_in_script(src, "clap", "ClapSynth").expect("spawn clap");
     let compiled = compile(&spawned.new_source);
     let graph = compiled.graph.expect("compiled graph");
@@ -154,7 +159,11 @@ async fn agent_tools_accept_optional_args_and_stream_propagates_errors() {
     };
 
     set_active_workspace_state(StudioWorkspaceState::new(
-        String::from("bpm: 120\nkick = Drum(#kick)\n"),
+        String::from(
+            r#"bpm: 120
+kick = Drum(#kick)
+"#,
+        ),
         1,
     ));
 

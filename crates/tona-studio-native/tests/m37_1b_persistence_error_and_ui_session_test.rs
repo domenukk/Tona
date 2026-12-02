@@ -282,8 +282,11 @@ fn test_m37_1b_ui_session_drum_steps_outbox_preservation_and_non_wedging_agent_p
 #[test]
 fn test_mc4_real_tonalang_compiler_diagnostics_accepts_symbol_literals_and_comments() {
     let mut core = StudioCore::new();
-    let valid_script =
-        "// Valid Tona header\nbpm: 140\nscale: #dorian\nlead = PolySynth(waveform: #saw)\n";
+    let valid_script = r#"// Valid Tona header
+bpm: 140
+scale: #dorian
+lead = PolySynth(waveform: #saw)
+"#;
     core.apply_intent(StudioIntent::EditCodeText {
         new_text: String::from(valid_script),
     })
@@ -294,7 +297,9 @@ fn test_mc4_real_tonalang_compiler_diagnostics_accepts_symbol_literals_and_comme
         "Expected 0 diagnostics for valid Tona with #symbols and // comments, got: {diags:?}"
     );
 
-    let invalid_script = "bpm: 1500\nsynth lead: PolySynth { waveform: #saw\n";
+    let invalid_script = r#"bpm: 1500
+synth lead: PolySynth { waveform: #saw
+"#;
     core.apply_intent(StudioIntent::EditCodeText {
         new_text: String::from(invalid_script),
     })

@@ -1,4 +1,4 @@
-//! Comprehensive Mathematical & Audio Verification Test for `berghain_heavy_industry.tona`
+//! Comprehensive Mathematical & Audio Verification Test for `foundry_floor_industrial_techno.tona`
 //!
 //! Mathematically proves:
 //! 1. Filter Opening & Closing Monotonicity (Spectral Centroid & High-Frequency Share).
@@ -9,8 +9,8 @@
 use tonalang::{analysis::AudioAnalyzer, compile, runtime::AudioRuntime};
 
 #[test]
-fn test_berghain_heavy_industry_master_dsp_math_and_verification() {
-    let script = include_str!("../../../examples/berghain_heavy_industry.tona");
+fn test_foundry_floor_industrial_techno_master_dsp_math_and_verification() {
+    let script = include_str!("../../../examples/foundry_floor_industrial_techno.tona");
 
     let res = compile(script);
     assert!(
@@ -148,8 +148,8 @@ lead = PolySynth(waveform: #saw, cutoff: 4khz).auto_pan(rate: 1hz, depth: 0.95)
 }
 
 #[test]
-fn inspect_berghain_compiled_events() {
-    let script = include_str!("../../../examples/berghain_heavy_industry.tona");
+fn inspect_foundry_floor_compiled_events() {
+    let script = include_str!("../../../examples/foundry_floor_industrial_techno.tona");
 
     let res = compile(script);
     let graph = res.graph.expect("CompiledGraph should exist");

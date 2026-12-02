@@ -1,0 +1,613 @@
+// Iron Lungs — electro-techno with vocoded speech, 130 BPM, A minor (120 bars, 15 sections)
+//
+// Harmony: verses move A5 - A5 - F5 - G5 / A5 - A5 - D5 - E5 (one power chord per bar).
+// The hook drops fall in thirds, A5 - F5 - D5 - E5; the final climax rises F5 - G5 - A5 - E.
+// Form: siren intro -> vocoder verse -> build -> drop 1 (pedal riff, vocal part, hook) ->
+// breakdown -> drop 2 (gallop bass and siren call) -> verse 2 -> build -> climax -> outro.
+
+use "lib/iron_lungs_rack.tona"
+
+bpm: 130
+root: A1
+scale: #minor
+
+// 1. Reusable rhythmic, lyric & harmonic pattern constants
+rest_bar      = [_:1bar]
+air_whisper   = [C4@0.06:1bar]
+air_bar       = [C4@0.94:1bar]
+kick_four     = [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+kick_electro  = [X _ _ _  X _ _ _  X _ _ _  X _ o _]
+kick_turn_a   = [X x _ x  X _ x _  X x _ x  X x X X]
+kick_turn_b   = [X _ o X  X _ o X  X _ o X  X x X X]
+clap_two      = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+clap_electro  = [_ _ _ _  X _ _ _  _ _ _ _  X _ _ o]
+snare_two     = [_ _ _ _  X _ o _  _ _ _ _  X _ o _]
+hat_verse     = [x _ o _  x _ o _  x _ o _  x _ o _]
+hat_drive     = [x o x o  x o x o  x o x o  x o x X]
+hat_off       = [_ _ X _  _ _ X _  _ _ X _  _ _ X _]
+roll_pickup   = [_ _ _ _  _ _ _ _  x o X x  X X X X]
+roll_bar_full = [x o x o  X o X o  X x X x  X X X X]
+crash_bar     = [X@1 _:15]
+crash_4bar    = (crash_bar + rest_bar * 3)
+
+// Spoken lines are triggered once per bar (or per half bar); the shout answers on beat 3
+rap_4bar         = [D3:15 _] * 4
+rap_half_4bar    = [D3:8 _:8] * 4
+lungs_shout_2bar = [_:2beats C3@1:7 _] * 2
+
+verse_4_lines = """Steel in my chest, breathe fire
+Count the steps, climb higher
+No sleep, the engine's humming
+Hold on, the dawn is coming"""
+
+verse_tail_4 = """Breathe in
+Breathe out
+Iron lungs
+Iron lungs"""
+
+// Intro: i - VI - iv - V with the siren lead doubling the top voice of each chord
+intro_chords_4bar = [<A2 A3 C4 E4 E5>@0.96:1bar  <F2 F3 A3 C4 F5>@0.94:3beats <G2 G3 B3 D4 G5>@0.98:1beat  <D3 A3 D4 F4 F5>@0.98:2beats <D3 A3 D4 F4 D5>@0.94:2beats  <E2 E3 G#3 B3 E4 E5>@1:1bar]
+intro_glide_4bar  = [E5@0.94:1bar  E5->F5@0.92:3beats F5->G5@0.98:1beat  G5->F5@0.98:2beats F5->D5@0.94:2beats  D5->E5@0.96:3beats E5->G#5@1:3 _]
+
+// Verses: one power chord per bar
+verse_chords_8bar = [<A2 E3 A3>@0.9:1bar  <A2 E3 A3>@0.86:1bar  <F2 C3 F3>@0.88:1bar  <G2 D3 G3>@0.92:1bar  <A2 E3 A3>@0.9:1bar  <A2 E3 A3>@0.88:1bar  <D3 A3 D4>@0.92:1bar  <E3 B3 E4>@0.96:1bar]
+verse_wall_4bar   = [<A2 E3 A3 C4>@0.72:1bar  <A2 E3 A3 D4>@0.72:1bar  <F2 C3 F3 A3>@0.72:1bar  <G2 D3 G3 B3>@0.74:1bar]
+
+// Verse 2 bass: a slow line in half notes under the same eight chords
+verse2_sub_8bar = [A1@0.86:1bar  A1@0.86:2beats G1@0.88:2beats  F1@0.88:1bar  G1@0.9:3beats B1@0.9:1beat  A1@0.88:2beats E2@0.88:2beats  A1@0.88:2beats C2@0.9:2beats  D2@0.92:2beats F2@0.92:2beats  E2@0.94:2beats B1@0.94:2beats]
+
+// Verse riff: eighth-note root, root, octave figure (one bar per chord)
+verse_riff_a   = [A2@0.94 _ A2@0.86 _  A3@0.9 _ A2@0.86 _  A2@0.94 _ A2@0.86 _  A3@0.9 _ G2@0.88 _]
+verse_riff_gap = [A2@0.94 _ A2@0.86 _  A3@0.9 _ A2@0.88 _  _:2beats]
+verse_riff_d   = [D3@0.94 _ D3@0.86 _  D4@0.9 _ D3@0.86 _  D3@0.94 _ D3@0.86 _  D4@0.9 _ C3@0.88 _]
+verse_riff_e   = [E3@0.94 _ E3@0.86 _  E4@0.9 _ E3@0.86 _  E3@0.94 _ E3@0.88 _  G3@0.92 _ B3@0.94 _]
+
+// Pedal riff (16ths): the root holds while octave pops, a seventh below and a tail move around it.
+// `q` cells end with a falling tail, `a` cells answer with a climb against the pedal.
+chug_aq         = [A2@0.98 A2@0.84 A3@0.92 A2@0.84  A2@0.96 A2@0.84 G2@0.92 A2@0.86  A2@0.98 A2@0.84 A3@0.92 A2@0.86  A2@0.96 E3@0.86 D3@0.94 C3@0.88]
+chug_aa         = [A2@0.98 A2@0.84 A3@0.92 A2@0.84  A2@0.96 A2@0.84 G2@0.92 A2@0.86  A2@0.98 A2@0.84 C3@0.92 A2@0.86  D3@0.96 A2@0.86 E3@0.94 A2@0.88]
+chug_fq         = [F2@0.98 F2@0.84 F3@0.92 F2@0.84  F2@0.96 F2@0.84 E2@0.92 F2@0.86  F2@0.98 F2@0.84 F3@0.92 F2@0.86  F2@0.96 C3@0.86 B2@0.94 A2@0.88]
+chug_ga         = [G2@0.98 G2@0.84 G3@0.92 G2@0.84  G2@0.96 G2@0.84 F2@0.92 G2@0.86  G2@0.98 G2@0.84 B2@0.92 G2@0.86  C3@0.96 G2@0.86 D3@0.94 G2@0.88]
+chug_dq         = [D3@0.98 D3@0.84 D4@0.92 D3@0.84  D3@0.96 D3@0.84 C3@0.92 D3@0.86  D3@0.98 D3@0.84 D4@0.92 D3@0.86  D3@0.96 A3@0.86 G3@0.94 F3@0.88]
+chug_ea         = [E2@0.98 E2@0.84 E3@0.92 E2@0.84  E2@0.96 E2@0.84 D2@0.92 E2@0.86  E2@0.98 E2@0.84 G2@0.92 E2@0.86  A2@0.96 E2@0.86 B2@0.94 E2@0.88]
+pedal_riff_2bar = (chug_aq + chug_aa)
+vocal_chug_4bar = (chug_aq + chug_aa + chug_fq + chug_ga)
+hook_chug_4bar  = (chug_aq + chug_fq + chug_dq + chug_ea)
+pedal_sub_bar   = [_ A1@0.92 A1@0.96 A1@0.88] * 4
+
+// Drop bass: held downbeat, pushed off-beat hits and an octave pop (one bar per chord)
+bass_a1 = [A2@0.96 ~ _ A2@0.8  _ A2@0.86 A3@0.9 _  A2@0.94 ~ _ A2@0.8  _ G2@0.84 A2@0.9 _]
+bass_a2 = [A2@0.96 ~ _ A2@0.8  _ A2@0.86 A3@0.9 _  A2@0.94 ~ _ C3@0.88  _ B2@0.86 A2@0.9 G2@0.88]
+bass_f  = [F2@0.96 ~ _ F2@0.8  _ F2@0.86 F3@0.9 _  F2@0.94 ~ _ F2@0.8  _ E2@0.84 F2@0.9 _]
+bass_g  = [G2@0.96 ~ _ G2@0.8  _ G2@0.86 G3@0.9 _  G2@0.94 ~ _ B2@0.88  _ D3@0.9 G2@0.9 E2@0.88]
+bass_d  = [D2@0.96 ~ _ D2@0.8  _ D2@0.86 D3@0.9 _  D2@0.94 ~ _ D2@0.8  _ C2@0.84 D2@0.9 _]
+bass_e  = [E2@0.96 ~ _ E2@0.8  _ E2@0.86 E3@0.9 _  E2@0.94 ~ _ G2@0.88  _ B2@0.9 E2@0.9 G2@0.9]
+sub_a   = [A1@0.96 ~ _ A1@0.8  _ A1@0.84 _ _  A1@0.94 ~ _ A1@0.8  _ _ A1@0.86 _]
+sub_f   = [F1@0.96 ~ _ F1@0.8  _ F1@0.84 _ _  F1@0.94 ~ _ F1@0.8  _ _ F1@0.86 _]
+sub_g   = [G1@0.96 ~ _ G1@0.8  _ G1@0.84 _ _  G1@0.94 ~ _ G1@0.8  _ _ G1@0.86 _]
+sub_d   = [D2@0.96 ~ _ D2@0.8  _ D2@0.84 _ _  D2@0.94 ~ _ D2@0.8  _ _ D2@0.86 _]
+sub_e   = [E2@0.96 ~ _ E2@0.8  _ E2@0.84 _ _  E2@0.94 ~ _ E2@0.8  _ _ E2@0.86 _]
+
+vocal_bass_4bar  = (bass_a1 + bass_a2 + bass_f + bass_g)
+vocal_sub_4bar   = (sub_a + sub_a + sub_f + sub_g)
+hook_bass_4bar   = (bass_a1 + bass_f + bass_d + bass_e)
+hook_sub_4bar    = (sub_a + sub_f + sub_d + sub_e)
+climax_bass_4bar = (bass_f + bass_g + bass_a1 + bass_e)
+climax_sub_4bar  = (sub_f + sub_g + sub_a + sub_e)
+
+vocal_chords_4bar = [<A2 E3 A3>@0.96:1bar  <A2 E3 A3>@0.94:1bar  <F2 C3 F3>@0.96:1bar  <G2 D3 G3>@1:1bar]
+hook_chords_4bar  = [<A2 E3 A3>@0.96:1bar  <F2 C3 F3>@0.94:1bar  <D3 A3 D4>@0.96:1bar  <E3 B3 E4>@1:1bar]
+
+// Hook (siren lead over A5 - F5 - D5 - E5): a held note, a three-note turn and a rising tail.
+// Bar 3 repeats bar 1 a fourth higher and reaches the peak (F5); bar 4 falls through the
+// E minor chord and glides back to the tonic.
+hook_wall_4bar = [<A2 E3 A3>@0.96:1bar  <F2 C3 F3>@0.94:1bar  <D3 A3 D4>@0.96:1bar  <E3 B3 E4>@0.98:3beats <G2 D3 G3>@0.98:1beat]
+hook_lead_4bar = [ E4->A4@0.96 ~ ~ ~  C5@0.9  ~ B4@0.88 A4@0.9   ~       ~ E4@0.86 ~  A4@0.9      ~ B4@0.92 ~
+                 | C5@0.96     ~ ~ ~  ~       ~ A4@0.88 ~        F4@0.86 ~ A4@0.9  ~  C5@0.92     ~ _       _
+                 | A4->D5@0.98 ~ ~ ~  F5@0.94 ~ E5@0.92 D5@0.94  ~       ~ A4@0.88 ~  D5@0.92     ~ E5@0.96 ~
+                 | E5@1        ~ ~ ~  ~       ~ D5@0.92 ~        B4@0.9  ~ G4@0.88 ~  E4->A4@0.94 ~ _       _ ]
+hook_lead_lift_4bar = [ E4->A4@0.96 ~ ~ ~  C5@0.9  ~ B4@0.88 A4@0.9   ~        ~ E4@0.86 ~  A4@0.9  ~ B4@0.92 ~
+                      | C5@0.96     ~ ~ ~  ~       ~ A4@0.88 ~        F4@0.86  ~ A4@0.9  ~  C5@0.92 ~ _       _
+                      | A4->D5@0.98 ~ ~ ~  F5@0.94 ~ E5@0.92 D5@0.94  ~        ~ A4@0.88 ~  D5@0.92 ~ E5@0.96 ~
+                      | E5@1        ~ ~ ~  G5@0.96 ~ ~       ~        E5->A5@1 ~ ~       ~  ~       ~ _       _ ]
+
+// Climax (F5 - G5 - A5 - E): each bar holds a chord tone, leaps up a fourth and steps back down;
+// the sequence climbs one step per bar to the peak (A5) and closes on the leading tone.
+climax_wall_4bar = [<F2 C3 F3 C4 F4>@0.98:1bar  <G2 D3 G3 D4 G4>@0.96:1bar  <A2 E3 A3 E4 A4>@1:1bar  <E3 A3 E4 A4>@0.98:2beats <E3 B3 E4 G#4 B4>@1:2beats]
+climax_glides_4bar = [ A4->C5@0.96 ~ ~ ~  ~ ~ ~       ~  F5@0.94 ~ ~ ~  E5@0.9   ~ C5@0.9  ~
+                     | D5@0.96     ~ ~ ~  ~ ~ ~       ~  G5@0.98 ~ ~ ~  F5@0.92  ~ D5@0.92 ~
+                     | E5@0.98     ~ ~ ~  ~ ~ ~       ~  A5@1    ~ ~ ~  G5@0.94  ~ E5@0.94 ~
+                     | B4->E5@0.98 ~ ~ ~  ~ ~ D5@0.92 ~  B4@0.94 ~ ~ ~  G#4@0.96 ~ _       _ ]
+
+// Drop 2: gallop bass with octave pops; bar 2 answers by moving to C and walking back through B and G
+octave_bass_2bar = [A2@0.98 _ A3@0.94 A2@0.9  _ A3@0.92 _ A2@0.9  A2@0.98 _ A3@0.94 A2@0.9  _ E3@0.94 _ G3@0.96] + [A2@0.98 _ A3@0.94 A2@0.9  _ A3@0.92 _ A2@0.9  C3@1 _ C4@0.96 C3@0.92  _ B2@0.94 _ G2@0.96]
+octave_sub_2bar  = [A1@0.96 ~ _ A1@0.84  _ _ _ A1@0.84  A1@0.96 ~ _ A1@0.84  _ E2@0.86 _ _] + [A1@0.96 ~ _ A1@0.84  _ _ _ A1@0.84  C2@0.96 ~ _ C2@0.86  _ B1@0.9 _ G1@0.92]
+octave_buzz_2bar = [<A2 A3>@0.98 _ <A3 A4>@0.94 <A2 A3>@0.9  _ <A3 A4>@0.92 _ <A2 A3>@0.9  <A2 A3>@0.98 _ <A3 A4>@0.94 <A2 A3>@0.9  _ <E3 E4>@0.94 _ <G3 G4>@0.96] + [<A2 A3>@0.98 _ <A3 A4>@0.94 <A2 A3>@0.9  _ <A3 A4>@0.92 _ <A2 A3>@0.9  <C3 C4>@1 _ <C4 C5>@0.96 <C3 C4>@0.92  _ <B2 B3>@0.94 _ <G2 G3>@0.96]
+peak_buzz_2bar   = [<A2 A3 A4>@0.98 _ <A3 A4 A5>@0.94 <A2 A3 A4>@0.9  _ <A3 A4 A5>@0.92 _ <A2 A3 A4>@0.9  <A2 A3 A4>@0.98 _ <A3 A4 A5>@0.94 <A2 A3 A4>@0.9  _ <E3 E4 E5>@0.94 _ <G3 G4 G5>@0.96] + [<A2 A3 A4>@0.98 _ <A3 A4 A5>@0.94 <A2 A3 A4>@0.9  _ <A3 A4 A5>@0.92 _ <A2 A3 A4>@0.9  <C3 C4 C5>@1 _ <C4 C5 C6>@0.96 <C3 C4 C5>@0.92  _ <B2 B3 B4>@0.94 _ <G2 G3 G4>@0.96]
+drop2_wall_2bar  = [<A2 E3 A3 E4>@0.96 ~ ~ _  _ _ <A3 E4 A4>@0.9 ~  <A2 E3 A3 E4>@0.94 ~ ~ _  _ <E3 B3 E4>@0.92 ~ _] + [<A2 E3 A3 E4>@0.96 ~ ~ _  _ _ <A3 E4 A4>@0.9 ~  <C3 G3 C4 G4>@1 ~ ~ _  <G2 D3 G3 D4>@0.98 ~ ~ _]
+
+// Siren call: a glide from the tonic to a held note, then three steps down. The target climbs
+// C - D - E over three bars; bar 4 resolves from below. The peak variant starts a third higher.
+siren_call_4bar = [ A4->C5@0.94 ~ ~ ~  ~ ~ _ _  C5@0.9  ~ B4@0.88 ~  A4@0.9  ~ _      _
+                  | A4->D5@0.96 ~ ~ ~  ~ ~ _ _  D5@0.92 ~ C5@0.9  ~  B4@0.9  ~ _      _
+                  | A4->E5@1    ~ ~ ~  ~ ~ _ _  E5@0.96 ~ D5@0.94 ~  C5@0.92 ~ B4@0.9 ~
+                  | G4->A4@0.96 ~ ~ ~  ~ ~ ~ ~  ~       ~ _       _  _       _ _      _ ]
+siren_peak_4bar = [ C5->E5@0.96 ~ ~ ~  ~ ~ _ _  E5@0.92 ~ D5@0.9  ~  C5@0.92 ~ _       _
+                  | C5->F5@0.98 ~ ~ ~  ~ ~ _ _  F5@0.94 ~ E5@0.92 ~  D5@0.92 ~ _       _
+                  | C5->G5@1    ~ ~ ~  ~ ~ _ _  G5@0.98 ~ F5@0.96 ~  E5@0.94 ~ D5@0.92 ~
+                  | C5->A4@1    ~ ~ ~  ~ ~ ~ ~  ~       ~ ~       ~  _       _ _       _ ]
+
+// Macros coupling the filter, vowel and overdrive sweeps of several synths
+macro bass_growl = 0.6 {
+    electro_bass.cutoff: 1.8khz..7.8khz,
+    formant_bass.cutoff: 1.5khz..8.2khz,
+    acid_pulse.cutoff: 1.4khz..8.6khz,
+    formant_bass.formant.mix: 0.68..0.98,
+    acid_pulse.formant.mix: 0.68..0.98,
+    acid_pulse.lpf.res: 0.76..0.95
+}
+
+macro bass_vowel = 0.5 {
+    formant_bass.formant.vowel: 0.06..0.94,
+    acid_pulse.formant.vowel: 0.06..0.94
+}
+
+macro saw_drive = 0.7 {
+    fuzz_saw.cutoff: 4.8khz..9.2khz,
+    siren_lead.cutoff: 2.8khz..9.4khz,
+    fuzz_saw.formant.mix: 0.44..0.88,
+    siren_lead.formant.mix: 0.44..0.78
+}
+
+mix {
+    mix_bus         0db
+    siren_lead_bus  0db
+    master          0db
+}
+
+// 6. Arrangement (bars 1-120)
+#intro_siren 8bars {
+    mix_bus.stereo_imager.width = 0.76
+    mix_bus.amp.gain 1 -> 1.21 over 8bars
+    siren_lead_bus.amp.gain = 0.72
+    synths_bus.gain 0.66 -> 0.78 over 8bars
+    siren_chords.gain 0.08 -> 0.12 over 8bars
+    siren_chords.cutoff 4.2khz -> 8.6khz over 8bars #exp
+    siren_lead.gain 0.36 -> 0.46 over 8bars
+    phaser_pad.gain = 0.06
+    siren_chords ((intro_chords_4bar * 2).strum(10ms))
+    siren_chords.humanize(timing: 4ms, vel: 0.06)
+    siren_lead (intro_glide_4bar * 2)
+    siren_lead.humanize(timing: 5ms, vel: 0.07)
+    phaser_pad ((intro_chords_4bar * 2).strum(12ms).vel(0.32))
+}
+
+#verse1_vocoder 8bars {
+    mix_bus.stereo_imager.width 0.76 -> 1.3 over 1beat
+    mix_bus.amp.gain 1.21 -> 0.58 over 1beat
+    synths_bus.gain = 0.68
+    verse_a.gain = 1.95
+    ah_stutter.gain = 1.65
+    vox_squeak_bus.gain = 1.55
+    supersaw_wall.gain 0.09 -> 0.06 over 8bars
+    sub_bass.gain 0.16 -> 0.24 over 8bars
+    electro_bass.gain 0.42 -> 0.6 over 8bars
+    acid_formant_bus.gain 0.42 -> 0.66 over 8bars
+    bass_growl 0.3 -> 0.75 over 8bars
+    bass_vowel 0.85 -> 0.15 over 8bars
+    phaser_pad.gain 0.1 -> 0.18 over 8bars
+    snare_roll.gain 0.38 -> 0.92 over 8bars
+    supersaw_wall (verse_wall_4bar + rest_bar * 4)
+    phaser_pad verse_chords_8bar
+    voc_carrier verse_chords_8bar
+    verse_a (rap_4bar + rest_bar * 4)
+    at(4bars, dur: 4bars) {
+        hat_c (hat_verse * 2 + hat_drive * 2)
+        snare_roll (([x _ _ _  x _ _ _  x _ o _  x _ o _] + [x _ o _  x o x o  _:2beats] + [x _ o _  x _ o _  x o x o  x o X o] + [x o X o  X o X o  X x X x  X X X X]))
+        kick (kick_four + [X _ _ _  X _ _ _  _:2beats] + kick_four * 2)
+        clap (clap_two + [_ _ _ _  X _ _ _  _:2beats] + clap_two * 2)
+        acid_pulse ((verse_riff_a + verse_riff_gap + verse_riff_d + verse_riff_e).vel(0.94))
+        sub_bass ((verse_riff_a + verse_riff_gap + verse_riff_d + verse_riff_e).transpose(-12).vel(0.92))
+        verse_b rap_half_4bar
+    }
+    at(5bars, dur: 1bar) {
+        vox_chop     [_:2beats 3@0.96 _ 5@0.94  6@0.98 7@1 5@0.96 7@1  _]
+        ah_stutter   [_:2beats E4@0.96 _ A4@0.94  C5@0.98 B4@1 A4@0.98 E5@1  _]
+    }
+    last(2bars) {
+        air_bed (air_bar * 2)
+        electro_bass (verse_riff_d + verse_riff_e)
+        formant_bass (verse_riff_d + verse_riff_e)
+        lungs_vox lungs_shout_2bar
+    }
+}
+
+#pre_drop1_shout 6bars {
+    mix_bus.amp.gain 0.34 -> 0.48 over 6bars
+    siren_lead_bus.amp.gain 0.62 -> 0.76 over 6bars
+    verse_a.gain = 1.32
+    lungs_vox.gain = 0.56
+    ah_stutter.gain = 1.35
+    vox_squeak_bus.gain = 1.2
+    drums_bus.gain 0.92 -> 1.12 over 5bars
+    electro_bass.gain 0.12 -> 0.18 over 5bars
+    acid_formant_bus.gain 0.16 -> 0.22 over 5bars
+    bass_growl 0.75 -> 0.18 over 2beats -> 0.92 over 18beats
+    bass_vowel 0.95 -> 0.05 over 5bars
+    siren_lead.gain 0.44 -> 0.54 over 6bars
+    saw_drive 0.45 -> 0.92 over 6bars
+    air_bed.gain 0.2 -> 0.48 over 5bars
+    kick.gain 0.22 -> 0.36 over 6bars
+    kick ([o _ _ _  _ _ _ _  o _ _ _  _ _ _ _] * 5 + [_:15 x])
+    clap (clap_two * 5 + rest_bar)
+    clap.humanize(timing: 3.5ms, vel: 0.06)
+    snare_body (snare_two * 5 + rest_bar)
+    hat_c (hat_drive * 5 + rest_bar)
+    hat_c.humanize(timing: 2.5ms, vel: 0.06)
+    hat_o (hat_off * 5 + rest_bar)
+    air_bed (air_whisper * 5 + rest_bar)
+    squelch_a3 = [A3@1 A3@0.8 E3@0.96 A3@0.88  A3@1 E3@0.84 G3@0.94 A3@0.98  A3@1 A3@0.8 E3@0.96 A3@0.88  A3@1 C4@0.86 B3@0.96 G3@1]
+    electro_bass ((squelch_a3.transpose(-12)) * 5 + rest_bar)
+    acid_pulse (squelch_a3 * 5 + rest_bar)
+    formant_bass (squelch_a3 * 5 + rest_bar)
+    siren_lead ([A3->C4@0.9:1bar] + [C4->E4@0.92:1bar] + [E4->G4@0.94:1bar] + [G4->B4@0.96:1bar] + [B4->D5@0.98:1bar] + [_:11 E5->A5@0.98:4 _])
+    siren_lead.humanize(timing: 4ms, vel: 0.06)
+    hup_squeak (rest_bar + [_:10 E4->A4@0.92:2 _ C5->E5@0.94:2  _] + [_:12 A4->E5@0.94:3 _] + rest_bar + [_:10 G4->C5@0.96:2 _ E5->G5@0.98:2  _] + [_:11 E5->A5@1:4 _])
+    last(1bar) {
+        voc_carrier [<D3 A3 D4>@1:2 _:2 <E3 B3 E4>@1:2 _:2  <G3 D4 G4>@1:2 _:6]
+        lungs_vox   [C3@1:2 _:2 D3@1:2 _:2  E3@1:2 _:6]
+        push_stabs  [E3@1:2 _:2 F3@1:2 _:2  G3@1:2 _:6]
+        vox_chop    [3@0.92 5@0.92 _ _  4@0.92 6@0.92 _ _  5@0.92 7@0.92 _ _  _:4]
+        ah_stutter  [A4@1 D5@1 _ _  B4@1 E5@1 _ _  D5@1 G5@1 _ _  _:4]
+    }
+}
+
+#drop1_part_a 8bars {
+    mix_bus.amp.gain 0.48 -> 1.08 over 1beat
+    siren_lead_bus.amp.gain = 0.76
+    lungs_vox.gain = 1
+    ah_stutter.gain = 0.58
+    vox_squeak_bus.gain = 0.92
+    air_bed.gain = 0.22
+    electro_bass.gain = 0.34
+    kick.gain = 1
+    drums_bus.gain = 1.52
+    bass_growl 0.75 -> 0.92 over 8bars
+    bass_vowel 0.18 -> 0.82 over 8bars
+    saw_drive 0.8 -> 0.92 over 8bars
+    fuzz_saw.gain 0.48 -> 0.56 over 8bars
+    supersaw_wall.gain 0.42 -> 0.48 over 8bars
+    siren_lead.gain 0.46 -> 0.54 over 8bars
+    crash ([x@0.75 _:15] + rest_bar * 7)
+    kick kick_four
+    clap clap_two
+    snare_body clap_two
+    hat_c hat_drive
+    hat_o hat_off
+    air_bed air_bar
+    sub_bass pedal_sub_bar
+    electro_bass pedal_riff_2bar
+    acid_pulse pedal_riff_2bar
+    formant_bass pedal_riff_2bar
+    fuzz_saw pedal_riff_2bar
+    supersaw_wall [<A2 E3 A3 E4>@0.94:1bar]
+    siren_lead (pedal_riff_2bar.transpose(12))
+    voc_carrier   [<A2 E3 A3>@0.9:1bar]
+    vox_chop      [_ _ 0:1@0.76 _  _ _ 7@0.74 _  _ _ 0:1@0.76 _  _ _ 7@0.78 _]
+}
+
+#drop1_part_b_vox 12bars {
+    mix_bus.amp.gain = 1.06
+    electro_bass.gain = 0.5
+    air_bed.gain = 0.22
+    bass_growl 0.55 -> 0.7 over 12bars
+    saw_drive 0.6 -> 0.7 over 12bars
+    fuzz_saw.gain 0.42 -> 0.5 over 12bars
+    kick kick_electro
+    clap clap_electro
+    snare_body snare_two
+    hat_c hat_drive
+    hat_o (rest_bar * 8 + hat_off * 4)
+    air_bed air_bar
+    crash crash_4bar
+    sub_bass vocal_sub_4bar
+    electro_bass vocal_bass_4bar
+    acid_pulse vocal_chug_4bar
+    formant_bass vocal_chug_4bar
+    fuzz_saw vocal_chug_4bar
+    voc_carrier (vocal_chords_4bar * 3)
+    verse_a (rap_4bar.vel(0.84) * 2 + rest_bar * 4)
+    last(4bars) {
+        verse_b (rap_half_4bar.vel(0.86))
+        lungs_vox (lungs_shout_2bar * 2)
+    }
+}
+
+#bridge1_siren_fill 4bars {
+    mix_bus.amp.gain 1.06 -> 0.52 over 1beat
+    siren_lead_bus.amp.gain = 0.78
+    electro_bass.gain = 0.36
+    acid_formant_bus.gain = 0.44
+    bass_growl 0.5 -> 0.08 over 3bars
+    bass_vowel 0.15 -> 0.88 over 3bars
+    siren_lead.gain 0.42 -> 0.54 over 4bars
+    saw_drive 0.15 -> 0.8 over 4bars
+    air_bed air_whisper
+    phaser_pad   [<F2 C3 F3>@0.7:2bars  <D3 A3 D4>@0.7:1bar  <E3 B3 E4>@0.74:1bar]
+    sub_bass     [A1->F1@0.9:1bar  F1@0.88:1bar  F1->D2@0.86:1bar  D2->E2@0.9:1bar]
+    electro_bass [A2->F2@0.94:1bar  F2->C2@0.92:1bar  C2->D2@0.92:1bar  A3->E3@0.98:2beats A3->E3@0.98:2beats]
+    dive_bass  = [A2->F2@0.98:1bar  F2->C2@0.96:1bar  C2->D2@0.96:1bar  A3->E3@0.98:2beats A3->E3@0.98:2beats]
+    formant_bass dive_bass
+    acid_pulse dive_bass
+    siren_lead   [C4->F4@0.88:1bar  F4->A4@0.92:1bar  A4->D5@0.96:1bar  D5->E5@0.98:2beats E5->A5@1:2beats]
+    last(1bar) {
+        kick       [o _ o _  x _ x _  X _ x _  X x X X]
+        clap       [_ _ _ _  X _ _ _  X _ X _  X X X _]
+        snare_roll roll_pickup
+    }
+}
+
+#drop1_part_c_hook 12bars < #drop1_part_b_vox {
+    mix_bus.amp.gain = 1.08
+    siren_lead_bus.amp.gain = 0.72
+    air_bed.gain = 0.16
+    electro_bass.gain = 0.2
+    acid_formant_bus.gain = 0.62
+    bass_growl 0.6 -> 0.78 over 4bars
+    bass_vowel = 0.5
+    supersaw_wall.gain 0.28 -> 0.34 over 12bars
+    fuzz_saw.gain 0.3 -> 0.36 over 12bars
+    siren_lead.gain 0.48 -> 0.56 over 12bars
+    saw_drive 0.65 -> 0.82 over 12bars
+    kick (kick_electro * 11 + kick_turn_a)
+    snare_roll ((rest_bar * 3 + roll_pickup) * 2 + rest_bar * 3 + roll_bar_full)
+    snare_roll.humanize(timing: 3ms, vel: 0.07)
+    hat_o hat_off
+    sub_bass hook_sub_4bar
+    electro_bass hook_bass_4bar
+    acid_pulse hook_chug_4bar
+    formant_bass hook_chug_4bar
+    fuzz_saw (hook_wall_4bar * 3)
+    supersaw_wall ((hook_wall_4bar * 3).strum(8ms))
+    siren_lead (hook_lead_4bar * 2 + hook_lead_lift_4bar)
+    siren_lead.humanize(timing: 4ms, vel: 0.06)
+    voc_carrier   [_:12bars]
+    verse_a       [_:12bars]
+    verse_b       [_:12bars]
+    lungs_vox     [_:12bars]
+}
+
+#breakdown_pressure 8bars {
+    mix_bus.amp.gain 0.66 -> 0.82 over 8bars
+    electro_bass.gain 0.58 -> 0.72 over 8bars
+    acid_formant_bus.gain 0.68 -> 0.84 over 8bars
+    bass_growl 0.28 -> 0.98 over 8bars
+    bass_vowel 0.95 -> 0.05 over 8bars
+    fuzz_saw.gain 0.42 -> 0.56 over 8bars
+    saw_drive 0.35 -> 0.85 over 8bars
+    crash ([X@0.82 _:15] + rest_bar * 7)
+    air_bed air_whisper
+    hey_vox ([D3->A3@1:6 _:10] + rest_bar * 7)
+    ah_stutter (([A4@0.94 _ B4@0.94 _  C5@0.96 _ D5@0.96 _  E5@0.98 D5@0.98 E5@1 G5@1  E5@1 G5@1 A5@1 G5@1] + [A5@1 _ G5@1 _  A5@1 B5@1 A5@1 B5@1  C6@1 B5@1 C6@1 B5@1  C6@1 C6@1 D6@1 E6@1]) + rest_bar * 6)
+    hup_squeak (([_:6 E4->A4@0.94:2 _:2 G4->C5@0.96:2  _:4] + [_:2 A4->E5@0.98:2 _:2 C5->G5@1:2  _:2 E5->A5@1:4 _:2]) + rest_bar * 6)
+    voc_carrier ([<A2 E3 A3>@0.96:1bar  <F2 C3 F3>@1:1bar] + rest_bar * 6)
+    vox_chop (([0:1@0.94 _ 1@0.94 _  2@0.96 _ 3@0.96 _  4@0.98 5@0.98 6@1 7@1  4@1 5@1 6@1 7@1] + [2@0.98 3@0.98 4@1 5@1  4@1 5@1 6@1 7@1  5@1 6@1 7@1 6@1  7@1 7@1 7@1 7@1]) + rest_bar * 6)
+    helium_vox (rest_bar * 2 + [_:1beat E3@1:3beats] + rest_bar * 5)
+    pressure_src (rest_bar * 3 + [_:1beat A2@1:3beats] + rest_bar * 4)
+    at(4bars, dur: 4bars) {
+        kick kick_four
+        clap clap_two
+        snare_body snare_two
+        hat_c (hat_verse * 2 + hat_drive * 2)
+        sub_bass octave_sub_2bar
+        electro_bass octave_bass_2bar
+        formant_bass octave_bass_2bar
+        acid_pulse octave_bass_2bar
+        fuzz_saw octave_bass_2bar
+    }
+}
+
+#drop2_gallop_bass 8bars {
+    mix_bus.amp.gain = 1.1
+    siren_lead_bus.amp.gain = 0.88
+    electro_bass.gain = 0.28
+    bass_growl 0.78 -> 0.98 over 8bars
+    bass_vowel 0.1 -> 0.9 over 8bars
+    fuzz_saw.gain 0.68 -> 0.78 over 8bars
+    supersaw_wall.gain 0.42 -> 0.5 over 8bars
+    siren_lead.gain 0.52 -> 0.6 over 8bars
+    saw_drive 0.82 -> 0.96 over 8bars
+    crash ([X@0.85 _:15] + rest_bar * 3 + [x@0.68 _:15] + rest_bar * 3)
+    kick kick_four
+    clap clap_two
+    snare_body snare_two
+    hat_c hat_drive
+    hat_o hat_off
+    air_bed air_bar
+    sub_bass octave_sub_2bar
+    electro_bass octave_bass_2bar
+    formant_bass octave_bass_2bar
+    acid_pulse octave_bass_2bar
+    fuzz_saw (octave_buzz_2bar * 4)
+    supersaw_wall (drop2_wall_2bar * 4)
+    siren_lead (siren_call_4bar * 2)
+    hey_vox ([E3->A3@1:6 _:10] + rest_bar * 3)
+}
+
+#drop2_peak_hook 8bars < #drop2_gallop_bass {
+    mix_bus.amp.gain = 1.12
+    siren_lead_bus.amp.gain = 0.92
+    bass_vowel 0.88 -> 0.12 over 8bars
+    supersaw_wall.gain 0.46 -> 0.54 over 8bars
+    siren_lead.gain 0.52 -> 0.6 over 8bars
+    saw_drive 0.86 -> 0.98 over 8bars
+    crash ([X@0.95 _:15] + rest_bar * 3 + [x@0.75 _:15] + rest_bar * 3)
+    kick (kick_four * 7 + [X _ X _  X _ X _  X _ x _  X _ _ _])
+    clap (clap_two * 7 + [_ _ _ _  X _ X _  X _ X _  X _ _ _])
+    snare_body (snare_two * 7 + rest_bar)
+    snare_roll (rest_bar * 6 + [x _ o _  x o x o  X o x o  X o X o] + [X o X x  X x X x  X x X x  X x X _])
+    hat_o (hat_off * 6 + rest_bar * 2)
+    air_bed (air_bar * 6 + air_whisper * 2)
+    sub_bass (octave_sub_2bar * 4)
+    electro_bass (octave_bass_2bar * 4)
+    formant_bass (octave_bass_2bar * 4)
+    acid_pulse (octave_bass_2bar * 4)
+    fuzz_saw (peak_buzz_2bar * 4)
+    supersaw_wall (drop2_wall_2bar * 3 + [<A2 E3 A3 E4>@0.74:1bar] * 2)
+    siren_lead (siren_call_4bar + siren_peak_4bar)
+}
+
+#verse2_vocoder 8bars {
+    mix_bus.amp.gain 1.12 -> 0.69 over 1beat
+    phaser_pad.gain 0.14 -> 0.22 over 8bars
+    phaser_pad.cutoff 2.6khz -> 5.2khz over 8bars #exp
+    bass_growl 0.98 -> 0.24 over 2beats -> 0.58 over 30beats
+    bass_vowel 0.82 -> 0.22 over 8bars
+    hat_c (hat_verse * 4 + hat_drive * 4)
+    air_bed air_whisper
+    sub_bass verse2_sub_8bar
+    electro_bass (verse2_sub_8bar.transpose(12))
+    phaser_pad verse_chords_8bar
+    voc_carrier verse_chords_8bar
+    verse_a (rap_4bar + rest_bar * 4)
+    at(4bars, dur: 4bars) { verse_b rap_half_4bar }
+    at(5bars, dur: 1bar) { vox_chop [_:2beats 0:1@0.96 _ 2@0.94  4@0.98 6@1 4@0.96 7@1  _] }
+    last(2bars) {
+        lungs_vox lungs_shout_2bar
+        acid_pulse ([A3@1 A3@0.8 E3@0.96 A3@0.88  A3@1 E3@0.84 G3@0.94 A3@0.98  A3@1 A3@0.8 E3@0.96 A3@0.88  A3@1 C4@0.86 B3@0.96 G3@1].vel(0.88 -> 1) * 2)
+        formant_bass [D3@0.88:1bar  D3->E3@0.96:1bar]
+    }
+}
+
+#pre_drop3_shout 4bars {
+    mix_bus.amp.gain 0.34 -> 0.48 over 4bars
+    siren_lead_bus.amp.gain 0.68 -> 0.82 over 4bars
+    lungs_vox.gain = 0.56
+    ah_stutter.gain = 1.35
+    vox_squeak_bus.gain = 1.2
+    drums_bus.gain = 1.04
+    electro_bass.gain = 0.18
+    acid_formant_bus.gain = 0.22
+    siren_lead.gain 0.42 -> 0.52 over 4bars
+    bass_growl 0.58 -> 0.18 over 2beats -> 0.86 over 10beats
+    bass_vowel 0.88 -> 0.14 over 3bars
+    clap (clap_two * 3 + rest_bar)
+    clap.humanize(timing: 3.5ms, vel: 0.06)
+    snare_roll (([x o x o  x o x o  X o X o  X o X o] + [X x X x  X x X x  X x X x  X x X x] + [X x X x  X x X x  X x X x  X x X _]) + rest_bar)
+    snare_roll.humanize(timing: 3ms, vel: 0.07)
+    hat_c (hat_drive * 3 + rest_bar)
+    hat_c.humanize(timing: 2.5ms, vel: 0.06)
+    air_bed (air_whisper * 3 + rest_bar)
+    pulse_a3 = [A3@0.96 _ E3@0.9 _  A3@0.92 _ G3@0.9 _  A3@0.96 _ E3@0.9 _  A3@0.92 _ C4@0.96 _]
+    electro_bass (pulse_a3 * 3 + rest_bar)
+    acid_pulse (([A3@1 A3@0.8 E3@0.96 A3@0.88  A3@1 E3@0.84 G3@0.94 A3@0.98  A3@1 A3@0.8 E3@0.96 A3@0.88  A3@1 C4@0.86 B3@0.96 G3@1] * 3).vel(0.9 -> 1) + rest_bar)
+    formant_bass (pulse_a3 * 3 + rest_bar)
+    siren_lead ([A3->E4@0.9:1bar] + [E4->A4@0.94:1bar] + [A4->C5@0.98:1bar] + rest_bar)
+    siren_lead.humanize(timing: 4ms, vel: 0.06)
+    hup_squeak ([_:10 E4->A4@0.92:2 _ C5->E5@0.94:2  _] + [_:12 A4->E5@0.96:3 _] + [_:10 G4->C5@0.96:2 _ E5->G5@0.98:2  _] + [_:11 E5->A5@1:4 _])
+    last(1bar) {
+        voc_carrier [<A2 E3 A3>@1:2 _:2 <G2 D3 G3>@1:2 _:2  <F2 C3 F3>@1:2 _:6]
+        lungs_vox   [E3@1:2 _:2 D3@1:2 _:2  C3@1:2 _:6]
+        push_stabs  [G3@1:2 _:2 F3@1:2 _:2  E3@1:2 _:6]
+        ah_stutter  [A4@1 B4@0.96 _ _  C5@1 D5@0.98 _ _  E5@1 G5@1 _ _  _:4]
+    }
+}
+
+#drop3_climax_a 8bars {
+    mix_bus.amp.gain 0.48 -> 1.08 over 1beat
+    siren_lead_bus.amp.gain = 1.18
+    drums_bus.gain = 1.48
+    lungs_vox.gain = 1
+    ah_stutter.gain = 0.58
+    vox_squeak_bus.gain = 0.92
+    electro_bass.gain = 0.52
+    acid_formant_bus.gain = 0.72
+    bass_growl 0.65 -> 0.78 over 8bars
+    fuzz_saw.gain 0.62 -> 0.52 over 8bars
+    siren_lead.gain 0.54 -> 0.58 over 8bars
+    saw_drive = 0.72
+    crash crash_4bar
+    kick (kick_electro * 7 + kick_turn_b)
+    clap clap_electro
+    snare_body snare_two
+    snare_roll (rest_bar * 7 + roll_pickup)
+    hat_c hat_drive
+    hat_o (rest_bar * 4 + hat_off * 4)
+    air_bed air_bar
+    sub_bass hook_sub_4bar
+    electro_bass hook_bass_4bar
+    acid_pulse hook_chug_4bar
+    formant_bass hook_chug_4bar
+    fuzz_saw hook_chug_4bar
+    supersaw_wall ((hook_chords_4bar.vel(0.75)) + rest_bar * 4)
+    siren_lead (hook_lead_4bar + rest_bar * 4)
+    last(4bars) {
+        voc_carrier hook_chords_4bar
+        verse_a rap_4bar
+    }
+}
+
+#drop3_climax_b 12bars < #drop1_part_b_vox {
+    mix_bus.amp.gain 1.08 -> 1.12 over 1beat
+    mix_bus.stereo_imager.width 1.3 -> 1.06 over 1beat
+    siren_lead_bus.amp.gain = 0.78
+    air_bed.gain = 0.18
+    electro_bass.gain = 0.26
+    supersaw_wall.gain 0.3 -> 0.36 over 12bars
+    fuzz_saw.gain 0.3 -> 0.36 over 12bars
+    siren_lead.gain 0.48 -> 0.56 over 12bars
+    saw_drive 0.78 -> 0.94 over 12bars
+    hat_o hat_off
+    sub_bass climax_sub_4bar
+    electro_bass climax_bass_4bar
+    acid_pulse    [_:12bars]
+    formant_bass climax_bass_4bar
+    supersaw_wall (climax_wall_4bar * 3)
+    fuzz_saw (climax_wall_4bar * 3)
+    siren_lead (climax_glides_4bar * 3)
+    voc_carrier (climax_wall_4bar * 3)
+    push_stabs    [_ E3@0.88:2 _ _  _ _ G3@0.88:2 _  A3@0.9:2 _ _ G3@0.9:2]
+    verse_a       [_:12bars]
+    verse_b       [_:12bars]
+    lungs_vox     [_:12bars]
+}
+
+#outro_tail 6bars {
+    mix_bus.stereo_imager.width 1.06 -> 1.3 over 1beat
+    mix_bus.amp.gain 1.12 -> 0.6 over 1beat -> 0.6 over 15beats -> 0 over 8beats
+    siren_lead_bus.amp.gain 0.92 -> 0.2 over 16beats -> 0 over 8beats
+    bass_growl 0.7 -> 0.16 over 2beats -> 0.92 over 14beats
+    bass_vowel 0.88 -> 0.12 over 4bars
+    snare_roll.gain 0.24 -> 0.62 over 4bars
+    hat_c (hat_verse * 4 + rest_bar * 2)
+    air_bed (air_whisper * 4 + [C4@0.94:2beats C4@0.18:2beats] + rest_bar)
+    snare_roll (([x _ _ _  x _ o _  x _ o _  x o x o] + [x o x o  x o x o  X o x o  X o X o] + [X o X x  X x X x  X x X x  X x X x] + [X x X X  X X X X  X X X X  X X X X]) + rest_bar * 2)
+    clap (rest_bar * 3 + [_:2beats  X _ X _  X X X X] + rest_bar * 2)
+    sub_bass ([A1@0.8 ~ E2@0.76 _  A1@0.8 ~ C2@0.76 _  A1@0.8 ~ E2@0.76 _  A1@0.8 ~ G1@0.78 _] * 4 + rest_bar * 2)
+    outro_acid = [A3@1 A3@0.72 E3@0.9 A3@0.72  A3@1 E3@0.72 G3@0.94 A3@0.76  A3@1 A3@0.72 E3@0.94 A3@0.72  A3@1 C4@0.88 B3@0.96 G3@0.8]
+    acid_pulse (outro_acid * 4 + rest_bar * 2)
+    formant_bass ((outro_acid.vel(0.98)) * 4 + rest_bar * 2)
+    at(4bars, dur: 1bar) {
+        crash crash_bar
+        outro_impact crash_bar
+        hey_vox      [<E3 A3>@1:5 _:11]
+    }
+}
+
+song {
+    #intro_siren
+    #verse1_vocoder
+    #pre_drop1_shout
+    #drop1_part_a
+    #drop1_part_b_vox
+    #bridge1_siren_fill
+    #drop1_part_c_hook
+    #breakdown_pressure
+    #drop2_gallop_bass
+    #drop2_peak_hook
+    #verse2_vocoder
+    #pre_drop3_shout
+    #drop3_climax_a
+    #drop3_climax_b
+    #outro_tail
+}

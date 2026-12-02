@@ -200,8 +200,12 @@ fn test_m22_2_camelcase_telemetry_active_spans_session_isolation_and_worklet_for
 fn test_m27_2_process_envelope_full_closure_accept_diff_shortcuts_prefs_export_recording_collab_and_prompt()
  {
     let mut worker = WasmStudioWorker::for_project("m27_alpha");
-    let seed_code =
-        "bpm: 120\nlead = Saw(cutoff: 800hz)\n#intro 4bars {\n    lead [C4 E4 G4 B4]\n}\n";
+    let seed_code = r#"bpm: 120
+lead = Saw(cutoff: 800hz)
+#intro 4bars {
+    lead [C4 E4 G4 B4]
+}
+"#;
     worker.process_envelope(&ClientEnvelope::new(
         ClientSeq(1),
         Rev(1),

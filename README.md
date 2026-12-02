@@ -22,7 +22,7 @@
 <p>
   <a href="#what-is-in-here">Overview</a> &middot;
   <a href="#quick-start">Quick Start</a> &middot;
-  <a href="#the-tona-language--tona-render">Tona Language</a> &middot;
+  <a href="#the-tona-language">Tona Language</a> &middot;
   <a href="#embedding-tonband--tonalang">Embedding</a> &middot;
   <a href="#repository-guide">Repository</a> &middot;
   <a href="./docs/README.md">Docs</a>
@@ -242,7 +242,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 use tonalang::prelude::*;
 
 fn main() -> Result<(), ScriptError> {
-    let script = "bpm: 124\nlead = PolySynth(waveform: #saw)\n#loop 2bars { lead [C4 Eb4 G4 Bb4] }\nsong { #loop }\n";
+    let script = r#"
+bpm: 124
+lead = PolySynth(waveform: #saw)
+#loop 2bars {
+    lead [C4 Eb4 G4 Bb4]
+}
+song {
+    #loop
+}
+"#;
 
     let audio = render_script(script, 48_000.0, None)?;
     let _wav = audio.to_wav16_bytes()?;

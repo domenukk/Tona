@@ -793,7 +793,15 @@ mod tests {
     #[test]
     fn test_modulator_automation_and_scene_follow_action_source_sync() {
         let mut worker = WasmStudioWorker::new();
-        let init_code = "bpm: 128\nlead = PolySynth(waveform: #saw)\n#intro 4bars {\n    lead [C4 _ Eb4 _]\n}\nsong {\n    lead.gain 1: 0.25 5: 0.85\n}\n";
+        let init_code = r#"bpm: 128
+lead = PolySynth(waveform: #saw)
+#intro 4bars {
+    lead [C4 _ Eb4 _]
+}
+song {
+    lead.gain 1: 0.25 5: 0.85
+}
+"#;
         worker.apply_mutated_code_verbatim(String::from(init_code));
 
         // 1. assign_modulator + set_mod_depth + remove_modulator
@@ -902,7 +910,16 @@ mod tests {
     #[test]
     fn test_delete_automation_point_resolves_lane_id_without_target() {
         let mut worker = WasmStudioWorker::new();
-        let init_code = "bpm: 128\nlead = PolySynth(waveform: #saw, cutoff: 1200hz)\n#intro 4bars {\n    lead [C4 _ Eb4 _]\n}\nsong {\n    lead.cutoff 1: 400hz 5: 1600hz\n    lead.gain 1: 0.25 5: 0.85\n}\n";
+        let init_code = r#"bpm: 128
+lead = PolySynth(waveform: #saw, cutoff: 1200hz)
+#intro 4bars {
+    lead [C4 _ Eb4 _]
+}
+song {
+    lead.cutoff 1: 400hz 5: 1600hz
+    lead.gain 1: 0.25 5: 0.85
+}
+"#;
         worker.apply_mutated_code_verbatim(String::from(init_code));
 
         // lane_id 2 resolves to `lead.gain` (NOT the first `lead.*` row `lead.cutoff`).

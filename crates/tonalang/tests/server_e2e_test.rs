@@ -217,9 +217,9 @@ fn test_server_presets_endpoint() {
     let (status, _, body) = http_request(server.port, "GET", "/api/vibe/presets", None, &[]);
     assert_eq!(status, 200);
     assert!(body.contains("\"count\": 13") || body.contains("\"count\":13"));
-    assert!(body.contains("berghain_monolith"));
+    assert!(body.contains("concrete_monolith"));
     assert!(body.contains("neon_horizon"));
-    assert!(body.contains("midnight_village_vanguard"));
+    assert!(body.contains("midnight_cellar_nu_jazz"));
 }
 
 #[test]
@@ -241,7 +241,10 @@ fn test_server_completions_endpoint() {
 fn test_server_compile_endpoint_valid_code() {
     let server = start_server();
     let script_json = serde_json::json!({
-        "code": "bpm: 130\nlead = PolySynth(waveform: #saw)\nlead [C3:1bar E3:1bar G3:1bar _:1bar]\nlead -> out"
+        "code": r#"bpm: 130
+lead = PolySynth(waveform: #saw)
+lead [C3:1bar E3:1bar G3:1bar _:1bar]
+lead -> out"#
     });
     let (status, _, body) = http_request(
         server.port,
@@ -258,8 +261,8 @@ fn test_server_compile_endpoint_valid_code() {
 #[test]
 fn test_server_compile_endpoint_syntax_error() {
     let server = start_server();
-    let script_json =
-        serde_json::json!({ "code": "bpm: 130\nsyn = PolySynth { $$$ invalid syntax" });
+    let script_json = serde_json::json!({ "code": r#"bpm: 130
+syn = PolySynth { $$$ invalid syntax"# });
     let (status, _, body) = http_request(
         server.port,
         "POST",
@@ -276,7 +279,10 @@ fn test_server_compile_endpoint_syntax_error() {
 fn test_server_render_endpoint_e2e() {
     let server = start_server();
     let render_json = serde_json::json!({
-        "code": "bpm: 128\ndrum = Drum(#kick)\ndrum [x _ _ _  x _ _ _] * 2\ndrum -> out",
+        "code": r#"bpm: 128
+drum = Drum(#kick)
+drum [x _ _ _  x _ _ _] * 2
+drum -> out"#,
         "duration": 2.0
     });
     let (status, _, body) = http_request(
@@ -323,8 +329,11 @@ fn test_http_413_payload_too_large_and_bounded_reader() {
     );
 
     let server = start_server_configured(&[], &[("TONA_SERVER_MAX_TEXT_BODY_BYTES", "256")], None);
-    let ok_payload =
-        serde_json::json!({ "code": "bpm: 120\nd = Drum(#kick)\nd [x]\nd -> out" }).to_string();
+    let ok_payload = serde_json::json!({ "code": r#"bpm: 120
+d = Drum(#kick)
+d [x]
+d -> out"# })
+    .to_string();
     let (ok_status, _, _) = http_request(
         server.port,
         "POST",
@@ -467,7 +476,7 @@ fn test_optional_auth_token_constant_time_rejection_and_bearer_acceptance() {
         &[("Authorization", &bearer)],
     );
     assert_eq!(st_ok_bearer, 200);
-    assert!(body_presets.contains("berghain_monolith"));
+    assert!(body_presets.contains("concrete_monolith"));
 
     let (st_ok_alt, _, _) = http_request(
         server.port,

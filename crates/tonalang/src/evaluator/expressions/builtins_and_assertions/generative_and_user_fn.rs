@@ -885,7 +885,11 @@ mod tests {
 
     #[test]
     fn test_builtin_assert_and_assert_eq_pass_and_fail() {
-        let ok_res = compile("x = 42\nassert(x == 42)\nassert_eq(x, 42)");
+        let ok_res = compile(
+            r#"x = 42
+assert(x == 42)
+assert_eq(x, 42)"#,
+        );
         assert!(ok_res.diagnostics.iter().all(|d| d.severity != "error"));
 
         let fail_res = compile(r#"assert_eq(1, 2, "mismatch");"#);

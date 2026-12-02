@@ -20,7 +20,14 @@ const FM_PATCH: &str = "carrier: 1.0, mod_ratio: 3.0, index: 2.0";
 
 /// Compiles a one-node patch and returns (warnings, serialized engine params of `node`).
 fn compile_patch(decl: &str, node: &str) -> (Vec<String>, std::collections::HashMap<String, f32>) {
-    let script = format!("bpm: 120\n{decl}\n#a 1bar {{\n    {node} [C3 _ _ _]\n}}\n");
+    let script = format!(
+        r#"bpm: 120
+{decl}
+#a 1bar {{
+    {node} [C3 _ _ _]
+}}
+"#
+    );
     let result = tonalang::compile(&script);
     let warnings = result
         .diagnostics
@@ -53,7 +60,14 @@ fn rms_frequency(signal: &[f32]) -> f64 {
 
 fn render_fm(fields: &str) -> Vec<f32> {
     let script = format!(
-        "automix: off\nmastering: raw\nbpm: 120\nf = Fm({fields})\n#a 1bar {{\n    f [C4:1bar].gate(1.0)\n}}\n"
+        r#"automix: off
+mastering: raw
+bpm: 120
+f = Fm({fields})
+#a 1bar {{
+    f [C4:1bar].gate(1.0)
+}}
+"#
     );
     let (left, _right) = render_with_default_chain(&script, SAMPLE_RATE, RENDER_SECS);
     left[SETTLE_FRAMES..].to_vec()

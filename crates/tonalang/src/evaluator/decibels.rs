@@ -525,27 +525,49 @@ mod tests {
 
     #[test]
     fn positive_decibel_trim_is_linear_gain_not_a_multiplier() {
-        assert_gain("lead = Saw().gain(6db)\nlead > out", 1.995);
+        assert_gain(
+            r#"lead = Saw().gain(6db)
+lead > out"#,
+            1.995,
+        );
     }
 
     #[test]
     fn zero_decibel_trim_is_unity_not_silence() {
-        assert_gain("lead = Saw().gain(0db)\nlead > out", 1.0);
+        assert_gain(
+            r#"lead = Saw().gain(0db)
+lead > out"#,
+            1.0,
+        );
     }
 
     #[test]
     fn negative_and_explicitly_positive_decibel_trims_convert() {
-        assert_gain("lead = Saw().gain(-6db)\nlead > out", 0.501);
-        assert_gain("lead = Saw().gain(+6db)\nlead > out", 1.995);
         assert_gain(
-            "lead = Saw()\namp = Amplifier(gain: -6db)\nlead > amp > out",
+            r#"lead = Saw().gain(-6db)
+lead > out"#,
+            0.501,
+        );
+        assert_gain(
+            r#"lead = Saw().gain(+6db)
+lead > out"#,
+            1.995,
+        );
+        assert_gain(
+            r#"lead = Saw()
+amp = Amplifier(gain: -6db)
+lead > amp > out"#,
             0.501,
         );
     }
 
     #[test]
     fn unitless_gain_stays_linear() {
-        assert_gain("lead = Saw().gain(0.5)\nlead > out", 0.5);
+        assert_gain(
+            r#"lead = Saw().gain(0.5)
+lead > out"#,
+            0.5,
+        );
     }
 
     #[test]

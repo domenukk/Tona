@@ -104,7 +104,12 @@ fn m41_4_open_project_storage_dir_allows_ctrl_s_save_project_without_error() {
     std::fs::create_dir_all(&workspace_dir).expect("create workspace dir");
     std::fs::write(
         workspace_dir.join("main.tona"),
-        "bpm: 126\nlead = PolySynth(waveform: #saw, cutoff: 1500hz)\n#intro 2bars {\n    lead [C4 Eb4 G4 Bb4]\n}\n",
+        r#"bpm: 126
+lead = PolySynth(waveform: #saw, cutoff: 1500hz)
+#intro 2bars {
+    lead [C4 Eb4 G4 Bb4]
+}
+"#,
     )
     .expect("seed workspace/main.vs");
 
@@ -190,7 +195,15 @@ fn m41_4_open_project_storage_dir_allows_ctrl_s_save_project_without_error() {
 fn m41_4_live_audition_while_paused_stop_seek_dedrone_and_extended_telemetry() {
     let mut core = StudioCore::new();
     core.open_project_baseline(String::from(
-        "bpm: 128\nlead = PolySynth(waveform: #saw, cutoff: 2400hz)\n#intro 4bars {\n    lead [C4:1bar Eb4:1bar G4:1bar Bb4:1bar]\n}\nsong {\n    1 #intro\n}\n",
+        r#"bpm: 128
+lead = PolySynth(waveform: #saw, cutoff: 2400hz)
+#intro 4bars {
+    lead [C4:1bar Eb4:1bar G4:1bar Bb4:1bar]
+}
+song {
+    1 #intro
+}
+"#,
     ))
     .expect("seed baseline");
 

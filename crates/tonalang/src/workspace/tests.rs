@@ -51,13 +51,25 @@ fn test_tona_bundle_roundtrip_parallel_stem_null_sum_and_ableton_als_xml_validit
         "drums",
         "Drums",
         "#F43F5E",
-        "kick_synth = Synth(waveform: #sine, gain: 0.9, attack: 1ms, decay: 180ms, sustain: 0.0, release: 40ms)\nkick_synth > out\n#main 2bars {\n    kick_synth [C1:2beats C1:2beats C1:2beats C1:2beats]\n}\n",
+        r#"kick_synth = Synth(waveform: #sine, gain: 0.9, attack: 1ms, decay: 180ms, sustain: 0.0, release: 40ms)
+kick_synth > out
+#main 2bars {
+    kick_synth [C1:2beats C1:2beats C1:2beats C1:2beats]
+}
+"#,
     );
     ws.upsert_track(
         "bass",
         "Bass",
         "#2DD4BF",
-        "bass_synth = Synth(waveform: #saw, gain: 0.65, attack: 1ms, sustain: 1.0)\nbass_comp = Compressor(thresh: -30db, ratio: 12.0, attack: 1ms, release: 80ms)\nkick_synth > bass_comp.sidechain\nbass_synth > bass_comp > out\n#main {\n    bass_synth [C2:2beats Eb2:2beats G2:2beats Bb2:2beats]\n}\n",
+        r#"bass_synth = Synth(waveform: #saw, gain: 0.65, attack: 1ms, sustain: 1.0)
+bass_comp = Compressor(thresh: -30db, ratio: 12.0, attack: 1ms, release: 80ms)
+kick_synth > bass_comp.sidechain
+bass_synth > bass_comp > out
+#main {
+    bass_synth [C2:2beats Eb2:2beats G2:2beats Bb2:2beats]
+}
+"#,
     );
 
     // 1. Verify .tona bundle roundtrip with two distinct non-UTF8 binary audio buffers
@@ -139,7 +151,13 @@ fn test_tona_bundle_roundtrip_parallel_stem_null_sum_and_ableton_als_xml_validit
         "Vocal Clip",
         "#FF007F",
         "tracks/vox_audio.tona",
-        "// markers: [(0.0: 0.0), (1.0: 2.0)]\nvox_audio = Audio(warp: #complex)\n\nsong {\n    vox_audio  1  \"kick_a.wav\"  dur: 2bars\n}\n",
+        r#"// markers: [(0.0: 0.0), (1.0: 2.0)]
+vox_audio = Audio(warp: #complex)
+
+song {
+    vox_audio  1  "kick_a.wav"  dur: 2bars
+}
+"#,
     );
     let als_audio_xml =
         decompress_ableton_als_bytes(&export_workspace_to_ableton_als_bytes(&ws_with_audio))
@@ -201,10 +219,36 @@ fn test_audio_groove_extraction_and_retroactive_midi_capture_to_tona() {
 
 #[test]
 fn test_workspace_incremental_single_track_re_eval_preserves_other_track_voices() {
-    let master_src = "// @title: Modular Live Set\nbpm: 120\nroot: C3\nscale: #minor\n";
-    let pad_src = "/// @track_name: \"Warm Pad\"\n/// @track_color: \"#7C4DFF\"\npad = PolySynth(waveform: #saw, cutoff: 1800hz, attack: 5ms, decay: 200ms, sustain: 0.8, release: 300ms)\nhall = Reverb(size: 0.90, decay: 3.0s, mix: 0.60)\npad > hall > out\n#main 1bar {\n    pad [C4:2beats _ _  _ _ _ _].vel(0.9)\n}\n";
-    let bass_v1 = "/// @track_name: \"Sub Bass\"\n/// @track_color: \"#00E5FF\"\nsub = Synth(waveform: #saw, cutoff: 400hz)\nsub > out\n#main {\n    sub [C2 C2 C2 C2]/4.vel(0.8)\n}\n";
-    let bass_v2 = "/// @track_name: \"Sub Bass\"\n/// @track_color: \"#00E5FF\"\nsub = Synth(waveform: #saw, cutoff: 1200hz)\nsub > out\n#main {\n    sub [G2 G2 Eb2 C2]/4.vel(0.85)\n}\n";
+    let master_src = r#"// @title: Modular Live Set
+bpm: 120
+root: C3
+scale: #minor
+"#;
+    let pad_src = r##"/// @track_name: "Warm Pad"
+/// @track_color: "#7C4DFF"
+pad = PolySynth(waveform: #saw, cutoff: 1800hz, attack: 5ms, decay: 200ms, sustain: 0.8, release: 300ms)
+hall = Reverb(size: 0.90, decay: 3.0s, mix: 0.60)
+pad > hall > out
+#main 1bar {
+    pad [C4:2beats _ _  _ _ _ _].vel(0.9)
+}
+"##;
+    let bass_v1 = r##"/// @track_name: "Sub Bass"
+/// @track_color: "#00E5FF"
+sub = Synth(waveform: #saw, cutoff: 400hz)
+sub > out
+#main {
+    sub [C2 C2 C2 C2]/4.vel(0.8)
+}
+"##;
+    let bass_v2 = r##"/// @track_name: "Sub Bass"
+/// @track_color: "#00E5FF"
+sub = Synth(waveform: #saw, cutoff: 1200hz)
+sub > out
+#main {
+    sub [G2 G2 Eb2 C2]/4.vel(0.85)
+}
+"##;
 
     let mut ws = TonaWorkspace::from_directory_sources(
         master_src,
@@ -255,10 +299,28 @@ fn test_workspace_incremental_single_track_re_eval_preserves_other_track_voices(
 
 #[test]
 fn test_workspace_two_tracks_with_identical_local_node_names_do_not_collide() {
-    let master_src =
-        "// @title: Collision Isolation Test\nbpm: 128\nroot: C3\nscale: #minor\n#main 2bars {}\n";
-    let drums_src = "kick = Drum(#kick)\nfilter = LadderFilter(cutoff: 1400hz, res: 0.35)\nkick > filter > out\n#main {\n    kick.four()\n}\n";
-    let bass_src = "sub = Synth(waveform: #saw)\nfilter = LadderFilter(cutoff: 260hz, res: 0.65)\ncomp = Compressor(thresh: -24db, ratio: 8.0)\ndrums.kick > comp.sidechain\nsub > filter > comp > out\n#main {\n    sub [C2:2beats Eb2:2beats G2:2beats Bb2:2beats]\n}\n";
+    let master_src = r#"// @title: Collision Isolation Test
+bpm: 128
+root: C3
+scale: #minor
+#main 2bars {}
+"#;
+    let drums_src = r#"kick = Drum(#kick)
+filter = LadderFilter(cutoff: 1400hz, res: 0.35)
+kick > filter > out
+#main {
+    kick.four()
+}
+"#;
+    let bass_src = r#"sub = Synth(waveform: #saw)
+filter = LadderFilter(cutoff: 260hz, res: 0.65)
+comp = Compressor(thresh: -24db, ratio: 8.0)
+drums.kick > comp.sidechain
+sub > filter > comp > out
+#main {
+    sub [C2:2beats Eb2:2beats G2:2beats Bb2:2beats]
+}
+"#;
 
     let ws = TonaWorkspace::from_directory_sources(
         master_src,
@@ -316,7 +378,19 @@ fn test_workspace_two_tracks_with_identical_local_node_names_do_not_collide() {
 #[test]
 fn test_workspace_bare_directory_zero_config_import_discovery() {
     let master_src = String::from(
-        "// @title: Zero Config Bare Workspace\nbpm: 128\nroot: F\nscale: #minor\n\nuse \"tracks/01_drums.tona\" as drums\nuse \"tracks/02_bass.tona\" as bass\nuse \"tracks/03_chords.tona\" as chords\n\nmaster_lim = Limiter(ceiling: -1.0, release: 50ms)\nmaster_lim > out\n#main 4bars {}\n",
+        r#"// @title: Zero Config Bare Workspace
+bpm: 128
+root: F
+scale: #minor
+
+use "tracks/01_drums.tona" as drums
+use "tracks/02_bass.tona" as bass
+use "tracks/03_chords.tona" as chords
+
+master_lim = Limiter(ceiling: -1.0, release: 50ms)
+master_lim > out
+#main 4bars {}
+"#,
     );
 
     let discovered = discover_tracks_from_main_imports(&master_src);
@@ -336,19 +410,37 @@ fn test_workspace_bare_directory_zero_config_import_discovery() {
     track_files.insert(
         String::from("tracks/01_drums.tona"),
         String::from(
-            "/// @track_name: \"909 Drums\"\n/// @track_color: \"#00E5FF\"\nkick = Drum(#kick)\nkick.four()\n",
+            r##"/// @track_name: "909 Drums"
+/// @track_color: "#00E5FF"
+kick = Drum(#kick)
+kick.four()
+"##,
         ),
     );
     track_files.insert(
         String::from("tracks/02_bass.tona"),
         String::from(
-            "/// @track_name: \"Acid Sub\"\n/// @track_color: \"#7C4DFF\"\nsub = Synth(waveform: #saw, cutoff: 420hz)\nsub > out\n#main {\n    sub [F1:2beats F1:2beats Eb1:2beats C1:2beats]\n}\n",
+            r##"/// @track_name: "Acid Sub"
+/// @track_color: "#7C4DFF"
+sub = Synth(waveform: #saw, cutoff: 420hz)
+sub > out
+#main {
+    sub [F1:2beats F1:2beats Eb1:2beats C1:2beats]
+}
+"##,
         ),
     );
     track_files.insert(
         String::from("tracks/03_chords.tona"),
         String::from(
-            "/// @track_name: \"Warm Chords\"\n/// @track_color: \"#FF007F\"\npad = PolySynth(waveform: #saw, cutoff: 1600hz)\npad > out\n#main {\n    pad [F3:1bar Ab3:1bar C4:1bar Eb4:1bar]\n}\n",
+            r##"/// @track_name: "Warm Chords"
+/// @track_color: "#FF007F"
+pad = PolySynth(waveform: #saw, cutoff: 1600hz)
+pad > out
+#main {
+    pad [F3:1bar Ab3:1bar C4:1bar Eb4:1bar]
+}
+"##,
         ),
     );
 

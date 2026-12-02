@@ -225,36 +225,46 @@ fn drain_node_outputs(
 
 #[test]
 fn r10_f01_macro_and_song_lane_drum_subpad_targets_preserve_voice_without_bleed() {
-    let base = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n\
-        #s1 1bar {\n\
-            drums.kick [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n\
-            drums.hat [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n\
-            drums.cowbell [_ _ _ _  X _ _ _  X _ _ _  _ _ _ _]\n\
-        }\n";
-    let mac_lo = "bpm: 120\nmastering: #raw\nautomix: false\n\
-        macro cb_mac = 0.5 {\n\
-            drums.cowbell.gain: -18db..0db\n\
-            drums.cowbell.tone: 0.08..0.92\n\
-        }\n\
-        drums = Drum()\n\
-        #s1 1bar {\n\
-            drums.kick [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n\
-            drums.hat [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n\
-            drums.cowbell [_ _ _ _  X _ _ _  X _ _ _  _ _ _ _]\n\
-            cb_mac = 0.0\n\
-        }\n";
-    let mac_hi = "bpm: 120\nmastering: #raw\nautomix: false\n\
-        macro cb_mac = 0.5 {\n\
-            drums.cowbell.gain: -18db..0db\n\
-            drums.cowbell.tone: 0.08..0.92\n\
-        }\n\
-        drums = Drum()\n\
-        #s1 1bar {\n\
-            drums.kick [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n\
-            drums.hat [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n\
-            drums.cowbell [_ _ _ _  X _ _ _  X _ _ _  _ _ _ _]\n\
-            cb_mac = 1.0\n\
-        }\n";
+    let base = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s1 1bar {
+drums.kick [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+drums.hat [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+drums.cowbell [_ _ _ _  X _ _ _  X _ _ _  _ _ _ _]
+}
+"#;
+    let mac_lo = r#"bpm: 120
+mastering: #raw
+automix: false
+macro cb_mac = 0.5 {
+drums.cowbell.gain: -18db..0db
+drums.cowbell.tone: 0.08..0.92
+}
+drums = Drum()
+#s1 1bar {
+drums.kick [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+drums.hat [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+drums.cowbell [_ _ _ _  X _ _ _  X _ _ _  _ _ _ _]
+cb_mac = 0.0
+}
+"#;
+    let mac_hi = r#"bpm: 120
+mastering: #raw
+automix: false
+macro cb_mac = 0.5 {
+drums.cowbell.gain: -18db..0db
+drums.cowbell.tone: 0.08..0.92
+}
+drums = Drum()
+#s1 1bar {
+drums.kick [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+drums.hat [X _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+drums.cowbell [_ _ _ _  X _ _ _  X _ _ _  _ _ _ _]
+cb_mac = 1.0
+}
+"#;
     let (bl, br, _) = compile_clean_and_render_stereo(base, ONE_BAR_SECS);
     let (ll, lr, _) = compile_clean_and_render_stereo(mac_lo, ONE_BAR_SECS);
     let (hl, hr, _) = compile_clean_and_render_stereo(mac_hi, ONE_BAR_SECS);
@@ -279,27 +289,39 @@ fn r10_f01_macro_and_song_lane_drum_subpad_targets_preserve_voice_without_bleed(
 }
 
 fn assert_drum_subpad_macro_sweep_and_song_lane_isolation() {
-    let solo_kh = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n\
-        #s2 1bar {\n\
-            drums.kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-            drums.hat [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-        }\n\
-        song {\n    #s2\n}\n";
-    let sweep_kh = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n\
-        macro full_m = 0.0 {\n\
-            drums.cowbell.gain: -24db..0db\n\
-            drums.cowbell.tone: 0.1..0.9\n\
-        }\n\
-        #s1 1bar {\n\
-            drums.kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-            full_m = 1.0\n\
-        }\n\
-        #s2 1bar {\n\
-            drums.kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-            drums.hat [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-            full_m -> 0.9 over 1bar\n\
-        }\n\
-        song {\n    #s2\n}\n";
+    let solo_kh = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s2 1bar {
+drums.kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+drums.hat [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}
+song {
+    #s2
+}
+"#;
+    let sweep_kh = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+macro full_m = 0.0 {
+drums.cowbell.gain: -24db..0db
+drums.cowbell.tone: 0.1..0.9
+}
+#s1 1bar {
+drums.kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+full_m = 1.0
+}
+#s2 1bar {
+drums.kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+drums.hat [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+full_m -> 0.9 over 1bar
+}
+song {
+    #s2
+}
+"#;
     let (kl, kr, _) = compile_clean_and_render_stereo(solo_kh, ONE_BAR_SECS);
     let (ml, mr, _) = compile_clean_and_render_stereo(sweep_kh, ONE_BAR_SECS);
     let sweep_bleed = stereo_window_max_diff(&ml, &mr, &kl, &kr, 0.0, ONE_BAR_SECS);
@@ -308,21 +330,31 @@ fn assert_drum_subpad_macro_sweep_and_song_lane_isolation() {
         "Macro sweep full_m -> 0.9 on drums.cowbell bled onto kick+hat: {sweep_bleed}"
     );
 
-    let lane_ref = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n\
-        #s1 2bars {\n\
-            drums.kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-            drums.hat [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
-    let lane_cb = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n\
-        #s1 2bars {\n\
-            drums.kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-            drums.hat [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-        }\n\
-        song {\n\
-            #s1\n\
-            drums.cowbell.gain  1: -24db  2: 0db\n\
-        }\n";
+    let lane_ref = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s1 2bars {
+drums.kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+drums.hat [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}
+song {
+    #s1
+}
+"#;
+    let lane_cb = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s1 2bars {
+drums.kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+drums.hat [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}
+song {
+#s1
+drums.cowbell.gain  1: -24db  2: 0db
+}
+"#;
     let (rl, rr, _) = compile_clean_and_render_stereo(lane_ref, TWO_BAR_SECS);
     let (ll, lr, _) = compile_clean_and_render_stereo(lane_cb, TWO_BAR_SECS);
     let lane_bleed = stereo_window_max_diff(&ll, &lr, &rl, &rr, 0.0, TWO_BAR_SECS);
@@ -334,23 +366,35 @@ fn assert_drum_subpad_macro_sweep_and_song_lane_isolation() {
 
 #[test]
 fn r10_f02_multipad_drum_step_locks_survive_sibling_hits_and_section_snaps_update_baselines() {
-    let solo_cb = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n\
-        #s1 1bar {\n\
-            drums.cowbell [X(gain: -12db, pan: -0.8, pitch: +5st, tone: 0.9) _ _ _  _ _ _ _  X _ _ _  _ _ _ _]\n\
-        }\n";
-    let sib_only = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n\
-        #s1 1bar {\n\
-            drums.kick [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]\n\
-            drums.tom_1 [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]\n\
-            drums.hat [X X X X  X X X X  X X X X  X X X X]\n\
-        }\n";
-    let sim_cb_first = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n\
-        #s1 1bar {\n\
-            drums.cowbell [X(gain: -12db, pan: -0.8, pitch: +5st, tone: 0.9) _ _ _  _ _ _ _  X _ _ _  _ _ _ _]\n\
-            drums.kick [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]\n\
-            drums.tom_1 [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]\n\
-            drums.hat [X X X X  X X X X  X X X X  X X X X]\n\
-        }\n";
+    let solo_cb = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s1 1bar {
+drums.cowbell [X(gain: -12db, pan: -0.8, pitch: +5st, tone: 0.9) _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+}
+"#;
+    let sib_only = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s1 1bar {
+drums.kick [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+drums.tom_1 [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+drums.hat [X X X X  X X X X  X X X X  X X X X]
+}
+"#;
+    let sim_cb_first = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s1 1bar {
+drums.cowbell [X(gain: -12db, pan: -0.8, pitch: +5st, tone: 0.9) _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+drums.kick [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+drums.tom_1 [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+drums.hat [X X X X  X X X X  X X X X  X X X X]
+}
+"#;
     let (ref_l, ref_r, _) = compile_clean_and_render_stereo(solo_cb, ONE_BAR_SECS);
     let (sib_l, sib_r, _) = compile_clean_and_render_stereo(sib_only, ONE_BAR_SECS);
     let (sim_l, sim_r, _) = compile_clean_and_render_stereo(sim_cb_first, ONE_BAR_SECS);
@@ -382,10 +426,22 @@ fn r10_f02_multipad_drum_step_locks_survive_sibling_hits_and_section_snaps_updat
 }
 
 fn assert_midblock_gain_lock_and_section_snap_baseline_restore() {
-    let plain_kick = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum(#kick, decay: 900ms)\n\
-        #s1 1bar {\n    drums [X _ _ _  X _ _ _  _ _ _ _  _ _ _ _]\n}\n";
-    let locked_kick = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum(#kick, decay: 900ms)\n\
-        #s1 1bar {\n    drums [X _ _ _  X(gain: -24db) _ _ _  _ _ _ _  _ _ _ _]\n}\n";
+    let plain_kick = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum(#kick, decay: 900ms)
+#s1 1bar {
+    drums [X _ _ _  X _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
+    let locked_kick = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum(#kick, decay: 900ms)
+#s1 1bar {
+    drums [X _ _ _  X(gain: -24db) _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
     let (pl, pr, _) = compile_clean_and_render_stereo(plain_kick, ONE_BAR_SECS);
     let (gl, gr, _) = compile_clean_and_render_stereo(locked_kick, ONE_BAR_SECS);
     let pre_hit_bleed = stereo_window_max_diff(&pl, &pr, &gl, &gr, 0.0, MID_BLOCK_PRE_END_SECS);
@@ -394,27 +450,43 @@ fn assert_midblock_gain_lock_and_section_snap_baseline_restore() {
         "Mid-block gain lock fired early before sample 24000: pre_hit_bleed={pre_hit_bleed}"
     );
 
-    let s2_ref = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n\
-        #s1 1bar {\n    drums.kick [_ _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n}\n\
-        #s2 1bar {\n\
-            drums.cowbell.gain = -9db\n\
-            drums.cowbell.pan = 0.75\n\
-            drums.cowbell [_ _ _ _  _ _ _ _  X _ _ _  _ _ _ _]\n\
-            drums.kick [_ _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n\
-        }\n\
-        song {\n    #s1\n    #s2\n}\n";
-    let s2_locked = "bpm: 120\nmastering: #raw\nautomix: false\ndrums = Drum()\n\
-        #s1 1bar {\n\
-            drums.cowbell [X(gain: -12db, pan: -0.8) _ _ _  _ _ _ _  X _ _ _  _ _ _ _]\n\
-            drums.kick [_ _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n\
-        }\n\
-        #s2 1bar {\n\
-            drums.cowbell.gain = -9db\n\
-            drums.cowbell.pan = 0.75\n\
-            drums.cowbell [X(gain: -18db, pan: -0.8) _ _ _  _ _ _ _  X _ _ _  _ _ _ _]\n\
-            drums.kick [_ _ _ _  _ _ _ _  _ _ _ _  X _ _ _]\n\
-        }\n\
-        song {\n    #s1\n    #s2\n}\n";
+    let s2_ref = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s1 1bar {
+    drums.kick [_ _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+}
+#s2 1bar {
+drums.cowbell.gain = -9db
+drums.cowbell.pan = 0.75
+drums.cowbell [_ _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+drums.kick [_ _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+}
+song {
+    #s1
+    #s2
+}
+"#;
+    let s2_locked = r#"bpm: 120
+mastering: #raw
+automix: false
+drums = Drum()
+#s1 1bar {
+drums.cowbell [X(gain: -12db, pan: -0.8) _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+drums.kick [_ _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+}
+#s2 1bar {
+drums.cowbell.gain = -9db
+drums.cowbell.pan = 0.75
+drums.cowbell [X(gain: -18db, pan: -0.8) _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
+drums.kick [_ _ _ _  _ _ _ _  _ _ _ _  X _ _ _]
+}
+song {
+    #s1
+    #s2
+}
+"#;
     let (rl, rr, _) = compile_clean_and_render_stereo(s2_ref, TWO_BAR_SECS);
     let (ll, lr, _) = compile_clean_and_render_stereo(s2_locked, TWO_BAR_SECS);
     let s3_diff = stereo_window_max_diff(
@@ -433,17 +505,30 @@ fn assert_midblock_gain_lock_and_section_snap_baseline_restore() {
 
 #[test]
 fn r10_f03_fm_constructor_tag_algo_additive_with_section_index_updates_drawbars() {
-    let ref_src = "bpm: 120\nmastering: #raw\nautomix: false\n\
-        f = Fm(algo: #additive, index: 3.5)\n\
-        #s 1bar {\n    f [C3 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n";
-    let sec_src = "bpm: 120\nmastering: #raw\nautomix: false\n\
-        f = Fm(algo: #additive)\n\
-        #s1 1bar {\n    f [C3 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n\
-        #s2 1bar {\n\
-            f [C3 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n\
-            f.index = 3.5\n\
-        }\n\
-        song {\n    #s1\n    #s2\n}\n";
+    let ref_src = r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: #additive, index: 3.5)
+#s 1bar {
+    f [C3 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
+    let sec_src = r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: #additive)
+#s1 1bar {
+    f [C3 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+#s2 1bar {
+f [C3 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+f.index = 3.5
+}
+song {
+    #s1
+    #s2
+}
+"#;
     let (rl, rr, _) = compile_clean_and_render_stereo(ref_src, HALF_SEC);
     let (sl, sr, _) = compile_clean_and_render_stereo(sec_src, TWO_BAR_SECS);
     let diff_l = max_abs_diff(
@@ -475,9 +560,18 @@ fn r10_f04_acoustic_polysynth_patch_defaults_rhodes_piano_strings_target_only_ra
     let pat16_c5 = "C5 C5 C5 C5  C5 C5 C5 C5  C5 C5 C5 C5  C5 C5 C5 C5";
     for note_pat in [pat16_c3, pat16_c5] {
         let rhodes_src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\nr = TinePiano()\n\
-             #s 1bar {{\n    r [{note_pat}]\n    r.cutoff -> 5000hz over 1bar\n}}\n\
-             song {{\n    #s\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+r = TinePiano()
+#s 1bar {{
+    r [{note_pat}]
+    r.cutoff -> 5000hz over 1bar
+}}
+song {{
+    #s
+}}
+"#
         );
         let (rl, _, rg) = compile_clean_and_render_stereo(&rhodes_src, ONE_BAR_SECS);
         let rhodes_from = auto_from_at(&rg, "r", PARAM_CUTOFF, BEAT_ZERO).unwrap_or(BEAT_ZERO);
@@ -499,9 +593,18 @@ fn r10_f04_acoustic_polysynth_patch_defaults_rhodes_piano_strings_target_only_ra
         ("Synth()", SYNTH_DEFAULT_CUTOFF_HZ),
     ] {
         let src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\nx = {ctor}\n\
-             #s 1bar {{\n    x [{pat16_c5}]\n    x.cutoff -> 5000hz over 1bar\n}}\n\
-             song {{\n    #s\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+x = {ctor}
+#s 1bar {{
+    x [{pat16_c5}]
+    x.cutoff -> 5000hz over 1bar
+}}
+song {{
+    #s
+}}
+"#
         );
         let (_, _, graph) = compile_clean_and_render_stereo(&src, HALF_SEC);
         let resolved_from = auto_from_at(&graph, "x", PARAM_CUTOFF, BEAT_ZERO).unwrap_or(BEAT_ZERO);

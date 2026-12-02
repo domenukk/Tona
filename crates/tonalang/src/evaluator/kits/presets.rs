@@ -273,7 +273,6 @@ pub const KIT_ALIASES: &[(&[&str], &KitPreset)] = &[
             "warehouse",
             "peak_time",
             "punchy_dance",
-            "berghain",
         ],
         &TECHNO_PRESET,
     ),

@@ -96,7 +96,7 @@ fn test_prefix_dynamics_exact_velocities() {
 }
 
 #[test]
-fn test_schwarze_sonne_prefix_pattern_dynamics() {
+fn test_eclipse_drift_hypnotic_techno_prefix_pattern_dynamics() {
     let code = r"
         hat_c = Drum(#hat_closed)
         hat_c > master
@@ -114,7 +114,7 @@ fn test_schwarze_sonne_prefix_pattern_dynamics() {
 
     assert!(
         events.len() >= 4,
-        "Expected at least 4 note_on events for schwarze_sonne pattern, got {}",
+        "Expected at least 4 note_on events for eclipse_drift_hypnotic_techno pattern, got {}",
         events.len()
     );
 

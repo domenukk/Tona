@@ -821,11 +821,11 @@ mod tests {
         );
     }
     #[test]
-    fn test_berghain_monolith_50_iterations_worker_bridge_command_throughput() {
+    fn test_concrete_monolith_50_iterations_worker_bridge_command_throughput() {
         let preset = tonalang::presets::get_presets()
             .into_iter()
-            .find(|p| p.id == "berghain_monolith")
-            .expect("berghain_monolith preset should exist");
+            .find(|p| p.id == "concrete_monolith")
+            .expect("concrete_monolith preset should exist");
         let mut worker = WasmStudioWorker::new();
         worker.apply_mutated_code_verbatim(preset.code);
         let start = std::time::Instant::now();
@@ -839,7 +839,7 @@ mod tests {
         }
         let elapsed = start.elapsed();
         std::eprintln!(
-            "[bench] 50x execute_bridge_command_json(berghain_monolith): {:?} ({:.2} ms/iter)",
+            "[bench] 50x execute_bridge_command_json(concrete_monolith): {:?} ({:.2} ms/iter)",
             elapsed,
             elapsed.as_secs_f64() * 1000.0 / 50.0
         );
@@ -854,7 +854,16 @@ mod tests {
     #[test]
     fn test_set_track_mix_preserves_volume_and_handles_sends_and_extended_events() {
         let mut worker = WasmStudioWorker::new();
-        let init_code = "bpm: 128\nlead = PolySynth(waveform: #saw)\nmix {\n    lead -4.5db\n    master 0.0db\n}\n#intro 4bars {\n    lead [C4 _ Eb4 _]\n}\n";
+        let init_code = r#"bpm: 128
+lead = PolySynth(waveform: #saw)
+mix {
+    lead -4.5db
+    master 0.0db
+}
+#intro 4bars {
+    lead [C4 _ Eb4 _]
+}
+"#;
         assert!(
             tonalang::compile(init_code).diagnostics.is_empty(),
             "init_code fixture must compile cleanly under single-dialect rules"

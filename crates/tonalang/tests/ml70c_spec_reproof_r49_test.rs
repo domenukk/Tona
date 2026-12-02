@@ -274,7 +274,11 @@ fn write_and_compile_workspace(dir: &Path, ws: &LaneWorkspace) -> CompiledGraph 
 
 #[test]
 fn r49_f01_top_level_arrow_routing_with_note_letter_identifiers_and_pattern_glides() {
-    let pipe_src = "a -> b -> out\nb1 -> fx\nc -> lead.cutoff\nx_osc -> b -> out\n";
+    let pipe_src = r#"a -> b -> out
+b1 -> fx
+c -> lead.cutoff
+x_osc -> b -> out
+"#;
     let tokens = match Lexer::new(pipe_src).tokenize() {
         Ok(toks) => toks,
         Err(err) => panic!("Lexer failed on pipe_src: {err}"),
@@ -295,22 +299,42 @@ fn r49_f01_top_level_arrow_routing_with_note_letter_identifiers_and_pattern_glid
     }
 
     let ref_gt = concat!(
-        "bpm: 120\nseed: 7\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 7
+mastering: #raw
+automix: off
+"#,
         "c = Lfo(3hz, shape: #sine)\n",
         "a = Saw(cutoff: 1200hz, gain: -9db)\n",
         "b = Distortion(drv: 4.0, mix: 0.35)\n",
         "c * 0.4 -> b.drive\n",
         "a > b\n",
-        "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let arrow_chain = concat!(
-        "bpm: 120\nseed: 7\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 7
+mastering: #raw
+automix: off
+"#,
         "c = Lfo(3hz, shape: #sine)\n",
         "a = Saw(cutoff: 1200hz, gain: -9db)\n",
         "b = Distortion(drv: 4.0, mix: 0.35)\n",
         "c * 0.4 -> b.drive\n",
         "a -> b -> out\n",
-        "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let pcm_ref = render_stereo(compile_clean_str(ref_gt), DETERMINISM_FRAMES_2048);
     let pcm_arrow = render_stereo(compile_clean_str(arrow_chain), DETERMINISM_FRAMES_2048);
@@ -326,11 +350,19 @@ fn r49_f01_top_level_arrow_routing_with_note_letter_identifiers_and_pattern_glid
 
     // Lowercase & uppercase glides inside `[...]` patterns and uppercase `C4 -> G4` must still work.
     let glide_src = concat!(
-        "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+"#,
         "lead = MonoSynth(glide: 80ms, gain: -8db)\n",
         "#m 1bar {\n",
         "    lead [c3 -> g3  C4 -> G4  c3(cutoff: 1200hz) -> eb3  d3@1 -> a3]\n",
-        "}\nsong {\n    #m\n}\n",
+        r#"}
+song {
+    #m
+}
+"#,
     );
     let pcm_glide = render_stereo(compile_clean_str(glide_src), FRAMES_TWO_BEATS_48K);
     assert!(
@@ -347,7 +379,10 @@ fn r49_f02_external_modulator_pipes_onto_inline_and_standalone_filter_stages() {
 
     let vs_path = dir.path.join("f02.tona");
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "w = Lfo(3hz, shape: #sine)\n",
         "env = EnvelopeFollower(attack: 10ms, release: 80ms)\n",
         "s_lpf_scaled = Sample(\"hit.wav\", gain: -7db).lpf(cutoff: 800hz, res: 0.3).chorus(0.15)\n",
@@ -374,7 +409,11 @@ fn r49_f02_external_modulator_pipes_onto_inline_and_standalone_filter_stages() {
         "    s_hpf_env [C4:1bar] ; saw_hpf_env [C3:1bar]\n",
         "    s_bpf_mod [C4:1bar] ; s_notch_mod [C4:1bar]\n",
         "    saw_osc [C3:1bar]\n",
-        "}\nsong {\n    #s\n}\n",
+        r#"}
+song {
+    #s
+}
+"#,
     );
     write_vs(&vs_path, src);
     let graph = compile_clean_file(&vs_path);
@@ -432,8 +471,13 @@ fn r49_f02_external_modulator_pipes_onto_inline_and_standalone_filter_stages() {
     );
 
     // DrumMachine without an inline filter stage must still reject bare `.lpf` / `.bpf`.
-    let bad_drum =
-        compile("bpm: 120\nw = Lfo(2hz)\ndrums = Drum(kit: #sub_boom)\nw * 120hz -> drums.lpf\n");
+    let bad_drum = compile(
+        r#"bpm: 120
+w = Lfo(2hz)
+drums = Drum(kit: #sub_boom)
+w * 120hz -> drums.lpf
+"#,
+    );
     assert!(
         bad_drum
             .diagnostics
@@ -446,24 +490,44 @@ fn r49_f02_external_modulator_pipes_onto_inline_and_standalone_filter_stages() {
 #[test]
 fn r49_f03_tona_fmt_fix_named_node_bar_pipes_vs_inline_device_constructors() {
     let ref_via_b = concat!(
-        "bpm: 120\nseed: 7\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 7
+mastering: #raw
+automix: off
+"#,
         "w = Lfo(3hz, shape: #sine)\n",
         "a = Saw(gain: -9db)\n",
         "b = Distortion(drv: 4.0, mix: 0.35)\n",
         "w * 0.4 -> b.drive\n",
         "a > b\n",
-        "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let pcm_ref = render_stereo(compile_clean_str(ref_via_b), DETERMINISM_FRAMES_2048);
 
     let raw_bar = concat!(
-        "bpm: 120\nseed: 7\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 7
+mastering: #raw
+automix: off
+"#,
         "w = Lfo(3hz, shape: #sine)\n",
         "a = Saw(gain: -9db)\n",
         "b = Distortion(drv: 4.0, mix: 0.35)\n",
         "w * 0.4 |> b.drive\n",
         "a |> b |> out\n",
-        "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let fixed_bar = tona_fmt_fix(raw_bar);
     assert!(
@@ -492,7 +556,13 @@ fn r49_f03_tona_fmt_fix_named_node_bar_pipes_vs_inline_device_constructors() {
         "s_osc = Saw(gain: -9db) |> Chorus(0.15) |> out\n",
         "dist_fx = Distortion(drv: 4.0, mix: 0.35)\n",
         "s_osc |> dist_fx |> out\n",
-        "#m 1bar {\n    s_osc [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    s_osc [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     ));
     assert!(
         !non_note.lines().any(|ln| ln.trim() == "s_osc.dist_fx"),
@@ -513,8 +583,15 @@ fn r49_f04_tona_fmt_and_canonical_order_preserve_top_level_note_letter_routing()
         "a = Saw(gain: -9db)\n",
         "b = Distortion(drv: 4.0, mix: 0.35)\n",
         "b1 = Reverb(mix: 0.2)\n",
-        "#m 1bar {\n    a [C4->G4  c3->g3]\n    a.note C4 -> G4\n}\n",
-        "song {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C4->G4  c3->g3]
+    a.note C4 -> G4
+}
+"#,
+        r#"song {
+    #m
+}
+"#,
         "a->b  // master bus\n",
         "b -> b1\n",
     );
@@ -548,11 +625,23 @@ fn r49_f04_tona_fmt_and_canonical_order_preserve_top_level_note_letter_routing()
     );
 
     let multiline_chain = concat!(
-        "bpm: 120\nseed: 7\nmastering: #raw\nautomix: off\n",
-        "a = Saw(gain: -9db)\nfx = Distortion(drv: 4.0, mix: 0.35)\n",
+        r#"bpm: 120
+seed: 7
+mastering: #raw
+automix: off
+"#,
+        r#"a = Saw(gain: -9db)
+fx = Distortion(drv: 4.0, mix: 0.35)
+"#,
         "a\n    .chorus(0.2)\n    .reverb(mix: 0.15)\n",
         "a -> fx -> out\n",
-        "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let fmt_chain = format_script(multiline_chain);
     assert_eq!(format_script(&fmt_chain), fmt_chain);
@@ -570,16 +659,44 @@ fn r49_f05_lane_workspace_mod_and_plugin_tracks_and_gt_pipe_roundtrip() {
     write_stereo_multitone_wav(&dir.path.join("audio/hit.wav"), FRAMES_FOUR_BEATS_48K);
 
     let orig = tona_fmt(concat!(
-        "bpm: 122\nseed: 49\nroot: C3\nscale: #minor\nmastering: #raw\nautomix: off\n\n",
+        r#"bpm: 122
+seed: 49
+root: C3
+scale: #minor
+mastering: #raw
+automix: off
+
+"#,
         "macro energy = 0.5 { syn.drv: 1.0..6.0 }\n\n",
         "smp = Sample(\"hit.wav\", lpf: 1400hz, res: 0.25, drv: 2.5, gain: -6db)\n",
         "syn = Bass(cutoff: 380hz, res: 0.3, drv: 2.0, filter_env_amount: 0, pitch_drift: 0, gain: -6db)\n",
         "eff = Lead(cutoff: 1200hz, res: 0.2, drv: 1.5, gain: -9db)\n",
-        "fx_sat = Saturation(drv: 0.4, mix: 0.35)\nfx_rev = Reverb(mix: 0.15)\n\n",
-        "smp -> fx_sat -> fx_rev -> out\neff > fx_rev\n\n",
-        "mix {\n    smp -4db\n    syn -3db\n    eff -6db\n}\n\n",
-        "#intro 1bar {\n    smp [C4:1bar]\n    syn [C2:1bar]\n    eff [G3:1bar]\n}\n\n",
-        "song {\n    #intro\n}\n",
+        r#"fx_sat = Saturation(drv: 0.4, mix: 0.35)
+fx_rev = Reverb(mix: 0.15)
+
+"#,
+        r#"smp -> fx_sat -> fx_rev -> out
+eff > fx_rev
+
+"#,
+        r#"mix {
+    smp -4db
+    syn -3db
+    eff -6db
+}
+
+"#,
+        r#"#intro 1bar {
+    smp [C4:1bar]
+    syn [C2:1bar]
+    eff [G3:1bar]
+}
+
+"#,
+        r#"song {
+    #intro
+}
+"#,
     ));
     let ws0 = match explode_into_lane_files(&orig) {
         Ok(ws) => ws,
@@ -594,12 +711,29 @@ fn r49_f05_lane_workspace_mod_and_plugin_tracks_and_gt_pipe_roundtrip() {
     assert!(stereo_rms(&render_stereo(g_ws0, DETERMINISM_FRAMES_2048)) > MIN_AUDIBLE_RMS);
 
     let mod_plug_src = tona_fmt(concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+
+"#,
         "mod = Saw(cutoff: 900hz, gain: -9db)\n",
         "plugin = Pluck(cutoff: 1400hz, gain: -9db)\n\n",
-        "mix {\n    mod -4db\n    plugin -5db\n}\n\n",
-        "#s 1bar {\n    mod [C3:1bar]\n    plugin [E4:1bar]\n}\n\n",
-        "song {\n    #s\n}\n",
+        r#"mix {
+    mod -4db
+    plugin -5db
+}
+
+"#,
+        r#"#s 1bar {
+    mod [C3:1bar]
+    plugin [E4:1bar]
+}
+
+"#,
+        r#"song {
+    #s
+}
+"#,
     ));
     let ws_mp = match explode_into_lane_files(&mod_plug_src) {
         Ok(ws) => ws,

@@ -23,7 +23,8 @@ fn infer_parameter_bounds_and_in_code_values_use_lfo_rate_range() {
 
 #[test]
 fn extract_in_code_values_extracts_drum_machine_kit_tags_and_skips_stage_selectors() {
-    let src = "let kick = DrumMachine(kit: #techno, punch: 0.85)\nkeys.eq#1.low_gain = 2.db";
+    let src = r#"let kick = DrumMachine(kit: #techno, punch: 0.85)
+keys.eq#1.low_gain = 2.db"#;
     let tokens = Lexer::new(src).tokenize().expect("tokenize");
     let vals = extract_in_code_values(src, &tokens);
     let kit_val = vals
@@ -49,7 +50,9 @@ fn extract_in_code_values_extracts_drum_machine_kit_tags_and_skips_stage_selecto
 
 #[test]
 fn extract_in_code_values_skips_song_bar_ranges_and_section_placement_refs() {
-    let src = "let sub = PolySynth(cutoff: 160.hz, resonance: 0.25).autopan(rate: 2.0.hz, depth: 0.75)\n#drop 4.bars { sub[C2 _ C2 Eb2] }\nsong { 1..5 #drop }";
+    let src = r#"let sub = PolySynth(cutoff: 160.hz, resonance: 0.25).autopan(rate: 2.0.hz, depth: 0.75)
+#drop 4.bars { sub[C2 _ C2 Eb2] }
+song { 1..5 #drop }"#;
     let tokens = Lexer::new(src).tokenize().expect("tokenize");
     let vals = extract_in_code_values(src, &tokens);
     let names: Vec<&str> = vals.iter().map(|v| v.param_name.as_str()).collect();

@@ -596,7 +596,11 @@ fn test_ml86b_processing_budget_lints_w012_to_w015_positive_and_negative() {
 
     // W012 positive vs clean negative
     let w012_bad = compile_clean(
-        "master = MasterBus(preset: #transparent)\ndrums = Bus(Drum(#kick), Drum(#snare)).limit(ceiling: -1db)\nfinal_lim = Limiter(ceiling: -1db)\ndrums -> final_lim -> out\n",
+        r#"master = MasterBus(preset: #transparent)
+drums = Bus(Drum(#kick), Drum(#snare)).limit(ceiling: -1db)
+final_lim = Limiter(ceiling: -1db)
+drums -> final_lim -> out
+"#,
     );
     let w012_warns = AudioAnalyzer::lint_processing_budget(&w012_bad);
     assert!(
@@ -606,7 +610,9 @@ fn test_ml86b_processing_budget_lints_w012_to_w015_positive_and_negative() {
         "Expected W012 for serial limiters, got: {w012_warns:?}"
     );
     let w012_clean = compile_clean(
-        "master = MasterBus(preset: #transparent)\ndrums = Bus(Drum(#kick), Drum(#snare)).compress(thresh: -14db, ratio: 2.5)\n",
+        r#"master = MasterBus(preset: #transparent)
+drums = Bus(Drum(#kick), Drum(#snare)).compress(thresh: -14db, ratio: 2.5)
+"#,
     );
     assert!(
         AudioAnalyzer::lint_processing_budget(&w012_clean).is_empty(),
@@ -615,7 +621,10 @@ fn test_ml86b_processing_budget_lints_w012_to_w015_positive_and_negative() {
 
     // W013 positive (serial 2-cut AND graph-wide 3-cut) vs clean negative
     let w013_serial = compile_clean(
-        "master = MasterBus(preset: #transparent)\nlead = Saw().eq(peak2_freq: 2.85khz, peak2_gain: -3.5db)\nbus = Bus(lead).eq(peak2_freq: 3.1khz, peak2_gain: -3db)\n",
+        r#"master = MasterBus(preset: #transparent)
+lead = Saw().eq(peak2_freq: 2.85khz, peak2_gain: -3.5db)
+bus = Bus(lead).eq(peak2_freq: 3.1khz, peak2_gain: -3db)
+"#,
     );
     assert!(
         AudioAnalyzer::lint_processing_budget(&w013_serial)
@@ -624,7 +633,11 @@ fn test_ml86b_processing_budget_lints_w012_to_w015_positive_and_negative() {
         "Expected W013 for 2 serial 2.5-3.3 kHz cuts"
     );
     let w013_parallel = compile_clean(
-        "master = MasterBus(preset: #transparent)\na = Saw().eq(peak2_freq: 2.6khz, peak2_gain: -2.5db)\nb = Pulse().eq(peak2_freq: 2.9khz, peak2_gain: -3db)\nc = Triangle().eq(peak2_freq: 3.2khz, peak2_gain: -4db)\n",
+        r#"master = MasterBus(preset: #transparent)
+a = Saw().eq(peak2_freq: 2.6khz, peak2_gain: -2.5db)
+b = Pulse().eq(peak2_freq: 2.9khz, peak2_gain: -3db)
+c = Triangle().eq(peak2_freq: 3.2khz, peak2_gain: -4db)
+"#,
     );
     assert!(
         AudioAnalyzer::lint_processing_budget(&w013_parallel)
@@ -633,7 +646,9 @@ fn test_ml86b_processing_budget_lints_w012_to_w015_positive_and_negative() {
         "Expected W013 for 3 parallel 2.5-3.3 kHz cuts across graph"
     );
     let w013_clean = compile_clean(
-        "master = MasterBus(preset: #transparent)\nlead = Saw().eq(peak1_freq: 350hz, peak1_gain: -3db, peak2_freq: 2.9khz, peak2_gain: -1.2db)\n",
+        r#"master = MasterBus(preset: #transparent)
+lead = Saw().eq(peak1_freq: 350hz, peak1_gain: -3db, peak2_freq: 2.9khz, peak2_gain: -1.2db)
+"#,
     );
     assert!(
         AudioAnalyzer::lint_processing_budget(&w013_clean).is_empty(),
@@ -642,7 +657,9 @@ fn test_ml86b_processing_budget_lints_w012_to_w015_positive_and_negative() {
 
     // W014 positive vs clean negative
     let w014_bad = compile_clean(
-        "master = MasterBus(preset: #transparent)\nsynths = Bus(Saw(), Pulse()).width(1.85)\n",
+        r#"master = MasterBus(preset: #transparent)
+synths = Bus(Saw(), Pulse()).width(1.85)
+"#,
     );
     assert!(
         AudioAnalyzer::lint_processing_budget(&w014_bad)
@@ -651,7 +668,10 @@ fn test_ml86b_processing_budget_lints_w012_to_w015_positive_and_negative() {
         "Expected W014 for StereoImager width 1.85 on Bus"
     );
     let w014_clean = compile_clean(
-        "master = MasterBus(preset: #transparent)\nsynths = Bus(Saw(), Pulse()).width(1.35)\nsolo_fx = Saw().width(1.8)\n",
+        r#"master = MasterBus(preset: #transparent)
+synths = Bus(Saw(), Pulse()).width(1.35)
+solo_fx = Saw().width(1.8)
+"#,
     );
     assert!(
         AudioAnalyzer::lint_processing_budget(&w014_clean).is_empty(),
@@ -678,7 +698,9 @@ fn test_ml86b_processing_budget_lints_w012_to_w015_positive_and_negative() {
     );
 
     let w015_transparent = compile_clean(
-        "master = MasterBus(preset: #transparent)\nmix_bus = Bus(Drum(#kick), Saw()).compress(thresh: -14db, ratio: 3).limit(ceiling: -1db)\n",
+        r#"master = MasterBus(preset: #transparent)
+mix_bus = Bus(Drum(#kick), Saw()).compress(thresh: -14db, ratio: 3).limit(ceiling: -1db)
+"#,
     );
     assert!(
         !AudioAnalyzer::lint_processing_budget(&w015_transparent)
@@ -688,7 +710,10 @@ fn test_ml86b_processing_budget_lints_w012_to_w015_positive_and_negative() {
     );
 
     let w015_sidechain_clean = compile_clean(
-        "kick = Drum(#kick)\nbass = Saw().limit(ceiling: -2db)\nkick.duck(bass, amount: 0.75)\n",
+        r#"kick = Drum(#kick)
+bass = Saw().limit(ceiling: -2db)
+kick.duck(bass, amount: 0.75)
+"#,
     );
     assert!(
         !AudioAnalyzer::lint_processing_budget(&w015_sidechain_clean)
@@ -703,7 +728,9 @@ fn test_ml95_processing_budget_lint_syncs_transparent_master_bus_defaults() {
     // (a) Default MasterBus eq_peak2_freq is 4000 Hz (outside 2.5-3.3 kHz), so cutting
     // `eq_peak2_gain: -3db` alongside a single 2.8 kHz track cut must emit 0 false W013.
     let w013_master_4khz_clean = compile_clean(
-        "master = MasterBus(eq_peak2_gain: -3db)\nlead = Saw().eq(peak2_freq: 2.8khz, peak2_gain: -3db)\n",
+        r#"master = MasterBus(eq_peak2_gain: -3db)
+lead = Saw().eq(peak2_freq: 2.8khz, peak2_gain: -3db)
+"#,
     );
     assert!(
         !AudioAnalyzer::lint_processing_budget(&w013_master_4khz_clean)
@@ -713,7 +740,9 @@ fn test_ml95_processing_budget_lint_syncs_transparent_master_bus_defaults() {
     );
     // Explicit 2.9 kHz master cut + 2.8 kHz track cut still emits W013.
     let w013_master_explicit_2900 = compile_clean(
-        "master = MasterBus(eq_peak2_freq: 2.9khz, eq_peak2_gain: -3db)\nlead = Saw().eq(peak2_freq: 2.8khz, peak2_gain: -3db)\n",
+        r#"master = MasterBus(eq_peak2_freq: 2.9khz, eq_peak2_gain: -3db)
+lead = Saw().eq(peak2_freq: 2.8khz, peak2_gain: -3db)
+"#,
     );
     assert!(
         AudioAnalyzer::lint_processing_budget(&w013_master_explicit_2900)
@@ -726,7 +755,9 @@ fn test_ml95_processing_budget_lint_syncs_transparent_master_bus_defaults() {
     // (`comp_off: 1` or `comp_ratio: 1`) with `loudness_off` omitted emits 0 false W015.
     for clean_master in ["MasterBus(comp_off: 1)", "MasterBus(comp_ratio: 1)"] {
         let src = format!(
-            "master = {clean_master}\nmix_bus = Bus(Drum(#kick), Saw()).compress(thresh: -14db, ratio: 3).limit(ceiling: -1db)\n"
+            r#"master = {clean_master}
+mix_bus = Bus(Drum(#kick), Saw()).compress(thresh: -14db, ratio: 3).limit(ceiling: -1db)
+"#
         );
         let warns = AudioAnalyzer::lint_processing_budget(&compile_clean(&src));
         assert!(
@@ -745,7 +776,9 @@ fn test_ml95_processing_budget_lint_syncs_transparent_master_bus_defaults() {
         "MasterBus(comp_off: 1, loudness_off: 0)",
     ] {
         let src = format!(
-            "master = {active_master}\nmix_bus = Bus(Drum(#kick), Saw()).compress(thresh: -14db, ratio: 3).limit(ceiling: -1db)\n"
+            r#"master = {active_master}
+mix_bus = Bus(Drum(#kick), Saw()).compress(thresh: -14db, ratio: 3).limit(ceiling: -1db)
+"#
         );
         let warns = AudioAnalyzer::lint_processing_budget(&compile_clean(&src));
         assert!(
@@ -957,7 +990,12 @@ pad4 = pad1 { reverb.decay: 0.45 }
 #[test]
 fn test_ml86b_reverb_out_of_range_diagnostics_and_time_unit_automation() {
     let bad_unitless_res = compile(
-        "bpm: 120\nlead = Saw().reverb(#plate, mix: 0.5, decay: 1.4)\n#main 1bar {\n    lead [C4:1/4 _ _ _]\n}\n",
+        r#"bpm: 120
+lead = Saw().reverb(#plate, mix: 0.5, decay: 1.4)
+#main 1bar {
+    lead [C4:1/4 _ _ _]
+}
+"#,
     );
     assert!(
         bad_unitless_res
@@ -969,7 +1007,12 @@ fn test_ml86b_reverb_out_of_range_diagnostics_and_time_unit_automation() {
     );
 
     let bad_time_res = compile(
-        "bpm: 120\nlead = Saw().reverb(#plate, mix: 0.5, decay: 50s)\n#main 1bar {\n    lead [C4:1/4 _ _ _]\n}\n",
+        r#"bpm: 120
+lead = Saw().reverb(#plate, mix: 0.5, decay: 50s)
+#main 1bar {
+    lead [C4:1/4 _ _ _]
+}
+"#,
     );
     assert!(
         bad_time_res

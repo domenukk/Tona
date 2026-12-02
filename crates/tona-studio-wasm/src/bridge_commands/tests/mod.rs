@@ -7,7 +7,10 @@ use super::*;
 #[test]
 fn test_scrub_in_code_value_updates_source_and_lens() {
     let mut worker = WasmStudioWorker::new();
-    let initial_code = "// bpm: 128 in comment must not be touched\nbpm: 128\nkick = Drum(#kick)\n";
+    let initial_code = r#"// bpm: 128 in comment must not be touched
+bpm: 128
+kick = Drum(#kick)
+"#;
     let (load_resp, mutated) = worker.execute_bridge_command(
         &BridgeCommandRequest {
             cmd: String::from("load_script"),
@@ -252,7 +255,11 @@ lead = PolySynth(waveform: #saw)
 #[test]
 fn test_parity_bridge_commands_and_studio_events() {
     let mut worker = WasmStudioWorker::new();
-    let initial_code = "bpm: 120\nroot: C3\nscale: #minor\nlead = PolySynth(waveform: #saw)\n";
+    let initial_code = r#"bpm: 120
+root: C3
+scale: #minor
+lead = PolySynth(waveform: #saw)
+"#;
     let (_, mutated) = worker.execute_bridge_command(
         &BridgeCommandRequest {
             cmd: String::from("load_script"),
@@ -389,7 +396,11 @@ fn test_parity_bridge_commands_and_studio_events() {
                 .is_empty()
     );
 
-    let mutated_src = "bpm: 135\nroot: D3\nscale: #phrygian\nlead = PolySynth(waveform: #square)\n";
+    let mutated_src = r#"bpm: 135
+root: D3
+scale: #phrygian
+lead = PolySynth(waveform: #square)
+"#;
     let (agent_resp, agent_mutated) = worker.execute_bridge_command(
         &BridgeCommandRequest {
             cmd: String::from("dispatch_studio_event"),
@@ -422,7 +433,16 @@ fn test_typed_ast_domain_events_and_undo_redo_roundtrip() {
         assert!(mutated);
         resp["code"].as_str().unwrap().to_string()
     };
-    let base = "bpm: 120\nroot: C3\nscale: #minor\nkick = Drum(#kick)\nlead = PolySynth(waveform: #saw)\n#intro 4bars {\n    kick [x _ _ _]\n    lead [C3 _ Eb3 _]\n}\n";
+    let base = r#"bpm: 120
+root: C3
+scale: #minor
+kick = Drum(#kick)
+lead = PolySynth(waveform: #saw)
+#intro 4bars {
+    kick [x _ _ _]
+    lead [C3 _ Eb3 _]
+}
+"#;
     let (_load_resp, loaded) = worker.execute_bridge_command(
         &BridgeCommandRequest {
             cmd: String::from("load_script"),

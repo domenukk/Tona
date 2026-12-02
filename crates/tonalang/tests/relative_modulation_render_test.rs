@@ -119,7 +119,8 @@ fn lfo_to_bitcrusher_bits_keeps_level_and_varies() {
     let (dry, modulated) = render_pair_and_check_level(
         "saw",
         "fx = Bitcrusher(bits: 8)",
-        "l = Lfo(shape: #sine, rate: 1hz, depth: 0.5)\nl -> fx.bits",
+        r#"l = Lfo(shape: #sine, rate: 1hz, depth: 0.5)
+l -> fx.bits"#,
     );
     let diff = windowed_relative_difference(&dry, &modulated);
     assert!(
@@ -133,7 +134,8 @@ fn lfo_to_amplifier_gain_is_tremolo_around_set_gain() {
     let (dry, modulated) = render_pair_and_check_level(
         "saw",
         "fx = Amplifier(gain: 1.0)",
-        "l = Lfo(shape: #sine, rate: 1hz, depth: 0.5)\nl -> fx.gain",
+        r#"l = Lfo(shape: #sine, rate: 1hz, depth: 0.5)
+l -> fx.gain"#,
     );
     let diff = windowed_relative_difference(&dry, &modulated);
     assert!(
@@ -147,7 +149,8 @@ fn lfo_to_ring_modulator_frequency_sweeps_around_set_frequency() {
     let (dry, modulated) = render_pair_and_check_level(
         "sine",
         "fx = RingModulator(frequency: 440hz, mix: 1.0)",
-        "l = Lfo(shape: #sine, rate: 1hz, depth: 0.5)\nl -> fx.frequency",
+        r#"l = Lfo(shape: #sine, rate: 1hz, depth: 0.5)
+l -> fx.frequency"#,
     );
     let dry_hz = mean(&windowed_rms_frequency(&dry));
     let swept_hz = windowed_rms_frequency(&modulated);
@@ -203,7 +206,10 @@ fn cables_to_frequency_and_pitch_named_ports_are_kept() {
         let script = patch(
             "sine",
             fx_decl,
-            &format!("l = Lfo(shape: #sine, rate: 1hz, depth: 0.5)\nl -> fx.{port}"),
+            &format!(
+                r#"l = Lfo(shape: #sine, rate: 1hz, depth: 0.5)
+l -> fx.{port}"#
+            ),
         );
         let res = tonalang::compile(&script);
         assert!(
@@ -226,7 +232,10 @@ fn cables_to_frequency_and_pitch_named_ports_are_kept() {
         let script = patch(
             "sine",
             "fx = RingModulator(frequency: 440hz, mix: 1.0)",
-            &format!("l = Lfo(shape: #sine, rate: 1hz, depth: 0.5)\nl -> fx.{bogus_port}"),
+            &format!(
+                r#"l = Lfo(shape: #sine, rate: 1hz, depth: 0.5)
+l -> fx.{bogus_port}"#
+            ),
         );
         let res = tonalang::compile(&script);
         assert!(

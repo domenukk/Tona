@@ -353,8 +353,11 @@ mod f9_transitions_green {
     }
 
     #[test]
-    fn test_f9_corpus_ko2_punch_in_renders_clean() {
-        let report = render_and_analyze(&load_song("ko2_hiphop_groove.tona"), SHORT_RENDER_SECS);
+    fn test_f9_corpus_pocket_sampler_renders_clean() {
+        let report = render_and_analyze(
+            &load_song("pocket_sampler_hiphop_groove.tona"),
+            SHORT_RENDER_SECS,
+        );
         assert_hard_invariants(&report, "F9 ko2 corpus");
     }
 }
@@ -763,7 +766,10 @@ mod adv_inv2_genre_loudness_profiles_green {
 
     /// Prefix the role-aware mix with a `mastering: #<genre>` directive.
     fn genre_src(genre: &str) -> String {
-        format!("mastering: #{genre}\n{ROLE_MIX}")
+        format!(
+            r#"mastering: #{genre}
+{ROLE_MIX}"#
+        )
     }
 
     /// Read the numeric `preset` id off the single `MasterBus` node (set only when a genre

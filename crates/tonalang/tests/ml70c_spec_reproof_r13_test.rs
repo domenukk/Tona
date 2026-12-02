@@ -205,13 +205,18 @@ fn peak_frequency_hz(samples: &[f32], start_sec: f32, end_sec: f32) -> f64 {
 
 #[test]
 fn r13_f01_synth_runtime_gain_vol_volume_level_automation_mutes_and_ramps_audio() {
-    let lane_inf_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Synth()\n\
-        #s1 1bar {\n    syn [C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~]\n}\n\
-        song {\n\
-            #s1\n\
-            syn.gain 1: -infdb  2: 0db #lin\n\
-        }\n";
+    let lane_inf_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth()
+#s1 1bar {
+    syn [C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~]
+}
+song {
+#s1
+syn.gain 1: -infdb  2: 0db #lin
+}
+"#;
     let (l_lane, _, _, _) = compile_and_render(lane_inf_src, TWO_SECS, false);
     let early_rms = window_rms(&l_lane, EARLY_WIN_START_S, EARLY_WIN_END_S);
     let late_rms = window_rms(&l_lane, LATE_WIN_START_S, LATE_WIN_END_S);
@@ -220,13 +225,18 @@ fn r13_f01_synth_runtime_gain_vol_volume_level_automation_mutes_and_ramps_audio(
         "Synth() song lane `syn.gain 1: -infdb 2: 0db` failed to mute/ramp: early_rms={early_rms:.6}, late_rms={late_rms:.6}"
     );
 
-    let sec_mute_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Synth()\n\
-        #s1 1bar {\n\
-            syn.gain = -infdb\n\
-            syn [C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let sec_mute_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth()
+#s1 1bar {
+syn.gain = -infdb
+syn [C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~]
+}
+song {
+    #s1
+}
+"#;
     let (l_mute, _, _, _) = compile_and_render(sec_mute_src, HALF_SEC, false);
     let sec_mute_rms = window_rms(&l_mute, EARLY_WIN_START_S, EARLY_WIN_END_S);
     assert!(
@@ -234,13 +244,18 @@ fn r13_f01_synth_runtime_gain_vol_volume_level_automation_mutes_and_ramps_audio(
         "Synth() section `syn.gain = -infdb` failed to mute: rms={sec_mute_rms:.6}"
     );
 
-    let gain_ramp_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Synth()\n\
-        #s1 1bar {\n\
-            syn.gain -18db -> 0db over 1bar #lin\n\
-            syn [C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let gain_ramp_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth()
+#s1 1bar {
+syn.gain -18db -> 0db over 1bar #lin
+syn [C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~]
+}
+song {
+    #s1
+}
+"#;
     let (_, _, base_ramp_graph, _) = compile_and_render(gain_ramp_src, HALF_SEC, false);
     for alias in ["gain", "vol", "volume", "level"] {
         let mut alias_graph = base_ramp_graph.clone();
@@ -264,14 +279,21 @@ fn r13_f01_synth_runtime_gain_vol_volume_level_automation_mutes_and_ramps_audio(
 
 #[test]
 fn r13_f02_macro_song_automation_lane_emits_pre_hold_matching_spec_and_param_at_beat() {
-    let macro_pitch_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro bend_m = 0.5 {\n    r.pitch: -12st..12st\n}\n\
-        r = TinePiano()\n\
-        #s1 1bar {\n    r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n\
-        song {\n\
-            #s1\n\
-            bend_m 1.3: 1.0  2: 0.0 #lin\n\
-        }\n";
+    let macro_pitch_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro bend_m = 0.5 {
+    r.pitch: -12st..12st
+}
+r = TinePiano()
+#s1 1bar {
+    r [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+song {
+#s1
+bend_m 1.3: 1.0  2: 0.0 #lin
+}
+"#;
     let (l_pitch, _, g_pitch, _) = compile_and_render(macro_pitch_src, HALF_SEC, false);
     let queried_pitch = g_pitch
         .param_at_beat("r", "pitch", BEAT_QUARTER)
@@ -283,14 +305,21 @@ fn r13_f02_macro_song_automation_lane_emits_pre_hold_matching_spec_and_param_at_
         "Macro song lane pre-hold mismatch: param_at_beat={queried_pitch:.4} (exp 2.0), AudioRuntime f0={rendered_f0_hz:.1} Hz (exp ~523.25 Hz C5)"
     );
 
-    let macro_db_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro gm = 1.0 {\n    syn.gain: -infdb..0db\n}\n\
-        syn = Synth()\n\
-        #s1 1bar {\n    syn [C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~]\n}\n\
-        song {\n\
-            #s1\n\
-            gm 1.3: 0.0  2: 1.0 #lin\n\
-        }\n";
+    let macro_db_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro gm = 1.0 {
+    syn.gain: -infdb..0db
+}
+syn = Synth()
+#s1 1bar {
+    syn [C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~]
+}
+song {
+#s1
+gm 1.3: 0.0  2: 1.0 #lin
+}
+"#;
     let (l_db, _, g_db, _) = compile_and_render(macro_db_src, TWO_SECS, false);
     let pre_gain = g_db
         .param_at_beat("syn", "gain", BEAT_QUARTER)
@@ -307,26 +336,29 @@ fn r13_f02_macro_song_automation_lane_emits_pre_hold_matching_spec_and_param_at_
 
 #[test]
 fn r13_f03_mixed_db_and_unitless_song_lanes_and_silence_floor_parity() {
-    let mixed_lanes_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        src_s = Sine(cutoff: 20khz, gain: 0.4)\n\
-        amp = Amplifier(gain: 0db)\n\
-        src_s > amp > out\n\
-        drums = Drum()\n\
-        r = TinePiano()\n\
-        syn = Synth()\n\
-        #s1 1bar {\n\
-            src_s [A4:4 _ _ _]\n\
-            drums.tom [X _ _ _]\n\
-            r [C4 _ _ _]\n\
-            syn [C4:4 _ _ _]\n\
-        }\n\
-        song {\n\
-            #s1\n\
-            syn.gain 1: 0.2511886  2: 0db #lin\n\
-            amp.gain 1: -12db  2: 1.0 #lin\n\
-            r.gain 1: -12db  2: 1.0 #lin\n\
-            drums.tom.gain 1: -12db  2: 1.0 #lin\n\
-        }\n";
+    let mixed_lanes_src = r#"bpm: 120
+mastering: #raw
+automix: off
+src_s = Sine(cutoff: 20khz, gain: 0.4)
+amp = Amplifier(gain: 0db)
+src_s > amp > out
+drums = Drum()
+r = TinePiano()
+syn = Synth()
+#s1 1bar {
+src_s [A4:4 _ _ _]
+drums.tom [X _ _ _]
+r [C4 _ _ _]
+syn [C4:4 _ _ _]
+}
+song {
+#s1
+syn.gain 1: 0.2511886  2: 0db #lin
+amp.gain 1: -12db  2: 1.0 #lin
+r.gain 1: -12db  2: 1.0 #lin
+drums.tom.gain 1: -12db  2: 1.0 #lin
+}
+"#;
     let (_, _, g_mix, _) = compile_and_render(mixed_lanes_src, HALF_SEC, false);
     let syn_ev = find_automate_event(&g_mix, "syn", "gain", BEAT_ZERO);
     assert_eq!(
@@ -353,12 +385,30 @@ fn r13_f03_mixed_db_and_unitless_song_lanes_and_silence_floor_parity() {
         );
     }
 
-    let single_72_src = "bpm: 120\nmastering: #raw\nautomix: off\nsyn = Synth()\n\
-        #s1 1bar {\n    syn [C4:4 _ _ _]\n}\n\
-        song {\n    #s1\n    syn.gain 1: -72db\n}\n";
-    let two_pt_72_src = "bpm: 120\nmastering: #raw\nautomix: off\nsyn = Synth()\n\
-        #s1 1bar {\n    syn [C4:4 _ _ _]\n}\n\
-        song {\n    #s1\n    syn.gain 1: -72db  2: 0db #lin\n}\n";
+    let single_72_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth()
+#s1 1bar {
+    syn [C4:4 _ _ _]
+}
+song {
+    #s1
+    syn.gain 1: -72db
+}
+"#;
+    let two_pt_72_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth()
+#s1 1bar {
+    syn [C4:4 _ _ _]
+}
+song {
+    #s1
+    syn.gain 1: -72db  2: 0db #lin
+}
+"#;
     let (_, _, g_single, _) = compile_and_render(single_72_src, HALF_SEC, false);
     let (_, _, g_two_pt, _) = compile_and_render(two_pt_72_src, HALF_SEC, false);
     let single_b0 = g_single
@@ -377,16 +427,19 @@ fn r13_f03_mixed_db_and_unitless_song_lanes_and_silence_floor_parity() {
 
 #[test]
 fn r13_f04_positive_db_exponential_overlap_split_matches_runtime_cubic_db() {
-    let pos_db_exp_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Synth()\n\
-        #s1 1bar {\n\
-            syn.gain 1db -> 12db over 1bar #exp\n\
-            syn [C4:4 _ _ _]\n\
-        }\n\
-        song {\n\
-            #s1\n\
-            syn.gain 1.2: 3db  1.4: 6db #lin\n\
-        }\n";
+    let pos_db_exp_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth()
+#s1 1bar {
+syn.gain 1db -> 12db over 1bar #exp
+syn [C4:4 _ _ _]
+}
+song {
+#s1
+syn.gain 1.2: 3db  1.4: 6db #lin
+}
+"#;
     let (_, _, g_split, warns) = compile_and_render(pos_db_exp_src, HALF_SEC, true);
     assert_eq!(
         warns.len(),
@@ -443,14 +496,19 @@ fn r13_f05_param_at_beat_matches_runtime_on_drum_subpads_4stage_chains_and_holds
 }
 
 fn assert_drum_subpads_and_4stage_chain_queries() {
-    let drum_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        drums = Drum()\n\
-        #s1 1bar {\n    drums.tom [X _ _ _]\n}\n\
-        song {\n\
-            #s1\n\
-            drums.tom.pitch 1: -6st  2: 6st #lin\n\
-            drums.tom.gain 1: -12db  2: 0db #lin\n\
-        }\n";
+    let drum_src = r#"bpm: 120
+mastering: #raw
+automix: off
+drums = Drum()
+#s1 1bar {
+    drums.tom [X _ _ _]
+}
+song {
+#s1
+drums.tom.pitch 1: -6st  2: 6st #lin
+drums.tom.gain 1: -12db  2: 0db #lin
+}
+"#;
     let (_, _, g_drum, _) = compile_and_render(drum_src, HALF_SEC, false);
     let exp_m6_lin = f64::from(db_ramp_value_to_linear(DB_MINUS_6_F32));
     for (tgt, prm, exp) in [
@@ -468,21 +526,26 @@ fn assert_drum_subpads_and_4stage_chain_queries() {
         );
     }
 
-    let chain_macro_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro full_m = 0.5 {\n\
-            r.pitch: -12st..12st\n\
-            r.decay: 100ms..900ms\n\
-            r.hpf.cutoff: 60hz..600hz\n\
-            r.lpf.cutoff: 500hz..5000hz\n\
-            r.chorus.mix: 0.1..0.7\n\
-            r.reverb.decay: 0.2..0.9\n\
-        }\n\
-        r = PolySynth(waveform: #tine_piano).hpf(120hz).lpf(3000hz).chorus(0.2).reverb(0.3)\n\
-        #s1 1bar {\n    r [C4:4 _ _ _]\n}\n\
-        song {\n\
-            #s1\n\
-            full_m 1: 0.0  2: 1.0 #lin\n\
-        }\n";
+    let chain_macro_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro full_m = 0.5 {
+r.pitch: -12st..12st
+r.decay: 100ms..900ms
+r.hpf.cutoff: 60hz..600hz
+r.lpf.cutoff: 500hz..5000hz
+r.chorus.mix: 0.1..0.7
+r.reverb.decay: 0.2..0.9
+}
+r = PolySynth(waveform: #tine_piano).hpf(120hz).lpf(3000hz).chorus(0.2).reverb(0.3)
+#s1 1bar {
+    r [C4:4 _ _ _]
+}
+song {
+#s1
+full_m 1: 0.0  2: 1.0 #lin
+}
+"#;
     let (_, _, g_chain, _) = compile_and_render(chain_macro_src, HALF_SEC, false);
     let exp_hpf = HPF_MIN_HZ * DECADE_RATIO.sqrt();
     let exp_lpf = LPF_MIN_HZ * DECADE_RATIO.sqrt();
@@ -514,14 +577,19 @@ fn assert_drum_subpads_and_4stage_chain_queries() {
         "4-stage chain macro param_at_beat mismatch: pitch={got_pitch} (exp {RATIO_UNITY}), decay={got_decay} (exp {MACRO_MID_DECAY_SEC}), hpf={got_hpf} (exp {exp_hpf}), lpf={got_lpf} (exp {exp_lpf}), chorus={got_chorus} (exp {MACRO_MID_CHORUS_MIX}), reverb={got_reverb} (exp {MACRO_MID_REVERB_DECAY})"
     );
 
-    let disambig_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        r = TinePiano(cutoff: 2400hz, decay: 400ms).hpf(120hz).lpf(3000hz).chorus(0.2).reverb(0.3)\n\
-        #s1 1bar {\n\
-            r.hpf.cutoff 60hz -> 600hz over 1bar #lin\n\
-            r.reverb.decay 0.2 -> 0.9 over 1bar #lin\n\
-            r [C4 _ _ _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let disambig_src = r#"bpm: 120
+mastering: #raw
+automix: off
+r = TinePiano(cutoff: 2400hz, decay: 400ms).hpf(120hz).lpf(3000hz).chorus(0.2).reverb(0.3)
+#s1 1bar {
+r.hpf.cutoff 60hz -> 600hz over 1bar #lin
+r.reverb.decay 0.2 -> 0.9 over 1bar #lin
+r [C4 _ _ _]
+}
+song {
+    #s1
+}
+"#;
     let (_, _, g_dis, _) = compile_and_render(disambig_src, HALF_SEC, false);
     let root_cut = g_dis
         .param_at_beat("r", "cutoff", BEAT_TWO)
@@ -537,17 +605,23 @@ fn assert_drum_subpads_and_4stage_chain_queries() {
 }
 
 fn assert_post_lane_section_holds_and_same_beat_step_jump() {
-    let post_lane_src = "bpm: 120\nmastering: #raw\nautomix: off\nr = TinePiano()\n\
-        #s1 1bar {\n    r [C4 _ _ _  _ _ _ _  _ _ _ _  C4 _ _ _]\n}\n\
-        #s2 1bar {\n\
-            r.pitch -12st -> 12st over 1bar #lin\n\
-            r [C4 _ _ _  _ _ _ _  C4 _ _ _  _ _ _ _]\n\
-        }\n\
-        song {\n\
-            #s1\n\
-            #s2\n\
-            r.pitch 1.2: -6st  1.4: 6st #lin\n\
-        }\n";
+    let post_lane_src = r#"bpm: 120
+mastering: #raw
+automix: off
+r = TinePiano()
+#s1 1bar {
+    r [C4 _ _ _  _ _ _ _  _ _ _ _  C4 _ _ _]
+}
+#s2 1bar {
+r.pitch -12st -> 12st over 1bar #lin
+r [C4 _ _ _  _ _ _ _  C4 _ _ _  _ _ _ _]
+}
+song {
+#s1
+#s2
+r.pitch 1.2: -6st  1.4: 6st #lin
+}
+"#;
     let (_, _, g_pl, _) = compile_and_render(post_lane_src, FOUR_SECS, false);
     let held_b35 = g_pl
         .param_at_beat("r", "pitch", BEAT_POST_LANE)
@@ -561,14 +635,26 @@ fn assert_post_lane_section_holds_and_same_beat_step_jump() {
         "Post-lane hold before #s2 failed: b3.5={held_b35:.5} (exp 1.41421), b6.0={sweep_b60:.5} (exp 1.0)"
     );
 
-    let sec_hold_src = "bpm: 120\nmastering: #raw\nautomix: off\nr = TinePiano()\n\
-        #s1 1bar {\n    r [C4 _ _ _]\n}\n\
-        #s2 1bar {\n\
-            r.pitch = 12st\n\
-            r [_ _ _ _  C4 _ _ _  _ _ _ _  _ _ _ _]\n\
-        }\n\
-        #s3 1bar {\n    r [_ _ _ _  C4 _ _ _  _ _ _ _  _ _ _ _]\n}\n\
-        song {\n    #s1\n    #s2\n    #s3\n}\n";
+    let sec_hold_src = r#"bpm: 120
+mastering: #raw
+automix: off
+r = TinePiano()
+#s1 1bar {
+    r [C4 _ _ _]
+}
+#s2 1bar {
+r.pitch = 12st
+r [_ _ _ _  C4 _ _ _  _ _ _ _  _ _ _ _]
+}
+#s3 1bar {
+    r [_ _ _ _  C4 _ _ _  _ _ _ _  _ _ _ _]
+}
+song {
+    #s1
+    #s2
+    #s3
+}
+"#;
     let (l_sh, _, g_sh, _) = compile_and_render(sec_hold_src, SIX_SECS, false);
     let sh_b5 = g_sh
         .param_at_beat("r", "pitch", BEAT_SEC2_MID)
@@ -586,12 +672,18 @@ fn assert_post_lane_section_holds_and_same_beat_step_jump() {
         "Section `=` hold mismatch: param_at_beat=({sh_b5}, {sh_b9}), f0=({f0_b5:.1}Hz, {f0_b9:.1}Hz)"
     );
 
-    let step_jump_src = "bpm: 120\nmastering: #raw\nautomix: off\nsyn = Synth()\n\
-        #s1 1bar {\n    syn [C4:16 _ _ _]\n}\n\
-        song {\n\
-            #s1\n\
-            syn.gain 1: -12db  1.3: -6db #lin  1.3: 0db #step  2: 0db #lin\n\
-        }\n";
+    let step_jump_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth()
+#s1 1bar {
+    syn [C4:16 _ _ _]
+}
+song {
+#s1
+syn.gain 1: -12db  1.3: -6db #lin  1.3: 0db #step  2: 0db #lin
+}
+"#;
     let (_, _, g_step, _) = compile_and_render(step_jump_src, TWO_SECS, false);
     let step_b2 = g_step
         .param_at_beat("syn", "gain", BEAT_TWO)

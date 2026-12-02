@@ -1,4 +1,4 @@
-// Neo x Tona — "Hypernova Protocol" (Melodic Complextro & Symphonic Electro Anthem, 130 BPM, F Minor)
+// Hypernova Protocol — Melodic Complextro & Symphonic Electro Anthem, 130 BPM, F Minor
 // Dual Sidechain & SpectralDemask Bass Engine, Supersaw Drop Bed, Baroque Arp & Symphonic Orchestra
 
 use "stdlib/instruments/bass.tona"
@@ -49,11 +49,11 @@ talkbox_chops = [ _ F3@0.96  _ _  Ab3@1 _ F3@0.92  _  C4@1  _ Ab3@0.95 _  _     
                 | _ Ab2@0.96 _ _  C3@1  _ Ab2@0.92 _  Eb3@1 _ C3@0.95  _  _       Bb2@0.95 _       _
                 | _ C3@0.96  _ _  E3@1  _ G3@1     _  Bb3@1 _ G3@0.95  _  E3@0.95 _        C3@0.92 _ ]
 
-// Squelching 303 Acid Riff
-acid_303_riff = [ F2@0.95  Ab2@0.85 C3@0.9  F3@0.95   C3@0.85  Ab2@0.88 G2@0.85  F2@0.9   F2@0.92  Ab2@0.85 C3@0.9  F3@0.95   G3@0.92  F3@0.88  C3@0.85  Ab2@0.82
-                | Db2@0.95 F2@0.85  Ab2@0.9 Db3@0.95  Ab2@0.85 F2@0.88  Eb2@0.85 Db2@0.9  Db2@0.92 F2@0.85  Ab2@0.9 Db3@0.95  Eb3@0.92 Db3@0.88 Ab2@0.85 F2@0.82
-                | Ab1@0.95 Eb2@0.85 Ab2@0.9 C3@0.95   Ab2@0.85 Eb2@0.88 Db2@0.85 C2@0.9   Ab1@0.92 Eb2@0.85 Ab2@0.9 C3@0.95   Eb3@0.92 C3@0.88  Ab2@0.85 Eb2@0.82
-                | Eb2@0.95 Bb2@0.85 Eb3@0.9 G3@0.95   E2@0.95  C3@0.9   E3@0.95  G3@1     Bb3@1    G3@0.92  E3@0.9  C3@0.88   E3@0.92  G3@0.95  Bb3@0.98 C4@1     ]
+// Squelching Acid Riff
+acid_riff = [ F2@0.95  Ab2@0.85 C3@0.9  F3@0.95   C3@0.85  Ab2@0.88 G2@0.85  F2@0.9   F2@0.92  Ab2@0.85 C3@0.9  F3@0.95   G3@0.92  F3@0.88  C3@0.85  Ab2@0.82
+            | Db2@0.95 F2@0.85  Ab2@0.9 Db3@0.95  Ab2@0.85 F2@0.88  Eb2@0.85 Db2@0.9  Db2@0.92 F2@0.85  Ab2@0.9 Db3@0.95  Eb3@0.92 Db3@0.88 Ab2@0.85 F2@0.82
+            | Ab1@0.95 Eb2@0.85 Ab2@0.9 C3@0.95   Ab2@0.85 Eb2@0.88 Db2@0.85 C2@0.9   Ab1@0.92 Eb2@0.85 Ab2@0.9 C3@0.95   Eb3@0.92 C3@0.88  Ab2@0.85 Eb2@0.82
+            | Eb2@0.95 Bb2@0.85 Eb3@0.9 G3@0.95   E2@0.95  C3@0.9   E3@0.95  G3@1     Bb3@1    G3@0.92  E3@0.9  C3@0.88   E3@0.92  G3@0.95  Bb3@0.98 C4@1     ]
 
 // Neo-Classical Baroque Harpsichord Arpeggio Theme
 baroque_arp_theme = [ F4@0.95  C5@0.86  Ab4@0.9 C5@0.86   F4@0.95  C5@0.86  Ab4@0.9 C5@0.86   F4@0.95  C5@0.86  Ab4@0.9  C5@0.86   G4@0.92  C5@0.88  E4@0.86  C5@0.84
@@ -191,7 +191,7 @@ tom_lo = Drum(
 sub_bass   = SubBass(voices: 2, cutoff: 125hz, gain: 0.6)
 sub_filter = LadderFilter(cutoff: 155hz, res: 0.12, drive: 1.08)
 
-overwerk_bass = PolySynth(
+growl_bass = PolySynth(
     voices: 8,
     waveform: #saw,
     unison: 0.58,
@@ -205,14 +205,14 @@ overwerk_bass = PolySynth(
     release: 35ms,
     slop: 0.18,
 )
-overwerk_filter = LadderFilter(cutoff: 2.8khz, res: 0.22, drive: 1.15)
-overwerk_dist = Distortion(
+growl_filter = LadderFilter(cutoff: 2.8khz, res: 0.22, drive: 1.15)
+growl_dist = Distortion(
     mode: #overdrive,
     drive: 0.26,
     tone: 0.62,
     oversample: 2,
 )
-overwerk_eq = Eq(
+growl_eq = Eq(
     peak1_freq: 340hz,
     peak1_gain: -6.5db,
     peak2_freq: 2.2khz,
@@ -238,7 +238,7 @@ talkbox_bass = PolySynth(
 talkbox_filter = LadderFilter(cutoff: 2.6khz, res: 0.24, drive: 1.15)
 talkbox_panner = AutoPan(rate: 0.5hz, depth: 0.24)
 
-acid_303 = PolySynth(
+acid_line = PolySynth(
     voices: 8,
     waveform: #saw,
     cutoff: 3.2khz,
@@ -681,9 +681,9 @@ hat_filter > mid_high_eq
 sub_bass > sub_filter > demask > sub_mono
 
 // C. Complextro Mid-Range Bass Engine (Saturated, Filtered, Sidechained & Wide)
-overwerk_bass > overwerk_dist > overwerk_filter > overwerk_eq > bass_comp
+growl_bass > growl_dist > growl_filter > growl_eq > bass_comp
 talkbox_bass > talkbox_filter > talkbox_panner > bass_comp
-acid_303 > acid_dist > acid_filter > bass_comp
+acid_line > acid_dist > acid_filter > bass_comp
 bass_comp > bass_imager > sidechain
 
 // D. Wall-of-Sound Drop Supersaw Bed (Pumping Sidechained Drop Glue)
@@ -725,9 +725,9 @@ arp_lfo -> arp_filter.cutoff
     grand_piano piano_baroque_stabs, gain: 0.42
     orchestral_strings (symphonic_chords/0.25).gate(0.96), gain: 0.38
 
-    // Acid 303 emerges from warm analog filter (1800 Hz -> 4200 Hz exponential sweep)
+    // Acid line emerges from warm analog filter (1800 Hz -> 4200 Hz exponential sweep)
     acid_filter.cutoff 1.8khz -> 4.2khz over 16bars #exp
-    acid_303 acid_303_riff, gain: 0.42
+    acid_line acid_riff, gain: 0.42
 
     // Crisp hi-hats & percussion enter at Bar 4
     at(4bars, dur: 12bars) {
@@ -746,7 +746,7 @@ arp_lfo -> arp_filter.cutoff
 
 // --- MOVEMENT 2: SUBTERRANEAN ROLLING BASS & ACID GROOVE (Bars 16-32 / 0:29.5 - 0:59.1) ---
 #subterranean_rolling_bass 16bars {
-    // Rolling 4x4 Kick + Sidechained Sub & Overwerk Mid-Bass enter with Symphonic Pad bed!
+    // Rolling 4x4 Kick + Sidechained Sub & Complextro Mid-Bass enter with Symphonic Pad bed!
     kick_sub kick_sub_4x4, gain: 0.24
     kick_body kick_4x4, gain: 0.38
     clap clap_2_4, gain: 0.36
@@ -756,16 +756,16 @@ arp_lfo -> arp_filter.cutoff
     perc perc_groove, gain: 0.32
 
     sub_bass sub_groove, gain: 0.26
-    overwerk_bass complextro_saw_bass, gain: 0.36
+    growl_bass complextro_saw_bass, gain: 0.36
     talkbox_bass talkbox_chops, gain: 0.34
-    acid_303 acid_303_riff, gain: 0.32
+    acid_line acid_riff, gain: 0.32
     orchestral_strings (symphonic_chords/0.25).gate(0.96), gain: 0.32
     grand_piano piano_baroque_stabs, gain: 0.34
 
     // Mid-Bass Filter Breath (Opens 2400Hz -> 4800Hz for 12 bars, then settles into breakdown)
-    overwerk_filter.cutoff 2.4khz -> 4.8khz over 12bars #exp
+    growl_filter.cutoff 2.4khz -> 4.8khz over 12bars #exp
     at(12bars, dur: 4bars) {
-        overwerk_filter.cutoff 4.8khz -> 2.4khz over 4bars
+        growl_filter.cutoff 4.8khz -> 2.4khz over 4bars
         tom_hi tom_fill, gain: 0.36
         tom_lo tom_fill, gain: 0.38
     }
@@ -851,9 +851,9 @@ arp_lfo -> arp_filter.cutoff
 
     // Sub-Bass + Complextro Call & Response Bass Engine
     sub_bass sub_groove, gain: 0.5
-    overwerk_bass complextro_saw_bass, gain: 0.92
+    growl_bass complextro_saw_bass, gain: 0.92
     talkbox_bass talkbox_chops, gain: 0.88
-    acid_303 acid_303_riff, gain: 0.82
+    acid_line acid_riff, gain: 0.82
 
     // Wall-of-Sound Drop Supersaw Bed (Wide Acoustic Glue Ducking via Sidechain)
     drop_supersaw drop_power_chords, gain: 0.96
@@ -882,14 +882,14 @@ arp_lfo -> arp_filter.cutoff
 // --- MOVEMENT 6: FILTER DECONSTRUCTION & CYBER-ACID SURGE (Bars 68-80 / 2:05.5 - 2:27.7) ---
 #filter_deconstruction_surge 12bars {
     // First 4 bars (68-72): Lowpass Filter Deconstruction (Sweeps down 4200Hz -> 2400Hz into club hypnosis)
-    overwerk_filter.cutoff 4.2khz -> 2.4khz over 4bars
+    growl_filter.cutoff 4.2khz -> 2.4khz over 4bars
     acid_filter.cutoff 4.2khz -> 2.4khz over 4bars
 
     at(0bars, dur: 4bars) {
         kick_body kick_4x4, gain: 0.52
         sub_bass sub_groove, gain: 0.44
-        acid_303 acid_303_riff, gain: 0.54
-        overwerk_bass complextro_saw_bass, gain: 0.52
+        acid_line acid_riff, gain: 0.54
+        growl_bass complextro_saw_bass, gain: 0.52
         orchestral_strings (symphonic_chords/0.25).gate(0.96), gain: 0.52
         baroque_arp baroque_arp_theme, gain: 0.56
         hat_c hat_16ths, gain: 0.48
@@ -897,7 +897,7 @@ arp_lfo -> arp_filter.cutoff
 
     // Next 7 bars (72-79): Exponential Surge Open (2400Hz -> 5400Hz) + Accelerating Roll!
     at(4bars, dur: 7bars) {
-        overwerk_filter.cutoff 2.4khz -> 5.2khz over 7bars #exp
+        growl_filter.cutoff 2.4khz -> 5.2khz over 7bars #exp
         acid_filter.cutoff 2.4khz -> 4.8khz over 7bars #exp
         lead_filter.cutoff 2.4khz -> 5.4khz over 7bars #exp
         riser_filter.cutoff 1.8khz -> 4.8khz over 7bars #exp
@@ -943,12 +943,12 @@ arp_lfo -> arp_filter.cutoff
 
     // Dynamic Filter Modulations Sweeping High Across Climax
     acid_filter.cutoff 2.4khz -> 4.8khz over 14bars #exp
-    overwerk_filter.cutoff 2.6khz -> 5.2khz over 14bars #exp
+    growl_filter.cutoff 2.6khz -> 5.2khz over 14bars #exp
 
     sub_bass sub_groove, gain: 0.52
-    overwerk_bass complextro_saw_bass, gain: 0.92
+    growl_bass complextro_saw_bass, gain: 0.92
     talkbox_bass talkbox_chops, gain: 0.86
-    acid_303 acid_303_riff, gain: 0.8
+    acid_line acid_riff, gain: 0.8
 
     // Wall-of-Sound Drop Supersaw Bed + Full Symphony Orchestra + Choir
     drop_supersaw drop_power_chords, gain: 0.94

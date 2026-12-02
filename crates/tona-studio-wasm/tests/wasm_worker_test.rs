@@ -318,7 +318,10 @@ fn test_rust_bridge_commands_load_format_state_catalog_completions_lens() {
     let mut worker = WasmStudioWorker::new();
 
     // 1. load_script updates StudioCore and returns extracted lens
-    let script = "bpm 132\nkick = Drum(#kick)\nkick [x _ x _]\n";
+    let script = r#"bpm 132
+kick = Drum(#kick)
+kick [x _ x _]
+"#;
     let (load_resp, load_mutated) = worker.execute_bridge_command(
         &BridgeCommandRequest {
             cmd: String::from("load_script"),
@@ -420,7 +423,9 @@ fn test_rust_worker_message_dispatch_json_and_envelopes() {
         "requestId": "req_101",
         "request": {
             "cmd": "load_script",
-            "code": "bpm 140\nlead = PolySynth { cutoff: 900.hz }\n",
+            "code": r#"bpm 140
+lead = PolySynth { cutoff: 900.hz }
+"#,
             "revision": 9
         }
     });

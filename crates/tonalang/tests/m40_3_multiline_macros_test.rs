@@ -470,7 +470,13 @@ fn native_ffi_multiline_macros_warp_markers_and_crossfade_roundtrip() {
     assert!(!after_remove.contains("macro energy"));
 
     // 2. Warp markers + crossfade over real Native FFI (with simulated sample_bank registration via silence clip)
-    let audio_script = "bpm: 120\nvox = Audio()\nsong {\n    vox 1 \"audio/silence_clip.wav\" dur: 1bar warp: #beats name: \"vox_a\"\n    vox 2 \"audio/silence_clip.wav\" dur: 1bar warp: #beats name: \"vox_b\"\n}\n";
+    let audio_script = r#"bpm: 120
+vox = Audio()
+song {
+    vox 1 "audio/silence_clip.wav" dur: 1bar warp: #beats name: "vox_a"
+    vox 2 "audio/silence_clip.wav" dur: 1bar warp: #beats name: "vox_b"
+}
+"#;
     let silence_bytes = tonalang::lens::workspace::encode_silent_clip_wav_bytes(48_000, 120.0, 4.0);
     let audio_dir = storage_dir.join("audio");
     std::fs::create_dir_all(&audio_dir).expect("create audio dir");

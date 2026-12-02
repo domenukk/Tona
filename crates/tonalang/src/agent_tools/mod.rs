@@ -42,7 +42,13 @@ pub struct StudioWorkspaceState {
 
 impl Default for StudioWorkspaceState {
     fn default() -> Self {
-        Self::new("bpm: 128\nroot: C2\nscale: #minor\n", 1)
+        Self::new(
+            r#"bpm: 128
+root: C2
+scale: #minor
+"#,
+            1,
+        )
     }
 }
 

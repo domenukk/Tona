@@ -145,7 +145,10 @@ perform {
 #[test]
 fn test_launch_quantization_settings() {
     // 1bar
-    let s1 = "#intro 1bar { }\nlive { launch: 1bar\n #intro then stop\n }";
+    let s1 = r#"#intro 1bar { }
+live { launch: 1bar
+ #intro then stop
+ }"#;
     let b1 = compile(s1)
         .ast
         .unwrap()
@@ -159,7 +162,10 @@ fn test_launch_quantization_settings() {
     assert_eq!(b1.launch_quantization_beats(4.0), 4.0);
 
     // 4bars
-    let s2 = "#intro 1bar { }\nlive { launch: 4bars\n #intro then stop\n }";
+    let s2 = r#"#intro 1bar { }
+live { launch: 4bars
+ #intro then stop
+ }"#;
     let b2 = compile(s2)
         .ast
         .unwrap()
@@ -173,7 +179,10 @@ fn test_launch_quantization_settings() {
     assert_eq!(b2.launch_quantization_beats(4.0), 16.0);
 
     // 1beat
-    let s3 = "#intro 1bar { }\nlive { launch: 1beat\n #intro then stop\n }";
+    let s3 = r#"#intro 1bar { }
+live { launch: 1beat
+ #intro then stop
+ }"#;
     let b3 = compile(s3)
         .ast
         .unwrap()
@@ -187,7 +196,10 @@ fn test_launch_quantization_settings() {
     assert_eq!(b3.launch_quantization_beats(4.0), 1.0);
 
     // 0 (immediate)
-    let s4 = "#intro 1bar { }\nlive { launch: 0\n #intro then stop\n }";
+    let s4 = r#"#intro 1bar { }
+live { launch: 0
+ #intro then stop
+ }"#;
     let b4 = compile(s4)
         .ast
         .unwrap()
@@ -201,7 +213,10 @@ fn test_launch_quantization_settings() {
     assert_eq!(b4.launch_quantization_beats(4.0), 0.0);
 
     // Default when omitted: 1bar
-    let s5 = "#intro 1bar { }\nlive {\n #intro then stop\n }";
+    let s5 = r#"#intro 1bar { }
+live {
+ #intro then stop
+ }"#;
     let b5 = compile(s5)
         .ast
         .unwrap()

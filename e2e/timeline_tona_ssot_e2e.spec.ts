@@ -458,7 +458,9 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
     expect(initialScript).toContain('song {');
     const editedScript = initialScript.replace(
       /#drop\s*\}/,
-      '#drop\n    marker 3 "LiveCodeCue"\n}',
+      `#drop
+    marker 3 "LiveCodeCue"
+}`,
     );
     expect(editedScript).toContain('marker 3 "LiveCodeCue"');
 

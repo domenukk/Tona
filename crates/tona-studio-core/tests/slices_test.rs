@@ -211,7 +211,10 @@ fn test_all_slices_granular_emission_and_monotonicity() {
     let delta_code = reduce_intent(
         &mut state,
         StudioIntent::EditCodeText {
-            new_text: String::from("bpm: 128\ntrack master {}"),
+            new_text: String::from(
+                r#"bpm: 128
+track master {}"#,
+            ),
         },
     )
     .expect("EditCodeText failed");

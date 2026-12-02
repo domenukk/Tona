@@ -350,8 +350,12 @@ fn gate_r_m41_13_post_api_sessions_seeds_initial_source_and_multifile_workspace(
     let manager = CollabSessionManager::new(storage);
 
     // 1. Single-file `source` field on `POST /api/sessions` seeds session + resident `SessionActor`.
-    let single_src =
-        "bpm: 138\nlead = Saw(cutoff: 2400hz)\n#intro 2bars {\n    lead [C4 E4 G4 B4]\n}\n";
+    let single_src = r#"bpm: 138
+lead = Saw(cutoff: 2400hz)
+#intro 2bars {
+    lead [C4 E4 G4 B4]
+}
+"#;
     let single_req = CreateSessionRequest {
         hash: Some(String::from("seed_single_01")),
         title: Some(String::from("Single Seed Room")),
@@ -382,9 +386,20 @@ fn gate_r_m41_13_post_api_sessions_seeds_initial_source_and_multifile_workspace(
 
     // 2. Multi-file `source` + `files` map seeds session, recomposes `source`, seeds `SessionActor`,
     //    and survives full storage reload!
-    let main_tona = "bpm: 144\nuse \"tracks/drums.tona\"\nuse \"tracks/bass.tona\"\n";
-    let drums_tona = "kick = Drum(#kick, punch: 0.7)\n#main 2bars {\n    kick [X _ X _]\n}\n";
-    let bass_tona = "bass = Saw(cutoff: 520hz)\n#main 2bars {\n    bass [C2 _ G1 _]\n}\n";
+    let main_tona = r#"bpm: 144
+use "tracks/drums.tona"
+use "tracks/bass.tona"
+"#;
+    let drums_tona = r#"kick = Drum(#kick, punch: 0.7)
+#main 2bars {
+    kick [X _ X _]
+}
+"#;
+    let bass_tona = r#"bass = Saw(cutoff: 520hz)
+#main 2bars {
+    bass [C2 _ G1 _]
+}
+"#;
     let mut files = BTreeMap::new();
     files.insert(String::from("main.tona"), String::from(main_tona));
     files.insert(String::from("tracks/drums.tona"), String::from(drums_tona));

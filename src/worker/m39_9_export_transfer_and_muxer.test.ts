@@ -907,14 +907,18 @@ describe('M39.9: Transferable ArrayBuffer worker transfers (zero JSON float arra
       data: {
         type: 'bridge_command',
         requestId: 'create_1',
-        request: { cmd: 'create_project', new_name: 'Acid Warehouse', code: 'bpm: 136\nacid = Saw()\n' },
+        request: { cmd: 'create_project', new_name: 'Acid Warehouse', code: `bpm: 136
+acid = Saw()
+` },
       },
     });
     await worker1.onmessage({
       data: {
         type: 'bridge_command',
         requestId: 'create_2',
-        request: { cmd: 'create_project', new_name: 'Ambient Drift', code: 'bpm: 92\npad = PolySynth()\n' },
+        request: { cmd: 'create_project', new_name: 'Ambient Drift', code: `bpm: 92
+pad = PolySynth()
+` },
       },
     });
     await new Promise<void>((resolve) => setTimeout(resolve, 20));

@@ -25,7 +25,20 @@ fn exec_cmd(worker: &mut WasmStudioWorker, payload: serde_json::Value) -> serde_
 fn wasm_worker_paste_arrangement_clip_set_color_rename_and_multi_clip_selection() {
     let mut worker = WasmStudioWorker::new();
     let seed = tonalang::format_script(
-        "bpm: 126\nkick = Drum(#kick)\nlead = PolySynth(waveform: #saw)\npad = PolySynth(waveform: #triangle)\n\n#intro 4bars {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    lead [C4 E4 G4 B4]\n}\n\nsong {\n    #intro\n}\n",
+        r#"bpm: 126
+kick = Drum(#kick)
+lead = PolySynth(waveform: #saw)
+pad = PolySynth(waveform: #triangle)
+
+#intro 4bars {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    lead [C4 E4 G4 B4]
+}
+
+song {
+    #intro
+}
+"#,
     );
     exec_cmd(
         &mut worker,
@@ -111,7 +124,24 @@ fn wasm_worker_paste_arrangement_clip_set_color_rename_and_multi_clip_selection(
 fn wasm_worker_section_crud_update_properties_audio_empty_lane_and_3_4_consolidate() {
     let mut worker = WasmStudioWorker::new();
     let seed = tonalang::format_script(
-        "meter: 3/4\nbpm: 120\nvox = Audio()\nlead = PolySynth(waveform: #saw)\n\n#intro 4bars {\n    lead [C4 E4 G4]\n}\n\n#drop 4bars {\n    lead [G4 B4 D5]\n}\n\nsong {\n    #intro\n    #drop\n}\n",
+        r#"meter: 3/4
+bpm: 120
+vox = Audio()
+lead = PolySynth(waveform: #saw)
+
+#intro 4bars {
+    lead [C4 E4 G4]
+}
+
+#drop 4bars {
+    lead [G4 B4 D5]
+}
+
+song {
+    #intro
+    #drop
+}
+"#,
     );
     exec_cmd(
         &mut worker,

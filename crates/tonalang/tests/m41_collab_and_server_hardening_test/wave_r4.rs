@@ -449,7 +449,10 @@ fn gate_r_r4b_group2_owner_spoof_dup_policy_probe_jammer_cancel_and_render_dos()
     );
 
     // Hard cap inside ffi_offline_render clamps extreme beat windows safely without OOM!
-    let tiny_src = "bpm: 120\nbass = Saw(cutoff: 400hz)\n#main 1bar { bass [C2 _ _ _] }\n";
+    let tiny_src = r#"bpm: 120
+bass = Saw(cutoff: 400hz)
+#main 1bar { bass [C2 _ _ _] }
+"#;
     let lens = extract_document_lens(tiny_src);
     let empty_bank = BTreeMap::new();
     let payload = render_offline_audio_window(
@@ -612,7 +615,11 @@ fn gate_r_r4b_group3_role_locks_stale_ot_brace_nested_mix_empty_peer_and_persist
     // 5. Stale base_revision OT bypass on MultiFileEdit (lock) AND SurgicalEdit (Jammer)!
     let (_ot_dir, ot_mgr) = temp_mgr();
     let ot_hash = "r4botbypass1";
-    let ot_src = "bpm: 120\n// role_lock: bass @alice\nlead = Saw(cutoff: 500hz)\nbass = Saw(cutoff: 400hz)\n";
+    let ot_src = r#"bpm: 120
+// role_lock: bass @alice
+lead = Saw(cutoff: 500hz)
+bass = Saw(cutoff: 400hz)
+"#;
     let _ot_tree = ot_mgr
         .seed_multi_file_workspace(
             ot_hash,
@@ -669,7 +676,11 @@ fn gate_r_r4b_group3_role_locks_stale_ot_brace_nested_mix_empty_peer_and_persist
     // 6. RestoreRevision & checkout_dag_revision enforce track locks!
     let (_rst_dir, rst_mgr) = temp_mgr();
     let rst_hash = "r4brestore01";
-    let rst_v1 = "bpm: 120\n// role_lock: bass @alice\nbass = Saw(cutoff: 400hz)\nlead = Saw(cutoff: 800hz)\n";
+    let rst_v1 = r#"bpm: 120
+// role_lock: bass @alice
+bass = Saw(cutoff: 400hz)
+lead = Saw(cutoff: 800hz)
+"#;
     let _r1 = rst_mgr
         .create_or_get_session(Some(rst_hash), Some("Restore"), Some(rst_v1))
         .expect("create rst");
@@ -772,7 +783,11 @@ fn gate_r_r4b_group3_role_locks_stale_ot_brace_nested_mix_empty_peer_and_persist
             .create_or_get_session(
                 Some(p_hash),
                 Some("Persist"),
-                Some("bpm: 120\nbass = Saw(cutoff: 400hz)\n"),
+                Some(
+                    r#"bpm: 120
+bass = Saw(cutoff: 400hz)
+"#,
+                ),
             )
             .expect("create p");
         assert_eq!(v.revision, 1);
@@ -844,7 +859,11 @@ fn gate_r_r4b_group3_role_locks_stale_ot_brace_nested_mix_empty_peer_and_persist
                 mfe_hash,
                 BTreeMap::from([(
                     String::from("main.tona"),
-                    String::from("bpm: 120\nlead = Saw(cutoff: 500hz)\n"),
+                    String::from(
+                        r#"bpm: 120
+lead = Saw(cutoff: 500hz)
+"#,
+                    ),
                 )]),
             )
             .expect("seed mfe");
@@ -869,9 +888,11 @@ fn gate_r_r4b_group3_role_locks_stale_ot_brace_nested_mix_empty_peer_and_persist
             "MultiFileEdit must append a durable WAL entry"
         );
         // Stale base_rev=1 SessionActor edit targeting "500hz" MUST rebase across MultiFileEdit's 10-byte prefix!
-        let pos500 = "bpm: 120\nlead = Saw(cutoff: 500hz)\n"
-            .find("500hz")
-            .expect("500hz");
+        let pos500 = r#"bpm: 120
+lead = Saw(cutoff: 500hz)
+"#
+        .find("500hz")
+        .expect("500hz");
         let rebased_env = mmgr
             .submit_session_op(
                 mfe_hash,
@@ -949,9 +970,18 @@ fn gate_r_r4b_group3_role_locks_stale_ot_brace_nested_mix_empty_peer_and_persist
 fn gate_r_r4b_group4_native_ffi_selective_undo_resets_on_collab_and_jj_checkout() {
     let dir = tempfile::tempdir().expect("tempdir");
     let inst = TonaNativeStudioInstance::new(44_100.0, dir.path().to_path_buf()).expect("studio");
-    let base = "bpm: 120\nbass = Saw(cutoff: 400hz)\nlead = PolySynth(cutoff: 1000hz)\n";
-    let local_edit = "bpm: 120\nbass = Saw(cutoff: 700hz)\nlead = PolySynth(cutoff: 1000hz)\n";
-    let remote_edit = "bpm: 120\nbass = Saw(cutoff: 700hz)\nlead = PolySynth(cutoff: 1500hz)\n";
+    let base = r#"bpm: 120
+bass = Saw(cutoff: 400hz)
+lead = PolySynth(cutoff: 1000hz)
+"#;
+    let local_edit = r#"bpm: 120
+bass = Saw(cutoff: 700hz)
+lead = PolySynth(cutoff: 1000hz)
+"#;
+    let remote_edit = r#"bpm: 120
+bass = Saw(cutoff: 700hz)
+lead = PolySynth(cutoff: 1500hz)
+"#;
 
     let _r0 = inst.execute_command(StudioBridgeRequest::LoadScript {
         code: String::from(base),
@@ -975,7 +1005,10 @@ fn gate_r_r4b_group4_native_ffi_selective_undo_resets_on_collab_and_jj_checkout(
         display_name: String::from("Alice"),
         color_hex: String::from("#38BDF8"),
     });
-    let room_b_remote = "bpm: 120\nbass = Saw(cutoff: 700hz)\nlead = PolySynth(cutoff: 1600hz)\n";
+    let room_b_remote = r#"bpm: 120
+bass = Saw(cutoff: 700hz)
+lead = PolySynth(cutoff: 1600hz)
+"#;
     let _rb_sync = inst.execute_command(StudioBridgeRequest::LoadRemoteScript {
         code: String::from(room_b_remote),
         quantized: false,

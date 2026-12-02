@@ -964,11 +964,11 @@ mix {
     }
 
     #[test]
-    fn test_berghain_monolith_50_iterations_lens_throughput() {
+    fn test_concrete_monolith_50_iterations_lens_throughput() {
         let preset = crate::presets::get_presets()
             .into_iter()
-            .find(|p| p.id == "berghain_monolith")
-            .expect("berghain_monolith preset should exist");
+            .find(|p| p.id == "concrete_monolith")
+            .expect("concrete_monolith preset should exist");
         let source = &preset.code;
         let start = std::time::Instant::now();
         let compiled = compile_cached(source);
@@ -978,7 +978,7 @@ mix {
         }
         let elapsed = start.elapsed();
         std::eprintln!(
-            "[bench] 50x extract_document_lens_with_compile_result(berghain_monolith): {:?} ({:.2} ms/iter)",
+            "[bench] 50x extract_document_lens_with_compile_result(concrete_monolith): {:?} ({:.2} ms/iter)",
             elapsed,
             elapsed.as_secs_f64() * 1000.0 / 50.0
         );

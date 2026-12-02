@@ -28,9 +28,15 @@ const MIN_OPEN_SAW_PARTIAL_DB: f32 = -28.0;
 /// A 300 Hz cutoff lock must push the saw's 10th harmonic below this level.
 const MAX_LOCKED_SAW_PARTIAL_DB: f32 = -45.0;
 
-const DRY_HEADER: &str = "mastering: #raw\nautomix: off\nbpm: 60\n";
+const DRY_HEADER: &str = r#"mastering: #raw
+automix: off
+bpm: 60
+"#;
 /// One sustained C4 per bar.
-const SINGLE_NOTE_SECTION: &str = "#probe 1bar {\n    inst [C4:2beats@0.9 _:2beats].gate(1.0)\n}\n";
+const SINGLE_NOTE_SECTION: &str = r#"#probe 1bar {
+    inst [C4:2beats@0.9 _:2beats].gate(1.0)
+}
+"#;
 /// Additive `Fm` probe: algorithm 6 makes every operator a carrier; op1 sits on the fundamental
 /// and op2 on the 10th partial at the same level. No `cutoff:`/`res:` is given.
 const FM_ADDITIVE_PROBE: &str = "Fm(algo: 6, feedback: 0.0, op1_ratio: 1.0, op1_level: 0.5, \
@@ -139,7 +145,11 @@ fn explicit_lpf_and_filterless_generators_keep_the_auto_ladder() {
 #[test]
 fn step_lock_restores_the_configured_cutoff_on_the_next_step() {
     let script = format!(
-        "{DRY_HEADER}inst = {OPEN_SAW}\n#probe 1bar {{\n    inst [C4:2beats(cutoff: 300hz) C4:2beats]\n}}\n"
+        r#"{DRY_HEADER}inst = {OPEN_SAW}
+#probe 1bar {{
+    inst [C4:2beats(cutoff: 300hz) C4:2beats]
+}}
+"#
     );
     let left = render_left(&script);
     let locked = brightness_db(&left, FIRST_NOTE_WINDOW_SECONDS);

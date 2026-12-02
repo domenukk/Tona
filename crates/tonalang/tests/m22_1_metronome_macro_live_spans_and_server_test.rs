@@ -82,9 +82,13 @@ fn test_m22_1_runtime_modular_line_caps_and_audible_metronome_click_generator() 
     }
 
     // 48 kHz @ 120 BPM -> 1 quarter-note beat = 24,000 samples; 1 bar (4 beats) = 96,000 samples.
-    let graph_4_4 = compile("bpm: 120\nmeter: 4/4\n")
-        .graph
-        .expect("compile 4/4 graph");
+    let graph_4_4 = compile(
+        r#"bpm: 120
+meter: 4/4
+"#,
+    )
+    .graph
+    .expect("compile 4/4 graph");
     assert_eq!(graph_4_4.meter(), (4, 4));
 
     let mut rt = AudioRuntime::new(48_000.0);
@@ -129,9 +133,13 @@ fn test_m22_1_runtime_modular_line_caps_and_audible_metronome_click_generator() 
     );
 
     // Verify 7/8 time signature syncs exact (7, 8) meter (eighth-note click every 12,000 samples).
-    let graph_7_8 = compile("bpm: 120\nmeter: 7/8\n")
-        .graph
-        .expect("compile 7/8 graph");
+    let graph_7_8 = compile(
+        r#"bpm: 120
+meter: 7/8
+"#,
+    )
+    .graph
+    .expect("compile 7/8 graph");
     assert_eq!(graph_7_8.meter(), (7, 8));
     let mut rt_7_8 = AudioRuntime::new(48_000.0);
     rt_7_8.load_graph(graph_7_8, false);

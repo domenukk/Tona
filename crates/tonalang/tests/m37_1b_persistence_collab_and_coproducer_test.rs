@@ -70,12 +70,37 @@ fn test_m37_1b_multifile_tracks_vs_collab_sync_and_broadcast_when_main_unchanged
     let storage = SessionStorageBackend::new(dir.path(), None).expect("init collab storage");
     let manager = CollabSessionManager::new(storage);
 
-    let main_vs = "bpm: 128\nroot: C2\nscale: #minor\n\nuse \"tracks/kick.tona\"\nuse \"tracks/bass.tona\"\n\n#drop 4bars { }\n\nsong {\n    #drop\n}\n";
-    let kick_vs = "kick = Drum(#kick, punch: 0.8, decay: 180ms)\n\n#drop {\n    kick [x _ _ _  x _ _ _  x _ _ _  x _ _ _]\n}\n";
-    let bass_vs_v1 =
-        "bass = Saw(cutoff: 320hz, decay: 220ms)\n\n#drop {\n    bass [C2 C2 Eb2 G2]\n}\n";
-    let bass_vs_v2 =
-        "bass = Saw(cutoff: 920hz, decay: 260ms)\n\n#drop {\n    bass [C2 Eb2 G2 Bb2]\n}\n";
+    let main_vs = r#"bpm: 128
+root: C2
+scale: #minor
+
+use "tracks/kick.tona"
+use "tracks/bass.tona"
+
+#drop 4bars { }
+
+song {
+    #drop
+}
+"#;
+    let kick_vs = r#"kick = Drum(#kick, punch: 0.8, decay: 180ms)
+
+#drop {
+    kick [x _ _ _  x _ _ _  x _ _ _  x _ _ _]
+}
+"#;
+    let bass_vs_v1 = r#"bass = Saw(cutoff: 320hz, decay: 220ms)
+
+#drop {
+    bass [C2 C2 Eb2 G2]
+}
+"#;
+    let bass_vs_v2 = r#"bass = Saw(cutoff: 920hz, decay: 260ms)
+
+#drop {
+    bass [C2 Eb2 G2 Bb2]
+}
+"#;
 
     let mut files = BTreeMap::new();
     files.insert(String::from("main.tona"), String::from(main_vs));
@@ -349,11 +374,23 @@ fn test_m37_1b_tona_server_cas_blobs_sha256_integrity_and_multifile_http_sync() 
     let mut track_sources = BTreeMap::new();
     track_sources.insert(
         String::from("bass"),
-        String::from("bass = Saw(cutoff: 410hz)\n#intro {\n    bass [C2 E2 G2 B2]\n}\n"),
+        String::from(
+            r#"bass = Saw(cutoff: 410hz)
+#intro {
+    bass [C2 E2 G2 B2]
+}
+"#,
+        ),
     );
     let load_cmd = serde_json::to_vec(&StudioBridgeRequest::LoadWorkspaceFiles {
         master_source: String::from(
-            "bpm: 126\nuse \"tracks/bass.tona\"\n#intro 4bars { }\nsong {\n    #intro\n}\n",
+            r#"bpm: 126
+use "tracks/bass.tona"
+#intro 4bars { }
+song {
+    #intro
+}
+"#,
         ),
         track_sources,
     })
@@ -367,7 +404,11 @@ fn test_m37_1b_tona_server_cas_blobs_sha256_integrity_and_multifile_http_sync() 
     );
     assert_eq!(st_load, 200);
 
-    let bass_v1 = "bass = Saw(cutoff: 410hz)\n#intro {\n    bass [C2 E2 G2 B2]\n}\n";
+    let bass_v1 = r#"bass = Saw(cutoff: 410hz)
+#intro {
+    bass [C2 E2 G2 B2]
+}
+"#;
     let cutoff_off = bass_v1.find("410hz").expect("find 410hz");
     let edit_cmd = serde_json::to_vec(&StudioBridgeRequest::ApplyWorkspaceSurgicalEdit {
         relative_path: String::from("tracks/bass.tona"),
@@ -734,7 +775,13 @@ fn test_m37_1b_coproducer_explicit_endpoint_model_multiturn_history_and_midstrea
     }
 
     // Part A: In-process StreamingCoProducerSession retains prior_turns across user prompts and honors cancel_token
-    let ws = StudioWorkspaceState::new("bpm: 128\nroot: C2\nscale: #minor\n", 1);
+    let ws = StudioWorkspaceState::new(
+        r#"bpm: 128
+root: C2
+scale: #minor
+"#,
+        1,
+    );
     let mut inproc = StreamingCoProducerSession::new(ws);
     let mut seen_prior_lens = Vec::new();
     let mut client = |req: &CoProducerTurnRequest| -> Result<CoProducerModelTurn, String> {
@@ -772,7 +819,11 @@ fn test_m37_1b_coproducer_explicit_endpoint_model_multiturn_history_and_midstrea
     let turn1_resp = studio.execute_command(StudioBridgeRequest::RunCoProducerAgent {
         prompt: String::from("Remember secret motif JUNO_CHORUS_77"),
         mode: Some(AgentTaskMode::Compose),
-        source: Some(String::from("bpm: 128\nlead = Saw(cutoff: 1200hz)\n")),
+        source: Some(String::from(
+            r#"bpm: 128
+lead = Saw(cutoff: 1200hz)
+"#,
+        )),
         session_hash: Some(String::from("m37coprodsess")),
         endpoint_url: Some(endpoint_url.clone()),
         model: Some(String::from(custom_model)),
@@ -799,7 +850,11 @@ fn test_m37_1b_coproducer_explicit_endpoint_model_multiturn_history_and_midstrea
     let turn2_resp = studio.execute_command(StudioBridgeRequest::RunCoProducerAgent {
         prompt: String::from("Now transpose that motif up a fifth"),
         mode: Some(AgentTaskMode::Compose),
-        source: Some(String::from("bpm: 128\nlead = Saw(cutoff: 1200hz)\n")),
+        source: Some(String::from(
+            r#"bpm: 128
+lead = Saw(cutoff: 1200hz)
+"#,
+        )),
         session_hash: Some(String::from("m37coprodsess")),
         endpoint_url: Some(endpoint_url),
         model: Some(String::from(custom_model)),

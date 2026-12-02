@@ -56,13 +56,18 @@ fn window_rms(samples: &[f32], start_sec: f32, end_sec: f32) -> f32 {
 fn m41_7_song_automation_upsert_curve_delete_and_touch_honor_mid_song_meter_map() {
     // Bar 1..3: 4/4 (8.0 beats). Bar 3..5: 7/8 (3.5 beats/bar -> Bar 4 = 11.5, Bar 5 = 15.0).
     // Bar 5+: 5/8 (2.5 beats/bar -> Bar 6 = 17.5).
-    let base_src = "bpm: 120\nmeter: 4/4\nlead = PolySynth(cutoff: 400hz)\n\
-        #main 6bars {\n    lead [C4 ~ ~ ~]\n}\n\
-        song {\n\
-            #main\n\
-            meter 1: 4/4  3: 7/8  5: 5/8\n\
-            lead.cutoff 1: 400hz  4: 1600hz #lin\n\
-        }\n";
+    let base_src = r#"bpm: 120
+meter: 4/4
+lead = PolySynth(cutoff: 400hz)
+#main 6bars {
+    lead [C4 ~ ~ ~]
+}
+song {
+#main
+meter 1: 4/4  3: 7/8  5: 5/8
+lead.cutoff 1: 400hz  4: 1600hz #lin
+}
+"#;
 
     // 1. Upsert a new automation point at Bar 5 downbeat (`beat = 15.0`, NOT 16.0!).
     let with_bar5 = upsert_song_automation_point_by_target(
@@ -176,15 +181,23 @@ fn m41_7_macro_automation_lane_evaluates_at_exact_mid_song_meter_beats_and_rende
     // Bar 3..4 (7/8): beats 8.0..11.5 (4.0s..5.75s).
     // Bar 4 downbeat = beat 11.5 (5.75s)! Under broken flat `opening_bpb = 4.0`, `4:` landed at
     // beat 12.0 (6.00s) — leaving beats 11.5..12.0 (5.75s..6.00s) muted at `-infdb`!
-    let src = "bpm: 120\nmeter: 4/4\nmastering: #raw\nautomix: off\n\
-        macro gate_m = 0.0 {\n    syn.gain: -infdb..0db\n}\n\
-        syn = Synth()\n\
-        #bed 6bars {\n    syn [C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~]\n}\n\
-        song {\n\
-            #bed\n\
-            meter 1: 4/4  3: 7/8\n\
-            gate_m 1: 0.0  4: 1.0 #step\n\
-        }\n";
+    let src = r#"bpm: 120
+meter: 4/4
+mastering: #raw
+automix: off
+macro gate_m = 0.0 {
+    syn.gain: -infdb..0db
+}
+syn = Synth()
+#bed 6bars {
+    syn [C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~  C4 ~ ~ ~]
+}
+song {
+#bed
+meter 1: 4/4  3: 7/8
+gate_m 1: 0.0  4: 1.0 #step
+}
+"#;
 
     let compiled = compile(src);
     assert!(

@@ -539,13 +539,19 @@ fn test_multi_bar_pattern_lines_put_one_bar_per_line_with_leading_bar_lines() {
     // continuation line starts with `|` aligned under the first step. Hand-written lines that
     // hold two bars each must be split so that EVERY continuation line (including the ones that
     // began a new source line) carries the bar line.
-    let two_bars_per_line = "bpm: 120\nsnare = Drum(#snare)\n\n#build 4bars {\n    \
-        snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _  x _ x _  x _ x _  x _ x _  x _ x _\n           \
-        x x x x  x x x x  X X X X  X X X X  [X X] [X X] [X X] [X X]  [X X] [X X] [X X] [X X]  _ _ _ _  _ _ _ _]\n}\n";
-    let expected_pattern = "    snare [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _\n          \
-        | x _ x _  x _ x _  x _ x _  x _ x _\n          \
-        | x x x x  x x x x  X X X X  X X X X\n          \
-        | [X X] [X X] [X X] [X X]  [X X] [X X] [X X] [X X]  _ _ _ _  _ _ _ _ ]\n";
+    let two_bars_per_line = r#"bpm: 120
+snare = Drum(#snare)
+
+#build 4bars {
+    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _  x _ x _  x _ x _  x _ x _  x _ x _
+           x x x x  x x x x  X X X X  X X X X  [X X] [X X] [X X] [X X]  [X X] [X X] [X X] [X X]  _ _ _ _  _ _ _ _]
+}
+"#;
+    let expected_pattern = r#"    snare [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
+          | x _ x _  x _ x _  x _ x _  x _ x _
+          | x x x x  x x x x  X X X X  X X X X
+          | [X X] [X X] [X X] [X X]  [X X] [X X] [X X] [X X]  _ _ _ _  _ _ _ _ ]
+"#;
 
     let formatted = tona_fmt(two_bars_per_line);
     assert!(
@@ -565,7 +571,14 @@ fn test_multi_bar_pattern_lines_put_one_bar_per_line_with_leading_bar_lines() {
     );
 
     // Steps with an explicit length make the bar position unknown, so no bar line is inserted.
-    let lengths = "bpm: 120\npad = Saw()\n\n#intro 8bars {\n    pad [Fm9:2bars  Db:2bars\n         Ab:2bars  Eb:2bars]\n}\n";
+    let lengths = r#"bpm: 120
+pad = Saw()
+
+#intro 8bars {
+    pad [Fm9:2bars  Db:2bars
+         Ab:2bars  Eb:2bars]
+}
+"#;
     let formatted_lengths = tona_fmt(lengths);
     assert!(
         !formatted_lengths.contains('|'),

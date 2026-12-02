@@ -21,7 +21,14 @@ const fn active_intent_budget_ms() -> f64 {
 }
 
 fn build_24_track_64_bar_studio_script() -> String {
-    let mut src = String::from("bpm: 128\nmeter: 4/4\nroot: C3\nscale: #minor\n\n");
+    let mut src = String::from(
+        r#"bpm: 128
+meter: 4/4
+root: C3
+scale: #minor
+
+"#,
+    );
     for idx in 0..8_usize {
         writeln!(
             src,
@@ -71,7 +78,12 @@ fn build_24_track_64_bar_studio_script() -> String {
         }
         src.push_str("}\n");
     }
-    src.push_str("\nsong {\n    loop 1..65\n");
+    src.push_str(
+        r#"
+song {
+    loop 1..65
+"#,
+    );
     for (sec, _) in sections {
         writeln!(src, "    #{sec}").expect("write song section");
     }

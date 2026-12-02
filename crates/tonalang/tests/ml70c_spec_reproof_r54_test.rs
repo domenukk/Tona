@@ -104,20 +104,46 @@ fn assert_pcm_equiv(label: &str, lhs_src: &str, rhs_src: &str) {
 
 #[test]
 fn r54_f01a_lowpass_constructor_with_drv_and_lfo_promotes_to_ladder() {
-    let hdr = "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\n";
-    let tail = "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n";
+    let hdr = r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+"#;
+    let tail = r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#;
 
-    let ref_chained =
-        format!("{hdr}fx = LadderFilter(cutoff: 1.8khz, drive: 4).chorus(0.2)\na -> fx\n{tail}");
-    let lhs_chained = format!("{hdr}fx = LowPass(1.8khz, drv: 4).chorus(0.2)\na -> fx\n{tail}");
+    let ref_chained = format!(
+        r#"{hdr}fx = LadderFilter(cutoff: 1.8khz, drive: 4).chorus(0.2)
+a -> fx
+{tail}"#
+    );
+    let lhs_chained = format!(
+        r#"{hdr}fx = LowPass(1.8khz, drv: 4).chorus(0.2)
+a -> fx
+{tail}"#
+    );
     assert_pcm_equiv(
         "ctor_lowpass_chained_with_drv_promotes_to_ladder",
         &lhs_chained,
         &ref_chained,
     );
 
-    let ref_decl = format!("{hdr}fx = LadderFilter(cutoff: 1.8khz, drive: 4)\na -> fx\n{tail}");
-    let lhs_decl = format!("{hdr}fx = LowPass(1.8khz, drv: 4)\na -> fx\n{tail}");
+    let ref_decl = format!(
+        r#"{hdr}fx = LadderFilter(cutoff: 1.8khz, drive: 4)
+a -> fx
+{tail}"#
+    );
+    let lhs_decl = format!(
+        r#"{hdr}fx = LowPass(1.8khz, drv: 4)
+a -> fx
+{tail}"#
+    );
     assert_pcm_equiv(
         "ctor_lowpass_decl_with_drv_promotes_to_ladder",
         &lhs_decl,
@@ -131,9 +157,16 @@ fn r54_f01a_lowpass_constructor_with_drv_and_lfo_promotes_to_ladder() {
         &ref_decl,
     );
 
-    let ref_q =
-        format!("{hdr}fx = LadderFilter(cutoff: 1.8khz, res: 0.45, drive: 4)\na -> fx\n{tail}");
-    let lhs_q = format!("{hdr}fx = LowPass(1.8khz, 0.45, drv: 4)\na -> fx\n{tail}");
+    let ref_q = format!(
+        r#"{hdr}fx = LadderFilter(cutoff: 1.8khz, res: 0.45, drive: 4)
+a -> fx
+{tail}"#
+    );
+    let lhs_q = format!(
+        r#"{hdr}fx = LowPass(1.8khz, 0.45, drv: 4)
+a -> fx
+{tail}"#
+    );
     assert_pcm_equiv(
         "ctor_lowpass_positional_q_migrates_to_resonance",
         &lhs_q,
@@ -141,12 +174,21 @@ fn r54_f01a_lowpass_constructor_with_drv_and_lfo_promotes_to_ladder() {
     );
 
     let ref_lfo = format!(
-        "{hdr}fx = LadderFilter(cutoff: 1.8khz, drive: 2 + Lfo(3hz, shape: #sine) * 3)\na -> fx\n{tail}"
+        r#"{hdr}fx = LadderFilter(cutoff: 1.8khz, drive: 2 + Lfo(3hz, shape: #sine) * 3)
+a -> fx
+{tail}"#
     );
-    let lhs_lfo =
-        format!("{hdr}fx = LowPass(1.8khz, drv: 2 + Lfo(3hz, shape: #sine) * 3)\na -> fx\n{tail}");
+    let lhs_lfo = format!(
+        r#"{hdr}fx = LowPass(1.8khz, drv: 2 + Lfo(3hz, shape: #sine) * 3)
+a -> fx
+{tail}"#
+    );
     assert_pcm_equiv("ctor_lowpass_inline_lfo_drv_modulation", &lhs_lfo, &ref_lfo);
-    let static_drv2 = format!("{hdr}fx = LadderFilter(cutoff: 1.8khz, drive: 2)\na -> fx\n{tail}");
+    let static_drv2 = format!(
+        r#"{hdr}fx = LadderFilter(cutoff: 1.8khz, drive: 2)
+a -> fx
+{tail}"#
+    );
     let pcm_mod = render_stereo(compile_clean_str(&lhs_lfo), DETERMINISM_FRAMES_2048);
     let pcm_static = render_stereo(compile_clean_str(&static_drv2), DETERMINISM_FRAMES_2048);
     assert!(
@@ -157,15 +199,47 @@ fn r54_f01a_lowpass_constructor_with_drv_and_lfo_promotes_to_ladder() {
 
 #[test]
 fn r54_f01b_single_stage_lowpass_clone_call_and_brace_drv_override() {
-    let hdr = "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\n";
-    let tail = "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n";
-    let ref_drv4 = format!("{hdr}fx_r = LadderFilter(cutoff: 1.8khz, drive: 4)\na -> fx_r\n{tail}");
-    let ref_drv0 = format!("{hdr}fx_r = LadderFilter(cutoff: 1.8khz, drive: 0)\na -> fx_r\n{tail}");
-    let ref_drv6 = format!("{hdr}fx_r = LadderFilter(cutoff: 1.8khz, drive: 6)\na -> fx_r\n{tail}");
+    let hdr = r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+"#;
+    let tail = r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#;
+    let ref_drv4 = format!(
+        r#"{hdr}fx_r = LadderFilter(cutoff: 1.8khz, drive: 4)
+a -> fx_r
+{tail}"#
+    );
+    let ref_drv0 = format!(
+        r#"{hdr}fx_r = LadderFilter(cutoff: 1.8khz, drive: 0)
+a -> fx_r
+{tail}"#
+    );
+    let ref_drv6 = format!(
+        r#"{hdr}fx_r = LadderFilter(cutoff: 1.8khz, drive: 6)
+a -> fx_r
+{tail}"#
+    );
 
-    let call_clone = format!("{hdr}fx1 = LowPass(1.8khz)\nfx2 = fx1(drv: 4)\na -> fx2\n{tail}");
-    let brace_clone =
-        format!("{hdr}fx1 = LowPass(1.8khz)\nfx2 = fx1 {{ drv: 4 }}\na -> fx2\n{tail}");
+    let call_clone = format!(
+        r#"{hdr}fx1 = LowPass(1.8khz)
+fx2 = fx1(drv: 4)
+a -> fx2
+{tail}"#
+    );
+    let brace_clone = format!(
+        r#"{hdr}fx1 = LowPass(1.8khz)
+fx2 = fx1 {{ drv: 4 }}
+a -> fx2
+{tail}"#
+    );
     assert_pcm_equiv(
         "single_stage_lowpass_call_clone_drv4",
         &call_clone,
@@ -185,7 +259,11 @@ fn r54_f01b_single_stage_lowpass_clone_call_and_brace_drv_override() {
     );
 
     let gen2_call = format!(
-        "{hdr}fx1 = LowPass(1.8khz)\nfx2 = fx1(drv: 4)\nfx3 = fx2 {{ drv: 6 }}\na -> fx3\n{tail}"
+        r#"{hdr}fx1 = LowPass(1.8khz)
+fx2 = fx1(drv: 4)
+fx3 = fx2 {{ drv: 6 }}
+a -> fx3
+{tail}"#
     );
     assert_pcm_equiv(
         "2nd_gen_single_stage_ladder_clone_drv6",
@@ -197,23 +275,58 @@ fn r54_f01b_single_stage_lowpass_clone_call_and_brace_drv_override() {
 #[test]
 fn r54_f02_standalone_insert_chain_splices_mix_strip_and_sends_post_fx() {
     let base_hdr = concat!(
-        "bpm: 120\nseed: 19\nmastering: #raw\nautomix: off\n",
-        "a = Saw(gain: -9db)\nb = Sine(gain: -11db)\n",
+        r#"bpm: 120
+seed: 19
+mastering: #raw
+automix: off
+"#,
+        r#"a = Saw(gain: -9db)
+b = Sine(gain: -11db)
+"#,
         "fx1 = Bus().hpf(120hz).reverb(mix: 0.25)\n",
         "fx2 = Bus().lpf(1.2khz).delay(time: 1/8, mix: 0.25)\n",
     );
-    let base_song = "#m 1bar {\n    a [C3:1bar]\n    b [G3:1bar]\n}\nsong {\n    #m\n}\n";
+    let base_song = r#"#m 1bar {
+    a [C3:1bar]
+    b [G3:1bar]
+}
+song {
+    #m
+}
+"#;
     let inline_ref = concat!(
-        "bpm: 120\nseed: 19\nmastering: #raw\nautomix: off\n",
-        "a = Saw(gain: -9db).lpf(900hz).chorus(0.2)\nb = Sine(gain: -11db)\n",
+        r#"bpm: 120
+seed: 19
+mastering: #raw
+automix: off
+"#,
+        r#"a = Saw(gain: -9db).lpf(900hz).chorus(0.2)
+b = Sine(gain: -11db)
+"#,
         "fx1 = Bus().hpf(120hz).reverb(mix: 0.25)\n",
         "fx2 = Bus().lpf(1.2khz).delay(time: 1/8, mix: 0.25)\n",
-        "mix {\n    a -3db pan: -0.2 fx1: -6db fx2: -9db\n}\n",
-        "#m 1bar {\n    a [C3:1bar]\n    b [G3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"mix {
+    a -3db pan: -0.2 fx1: -6db fx2: -9db
+}
+"#,
+        r#"#m 1bar {
+    a [C3:1bar]
+    b [G3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
 
     let standalone_multiline = format!(
-        "{base_hdr}a\n    .lpf(900hz)\n    .chorus(0.2)\nmix {{\n    a -3db pan: -0.2 fx1: -6db fx2: -9db\n}}\n{base_song}"
+        r#"{base_hdr}a
+    .lpf(900hz)
+    .chorus(0.2)
+mix {{
+    a -3db pan: -0.2 fx1: -6db fx2: -9db
+}}
+{base_song}"#
     );
     assert_pcm_equiv(
         "standalone_multiline_insert_fx_before_mix_row",
@@ -222,7 +335,15 @@ fn r54_f02_standalone_insert_chain_splices_mix_strip_and_sends_post_fx() {
     );
 
     let raw_mixed_multiline = format!(
-        "{base_hdr}a\n    .lpf(900hz)\n    .send(fx1, -6db)\n    .chorus(0.2)\n    .send(fx2, -9db)\nmix {{\n    a -3db pan: -0.2\n}}\n{base_song}"
+        r#"{base_hdr}a
+    .lpf(900hz)
+    .send(fx1, -6db)
+    .chorus(0.2)
+    .send(fx2, -9db)
+mix {{
+    a -3db pan: -0.2
+}}
+{base_song}"#
     );
     let fixed_mixed = tona_fmt_fix(&raw_mixed_multiline);
     assert!(!fixed_mixed.contains(".send("));
@@ -251,7 +372,8 @@ fn r54_f03_dotted_and_brace_fx_clone_override_oob_range_diagnostics() {
         ),
         (
             "call_oob_tier3_lp_drv",
-            "fx_lp = LowPass(1.8khz).chorus(0.2)\nfx_bad = fx_lp(drv: 999)",
+            r#"fx_lp = LowPass(1.8khz).chorus(0.2)
+fx_bad = fx_lp(drv: 999)"#,
         ),
         ("brace_oob_drv_high", "fx_bad = fx1 { drv: 999 }"),
         ("brace_oob_drv_neg", "fx_bad = fx1 { drv: -1 }"),
@@ -274,7 +396,12 @@ fn r54_f03_dotted_and_brace_fx_clone_override_oob_range_diagnostics() {
     ];
     for (lbl, bad_decl) in oob_cases {
         let src = format!(
-            "bpm: 120\na = Saw()\nfx1 = LowPass(1.8khz).distortion(drv: 3, mix: 0.4).lpf(900hz, res: 0.3).reverb(mix: 0.15)\n{bad_decl}\na [C3]\n"
+            r#"bpm: 120
+a = Saw()
+fx1 = LowPass(1.8khz).distortion(drv: 3, mix: 0.4).lpf(900hz, res: 0.3).reverb(mix: 0.15)
+{bad_decl}
+a [C3]
+"#
         );
         let diags = compile(&src).diagnostics;
         assert!(
@@ -284,11 +411,15 @@ fn r54_f03_dotted_and_brace_fx_clone_override_oob_range_diagnostics() {
     }
 
     let valid_src = concat!(
-        "bpm: 120\na = Saw()\n",
+        r#"bpm: 120
+a = Saw()
+"#,
         "fx1 = LowPass(1.8khz).distortion(drv: 3, mix: 0.4).lpf(900hz, res: 0.3).reverb(mix: 0.15)\n",
         "fx2 = fx1(lpf#1.cutoff: 2.2khz, drv: 5)\n",
         "fx3 = fx2 { lpf#2.cutoff: 750hz, mix: 0.25 }\n",
-        "a -> fx3\na [C3]\n",
+        r#"a -> fx3
+a [C3]
+"#,
     );
     let _graph = compile_clean_str(valid_src);
 }
@@ -296,19 +427,48 @@ fn r54_f03_dotted_and_brace_fx_clone_override_oob_range_diagnostics() {
 #[test]
 fn r54_f04_tona_fmt_fix_singleline_standalone_mixed_send_extraction() {
     let base_hdr = concat!(
-        "bpm: 120\nseed: 19\nmastering: #raw\nautomix: off\n",
-        "a = Saw(gain: -9db)\nb = Sine(gain: -11db)\n",
+        r#"bpm: 120
+seed: 19
+mastering: #raw
+automix: off
+"#,
+        r#"a = Saw(gain: -9db)
+b = Sine(gain: -11db)
+"#,
         "fx1 = Bus().hpf(120hz).reverb(mix: 0.25)\n",
         "fx2 = Bus().lpf(1.2khz).delay(time: 1/8, mix: 0.25)\n",
     );
-    let base_song = "#m 1bar {\n    a [C3:1bar]\n    b [G3:1bar]\n}\nsong {\n    #m\n}\n";
+    let base_song = r#"#m 1bar {
+    a [C3:1bar]
+    b [G3:1bar]
+}
+song {
+    #m
+}
+"#;
     let canon_ref = concat!(
-        "bpm: 120\nseed: 19\nmastering: #raw\nautomix: off\n",
-        "a = Saw(gain: -9db).lpf(900hz).chorus(0.2)\nb = Sine(gain: -11db)\n",
+        r#"bpm: 120
+seed: 19
+mastering: #raw
+automix: off
+"#,
+        r#"a = Saw(gain: -9db).lpf(900hz).chorus(0.2)
+b = Sine(gain: -11db)
+"#,
         "fx1 = Bus().hpf(120hz).reverb(mix: 0.25)\n",
         "fx2 = Bus().lpf(1.2khz).delay(time: 1/8, mix: 0.25)\n",
-        "mix {\n    a fx1: -6db fx2: -9db\n}\n",
-        "#m 1bar {\n    a [C3:1bar]\n    b [G3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"mix {
+    a fx1: -6db fx2: -9db
+}
+"#,
+        r#"#m 1bar {
+    a [C3:1bar]
+    b [G3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
 
     for (lbl, chain_line) in [

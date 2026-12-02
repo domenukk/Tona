@@ -33,7 +33,12 @@ fn test_encode_flac_stereo_mono_and_24bit() {
 fn test_wasm_audio_runtime_hot_path_note_off_and_telemetry_buffer_reuse() {
     let mut rt = WasmAudioRuntime::new(48_000.0);
     let summary = rt
-        .load_script("bpm: 128\nlead = PolySynth(waveform: #saw)\nlead > out\n")
+        .load_script(
+            r#"bpm: 128
+lead = PolySynth(waveform: #saw)
+lead > out
+"#,
+        )
         .expect("compile script");
     assert!(summary.contains("\"ok\":true"));
 
@@ -600,7 +605,12 @@ acid = Saw(cutoff: 400hz)
     let mut silent_rt = WasmAudioRuntime::new(48_000.0);
     silent_rt
         .load_script_quantized(
-            "bpm: 120\npad = Saw()\n#s 1bar {\n    pad [_ _ _ _]\n}\n",
+            r#"bpm: 120
+pad = Saw()
+#s 1bar {
+    pad [_ _ _ _]
+}
+"#,
             0.0,
         )
         .expect("silent script should load");
@@ -616,7 +626,12 @@ acid = Saw(cutoff: 400hz)
     let mut metro_rt = WasmAudioRuntime::new(48_000.0);
     metro_rt
         .load_script_quantized(
-            "bpm: 120\npad = Saw()\n#s 1bar {\n    pad [_ _ _ _]\n}\n",
+            r#"bpm: 120
+pad = Saw()
+#s 1bar {
+    pad [_ _ _ _]
+}
+"#,
             0.0,
         )
         .expect("silent script should load");
@@ -633,7 +648,13 @@ acid = Saw(cutoff: 400hz)
     let mut solo_rt = WasmAudioRuntime::new(48_000.0);
     solo_rt
         .load_script_quantized(
-            "bpm: 120\narp = Saw()\n#s 1bar {\n    arp [_ C4:3]\n}\nbass = Saw()\n",
+            r#"bpm: 120
+arp = Saw()
+#s 1bar {
+    arp [_ C4:3]
+}
+bass = Saw()
+"#,
             0.0,
         )
         .expect("load two-track script");
@@ -755,7 +776,12 @@ brk = Sample(\"drum_break_120bpm.wav\", cutoff: 4200hz, pitch: 0.0).slice(16)
 fn test_m25_3_seek_to_beat_warm_reuses_preallocated_crossfade_buffers_without_reallocation() {
     let mut rt = WasmAudioRuntime::new(48_000.0);
     rt.load_script(
-        "bpm: 128\nlead = PolySynth(waveform: #saw, cutoff: 1800hz)\n#main 4bars {\n    lead [C4 E4 G4 B4]\n}\n",
+        r#"bpm: 128
+lead = PolySynth(waveform: #saw, cutoff: 1800hz)
+#main 4bars {
+    lead [C4 E4 G4 B4]
+}
+"#,
     )
     .expect("load script");
     rt.set_playing(true);
@@ -809,8 +835,11 @@ fn test_flac_96khz_ceiling_and_offline_flac_bounds() {
     }
 
     // Offline Tona FLAC renders at 8 kHz and 96 kHz and rejects < 8 kHz, > 96 kHz, and NaN.
-    let script =
-        "bpm: 120\nlead = PolySynth(waveform: #saw)\n#a 1bar { lead [C4 E4 G4 C5] }\nsong { #a }\n";
+    let script = r#"bpm: 120
+lead = PolySynth(waveform: #saw)
+#a 1bar { lead [C4 E4 G4 C5] }
+song { #a }
+"#;
     let flac_96k = render_tona_script_offline_flac_wasm(script, 0.1, 96_000.0)
         .expect("offline FLAC at 96 kHz must succeed");
     assert_eq!(&flac_96k[..4], b"fLaC");

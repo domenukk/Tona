@@ -456,7 +456,11 @@ fn test_ml58_6_stdlib_canonical_migration_and_catalog_entries() {
     }
 
     let archtop_res = tonalang::compile(
-        "use \"stdlib/instruments/guitars.tona\"\nbpm: 120\ngtr = ArchtopJazzGuitar()\ngtr [C3]\n",
+        r#"use "stdlib/instruments/guitars.tona"
+bpm: 120
+gtr = ArchtopJazzGuitar()
+gtr [C3]
+"#,
     );
     assert!(
         archtop_res.diagnostics.is_empty(),

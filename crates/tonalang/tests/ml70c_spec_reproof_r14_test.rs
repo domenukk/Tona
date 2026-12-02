@@ -161,16 +161,21 @@ fn stereo_max_diff(al: &[f32], ar: &[f32], bl: &[f32], br: &[f32]) -> f32 {
 
 #[test]
 fn r14_f01_neg_inf_db_in_section_ramps_assignments_and_constructors_fades_and_mutes_cleanly() {
-    let fade_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Synth()\n\
-        syn2 = Synth()\n\
-        #s1 1bar {\n\
-            syn.gain -> -infdb over 1bar #lin\n\
-            syn2.gain -infdb -> 1.0 over 1bar #lin\n\
-            syn [C4:16 _ _ _]\n\
-            syn2 [G4:16 _ _ _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let fade_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth()
+syn2 = Synth()
+#s1 1bar {
+syn.gain -> -infdb over 1bar #lin
+syn2.gain -infdb -> 1.0 over 1bar #lin
+syn [C4:16 _ _ _]
+syn2 [G4:16 _ _ _]
+}
+song {
+    #s1
+}
+"#;
     let (l_fade, _, g_fade) = compile_clean_and_render(fade_src, TWO_SECS);
     let syn_b1 = g_fade
         .param_at_beat("syn", PORT_GAIN, BEAT_ONE)
@@ -192,19 +197,25 @@ fn r14_f01_neg_inf_db_in_section_ramps_assignments_and_constructors_fades_and_mu
         "R14-F01 fade-out/fade-in broken: syn(b1={syn_b1:.5}, b2={syn_b2:.5}), syn2(b2={syn2_b2:.5}), early_rms={early_rms:.5}, mid_rms={mid_rms:.5}"
     );
 
-    let ctor_and_assign_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Synth()\n\
-        r = TinePiano(gain: -infdb)\n\
-        #s1 1bar {\n\
-            syn.gain = -infdb\n\
-            syn [C4:4 _ _ _]\n\
-            r [E4:4 _ _ _]\n\
-        }\n\
-        #s2 1bar {\n\
-            syn.gain -> 0.5 over 1bar #lin\n\
-            syn [C4:16 _ _ _]\n\
-        }\n\
-        song {\n    #s1\n    #s2\n}\n";
+    let ctor_and_assign_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth()
+r = TinePiano(gain: -infdb)
+#s1 1bar {
+syn.gain = -infdb
+syn [C4:4 _ _ _]
+r [E4:4 _ _ _]
+}
+#s2 1bar {
+syn.gain -> 0.5 over 1bar #lin
+syn [C4:16 _ _ _]
+}
+song {
+    #s1
+    #s2
+}
+"#;
     let (l_ca, _, g_ca) = compile_clean_and_render(ctor_and_assign_src, FOUR_SECS);
     let ctor_r = g_ca
         .param_at_beat("r", PORT_GAIN, BEAT_QUARTER)
@@ -229,16 +240,30 @@ fn r14_f01_neg_inf_db_in_section_ramps_assignments_and_constructors_fades_and_mu
 
 #[test]
 fn r14_f02_synth_gain_input_port_accepts_lfo_cable_modulation() {
-    let mod_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Synth(gain: 0.5)\n\
-        wob = Lfo(rate: 4hz, depth: 0.8, shape: #sine)\n\
-        wob * 0.5 -> syn.gain\n\
-        #s1 1bar {\n    syn [C4:16 _ _ _]\n}\n\
-        song {\n    #s1\n}\n";
-    let unmod_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        syn = Synth(gain: 0.5)\n\
-        #s1 1bar {\n    syn [C4:16 _ _ _]\n}\n\
-        song {\n    #s1\n}\n";
+    let mod_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth(gain: 0.5)
+wob = Lfo(rate: 4hz, depth: 0.8, shape: #sine)
+wob * 0.5 -> syn.gain
+#s1 1bar {
+    syn [C4:16 _ _ _]
+}
+song {
+    #s1
+}
+"#;
+    let unmod_src = r#"bpm: 120
+mastering: #raw
+automix: off
+syn = Synth(gain: 0.5)
+#s1 1bar {
+    syn [C4:16 _ _ _]
+}
+song {
+    #s1
+}
+"#;
     let (l_mod, _, g_mod) = compile_clean_and_render(mod_src, ONE_SEC);
     let (l_unmod, _, _) = compile_clean_and_render(unmod_src, ONE_SEC);
     let (ser_graph, name_to_id) = compile_to_serialized_graph(&g_mod);
@@ -262,30 +287,53 @@ fn r14_f02_synth_gain_input_port_accepts_lfo_cable_modulation() {
 
 #[test]
 fn r14_f03_automix_boolean_literals_work_in_sequential_overrides_and_use_imports() {
-    let body = "kick = Drum(#kick)\n\
-        bass = Saw(cutoff: 400hz)\n\
-        lead = TinePiano().reverb(0.2)\n\
-        #s1 1bar {\n\
-            kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-            bass [C2 _ G2 _  C2 _ G2 _  C2 _ G2 _  C2 _ G2 _]\n\
-            lead [C4 _ E4 _  G4 _ B4 _  C4 _ E4 _  G4 _ B4 _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let body = r#"kick = Drum(#kick)
+bass = Saw(cutoff: 400hz)
+lead = TinePiano().reverb(0.2)
+#s1 1bar {
+kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+bass [C2 _ G2 _  C2 _ G2 _  C2 _ G2 _  C2 _ G2 _]
+lead [C4 _ E4 _  G4 _ B4 _  C4 _ E4 _  G4 _ B4 _]
+}
+song {
+    #s1
+}
+"#;
 
     let (l_on_off, r_on_off, g_on_off) = compile_clean_and_render(
-        &format!("bpm: 120\nautomix: on\nautomix: off\n{body}"),
+        &format!(
+            r#"bpm: 120
+automix: on
+automix: off
+{body}"#
+        ),
         ONE_SEC,
     );
     let (l_on_false, r_on_false, g_on_false) = compile_clean_and_render(
-        &format!("bpm: 120\nautomix: on\nautomix: false\n{body}"),
+        &format!(
+            r#"bpm: 120
+automix: on
+automix: false
+{body}"#
+        ),
         ONE_SEC,
     );
     let (l_off_on, r_off_on, g_off_on) = compile_clean_and_render(
-        &format!("bpm: 120\nautomix: off\nautomix: on\n{body}"),
+        &format!(
+            r#"bpm: 120
+automix: off
+automix: on
+{body}"#
+        ),
         ONE_SEC,
     );
     let (l_off_true, r_off_true, g_off_true) = compile_clean_and_render(
-        &format!("bpm: 120\nautomix: off\nautomix: true\n{body}"),
+        &format!(
+            r#"bpm: 120
+automix: off
+automix: true
+{body}"#
+        ),
         ONE_SEC,
     );
 
@@ -311,12 +359,20 @@ fn r14_f03_automix_boolean_literals_work_in_sequential_overrides_and_use_imports
     std::fs::write(&inc_off, "automix: off\n").expect("write inc_automix_off.tona");
 
     let (l_use_f, r_use_f, g_use_f) = compile_clean_and_render_with_base_dir(
-        &format!("use \"inc_automix_false.tona\"\nbpm: 120\n{body}"),
+        &format!(
+            r#"use "inc_automix_false.tona"
+bpm: 120
+{body}"#
+        ),
         Some(tmp_dir.path()),
         ONE_SEC,
     );
     let (l_use_o, r_use_o, g_use_o) = compile_clean_and_render_with_base_dir(
-        &format!("use \"inc_automix_off.tona\"\nbpm: 120\n{body}"),
+        &format!(
+            r#"use "inc_automix_off.tona"
+bpm: 120
+{body}"#
+        ),
         Some(tmp_dir.path()),
         ONE_SEC,
     );
@@ -445,16 +501,25 @@ fn r14_f04_polysynth_idle_smoother_snaps_between_16th_notes_despite_dc_blocker_t
 
 #[test]
 fn r14_f05_mixed_db_and_unitless_macro_bounds_convert_unitless_endpoint() {
-    let mixed_macro_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        macro m_mix = 0.5 {\n    syn.gain: -12db..1.0\n}\n\
-        macro m_zero = 0.0 {\n    syn2.gain: 0..0db\n}\n\
-        syn = Synth()\n\
-        syn2 = Synth()\n\
-        #s1 1bar {\n\
-            syn [C4:4 _ _ _]\n\
-            syn2 [G4:4 _ _ _]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let mixed_macro_src = r#"bpm: 120
+mastering: #raw
+automix: off
+macro m_mix = 0.5 {
+    syn.gain: -12db..1.0
+}
+macro m_zero = 0.0 {
+    syn2.gain: 0..0db
+}
+syn = Synth()
+syn2 = Synth()
+#s1 1bar {
+syn [C4:4 _ _ _]
+syn2 [G4:4 _ _ _]
+}
+song {
+    #s1
+}
+"#;
     let (_, _, g_mm) = compile_clean_and_render(mixed_macro_src, HALF_SEC);
     let got_mix_mid = g_mm
         .param_at_beat("syn", PORT_GAIN, BEAT_ZERO)

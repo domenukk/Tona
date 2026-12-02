@@ -280,18 +280,29 @@ fn assert_sampler_family_inline_filter_routing(
     let vp = dir.join(format!("{tag}.tona"));
     let src = format!(
         concat!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n",
+            r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
             "macro mac_up = 0.5 {{ t_mu.cutoff: 200hz..1800hz }}\n",
             "w = Lfo(3hz, shape: #sine)\n",
             "t1 = {ctor}.{stage}\nw * 120hz -> t1.cutoff\nt2 = t1(cutoff: 500hz, res: 0.6)\n",
-            "t_rm = {ctor}.{stage}\nt_ln = {ctor}.{stage}\n",
-            "t_mu = {ctor}.{stage}\nt_md = {ctor}.{stage}\n",
+            r#"t_rm = {ctor}.{stage}
+t_ln = {ctor}.{stage}
+"#,
+            r#"t_mu = {ctor}.{stage}
+t_md = {ctor}.{stage}
+"#,
             "macro mac_dn = 0.5 {{ t_md.cutoff: 200hz..1800hz }}\n",
             "#s 1bar {{\n",
             "    t1 {pat} ; t2 {pat} ; t_rm {pat} ; t_ln {pat} ; t_mu {pat} ; t_md {pat}\n",
             "    t_rm.cutoff 200hz -> 1000hz #lin over 1bar\n",
             "}}\n",
-            "song {{\n    #s\n    t_ln.cutoff 1: 200hz 2: 1800hz #lin\n}}\n",
+            r#"song {{
+    #s
+    t_ln.cutoff 1: 200hz 2: 1800hz #lin
+}}
+"#,
         ),
         ctor = ctor_expr,
         stage = stage_call,
@@ -463,7 +474,10 @@ fn test_r48_f02_promoted_lowpass_to_ladder_seeds_unity_drive_and_restores_step_l
     write_stereo_multitone_wav(&guard.path.join("audio/hit.wav"), FRAMES_FOUR_BEATS_48K);
     let vp = guard.path.join("f02_restore.tona");
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "w = Lfo(3hz, shape: #sine)\n",
         "n_unprom = Noise(#pink, gain: -6db).lpf(cutoff: 900hz, res: 0.3)\n",
         "n_explicit = Noise(#pink, gain: -6db).lpf(cutoff: 900hz, res: 0.3, drv: 0.0)\n",
@@ -541,11 +555,27 @@ fn test_r48_f03_tona_fmt_fix_preserves_arrow_pipes_and_standalone_terminal_hops(
         ("a_gt_sat_gt_out", "a > sat > out"),
         (
             "multiline_plus_arrow",
-            "a\n    .chorus(0.2)\n    .reverb(mix: 0.15)\na -> sat -> out",
+            r#"a
+    .chorus(0.2)
+    .reverb(mix: 0.15)
+a -> sat -> out"#,
         ),
     ] {
         let raw = format!(
-            "bpm: 120\nseed: 7\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\nsat = Distortion(drv: 4.0, mix: 0.35)\n{pipe_block}\n#m 1bar {{\n    a [C3:1bar]\n}}\nsong {{\n    #m\n}}\n"
+            r#"bpm: 120
+seed: 7
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+sat = Distortion(drv: 4.0, mix: 0.35)
+{pipe_block}
+#m 1bar {{
+    a [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
         );
         let legacy_fixed = fix_deprecated_syntax(&raw);
         let fixed_fmt = tona_fmt_fix(&raw);
@@ -591,7 +621,10 @@ fn test_r48_f04_tona_fmt_fix_preserves_keyword_named_lhs_bindings_while_upgradin
     let guard = TempDirGuard::new("f04_keyword_lhs_bindings");
     write_stereo_multitone_wav(&guard.path.join("audio/hit.wav"), FRAMES_TWO_BEATS_48K);
     let valid_kw_lhs = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "mod = Lfo(2hz, shape: #sine)\n",
         "synth = PolySynth(cutoff: 900hz, gain: -9db)\n",
         "inst = Pluck(cutoff: 1200hz, gain: -9db)\n",
@@ -602,8 +635,14 @@ fn test_r48_f04_tona_fmt_fix_preserves_keyword_named_lhs_bindings_while_upgradin
         "effect = Reverb(mix: 0.2)\n",
         "mod * 150hz -> synth.cutoff\n",
         "synth > filter > fx > effect\n",
-        "#m 1bar {\n    synth [C3:1bar] ; inst [E3:1bar] ; instrument [G3:1bar] ; sample [C4:1bar]\n}\n",
-        "song {\n    #m\n}\n",
+        r#"#m 1bar {
+    synth [C3:1bar] ; inst [E3:1bar] ; instrument [G3:1bar] ; sample [C4:1bar]
+}
+"#,
+        r#"song {
+    #m
+}
+"#,
     );
     let fixed = tona_fmt_fix(valid_kw_lhs);
     for kw_name in [
@@ -672,16 +711,43 @@ fn test_r48_f05_lane_workspace_keyword_tokenized_track_names_add_rename_delete_a
     let guard = TempDirGuard::new("f05_lane_workspace_kw_tracks");
     write_stereo_multitone_wav(&guard.path.join("audio/hit.wav"), FRAMES_FOUR_BEATS_48K);
     let studio_src = tona_fmt(concat!(
-        "bpm: 120\nroot: C3\nscale: #minor\nmastering: #raw\nautomix: off\n\n",
+        r#"bpm: 120
+root: C3
+scale: #minor
+mastering: #raw
+automix: off
+
+"#,
         "bass = Bass(cutoff: 380hz, res: 0.3, drv: 2.0, gain: -6db)\n",
         "smp = Sample(\"hit.wav\", lpf: 1400hz, res: 0.25, drv: 2.5, gain: -6db)\n",
         "syn = Saw(cutoff: 1200hz, res: 0.2, gain: -9db)\n",
         "filt = Noise(#pink, gain: -10db).lpf(cutoff: 900hz, res: 0.3, drv: 1.5)\n",
-        "fx_sat = Saturation(drv: 0.4, mix: 0.35)\nfx_rev = Reverb(mix: 0.15)\n\n",
+        r#"fx_sat = Saturation(drv: 0.4, mix: 0.35)
+fx_rev = Reverb(mix: 0.15)
+
+"#,
         "smp -> fx_sat -> fx_rev -> out\n\n",
-        "mix {\n    bass -3db\n    smp -4db\n    syn -6db\n    filt -8db\n}\n\n",
-        "#intro 2bars {\n    bass [C2:2bars]\n    smp [C4:2bars]\n    syn [G3:2bars]\n    filt [C3:2bars]\n}\n\n",
-        "song {\n    #intro\n    bass.drv 1: 2.0 2: 5.0 #smooth\n}\n",
+        r#"mix {
+    bass -3db
+    smp -4db
+    syn -6db
+    filt -8db
+}
+
+"#,
+        r#"#intro 2bars {
+    bass [C2:2bars]
+    smp [C4:2bars]
+    syn [G3:2bars]
+    filt [C3:2bars]
+}
+
+"#,
+        r#"song {
+    #intro
+    bass.drv 1: 2.0 2: 5.0 #smooth
+}
+"#,
     ));
     let ws0 = match explode_into_lane_files(&studio_src) {
         Ok(ws) => ws,

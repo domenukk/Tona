@@ -128,7 +128,7 @@ preset VizQuantumPhaseSpace = VideoOut(
     speed: 0.85,
 )
 
-preset VizGargantuaSingularity = VideoOut(
+preset VizKerrSingularity = VideoOut(
     fps: 60,
     width: 1280,
     height: 720,
@@ -243,7 +243,7 @@ preset VizKaleidoMandala = VideoOut(
     speed: 0.82,
 )
 
-preset VizItunesMagnetosphere = VideoOut(
+preset VizCelestialMagnetosphere = VideoOut(
     fps: 60,
     width: 1280,
     height: 720,

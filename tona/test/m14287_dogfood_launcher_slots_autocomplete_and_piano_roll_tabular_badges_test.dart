@@ -151,10 +151,10 @@ void main() {
         restoreFromDisk: false,
       );
 
-      final berghain = controller.presets.firstWhere(
-        (p) => p.id == 'berghain_monolith',
+      final monolith = controller.presets.firstWhere(
+        (p) => p.id == 'concrete_monolith',
       );
-      controller.loadScript(berghain.code, quantized: false);
+      controller.loadScript(monolith.code, quantized: false);
 
       await tester.pumpWidget(
         MaterialApp(

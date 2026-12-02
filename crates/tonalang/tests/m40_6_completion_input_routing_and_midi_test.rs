@@ -67,7 +67,9 @@ fn autocomplete_strips_raw_markdown_and_hides_frozen_track_and_internal_symbols(
     }
 
     // In-scope user source containing an internal `__freeze_tmp` binding hides it and strips backticks.
-    let src = "__freeze_tmp = Saw()\nlead = PolySynth()\n";
+    let src = r#"__freeze_tmp = Saw()
+lead = PolySynth()
+"#;
     let rhs = get_completions_at(&format!("{src}pad = "), 3, 6);
     assert!(
         !rhs.iter()
@@ -174,7 +176,8 @@ fn completions_are_cleanly_scoped_by_syntax_context() {
     );
 
     // 2. Method context (`lead.`) -> methods and modulatable params only (no constructors/#tags).
-    let method_src = "lead = PolySynth()\nlead.";
+    let method_src = r#"lead = PolySynth()
+lead."#;
     let method_items = get_completions_at(method_src, 2, 5);
     assert!(
         method_items.iter().any(|c| c.label == "reverb")

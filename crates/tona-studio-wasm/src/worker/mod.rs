@@ -720,10 +720,16 @@ mod wave_r4_selective_undo_tests {
     fn gate_r_wasm_solo_non_code_undo_preserves_selective_undo_and_remote_noop_and_hydration() {
         // 1. Solo non-code undo (ToggleTrackSolo) MUST NOT pop real code edits off selective_undo!
         let mut worker = WasmStudioWorker::new();
-        let initial = "bpm: 120\nkick = Drum(#kick, punch: 0.50)\nbass = Saw(cutoff: 400hz)\n";
+        let initial = r#"bpm: 120
+kick = Drum(#kick, punch: 0.50)
+bass = Saw(cutoff: 400hz)
+"#;
         let (_init_resp, init_mut) = worker.apply_mutated_code_verbatim(String::from(initial));
         assert!(init_mut);
-        let edited = "bpm: 120\nkick = Drum(#kick, punch: 0.88)\nbass = Saw(cutoff: 400hz)\n";
+        let edited = r#"bpm: 120
+kick = Drum(#kick, punch: 0.88)
+bass = Saw(cutoff: 400hz)
+"#;
         let (_edit_resp, edit_mut) = worker.apply_mutated_code_verbatim(String::from(edited));
         assert!(edit_mut);
         let track_id = worker
@@ -758,7 +764,10 @@ mod wave_r4_selective_undo_tests {
         assert_eq!(worker.core.state().code_text, edited);
 
         // Now receive a remote edit on bass; selective undo MUST still revert our local punch 0.88 -> 0.50 while keeping remote bass 900hz!
-        let remote = "bpm: 120\nkick = Drum(#kick, punch: 0.88)\nbass = Saw(cutoff: 900hz)\n";
+        let remote = r#"bpm: 120
+kick = Drum(#kick, punch: 0.88)
+bass = Saw(cutoff: 900hz)
+"#;
         let (_r, _) = worker.apply_remote_code_sync_verbatim(String::from(remote));
         let (_u, did_sel) = worker.execute_undo_or_redo(false);
         assert!(did_sel);
@@ -775,7 +784,9 @@ mod wave_r4_selective_undo_tests {
 
         // 2. No-op remote sync (`prev_code == new_source`) MUST activate selective remote mode!
         let mut w_noop = WasmStudioWorker::new();
-        let seed = "bpm: 124\nlead = PolySynth(cutoff: 1000hz)\n";
+        let seed = r#"bpm: 124
+lead = PolySynth(cutoff: 1000hz)
+"#;
         let (_seed_resp, seed_mut) = w_noop.apply_mutated_code_verbatim(String::from(seed));
         assert!(seed_mut);
         assert!(!w_noop.selective_undo.has_remote_edits());
@@ -789,7 +800,11 @@ mod wave_r4_selective_undo_tests {
         // 3. OPFS/IDB hydration on initial bind_or_switch_project MUST clear stale selective_undo!
         let mut w_hyd = WasmStudioWorker::new();
         let mut saved_state = tona_studio_core::StudioState::default();
-        saved_state.code_text = String::from("bpm: 132\nlead = Saw()\n");
+        saved_state.code_text = String::from(
+            r#"bpm: 132
+lead = Saw()
+"#,
+        );
         let bytes = serde_json::to_vec(&saved_state).expect("ser state");
         let mut opfs_seed = crate::OpfsStore::new("hyd_proj");
         let _saved_bytes = opfs_seed.save_snapshot(&bytes).expect("seed opfs");

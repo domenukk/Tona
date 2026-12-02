@@ -519,7 +519,16 @@ pub fn import_midi_smf_to_workspace(smf_bytes: &[u8]) -> Result<TonaWorkspace, S
     ws.manifest.metadata.scale = String::from(bundle.scale);
     ws.manifest.metadata.time_signature = bundle.meter;
     ws.master_source = crate::formatter::format_script(&format!(
-        "bpm: {bpm_fmt}\n{meter_header}root: {}\nscale: #{}\n\n#main {}{bar_unit} {{ }}\n\nsong {{\n{}\n}}\n",
+        r#"bpm: {bpm_fmt}
+{meter_header}root: {}
+scale: #{}
+
+#main {}{bar_unit} {{ }}
+
+song {{
+{}
+}}
+"#,
         bundle.root_key,
         bundle.scale,
         bundle.global_bars,
@@ -541,10 +550,22 @@ pub fn import_midi_smf_to_workspace(smf_bytes: &[u8]) -> Result<TonaWorkspace, S
                 .iter()
                 .map(|r| format!("    {r}"))
                 .collect();
-            format!("\nsong {{\n{}\n}}\n", rows.join("\n"))
+            format!(
+                r#"
+song {{
+{}
+}}
+"#,
+                rows.join("\n")
+            )
         };
         let raw_track = format!(
-            "{}\n\n#main {{\n{}\n}}\n{auto_block}",
+            r#"{}
+
+#main {{
+{}
+}}
+{auto_block}"#,
             decls.join("\n"),
             pats.join("\n"),
         );
@@ -603,7 +624,13 @@ pub fn import_midi_smf_to_source(smf_bytes: &[u8]) -> Result<String, String> {
         String::new()
     } else {
         format!(
-            "{}\n\nmix {{\n{}\n}}\n\n",
+            r#"{}
+
+mix {{
+{}
+}}
+
+"#,
             decls.join("\n"),
             mix_rows.join("\n")
         )
@@ -614,7 +641,16 @@ pub fn import_midi_smf_to_source(smf_bytes: &[u8]) -> Result<String, String> {
         format!("\n{}\n", pat_rows.join("\n"))
     };
     let raw = format!(
-        "bpm: {bpm_fmt}\n{meter_header}root: {}\nscale: #{}\n\n{decl_block}#main {}{bar_unit} {{{pat_body}}}\n\nsong {{\n{}\n}}\n",
+        r#"bpm: {bpm_fmt}
+{meter_header}root: {}
+scale: #{}
+
+{decl_block}#main {}{bar_unit} {{{pat_body}}}
+
+song {{
+{}
+}}
+"#,
         bundle.root_key,
         bundle.scale,
         bundle.global_bars,
@@ -832,7 +868,14 @@ pub fn append_midi_smf_to_source(
         updated.push_str(&section_block);
         crate::workspace::export_als_midi::push_fmt(
             &mut updated,
-            format_args!("\nsong {{\n{}\n}}\n", all_song_rows.join("\n")),
+            format_args!(
+                r#"
+song {{
+{}
+}}
+"#,
+                all_song_rows.join("\n")
+            ),
         );
     }
 

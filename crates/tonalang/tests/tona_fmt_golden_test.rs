@@ -4,13 +4,15 @@ use tonalang::format_script;
 
 #[test]
 fn test_golden_techno_example_formatting() {
-    let unformatted = "bpm: 142; root: F#1; scale: #phrygian\n\
-let kick = Drum(#kick).tape(0.28).gain(-1.5.db) > out\n\
-let acid = Saw(decay: 260.ms).ladder(820.hz, res: 0.89, drive: 0.52).phaser().ping_pong(211.ms).reverb(0.90)\n\n\
-section #drop(16.bars) {\n\
-    kick.four\n\
-    acid.cutoff 300.hz->1.8.khz over 8.bars curve: #exp\n\
-}\n";
+    let unformatted = r#"bpm: 142; root: F#1; scale: #phrygian
+let kick = Drum(#kick).tape(0.28).gain(-1.5.db) > out
+let acid = Saw(decay: 260.ms).ladder(820.hz, res: 0.89, drive: 0.52).phaser().ping_pong(211.ms).reverb(0.90)
+
+section #drop(16.bars) {
+kick.four
+acid.cutoff 300.hz->1.8.khz over 8.bars curve: #exp
+}
+"#;
 
     // SPEC §18: dotless units (§3, Appendix B), no trailing zeros (§18.5), lines of at most 100
     // characters with chained calls continued one per line (§18.2), groups split by a blank line (§2).
@@ -35,7 +37,11 @@ section #drop(16bars) {
 
 #[test]
 fn test_formatter_idempotency_golden() {
-    let original = "bpm: 120\nroot: C1\nlet lead = Saw()\nlead.play [C3 Eb3 G3 Bb3]\n";
+    let original = r#"bpm: 120
+root: C1
+let lead = Saw()
+lead.play [C3 Eb3 G3 Bb3]
+"#;
     let once = format_script(original);
     let twice = format_script(&once);
     assert_eq!(once, twice, "Formatter must be strictly idempotent");

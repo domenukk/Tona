@@ -29,7 +29,7 @@ fn test_cumbia_electrica_every_instrument_solo_and_section_audit() {
         "tambores",
         "guacharaca",
         "contrabajo",
-        "wurli_skank",
+        "reed_skank",
         "marimba_chonta",
         "acordeon",
         "guitarra_costa",
@@ -104,13 +104,13 @@ fn test_cumbia_electrica_every_instrument_solo_and_section_audit() {
             && rms_map["contrabajo"] > -28.0
             && rms_map["tambores"] > -25.0
             && rms_map["guacharaca"] > -30.0
-            && rms_map["wurli_skank"] < rms_map["acordeon"] - 2.5,
-        "Lead accordion ({:.1} dB), upright bass ({:.1} dB), wooden tambores ({:.1} dB), and guacharaca ({:.1} dB) must have balanced studio presence with wurli_skank ({:.1} dB) tucked behind leads",
+            && rms_map["reed_skank"] < rms_map["acordeon"] - 2.5,
+        "Lead accordion ({:.1} dB), upright bass ({:.1} dB), wooden tambores ({:.1} dB), and guacharaca ({:.1} dB) must have balanced studio presence with reed_skank ({:.1} dB) tucked behind leads",
         rms_map["acordeon"],
         rms_map["contrabajo"],
         rms_map["tambores"],
         rms_map["guacharaca"],
-        rms_map["wurli_skank"]
+        rms_map["reed_skank"]
     );
 
     // Verify spectral hierarchy of authentic Colombian Cumbia instruments:
@@ -145,9 +145,9 @@ fn test_cumbia_electrica_every_instrument_solo_and_section_audit() {
         centroids["guitarra_costa"]
     );
     assert!(
-        centroids["wurli_skank"] > 900.0,
-        "wurli_skank must have clear offbeat Wurlitzer reed presence (> 900 Hz), got {:.0} Hz",
-        centroids["wurli_skank"]
+        centroids["reed_skank"] > 900.0,
+        "reed_skank must have clear offbeat reed-piano presence (> 900 Hz), got {:.0} Hz",
+        centroids["reed_skank"]
     );
     assert!(
         centroids["marimba_chonta"] > 650.0,

@@ -33,7 +33,11 @@ fn setup_studio_with_script(script: &str) -> (StudioCore, TrackId) {
 
 #[test]
 fn test_set_track_volume_emits_delta_and_updates_track_state() {
-    let (mut core, track_id) = setup_studio_with_script("bpm: 120\nkick = Drum(#kick)\n");
+    let (mut core, track_id) = setup_studio_with_script(
+        r#"bpm: 120
+kick = Drum(#kick)
+"#,
+    );
 
     let delta = core
         .apply_intent(StudioIntent::SetTrackVolumeDb {
@@ -57,7 +61,11 @@ fn test_set_track_volume_emits_delta_and_updates_track_state() {
 
 #[test]
 fn test_set_track_pan_emits_delta_and_updates_track_state() {
-    let (mut core, track_id) = setup_studio_with_script("bpm: 120\nkick = Drum(#kick)\n");
+    let (mut core, track_id) = setup_studio_with_script(
+        r#"bpm: 120
+kick = Drum(#kick)
+"#,
+    );
 
     let delta = core
         .apply_intent(StudioIntent::SetTrackPan {
@@ -81,7 +89,11 @@ fn test_set_track_pan_emits_delta_and_updates_track_state() {
 
 #[test]
 fn test_toggle_track_mute_emits_delta_and_updates_track_state() {
-    let (mut core, track_id) = setup_studio_with_script("bpm: 120\nkick = Drum(#kick)\n");
+    let (mut core, track_id) = setup_studio_with_script(
+        r#"bpm: 120
+kick = Drum(#kick)
+"#,
+    );
 
     // Initially unmuted
     assert!(!core.state().find_track(track_id).unwrap().muted);
@@ -119,7 +131,13 @@ fn test_toggle_track_mute_emits_delta_and_updates_track_state() {
 
 #[test]
 fn test_toggle_track_solo_updates_live_state_without_modifying_source_text() {
-    let initial_code = "bpm: 120\nkick = Drum(#kick)\n\nmix {\n    kick  0.0db\n}\n";
+    let initial_code = r#"bpm: 120
+kick = Drum(#kick)
+
+mix {
+    kick  0.0db
+}
+"#;
     let (mut core, track_id) = setup_studio_with_script(initial_code);
 
     // Initially un-soloed
@@ -172,7 +190,11 @@ fn test_toggle_track_solo_updates_live_state_without_modifying_source_text() {
 
 #[test]
 fn test_set_track_send_level_emits_delta_and_updates_track_state() {
-    let (mut core, track_id) = setup_studio_with_script("bpm: 120\nkick = Drum(#kick)\n");
+    let (mut core, track_id) = setup_studio_with_script(
+        r#"bpm: 120
+kick = Drum(#kick)
+"#,
+    );
 
     let delta = core
         .apply_intent(StudioIntent::SetTrackSendLevel {

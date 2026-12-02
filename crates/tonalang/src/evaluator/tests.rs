@@ -210,7 +210,15 @@ fn test_loop_inside_longer_section_preserves_section_duration() {
 #[test]
 fn test_section_timeline_and_stack_evaluation() {
     let res = crate::compile(
-        "bpm: 138\nk = Drum(#kick)\n#intro 4bars {\n    k.four()\n}\n#drop 8bars {\n    k.four()\n}\n",
+        r#"bpm: 138
+k = Drum(#kick)
+#intro 4bars {
+    k.four()
+}
+#drop 8bars {
+    k.four()
+}
+"#,
     );
     let g = res.graph.expect("compiled graph");
     assert_eq!(g.sections.get("intro").copied(), Some((0.0, 16.0)));
@@ -221,9 +229,22 @@ fn test_section_timeline_and_stack_evaluation() {
 #[test]
 fn test_derived_section_preserves_inherited_patterns_outside_sub_windows() {
     let res = crate::compile(
-        "bpm: 174\nkick = Drum(#kick)\nhats = Drum(#hat_closed)\narp = PolySynth(voices: 4, cutoff: 800hz)\n\
-         #drop 4bars {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    hats [x x x x  x x x x  x x x x  x x x x]\n    arp.cutoff = 2.3khz\n}\n\
-         #drop2 4bars < #drop {\n    arp.cutoff = 2.6khz\n    at(2bars, dur: 1bar) {\n        kick [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n        hats [_:16]\n    }\n}",
+        r#"bpm: 174
+kick = Drum(#kick)
+hats = Drum(#hat_closed)
+arp = PolySynth(voices: 4, cutoff: 800hz)
+#drop 4bars {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    hats [x x x x  x x x x  x x x x  x x x x]
+    arp.cutoff = 2.3khz
+}
+#drop2 4bars < #drop {
+    arp.cutoff = 2.6khz
+    at(2bars, dur: 1bar) {
+        kick [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+        hats [_:16]
+    }
+}"#,
     );
     let g = res.graph.expect("compiled graph");
     let drop2_kicks = g
@@ -253,9 +274,24 @@ fn test_derived_section_preserves_inherited_patterns_outside_sub_windows() {
 #[test]
 fn test_derived_section_inheritance_with_mute_and_pickup_does_not_desync_events() {
     let res = crate::compile(
-        "bpm: 128\nkick = Drum(#kick)\nsnare = Drum(#snare)\nhats = Drum(#hat_closed)\nlead = Saw()\n\
-         #drop 4bars {\n    kick.four()\n    snare [~ X ~ X  ~ X ~ X  ~ X ~ X  ~ X ~ X]\n    hats [x x x x  x x x x  x x x x  x x x x]\n    lead [C4:1bar E4:1bar G4:1bar B4:1bar]\n}\n\
-         #drop_b 4bars < #drop {\n    hats [_ _ _ _]\n    last(1bar) {\n        snare.roll(4)\n    }\n    lead [A4:1bar F4:1bar D4:1bar E4:1bar]\n}",
+        r#"bpm: 128
+kick = Drum(#kick)
+snare = Drum(#snare)
+hats = Drum(#hat_closed)
+lead = Saw()
+#drop 4bars {
+    kick.four()
+    snare [~ X ~ X  ~ X ~ X  ~ X ~ X  ~ X ~ X]
+    hats [x x x x  x x x x  x x x x  x x x x]
+    lead [C4:1bar E4:1bar G4:1bar B4:1bar]
+}
+#drop_b 4bars < #drop {
+    hats [_ _ _ _]
+    last(1bar) {
+        snare.roll(4)
+    }
+    lead [A4:1bar F4:1bar D4:1bar E4:1bar]
+}"#,
     );
     let g = res.graph.expect("compiled graph");
     let drop_b_hats = g

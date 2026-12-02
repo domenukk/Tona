@@ -232,10 +232,22 @@ pad = Saw()
 
     // 3. `HarmonyIsNotATrack` on declaration, assignment, pipe, mix, and method call
     for snippet in [
-        "bpm: 120\nharmony = Saw()\n",
-        "bpm: 120\nbus = Bus()\nharmony > bus\n",
-        "bpm: 120\nharmony.reverb(0.2)\n",
-        "bpm: 120\npad = Saw()\nmix {\n    harmony -3db\n}\n",
+        r#"bpm: 120
+harmony = Saw()
+"#,
+        r#"bpm: 120
+bus = Bus()
+harmony > bus
+"#,
+        r#"bpm: 120
+harmony.reverb(0.2)
+"#,
+        r#"bpm: 120
+pad = Saw()
+mix {
+    harmony -3db
+}
+"#,
     ] {
         let res = compile(snippet);
         assert!(

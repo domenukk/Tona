@@ -7,112 +7,125 @@ fn test_exhaustive_every_single_dsp_node_processes_audio_cleanly() {
     for module_name in module_registry().get_registered_names() {
         let script = match module_name {
             "DrumMachine" => String::from(
-                "bpm: 120\n\
-                 test_node = Drum(#kick)\n\
-                 test_node -> out\n\
-                 #t 1bar {\n\
-                     test_node [X:4 x:4 X:4 _:4]\n\
-                 }\n",
+                r#"bpm: 120
+test_node = Drum(#kick)
+test_node -> out
+#t 1bar {
+test_node [X:4 x:4 X:4 _:4]
+}
+"#,
             ),
             "VideoOut" => String::from(
-                "bpm: 120\n\
-                 src = Saw()\n\
-                 test_node = VideoOut()\n\
-                 src -> out\n\
-                 #t 1bar {\n\
-                     src [C3:4 E3:4 G3:4 _:4]\n\
-                     test_node #minimal_spline\n\
-                 }\n",
+                r#"bpm: 120
+src = Saw()
+test_node = VideoOut()
+src -> out
+#t 1bar {
+src [C3:4 E3:4 G3:4 _:4]
+test_node #minimal_spline
+}
+"#,
             ),
             "MasterBus" => String::from(
-                "bpm: 120\n\
-                 src = Saw()\n\
-                 src -> out\n\
-                 #t 1bar {\n\
-                     src [C3:4 E3:4 G3:4 _:4]\n\
-                 }\n",
+                r#"bpm: 120
+src = Saw()
+src -> out
+#t 1bar {
+src [C3:4 E3:4 G3:4 _:4]
+}
+"#,
             ),
             "Sampler" => String::from(
-                "bpm: 120\n\
-                 test_node = Sample(\"vocal_chop_1.wav\")\n\
-                 test_node -> out\n\
-                 #t 1bar {\n\
-                     test_node [C3:4 E3:4 G3:4 _:4]\n\
-                 }\n",
+                r#"bpm: 120
+test_node = Sample("vocal_chop_1.wav")
+test_node -> out
+#t 1bar {
+test_node [C3:4 E3:4 G3:4 _:4]
+}
+"#,
             ),
             "Oscillator" => String::from(
-                "bpm: 120\n\
-                 test_node = Osc(#saw)\n\
-                 test_node -> out\n\
-                 #t 1bar {\n\
-                     test_node [C3:4 E3:4 G3:4 _:4]\n\
-                 }\n",
+                r#"bpm: 120
+test_node = Osc(#saw)
+test_node -> out
+#t 1bar {
+test_node [C3:4 E3:4 G3:4 _:4]
+}
+"#,
             ),
             "CvGate" | "CvOut" => String::from(
-                "bpm: 120\n\
-                 test_node = CvOut(channel: 1)\n\
-                 #t 1bar {\n\
-                     test_node [C3:4 E3:4 G3:4 _:4]\n\
-                 }\n",
+                r#"bpm: 120
+test_node = CvOut(channel: 1)
+#t 1bar {
+test_node [C3:4 E3:4 G3:4 _:4]
+}
+"#,
             ),
             "MidiOut" => String::from(
-                "bpm: 120\n\
-                 test_node = MidiOut(port: \"virtual\", channel: 1)\n\
-                 #t 1bar {\n\
-                     test_node [C3:4 E3:4 G3:4 _:4]\n\
-                 }\n",
+                r#"bpm: 120
+test_node = MidiOut(port: "virtual", channel: 1)
+#t 1bar {
+test_node [C3:4 E3:4 G3:4 _:4]
+}
+"#,
             ),
             "AudioIn" | "Mic" => String::from(
-                "bpm: 120\n\
-                 test_node = Audio(in: 1)\n\
-                 test_node -> out\n\
-                 #t 1bar {\n\
-                 }\n",
+                r#"bpm: 120
+test_node = Audio(in: 1)
+test_node -> out
+#t 1bar {
+}
+"#,
             ),
             "PitchLock" => String::from(
-                "bpm: 120\n\
-                 test_node = Saw().pitch_lock(#scale)\n\
-                 test_node -> out\n\
-                 #t 1bar {\n\
-                     test_node [C3:4 E3:4 G3:4 _:4]\n\
-                 }\n",
+                r#"bpm: 120
+test_node = Saw().pitch_lock(#scale)
+test_node -> out
+#t 1bar {
+test_node [C3:4 E3:4 G3:4 _:4]
+}
+"#,
             ),
             "Plugin" | "ExternalPlugin" => String::from(
-                "bpm: 120\n\
-                 test_node = Clap(\"TonaRack.clap\")\n\
-                 test_node -> out\n\
-                 #t 1bar {\n\
-                     test_node [C3:4 E3:4 G3:4 _:4]\n\
-                 }\n",
+                r#"bpm: 120
+test_node = Clap("TonaRack.clap")
+test_node -> out
+#t 1bar {
+test_node [C3:4 E3:4 G3:4 _:4]
+}
+"#,
             ),
             "PolySynth" | "Synth" | "FmSynth" | "Wavetable" | "Granular" | "ModalSynth"
             | "Modal" | "Waveguide" | "Resonator" | "Additive" | "Osc" | "Subharmonic"
             | "PhaseDistortion" | "Noise" => format!(
-                "bpm: 120\n\
-                 test_node = {module_name}()\n\
-                 test_node -> out\n\
-                 #t 1bar {{\n\
-                     test_node [C3:4 E3:4 G3:4 _:4]\n\
-                 }}\n"
+                r#"bpm: 120
+test_node = {module_name}()
+test_node -> out
+#t 1bar {{
+test_node [C3:4 E3:4 G3:4 _:4]
+}}
+"#
             ),
             "Lfo" => String::from(
-                "bpm: 120\n\
-                 src = Saw(cutoff: 800hz)\n\
-                 test_node = Lfo(rate: 2hz)\n\
-                 test_node * 200hz -> src.cutoff\n\
-                 src -> out\n\
-                 #t 1bar {\n\
-                     src [C3:4 E3:4 G3:4 _:4]\n\
-                 }\n",
+                r#"bpm: 120
+src = Saw(cutoff: 800hz)
+test_node = Lfo(rate: 2hz)
+test_node * 200hz -> src.cutoff
+src -> out
+#t 1bar {
+src [C3:4 E3:4 G3:4 _:4]
+}
+"#,
             ),
             _ => format!(
-                "bpm: 120\n\
-                 src = Saw()\n\
-                 test_node = {module_name}()\n\
-                 src -> test_node -> out\n\
-                 #t 1bar {{\n\
-                     src [C3:4 E3:4 G3:4 _:4]\n\
-                 }}\n"
+                r#"bpm: 120
+src = Saw()
+test_node = {module_name}()
+src -> test_node -> out
+#t 1bar {{
+src [C3:4 E3:4 G3:4 _:4]
+}}
+"#
             ),
         };
 

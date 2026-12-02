@@ -1,6 +1,6 @@
 // Sunlit Meadow & Paper Boats — Cozy Lo-Fi Chillhop, 86 BPM, D major
-// Suitcase Rhodes, finger-plucked nylon guitar, felted piano, 4-op FM kalimba,
-// upright contrabajo, singing analog Moog lead, and 11-section filter/dynamic arc.
+// Tremolo tine piano, finger-plucked nylon guitar, felted piano, 4-op FM kalimba,
+// upright contrabajo, singing ladder-filter lead, and 11-section filter/dynamic arc.
 
 use "stdlib/instruments/bass.tona"
 
@@ -97,10 +97,10 @@ guitar_answer_8bar_64 = [ _ _ _ _  _ D4@0.36  F#4@0.64 A4@0.92  _ _ _ _  A3@0.32
 guitar_bridge_solo_32 = [ F#4@0.88 D4@0.4  B3@0.64 _  D4@0.5  F#4@0.78 A4@0.96  _  G#4@0.84 E4@0.42 C#4@0.68 _       A3@0.34 C#4@0.62 F#4@0.9 _
                         | B4@0.94  G4@0.48 D4@0.72 _  B3@0.36 D4@0.64  F#4@0.86 _  Bb4@0.98 G4@0.56 E4@0.76  D4@0.4  A3@0.84 _        _       _ ]
 
-moog_lead_chorus_64 = [ _ D4@0.36 F#4@0.62 A4@0.84   B4@0.88  ~       A4@0.52  _        _ _        _        _        A4@0.42 F#4@0.74 E4@0.84 _
-                      | _ B3@0.34 D4@0.58  F#4@0.82  G4@0.9   ~       F#4@0.56 E4@0.38  _ D4@0.86  ~        _        _       _        _       _
-                      | _ F#4@0.4 A4@0.64  B4@0.82   D5@0.82  ~       B4@0.54  _        _ Bb4@0.88 A4@0.72  G4@0.48  E4@0.82 ~        _       _
-                      | _ D4@0.38 F#4@0.66 A4@0.88   F#4@0.54 D4@0.36 B3@0.7   _        _ E4@0.6   F#4@0.86 ~        A4@0.88 ~        _       _ ]
+ladder_lead_chorus_64 = [ _ D4@0.36 F#4@0.62 A4@0.84   B4@0.88  ~       A4@0.52  _        _ _        _        _        A4@0.42 F#4@0.74 E4@0.84 _
+                        | _ B3@0.34 D4@0.58  F#4@0.82  G4@0.9   ~       F#4@0.56 E4@0.38  _ D4@0.86  ~        _        _       _        _       _
+                        | _ F#4@0.4 A4@0.64  B4@0.82   D5@0.82  ~       B4@0.54  _        _ Bb4@0.88 A4@0.72  G4@0.48  E4@0.82 ~        _       _
+                        | _ D4@0.38 F#4@0.66 A4@0.88   F#4@0.54 D4@0.36 B3@0.7   _        _ E4@0.6   F#4@0.86 ~        A4@0.88 ~        _       _ ]
 
 analog_pluck_arp_64 = [ _ G4@0.56  B4@0.78 D5@0.96  B4@0.64 G4@0.82 D5@0.88 B4@0.52  _ F#4@0.54 A4@0.78  C#5@0.94  A4@0.62  F#4@0.8  C#5@0.86 A4@0.5
                       | _ G4@0.52  B4@0.76 E5@0.94  B4@0.6  G4@0.78 B4@0.86 G4@0.48  _ F#4@0.56 A4@0.8   D5@0.96   A4@0.64  F#4@0.82 D5@0.88  A4@0.52
@@ -117,7 +117,7 @@ kalimba_sparkle_8bar_64 = [ _ D5@0.88  _ _  B4@0.36 _ A4@0.64  _  _ C#5@0.82 _ _
 
 horns_cadence_8bar_16 = [_ _ _ _  _ _ <D4 F#4 A4 D5>@0.88 ~  _ _ <G4 Bb4 D5>@0.9 ~  _ _ <E4 A4 C#5>@0.92 ~]
 
-// 3. Lo-fi drum kit, contrabajo, suitcase Rhodes, Juno pad & expressive soloists
+// 3. Lo-fi drum kit, contrabajo, tremolo tine piano, chorus pad & expressive soloists
 kick_sub = PolySynth(
     voices: 1,
     waveform: #sine,
@@ -271,7 +271,7 @@ soul_bass = Synth(
         high: -3db,
     )
 
-rhodes = PolySynth(
+tine_keys = PolySynth(
     voices: 12,
     waveform: #tine_piano,
     timbre: 0.54,
@@ -303,7 +303,7 @@ rhodes = PolySynth(
     )
     .tremolo(rate: 3.2hz, depth: 0.16)
 
-warm_juno_pad = Synth(
+warm_chorus_pad = Synth(
     waveform: #saw,
     osc2_waveform: #square,
     osc3_waveform: #triangle,
@@ -426,7 +426,7 @@ analog_pluck = Synth(
     .auto_pan(rate: 0.34hz, amount: 0.12)
     .ping_pong(time: 523ms, feedback: 0.22, mix: 0.12)
 
-moog_lead = Synth(
+ladder_lead = Synth(
     waveform: #saw,
     osc2_waveform: #square,
     osc3_waveform: #sine,
@@ -724,14 +724,14 @@ upright_bass -> bass_sc
 soul_bass -> bass_sc
 bass_sc -> sub_mono
 
-rhodes -> chord_sweep
-warm_juno_pad -> chord_sweep
+tine_keys -> chord_sweep
+warm_chorus_pad -> chord_sweep
 symphonic_strings -> chord_sweep
 warm_horns -> chord_sweep
 chord_sweep -> chord_eq -> chord_sc -> sub_mono
 
 analog_pluck -> melody_sweep
-moog_lead -> melody_sweep
+ladder_lead -> melody_sweep
 felted_piano -> melody_sweep
 nylon_guitar -> melody_sweep
 kalimba -> melody_sweep
@@ -745,7 +745,7 @@ sub_mono -> master_imager -> master_eq -> multiband_master -> master_comp -> war
     chord_sweep.cutoff 360hz -> 1.25khz #exp
     melody_sweep.cutoff 380hz -> 1.35khz #exp
 
-    rhodes (prog_intro_bars_1_4/1).vel(vels_chord_breathe_8), gain: 0.68
+    tine_keys (prog_intro_bars_1_4/1).vel(vels_chord_breathe_8), gain: 0.68
     kalimba (kalimba_intro_4bar_32/8), gain: 0.64
 }
 
@@ -760,8 +760,8 @@ sub_mono -> master_imager -> master_eq -> multiband_master -> master_comp -> war
     perc intro_conga_pickup_4bar, gain: 0.48, humanize: 0.06
     upright_bass (bass_pickup_bar8_32/8), gain: 0.76
 
-    rhodes (prog_intro_bars_5_8/1).vel(vels_chord_breathe_8), gain: 0.74
-    warm_juno_pad (prog_intro_bars_5_8/1).vel(vels_chord_breathe_8), gain: 0.56
+    tine_keys (prog_intro_bars_5_8/1).vel(vels_chord_breathe_8), gain: 0.74
+    warm_chorus_pad (prog_intro_bars_5_8/1).vel(vels_chord_breathe_8), gain: 0.56
     nylon_guitar (guitar_intro_4bar_32/8), gain: 0.76, humanize: 0.06
     kalimba (kalimba_intro_4bar_32/8), gain: 0.68
 }
@@ -780,8 +780,8 @@ sub_mono -> master_imager -> master_eq -> multiband_master -> master_comp -> war
 
     sub_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.74
     upright_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.8, humanize: 0.06
-    rhodes (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.78
-    warm_juno_pad (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.58
+    tine_keys (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.78
+    warm_chorus_pad (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.58
 
     felted_piano (piano_sunbeam_8bar_64/8).gate(gates_singing_lead_16), gain: 0.86, humanize: 0.06
     nylon_guitar (guitar_answer_8bar_64/8).gate(gates_singing_lead_16), gain: 0.82, humanize: 0.06
@@ -806,11 +806,11 @@ sub_mono -> master_imager -> master_eq -> multiband_master -> master_comp -> war
     upright_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.8, humanize: 0.06
     soul_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.66
 
-    rhodes (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.78
-    warm_juno_pad (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.68
+    tine_keys (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.78
+    warm_chorus_pad (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.68
     symphonic_strings (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.52
 
-    moog_lead (moog_lead_chorus_64/8).gate(gates_singing_lead_16), gain: 0.92, humanize: 0.05
+    ladder_lead (ladder_lead_chorus_64/8).gate(gates_singing_lead_16), gain: 0.92, humanize: 0.05
     analog_pluck (analog_pluck_arp_64/8), gain: 0.92, humanize: 0.05
 }
 
@@ -820,8 +820,8 @@ sub_mono -> master_imager -> master_eq -> multiband_master -> master_comp -> war
     melody_sweep.cutoff 7.8khz -> 1.9khz #exp
 
     rim lofi_rim_whisper, gain: 0.36, humanize: 0.08
-    rhodes (prog_bridge_submerge_4bar/1).vel(vels_chord_breathe_8), gain: 0.72
-    warm_juno_pad (prog_bridge_submerge_4bar/1).vel(vels_chord_breathe_8), gain: 0.62
+    tine_keys (prog_bridge_submerge_4bar/1).vel(vels_chord_breathe_8), gain: 0.72
+    warm_chorus_pad (prog_bridge_submerge_4bar/1).vel(vels_chord_breathe_8), gain: 0.62
     nylon_guitar (guitar_bridge_solo_32/8).gate(gates_singing_lead_16), gain: 0.84, humanize: 0.06
     kalimba (kalimba_intro_4bar_32/8), gain: 0.74, humanize: 0.06
 }
@@ -838,8 +838,8 @@ sub_mono -> master_imager -> master_eq -> multiband_master -> master_comp -> war
     upright_bass (bass_bridge_pickup_32/8), gain: 0.76
     sub_bass (bass_bridge_pickup_32/8), gain: 0.68
 
-    rhodes (prog_bridge_riser_4bar/1).vel(vels_chord_breathe_8), gain: 0.76
-    warm_juno_pad (prog_bridge_riser_4bar/1).vel(vels_chord_breathe_8), gain: 0.66
+    tine_keys (prog_bridge_riser_4bar/1).vel(vels_chord_breathe_8), gain: 0.76
+    warm_chorus_pad (prog_bridge_riser_4bar/1).vel(vels_chord_breathe_8), gain: 0.66
     analog_pluck (analog_pluck_riser_32/8), gain: 0.84
     kalimba (kalimba_intro_4bar_32/8), gain: 0.72
 }
@@ -864,13 +864,13 @@ sub_mono -> master_imager -> master_eq -> multiband_master -> master_comp -> war
     upright_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.8, humanize: 0.06
     soul_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.68
 
-    rhodes (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.8
-    warm_juno_pad (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.7
+    tine_keys (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.8
+    warm_chorus_pad (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.7
     symphonic_strings (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.56
 
     felted_piano (piano_chorus_soar_8bar_64/8)
         .gate(gates_singing_lead_16), gain: 0.9, humanize: 0.05
-    moog_lead (moog_lead_chorus_64/8).gate(gates_singing_lead_16), gain: 0.92, humanize: 0.05
+    ladder_lead (ladder_lead_chorus_64/8).gate(gates_singing_lead_16), gain: 0.92, humanize: 0.05
 }
 
 #golden_hour_climax_b 8bars {
@@ -891,14 +891,14 @@ sub_mono -> master_imager -> master_eq -> multiband_master -> master_comp -> war
     upright_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.78, humanize: 0.06
     soul_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.64
 
-    rhodes (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.78
-    warm_juno_pad (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.66
+    tine_keys (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.78
+    warm_chorus_pad (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.66
     symphonic_strings (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.52
     warm_horns (horns_cadence_8bar_16/2), gain: 0.62
 
     analog_pluck (analog_pluck_arp_64/8), gain: 0.94, humanize: 0.05
     kalimba (kalimba_sparkle_8bar_64/8), gain: 0.88, humanize: 0.05
-    moog_lead (moog_lead_chorus_64/8).gate(gates_singing_lead_16), gain: 0.92, humanize: 0.05
+    ladder_lead (ladder_lead_chorus_64/8).gate(gates_singing_lead_16), gain: 0.92, humanize: 0.05
 }
 
 #paper_boats_reprise 8bars {
@@ -913,7 +913,7 @@ sub_mono -> master_imager -> master_eq -> multiband_master -> master_comp -> war
     sub_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.6
     upright_bass (bass_meadow_8bar_64/8).gate(gates_bass_warm_8), gain: 0.68, humanize: 0.08
 
-    rhodes (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.7
+    tine_keys (prog_sunlit_8bar/1).vel(vels_chord_breathe_8), gain: 0.7
     felted_piano (piano_sunbeam_8bar_64/8).gate(gates_singing_lead_16), gain: 0.72, humanize: 0.08
     nylon_guitar (guitar_answer_8bar_64/8).gate(gates_singing_lead_16), gain: 0.7, humanize: 0.08
 }
@@ -923,7 +923,7 @@ sub_mono -> master_imager -> master_eq -> multiband_master -> master_comp -> war
     chord_sweep.cutoff 1.9khz -> 580hz #exp
     melody_sweep.cutoff 2khz -> 680hz #exp
 
-    rhodes (prog_intro_bars_5_8/1).vel(vels_chord_breathe_8), gain: 0.64
+    tine_keys (prog_intro_bars_5_8/1).vel(vels_chord_breathe_8), gain: 0.64
     nylon_guitar (guitar_intro_4bar_32/8), gain: 0.64, humanize: 0.08
     kalimba (kalimba_intro_4bar_32/8), gain: 0.58, humanize: 0.08
 }
@@ -933,7 +933,7 @@ sub_mono -> master_imager -> master_eq -> multiband_master -> master_comp -> war
     chord_sweep.cutoff 580hz -> 260hz #exp
     melody_sweep.cutoff 680hz -> 300hz #exp
 
-    rhodes (prog_final_resolution/1), gain: 0.72
+    tine_keys (prog_final_resolution/1), gain: 0.72
     nylon_guitar ([A4@0.74 D5@0.82 _:30]/8), gain: 0.78
     kalimba ([_ A5@0.76 _ D5@0.42  _:28]/8), gain: 0.68
 }

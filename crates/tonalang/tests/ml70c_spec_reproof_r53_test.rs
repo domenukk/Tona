@@ -201,7 +201,12 @@ fn assert_pcm_equiv(label: &str, lhs_src: &str, rhs_src: &str) {
 #[test]
 fn r53_f01_cloned_multistage_fx_bare_drv_routing_and_oob_validation() {
     let hdr = concat!(
-        "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\n",
+        r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+"#,
         "fx1 = LowPass(1.8khz).distortion(drv: 3, mix: 0.4).lpf(900hz, res: 0.3).reverb(mix: 0.15)\n",
         "fx2 = fx1(drv: 5, lpf#1.cutoff: 2.4khz, lpf#2.cutoff: 700hz, mix: 0.25)\n",
         "fx3 = fx2 { res: 0.5 }\n",
@@ -209,29 +214,77 @@ fn r53_f01_cloned_multistage_fx_bare_drv_routing_and_oob_validation() {
     );
     let mk_ref = |lp1_cut: &str, drv: &str, d_mix: &str, lp2_cut: &str, lp2_res: &str, rm: &str| {
         format!(
-            "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\nfx_ref = LowPass({lp1_cut}).distortion(drv: {drv}, mix: {d_mix}).lpf({lp2_cut}, res: {lp2_res}).reverb(mix: {rm})\na -> fx_ref\n#m 1bar {{\n    a [C3:1bar]\n}}\nsong {{\n    #m\n}}\n"
+            r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+fx_ref = LowPass({lp1_cut}).distortion(drv: {drv}, mix: {d_mix}).lpf({lp2_cut}, res: {lp2_res}).reverb(mix: {rm})
+a -> fx_ref
+#m 1bar {{
+    a [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
         )
     };
-    let fx2_src = format!("{hdr}a -> fx2\n#m 1bar {{\n    a [C3:1bar]\n}}\nsong {{\n    #m\n}}\n");
+    let fx2_src = format!(
+        r#"{hdr}a -> fx2
+#m 1bar {{
+    a [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
+    );
     assert_pcm_equiv(
         "1st_gen_fx2_bare_drv_hits_distortion",
         &fx2_src,
         &mk_ref("2.4khz", "5", "0.4", "700hz", "0.3", "0.25"),
     );
-    let fx3_src = format!("{hdr}a -> fx3\n#m 1bar {{\n    a [C3:1bar]\n}}\nsong {{\n    #m\n}}\n");
+    let fx3_src = format!(
+        r#"{hdr}a -> fx3
+#m 1bar {{
+    a [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
+    );
     assert_pcm_equiv(
         "2nd_gen_fx3_brace_res_on_last_lpf",
         &fx3_src,
         &mk_ref("2.4khz", "5", "0.4", "700hz", "0.5", "0.25"),
     );
-    let fx4_src = format!("{hdr}a -> fx4\n#m 1bar {{\n    a [C3:1bar]\n}}\nsong {{\n    #m\n}}\n");
+    let fx4_src = format!(
+        r#"{hdr}a -> fx4
+#m 1bar {{
+    a [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
+    );
     assert_pcm_equiv(
         "3rd_gen_fx4_dotted_distortion_mix",
         &fx4_src,
         &mk_ref("2.4khz", "5", "0.6", "700hz", "0.5", "0.25"),
     );
     let fx5_src = format!(
-        "{hdr}fx5 = fx4 {{ lpf#1.cutoff: 1.5khz, lpf#2.res: 0.7 }}\na -> fx5\n#m 1bar {{\n    a [C3:1bar]\n}}\nsong {{\n    #m\n}}\n"
+        r#"{hdr}fx5 = fx4 {{ lpf#1.cutoff: 1.5khz, lpf#2.res: 0.7 }}
+a -> fx5
+#m 1bar {{
+    a [C3:1bar]
+}}
+song {{
+    #m
+}}
+"#
     );
     assert_pcm_equiv(
         "4th_gen_fx5_brace_indexed_lpf1_and_lpf2",
@@ -240,14 +293,42 @@ fn r53_f01_cloned_multistage_fx_bare_drv_routing_and_oob_validation() {
     );
 
     let tier3_lp_clean = concat!(
-        "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\n",
-        "fx_lp = LowPass(1.4khz).reverb(mix: 0.15)\nfx_lp_0 = fx_lp(drv: 0, mix: 0.2)\na -> fx_lp_0\n",
-        "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+"#,
+        r#"fx_lp = LowPass(1.4khz).reverb(mix: 0.15)
+fx_lp_0 = fx_lp(drv: 0, mix: 0.2)
+a -> fx_lp_0
+"#,
+        r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let tier3_lp_driven = concat!(
-        "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\n",
-        "fx_lp = LowPass(1.4khz).reverb(mix: 0.15)\nfx_lp_hot = fx_lp(drv: 6.0, mix: 0.2)\na -> fx_lp_hot\n",
-        "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+"#,
+        r#"fx_lp = LowPass(1.4khz).reverb(mix: 0.15)
+fx_lp_hot = fx_lp(drv: 6.0, mix: 0.2)
+a -> fx_lp_hot
+"#,
+        r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let pcm_lp0 = render_stereo(compile_clean_str(tier3_lp_clean), DETERMINISM_FRAMES_2048);
     let pcm_lph = render_stereo(compile_clean_str(tier3_lp_driven), DETERMINISM_FRAMES_2048);
@@ -260,11 +341,17 @@ fn r53_f01_cloned_multistage_fx_bare_drv_routing_and_oob_validation() {
         ("fx_oob_drv", "fx_oob = fx1(drv: 999)"),
         (
             "fx_oob_lp_only_drv",
-            "fx_oob_lp = LowPass(1.4khz).reverb(mix: 0.15)\nfx_oob2 = fx_oob_lp(drv: 999)",
+            r#"fx_oob_lp = LowPass(1.4khz).reverb(mix: 0.15)
+fx_oob2 = fx_oob_lp(drv: 999)"#,
         ),
     ] {
         let bad_src = format!(
-            "bpm: 120\na = Saw()\nfx1 = LowPass(1.8khz).distortion(drv: 3, mix: 0.4).lpf(900hz, res: 0.3).reverb(mix: 0.15)\n{bad_line}\na [C3]\n"
+            r#"bpm: 120
+a = Saw()
+fx1 = LowPass(1.8khz).distortion(drv: 3, mix: 0.4).lpf(900hz, res: 0.3).reverb(mix: 0.15)
+{bad_line}
+a [C3]
+"#
         );
         let diags = compile(&bad_src).diagnostics;
         assert!(
@@ -278,7 +365,18 @@ fn r53_f01_cloned_multistage_fx_bare_drv_routing_and_oob_validation() {
 fn r53_f02_wavetable_companion_filter_envelope_and_runtime_updates() {
     let mk_wt = |extra: &str| {
         format!(
-            "bpm: 120\nseed: 9\nmastering: #raw\nautomix: off\np = Wavetable(position: 0.5, cutoff: 420hz, adsr: Adsr(2ms, 500ms, 1.0, 100ms), {extra}, gain: -8db)\n#s 1bar {{\n    p [C4:2beats _ _]\n}}\nsong {{\n    #s\n}}\n"
+            r#"bpm: 120
+seed: 9
+mastering: #raw
+automix: off
+p = Wavetable(position: 0.5, cutoff: 420hz, adsr: Adsr(2ms, 500ms, 1.0, 100ms), {extra}, gain: -8db)
+#s 1bar {{
+    p [C4:2beats _ _]
+}}
+song {{
+    #s
+}}
+"#
         )
     };
     let pz = render_stereo(
@@ -341,8 +439,30 @@ fn r53_f02_wavetable_companion_filter_envelope_and_runtime_updates() {
         ENV_FRAMES_24000,
     );
 
-    let wt_no_explicit_cutoff_zero = "bpm: 120\nseed: 9\nmastering: #raw\nautomix: off\np = Wavetable(position: 0.5, adsr: Adsr(2ms, 500ms, 1.0, 100ms), filter_adsr: Adsr(2ms, 300ms, 0.8, 100ms), filter_env_amount: 0.0, gain: -8db)\n#s 1bar {\n    p [C4:2beats _ _]\n}\nsong {\n    #s\n}\n";
-    let wt_no_explicit_cutoff_pos = "bpm: 120\nseed: 9\nmastering: #raw\nautomix: off\np = Wavetable(position: 0.5, adsr: Adsr(2ms, 500ms, 1.0, 100ms), filter_adsr: Adsr(2ms, 300ms, 0.8, 100ms), filter_env_amount: 0.75, gain: -8db)\n#s 1bar {\n    p [C4:2beats _ _]\n}\nsong {\n    #s\n}\n";
+    let wt_no_explicit_cutoff_zero = r#"bpm: 120
+seed: 9
+mastering: #raw
+automix: off
+p = Wavetable(position: 0.5, adsr: Adsr(2ms, 500ms, 1.0, 100ms), filter_adsr: Adsr(2ms, 300ms, 0.8, 100ms), filter_env_amount: 0.0, gain: -8db)
+#s 1bar {
+    p [C4:2beats _ _]
+}
+song {
+    #s
+}
+"#;
+    let wt_no_explicit_cutoff_pos = r#"bpm: 120
+seed: 9
+mastering: #raw
+automix: off
+p = Wavetable(position: 0.5, adsr: Adsr(2ms, 500ms, 1.0, 100ms), filter_adsr: Adsr(2ms, 300ms, 0.8, 100ms), filter_env_amount: 0.75, gain: -8db)
+#s 1bar {
+    p [C4:2beats _ _]
+}
+song {
+    #s
+}
+"#;
     let p_nc_z = render_stereo(
         compile_clean_str(wt_no_explicit_cutoff_zero),
         ENV_FRAMES_24000,
@@ -358,7 +478,21 @@ fn r53_f02_wavetable_companion_filter_envelope_and_runtime_updates() {
 
     let mk_wt_rt = |f_amt: &str, f_dec: &str| {
         format!(
-            "bpm: 120\nseed: 12\nmastering: #raw\nautomix: off\nwt_t = Wavetable(position: 0.5, cutoff: 420hz, adsr: Adsr(2ms, 500ms, 1.0, 100ms), filter_adsr: Adsr(2ms, 30ms, 0.0, 20ms), filter_env_amount: 0.1, gain: -8db)\nmacro env_m = {f_amt} {{ wt_t.filter_env_amount: 0.0..0.9 }}\n#s 1bar {{\n    wt_t [C4:2beats _ _]\n    wt_t.filter_decay = {f_dec}\n}}\nsong {{\n    #s\n    env_m 1: {f_amt} 1.4: {f_amt}\n}}\n"
+            r#"bpm: 120
+seed: 12
+mastering: #raw
+automix: off
+wt_t = Wavetable(position: 0.5, cutoff: 420hz, adsr: Adsr(2ms, 500ms, 1.0, 100ms), filter_adsr: Adsr(2ms, 30ms, 0.0, 20ms), filter_env_amount: 0.1, gain: -8db)
+macro env_m = {f_amt} {{ wt_t.filter_env_amount: 0.0..0.9 }}
+#s 1bar {{
+    wt_t [C4:2beats _ _]
+    wt_t.filter_decay = {f_dec}
+}}
+song {{
+    #s
+    env_m 1: {f_amt} 1.4: {f_amt}
+}}
+"#
         )
     };
     let p_rt_lo = render_stereo(
@@ -377,13 +511,32 @@ fn r53_f02_wavetable_companion_filter_envelope_and_runtime_updates() {
 
 #[test]
 fn r53_f03_tona_fmt_fix_multiline_standalone_send_dedup_merge_and_semicolon_mix() {
-    let base_hdr = "bpm: 120\nseed: 19\nmastering: #raw\nautomix: off\na = Saw(gain: -9db)\nb = Sine(gain: -11db)\nfx1 = Bus().hpf(120hz).reverb(mix: 0.25)\nfx2 = Bus().lpf(1.2khz).delay(time: 1/8, mix: 0.25)\n";
-    let base_song = "#m 1bar {\n    a [C3:1bar]\n    b [G3:1bar]\n}\nsong {\n    #m\n}\n";
+    let base_hdr = r#"bpm: 120
+seed: 19
+mastering: #raw
+automix: off
+a = Saw(gain: -9db)
+b = Sine(gain: -11db)
+fx1 = Bus().hpf(120hz).reverb(mix: 0.25)
+fx2 = Bus().lpf(1.2khz).delay(time: 1/8, mix: 0.25)
+"#;
+    let base_song = r#"#m 1bar {
+    a [C3:1bar]
+    b [G3:1bar]
+}
+song {
+    #m
+}
+"#;
 
     let raw_standalone_multiline =
         format!("{base_hdr}a\n    .send(fx1, -6db)\n    .send(fx2, -9db)\n{base_song}");
-    let canon_standalone_multiline =
-        format!("{base_hdr}mix {{\n    a fx1: -6db fx2: -9db\n}}\n{base_song}");
+    let canon_standalone_multiline = format!(
+        r#"{base_hdr}mix {{
+    a fx1: -6db fx2: -9db
+}}
+{base_song}"#
+    );
     let fixed_standalone = tona_fmt_fix(&raw_standalone_multiline);
     assert_eq!(format_script(&fixed_standalone), fixed_standalone);
     assert_eq!(tona_fmt_fix(&fixed_standalone), fixed_standalone);
@@ -394,9 +547,19 @@ fn r53_f03_tona_fmt_fix_multiline_standalone_send_dedup_merge_and_semicolon_mix(
         &canon_standalone_multiline,
     );
 
-    let raw_update_send =
-        format!("{base_hdr}a.send(fx1, -6db)\nmix {{\n    a -3db fx1: -12db\n}}\n{base_song}");
-    let canon_update_send = format!("{base_hdr}mix {{\n    a -3db fx1: -6db\n}}\n{base_song}");
+    let raw_update_send = format!(
+        r#"{base_hdr}a.send(fx1, -6db)
+mix {{
+    a -3db fx1: -12db
+}}
+{base_song}"#
+    );
+    let canon_update_send = format!(
+        r#"{base_hdr}mix {{
+    a -3db fx1: -6db
+}}
+{base_song}"#
+    );
     let fixed_upd = tona_fmt_fix(&raw_update_send);
     assert_eq!(
         fixed_upd.matches("fx1:").count(),
@@ -411,8 +574,17 @@ fn r53_f03_tona_fmt_fix_multiline_standalone_send_dedup_merge_and_semicolon_mix(
         &canon_update_send,
     );
 
-    let raw_semicolon_mix = format!("{base_hdr}mix {{ a -3db; b -5db }}\n{base_song}");
-    let canon_semicolon_mix = format!("{base_hdr}mix {{\n    a -3db\n    b -5db\n}}\n{base_song}");
+    let raw_semicolon_mix = format!(
+        r#"{base_hdr}mix {{ a -3db; b -5db }}
+{base_song}"#
+    );
+    let canon_semicolon_mix = format!(
+        r#"{base_hdr}mix {{
+    a -3db
+    b -5db
+}}
+{base_song}"#
+    );
     let fixed_semi = tona_fmt_fix(&raw_semicolon_mix);
     let fmt_semi = format_script(&raw_semicolon_mix);
     assert!(
@@ -432,7 +604,18 @@ fn r53_f03_tona_fmt_fix_multiline_standalone_send_dedup_merge_and_semicolon_mix(
 fn r53_f04_fm_stack_algorithm_alias_and_cascade_parity() {
     let mk_fm = |algo: &str, extra: &str| {
         format!(
-            "bpm: 120\nseed: 9\nmastering: #raw\nautomix: off\np = Fm(algo: {algo}, index: 3.2, {extra}, gain: -8db)\n#s 1bar {{\n    p [C4:2beats _ _]\n}}\nsong {{\n    #s\n}}\n"
+            r#"bpm: 120
+seed: 9
+mastering: #raw
+automix: off
+p = Fm(algo: {algo}, index: 3.2, {extra}, gain: -8db)
+#s 1bar {{
+    p [C4:2beats _ _]
+}}
+song {{
+    #s
+}}
+"#
         )
     };
     assert_pcm_equiv_frames(
@@ -461,7 +644,15 @@ fn r53_f04_fm_stack_algorithm_alias_and_cascade_parity() {
 #[test]
 fn r53_f05_lane_workspace_reserved_structural_names_rejected_and_block_headers_ignored() {
     let mut decls = String::from(
-        "bpm: 122\nseed: 53\nroot: C3\nscale: #minor\nmastering: #raw\nautomix: off\n\nfx_ret = Bus().reverb(mix: 0.15)\n",
+        r#"bpm: 122
+seed: 53
+root: C3
+scale: #minor
+mastering: #raw
+automix: off
+
+fx_ret = Bus().reverb(mix: 0.15)
+"#,
     );
     let mut mix_rows = String::from("mix {\n");
     let mut sec_rows = String::from("#intro 1bar {\n");
@@ -478,7 +669,18 @@ fn r53_f05_lane_workspace_reserved_structural_names_rejected_and_block_headers_i
     mix_rows.push_str("    fx_ret -6db\n}\n");
     sec_rows.push_str("}\n");
     let orig = tona_fmt(&format!(
-        "{decls}\n{mix_rows}\n{sec_rows}\nsong {{\n    #intro\n}}\n\nlive {{\n    launch: 1bar\n    #intro then stop\n}}\n"
+        r#"{decls}
+{mix_rows}
+{sec_rows}
+song {{
+    #intro
+}}
+
+live {{
+    launch: 1bar
+    #intro then stop
+}}
+"#
     ));
 
     let ws0 = match explode_into_lane_files(&orig) {

@@ -205,7 +205,8 @@ fn script_error_reports_compile_line_col_and_invalid_config() {
 
     // Also reject raw lexical syntax errors with line:col formatting.
     let lex_err = render_script(
-        "bpm: 120\nlead = \"unterminated",
+        r#"bpm: 120
+lead = "unterminated"#,
         SAMPLE_RATE_48K,
         Some(0.2),
     )
@@ -298,7 +299,11 @@ fn audio_runtime_from_script_callbacks_and_resilient_hot_reload() {
     // Failed hot-reload returns `Err(ScriptError::Compile)` while keeping playback uninterrupted!
     let beat_before_err = rt_interleaved.current_beat();
     let reload_err = rt_interleaved
-        .hot_reload_script("bpm: 120\nmix { lead 0db solo }\n")
+        .hot_reload_script(
+            r#"bpm: 120
+mix { lead 0db solo }
+"#,
+        )
         .expect_err("invalid hot-reload script must fail");
     assert!(matches!(reload_err, ScriptError::Compile { .. }));
     assert!(rt_interleaved.is_running);
@@ -350,21 +355,36 @@ fn audio_runtime_from_script_callbacks_and_resilient_hot_reload() {
 #[test]
 fn bpm_bounds_entry_beat_and_flac_96khz_ceiling_are_enforced() {
     // Extreme high and low BPM values clamp cleanly into 20.0..=999.0.
-    let extreme_hi_src = "bpm: 50000\nlead = PolySynth(waveform: #saw)\n#a 1bar { lead [C4 E4 G4 C5] }\nsong { #a }\n";
+    let extreme_hi_src = r#"bpm: 50000
+lead = PolySynth(waveform: #saw)
+#a 1bar { lead [C4 E4 G4 C5] }
+song { #a }
+"#;
     let hi_audio = render_script(extreme_hi_src, SAMPLE_RATE_48K, None)
         .expect("extreme high BPM must clamp to 999.0 and render natural duration");
     assert_eq!(hi_audio.bpm, 999.0);
     assert!(hi_audio.duration_secs.is_finite() && hi_audio.duration_secs > 0.2);
     assert!(hi_audio.samples.iter().all(|s| s.is_finite()));
 
-    let extreme_lo_src =
-        "bpm: 2\nlead = PolySynth(waveform: #saw)\n#a 1bar { lead [C4] }\nsong { #a }\n";
+    let extreme_lo_src = r#"bpm: 2
+lead = PolySynth(waveform: #saw)
+#a 1bar { lead [C4] }
+song { #a }
+"#;
     let lo_audio = render_script(extreme_lo_src, SAMPLE_RATE_48K, Some(0.1))
         .expect("extreme low BPM must clamp to 20.0");
     assert_eq!(lo_audio.bpm, 20.0);
 
     // Non-zero song entry offset still computes finite positive duration.
-    let offset_src = "bpm: 120\nlead = PolySynth(waveform: #saw)\n#intro 1bar { lead [C4] }\n#main 1bar { lead [G4] }\nsong {\n    #intro\n    #main\n}\n";
+    let offset_src = r#"bpm: 120
+lead = PolySynth(waveform: #saw)
+#intro 1bar { lead [C4] }
+#main 1bar { lead [G4] }
+song {
+    #intro
+    #main
+}
+"#;
     let offset_audio = render_script(offset_src, SAMPLE_RATE_48K, None).expect("render 2-bar song");
     assert!((offset_audio.duration_secs - 4.0).abs() < 1.0e-4);
 

@@ -342,7 +342,15 @@ fn compile_snippet(snippet: &str) -> Result<(), String> {
         .collect::<Vec<_>>()
         .join("\n");
     let section_harness = format!(
-        "{SECTION_HARNESS_PREAMBLE}\n#test 4bars {{\n{indented}\n}}\n\nsong {{\n    #test\n}}\n"
+        r#"{SECTION_HARNESS_PREAMBLE}
+#test 4bars {{
+{indented}
+}}
+
+song {{
+    #test
+}}
+"#
     );
     let sec_res = compile(&section_harness);
     let sec_diags: Vec<_> = sec_res

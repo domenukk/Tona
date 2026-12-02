@@ -156,7 +156,16 @@ fn read_runtime_node_param(rt: &AudioRuntime, node_name: &str, param: &str) -> f
 
 #[test]
 fn r27_f01_even_backslash_string_escapes_preserve_literals_and_delimiters() {
-    let src = "song {\n    #p\n}\nbpm: 120\npaths = [\"dir\\\\\", \"1000hz\"]\ns = Saw(cutoff: 1200hz)\n#p 1bar {\n    s [C4 E4 G4 B4]\n}\n";
+    let src = r#"song {
+    #p
+}
+bpm: 120
+paths = ["dir\\", "1000hz"]
+s = Saw(cutoff: 1200hz)
+#p 1bar {
+    s [C4 E4 G4 B4]
+}
+"#;
     let fmt1 = tona_fmt(src);
     let fmt2 = tona_fmt(&fmt1);
     assert_eq!(
@@ -208,18 +217,19 @@ fn r27_f02_fix_deprecated_syntax_preserves_two_step_numeric_patterns_and_rewrite
         "pad pat * 4"
     );
 
-    let canonical_src = "bpm: 120\n\
-        grid_i = [[0, 1], [2, 3]]\n\
-        grid_f = [[0.0, 0.5], [1.0, 0.25]]\n\
-        labels = [\"[0, 0.9]\", \"keep .\"]\n\
-        lead = Saw(cutoff: 1.2khz)\n\
-        #s 1bar {\n\
-            lead.res [0 0.8]\n\
-            lead [C4 E4 G4 B4]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let canonical_src = r#"bpm: 120
+grid_i = [[0, 1], [2, 3]]
+grid_f = [[0.0, 0.5], [1.0, 0.25]]
+labels = ["[0, 0.9]", "keep ."]
+lead = Saw(cutoff: 1.2khz)
+#s 1bar {
+lead.res [0 0.8]
+lead [C4 E4 G4 B4]
+}
+song {
+#s
+}
+"#;
     let fixed1 = tona_fmt_fix(canonical_src);
     let fixed2 = tona_fmt_fix(&fixed1);
     assert_eq!(fixed1, fixed2, "tona_fmt_fix must be idempotent");
@@ -240,17 +250,18 @@ fn r27_f02_fix_deprecated_syntax_preserves_two_step_numeric_patterns_and_rewrite
 
 #[test]
 fn r27_f03_kit_named_drum_track_sequences_patterns_while_legacy_kit_blocks_error() {
-    let valid_kit_track = "bpm: 120\n\
-        kit = Drum(decay: 220ms)\n\
-        hat_pat = [hat _ hat _]\n\
-        #a 1bar {\n\
-            kit [kick _ snare _]\n\
-            kit hat_pat\n\
-            kit (hat_pat)\n\
-        }\n\
-        song {\n\
-            #a\n\
-        }\n";
+    let valid_kit_track = r#"bpm: 120
+kit = Drum(decay: 220ms)
+hat_pat = [hat _ hat _]
+#a 1bar {
+kit [kick _ snare _]
+kit hat_pat
+kit (hat_pat)
+}
+song {
+#a
+}
+"#;
     let graph = compile_clean_graph(valid_kit_track);
     let mut rt = AudioRuntime::new(SR_48K);
     rt.load_graph(graph, false);
@@ -262,9 +273,19 @@ fn r27_f03_kit_named_drum_track_sequences_patterns_while_legacy_kit_blocks_error
     );
 
     for legacy_kit in [
-        "bpm: 120\nkit {\n    kick: Sample(\"kick.wav\")\n}\n",
-        "bpm: 120\nkit #909\n",
-        "bpm: 120\nkit club {\n    kick: Sample(\"kick.wav\")\n}\n",
+        r#"bpm: 120
+kit {
+    kick: Sample("kick.wav")
+}
+"#,
+        r#"bpm: 120
+kit #909
+"#,
+        r#"bpm: 120
+kit club {
+    kick: Sample("kick.wav")
+}
+"#,
     ] {
         assert!(
             has_error_diagnostic(legacy_kit),
@@ -275,18 +296,21 @@ fn r27_f03_kit_named_drum_track_sequences_patterns_while_legacy_kit_blocks_error
 
 #[test]
 fn r27_f04_chained_preset_copy_with_overrides_routes_and_validates_downstream_fx_stages() {
-    let valid_preset_fx = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        preset Rhodes = PolySynth(waveform: #tine_piano, voices: 8).chorus(0.6hz).reverb(mix: 0.25)\n\
-        preset DualFiltered = Saw().lpf(400hz).lpf(1200hz)\n\
-        keys2 = Rhodes { cutoff: 4khz, reverb.mix: 0.5 }\n\
-        lead2 = DualFiltered { lpf#2.cutoff: 2400hz }\n\
-        #s 1bar {\n\
-            keys2 [D4 F4 A4 C5]\n\
-            lead2 [C3 E3 G3 B3]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let valid_preset_fx = r#"bpm: 120
+mastering: #raw
+automix: off
+preset Rhodes = PolySynth(waveform: #tine_piano, voices: 8).chorus(0.6hz).reverb(mix: 0.25)
+preset DualFiltered = Saw().lpf(400hz).lpf(1200hz)
+keys2 = Rhodes { cutoff: 4khz, reverb.mix: 0.5 }
+lead2 = DualFiltered { lpf#2.cutoff: 2400hz }
+#s 1bar {
+keys2 [D4 F4 A4 C5]
+lead2 [C3 E3 G3 B3]
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(valid_preset_fx);
     let k2_revs = collect_fx_stage_names(&graph, "keys2", "reverb");
     let l2_lpfs = collect_fx_stage_names(&graph, "lead2", "filter");
@@ -329,7 +353,16 @@ fn r27_f04_chained_preset_copy_with_overrides_routes_and_validates_downstream_fx
         "Rhodes { reverb.bogus_param: 0.5 }",
     ] {
         let bad_src = format!(
-            "bpm: 120\npreset Rhodes = PolySynth(waveform: #tine_piano, voices: 8).chorus(0.6hz).reverb(mix: 0.25)\nk = {bad_override}\n#s 1bar {{\n    k [C4]\n}}\nsong {{\n    #s\n}}\n"
+            r#"bpm: 120
+preset Rhodes = PolySynth(waveform: #tine_piano, voices: 8).chorus(0.6hz).reverb(mix: 0.25)
+k = {bad_override}
+#s 1bar {{
+    k [C4]
+}}
+song {{
+    #s
+}}
+"#
         );
         assert!(
             has_error_diagnostic(&bad_src),
@@ -341,11 +374,22 @@ fn r27_f04_chained_preset_copy_with_overrides_routes_and_validates_downstream_fx
 #[test]
 fn r27_f05_track_copy_with_overrides_rejects_missing_and_out_of_bounds_fx_stages() {
     for bad_clone in [
-        "t1 = Saw().lpf(400hz).lpf(1200hz)\nt2 = t1 { lpf#9.cutoff: 2400hz }",
-        "t1 = Saw().lpf(400hz)\nt2 = t1 { phaser.rate: 1hz }",
+        r#"t1 = Saw().lpf(400hz).lpf(1200hz)
+t2 = t1 { lpf#9.cutoff: 2400hz }"#,
+        r#"t1 = Saw().lpf(400hz)
+t2 = t1 { phaser.rate: 1hz }"#,
     ] {
         let src = format!(
-            "bpm: 120\n{bad_clone}\ns = Saw()\n#p 1bar {{\n    s [C4]\n}}\nsong {{\n    #p\n}}\n"
+            r#"bpm: 120
+{bad_clone}
+s = Saw()
+#p 1bar {{
+    s [C4]
+}}
+song {{
+    #p
+}}
+"#
         );
         let res = compile(&src);
         assert!(
@@ -372,63 +416,75 @@ fn r27_f06_choose_stochastic_expression_validates_drum_step_locks_units_and_tags
         "d [choose([kick(bogus_lock_key: 1), snare]) _ _ _]",
         "d [choose([kick(type: #not_a_drum_voice), snare]) _ _ _]",
     ] {
-        let src =
-            format!("bpm: 120\nd = Drum()\n#s 1bar {{\n    {bad_pat}\n}}\nsong {{\n    #s\n}}\n");
+        let src = format!(
+            r#"bpm: 120
+d = Drum()
+#s 1bar {{
+    {bad_pat}
+}}
+song {{
+    #s
+}}
+"#
+        );
         assert!(
             has_error_diagnostic(&src),
             "Expected SEVERITY_ERROR for invalid step lock inside choose([...]): `{bad_pat}`"
         );
     }
 
-    let valid_choose = "bpm: 120\n\
-        d = Drum()\n\
-        #s 1bar {\n\
-            d [choose([kick(decay: 350ms, gain: -3db), snare(decay: 180ms)]) _ _ _]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let valid_choose = r#"bpm: 120
+d = Drum()
+#s 1bar {
+d [choose([kick(decay: 350ms, gain: -3db), snare(decay: 180ms)]) _ _ _]
+}
+song {
+#s
+}
+"#;
     assert!(!compile_clean_graph(valid_choose).nodes.is_empty());
 }
 
 #[test]
 fn r27_f07_curried_and_parenthesized_callable_invocations_compile_and_evaluate_cleanly() {
-    let curried_src = "bpm: 120\n\
-        make_adder = (a_val) => (b_val) => a_val + b_val\n\
-        fn curried_sub(a_val) {\n\
-            return (b_val) => a_val - b_val\n\
-        }\n\
-        module m {\n\
-            make_mul = (k_val) => (v_val) => k_val * v_val\n\
-        }\n\
-        assert_eq(make_adder(5)(10), 15)\n\
-        assert_eq(((x_arg) => x_arg * 3)(7), 21)\n\
-        assert_eq(curried_sub(20)(8), 12)\n\
-        assert_eq(m.make_mul(6)(7), 42)\n\
-        s = Saw()\n\
-        #p 1bar {\n\
-            s [C4]\n\
-        }\n\
-        song {\n\
-            #p\n\
-        }\n";
+    let curried_src = r#"bpm: 120
+make_adder = (a_val) => (b_val) => a_val + b_val
+fn curried_sub(a_val) {
+return (b_val) => a_val - b_val
+}
+module m {
+make_mul = (k_val) => (v_val) => k_val * v_val
+}
+assert_eq(make_adder(5)(10), 15)
+assert_eq(((x_arg) => x_arg * 3)(7), 21)
+assert_eq(curried_sub(20)(8), 12)
+assert_eq(m.make_mul(6)(7), 42)
+s = Saw()
+#p 1bar {
+s [C4]
+}
+song {
+#p
+}
+"#;
     let fmt1 = tona_fmt(curried_src);
     let fmt2 = tona_fmt(&fmt1);
     assert_eq!(fmt1, fmt2, "tona_fmt must be idempotent on curried calls");
     assert!(!compile_clean_graph(&fmt1).nodes.is_empty());
 
-    let non_callable_src = "bpm: 120\n\
-        fn ret_num() {\n\
-            return 5\n\
-        }\n\
-        bad = ret_num()(10)\n\
-        s = Saw()\n\
-        #p 1bar {\n\
-            s [C4]\n\
-        }\n\
-        song {\n\
-            #p\n\
-        }\n";
+    let non_callable_src = r#"bpm: 120
+fn ret_num() {
+return 5
+}
+bad = ret_num()(10)
+s = Saw()
+#p 1bar {
+s [C4]
+}
+song {
+#p
+}
+"#;
     assert!(
         has_error_diagnostic(non_callable_src),
         "Invoking a non-callable return value must emit SEVERITY_ERROR"

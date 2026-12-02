@@ -1,12 +1,12 @@
-// Movement VI: Cross & Toccata — French Electro Synth-Funk & Dark Complextro, 128 BPM
-// Act III (The Brass & Chrome Crucible) — Quincy 1982 funk, BWV 565 organ & 4-bass complextro:
-//   1. #mvt06_moroder_thriller_chase   (20 bars @ 126 BPM) — Westlake synth-funk & Moroder chase
+// Movement VI: Cross & Toccata — electro synth-funk & dark complextro, 128 BPM
+// Act III (The Brass & Chrome Crucible) — synth-funk, a public-domain Bach toccata quotation & 4-bass complextro:
+//   1. #mvt06_synth_funk_chase         (20 bars @ 126 BPM) — Synth-funk & octave bass arpeggio
 //   2. #mvt06_bach_toccata_cathedral   (20 bars @ 126 BPM, morph: 4bars) — Baroque pipe organ & choir
 //   3. #mvt06_complextro_four_bass_drop(20 bars @ 126 BPM, morph: 4bars) — 4-bass hocketed drop
 //   4. #mvt06_morph_to_0xedge0         (20 bars @ 134 BPM, morph: 4bars) — Cyber-baroque cold-boot bridge
 
 use "../lib/leitmotifs.tona"
-use "../lib/westlake_console.tona"
+use "../lib/mix_console.tona"
 
 bpm: 128
 root: F#1
@@ -40,10 +40,10 @@ mvt06_complextro_funk_32 = [
                             D2@0.96 _ D3@0.88 C3@0.78  _ _ _ _  _ _ _ _  _ _ _ _
                            | F2@0.94 _ F3@0.86 E3@0.76  _ _ _ _  _ _ _ _  _ _ _ _
                             ]
-mvt06_complextro_reese_32 = [
-                             _ _ _ _  C1@0.94 ~ E1@0.86 G1@0.9  _ _ _ _  _ _ _ _
-                            | _ _ _ _  E1@0.92 ~ G1@0.84 A1@0.9  _ _ _ _  _ _ _ _
-                             ]
+mvt06_complextro_detuned_32 = [
+                               _ _ _ _  C1@0.94 ~ E1@0.86 G1@0.9  _ _ _ _  _ _ _ _
+                              | _ _ _ _  E1@0.92 ~ G1@0.84 A1@0.9  _ _ _ _  _ _ _ _
+                               ]
 mvt06_complextro_acid_32 = [
                             _ _ _ _  _ _ _ _  G#2@0.92 A2@0.98 _ D3@0.9->D2  _ _ _ _
                            | _ _ _ _  _ _ _ _  B2@0.9 C3@0.96 _ F3@0.88->F2  _ _ _ _
@@ -53,10 +53,10 @@ mvt06_complextro_fm_slap_32 = [
                               | _ _ _ _  _ _ _ _  _ _ _ _  Bb1@0.94 D2@0.86 C#2@0.88 A1@0.96
                                ]
 
-#mvt06_moroder_thriller_chase 20bars, bpm: 126 {
+#mvt06_synth_funk_chase 20bars, bpm: 126 {
     master_ride.gain 0.96 -> 1 over 20bars
     acid_filter.cutoff 1.2khz -> 2.8khz over 20bars #exp
-    rhodes_filter.cutoff 2.8khz -> 4.8khz over 20bars #exp
+    tine_filter.cutoff 2.8khz -> 4.8khz over 20bars #exp
     funk_bass_filter.cutoff 1.4khz -> 2.6khz over 20bars #exp
     lead_filter.cutoff 2.6khz -> 4.8khz over 20bars #exp
 
@@ -64,22 +64,22 @@ mvt06_complextro_fm_slap_32 = [
     kick_body mvt06_french_kick_4x4, vol: 0.92
     snare mvt06_backbeat_snare, vol: 0.74, humanize: 0.04
     clap mvt06_backbeat_clap, vol: 0.66
-    hat_c mvt06_hat_c_15913, vol: 0.5, vel: vels_quincy_pocket_16, swing: 0.06
+    hat_c mvt06_hat_c_15913, vol: 0.5, vel: vels_pocket_16, swing: 0.06
     hat_o mvt06_hat_o_371115, vol: 0.54, swing: 0.06
 
-    sub_bass q_funk_bass_fs, vol: 0.86
-    funk_bass (q_funk_bass_fs.gate(gates_funk_tight_16)), vol: 0.84, swing: 0.06
-    berlin_pluck (nod_moroder_chase_arp.gate(gates_staccato_plucks_16)), vol: 0.76, vel: vels_berlin_sequencer_16
+    sub_bass pocket_bass_fs, vol: 0.86
+    funk_bass (pocket_bass_fs.gate(gates_funk_tight_16)), vol: 0.84, swing: 0.06
+    sequencer_pluck (theme_chase_arp.gate(gates_staccato_plucks_16)), vol: 0.76, vel: vels_sequencer_16
 
-    funk_clavinet (prog_beta_french_fs/2), vol: 0.76, swing: 0.06
-    wurli_keys prog_beta_french_fs, vol: 0.78
-    cs80_brass alpha_call_funk_fs16, vol: 0.92
+    funk_clav (prog_beta_french_fs/2), vol: 0.76, swing: 0.06
+    reed_piano prog_beta_french_fs, vol: 0.78
+    analog_brass alpha_call_funk_fs16, vol: 0.92
 
     at(8bars) {
         shaker mvt06_shaker_261014, vol: 0.4, swing: 0.06
-        fm_bass (q_funk_bass_fs.gate(gates_funk_tight_16)), vol: 0.8, swing: 0.06
-        acid_303 (nod_moroder_chase_arp.gate(gates_staccato_plucks_16)), vol: 0.8, vel: vels_berlin_sequencer_16
-        westlake_horns (q_horn_answer_fsm.gate(gates_funk_tight_16)), vol: 0.76
+        fm_bass (pocket_bass_fs.gate(gates_funk_tight_16)), vol: 0.8, swing: 0.06
+        acid_bass (theme_chase_arp.gate(gates_staccato_plucks_16)), vol: 0.8, vel: vels_sequencer_16
+        horn_section (horn_answer_fsm.gate(gates_funk_tight_16)), vol: 0.76
     }
     every(8bars, at: 7bars, dur: 1bar) {
         kick_body mvt06_kick_drop_break, vol: 0.92
@@ -97,13 +97,13 @@ mvt06_complextro_fm_slap_32 = [
     kick_body mvt06_french_kick_4x4, vol: 0.9
     snare mvt06_backbeat_snare, vol: 0.72
     clap mvt06_backbeat_clap, vol: 0.64
-    hat_c mvt06_hat_c_15913, vol: 0.48, vel: vels_quincy_pocket_16
+    hat_c mvt06_hat_c_15913, vol: 0.48, vel: vels_pocket_16
     hat_o mvt06_hat_o_371115, vol: 0.52
 
     sub_bass motif_beta_pedal_d, vol: 0.88
-    reese_bass motif_beta_pedal_d, vol: 0.84
+    detuned_bass motif_beta_pedal_d, vol: 0.84
 
-    hammond_organ prog_beta_toccata_d, vol: 0.88
+    tonewheel_organ prog_beta_toccata_d, vol: 0.88
     grit_lead (nod_bach_toccata_dm + motif_alpha_inverted), vol: 0.86
     cathedral_choir prog_beta_toccata_d, vol: 0.78
     symphonic_strings prog_beta_toccata_d, vol: 0.78
@@ -131,22 +131,22 @@ mvt06_complextro_fm_slap_32 = [
     snare mvt06_backbeat_snare, vol: 0.78
     snare_body (mvt06_snare_body_hit/4).gate(0.36), vol: 0.74
     clap mvt06_backbeat_clap, vol: 0.7
-    hat_c mvt06_hat_c_15913, vol: 0.5, vel: vels_quincy_pocket_16
+    hat_c mvt06_hat_c_15913, vol: 0.5, vel: vels_pocket_16
     hat_o mvt06_hat_o_371115, vol: 0.56
 
-    sub_bass q_funk_bass_d, vol: 0.8
+    sub_bass pocket_bass_d, vol: 0.8
     funk_bass (mvt06_complextro_funk_32.gate(gates_funk_tight_16)), vol: 0.88
-    reese_bass mvt06_complextro_reese_32, vol: 0.88
-    acid_303 mvt06_complextro_acid_32, vol: 0.86
+    detuned_bass mvt06_complextro_detuned_32, vol: 0.88
+    acid_bass mvt06_complextro_acid_32, vol: 0.86
     fm_bass (mvt06_complextro_fm_slap_32.gate(gates_funk_tight_16)), vol: 0.86
 
     supersaw_lead alpha_call_dorian_16, vol: 0.88
-    hammond_organ prog_beta_toccata_d, vol: 0.8
+    tonewheel_organ prog_beta_toccata_d, vol: 0.8
 
     at(8bars) {
         rim motif_gamma_lattice, vol: 0.52
-        cs80_brass (nod_bach_toccata_dm + alpha_call_dorian_16), vol: 0.9
-        westlake_horns (q_horn_tutti_fanfare.gate(gates_funk_tight_16)), vol: 0.78
+        analog_brass (nod_bach_toccata_dm + alpha_call_dorian_16), vol: 0.9
+        horn_section (horn_tutti_fanfare.gate(gates_funk_tight_16)), vol: 0.78
     }
     every(8bars, at: 7bars, dur: 1bar) {
         kick_body mvt06_kick_drop_break, vol: 0.94
@@ -163,18 +163,18 @@ mvt06_complextro_fm_slap_32 = [
     kick_body mvt06_french_kick_4x4, vol: 0.92
     snare mvt06_backbeat_snare, vol: 0.74
     clap mvt06_backbeat_clap, vol: 0.66
-    hat_c mvt06_hat_c_15913, vol: 0.5, vel: vels_berlin_sequencer_16
+    hat_c mvt06_hat_c_15913, vol: 0.5, vel: vels_sequencer_16
     hat_o mvt06_hat_o_371115, vol: 0.54
 
     sub_bass motif_beta_pedal_d, vol: 0.88
-    fm_bass (q_turnaround_fill_d.gate(gates_funk_tight_16)), vol: 0.84, vel: vels_berlin_sequencer_16
+    fm_bass (turnaround_fill_d.gate(gates_funk_tight_16)), vol: 0.84, vel: vels_sequencer_16
     chip_lead motif_alpha_cold_boot, vol: 0.88, vel: vels_crescendo_16
     fm_piano prog_beta_toccata_d, vol: 0.78
     warm_pad prog_beta_toccata_d, vol: 0.72
 
     at(8bars) {
         ride mvt06_ride_481216, vol: 0.44
-        acid_303 (motif_alpha_acid_303.gate(gates_funk_tight_16)), vol: 0.84, vel: vels_berlin_sequencer_16
-        berlin_pluck (motif_alpha_cold_boot.gate(gates_staccato_plucks_16)), vol: 0.78, vel: vels_crescendo_16
+        acid_bass (motif_alpha_acid_line.gate(gates_funk_tight_16)), vol: 0.84, vel: vels_sequencer_16
+        sequencer_pluck (motif_alpha_cold_boot.gate(gates_staccato_plucks_16)), vol: 0.78, vel: vels_crescendo_16
     }
 }

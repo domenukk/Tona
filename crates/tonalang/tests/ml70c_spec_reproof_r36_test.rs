@@ -224,10 +224,13 @@ fn r36_f01_multisample_zone_path_resolution_pitch_split_and_db_gain_rendering() 
     let base_vs = ws.join("multi_base.tona");
     std::fs::write(
         &base_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         m1 = Sample({ C4: \"tone.wav\" }, attack: 1ms, release: 5ms)\n\
-         #s 1bar { m1 [C4:4] }\n\
-         song { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+m1 = Sample({ C4: "tone.wav" }, attack: 1ms, release: 5ms)
+#s 1bar { m1 [C4:4] }
+song { #s }
+"#,
     )
     .expect("write multi_base.tona");
     let base_stereo = render_stereo_finite(
@@ -254,10 +257,13 @@ fn r36_f01_multisample_zone_path_resolution_pitch_split_and_db_gain_rendering() 
         ("+12db", PLUS_12DB_RATIO_MIN, PLUS_12DB_RATIO_MAX),
     ] {
         let src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n\
-             m1 = Sample({{ C4: \"tone.wav\" }}, attack: 1ms, release: 5ms, gain: {db_lit}).hpf(20hz)\n\
-             #s 1bar {{ m1 [C4:4] }}\n\
-             song {{ #s }}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+m1 = Sample({{ C4: "tone.wav" }}, attack: 1ms, release: 5ms, gain: {db_lit}).hpf(20hz)
+#s 1bar {{ m1 [C4:4] }}
+song {{ #s }}
+"#
         );
         let rms = measure_single_beat_rms(ws, &format!("multi_{db_lit}"), &src);
         let ratio = rms / multi_base;
@@ -270,9 +276,13 @@ fn r36_f01_multisample_zone_path_resolution_pitch_split_and_db_gain_rendering() 
     let c3_vs = ws.join("split_c3.tona");
     std::fs::write(
         &c3_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         m2 = Sample({ C3: \"low_220.wav\", C5: \"high_880.wav\" }, attack: 1ms, release: 5ms)\n\
-         #s 1bar { m2 [C3:4] }\nsong { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+m2 = Sample({ C3: "low_220.wav", C5: "high_880.wav" }, attack: 1ms, release: 5ms)
+#s 1bar { m2 [C3:4] }
+song { #s }
+"#,
     )
     .expect("write split_c3.tona");
     let c3_buf = render_stereo_finite(compile_file_clean_graph(&c3_vs), FRAMES_ONE_BEAT_120BPM_48K);
@@ -288,9 +298,13 @@ fn r36_f01_multisample_zone_path_resolution_pitch_split_and_db_gain_rendering() 
     let c5_vs = ws.join("split_c5.tona");
     std::fs::write(
         &c5_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         m2 = Sample({ C3: \"low_220.wav\", C5: \"high_880.wav\" }, attack: 1ms, release: 5ms)\n\
-         #s 1bar { m2 [C5:4] }\nsong { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+m2 = Sample({ C3: "low_220.wav", C5: "high_880.wav" }, attack: 1ms, release: 5ms)
+#s 1bar { m2 [C5:4] }
+song { #s }
+"#,
     )
     .expect("write split_c5.tona");
     let c5_buf = render_stereo_finite(compile_file_clean_graph(&c5_vs), FRAMES_ONE_BEAT_120BPM_48K);
@@ -318,10 +332,13 @@ fn r36_f02_audio_constructor_inline_lfo_modulation_wires_cable_and_swings_amplit
     let base_rms = measure_single_beat_rms(
         ws,
         "audio_base",
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         vox = Audio()\n\
-         #s 1bar { vox(\"tone.wav\", dur: 1bar) }\n\
-         song { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+vox = Audio()
+#s 1bar { vox("tone.wav", dur: 1bar) }
+song { #s }
+"#,
     );
     assert!(
         base_rms > MIN_AUDIBLE_RMS,
@@ -331,10 +348,13 @@ fn r36_f02_audio_constructor_inline_lfo_modulation_wires_cable_and_swings_amplit
     let lfo_vs = ws.join("audio_inline_lfo.tona");
     std::fs::write(
         &lfo_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         vox = Audio(gain: 2.2 + Lfo(4hz, shape: #sine) * 0.6)\n\
-         #s 1bar { vox(\"tone.wav\", dur: 1bar) }\n\
-         song { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+vox = Audio(gain: 2.2 + Lfo(4hz, shape: #sine) * 0.6)
+#s 1bar { vox("tone.wav", dur: 1bar) }
+song { #s }
+"#,
     )
     .expect("write audio_inline_lfo.tona");
     let graph = compile_file_clean_graph(&lfo_vs);
@@ -371,20 +391,21 @@ fn r36_f03_surgical_lens_unary_plus_db_scrub_audio_instruments_and_filter_topolo
         FRAMES_ONE_BEAT_120BPM_48K,
     );
 
-    let lens_src = "bpm: 120\n\
-        s_lin = Sample(\"tone.wav\", gain: 0.8)\n\
-        s_db = Sample(\"tone.wav\", gain: +6db)\n\
-        m_inst = Sample({ C4: \"tone.wav\" }, gain: 0db)\n\
-        vox = Audio(gain: -3db).bpf(1khz, res: 0.5, type: #ladder)\n\
-        lead = Audio()\n\
-        #s 1bar {\n\
-            s_lin [C4]\n\
-            s_db [C4]\n\
-            m_inst [C4]\n\
-            vox(\"tone.wav\", dur: 1bar)\n\
-            lead(\"tone.wav\", dur: 1bar, gain: -6db)\n\
-        }\n\
-        song { #s }\n";
+    let lens_src = r#"bpm: 120
+s_lin = Sample("tone.wav", gain: 0.8)
+s_db = Sample("tone.wav", gain: +6db)
+m_inst = Sample({ C4: "tone.wav" }, gain: 0db)
+vox = Audio(gain: -3db).bpf(1khz, res: 0.5, type: #ladder)
+lead = Audio()
+#s 1bar {
+s_lin [C4]
+s_db [C4]
+m_inst [C4]
+vox("tone.wav", dur: 1bar)
+lead("tone.wav", dur: 1bar, gain: -6db)
+}
+song { #s }
+"#;
 
     let doc_lens = extract_document_lens(lens_src);
     for inst_id in ["s_lin", "s_db", "m_inst", "vox", "lead"] {
@@ -502,24 +523,25 @@ fn r36_f04_strict_gain_unit_and_range_diagnostics_across_juxta_song_lanes_and_ra
     let valid_vs = ws.join("valid_gains.tona");
     std::fs::write(
         &valid_vs,
-        "bpm: 120\n\
-         s1 = Sample(\"tone.wav\", gain: -12db)\n\
-         s2 = Sample(\"tone.wav\", gain: +12db)\n\
-         vox = Audio(gain: 0db)\n\
-         vox_lane = Audio(gain: 0db)\n\
-         #s 1bar {\n\
-             s1.gain = [0db +12db]\n\
-             s1 [C4]\n\
-             s2.gain = -12db -> +12db over 1bar\n\
-             s2 [C4]\n\
-             vox \"tone.wav\" gain: +12db\n\
-             vox_lane \"tone.wav\"\n\
-         }\n\
-         song {\n\
-             #s\n\
-             vox 2 \"tone.wav\" dur: 1bar gain: +12db\n\
-             vox_lane.gain 1: 0db 2: +12db\n\
-         }\n",
+        r#"bpm: 120
+s1 = Sample("tone.wav", gain: -12db)
+s2 = Sample("tone.wav", gain: +12db)
+vox = Audio(gain: 0db)
+vox_lane = Audio(gain: 0db)
+#s 1bar {
+s1.gain = [0db +12db]
+s1 [C4]
+s2.gain = -12db -> +12db over 1bar
+s2 [C4]
+vox "tone.wav" gain: +12db
+vox_lane "tone.wav"
+}
+song {
+#s
+vox 2 "tone.wav" dur: 1bar gain: +12db
+vox_lane.gain 1: 0db 2: +12db
+}
+"#,
     )
     .expect("write valid_gains.tona");
     assert!(!compile_file_clean_graph(&valid_vs).nodes.is_empty());
@@ -527,43 +549,104 @@ fn r36_f04_strict_gain_unit_and_range_diagnostics_across_juxta_song_lanes_and_ra
     let bad_cases = [
         (
             "sec_clip_juxta_15db",
-            "bpm: 120\nvox = Audio()\n#s 1bar { vox \"tone.wav\" gain: +15db }\nsong { #s }\n",
+            r#"bpm: 120
+vox = Audio()
+#s 1bar { vox "tone.wav" gain: +15db }
+song { #s }
+"#,
         ),
         (
             "sec_clip_juxta_neg",
-            "bpm: 120\nvox = Audio()\n#s 1bar { vox \"tone.wav\" gain: -0.5 }\nsong { #s }\n",
+            r#"bpm: 120
+vox = Audio()
+#s 1bar { vox "tone.wav" gain: -0.5 }
+song { #s }
+"#,
         ),
         (
             "sec_clip_juxta_500hz",
-            "bpm: 120\nvox = Audio()\n#s 1bar { vox \"tone.wav\" gain: 500hz }\nsong { #s }\n",
+            r#"bpm: 120
+vox = Audio()
+#s 1bar { vox "tone.wav" gain: 500hz }
+song { #s }
+"#,
         ),
         (
             "song_clip_row_15db",
-            "bpm: 120\nvox = Audio()\n#s 1bar { }\nsong {\n    #s\n    vox 1 \"tone.wav\" dur: 1bar gain: +15db\n}\n",
+            r#"bpm: 120
+vox = Audio()
+#s 1bar { }
+song {
+    #s
+    vox 1 "tone.wav" dur: 1bar gain: +15db
+}
+"#,
         ),
         (
             "song_clip_row_500hz",
-            "bpm: 120\nvox = Audio()\n#s 1bar { }\nsong {\n    #s\n    vox 1 \"tone.wav\" dur: 1bar gain: 500hz\n}\n",
+            r#"bpm: 120
+vox = Audio()
+#s 1bar { }
+song {
+    #s
+    vox 1 "tone.wav" dur: 1bar gain: 500hz
+}
+"#,
         ),
         (
             "song_lane_gain_15db",
-            "bpm: 120\nvox = Audio()\n#s 1bar { vox \"tone.wav\" }\nsong {\n    #s\n    vox.gain 1: 0db 2: +15db\n}\n",
+            r#"bpm: 120
+vox = Audio()
+#s 1bar { vox "tone.wav" }
+song {
+    #s
+    vox.gain 1: 0db 2: +15db
+}
+"#,
         ),
         (
             "song_lane_gain_500hz",
-            "bpm: 120\nvox = Audio()\n#s 1bar { vox \"tone.wav\" }\nsong {\n    #s\n    vox.gain 1: 500hz\n}\n",
+            r#"bpm: 120
+vox = Audio()
+#s 1bar { vox "tone.wav" }
+song {
+    #s
+    vox.gain 1: 500hz
+}
+"#,
         ),
         (
             "step_seq_assign_15db",
-            "bpm: 120\ns1 = Sample(\"tone.wav\")\n#s 1bar {\n    s1 [C4]\n    s1.gain = [0db +15db]\n}\nsong { #s }\n",
+            r#"bpm: 120
+s1 = Sample("tone.wav")
+#s 1bar {
+    s1 [C4]
+    s1.gain = [0db +15db]
+}
+song { #s }
+"#,
         ),
         (
             "sec_assign_ramp_15db",
-            "bpm: 120\ns1 = Sample(\"tone.wav\")\n#s 1bar {\n    s1 [C4]\n    s1.gain = 0db -> +15db over 1bar\n}\nsong { #s }\n",
+            r#"bpm: 120
+s1 = Sample("tone.wav")
+#s 1bar {
+    s1 [C4]
+    s1.gain = 0db -> +15db over 1bar
+}
+song { #s }
+"#,
         ),
         (
             "sec_assign_ramp_500hz",
-            "bpm: 120\ns1 = Sample(\"tone.wav\")\n#s 1bar {\n    s1 [C4]\n    s1.gain = 0db -> 500hz over 1bar\n}\nsong { #s }\n",
+            r#"bpm: 120
+s1 = Sample("tone.wav")
+#s 1bar {
+    s1 [C4]
+    s1.gain = 0db -> 500hz over 1bar
+}
+song { #s }
+"#,
         ),
     ];
 
@@ -593,17 +676,18 @@ fn r36_f05_non_audio_bus_and_polysynth_tracks_reject_audio_file_clips() {
     let ok_audio_vs = ws.join("ok_audio_tracks.tona");
     std::fs::write(
         &ok_audio_vs,
-        "bpm: 120\n\
-         vox = Audio()\n\
-         smp = Sample(\"tone.wav\")\n\
-         #s 1bar {\n\
-             vox(\"tone.wav\", dur: 1bar)\n\
-             smp \"tone.wav\" gain: 0db\n\
-         }\n\
-         song {\n\
-             #s\n\
-             vox 2 \"tone.wav\" dur: 1bar\n\
-         }\n",
+        r#"bpm: 120
+vox = Audio()
+smp = Sample("tone.wav")
+#s 1bar {
+vox("tone.wav", dur: 1bar)
+smp "tone.wav" gain: 0db
+}
+song {
+#s
+vox 2 "tone.wav" dur: 1bar
+}
+"#,
     )
     .expect("write ok_audio_tracks.tona");
     assert!(!compile_file_clean_graph(&ok_audio_vs).nodes.is_empty());
@@ -611,27 +695,57 @@ fn r36_f05_non_audio_bus_and_polysynth_tracks_reject_audio_file_clips() {
     let bad_cases = [
         (
             "bus_call_audio_file",
-            "bpm: 120\nlead = Bus()\n#s 1bar { lead(\"tone.wav\") }\nsong { #s }\n",
+            r#"bpm: 120
+lead = Bus()
+#s 1bar { lead("tone.wav") }
+song { #s }
+"#,
         ),
         (
             "bus_juxta_audio_file",
-            "bpm: 120\nlead = Bus()\n#s 1bar { lead \"tone.wav\" }\nsong { #s }\n",
+            r#"bpm: 120
+lead = Bus()
+#s 1bar { lead "tone.wav" }
+song { #s }
+"#,
         ),
         (
             "bus_song_row_audio_file",
-            "bpm: 120\nlead = Bus()\n#s 1bar { }\nsong {\n    #s\n    lead 1 \"tone.wav\" dur: 1bar\n}\n",
+            r#"bpm: 120
+lead = Bus()
+#s 1bar { }
+song {
+    #s
+    lead 1 "tone.wav" dur: 1bar
+}
+"#,
         ),
         (
             "polysynth_call_audio_file",
-            "bpm: 120\nlead = Saw()\n#s 1bar { lead(\"tone.wav\") }\nsong { #s }\n",
+            r#"bpm: 120
+lead = Saw()
+#s 1bar { lead("tone.wav") }
+song { #s }
+"#,
         ),
         (
             "polysynth_juxta_audio_file",
-            "bpm: 120\nlead = Saw()\n#s 1bar { lead \"tone.wav\" }\nsong { #s }\n",
+            r#"bpm: 120
+lead = Saw()
+#s 1bar { lead "tone.wav" }
+song { #s }
+"#,
         ),
         (
             "polysynth_song_row_audio_file",
-            "bpm: 120\nlead = Saw()\n#s 1bar { }\nsong {\n    #s\n    lead 1 \"tone.wav\" dur: 1bar\n}\n",
+            r#"bpm: 120
+lead = Saw()
+#s 1bar { }
+song {
+    #s
+    lead 1 "tone.wav" dur: 1bar
+}
+"#,
         ),
     ];
 
@@ -649,18 +763,19 @@ fn r36_f05_non_audio_bus_and_polysynth_tracks_reject_audio_file_clips() {
 
 #[test]
 fn r36_f06_tona_fmt_fix_acronym_aware_pascal_to_snake_device_pipes() {
-    let legacy_src = "tempo: 126\n\
-        scale: #minor\n\
-        let lead = Saw(cut: 1.5.khz, resonance: 0.4, rel: 200.ms) > LadderFilter(1200.hz, resonance: 0.5) |> PingPongDelay(250.ms, feedback: 0.35) > StereoImager(width: 1.2) |> DynamicEq(freq: 1.khz, q: 1.5) > TapeEffect(drive: 0.3) |> DeEsser(freq: 6.khz) > Reverb(0.25) > out\n\
-        let pad = PolySynth(waveform: #pad) > EQ(low: +2.db) |> LPF(1.8.khz) > HPF(120.hz) > BPF(900.hz) > DJFilter(0.5)\n\
-        section #main(1.bar) {\n\
-            lead.play([<C4 E4 G4>@80% . <D4 F4 A4>@0.7 _])\n\
-            pad [<C3 G3 C4>:1bar]\n\
-            lead.cutoff ~> 2.4.khz in 1.bar\n\
-        }\n\
-        arrangement {\n\
-            #main\n\
-        }\n";
+    let legacy_src = r#"tempo: 126
+scale: #minor
+let lead = Saw(cut: 1.5.khz, resonance: 0.4, rel: 200.ms) > LadderFilter(1200.hz, resonance: 0.5) |> PingPongDelay(250.ms, feedback: 0.35) > StereoImager(width: 1.2) |> DynamicEq(freq: 1.khz, q: 1.5) > TapeEffect(drive: 0.3) |> DeEsser(freq: 6.khz) > Reverb(0.25) > out
+let pad = PolySynth(waveform: #pad) > EQ(low: +2.db) |> LPF(1.8.khz) > HPF(120.hz) > BPF(900.hz) > DJFilter(0.5)
+section #main(1.bar) {
+lead.play([<C4 E4 G4>@80% . <D4 F4 A4>@0.7 _])
+pad [<C3 G3 C4>:1bar]
+lead.cutoff ~> 2.4.khz in 1.bar
+}
+arrangement {
+#main
+}
+"#;
 
     let fixed = tona_fmt_fix(legacy_src);
     assert_eq!(

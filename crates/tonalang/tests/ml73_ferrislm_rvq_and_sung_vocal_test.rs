@@ -242,7 +242,11 @@ fn test_voice_model_tags_strict_diagnostics_and_zero_silent_fallback() {
     ]);
 
     for tag in ["#flm_rvq", "#edge0", "#pocket_tts", "#flm"] {
-        let src = format!("bpm: 120\nvox = Voice(voice: #nova, model: {tag})\n");
+        let src = format!(
+            r#"bpm: 120
+vox = Voice(voice: #nova, model: {tag})
+"#
+        );
         let res = compile(&src);
         let has_missing = res.diagnostics.iter().any(|d| {
             d.severity == SEVERITY_ERROR && d.code == Some(DiagnosticCode::ModelNotInstalled)
@@ -254,7 +258,11 @@ fn test_voice_model_tags_strict_diagnostics_and_zero_silent_fallback() {
         );
     }
 
-    let formant_res = compile("bpm: 120\nvox = Voice(voice: #nova, model: #formant)\n");
+    let formant_res = compile(
+        r#"bpm: 120
+vox = Voice(voice: #nova, model: #formant)
+"#,
+    );
     assert!(
         formant_res.diagnostics.is_empty(),
         "Voice(model: #formant) must compile with 0 diagnostics, got: {:?}",
@@ -262,7 +270,11 @@ fn test_voice_model_tags_strict_diagnostics_and_zero_silent_fallback() {
     );
 
     for removed_tag in ["#tts", "#ferrislm"] {
-        let removed_src = format!("bpm: 120\nvox = Voice(model: {removed_tag})\n");
+        let removed_src = format!(
+            r#"bpm: 120
+vox = Voice(model: {removed_tag})
+"#
+        );
         let removed_res = compile(&removed_src);
         let has_removed = removed_res.diagnostics.iter().any(|d| {
             d.severity == SEVERITY_ERROR && d.code == Some(DiagnosticCode::RemovedSpelling)
@@ -274,7 +286,11 @@ fn test_voice_model_tags_strict_diagnostics_and_zero_silent_fallback() {
         );
     }
 
-    let unknown_res = compile("bpm: 120\nvox = Voice(model: #nonexistent_vocoder)\n");
+    let unknown_res = compile(
+        r#"bpm: 120
+vox = Voice(model: #nonexistent_vocoder)
+"#,
+    );
     let has_unknown_msg = unknown_res.diagnostics.iter().any(|d| {
         d.severity == SEVERITY_ERROR
             && d.message.contains("Unknown Voice model")
@@ -358,7 +374,11 @@ lead = Voice(voice: #nova, model: #flm_rvq, vibrato: 0.0, breath: 0.01)
     assert!(left.iter().chain(&right).all(|s| s.is_finite()));
     assert_rendered_two_octave_notes(&left, sr);
 
-    let edge0_res = compile("bpm: 120\nvox = Voice(voice: #echo, model: #edge0, vibrato: 0.0)\n");
+    let edge0_res = compile(
+        r#"bpm: 120
+vox = Voice(voice: #echo, model: #edge0, vibrato: 0.0)
+"#,
+    );
     let edge0_errs: Vec<_> = edge0_res
         .diagnostics
         .iter()
@@ -439,7 +459,15 @@ fn test_tona_in_process_rvq_safetensors_checkpoint_and_flm_upgrade() {
 
     for model_tag in ["#flm_rvq", "#flm"] {
         let script = format!(
-            "bpm: 120\nautomix: false\nmastering: #raw\nlead = Voice(voice: #shimmer, model: {model_tag}, vibrato: 0.0, breath: 0.01)\n#verse 1bar {{\n    lead [C3:4 G4:4 E4:4 C5:4]\n        \"Sing the high note\"\n}}\n"
+            r#"bpm: 120
+automix: false
+mastering: #raw
+lead = Voice(voice: #shimmer, model: {model_tag}, vibrato: 0.0, breath: 0.01)
+#verse 1bar {{
+    lead [C3:4 G4:4 E4:4 C5:4]
+        "Sing the high note"
+}}
+"#
         );
         let res = compile(&script);
         let errors: Vec<_> = res

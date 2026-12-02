@@ -124,56 +124,103 @@ fn assert_pcm_equiv(label: &str, lhs_src: &str, rhs_src: &str) {
 #[test]
 fn r59_f02_instrument_preset_shorthand_multisink_required_and_module_kwargs() {
     let hdr = concat!(
-        "bpm: 120\nseed: 89\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 89
+mastering: #raw
+automix: off
+"#,
         "preset AcidVoice(cutoff = 900hz, drive = 2.5) = Saw(cutoff: cutoff, gain: -9db).overdrive(drive: drive)\n",
         "preset DualPolish(width = 1.0) = Saw(gain: -9db).chorus(0.25, mix: 0.35).width(width).reverb(0.45, wid: width * 0.5)\n",
         "preset WetPulse(width = 1.0) = Pulse(voices: 1, unison: 0, pitch_drift: 0, pw: 0.25, gain: -9db).reverb(0.45, wid: width)\n",
         "preset ReqAcid(cutoff, drive) = Saw(cutoff: cutoff, gain: -9db).overdrive(drive: drive)\n",
-        "module Synths {\n    preset AcidVoice(cutoff = 900hz, drive = 2.5) = Saw(cutoff: cutoff, gain: -9db).overdrive(drive: drive)\n}\n",
+        r#"module Synths {
+    preset AcidVoice(cutoff = 900hz, drive = 2.5) = Saw(cutoff: cutoff, gain: -9db).overdrive(drive: drive)
+}
+"#,
     );
-    let tail_a = "#m 1bar {\n    a [C2:1bar]\n}\nsong {\n    #m\n}\n";
-    let bare_hdr = "bpm: 120\nseed: 89\nmastering: #raw\nautomix: off\n";
+    let tail_a = r#"#m 1bar {
+    a [C2:1bar]
+}
+song {
+    #m
+}
+"#;
+    let bare_hdr = r#"bpm: 120
+seed: 89
+mastering: #raw
+automix: off
+"#;
 
     assert_pcm_equiv(
         "inst_preset_acid_voice_shorthand_drv",
-        &format!("{hdr}a = AcidVoice(drv: 6.5)\n{tail_a}"),
-        &format!("{bare_hdr}a = Saw(cutoff: 900hz, gain: -9db).overdrive(drive: 6.5)\n{tail_a}"),
+        &format!(
+            r#"{hdr}a = AcidVoice(drv: 6.5)
+{tail_a}"#
+        ),
+        &format!(
+            r#"{bare_hdr}a = Saw(cutoff: 900hz, gain: -9db).overdrive(drive: 6.5)
+{tail_a}"#
+        ),
     );
     assert_pcm_equiv(
         "inst_preset_acid_voice_case_insensitive_DRIVE",
-        &format!("{hdr}a = AcidVoice(DRIVE: 6.5)\n{tail_a}"),
-        &format!("{bare_hdr}a = Saw(cutoff: 900hz, gain: -9db).overdrive(drive: 6.5)\n{tail_a}"),
+        &format!(
+            r#"{hdr}a = AcidVoice(DRIVE: 6.5)
+{tail_a}"#
+        ),
+        &format!(
+            r#"{bare_hdr}a = Saw(cutoff: 900hz, gain: -9db).overdrive(drive: 6.5)
+{tail_a}"#
+        ),
     );
     assert_pcm_equiv(
         "inst_preset_dual_polish_shorthand_wid_propagates_to_all_sinks",
         &format!("{hdr}a = DualPolish(wid: 1.8)\n{tail_a}"),
         &format!(
-            "{bare_hdr}a = Saw(gain: -9db).chorus(0.25, mix: 0.35).width(1.8).reverb(0.45, width: 0.9)\n{tail_a}"
+            r#"{bare_hdr}a = Saw(gain: -9db).chorus(0.25, mix: 0.35).width(1.8).reverb(0.45, width: 0.9)
+{tail_a}"#
         ),
     );
     assert_pcm_equiv(
         "inst_preset_wet_pulse_shorthand_wid_preserves_pulse_duty",
-        &format!("{hdr}a = WetPulse(wid: 0.15)\n{tail_a}"),
         &format!(
-            "{bare_hdr}a = Pulse(voices: 1, unison: 0, pitch_drift: 0, pw: 0.25, gain: -9db).reverb(0.45, width: 0.15)\n{tail_a}"
+            r#"{hdr}a = WetPulse(wid: 0.15)
+{tail_a}"#
+        ),
+        &format!(
+            r#"{bare_hdr}a = Pulse(voices: 1, unison: 0, pitch_drift: 0, pw: 0.25, gain: -9db).reverb(0.45, width: 0.15)
+{tail_a}"#
         ),
     );
     assert_pcm_equiv(
         "inst_preset_required_formal_satisfied_via_shorthand_drv",
         &format!("{hdr}a = ReqAcid(1.2khz, drv: 4.5)\n{tail_a}"),
-        &format!("{bare_hdr}a = Saw(cutoff: 1.2khz, gain: -9db).overdrive(drive: 4.5)\n{tail_a}"),
+        &format!(
+            r#"{bare_hdr}a = Saw(cutoff: 1.2khz, gain: -9db).overdrive(drive: 4.5)
+{tail_a}"#
+        ),
     );
     assert_pcm_equiv(
         "module_qualified_inst_preset_shorthand_drv",
-        &format!("{hdr}a = Synths.AcidVoice(drv: 6.5)\n{tail_a}"),
-        &format!("{bare_hdr}a = Saw(cutoff: 900hz, gain: -9db).overdrive(drive: 6.5)\n{tail_a}"),
+        &format!(
+            r#"{hdr}a = Synths.AcidVoice(drv: 6.5)
+{tail_a}"#
+        ),
+        &format!(
+            r#"{bare_hdr}a = Saw(cutoff: 900hz, gain: -9db).overdrive(drive: 6.5)
+{tail_a}"#
+        ),
     );
 }
 
 #[test]
 fn r59_f02_instrument_preset_shorthand_diagnostics_and_zero_fp_boundary() {
     let hdr = concat!(
-        "bpm: 120\nseed: 107\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 107
+mastering: #raw
+automix: off
+"#,
         "preset L1Acid(cutoff = 900hz, drive = 2.5) = Saw(cutoff: cutoff, gain: -9db).overdrive(drive: drive)\n",
         "preset L2Acid(cutoff = 1.1khz, drive = 3.0) = L1Acid(cutoff, drive)\n",
         "preset WetHall(width = 1.0) = Saw(gain: -9db).reverb(0.45, wid: width)\n",
@@ -260,7 +307,14 @@ fn r59_f02_instrument_preset_shorthand_diagnostics_and_zero_fp_boundary() {
         assert_has_error(
             lbl,
             &format!(
-                "{ctx}#m 1bar {{\n    r_trk [C3:1bar]\n    {bad_sec}\n}}\nsong {{\n    #m\n}}\n"
+                r#"{ctx}#m 1bar {{
+    r_trk [C3:1bar]
+    {bad_sec}
+}}
+song {{
+    #m
+}}
+"#
             ),
         );
     }
@@ -273,7 +327,14 @@ fn r59_f02_instrument_preset_shorthand_diagnostics_and_zero_fp_boundary() {
         "a1 = ReqAcid(1.2khz, drv: 4.5).reverb(mode: #spring, pre_delay: 0ms, wid: 0.0)\n",
         "a2 = DualPolish(wid: 2.0).reverb(mode: #shimmer, pre_delay: 200ms, wid: 2.0).mid_side(wid: 2.0)\n",
         "wob * 0.5 -> a2.reverb.wid\n",
-        "#m 1bar {\n    a1 [C2:1bar]\n    a2 [G3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a1 [C2:1bar]
+    a2 [G3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     assert!(!compile_clean_str(valid).nodes.is_empty());
 }
@@ -281,14 +342,29 @@ fn r59_f02_instrument_preset_shorthand_diagnostics_and_zero_fp_boundary() {
 #[test]
 fn r59_f03_track_clone_three_wid_stages_and_lfo_wid_modulation_cables() {
     let hdr = concat!(
-        "bpm: 120\nseed: 97\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 97
+mastering: #raw
+automix: off
+"#,
         "preset polish(width = 1.0) = .chorus(0.25, mix: 0.35).width(width)\n",
         "preset SpatialChain = Saw(gain: -9db).polish(1.2).reverb(0.4, wid: 0.3).mid_side(wid: 1.4)\n",
     );
-    let bare_hdr = "bpm: 120\nseed: 97\nmastering: #raw\nautomix: off\n";
-    let tail_a = "#m 1bar {\n    a [C2:1bar]\n}\nsong {\n    #m\n}\n";
+    let bare_hdr = r#"bpm: 120
+seed: 97
+mastering: #raw
+automix: off
+"#;
+    let tail_a = r#"#m 1bar {
+    a [C2:1bar]
+}
+song {
+    #m
+}
+"#;
     let spatial_ref = format!(
-        "{bare_hdr}a = Saw(gain: -9db).chorus(0.25, mix: 0.35).width(1.85).reverb(0.4, width: 0.9).mid_side(width: 0.25)\n{tail_a}"
+        r#"{bare_hdr}a = Saw(gain: -9db).chorus(0.25, mix: 0.35).width(1.85).reverb(0.4, width: 0.9).mid_side(width: 0.25)
+{tail_a}"#
     );
 
     assert_pcm_equiv(
@@ -307,7 +383,11 @@ fn r59_f03_track_clone_three_wid_stages_and_lfo_wid_modulation_cables() {
     );
 
     let mod_src = format!(
-        "{bare_hdr}wob = Lfo(rate: 4hz, shape: #sine)\na = Saw(gain: -9db).chorus(0.25, mix: 0.4).reverb(mix: 0.85, wid: 1.0).mid_side(wid: 1.0)\nwob * 0.95 -> a.reverb.wid\nwob * 0.5 -> a.mid_side.wid\n{tail_a}"
+        r#"{bare_hdr}wob = Lfo(rate: 4hz, shape: #sine)
+a = Saw(gain: -9db).chorus(0.25, mix: 0.4).reverb(mix: 0.85, wid: 1.0).mid_side(wid: 1.0)
+wob * 0.95 -> a.reverb.wid
+wob * 0.5 -> a.mid_side.wid
+{tail_a}"#
     );
     let mod_graph = compile_clean_str(&mod_src);
     let (ser_graph, _) = tonalang::compile_to_serialized_graph(&mod_graph);
@@ -339,7 +419,8 @@ fn r59_f03_track_clone_three_wid_stages_and_lfo_wid_modulation_cables() {
     );
 
     let unmod_mid_src = format!(
-        "{bare_hdr}a = Saw(gain: -9db).chorus(0.25, mix: 0.4).reverb(mix: 0.85, wid: 1.0).mid_side(wid: 1.0)\n{tail_a}"
+        r#"{bare_hdr}a = Saw(gain: -9db).chorus(0.25, mix: 0.4).reverb(mix: 0.85, wid: 1.0).mid_side(wid: 1.0)
+{tail_a}"#
     );
     let mod_pcm = render_stereo(mod_graph, FRAMES_ONE_BEAT);
     let unmod_pcm = render_stereo(compile_clean_str(&unmod_mid_src), FRAMES_ONE_BEAT);
@@ -352,15 +433,44 @@ fn r59_f03_track_clone_three_wid_stages_and_lfo_wid_modulation_cables() {
 
 #[test]
 fn r59_f04_fn_scope_db_isolation_and_non_eq_signed_paren_section_ramps() {
-    let hdr = "bpm: 120\nseed: 101\nmastering: #raw\nautomix: off\n";
+    let hdr = r#"bpm: 120
+seed: 101
+mastering: #raw
+automix: off
+"#;
 
     assert_pcm_equiv_frames(
         "fn_local_db_assignment_must_not_clobber_outer_db_const_binding",
         &format!(
-            "{hdr}g = -18db\nfn unused_fn() {{\n    g = 0db\n    return 1\n}}\nfn id_fn(g) {{\n    return g + 1\n}}\n_x = id_fn(2)\na = Saw(gain: -6db).gain(-18db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain = g -> -6db\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}g = -18db
+fn unused_fn() {{
+    g = 0db
+    return 1
+}}
+fn id_fn(g) {{
+    return g + 1
+}}
+_x = id_fn(2)
+a = Saw(gain: -6db).gain(-18db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain = g -> -6db
+}}
+song {{
+    #m
+}}
+"#
         ),
         &format!(
-            "{hdr}a = Saw(gain: -6db).gain(-18db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain = -18db -> -6db\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}a = Saw(gain: -6db).gain(-18db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain = -18db -> -6db
+}}
+song {{
+    #m
+}}
+"#
         ),
         FRAMES_FOUR_BEATS,
     );
@@ -368,10 +478,27 @@ fn r59_f04_fn_scope_db_isolation_and_non_eq_signed_paren_section_ramps() {
     assert_pcm_equiv_frames(
         "non_eq_neg_db_lit_to_named_ident_ramp",
         &format!(
-            "{hdr}hi_g = 0db\na = Saw(gain: -6db).gain(-12db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain -12db -> hi_g\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}hi_g = 0db
+a = Saw(gain: -6db).gain(-12db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain -12db -> hi_g
+}}
+song {{
+    #m
+}}
+"#
         ),
         &format!(
-            "{hdr}a = Saw(gain: -6db).gain(-12db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain -12db -> 0db over 1bar\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}a = Saw(gain: -6db).gain(-12db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain -12db -> 0db over 1bar
+}}
+song {{
+    #m
+}}
+"#
         ),
         FRAMES_FOUR_BEATS,
     );
@@ -379,10 +506,27 @@ fn r59_f04_fn_scope_db_isolation_and_non_eq_signed_paren_section_ramps() {
     assert_pcm_equiv_frames(
         "non_eq_signed_neg_g_to_pos_g_ramp",
         &format!(
-            "{hdr}g = 6db\na = Saw(gain: -9db).gain(-6db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain -g -> g\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}g = 6db
+a = Saw(gain: -9db).gain(-6db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain -g -> g
+}}
+song {{
+    #m
+}}
+"#
         ),
         &format!(
-            "{hdr}a = Saw(gain: -9db).gain(-6db)\n#m 1bar {{\n    a [C3:1bar]\n    a.amp.gain -6db -> 6db over 1bar\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}a = Saw(gain: -9db).gain(-6db)
+#m 1bar {{
+    a [C3:1bar]
+    a.amp.gain -6db -> 6db over 1bar
+}}
+song {{
+    #m
+}}
+"#
         ),
         FRAMES_FOUR_BEATS,
     );
@@ -390,10 +534,28 @@ fn r59_f04_fn_scope_db_isolation_and_non_eq_signed_paren_section_ramps() {
     assert_pcm_equiv_frames(
         "non_eq_paren_expr_to_named_ident_cutoff_ramp",
         &format!(
-            "{hdr}lo_f = 300hz\nhi_f = 3.2khz\na = Saw(gain: -6db).lpf(600hz, res: 0.35)\n#m 1bar {{\n    a [C3:1bar]\n    a.lpf.cutoff (lo_f * 2) -> hi_f\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}lo_f = 300hz
+hi_f = 3.2khz
+a = Saw(gain: -6db).lpf(600hz, res: 0.35)
+#m 1bar {{
+    a [C3:1bar]
+    a.lpf.cutoff (lo_f * 2) -> hi_f
+}}
+song {{
+    #m
+}}
+"#
         ),
         &format!(
-            "{hdr}a = Saw(gain: -6db).lpf(600hz, res: 0.35)\n#m 1bar {{\n    a [C3:1bar]\n    a.lpf.cutoff 600hz -> 3.2khz over 1bar\n}}\nsong {{\n    #m\n}}\n"
+            r#"{hdr}a = Saw(gain: -6db).lpf(600hz, res: 0.35)
+#m 1bar {{
+    a [C3:1bar]
+    a.lpf.cutoff 600hz -> 3.2khz over 1bar
+}}
+song {{
+    #m
+}}
+"#
         ),
         FRAMES_FOUR_BEATS,
     );
@@ -409,16 +571,30 @@ fn r59_f04_cross_file_use_named_db_constants_ramp_parity() {
     }
     if let Err(err) = std::fs::write(
         lib_dir.join("levels.tona"),
-        "lo_g = -12db\nhi_g = 0db\nboost_g = 3db\n",
+        r#"lo_g = -12db
+hi_g = 0db
+boost_g = 3db
+"#,
     ) {
         panic!("Failed to write levels.tona: {err}");
     }
     let main_src = concat!(
-        "bpm: 120\nseed: 103\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 103
+mastering: #raw
+automix: off
+"#,
         "use \"lib/levels.tona\"\n",
         "a = Saw(gain: -9db).gain(-12db)\n",
-        "#verse 2bars {\n    a [C3:2bars]\n    a.amp.gain = lo_g -> hi_g -> boost_g\n}\n",
-        "song {\n    #verse\n}\n",
+        r#"#verse 2bars {
+    a [C3:2bars]
+    a.amp.gain = lo_g -> hi_g -> boost_g
+}
+"#,
+        r#"song {
+    #verse
+}
+"#,
     );
     let main_path = dir.join("main.tona");
     if let Err(err) = std::fs::write(&main_path, main_src) {
@@ -445,10 +621,21 @@ fn r59_f04_cross_file_use_named_db_constants_ramp_parity() {
         panic!("Expected CompiledGraph for cross-file main.tona");
     };
     let ref_src = concat!(
-        "bpm: 120\nseed: 103\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 103
+mastering: #raw
+automix: off
+"#,
         "a = Saw(gain: -9db).gain(-12db)\n",
-        "#verse 2bars {\n    a [C3:2bars]\n    a.amp.gain = -12db -> 0db -> 3db\n}\n",
-        "song {\n    #verse\n}\n",
+        r#"#verse 2bars {
+    a [C3:2bars]
+    a.amp.gain = -12db -> 0db -> 3db
+}
+"#,
+        r#"song {
+    #verse
+}
+"#,
     );
     let imp_pcm = render_stereo(imp_graph, FRAMES_EIGHT_BEATS);
     let ref_pcm = render_stereo(compile_clean_str(ref_src), FRAMES_EIGHT_BEATS);
@@ -463,7 +650,12 @@ fn r59_f04_cross_file_use_named_db_constants_ramp_parity() {
 fn r59_f03_cloned_template_with_mix_block_qhr_hot_reload_stays_audible_and_click_free() {
     const MAX_QHR_SEAM_DELTA: f32 = 0.25;
     let v1 = concat!(
-        "bpm: 126\nroot: D2\nscale: #minor\nseed: 83\nharmony [Dm9:1bar | BbMaj7:1bar]\n",
+        r#"bpm: 126
+root: D2
+scale: #minor
+seed: 83
+harmony [Dm9:1bar | BbMaj7:1bar]
+"#,
         "preset AcidVoice(cutoff = 900hz, drive = 2.5) = Saw(cutoff: cutoff, gain: -9db).overdrive(drive: drive)\n",
         "preset polish(w = 1.35) = .chorus(0.25, mix: 0.35).wid(w)\n",
         "kick = Drum(#kick, punch: 0.85)\n",
@@ -472,8 +664,21 @@ fn r59_f03_cloned_template_with_mix_block_qhr_hot_reload_stays_audible_and_click
         "pad_w = pad { width: 1.65, haas_ms: 5ms, reverb.wid: 0.95 }\n",
         "space = Bus().reverb(mix: 0.3, wid: 0.9)\n",
         "kick.duck(acid, pad_w, amount: 0.7, release: 80ms)\n",
-        "mix {\n    kick -1.5db\n    acid -3db\n    pad_w -6db space: -8db\n}\n",
-        "#drop 2bars {\n    kick [X _ _ _  X _ _ _]\n    acid.follow(harmony, [1 _ 1 _  5 _ 1 _])\n    pad_w [Dm9:1bar | BbMaj7:1bar].voice_lead()\n}\nsong {\n    #drop\n}\n",
+        r#"mix {
+    kick -1.5db
+    acid -3db
+    pad_w -6db space: -8db
+}
+"#,
+        r#"#drop 2bars {
+    kick [X _ _ _  X _ _ _]
+    acid.follow(harmony, [1 _ 1 _  5 _ 1 _])
+    pad_w [Dm9:1bar | BbMaj7:1bar].voice_lead()
+}
+song {
+    #drop
+}
+"#,
     );
     let v2 = v1
         .replace("drv: 3.2", "drv: 4.5")

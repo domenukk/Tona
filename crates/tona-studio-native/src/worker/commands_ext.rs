@@ -926,7 +926,14 @@ mod tests {
         );
         core.apply_intent(StudioIntent::EditCodeText {
             new_text: String::from(
-                "bpm: 128\n\nlead = Saw(cutoff: 1.4khz)\n\n#intro 4bars {\n    lead [C4 _ E4 _]\n}\n",
+                r#"bpm: 128
+
+lead = Saw(cutoff: 1.4khz)
+
+#intro 4bars {
+    lead [C4 _ E4 _]
+}
+"#,
             ),
         })
         .expect("seed script");

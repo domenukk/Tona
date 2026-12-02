@@ -85,60 +85,85 @@ fn canonical_brand_free_tags_compile_cleanly_and_render_audible_audio() {
     let cases: &[(&str, &str)] = &[
         (
             "tine_and_reed_piano",
-            "bpm: 108\n\
-             tine = PolySynth(waveform: #tine_piano, voices: 6, decay: 900ms)\n\
-             reed = PolySynth(waveform: #reed_piano, voices: 6, decay: 700ms)\n\
-             #v 1bar {\n    tine [Cmaj7:1bar]\n    reed [G4 _ E4 _]\n}\n\
-             song {\n    #v\n}\n",
+            r#"bpm: 108
+tine = PolySynth(waveform: #tine_piano, voices: 6, decay: 900ms)
+reed = PolySynth(waveform: #reed_piano, voices: 6, decay: 700ms)
+#v 1bar {
+    tine [Cmaj7:1bar]
+    reed [G4 _ E4 _]
+}
+song {
+    #v
+}
+"#,
         ),
         (
             "vintage_swing_groove",
-            "bpm: 94\n\
-             groove: #vintage_swing\n\
-             hat = Drum(#hat_closed)\n\
-             #v 1bar {\n    hat [x x x x  x x x x  x x x x  x x x x]\n}\n\
-             song {\n    #v\n}\n",
+            r#"bpm: 94
+groove: #vintage_swing
+hat = Drum(#hat_closed)
+#v 1bar {
+    hat [x x x x  x x x x  x x x x  x x x x]
+}
+song {
+    #v
+}
+"#,
         ),
         (
             "gritty_12bit_bitcrush_and_distortion",
-            "bpm: 92\n\
-             keys = PolySynth(waveform: #tine_piano, voices: 4).bitcrush(#gritty_12bit)\n\
-             bass = Saw(cutoff: 900hz).distortion(#gritty_12bit, mix: 0.5)\n\
-             #v 1bar {\n    keys [Fm7:1bar]\n    bass [F2 _ C2 _]\n}\n\
-             song {\n    #v\n}\n",
+            r#"bpm: 92
+keys = PolySynth(waveform: #tine_piano, voices: 4).bitcrush(#gritty_12bit)
+bass = Saw(cutoff: 900hz).distortion(#gritty_12bit, mix: 0.5)
+#v 1bar {
+    keys [Fm7:1bar]
+    bass [F2 _ C2 _]
+}
+song {
+    #v
+}
+"#,
         ),
         (
             "sub_boom_kit",
-            "bpm: 130\n\
-             kit: #sub_boom\n\
-             kick  [X _ _ _  _ _ X _  _ _ _ _  X _ _ _]\n\
-             snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]\n\
-             hat_c [x x x x  x x x x  x x x x  x x x x]\n",
+            r#"bpm: 130
+kit: #sub_boom
+kick  [X _ _ _  _ _ X _  _ _ _ _  X _ _ _]
+snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+hat_c [x x x x  x x x x  x x x x  x x x x]
+"#,
         ),
         (
             "punchy_dance_kit_all_10_voices",
-            "bpm: 128\n\
-             kit: #punchy_dance\n\
-             kick   [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-             snare  [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]\n\
-             clap   [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _]\n\
-             hat_c  [x x x x  x x x x  x x x x  x x x x]\n\
-             hat_o  [_ _ o _  _ _ o _  _ _ o _  _ _ o _]\n\
-             ride   [x _ _ _  x _ _ _  x _ _ _  x _ _ _]\n\
-             crash  [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n\
-             tom_lo [_ _ _ x  _ _ _ _  _ _ _ x  _ _ _ _]\n\
-             tom_hi [_ _ _ _  _ _ _ x  _ _ _ _  _ _ _ x]\n\
-             perc   [_ x _ _  _ x _ _  _ x _ _  _ x _ _]\n",
+            r#"bpm: 128
+kit: #punchy_dance
+kick   [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+snare  [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+clap   [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _]
+hat_c  [x x x x  x x x x  x x x x  x x x x]
+hat_o  [_ _ o _  _ _ o _  _ _ o _  _ _ o _]
+ride   [x _ _ _  x _ _ _  x _ _ _  x _ _ _]
+crash  [X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+tom_lo [_ _ _ x  _ _ _ _  _ _ _ x  _ _ _ _]
+tom_hi [_ _ _ _  _ _ _ x  _ _ _ _  _ _ _ x]
+perc   [_ x _ _  _ x _ _  _ x _ _  _ x _ _]
+"#,
         ),
         (
             "sallen_key_and_ladder24_filters",
-            "bpm: 124\n\
-             lead = PolySynth(waveform: #saw, filter_type: #sallen_key_lp, cutoff: 1.6khz, res: 0.45)\n\
-                 .lpf(2.2khz, res: 0.3, type: #sallen_key)\n\
-                 .hpf(90hz, res: 0.2, type: #sallen_key_hp)\n\
-             bass = Saw(cutoff: 1.2khz).lpf(650hz, res: 0.35, type: #ladder24)\n\
-             #v 1bar {\n    lead [C4 Eb4 G4 Bb4]\n    bass [C2 _ G1 _]\n}\n\
-             song {\n    #v\n}\n",
+            r#"bpm: 124
+lead = PolySynth(waveform: #saw, filter_type: #sallen_key_lp, cutoff: 1.6khz, res: 0.45)
+.lpf(2.2khz, res: 0.3, type: #sallen_key)
+.hpf(90hz, res: 0.2, type: #sallen_key_hp)
+bass = Saw(cutoff: 1.2khz).lpf(650hz, res: 0.35, type: #ladder24)
+#v 1bar {
+    lead [C4 Eb4 G4 Bb4]
+    bass [C2 _ G1 _]
+}
+song {
+    #v
+}
+"#,
         ),
     ];
 
@@ -152,7 +177,13 @@ fn canonical_brand_free_tags_compile_cleanly_and_render_audible_audio() {
         ("#swing62", 0.24),
         ("#shuffle", 0.50),
     ] {
-        let src = format!("bpm: 120\ngroove: {tag}\nhat = Drum(#hat_closed)\nhat [x x x x]\n");
+        let src = format!(
+            r#"bpm: 120
+groove: {tag}
+hat = Drum(#hat_closed)
+hat [x x x x]
+"#
+        );
         let graph = compile(&src).graph.expect("compiled groove graph");
         let mut times: Vec<f64> = graph
             .events
@@ -171,9 +202,16 @@ fn canonical_brand_free_tags_compile_cleanly_and_render_audible_audio() {
     }
 
     // Verify `.bitcrush(#gritty_12bit)` audibly transforms signal vs dry.
-    let dry_src = "bpm: 120\nmastering: #raw\ns = Sine(decay: 600ms)\ns [A3:1bar]\n";
-    let crushed_src =
-        "bpm: 120\nmastering: #raw\ns = Sine(decay: 600ms).bitcrush(#gritty_12bit)\ns [A3:1bar]\n";
+    let dry_src = r#"bpm: 120
+mastering: #raw
+s = Sine(decay: 600ms)
+s [A3:1bar]
+"#;
+    let crushed_src = r#"bpm: 120
+mastering: #raw
+s = Sine(decay: 600ms).bitcrush(#gritty_12bit)
+s [A3:1bar]
+"#;
     let dry = render_script(dry_src, RENDER_SR_HZ, Some(0.5)).expect("dry");
     let crushed = render_script(crushed_src, RENDER_SR_HZ, Some(0.5)).expect("crushed");
     let max_diff = dry
@@ -194,82 +232,133 @@ fn legacy_brand_tags_emit_removed_spelling_and_tona_fmt_fix_rewrites_cleanly() {
         (
             "#rhodes",
             "#tine_piano",
-            "bpm: 100\nk = PolySynth(waveform: #rhodes, voices: 6)\nk [C4 E4 G4 B4]\n",
+            r#"bpm: 100
+k = PolySynth(waveform: #rhodes, voices: 6)
+k [C4 E4 G4 B4]
+"#,
         ),
         (
             "#wurlitzer",
             "#reed_piano",
-            "bpm: 100\nk = PolySynth(waveform: #wurlitzer, voices: 6)\nk [C4 E4 G4 B4]\n",
+            r#"bpm: 100
+k = PolySynth(waveform: #wurlitzer, voices: 6)
+k [C4 E4 G4 B4]
+"#,
         ),
         (
             "#wurli",
             "#reed_piano",
-            "bpm: 100\nk = PolySynth(waveform: #wurli, voices: 6)\nk [C4 E4 G4 B4]\n",
+            r#"bpm: 100
+k = PolySynth(waveform: #wurli, voices: 6)
+k [C4 E4 G4 B4]
+"#,
         ),
         (
             "#mpc60",
             "#vintage_swing",
-            "bpm: 94\ngroove: #mpc60\nh = Drum(#hat_closed)\nh [x x x x]\n",
+            r#"bpm: 94
+groove: #mpc60
+h = Drum(#hat_closed)
+h [x x x x]
+"#,
         ),
         (
             "#mpc62",
             "#swing62",
-            "bpm: 94\ngroove: #mpc62\nh = Drum(#hat_closed)\nh [x x x x]\n",
+            r#"bpm: 94
+groove: #mpc62
+h = Drum(#hat_closed)
+h [x x x x]
+"#,
         ),
         (
             "#mpc66",
             "#shuffle",
-            "bpm: 94\ngroove: #mpc66\nh = Drum(#hat_closed)\nh [x x x x]\n",
+            r#"bpm: 94
+groove: #mpc66
+h = Drum(#hat_closed)
+h [x x x x]
+"#,
         ),
         (
             "#sp1200",
             "#gritty_12bit",
-            "bpm: 92\nk = Saw(cutoff: 1.2khz).bitcrush(#sp1200)\nk [C3 E3 G3 B3]\n",
+            r#"bpm: 92
+k = Saw(cutoff: 1.2khz).bitcrush(#sp1200)
+k [C3 E3 G3 B3]
+"#,
         ),
         (
             "#sp404",
             "#gritty_12bit",
-            "bpm: 92\nk = Saw(cutoff: 1.2khz).distortion(#sp404)\nk [C3 E3 G3 B3]\n",
+            r#"bpm: 92
+k = Saw(cutoff: 1.2khz).distortion(#sp404)
+k [C3 E3 G3 B3]
+"#,
         ),
         (
             "#tr808",
             "#sub_boom",
-            "bpm: 128\nkit: #tr808\nkick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n",
+            r#"bpm: 128
+kit: #tr808
+kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+"#,
         ),
         (
             "#tr909",
             "#punchy_dance",
-            "bpm: 128\nkit: #tr909\nkick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n",
+            r#"bpm: 128
+kit: #tr909
+kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+"#,
         ),
         (
             "#korg35",
             "#sallen_key",
-            "bpm: 124\nl = Saw(cutoff: 2khz).lpf(1.2khz, res: 0.4, type: #korg35)\nl [C3 E3 G3 B3]\n",
+            r#"bpm: 124
+l = Saw(cutoff: 2khz).lpf(1.2khz, res: 0.4, type: #korg35)
+l [C3 E3 G3 B3]
+"#,
         ),
         (
             "#korg35_lp",
             "#sallen_key_lp",
-            "bpm: 124\nl = PolySynth(waveform: #saw, filter_type: #korg35_lp, cutoff: 1.2khz)\nl [C3 E3 G3 B3]\n",
+            r#"bpm: 124
+l = PolySynth(waveform: #saw, filter_type: #korg35_lp, cutoff: 1.2khz)
+l [C3 E3 G3 B3]
+"#,
         ),
         (
             "#korg35_hp",
             "#sallen_key_hp",
-            "bpm: 124\nl = PolySynth(waveform: #saw, filter_type: #korg35_hp, cutoff: 220hz)\nl [C3 E3 G3 B3]\n",
+            r#"bpm: 124
+l = PolySynth(waveform: #saw, filter_type: #korg35_hp, cutoff: 220hz)
+l [C3 E3 G3 B3]
+"#,
         ),
         (
             "#ms20",
             "#sallen_key",
-            "bpm: 124\nl = Saw(cutoff: 2khz).lpf(1.2khz, res: 0.4, type: #ms20)\nl [C3 E3 G3 B3]\n",
+            r#"bpm: 124
+l = Saw(cutoff: 2khz).lpf(1.2khz, res: 0.4, type: #ms20)
+l [C3 E3 G3 B3]
+"#,
         ),
         (
             "#moog",
             "#ladder24",
-            "bpm: 124\nl = Saw(cutoff: 2khz).lpf(900hz, res: 0.4, type: #moog)\nl [C3 E3 G3 B3]\n",
+            r#"bpm: 124
+l = Saw(cutoff: 2khz).lpf(900hz, res: 0.4, type: #moog)
+l [C3 E3 G3 B3]
+"#,
         ),
         (
             "#tb303",
             "#diode",
-            "bpm: 132\nl = Saw(cutoff: 1.8khz).lpf(700hz, res: 0.6, type: #tb303)\nl [C2 C2 C3 C2]\n",
+            r#"bpm: 132
+l = Saw(cutoff: 1.8khz).lpf(700hz, res: 0.6, type: #tb303)
+l [C2 C2 C3 C2]
+"#,
         ),
     ];
 
@@ -319,7 +408,16 @@ fn legacy_brand_tags_emit_removed_spelling_and_tona_fmt_fix_rewrites_cleanly() {
     }
 
     // String literals inside `song { marker ... }` must never be mangled by tag rewriting.
-    let marker_script = "bpm: 120\nk = Drum(#kick)\n#a 1bar {\n    k [X _ _ _]\n}\nsong {\n    marker 1 \"#rhodes #mpc60\"\n    #a\n}\n";
+    let marker_script = r##"bpm: 120
+k = Drum(#kick)
+#a 1bar {
+    k [X _ _ _]
+}
+song {
+    marker 1 "#rhodes #mpc60"
+    #a
+}
+"##;
     let fixed_marker = tona_fmt_fix(marker_script);
     assert!(
         fixed_marker.contains("\"#rhodes #mpc60\""),
@@ -602,62 +700,100 @@ fn quoted_string_and_identifier_brand_names_emit_single_removed_spelling() {
         (
             "groove string mpc60",
             "#vintage_swing",
-            "bpm: 94\ngroove: \"mpc60\"\nh = Drum(#hat_closed)\nh [x x x x]\n",
+            r#"bpm: 94
+groove: "mpc60"
+h = Drum(#hat_closed)
+h [x x x x]
+"#,
         ),
         (
             "groove ident mpc60",
             "#vintage_swing",
-            "bpm: 94\ngroove: mpc60\nh = Drum(#hat_closed)\nh [x x x x]\n",
+            r#"bpm: 94
+groove: mpc60
+h = Drum(#hat_closed)
+h [x x x x]
+"#,
         ),
         (
             "kit string tr808",
             "#sub_boom",
-            "bpm: 128\nkit: \"tr808\"\nkick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n",
+            r#"bpm: 128
+kit: "tr808"
+kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+"#,
         ),
         (
             "kit ident tr909",
             "#punchy_dance",
-            "bpm: 128\nkit: tr909\nkick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n",
+            r#"bpm: 128
+kit: tr909
+kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+"#,
         ),
         (
             "Drum kit string tr808",
             "#sub_boom",
-            "bpm: 128\nk = Drum(#kick, kit: \"tr808\")\nk [X _ _ _]\n",
+            r#"bpm: 128
+k = Drum(#kick, kit: "tr808")
+k [X _ _ _]
+"#,
         ),
         (
             "lpf type string korg35",
             "#sallen_key",
-            "bpm: 124\nl = Saw(cutoff: 2khz).lpf(1khz, type: \"korg35\")\nl [C3 E3 G3 B3]\n",
+            r#"bpm: 124
+l = Saw(cutoff: 2khz).lpf(1khz, type: "korg35")
+l [C3 E3 G3 B3]
+"#,
         ),
         (
             "lpf type string moog",
             "#ladder24",
-            "bpm: 124\nl = Saw(cutoff: 2khz).lpf(1khz, type: \"moog\")\nl [C3 E3 G3 B3]\n",
+            r#"bpm: 124
+l = Saw(cutoff: 2khz).lpf(1khz, type: "moog")
+l [C3 E3 G3 B3]
+"#,
         ),
         (
             "lpf type string tb303",
             "#diode",
-            "bpm: 132\nl = Saw(cutoff: 2khz).lpf(700hz, type: \"tb303\")\nl [C2 C2 C3 C2]\n",
+            r#"bpm: 132
+l = Saw(cutoff: 2khz).lpf(700hz, type: "tb303")
+l [C2 C2 C3 C2]
+"#,
         ),
         (
             "PolySynth waveform string rhodes",
             "#tine_piano",
-            "bpm: 100\nk = PolySynth(waveform: \"rhodes\", voices: 4)\nk [C4 E4 G4 B4]\n",
+            r#"bpm: 100
+k = PolySynth(waveform: "rhodes", voices: 4)
+k [C4 E4 G4 B4]
+"#,
         ),
         (
             "PolySynth filter_type string korg35_lp",
             "#sallen_key_lp",
-            "bpm: 124\nl = PolySynth(waveform: #saw, filter_type: \"korg35_lp\")\nl [C3 E3 G3 B3]\n",
+            r#"bpm: 124
+l = PolySynth(waveform: #saw, filter_type: "korg35_lp")
+l [C3 E3 G3 B3]
+"#,
         ),
         (
             "bitcrush positional string sp1200",
             "#gritty_12bit",
-            "bpm: 92\nk = Saw(cutoff: 1.2khz).bitcrush(\"sp1200\")\nk [C3 E3 G3 B3]\n",
+            r#"bpm: 92
+k = Saw(cutoff: 1.2khz).bitcrush("sp1200")
+k [C3 E3 G3 B3]
+"#,
         ),
         (
             "distortion mode string sp404",
             "#gritty_12bit",
-            "bpm: 92\nk = Saw(cutoff: 1.2khz).distortion(mode: \"sp404\")\nk [C3 E3 G3 B3]\n",
+            r#"bpm: 92
+k = Saw(cutoff: 1.2khz).distortion(mode: "sp404")
+k [C3 E3 G3 B3]
+"#,
         ),
     ];
     for &(label, canonical, src) in cases {
@@ -666,7 +802,16 @@ fn quoted_string_and_identifier_brand_names_emit_single_removed_spelling() {
 
     // Non-tag free-text strings (e.g. arrangement markers) must never emit false RemovedSpelling.
     let marker_res = compile(
-        "bpm: 120\nk = Drum(#kick)\n#a 1bar {\n    k [X _ _ _]\n}\nsong {\n    marker 1 \"mpc60 korg35 tr808\"\n    #a\n}\n",
+        r#"bpm: 120
+k = Drum(#kick)
+#a 1bar {
+    k [X _ _ _]
+}
+song {
+    marker 1 "mpc60 korg35 tr808"
+    #a
+}
+"#,
     );
     assert!(
         marker_res.diagnostics.is_empty(),
@@ -718,7 +863,17 @@ fn file_browser_bundled_audio_refs_and_duplicate_drum_track_are_brand_free() {
     }
 
     // Verify lens track duplication emits canonical brand-free `Drum(#kick)` with 0 diagnostics.
-    let base_drum_src = "bpm: 128\nkick = Drum(#kick)\n\n#main 1bar {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n}\n\nsong {\n    #main\n}\n";
+    let base_drum_src = r#"bpm: 128
+kick = Drum(#kick)
+
+#main 1bar {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}
+
+song {
+    #main
+}
+"#;
     let base_lens = tonalang::lens::extract_document_lens(base_drum_src);
     let duplicated =
         tonalang::lens::workspace::duplicate_track_in_source(base_drum_src, "kick", &base_lens)

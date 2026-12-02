@@ -130,7 +130,12 @@ kick = Drum(#kick)
         "RemovedSpelling error must withhold compiled graph"
     );
 
-    let clean = compile("bpm: 140\nkick = Drum(#kick)\n#a 1bar { kick [x _ _ _] }\n");
+    let clean = compile(
+        r#"bpm: 140
+kick = Drum(#kick)
+#a 1bar { kick [x _ _ _] }
+"#,
+    );
     let graph = clean.graph.expect("Canonical bpm: script should compile");
     assert_eq!(graph.bpm, 140.0, "Canonical bpm: setting should set BPM");
 }

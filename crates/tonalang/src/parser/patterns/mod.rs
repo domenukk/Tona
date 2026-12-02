@@ -1074,7 +1074,10 @@ mod tests {
     #[test]
     fn bar_pipes_inside_pattern_brackets_accept_whole_bars_and_flag_misplaced() {
         let valid = compile(
-            "bpm: 120\ndrums = Drum(kit: #punchy_dance)\ndrums.kick [x _ _ _ x _ _ _ x _ _ _ x _ _ _ | x _ _ _ x _ _ _ x _ _ _ x _ _ _]\n",
+            r#"bpm: 120
+drums = Drum(kit: #punchy_dance)
+drums.kick [x _ _ _ x _ _ _ x _ _ _ x _ _ _ | x _ _ _ x _ _ _ x _ _ _ x _ _ _]
+"#,
         );
         assert!(
             valid.diagnostics.is_empty(),
@@ -1083,7 +1086,10 @@ mod tests {
         );
 
         let valid_colon = compile(
-            "bpm: 120\nlead = PolySynth()\nlead [C4:1bar | D4:2beats E4:2beats | F4:8 G4:8]\n",
+            r#"bpm: 120
+lead = PolySynth()
+lead [C4:1bar | D4:2beats E4:2beats | F4:8 G4:8]
+"#,
         );
         assert!(
             valid_colon.diagnostics.is_empty(),
@@ -1092,7 +1098,10 @@ mod tests {
         );
 
         let invalid = compile(
-            "bpm: 120\ndrums = Drum(kit: #punchy_dance)\ndrums.kick [x _ _ _ x _ _ _ | x _ _ _ x _ _ _ x _ _ _ x _ _ _]\n",
+            r#"bpm: 120
+drums = Drum(kit: #punchy_dance)
+drums.kick [x _ _ _ x _ _ _ | x _ _ _ x _ _ _ x _ _ _ x _ _ _]
+"#,
         );
         assert!(
             invalid

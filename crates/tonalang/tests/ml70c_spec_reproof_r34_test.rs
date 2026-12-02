@@ -210,10 +210,13 @@ fn r34_f01_sampler_positive_db_gain_boost_in_constructors_locks_and_modulation()
     let base_vs = ws.join("base.tona");
     std::fs::write(
         &base_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         brk = Sample(\"tone.wav\", attack: 1ms, release: 5ms).slice(4)\n\
-         #s 1bar { brk [0:4 1:4 2:4 3:4] }\n\
-         song { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+brk = Sample("tone.wav", attack: 1ms, release: 5ms).slice(4)
+#s 1bar { brk [0:4 1:4 2:4 3:4] }
+song { #s }
+"#,
     )
     .expect("write base.tona");
     let base_stereo = render_stereo_finite(
@@ -229,12 +232,16 @@ fn r34_f01_sampler_positive_db_gain_boost_in_constructors_locks_and_modulation()
     let boost_vs = ws.join("boost.tona");
     std::fs::write(
         &boost_vs,
-        "bpm: 120\nseed: 41\nmastering: #raw\nautomix: off\n\
-         brk = Sample(\"tone.wav\", attack: 1ms, release: 5ms).slice([0.0, 0.25, 0.5, 0.75], choke: true)\n\
-         #s 1bar {\n\
-             brk [0(gain: +3db):4 1.rev(pan: choose([-1.0, 1.0], [0.5, 0.5]), gain: +6db):4 2:4 3:4]\n\
-         }\n\
-         song { #s }\n",
+        r#"bpm: 120
+seed: 41
+mastering: #raw
+automix: off
+brk = Sample("tone.wav", attack: 1ms, release: 5ms).slice([0.0, 0.25, 0.5, 0.75], choke: true)
+#s 1bar {
+brk [0(gain: +3db):4 1.rev(pan: choose([-1.0, 1.0], [0.5, 0.5]), gain: +6db):4 2:4 3:4]
+}
+song { #s }
+"#,
     )
     .expect("write boost.tona");
     let boost_stereo = render_stereo_finite(
@@ -265,10 +272,13 @@ fn r34_f01_sampler_positive_db_gain_boost_in_constructors_locks_and_modulation()
     let audio_boost_vs = ws.join("audio_boost.tona");
     std::fs::write(
         &audio_boost_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         vox = Audio(gain: +3db)\n\
-         #s 2beats { vox \"tone.wav\" }\n\
-         song { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+vox = Audio(gain: +3db)
+#s 2beats { vox "tone.wav" }
+song { #s }
+"#,
     )
     .expect("write audio_boost.tona");
     let audio_boost_stereo = render_stereo_finite(
@@ -280,30 +290,33 @@ fn r34_f01_sampler_positive_db_gain_boost_in_constructors_locks_and_modulation()
 
 #[test]
 fn r34_f02_bpf_and_notch_preserve_response_family_across_ladder_and_svf_topologies() {
-    let src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        pad = Saw().bpf(650hz, res: 0.45, type: #svf).bpf(1.9khz, res: 0.4, type: #ladder).notch(1.1khz, res: 0.35, type: #ladder)\n\
-        macro vowel_shift = 0.4 {\n\
-            pad.bpf#1.cutoff: 450hz..900hz,\n\
-            pad.bpf#2.cutoff: 1.4khz..2.8khz,\n\
-            pad.notch.cutoff: 800hz..1.6khz\n\
-        }\n\
-        #a 1bar {\n\
-            pad.bpf#1.cutoff = 550hz\n\
-            pad.bpf#2.cutoff 1.5khz -> 2.4khz over 1bar\n\
-            pad.notch.cutoff [900hz 1.1khz 1.3khz 1.5khz]\n\
-            pad [<C3 G3 C4 E4>:1bar]\n\
-        }\n\
-        #b 1bar {\n\
-            pad [<C3 G3 C4 E4>:1bar]\n\
-        }\n\
-        song {\n\
-            #a\n\
-            #b\n\
-            vowel_shift       2: 0.1    3: 0.9\n\
-            pad.bpf#1.cutoff  2: 500hz  3: 850hz\n\
-            pad.bpf#2.cutoff  2: 1.6khz 3: 2.6khz\n\
-            pad.notch.cutoff  2: 950hz  3: 1.4khz\n\
-        }\n";
+    let src = r#"bpm: 120
+mastering: #raw
+automix: off
+pad = Saw().bpf(650hz, res: 0.45, type: #svf).bpf(1.9khz, res: 0.4, type: #ladder).notch(1.1khz, res: 0.35, type: #ladder)
+macro vowel_shift = 0.4 {
+pad.bpf#1.cutoff: 450hz..900hz,
+pad.bpf#2.cutoff: 1.4khz..2.8khz,
+pad.notch.cutoff: 800hz..1.6khz
+}
+#a 1bar {
+pad.bpf#1.cutoff = 550hz
+pad.bpf#2.cutoff 1.5khz -> 2.4khz over 1bar
+pad.notch.cutoff [900hz 1.1khz 1.3khz 1.5khz]
+pad [<C3 G3 C4 E4>:1bar]
+}
+#b 1bar {
+pad [<C3 G3 C4 E4>:1bar]
+}
+song {
+#a
+#b
+vowel_shift       2: 0.1    3: 0.9
+pad.bpf#1.cutoff  2: 500hz  3: 850hz
+pad.bpf#2.cutoff  2: 1.6khz 3: 2.6khz
+pad.notch.cutoff  2: 950hz  3: 1.4khz
+}
+"#;
     let graph = compile_clean_graph(src);
 
     let mut bpf_ids: Vec<String> = graph
@@ -394,10 +407,13 @@ fn r34_f03_section_audio_clip_fade_out_restores_baseline_gain_on_subsequent_sect
     let ref_b_vs = ws.join("ref_b.tona");
     std::fs::write(
         &ref_b_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         vox = Audio().hpf(60hz)\n\
-         #s 2beats { vox \"clip_b.wav\" }\n\
-         song { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+vox = Audio().hpf(60hz)
+#s 2beats { vox "clip_b.wav" }
+song { #s }
+"#,
     )
     .expect("write ref_b.tona");
     let ref_b_rms = stereo_rms(&render_stereo_finite(
@@ -409,18 +425,21 @@ fn r34_f03_section_audio_clip_fade_out_restores_baseline_gain_on_subsequent_sect
     let sec_fade_vs = ws.join("sec_fades.tona");
     std::fs::write(
         &sec_fade_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         vox = Audio().hpf(60hz)\n\
-         #s1 1bar {\n\
-             vox(\"clip_a.wav\", dur: 1bar, fade_in: 1beat, fade_out: 1beat)\n\
-         }\n\
-         #s2 1bar {\n\
-             vox(\"clip_b.wav\", dur: 1bar)\n\
-         }\n\
-         song {\n\
-             #s1\n\
-             #s2\n\
-         }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+vox = Audio().hpf(60hz)
+#s1 1bar {
+vox("clip_a.wav", dur: 1bar, fade_in: 1beat, fade_out: 1beat)
+}
+#s2 1bar {
+vox("clip_b.wav", dur: 1bar)
+}
+song {
+#s1
+#s2
+}
+"#,
     )
     .expect("write sec_fades.tona");
     let stereo = render_stereo_finite(
@@ -472,33 +491,40 @@ fn r34_f04_compile_file_resolves_sample_paths_in_lane_tracks_and_aliased_imports
     .expect("write shared_fx.tona");
     std::fs::write(
         ws.join("tracks/brk.tona"),
-        "use \"tracks/shared_fx.tona\"\n\
-         brk = Sample(\"chop_loop.wav\", attack: 1ms, release: 5ms).slice(4).clean_hpf()\n\
-         #s {\n\
-             brk [0 1.rev(pan: -0.8) 2 3]\n\
-         }\n",
+        r#"use "tracks/shared_fx.tona"
+brk = Sample("chop_loop.wav", attack: 1ms, release: 5ms).slice(4).clean_hpf()
+#s {
+brk [0 1.rev(pan: -0.8) 2 3]
+}
+"#,
     )
     .expect("write brk.tona");
     std::fs::write(
         ws.join("main.tona"),
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         use \"tracks/brk.tona\"\n\
-         #s 1bar {\n\
-         }\n\
-         song {\n\
-             #s\n\
-         }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+use "tracks/brk.tona"
+#s 1bar {
+}
+song {
+#s
+}
+"#,
     )
     .expect("write main.tona");
     std::fs::write(
         ws.join("main_aliased.tona"),
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         use \"tracks/brk.tona\" as brk_mod\n\
-         #intro 1bar {\n\
-         }\n\
-         song {\n\
-             #intro\n\
-         }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+use "tracks/brk.tona" as brk_mod
+#intro 1bar {
+}
+song {
+#intro
+}
+"#,
     )
     .expect("write main_aliased.tona");
 
@@ -536,16 +562,22 @@ fn r34_f05_explode_into_lane_files_succeeds_headless_with_project_relative_sampl
     let restore = CwdRestoreGuard { previous: prev_cwd };
     std::env::set_current_dir(&empty_cwd).expect("chdir empty_cwd");
 
-    let roundtrip_song = "bpm: 124\nmastering: #raw\nautomix: off\n\n\
-        brk = Sample(\"chop_loop.wav\", attack: 1ms, release: 5ms).slice(4)\n\
-        lead = Saw(cutoff: 1.5khz)\n\n\
-        #main 2bars {\n\
-            brk [0 1.rev(pan: -1.0) 2 3]\n\
-            lead [C3 E3 G3 B3]\n\
-        }\n\n\
-        song {\n\
-            #main\n\
-        }\n";
+    let roundtrip_song = r#"bpm: 124
+mastering: #raw
+automix: off
+
+brk = Sample("chop_loop.wav", attack: 1ms, release: 5ms).slice(4)
+lead = Saw(cutoff: 1.5khz)
+
+#main 2bars {
+brk [0 1.rev(pan: -1.0) 2 3]
+lead [C3 E3 G3 B3]
+}
+
+song {
+#main
+}
+"#;
     let canonical = tona_fmt(roundtrip_song);
     let exploded = explode_into_lane_files(&canonical)
         .expect("explode_into_lane_files must succeed headless with project-relative Sample(...)");
@@ -553,22 +585,31 @@ fn r34_f05_explode_into_lane_files_succeeds_headless_with_project_relative_sampl
     let rejoined = join_lane_files(&exploded);
     assert_eq!(rejoined, canonical);
 
-    let full_src = "bpm: 124\nseed: 34\nroot: C3\nscale: #minor\nmastering: #raw\nautomix: off\n\
-        harmony [i:1bar bVI:1bar bIII:1bar bVII:1bar]\n\
-        kit: #punchy_dance\n\n\
-        brk = Sample(\"chop_loop.wav\", attack: 1ms, release: 5ms).slice(4)\n\
-        lead = Saw(voices: 4, detune: 10cents).hpf(110hz, type: #svf).lpf(1.3khz, type: #ladder).lpf(2.6khz, type: #diode)\n\
-        pad = PolySynth(waveform: #strings).bpf(800hz, res: 0.35, type: #svf).reverb(mix: 0.2)\n\
-        vox = Audio().hpf(70hz)\n\n\
-        #main 4bars {\n\
-            brk [0 1.rev(pan: -1.0, pitch: +5semitones) 2 3(pan: 0.8, gain: -3db).rev]\n\
-            pad.follow(harmony, [<1 3 5>:1bar])\n\
-            lead [1 +2 +2 -1  1 +3 -1 -2]\n\
-        }\n\n\
-        song {\n\
-            #main\n\
-            vox  1  \"clip_a.wav\"  from: 2beats  dur: 2beats  fade_in: 10ms  fade_out: 100ms  gain: -3db\n\
-        }\n";
+    let full_src = r#"bpm: 124
+seed: 34
+root: C3
+scale: #minor
+mastering: #raw
+automix: off
+harmony [i:1bar bVI:1bar bIII:1bar bVII:1bar]
+kit: #punchy_dance
+
+brk = Sample("chop_loop.wav", attack: 1ms, release: 5ms).slice(4)
+lead = Saw(voices: 4, detune: 10cents).hpf(110hz, type: #svf).lpf(1.3khz, type: #ladder).lpf(2.6khz, type: #diode)
+pad = PolySynth(waveform: #strings).bpf(800hz, res: 0.35, type: #svf).reverb(mix: 0.2)
+vox = Audio().hpf(70hz)
+
+#main 4bars {
+brk [0 1.rev(pan: -1.0, pitch: +5semitones) 2 3(pan: 0.8, gain: -3db).rev]
+pad.follow(harmony, [<1 3 5>:1bar])
+lead [1 +2 +2 -1  1 +3 -1 -2]
+}
+
+song {
+#main
+vox  1  "clip_a.wav"  from: 2beats  dur: 2beats  fade_in: 10ms  fade_out: 100ms  gain: -3db
+}
+"#;
     let canon_full = tona_fmt(full_src);
     let exploded_full = explode_into_lane_files(&canon_full)
         .expect("explode_into_lane_files on full SPEC song with Sample + Audio clips");
@@ -592,32 +633,66 @@ fn r34_f06_explode_and_join_lane_files_preserves_interleaved_mix_rows_and_group_
     let restore = CwdRestoreGuard { previous: prev_cwd };
     std::env::set_current_dir(&empty_cwd).expect("chdir empty_cwd");
 
-    let full_src = "bpm: 124\nseed: 34\nroot: C3\nscale: #minor\nmastering: #raw\nautomix: off\n\
-        harmony [i:1bar bVI:1bar bIII:1bar bVII:1bar]\n\
-        kit: #punchy_dance\n\
-        brk = Sample(\"chop_loop.wav\", attack: 1ms, release: 5ms).slice(4)\n\
-        lead = Saw(voices: 4, detune: 10cents).hpf(110hz, type: #svf).lpf(1.3khz, type: #ladder).lpf(2.6khz, type: #diode)\n\
-        pad = PolySynth(waveform: #strings).bpf(800hz, res: 0.35, type: #svf).reverb(mix: 0.2)\n\
-        vox = Audio().hpf(70hz)\n\
-        drums = Bus(kick, snare, hats).compress(ratio: 3, thresh: -14db)\n\
-        space = Bus().reverb(room: 0.85)\n\
-        kick.duck(lead, pad, amount: 0.6, release: 90ms)\n\
-        macro energy = 0.5 {\n            lead.hpf.cutoff: 90hz..260hz,\n            lead.lpf#1.cutoff: 700hz..1.9khz,\n            lead.lpf#2.cutoff: 1.5khz..4.2khz\n        }\n\
-        w_seq = [#saw #pulse #triangle #saw]\n\
-        mix {\n            kick   -2db\n            snare  -3db   space: -11db\n            hats   -7db   pan: 0.15\n            drums  -1db\n            brk    -3db\n            lead   -5db   space: -12db\n            pad    -8db   space: -8db\n            vox    -4db\n            space  -9db\n        }\n\
-        #main 4bars {\n\
-            kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n\
-            snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]\n\
-            hats [x x x x  x x x x  x x x x  x x x x]\n\
-            brk [0 1.rev(pan: -1.0, pitch: +5semitones) 2 3(pan: 0.8, gain: -3db).rev]\n\
-            pad.follow(harmony, [<1 3 5>:1bar])\n\
-            lead [1 +2 +2 -1  1 +3 -1 -2]\n\
-            at(1bar, dur: 1bar) {\n                lead.waveform w_seq\n            }\n\
-            every(2bars, at: 1bar, dur: 1bar) {\n                lead.lpf#1.cutoff [800hz 1.1khz 1.5khz 1.9khz]\n            }\n\
-            last(1bar) {\n                lead.lpf#2.cutoff 1.6khz -> 3.8khz over 1bar\n            }\n\
-        }\n\
-        #outro 4bars {\n            kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n            lead [1 _ 3 _  5 _ 3 _]\n        }\n\
-        song {\n            #main\n            #outro\n            vox     1  \"clip_a.wav\"  from: 2beats  dur: 2beats  fade_in: 10ms  fade_out: 100ms  gain: -3db\n            energy  5: 0.25  7: 0.85  9: 0.5\n        }\n";
+    let full_src = r#"bpm: 124
+seed: 34
+root: C3
+scale: #minor
+mastering: #raw
+automix: off
+harmony [i:1bar bVI:1bar bIII:1bar bVII:1bar]
+kit: #punchy_dance
+brk = Sample("chop_loop.wav", attack: 1ms, release: 5ms).slice(4)
+lead = Saw(voices: 4, detune: 10cents).hpf(110hz, type: #svf).lpf(1.3khz, type: #ladder).lpf(2.6khz, type: #diode)
+pad = PolySynth(waveform: #strings).bpf(800hz, res: 0.35, type: #svf).reverb(mix: 0.2)
+vox = Audio().hpf(70hz)
+drums = Bus(kick, snare, hats).compress(ratio: 3, thresh: -14db)
+space = Bus().reverb(room: 0.85)
+kick.duck(lead, pad, amount: 0.6, release: 90ms)
+macro energy = 0.5 {
+            lead.hpf.cutoff: 90hz..260hz,
+            lead.lpf#1.cutoff: 700hz..1.9khz,
+            lead.lpf#2.cutoff: 1.5khz..4.2khz
+        }
+w_seq = [#saw #pulse #triangle #saw]
+mix {
+            kick   -2db
+            snare  -3db   space: -11db
+            hats   -7db   pan: 0.15
+            drums  -1db
+            brk    -3db
+            lead   -5db   space: -12db
+            pad    -8db   space: -8db
+            vox    -4db
+            space  -9db
+        }
+#main 4bars {
+kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+hats [x x x x  x x x x  x x x x  x x x x]
+brk [0 1.rev(pan: -1.0, pitch: +5semitones) 2 3(pan: 0.8, gain: -3db).rev]
+pad.follow(harmony, [<1 3 5>:1bar])
+lead [1 +2 +2 -1  1 +3 -1 -2]
+at(1bar, dur: 1bar) {
+                lead.waveform w_seq
+            }
+every(2bars, at: 1bar, dur: 1bar) {
+                lead.lpf#1.cutoff [800hz 1.1khz 1.5khz 1.9khz]
+            }
+last(1bar) {
+                lead.lpf#2.cutoff 1.6khz -> 3.8khz over 1bar
+            }
+}
+#outro 4bars {
+            kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+            lead [1 _ 3 _  5 _ 3 _]
+        }
+song {
+            #main
+            #outro
+            vox     1  "clip_a.wav"  from: 2beats  dur: 2beats  fade_in: 10ms  fade_out: 100ms  gain: -3db
+            energy  5: 0.25  7: 0.85  9: 0.5
+        }
+"#;
 
     let canon_full = tona_fmt(full_src);
     assert_eq!(tona_fmt(&canon_full), canon_full);
@@ -632,7 +707,14 @@ fn r34_f06_explode_and_join_lane_files_preserves_interleaved_mix_rows_and_group_
         .iter_mut()
         .find(|l| l.track == "arp")
         .expect("find arp lane");
-    arp_lane.source = tona_fmt("arp = Pluck()\n\nmix {\n    arp -6db\n}\n");
+    arp_lane.source = tona_fmt(
+        r#"arp = Pluck()
+
+mix {
+    arp -6db
+}
+"#,
+    );
     let joined_added = join_lane_files(&with_added);
     assert_eq!(tona_fmt(&joined_added), joined_added);
     let arp_mix_pos = joined_added
@@ -657,10 +739,18 @@ fn r34_f07_tona_fmt_fix_rewrites_space_separated_pitch_velocity_pairs_without_co
     );
     assert_eq!(tona_fmt_fix(&fixed_melody), fixed_melody);
 
-    let mixed_src = "bpm: 120\ngrid_i = [[0, 1], [2, 3]]\nlabels = [\"[Eb2 0.76]\", \"[0 0.8]\"]\n\
-        lead = Saw(cutoff: 1.2khz)\n\
-        #s 1bar {\n    lead.res [0 0.8]\n    lead [[C4 0.9] [F#3 0.65] [Bb5 1.0] [A2 1.25]]\n}\n\
-        song {\n    #s\n}\n";
+    let mixed_src = r#"bpm: 120
+grid_i = [[0, 1], [2, 3]]
+labels = ["[Eb2 0.76]", "[0 0.8]"]
+lead = Saw(cutoff: 1.2khz)
+#s 1bar {
+    lead.res [0 0.8]
+    lead [[C4 0.9] [F#3 0.65] [Bb5 1.0] [A2 1.25]]
+}
+song {
+    #s
+}
+"#;
     let fixed_mixed = tona_fmt_fix(mixed_src);
     assert_eq!(tona_fmt_fix(&fixed_mixed), fixed_mixed);
     assert!(fixed_mixed.contains("lead.res [0 0.8]"));

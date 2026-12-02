@@ -814,7 +814,8 @@ fn vs_eval_user_shader(p: vec2<f32>, t: f32) -> vec3<f32> {
         .expect("wgpu set_custom_scene_hooks must validate and compile wgsl-tmpl");
 
     // Verify wgsl-tmpl frontmatter validation rejects fragments missing `description:`
-    let invalid_hooks = "/*! --- name: user_scene_hooks --- */\nfn vs_eval_user_sdf(p: vec3<f32>, t: f32) -> vec4<f32> { return vec4<f32>(1.0); }";
+    let invalid_hooks = r#"/*! --- name: user_scene_hooks --- */
+fn vs_eval_user_sdf(p: vec3<f32>, t: f32) -> vec4<f32> { return vec4<f32>(1.0); }"#;
     assert!(matches!(
         renderer_vk.set_custom_scene_hooks(invalid_hooks, false, true),
         Err(tona_video::VideoError::TemplateValidation(_))

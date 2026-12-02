@@ -19,7 +19,16 @@ fn test_harmony_arp_modes_and_extended_roman_numerals() {
     // Cmaj7 = C(60), E(64), G(67), B(71)
     let make_arp = |mode: &str, seed: u32| {
         format!(
-            "bpm: 120\nroot: C4\nscale: #major\nseed: {seed}\nharmony [Imaj7:1bar]\narp = Saw()\n#s 1bar {{\n    arp.arp(harmony, 1/16, mode: #{mode}, octaves: 1)\n}}\n"
+            r#"bpm: 120
+root: C4
+scale: #major
+seed: {seed}
+harmony [Imaj7:1bar]
+arp = Saw()
+#s 1bar {{
+    arp.arp(harmony, 1/16, mode: #{mode}, octaves: 1)
+}}
+"#
         )
     };
     let conv: Vec<f64> = target_notes(&compile_clean(&make_arp("converge", 1)), "arp")
@@ -164,10 +173,21 @@ pad = Saw(voices: 8)
 #[test]
 fn test_swing_spec_ratio_and_humanize_seed_and_bar_boundary() {
     let sw_method = compile_clean(
-        "bpm: 120\nlead = Saw()\n#s 1beat {\n    lead ([C3 C3 C3 C3].swing(0.3))\n}\n",
+        r#"bpm: 120
+lead = Saw()
+#s 1beat {
+    lead ([C3 C3 C3 C3].swing(0.3))
+}
+"#,
     );
     let sw_global = compile_clean(
-        "bpm: 120\nswing: 0.3\nlead = Saw()\n#s 1beat {\n    lead [C3 C3 C3 C3]\n}\n",
+        r#"bpm: 120
+swing: 0.3
+lead = Saw()
+#s 1beat {
+    lead [C3 C3 C3 C3]
+}
+"#,
     );
     let mn = target_notes(&sw_method, "lead");
     let gn = target_notes(&sw_global, "lead");
@@ -190,7 +210,13 @@ fn test_swing_spec_ratio_and_humanize_seed_and_bar_boundary() {
     // `.humanize` deterministic under `seed:`, distinct across seeds, and preserves exact 16.0-beat 4-bar length!
     let make_hum = |seed: u32| {
         format!(
-            "bpm: 120\nseed: {seed}\nhats = Drum(#hat_closed)\n#s 4bars {{\n    hats ([x o x o  x o x o  x o x o  x o x o].humanize(timing: 15ms, vel: 0.08))\n}}\n"
+            r#"bpm: 120
+seed: {seed}
+hats = Drum(#hat_closed)
+#s 4bars {{
+    hats ([x o x o  x o x o  x o x o  x o x o].humanize(timing: 15ms, vel: 0.08))
+}}
+"#
         )
     };
     let h1 = compile_clean(&make_hum(101));
@@ -360,7 +386,17 @@ song {
         "impact",
     ] {
         let tr_src = format!(
-            "bpm: 128\nkick = Drum(#kick)\nlead = Saw()\n#build 4bars, transition: #{style} {{\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    lead [C3:1bar]\n}}\n#drop 4bars {{\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n}}\n"
+            r#"bpm: 128
+kick = Drum(#kick)
+lead = Saw()
+#build 4bars, transition: #{style} {{
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    lead [C3:1bar]
+}}
+#drop 4bars {{
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}}
+"#
         );
         let tg = compile_clean(&tr_src);
         assert!(
@@ -369,7 +405,14 @@ song {
             tg.loop_length_beats
         );
         let single_src = format!(
-            "bpm: 128\nkick = Drum(#kick)\nlead = Saw()\n#only 4bars, transition: #{style} {{\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    lead [C3:1bar]\n}}\n"
+            r#"bpm: 128
+kick = Drum(#kick)
+lead = Saw()
+#only 4bars, transition: #{style} {{
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    lead [C3:1bar]
+}}
+"#
         );
         let sg = compile_clean(&single_src);
         assert!(
@@ -419,8 +462,14 @@ fn test_voice_model_not_installed_shader_bar_meter_and_eq_sidechain_lenses() {
             audio_engine::dsp::vocal_synth::is_ferrislm_rvq_available(),
         ),
     ] {
-        let v_src =
-            format!("bpm: 120\nvx = Voice(model: #{model})\n#s 1bar {{\n    vx [C4:1bar]\n}}\n");
+        let v_src = format!(
+            r#"bpm: 120
+vx = Voice(model: #{model})
+#s 1bar {{
+    vx [C4:1bar]
+}}
+"#
+        );
         let vg = compile_any(&v_src);
         let has_missing_diag = vg
             .diagnostics
@@ -433,7 +482,12 @@ fn test_voice_model_not_installed_shader_bar_meter_and_eq_sidechain_lenses() {
         );
     }
     // Also force an empty FLM_MODEL_DIR and verify #pocket_tts emits ModelNotInstalled
-    let check_src = "bpm: 120\nvx = Voice(model: #formant)\n#s 1bar {\n    vx [C4:1bar]\n}\n";
+    let check_src = r#"bpm: 120
+vx = Voice(model: #formant)
+#s 1bar {
+    vx [C4:1bar]
+}
+"#;
     let formant_g = compile_clean(check_src);
     assert!(!formant_g.nodes.is_empty());
 
@@ -494,7 +548,12 @@ vis = VideoOut(shader: pulse)
     assert!(default_wgsl.contains("VS_BEATS_PER_BAR") && default_wgsl.contains("4.0"));
 
     // 3. `lens::curves::update_track_eq_band` emits real `Eq` parameters (zero mid1/mid2/low_q/high_q)
-    let eq_src = "bpm: 120\nlead = Saw().eq(low: 1db)\n#s 1bar {\n    lead [C3:1bar]\n}\n";
+    let eq_src = r#"bpm: 120
+lead = Saw().eq(low: 1db)
+#s 1bar {
+    lead [C3:1bar]
+}
+"#;
     let r1 = update_track_eq_band(
         eq_src,
         "lead",
@@ -569,7 +628,15 @@ vis = VideoOut(shader: pulse)
 
     // 4. `lens::sidechain::set_sidechain_source` emits canonical inline `sidechain:` on chained
     // devices and canonical `->` (never legacy `>`) on pipe-style sidechain routing.
-    let sc_src = "bpm: 120\nkick = Drum(#kick)\nsnare = Drum(#snare)\nbass = Saw().compress(ratio: 4, thresh: -18db)\n#s 1bar {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    bass [C2:1bar]\n}\n";
+    let sc_src = r#"bpm: 120
+kick = Drum(#kick)
+snare = Drum(#snare)
+bass = Saw().compress(ratio: 4, thresh: -18db)
+#s 1bar {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    bass [C2:1bar]
+}
+"#;
     let inserted =
         set_sidechain_source(sc_src, "bass", "compress", Some("kick")).expect("insert sc");
     assert!(
@@ -594,7 +661,16 @@ vis = VideoOut(shader: pulse)
         "expected canonical inline `sidechain: snare` on update, got:\n{}",
         updated.new_source
     );
-    let pipe_sc_src = "bpm: 120\nkick = Drum(#kick)\nsnare = Drum(#snare)\nbass = Saw().compress(ratio: 4, thresh: -18db)\nkick -> bass.compress.sidechain\n#s 1bar {\n    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    bass [C2:1bar]\n}\n";
+    let pipe_sc_src = r#"bpm: 120
+kick = Drum(#kick)
+snare = Drum(#snare)
+bass = Saw().compress(ratio: 4, thresh: -18db)
+kick -> bass.compress.sidechain
+#s 1bar {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    bass [C2:1bar]
+}
+"#;
     let pipe_updated =
         set_sidechain_source(pipe_sc_src, "bass", "compress", Some("snare")).expect("update pipe");
     assert!(
@@ -614,15 +690,52 @@ fn test_tona_fmt_meter_grid_order_song_range_fix_lyrics_chords_and_glyph_runs() 
     // 1. Non-4/4 meters & pattern grid suffixes wrap at exact bar boundaries with 0 BarLineMisplaced + idempotent!
     let cases = [
         // meter: 3/4 -> 12 16ths per bar (2 bars = 24 steps)
-        "bpm: 120\nmeter: 3/4\n\nkick = Drum(#kick)\n\n#waltz 2bars {\n    kick [X _ _ _ x _ _ _ x _ _ _ X _ _ _ x _ _ _ o _ _ _]\n}\n",
+        r#"bpm: 120
+meter: 3/4
+
+kick = Drum(#kick)
+
+#waltz 2bars {
+    kick [X _ _ _ x _ _ _ x _ _ _ X _ _ _ x _ _ _ o _ _ _]
+}
+"#,
         // meter: 5/4 -> 20 16ths per bar (2 bars = 40 steps)
-        "bpm: 120\nmeter: 5/4\n\nkick = Drum(#kick)\n\n#five 2bars {\n    kick [X _ _ _ x _ _ _ x _ _ _ x _ _ _ x _ _ _ X _ _ _ x _ _ _ x _ _ _ x _ _ _ o _ _ _]\n}\n",
+        r#"bpm: 120
+meter: 5/4
+
+kick = Drum(#kick)
+
+#five 2bars {
+    kick [X _ _ _ x _ _ _ x _ _ _ x _ _ _ x _ _ _ X _ _ _ x _ _ _ x _ _ _ x _ _ _ o _ _ _]
+}
+"#,
         // section header meter: 7/8 -> 14 16ths per bar (2 bars = 28 steps)
-        "bpm: 120\n\nkick = Drum(#kick)\n\n#odd 2bars, meter: 7/8 {\n    kick [X _ _ _ x _ _ _ x _ _ _ x _ X _ _ _ x _ _ _ x _ _ _ o _]\n}\n",
+        r#"bpm: 120
+
+kick = Drum(#kick)
+
+#odd 2bars, meter: 7/8 {
+    kick [X _ _ _ x _ _ _ x _ _ _ x _ X _ _ _ x _ _ _ x _ _ _ o _]
+}
+"#,
         // /32 suffix in 4/4 -> 32 steps per bar (1 bar = 32 steps must NOT wrap at 16!)
-        "bpm: 120\n\nhats = Drum(#hat_closed)\n\n#fast 1bar {\n    hats [x o x o x o x o x o x o x o x o x o x o x o x o x o x o x o x o]/32\n}\n",
+        r#"bpm: 120
+
+hats = Drum(#hat_closed)
+
+#fast 1bar {
+    hats [x o x o x o x o x o x o x o x o x o x o x o x o x o x o x o x o]/32
+}
+"#,
         // /8t suffix in 4/4 -> 12 steps per bar (2 bars = 24 steps wraps at 12!)
-        "bpm: 120\n\nlead = Saw()\n\n#trip 2bars {\n    lead [C3 Eb3 G3 C4 Eb4 G4 C3 Eb3 G3 C4 Eb4 G4 C3 Eb3 G3 C4 Eb4 G4 C3 Eb3 G3 C4 Eb4 G4]/8t\n}\n",
+        r#"bpm: 120
+
+lead = Saw()
+
+#trip 2bars {
+    lead [C3 Eb3 G3 C4 Eb4 G4 C3 Eb3 G3 C4 Eb4 G4 C3 Eb3 G3 C4 Eb4 G4 C3 Eb3 G3 C4 Eb4 G4]/8t
+}
+"#,
     ];
     for src in cases {
         let once = tona_fmt(src);
@@ -770,7 +883,12 @@ vx = Voice(\"walk-ing home\")
     );
 
     // 5. Compact glyph runs `[x__x__x_]` spaced to `[x _ _ x  _ _ x _]` (`SPEC.md:205`)
-    let compact = "bpm: 120\n\nkick = Drum(#kick)\n\nkick [x__x__x_]\n";
+    let compact = r#"bpm: 120
+
+kick = Drum(#kick)
+
+kick [x__x__x_]
+"#;
     let spaced = tona_fmt(compact);
     assert!(
         spaced.contains("kick [x _ _ x  _ _ x _]"),

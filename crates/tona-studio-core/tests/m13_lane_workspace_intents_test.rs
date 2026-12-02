@@ -280,11 +280,11 @@ fn add_rename_delete_and_reorder_track_route_through_workspace_lanes() {
             .expect("tracks/lead.tona"),
         &before_lead
     );
-    assert!(
-        after_reorder.get("main.tona").expect("main.tona").contains(
-            "use \"tracks/lead.tona\"\nuse \"tracks/kick.tona\"\nuse \"tracks/bass.tona\""
-        )
-    );
+    assert!(after_reorder.get("main.tona").expect("main.tona").contains(
+        r#"use "tracks/lead.tona"
+use "tracks/kick.tona"
+use "tracks/bass.tona""#
+    ));
     assert_eq!(state.last_changed_files, vec![String::from("main.tona")]);
 
     // 2. AddTrack creates `tracks/arp_synth.tona` and registers `arp_synth` in `main.tona`.

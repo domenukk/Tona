@@ -1055,7 +1055,9 @@ mod tests {
 
     #[test]
     fn test_fix_preserves_chord_clusters_while_rewriting_legacy_device_pipes() {
-        let chord_src = "stb = [_ <B3 D4 F#4>@0.48 _ <F#3 B3 D4>@0.6]\npad = <C4 Eb4 G4>@0.7\n";
+        let chord_src = r#"stb = [_ <B3 D4 F#4>@0.48 _ <F#3 B3 D4>@0.6]
+pad = <C4 Eb4 G4>@0.7
+"#;
         for fixed in [fix_deprecated_syntax(chord_src), tona_fmt_fix(chord_src)] {
             assert!(
                 fixed.contains("<B3 D4 F#4>@0.48"),
@@ -1071,7 +1073,9 @@ mod tests {
             );
         }
 
-        let multiline_chords = "chd = [<C3 E3 G3>:2 <D3 F3 A3>?0.5\n     | <G3 B3 D4>@0.9:1bar]\n";
+        let multiline_chords = r#"chd = [<C3 E3 G3>:2 <D3 F3 A3>?0.5
+     | <G3 B3 D4>@0.9:1bar]
+"#;
         for fixed in [
             fix_deprecated_syntax(multiline_chords),
             tona_fmt_fix(multiline_chords),
@@ -1093,7 +1097,13 @@ mod tests {
             "Expected legacy device pipe rewritten to method chain without `> out`, got:\n{pipe_fmt}"
         );
 
-        let inherit_src = "#theme_a2 8bars {\n    stb [_ <B3 D4 F#4>@0.5]\n}\n#theme_a3 8bars < #theme_a2 {\n    lead [B4 _ D5 _]\n}\n";
+        let inherit_src = r#"#theme_a2 8bars {
+    stb [_ <B3 D4 F#4>@0.5]
+}
+#theme_a3 8bars < #theme_a2 {
+    lead [B4 _ D5 _]
+}
+"#;
         for fixed in [
             fix_deprecated_syntax(inherit_src),
             tona_fmt_fix(inherit_src),

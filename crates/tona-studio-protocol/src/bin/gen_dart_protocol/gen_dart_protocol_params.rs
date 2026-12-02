@@ -262,7 +262,7 @@ pub fn generate_params_part() -> String {
         "\n  static bool isTonaRackReference(String value) =>\n\
          \x20     value.toLowerCase().contains(tonaRackToken);\n\n\
          \x20 static String buildTonaRackEmbedUrl(String pluginId, {bool isDark = true}) =>\n\
-         \x20     '$tonaRackEmbedPath?$tonaRackEmbedQueryFlag&$tonaRackEmbedPluginQueryParam=${Uri.encodeQueryComponent(pluginId)}&$embedThemeQueryParam=${isDark ? themeDark : themeLight}';\n\
+         \x20     '$tonaRackEmbedEntryRelPath?$tonaRackEmbedQueryFlag&$tonaRackEmbedPluginQueryParam=${Uri.encodeQueryComponent(pluginId)}&$embedThemeQueryParam=${isDark ? themeDark : themeLight}';\n\
          }\n",
     );
     out

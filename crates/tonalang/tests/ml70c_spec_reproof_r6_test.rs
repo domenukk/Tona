@@ -226,8 +226,24 @@ fn drain_audio_outputs(
 
 #[test]
 fn r6_f01_signed_section_ramps_schedule_automation_and_drum_semitones() {
-    let gain_up = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw()\n#s 1bar {\n    x [C3:16]\n    x.gain -24db -> 0db over 1bar\n}\n";
-    let gain_dn = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw()\n#s 1bar {\n    x [C3:16]\n    x.gain 0db -> -24db over 1bar\n}\n";
+    let gain_up = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw()
+#s 1bar {
+    x [C3:16]
+    x.gain -24db -> 0db over 1bar
+}
+"#;
+    let gain_dn = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw()
+#s 1bar {
+    x [C3:16]
+    x.gain 0db -> -24db over 1bar
+}
+"#;
     let (gu_l, _, gu_auto) = render_pcm_and_automate_count(gain_up, ONE_BAR_RENDER_SECS);
     let (gd_l, _, gd_auto) = render_pcm_and_automate_count(gain_dn, ONE_BAR_RENDER_SECS);
     let early_rms = slice_rms(&gu_l, EARLY_GAIN_START_SECS, EARLY_GAIN_END_SECS);
@@ -240,14 +256,30 @@ fn r6_f01_signed_section_ramps_schedule_automation_and_drum_semitones() {
         "R6-F01: `x.gain -24db -> 0db over 1bar` failed (auto={gu_auto}, early_rms={early_rms}, late_rms={late_rms})"
     );
 
-    let comp_ramp = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw().compress(thresh: -12db, ratio: 4)\n#s 1bar {\n    x [C3:16]\n    x.compress.thresh -24db -> -6db over 1bar\n}\n";
+    let comp_ramp = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw().compress(thresh: -12db, ratio: 4)
+#s 1bar {
+    x [C3:16]
+    x.compress.thresh -24db -> -6db over 1bar
+}
+"#;
     let (_, _, comp_auto) = render_pcm_and_automate_count(comp_ramp, ONE_BAR_RENDER_SECS);
     assert!(
         comp_auto > 0,
         "R6-F01: `x.compress.thresh -24db -> -6db over 1bar` scheduled 0 automate events"
     );
 
-    let chain_3pt = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw()\n#s 2bars {\n    x [C3:32]\n    x.gain -24db -> 0db -> -12db over 2bars\n}\n";
+    let chain_3pt = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw()
+#s 2bars {
+    x [C3:32]
+    x.gain -24db -> 0db -> -12db over 2bars
+}
+"#;
     let (ch_l, _, ch_auto) = render_pcm_and_automate_count(chain_3pt, TWO_BAR_RENDER_SECS);
     let ch_start = slice_rms(&ch_l, EARLY_GAIN_START_SECS, EARLY_GAIN_END_SECS);
     let ch_mid = slice_rms(&ch_l, CHAIN_MID_START_SECS, CHAIN_MID_END_SECS);
@@ -259,9 +291,33 @@ fn r6_f01_signed_section_ramps_schedule_automation_and_drum_semitones() {
         "R6-F01: 3-point ramp `-24db -> 0db -> -12db over 2bars` failed (auto={ch_auto}, start={ch_start}, mid={ch_mid}, end={ch_end})"
     );
 
-    let pitch_up = "bpm: 120\nmastering: #raw\nautomix: false\nk = Drum(#cowbell)\n#s 1bar {\n    k [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    k.pitch -6st -> +6st over 1bar\n}\n";
-    let pitch_dn = "bpm: 120\nmastering: #raw\nautomix: false\nk = Drum(#cowbell)\n#s 1bar {\n    k [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    k.pitch +6st -> -6st over 1bar\n}\n";
-    let pitch_zero_up = "bpm: 120\nmastering: #raw\nautomix: false\nk = Drum(#cowbell)\n#s 1bar {\n    k [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n    k.pitch 0st -> +6st over 1bar\n}\n";
+    let pitch_up = r#"bpm: 120
+mastering: #raw
+automix: false
+k = Drum(#cowbell)
+#s 1bar {
+    k [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    k.pitch -6st -> +6st over 1bar
+}
+"#;
+    let pitch_dn = r#"bpm: 120
+mastering: #raw
+automix: false
+k = Drum(#cowbell)
+#s 1bar {
+    k [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    k.pitch +6st -> -6st over 1bar
+}
+"#;
+    let pitch_zero_up = r#"bpm: 120
+mastering: #raw
+automix: false
+k = Drum(#cowbell)
+#s 1bar {
+    k [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    k.pitch 0st -> +6st over 1bar
+}
+"#;
     let (pu_l, _, pu_auto) = render_pcm_and_automate_count(pitch_up, ONE_BAR_RENDER_SECS);
     let (pd_l, _, pd_auto) = render_pcm_and_automate_count(pitch_dn, ONE_BAR_RENDER_SECS);
     let (pz_l, _, pz_auto) = render_pcm_and_automate_count(pitch_zero_up, ONE_BAR_RENDER_SECS);
@@ -286,9 +342,32 @@ fn r6_f01_signed_section_ramps_schedule_automation_and_drum_semitones() {
 
 #[test]
 fn r6_f02_drum_semitone_and_cent_section_assignments_and_step_locks() {
-    let k_def = "bpm: 120\nmastering: #raw\nautomix: false\nkick = Drum(#kick)\n#s 1bar {\n    kick [X _ _ _]\n}\n";
-    let k_0st = "bpm: 120\nmastering: #raw\nautomix: false\nkick = Drum(#kick)\n#s 1bar {\n    kick [X _ _ _]\n    kick.pitch = 0st\n}\n";
-    let k_m12 = "bpm: 120\nmastering: #raw\nautomix: false\nkick = Drum(#kick)\n#s 1bar {\n    kick [X _ _ _]\n    kick.pitch = -12st\n}\n";
+    let k_def = r#"bpm: 120
+mastering: #raw
+automix: false
+kick = Drum(#kick)
+#s 1bar {
+    kick [X _ _ _]
+}
+"#;
+    let k_0st = r#"bpm: 120
+mastering: #raw
+automix: false
+kick = Drum(#kick)
+#s 1bar {
+    kick [X _ _ _]
+    kick.pitch = 0st
+}
+"#;
+    let k_m12 = r#"bpm: 120
+mastering: #raw
+automix: false
+kick = Drum(#kick)
+#s 1bar {
+    kick [X _ _ _]
+    kick.pitch = -12st
+}
+"#;
     let (kd_l, _, _) = render_pcm_and_automate_count(k_def, SHORT_HIT_RENDER_SECS);
     let (k0_l, _, _) = render_pcm_and_automate_count(k_0st, SHORT_HIT_RENDER_SECS);
     let (km_l, _, _) = render_pcm_and_automate_count(k_m12, SHORT_HIT_RENDER_SECS);
@@ -298,11 +377,24 @@ fn r6_f02_drum_semitone_and_cent_section_assignments_and_step_locks() {
         "R6-F02: `#section kick.pitch = 0st` collapsed to `-12st` instead of matching default `0st`"
     );
 
-    let tom_def = "bpm: 120\nmastering: #raw\nautomix: false\nt = Drum(#tom)\nt [X _ _ _]\n";
-    let tom_0st =
-        "bpm: 120\nmastering: #raw\nautomix: false\nt = Drum(#tom)\nt [X(pitch: 0st) _ _ _]\n";
-    let tom_m12 =
-        "bpm: 120\nmastering: #raw\nautomix: false\nt = Drum(#tom)\nt [X(pitch: -12st) _ _ _]\n";
+    let tom_def = r#"bpm: 120
+mastering: #raw
+automix: false
+t = Drum(#tom)
+t [X _ _ _]
+"#;
+    let tom_0st = r#"bpm: 120
+mastering: #raw
+automix: false
+t = Drum(#tom)
+t [X(pitch: 0st) _ _ _]
+"#;
+    let tom_m12 = r#"bpm: 120
+mastering: #raw
+automix: false
+t = Drum(#tom)
+t [X(pitch: -12st) _ _ _]
+"#;
     let (td_l, _, _) = render_pcm_and_automate_count(tom_def, SHORT_HIT_RENDER_SECS);
     let (t0_l, _, _) = render_pcm_and_automate_count(tom_0st, SHORT_HIT_RENDER_SECS);
     let (tm_l, _, _) = render_pcm_and_automate_count(tom_m12, SHORT_HIT_RENDER_SECS);
@@ -319,10 +411,23 @@ fn r6_f02_drum_semitone_and_cent_section_assignments_and_step_locks() {
     let mut prev_lock_centroid = 0.0_f64;
     for lit in steps {
         let sec_src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\ncb = Drum(#cowbell)\n#s 1bar {{\n    cb [X _ _ _]\n    cb.pitch = {lit}\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+cb = Drum(#cowbell)
+#s 1bar {{
+    cb [X _ _ _]
+    cb.pitch = {lit}
+}}
+"#
         );
         let lock_src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\ncb = Drum(#cowbell)\ncb [X(pitch: {lit}) _ _ _]\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+cb = Drum(#cowbell)
+cb [X(pitch: {lit}) _ _ _]
+"#
         );
         let (sec_l, _, _) = render_pcm_and_automate_count(&sec_src, SHORT_HIT_RENDER_SECS);
         let (lock_l, _, _) = render_pcm_and_automate_count(&lock_src, SHORT_HIT_RENDER_SECS);
@@ -342,10 +447,20 @@ fn r6_f02_drum_semitone_and_cent_section_assignments_and_step_locks() {
 
     for (norm_lit, st_equiv) in [("0.0", "-12st"), ("0.5", "0st"), ("1.0", "+12st")] {
         let s_norm = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\ncb = Drum(#cowbell)\ncb [X(pitch: {norm_lit}) _ _ _]\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+cb = Drum(#cowbell)
+cb [X(pitch: {norm_lit}) _ _ _]
+"#
         );
         let s_st = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\ncb = Drum(#cowbell)\ncb [X(pitch: {st_equiv}) _ _ _]\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+cb = Drum(#cowbell)
+cb [X(pitch: {st_equiv}) _ _ _]
+"#
         );
         let (nl, _, _) = render_pcm_and_automate_count(&s_norm, SHORT_HIT_RENDER_SECS);
         let (sl, _, _) = render_pcm_and_automate_count(&s_st, SHORT_HIT_RENDER_SECS);
@@ -355,9 +470,27 @@ fn r6_f02_drum_semitone_and_cent_section_assignments_and_step_locks() {
         );
     }
 
-    let ctor_hz = "bpm: 120\nmastering: #raw\nautomix: false\ncb = Drum(#cowbell, pitch: 800hz)\ncb [X _ _ _]\n";
-    let sec_hz = "bpm: 120\nmastering: #raw\nautomix: false\ncb = Drum(#cowbell)\n#s 1bar {\n    cb [X _ _ _]\n    cb.pitch = 800hz\n}\n";
-    let lock_hz = "bpm: 120\nmastering: #raw\nautomix: false\ncb = Drum(#cowbell)\ncb [X(pitch: 800hz) _ _ _]\n";
+    let ctor_hz = r#"bpm: 120
+mastering: #raw
+automix: false
+cb = Drum(#cowbell, pitch: 800hz)
+cb [X _ _ _]
+"#;
+    let sec_hz = r#"bpm: 120
+mastering: #raw
+automix: false
+cb = Drum(#cowbell)
+#s 1bar {
+    cb [X _ _ _]
+    cb.pitch = 800hz
+}
+"#;
+    let lock_hz = r#"bpm: 120
+mastering: #raw
+automix: false
+cb = Drum(#cowbell)
+cb [X(pitch: 800hz) _ _ _]
+"#;
     let (ch_l, _, _) = render_pcm_and_automate_count(ctor_hz, SHORT_HIT_RENDER_SECS);
     let (sh_l, _, _) = render_pcm_and_automate_count(sec_hz, SHORT_HIT_RENDER_SECS);
     let (lh_l, _, _) = render_pcm_and_automate_count(lock_hz, SHORT_HIT_RENDER_SECS);
@@ -373,51 +506,106 @@ fn r6_f03_strict_diagnostics_section_enum_tags_positional_tags_and_fn_methods() 
     let bad_cases = [
         (
             "sec_fm_algo",
-            "bpm: 120\nf = Fm()\n#s 4bars {\n    f [C3 _ _ _]\n    f.algo = #bogus_enum_xyz\n}\n",
+            r#"bpm: 120
+f = Fm()
+#s 4bars {
+    f [C3 _ _ _]
+    f.algo = #bogus_enum_xyz
+}
+"#,
         ),
         (
             "top_fm_algo",
-            "bpm: 120\nf = Fm()\nf.algo = #bogus_enum_xyz\nf [C3 _ _ _]\n",
+            r#"bpm: 120
+f = Fm()
+f.algo = #bogus_enum_xyz
+f [C3 _ _ _]
+"#,
         ),
         (
             "sec_reverb_mode",
-            "bpm: 120\nx = Saw().reverb()\n#s 4bars {\n    x [C3 _ _ _]\n    x.reverb.mode = #bogus_enum_xyz\n}\n",
+            r#"bpm: 120
+x = Saw().reverb()
+#s 4bars {
+    x [C3 _ _ _]
+    x.reverb.mode = #bogus_enum_xyz
+}
+"#,
         ),
         (
             "sec_poly_waveform",
-            "bpm: 120\np = PolySynth()\n#s 4bars {\n    p [C3 _ _ _]\n    p.waveform = #bogus\n}\n",
+            r#"bpm: 120
+p = PolySynth()
+#s 4bars {
+    p [C3 _ _ _]
+    p.waveform = #bogus
+}
+"#,
         ),
         (
             "sec_poly_filter_type",
-            "bpm: 120\np = PolySynth()\n#s 4bars {\n    p [C3 _ _ _]\n    p.filter_type = #bogus\n}\n",
+            r#"bpm: 120
+p = PolySynth()
+#s 4bars {
+    p [C3 _ _ _]
+    p.filter_type = #bogus
+}
+"#,
         ),
         (
             "sec_warp_mode",
-            "bpm: 120\nw = Warp()\n#s 4bars {\n    w -> out\n    w.warp_mode = #bogus\n}\n",
+            r#"bpm: 120
+w = Warp()
+#s 4bars {
+    w -> out
+    w.warp_mode = #bogus
+}
+"#,
         ),
         (
             "pos_envelope_curve",
-            "bpm: 120\ne = Envelope(10ms, 100ms, 0.7, 200ms, #bogus_curve)\ne -> out\n",
+            r#"bpm: 120
+e = Envelope(10ms, 100ms, 0.7, 200ms, #bogus_curve)
+e -> out
+"#,
         ),
         (
             "pos_zdf_filter",
-            "bpm: 120\nx = Saw().zdf_filter(800hz, 0.5, #bogus_zdf)\nx [C3 _ _ _]\n",
+            r#"bpm: 120
+x = Saw().zdf_filter(800hz, 0.5, #bogus_zdf)
+x [C3 _ _ _]
+"#,
         ),
         (
             "pos_ladder_filter",
-            "bpm: 120\nx = Saw().ladder_filter(800hz, 0.5, 1.0, #bogus_lad)\nx [C3 _ _ _]\n",
+            r#"bpm: 120
+x = Saw().ladder_filter(800hz, 0.5, 1.0, #bogus_lad)
+x [C3 _ _ _]
+"#,
         ),
         (
             "pos_warp",
-            "bpm: 120\nx = Saw().warp(1.0, 0.0, #bogus_warp)\nx [C3 _ _ _]\n",
+            r#"bpm: 120
+x = Saw().warp(1.0, 0.0, #bogus_warp)
+x [C3 _ _ _]
+"#,
         ),
         (
             "pos_multiband_numeric",
-            "bpm: 120\nx = Saw().multiband(#bogus_mb)\nx [C3 _ _ _]\n",
+            r#"bpm: 120
+x = Saw().multiband(#bogus_mb)
+x [C3 _ _ _]
+"#,
         ),
         (
             "unused_fn_bogus_method",
-            "bpm: 120\nfn bad(t) {\n    t.completely_bogus_fx(drive: 0.5)\n}\nk = Drum(#kick)\nk [X _ _ _]\n",
+            r#"bpm: 120
+fn bad(t) {
+    t.completely_bogus_fx(drive: 0.5)
+}
+k = Drum(#kick)
+k [X _ _ _]
+"#,
         ),
     ];
     for (label, src) in bad_cases {
@@ -426,28 +614,29 @@ fn r6_f03_strict_diagnostics_section_enum_tags_positional_tags_and_fn_methods() 
 
     assert_zero_diags(
         "valid_section_tags_positional_tags_and_fn_methods",
-        "bpm: 120\n\
-         f = Fm()\n\
-         p = PolySynth()\n\
-         x = Saw().reverb()\n\
-         o = Osc(#saw, 220hz)\n\
-         k = Drum(#kick)\n\
-         l = Lfo(#sine, 2hz)\n\
-         fn ok(t) {\n\
-             t.lpf(cutoff: 800hz).reverb(mix: 0.2)\n\
-         }\n\
-         #s 4bars {\n\
-             f [C3 _ _ _]\n\
-             p [C3 _ _ _]\n\
-             x [C3 _ _ _]\n\
-             k [X _ _ _]\n\
-             o -> out\n\
-             l * 100hz -> x.cutoff\n\
-             f.algo = #bell\n\
-             x.reverb.mode = #plate\n\
-             p.waveform = #saw\n\
-             p.filter_type = #ladder24\n\
-         }\n",
+        r#"bpm: 120
+f = Fm()
+p = PolySynth()
+x = Saw().reverb()
+o = Osc(#saw, 220hz)
+k = Drum(#kick)
+l = Lfo(#sine, 2hz)
+fn ok(t) {
+t.lpf(cutoff: 800hz).reverb(mix: 0.2)
+}
+#s 4bars {
+f [C3 _ _ _]
+p [C3 _ _ _]
+x [C3 _ _ _]
+k [X _ _ _]
+o -> out
+l * 100hz -> x.cutoff
+f.algo = #bell
+x.reverb.mode = #plate
+p.waveform = #saw
+p.filter_type = #ladder24
+}
+"#,
     );
 }
 

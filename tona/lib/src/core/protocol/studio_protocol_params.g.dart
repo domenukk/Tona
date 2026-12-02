@@ -347,7 +347,6 @@ abstract final class StudioEmbeddedPluginKeys {
   static const String tonaRackClapFile = 'TonaRack.clap';
   static const String tonaRackVst3File = 'TonaRack.vst3';
   static const String tonaRackEmbedEntryRelPath = 'modular_synth.html';
-  static const String tonaRackEmbedPath = '/modular_synth.html';
   static const String tonaRackEmbedQueryFlag = 'embed=1';
   static const String tonaRackEmbedPluginQueryParam = 'plugin';
   static const String paramPatch = 'patch';
@@ -389,5 +388,5 @@ abstract final class StudioEmbeddedPluginKeys {
       value.toLowerCase().contains(tonaRackToken);
 
   static String buildTonaRackEmbedUrl(String pluginId, {bool isDark = true}) =>
-      '$tonaRackEmbedPath?$tonaRackEmbedQueryFlag&$tonaRackEmbedPluginQueryParam=${Uri.encodeQueryComponent(pluginId)}&$embedThemeQueryParam=${isDark ? themeDark : themeLight}';
+      '$tonaRackEmbedEntryRelPath?$tonaRackEmbedQueryFlag&$tonaRackEmbedPluginQueryParam=${Uri.encodeQueryComponent(pluginId)}&$embedThemeQueryParam=${isDark ? themeDark : themeLight}';
 }

@@ -257,24 +257,30 @@ fn assert_coherent_triad_param_rolls(
 
 #[test]
 fn r32_f01_chord_cluster_and_follow_harmony_outer_locks_roll_coherently_per_chord() {
-    let src = "bpm: 120\nseed: 41\nroot: C3\nscale: #minor\nmastering: #raw\nautomix: off\n\
-        harmony [i:1bar  bVI:1bar] * 8\n\
-        deg_pat = [1 _ <1 3 5>(cutoff: choose([500hz, 2khz], [0.5, 0.5])) _]\n\
-        lead_arr    = Saw(cutoff: 1.8khz)\n\
-        lead_walk   = Saw(cutoff: 1.8khz)\n\
-        follow_inl  = Saw(cutoff: 1.1khz)\n\
-        follow_var  = Saw(cutoff: 1.1khz)\n\
-        mpe_inner   = Saw(cutoff: 1.2khz)\n\
-        #s 16bars {\n\
-            lead_arr   [C4 _ <C4 E4 G4>(gain: choose([0db, -3db], [0.5, 0.5])) _]\n\
-            lead_walk  [C4 +2 <C4 E4 G4>(gain: choose([0db, -3db], [0.5, 0.5])) -1]\n\
-            follow_inl.follow(harmony, [1 _ <1 3 5>(cutoff: choose([500hz, 2khz], [0.5, 0.5])) _])\n\
-            follow_var.follow(harmony, deg_pat)\n\
-            mpe_inner.follow(harmony, [<1(gain: choose([0db, -6db], [0.5, 0.5])) 3(gain: choose([0db, -6db], [0.5, 0.5])) 5(gain: choose([0db, -6db], [0.5, 0.5]))>(cutoff: choose([500hz, 2khz], [0.5, 0.5])) _ _ _])\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let src = r#"bpm: 120
+seed: 41
+root: C3
+scale: #minor
+mastering: #raw
+automix: off
+harmony [i:1bar  bVI:1bar] * 8
+deg_pat = [1 _ <1 3 5>(cutoff: choose([500hz, 2khz], [0.5, 0.5])) _]
+lead_arr    = Saw(cutoff: 1.8khz)
+lead_walk   = Saw(cutoff: 1.8khz)
+follow_inl  = Saw(cutoff: 1.1khz)
+follow_var  = Saw(cutoff: 1.1khz)
+mpe_inner   = Saw(cutoff: 1.2khz)
+#s 16bars {
+lead_arr   [C4 _ <C4 E4 G4>(gain: choose([0db, -3db], [0.5, 0.5])) _]
+lead_walk  [C4 +2 <C4 E4 G4>(gain: choose([0db, -3db], [0.5, 0.5])) -1]
+follow_inl.follow(harmony, [1 _ <1 3 5>(cutoff: choose([500hz, 2khz], [0.5, 0.5])) _])
+follow_var.follow(harmony, deg_pat)
+mpe_inner.follow(harmony, [<1(gain: choose([0db, -6db], [0.5, 0.5])) 3(gain: choose([0db, -6db], [0.5, 0.5])) 5(gain: choose([0db, -6db], [0.5, 0.5]))>(cutoff: choose([500hz, 2khz], [0.5, 0.5])) _ _ _])
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(src);
 
     for target in ["lead_arr", "lead_walk"] {
@@ -319,38 +325,44 @@ fn r32_f01_chord_cluster_and_follow_harmony_outer_locks_roll_coherently_per_chor
 
 #[test]
 fn r32_f02_note_letter_multi_param_lambdas_roman_fn_params_and_suffixed_identifiers() {
-    let src = "bpm: 120\n\
-        add2 = (a, b) => a + b\n\
-        sum7 = (a, b, c, d, e, f, g) => a + b + c + d + e + f + g\n\
-        sum9 = (a, b, c, d, e, f, g, i, v) => a + b + c + d + e + f + g + i + v\n\
-        fn helper(i, c) {\n\
-            return c[i]\n\
-        }\n\
-        fn slice_win(riff, i, v) {\n\
-            return (riff[i..(i + v)])[2]\n\
-        }\n\
-        i_1 = 2\n\
-        v_1 = 40\n\
-        ii_2 = 10\n\
-        assert_eq(add2(19, 23), 42)\n\
-        assert_eq(sum7(1, 2, 3, 4, 5, 6, 7), 28)\n\
-        assert_eq(sum9(1, 2, 3, 4, 5, 6, 7, 8, 9), 45)\n\
-        assert_eq(helper(2, [11, 22, 33, 44]), 33)\n\
-        assert_eq(slice_win([5, 15, 25, 35, 45, 55], 1, 4), 35)\n\
-        assert_eq(i_1 + v_1 + ii_2, 52)\n\
-        mel = [C2, E3, G3, B2, D4].filter(a => a >= C3).map_velocity((i, v) => v * 0.9)\n\
-        lead = Saw()\n\
-        #s 1bar {\n\
-            lead mel\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let src = r#"bpm: 120
+add2 = (a, b) => a + b
+sum7 = (a, b, c, d, e, f, g) => a + b + c + d + e + f + g
+sum9 = (a, b, c, d, e, f, g, i, v) => a + b + c + d + e + f + g + i + v
+fn helper(i, c) {
+return c[i]
+}
+fn slice_win(riff, i, v) {
+return (riff[i..(i + v)])[2]
+}
+i_1 = 2
+v_1 = 40
+ii_2 = 10
+assert_eq(add2(19, 23), 42)
+assert_eq(sum7(1, 2, 3, 4, 5, 6, 7), 28)
+assert_eq(sum9(1, 2, 3, 4, 5, 6, 7, 8, 9), 45)
+assert_eq(helper(2, [11, 22, 33, 44]), 33)
+assert_eq(slice_win([5, 15, 25, 35, 45, 55], 1, 4), 35)
+assert_eq(i_1 + v_1 + ii_2, 52)
+mel = [C2, E3, G3, B2, D4].filter(a => a >= C3).map_velocity((i, v) => v * 0.9)
+lead = Saw()
+#s 1bar {
+lead mel
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(src);
     assert!(graph.nodes.contains_key("lead"));
 
     assert!(
-        has_error_diagnostic("fn i() {\n    return 1\n}\n"),
+        has_error_diagnostic(
+            r#"fn i() {
+    return 1
+}
+"#
+        ),
         "Roman-numeral function name `fn i()` must remain rejected per FU3"
     );
     assert!(
@@ -374,13 +386,16 @@ fn r32_f03_audio_track_song_and_section_clips_resolve_project_audio_directory() 
         WAV_TEST_SAMPLES_48K,
     );
 
-    let song_clip_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        vox = Audio()\n\
-        #intro 1bar { }\n\
-        song {\n\
-            #intro\n\
-            vox  1  \"vox_take.wav\"  dur: 1bar\n\
-        }\n";
+    let song_clip_src = r#"bpm: 120
+mastering: #raw
+automix: off
+vox = Audio()
+#intro 1bar { }
+song {
+#intro
+vox  1  "vox_take.wav"  dur: 1bar
+}
+"#;
     let song_file = ws_dir.join("main.tona");
     std::fs::write(&song_file, song_clip_src).expect("write song_clip main.tona");
     let graph_song = compile_file_clean_graph(&song_file);
@@ -402,14 +417,17 @@ fn r32_f03_audio_track_song_and_section_clips_resolve_project_audio_directory() 
         "`song {{ vox 1 \"vox_take.wav\" }}` did not render 1 kHz WAV fixture (ratio={ratio_song:.2})"
     );
 
-    let sec_clip_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        vinyl = Audio()\n\
-        #verse 1bar {\n\
-            vinyl \"vinyl_loop.wav\"\n\
-        }\n\
-        song {\n\
-            #verse\n\
-        }\n";
+    let sec_clip_src = r#"bpm: 120
+mastering: #raw
+automix: off
+vinyl = Audio()
+#verse 1bar {
+vinyl "vinyl_loop.wav"
+}
+song {
+#verse
+}
+"#;
     let sec_file = ws_dir.join("section_audio.tona");
     std::fs::write(&sec_file, sec_clip_src).expect("write section_audio.tona");
     let graph_sec = compile_file_clean_graph(&sec_file);
@@ -431,28 +449,32 @@ fn r32_f03_audio_track_song_and_section_clips_resolve_project_audio_directory() 
         "`#verse {{ vinyl \"vinyl_loop.wav\" }}` did not render 1 kHz WAV fixture (ratio={ratio_sec:.2})"
     );
 
-    let in_memory_src = "bpm: 120\n\
-        vox = Audio()\n\
-        #s 1bar { }\n\
-        song {\n\
-            #s\n\
-            vox  1  \"verse1_take2.wav\"  dur: 1bar\n\
-        }\n";
+    let in_memory_src = r#"bpm: 120
+vox = Audio()
+#s 1bar { }
+song {
+#s
+vox  1  "verse1_take2.wav"  dur: 1bar
+}
+"#;
     let mem_graph = compile_clean_graph(in_memory_src);
     assert!(mem_graph.nodes.contains_key("vox"));
 }
 
 #[test]
 fn r32_f04_symbolic_tag_step_sequence_resolves_waveform_enum_indices() {
-    let src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        lead = Saw(cutoff: 1.8khz)\n\
-        #s 1bar {\n\
-            lead.waveform [#saw #pulse #triangle #sine]\n\
-            lead [C4 E4 G4 B4]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let src = r#"bpm: 120
+mastering: #raw
+automix: off
+lead = Saw(cutoff: 1.8khz)
+#s 1bar {
+lead.waveform [#saw #pulse #triangle #sine]
+lead [C4 E4 G4 B4]
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(src);
     let vals: Vec<f64> = graph
         .events
@@ -488,24 +510,27 @@ fn param_str(e: &ScheduledEvent) -> Option<&str> {
 
 #[test]
 fn r32_f05_declared_device_and_modulator_param_step_sequences_emit_automation() {
-    let src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        kick  = Drum(#kick, punch: 0.6)\n\
-        drums = Drum(#kick)\n\
-        lead  = Saw(cutoff: 1.8khz).lpf(900hz).distortion(#tube, drive: 0.35)\n\
-        wob   = Lfo(rate: 2hz, shape: #sine)\n\
-        wob * 200hz -> lead.cutoff\n\
-        #s 1bar {\n\
-            kick [X _ X _]\n\
-            drums.kick [_ X _ X]\n\
-            kick.punch [0.4 0.9 0.5 1]\n\
-            lead.lpf.type [#svf #ladder #diode #sallen_key]\n\
-            lead.distortion.mode [#tube #fold #hard #tape]\n\
-            wob.shape [#sine #triangle #saw #square]\n\
-            lead [C4 E4 G4 B4]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let src = r#"bpm: 120
+mastering: #raw
+automix: off
+kick  = Drum(#kick, punch: 0.6)
+drums = Drum(#kick)
+lead  = Saw(cutoff: 1.8khz).lpf(900hz).distortion(#tube, drive: 0.35)
+wob   = Lfo(rate: 2hz, shape: #sine)
+wob * 200hz -> lead.cutoff
+#s 1bar {
+kick [X _ X _]
+drums.kick [_ X _ X]
+kick.punch [0.4 0.9 0.5 1]
+lead.lpf.type [#svf #ladder #diode #sallen_key]
+lead.distortion.mode [#tube #fold #hard #tape]
+wob.shape [#sine #triangle #saw #square]
+lead [C4 E4 G4 B4]
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(src);
     assert!(
         !graph.nodes.keys().any(|k| k.contains("punch")),
@@ -558,25 +583,28 @@ fn r32_f05_declared_device_and_modulator_param_step_sequences_emit_automation() 
 
 #[test]
 fn r32_f06_variable_bound_db_step_sequence_converts_elements_to_linear_gain() {
-    let src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        assert_eq(-6db, -6.0)\n\
-        assert_eq(0db, 0.0)\n\
-        g_pat   = [-6db 0db -3db 0db]\n\
-        lin_pat = [0.5 1.0 0.7 1.0]\n\
-        lead = Saw(cutoff: 1.8khz)\n\
-        pad  = Saw(cutoff: 1.5khz)\n\
-        sub  = Sine()\n\
-        #s 1bar {\n\
-            lead.gain [-6db 0db -3db 0db]\n\
-            pad.gain g_pat\n\
-            sub.gain lin_pat\n\
-            lead [C4 E4 G4 B4]\n\
-            pad  [C3 G3 C4 E4]\n\
-            sub  [C2 C2 C2 C2]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let src = r#"bpm: 120
+mastering: #raw
+automix: off
+assert_eq(-6db, -6.0)
+assert_eq(0db, 0.0)
+g_pat   = [-6db 0db -3db 0db]
+lin_pat = [0.5 1.0 0.7 1.0]
+lead = Saw(cutoff: 1.8khz)
+pad  = Saw(cutoff: 1.5khz)
+sub  = Sine()
+#s 1bar {
+lead.gain [-6db 0db -3db 0db]
+pad.gain g_pat
+sub.gain lin_pat
+lead [C4 E4 G4 B4]
+pad  [C3 G3 C4 E4]
+sub  [C2 C2 C2 C2]
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(src);
     let gain_steps = |target: &str| -> Vec<f64> {
         graph

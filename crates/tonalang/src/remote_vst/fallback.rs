@@ -296,7 +296,12 @@ mod tests {
             "UnknownUtilityPlugin",
         ] {
             let p = engine.resolve(plugin, &serum_params);
-            let script = format!("bpm: 120\ninst = {}\n", p.tona_fallback_code);
+            let script = format!(
+                r#"bpm: 120
+inst = {}
+"#,
+                p.tona_fallback_code
+            );
             let res = crate::compile(&script);
             assert!(
                 res.diagnostics.is_empty(),

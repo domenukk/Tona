@@ -587,7 +587,7 @@ song {
 "#.to_string(),
         },
         TonaPreset {
-            id: "opxy_cyber_jam".to_string(),
+            id: "pocket_sequencer_cyber_jam".to_string(),
             name: "Cybernetic Electro Live Jam".to_string(),
             category: "Live Performance / Electro".to_string(),
             description: "Live F# Dorian electro groove with filter sweeps, stutters, and scale arps.".to_string(),

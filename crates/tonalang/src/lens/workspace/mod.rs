@@ -730,12 +730,19 @@ mod tests {
     #[test]
     fn test_workspace_lens_extraction_and_surgical_patching() {
         let manifest = ProjectManifest::new_starter("Modular Track Demo", 128.0);
-        let mut master_src =
-            String::from("let master_eq = Eq { high_gain: 0.0 }\nmaster_eq > out;\n");
+        let mut master_src = String::from(
+            r#"let master_eq = Eq { high_gain: 0.0 }
+master_eq > out;
+"#,
+        );
         let mut track_sources = BTreeMap::new();
         track_sources.insert(
             String::from("bass"),
-            String::from("let sub = Synth { cutoff: 400hz }\nsub > out;\n"),
+            String::from(
+                r#"let sub = Synth { cutoff: 400hz }
+sub > out;
+"#,
+            ),
         );
 
         let lens = TonaWorkspaceLens::extract(&manifest, &master_src, &track_sources);
@@ -764,26 +771,37 @@ mod tests {
 
         assert_eq!(
             track_sources["bass"],
-            "let sub = Synth { cutoff: 800hz }\nsub > out;\n"
+            r#"let sub = Synth { cutoff: 800hz }
+sub > out;
+"#
         );
         assert_eq!(edit_res.replacement_text, "800hz");
     }
 
     #[test]
     fn test_drag_and_drop_device_reordering_ast_surgery() {
-        let src =
-            "// filter and delay in comment\nlet filter_extra = Eq\ns > filter > delay > out;\n";
+        let src = r#"// filter and delay in comment
+let filter_extra = Eq
+s > filter > delay > out;
+"#;
         let reordered = TonaWorkspaceLens::reorder_device_in_pipe_chain(src, "filter", "delay")
             .expect("Reordered pipe chain");
         assert_eq!(
             reordered,
-            "// filter and delay in comment\nlet filter_extra = Eq\ns > delay > filter > out;\n"
+            r#"// filter and delay in comment
+let filter_extra = Eq
+s > delay > filter > out;
+"#
         );
     }
 
     #[test]
     fn test_timeline_clip_razor_split_slip_shuffle_and_ast_roundtrip() {
-        let src = "// Vocal Chop Track\nlet vox = AudioClip { sample: \"vox.wav\" }\nvox > out;\nvox.clip(at: 0beats, dur: 8beats, offset: 0beats);\n";
+        let src = r#"// Vocal Chop Track
+let vox = AudioClip { sample: "vox.wav" }
+vox > out;
+vox.clip(at: 0beats, dur: 8beats, offset: 0beats);
+"#;
 
         let slipped = slip_audio_clip_offset(src, "vox", 2.5).expect("Slip clip offset");
         assert!(slipped.contains("vox.clip(at: 0beats, dur: 8beats, offset: 2.5beats);"));
@@ -806,12 +824,30 @@ mod tests {
     #[test]
     fn test_workspace_lens_namespaced_node_to_track_file_span_roundtrip() {
         let master_src = String::from(
-            "// Master Bus\nbpm: 128\nroot: F\nscale: #minor\n\nimport \"tracks/01_drums.tona\" as drums\nimport \"tracks/02_bass.tona\" as bass\n\nlet master_lim: Limiter { ceiling: -1.0, release: 50.ms }\nmaster_lim > out;\n",
+            r#"// Master Bus
+bpm: 128
+root: F
+scale: #minor
+
+import "tracks/01_drums.tona" as drums
+import "tracks/02_bass.tona" as bass
+
+let master_lim: Limiter { ceiling: -1.0, release: 50.ms }
+master_lim > out;
+"#,
         );
-        let drums_src =
-            String::from("// Drum Track Comment\nlet kick: DrumMachine\nkick.four() > out;\n");
+        let drums_src = String::from(
+            r#"// Drum Track Comment
+let kick: DrumMachine
+kick.four() > out;
+"#,
+        );
         let bass_src = String::from(
-            "// Bass Track Comment — keep byte-exact\nlet sub = Synth { waveform: #saw }\nlet sub_filter = LadderFilter { cutoff: 420.hz, resonance: 0.45 }\nsub > sub_filter > out;\n",
+            r#"// Bass Track Comment — keep byte-exact
+let sub = Synth { waveform: #saw }
+let sub_filter = LadderFilter { cutoff: 420.hz, resonance: 0.45 }
+sub > sub_filter > out;
+"#,
         );
 
         let track_files = BTreeMap::from([
@@ -842,36 +878,76 @@ mod tests {
         assert_eq!(ws.track_sources["drums"], drums_src);
         assert_eq!(
             ws.track_sources["bass"],
-            "// Bass Track Comment — keep byte-exact\nlet sub = Synth { waveform: #saw }\nlet sub_filter = LadderFilter { cutoff: 840.hz, resonance: 0.45 }\nsub > sub_filter > out;\n"
+            r#"// Bass Track Comment — keep byte-exact
+let sub = Synth { waveform: #saw }
+let sub_filter = LadderFilter { cutoff: 840.hz, resonance: 0.45 }
+sub > sub_filter > out;
+"#
         );
     }
 
     #[test]
     fn fuzz_workspace_multi_file_surgical_lens_mutations() {
         let master_src = String::from(
-            "// Master Bus\nbpm: 128\nroot: F\nscale: #minor\nuse \"tracks/01_drums.tona\" as drums\nuse \"tracks/02_bass.tona\" as bass\nuse \"tracks/03_chords.tona\" as chords\nuse \"tracks/04_lead.tona\" as lead\nlim = Limiter(ceiling: -1.0, release: 50ms)\nlim > out\n#main 2bars {}\n",
+            r#"// Master Bus
+bpm: 128
+root: F
+scale: #minor
+use "tracks/01_drums.tona" as drums
+use "tracks/02_bass.tona" as bass
+use "tracks/03_chords.tona" as chords
+use "tracks/04_lead.tona" as lead
+lim = Limiter(ceiling: -1.0, release: 50ms)
+lim > out
+#main 2bars {}
+"#,
         );
         let track_files = BTreeMap::from([
             (
                 String::from("tracks/01_drums.tona"),
-                String::from("kick = Drum(#kick, punch: 0.80)\nkick > out\nkick.four()\n"),
+                String::from(
+                    r#"kick = Drum(#kick, punch: 0.80)
+kick > out
+kick.four()
+"#,
+                ),
             ),
             (
                 String::from("tracks/02_bass.tona"),
                 String::from(
-                    "sub = Synth(waveform: #saw)\nflt = LadderFilter(cutoff: 360hz, res: 0.40)\nsub > flt > out\n#main {\n    sub [F1:4 Ab1:4 C2:4 Eb2:4]\n}\n",
+                    r#"sub = Synth(waveform: #saw)
+flt = LadderFilter(cutoff: 360hz, res: 0.40)
+sub > flt > out
+#main {
+    sub [F1:4 Ab1:4 C2:4 Eb2:4]
+}
+"#,
                 ),
             ),
             (
                 String::from("tracks/03_chords.tona"),
                 String::from(
-                    "pad = PolySynth(waveform: #saw)\nch = Chorus(rate: 0.7hz, mix: 0.35)\nrev = Reverb(size: 0.75, mix: 0.25)\npad > ch > rev > out\n#main {\n    pad [F3:2beats Ab3:2beats C4:2beats Eb4:2beats]\n}\n",
+                    r#"pad = PolySynth(waveform: #saw)
+ch = Chorus(rate: 0.7hz, mix: 0.35)
+rev = Reverb(size: 0.75, mix: 0.25)
+pad > ch > rev > out
+#main {
+    pad [F3:2beats Ab3:2beats C4:2beats Eb4:2beats]
+}
+"#,
                 ),
             ),
             (
                 String::from("tracks/04_lead.tona"),
                 String::from(
-                    "arp = PolySynth(waveform: #square)\ndly = Delay(time: 250ms, mix: 0.30)\neq = Eq(high: 1.5)\narp > dly > eq > out\n#main {\n    arp [C4:4 Eb4:4 F4:4 G4:4]\n}\n",
+                    r#"arp = PolySynth(waveform: #square)
+dly = Delay(time: 250ms, mix: 0.30)
+eq = Eq(high: 1.5)
+arp > dly > eq > out
+#main {
+    arp [C4:4 Eb4:4 F4:4 G4:4]
+}
+"#,
                 ),
             ),
         ]);
@@ -942,7 +1018,16 @@ mod tests {
 
     #[test]
     fn test_fractional_beat_automation_lane_parse_and_in_place_update() {
-        let src = "bpm: 128\nsub = Sine()\n#intro 4bars {\n    sub [C2:4bars]\n}\nsong {\n    1 #intro dur: 4bars\n    sub.gain 1: 0.00 #exp  1 + 0.72beats: 1.00 #lin\n}\n";
+        let src = r#"bpm: 128
+sub = Sine()
+#intro 4bars {
+    sub [C2:4bars]
+}
+song {
+    1 #intro dur: 4bars
+    sub.gain 1: 0.00 #exp  1 + 0.72beats: 1.00 #lin
+}
+"#;
         let lens = crate::lens::extract_document_lens(src);
         assert!(
             lens.diagnostics.is_empty(),

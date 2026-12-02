@@ -863,10 +863,8 @@ pub const TONARACK_BROWSER_ITEM_ID: &str = "tonarack_modular";
 pub const TONARACK_CLAP_FILENAME: &str = "TonaRack.clap";
 /// Canonical VST3 plugin bundle filename for `TonaRack`.
 pub const TONARACK_VST3_FILENAME: &str = "TonaRack.vst3";
-/// Relative repository entry path for the `TonaRack` WebGL2 canvas HTML shell.
+/// Base-relative entry path for the embedded `TonaRack` WebGL2 shell (works at root and sub-paths).
 pub const TONARACK_EMBED_ENTRY_REL_PATH: &str = "modular_synth.html";
-/// Same-origin URL path served by `tona-server` for the embedded `TonaRack` WebGL2 canvas.
-pub const TONARACK_EMBED_PATH: &str = "/modular_synth.html";
 /// Query flag enabling embedded framing headers (`?embed=1`).
 pub const TONARACK_EMBED_QUERY_FLAG: &str = "embed=1";
 /// Query parameter carrying the hosted plugin device identifier.
@@ -893,7 +891,6 @@ pub const STUDIO_EMBEDDED_PLUGIN_CONSTANTS: &[(&str, &str)] = &[
     ("tonaRackClapFile", TONARACK_CLAP_FILENAME),
     ("tonaRackVst3File", TONARACK_VST3_FILENAME),
     ("tonaRackEmbedEntryRelPath", TONARACK_EMBED_ENTRY_REL_PATH),
-    ("tonaRackEmbedPath", TONARACK_EMBED_PATH),
     ("tonaRackEmbedQueryFlag", TONARACK_EMBED_QUERY_FLAG),
     (
         "tonaRackEmbedPluginQueryParam",

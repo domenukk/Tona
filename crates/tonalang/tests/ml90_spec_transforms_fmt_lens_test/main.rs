@@ -160,10 +160,22 @@ lead = Saw()
 #[test]
 fn test_fast_and_slow_scale_durations_without_retriggering() {
     // `.fast(2)` matches `[...]/32`
-    let fast_graph =
-        compile_clean("bpm: 120\nlead = Saw()\n#s 2beats {\n    lead ([C3 _ Eb3 G3].fast(2))\n}\n");
-    let div32_graph =
-        compile_clean("bpm: 120\nlead = Saw()\n#s 2beats {\n    lead ([C3 _ Eb3 G3]/32)\n}\n");
+    let fast_graph = compile_clean(
+        r#"bpm: 120
+lead = Saw()
+#s 2beats {
+    lead ([C3 _ Eb3 G3].fast(2))
+}
+"#,
+    );
+    let div32_graph = compile_clean(
+        r#"bpm: 120
+lead = Saw()
+#s 2beats {
+    lead ([C3 _ Eb3 G3]/32)
+}
+"#,
+    );
     let fn_notes = target_notes(&fast_graph, "lead");
     let d32_notes = target_notes(&div32_graph, "lead");
     assert_eq!(fn_notes.len(), d32_notes.len());
@@ -176,18 +188,36 @@ fn test_fast_and_slow_scale_durations_without_retriggering() {
     assert!((fn_notes[2].0 - 0.375).abs() < BEAT_TOL);
 
     // Float `.fast(1.5)` scales step durations by 1 / 1.5
-    let float_fast =
-        compile_clean("bpm: 120\nlead = Saw()\n#s 1beat {\n    lead ([C3 E3 G3].fast(1.5))\n}\n");
+    let float_fast = compile_clean(
+        r#"bpm: 120
+lead = Saw()
+#s 1beat {
+    lead ([C3 E3 G3].fast(1.5))
+}
+"#,
+    );
     let ff = target_notes(&float_fast, "lead");
     assert!((ff[0].0 - 0.0).abs() < BEAT_TOL);
     assert!((ff[1].0 - (0.25 / 1.5)).abs() < BEAT_TOL, "got {ff:?}");
     assert!((ff[2].0 - (0.5 / 1.5)).abs() < BEAT_TOL, "got {ff:?}");
 
     // `.slow(2)` matches `[...]/8` WITHOUT retriggering/cloning notes!
-    let slow_graph =
-        compile_clean("bpm: 120\nlead = Saw()\n#s 2beats {\n    lead ([C3 _ Eb3 G3].slow(2))\n}\n");
-    let div8_graph =
-        compile_clean("bpm: 120\nlead = Saw()\n#s 2beats {\n    lead ([C3 _ Eb3 G3]/8)\n}\n");
+    let slow_graph = compile_clean(
+        r#"bpm: 120
+lead = Saw()
+#s 2beats {
+    lead ([C3 _ Eb3 G3].slow(2))
+}
+"#,
+    );
+    let div8_graph = compile_clean(
+        r#"bpm: 120
+lead = Saw()
+#s 2beats {
+    lead ([C3 _ Eb3 G3]/8)
+}
+"#,
+    );
     let sn_notes = target_notes(&slow_graph, "lead");
     let d8_notes = target_notes(&div8_graph, "lead");
     assert_eq!(
@@ -261,8 +291,14 @@ lead = Saw()
     );
 
     // Track division `.every(1/16)` still works for existing tracks/skills
-    let hat_g =
-        compile_no_errors("bpm: 120\nhat = Drum(#hat_closed)\n#s 1bar {\n    hat.every(1/16)\n}\n");
+    let hat_g = compile_no_errors(
+        r#"bpm: 120
+hat = Drum(#hat_closed)
+#s 1bar {
+    hat.every(1/16)
+}
+"#,
+    );
     assert_eq!(target_notes(&hat_g, "hat").len(), 16);
 }
 
@@ -367,7 +403,14 @@ lead = Saw()
 
     // Explicit `#dorian` keeps A3 (57) in C dorian (whereas C minor maps Ab3=56)
     let dor = compile_clean(
-        "bpm: 120\nroot: C3\nscale: #minor\nlead = Saw()\n#s 1beat {\n    lead ([Ab3 _ _ _].quantize(#dorian))\n}\n",
+        r#"bpm: 120
+root: C3
+scale: #minor
+lead = Saw()
+#s 1beat {
+    lead ([Ab3 _ _ _].quantize(#dorian))
+}
+"#,
     );
     let dn = target_notes(&dor, "lead");
     assert_eq!(dn.len(), 1);
@@ -376,7 +419,12 @@ lead = Saw()
 
     // Unknown scale tag emits diagnostic
     let bad = compile_any(
-        "bpm: 120\nlead = Saw()\n#s 1beat {\n    lead ([C3 E3 _ _].quantize(#not_a_real_scale))\n}\n",
+        r#"bpm: 120
+lead = Saw()
+#s 1beat {
+    lead ([C3 E3 _ _].quantize(#not_a_real_scale))
+}
+"#,
     );
     assert!(
         bad.diagnostics.iter().any(|d| d.severity == SEVERITY_ERROR),
@@ -421,7 +469,15 @@ fn test_drunk_and_mutate_named_args_seed_diatonic_and_rest_preservation() {
     let c_minor_pcs = [0, 2, 3, 5, 7, 8, 10];
     let make_script = |seed: u32, transform: &str| {
         format!(
-            "bpm: 120\nroot: C3\nscale: #minor\nseed: {seed}\nlead = Saw()\n#s 1bar {{\n    lead ([C3 _ Eb3@0.55:2 ~ G3 _ Bb3 C4  Eb4 _ G3@0.4 _ C3 _ Eb3 _].{transform})\n}}\n"
+            r#"bpm: 120
+root: C3
+scale: #minor
+seed: {seed}
+lead = Saw()
+#s 1bar {{
+    lead ([C3 _ Eb3@0.55:2 ~ G3 _ Bb3 C4  Eb4 _ G3@0.4 _ C3 _ Eb3 _].{transform})
+}}
+"#
         )
     };
 
@@ -660,7 +716,12 @@ hat32 = Drum(#hat_closed)
     }
     let rs = target_notes(&rg, "snare");
     let ref_roll = compile_clean(
-        "bpm: 120\nsnare = Drum(#snare)\n#s 2bars {\n    snare.roll(1/16, dur: 2bars)\n}\n",
+        r#"bpm: 120
+snare = Drum(#snare)
+#s 2bars {
+    snare.roll(1/16, dur: 2bars)
+}
+"#,
     );
     assert_eq!(
         rs.len(),
@@ -685,7 +746,12 @@ hat32 = Drum(#hat_closed)
 
     // Overshoot diagnostic catches `@v * scale > 1.0` and names `.vel` (not removed `vol:`)
     let over = compile_any(
-        "bpm: 120\nlead = Saw()\n#s 1beat {\n    lead ([C4@0.9 E4@0.4 _ _].vel(1.5))\n}\n",
+        r#"bpm: 120
+lead = Saw()
+#s 1beat {
+    lead ([C4@0.9 E4@0.4 _ _].vel(1.5))
+}
+"#,
     );
     let warn = over
         .diagnostics

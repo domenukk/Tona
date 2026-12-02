@@ -203,31 +203,85 @@ fn test_r50_f01_member_access_does_not_swallow_next_line_parenthesized_pipe() {
     );
 
     let order_a = concat!(
-        "bpm: 120\nseed: 13\nmastering: #raw\nautomix: off\n",
-        "a1 = Lfo(2hz, shape: #sine)\nb1 = Lfo(4hz, shape: #triangle)\n",
-        "c1 = Saw(gain: -10db).lpf(cutoff: 900hz, res: 0.3)\nd2 = Distortion(drv: 3.0, mix: 0.35)\n",
-        "b1 * 180hz + 40hz -> c1.lpf\n(a1 + b1) * 0.35 -> d2.drive\nc1 -> d2 -> out\n",
-        "#m 1bar {\n    c1 [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"bpm: 120
+seed: 13
+mastering: #raw
+automix: off
+"#,
+        r#"a1 = Lfo(2hz, shape: #sine)
+b1 = Lfo(4hz, shape: #triangle)
+"#,
+        r#"c1 = Saw(gain: -10db).lpf(cutoff: 900hz, res: 0.3)
+d2 = Distortion(drv: 3.0, mix: 0.35)
+"#,
+        r#"b1 * 180hz + 40hz -> c1.lpf
+(a1 + b1) * 0.35 -> d2.drive
+c1 -> d2 -> out
+"#,
+        r#"#m 1bar {
+    c1 [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let order_b = concat!(
-        "bpm: 120\nseed: 13\nmastering: #raw\nautomix: off\n",
-        "a1 = Lfo(2hz, shape: #sine)\nb1 = Lfo(4hz, shape: #triangle)\n",
-        "c1 = Saw(gain: -10db).lpf(cutoff: 900hz, res: 0.3)\nd2 = Distortion(drv: 3.0, mix: 0.35)\n",
-        "(a1 + b1) * 0.35 -> d2.drive\nb1 * 180hz + 40hz -> c1.lpf\nc1 -> d2 -> out\n",
-        "#m 1bar {\n    c1 [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"bpm: 120
+seed: 13
+mastering: #raw
+automix: off
+"#,
+        r#"a1 = Lfo(2hz, shape: #sine)
+b1 = Lfo(4hz, shape: #triangle)
+"#,
+        r#"c1 = Saw(gain: -10db).lpf(cutoff: 900hz, res: 0.3)
+d2 = Distortion(drv: 3.0, mix: 0.35)
+"#,
+        r#"(a1 + b1) * 0.35 -> d2.drive
+b1 * 180hz + 40hz -> c1.lpf
+c1 -> d2 -> out
+"#,
+        r#"#m 1bar {
+    c1 [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     assert_pcm_equivalent("newline_paren_pipe_order", order_a, order_b);
 
     let multiline_chain = concat!(
-        "bpm: 120\nseed: 5\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 5
+mastering: #raw
+automix: off
+"#,
         "a = Saw(gain: -9db)\n",
         "a\n    .lpf(900hz)\n    .chorus(0.2)\n",
-        "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let singleline_chain = concat!(
-        "bpm: 120\nseed: 5\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 5
+mastering: #raw
+automix: off
+"#,
         "a = Saw(gain: -9db).lpf(900hz).chorus(0.2)\n",
-        "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     assert_pcm_equivalent(
         "multiline_dot_chain_preserved",
@@ -239,74 +293,198 @@ fn test_r50_f01_member_access_does_not_swallow_next_line_parenthesized_pipe() {
 #[test]
 fn test_r50_f02_fx_chain_entry_resolution_and_standalone_pipe_isolation() {
     let fx_bus_src = concat!(
-        "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+"#,
         "a = Saw(gain: -9db).lpf(900hz).chorus(0.2)\n",
         "fx_bus = Distortion(drv: 3.5, mix: 0.35).reverb(mix: 0.15)\n",
         "a -> fx_bus\n",
-        "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let fx_bus_ref = concat!(
-        "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+"#,
         "a = Saw(gain: -9db).lpf(900hz).chorus(0.2)\n",
-        "fx_dist = Distortion(drv: 3.5, mix: 0.35)\nfx_rev = Reverb(mix: 0.15)\n",
+        r#"fx_dist = Distortion(drv: 3.5, mix: 0.35)
+fx_rev = Reverb(mix: 0.15)
+"#,
         "a -> fx_dist -> fx_rev\n",
-        "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     assert_pcm_equivalent("single_source_fx_bus_chain", fx_bus_src, fx_bus_ref);
 
     let mixed_bar_raw = concat!(
-        "bpm: 120\nseed: 7\nmastering: #raw\nautomix: off\n",
-        "w = Lfo(3hz, shape: #sine)\na = Saw(gain: -9db)\nb = Distortion(drv: 4.0, mix: 0.35)\n",
-        "w * 0.4 |> b.drive\na |> Chorus(0.2) |> b |> Reverb(mix: 0.15) |> out\n",
-        "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"bpm: 120
+seed: 7
+mastering: #raw
+automix: off
+"#,
+        r#"w = Lfo(3hz, shape: #sine)
+a = Saw(gain: -9db)
+b = Distortion(drv: 4.0, mix: 0.35)
+"#,
+        r#"w * 0.4 |> b.drive
+a |> Chorus(0.2) |> b |> Reverb(mix: 0.15) |> out
+"#,
+        r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let mixed_bar_ref = concat!(
-        "bpm: 120\nseed: 7\nmastering: #raw\nautomix: off\n",
-        "w = Lfo(3hz, shape: #sine)\na = Saw(gain: -9db).chorus(0.2)\n",
-        "b = Distortion(drv: 4.0, mix: 0.35)\nrev_fx = Reverb(mix: 0.15)\n",
+        r#"bpm: 120
+seed: 7
+mastering: #raw
+automix: off
+"#,
+        r#"w = Lfo(3hz, shape: #sine)
+a = Saw(gain: -9db).chorus(0.2)
+"#,
+        r#"b = Distortion(drv: 4.0, mix: 0.35)
+rev_fx = Reverb(mix: 0.15)
+"#,
         "w * 0.4 -> b.drive\na -> b -> rev_fx\n",
-        "#m 1bar {\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let mixed_fixed = tona_fmt_fix(mixed_bar_raw);
     assert_pcm_equivalent("mixed_bar_inline_named_chain", &mixed_fixed, mixed_bar_ref);
 
     let multi_src_seq = concat!(
-        "bpm: 120\nseed: 19\nmastering: #raw\nautomix: off\n",
-        "a1 = Saw(gain: -10db).chorus(0.2)\na2 = Sine(gain: -10db)\n",
+        r#"bpm: 120
+seed: 19
+mastering: #raw
+automix: off
+"#,
+        r#"a1 = Saw(gain: -10db).chorus(0.2)
+a2 = Sine(gain: -10db)
+"#,
         "fx_bus = Distortion(drv: 3.5, mix: 0.35).reverb(mix: 0.15)\n",
-        "a1 -> fx_bus\na2 -> fx_bus\n",
-        "#m 1bar {\n    a1 [C3:1bar]\n    a2 [G3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"a1 -> fx_bus
+a2 -> fx_bus
+"#,
+        r#"#m 1bar {
+    a1 [C3:1bar]
+    a2 [G3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let multi_src_arr = concat!(
-        "bpm: 120\nseed: 19\nmastering: #raw\nautomix: off\n",
-        "a1 = Saw(gain: -10db).chorus(0.2)\na2 = Sine(gain: -10db)\n",
+        r#"bpm: 120
+seed: 19
+mastering: #raw
+automix: off
+"#,
+        r#"a1 = Saw(gain: -10db).chorus(0.2)
+a2 = Sine(gain: -10db)
+"#,
         "fx_bus = Distortion(drv: 3.5, mix: 0.35).reverb(mix: 0.15)\n",
         "[a1, a2] -> fx_bus\n",
-        "#m 1bar {\n    a1 [C3:1bar]\n    a2 [G3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a1 [C3:1bar]
+    a2 [G3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let multi_src_ref = concat!(
-        "bpm: 120\nseed: 19\nmastering: #raw\nautomix: off\n",
-        "a1 = Saw(gain: -10db).chorus(0.2)\na2 = Sine(gain: -10db)\n",
-        "fx_dist = Distortion(drv: 3.5, mix: 0.35)\nfx_rev = Reverb(mix: 0.15)\n",
+        r#"bpm: 120
+seed: 19
+mastering: #raw
+automix: off
+"#,
+        r#"a1 = Saw(gain: -10db).chorus(0.2)
+a2 = Sine(gain: -10db)
+"#,
+        r#"fx_dist = Distortion(drv: 3.5, mix: 0.35)
+fx_rev = Reverb(mix: 0.15)
+"#,
         "[a1, a2] -> fx_dist -> fx_rev\n",
-        "#m 1bar {\n    a1 [C3:1bar]\n    a2 [G3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    a1 [C3:1bar]
+    a2 [G3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     assert_pcm_equivalent("multi_source_seq_fx_bus", multi_src_seq, multi_src_ref);
     assert_pcm_equivalent("multi_source_arr_fx_bus", multi_src_arr, multi_src_ref);
 
     let multiline_unfmt = concat!(
-        "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\n",
-        "kick = Drum(#kick, gain: -6db)\na = Saw(gain: -9db)\n",
+        r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+"#,
+        r#"kick = Drum(#kick, gain: -6db)
+a = Saw(gain: -9db)
+"#,
         "fx_bus = Distortion(drv: 3.5, mix: 0.35).reverb(mix: 0.15)\n",
-        "#m 1bar {\n    kick [X _ _ _  X _ _ _]\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"#m 1bar {
+    kick [X _ _ _  X _ _ _]
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
         "a\n    .lpf(900hz)\n    .chorus(0.2)\na -> fx_bus\nkick.duck(a, amount: 0.6)\n",
     );
     let multiline_ref = concat!(
-        "bpm: 120\nseed: 11\nmastering: #raw\nautomix: off\n",
-        "kick = Drum(#kick, gain: -6db)\na = Saw(gain: -9db).lpf(900hz).chorus(0.2)\n",
-        "fx_dist = Distortion(drv: 3.5, mix: 0.35)\nfx_rev = Reverb(mix: 0.15)\n",
-        "a -> fx_dist -> fx_rev\nkick.duck(a, amount: 0.6)\n",
-        "#m 1bar {\n    kick [X _ _ _  X _ _ _]\n    a [C3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"bpm: 120
+seed: 11
+mastering: #raw
+automix: off
+"#,
+        r#"kick = Drum(#kick, gain: -6db)
+a = Saw(gain: -9db).lpf(900hz).chorus(0.2)
+"#,
+        r#"fx_dist = Distortion(drv: 3.5, mix: 0.35)
+fx_rev = Reverb(mix: 0.15)
+"#,
+        r#"a -> fx_dist -> fx_rev
+kick.duck(a, amount: 0.6)
+"#,
+        r#"#m 1bar {
+    kick [X _ _ _  X _ _ _]
+    a [C3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let f1_multi = format_script(multiline_unfmt);
     assert_pcm_equivalent(
@@ -317,11 +495,28 @@ fn test_r50_f02_fx_chain_entry_resolution_and_standalone_pipe_isolation() {
 
     // Standalone `sat -> rev` followed by `a2 -> rev` must NOT route `a2` into `sat`:
     let standalone_iso = concat!(
-        "bpm: 120\nseed: 23\nmastering: #raw\nautomix: off\n",
-        "a1 = Saw(gain: -10db)\na2 = Sine(gain: -10db)\n",
-        "sat = Distortion(drv: 4.0, mix: 0.5)\nrev = Reverb(mix: 0.2)\n",
-        "a1 -> sat -> rev\na2 -> rev\n",
-        "#m 1bar {\n    a1 [C3:1bar]\n    a2 [E3:1bar]\n}\nsong {\n    #m\n}\n",
+        r#"bpm: 120
+seed: 23
+mastering: #raw
+automix: off
+"#,
+        r#"a1 = Saw(gain: -10db)
+a2 = Sine(gain: -10db)
+"#,
+        r#"sat = Distortion(drv: 4.0, mix: 0.5)
+rev = Reverb(mix: 0.2)
+"#,
+        r#"a1 -> sat -> rev
+a2 -> rev
+"#,
+        r#"#m 1bar {
+    a1 [C3:1bar]
+    a2 [E3:1bar]
+}
+song {
+    #m
+}
+"#,
     );
     let g_iso = compile_clean_str(standalone_iso);
     let (sg_iso, ids_iso) = compile_to_serialized_graph(&g_iso);
@@ -335,14 +530,23 @@ fn test_r50_f02_fx_chain_entry_resolution_and_standalone_pipe_isolation() {
 #[test]
 fn test_r50_f03_adsr_named_and_positional_envelope_materialization() {
     let adsr_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "adsr_m = Adsr(attack: 45ms, decay: 120ms, sustain: 0.5, release: 80ms)\n",
         "adsr_pos = Adsr(25ms, 90ms, 0.6, 110ms)\n",
         "t = Saw(gain: -8db).hpf(120hz).lpf(900hz).bpf(1.4khz).notch(3khz)\n",
         "adsr_m * 500hz -> t.notch\n",
         "adsr_pos * 200hz -> t.bpf\n",
         "Adsr(attack: 35ms, decay: 80ms, sustain: 0.4, release: 60ms) * 150hz -> t.lpf\n",
-        "#s 1bar {\n    t [C3:1bar]\n}\nsong {\n    #s\n}\n",
+        r#"#s 1bar {
+    t [C3:1bar]
+}
+song {
+    #s
+}
+"#,
     );
     let graph = compile_clean_str(adsr_src);
     let stages = walk_audio_stages(&graph, "t", 4);
@@ -419,12 +623,23 @@ fn test_r50_f03_adsr_named_and_positional_envelope_materialization() {
 #[test]
 fn test_r50_f04_canonical_order_preserves_synth_and_inst_track_declarations() {
     let raw = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\nw = Lfo(2hz)\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+w = Lfo(2hz)
+"#,
         "synth = PolySynth(#pad, cutoff: 900hz, gain: -9db)\n",
         "inst = Pluck(cutoff: 1200hz, gain: -9db)\n",
         "fx_rev = Reverb(mix: 0.15)\n",
-        "#m 1bar {\n    synth [C4:1bar]\n    inst [E4:1bar]\n}\n",
-        "song {\n    #m\n}\n",
+        r#"#m 1bar {
+    synth [C4:1bar]
+    inst [E4:1bar]
+}
+"#,
+        r#"song {
+    #m
+}
+"#,
         "w * 150hz -> synth.cutoff\n",
         "inst -> fx_rev\n",
     );
@@ -470,7 +685,13 @@ fn test_r50_f04_canonical_order_preserves_synth_and_inst_track_declarations() {
 #[test]
 fn test_r50_f05_lane_workspace_interleaved_group4_declarations_roundtrip() {
     let orig = tona_fmt(concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n\nmod = Lfo(2hz, shape: #sine)\n\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+
+mod = Lfo(2hz, shape: #sine)
+
+"#,
         "plugin = Pluck(cutoff: 1300hz, gain: -9db).lpf(900hz, res: 0.3)\n",
         "synth = PolySynth(#pad, cutoff: 1200hz, gain: -11db)\n",
         "a = Saw(cutoff: 1000hz, gain: -9db)\n",
@@ -478,9 +699,25 @@ fn test_r50_f05_lane_workspace_interleaved_group4_declarations_roundtrip() {
         "vis = VideoOut(#neon_tunnel, theme: #cyberpunk, bloom: 0.5)\n",
         "a > fx_rev\n\n",
         "mod * 140hz -> plugin.lpf\n\n",
-        "mix {\n    plugin -5db\n    synth -7db\n    a -6db\n}\n\n",
-        "#intro 1bar {\n    plugin [E4:1bar]\n    synth [C4:1bar]\n    a [C3:1bar]\n    vis.scene = #neon_tunnel\n}\n\n",
-        "song {\n    #intro\n}\n",
+        r#"mix {
+    plugin -5db
+    synth -7db
+    a -6db
+}
+
+"#,
+        r#"#intro 1bar {
+    plugin [E4:1bar]
+    synth [C4:1bar]
+    a [C3:1bar]
+    vis.scene = #neon_tunnel
+}
+
+"#,
+        r#"song {
+    #intro
+}
+"#,
     ));
     let ws0 = match explode_into_lane_files(&orig) {
         Ok(ws) => ws,

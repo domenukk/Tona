@@ -68,11 +68,20 @@ preset dub = .tape(drive: 1.25, head_bump: 0.32, tone: 8.5khz, mix: 0.45).delay(
     assert_eq!(tona_fmt(&fmt_frag), fmt_frag);
 
     // 3. <= 3-arg multi-line call collapses back to compact one-liner.
-    let multiline_small =
-        "bpm: 120\n\nkick = Drum(\n    #kick,\n    punch: 0.85,\n    decay: 220ms,\n)\n";
+    let multiline_small = r#"bpm: 120
+
+kick = Drum(
+    #kick,
+    punch: 0.85,
+    decay: 220ms,
+)
+"#;
     assert_eq!(
         tona_fmt(multiline_small),
-        "bpm: 120\n\nkick = Drum(#kick, punch: 0.85, decay: 220ms)\n"
+        r#"bpm: 120
+
+kick = Drum(#kick, punch: 0.85, decay: 220ms)
+"#
     );
 
     // 4. Nested calls indent cleanly 4 spaces per level.
@@ -81,7 +90,12 @@ preset Cloud = Granular(resample(PolySynth(voices: 4, waveform: #pad, cutoff: 2.
 ";
     let fmt_nested = tona_fmt(nested);
     assert!(
-        fmt_nested.contains("    resample(\n        PolySynth(\n            voices: 4,\n"),
+        fmt_nested.contains(
+            r#"    resample(
+        PolySynth(
+            voices: 4,
+"#
+        ),
         "Nested struct calls must indent 4 spaces per level:\n{fmt_nested}"
     );
     assert_eq!(tona_fmt(&fmt_nested), fmt_nested);
@@ -109,7 +123,11 @@ kick = Drum(
 
 #[test]
 fn rule_a_device_args_three_to_four_and_back_transitions_are_always_canonical() {
-    let base = "bpm: 120\n\nkick  = Drum(#kick, punch: 0.85, decay: 220ms)\nsnare = Drum(#snare)\n";
+    let base = r#"bpm: 120
+
+kick  = Drum(#kick, punch: 0.85, decay: 220ms)
+snare = Drum(#snare)
+"#;
     assert_eq!(format_script(base), base);
 
     let added = set_device_arg(
@@ -125,9 +143,16 @@ fn rule_a_device_args_three_to_four_and_back_transitions_are_always_canonical() 
     .expect("inserting 4th arg must not return NotCanonical");
     assert_eq!(format_script(&added.new_source), added.new_source);
     assert!(
-        added
-            .new_source
-            .contains("kick = Drum(\n    #kick,\n    punch: 0.85,\n    decay: 220ms,\n    tone: 0.4,\n)\nsnare = Drum(#snare)\n"),
+        added.new_source.contains(
+            r#"kick = Drum(
+    #kick,
+    punch: 0.85,
+    decay: 220ms,
+    tone: 0.4,
+)
+snare = Drum(#snare)
+"#
+        ),
         "Unexpected 3->4 output:\n{}",
         added.new_source
     );

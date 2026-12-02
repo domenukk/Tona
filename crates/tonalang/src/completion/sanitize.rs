@@ -447,7 +447,9 @@ mod tests {
 
     #[test]
     fn strips_markdown_headings_backticks_and_bold_from_docs() {
-        let raw = "# Poly Synth Module\n\nThe **Poly Synth** (`PolySynthNode`) provides **22 patches** (`Saw`, `Sine`). Second sentence.";
+        let raw = r#"# Poly Synth Module
+
+The **Poly Synth** (`PolySynthNode`) provides **22 patches** (`Saw`, `Sine`). Second sentence."#;
         let cleaned = sanitize_completion_doc(raw);
         assert!(!cleaned.contains('#'), "unexpected #: {cleaned}");
         assert!(!cleaned.contains('`'), "unexpected backtick: {cleaned}");

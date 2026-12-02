@@ -5,10 +5,10 @@ import 'tona_rack_web_iframe_stub.dart'
     if (dart.library.js_interop) 'tona_rack_web_iframe_web.dart'
     as impl;
 
-/// Default same-origin URL served by `tona-server` for the live TonaRack WebGL2 canvas
+/// Document-base-relative URL of the live TonaRack WebGL2 canvas
 /// (generated from `crates/tona-studio-protocol/src/params.rs`).
 const String kDefaultTonaRackEmbedPath =
-    StudioEmbeddedPluginKeys.tonaRackEmbedPath;
+    StudioEmbeddedPluginKeys.tonaRackEmbedEntryRelPath;
 
 /// Widget key prefix for embedded TonaRack surfaces.
 const String kTonaRackEmbeddedSurfaceKeyPrefix = 'tonarack_embedded_surface_';

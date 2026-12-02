@@ -3,7 +3,14 @@ use crate::compile;
 #[test]
 fn test_chords_and_melody_sequencing_generates_events() {
     let res = compile(
-        "bpm: 138\npad = PolySynth()\nacid = Synth()\n#main 1bar {\n    pad [Fm:2beats Db:2beats]\n    acid [F2 Gb2 C3 F2]\n}\n",
+        r#"bpm: 138
+pad = PolySynth()
+acid = Synth()
+#main 1bar {
+    pad [Fm:2beats Db:2beats]
+    acid [F2 Gb2 C3 F2]
+}
+"#,
     );
     let g = res.graph.expect("compiled graph");
     assert!(

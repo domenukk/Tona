@@ -451,7 +451,9 @@ fn test_all_server_envelopes_roundtrip() {
         ServerEnvelope::Snapshot {
             rev: Rev(10),
             epoch_ms: 1_700_000_000_000,
-            source: "bpm: 128\nkick = Drum(#kick)".into(),
+            source: r#"bpm: 128
+kick = Drum(#kick)"#
+                .into(),
             slice_version: SliceVersion(2),
         },
         ServerEnvelope::Delta {

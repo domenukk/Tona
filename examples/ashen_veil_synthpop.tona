@@ -1,0 +1,755 @@
+// Ashen Veil — new-romantic synth-pop, 118 BPM, E minor
+// =========================================================================
+// Key: E minor (E1) | Tempo: 118 BPM | Meter: 4/4 | Length: 64 bars (~2:10)
+//
+// Structure: 8-bar pad swell intro, 12-bar verse (groove first, then the solo lead),
+// 12-bar chorus (lead plus counter-line), 8-bar half-time bridge with a tom
+// turnaround and a two-beat stop, 16-bar climax, 8-bar fading outro.
+//
+// Harmony: Em9 - Bm7 - Cmaj7 - Dadd9 in the main sections; the bridge moves to
+// Am7 - Em/G - Fmaj7 - B7 so the return to E minor lands on a real dominant.
+//
+// Sound: octave-jumping ladder-filter sequencer bass over a sine sub pedal, a
+// vibrato solo lead through a valve stage, string pad, synth choir, brass stabs
+// and an analog drum machine with a gated-plate snare.
+// =========================================================================
+
+use "stdlib/instruments/bass.tona"
+
+bpm: 118
+root: E1
+scale: #minor
+swing: 0
+
+// =========================================================================
+// 5. GROOVES, HARMONY AND THEMES (Em9 - Bm7 - Cmaj7 - Dadd9)
+// =========================================================================
+// Drum machine patterns: four-on-the-floor kick, backbeat and an offbeat hat/shaker grid
+kick_sub_4x4   = [E1@1 _ _ _  E1@0.95 _ _ _  E1@0.98 _ _ _  E1@0.94 _ _ _]
+kick_4x4       = [X@1 _ _ _  X@0.95 _ _ _  X@0.98 _ _ _  X@0.94 _ _ _]
+kick_synthpop  = [X@1 _ _ _  _ _ x@0.88 _  X@0.96 _ _ _  _ _ x@0.82 _]
+snare_backbeat = [_ _ _ _  X@1 _ _ _  _ _ _ _  X@1 _ _ _]
+clap_backbeat  = [_ _ _ _  X@0.94 _ _ _  _ _ _ _  X@0.96 _ _ _]
+rim_counter    = [_ _ _ x@0.72  _ _ _ _  _ _ x@0.68 _  _ _ _ x@0.64]
+
+hat_c_pattern = [x@0.82 _ _ _  x@0.8 _ _ _  x@0.84 _ _ _  x@0.8 _ _ _]
+hat_o_offbeat = [_ _ x@0.86 _  _ _ x@0.88 _  _ _ x@0.86 _  _ _ x@0.9 _]
+shaker_groove = [_ o@0.64 _ o@0.6  _ o@0.66 _ o@0.58  _ o@0.64 _ o@0.6  _ o@0.68 _ o@0.62]
+
+// Gated snare and tom fills
+tom_pickup_fill = [_ _ _ _  _ _ _ _  X@0.92 _ X@0.94 X@0.96  X@0.98 X@1 X@1 X@0.98]
+tom_turnaround  = [X@0.96 X@0.98 X@0.98 X@1  X@1 X@0.98 X@0.96 X@1  _ _ _ _  _ _ _ _]
+
+// Sine sub pedal: two held half notes per bar with a breath before each kick downbeat
+sub_pedal_groove = [ E1@0.9 ~ ~ ~  ~ ~ _ _  E1@0.86 ~ ~ ~  ~       ~ _ _
+                   | B1@0.9 ~ ~ ~  ~ ~ _ _  B1@0.86 ~ ~ ~  ~       ~ _ _
+                   | C2@0.9 ~ ~ ~  ~ ~ _ _  C2@0.86 ~ ~ ~  ~       ~ _ _
+                   | D2@0.9 ~ ~ ~  ~ ~ _ _  D2@0.88 ~ ~ ~  A1@0.84 ~ _ _ ]
+
+// Sequencer bass: syncopated root, octave jump on the "and" of two, then fifth and seventh
+seq_bass_line = [ E2@0.96 _ _ E2@0.86  _ _ E3@0.92 _  E2@0.94 _ B2@0.88  _  D3@0.9   _      E3@0.86 _
+                | B1@0.96 _ _ B1@0.86  _ _ B2@0.92 _  B1@0.94 _ F#2@0.88 _  A2@0.9   _      B2@0.86 _
+                | C2@0.96 _ _ C2@0.86  _ _ C3@0.92 _  C2@0.94 _ G2@0.88  _  B2@0.9   _      C3@0.86 _
+                | D2@0.96 _ _ D2@0.86  _ _ D3@0.92 _  D2@0.94 _ A2@0.9   _  F#2@0.88 A2@0.9 B2@0.92 D3@0.94 ]
+
+// Bridge bass: half-time roots with an octave answer, rising into the dominant
+bridge_bass_line = [ A1@0.92 ~ ~ _  _ _ A2@0.8  _  A1@0.88 ~ ~        _  _       _ E2@0.8  _
+                   | G1@0.92 ~ ~ _  _ _ G2@0.8  _  G1@0.88 ~ ~        _  _       _ B1@0.8  _
+                   | F1@0.92 ~ ~ _  _ _ F2@0.8  _  F1@0.88 ~ ~        _  _       _ C2@0.8  _
+                   | B1@0.94 ~ ~ _  _ _ B2@0.84 _  B1@0.9  _ D#2@0.86 _  F#2@0.9 _ A2@0.92 _ ]
+
+// Pad chords, one per bar (Em9 - Bm7 - Cmaj7 - Dadd9)
+main_chords = [<E3 G3 B3 D4 F#4> <B2 D3 F#3 A3 D4> <C3 E3 G3 B3 E4> <D3 F#3 A3 D4 E4>]
+
+// Bridge chords, one per bar (Am7 - Em/G - Fmaj7 - B7)
+bridge_chords = [<A3 C4 E4 G4> <G3 B3 E4 G4> <F3 A3 C4 E4> <B3 D#4 F#4 A4>]
+
+// Brass stabs: a downbeat hit, then two syncopated answers while the lead holds or rests
+brass_stab_pattern = [ <E3 G3 B3>@0.92  ~ _ _  _ _ _               _  _ _ _ <G3 B3 E4>@0.86   _               _ <G3 B3 D4>@0.9   _
+                     | <D3 F#3 B3>@0.92 ~ _ _  _ _ _               _  _ _ _ <F#3 B3 D4>@0.86  _               _ <F#3 A3 D4>@0.9  _
+                     | <E3 G3 C4>@0.92  ~ _ _  _ _ _               _  _ _ _ <G3 C4 E4>@0.86   _               _ <G3 B3 E4>@0.9   _
+                     | <D3 F#3 A3>@0.95 ~ _ _  _ _ <F#3 A3 D4>@0.9 ~  _ _ _ _                 <G3 A3 D4>@0.94 ~ <F#3 A3 D4>@0.98 ~ ]
+
+// Solo lead theme, 8 bars. Bars 1-2 state a rising-fourth motif and repeat it a step lower,
+// bar 3 climbs to G5 and bar 4 rests on a half cadence. Bars 5-6 answer with the motif moved
+// onto the downbeat and turned upside down, bar 7 peaks on B5 and bar 8 settles on E5.
+lead_theme = [ _        _ B4@0.94 ~  E5@1    ~ ~       ~  ~       ~ D5@0.94 ~  B4@0.92 ~ ~       _
+             | _        _ A4@0.92 ~  D5@0.98 ~ ~       ~  ~       ~ B4@0.92 ~  F#4@0.9 ~ ~       _
+             | _        _ G4@0.92 ~  C5@0.94 ~ E5@0.96 ~  G5@1    ~ ~       ~  ~       ~ E5@0.94 ~
+             | F#5@0.98 ~ ~       ~  ~       ~ D5@0.94 ~  A4@0.92 ~ ~       ~  ~       _ _       _
+             | E5@0.98  ~ ~       ~  ~       _ D5@0.92 ~  B4@0.94 ~ ~       _  G4@0.9  ~ ~       _
+             | F#4@0.92 ~ ~       ~  ~       _ A4@0.92 ~  B4@0.94 ~ ~       _  D5@0.96 ~ ~       _
+             | E5@0.96  ~ G5@0.98 ~  B5@1    ~ ~       ~  ~       ~ A5@0.96 ~  G5@0.94 ~ ~       _
+             | F#5@0.98 ~ ~       ~  E5@0.94 ~ D5@0.92 ~  E5@1    ~ ~       ~  ~       ~ ~       _ ]
+
+// Counter-line for the chorus and climax: held guide tones an octave below the lead that
+// only move while the lead rests or sustains.
+counter_theme = [ G4@0.88 ~ ~ ~  ~       ~ ~ ~  ~       ~ ~        _  _       E4@0.84 F#4@0.86 G4@0.88
+                | D4@0.88 ~ ~ ~  ~       ~ ~ ~  ~       ~ ~        _  _       B3@0.84 D4@0.86  E4@0.88
+                | E4@0.9  ~ ~ ~  ~       ~ ~ ~  G4@0.92 ~ ~        ~  ~       ~       ~        _
+                | A4@0.92 ~ ~ ~  ~       ~ ~ _  _       _ F#4@0.88 ~  E4@0.86 ~       D4@0.84  ~
+                | B3@0.88 ~ ~ ~  ~       ~ ~ ~  E4@0.9  ~ ~        ~  ~       ~       ~        _
+                | D4@0.88 ~ ~ ~  ~       ~ ~ ~  F#4@0.9 ~ ~        ~  ~       ~       ~        _
+                | G4@0.9  ~ ~ ~  C5@0.92 ~ ~ ~  D5@0.94 ~ ~        ~  E5@0.92 ~       ~        _
+                | A4@0.92 ~ ~ ~  ~       ~ ~ ~  ~       ~ ~        ~  ~       ~       ~        _       ]
+
+// Bridge lead, 3 bars: two falling replies and one rising line into the stop
+bridge_lead = [ _ _ _      _  E5@0.94 ~ ~    ~  ~ ~ C5@0.9 ~  A4@0.9  ~ ~ _
+              | _ _ _      _  D5@0.94 ~ ~    ~  ~ ~ B4@0.9 ~  G4@0.9  ~ ~ _
+              | _ _ A4@0.9 ~  C5@0.94 ~ F5@1 ~  ~ ~ ~      ~  E5@0.96 ~ ~ _ ]
+
+// =========================================================================
+// 1. ANALOG DRUM MACHINE KIT WITH GATED-PLATE SNARE AND SYNTH TOMS
+// =========================================================================
+kick_sub = PolySynth(
+    voices: 1,
+    waveform: #sine,
+    cutoff: 88hz,
+    attack: 2ms,
+    decay: 185ms,
+    sustain: 0,
+    release: 18ms,
+    gain: 0.42,
+    slop: 0.18,
+)
+kick_body = Drum(
+    #kick,
+    punch: 0.9,
+    decay: 215ms,
+    gain: 0.68,
+    analog_drift: 0.14,
+)
+snare = Drum(
+    #snare,
+    snap: 0.78,
+    tone: 215hz,
+    decay: 225ms,
+    gain: 0.88,
+    analog_drift: 0.14,
+)
+clap = Drum(
+    #clap,
+    snap: 0.76,
+    decay: 210ms,
+    gain: 0.78,
+    analog_drift: 0.14,
+)
+rim = Drum(
+    #perc,
+    punch: 0.78,
+    decay: 45ms,
+    pan: -0.22,
+    gain: 0.72,
+    analog_drift: 0.14,
+)
+hat_c = Drum(
+    #hat_closed,
+    brightness: 9.4khz,
+    decay: 28ms,
+    pan: 0.2,
+    gain: 0.62,
+    analog_drift: 0.14,
+)
+hat_o = Drum(
+    #hat_open,
+    brightness: 9.4khz,
+    decay: 220ms,
+    pan: -0.24,
+    gain: 0.58,
+    analog_drift: 0.14,
+)
+shaker = Drum(
+    #hat_closed,
+    brightness: 9.6khz,
+    decay: 24ms,
+    pan: 0.28,
+    gain: 0.52,
+    analog_drift: 0.14,
+)
+tom_hi = Drum(
+    #tom,
+    pitch: 210hz,
+    decay: 185ms,
+    pan: -0.22,
+    gain: 0.82,
+    analog_drift: 0.14,
+)
+tom_lo = Drum(
+    #tom,
+    pitch: 105hz,
+    decay: 245ms,
+    pan: 0.22,
+    gain: 0.84,
+    analog_drift: 0.14,
+)
+
+// =========================================================================
+// 2. SUBTRACTIVE ANALOG SYNTHESIZERS (`Synth` WITH PER-NOTE FILTER ENVELOPE)
+// =========================================================================
+// A. Split-band low end: clean sine sub pedal and snappy ladder-filter sequencer bass
+sub_bass   = SubBass(voices: 2, cutoff: 120hz, gain: 0.46)
+sub_filter = LadderFilter(cutoff: 135hz, res: 0.08, drive: 1)
+
+seq_bass = Synth(
+    osc1_waveform: #saw,
+    osc2_waveform: #pulse,
+    osc3_waveform: #saw,
+    detune: 0.003,
+    cutoff: 220hz,
+    res: 0.26,
+    env_mod: 1.25khz,
+    attack: 3ms,
+    decay: 95ms,
+    sustain: 0.16,
+    release: 40ms,
+    spread: 0,
+    drive: 0.16,
+    gain: 0.86,
+)
+bass_hpf = HighPass(cutoff: 100hz)
+bass_tube = Saturation(
+    model: 1,
+    drive: 0.22,
+    tone: 0.66,
+    oversample: 1,
+    mix: 0.72,
+)
+bass_eq = Eq(
+    low_freq: 130hz,
+    low: 1db,
+    peak1_freq: 280hz,
+    peak1_gain: -2.8db,
+    peak1_q: 1.1,
+    peak2_freq: 1.05khz,
+    peak2_gain: 1db,
+    peak2_q: 0.9,
+)
+bass_comp = Compressor(
+    thresh: -15db,
+    ratio: 3,
+    attack: 6ms,
+    release: 75ms,
+    makeup: 1.2db,
+    detection_mode: #rms,
+)
+bass_imager = StereoImager(width: 1, freq_width: 0)
+
+// B. Lush analog string pad
+string_pad = Synth(
+    osc1_waveform: #saw,
+    osc2_waveform: #saw,
+    osc3_waveform: #pulse,
+    detune: 0.006,
+    cutoff: 3.6khz,
+    res: 0.16,
+    env_mod: 1.25khz,
+    attack: 340ms,
+    decay: 1.4s,
+    sustain: 0.84,
+    release: 900ms,
+    spread: 0.26,
+    lfo_rate: 0.65hz,
+    lfo_depth: 0.025,
+    lfo_dest: 0,
+    gain: 0.78,
+)
+pad_hpf = HighPass(cutoff: 195hz)
+pad_tube = Saturation(
+    model: 1,
+    drive: 0.2,
+    tone: 0.7,
+    oversample: 1,
+    mix: 0.68,
+)
+pad_chorus = Chorus(
+    rate: 0.4hz,
+    depth: 0.28,
+    mix: 0.3,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+pad_phaser = Phaser(
+    rate: 0.16hz,
+    depth: 0.2,
+    feedback: 0.18,
+    mix: 0.14,
+)
+pad_reverb = Reverb(
+    mode: #plate,
+    room: 0.8,
+    damp: 0.28,
+    mix: 0.25,
+    er_level: 0.22,
+)
+pad_imager = StereoImager(width: 1.22, freq_width: 0.4)
+
+// C. Syncopated analog brass stabs
+synth_brass = Synth(
+    osc1_waveform: #saw,
+    osc2_waveform: #saw,
+    osc3_waveform: #saw,
+    detune: 0.005,
+    cutoff: 3khz,
+    res: 0.18,
+    env_mod: 1.8khz,
+    attack: 14ms,
+    decay: 290ms,
+    sustain: 0.48,
+    release: 160ms,
+    spread: 0.24,
+    pan: 0.18,
+    gain: 0.76,
+)
+brass_hpf = HighPass(cutoff: 190hz)
+brass_tube = Saturation(
+    model: 1,
+    drive: 0.2,
+    tone: 0.7,
+    oversample: 1,
+    mix: 0.7,
+)
+brass_reverb = Reverb(
+    mode: #plate,
+    room: 0.74,
+    damp: 0.28,
+    mix: 0.22,
+    er_level: 0.22,
+)
+brass_imager = StereoImager(width: 1.2, freq_width: 0.42)
+
+// D. Singing solo lead with 5.2 Hz pitch vibrato, plus a softer counter-line voice
+solo_lead = Synth(
+    osc1_waveform: #saw,
+    osc2_waveform: #saw,
+    osc3_waveform: #pulse,
+    detune: 0.004,
+    cutoff: 3.8khz,
+    res: 0.18,
+    env_mod: 1.7khz,
+    attack: 22ms,
+    decay: 650ms,
+    sustain: 0.86,
+    release: 340ms,
+    spread: 0.14,
+    lfo_rate: 5.2hz,
+    lfo_depth: 0.03,
+    lfo_dest: 0,
+    drive: 0.14,
+    gain: 0.82,
+)
+harmony_lead = Synth(
+    osc1_waveform: #saw,
+    osc2_waveform: #pulse,
+    osc3_waveform: #saw,
+    detune: 0.005,
+    cutoff: 3.2khz,
+    res: 0.16,
+    env_mod: 1.5khz,
+    attack: 25ms,
+    decay: 600ms,
+    sustain: 0.82,
+    release: 320ms,
+    spread: 0.24,
+    pan: -0.2,
+    lfo_rate: 5hz,
+    lfo_depth: 0.03,
+    lfo_dest: 0,
+    gain: 0.72,
+)
+lead_hpf    = HighPass(cutoff: 220hz)
+lead_filter = LadderFilter(cutoff: 6.5khz, res: 0.14, drive: 1.05)
+lead_tube = Saturation(
+    model: 1,
+    drive: 0.2,
+    tone: 0.64,
+    oversample: 1,
+    mix: 0.68,
+)
+lead_eq = Eq(
+    peak1_freq: 350hz,
+    peak1_gain: -2db,
+    peak1_q: 1.1,
+    peak2_freq: 2.85khz,
+    peak2_gain: -1db,
+    peak2_q: 1.2,
+    high_freq: 7.5khz,
+    high: 1.2db,
+)
+lead_chorus = Chorus(
+    rate: 0.52hz,
+    depth: 0.24,
+    mix: 0.24,
+    mode: #ensemble,
+    warmth: 0.34,
+)
+lead_delay = PingPongDelay(time: 254ms, feedback: 0.22, mix: 0.16)
+lead_reverb = Reverb(
+    mode: #plate,
+    room: 0.78,
+    damp: 0.32,
+    mix: 0.22,
+    er_level: 0.22,
+)
+lead_imager = StereoImager(width: 1.14, freq_width: 0.42)
+
+// E. Analog synth choir
+synth_choir = Synth(
+    osc1_waveform: #saw,
+    osc2_waveform: #pulse,
+    osc3_waveform: #saw,
+    detune: 0.007,
+    cutoff: 1.75khz,
+    res: 0.18,
+    env_mod: 900hz,
+    attack: 320ms,
+    decay: 1.6s,
+    sustain: 0.86,
+    release: 1s,
+    spread: 0.26,
+    pan: -0.14,
+    lfo_rate: 4.5hz,
+    lfo_depth: 0.025,
+    lfo_dest: 0,
+    gain: 0.72,
+)
+choir_hpf = HighPass(cutoff: 210hz)
+choir_tube = Saturation(
+    model: 1,
+    drive: 0.18,
+    tone: 0.64,
+    oversample: 1,
+    mix: 0.68,
+)
+choir_shimmer = Shimmer(mix: 0.18, shimmer: 0.45, size: 0.7)
+choir_reverb = Reverb(
+    mode: #plate,
+    room: 0.82,
+    damp: 0.32,
+    mix: 0.24,
+    er_level: 0.22,
+)
+
+// Continuous LFO Modulation Sources
+strings_lfo = Lfo(shape: #sine, rate: 0.22hz, depth: 0.1)
+chorus_lfo  = Lfo(shape: #sine, rate: 0.18hz, depth: 0.08)
+
+// =========================================================================
+// 3. DRUM BUS VALVE STAGE, SIDECHAIN, SPECTRAL DEMASKING AND MASTERING
+// =========================================================================
+kick_eq = Eq(
+    low_freq: 60hz,
+    low: 1.2db,
+    peak1_freq: 280hz,
+    peak1_gain: -3.2db,
+    peak1_q: 1,
+    peak2_freq: 2.1khz,
+    peak2_gain: 1.4db,
+    peak2_q: 0.9,
+    high_freq: 5.5khz,
+    high: 0.4db,
+)
+drum_tube = Saturation(
+    model: 1,
+    drive: 0.2,
+    tone: 0.64,
+    oversample: 1,
+    mix: 0.7,
+)
+drum_comp = Compressor(
+    thresh: -15db,
+    ratio: 3,
+    attack: 5ms,
+    release: 80ms,
+    makeup: 0.8db,
+    detection_mode: #rms,
+)
+gated_reverb = Reverb(
+    mode: #plate,
+    room: 0.62,
+    damp: 0.44,
+    mix: 0.18,
+    er_level: 0.22,
+)
+hat_filter = LowPass(cutoff: 11.2khz)
+
+// Dynamic Spectral De-Masking (Kick carves Sub-Bass frequencies cleanly)
+demask = SpectralDemask(amount: 0.75)
+
+// Pumping Analog Sidechain Compressor (Keyed by kick_body)
+sidechain = Compressor(
+    thresh: -17db,
+    ratio: 2.6,
+    attack: 6ms,
+    release: 75ms,
+    makeup: 0.8db,
+    detection_mode: #rms,
+)
+
+// Mid/High Non-Kick Bus Control (Prevents small-speaker peaky transients & harshness)
+mid_high_comp = Compressor(
+    thresh: -15.5db,
+    ratio: 2.6,
+    attack: 2ms,
+    release: 42ms,
+    makeup: 2.6db,
+)
+mid_high_tape = TapeEffect(
+    drive: 1.2,
+    tone: 14.5khz,
+    wow_depth: 0,
+    flutter_depth: 0,
+    mix: 0.35,
+    head_bump: 0.18,
+)
+
+// Master Bus Vacuum Tube & Tape Chain
+sub_mono = MonoMaker(crossover: 130hz, mono_amount: 1)
+master_pre = Eq(
+    low_freq: 75hz,
+    low: -0.4db,
+    peak1_freq: 330hz,
+    peak1_gain: -2.8db,
+    peak1_q: 0.9,
+    peak2_freq: 2.85khz,
+    peak2_gain: -1db,
+    peak2_q: 1.1,
+    high_freq: 6.5khz,
+    high: 2.8db,
+)
+master_imager = StereoImager(width: 1.18, haas_ms: 0ms, freq_width: 0.38)
+master_mb = MultibandCompressor(
+    crossover1: 160hz,
+    crossover2: 2.6khz,
+    l_thresh: -15db,
+    l_ratio: 2.2,
+    l_makeup: -0.4db,
+    m_thresh: -15.5db,
+    m_ratio: 2,
+    m_makeup: 0.8db,
+    h_thresh: -17db,
+    h_ratio: 2.2,
+    h_makeup: 1.8db,
+    lookahead: 3ms,
+)
+master_comp = Compressor(
+    thresh: -14.5db,
+    ratio: 2,
+    attack: 10ms,
+    release: 90ms,
+    makeup: 1.4db,
+    detection_mode: #rms,
+)
+warm_tape = TapeEffect(
+    drive: 1.2,
+    tone: 13.5khz,
+    wow_depth: 0,
+    flutter_depth: 0.001,
+    mix: 0.5,
+    head_bump: 0.18,
+)
+master_eq = Eq(
+    low_freq: 58hz,
+    low: -0.8db,
+    peak1_freq: 280hz,
+    peak1_gain: -2.2db,
+    peak1_q: 1,
+    peak2_freq: 3.8khz,
+    peak2_gain: 2db,
+    peak2_q: 0.85,
+    high_freq: 8khz,
+    high_gain: 3.2db,
+)
+
+kick_body > sidechain.sidechain
+
+// A. Drums & Explicit Sidechain Keying
+kick_sub > sub_mono
+kick_body > kick_eq > sub_mono
+
+kick_body > demask.sc
+
+snare > drum_tube
+clap > drum_tube
+rim > drum_tube
+tom_hi > drum_tube
+tom_lo > drum_tube
+drum_tube > gated_reverb > drum_comp > mid_high_comp
+
+hat_c > hat_filter
+hat_o > hat_filter
+shaker > hat_filter
+hat_filter > mid_high_comp
+
+// B. Clean Sine Sub-Bass (Through SpectralDemask & Sub MonoMaker — ZERO DISTORTION)
+sub_bass > sub_filter > demask > sub_mono
+
+// C. Sequencer bass (`Synth` with per-note env_mod)
+seq_bass > bass_hpf > bass_tube > bass_eq > bass_comp > bass_imager > sidechain
+
+// D. String pad and brass stabs
+string_pad > pad_hpf > pad_tube > pad_chorus > pad_phaser > pad_reverb > pad_imager > sidechain
+synth_brass > brass_hpf > brass_tube > brass_reverb > brass_imager > sidechain
+
+// E. Solo lead and counter-line (`Synth` with pitch vibrato)
+solo_lead > lead_hpf
+harmony_lead > lead_hpf
+lead_hpf > lead_filter > lead_tube > lead_eq > lead_chorus > lead_delay > lead_reverb > lead_imager > sidechain
+
+// F. Synth choir
+synth_choir > choir_hpf > choir_tube > choir_shimmer > choir_reverb > sidechain
+
+// G. Mid/High Non-Kick Bus -> Master Bus Final Mastering Chain
+sidechain > mid_high_comp > mid_high_tape > sub_mono
+sub_mono > master_pre > master_imager > master_mb > master_comp > warm_tape > master_eq
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
+
+// =========================================================================
+// 4. SERIES SIGNAL ROUTING AND MODULATION
+// =========================================================================
+strings_lfo -> string_pad.cutoff
+chorus_lfo -> pad_chorus.depth
+
+// =========================================================================
+// 6. 64-BAR ARRANGEMENT
+// =========================================================================
+// --- Intro (bars 1-8): pad swell, tom pickup, then the groove enters ---
+#intro_swell 8bars {
+    // Bars 1-4: string pad and choir swell over a soft hat and shaker
+    string_pad (main_chords/1).gate(0.98).vel(0.52 -> 0.68)
+    synth_choir (main_chords/1).gate(0.98).vel(0.42 -> 0.56)
+    hat_c (hat_c_pattern).vel(0.52)
+    shaker (shaker_groove).vel(0.48)
+
+    // Bar 4: gated snare and tom pickup into the groove
+    at(3bars, dur: 1bar) {
+        snare (tom_pickup_fill).vel(0.88)
+        clap (tom_pickup_fill).vel(0.84)
+        tom_hi (tom_pickup_fill).vel(0.88)
+        tom_lo (tom_pickup_fill).vel(0.9)
+    }
+
+    // Bars 5-8: kick, sequencer bass, backbeat and brass stabs
+    at(4bars, dur: 4bars) {
+        kick_sub (kick_sub_4x4).vel(0.86)
+        kick_body (kick_4x4).vel(0.86)
+        sub_bass (sub_pedal_groove).vel(0.8)
+        seq_bass (seq_bass_line).vel(0.86)
+        snare (snare_backbeat).vel(0.9)
+        clap (clap_backbeat).vel(0.84)
+        hat_o (hat_o_offbeat).vel(0.76)
+        synth_brass (brass_stab_pattern).vel(0.74)
+    }
+}
+
+// --- Verse (bars 9-20): four bars of groove, then the full 8-bar lead theme ---
+#verse_theme 12bars {
+    kick_sub (kick_sub_4x4).vel(0.92)
+    kick_body (kick_4x4).vel(0.92)
+    snare (snare_backbeat).vel(0.94)
+    clap (clap_backbeat).vel(0.88)
+    rim (rim_counter).vel(0.68)
+    hat_c (hat_c_pattern).vel(0.74)
+    hat_o (hat_o_offbeat).vel(0.8)
+    shaker (shaker_groove).vel(0.64)
+    sub_bass (sub_pedal_groove).vel(0.84)
+    seq_bass (seq_bass_line).vel(0.92)
+    string_pad (main_chords/1).gate(0.96).vel(0.56)
+    synth_brass (brass_stab_pattern).vel(0.76)
+    lead_filter.cutoff 3.8khz -> 6.8khz over 12bars #exp
+    at(4bars, dur: 8bars) {
+        solo_lead (lead_theme).vel(0.94)
+    }
+    at(11bars, dur: 1bar) {
+        snare (tom_pickup_fill).vel(0.94)
+        tom_hi (tom_pickup_fill).vel(0.92)
+        tom_lo (tom_pickup_fill).vel(0.95)
+    }
+}
+
+// --- Chorus (bars 21-32): lead theme with the counter-line and choir ---
+#chorus_dual_lead 12bars {
+    kick_sub (kick_sub_4x4).vel(0.98)
+    kick_body (kick_4x4).vel(0.98)
+    snare snare_backbeat
+    clap (clap_backbeat).vel(0.94)
+    hat_c (hat_c_pattern).vel(0.8)
+    hat_o (hat_o_offbeat).vel(0.86)
+    shaker (shaker_groove).vel(0.7)
+    sub_bass (sub_pedal_groove).vel(0.88)
+    seq_bass (seq_bass_line).vel(0.98)
+    string_pad (main_chords/1).gate(0.96).vel(0.64)
+    synth_choir (main_chords/1).gate(0.96).vel(0.56)
+    synth_brass (brass_stab_pattern).vel(0.84)
+    lead_filter.cutoff 4.5khz -> 8.2khz over 12bars #exp
+    solo_lead (lead_theme).vel(0.96)
+    harmony_lead (counter_theme).vel(0.92)
+    at(11bars, dur: 1bar) {
+        tom_hi (tom_pickup_fill).vel(0.95)
+        tom_lo (tom_pickup_fill).vel(0.98)
+    }
+}
+
+// --- Bridge (bars 33-40): half-time bass under Am7 - Em/G - Fmaj7 - B7, then a stop ---
+#bridge_coldwave 8bars {
+    kick_body (kick_synthpop).vel(0.76)
+    rim (rim_counter).vel(0.66)
+    hat_c (hat_c_pattern).vel(0.64)
+    shaker (shaker_groove).vel(0.56)
+    seq_bass (bridge_bass_line).vel(0.76)
+    synth_choir (bridge_chords/1).gate(0.98).vel(0.68)
+    string_pad (bridge_chords/1).gate(0.98).vel(0.54)
+    at(4bars, dur: 3bars) {
+        lead_filter.cutoff 2.4khz -> 7.2khz over 3bars #exp
+        solo_lead (bridge_lead).vel(0.9)
+    }
+
+    // Bar 40: tom turnaround on beats one and two, then two beats of silence in the rhythm
+    at(7bars, dur: 1bar) {
+        kick_body [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+        seq_bass  [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+        tom_hi tom_turnaround
+        tom_lo (tom_turnaround).vel(0.99)
+        snare tom_turnaround
+    }
+}
+
+// --- Climax (bars 41-56): full band, the 8-bar theme twice with the counter-line ---
+#climax 16bars {
+    kick_sub kick_sub_4x4
+    kick_body kick_4x4
+    snare snare_backbeat
+    clap (clap_backbeat).vel(0.96)
+    rim (rim_counter).vel(0.76)
+    hat_c (hat_c_pattern).vel(0.82)
+    hat_o (hat_o_offbeat).vel(0.88)
+    shaker (shaker_groove).vel(0.72)
+    sub_bass (sub_pedal_groove).vel(0.92)
+    seq_bass seq_bass_line
+    string_pad (main_chords/1).gate(0.96).vel(0.68)
+    synth_choir (main_chords/1).gate(0.96).vel(0.6)
+    synth_brass (brass_stab_pattern).vel(0.86)
+    lead_filter.cutoff 5.5khz -> 9khz over 16bars #exp
+    solo_lead (lead_theme).vel(0.98)
+    harmony_lead (counter_theme).vel(0.94)
+    at(7bars, dur: 1bar) {
+        tom_hi (tom_pickup_fill).vel(0.94)
+        tom_lo (tom_pickup_fill).vel(0.96)
+    }
+    at(15bars, dur: 1bar) {
+        tom_hi (tom_pickup_fill).vel(0.96)
+        tom_lo (tom_pickup_fill).vel(0.98)
+    }
+}
+
+// --- Outro (bars 57-64): the theme once more while the filter closes and the band fades ---
+#outro_fade 8bars {
+    lead_filter.cutoff 6.5khz -> 1.4khz over 8bars #exp
+    kick_body (kick_synthpop).vel(0.78 -> 0.52)
+    hat_c (hat_c_pattern).vel(0.66 -> 0.42)
+    shaker (shaker_groove).vel(0.56 -> 0.36)
+    seq_bass (seq_bass_line).vel(0.76 -> 0.48)
+    string_pad (main_chords/1).gate(0.98).vel(0.54 -> 0.36)
+    synth_choir (main_chords/1).gate(0.98).vel(0.48 -> 0.32)
+    solo_lead (lead_theme).vel(0.88 -> 0.56)
+}

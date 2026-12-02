@@ -207,10 +207,13 @@ fn measure_sampler_ctor_rms(ws: &Path, label: &str, gain_kwarg: &str) -> f32 {
     };
     let vs_path = ws.join(format!("{label}.tona"));
     let src = format!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         brk = Sample(\"headroom_tone.wav\", attack: 1ms, release: 5ms{kw}).slice(4)\n\
-         #s 1bar {{ brk [0:4 1:4 2:4 3:4] }}\n\
-         song {{ #s }}\n"
+        r#"bpm: 120
+mastering: #raw
+automix: off
+brk = Sample("headroom_tone.wav", attack: 1ms, release: 5ms{kw}).slice(4)
+#s 1bar {{ brk [0:4 1:4 2:4 3:4] }}
+song {{ #s }}
+"#
     );
     std::fs::write(&vs_path, src).expect("write sampler ctor probe script");
     let stereo = render_stereo_finite(
@@ -277,10 +280,13 @@ fn r35_f01_sample_constructor_db_gain_unit_conversion_and_inline_lfo_modulation(
     let inline_lfo_vs = ws.join("inline_lfo.tona");
     std::fs::write(
         &inline_lfo_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         brk = Sample(\"headroom_tone.wav\", attack: 1ms, release: 5ms, gain: 2.2 + Lfo(4hz, shape: #sine) * 0.6).slice(4)\n\
-         #s 1bar { brk [0:4 1:4 2:4 3:4] }\n\
-         song { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+brk = Sample("headroom_tone.wav", attack: 1ms, release: 5ms, gain: 2.2 + Lfo(4hz, shape: #sine) * 0.6).slice(4)
+#s 1bar { brk [0:4 1:4 2:4 3:4] }
+song { #s }
+"#,
     )
     .expect("write inline_lfo.tona");
     let graph = compile_file_clean_graph(&inline_lfo_vs);
@@ -318,14 +324,17 @@ fn r35_f02_strict_out_of_bounds_diagnostics_on_sample_and_audio_15db_gain() {
     let ok_12db_vs = ws.join("ok_12db.tona");
     std::fs::write(
         &ok_12db_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         brk = Sample(\"headroom_tone.wav\", gain: +12db).slice(4)\n\
-         vox = Audio(gain: +12db)\n\
-         #s 1bar {\n\
-             brk [0(gain: +12db) 1 2 3]\n\
-             vox(\"headroom_tone.wav\", dur: 1bar, gain: +12db)\n\
-         }\n\
-         song { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+brk = Sample("headroom_tone.wav", gain: +12db).slice(4)
+vox = Audio(gain: +12db)
+#s 1bar {
+brk [0(gain: +12db) 1 2 3]
+vox("headroom_tone.wav", dur: 1bar, gain: +12db)
+}
+song { #s }
+"#,
     )
     .expect("write ok_12db.tona");
     assert!(!compile_file_clean_graph(&ok_12db_vs).nodes.is_empty());
@@ -333,19 +342,35 @@ fn r35_f02_strict_out_of_bounds_diagnostics_on_sample_and_audio_15db_gain() {
     let bad_cases = [
         (
             "Sample_ctor_15db",
-            "bpm: 120\nbrk = Sample(\"headroom_tone.wav\", gain: +15db)\n#s 1bar { brk [C4] }\nsong { #s }\n",
+            r#"bpm: 120
+brk = Sample("headroom_tone.wav", gain: +15db)
+#s 1bar { brk [C4] }
+song { #s }
+"#,
         ),
         (
             "Audio_ctor_15db",
-            "bpm: 120\nvox = Audio(gain: +15db)\n#s 1bar { vox \"headroom_tone.wav\" }\nsong { #s }\n",
+            r#"bpm: 120
+vox = Audio(gain: +15db)
+#s 1bar { vox "headroom_tone.wav" }
+song { #s }
+"#,
         ),
         (
             "slice_lock_15db",
-            "bpm: 120\nbrk = Sample(\"headroom_tone.wav\").slice(4)\n#s 1bar { brk [0 1(gain: +15db) 2 3] }\nsong { #s }\n",
+            r#"bpm: 120
+brk = Sample("headroom_tone.wav").slice(4)
+#s 1bar { brk [0 1(gain: +15db) 2 3] }
+song { #s }
+"#,
         ),
         (
             "section_clip_15db",
-            "bpm: 120\nvox = Audio()\n#s 1bar { vox(\"headroom_tone.wav\", dur: 1bar, gain: +15db) }\nsong { #s }\n",
+            r#"bpm: 120
+vox = Audio()
+#s 1bar { vox("headroom_tone.wav", dur: 1bar, gain: +15db) }
+song { #s }
+"#,
         ),
     ];
 
@@ -376,30 +401,36 @@ fn r35_f03_env_bound_audio_and_sampler_tracks_named_after_synth_archetypes_compi
     let lead_audio_vs = ws.join("lead_audio_bpf.tona");
     std::fs::write(
         &lead_audio_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         lead = Audio().bpf(1khz, res: 0.6, type: #ladder)\n\
-         pad = Audio().notch(1khz, res: 0.6, type: #svf)\n\
-         bass = Audio()\n\
-         #s 1bar {\n\
-             lead.bpf#1.cutoff = 1khz\n\
-             lead(\"multitone.wav\", dur: 1bar)\n\
-             pad(\"multitone.wav\", from: 1beat, dur: 2beats, fade_in: 20ms, fade_out: 40ms, gain: -6db, warp: #beats, reverse: false)\n\
-             bass(\"multitone.wav\", offset: 1beat, dur: 1beat, bpm: 120, loop: 1beat, gain: -12db)\n\
-         }\n\
-         song { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+lead = Audio().bpf(1khz, res: 0.6, type: #ladder)
+pad = Audio().notch(1khz, res: 0.6, type: #svf)
+bass = Audio()
+#s 1bar {
+lead.bpf#1.cutoff = 1khz
+lead("multitone.wav", dur: 1bar)
+pad("multitone.wav", from: 1beat, dur: 2beats, fade_in: 20ms, fade_out: 40ms, gain: -6db, warp: #beats, reverse: false)
+bass("multitone.wav", offset: 1beat, dur: 1beat, bpm: 120, loop: 1beat, gain: -12db)
+}
+song { #s }
+"#,
     )
     .expect("write lead_audio_bpf.tona");
 
     let only_lead_vs = ws.join("only_lead_bpf.tona");
     std::fs::write(
         &only_lead_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         lead = Audio().bpf(1khz, res: 0.6, type: #ladder)\n\
-         #s 1bar {\n\
-             lead.bpf#1.cutoff = 1khz\n\
-             lead(\"multitone.wav\", dur: 1bar)\n\
-         }\n\
-         song { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+lead = Audio().bpf(1khz, res: 0.6, type: #ladder)
+#s 1bar {
+lead.bpf#1.cutoff = 1khz
+lead("multitone.wav", dur: 1bar)
+}
+song { #s }
+"#,
     )
     .expect("write only_lead_bpf.tona");
 
@@ -425,7 +456,11 @@ fn r35_f03_env_bound_audio_and_sampler_tracks_named_after_synth_archetypes_compi
     let bad_kwarg_path = ws.join("bad_lead_kwarg.tona");
     std::fs::write(
         &bad_kwarg_path,
-        "bpm: 120\nlead = Audio()\n#s 1bar { lead(\"multitone.wav\", nonexistent_kwarg: 1) }\nsong { #s }\n",
+        r#"bpm: 120
+lead = Audio()
+#s 1bar { lead("multitone.wav", nonexistent_kwarg: 1) }
+song { #s }
+"#,
     )
     .expect("write bad_lead_kwarg.tona");
     let bad_lead_clip = compile_file(&bad_kwarg_path);
@@ -450,15 +485,16 @@ fn r35_f04_tona_fmt_fix_rewrites_gt_device_pipes_to_lowercase_snake_case_methods
     assert_eq!(tona_fmt_fix(&fixed_line), fixed_line);
     assert_eq!(tona_fmt(&fixed_line), fixed_line);
 
-    let legacy_song = "tempo: 126\n\
-        scale: #minor\n\
-        let lead = Saw(cut: 1.5.khz, resonance: 0.4, rel: 200.ms) > Distortion(0.2) > PingPongDelay(250ms, feedback: 0.35) > Chorus(0.25)\n\
-        section #main(1.bar) {\n\
-            lead.melody([[Eb3 0.76] - [G3, 0.85] !C4])\n\
-        }\n\
-        arrangement {\n\
-            #main\n\
-        }\n";
+    let legacy_song = r#"tempo: 126
+scale: #minor
+let lead = Saw(cut: 1.5.khz, resonance: 0.4, rel: 200.ms) > Distortion(0.2) > PingPongDelay(250ms, feedback: 0.35) > Chorus(0.25)
+section #main(1.bar) {
+lead.melody([[Eb3 0.76] - [G3, 0.85] !C4])
+}
+arrangement {
+#main
+}
+"#;
     let fixed_song = tona_fmt_fix(legacy_song);
     assert_eq!(tona_fmt_fix(&fixed_song), fixed_song);
     assert_eq!(format_script(&fixed_song), fixed_song);

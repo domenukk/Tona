@@ -119,10 +119,17 @@ fn read_runtime_node_param(rt: &AudioRuntime, node_name: &str, param: &str) -> f
 
 #[test]
 fn r23_f01_dotted_snappy_pad_isolation_and_independent_choke_groups() {
-    let iso_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        d = Drum(kick.punch: 0.85, snare.snappy: 0.15)\n\
-        #s 1bar {\n    d [kick snare]\n}\n\
-        song {\n    #s\n}\n";
+    let iso_src = r#"bpm: 120
+mastering: #raw
+automix: off
+d = Drum(kick.punch: 0.85, snare.snappy: 0.15)
+#s 1bar {
+    d [kick snare]
+}
+song {
+    #s
+}
+"#;
     let g_iso = compile_clean_graph(iso_src);
     let mut rt_iso = AudioRuntime::new(SR_48K);
     rt_iso.load_graph(g_iso, false);
@@ -136,14 +143,19 @@ fn r23_f01_dotted_snappy_pad_isolation_and_independent_choke_groups() {
         "Expected isolated pad0..2_snap=(0.85, 0.15, 0.0), got ({pad0_snap}, {pad1_snap}, {pad2_snap})"
     );
 
-    let choke_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        d = Drum(hat_c.choke: 1, hat_o.choke: 1, crash.choke: 2, ride.choke: 2, hat_o.decay: 1.4s, crash.decay: 1.4s)\n\
-        k = Drum(choke: 3)\n\
-        #s 1bar {\n\
-            d [hat_o crash hat_c ride]\n\
-            k [x _ _ _]\n\
-        }\n\
-        song {\n    #s\n}\n";
+    let choke_src = r#"bpm: 120
+mastering: #raw
+automix: off
+d = Drum(hat_c.choke: 1, hat_o.choke: 1, crash.choke: 2, ride.choke: 2, hat_o.decay: 1.4s, crash.decay: 1.4s)
+k = Drum(choke: 3)
+#s 1bar {
+d [hat_o crash hat_c ride]
+k [x _ _ _]
+}
+song {
+    #s
+}
+"#;
     let g_choke = compile_clean_graph(choke_src);
     let mut rt_choke = AudioRuntime::new(SR_48K);
     rt_choke.load_graph(g_choke, false);
@@ -178,20 +190,21 @@ fn r23_f01_dotted_snappy_pad_isolation_and_independent_choke_groups() {
 
 #[test]
 fn r23_f02_tona_fmt_fix_rewrites_dotted_removed_spellings_and_comma_rests() {
-    let legacy_script = "tempo: 122\n\
-        mastering: raw\n\
-        automix: off\n\
-        let lead = Saw(cut: 1200.hz, resonance: 0.35) > Reverb(room_size: 0.4, mix: 0.2)\n\
-        synth drums = DrumMachine(kick.vol: 0.8, snare.dec: 300.ms)\n\
-        synth perc = DrumMachine(kick.resonance: 0.45)\n\
-        section #main(1.bar) {\n\
-            lead.play([C3(decay: 200.ms, gain: -3.db), ., E3, G3])\n\
-            drums.step([kick, snare, kick, snare])\n\
-            perc.step([x(3, 8), .])\n\
-        }\n\
-        arrangement {\n\
-            #main\n\
-        }\n";
+    let legacy_script = r#"tempo: 122
+mastering: raw
+automix: off
+let lead = Saw(cut: 1200.hz, resonance: 0.35) > Reverb(room_size: 0.4, mix: 0.2)
+synth drums = DrumMachine(kick.vol: 0.8, snare.dec: 300.ms)
+synth perc = DrumMachine(kick.resonance: 0.45)
+section #main(1.bar) {
+lead.play([C3(decay: 200.ms, gain: -3.db), ., E3, G3])
+drums.step([kick, snare, kick, snare])
+perc.step([x(3, 8), .])
+}
+arrangement {
+#main
+}
+"#;
     assert!(
         has_removed_spelling_diagnostic(legacy_script),
         "Unfixed Appendix B script must emit RemovedSpelling diagnostics"
@@ -237,23 +250,58 @@ fn r23_f03_multi_dot_kwargs_dotted_rr_mode_and_drum_rr_tag_validation() {
     let invalid_cases = [
         (
             "triple_dot_kwarg",
-            "d = Drum(a.b.c: 1)\n#s 1bar {\n    d [x]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(a.b.c: 1)
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "quad_dot_kwarg",
-            "d = Drum(kick.snare.hat.decay: 200ms)\n#s 1bar {\n    d [x]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(kick.snare.hat.decay: 200ms)
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "dotted_clap_rr_mode",
-            "d = Drum(clap.rr_mode: #random)\n#s 1bar {\n    d [x]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(clap.rr_mode: #random)
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "dotted_kick_vel_curve",
-            "d = Drum(kick.vel_curve: 0.25)\n#s 1bar {\n    d [x]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(kick.vel_curve: 0.25)
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "kit_rr_mode_bogus_tag",
-            "d = Drum(rr_mode: #totally_bogus_rr)\n#s 1bar {\n    d [x]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(rr_mode: #totally_bogus_rr)
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#,
         ),
     ];
     for (label, script) in invalid_cases {
@@ -263,14 +311,19 @@ fn r23_f03_multi_dot_kwargs_dotted_rr_mode_and_drum_rr_tag_validation() {
         );
     }
 
-    let valid_rr = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        s = Sample(\"kick.wav\", rr_mode: #random)\n\
-        d = Drum(kick.decay: 250ms)\n\
-        #s 1bar {\n\
-            s [C3]\n\
-            d [x]\n\
-        }\n\
-        song {\n    #s\n}\n";
+    let valid_rr = r#"bpm: 120
+mastering: #raw
+automix: off
+s = Sample("kick.wav", rr_mode: #random)
+d = Drum(kick.decay: 250ms)
+#s 1bar {
+s [C3]
+d [x]
+}
+song {
+    #s
+}
+"#;
     let g_valid = compile_clean_graph(valid_rr);
     assert!(
         !g_valid.nodes.is_empty(),
@@ -280,32 +333,44 @@ fn r23_f03_multi_dot_kwargs_dotted_rr_mode_and_drum_rr_tag_validation() {
 
 #[test]
 fn r23_f04_selective_module_chained_preset_and_module_qualified_ctor_validation() {
-    let valid_selective_chained = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        module b {\n\
-            preset BaseKit(punch_v: 0.5) = Drum(punch: punch_v, decay: 500ms)\n\
-            preset SubKit(snap_v: 0.3) = BaseKit(punch_v: 0.7)\n\
-        }\n\
-        use { SubKit } from b\n\
-        drums_sub = SubKit(snap_v: 0.6, kick.decay: 300ms)\n\
-        #s1 1bar {\n    drums_sub [kick snare kick snare]\n}\n\
-        song {\n    #s1\n}\n";
+    let valid_selective_chained = r#"bpm: 120
+mastering: #raw
+automix: off
+module b {
+preset BaseKit(punch_v: 0.5) = Drum(punch: punch_v, decay: 500ms)
+preset SubKit(snap_v: 0.3) = BaseKit(punch_v: 0.7)
+}
+use { SubKit } from b
+drums_sub = SubKit(snap_v: 0.6, kick.decay: 300ms)
+#s1 1bar {
+    drums_sub [kick snare kick snare]
+}
+song {
+    #s1
+}
+"#;
     let g_sub = compile_clean_graph(valid_selective_chained);
     assert!(
         !g_sub.nodes.is_empty(),
         "Expected non-empty graph for selective `SubKit` chained preset"
     );
 
-    let valid_mod_qualified = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        module m {\n\
-            preset K(p: 0.5) = Drum(punch: p, decay: 400ms)\n\
-        }\n\
-        drums_k = m.K(p: 0.75, snare.decay: 600ms)\n\
-        drums_fx = m.K(p: 0.75, snare.decay: 600ms).lpf(2khz)\n\
-        #s1 1bar {\n\
-            drums_k [kick snare]\n\
-            drums_fx [kick snare]\n\
-        }\n\
-        song {\n    #s1\n}\n";
+    let valid_mod_qualified = r#"bpm: 120
+mastering: #raw
+automix: off
+module m {
+preset K(p: 0.5) = Drum(punch: p, decay: 400ms)
+}
+drums_k = m.K(p: 0.75, snare.decay: 600ms)
+drums_fx = m.K(p: 0.75, snare.decay: 600ms).lpf(2khz)
+#s1 1bar {
+drums_k [kick snare]
+drums_fx [kick snare]
+}
+song {
+    #s1
+}
+"#;
     let g_qual = compile_clean_graph(valid_mod_qualified);
     let mut rt = AudioRuntime::new(SR_48K);
     rt.load_graph(g_qual, false);
@@ -320,15 +385,47 @@ fn r23_f04_selective_module_chained_preset_and_module_qualified_ctor_validation(
     let invalid_cases = [
         (
             "mod_qual_unknown_kw",
-            "module m {\n    preset K(p: 0.5) = Drum(punch: p)\n}\ndrums_k = m.K(nonexistent_kw: 1.0)\n#s 1bar {\n    drums_k [x]\n}\nsong {\n    #s\n}\n",
+            r#"module m {
+    preset K(p: 0.5) = Drum(punch: p)
+}
+drums_k = m.K(nonexistent_kw: 1.0)
+#s 1bar {
+    drums_k [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "mod_qual_chained_fx_unknown_kw",
-            "module m {\n    preset K(p: 0.5) = Drum(punch: p)\n}\ndrums_k = m.K(nonexistent_kw: 1.0).lpf(1.2khz)\n#s 1bar {\n    drums_k [x]\n}\nsong {\n    #s\n}\n",
+            r#"module m {
+    preset K(p: 0.5) = Drum(punch: p)
+}
+drums_k = m.K(nonexistent_kw: 1.0).lpf(1.2khz)
+#s 1bar {
+    drums_k [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "selective_chained_unknown_kw",
-            "module b {\n    preset BaseKit(punch_v: 0.5) = Drum(punch: punch_v)\n    preset SubKit(snap_v: 0.3) = BaseKit(punch_v: 0.7)\n}\nuse { SubKit } from b\ndrums_sub = SubKit(totally_bogus: 1.0)\n#s 1bar {\n    drums_sub [x]\n}\nsong {\n    #s\n}\n",
+            r#"module b {
+    preset BaseKit(punch_v: 0.5) = Drum(punch: punch_v)
+    preset SubKit(snap_v: 0.3) = BaseKit(punch_v: 0.7)
+}
+use { SubKit } from b
+drums_sub = SubKit(totally_bogus: 1.0)
+#s 1bar {
+    drums_sub [x]
+}
+song {
+    #s
+}
+"#,
         ),
     ];
     for (label, script) in invalid_cases {
@@ -338,7 +435,17 @@ fn r23_f04_selective_module_chained_preset_and_module_qualified_ctor_validation(
         );
     }
 
-    let mod_qual_removed = "module m {\n    preset K(p: 0.5) = Drum(punch: p)\n}\ndrums_k = m.K(kick.vol: 0.5)\n#s 1bar {\n    drums_k [x]\n}\nsong {\n    #s\n}\n";
+    let mod_qual_removed = r#"module m {
+    preset K(p: 0.5) = Drum(punch: p)
+}
+drums_k = m.K(kick.vol: 0.5)
+#s 1bar {
+    drums_k [x]
+}
+song {
+    #s
+}
+"#;
     assert!(
         has_removed_spelling_diagnostic(mod_qual_removed),
         "Expected DiagnosticCode::RemovedSpelling on `m.K(kick.vol: 0.5)`"
@@ -350,55 +457,151 @@ fn r23_f05_drum_decay_bars_beats_unitless_and_section_ramp_step_lock_bounds() {
     let invalid_cases = [
         (
             "ctor_decay_2bars",
-            "d = Drum(#kick, decay: 2bars)\n#s 1bar {\n    d [x]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(#kick, decay: 2bars)
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "ctor_decay_2beats",
-            "d = Drum(decay: 2beats)\n#s 1bar {\n    d [x]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(decay: 2beats)
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "ctor_decay_unitless_1_5",
-            "d = Drum(kick.decay: 1.5)\n#s 1bar {\n    d [x]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(kick.decay: 1.5)
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "section_sweep_hz",
-            "d = Drum(decay: 200ms)\n#s 1bar {\n    d.kick.decay -> 440hz over 1bar\n    d [x]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(decay: 200ms)
+#s 1bar {
+    d.kick.decay -> 440hz over 1bar
+    d [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "section_sweep_2bars",
-            "d = Drum(decay: 200ms)\n#s 1bar {\n    d.kick.decay -> 2bars over 1bar\n    d [x]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(decay: 200ms)
+#s 1bar {
+    d.kick.decay -> 2bars over 1bar
+    d [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "section_sweep_99s",
-            "d = Drum(decay: 200ms)\n#s 1bar {\n    d.kick.decay -> 99s over 1bar\n    d [x]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(decay: 200ms)
+#s 1bar {
+    d.kick.decay -> 99s over 1bar
+    d [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "section_sweep_neg_5ms",
-            "d = Drum(decay: 200ms)\n#s 1bar {\n    d.kick.decay -> -5ms over 1bar\n    d [x]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(decay: 200ms)
+#s 1bar {
+    d.kick.decay -> -5ms over 1bar
+    d [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "section_sweep_unitless_1_5",
-            "d = Drum(decay: 200ms)\n#s 1bar {\n    d.kick.decay -> 1.5 over 1bar\n    d [x]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(decay: 200ms)
+#s 1bar {
+    d.kick.decay -> 1.5 over 1bar
+    d [x]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "step_lock_hz",
-            "d = Drum(decay: 200ms)\n#s 1bar {\n    d [x(decay: 440hz)]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(decay: 200ms)
+#s 1bar {
+    d [x(decay: 440hz)]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "step_lock_2beats",
-            "d = Drum(decay: 200ms)\n#s 1bar {\n    d [x(decay: 2beats)]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(decay: 200ms)
+#s 1bar {
+    d [x(decay: 2beats)]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "step_lock_99s",
-            "d = Drum(decay: 200ms)\n#s 1bar {\n    d [x(decay: 99s)]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(decay: 200ms)
+#s 1bar {
+    d [x(decay: 99s)]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "step_lock_neg_5ms",
-            "d = Drum(decay: 200ms)\n#s 1bar {\n    d [x(decay: -5ms)]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(decay: 200ms)
+#s 1bar {
+    d [x(decay: -5ms)]
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "step_lock_unitless_1_5",
-            "d = Drum(decay: 200ms)\n#s 1bar {\n    d [x(decay: 1.5)]\n}\nsong {\n    #s\n}\n",
+            r#"d = Drum(decay: 200ms)
+#s 1bar {
+    d [x(decay: 1.5)]
+}
+song {
+    #s
+}
+"#,
         ),
     ];
     for (label, script) in invalid_cases {
@@ -408,16 +611,21 @@ fn r23_f05_drum_decay_bars_beats_unitless_and_section_ramp_step_lock_bounds() {
         );
     }
 
-    let valid_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        d = Drum(decay: 0.5)\n\
-        s = Saw(cutoff: 1.2khz).delay(time: 2beats, feedback: 0.25, mix: 0.2)\n\
-        #s 1bar {\n\
-            d.kick.decay -> 900ms over 1bar #lin\n\
-            s.cutoff -> 3.6khz over 1bar #lin\n\
-            d [x(decay: 700ms) snare(decay: 0.4)]\n\
-            s [C3(cutoff: 800hz) E3(res: 0.5)]\n\
-        }\n\
-        song {\n    #s\n}\n";
+    let valid_src = r#"bpm: 120
+mastering: #raw
+automix: off
+d = Drum(decay: 0.5)
+s = Saw(cutoff: 1.2khz).delay(time: 2beats, feedback: 0.25, mix: 0.2)
+#s 1bar {
+d.kick.decay -> 900ms over 1bar #lin
+s.cutoff -> 3.6khz over 1bar #lin
+d [x(decay: 700ms) snare(decay: 0.4)]
+s [C3(cutoff: 800hz) E3(res: 0.5)]
+}
+song {
+    #s
+}
+"#;
     let graph = compile_clean_graph(valid_src);
     assert!(
         !graph.nodes.is_empty(),
@@ -430,23 +638,63 @@ fn r23_f06_voice_and_video_out_numeric_params_reject_symbol_tags() {
     let invalid_cases = [
         (
             "voice_breath_bogus_tag",
-            "vox = Voice(model: #formant, breath: #bogus_tag)\n#s 1bar {\n    vox [C4]\n    \"la\"\n}\nsong {\n    #s\n}\n",
+            r#"vox = Voice(model: #formant, breath: #bogus_tag)
+#s 1bar {
+    vox [C4]
+    "la"
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "voice_gain_bogus_tag",
-            "vox = Voice(model: #formant, gain: #bogus_tag)\n#s 1bar {\n    vox [C4]\n    \"la\"\n}\nsong {\n    #s\n}\n",
+            r#"vox = Voice(model: #formant, gain: #bogus_tag)
+#s 1bar {
+    vox [C4]
+    "la"
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "voice_vibrato_bogus_tag",
-            "vox = Voice(model: #formant, vibrato: #bogus_tag)\n#s 1bar {\n    vox [C4]\n    \"la\"\n}\nsong {\n    #s\n}\n",
+            r#"vox = Voice(model: #formant, vibrato: #bogus_tag)
+#s 1bar {
+    vox [C4]
+    "la"
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "voice_formant_bogus_tag",
-            "vox = Voice(model: #formant, formant: #bogus_tag)\n#s 1bar {\n    vox [C4]\n    \"la\"\n}\nsong {\n    #s\n}\n",
+            r#"vox = Voice(model: #formant, formant: #bogus_tag)
+#s 1bar {
+    vox [C4]
+    "la"
+}
+song {
+    #s
+}
+"#,
         ),
         (
             "video_out_bloom_bogus_tag",
-            "vis = VideoOut(scene: #cyberpunk_spectrum, bloom: #bogus_tag)\nlead = Saw()\n#s 1bar {\n    lead [C3]\n}\nsong {\n    #s\n}\n",
+            r#"vis = VideoOut(scene: #cyberpunk_spectrum, bloom: #bogus_tag)
+lead = Saw()
+#s 1bar {
+    lead [C3]
+}
+song {
+    #s
+}
+"#,
         ),
     ];
     for (label, script) in invalid_cases {
@@ -456,14 +704,19 @@ fn r23_f06_voice_and_video_out_numeric_params_reject_symbol_tags() {
         );
     }
 
-    let valid_symbolic = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        vis = VideoOut(scene: #cyberpunk_spectrum, theme: #auto, spectrum: #off, scope: #off, bloom: 0.8)\n\
-        vox = Voice(voice: #soprano, model: #formant, vowel: #a, breath: 0.04, gain: 0.85)\n\
-        #s 1bar {\n\
-            vox [C4]\n\
-            \"la\"\n\
-        }\n\
-        song {\n    #s\n}\n";
+    let valid_symbolic = r#"bpm: 120
+mastering: #raw
+automix: off
+vis = VideoOut(scene: #cyberpunk_spectrum, theme: #auto, spectrum: #off, scope: #off, bloom: 0.8)
+vox = Voice(voice: #soprano, model: #formant, vowel: #a, breath: 0.04, gain: 0.85)
+#s 1bar {
+vox [C4]
+"la"
+}
+song {
+    #s
+}
+"#;
     let graph = compile_clean_graph(valid_symbolic);
     assert!(
         !graph.nodes.is_empty(),

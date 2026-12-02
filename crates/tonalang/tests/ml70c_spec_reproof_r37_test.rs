@@ -274,24 +274,51 @@ fn r37_f01_sampler_pan_modulation_input_port_and_stereo_panning_swing() {
         (
             "sec_call",
             format!(
-                "bpm: 120\nmastering: #raw\nautomix: off\n{chain_decl}\n#s 1bar {{ a1(\"multi.wav\", dur: 1bar) }}\nsong {{ #s }}\n"
+                r#"bpm: 120
+mastering: #raw
+automix: off
+{chain_decl}
+#s 1bar {{ a1("multi.wav", dur: 1bar) }}
+song {{ #s }}
+"#
             ),
         ),
         (
             "sec_juxta",
             format!(
-                "bpm: 120\nmastering: #raw\nautomix: off\n{chain_decl}\n#s 1bar {{ a1 \"multi.wav\" }}\nsong {{ #s }}\n"
+                r#"bpm: 120
+mastering: #raw
+automix: off
+{chain_decl}
+#s 1bar {{ a1 "multi.wav" }}
+song {{ #s }}
+"#
             ),
         ),
         (
             "song_row",
             format!(
-                "bpm: 120\nmastering: #raw\nautomix: off\n{chain_decl}\n#s 1bar {{ }}\nsong {{\n    #s\n    a1 1 \"multi.wav\" dur: 1bar\n}}\n"
+                r#"bpm: 120
+mastering: #raw
+automix: off
+{chain_decl}
+#s 1bar {{ }}
+song {{
+    #s
+    a1 1 "multi.wav" dur: 1bar
+}}
+"#
             ),
         ),
         (
             "multisample_pan",
-            "bpm: 120\nmastering: #raw\nautomix: off\nm1 = Sample({ C4: \"multi.wav\" }, attack: 1ms, release: 5ms, pan: Lfo(2hz, shape: #sine) * 0.85).lpf(cutoff: 1.2khz + Lfo(3hz, shape: #sine) * 900hz, res: 0.4)\n#s 1bar { m1 [C4:4] }\nsong { #s }\n".to_string(),
+            r#"bpm: 120
+mastering: #raw
+automix: off
+m1 = Sample({ C4: "multi.wav" }, attack: 1ms, release: 5ms, pan: Lfo(2hz, shape: #sine) * 0.85).lpf(cutoff: 1.2khz + Lfo(3hz, shape: #sine) * 900hz, res: 0.4)
+#s 1bar { m1 [C4:4] }
+song { #s }
+"#.to_string(),
         ),
     ] {
         let vs_path = ws.join(format!("{label}.tona"));
@@ -318,10 +345,13 @@ fn r37_f02_track_copy_with_overrides_clones_inline_modulation_and_evaluates_modu
     let base_vs = ws.join("a1_base.tona");
     std::fs::write(
         &base_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         a1 = Audio(gain: 0db, pan: Lfo(2hz, shape: #sine) * 0.85).lpf(cutoff: 1.2khz + Lfo(3hz, shape: #sine) * 900hz, res: 0.4)\n\
-         #s 1bar { a1(\"multi.wav\", dur: 1bar) }\n\
-         song { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+a1 = Audio(gain: 0db, pan: Lfo(2hz, shape: #sine) * 0.85).lpf(cutoff: 1.2khz + Lfo(3hz, shape: #sine) * 900hz, res: 0.4)
+#s 1bar { a1("multi.wav", dur: 1bar) }
+song { #s }
+"#,
     )
     .expect("write a1_base.tona");
     let base_stereo = render_stereo_finite(
@@ -338,11 +368,17 @@ fn r37_f02_track_copy_with_overrides_clones_inline_modulation_and_evaluates_modu
         std::fs::write(
             &clone_vs,
             format!(
-                "bpm: 120\nmastering: #raw\nautomix: off\n\
-                 a1 = Audio(gain: 0db, pan: Lfo(2hz, shape: #sine) * 0.85).lpf(cutoff: 1.2khz + Lfo(3hz, shape: #sine) * 900hz, res: 0.4)\n\
-                 {clone_decl}\n\
-                 #s 1bar {{\n    a1 [_]\n    a2(\"multi.wav\", dur: 1bar)\n}}\n\
-                 song {{ #s }}\n"
+                r#"bpm: 120
+mastering: #raw
+automix: off
+a1 = Audio(gain: 0db, pan: Lfo(2hz, shape: #sine) * 0.85).lpf(cutoff: 1.2khz + Lfo(3hz, shape: #sine) * 900hz, res: 0.4)
+{clone_decl}
+#s 1bar {{
+    a1 [_]
+    a2("multi.wav", dur: 1bar)
+}}
+song {{ #s }}
+"#
             ),
         )
         .expect("write clone fixture");
@@ -367,11 +403,17 @@ fn r37_f02_track_copy_with_overrides_clones_inline_modulation_and_evaluates_modu
     let supersede_vs = ws.join("supersede_mod.tona");
     std::fs::write(
         &supersede_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         a1 = Audio(gain: 0db, pan: Lfo(2hz, shape: #sine) * 0.85).lpf(cutoff: 1.2khz + Lfo(3hz, shape: #sine) * 900hz, res: 0.4)\n\
-         a3 = a1(pan: 0.0, gain: 1.8 + Lfo(4hz, shape: #sine) * 0.6)\n\
-         #s 1bar {\n    a1 [_]\n    a3(\"multi.wav\", dur: 1bar)\n}\n\
-         song { #s }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+a1 = Audio(gain: 0db, pan: Lfo(2hz, shape: #sine) * 0.85).lpf(cutoff: 1.2khz + Lfo(3hz, shape: #sine) * 900hz, res: 0.4)
+a3 = a1(pan: 0.0, gain: 1.8 + Lfo(4hz, shape: #sine) * 0.6)
+#s 1bar {
+    a1 [_]
+    a3("multi.wav", dur: 1bar)
+}
+song { #s }
+"#,
     )
     .expect("write supersede_mod.tona");
     let sup_stereo = render_stereo_finite(
@@ -404,10 +446,13 @@ fn r37_f02_track_copy_with_overrides_clones_inline_modulation_and_evaluates_modu
 fn r37_f03_audio_resample_bounced_buffer_and_orphan_node_cleanup() {
     for (label, ctor) in [("audio_resample", "Audio"), ("sample_resample", "Sample")] {
         let src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n\
-             bounced = {ctor}(resample(Sine(attack: 1ms, release: 5ms, gain: 0db), dur: 1bar, notes: [A4:4]))\n\
-             #s 1bar {{ bounced [C4:4] }}\n\
-             song {{ #s }}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+bounced = {ctor}(resample(Sine(attack: 1ms, release: 5ms, gain: 0db), dur: 1bar, notes: [A4:4]))
+#s 1bar {{ bounced [C4:4] }}
+song {{ #s }}
+"#
         );
         let graph = compile_clean_str(&src);
         assert!(
@@ -435,16 +480,17 @@ fn r37_f03_audio_resample_bounced_buffer_and_orphan_node_cleanup() {
 
 #[test]
 fn r37_f04_surgical_lenses_looper_instrument_and_chained_device_native_db_bounds() {
-    let lens_src = "bpm: 120\n\
-        lp_inst = Looper(bars: 1)\n\
-        a_m3 = Audio(gain: -3db).eq(low: +3db).de_esser(threshold: -24db).compress(threshold: -18db)\n\
-        sf_inst = SoundFont(\"tone.wav\", gain: 0.8)\n\
-        #s 1bar {\n\
-            lp_inst [0]\n\
-            a_m3(\"tone.wav\", dur: 1bar)\n\
-            sf_inst [C4]\n\
-        }\n\
-        song { #s }\n";
+    let lens_src = r#"bpm: 120
+lp_inst = Looper(bars: 1)
+a_m3 = Audio(gain: -3db).eq(low: +3db).de_esser(threshold: -24db).compress(threshold: -18db)
+sf_inst = SoundFont("tone.wav", gain: 0.8)
+#s 1bar {
+lp_inst [0]
+a_m3("tone.wav", dur: 1bar)
+sf_inst [C4]
+}
+song { #s }
+"#;
 
     let doc = extract_document_lens(lens_src);
     for expected_id in ["lp_inst", "a_m3", "sf_inst"] {
@@ -538,18 +584,24 @@ fn r37_f05_hot_reload_quantized_multisample_atomic_zone_replacement() {
     let v2_path = ws.join("v2.tona");
     std::fs::write(
         &v1_path,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         m = Sample({ C3: \"z330.wav\", C5: \"z880.wav\" }, attack: 1ms, release: 5ms)\n\
-         #s 1bar { m [C3 C3 C3 C3] }\n\
-         song { #s x2 }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+m = Sample({ C3: "z330.wav", C5: "z880.wav" }, attack: 1ms, release: 5ms)
+#s 1bar { m [C3 C3 C3 C3] }
+song { #s x2 }
+"#,
     )
     .expect("write v1.tona");
     std::fs::write(
         &v2_path,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-         m = Sample({ C4: \"z440.wav\" }, attack: 1ms, release: 5ms)\n\
-         #s 1bar { m [C3 C3 C3 C3] }\n\
-         song { #s x2 }\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+m = Sample({ C4: "z440.wav" }, attack: 1ms, release: 5ms)
+#s 1bar { m [C3 C3 C3 C3] }
+song { #s x2 }
+"#,
     )
     .expect("write v2.tona");
 

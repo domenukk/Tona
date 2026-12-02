@@ -192,19 +192,23 @@ fn write_workspace_case(root: &Path, main_src: &str, tracks: &[(&str, &str)]) {
 
 #[test]
 fn r28_f01_variadic_choose_preserves_all_options_and_validates_melodic_steps() {
-    let src = "bpm: 120\nseed: 7\nmastering: #raw\nautomix: off\n\
-        pool = [Eb3, G3]\n\
-        lead = Saw(cutoff: 800hz)\n\
-        alt_lead = Saw(cutoff: 900hz)\n\
-        drums_t = Drum(decay: 200ms)\n\
-        #s 8bars {\n\
-            lead [choose(Eb3, G3) C4(cutoff: choose(400hz, 1.2khz)) _ E4]\n\
-            alt_lead [choose(pool) _ _ _]\n\
-            drums_t [kick(decay: choose(120ms, 350ms)) _ snare(gain: choose(-6db, 0db)) _]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let src = r#"bpm: 120
+seed: 7
+mastering: #raw
+automix: off
+pool = [Eb3, G3]
+lead = Saw(cutoff: 800hz)
+alt_lead = Saw(cutoff: 900hz)
+drums_t = Drum(decay: 200ms)
+#s 8bars {
+lead [choose(Eb3, G3) C4(cutoff: choose(400hz, 1.2khz)) _ E4]
+alt_lead [choose(pool) _ _ _]
+drums_t [kick(decay: choose(120ms, 350ms)) _ snare(gain: choose(-6db, 0db)) _]
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(src);
 
     let count_pitch = |target: &str, expected_midi: f64| -> usize {
@@ -242,7 +246,15 @@ fn r28_f01_variadic_choose_preserves_all_options_and_validates_melodic_steps() {
     let rms = stereo_rms(&rt.process_block(FRAMES_ONE_BAR_120BPM));
     assert!(rms > MIN_AUDIBLE_RMS, "Expected audible output, got {rms}");
 
-    let bad_melodic = "bpm: 120\nlead = Saw()\n#s 1bar {\n    lead [choose(Eb3, kick) _ _ _]\n}\nsong {\n    #s\n}\n";
+    let bad_melodic = r#"bpm: 120
+lead = Saw()
+#s 1bar {
+    lead [choose(Eb3, kick) _ _ _]
+}
+song {
+    #s
+}
+"#;
     assert!(
         has_error_diagnostic(bad_melodic),
         "Drum step token inside melodic choose(Eb3, kick) must emit SEVERITY_ERROR"
@@ -251,26 +263,31 @@ fn r28_f01_variadic_choose_preserves_all_options_and_validates_melodic_steps() {
 
 #[test]
 fn r28_f02_tona_fmt_and_fix_preserve_string_arrays_and_shader_triple_quotes_idempotently() {
-    let canonical_torture = "bpm: 128\n\n\
-        wgsl_src = \"\"\"\n\
-            // @compute shader comment with \"quotes\" and [0 0.8] and 1000hz\n\
-            @compute @workgroup_size(8, 8, 1)\n\
-            fn main() {\n\
-                let arr = array<f32, 2>(0.25, 0.75);\n\
-                let g = arr[0] * 0.5;\n\
-            }\n\
-        \"\"\"\n\
-        meta_tags = [\"a\\\"b // not comment [1000hz]\", \"a . b\", \"dir\\\\\", \"1000hz\"]  // real comment\n\n\
-        lead = Saw(cutoff: 1.2khz)\n\
-        vis  = VideoOut(theme: #cyberpunk, bloom: 0.5)\n\n\
-        #main 1bar {\n    \
-            lead.res [0 0.8]\n    \
-            lead [C4 E4 G4 B4]\n    \
-            vis #neon_tunnel\n\
-        }\n\n\
-        song {\n    \
-            #main\n\
-        }\n";
+    let canonical_torture = r#"bpm: 128
+
+wgsl_src = """
+// @compute shader comment with "quotes" and [0 0.8] and 1000hz
+@compute @workgroup_size(8, 8, 1)
+fn main() {
+let arr = array<f32, 2>(0.25, 0.75);
+let g = arr[0] * 0.5;
+}
+"""
+meta_tags = ["a\"b // not comment [1000hz]", "a . b", "dir\\", "1000hz"]  // real comment
+
+lead = Saw(cutoff: 1.2khz)
+vis  = VideoOut(theme: #cyberpunk, bloom: 0.5)
+
+#main 1bar {
+    lead.res [0 0.8]
+    lead [C4 E4 G4 B4]
+    vis #neon_tunnel
+}
+
+song {
+    #main
+}
+"#;
 
     let fmt1 = tona_fmt(canonical_torture);
     let fmt2 = tona_fmt(&fmt1);
@@ -305,17 +322,45 @@ fn r28_f02_tona_fmt_and_fix_preserve_string_arrays_and_shader_triple_quotes_idem
 fn r28_f03_compile_file_merges_lane_workspace_sections_and_enforces_ownership_diagnostics() {
     let tmp = tempfile::tempdir().expect("create tempdir");
     let ok_dir = tmp.path().join("ws_ok");
-    let main_src = "bpm: 124\nroot: C3\nscale: #minor\n\n\
-        use \"tracks/kick.tona\"\nuse \"tracks/bass.tona\"\n\n\
-        #groove 2bars { }\n\n\
-        song {\n    #groove\n    marker 1 \"Start\"\n    loop 1..3\n}\n";
-    let kick_src = "kick = Drum(#kick, decay: 210ms)\n\n\
-        mix {\n    kick -2db\n}\n\n\
-        #groove {\n    kick [X _ _ _  X _ _ _]\n}\n";
-    let bass_src = "bass = Saw(cutoff: 360hz, res: 0.3).saturate(0.2)\n\n\
-        mix {\n    bass -4db\n}\n\n\
-        #groove {\n    bass [C2 _ C2 _  Eb2 _ G1 _]\n}\n\n\
-        song {\n    bass.cutoff  1: 360hz  2: 900hz\n}\n";
+    let main_src = r#"bpm: 124
+root: C3
+scale: #minor
+
+use "tracks/kick.tona"
+use "tracks/bass.tona"
+
+#groove 2bars { }
+
+song {
+    #groove
+    marker 1 "Start"
+    loop 1..3
+}
+"#;
+    let kick_src = r#"kick = Drum(#kick, decay: 210ms)
+
+mix {
+    kick -2db
+}
+
+#groove {
+    kick [X _ _ _  X _ _ _]
+}
+"#;
+    let bass_src = r#"bass = Saw(cutoff: 360hz, res: 0.3).saturate(0.2)
+
+mix {
+    bass -4db
+}
+
+#groove {
+    bass [C2 _ C2 _  Eb2 _ G1 _]
+}
+
+song {
+    bass.cutoff  1: 360hz  2: 900hz
+}
+"#;
     write_workspace_case(
         &ok_dir,
         main_src,
@@ -349,26 +394,78 @@ fn r28_f03_compile_file_merges_lane_workspace_sections_and_enforces_ownership_di
     let ownership_cases = [
         (
             "ws_struct_outside_main",
-            "kick = Drum(#kick)\n#g {\n    kick [X _ _ _]\n}\nsong {\n    #g\n}\n",
-            "bpm: 120\nuse \"tracks/kick.tona\"\n#g 1bar { }\n",
+            r#"kick = Drum(#kick)
+#g {
+    kick [X _ _ _]
+}
+song {
+    #g
+}
+"#,
+            r#"bpm: 120
+use "tracks/kick.tona"
+#g 1bar { }
+"#,
             DiagnosticCode::SongStructureOutsideMain,
         ),
         (
             "ws_row_outside_owner",
-            "kick = Drum(#kick)\n#g {\n    kick [X _ _ _]\n}\nsong {\n    other_t 1 #g\n}\n",
-            "bpm: 120\nuse \"tracks/kick.tona\"\nother_t = Saw()\n#g 1bar {\n    other_t [C4]\n}\nsong {\n    #g\n}\n",
+            r#"kick = Drum(#kick)
+#g {
+    kick [X _ _ _]
+}
+song {
+    other_t 1 #g
+}
+"#,
+            r#"bpm: 120
+use "tracks/kick.tona"
+other_t = Saw()
+#g 1bar {
+    other_t [C4]
+}
+song {
+    #g
+}
+"#,
             DiagnosticCode::SongRowOutsideOwningFile,
         ),
         (
             "ws_dup_mix",
-            "kick = Drum(#kick)\nmix {\n    kick -3db\n}\n#g {\n    kick [X _ _ _]\n}\n",
-            "bpm: 120\nuse \"tracks/kick.tona\"\nmix {\n    kick -1db\n}\n#g 1bar { }\nsong {\n    #g\n}\n",
+            r#"kick = Drum(#kick)
+mix {
+    kick -3db
+}
+#g {
+    kick [X _ _ _]
+}
+"#,
+            r#"bpm: 120
+use "tracks/kick.tona"
+mix {
+    kick -1db
+}
+#g 1bar { }
+song {
+    #g
+}
+"#,
             DiagnosticCode::DuplicateMixRow,
         ),
         (
             "ws_dup_sec_len",
-            "kick = Drum(#kick)\n#g 1bar {\n    kick [X _ _ _]\n}\n",
-            "bpm: 120\nuse \"tracks/kick.tona\"\n#g 1bar { }\nsong {\n    #g\n}\n",
+            r#"kick = Drum(#kick)
+#g 1bar {
+    kick [X _ _ _]
+}
+"#,
+            r#"bpm: 120
+use "tracks/kick.tona"
+#g 1bar { }
+song {
+    #g
+}
+"#,
             DiagnosticCode::DuplicateSectionLength,
         ),
     ];
@@ -392,13 +489,27 @@ fn r28_f04_non_callable_invocations_emit_severity_error() {
         "x = (42)(1)\n",
         "x = (\"hello\")(1)\n",
         "x = (true)(1)\n",
-        "num_v = 42\nx = num_v(1)\n",
-        "str_v = \"hi\"\nx = str_v(1)\n",
-        "arr_v = [1, 2]\nx = arr_v(1)\n",
+        r#"num_v = 42
+x = num_v(1)
+"#,
+        r#"str_v = "hi"
+x = str_v(1)
+"#,
+        r#"arr_v = [1, 2]
+x = arr_v(1)
+"#,
     ];
     for snippet in neg_cases {
         let full = format!(
-            "bpm: 120\n{snippet}s = Saw()\n#p 1bar {{\n    s [C4]\n}}\nsong {{\n    #p\n}}\n"
+            r#"bpm: 120
+{snippet}s = Saw()
+#p 1bar {{
+    s [C4]
+}}
+song {{
+    #p
+}}
+"#
         );
         assert!(
             has_error_diagnostic(&full),
@@ -406,28 +517,62 @@ fn r28_f04_non_callable_invocations_emit_severity_error() {
         );
     }
 
-    let pos = "bpm: 120\nmake_adder = (a_val) => (b_val) => a_val + b_val\n\
-        assert_eq(make_adder(5)(10), 15)\n\
-        assert_eq(((x_arg) => (y_arg) => x_arg + y_arg)(3)(4), 7)\n\
-        s = Saw()\n#p 1bar {\n    s [C4]\n}\nsong {\n    #p\n}\n";
+    let pos = r#"bpm: 120
+make_adder = (a_val) => (b_val) => a_val + b_val
+assert_eq(make_adder(5)(10), 15)
+assert_eq(((x_arg) => (y_arg) => x_arg + y_arg)(3)(4), 7)
+s = Saw()
+#p 1bar {
+    s [C4]
+}
+song {
+    #p
+}
+"#;
     assert!(!compile_clean_graph(pos).nodes.is_empty());
 }
 
 #[test]
 fn r28_f05_user_function_and_lambda_wrong_arity_and_unknown_kwarg_diagnostics() {
     let neg_cases = [
-        "make_adder = (a_val) => (b_val) => a_val + b_val\nx = make_adder(5)(10, 20)\n",
-        "make_adder = (a_val) => (b_val) => a_val + b_val\nx = make_adder(5)()\n",
+        r#"make_adder = (a_val) => (b_val) => a_val + b_val
+x = make_adder(5)(10, 20)
+"#,
+        r#"make_adder = (a_val) => (b_val) => a_val + b_val
+x = make_adder(5)()
+"#,
         "x = ((x_a, y_a) => x_a + y_a)(3)\n",
-        "make_adder = (a_val) => (b_val) => a_val + b_val\nx = make_adder(5)(bogus_kw: 10)\n",
+        r#"make_adder = (a_val) => (b_val) => a_val + b_val
+x = make_adder(5)(bogus_kw: 10)
+"#,
         "x = ((x_a, y_a) => x_a + y_a)(1, x_a: 2, y_a: 3)\n",
-        "fn add2(a_p, b_p) {\n    return a_p + b_p\n}\nx = add2(1, 2, 3)\n",
-        "fn add2(a_p, b_p) {\n    return a_p + b_p\n}\nx = add2(1, bogus_kw: 2)\n",
-        "fn add2(a_p, b_p) {\n    return a_p + b_p\n}\nx = add2(1, a_p: 2, b_p: 3)\n",
+        r#"fn add2(a_p, b_p) {
+    return a_p + b_p
+}
+x = add2(1, 2, 3)
+"#,
+        r#"fn add2(a_p, b_p) {
+    return a_p + b_p
+}
+x = add2(1, bogus_kw: 2)
+"#,
+        r#"fn add2(a_p, b_p) {
+    return a_p + b_p
+}
+x = add2(1, a_p: 2, b_p: 3)
+"#,
     ];
     for snippet in neg_cases {
         let full = format!(
-            "bpm: 120\n{snippet}s = Saw()\n#p 1bar {{\n    s [C4]\n}}\nsong {{\n    #p\n}}\n"
+            r#"bpm: 120
+{snippet}s = Saw()
+#p 1bar {{
+    s [C4]
+}}
+song {{
+    #p
+}}
+"#
         );
         assert!(
             has_error_diagnostic(&full),
@@ -435,33 +580,48 @@ fn r28_f05_user_function_and_lambda_wrong_arity_and_unknown_kwarg_diagnostics() 
         );
     }
 
-    let valid_named = "bpm: 120\nfn sub2(lhs_p, rhs_p) {\n    return lhs_p - rhs_p\n}\n\
-        fn default_zero(x_p) {\n    return x_p + 1\n}\n\
-        assert_eq(sub2(rhs_p: 3, lhs_p: 10), 7)\n\
-        assert_eq(default_zero(), 1)\n\
-        s = Saw()\n#p 1bar {\n    s [C4]\n}\nsong {\n    #p\n}\n";
+    let valid_named = r#"bpm: 120
+fn sub2(lhs_p, rhs_p) {
+    return lhs_p - rhs_p
+}
+fn default_zero(x_p) {
+    return x_p + 1
+}
+assert_eq(sub2(rhs_p: 3, lhs_p: 10), 7)
+assert_eq(default_zero(), 1)
+s = Saw()
+#p 1bar {
+    s [C4]
+}
+song {
+    #p
+}
+"#;
     assert!(!compile_clean_graph(valid_named).nodes.is_empty());
 }
 
 #[test]
 fn r28_f06_pattern_slice_range_supports_variable_and_expression_bounds() {
-    let src = "bpm: 124\nmastering: #raw\nautomix: off\n\
-        riff = [C4 D4 E4 F4  G4 A4 B4 C5]\n\
-        idx_a = 1\n\
-        idx_b = 5\n\
-        sub_var = riff[idx_a..idx_b]\n\
-        sub_expr = riff[(idx_a + 1)..(idx_b + 1)]\n\
-        lead = Saw(cutoff: 1.4khz)\n\
-        #a 1bar {\n\
-            lead sub_var\n\
-        }\n\
-        #b 1bar {\n\
-            lead (sub_expr + 12semitones)\n\
-        }\n\
-        song {\n\
-            #a\n\
-            #b\n\
-        }\n";
+    let src = r#"bpm: 124
+mastering: #raw
+automix: off
+riff = [C4 D4 E4 F4  G4 A4 B4 C5]
+idx_a = 1
+idx_b = 5
+sub_var = riff[idx_a..idx_b]
+sub_expr = riff[(idx_a + 1)..(idx_b + 1)]
+lead = Saw(cutoff: 1.4khz)
+#a 1bar {
+lead sub_var
+}
+#b 1bar {
+lead (sub_expr + 12semitones)
+}
+song {
+#a
+#b
+}
+"#;
     let graph = compile_clean_graph(src);
     let lead_notes = graph
         .events
@@ -499,7 +659,15 @@ fn r28_f06_pattern_slice_range_supports_variable_and_expression_bounds() {
         "riff[2..6] + 12semitones must start on E5 (76), got {first_sec_b}"
     );
 
-    let bad_dots = "bpm: 120\ns = Saw()\n#p 1bar {\n    s [C4 .. E4]\n}\nsong {\n    #p\n}\n";
+    let bad_dots = r#"bpm: 120
+s = Saw()
+#p 1bar {
+    s [C4 .. E4]
+}
+song {
+    #p
+}
+"#;
     assert!(
         has_diagnostic_code(bad_dots, DiagnosticCode::RemovedSpelling),
         "Legacy `..` rest inside pattern must still emit RemovedSpelling"
@@ -509,14 +677,34 @@ fn r28_f06_pattern_slice_range_supports_variable_and_expression_bounds() {
 #[test]
 fn r28_f07_zero_indexed_stage_selector_rejected_across_presets_copies_and_sections() {
     let neg_cases = [
-        "preset P() = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)\nbad = P { lpf#0.cutoff: 500hz }\n",
-        "preset P() = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)\nbad = P(lpf#0.cutoff: 500hz)\n",
-        "preset P() = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)\nt1 = P()\nt2 = t1 { lpf#0.cutoff: 1.5khz }\n",
-        "t1 = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)\n#z 1bar {\n    t1.lpf#0.cutoff = 1.5khz\n    t1 [C4]\n}\n",
+        r#"preset P() = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)
+bad = P { lpf#0.cutoff: 500hz }
+"#,
+        r#"preset P() = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)
+bad = P(lpf#0.cutoff: 500hz)
+"#,
+        r#"preset P() = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)
+t1 = P()
+t2 = t1 { lpf#0.cutoff: 1.5khz }
+"#,
+        r#"t1 = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)
+#z 1bar {
+    t1.lpf#0.cutoff = 1.5khz
+    t1 [C4]
+}
+"#,
     ];
     for snippet in neg_cases {
         let full = format!(
-            "bpm: 120\n{snippet}s = Saw()\n#p 1bar {{\n    s [C4]\n}}\nsong {{\n    #p\n}}\n"
+            r#"bpm: 120
+{snippet}s = Saw()
+#p 1bar {{
+    s [C4]
+}}
+song {{
+    #p
+}}
+"#
         );
         assert!(
             has_error_diagnostic(&full),
@@ -524,18 +712,21 @@ fn r28_f07_zero_indexed_stage_selector_rejected_across_presets_copies_and_sectio
         );
     }
 
-    let pos = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        preset P() = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)\n\
-        t_s1 = P { lpf#1.cutoff: 500hz }\n\
-        t1 = P()\n\
-        t2 = t1 { lpf#2.cutoff: 1.5khz }\n\
-        #s 1bar {\n\
-            t_s1 [C4 _ _ _]\n\
-            t2 [_ E4 _ _]\n\
-        }\n\
-        song {\n\
-            #s\n\
-        }\n";
+    let pos = r#"bpm: 120
+mastering: #raw
+automix: off
+preset P() = Saw().lpf(cutoff: 800hz).lpf(cutoff: 2khz)
+t_s1 = P { lpf#1.cutoff: 500hz }
+t1 = P()
+t2 = t1 { lpf#2.cutoff: 1.5khz }
+#s 1bar {
+t_s1 [C4 _ _ _]
+t2 [_ E4 _ _]
+}
+song {
+#s
+}
+"#;
     let graph = compile_clean_graph(pos);
     let mut rt = AudioRuntime::new(SR_48K);
     rt.load_graph(graph.clone(), false);
@@ -568,15 +759,45 @@ fn r28_f07_zero_indexed_stage_selector_rejected_across_presets_copies_and_sectio
 #[test]
 fn r28_f08_choose_and_rand_inside_step_locks_and_ctors_validate_units_ranges_and_tags() {
     let neg_cases = [
-        "lead = Saw()\n#s 1bar {\n    lead [C4(cutoff: choose(400hz, 999khz)) _ _ _]\n}\n",
-        "lead = Saw()\n#s 1bar {\n    lead [C4(cutoff: choose(400hz, 50ms)) _ _ _]\n}\n",
-        "d = Drum()\n#s 1bar {\n    d [kick(decay: choose(120ms, 440hz)) _ _ _]\n}\n",
-        "d = Drum()\n#s 1bar {\n    d [kick(decay: choose(120ms, 99s)) _ _ _]\n}\n",
-        "lead = Saw(waveform: choose(#saw, #bogus_wave))\n#s 1bar {\n    lead [C4]\n}\n",
-        "lead = Saw()\n#s 1bar {\n    lead [C4(cutoff: rand(400hz, 999khz)) _ _ _]\n}\n",
+        r#"lead = Saw()
+#s 1bar {
+    lead [C4(cutoff: choose(400hz, 999khz)) _ _ _]
+}
+"#,
+        r#"lead = Saw()
+#s 1bar {
+    lead [C4(cutoff: choose(400hz, 50ms)) _ _ _]
+}
+"#,
+        r#"d = Drum()
+#s 1bar {
+    d [kick(decay: choose(120ms, 440hz)) _ _ _]
+}
+"#,
+        r#"d = Drum()
+#s 1bar {
+    d [kick(decay: choose(120ms, 99s)) _ _ _]
+}
+"#,
+        r#"lead = Saw(waveform: choose(#saw, #bogus_wave))
+#s 1bar {
+    lead [C4]
+}
+"#,
+        r#"lead = Saw()
+#s 1bar {
+    lead [C4(cutoff: rand(400hz, 999khz)) _ _ _]
+}
+"#,
     ];
     for snippet in neg_cases {
-        let full = format!("bpm: 120\n{snippet}song {{\n    #s\n}}\n");
+        let full = format!(
+            r#"bpm: 120
+{snippet}song {{
+    #s
+}}
+"#
+        );
         assert!(
             has_error_diagnostic(&full),
             "Invalid choose/rand param `{snippet}` must emit SEVERITY_ERROR"

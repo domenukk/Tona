@@ -643,7 +643,14 @@ mod tests {
         let (_graph, left, _right) = slot
             .studio_instance
             .render_source_with_session_samples(
-                Some("bpm: 120\nvox = Audio()\nsong {\n    vox 1 \"audio/rec/vox_take1.wav\"\n}\n"),
+                Some(
+                    r#"bpm: 120
+vox = Audio()
+song {
+    vox 1 "audio/rec/vox_take1.wav"
+}
+"#,
+                ),
                 0.25,
             )
             .expect("render session with single-PUT sample");
@@ -733,7 +740,10 @@ mod tests {
             blob_quota: BlobQuotaConfig::default(),
         };
         let sid = "c2rbac0001";
-        let seed_src = "bpm: 124\nbass = Saw(cutoff: 400hz)\nlead = PolySynth(cutoff: 1000hz)\n";
+        let seed_src = r#"bpm: 124
+bass = Saw(cutoff: 400hz)
+lead = PolySynth(cutoff: 1000hz)
+"#;
         let _seed = collab
             .create_or_get_session(Some(sid), Some("C2 Room"), Some(seed_src))
             .expect("seed");

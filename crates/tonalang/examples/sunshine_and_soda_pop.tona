@@ -1,4 +1,4 @@
-// Sunshine & Soda Pop — warm soulful lo-fi chillhop & Rhodes serenade, 86 BPM, C major
+// Sunshine & Soda Pop — warm lo-fi chillhop with tine electric piano, 86 BPM, C major
 
 use "stdlib/instruments/bass.tona"
 
@@ -184,7 +184,7 @@ bass_warm = SubBass(voices: 2, cutoff: 280hz, gain: 0.56)
         makeup: 1.2db,
     )
 
-rhodes = PolySynth(
+tine_piano = PolySynth(
     voices: 12,
     waveform: #tine_piano,
     waveform_secondary: #triangle,
@@ -353,7 +353,7 @@ kick.duck(
     release: 92ms,
 )
 kick.duck(
-    rhodes,
+    tine_piano,
     synth_lead,
     vibes,
     amount: 0.2,
@@ -368,7 +368,7 @@ mix {
     hats_o      -5.2db  pan: 0.24
     sub_bass    -2db
     bass_warm   -1.8db
-    rhodes      -1.8db  pan: -0.14
+    tine_piano  -1.8db  pan: -0.14
     pad_warm    -2.4db
     synth_lead  -2db
     vibes       -3.4db  pan: 0.16
@@ -376,8 +376,8 @@ mix {
 }
 
 #morning_coffee 8bars {
-    rhodes (chords_main * 2).vel(0.54)
-    rhodes.cutoff 1.8khz -> 3.8khz over 8bars
+    tine_piano (chords_main * 2).vel(0.54)
+    tine_piano.cutoff 1.8khz -> 3.8khz over 8bars
     vibes (vibes_color * 2).vel(0.52)
     at(4bars, dur: 4bars) {
         hats_c (hat_eight).vel(0.46)
@@ -391,7 +391,7 @@ mix {
     hats_c (hat_swung).vel(0.74)
     sub_bass (sub_main * 2).vel(0.78)
     bass_warm (bass_smooth * 2).vel(0.8)
-    rhodes (chords_main * 2).vel(0.8)
+    tine_piano (chords_main * 2).vel(0.8)
     pad_warm (chords_main * 2).vel(0.68)
     synth_lead (melody_verse * 2).vel(0.82)
     vibes (vibes_color * 2).vel(0.76)
@@ -408,7 +408,7 @@ mix {
     hats_o hat_open_p
     sub_bass (sub_nostal * 3)
     bass_warm (bass_smooth * 3)
-    rhodes (chords_nostal * 3)
+    tine_piano (chords_nostal * 3)
     pad_warm (chords_nostal * 3)
     pad_warm.cutoff 3.6khz -> 5.6khz over 12bars
     synth_lead (melody_chorus * 3)
@@ -419,7 +419,7 @@ mix {
 }
 
 #velvet_dream 8bars {
-    rhodes (chords_dream * 2).vel(0.72)
+    tine_piano (chords_dream * 2).vel(0.72)
     pad_warm (chords_dream * 2).vel(0.72)
     vibes (vibes_color * 2).vel(0.68)
     at(4bars, dur: 4bars) {
@@ -442,9 +442,9 @@ mix {
     snare (snare_back).vel(0.64)
     hats_c (hat_eight).vel(0.46)
     sub_bass (sub_main * 2).vel(0.64)
-    rhodes (chords_main * 2).vel(0.68)
+    tine_piano (chords_main * 2).vel(0.68)
     pad_warm (chords_main * 2).vel(0.64)
     synth_lead (melody_intro * 4).vel(0.68)
-    rhodes.cutoff 4khz -> 1.6khz over 8bars
+    tine_piano.cutoff 4khz -> 1.6khz over 8bars
     pad_warm.cutoff 3.8khz -> 1.4khz over 8bars
 }

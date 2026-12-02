@@ -104,7 +104,7 @@ tom_rumble = Drum(
     .hpf(58hz)
     .lpf(155hz)
 
-// 3. Analog subtractive, cyber pluck, acid 303, modular & dub-techno synths
+// 3. Analog subtractive, cyber pluck, acid line, modular & dub-techno synths
 sub_bass = SubBass(voices: 2, cutoff: 185hz, gain: 0.64)
     .lpf(155hz)
 
@@ -145,7 +145,7 @@ mid_bass = Synth(
         high: 0.5db,
     )
 
-acid_303 = PolySynth(
+acid_line = PolySynth(
     voices: 24,
     waveform: #saw,
     waveform_secondary: #pulse,
@@ -747,7 +747,7 @@ perc_fm -> hat_lpf
 hat_lpf -> hat_chorus -> mid_high_comp
 
 mid_bass -> bass_flt -> bass_sc -> bass_demask -> mid_high_comp
-acid_303 -> acid_flt -> acid_delay -> acid_sc -> mid_high_comp
+acid_line -> acid_flt -> acid_delay -> acid_sc -> mid_high_comp
 modular_seq -> mod_flt -> mod_phaser -> mod_delay -> mod_rev -> mod_sc -> mid_high_comp
 wt_cyber -> wt_flt -> wt_delay -> wt_sc -> mid_high_comp
 dub_stab -> stab_flt -> stab_chorus -> stab_delay -> stab_rev -> stab_sc -> mid_high_comp

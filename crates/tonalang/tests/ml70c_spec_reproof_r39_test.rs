@@ -261,14 +261,31 @@ fn write_three_tone_wav(path: &Path, total_frames: usize) {
 
 #[test]
 fn r39_f01_companion_auto_filter_synced_across_ramps_snaps_lanes_and_live() {
-    let ref_4k_src = "bpm: 120\nmastering: #raw\nautomix: off\nb = Bass(cutoff: 4khz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\n#s 1bar { b [C3:1bar] }\nsong { #s }\n";
+    let ref_4k_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b = Bass(cutoff: 4khz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)
+#s 1bar { b [C3:1bar] }
+song { #s }
+"#;
     let ref_st = render_stereo_finite(compile_clean_str(ref_4k_src), FRAMES_ONE_BEAT_120BPM_48K);
     let ref_4k_hl = bass_hl_ratio(
         &ref_st.0[BEAT_EDGE_SKIP_FRAMES..FRAMES_ONE_BEAT_120BPM_48K - BEAT_EDGE_SKIP_FRAMES],
     );
     let min_open_hl = ref_4k_hl * AUTO_FILTER_OPEN_FRACTION_MIN;
 
-    let ramp_src = "bpm: 120\nmastering: #raw\nautomix: off\nb1 = Bass(cutoff: 300hz, res: 0.5, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\nb2 = b1(cutoff: 250hz, res: 0.2)\n#s 2bars {\n    b1 [_]\n    b2 [C3:2bars]\n    b2.cutoff 250hz -> 4khz over 2bars\n}\nsong { #s }\n";
+    let ramp_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b1 = Bass(cutoff: 300hz, res: 0.5, filter_env_amount: 0, pitch_drift: 0, gain: -3db)
+b2 = b1(cutoff: 250hz, res: 0.2)
+#s 2bars {
+    b1 [_]
+    b2 [C3:2bars]
+    b2.cutoff 250hz -> 4khz over 2bars
+}
+song { #s }
+"#;
     let ramp_st = render_stereo_finite(compile_clean_str(ramp_src), FRAMES_EIGHT_BEATS_120BPM_48K);
     let ramp_end_hl = bass_hl_ratio(&ramp_st.0[RAMP_END_START_FRAME..RAMP_END_STOP_FRAME]);
     assert!(
@@ -276,7 +293,26 @@ fn r39_f01_companion_auto_filter_synced_across_ramps_snaps_lanes_and_live() {
         "#section ramp `b2.cutoff 250hz -> 4khz` left `b2_filter` muffled: end_hl={ramp_end_hl:.6} < {min_open_hl:.6}"
     );
 
-    let snap_src = "bpm: 120\nmastering: #raw\nautomix: off\nb1 = Bass(cutoff: 300hz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\nb2 = b1(cutoff: 250hz, res: 0.2)\n#s1 1bar {\n    b1 [_]\n    b2 [C3:1bar]\n    b2.cutoff = 4khz\n}\n#s2 1bar {\n    b1 [_]\n    b2 [C3:1bar]\n    b2.cutoff = 4khz\n}\nsong {\n    #s1\n    #s2\n}\n";
+    let snap_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b1 = Bass(cutoff: 300hz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)
+b2 = b1(cutoff: 250hz, res: 0.2)
+#s1 1bar {
+    b1 [_]
+    b2 [C3:1bar]
+    b2.cutoff = 4khz
+}
+#s2 1bar {
+    b1 [_]
+    b2 [C3:1bar]
+    b2.cutoff = 4khz
+}
+song {
+    #s1
+    #s2
+}
+"#;
     let snap_graph = compile_clean_str(snap_src);
     let static_f_cut = snap_graph
         .nodes
@@ -295,7 +331,20 @@ fn r39_f01_companion_auto_filter_synced_across_ramps_snaps_lanes_and_live() {
         "#s2 snap `b2.cutoff = 4khz` left `b2_filter` muffled: s2_hl={s2_hl:.6} < {min_open_hl:.6}"
     );
 
-    let lane_src = "bpm: 120\nmastering: #raw\nautomix: off\nb1 = Bass(cutoff: 300hz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\nb2 = b1(cutoff: 250hz, res: 0.2)\n#s 2bars {\n    b1 [_]\n    b2 [C3:2bars]\n}\nsong {\n    #s\n    b2.cutoff 1: 250hz 3: 4khz\n}\n";
+    let lane_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b1 = Bass(cutoff: 300hz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)
+b2 = b1(cutoff: 250hz, res: 0.2)
+#s 2bars {
+    b1 [_]
+    b2 [C3:2bars]
+}
+song {
+    #s
+    b2.cutoff 1: 250hz 3: 4khz
+}
+"#;
     let lane_st = render_stereo_finite(compile_clean_str(lane_src), FRAMES_EIGHT_BEATS_120BPM_48K);
     let lane_end_hl = bass_hl_ratio(&lane_st.0[RAMP_END_START_FRAME..RAMP_END_STOP_FRAME]);
     assert!(
@@ -303,7 +352,13 @@ fn r39_f01_companion_auto_filter_synced_across_ramps_snaps_lanes_and_live() {
         "song lane `b2.cutoff 1: 250hz 3: 4khz` left `b2_filter` muffled: end_hl={lane_end_hl:.6} < {min_open_hl:.6}"
     );
 
-    let live_src = "bpm: 120\nmastering: #raw\nautomix: off\nb2 = Bass(cutoff: 250hz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\n#s 2bars { b2 [C3:2bars] }\nsong { #s }\n";
+    let live_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b2 = Bass(cutoff: 250hz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)
+#s 2bars { b2 [C3:2bars] }
+song { #s }
+"#;
     let mut rt = AudioRuntime::new(SR_48K);
     rt.load_graph(compile_clean_str(live_src), false);
     rt.play();
@@ -324,7 +379,14 @@ fn r39_f01_companion_auto_filter_synced_across_ramps_snaps_lanes_and_live() {
 fn r39_f02_direct_archetype_and_noise_constructor_inline_modulation_wires_auto_filter() {
     for arch in ["Bass", "Pluck", "Lead", "Pad"] {
         let src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\nb1 = {arch}(cutoff: 300hz + Lfo(3hz, shape: #sine) * 200hz, res: 0.5, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\nb2 = b1(res: 0.2)\n#s 1bar {{ b1 [_] ; b2 [C3:1bar] }}\nsong {{ #s }}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+b1 = {arch}(cutoff: 300hz + Lfo(3hz, shape: #sine) * 200hz, res: 0.5, filter_env_amount: 0, pitch_drift: 0, gain: -3db)
+b2 = b1(res: 0.2)
+#s 1bar {{ b1 [_] ; b2 [C3:1bar] }}
+song {{ #s }}
+"#
         );
         let g = compile_clean_str(&src);
         let b1_f_mod = g
@@ -349,7 +411,13 @@ fn r39_f02_direct_archetype_and_noise_constructor_inline_modulation_wires_auto_f
         }
     }
 
-    let noise_src = "bpm: 120\nmastering: #raw\nautomix: off\nn1 = Noise(gain: -6db, cutoff: 600hz + Lfo(3hz, shape: #sine) * 450hz)\n#s 1bar { n1 [C3:1bar] }\nsong { #s }\n";
+    let noise_src = r#"bpm: 120
+mastering: #raw
+automix: off
+n1 = Noise(gain: -6db, cutoff: 600hz + Lfo(3hz, shape: #sine) * 450hz)
+#s 1bar { n1 [C3:1bar] }
+song { #s }
+"#;
     let gn = compile_clean_str(noise_src);
     let n1_f_mod = gn
         .connections
@@ -373,7 +441,13 @@ fn r39_f02_direct_archetype_and_noise_constructor_inline_modulation_wires_auto_f
 
 #[test]
 fn r39_f03_glued_tilde_tie_repeat_and_modifiers_parse_and_sustain() {
-    let direct_tie_src = "bpm: 120\nmastering: #raw\nautomix: off\ns = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -3db)\n#s 1bar { s [C4 ~*3] }\nsong { #s }\n";
+    let direct_tie_src = r#"bpm: 120
+mastering: #raw
+automix: off
+s = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -3db)
+#s 1bar { s [C4 ~*3] }
+song { #s }
+"#;
     let direct_st = render_stereo_finite(
         compile_clean_str(direct_tie_src),
         FRAMES_FOUR_BEATS_120BPM_48K,
@@ -387,7 +461,13 @@ fn r39_f03_glued_tilde_tie_repeat_and_modifiers_parse_and_sustain() {
         "`s [C4 ~*3]` must sustain C4 across all 4 beats (beat4_rms={direct_b4:.5})"
     );
 
-    let resample_tie_src = "bpm: 120\nmastering: #raw\nautomix: off\nt = Sample(resample(Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: 0db), dur: 2bars, notes: [A4 ~*3 <C4 E4 G4> ~ _ _]))\n#s 2bars { t [C4:2bars] }\nsong { #s }\n";
+    let resample_tie_src = r#"bpm: 120
+mastering: #raw
+automix: off
+t = Sample(resample(Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: 0db), dur: 2bars, notes: [A4 ~*3 <C4 E4 G4> ~ _ _]))
+#s 2bars { t [C4:2bars] }
+song { #s }
+"#;
     let st = render_stereo_finite(
         compile_clean_str(resample_tie_src),
         FRAMES_EIGHT_BEATS_120BPM_48K,
@@ -421,21 +501,46 @@ fn r39_f04_song_pattern_track_row_loops_natural_length_and_audio_clip_loop_tiles
     let song_pat_vs = ws.join("song_pat.tona");
     std::fs::write(
         &song_pat_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\nriff = [C3:1bar]\nvox = Saw(sustain: 1.0, gain: -3db)\nsong {\n    vox 1 riff dur: 4bars\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+riff = [C3:1bar]
+vox = Saw(sustain: 1.0, gain: -3db)
+song {
+    vox 1 riff dur: 4bars
+}
+"#,
     )
     .expect("write song_pat.tona");
 
     let song_aud_vs = ws.join("song_aud.tona");
     std::fs::write(
         &song_aud_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\nvox = Audio()\nsong {\n    vox 1 \"multi.wav\" dur: 4bars loop: 1bar\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+vox = Audio()
+song {
+    vox 1 "multi.wav" dur: 4bars loop: 1bar
+}
+"#,
     )
     .expect("write song_aud.tona");
 
     let sec_aud_vs = ws.join("sec_aud.tona");
     std::fs::write(
         &sec_aud_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\nvox = Audio()\n#s 4bars {\n    vox(\"multi.wav\", dur: 4bars, loop: 1bar)\n}\nsong {\n    #s\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+vox = Audio()
+#s 4bars {
+    vox("multi.wav", dur: 4bars, loop: 1bar)
+}
+song {
+    #s
+}
+"#,
     )
     .expect("write sec_aud.tona");
 

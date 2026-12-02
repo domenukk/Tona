@@ -212,21 +212,39 @@ fn test_r40_f01_method_chained_auto_filter_splicing_and_inline_modulation() {
     let cases = [
         (
             "Noise.reverb",
-            "bpm: 120\nmastering: #raw\nautomix: off\nn = Noise(gain: -6db, cutoff: 600hz + Lfo(3hz, shape: #sine) * 400hz).reverb(0.2)\n#s 1bar { n [C3:1bar] }\nsong { #s }\n",
+            r#"bpm: 120
+mastering: #raw
+automix: off
+n = Noise(gain: -6db, cutoff: 600hz + Lfo(3hz, shape: #sine) * 400hz).reverb(0.2)
+#s 1bar { n [C3:1bar] }
+song { #s }
+"#,
             "n",
             "n_filter",
             true,
         ),
         (
             "Bass.chorus",
-            "bpm: 120\nmastering: #raw\nautomix: off\nb = Bass(cutoff: 350hz + Lfo(4hz, shape: #sine) * 200hz, filter_env_amount: 0, pitch_drift: 0, gain: -3db).chorus(0.2)\n#s 1bar { b [C3:1bar] }\nsong { #s }\n",
+            r#"bpm: 120
+mastering: #raw
+automix: off
+b = Bass(cutoff: 350hz + Lfo(4hz, shape: #sine) * 200hz, filter_env_amount: 0, pitch_drift: 0, gain: -3db).chorus(0.2)
+#s 1bar { b [C3:1bar] }
+song { #s }
+"#,
             "b",
             "b_filter",
             false,
         ),
         (
             "Sample.reverb",
-            "bpm: 120\nmastering: #raw\nautomix: off\nsmp = Sample(resample(Saw(attack: 1ms, sustain: 1.0, release: 5ms, gain: 0db), dur: 1bar, notes: [C3:4]), cutoff: 500hz + Lfo(3hz, shape: #sine) * 350hz).reverb(0.1)\n#s 1bar { smp [C4:1bar] }\nsong { #s }\n",
+            r#"bpm: 120
+mastering: #raw
+automix: off
+smp = Sample(resample(Saw(attack: 1ms, sustain: 1.0, release: 5ms, gain: 0db), dur: 1bar, notes: [C3:4]), cutoff: 500hz + Lfo(3hz, shape: #sine) * 350hz).reverb(0.1)
+#s 1bar { smp [C4:1bar] }
+song { #s }
+"#,
             "smp",
             "smp_filter",
             false,
@@ -272,7 +290,14 @@ fn test_r40_f01_method_chained_auto_filter_splicing_and_inline_modulation() {
         );
     }
 
-    let clone_chained_src = "bpm: 120\nmastering: #raw\nautomix: off\nb1 = Bass(cutoff: 250hz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db).chorus(0.2)\nb2 = b1(cutoff: 4khz)\n#s 1bar { b1 [_] ; b2 [C3:1bar] }\nsong { #s }\n";
+    let clone_chained_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b1 = Bass(cutoff: 250hz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db).chorus(0.2)
+b2 = b1(cutoff: 4khz)
+#s 1bar { b1 [_] ; b2 [C3:1bar] }
+song { #s }
+"#;
     let g_clone = compile_clean_str(clone_chained_src);
     assert!(
         g_clone.nodes.contains_key("b1_filter") && g_clone.nodes.contains_key("b2_filter"),
@@ -291,7 +316,10 @@ fn test_r40_f01_method_chained_auto_filter_splicing_and_inline_modulation() {
 #[test]
 fn test_r40_f02_step_lock_res_drive_baseline_restore_and_lpf_runtime_lane() {
     let lock_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "b1 = Bass(cutoff: 523.25hz, res: 0.05, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\n",
         "b2 = b1(res: 0.05)\n",
         "b3 = b2(res: 0.05)\n",
@@ -351,7 +379,13 @@ fn test_r40_f02_step_lock_res_drive_baseline_restore_and_lpf_runtime_lane() {
         "Step-lock unlock failed: b1_hl={b1_hl:.5}, b2_hl={b2_hl:.5}, res_after={res_after_unlock:.4}, drive_after={drive_after_unlock:.4}, stuck={stuck_locks:?}"
     );
 
-    let ref_4k_src = "bpm: 120\nmastering: #raw\nautomix: off\nb = Bass(cutoff: 4khz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\n#s 1bar { b [C3:1bar] }\nsong { #s }\n";
+    let ref_4k_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b = Bass(cutoff: 4khz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)
+#s 1bar { b [C3:1bar] }
+song { #s }
+"#;
     let ref_st = render_stereo_clean(compile_clean_str(ref_4k_src), FRAMES_ONE_BEAT_120BPM_48K);
     let min_open_hl = bass_hl_ratio(
         &ref_st.0[BEAT_EDGE_SKIP_FRAMES..FRAMES_ONE_BEAT_120BPM_48K - BEAT_EDGE_SKIP_FRAMES],
@@ -359,7 +393,17 @@ fn test_r40_f02_step_lock_res_drive_baseline_restore_and_lpf_runtime_lane() {
 
     for alias in ["cutoff", "lpf"] {
         let lane_src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\nb1 = Bass(cutoff: 250hz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\nb3 = b1(cutoff: 250hz)\n#s 2bars {{ b1 [_] ; b3 [C3:2bars] }}\nsong {{\n    #s\n    b3.{alias} 1: 250hz 3: 4khz\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+b1 = Bass(cutoff: 250hz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)
+b3 = b1(cutoff: 250hz)
+#s 2bars {{ b1 [_] ; b3 [C3:2bars] }}
+song {{
+    #s
+    b3.{alias} 1: 250hz 3: 4khz
+}}
+"#
         );
         let st_lane =
             render_stereo_clean(compile_clean_str(&lane_src), FRAMES_EIGHT_BEATS_120BPM_48K);
@@ -371,7 +415,13 @@ fn test_r40_f02_step_lock_res_drive_baseline_restore_and_lpf_runtime_lane() {
     }
 
     for live_alias in ["lpf", "cut"] {
-        let live_src = "bpm: 120\nmastering: #raw\nautomix: off\nb = Bass(cutoff: 250hz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\n#s 2bars { b [C3:2bars] }\nsong { #s }\n";
+        let live_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b = Bass(cutoff: 250hz, res: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -3db)
+#s 2bars { b [C3:2bars] }
+song { #s }
+"#;
         let mut rt_live = AudioRuntime::new(SR_48K);
         rt_live.load_graph(compile_clean_str(live_src), false);
         rt_live.play();
@@ -393,7 +443,13 @@ fn test_r40_f02_step_lock_res_drive_baseline_restore_and_lpf_runtime_lane() {
 
 #[test]
 fn test_r40_f03_ladder_filter_resonance_modulation_scale_single_and_multi() {
-    let single_src = "bpm: 120\nmastering: #raw\nautomix: off\nb = Bass(cutoff: 523.25hz, res: 0.45 + Lfo(2hz, shape: #square) * 0.40, filter_env_amount: 0, pitch_drift: 0, gain: -3db)\n#s 1bar { b [C3:1bar] }\nsong { #s }\n";
+    let single_src = r#"bpm: 120
+mastering: #raw
+automix: off
+b = Bass(cutoff: 523.25hz, res: 0.45 + Lfo(2hz, shape: #square) * 0.40, filter_env_amount: 0, pitch_drift: 0, gain: -3db)
+#s 1bar { b [C3:1bar] }
+song { #s }
+"#;
     let g_single = compile_clean_str(single_src);
     let (sg_single, ids_single) = compile_to_serialized_graph(&g_single);
     let bf_id = *ids_single.get("b_filter").expect("b_filter id");
@@ -410,7 +466,15 @@ fn test_r40_f03_ladder_filter_resonance_modulation_scale_single_and_multi() {
         "Expected single LFO*0.40 on `LadderFilter.res` to insert ModMap scale=1.60, got {scale_040:.4}"
     );
 
-    let unity_src = "bpm: 120\nmastering: #raw\nautomix: off\nf = LadderFilter(cutoff: 523.25hz, res: 0.0 + Lfo(2hz, shape: #sine) * 1.0)\ns = Saw(gain: -6db)\ns -> f -> out\n#s 1bar { s [C3:1bar] }\nsong { #s }\n";
+    let unity_src = r#"bpm: 120
+mastering: #raw
+automix: off
+f = LadderFilter(cutoff: 523.25hz, res: 0.0 + Lfo(2hz, shape: #sine) * 1.0)
+s = Saw(gain: -6db)
+s -> f -> out
+#s 1bar { s [C3:1bar] }
+song { #s }
+"#;
     let g_unity = compile_clean_str(unity_src);
     let (sg_unity, ids_unity) = compile_to_serialized_graph(&g_unity);
     let f_id = *ids_unity.get("f").expect("f id");
@@ -428,7 +492,10 @@ fn test_r40_f03_ladder_filter_resonance_modulation_scale_single_and_multi() {
     );
 
     let multi_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "l1 = Lfo(2hz, shape: #sine)\n",
         "l2 = Lfo(3hz, shape: #triangle)\n",
         "f = LadderFilter(cutoff: 523.25hz, res: 0.45)\n",
@@ -463,7 +530,17 @@ fn test_r40_f03_ladder_filter_resonance_modulation_scale_single_and_multi() {
 fn test_r40_f04_fractional_tie_rest_and_note_step_division_and_formatter() {
     const TIE_SUSTAIN_DROP_RATIO_MIN: f32 = 25.0;
 
-    let tie_div_src = "bpm: 120\nmastering: #raw\nautomix: off\ns = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -3db)\n#s 1bar {\n    s [C4 ~/2 _/2]\n}\nsong {\n    #s\n}\n";
+    let tie_div_src = r#"bpm: 120
+mastering: #raw
+automix: off
+s = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -3db)
+#s 1bar {
+    s [C4 ~/2 _/2]
+}
+song {
+    #s
+}
+"#;
     let fmt1 = format_script(tie_div_src);
     let fmt2 = format_script(&fmt1);
     assert_eq!(
@@ -491,7 +568,17 @@ fn test_r40_f04_fractional_tie_rest_and_note_step_division_and_formatter() {
         "`[C4 ~/2 _/2]` envelope mismatch: tied_ext_rms={tied_ext_rms:.6}, rest_div_rms={rest_div_rms:.6}"
     );
 
-    let note_div_src = "bpm: 120\nmastering: #raw\nautomix: off\ns = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -3db)\n#s 1bar {\n    s [C4/2 E4/2 G4]\n}\nsong {\n    #s\n}\n";
+    let note_div_src = r#"bpm: 120
+mastering: #raw
+automix: off
+s = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -3db)
+#s 1bar {
+    s [C4/2 E4/2 G4]
+}
+song {
+    #s
+}
+"#;
     let fmt_nd = format_script(note_div_src);
     assert_eq!(fmt_nd, format_script(&fmt_nd));
     assert!(fmt_nd.contains("[C4/2 E4/2 G4]"));
@@ -518,7 +605,15 @@ fn test_r40_f04_fractional_tie_rest_and_note_step_division_and_formatter() {
 
 #[test]
 fn test_r40_f05_song_sub_bar_pattern_tiling_and_fractional_dur_clamping() {
-    let half_bar_src = "bpm: 120\nmastering: #raw\nautomix: off\nhalf = [C3:2beats]\nvox = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -3db)\nsong {\n    vox 1 half dur: 2bars\n}\n";
+    let half_bar_src = r#"bpm: 120
+mastering: #raw
+automix: off
+half = [C3:2beats]
+vox = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -3db)
+song {
+    vox 1 half dur: 2bars
+}
+"#;
     let st_half = render_stereo_clean(
         compile_clean_str(half_bar_src),
         FRAMES_EIGHT_BEATS_120BPM_48K,
@@ -535,7 +630,15 @@ fn test_r40_f05_song_sub_bar_pattern_tiling_and_fractional_dur_clamping() {
         );
     }
 
-    let one_beat_src = "bpm: 120\nmastering: #raw\nautomix: off\nqtr = [C3:1beat]\nvox = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -3db)\nsong {\n    vox 1 qtr dur: 1bar\n}\n";
+    let one_beat_src = r#"bpm: 120
+mastering: #raw
+automix: off
+qtr = [C3:1beat]
+vox = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -3db)
+song {
+    vox 1 qtr dur: 1bar
+}
+"#;
     let st_qtr = render_stereo_clean(
         compile_clean_str(one_beat_src),
         FRAMES_FOUR_BEATS_120BPM_48K,
@@ -550,7 +653,18 @@ fn test_r40_f05_song_sub_bar_pattern_tiling_and_fractional_dur_clamping() {
         );
     }
 
-    let trunc_src = "bpm: 120\nmastering: #raw\nautomix: off\nriff = [C3:1bar]\nvox = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -3db)\nsil = Sine(gain: -60db)\n#tail 1bar { sil [_] }\nsong {\n    vox 1 riff dur: 2.5bars\n    #tail 4\n}\n";
+    let trunc_src = r#"bpm: 120
+mastering: #raw
+automix: off
+riff = [C3:1bar]
+vox = Sine(attack: 1ms, sustain: 1.0, release: 5ms, gain: -3db)
+sil = Sine(gain: -60db)
+#tail 1bar { sil [_] }
+song {
+    vox 1 riff dur: 2.5bars
+    #tail 4
+}
+"#;
     let st_trunc = render_stereo_clean(
         compile_clean_str(trunc_src),
         FRAMES_SIXTEEN_BEATS_120BPM_48K,
@@ -567,7 +681,15 @@ fn test_r40_f05_song_sub_bar_pattern_tiling_and_fractional_dur_clamping() {
         "`vox 1 riff dur: 2.5bars` failed beat-10.0 clamping: beat9_rms={beat9_rms:.6}, beat11_bleed_rms={beat11_rms:.6}"
     );
 
-    let pickup_src = "bpm: 120\nmastering: #raw\nautomix: off\nhook_riff = [G4 A4 B4 D5]\nlead = Sine(gain: -3db)\nsong {\n    lead 1 hook_riff dur: 1bar\n}\n";
+    let pickup_src = r#"bpm: 120
+mastering: #raw
+automix: off
+hook_riff = [G4 A4 B4 D5]
+lead = Sine(gain: -3db)
+song {
+    lead 1 hook_riff dur: 1bar
+}
+"#;
     let g_pickup = compile_clean_str(pickup_src);
     let pickup_notes = g_pickup
         .events

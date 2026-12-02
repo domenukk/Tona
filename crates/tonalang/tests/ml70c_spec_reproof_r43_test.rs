@@ -267,12 +267,20 @@ fn test_r43_f01_c0_continuous_strictly_monotonic_drive_across_ladder_filter_and_
     for d in drive_points {
         let src = format!(
             concat!(
-                "bpm: 120\nmastering: #raw\nautomix: off\n",
+                r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
                 "b = Bass(cutoff: 900hz, res: 0.25, drive: {d}, filter_env_amount: 0, pitch_drift: 0, gain: -8db)\n",
                 "ps = PolySynth(#saw, cutoff: 900hz, res: 0.25, drive: {d}, gain: -8db)\n",
                 "ps_exp = PolySynth(#saw, cutoff: 900hz, res: 0.25, timbre: 0.90, gain: -8db)\n",
-                "lf = LadderFilter(cutoff: 900hz, res: 0.25, drive: {d})\ns_in = Saw(gain: -8db)\ns_in -> lf -> out\n",
-                "#s 1bar {{ b [C3:1bar] ; ps [E3:1bar] ; ps_exp [G3:1bar] ; s_in [C3:1bar] }}\nsong {{ #s }}\n",
+                r#"lf = LadderFilter(cutoff: 900hz, res: 0.25, drive: {d})
+s_in = Saw(gain: -8db)
+s_in -> lf -> out
+"#,
+                r#"#s 1bar {{ b [C3:1bar] ; ps [E3:1bar] ; ps_exp [G3:1bar] ; s_in [C3:1bar] }}
+song {{ #s }}
+"#,
             ),
             d = d
         );
@@ -333,12 +341,23 @@ fn test_r43_f01_c0_continuous_strictly_monotonic_drive_across_ladder_filter_and_
 
 fn assert_continuous_drive_ramp_and_macro_monotonic() {
     let ramp_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "b_rmp = Bass(cutoff: 900hz, res: 0.25, drive: 0.0, filter_env_amount: 0, pitch_drift: 0, gain: -8db)\n",
         "b_mac = Bass(cutoff: 900hz, res: 0.25, drive: 0.0, filter_env_amount: 0, pitch_drift: 0, gain: -8db)\n",
         "macro heat = 0.0 { b_mac.drive: 0.0..2.5 }\n",
-        "#s 1bar {\n    b_rmp [G3:1bar] ; b_rmp.drive 0.0 -> 2.5 #lin over 1bar\n    b_mac [E3:1bar]\n}\n",
-        "song {\n    #s\n    heat 1: 0.0 2: 1.0 #lin\n}\n",
+        r#"#s 1bar {
+    b_rmp [G3:1bar] ; b_rmp.drive 0.0 -> 2.5 #lin over 1bar
+    b_mac [E3:1bar]
+}
+"#,
+        r#"song {
+    #s
+    heat 1: 0.0 2: 1.0 #lin
+}
+"#,
     );
     let graph = compile_filtered(ramp_src, false);
     let mut rt = AudioRuntime::new(SR_48K);
@@ -379,7 +398,10 @@ fn assert_continuous_drive_ramp_and_macro_monotonic() {
 #[test]
 fn test_r43_f02_top_level_comma_polyrhythm_layers_per_spec_section_5_1() {
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "plain = [1, 2, 3]\n",
         "nested = [[0, 1], [2, 3]]\n",
         "assert_eq(plain[0], 1)\n",
@@ -387,8 +409,14 @@ fn test_r43_f02_top_level_comma_polyrhythm_layers_per_spec_section_5_1() {
         "assert_eq(nested[0][1], 1)\n",
         "assert_eq(nested[1][1], 3)\n",
         "drums = Drum(kit: #punchy_dance, gain: -4db)\n",
-        "#s 1bar {\n    drums [kick snare, hat hat hat]\n}\n",
-        "song {\n    #s\n}\n",
+        r#"#s 1bar {
+    drums [kick snare, hat hat hat]
+}
+"#,
+        r#"song {
+    #s
+}
+"#,
     );
     let fmt1 = format_script(src);
     assert_eq!(
@@ -425,13 +453,22 @@ fn test_r43_f03_numeric_slice_fractional_step_division_in_sampler_slice_patterns
 
     let flat_path = guard.path.join("flat_slice.tona");
     let flat_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "fracs = [1/2, 3/4]\n",
         "assert_eq(fracs[0], 0.5)\n",
         "assert_eq(fracs[1], 0.75)\n",
         "smp = Sample(\"chop.wav\", gain: -4db).slice(4)\n",
-        "#s 1bar {\n    smp [0 ~/2 _/2 1/2 2/2]\n}\n",
-        "song {\n    #s\n}\n",
+        r#"#s 1bar {
+    smp [0 ~/2 _/2 1/2 2/2]
+}
+"#,
+        r#"song {
+    #s
+}
+"#,
     );
     if let Err(err) = std::fs::write(&flat_path, flat_src) {
         panic!("write flat_slice.tona: {err}");
@@ -459,10 +496,19 @@ fn test_r43_f03_numeric_slice_fractional_step_division_in_sampler_slice_patterns
 
     let poly_path = guard.path.join("poly_slice.tona");
     let poly_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "smp = Sample(\"chop.wav\", gain: -4db).slice(4)\n",
-        "#s 1bar {\n    smp [0 ~/2 _/2, 1/2 2/2]\n}\n",
-        "song {\n    #s\n}\n",
+        r#"#s 1bar {
+    smp [0 ~/2 _/2, 1/2 2/2]
+}
+"#,
+        r#"song {
+    #s
+}
+"#,
     );
     if let Err(err) = std::fs::write(&poly_path, poly_src) {
         panic!("write poly_slice.tona: {err}");
@@ -500,13 +546,23 @@ fn sample_reverb_mix_at_frames(graph: CompiledGraph, frames: usize) -> f32 {
 #[test]
 fn test_r43_f04_song_overlap_preserves_exact_nonlinear_curve_coordinates_on_split_section_ramps() {
     let ov1_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "vox = Sine(gain: -4db).reverb(mix: 0.0)\n",
         "#sec 1bar { vox [C3:1bar] ; vox.reverb.mix 0.0 -> 1.0 #smooth over 1bar }\n",
-        "song {\n    #sec\n    vox.reverb.mix 1.3: 0.90\n}\n",
+        r#"song {
+    #sec
+    vox.reverb.mix 1.3: 0.90
+}
+"#,
     );
     let ref1_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "vox = Sine(gain: -4db).reverb(mix: 0.0)\n",
         "#sec 1bar { vox [C3:1bar] ; vox.reverb.mix 0.0 -> 1.0 #smooth over 1bar }\n",
         "song { #sec }\n",
@@ -528,18 +584,33 @@ fn test_r43_f04_song_overlap_preserves_exact_nonlinear_curve_coordinates_on_spli
     );
 
     let ov25_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "vox = Sine(gain: -4db).reverb(mix: 0.0)\n",
         "#sec 1bar { vox [C3:1bar] ; vox.reverb.mix 0.0 -> 1.0 #smooth over 1bar }\n",
         "#tail 1bar { vox [_] }\n",
-        "song {\n    #sec 1 dur: 2.5bars\n    #tail 4\n    vox.reverb.mix 3.2: 0.85\n}\n",
+        r#"song {
+    #sec 1 dur: 2.5bars
+    #tail 4
+    vox.reverb.mix 3.2: 0.85
+}
+"#,
     );
     let ref25_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "vox = Sine(gain: -4db).reverb(mix: 0.0)\n",
         "#sec 1bar { vox [C3:1bar] ; vox.reverb.mix 0.0 -> 1.0 #smooth over 1bar }\n",
         "#tail 1bar { vox [_] }\n",
-        "song {\n    #sec 1 dur: 3bars\n    #tail 4\n}\n",
+        r#"song {
+    #sec 1 dur: 3bars
+    #tail 4
+}
+"#,
     );
     let g_ov25 = compile_filtered(ov25_src, true);
     let g_ref25 = compile_filtered(ref25_src, false);
@@ -571,13 +642,23 @@ fn test_r43_f04_song_overlap_preserves_exact_nonlinear_curve_coordinates_on_spli
 fn assert_mid_ramp_right_half_preserves_orig_start_and_from() {
     const BEAT_6_FRAMES_120BPM_48K: usize = 6 * FRAMES_ONE_BEAT_120BPM_48K;
     let mid_ov_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "vox = Sine(gain: -4db).reverb(mix: 0.0)\n",
         "#sec 2bars { vox [C3:2bars] ; vox.reverb.mix 0.0 -> 1.0 #smooth over 2bars }\n",
-        "song {\n    #sec\n    vox.reverb.mix 1.3: 0.90 2.1: 0.90\n}\n",
+        r#"song {
+    #sec
+    vox.reverb.mix 1.3: 0.90 2.1: 0.90
+}
+"#,
     );
     let mid_ref_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "vox = Sine(gain: -4db).reverb(mix: 0.0)\n",
         "#sec 2bars { vox [C3:2bars] ; vox.reverb.mix 0.0 -> 1.0 #smooth over 2bars }\n",
         "song { #sec }\n",
@@ -654,9 +735,21 @@ fn test_r43_f05_companion_filtered_generators_enforce_zero_to_ten_drive_bounds()
     for (idx, (label, ctor)) in invalid_ctors.into_iter().enumerate() {
         let p = guard.path.join(format!("invalid_{idx}.tona"));
         let body = if label.starts_with("Audio(") {
-            format!("bpm: 120\nx = {ctor}\n#s 1bar {{ x \"loop.wav\" }}\nsong {{ #s }}\n")
+            format!(
+                r#"bpm: 120
+x = {ctor}
+#s 1bar {{ x "loop.wav" }}
+song {{ #s }}
+"#
+            )
         } else {
-            format!("bpm: 120\nx = {ctor}\n#s 1bar {{ x [C3:1bar] }}\nsong {{ #s }}\n")
+            format!(
+                r#"bpm: 120
+x = {ctor}
+#s 1bar {{ x [C3:1bar] }}
+song {{ #s }}
+"#
+            )
         };
         if let Err(err) = std::fs::write(&p, body) {
             panic!("write `{}`: {err}", p.display());
@@ -671,12 +764,17 @@ fn test_r43_f05_companion_filtered_generators_enforce_zero_to_ten_drive_bounds()
 
     let valid_path = guard.path.join("valid_high_drive.tona");
     let valid_src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "nz = Noise(#pink, cutoff: 900hz, res: 0.25, drive: 2.5, gain: -8db)\n",
         "ad = Additive(partials: 6, cutoff: 900hz, res: 0.25, drive: 6.0, gain: -8db)\n",
         "md = ModalSynth(brightness: 0.5, cutoff: 900hz, res: 0.25, drive: 2.5, gain: -8db)\n",
         "sm = Sample(\"hit.wav\", cutoff: 900hz, res: 0.25, drive: 2.5, gain: -8db)\n",
-        "#s 1bar { nz [C3:1bar] ; ad [E3:1bar] ; md [G3:1bar] ; sm [C4:1bar] }\nsong { #s }\n",
+        r#"#s 1bar { nz [C3:1bar] ; ad [E3:1bar] ; md [G3:1bar] ; sm [C4:1bar] }
+song { #s }
+"#,
     );
     if let Err(err) = std::fs::write(&valid_path, valid_src) {
         panic!("write valid_high_drive.tona: {err}");
@@ -688,14 +786,23 @@ fn test_r43_f05_companion_filtered_generators_enforce_zero_to_ten_drive_bounds()
 #[test]
 fn test_r43_f06_inline_lfo_modulation_on_polysynth_drive_mirrors_to_companion_filter_drive() {
     let src = concat!(
-        "bpm: 120\nmastering: #raw\nautomix: off\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+"#,
         "b_lfo = Bass(cutoff: 900hz, res: 0.25, drive: 0.5 + Lfo(2hz, shape: #sine) * 0.4, filter_env_amount: 0, pitch_drift: 0, gain: -8db)\n",
         "b0 = Bass(cutoff: 900hz, res: 0.25, drive: 0.2, filter_env_amount: 0, pitch_drift: 0, gain: -8db).chorus(0.1)\n",
         "b_clone = b0(drive: 0.5 + Lfo(2hz, shape: #sine) * 0.4)\n",
         "ps_timbre = PolySynth(#saw, cutoff: 900hz, res: 0.25, timbre: 0.5 + Lfo(2hz, shape: #sine) * 0.3, gain: -8db)\n",
         "n_lfo = Noise(#pink, cutoff: 800hz, res: 0.3, drive: 0.5 + Lfo(2hz, shape: #sine) * 0.4, gain: -8db)\n",
-        "#s 1bar {\n    b0 [_] ; b_lfo [C3:1bar] ; b_clone [E3:1bar] ; ps_timbre [G3:1bar] ; n_lfo [C3:1bar]\n}\n",
-        "song {\n    #s\n}\n",
+        r#"#s 1bar {
+    b0 [_] ; b_lfo [C3:1bar] ; b_clone [E3:1bar] ; ps_timbre [G3:1bar] ; n_lfo [C3:1bar]
+}
+"#,
+        r#"song {
+    #s
+}
+"#,
     );
     let graph = compile_filtered(src, false);
     let (sg, ids) = compile_to_serialized_graph(&graph);

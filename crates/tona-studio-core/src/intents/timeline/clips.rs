@@ -652,9 +652,18 @@ mod tests {
     fn m41_7_move_trim_and_split_clip_honor_mid_song_meter_changes() {
         let mut state = StudioState::new();
         state.code_text = alloc::string::String::from(
-            "bpm: 120\nmeter: 4/4\nlead = PolySynth()\n\
-             #intro 2bars {\n    lead [C4 _ _ _  E4 _ _ _  G4 _ _ _  B4 _ _ _]\n}\n\
-             song {\n    #intro\n    lead 1 #intro dur: 2bars name: \"lead_a\"\n    meter 1: 4/4  3: 7/8\n}\n",
+            r#"bpm: 120
+meter: 4/4
+lead = PolySynth()
+#intro 2bars {
+    lead [C4 _ _ _  E4 _ _ _  G4 _ _ _  B4 _ _ _]
+}
+song {
+    #intro
+    lead 1 #intro dur: 2bars name: "lead_a"
+    meter 1: 4/4  3: 7/8
+}
+"#,
         );
         crate::intents::sync_state_from_code_lens(&mut state);
         let lead_idx = state
@@ -743,9 +752,16 @@ mod tests {
     fn m41_7_slip_clip_content_materializes_code_only_clip_without_not_found() {
         let mut state = StudioState::new();
         state.code_text = alloc::string::String::from(
-            "bpm: 120\nmeter: 7/8\nlead = PolySynth()\n\
-             #main 2bars {\n    lead [C4 _ E4 _ G4 _ B4]\n}\n\
-             song {\n    #main\n}\n",
+            r#"bpm: 120
+meter: 7/8
+lead = PolySynth()
+#main 2bars {
+    lead [C4 _ E4 _ G4 _ B4]
+}
+song {
+    #main
+}
+"#,
         );
         // Deliberately clear `lead.clips` on a code-only track to verify `ensure_clip_if_code_only`
         crate::intents::sync_state_from_code_lens(&mut state);

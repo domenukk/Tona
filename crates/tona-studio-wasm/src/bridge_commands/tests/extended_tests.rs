@@ -49,7 +49,12 @@ fn test_m25_3_samples_manifest_recorded_take_pcm_and_vibe_v3_hydration() {
         &BridgeCommandRequest {
             cmd: String::from("export_seekable_tona_bundle_v3"),
             code: Some(String::from(
-                "bpm: 128\nvox = Audio(\"vox_take_01.wav\")\n#intro 4bars {\n    vox [x _ _ _]\n}\n",
+                r#"bpm: 128
+vox = Audio("vox_take_01.wav")
+#intro 4bars {
+    vox [x _ _ _]
+}
+"#,
             )),
             ..BridgeCommandRequest::default()
         },
@@ -251,10 +256,18 @@ fn test_m25_3_render_video_stage_frame_and_export_video_mp4_and_gif() {
 #[test]
 fn test_m25_3_embedded_tona_jj_repo_snapshots_checkout_restore_fork_and_conflicts() {
     let mut worker = WasmStudioWorker::for_project("#s=m25_3_jj");
-    let v1_src =
-        "bpm: 120\nlead = PolySynth(cutoff: 1200hz)\n#intro 4bars {\n    lead [C4 E4 G4 B4]\n}\n";
-    let v2_src =
-        "bpm: 140\nlead = PolySynth(cutoff: 3400hz)\n#intro 4bars {\n    lead [D4 F4 A4 C5]\n}\n";
+    let v1_src = r#"bpm: 120
+lead = PolySynth(cutoff: 1200hz)
+#intro 4bars {
+    lead [C4 E4 G4 B4]
+}
+"#;
+    let v2_src = r#"bpm: 140
+lead = PolySynth(cutoff: 3400hz)
+#intro 4bars {
+    lead [D4 F4 A4 C5]
+}
+"#;
 
     worker.execute_bridge_command(
         &BridgeCommandRequest {
@@ -328,7 +341,12 @@ fn test_m25_3_embedded_tona_jj_repo_snapshots_checkout_restore_fork_and_conflict
         &BridgeCommandRequest {
             cmd: String::from("load_script"),
             code: Some(String::from(
-                "bpm: 132\nlead = PolySynth(cutoff: 2100hz)\n#intro 4bars {\n    lead [E4 G4 B4 D5]\n}\n",
+                r#"bpm: 132
+lead = PolySynth(cutoff: 2100hz)
+#intro 4bars {
+    lead [E4 G4 B4 D5]
+}
+"#,
             )),
             ..BridgeCommandRequest::default()
         },
@@ -410,7 +428,13 @@ fn test_m25_3_surgical_at_line_commands_and_unknown_cmd_structured_error() {
         &BridgeCommandRequest {
             cmd: String::from("load_script"),
             code: Some(String::from(
-                "bpm: 128\nscale: #minor\nlead = PolySynth(cutoff: 1500hz)\n#intro 4bars {\n    lead [C4 E4 G4 B4]\n}\n",
+                r#"bpm: 128
+scale: #minor
+lead = PolySynth(cutoff: 1500hz)
+#intro 4bars {
+    lead [C4 E4 G4 B4]
+}
+"#,
             )),
             ..BridgeCommandRequest::default()
         },
@@ -497,7 +521,14 @@ fn test_m25_3_surgical_at_line_commands_and_unknown_cmd_structured_error() {
 
 #[test]
 fn test_extract_in_code_values_assigns_clap_and_vst3_owners_and_spawns_fm() {
-    let src = "bpm: 128\nlead = PolySynth(cutoff: 2400hz, res: 0.30)\ntonarack_clap = Clap(\"TonaRack.clap\", cutoff: 2200hz, res: 0.35, detune: 0.18, drive: 0.20)\ntonarack_vst3 = Vst3(\"TonaRack.vst3\", cutoff: 1800hz, res: 0.40, detune: 0.22, release: 0.35s)\n#intro 4bars {\n    tonarack_vst3 [C3 _ Eb3 _]\n}\n";
+    let src = r#"bpm: 128
+lead = PolySynth(cutoff: 2400hz, res: 0.30)
+tonarack_clap = Clap("TonaRack.clap", cutoff: 2200hz, res: 0.35, detune: 0.18, drive: 0.20)
+tonarack_vst3 = Vst3("TonaRack.vst3", cutoff: 1800hz, res: 0.40, detune: 0.22, release: 0.35s)
+#intro 4bars {
+    tonarack_vst3 [C3 _ Eb3 _]
+}
+"#;
     assert_eq!(tonalang::compile(src).diagnostics.len(), 0);
     let tokens = tonalang::lexer::Lexer::new(src)
         .tokenize()
@@ -549,7 +580,23 @@ fn test_extract_in_code_values_assigns_clap_and_vst3_owners_and_spawns_fm() {
 
 #[test]
 fn test_dsl_1_2_3_meter_4_4_modulator_exclusion_and_shifted_span_scrub() {
-    let src = "bpm: 128\nmeter: 4/4\nkick = Drum(#kick, punch: 0.80)\nwobble = Lfo(rate: 1/4, shape: #sine)\nstage = VideoOut(scene: #cyberpunk_spectrum)\n#intro 4bars {\n    kick [x _ _ _]\n}\n#drop 16bars {\n    kick [x _ x _]\n}\nsong {\n    #intro\n    #drop\n    loop 5..13\n}\n";
+    let src = r#"bpm: 128
+meter: 4/4
+kick = Drum(#kick, punch: 0.80)
+wobble = Lfo(rate: 1/4, shape: #sine)
+stage = VideoOut(scene: #cyberpunk_spectrum)
+#intro 4bars {
+    kick [x _ _ _]
+}
+#drop 16bars {
+    kick [x _ x _]
+}
+song {
+    #intro
+    #drop
+    loop 5..13
+}
+"#;
     let compiled = tonalang::compile(src);
     let graph = compiled.graph.as_ref().expect("compiled graph");
     assert_eq!(graph.loop_length_beats, 80.0);
@@ -589,7 +636,14 @@ fn test_dsl_1_2_3_meter_4_4_modulator_exclusion_and_shifted_span_scrub() {
 #[test]
 fn test_step4_wasm_apply_device_preset_brace_positional_and_slot0_generator_bypass() {
     let mut worker = WasmStudioWorker::new();
-    let src = "bpm: 124\nkeys = ElectricPiano { tine: 0.4, decay: 0.9s }.reverb(room: 0.35)\nbrk = Sample(\"amen.wav\", gain: 0.8)\n#intro 2bars {\n    keys [C4 E4 G4 B4]\n    brk [x _ x _]\n}\n";
+    let src = r#"bpm: 124
+keys = ElectricPiano { tine: 0.4, decay: 0.9s }.reverb(room: 0.35)
+brk = Sample("amen.wav", gain: 0.8)
+#intro 2bars {
+    keys [C4 E4 G4 B4]
+    brk [x _ x _]
+}
+"#;
     worker.apply_mutated_code_verbatim(String::from(src));
 
     // 1. Toggle slot 0 generator bypass via numeric track_id + simultaneous track_name/instrument_id.

@@ -19,7 +19,10 @@ fn test_adaptive_mobile_tail_budget_scales_under_cpu_throttling() {
 #[test]
 fn cold_first_block_after_load_does_not_seed_render_cost() {
     const BLOCK_FRAMES: usize = 512;
-    let script = "bpm: 120\npluck = PolySynth(waveform: #saw, cutoff: 2400hz)\npluck > out\n";
+    let script = r#"bpm: 120
+pluck = PolySynth(waveform: #saw, cutoff: 2400hz)
+pluck > out
+"#;
     let mut rt = AudioRuntime::new(44_100.0);
     rt.load_graph(compile(script).graph.expect("graph"), false);
     rt.play();
@@ -33,8 +36,22 @@ fn cold_first_block_after_load_does_not_seed_render_cost() {
 
 #[test]
 fn test_hot_reload_preserves_reverb_tail() {
-    let script_v1 = "bpm: 120\npluck = PolySynth(waveform: #saw, cutoff: 2400hz, attack: 2ms, decay: 80ms, sustain: 0.0, release: 40ms)\nhall = Reverb(size: 0.92, decay: 3.5s, mix: 0.65)\npluck > hall > out\n#main 1bar {\n    pluck [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _].vel(0.95)\n}\n";
-    let script_v2 = "bpm: 120\npluck = PolySynth(waveform: #saw, cutoff: 900hz, attack: 2ms, decay: 80ms, sustain: 0.0, release: 40ms)\nhall = Reverb(size: 0.92, decay: 3.5s, mix: 0.65)\npluck > hall > out\n#main 1bar {\n    pluck [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]\n}\n";
+    let script_v1 = r#"bpm: 120
+pluck = PolySynth(waveform: #saw, cutoff: 2400hz, attack: 2ms, decay: 80ms, sustain: 0.0, release: 40ms)
+hall = Reverb(size: 0.92, decay: 3.5s, mix: 0.65)
+pluck > hall > out
+#main 1bar {
+    pluck [C4 _ _ _  _ _ _ _  _ _ _ _  _ _ _ _].vel(0.95)
+}
+"#;
+    let script_v2 = r#"bpm: 120
+pluck = PolySynth(waveform: #saw, cutoff: 900hz, attack: 2ms, decay: 80ms, sustain: 0.0, release: 40ms)
+hall = Reverb(size: 0.92, decay: 3.5s, mix: 0.65)
+pluck > hall > out
+#main 1bar {
+    pluck [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+"#;
     let g1 = compile(script_v1).graph.expect("compile v1");
     let g2 = compile(script_v2).graph.expect("compile v2");
 
@@ -59,7 +76,9 @@ fn test_hot_reload_preserves_reverb_tail() {
         "Hot-reload boundary must be click-free (jump={boundary_jump})"
     );
 
-    let stage_src = "keys = Saw().eq().eq()\nkeys.eq#1.low_gain = -5db\nkeys.cutoff.";
+    let stage_src = r#"keys = Saw().eq().eq()
+keys.eq#1.low_gain = -5db
+keys.cutoff."#;
     let lens = crate::lens::extract_document_lens(stage_src);
     let low_gain_val = lens
         .in_code_values
@@ -73,14 +92,24 @@ fn test_hot_reload_preserves_reverb_tail() {
 
     let eq_completions = crate::completion::get_completions_at(stage_src, 2, 10);
     assert!(eq_completions.iter().any(|c| c.label == "low_gain"));
-    let cutoff_completions =
-        crate::completion::get_completions_at("keys = Saw()\nkeys.cutoff.", 2, 12);
+    let cutoff_completions = crate::completion::get_completions_at(
+        r#"keys = Saw()
+keys.cutoff."#,
+        2,
+        12,
+    );
     assert!(cutoff_completions.iter().any(|c| c.label == "lfo"));
 }
 
 #[test]
 fn test_free_cue_solo_decouples_local_seek_and_routes_audition_to_cue_bus() {
-    let script = "bpm: 120\nbass = PolySynth(waveform: #saw, cutoff: 1400hz)\nbass > out\n#main 4bars {\n    bass [C2:1bar Eb2:1bar G2:1bar Bb2:1bar]\n}\n";
+    let script = r#"bpm: 120
+bass = PolySynth(waveform: #saw, cutoff: 1400hz)
+bass > out
+#main 4bars {
+    bass [C2:1bar Eb2:1bar G2:1bar Bb2:1bar]
+}
+"#;
     let mut g = compile(script).graph.expect("compile graph");
     g.loop_length_beats = 64.0;
 
@@ -155,7 +184,16 @@ fn test_free_cue_solo_decouples_local_seek_and_routes_audition_to_cue_bus() {
 
 #[test]
 fn test_mid_clip_bar_seek_matches_continuous_warped_playback() {
-    let script = "bpm: 120\nautomix: off\nvox = PolySynth(waveform: #sine, cutoff: 4000hz, attack: 1ms, decay: 10ms, sustain: 1.0, release: 50ms)\nw = Warp(warp_mode: 3.0)\nvox > out\nw > out\n#main 4bars {\n    vox [A3:4bars].vel(0.85)\n}\n";
+    let script = r#"bpm: 120
+automix: off
+vox = PolySynth(waveform: #sine, cutoff: 4000hz, attack: 1ms, decay: 10ms, sustain: 1.0, release: 50ms)
+w = Warp(warp_mode: 3.0)
+vox > out
+w > out
+#main 4bars {
+    vox [A3:4bars].vel(0.85)
+}
+"#;
     let mut g = compile(script).graph.expect("compile warp graph");
     g.loop_length_beats = 16.0;
 
@@ -244,7 +282,12 @@ fn test_live_visualizer_preset_switching_ast_sync_and_subsystem_auto_pruning() {
         );
         assert_eq!(tona_video::VideoPreset::from_id(palette_id), preset);
     }
-    let src = "bpm: 128\nlead = PolySynth(waveform: #saw)\nviz = VideoOut(theme: #cyberpunk, spectrum_mode: #horizon_bars)\nlead > viz\nlead > out\n";
+    let src = r#"bpm: 128
+lead = PolySynth(waveform: #saw)
+viz = VideoOut(theme: #cyberpunk, spectrum_mode: #horizon_bars)
+lead > viz
+lead > out
+"#;
     let tag_start = src.find("#cyberpunk").expect("Found theme tag in VideoOut");
     let tag_end = tag_start + "#cyberpunk".len();
     let edit = crate::lens::apply_tag_selection(src, tag_start, tag_end, "#ultraviolet")
@@ -268,8 +311,11 @@ fn test_live_visualizer_preset_switching_ast_sync_and_subsystem_auto_pruning() {
 
 #[test]
 fn test_bezier_automation_lane_touch_latch_recording_and_macro_rack_mid_side_split() {
-    let base_src =
-        "bpm: 120\nbass = Synth(waveform: #saw)\nf = LadderFilter(cutoff: 400hz)\nbass > f > out\n";
+    let base_src = r#"bpm: 120
+bass = Synth(waveform: #saw)
+f = LadderFilter(cutoff: 400hz)
+bass > f > out
+"#;
     let recorded = AudioRuntime::record_touch_automation_release(
         base_src,
         "f",
@@ -322,7 +368,15 @@ fn test_bezier_automation_lane_touch_latch_recording_and_macro_rack_mid_side_spl
 
 #[test]
 fn test_tona_drum_rack_dsl_and_slice_to_drum_rack_16_pads() {
-    let code = "bpm: 128\nrack = Sample(\"amen.wav\").slice_to_drum_rack(16, choke_group: 1)\ncomp = Compressor(thresh: -24db, ratio: 8.0)\nrack.kick > comp.sidechain\nrack > comp > out\n#main 1bar {\n    rack [C1:4 C#1:4 D1:4 D#1:4]\n}\n";
+    let code = r#"bpm: 128
+rack = Sample("amen.wav").slice_to_drum_rack(16, choke_group: 1)
+comp = Compressor(thresh: -24db, ratio: 8.0)
+rack.kick > comp.sidechain
+rack > comp > out
+#main 1bar {
+    rack [C1:4 C#1:4 D1:4 D#1:4]
+}
+"#;
     let res = compile(code);
     let has_errors = res
         .diagnostics
@@ -390,7 +444,13 @@ fn test_tona_drum_rack_dsl_and_slice_to_drum_rack_16_pads() {
 fn test_engine_audio_thread_executes_modulation_matrix_and_streams_knob_ring_telemetry() {
     use audio_engine::modulation::matrix::{ModRoute, ModSourceId, ModTargetId};
 
-    let script = "bpm: 128\nlead = PolySynth(waveform: #saw, cutoff: 1200hz)\nlead > out\n#main 1bar {\n    lead [C4:1bar].vel(0.9)\n}\n";
+    let script = r#"bpm: 128
+lead = PolySynth(waveform: #saw, cutoff: 1200hz)
+lead > out
+#main 1bar {
+    lead [C4:1bar].vel(0.9)
+}
+"#;
     let graph = compile(script).graph.expect("Compile graph");
     let mut rt = AudioRuntime::new(44_100.0);
     rt.load_graph(graph, false);
@@ -471,7 +531,10 @@ fn test_link_session_drives_audio_pll_controller_sub_sample_lock_and_ui_sync_pan
 
 #[test]
 fn test_retroactive_capture_midi_end_to_end_from_live_audition_notes_to_track_vs() {
-    let script = "bpm: 128\nlead = PolySynth(waveform: #saw, cutoff: 1800hz)\nlead > out\n";
+    let script = r#"bpm: 128
+lead = PolySynth(waveform: #saw, cutoff: 1800hz)
+lead > out
+"#;
     let graph = compile(script).graph.expect("Compile graph");
     let mut rt = AudioRuntime::new(44_100.0);
     rt.load_graph(graph, false);

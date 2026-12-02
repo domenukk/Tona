@@ -37,7 +37,10 @@ fn test_collab_ephemeral_slidie_stream_and_single_wal_commit_on_release() {
     let storage = SessionStorageBackend::new(&temp_dir, None).expect("Init storage");
     let manager = CollabSessionManager::new(storage);
 
-    let initial_code = "bpm: 128\nlet bass = Synth { cutoff: 200.hz }\nbass > out;\n";
+    let initial_code = r#"bpm: 128
+let bass = Synth { cutoff: 200.hz }
+bass > out;
+"#;
     let view = manager
         .create_or_get_session(
             Some("slidie000001"),
@@ -149,7 +152,10 @@ fn test_ws_ephemeral_slidie_stream_and_single_wal_commit_on_release() {
     let storage = SessionStorageBackend::new(&temp_dir, None).expect("Init storage");
     let manager = CollabSessionManager::new(storage);
 
-    let initial_code = "bpm: 128\nlet bass = Synth { cutoff: 200.hz }\nbass > out;\n";
+    let initial_code = r#"bpm: 128
+let bass = Synth { cutoff: 200.hz }
+bass > out;
+"#;
     let init_view = manager
         .create_or_get_session(Some("wsslidie0001"), Some("WS Slidie"), Some(initial_code))
         .expect("Create session");

@@ -232,61 +232,99 @@ fn assert_strict_xml_balance_and_pointee_integrity(xml: &str) {
 fn m40_4_als12_strictly_unique_ids_full_schema_clips_samplerefs_devices_and_automation() {
     let mut ws = TonaWorkspace::new_starter("Live 12 Schema Test", 128.0);
     ws.master_source = String::from(
-        "bpm: 128\n\
-         meter: 4/4\n\
-         root: C3\n\
-         scale: #minor\n\n\
-         space_verb = Reverb(room: 0.85, decay: 2.4s, mix: 1)\n\
-         space_verb -> out\n\
-         master_limiter = Limiter(ceiling: -1.0, release: 50ms)\n\
-         master_limiter -> out\n\n\
-         #verse 4bars { }\n\
-         #chorus 4bars { }\n\n\
-         song {\n\
-             #verse\n\
-             #chorus\n\
-             vox 1 \"audio/vox_verse.wav\" dur: 4bars from: 1beat pitch: +2semitones warp: #complex_pro\n\
-             vox 5 \"audio/vox_chorus.wav\" dur: 4bars reverse warp: #complex\n\
-             lead.cutoff 1: 600hz  5: 2.8khz #exp\n\
-             lead.volume 1: -4db  5: 0db\n\
-             lead.pan 1: -0.25  5: 0.25\n\
-             lead.send_space_verb 1: 0.15  5: 0.65\n\
-             bpm 1: 128 #step  5: 132 #step\n\
-         }\n",
+        r#"bpm: 128
+meter: 4/4
+root: C3
+scale: #minor
+
+space_verb = Reverb(room: 0.85, decay: 2.4s, mix: 1)
+space_verb -> out
+master_limiter = Limiter(ceiling: -1.0, release: 50ms)
+master_limiter -> out
+
+#verse 4bars { }
+#chorus 4bars { }
+
+song {
+#verse
+#chorus
+vox 1 "audio/vox_verse.wav" dur: 4bars from: 1beat pitch: +2semitones warp: #complex_pro
+vox 5 "audio/vox_chorus.wav" dur: 4bars reverse warp: #complex
+lead.cutoff 1: 600hz  5: 2.8khz #exp
+lead.volume 1: -4db  5: 0db
+lead.pan 1: -0.25  5: 0.25
+lead.send_space_verb 1: 0.15  5: 0.65
+bpm 1: 128 #step  5: 132 #step
+}
+"#,
     );
     ws.upsert_track_with_path(
         "lead",
         "Lead Synth",
         "#00E5FF",
         "tracks/lead.tona",
-        "lead = PolySynth(waveform: #saw, cutoff: 1800hz, res: 0.35).delay(feedback: 0.4, mix: 0.3).reverb(room: 0.75, mix: 0.25)\n\n\
-         mix {\n    lead -2db pan: -0.20 space_verb: -6db\n}\n\n\
-         #verse {\n    lead [C4:4 E4:4 G4:4 B4:4 | C4:4 E4:4 G4:4 B4:4 | C4:4 E4:4 G4:4 B4:4 | C4:4 E4:4 G4:4 B4:4]\n}\n\n\
-         #chorus {\n    lead [F4:4 A4:4 C5:4 E5:4 | F4:4 A4:4 C5:4 E5:4 | F4:4 A4:4 C5:4 E5:4 | F4:4 A4:4 C5:4 E5:4]\n}\n",
+        r#"lead = PolySynth(waveform: #saw, cutoff: 1800hz, res: 0.35).delay(feedback: 0.4, mix: 0.3).reverb(room: 0.75, mix: 0.25)
+
+mix {
+    lead -2db pan: -0.20 space_verb: -6db
+}
+
+#verse {
+    lead [C4:4 E4:4 G4:4 B4:4 | C4:4 E4:4 G4:4 B4:4 | C4:4 E4:4 G4:4 B4:4 | C4:4 E4:4 G4:4 B4:4]
+}
+
+#chorus {
+    lead [F4:4 A4:4 C5:4 E5:4 | F4:4 A4:4 C5:4 E5:4 | F4:4 A4:4 C5:4 E5:4 | F4:4 A4:4 C5:4 E5:4]
+}
+"#,
     );
     ws.upsert_track_with_path(
         "drums",
         "Drums",
         "#F43F5E",
         "tracks/drums.tona",
-        "drums = Drum(#kick)\n\nmix {\n    drums 0db\n}\n\n\
-         #verse {\n    drums [X _ _ _  X _ _ _  X _ _ _  X _ _ _]\n}\n\n\
-         #chorus {\n    drums [X _ x _  X _ x _  X _ x _  X _ X _]\n}\n",
+        r#"drums = Drum(#kick)
+
+mix {
+    drums 0db
+}
+
+#verse {
+    drums [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}
+
+#chorus {
+    drums [X _ x _  X _ x _  X _ x _  X _ X _]
+}
+"#,
     );
     ws.upsert_track_with_path(
         "keys",
         "FM Keys",
         "#A855F7",
         "tracks/keys.tona",
-        "keys = Fm(cutoff: 2200hz).compress(thresh: -18db, ratio: 4.0)\n\nmix {\n    keys -4db\n}\n\n\
-         #chorus {\n    keys [<C4 Eb4 G4>:8 <F4 Ab4 C5>:8]\n}\n",
+        r#"keys = Fm(cutoff: 2200hz).compress(thresh: -18db, ratio: 4.0)
+
+mix {
+    keys -4db
+}
+
+#chorus {
+    keys [<C4 Eb4 G4>:8 <F4 Ab4 C5>:8]
+}
+"#,
     );
     ws.upsert_track_with_path(
         "vox",
         "Lead Vocal",
         "#10B981",
         "tracks/vox.tona",
-        "vox = Audio(warp: #complex_pro)\n\nmix {\n    vox -1db\n}\n",
+        r#"vox = Audio(warp: #complex_pro)
+
+mix {
+    vox -1db
+}
+"#,
     );
 
     let als_bytes = export_workspace_to_ableton_als_bytes(&ws);

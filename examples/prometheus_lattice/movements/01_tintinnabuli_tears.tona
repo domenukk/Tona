@@ -1,13 +1,13 @@
-// Movement I: Tintinnabuli & Tears in Rain — Ambient Synthwave & Electronic Soundscape, 94 BPM
-// Act I (The Anamnesis) — Shimmering bells, CS-80 analog brass & nocturnal downtempo groove:
+// Movement I: Tintinnabuli & Tears — ambient bell-triad soundscape into downtempo, 94 BPM
+// Act I (The Anamnesis) — shimmering bells, analog brass swells & a nocturnal downtempo groove:
 //   1. #mvt01_bourdon_whisper        (12 bars @ 88 BPM) — Crystalline synth dawn
-//   2. #mvt01_tintinnabuli_awakening (16 bars @ 90 BPM, morph: 4bars) — Flute & brass duet
-//   3. #mvt01_tears_in_rain          (16 bars @ 92 BPM, morph: 4bars) — CS-80 analog noir bloom
-//   4. #mvt01_quincy_nocturne        (16 bars @ 96 BPM, morph: 4bars) — Midnight downtempo groove
-//   5. #mvt01_morph_to_phaedra       (16 bars @ 104 BPM, morph: 4bars) — Kosmische sequencer bridge
+//   2. #mvt01_tintinnabuli_awakening (16 bars @ 90 BPM, morph: 4bars) — Flute & cello duet
+//   3. #mvt01_rain_noir_bloom        (16 bars @ 92 BPM, morph: 4bars) — Analog brass noir bloom
+//   4. #mvt01_midnight_nocturne      (16 bars @ 96 BPM, morph: 4bars) — Midnight downtempo groove
+//   5. #mvt01_morph_to_prism         (16 bars @ 104 BPM, morph: 4bars) — Sequencer bridge
 
 use "../lib/leitmotifs.tona"
-use "../lib/westlake_console.tona"
+use "../lib/mix_console.tona"
 
 bpm: 94
 root: D2
@@ -45,12 +45,12 @@ mvt01_celesta_triad_bells = [
                             | D4@0.64 _ B3@0.52 _  F#4@0.6 _ D4@0.48 _  G4@0.64 _ D4@0.54 _  F#4@0.6 _ D4@0.52 _
                              ]
 
-mvt01_phaedra_seq_d = [
-                       D2@0.9 D3@0.58 A2@0.76 D3@0.62  F2@0.82 F3@0.56 G2@0.72 A2@0.84
-                       C2@0.88 C3@0.56 G2@0.74 C3@0.6  E2@0.8 E3@0.54 G2@0.7 A2@0.82
-                      | B1@0.86 B2@0.56 F2@0.72 B2@0.6  D2@0.78 D3@0.54 F2@0.68 A2@0.8
-                       Bb1@0.9 Bb2@0.6 F2@0.76 Bb2@0.62  A1@0.86 A2@0.58 E2@0.72 C#2@0.78
-                       ]
+mvt01_prism_seq_d = [
+                     D2@0.9 D3@0.58 A2@0.76 D3@0.62  F2@0.82 F3@0.56 G2@0.72 A2@0.84
+                     C2@0.88 C3@0.56 G2@0.74 C3@0.6  E2@0.8 E3@0.54 G2@0.7 A2@0.82
+                    | B1@0.86 B2@0.56 F2@0.72 B2@0.6  D2@0.78 D3@0.54 F2@0.68 A2@0.8
+                     Bb1@0.9 Bb2@0.6 F2@0.76 Bb2@0.62  A1@0.86 A2@0.58 E2@0.72 C#2@0.78
+                     ]
 
 #mvt01_bourdon_whisper 12bars, bpm: 88 {
     master_ride.gain 0.78 -> 0.95 over 12bars
@@ -62,7 +62,7 @@ mvt01_phaedra_seq_d = [
     shaker mvt01_shaker_evens, vol: 0.34, vel: vels_crescendo_16, humanize: 0.05
     sub_bass motif_beta_pedal_d, vol: 0.76, vel: vels_crescendo_16
     bourdon_bell mvt01_bourdon_toll, vol: 0.68
-    felted_piano nod_part_tintinnabuli, vol: 0.84, humanize: 0.05
+    felted_piano theme_bell_triad, vol: 0.84, humanize: 0.05
     solo_cello (alpha_call_lydian_16.gate(gates_legato_singing_16)), vol: 0.88, vel: vels_arch_phrase_16, humanize: 0.05
     glass_pad (prog_beta_lydian_d.vel(vels_chord_breathe_4)), vol: 0.72
 
@@ -84,7 +84,7 @@ mvt01_phaedra_seq_d = [
     kick_sub mvt01_kick_sub_pulse, vol: 0.78
     kick_body mvt01_kick_heartbeat, vol: 0.72, humanize: 0.04
     hat_c mvt01_hat_c_15913, vol: 0.44, humanize: 0.04
-    shaker mvt01_shaker_evens, vol: 0.4, vel: vels_quincy_pocket_16, humanize: 0.05
+    shaker mvt01_shaker_evens, vol: 0.4, vel: vels_pocket_16, humanize: 0.05
 
     sub_bass motif_beta_pedal_d, vol: 0.82
     upright_bass (motif_beta_pedal_d.gate(gates_funk_tight_16)), vol: 0.78, humanize: 0.05
@@ -97,71 +97,71 @@ mvt01_phaedra_seq_d = [
     }
     at(8bars) {
         hat_o mvt01_hat_o_upbeat, vol: 0.42
-        solo_cello (nod_part_tintinnabuli + motif_alpha_lydian), vol: 0.88, humanize: 0.05
+        solo_cello (theme_bell_triad + motif_alpha_lydian), vol: 0.88, humanize: 0.05
         cathedral_choir prog_beta_lydian_d, vol: 0.74
     }
 }
 
-#mvt01_tears_in_rain 16bars, bpm: 92, morph: 4bars, morph_curve: #scurve {
+#mvt01_rain_noir_bloom 16bars, bpm: 92, morph: 4bars, morph_curve: #scurve {
     master_ride.gain 0.99 -> 1 over 16bars
     lead_filter.cutoff 2.8khz -> 6khz over 16bars #exp
-    rhodes_filter.cutoff 3.2khz -> 5.8khz over 16bars #exp
+    tine_filter.cutoff 3.2khz -> 5.8khz over 16bars #exp
     celesta_filter.cutoff 3.8khz -> 6khz over 16bars #exp
 
     kick_sub mvt01_kick_sub_pulse, vol: 0.84
     kick_body mvt01_kick_heartbeat, vol: 0.8, humanize: 0.04
-    hat_c mvt01_hat_c_15913, vol: 0.48, vel: vels_quincy_pocket_16, humanize: 0.04
-    shaker mvt01_shaker_evens, vol: 0.42, vel: vels_quincy_pocket_16, humanize: 0.05
+    hat_c mvt01_hat_c_15913, vol: 0.48, vel: vels_pocket_16, humanize: 0.04
+    shaker mvt01_shaker_evens, vol: 0.42, vel: vels_pocket_16, humanize: 0.05
 
     sub_bass motif_beta_pedal_d, vol: 0.86
     finger_bass (motif_beta_pedal_d.gate(gates_funk_tight_16)), vol: 0.8, humanize: 0.05
 
-    rhodes prog_beta_lydian_d, vol: 0.84
-    cs80_brass (nod_vangelis_tears + motif_alpha_lydian), vol: 0.94, humanize: 0.05
-    solina_strings prog_beta_lydian_d, vol: 0.76
+    tine_piano prog_beta_lydian_d, vol: 0.84
+    analog_brass (theme_rain_brass + motif_alpha_lydian), vol: 0.94, humanize: 0.05
+    ensemble_strings prog_beta_lydian_d, vol: 0.76
     warm_pad prog_beta_lydian_d, vol: 0.74
 
     at(4bars) {
-        berlin_pluck (mvt01_celesta_triad_bells.gate(gates_staccato_plucks_16)), vol: 0.72
+        sequencer_pluck (mvt01_celesta_triad_bells.gate(gates_staccato_plucks_16)), vol: 0.72
     }
     at(8bars) {
         hat_o mvt01_hat_o_upbeat, vol: 0.46, humanize: 0.04
-        gilmour_lead alpha_call_lydian_16, vol: 0.88, humanize: 0.05
+        singing_lead alpha_call_lydian_16, vol: 0.88, humanize: 0.05
         celesta mvt01_celesta_triad_bells, vol: 0.72
     }
 }
 
-#mvt01_quincy_nocturne 16bars, bpm: 96, morph: 4bars, morph_curve: #scurve {
+#mvt01_midnight_nocturne 16bars, bpm: 96, morph: 4bars, morph_curve: #scurve {
     master_ride.gain 1 -> 1 over 16bars
-    rhodes_filter.cutoff 3.6khz -> 5.8khz over 16bars #exp
+    tine_filter.cutoff 3.6khz -> 5.8khz over 16bars #exp
     lead_filter.cutoff 3.2khz -> 6khz over 16bars #exp
     brass_filter.cutoff 3khz -> 5.6khz over 16bars #exp
 
     kick_sub mvt01_kick_sub_noct, vol: 0.86, swing: 0.08
     kick_body mvt01_kick_nocturne, vol: 0.84, swing: 0.08, humanize: 0.04
     snare mvt01_snare_soft, vol: 0.66, swing: 0.08, humanize: 0.05
-    hat_c mvt01_hat_c_15913, vol: 0.52, vel: vels_quincy_pocket_16, swing: 0.08
+    hat_c mvt01_hat_c_15913, vol: 0.52, vel: vels_pocket_16, swing: 0.08
     hat_o mvt01_hat_o_upbeat, vol: 0.48, swing: 0.08
-    shaker mvt01_shaker_evens, vol: 0.44, vel: vels_quincy_pocket_16, swing: 0.08
+    shaker mvt01_shaker_evens, vol: 0.44, vel: vels_pocket_16, swing: 0.08
 
-    sub_bass q_funk_bass_d, vol: 0.86, swing: 0.08
-    finger_bass (q_funk_bass_d.gate(gates_funk_tight_16)), vol: 0.82, swing: 0.08
+    sub_bass pocket_bass_d, vol: 0.86, swing: 0.08
+    finger_bass (pocket_bass_d.gate(gates_funk_tight_16)), vol: 0.82, swing: 0.08
 
-    cs80_brass alpha_call_dorian_16, vol: 0.92, swing: 0.08, humanize: 0.05
-    rhodes prog_beta_dorian_d, vol: 0.84
+    analog_brass alpha_call_dorian_16, vol: 0.92, swing: 0.08, humanize: 0.05
+    tine_piano prog_beta_dorian_d, vol: 0.84
     warm_pad prog_beta_dorian_d, vol: 0.72
 
     at(4bars) {
-        berlin_pluck (mvt01_phaedra_seq_d.gate(gates_staccato_plucks_16)), vol: 0.72, swing: 0.08
+        sequencer_pluck (mvt01_prism_seq_d.gate(gates_staccato_plucks_16)), vol: 0.72, swing: 0.08
     }
     at(8bars) {
-        solo_sax (motif_alpha_retro + nod_vangelis_tears), vol: 0.9, swing: 0.08, humanize: 0.05
+        solo_sax (motif_alpha_retro + theme_rain_brass), vol: 0.9, swing: 0.08, humanize: 0.05
         jazz_vibes prog_beta_dorian_d, vol: 0.72
-        westlake_horns (q_horn_answer_dm.gate(gates_funk_tight_16)), vol: 0.74, swing: 0.08
+        horn_section (horn_answer_dm.gate(gates_funk_tight_16)), vol: 0.74, swing: 0.08
     }
 }
 
-#mvt01_morph_to_phaedra 16bars, bpm: 104, morph: 4bars, morph_curve: #scurve {
+#mvt01_morph_to_prism 16bars, bpm: 104, morph: 4bars, morph_curve: #scurve {
     master_ride.gain 1 -> 0.96 over 16bars
     acid_filter.cutoff 1.2khz -> 3khz over 16bars #exp
     celesta_filter.cutoff 4khz -> 6khz over 16bars #exp
@@ -170,18 +170,18 @@ mvt01_phaedra_seq_d = [
     kick_sub mvt01_kick_sub_noct, vol: 0.84
     kick_body mvt01_kick_nocturne, vol: 0.84, humanize: 0.04
     snare mvt01_snare_soft, vol: 0.64, humanize: 0.05
-    hat_c mvt01_hat_c_15913, vol: 0.52, vel: vels_berlin_sequencer_16
+    hat_c mvt01_hat_c_15913, vol: 0.52, vel: vels_sequencer_16
     hat_o mvt01_hat_o_upbeat, vol: 0.48
-    shaker mvt01_shaker_evens, vol: 0.44, vel: vels_berlin_sequencer_16
+    shaker mvt01_shaker_evens, vol: 0.44, vel: vels_sequencer_16
 
     sub_bass motif_beta_pedal_d, vol: 0.86
-    berlin_pluck (mvt01_phaedra_seq_d.gate(gates_staccato_plucks_16)), vol: 0.82, vel: vels_crescendo_16
-    celesta nod_floyd_echoes_ping, vol: 0.76
-    solina_strings prog_beta_dorian_d, vol: 0.74
+    sequencer_pluck (mvt01_prism_seq_d.gate(gates_staccato_plucks_16)), vol: 0.82, vel: vels_crescendo_16
+    celesta theme_sonar_ping, vol: 0.76
+    ensemble_strings prog_beta_dorian_d, vol: 0.74
     sweep_pad prog_beta_dorian_d, vol: 0.72
 
     at(8bars) {
-        acid_303 (mvt01_phaedra_seq_d.gate(gates_staccato_plucks_16)), vol: 0.8, vel: vels_crescendo_16
-        cs80_brass alpha_call_lydian_16, vol: 0.86, vel: vels_decrescendo_16
+        acid_bass (mvt01_prism_seq_d.gate(gates_staccato_plucks_16)), vol: 0.8, vel: vels_crescendo_16
+        analog_brass alpha_call_lydian_16, vol: 0.86, vel: vels_decrescendo_16
     }
 }

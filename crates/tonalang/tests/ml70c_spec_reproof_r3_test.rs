@@ -133,62 +133,128 @@ fn r3_f01_undeclared_tracks_across_kit_fn_pipe_duck_and_section() {
     // 1. Static INSTRUMENT_ROUTING names absent from active kit (#punchy_dance / default) must error loudly.
     assert_strict_error(
         "tr909_undeclared_brass",
-        "bpm: 128\nmastering: #raw\nkit: #punchy_dance\nbrass [C3:4 _ _ _]\n",
+        r#"bpm: 128
+mastering: #raw
+kit: #punchy_dance
+brass [C3:4 _ _ _]
+"#,
     );
     assert_strict_error(
         "tr909_undeclared_reese",
-        "bpm: 128\nmastering: #raw\nkit: #punchy_dance\nreese [C2:4 _ _ _]\n",
+        r#"bpm: 128
+mastering: #raw
+kit: #punchy_dance
+reese [C2:4 _ _ _]
+"#,
     );
     assert_strict_error(
         "default_kit_undeclared_arp",
-        "bpm: 128\nmastering: #raw\narp [C4 E4 G4 B4]\n",
+        r#"bpm: 128
+mastering: #raw
+arp [C4 E4 G4 B4]
+"#,
     );
 
     // 2. Undeclared track patterns/clips inside both called and uncalled `fn` bodies must error.
     assert_strict_error(
         "fn_body_undeclared_pattern_called",
-        "bpm: 120\nfn helper() {\n    typo_bass [C2 _ E2 _]\n}\nhelper()\n",
+        r#"bpm: 120
+fn helper() {
+    typo_bass [C2 _ E2 _]
+}
+helper()
+"#,
     );
     assert_strict_error(
         "fn_body_undeclared_clip_uncalled",
-        "bpm: 120\nk = Drum(#kick)\nk [X _ _ _]\nfn unused_helper() {\n    typo_vox \"vocal_chop_1.wav\"\n}\n",
+        r#"bpm: 120
+k = Drum(#kick)
+k [X _ _ _]
+fn unused_helper() {
+    typo_vox "vocal_chop_1.wav"
+}
+"#,
     );
     assert_strict_error(
         "fn_body_undeclared_ident_pattern",
-        "bpm: 120\nriff = [C2 _ E2 _]\nfn helper() {\n    typo_lead riff\n}\nhelper()\n",
+        r#"bpm: 120
+riff = [C2 _ E2 _]
+fn helper() {
+    typo_lead riff
+}
+helper()
+"#,
     );
 
     // Valid parameterized helper function must NOT false-fire on formal parameter names.
     assert_zero_diags(
         "fn_body_valid_formal_params",
-        "bpm: 120\nk = Drum(#kick)\nfn hit_four(trk, pat) {\n    trk pat\n}\nhit_four(k, [X _ X _])\n",
+        r#"bpm: 120
+k = Drum(#kick)
+fn hit_four(trk, pat) {
+    trk pat
+}
+hit_four(k, [X _ X _])
+"#,
     );
 
     // 3. Undeclared modulator / destination tracks in `->` pipes, `.duck(...)`, and `#section` `=`.
     assert_strict_error(
         "pipe_undeclared_modulator_source",
-        "bpm: 120\nk = Drum(#kick)\ntypo_lfo * 200hz -> k.decay\nk [X _ _ _]\n",
+        r#"bpm: 120
+k = Drum(#kick)
+typo_lfo * 200hz -> k.decay
+k [X _ _ _]
+"#,
     );
     assert_strict_error(
         "pipe_undeclared_modulation_dest",
-        "bpm: 120\nl = Lfo(rate: 2hz)\nl * 200hz -> typo_lead.cutoff\n",
+        r#"bpm: 120
+l = Lfo(rate: 2hz)
+l * 200hz -> typo_lead.cutoff
+"#,
     );
     assert_strict_error(
         "duck_undeclared_target",
-        "bpm: 120\nk = Drum(#kick)\nk.duck(typo_bass, amount: 0.8)\nk [X _ _ _]\n",
+        r#"bpm: 120
+k = Drum(#kick)
+k.duck(typo_bass, amount: 0.8)
+k [X _ _ _]
+"#,
     );
     assert_strict_error(
         "section_assignment_undeclared_track",
-        "bpm: 120\nk = Drum(#kick)\n#v 4bars {\n    k [X _ _ _]\n    typo_lead.cutoff = 2khz\n}\n",
+        r#"bpm: 120
+k = Drum(#kick)
+#v 4bars {
+    k [X _ _ _]
+    typo_lead.cutoff = 2khz
+}
+"#,
     );
 }
 
 #[test]
 fn r3_f02_step_modifier_order_ratchet_before_glide_and_param_lock() {
     // 1. `C3*2(cutoff: 400hz)` vs `C3*2(cutoff: 6khz)` must both ratchet AND apply the lock.
-    let ratchet_low = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(attack: 1ms, decay: 60ms, sustain: 0.0, release: 8ms, cutoff: 2khz)\nx [C3*2(cutoff: 300hz) _ _ _]\n";
-    let ratchet_high = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(attack: 1ms, decay: 60ms, sustain: 0.0, release: 8ms, cutoff: 2khz)\nx [C3*2(cutoff: 7khz) _ _ _]\n";
-    let single_high = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(attack: 1ms, decay: 60ms, sustain: 0.0, release: 8ms, cutoff: 2khz)\nx [C3(cutoff: 7khz) _ _ _]\n";
+    let ratchet_low = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(attack: 1ms, decay: 60ms, sustain: 0.0, release: 8ms, cutoff: 2khz)
+x [C3*2(cutoff: 300hz) _ _ _]
+"#;
+    let ratchet_high = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(attack: 1ms, decay: 60ms, sustain: 0.0, release: 8ms, cutoff: 2khz)
+x [C3*2(cutoff: 7khz) _ _ _]
+"#;
+    let single_high = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(attack: 1ms, decay: 60ms, sustain: 0.0, release: 8ms, cutoff: 2khz)
+x [C3(cutoff: 7khz) _ _ _]
+"#;
     assert_zero_diags("ratchet_lock_low", ratchet_low);
     assert_zero_diags("ratchet_lock_high", ratchet_high);
     let (rl_l, _) = render_pcm(ratchet_low, 0.5);
@@ -208,8 +274,18 @@ fn r3_f02_step_modifier_order_ratchet_before_glide_and_param_lock() {
     );
 
     // 2. Full SPEC.md §5.2 modifier chain: `C3:2@0.8?1.0*2->E3(cutoff: ..., pan: ...)`
-    let full_left = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(cutoff: 2khz, glide: 30ms)\nx [C3:2@0.8?1.0*2->E3(cutoff: 400hz, pan: -0.8) _ _ _]\n";
-    let full_right = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(cutoff: 2khz, glide: 30ms)\nx [C3:2@0.8?1.0*2->E3(cutoff: 6khz, pan: 0.8) _ _ _]\n";
+    let full_left = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(cutoff: 2khz, glide: 30ms)
+x [C3:2@0.8?1.0*2->E3(cutoff: 400hz, pan: -0.8) _ _ _]
+"#;
+    let full_right = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(cutoff: 2khz, glide: 30ms)
+x [C3:2@0.8?1.0*2->E3(cutoff: 6khz, pan: 0.8) _ _ _]
+"#;
     assert_zero_diags("full_chain_left", full_left);
     assert_zero_diags("full_chain_right", full_right);
     let (fl_l, fl_r) = render_pcm(full_left, 0.5);
@@ -263,8 +339,22 @@ fn r3_f03_reset_param_survival_and_generator_param_wiring() {
     );
 
     // End-to-end `Noise(#white) -> Resonator(freq: 220hz vs 2200hz)`
-    let res_lo = "bpm: 120\nmastering: #raw\nautomix: false\nn = Noise(#white)\nr = Resonator(freq: 220hz, damping: 0.7)\nn -> r\nr > out\n";
-    let res_hi = "bpm: 120\nmastering: #raw\nautomix: false\nn = Noise(#white)\nr = Resonator(freq: 2200hz, damping: 0.7)\nn -> r\nr > out\n";
+    let res_lo = r#"bpm: 120
+mastering: #raw
+automix: false
+n = Noise(#white)
+r = Resonator(freq: 220hz, damping: 0.7)
+n -> r
+r > out
+"#;
+    let res_hi = r#"bpm: 120
+mastering: #raw
+automix: false
+n = Noise(#white)
+r = Resonator(freq: 2200hz, damping: 0.7)
+n -> r
+r > out
+"#;
     let (rlo_l, _) = render_pcm(res_lo, 0.5);
     let (rhi_l, _) = render_pcm(res_hi, 0.5);
     assert!(
@@ -273,8 +363,18 @@ fn r3_f03_reset_param_survival_and_generator_param_wiring() {
     );
 
     // 2. `Wavetable(attack: 2ms)` vs `Wavetable(attack: 280ms)`
-    let wt_fast = "bpm: 120\nmastering: #raw\nautomix: false\nw = Wavetable(attack: 2ms, decay: 200ms, sustain: 0.8, release: 50ms)\nw [C3:4 _ _ _]\n";
-    let wt_slow = "bpm: 120\nmastering: #raw\nautomix: false\nw = Wavetable(attack: 280ms, decay: 200ms, sustain: 0.8, release: 50ms)\nw [C3:4 _ _ _]\n";
+    let wt_fast = r#"bpm: 120
+mastering: #raw
+automix: false
+w = Wavetable(attack: 2ms, decay: 200ms, sustain: 0.8, release: 50ms)
+w [C3:4 _ _ _]
+"#;
+    let wt_slow = r#"bpm: 120
+mastering: #raw
+automix: false
+w = Wavetable(attack: 280ms, decay: 200ms, sustain: 0.8, release: 50ms)
+w [C3:4 _ _ _]
+"#;
     let (wtf_l, _) = render_pcm(wt_fast, 0.6);
     let (wts_l, _) = render_pcm(wt_slow, 0.6);
     assert!(
@@ -285,12 +385,30 @@ fn r3_f03_reset_param_survival_and_generator_param_wiring() {
     );
 
     // 3. `Saw(detune: 0cents)` vs `Saw(detune: 50cents)` and `Saw(voices: 6, detune: 18cents, cutoff: 680hz)`
-    let saw_dry =
-        "bpm: 120\nmastering: #raw\nautomix: false\ns = Saw(detune: 0cents)\ns [C3:4 _ _ _]\n";
-    let saw_det =
-        "bpm: 120\nmastering: #raw\nautomix: false\ns = Saw(detune: 50cents)\ns [C3:4 _ _ _]\n";
-    let saw_v6 = "bpm: 120\nmastering: #raw\nautomix: false\ns = Saw(voices: 6, detune: 18cents, cutoff: 680hz)\ns [C3:4 _ _ _]\n";
-    let saw_v6_zero = "bpm: 120\nmastering: #raw\nautomix: false\ns = Saw(voices: 6, detune: 0cents, cutoff: 680hz)\ns [C3:4 _ _ _]\n";
+    let saw_dry = r#"bpm: 120
+mastering: #raw
+automix: false
+s = Saw(detune: 0cents)
+s [C3:4 _ _ _]
+"#;
+    let saw_det = r#"bpm: 120
+mastering: #raw
+automix: false
+s = Saw(detune: 50cents)
+s [C3:4 _ _ _]
+"#;
+    let saw_v6 = r#"bpm: 120
+mastering: #raw
+automix: false
+s = Saw(voices: 6, detune: 18cents, cutoff: 680hz)
+s [C3:4 _ _ _]
+"#;
+    let saw_v6_zero = r#"bpm: 120
+mastering: #raw
+automix: false
+s = Saw(voices: 6, detune: 0cents, cutoff: 680hz)
+s [C3:4 _ _ _]
+"#;
     let (sd0_l, _) = render_pcm(saw_dry, 0.6);
     let (sd1_l, _) = render_pcm(saw_det, 0.6);
     let (sv6_l, _) = render_pcm(saw_v6, 0.6);
@@ -303,10 +421,20 @@ fn r3_f03_reset_param_survival_and_generator_param_wiring() {
     // 4. `Fm(algo: 0..3, index: 2.0, feedback: 0.0 vs 0.9)` across all 4 algorithms
     for algo in 0..=3 {
         let fm_no_fb = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\nf = Fm(algo: {algo}, index: 2.0, feedback: 0.0)\nf [C3:4 _ _ _]\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: {algo}, index: 2.0, feedback: 0.0)
+f [C3:4 _ _ _]
+"#
         );
         let fm_hi_fb = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\nf = Fm(algo: {algo}, index: 2.0, feedback: 0.9)\nf [C3:4 _ _ _]\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+f = Fm(algo: {algo}, index: 2.0, feedback: 0.9)
+f [C3:4 _ _ _]
+"#
         );
         let (fn0_l, _) = render_pcm(&fm_no_fb, 0.5);
         let (fn1_l, _) = render_pcm(&fm_hi_fb, 0.5);
@@ -318,8 +446,18 @@ fn r3_f03_reset_param_survival_and_generator_param_wiring() {
     }
 
     // 5. `Additive(odd_even:)` & `PhaseDistortion(morph:)`
-    let add_0 = "bpm: 120\nmastering: #raw\nautomix: false\na = Additive(harmonics: 12, odd_even: 0.0)\na [C3:4 _ _ _]\n";
-    let add_1 = "bpm: 120\nmastering: #raw\nautomix: false\na = Additive(harmonics: 12, odd_even: 1.0)\na [C3:4 _ _ _]\n";
+    let add_0 = r#"bpm: 120
+mastering: #raw
+automix: false
+a = Additive(harmonics: 12, odd_even: 0.0)
+a [C3:4 _ _ _]
+"#;
+    let add_1 = r#"bpm: 120
+mastering: #raw
+automix: false
+a = Additive(harmonics: 12, odd_even: 1.0)
+a [C3:4 _ _ _]
+"#;
     let (a0_l, _) = render_pcm(add_0, 0.5);
     let (a1_l, _) = render_pcm(add_1, 0.5);
     assert!(
@@ -327,8 +465,18 @@ fn r3_f03_reset_param_survival_and_generator_param_wiring() {
         "R3-F03: Additive(odd_even: 0.0 vs 1.0) must render distinct odd/even harmonic balances"
     );
 
-    let pd_0 = "bpm: 120\nmastering: #raw\nautomix: false\np = PhaseDistortion(morph: 0.05)\np [C3:4 _ _ _]\n";
-    let pd_1 = "bpm: 120\nmastering: #raw\nautomix: false\np = PhaseDistortion(morph: 0.95)\np [C3:4 _ _ _]\n";
+    let pd_0 = r#"bpm: 120
+mastering: #raw
+automix: false
+p = PhaseDistortion(morph: 0.05)
+p [C3:4 _ _ _]
+"#;
+    let pd_1 = r#"bpm: 120
+mastering: #raw
+automix: false
+p = PhaseDistortion(morph: 0.95)
+p [C3:4 _ _ _]
+"#;
     let (p0_l, _) = render_pcm(pd_0, 0.5);
     let (p1_l, _) = render_pcm(pd_1, 0.5);
     assert!(
@@ -337,8 +485,18 @@ fn r3_f03_reset_param_survival_and_generator_param_wiring() {
     );
 
     // 6. `Voice(voice: #nova, vowel: #aah, vibrato: 0.0 vs 1.8)` vowel-mode vibrato
-    let vox_flat = "bpm: 120\nmastering: #raw\nautomix: false\nvox = Voice(voice: #nova, vowel: #aah, vibrato: 0.0)\nvox [C4:8]\n";
-    let vox_vib = "bpm: 120\nmastering: #raw\nautomix: false\nvox = Voice(voice: #nova, vowel: #aah, vibrato: 1.8)\nvox [C4:8]\n";
+    let vox_flat = r#"bpm: 120
+mastering: #raw
+automix: false
+vox = Voice(voice: #nova, vowel: #aah, vibrato: 0.0)
+vox [C4:8]
+"#;
+    let vox_vib = r#"bpm: 120
+mastering: #raw
+automix: false
+vox = Voice(voice: #nova, vowel: #aah, vibrato: 1.8)
+vox [C4:8]
+"#;
     let (vf_l, _) = render_pcm(vox_flat, 1.0);
     let (vv_l, _) = render_pcm(vox_vib, 1.0);
     assert!(
@@ -352,25 +510,47 @@ fn r3_f03_reset_param_survival_and_generator_param_wiring() {
 fn r3_f04_preset_def_and_section_unknown_parameter_sets_and_ramps() {
     assert_removed_spelling(
         "preset_instrument_removed_spellings",
-        "bpm: 120\npreset MyLead = Saw(cut: 800hz, dec: 200ms)\nx = MyLead\nx [C3 _ _ _]\n",
+        r#"bpm: 120
+preset MyLead = Saw(cut: 800hz, dec: 200ms)
+x = MyLead
+x [C3 _ _ _]
+"#,
         "cutoff",
     );
     assert_removed_spelling(
         "preset_fragment_removed_spellings",
-        "bpm: 120\npreset warm = .lpf(cut: 800hz).reverb(vol: 0.3)\nx = Saw().warm()\nx [C3 _ _ _]\n",
+        r#"bpm: 120
+preset warm = .lpf(cut: 800hz).reverb(vol: 0.3)
+x = Saw().warm()
+x [C3 _ _ _]
+"#,
         "cutoff",
     );
     assert_strict_error(
         "preset_instrument_unknown_param",
-        "bpm: 120\npreset BadLead = Saw(totally_fake_param: 0.5)\nx = BadLead\nx [C3 _ _ _]\n",
+        r#"bpm: 120
+preset BadLead = Saw(totally_fake_param: 0.5)
+x = BadLead
+x [C3 _ _ _]
+"#,
     );
     assert_strict_error(
         "preset_fragment_unknown_param",
-        "bpm: 120\npreset bad_fx = .lpf(totally_fake_param: 0.5)\nx = Saw().bad_fx()\nx [C3 _ _ _]\n",
+        r#"bpm: 120
+preset bad_fx = .lpf(totally_fake_param: 0.5)
+x = Saw().bad_fx()
+x [C3 _ _ _]
+"#,
     );
 
     let assign_res = compile(
-        "bpm: 120\nx = Saw()\n#v 4bars {\n    x [C3 _ _ _]\n    x.totally_fake_param = 0.5\n}\n",
+        r#"bpm: 120
+x = Saw()
+#v 4bars {
+    x [C3 _ _ _]
+    x.totally_fake_param = 0.5
+}
+"#,
     );
     assert!(
         assign_res
@@ -382,7 +562,13 @@ fn r3_f04_preset_def_and_section_unknown_parameter_sets_and_ramps() {
     );
 
     let ramp_res = compile(
-        "bpm: 120\nx = Saw()\n#v 4bars {\n    x [C3 _ _ _]\n    x.totally_fake_param 0 -> 1 over 4bars\n}\n",
+        r#"bpm: 120
+x = Saw()
+#v 4bars {
+    x [C3 _ _ _]
+    x.totally_fake_param 0 -> 1 over 4bars
+}
+"#,
     );
     assert!(
         ramp_res

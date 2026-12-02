@@ -364,14 +364,28 @@ mod tests {
 
     #[test]
     fn selective_undo_reverts_only_local_author_edit_preserving_remote_utf8_edit() {
-        let base = "bpm: 120\nkick [x _ x _]\nbass [C2 _ G1 _]\n";
-        let after_local = "bpm: 120\nkick [x x x x]\nbass [C2 _ G1 _]\n";
-        let after_remote = "// 🎹 groove\nbpm: 120\nkick [x x x x]\nbass [C2 E2 G1 B1]\n";
+        let base = r#"bpm: 120
+kick [x _ x _]
+bass [C2 _ G1 _]
+"#;
+        let after_local = r#"bpm: 120
+kick [x x x x]
+bass [C2 _ G1 _]
+"#;
+        let after_remote = r#"// 🎹 groove
+bpm: 120
+kick [x x x x]
+bass [C2 E2 G1 B1]
+"#;
 
         let mut hist = SelectiveTextUndoHistory::default();
         hist.record_local_edit(base, after_local);
         // Remote peer prepends multibyte UTF-8 comment AND edits bass line below kick.
-        let after_remote_top = "// 🎹 groove\nbpm: 120\nkick [x x x x]\nbass [C2 _ G1 _]\n";
+        let after_remote_top = r#"// 🎹 groove
+bpm: 120
+kick [x x x x]
+bass [C2 _ G1 _]
+"#;
         hist.observe_remote_edit(after_local, after_remote_top);
         hist.observe_remote_edit(after_remote_top, after_remote);
 
@@ -380,7 +394,11 @@ mod tests {
             .expect("local kick edit must selectively undo");
         assert_eq!(
             undone,
-            "// 🎹 groove\nbpm: 120\nkick [x _ x _]\nbass [C2 E2 G1 B1]\n"
+            r#"// 🎹 groove
+bpm: 120
+kick [x _ x _]
+bass [C2 E2 G1 B1]
+"#
         );
         // Second undo must NOT revert remote peer's comment or bass edit!
         assert!(hist.apply_selective_step(&undone, false).is_none());
@@ -406,10 +424,19 @@ mod tests {
 
     #[test]
     fn gate_r_c4_stacked_overlapping_local_edits_undo_and_redo_cleanly_across_remote_edits() {
-        let s0 = "bpm: 120\nlead = Saw()\n";
-        let s1 = "bpm: 124\nlead = Saw()\n";
-        let s2 = "bpm: 128\nlead = Saw()\n";
-        let s2_remote = "// peer\nbpm: 128\nlead = Saw()\n";
+        let s0 = r#"bpm: 120
+lead = Saw()
+"#;
+        let s1 = r#"bpm: 124
+lead = Saw()
+"#;
+        let s2 = r#"bpm: 128
+lead = Saw()
+"#;
+        let s2_remote = r#"// peer
+bpm: 128
+lead = Saw()
+"#;
 
         let mut hist = SelectiveTextUndoHistory::default();
         hist.record_local_edit(s0, s1);
@@ -419,17 +446,35 @@ mod tests {
         let u1 = hist
             .apply_selective_step(s2_remote, false)
             .expect("first stacked local undo must succeed");
-        assert_eq!(u1, "// peer\nbpm: 124\nlead = Saw()\n");
+        assert_eq!(
+            u1,
+            r#"// peer
+bpm: 124
+lead = Saw()
+"#
+        );
         let u2 = hist
             .apply_selective_step(&u1, false)
             .expect("second stacked local undo must succeed without self-conflict");
-        assert_eq!(u2, "// peer\nbpm: 120\nlead = Saw()\n");
+        assert_eq!(
+            u2,
+            r#"// peer
+bpm: 120
+lead = Saw()
+"#
+        );
         assert!(hist.apply_selective_step(&u2, false).is_none());
 
         let r1 = hist
             .apply_selective_step(&u2, true)
             .expect("first redo must restore 124");
-        assert_eq!(r1, "// peer\nbpm: 124\nlead = Saw()\n");
+        assert_eq!(
+            r1,
+            r#"// peer
+bpm: 124
+lead = Saw()
+"#
+        );
         let r2 = hist
             .apply_selective_step(&r1, true)
             .expect("second redo must restore 128");
@@ -438,10 +483,18 @@ mod tests {
 
     #[test]
     fn gate_r_c4_disjoint_length_changing_edits_and_conflicted_top_preserve_older_local_undo() {
-        let s0 = "bpm: 120\nlead = Saw()\n";
-        let s1 = "bpm: 120\nlead = PolySynth()\n";
-        let s2 = "bpm: 128.5\nlead = PolySynth()\n";
-        let s2_remote_overwrite_bpm = "bpm: 140.25\nlead = PolySynth()\n";
+        let s0 = r#"bpm: 120
+lead = Saw()
+"#;
+        let s1 = r#"bpm: 120
+lead = PolySynth()
+"#;
+        let s2 = r#"bpm: 128.5
+lead = PolySynth()
+"#;
+        let s2_remote_overwrite_bpm = r#"bpm: 140.25
+lead = PolySynth()
+"#;
 
         let mut hist = SelectiveTextUndoHistory::default();
         hist.record_local_edit(s0, s1);
@@ -453,7 +506,12 @@ mod tests {
         let undone = hist
             .apply_selective_step(s2_remote_overwrite_bpm, false)
             .expect("older non-conflicted edit must undo cleanly after conflicted top is skipped");
-        assert_eq!(undone, "bpm: 140.25\nlead = Saw()\n");
+        assert_eq!(
+            undone,
+            r#"bpm: 140.25
+lead = Saw()
+"#
+        );
         assert!(hist.apply_selective_step(&undone, false).is_none());
     }
 }

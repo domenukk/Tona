@@ -18,7 +18,13 @@ fn test_comment_thread_creation_and_mentions() {
     assert_eq!(thread.status, CommentStatus::Open);
     assert_eq!(thread.messages[0].mentioned_peer_ids, alloc::vec!["Agent"]);
 
-    let script = "bpm: 120\nsub = Synth(waveform: #saw)\nsub > out\n#main 4bars {\n    sub [C2:1bar Eb2:1bar G2:1bar Bb2:1bar]\n}\n";
+    let script = r#"bpm: 120
+sub = Synth(waveform: #saw)
+sub > out
+#main 4bars {
+    sub [C2:1bar Eb2:1bar G2:1bar Bb2:1bar]
+}
+"#;
     let preview = thread.render_and_attach_1bar_preview(script, 44_100.0);
     assert!(!preview.is_empty(), "expected non-empty");
     assert_eq!(
@@ -54,7 +60,14 @@ fn test_comment_pin_renders_warm_1bar_audio_snippet_and_syncs_via_ws() {
         timestamp_ms: 1_790_985_700_000,
     });
 
-    let track_src = "bpm: 120\nsub = PolySynth(waveform: #saw, cutoff: 1400hz, release: 250ms)\nhall = Reverb(size: 0.88, decay: 2.8s, mix: 0.45)\nsub > hall > out\n#main 1bar {\n    sub [C2 Eb2 G2 Bb2]/4\n}\n";
+    let track_src = r#"bpm: 120
+sub = PolySynth(waveform: #saw, cutoff: 1400hz, release: 250ms)
+hall = Reverb(size: 0.88, decay: 2.8s, mix: 0.45)
+sub > hall > out
+#main 1bar {
+    sub [C2 Eb2 G2 Bb2]/4
+}
+"#;
     let pcm = thread
         .render_warm_1bar_preview(track_src, 22_050.0)
         .expect("Render warm 1-bar preview");
@@ -86,7 +99,12 @@ fn test_agent_comment_mention_generates_ab_audition_diff_and_atomic_commit() {
         "bass",
         "Bass",
         "#7C4DFF",
-        "sub = Synth(waveform: #saw, cutoff: 1800hz, gain: 0.85)\nsub > out\n#main 2bars {\n    sub [C2:2beats C2:2beats Eb2:2beats G2:2beats]\n}\n",
+        r#"sub = Synth(waveform: #saw, cutoff: 1800hz, gain: 0.85)
+sub > out
+#main 2bars {
+    sub [C2:2beats C2:2beats Eb2:2beats G2:2beats]
+}
+"#,
     );
 
     let mut thread = CommentThread::new_timeline_pin(TimelinePinRequest {
@@ -213,7 +231,12 @@ fn test_agent_comment_mention_invokes_real_llm_tool_pipeline_and_renders_cue_ab_
         "bass",
         "Bass",
         "#7C4DFF",
-        "sub = Synth(waveform: #saw, cutoff: 1800hz, gain: 0.85)\nsub > out\n#main 2bars {\n    sub [C2:2beats C2:2beats Eb2:2beats G2:2beats]\n}\n",
+        r#"sub = Synth(waveform: #saw, cutoff: 1800hz, gain: 0.85)
+sub > out
+#main 2bars {
+    sub [C2:2beats C2:2beats Eb2:2beats G2:2beats]
+}
+"#,
     );
 
     // Prompt A: 4-bar filter riser

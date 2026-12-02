@@ -869,15 +869,25 @@ fn synthesize_grammar_tona_from_bytes(bytes: &[u8]) -> String {
 
     let pattern_str = steps.join(" ");
     format!(
-        "bpm: 128\nswing: {swing_val:.2}\ngroove: {groove}\nmastering: #raw\n\
-         kit = Drum(kit: #punchy_dance)\n\
-         lead = PolySynth(waveform: #saw, filter_type: {filter_type}, legato: true, glide: 40ms, filter_adsr: [0.01, 0.2, 0.5, 0.2])\n\
-         lfo = Lfo(rate: 3.5hz)\n\
-         trim = Gain(gain: 0.8)\n\
-         lfo * {mod_depth:.2} -> lead.cutoff\n\
-         kit.{drum_port} -> trim -> out\n\
-         mix {{\n    lead 0db\n    trim 0db\n}}\n\
-         #part 1beat {{\n    kit.{drum_port} [x _ _ _]\n    lead [{pattern_str}]\n}}\n"
+        r#"bpm: 128
+swing: {swing_val:.2}
+groove: {groove}
+mastering: #raw
+kit = Drum(kit: #punchy_dance)
+lead = PolySynth(waveform: #saw, filter_type: {filter_type}, legato: true, glide: 40ms, filter_adsr: [0.01, 0.2, 0.5, 0.2])
+lfo = Lfo(rate: 3.5hz)
+trim = Gain(gain: 0.8)
+lfo * {mod_depth:.2} -> lead.cutoff
+kit.{drum_port} -> trim -> out
+mix {{
+    lead 0db
+    trim 0db
+}}
+#part 1beat {{
+    kit.{drum_port} [x _ _ _]
+    lead [{pattern_str}]
+}}
+"#
     )
 }
 

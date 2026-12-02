@@ -376,11 +376,16 @@ mod tests {
         std::fs::create_dir_all(&proj).expect("mkdir proj");
         std::fs::write(
             tmp.path().join("outside_secret.tona"),
-            "automix: off\nmastering: #raw\n",
+            r#"automix: off
+mastering: #raw
+"#,
         )
         .expect("write outside secret");
 
-        let src = "use \"../outside_secret.tona\"\nlead = Saw()\n#a 1bar { lead [C4:1bar] }\n";
+        let src = r#"use "../outside_secret.tona"
+lead = Saw()
+#a 1bar { lead [C4:1bar] }
+"#;
         let tokens = Lexer::new(src).tokenize().expect("tokenize");
         let prog = Parser::new(tokens).parse();
         let mut eval = Evaluator::new();

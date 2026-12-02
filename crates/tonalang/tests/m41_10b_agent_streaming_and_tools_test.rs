@@ -151,10 +151,21 @@ async fn test_m41_10b_read_workspace_file_and_query_module_registry_default_args
     assert_eq!(category_only_query.query, None);
 
     let ws = StudioWorkspaceState::new(
-        "bpm: 126\nbass = PolySynth(waveform: #saw, cutoff: 420hz)\n#a 1bar {\n  bass [C2 _ G1 _]\n}\nsong {\n  #a\n}\n",
+        r#"bpm: 126
+bass = PolySynth(waveform: #saw, cutoff: 420hz)
+#a 1bar {
+  bass [C2 _ G1 _]
+}
+song {
+  #a
+}
+"#,
         3,
     )
-    .with_file("tracks/bass.tona", "bass = PolySynth(waveform: #saw, cutoff: 420hz)\n");
+    .with_file(
+        "tracks/bass.tona",
+        "bass = PolySynth(waveform: #saw, cutoff: 420hz)\n",
+    );
     let session = WorkspaceToolSessionHandle::new(ws);
     let registry = Arc::new(create_workspace_tool_registry_for_session(session));
     let ctx = ToolContext::new();
@@ -195,7 +206,15 @@ async fn test_m41_10b_read_workspace_file_and_query_module_registry_default_args
 fn test_m41_10b_spawn_instrument_ssot_drum_tags_and_drum_rack_zero_diagnostics() {
     use tonalang::lens::spawn_instrument_in_script;
 
-    let base = "bpm: 126\nkick = Drum(#kick)\n#intro 2bars {\n    kick [x _ _ _] * 4\n}\nsong {\n    #intro\n}\n";
+    let base = r#"bpm: 126
+kick = Drum(#kick)
+#intro 2bars {
+    kick [x _ _ _] * 4
+}
+song {
+    #intro
+}
+"#;
 
     // 1. `DrumRack` ALWAYS spawns `DrumRack()`, even if `var_name` is `"snare"`, `"Studio Drum Kit"`, or `"Sub Drum Core"`.
     for (var_name, expected_lhs) in [

@@ -94,7 +94,11 @@ fn b5_enforces_ws_query_and_rest_rbac_read_only_get_and_session_cap() {
         .create_or_get_session(
             Some(hash),
             Some("B5"),
-            Some("bpm: 120\nlead = PolySynth()\n"),
+            Some(
+                r#"bpm: 120
+lead = PolySynth()
+"#,
+            ),
         )
         .expect("seed b5");
     let mut srv = CollabServerHandle::spawn("127.0.0.1:0", mgr.clone()).expect("spawn collab");

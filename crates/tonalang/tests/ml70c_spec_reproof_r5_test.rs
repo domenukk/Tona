@@ -213,8 +213,18 @@ fn assert_effect_nan_recovery<N: GraphNode>(
 
 #[test]
 fn r5_f01_inverted_chord_locks_and_ratchets_render_audibly() {
-    let caret_lo = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, cutoff: 2khz)\nx [Cm9^1(cutoff: 280hz) _ _ _]\n";
-    let caret_hi = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, cutoff: 2khz)\nx [Cm9^1(cutoff: 7khz) _ _ _]\n";
+    let caret_lo = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, cutoff: 2khz)
+x [Cm9^1(cutoff: 280hz) _ _ _]
+"#;
+    let caret_hi = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, cutoff: 2khz)
+x [Cm9^1(cutoff: 7khz) _ _ _]
+"#;
     assert_zero_diags("caret_inv_lock_lo", caret_lo);
     assert_zero_diags("caret_inv_lock_hi", caret_hi);
     let (cl_l, _) = render_pcm(caret_lo, RENDER_SHORT_SECS);
@@ -225,8 +235,18 @@ fn r5_f01_inverted_chord_locks_and_ratchets_render_audibly() {
         max_abs_diff(&cl_l, &ch_l)
     );
 
-    let inv_lo = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, cutoff: 2khz)\nx [Cm9.inv(1)(cutoff: 280hz) _ _ _]\n";
-    let inv_hi = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, cutoff: 2khz)\nx [Cm9.inv(1)(cutoff: 7khz) _ _ _]\n";
+    let inv_lo = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, cutoff: 2khz)
+x [Cm9.inv(1)(cutoff: 280hz) _ _ _]
+"#;
+    let inv_hi = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, cutoff: 2khz)
+x [Cm9.inv(1)(cutoff: 7khz) _ _ _]
+"#;
     assert_zero_diags("method_inv_lock_lo", inv_lo);
     assert_zero_diags("method_inv_lock_hi", inv_hi);
     let (il_l, _) = render_pcm(inv_lo, RENDER_SHORT_SECS);
@@ -237,10 +257,38 @@ fn r5_f01_inverted_chord_locks_and_ratchets_render_audibly() {
         max_abs_diff(&il_l, &ih_l)
     );
 
-    let r_caret_lo = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, cutoff: 2khz)\n#s 1bar {\n    x [Cm9^1*2(cutoff: 280hz) _ _ _]\n}\n";
-    let r_caret_hi = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, cutoff: 2khz)\n#s 1bar {\n    x [Cm9^1*2(cutoff: 7khz) _ _ _]\n}\n";
-    let r_inv_lo = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, cutoff: 2khz)\n#s 1bar {\n    x [Cm9.inv(1)*2(cutoff: 280hz) _ _ _]\n}\n";
-    let r_inv_hi = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw(voices: 8, cutoff: 2khz)\n#s 1bar {\n    x [Cm9.inv(1)*2(cutoff: 7khz) _ _ _]\n}\n";
+    let r_caret_lo = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, cutoff: 2khz)
+#s 1bar {
+    x [Cm9^1*2(cutoff: 280hz) _ _ _]
+}
+"#;
+    let r_caret_hi = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, cutoff: 2khz)
+#s 1bar {
+    x [Cm9^1*2(cutoff: 7khz) _ _ _]
+}
+"#;
+    let r_inv_lo = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, cutoff: 2khz)
+#s 1bar {
+    x [Cm9.inv(1)*2(cutoff: 280hz) _ _ _]
+}
+"#;
+    let r_inv_hi = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw(voices: 8, cutoff: 2khz)
+#s 1bar {
+    x [Cm9.inv(1)*2(cutoff: 7khz) _ _ _]
+}
+"#;
     let (rcl_l, _) = render_pcm(r_caret_lo, RENDER_SHORT_SECS);
     let (rch_l, _) = render_pcm(r_caret_hi, RENDER_SHORT_SECS);
     let (ril_l, _) = render_pcm(r_inv_lo, RENDER_SHORT_SECS);
@@ -259,13 +307,36 @@ fn r5_f01_inverted_chord_locks_and_ratchets_render_audibly() {
 
 #[test]
 fn r5_f02_drum_semitone_zero_and_positive_offsets_preserve_monotonic_pitch() {
-    let k_def = "bpm: 120\nmastering: #raw\nautomix: false\nk = Drum(#kick)\nk [X _ _ _]\n";
-    let k_half =
-        "bpm: 120\nmastering: #raw\nautomix: false\nk = Drum(#kick, pitch: 0.5)\nk [X _ _ _]\n";
-    let k_0sem = "bpm: 120\nmastering: #raw\nautomix: false\nk = Drum(#kick, pitch: 0semitones)\nk [X _ _ _]\n";
-    let k_0st =
-        "bpm: 120\nmastering: #raw\nautomix: false\nk = Drum(#kick, pitch: 0st)\nk [X _ _ _]\n";
-    let k_m12 = "bpm: 120\nmastering: #raw\nautomix: false\nk = Drum(#kick, pitch: -12semitones)\nk [X _ _ _]\n";
+    let k_def = r#"bpm: 120
+mastering: #raw
+automix: false
+k = Drum(#kick)
+k [X _ _ _]
+"#;
+    let k_half = r#"bpm: 120
+mastering: #raw
+automix: false
+k = Drum(#kick, pitch: 0.5)
+k [X _ _ _]
+"#;
+    let k_0sem = r#"bpm: 120
+mastering: #raw
+automix: false
+k = Drum(#kick, pitch: 0semitones)
+k [X _ _ _]
+"#;
+    let k_0st = r#"bpm: 120
+mastering: #raw
+automix: false
+k = Drum(#kick, pitch: 0st)
+k [X _ _ _]
+"#;
+    let k_m12 = r#"bpm: 120
+mastering: #raw
+automix: false
+k = Drum(#kick, pitch: -12semitones)
+k [X _ _ _]
+"#;
     let (def_l, _) = render_pcm(k_def, RENDER_SHORT_SECS);
     let (half_l, _) = render_pcm(k_half, RENDER_SHORT_SECS);
     let (zsem_l, _) = render_pcm(k_0sem, RENDER_SHORT_SECS);
@@ -297,7 +368,12 @@ fn r5_f02_drum_semitone_zero_and_positive_offsets_preserve_monotonic_pitch() {
     for (voice, pad_key) in voices {
         let mut prev_pitch = -1.0_f32;
         for (st_lit, st_num) in st_steps {
-            let script = format!("bpm: 120\nd = Drum(#{voice}, pitch: {st_lit})\nd [X _ _ _]\n");
+            let script = format!(
+                r#"bpm: 120
+d = Drum(#{voice}, pitch: {st_lit})
+d [X _ _ _]
+"#
+            );
             let actual = compiled_drum_pad_pitch(&script, "d", pad_key);
             let expected = (DRUM_NEUTRAL_PITCH + st_num / DRUM_SEMITONE_SPAN).clamp(0.0, 1.0);
             assert!(
@@ -309,14 +385,27 @@ fn r5_f02_drum_semitone_zero_and_positive_offsets_preserve_monotonic_pitch() {
     }
 
     for norm in [0.0_f32, 0.5, 1.0] {
-        let script = format!("bpm: 120\nd = Drum(#kick, pitch: {norm:.1})\nd [X _ _ _]\n");
+        let script = format!(
+            r#"bpm: 120
+d = Drum(#kick, pitch: {norm:.1})
+d [X _ _ _]
+"#
+        );
         let actual = compiled_drum_pad_pitch(&script, "d", "pad0_pitch");
         assert!((actual - norm).abs() <= PARAM_TOLERANCE);
     }
-    let k_60hz =
-        "bpm: 120\nmastering: #raw\nautomix: false\nd = Drum(#kick, pitch: 60hz)\nd [X _ _ _]\n";
-    let t_110hz =
-        "bpm: 120\nmastering: #raw\nautomix: false\nd = Drum(#tom, pitch: 110hz)\nd [X _ _ _]\n";
+    let k_60hz = r#"bpm: 120
+mastering: #raw
+automix: false
+d = Drum(#kick, pitch: 60hz)
+d [X _ _ _]
+"#;
+    let t_110hz = r#"bpm: 120
+mastering: #raw
+automix: false
+d = Drum(#tom, pitch: 110hz)
+d [X _ _ _]
+"#;
     assert!((compiled_drum_pad_pitch(k_60hz, "d", "pad0_pitch") - 0.60).abs() <= PARAM_TOLERANCE);
     assert!((compiled_drum_pad_pitch(t_110hz, "d", "pad8_pitch") - 0.30).abs() <= PARAM_TOLERANCE);
 }
@@ -325,51 +414,85 @@ fn r5_f02_drum_semitone_zero_and_positive_offsets_preserve_monotonic_pitch() {
 fn r5_f03_param_enum_unknown_tags_and_preset_unknown_methods_rejected() {
     assert_strict_error(
         "fm_bogus_algo",
-        "bpm: 120\nf = Fm(algo: #completely_bogus_algo)\nf [C3 _ _ _]\n",
+        r#"bpm: 120
+f = Fm(algo: #completely_bogus_algo)
+f [C3 _ _ _]
+"#,
     );
     assert_strict_error(
         "modal_bogus_material",
-        "bpm: 120\nm = Modal(material: #bogus_mat)\nm [C3 _ _ _]\n",
+        r#"bpm: 120
+m = Modal(material: #bogus_mat)
+m [C3 _ _ _]
+"#,
     );
     assert_strict_error(
         "reverb_bogus_mode",
-        "bpm: 120\nx = Saw().reverb(mode: #bogus_rev)\nx [C3 _ _ _]\n",
+        r#"bpm: 120
+x = Saw().reverb(mode: #bogus_rev)
+x [C3 _ _ _]
+"#,
     );
     assert_strict_error(
         "delay_bogus_mode",
-        "bpm: 120\nx = Saw().delay(mode: #bogus_del)\nx [C3 _ _ _]\n",
+        r#"bpm: 120
+x = Saw().delay(mode: #bogus_del)
+x [C3 _ _ _]
+"#,
     );
     assert_strict_error(
         "saturate_bogus_mode",
-        "bpm: 120\nx = Saw().saturate(#bogus_sat)\nx [C3 _ _ _]\n",
+        r#"bpm: 120
+x = Saw().saturate(#bogus_sat)
+x [C3 _ _ _]
+"#,
     );
     assert_strict_error(
         "preset_frag_unknown_method",
-        "bpm: 120\npreset bad_frag = .completely_bogus_fx(drive: 0.5)\nk = Drum(#kick)\nk [X _ _ _]\n",
+        r#"bpm: 120
+preset bad_frag = .completely_bogus_fx(drive: 0.5)
+k = Drum(#kick)
+k [X _ _ _]
+"#,
     );
     assert_strict_error(
         "preset_inst_unknown_method",
-        "bpm: 120\npreset bad_inst = Saw().completely_bogus_fx(drive: 0.5)\nk = Drum(#kick)\nk [X _ _ _]\n",
+        r#"bpm: 120
+preset bad_inst = Saw().completely_bogus_fx(drive: 0.5)
+k = Drum(#kick)
+k [X _ _ _]
+"#,
     );
 
     assert_zero_diags(
         "valid_param_enums_and_presets",
-        "bpm: 120\n\
-         preset ok_frag = .lpf(cutoff: 1200hz).reverb(mode: #hall, mix: 0.2)\n\
-         preset ok_inst = Saw().lpf(cutoff: 1200hz).saturate(#tube)\n\
-         f = Fm(algo: #dx_epiano)\n\
-         m = Modal(material: #glass)\n\
-         x = Saw().reverb(mode: #plate).delay(mode: #tape).saturate(#tape)\n\
-         f [C3 _ _ _]\n\
-         m [C3 _ _ _]\n\
-         x [C3 _ _ _]\n",
+        r#"bpm: 120
+preset ok_frag = .lpf(cutoff: 1200hz).reverb(mode: #hall, mix: 0.2)
+preset ok_inst = Saw().lpf(cutoff: 1200hz).saturate(#tube)
+f = Fm(algo: #dx_epiano)
+m = Modal(material: #glass)
+x = Saw().reverb(mode: #plate).delay(mode: #tape).saturate(#tape)
+f [C3 _ _ _]
+m [C3 _ _ _]
+x [C3 _ _ _]
+"#,
     );
 }
 
 #[test]
 fn r5_f04_inline_lfo_modulators_work_on_chained_devices_and_positional_args() {
-    let chain_named_0 = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw().lpf(cutoff: 800hz + Lfo(4hz) * 0hz, res: 0.3)\nx [C3:8]\n";
-    let chain_named_mod = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw().lpf(cutoff: 800hz + Lfo(4hz) * 600hz, res: 0.3)\nx [C3:8]\n";
+    let chain_named_0 = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw().lpf(cutoff: 800hz + Lfo(4hz) * 0hz, res: 0.3)
+x [C3:8]
+"#;
+    let chain_named_mod = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw().lpf(cutoff: 800hz + Lfo(4hz) * 600hz, res: 0.3)
+x [C3:8]
+"#;
     assert_zero_diags("chain_named_0", chain_named_0);
     assert_zero_diags("chain_named_mod", chain_named_mod);
     let (cn0_l, _) = render_pcm(chain_named_0, RENDER_MOD_SECS);
@@ -380,8 +503,18 @@ fn r5_f04_inline_lfo_modulators_work_on_chained_devices_and_positional_args() {
         max_abs_diff(&cn0_l, &cnm_l)
     );
 
-    let chain_pos_0 = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw().lpf(800hz + Lfo(4hz) * 0hz)\nx [C3:8]\n";
-    let chain_pos_mod = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw().lpf(800hz + Lfo(4hz) * 600hz)\nx [C3:8]\n";
+    let chain_pos_0 = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw().lpf(800hz + Lfo(4hz) * 0hz)
+x [C3:8]
+"#;
+    let chain_pos_mod = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw().lpf(800hz + Lfo(4hz) * 600hz)
+x [C3:8]
+"#;
     assert_zero_diags("chain_pos_0", chain_pos_0);
     assert_zero_diags("chain_pos_mod", chain_pos_mod);
     let (cp0_l, _) = render_pcm(chain_pos_0, RENDER_MOD_SECS);
@@ -392,10 +525,18 @@ fn r5_f04_inline_lfo_modulators_work_on_chained_devices_and_positional_args() {
         max_abs_diff(&cp0_l, &cpm_l)
     );
 
-    let osc_pos_0 =
-        "bpm: 120\nmastering: #raw\nautomix: false\no = Osc(220hz + Lfo(5hz) * 0hz)\no > out\n";
-    let osc_pos_mod =
-        "bpm: 120\nmastering: #raw\nautomix: false\no = Osc(220hz + Lfo(5hz) * 80hz)\no > out\n";
+    let osc_pos_0 = r#"bpm: 120
+mastering: #raw
+automix: false
+o = Osc(220hz + Lfo(5hz) * 0hz)
+o > out
+"#;
+    let osc_pos_mod = r#"bpm: 120
+mastering: #raw
+automix: false
+o = Osc(220hz + Lfo(5hz) * 80hz)
+o > out
+"#;
     assert_zero_diags("osc_pos_0", osc_pos_0);
     assert_zero_diags("osc_pos_mod", osc_pos_mod);
     let (op0_l, _) = render_pcm(osc_pos_0, RENDER_SHORT_SECS);

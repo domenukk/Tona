@@ -35,9 +35,15 @@ const DEFAULT_WORKGROUP_SIZE_X: u32 = 16;
 const DEFAULT_WORKGROUP_SIZE_Y: u32 = 16;
 
 /// Stub `sdf:` hook used when only `shader:` is given (never hit: `HAS_CUSTOM_SDF = false`).
-const EMPTY_SDF_HOOK: &str = "fn vs_eval_user_sdf(_vs_pos_in: vec3<f32>, _vs_t_in: f32) -> vec4<f32> {\n    return vec4<f32>(VS_SDF_MISS_DISTANCE, -1.0, 0.0, 0.0);\n}\n";
+const EMPTY_SDF_HOOK: &str = r#"fn vs_eval_user_sdf(_vs_pos_in: vec3<f32>, _vs_t_in: f32) -> vec4<f32> {
+    return vec4<f32>(VS_SDF_MISS_DISTANCE, -1.0, 0.0, 0.0);
+}
+"#;
 /// Default `shader:` hook used when only `sdf:` is given: the built-in nebula skybox.
-const DEFAULT_PIXEL_HOOK: &str = "fn vs_eval_user_shader(vs_p_in: vec2<f32>, vs_t_in: f32) -> vec3<f32> {\n    return vs_default_sdf_skybox(vs_p_in, vs_t_in);\n}\n";
+const DEFAULT_PIXEL_HOOK: &str = r#"fn vs_eval_user_shader(vs_p_in: vec2<f32>, vs_t_in: f32) -> vec3<f32> {
+    return vs_default_sdf_skybox(vs_p_in, vs_t_in);
+}
+"#;
 
 /// Default quarter-note beats per bar when no explicit `meter:` setting is active (`4/4`).
 pub(super) const DEFAULT_SHADER_BEATS_PER_BAR: f64 = 4.0;

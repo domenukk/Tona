@@ -1,5 +1,5 @@
-// Phantom Voltage — Berghain Peak-Time Acid & Melodic Techno, 138 BPM, D Minor
-// Punchy 4x4 warehouse kick, 303 diode acid bass, dub chord stabs, and euphoric lead.
+// Phantom Voltage — Peak-Time Warehouse Acid & Melodic Techno, 138 BPM, D Minor
+// Punchy 4x4 warehouse kick, diode-ladder acid bass, dub chord stabs, and euphoric lead.
 
 use "stdlib/instruments/bass.tona"
 
@@ -46,19 +46,19 @@ arp_seq = [
           | A2@0.84 C#3@0.76 E3@0.84 A3@0.88  C#4@0.9 A3@0.8 E3@0.82 C#3@0.76  A2@0.86 E3@0.8 A3@0.88 C#4@0.9  E4@0.92 G4@0.88 E4@0.82 C#4@0.78
            ]
 
-berghain_chords = [
-                   <D3 F3 A3 C4>:1bar
-                  | <Bb2 D3 F3 A3>:1bar
-                  | <G2 Bb2 D3 F3>:1bar
-                  | <A2 C#3 E3 G3>:1bar
-                   ]
+warehouse_chords = [
+                    <D3 F3 A3 C4>:1bar
+                   | <Bb2 D3 F3 A3>:1bar
+                   | <G2 Bb2 D3 F3>:1bar
+                   | <A2 C#3 E3 G3>:1bar
+                    ]
 
-berghain_chords_long = [
-                        <D3 F3 A3 C4>:2bars
-                       | <Bb2 D3 F3 A3>:2bars
-                       | <G2 Bb2 D3 F3>:2bars
-                       | <A2 C#3 E3 G3>:2bars
-                        ]
+warehouse_chords_long = [
+                         <D3 F3 A3 C4>:2bars
+                        | <Bb2 D3 F3 A3>:2bars
+                        | <G2 Bb2 D3 F3>:2bars
+                        | <A2 C#3 E3 G3>:2bars
+                         ]
 
 apex_melody = [
                A4@0.92 ~ ~ D5@0.88  ~ ~ C5@0.84 A4@0.82  F4@0.88 ~ G4@0.84 A4@0.9  ~ ~ ~ _
@@ -123,7 +123,7 @@ ride = Drum(
 
 sub_bass = SubBass(voices: 2, cutoff: 290hz, gain: 0.66)
 
-acid_303 = PolySynth(
+acid_line = PolySynth(
     voices: 24,
     waveform: #saw,
     waveform_secondary: #pulse,
@@ -473,7 +473,7 @@ hat_o -> hat_hpf
 ride -> hat_hpf
 drum_comp -> mid_high_eq
 
-acid_303 -> acid_filter -> acid_lpf -> acid_eq -> sidechain
+acid_line -> acid_filter -> acid_lpf -> acid_eq -> sidechain
 synth_arp -> arp_hpf -> arp_filter -> arp_lpf -> arp_delay -> sidechain
 dub_chord -> dub_hpf -> dub_filter -> dub_lpf -> dub_chorus -> dub_eq -> dub_delay -> space_wash -> sidechain
 sidechain -> mid_high_eq
@@ -493,7 +493,7 @@ drone_lfo -> drone_filter.cutoff
 // -------------------------------------------------------------------------
 #intro_kick 4bars {
     kick (kick_4x4.vel(0.8))
-    dub_chord (berghain_chords.gate(0.94).vel(0.68))
+    dub_chord (warehouse_chords.gate(0.94).vel(0.68))
     dub_filter.cutoff 1.2khz -> 2.2khz over 4bars
 }
 
@@ -501,8 +501,8 @@ drone_lfo -> drone_filter.cutoff
     kick (kick_4x4.vel(0.86))
     hat_c (hat_16ths.vel(0.64))
     sub_bass (sub_pulse.vel(0.76))
-    acid_303 (acid_drive.vel(0.76))
-    dub_chord (berghain_chords.gate(0.94).vel(0.74))
+    acid_line (acid_drive.vel(0.76))
+    dub_chord (warehouse_chords.gate(0.94).vel(0.74))
     acid_filter.cutoff 1.4khz -> 2.6khz over 4bars
 }
 
@@ -511,8 +511,8 @@ drone_lfo -> drone_filter.cutoff
     clap (clap_2_4.vel(0.76))
     hat_c (hat_16ths.vel(0.7))
     sub_bass (sub_pulse.vel(0.84))
-    acid_303 (acid_drive.vel(0.84))
-    dub_chord (berghain_chords.gate(0.94).vel(0.78))
+    acid_line (acid_drive.vel(0.84))
+    dub_chord (warehouse_chords.gate(0.94).vel(0.78))
     acid_filter.cutoff 2.2khz -> 3.2khz over 4bars
 }
 
@@ -522,8 +522,8 @@ drone_lfo -> drone_filter.cutoff
     hat_c (hat_16ths.vel(0.74))
     hat_o (hat_offbeat.vel(0.68))
     sub_bass (sub_pulse.vel(0.86))
-    acid_303 (acid_drive.vel(0.86))
-    dub_chord (berghain_chords.gate(0.94).vel(0.8))
+    acid_line (acid_drive.vel(0.86))
+    dub_chord (warehouse_chords.gate(0.94).vel(0.8))
     synth_arp (arp_seq.gate(0.8).vel(0.72))
     arp_filter.cutoff 1.8khz -> 3.8khz over 4bars
 }
@@ -532,7 +532,7 @@ drone_lfo -> drone_filter.cutoff
     hat_c (hat_16ths.vel(0.68))
     hat_o (hat_offbeat.vel(0.62))
     snare (snare_roll.vel(0.76))
-    acid_303 (acid_fill.vel(0.88))
+    acid_line (acid_fill.vel(0.88))
     synth_arp [ D3 F3  A3 D4  F4  D4 A3 F3   D3 A3 D4 F4   A4 F4 D4 A3
               | A2 C#3 E3 A3  C#4 A3 E3 C#3  A2 E3 A3 C#4  E4 G4 E4 _  ].gate(0.82).vel(0.78)
     dub_chord [<G2 Bb2 D3 F3>:1bar  <A2 C#3 E3 G3>:1bar].gate(0.92).vel(0.82)
@@ -546,9 +546,9 @@ drone_lfo -> drone_filter.cutoff
     hat_o (hat_offbeat.vel(0.76))
     ride (ride_pulse.vel(0.72))
     sub_bass (sub_pulse.vel(0.94))
-    acid_303 (acid_drive.vel(0.92))
+    acid_line (acid_drive.vel(0.92))
     synth_arp (arp_seq.gate(0.82).vel(0.8))
-    dub_chord (berghain_chords_long.gate(0.94).vel(0.84))
+    dub_chord (warehouse_chords_long.gate(0.94).vel(0.84))
     apex_lead (apex_melody.gate(0.9).vel(0.9))
     lead_filter.cutoff 3.2khz -> 4.6khz over 8bars
 }
@@ -559,9 +559,9 @@ drone_lfo -> drone_filter.cutoff
     hat_c (hat_16ths.vel(0.76))
     hat_o (hat_offbeat.vel(0.74))
     sub_bass (sub_pulse.vel(0.92))
-    acid_303 (acid_drive.vel(0.94))
+    acid_line (acid_drive.vel(0.94))
     synth_arp (arp_seq.gate(0.8).vel(0.76))
-    dub_chord (berghain_chords.gate(0.94).vel(0.82))
+    dub_chord (warehouse_chords.gate(0.94).vel(0.82))
     acid_filter.cutoff 2.4khz -> 4.2khz over 4bars
 }
 
@@ -569,7 +569,7 @@ drone_lfo -> drone_filter.cutoff
     hat_c (hat_16ths.vel(0.68))
     hat_o (hat_offbeat.vel(0.62))
     snare (snare_roll.vel(0.76))
-    acid_303 (acid_fill.vel(0.9))
+    acid_line (acid_fill.vel(0.9))
     synth_arp [ D3 F3  A3 D4  F4  D4 A3 F3   D3 A3 D4 F4   A4 F4 D4 A3
               | A2 C#3 E3 A3  C#4 A3 E3 C#3  A2 E3 A3 C#4  E4 G4 E4 _  ].gate(0.82).vel(0.8)
     dub_chord [<G2 Bb2 D3 F3>:1bar  <A2 C#3 E3 G3>:1bar].gate(0.92).vel(0.82)
@@ -582,16 +582,16 @@ drone_lfo -> drone_filter.cutoff
     hat_o (hat_offbeat.vel(0.78))
     ride (ride_pulse.vel(0.76))
     sub_bass (sub_pulse.vel(0.96))
-    acid_303 (acid_drive.vel(0.94))
+    acid_line (acid_drive.vel(0.94))
     synth_arp (arp_seq.gate(0.82).vel(0.82))
-    dub_chord (berghain_chords_long.gate(0.94).vel(0.86))
+    dub_chord (warehouse_chords_long.gate(0.94).vel(0.86))
     apex_lead (apex_melody.gate(0.92).vel(0.94))
 }
 
 #dub_breakdown 8bars {
     hat_c (hat_16ths.vel(0.52))
     dark_drone [<D1 A1 D2>:4bars  <Bb0 F1 Bb1>:2bars  <A0 E1 A1>:2bars].gate(0.96).vel(0.78)
-    dub_chord (berghain_chords_long.gate(0.95).vel(0.8))
+    dub_chord (warehouse_chords_long.gate(0.95).vel(0.8))
     synth_arp (arp_seq.gate(0.8).vel(0.66))
     space_wash.mix 0.28 -> 0.48 over 8bars
     arp_filter.cutoff 1.6khz -> 3.2khz over 8bars
@@ -601,9 +601,9 @@ drone_lfo -> drone_filter.cutoff
     hat_c (hat_16ths.vel(0.62))
     hat_o (hat_offbeat.vel(0.56))
     dark_drone [<D1 A1 D2>:2bars  <A0 E1 A1>:2bars].gate(0.96).vel(0.78)
-    dub_chord (berghain_chords.gate(0.94).vel(0.82))
+    dub_chord (warehouse_chords.gate(0.94).vel(0.82))
     synth_arp (arp_seq.gate(0.84).vel(0.8))
-    acid_303 (acid_drive.vel(0.8))
+    acid_line (acid_drive.vel(0.8))
     acid_filter.cutoff 1.8khz -> 3.4khz over 4bars
     arp_filter.cutoff 3.2khz -> 4.4khz over 4bars
 }
@@ -614,9 +614,9 @@ drone_lfo -> drone_filter.cutoff
     kick      [ X _ _ _  X _ _ _  X _ X _  X _ X _
               | X _ X _  X _ X _  X X X X  _ _ _ _ ] * 2
     snare (snare_roll.vel(0.9))
-    acid_303 (acid_drive.vel(0.88))
+    acid_line (acid_drive.vel(0.88))
     synth_arp (arp_seq.gate(0.84).vel(0.84))
-    dub_chord (berghain_chords.gate(0.94).vel(0.84))
+    dub_chord (warehouse_chords.gate(0.94).vel(0.84))
     acid_filter.cutoff 2.8khz -> 4.4khz over 4bars
     space_wash.mix 0.48 -> 0.26 over 4bars
 }
@@ -628,9 +628,9 @@ drone_lfo -> drone_filter.cutoff
     hat_o (hat_offbeat.vel(0.76))
     ride (ride_pulse.vel(0.76))
     sub_bass (sub_pulse.vel(0.95))
-    acid_303 (acid_drive.vel(0.94))
+    acid_line (acid_drive.vel(0.94))
     synth_arp (arp_seq.gate(0.82).vel(0.82))
-    dub_chord (berghain_chords_long.gate(0.94).vel(0.86))
+    dub_chord (warehouse_chords_long.gate(0.94).vel(0.86))
     apex_lead (apex_melody.gate(0.9).vel(0.92))
 }
 
@@ -641,7 +641,7 @@ drone_lfo -> drone_filter.cutoff
     hat_o (hat_offbeat.vel(0.8))
     ride (ride_pulse.vel(0.8))
     sub_bass (sub_pulse.vel(0.98))
-    acid_303 (acid_drive.vel(0.96))
+    acid_line (acid_drive.vel(0.96))
     synth_arp (arp_seq.gate(0.84).vel(0.84))
     dub_chord ([<D3 F3 A3 C4>:1bar  <Bb2 D3 F3 A3>:1bar  <G2 Bb2 D3 F3>:1bar  <A2 C#3 E3 G3>:1bar] * 3)
         .gate(0.94)
@@ -656,14 +656,14 @@ drone_lfo -> drone_filter.cutoff
     clap (clap_2_4.vel(0.76))
     hat_c (hat_16ths.vel(0.7))
     sub_bass (sub_pulse.vel(0.84))
-    acid_303 (acid_drive.vel(0.82))
-    dub_chord (berghain_chords.gate(0.94).vel(0.78))
+    acid_line (acid_drive.vel(0.82))
+    dub_chord (warehouse_chords.gate(0.94).vel(0.78))
     acid_filter.cutoff 3.4khz -> 1.8khz over 4bars
 }
 
 #final_fade 4bars {
     kick (kick_4x4.vel(0.74))
-    acid_303 (acid_drive.vel(0.68))
+    acid_line (acid_drive.vel(0.68))
     dub_chord [<D3 F3 A3 C4>:4bars].gate(0.96).vel(0.72)
     acid_filter.cutoff 1.8khz -> 900hz over 4bars
     dub_filter.cutoff 2.4khz -> 1.1khz over 4bars

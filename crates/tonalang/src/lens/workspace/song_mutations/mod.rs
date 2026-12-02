@@ -93,7 +93,13 @@ pub fn materialize_default_song_block(source: &str, lens: &TonaDocumentLens) -> 
         .iter()
         .map(|s| format!("    #{}", s.name.trim_start_matches('#')))
         .collect();
-    let song_block = format!("song {{\n{}\n}}\n", rows.join("\n"));
+    let song_block = format!(
+        r#"song {{
+{}
+}}
+"#,
+        rows.join("\n")
+    );
     let trimmed = source.trim_end();
     if trimmed.is_empty() {
         song_block
@@ -340,7 +346,12 @@ pub fn format_song_block_content(rows: &[crate::ast::SongRow]) -> String {
     .into_iter()
     .filter(|s| !s.is_empty())
     .collect();
-    format!("song {{\n{}\n}}", parts.join("\n"))
+    format!(
+        r#"song {{
+{}
+}}"#,
+        parts.join("\n")
+    )
 }
 
 /// Target-agnostic arrangement clip mutation inside `song { ... }` (`wasm32` & native compatible).

@@ -8,7 +8,7 @@ use super::TonaPreset;
 pub(super) fn showcase_presets() -> Vec<TonaPreset> {
     vec![
         TonaPreset {
-            id: "ko2_hiphop_groove".to_string(),
+            id: "pocket_sampler_hiphop_groove".to_string(),
             name: "Groovebox Lo-Fi Boom-Bap".to_string(),
             category: "Lo-Fi Hip-Hop / Boom-Bap".to_string(),
             description: "Dusty C Minor boom-bap groove with warm tape flutter, chords, and sub bass.".to_string(),
@@ -620,7 +620,7 @@ song {
 "#.to_string(),
         },
         TonaPreset {
-            id: "midnight_village_vanguard".to_string(),
+            id: "midnight_cellar_nu_jazz".to_string(),
             name: "Midnight Modal Jazz".to_string(),
             category: "Full Composition / Modern Modal Jazz".to_string(),
             description: "C Dorian modal nu-jazz at 110 BPM with walking bass, FM bells, and vibes.".to_string(),

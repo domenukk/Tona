@@ -87,10 +87,20 @@ fn estimate_zero_crossing_freq_hz(samples: &[f32], start_sec: f32, end_sec: f32)
 fn mode_poly_mono_legato_wired_on_polysynth_and_synth_with_distinct_pcm() {
     for ctor in ["Saw", "Synth"] {
         let poly_src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\ns = {ctor}(mode: #poly, attack: 60ms, decay: 200ms, sustain: 0.7, release: 80ms)\ns [<C3 G3>:4]\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+s = {ctor}(mode: #poly, attack: 60ms, decay: 200ms, sustain: 0.7, release: 80ms)
+s [<C3 G3>:4]
+"#
         );
         let mono_src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\ns = {ctor}(mode: #mono, attack: 60ms, decay: 200ms, sustain: 0.7, release: 80ms)\ns [<C3 G3>:4]\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+s = {ctor}(mode: #mono, attack: 60ms, decay: 200ms, sustain: 0.7, release: 80ms)
+s [<C3 G3>:4]
+"#
         );
         let (poly_l, _) = render_pcm(&poly_src, 1.0);
         let (mono_l, _) = render_pcm(&mono_src, 1.0);
@@ -101,10 +111,22 @@ fn mode_poly_mono_legato_wired_on_polysynth_and_synth_with_distinct_pcm() {
         );
 
         let mono_overlap = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\ns = {ctor}(mode: #mono, attack: 55ms, decay: 140ms, sustain: 0.2, release: 80ms, filter_env_amount: 36, cutoff: 450hz)\ns [C3:6 _ _ _ _ _ _ _]\ns [_ _ _ _ E3:6 _ _ _]\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+s = {ctor}(mode: #mono, attack: 55ms, decay: 140ms, sustain: 0.2, release: 80ms, filter_env_amount: 36, cutoff: 450hz)
+s [C3:6 _ _ _ _ _ _ _]
+s [_ _ _ _ E3:6 _ _ _]
+"#
         );
         let legato_overlap = format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\ns = {ctor}(mode: #legato, attack: 55ms, decay: 140ms, sustain: 0.2, release: 80ms, filter_env_amount: 36, cutoff: 450hz)\ns [C3:6 _ _ _ _ _ _ _]\ns [_ _ _ _ E3:6 _ _ _]\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+s = {ctor}(mode: #legato, attack: 55ms, decay: 140ms, sustain: 0.2, release: 80ms, filter_env_amount: 36, cutoff: 450hz)
+s [C3:6 _ _ _ _ _ _ _]
+s [_ _ _ _ E3:6 _ _ _]
+"#
         );
         let (m_ov_l, _) = render_pcm(&mono_overlap, 2.0);
         let (l_ov_l, _) = render_pcm(&legato_overlap, 2.0);
@@ -118,7 +140,12 @@ fn mode_poly_mono_legato_wired_on_polysynth_and_synth_with_distinct_pcm() {
 
 #[test]
 fn ladder_filter_chain_scales_normalized_res_0_to_1_onto_0_to_4_while_preserving_explicit_gt_1() {
-    let norm_src = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw().lpf(900hz, type: #ladder24, res: 0.75)\nx [C2:4]\n";
+    let norm_src = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw().lpf(900hz, type: #ladder24, res: 0.75)
+x [C2:4]
+"#;
     let res = compile(norm_src);
     let graph = res.graph.expect("compiled graph");
     let (state, _) = compile_to_serialized_graph(&graph);
@@ -138,7 +165,12 @@ fn ladder_filter_chain_scales_normalized_res_0_to_1_onto_0_to_4_while_preserving
         "Expected normalized `.lpf(type: #ladder24, res: 0.75)` to map to LadderFilter res=3.0 (0..4 scale), got {ladder_res}"
     );
 
-    let explicit_src = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw().lpf(900hz, type: #ladder24, res: 3.2)\nx [C2:4]\n";
+    let explicit_src = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw().lpf(900hz, type: #ladder24, res: 3.2)
+x [C2:4]
+"#;
     let exp_graph = compile(explicit_src)
         .graph
         .expect("compiled explicit graph");
@@ -159,7 +191,12 @@ fn ladder_filter_chain_scales_normalized_res_0_to_1_onto_0_to_4_while_preserving
         "Expected explicit `.lpf(type: #ladder24, res: 3.2)` (> 1.0) to preserve 3.2, got {exp_res}"
     );
 
-    let low_res_src = "bpm: 120\nmastering: #raw\nautomix: false\nx = Saw().lpf(900hz, type: #ladder24, res: 0.1)\nx [C2:4]\n";
+    let low_res_src = r#"bpm: 120
+mastering: #raw
+automix: false
+x = Saw().lpf(900hz, type: #ladder24, res: 0.1)
+x [C2:4]
+"#;
     let (high_pcm, _) = render_pcm(norm_src, 0.5);
     let (low_pcm, _) = render_pcm(low_res_src, 0.5);
     assert!(
@@ -173,7 +210,13 @@ fn polysynth_glide_ms_and_seconds_produce_true_portamento_duration() {
     // At 120 BPM, 4 sixteenth steps = 1 beat = 0.5s (C2 = 65.41 Hz), followed by 12 sixteenth steps = 1.5s (C4 = 261.63 Hz).
     let make_glide_src = |glide_lit: &str| {
         format!(
-            "bpm: 120\nmastering: #raw\nautomix: false\nx = Sine(mode: #legato, glide: {glide_lit}, attack: 1ms, sustain: 1.0, release: 50ms, cutoff: 18khz)\npat = [C2:4 C4:12].gate(1.2)\nx pat\n"
+            r#"bpm: 120
+mastering: #raw
+automix: false
+x = Sine(mode: #legato, glide: {glide_lit}, attack: 1ms, sustain: 1.0, release: 50ms, cutoff: 18khz)
+pat = [C2:4 C4:12].gate(1.2)
+x pat
+"#
         )
     };
 

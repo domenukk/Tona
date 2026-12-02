@@ -260,7 +260,12 @@ fn p0_sec_01_blocks_cwd_and_session_file_leakage_and_isolates_session_sample_dir
     let sess_a_dir = tempfile::tempdir().expect("sess_a tempdir");
     let studio_a = TonaNativeStudioInstance::new(48_000.0, sess_a_dir.path().to_path_buf())
         .expect("init studio A");
-    let script_a = "bpm: 120\nvox = Audio(in: 1, warp: #beats)\n#v 1bar { vox [C3] }\nsong { vox 1 #v }\nvox -> out\n";
+    let script_a = r#"bpm: 120
+vox = Audio(in: 1, warp: #beats)
+#v 1bar { vox [C3] }
+song { vox 1 #v }
+vox -> out
+"#;
     let load_a = studio_a.execute_command(StudioBridgeRequest::LoadScript {
         code: String::from(script_a),
         quantized: false,

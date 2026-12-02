@@ -1,6 +1,6 @@
 // 21 — Minimal Pulsar Horizon Ridgelines (`#custom` Minimalist Tona Shader)
-// Inspired by Peter Saville's Unknown Pleasures (PSR B1919+21 pulsar plot) and
-// Teenage Engineering OP-1 Field: stacked horizon ridgelines on a pitch-black canvas.
+// Classic stacked radio-pulsar ridgeline plot (successive pulse traces offset vertically):
+// stacked horizon ridgelines on a pitch-black canvas.
 // Each ridge is drawn with `curve_dist` + `stroke`, and `fill` hides the rows behind it.
 
 use "stdlib/instruments/pads.tona"

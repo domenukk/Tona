@@ -87,7 +87,19 @@ fn test_collab_session_concurrent_surgical_edits_wal_persistence_and_websocket_s
     };
     assert!(cloud_cfg.endpoint_url.ends_with("/cloud"));
 
-    let initial_code = "// Collaborative Techno Session\nbpm: 128\nroot: C2\nscale: #minor\n\nlet bass = Saw(voices: 4, detune: 0.18)\n    .ladder(cutoff: 1200.hz, res: 0.45)\nbass > out\n\nsection #intro(4.bars) {\n    bass.play [C2 . G2 .]\n}\n";
+    let initial_code = r#"// Collaborative Techno Session
+bpm: 128
+root: C2
+scale: #minor
+
+let bass = Saw(voices: 4, detune: 0.18)
+    .ladder(cutoff: 1200.hz, res: 0.45)
+bass > out
+
+section #intro(4.bars) {
+    bass.play [C2 . G2 .]
+}
+"#;
 
     // Create session `#f9a2c4b8e103`
     let created_view = server
@@ -431,7 +443,18 @@ fn test_m8_8_nonblocking_idle_peer_push_chat_and_line_mapped_comment_rebase() {
     let storage = SessionStorageBackend::new(&primary_dir, None).expect("Create storage");
     let manager = CollabSessionManager::new(storage);
 
-    let initial_code = "bpm: 128\nroot: C2\nscale: #minor\n\nlet bass = Saw(voices: 4, detune: 0.18)\n    .ladder(cutoff: 1200.hz, res: 0.45)\nbass > out\n\nsection #intro(4.bars) {\n    bass.play [C2 . G2 .]\n}\n";
+    let initial_code = r#"bpm: 128
+root: C2
+scale: #minor
+
+let bass = Saw(voices: 4, detune: 0.18)
+    .ladder(cutoff: 1200.hz, res: 0.45)
+bass > out
+
+section #intro(4.bars) {
+    bass.play [C2 . G2 .]
+}
+"#;
     let seeded_view = manager
         .create_or_get_session(
             Some("m88collab01"),
@@ -637,7 +660,11 @@ fn test_m8_8_nonblocking_idle_peer_push_chat_and_line_mapped_comment_rebase() {
         matches!(ev, CollabServerEvent::EditApplied { revision: 2, .. })
     });
     if let CollabServerEvent::EditApplied { source, .. } = ev_edit {
-        assert!(source.starts_with("// header 1\n// header 2\nbpm: 128"));
+        assert!(source.starts_with(
+            r#"// header 1
+// header 2
+bpm: 128"#
+        ));
     }
 
     let ev_comment_rebased = read_until_event(&mut ws_b, |ev| {

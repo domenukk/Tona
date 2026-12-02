@@ -2,6 +2,8 @@
 // Warm multi-oscillator horn-supersaw & 3-reed musette accordion leads with gentle delayed vibrato,
 // lush choir/string ensemble pads, strummed offbeat piano & tine electric keys locked to a 100%
 // shared consonant chord table, punchy mono sub + octave bass warmth, and a clean light master.
+// Melody and words: the traditional birthday song (traditional melody, public domain); the fanfares,
+// counter-phrases, descant, bass and arrangement around it are original.
 
 use "lib/schlager_happy_birthday_rack.tona"
 

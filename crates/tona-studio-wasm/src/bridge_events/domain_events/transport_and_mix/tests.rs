@@ -5,7 +5,12 @@ use crate::{BridgeCommandRequest, WasmStudioWorker};
 #[test]
 fn test_m35_1_wasm_set_quantized_launch_normalizes_dotless_grid_and_live_block() {
     let mut worker = WasmStudioWorker::new();
-    let init_code = "bpm: 128\nlead = Saw()\n#intro 4bars {\n    lead [C4 _ E4 _]\n}\n";
+    let init_code = r#"bpm: 128
+lead = Saw()
+#intro 4bars {
+    lead [C4 _ E4 _]
+}
+"#;
     let (_, loaded) = worker.execute_bridge_command(
         &BridgeCommandRequest {
             cmd: String::from("load_script"),
@@ -67,7 +72,16 @@ fn test_m35_1_wasm_set_quantized_launch_normalizes_dotless_grid_and_live_block()
 #[test]
 fn gate_r_c4_h4_gui_intents_record_selective_undo_and_project_switch_clears_remote_flag() {
     let mut worker = WasmStudioWorker::for_project("proj_alpha");
-    let init_code = "bpm: 120\nmeter: 4/4\nlead = Saw()\n#main 2bars {\n    lead [C4 _ E4 _]\n}\nsong {\n    #main\n}\n";
+    let init_code = r#"bpm: 120
+meter: 4/4
+lead = Saw()
+#main 2bars {
+    lead [C4 _ E4 _]
+}
+song {
+    #main
+}
+"#;
     let (_, loaded) = worker.execute_bridge_command(
         &BridgeCommandRequest {
             cmd: String::from("load_script"),

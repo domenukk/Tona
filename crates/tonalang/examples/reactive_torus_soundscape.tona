@@ -90,16 +90,16 @@ stator_plucks = PolySynth(
     slop: 0.18,
 )
     .hpf(260hz)
-    .lpf(13.5khz)
+    .lpf(18khz)
     .eq(
         peak1_freq: 350hz,
         peak1_gain: -4.5db,
         peak1_q: 1.2,
         peak2_freq: 2.8khz,
-        peak2_gain: -1db,
+        peak2_gain: 0.5db,
         peak2_q: 1.2,
         high_freq: 8.5khz,
-        high: 3.2db,
+        high: 7db,
     )
     .chorus(rate: 0.42hz, depth: 0.22, mix: 0.22)
     .stereo_imager(width: 1.42, haas_ms: 0, freq_width: 0.44)
@@ -107,9 +107,9 @@ stator_plucks = PolySynth(
     .reverb(room: 0.82, damp: 0.32, mix: 0.28)
 
 // Expansive atmospheric canopy pad with shimmer air
-ethereal_pad = WarmPad(voices: 8, cutoff: 2.8khz, gain: 0.53)
+ethereal_pad = WarmPad(voices: 8, cutoff: 3.4khz, gain: 0.58)
     .hpf(220hz)
-    .lpf(12.8khz)
+    .lpf(18khz)
     .eq(
         peak1_freq: 340hz,
         peak1_gain: -5.2db,
@@ -118,7 +118,7 @@ ethereal_pad = WarmPad(voices: 8, cutoff: 2.8khz, gain: 0.53)
         peak2_gain: 2.2db,
         peak2_q: 0.9,
         high_freq: 8.2khz,
-        high: 3.4db,
+        high: 7.2db,
     )
     .chorus(rate: 0.3hz, depth: 0.26, mix: 0.26)
     .stereo_imager(width: 1.38, haas_ms: 0, freq_width: 0.38)
@@ -135,7 +135,7 @@ stator_whoosh = Drum(
     analog_drift: 0.14,
 )
     .hpf(1.8khz)
-    .lpf(13.8khz)
+    .lpf(18.5khz)
     .phaser(
         0.28hz,
         depth: 0.36,
@@ -176,12 +176,12 @@ orbital_pulse.duck(
 )
 
 mix {
-    orbital_pulse  -5.5db
-    reactor_core   -3.8db
-    stator_plucks  -2.6db
-    ethereal_pad   -2.4db
-    stator_whoosh  -5.2db
-    master         -4.5db
+    orbital_pulse  1.5db
+    reactor_core   3db
+    stator_plucks  4.5db
+    ethereal_pad   4.5db
+    stator_whoosh  3.8db
+    master         4db
 }
 
 #aphelion_drift 8bars {

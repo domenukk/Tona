@@ -143,11 +143,15 @@ fn test_removed_spelling_diagnostic_code_and_reference_docs_parity() {
             "Voice(model: #ferrislm)",
         ),
         (
-            "bass = Saw().lpf(400hz)\nbass.lpf.cutoff = 400hz -> 2400hz in 4bars\n",
+            r#"bass = Saw().lpf(400hz)
+bass.lpf.cutoff = 400hz -> 2400hz in 4bars
+"#,
             "ramp keyword 'in'",
         ),
         (
-            "bass = Saw().lpf(400hz)\nbass.lpf.cutoff = 400hz -> 2400hz over 2bars curve: #exp\n",
+            r#"bass = Saw().lpf(400hz)
+bass.lpf.cutoff = 400hz -> 2400hz over 2bars curve: #exp
+"#,
             "ramp keyword 'curve:'",
         ),
     ] {

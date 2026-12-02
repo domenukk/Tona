@@ -5,7 +5,12 @@ fn test_multi_file_span_ot_commutativity_and_same_file_rebase() {
     let mut initial = BTreeMap::new();
     initial.insert(
         String::from("main.tona"),
-        String::from("bpm: 128\nroot: F\nscale: #minor\n"),
+        String::from(
+            r#"bpm: 128
+root: F
+scale: #minor
+"#,
+        ),
     );
     initial.insert(
         String::from("tracks/01_drums.tona"),
@@ -173,7 +178,12 @@ fn test_collab_session_multi_file_span_ot_and_branching_undo_via_ws() {
     let mut initial = BTreeMap::new();
     initial.insert(
         String::from("main.tona"),
-        String::from("bpm: 128\nroot: F\nscale: #minor\n"),
+        String::from(
+            r#"bpm: 128
+root: F
+scale: #minor
+"#,
+        ),
     );
     initial.insert(
         String::from("tracks/01_drums.tona"),

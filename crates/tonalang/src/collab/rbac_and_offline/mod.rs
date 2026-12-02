@@ -1143,7 +1143,11 @@ impl RoleEnforcedCollabGateway {
             && let Some(src) = self.workspace.get_track_source(id)
         {
             return format!(
-                "bpm: {}\nroot: {}\nscale: #{}\n\n{src}",
+                r#"bpm: {}
+root: {}
+scale: #{}
+
+{src}"#,
                 self.workspace.manifest.metadata.bpm,
                 self.workspace.manifest.metadata.root_key,
                 self.workspace.manifest.metadata.scale

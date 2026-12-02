@@ -2,7 +2,7 @@ use std::path::PathBuf;
 
 use tonalang::{compile, render_output::EncodedAudioSink, runtime::AudioRuntime};
 
-pub const JAZZ_SCRIPT: &str = r#"// === MIDNIGHT AT THE VILLAGE VANGUARD (PURE ACOUSTIC MASTER) ===
+pub const JAZZ_SCRIPT: &str = r#"// === MIDNIGHT CELLAR (PURE ACOUSTIC MASTER) ===
 // 110 BPM Smoky Modal Jazz Quintet (Canonical Single-Dialect Tona)
 bpm: 110
 root: C2
@@ -158,7 +158,7 @@ song {
 }
 "#;
 
-const DEFAULT_WAV_FILENAME: &str = "midnight_at_the_village_vanguard.wav";
+const DEFAULT_WAV_FILENAME: &str = "midnight_cellar.wav";
 const SAMPLE_RATE_HZ: f32 = 44_100.0;
 const SAMPLE_RATE_U32: u32 = 44_100;
 const FULL_DURATION_SECS: f32 = 139.0;
@@ -172,7 +172,7 @@ fn main() {
         raw.parse::<f32>().expect("valid duration in seconds")
     });
 
-    println!("Compiling 'Midnight at the Village Vanguard'...");
+    println!("Compiling 'Midnight Cellar'...");
     let res = compile(JAZZ_SCRIPT);
     assert!(
         res.diagnostics.is_empty(),

@@ -163,12 +163,13 @@ fn test_m39_1_warped_audio_clip_scales_duration_with_bpm_vs_off() {
     // so [0.25s .. 0.75s] is loud at ~440 Hz and [1.25s .. 1.75s] is near silence!
     let make_script = |warp_tag: &str| {
         format!(
-            "bpm: 120\n\
-             automix: off\n\
-             vox = Audio(warp: {warp_tag})\n\
-             song {{\n\
-                 vox 1 \"{path_str}\" warp: {warp_tag} bpm: 60 dur: 1bar\n\
-             }}\n"
+            r#"bpm: 120
+automix: off
+vox = Audio(warp: {warp_tag})
+song {{
+vox 1 "{path_str}" warp: {warp_tag} bpm: 60 dur: 1bar
+}}
+"#
         )
     };
 
@@ -215,12 +216,13 @@ fn test_m39_1_audio_clip_pitch_reverse_oneshot_release_and_fades() {
     let sine_str = sine_path.display().to_string();
 
     let pitched_script = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #off)\n\
-         song {{\n\
-             vox 1 \"{sine_str}\" pitch: +12semitones dur: 1bar\n\
-         }}\n"
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #off)
+song {{
+vox 1 "{sine_str}" pitch: +12semitones dur: 1bar
+}}
+"#
     );
     let pitched_pcm = render_script(&pitched_script, 0.8);
     let win = &pitched_pcm[(0.1 * SR_F32) as usize..(0.5 * SR_F32) as usize];
@@ -241,12 +243,13 @@ fn test_m39_1_audio_clip_pitch_reverse_oneshot_release_and_fades() {
     let two_half_str = two_half_path.display().to_string();
 
     let rev_script = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #off)\n\
-         song {{\n\
-             vox 1 \"{two_half_str}\" reverse dur: 1bar\n\
-         }}\n"
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #off)
+song {{
+vox 1 "{two_half_str}" reverse dur: 1bar
+}}
+"#
     );
     let rev_pcm = render_script(&rev_script, 2.0);
     let rev_first = &rev_pcm[(0.08 * SR_F32) as usize..(0.42 * SR_F32) as usize];
@@ -266,12 +269,13 @@ fn test_m39_1_audio_clip_pitch_reverse_oneshot_release_and_fades() {
 
     // Reverse honoring `from: 1beat` (0.5s at 120 BPM) -> skips 880 Hz half, plays 220 Hz then stops!
     let rev_from_script = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #off)\n\
-         song {{\n\
-             vox 1 \"{two_half_str}\" reverse from: 1beat dur: 1bar\n\
-         }}\n"
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #off)
+song {{
+vox 1 "{two_half_str}" reverse from: 1beat dur: 1bar
+}}
+"#
     );
     let rev_from_pcm = render_script(&rev_from_script, 1.6);
     let rf_first = &rev_from_pcm[(0.08 * SR_F32) as usize..(0.42 * SR_F32) as usize];
@@ -289,12 +293,13 @@ fn test_m39_1_audio_clip_pitch_reverse_oneshot_release_and_fades() {
 
     // 3. Crisp 5 ms de-click release on trimmed Audio() clip (NO 500 ms release bleed)
     let trim_script = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #off)\n\
-         song {{\n\
-             vox 1 \"{sine_str}\" dur: 1beat\n\
-         }}\n"
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #off)
+song {{
+vox 1 "{sine_str}" dur: 1beat
+}}
+"#
     );
     let trim_pcm = render_script(&trim_script, 1.0);
     let body_rms = rms(&trim_pcm[(0.10 * SR_F32) as usize..(0.45 * SR_F32) as usize]);
@@ -319,12 +324,13 @@ fn test_m39_1_mid_clip_seeking_paused_warm_and_offline_window() {
     let path_str = two_half_path.display().to_string();
 
     let script = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #off)\n\
-         song {{\n\
-             vox 1 \"{path_str}\" dur: 4bars\n\
-         }}\n"
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #off)
+song {{
+vox 1 "{path_str}" dur: 4bars
+}}
+"#
     );
     let compiled = compile(&script);
     let graph = compiled
@@ -608,19 +614,20 @@ fn test_m39_1_natural_duration_overlapping_fades_equal_power_and_zero_clone_clip
     write_mono_pcm16_wav(&tone_path, &sine_samples(440.0, 2.0, 0.7), SR);
     let tone_str = tone_path.display().to_string();
     let fade_no_leak_script = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #off)\n\
-         #a 2beats {{\n\
-             vox(\"{tone_str}\", fade_in: 1beat, gain: -12db)\n\
-         }}\n\
-         #b 2beats {{\n\
-             vox(\"{tone_str}\")\n\
-         }}\n\
-         song {{\n\
-             #a\n\
-             #b\n\
-         }}\n"
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #off)
+#a 2beats {{
+vox("{tone_str}", fade_in: 1beat, gain: -12db)
+}}
+#b 2beats {{
+vox("{tone_str}")
+}}
+song {{
+#a
+#b
+}}
+"#
     );
     let fade_pcm = render_script(&fade_no_leak_script, 2.0);
     let clip1_body = rms(&fade_pcm[(0.6 * SR_F32) as usize..(0.9 * SR_F32) as usize]);
@@ -637,15 +644,16 @@ fn test_m39_1_natural_duration_overlapping_fades_equal_power_and_zero_clone_clip
     write_mono_pcm16_wav(&clip_b, &sine_samples(900.0, 1.0, 0.7), SR);
     let hits_before = shared_sample_arc_cache_hits();
     let switch_script = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #off)\n\
-         song {{\n\
-             vox 1.1 \"{a}\" dur: 1beat\n\
-             vox 1.2 \"{b}\" dur: 1beat\n\
-             vox 1.3 \"{a}\" dur: 1beat\n\
-             vox 1.4 \"{b}\" dur: 1beat\n\
-         }}\n",
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #off)
+song {{
+vox 1.1 "{a}" dur: 1beat
+vox 1.2 "{b}" dur: 1beat
+vox 1.3 "{a}" dur: 1beat
+vox 1.4 "{b}" dur: 1beat
+}}
+"#,
         a = clip_a.display(),
         b = clip_b.display()
     );
@@ -693,12 +701,13 @@ fn test_m39_1_omitted_dur_renders_full_6bar_clip_and_stem_export_captures_post_f
     write_mono_pcm16_wav(&long_path, &sine_samples(360.0, 12.0, 0.7), SR);
     let long_str = long_path.display().to_string();
     let long_script = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #off)\n\
-         song {{\n\
-             vox 1 \"{long_str}\"\n\
-         }}\n"
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #off)
+song {{
+vox 1 "{long_str}"
+}}
+"#
     );
     let compiled_long = compile(&long_script);
     let graph_long = compiled_long
@@ -795,13 +804,14 @@ fn test_m39_1_song_adjacent_fades_overlap_clamp_gain_restore_and_no_pcm_aliasing
     write_mono_pcm16_wav(&alias_b, &pcm_2, SR);
 
     let alias_script = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #off)\n\
-         song {{\n\
-             vox 1.1 \"{a}\" dur: 2beats\n\
-             vox 1.3 \"{b}\" dur: 2beats\n\
-         }}\n",
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #off)
+song {{
+vox 1.1 "{a}" dur: 2beats
+vox 1.3 "{b}" dur: 2beats
+}}
+"#,
         a = alias_a.display(),
         b = alias_b.display()
     );
@@ -837,13 +847,14 @@ fn test_m39_1_song_adjacent_fades_overlap_clamp_gain_restore_and_no_pcm_aliasing
     let tone_s = tone.display().to_string();
 
     let song_fade_restore = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #off)\n\
-         song {{\n\
-             vox 1.1 \"{tone_s}\" dur: 2beats fade_in: 1beat gain: -12db\n\
-             vox 1.3 \"{tone_s}\" dur: 2beats\n\
-         }}\n"
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #off)
+song {{
+vox 1.1 "{tone_s}" dur: 2beats fade_in: 1beat gain: -12db
+vox 1.3 "{tone_s}" dur: 2beats
+}}
+"#
     );
     let restore_pcm = render_script(&song_fade_restore, 2.0);
     let c1_rms = rms(&restore_pcm[(0.6 * SR_F32) as usize..(0.9 * SR_F32) as usize]);
@@ -857,13 +868,14 @@ fn test_m39_1_song_adjacent_fades_overlap_clamp_gain_restore_and_no_pcm_aliasing
     // crossfade automations, AND overlapping fades (`fade_in: 3beats fade_out: 3beats` on 4beats)
     // must clamp to 2beats + 2beats!
     let xfade_song = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #off)\n\
-         song {{\n\
-             vox 1 \"{tone_s}\" dur: 1bar fade_in: 3beats fade_out: 3beats\n\
-             vox 2 \"{tone_s}\" dur: 1bar fade_in: 1beat\n\
-         }}\n"
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #off)
+song {{
+vox 1 "{tone_s}" dur: 1bar fade_in: 3beats fade_out: 3beats
+vox 2 "{tone_s}" dur: 1bar fade_in: 1beat
+}}
+"#
     );
     let compiled_xf = compile(&xfade_song);
     let graph_xf = compiled_xf.graph.expect("xfade song graph");
@@ -906,12 +918,13 @@ fn test_m39_1_medium_bug_fixes_warped_pitch_linear_fade_chrono_auto_and_trimmed_
     // 1. Medium Bug 3a: Warped clip (`warp: #beats`) with unity tempo + `pitch: +12semitones`
     //    must preserve full 2.0s duration while shifting pitch to ~880 Hz (NOT halving to 1.0s)!
     let warped_pitch_script = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #beats)\n\
-         song {{\n\
-             vox 1 \"{tone_str}\" warp: #beats pitch: +12semitones dur: 1bar\n\
-         }}\n"
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #beats)
+song {{
+vox 1 "{tone_str}" warp: #beats pitch: +12semitones dur: 1bar
+}}
+"#
     );
     let wp_pcm = render_script(&warped_pitch_script, 2.0);
     let wp_late = &wp_pcm[(1.25 * SR_F32) as usize..(1.75 * SR_F32) as usize];
@@ -929,12 +942,13 @@ fn test_m39_1_medium_bug_fixes_warped_pitch_linear_fade_chrono_auto_and_trimmed_
     // 2. Medium Bug 3b: Track with `warp: #complex, bpm: 60` overridden by clip `bpm: 120` (unity)
     //    must play full 2.0s at 1.0x speed instead of inheriting 2.0x speed!
     let override_unity_script = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #complex, bpm: 60)\n\
-         song {{\n\
-             vox 1 \"{tone_str}\" bpm: 120 dur: 1bar\n\
-         }}\n"
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #complex, bpm: 60)
+song {{
+vox 1 "{tone_str}" bpm: 120 dur: 1bar
+}}
+"#
     );
     let ov_pcm = render_script(&override_unity_script, 2.0);
     let ov_late = rms(&ov_pcm[(1.25 * SR_F32) as usize..(1.75 * SR_F32) as usize]);
@@ -945,13 +959,14 @@ fn test_m39_1_medium_bug_fixes_warped_pitch_linear_fade_chrono_auto_and_trimmed_
 
     // 3. Medium Bug 4: Explicit `curve: #linear` honored in `try_eval_audio_clip_play`.
     let linear_fade_script = format!(
-        "bpm: 120\n\
-         automix: off\n\
-         vox = Audio(warp: #off)\n\
-         #a 1bar {{\n\
-             vox(\"{tone_str}\", fade_in: 2beats, curve: #linear)\n\
-         }}\n\
-         song {{ #a }}\n"
+        r#"bpm: 120
+automix: off
+vox = Audio(warp: #off)
+#a 1bar {{
+vox("{tone_str}", fade_in: 2beats, curve: #linear)
+}}
+song {{ #a }}
+"#
     );
     let compiled_lin = compile(&linear_fade_script);
     let graph_lin = compiled_lin.graph.expect("linear fade graph");

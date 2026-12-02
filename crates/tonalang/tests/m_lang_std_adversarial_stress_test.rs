@@ -514,7 +514,9 @@ fn test_lsp_edge_cases_and_corner_inputs() {
     let poly_at_start = get_completions_at("%", 1, 1);
     assert_ne!(poly_at_start.len(), 0);
 
-    let hira_source = "root: A2\nscale: #hirajoshi\nlead [";
+    let hira_source = r#"root: A2
+scale: #hirajoshi
+lead ["#;
     let hira_completions = get_completions_at(hira_source, 3, 6);
     assert!(
         hira_completions.iter().any(|c| c.label.contains('A')),

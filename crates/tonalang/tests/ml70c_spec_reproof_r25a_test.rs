@@ -153,17 +153,24 @@ fn r25a_scratch_dir() -> PathBuf {
 
 #[test]
 fn r25_f06_hold_ssot() {
-    let src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-preset HoldEnv(hold: 25ms) = Envelope(attack: 5ms, hold: hold, decay: 100ms, sustain: 0.5, release: 150ms)\n\
-env_mod = Envelope(attack: 5ms, hold: 15ms, decay: 120ms, sustain: 0.5, release: 200ms)\n\
-preset_env = HoldEnv(hold: 35ms)\n\
-arp_mod = Arpeggiator(hold: 0.37)\n\
-lead = Saw(cutoff: 1400hz).arpeggiator(hold: 0.42)\n\
-env_mod * 600 -> lead.cutoff\n\
-preset_env * 200 -> lead.cutoff\n\
-arp_mod -> lead\n\
-#main 1bar {\n    lead [C3 E3 G3 C4]\n}\n\
-song {\n    #main\n}\n";
+    let src = r#"bpm: 120
+mastering: #raw
+automix: off
+preset HoldEnv(hold: 25ms) = Envelope(attack: 5ms, hold: hold, decay: 100ms, sustain: 0.5, release: 150ms)
+env_mod = Envelope(attack: 5ms, hold: 15ms, decay: 120ms, sustain: 0.5, release: 200ms)
+preset_env = HoldEnv(hold: 35ms)
+arp_mod = Arpeggiator(hold: 0.37)
+lead = Saw(cutoff: 1400hz).arpeggiator(hold: 0.42)
+env_mod * 600 -> lead.cutoff
+preset_env * 200 -> lead.cutoff
+arp_mod -> lead
+#main 1bar {
+    lead [C3 E3 G3 C4]
+}
+song {
+    #main
+}
+"#;
     let graph = compile_clean_graph(src);
     let mut rt = AudioRuntime::new(SR_48K);
     rt.load_graph(graph, false);
@@ -180,33 +187,53 @@ song {\n    #main\n}\n";
     assert!((chain_arp_hold - EXPECTED_CHAIN_ARP_HOLD).abs() < PARAM_TOL);
 
     assert!(has_removed_spelling_error(
-        "bpm: 120\nlead = Noise(hold: 2)\nlead [C3 _ _ _]\n"
+        r#"bpm: 120
+lead = Noise(hold: 2)
+lead [C3 _ _ _]
+"#
     ));
     assert!(has_removed_spelling_error(
-        "bpm: 120\nlead = Saw()\nlead [[C3, hold: 2]]\n"
+        r#"bpm: 120
+lead = Saw()
+lead [[C3, hold: 2]]
+"#
     ));
     assert!(has_removed_spelling_error(
-        "bpm: 120\nlead = Saw()\nlead.arp(hold: 2)\n"
+        r#"bpm: 120
+lead = Saw()
+lead.arp(hold: 2)
+"#
     ));
 }
 
 #[test]
 fn r25_f07_dur_to_length_ssot() {
-    let src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-rnd = Random(dur: 8)\n\
-deck_norm = DjRemixDeck(dur: 0.4)\n\
-deck_raw = DjRemixDeck(dur: 4)\n\
-tl_ms = TapeLoop(dur: 250ms)\n\
-tl_sec = TapeLoop(dur: 0.25)\n\
-tm = TuringMachine(dur: 6)\n\
-lead = Saw(cutoff: 1200hz).tape_loop(dur: 771.5ms)\n\
-rnd * 200 -> lead.cutoff\n\
-tm -> lead\n\
-deck_norm > tl_ms > out\n\
-deck_raw > tl_sec > out\n\
-#s1 1bar {\n    lead [C3 E3 G3 C4]\n}\n\
-#s2 1bar {\n    rnd.dur = 12\n    lead [C3 E3 G3 C4]\n}\n\
-song {\n    #s1\n    #s2\n}\n";
+    let src = r#"bpm: 120
+mastering: #raw
+automix: off
+rnd = Random(dur: 8)
+deck_norm = DjRemixDeck(dur: 0.4)
+deck_raw = DjRemixDeck(dur: 4)
+tl_ms = TapeLoop(dur: 250ms)
+tl_sec = TapeLoop(dur: 0.25)
+tm = TuringMachine(dur: 6)
+lead = Saw(cutoff: 1200hz).tape_loop(dur: 771.5ms)
+rnd * 200 -> lead.cutoff
+tm -> lead
+deck_norm > tl_ms > out
+deck_raw > tl_sec > out
+#s1 1bar {
+    lead [C3 E3 G3 C4]
+}
+#s2 1bar {
+    rnd.dur = 12
+    lead [C3 E3 G3 C4]
+}
+song {
+    #s1
+    #s2
+}
+"#;
     let graph = compile_clean_graph(src);
     let mut rt = AudioRuntime::new(SR_48K);
     rt.load_graph(graph, false);
@@ -247,29 +274,41 @@ song {\n    #s1\n    #s2\n}\n";
         (read_runtime_node_param(&rt, "rnd", "length") - EXPECTED_RANDOM_LEN_12).abs() < PARAM_TOL
     );
     assert!(has_removed_spelling_error(
-        "bpm: 120\nr = Random(length: 8)\ns = Saw()\nr * 100 -> s.cutoff\ns [C3 _ _ _]\n"
+        r#"bpm: 120
+r = Random(length: 8)
+s = Saw()
+r * 100 -> s.cutoff
+s [C3 _ _ _]
+"#
     ));
 }
 
 #[test]
 fn r25a_builtin_chain_pattern_methods() {
-    let src = "bpm: 120\nroot: C\nscale: #minor\nmastering: #raw\nautomix: off\n\
-lead = Saw(cutoff: 1600hz)\n\
-pad = Saw(cutoff: 1200hz)\n\
-fn shift_and_shape(pat, shift) {\n\
-    return pat.filter(n => n > 0).map((n, i) => n + shift).fast(2).slow(2).octave(1)\n\
-}\n\
-fn voice_chords(prog, vel_scale) {\n\
-    return prog.drop2().voice_lead().map_velocity(v => v * vel_scale)\n\
-}\n\
-fn spread_voicing(ch) {\n\
-    return ch.spread()\n\
-}\n\
-#main 1bar {\n\
-    lead shift_and_shape([60, 0, 63, 67], 2)\n\
-    pad voice_chords([Cm7.spread(), Fm7, G7, Cm7], 0.8)\n\
-}\n\
-song {\n    #main\n}\n";
+    let src = r#"bpm: 120
+root: C
+scale: #minor
+mastering: #raw
+automix: off
+lead = Saw(cutoff: 1600hz)
+pad = Saw(cutoff: 1200hz)
+fn shift_and_shape(pat, shift) {
+return pat.filter(n => n > 0).map((n, i) => n + shift).fast(2).slow(2).octave(1)
+}
+fn voice_chords(prog, vel_scale) {
+return prog.drop2().voice_lead().map_velocity(v => v * vel_scale)
+}
+fn spread_voicing(ch) {
+return ch.spread()
+}
+#main 1bar {
+lead shift_and_shape([60, 0, 63, 67], 2)
+pad voice_chords([Cm7.spread(), Fm7, G7, Cm7], 0.8)
+}
+song {
+    #main
+}
+"#;
     let graph = compile_clean_graph(src);
     let note_ons = graph
         .events
@@ -278,9 +317,18 @@ song {\n    #main\n}\n";
         .count();
     assert!(note_ons >= MIN_FN_CHAIN_NOTE_ONS);
 
-    let bad_fn_src = "bpm: 120\nlead = Saw()\n\
-fn broken_chain(pat) {\n    return pat.totally_nonexistent_chain_xyz(1)\n}\n\
-#main 1bar {\n    lead broken_chain([C3, E3, G3, C4])\n}\nsong {\n    #main\n}\n";
+    let bad_fn_src = r#"bpm: 120
+lead = Saw()
+fn broken_chain(pat) {
+    return pat.totally_nonexistent_chain_xyz(1)
+}
+#main 1bar {
+    lead broken_chain([C3, E3, G3, C4])
+}
+song {
+    #main
+}
+"#;
     assert!(has_error_diagnostic(bad_fn_src));
 }
 
@@ -297,28 +345,46 @@ fn r25_f08_unaliased_file_import_sections() {
 
     if let Err(err) = std::fs::write(
         &file_a,
-        "lead_a = Saw(cutoff: 1500hz)\n#sec_a 1bar {\n    lead_a [C4 E4 G4 C5]\n}\n",
+        r#"lead_a = Saw(cutoff: 1500hz)
+#sec_a 1bar {
+    lead_a [C4 E4 G4 C5]
+}
+"#,
     ) {
         panic!("write file_a failed: {err}");
     }
     if let Err(err) = std::fs::write(
         &file_b,
-        "lead_b = Square(cutoff: 1100hz)\n#sec_b 1bar {\n    lead_b [G3 B3 D4 G4]\n}\n",
+        r#"lead_b = Square(cutoff: 1100hz)
+#sec_b 1bar {
+    lead_b [G3 B3 D4 G4]
+}
+"#,
     ) {
         panic!("write file_b failed: {err}");
     }
     if let Err(err) = std::fs::write(
         &main_vs,
-        "bpm: 120\nmastering: #raw\nautomix: off\n\
-use { sec_a } from \"file_a.tona\"\n\
-use { sec_b } from \"file_b.tona\"\n\
-song {\n    #sec_a\n    #sec_b\n}\n",
+        r#"bpm: 120
+mastering: #raw
+automix: off
+use { sec_a } from "file_a.tona"
+use { sec_b } from "file_b.tona"
+song {
+    #sec_a
+    #sec_b
+}
+"#,
     ) {
         panic!("write main.tona failed: {err}");
     }
     if let Err(err) = std::fs::write(
         &bad_vs,
-        "bpm: 120\nuse { nonexistent_sec } from \"file_a.tona\"\nlead = Saw()\nlead [C3 _ _ _]\n",
+        r#"bpm: 120
+use { nonexistent_sec } from "file_a.tona"
+lead = Saw()
+lead [C3 _ _ _]
+"#,
     ) {
         panic!("write bad.tona failed: {err}");
     }
@@ -358,13 +424,25 @@ song {\n    #sec_a\n    #sec_b\n}\n",
 
 #[test]
 fn r25_f09_section_symbolic_rr_mode_snap() {
-    let src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-d = Drum(rr_mode: #cycle)\n\
-warper = Warp(warp_mode: #beats)\n\
-d > warper > out\n\
-#s1 1bar {\n    d [x _ x _]\n}\n\
-#s2 1bar {\n    d.rr_mode = #no_repeat\n    warper.warp_mode = #texture\n    d [x _ x _]\n}\n\
-song {\n    #s1\n    #s2\n}\n";
+    let src = r#"bpm: 120
+mastering: #raw
+automix: off
+d = Drum(rr_mode: #cycle)
+warper = Warp(warp_mode: #beats)
+d > warper > out
+#s1 1bar {
+    d [x _ x _]
+}
+#s2 1bar {
+    d.rr_mode = #no_repeat
+    warper.warp_mode = #texture
+    d [x _ x _]
+}
+song {
+    #s1
+    #s2
+}
+"#;
     let graph = compile_clean_graph(src);
     let mut rt = AudioRuntime::new(SR_48K);
     rt.load_graph(graph, false);
@@ -389,29 +467,34 @@ song {\n    #s1\n    #s2\n}\n";
 
 #[test]
 fn r25_f10_macro_bounds_and_voice_slice_tags() {
-    let valid_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-lead = Saw(cutoff: 800hz).lpf(cutoff: 1200hz, res: 0.3).reverb(mix: 0.2)\n\
-fm = Fm(algo: 2, op2_level: 0.4)\n\
-vox = Voice(model: #formant, slice: #syllable)\n\
-vox_line = Voice(model: #formant, slice: #line)\n\
-vox_legato = Voice(model: #formant, slice: #legato)\n\
-macro morph = 0.5 {\n\
-    lead.lpf.cutoff: 200hz..8000hz,\n\
-    lead.lpf.res: 0.1..0.8,\n\
-    lead.reverb.mix: 0.1..0.7,\n\
-    fm.op2_level: 0.0..0.9\n\
-}\n\
-#main 1bar {\n\
-    lead [C3 E3 G3 C4]\n\
-    fm [C4 _ G4 _]\n\
-    vox [C4 E4]\n\
-    \"la la\"\n\
-    vox_line [G4 C5]\n\
-    \"oh yeah\"\n\
-    vox_legato [E4 G4]\n\
-    \"stay here\"\n\
-}\n\
-song {\n    #main\n}\n";
+    let valid_src = r#"bpm: 120
+mastering: #raw
+automix: off
+lead = Saw(cutoff: 800hz).lpf(cutoff: 1200hz, res: 0.3).reverb(mix: 0.2)
+fm = Fm(algo: 2, op2_level: 0.4)
+vox = Voice(model: #formant, slice: #syllable)
+vox_line = Voice(model: #formant, slice: #line)
+vox_legato = Voice(model: #formant, slice: #legato)
+macro morph = 0.5 {
+lead.lpf.cutoff: 200hz..8000hz,
+lead.lpf.res: 0.1..0.8,
+lead.reverb.mix: 0.1..0.7,
+fm.op2_level: 0.0..0.9
+}
+#main 1bar {
+lead [C3 E3 G3 C4]
+fm [C4 _ G4 _]
+vox [C4 E4]
+"la la"
+vox_line [G4 C5]
+"oh yeah"
+vox_legato [E4 G4]
+"stay here"
+}
+song {
+    #main
+}
+"#;
     drop(compile_clean_graph(valid_src));
 
     for target in [
@@ -420,9 +503,13 @@ song {\n    #main\n}\n";
         "fm.op2_level: -1.5..99.0",
     ] {
         let src = format!(
-            "bpm: 120\nlead = Saw().lpf(cutoff: 1000hz).reverb(mix: 0.2)\n\
-fm = Fm(algo: 2)\nmacro bad_m = 0.5 {{ {target} }}\n\
-lead [C3 _ _ _]\nfm [C4 _ _ _]\n"
+            r#"bpm: 120
+lead = Saw().lpf(cutoff: 1000hz).reverb(mix: 0.2)
+fm = Fm(algo: 2)
+macro bad_m = 0.5 {{ {target} }}
+lead [C3 _ _ _]
+fm [C4 _ _ _]
+"#
         );
         assert!(has_error_diagnostic(&src), "Expected error on `{target}`");
     }
@@ -433,7 +520,13 @@ lead [C3 _ _ _]\nfm [C4 _ _ _]\n"
         "Voice(model: #formant, slice: #bogus_slice_mode)",
         "Voice(model: #formant, slices: #bogus_slice_mode)",
     ] {
-        let src = format!("bpm: 120\nv = {ctor}\nv [C4 E4]\n\"la la\"\n");
+        let src = format!(
+            r#"bpm: 120
+v = {ctor}
+v [C4 E4]
+"la la"
+"#
+        );
         assert!(has_error_diagnostic(&src), "Expected error on `{ctor}`");
     }
 }

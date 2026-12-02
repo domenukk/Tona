@@ -1137,7 +1137,12 @@ mod plan_sync_tests {
     fn test_native_plan_sync_background_plan_builder_applies_plan_and_renders_clean_audio() {
         let mut core = StudioCore::new();
         core.state_mut().code_text = String::from(
-            "bpm: 128\nkick = Drum(#kick, gain: 0.8)\nlead = PolySynth(waveform: #saw, gain: 0.5).reverb(mix: 0.25)\nkick [X _ X _]\nlead [C4 E4 G4 C5]\n",
+            r#"bpm: 128
+kick = Drum(#kick, gain: 0.8)
+lead = PolySynth(waveform: #saw, gain: 0.5).reverb(mix: 0.25)
+kick [X _ X _]
+lead [C4 E4 G4 C5]
+"#,
         );
         core.state_mut().transport.is_playing = true;
         let cal = Arc::new(CalibrationTestToneControl::new());
@@ -1151,7 +1156,12 @@ mod plan_sync_tests {
 
         // Hot topology mutation: retire `kick`, add `bass` + compressor -> dense-slot reuse.
         core.state_mut().code_text = String::from(
-            "bpm: 128\nbass = PolySynth(waveform: #saw, gain: 0.6).compress(ratio: 4)\nlead = PolySynth(waveform: #saw, gain: 0.5)\nbass [C2 C2 G2 C2]\nlead [C4 E4 G4 C5]\n",
+            r#"bpm: 128
+bass = PolySynth(waveform: #saw, gain: 0.6).compress(ratio: 4)
+lead = PolySynth(waveform: #saw, gain: 0.5)
+bass [C2 C2 G2 C2]
+lead [C4 E4 G4 C5]
+"#,
         );
         sync_compiled_graph_to_driver(&core, None, &driver, false, &cal);
         assert_eq!(with_thread_plan_sync(|ps| ps.stats()), (bg0 + 2, ap0 + 2));

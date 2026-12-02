@@ -22,7 +22,12 @@ use super::{BEAT_TOL, VEL_TOL, collect_pitched_events, compile_ok};
 fn gate_r_wave_r4_item1_flat_scale_degrees_vs_note_b() {
     // `b3` and `b7` in F# minor must resolve as flat scale degrees (A1=33, E2=40), NOT B3=59 / B7=107.
     let g = compile_ok(
-        "bpm: 120\nroot: F#1\nscale: #minor\nbass = Saw()\n#a 2bars { bass [1 _ 1 b3  4 _ 5 b7] }\n",
+        r#"bpm: 120
+root: F#1
+scale: #minor
+bass = Saw()
+#a 2bars { bass [1 _ 1 b3  4 _ 5 b7] }
+"#,
     );
     let notes: Vec<u8> = g
         .events
@@ -42,7 +47,12 @@ fn gate_r_wave_r4_item1_flat_scale_degrees_vs_note_b() {
 
     // Mixed uppercase note `B3` with degrees `[B3 2 b3 4]` keeps uppercase `B3` as MIDI 59 while `b3` is a degree.
     let g_mix = compile_ok(
-        "bpm: 120\nroot: C3\nscale: #major\nlead = Saw()\n#a 1bar { lead [B3 2 b3 4] }\n",
+        r#"bpm: 120
+root: C3
+scale: #major
+lead = Saw()
+#a 1bar { lead [B3 2 b3 4] }
+"#,
     );
     let mix_notes: Vec<u8> = g_mix
         .events
@@ -113,7 +123,15 @@ fn gate_r_wave_r4_item6_lexer_sharp_roman_extensions_and_section_headers() {
 
     // End-to-end compilation of sections named `#I` and `#IV`.
     let g = compile_ok(
-        "bpm: 120\nlead = Saw()\n#I 1bar { lead [C4:1bar] }\n#IV 1bar { lead [F4:1bar] }\nsong {\n    #I\n    #IV\n}\n",
+        r#"bpm: 120
+lead = Saw()
+#I 1bar { lead [C4:1bar] }
+#IV 1bar { lead [F4:1bar] }
+song {
+    #I
+    #IV
+}
+"#,
     );
     let evs = collect_pitched_events(&g, "lead");
     assert_eq!(evs.len(), 2, "expected 2 notes across #I and #IV: {evs:?}");
@@ -122,8 +140,13 @@ fn gate_r_wave_r4_item6_lexer_sharp_roman_extensions_and_section_headers() {
 #[test]
 fn gate_r_wave_r4_item7_slash_locks_octave_slash_and_9sus4_follow() {
     // 7b: Letter-root slash chords with step modifiers (`Bbadd9/D:1bar`, `Bb/D:1bar`, `C/E:1bar`, `C/E@0.8`).
-    let g_dur =
-        compile_ok("bpm: 120\nroot: C4\npad = PolySynth()\n#a 1bar { pad [Bbadd9/D:1bar] }\n");
+    let g_dur = compile_ok(
+        r#"bpm: 120
+root: C4
+pad = PolySynth()
+#a 1bar { pad [Bbadd9/D:1bar] }
+"#,
+    );
     let dur_evs = collect_pitched_events(&g_dur, "pad");
     assert_eq!(
         dur_evs.len(),
@@ -142,8 +165,13 @@ fn gate_r_wave_r4_item7_slash_locks_octave_slash_and_9sus4_follow() {
         dur_evs[0]
     );
 
-    let g_ce_dur =
-        compile_ok("bpm: 120\nroot: C4\npad = PolySynth()\n#a 1bar { pad [C/E:1bar] }\n");
+    let g_ce_dur = compile_ok(
+        r#"bpm: 120
+root: C4
+pad = PolySynth()
+#a 1bar { pad [C/E:1bar] }
+"#,
+    );
     let ce_dur_evs = collect_pitched_events(&g_ce_dur, "pad");
     assert_eq!(
         ce_dur_evs.len(),
@@ -156,8 +184,13 @@ fn gate_r_wave_r4_item7_slash_locks_octave_slash_and_9sus4_follow() {
         ce_dur_evs[0]
     );
 
-    let g_bb_dur =
-        compile_ok("bpm: 120\nroot: C4\npad = PolySynth()\n#a 1bar { pad [Bb/D:1bar] }\n");
+    let g_bb_dur = compile_ok(
+        r#"bpm: 120
+root: C4
+pad = PolySynth()
+#a 1bar { pad [Bb/D:1bar] }
+"#,
+    );
     let bb_dur_evs = collect_pitched_events(&g_bb_dur, "pad");
     assert_eq!(
         bb_dur_evs.len(),
@@ -170,7 +203,13 @@ fn gate_r_wave_r4_item7_slash_locks_octave_slash_and_9sus4_follow() {
         bb_dur_evs[0]
     );
 
-    let g_vel = compile_ok("bpm: 120\nroot: C4\npad = PolySynth()\n#a 1bar { pad [C/E@0.8] }\n");
+    let g_vel = compile_ok(
+        r#"bpm: 120
+root: C4
+pad = PolySynth()
+#a 1bar { pad [C/E@0.8] }
+"#,
+    );
     let vel_evs = collect_pitched_events(&g_vel, "pad");
     assert_eq!(
         vel_evs.len(),
@@ -189,7 +228,11 @@ fn gate_r_wave_r4_item7_slash_locks_octave_slash_and_9sus4_follow() {
     );
 
     let g_pair = compile_ok(
-        "bpm: 120\nroot: C4\npad = PolySynth()\n#a 2bars { pad [Bbadd9/D:1bar C/E:1bar] }\n",
+        r#"bpm: 120
+root: C4
+pad = PolySynth()
+#a 2bars { pad [Bbadd9/D:1bar C/E:1bar] }
+"#,
     );
     let pair_evs = collect_pitched_events(&g_pair, "pad");
     assert_eq!(
@@ -245,7 +288,12 @@ fn gate_r_wave_r4_item7_slash_locks_octave_slash_and_9sus4_follow() {
     let start = std::time::Instant::now();
     let huge_notes = resolve_chord_notes("C^9999999999", "C4", "major");
     let huge_harm = resolve_harmony_symbol("C^9999999999", "C4", "major");
-    let huge_compile = compile_ok("bpm: 120\npad = PolySynth()\n#a 1bar { pad [C^9999999999] }\n");
+    let huge_compile = compile_ok(
+        r#"bpm: 120
+pad = PolySynth()
+#a 1bar { pad [C^9999999999] }
+"#,
+    );
     assert!(
         start.elapsed().as_millis() < 2_000,
         "huge chord inversion must run in O(1), took {:?}",

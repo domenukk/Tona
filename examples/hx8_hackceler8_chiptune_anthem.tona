@@ -1,5 +1,5 @@
 // Hackceler8: Boss Stage Overdrive — 8-Bit Chiptune Dance Anthem, 128 BPM, F Minor
-// NES 2A03 & Game Boy DMG Pulse/Triangle Synth Groove, Stereo Tracker Arpeggios & Hacker Vocals
+// 8-Bit Pulse/Triangle Synth Groove, Stereo Arpeggios & Hacker Vocals
 
 use "stdlib/instruments/bass.tona"
 
@@ -50,13 +50,13 @@ arp_lo_b = [ C5@0.94  Ab4@0.8 F4@0.86  C5@0.9   F5@0.96  C5@0.82  Ab4@0.86 C5@0.
            | Eb5@0.94 C5@0.8  Ab4@0.86 Eb5@0.9  Ab5@0.96 Eb5@0.82 C5@0.86  Eb5@0.92  Ab5@0.94 G5@0.88  F5@0.92  Eb5@0.84  C5@0.9  Ab4@0.8 Eb4@0.86 C4@0.78
            | Bb4@0.94 G4@0.8  Eb4@0.86 Bb4@0.9  Eb5@0.96 Bb4@0.82 G4@0.86  Bb4@0.92  Eb5@0.94 F5@0.88  G5@0.96  Eb5@0.84  Bb4@0.9 G4@0.8  Eb4@0.86 Bb3@0.78 ]
 
-// Octave 5 Sparkling Tracker Arpeggiator (Db5-C6, Panned Right +0.58)
+// Octave 5 Sparkling Chip Arpeggiator (Db5-C6, Panned Right +0.58)
 arp_hi_a = [ C6@0.92  Ab5@0.78 F5@0.84  C5@0.78   F5@0.86  Ab5@0.82 C6@0.92  Ab5@0.8  C6@0.94  Ab5@0.8 F5@0.84  Ab5@0.86  C6@0.9  Ab5@0.78 F5@0.82  C5@0.76
            | Ab5@0.92 F5@0.78  Db5@0.84 Ab4@0.78  Db5@0.86 F5@0.82  Ab5@0.92 F5@0.8   Ab5@0.94 F5@0.8  Db5@0.84 F5@0.86   Ab5@0.9 F5@0.78  Db5@0.82 Ab4@0.76
            | C6@0.92  Ab5@0.78 Eb5@0.84 C5@0.78   Eb5@0.86 Ab5@0.82 C6@0.92  Ab5@0.8  C6@0.94  Ab5@0.8 Eb5@0.84 Ab5@0.86  C6@0.9  Ab5@0.78 Eb5@0.82 C5@0.76
            | Bb5@0.92 G5@0.78  Eb5@0.84 Bb4@0.78  Eb5@0.86 G5@0.82  Bb5@0.92 G5@0.8   Bb5@0.94 G5@0.8  Eb5@0.84 G5@0.86   Bb5@0.9 G5@0.78  Eb5@0.82 Bb4@0.76 ]
 
-// Theme 1 (Act I & Outro): Bouncy 16th-Note Arpeggiated NES Stage Theme (Plays Continuously Through Act I Including Vocals)
+// Theme 1 (Act I & Outro): Bouncy 16th-Note Arpeggiated 8-Bit Stage Theme (Plays Continuously Through Act I Including Vocals)
 chip_melody_a = [ F5@0.96  C5@0.82  F5@0.92  Ab5@0.96  C6@0.98 Ab5@0.86 G5@0.9   F5@0.92   Eb5@0.94 C5@0.82  Eb5@0.9  F5@0.94   G5@0.98  F5@0.88  C5@0.9   _
                 | F5@0.96  Db5@0.82 F5@0.92  Ab5@0.96  C6@0.98 Bb5@0.88 Ab5@0.92 F5@0.9    Eb5@0.94 Db5@0.84 C5@0.88  Bb4@0.86  Ab4@0.96 F4@0.84  Ab4@0.92 _
                 | Eb5@0.96 C5@0.82  Eb5@0.92 Ab5@0.96  C6@0.98 Bb5@0.88 Ab5@0.92 Eb5@0.88  F5@0.94  G5@0.9   Ab5@0.96 Bb5@0.92  C6@0.98  Ab5@0.88 Eb5@0.9  _
@@ -252,7 +252,7 @@ drop_bass = Pulse(
         peak2_q: 1,
     )
 
-// --- 3. Crisp 8-Bit Tracker Arpeggiators (Warm Band-Limited Square Harmonics, Stereo-Separated) ---
+// --- 3. Crisp 8-Bit Chip Arpeggiators (Warm Band-Limited Square Harmonics, Stereo-Separated) ---
 chip_arp = Pulse(
     voices: 4,
     timbre: 0.62,
@@ -354,7 +354,7 @@ chip_arp_32 = Pulse(
     )
     .stereo_imager(width: 1.52, haas_ms: 0ms, freq_width: 0.5)
 
-// --- 4. Twin NES 2A03 Pulse Leads (Warm Analog-Filtered Square Leads With Vibrato & Echo) ---
+// --- 4. Twin 8-Bit Pulse Leads (Warm Analog-Filtered Square Leads With Vibrato & Echo) ---
 chip_lead = Pulse(
     voices: 4,
     timbre: 0.72,
@@ -533,7 +533,7 @@ mix {
 // Starts immediately as a proper dance tune (`kick_dance` + `sub_dance` + `bass_dance` + `drop_dance`)
 // with an 8-bar (15.0s) continuous vocal section in Bars 9-16!
 // ============================================================================
-// Bars 1-4: 8-bit Dance Boot — NES triangle & Game Boy pulse dance bass + LFSR hats + stereo arps from 0:00!
+// Bars 1-4: 8-bit Dance Boot — triangle & pulse dance bass + LFSR hats + stereo arps from 0:00!
 #boot_intro 4bars {
     noise_hat_c hat_c_boot
     chip_bass bass_dance

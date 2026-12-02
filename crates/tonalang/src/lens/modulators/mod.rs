@@ -819,7 +819,12 @@ fn format_user_macro_ast_stmt(spec: &super::devices::UserMacroSpec, multiline: b
             .map(|entry| format!("    {entry}"))
             .collect::<Vec<String>>()
             .join(",\n");
-        format!("macro {} = {val:.2} {{\n{body}\n}}", spec.name.trim())
+        format!(
+            r#"macro {} = {val:.2} {{
+{body}
+}}"#,
+            spec.name.trim()
+        )
     } else {
         format!(
             "macro {} = {val:.2} {{ {} }}",

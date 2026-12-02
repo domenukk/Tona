@@ -689,8 +689,10 @@ mod tests {
     #[test]
     fn test_set_tempo_bpm_emits_transport_and_workspace_slices_and_preserves_comments() {
         let mut state = StudioState::new();
-        let initial_code =
-            "// bpm: 128 in comment must not be touched\nbpm: 128\nkick = Drum(#kick)\n";
+        let initial_code = r#"// bpm: 128 in comment must not be touched
+bpm: 128
+kick = Drum(#kick)
+"#;
         reduce_intent(
             &mut state,
             StudioIntent::EditCodeText {
@@ -743,7 +745,9 @@ mod tests {
             &mut state,
             StudioIntent::EditCodeText {
                 new_text: String::from(
-                    "bpm: 120\nlead = PolySynth(waveform: #saw, cutoff: 1200hz)\n",
+                    r#"bpm: 120
+lead = PolySynth(waveform: #saw, cutoff: 1200hz)
+"#,
                 ),
             },
         )
@@ -828,7 +832,11 @@ mod tests {
         reduce_intent(
             &mut state,
             StudioIntent::EditCodeText {
-                new_text: String::from("bpm: 120\nkick = Drum(#kick, tune: 55hz, decay: 0.32)\n"),
+                new_text: String::from(
+                    r#"bpm: 120
+kick = Drum(#kick, tune: 55hz, decay: 0.32)
+"#,
+                ),
             },
         )
         .expect("EditCodeText should succeed");
@@ -853,7 +861,9 @@ mod tests {
         .expect("SetDeviceParam decay with UI DeviceId(101) should succeed");
         assert_eq!(
             state.code_text,
-            "bpm: 120\nkick = Drum(#kick, tune: 55hz, decay: 0.4)\n"
+            r#"bpm: 120
+kick = Drum(#kick, tune: 55hz, decay: 0.4)
+"#
         );
 
         reduce_intent(
@@ -868,7 +878,9 @@ mod tests {
         .expect("SetDeviceParam punch with UI DeviceId(101) should succeed");
         assert_eq!(
             state.code_text,
-            "bpm: 120\nkick = Drum(#kick, tune: 55hz, decay: 0.4, punch: 0.9)\n"
+            r#"bpm: 120
+kick = Drum(#kick, tune: 55hz, decay: 0.4, punch: 0.9)
+"#
         );
     }
 

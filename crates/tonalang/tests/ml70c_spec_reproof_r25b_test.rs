@@ -139,14 +139,48 @@ fn read_runtime_node_param(rt: &AudioRuntime, node_name: &str, param: &str) -> f
 #[must_use]
 fn recursion_probe_script(kind: &str) -> &'static str {
     match kind {
-        "direct_fn" => "fn inf(x) {\n    inf(x)\n}\ny = inf(1)\n",
-        "mutual_fn" => "fn ping(x) {\n    pong(x)\n}\nfn pong(x) {\n    ping(x)\n}\ny = ping(1)\n",
-        "mutual_preset" => {
-            "preset LoopA() = LoopB()\npreset LoopB() = LoopA()\nd = LoopA()\n#s 1bar {\n    d [x]\n}\nsong {\n    #s\n}\n"
+        "direct_fn" => {
+            r#"fn inf(x) {
+    inf(x)
+}
+y = inf(1)
+"#
         }
-        "recursive_macro" => "macro inf_m = inf_m()\ny = inf_m()\n",
+        "mutual_fn" => {
+            r#"fn ping(x) {
+    pong(x)
+}
+fn pong(x) {
+    ping(x)
+}
+y = ping(1)
+"#
+        }
+        "mutual_preset" => {
+            r#"preset LoopA() = LoopB()
+preset LoopB() = LoopA()
+d = LoopA()
+#s 1bar {
+    d [x]
+}
+song {
+    #s
+}
+"#
+        }
+        "recursive_macro" => {
+            r#"macro inf_m = inf_m()
+y = inf_m()
+"#
+        }
         "module_fn_recursion" => {
-            "module m {\n    fn loop_m(x) {\n        loop_m(x)\n    }\n}\ny = m.loop_m(1)\n"
+            r#"module m {
+    fn loop_m(x) {
+        loop_m(x)
+    }
+}
+y = m.loop_m(1)
+"#
         }
         _ => panic!("Unknown recursion probe kind: {kind}"),
     }
@@ -209,12 +243,18 @@ fn r25_f01_recursion_guard() {
     // > 64 sequential calls must succeed with 0 errors.
     let calls = "r_step = step_outer(1) + m.mod_ret(1)\n".repeat(SEQUENTIAL_CALL_ITERS);
     let seq_src = format!(
-        "bpm: 120\n\
-         fn step_inner(val_arg) {{ return val_arg + 1 }}\n\
-         fn step_outer(val_arg) {{ step_inner(val_arg) * 2 }}\n\
-         module m {{ fn mod_ret(val_arg) {{ return val_arg + 3 }} }}\n\
-         {calls}\
-         s = Saw()\n#p 1bar {{\n    s [C4]\n}}\nsong {{\n    #p\n}}\n"
+        r#"bpm: 120
+fn step_inner(val_arg) {{ return val_arg + 1 }}
+fn step_outer(val_arg) {{ step_inner(val_arg) * 2 }}
+module m {{ fn mod_ret(val_arg) {{ return val_arg + 3 }} }}
+{calls}s = Saw()
+#p 1bar {{
+    s [C4]
+}}
+song {{
+    #p
+}}
+"#
     );
     assert!(!compile_clean_graph(&seq_src).nodes.is_empty());
 }
@@ -223,37 +263,51 @@ fn r25_f01_recursion_guard() {
 fn r25_f02_module_fn_lexical_scope_and_isolation() {
     // 1. 3-level nested modules: enclosing lexical constant (`k_scale`), multi-statement body,
     //    and unexported outer preset isolation (`a.b.OuterSecret()` MUST fail).
-    let nested_hdr = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        preset OuterSecret(p: 0.5) = Saw(cutoff: 900hz)\n\
-        module a {\n\
-            k_scale = 2.0\n\
-            preset Base(p: 0.5) = Drum(#kick, punch: p, decay: 250ms)\n\
-            fn outer_helper(x) { x * k_scale }\n\
-            module b {\n\
-                preset Sub(p: 0.7) = Base(p: p)\n\
-                fn helper(x) { outer_helper(x) }\n\
-                fn pub_fn(x) {\n\
-                    x + 1\n\
-                    helper(x) + 0.1\n\
-                }\n\
-            }\n\
-        }\n";
+    let nested_hdr = r#"bpm: 120
+mastering: #raw
+automix: off
+preset OuterSecret(p: 0.5) = Saw(cutoff: 900hz)
+module a {
+k_scale = 2.0
+preset Base(p: 0.5) = Drum(#kick, punch: p, decay: 250ms)
+fn outer_helper(x) { x * k_scale }
+module b {
+preset Sub(p: 0.7) = Base(p: p)
+fn helper(x) { outer_helper(x) }
+fn pub_fn(x) {
+x + 1
+helper(x) + 0.1
+}
+}
+}
+"#;
 
     let nested_ok = format!(
-        "{nested_hdr}\
-         val_q = a.b.pub_fn(0.3)\n\
-         assert_eq(val_q, 0.7)\n\
-         use {{ Sub, pub_fn }} from a.b\n\
-         val_imp = pub_fn(0.3)\n\
-         assert_eq(val_imp, 0.7)\n\
-         kit_inst = Sub(p: 0.75)\n\
-         #s 1bar {{\n    kit_inst [x _ x _]\n}}\n\
-         song {{\n    #s\n}}\n"
+        r#"{nested_hdr}val_q = a.b.pub_fn(0.3)
+assert_eq(val_q, 0.7)
+use {{ Sub, pub_fn }} from a.b
+val_imp = pub_fn(0.3)
+assert_eq(val_imp, 0.7)
+kit_inst = Sub(p: 0.75)
+#s 1bar {{
+    kit_inst [x _ x _]
+}}
+song {{
+    #s
+}}
+"#
     );
     assert!(!compile_clean_graph(&nested_ok).nodes.is_empty());
 
     let outer_leak_probe = format!(
-        "{nested_hdr}d = a.b.OuterSecret()\n#s 1bar {{\n    d [x]\n}}\nsong {{\n    #s\n}}\n"
+        r#"{nested_hdr}d = a.b.OuterSecret()
+#s 1bar {{
+    d [x]
+}}
+song {{
+    #s
+}}
+"#
     );
     assert!(
         has_error_diagnostic(&outer_leak_probe),
@@ -262,28 +316,36 @@ fn r25_f02_module_fn_lexical_scope_and_isolation() {
 
     // 2. Lexical scope MUST beat caller dynamic scope on both `fn` and `preset`, and omitted
     //    formal params MUST default to `0.0` rather than reading same-named module globals.
-    let shadow_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        module m {\n\
-            factor = 10\n\
-            x = 77\n\
-            fn helper(val_arg) { val_arg * factor }\n\
-            fn pub_fn(x) { helper(x) }\n\
-            fn default_zero(x) { x + 1 }\n\
-            preset Base(p: 0.8) = Drum(#kick, punch: p, decay: 300ms)\n\
-            preset Sub() = Base()\n\
-        }\n\
-        use { pub_fn, Sub } from m\n\
-        factor = 999\n\
-        fn helper(val_arg) { val_arg + 1 }\n\
-        preset Base(p: 0.1) = Saw(cutoff: 500hz)\n\
-        got_lex = pub_fn(2)\n\
-        assert_eq(got_lex, 20)\n\
-        got_omit = m.default_zero()\n\
-        assert_eq(got_omit, 1)\n\
-        kit_sub = Sub()\n\
-        plug = Vst3(\"Test/Inspect.vst3\", p0: m)\n\
-        #s 1bar {\n    kit_sub.kick.decay = 400ms\n    kit_sub [x]\n}\n\
-        song {\n    #s\n}\n";
+    let shadow_src = r#"bpm: 120
+mastering: #raw
+automix: off
+module m {
+factor = 10
+x = 77
+fn helper(val_arg) { val_arg * factor }
+fn pub_fn(x) { helper(x) }
+fn default_zero(x) { x + 1 }
+preset Base(p: 0.8) = Drum(#kick, punch: p, decay: 300ms)
+preset Sub() = Base()
+}
+use { pub_fn, Sub } from m
+factor = 999
+fn helper(val_arg) { val_arg + 1 }
+preset Base(p: 0.1) = Saw(cutoff: 500hz)
+got_lex = pub_fn(2)
+assert_eq(got_lex, 20)
+got_omit = m.default_zero()
+assert_eq(got_omit, 1)
+kit_sub = Sub()
+plug = Vst3("Test/Inspect.vst3", p0: m)
+#s 1bar {
+    kit_sub.kick.decay = 400ms
+    kit_sub [x]
+}
+song {
+    #s
+}
+"#;
     let g = compile_clean_graph(shadow_src);
     let sub_node = g
         .nodes
@@ -318,20 +380,25 @@ fn r25_f02_module_fn_lexical_scope_and_isolation() {
 
 #[test]
 fn r25_f03_dotted_copy_override_preserves_source_track() {
-    let src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        module a {\n\
-            preset Base(p: 0.5) = Drum(#kick, punch: p, decay: 250ms)\n\
-            module b {\n\
-                preset Sub(p: 0.7) = Base(p: p)\n\
-            }\n\
-        }\n\
-        kit1 = a.b.Sub(p: 0.8)\n\
-        kit2 = kit1 { kick.decay: 500ms }\n\
-        #s 1bar {\n\
-            kit1 [x _ x _]\n\
-            kit2 [_ x _ x]\n\
-        }\n\
-        song {\n    #s\n}\n";
+    let src = r#"bpm: 120
+mastering: #raw
+automix: off
+module a {
+preset Base(p: 0.5) = Drum(#kick, punch: p, decay: 250ms)
+module b {
+preset Sub(p: 0.7) = Base(p: p)
+}
+}
+kit1 = a.b.Sub(p: 0.8)
+kit2 = kit1 { kick.decay: 500ms }
+#s 1bar {
+kit1 [x _ x _]
+kit2 [_ x _ x]
+}
+song {
+    #s
+}
+"#;
     let g = compile_clean_graph(src);
     assert!(g.nodes.contains_key("kit1"), "`kit1` must remain in graph");
     assert!(g.nodes.contains_key("kit2"), "`kit2` must exist in graph");
@@ -364,10 +431,17 @@ fn r25_f03_dotted_copy_override_preserves_source_track() {
 fn r25_f04_drum_voice_step_tokens_render_audible() {
     for voice in ALL_25_DRUM_VOICES {
         let src = format!(
-            "bpm: 120\nmastering: #raw\nautomix: off\n\
-             d = Drum(#{voice}, decay: 1500ms)\n\
-             #s 1bar {{\n    d [{voice} _ {voice} _]\n}}\n\
-             song {{\n    #s\n}}\n"
+            r#"bpm: 120
+mastering: #raw
+automix: off
+d = Drum(#{voice}, decay: 1500ms)
+#s 1bar {{
+    d [{voice} _ {voice} _]
+}}
+song {{
+    #s
+}}
+"#
         );
         let g = compile_clean_graph(&src);
         let note_ons = g
@@ -389,10 +463,17 @@ fn r25_f04_drum_voice_step_tokens_render_audible() {
     }
 
     // Simultaneous `<kick hat_closed>` drum chord cluster
-    let cluster_src = "bpm: 120\nmastering: #raw\nautomix: off\n\
-        d = Drum()\n\
-        #s 1bar {\n    d [<kick hat_closed> snare <kick hat_open> snare]\n}\n\
-        song {\n    #s\n}\n";
+    let cluster_src = r#"bpm: 120
+mastering: #raw
+automix: off
+d = Drum()
+#s 1bar {
+    d [<kick hat_closed> snare <kick hat_open> snare]
+}
+song {
+    #s
+}
+"#;
     let g_cluster = compile_clean_graph(cluster_src);
     let cluster_notes = g_cluster
         .events
@@ -411,18 +492,23 @@ fn r25_f05_tona_fmt_fix_triple_strings_escaped_quotes_and_nested_arrays() {
         "let x = vec2(0.0, 0.0);\narr = [0, 0]\n// keep shader comment\n. 80.ms #tts";
     let escaped_payload = "a \\\"[0, 0]\\\" . #tts 80.ms";
     let src = format!(
-        "tempo: 124\n\
-         shader_doc = \"\"\"\n{multiline_payload}\n\"\"\"\n\
-         escaped_str = \"{escaped_payload}\"\n\
-         nested_arr = [[0, 1], [2, 3]]\n\
-         neg_arr = [-1, -2, 0]\n\
-         assert_eq(nested_arr, [[0, 1], [2, 3]])\n\
-         assert_eq(neg_arr, [-1, -2, 0])\n\
-         lead = Saw(cutoff: 1.5.khz)\n\
-         #s 1.bar {{\n\
-             lead.play([C3, [E3, G3], ., <A3 C4>@0.7])\n\
-         }}\n\
-         arrangement {{\n    #s\n}}\n"
+        r#"tempo: 124
+shader_doc = """
+{multiline_payload}
+"""
+escaped_str = "{escaped_payload}"
+nested_arr = [[0, 1], [2, 3]]
+neg_arr = [-1, -2, 0]
+assert_eq(nested_arr, [[0, 1], [2, 3]])
+assert_eq(neg_arr, [-1, -2, 0])
+lead = Saw(cutoff: 1.5.khz)
+#s 1.bar {{
+lead.play([C3, [E3, G3], ., <A3 C4>@0.7])
+}}
+arrangement {{
+    #s
+}}
+"#
     );
 
     let fixed = tona_fmt_fix(&src);

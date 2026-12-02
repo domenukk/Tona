@@ -44,7 +44,10 @@ fn sampler_slice_count(g: &CompiledGraph) -> Option<u64> {
 /// (e.g. `slice(8)` or `slice()`), so the recorded slice count can be inspected.
 fn sampler_chain_graph(chain: &str) -> CompiledGraph {
     graph_of(&format!(
-        "bpm: 120\nbrk = Sample(\"break.wav\").{chain}\nbrk -> out\n"
+        r#"bpm: 120
+brk = Sample("break.wav").{chain}
+brk -> out
+"#
     ))
 }
 
@@ -75,7 +78,12 @@ fn slice_is_an_alias_for_chop() {
         Some(16)
     );
     // Legacy `.chop(...)` is rejected with RemovedSpelling naming `.slice(...)`.
-    let legacy = compile("bpm: 120\nbrk = Sample(\"break.wav\").chop(8)\nbrk -> out\n");
+    let legacy = compile(
+        r#"bpm: 120
+brk = Sample("break.wav").chop(8)
+brk -> out
+"#,
+    );
     assert!(
         legacy
             .diagnostics
@@ -92,7 +100,12 @@ fn chop_and_slice_default_without_argument() {
         sampler_slice_count(&sampler_chain_graph("slice()")),
         Some(DEFAULT_CHOP_SLICES)
     );
-    let legacy = compile("bpm: 120\nbrk = Sample(\"break.wav\").chop()\nbrk -> out\n");
+    let legacy = compile(
+        r#"bpm: 120
+brk = Sample("break.wav").chop()
+brk -> out
+"#,
+    );
     assert!(
         legacy.diagnostics.iter().any(|d| d.severity == "error"),
         "legacy .chop() without args must emit RemovedSpelling"
@@ -128,7 +141,12 @@ fn chop_rounds_fractional_counts_to_nearest() {
 fn chop_is_ignored_on_non_sampler_receiver() {
     // `.slice` on a Synth must NOT be interpreted as sampler slice configuration: the
     // sampler-target guard ensures no `slice_count` param is recorded on a synth node.
-    let res = compile("bpm: 120\nlead = Synth(waveform: #saw).slice(8)\nlead -> out\n");
+    let res = compile(
+        r#"bpm: 120
+lead = Synth(waveform: #saw).slice(8)
+lead -> out
+"#,
+    );
     if let Some(g) = res.graph {
         assert!(
             g.nodes.values().all(|n| n.module_type != MODULE_SAMPLER),
@@ -155,7 +173,11 @@ fn sliced_sampler_pattern_compiles_without_diagnostics() {
     // E2E render test.
     let asset = format!("{}/tests/assets/chop4.wav", env!("CARGO_MANIFEST_DIR"));
     let res = compile(&format!(
-        "bpm: 120\nbrk = Sample(\"{asset}\").slice(4)\nbrk [0 1 2 3]\nbrk -> out\n"
+        r#"bpm: 120
+brk = Sample("{asset}").slice(4)
+brk [0 1 2 3]
+brk -> out
+"#
     ));
     let problems: Vec<_> = res
         .diagnostics
@@ -210,7 +232,11 @@ fn slice_and_trim_record_start_end_and_pitch_params() {
         Some(0.75)
     );
 
-    let legacy_trim = compile("bpm: 120\nbrk = Sample(\"break.wav\").slice(16).trim(0.25, 0.75)\n");
+    let legacy_trim = compile(
+        r#"bpm: 120
+brk = Sample("break.wav").slice(16).trim(0.25, 0.75)
+"#,
+    );
     assert!(
         legacy_trim
             .diagnostics
@@ -223,10 +249,11 @@ fn slice_and_trim_record_start_end_and_pitch_params() {
 #[test]
 fn combined_pitch_reverse_and_repeat_step_modifiers_schedule_correctly() {
     let res = compile(
-        "bpm: 120\n\
-         brk = Sample(\"break.wav\").slice(8)\n\
-         brk [0(pitch: +5semitones, reverse: true) 1(pitch: -3semitones, reverse: true) 2.rev*2 _]\n\
-         brk -> out\n",
+        r#"bpm: 120
+brk = Sample("break.wav").slice(8)
+brk [0(pitch: +5semitones, reverse: true) 1(pitch: -3semitones, reverse: true) 2.rev*2 _]
+brk -> out
+"#,
     );
     let problems: Vec<_> = res
         .diagnostics
@@ -314,11 +341,12 @@ fn combined_pitch_reverse_and_repeat_step_modifiers_schedule_correctly() {
 #[test]
 fn sampler_chop_rests_stay_silent_without_triggering_slice_zero() {
     let res = compile(
-        "bpm: 120\n\
-         brk = Sample(\"break.wav\").slice(16)\n\
-         #intro 1bar {\n\
-             brk [0 _ 2 _].vel(0.9)\n\
-         }\n",
+        r#"bpm: 120
+brk = Sample("break.wav").slice(16)
+#intro 1bar {
+brk [0 _ 2 _].vel(0.9)
+}
+"#,
     );
     let g = res.graph.expect("graph expected");
     let first_bar_events: Vec<_> = g

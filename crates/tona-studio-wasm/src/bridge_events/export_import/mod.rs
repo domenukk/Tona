@@ -822,13 +822,21 @@ mod tests {
             "lead",
             "Lead",
             "#00E5FF",
-            "lead_syn = PolySynth(waveform: #saw)\n#main 1bar {\n    lead_syn [F3@0.9 Ab3@0.75 C4@1 Eb4@0.8]\n}\n",
+            r#"lead_syn = PolySynth(waveform: #saw)
+#main 1bar {
+    lead_syn [F3@0.9 Ab3@0.75 C4@1 Eb4@0.8]
+}
+"#,
         );
         ws.upsert_track(
             "bass",
             "Bass",
             "#7C4DFF",
-            "bass_syn = Synth(waveform: #saw)\n#main 1bar {\n    bass_syn [F1@0.95 C2@0.85]\n}\n",
+            r#"bass_syn = Synth(waveform: #saw)
+#main 1bar {
+    bass_syn [F1@0.95 C2@0.85]
+}
+"#,
         );
         let smf_bytes = export_workspace_to_midi_smf(&ws);
 
