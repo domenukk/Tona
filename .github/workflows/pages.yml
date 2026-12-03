@@ -23,6 +23,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   CARGO_TERM_COLOR: always
   WASM_BINDGEN_CLI_VERSION: "0.2.130"
   TONA_NIGHTLY_TOOLCHAIN: "nightly-2026-10-27"

@@ -237,5 +237,77 @@ describe('GitHub Pages Cross-Origin Isolation (COOP/COEP), Cache-First Immutable
     vm.runInContext(readCompiledSwJs(), vm.createContext(failingSwWin));
     expect(await (failingSwWin.__tonaCoiReady as Promise<boolean>)).toBe(true);
     expect(failingSwWin.__tonaCoiReloading).toBe(false);
+
+    // Verify declarative data-boot-scripts in tona/web/index.html mounts zero scripts during pre-reload COI
+    // bootstrap and mounts all ordered studio scripts + flutter_bootstrap.js once isolated!
+    const indexHtml = fs.readFileSync(path.join(COMPILED_WEB_DIR, 'index.html'), 'utf8');
+    expect(indexHtml.includes('<script>')).toBe(false);
+    const bootMatch = indexHtml.match(/data-boot-scripts="([^"]+)"/);
+    const flutterMatch = indexHtml.match(/data-flutter-bootstrap="([^"]+)"/);
+    expect(bootMatch?.[1]).toBeTruthy();
+    expect(flutterMatch?.[1]).toBe('flutter_bootstrap.js');
+
+    const mountedDuringReload: Array<{ src: string; async: boolean }> = [];
+    const reloadDocWin = makeWindowScope({ crossOriginIsolated: false, isTopWindow: true, hasController: false });
+    reloadDocWin.document = {
+      baseURI: 'https://user.github.io/my-repo/',
+      readyState: 'complete',
+      body: { appendChild: (el: { src: string; async: boolean }) => mountedDuringReload.push(el) },
+      createElement: () => ({ src: '', async: true }),
+      getElementById: (id: string) =>
+        id === 'tona-studio-loader'
+          ? {
+              getAttribute: (attr: string) =>
+                attr === 'data-boot-scripts'
+                  ? (bootMatch?.[1] ?? null)
+                  : attr === 'data-flutter-bootstrap'
+                    ? (flutterMatch?.[1] ?? null)
+                    : null,
+            }
+          : null,
+    };
+    vm.runInContext(readCompiledSwJs(), vm.createContext(reloadDocWin));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(mountedDuringReload).toEqual([]);
+
+    const mountedWhenIsolated: Array<{ src: string; async: boolean }> = [];
+    const domReadyBox: { listener: (() => void) | null } = { listener: null };
+    const isolatedDocWin = makeWindowScope({ crossOriginIsolated: true, isTopWindow: true, hasController: true });
+    isolatedDocWin.document = {
+      baseURI: 'https://user.github.io/my-repo/',
+      readyState: 'loading',
+      body: { appendChild: (el: { src: string; async: boolean }) => mountedWhenIsolated.push(el) },
+      createElement: () => ({ src: '', async: true }),
+      addEventListener: (type: string, fn: () => void) => {
+        if (type === 'DOMContentLoaded') domReadyBox.listener = fn;
+      },
+      getElementById: (id: string) =>
+        id === 'tona-studio-loader'
+          ? {
+              getAttribute: (attr: string) =>
+                attr === 'data-boot-scripts'
+                  ? (bootMatch?.[1] ?? null)
+                  : attr === 'data-flutter-bootstrap'
+                    ? (flutterMatch?.[1] ?? null)
+                    : null,
+            }
+          : null,
+    };
+    vm.runInContext(readCompiledSwJs(), vm.createContext(isolatedDocWin));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(mountedWhenIsolated).toEqual([]);
+    domReadyBox.listener?.();
+    expect(mountedWhenIsolated.map((s) => s.src)).toEqual([
+      'pkg/tonband_wasm.js',
+      'telemetry_decoder.js',
+      'live_session_bridge.js',
+      'wasm_plugin_host.js',
+      'tona_rust_worklet.js',
+      'web_video_muxer.js',
+      'tonband.js',
+      'flutter_bootstrap.js',
+    ]);
+    expect(mountedWhenIsolated.slice(0, 7).every((s) => s.async === false)).toBe(true);
+    expect(mountedWhenIsolated[7]?.async).toBe(true);
   });
 });

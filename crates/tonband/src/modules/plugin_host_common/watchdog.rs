@@ -775,8 +775,8 @@ mod platform {
             return true;
         }
         // SAFETY: `kill(pid, 0)` probes liveness without sending a signal.
-        unsafe { libc::kill(pid as libc::pid_t, 0) != 0 }
-        &&io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)
+        let kill_failed = unsafe { libc::kill(pid as libc::pid_t, 0) != 0 };
+        kill_failed && io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)
     }
 
     #[cfg(target_os = "freebsd")]

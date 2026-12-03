@@ -199,7 +199,7 @@ UNPACKED_CHECK_MATRIX: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("vut-audio (--lib --examples)", "vut-audio", ("--lib", "--examples")),
     ("vut-audio (--tests)", "vut-audio", ("--lib", "--tests")),
     ("vut-audio (--features video)", "vut-audio", ("--lib", "--features", "video")),
-    ("tona-compiler", "tona-compiler", ("--bins",)),
+    ("tona-compiler", "tona-compiler", ("--lib", "--bins")),
     ("tona-video", "tona-video", ("--lib",)),
     (
         "tonalang (default LGPL-free --bins --examples)",

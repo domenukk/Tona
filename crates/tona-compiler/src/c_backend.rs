@@ -19,6 +19,7 @@ use crate::{
 ///
 /// Uses fixed 3-digit octal escapes (`\ooo`) for control and non-ASCII bytes so subsequent hex
 /// digits (`a-f`) never merge into an oversized escape sequence.
+#[must_use]
 pub fn escape_c_string_literal(raw: &str) -> String {
     let mut escaped = String::with_capacity(raw.len());
     for byte in raw.bytes() {
@@ -42,6 +43,7 @@ pub fn escape_c_string_literal(raw: &str) -> String {
 
 /// Sanitizes arbitrary text before embedding inside a C `/* ... */` comment so comment terminators
 /// (`*/`), nested openers (`/*`), and control/newline characters can never inject C source code.
+#[must_use]
 pub fn sanitize_c_comment(raw: &str) -> String {
     let mut cleaned: String = raw
         .chars()
@@ -60,6 +62,11 @@ fn c_writeln(buf: &mut String, args: core::fmt::Arguments<'_>) -> Result<(), Str
 }
 
 /// Emits C source code for the given validated graph in topological order.
+///
+/// # Errors
+///
+/// Returns an error if any node identifier, parameter name/value, or wire endpoint fails
+/// validation, or if formatting into the output buffer fails.
 pub fn emit_c(graph: &PatchGraph, order: &[NodeId]) -> Result<String, String> {
     validate_graph_invariants(graph)?;
 

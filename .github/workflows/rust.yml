@@ -14,6 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   CARGO_TERM_COLOR: always
   CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_PROFILE_TEST_DEBUG: "0"
@@ -33,6 +34,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: tona
+
+      - name: Free GitHub Actions runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}"; fi
+          df -h /
 
       - name: Install Ubuntu audio, windowing, and Vulkan Lavapipe dependencies
         run: |
@@ -123,7 +130,9 @@ jobs:
           python3 -B scripts/lint_hygiene.py
 
       - name: Verify self-contained crates.io release packages
-        run: python3 -B scripts/verify_release_packages.py --fast
+        run: |
+          python3 -B scripts/verify_release_packages.py --fast
+          rm -rf target/wasm32-unknown-unknown target/package
 
       - name: Run tests
         run: |
@@ -200,7 +209,7 @@ jobs:
 
   rustdoc:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: tona
@@ -210,6 +219,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: tona
+
+      - name: Free GitHub Actions runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}"; fi
+          df -h /
 
       - name: Install Ubuntu audio, windowing, Vulkan, and FFmpeg dependencies
         run: |
@@ -243,6 +258,7 @@ jobs:
         run: |
           cargo doc --workspace --no-deps -j 4
           cargo doc --no-deps -j 4 -p vut-audio --features video
+          cargo doc --no-deps -j 4 -p tonalang --no-default-features --features default,flm
           cargo doc --no-deps -j 4 -p tonalang --features server,mp3
           for c in tonband-au-host tonband-clap-host tonband-plugin-host; do
             cargo doc --manifest-path "crates/$c/Cargo.toml" --no-deps -j 4
@@ -259,6 +275,7 @@ jobs:
             -p vut \
             -p tonband \
             -p vut-audio \
+            -p tona-compiler \
             -p tona-video \
             -p tonalang \
             -p tona-studio-core \
@@ -278,6 +295,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: tona
+
+      - name: Free GitHub Actions runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}"; fi
+          df -h /
 
       - name: Install WASM build tools
         run: |
@@ -349,6 +372,12 @@ jobs:
         with:
           path: tona
 
+      - name: Free GitHub Actions runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}"; fi
+          df -h /
+
       - name: Download built tonband SDK package
         uses: actions/download-artifact@v4
         with:
@@ -373,7 +402,7 @@ jobs:
 
   flutter-daw:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: tona
@@ -383,6 +412,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: tona
+
+      - name: Free GitHub Actions runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}"; fi
+          df -h /
 
       - name: Install Ubuntu native FFI and WASM dependencies
         run: |
@@ -422,7 +457,7 @@ jobs:
           npm ci
           npm run build:wasm
           npm run build:worker
-          cargo build -p tonalang --features tonalang/server -p tona-studio-native -j 4
+          cargo build -p tonalang --features tonalang/server,tonalang/mp3 -p tona-studio-native -j 4
           cp target/debug/libtonalang.so /tmp/libtonalang_server.so
 
       - name: Set up Flutter
@@ -443,7 +478,7 @@ jobs:
   cross-os-check:
     name: Cross-OS Check (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -506,7 +541,7 @@ jobs:
       - name: Build Windows binaries, FFI DLLs, and run core Rust tests
         if: matrix.os == 'windows-latest'
         run: |
-          cargo build -j 4 -p tonalang --features tonalang/server -p tona-studio-native -p tonarack
+          cargo build -j 4 -p tonalang --features tonalang/server,tonalang/mp3 -p tona-studio-native -p tonarack
           cargo test -p tonband --lib -j 4 -- --test-threads=2
           cargo test -p tona-studio-protocol -p tona-studio-core -p tona-project-store -p vut -p vut-audio -j 4 -- --test-threads=2
           cargo test -p tonalang --test release_licenses_and_readmes_test -j 4 -- --test-threads=2

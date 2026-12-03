@@ -9,7 +9,11 @@ Use `tona-compiler` when deploying a fixed `tonband` patch into a firmware image
 ## Installation
 
 ```bash
+# CLI binary
 cargo install tona-compiler
+
+# Rust library (build.rs or host tooling)
+cargo add tona-compiler
 ```
 
 ## Backends & Pipeline

@@ -12,6 +12,9 @@ keywords = ["audio", "dsp", "compiler", "aot", "cranelift"]
 categories = ["multimedia::audio", "compilers", "command-line-utilities"]
 exclude = ["tests/*"]
 
+[package.metadata.docs.rs]
+all-features = true
+
 [lints]
 workspace = true
 

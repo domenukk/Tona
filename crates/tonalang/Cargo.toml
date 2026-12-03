@@ -28,7 +28,8 @@ exclude = [
 ]
 
 [package.metadata.docs.rs]
-features = ["default", "server", "flm"]
+all-features = false
+features = ["default", "flm"]
 
 [lints]
 workspace = true

@@ -14,6 +14,9 @@
     const COI_SW_REL_URL = 'sw.js?coi=1';
     const COI_RELOAD_GUARD_KEY = 'tona_coi_reloaded_v1';
     const COI_FALLBACK_TIMEOUT_MS = 5000;
+    const STUDIO_LOADER_ID = 'tona-studio-loader';
+    const ATTR_BOOT_SCRIPTS = 'data-boot-scripts';
+    const ATTR_FLUTTER_BOOTSTRAP = 'data-flutter-bootstrap';
     const HEADER_COOP = 'Cross-Origin-Opener-Policy';
     const COOP_SAME_ORIGIN = 'same-origin';
     const HEADER_COEP = 'Cross-Origin-Embedder-Policy';
@@ -30,96 +33,143 @@
         rawSelf.clients !== null;
     if (!isServiceWorkerScope) {
         const win = self;
-        if (win.crossOriginIsolated) {
-            win.__tonaCoiReloading = false;
-            win.__tonaCoiReady = Promise.resolve(true);
-            try {
-                win.sessionStorage?.removeItem(COI_RELOAD_GUARD_KEY);
+        const initWindowCoiState = () => {
+            if (win.crossOriginIsolated) {
+                win.__tonaCoiReloading = false;
+                win.__tonaCoiReady = Promise.resolve(true);
+                try {
+                    win.sessionStorage?.removeItem(COI_RELOAD_GUARD_KEY);
+                }
+                catch (err) {
+                    console.debug('[COI] Session guard cleanup skipped:', err);
+                }
+                return;
             }
-            catch (err) {
-                console.debug('[COI] Session guard cleanup skipped:', err);
-            }
-            return;
-        }
-        if (win.top && win.top !== win) {
-            win.__tonaCoiReloading = false;
-            win.__tonaCoiReady = Promise.resolve(true);
-            return;
-        }
-        const swContainer = win.navigator?.serviceWorker;
-        if (!win.isSecureContext || !swContainer || !win.document?.baseURI || !win.location) {
-            win.__tonaCoiReloading = false;
-            win.__tonaCoiReady = Promise.resolve(true);
-            return;
-        }
-        const baseUri = win.document.baseURI;
-        try {
-            if (win.sessionStorage?.getItem(COI_RELOAD_GUARD_KEY) === COI_QUERY_ENABLED) {
+            if (win.top && win.top !== win) {
                 win.__tonaCoiReloading = false;
                 win.__tonaCoiReady = Promise.resolve(true);
                 return;
             }
-        }
-        catch (err) {
-            console.debug('[COI] Session guard read skipped:', err);
-        }
-        win.__tonaCoiReloading = true;
-        win.__tonaCoiReady = new Promise((resolve) => {
-            let settled = false;
-            const fallbackTimer = setTimeout(() => {
-                if (settled)
-                    return;
-                settled = true;
+            const swContainer = win.navigator?.serviceWorker;
+            if (!win.isSecureContext || !swContainer || !win.document?.baseURI || !win.location) {
                 win.__tonaCoiReloading = false;
-                resolve(true);
-            }, COI_FALLBACK_TIMEOUT_MS);
-            const reloadOnce = () => {
-                if (settled)
+                win.__tonaCoiReady = Promise.resolve(true);
+                return;
+            }
+            const baseUri = win.document.baseURI;
+            try {
+                if (win.sessionStorage?.getItem(COI_RELOAD_GUARD_KEY) === COI_QUERY_ENABLED) {
+                    win.__tonaCoiReloading = false;
+                    win.__tonaCoiReady = Promise.resolve(true);
                     return;
-                settled = true;
-                clearTimeout(fallbackTimer);
-                try {
-                    if (win.sessionStorage?.getItem(COI_RELOAD_GUARD_KEY) === COI_QUERY_ENABLED) {
-                        win.__tonaCoiReloading = false;
-                        resolve(true);
+                }
+            }
+            catch (err) {
+                console.debug('[COI] Session guard read skipped:', err);
+            }
+            win.__tonaCoiReloading = true;
+            win.__tonaCoiReady = new Promise((resolve) => {
+                let settled = false;
+                const fallbackTimer = setTimeout(() => {
+                    if (settled)
+                        return;
+                    settled = true;
+                    win.__tonaCoiReloading = false;
+                    resolve(true);
+                }, COI_FALLBACK_TIMEOUT_MS);
+                const reloadOnce = () => {
+                    if (settled)
+                        return;
+                    settled = true;
+                    clearTimeout(fallbackTimer);
+                    try {
+                        if (win.sessionStorage?.getItem(COI_RELOAD_GUARD_KEY) === COI_QUERY_ENABLED) {
+                            win.__tonaCoiReloading = false;
+                            resolve(true);
+                            return;
+                        }
+                        win.sessionStorage?.setItem(COI_RELOAD_GUARD_KEY, COI_QUERY_ENABLED);
+                    }
+                    catch (err) {
+                        console.debug('[COI] Session guard write skipped:', err);
+                    }
+                    resolve(false);
+                    win.location?.reload();
+                };
+                swContainer.addEventListener('controllerchange', reloadOnce);
+                const swScriptUrl = new URL(COI_SW_REL_URL, baseUri).href;
+                void swContainer
+                    .register(swScriptUrl)
+                    .then((reg) => {
+                    if (swContainer.controller) {
+                        reloadOnce();
                         return;
                     }
-                    win.sessionStorage?.setItem(COI_RELOAD_GUARD_KEY, COI_QUERY_ENABLED);
-                }
-                catch (err) {
-                    console.debug('[COI] Session guard write skipped:', err);
-                }
-                resolve(false);
-                win.location?.reload();
-            };
-            swContainer.addEventListener('controllerchange', reloadOnce);
-            const swScriptUrl = new URL(COI_SW_REL_URL, baseUri).href;
-            void swContainer
-                .register(swScriptUrl)
-                .then((reg) => {
-                if (swContainer.controller) {
-                    reloadOnce();
-                    return;
-                }
-                const candidate = reg?.installing ?? reg?.waiting;
-                candidate?.addEventListener?.('statechange', () => {
-                    if (candidate.state === 'redundant' && !settled) {
+                    const candidate = reg?.installing ?? reg?.waiting;
+                    candidate?.addEventListener?.('statechange', () => {
+                        if (candidate.state === 'redundant' && !settled) {
+                            settled = true;
+                            clearTimeout(fallbackTimer);
+                            win.__tonaCoiReloading = false;
+                            resolve(true);
+                        }
+                    });
+                })
+                    .catch((err) => {
+                    console.warn('[COI] ServiceWorker registration failed:', err);
+                    if (!settled) {
                         settled = true;
                         clearTimeout(fallbackTimer);
                         win.__tonaCoiReloading = false;
                         resolve(true);
                     }
                 });
-            })
-                .catch((err) => {
-                console.warn('[COI] ServiceWorker registration failed:', err);
-                if (!settled) {
-                    settled = true;
-                    clearTimeout(fallbackTimer);
-                    win.__tonaCoiReloading = false;
-                    resolve(true);
-                }
             });
+        };
+        const mountStudioBootScripts = () => {
+            if (win.__tonaStudioScriptsMounted || win.__tonaCoiReloading)
+                return;
+            const doc = win.document;
+            if (!doc || !doc.body || typeof doc.createElement !== 'function')
+                return;
+            const loader = doc.getElementById?.(STUDIO_LOADER_ID);
+            if (!loader || typeof loader.getAttribute !== 'function')
+                return;
+            const rawScripts = loader.getAttribute(ATTR_BOOT_SCRIPTS) ?? '';
+            const flutterBootstrap = (loader.getAttribute(ATTR_FLUTTER_BOOTSTRAP) ?? '').trim();
+            const bootScripts = rawScripts
+                .split(',')
+                .map((entry) => entry.trim())
+                .filter((entry) => entry.length > 0);
+            if (bootScripts.length === 0 && flutterBootstrap.length === 0)
+                return;
+            win.__tonaStudioScriptsMounted = true;
+            for (const src of bootScripts) {
+                const scriptEl = doc.createElement('script');
+                scriptEl.src = src;
+                scriptEl.async = false;
+                doc.body.appendChild(scriptEl);
+            }
+            if (flutterBootstrap.length > 0) {
+                const bootstrapEl = doc.createElement('script');
+                bootstrapEl.src = flutterBootstrap;
+                bootstrapEl.async = true;
+                doc.body.appendChild(bootstrapEl);
+            }
+        };
+        initWindowCoiState();
+        void Promise.resolve(win.__tonaCoiReady ?? true).then((shouldBoot) => {
+            if (!shouldBoot || win.__tonaCoiReloading)
+                return;
+            const doc = win.document;
+            if (!doc)
+                return;
+            if (doc.readyState === 'loading' && typeof doc.addEventListener === 'function') {
+                doc.addEventListener('DOMContentLoaded', mountStudioBootScripts, { once: true });
+            }
+            else {
+                mountStudioBootScripts();
+            }
         });
         return;
     }

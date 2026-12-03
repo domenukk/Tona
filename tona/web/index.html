@@ -101,7 +101,13 @@
   </style>
 </head>
 <body>
-  <div id="tona-studio-loader" role="status" aria-label="Loading Tona">
+  <div
+    id="tona-studio-loader"
+    role="status"
+    aria-label="Loading Tona"
+    data-boot-scripts="pkg/tonband_wasm.js,telemetry_decoder.js,live_session_bridge.js,wasm_plugin_host.js,tona_rust_worklet.js,web_video_muxer.js,tonband.js"
+    data-flutter-bootstrap="flutter_bootstrap.js"
+  >
     <svg class="tona-loader-emblem" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
       <path fill="#E8623C" d="M 114 196 C 142 196 154 190 168 190 C 182 190 194 182 206 164 C 209.5 158.5 217.5 161.5 215.5 168 C 212 179 207.5 187.5 203 194.5 C 208.5 200.5 214 208.5 218.5 218 C 221 223.5 213.5 227.5 209 222.5 C 196 209.5 184 206.5 168 206.5 C 154 206.5 142 212 114 212 Z" />
       <path stroke="#F4B83A" stroke-width="3.2" stroke-linecap="round" d="M 146 201 C 160 197 176 197 194 184" />
@@ -136,30 +142,5 @@
     <div class="tona-loader-title">Tona · Loading Studio...</div>
     <div class="tona-progress-track"><div class="tona-progress-fill"></div></div>
   </div>
-
-  <script>
-    Promise.resolve(window.__tonaCoiReady ?? true).then((shouldBoot) => {
-      if (!shouldBoot || window.__tonaCoiReloading) return;
-      const bootScripts = [
-        'pkg/tonband_wasm.js',
-        'telemetry_decoder.js',
-        'live_session_bridge.js',
-        'wasm_plugin_host.js',
-        'tona_rust_worklet.js',
-        'web_video_muxer.js',
-        'tonband.js',
-      ];
-      for (const src of bootScripts) {
-        const scriptEl = document.createElement('script');
-        scriptEl.src = src;
-        scriptEl.async = false;
-        document.body.appendChild(scriptEl);
-      }
-      const bootstrapEl = document.createElement('script');
-      bootstrapEl.src = 'flutter_bootstrap.js';
-      bootstrapEl.async = true;
-      document.body.appendChild(bootstrapEl);
-    });
-  </script>
 </body>
 </html>

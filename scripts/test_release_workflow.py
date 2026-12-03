@@ -297,6 +297,17 @@ def test_rust_ci_workflow_structure_and_caching() -> None:
     )
     assert "cargo doc --workspace --no-deps" in rustdoc_runs
     assert "tonband-au-host tonband-clap-host tonband-plugin-host" in rustdoc_runs
+    assert "-p tona-compiler" in rustdoc_runs
+    assert jobs["rustdoc"]["timeout-minutes"] >= 60
+    assert jobs["cross-os-check"]["timeout-minutes"] >= 90
+
+    cross_os_runs = "\n".join(
+        s["run"]
+        for s in jobs["cross-os-check"]["steps"]
+        if isinstance(s, dict) and isinstance(s.get("run"), str)
+    )
+    assert "sudo " not in cross_os_runs, "cross-os-check must not run sudo on Windows"
+    assert "tonalang/server,tonalang/mp3" in cross_os_runs
 
     flutter_runs = "\n".join(
         s["run"]
@@ -304,6 +315,7 @@ def test_rust_ci_workflow_structure_and_caching() -> None:
         if isinstance(s, dict) and isinstance(s.get("run"), str)
     )
     assert "flutter build web --wasm --release --no-web-resources-cdn" in flutter_runs
+    assert "tonalang/server,tonalang/mp3" in flutter_runs
 
     _, rel_wf = _load_release_workflow()
     rel_jobs = rel_wf.get("jobs")
