@@ -252,6 +252,11 @@ test.describe('GitHub Pages Headerless SPA Verification (`tonarack` standalone +
           line.includes('Started off-main-thread AudioWorklet + Web Worker audio engine'),
         ),
       ).toBe(true);
+      const swControllerUrl = await page.evaluate(
+        () => navigator.serviceWorker?.controller?.scriptURL ?? '',
+      );
+      expect(swControllerUrl.endsWith('/sw.js?coi=1')).toBe(true);
+      expect(server.requests().filter((r) => r.status === 404)).toEqual([]);
       expect(workerPoolWarnings).toEqual([]);
       expect(fatalErrors).toEqual([]);
       expect(missingAssetUrls).toEqual([]);

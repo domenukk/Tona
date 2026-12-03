@@ -2087,7 +2087,7 @@
             if ('serviceWorker' in navigator && navigator.serviceWorker) {
                 const sw = navigator.serviceWorker, origReg = sw.register.bind(sw);
                 let swP = null;
-                const ensureSw = () => (swP ?? (swP = origReg('sw.js')));
+                const ensureSw = () => (swP ?? (swP = String(sw.controller?.scriptURL || '').includes('sw.js?coi=1') && sw.ready ? sw.ready : origReg('sw.js')));
                 try {
                     sw.register = ((u, o) => String(u).includes('flutter_service_worker') ? ensureSw() : origReg(u, o));
                 }

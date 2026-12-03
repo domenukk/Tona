@@ -25,9 +25,11 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   WASM_BINDGEN_CLI_VERSION: "0.2.130"
-  NIGHTLY_TOOLCHAIN: "nightly-2026-10-27"
+  TONA_NIGHTLY_TOOLCHAIN: "nightly-2026-10-27"
   TONARACK_WASM_TARGET_DIR: target-wasm-mt
+  TONA_STUDIO_WASM_TARGET_DIR: target-wasm-studio-z
   TONA_SKIP_WASM_GZIP: "1"
+  TONA_SKIP_EMBED_PACK: "1"
   STATIC_SITE_DIR: dist/static-site
   SITE_MODE: ${{ inputs.site_mode || vars.TONA_PAGES_MODE || 'tondaw' }}
 
@@ -52,17 +54,16 @@ jobs:
       - name: Install stable and pinned nightly wasm32 toolchains
         run: |
           rustup target add wasm32-unknown-unknown
-          rustup toolchain install "${NIGHTLY_TOOLCHAIN}" --profile minimal --component rust-src --target wasm32-unknown-unknown
-          rustup override set "${NIGHTLY_TOOLCHAIN}" --path crates/tonarack || true
-          rustup override unset --path crates/tonarack || true
+          rustup toolchain install "${TONA_NIGHTLY_TOOLCHAIN}" --profile minimal --component rust-src --target wasm32-unknown-unknown
 
       - name: Cache Rust dependencies and WASM build artifacts
         uses: Swatinem/rust-cache@v2
         with:
-          shared-key: "pages-wasm-${{ env.NIGHTLY_TOOLCHAIN }}-${{ env.SITE_MODE }}"
+          shared-key: "pages-wasm-${{ env.TONA_NIGHTLY_TOOLCHAIN }}-${{ env.SITE_MODE }}"
           workspaces: |
             . -> target
             . -> target-wasm-mt
+            . -> target-wasm-studio-z
 
       - name: Install pinned wasm-bindgen-cli and just
         uses: taiki-e/install-action@v2
@@ -90,9 +91,7 @@ jobs:
         run: |
           npm ci
           npm run build:worker
-          CARGO_TARGET_DIR="$TONARACK_WASM_TARGET_DIR" \
-            RUSTUP_TOOLCHAIN="$NIGHTLY_TOOLCHAIN" \
-            just wasm-build-release
+          just wasm-build-release
 
       - name: Build Tondaw web and studio worker WASM
         if: env.SITE_MODE == 'tondaw'

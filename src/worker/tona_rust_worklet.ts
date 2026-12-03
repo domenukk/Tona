@@ -1126,7 +1126,7 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
       setTimeout(dismissTonaLoader, 8000);
       if ('serviceWorker' in navigator && navigator.serviceWorker) {
         const sw = navigator.serviceWorker, origReg = sw.register.bind(sw); let swP: Promise<ServiceWorkerRegistration> | null = null;
-        const ensureSw = (): Promise<ServiceWorkerRegistration> => (swP ??= origReg('sw.js'));
+        const ensureSw = (): Promise<ServiceWorkerRegistration> => (swP ??= String(sw.controller?.scriptURL || '').includes('sw.js?coi=1') && sw.ready ? sw.ready : origReg('sw.js'));
         try { (sw as { register: typeof sw.register }).register = ((u: string | URL, o?: RegistrationOptions) => String(u).includes('flutter_service_worker') ? ensureSw() : origReg(u, o)) as typeof sw.register; } catch (err: unknown) { console.debug('[ServiceWorker] Guard hook skipped:', err); }
         window.addEventListener('load', () => { sw.getRegistrations?.().then((rs) => rs.forEach((r) => { if (String(r.active?.scriptURL || r.installing?.scriptURL || '').includes('flutter_service_worker')) void r.unregister(); })).catch((err: unknown) => console.debug('[ServiceWorker] Stale SW check skipped:', err)); ensureSw().then((reg) => console.info('[ServiceWorker] Registered with scope:', reg.scope)).catch((err: unknown) => console.warn('[ServiceWorker] Registration failed:', err)); });
       }

@@ -227,5 +227,15 @@ describe('GitHub Pages Cross-Origin Isolation (COOP/COEP), Cache-First Immutable
     expect(isolatedWin.__tonaCoiReloading).toBe(false);
     expect(await (isolatedWin.__tonaCoiReady as Promise<boolean>)).toBe(true);
     expect(sessionStore.size).toBe(0);
+
+    // Verify async SW registration rejection resolves __tonaCoiReady to true without softlocking!
+    const failingSwWin = makeWindowScope({ crossOriginIsolated: false, isTopWindow: true, hasController: false });
+    (failingSwWin.navigator as { serviceWorker: { register: () => Promise<never> } }).serviceWorker.register =
+      async () => {
+        throw new Error('ServiceWorker disabled in private browsing');
+      };
+    vm.runInContext(readCompiledSwJs(), vm.createContext(failingSwWin));
+    expect(await (failingSwWin.__tonaCoiReady as Promise<boolean>)).toBe(true);
+    expect(failingSwWin.__tonaCoiReloading).toBe(false);
   });
 });

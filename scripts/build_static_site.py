@@ -44,7 +44,6 @@ FLUTTER_BASE_PLACEHOLDER: Final[str] = "$FLUTTER_BASE_HREF"
 ROOT_BASE_HREF: Final[str] = "/"
 BUILT_BASE_TAG: Final[str] = f'<base href="{ROOT_BASE_HREF}">'
 COI_SW_SCRIPT_TAG: Final[str] = f'<script src="{SERVICE_WORKER_FILENAME}"></script>'
-TONARACK_META_TAG: Final[str] = '<meta name="tona-app" content="tonarack">'
 HEAD_OPEN_TAG: Final[str] = "<head>"
 BUILD_VERSION_PREFIX: Final[str] = 'const BUILD_VERSION = "'
 BUNDLE_HASH_HEX_LEN: Final[int] = 12
@@ -137,8 +136,7 @@ def rewrite_tonarack_shell(
 ) -> str:
     """Injects `<base href="...">`, COI `sw.js`, and content `BUILD_VERSION` into `modular_synth.html`."""
     stamped = _stamp_build_version(shell_html, bundle_version)
-    meta_prefix = "" if TONARACK_META_TAG in stamped else f"{TONARACK_META_TAG}\n    "
-    base_and_sw = f'<base href="{base_href}">\n    {meta_prefix}{COI_SW_SCRIPT_TAG}'
+    base_and_sw = f'<base href="{base_href}">\n    {COI_SW_SCRIPT_TAG}'
     if BUILT_BASE_TAG in stamped:
         if COI_SW_SCRIPT_TAG in stamped:
             return stamped.replace(BUILT_BASE_TAG, f'<base href="{base_href}">', 1)

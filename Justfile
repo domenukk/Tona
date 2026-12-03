@@ -6,6 +6,7 @@ wasm_rustflags := '--cfg getrandom_backend="wasm_js" -C target-feature=+atomics,
 wasm_opt_feature_flags := "--enable-reference-types --enable-multivalue --enable-bulk-memory --enable-simd --enable-mutable-globals --enable-nontrapping-float-to-int --enable-sign-ext --strip-debug"
 wasm_opt_flags := "-Oz " + wasm_opt_feature_flags
 wasm_mt_target_dir := env_var_or_default("TONARACK_WASM_TARGET_DIR", "target/wasm_mt")
+wasm_nightly := env_var_or_default("TONA_NIGHTLY_TOOLCHAIN", "nightly")
 
 # Run any command inside a memory-bounded cgroup sandbox
 cgroup +cmd:
@@ -25,21 +26,21 @@ run-release:
 
 # Fast local WASM dev iteration (`wasm-fast`, isolated target dir, skips wasm-opt & gzip)
 wasm-fast:
-    CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}' cargo +nightly build -Z build-std=panic_abort,std --profile wasm-fast --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
+    CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}' cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std --profile wasm-fast --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
     wasm-bindgen --out-dir ./out --target web --out-name tonarack {{ wasm_mt_target_dir }}/wasm32-unknown-unknown/wasm-fast/tonarack_bin.wasm
     rm -f ./out/tonarack_bg.wasm.gz ./out/tonarack.js.gz
     python3 scripts/serve_wasm.py --root .
 
 # Build and serve WASM (Debug, isolated target dir, skips slow gzip -9 and clears stale .gz)
 wasm:
-    CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}' cargo +nightly build -Z build-std=panic_abort,std --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
+    CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}' cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
     wasm-bindgen --out-dir ./out --target web --out-name tonarack {{ wasm_mt_target_dir }}/wasm32-unknown-unknown/debug/tonarack_bin.wasm
     rm -f ./out/tonarack_bg.wasm.gz ./out/tonarack.js.gz
     python3 scripts/serve_wasm.py --root .
 
 # Run WASM headless test (isolated target dir, skips slow gzip -9 and clears stale .gz)
 test-wasm-headless:
-    CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}' cargo +nightly build -Z build-std=panic_abort,std --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
+    CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}' cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
     wasm-bindgen --out-dir ./out --target web --out-name tonarack {{ wasm_mt_target_dir }}/wasm32-unknown-unknown/debug/tonarack_bin.wasm
     rm -f ./out/tonarack_bg.wasm.gz ./out/tonarack.js.gz
     npx playwright test e2e/tonarack_and_tona_browser_screenshots.spec.ts --workers=1
@@ -48,7 +49,7 @@ test-wasm-headless:
 wasm-build-release:
     wasm-opt --version
     wasm-strip --version
-    CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}'" --remap-path-prefix=$HOME=/build --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=." cargo +nightly build -Z build-std=panic_abort,std -Z build-std-features=optimize_for_size --profile wasm-release --config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1' --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
+    CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}'" --remap-path-prefix=$HOME=/build --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=." cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std -Z build-std-features=optimize_for_size --profile wasm-release --config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1' --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
     wasm-bindgen --out-dir ./out --target web --out-name tonarack {{ wasm_mt_target_dir }}/wasm32-unknown-unknown/wasm-release/tonarack_bin.wasm
     BINARYEN_CORES="${BINARYEN_CORES:-4}" wasm-opt -Oz --converge --enable-threads {{ wasm_opt_feature_flags }} ./out/tonarack_bg.wasm -o ./out/tonarack_bg.wasm
     wasm-strip ./out/tonarack_bg.wasm
@@ -73,11 +74,11 @@ check-release:
     python3 -B scripts/verify_release_packages.py --fast
     (cd examples/web_embedding/pkg && npm pack --dry-run)
 
-# Assemble the server-less static site (`tondaw` or standalone `tonarack`) from existing web builds into target/static-site
+# Assemble the server-less static site (`tondaw` or standalone `tonarack`) from existing web builds into dist/static-site
 static-site base_href="/" mode="tondaw":
     python3 -B scripts/build_static_site.py --mode {{ mode }} --base-href {{ base_href }}
 
-# Build and assemble a standalone TonaRack GitHub Pages SPA bundle into target/static-site
+# Build and assemble a standalone TonaRack GitHub Pages SPA bundle into dist/static-site
 static-site-tonarack base_href="/":
     npm run build:worker
     just wasm-build-release

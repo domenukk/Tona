@@ -11,9 +11,7 @@
     const CACHE_NAME = 'tona-studio-shell-v15';
     const COI_QUERY_PARAM = 'coi';
     const COI_QUERY_ENABLED = '1';
-    const FULL_SW_REL_URL = 'sw.js';
     const COI_SW_REL_URL = 'sw.js?coi=1';
-    const TONARACK_APP_META_SELECTOR = 'meta[name="tona-app"][content="tonarack"]';
     const COI_RELOAD_GUARD_KEY = 'tona_coi_reloaded_v1';
     const COI_FALLBACK_TIMEOUT_MS = 5000;
     const HEADER_COOP = 'Cross-Origin-Opener-Policy';
@@ -55,8 +53,6 @@
             return;
         }
         const baseUri = win.document.baseURI;
-        const isStandaloneTonaRack = Boolean(win.document.querySelector?.(TONARACK_APP_META_SELECTOR));
-        const targetSwRelUrl = isStandaloneTonaRack ? COI_SW_REL_URL : FULL_SW_REL_URL;
         try {
             if (win.sessionStorage?.getItem(COI_RELOAD_GUARD_KEY) === COI_QUERY_ENABLED) {
                 win.__tonaCoiReloading = false;
@@ -97,7 +93,7 @@
                 win.location?.reload();
             };
             swContainer.addEventListener('controllerchange', reloadOnce);
-            const swScriptUrl = new URL(targetSwRelUrl, baseUri).href;
+            const swScriptUrl = new URL(COI_SW_REL_URL, baseUri).href;
             void swContainer
                 .register(swScriptUrl)
                 .then((reg) => {
