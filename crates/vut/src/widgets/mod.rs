@@ -142,6 +142,9 @@ fn register_container_and_value_systems(app: &mut App) {
     app.add_systems(
         Update,
         (
+            slider::handle_slider_touch_capture
+                .before(scroll_view::touch::handle_widget_scroll_touch)
+                .before(crate::scroll::ScrollTouchSet),
             slider::handle_slider_keyboard_and_wheel,
             slider::handle_slider_focus_step_values,
             slider::sync_slider_visuals,

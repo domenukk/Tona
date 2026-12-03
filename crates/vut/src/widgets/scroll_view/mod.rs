@@ -5,7 +5,7 @@ use bevy::prelude::*;
 use crate::{
     Interaction,
     environment::VutEnvironment,
-    focus::{FocusManager, next_auto_tab_index, set_focus},
+    focus::{FocusManager, next_auto_tab_index, reveal_focus_visible, set_focus_from_pointer},
     style::{HasModifier, Modifier},
     widget::{Widget, WidgetTuple},
 };
@@ -310,7 +310,7 @@ impl<C: WidgetTuple> Widget for ScrollView<C> {
                   focus_manager: Option<ResMut<'_, FocusManager>>,
                   mut commands: Commands<'_, '_>| {
                 if let Some(mut fm) = focus_manager {
-                    set_focus(&mut fm, &mut commands, container);
+                    set_focus_from_pointer(&mut fm, &mut commands, container);
                 }
             },
         );
@@ -527,6 +527,7 @@ struct ScrollbarThumbUpdate {
     max_depth: f32,
     offset: f32,
     base_alpha: f32,
+    suppress_hover: bool,
 }
 
 fn update_single_scrollbar_thumb(
@@ -566,7 +567,7 @@ fn update_single_scrollbar_thumb(
         }
 
         let mut alpha = params.base_alpha;
-        if *interaction == Interaction::Hovered {
+        if !params.suppress_hover && *interaction == Interaction::Hovered {
             alpha = SCROLLBAR_HOVER_ALPHA_MAX.min(alpha + SCROLLBAR_HOVER_ALPHA_BOOST);
             if state.as_ref().idle_time != 0.0 {
                 state.idle_time = 0.0;
@@ -588,13 +589,15 @@ fn update_single_scrollbar_thumb(
 
 fn update_scrollbar_visuals(
     commands: &mut Commands<'_, '_>,
-    container_e: Entity,
+    ctx: ScrollStepContext,
     state: &mut Mut<'_, ScrollState>,
-    viewport_size: Vec2,
     content_size: Vec2,
     direction: ScrollDirection,
     thumb_query: &mut ScrollbarThumbQuery<'_, '_>,
 ) {
+    let container_e = ctx.container_e;
+    let viewport_size = ctx.viewport_size;
+    let suppress_hover = ctx.suppress_hover;
     let s_ref = state.as_ref();
     if (direction == ScrollDirection::Vertical || direction == ScrollDirection::Both)
         && s_ref.v_scrollbar_thumb.is_none()
@@ -652,6 +655,7 @@ fn update_scrollbar_visuals(
             max_depth: state.as_ref().max_depth.y,
             offset: state.as_ref().offset.y,
             base_alpha,
+            suppress_hover,
         };
         update_single_scrollbar_thumb(v_thumb, params, state, thumb_query);
     }
@@ -664,6 +668,7 @@ fn update_scrollbar_visuals(
             max_depth: state.as_ref().max_depth.x,
             offset: state.as_ref().offset.x,
             base_alpha,
+            suppress_hover,
         };
         update_single_scrollbar_thumb(h_thumb, params, state, thumb_query);
     }
@@ -707,8 +712,10 @@ type ScrollInputResources<'w> = (
     Res<'w, Time>,
     Option<Res<'w, Touches>>,
     Option<Res<'w, ButtonInput<KeyCode>>>,
-    Option<Res<'w, FocusManager>>,
+    Option<ResMut<'w, FocusManager>>,
     Option<Res<'w, UiScale>>,
+    Option<Res<'w, crate::touch::TouchGestureArena>>,
+    Option<Res<'w, crate::touch::InputModality>>,
 );
 
 fn apply_scroll_touch(
@@ -827,6 +834,7 @@ struct ScrollStepContext {
     first_child: Entity,
     viewport_size: Vec2,
     safe_dt: f32,
+    suppress_hover: bool,
 }
 
 fn sync_scroll_content_and_bars(
@@ -875,9 +883,8 @@ fn sync_scroll_content_and_bars(
 
     update_scrollbar_visuals(
         commands,
-        ctx.container_e,
+        ctx,
         state,
-        ctx.viewport_size,
         content_size,
         config.direction,
         thumb_query,
@@ -892,7 +899,7 @@ pub fn update_scroll_physics(
     mut content_query: Query<'_, '_, (&mut Transform, &ComputedNode), With<ScrollContentFrame>>,
     mut thumb_query: ScrollbarThumbQuery<'_, '_>,
     mut scroll_events: Option<MessageReader<'_, '_, bevy::input::mouse::MouseWheel>>,
-    (time, touches, keyboard, focus_manager, ui_scale): ScrollInputResources<'_>,
+    (time, touches, keyboard, mut focus_manager, ui_scale, touch_arena, modality): ScrollInputResources<'_>,
 ) {
     let mut wheel_delta = Vec2::ZERO;
     if let Some(ref mut reader) = scroll_events {
@@ -905,16 +912,24 @@ pub fn update_scroll_physics(
 
     let safe_dt = sanitize_scroll_dt(time.delta_secs());
     let ui_scale_val = ui_scale.as_deref().map_or(1.0, |s| sanitize_ui_scale(s.0));
+    let suppress_hover = modality.as_deref().is_some_and(|m| m.suppress_hover());
+    let arena_active = touch_arena
+        .as_deref()
+        .is_some_and(|a| a.active_pointer_count() > 0 || a.is_any_captured());
     let focused_entity = focus_manager.as_deref().and_then(|fm| fm.focused_entity);
-    let single_touch = touches.as_deref().and_then(|t| {
-        let mut iter = t.iter();
-        let first = iter.next()?;
-        if iter.next().is_some() {
-            None
-        } else {
-            Some((first.id(), first.position(), first.delta()))
-        }
-    });
+    let single_touch = if arena_active {
+        None
+    } else {
+        touches.as_deref().and_then(|t| {
+            let mut iter = t.iter();
+            let first = iter.next()?;
+            if iter.next().is_some() {
+                None
+            } else {
+                Some((first.id(), first.position(), first.delta()))
+            }
+        })
+    };
 
     for (container_e, mut state, config, children, container_computed, interaction, ugt_opt) in
         &mut container_query
@@ -930,14 +945,18 @@ pub fn update_scroll_physics(
             state.offset = base + wheel_delta * scroll_speed;
         }
 
-        let touch_active = apply_scroll_touch(
-            single_touch,
-            ui_scale_val,
-            config.direction,
-            container_computed,
-            ugt_opt,
-            &mut state,
-        );
+        let touch_active = if arena_active {
+            state.as_ref().active_touch_id.is_some()
+        } else {
+            apply_scroll_touch(
+                single_touch,
+                ui_scale_val,
+                config.direction,
+                container_computed,
+                ugt_opt,
+                &mut state,
+            )
+        };
 
         let viewport_size =
             sanitize_vec2(container_computed.size() * safe_inv_scale(container_computed));
@@ -965,6 +984,13 @@ pub fn update_scroll_physics(
             false
         };
 
+        if keyboard_scrolled
+            && focus_manager.as_deref().is_some_and(|fm| !fm.focus_visible)
+            && let Some(fm) = focus_manager.as_deref_mut()
+        {
+            reveal_focus_visible(fm);
+        }
+
         let active = hovered_wheel
             || touch_active
             || keyboard_scrolled
@@ -978,6 +1004,7 @@ pub fn update_scroll_physics(
                 first_child,
                 viewport_size,
                 safe_dt,
+                suppress_hover,
             };
             sync_scroll_content_and_bars(
                 ctx,

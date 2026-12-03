@@ -54,14 +54,16 @@ pub fn next_auto_tab_index() -> TabIndex {
     TabIndex(NEXT_AUTO_TAB_INDEX.fetch_add(1, Ordering::Relaxed))
 }
 
-/// Moves keyboard/gamepad focus to `target`, emitting [`OnBlur`] on any previously focused entity
-/// and [`OnFocus`] on `target` when focus changes.
-pub fn set_focus(
+fn set_focus_with_visibility(
     focus_manager: &mut FocusManager,
     commands: &mut Commands<'_, '_>,
     target: Entity,
+    visible: bool,
 ) {
     if focus_manager.focused_entity == Some(target) {
+        if focus_manager.focus_visible != visible {
+            focus_manager.focus_visible = visible;
+        }
         return;
     }
     if let Some(prev) = focus_manager.focused_entity {
@@ -75,6 +77,7 @@ pub fn set_focus(
         }
     }
     focus_manager.focused_entity = Some(target);
+    focus_manager.focus_visible = visible;
     match commands.get_entity(target) {
         Ok(mut target_cmd) => {
             target_cmd.trigger(|e| OnFocus { target: e });
@@ -82,6 +85,34 @@ pub fn set_focus(
         Err(err) => {
             tracing::debug!("Skipping OnFocus for despawned focus target {target:?}: {err}");
         }
+    }
+}
+
+/// Moves keyboard/gamepad focus to `target` with a visible `:focus-visible` indicator, emitting
+/// [`OnBlur`] on any previously focused entity and [`OnFocus`] on `target` when focus changes.
+pub fn set_focus(
+    focus_manager: &mut FocusManager,
+    commands: &mut Commands<'_, '_>,
+    target: Entity,
+) {
+    set_focus_with_visibility(focus_manager, commands, target, true);
+}
+
+/// Moves logical focus to `target` from a mouse click or touch tap without painting a `:focus-visible`
+/// ring until the user subsequently interacts via keyboard or gamepad.
+pub fn set_focus_from_pointer(
+    focus_manager: &mut FocusManager,
+    commands: &mut Commands<'_, '_>,
+    target: Entity,
+) {
+    set_focus_with_visibility(focus_manager, commands, target, false);
+}
+
+/// Reveals the `:focus-visible` ring for the currently focused entity when keyboard/gamepad input
+/// drives it (no-op without change ticks when already visible).
+pub const fn reveal_focus_visible(focus_manager: &mut FocusManager) {
+    if focus_manager.focused_entity.is_some() && !focus_manager.focus_visible {
+        focus_manager.focus_visible = true;
     }
 }
 
@@ -116,7 +147,7 @@ pub enum FocusRingStyle {
 }
 
 /// Global focus controller resource tracking the currently focused entity and focus indicator.
-#[derive(Resource, Default, Debug)]
+#[derive(Resource, Debug)]
 pub struct FocusManager {
     /// Currently focused widget entity, if any.
     pub focused_entity: Option<Entity>,
@@ -124,6 +155,30 @@ pub struct FocusManager {
     pub focus_ring_entity: Option<Entity>,
     /// Visual style policy for the focus indicator.
     pub ring_style: FocusRingStyle,
+    /// Mirrors CSS `:focus-visible`: `true` for keyboard/gamepad/programmatic focus, `false` when
+    /// focus was acquired purely via mouse click or touch tap.
+    pub focus_visible: bool,
+}
+
+impl Default for FocusManager {
+    fn default() -> Self {
+        Self {
+            focused_entity: None,
+            focus_ring_entity: None,
+            ring_style: FocusRingStyle::default(),
+            focus_visible: true,
+        }
+    }
+}
+
+impl FocusManager {
+    /// Returns `true` when an entity is focused and the `:focus-visible` ring should be shown.
+    #[must_use]
+    pub const fn is_focus_ring_visible(&self) -> bool {
+        self.focused_entity.is_some()
+            && self.focus_visible
+            && !matches!(self.ring_style, FocusRingStyle::Hidden)
+    }
 }
 
 /// Component tagging a focusable widget as belonging to a logical modal or overlay scope.
@@ -418,6 +473,7 @@ pub fn setup_focus_ring(mut commands: Commands<'_, '_>, existing: Option<Res<'_,
         focused_entity: None,
         focus_ring_entity: Some(ring),
         ring_style: style,
+        focus_visible: true,
     });
 }
 
@@ -805,7 +861,7 @@ pub fn sync_focus_ring(
     }
 
     let style = resolve_effective_ring_style(focus_manager.ring_style, theme.as_deref());
-    if style == FocusRingStyle::Hidden {
+    if style == FocusRingStyle::Hidden || !focus_manager.focus_visible {
         if *visibility.as_ref() != Visibility::Hidden {
             *visibility = Visibility::Hidden;
         }

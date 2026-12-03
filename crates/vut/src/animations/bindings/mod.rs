@@ -84,6 +84,39 @@ pub fn spawn_sliding_pill_child(
         .id()
 }
 
+/// Spawns a zero-relayout GPU [`SlidingIndicator`] backed by a non-pill [`ContourSurface`](crate::surfaces::ContourSurface).
+///
+/// Supports arbitrary analytical contours (chamfered octagons, slanted parallelograms, asymmetric
+/// cut cards, chevrons, stepped ziggurats) batched through
+/// [`MaterialInternCache`](crate::surfaces::MaterialInternCache).
+pub fn spawn_sliding_contour_child(
+    parent: &mut ChildSpawnerCommands<'_>,
+    owner: Entity,
+    active_index: usize,
+    spec: vut_core::StylizedSurfaceSpec,
+    surface: SurfaceRole,
+) -> Entity {
+    parent
+        .spawn((
+            Node {
+                position_type: PositionType::Absolute,
+                left: Val::Px(0.0),
+                top: Val::Px(0.0),
+                width: Val::Px(SLIDING_INDICATOR_REF_PX),
+                height: Val::Px(SLIDING_INDICATOR_REF_PX),
+                ..default()
+            },
+            ZIndex(0),
+            Visibility::Hidden,
+            UiTransform::IDENTITY,
+            SlidingIndicator::pill(owner, active_index),
+            crate::surfaces::ContourSurface::new(spec).with_surface_role(surface),
+            Pickable::IGNORE,
+            Name::new("VutSlidingContour"),
+        ))
+        .id()
+}
+
 /// Spawns a zero-relayout GPU [`SlidingIndicator`] bottom accent bar child inside a `Tabs` bar.
 pub fn spawn_sliding_bottom_bar_child(
     parent: &mut ChildSpawnerCommands<'_>,

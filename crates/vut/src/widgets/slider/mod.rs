@@ -15,6 +15,8 @@ use bevy::{
     prelude::*,
     ui::{FocusPolicy, RelativeCursorPosition},
 };
+use bevy_picking::pointer::PointerId;
+pub(crate) use systems::handle_slider_touch_capture;
 pub use systems::{
     handle_slider_focus_step_values, handle_slider_keyboard_and_wheel, sync_slider_visuals,
 };
@@ -23,7 +25,7 @@ use crate::{
     Button, Interaction,
     accessibility::{A11yNode, A11yRole},
     environment::VutEnvironment,
-    focus::{FocusAxisCapture, FocusManager, OnBlur, next_auto_tab_index, set_focus},
+    focus::{FocusAxisCapture, FocusManager, OnBlur, next_auto_tab_index, set_focus_from_pointer},
     persistence::{PushStateKey, SaveStateKey, SerializedValue, StateKey},
     signals::{OnChange, SignalCommandsExt},
     style::{HasModifier, Modifier},
@@ -197,8 +199,26 @@ pub struct SliderParts {
 }
 
 #[derive(Component, Debug, Default, Clone, Copy)]
-struct SliderLastTap {
-    last_secs: Option<f32>,
+pub(crate) struct SliderLastTap {
+    pub(crate) last_secs: Option<f32>,
+}
+
+#[derive(Component, Debug, Clone, Copy)]
+pub(crate) struct SliderTrackRef(pub(crate) Entity);
+
+#[derive(Component, Debug, Default, Clone, Copy)]
+pub(crate) struct SliderTouchCapture {
+    pub(crate) pending: Option<(vut_core::PointerIdKey, Vec2)>,
+    pub(crate) captured: Option<vut_core::PointerIdKey>,
+}
+
+#[inline]
+pub(crate) fn crossed_bipolar_origin(state: &SliderState, prev: f32, next: f32) -> bool {
+    if state.fill_mode != SliderFillMode::Bipolar {
+        return false;
+    }
+    let origin = state.bipolar_origin;
+    (prev < origin && next >= origin) || (prev > origin && next <= origin)
 }
 
 /// Declarative builder for a horizontal/vertical, unipolar/bipolar [`Slider`].
@@ -413,8 +433,11 @@ pub(crate) fn commit_slider_value(
     state.current = clamped;
     if let Some(node) = a11y {
         let formatted = state.as_ref().format_value();
-        if node.as_ref().value.as_deref() != Some(formatted.as_str()) {
+        if node.as_ref().value.as_deref() != Some(formatted.as_str())
+            || node.as_ref().value_now != Some(clamped)
+        {
             node.value = Some(formatted);
+            node.value_now = Some(clamped);
         }
     }
     if let Some(sig) = bind {
@@ -572,7 +595,7 @@ fn spawn_slider_track(
     let track_slot_node = if is_horizontal {
         Node {
             flex_grow: 1.0,
-            height: Val::Px(SLIDER_DEFAULT_H_HEIGHT_PX),
+            min_height: Val::Px(SLIDER_DEFAULT_H_HEIGHT_PX),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
             ..default()
@@ -580,12 +603,28 @@ fn spawn_slider_track(
     } else {
         Node {
             flex_grow: 1.0,
-            width: Val::Px(SLIDER_DEFAULT_V_WIDTH_PX),
+            min_width: Val::Px(SLIDER_DEFAULT_V_WIDTH_PX),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
             ..default()
         }
     };
+    let track_touch_min = if is_horizontal {
+        crate::touch::TouchTargetMinimum {
+            pointer_min: Vec2::new(0.0, SLIDER_DEFAULT_H_HEIGHT_PX),
+            touch_min: Vec2::new(0.0, vut_core::MIN_TOUCH_TARGET_PX),
+        }
+    } else {
+        crate::touch::TouchTargetMinimum {
+            pointer_min: Vec2::new(SLIDER_DEFAULT_V_WIDTH_PX, 0.0),
+            touch_min: Vec2::new(vut_core::MIN_TOUCH_TARGET_PX, 0.0),
+        }
+    };
+    let track_cursor = bevy::window::CursorIcon::System(if is_horizontal {
+        bevy::window::SystemCursorIcon::EwResize
+    } else {
+        bevy::window::SystemCursorIcon::NsResize
+    });
 
     let border = if style.borderless {
         UiRect::ZERO
@@ -617,6 +656,8 @@ fn spawn_slider_track(
         .spawn((
             SliderTrack { slider_entity },
             track_slot_node,
+            track_touch_min,
+            track_cursor,
             RelativeCursorPosition::default(),
             FocusPolicy::Block,
         ))
@@ -646,6 +687,7 @@ fn spawn_slider_track(
             let mut thumb_cmd = slot.spawn((
                 SliderThumb { slider_entity },
                 thumb_node,
+                UiTransform::IDENTITY,
                 BackgroundColor(style.fill_color),
                 Pickable::IGNORE,
             ));
@@ -736,11 +778,14 @@ fn spawn_slider_children(
         }
         spawn_direct_entry_badge(root);
     });
-    cmd.insert(SliderParts {
-        fill: fill_entity_slot,
-        thumb: thumb_entity_slot,
-        readout: readout_entity_slot,
-    });
+    cmd.insert((
+        SliderParts {
+            fill: fill_entity_slot,
+            thumb: thumb_entity_slot,
+            readout: readout_entity_slot,
+        },
+        SliderTrackRef(track_entity_slot),
+    ));
     track_entity_slot
 }
 
@@ -765,6 +810,7 @@ impl Widget for Slider {
             FocusPolicy::Block,
             slider_state,
             SliderLastTap::default(),
+            SliderTouchCapture::default(),
             DirectNumericEntry::default(),
             axis_capture,
             next_auto_tab_index(),
@@ -777,11 +823,19 @@ impl Widget for Slider {
             cmd.insert(StateKey(key.clone()));
         }
         self.modifier.apply(&mut cmd);
-        cmd.insert((
+        let root_touch_min = if is_horizontal {
             crate::touch::TouchTargetMinimum {
                 pointer_min: Vec2::new(SLIDER_DEFAULT_H_WIDTH_PX, SLIDER_DEFAULT_H_HEIGHT_PX),
-                touch_min: Vec2::new(SLIDER_DEFAULT_H_WIDTH_PX, 48.0),
-            },
+                touch_min: Vec2::new(SLIDER_DEFAULT_H_WIDTH_PX, vut_core::MIN_TOUCH_TARGET_PX),
+            }
+        } else {
+            crate::touch::TouchTargetMinimum {
+                pointer_min: Vec2::new(SLIDER_DEFAULT_V_WIDTH_PX, SLIDER_DEFAULT_V_HEIGHT_PX),
+                touch_min: Vec2::new(vut_core::MIN_TOUCH_TARGET_PX, SLIDER_DEFAULT_V_HEIGHT_PX),
+            }
+        };
+        cmd.insert((
+            root_touch_min,
             A11yNode::new(A11yRole::Slider)
                 .label(self.label.clone())
                 .value(slider_state.format_value())
@@ -848,17 +902,24 @@ fn attach_slider_track_press_observer(
     track_entity: Entity,
 ) {
     cmd.commands().entity(track_entity).observe(
-        move |trigger: On<'_, '_, PointerPress>,
+        move |mut trigger: On<'_, '_, PointerPress>,
               time: Option<Res<'_, Time>>,
               track_q: Query<'_, '_, &RelativeCursorPosition, With<SliderTrack>>,
               mut slider_q: SliderPressQuery<'_, '_>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
+              mut haptics: Option<MessageWriter<'_, crate::touch::HapticRequest>>,
               mut commands: Commands<'_, '_>| {
             if trigger.button != PointerButton::Primary {
                 return;
             }
+            trigger.propagate(false);
+            // Touch presses defer to `handle_slider_touch_capture` + `TouchGestureArena` so vertical
+            // panel scrolling over a horizontal slider never scrambles its value on finger down.
+            if matches!(trigger.pointer.id, PointerId::Touch(_)) {
+                return;
+            }
             if let Some(mut fm) = focus_manager {
-                set_focus(&mut fm, &mut commands, slider_entity);
+                set_focus_from_pointer(&mut fm, &mut commands, slider_entity);
             }
             let Ok((mut state, mut tap, mut a11y, bind, key)) = slider_q.get_mut(slider_entity)
             else {
@@ -874,7 +935,7 @@ fn attach_slider_track_press_observer(
                 }) {
                     tap.last_secs = None;
                     let reset = state.as_ref().default_value;
-                    commit_slider_value(
+                    if commit_slider_value(
                         slider_entity,
                         reset,
                         &mut state,
@@ -882,7 +943,12 @@ fn attach_slider_track_press_observer(
                         bind,
                         key,
                         &mut commands,
-                    );
+                    ) && let Some(ref mut hw) = haptics
+                    {
+                        hw.write(crate::touch::HapticRequest(
+                            vut_core::HapticEvent::DetentSnap,
+                        ));
+                    }
                     return;
                 }
                 tap.last_secs = Some(now);
@@ -900,8 +966,9 @@ fn attach_slider_track_press_observer(
                     SliderOrientation::Vertical => 1.0 - uv.y,
                 };
                 let (lo, hi) = ordered_bounds(state.as_ref().min, state.as_ref().max);
+                let prev = state.as_ref().current;
                 let target = lo + frac * (hi - lo);
-                commit_slider_value(
+                if commit_slider_value(
                     slider_entity,
                     target,
                     &mut state,
@@ -909,7 +976,13 @@ fn attach_slider_track_press_observer(
                     bind,
                     key,
                     &mut commands,
-                );
+                ) && crossed_bipolar_origin(state.as_ref(), prev, state.as_ref().current)
+                    && let Some(ref mut hw) = haptics
+                {
+                    hw.write(crate::touch::HapticRequest(
+                        vut_core::HapticEvent::DetentSnap,
+                    ));
+                }
             }
         },
     );
@@ -921,13 +994,21 @@ fn attach_slider_track_drag_observers(
     track_entity: Entity,
 ) {
     cmd.commands().entity(track_entity).observe(
-        move |_: On<'_, '_, PointerDragStart>, mut commands: Commands<'_, '_>| {
+        move |mut trigger: On<'_, '_, PointerDragStart>, mut commands: Commands<'_, '_>| {
+            if matches!(trigger.pointer.id, PointerId::Touch(_)) {
+                return;
+            }
+            trigger.propagate(false);
             commands.entity(slider_entity).try_insert(UserManipulating);
         },
     );
 
     cmd.commands().entity(track_entity).observe(
-        move |_: On<'_, '_, PointerDragEnd>, mut commands: Commands<'_, '_>| {
+        move |mut trigger: On<'_, '_, PointerDragEnd>, mut commands: Commands<'_, '_>| {
+            if matches!(trigger.pointer.id, PointerId::Touch(_)) {
+                return;
+            }
+            trigger.propagate(false);
             commands
                 .entity(slider_entity)
                 .try_remove::<UserManipulating>();
@@ -935,11 +1016,16 @@ fn attach_slider_track_drag_observers(
     );
 
     cmd.commands().entity(track_entity).observe(
-        move |trigger: On<'_, '_, PointerDrag>,
+        move |mut trigger: On<'_, '_, PointerDrag>,
               keyboard: Option<Res<'_, ButtonInput<KeyCode>>>,
               track_q: Query<'_, '_, &ComputedNode, With<SliderTrack>>,
               mut slider_q: SliderMutQuery<'_, '_>,
+              mut haptics: Option<MessageWriter<'_, crate::touch::HapticRequest>>,
               mut commands: Commands<'_, '_>| {
+            if matches!(trigger.pointer.id, PointerId::Touch(_)) {
+                return;
+            }
+            trigger.propagate(false);
             let Ok((mut state, mut a11y, bind, key)) = slider_q.get_mut(slider_entity) else {
                 return;
             };
@@ -978,8 +1064,9 @@ fn attach_slider_track_drag_observers(
                 .is_some_and(|kb| kb.any_pressed(SHIFT_KEYS));
             let scale = if fine { SLIDER_FINE_DRAG_SCALE } else { 1.0 };
             let (lo, hi) = ordered_bounds(state.as_ref().min, state.as_ref().max);
-            let next = state.as_ref().current + (axis_delta / span_px) * (hi - lo) * scale;
-            commit_slider_value(
+            let prev = state.as_ref().current;
+            let next = prev + (axis_delta / span_px) * (hi - lo) * scale;
+            if commit_slider_value(
                 slider_entity,
                 next,
                 &mut state,
@@ -987,7 +1074,13 @@ fn attach_slider_track_drag_observers(
                 bind,
                 key,
                 &mut commands,
-            );
+            ) && crossed_bipolar_origin(state.as_ref(), prev, state.as_ref().current)
+                && let Some(ref mut hw) = haptics
+            {
+                hw.write(crate::touch::HapticRequest(
+                    vut_core::HapticEvent::DetentSnap,
+                ));
+            }
         },
     );
 }
@@ -1069,11 +1162,12 @@ fn attach_slider_observers(
     attach_slider_track_drag_observers(cmd, slider_entity, track_entity);
 
     cmd.observe(
-        move |_: On<'_, '_, PointerPress>,
+        move |mut trigger: On<'_, '_, PointerPress>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
-                set_focus(&mut fm, &mut commands, slider_entity);
+                set_focus_from_pointer(&mut fm, &mut commands, slider_entity);
             }
         },
     );

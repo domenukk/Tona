@@ -535,10 +535,10 @@ type IndicatorOwnerGeomQuery<'w, 's> = Query<
     'w,
     's,
     (
-        &'static ComputedNode,
-        &'static UiGlobalTransform,
-        Option<&'static Node>,
-        Option<&'static InheritedVisibility>,
+        Ref<'static, ComputedNode>,
+        Ref<'static, UiGlobalTransform>,
+        Option<Ref<'static, Node>>,
+        Option<Ref<'static, InheritedVisibility>>,
     ),
     Without<SlidingIndicator>,
 >;
@@ -612,14 +612,23 @@ fn resolve_indicator_goal(kind: SlidingIndicatorKind, rel_tl: Vec2, item_size: V
 pub fn update_sliding_indicators(
     clock: IndicatorClock<'_>,
     geom_q: IndicatorOwnerGeomQuery<'_, '_>,
-    dirty_geom_q: Query<'_, '_, (), (Without<SlidingIndicator>, DirtyGeomFilter)>,
+    dirty_item_q: Query<
+        '_,
+        '_,
+        (),
+        (
+            With<SlidingIndicatorItem>,
+            Without<SlidingIndicator>,
+            DirtyGeomFilter,
+        ),
+    >,
     items_q: Query<'_, '_, (Entity, &SlidingIndicatorItem)>,
     mut indicators: IndicatorNodeQuery<'_, '_>,
 ) {
     if indicators.is_empty() {
         return;
     }
-    let layout_shifted = !dirty_geom_q.is_empty() || clock.settings.is_changed();
+    let items_shifted = !dirty_item_q.is_empty() || clock.settings.is_changed();
     let dt = motion_dt_secs(
         clock.clock_override.as_deref(),
         clock.real_time.as_deref(),
@@ -628,21 +637,32 @@ pub fn update_sliding_indicators(
     let policy = clock.settings.policy;
 
     for (mut ind, mut node, mut ui_tf, mut vis, mut ui_gt_opt) in &mut indicators {
-        if !layout_shifted
+        let owner = ind.as_ref().owner;
+        let Ok((owner_cn, owner_gt, owner_node_opt, owner_vis_opt)) = geom_q.get(owner) else {
+            continue;
+        };
+        let owner_shifted = owner_cn.is_changed()
+            || owner_gt.is_changed()
+            || owner_node_opt
+                .as_ref()
+                .is_some_and(DetectChanges::is_changed)
+            || owner_vis_opt
+                .as_ref()
+                .is_some_and(DetectChanges::is_changed);
+        if !items_shifted
+            && !owner_shifted
             && ind.as_ref().initialized
             && !ind.is_changed()
             && ind.as_ref().rect_spring.is_exact_settled()
         {
             continue;
         }
-        let owner = ind.as_ref().owner;
-        let Ok((owner_cn, owner_gt, owner_node_opt, owner_vis_opt)) = geom_q.get(owner) else {
-            continue;
-        };
-        let owner_shown = owner_node_opt.is_none_or(|n| n.display != Display::None)
-            && owner_vis_opt.is_none_or(|iv| iv.get());
+        let owner_shown = owner_node_opt
+            .as_deref()
+            .is_none_or(|n| n.display != Display::None)
+            && owner_vis_opt.as_deref().is_none_or(|iv| iv.get());
         let owner_box = owner_shown
-            .then(|| logical_center_and_size(owner_cn, owner_gt))
+            .then(|| logical_center_and_size(&owner_cn, &owner_gt))
             .flatten();
         let Some((owner_center, owner_size)) = owner_box else {
             if ind.as_ref().was_visible {
@@ -667,7 +687,7 @@ pub fn update_sliding_indicators(
             if marker.owner == owner
                 && marker.index == active_idx
                 && let Ok((item_cn, item_gt, _, _)) = geom_q.get(item_ent)
-                && let Some((item_center, item_size)) = logical_center_and_size(item_cn, item_gt)
+                && let Some((item_center, item_size)) = logical_center_and_size(&item_cn, &item_gt)
             {
                 let rel_tl = item_center - item_size * 0.5 - owner_tl;
                 target_rect = Some(resolve_indicator_goal(kind, rel_tl, item_size));

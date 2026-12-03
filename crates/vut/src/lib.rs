@@ -103,7 +103,8 @@ pub use focus::{
     ActiveFocusScope, AutoTabIndexCounter, FocusActivate, FocusAxisCapture, FocusBumperStep,
     FocusCancel, FocusCandidate, FocusDirection, FocusManager, FocusRingStyle, FocusScope,
     FocusScopeStackRes, FocusStepValue, OnBlur, OnFocus, TabIndex, clear_focus,
-    find_best_spatial_target, next_auto_tab_index, pop_focus_trap, push_focus_trap, set_focus,
+    find_best_spatial_target, next_auto_tab_index, pop_focus_trap, push_focus_trap,
+    reveal_focus_visible, set_focus, set_focus_from_pointer,
 };
 #[cfg(feature = "gamepad")]
 pub use focus::{GamepadNavConfig, GamepadNavRepeatState};

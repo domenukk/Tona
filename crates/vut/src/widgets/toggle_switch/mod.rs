@@ -7,7 +7,7 @@ use bevy_picking::prelude::PointerClick;
 use crate::{
     Button, Interaction,
     environment::VutEnvironment,
-    focus::{FocusManager, next_auto_tab_index, set_focus},
+    focus::{FocusManager, next_auto_tab_index, set_focus_from_pointer},
     signals::{OnChange, SignalCommandsExt},
     style::{HasModifier, Modifier},
     theme::{ThemeTokens, ThemedColor},
@@ -71,6 +71,8 @@ const TRACK_HEIGHT: f32 = 24.0;
 const THUMB_SIZE: f32 = 20.0;
 /// Padding inside the track around the thumb.
 const TRACK_PADDING: f32 = 2.0;
+/// Minimum horizontal swipe delta (`px`) to flip a toggle switch via touch/pointer drag.
+const TOGGLE_SWIPE_THRESHOLD_PX: f32 = 10.0;
 
 impl ToggleSwitch {
     /// Creates a new `ToggleSwitch` with the given label, starting in the off position.
@@ -151,7 +153,14 @@ fn attach_toggle_activate_and_persistence_observers(
     let save_key_for_activate = state_key.map(str::to_owned);
     cmd.observe(
         move |_: On<'_, '_, crate::focus::FocusActivate>,
-              mut query: Query<'_, '_, &mut ToggleSwitchState>,
+              mut query: Query<
+            '_,
+            '_,
+            (
+                &mut ToggleSwitchState,
+                Option<&mut crate::accessibility::A11yNode>,
+            ),
+        >,
               track_q: Query<'_, '_, &Children>,
               mut bg_q: ToggleTrackQuery<'_, '_>,
               mut thumb_q: Query<
@@ -161,13 +170,20 @@ fn attach_toggle_activate_and_persistence_observers(
             With<ToggleSwitchThumb>,
         >,
               theme: Option<Res<'_, ThemeTokens>>,
+              mut haptics: Option<MessageWriter<'_, crate::touch::HapticRequest>>,
               mut commands: Commands<'_, '_>| {
-            if let Ok(mut state) = query.get_mut(widget_entity) {
+            if let Ok((mut state, mut a11y)) = query.get_mut(widget_entity) {
                 state.is_on = !state.is_on;
                 let next = state.is_on;
+                sync_toggle_a11y(a11y.as_mut(), next);
                 let fallback = ThemeTokens::default();
                 let tok = theme.as_deref().unwrap_or(&fallback);
                 sync_toggle_visuals(widget_entity, next, &track_q, &mut bg_q, &mut thumb_q, tok);
+                if let Some(ref mut hw) = haptics {
+                    hw.write(crate::touch::HapticRequest(
+                        vut_core::HapticEvent::LightImpact,
+                    ));
+                }
                 if let Some(sig) = bind_signal {
                     commands.set_signal(sig, next);
                 }
@@ -185,7 +201,14 @@ fn attach_toggle_activate_and_persistence_observers(
         cmd.insert(crate::persistence::StateKey(key.clone()));
         cmd.observe(
             move |trigger: On<'_, '_, crate::persistence::PushStateKey>,
-                  mut query: Query<'_, '_, &mut ToggleSwitchState>,
+                  mut query: Query<
+                '_,
+                '_,
+                (
+                    &mut ToggleSwitchState,
+                    Option<&mut crate::accessibility::A11yNode>,
+                ),
+            >,
                   track_q: Query<'_, '_, &Children>,
                   mut bg_q: ToggleTrackQuery<'_, '_>,
                   mut thumb_q: Query<
@@ -199,10 +222,11 @@ fn attach_toggle_activate_and_persistence_observers(
                 if trigger.key != key {
                     return;
                 }
-                if let Ok(mut state) = query.get_mut(widget_entity)
+                if let Ok((mut state, mut a11y)) = query.get_mut(widget_entity)
                     && let crate::persistence::SerializedValue::Bool(v) = trigger.value
                 {
                     state.is_on = v;
+                    sync_toggle_a11y(a11y.as_mut(), v);
                     sync_toggle_visuals(
                         widget_entity,
                         v,
@@ -286,18 +310,91 @@ fn attach_toggle_pointer_observers(
     state_key: Option<String>,
 ) {
     cmd.observe(
-        move |_: On<'_, '_, PointerPress>,
+        move |mut trigger: On<'_, '_, PointerPress>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
-                set_focus(&mut fm, &mut commands, widget_entity);
+                set_focus_from_pointer(&mut fm, &mut commands, widget_entity);
+            }
+        },
+    );
+
+    let save_key_for_drag = state_key.clone();
+    cmd.observe(
+        move |mut trigger: On<'_, '_, PointerDrag>,
+              mut state_q: Query<
+            '_,
+            '_,
+            (
+                &mut ToggleSwitchState,
+                Option<&mut crate::accessibility::A11yNode>,
+            ),
+        >,
+              children_q: Query<'_, '_, &Children>,
+              mut bg_q: ToggleTrackQuery<'_, '_>,
+              mut thumb_q: Query<
+            '_,
+            '_,
+            &mut crate::animations::SpringTransform,
+            With<ToggleSwitchThumb>,
+        >,
+              theme: Option<Res<'_, ThemeTokens>>,
+              mut haptics: Option<MessageWriter<'_, crate::touch::HapticRequest>>,
+              mut commands: Commands<'_, '_>| {
+            let delta = trigger.delta;
+            if !delta.x.is_finite()
+                || !delta.y.is_finite()
+                || delta.x.abs() < TOGGLE_SWIPE_THRESHOLD_PX
+                || delta.x.abs() <= delta.y.abs()
+            {
+                return;
+            }
+            trigger.propagate(false);
+            let desired = delta.x > 0.0;
+            if let Ok((mut state, mut a11y)) = state_q.get_mut(widget_entity)
+                && state.as_ref().is_on != desired
+            {
+                state.is_on = desired;
+                sync_toggle_a11y(a11y.as_mut(), desired);
+                let default_theme = ThemeTokens::default();
+                let theme_ref = theme.as_deref().unwrap_or(&default_theme);
+                sync_toggle_visuals(
+                    widget_entity,
+                    desired,
+                    &children_q,
+                    &mut bg_q,
+                    &mut thumb_q,
+                    theme_ref,
+                );
+                if let Some(ref mut hw) = haptics {
+                    hw.write(crate::touch::HapticRequest(
+                        vut_core::HapticEvent::LightImpact,
+                    ));
+                }
+                if let Some(sig) = bind_signal {
+                    commands.set_signal(sig, desired);
+                }
+                if let Some(ref key) = save_key_for_drag {
+                    commands.trigger(crate::persistence::SaveStateKey {
+                        key: key.clone(),
+                        value: crate::persistence::SerializedValue::Bool(desired),
+                    });
+                }
             }
         },
     );
 
     cmd.observe(
-        move |_: On<'_, '_, PointerClick>,
-              mut state_q: Query<'_, '_, &mut ToggleSwitchState>,
+        move |mut trigger: On<'_, '_, PointerClick>,
+              mut state_q: Query<
+            '_,
+            '_,
+            (
+                &mut ToggleSwitchState,
+                Option<&mut crate::accessibility::A11yNode>,
+            ),
+        >,
               children_q: Query<'_, '_, &Children>,
               mut bg_q: ToggleTrackQuery<'_, '_>,
               mut thumb_q: Query<
@@ -308,13 +405,16 @@ fn attach_toggle_pointer_observers(
         >,
               theme: Option<Res<'_, ThemeTokens>>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
+              mut haptics: Option<MessageWriter<'_, crate::touch::HapticRequest>>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
-                set_focus(&mut fm, &mut commands, widget_entity);
+                set_focus_from_pointer(&mut fm, &mut commands, widget_entity);
             }
-            if let Ok(mut state) = state_q.get_mut(widget_entity) {
+            if let Ok((mut state, mut a11y)) = state_q.get_mut(widget_entity) {
                 state.is_on = !state.is_on;
                 let new_on = state.is_on;
+                sync_toggle_a11y(a11y.as_mut(), new_on);
                 let default_theme = ThemeTokens::default();
                 let theme_ref = theme.as_deref().unwrap_or(&default_theme);
 
@@ -326,6 +426,11 @@ fn attach_toggle_pointer_observers(
                     &mut thumb_q,
                     theme_ref,
                 );
+                if let Some(ref mut hw) = haptics {
+                    hw.write(crate::touch::HapticRequest(
+                        vut_core::HapticEvent::LightImpact,
+                    ));
+                }
 
                 if let Some(sig) = bind_signal {
                     commands.set_signal(sig, new_on);
@@ -359,7 +464,14 @@ fn attach_toggle_signal_observer(
         bind_signal,
         widget_entity,
         move |trigger: On<'_, '_, OnChange<bool>>,
-              mut state_q: Query<'_, '_, &mut ToggleSwitchState>,
+              mut state_q: Query<
+            '_,
+            '_,
+            (
+                &mut ToggleSwitchState,
+                Option<&mut crate::accessibility::A11yNode>,
+            ),
+        >,
               children_q: Query<'_, '_, &Children>,
               mut bg_q: ToggleTrackQuery<'_, '_>,
               mut thumb_q: Query<
@@ -369,9 +481,10 @@ fn attach_toggle_signal_observer(
             With<ToggleSwitchThumb>,
         >,
               theme: Res<'_, ThemeTokens>| {
-            if let Ok(mut state) = state_q.get_mut(widget_entity) {
+            if let Ok((mut state, mut a11y)) = state_q.get_mut(widget_entity) {
                 let new_on = trigger.new_value;
                 state.is_on = new_on;
+                sync_toggle_a11y(a11y.as_mut(), new_on);
                 sync_toggle_visuals(
                     widget_entity,
                     new_on,
@@ -405,14 +518,16 @@ impl Widget for ToggleSwitch {
                     JustifyContent::FlexStart
                 },
                 align_items: AlignItems::Center,
+                min_height: Val::Px(TRACK_HEIGHT),
                 column_gap: Val::Px(8.0),
                 ..default()
             },
             ToggleSwitchState { is_on },
             crate::touch::TouchTargetMinimum {
-                pointer_min: Vec2::new(40.0, 24.0),
+                pointer_min: Vec2::new(40.0, TRACK_HEIGHT),
                 touch_min: Vec2::splat(vut_core::MIN_TOUCH_TARGET_PX),
             },
+            bevy::window::CursorIcon::System(bevy::window::SystemCursorIcon::Pointer),
             next_auto_tab_index(),
             Interaction::None,
         ));
@@ -502,18 +617,35 @@ pub(crate) fn sync_toggle_visuals(
     }
 }
 
+#[inline]
+fn sync_toggle_a11y(a11y: Option<&mut Mut<'_, crate::accessibility::A11yNode>>, is_on: bool) {
+    if let Some(node) = a11y {
+        let next = Some(if is_on {
+            crate::accessibility::A11yToggled::True
+        } else {
+            crate::accessibility::A11yToggled::False
+        });
+        if node.as_ref().toggled != next {
+            node.toggled = next;
+        }
+    }
+}
+
+type ToggleKbStateQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static mut ToggleSwitchState,
+        Option<&'static mut crate::accessibility::A11yNode>,
+        Option<&'static ToggleBindSignal>,
+        Option<&'static crate::persistence::StateKey>,
+    ),
+>;
+
 /// System parameters for keyboard activation of [`ToggleSwitch`] widgets.
 #[derive(SystemParam)]
 pub struct ToggleSwitchKbParams<'w, 's> {
-    states: Query<
-        'w,
-        's,
-        (
-            &'static mut ToggleSwitchState,
-            Option<&'static ToggleBindSignal>,
-            Option<&'static crate::persistence::StateKey>,
-        ),
-    >,
+    states: ToggleKbStateQuery<'w, 's>,
     children: Query<'w, 's, &'static Children>,
     tracks: ToggleTrackQuery<'w, 's>,
     thumbs: Query<'w, 's, &'static mut crate::animations::SpringTransform, With<ToggleSwitchThumb>>,
@@ -527,18 +659,20 @@ impl core::fmt::Debug for ToggleSwitchKbParams<'_, '_> {
 }
 
 impl ToggleSwitchKbParams<'_, '_> {
-    /// Toggles `focused` if it is a [`ToggleSwitch`], syncing visuals, signal, and persistence.
+    /// Toggles `focused` if it is a [`ToggleSwitch`], syncing visuals, AccessKit toggled state,
+    /// signal, and persistence.
     pub(crate) fn activate_focused(
         &mut self,
         focused: Entity,
         theme: &ThemeTokens,
         commands: &mut Commands<'_, '_>,
     ) -> bool {
-        let Ok((mut state, bind_sig, state_key)) = self.states.get_mut(focused) else {
+        let Ok((mut state, mut a11y, bind_sig, state_key)) = self.states.get_mut(focused) else {
             return false;
         };
         let next_on = !state.as_ref().is_on;
         state.is_on = next_on;
+        sync_toggle_a11y(a11y.as_mut(), next_on);
         sync_toggle_visuals(
             focused,
             next_on,

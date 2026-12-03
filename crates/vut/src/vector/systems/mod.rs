@@ -55,13 +55,14 @@ impl core::fmt::Debug for SvgThemeEnv<'_, '_> {
     }
 }
 
-/// Internal system parameter bundling clock, deterministic override, and [`MotionSettings`].
+/// Internal system parameter bundling clock, deterministic override, [`MotionSettings`], and modality.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct SvgAnimClock<'w> {
     clock_override: Option<Res<'w, crate::animations::MotionClockOverride>>,
     real_time: Option<Res<'w, Time<Real>>>,
     virt_time: Option<Res<'w, Time>>,
     motion: Option<Res<'w, MotionSettings>>,
+    modality: Option<Res<'w, crate::touch::InputModality>>,
 }
 
 impl core::fmt::Debug for SvgAnimClock<'_> {
@@ -195,8 +196,7 @@ pub fn sync_svg_surfaces(
         }
 
         let fit = s_ref.fit;
-        let source = s_ref.source.clone();
-        let handle_opt = cache.get_or_insert(key, &mut images, || match &source {
+        let handle_opt = cache.get_or_insert(key, &mut images, || match &s_ref.source {
             SvgSource::Markup { svg, .. } => rasterize_svg_bytes(svg.as_bytes(), w, h, cc, fit),
             SvgSource::Bytes { data, .. } => rasterize_svg_bytes(data, w, h, cc, fit),
             SvgSource::Document { doc, .. } => rasterize_vector_document(doc, w, h, cc, fit),
@@ -217,9 +217,9 @@ pub fn sync_svg_surfaces(
 type AnimPlayerNodeState = (
     Option<&'static Node>,
     Option<&'static InheritedVisibility>,
-    Option<&'static Interaction>,
-    Option<&'static SubtreeOpacity>,
-    Option<&'static InheritedThemeScope>,
+    Option<Ref<'static, Interaction>>,
+    Option<Ref<'static, SubtreeOpacity>>,
+    Option<Ref<'static, InheritedThemeScope>>,
 );
 
 type AnimPlayerQuery<'w, 's> = Query<
@@ -228,7 +228,7 @@ type AnimPlayerQuery<'w, 's> = Query<
     (
         Entity,
         &'static mut AnimatedVectorPlayer,
-        &'static ComputedNode,
+        Ref<'static, ComputedNode>,
         &'static mut ImageNode,
         Option<&'static mut UiTransform>,
         AnimPlayerNodeState,
@@ -260,7 +260,20 @@ pub fn update_animated_vectors(
         clock.virt_time.as_deref(),
     );
     let dt = raw_dt.clamp(0.0, MAX_ANIM_DT_SECS);
-    let policy = clock.motion.map_or(MotionPolicy::Full, |m| m.policy);
+    let motion_changed = clock.motion.as_ref().is_some_and(DetectChanges::is_changed);
+    let modality_changed = clock
+        .modality
+        .as_ref()
+        .is_some_and(DetectChanges::is_changed);
+    let suppress_hover = clock
+        .modality
+        .as_deref()
+        .is_some_and(|m| m.suppress_hover());
+    let policy = clock
+        .motion
+        .as_deref()
+        .map_or(MotionPolicy::Full, |m| m.policy);
+    let global_dirty = env.is_global_dirty() || motion_changed || modality_changed;
     let is_rtl = env.is_rtl();
 
     for (
@@ -272,10 +285,27 @@ pub fn update_animated_vectors(
         (node_opt, vis_opt, interaction, sub_op, scope),
     ) in &mut query
     {
+        // Fast O(1) idle-settled skip: avoids Arc::clone, tree-walking `uses_only_current_color`,
+        // `evaluate_*_into`, and full `content_hash` hashing on static frames (WASM/WebGPU win).
+        let local_dirty = player.is_changed()
+            || computed.is_changed()
+            || sub_op.as_ref().is_some_and(DetectChanges::is_changed)
+            || scope.as_ref().is_some_and(DetectChanges::is_changed)
+            || (player.as_ref().play_on_hover
+                && interaction.as_ref().is_some_and(DetectChanges::is_changed));
+        if !global_dirty
+            && !local_dirty
+            && player.as_ref().animation.is_some()
+            && player.as_ref().last_pose_key.is_some()
+            && !player.as_ref().is_actively_animating(policy)
+            && images.contains(&img_node.as_ref().image)
+        {
+            continue;
+        }
         // Energy saver: skip occluded/hidden looping vector animations (zero CPU raster or GPU writes).
         let is_occluded = node_opt.is_some_and(|n| n.display == Display::None)
             || vis_opt.is_some_and(|v| !v.get())
-            || sub_op.is_some_and(|o| o.0 <= 0.002);
+            || sub_op.as_deref().is_some_and(|o| o.0 <= 0.002);
         if is_occluded
             && matches!(
                 player.as_ref().playback,
@@ -316,13 +346,14 @@ pub fn update_animated_vectors(
             }
         }
 
-        // Hover-scrub target update without redundant writes.
+        // Hover-scrub target update without redundant writes (suppress sticky touch hover).
         if player.as_ref().play_on_hover
-            && let Some(&inter) = interaction
+            && let Some(inter_ref) = interaction.as_deref()
         {
-            let desired = match inter {
-                Interaction::Hovered | Interaction::Pressed => 1.0,
-                Interaction::None => 0.0,
+            let desired = match *inter_ref {
+                Interaction::Pressed => 1.0,
+                Interaction::Hovered if !suppress_hover => 1.0,
+                Interaction::Hovered | Interaction::None => 0.0,
             };
             if player.as_ref().target_progress != Some(desired) {
                 player.target_progress = Some(desired);
@@ -330,7 +361,8 @@ pub fn update_animated_vectors(
         }
 
         let flip_x = player.as_ref().mirror_in_rtl && is_rtl;
-        let base_alpha = (player.as_ref().opacity * sub_op.map_or(1.0, |o| o.0)).clamp(0.0, 1.0);
+        let base_alpha =
+            (player.as_ref().opacity * sub_op.as_deref().map_or(1.0, |o| o.0)).clamp(0.0, 1.0);
         if img_node.as_ref().flip_x != flip_x {
             img_node.flip_x = flip_x;
         }
@@ -346,7 +378,7 @@ pub fn update_animated_vectors(
             continue;
         };
         let p_ref = player.as_ref();
-        let ink_color = env.resolve_ink(entity, p_ref.ink, p_ref.color_override, scope);
+        let ink_color = env.resolve_ink(entity, p_ref.ink, p_ref.color_override, scope.as_deref());
         let gpu_tintable = anim.document.uses_only_current_color();
         let cc = if gpu_tintable {
             [u8::MAX; 4]

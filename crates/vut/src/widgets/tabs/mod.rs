@@ -10,8 +10,8 @@ use crate::{
     Button, Interaction,
     environment::VutEnvironment,
     focus::{
-        ActiveFocusScope, FocusBumperStep, FocusManager, FocusScope, is_focusable_visible,
-        next_auto_tab_index, set_focus,
+        ActiveFocusScope, FocusAxisCapture, FocusBumperStep, FocusManager, FocusScope,
+        FocusStepValue, is_focusable_visible, next_auto_tab_index, set_focus_from_pointer,
     },
     signals::{OnChange, SignalCommandsExt},
     style::{HasModifier, Modifier},
@@ -153,6 +153,17 @@ struct TabButtonSpec<'a> {
     bind_signal: Option<Entity>,
 }
 
+type TabButtonStyleQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static mut BackgroundColor,
+        &'static mut BorderColor,
+        &'static TabButton,
+        Option<&'static mut crate::accessibility::A11yNode>,
+    ),
+>;
+
 fn attach_tab_button_click_observer(
     btn_cmd: &mut EntityCommands<'_>,
     widget_entity: Entity,
@@ -160,17 +171,19 @@ fn attach_tab_button_click_observer(
     bind_signal: Option<Entity>,
 ) {
     btn_cmd.observe(
-        move |_: On<'_, '_, PointerClick>,
+        move |mut trigger: On<'_, '_, PointerClick>,
               mut state_q: Query<'_, '_, (&mut TabsState, &Children)>,
               children_q: Query<'_, '_, &Children>,
-              mut btn_bg_q: Query<'_, '_, (&mut BackgroundColor, &mut BorderColor, &TabButton)>,
+              mut btn_bg_q: TabButtonStyleQuery<'_, '_>,
               mut text_q: Query<'_, '_, (&mut TextColor, &mut ThemedColor), Without<TabButton>>,
               mut content_q: Query<'_, '_, (&mut Node, &TabContent)>,
               theme: Option<Res<'_, ThemeTokens>>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
+              mut haptics: Option<MessageWriter<'_, crate::touch::HapticRequest>>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
-                set_focus(&mut fm, &mut commands, widget_entity);
+                set_focus_from_pointer(&mut fm, &mut commands, widget_entity);
             }
             if let Ok((mut state, root_children)) = state_q.get_mut(widget_entity) {
                 if state.active == index {
@@ -194,16 +207,16 @@ fn attach_tab_button_click_observer(
                         sync_tab_bar_indicator_world(world, bar, index);
                     });
                     if let Some(&content_entity) = root_children.get(1) {
-                        update_tab_content(
-                            *root_children.get(1).unwrap_or(&content_entity),
-                            index,
-                            &children_q,
-                            &mut content_q,
-                        );
+                        update_tab_content(content_entity, index, &children_q, &mut content_q);
                         animate_tab_panel_enter(&mut commands, content_entity, prev_idx, index);
                     }
                 } else {
                     state.active = index;
+                }
+                if let Some(ref mut hw) = haptics {
+                    hw.write(crate::touch::HapticRequest(
+                        vut_core::HapticEvent::Selection,
+                    ));
                 }
 
                 if let Some(sig) = bind_signal {
@@ -224,6 +237,8 @@ fn spawn_tab_button(bar: &mut ChildSpawnerCommands<'_>, spec: &TabButtonSpec<'_>
     let mut btn_cmd = bar.spawn((
         Node {
             padding: UiRect::axes(Val::Px(14.0), Val::Px(8.0)),
+            align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
             ..default()
         },
         ZIndex(1),
@@ -319,7 +334,7 @@ fn attach_tabs_signal_observer(
         move |trigger: On<'_, '_, OnChange<usize>>,
               mut state_q: Query<'_, '_, (&mut TabsState, &Children)>,
               children_q: Query<'_, '_, &Children>,
-              mut btn_bg_q: Query<'_, '_, (&mut BackgroundColor, &mut BorderColor, &TabButton)>,
+              mut btn_bg_q: TabButtonStyleQuery<'_, '_>,
               mut text_q: Query<'_, '_, (&mut TextColor, &mut ThemedColor), Without<TabButton>>,
               mut content_q: Query<'_, '_, (&mut Node, &TabContent)>,
               theme: Option<Res<'_, ThemeTokens>>,
@@ -380,6 +395,7 @@ impl<C: WidgetTuple> Widget for Tabs<C> {
                 active: start_index,
             },
             TabsCount(num_tabs),
+            FocusAxisCapture::Horizontal,
             next_auto_tab_index(),
         ));
         if let Some(sig) = bind_signal {
@@ -390,11 +406,12 @@ impl<C: WidgetTuple> Widget for Tabs<C> {
         let widget_entity = cmd.id();
 
         cmd.observe(
-            move |_: On<'_, '_, PointerPress>,
+            move |mut trigger: On<'_, '_, PointerPress>,
                   focus_manager: Option<ResMut<'_, FocusManager>>,
                   mut commands: Commands<'_, '_>| {
+                trigger.propagate(false);
                 if let Some(mut fm) = focus_manager {
-                    set_focus(&mut fm, &mut commands, widget_entity);
+                    set_focus_from_pointer(&mut fm, &mut commands, widget_entity);
                 }
             },
         );
@@ -465,19 +482,24 @@ impl<C: WidgetTuple> Widget for Tabs<C> {
     }
 }
 
-/// Updates the visual state of tab buttons (transparent button surface, border, text color).
+/// Updates the visual state and AccessKit `selected` state of tab buttons.
 pub(crate) fn update_tab_buttons(
     bar_entity: Entity,
     active_index: usize,
     children_q: &Query<'_, '_, &Children>,
-    btn_bg_q: &mut Query<'_, '_, (&mut BackgroundColor, &mut BorderColor, &TabButton)>,
+    btn_bg_q: &mut TabButtonStyleQuery<'_, '_>,
     text_q: &mut Query<'_, '_, (&mut TextColor, &mut ThemedColor), Without<TabButton>>,
     theme: &ThemeTokens,
 ) {
     if let Ok(buttons) = children_q.get(bar_entity) {
         for btn_entity in buttons {
-            if let Ok((mut bg, mut bc, tab_btn)) = btn_bg_q.get_mut(*btn_entity) {
+            if let Ok((mut bg, mut bc, tab_btn, a11y_opt)) = btn_bg_q.get_mut(*btn_entity) {
                 let is_active = tab_btn.index == active_index;
+                if let Some(mut a11y) = a11y_opt
+                    && a11y.as_ref().is_selected != is_active
+                {
+                    a11y.is_selected = is_active;
+                }
 
                 if bg.as_ref().0 != Color::NONE {
                     bg.0 = Color::NONE;
@@ -553,15 +575,7 @@ type TabsKbStateQuery<'w, 's> = Query<
 pub struct TabsKbParams<'w, 's> {
     states: TabsKbStateQuery<'w, 's>,
     children: Query<'w, 's, &'static Children>,
-    buttons: Query<
-        'w,
-        's,
-        (
-            &'static mut BackgroundColor,
-            &'static mut BorderColor,
-            &'static TabButton,
-        ),
-    >,
+    buttons: TabButtonStyleQuery<'w, 's>,
     texts: Query<'w, 's, (&'static mut TextColor, &'static mut ThemedColor), Without<TabButton>>,
     contents: Query<'w, 's, (&'static mut Node, &'static TabContent)>,
 }
@@ -645,13 +659,13 @@ type TabsBumperCandidateQuery<'w, 's> = Query<
 >;
 
 /// Cycles the active tab on the focused or active-scope [`Tabs`] widget when a
-/// [`FocusBumperStep`] (`LB`/`RB`) message is dispatched.
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
+/// [`FocusBumperStep`] (`LB`/`RB`) or horizontal [`FocusStepValue`] (`D-Pad Left`/`Right`)
+/// message is dispatched.
 pub fn handle_tabs_bumper_navigation(
-    mut bumper_msgs: MessageReader<'_, '_, FocusBumperStep>,
+    (mut bumper_msgs, mut step_msgs): (
+        MessageReader<'_, '_, FocusBumperStep>,
+        MessageReader<'_, '_, FocusStepValue>,
+    ),
     active_scope: Option<Res<'_, ActiveFocusScope>>,
     focus_manager: Option<Res<'_, FocusManager>>,
     candidates: TabsBumperCandidateQuery<'_, '_>,
@@ -659,6 +673,32 @@ pub fn handle_tabs_bumper_navigation(
     theme: Option<Res<'_, ThemeTokens>>,
     mut commands: Commands<'_, '_>,
 ) {
+    let default_theme = ThemeTokens::default();
+    let theme_ref = theme.as_deref().unwrap_or(&default_theme);
+
+    for step_ev in step_msgs.read() {
+        if !step_ev.delta.is_finite() || step_ev.delta == 0.0 {
+            continue;
+        }
+        let dir = if step_ev.delta < 0.0 { -1_i32 } else { 1_i32 };
+        tabs_params.navigate_focused(
+            step_ev.target,
+            |cur, len| {
+                if len == 0 {
+                    return None;
+                }
+                let next = if dir < 0 {
+                    cur.saturating_sub(1)
+                } else {
+                    (cur + 1).min(len - 1)
+                };
+                (next != cur).then_some(next)
+            },
+            theme_ref,
+            &mut commands,
+        );
+    }
+
     let mut net_delta: i32 = 0;
     for msg in bumper_msgs.read() {
         net_delta = net_delta.saturating_add(msg.delta);
@@ -694,8 +734,6 @@ pub fn handle_tabs_bumper_navigation(
         return;
     };
 
-    let default_theme = ThemeTokens::default();
-    let theme_ref = theme.as_deref().unwrap_or(&default_theme);
     let step = net_delta.signum();
     tabs_params.navigate_focused(
         target_entity,

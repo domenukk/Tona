@@ -662,7 +662,7 @@ pub type ButtonsAndSelectorsParamSet<'w, 's> = ParamSet<
     reason = "Bevy SystemParam requires pass-by-value"
 )]
 pub fn handle_buttons_and_selectors_keyboard(
-    focus_manager: Option<Res<'_, FocusManager>>,
+    mut focus_manager: Option<ResMut<'_, FocusManager>>,
     keyboard: Option<Res<'_, ButtonInput<KeyCode>>>,
     theme: Option<Res<'_, ThemeTokens>>,
     mut widgets: ButtonsAndSelectorsParamSet<'_, '_>,
@@ -681,6 +681,11 @@ pub fn handle_buttons_and_selectors_keyboard(
     let Some(focused) = focus_manager.as_deref().and_then(|fm| fm.focused_entity) else {
         return;
     };
+    if focus_manager.as_deref().is_some_and(|fm| !fm.focus_visible)
+        && let Some(fm) = focus_manager.as_deref_mut()
+    {
+        crate::focus::reveal_focus_visible(fm);
+    }
     let default_theme = ThemeTokens::default();
     let theme_ref = theme.as_deref().unwrap_or(&default_theme);
 

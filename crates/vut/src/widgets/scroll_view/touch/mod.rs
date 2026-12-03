@@ -6,7 +6,7 @@ use super::{ScrollConfig, ScrollDirection, ScrollState};
 use crate::{
     accessibility::A11yAnnouncer,
     scroll::{PullToRefreshEvent, PullToRefreshPhase, PullToRefreshState},
-    touch::TouchGestureMessage,
+    touch::{TouchGestureArena, TouchGestureMessage, logical_node_contains_with_slop},
 };
 
 fn node_contains(pos: Vec2, computed: &ComputedNode, gt: &UiGlobalTransform) -> bool {
@@ -16,16 +16,10 @@ fn node_contains(pos: Vec2, computed: &ComputedNode, gt: &UiGlobalTransform) -> 
     } else {
         1.0
     };
-    let size = computed.size() * safe_inv;
-    if size.length_squared() <= 1.0 {
+    if (computed.size() * safe_inv).length_squared() <= 1.0 {
         return true;
     }
-    let half = size * 0.5;
-    let center = gt.translation;
-    pos.x >= center.x - half.x
-        && pos.x <= center.x + half.x
-        && pos.y >= center.y - half.y
-        && pos.y <= center.y + half.y
+    logical_node_contains_with_slop(pos, computed, gt, 0.0)
 }
 
 fn update_pull_to_refresh(ptr: &mut PullToRefreshState, offset_y: f32) {
@@ -56,23 +50,38 @@ type WidgetScrollTouchQuery<'w, 's> = Query<
     ),
 >;
 
-/// Applies `TouchGestureArena` pan and flick gestures directly to [`super::ScrollView`] containers.
+/// Applies `TouchGestureArena` pan and flick gestures directly to [`super::ScrollView`] containers
+/// while respecting exclusive per-pointer claims held by child widgets (such as horizontal sliders).
 pub fn handle_widget_scroll_touch(
     mut gestures: MessageReader<'_, '_, TouchGestureMessage>,
+    mut arena: Option<ResMut<'_, TouchGestureArena>>,
     mut q: WidgetScrollTouchQuery<'_, '_>,
     mut refresh_out: MessageWriter<'_, PullToRefreshEvent>,
     mut announcer: Option<ResMut<'_, A11yAnnouncer>>,
 ) {
+    if gestures.is_empty() {
+        return;
+    }
     for gesture in gestures.read() {
         match *gesture {
             TouchGestureMessage::DragMoved {
+                pointer,
                 position,
                 delta,
                 vertical,
-                ..
             } => {
-                for (_, mut state, cfg, ptr_opt, bounds_opt) in &mut q {
-                    if bounds_opt.is_some_and(|(c, gt)| !node_contains(position, c, gt)) {
+                for (entity, mut state, cfg, ptr_opt, bounds_opt) in &mut q {
+                    if arena
+                        .as_deref()
+                        .is_some_and(|a| a.is_claimed_by_other(pointer, entity))
+                    {
+                        continue;
+                    }
+                    let owned = state.as_ref().active_touch_id == Some(pointer.0)
+                        || arena
+                            .as_deref()
+                            .is_some_and(|a| a.owner_of(pointer) == Some(entity));
+                    if !owned && bounds_opt.is_some_and(|(c, gt)| !node_contains(position, c, gt)) {
                         continue;
                     }
                     let allow_y = matches!(
@@ -83,29 +92,58 @@ pub fn handle_widget_scroll_touch(
                         cfg.direction,
                         ScrollDirection::Horizontal | ScrollDirection::Both
                     );
-                    if vertical && allow_y {
+                    let handled = if vertical && allow_y {
                         state.offset.y += delta.y;
                         state.is_dragging = true;
+                        state.active_touch_id = Some(pointer.0);
+                        true
                     } else if !vertical && allow_x {
                         state.offset.x += delta.x;
                         state.is_dragging = true;
-                    }
-                    if let Some(mut ptr) = ptr_opt {
-                        update_pull_to_refresh(&mut ptr, state.offset.y);
+                        state.active_touch_id = Some(pointer.0);
+                        true
+                    } else {
+                        false
+                    };
+                    if handled {
+                        if let Some(a) = arena.as_deref_mut() {
+                            a.claim_pointer(pointer, entity);
+                        }
+                        if let Some(mut ptr) = ptr_opt {
+                            update_pull_to_refresh(&mut ptr, state.offset.y);
+                        }
                     }
                 }
             }
             TouchGestureMessage::DragEnded {
+                pointer,
                 position,
                 velocity,
                 vertical,
-                ..
             } => {
                 for (entity, mut state, cfg, ptr_opt, bounds_opt) in &mut q {
-                    if bounds_opt.is_some_and(|(c, gt)| !node_contains(position, c, gt)) {
+                    if arena
+                        .as_deref()
+                        .is_some_and(|a| a.is_claimed_by_other(pointer, entity))
+                    {
                         continue;
                     }
-                    state.is_dragging = false;
+                    let owned = state.as_ref().active_touch_id == Some(pointer.0)
+                        || arena
+                            .as_deref()
+                            .is_some_and(|a| a.owner_of(pointer) == Some(entity));
+                    if !owned && bounds_opt.is_some_and(|(c, gt)| !node_contains(position, c, gt)) {
+                        continue;
+                    }
+                    if state.as_ref().is_dragging {
+                        state.is_dragging = false;
+                    }
+                    if state.as_ref().active_touch_id == Some(pointer.0) {
+                        state.active_touch_id = None;
+                    }
+                    if let Some(a) = arena.as_deref_mut() {
+                        a.release_pointer(pointer, entity);
+                    }
                     if vertical
                         && matches!(
                             cfg.direction,

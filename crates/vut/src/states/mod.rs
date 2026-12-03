@@ -185,25 +185,33 @@ fn push_transform_tracks(
     needs_ui_transform
 }
 
-/// Updates entity styles based on interaction state transitions using compact delta patches.
+/// Updates entity styles based on interaction state transitions using compact delta patches,
+/// suppressing sticky hover states when [`InputModality::Touch`](crate::touch::InputModality::Touch) is active.
 pub fn update_stateful_styles(
+    modality: Option<Res<'_, crate::touch::InputModality>>,
     mut query: Query<'_, '_, StatefulQueryData<'_>>,
     mut commands: Commands<'_, '_>,
 ) {
+    let suppress_hover = modality.as_deref().is_some_and(|m| m.suppress_hover());
     for (entity, interaction, mut stateful, current_bg, current_node, current_ui_transform) in
         &mut query
     {
-        if Some(*interaction) == stateful.active_interaction {
+        let effective = if suppress_hover && *interaction == Interaction::Hovered {
+            Interaction::None
+        } else {
+            *interaction
+        };
+        if Some(effective) == stateful.active_interaction {
             continue;
         }
 
-        stateful.active_interaction = Some(*interaction);
+        stateful.active_interaction = Some(effective);
 
         let Some(base) = stateful.base.as_deref().copied() else {
             tracing::warn!("StatefulStyles on {entity:?} is missing base style patch");
             continue;
         };
-        let target_patch = match *interaction {
+        let target_patch = match effective {
             Interaction::Hovered => stateful.hover.as_deref().copied().unwrap_or(base),
             Interaction::Pressed => stateful.pressed.as_deref().copied().unwrap_or(base),
             Interaction::None => base,

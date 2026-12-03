@@ -35,6 +35,12 @@ impl InputModality {
         matches!(self, Self::Touch)
     }
 
+    /// Returns `true` when sticky pointer-hover visuals should be suppressed (touch mode).
+    #[must_use]
+    pub const fn suppress_hover(self) -> bool {
+        self.is_touch()
+    }
+
     /// Returns `true` when keyboard/gamepad `:focus-visible` ring should be prominent.
     #[must_use]
     pub const fn prefers_visible_focus_ring(self) -> bool {
@@ -123,11 +129,13 @@ pub enum TouchGestureMessage {
 
 /// Global multi-pointer touch gesture arena keyed strictly by `PointerIdKey` (zero single-cursor lock).
 ///
-/// Stores active fingers in a small cache-contiguous `Vec` (typically 0–10 active pointers),
-/// avoiding hashing and tree-node allocations on 120–240 Hz touch streams.
+/// Stores active fingers and exclusive per-pointer capture claims in small cache-contiguous
+/// `Vec`s (typically 0–10 active pointers), avoiding hashing and tree-node allocations on
+/// 120–240 Hz touch streams.
 #[derive(Resource, Debug, Default)]
 pub struct TouchGestureArena {
     trackers: Vec<(PointerIdKey, ScrollSlopTracker)>,
+    claims: Vec<(PointerIdKey, Entity)>,
     pinch: PinchState,
 }
 
@@ -137,6 +145,116 @@ impl TouchGestureArena {
     pub const fn active_pointer_count(&self) -> usize {
         self.trackers.len()
     }
+
+    /// Attempts to claim exclusive ownership of `pointer` for `owner`.
+    ///
+    /// Returns `true` if `pointer` was unclaimed or already owned by `owner`, and `false` if a
+    /// different widget already owns `pointer`.
+    pub fn claim_pointer(&mut self, pointer: PointerIdKey, owner: Entity) -> bool {
+        if let Some((_, existing)) = self.claims.iter().find(|(k, _)| *k == pointer) {
+            return *existing == owner;
+        }
+        self.claims.push((pointer, owner));
+        true
+    }
+
+    /// Releases `pointer` if currently owned by `owner`.
+    pub fn release_pointer(&mut self, pointer: PointerIdKey, owner: Entity) {
+        if let Some(idx) = self
+            .claims
+            .iter()
+            .position(|(k, e)| *k == pointer && *e == owner)
+        {
+            self.claims.swap_remove(idx);
+        }
+    }
+
+    /// Releases every pointer claim currently held by `owner` (e.g., on blur or cancel).
+    pub fn release_owner(&mut self, owner: Entity) {
+        self.claims.retain(|(_, e)| *e != owner);
+    }
+
+    /// Returns the widget entity that currently owns `pointer`, if any.
+    #[must_use]
+    pub fn owner_of(&self, pointer: PointerIdKey) -> Option<Entity> {
+        self.claims
+            .iter()
+            .find_map(|(k, e)| (*k == pointer).then_some(*e))
+    }
+
+    /// Returns `true` when `pointer` is exclusively claimed by an entity other than `candidate`.
+    #[must_use]
+    pub fn is_claimed_by_other(&self, pointer: PointerIdKey, candidate: Entity) -> bool {
+        self.owner_of(pointer)
+            .is_some_and(|owner| owner != candidate)
+    }
+
+    /// Returns `true` when at least one touch pointer is exclusively captured.
+    #[must_use]
+    pub const fn is_any_captured(&self) -> bool {
+        !self.claims.is_empty()
+    }
+
+    /// Returns the resolved dominant [`vut_core::DragAxis`] of `pointer`, once past touch slop.
+    #[must_use]
+    pub fn active_axis(&self, pointer: PointerIdKey) -> Option<vut_core::DragAxis> {
+        self.trackers
+            .iter()
+            .find_map(|(k, t)| (*k == pointer).then_some(t.active_axis))
+            .flatten()
+    }
+
+    /// Returns the origin position of an active `pointer` in logical pixels.
+    #[must_use]
+    pub fn start_position(&self, pointer: PointerIdKey) -> Option<Vec2> {
+        self.trackers
+            .iter()
+            .find_map(|(k, t)| (*k == pointer).then(|| Vec2::new(t.start_pos[0], t.start_pos[1])))
+    }
+}
+
+/// Computes a UI node's logical `(top_left, size)` from its `HiDPI` `ComputedNode` and `UiGlobalTransform`.
+#[inline]
+#[must_use]
+pub(crate) fn logical_node_rect(
+    computed: &ComputedNode,
+    gt: &UiGlobalTransform,
+) -> Option<(Vec2, Vec2)> {
+    let raw_inv = computed.inverse_scale_factor();
+    let inv = if raw_inv.is_finite() && raw_inv > f32::EPSILON {
+        raw_inv
+    } else {
+        1.0
+    };
+    let size = computed.size() * inv;
+    if !size.x.is_finite() || !size.y.is_finite() || size.x <= 0.5 || size.y <= 0.5 {
+        return None;
+    }
+    let center = gt.translation * inv;
+    if !center.x.is_finite() || !center.y.is_finite() {
+        return None;
+    }
+    Some((center - size * 0.5, size))
+}
+
+/// Tests whether logical `pos` hits a UI node's bounds, optionally expanded by symmetric
+/// [`vut_core::HitSlop`] to guarantee at least `min_target_px` (e.g., `48.0 dp` in touch mode).
+#[inline]
+#[must_use]
+pub(crate) fn logical_node_contains_with_slop(
+    pos: Vec2,
+    computed: &ComputedNode,
+    gt: &UiGlobalTransform,
+    min_target_px: f32,
+) -> bool {
+    if !pos.x.is_finite() || !pos.y.is_finite() {
+        return false;
+    }
+    let Some((tl, size)) = logical_node_rect(computed, gt) else {
+        return false;
+    };
+    let slop = vut_core::HitSlop::ensure_min_target([size.x, size.y], min_target_px);
+    slop.contains_point([tl.x, tl.y, size.x, size.y], [pos.x, pos.y])
 }
 
 /// Interactive swipe-to-dismiss component for `BottomSheet`, `Drawer`, and `Toast`.
@@ -247,11 +365,31 @@ fn process_multi_touch_gestures(
 ) {
     let dt = time.as_deref().map_or(0.0, Time::delta_secs);
 
+    // Reclaim pointer claims whose touch ended on the previous frame (after `Update` systems saw
+    // `DragEnded`), preventing any stale claim even if an owning widget despawned mid-drag.
+    if !arena.as_ref().claims.is_empty() {
+        let arena_ref = arena.as_ref();
+        let has_stale = arena_ref
+            .claims
+            .iter()
+            .any(|(p, _)| !arena_ref.trackers.iter().any(|(k, _)| *k == *p));
+        if has_stale {
+            let arena_mut = arena.as_mut();
+            let trackers = &arena_mut.trackers;
+            arena_mut
+                .claims
+                .retain(|(p, _)| trackers.iter().any(|(k, _)| *k == *p));
+        }
+    }
+
     for ev in touch_events.read() {
         let key = PointerIdKey(ev.id);
         let pos = [ev.position.x, ev.position.y];
         match ev.phase {
             TouchPhase::Started => {
+                if let Some(claim_idx) = arena.claims.iter().position(|(k, _)| *k == key) {
+                    arena.claims.swap_remove(claim_idx);
+                }
                 let fresh = ScrollSlopTracker::begin(key, pos);
                 if let Some((_, slot)) = arena.trackers.iter_mut().find(|(k, _)| *k == key) {
                     *slot = fresh;
@@ -445,13 +583,17 @@ fn enforce_touch_target_minimums(
         } else {
             spec.pointer_min
         };
-        let next_w = Val::Px(target.x);
-        let next_h = Val::Px(target.y);
-        if node.as_ref().min_width != next_w {
-            node.min_width = next_w;
+        if target.x > 0.0 {
+            let next_w = Val::Px(target.x);
+            if node.as_ref().min_width != next_w {
+                node.min_width = next_w;
+            }
         }
-        if node.as_ref().min_height != next_h {
-            node.min_height = next_h;
+        if target.y > 0.0 {
+            let next_h = Val::Px(target.y);
+            if node.as_ref().min_height != next_h {
+                node.min_height = next_h;
+            }
         }
     }
 }

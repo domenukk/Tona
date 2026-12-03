@@ -243,6 +243,7 @@ pub(super) fn update_interaction_springs(
     clock_override: Option<Res<'_, super::MotionClockOverride>>,
     time: Res<'_, Time>,
     motion: Option<Res<'_, super::MotionSettings>>,
+    modality: Option<Res<'_, crate::touch::InputModality>>,
     mut query: SpringQuery<'_, '_>,
 ) {
     let raw_dt = clock_override
@@ -256,6 +257,7 @@ pub(super) fn update_interaction_springs(
     let suppress_spatial = motion
         .as_deref()
         .is_some_and(|m| !matches!(m.policy, vut_core::MotionPolicy::Full));
+    let suppress_hover = modality.as_deref().is_some_and(|m| m.suppress_hover());
 
     query.par_iter_mut().for_each(
         |(interaction, mut spring, mut transform, mut ui_transform)| {
@@ -265,8 +267,10 @@ pub(super) fn update_interaction_springs(
             } else {
                 match interaction {
                     Interaction::Pressed => (spring_ref.press_scale, spring_ref.press_y),
-                    Interaction::Hovered => (spring_ref.hover_scale, REST_TRANSLATE_Y),
-                    Interaction::None => (REST_SCALE, REST_TRANSLATE_Y),
+                    Interaction::Hovered if !suppress_hover => {
+                        (spring_ref.hover_scale, REST_TRANSLATE_Y)
+                    }
+                    Interaction::Hovered | Interaction::None => (REST_SCALE, REST_TRANSLATE_Y),
                 }
             };
             let target_scale = if raw_target_scale.is_finite() {
