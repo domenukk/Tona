@@ -498,17 +498,14 @@ fn clear_search_bar(
     }
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
 fn on_search_clear_click(
-    trigger: On<'_, '_, PointerClick>,
+    mut trigger: On<'_, '_, PointerClick>,
     btns: Query<'_, '_, &SearchBarClearButton>,
     mut bars: Query<'_, '_, (&mut SearchBarState, &mut A11yNode)>,
     mut out: MessageWriter<'_, SearchBarChanged>,
     mut commands: Commands<'_, '_>,
 ) {
+    trigger.propagate(false);
     if let Ok(b) = btns.get(trigger.entity) {
         clear_search_bar(b.owner, &mut bars, &mut out, &mut commands);
     }
@@ -916,18 +913,19 @@ fn step_stepper(
     }
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
 fn on_stepper_btn_click(
-    trigger: On<'_, '_, PointerClick>,
+    mut trigger: On<'_, '_, PointerClick>,
     btns: Query<'_, '_, &StepperButton>,
     mut steppers: Query<'_, '_, (&mut StepperState, &mut A11yNode)>,
+    focus_mgr: Option<ResMut<'_, FocusManager>>,
     mut out: MessageWriter<'_, StepperChanged>,
     mut commands: Commands<'_, '_>,
 ) {
+    trigger.propagate(false);
     if let Ok(b) = btns.get(trigger.entity) {
+        if let Some(mut fm) = focus_mgr {
+            crate::focus::set_focus_from_pointer(&mut fm, &mut commands, b.stepper);
+        }
         step_stepper(b.stepper, b.delta, &mut steppers, &mut out, &mut commands);
     }
 }

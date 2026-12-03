@@ -111,7 +111,7 @@ impl StyledContourMaterialKey {
     /// Builds a bit-exact interning key from `uniform`.
     #[inline]
     #[must_use]
-    pub fn from_uniform(uniform: &StyledContourUniform) -> Self {
+    pub const fn from_uniform(uniform: &StyledContourUniform) -> Self {
         Self {
             fill: quantize_vec4_bits(uniform.fill),
             grad_start: quantize_vec4_bits(uniform.grad_start),

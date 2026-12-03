@@ -488,14 +488,12 @@ fn ensure_camera_kawase_cache<'a>(
             src_size,
         )?;
         if let Some(idx) = existing_pos
-            && let Some((_, slot)) = caches.per_view.get_mut(idx)
+            && idx < caches.per_view.len()
         {
-            *slot = fresh;
-            idx
-        } else {
-            caches.per_view.push((view_entity, fresh));
-            caches.per_view.len() - 1
+            caches.per_view.swap_remove(idx);
         }
+        caches.per_view.push((view_entity, fresh));
+        caches.per_view.len() - 1
     } else {
         existing_pos?
     };

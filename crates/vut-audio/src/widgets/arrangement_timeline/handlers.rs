@@ -202,7 +202,7 @@ pub fn handle_create_comp_zone(
 
 /// Handles the flattening of a comp into a single audio clip.
 #[cfg(any(target_arch = "wasm32", not(feature = "std")))]
-pub fn handle_flatten_comp(
+pub const fn handle_flatten_comp(
     _trigger: On<FlattenComp>,
     _q_state: Query<&mut ArrangementTimelineState>,
 ) {

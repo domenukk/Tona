@@ -54,15 +54,23 @@ fn sync_encoder_ui_scale(ui_transform: &mut Option<Mut<'_, UiTransform>>, scale:
     clippy::needless_pass_by_value,
     reason = "Bevy SystemParam requires pass-by-value"
 )]
-pub fn update_encoder_animations(time: Res<'_, Time>, mut query: EncoderAnimQuery<'_, '_>) {
+pub fn update_encoder_animations(
+    time: Res<'_, Time>,
+    modality: Option<Res<'_, crate::touch::InputModality>>,
+    mut query: EncoderAnimQuery<'_, '_>,
+) {
     let safe_dt = sanitize_momentum_dt(time.delta_secs());
     let alpha = 1.0 - (-ENCODER_ANIM_RATE * safe_dt).exp();
+    let suppress_hover = modality
+        .as_deref()
+        .copied()
+        .is_some_and(crate::touch::InputModality::suppress_hover);
 
     for (interaction, mut transform, mut ui_transform) in &mut query {
         let target_scale = match interaction {
             Interaction::Pressed => ENCODER_PRESSED_SCALE,
-            Interaction::Hovered => ENCODER_HOVERED_SCALE,
-            Interaction::None => ENCODER_REST_SCALE,
+            Interaction::Hovered if !suppress_hover => ENCODER_HOVERED_SCALE,
+            Interaction::Hovered | Interaction::None => ENCODER_REST_SCALE,
         };
         let target_vec = Vec3::splat(target_scale);
         let current_scale = transform.as_ref().scale;

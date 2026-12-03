@@ -39,7 +39,7 @@ impl IconMaterialKey {
     /// Builds a bit-exact interning key for `uniform`.
     #[inline]
     #[must_use]
-    pub fn from_uniform(uniform: &IconUniform) -> Self {
+    pub const fn from_uniform(uniform: &IconUniform) -> Self {
         Self {
             color: quantize_vec4_bits(uniform.color),
             params: quantize_vec4_bits(uniform.params),

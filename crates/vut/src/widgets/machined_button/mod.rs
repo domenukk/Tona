@@ -4,7 +4,7 @@ use bevy_picking::prelude::PointerClick;
 use crate::{
     Button, Interaction,
     environment::VutEnvironment,
-    focus::{FocusManager, next_auto_tab_index, set_focus},
+    focus::{FocusManager, next_auto_tab_index},
     signals::{OnChange, SignalCommandsExt},
     style::{HasModifier, Modifier},
     theme::{TactilePalette, ThemeTokens, ThemedColor},
@@ -189,13 +189,14 @@ fn attach_machined_button_interaction_observers(
     widget_entity: Entity,
     bind_signal: Option<Entity>,
 ) {
-    // Focus on press
+    // Focus on press (pointer-originated so `:focus-visible` stays suppressed until keyboard use)
     cmd.observe(
-        move |_: On<'_, '_, PointerPress>,
+        move |mut trigger: On<'_, '_, PointerPress>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
-                set_focus(&mut fm, &mut commands, widget_entity);
+                crate::focus::set_focus_from_pointer(&mut fm, &mut commands, widget_entity);
             }
         },
     );
@@ -229,7 +230,7 @@ fn attach_machined_button_interaction_observers(
 
     // 1. Observe UI Click
     cmd.observe(
-        move |_: On<'_, '_, PointerClick>,
+        move |mut trigger: On<'_, '_, PointerClick>,
               mut query: Query<
             '_,
             '_,
@@ -244,8 +245,9 @@ fn attach_machined_button_interaction_observers(
               theme: Option<Res<'_, ThemeTokens>>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
-                set_focus(&mut fm, &mut commands, widget_entity);
+                crate::focus::set_focus_from_pointer(&mut fm, &mut commands, widget_entity);
             }
             toggle_machined_button(
                 widget_entity,

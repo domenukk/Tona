@@ -647,3 +647,329 @@ fn toggle_switch_and_tabs_sync_a11y_swipe_gamepad_and_non_pill_contour_indicator
     }
     assert_eq!(selected_indices, vec![1]);
 }
+
+#[test]
+fn themed_style_suppresses_sticky_touch_hover_and_pointer_focus_wash() {
+    use vut::{UiButton, focus::set_focus};
+
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, VutGamePlugin));
+    let env = VutEnvironment::default();
+    let mut btn = Entity::PLACEHOLDER;
+    app.world_mut()
+        .commands()
+        .spawn(Node::default())
+        .with_children(|root| {
+            btn = UiButton::solid("Launch").spawn(root, &env);
+        });
+    app.world_mut().flush();
+    app.update();
+    app.update();
+
+    let rest_bg = app.world().get::<BackgroundColor>(btn).unwrap().0;
+
+    // Desktop mouse hover applies hover_alpha state layer.
+    *app.world_mut().resource_mut::<InputModality>() = InputModality::Pointer;
+    app.world_mut().entity_mut(btn).insert(Interaction::Hovered);
+    app.update();
+    let hover_bg = app.world().get::<BackgroundColor>(btn).unwrap().0;
+    assert_ne!(
+        hover_bg, rest_bg,
+        "Pointer hover must tint interactive button"
+    );
+
+    // Switching to Touch modality immediately strips lingering sticky hover tint.
+    *app.world_mut().resource_mut::<InputModality>() = InputModality::Touch;
+    app.update();
+    assert_eq!(
+        app.world().get::<BackgroundColor>(btn).unwrap().0,
+        rest_bg,
+        "Touch modality must suppress sticky ThemedStyle hover_alpha"
+    );
+    app.world_mut().entity_mut(btn).insert(Interaction::None);
+    *app.world_mut().resource_mut::<InputModality>() = InputModality::Pointer;
+    app.update();
+
+    // Pointer-originated focus leaves zero focus_alpha wash; keyboard focus reveals it.
+    app.world_mut()
+        .resource_scope(|world, mut fm: Mut<FocusManager>| {
+            let mut cmds = world.commands();
+            set_focus_from_pointer(fm.as_mut(), &mut cmds, btn);
+        });
+    app.world_mut().flush();
+    app.update();
+    assert_eq!(
+        app.world().get::<BackgroundColor>(btn).unwrap().0,
+        rest_bg,
+        "Pointer click focus must not leave focus_alpha wash"
+    );
+
+    app.world_mut()
+        .resource_scope(|world, mut fm: Mut<FocusManager>| {
+            let mut cmds = world.commands();
+            set_focus(fm.as_mut(), &mut cmds, btn);
+        });
+    app.world_mut().flush();
+    app.update();
+    assert_ne!(
+        app.world().get::<BackgroundColor>(btn).unwrap().0,
+        rest_bg,
+        "Keyboard :focus-visible must apply focus_alpha state layer"
+    );
+}
+
+#[test]
+fn range_slider_touch_capture_scroll_yield_double_tap_reset_and_keyboard() {
+    use vut::{RangeSlider, RangeSliderState, Signal, widgets::modern::controls::RangeTrackMarker};
+
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, VutGamePlugin));
+    let env = VutEnvironment::default();
+
+    let range_sig = app
+        .world_mut()
+        .spawn(Signal::new((20.0_f32, 80.0_f32)))
+        .id();
+    let mut scroll_ent = Entity::PLACEHOLDER;
+    app.world_mut()
+        .commands()
+        .spawn(Node::default())
+        .with_children(|root| {
+            scroll_ent = ScrollView::new()
+                .children(
+                    RangeSlider::new("Freq", 0.0, 100.0, 20.0, 80.0)
+                        .default_range(25.0, 75.0)
+                        .bind(range_sig),
+                )
+                .spawn(root, &env);
+        });
+    app.world_mut().flush();
+    app.update();
+
+    let slider_ent = app
+        .world_mut()
+        .query_filtered::<Entity, With<RangeSliderState>>()
+        .single(app.world())
+        .expect("range slider");
+    let track_ent = app
+        .world_mut()
+        .query_filtered::<Entity, With<RangeTrackMarker>>()
+        .single(app.world())
+        .expect("range track");
+
+    app.world_mut().entity_mut(scroll_ent).insert((
+        ComputedNode {
+            size: Vec2::new(400.0, 400.0),
+            content_size: Vec2::new(400.0, 1200.0),
+            inverse_scale_factor: 1.0,
+            ..default()
+        },
+        UiGlobalTransform::from_xy(200.0, 200.0),
+    ));
+    app.world_mut().entity_mut(track_ent).insert((
+        ComputedNode {
+            size: Vec2::new(200.0, 24.0),
+            inverse_scale_factor: 1.0,
+            ..default()
+        },
+        UiGlobalTransform::from_xy(150.0, 100.0), // [50..250, 88..112]
+    ));
+
+    // Horizontal drag near low thumb (x=90 => 20%) down to x=70 (10%) locks scroll & updates signal.
+    send_touch(&mut app, 21, TouchPhase::Started, Vec2::new(90.0, 100.0));
+    app.update();
+    send_touch(&mut app, 21, TouchPhase::Moved, Vec2::new(78.0, 101.0));
+    app.update();
+    send_touch(&mut app, 21, TouchPhase::Moved, Vec2::new(70.0, 160.0));
+    app.update();
+    let st = *app.world().get::<RangeSliderState>(slider_ent).unwrap();
+    assert!((st.low - 10.0).abs() < 0.5 && (st.high - 80.0).abs() < 0.5);
+    assert_eq!(
+        app.world()
+            .get::<UnifiedScrollState>(scroll_ent)
+            .unwrap()
+            .offset_y,
+        0.0
+    );
+    assert!(!app.world().resource::<FocusManager>().focus_visible);
+    send_touch(&mut app, 21, TouchPhase::Ended, Vec2::new(70.0, 160.0));
+    app.update();
+    assert!(
+        (app.world()
+            .get::<Signal<(f32, f32)>>(range_sig)
+            .unwrap()
+            .value
+            .0
+            - 10.0)
+            .abs()
+            < 0.5
+    );
+
+    // Double-tap restores default_range (25..=75).
+    app.world_mut()
+        .resource_mut::<Time>()
+        .advance_by(Duration::from_millis(60));
+    send_touch(&mut app, 22, TouchPhase::Started, Vec2::new(210.0, 100.0));
+    app.update();
+    send_touch(&mut app, 22, TouchPhase::Ended, Vec2::new(210.0, 100.0));
+    app.update();
+    app.world_mut()
+        .resource_mut::<Time>()
+        .advance_by(Duration::from_millis(100));
+    send_touch(&mut app, 23, TouchPhase::Started, Vec2::new(210.0, 100.0));
+    app.update();
+    send_touch(&mut app, 23, TouchPhase::Ended, Vec2::new(210.0, 100.0));
+    app.update();
+    let reset = *app.world().get::<RangeSliderState>(slider_ent).unwrap();
+    assert_eq!((reset.low, reset.high), (25.0, 75.0));
+
+    // Keyboard PageUp selects high thumb, ArrowRight advances by 2%, and reveals :focus-visible.
+    send_key(&mut app, KeyCode::PageUp, Key::PageUp, true, false);
+    send_key(&mut app, KeyCode::ArrowRight, Key::ArrowRight, true, false);
+    app.update();
+    let after_kb = *app.world().get::<RangeSliderState>(slider_ent).unwrap();
+    assert!((after_kb.high - 77.0).abs() < 0.1);
+    assert!(app.world().resource::<FocusManager>().focus_visible);
+}
+
+#[test]
+fn segmented_contour_carousel_isolation_xypad_arena_and_compact_surface_skin() {
+    use vut::{
+        Carousel, CarouselState, SegmentedControl, SegmentedControlState,
+        responsive::TextDirectionRes,
+        surfaces::ContourSurface,
+        touch::{TouchGestureArena, TouchGestureMessage},
+        widgets::xy_pad::{XyPad, XyPadState},
+    };
+    use vut_core::{
+        PointerIdKey, RgbaColor, ShapeContour, StylizedSurfaceSpec, SurfaceSkin, TextDirection,
+    };
+
+    // Compact boxed SurfaceSkin preserves identical serde wire encoding.
+    let mut spec =
+        StylizedSurfaceSpec::from_contour(ShapeContour::ChamferedOctagon { chamfer_px: 6.0 });
+    spec.fill = Some(RgbaColor::from_u8(48, 122, 255, 255));
+    assert!(
+        core::mem::size_of::<SurfaceSkin>() <= 48,
+        "SurfaceSkin must stay compact: got {} B",
+        core::mem::size_of::<SurfaceSkin>()
+    );
+    let skin = SurfaceSkin::stylized(spec.clone());
+    let json = serde_json::to_string(&skin).expect("serialize skin");
+    let decoded: SurfaceSkin = serde_json::from_str(&json).expect("deserialize skin");
+    assert_eq!(decoded, skin);
+    assert_eq!(decoded.as_stylized(), Some(&spec));
+
+    // Contoured non-pill SegmentedControl + RTL keyboard navigation + :focus-visible reveal.
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, VutGamePlugin));
+    app.init_resource::<Touches>();
+    app.add_systems(PreUpdate, bevy::input::touch::touch_screen_input_system);
+    let env = VutEnvironment::default();
+    let mut seg = Entity::PLACEHOLDER;
+    let mut carousel = Entity::PLACEHOLDER;
+    let mut pad = Entity::PLACEHOLDER;
+    app.world_mut()
+        .commands()
+        .spawn(Node::default())
+        .with_children(|root| {
+            seg = SegmentedControl::new(&["Day", "Dusk", "Night"])
+                .indicator_contour(spec)
+                .spawn(root, &env);
+            carousel = Carousel::new("Hero", 3).spawn(root, &env);
+            pad = XyPad::new().spawn(root, &env);
+        });
+    app.world_mut().flush();
+    app.update();
+
+    let has_contour_indicator = app
+        .world()
+        .get::<Children>(seg)
+        .unwrap()
+        .iter()
+        .any(|c| app.world().get::<ContourSurface>(c).is_some());
+    assert!(
+        has_contour_indicator,
+        "indicator_contour must spawn ContourSurface"
+    );
+
+    app.world_mut()
+        .resource_scope(|world, mut fm: Mut<FocusManager>| {
+            let mut cmds = world.commands();
+            set_focus_from_pointer(fm.as_mut(), &mut cmds, seg);
+        });
+    app.world_mut().flush();
+    *app.world_mut().resource_mut::<TextDirectionRes>() = TextDirectionRes(TextDirection::Rtl);
+    send_key(&mut app, KeyCode::ArrowLeft, Key::ArrowLeft, true, false);
+    app.update();
+    assert_eq!(
+        app.world()
+            .get::<SegmentedControlState>(seg)
+            .unwrap()
+            .active,
+        1
+    );
+    assert!(app.world().resource::<FocusManager>().focus_visible);
+
+    // Carousel ignores a real fast horizontal touch flick started & owned by a sibling XyPad!
+    *app.world_mut().resource_mut::<TextDirectionRes>() = TextDirectionRes(TextDirection::Ltr);
+    app.world_mut().entity_mut(pad).insert((
+        ComputedNode {
+            size: Vec2::new(100.0, 100.0),
+            inverse_scale_factor: 1.0,
+            ..default()
+        },
+        UiGlobalTransform::from_xy(350.0, 350.0), // [300..400, 300..400]
+    ));
+    send_touch(&mut app, 77, TouchPhase::Started, Vec2::new(390.0, 350.0));
+    app.update();
+    assert_eq!(
+        app.world()
+            .resource::<TouchGestureArena>()
+            .owner_of(PointerIdKey(77)),
+        Some(pad)
+    );
+    app.world_mut()
+        .resource_mut::<Time<Real>>()
+        .advance_by(Duration::from_millis(16));
+    send_touch(&mut app, 77, TouchPhase::Moved, Vec2::new(250.0, 200.0));
+    app.update();
+    // XyPad tracks outside its bounds and clamps cleanly to (0.0, 1.0).
+    let pad_st = app.world().get::<XyPadState>(pad).unwrap();
+    assert!((pad_st.x - 0.0).abs() < 1e-4 && (pad_st.y - 1.0).abs() < 1e-4 && pad_st.is_dragging);
+    // Finger lifts after a -8,750 px/s horizontal flick -> Carousel MUST remain on page 0!
+    send_touch(&mut app, 77, TouchPhase::Ended, Vec2::new(250.0, 200.0));
+    app.update();
+    assert!(!app.world().get::<XyPadState>(pad).unwrap().is_dragging);
+    assert_eq!(
+        app.world()
+            .get::<CarouselState>(carousel)
+            .unwrap()
+            .active_page,
+        0,
+        "Carousel must ignore horizontal swipe owned by sibling XyPad/Slider"
+    );
+
+    // Next frame: stale pointer-77 claim is swept cleanly, and an unclaimed horizontal swipe flips Carousel!
+    app.update();
+    assert!(
+        !app.world()
+            .resource::<TouchGestureArena>()
+            .is_any_captured()
+    );
+    app.world_mut()
+        .write_message(TouchGestureMessage::DragEnded {
+            pointer: PointerIdKey(78),
+            velocity: Vec2::new(-420.0, 0.0),
+            vertical: false,
+            position: Vec2::new(120.0, 120.0),
+        });
+    app.update();
+    assert_eq!(
+        app.world()
+            .get::<CarouselState>(carousel)
+            .unwrap()
+            .active_page,
+        1
+    );
+}

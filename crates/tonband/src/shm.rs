@@ -1,6 +1,15 @@
 use std::ops::{Deref, DerefMut};
 
-use shmem_providers::{ShMem, ShMemId, ShMemProvider, StdShMemProvider};
+#[cfg(target_vendor = "apple")]
+use shmem_providers::MmapShMemProvider;
+#[cfg(not(target_vendor = "apple"))]
+use shmem_providers::StdShMemProvider;
+use shmem_providers::{ShMem, ShMemId, ShMemProvider};
+
+#[cfg(target_vendor = "apple")]
+type PlatformShMemProvider = MmapShMemProvider;
+#[cfg(not(target_vendor = "apple"))]
+type PlatformShMemProvider = StdShMemProvider;
 
 /// Maximum plugin state size in bytes reserved in SHM (`4 MiB`).
 ///
@@ -22,7 +31,30 @@ pub struct ShmRingBuffer {
     /// Human-readable identifier (derived from the shared-memory segment ID).
     pub name: String,
     /// Underlying memory-mapped region.
-    pub mmap: <StdShMemProvider as ShMemProvider>::ShMem,
+    pub mmap: <PlatformShMemProvider as ShMemProvider>::ShMem,
+}
+
+impl Drop for ShmRingBuffer {
+    fn drop(&mut self) {
+        #[cfg(target_vendor = "apple")]
+        {
+            if let Some(path) = *self.mmap.filename_path()
+                && path[0] == b'/'
+                && path.contains(&0)
+            {
+                // SAFETY: `path` is a NUL-terminated POSIX SHM name created by this owner via
+                // `MmapShMem::new`; unlinking removes the global name while live mmaps stay valid.
+                let rc = unsafe { libc::shm_unlink(path.as_ptr().cast::<core::ffi::c_char>()) };
+                if rc != 0 {
+                    crate::logging::debug!(
+                        "ShmRingBuffer::drop: shm_unlink('{}') returned {rc}",
+                        self.name
+                    );
+                }
+            }
+            MmapShMemProvider::with_filename_as_id().release_shmem(&mut self.mmap);
+        }
+    }
 }
 
 // SAFETY: ShmRingBuffer wraps a shmem_providers mmap; access is serialized via `&self`/`&mut self` with atomic head/tail indices guarding disjoint regions.
@@ -63,6 +95,9 @@ impl ShmRingBuffer {
     /// # Errors
     /// Returns an error string if the OS fails to allocate shared memory.
     pub fn create(name: &str, size: usize) -> Result<Self, String> {
+        #[cfg(target_vendor = "apple")]
+        let mut provider = MmapShMemProvider::with_filename_as_id();
+        #[cfg(not(target_vendor = "apple"))]
         let mut provider = StdShMemProvider::new().map_err(|e| e.to_string())?;
 
         // shmem_providers handles ID generation and strictly maps the size.
@@ -98,15 +133,33 @@ impl ShmRingBuffer {
                 name.len()
             ));
         }
-        // On Unix platforms, `shmem_providers` parses the ID as an integer (fd).
+        // On Apple platforms, standalone POSIX `shm_open` names begin with `/` and require one
+        // trailing NUL byte inside the 20-byte `ShMemId` buffer (avoiding `ServedShMemProvider`'s
+        // external Unix-socket daemon requirement and SysV's 4 MiB `shmmax` ceiling).
+        #[cfg(target_vendor = "apple")]
+        let mut provider = {
+            if name.len() < 2
+                || name.len() >= MAX_SHM_NAME_BYTES
+                || !name.starts_with('/')
+                || name.as_bytes().contains(&0)
+            {
+                return Err(format!(
+                    "Invalid POSIX SHM segment ID '{name}': expected leading '/' and < {MAX_SHM_NAME_BYTES} bytes"
+                ));
+            }
+            MmapShMemProvider::with_filename_as_id()
+        };
+
+        // On non-Apple Unix platforms, `shmem_providers` parses the ID as an integer (shmid/fd).
         // Validate before calling into the provider to prevent an upstream unwrap() panic.
-        #[cfg(unix)]
+        #[cfg(all(unix, not(target_vendor = "apple")))]
         if name.trim().parse::<i32>().is_err() {
             return Err(format!(
                 "Invalid SHM segment ID '{name}': expected valid integer descriptor"
             ));
         }
 
+        #[cfg(not(target_vendor = "apple"))]
         let mut provider = StdShMemProvider::new().map_err(|e| e.to_string())?;
         let id = ShMemId::from_string(name);
         let mmap = provider

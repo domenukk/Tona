@@ -440,7 +440,7 @@ impl core::fmt::Debug for FaderEncoderControlQueries<'_, '_> {
     reason = "Bevy SystemParam requires pass-by-value"
 )]
 pub fn handle_fader_and_encoder_keyboard_and_direct_entry(
-    focus_manager: Option<Res<'_, FocusManager>>,
+    mut focus_manager: Option<ResMut<'_, FocusManager>>,
     keyboard: Option<Res<'_, ButtonInput<KeyCode>>>,
     mut key_events: MessageReader<'_, '_, KeyboardInput>,
     mut controls: FaderEncoderControlQueries<'_, '_>,
@@ -464,6 +464,9 @@ pub fn handle_fader_and_encoder_keyboard_and_direct_entry(
 
     match controls.faders.get_mut(focused) {
         Ok((_, state, momentum, mut entry, bind_sig, state_key, a11y, children)) => {
+            if let Some(fm) = focus_manager.as_deref_mut() {
+                crate::focus::reveal_focus_visible(fm);
+            }
             let bounds = fader::ordered_bounds(state.as_ref().min, state.as_ref().max);
             let cur = state.as_ref().current;
             if let Some(val) = resolve_control_keyboard_value(
@@ -488,6 +491,9 @@ pub fn handle_fader_and_encoder_keyboard_and_direct_entry(
 
     match controls.encoders.get_mut(focused) {
         Ok((_, state, momentum, mut entry, bind_sig, state_key, a11y, children)) => {
+            if let Some(fm) = focus_manager.as_deref_mut() {
+                crate::focus::reveal_focus_visible(fm);
+            }
             let bounds = encoder::ordered_bounds(state.as_ref().min, state.as_ref().max);
             let cur = state.as_ref().current;
             if let Some(val) = resolve_control_keyboard_value(
@@ -558,6 +564,7 @@ pub fn sync_direct_entry_badges(
 pub fn handle_fader_and_encoder_mouse_wheel(
     mut wheel_events: MessageReader<'_, '_, MouseWheel>,
     keyboard: Option<Res<'_, ButtonInput<KeyCode>>>,
+    modality: Option<Res<'_, crate::touch::InputModality>>,
     mut controls: FaderEncoderControlQueries<'_, '_>,
 ) {
     if wheel_events.is_empty() {
@@ -573,7 +580,13 @@ pub fn handle_fader_and_encoder_mouse_wheel(
             };
         }
     }
-    if !lines.is_finite() || lines.abs() <= f32::EPSILON {
+    if !lines.is_finite()
+        || lines.abs() <= f32::EPSILON
+        || modality
+            .as_deref()
+            .copied()
+            .is_some_and(crate::touch::InputModality::suppress_hover)
+    {
         return;
     }
 

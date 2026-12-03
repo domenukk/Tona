@@ -7,7 +7,7 @@ use crate::{
     Button,
     accessibility::A11yNode,
     environment::VutEnvironment,
-    focus::{FocusManager, next_auto_tab_index, set_focus},
+    focus::{FocusManager, next_auto_tab_index},
     signals::{OnChange, SignalCommandsExt},
     style::{HasModifier, Modifier},
     theme::TactilePalette,
@@ -154,11 +154,12 @@ fn attach_radio_group_observers(
     state_key: Option<&str>,
 ) {
     cmd.observe(
-        move |_: On<'_, '_, PointerPress>,
+        move |mut trigger: On<'_, '_, PointerPress>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
-                set_focus(&mut fm, &mut commands, widget_entity);
+                crate::focus::set_focus_from_pointer(&mut fm, &mut commands, widget_entity);
             }
         },
     );
@@ -240,7 +241,7 @@ fn attach_radio_button_click_observer(
     click_state_key: Option<String>,
 ) {
     btn_cmd.observe(
-        move |_: On<'_, '_, PointerClick>,
+        move |mut trigger: On<'_, '_, PointerClick>,
               mut state_query: Query<'_, '_, (&mut RadioGroupState, &Children)>,
               children_query: Query<'_, '_, &Children>,
               mut node_query: Query<
@@ -252,8 +253,9 @@ fn attach_radio_button_click_observer(
               mut text_query: Query<'_, '_, &mut TextColor>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
-                set_focus(&mut fm, &mut commands, widget_entity);
+                crate::focus::set_focus_from_pointer(&mut fm, &mut commands, widget_entity);
             }
             match state_query.get_mut(widget_entity) {
                 Ok((mut state, group_children)) if state.as_ref().selected_index != index => {

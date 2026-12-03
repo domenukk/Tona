@@ -211,15 +211,17 @@ impl HasModifier for Select {
     }
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
 fn on_select_trigger_click(
-    trigger: On<'_, '_, PointerClick>,
+    mut trigger: On<'_, '_, PointerClick>,
     triggers: Query<'_, '_, &SelectTriggerMarker>,
     mut selects: Query<'_, '_, &mut SelectState>,
+    focus_mgr: Option<ResMut<'_, crate::focus::FocusManager>>,
+    mut commands: Commands<'_, '_>,
 ) {
+    trigger.propagate(false);
+    if let Some(mut fm) = focus_mgr {
+        crate::focus::set_focus_from_pointer(&mut fm, &mut commands, trigger.entity);
+    }
     if let Ok(m) = triggers.get(trigger.entity)
         && let Ok(mut st) = selects.get_mut(m.select)
     {
@@ -266,17 +268,14 @@ fn commit_select_option(
     }
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
 fn on_select_option_click(
-    trigger: On<'_, '_, PointerClick>,
+    mut trigger: On<'_, '_, PointerClick>,
     opts: Query<'_, '_, &SelectOptionMarker>,
     mut selects: Query<'_, '_, &mut SelectState>,
     mut out: MessageWriter<'_, SelectChanged>,
     mut commands: Commands<'_, '_>,
 ) {
+    trigger.propagate(false);
     if let Ok(&m) = opts.get(trigger.entity) {
         commit_select_option(m, &mut selects, &mut out, &mut commands);
     }

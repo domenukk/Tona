@@ -352,7 +352,7 @@ impl GlassMaterialKey {
     /// Builds a bit-exact interning key from `(backdrop_id, uniform)`.
     #[inline]
     #[must_use]
-    pub fn from_parts(backdrop_id: AssetId<Image>, uniform: &GlassUniform) -> Self {
+    pub const fn from_parts(backdrop_id: AssetId<Image>, uniform: &GlassUniform) -> Self {
         Self {
             backdrop_id,
             tint: quantize_vec4_bits(uniform.tint),

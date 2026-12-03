@@ -215,9 +215,12 @@ fn register_nav_and_control_systems(app: &mut App) {
     app.add_systems(
         Update,
         (
-            input_control::handle_xypad_touch_and_keyboard,
+            input_control::handle_xypad_touch_and_keyboard
+                .before(scroll_view::touch::handle_widget_scroll_touch)
+                .before(crate::scroll::ScrollTouchSet),
             xy_pad::update_xypad_visuals,
         )
+            .chain()
             .run_if(any_with_component::<xy_pad::XyPadState>),
     );
     app.add_systems(

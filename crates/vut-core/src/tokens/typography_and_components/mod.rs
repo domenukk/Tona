@@ -505,7 +505,28 @@ pub enum SurfaceSkin {
     /// Textured 9-slice bitmap border/frame.
     NineSlice(NineSliceSpec),
     /// Analytical 2D `SDF` contour with optional `OKLab` gradient, pattern, ink shadow, and rim glow.
-    StylizedContour(StylizedSurfaceSpec),
+    ///
+    /// Boxed so [`SurfaceSkin`], [`ComponentTokens`], and [`ThemeSpec`](crate::ThemeSpec) stay
+    /// compact (~32–40 B instead of ~248 B) across 32-bit `wasm32` and 64-bit targets while
+    /// preserving identical `serde` wire representation.
+    StylizedContour(alloc::boxed::Box<StylizedSurfaceSpec>),
+}
+
+impl SurfaceSkin {
+    /// Wraps a [`StylizedSurfaceSpec`] in [`Self::StylizedContour`].
+    #[must_use]
+    pub fn stylized(spec: StylizedSurfaceSpec) -> Self {
+        Self::StylizedContour(alloc::boxed::Box::new(spec))
+    }
+
+    /// Borrows the inner [`StylizedSurfaceSpec`] when this skin is [`Self::StylizedContour`].
+    #[must_use]
+    pub const fn as_stylized(&self) -> Option<&StylizedSurfaceSpec> {
+        match self {
+            Self::StylizedContour(spec) => Some(spec),
+            Self::Procedural | Self::NineSlice(_) => None,
+        }
+    }
 }
 
 /// Tier 3 built-in component style defaults (overridable per theme manifest).

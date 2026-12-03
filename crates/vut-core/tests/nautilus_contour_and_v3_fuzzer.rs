@@ -315,7 +315,7 @@ fn nautilus_fuzz_stylized_surface_spec_and_offset_ink_inset() {
             continue;
         };
         valid += 1;
-        let skin = SurfaceSkin::StylizedContour(spec.clone());
+        let skin = SurfaceSkin::stylized(spec.clone());
         let encoded = ron::to_string(&skin).expect("SurfaceSkin RON encode");
         let decoded: SurfaceSkin = ron::from_str(&encoded).expect("SurfaceSkin RON decode");
         assert_eq!(decoded, skin);

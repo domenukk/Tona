@@ -8,7 +8,7 @@ use crate::{
     Button, Interaction,
     accessibility::A11yNode,
     environment::VutEnvironment,
-    focus::{FocusManager, OnBlur, next_auto_tab_index, set_focus},
+    focus::{FocusManager, OnBlur, next_auto_tab_index},
     signals::{OnChange, SignalCommandsExt},
     style::{HasModifier, Modifier},
     theme::{ThemeTokens, ThemedColor},
@@ -393,7 +393,7 @@ fn setup_drag_observer(
     );
 
     cmd.observe(
-        move |trigger: On<'_, '_, PointerDrag>,
+        move |mut trigger: On<'_, '_, PointerDrag>,
               mut query: Query<
             '_,
             '_,
@@ -412,6 +412,7 @@ fn setup_drag_observer(
             if !trigger.delta.y.is_finite() {
                 return;
             }
+            trigger.propagate(false);
             let Ok((mut state, node, a11y_node, mut momentum, children)) =
                 query.get_mut(widget_entity)
             else {
@@ -523,18 +524,19 @@ fn setup_press_and_blur_observers(
     state_key: Option<String>,
 ) {
     cmd.observe(
-        move |trigger: On<'_, '_, PointerPress>,
+        move |mut trigger: On<'_, '_, PointerPress>,
               mut query: Query<'_, '_, FaderPressQueryData<'_>>,
               mut fills: Query<'_, '_, &mut Node, With<FaderFill>>,
               time: Option<Res<'_, Time>>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
             if let Some(mut fm) = focus_manager {
-                set_focus(&mut fm, &mut commands, widget_entity);
+                crate::focus::set_focus_from_pointer(&mut fm, &mut commands, widget_entity);
             }
             if trigger.button != PointerButton::Primary {
                 return;
             }
+            trigger.propagate(false);
             let Ok((
                 mut state,
                 mut momentum,

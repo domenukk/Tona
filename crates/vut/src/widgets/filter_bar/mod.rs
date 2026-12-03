@@ -14,7 +14,8 @@ use crate::{
     Button, Interaction,
     environment::VutEnvironment,
     focus::{
-        ActiveFocusScope, FocusBumperStep, FocusManager, FocusScope, next_auto_tab_index, set_focus,
+        ActiveFocusScope, FocusBumperStep, FocusManager, FocusScope, next_auto_tab_index,
+        reveal_focus_visible, set_focus_from_pointer,
     },
     signals::{OnChange, SignalCommandsExt},
     style::{HasModifier, Modifier},
@@ -232,12 +233,14 @@ fn spawn_filter_chip_node(
             touch_min: Vec2::splat(vut_core::MIN_TOUCH_TARGET_PX),
         },
         crate::accessibility::A11yNode::new(crate::accessibility::A11yRole::Tab)
-            .label(item.label.clone()),
+            .label(item.label.clone())
+            .selected(is_active),
         Interaction::default(),
         FocusPolicy::Block,
         Node {
             flex_direction: FlexDirection::Row,
             align_items: AlignItems::Center,
+            justify_content: JustifyContent::Center,
             column_gap: Val::Px(FILTER_CHIP_INNER_GAP_PX),
             padding: UiRect::axes(Val::Px(FILTER_CHIP_PAD_X_PX), Val::Px(FILTER_CHIP_PAD_Y_PX)),
             border: UiRect::ZERO,
@@ -282,15 +285,16 @@ fn attach_filter_chip_click_observer(
     bind_signal: Option<Entity>,
 ) {
     cmd.observe(
-        move |trigger: On<'_, '_, PointerClick>,
+        move |mut trigger: On<'_, '_, PointerClick>,
               mut bars: Query<'_, '_, &mut FilterBarState>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
             if trigger.button != PointerButton::Primary {
                 return;
             }
+            trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
-                set_focus(&mut fm, &mut commands, bar_entity);
+                set_focus_from_pointer(&mut fm, &mut commands, bar_entity);
             }
             if let Ok(mut st) = bars.get_mut(bar_entity)
                 && index < st.as_ref().items.len()
@@ -428,7 +432,7 @@ impl core::fmt::Debug for FilterBarTextParams<'_, '_> {
     reason = "Bevy SystemParam requires pass-by-value"
 )]
 pub fn handle_filter_bar_navigation(
-    focus_manager: Option<Res<'_, FocusManager>>,
+    mut focus_manager: Option<ResMut<'_, FocusManager>>,
     active_scope: Option<Res<'_, ActiveFocusScope>>,
     keyboard: Option<Res<'_, ButtonInput<KeyCode>>>,
     mut bumpers: MessageReader<'_, '_, FocusBumperStep>,
@@ -486,6 +490,9 @@ pub fn handle_filter_bar_navigation(
         None
     };
     if let Some(next) = next_opt {
+        if let Some(fm) = focus_manager.as_deref_mut() {
+            reveal_focus_visible(fm);
+        }
         if st.as_ref().active_index != next {
             st.active_index = next;
         }
@@ -504,7 +511,15 @@ pub fn sync_filter_bar_visuals(
     theme: Option<Res<'_, ThemeTokens>>,
     changed_bars: Query<'_, '_, Entity, Changed<FilterBarState>>,
     all_bars: Query<'_, '_, &FilterBarState>,
-    mut chips: Query<'_, '_, (&FilterChipNode, &mut BackgroundColor)>,
+    mut chips: Query<
+        '_,
+        '_,
+        (
+            &FilterChipNode,
+            &mut BackgroundColor,
+            Option<&mut crate::accessibility::A11yNode>,
+        ),
+    >,
     mut texts: FilterBarTextParams<'_, '_>,
 ) {
     let theme_changed = theme.as_ref().is_some_and(DetectChanges::is_changed);
@@ -514,18 +529,20 @@ pub fn sync_filter_bar_visuals(
     let fallback = ThemeTokens::coastal_golden_hour();
     let tok = theme.as_deref().unwrap_or(&fallback);
 
-    for (chip, mut bg) in &mut chips {
+    for (chip, mut bg, a11y_opt) in &mut chips {
         if !theme_changed && !changed_bars.contains(chip.bar) {
             continue;
         }
         if let Ok(state) = all_bars.get(chip.bar) {
-            let target = if chip.index == state.active_index {
-                tok.primary
-            } else {
-                Color::NONE
-            };
+            let active = chip.index == state.active_index;
+            let target = if active { tok.primary } else { Color::NONE };
             if bg.as_ref().0 != target {
                 bg.0 = target;
+            }
+            if let Some(mut a11y) = a11y_opt
+                && a11y.as_ref().is_selected != active
+            {
+                a11y.is_selected = active;
             }
         }
     }

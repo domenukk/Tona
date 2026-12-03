@@ -12,7 +12,7 @@ use crate::{
     accessibility::{A11yNode, A11yRole},
     animations::{AnimatedNumber, InteractionSpring},
     environment::VutEnvironment,
-    focus::{FocusActivate, FocusManager, next_auto_tab_index, set_focus},
+    focus::{FocusActivate, FocusManager, next_auto_tab_index},
     style::{HasModifier, Modifier},
     surfaces::SubtreeOpacity,
     theme::{BorderRole, InkRole, RadiusRole, SurfaceRole, ThemeScope, ThemedStyle, UiDisabled},
@@ -756,16 +756,17 @@ fn attach_ui_button_observers(
 ) {
     let cb_click = on_click.clone();
     cmd.observe(
-        move |_: On<'_, '_, PointerClick>,
+        move |mut trigger: On<'_, '_, PointerClick>,
               mut q: Query<'_, '_, (&mut UiButtonState, &UiDisabled)>,
               focus_mgr: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             if let Ok((mut st, dis)) = q.get_mut(entity)
                 && !dis.0
             {
                 st.click_count = st.click_count.saturating_add(1);
                 if let Some(mut fm) = focus_mgr {
-                    set_focus(&mut fm, &mut commands, entity);
+                    crate::focus::set_focus_from_pointer(&mut fm, &mut commands, entity);
                 }
                 if let Some(ref cb) = cb_click {
                     cb(&mut commands);
@@ -1044,27 +1045,38 @@ fn attach_icon_button_observers(
 ) {
     let cb1 = on_click.clone();
     cmd.observe(
-        move |_: On<'_, '_, PointerClick>,
-              mut q: Query<'_, '_, &mut UiButtonState>,
+        move |mut trigger: On<'_, '_, PointerClick>,
+              mut q: Query<'_, '_, (&mut UiButtonState, Option<&UiDisabled>)>,
+              focus_mgr: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
-            if let Ok(mut st) = q.get_mut(entity) {
+            trigger.propagate(false);
+            if let Ok((mut st, dis)) = q.get_mut(entity) {
+                if dis.is_some_and(|d| d.0) {
+                    return;
+                }
                 st.click_count = st.click_count.saturating_add(1);
-            }
-            if let Some(ref cb) = cb1 {
-                cb(&mut commands);
+                if let Some(mut fm) = focus_mgr {
+                    crate::focus::set_focus_from_pointer(&mut fm, &mut commands, entity);
+                }
+                if let Some(ref cb) = cb1 {
+                    cb(&mut commands);
+                }
             }
         },
     );
     let cb2 = on_click;
     cmd.observe(
         move |_: On<'_, '_, FocusActivate>,
-              mut q: Query<'_, '_, &mut UiButtonState>,
+              mut q: Query<'_, '_, (&mut UiButtonState, Option<&UiDisabled>)>,
               mut commands: Commands<'_, '_>| {
-            if let Ok(mut st) = q.get_mut(entity) {
+            if let Ok((mut st, dis)) = q.get_mut(entity) {
+                if dis.is_some_and(|d| d.0) {
+                    return;
+                }
                 st.click_count = st.click_count.saturating_add(1);
-            }
-            if let Some(ref cb) = cb2 {
-                cb(&mut commands);
+                if let Some(ref cb) = cb2 {
+                    cb(&mut commands);
+                }
             }
         },
     );

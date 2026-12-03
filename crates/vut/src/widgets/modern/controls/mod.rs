@@ -1,19 +1,38 @@
-//! Modern interactive controls: [`Checkbox`], [`SegmentedControl`] (with FLIP indicator),
-//! and interactive dual-thumb [`RangeSlider`].
+//! Modern interactive controls: [`Checkbox`], [`SegmentedControl`] (with pill or analytical
+//! non-pill [`vut_core::StylizedSurfaceSpec`] sliding indicator), and dual-thumb [`RangeSlider`].
 
-use bevy::{ecs::hierarchy::ChildSpawnerCommands, prelude::*, ui::RelativeCursorPosition};
-use bevy_picking::prelude::{PointerClick, PointerDrag};
-use vut_core::{A11yToggled, TextRole};
+mod range_slider;
+
+use bevy::{
+    ecs::hierarchy::ChildSpawnerCommands,
+    input::{
+        ButtonState,
+        keyboard::{KeyCode, KeyboardInput},
+    },
+    prelude::*,
+};
+use bevy_picking::prelude::PointerClick;
+pub use range_slider::{
+    RangeFillMarker, RangeReadoutMarker, RangeSlider, RangeSliderRuntime, RangeSliderState,
+    RangeThumbMarker, RangeTrackMarker, handle_range_slider_keyboard,
+    handle_range_slider_touch_capture, sync_range_slider_visuals,
+};
+use vut_core::{A11yToggled, StylizedSurfaceSpec, TextDirection, TextRole};
 
 use crate::{
     Button, Interaction,
     accessibility::{A11yNode, A11yRole},
-    animations::{SlidingIndicator, SlidingIndicatorItem, bindings::spawn_sliding_pill_child},
+    animations::{
+        SlidingIndicator, SlidingIndicatorItem,
+        bindings::{spawn_sliding_contour_child, spawn_sliding_pill_child},
+    },
     environment::VutEnvironment,
     focus::{
-        ActiveFocusScope, FocusActivate, FocusBumperStep, FocusManager, FocusScope,
-        next_auto_tab_index, set_focus,
+        ActiveFocusScope, FocusActivate, FocusAxisCapture, FocusBumperStep, FocusManager,
+        FocusScope, FocusStepValue, next_auto_tab_index, reveal_focus_visible,
+        set_focus_from_pointer,
     },
+    responsive::TextDirectionRes,
     signals::{OnChange, SignalCommandsExt},
     style::{HasModifier, Modifier},
     theme::{BorderRole, InkRole, RadiusRole, SurfaceRole, ThemedStyle},
@@ -177,12 +196,13 @@ fn spawn_checkbox_children(
 
 fn attach_checkbox_observers(cmd: &mut EntityCommands<'_>, entity: Entity, bind: Option<Entity>) {
     cmd.observe(
-        move |_: On<'_, '_, PointerClick>,
+        move |mut trigger: On<'_, '_, PointerClick>,
               mut q: Query<'_, '_, (&mut CheckboxState, &mut A11yNode)>,
               focus_mgr: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             if let Some(mut fm) = focus_mgr {
-                set_focus(&mut fm, &mut commands, entity);
+                set_focus_from_pointer(&mut fm, &mut commands, entity);
             }
             toggle_checkbox(entity, &mut q, &mut commands);
         },
@@ -334,8 +354,10 @@ pub struct SegmentLabelMarker {
     pub index: usize,
 }
 
-/// Modern segmented pill control with FLIP layout glide, monochrome inactive segments,
-/// roving keyboard/bumper cycling, and `Signal<usize>` binding.
+/// Modern segmented control with GPU sliding indicator and `Signal<usize>` binding.
+///
+/// Defaults to a rounded pill indicator, or renders any analytical non-pill
+/// [`StylizedSurfaceSpec`] via [`Self::indicator_contour`] with RTL-aware keyboard/gamepad stepping.
 #[derive(Debug)]
 pub struct SegmentedControl {
     /// Segment labels.
@@ -344,6 +366,8 @@ pub struct SegmentedControl {
     pub initial: usize,
     /// Optional `Signal<usize>` binding.
     pub bind: Option<Entity>,
+    /// Optional non-pill analytical contour for the sliding selection indicator.
+    pub indicator_contour: Option<Box<StylizedSurfaceSpec>>,
     /// Style modifier.
     pub modifier: Modifier,
 }
@@ -356,6 +380,7 @@ impl SegmentedControl {
             labels: labels.iter().map(|s| (*s).to_owned()).collect(),
             initial: 0,
             bind: None,
+            indicator_contour: None,
             modifier: Modifier::new(),
         }
     }
@@ -371,6 +396,14 @@ impl SegmentedControl {
     #[must_use]
     pub const fn bind(mut self, sig: Entity) -> Self {
         self.bind = Some(sig);
+        self
+    }
+
+    /// Replaces the default rounded indicator with an analytical non-pill [`StylizedSurfaceSpec`]
+    /// (e.g., chamfered octagon, slanted parallelogram, asymmetric cut card, or ziggurat).
+    #[must_use]
+    pub fn indicator_contour(mut self, spec: StylizedSurfaceSpec) -> Self {
+        self.indicator_contour = Some(Box::new(spec));
         self
     }
 }
@@ -453,9 +486,14 @@ fn spawn_segment_item(
         ));
     })
     .observe(
-        move |_: On<'_, '_, PointerClick>,
+        move |mut trigger: On<'_, '_, PointerClick>,
               mut q: Query<'_, '_, &mut SegmentedControlState>,
+              focus_mgr: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
+            if let Some(mut fm) = focus_mgr {
+                set_focus_from_pointer(&mut fm, &mut commands, owner);
+            }
             activate_segment(owner, idx, &mut q, &mut commands);
         },
     )
@@ -473,6 +511,7 @@ impl Widget for SegmentedControl {
         let count = self.labels.len();
         let start = self.initial.min(count.saturating_sub(1));
         let bind_sig = self.bind;
+        let indicator_contour = self.indicator_contour;
         let mut cmd = parent.spawn((
             Node {
                 position_type: PositionType::Relative,
@@ -487,6 +526,7 @@ impl Widget for SegmentedControl {
                 count,
                 bind: bind_sig,
             },
+            FocusAxisCapture::Horizontal,
             ThemedStyle {
                 surface: Some(SurfaceRole::Sunken),
                 radius: Some(RadiusRole::Md),
@@ -501,7 +541,11 @@ impl Widget for SegmentedControl {
 
         cmd.with_children(|p| {
             if count > 0 {
-                spawn_sliding_pill_child(p, owner, start, SurfaceRole::Primary, RadiusRole::Sm);
+                if let Some(spec) = indicator_contour {
+                    spawn_sliding_contour_child(p, owner, start, *spec, SurfaceRole::Primary);
+                } else {
+                    spawn_sliding_pill_child(p, owner, start, SurfaceRole::Primary, RadiusRole::Sm);
+                }
             }
             for (idx, lbl) in self.labels.into_iter().enumerate() {
                 spawn_segment_item(p, owner, idx, count, idx == start, lbl);
@@ -528,44 +572,151 @@ impl Widget for SegmentedControl {
     }
 }
 
-/// Handles keyboard arrows and scoped `LB`/`RB` bumper stepping on [`SegmentedControl`].
+/// Bundled navigation message streams consumed by [`handle_segmented_control_navigation`].
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct SegmentedNavMessages<'w, 's> {
+    bumpers: MessageReader<'w, 's, FocusBumperStep>,
+    steps: MessageReader<'w, 's, FocusStepValue>,
+    keys: MessageReader<'w, 's, KeyboardInput>,
+    dir: Option<Res<'w, TextDirectionRes>>,
+}
+
+impl core::fmt::Debug for SegmentedNavMessages<'_, '_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("SegmentedNavMessages")
+            .finish_non_exhaustive()
+    }
+}
+
+fn resolve_segment_owner(
+    entity: Entity,
+    states: &Query<'_, '_, (&mut SegmentedControlState, Option<&FocusScope>)>,
+    items: &Query<'_, '_, &SegmentItemMarker>,
+) -> Option<Entity> {
+    if states.contains(entity) {
+        Some(entity)
+    } else {
+        items.get(entity).map_or(None, |m| Some(m.owner))
+    }
+}
+
+/// Handles RTL-aware keyboard `ArrowLeft`/`ArrowRight`/`Home`/`End`, gamepad [`FocusStepValue`],
+/// and scoped `LB`/`RB` bumper stepping on [`SegmentedControl`].
 #[expect(
     clippy::needless_pass_by_value,
     reason = "Bevy SystemParam requires pass-by-value"
 )]
 pub fn handle_segmented_control_navigation(
-    mut bumpers: MessageReader<'_, '_, FocusBumperStep>,
+    mut msgs: SegmentedNavMessages<'_, '_>,
+    mut focus_mgr: Option<ResMut<'_, FocusManager>>,
     active_scope: Option<Res<'_, ActiveFocusScope>>,
+    items: Query<'_, '_, &SegmentItemMarker>,
     mut q: Query<'_, '_, (&mut SegmentedControlState, Option<&FocusScope>)>,
     mut commands: Commands<'_, '_>,
 ) {
-    let mut delta = 0_i32;
-    for b in bumpers.read() {
-        delta = delta.saturating_add(b.delta);
-    }
-    if delta == 0 {
-        return;
-    }
-    let scope = active_scope
+    let is_rtl = msgs
+        .dir
         .as_deref()
-        .copied()
-        .unwrap_or_else(ActiveFocusScope::default);
-    for (mut st, fs) in &mut q {
-        if st.count == 0 || !scope.matches(fs) {
-            continue;
+        .is_some_and(|d| d.0 == TextDirection::Rtl);
+    let mut bumper_delta = 0_i32;
+    for b in msgs.bumpers.read() {
+        bumper_delta = bumper_delta.saturating_add(b.delta);
+    }
+    if bumper_delta != 0 {
+        let scope = active_scope
+            .as_deref()
+            .copied()
+            .unwrap_or_else(ActiveFocusScope::default);
+        for (mut st, fs) in &mut q {
+            if st.count == 0 || !scope.matches(fs) {
+                continue;
+            }
+            let next = if bumper_delta > 0 {
+                (st.active + 1) % st.count
+            } else {
+                (st.active + st.count - 1) % st.count
+            };
+            if next != st.active {
+                st.active = next;
+                if let Some(sig) = st.bind {
+                    commands.set_signal(sig, next);
+                }
+            }
+            break;
         }
-        let next = if delta > 0 {
-            (st.active + 1) % st.count
-        } else {
-            (st.active + st.count - 1) % st.count
-        };
-        if next != st.active {
-            st.active = next;
-            if let Some(sig) = st.bind {
-                commands.set_signal(sig, next);
+    }
+
+    for step in msgs.steps.read() {
+        if let Some(owner) = resolve_segment_owner(step.target, &q, &items)
+            && let Ok((mut st, _)) = q.get_mut(owner)
+            && st.count > 0
+            && step.delta.abs() > f32::EPSILON
+        {
+            if let Some(fm) = focus_mgr.as_deref_mut() {
+                reveal_focus_visible(fm);
+            }
+            let forward = (step.delta > 0.0) ^ is_rtl;
+            let next = if forward {
+                (st.active + 1).min(st.count - 1)
+            } else {
+                st.active.saturating_sub(1)
+            };
+            if next != st.active {
+                st.active = next;
+                if let Some(sig) = st.bind {
+                    commands.set_signal(sig, next);
+                }
             }
         }
-        break;
+    }
+
+    let focused_owner = focus_mgr
+        .as_deref()
+        .and_then(|fm| fm.focused_entity)
+        .and_then(|e| resolve_segment_owner(e, &q, &items));
+    let Some(owner) = focused_owner else {
+        msgs.keys.clear();
+        return;
+    };
+    let Ok((mut st, _)) = q.get_mut(owner) else {
+        msgs.keys.clear();
+        return;
+    };
+    if st.count == 0 {
+        msgs.keys.clear();
+        return;
+    }
+
+    for ev in msgs.keys.read() {
+        if ev.state != ButtonState::Pressed {
+            continue;
+        }
+        let target = match ev.key_code {
+            KeyCode::ArrowRight => Some(if is_rtl {
+                st.active.saturating_sub(1)
+            } else {
+                (st.active + 1).min(st.count - 1)
+            }),
+            KeyCode::ArrowLeft => Some(if is_rtl {
+                (st.active + 1).min(st.count - 1)
+            } else {
+                st.active.saturating_sub(1)
+            }),
+            KeyCode::Home => Some(0),
+            KeyCode::End => Some(st.count - 1),
+            _ => None,
+        };
+        if let Some(next) = target {
+            if let Some(fm) = focus_mgr.as_deref_mut() {
+                reveal_focus_visible(fm);
+            }
+            if next != st.active {
+                st.active = next;
+                if let Some(sig) = st.bind {
+                    commands.set_signal(sig, next);
+                }
+            }
+        }
     }
 }
 
@@ -629,6 +780,9 @@ pub fn sync_segmented_control_label_ink(
     items_q: Query<'_, '_, (Entity, &SegmentItemMarker)>,
     mut labels: SegLabelQuery<'_, '_>,
 ) {
+    if labels.is_empty() {
+        return;
+    }
     let theme_dirty = active_theme.as_ref().is_some_and(DetectChanges::is_changed);
     let ind_dirty = indicators
         .iter()
@@ -640,35 +794,40 @@ pub fn sync_segmented_control_label_ink(
         let Ok(st) = states.get(m.owner) else {
             continue;
         };
-        let pill_covers = indicators.iter().find(|ind| ind.owner == m.owner).map_or(
-            st.active == m.index,
-            |ind| {
-                if !ind.initialized {
-                    return st.active == m.index;
-                }
-                let Ok((ow_cn, ow_gt)) = geom_q.get(m.owner) else {
-                    return st.active == m.index;
-                };
-                let inv = ow_cn.inverse_scale_factor().max(1.0e-4);
-                let ow_left = (ow_gt.translation.x - ow_cn.size().x * 0.5) * inv;
-                let pill_l = ind.rect_spring.value.x;
-                let pill_r = pill_l + ind.rect_spring.value.z;
-                let Some((ie, _)) = items_q
-                    .iter()
-                    .find(|(_, im)| im.owner == m.owner && im.index == m.index)
-                else {
-                    return st.active == m.index;
-                };
-                let Ok((ic, ig)) = geom_q.get(ie) else {
-                    return st.active == m.index;
-                };
-                let iw = (ic.size().x * inv).max(1.0);
-                let il = ig.translation.x * inv - iw * 0.5 - ow_left;
-                let ir = il + iw;
-                let overlap = (ir.min(pill_r) - il.max(pill_l)).max(0.0);
-                overlap >= iw * 0.46
-            },
-        );
+        let owner_ind = indicators.iter().find(|ind| ind.owner == m.owner);
+        if !theme_dirty
+            && owner_ind
+                .as_ref()
+                .is_some_and(|i| !i.is_changed() && (!i.initialized || i.is_settled()))
+        {
+            continue;
+        }
+        let pill_covers = owner_ind.map_or(st.active == m.index, |ind| {
+            if !ind.initialized {
+                return st.active == m.index;
+            }
+            let Ok((ow_cn, ow_gt)) = geom_q.get(m.owner) else {
+                return st.active == m.index;
+            };
+            let inv = ow_cn.inverse_scale_factor().max(1.0e-4);
+            let ow_left = (ow_gt.translation.x - ow_cn.size().x * 0.5) * inv;
+            let pill_l = ind.rect_spring.value.x;
+            let pill_r = pill_l + ind.rect_spring.value.z;
+            let Some((ie, _)) = items_q
+                .iter()
+                .find(|(_, im)| im.owner == m.owner && im.index == m.index)
+            else {
+                return st.active == m.index;
+            };
+            let Ok((ic, ig)) = geom_q.get(ie) else {
+                return st.active == m.index;
+            };
+            let iw = (ic.size().x * inv).max(1.0);
+            let il = ig.translation.x * inv - iw * 0.5 - ow_left;
+            let ir = il + iw;
+            let overlap = (ir.min(pill_r) - il.max(pill_l)).max(0.0);
+            overlap >= iw * 0.46
+        });
         let role = if pill_covers {
             InkRole::OnPrimary
         } else if st.active == m.index {
@@ -684,330 +843,6 @@ pub fn sync_segmented_control_label_ink(
                     tc.0 = c;
                 }
             }
-        }
-    }
-}
-
-/// Dual-thumb `[low, high]` range slider state.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct RangeSliderState {
-    /// Minimum range bound.
-    pub min: f32,
-    /// Maximum range bound.
-    pub max: f32,
-    /// Lower selected bound.
-    pub low: f32,
-    /// Upper selected bound.
-    pub high: f32,
-}
-
-/// Marker linking a range slider fill bar to its owning [`RangeSliderState`].
-#[derive(Component, Debug, Clone, Copy)]
-pub struct RangeFillMarker(pub Entity);
-
-/// Marker linking a range slider tabular readout to its owning [`RangeSliderState`].
-#[derive(Component, Debug, Clone, Copy)]
-pub struct RangeReadoutMarker(pub Entity);
-
-/// Dual-thumb `[low, high]` range slider with tabular numeric range display.
-#[derive(Debug)]
-pub struct RangeSlider {
-    /// Label text.
-    pub label: String,
-    /// Minimum bound.
-    pub min: f32,
-    /// Maximum bound.
-    pub max: f32,
-    /// Initial lower value.
-    pub low: f32,
-    /// Initial upper value.
-    pub high: f32,
-    /// Style modifier.
-    pub modifier: Modifier,
-}
-
-impl RangeSlider {
-    /// Creates a dual-thumb range slider.
-    #[must_use]
-    pub fn new(label: impl Into<String>, min: f32, max: f32, low: f32, high: f32) -> Self {
-        let (lo_b, hi_b) = if min <= max { (min, max) } else { (max, min) };
-        let l = low.clamp(lo_b, hi_b);
-        let h = high.clamp(l, hi_b);
-        Self {
-            label: label.into(),
-            min: lo_b,
-            max: hi_b,
-            low: l,
-            high: h,
-            modifier: Modifier::new(),
-        }
-    }
-}
-
-impl HasModifier for RangeSlider {
-    fn modifier_mut(&mut self) -> &mut Modifier {
-        &mut self.modifier
-    }
-}
-
-/// Marker linking a range-slider thumb handle (`is_high = false` low, `true` high) to its owner.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct RangeThumbMarker {
-    /// Owning [`RangeSlider`] entity.
-    pub owner: Entity,
-    /// `false` = lower bound thumb, `true` = upper bound thumb.
-    pub is_high: bool,
-}
-
-fn update_range_from_cursor(
-    rel_opt: Option<&RelativeCursorPosition>,
-    st: &mut RangeSliderState,
-    a11y_opt: Option<&mut A11yNode>,
-) {
-    let Some(norm) = rel_opt.and_then(|r| r.normalized) else {
-        return;
-    };
-    let t = (norm.x + 0.5).clamp(0.0, 1.0);
-    let val = st.min + t * (st.max - st.min);
-    if (val - st.low).abs() <= (val - st.high).abs() {
-        st.low = val.min(st.high);
-    } else {
-        st.high = val.max(st.low);
-    }
-    if let Some(a11y) = a11y_opt {
-        a11y.value_now = Some(st.low);
-        a11y.value = Some(format!("{:.0} - {:.0}", st.low, st.high));
-    }
-}
-
-fn handle_range_track_input(
-    owner: Entity,
-    track_ent: Entity,
-    rel_q: &Query<'_, '_, &RelativeCursorPosition>,
-    st_q: &mut Query<'_, '_, (&mut RangeSliderState, Option<&mut A11yNode>)>,
-) {
-    if let Ok((mut st, mut a11y)) = st_q.get_mut(owner) {
-        let rel = match rel_q.get(track_ent) {
-            Ok(r) => Some(r),
-            Err(err) => {
-                tracing::debug!("RangeSlider track missing RelativeCursorPosition: {err}");
-                None
-            }
-        };
-        update_range_from_cursor(rel, &mut st, a11y.as_deref_mut());
-    }
-}
-
-const RANGE_HIT_HEIGHT_PX: f32 = 24.0;
-const RANGE_TRACK_HEIGHT_PX: f32 = 5.0;
-const RANGE_THUMB_DIAMETER_PX: f32 = 14.0;
-const RANGE_THUMB_HALF_PX: f32 = RANGE_THUMB_DIAMETER_PX * 0.5;
-
-fn spawn_range_thumb(
-    rail: &mut ChildSpawnerCommands<'_>,
-    owner: Entity,
-    left_pct: f32,
-    is_high: bool,
-) {
-    rail.spawn((
-        Node {
-            position_type: PositionType::Absolute,
-            left: Val::Percent(left_pct),
-            top: Val::Percent(50.0),
-            width: Val::Px(RANGE_THUMB_DIAMETER_PX),
-            height: Val::Px(RANGE_THUMB_DIAMETER_PX),
-            margin: UiRect {
-                left: Val::Px(-RANGE_THUMB_HALF_PX),
-                top: Val::Px(-RANGE_THUMB_HALF_PX),
-                ..UiRect::ZERO
-            },
-            ..default()
-        },
-        RangeThumbMarker { owner, is_high },
-        ThemedStyle {
-            surface: Some(SurfaceRole::Primary),
-            radius: Some(RadiusRole::Full),
-            elevation: Some(1),
-            force_borderless: true,
-            ..default()
-        },
-        Pickable::IGNORE,
-    ));
-}
-
-fn spawn_range_track(
-    p: &mut ChildSpawnerCommands<'_>,
-    owner: Entity,
-    start_pct: f32,
-    end_pct: f32,
-    width_pct: f32,
-) {
-    // Invisible hit wrapper absorbs pointer/touch TouchTargetMinimum height (24 dp / 48 dp)
-    // while keeping the visual rail strictly 5 px tall and thumbs centered on the rail.
-    let track_ent = p
-        .spawn((
-            Node {
-                width: Val::Percent(100.0),
-                height: Val::Px(RANGE_HIT_HEIGHT_PX),
-                align_items: AlignItems::Center,
-                position_type: PositionType::Relative,
-                ..default()
-            },
-            RelativeCursorPosition::default(),
-            TouchTargetMinimum {
-                pointer_min: Vec2::new(120.0, RANGE_HIT_HEIGHT_PX),
-                touch_min: Vec2::new(120.0, 48.0),
-            },
-        ))
-        .with_children(|hit| {
-            hit.spawn((
-                Node {
-                    width: Val::Percent(100.0),
-                    height: Val::Px(RANGE_TRACK_HEIGHT_PX),
-                    position_type: PositionType::Relative,
-                    ..default()
-                },
-                ThemedStyle {
-                    surface: Some(SurfaceRole::Sunken),
-                    radius: Some(RadiusRole::Full),
-                    force_borderless: true,
-                    ..default()
-                },
-                Pickable::IGNORE,
-            ))
-            .with_children(|rail| {
-                rail.spawn((
-                    Node {
-                        position_type: PositionType::Absolute,
-                        left: Val::Percent(start_pct),
-                        top: Val::Px(0.0),
-                        width: Val::Percent(width_pct),
-                        height: Val::Percent(100.0),
-                        ..default()
-                    },
-                    RangeFillMarker(owner),
-                    ThemedStyle {
-                        surface: Some(SurfaceRole::Primary),
-                        radius: Some(RadiusRole::Full),
-                        force_borderless: true,
-                        ..default()
-                    },
-                    Pickable::IGNORE,
-                ));
-                spawn_range_thumb(rail, owner, start_pct, false);
-                spawn_range_thumb(rail, owner, end_pct, true);
-            });
-        })
-        .id();
-
-    p.commands().entity(track_ent).observe(
-        move |_: On<'_, '_, PointerClick>,
-              rel_q: Query<'_, '_, &RelativeCursorPosition>,
-              mut st_q: Query<'_, '_, (&mut RangeSliderState, Option<&mut A11yNode>)>| {
-            handle_range_track_input(owner, track_ent, &rel_q, &mut st_q);
-        },
-    );
-    p.commands().entity(track_ent).observe(
-        move |_: On<'_, '_, PointerDrag>,
-              rel_q: Query<'_, '_, &RelativeCursorPosition>,
-              mut st_q: Query<'_, '_, (&mut RangeSliderState, Option<&mut A11yNode>)>| {
-            handle_range_track_input(owner, track_ent, &rel_q, &mut st_q);
-        },
-    );
-}
-
-impl Widget for RangeSlider {
-    fn spawn(self, parent: &mut ChildSpawnerCommands<'_>, _: &VutEnvironment) -> Entity {
-        let span = (self.max - self.min).max(f32::EPSILON);
-        let start_pct = ((self.low - self.min) / span * 100.0).clamp(0.0, 100.0);
-        let end_pct = ((self.high - self.min) / span * 100.0).clamp(start_pct, 100.0);
-        let width_pct = (end_pct - start_pct).max(0.0);
-        let init_text = format!("{:.0} - {:.0}", self.low, self.high);
-        let mut cmd = parent.spawn((
-            Node {
-                flex_direction: FlexDirection::Column,
-                width: Val::Percent(100.0),
-                row_gap: Val::Rem(0.35),
-                ..default()
-            },
-            RangeSliderState {
-                min: self.min,
-                max: self.max,
-                low: self.low,
-                high: self.high,
-            },
-            A11yNode::new(A11yRole::Slider)
-                .label(self.label.clone())
-                .value(init_text.clone())
-                .range(self.min, self.max, self.low),
-            next_auto_tab_index(),
-        ));
-        self.modifier.apply(&mut cmd);
-        let owner = cmd.id();
-
-        cmd.with_children(|p| {
-            p.spawn(Node {
-                flex_direction: FlexDirection::Row,
-                justify_content: JustifyContent::SpaceBetween,
-                width: Val::Percent(100.0),
-                ..default()
-            })
-            .with_children(|hdr| {
-                hdr.spawn((
-                    Text::new(self.label),
-                    ThemedStyle::text(TextRole::Label, InkRole::OnSurface),
-                ));
-                hdr.spawn((
-                    Text::new(init_text),
-                    RangeReadoutMarker(owner),
-                    ThemedStyle::text(TextRole::Numeric, InkRole::OnSurface),
-                ));
-            });
-
-            spawn_range_track(p, owner, start_pct, end_pct, width_pct);
-        });
-
-        owner
-    }
-}
-
-/// Syncs [`RangeSlider`] fill bars, dual thumbs, and tabular readouts when bounds mutate.
-pub fn sync_range_slider_visuals(
-    changed: Query<'_, '_, Entity, Changed<RangeSliderState>>,
-    states: Query<'_, '_, &RangeSliderState>,
-    mut fills: Query<'_, '_, (&RangeFillMarker, &mut Node), Without<RangeThumbMarker>>,
-    mut thumbs: Query<'_, '_, (&RangeThumbMarker, &mut Node), Without<RangeFillMarker>>,
-    mut readouts: Query<'_, '_, (&RangeReadoutMarker, &mut Text)>,
-) {
-    if changed.is_empty() {
-        return;
-    }
-    for (m, mut node) in &mut fills {
-        if changed.contains(m.0)
-            && let Ok(st) = states.get(m.0)
-        {
-            let span = (st.max - st.min).max(f32::EPSILON);
-            let start_pct = ((st.low - st.min) / span * 100.0).clamp(0.0, 100.0);
-            let width_pct = ((st.high - st.low) / span * 100.0).clamp(0.0, 100.0 - start_pct);
-            node.left = Val::Percent(start_pct);
-            node.width = Val::Percent(width_pct);
-        }
-    }
-    for (thumb, mut node) in &mut thumbs {
-        if changed.contains(thumb.owner)
-            && let Ok(st) = states.get(thumb.owner)
-        {
-            let span = (st.max - st.min).max(f32::EPSILON);
-            let val = if thumb.is_high { st.high } else { st.low };
-            let pct = ((val - st.min) / span * 100.0).clamp(0.0, 100.0);
-            node.left = Val::Percent(pct);
-        }
-    }
-    for (m, mut txt) in &mut readouts {
-        if changed.contains(m.0)
-            && let Ok(st) = states.get(m.0)
-        {
-            txt.0 = format!("{:.0} - {:.0}", st.low, st.high);
         }
     }
 }

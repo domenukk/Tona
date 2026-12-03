@@ -1,6 +1,7 @@
 //! Pre-allocated, zero-RT-allocation macOS `CoreAudio` `AudioUnit` (`AU`) backend
 //! and cross-platform buffer-list / timestamp helpers.
 
+#[cfg(not(target_os = "macos"))]
 use audio_engine::modules::plugin_host_common::{
     PluginControlStatus, PluginParamDescriptor, PluginShmDaemonView,
 };
@@ -115,8 +116,10 @@ mod macos_imp {
     };
 
     const K_AUDIO_TIME_STAMP_SAMPLE_TIME_VALID: u32 = 1;
+    const K_AUDIO_UNIT_PROPERTY_PARAMETER_LIST: u32 = 3;
     const K_AUDIO_UNIT_PROPERTY_LATENCY: u32 = 12;
     const K_AUDIO_UNIT_PROPERTY_TAIL_TIME: u32 = 20;
+    const MAX_AU_PARAMETERS: usize = 4096;
     const K_CF_PROPERTY_LIST_BINARY_FORMAT_1_0: isize = 200;
     const K_CF_PROPERTY_LIST_IMMUTABLE: isize = 0;
 
@@ -164,7 +167,7 @@ mod macos_imp {
         in_number_frames: coreaudio_sys::UInt32,
         io_data: *mut coreaudio_sys::AudioBufferList,
     ) -> coreaudio_sys::OSStatus {
-        match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             if in_ref_con.is_null() || io_data.is_null() {
                 return 1;
             }
@@ -195,10 +198,8 @@ mod macos_imp {
                 }
             }
             0
-        })) {
-            Ok(rc) => rc,
-            Err(_panic) => 1,
-        }
+        }))
+        .unwrap_or(1)
     }
 
     pub struct AuBackend {
@@ -369,7 +370,72 @@ mod macos_imp {
 
         #[must_use]
         pub fn query_params(&self) -> Vec<PluginParamDescriptor> {
-            Vec::new()
+            let mut byte_size: u32 = 0;
+            let mut writable: coreaudio_sys::Boolean = 0;
+            // SAFETY: Querying global `kAudioUnitProperty_ParameterList` byte size on valid `self.au`.
+            let info_rc = unsafe {
+                coreaudio_sys::AudioUnitGetPropertyInfo(
+                    self.au,
+                    K_AUDIO_UNIT_PROPERTY_PARAMETER_LIST,
+                    coreaudio_sys::kAudioUnitScope_Global,
+                    0,
+                    &raw mut byte_size,
+                    &raw mut writable,
+                )
+            };
+            let id_size = std::mem::size_of::<coreaudio_sys::AudioUnitParameterID>();
+            let count = (byte_size as usize / id_size).min(MAX_AU_PARAMETERS);
+            if info_rc != 0 || count == 0 {
+                return Vec::new();
+            }
+            let mut param_ids: Vec<coreaudio_sys::AudioUnitParameterID> = vec![0; count];
+            let mut fetch_bytes = (count * id_size) as u32;
+            // SAFETY: Reading `count` `AudioUnitParameterID`s into pre-allocated `param_ids`.
+            let get_rc = unsafe {
+                coreaudio_sys::AudioUnitGetProperty(
+                    self.au,
+                    K_AUDIO_UNIT_PROPERTY_PARAMETER_LIST,
+                    coreaudio_sys::kAudioUnitScope_Global,
+                    0,
+                    param_ids.as_mut_ptr().cast::<c_void>(),
+                    &raw mut fetch_bytes,
+                )
+            };
+            if get_rc != 0 {
+                return Vec::new();
+            }
+            let actual = (fetch_bytes as usize / id_size).min(param_ids.len());
+            param_ids
+                .into_iter()
+                .take(actual)
+                .map(|pid| {
+                    let mut cur: coreaudio_sys::AudioUnitParameterValue = 0.0;
+                    // SAFETY: Reading current value for reported parameter ID `pid`.
+                    let val_rc = unsafe {
+                        coreaudio_sys::AudioUnitGetParameter(
+                            self.au,
+                            pid,
+                            coreaudio_sys::kAudioUnitScope_Global,
+                            0,
+                            &raw mut cur,
+                        )
+                    };
+                    let default_val = if val_rc == 0 && cur.is_finite() {
+                        f64::from(cur)
+                    } else {
+                        0.0
+                    };
+                    let min_val = default_val.min(0.0);
+                    let max_val = default_val.max(1.0);
+                    PluginParamDescriptor::new(
+                        pid,
+                        format!("param_{pid}"),
+                        min_val,
+                        max_val,
+                        default_val,
+                    )
+                })
+                .collect()
         }
 
         pub fn save_state(&self) -> Result<Vec<u8>, PluginControlStatus> {
@@ -406,7 +472,7 @@ mod macos_imp {
                 return Err(PluginControlStatus::Err);
             }
             // SAFETY: Reading bytes from valid `binary_data` before releasing.
-            let bytes = unsafe {
+            unsafe {
                 let len = CFDataGetLength(binary_data);
                 let ptr = CFDataGetBytePtr(binary_data);
                 let res = if len > 0 && !ptr.is_null() {
@@ -416,8 +482,7 @@ mod macos_imp {
                 };
                 CFRelease(binary_data);
                 res
-            };
-            bytes
+            }
         }
 
         #[must_use]
@@ -536,15 +601,15 @@ mod macos_imp {
 
             self.input_state.channels = num_in;
             self.input_state.frames = frames;
-            for ch in 0..num_in {
+            for (ch, plane) in self.input_state.planar.iter_mut().enumerate().take(num_in) {
                 if let Some(src) = view.audio_in_channel(ch, frames) {
-                    self.input_state.planar[ch][..frames].copy_from_slice(src);
+                    plane[..frames].copy_from_slice(src);
                 } else {
-                    self.input_state.planar[ch][..frames].fill(0.0);
+                    plane[..frames].fill(0.0);
                 }
             }
-            for ch in 0..num_out {
-                self.out_planar[ch][..frames].fill(0.0);
+            for plane in self.out_planar.iter_mut().take(num_out) {
+                plane[..frames].fill(0.0);
             }
 
             let block_sample_time = take_and_advance_sample_time(&mut self.sample_time, frames);
@@ -594,9 +659,9 @@ mod macos_imp {
             };
 
             if render_rc == 0 {
-                for ch in 0..num_out {
+                for (ch, plane) in self.out_planar.iter().enumerate().take(num_out) {
                     if let Some(dst) = view.audio_out_channel_mut(ch, frames) {
-                        dst.copy_from_slice(&self.out_planar[ch][..frames]);
+                        dst.copy_from_slice(&plane[..frames]);
                     }
                 }
             } else {

@@ -33,7 +33,7 @@ impl InsetShadowMaterialKey {
     /// Builds a bit-exact interning key from `uniform`.
     #[inline]
     #[must_use]
-    pub fn from_uniform(uniform: &InsetShadowUniform) -> Self {
+    pub const fn from_uniform(uniform: &InsetShadowUniform) -> Self {
         Self {
             fill: quantize_vec4_bits(uniform.fill),
             shadow_color: quantize_vec4_bits(uniform.shadow_color),

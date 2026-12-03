@@ -12,14 +12,19 @@ use crate::{
     Button,
     accessibility::A11yNode,
     environment::VutEnvironment,
-    focus::{FocusManager, next_auto_tab_index},
+    focus::{
+        FocusActivate, FocusManager, next_auto_tab_index, reveal_focus_visible,
+        set_focus_from_pointer,
+    },
     responsive::TextDirectionRes,
     signals::SignalCommandsExt,
     style::{HasModifier, Modifier},
     theme::{BorderRole, RadiusRole, SurfaceRole, ThemedStyle},
-    touch::{TouchGestureMessage, TouchTargetMinimum},
+    touch::{TouchGestureArena, TouchGestureMessage, TouchTargetMinimum, logical_node_rect},
     widget::{Widget, WidgetTuple},
 };
+
+const CAROUSEL_SWIPE_MIN_VELOCITY_PX_S: f32 = 140.0;
 
 /// Message emitted whenever a [`Carousel`] switches its active page.
 #[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
@@ -139,18 +144,14 @@ impl<P: WidgetTuple> HasModifier for Carousel<P> {
     }
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
-fn on_carousel_dot_click(
-    trigger: On<'_, '_, PointerClick>,
-    dots: Query<'_, '_, &CarouselDotMarker>,
-    mut carousels: Query<'_, '_, (&mut CarouselState, &mut A11yNode)>,
-    mut out: MessageWriter<'_, CarouselPageChanged>,
-    mut commands: Commands<'_, '_>,
+fn activate_carousel_dot(
+    dot_entity: Entity,
+    dots: &Query<'_, '_, &CarouselDotMarker>,
+    carousels: &mut Query<'_, '_, (&mut CarouselState, &mut A11yNode)>,
+    out: &mut MessageWriter<'_, CarouselPageChanged>,
+    commands: &mut Commands<'_, '_>,
 ) {
-    let Ok(dot) = dots.get(trigger.entity) else {
+    let Ok(dot) = dots.get(dot_entity) else {
         return;
     };
     if let Ok((mut st, mut a11y)) = carousels.get_mut(dot.carousel)
@@ -167,6 +168,47 @@ fn on_carousel_dot_click(
             page: dot.index,
         });
     }
+}
+
+fn on_carousel_dot_click(
+    mut trigger: On<'_, '_, PointerClick>,
+    dots: Query<'_, '_, &CarouselDotMarker>,
+    mut carousels: Query<'_, '_, (&mut CarouselState, &mut A11yNode)>,
+    focus_mgr: Option<ResMut<'_, FocusManager>>,
+    mut out: MessageWriter<'_, CarouselPageChanged>,
+    mut commands: Commands<'_, '_>,
+) {
+    trigger.propagate(false);
+    if let Some(mut fm) = focus_mgr {
+        set_focus_from_pointer(&mut fm, &mut commands, trigger.entity);
+    }
+    activate_carousel_dot(
+        trigger.entity,
+        &dots,
+        &mut carousels,
+        &mut out,
+        &mut commands,
+    );
+}
+
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "Bevy SystemParam requires pass-by-value"
+)]
+fn on_carousel_dot_activate(
+    trigger: On<'_, '_, FocusActivate>,
+    dots: Query<'_, '_, &CarouselDotMarker>,
+    mut carousels: Query<'_, '_, (&mut CarouselState, &mut A11yNode)>,
+    mut out: MessageWriter<'_, CarouselPageChanged>,
+    mut commands: Commands<'_, '_>,
+) {
+    activate_carousel_dot(
+        trigger.target,
+        &dots,
+        &mut carousels,
+        &mut out,
+        &mut commands,
+    );
 }
 
 impl<P: WidgetTuple> Widget for Carousel<P> {
@@ -256,7 +298,8 @@ impl<P: WidgetTuple> Widget for Carousel<P> {
                             .selected(is_active),
                         next_auto_tab_index(),
                     ))
-                    .observe(on_carousel_dot_click);
+                    .observe(on_carousel_dot_click)
+                    .observe(on_carousel_dot_activate);
                 }
             });
         });
@@ -265,56 +308,134 @@ impl<P: WidgetTuple> Widget for Carousel<P> {
     }
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CarouselKeyCommand {
+    None,
+    Step(isize),
+    First,
+    Last,
+}
+
+type CarouselInputQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static mut CarouselState,
+        &'static mut A11yNode,
+        Option<&'static ComputedNode>,
+        Option<&'static UiGlobalTransform>,
+    ),
+>;
+
+#[derive(bevy::ecs::system::SystemParam)]
+pub(crate) struct CarouselInputStreams<'w, 's> {
+    gestures: MessageReader<'w, 's, TouchGestureMessage>,
+    arena: Option<Res<'w, TouchGestureArena>>,
+    keys: MessageReader<'w, 's, KeyboardInput>,
+    dir: Option<Res<'w, TextDirectionRes>>,
+}
+
 pub(crate) fn handle_carousel_input(
-    mut gestures: MessageReader<'_, '_, TouchGestureMessage>,
-    mut keys: MessageReader<'_, '_, KeyboardInput>,
-    focus_mgr: Option<Res<'_, FocusManager>>,
-    dir: Option<Res<'_, TextDirectionRes>>,
-    mut carousels: Query<'_, '_, (Entity, &mut CarouselState, &mut A11yNode)>,
+    mut streams: CarouselInputStreams<'_, '_>,
+    mut focus_mgr: Option<ResMut<'_, FocusManager>>,
+    mut carousels: CarouselInputQuery<'_, '_>,
     mut out: MessageWriter<'_, CarouselPageChanged>,
     mut commands: Commands<'_, '_>,
 ) {
-    let is_rtl = dir.as_deref().is_some_and(|d| d.0 == TextDirection::Rtl);
-    let mut touch_delta: isize = 0;
-    for g in gestures.read() {
+    let is_rtl = streams
+        .dir
+        .as_deref()
+        .is_some_and(|d| d.0 == TextDirection::Rtl);
+    let mut swipe_event: Option<(vut_core::PointerIdKey, isize, Vec2)> = None;
+    for g in streams.gestures.read() {
         if let TouchGestureMessage::DragEnded {
+            pointer,
             velocity,
             vertical: false,
             ..
         } = *g
-            && velocity.x.abs() > 140.0
+            && velocity.x.abs() > CAROUSEL_SWIPE_MIN_VELOCITY_PX_S
         {
             let dir_sign = if velocity.x < 0.0 { 1 } else { -1 };
-            touch_delta = if is_rtl { -dir_sign } else { dir_sign };
+            let step = if is_rtl { -dir_sign } else { dir_sign };
+            let origin = streams
+                .arena
+                .as_deref()
+                .and_then(|ar| ar.start_position(pointer))
+                .unwrap_or(Vec2::NAN);
+            swipe_event = Some((pointer, step, origin));
         }
     }
 
-    let focused = focus_mgr.and_then(|fm| fm.focused_entity);
-    let mut key_delta: isize = 0;
-    for ev in keys.read() {
+    let focused = focus_mgr.as_deref().and_then(|fm| fm.focused_entity);
+    let mut key_cmd = CarouselKeyCommand::None;
+    for ev in streams.keys.read() {
         if ev.state != ButtonState::Pressed {
             continue;
         }
         match ev.key_code {
-            KeyCode::ArrowRight => key_delta = if is_rtl { -1 } else { 1 },
-            KeyCode::ArrowLeft => key_delta = if is_rtl { 1 } else { -1 },
+            KeyCode::ArrowRight => {
+                key_cmd = CarouselKeyCommand::Step(if is_rtl { -1 } else { 1 });
+            }
+            KeyCode::ArrowLeft => {
+                key_cmd = CarouselKeyCommand::Step(if is_rtl { 1 } else { -1 });
+            }
+            KeyCode::Home => key_cmd = CarouselKeyCommand::First,
+            KeyCode::End => key_cmd = CarouselKeyCommand::Last,
             _ => {}
         }
     }
 
-    for (entity, mut st, mut a11y) in &mut carousels {
-        let delta = if touch_delta != 0 {
-            touch_delta
-        } else if focused == Some(entity) {
-            key_delta
-        } else {
-            0
-        };
-        if delta != 0 && st.step_page(delta) {
+    if swipe_event.is_none() && key_cmd == CarouselKeyCommand::None {
+        return;
+    }
+
+    for (entity, mut st, mut a11y, comp_opt, ugt_opt) in &mut carousels {
+        let mut changed = false;
+        if let Some((pointer, step, origin)) = swipe_event {
+            let claimed_elsewhere = streams
+                .arena
+                .as_deref()
+                .is_some_and(|ar| ar.is_claimed_by_other(pointer, entity));
+            let in_bounds = match (comp_opt, ugt_opt) {
+                (Some(comp), Some(ugt)) => {
+                    if let Some((tl, sz)) = logical_node_rect(comp, ugt) {
+                        !origin.is_finite()
+                            || (origin.x >= tl.x
+                                && origin.x <= tl.x + sz.x
+                                && origin.y >= tl.y
+                                && origin.y <= tl.y + sz.y)
+                    } else {
+                        true
+                    }
+                }
+                _ => true,
+            };
+            if !claimed_elsewhere && in_bounds {
+                changed = st.step_page(step);
+            }
+        } else if focused == Some(entity) && key_cmd != CarouselKeyCommand::None {
+            if let Some(fm) = focus_mgr.as_deref_mut() {
+                reveal_focus_visible(fm);
+            }
+            changed = match key_cmd {
+                CarouselKeyCommand::Step(d) => st.step_page(d),
+                CarouselKeyCommand::First if st.page_count > 0 && st.active_page != 0 => {
+                    st.active_page = 0;
+                    true
+                }
+                CarouselKeyCommand::Last
+                    if st.page_count > 0 && st.active_page + 1 < st.page_count =>
+                {
+                    st.active_page = st.page_count - 1;
+                    true
+                }
+                _ => false,
+            };
+        }
+
+        if changed {
             a11y.position_in_set = Some(st.active_page + 1);
             if let Some(sig) = st.bind {
                 commands.set_signal(sig, st.active_page);

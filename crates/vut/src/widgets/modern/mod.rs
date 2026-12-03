@@ -54,7 +54,15 @@ impl Plugin for VutModernWidgetsPlugin {
                     .run_if(any_with_component::<SegmentedControlState>),
                 controls::sync_segmented_control_visuals
                     .run_if(any_with_component::<SegmentedControlState>),
-                controls::sync_range_slider_visuals.run_if(any_with_component::<RangeSliderState>),
+                (
+                    controls::handle_range_slider_touch_capture
+                        .before(crate::widgets::scroll_view::touch::handle_widget_scroll_touch)
+                        .before(crate::scroll::ScrollTouchSet),
+                    controls::handle_range_slider_keyboard,
+                    controls::sync_range_slider_visuals,
+                )
+                    .chain()
+                    .run_if(any_with_component::<RangeSliderState>),
                 disclosure_and_color::animate_skeleton_shimmer
                     .run_if(any_with_component::<disclosure_and_color::SkeletonMarker>),
                 disclosure_and_color::handle_accordion_a11y_expand

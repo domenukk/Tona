@@ -71,6 +71,7 @@ pub struct ThemedStyleContext<'w, 's> {
     scope_table: Option<Res<'w, ThemeScopeTable>>,
     fonts: Res<'w, ThemeFonts>,
     focus_mgr: Option<Res<'w, crate::focus::FocusManager>>,
+    modality: Option<Res<'w, crate::touch::InputModality>>,
     parents: Query<'w, 's, &'static ChildOf>,
     scopes: Query<'w, 's, &'static ThemeScope>,
     changed_scopes: Query<'w, 's, (), Changed<ThemeScope>>,
@@ -511,16 +512,21 @@ fn sync_one_styled_entity(
     let is_selected = selected_opt.is_some_and(|s| s.0);
     let is_focused = focused_entity == Some(entity);
 
+    let suppress_hover = ctx
+        .modality
+        .as_deref()
+        .copied()
+        .is_some_and(crate::touch::InputModality::suppress_hover);
+    let effective_interaction = match interaction_opt.copied() {
+        Some(crate::Interaction::Hovered) if suppress_hover => Some(crate::Interaction::None),
+        other => other,
+    };
+
     apply_surface_and_border(
         entity,
         style,
         theme,
-        (
-            interaction_opt.copied(),
-            is_selected,
-            is_focused,
-            is_disabled,
-        ),
+        (effective_interaction, is_selected, is_focused, is_disabled),
         SurfaceTargets {
             node: node_opt,
             bg: bg_opt,
@@ -787,18 +793,33 @@ pub fn sync_themed_styles_system(
     ctx: ThemedStyleContext<'_, '_>,
     mut styles_q: ThemedStyleEntityQuery<'_, '_>,
     mut prev_focused: Local<'_, Option<Entity>>,
+    mut prev_suppress_hover: Local<'_, bool>,
     mut commands: Commands<'_, '_>,
 ) {
-    let focused_entity = ctx.focus_mgr.as_deref().and_then(|fm| fm.focused_entity);
+    let focused_entity = ctx
+        .focus_mgr
+        .as_deref()
+        .filter(|fm| fm.is_focus_ring_visible())
+        .and_then(|fm| fm.focused_entity);
     let old_focused = *prev_focused;
     let focus_changed = old_focused != focused_entity;
     if focus_changed {
         *prev_focused = focused_entity;
     }
 
+    let suppress_hover = ctx
+        .modality
+        .as_deref()
+        .copied()
+        .is_some_and(crate::touch::InputModality::suppress_hover);
+    let hover_mode_changed = *prev_suppress_hover != suppress_hover;
+    if hover_mode_changed {
+        *prev_suppress_hover = suppress_hover;
+    }
+
     let theme_dirty =
         ctx.active.is_changed() || ctx.fonts.is_changed() || !ctx.changed_scopes.is_empty();
-    if !theme_dirty && !focus_changed && ctx.changed_nodes.is_empty() {
+    if !theme_dirty && !focus_changed && !hover_mode_changed && ctx.changed_nodes.is_empty() {
         return;
     }
 
@@ -808,6 +829,14 @@ pub fn sync_themed_styles_system(
             sync_one_styled_entity(item, &ctx, no_scopes, focused_entity, &mut commands);
         }
         return;
+    }
+
+    if hover_mode_changed {
+        for item in &mut styles_q {
+            if item.1.interactive_state_layer && item.5.0 == Some(&crate::Interaction::Hovered) {
+                sync_one_styled_entity(item, &ctx, no_scopes, focused_entity, &mut commands);
+            }
+        }
     }
 
     for entity in &ctx.changed_nodes {

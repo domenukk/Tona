@@ -129,35 +129,92 @@ fn apply_chip_selection(
     }
 }
 
+type ChipToggleQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static mut ChipState,
+        &'static mut BackgroundColor,
+        &'static mut ThemedColor,
+        Option<&'static mut crate::accessibility::A11yNode>,
+        &'static Children,
+    ),
+>;
+
+fn toggle_chip_entity(
+    widget_entity: Entity,
+    bind_signal: Option<Entity>,
+    state_q: &mut ChipToggleQuery<'_, '_>,
+    text_q: &mut Query<'_, '_, (&mut TextColor, &mut ThemedColor), Without<ChipState>>,
+    theme: &ThemeTokens,
+    commands: &mut Commands<'_, '_>,
+) {
+    match state_q.get_mut(widget_entity) {
+        Ok((mut state, mut bg, mut tc, a11y_opt, children)) => {
+            state.selected = !state.selected;
+            let sel = state.selected;
+            if let Some(mut a11y) = a11y_opt {
+                a11y.is_selected = sel;
+                a11y.toggled = Some(if sel {
+                    crate::accessibility::A11yToggled::True
+                } else {
+                    crate::accessibility::A11yToggled::False
+                });
+            }
+            apply_chip_selection(sel, &mut bg, &mut tc, children, text_q, theme);
+            if let Some(sig) = bind_signal {
+                commands.set_signal(sig, sel);
+            }
+        }
+        Err(err) => {
+            tracing::trace!("Chip {widget_entity:?} toggle query miss: {err}");
+        }
+    }
+}
+
 fn attach_chip_observers(
     cmd: &mut EntityCommands<'_>,
     widget_entity: Entity,
     bind_signal: Option<Entity>,
 ) {
-    // Toggle selected on click
+    // Toggle selected on pointer click (`:focus-visible` suppressed until keyboard use)
     cmd.observe(
-        move |_: On<'_, '_, PointerClick>,
-              mut state_q: Query<
-            '_,
-            '_,
-            (
-                &mut ChipState,
-                &mut BackgroundColor,
-                &mut ThemedColor,
-                &Children,
-            ),
-        >,
+        move |mut trigger: On<'_, '_, PointerClick>,
+              mut state_q: ChipToggleQuery<'_, '_>,
+              mut text_q: Query<'_, '_, (&mut TextColor, &mut ThemedColor), Without<ChipState>>,
+              focus_mgr: Option<ResMut<'_, crate::focus::FocusManager>>,
+              theme: Res<'_, ThemeTokens>,
+              mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
+            if let Some(mut fm) = focus_mgr {
+                crate::focus::set_focus_from_pointer(&mut fm, &mut commands, widget_entity);
+            }
+            toggle_chip_entity(
+                widget_entity,
+                bind_signal,
+                &mut state_q,
+                &mut text_q,
+                &theme,
+                &mut commands,
+            );
+        },
+    );
+
+    // Toggle selected on keyboard Space/Enter or gamepad South (`FocusActivate`)
+    cmd.observe(
+        move |_: On<'_, '_, crate::focus::FocusActivate>,
+              mut state_q: ChipToggleQuery<'_, '_>,
               mut text_q: Query<'_, '_, (&mut TextColor, &mut ThemedColor), Without<ChipState>>,
               theme: Res<'_, ThemeTokens>,
               mut commands: Commands<'_, '_>| {
-            if let Ok((mut state, mut bg, mut tc, children)) = state_q.get_mut(widget_entity) {
-                state.selected = !state.selected;
-                let sel = state.selected;
-                apply_chip_selection(sel, &mut bg, &mut tc, children, &mut text_q, &theme);
-                if let Some(sig) = bind_signal {
-                    commands.set_signal(sig, sel);
-                }
-            }
+            toggle_chip_entity(
+                widget_entity,
+                bind_signal,
+                &mut state_q,
+                &mut text_q,
+                &theme,
+                &mut commands,
+            );
         },
     );
 
@@ -208,6 +265,7 @@ impl Widget for Chip {
             Node {
                 flex_direction: FlexDirection::Row,
                 align_items: AlignItems::Center,
+                justify_content: JustifyContent::Center,
                 padding: UiRect::axes(Val::Px(10.0), Val::Px(4.0)),
                 column_gap: Val::Px(4.0),
                 border_radius: BorderRadius::all(Val::Px(12.0)),
@@ -225,11 +283,13 @@ impl Widget for Chip {
             },
             crate::accessibility::A11yNode::new(crate::accessibility::A11yRole::ToggleButton)
                 .label(self.label.as_ref())
+                .selected(is_selected)
                 .toggled(if is_selected {
                     crate::accessibility::A11yToggled::True
                 } else {
                     crate::accessibility::A11yToggled::False
                 }),
+            crate::focus::next_auto_tab_index(),
             bevy::window::CursorIcon::System(bevy::window::SystemCursorIcon::Pointer),
         ));
 
@@ -246,6 +306,7 @@ impl Widget for Chip {
                 },
                 TextColor(ThemeTokens::default().resolve(&chip_text_color(is_selected))),
                 chip_text_color(is_selected),
+                Pickable::IGNORE,
             ));
 
             // Dismiss button

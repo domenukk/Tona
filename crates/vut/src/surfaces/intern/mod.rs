@@ -42,12 +42,13 @@ pub const fn quantize_f32_bits(value: f32) -> u32 {
 /// Canonicalizes a [`Vec4`] to bit-exact hashable `u32` lanes.
 #[inline]
 #[must_use]
-pub fn quantize_vec4_bits(v: Vec4) -> [u32; 4] {
+pub const fn quantize_vec4_bits(v: Vec4) -> [u32; 4] {
+    let [x, y, z, w] = v.to_array();
     [
-        quantize_f32_bits(v.x),
-        quantize_f32_bits(v.y),
-        quantize_f32_bits(v.z),
-        quantize_f32_bits(v.w),
+        quantize_f32_bits(x),
+        quantize_f32_bits(y),
+        quantize_f32_bits(z),
+        quantize_f32_bits(w),
     ]
 }
 

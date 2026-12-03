@@ -5,18 +5,21 @@ use bevy::{
 
 use crate::{
     Button, Interaction,
+    accessibility::A11yNode,
     environment::VutEnvironment,
-    focus::{FocusManager, next_auto_tab_index, set_focus},
+    focus::{FocusManager, next_auto_tab_index, reveal_focus_visible, set_focus_from_pointer},
     signals::SignalCommandsExt,
     style::{HasModifier, Modifier},
     theme::TactilePalette,
+    touch::{TouchGestureArena, logical_node_rect},
     widget::Widget,
 };
 
-const XYPAD_HALF_SCALE: f32 = 0.5;
 const XYPAD_CENTER_COORD: f32 = 0.5;
 const XYPAD_KEY_STEP: f32 = 0.02;
 const XYPAD_KEY_FINE_STEP: f32 = 0.0025;
+const XYPAD_CURSOR_SIZE_PX: f32 = 12.0;
+const XYPAD_CURSOR_HALF_PX: f32 = XYPAD_CURSOR_SIZE_PX * 0.5;
 
 /// An interactive XY pad widget.
 #[derive(Debug)]
@@ -149,36 +152,41 @@ impl XyPadBindSignals {
     }
 }
 
+fn sync_xypad_a11y(a11y_opt: Option<Mut<'_, A11yNode>>, x: f32, y: f32) {
+    if let Some(mut a11y) = a11y_opt {
+        let next_val = format!("{x:.2}, {y:.2}");
+        if a11y.as_ref().value.as_deref() != Some(next_val.as_str()) {
+            a11y.value = Some(next_val);
+        }
+    }
+}
+
 fn apply_xypad_pointer_sample(
     entity: Entity,
     q_rel: &Query<'_, '_, &RelativeCursorPosition>,
-    q_state: &mut Query<'_, '_, &mut XyPadState>,
+    q_state: &mut Query<'_, '_, (&mut XyPadState, Option<&mut A11yNode>)>,
     bindings: XyPadBindSignals,
     require_dragging: bool,
     commands: &mut Commands<'_, '_>,
 ) {
     if let Ok(rel) = q_rel.get(entity)
         && let Some(pos) = rel.normalized
-        && let Ok(mut state) = q_state.get_mut(entity)
+        && let Ok((mut state, a11y_opt)) = q_state.get_mut(entity)
         && (!require_dragging || state.is_dragging)
     {
         let xy = normalized_cursor_to_xy(pos);
-        state.x = xy.x;
-        state.y = xy.y;
-        if !require_dragging {
-            state.is_dragging = true;
+        let changed = state.as_ref().x.to_bits() != xy.x.to_bits()
+            || state.as_ref().y.to_bits() != xy.y.to_bits();
+        if changed || (!require_dragging && !state.as_ref().is_dragging) {
+            state.x = xy.x;
+            state.y = xy.y;
+            if !require_dragging {
+                state.is_dragging = true;
+            }
         }
-        if let Some(bx) = bindings.bind_x {
-            commands.set_signal(
-                bx,
-                bindings.min_x + state.x * (bindings.max_x - bindings.min_x),
-            );
-        }
-        if let Some(by) = bindings.bind_y {
-            commands.set_signal(
-                by,
-                bindings.min_y + state.y * (bindings.max_y - bindings.min_y),
-            );
+        if changed {
+            sync_xypad_a11y(a11y_opt, xy.x, xy.y);
+            bindings.emit(commands, xy.x, xy.y);
         }
     }
 }
@@ -189,13 +197,14 @@ fn attach_xypad_observers(
     bindings: XyPadBindSignals,
 ) {
     cmd.observe(
-        move |_: On<'_, '_, PointerPress>,
+        move |mut trigger: On<'_, '_, PointerPress>,
               q_rel: Query<'_, '_, &RelativeCursorPosition>,
-              mut q_state: Query<'_, '_, &mut XyPadState>,
+              mut q_state: Query<'_, '_, (&mut XyPadState, Option<&mut A11yNode>)>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
-                set_focus(&mut fm, &mut commands, entity);
+                crate::focus::set_focus_from_pointer(&mut fm, &mut commands, entity);
             }
             apply_xypad_pointer_sample(
                 entity,
@@ -210,17 +219,20 @@ fn attach_xypad_observers(
 
     cmd.observe(
         move |_: On<'_, '_, PointerRelease>, mut q_state: Query<'_, '_, &mut XyPadState>| {
-            if let Ok(mut state) = q_state.get_mut(entity) {
+            if let Ok(mut state) = q_state.get_mut(entity)
+                && state.as_ref().is_dragging
+            {
                 state.is_dragging = false;
             }
         },
     );
 
     cmd.observe(
-        move |_: On<'_, '_, PointerDragStart>,
+        move |mut trigger: On<'_, '_, PointerDragStart>,
               q_rel: Query<'_, '_, &RelativeCursorPosition>,
-              mut q_state: Query<'_, '_, &mut XyPadState>,
+              mut q_state: Query<'_, '_, (&mut XyPadState, Option<&mut A11yNode>)>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             apply_xypad_pointer_sample(
                 entity,
                 &q_rel,
@@ -233,17 +245,20 @@ fn attach_xypad_observers(
     );
 
     cmd.observe(
-        move |_: On<'_, '_, PointerDrag>,
+        move |mut trigger: On<'_, '_, PointerDrag>,
               q_rel: Query<'_, '_, &RelativeCursorPosition>,
-              mut q_state: Query<'_, '_, &mut XyPadState>,
+              mut q_state: Query<'_, '_, (&mut XyPadState, Option<&mut A11yNode>)>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             apply_xypad_pointer_sample(entity, &q_rel, &mut q_state, bindings, true, &mut commands);
         },
     );
 
     cmd.observe(
         move |_: On<'_, '_, PointerDragEnd>, mut q_state: Query<'_, '_, &mut XyPadState>| {
-            if let Ok(mut state) = q_state.get_mut(entity) {
+            if let Ok(mut state) = q_state.get_mut(entity)
+                && state.as_ref().is_dragging
+            {
                 state.is_dragging = false;
             }
         },
@@ -290,13 +305,19 @@ impl Widget for XyPad {
         cmd.with_children(|inner| {
             let mut inner_cmd = inner.spawn((
                 Node {
-                    width: Val::Px(12.0),
-                    height: Val::Px(12.0),
+                    width: Val::Px(XYPAD_CURSOR_SIZE_PX),
+                    height: Val::Px(XYPAD_CURSOR_SIZE_PX),
                     position_type: PositionType::Absolute,
                     left: Val::Percent(50.0),
                     top: Val::Percent(50.0),
+                    margin: UiRect {
+                        left: Val::Px(-XYPAD_CURSOR_HALF_PX),
+                        top: Val::Px(-XYPAD_CURSOR_HALF_PX),
+                        ..UiRect::ZERO
+                    },
                     ..default()
                 },
+                Pickable::IGNORE,
                 XyPadCursor,
             ));
             let inner_mod = Modifier::new()
@@ -311,9 +332,9 @@ impl Widget for XyPad {
     }
 }
 
-/// Update xypad visuals.
+/// Updates [`XyPad`] cursor positions strictly when [`XyPadState`] changes (`0 ns` when idle).
 pub fn update_xypad_visuals(
-    q_pad: Query<'_, '_, (&XyPadState, &Children)>,
+    q_pad: Query<'_, '_, (&XyPadState, &Children), Changed<XyPadState>>,
     mut q_cursor: Query<'_, '_, &mut Node, With<XyPadCursor>>,
 ) {
     for (state, children) in q_pad.iter() {
@@ -340,33 +361,6 @@ pub fn update_xypad_visuals(
     }
 }
 
-#[inline]
-const fn safe_inv_scale(computed: &ComputedNode) -> f32 {
-    let inv = computed.inverse_scale_factor();
-    if inv.is_finite() && inv > f32::EPSILON {
-        inv
-    } else {
-        1.0
-    }
-}
-
-fn node_logical_rect(ugt: &UiGlobalTransform, computed: &ComputedNode) -> Option<(Vec2, Vec2)> {
-    let inv = safe_inv_scale(computed);
-    let logical_size = computed.size() * inv;
-    let logical_center = ugt.translation * inv;
-    if !logical_size.is_finite()
-        || !logical_center.is_finite()
-        || logical_size.x <= f32::EPSILON
-        || logical_size.y <= f32::EPSILON
-    {
-        return None;
-    }
-    Some((
-        logical_center - logical_size * XYPAD_HALF_SCALE,
-        logical_size,
-    ))
-}
-
 fn point_in_rect(pos: Vec2, top_left: Vec2, size: Vec2) -> bool {
     pos.is_finite()
         && pos.x >= top_left.x
@@ -384,57 +378,82 @@ type XyPadControlQuery<'w, 's> = Query<
         Option<&'static XyPadBindSignals>,
         Option<&'static UiGlobalTransform>,
         Option<&'static ComputedNode>,
+        Option<&'static mut A11yNode>,
     ),
 >;
 
 fn apply_xypad_touches(
     touches: &Touches,
+    mut arena: Option<&mut TouchGestureArena>,
     mut focus_manager: Option<&mut FocusManager>,
     pads: &mut XyPadControlQuery<'_, '_>,
     commands: &mut Commands<'_, '_>,
 ) {
-    for (entity, mut state, bind, ugt_opt, computed_opt) in pads {
+    for (entity, mut state, bind, ugt_opt, computed_opt, a11y_opt) in pads {
         let (Some(ugt), Some(computed)) = (ugt_opt, computed_opt) else {
             continue;
         };
-        let Some((top_left, logical_size)) = node_logical_rect(ugt, computed) else {
+        let Some((top_left, logical_size)) = logical_node_rect(computed, ugt) else {
             continue;
         };
         let matched = touches.iter().find(|touch| {
-            point_in_rect(touch.position(), top_left, logical_size)
-                || point_in_rect(touch.start_position(), top_left, logical_size)
+            let key = vut_core::PointerIdKey(touch.id());
+            if let Some(ar) = arena.as_deref() {
+                if ar.is_claimed_by_other(key, entity) {
+                    return false;
+                }
+                if ar.owner_of(key) == Some(entity) {
+                    return true;
+                }
+            }
+            point_in_rect(touch.start_position(), top_left, logical_size)
         });
         if let Some(touch) = matched {
+            let key = vut_core::PointerIdKey(touch.id());
+            if let Some(ar) = arena.as_deref_mut()
+                && !ar.claim_pointer(key, entity)
+            {
+                continue;
+            }
             let uv = ((touch.position() - top_left) / logical_size).clamp(Vec2::ZERO, Vec2::ONE);
             let (next_x, next_y) = (uv.x, (1.0 - uv.y).clamp(0.0, 1.0));
             if touches.just_pressed(touch.id())
                 && let Some(fm) = focus_manager.as_deref_mut()
             {
-                set_focus(fm, commands, entity);
+                set_focus_from_pointer(fm, commands, entity);
             }
-            if state.as_ref().x.to_bits() != next_x.to_bits()
-                || state.as_ref().y.to_bits() != next_y.to_bits()
-                || !state.as_ref().is_dragging
-            {
+            let coord_changed = state.as_ref().x.to_bits() != next_x.to_bits()
+                || state.as_ref().y.to_bits() != next_y.to_bits();
+            if coord_changed || !state.as_ref().is_dragging {
                 let s = state.as_mut();
                 s.x = next_x;
                 s.y = next_y;
                 s.is_dragging = true;
             }
-            if let Some(b) = bind {
-                b.emit(commands, next_x, next_y);
+            if coord_changed {
+                sync_xypad_a11y(a11y_opt, next_x, next_y);
+                if let Some(b) = bind {
+                    b.emit(commands, next_x, next_y);
+                }
             }
         } else if state.as_ref().is_dragging
             && (touches.any_just_released() || touches.any_just_canceled())
-            && touches
+        {
+            // Keep `TouchGestureArena` claim alive through the rest of this `Update` tick so
+            // sibling `ScrollView`/`Carousel` ignore the matching `DragEnded`; swept next frame.
+            let released = touches
                 .iter_just_released()
                 .chain(touches.iter_just_canceled())
                 .any(|touch| {
-                    point_in_rect(touch.position(), top_left, logical_size)
+                    let key = vut_core::PointerIdKey(touch.id());
+                    arena
+                        .as_deref()
+                        .is_some_and(|ar| ar.owner_of(key) == Some(entity))
                         || point_in_rect(touch.start_position(), top_left, logical_size)
-                })
-        {
-            state.is_dragging = false;
+                });
+            if released {
+                state.is_dragging = false;
+            }
         }
     }
 }
@@ -442,12 +461,16 @@ fn apply_xypad_touches(
 fn apply_xypad_keyboard(
     focused_ent: Entity,
     kb: &ButtonInput<KeyCode>,
+    focus_manager: Option<&mut FocusManager>,
     pads: &mut XyPadControlQuery<'_, '_>,
     commands: &mut Commands<'_, '_>,
 ) {
-    let Ok((_, mut state, bind, _, _)) = pads.get_mut(focused_ent) else {
+    let Ok((_, mut state, bind, _, _, a11y_opt)) = pads.get_mut(focused_ent) else {
         return;
     };
+    if let Some(fm) = focus_manager {
+        reveal_focus_visible(fm);
+    }
     let step = if kb.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]) {
         XYPAD_KEY_FINE_STEP
     } else {
@@ -486,20 +509,22 @@ fn apply_xypad_keyboard(
         let s = state.as_mut();
         s.x = x;
         s.y = y;
+        sync_xypad_a11y(a11y_opt, x, y);
         if let Some(b) = bind {
             b.emit(commands, x, y);
         }
     }
 }
 
-/// Handles multi-touch tracking and focused keyboard arrow/`Home` control for `XyPad` widgets.
-/// Early-outs with zero churn when no touches or navigation keys are active.
+/// Handles multi-touch tracking (with exclusive [`TouchGestureArena`] capture so vertical/diagonal
+/// finger drags never scroll parent containers) and focused keyboard arrow/`Home` control.
 #[expect(
     clippy::needless_pass_by_value,
     reason = "Bevy SystemParam requires pass-by-value"
 )]
 pub fn handle_xypad_touch_and_keyboard(
     touches: Option<Res<'_, Touches>>,
+    mut arena: Option<ResMut<'_, TouchGestureArena>>,
     keyboard: Option<Res<'_, ButtonInput<KeyCode>>>,
     mut focus_manager: Option<ResMut<'_, FocusManager>>,
     mut pads: XyPadControlQuery<'_, '_>,
@@ -524,14 +549,26 @@ pub fn handle_xypad_touch_and_keyboard(
     let focused = focus_manager.as_deref().and_then(|fm| fm.focused_entity);
 
     if has_touch && let Some(t) = touches.as_deref() {
-        apply_xypad_touches(t, focus_manager.as_deref_mut(), &mut pads, &mut commands);
+        apply_xypad_touches(
+            t,
+            arena.as_deref_mut(),
+            focus_manager.as_deref_mut(),
+            &mut pads,
+            &mut commands,
+        );
     }
 
     if has_nav
         && let Some(focused_ent) = focused
         && let Some(kb) = keyboard.as_deref()
     {
-        apply_xypad_keyboard(focused_ent, kb, &mut pads, &mut commands);
+        apply_xypad_keyboard(
+            focused_ent,
+            kb,
+            focus_manager.as_deref_mut(),
+            &mut pads,
+            &mut commands,
+        );
     }
 }
 

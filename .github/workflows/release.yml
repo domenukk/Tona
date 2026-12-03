@@ -58,8 +58,10 @@ jobs:
 
       - name: Free GitHub Actions runner disk space
         run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
-          if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}"; fi
+          sudo rm -rf /usr/share/dotnet &
+          sudo rm -rf /opt/ghc /opt/hostedtoolcache/CodeQL &
+          if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}" & fi
+          wait
           df -h /
 
       - name: Verify manifest version parity and release tag alignment
@@ -262,8 +264,10 @@ jobs:
 
       - name: Free GitHub Actions runner disk space
         run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
-          if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}"; fi
+          sudo rm -rf /usr/share/dotnet &
+          sudo rm -rf /opt/ghc /opt/hostedtoolcache/CodeQL &
+          if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}" & fi
+          wait
           df -h /
 
       - name: Install system and WebAssembly optimizer packages
@@ -436,8 +440,10 @@ jobs:
 
       - name: Free GitHub Actions runner disk space
         run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
-          if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}"; fi
+          sudo rm -rf /usr/share/dotnet &
+          sudo rm -rf /opt/ghc /opt/hostedtoolcache/CodeQL &
+          if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}" & fi
+          wait
           df -h /
 
       - name: Install Ubuntu native headers for crates.io verification builds

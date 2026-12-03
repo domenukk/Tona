@@ -99,7 +99,7 @@ impl SegmentDisplayUniform {
 
     /// Quantized bit-exact interning key shared by static identical displays.
     #[must_use]
-    pub fn intern_key(&self) -> [u32; 20] {
+    pub const fn intern_key(&self) -> [u32; 20] {
         let lit = quantize_vec4_bits(self.lit_color);
         let unlit = quantize_vec4_bits(self.unlit_color);
         let glow = quantize_vec4_bits(self.glow_color);

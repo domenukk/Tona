@@ -13,7 +13,7 @@ use crate::{
     Interaction,
     accessibility::A11yNode,
     environment::VutEnvironment,
-    focus::{FocusManager, OnBlur, next_auto_tab_index, set_focus},
+    focus::{FocusManager, OnBlur, next_auto_tab_index},
     signals::{OnChange, SignalCommandsExt},
     style::{HasModifier, Modifier},
     theme::{ThemeTokens, ThemedColor},
@@ -658,7 +658,7 @@ fn setup_drag_observers(
     bind_signal: Option<Entity>,
 ) {
     cmd.observe(
-        move |trigger: On<'_, '_, PointerDrag>,
+        move |mut trigger: On<'_, '_, PointerDrag>,
               mut query: Query<
             '_,
             '_,
@@ -677,6 +677,7 @@ fn setup_drag_observers(
         >,
               time: Res<'_, Time>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             let Ok((mut state, a11y_node, mut momentum, children)) = query.get_mut(widget_entity)
             else {
                 return;
@@ -760,11 +761,12 @@ fn setup_drag_lifecycle_observers(cmd: &mut EntityCommands<'_>, widget_entity: E
 /// Sets up focus (`PointerPress`, `OnBlur`) and double-click direct-entry observers.
 fn setup_focus_and_click_observers(cmd: &mut EntityCommands<'_>, widget_entity: Entity) {
     cmd.observe(
-        move |_: On<'_, '_, PointerPress>,
+        move |mut trigger: On<'_, '_, PointerPress>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
-                set_focus(&mut fm, &mut commands, widget_entity);
+                crate::focus::set_focus_from_pointer(&mut fm, &mut commands, widget_entity);
             }
         },
     );

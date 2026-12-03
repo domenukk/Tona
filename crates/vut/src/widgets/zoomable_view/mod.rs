@@ -4,7 +4,7 @@ use bevy_picking::prelude::PointerDrag;
 use crate::{
     Interaction,
     environment::VutEnvironment,
-    focus::{FocusManager, next_auto_tab_index, set_focus},
+    focus::{FocusManager, next_auto_tab_index},
     style::{HasModifier, Modifier},
     widget::{Widget, WidgetTuple},
 };
@@ -140,11 +140,12 @@ impl<C: WidgetTuple> Widget for ZoomableView<C> {
         });
 
         cmd.commands().entity(id).observe(
-            move |_: On<'_, '_, PointerPress>,
+            move |mut trigger: On<'_, '_, PointerPress>,
                   focus_manager: Option<ResMut<'_, FocusManager>>,
                   mut commands: Commands<'_, '_>| {
+                trigger.propagate(false);
                 if let Some(mut fm) = focus_manager {
-                    set_focus(&mut fm, &mut commands, id);
+                    crate::focus::set_focus_from_pointer(&mut fm, &mut commands, id);
                 }
             },
         );
@@ -152,7 +153,8 @@ impl<C: WidgetTuple> Widget for ZoomableView<C> {
         // Add observer for panning via drag
         let id_clone = id;
         cmd.commands().entity(id).observe(
-            move |trigger: On<'_, '_, PointerDrag>, mut q: Query<'_, '_, &mut ZoomState>| {
+            move |mut trigger: On<'_, '_, PointerDrag>, mut q: Query<'_, '_, &mut ZoomState>| {
+                trigger.propagate(false);
                 if trigger.delta.is_finite()
                     && let Ok(mut state) = q.get_mut(id_clone)
                 {
@@ -387,6 +389,7 @@ pub fn update_zoomable_physics(
     mut container_q: ZoomContainerQuery<'_, '_>,
     mut content_q: ZoomContentQuery<'_, '_>,
     mut scroll_evr: Option<MessageReader<'_, '_, bevy::input::mouse::MouseWheel>>,
+    modality: Option<Res<'_, crate::touch::InputModality>>,
     (keys, touches, focus_manager): ZoomInputResources<'_>,
 ) {
     let mut wheel_y = 0.0;
@@ -415,8 +418,12 @@ pub fn update_zoomable_physics(
     });
 
     for (entity, mut state, interaction, ugt_opt, computed_opt) in &mut container_q {
-        // 1. Mouse wheel zoom (Ctrl+wheel) or vertical pan when hovered
-        if *interaction == Interaction::Hovered && wheel_y != 0.0 {
+        // 1. Mouse wheel zoom (Ctrl+wheel) or vertical pan when hovered (suppressed in touch mode)
+        let suppress_hover = modality
+            .as_deref()
+            .copied()
+            .is_some_and(crate::touch::InputModality::suppress_hover);
+        if !suppress_hover && *interaction == Interaction::Hovered && wheel_y != 0.0 {
             if is_ctrl {
                 let factor = (1.0 + wheel_y * WHEEL_ZOOM_SPEED).max(WHEEL_ZOOM_MIN_FACTOR);
                 apply_scale_multiplier(&mut state, factor, Vec2::ZERO);
