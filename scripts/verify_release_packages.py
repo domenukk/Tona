@@ -196,6 +196,23 @@ UNPACKED_CHECK_MATRIX: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         ("--bins", "--no-default-features", "--features", "fuzz,dev-tools"),
     ),
     ("tonband (--features vst3)", "tonband", ("--lib", "--features", "vst3")),
+    (
+        "tonband (--features flm-gpu-wgpu)",
+        "tonband",
+        ("--lib", "--features", "flm-gpu-wgpu"),
+    ),
+    (
+        "tonband (wasm32 std,flm-gpu-wgpu)",
+        "tonband",
+        (
+            "--lib",
+            "--target",
+            "wasm32-unknown-unknown",
+            "--no-default-features",
+            "--features",
+            "std,flm-gpu-wgpu",
+        ),
+    ),
     ("vut-audio (--lib --examples)", "vut-audio", ("--lib", "--examples")),
     ("vut-audio (--tests)", "vut-audio", ("--lib", "--tests")),
     ("vut-audio (--features video)", "vut-audio", ("--lib", "--features", "video")),
@@ -210,6 +227,11 @@ UNPACKED_CHECK_MATRIX: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         "tonalang (--features server,mp3,dev-tools --bins --examples)",
         "tonalang",
         ("--features", "server,mp3,dev-tools", "--bins", "--examples"),
+    ),
+    (
+        "tonalang (--features server,flm,flm-agent)",
+        "tonalang",
+        ("--lib", "--features", "server,flm,flm-agent"),
     ),
     ("tona-studio-core (default)", "tona-studio-core", ("--lib",)),
     (
