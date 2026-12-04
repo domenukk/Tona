@@ -19,8 +19,8 @@ pub use interactions::{
 };
 #[cfg(feature = "std")]
 pub use saved_cards::{
-    DeleteSavedPresetButton, EmptySavedPresetsHint, LibraryGridCard, LibrarySavedPresetItem,
-    SaveCurrentPresetButton, handle_library_saved_presets,
+    DeleteSavedPresetButton, DownloadSavedPresetButton, EmptySavedPresetsHint, ImportPresetButton,
+    LibraryGridCard, LibrarySavedPresetItem, SaveCurrentPresetButton, handle_library_saved_presets,
 };
 use vut::{Button, Interaction};
 
@@ -533,7 +533,10 @@ fn spawn_browser_header(
                 ))
                 .with_children(|actions| {
                     #[cfg(feature = "std")]
-                    saved_cards::spawn_save_current_button(actions, font_main, inv_scale);
+                    {
+                        saved_cards::spawn_save_current_button(actions, font_main, inv_scale);
+                        saved_cards::spawn_import_preset_button(actions, font_main, inv_scale);
+                    }
                     actions
                         .spawn((
                             Button,

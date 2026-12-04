@@ -1,3 +1,7 @@
+import 'dart:async' show unawaited;
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 
@@ -5,6 +9,7 @@ import '../../core/bridge/tona_rust_bridge.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/models/studio_models.dart';
 import '../../core/models/studio_preferences_models.dart';
+import '../preferences/studio_export_file_saver.dart';
 import '../preferences/theme_manager.dart';
 
 part 'preset_browser_dialog_factory_part.dart';
@@ -29,6 +34,76 @@ class DevicePreset {
 
   final String name, deviceType, args, category, description;
   final bool isUser;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'name': name,
+    'deviceType': deviceType,
+    'args': args,
+    'category': category,
+    'description': description,
+  };
+
+  /// Encodes a single [DevicePreset] as formatted UTF-8 JSON bytes.
+  Uint8List toJsonBytes() => Uint8List.fromList(
+    utf8.encode('${const JsonEncoder.withIndent('  ').convert(toJson())}\n'),
+  );
+
+  /// Parses either a single device preset JSON object, a `{"presets": [...]}`
+  /// envelope, or a JSON array of preset objects, stripping any UTF-8 BOM.
+  static List<DevicePreset> parseJsonList(
+    String rawJson, {
+    required String fallbackDeviceType,
+  }) {
+    final cleaned =
+        rawJson.startsWith('\u{FEFF}') ? rawJson.substring(1) : rawJson;
+    final decoded = jsonDecode(cleaned);
+    final List<Object?> items;
+    if (decoded is List<Object?>) {
+      items = decoded;
+    } else if (decoded is Map<String, Object?>) {
+      final nested = decoded['presets'];
+      items = nested is List<Object?> ? nested : <Object?>[decoded];
+    } else {
+      throw const FormatException('Expected a JSON object or array of presets');
+    }
+    final result = <DevicePreset>[];
+    for (final Object? entry in items) {
+      if (entry is! Map<String, Object?>) {
+        throw const FormatException('Preset entry must be a JSON object');
+      }
+      final name = (entry['name'] as String?)?.trim() ?? '';
+      if (name.isEmpty) {
+        throw const FormatException('Preset entry is missing a non-empty name');
+      }
+      final rawType =
+          (entry['deviceType'] as String?) ??
+          (entry['device_type'] as String?) ??
+          fallbackDeviceType;
+      final args =
+          (entry['args'] as String?) ?? (entry['args_code'] as String?) ?? '';
+      final category =
+          ((entry['category'] as String?)?.trim().isNotEmpty ?? false)
+              ? (entry['category']! as String).trim()
+              : _kPresetCategoryUser;
+      final description =
+          (entry['description'] as String?)?.trim() ?? 'Imported preset';
+      result.add(
+        DevicePreset(
+          name: name,
+          deviceType:
+              rawType.trim().isEmpty ? fallbackDeviceType : rawType.trim(),
+          args: args.trim(),
+          category: category,
+          description: description,
+          isUser: true,
+        ),
+      );
+    }
+    if (result.isEmpty) {
+      throw const FormatException('Preset file contained no presets');
+    }
+    return result;
+  }
 
   DevicePreset copyWith({
     String? name,
@@ -376,6 +451,8 @@ Future<DevicePreset?> showDevicePresetDialog({
   List<DevicePreset>? initialPresets,
   void Function(DevicePreset preset)? onSelectPreset,
   void Function(String name)? onSavePreset,
+  void Function(DevicePreset preset)? onImportPreset,
+  String? desktopStorageDir,
   String? currentDeviceArgs,
 }) {
   final scoped = StudioThemeScope.maybeOf(context);
@@ -387,6 +464,8 @@ Future<DevicePreset?> showDevicePresetDialog({
         initialPresets: initialPresets,
         onSelectPreset: onSelectPreset,
         onSavePreset: onSavePreset,
+        onImportPreset: onImportPreset,
+        desktopStorageDir: desktopStorageDir,
         currentDeviceArgs: currentDeviceArgs,
       );
       return scoped == null
@@ -407,6 +486,8 @@ class DevicePresetBrowserDialog extends StatefulWidget {
     this.initialPresets,
     this.onSelectPreset,
     this.onSavePreset,
+    this.onImportPreset,
+    this.desktopStorageDir,
     this.currentDeviceArgs,
     super.key,
   });
@@ -415,6 +496,8 @@ class DevicePresetBrowserDialog extends StatefulWidget {
   final List<DevicePreset>? initialPresets;
   final void Function(DevicePreset preset)? onSelectPreset;
   final void Function(String name)? onSavePreset;
+  final void Function(DevicePreset preset)? onImportPreset;
+  final String? desktopStorageDir;
   final String? currentDeviceArgs;
 
   @override
@@ -612,6 +695,122 @@ class _DevicePresetBrowserDialogState extends State<DevicePresetBrowserDialog> {
     });
   }
 
+  Future<void> _exportPresetJson(DevicePreset preset) async {
+    try {
+      final typeStem = StudioExportFileSaver.sanitizeExportFileStem(
+        preset.deviceType,
+        fallback: 'device',
+      );
+      final nameStem = StudioExportFileSaver.sanitizeExportFileStem(
+        preset.name,
+        fallback: 'preset',
+      );
+      final filename = '${typeStem}_$nameStem.json';
+      await StudioExportFileSaver.saveOrDownload(
+        filename: filename,
+        bytes: preset.toJsonBytes(),
+        mimeType: 'application/json;charset=utf-8',
+        desktopStorageDir: widget.desktopStorageDir,
+      );
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text('Exported preset $filename')));
+      }
+    } on Object catch (err) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text('Preset export failed: $err')));
+      }
+    }
+  }
+
+  Future<void> _importPresetJson() async {
+    try {
+      final picked = await StudioExportFileSaver.pickFileWithMetadata(
+        accept: '.json,application/json',
+      );
+      if (picked == null) return;
+      if (picked.bytes.isEmpty) {
+        throw const FormatException('Selected preset file is empty');
+      }
+      final rawJson = utf8.decode(picked.bytes, allowMalformed: false);
+      final imported = DevicePreset.parseJsonList(
+        rawJson,
+        fallbackDeviceType: widget.deviceType,
+      );
+      if (!mounted) return;
+      setState(() {
+        for (final DevicePreset preset in imported) {
+          _presets.removeWhere(
+            (DevicePreset p) =>
+                p.name.toLowerCase() == preset.name.toLowerCase(),
+          );
+          _presets.insert(0, preset);
+        }
+      });
+      for (final DevicePreset preset in imported) {
+        widget.onImportPreset?.call(preset);
+      }
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(
+          content: Text(
+            imported.length == 1
+                ? 'Imported preset "${imported.first.name}"'
+                : 'Imported ${imported.length} presets',
+          ),
+        ),
+      );
+    } on Object catch (err) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text('Preset import failed: $err')));
+      }
+    }
+  }
+
+  Widget _buildHeaderActions(StudioThemeData theme) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      TextButton.icon(
+        key: const Key('btn_import_preset'),
+        style: TextButton.styleFrom(
+          backgroundColor: theme.card,
+          foregroundColor: theme.primaryText,
+          minimumSize: const Size(0, 28.0),
+          fixedSize: const Size.fromHeight(28.0),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          visualDensity: VisualDensity.compact,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(5.0),
+            side: BorderSide.none,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10.0),
+        ),
+        onPressed: () => unawaited(_importPresetJson()),
+        icon: TonaSvgIcon(
+          TonaIcon.folderPresets,
+          size: 13.0,
+          color: theme.secondaryText,
+        ),
+        label: Text(
+          'Import',
+          style: TextStyle(
+            fontSize: 12.0,
+            height: 1.0,
+            fontWeight: FontWeight.w600,
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            color: theme.primaryText,
+          ),
+        ),
+      ),
+      const SizedBox(width: 6.0),
+      _buildSavePresetBtn(theme),
+    ],
+  );
+
   Widget _buildSavePresetBtn(StudioThemeData theme) => ElevatedButton.icon(
     key: const Key('btn_save_preset'),
     style: ElevatedButton.styleFrom(
@@ -663,7 +862,7 @@ class _DevicePresetBrowserDialogState extends State<DevicePresetBrowserDialog> {
         themeManager: StudioThemeScope.maybeOf(context)?.themeManager,
         isCompact: isCompact,
         title: '${widget.deviceType} Presets (${filtered.length})',
-        headerExtra: _buildSavePresetBtn(theme),
+        headerExtra: _buildHeaderActions(theme),
         onClose: () => Navigator.maybeOf(context)?.maybePop(),
         searchController: _searchController,
         searchHint: 'Search presets by name or parameter...',
@@ -715,10 +914,33 @@ class _DevicePresetBrowserDialogState extends State<DevicePresetBrowserDialog> {
               fontWeight: null,
               lineHeight: 1.0,
             ),
-            trailing: _buildPresetLoadButton(
-              theme: theme,
-              key: Key('load_device_preset_btn_${p.name}'),
-              onPressed: selectAndClose,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                IconButton(
+                  key: Key('export_device_preset_btn_${p.name}'),
+                  tooltip: 'Download preset (.json)',
+                  onPressed: () => unawaited(_exportPresetJson(p)),
+                  constraints: const BoxConstraints.tightFor(
+                    width: 28.0,
+                    height: 28.0,
+                  ),
+                  padding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  splashRadius: 14.0,
+                  icon: TonaSvgIcon(
+                    TonaIcon.download,
+                    size: 13.0,
+                    color: theme.secondaryText,
+                  ),
+                ),
+                const SizedBox(width: 4.0),
+                _buildPresetLoadButton(
+                  theme: theme,
+                  key: Key('load_device_preset_btn_${p.name}'),
+                  onPressed: selectAndClose,
+                ),
+              ],
             ),
           );
         },

@@ -12681,6 +12681,7 @@ dependencies = [
  "wgsl-tmpl",
  "wide",
  "winit",
+ "zip 9.9.0",
 ]
 
 [[package]]

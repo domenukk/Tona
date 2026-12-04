@@ -275,26 +275,32 @@ fn poll_web_file_dialog(
     {
         return;
     }
-    while let Ok((name, data)) = receiver.0.try_recv() {
-        if let Some(req) = &pending_req {
-            let uuid = uuid::Uuid::new_v4().to_string();
-            let is_audio = req
-                .param_name
-                .as_deref()
-                .is_some_and(|p| matches!(p, "sample_path" | "ir_path" | WEB_LIBRARY_AUDIO_PARAM));
-            file_store.insert_named(uuid.clone(), name.clone(), data, is_audio);
-
-            if req.param_name.as_deref() != Some(WEB_LIBRARY_AUDIO_PARAM) {
-                file_selected_writer.write(FileSelected {
-                    requester: req.requester,
-                    param_name: req.param_name.clone(),
-                    file_path: PathBuf::from(format!("mem://{uuid}")),
-                });
+    while let Ok(outcome) = receiver.0.try_recv() {
+        match outcome {
+            crate::ui::file_dialog_web::WebFileDialogOutcome::Cancelled => {
+                commands.remove_resource::<crate::ui::file_dialog_web::PendingFileRequest>();
             }
-            info!("Web file loaded and stored as mem://{uuid} (original name: {name})");
-            commands.remove_resource::<crate::ui::file_dialog_web::PendingFileRequest>();
-        } else {
-            warn!("Received web file but no pending request found!");
+            crate::ui::file_dialog_web::WebFileDialogOutcome::Selected { name, data } => {
+                if let Some(req) = &pending_req {
+                    let uuid = uuid::Uuid::new_v4().to_string();
+                    let is_audio = req.param_name.as_deref().is_some_and(|p| {
+                        matches!(p, "sample_path" | "ir_path" | WEB_LIBRARY_AUDIO_PARAM)
+                    });
+                    file_store.insert_named(uuid.clone(), name.clone(), data, is_audio);
+
+                    if req.param_name.as_deref() != Some(WEB_LIBRARY_AUDIO_PARAM) {
+                        file_selected_writer.write(FileSelected {
+                            requester: req.requester,
+                            param_name: req.param_name.clone(),
+                            file_path: PathBuf::from(format!("mem://{uuid}")),
+                        });
+                    }
+                    info!("Web file loaded and stored as mem://{uuid} (original name: {name})");
+                    commands.remove_resource::<crate::ui::file_dialog_web::PendingFileRequest>();
+                } else {
+                    warn!("Received web file but no pending request found!");
+                }
+            }
         }
     }
 }

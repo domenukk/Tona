@@ -10,8 +10,8 @@ use tonalang::{
     ffi_offline_render::{
         OfflineRenderDefaults, OfflineRenderRequest, TempoMapWindowQuery,
         compute_shared_master_normalization_gain, encode_mastered_stereo_audio_full,
-        encode_stem_with_shared_gain, render_offline_audio_window,
-        resolve_tempo_map_window_duration_seconds,
+        encode_stem_with_shared_gain, render_offline_audio_pcm_window, render_offline_audio_window,
+        resolve_tempo_map_window_duration_seconds, try_render_offline_stems_single_pass,
     },
     workspace::{
         SeekableTonaBundle,
@@ -27,6 +27,7 @@ use super::{WasmStudioWorker, now_epoch_ms};
 use crate::{
     bridge_commands::BridgeCommandRequest,
     bridge_events::{ev_bool, ev_str},
+    export_slots::{BinaryExportSlotsDto, stash_bytes_or_inline, stash_f32_or_inline},
     idb_store::IdbRecord,
 };
 
@@ -49,6 +50,11 @@ struct MasteredOfflineAudioRenderedDto<'a> {
     normalize: &'a str,
     duration_seconds: f64,
     track_id: Option<String>,
+    #[serde(
+        rename = "__binary_export_slots",
+        skip_serializing_if = "Option::is_none"
+    )]
+    binary_export_slots: Option<BinaryExportSlotsDto>,
 }
 
 #[derive(Debug, Serialize)]
@@ -63,6 +69,11 @@ struct FlacAudioExportedDto<'a> {
     normalize: &'a str,
     duration_seconds: f64,
     track_id: Option<String>,
+    #[serde(
+        rename = "__binary_export_slots",
+        skip_serializing_if = "Option::is_none"
+    )]
+    binary_export_slots: Option<BinaryExportSlotsDto>,
 }
 
 fn sanitize_stem_zip_entry(raw_name: &str) -> String {
@@ -135,6 +146,11 @@ struct StemsZipExportedDto<'a> {
     dither: &'a str,
     normalize: &'a str,
     duration_seconds: f64,
+    #[serde(
+        rename = "__binary_export_slots",
+        skip_serializing_if = "Option::is_none"
+    )]
+    binary_export_slots: Option<BinaryExportSlotsDto>,
 }
 
 fn parse_bridge_mastering_options(
@@ -547,43 +563,75 @@ impl WasmStudioWorker {
         let default_bpm = self.core.state().transport.bpm.max(20.0);
         let opts = parse_bridge_mastering_options(req, AudioExportFormat::Wav);
         let sample_bank = self.hydrated_sample_bank_for_render(opts.sample_rate);
-        let payload = render_offline_audio_window(
-            source,
-            &lens,
-            &sample_bank,
-            OfflineRenderDefaults {
-                sample_rate: WASM_DEFAULT_EXPORT_SAMPLE_RATE,
-                bpm: default_bpm,
-            },
-            OfflineRenderRequest {
-                duration_seconds: req.duration_seconds,
-                track_id: req.track_id.clone(),
-                bit_depth: Some(opts.bit_depth),
-                sample_rate: Some(opts.sample_rate),
-                start_beat: req.start_beat,
-                end_beat: req.end_beat,
-                section_name: req.section_name.clone(),
-            },
-        );
+        let include_wav = req
+            .include_wav
+            .or_else(|| req.event.as_ref().and_then(|ev| ev_bool(ev, "include_wav")))
+            != Some(false);
+        let include_pcm = req
+            .include_pcm
+            .or_else(|| req.event.as_ref().and_then(|ev| ev_bool(ev, "include_pcm")))
+            != Some(false);
+        let is_unmastered_wav = opts.format == AudioExportFormat::Wav
+            && opts.dither == AudioDitherMode::Off
+            && opts.normalize == AudioNormalizationMode::Off;
+        let render_defaults = OfflineRenderDefaults {
+            sample_rate: WASM_DEFAULT_EXPORT_SAMPLE_RATE,
+            bpm: default_bpm,
+        };
+        let render_req = OfflineRenderRequest {
+            duration_seconds: req.duration_seconds,
+            track_id: req.track_id.clone(),
+            bit_depth: Some(opts.bit_depth),
+            sample_rate: Some(opts.sample_rate),
+            start_beat: req.start_beat,
+            end_beat: req.end_beat,
+            section_name: req.section_name.clone(),
+        };
+        let payload = if include_wav && is_unmastered_wav {
+            render_offline_audio_window(source, &lens, &sample_bank, render_defaults, render_req)
+        } else {
+            render_offline_audio_pcm_window(
+                source,
+                &lens,
+                &sample_bank,
+                render_defaults,
+                render_req,
+            )
+        };
         let eff = AudioExportMasteringOptions {
             sample_rate: payload.sample_rate,
             bit_depth: payload.bit_depth,
             ..opts
         };
-        if eff.format == AudioExportFormat::Wav
-            && eff.dither == AudioDitherMode::Off
-            && eff.normalize == AudioNormalizationMode::Off
-        {
+        if is_unmastered_wav {
+            let mut slots = BinaryExportSlotsDto::default();
+            let wav_bytes = if include_wav {
+                stash_bytes_or_inline(&mut slots, "wav_bytes", payload.wav_bytes)
+            } else {
+                drop(payload.wav_bytes);
+                Vec::new()
+            };
+            let (left, right) = if include_pcm {
+                (
+                    stash_f32_or_inline(&mut slots, "left", payload.left),
+                    stash_f32_or_inline(&mut slots, "right", payload.right),
+                )
+            } else {
+                drop(payload.left);
+                drop(payload.right);
+                (Vec::new(), Vec::new())
+            };
             return (
                 crate::wasm_dtos::to_json_val(&crate::wasm_dtos::OfflineAudioRenderedDto {
                     status: "offline_audio_rendered",
-                    wav_bytes: payload.wav_bytes,
-                    left: payload.left,
-                    right: payload.right,
+                    wav_bytes,
+                    left,
+                    right,
                     sample_rate: payload.sample_rate,
                     bit_depth: payload.bit_depth,
                     duration_seconds: payload.duration_seconds,
                     track_id: payload.track_id,
+                    binary_export_slots: slots.into_option(),
                 }),
                 false,
             );
@@ -597,9 +645,31 @@ impl WasmStudioWorker {
             Ok((encoded, (proc_l, proc_r))) => {
                 drop(raw_left);
                 drop(raw_right);
-                let (wav_bytes, flac_bytes) = match eff.format {
-                    AudioExportFormat::Flac => (Vec::new(), encoded),
-                    AudioExportFormat::Wav => (encoded, Vec::new()),
+                let mut slots = BinaryExportSlotsDto::default();
+                let (wav_bytes, flac_bytes) = if include_wav {
+                    match eff.format {
+                        AudioExportFormat::Flac => (
+                            Vec::new(),
+                            stash_bytes_or_inline(&mut slots, "flac_bytes", encoded),
+                        ),
+                        AudioExportFormat::Wav => (
+                            stash_bytes_or_inline(&mut slots, "wav_bytes", encoded),
+                            Vec::new(),
+                        ),
+                    }
+                } else {
+                    drop(encoded);
+                    (Vec::new(), Vec::new())
+                };
+                let (left, right) = if include_pcm {
+                    (
+                        stash_f32_or_inline(&mut slots, "left", proc_l),
+                        stash_f32_or_inline(&mut slots, "right", proc_r),
+                    )
+                } else {
+                    drop(proc_l);
+                    drop(proc_r);
+                    (Vec::new(), Vec::new())
                 };
                 (
                     crate::wasm_dtos::to_json_val(&MasteredOfflineAudioRenderedDto {
@@ -608,14 +678,15 @@ impl WasmStudioWorker {
                         flac_bytes,
                         format: eff.format.extension(),
                         mime_type: eff.format.mime_type(),
-                        left: proc_l,
-                        right: proc_r,
+                        left,
+                        right,
                         sample_rate: eff.sample_rate,
                         bit_depth: eff.bit_depth,
                         dither: eff.dither.as_slug(),
                         normalize: eff.normalize.as_slug(),
                         duration_seconds,
                         track_id,
+                        binary_export_slots: slots.into_option(),
                     }),
                     false,
                 )
@@ -640,7 +711,7 @@ impl WasmStudioWorker {
             ..parse_bridge_mastering_options(req, AudioExportFormat::Flac)
         };
         let sample_bank = self.hydrated_sample_bank_for_render(opts.sample_rate);
-        let payload = render_offline_audio_window(
+        let payload = render_offline_audio_pcm_window(
             source,
             &lens,
             &sample_bank,
@@ -673,6 +744,8 @@ impl WasmStudioWorker {
                 drop(raw_left);
                 drop(raw_right);
                 drop(processed_pcm);
+                let mut slots = BinaryExportSlotsDto::default();
+                let flac_bytes = stash_bytes_or_inline(&mut slots, "flac_bytes", flac_bytes);
                 (
                     crate::wasm_dtos::to_json_val(&FlacAudioExportedDto {
                         status: "flac_audio_exported",
@@ -685,6 +758,7 @@ impl WasmStudioWorker {
                         normalize: eff.normalize.as_slug(),
                         duration_seconds,
                         track_id,
+                        binary_export_slots: slots.into_option(),
                     }),
                     false,
                 )
@@ -713,129 +787,109 @@ impl WasmStudioWorker {
                 track_ids.push(inst.instrument_id.clone());
             }
         }
+        let rendered = match try_render_offline_stems_single_pass(
+            source,
+            &lens,
+            &sample_bank,
+            OfflineRenderDefaults {
+                sample_rate: WASM_DEFAULT_EXPORT_SAMPLE_RATE,
+                bpm: default_bpm,
+            },
+            &OfflineRenderRequest {
+                duration_seconds: req.duration_seconds,
+                track_id: None,
+                bit_depth: Some(opts.bit_depth),
+                sample_rate: Some(opts.sample_rate),
+                start_beat: req.start_beat,
+                end_beat: req.end_beat,
+                section_name: req.section_name.clone(),
+            },
+            &track_ids,
+            None,
+        ) {
+            Ok(payload) => payload,
+            Err(message) => return (crate::wasm_dtos::error_response_val(message), false),
+        };
+        let final_opts = AudioExportMasteringOptions {
+            sample_rate: rendered.sample_rate,
+            bit_depth: rendered.bit_depth,
+            ..opts
+        };
         let mut writer = ZipWriter::new(std::io::Cursor::new(Vec::new()));
         let mut used_names = BTreeSet::new();
-        let mut entry_names: Vec<String> = Vec::with_capacity(track_ids.len() + 1);
-        let mut max_duration = 0.0_f64;
-
-        let render_raw = |tid: Option<String>| {
-            render_offline_audio_window(
-                source,
-                &lens,
-                &sample_bank,
-                OfflineRenderDefaults {
-                    sample_rate: WASM_DEFAULT_EXPORT_SAMPLE_RATE,
-                    bpm: default_bpm,
-                },
-                OfflineRenderRequest {
-                    duration_seconds: req.duration_seconds,
-                    track_id: tid,
-                    bit_depth: Some(opts.bit_depth),
-                    sample_rate: Some(opts.sample_rate),
-                    start_beat: req.start_beat,
-                    end_beat: req.end_beat,
-                    section_name: req.section_name.clone(),
-                },
-            )
-        };
-
-        let encode_and_write =
-            |payload: tonalang::ffi_offline_render::OfflineAudioRenderPayload,
-             shared_linear_gain: f32,
-             dither_seed_offset: u64,
-             raw_name: &str,
-             writer: &mut ZipWriter<std::io::Cursor<Vec<u8>>>,
-             used_names: &mut BTreeSet<String>|
-             -> Result<(String, f64), String> {
-                let final_opts = AudioExportMasteringOptions {
-                    sample_rate: payload.sample_rate,
-                    bit_depth: payload.bit_depth,
-                    ..opts
-                };
-                let dur = payload.duration_seconds;
-                let stem_bytes = if final_opts.format == AudioExportFormat::Wav
-                    && final_opts.dither == AudioDitherMode::Off
-                    && final_opts.normalize == AudioNormalizationMode::Off
-                    && !payload.wav_bytes.is_empty()
-                {
-                    drop(payload.left);
-                    drop(payload.right);
-                    payload.wav_bytes
-                } else {
-                    drop(payload.wav_bytes);
-                    let left = payload.left;
-                    let right = payload.right;
-                    let (encoded, processed_pcm) = encode_stem_with_shared_gain(
-                        &left,
-                        &right,
-                        shared_linear_gain,
-                        final_opts,
-                        dither_seed_offset,
-                    )?;
-                    drop(left);
-                    drop(right);
-                    drop(processed_pcm);
-                    encoded
-                };
-                let archived_name =
-                    append_stem_to_zip_writer(writer, used_names, raw_name, stem_bytes)?;
-                Ok((archived_name, dur))
-            };
-
-        let master_payload = render_raw(None);
+        let mut entry_names: Vec<String> = Vec::with_capacity(rendered.stems.len() + 1);
         let (_gain_db, shared_linear_gain) = compute_shared_master_normalization_gain(
-            &master_payload.left,
-            &master_payload.right,
-            master_payload.sample_rate,
-            opts.normalize,
+            &rendered.master_left,
+            &rendered.master_right,
+            rendered.sample_rate,
+            final_opts.normalize,
         );
+        let encode_and_write = |left: Vec<f32>,
+                                right: Vec<f32>,
+                                dither_seed_offset: u64,
+                                raw_name: &str,
+                                writer: &mut ZipWriter<std::io::Cursor<Vec<u8>>>,
+                                used_names: &mut BTreeSet<String>|
+         -> Result<String, String> {
+            let (encoded, processed_pcm) = encode_stem_with_shared_gain(
+                &left,
+                &right,
+                shared_linear_gain,
+                final_opts,
+                dither_seed_offset,
+            )?;
+            drop(left);
+            drop(right);
+            drop(processed_pcm);
+            append_stem_to_zip_writer(writer, used_names, raw_name, encoded)
+        };
         match encode_and_write(
-            master_payload,
-            shared_linear_gain,
+            rendered.master_left,
+            rendered.master_right,
             0,
             &format!("master.{ext}"),
             &mut writer,
             &mut used_names,
         ) {
-            Ok((name, dur)) => {
-                max_duration = max_duration.max(dur);
-                entry_names.push(name);
-            }
+            Ok(name) => entry_names.push(name),
             Err(message) => return (crate::wasm_dtos::error_response_val(message), false),
         }
-        for (idx, tid) in track_ids.iter().enumerate() {
-            let stem_payload = render_raw(Some(tid.clone()));
+        for (idx, (tid, left, right)) in rendered.stems.into_iter().enumerate() {
             match encode_and_write(
-                stem_payload,
-                shared_linear_gain,
+                left,
+                right,
                 (idx + 1) as u64,
                 &format!("{tid}.{ext}"),
                 &mut writer,
                 &mut used_names,
             ) {
-                Ok((name, dur)) => {
-                    max_duration = max_duration.max(dur);
-                    entry_names.push(name);
-                }
+                Ok(name) => entry_names.push(name),
                 Err(message) => return (crate::wasm_dtos::error_response_val(message), false),
             }
         }
+        let max_duration = rendered.duration_seconds;
+        let opts = final_opts;
         match writer.finish() {
-            Ok(cursor) => (
-                crate::wasm_dtos::to_json_val(&StemsZipExportedDto {
-                    status: "stems_zip_exported",
-                    zip_bytes: cursor.into_inner(),
-                    entry_names,
-                    format: ext,
-                    mime_type: "application/zip",
-                    sample_rate: opts.sample_rate,
-                    bit_depth: opts.bit_depth,
-                    dither: opts.dither.as_slug(),
-                    normalize: opts.normalize.as_slug(),
-                    duration_seconds: max_duration,
-                }),
-                false,
-            ),
+            Ok(cursor) => {
+                let mut slots = BinaryExportSlotsDto::default();
+                let zip_bytes = stash_bytes_or_inline(&mut slots, "zip_bytes", cursor.into_inner());
+                (
+                    crate::wasm_dtos::to_json_val(&StemsZipExportedDto {
+                        status: "stems_zip_exported",
+                        zip_bytes,
+                        entry_names,
+                        format: ext,
+                        mime_type: "application/zip",
+                        sample_rate: opts.sample_rate,
+                        bit_depth: opts.bit_depth,
+                        dither: opts.dither.as_slug(),
+                        normalize: opts.normalize.as_slug(),
+                        duration_seconds: max_duration,
+                        binary_export_slots: slots.into_option(),
+                    }),
+                    false,
+                )
+            }
             Err(err) => (
                 crate::wasm_dtos::error_response_val(format!("ZIP finish: {err}")),
                 false,

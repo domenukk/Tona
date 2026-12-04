@@ -1,11 +1,36 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/material.dart';
 
 import '../../../../core/bridge/tona_studio_controller.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/icons/tona_icons.dart';
 import '../../../../core/widgets/tona_loading_animation.dart';
+import '../../../preferences/studio_export_file_saver.dart';
 import '../../../preferences/theme_manager.dart';
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
+
+Future<void> _exportAndDownloadTonaBundle(
+  TonaStudioController controller,
+) async {
+  try {
+    final bytes = await controller.exportTonaBundleV3();
+    if (bytes.isEmpty) {
+      throw StateError('Exported .tona bundle was empty');
+    }
+    final stem = StudioExportFileSaver.sanitizeExportFileStem(
+      controller.sessionTitle,
+    );
+    await StudioExportFileSaver.saveOrDownload(
+      filename: '$stem.tona',
+      bytes: bytes,
+      mimeType: 'application/octet-stream',
+      desktopStorageDir: controller.bridge.storageDirPath,
+    );
+  } on Object catch (err) {
+    controller.setStatusBanner('Export .tona failed: $err');
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Strongly-typed SaveState sealed hierarchy (§MC.9)
@@ -525,7 +550,7 @@ class SaveStateIndicator extends StatelessWidget {
       const SizedBox(width: 4.0),
       TonaZeroLatencyTap.ink(
         gestureKey: SaveStateKeys.exportTonaButton,
-        onTap: controller.exportTonaBundleV3,
+        onTap: () => unawaited(_exportAndDownloadTonaBundle(controller)),
         onDoubleTap: () => _openPopover(context),
         borderRadius: BorderRadius.circular(5.0),
         child: Container(
@@ -765,7 +790,10 @@ class SaveStatePopoverDialog extends StatelessWidget {
                       value: controller.storageBackend,
                       valueColor: statusAmber,
                       studioTheme: studioTheme,
-                      onDoubleTap: controller.exportTonaBundleV3,
+                      onDoubleTap:
+                          () => unawaited(
+                            _exportAndDownloadTonaBundle(controller),
+                          ),
                     ),
                     const SizedBox(height: 8.0),
                     _buildDetailRow(
@@ -832,7 +860,7 @@ class SaveStatePopoverDialog extends StatelessWidget {
                               ),
                             ),
                             onPressed: () async {
-                              await controller.exportTonaBundleV3();
+                              await _exportAndDownloadTonaBundle(controller);
                               if (context.mounted &&
                                   Navigator.of(context).canPop()) {
                                 Navigator.of(context).pop();

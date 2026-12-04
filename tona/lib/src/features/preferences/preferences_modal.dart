@@ -16,7 +16,10 @@ import '../../core/models/studio_preferences_models.dart';
 import '../../core/widgets/tactile_log_fader.dart';
 import '../../core/widgets/tactile_rotary_knob.dart';
 import '../export/export_studio_modal.dart'
-    show renderStudioShaderVideoArtifact;
+    show
+        kStudioGifExportFps,
+        renderStudioShaderVideoArtifact,
+        resolveStudioGifExportDimensions;
 import '../midi/midi_hardware_service.dart';
 import '../midi/midi_models.dart';
 import '../palette/command_palette_modal.dart' show formatShortcutBadge;
@@ -1159,38 +1162,6 @@ class _PreferencesModalState extends State<PreferencesModal> {
                 })
                 .toList(),
       ),
-    );
-  }
-
-  Widget _buildActiveTabContent({bool isCompact = false}) {
-    final studioTheme = _studioTheme;
-    return Container(
-      color: studioTheme.surface,
-      padding: EdgeInsets.symmetric(
-        horizontal: isCompact ? 12 : 24,
-        vertical: isCompact ? 8 : 10,
-      ),
-      child: switch (_activeTab) {
-        _PrefTab.display => _buildDisplayTab(),
-        _PrefTab.theme => _buildThemeTab(),
-        _PrefTab.audio => _buildAudioTab(),
-        _PrefTab.midi => _buildMidiTab(),
-        _PrefTab.workspace => _buildWorkspaceTab(),
-        _PrefTab.plugins => _isWeb ? _buildWebPluginsTab() : _buildPluginsTab(),
-        _PrefTab.warp => _buildWarpTab(),
-        _PrefTab.video => ListView(
-          primary: false,
-          padding: const EdgeInsets.only(bottom: 12),
-          children: <Widget>[
-            _buildAudioExportMasteringSection(),
-            const SizedBox(height: 8),
-            _buildVideoExportSettingsSection(),
-          ],
-        ),
-        _PrefTab.collab => _buildCollabTab(),
-        _PrefTab.agent => _buildAgentTab(),
-        _PrefTab.keymap => _buildKeymapTab(),
-      },
     );
   }
 }

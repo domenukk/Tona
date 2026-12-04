@@ -604,7 +604,22 @@ extension TonaStudioControllerProjectsExt on TonaStudioController {
           return null;
         }
         resolvedName = picked.name;
-        resolvedSource = utf8.decode(picked.bytes, allowMalformed: false);
+        if (isBinaryTonaBundleBytes(picked.bytes)) {
+          final ok = await importTonaBundleV3(picked.bytes);
+          if (!ok) {
+            throw StateError(
+              'Invalid or corrupted binary .tona bundle: $resolvedName',
+            );
+          }
+          return _projectStore.projects[_projectStore.activeProjectId];
+        }
+        try {
+          resolvedSource = utf8.decode(picked.bytes, allowMalformed: false);
+        } on FormatException catch (err) {
+          throw StateError(
+            'Could not decode $resolvedName as UTF-8 text script: ${err.message}',
+          );
+        }
       }
       if (resolvedSource.trim().isEmpty) {
         return null;
@@ -685,7 +700,7 @@ extension TonaStudioControllerProjectsExt on TonaStudioController {
           durationSeconds ??
           ((hasRangeWindow || masterTempoMap.length > 1)
               ? null
-              : _estimateProjectDurationSeconds());
+              : computeFullSongDurationSeconds());
       final isFlac = format == StudioAudioExportFormat.flac;
       final resp = await _executeExportBridgeCommand(<String, dynamic>{
         'cmd': isFlac ? 'export_flac_audio' : 'render_offline_audio',
@@ -694,6 +709,8 @@ extension TonaStudioControllerProjectsExt on TonaStudioController {
         if (dur != null) 'duration_seconds': dur,
         'sample_rate': sampleRate,
         'bit_depth': bitDepth,
+        'include_wav': true,
+        'include_pcm': false,
         if (trackId != null && trackId.isNotEmpty) 'track_id': trackId,
         if (startBeat != null) 'start_beat': startBeat,
         if (endBeat != null) 'end_beat': endBeat,
@@ -719,10 +736,15 @@ extension TonaStudioControllerProjectsExt on TonaStudioController {
             ? (resp['flac_bytes'] ?? resp['audio_bytes'])
             : (resp['wav_bytes'] ?? resp['audio_bytes']),
       );
+      if (bytes.isEmpty) {
+        throw StateError(
+          'Offline ${isFlac ? "FLAC" : "WAV"} render returned 0 bytes',
+        );
+      }
       final resDur =
           (resp['duration_seconds'] as num?)?.toDouble() ??
           dur ??
-          _estimateProjectDurationSeconds();
+          computeFullSongDurationSeconds();
       final fmtLabel = isFlac ? 'FLAC' : 'WAV';
       final scopeLabel =
           sectionName != null && sectionName.isNotEmpty
@@ -788,7 +810,7 @@ extension TonaStudioControllerProjectsExt on TonaStudioController {
           durationSeconds ??
           ((hasRangeWindow || masterTempoMap.length > 1)
               ? null
-              : _estimateProjectDurationSeconds());
+              : computeFullSongDurationSeconds());
       final resp = await _executeExportBridgeCommand(<String, dynamic>{
         'cmd': 'export_stems_zip',
         'code': _sourceCode,
@@ -813,6 +835,9 @@ extension TonaStudioControllerProjectsExt on TonaStudioController {
         );
       }
       final zipBytes = _extractBinaryBytes(resp['zip_bytes']);
+      if (zipBytes.isEmpty) {
+        throw StateError('Stems ZIP export returned 0 bytes');
+      }
       final rawEntries = resp['entry_names'];
       final entryNames =
           rawEntries is List<Object?>

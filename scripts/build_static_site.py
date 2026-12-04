@@ -29,6 +29,7 @@ TONARACK_BUNDLE_DIR_REL: Final[Path] = Path("out")
 TONARACK_BUNDLE_FILES: Final[tuple[str, ...]] = ("tonarack.js", "tonarack_bg.wasm")
 TONARACK_SNIPPETS_DIR_NAME: Final[str] = "snippets"
 TONARACK_FONTS_REL: Final[Path] = Path("assets") / "fonts"
+TONARACK_AUDIO_REL: Final[Path] = Path("assets") / "audio"
 TONARACK_REFERENCED_FONTS: Final[tuple[str, ...]] = (
     "FiraSans-Bold.ttf",
     "NotoSansMono-Regular.ttf",
@@ -171,7 +172,8 @@ def _ignore_static_bloat(_directory: str, names: list[str]) -> set[str]:
 def _copy_tonarack_assets(
     bundle_dir: Path,
     bundle_sources: list[Path],
-    fonts_dir: Path,
+    font_sources: list[Path],
+    audio_dir: Path,
     output_dir: Path,
 ) -> None:
     bundle_out = output_dir / TONARACK_BUNDLE_DIR_REL
@@ -188,9 +190,15 @@ def _copy_tonarack_assets(
 
     fonts_out = output_dir / TONARACK_FONTS_REL
     fonts_out.mkdir(parents=True, exist_ok=True)
-    for font_name in TONARACK_REFERENCED_FONTS:
-        font_src = _require_file(fonts_dir / font_name)
-        shutil.copy2(font_src, fonts_out / font_name)
+    for font_src in font_sources:
+        shutil.copy2(font_src, fonts_out / font_src.name)
+
+    shutil.copytree(
+        audio_dir,
+        output_dir / TONARACK_AUDIO_REL,
+        ignore=_ignore_static_bloat,
+        dirs_exist_ok=True,
+    )
 
 
 def assemble_static_site(
@@ -208,6 +216,10 @@ def assemble_static_site(
         _require_file(bundle_dir / name) for name in TONARACK_BUNDLE_FILES
     ]
     fonts_dir = _require_dir(repo_root / TONARACK_FONTS_REL)
+    font_sources = [
+        _require_file(fonts_dir / font_name) for font_name in TONARACK_REFERENCED_FONTS
+    ]
+    audio_dir = _require_dir(repo_root / TONARACK_AUDIO_REL)
     bundle_version = compute_tonarack_bundle_version(bundle_sources)
     rack_html = rewrite_tonarack_shell(
         shell_source.read_text(encoding="utf-8"), base_href, bundle_version
@@ -221,13 +233,12 @@ def assemble_static_site(
             if src_index.is_file()
             else _require_file(flutter_build / INDEX_FILENAME)
         )
-        if output_dir.exists():
-            shutil.rmtree(output_dir)
-        shutil.copytree(flutter_build, output_dir, ignore=_ignore_static_bloat)
-
         index_html = rewrite_base_href(
             index_source.read_text(encoding="utf-8"), base_href
         )
+        if output_dir.exists():
+            shutil.rmtree(output_dir)
+        shutil.copytree(flutter_build, output_dir, ignore=_ignore_static_bloat)
         (output_dir / INDEX_FILENAME).write_text(index_html, encoding="utf-8")
         (output_dir / SPA_FALLBACK_FILENAME).write_text(index_html, encoding="utf-8")
         (output_dir / TONARACK_SHELL_REL).write_text(rack_html, encoding="utf-8")
@@ -245,7 +256,9 @@ def assemble_static_site(
 
     shutil.copy2(sw_source, output_dir / SERVICE_WORKER_FILENAME)
     (output_dir / NO_JEKYLL_FILENAME).write_text("", encoding="utf-8")
-    _copy_tonarack_assets(bundle_dir, bundle_sources, fonts_dir, output_dir)
+    _copy_tonarack_assets(
+        bundle_dir, bundle_sources, font_sources, audio_dir, output_dir
+    )
 
     return sorted(
         str(path.relative_to(output_dir))

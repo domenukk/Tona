@@ -281,7 +281,7 @@ class _ProjectManagerDialogState extends State<ProjectManagerDialog> {
           provider != null
               ? await provider()
               : await StudioExportFileSaver.pickFileWithMetadata(
-                accept: '.tona,.vibe,.als',
+                accept: '.tona,.vibe,.als,.zip',
               );
       if (picked == null || picked.bytes.isEmpty) {
         if (mounted) {
@@ -289,21 +289,39 @@ class _ProjectManagerDialogState extends State<ProjectManagerDialog> {
         }
         return;
       }
-      final isAls = picked.name.trim().toLowerCase().endsWith('.als');
-      final ok =
-          isAls
-              ? await widget.controller.importAbletonAls(picked.bytes)
-              : await widget.controller.importTonaBundleV3(picked.bytes);
+      final lowerName = picked.name.trim().toLowerCase();
+      final isAls = lowerName.endsWith('.als');
+      final isZip = lowerName.endsWith('.zip');
+      late final bool ok;
+      late final String successLabel;
+      if (isAls) {
+        ok = await widget.controller.importAbletonAls(picked.bytes);
+        successLabel = 'Imported Live Set (.als)';
+      } else if (isZip) {
+        ok = await widget.controller.importProjectTreeZip(picked.bytes);
+        successLabel = 'Imported Project Tree (.zip)';
+      } else if (isBinaryTonaBundleBytes(picked.bytes)) {
+        ok = await widget.controller.importTonaBundleV3(picked.bytes);
+        successLabel = 'Imported .tona Bundle';
+      } else {
+        final scriptText = tryDecodePlainTonaScript(picked.bytes);
+        final imported =
+            scriptText != null
+                ? await widget.controller.importTonaFile(
+                  sourceCode: scriptText,
+                  fileName: picked.name,
+                  openAsNewProject: true,
+                )
+                : null;
+        ok = imported != null;
+        successLabel = 'Imported .tona Script';
+      }
       await widget.controller.refreshSavedProjects();
       if (mounted) {
         setState(
           () =>
               _statusMessage =
-                  ok
-                      ? (isAls
-                          ? 'Imported Live Set (.als)'
-                          : 'Imported .tona Bundle')
-                      : 'Failed to import project bundle',
+                  ok ? successLabel : 'Failed to import project bundle',
         );
       }
     } on Object catch (err) {

@@ -2,9 +2,11 @@
 
 pub mod events;
 pub mod export;
+pub mod export_codec;
 pub mod flatten;
 pub mod freeze;
 pub mod load;
+pub mod patch_bundle;
 pub mod save;
 pub mod tests;
 pub mod user_library;
@@ -12,9 +14,11 @@ pub mod user_library;
 use bevy::prelude::*;
 pub use events::*;
 pub use export::*;
+pub use export_codec::*;
 pub use flatten::*;
 pub use freeze::*;
 pub use load::*;
+pub use patch_bundle::*;
 pub use save::*;
 pub use user_library::*;
 
@@ -57,7 +61,7 @@ impl Plugin for PersistencePlugin {
             .add_observer(handle_vut_export_request);
 
         #[cfg(target_arch = "wasm32")]
-        app.add_systems(
+        app.init_resource::<LastWebExportCache>().add_systems(
             Update,
             (
                 poll_web_patch_upload_system.before(load_state_system),
@@ -75,6 +79,7 @@ const DEFAULT_STEMS_DIRNAME: &str = "tona_stems";
 fn handle_vut_export_request(
     trigger: On<vut_audio::widgets::export_dialog::ExportRequest>,
     backend: Option<Res<crate::audio::backend::AudioBackend>>,
+    active_title: Option<Res<ActivePatchTitle>>,
     mut export_events: MessageWriter<ExportEvent>,
     mut export_stems_events: MessageWriter<ExportStemsEvent>,
 ) {
@@ -114,6 +119,10 @@ fn handle_vut_export_request(
     let range = event
         .bounce_selection
         .then_some(0.0..DEFAULT_SELECTION_BOUNCE_SECS);
+    let base_stem = active_title
+        .as_deref()
+        .map(|t| save::sanitize_download_stem(&t.0))
+        .unwrap_or_else(|| DEFAULT_EXPORT_BASENAME.to_string());
 
     if event.stem_export {
         #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
@@ -124,7 +133,11 @@ fn handle_vut_export_request(
             return;
         };
         #[cfg(any(target_arch = "wasm32", target_os = "android"))]
-        let dir_path = DEFAULT_STEMS_DIRNAME.to_string();
+        let dir_path = if base_stem.is_empty() {
+            DEFAULT_STEMS_DIRNAME.to_string()
+        } else {
+            format!("{base_stem}_stems")
+        };
 
         export_stems_events.write(ExportStemsEvent {
             dir_path,
@@ -132,9 +145,10 @@ fn handle_vut_export_request(
             range,
         });
     } else {
-        let default_name = format!(
-            "{DEFAULT_EXPORT_BASENAME}.{}",
-            event.format.to_ascii_lowercase()
+        let (default_name, _mime) = export_codec::normalize_export_filename_and_mime(
+            &base_stem,
+            DEFAULT_EXPORT_BASENAME,
+            format,
         );
         #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
         let Some(path) = rfd::FileDialog::new()

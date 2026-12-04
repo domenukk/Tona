@@ -14,12 +14,14 @@ from build_static_site import (
     NO_JEKYLL_FILENAME,
     SERVICE_WORKER_FILENAME,
     SPA_FALLBACK_FILENAME,
+    TONARACK_AUDIO_REL,
     TONARACK_BUNDLE_DIR_REL,
     TONARACK_BUNDLE_FILES,
     TONARACK_FONTS_REL,
     TONARACK_REFERENCED_FONTS,
     TONARACK_SHELL_REL,
     TONDAW_WEB_SRC_REL,
+    REPO_ROOT,
     SiteMode,
     StaticSiteError,
     assemble_static_site,
@@ -60,6 +62,10 @@ def _write_tonarack_inputs(root: Path) -> None:
         (fonts / font_name).write_bytes(b"font")
     (fonts / "UnusedExtraFont.ttf").write_bytes(b"unused-font")
     (fonts / "OFL.txt").write_text("license\n", encoding="utf-8")
+    audio = root / TONARACK_AUDIO_REL
+    audio.mkdir(parents=True, exist_ok=True)
+    (audio / "kick_demo.wav").write_bytes(b"RIFF\x24\x00\x00\x00WAVE")
+    (audio / "kick_demo.wav.gz").write_bytes(b"gz")
 
 
 def _write_fake_repo(root: Path) -> None:
@@ -112,6 +118,8 @@ def test_assembles_tondaw_site_prunes_bloat_and_stamps_bundle_hash(
     assert (out / TONARACK_BUNDLE_DIR_REL / "snippets" / "a" / "inline0.js").is_file()
     for font_name in TONARACK_REFERENCED_FONTS:
         assert (out / TONARACK_FONTS_REL / font_name).is_file()
+    assert (out / TONARACK_AUDIO_REL / "kick_demo.wav").is_file()
+    assert not (out / TONARACK_AUDIO_REL / "kick_demo.wav.gz").exists()
     assert not (out / TONARACK_FONTS_REL / "UnusedExtraFont.ttf").exists()
     assert not (out / TONARACK_FONTS_REL / "OFL.txt").exists()
     # Dead symbols, sourcemaps, .d.ts, .gz, .last_build_id, flutter_service_worker.js, and wimp.* pruned.
@@ -153,6 +161,7 @@ def test_assembles_standalone_tonarack_site_without_flutter_build(
     ) == "// coi + cache sw\n"
     for name in TONARACK_BUNDLE_FILES:
         assert (out / TONARACK_BUNDLE_DIR_REL / name).is_file()
+    assert (out / TONARACK_AUDIO_REL / "kick_demo.wav").is_file()
     assert "main.dart.js" not in written
     assert not any(rel.endswith(".gz") for rel in written)
 
@@ -202,3 +211,51 @@ def test_rewrite_requires_exactly_one_root_base_tag_or_head_tag() -> None:
         rewrite_tonarack_shell(
             "<html><body>no head</body></html>", PROJECT_BASE_HREF, "deadbeefcafe"
         )
+
+
+def test_validation_failure_preserves_existing_output_dir(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    _write_fake_repo(repo)
+    out = tmp_path / "site"
+    out.mkdir()
+    sentinel = out / "existing_valid.html"
+    sentinel.write_text("keep-me\n", encoding="utf-8")
+
+    # Missing required referenced font must fail before wiping `out`.
+    missing_font = repo / TONARACK_FONTS_REL / TONARACK_REFERENCED_FONTS[0]
+    missing_font.unlink()
+    with pytest.raises(StaticSiteError, match="missing build output"):
+        assemble_static_site(repo, out, "/", mode=SiteMode.TONDAW)
+    assert sentinel.read_text(encoding="utf-8") == "keep-me\n"
+
+    # Restore font, break `<base>` tag in Flutter index.html -> must still preserve `out`.
+    missing_font.write_bytes(b"font")
+    (repo / FLUTTER_WEB_BUILD_REL / INDEX_FILENAME).write_text(
+        "<html><head></head></html>", encoding="utf-8"
+    )
+    with pytest.raises(StaticSiteError, match="found 0"):
+        assemble_static_site(repo, out, "/", mode=SiteMode.TONDAW)
+    assert sentinel.read_text(encoding="utf-8") == "keep-me\n"
+
+
+def test_all_tondaw_browser_catalog_samples_exist_in_web_samples() -> None:
+    browser_models = (
+        REPO_ROOT / "tona" / "lib" / "src" / "features" / "browser" / "browser_models.dart"
+    )
+    web_samples = REPO_ROOT / TONDAW_WEB_SRC_REL / "samples"
+    text = browser_models.read_text(encoding="utf-8")
+    prefix = "samplePath: 'assets/samples/"
+    found: list[str] = []
+    pos = 0
+    while True:
+        idx = text.find(prefix, pos)
+        if idx < 0:
+            break
+        start = idx + len(prefix)
+        end = text.find("'", start)
+        assert end > start, "unterminated samplePath literal"
+        found.append(text[start:end])
+        pos = end + 1
+    assert len(found) >= 6, f"expected >= 6 browser catalog samples, got {found}"
+    missing = [name for name in found if not (web_samples / name).is_file()]
+    assert not missing, f"missing sample WAVs in {web_samples}: {missing}"

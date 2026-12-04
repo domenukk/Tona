@@ -269,6 +269,10 @@ pub struct BridgeCommandRequest {
     #[serde(default)]
     pub sample_rate: Option<u32>,
     #[serde(default)]
+    pub include_wav: Option<bool>,
+    #[serde(default)]
+    pub include_pcm: Option<bool>,
+    #[serde(default)]
     pub bpm: Option<f64>,
     #[serde(default)]
     pub sample_name: Option<String>,

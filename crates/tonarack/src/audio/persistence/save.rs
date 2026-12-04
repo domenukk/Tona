@@ -9,7 +9,7 @@ use super::{
     events::{CollectAndSaveEvent, SaveGraphEvent, SaveUserPresetEvent},
     user_library::{
         ActivePatchTitle, DEFAULT_UNTITLED_PATCH_NAME, PersistenceStatusToast, UserPresetLibrary,
-        next_saved_preset_name, sanitize_preset_name, save_user_preset,
+        next_saved_preset_name, sanitize_preset_name, save_user_preset, set_status_toast,
     },
 };
 use crate::{
@@ -23,8 +23,84 @@ pub(super) const WEB_PATCH_STORAGE_KEY: &str = "tona_patch";
 #[cfg(target_arch = "wasm32")]
 pub(super) const WEB_AUTOSAVE_STORAGE_KEY: &str = "tona_autosave";
 #[cfg(target_arch = "wasm32")]
-const DEFAULT_WEB_DOWNLOAD_FILENAME: &str = "tona_patch.json";
+const JSON_DOWNLOAD_MIME_TYPE: &str = "application/json;charset=utf-8";
+const DEFAULT_DOWNLOAD_STEM: &str = "tona_patch";
+const MAX_DOWNLOAD_STEM_CHARS: usize = 64;
+#[cfg(any(target_arch = "wasm32", test))]
+const MEM_URI_PREFIX: &str = "mem://";
+pub(super) const PATCH_ASSET_PARAM_KEYS: [&str; 5] = [
+    "sample_path",
+    "plugin_path",
+    "wasm_path",
+    "ir_path",
+    "model_path",
+];
 const AUTOSAVE_INTERVAL_SECS: f32 = 120.0;
+
+/// Sanitizes an arbitrary patch title into a safe, portable filename stem (without extension).
+#[must_use]
+pub(crate) fn sanitize_download_stem(raw: &str) -> String {
+    let mut stem = String::new();
+    let mut prev_underscore = false;
+    for ch in raw.trim().chars() {
+        if ch.is_ascii_alphanumeric() || ch == '-' {
+            stem.push(ch);
+            prev_underscore = false;
+        } else if ch == '_' || ch.is_whitespace() || !ch.is_control() {
+            if !stem.is_empty() && !prev_underscore {
+                stem.push('_');
+                prev_underscore = true;
+            }
+        }
+        if stem.len() >= MAX_DOWNLOAD_STEM_CHARS {
+            break;
+        }
+    }
+    let trimmed = stem.trim_matches(|c| c == '_' || c == '-' || c == '.');
+    if trimmed.is_empty() {
+        DEFAULT_DOWNLOAD_STEM.to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+/// Derives a sanitized `.json` download filename from a patch title.
+#[must_use]
+pub(crate) fn derived_patch_download_filename(title: &str) -> String {
+    format!("{}.json", sanitize_download_stem(title))
+}
+
+/// Returns `true` if any node in `state` references a browser session-local `mem://` asset URI.
+#[cfg(any(target_arch = "wasm32", test))]
+#[must_use]
+pub(crate) fn state_references_mem_samples(state: &TonaRackState) -> bool {
+    for node_data in state.nodes.values() {
+        if let Some(path_meta) = node_data.metadata.get::<crate::core::metadata::FilePath>()
+            && path_meta.0.to_string_lossy().starts_with(MEM_URI_PREFIX)
+        {
+            return true;
+        }
+        for key in PATCH_ASSET_PARAM_KEYS {
+            if let Some(val) = node_data.state.get_string_parameter(key)
+                && val.starts_with(MEM_URI_PREFIX)
+            {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Builds the status toast message shown after downloading a `.json` patch file.
+#[cfg(any(target_arch = "wasm32", test))]
+#[must_use]
+pub(crate) fn build_download_toast_message(filename: &str, has_mem_samples: bool) -> String {
+    if has_mem_samples {
+        format!("Downloaded: {filename} (session audio stays local)")
+    } else {
+        format!("Downloaded: {filename}")
+    }
+}
 
 pub fn keyboard_persistence_trigger(
     mut commands: Commands,
@@ -68,10 +144,10 @@ pub fn keyboard_persistence_trigger(
 }
 
 #[derive(serde::Serialize)]
-struct SavedProjectEnvelope<'a> {
-    name: &'a str,
-    version: &'a str,
-    data: &'a TonaRackState,
+pub(super) struct SavedProjectEnvelope<'a> {
+    pub(super) name: &'a str,
+    pub(super) version: &'a str,
+    pub(super) data: &'a TonaRackState,
 }
 
 #[derive(bevy::ecs::system::SystemParam, Debug)]
@@ -107,11 +183,11 @@ fn commit_user_preset_save(
             if let Some(ref mut title) = lib_ctx.active_title {
                 title.0.clone_from(&meta.name);
             }
-            if let (Some(toast), Some(clock)) =
-                (lib_ctx.toast.as_deref_mut(), lib_ctx.time.as_deref())
-            {
-                toast.active = Some((format!("Saved: {}", meta.name), clock.elapsed_secs_f64()));
-            }
+            set_status_toast(
+                lib_ctx.toast.as_deref_mut(),
+                lib_ctx.time.as_deref(),
+                format!("Saved: {}", meta.name),
+            );
             if let Some(ref mut library) = lib_ctx.user_library {
                 library.entries.retain(|e| e.id != meta.id);
                 library.entries.insert(0, meta);
@@ -119,6 +195,11 @@ fn commit_user_preset_save(
         }
         Err(err) => {
             error!("Failed saving preset '{chosen_name}': {err}");
+            set_status_toast(
+                lib_ctx.toast.as_deref_mut(),
+                lib_ctx.time.as_deref(),
+                format!("Save failed: {err}"),
+            );
         }
     }
 }
@@ -180,78 +261,63 @@ pub fn save_state_system(
 
                 #[cfg(target_arch = "wasm32")]
                 {
-                    save_json_to_local_storage(WEB_PATCH_STORAGE_KEY, &json);
+                    if let Err(err) = save_json_to_local_storage(WEB_PATCH_STORAGE_KEY, &json) {
+                        set_status_toast(
+                            lib_ctx.toast.as_deref_mut(),
+                            lib_ctx.time.as_deref(),
+                            format!("Storage note: {err}"),
+                        );
+                    }
                     trigger_browser_download(filename, &json);
                 }
             }
             Err(e) => {
                 error!("Failed to serialize state: {}", e);
+                set_status_toast(
+                    lib_ctx.toast.as_deref_mut(),
+                    lib_ctx.time.as_deref(),
+                    format!("Save failed: {e}"),
+                );
             }
         }
     }
 }
 
 #[cfg(target_arch = "wasm32")]
-fn save_json_to_local_storage(key: &str, json: &str) {
+fn save_json_to_local_storage(key: &str, json: &str) -> Result<(), String> {
     let Some(window) = web_sys::window() else {
         warn!("Browser window unavailable; skipping localStorage write for '{key}'");
-        return;
+        return Err("browser window unavailable".to_string());
     };
     match window.local_storage() {
-        Ok(Some(storage)) => {
-            if let Err(e) = storage.set_item(key, json) {
-                error!("Failed to save '{key}' to localStorage: {e:?}");
-            } else {
+        Ok(Some(storage)) => match storage.set_item(key, json) {
+            Ok(()) => {
                 info!("State saved to localStorage '{key}'");
+                Ok(())
             }
-        }
+            Err(e) => {
+                error!("Failed to save '{key}' to localStorage: {e:?}");
+                Err("localStorage quota exceeded".to_string())
+            }
+        },
         Ok(None) => {
             warn!("Browser localStorage is unavailable for '{key}'");
+            Err("localStorage unavailable".to_string())
         }
         Err(e) => {
             warn!("Failed to access browser localStorage for '{key}': {e:?}");
+            Err("localStorage access denied".to_string())
         }
     }
 }
 
 #[cfg(target_arch = "wasm32")]
-fn trigger_browser_download(filename: &str, json: &str) {
-    use wasm_bindgen::JsCast;
-
-    let Some(window) = web_sys::window() else {
-        warn!("Browser window unavailable for download of {filename}");
-        return;
-    };
-    let Some(document) = window.document() else {
-        warn!("Browser document unavailable for download of {filename}");
-        return;
-    };
-    let element = match document.create_element("a") {
-        Ok(el) => el,
-        Err(e) => {
-            warn!("Failed to create anchor element for download: {e:?}");
-            return;
-        }
-    };
-    let encoded: String = js_sys::encode_uri_component(json).into();
-    let data_url = format!("data:application/json;charset=utf-8,{encoded}");
-    if let Err(e) = element.set_attribute("href", &data_url) {
-        warn!("Failed to set download href attribute: {e:?}");
-        return;
-    }
-    if let Err(e) = element.set_attribute("download", filename) {
-        warn!("Failed to set download attribute: {e:?}");
-        return;
-    }
-    match element.dyn_into::<web_sys::HtmlElement>() {
-        Ok(anchor) => {
-            anchor.click();
-            info!("Triggered browser download of '{filename}'");
-        }
-        Err(el) => {
-            warn!("Failed to cast anchor element to HtmlElement: {el:?}");
-        }
-    }
+pub(crate) fn trigger_browser_download(filename: &str, json: &str) {
+    crate::ui::file_dialog_web::trigger_web_binary_download(
+        filename,
+        JSON_DOWNLOAD_MIME_TYPE,
+        json.as_bytes(),
+    );
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -479,7 +545,9 @@ pub fn autosave_system(
 
                 #[cfg(target_arch = "wasm32")]
                 {
-                    save_json_to_local_storage(WEB_AUTOSAVE_STORAGE_KEY, &json);
+                    if let Err(err) = save_json_to_local_storage(WEB_AUTOSAVE_STORAGE_KEY, &json) {
+                        warn!("Autosave localStorage write failed: {err}");
+                    }
                 }
             }
             Err(e) => {
@@ -521,14 +589,7 @@ pub fn collect_project_assets(
             }
         }
 
-        let asset_keys = [
-            "sample_path",
-            "plugin_path",
-            "wasm_path",
-            "ir_path",
-            "model_path",
-        ];
-        for key in asset_keys {
+        for key in PATCH_ASSET_PARAM_KEYS {
             if let Some(path_str) = node_data.state.get_string_parameter(key) {
                 let path = std::path::Path::new(&path_str);
                 if path.exists()
@@ -564,13 +625,25 @@ pub fn collect_project_assets(
     Ok(assets_collected)
 }
 
+#[derive(bevy::ecs::system::SystemParam, Debug)]
+pub struct CollectFeedbackContext<'w> {
+    pub active_title: Option<Res<'w, ActivePatchTitle>>,
+    pub toast: Option<ResMut<'w, PersistenceStatusToast>>,
+    pub time: Option<Res<'w, Time>>,
+    #[cfg(target_arch = "wasm32")]
+    pub web_file_store: Option<Res<'w, crate::ui::file_dialog_web::WebFileStore>>,
+}
+
 pub fn collect_and_save_system(
     mut events: MessageReader<CollectAndSaveEvent>,
     mut state: ResMut<TonaRackState>,
     node_query: Query<(&NodeId, &NodePhysics)>,
     wire_query: Query<&Cable3d>,
     world_query: Query<&Transform, With<GraphEditorWorld>>,
-    audio_graph: Option<Res<crate::audio::graph::AudioGraph>>,
+    (audio_graph, mut feedback): (
+        Option<Res<crate::audio::graph::AudioGraph>>,
+        CollectFeedbackContext,
+    ),
 ) {
     for event in events.read() {
         update_state_from_world_with_graph(
@@ -581,21 +654,87 @@ pub fn collect_and_save_system(
             audio_graph.as_deref(),
         );
 
+        let title = feedback
+            .active_title
+            .as_deref()
+            .and_then(|t| sanitize_preset_name(&t.0))
+            .unwrap_or_else(|| DEFAULT_UNTITLED_PATCH_NAME.to_string());
+
         #[cfg(target_arch = "wasm32")]
         {
+            let has_mem = state_references_mem_samples(&state);
+            if has_mem && let Some(store) = feedback.web_file_store.as_deref() {
+                match super::patch_bundle::pack_patch_bundle_zip(&title, &mut state, |uuid| {
+                    store
+                        .files
+                        .get(uuid)
+                        .map(|bytes| (bytes.as_slice(), store.names.get(uuid).map(String::as_str)))
+                }) {
+                    Ok(packed) if packed.bundled_count > 0 => {
+                        let derived_zip =
+                            super::patch_bundle::derived_patch_bundle_filename(&title);
+                        let filename = match event.0.as_deref() {
+                            Some(explicit) if explicit.ends_with(".zip") => explicit.to_string(),
+                            Some(explicit) => {
+                                let stem = explicit.strip_suffix(".json").unwrap_or(explicit);
+                                format!("{stem}.zip")
+                            }
+                            None => derived_zip,
+                        };
+                        crate::ui::file_dialog_web::trigger_web_binary_download(
+                            &filename,
+                            super::patch_bundle::PATCH_BUNDLE_MIME,
+                            &packed.zip_bytes,
+                        );
+                        set_status_toast(
+                            feedback.toast.as_deref_mut(),
+                            feedback.time.as_deref(),
+                            super::patch_bundle::build_bundle_download_toast_message(
+                                &filename,
+                                packed.bundled_count,
+                                packed.missing_count,
+                            ),
+                        );
+                        continue;
+                    }
+                    Ok(_) => {}
+                    Err(err) => {
+                        error!("Failed packing patch .zip bundle: {err}");
+                        set_status_toast(
+                            feedback.toast.as_deref_mut(),
+                            feedback.time.as_deref(),
+                            format!("Bundle download failed: {err}"),
+                        );
+                        continue;
+                    }
+                }
+            }
             let project_json = SavedProjectEnvelope {
-                name: "Collected Project",
+                name: &title,
                 version: env!("CARGO_PKG_VERSION"),
                 data: &state,
             };
             match serde_json::to_string_pretty(&project_json) {
                 Ok(json) => {
-                    save_json_to_local_storage(WEB_PATCH_STORAGE_KEY, &json);
-                    let filename = event.0.as_deref().unwrap_or(DEFAULT_WEB_DOWNLOAD_FILENAME);
+                    if let Err(err) = save_json_to_local_storage(WEB_PATCH_STORAGE_KEY, &json) {
+                        warn!("Download localStorage backup failed: {err}");
+                    }
+                    let derived = derived_patch_download_filename(&title);
+                    let filename = event.0.as_deref().unwrap_or(&derived);
                     trigger_browser_download(filename, &json);
+                    set_status_toast(
+                        feedback.toast.as_deref_mut(),
+                        feedback.time.as_deref(),
+                        build_download_toast_message(filename, has_mem),
+                    );
                 }
                 Err(e) => {
                     error!("Failed to serialize state for download: {e}");
+                    set_status_toast(
+                        feedback.toast.as_deref_mut(),
+                        feedback.time.as_deref(),
+                        format!("Download failed: {e}"),
+                    );
                 }
             }
         }
@@ -605,7 +744,7 @@ pub fn collect_and_save_system(
             let base_path = event
                 .0
                 .clone()
-                .unwrap_or_else(|| "CollectedProject".to_string());
+                .unwrap_or_else(|| sanitize_download_stem(&title));
             let project_dir = std::path::Path::new(&base_path);
 
             let assets_collected = match collect_project_assets(&mut state, project_dir) {
@@ -615,12 +754,17 @@ pub fn collect_and_save_system(
                         "Failed to collect assets for project {:?}: {}",
                         project_dir, e
                     );
+                    set_status_toast(
+                        feedback.toast.as_deref_mut(),
+                        feedback.time.as_deref(),
+                        format!("Collect failed: {e}"),
+                    );
                     continue;
                 }
             };
 
             let project_json = SavedProjectEnvelope {
-                name: "Collected Project",
+                name: &title,
                 version: env!("CARGO_PKG_VERSION"),
                 data: &state,
             };
@@ -628,14 +772,35 @@ pub fn collect_and_save_system(
             match serde_json::to_string_pretty(&project_json) {
                 Ok(json) => {
                     let filename = project_dir.join("patch.json");
-                    write_json_to_file(&filename.to_string_lossy(), &json);
-                    info!(
-                        "Project collected with {} assets and saved to {:?}",
-                        assets_collected, filename
-                    );
+                    match write_json_to_file_checked(&filename, &json) {
+                        Ok(()) => {
+                            info!(
+                                "Project collected with {} assets and saved to {:?}",
+                                assets_collected, filename
+                            );
+                            set_status_toast(
+                                feedback.toast.as_deref_mut(),
+                                feedback.time.as_deref(),
+                                format!("Collected: {title}"),
+                            );
+                        }
+                        Err(err) => {
+                            error!("{err}");
+                            set_status_toast(
+                                feedback.toast.as_deref_mut(),
+                                feedback.time.as_deref(),
+                                format!("Collect failed: {err}"),
+                            );
+                        }
+                    }
                 }
                 Err(e) => {
                     error!("Failed to serialize state: {}", e);
+                    set_status_toast(
+                        feedback.toast.as_deref_mut(),
+                        feedback.time.as_deref(),
+                        format!("Collect failed: {e}"),
+                    );
                 }
             }
         }
@@ -715,5 +880,121 @@ mod tests {
             leftover_tmps.is_empty(),
             "No .tmp files should remain after atomic save"
         );
+    }
+
+    #[test]
+    fn test_sanitize_download_stem_and_derived_filename() {
+        assert_eq!(sanitize_download_stem("Bass Face 1"), "Bass_Face_1");
+        assert_eq!(
+            sanitize_download_stem("  My / Synth: Lead?!  "),
+            "My_Synth_Lead"
+        );
+        assert_eq!(sanitize_download_stem("../../etc/passwd"), "etc_passwd");
+        assert_eq!(sanitize_download_stem("...///..."), DEFAULT_DOWNLOAD_STEM);
+        assert_eq!(sanitize_download_stem(""), DEFAULT_DOWNLOAD_STEM);
+        assert_eq!(
+            derived_patch_download_filename("Warm Pad 2"),
+            "Warm_Pad_2.json"
+        );
+        let long_name = "a".repeat(120);
+        assert!(sanitize_download_stem(&long_name).len() <= MAX_DOWNLOAD_STEM_CHARS);
+    }
+
+    #[test]
+    fn test_state_references_mem_samples_detects_param_and_metadata() {
+        use crate::core::state::NodeState;
+
+        let mut state = TonaRackState::default();
+        assert!(!state_references_mem_samples(&state));
+
+        let mut sampler_state = crate::modules::sampler::SamplerModuleState::default();
+        sampler_state.set_string_parameter("sample_path", "assets/audio/test_beep.wav");
+        state.nodes.insert(
+            uuid::Uuid::new_v4(),
+            crate::core::state::NodeData {
+                name: None,
+                group_id: None,
+                position: Vec2::ZERO,
+                state: Box::new(sampler_state),
+                metadata: crate::core::state::NodeMetadata::default(),
+            },
+        );
+        assert!(!state_references_mem_samples(&state));
+
+        let conv_state = audio_engine::modules::convolution::ConvolutionState {
+            mix: 0.4,
+            ir_path: Some("mem://11111111-2222-3333-4444-555555555555".to_string()),
+        };
+        state.nodes.insert(
+            uuid::Uuid::new_v4(),
+            crate::core::state::NodeData {
+                name: None,
+                group_id: None,
+                position: Vec2::ZERO,
+                state: Box::new(conv_state),
+                metadata: crate::core::state::NodeMetadata::default(),
+            },
+        );
+        assert!(state_references_mem_samples(&state));
+
+        let mut meta_only_state = TonaRackState::default();
+        let mut md = crate::core::state::NodeMetadata::new();
+        md.insert(crate::core::metadata::FilePath(std::path::PathBuf::from(
+            "mem://aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        )));
+        meta_only_state.nodes.insert(
+            uuid::Uuid::new_v4(),
+            crate::core::state::NodeData {
+                name: None,
+                group_id: None,
+                position: Vec2::ZERO,
+                state: Box::new(crate::core::empty_state::EmptyNodeState),
+                metadata: md,
+            },
+        );
+        assert!(state_references_mem_samples(&meta_only_state));
+    }
+
+    #[test]
+    fn test_build_download_toast_message_includes_mem_note_when_needed() {
+        assert_eq!(
+            build_download_toast_message("Warm_Pad.json", false),
+            "Downloaded: Warm_Pad.json"
+        );
+        assert_eq!(
+            build_download_toast_message("Warm_Pad.json", true),
+            "Downloaded: Warm_Pad.json (session audio stays local)"
+        );
+    }
+
+    #[test]
+    fn test_collect_and_save_preserves_active_patch_title_and_sets_toast() {
+        let mut app = App::new();
+        app.add_message::<CollectAndSaveEvent>()
+            .init_resource::<TonaRackState>()
+            .insert_resource(ActivePatchTitle("Midnight Acid".to_string()))
+            .init_resource::<PersistenceStatusToast>()
+            .add_systems(Update, collect_and_save_system);
+
+        let dir = tempfile::tempdir().expect("tempdir must succeed");
+        let target_dir = dir.path().join("collected");
+        let msg_id = app.world_mut().write_message(CollectAndSaveEvent(Some(
+            target_dir.to_string_lossy().into_owned(),
+        )));
+        assert!(msg_id.is_some());
+        app.update();
+
+        let written = std::fs::read_to_string(target_dir.join("patch.json"))
+            .expect("patch.json must be written");
+        assert!(
+            written.contains("\"name\": \"Midnight Acid\""),
+            "collect_and_save_system must preserve ActivePatchTitle, got: {written}"
+        );
+        let toast = app.world().resource::<PersistenceStatusToast>();
+        let (msg, _) = toast
+            .active
+            .as_ref()
+            .expect("collect_and_save_system must update PersistenceStatusToast");
+        assert_eq!(msg, "Collected: Midnight Acid");
     }
 }

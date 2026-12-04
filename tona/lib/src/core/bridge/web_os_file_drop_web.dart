@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
 
 import 'package:flutter/foundation.dart'
     show VoidCallback, ValueChanged, debugPrint;
@@ -15,6 +16,12 @@ external void _windowRemoveEventListener(JSString type, JSFunction listener);
 
 @JS('document.createElement')
 external JSObject _createElement(JSString tag);
+
+@JS('document.body.appendChild')
+external JSAny? _bodyAppendChild(JSObject child);
+
+@JS('document.body.removeChild')
+external JSAny? _bodyRemoveChild(JSObject child);
 
 extension type _JsDragEvent(JSObject _) implements JSObject {
   external void preventDefault();
@@ -291,44 +298,93 @@ OsFileDropSubscription registerPlatformOsFileDropListeners({
   );
 }
 
+const String _kDomEventFocus = 'focus';
+const Duration _kMultiFilePickerCancelDelay = Duration(milliseconds: 350);
+
 /// Opens a browser `<input type="file" multiple>` dialog and returns all selected audio files.
 Future<List<OsDroppedAudioFile>> pickMultiplePlatformOsAudioFiles() {
   final completer = Completer<List<OsDroppedAudioFile>>();
+  _JsMultiFileInput? input;
+  JSFunction? focusListener;
+  Timer? focusFallbackTimer;
+  var didAttachToDom = false;
+
+  void cleanup() {
+    focusFallbackTimer?.cancel();
+    focusFallbackTimer = null;
+    if (focusListener != null) {
+      try {
+        _windowRemoveEventListener(_kDomEventFocus.toJS, focusListener!);
+      } on Object catch (err) {
+        debugPrint(
+          '[web_os_file_drop] removeEventListener(focus) warning: $err',
+        );
+      }
+      focusListener = null;
+    }
+    if (didAttachToDom && input != null) {
+      didAttachToDom = false;
+      try {
+        _bodyRemoveChild(input);
+      } on Object catch (err) {
+        debugPrint('[web_os_file_drop] removeChild warning: $err');
+      }
+    }
+  }
+
+  void finish(List<OsDroppedAudioFile> files) {
+    cleanup();
+    if (!completer.isCompleted) {
+      completer.complete(files);
+    }
+  }
+
   try {
-    final input = _JsMultiFileInput(_createElement(_kDomTagInput.toJS));
-    input.type = _kFileItemKind.toJS;
-    input.accept = kOsAudioFileAcceptFilter.toJS;
-    input.multiple = true;
-    input.oncancel =
+    final el = _JsMultiFileInput(_createElement(_kDomTagInput.toJS));
+    input = el;
+    el.type = _kFileItemKind.toJS;
+    el.accept = kOsAudioFileAcceptFilter.toJS;
+    el.multiple = true;
+    final styleProp = el.getProperty<JSAny?>('style'.toJS);
+    if (styleProp != null && styleProp.isA<JSObject>()) {
+      (styleProp as JSObject).setProperty('display'.toJS, 'none'.toJS);
+    }
+    _bodyAppendChild(el);
+    didAttachToDom = true;
+    el.oncancel =
         (() {
-          if (!completer.isCompleted) {
-            completer.complete(const <OsDroppedAudioFile>[]);
-          }
+          finish(const <OsDroppedAudioFile>[]);
         }).toJS;
-    input.onchange =
+    focusListener =
         (() {
-          final fileList = input.files;
+          if (completer.isCompleted) return;
+          focusFallbackTimer?.cancel();
+          focusFallbackTimer = Timer(_kMultiFilePickerCancelDelay, () {
+            if (completer.isCompleted) return;
+            final list = el.files;
+            if (list == null || list.length == 0) {
+              finish(const <OsDroppedAudioFile>[]);
+            }
+          });
+        }).toJS;
+    _windowAddEventListener(_kDomEventFocus.toJS, focusListener!);
+    el.onchange =
+        (() {
+          focusFallbackTimer?.cancel();
+          final fileList = el.files;
           unawaited(
-            _readSupportedFilesFromList(fileList)
-                .then((List<OsDroppedAudioFile> files) {
-                  if (!completer.isCompleted) {
-                    completer.complete(files);
-                  }
-                })
-                .catchError((Object err) {
-                  debugPrint('[web_os_file_drop] Multi-file pick failed: $err');
-                  if (!completer.isCompleted) {
-                    completer.complete(const <OsDroppedAudioFile>[]);
-                  }
-                }),
+            _readSupportedFilesFromList(fileList).then(finish).catchError((
+              Object err,
+            ) {
+              debugPrint('[web_os_file_drop] Multi-file pick failed: $err');
+              finish(const <OsDroppedAudioFile>[]);
+            }),
           );
         }).toJS;
-    input.click();
+    el.click();
   } on Object catch (err) {
     debugPrint('[web_os_file_drop] Failed opening multi-file picker: $err');
-    if (!completer.isCompleted) {
-      completer.complete(const <OsDroppedAudioFile>[]);
-    }
+    finish(const <OsDroppedAudioFile>[]);
   }
   return completer.future;
 }

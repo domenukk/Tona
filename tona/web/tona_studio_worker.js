@@ -242,6 +242,39 @@
         }
         return nextReq === reqObj ? rawData : { ...msgRec, request: nextReq };
     }
+    const BINARY_EXPORT_SLOTS_KEY = '__binary_export_slots';
+    function hydrateBinaryExportSlotsOnObj(obj) {
+        const rawSlots = obj[BINARY_EXPORT_SLOTS_KEY];
+        if (!rawSlots || typeof rawSlots !== 'object' || Array.isArray(rawSlots))
+            return;
+        delete obj[BINARY_EXPORT_SLOTS_KEY];
+        if (!wasmInstance)
+            return;
+        const slots = rawSlots;
+        if (slots.bytes && typeof wasmInstance.tona_studio_wasm_take_export_bytes === 'function') {
+            for (const [field, slotId] of Object.entries(slots.bytes)) {
+                if (typeof slotId !== 'string' || !slotId)
+                    continue;
+                const view = toBinaryUint8Array(wasmInstance.tona_studio_wasm_take_export_bytes(slotId));
+                obj[field] = view.buffer instanceof ArrayBuffer && view.byteOffset === 0 && view.byteLength === view.buffer.byteLength ? view : view.slice();
+            }
+        }
+        if (slots.floats && typeof wasmInstance.tona_studio_wasm_take_export_f32 === 'function') {
+            for (const [field, slotId] of Object.entries(slots.floats)) {
+                if (typeof slotId !== 'string' || !slotId)
+                    continue;
+                const raw = wasmInstance.tona_studio_wasm_take_export_f32(slotId);
+                const view = raw instanceof Float32Array ? raw : Float32Array.from(raw);
+                obj[field] = view.buffer instanceof ArrayBuffer && view.byteOffset === 0 && view.byteLength === view.buffer.byteLength ? view : view.slice();
+            }
+        }
+    }
+    function hydrateBinaryExportSlots(response) {
+        hydrateBinaryExportSlotsOnObj(response);
+        if (response.type === 'bridge_response' && response.response && typeof response.response === 'object') {
+            hydrateBinaryExportSlotsOnObj(response.response);
+        }
+    }
     function packResponseWithTransferables(response) {
         const transfer = [], seenBuffers = new Set();
         let message = packPayloadFieldsForTransfer(response, transfer, seenBuffers);
@@ -454,6 +487,17 @@
         return switched;
     }
     function isCollabSessionId(projectId) { return projectId.length > 0 && projectId !== DEFAULT_PROJECT_ID && projectId !== 'local'; }
+    const collabSessionIds = new Set();
+    function hasExplicitCollabHash(raw) { return typeof raw === 'string' && /(?:^|#)s=/.test(raw.trim()); }
+    function markCollabSessionActive(rawSessionId) {
+        const norm = normalizeSessionProjectId(rawSessionId);
+        if (isCollabSessionId(norm))
+            collabSessionIds.add(norm);
+        return norm;
+    }
+    function isActiveCollabSession(projectId) {
+        return isCollabSessionId(projectId) && collabSessionIds.has(projectId);
+    }
     function resolveApiUrl(apiPath, apiBaseUrl) {
         const cleanBase = typeof apiBaseUrl === 'string' ? apiBaseUrl.trim().replace(/\/+$/, '') : '';
         return cleanBase ? `${cleanBase}${apiPath}` : apiPath;
@@ -652,9 +696,10 @@
         return null;
     }
     const inFlightCollabUploads = new Map();
-    async function uploadCollabSampleBlob(logicalPath, wavBytes, projectId, apiBaseUrl, explicitAuthToken, requestId) {
+    async function uploadCollabSampleBlob(logicalPath, wavBytes, projectId, apiBaseUrl, explicitAuthToken, requestId, forceExplicitCollab = false) {
         const sha256 = await persistBinaryCasBlob(wavBytes);
-        if (!sha256 || !isCollabSessionId(projectId) || typeof fetch !== 'function')
+        const canSync = forceExplicitCollab ? isCollabSessionId(projectId) : isActiveCollabSession(projectId);
+        if (!sha256 || !canSync || typeof fetch !== 'function')
             return sha256;
         const token = normalizeBearerToken(explicitAuthToken) || collabAuthToken, uploadDedupeKey = `${projectId}::${sha256}`;
         let outcome = uploadedCollabBlobKeys.has(uploadDedupeKey) ? { ok: true, status: 200 } : { ok: false, status: 0 };
@@ -762,7 +807,7 @@
                     if (copy.byteLength === 0)
                         continue;
                     await persistBinaryCasBlob(copy, sha);
-                    if (isCollabSessionId(projectId) && refs && !uploadedCollabBlobKeys.has(`${projectId}::${sha}`)) {
+                    if (isActiveCollabSession(projectId) && refs && !uploadedCollabBlobKeys.has(`${projectId}::${sha}`)) {
                         const path = Object.entries(refs).find(([, v]) => typeof v === 'string' && v.trim().toLowerCase() === sha)?.[0];
                         if (path)
                             await uploadCollabSampleBlob(path, copy, projectId);
@@ -1268,6 +1313,10 @@
     async function initializeWorker(initMsg) {
         captureCollabAuthToken(initMsg, false);
         const projId = normalizeSessionProjectId(initMsg.projectId), resolvedUrl = initMsg.wasmUrl ?? 'pkg/tona_studio_wasm_bg.wasm';
+        const rawLocHash = workerScope.location?.hash ?? '';
+        if (hasExplicitCollabHash(initMsg.projectId) || (hasExplicitCollabHash(rawLocHash) && normalizeSessionProjectId(rawLocHash) === projId)) {
+            markCollabSessionActive(projId);
+        }
         hasAttachedAudioWorkletPort = false;
         audioWorkletTelemetryActive = false;
         initProjectCoordination(projId);
@@ -1277,6 +1326,9 @@
                 wasmInstance.tona_studio_wasm_init_for_project(projId);
             else if (typeof wasmInstance.tona_studio_wasm_init === 'function')
                 wasmInstance.tona_studio_wasm_init();
+            if (typeof wasmInstance.tona_studio_wasm_set_binary_export_slots_enabled === 'function') {
+                wasmInstance.tona_studio_wasm_set_binary_export_slots_enabled(true);
+            }
         }
         if (initMsg.audioPort)
             attachStudioAudioPort(initMsg.audioPort);
@@ -1331,162 +1383,204 @@
         const rawData = event.data;
         if (rawData === null || rawData === undefined)
             return;
-        const initMsg = extractInitMessage(rawData);
-        if (initMsg) {
-            initPromise = initializeWorker(initMsg);
-            await initPromise;
-            return;
-        }
-        if (initPromise)
-            await initPromise;
-        const attachedPort = extractAudioPortMessage(rawData);
-        if (attachedPort) {
-            attachStudioAudioPort(attachedPort);
-            return;
-        }
-        const switchedProject = extractSwitchProjectId(rawData);
-        if (switchedProject && switchedProject !== currentProjectId) {
-            discardInFlightProjectTakes();
-            await flushActiveProjectToIdb(currentProjectId);
-            initProjectCoordination(switchedProject);
-            const [opfsHandle, idbData] = await Promise.all([acquireOpfsSyncHandle(switchedProject), loadIdbSnapshot(idbScopedKey(switchedProject))]);
-            await attachOpfsAndPickNewerState(opfsHandle, idbData, switchedProject);
-            await hydrateNamedBlobsForProject(switchedProject, false);
-            await restoreSamplesManifestForProject(switchedProject);
-            return;
-        }
-        let allowNewerOpfsOverride = false;
-        let pendingBinaryCall = null;
-        if (rawData && typeof rawData === 'object') {
-            const msgRec = rawData;
-            if (msgRec.type === 'set_collab_auth') {
-                captureCollabAuthToken(msgRec, true);
-                if (msgRec.requestId !== undefined)
-                    workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: { status: 'ok', authenticated: collabAuthToken.length > 0 } });
+        const activeReqId = rawData && typeof rawData === 'object' ? rawData.requestId : undefined;
+        let responsePosted = false;
+        const postBridgeError = (message) => {
+            if (responsePosted || activeReqId === undefined)
+                return;
+            responsePosted = true;
+            workerScope.postMessage({ type: 'bridge_response', requestId: activeReqId, response: { status: 'error', message } });
+        };
+        try {
+            const initMsg = extractInitMessage(rawData);
+            if (initMsg) {
+                initPromise = initializeWorker(initMsg);
+                await initPromise;
                 return;
             }
-            const resolvedAuth = captureCollabAuthToken(msgRec, false);
-            if (msgRec.type === 'create_project' || msgRec.type === 'new_project')
+            if (initPromise)
+                await initPromise;
+            const attachedPort = extractAudioPortMessage(rawData);
+            if (attachedPort) {
+                attachStudioAudioPort(attachedPort);
+                return;
+            }
+            const switchedProject = extractSwitchProjectId(rawData);
+            if (switchedProject && switchedProject !== currentProjectId) {
+                const rawSw = parseTypedWorkerMsg(rawData, 'switch_project') ?? parseTypedWorkerMsg(rawData, 'open_project');
+                const rawCand = rawSw?.projectId ?? rawSw?.project_id ?? rawSw?.path;
+                if (typeof rawCand === 'string' && hasExplicitCollabHash(rawCand))
+                    markCollabSessionActive(switchedProject);
                 discardInFlightProjectTakes();
-            if (msgRec.type === 'upload_collab_sample_cas' || msgRec.type === 'upload_collab_sample_blob') {
-                const { logicalPath, sessionId, apiBaseUrl } = extractCollabCasFields(msgRec);
-                const wavBytes = toBinaryUint8Array(msgRec.wavBytes ?? msgRec.wav_bytes ?? msgRec.flac_bytes ?? msgRec.byte_data ?? msgRec.bytes);
-                if (logicalPath && wavBytes.byteLength > 0) {
-                    const sha256 = await uploadCollabSampleBlob(logicalPath, wavBytes, sessionId, apiBaseUrl, resolvedAuth, msgRec.requestId);
-                    if (sha256) {
-                        hydrateSampleBytesIntoWasm(logicalPath, wavBytes, sessionId);
-                        if (!isCollabSessionId(sessionId) || typeof fetch !== 'function' || uploadedCollabBlobKeys.has(`${sessionId}::${sha256}`)) {
-                            workerScope.postMessage({ type: 'collab_sample_cas_uploaded', requestId: msgRec.requestId, logicalPath, sha256, byteLen: wavBytes.byteLength, projectId: sessionId });
-                        }
-                    }
-                }
+                await flushActiveProjectToIdb(currentProjectId);
+                initProjectCoordination(switchedProject);
+                const [opfsHandle, idbData] = await Promise.all([acquireOpfsSyncHandle(switchedProject), loadIdbSnapshot(idbScopedKey(switchedProject))]);
+                await attachOpfsAndPickNewerState(opfsHandle, idbData, switchedProject);
+                await hydrateNamedBlobsForProject(switchedProject, false);
+                await restoreSamplesManifestForProject(switchedProject);
                 return;
             }
-            if (msgRec.type === 'sync_collab_sample_cas' || msgRec.type === 'hydrate_collab_sample_blob') {
-                const { logicalPath, sessionId, apiBaseUrl } = extractCollabCasFields(msgRec);
-                const sha256 = String(msgRec.sha256 ?? msgRec.sha256Hex ?? '').trim().toLowerCase();
-                if (isValidSha256Hex(sha256)) {
-                    const bytes = await hydrateCollabSampleBlob(sha256, sessionId, apiBaseUrl, resolvedAuth);
-                    if (bytes && bytes.byteLength > 0) {
-                        const hydrated = logicalPath ? hydrateSampleBytesIntoWasm(logicalPath, bytes, sessionId) : false;
-                        if (hydrated || !wasmInstance)
-                            workerScope.postMessage({ type: 'collab_sample_cas_hydrated', requestId: msgRec.requestId, logicalPath, sha256, byteLen: bytes.byteLength, hydrated, projectId: sessionId });
-                        else
-                            workerScope.postMessage({ type: 'collab_sample_cas_error', event: 'collab_sample_cas_error', requestId: msgRec.requestId, logicalPath, sha256, status: 422, error: `Failed to hydrate CAS blob ${sha256}` });
+            let allowNewerOpfsOverride = false;
+            let pendingBinaryCall = null;
+            if (rawData && typeof rawData === 'object') {
+                const msgRec = rawData;
+                if (msgRec.type === 'set_collab_auth') {
+                    captureCollabAuthToken(msgRec, true);
+                    if (collabAuthToken.length > 0) {
+                        const rawSid = typeof msgRec.sessionId === 'string' ? msgRec.sessionId : (typeof msgRec.session_id === 'string' ? msgRec.session_id : '');
+                        if (rawSid.trim())
+                            markCollabSessionActive(rawSid);
                     }
-                    else {
-                        workerScope.postMessage({ type: 'collab_sample_cas_error', event: 'collab_sample_cas_error', requestId: msgRec.requestId, logicalPath, sha256, status: 404, error: `Failed to fetch or verify CAS blob ${sha256}` });
+                    if (msgRec.requestId !== undefined) {
+                        responsePosted = true;
+                        workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: { status: 'ok', authenticated: collabAuthToken.length > 0 } });
                     }
-                }
-                return;
-            }
-            if (msgRec.type === 'bridge_command' && msgRec.request && typeof msgRec.request === 'object') {
-                const reqObj = msgRec.request, cmd = typeof reqObj.cmd === 'string' ? reqObj.cmd : '';
-                if (cmd === 'set_collab_auth') {
-                    captureCollabAuthToken(reqObj, true);
-                    workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: { status: 'ok', authenticated: collabAuthToken.length > 0 } });
                     return;
                 }
-                if (cmd === 'start_recording' || cmd === 'record' || cmd === 'toggle_record') {
-                    cancelledTakeKeys.clear();
-                    rejectOrphanedStopAfterSwitch = false;
+                const resolvedAuth = captureCollabAuthToken(msgRec, false);
+                if (msgRec.type === 'create_project' || msgRec.type === 'new_project')
+                    discardInFlightProjectTakes();
+                if (msgRec.type === 'upload_collab_sample_cas' || msgRec.type === 'upload_collab_sample_blob') {
+                    const { logicalPath, sessionId, apiBaseUrl } = extractCollabCasFields(msgRec);
+                    const explicitUploadSid = typeof msgRec.sessionId === 'string' && msgRec.sessionId.trim().length > 0;
+                    if (explicitUploadSid)
+                        markCollabSessionActive(sessionId);
+                    const canForceUpload = explicitUploadSid || isActiveCollabSession(sessionId);
+                    const wavBytes = toBinaryUint8Array(msgRec.wavBytes ?? msgRec.wav_bytes ?? msgRec.flac_bytes ?? msgRec.byte_data ?? msgRec.bytes);
+                    if (logicalPath && wavBytes.byteLength > 0) {
+                        const sha256 = await uploadCollabSampleBlob(logicalPath, wavBytes, sessionId, apiBaseUrl, resolvedAuth, msgRec.requestId, canForceUpload);
+                        if (sha256) {
+                            hydrateSampleBytesIntoWasm(logicalPath, wavBytes, sessionId);
+                            if (!canForceUpload || !isCollabSessionId(sessionId) || typeof fetch !== 'function' || uploadedCollabBlobKeys.has(`${sessionId}::${sha256}`)) {
+                                workerScope.postMessage({ type: 'collab_sample_cas_uploaded', requestId: msgRec.requestId, logicalPath, sha256, byteLen: wavBytes.byteLength, projectId: sessionId });
+                            }
+                        }
+                    }
+                    return;
                 }
-                const rawSampleName = typeof reqObj.sample_name === 'string' ? reqObj.sample_name : (typeof reqObj.sample_path === 'string' ? reqObj.sample_path : (typeof reqObj.track_id === 'string' ? reqObj.track_id : ''));
-                if (cmd === 'load_custom_sample_wav' && rawSampleName.trim()) {
-                    const msgProjectId = currentProjectId, rawWav = toBinaryUint8Array(reqObj.wav_bytes ?? reqObj.flac_bytes ?? reqObj.wavBytes ?? reqObj.byte_data ?? reqObj.bytes);
-                    const collabSid = typeof reqObj.session_id === 'string' && isCollabSessionId(reqObj.session_id) ? normalizeSessionProjectId(reqObj.session_id) : msgProjectId;
-                    const apiBase = typeof reqObj.api_base_url === 'string' ? reqObj.api_base_url : undefined;
-                    if (wasmInstance && typeof wasmInstance.tona_studio_wasm_load_custom_sample_wav_bytes === 'function') {
-                        const parsedResp = JSON.parse(wasmInstance.tona_studio_wasm_load_custom_sample_wav_bytes(rawSampleName, rawWav, msgProjectId, true));
-                        if (parsedResp.status !== 'error') {
-                            await persistSamplesManifestIfNonEmpty(msgProjectId, false);
-                            await flushPendingWasmArtifacts(msgProjectId);
+                if (msgRec.type === 'sync_collab_sample_cas' || msgRec.type === 'hydrate_collab_sample_blob') {
+                    const { logicalPath, sessionId, apiBaseUrl } = extractCollabCasFields(msgRec);
+                    const sha256 = String(msgRec.sha256 ?? msgRec.sha256Hex ?? '').trim().toLowerCase();
+                    if (isValidSha256Hex(sha256)) {
+                        const bytes = await hydrateCollabSampleBlob(sha256, sessionId, apiBaseUrl, resolvedAuth);
+                        if (bytes && bytes.byteLength > 0) {
+                            const hydrated = logicalPath ? hydrateSampleBytesIntoWasm(logicalPath, bytes, sessionId) : false;
+                            if (hydrated || !wasmInstance)
+                                workerScope.postMessage({ type: 'collab_sample_cas_hydrated', requestId: msgRec.requestId, logicalPath, sha256, byteLen: bytes.byteLength, hydrated, projectId: sessionId });
+                            else
+                                workerScope.postMessage({ type: 'collab_sample_cas_error', event: 'collab_sample_cas_error', requestId: msgRec.requestId, logicalPath, sha256, status: 422, error: `Failed to hydrate CAS blob ${sha256}` });
                         }
-                        workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: parsedResp });
-                        if (parsedResp.status !== 'error' && rawWav.byteLength > 0 && isCollabSessionId(collabSid)) {
-                            await uploadCollabSampleBlob(rawSampleName, rawWav, collabSid, apiBase, resolvedAuth, msgRec.requestId);
+                        else {
+                            workerScope.postMessage({ type: 'collab_sample_cas_error', event: 'collab_sample_cas_error', requestId: msgRec.requestId, logicalPath, sha256, status: 404, error: `Failed to fetch or verify CAS blob ${sha256}` });
                         }
+                    }
+                    return;
+                }
+                if (msgRec.type === 'bridge_command' && msgRec.request && typeof msgRec.request === 'object') {
+                    const reqObj = msgRec.request, cmd = typeof reqObj.cmd === 'string' ? reqObj.cmd : '';
+                    if (cmd === 'set_collab_auth') {
+                        captureCollabAuthToken(reqObj, true);
+                        if (collabAuthToken.length > 0) {
+                            const rawSid = typeof reqObj.session_id === 'string' ? reqObj.session_id : (typeof reqObj.sessionId === 'string' ? reqObj.sessionId : '');
+                            if (rawSid.trim())
+                                markCollabSessionActive(rawSid);
+                        }
+                        responsePosted = true;
+                        workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: { status: 'ok', authenticated: collabAuthToken.length > 0 } });
                         return;
                     }
-                    if (rawWav.byteLength > 0)
-                        void uploadCollabSampleBlob(rawSampleName, rawWav, collabSid, apiBase, resolvedAuth, msgRec.requestId);
-                }
-                const evRec = reqObj.event && typeof reqObj.event === 'object' ? reqObj.event : null;
-                if (cmd === 'dispatch_studio_event' && evRec && wasmInstance && typeof wasmInstance.tona_studio_wasm_register_sample_cas_bytes === 'function') {
-                    const rawCas = evRec.byte_data ?? evRec.wav_bytes ?? evRec.wavBytes ?? evRec.flac_bytes ?? evRec.bytes;
-                    if (evRec.event_kind === 'register_sample_cas_asset' && isBinaryBufferView(rawCas) && typeof evRec.logical_path === 'string') {
-                        const casBytes = toBinaryUint8Array(rawCas), msgProjectId = currentProjectId;
-                        if (casBytes.byteLength > 0) {
-                            const rawSha = typeof evRec.sha256_hex === 'string' && isValidSha256Hex(evRec.sha256_hex) ? evRec.sha256_hex : await computeSha256Hex(casBytes);
-                            const parsedResp = JSON.parse(wasmInstance.tona_studio_wasm_register_sample_cas_bytes(evRec.logical_path, rawSha, casBytes, msgProjectId));
-                            await persistSamplesManifestIfNonEmpty(msgProjectId, false);
-                            await flushPendingWasmArtifacts(msgProjectId);
+                    if (cmd === 'start_recording' || cmd === 'record' || cmd === 'toggle_record') {
+                        cancelledTakeKeys.clear();
+                        rejectOrphanedStopAfterSwitch = false;
+                    }
+                    const rawSampleName = typeof reqObj.sample_name === 'string' ? reqObj.sample_name : (typeof reqObj.sample_path === 'string' ? reqObj.sample_path : (typeof reqObj.track_id === 'string' ? reqObj.track_id : ''));
+                    if (cmd === 'load_custom_sample_wav' && rawSampleName.trim()) {
+                        const msgProjectId = currentProjectId, rawWav = toBinaryUint8Array(reqObj.wav_bytes ?? reqObj.flac_bytes ?? reqObj.wavBytes ?? reqObj.byte_data ?? reqObj.bytes);
+                        const hasExplicitCollabSid = typeof reqObj.session_id === 'string' && isCollabSessionId(normalizeSessionProjectId(reqObj.session_id));
+                        const collabSid = hasExplicitCollabSid ? markCollabSessionActive(reqObj.session_id) : (isActiveCollabSession(msgProjectId) ? msgProjectId : '');
+                        const apiBase = typeof reqObj.api_base_url === 'string' ? reqObj.api_base_url : undefined;
+                        if (wasmInstance && typeof wasmInstance.tona_studio_wasm_load_custom_sample_wav_bytes === 'function') {
+                            const parsedResp = JSON.parse(wasmInstance.tona_studio_wasm_load_custom_sample_wav_bytes(rawSampleName, rawWav, msgProjectId, true));
+                            if (parsedResp.status !== 'error') {
+                                await persistSamplesManifestIfNonEmpty(msgProjectId, false);
+                                await flushPendingWasmArtifacts(msgProjectId);
+                            }
+                            responsePosted = true;
                             workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: parsedResp });
+                            if (parsedResp.status !== 'error' && rawWav.byteLength > 0) {
+                                if (collabSid)
+                                    await uploadCollabSampleBlob(rawSampleName, rawWav, collabSid, apiBase, resolvedAuth, msgRec.requestId, hasExplicitCollabSid);
+                                else
+                                    await persistBinaryCasBlob(rawWav);
+                            }
                             return;
                         }
+                        if (rawWav.byteLength > 0) {
+                            if (collabSid)
+                                void uploadCollabSampleBlob(rawSampleName, rawWav, collabSid, apiBase, resolvedAuth, msgRec.requestId, hasExplicitCollabSid);
+                            else
+                                void persistBinaryCasBlob(rawWav);
+                        }
                     }
-                }
-                const isBundleImport = cmd === 'import_project_bundle' || cmd === 'import_seekable_tona_bundle_v3' || cmd === 'import_tona_bundle' || cmd === 'import_tona_bundle_v3' || cmd === 'import_seekable_vibe_bundle_v3' || cmd === 'import_vibe_bundle' || cmd === 'import_vibe_bundle_v3';
-                const isNewMidiImport = (cmd === 'import_midi_bytes' || cmd === 'import_midi' || cmd === 'import_midi_smf') && Boolean(reqObj.open_as_new_project ?? evRec?.open_as_new_project);
-                if (cmd === 'switch_project' || cmd === 'open_saved_project' || cmd === 'open_project' || cmd === 'create_project' || cmd === 'new_project' || cmd === 'save_project_as' || isBundleImport || isNewMidiImport) {
-                    discardInFlightProjectTakes();
-                    await flushActiveProjectToIdb(currentProjectId);
-                }
-                if (cmd === 'switch_project' || cmd === 'open_saved_project' || cmd === 'open_project' || cmd === 'delete_project') {
-                    discardInFlightProjectTakes();
-                    allowNewerOpfsOverride = true;
-                }
-                if ((cmd === 'switch_project' || cmd === 'open_saved_project' || cmd === 'open_project') && wasmInstance && typeof wasmInstance.tona_studio_wasm_hydrate_project_snapshot_json === 'function') {
-                    const rawTarget = typeof reqObj.target_id === 'string' ? reqObj.target_id : (typeof reqObj.project_id === 'string' ? reqObj.project_id : '');
-                    if (rawTarget.trim()) {
-                        const normTarget = normalizeSessionProjectId(rawTarget), snap = await loadIdbSnapshot(idbScopedKey(normTarget));
-                        if (snap)
-                            wasmInstance.tona_studio_wasm_hydrate_project_snapshot_json(normTarget, snap);
+                    const evRec = reqObj.event && typeof reqObj.event === 'object' ? reqObj.event : null;
+                    if (cmd === 'dispatch_studio_event' && evRec && wasmInstance && typeof wasmInstance.tona_studio_wasm_register_sample_cas_bytes === 'function') {
+                        const rawCas = evRec.byte_data ?? evRec.wav_bytes ?? evRec.wavBytes ?? evRec.flac_bytes ?? evRec.bytes;
+                        if (evRec.event_kind === 'register_sample_cas_asset' && isBinaryBufferView(rawCas) && typeof evRec.logical_path === 'string') {
+                            const casBytes = toBinaryUint8Array(rawCas), msgProjectId = currentProjectId;
+                            if (casBytes.byteLength > 0) {
+                                const rawSha = typeof evRec.sha256_hex === 'string' && isValidSha256Hex(evRec.sha256_hex) ? evRec.sha256_hex : await computeSha256Hex(casBytes);
+                                const parsedResp = JSON.parse(wasmInstance.tona_studio_wasm_register_sample_cas_bytes(evRec.logical_path, rawSha, casBytes, msgProjectId));
+                                await persistSamplesManifestIfNonEmpty(msgProjectId, false);
+                                await flushPendingWasmArtifacts(msgProjectId);
+                                responsePosted = true;
+                                workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: parsedResp });
+                                return;
+                            }
+                        }
                     }
+                    const isBundleImport = cmd === 'import_project_bundle' || cmd === 'import_seekable_tona_bundle_v3' || cmd === 'import_tona_bundle' || cmd === 'import_tona_bundle_v3' || cmd === 'import_seekable_vibe_bundle_v3' || cmd === 'import_vibe_bundle' || cmd === 'import_vibe_bundle_v3';
+                    const isNewMidiImport = (cmd === 'import_midi_bytes' || cmd === 'import_midi' || cmd === 'import_midi_smf') && Boolean(reqObj.open_as_new_project ?? evRec?.open_as_new_project);
+                    if (cmd === 'switch_project' || cmd === 'open_saved_project' || cmd === 'open_project' || cmd === 'create_project' || cmd === 'new_project' || cmd === 'save_project_as' || isBundleImport || isNewMidiImport) {
+                        discardInFlightProjectTakes();
+                        await flushActiveProjectToIdb(currentProjectId);
+                    }
+                    if (cmd === 'switch_project' || cmd === 'open_saved_project' || cmd === 'open_project' || cmd === 'delete_project') {
+                        discardInFlightProjectTakes();
+                        allowNewerOpfsOverride = true;
+                    }
+                    if ((cmd === 'switch_project' || cmd === 'open_saved_project' || cmd === 'open_project') && wasmInstance && typeof wasmInstance.tona_studio_wasm_hydrate_project_snapshot_json === 'function') {
+                        const rawTarget = typeof reqObj.target_id === 'string' ? reqObj.target_id : (typeof reqObj.project_id === 'string' ? reqObj.project_id : '');
+                        if (rawTarget.trim()) {
+                            const normTarget = normalizeSessionProjectId(rawTarget), snap = await loadIdbSnapshot(idbScopedKey(normTarget));
+                            if (snap)
+                                wasmInstance.tona_studio_wasm_hydrate_project_snapshot_json(normTarget, snap);
+                        }
+                    }
+                    const binaryBridge = extractBinaryBridgePayload(reqObj, msgRec.requestId);
+                    if (binaryBridge)
+                        pendingBinaryCall = { cmd, bytes: binaryBridge.bytes, metaJson: binaryBridge.metaJson, requestId: msgRec.requestId };
                 }
-                const binaryBridge = extractBinaryBridgePayload(reqObj, msgRec.requestId);
-                if (binaryBridge)
-                    pendingBinaryCall = { cmd, bytes: binaryBridge.bytes, metaJson: binaryBridge.metaJson, requestId: msgRec.requestId };
+                else if (OUTBOUND_BINARY_BYTE_KEYS.some((k) => isBinaryBufferView(msgRec[k]))) {
+                    const binMsg = extractBinaryBridgePayload(msgRec, msgRec.requestId);
+                    if (binMsg)
+                        pendingBinaryCall = { cmd: typeof msgRec.cmd === 'string' ? msgRec.cmd : String(msgRec.type ?? ''), bytes: binMsg.bytes, metaJson: binMsg.metaJson, requestId: msgRec.requestId };
+                }
             }
-            else if (OUTBOUND_BINARY_BYTE_KEYS.some((k) => isBinaryBufferView(msgRec[k]))) {
-                const binMsg = extractBinaryBridgePayload(msgRec, msgRec.requestId);
-                if (binMsg)
-                    pendingBinaryCall = { cmd: typeof msgRec.cmd === 'string' ? msgRec.cmd : String(msgRec.type ?? ''), bytes: binMsg.bytes, metaJson: binMsg.metaJson, requestId: msgRec.requestId };
+            const hasBinaryImport = Boolean(wasmInstance && typeof wasmInstance.tona_studio_wasm_import_binary_payload === 'function');
+            const hasJsDispatch = Boolean(wasmInstance && typeof wasmInstance.tona_studio_wasm_dispatch_js_event === 'function');
+            if (pendingBinaryCall && !hasBinaryImport && !hasJsDispatch) {
+                postBridgeError(`Binary import entrypoint unavailable for ${pendingBinaryCall.cmd}`);
+                return;
             }
-        }
-        const hasBinaryImport = Boolean(wasmInstance && typeof wasmInstance.tona_studio_wasm_import_binary_payload === 'function');
-        const hasJsDispatch = Boolean(wasmInstance && typeof wasmInstance.tona_studio_wasm_dispatch_js_event === 'function');
-        if (pendingBinaryCall && !hasBinaryImport && !hasJsDispatch) {
-            if (pendingBinaryCall.requestId !== undefined)
-                workerScope.postMessage({ type: 'bridge_response', requestId: pendingBinaryCall.requestId, response: { status: 'error', message: `Binary import entrypoint unavailable for ${pendingBinaryCall.cmd}` } });
-            return;
-        }
-        if (!wasmInstance || (!hasBinaryImport && !hasJsDispatch))
-            return;
-        try {
+            if (!wasmInstance || (!hasBinaryImport && !hasJsDispatch)) {
+                postBridgeError('Studio WASM runtime is not initialized');
+                return;
+            }
             const msgProjectId = currentProjectId, binaryImportFn = wasmInstance.tona_studio_wasm_import_binary_payload;
             const outcomeJson = pendingBinaryCall && typeof binaryImportFn === 'function' ? binaryImportFn(pendingBinaryCall.cmd, pendingBinaryCall.bytes, pendingBinaryCall.metaJson, msgProjectId) : wasmInstance.tona_studio_wasm_dispatch_js_event(normalizeInboundWorkerPayloadForWasmJson(rawData), msgProjectId);
             const outcome = JSON.parse(outcomeJson);
+            if (outcome.response)
+                hydrateBinaryExportSlots(outcome.response);
             if (outcome.telemetryAction === 'start')
                 startTelemetryTicker();
             else if (outcome.telemetryAction === 'stop')
@@ -1511,6 +1605,7 @@
             await flushPendingWasmArtifacts(targetPid, outcome.response);
             if (outcome.response) {
                 const packed = packResponseWithTransferables(outcome.response);
+                responsePosted = true;
                 if (packed.transfer.length > 0)
                     workerScope.postMessage(packed.message, packed.transfer);
                 else
@@ -1519,6 +1614,7 @@
         }
         catch (err) {
             console.warn('Worker message dispatch error:', err);
+            postBridgeError(`Worker dispatch error: ${err instanceof Error ? err.message : String(err)}`);
         }
     }
     workerScope.onmessage = (event) => enqueueWorkerTask(() => processWorkerMessage(event));

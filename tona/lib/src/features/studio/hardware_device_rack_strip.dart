@@ -107,6 +107,7 @@ class HardwareDeviceRackStrip extends StatefulWidget {
       context: context,
       deviceType: device.deviceType,
       initialPresets: savedList,
+      desktopStorageDir: controller.bridge.storageDirPath,
       currentDeviceArgs: resolvedArgs,
       onSavePreset: (String name) {
         final trimmed = name.trim();
@@ -115,6 +116,14 @@ class HardwareDeviceRackStrip extends StatefulWidget {
           name: trimmed,
           deviceType: device.deviceType,
           args: resolvedArgs,
+        );
+        onAfterSavePreset?.call();
+      },
+      onImportPreset: (DevicePreset preset) {
+        controller.deviceChain.saveUserDevicePreset(
+          name: preset.name,
+          deviceType: device.deviceType,
+          args: preset.args,
         );
         onAfterSavePreset?.call();
       },

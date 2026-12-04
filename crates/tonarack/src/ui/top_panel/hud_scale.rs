@@ -464,30 +464,49 @@ fn spawn_completed_cassette(commands: &mut Commands, parent: Entity) {
             BackgroundColor(Theme::CASSETTE_BG),
             Interaction::default(),
         ))
-        .observe(|_: On<bevy_picking::prelude::PointerClick>| {
-            #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-            if let Some(path) = rfd::FileDialog::new()
-                .add_filter("WAV File", &["wav"])
-                .set_file_name("master_bounce.wav")
-                .save_file()
-            {
-                let temp_path = std::env::temp_dir().join("tona_export.wav");
-                if !temp_path.exists() {
-                    warn!("Export file not found at {temp_path:?}. Please render/export first.");
-                    rfd::MessageDialog::new()
-                        .set_title("Export Not Found")
-                        .set_description(
-                            "No rendered audio found. Please export/render your project first.",
-                        )
-                        .set_level(rfd::MessageLevel::Warning)
-                        .show();
-                } else if let Err(e) = std::fs::copy(&temp_path, &path) {
-                    error!("Failed to copy export file: {e}");
-                } else {
-                    info!("File saved successfully to {path:?}");
+        .observe(
+            |_: On<bevy_picking::prelude::PointerClick>,
+             #[cfg(target_arch = "wasm32")] last_export: Option<
+                Res<crate::audio::persistence::LastWebExportCache>,
+            >| {
+                #[cfg(target_arch = "wasm32")]
+                {
+                    if let Some(cached) = last_export.as_deref().and_then(|c| c.last.as_ref()) {
+                        crate::ui::file_dialog_web::trigger_web_binary_download(
+                            &cached.filename,
+                            cached.mime_type,
+                            &cached.bytes,
+                        );
+                    } else {
+                        warn!("No cached web audio bounce available to download from Cassette");
+                    }
                 }
-            }
-        })
+                #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
+                if let Some(path) = rfd::FileDialog::new()
+                    .add_filter("WAV File", &["wav"])
+                    .set_file_name("master_bounce.wav")
+                    .save_file()
+                {
+                    let temp_path = std::env::temp_dir().join("tona_export.wav");
+                    if !temp_path.exists() {
+                        warn!(
+                            "Export file not found at {temp_path:?}. Please render/export first."
+                        );
+                        rfd::MessageDialog::new()
+                            .set_title("Export Not Found")
+                            .set_description(
+                                "No rendered audio found. Please export/render your project first.",
+                            )
+                            .set_level(rfd::MessageLevel::Warning)
+                            .show();
+                    } else if let Err(e) = std::fs::copy(&temp_path, &path) {
+                        error!("Failed to copy export file: {e}");
+                    } else {
+                        info!("File saved successfully to {path:?}");
+                    }
+                }
+            },
+        )
         .with_children(|cassette| {
             cassette.spawn((Text::new("Cassette"), TextColor(Theme::TEXT_DARK)));
         });

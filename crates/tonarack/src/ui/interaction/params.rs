@@ -17,6 +17,16 @@ use crate::ui::{
 };
 
 /// Query filter matching active modal overlays that block background graph zoom/pan.
+#[cfg(feature = "std")]
+pub type ModalOverlayFilter = Or<(
+    With<crate::ui::library_browser::LibraryBrowserModal>,
+    With<crate::ui::widgets::documentation_modal::DocumentationModal>,
+    With<crate::ui::widgets::file_selector::FileSelectorModal>,
+    With<crate::ui::top_panel::ExportSettingsModal>,
+)>;
+
+/// Query filter matching active modal overlays that block background graph zoom/pan.
+#[cfg(not(feature = "std"))]
 pub type ModalOverlayFilter = Or<(
     With<crate::ui::library_browser::LibraryBrowserModal>,
     With<crate::ui::widgets::documentation_modal::DocumentationModal>,

@@ -307,7 +307,6 @@ describe('GitHub Pages Cross-Origin Isolation (COOP/COEP), Cache-First Immutable
       'tonband.js',
       'flutter_bootstrap.js',
     ]);
-    expect(mountedWhenIsolated.slice(0, 7).every((s) => s.async === false)).toBe(true);
-    expect(mountedWhenIsolated[7]?.async).toBe(true);
+    expect(mountedWhenIsolated.every((s) => s.async === false)).toBe(true);
   });
 });

@@ -1,7 +1,9 @@
 use bevy::prelude::*;
 
+#[cfg(target_arch = "wasm32")]
+use super::user_library::{PersistenceStatusToast, set_status_toast};
 use super::{
-    export::{extract_export_data, rehydrate_graph_from_export_data},
+    export::{extract_export_data, hydrate_export_context},
     save::update_state_from_world,
 };
 use crate::{
@@ -9,6 +11,9 @@ use crate::{
     core::state::TonaRackState,
     ui::{editor::GraphEditorWorld, physics::NodePhysics, widgets::cables_3d::Cable3d},
 };
+
+#[cfg(target_arch = "wasm32")]
+const MEM_URI_PREFIX: &str = "mem://";
 
 #[derive(Component, Debug)]
 pub struct FlattenTask {
@@ -18,6 +23,8 @@ pub struct FlattenTask {
     pub duration_beats: f64,
     pub file_path: String,
     pub color: bevy::prelude::Color,
+    #[cfg(target_arch = "wasm32")]
+    pub web_bytes_rx: crossbeam_channel::Receiver<Result<Vec<u8>, String>>,
 }
 
 pub type FlattenQueries<'w, 's> = (
@@ -41,6 +48,7 @@ pub fn flatten_comp_handler(
     mut state: ResMut<TonaRackState>,
     registry: Res<crate::core::module::ModuleRegistry>,
     queries: FlattenQueries,
+    #[cfg(target_arch = "wasm32")] web_store: Option<Res<crate::ui::file_dialog_web::WebFileStore>>,
 ) {
     let (node_query, wire_query, world_query, q_timeline, transport) = queries;
     let event = trigger.event();
@@ -71,15 +79,14 @@ pub fn flatten_comp_handler(
     let sender = renderer.command_sender();
 
     let export_data = extract_export_data(&state, &registry);
-    let master_node = rehydrate_graph_from_export_data(&export_data, &registry, &sender);
-    if let Err(e) = sender.send(crate::audio::backend::AudioCommand::SetMasterOutput(
-        master_node.map(Into::into),
-    )) {
-        error!(
-            "Failed to send SetMasterOutput command for flatten: {:?}",
-            e
-        );
-    }
+    let _master_node = hydrate_export_context(
+        &state,
+        &export_data,
+        &registry,
+        &sender,
+        #[cfg(target_arch = "wasm32")]
+        web_store.as_deref(),
+    );
     mute_other_tracks_for_flatten(&state, &export_data, &sender, track_idx);
 
     let bpm = transport.map_or(120.0, |t| f64::from(t.bpm)).max(1.0);
@@ -196,36 +203,93 @@ fn spawn_flatten_render_task(
         sample_rate: None,
     };
 
-    let path_clone = flattened_path.to_string();
     let file_path = flattened_path.to_string();
 
-    commands.spawn((
-        crate::ui::top_panel::OfflineRenderTask {
-            receiver: rx,
-            task: bevy::tasks::AsyncComputeTaskPool::get().spawn(async move {
-                let res =
-                    renderer.render_with_progress(&path_clone, duration_seconds, options, |p| {
-                        if let Err(e) = tx.send(p) {
-                            bevy::log::error!("Failed to send progress: {:?}", e);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let path_clone = flattened_path.to_string();
+        commands.spawn((
+            crate::ui::top_panel::OfflineRenderTask {
+                receiver: rx,
+                task: bevy::tasks::AsyncComputeTaskPool::get_or_init(Default::default).spawn(
+                    async move {
+                        if let Some(parent) = std::path::Path::new(&path_clone).parent()
+                            && !parent.as_os_str().is_empty()
+                            && let Err(e) = std::fs::create_dir_all(parent)
+                        {
+                            bevy::log::error!(
+                                "Failed to create flattened sample dir {parent:?}: {e}"
+                            );
                         }
-                    });
-                if let Err(e) = res {
-                    bevy::log::error!("Failed to render flattened comp: {}", e);
-                }
-                if let Err(e) = tx.send(1.0) {
-                    bevy::log::error!("Failed to send completion signal: {:?}", e);
-                }
-            }),
-        },
-        FlattenTask {
-            timeline_entity,
-            track_index: track_idx,
-            start_beat,
-            duration_beats,
-            file_path,
-            color,
-        },
-    ));
+                        let res = renderer.render_with_progress(
+                            &path_clone,
+                            duration_seconds,
+                            options,
+                            |p| {
+                                if let Err(e) = tx.send(p) {
+                                    bevy::log::error!("Failed to send progress: {:?}", e);
+                                }
+                            },
+                        );
+                        if let Err(e) = res {
+                            bevy::log::error!("Failed to render flattened comp: {}", e);
+                        }
+                        if let Err(e) = tx.send(1.0) {
+                            bevy::log::error!("Failed to send completion signal: {:?}", e);
+                        }
+                    },
+                ),
+            },
+            FlattenTask {
+                timeline_entity,
+                track_index: track_idx,
+                start_beat,
+                duration_beats,
+                file_path,
+                color,
+            },
+        ));
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    {
+        let (bytes_tx, bytes_rx) = crossbeam_channel::bounded::<Result<Vec<u8>, String>>(1);
+        commands.spawn((
+            crate::ui::top_panel::OfflineRenderTask {
+                receiver: rx,
+                task: bevy::tasks::AsyncComputeTaskPool::get_or_init(Default::default).spawn(
+                    async move {
+                        let rendered = super::export_codec::render_offline_to_bytes(
+                            &mut renderer,
+                            duration_seconds,
+                            options,
+                            |p| {
+                                if let Err(e) = tx.send(p) {
+                                    bevy::log::debug!("Flatten progress channel note: {e:?}");
+                                }
+                            },
+                        )
+                        .map_err(|err| err.to_string());
+                        if let Err(e) = bytes_tx.send(rendered) {
+                            bevy::log::warn!("Failed queuing flattened track bytes on web: {e}");
+                        }
+                        if let Err(e) = tx.send(1.0) {
+                            bevy::log::error!("Failed to send completion signal: {:?}", e);
+                        }
+                    },
+                ),
+            },
+            FlattenTask {
+                timeline_entity,
+                track_index: track_idx,
+                start_beat,
+                duration_beats,
+                file_path,
+                color,
+                web_bytes_rx: bytes_rx,
+            },
+        ));
+    }
 }
 
 pub fn handle_flatten_completion_system(
@@ -238,9 +302,52 @@ pub fn handle_flatten_completion_system(
     mut q_timeline: Query<
         &mut vut_audio::widgets::arrangement_timeline::types::ArrangementTimelineState,
     >,
+    #[cfg(target_arch = "wasm32")] mut toast: Option<ResMut<PersistenceStatusToast>>,
+    #[cfg(target_arch = "wasm32")] time: Option<Res<Time>>,
+    #[cfg(target_arch = "wasm32")] mut web_store: Option<
+        ResMut<crate::ui::file_dialog_web::WebFileStore>,
+    >,
 ) {
     for (entity, task, flatten_task) in &mut q_tasks {
         if task.task.is_finished() {
+            #[cfg(target_arch = "wasm32")]
+            let clip_path = match flatten_task.web_bytes_rx.try_recv() {
+                Ok(Ok(wav_bytes)) => {
+                    let uuid = uuid::Uuid::new_v4().to_string();
+                    let mem_uri = format!("{MEM_URI_PREFIX}{uuid}");
+                    let clip_name = format!("flattened_track_{}.wav", flatten_task.track_index);
+                    if let Some(ref mut store) = web_store {
+                        store.insert_named(uuid, clip_name, wav_bytes, false);
+                    }
+                    mem_uri
+                }
+                Ok(Err(err)) => {
+                    error!(
+                        "Failed flattening track {} on web: {err}",
+                        flatten_task.track_index
+                    );
+                    set_status_toast(
+                        toast.as_deref_mut(),
+                        time.as_deref(),
+                        format!("Flatten failed: {err}"),
+                    );
+                    commands.entity(entity).try_despawn();
+                    continue;
+                }
+                Err(err) => {
+                    warn!("Flattened track result channel unavailable on web: {err}");
+                    set_status_toast(
+                        toast.as_deref_mut(),
+                        time.as_deref(),
+                        "Flatten failed: render cancelled".to_string(),
+                    );
+                    commands.entity(entity).try_despawn();
+                    continue;
+                }
+            };
+            #[cfg(not(target_arch = "wasm32"))]
+            let clip_path = flatten_task.file_path.clone();
+
             if let Ok(mut state) = q_timeline.get_mut(flatten_task.timeline_entity) {
                 let new_clip = vut_audio::widgets::arrangement_timeline::types::TimelineClip {
                     track_index: flatten_task.track_index,
@@ -254,7 +361,7 @@ pub fn handle_flatten_completion_system(
                         state.tracks[flatten_task.track_index].name
                     ),
                     color: flatten_task.color,
-                    file_path: flatten_task.file_path.clone(),
+                    file_path: clip_path,
                     is_reversed: false,
                     warp_markers: vec![],
                     stretch_algorithm:

@@ -7,11 +7,12 @@ on:
   workflow_dispatch:
     inputs:
       site_mode:
-        description: "Static site target (`tondaw` = Tondaw + TonaRack, `tonarack` = standalone TonaRack SPA)"
+        description: "Static site target (`auto` = vars.TONA_PAGES_MODE or `tondaw`, `tondaw` = Tondaw + TonaRack, `tonarack` = standalone TonaRack SPA)"
         required: false
         type: choice
-        default: tondaw
+        default: auto
         options:
+          - auto
           - tondaw
           - tonarack
 
@@ -28,15 +29,14 @@ env:
   WASM_BINDGEN_CLI_VERSION: "0.2.130"
   TONA_NIGHTLY_TOOLCHAIN: "nightly-2026-10-27"
   TONARACK_WASM_TARGET_DIR: target-wasm-mt
-  TONA_STUDIO_WASM_TARGET_DIR: target-wasm-studio-z
   TONA_SKIP_WASM_GZIP: "1"
   TONA_SKIP_EMBED_PACK: "1"
   STATIC_SITE_DIR: dist/static-site
-  SITE_MODE: ${{ inputs.site_mode || vars.TONA_PAGES_MODE || 'tondaw' }}
+  SITE_MODE: ${{ (inputs.site_mode && inputs.site_mode != 'auto') && inputs.site_mode || vars.TONA_PAGES_MODE || 'tondaw' }}
 
 jobs:
   build-static-site:
-    name: Build Static Site (${{ inputs.site_mode || vars.TONA_PAGES_MODE || 'tondaw' }})
+    name: Build Static Site (${{ (inputs.site_mode && inputs.site_mode != 'auto') && inputs.site_mode || vars.TONA_PAGES_MODE || 'tondaw' }})
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
@@ -72,7 +72,6 @@ jobs:
           workspaces: |
             . -> target
             . -> target-wasm-mt
-            . -> target-wasm-studio-z
 
       - name: Install pinned wasm-bindgen-cli and just
         uses: taiki-e/install-action@v2

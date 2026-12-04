@@ -413,6 +413,11 @@ pub struct VideoExportedDto<'a> {
     pub fps: f32,
     pub frame_count: usize,
     pub duration_seconds: f64,
+    #[serde(
+        rename = "__binary_export_slots",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub binary_export_slots: Option<crate::export_slots::BinaryExportSlotsDto>,
 }
 
 #[derive(Debug, Serialize)]
@@ -425,6 +430,11 @@ pub struct OfflineAudioRenderedDto {
     pub bit_depth: u16,
     pub duration_seconds: f64,
     pub track_id: Option<String>,
+    #[serde(
+        rename = "__binary_export_slots",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub binary_export_slots: Option<crate::export_slots::BinaryExportSlotsDto>,
 }
 
 #[derive(Debug, Serialize)]
@@ -442,6 +452,11 @@ pub struct TonaBundleExportedDto {
     pub status: &'static str,
     pub bundle_bytes: Vec<u8>,
     pub toc_entry_count: usize,
+    #[serde(
+        rename = "__binary_export_slots",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub binary_export_slots: Option<crate::export_slots::BinaryExportSlotsDto>,
 }
 
 #[derive(Debug, Serialize)]
@@ -452,6 +467,11 @@ pub struct ProjectTreeZipExportedDto {
     pub root_dir_name: String,
     pub track_count: usize,
     pub sample_count: usize,
+    #[serde(
+        rename = "__binary_export_slots",
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub binary_export_slots: Option<crate::export_slots::BinaryExportSlotsDto>,
 }
 
 #[derive(Debug, Serialize)]

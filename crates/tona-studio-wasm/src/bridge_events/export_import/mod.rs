@@ -222,19 +222,29 @@ impl WasmStudioWorker {
                         let track_count = tree.track_files.len();
                         let sample_count = tree.samples.len();
                         match tonalang::workspace::package_project_tree_zip(&tree) {
-                            Ok(zip_bytes) => Some((
-                                crate::wasm_dtos::to_json_val(
-                                    &crate::wasm_dtos::ProjectTreeZipExportedDto {
-                                        status: "project_tree_zip_exported",
-                                        zip_bytes,
-                                        entry_names,
-                                        root_dir_name: tree.root_dir_name,
-                                        track_count,
-                                        sample_count,
-                                    },
-                                ),
-                                false,
-                            )),
+                            Ok(zip_bytes) => {
+                                let mut slots =
+                                    crate::export_slots::BinaryExportSlotsDto::default();
+                                let zip_bytes = crate::export_slots::stash_bytes_or_inline(
+                                    &mut slots,
+                                    "zip_bytes",
+                                    zip_bytes,
+                                );
+                                Some((
+                                    crate::wasm_dtos::to_json_val(
+                                        &crate::wasm_dtos::ProjectTreeZipExportedDto {
+                                            status: "project_tree_zip_exported",
+                                            zip_bytes,
+                                            entry_names,
+                                            root_dir_name: tree.root_dir_name,
+                                            track_count,
+                                            sample_count,
+                                            binary_export_slots: slots.into_option(),
+                                        },
+                                    ),
+                                    false,
+                                ))
+                            }
                             Err(message) => {
                                 Some((crate::wasm_dtos::error_response_val(message), false))
                             }
@@ -331,12 +341,19 @@ impl WasmStudioWorker {
                     Ok(bundle_bytes) => {
                         let toc_entry_count = TonaBundleReader::open(&bundle_bytes)
                             .map_or(0, |r| r.index.entries.len());
+                        let mut slots = crate::export_slots::BinaryExportSlotsDto::default();
+                        let bundle_bytes = crate::export_slots::stash_bytes_or_inline(
+                            &mut slots,
+                            "bundle_bytes",
+                            bundle_bytes,
+                        );
                         Some((
                             crate::wasm_dtos::to_json_val(
                                 &crate::wasm_dtos::TonaBundleExportedDto {
                                     status: "tona_bundle_v3_exported",
                                     bundle_bytes,
                                     toc_entry_count,
+                                    binary_export_slots: slots.into_option(),
                                 },
                             ),
                             false,

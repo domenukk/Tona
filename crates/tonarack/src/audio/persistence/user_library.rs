@@ -138,6 +138,48 @@ pub struct PersistenceStatusToast {
     pub active: Option<(String, f64)>,
 }
 
+/// Posts a transient top-bar status message into [`PersistenceStatusToast`].
+pub(crate) fn set_status_toast(
+    toast: Option<&mut PersistenceStatusToast>,
+    time: Option<&Time>,
+    message: String,
+) {
+    if let Some(toast_res) = toast {
+        let now = time.map_or(0.0, Time::elapsed_secs_f64);
+        toast_res.active = Some((message, now));
+    }
+}
+
+/// Retains only index entries with safe identifiers whose backing payload still exists.
+pub(crate) fn retain_valid_preset_index_entries<F>(
+    entries: &mut Vec<UserSavedPresetMeta>,
+    mut has_payload: F,
+) where
+    F: FnMut(&str) -> bool,
+{
+    entries.retain(|e| is_safe_preset_id(&e.id) && has_payload(&e.id));
+}
+
+/// Writes a preset payload followed by the index, rolling back the payload if the index write fails.
+#[cfg(any(target_arch = "wasm32", test))]
+fn persist_preset_with_rollback<WriteEntry, WriteIndex, RollbackEntry>(
+    write_entry: WriteEntry,
+    write_index: WriteIndex,
+    rollback_entry: RollbackEntry,
+) -> Result<(), String>
+where
+    WriteEntry: FnOnce() -> Result<(), String>,
+    WriteIndex: FnOnce() -> Result<(), String>,
+    RollbackEntry: FnOnce(),
+{
+    write_entry()?;
+    if let Err(index_err) = write_index() {
+        rollback_entry();
+        return Err(index_err);
+    }
+    Ok(())
+}
+
 /// Event requesting that a saved user preset be removed from [`UserPresetLibrary`].
 #[derive(Event, Clone, Debug)]
 pub struct DeleteUserPresetEvent(pub String);
@@ -303,8 +345,8 @@ pub fn load_user_preset_index_from_dir(dir: &std::path::Path) -> UserSavedPreset
     };
     match serde_json::from_str::<UserSavedPresetIndex>(&raw) {
         Ok(mut idx) => {
-            idx.entries.retain(|e| {
-                is_safe_preset_id(&e.id) && dir.join(format!("{}.json", e.id)).exists()
+            retain_valid_preset_index_entries(&mut idx.entries, |id| {
+                dir.join(format!("{id}.json")).exists()
             });
             idx
         }
@@ -448,7 +490,17 @@ pub fn load_user_preset_index() -> UserSavedPresetIndex {
         };
         match serde_json::from_str::<UserSavedPresetIndex>(&raw) {
             Ok(mut idx) => {
-                idx.entries.retain(|e| is_safe_preset_id(&e.id));
+                retain_valid_preset_index_entries(&mut idx.entries, |id| {
+                    let key = format!("{WEB_ENTRY_STORAGE_PREFIX}{id}");
+                    match storage.get_item(&key) {
+                        Ok(Some(v)) => !v.trim().is_empty(),
+                        Ok(None) => false,
+                        Err(err) => {
+                            warn!("Failed checking localStorage payload '{key}': {err:?}");
+                            false
+                        }
+                    }
+                });
                 idx
             }
             Err(err) => {
@@ -488,6 +540,7 @@ pub fn save_user_preset(
             .iter()
             .find(|e| e.name.eq_ignore_ascii_case(&clean_name))
             .map(|e| e.id.clone());
+        let is_overwrite = existing_id.is_some();
         let id = existing_id.unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
         let doc = SavedPresetDocument {
             name: &clean_name,
@@ -497,13 +550,21 @@ pub fn save_user_preset(
         let patch_json = serde_json::to_string(&doc)
             .map_err(|e| format!("Failed serializing preset '{clean_name}': {e}"))?;
         let entry_key = format!("{WEB_ENTRY_STORAGE_PREFIX}{id}");
-        storage
-            .set_item(&entry_key, &patch_json)
-            .map_err(|e| format!("Failed storing preset '{clean_name}' in localStorage: {e:?}"))?;
+        let previous_payload = if is_overwrite {
+            match storage.get_item(&entry_key) {
+                Ok(v) => v,
+                Err(err) => {
+                    warn!("Failed reading previous localStorage payload '{entry_key}': {err:?}");
+                    None
+                }
+            }
+        } else {
+            None
+        };
 
         let meta = UserSavedPresetMeta {
             id: id.clone(),
-            name: clean_name,
+            name: clean_name.clone(),
             node_count: state.nodes.len(),
             wire_count: state.wires.len(),
             bpm_tenths: extract_bpm_tenths(state, fallback_bpm),
@@ -514,9 +575,33 @@ pub fn save_user_preset(
         index.version = USER_PRESET_INDEX_VERSION;
         let index_json = serde_json::to_string(&index)
             .map_err(|e| format!("Failed serializing preset index: {e}"))?;
-        storage
-            .set_item(WEB_INDEX_STORAGE_KEY, &index_json)
-            .map_err(|e| format!("Failed updating preset index in localStorage: {e:?}"))?;
+
+        persist_preset_with_rollback(
+            || {
+                storage.set_item(&entry_key, &patch_json).map_err(|e| {
+                    format!("Failed storing preset '{clean_name}' in localStorage: {e:?}")
+                })
+            },
+            || {
+                storage
+                    .set_item(WEB_INDEX_STORAGE_KEY, &index_json)
+                    .map_err(|e| format!("Failed updating preset index in localStorage: {e:?}"))
+            },
+            || match previous_payload {
+                Some(prev) => {
+                    if let Err(rb_err) = storage.set_item(&entry_key, &prev) {
+                        warn!("Failed restoring localStorage payload '{entry_key}': {rb_err:?}");
+                    }
+                }
+                None => {
+                    if let Err(rb_err) = storage.remove_item(&entry_key) {
+                        warn!(
+                            "Failed rolling back orphan localStorage key '{entry_key}': {rb_err:?}"
+                        );
+                    }
+                }
+            },
+        )?;
         Ok(meta)
     }
 }
@@ -624,14 +709,21 @@ pub fn delete_user_preset_system(
         match delete_user_preset(&ev.0) {
             Ok(updated) => {
                 library.entries = updated.entries;
-                if let (Some(name), Some(t), Some(clock)) =
-                    (removed_name, toast.as_deref_mut(), time.as_deref())
-                {
-                    t.active = Some((format!("Deleted: {name}"), clock.elapsed_secs_f64()));
+                if let Some(name) = removed_name {
+                    set_status_toast(
+                        toast.as_deref_mut(),
+                        time.as_deref(),
+                        format!("Deleted: {name}"),
+                    );
                 }
             }
             Err(err) => {
                 error!("Failed deleting saved preset '{}': {err}", ev.0);
+                set_status_toast(
+                    toast.as_deref_mut(),
+                    time.as_deref(),
+                    format!("Delete failed: {err}"),
+                );
             }
         }
     }
@@ -696,5 +788,92 @@ mod tests {
         assert_eq!(after_del.entries.len(), 1);
         assert_eq!(after_del.entries[0].id, meta_1.id);
         assert!(!dir.join(format!("{}.json", meta_2b.id)).exists());
+    }
+
+    #[test]
+    fn test_retain_valid_index_entries_filters_orphans_and_malformed_ids() {
+        let mut entries = vec![
+            UserSavedPresetMeta {
+                id: "valid-present-1".to_string(),
+                name: "Valid".to_string(),
+                node_count: 1,
+                wire_count: 0,
+                bpm_tenths: 1200,
+                saved_epoch_secs: 1,
+            },
+            UserSavedPresetMeta {
+                id: "orphan-missing-2".to_string(),
+                name: "Orphan".to_string(),
+                node_count: 1,
+                wire_count: 0,
+                bpm_tenths: 1200,
+                saved_epoch_secs: 2,
+            },
+            UserSavedPresetMeta {
+                id: "../escape".to_string(),
+                name: "Traversal".to_string(),
+                node_count: 1,
+                wire_count: 0,
+                bpm_tenths: 1200,
+                saved_epoch_secs: 3,
+            },
+        ];
+
+        retain_valid_preset_index_entries(&mut entries, |id| id == "valid-present-1");
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].id, "valid-present-1");
+    }
+
+    #[test]
+    fn test_persist_preset_with_rollback_reverts_entry_when_index_write_fails() {
+        let store = std::cell::RefCell::new(std::collections::HashMap::<String, String>::new());
+        let res = persist_preset_with_rollback(
+            || {
+                let prev = store
+                    .borrow_mut()
+                    .insert("entry_1".to_string(), "{\"patch\":1}".to_string());
+                assert!(prev.is_none());
+                Ok(())
+            },
+            || Err("QuotaExceededError".to_string()),
+            || {
+                let removed = store.borrow_mut().remove("entry_1");
+                assert!(removed.is_some());
+            },
+        );
+        let err = res.expect_err("Index write failure must return an error");
+        assert!(
+            err.contains("QuotaExceededError"),
+            "Unexpected error returned: {err}"
+        );
+        assert!(
+            !store.borrow().contains_key("entry_1"),
+            "Orphaned entry must be rolled back when index persistence fails"
+        );
+    }
+
+    #[test]
+    fn test_delete_user_preset_system_surfaces_error_to_toast() {
+        let mut app = App::new();
+        app.add_message::<DeleteUserPresetEvent>()
+            .init_resource::<UserPresetLibrary>()
+            .init_resource::<PersistenceStatusToast>()
+            .add_systems(Update, delete_user_preset_system);
+
+        let msg_id = app
+            .world_mut()
+            .write_message(DeleteUserPresetEvent("../bad-id".to_string()));
+        assert!(msg_id.is_some());
+        app.update();
+
+        let toast = app.world().resource::<PersistenceStatusToast>();
+        let (msg, _) = toast
+            .active
+            .as_ref()
+            .expect("Delete failure must surface in PersistenceStatusToast");
+        assert!(
+            msg.starts_with("Delete failed:"),
+            "Unexpected toast message: {msg}"
+        );
     }
 }

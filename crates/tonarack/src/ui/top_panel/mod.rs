@@ -1,3 +1,4 @@
+mod export_modal;
 mod guide;
 mod handlers_and_tests;
 mod hud_scale;
@@ -6,6 +7,13 @@ mod tests;
 mod tooltip;
 
 use bevy::prelude::*;
+pub use export_modal::{
+    ExportModalBitDepth, ExportModalCloseButton, ExportModalConfirmButton, ExportModalDuration,
+    ExportModalFilenamePreview, ExportModalFormat, ExportModalOption, ExportModalOptionButton,
+    ExportModalSampleRate, ExportModalTail, ExportModalTarget, ExportSettingsModal,
+    ExportSettingsModalWindow, ExportSettingsState, handle_export_modal_interactions,
+    spawn_export_settings_modal,
+};
 pub use guide::{
     BpmDirectEditState, EditMenuItemFit, FileMenuItemImport, HelpGuideButton,
     TransportBeatRewindButton, handle_top_panel_guide_and_utility_actions,
@@ -457,7 +465,7 @@ fn build_file_menu_section(parent: &mut ChildSpawnerCommands, font: &Handle<Font
                     spawn_menu_item(menu, font, "Export Patch", FileMenuItemCollectAndSave);
                     #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
                     spawn_menu_item(menu, font, "Collect All & Save", FileMenuItemCollectAndSave);
-                    spawn_menu_item(menu, font, "Export WAV...", FileMenuItemExport);
+                    spawn_menu_item(menu, font, "Export Audio...", FileMenuItemExport);
                     spawn_clear_menu_item(menu, font);
                 });
         });
@@ -971,12 +979,15 @@ impl Plugin for TopPanelPlugin {
     fn build(&self, app: &mut App) {
         app.init_resource::<ClearConfirmState>()
             .init_resource::<BpmDirectEditState>()
+            .add_message::<crate::audio::persistence::ExportEvent>()
+            .add_message::<crate::audio::persistence::ExportStemsEvent>()
             .add_systems(Startup, setup_top_panel)
             .add_systems(
                 Update,
                 (
                     handle_top_panel_interactions,
                     handle_top_panel_guide_and_utility_actions.after(handle_top_panel_interactions),
+                    handle_export_modal_interactions.after(handle_top_panel_interactions),
                     sync_top_panel_transport_hud.after(handle_top_panel_interactions),
                     update_top_panel_hover_visuals,
                     sync_top_panel_tooltip.after(handle_top_panel_interactions),

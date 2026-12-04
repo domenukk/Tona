@@ -850,6 +850,9 @@ impl WasmStudioWorker {
 
         let actual_duration_seconds = (emitted_cs as f64) / GIF_CENTISECS_PER_SEC;
 
+        let mut slots = crate::export_slots::BinaryExportSlotsDto::default();
+        let video_bytes =
+            crate::export_slots::stash_bytes_or_inline(&mut slots, "video_bytes", video_bytes);
         (
             crate::wasm_dtos::to_json_val(&crate::wasm_dtos::VideoExportedDto {
                 status: "video_exported",
@@ -860,6 +863,7 @@ impl WasmStudioWorker {
                 fps,
                 frame_count: target_frame_count,
                 duration_seconds: actual_duration_seconds,
+                binary_export_slots: slots.into_option(),
             }),
             false,
         )

@@ -618,13 +618,15 @@ fn handle_file_menu_items(queries: &mut TopPanelQueries, ctx: &mut FileMenuConte
 
     if export_pressed {
         info!("Export Pressed");
-        #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-        handle_export_dialog(ctx.export_events);
-        #[cfg(target_os = "android")]
-        handle_android_export(ctx.export_events);
-        #[cfg(target_arch = "wasm32")]
-        ctx.export_events
-            .write(wav_export_event("tona_export.wav".to_string()));
+        if let (Some(overlay_cam), Some(asset_server)) = (ctx.overlay_cam, ctx.asset_server) {
+            super::export_modal::spawn_export_settings_modal(
+                ctx.commands,
+                asset_server,
+                overlay_cam,
+            );
+        } else {
+            super::export_modal::trigger_fallback_wav_export(ctx.export_events);
+        }
         close_file_menu(queries);
     }
 }
@@ -684,51 +686,6 @@ fn handle_android_collect(collect_events: &mut MessageWriter<CollectAndSaveEvent
         collect_events.write(CollectAndSaveEvent(Some(
             out.to_string_lossy().into_owned(),
         )));
-    }
-}
-
-fn wav_export_event(path: String) -> ExportEvent {
-    ExportEvent {
-        path,
-        options: audio_engine::io::ExportOptions {
-            format: audio_engine::io::ExportFormat::Wav,
-            ..Default::default()
-        },
-        range: None,
-        spawn_cassette_parent: None,
-    }
-}
-
-#[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-fn handle_export_dialog(export_events: &mut MessageWriter<ExportEvent>) {
-    if let Some(path) = FileDialog::new()
-        .add_filter("WAV", &["wav"])
-        .set_file_name("export.wav")
-        .save_file()
-        && let Some(s) = path.to_str()
-    {
-        export_events.write(wav_export_event(s.to_string()));
-    }
-}
-
-#[cfg(target_os = "android")]
-fn handle_android_export(export_events: &mut MessageWriter<ExportEvent>) {
-    if let Some(parent) = crate::audio::persistence::resolve_native_user_presets_dir()
-        .and_then(|b| b.parent().map(std::path::Path::to_path_buf))
-    {
-        let dir = parent.join("exports");
-        match std::fs::create_dir_all(&dir) {
-            Ok(()) => export_events.write(wav_export_event(
-                dir.join("tona_export.wav").to_string_lossy().into_owned(),
-            )),
-            Err(err) => {
-                warn!(
-                    "Failed creating Android export dir {}: {err}",
-                    dir.display()
-                );
-                return;
-            }
-        };
     }
 }
 

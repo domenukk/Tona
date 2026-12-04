@@ -564,11 +564,23 @@ class _ExportStudioModalState extends State<ExportStudioModal> {
   });
 
   Future<void> _importMidi() => _runTask('MIDI import failed', () async {
-    final ok = await widget.controller.pickAndImportMidiSmf(
-      mode: _midiImportMode,
+    final picked = await StudioExportFileSaver.pickFileWithMetadata(
+      accept: '.mid,.midi,audio/midi',
       candidateDesktopPaths: _candidatePaths('mid'),
     );
-    if (!ok) return null;
+    if (picked == null) return null;
+    if (picked.bytes.isEmpty) {
+      throw StateError('Selected MIDI file is empty');
+    }
+    final ok = await widget.controller.importMidiSmf(
+      picked.bytes,
+      appendToProject: _midiImportMode == StudioMidiImportMode.appendTracks,
+      openAsNewProject: _midiImportMode == StudioMidiImportMode.newProject,
+      fileName: picked.name,
+    );
+    if (!ok) {
+      throw StateError('Invalid or corrupted MIDI (.mid) file');
+    }
     return _midiImportMode == StudioMidiImportMode.appendTracks
         ? 'Appended MIDI tracks into active project'
         : 'Imported MIDI file as new project';
@@ -580,21 +592,49 @@ class _ExportStudioModalState extends State<ExportStudioModal> {
           accept: '.als',
           candidateDesktopPaths: _candidatePaths('als'),
         );
-        if (bytes == null || bytes.isEmpty) return null;
+        if (bytes == null) return null;
+        if (bytes.isEmpty) {
+          throw StateError('Selected Live Set (.als) file is empty');
+        }
         final ok = await widget.controller.importAbletonAls(bytes);
-        return ok ? 'Imported Live Set (.als)' : null;
+        if (!ok) {
+          throw StateError('Invalid or corrupted Live Set (.als) file');
+        }
+        return 'Imported Live Set (.als)';
       });
 
-  Future<void> _importTonaBundle() =>
-      _runTask('Project bundle import failed', () async {
-        final bytes = await StudioExportFileSaver.pickFileBytes(
-          accept: '.tona',
-          candidateDesktopPaths: _candidatePaths('tona'),
+  Future<void> _importTonaBundle() => _runTask(
+    'Project bundle import failed',
+    () async {
+      final picked = await StudioExportFileSaver.pickFileWithMetadata(
+        accept: '.tona,.vibe',
+        candidateDesktopPaths: _candidatePaths('tona'),
+      );
+      if (picked == null) return null;
+      if (picked.bytes.isEmpty) {
+        throw StateError('Selected .tona file is empty');
+      }
+      if (isBinaryTonaBundleBytes(picked.bytes)) {
+        final ok = await widget.controller.importTonaBundleV3(picked.bytes);
+        if (!ok) {
+          throw StateError('Invalid or corrupted .tona project bundle');
+        }
+        return 'Imported Project Bundle (.tona)';
+      }
+      final scriptText = tryDecodePlainTonaScript(picked.bytes);
+      if (scriptText != null) {
+        final imported = await widget.controller.importTonaFile(
+          sourceCode: scriptText,
+          fileName: picked.name,
+          openAsNewProject: _midiImportMode == StudioMidiImportMode.newProject,
         );
-        if (bytes == null || bytes.isEmpty) return null;
-        final ok = await widget.controller.importTonaBundleV3(bytes);
-        return ok ? 'Imported Project Bundle (.tona)' : null;
-      });
+        if (imported != null) {
+          return 'Imported Script "${imported.title}"';
+        }
+      }
+      throw StateError('Invalid or corrupted .tona project bundle');
+    },
+  );
 
   Future<void> _importProjectTreeZip() =>
       _runTask('Project tree ZIP import failed', () async {
@@ -602,9 +642,15 @@ class _ExportStudioModalState extends State<ExportStudioModal> {
           accept: '.zip',
           candidateDesktopPaths: _candidatePaths('zip'),
         );
-        if (bytes == null || bytes.isEmpty) return null;
+        if (bytes == null) return null;
+        if (bytes.isEmpty) {
+          throw StateError('Selected .zip archive is empty');
+        }
         final ok = await widget.controller.importProjectTreeZip(bytes);
-        return ok ? 'Imported Project Tree (.zip)' : null;
+        if (!ok) {
+          throw StateError('Invalid or corrupted project tree .zip archive');
+        }
+        return 'Imported Project Tree (.zip)';
       });
 
   Future<void> _importVsScript() => _runTask('Script import failed', () async {

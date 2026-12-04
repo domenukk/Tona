@@ -153,7 +153,7 @@
             if (flutterBootstrap.length > 0) {
                 const bootstrapEl = doc.createElement('script');
                 bootstrapEl.src = flutterBootstrap;
-                bootstrapEl.async = true;
+                bootstrapEl.async = false;
                 doc.body.appendChild(bootstrapEl);
             }
         };
@@ -245,6 +245,7 @@
     const PRECACHE_ASSETS = [
         './',
         './index.html',
+        './sw.js',
         './flutter_bootstrap.js',
         './main.dart.js',
         './main.dart.mjs',

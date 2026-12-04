@@ -21,6 +21,35 @@ const String kStudioStorageRevKey = 'tona_studio_persisted_rev';
 const Duration _kInteractiveBridgeTimeout = Duration(seconds: 12);
 const Duration _kNonBrowserBridgeTimeout = Duration(milliseconds: 3500);
 const Duration _kLongExportBridgeTimeout = Duration(seconds: 180);
+const int _kMaxAdaptiveExportTimeoutSeconds = 600;
+const double _kExportTimeoutPerAudioSecond = 2.5;
+const double _kStemsExportTimeoutMultiplier = 1.5;
+
+Duration _resolveAdaptiveExportTimeout(
+  String cmd,
+  Map<String, Object?> request,
+) {
+  final rawEvent = request['event'];
+  final evMap = rawEvent is Map<Object?, Object?> ? rawEvent : null;
+  final rawDur =
+      request['duration_seconds'] ??
+      request['video_duration_seconds'] ??
+      evMap?['duration_seconds'];
+  final durSecs =
+      rawDur is num && rawDur.isFinite && rawDur > 0 ? rawDur.toDouble() : 0.0;
+  if (durSecs <= 0.0) return _kLongExportBridgeTimeout;
+  final mult =
+      cmd == 'export_stems_zip' || cmd == 'export_video'
+          ? _kStemsExportTimeoutMultiplier
+          : 1.0;
+  final scaledSecs = (_kLongExportBridgeTimeout.inSeconds +
+          (durSecs * _kExportTimeoutPerAudioSecond * mult).ceil())
+      .clamp(
+        _kLongExportBridgeTimeout.inSeconds,
+        _kMaxAdaptiveExportTimeoutSeconds,
+      );
+  return Duration(seconds: scaledSecs);
+}
 
 const Set<String> _kLongExportBridgeCommands = <String>{
   'export_file',
@@ -52,6 +81,7 @@ const Set<String> _kLongExportBridgeCommands = <String>{
   'get_mipmap_waveform_pyramid',
   'register_sample_cas_asset',
   'render_offline_audio',
+  'render_mastered_offline_audio',
   'bounce_in_place',
   'freeze_track',
   'consolidate_selection',
@@ -70,14 +100,14 @@ Duration resolveStudioBridgeCommandTimeout(
   if (!isRealBrowserWorker) return _kNonBrowserBridgeTimeout;
   final cmd = (request['cmd'] as String? ?? '').trim();
   if (_kLongExportBridgeCommands.contains(cmd)) {
-    return _kLongExportBridgeTimeout;
+    return _resolveAdaptiveExportTimeout(cmd, request);
   }
   if (cmd == 'dispatch_studio_event') {
     final rawEvent = request['event'];
     if (rawEvent is Map<Object?, Object?>) {
       final eventKind = (rawEvent['event_kind'] as String? ?? '').trim();
       if (_kLongExportBridgeCommands.contains(eventKind)) {
-        return _kLongExportBridgeTimeout;
+        return _resolveAdaptiveExportTimeout(eventKind, request);
       }
     }
   }

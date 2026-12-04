@@ -1,8 +1,9 @@
 use bevy::prelude::*;
 
 use super::{
-    export::{extract_export_data, rehydrate_graph_from_export_data},
+    export::{extract_export_data, hydrate_export_context},
     save::update_state_from_world,
+    user_library::{PersistenceStatusToast, set_status_toast},
 };
 use crate::{
     audio::graph::NodeId,
@@ -10,12 +11,18 @@ use crate::{
     ui::{editor::GraphEditorWorld, physics::NodePhysics, widgets::cables_3d::Cable3d},
 };
 
+const FROZEN_CLIP_SUFFIX: &str = " (Frozen)";
+#[cfg(target_arch = "wasm32")]
+const MEM_URI_PREFIX: &str = "mem://";
+
 #[derive(Component, Debug)]
 pub struct FreezeTrackTask {
     pub timeline_entity: Entity,
     pub track_index: usize,
     pub file_path: String,
     pub duration_beats: f64,
+    #[cfg(target_arch = "wasm32")]
+    pub web_bytes_rx: crossbeam_channel::Receiver<Result<Vec<u8>, String>>,
 }
 
 #[derive(bevy::ecs::system::SystemParam)]
@@ -33,6 +40,8 @@ pub struct FreezeTrackParams<'w, 's> {
     pub node_query: Query<'w, 's, (&'static NodeId, &'static NodePhysics)>,
     pub wire_query: Query<'w, 's, &'static Cable3d>,
     pub world_query: Query<'w, 's, &'static Transform, With<GraphEditorWorld>>,
+    #[cfg(target_arch = "wasm32")]
+    pub web_store: Option<ResMut<'w, crate::ui::file_dialog_web::WebFileStore>>,
 }
 
 impl std::fmt::Debug for FreezeTrackParams<'_, '_> {
@@ -97,15 +106,14 @@ pub fn freeze_track_handler(
     let sender = renderer.command_sender();
 
     let export_data = extract_export_data(&params.state, &params.registry);
-    let master_node = rehydrate_graph_from_export_data(&export_data, &params.registry, &sender);
-    if let Err(e) = sender.send(crate::audio::backend::AudioCommand::SetMasterOutput(
-        master_node.map(Into::into),
-    )) {
-        error!(
-            "Failed to send SetMasterOutput command for track freeze: {:?}",
-            e
-        );
-    }
+    let _master_node = hydrate_export_context(
+        &params.state,
+        &export_data,
+        &params.registry,
+        &sender,
+        #[cfg(target_arch = "wasm32")]
+        params.web_store.as_deref(),
+    );
 
     mute_other_tracks(&params, &export_data, &sender, track_idx);
 
@@ -131,7 +139,24 @@ fn try_unfreeze_track(
     {
         timeline_state.tracks[track_idx].is_frozen = false;
         let frozen_path = format!("samples/frozen_track_{track_idx}.wav");
-        timeline_state.clips.retain(|c| c.file_path != frozen_path);
+        #[cfg(target_arch = "wasm32")]
+        let removed_mem_ids: Vec<String> = timeline_state
+            .clips
+            .iter()
+            .filter(|c| c.track_index == track_idx && c.name.ends_with(FROZEN_CLIP_SUFFIX))
+            .filter_map(|c| c.file_path.strip_prefix(MEM_URI_PREFIX).map(str::to_string))
+            .collect();
+        timeline_state.clips.retain(|c| {
+            c.file_path != frozen_path
+                && !(c.track_index == track_idx && c.name.ends_with(FROZEN_CLIP_SUFFIX))
+        });
+        #[cfg(target_arch = "wasm32")]
+        if let Some(ref mut store) = params.web_store {
+            for uuid in removed_mem_ids {
+                store.files.remove(&uuid);
+                store.names.remove(&uuid);
+            }
+        }
 
         info!("Unfreezing track {}", track_idx);
         if let Some(backend) = &params.backend
@@ -203,40 +228,87 @@ fn spawn_freeze_render_task(
         sample_rate: None,
     };
 
-    let path_clone = frozen_path.to_string();
     let file_path = frozen_path.to_string();
 
-    commands.spawn((
-        crate::ui::top_panel::OfflineRenderTask {
-            receiver: rx,
-            task: bevy::tasks::AsyncComputeTaskPool::get().spawn(async move {
-                if let Some(parent) = std::path::Path::new(&path_clone).parent()
-                    && !parent.as_os_str().is_empty()
-                    && let Err(e) = std::fs::create_dir_all(parent)
-                {
-                    bevy::log::error!("Failed to create frozen sample dir {parent:?}: {e}");
-                }
-                let res =
-                    renderer.render_with_progress(&path_clone, duration_seconds, options, |p| {
-                        if let Err(e) = tx.send(p) {
-                            bevy::log::error!("Failed to send progress: {:?}", e);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let path_clone = frozen_path.to_string();
+        commands.spawn((
+            crate::ui::top_panel::OfflineRenderTask {
+                receiver: rx,
+                task: bevy::tasks::AsyncComputeTaskPool::get_or_init(Default::default).spawn(
+                    async move {
+                        if let Some(parent) = std::path::Path::new(&path_clone).parent()
+                            && !parent.as_os_str().is_empty()
+                            && let Err(e) = std::fs::create_dir_all(parent)
+                        {
+                            bevy::log::error!("Failed to create frozen sample dir {parent:?}: {e}");
                         }
-                    });
-                if let Err(e) = res {
-                    bevy::log::error!("Failed to render frozen track: {}", e);
-                }
-                if let Err(e) = tx.send(1.0) {
-                    bevy::log::error!("Failed to send completion signal: {:?}", e);
-                }
-            }),
-        },
-        FreezeTrackTask {
-            timeline_entity,
-            track_index: track_idx,
-            file_path,
-            duration_beats,
-        },
-    ));
+                        let res = renderer.render_with_progress(
+                            &path_clone,
+                            duration_seconds,
+                            options,
+                            |p| {
+                                if let Err(e) = tx.send(p) {
+                                    bevy::log::error!("Failed to send progress: {:?}", e);
+                                }
+                            },
+                        );
+                        if let Err(e) = res {
+                            bevy::log::error!("Failed to render frozen track: {}", e);
+                        }
+                        if let Err(e) = tx.send(1.0) {
+                            bevy::log::error!("Failed to send completion signal: {:?}", e);
+                        }
+                    },
+                ),
+            },
+            FreezeTrackTask {
+                timeline_entity,
+                track_index: track_idx,
+                file_path,
+                duration_beats,
+            },
+        ));
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    {
+        let (bytes_tx, bytes_rx) = crossbeam_channel::bounded::<Result<Vec<u8>, String>>(1);
+        commands.spawn((
+            crate::ui::top_panel::OfflineRenderTask {
+                receiver: rx,
+                task: bevy::tasks::AsyncComputeTaskPool::get_or_init(Default::default).spawn(
+                    async move {
+                        let rendered = super::export_codec::render_offline_to_bytes(
+                            &mut renderer,
+                            duration_seconds,
+                            options,
+                            |p| {
+                                if let Err(e) = tx.send(p) {
+                                    bevy::log::debug!("Freeze progress channel note: {e:?}");
+                                }
+                            },
+                        )
+                        .map_err(|err| err.to_string());
+                        if let Err(e) = bytes_tx.send(rendered) {
+                            bevy::log::warn!("Failed queuing frozen track bytes on web: {e}");
+                        }
+                        if let Err(e) = tx.send(1.0) {
+                            bevy::log::error!("Failed to send completion signal: {:?}", e);
+                        }
+                    },
+                ),
+            },
+            FreezeTrackTask {
+                timeline_entity,
+                track_index: track_idx,
+                file_path,
+                duration_beats,
+                web_bytes_rx: bytes_rx,
+            },
+        ));
+    }
 }
 
 pub fn handle_freeze_track_completion_system(
@@ -250,9 +322,63 @@ pub fn handle_freeze_track_completion_system(
         &mut vut_audio::widgets::arrangement_timeline::types::ArrangementTimelineState,
     >,
     backend: Option<Res<crate::audio::backend::AudioBackend>>,
+    mut toast: Option<ResMut<PersistenceStatusToast>>,
+    time: Option<Res<Time>>,
+    #[cfg(target_arch = "wasm32")] mut web_store: Option<
+        ResMut<crate::ui::file_dialog_web::WebFileStore>,
+    >,
 ) {
     for (entity, task, freeze_task) in &mut q_tasks {
         if task.task.is_finished() {
+            #[cfg(target_arch = "wasm32")]
+            let (clip_path, decoded_samples) = match freeze_task.web_bytes_rx.try_recv() {
+                Ok(Ok(wav_bytes)) => {
+                    let decoded = match crate::audio::decoder::decode_audio_bytes(
+                        &wav_bytes,
+                        Some(super::export_codec::EXT_WAV),
+                    ) {
+                        Ok(d) => Some(std::sync::Arc::new(d.samples)),
+                        Err(err) => {
+                            error!("Failed decoding frozen track WAV on web: {err}");
+                            None
+                        }
+                    };
+                    let uuid = uuid::Uuid::new_v4().to_string();
+                    let mem_uri = format!("{MEM_URI_PREFIX}{uuid}");
+                    let clip_name = format!("frozen_track_{}.wav", freeze_task.track_index);
+                    if let Some(ref mut store) = web_store {
+                        store.insert_named(uuid, clip_name, wav_bytes, false);
+                    }
+                    (mem_uri, decoded)
+                }
+                Ok(Err(err)) => {
+                    error!(
+                        "Failed freezing track {} on web: {err}",
+                        freeze_task.track_index
+                    );
+                    set_status_toast(
+                        toast.as_deref_mut(),
+                        time.as_deref(),
+                        format!("Freeze failed: {err}"),
+                    );
+                    commands.entity(entity).try_despawn();
+                    continue;
+                }
+                Err(err) => {
+                    warn!("Frozen track result channel unavailable on web: {err}");
+                    set_status_toast(
+                        toast.as_deref_mut(),
+                        time.as_deref(),
+                        "Freeze failed: render cancelled".to_string(),
+                    );
+                    commands.entity(entity).try_despawn();
+                    continue;
+                }
+            };
+
+            #[cfg(not(target_arch = "wasm32"))]
+            let clip_path = freeze_task.file_path.clone();
+
             if let Ok(mut state) = q_timeline.get_mut(freeze_task.timeline_entity) {
                 state.tracks[freeze_task.track_index].is_frozen = true;
 
@@ -263,9 +389,12 @@ pub fn handle_freeze_track_completion_system(
                     duration_beats: freeze_task.duration_beats,
                     fade_in: 0.0,
                     fade_out: 0.0,
-                    name: format!("{} (Frozen)", state.tracks[freeze_task.track_index].name),
+                    name: format!(
+                        "{}{FROZEN_CLIP_SUFFIX}",
+                        state.tracks[freeze_task.track_index].name
+                    ),
                     color: state.tracks[freeze_task.track_index].color,
-                    file_path: freeze_task.file_path.clone(),
+                    file_path: clip_path,
                     is_reversed: false,
                     warp_markers: vec![],
                     stretch_algorithm:
@@ -277,6 +406,7 @@ pub fn handle_freeze_track_completion_system(
                 info!("Successfully frozen track {}", freeze_task.track_index);
 
                 if let Some(backend) = &backend {
+                    #[cfg(not(target_arch = "wasm32"))]
                     let cache = match crate::audio::decoder::decode_audio_file(
                         std::path::Path::new(&freeze_task.file_path),
                     ) {
@@ -286,9 +416,16 @@ pub fn handle_freeze_track_completion_system(
                                 "Failed to decode frozen cache from {}: {err}",
                                 freeze_task.file_path
                             );
+                            set_status_toast(
+                                toast.as_deref_mut(),
+                                time.as_deref(),
+                                format!("Freeze cache decode failed: {err}"),
+                            );
                             None
                         }
                     };
+                    #[cfg(target_arch = "wasm32")]
+                    let cache = decoded_samples;
 
                     if let Err(e) = backend.command_sender.try_send(
                         crate::audio::backend::AudioCommand::SetTrackFrozenCache {

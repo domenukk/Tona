@@ -174,7 +174,7 @@ extension TonaStudioControllerExportDelegates on TonaStudioController {
     StudioAudioDitherMode dither = StudioAudioDitherMode.off,
     StudioAudioNormalizationMode normalize = StudioAudioNormalizationMode.off,
   }) async {
-    final dur = durationSeconds ?? _estimateProjectDurationSeconds();
+    final dur = durationSeconds ?? computeFullSongDurationSeconds();
     final trackNames = getTrackIdentifiers();
     final out = <String, Uint8List>{};
     for (final t in trackNames) {
@@ -559,15 +559,7 @@ extension TonaStudioControllerExportDelegates on TonaStudioController {
       if (file.bytes.isEmpty) continue;
       if (isSupportedOsTonaBundleFileName(file.fileName)) {
         final b = file.bytes;
-        final isBinaryBundle =
-            b.length >= 4 &&
-            ((b[0] == 0x54 && b[1] == 0x4F && b[2] == 0x4E && b[3] == 0x41) ||
-                (b[0] == 0x56 &&
-                    b[1] == 0x49 &&
-                    b[2] == 0x42 &&
-                    b[3] == 0x45) ||
-                (b[0] == 0x28 && b[1] == 0xB5 && b[2] == 0x2F && b[3] == 0xFD));
-        if (isBinaryBundle) {
+        if (isBinaryTonaBundleBytes(b)) {
           if (await importProjectBundle(b)) importedProjectBundle = true;
         } else {
           final scriptText = utf8.decode(b, allowMalformed: true);
@@ -947,18 +939,6 @@ extension TonaStudioControllerExportDelegates on TonaStudioController {
       }
     }
     return list;
-  }
-
-  double _estimateProjectDurationSeconds() {
-    final bpm = _lens.bpm > 0.0 ? _lens.bpm : 120.0;
-    if (_lens.sections.isNotEmpty) {
-      final lastSec = _lens.sections.last;
-      final totalBeats = lastSec.startBeat + lastSec.durationBeats;
-      if (totalBeats > 0.0) {
-        return totalBeats * (60.0 / bpm);
-      }
-    }
-    return 16.0 * (60.0 / bpm);
   }
 
   /// Delegates nested `sample_cas_refs` lookup directly to [extractWebDocumentSampleCasRefs] (`M40.8c`).

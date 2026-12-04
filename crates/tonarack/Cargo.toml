@@ -92,6 +92,9 @@ symphonia = { version = "0.6.1", default-features = false, features = [
   "mp3",
   "wav",
 ] }
+zip = { version = "9.1", default-features = false, features = [
+  "deflate-flate2",
+] }
 bevy_picking = "0.20.1"
 
 
@@ -117,6 +120,7 @@ std = [
   "audio_engine/super-nodes",
   "audio_engine/serde-typetag",
   "audio_engine/symphonia",
+  "audio_engine/flacenc",
   "audio_engine/ogg",
   "audio_engine/module-docs",
   "super-nodes",
@@ -227,6 +231,10 @@ web-sys = { version = "0.3", features = [
   "Document",
   "Element",
   "HtmlElement",
+  "CssStyleDeclaration",
+  "Event",
+  "EventTarget",
+  "Node",
   "Response",
   "Blob",
   "BlobPropertyBag",

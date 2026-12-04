@@ -12,6 +12,7 @@ extern crate alloc;
 
 pub mod bridge_commands;
 pub mod bridge_events;
+pub mod export_slots;
 pub mod idb_store;
 pub mod jj_vcs_bridge;
 pub mod opfs_store;
@@ -49,6 +50,7 @@ fn with_worker<R>(f: impl FnOnce(&mut WasmStudioWorker) -> R) -> R {
 /// Initializes the global `StudioCore` worker instance.
 #[wasm_bindgen]
 pub fn tona_studio_wasm_init() {
+    export_slots::clear_stale();
     let mut guard = GLOBAL_WORKER
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -58,10 +60,31 @@ pub fn tona_studio_wasm_init() {
 /// Initializes the global `StudioCore` worker instance scoped to `project_id` (`#s=<hash>`).
 #[wasm_bindgen]
 pub fn tona_studio_wasm_init_for_project(project_id: &str) {
+    export_slots::clear_stale();
     let mut guard = GLOBAL_WORKER
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     *guard = Some(WasmStudioWorker::for_project(project_id));
+}
+
+/// Enables or disables zero-JSON binary export slot stashing for the current worker thread.
+#[wasm_bindgen]
+pub fn tona_studio_wasm_set_binary_export_slots_enabled(enabled: bool) {
+    export_slots::set_enabled(enabled);
+}
+
+/// Removes and returns a stashed raw byte buffer produced by the last export command.
+#[must_use]
+#[wasm_bindgen]
+pub fn tona_studio_wasm_take_export_bytes(slot_id: &str) -> Vec<u8> {
+    export_slots::take_bytes(slot_id)
+}
+
+/// Removes and returns a stashed raw float32 PCM buffer produced by the last export command.
+#[must_use]
+#[wasm_bindgen]
+pub fn tona_studio_wasm_take_export_f32(slot_id: &str) -> Vec<f32> {
+    export_slots::take_f32(slot_id)
 }
 
 /// Attaches a browser `MessagePort` connected to the `tonband_wasm` `AudioWorklet`.
@@ -270,6 +293,7 @@ pub fn tona_studio_wasm_import_binary_payload(
     meta_json: &str,
     project_id: &str,
 ) -> String {
+    export_slots::clear_stale();
     with_worker(|w| {
         let outcome = w.execute_import_binary_payload(cmd, bytes, meta_json, project_id);
         serde_json::to_string(&outcome).unwrap_or_else(|err| {
@@ -286,6 +310,7 @@ pub fn tona_studio_wasm_import_binary_payload(
 #[must_use]
 #[wasm_bindgen]
 pub fn tona_studio_wasm_dispatch_worker_message_json(msg_json: &str, project_id: &str) -> String {
+    export_slots::clear_stale();
     with_worker(|w| {
         let outcome = w.dispatch_worker_message_json(msg_json, project_id);
         serde_json::to_string(&outcome).unwrap_or_else(|err| {
@@ -302,6 +327,7 @@ pub fn tona_studio_wasm_dispatch_worker_message_json(msg_json: &str, project_id:
 #[must_use]
 #[wasm_bindgen]
 pub fn tona_studio_wasm_dispatch_js_event(event_data: JsValue, project_id: &str) -> String {
+    export_slots::clear_stale();
     with_worker(|w| {
         let outcome = w.dispatch_js_event(&event_data, project_id);
         serde_json::to_string(&outcome).unwrap_or_else(|err| {

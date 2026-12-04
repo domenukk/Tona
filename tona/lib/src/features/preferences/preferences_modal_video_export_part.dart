@@ -503,11 +503,19 @@ extension _PreferencesModalVideoExportExt on _PreferencesModalState {
         return;
       }
       final presetLabel = _videoExportPreset?.label ?? 'From Script';
+      final isGif = format == 'gif';
+      final gifDims =
+          isGif
+              ? resolveStudioGifExportDimensions(_videoExportAspectRatio)
+              : null;
+      final outWidth = gifDims?.width ?? _videoExportAspectRatio.width;
+      final outHeight = gifDims?.height ?? _videoExportAspectRatio.height;
+      final outFps = isGif ? kStudioGifExportFps : _videoExportFps.toDouble();
       final videoBytes = await ctrl.exportVideo(
         format: format,
-        width: _videoExportAspectRatio.width,
-        height: _videoExportAspectRatio.height,
-        fps: _videoExportFps.toDouble(),
+        width: outWidth,
+        height: outHeight,
+        fps: outFps,
         sampleRate: _selectedExportSampleRate,
         preset: _videoExportPreset?.id,
         durationSeconds: fullDur,
@@ -518,11 +526,11 @@ extension _PreferencesModalVideoExportExt on _PreferencesModalState {
       await _handleFileSave(
         '$_projectName.$format',
         videoBytes,
-        format == 'gif' ? 'image/gif' : 'video/mp4',
+        isGif ? 'image/gif' : 'video/mp4',
       );
       updateState(() {
         _lastExportStatus =
-            'Exported ${format.toUpperCase()} (${_videoExportAspectRatio.width}x${_videoExportAspectRatio.height} @ ${_videoExportFps}fps, $presetLabel)';
+            'Exported ${format.toUpperCase()} (${outWidth}x$outHeight @ ${outFps.round()}fps, $presetLabel)';
         _lastImportError = null;
       });
     } on Object catch (e) {
@@ -660,16 +668,36 @@ extension _PreferencesModalVideoExportExt on _PreferencesModalState {
     TonaStudioController ctrl,
   ) async {
     final (startBeat, endBeat, sectionName) = _resolveExportRangeWindow();
+    final suffix =
+        sectionName != null
+            ? '_section_$sectionName'
+            : (startBeat != null ? '_loop' : '');
+    if (kIsWeb) {
+      final archive = await ctrl.exportStemsZipArchive(
+        bitDepth: _selectedBitDepth,
+        sampleRate: _selectedExportSampleRate,
+        startBeat: startBeat,
+        endBeat: endBeat,
+        sectionName: sectionName,
+      );
+      await _handleFileSave(
+        '${_projectName}_stems$suffix.zip',
+        archive.zipBytes,
+        'application/zip',
+      );
+      updateState(() {
+        _lastExportStatus =
+            'Exported WAV Stems ZIP (${archive.entryNames.length} files, $_selectedBitDepth-bit)';
+        _lastImportError = null;
+      });
+      return;
+    }
     final stems = await ctrl.exportWavStems(
       bitDepth: _selectedBitDepth,
       startBeat: startBeat,
       endBeat: endBeat,
       sectionName: sectionName,
     );
-    final suffix =
-        sectionName != null
-            ? '_section_$sectionName'
-            : (startBeat != null ? '_loop' : '');
     for (final entry in stems.entries) {
       await _handleFileSave(
         '${_projectName}_stem_${entry.key}$suffix.wav',

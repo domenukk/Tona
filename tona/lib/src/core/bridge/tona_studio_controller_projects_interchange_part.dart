@@ -1,5 +1,44 @@
 part of 'tona_studio_controller.dart';
 
+/// Returns `true` when [bytes] begins with a seekable `.tona` v3 bundle magic header
+/// (`TONA`, legacy `VIBE`, or Zstandard frame magic).
+bool isBinaryTonaBundleBytes(List<int> bytes) =>
+    bytes.length >= 4 &&
+    ((bytes[0] == 0x54 &&
+            bytes[1] == 0x4F &&
+            bytes[2] == 0x4E &&
+            bytes[3] == 0x41) ||
+        (bytes[0] == 0x56 &&
+            bytes[1] == 0x49 &&
+            bytes[2] == 0x42 &&
+            bytes[3] == 0x45) ||
+        (bytes[0] == 0x28 &&
+            bytes[1] == 0xB5 &&
+            bytes[2] == 0x2F &&
+            bytes[3] == 0xFD));
+
+/// Decodes [bytes] as a plausible plain-text `.tona` script, or returns `null` for binary/corrupt payloads.
+String? tryDecodePlainTonaScript(List<int> bytes) {
+  if (bytes.isEmpty || isBinaryTonaBundleBytes(bytes) || bytes.contains(0)) {
+    return null;
+  }
+  try {
+    final text = utf8.decode(bytes, allowMalformed: false);
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return null;
+    final hasTonaSyntax =
+        trimmed.contains('{') ||
+        trimmed.contains('=') ||
+        trimmed.contains('(') ||
+        trimmed.startsWith('//') ||
+        trimmed.startsWith('#');
+    return hasTonaSyntax ? text : null;
+  } on FormatException catch (err) {
+    debugPrint('[tryDecodePlainTonaScript] Non-UTF-8 bytes: ${err.message}');
+    return null;
+  }
+}
+
 extension TonaStudioControllerProjectsInterchangeExt on TonaStudioController {
   /// Renders stereo PCM buffers for browser `web_video_muxer.ts` audio+video muxing (`M39.9`, `M40.4`).
   Future<
@@ -37,6 +76,8 @@ extension TonaStudioControllerProjectsInterchangeExt on TonaStudioController {
         'section_name': sectionName,
       'sample_rate': sampleRate,
       'bit_depth': 16,
+      'include_wav': false,
+      'include_pcm': true,
       if (normalize != StudioAudioNormalizationMode.off) ...<String, Object?>{
         'mode': normalize.wireSlug,
         'event': <String, Object?>{'normalize': normalize.wireSlug},

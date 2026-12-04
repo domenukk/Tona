@@ -64,8 +64,10 @@ pub enum SvgIconKind {
     CloseX,
     /// Magnifying glass icon for search input bars.
     SearchGlass,
-    /// Tray and upward arrow icon for uploading local audio files.
+    /// Tray and upward arrow icon for uploading local audio or patch files.
     UploadArrow,
+    /// Tray and downward arrow icon for downloading presets or audio bounces.
+    DownloadArrow,
     /// Vertical 2×3 dot grip icon for drag-resizable drawer edges.
     GripVertical,
     /// Crisp horizontal right arrow (`→`) for signal/conversion indicators (e.g. `Note → Hz`).
@@ -120,7 +122,7 @@ pub enum SvgIconKind {
 
 impl SvgIconKind {
     /// All icon variants for pre-warming and testing the atlas.
-    pub const ALL: [Self; 49] = [
+    pub const ALL: [Self; 50] = [
         Self::PianoKeys,
         Self::PowerBypass,
         Self::DiceSeed,
@@ -145,6 +147,7 @@ impl SvgIconKind {
         Self::CloseX,
         Self::SearchGlass,
         Self::UploadArrow,
+        Self::DownloadArrow,
         Self::GripVertical,
         Self::ArrowRight,
         Self::AudioWave,
@@ -490,6 +493,20 @@ pub fn eval_icon_sdf(kind: SvgIconKind, p: Vec2) -> f32 {
             let tray_l = sd_segment(p, Vec2::new(4.8, 15.2), Vec2::new(4.8, 19.0)) - 1.25;
             let tray_b = sd_segment(p, Vec2::new(4.8, 19.0), Vec2::new(19.2, 19.0)) - 1.25;
             let tray_r = sd_segment(p, Vec2::new(19.2, 15.2), Vec2::new(19.2, 19.0)) - 1.25;
+            shaft
+                .min(left_wing)
+                .min(right_wing)
+                .min(tray_l)
+                .min(tray_b)
+                .min(tray_r)
+        }
+        SvgIconKind::DownloadArrow => {
+            let shaft = sd_segment(p, Vec2::new(12.0, 4.8), Vec2::new(12.0, 14.8)) - 1.3;
+            let left_wing = sd_segment(p, Vec2::new(7.4, 10.2), Vec2::new(12.0, 14.8)) - 1.3;
+            let right_wing = sd_segment(p, Vec2::new(16.6, 10.2), Vec2::new(12.0, 14.8)) - 1.3;
+            let tray_l = sd_segment(p, Vec2::new(4.8, 15.6), Vec2::new(4.8, 19.0)) - 1.25;
+            let tray_b = sd_segment(p, Vec2::new(4.8, 19.0), Vec2::new(19.2, 19.0)) - 1.25;
+            let tray_r = sd_segment(p, Vec2::new(19.2, 15.6), Vec2::new(19.2, 19.0)) - 1.25;
             shaft
                 .min(left_wing)
                 .min(right_wing)

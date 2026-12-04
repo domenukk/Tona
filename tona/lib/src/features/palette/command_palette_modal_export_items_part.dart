@@ -222,7 +222,12 @@ extension _CommandPaletteModalExportItemsExt on CommandPaletteModalState {
                 ctrl,
                 'gif',
                 'image/gif',
-                () => ctrl.exportVideo(format: 'gif'),
+                () => ctrl.exportVideo(
+                  format: 'gif',
+                  width: kStudioGifLandscapeWidth,
+                  height: kStudioGifLandscapeHeight,
+                  fps: kStudioGifExportFps,
+                ),
               ),
             ),
       ),

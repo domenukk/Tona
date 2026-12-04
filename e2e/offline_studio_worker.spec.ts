@@ -301,6 +301,11 @@ test.describe('Track MC.7 — Offline Studio Web Worker, AudioWorklet & Post-Edi
       const reload2Response = await page.reload({ waitUntil: 'domcontentloaded' });
       expect(reload2Response?.status()).toBe(200);
       expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+      await page.waitForFunction(
+        () => typeof (globalThis as Record<string, unknown>).tonband_wasm_bindgen === 'function',
+        undefined,
+        { timeout: 10000 },
+      );
 
       // 5. Boot a fresh Studio Worker for the same projectId WITHOUT calling load_script
       //    and prove OPFS/IndexedDB durably restored the offline edit across the reload,

@@ -2,7 +2,9 @@ use bevy::prelude::*;
 
 use super::{
     events::{ExportEvent, ExportStemsEvent},
-    save::update_state_from_world_with_graph,
+    export_codec::export_format_extension,
+    save::{sanitize_download_stem, update_state_from_world_with_graph},
+    user_library::{ActivePatchTitle, PersistenceStatusToast, set_status_toast},
 };
 use crate::{
     audio::graph::NodeId,
@@ -11,6 +13,14 @@ use crate::{
 };
 
 const DEFAULT_EXPORT_DURATION_SECS: f64 = 10.0;
+const DEFAULT_EXPORT_BPM: f32 = 120.0;
+const EXPORT_CHANNELS: usize = 2;
+const PARAM_SAMPLE_PATH: &str = "sample_path";
+const PARAM_IR_PATH: &str = "ir_path";
+#[cfg(target_arch = "wasm32")]
+const DEFAULT_EXPORT_STEM: &str = "tona_export";
+#[cfg(target_arch = "wasm32")]
+const DEFAULT_STEMS_ZIP_STEM: &str = "tona_stems";
 
 #[derive(bevy::ecs::system::SystemParam, Debug)]
 pub struct ExportWorldQueries<'w, 's> {
@@ -74,7 +84,10 @@ pub fn extract_export_data(
             uuid: *uuid,
             module_name: module_name.to_string(),
             parameters,
-            sample_path: node_data.state.get_string_parameter("sample_path"),
+            sample_path: node_data
+                .state
+                .get_string_parameter(PARAM_SAMPLE_PATH)
+                .or_else(|| node_data.state.get_string_parameter(PARAM_IR_PATH)),
         });
     }
     nodes.sort_by_key(|n| n.uuid);
@@ -254,24 +267,154 @@ fn rehydrate_graph_from_export_data_with_state(
     master_node
 }
 
-/// Completed offline WAV bounce awaiting main-thread browser Blob download on `wasm32`.
+/// Hydrates graph nodes, samples, transport tempo, custom sequencer/synth states, playback state,
+/// and master output into an [`audio_engine::offline_renderer::OfflineCommandSender`].
+pub(super) fn hydrate_export_context(
+    state: &TonaRackState,
+    export_data: &ExportGraphData,
+    registry: &crate::core::module::ModuleRegistry,
+    sender: &audio_engine::offline_renderer::OfflineCommandSender,
+    #[cfg(target_arch = "wasm32")] web_store: Option<&crate::ui::file_dialog_web::WebFileStore>,
+) -> Option<NodeId> {
+    let master_node =
+        rehydrate_graph_from_export_data_with_state(export_data, Some(state), registry, sender);
+    #[cfg(target_arch = "wasm32")]
+    if let Some(store) = web_store {
+        hydrate_wasm_export_samples(export_data, store, sender);
+    }
+
+    let export_bpm = state
+        .get_global::<crate::core::data_model::GlobalSettings>()
+        .map_or(DEFAULT_EXPORT_BPM, |g| g.bpm);
+    if let Err(e) = sender.send(crate::audio::backend::AudioCommand::SetTransportTempo(
+        export_bpm,
+    )) {
+        warn!("Failed to set export BPM: {e:?}");
+    }
+    for (&uuid, node_data) in &state.nodes {
+        if let Some(seq_state) = node_data
+            .state
+            .as_any()
+            .downcast_ref::<audio_engine::data_model::SequencerState>()
+            && let Err(e) = sender.send(crate::audio::backend::AudioCommand::SendNodeMessage(
+                NodeId(uuid).into(),
+                audio_engine::graph::GraphMessage::Custom(std::sync::Arc::new(seq_state.clone())),
+            ))
+        {
+            warn!("Failed to hydrate sequencer pattern for export: {e:?}");
+        }
+        if let Some(synth_state) = node_data
+            .state
+            .as_any()
+            .downcast_ref::<crate::modules::synth::SynthState>()
+            && let Err(e) = sender.send(crate::audio::backend::AudioCommand::SendNodeMessage(
+                NodeId(uuid).into(),
+                audio_engine::graph::GraphMessage::Custom(std::sync::Arc::new(synth_state.clone())),
+            ))
+        {
+            warn!("Failed to hydrate Synth state for export: {e:?}");
+        }
+        if let Some(ps_state) = node_data
+            .state
+            .as_any()
+            .downcast_ref::<crate::modules::poly_synth::PolySynthState>()
+            && let Err(e) = sender.send(crate::audio::backend::AudioCommand::SendNodeMessage(
+                NodeId(uuid).into(),
+                audio_engine::graph::GraphMessage::Custom(std::sync::Arc::new(ps_state.clone())),
+            ))
+        {
+            warn!("Failed to hydrate PolySynth state for export: {e:?}");
+        }
+    }
+    if let Err(e) = sender.send(crate::audio::backend::AudioCommand::SetTransportPlaying(
+        true,
+    )) {
+        warn!("Failed to start export transport: {e:?}");
+    }
+    if let Err(e) = sender.send(crate::audio::backend::AudioCommand::SetMasterOutput(
+        master_node.map(Into::into),
+    )) {
+        error!("Failed to send SetMasterOutput command for export: {:?}", e);
+    }
+    master_node
+}
+
+/// Cached completed browser export payload so clicking the Master Bus `Cassette` button
+/// on `wasm32` re-triggers a download cleanly.
+#[cfg(target_arch = "wasm32")]
+#[derive(Debug, Clone)]
+pub struct CachedWebExport {
+    pub filename: String,
+    pub mime_type: &'static str,
+    pub bytes: Vec<u8>,
+}
+
+/// Resource storing the latest completed offline export on `wasm32`.
+#[cfg(target_arch = "wasm32")]
+#[derive(Resource, Default, Debug, Clone)]
+pub struct LastWebExportCache {
+    pub last: Option<CachedWebExport>,
+}
+
+/// Outcome posted by an async `wasm32` offline export task to [`poll_web_wav_downloads_system`].
+#[cfg(target_arch = "wasm32")]
+#[derive(Debug)]
+pub enum WebExportDownloadResult {
+    /// Encoded audio or stems `.zip` archive ready for browser Blob download.
+    Ready {
+        filename: String,
+        mime_type: &'static str,
+        bytes: Vec<u8>,
+    },
+    /// Offline encoding failed; surface error to `PersistenceStatusToast`.
+    Failed(String),
+}
+
+/// Completed offline audio/ZIP bounce awaiting main-thread browser Blob download on `wasm32`.
 #[cfg(target_arch = "wasm32")]
 #[derive(Component, Debug)]
-pub struct PendingWebWavDownload(pub crossbeam_channel::Receiver<(String, Vec<u8>)>);
+pub struct PendingWebWavDownload(pub crossbeam_channel::Receiver<WebExportDownloadResult>);
 
-/// Polls completed `wasm32` offline WAV exports and triggers browser `.wav` downloads.
+/// Polls completed `wasm32` offline exports, triggers browser Blob downloads, updates
+/// [`LastWebExportCache`], and posts status/error feedback to [`PersistenceStatusToast`].
 #[cfg(target_arch = "wasm32")]
 pub fn poll_web_wav_downloads_system(
     mut commands: Commands,
     q: Query<(Entity, &PendingWebWavDownload)>,
+    mut last_cache: Option<ResMut<LastWebExportCache>>,
+    mut toast: Option<ResMut<PersistenceStatusToast>>,
+    time: Option<Res<Time>>,
 ) {
     for (ent, pending) in &q {
         match pending.0.try_recv() {
-            Ok((filename, wav_bytes)) => {
+            Ok(WebExportDownloadResult::Ready {
+                filename,
+                mime_type,
+                bytes,
+            }) => {
                 crate::ui::file_dialog_web::trigger_web_binary_download(
-                    &filename,
-                    "audio/wav",
-                    &wav_bytes,
+                    &filename, mime_type, &bytes,
+                );
+                if let Some(ref mut cache) = last_cache {
+                    cache.last = Some(CachedWebExport {
+                        filename: filename.clone(),
+                        mime_type,
+                        bytes,
+                    });
+                }
+                set_status_toast(
+                    toast.as_deref_mut(),
+                    time.as_deref(),
+                    format!("Exported: {filename}"),
+                );
+                commands.entity(ent).try_despawn();
+            }
+            Ok(WebExportDownloadResult::Failed(err)) => {
+                error!("Web audio export failed: {err}");
+                set_status_toast(
+                    toast.as_deref_mut(),
+                    time.as_deref(),
+                    format!("Export failed: {err}"),
                 );
                 commands.entity(ent).try_despawn();
             }
@@ -317,87 +460,27 @@ pub fn export_system(
             || f64::from(audio_engine::constants::DEFAULT_SAMPLE_RATE),
             f64::from,
         );
-        let mut renderer =
-            audio_engine::offline_renderer::OfflineRenderContext::new(export_sample_rate, 2);
+        let mut renderer = audio_engine::offline_renderer::OfflineRenderContext::new(
+            export_sample_rate,
+            EXPORT_CHANNELS,
+        );
         let sender = renderer.command_sender();
 
         info!("Rehydrating graph for export...");
         let export_data = extract_export_data(&state, &registry);
-        let master_node = rehydrate_graph_from_export_data_with_state(
+        let _master_node = hydrate_export_context(
+            &state,
             &export_data,
-            Some(&state),
             &registry,
             &sender,
+            #[cfg(target_arch = "wasm32")]
+            web_store.as_deref(),
         );
-        #[cfg(target_arch = "wasm32")]
-        if let Some(store) = web_store.as_deref() {
-            hydrate_wasm_export_samples(&export_data, store, &sender);
-        }
-
-        let export_bpm = state
-            .get_global::<crate::core::data_model::GlobalSettings>()
-            .map_or(120.0, |g| g.bpm);
-        if let Err(e) = sender.send(crate::audio::backend::AudioCommand::SetTransportTempo(
-            export_bpm,
-        )) {
-            warn!("Failed to set export BPM: {e:?}");
-        }
-        for (&uuid, node_data) in &state.nodes {
-            if let Some(seq_state) = node_data
-                .state
-                .as_any()
-                .downcast_ref::<audio_engine::data_model::SequencerState>()
-                && let Err(e) = sender.send(crate::audio::backend::AudioCommand::SendNodeMessage(
-                    NodeId(uuid).into(),
-                    audio_engine::graph::GraphMessage::Custom(std::sync::Arc::new(
-                        seq_state.clone(),
-                    )),
-                ))
-            {
-                warn!("Failed to hydrate sequencer pattern for export: {e:?}");
-            }
-            if let Some(synth_state) = node_data
-                .state
-                .as_any()
-                .downcast_ref::<crate::modules::synth::SynthState>()
-                && let Err(e) = sender.send(crate::audio::backend::AudioCommand::SendNodeMessage(
-                    NodeId(uuid).into(),
-                    audio_engine::graph::GraphMessage::Custom(std::sync::Arc::new(
-                        synth_state.clone(),
-                    )),
-                ))
-            {
-                warn!("Failed to hydrate Synth state for export: {e:?}");
-            }
-            if let Some(ps_state) = node_data
-                .state
-                .as_any()
-                .downcast_ref::<crate::modules::poly_synth::PolySynthState>()
-                && let Err(e) = sender.send(crate::audio::backend::AudioCommand::SendNodeMessage(
-                    NodeId(uuid).into(),
-                    audio_engine::graph::GraphMessage::Custom(std::sync::Arc::new(
-                        ps_state.clone(),
-                    )),
-                ))
-            {
-                warn!("Failed to hydrate PolySynth state for export: {e:?}");
-            }
-        }
-        if let Err(e) = sender.send(crate::audio::backend::AudioCommand::SetTransportPlaying(
-            true,
-        )) {
-            warn!("Failed to start export transport: {e:?}");
-        }
-        if let Err(e) = sender.send(crate::audio::backend::AudioCommand::SetMasterOutput(
-            master_node.map(Into::into),
-        )) {
-            error!("Failed to send SetMasterOutput command for export: {:?}", e);
-        }
 
         let (tx, rx) = crossbeam_channel::unbounded();
         let path_clone = path.clone();
         #[cfg(target_arch = "wasm32")]
-        let (wav_tx, wav_rx) = crossbeam_channel::bounded::<(String, Vec<u8>)>(1);
+        let (wav_tx, wav_rx) = crossbeam_channel::bounded::<WebExportDownloadResult>(1);
         #[cfg(target_arch = "wasm32")]
         commands.spawn(PendingWebWavDownload(wav_rx));
 
@@ -434,29 +517,40 @@ pub fn export_system(
 
                     #[cfg(target_arch = "wasm32")]
                     {
-                        let total_secs = (duration + final_options.tail_length_seconds).max(0.1);
-                        let pcm = renderer.render(total_secs, |p| {
-                            if let Err(e) = tx.send(p) {
-                                bevy::log::debug!("Export progress channel note: {e:?}");
+                        let render_result = super::export_codec::render_offline_to_bytes(
+                            &mut renderer,
+                            duration,
+                            final_options,
+                            |p| {
+                                if let Err(e) = tx.send(p) {
+                                    bevy::log::debug!("Export progress channel note: {e:?}");
+                                }
+                            },
+                        );
+                        let outcome = match render_result {
+                            Ok(bytes) => {
+                                let (filename, mime_type) =
+                                    super::export_codec::normalize_export_filename_and_mime(
+                                        &path_clone,
+                                        DEFAULT_EXPORT_STEM,
+                                        final_options.format,
+                                    );
+                                bevy::log::info!(
+                                    "Web audio export encoded {} bytes ({:?}, {:?}, mime={mime_type}) for '{filename}'",
+                                    bytes.len(),
+                                    final_options.format,
+                                    final_options.bit_depth,
+                                );
+                                WebExportDownloadResult::Ready {
+                                    filename,
+                                    mime_type,
+                                    bytes,
+                                }
                             }
-                        });
-                        let (bytes, sha) = audio_engine::engine::input_capture::encode_wav_bytes(
-                            &pcm,
-                            2,
-                            export_sample_rate.round().max(8_000.0) as u32,
-                            audio_engine::engine::input_capture::WavEncodingFormat::Pcm16,
-                        );
-                        let filename = if path_clone.trim().is_empty() {
-                            "tona_export.wav".to_string()
-                        } else {
-                            path_clone
+                            Err(err) => WebExportDownloadResult::Failed(err.to_string()),
                         };
-                        bevy::log::info!(
-                            "Web WAV export encoded {} bytes (sha256={sha}) for '{filename}'",
-                            bytes.len()
-                        );
-                        if let Err(e) = wav_tx.send((filename, bytes)) {
-                            bevy::log::warn!("Failed queuing web WAV download: {e}");
+                        if let Err(e) = wav_tx.send(outcome) {
+                            bevy::log::warn!("Failed queuing web audio download: {e}");
                         }
                     }
 
@@ -542,12 +636,105 @@ fn hydrate_wasm_export_samples(
     }
 }
 
+#[derive(bevy::ecs::system::SystemParam, Debug)]
+pub struct StemExportFeedback<'w> {
+    pub active_title: Option<Res<'w, ActivePatchTitle>>,
+    pub toast: Option<ResMut<'w, PersistenceStatusToast>>,
+    pub time: Option<Res<'w, Time>>,
+}
+
+struct StemRenderContext<'a> {
+    state: &'a TonaRackState,
+    export_data: &'a ExportGraphData,
+    registry: &'a crate::core::module::ModuleRegistry,
+    options: audio_engine::io::ExportOptions,
+    #[cfg(target_arch = "wasm32")]
+    web_store: Option<&'a crate::ui::file_dialog_web::WebFileStore>,
+}
+
+fn prepare_stem_renderer(
+    track_index: usize,
+    track_count: usize,
+    source_nodes: &[uuid::Uuid],
+    ctx: &StemRenderContext<'_>,
+) -> audio_engine::offline_renderer::OfflineRenderContext {
+    let fallback_id = uuid::Uuid::from_u128(track_index as u128);
+    let track_node_id = if ctx.export_data.nodes.iter().any(|n| n.uuid == fallback_id) {
+        NodeId(fallback_id)
+    } else {
+        NodeId(
+            source_nodes
+                .get(track_index)
+                .copied()
+                .unwrap_or(fallback_id),
+        )
+    };
+
+    let stem_sample_rate = ctx.options.sample_rate.map_or_else(
+        || f64::from(audio_engine::constants::DEFAULT_SAMPLE_RATE),
+        f64::from,
+    );
+    let mut renderer = audio_engine::offline_renderer::OfflineRenderContext::new(
+        stem_sample_rate,
+        EXPORT_CHANNELS,
+    );
+    let sender = renderer.command_sender();
+    let _master_node = hydrate_export_context(
+        ctx.state,
+        ctx.export_data,
+        ctx.registry,
+        &sender,
+        #[cfg(target_arch = "wasm32")]
+        ctx.web_store,
+    );
+
+    let sequencer_state = ctx
+        .state
+        .get_global::<crate::core::data_model::SequencerState>();
+    let track_volume = sequencer_state
+        .and_then(|s| s.sequencer_data.tracks.get(track_index).map(|t| t.volume))
+        .unwrap_or(1.0);
+    if let Err(e) = sender.send(crate::audio::backend::AudioCommand::SetGain(
+        track_node_id.into(),
+        track_volume,
+    )) {
+        error!("Failed to send SetGain command for stem track: {:?}", e);
+    }
+
+    for j in 0..track_count {
+        if j != track_index {
+            let other_fallback = uuid::Uuid::from_u128(j as u128);
+            let other_track_node_id = if ctx
+                .export_data
+                .nodes
+                .iter()
+                .any(|n| n.uuid == other_fallback)
+            {
+                NodeId(other_fallback)
+            } else {
+                NodeId(source_nodes.get(j).copied().unwrap_or(other_fallback))
+            };
+            if let Err(e) = sender.send(crate::audio::backend::AudioCommand::SetGain(
+                other_track_node_id.into(),
+                0.0,
+            )) {
+                error!("Failed to send SetGain command for other track: {:?}", e);
+            }
+        }
+    }
+
+    renderer.render_mode = audio_engine::offline_renderer::OfflineRenderMode::Normal;
+    renderer
+}
+
 pub fn export_stems_system(
     mut commands: Commands,
     mut events: MessageReader<ExportStemsEvent>,
     mut state: ResMut<TonaRackState>,
     world_queries: ExportWorldQueries,
     registry: Res<crate::core::module::ModuleRegistry>,
+    mut feedback: StemExportFeedback,
+    #[cfg(target_arch = "wasm32")] web_store: Option<Res<crate::ui::file_dialog_web::WebFileStore>>,
 ) {
     for event in events.read() {
         let dir_path = &event.dir_path;
@@ -556,9 +743,10 @@ pub fn export_stems_system(
             .range
             .as_ref()
             .map_or(DEFAULT_EXPORT_DURATION_SECS, |r| (r.end - r.start).max(0.0));
+        let start_time = event.range.as_ref().map_or(0.0, |r| r.start.max(0.0));
         info!(
-            "Exporting stems to directory: {} (duration: {}s)",
-            dir_path, stem_duration
+            "Exporting stems to: {} (format: {:?}, duration: {}s, start: {}s)",
+            dir_path, options.format, stem_duration, start_time
         );
 
         update_state_from_world_with_graph(
@@ -570,8 +758,6 @@ pub fn export_stems_system(
         );
 
         let sequencer_state = state.get_global::<crate::core::data_model::SequencerState>();
-        let track_count = sequencer_state.map_or(16, |s| s.sequencer_data.tracks.len());
-
         let export_data = extract_export_data(&state, &registry);
         let source_nodes: Vec<uuid::Uuid> = export_data
             .nodes
@@ -579,85 +765,168 @@ pub fn export_stems_system(
             .filter(|n| n.module_name != "Output")
             .map(|n| n.uuid)
             .collect();
-
-        for i in 0..track_count {
-            let fallback_id = uuid::Uuid::from_u128(i as u128);
-            let track_node_id = if export_data.nodes.iter().any(|n| n.uuid == fallback_id) {
-                NodeId(fallback_id)
-            } else {
-                NodeId(source_nodes.get(i).copied().unwrap_or(fallback_id))
-            };
-
-            let stem_sample_rate = options.sample_rate.map_or_else(
-                || f64::from(audio_engine::constants::DEFAULT_SAMPLE_RATE),
-                f64::from,
+        let track_count =
+            sequencer_state.map_or_else(|| source_nodes.len(), |s| s.sequencer_data.tracks.len());
+        if track_count == 0 {
+            warn!("No tracks or source nodes available for stem export");
+            set_status_toast(
+                feedback.toast.as_deref_mut(),
+                feedback.time.as_deref(),
+                "No stems to export".to_string(),
             );
-            let mut renderer =
-                audio_engine::offline_renderer::OfflineRenderContext::new(stem_sample_rate, 2);
-            let sender = renderer.command_sender();
-            let master_node = rehydrate_graph_from_export_data(&export_data, &registry, &sender);
+            continue;
+        }
 
-            if let Err(e) = sender.send(crate::audio::backend::AudioCommand::SetMasterOutput(
-                master_node.map(Into::into),
-            )) {
-                error!(
-                    "Failed to send SetMasterOutput command for stem export: {:?}",
-                    e
+        let ext = export_format_extension(options.format);
+        let mut final_options = options;
+        final_options.start_seconds = start_time;
+        let render_ctx = StemRenderContext {
+            state: &state,
+            export_data: &export_data,
+            registry: &registry,
+            options: final_options,
+            #[cfg(target_arch = "wasm32")]
+            web_store: web_store.as_deref(),
+        };
+
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            if let Err(err) = std::fs::create_dir_all(dir_path) {
+                error!("Failed creating stems export dir '{dir_path}': {err}");
+                set_status_toast(
+                    feedback.toast.as_deref_mut(),
+                    feedback.time.as_deref(),
+                    format!("Stem export failed: {err}"),
                 );
+                continue;
+            }
+            for i in 0..track_count {
+                let mut renderer =
+                    prepare_stem_renderer(i, track_count, &source_nodes, &render_ctx);
+                let stem_label = source_nodes
+                    .get(i)
+                    .and_then(|uid| export_data.nodes.iter().find(|n| n.uuid == *uid))
+                    .map(|n| sanitize_download_stem(&n.module_name))
+                    .unwrap_or_else(|| format!("track_{i}"));
+                let stem_path = format!("{dir_path}/stem_{i:02}_{stem_label}.{ext}");
+                let (tx, rx) = crossbeam_channel::unbounded();
+
+                commands.spawn((crate::ui::top_panel::OfflineRenderTask {
+                    receiver: rx,
+                    task: bevy::tasks::AsyncComputeTaskPool::get_or_init(Default::default).spawn(
+                        async move {
+                            if start_time > 0.0 {
+                                renderer.render(start_time, |_| {});
+                            }
+                            let res = renderer.render_with_progress(
+                                &stem_path,
+                                stem_duration,
+                                final_options,
+                                |p| {
+                                    if let Err(e) = tx.send(p) {
+                                        bevy::log::error!("Failed to send progress: {:?}", e);
+                                    }
+                                },
+                            );
+                            if let Err(e) = res {
+                                bevy::log::error!("Failed to render stem {}: {}", i, e);
+                            }
+                            if let Err(e) = tx.send(1.0) {
+                                bevy::log::error!("Failed to send completion signal: {:?}", e);
+                            }
+                        },
+                    ),
+                },));
+            }
+        }
+
+        #[cfg(target_arch = "wasm32")]
+        {
+            let mut stem_jobs: Vec<(String, audio_engine::offline_renderer::OfflineRenderContext)> =
+                Vec::with_capacity(track_count);
+            for i in 0..track_count {
+                let renderer = prepare_stem_renderer(i, track_count, &source_nodes, &render_ctx);
+                let stem_label = source_nodes
+                    .get(i)
+                    .and_then(|uid| export_data.nodes.iter().find(|n| n.uuid == *uid))
+                    .map(|n| sanitize_download_stem(&n.module_name))
+                    .unwrap_or_else(|| format!("track_{i}"));
+                stem_jobs.push((format!("stem_{i:02}_{stem_label}.{ext}"), renderer));
             }
 
-            let track_volume = sequencer_state
-                .and_then(|s| s.sequencer_data.tracks.get(i).map(|t| t.volume))
-                .unwrap_or(1.0);
-            if let Err(e) = sender.send(crate::audio::backend::AudioCommand::SetGain(
-                track_node_id.into(),
-                track_volume,
-            )) {
-                error!("Failed to send SetGain command for stem track: {:?}", e);
-            }
+            let default_stem = feedback
+                .active_title
+                .as_deref()
+                .map(|t| format!("{}_stems", sanitize_download_stem(&t.0)))
+                .unwrap_or_else(|| DEFAULT_STEMS_ZIP_STEM.to_string());
+            let zip_filename =
+                super::export_codec::normalize_stems_zip_filename(dir_path, &default_stem);
 
-            for j in 0..track_count {
-                if j != i {
-                    let other_fallback = uuid::Uuid::from_u128(j as u128);
-                    let other_track_node_id =
-                        if export_data.nodes.iter().any(|n| n.uuid == other_fallback) {
-                            NodeId(other_fallback)
-                        } else {
-                            NodeId(source_nodes.get(j).copied().unwrap_or(other_fallback))
-                        };
-                    if let Err(e) = sender.send(crate::audio::backend::AudioCommand::SetGain(
-                        other_track_node_id.into(),
-                        0.0,
-                    )) {
-                        error!("Failed to send SetGain command for other track: {:?}", e);
-                    }
-                }
-            }
-
-            renderer.render_mode = audio_engine::offline_renderer::OfflineRenderMode::Normal;
-
-            let stem_path = format!("{dir_path}/stem_{i}.wav");
             let (tx, rx) = crossbeam_channel::unbounded();
+            let (dl_tx, dl_rx) = crossbeam_channel::bounded::<WebExportDownloadResult>(1);
+            commands.spawn(PendingWebWavDownload(dl_rx));
 
             commands.spawn((crate::ui::top_panel::OfflineRenderTask {
                 receiver: rx,
                 task: bevy::tasks::AsyncComputeTaskPool::get_or_init(Default::default).spawn(
                     async move {
-                        let res = renderer.render_with_progress(
-                            &stem_path,
-                            stem_duration,
-                            options,
-                            |p| {
-                                if let Err(e) = tx.send(p) {
-                                    bevy::log::error!("Failed to send progress: {:?}", e);
+                        let total = stem_jobs.len().max(1) as f32;
+                        let mut rendered_stems: Vec<(String, Vec<u8>)> =
+                            Vec::with_capacity(stem_jobs.len());
+                        let mut failure: Option<String> = None;
+
+                        for (idx, (stem_name, mut renderer)) in stem_jobs.into_iter().enumerate() {
+                            if start_time > 0.0 {
+                                renderer.render(start_time, |_| {});
+                            }
+                            let base_p = idx as f32 / total;
+                            match super::export_codec::render_offline_to_bytes(
+                                &mut renderer,
+                                stem_duration,
+                                final_options,
+                                |p| {
+                                    let overall = (base_p + p / total).clamp(0.0, 0.99);
+                                    if let Err(e) = tx.send(overall) {
+                                        bevy::log::debug!("Stem progress channel note: {e:?}");
+                                    }
+                                },
+                            ) {
+                                Ok(bytes) => rendered_stems.push((stem_name, bytes)),
+                                Err(err) => {
+                                    failure = Some(format!("Stem '{stem_name}' failed: {err}"));
+                                    break;
                                 }
-                            },
-                        );
-                        if let Err(e) = res {
-                            bevy::log::error!("Failed to render stem {}: {}", i, e);
+                            }
+                        }
+
+                        let outcome = if let Some(err) = failure {
+                            WebExportDownloadResult::Failed(err)
+                        } else {
+                            match super::export_codec::pack_stems_zip_archive(
+                                &rendered_stems,
+                                final_options.format,
+                            ) {
+                                Ok(zip_bytes) => {
+                                    bevy::log::info!(
+                                        "Web stems ZIP export packed {} stems ({} bytes) for '{zip_filename}'",
+                                        rendered_stems.len(),
+                                        zip_bytes.len()
+                                    );
+                                    WebExportDownloadResult::Ready {
+                                        filename: zip_filename,
+                                        mime_type: super::export_codec::MIME_ZIP,
+                                        bytes: zip_bytes,
+                                    }
+                                }
+                                Err(err) => WebExportDownloadResult::Failed(err),
+                            }
+                        };
+
+                        if let Err(e) = dl_tx.send(outcome) {
+                            bevy::log::warn!("Failed queuing web stems ZIP download: {e}");
                         }
                         if let Err(e) = tx.send(1.0) {
-                            bevy::log::error!("Failed to send completion signal: {:?}", e);
+                            bevy::log::error!("Failed to send stem completion signal: {:?}", e);
                         }
                     },
                 ),
@@ -797,5 +1066,83 @@ mod tests {
             vec!["preset", "style", "waveform", "attack", "ceiling", "drive"],
             "preset, style, and waveform parameters must be applied before fine-tuning parameters"
         );
+    }
+
+    #[test]
+    fn extract_export_data_preserves_convolution_ir_path_and_sampler_sample_path() {
+        use crate::core::state::NodeState;
+
+        let mut state = TonaRackState::default();
+        let conv_id = uuid::Uuid::from_u128(1);
+        let sampler_id = uuid::Uuid::from_u128(2);
+
+        state.nodes.insert(
+            conv_id,
+            crate::core::state::NodeData {
+                name: None,
+                group_id: None,
+                position: Vec2::ZERO,
+                state: Box::new(audio_engine::modules::convolution::ConvolutionState {
+                    mix: 0.65,
+                    ir_path: Some("assets/audio/hall_ir.wav".to_string()),
+                }),
+                metadata: crate::core::state::NodeMetadata::default(),
+            },
+        );
+
+        let mut sampler_state = crate::modules::sampler::SamplerModuleState::default();
+        sampler_state.set_string_parameter("sample_path", "assets/audio/kick.wav");
+        state.nodes.insert(
+            sampler_id,
+            crate::core::state::NodeData {
+                name: None,
+                group_id: None,
+                position: Vec2::ZERO,
+                state: Box::new(sampler_state),
+                metadata: crate::core::state::NodeMetadata::default(),
+            },
+        );
+
+        let registry = crate::core::module::ModuleRegistry::default();
+        let extracted = extract_export_data(&state, &registry);
+
+        let conv_node = extracted
+            .nodes
+            .iter()
+            .find(|n| n.uuid == conv_id)
+            .expect("Convolution node must be extracted");
+        assert_eq!(
+            conv_node.sample_path.as_deref(),
+            Some("assets/audio/hall_ir.wav"),
+            "extract_export_data must fall back from sample_path to ir_path for Convolution"
+        );
+
+        let sampler_node = extracted
+            .nodes
+            .iter()
+            .find(|n| n.uuid == sampler_id)
+            .expect("Sampler node must be extracted");
+        assert_eq!(
+            sampler_node.sample_path.as_deref(),
+            Some("assets/audio/kick.wav")
+        );
+    }
+
+    #[test]
+    fn hydrate_export_context_enqueues_tempo_and_transport_play() {
+        let mut state = TonaRackState::default();
+        state.insert_global(Box::new(crate::core::data_model::GlobalSettings {
+            bpm: 138.0,
+            ..Default::default()
+        }));
+        let mut registry = crate::core::module::ModuleRegistry::default();
+        crate::register_default_modules(&mut registry);
+        let export_data = extract_export_data(&state, &registry);
+        let mut renderer = audio_engine::offline_renderer::OfflineRenderContext::new(48_000.0, 2);
+        let sender = renderer.command_sender();
+        let _master = hydrate_export_context(&state, &export_data, &registry, &sender);
+        // Step a short render so OfflineRenderContext drains the hydrated command queue cleanly.
+        let samples = renderer.render(0.02, |_| {});
+        assert!(!samples.is_empty());
     }
 }

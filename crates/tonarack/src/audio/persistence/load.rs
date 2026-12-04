@@ -14,6 +14,8 @@ use crate::{
 
 /// Upper bound on patch JSON file size accepted by [`load_state_system`] (`32 MiB`).
 pub const MAX_PATCH_JSON_BYTES: usize = 32 * 1024 * 1024;
+const BYTES_PER_MIB: usize = 1024 * 1024;
+const UTF8_BOM: char = '\u{feff}';
 
 #[derive(bevy::ecs::system::SystemParam, Debug)]
 pub struct LoadStateQueries<'w, 's> {
@@ -38,7 +40,7 @@ const CMD_SET_MASTER_OUTPUT: &str = "SetMasterOutput";
 #[cfg(target_arch = "wasm32")]
 const UPLOAD_REQUEST_MARKER: &str = "upload";
 #[cfg(target_arch = "wasm32")]
-const JSON_FILE_ACCEPT_FILTER: &str = ".json,application/json";
+const JSON_FILE_ACCEPT_FILTER: &str = ".json,.zip,application/json,application/zip";
 #[cfg(target_arch = "wasm32")]
 const MEM_URI_PREFIX: &str = "mem://";
 
@@ -88,10 +90,34 @@ pub struct LoadSystemResources<'w, 's> {
     pub undo_stack: Option<ResMut<'w, crate::ui::undo::UndoStack>>,
     pub transport: Option<ResMut<'w, crate::audio::music::Transport>>,
     pub overlay_cam_query: Query<'w, 's, Entity, With<crate::ui::editor::OverlayCamera>>,
+    pub toast_and_time: (
+        Option<ResMut<'w, super::user_library::PersistenceStatusToast>>,
+        Option<Res<'w, Time>>,
+    ),
     #[cfg(target_arch = "wasm32")]
     pub web_file_sender: Option<Res<'w, crate::ui::file_dialog_web::WebFileSender>>,
     #[cfg(target_arch = "wasm32")]
-    pub web_file_store: Option<Res<'w, crate::ui::file_dialog_web::WebFileStore>>,
+    pub web_file_store: Option<ResMut<'w, crate::ui::file_dialog_web::WebFileStore>>,
+}
+
+/// Validates patch payload bytes against `max_bytes` BEFORE decoding UTF-8.
+///
+/// # Errors
+/// Returns a concise user-facing error if `data` exceeds `max_bytes` or is not valid UTF-8.
+pub(crate) fn decode_bounded_patch_utf8(
+    label: &str,
+    data: Vec<u8>,
+    max_bytes: usize,
+) -> Result<String, String> {
+    if data.len() > max_bytes {
+        let max_mib = max_bytes / BYTES_PER_MIB;
+        return Err(if max_mib > 0 {
+            format!("Patch '{label}' too large (max {max_mib} MiB)")
+        } else {
+            format!("Patch '{label}' too large (max {max_bytes} bytes)")
+        });
+    }
+    String::from_utf8(data).map_err(|err| format!("Patch '{label}' is not valid UTF-8: {err}"))
 }
 
 /// Opens the browser `.json` patch file picker for [`poll_web_patch_upload_system`].
@@ -119,7 +145,10 @@ pub fn poll_web_patch_upload_system(
     receiver: Option<Res<crate::ui::file_dialog_web::WebFileReceiver>>,
     pending_req: Option<Res<crate::ui::file_dialog_web::PendingFileRequest>>,
     mut file_store: Option<ResMut<crate::ui::file_dialog_web::WebFileStore>>,
+    registry: Option<Res<crate::core::module::ModuleRegistry>>,
     mut load_events: MessageWriter<LoadGraphEvent>,
+    mut toast: Option<ResMut<super::user_library::PersistenceStatusToast>>,
+    time: Option<Res<Time>>,
     mut commands: Commands,
 ) {
     let is_patch_upload = pending_req
@@ -131,26 +160,73 @@ pub fn poll_web_patch_upload_system(
     let Some(receiver) = receiver else {
         return;
     };
-    while let Ok((name, data)) = receiver.0.try_recv() {
-        match std::str::from_utf8(&data) {
-            Ok(_) => {
-                let uuid = uuid::Uuid::new_v4().to_string();
-                let mem_uri = format!("{MEM_URI_PREFIX}{uuid}");
-                if let Some(ref mut store) = file_store {
-                    store.files.insert(uuid, data);
-                } else {
-                    let mut new_store = crate::ui::file_dialog_web::WebFileStore::default();
-                    new_store.files.insert(uuid, data);
-                    commands.insert_resource(new_store);
-                }
-                info!("Uploaded web patch '{name}' stored at {mem_uri}");
-                load_events.write(LoadGraphEvent(Some(mem_uri)));
+    while let Ok(outcome) = receiver.0.try_recv() {
+        match outcome {
+            crate::ui::file_dialog_web::WebFileDialogOutcome::Cancelled => {
+                commands.remove_resource::<crate::ui::file_dialog_web::PendingFileRequest>();
             }
-            Err(err) => {
-                error!("Uploaded web patch '{name}' is not valid UTF-8 JSON: {err}");
+            crate::ui::file_dialog_web::WebFileDialogOutcome::Selected { name, data } => {
+                let prepared: Result<(Vec<u8>, Vec<super::patch_bundle::RestoredMemFile>), String> =
+                    if super::patch_bundle::is_patch_bundle_zip(&data) {
+                        match registry.as_deref() {
+                            Some(reg) => super::patch_bundle::unpack_patch_bundle_zip(&data, reg)
+                                .map(|unpacked| {
+                                    (unpacked.patch_json.into_bytes(), unpacked.restored_files)
+                                }),
+                            None => {
+                                Err(String::from("Module registry unavailable for .zip import"))
+                            }
+                        }
+                    } else {
+                        decode_bounded_patch_utf8(&name, data, MAX_PATCH_JSON_BYTES)
+                            .map(|valid_utf8| (valid_utf8.into_bytes(), Vec::new()))
+                    };
+                match prepared {
+                    Ok((raw_bytes, restored_files)) => {
+                        let restored_count = restored_files.len();
+                        let uuid = uuid::Uuid::new_v4().to_string();
+                        let mem_uri = format!("{MEM_URI_PREFIX}{uuid}");
+                        let insert_all = |store: &mut crate::ui::file_dialog_web::WebFileStore| {
+                            for asset in restored_files {
+                                store.names.insert(asset.uuid.clone(), asset.display_name);
+                                store.files.insert(asset.uuid, asset.bytes);
+                            }
+                            store.files.insert(uuid, raw_bytes);
+                        };
+                        if let Some(ref mut store) = file_store {
+                            insert_all(store);
+                        } else {
+                            let mut new_store = crate::ui::file_dialog_web::WebFileStore::default();
+                            insert_all(&mut new_store);
+                            commands.insert_resource(new_store);
+                        }
+                        if restored_count > 0 {
+                            let noun = if restored_count == 1 {
+                                "audio file"
+                            } else {
+                                "audio files"
+                            };
+                            super::user_library::set_status_toast(
+                                toast.as_deref_mut(),
+                                time.as_deref(),
+                                format!("Loaded bundle '{name}' ({restored_count} {noun})"),
+                            );
+                        }
+                        info!("Uploaded web patch '{name}' stored at {mem_uri}");
+                        load_events.write(LoadGraphEvent(Some(mem_uri)));
+                    }
+                    Err(err) => {
+                        error!("{err}");
+                        super::user_library::set_status_toast(
+                            toast.as_deref_mut(),
+                            time.as_deref(),
+                            err,
+                        );
+                    }
+                }
+                commands.remove_resource::<crate::ui::file_dialog_web::PendingFileRequest>();
             }
         }
-        commands.remove_resource::<crate::ui::file_dialog_web::PendingFileRequest>();
     }
 }
 
@@ -167,7 +243,7 @@ pub fn load_state_system(
             continue;
         }
 
-        let json_result = read_patch_json(event, &resources);
+        let json_result = read_patch_json(event, &mut resources);
 
         match json_result {
             Ok(json) => match parse_state_json_with_title(&json, &resources.registry) {
@@ -215,7 +291,14 @@ pub fn load_state_system(
                         );
                     }
                 }
-                Err(e) => error!("Failed to deserialize: {}", e),
+                Err(e) => {
+                    error!("Failed to deserialize: {}", e);
+                    super::user_library::set_status_toast(
+                        resources.toast_and_time.0.as_deref_mut(),
+                        resources.toast_and_time.1.as_deref(),
+                        "Failed to load patch: invalid JSON".to_string(),
+                    );
+                }
             },
             Err(e) => {
                 #[cfg(target_arch = "wasm32")]
@@ -230,9 +313,21 @@ pub fn load_state_system(
                     );
                 } else {
                     error!("{}", e);
+                    super::user_library::set_status_toast(
+                        resources.toast_and_time.0.as_deref_mut(),
+                        resources.toast_and_time.1.as_deref(),
+                        format!("Load failed: {e}"),
+                    );
                 }
                 #[cfg(not(target_arch = "wasm32"))]
-                error!("{}", e);
+                {
+                    error!("{}", e);
+                    super::user_library::set_status_toast(
+                        resources.toast_and_time.0.as_deref_mut(),
+                        resources.toast_and_time.1.as_deref(),
+                        format!("Load failed: {e}"),
+                    );
+                }
             }
         }
     }
@@ -250,16 +345,11 @@ pub(crate) fn read_bounded_patch_reader<R: Read>(
         .take(limit)
         .read_to_end(&mut raw)
         .map_err(|e| format!("Failed to read {label}: {e}"))?;
-    if raw.len() > max_bytes {
-        return Err(format!(
-            "Patch file '{label}' exceeds maximum allowed size of {max_bytes} bytes"
-        ));
-    }
-    String::from_utf8(raw).map_err(|e| format!("Patch file '{label}' is not valid UTF-8: {e}"))
+    decode_bounded_patch_utf8(label, raw, max_bytes)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn read_patch_json(event: &LoadGraphEvent, _: &LoadSystemResources) -> Result<String, String> {
+fn read_patch_json(event: &LoadGraphEvent, _: &mut LoadSystemResources) -> Result<String, String> {
     if let Some(id) = event
         .0
         .as_deref()
@@ -282,7 +372,7 @@ fn read_patch_json(event: &LoadGraphEvent, _: &LoadSystemResources) -> Result<St
 #[cfg(target_arch = "wasm32")]
 fn read_patch_json(
     event: &LoadGraphEvent,
-    resources: &LoadSystemResources,
+    resources: &mut LoadSystemResources,
 ) -> Result<String, String> {
     if let Some(id) = event
         .0
@@ -296,18 +386,19 @@ fn read_patch_json(
     {
         let store = resources
             .web_file_store
-            .as_ref()
+            .as_deref_mut()
             .ok_or_else(|| "WebFileStore unavailable".to_string())?;
         let bytes = store
             .files
-            .get(uuid)
+            .remove(uuid)
             .ok_or_else(|| format!("In-memory file {MEM_URI_PREFIX}{uuid} not found"))?;
+        store.names.remove(uuid);
         if bytes.len() > MAX_PATCH_JSON_BYTES {
             return Err(format!(
                 "Selected patch exceeds maximum allowed size of {MAX_PATCH_JSON_BYTES} bytes"
             ));
         }
-        return String::from_utf8(bytes.clone())
+        return String::from_utf8(bytes)
             .map_err(|e| format!("Selected file is not valid UTF-8 JSON: {e}"));
     }
 
@@ -352,8 +443,9 @@ pub(crate) fn parse_state_json_with_title(
     json: &str,
     registry: &crate::core::module::ModuleRegistry,
 ) -> Result<(TonaRackState, Option<String>), String> {
+    let clean_json = json.strip_prefix(UTF8_BOM).unwrap_or(json);
     let (mut loaded_state, title_opt) =
-        match crate::core::state::ProjectState::from_json_with_registry(json, registry) {
+        match crate::core::state::ProjectState::from_json_with_registry(clean_json, registry) {
             Ok(project) => {
                 info!(
                     "Project loaded: {} (v{}). Nodes: {}, Wires: {}",
@@ -365,24 +457,26 @@ pub(crate) fn parse_state_json_with_title(
                 let title = super::user_library::sanitize_preset_name(&project.name);
                 (project.data, title)
             }
-            Err(primary_err) => match TonaRackState::from_json_with_registry(json, registry) {
-                Ok(legacy_state) => {
-                    info!(
-                        "Legacy state loaded. Nodes: {}, Wires: {}",
-                        legacy_state.nodes.len(),
-                        legacy_state.wires.len()
-                    );
-                    (legacy_state, None)
-                }
-                // Neither the current `ProjectState` nor the legacy `TonaRackState`
-                // format parsed; surface both errors to aid debugging.
-                Err(e) => {
-                    return Err(format!(
-                        "failed to parse project (current format: {primary_err}); \
+            Err(primary_err) => {
+                match TonaRackState::from_json_with_registry(clean_json, registry) {
+                    Ok(legacy_state) => {
+                        info!(
+                            "Legacy state loaded. Nodes: {}, Wires: {}",
+                            legacy_state.nodes.len(),
+                            legacy_state.wires.len()
+                        );
+                        (legacy_state, None)
+                    }
+                    // Neither the current `ProjectState` nor the legacy `TonaRackState`
+                    // format parsed; surface both errors to aid debugging.
+                    Err(e) => {
+                        return Err(format!(
+                            "failed to parse project (current format: {primary_err}); \
                          legacy format: {e}"
-                    ));
+                        ));
+                    }
                 }
-            },
+            }
         };
     crate::ui::library::sanitize_connections(&mut loaded_state);
     crate::core::state_serde::validate_patch_graph_integrity(&loaded_state, registry)?;
@@ -621,5 +715,85 @@ mod tests {
         let st = app.world().resource::<TonaRackState>();
         assert!(st.nodes.is_empty());
         assert_eq!(st.wires.len(), 0);
+    }
+
+    #[test]
+    fn decode_bounded_patch_utf8_enforces_size_limit_before_utf8() {
+        let oversized_invalid_utf8 = vec![0xFFu8; 32];
+        let err = decode_bounded_patch_utf8("huge.json", oversized_invalid_utf8, 16)
+            .expect_err("oversized payload must fail before UTF-8 validation");
+        assert!(
+            err.contains("too large"),
+            "Expected size-cap error before UTF-8 check, got: {err}"
+        );
+
+        let small_invalid_utf8 = vec![0xFFu8, 0xFE];
+        let utf8_err = decode_bounded_patch_utf8("bad.json", small_invalid_utf8, 16)
+            .expect_err("invalid UTF-8 must fail");
+        assert!(
+            utf8_err.contains("UTF-8"),
+            "Expected UTF-8 error, got: {utf8_err}"
+        );
+
+        let ok = decode_bounded_patch_utf8("ok.json", b"{}".to_vec(), 16)
+            .expect("valid bounded UTF-8 must succeed");
+        assert_eq!(ok, "{}");
+    }
+
+    #[test]
+    fn parse_state_json_strips_leading_utf8_bom() {
+        let mut registry = crate::core::module::ModuleRegistry::default();
+        crate::register_default_modules(&mut registry);
+        let state = crate::ui::library::Preset::BassFace.build_state(&registry);
+        let expected_nodes = state.nodes.len();
+        let dir = tempfile::tempdir().expect("tempdir");
+        let meta = super::super::user_library::save_user_preset_in_dir(
+            dir.path(),
+            "BOM Patch",
+            &state,
+            Some(124.0),
+        )
+        .expect("save preset");
+        let raw = super::super::user_library::read_user_preset_json_from_dir(dir.path(), &meta.id)
+            .expect("read preset");
+        let bom_prefixed = format!("{UTF8_BOM}{raw}");
+        let (parsed, title) =
+            parse_state_json_with_title(&bom_prefixed, &registry).expect("BOM JSON must parse");
+        assert_eq!(title.as_deref(), Some("BOM Patch"));
+        assert_eq!(parsed.nodes.len(), expected_nodes);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[test]
+    fn load_state_system_surfaces_deserialize_error_to_toast() {
+        let mut app = App::new();
+        app.add_plugins((MinimalPlugins, AssetPlugin::default()))
+            .add_message::<LoadGraphEvent>()
+            .init_resource::<crate::core::module::ModuleRegistry>()
+            .init_resource::<crate::audio::graph::AudioGraph>()
+            .init_resource::<super::super::user_library::PersistenceStatusToast>()
+            .add_systems(Update, load_state_system);
+
+        let dir = tempfile::tempdir().expect("tempdir");
+        let bad_file = dir.path().join("corrupt.json");
+        std::fs::write(&bad_file, "{ not valid json").expect("write bad file");
+
+        let msg_id = app.world_mut().write_message(LoadGraphEvent(Some(
+            bad_file.to_string_lossy().into_owned(),
+        )));
+        assert!(msg_id.is_some());
+        app.update();
+
+        let toast = app
+            .world()
+            .resource::<super::super::user_library::PersistenceStatusToast>();
+        let (msg, _) = toast
+            .active
+            .as_ref()
+            .expect("Corrupt patch JSON must update PersistenceStatusToast");
+        assert!(
+            msg.contains("invalid JSON"),
+            "Unexpected deserialize toast: {msg}"
+        );
     }
 }

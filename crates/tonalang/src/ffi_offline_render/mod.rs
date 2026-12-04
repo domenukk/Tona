@@ -509,6 +509,7 @@ where
                 Some(base_graph.clone()),
                 iso_req,
                 spec,
+                false,
             );
             stem_bufs[idx] = (iso.left, iso.right);
         }
@@ -549,6 +550,41 @@ pub fn try_render_offline_audio_window<'a, I>(
 where
     I: IntoIterator<Item = (&'a String, &'a SampleBuffer)>,
 {
+    try_render_offline_audio_window_impl(source, lens, sample_bank, defaults, request, true)
+}
+
+/// Checked variant of [`render_offline_audio_pcm_window`] that skips intermediate WAV encoding
+/// and SHA-256 hashing when callers only consume planar stereo `left`/`right` buffers (FLAC,
+/// mastered WAV with dither/normalization, video muxing).
+///
+/// # Errors
+///
+/// Returns a descriptive error string when the server sandbox rejects the resolved window or
+/// sample rate.
+pub fn try_render_offline_audio_pcm_window<'a, I>(
+    source: &str,
+    lens: &TonaDocumentLens,
+    sample_bank: I,
+    defaults: OfflineRenderDefaults,
+    request: OfflineRenderRequest,
+) -> Result<OfflineAudioRenderPayload, String>
+where
+    I: IntoIterator<Item = (&'a String, &'a SampleBuffer)>,
+{
+    try_render_offline_audio_window_impl(source, lens, sample_bank, defaults, request, false)
+}
+
+fn try_render_offline_audio_window_impl<'a, I>(
+    source: &str,
+    lens: &TonaDocumentLens,
+    sample_bank: I,
+    defaults: OfflineRenderDefaults,
+    request: OfflineRenderRequest,
+    encode_wav: bool,
+) -> Result<OfflineAudioRenderPayload, String>
+where
+    I: IntoIterator<Item = (&'a String, &'a SampleBuffer)>,
+{
     if is_server_plugin_sandbox_active() {
         if let Some(sr) = request.sample_rate
             && !(MIN_OFFLINE_RENDER_SAMPLE_RATE_HZ..=MAX_SERVER_OFFLINE_SAMPLE_RATE_HZ)
@@ -576,7 +612,47 @@ where
         compiled.graph,
         request,
         spec,
+        encode_wav,
     ))
+}
+
+/// Renders offline audio into planar stereo PCM without intermediate WAV encoding or SHA-256
+/// hashing (`wav_bytes` is returned empty).
+#[must_use]
+pub fn render_offline_audio_pcm_window<'a, I>(
+    source: &str,
+    lens: &TonaDocumentLens,
+    sample_bank: I,
+    defaults: OfflineRenderDefaults,
+    request: OfflineRenderRequest,
+) -> OfflineAudioRenderPayload
+where
+    I: IntoIterator<Item = (&'a String, &'a SampleBuffer)>,
+{
+    let fallback_sr = request
+        .sample_rate
+        .unwrap_or(defaults.sample_rate as u32)
+        .clamp(
+            MIN_OFFLINE_RENDER_SAMPLE_RATE_HZ,
+            MAX_SERVER_OFFLINE_SAMPLE_RATE_HZ,
+        );
+    let fallback_bits = request.bit_depth.unwrap_or(DEFAULT_OFFLINE_BIT_DEPTH);
+    let fallback_track = request.track_id.clone();
+    match try_render_offline_audio_pcm_window(source, lens, sample_bank, defaults, request) {
+        Ok(payload) => payload,
+        Err(err) => {
+            tracing::warn!(error = %err, "Rejected offline PCM render window in server sandbox");
+            OfflineAudioRenderPayload {
+                wav_bytes: Vec::new(),
+                left: Vec::new(),
+                right: Vec::new(),
+                sample_rate: fallback_sr,
+                bit_depth: fallback_bits,
+                duration_seconds: 0.0,
+                track_id: fallback_track,
+            }
+        }
+    }
 }
 
 /// Renders offline audio from `source` and `sample_bank` as described by `request`.
@@ -629,6 +705,7 @@ fn render_offline_audio_window_inner(
     compiled_graph: Option<CompiledGraph>,
     request: OfflineRenderRequest,
     spec: ResolvedOfflineWindowSpec,
+    encode_wav: bool,
 ) -> OfflineAudioRenderPayload {
     let (
         effective_bpm,
@@ -669,7 +746,7 @@ fn render_offline_audio_window_inner(
         master_runtime.render_offline(dur)
     };
 
-    let (left, right) = if let Some(ref target) = track_id {
+    let (mut left, mut right) = if let Some(ref target) = track_id {
         let clean = target.trim_start_matches('#').trim_start_matches(':');
         if clean.eq_ignore_ascii_case("master") || clean.eq_ignore_ascii_case("out") {
             render_master(compiled_graph)
@@ -710,18 +787,25 @@ fn render_offline_audio_window_inner(
     };
 
     let frame_count = left.len().min(right.len());
-    let mut interleaved = Vec::with_capacity(frame_count * 2);
-    for i in 0..frame_count {
-        interleaved.push(left[i]);
-        interleaved.push(right[i]);
-    }
+    left.truncate(frame_count);
+    right.truncate(frame_count);
 
-    let (wav_bytes, _sha256) = encode_wav_bytes(&interleaved, 2, resolved_sr, wav_format);
+    let wav_bytes = if encode_wav {
+        let mut interleaved = Vec::with_capacity(frame_count * 2);
+        for (&l, &r) in left.iter().zip(right.iter()) {
+            interleaved.push(l);
+            interleaved.push(r);
+        }
+        let (encoded, _sha256) = encode_wav_bytes(&interleaved, 2, resolved_sr, wav_format);
+        encoded
+    } else {
+        Vec::new()
+    };
 
     OfflineAudioRenderPayload {
         wav_bytes,
-        left: left[..frame_count].to_vec(),
-        right: right[..frame_count].to_vec(),
+        left,
+        right,
         sample_rate: resolved_sr,
         bit_depth: resolved_bits,
         duration_seconds: f64::from(dur),
@@ -793,6 +877,7 @@ pub(crate) fn handle_render_offline_audio(
         resolved_graph,
         request,
         spec,
+        true,
     );
     StudioBridgeResponse::OfflineAudioRendered {
         wav_bytes: payload.wav_bytes,
