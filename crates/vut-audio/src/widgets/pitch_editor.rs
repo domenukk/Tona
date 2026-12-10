@@ -356,18 +356,40 @@ pub fn update_pitch_editor_view(
     mut keys_q: Query<(&mut Transform, &mut Node), PitchKeysContentFilter>,
 ) {
     for state in &pitch_editor_q {
+        let content_scale = Vec3::new(state.zoom_x / 100.0, state.zoom_y / 20.0, 1.0);
+        let content_left = Val::Px(state.offset.x);
+        let content_top = Val::Px(-1220.0 + state.offset.y);
         for (mut transform, mut node) in &mut content_q {
-            transform.translation.x = state.offset.x;
-            transform.translation.y = state.offset.y;
-            transform.scale = Vec3::new(state.zoom_x / 100.0, state.zoom_y / 20.0, 1.0);
-            node.left = Val::Px(state.offset.x);
-            node.top = Val::Px(-1220.0 + state.offset.y);
+            let tf_ref = transform.as_ref();
+            if tf_ref.translation.x.to_bits() != state.offset.x.to_bits()
+                || tf_ref.translation.y.to_bits() != state.offset.y.to_bits()
+                || tf_ref.scale != content_scale
+            {
+                let tf_mut = transform.as_mut();
+                tf_mut.translation.x = state.offset.x;
+                tf_mut.translation.y = state.offset.y;
+                tf_mut.scale = content_scale;
+            }
+            if node.as_ref().left != content_left || node.as_ref().top != content_top {
+                let n = node.as_mut();
+                n.left = content_left;
+                n.top = content_top;
+            }
         }
 
+        let keys_scale = Vec3::new(1.0, state.zoom_y / 20.0, 1.0);
         for (mut transform, mut node) in &mut keys_q {
-            transform.translation.y = state.offset.y;
-            transform.scale = Vec3::new(1.0, state.zoom_y / 20.0, 1.0);
-            node.top = Val::Px(-1220.0 + state.offset.y);
+            let tf_ref = transform.as_ref();
+            if tf_ref.translation.y.to_bits() != state.offset.y.to_bits()
+                || tf_ref.scale != keys_scale
+            {
+                let tf_mut = transform.as_mut();
+                tf_mut.translation.y = state.offset.y;
+                tf_mut.scale = keys_scale;
+            }
+            if node.as_ref().top != content_top {
+                node.top = content_top;
+            }
         }
     }
 }

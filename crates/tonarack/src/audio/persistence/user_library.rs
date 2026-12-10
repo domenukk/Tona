@@ -131,11 +131,31 @@ impl Default for ActivePatchTitle {
     }
 }
 
+/// Visual severity tier for [`PersistenceStatusToast`] messages in `TopPanel`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum StatusToastSeverity {
+    /// Routine confirmation or progress notice.
+    #[default]
+    Info,
+    /// Connection rejection, invalid-cable prune, or persistence error.
+    Warning,
+}
+
 /// Transient top-bar toast confirmation timer (auto-hides [`crate::ui::top_panel::RenderProgressText`]).
 #[derive(Resource, Clone, Debug, Default)]
 pub struct PersistenceStatusToast {
     /// Message currently displayed, paired with `Time::elapsed_secs_f64()` when posted.
     pub active: Option<(String, f64)>,
+    /// Visual severity tier controlling `TopPanel` toast text color.
+    pub severity: StatusToastSeverity,
+}
+
+impl PersistenceStatusToast {
+    /// Posts a warning-styled status toast message timestamped at `now`.
+    pub fn set_warning(&mut self, message: String, now: f64) {
+        self.active = Some((message, now));
+        self.severity = StatusToastSeverity::Warning;
+    }
 }
 
 /// Posts a transient top-bar status message into [`PersistenceStatusToast`].
@@ -147,6 +167,7 @@ pub(crate) fn set_status_toast(
     if let Some(toast_res) = toast {
         let now = time.map_or(0.0, Time::elapsed_secs_f64);
         toast_res.active = Some((message, now));
+        toast_res.severity = StatusToastSeverity::Info;
     }
 }
 

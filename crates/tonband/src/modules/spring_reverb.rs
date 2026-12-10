@@ -124,6 +124,7 @@ pub struct SpringReverbNode {
     sample_rate: f32,
     pub smoothed_mix: f32,
     pub smoothed_tension: f32,
+    pub smoothed_drive: f32,
     pub smoother_initialized: bool,
 }
 
@@ -144,6 +145,7 @@ impl Default for SpringReverbNode {
             sample_rate: crate::constants::DEFAULT_SAMPLE_RATE,
             smoothed_mix: 0.5,
             smoothed_tension: 0.5,
+            smoothed_drive: 0.0,
             smoother_initialized: false,
         }
     }
@@ -416,9 +418,11 @@ impl SpringReverbNode {
 
         let target_mix = self.mix;
         let target_tension = self.tension;
+        let target_drive = self.drive;
         if !self.smoother_initialized {
             self.smoothed_mix = target_mix;
             self.smoothed_tension = target_tension;
+            self.smoothed_drive = target_drive;
             self.smoother_initialized = true;
         }
         let smooth_alpha = (1.0
@@ -429,15 +433,31 @@ impl SpringReverbNode {
         .clamp(0.0, 1.0);
 
         let mut cached_tension = -1.0_f32;
+        let mut cached_drive = -1.0_f32;
+        let mut cur_has_drive = bp.has_drive;
+        let mut cur_drive_amount = bp.drive_amount;
+        let mut cur_inv_drive_norm = bp.inv_drive_norm;
         let mut spring_delay_ints = [1usize; MAX_SPRINGS];
         let mut spring_delay_fracs = [0.0f32; MAX_SPRINGS];
 
         for i in 0..actual_frames {
             self.smoothed_mix += smooth_alpha * (target_mix - self.smoothed_mix);
             self.smoothed_tension += tension_alpha * (target_tension - self.smoothed_tension);
+            self.smoothed_drive += smooth_alpha * (target_drive - self.smoothed_drive);
             let mix = self.smoothed_mix;
             let dry_gain = 1.0 - mix;
             let cur_tension = self.smoothed_tension;
+            let cur_drive = self.smoothed_drive;
+            if (cur_drive - cached_drive).abs() > 1e-6 {
+                cached_drive = cur_drive;
+                cur_has_drive = cur_drive >= 0.001;
+                cur_drive_amount = 1.0 + cur_drive * DRIVE_SLOPE;
+                cur_inv_drive_norm = if cur_has_drive {
+                    1.0 / crate::fast_math::fast_tanh(cur_drive_amount).max(1e-6)
+                } else {
+                    1.0
+                };
+            }
             if (cur_tension - cached_tension).abs() > 1e-6 {
                 cached_tension = cur_tension;
                 for s_idx in 0..num_springs {
@@ -467,8 +487,8 @@ impl SpringReverbNode {
             };
 
             let mid = f32::midpoint(in_l, in_r);
-            let input_mono = if bp.has_drive {
-                crate::fast_math::fast_tanh(mid * bp.drive_amount) * bp.inv_drive_norm
+            let input_mono = if cur_has_drive {
+                crate::fast_math::fast_tanh(mid * cur_drive_amount) * cur_inv_drive_norm
             } else {
                 mid
             };

@@ -25,9 +25,11 @@ use crate::{
     style::{HasModifier, Modifier},
     theme::{InkRole, RadiusRole, SurfaceRole, ThemedStyle},
     touch::{
-        TouchGestureArena, TouchTargetMinimum, logical_node_contains_with_slop, logical_node_rect,
+        HapticRequest, TouchGestureArena, TouchTargetMinimum, is_touch_visible,
+        logical_node_contains_with_slop, logical_node_rect,
     },
     widget::Widget,
+    widgets::UserManipulating,
 };
 
 const RANGE_HIT_HEIGHT_PX: f32 = 24.0;
@@ -179,8 +181,30 @@ fn commit_range_bounds(
         st.low = clamped_lo;
         st.high = clamped_hi;
         if let Some(a11y) = a11y_opt {
+            use core::fmt::Write as _;
+
             a11y.value_now = Some(clamped_lo);
-            a11y.value = Some(format!("{clamped_lo:.0} - {clamped_hi:.0}"));
+            let mut stack = crate::widgets::StackFmt::<64>::new();
+            let text_val = match write!(&mut stack, "{clamped_lo:.0} - {clamped_hi:.0}") {
+                Ok(()) => Some(stack.as_str()),
+                Err(err) => {
+                    tracing::trace!("StackFmt overflow for RangeSlider a11y: {err}");
+                    None
+                }
+            };
+            if let Some(s) = text_val {
+                if a11y.value.as_deref() != Some(s) {
+                    match a11y.value.as_mut() {
+                        Some(existing) => {
+                            existing.clear();
+                            existing.push_str(s);
+                        }
+                        None => a11y.value = Some(String::from(s)),
+                    }
+                }
+            } else {
+                a11y.value = Some(format!("{clamped_lo:.0} - {clamped_hi:.0}"));
+            }
         }
         if let Some(sig) = bind {
             commands.set_signal(sig, (clamped_lo, clamped_hi));
@@ -551,25 +575,47 @@ impl Widget for RangeSlider {
     }
 }
 
+type RangeTrackQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static RangeTrackMarker,
+        &'static ComputedNode,
+        &'static UiGlobalTransform,
+        Option<&'static Node>,
+        Option<&'static InheritedVisibility>,
+    ),
+>;
+
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct RangeSliderTouchEnv<'w, 's> {
+    arena: Option<ResMut<'w, TouchGestureArena>>,
+    time: Option<Res<'w, Time>>,
+    focus_mgr: Option<ResMut<'w, FocusManager>>,
+    haptics: Option<MessageWriter<'w, HapticRequest>>,
+    commands: Commands<'w, 's>,
+}
+
+impl core::fmt::Debug for RangeSliderTouchEnv<'_, '_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("RangeSliderTouchEnv")
+            .finish_non_exhaustive()
+    }
+}
+
 /// Captures horizontal finger drags, single-tap jumps, and double-tap resets on [`RangeSlider`],
 /// yielding vertical scrolls cleanly to parent [`ScrollView`](crate::widgets::scroll_view::ScrollView)s.
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
 pub fn handle_range_slider_touch_capture(
     mut touch_events: MessageReader<'_, '_, TouchInput>,
-    mut arena: Option<ResMut<'_, TouchGestureArena>>,
-    time: Option<Res<'_, Time>>,
-    mut focus_mgr: Option<ResMut<'_, FocusManager>>,
-    tracks: Query<'_, '_, (&RangeTrackMarker, &ComputedNode, &UiGlobalTransform)>,
+    mut env: RangeSliderTouchEnv<'_, '_>,
+    tracks: RangeTrackQuery<'_, '_>,
     mut sliders: RangeOwnerMutQuery<'_, '_>,
-    mut commands: Commands<'_, '_>,
 ) {
     if touch_events.is_empty() {
         return;
     }
-    let now = time
+    let now = env
+        .time
         .as_deref()
         .map(Time::elapsed_secs)
         .filter(|t| t.is_finite());
@@ -582,7 +628,8 @@ pub fn handle_range_slider_touch_capture(
         let key = PointerIdKey(ev.id);
         match ev.phase {
             TouchPhase::Started => {
-                if arena
+                if env
+                    .arena
                     .as_deref()
                     .is_some_and(|ar| ar.owner_of(key).is_some())
                 {
@@ -590,10 +637,11 @@ pub fn handle_range_slider_touch_capture(
                 }
                 let best = tracks
                     .iter()
-                    .filter(|(_, c, gt)| {
-                        logical_node_contains_with_slop(pos, c, gt, MIN_TOUCH_TARGET_PX)
+                    .filter(|(_, c, gt, n, v)| {
+                        is_touch_visible(*n, *v)
+                            && logical_node_contains_with_slop(pos, c, gt, MIN_TOUCH_TARGET_PX)
                     })
-                    .filter_map(|(m, c, gt)| {
+                    .filter_map(|(m, c, gt, _, _)| {
                         let (tl, sz) = logical_node_rect(c, gt)?;
                         Some((m.0, (pos.y - (tl.y + sz.y * 0.5)).abs()))
                     })
@@ -609,7 +657,7 @@ pub fn handle_range_slider_touch_capture(
                 }
             }
             TouchPhase::Moved => {
-                for (marker, comp, ugt) in &tracks {
+                for (marker, comp, ugt, _, _) in &tracks {
                     let owner = marker.0;
                     let Ok((mut st, mut rt, mut a11y)) = sliders.get_mut(owner) else {
                         continue;
@@ -620,7 +668,8 @@ pub fn handle_range_slider_touch_capture(
                     let Some((tl, sz)) = logical_node_rect(comp, ugt) else {
                         break;
                     };
-                    if arena
+                    if env
+                        .arena
                         .as_deref()
                         .is_some_and(|ar| ar.is_claimed_by_other(key, owner))
                     {
@@ -630,7 +679,7 @@ pub fn handle_range_slider_touch_capture(
                     }
                     if !rt.touch_committed {
                         let d = pos - rt.touch_origin;
-                        let axis = arena.as_deref().and_then(|ar| ar.active_axis(key));
+                        let axis = env.arena.as_deref().and_then(|ar| ar.active_axis(key));
                         if matches!(axis, Some(DragAxis::Vertical))
                             || (d.y.abs() >= RANGE_AXIS_SLOP_PX && d.y.abs() > d.x.abs())
                         {
@@ -641,15 +690,16 @@ pub fn handle_range_slider_touch_capture(
                         if matches!(axis, Some(DragAxis::Horizontal))
                             || (d.x.abs() >= RANGE_AXIS_SLOP_PX && d.x.abs() >= d.y.abs())
                         {
-                            if let Some(ar) = arena.as_deref_mut()
+                            if let Some(ar) = env.arena.as_deref_mut()
                                 && !ar.claim_pointer(key, owner)
                             {
                                 rt.active_touch = None;
                                 break;
                             }
                             rt.touch_committed = true;
-                            if let Some(fm) = focus_mgr.as_deref_mut() {
-                                set_focus_from_pointer(fm, &mut commands, owner);
+                            env.commands.entity(owner).try_insert(UserManipulating);
+                            if let Some(fm) = env.focus_mgr.as_deref_mut() {
+                                set_focus_from_pointer(fm, &mut env.commands, owner);
                             }
                             let init_t =
                                 ((rt.touch_origin.x - tl.x) / sz.x.max(1.0)).clamp(0.0, 1.0);
@@ -659,7 +709,7 @@ pub fn handle_range_slider_touch_capture(
                                 init_t,
                                 true,
                                 a11y.as_deref_mut(),
-                                &mut commands,
+                                &mut env.commands,
                             );
                         }
                     }
@@ -671,14 +721,14 @@ pub fn handle_range_slider_touch_capture(
                             t,
                             false,
                             a11y.as_deref_mut(),
-                            &mut commands,
+                            &mut env.commands,
                         );
                     }
                     break;
                 }
             }
             TouchPhase::Ended => {
-                for (marker, comp, ugt) in &tracks {
+                for (marker, comp, ugt, _, _) in &tracks {
                     let owner = marker.0;
                     let Ok((mut st, mut rt, mut a11y)) = sliders.get_mut(owner) else {
                         continue;
@@ -694,15 +744,19 @@ pub fn handle_range_slider_touch_capture(
                     rt.active_touch = None;
                     rt.touch_committed = false;
                     rt.active_high = None;
+                    if was_committed {
+                        env.commands.entity(owner).try_remove::<UserManipulating>();
+                    }
                     if !was_committed
                         && (pos - origin).length() < RANGE_AXIS_SLOP_PX
-                        && !arena
+                        && !env
+                            .arena
                             .as_deref()
                             .is_some_and(|ar| ar.is_claimed_by_other(key, owner))
                         && let Some((tl, sz)) = logical_node_rect(comp, ugt)
                     {
-                        if let Some(fm) = focus_mgr.as_deref_mut() {
-                            set_focus_from_pointer(fm, &mut commands, owner);
+                        if let Some(fm) = env.focus_mgr.as_deref_mut() {
+                            set_focus_from_pointer(fm, &mut env.commands, owner);
                         }
                         if let Some(ts) = now {
                             if rt.last_tap_secs.is_some_and(|prev| {
@@ -710,14 +764,17 @@ pub fn handle_range_slider_touch_capture(
                             }) {
                                 rt.last_tap_secs = None;
                                 let (d_lo, d_hi, bind) = (rt.default_low, rt.default_high, rt.bind);
-                                commit_range_bounds(
+                                if commit_range_bounds(
                                     &mut st,
                                     d_lo,
                                     d_hi,
                                     bind,
                                     a11y.as_deref_mut(),
-                                    &mut commands,
-                                );
+                                    &mut env.commands,
+                                ) && let Some(ref mut hw) = env.haptics
+                                {
+                                    hw.write(HapticRequest(vut_core::HapticEvent::DetentSnap));
+                                }
                                 break;
                             }
                             rt.last_tap_secs = Some(ts);
@@ -729,22 +786,31 @@ pub fn handle_range_slider_touch_capture(
                             t,
                             true,
                             a11y.as_deref_mut(),
-                            &mut commands,
+                            &mut env.commands,
                         );
+                        if let Some(ref mut hw) = env.haptics {
+                            hw.write(HapticRequest(vut_core::HapticEvent::Selection));
+                        }
                         rt.active_high = None;
                     }
                     break;
                 }
             }
             TouchPhase::Canceled => {
-                for (marker, _, _) in &tracks {
+                for (marker, _, _, _, _) in &tracks {
                     if let Ok((_, mut rt, _)) = sliders.get_mut(marker.0)
                         && rt.active_touch == Some(ev.id)
                     {
+                        let was_committed = rt.touch_committed;
                         rt.active_touch = None;
                         rt.touch_committed = false;
                         rt.active_high = None;
-                        if let Some(ar) = arena.as_deref_mut() {
+                        if was_committed {
+                            env.commands
+                                .entity(marker.0)
+                                .try_remove::<UserManipulating>();
+                        }
+                        if let Some(ar) = env.arena.as_deref_mut() {
                             ar.release_pointer(key, marker.0);
                         }
                         break;
@@ -912,9 +978,18 @@ pub fn sync_range_slider_visuals(
         if changed.contains(m.0)
             && let Ok((st, _)) = states.get(m.0)
         {
-            let next = format!("{:.0} - {:.0}", st.low, st.high);
-            if txt.as_ref().0 != next {
-                txt.0 = next;
+            use core::fmt::Write as _;
+
+            let mut stack = crate::widgets::StackFmt::<64>::new();
+            match write!(&mut stack, "{:.0} - {:.0}", st.low, st.high) {
+                Ok(()) => {
+                    crate::widgets::sync_text_in_place(&mut txt, stack.as_str());
+                }
+                Err(err) => {
+                    tracing::trace!("StackFmt overflow for RangeSlider readout: {err}");
+                    let heap = format!("{:.0} - {:.0}", st.low, st.high);
+                    crate::widgets::sync_text_in_place(&mut txt, heap.as_str());
+                }
             }
         }
     }

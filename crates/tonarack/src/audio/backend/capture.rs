@@ -887,12 +887,14 @@ fn build_android_ring_output_stream(
                 match consumer.read_chunk(to_read) {
                     Ok(chunk) => {
                         let (s1, s2) = chunk.as_slices();
-                        data[..s1.len()].copy_from_slice(s1);
-                        if !s2.is_empty() {
-                            data[s1.len()..s1.len() + s2.len()].copy_from_slice(s2);
+                        let s1_len = s1.len();
+                        let s2_len = s2.len();
+                        data[..s1_len].copy_from_slice(s1);
+                        if s2_len > 0 {
+                            data[s1_len..s1_len + s2_len].copy_from_slice(s2);
                         }
                         chunk.commit_all();
-                        valid_samples = s1.len() + s2.len();
+                        valid_samples = s1_len + s2_len;
                     }
                     Err(rtrb::chunks::ChunkError::TooFewSlots(_)) => {
                         data.fill(0.0);

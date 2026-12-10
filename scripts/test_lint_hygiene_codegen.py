@@ -26,6 +26,7 @@ EXPECTED_SEVEN_WORKERS = (
     "tona_rust_worklet.js",
     "tona_studio_worker.js",
     "tonband.js",
+    "vocal_models.js",
     "wasm_plugin_host.js",
     "web_video_muxer.js",
 )
@@ -136,7 +137,7 @@ def test_compare_sdk_worklet_outputs_detects_drift_and_passes_when_equal(
 
 
 def test_live_sdk_worklet_and_web_embedding_codegen_gates_pass() -> None:
-    assert len(WEB_EMBEDDING_EXPECTED_JS) == 5
+    assert len(WEB_EMBEDDING_EXPECTED_JS) == 6
     assert check_sdk_worklet_codegen() is False
     assert check_web_embedding_js_codegen() is False
 

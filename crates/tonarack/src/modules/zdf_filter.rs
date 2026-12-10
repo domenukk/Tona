@@ -6,7 +6,7 @@ crate::define_simple_module!(
     ZdfFilterModule,
     ZdfFilterNode,
     ZdfFilterState,
-    "Zdf Filter",
+    "ZDF Filter",
     "Filter",
     ZdfFilterNode::NODE_DOC,
     ICON_SVG_PATH,

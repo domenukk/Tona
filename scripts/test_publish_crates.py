@@ -5,10 +5,12 @@ from __future__ import annotations
 
 from collections import namedtuple
 from datetime import datetime, timezone
+import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from unittest import mock
 
@@ -39,7 +41,12 @@ SAMPLE_429_OUTPUT = (
 
 def _make_graph(repo: Path) -> pc.WorkspacePublishGraph:
     waves = (("leaf-a", "vut-core"), ("mid-c",), ("top-d",))
-    versions = {"leaf-a": "0.1.0", "vut-core": "0.2.0", "mid-c": "0.1.0", "top-d": "0.2.0"}
+    versions = {
+        "leaf-a": "0.1.0",
+        "vut-core": "0.2.0",
+        "mid-c": "0.1.0",
+        "top-d": "0.2.0",
+    }
     dirs: dict[str, Path] = {}
     for wave in waves:
         for name in wave:
@@ -57,7 +64,9 @@ class TestTonaPublishCrates(unittest.TestCase):
         self.assertEqual(pc.crates_io_index_path("tonband"), "to/nb/tonband")
         self.assertEqual(pc.crates_io_index_path("vut-audio"), "vu/t-/vut-audio")
 
-    def test_parse_rate_limit_retry_after_handles_rfc2822_fallback_and_non_429(self) -> None:
+    def test_parse_rate_limit_retry_after_handles_rfc2822_fallback_and_non_429(
+        self,
+    ) -> None:
         wait = pc.parse_rate_limit_retry_after(SAMPLE_429_OUTPUT, now=FIXED_NOW)
         self.assertEqual(wait, 283.0 + pc.RATE_LIMIT_SAFETY_MARGIN_SECONDS)
 
@@ -72,7 +81,11 @@ class TestTonaPublishCrates(unittest.TestCase):
             now=FIXED_NOW,
         )
         self.assertEqual(fallback, pc.DEFAULT_RATE_LIMIT_FALLBACK_SECONDS)
-        self.assertIsNone(pc.parse_rate_limit_retry_after("error[E0308]: mismatched types", now=FIXED_NOW))
+        self.assertIsNone(
+            pc.parse_rate_limit_retry_after(
+                "error[E0308]: mismatched types", now=FIXED_NOW
+            )
+        )
 
     def test_select_steps_supports_mixed_versions_and_filters(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_str:
@@ -97,7 +110,9 @@ class TestTonaPublishCrates(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unknown or unpublishable crate"):
                 pc.select_steps(graph, crates=("nonexistent",))
 
-    def test_publish_cleans_staging_per_crate_retries_429_and_waits_for_index(self) -> None:
+    def test_publish_cleans_staging_per_crate_retries_429_and_waits_for_index(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory() as tmp_str:
             tmp_path = Path(tmp_str)
             graph = _make_graph(tmp_path)
@@ -135,8 +150,12 @@ class TestTonaPublishCrates(unittest.TestCase):
                 (staging_dir / "debug").mkdir(parents=True)
                 (staging_dir / "debug" / "obj.o").write_bytes(b"o")
                 if crate_name == "mid-c" and attempts[crate_name] == 1:
-                    return subprocess.CompletedProcess(cmd, 101, stdout=SAMPLE_429_OUTPUT, stderr="")
-                return subprocess.CompletedProcess(cmd, 0, stdout="Published\n", stderr="")
+                    return subprocess.CompletedProcess(
+                        cmd, 101, stdout=SAMPLE_429_OUTPUT, stderr=""
+                    )
+                return subprocess.CompletedProcess(
+                    cmd, 0, stdout="Published\n", stderr=""
+                )
 
             def fake_sleep(seconds: float) -> None:
                 slept.append((seconds, staging_dir.exists()))
@@ -163,7 +182,12 @@ class TestTonaPublishCrates(unittest.TestCase):
             self.assertEqual(summary.skipped, ("leaf-a",))
             self.assertEqual(summary.published, ("vut-core", "mid-c", "top-d"))
             self.assertEqual(attempts["mid-c"], 2)
-            self.assertTrue(any(secs == 283.0 + pc.RATE_LIMIT_SAFETY_MARGIN_SECONDS and not exists for secs, exists in slept))
+            self.assertTrue(
+                any(
+                    secs == 283.0 + pc.RATE_LIMIT_SAFETY_MARGIN_SECONDS and not exists
+                    for secs, exists in slept
+                )
+            )
 
     def test_low_disk_space_cleans_staging_first_and_fails_early_when_still_insufficient(
         self,
@@ -196,8 +220,23 @@ class TestTonaPublishCrates(unittest.TestCase):
         graph = pc.load_workspace_graph(REPO_ROOT)
         self.assertEqual(len(graph.waves), 7)
         self.assertEqual(sum(len(w) for w in graph.waves), 14)
-        self.assertEqual(graph.versions["tonband"], "0.1.0")
-        self.assertEqual(graph.versions["vut-core"], "0.2.0")
+
+        expected_tona_version = json.loads(
+            (REPO_ROOT / "package.json").read_text(encoding="utf-8")
+        )["version"]
+        package_lock = json.loads(
+            (REPO_ROOT / "package-lock.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(package_lock["version"], expected_tona_version)
+        self.assertEqual(package_lock["packages"][""]["version"], expected_tona_version)
+        expected_vut_version = tomllib.loads(
+            (REPO_ROOT / "crates" / "vut-core" / "Cargo.toml").read_text(
+                encoding="utf-8"
+            )
+        )["package"]["version"]
+        self.assertEqual(graph.versions["tonband"], expected_tona_version)
+        self.assertEqual(graph.versions["vut-core"], expected_vut_version)
+        self.assertEqual(graph.versions["vut"], expected_vut_version)
 
         justfile_text = (REPO_ROOT / "Justfile").read_text(encoding="utf-8")
         self.assertIn('publish *args="":', justfile_text)

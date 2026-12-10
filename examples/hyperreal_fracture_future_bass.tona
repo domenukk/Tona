@@ -73,16 +73,32 @@ hat_c_pre_drop = [ x o x o  x o x o  x o x o  x o x o
 hat_o_upbeat = [_ _ X _  _ _ X _  _ _ X _  _ _ X _]
 
 // Chopped acoustic breakbeat with reverse slices & semitone pitch shifts
-break_chop = [ 0      _     2@0.76 4@0.92  _      6.rev  8@0.82                 _       0      _     3.rev                 4@0.92  _      7@0.78                 11.rev                 _
-             | 1@0.8  3.rev _      7@0.9   10.rev _      13(pitch: +5semitones) 15.rev  0      _     4@0.92                6.rev   _      10.rev                 13(pitch: +5semitones) 15.rev
-             | 0      _     3.rev  4@0.92  _      7@0.8  9(pitch: +5semitones)  _       2@0.82 _     5.rev                 8@0.9   _      11.rev                 14@0.86                _
-             | 1@0.82 _     4@0.92 6.rev   8@0.86 11.rev 13(pitch: +7semitones) 15.rev  0      3.rev 5(pitch: +5semitones) 7@0.94  10.rev 12(pitch: +7semitones) 14.rev                 15(pitch: +12semitones) ]
+break_chop = [ 0      _     2@0.76 4@0.92
+               _      6.rev  8@0.82                 _
+               0      _     3.rev                 4@0.92
+               _      7@0.78                 11.rev                 _
+             | 1@0.8  3.rev _      7@0.9
+               10.rev _      13(pitch: +5semitones) 15.rev
+               0      _     4@0.92                6.rev
+               _      10.rev                 13(pitch: +5semitones) 15.rev
+             | 0      _     3.rev  4@0.92
+               _      7@0.8  9(pitch: +5semitones)  _
+               2@0.82 _     5.rev                 8@0.9
+               _      11.rev                 14@0.86                _
+             | 1@0.82 _     4@0.92 6.rev
+               8@0.86 11.rev 13(pitch: +7semitones) 15.rev
+               0      3.rev 5(pitch: +5semitones) 7@0.94
+               10.rev 12(pitch: +7semitones) 14.rev                 15(pitch: +12semitones) ]
 
 // Gliding MPE Sub-Bass locked to i - bVI - bIII - bVII (Fm - Db - Ab - Eb)
-sub_glide = [ _ F1@0.96  F1@0.76  F1@0.9    _ F1@0.84  F1->Ab1@0.92 _  _ F1@0.96  F1@0.76  F1@0.9    _ Ab1@0.86 G1@0.78 F1@0.88
-            | _ Db1@0.96 Db1@0.76 Db1@0.9   _ Db1@0.84 Eb1->F1@0.92 _  _ Db1@0.94 Db1@0.76 Db1@0.9   _ Eb1@0.86 F1@0.78 G1@0.86
-            | _ Ab1@0.94 Ab1@0.76 Ab1@0.9   _ Ab1@0.84 Bb1->C2@0.9  _  _ Ab1@0.94 Ab1@0.76 Ab1@0.9   _ G1@0.86  F1@0.78 Eb1@0.86
-            | _ Eb1@0.96 Eb1@0.78 Eb1@0.92  _ Eb1@0.86 G1->Bb1@0.92 _  _ Eb1@0.96 Eb1@0.78 Eb1@0.92  _ G1@0.88  Bb1@0.8 Eb1@0.94 ]
+sub_glide = [ _ F1@0.96  F1@0.76  F1@0.9    _ F1@0.84  F1->Ab1@0.92 _
+              _ F1@0.96  F1@0.76  F1@0.9    _ Ab1@0.86 G1@0.78 F1@0.88
+            | _ Db1@0.96 Db1@0.76 Db1@0.9   _ Db1@0.84 Eb1->F1@0.92 _
+              _ Db1@0.94 Db1@0.76 Db1@0.9   _ Eb1@0.86 F1@0.78 G1@0.86
+            | _ Ab1@0.94 Ab1@0.76 Ab1@0.9   _ Ab1@0.84 Bb1->C2@0.9  _
+              _ Ab1@0.94 Ab1@0.76 Ab1@0.9   _ G1@0.86  F1@0.78 Eb1@0.86
+            | _ Eb1@0.96 Eb1@0.78 Eb1@0.92  _ Eb1@0.86 G1->Bb1@0.92 _
+              _ Eb1@0.96 Eb1@0.78 Eb1@0.92  _ G1@0.88  Bb1@0.8 Eb1@0.94 ]
 
 sub_sparse = [ F1@0.94  ~ ~ _  _ _ _ _  _ F1@0.76       F1->Ab1@0.9   ~  _ _ _ _
              | Db1@0.92 ~ ~ _  _ _ _ _  _ Db1@0.76      Db1->F1@0.9   ~  _ _ _ _
@@ -96,38 +112,68 @@ growl_pocket = [ _             _ _ _  F2->Ab2@0.96 ~ ~ _  _ _ _ _  C2->F2@0.82  
                | _             _ _ _  Eb2->G2@0.96 ~ ~ _  _ _ _ _  Bb1->Eb2@0.86 ~ _ _ ]
 
 // Acid bass line: syncopated 16th-note squelch answering in Beats 3-4
-acid_hocket = [ _ _ _ _  _ _ _ _  F2@0.94  C3@0.78  F3->Ab3@0.96 _         Eb3@0.88 C3@0.76  Ab2@0.82 F2@0.9
-              | _ _ _ _  _ _ _ _  Db2@0.92 Ab2@0.78 Db3->F3@0.96 _         Eb3@0.88 C3@0.76  Ab2@0.8  Db2@0.88
-              | _ _ _ _  _ _ _ _  Ab2@0.94 Eb3@0.8  Ab3->C4@0.96 _         G3@0.88  Eb3@0.76 C3@0.82  Ab2@0.9
-              | _ _ _ _  _ _ _ _  Eb2@0.96 Bb2@0.82 Eb3->G3@0.98 Bb3@0.94  G3@0.88  Eb3@0.78 Bb2@0.82 Eb2@0.94 ]
+acid_hocket = [ _ _ _ _  _ _ _ _
+                F2@0.94  C3@0.78  F3->Ab3@0.96 _         Eb3@0.88 C3@0.76  Ab2@0.82 F2@0.9
+              | _ _ _ _  _ _ _ _
+                Db2@0.92 Ab2@0.78 Db3->F3@0.96 _         Eb3@0.88 C3@0.76  Ab2@0.8  Db2@0.88
+              | _ _ _ _  _ _ _ _
+                Ab2@0.94 Eb3@0.8  Ab3->C4@0.96 _         G3@0.88  Eb3@0.76 C3@0.82  Ab2@0.9
+              | _ _ _ _  _ _ _ _
+                Eb2@0.96 Bb2@0.82 Eb3->G3@0.98 Bb3@0.94  G3@0.88  Eb3@0.78 Bb2@0.82 Eb2@0.94 ]
 
-acid_overdrive = [ F2@0.94  C3@0.76  F3@0.9   Ab2@0.74  C3@0.88  F3->Ab3@0.96 _ Eb3@0.82  F2@0.94  C3@0.78  F3->Ab3@0.98 _         G3@0.9   Eb3@0.78 C3@0.86  F2@0.92
-                 | Db2@0.94 Ab2@0.76 Db3@0.9  F2@0.74   Ab2@0.88 Db3->F3@0.96 _ C3@0.82   Db2@0.92 Ab2@0.78 Db3->F3@0.96 _         Eb3@0.88 C3@0.78  Ab2@0.82 Db2@0.9
-                 | Ab2@0.94 Eb3@0.76 Ab3@0.9  C3@0.74   Eb3@0.88 Ab3->C4@0.96 _ G3@0.82   Ab2@0.94 Eb3@0.8  Ab3->C4@0.98 _         Bb3@0.9  G3@0.78  Eb3@0.86 Ab2@0.92
-                 | Eb2@0.96 Bb2@0.78 Eb3@0.92 G2@0.76   Bb2@0.9  Eb3->G3@0.98 _ Bb3@0.86  Eb2@0.96 Bb2@0.82 Eb3->G3@0.98 Bb3@0.96  G3@0.92  Eb3@0.82 Bb2@0.84 Eb2@0.96 ]
+acid_overdrive = [ F2@0.94  C3@0.76  F3@0.9   Ab2@0.74  C3@0.88  F3->Ab3@0.96 _ Eb3@0.82
+                   F2@0.94  C3@0.78  F3->Ab3@0.98 _         G3@0.9   Eb3@0.78 C3@0.86  F2@0.92
+                 | Db2@0.94 Ab2@0.76 Db3@0.9  F2@0.74   Ab2@0.88 Db3->F3@0.96 _ C3@0.82
+                   Db2@0.92 Ab2@0.78 Db3->F3@0.96 _         Eb3@0.88 C3@0.78  Ab2@0.82 Db2@0.9
+                 | Ab2@0.94 Eb3@0.76 Ab3@0.9  C3@0.74   Eb3@0.88 Ab3->C4@0.96 _ G3@0.82
+                   Ab2@0.94 Eb3@0.8  Ab3->C4@0.98 _         Bb3@0.9  G3@0.78  Eb3@0.86 Ab2@0.92
+                 | Eb2@0.96 Bb2@0.78 Eb3@0.92 G2@0.76   Bb2@0.9  Eb3->G3@0.98 _ Bb3@0.86
+                   Eb2@0.96 Bb2@0.82 Eb3->G3@0.98 Bb3@0.96  G3@0.92  Eb3@0.82 Bb2@0.84 Eb2@0.96 ]
 
 // Gated stutter chords (`stutter_bed` + `warm_brass`, Open 5th/10th Voicings — 0 minor-2nd clashes):
 // Swell across Beats 1-1.5 & 2.5-3, cut to razor-sharp silence on Beat 2 & Beat 3.5-4,
 // and leave Bar 3 Beats 1-2 wide open for the vocal chop, E-piano & growl bass spotlight!
-stutter_intro = [ <F3 C4 Eb4 Ab4>@0.94 ~ ~ _  _ <F3 C4 Ab4 C5>@0.76 ~ _  <F3 C4 Eb4 Ab4>@0.88 ~ _ _  _ _ _ _
-                | <Db3 Ab3 C4 F4> @0.92 ~ ~  _ _ <Db3 Ab3 F4 Ab4> @0.74  ~ _ <Db3 Ab3 C4 F4> @0.86  ~ _ _ _  _ _ _
-                | <Ab3 Eb4 Ab4 C5> @0.9 ~ ~  _ _ <Ab3 Eb4 G4 C5> @0.74  ~ _ <Ab3 Eb4 Ab4 C5> @0.86  ~ _ _ _  _ _ _
-                | <Eb3 Bb3 Eb4 G4> @0.96 ~ ~  _ _ <Eb3 Bb3 G4 Bb4> @0.78  ~ _ <Eb3 Bb3 Eb4 G4> @0.9  ~ _ _ _  _ _ _ ]
+stutter_intro = [ <F3 C4 Eb4 Ab4>@0.94 ~ ~ _  _ <F3 C4 Ab4 C5>@0.76 ~ _  <F3 C4 Eb4 Ab4>@0.88 ~ _ _
+                  _ _ _ _
+                | <Db3 Ab3 C4 F4> @0.92 ~ ~  _ _ <Db3 Ab3 F4 Ab4> @0.74  ~ _ <Db3 Ab3 C4 F4> @0.86
+                  ~ _ _ _  _ _ _
+                | <Ab3 Eb4 Ab4 C5> @0.9 ~ ~  _ _ <Ab3 Eb4 G4 C5> @0.74  ~ _ <Ab3 Eb4 Ab4 C5> @0.86
+                  ~ _ _ _  _ _ _
+                | <Eb3 Bb3 Eb4 G4> @0.96 ~ ~  _ _ <Eb3 Bb3 G4 Bb4> @0.78  ~ _ <Eb3 Bb3 Eb4 G4> @0.9
+                  ~ _ _ _  _ _ _ ]
 
-stutter_pre_drop = [ <F3 C4 Eb4 Ab4>@0.94 ~ ~ _  <F3 C4 Ab4 C5>@0.78 ~ _ _  <F3 C4 Eb4 Ab4>@0.9 ~ ~ _  _ _ _ _
-                   | <Db3 Ab3 C4 F4> @0.92 ~ ~  _ <Db3 Ab3 F4 Ab4> @0.76 ~  _ _ <Db3 Ab3 C4 F4> @0.9  ~ ~ _ _  _ _ _
-                   | <Ab3 Eb4 Ab4 C5> @0.94 ~ ~  _ <Ab3 Eb4 G4 C5> @0.8 ~  _ _ <Ab3 Eb4 Ab4 C5> @0.96  ~ ~ _ _  _ _ _
-                   | <Eb3 Bb3 Eb4 G4> @0.98 ~ ~  _ <Eb3 Bb3 G4 Bb4> @0.92 ~  _ _ _ _  _ _ _ _  _ _ ]
+stutter_pre_drop = [ <F3 C4 Eb4 Ab4>@0.94 ~ ~ _  <F3 C4 Ab4 C5>@0.78 ~ _ _
+                     <F3 C4 Eb4 Ab4>@0.9 ~ ~ _  _ _ _ _
+                   | <Db3 Ab3 C4 F4> @0.92 ~ ~  _ <Db3 Ab3 F4 Ab4> @0.76 ~
+                     _ _ <Db3 Ab3 C4 F4> @0.9  ~ ~ _ _
+                     _ _ _
+                   | <Ab3 Eb4 Ab4 C5> @0.94 ~ ~  _ <Ab3 Eb4 G4 C5> @0.8 ~
+                     _ _ <Ab3 Eb4 Ab4 C5> @0.96  ~ ~ _ _
+                     _ _ _
+                   | <Eb3 Bb3 Eb4 G4> @0.98 ~ ~  _ <Eb3 Bb3 G4 Bb4> @0.92 ~
+                     _ _ _ _  _ _ _ _
+                     _ _ ]
 
-stutter_drop = [ <F3 C4 Ab4 C5>@0.98 ~ ~ _  _ <F3 C4 Eb4 Ab4>@0.8 ~ _  <F3 C4 Ab4 C5>@0.94 ~ ~ _  _ _ _ _
-               | <Db3 Ab3 F4 Ab4> @0.96 ~ ~  _ _ <Db3 Ab3 C4 F4> @0.78  ~ _ <Db3 Ab3 F4 Ab4> @0.92  ~ ~ _ _  _ _ _
-               | _ _ _ _  _ _ _ _  <Ab3 Eb4 Ab4 C5> @0.96 ~ ~  _ <Ab3 Eb4 G4 C5> @0.86 ~  _ _
-               | <Eb3 Bb3 G4 Bb4> @0.98 ~ ~  _ _ <Eb3 Bb3 Eb4 G4> @0.82  ~ _ <Eb3 Bb3 G4 Bb4> @0.96  ~ ~ _ _  _ _ _ ]
+stutter_drop = [ <F3 C4 Ab4 C5>@0.98 ~ ~ _  _ <F3 C4 Eb4 Ab4>@0.8 ~ _  <F3 C4 Ab4 C5>@0.94 ~ ~ _
+                 _ _ _ _
+               | <Db3 Ab3 F4 Ab4> @0.96 ~ ~  _ _ <Db3 Ab3 C4 F4> @0.78  ~ _ <Db3 Ab3 F4 Ab4> @0.92
+                 ~ ~ _ _  _ _ _
+               | _ _ _ _  _ _ _ _  <Ab3 Eb4 Ab4 C5> @0.96 ~ ~
+                 _ <Ab3 Eb4 G4 C5> @0.86 ~  _ _
+               | <Eb3 Bb3 G4 Bb4> @0.98 ~ ~  _ _ <Eb3 Bb3 Eb4 G4> @0.82  ~ _ <Eb3 Bb3 G4 Bb4> @0.96
+                 ~ ~ _ _  _ _ _ ]
 
-stutter_climax = [ <F3 C4 Eb4 Ab4>@0.98 ~ _ _  <F3 C4 Ab4 C5>@0.86 ~ _ _  <F3 C4 Eb4 Ab4>@0.94 ~ _ _  <F3 C4 Ab4 C5>@0.82 ~ _ _
-                 | <Db3 Ab3 C4 F4> @0.96 ~ _  _ <Db3 Ab3 F4 Ab4> @0.84 ~  _ _ <Db3 Ab3 C4 F4> @0.92  ~ _ _ <Db3 Ab3 F4 Ab4>  @0.8 ~ _ _
-                 | <Ab3 Eb4 Ab4 C5> @0.96 ~ _  _ <Ab3 Eb4 G4 C5> @0.84 ~  _ _ <Ab3 Eb4 Ab4 C5> @0.94  ~ _ _ _  _ _ _
-                 | <Eb3 Bb3 Eb4 G4> @0.98 ~ _  _ <Eb3 Bb3 G4 Bb4> @0.88 ~  _ _ <Eb3 Bb3 Eb4 G4> @0.96  ~ _ _ _  _ _ _ ]
+stutter_climax = [ <F3 C4 Eb4 Ab4>@0.98 ~ _ _  <F3 C4 Ab4 C5>@0.86 ~ _ _
+                   <F3 C4 Eb4 Ab4>@0.94 ~ _ _  <F3 C4 Ab4 C5>@0.82 ~ _ _
+                 | <Db3 Ab3 C4 F4> @0.96 ~ _  _ <Db3 Ab3 F4 Ab4> @0.84 ~
+                   _ _ <Db3 Ab3 C4 F4> @0.92  ~ _ _ <Db3 Ab3 F4 Ab4>
+                   @0.8 ~ _ _
+                 | <Ab3 Eb4 Ab4 C5> @0.96 ~ _  _ <Ab3 Eb4 G4 C5> @0.84 ~
+                   _ _ <Ab3 Eb4 Ab4 C5> @0.94  ~ _ _ _
+                   _ _ _
+                 | <Eb3 Bb3 Eb4 G4> @0.98 ~ _  _ <Eb3 Bb3 G4 Bb4> @0.88 ~
+                   _ _ <Eb3 Bb3 Eb4 G4> @0.96  ~ _ _ _
+                   _ _ _ ]
 
 // Parallel 3D Granular Shimmer Cathedral (`grain_cloud`): blooms in Beats 3-4 when `stutter_bed` & `warm_brass` cut to silence!
 grain_bloom = [ _ _ _ _  _ _ _ _  <C4 F4 Ab4 C5>@0.9 ~ ~ ~  <C4 Eb4 Ab4 C5>@0.8 ~ _ _
@@ -139,28 +185,28 @@ grain_bloom = [ _ _ _ _  _ _ _ _  <C4 F4 Ab4 C5>@0.9 ~ ~ ~  <C4 Eb4 Ab4 C5>@0.8 
 // Drop hook: glide up a sixth to a held note, two quick steps down, one more step, then a
 // held chord tone. Bar 2 repeats it a third lower, bar 3 stays empty for the chops, bar 4
 // turns the tail upwards.
-bend_lead_hook_1 = [ C5->Ab5@0.98 ~ ~ _  _ _ G5@0.86  F5@0.9    ~ _ Eb5@0.88 _  C5@0.9   ~ _ _
-                   | Ab4->F5@0.96 ~ ~ _  _ _ Eb5@0.84 Db5@0.88  ~ _ C5@0.86  _  Ab4@0.88 ~ _ _
-                   | _            _ _ _  _ _ _        _         _ _ _        _  _        _ _ _
-                   | Bb4->G5@0.98 ~ ~ _  _ _ F5@0.88  Eb5@0.9   ~ _ G5@0.92  _  Bb5@0.96 ~ _ _ ]
+bend_lead_hook_1 = [ C5->Ab5@0.98 ~ ~ _  _ _ G5@0.86 F5@0.9  ~ _ Eb5@0.88 _  C5@0.9 ~ _ _
+                   | Ab4->F5@0.96 ~ ~ _  _ _ Eb5@0.84 Db5@0.88  ~ _ C5@0.86 _  Ab4@0.88 ~ _ _
+                   | _:16
+                   | Bb4->G5@0.98 ~ ~ _  _ _ F5@0.88 Eb5@0.9  ~ _ G5@0.92 _  Bb5@0.96 ~ _ _ ]
 
 // Answer: a short glide at the end of each bar, a longer fill closing the phrase
-bend_lead_ans = [ _ _ _ _  _ _ _ _  _             _ _      _  C5->F5@0.92   ~ Eb5@0.84 _
-                | _ _ _ _  _ _ _ _  _             _ _      _  Ab4->Db5@0.9  ~ C5@0.84  _
-                | _ _ _ _  _ _ _ _  _             _ _      _  Eb5->Ab5@0.94 ~ G5@0.86  _
-                | _ _ _ _  _ _ _ _  Bb4->Eb5@0.94 ~ G5@0.9 ~  F5@0.92       ~ Eb5@0.94 _ ]
+bend_lead_ans = [ _:12  C5->F5@0.92 ~ Eb5@0.84 _
+                | _:12  Ab4->Db5@0.9 ~ C5@0.84 _
+                | _:12  Eb5->Ab5@0.94 ~ G5@0.86 _
+                | _ _ _ _  _ _ _ _  Bb4->Eb5@0.94 ~ G5@0.9 ~  F5@0.92 ~ Eb5@0.94 _ ]
 
 // Second drop: the hook inverted (glide down, climb back to the held note), an octave up
-bend_lead_apex = [ C6->Ab5@0.98 ~ ~ _  _ _ F5@0.86  G5@0.9    ~ _ Ab5@0.9 _  C6@0.96      ~ _ _
-                 | Ab5->F5@0.96 ~ ~ _  _ _ Db5@0.84 Eb5@0.88  ~ _ F5@0.88 _  Ab5@0.92     ~ _ _
-                 | _            _ _ _  _ _ _        _         _ _ _       _  _            _ _ _
-                 | Bb5->G5@0.98 ~ ~ _  _ _ Eb5@0.88 F5@0.9    ~ _ G5@0.94 _  G5->Bb5@0.98 ~ ~ _ ]
+bend_lead_apex = [ C6->Ab5@0.98 ~ ~ _  _ _ F5@0.86 G5@0.9  ~ _ Ab5@0.9 _  C6@0.96 ~ _ _
+                 | Ab5->F5@0.96 ~ ~ _  _ _ Db5@0.84 Eb5@0.88  ~ _ F5@0.88 _  Ab5@0.92 ~ _ _
+                 | _:16
+                 | Bb5->G5@0.98 ~ ~ _  _ _ Eb5@0.88 F5@0.9  ~ _ G5@0.94 _  G5->Bb5@0.98 ~ ~ _ ]
 
 // Finale answer: the same end-of-bar glides a fourth higher
-bend_lead_finale = [ _ _ _ _  _ _ _ _  _            _ _        _  F5->Ab5@0.94 ~ G5@0.86  _
-                   | _ _ _ _  _ _ _ _  _            _ _        _  Db5->F5@0.92 ~ Eb5@0.84 _
-                   | _ _ _ _  _ _ _ _  _            _ _        _  Ab5->C6@0.96 ~ Bb5@0.88 _
-                   | _ _ _ _  _ _ _ _  Eb5->G5@0.94 ~ Bb5@0.92 ~  Ab5@0.92     ~ G5@0.96  _ ]
+bend_lead_finale = [ _:12  F5->Ab5@0.94 ~ G5@0.86 _
+                   | _:12  Db5->F5@0.92 ~ Eb5@0.84 _
+                   | _:12  Ab5->C6@0.96 ~ Bb5@0.88 _
+                   | _ _ _ _  _ _ _ _  Eb5->G5@0.94 ~ Bb5@0.92 ~  Ab5@0.92 ~ G5@0.96 _ ]
 
 // Last chorus: an octave glide answers each sung line from above
 bend_lead_climax = [ _            _ _ _  _ _ _ _  C5->C6@0.98   ~ ~ _  Bb5@0.9 _ Ab5@0.94 ~
@@ -169,32 +215,67 @@ bend_lead_climax = [ _            _ _ _  _ _ _ _  C5->C6@0.98   ~ ~ _  Bb5@0.9 _
                    | Bb4->G5@0.94 ~ _ _  _ _ _ _  Bb5@0.98      ~ ~ _  G5@0.92 _ Eb5@0.96 ~ ]
 
 // Resampled E-Piano & Dual Vocal Chops: reverse slices (`.rev`) & pitch-shifts (`^+7`, `^+12`) in the silent chord pockets!
-epiano_pocket = [ _ _ _     _                      0      _      4.rev                   _  _                       _ _                      _  9(pitch: +7semitones) _ 12.rev                  _
-                | _ _ _     _                      2@0.9  _      _                       _  _                       _ 11(pitch: +7semitones) _  14.rev                _ 15(pitch: +12semitones) _
-                | 0 _ 3.rev 5(pitch: +7semitones)  _      8@0.92 10.rev                  _  12(pitch: +12semitones) _ 15.rev                 _  _                     _ _                       _
-                | _ _ _     _                      7@0.94 _      11(pitch: +12semitones) _  _                       _ _                      _  14.rev                _ 15.rev                  _ ]
+epiano_pocket = [ _ _ _     _
+                  0      _      4.rev                   _
+                  _                       _ _                      _
+                  9(pitch: +7semitones) _ 12.rev                  _
+                | _ _ _     _
+                  2@0.9  _      _                       _
+                  _                       _ 11(pitch: +7semitones) _
+                  14.rev                _ 15(pitch: +12semitones) _
+                | 0 _ 3.rev 5(pitch: +7semitones)
+                  _      8@0.92 10.rev                  _
+                  12(pitch: +12semitones) _ 15.rev                 _
+                  _                     _ _                       _
+                | _ _ _     _
+                  7@0.94 _      11(pitch: +12semitones) _
+                  _                       _ _                      _
+                  14.rev                _ 15.rev                  _ ]
 
-vox_chop_sparse = [ _ _ _ _  _ _ _      _  _ _ 4.rev  _  _                      _ 8(pitch: +7semitones)   _
-                  | _ _ _ _  _ _ 2@0.92 _  _ _ _      _  11.rev                 _ 15(pitch: +12semitones) _
-                  | _ _ _ _  _ _ _      _  _ _ 6.rev  _  _                      _ 9(pitch: +12semitones)  _
-                  | _ _ _ _  _ _ 5@0.94 _  _ _ 13.rev _  15(pitch: +7semitones) _ _                       _ ]
+vox_chop_sparse = [ _ _ _ _  _ _ _      _
+                    _ _ 4.rev  _  _                      _ 8(pitch: +7semitones)   _
+                  | _ _ _ _  _ _ 2@0.92 _
+                    _ _ _      _  11.rev                 _ 15(pitch: +12semitones) _
+                  | _ _ _ _  _ _ _      _
+                    _ _ 6.rev  _  _                      _ 9(pitch: +12semitones)  _
+                  | _ _ _ _  _ _ 5@0.94 _
+                    _ _ 13.rev _  15(pitch: +7semitones) _ _                       _ ]
 
-vox_chop_drop = [ _ _ 0      _                      _ _      4.rev                 _  _                       _ _      _  11(pitch: +7semitones)  _ 15.rev                 _
-                | _ _ 2@0.92 _                      _ _      6.rev                 _  _                       _ _      _  9(pitch: +7semitones)   _ 14.rev                 _
-                | 0 _ 3.rev  5(pitch: +7semitones)  _ 8@0.94 10.rev                _  12(pitch: +12semitones) _ 15.rev _  6.rev                   _ 11(pitch: +7semitones) _
-                | _ _ 4.rev  _                      _ _      7(pitch: +7semitones) _  _                       _ _      _  12(pitch: +12semitones) _ 15.rev                 _ ]
+vox_chop_drop = [ _ _ 0      _
+                  _ _      4.rev                 _
+                  _                       _ _      _
+                  11(pitch: +7semitones)  _ 15.rev                 _
+                | _ _ 2@0.92 _
+                  _ _      6.rev                 _
+                  _                       _ _      _
+                  9(pitch: +7semitones)   _ 14.rev                 _
+                | 0 _ 3.rev  5(pitch: +7semitones)
+                  _ 8@0.94 10.rev                _
+                  12(pitch: +12semitones) _ 15.rev _
+                  6.rev                   _ 11(pitch: +7semitones) _
+                | _ _ 4.rev  _
+                  _ _      7(pitch: +7semitones) _
+                  _                       _ _      _
+                  12(pitch: +12semitones) _ 15.rev                 _ ]
 
-vox_high_hocket = [ _ _                     _ _      3(pitch: +7semitones) _                       _ _       _ _ _                       _  7(pitch: +12semitones) _ 10.rev                  _
-                  | _ _                     _ _      5(pitch: +7semitones) _                       _ _       _ _ _                       _  9(pitch: +12semitones) _ 13.rev                  _
-                  | _ 2(pitch: +7semitones) _ 6.rev  _                     10(pitch: +12semitones) _ 14.rev  _ _ _                       _  8(pitch: +7semitones)  _ 15(pitch: +12semitones) _
-                  | _ _                     _ _      4(pitch: +7semitones) _                       _ _       _ _ 11(pitch: +12semitones) _  _                      _ 15.rev                  _ ]
+vox_high_hocket = [ _ _                     _ _
+                    3(pitch: +7semitones) _                       _ _
+                    _ _ _                       _
+                    7(pitch: +12semitones) _ 10.rev                  _
+                  | _ _                     _ _
+                    5(pitch: +7semitones) _                       _ _
+                    _ _ _                       _
+                    9(pitch: +12semitones) _ 13.rev                  _
+                  | _ 2(pitch: +7semitones) _ 6.rev
+                    _                     10(pitch: +12semitones) _ 14.rev
+                    _ _ _                       _
+                    8(pitch: +7semitones)  _ 15(pitch: +12semitones) _
+                  | _ _                     _ _
+                    4(pitch: +7semitones) _                       _ _
+                    _ _ 11(pitch: +12semitones) _
+                    _                      _ 15.rev                  _ ]
 
-lead_vox = Voice(
-    voice: #nova,
-    model: #flm,
-    vibrato: 0.03,
-    gain: 1.45,
-)
+lead_vox = Voice(voice: #nova, model: #flm, fallback: #formant, vibrato: 0.03, gain: 1.45)
     .hpf(170hz)
     .lpf(17.5khz)
     .eq(
@@ -208,13 +289,7 @@ lead_vox = Voice(
         high_freq: 8.5khz,
         high: 2.4db,
     )
-    .compress(
-        thresh: -20db,
-        ratio: 3.4,
-        attack: 1.5ms,
-        release: 65ms,
-        makeup: 2db,
-    )
+    .compress(thresh: -20db, ratio: 3.4, attack: 1.5ms, release: 65ms, makeup: 2db)
     .stereo_imager(width: 1.2, haas_ms: 0ms, freq_width: 0.34)
     .delay(time: 1/8, feedback: 0.12, mix: 0.09)
     .reverb(decay: 1.3s, mix: 0.14, width: 0.68)
@@ -265,10 +340,10 @@ mix {
     epiano_chop epiano_pocket
     vox_chop vox_chop_sparse
     stutter_bed.cutoff 5.5khz -> 7.5khz over 4bars #exp
-    lead_vox    [ _:2 C4@1:2     Ab3@0.72:2 Bb3@0.8:3   C4@0.9:3   F3@0.98:4
-                | _:2 Ab3@0.96:2 F3@0.7:2   Ab3@0.8:3   Bb3@0.88:3 Ab3@0.96:4
-                | _:2 C4@1:2     Ab3@0.72:2 Bb3@0.82:3  C4@0.92:3  Eb4@1:4
-                | _:2 Bb3@0.96:2 G3@0.7:2   Bb3@0.84:3  Ab3@0.76:3 G3@0.96:4  ]
+    lead_vox    [ _ _ C4@1:2     Ab3@0.72:2  Bb3@0.8:3  C4@0.9:3   F3@0.98:4
+                | _ _ Ab3@0.96:2 F3@0.7:2    Ab3@0.8:3  Bb3@0.88:3 Ab3@0.96:4
+                | _ _ C4@1:2     Ab3@0.72:2  Bb3@0.82:3 C4@0.92:3  Eb4@1:4
+                | _ _ Bb3@0.96:2 G3@0.7:2    Bb3@0.84:3 Ab3@0.76:3 G3@0.96:4  ]
         """
         Glass be-neath my feet
         Cracks in ev-ery street
@@ -286,19 +361,13 @@ mix {
     stutter_bed stutter_intro
     warm_brass stutter_intro
     grain_cloud grain_bloom
-    crystal_arp_comp.arp(
-        harmony,
-        1/16,
-        mode: #up,
-        octaves: 2,
-        gate: 0.54,
-    )
+    crystal_arp_comp.arp(harmony, 1/16, mode: #up, octaves: 2, gate: 0.54)
     epiano_chop epiano_pocket
     stutter_bed.cutoff 7.5khz -> 9khz over 4bars #exp
-    lead_vox    [ _:2 C4@1:2     Ab3@0.72:2 Bb3@0.8:3   C4@0.9:3   F3@0.98:4
-                | _:2 Ab3@0.96:2 F3@0.7:2   Ab3@0.8:3   Bb3@0.88:3 Ab3@0.96:4
-                | _:2 C4@1:2     Ab3@0.72:2 Bb3@0.82:3  C4@0.92:3  Eb4@1:4
-                | _:2 Bb3@0.96:2 G3@0.7:2   Bb3@0.84:3  Ab3@0.76:3 G3@0.96:4  ]
+    lead_vox    [ _ _ C4@1:2     Ab3@0.72:2  Bb3@0.8:3  C4@0.9:3   F3@0.98:4
+                | _ _ Ab3@0.96:2 F3@0.7:2    Ab3@0.8:3  Bb3@0.88:3 Ab3@0.96:4
+                | _ _ C4@1:2     Ab3@0.72:2  Bb3@0.82:3 C4@0.92:3  Eb4@1:4
+                | _ _ Bb3@0.96:2 G3@0.7:2    Bb3@0.84:3 Ab3@0.76:3 G3@0.96:4  ]
         """
         Sig-nal in the wire
         Stat-ic turns to choir
@@ -335,13 +404,7 @@ mix {
     stutter_bed stutter_pre_drop
     warm_brass stutter_pre_drop
     grain_cloud grain_bloom
-    crystal_arp_comp.arp(
-        harmony,
-        1/16,
-        mode: #updown,
-        octaves: 2,
-        gate: 0.56,
-    )
+    crystal_arp_comp.arp(harmony, 1/16, mode: #updown, octaves: 2, gate: 0.56)
     vox_chop vox_chop_drop
     vox_high vox_high_hocket
     stutter_bed.cutoff 9.5khz -> 11.5khz over 4bars #exp
@@ -375,31 +438,19 @@ mix {
 
 // Bars 21-24: Drop I Part B — Crystal arp & screaming acid bass intensify the hocket
 #fracture_drop_1b 4bars < #fracture_drop_1a {
-    crystal_arp_comp.arp(
-        harmony,
-        1/16,
-        mode: #updown,
-        octaves: 2,
-        gate: 0.58,
-    )
+    crystal_arp_comp.arp(harmony, 1/16, mode: #updown, octaves: 2, gate: 0.58)
     acid_bass.cutoff 2.6khz -> 3.2khz over 4bars #exp
 }
 
 // Bars 25-28: Drop Vocal Chorus Part 1 — Sung vocals soar over the ongoing warehouse techno groove
 #drop_vox_1a 4bars < #fracture_drop_1a {
     bend_lead bend_lead_ans
-    crystal_arp_comp.arp(
-        harmony,
-        1/16,
-        mode: #up,
-        octaves: 2,
-        gate: 0.56,
-    )
+    crystal_arp_comp.arp(harmony, 1/16, mode: #up, octaves: 2, gate: 0.56)
     acid_bass.cutoff 2.4khz -> 2khz over 4bars #exp
-    lead_vox  [ C4@0.98:4  Bb3@0.74:2 Ab3@0.8:2  C4@0.94:4   F3@0.84:2  _:2
-              | Db4@0.98:4 Ab3@0.74:2 F3@0.78:2  Ab3@0.92:4  F3@0.82:2  _:2
-              | Eb4@1:4    C4@0.78:2  Bb3@0.76:2 Eb4@0.98:4  Ab3@0.84:2 _:2
-              | Bb3@0.94:3 Ab3@0.72:3 G3@0.8:2   Bb3@0.96:4  G3@0.88:2  _:2 ]
+    lead_vox  [ C4@0.98:4  Bb3@0.74:2 Ab3@0.8:2  C4@0.94:4   F3@0.84:2  _ _
+              | Db4@0.98:4 Ab3@0.74:2 F3@0.78:2  Ab3@0.92:4  F3@0.82:2  _ _
+              | Eb4@1:4    C4@0.78:2  Bb3@0.76:2 Eb4@0.98:4  Ab3@0.84:2 _ _
+              | Bb3@0.94:3 Ab3@0.72:3 G3@0.8:2   Bb3@0.96:4  G3@0.88:2  _ _ ]
         """
         Hy-per-re-al sky
         Break-ing as we fly
@@ -413,18 +464,12 @@ mix {
     stutter_bed stutter_climax
     warm_brass stutter_climax
     bend_lead bend_lead_ans
-    crystal_arp_comp.arp(
-        harmony,
-        1/16,
-        mode: #updown,
-        octaves: 2,
-        gate: 0.58,
-    )
+    crystal_arp_comp.arp(harmony, 1/16, mode: #updown, octaves: 2, gate: 0.58)
     acid_bass.cutoff 2khz -> 2.8khz over 4bars #exp
-    lead_vox    [ C4@0.98:4  Bb3@0.74:2 Ab3@0.8:2  C4@0.94:4   F3@0.84:2  _:2
-                | Db4@0.98:4 Ab3@0.74:2 F3@0.78:2  Ab3@0.92:4  F3@0.82:2  _:2
-                | Eb4@1:4    C4@0.78:2  Bb3@0.76:2 Eb4@0.98:4  Ab3@0.84:2 _:2
-                | Bb3@0.94:3 Ab3@0.72:3 G3@0.8:2   Bb3@0.96:4  G3@0.88:2  _:2 ]
+    lead_vox    [ C4@0.98:4  Bb3@0.74:2 Ab3@0.8:2  C4@0.94:4   F3@0.84:2  _ _
+                | Db4@0.98:4 Ab3@0.74:2 F3@0.78:2  Ab3@0.92:4  F3@0.82:2  _ _
+                | Eb4@1:4    C4@0.78:2  Bb3@0.76:2 Eb4@0.98:4  Ab3@0.84:2 _ _
+                | Bb3@0.94:3 Ab3@0.72:3 G3@0.8:2   Bb3@0.96:4  G3@0.88:2  _ _ ]
         """
         Hold me in the frame
         Pix-els in the rain
@@ -446,21 +491,15 @@ mix {
     stutter_bed stutter_intro
     warm_brass stutter_intro
     grain_cloud grain_bloom
-    crystal_arp_comp.arp(
-        harmony,
-        1/16,
-        mode: #up,
-        octaves: 2,
-        gate: 0.52,
-    )
+    crystal_arp_comp.arp(harmony, 1/16, mode: #up, octaves: 2, gate: 0.52)
     epiano_chop epiano_pocket
     vox_chop vox_chop_sparse
     vox_high vox_high_hocket
     stutter_bed.cutoff 9khz -> 6.5khz over 4bars #exp
-    lead_vox    [ _:2 C4@1:2     Ab3@0.72:2 Bb3@0.8:3   C4@0.9:3   F3@0.98:4
-                | _:2 Ab3@0.96:2 F3@0.7:2   Ab3@0.8:3   Bb3@0.88:3 Ab3@0.96:4
-                | _:2 C4@1:2     Ab3@0.72:2 Bb3@0.82:3  C4@0.92:3  Eb4@1:4
-                | _:2 Bb3@0.96:2 G3@0.7:2   Bb3@0.84:3  Ab3@0.76:3 G3@0.96:4  ]
+    lead_vox    [ _ _ C4@1:2     Ab3@0.72:2  Bb3@0.8:3  C4@0.9:3   F3@0.98:4
+                | _ _ Ab3@0.96:2 F3@0.7:2    Ab3@0.8:3  Bb3@0.88:3 Ab3@0.96:4
+                | _ _ C4@1:2     Ab3@0.72:2  Bb3@0.82:3 C4@0.92:3  Eb4@1:4
+                | _ _ Bb3@0.96:2 G3@0.7:2    Bb3@0.84:3 Ab3@0.76:3 G3@0.96:4  ]
         """
         Qui-et in the glow
         Time is mov-ing slow
@@ -504,13 +543,7 @@ mix {
     stutter_bed stutter_drop
     warm_brass stutter_drop
     grain_cloud grain_bloom
-    crystal_arp_comp.arp(
-        harmony,
-        1/16,
-        mode: #updown,
-        octaves: 2,
-        gate: 0.6,
-    )
+    crystal_arp_comp.arp(harmony, 1/16, mode: #updown, octaves: 2, gate: 0.6)
     epiano_chop epiano_pocket
     bend_lead bend_lead_apex
     vox_chop vox_chop_drop
@@ -529,10 +562,10 @@ mix {
 #finale_vox_1 4bars < #apex_drop_2a {
     bend_lead bend_lead_finale
     acid_bass.cutoff 3khz -> 2.4khz over 4bars #exp
-    lead_vox  [ C4@0.98:4  Bb3@0.74:2 Ab3@0.8:2  C4@0.94:4   F3@0.84:2  _:2
-              | Db4@0.98:4 Ab3@0.74:2 F3@0.78:2  Ab3@0.92:4  F3@0.82:2  _:2
-              | Eb4@1:4    C4@0.78:2  Bb3@0.76:2 Eb4@0.98:4  Ab3@0.84:2 _:2
-              | Bb3@0.94:3 Ab3@0.72:3 G3@0.8:2   Bb3@0.96:4  G3@0.88:2  _:2 ]
+    lead_vox  [ C4@0.98:4  Bb3@0.74:2 Ab3@0.8:2  C4@0.94:4   F3@0.84:2  _ _
+              | Db4@0.98:4 Ab3@0.74:2 F3@0.78:2  Ab3@0.92:4  F3@0.82:2  _ _
+              | Eb4@1:4    C4@0.78:2  Bb3@0.76:2 Eb4@0.98:4  Ab3@0.84:2 _ _
+              | Bb3@0.94:3 Ab3@0.72:3 G3@0.8:2   Bb3@0.96:4  G3@0.88:2  _ _ ]
         """
         Hy-per-re-al sky
         Break-ing as we fly
@@ -546,19 +579,13 @@ mix {
     acid_bass acid_hocket
     stutter_bed stutter_climax
     warm_brass stutter_climax
-    crystal_arp_comp.arp(
-        harmony,
-        1/16,
-        mode: #up,
-        octaves: 3,
-        gate: 0.62,
-    )
+    crystal_arp_comp.arp(harmony, 1/16, mode: #up, octaves: 3, gate: 0.62)
     bend_lead bend_lead_climax
     acid_bass.cutoff 2.4khz -> 3.2khz over 4bars #exp
-    lead_vox    [ C4@0.98:4  Bb3@0.74:2 Ab3@0.8:2  C4@0.94:4   F3@0.84:2  _:2
-                | Db4@0.98:4 Ab3@0.74:2 F3@0.78:2  Ab3@0.92:4  F3@0.82:2  _:2
-                | Eb4@1:4    C4@0.78:2  Bb3@0.76:2 Eb4@0.98:4  Ab3@0.84:2 _:2
-                | Bb3@0.94:3 Ab3@0.72:3 G3@0.8:2   Bb3@0.96:4  G3@0.88:2  _:2 ]
+    lead_vox    [ C4@0.98:4  Bb3@0.74:2 Ab3@0.8:2  C4@0.94:4   F3@0.84:2  _ _
+                | Db4@0.98:4 Ab3@0.74:2 F3@0.78:2  Ab3@0.92:4  F3@0.82:2  _ _
+                | Eb4@1:4    C4@0.78:2  Bb3@0.76:2 Eb4@0.98:4  Ab3@0.84:2 _ _
+                | Bb3@0.94:3 Ab3@0.72:3 G3@0.8:2   Bb3@0.96:4  G3@0.88:2  _ _ ]
         """
         Hold me in the frame
         Pix-els in the rain
@@ -578,13 +605,7 @@ mix {
     stutter_bed stutter_intro
     warm_brass stutter_intro
     grain_cloud grain_bloom
-    crystal_arp_comp.arp(
-        harmony,
-        1/16,
-        mode: #updown,
-        octaves: 2,
-        gate: 0.54,
-    )
+    crystal_arp_comp.arp(harmony, 1/16, mode: #updown, octaves: 2, gate: 0.54)
     epiano_chop epiano_pocket
     vox_chop vox_chop_sparse
     stutter_bed.cutoff 9.5khz -> 7.5khz over 4bars #exp
@@ -598,13 +619,7 @@ mix {
     stutter_bed stutter_intro
     warm_brass stutter_intro
     grain_cloud grain_bloom
-    crystal_arp_comp.arp(
-        harmony,
-        1/16,
-        mode: #up,
-        octaves: 2,
-        gate: 0.48,
-    )
+    crystal_arp_comp.arp(harmony, 1/16, mode: #up, octaves: 2, gate: 0.48)
     epiano_chop epiano_pocket
     vox_chop vox_chop_sparse
     stutter_bed.cutoff 7.5khz -> 5.5khz over 4bars #exp

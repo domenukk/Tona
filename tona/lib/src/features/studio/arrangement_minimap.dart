@@ -455,15 +455,17 @@ class _ArrangementOverviewMinimapState
                     Positioned(
                       key: const Key('arrangement_minimap_viewport'),
                       left: viewportLeft,
-                      top: 1.0,
-                      bottom: 1.0,
+                      top: 0.5,
+                      bottom: 0.5,
                       width: viewportW,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: activeCyan.withValues(alpha: 0.22),
+                          color: theme.primaryText.withValues(
+                            alpha: isLightMode ? 0.14 : 0.10,
+                          ),
                           borderRadius: BorderRadius.circular(5.0),
                           border: Border.all(
-                            color: activeCyan.withValues(alpha: 0.85),
+                            color: theme.secondaryText.withValues(alpha: 0.50),
                             width: 0.8,
                           ),
                         ),
@@ -534,9 +536,9 @@ class ArrangementMinimapRow extends StatelessWidget {
         final theme = _resolveMinimapTheme(context, studioTheme);
         return Container(
           key: const Key('arrange_overview_minimap'),
-          height: 30.0,
+          height: 26.0,
           color: theme.surface,
-          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
+          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 1.0),
           child: Row(
             children: <Widget>[
               SizedBox(
@@ -558,18 +560,17 @@ class ArrangementMinimapRow extends StatelessWidget {
                       child: Container(
                         key: const Key('timeline_minimap_reset_scroll_badge'),
                         height: 24.0,
-                        padding: const EdgeInsets.symmetric(horizontal: 7.0),
+                        padding: const EdgeInsets.symmetric(horizontal: 4.0),
                         decoration: BoxDecoration(
-                          color: theme.interactiveSurface,
+                          color: Colors.transparent,
                           borderRadius: BorderRadius.circular(5.0),
-                          border: Border.all(color: theme.divider, width: 0.8),
                         ),
                         child: Center(
                           widthFactor: 1.0,
                           child: TonaSvgIcon(
                             TonaIcon.minimap,
-                            size: 13.5,
-                            color: theme.secondaryText,
+                            size: 11.5,
+                            color: theme.mutedText,
                           ),
                         ),
                       ),
@@ -587,6 +588,7 @@ class ArrangementMinimapRow extends StatelessWidget {
                       );
                     }
                     return ArrangementOverviewMinimap(
+                      height: 15.0,
                       scrollStartBeat: scrollStartBeat,
                       visibleBeats: totalW / pxPerBeat,
                       totalBeats: totalTimelineBeats,

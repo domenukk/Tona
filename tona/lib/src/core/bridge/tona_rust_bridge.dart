@@ -272,7 +272,8 @@ class TonaRustBridge {
     Map<String, dynamic> request,
   ) async {
     if (isNativeFfiBound) {
-      if (request['cmd'] == 'run_co_producer_agent') {
+      if (request['cmd'] == 'run_co_producer_agent' ||
+          request['cmd'] == 'pull_vocal_model') {
         return _nativeExecutor.executeCommandAsync(request);
       }
       return executeNativeCommandSync(request);
@@ -339,6 +340,9 @@ class TonaRustBridge {
 
 /// Extension dispatching heavy native FFI commands off the Flutter UI isolate (`M37.1a`).
 extension TonaRustBridgeAsyncNative on TonaRustBridge {
+  /// True when native FFI or an HTTP/WebSocket bridge endpoint is available.
+  bool get isAvailable => isNativeFfiBound || serverBaseUrl.isNotEmpty;
+
   /// Executes [request] asynchronously off the Flutter UI isolate when native FFI is bound.
   Future<Map<String, dynamic>> executeNativeCommandAsync(
     Map<String, dynamic> request,

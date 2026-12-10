@@ -1,3 +1,4 @@
+pub mod history;
 pub mod interaction;
 
 use bevy::{
@@ -5,6 +6,10 @@ use bevy::{
     input::{ButtonState, keyboard::KeyboardInput},
     prelude::*,
     text::{ComputedTextBlock, TextLayout},
+};
+pub use history::{
+    MAX_TEXT_HISTORY_ENTRIES, TextEditHistory, TextInputClickTracker, TextSnapshot,
+    next_word_boundary, prev_word_boundary, word_range_at,
 };
 pub use interaction::{
     PASSWORD_HIDE_LABEL, PASSWORD_SHOW_LABEL, TextInputPasswordToggle, TextInputSelectionMarker,
@@ -443,6 +448,8 @@ fn spawn_text_input_children(
         TextColor(Color::WHITE),
         crate::theme::ThemedColor::TextOnSurface,
         TextInputTextMarker,
+        Pickable::IGNORE,
+        bevy::ui::FocusPolicy::Pass,
     ));
 
     p.spawn((
@@ -455,6 +462,8 @@ fn spawn_text_input_children(
         TextColor(Color::srgba(1.0, 1.0, 1.0, 0.4)),
         crate::theme::ThemedColor::TextOnSurfaceVariant,
         TextInputPlaceholderMarker,
+        Pickable::IGNORE,
+        bevy::ui::FocusPolicy::Pass,
         if show_placeholder {
             Visibility::Inherited
         } else {
@@ -579,6 +588,8 @@ impl Widget for TextInput {
                 ..default()
             },
             TabIndex(0),
+            TextEditHistory::new(),
+            TextInputClickTracker::default(),
             crate::theme::ThemedColor::BackgroundSurface,
             BackgroundColor(crate::theme::ThemeTokens::default().surface),
         ));
@@ -603,7 +614,7 @@ impl Widget for TextInput {
 
 // Systems
 
-fn paste_clipboard_into_text_input(
+pub(super) fn paste_clipboard_into_text_input(
     state: &mut TextInputState,
     clipboard: Option<&mut VutClipboard>,
 ) -> bool {
@@ -627,51 +638,7 @@ fn paste_clipboard_into_text_input(
     value_changed
 }
 
-fn handle_text_input_ctrl_key(
-    state: &mut TextInputState,
-    key_code: KeyCode,
-    clipboard: Option<&mut VutClipboard>,
-) -> bool {
-    match key_code {
-        KeyCode::KeyA => {
-            state.selection_byte_index = Some(0);
-            state.cursor_byte_index = state.value.len();
-            false
-        }
-        KeyCode::KeyC => {
-            if let Some(sel) = state.selection_byte_index {
-                let start = state.cursor_byte_index.min(sel);
-                let end = state.cursor_byte_index.max(sel);
-                if start < end
-                    && let Some(slice) = state.value.get(start..end)
-                    && let Some(cb) = clipboard
-                {
-                    cb.set_text(slice);
-                }
-            }
-            false
-        }
-        KeyCode::KeyX => {
-            if let Some(sel) = state.selection_byte_index {
-                let start = state.cursor_byte_index.min(sel);
-                let end = state.cursor_byte_index.max(sel);
-                if start < end {
-                    if let Some(slice) = state.value.get(start..end)
-                        && let Some(cb) = clipboard
-                    {
-                        cb.set_text(slice);
-                    }
-                    return state.delete_selection();
-                }
-            }
-            false
-        }
-        KeyCode::KeyV => paste_clipboard_into_text_input(state, clipboard),
-        _ => false,
-    }
-}
-
-const fn update_selection_for_motion(state: &mut TextInputState, shift_held: bool) {
+pub(super) const fn update_selection_for_motion(state: &mut TextInputState, shift_held: bool) {
     if shift_held && state.selection_byte_index.is_none() {
         state.selection_byte_index = Some(state.cursor_byte_index);
     } else if !shift_held {
@@ -747,6 +714,24 @@ fn handle_text_input_nav_or_edit(
     }
 }
 
+/// Extracts printable text from a [`KeyboardInput`] event, preferring `event.text` and falling
+/// back to `event.logical_key` (`Key::Character` / `Key::Space`) on platforms or backends that
+/// omit `event.text`.
+#[must_use]
+pub fn extract_keyboard_input_text(event: &KeyboardInput) -> Option<&str> {
+    if let Some(text) = event.text.as_deref()
+        && !text.is_empty()
+    {
+        return Some(text);
+    }
+    match &event.logical_key {
+        bevy::input::keyboard::Key::Character(s) if !s.is_empty() => Some(s.as_str()),
+        bevy::input::keyboard::Key::Space => Some(" "),
+        _ if event.key_code == KeyCode::Space => Some(" "),
+        _ => None,
+    }
+}
+
 fn insert_text_input_chars(state: &mut TextInputState, text_str: &str) -> bool {
     let mut value_changed = false;
     for c in text_str.chars() {
@@ -781,7 +766,19 @@ impl core::fmt::Debug for TextInputChildQueries<'_, '_> {
     }
 }
 
-/// System to handle keyboard input for focused text fields.
+type TextInputEditQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static mut TextInputState,
+        Option<&'static mut TextEditHistory>,
+        &'static Children,
+    ),
+>;
+
+/// System to handle keyboard input (`Ctrl`/`Cmd` shortcuts, undo/redo, word navigation, and typing)
+/// for focused text fields, draining stale events unconditionally when idle.
 #[expect(
     clippy::needless_pass_by_value,
     reason = "Bevy SystemParam requires pass-by-value"
@@ -791,53 +788,74 @@ pub fn handle_text_input(
     keyboard: Res<'_, ButtonInput<KeyCode>>,
     focus_manager: Res<'_, FocusManager>,
     mut clipboard: Option<ResMut<'_, VutClipboard>>,
-    mut query: Query<'_, '_, (Entity, &mut TextInputState, &Children)>,
+    mut query: TextInputEditQuery<'_, '_>,
     mut children_q: TextInputChildQueries<'_, '_>,
     mut commands: Commands<'_, '_>,
 ) {
-    let focused = focus_manager.focused_entity;
-    let ctrl_held = keyboard.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
+    let Some(focused_entity) = focus_manager.focused_entity else {
+        keyboard_input_reader.clear();
+        return;
+    };
+    if !query.contains(focused_entity) {
+        keyboard_input_reader.clear();
+        return;
+    }
+    let primary_mod = crate::touch::is_primary_shortcut_modifier(&keyboard);
+    let alt_held = keyboard.any_pressed([KeyCode::AltLeft, KeyCode::AltRight]);
     let shift_held = keyboard.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
 
     for event in keyboard_input_reader.read() {
         if event.state != ButtonState::Pressed {
             continue;
         }
-
-        let Some(focused_entity) = focused else {
-            continue;
-        };
-
-        let Ok((_, mut state, children)) = query.get_mut(focused_entity) else {
+        let Ok((_, mut state, mut history_opt, children)) = query.get_mut(focused_entity) else {
             continue;
         };
 
         state.clamp_cursor_and_selection();
         let prev_cursor = state.cursor_byte_index;
         let mut preedit_cleared = false;
-        let value_changed = if ctrl_held {
-            let changed =
-                handle_text_input_ctrl_key(&mut state, event.key_code, clipboard.as_deref_mut());
+        let value_changed = if primary_mod || alt_held {
+            let changed = history::apply_text_input_modifier_key(
+                &mut state,
+                history_opt.as_deref_mut(),
+                event.key_code,
+                (shift_held, !primary_mod && alt_held),
+                clipboard.as_deref_mut(),
+            );
             if changed && !state.ime_preedit.is_empty() {
                 state.ime_preedit.clear();
                 preedit_cleared = true;
             }
             changed
         } else {
+            let snap = (
+                state.value.clone(),
+                state.cursor_byte_index,
+                state.selection_byte_index,
+            );
             let (handled, edited) =
                 handle_text_input_nav_or_edit(&mut state, event.key_code, shift_held);
-            if handled {
+            let changed = if handled {
+                state.blink_timer.reset();
                 edited
-            } else if let Some(text_str) = &event.text {
+            } else if let Some(text_str) = extract_keyboard_input_text(event) {
                 let inserted = insert_text_input_chars(&mut state, text_str);
-                if inserted && !state.ime_preedit.is_empty() {
-                    state.ime_preedit.clear();
-                    preedit_cleared = true;
+                if inserted {
+                    state.blink_timer.reset();
+                    if !state.ime_preedit.is_empty() {
+                        state.ime_preedit.clear();
+                        preedit_cleared = true;
+                    }
                 }
                 inserted
             } else {
                 false
+            };
+            if changed && let Some(h) = history_opt.as_deref_mut() {
+                h.record(&snap.0, snap.1, snap.2);
             }
+            changed
         };
 
         let preedit_cursor_shifted =
@@ -954,11 +972,22 @@ pub fn update_text_input_cursor(
     a11y: Option<Res<'_, crate::accessibility::A11yPreferencesRes>>,
     mut query: TextInputCursorOwnerQuery<'_, '_>,
     mut cursor_query: Query<'_, '_, (&mut Node, &mut BackgroundColor), With<TextInputCursorMarker>>,
+    mut children_q: TextInputChildQueries<'_, '_>,
     text_child_query: Query<'_, '_, &ComputedTextBlock, With<TextInputTextMarker>>,
 ) {
     let focused_entity = focus_manager.as_ref().and_then(|fm| fm.focused_entity);
     let reduced_motion = a11y.as_deref().is_some_and(|p| p.0.reduced_motion);
     for (entity, mut state, children, node_opt, vis_opt) in &mut query {
+        // Keep rendered text & placeholder visibility synchronized even after external
+        // `TextInputState::value` mutations (e.g., mobile Web IME bridge or programmatic writes).
+        if state.is_changed() {
+            sync_text_input_children(
+                &state,
+                children,
+                &mut children_q.text_query,
+                &mut children_q.placeholder_query,
+            );
+        }
         let is_visible =
             node_opt.is_none_or(|n| n.display != Display::None) && vis_opt.is_none_or(|v| v.get());
         let is_focused = is_visible && focused_entity == Some(entity);

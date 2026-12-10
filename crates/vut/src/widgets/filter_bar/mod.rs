@@ -288,8 +288,16 @@ fn attach_filter_chip_click_observer(
         move |mut trigger: On<'_, '_, PointerClick>,
               mut bars: Query<'_, '_, &mut FilterBarState>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               mut commands: Commands<'_, '_>| {
             if trigger.button != PointerButton::Primary {
+                return;
+            }
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
                 return;
             }
             trigger.propagate(false);

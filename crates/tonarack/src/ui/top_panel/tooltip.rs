@@ -32,6 +32,11 @@ const TOOLTIP_FONT_SIZE_PX: f32 = 11.0;
 const TOOLTIP_Z_INDEX: i32 = 215;
 const TOOLTIP_BG: Color = Color::srgba(0.082, 0.094, 0.122, 0.94);
 const TOOLTIP_BORDER: Color = Color::srgb(0.24, 0.28, 0.36);
+const TOOLTIP_WARN_BG: Color = Color::srgba(0.24, 0.07, 0.08, 0.96);
+const TOOLTIP_WARN_BORDER: Color = Color::srgb(0.95, 0.28, 0.28);
+const TOOLTIP_WARN_TEXT: Color = Color::srgb(1.0, 0.86, 0.86);
+const WIRE_TOOLTIP_OFFSET_Y_PX: f32 = 34.0;
+const SELF_FEEDBACK_HINT: &str = "Self-feedback  ·  1-block delay";
 
 /// Identifies which `TopPanel` control owns a hover tooltip caption.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -85,10 +90,10 @@ impl TopPanelTooltipKind {
                 }
             }
             Self::BeatPosition => "Transport Bar.Beat  ·  Click to Rewind to 1.1",
-            Self::FileMenu => "File  ·  Save, Load, WAV",
-            Self::EditMenu => "Edit  ·  Undo & Redo",
+            Self::FileMenu => "File  ·  Save, Load, Export",
+            Self::EditMenu => "Edit  ·  Undo, Select, Group, Fit",
             Self::FilesBrowser => "Files  ·  Samples  ·  Ctrl+B",
-            Self::AddModule => "Add Module",
+            Self::AddModule => "Add Module  ·  Ctrl+P",
             Self::Keyboard => {
                 if snap.kb_visible {
                     "Hide Keyboard & Drum Pads"
@@ -99,18 +104,24 @@ impl TopPanelTooltipKind {
             Self::Presets => "Preset Library",
             Self::SelectTool => {
                 if snap.box_select {
-                    "Box Select: ON  ·  B"
+                    "Box Select: ON  ·  Shift+B"
                 } else {
-                    "Box Select  ·  B"
+                    "Box Select  ·  Shift+B"
                 }
             }
             Self::CableMode => match snap.cable_mode {
-                CableViewMode::Smart => "Cables: Smart  ·  C",
-                CableViewMode::Front => "Cables: Front  ·  C",
-                CableViewMode::Minimal => "Cables: Minimal  ·  C",
+                CableViewMode::Smart => "Cables: Smart  ·  Shift+C",
+                CableViewMode::Front => "Cables: Front  ·  Shift+C",
+                CableViewMode::Minimal => "Cables: Minimal  ·  Shift+C",
             },
             Self::ThemeToggle => match snap.theme_mode {
+                #[cfg(target_arch = "wasm32")]
+                WorkspaceThemeMode::Light => "Dark Mode  ·  Alt+T",
+                #[cfg(target_arch = "wasm32")]
+                WorkspaceThemeMode::Dark => "Light Mode  ·  Alt+T",
+                #[cfg(not(target_arch = "wasm32"))]
                 WorkspaceThemeMode::Light => "Dark Mode  ·  Ctrl+T",
+                #[cfg(not(target_arch = "wasm32"))]
                 WorkspaceThemeMode::Dark => "Light Mode  ·  Ctrl+T",
             },
             Self::HelpGuide => "Quick Guide & Shortcuts  ·  ?",
@@ -181,6 +192,7 @@ type TooltipStateResources<'w> = (
     Option<Res<'w, CableViewMode>>,
     Option<Res<'w, WorkspaceThemeMode>>,
     Option<Res<'w, UiScale>>,
+    Option<Res<'w, crate::ui::interaction::InteractionState>>,
 );
 
 type DropdownDisplayQuery<'w, 's> = Query<
@@ -223,13 +235,15 @@ type TooltipNodeQuery<'w, 's> = Query<
         &'static mut Node,
         &'static mut super::TopPanelBaseNode,
         Option<&'static ComputedNode>,
+        Option<&'static mut BackgroundColor>,
+        Option<&'static mut BorderColor>,
     ),
     (With<TopPanelTooltip>, Without<FileMenu>, Without<EditMenu>),
 >;
 
 type TooltipRenderQueries<'w, 's> = (
     TooltipNodeQuery<'w, 's>,
-    Query<'w, 's, &'static mut Text, With<TopPanelTooltipText>>,
+    Query<'w, 's, (&'static mut Text, Option<&'static mut TextColor>), With<TopPanelTooltipText>>,
 );
 
 type TooltipHoverQueries<'w, 's> = (TooltipButtonQuery<'w, 's>, HoveredKnobQuery<'w, 's>);
@@ -249,6 +263,8 @@ type BlockingModalQuery<'w, 's> = Query<
         Or<(
             With<crate::ui::widgets::documentation_modal::DocumentationModal>,
             With<crate::ui::library_browser::LibraryBrowserModal>,
+            With<crate::ui::widgets::file_selector::FileSelectorModal>,
+            With<super::ExportSettingsModal>,
             With<crate::ui::context_menu::ContextMenuDialog>,
         )>,
         Without<TopPanelTooltip>,
@@ -259,14 +275,20 @@ type TooltipOverlayQueries<'w, 's> = (
     DropdownDisplayQuery<'w, 's>,
     BlockingModalQuery<'w, 's>,
     Query<'w, 's, &'static Visibility, With<VirtualKeyboardRoot>>,
+    Query<
+        'w,
+        's,
+        (&'static bevy::ui::UiGlobalTransform, &'static ComputedNode),
+        With<super::TopPanel>,
+    >,
 );
 
 /// Shows a crisp live tooltip pill anchored beneath the hovered `TopPanel` icon,
 /// or a sharp full-size numeric readout pill near any hovered/dragged rotary knob.
 pub fn sync_top_panel_tooltip(
-    (transport, tool_mode, cable_mode, theme_mode, ui_scale): TooltipStateResources,
+    (transport, tool_mode, cable_mode, theme_mode, ui_scale, interaction_state): TooltipStateResources,
     windows: Query<&Window, With<bevy::window::PrimaryWindow>>,
-    (dropdowns_q, modals_q, kb_q): TooltipOverlayQueries,
+    (dropdowns_q, modals_q, kb_q, panel_q): TooltipOverlayQueries,
     (hovered_q, knob_q): TooltipHoverQueries,
     (mut tooltip_q, mut text_q): TooltipRenderQueries,
 ) {
@@ -293,8 +315,61 @@ pub fn sync_top_panel_tooltip(
         .map_or(1.0, |s| s.0.clamp(MIN_HUD_UI_SCALE, MAX_HUD_UI_SCALE));
     let inv_scale = 1.0 / clamped_ui;
 
-    let (caption, anchor_logical): (String, Option<(f32, f32)>) =
-        if let Some((kind, _, ugt_opt, cn_opt)) = hovered_btn {
+    let drag_source_node = interaction_state.as_deref().and_then(|is| match is.mode {
+        crate::ui::interaction::InteractionMode::DraggingWire { source_node, .. }
+        | crate::ui::interaction::InteractionMode::WiringPending { source_node, .. } => {
+            Some(source_node)
+        }
+        _ => None,
+    });
+    let invalid_wire_hover = if !any_dropdown_open && drag_source_node.is_some() {
+        interaction_state.as_deref().and_then(|is| {
+            is.hovered_invalid_port
+                .as_ref()
+                .map(|inv| (inv, is.cursor_pos))
+        })
+    } else {
+        None
+    };
+    let valid_self_feedback_hover = if !any_dropdown_open
+        && let Some(src_node) = drag_source_node
+        && let Some(is) = interaction_state.as_deref()
+        && is
+            .hovered_port
+            .as_ref()
+            .is_some_and(|(target_node, _)| *target_node == src_node)
+    {
+        Some(is.cursor_pos)
+    } else {
+        None
+    };
+
+    let (caption, anchor_logical, is_warning): (String, Option<(f32, f32)>, bool) =
+        if let Some((invalid, cursor_pos)) = invalid_wire_hover {
+            let y_above = cursor_pos.y - WIRE_TOOLTIP_OFFSET_Y_PX;
+            let clamped_y = if y_above >= TOOLTIP_TOP_PX + 4.0 {
+                y_above
+            } else {
+                cursor_pos.y + WIRE_TOOLTIP_OFFSET_Y_PX
+            };
+            (
+                invalid.reason.ui_message(),
+                Some((cursor_pos.x, clamped_y)),
+                true,
+            )
+        } else if let Some(cursor_pos) = valid_self_feedback_hover {
+            let y_above = cursor_pos.y - WIRE_TOOLTIP_OFFSET_Y_PX;
+            let clamped_y = if y_above >= TOOLTIP_TOP_PX + 4.0 {
+                y_above
+            } else {
+                cursor_pos.y + WIRE_TOOLTIP_OFFSET_Y_PX
+            };
+            (
+                String::from(SELF_FEEDBACK_HINT),
+                Some((cursor_pos.x, clamped_y)),
+                false,
+            )
+        } else if let Some((kind, _, ugt_opt, cn_opt)) = hovered_btn {
             let (is_playing, loop_enabled) = transport
                 .as_deref()
                 .map_or((false, false), |t| (t.is_playing, t.loop_enabled));
@@ -306,14 +381,17 @@ pub fn sync_top_panel_tooltip(
                 cable_mode: CableViewMode::resolve(cable_mode.as_deref()),
                 theme_mode: WorkspaceThemeMode::resolve(theme_mode.as_deref()),
             });
+            let panel_bot = panel_q.iter().next().map_or(TOOLTIP_TOP_PX, |(ugt, cn)| {
+                (ugt.translation.y + cn.size().y * 0.5) / scale_factor + 6.0
+            });
             let anchor = ugt_opt.map(|ugt| {
                 let cx = ugt.translation.x / scale_factor;
                 let btn_bot = cn_opt.map_or(TOOLTIP_TOP_PX, |cn| {
                     (ugt.translation.y + cn.size().y * 0.5) / scale_factor + 8.0
                 });
-                (cx, btn_bot.max(TOOLTIP_TOP_PX))
+                (cx, btn_bot.max(panel_bot).max(TOOLTIP_TOP_PX))
             });
-            (text.to_string(), anchor)
+            (text.to_string(), anchor, false)
         } else if !any_dropdown_open
             && let Some((knob, _, ugt_opt, cn_opt)) = knob_q
                 .iter()
@@ -339,9 +417,9 @@ pub fn sync_top_panel_tooltip(
                 };
                 (cx, clamped_y)
             });
-            (text, anchor)
+            (text, anchor, false)
         } else {
-            for (mut node, mut base, _) in &mut tooltip_q {
+            for (mut node, mut base, _, _, _) in &mut tooltip_q {
                 if node.display != Display::None {
                     node.display = Display::None;
                     base.0.display = Display::None;
@@ -350,14 +428,40 @@ pub fn sync_top_panel_tooltip(
             return;
         };
 
+    let want_bg = if is_warning {
+        TOOLTIP_WARN_BG
+    } else {
+        TOOLTIP_BG
+    };
+    let want_border = BorderColor::from(if is_warning {
+        TOOLTIP_WARN_BORDER
+    } else {
+        TOOLTIP_BORDER
+    });
+    let want_text_color = if is_warning {
+        TOOLTIP_WARN_TEXT
+    } else {
+        Theme::TEXT_PRIMARY
+    };
+
     let est_w = (caption.chars().count() as f32)
         .mul_add(TOOLTIP_CHAR_WIDTH_EST_PX, TOOLTIP_PAD_X_PX * 2.0 + 4.0)
         .max(60.0);
 
-    for (mut node, mut base, _) in &mut tooltip_q {
+    for (mut node, mut base, _, bg_opt, border_opt) in &mut tooltip_q {
         if node.display != Display::Flex {
             node.display = Display::Flex;
             base.0.display = Display::Flex;
+        }
+        if let Some(mut bg) = bg_opt
+            && bg.0 != want_bg
+        {
+            bg.0 = want_bg;
+        }
+        if let Some(mut border) = border_opt
+            && *border != want_border
+        {
+            *border = want_border;
         }
         let (next_left, next_right, next_top) = if let Some((cx, top_logical)) = anchor_logical {
             let max_left =
@@ -394,9 +498,14 @@ pub fn sync_top_panel_tooltip(
             node.top = scaled_top;
         }
     }
-    for mut txt in &mut text_q {
+    for (mut txt, color_opt) in &mut text_q {
         if txt.0 != caption {
             txt.0.clone_from(&caption);
+        }
+        if let Some(mut tc) = color_opt
+            && tc.0 != want_text_color
+        {
+            tc.0 = want_text_color;
         }
     }
 }
@@ -509,6 +618,55 @@ mod tests {
         assert!(
             knob_text.contains("Cutoff") && knob_text.contains("1.2"),
             "expected formatted knob readout tooltip, got: {knob_text}"
+        );
+
+        // Hovering an incompatible port while dragging a cable surfaces the rejection reason.
+        let src_node = crate::audio::graph::NodeId::new();
+        let dst_node = crate::audio::graph::NodeId::new();
+        let mut is = crate::ui::interaction::InteractionState {
+            mode: crate::ui::interaction::InteractionMode::DraggingWire {
+                source_node: src_node,
+                source_pin: String::from("out"),
+                source_entity: Entity::PLACEHOLDER,
+            },
+            cursor_pos: Vec2::new(720.0, 360.0),
+            hovered_invalid_port: Some(crate::ui::interaction::HoveredInvalidPort {
+                node_id: dst_node,
+                pin_id: String::from("midi"),
+                reason: crate::ui::interaction::ConnectionRejectionReason::IncompatibleTypes {
+                    source_type: crate::audio::graph::DataType::Audio,
+                    target_type: crate::audio::graph::DataType::Midi,
+                },
+            }),
+            ..Default::default()
+        };
+        app.insert_resource(is);
+        app.update();
+        let warn_text = &app.world().get::<Text>(tt_text).expect("tooltip text").0;
+        assert!(
+            warn_text.contains("Incompatible ports")
+                && warn_text.contains("Audio")
+                && warn_text.contains("Midi"),
+            "expected drag rejection tooltip, got: {warn_text}"
+        );
+
+        // Hovering a valid same-node Audio feedback port shows the 1-block delay hint.
+        is = crate::ui::interaction::InteractionState {
+            mode: crate::ui::interaction::InteractionMode::DraggingWire {
+                source_node: src_node,
+                source_pin: String::from("out"),
+                source_entity: Entity::PLACEHOLDER,
+            },
+            cursor_pos: Vec2::new(720.0, 360.0),
+            hovered_port: Some((src_node, String::from("fm"))),
+            ..Default::default()
+        };
+        app.insert_resource(is);
+        app.update();
+        let fb_text = &app.world().get::<Text>(tt_text).expect("tooltip text").0;
+        assert!(
+            fb_text.contains("Self-feedback"),
+            "expected self-feedback tooltip hint, got: {fb_text}"
         );
     }
 }

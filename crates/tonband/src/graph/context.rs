@@ -178,9 +178,9 @@ pub struct ProcessContext<'a> {
     pub subsystem_mask: RenderSubsystemMask,
 
     /// Optional start time for CPU budget tracking (used in tests and standalone modes).
-    #[cfg(any(feature = "std", target_arch = "wasm32"))]
+    #[cfg(feature = "std")]
     pub budget_start_time: Option<instant::Instant>,
-    #[cfg(not(any(feature = "std", target_arch = "wasm32")))]
+    #[cfg(not(feature = "std"))]
     pub budget_start_time: Option<()>,
 
     /// CPU budget in microseconds.
@@ -265,14 +265,14 @@ impl<'a> ProcessContext<'a> {
     }
 
     /// Returns true if the CPU budget has been exceeded.
-    #[cfg(any(feature = "std", target_arch = "wasm32"))]
+    #[cfg(feature = "std")]
     #[must_use]
     pub fn budget_exceeded(&self) -> bool {
         self.budget_exceeded_with_headroom(0.0)
     }
 
     /// Returns true if the CPU budget has been exceeded.
-    #[cfg(not(any(feature = "std", target_arch = "wasm32")))]
+    #[cfg(not(feature = "std"))]
     #[must_use]
     pub const fn budget_exceeded(&self) -> bool {
         self.budget_exceeded_with_headroom(0.0)
@@ -280,7 +280,7 @@ impl<'a> ProcessContext<'a> {
 
     /// Returns true if the CPU budget has been exceeded, with a given headroom (0.0 to 1.0).
     /// For example, 0.05 means return true if less than 5% of the budget remains.
-    #[cfg(any(feature = "std", target_arch = "wasm32"))]
+    #[cfg(feature = "std")]
     #[must_use]
     pub fn budget_exceeded_with_headroom(&self, headroom: f32) -> bool {
         if !self.realtime_safety_checks {
@@ -301,7 +301,7 @@ impl<'a> ProcessContext<'a> {
 
     /// Returns true if the CPU budget has been exceeded, with a given headroom (0.0 to 1.0).
     /// For example, 0.05 means return true if less than 5% of the budget remains.
-    #[cfg(not(any(feature = "std", target_arch = "wasm32")))]
+    #[cfg(not(feature = "std"))]
     #[must_use]
     pub const fn budget_exceeded_with_headroom(&self, headroom: f32) -> bool {
         _ = headroom;

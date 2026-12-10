@@ -498,6 +498,27 @@ pub fn create_plugin_audio_module_with_patch(
     plugin_path: Option<&str>,
     patch_json: Option<&str>,
 ) -> Box<dyn GraphNode> {
+    create_plugin_audio_module_with_policy(canonical_name, plugin_path, patch_json, None, false)
+}
+
+/// Instantiates an `audio_engine` `GraphNode` with an explicit missing-capability policy.
+///
+/// Applies `MissingPluginPlaceholderNode` when an external native plugin node was compiled under
+/// `--missing=ignore` (silence sink on all hosts) or `--missing=replace` (dry bypass for inline
+/// effects).
+#[must_use]
+pub fn create_plugin_audio_module_with_policy(
+    canonical_name: &str,
+    plugin_path: Option<&str>,
+    patch_json: Option<&str>,
+    missing_policy: Option<crate::capabilities::MissingPolicy>,
+    has_audio_in: bool,
+) -> Box<dyn GraphNode> {
+    use super::missing_plugin_placeholder::{
+        MissingPluginPlaceholderMode, MissingPluginPlaceholderNode,
+    };
+    use crate::capabilities::MissingPolicy;
+
     let clean_patch = patch_json.map(str::trim).filter(|s| !s.is_empty());
     let is_tonarack_ref =
         plugin_path.is_some_and(tona_studio_protocol::params::is_tonarack_plugin_reference);
@@ -508,10 +529,67 @@ pub fn create_plugin_audio_module_with_patch(
             clean_patch,
         ));
     }
+    if is_plugin_or_synth_alias(canonical_name)
+        && !is_tonarack_ref
+        && missing_policy == Some(MissingPolicy::Ignore)
+    {
+        return Box::new(MissingPluginPlaceholderNode::new(
+            canonical_name,
+            MissingPluginPlaceholderMode::Silence,
+        ));
+    }
+    if is_plugin_or_synth_alias(canonical_name)
+        && !is_tonarack_ref
+        && missing_policy == Some(MissingPolicy::Replace)
+        && has_audio_in
+    {
+        return Box::new(MissingPluginPlaceholderNode::new(
+            canonical_name,
+            MissingPluginPlaceholderMode::Bypass,
+        ));
+    }
     if is_server_plugin_sandbox_active() && is_sandboxed_external_plugin_module(canonical_name) {
         return create_sandboxed_plugin_fallback(canonical_name);
     }
-    #[cfg(feature = "all_modules")]
+    if canonical_name.eq_ignore_ascii_case(audio_engine::modules::names::MODULE_NEURAL_AMP) {
+        let mut node = audio_engine::modules::neural_amp::NeuralAmpNode::default();
+        if let Some(json) = clean_patch {
+            if let Err(err) = node.load_nam_json(plugin_path.map(str::to_string), json) {
+                tracing::warn!("NeuralAmp failed to parse inline patch_json: {err}");
+            }
+        } else if let Some(raw_path) = plugin_path
+            && !raw_path.trim().is_empty()
+        {
+            #[cfg(feature = "std")]
+            {
+                let resolved =
+                    match crate::asset_resolver::resolve_relative_model_path(raw_path, None) {
+                        Ok(path) => path,
+                        Err(searched) => {
+                            tracing::debug!(
+                                searched = ?searched,
+                                raw_path,
+                                "NeuralAmp relative model path fallback to raw path"
+                            );
+                            raw_path.to_string()
+                        }
+                    };
+                node.set_string_parameter_impl(
+                    audio_engine::modules::neural_amp::PARAM_MODEL_PATH,
+                    &resolved,
+                );
+            }
+            #[cfg(not(feature = "std"))]
+            {
+                node.set_string_parameter_impl(
+                    audio_engine::modules::neural_amp::PARAM_MODEL_PATH,
+                    raw_path,
+                );
+            }
+        }
+        return Box::new(node);
+    }
+    #[cfg(feature = "convolution-ir")]
     if canonical_name.eq_ignore_ascii_case("Convolution")
         && let Some(ir_path) = plugin_path
         && let Some(ir_samples) =

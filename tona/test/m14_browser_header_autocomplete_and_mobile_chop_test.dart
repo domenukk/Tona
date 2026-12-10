@@ -153,9 +153,23 @@ void main() {
         );
       }
 
-      // 3. Verify M14.7: 7. sub_rumble and 8. acid_303 have full Row 1 width (didExceedMaxLines == false)
+      // 3. Verify M14.7: sub_rumble and acid_303 have full Row 1 width (didExceedMaxLines == false)
       // and [R] [M] [S] [A] buttons are mounted in Row 2 below Row 1
-      for (final trackTitle in const <String>['7. sub_rumble', '8. acid_303']) {
+      String indexedTrackTitle(String trackName) {
+        final idx = controller.arrangementTrackStrips.indexWhere(
+          (s) => s.name == trackName,
+        );
+        expect(
+          idx,
+          greaterThanOrEqualTo(0),
+          reason: 'Expected $trackName in concrete_monolith track strips',
+        );
+        return '${idx + 1}. $trackName';
+      }
+
+      final subRumbleTitle = indexedTrackTitle('sub_rumble');
+      final acidTitle = indexedTrackTitle('acid_303');
+      for (final trackTitle in <String>[subRumbleTitle, acidTitle]) {
         final titleFinder = find.text(trackTitle);
         expect(titleFinder, findsOneWidget);
         final renderObj = tester.renderObject(titleFinder);
@@ -168,7 +182,7 @@ void main() {
               'Track header "$trackTitle" on Row 1 must not truncate mid-word',
         );
       }
-      final subRumbleTitleCenter = tester.getCenter(find.text('7. sub_rumble'));
+      final subRumbleTitleCenter = tester.getCenter(find.text(subRumbleTitle));
       final subRumbleArmCenter = tester.getCenter(
         find.byKey(const Key('track_arm_btn_sub_rumble')),
       );

@@ -762,11 +762,19 @@ extension TonaStudioControllerStoreSyncExt on TonaStudioController {
               }
               _syncAllViewModelsFromLensAndSource();
               _syncWorkspaceTrackFilesFromImports();
-              broadcastLocalSourceEditOverWsIfNeeded(
-                _sourceCode,
-                baseRevision: prevRev,
-              );
+              if (isApplyingRemoteWsUpdate || isPendingRemoteWebBridgeSync) {
+                syncLastSentMainSource(_sourceCode);
+              } else {
+                broadcastLocalSourceEditOverWsIfNeeded(
+                  _sourceCode,
+                  baseRevision: prevRev,
+                );
+              }
               if (webBridge != null) {
+                browserStorageSetItem(
+                  kStudioStorageActiveProjectKey,
+                  webBridge!.projectId,
+                );
                 browserStorageSetItem(
                   studioStorageCodeKeyForProject(webBridge!.projectId),
                   _sourceCode,

@@ -14,7 +14,10 @@ use alloc::{
     vec::Vec,
 };
 
-use audio_engine::graph::{NodeId, ParamUnit};
+use audio_engine::{
+    commands::AudioCommand,
+    graph::{DataValue, NodeId, ParamUnit},
+};
 
 use super::{AudioRuntime, types::AutomationCurve};
 use crate::{
@@ -61,6 +64,7 @@ pub enum EngineScaleRule {
 #[derive(Debug, Clone)]
 pub struct CachedParamDispatchTarget {
     pub node_id: NodeId,
+    pub dense_id: Option<usize>,
     pub param_cow: Cow<'static, str>,
     pub baseline_key: (NodeId, String),
     pub mod_map_ids: Box<[NodeId]>,
@@ -151,6 +155,14 @@ impl CachedAutomationDispatch {
 #[must_use]
 fn intern_static_engine_param(name: &str) -> Cow<'static, str> {
     const STATIC_PARAM_NAMES: &[&str] = &[
+        "freq",
+        "frequency",
+        "freq1",
+        "freq2",
+        "shift",
+        "pitch_ratio",
+        "drive_db",
+        "filter_cutoff",
         "cutoff",
         "resonance",
         "res",
@@ -280,7 +292,7 @@ fn resolve_automatable_with_fallback(canonical_module: &str, param: &str) -> Opt
     })
 }
 
-fn build_single_target(
+pub fn build_single_target(
     runtime: &AudioRuntime,
     node_id: NodeId,
     canonical_module: &str,
@@ -339,9 +351,16 @@ fn build_single_target(
         }
     }
 
+    let dense_id = runtime
+        .context
+        .state
+        .node_id_to_dense
+        .get(&node_id)
+        .copied();
     let param_cow = intern_static_engine_param(&resolved_param);
     Some(CachedParamDispatchTarget {
         node_id,
+        dense_id,
         param_cow,
         baseline_key: (node_id, resolved_param),
         mod_map_ids: mm_vec.into_boxed_slice(),
@@ -351,7 +370,7 @@ fn build_single_target(
     })
 }
 
-fn resolve_companion_filter_target(
+pub fn resolve_companion_filter_target(
     runtime: &AudioRuntime,
     target_name: &str,
     raw_param: &str,
@@ -444,5 +463,147 @@ impl AudioRuntime {
             use_dynamic_fallback: is_dynamic,
             static_targets,
         }
+    }
+
+    /// Ensures `self.automation_dispatch_cache[curve_idx]` matches the active graph epoch and curve.
+    pub(crate) fn ensure_cached_automation_dispatch(&mut self, curve_idx: usize) {
+        if self.automation_dispatch_cache.len() != self.automations.len() {
+            self.automation_dispatch_cache
+                .resize_with(self.automations.len(), || None);
+        }
+        let needs_build = match &self.automation_dispatch_cache[curve_idx] {
+            Some(entry) => !entry.matches(self.graph_epoch, &self.automations[curve_idx]),
+            None => true,
+        };
+        if needs_build {
+            let built = self.build_cached_automation_dispatch(&self.automations[curve_idx]);
+            self.automation_dispatch_cache[curve_idx] = Some(built);
+        }
+    }
+
+    /// Applies one cached static automation target slot with zero steady-state heap allocations.
+    ///
+    /// Writes directly via `set_node_parameter_direct` when the command queue is empty, or
+    /// falls back to enqueuing `AudioCommand::UpdateParam` to preserve strict FIFO ordering.
+    pub(crate) fn apply_static_automation_slot(
+        &mut self,
+        curve_idx: usize,
+        slot_idx: usize,
+        norm_val: f32,
+        clear_step_lock: bool,
+        cmd_label: &'static str,
+    ) {
+        let Some(entry) = self
+            .automation_dispatch_cache
+            .get(curve_idx)
+            .and_then(Option::as_ref)
+            .filter(|e| !e.use_dynamic_fallback)
+        else {
+            return;
+        };
+        let Some(target) = entry.static_targets[slot_idx].as_ref() else {
+            return;
+        };
+        if let Some(slot) = self.locked_param_baselines.get_mut(&target.baseline_key) {
+            *slot = norm_val;
+        } else {
+            self.locked_param_baselines
+                .insert(target.baseline_key.clone(), norm_val);
+        }
+        if clear_step_lock && !self.active_step_locks.is_empty() {
+            self.active_step_locks.remove(&target.baseline_key);
+        }
+        if !self.context.has_pending_commands()
+            && let Some(dense_id) = target.dense_id
+            && self.context.state.set_node_parameter_direct(
+                dense_id,
+                target.node_id,
+                target.param_cow.as_ref(),
+                norm_val,
+            )
+        {
+            for &mm_id in &target.mod_map_ids {
+                let next_center = self.mod_map_sync.get(&mm_id).map_or(norm_val, |sync| {
+                    (norm_val + sync.offset).clamp(sync.lower, sync.upper)
+                });
+                if let Some(&mm_dense) = self.context.state.node_id_to_dense.get(&mm_id)
+                    && let Some(Some(mm_node)) = self.context.state.nodes.get_mut(mm_dense)
+                {
+                    mm_node.set_parameter(
+                        audio_engine::modules::mod_map::PARAM_CENTER,
+                        DataValue::Control(next_center),
+                    );
+                }
+            }
+        } else {
+            let sender = self.context.command_sender();
+            send_audio_command!(
+                sender,
+                AudioCommand::UpdateParam(target.node_id, target.param_cow.clone(), norm_val),
+                cmd_label
+            );
+            for &mm_id in &target.mod_map_ids {
+                let next_center = self.mod_map_sync.get(&mm_id).map_or(norm_val, |sync| {
+                    (norm_val + sync.offset).clamp(sync.lower, sync.upper)
+                });
+                send_audio_command!(
+                    sender,
+                    AudioCommand::UpdateParam(
+                        mm_id,
+                        Cow::Borrowed(audio_engine::modules::mod_map::PARAM_CENTER),
+                        next_center,
+                    ),
+                    cmd_label
+                );
+            }
+        }
+    }
+
+    /// Fast-path dispatch for a scheduled `automate` event backed by `self.automations[curve_idx]`,
+    /// eliminating per-event `String`/`Vec`/`ModuleRegistry` allocations across loop wraps.
+    pub(crate) fn try_dispatch_cached_automate_event(
+        &mut self,
+        curve_idx: usize,
+        is_db_unit: bool,
+    ) -> bool {
+        self.ensure_cached_automation_dispatch(curve_idx);
+        let scaled_slots = {
+            let Some(entry) = self
+                .automation_dispatch_cache
+                .get(curve_idx)
+                .and_then(Option::as_ref)
+            else {
+                return false;
+            };
+            if entry.use_dynamic_fallback {
+                return false;
+            }
+            let raw_val = self.automations[curve_idx].value_at_beat(self.current_beat);
+            let val = if is_db_unit {
+                crate::automation_shape::db_ramp_value_to_linear(raw_val)
+            } else {
+                raw_val
+            };
+            [
+                entry.static_targets[0]
+                    .as_ref()
+                    .map(|t| t.scale_value(f64::from(val))),
+                entry.static_targets[1]
+                    .as_ref()
+                    .map(|t| t.scale_value(f64::from(val))),
+            ]
+        };
+        for (slot_idx, slot_val) in scaled_slots.into_iter().enumerate() {
+            if let Some(norm_val) = slot_val {
+                self.apply_static_automation_slot(
+                    curve_idx,
+                    slot_idx,
+                    norm_val,
+                    true,
+                    "process_block:UpdateParam",
+                );
+            }
+        }
+        true
     }
 }

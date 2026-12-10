@@ -269,6 +269,8 @@ fn build_universal_valid_parameters_for(
         tona_studio_protocol::tonarack_patch::PARAM_PATCH.to_string(),
         "ir".to_string(),
         "ir_path".to_string(),
+        audio_engine::modules::neural_amp::PARAM_MODEL_PATH.to_string(),
+        audio_engine::modules::neural_amp::PARAM_NAM_JSON.to_string(),
         "param_mod_id".to_string(),
         "param_id".to_string(),
         "target".to_string(),
@@ -903,15 +905,16 @@ pub(crate) fn create_dsp_nodes(
     }
 }
 
-pub(crate) mod drum_params;
-pub use drum_params::normalize_decay_ms;
-pub(crate) use drum_params::{drum_type_to_pad_index, translate_drum_params_from_config};
+pub mod drum_params;
+pub(crate) use drum_params::translate_drum_params_from_config;
+pub use drum_params::{drum_type_to_pad_index, normalize_brightness_hz, normalize_decay_ms};
 pub mod input_routing;
 pub use input_routing::{
     AudioInputRoute, AudioInputRouteError, InputRouteExtractReport, InputRouteExtractStatus,
     MAX_AUDIO_INPUT_CHANNELS,
 };
 pub mod instrument_params;
+pub(crate) mod missing_plugin_placeholder;
 pub(crate) mod modulation_mapping;
 pub(crate) mod module_resolution;
 mod port_resolution;
@@ -920,11 +923,11 @@ use self::module_resolution::is_plugin_or_synth_alias;
 pub use self::{
     module_resolution::{
         FilterResponseFamily, chain_device_signature, closest_module_name, create_audio_module,
-        create_plugin_audio_module, create_plugin_audio_module_with_patch, get_module_description,
-        is_bus_constructor, is_known_audio_module, resolve_canonical_module,
-        resolve_canonical_module_cow, resolve_filter_topology_with_family,
-        resolve_node_filter_topology, unknown_module_message, validate_module_type,
-        waveform_for_callee,
+        create_plugin_audio_module, create_plugin_audio_module_with_patch,
+        create_plugin_audio_module_with_policy, get_module_description, is_bus_constructor,
+        is_known_audio_module, resolve_canonical_module, resolve_canonical_module_cow,
+        resolve_filter_topology_with_family, resolve_node_filter_topology, unknown_module_message,
+        validate_module_type, waveform_for_callee,
     },
     port_resolution::{
         cached_module_definition, resolve_automatable_parameter, resolve_modulation_target_port,

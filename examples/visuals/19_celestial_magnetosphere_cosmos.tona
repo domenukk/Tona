@@ -14,13 +14,7 @@ bpm: 116
 root: Eb2
 scale: #major
 
-kick = Drum(
-    #kick,
-    punch: 0.7,
-    decay: 230ms,
-    gain: 0.62,
-    analog_drift: 0.14,
-)
+kick = Drum(#kick, punch: 0.7, decay: 230ms, gain: 0.62, analog_drift: 0.14)
     .lpf(160hz)
 snare = VizSnare {}
 hat   = VizHatClosed {}

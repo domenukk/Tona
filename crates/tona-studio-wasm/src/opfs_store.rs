@@ -19,6 +19,9 @@ use wasm_bindgen::prelude::*;
 /// Project-independent global IndexedDB/OPFS key storing user-saved device presets (`M40.1`).
 pub const GLOBAL_USER_DEVICE_PRESETS_KEY: &str = "__tona_user_device_presets__";
 
+/// Project-independent global IndexedDB/OPFS key storing user-saved song/template presets.
+pub const GLOBAL_USER_SONG_PRESETS_KEY: &str = "__tona_user_song_presets__";
+
 /// Project-scoped named blob suffix storing the embedded `TonaJjRepo` history DAG (`M40.1`).
 pub const JJ_REPO_NAMED_BLOB: &str = "jj_repo.json";
 

@@ -390,7 +390,7 @@ extension _SamplerChopStudioPanelTrimExt on _SamplerChopStudioPanelState {
                         sliderKey: const Key('sampler_pitch_slider'),
                         compact: shortTray,
                         width: sliderW,
-                        label: 'Pitch Shift',
+                        label: shortTray ? 'Pitch' : 'Pitch Shift',
                         valueLabel:
                             '${chop.pitchSemitones >= 0 ? "+" : ""}${chop.pitchSemitones.toStringAsFixed(1)} st',
                         value: chop.pitchSemitones.clamp(-12.0, 12.0),
@@ -411,9 +411,14 @@ extension _SamplerChopStudioPanelTrimExt on _SamplerChopStudioPanelState {
                         sliderKey: const Key('sampler_cutoff_slider'),
                         compact: shortTray,
                         width: sliderW,
-                        label: '${chop.filterMode.shortLabel} Cutoff',
+                        label:
+                            shortTray
+                                ? chop.filterMode.shortLabel
+                                : '${chop.filterMode.shortLabel} Cutoff',
                         valueLabel:
-                            '${effectiveCutoffHz.toStringAsFixed(0)} Hz',
+                            effectiveCutoffHz >= 1000.0
+                                ? '${(effectiveCutoffHz / 1000.0).toStringAsFixed(1)} kHz'
+                                : '${effectiveCutoffHz.toStringAsFixed(0)} Hz',
                         value: effectiveCutoffHz.clamp(120.0, 16000.0),
                         min: 120.0,
                         max: 16000.0,
@@ -451,6 +456,295 @@ extension _SamplerChopStudioPanelTrimExt on _SamplerChopStudioPanelState {
           ),
         );
       },
+    );
+  }
+
+  static const double _kWaveformZoomActiveThreshold = 1.01;
+  static const double _kWaveformZoomDeltaEpsilon = 1e-4;
+  static const double _kWaveformScrollbarHeightPx = 6.0;
+  static const double _kWaveformScrollbarGapPx = 2.0;
+  static const double _kWaveformScrollbarMinThumbFactor = 0.08;
+  static const double _kWaveformScrollbarThumbAlpha = 0.65;
+
+  double get _effectiveWaveformZoom =>
+      (widget.onZoomChanged != null ? widget.zoomFactor : _localZoomFactor)
+          .clamp(kSamplerMinWaveformZoom, kSamplerMaxWaveformZoom);
+
+  void _anchorWaveformScrollForZoomChange({
+    required double oldZoom,
+    required double newZoom,
+    required double cursorPixelX,
+    required double viewportWidth,
+  }) {
+    final clampedOld = oldZoom.clamp(
+      kSamplerMinWaveformZoom,
+      kSamplerMaxWaveformZoom,
+    );
+    final clampedNew = newZoom.clamp(
+      kSamplerMinWaveformZoom,
+      kSamplerMaxWaveformZoom,
+    );
+    if (clampedNew <= _kWaveformZoomActiveThreshold) return;
+    final currentOffset =
+        _waveformScrollController.hasClients
+            ? _waveformScrollController.offset
+            : 0.0;
+    final nextOffset = computeAnchoredScrollOffset(
+      currentOffset: currentOffset,
+      cursorPixel: cursorPixelX,
+      oldZoom: clampedOld,
+      newZoom: clampedNew,
+      viewportExtent: viewportWidth,
+    );
+    jumpScrollAfterLayout(
+      _waveformScrollController,
+      nextOffset,
+      isMounted: () => mounted,
+    );
+  }
+
+  void _zoomWaveformAtCursor({
+    required double cursorPixelX,
+    required double scaleFactor,
+    required double viewportWidth,
+  }) {
+    final oldZoom = _effectiveWaveformZoom;
+    final newZoom = (oldZoom * scaleFactor).clamp(
+      kSamplerMinWaveformZoom,
+      kSamplerMaxWaveformZoom,
+    );
+    if ((newZoom - oldZoom).abs() < _kWaveformZoomDeltaEpsilon) return;
+    _anchorWaveformScrollForZoomChange(
+      oldZoom: oldZoom,
+      newZoom: newZoom,
+      cursorPixelX: cursorPixelX,
+      viewportWidth: viewportWidth,
+    );
+    final onChanged = widget.onZoomChanged;
+    if (onChanged != null) {
+      _pendingCursorAnchoredZoom = true;
+      onChanged(newZoom);
+    } else {
+      _updatePanelState(() => _localZoomFactor = newZoom);
+    }
+  }
+
+  void _scrubWaveformScrollbar(
+    double localDx,
+    double trackWidth,
+    double thumbFactor,
+  ) {
+    if (!_waveformScrollController.hasClients ||
+        !_waveformScrollController.position.hasContentDimensions ||
+        trackWidth <= 1.0) {
+      return;
+    }
+    final maxScroll = _waveformScrollController.position.maxScrollExtent;
+    if (maxScroll <= 0.0) return;
+    final thumbW = trackWidth * thumbFactor;
+    final travel = math.max(1.0, trackWidth - thumbW);
+    final fraction = ((localDx - thumbW * 0.5) / travel).clamp(0.0, 1.0);
+    _waveformScrollController.jumpTo(fraction * maxScroll);
+  }
+
+  Widget _buildZoomableWaveformViewport({
+    required Widget canvasStack,
+    required double zoom,
+    required double viewportWidth,
+    required double canvasWidth,
+    required double waveformHeight,
+    required Color trackColor,
+    required Color thumbColor,
+  }) {
+    final thumbFactor = (1.0 / zoom).clamp(
+      _kWaveformScrollbarMinThumbFactor,
+      1.0,
+    );
+    final Widget content =
+        zoom > _kWaveformZoomActiveThreshold
+            ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Expanded(
+                  child: SingleChildScrollView(
+                    key: const Key('sampler_waveform_horizontal_scroll'),
+                    controller: _waveformScrollController,
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: canvasWidth,
+                      height: math.max(
+                        16.0,
+                        waveformHeight -
+                            (_kWaveformScrollbarHeightPx +
+                                _kWaveformScrollbarGapPx),
+                      ),
+                      child: canvasStack,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: _kWaveformScrollbarGapPx),
+                LayoutBuilder(
+                  builder: (BuildContext context, BoxConstraints barBox) {
+                    final trackW = math.max(1.0, barBox.maxWidth);
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown:
+                          (TapDownDetails d) => _scrubWaveformScrollbar(
+                            d.localPosition.dx,
+                            trackW,
+                            thumbFactor,
+                          ),
+                      onHorizontalDragUpdate:
+                          (DragUpdateDetails d) => _scrubWaveformScrollbar(
+                            d.localPosition.dx,
+                            trackW,
+                            thumbFactor,
+                          ),
+                      child: ListenableBuilder(
+                        listenable: _waveformScrollController,
+                        builder: (BuildContext context, _) {
+                          double progress = 0.0;
+                          if (_waveformScrollController.hasClients &&
+                              _waveformScrollController
+                                  .position
+                                  .hasContentDimensions) {
+                            final maxScroll =
+                                _waveformScrollController
+                                    .position
+                                    .maxScrollExtent;
+                            if (maxScroll > 0.0) {
+                              progress = (_waveformScrollController.offset /
+                                      maxScroll)
+                                  .clamp(0.0, 1.0);
+                            }
+                          }
+                          return Container(
+                            key: const Key('sampler_waveform_zoom_scrollbar'),
+                            height: _kWaveformScrollbarHeightPx,
+                            decoration: BoxDecoration(
+                              color: trackColor,
+                              borderRadius: BorderRadius.circular(5.0),
+                            ),
+                            alignment: Alignment(-1.0 + 2.0 * progress, 0.0),
+                            child: FractionallySizedBox(
+                              widthFactor: thumbFactor,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: thumbColor.withValues(
+                                    alpha: _kWaveformScrollbarThumbAlpha,
+                                  ),
+                                  borderRadius: BorderRadius.circular(5.0),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+              ],
+            )
+            : canvasStack;
+
+    return EditorZoomSurface(
+      key: const Key('sampler_waveform_zoom_surface'),
+      onHorizontalZoom:
+          (double cursorX, double scaleFactor) => _zoomWaveformAtCursor(
+            cursorPixelX: cursorX,
+            scaleFactor: scaleFactor,
+            viewportWidth: viewportWidth,
+          ),
+      onHorizontalPan:
+          (double deltaPx) =>
+              panScrollControllerBy(_waveformScrollController, deltaPx),
+      child: content,
+    );
+  }
+
+  String? _resolveSelectedUnloadedSamplerTrackId(List<SampleChopLens> chops) {
+    final sel = (widget.controller.selectedInstrumentId ?? '').trim();
+    if (sel.isEmpty) return null;
+    if (chops.any(
+      (SampleChopLens c) =>
+          c.instrumentId.toLowerCase() == sel.toLowerCase() &&
+          c.samplePath.trim().isNotEmpty,
+    )) {
+      return null;
+    }
+    final pattern = RegExp(
+      '^\\s*(?:let\\s+)?${RegExp.escape(sel)}\\s*=\\s*Sample\\s*\\(\\s*\\)',
+      multiLine: true,
+    );
+    return pattern.hasMatch(widget.controller.sourceCode) ? sel : null;
+  }
+
+  Widget _buildUnloadedSamplerEmptyState({
+    required String trackId,
+    required StudioThemeData studioTheme,
+  }) {
+    final samples = widget.controller.allAvailableSamples.take(6).toList();
+    return Center(
+      key: Key('sampler_unloaded_empty_state_$trackId'),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              'No sample loaded on $trackId — pick one below or upload a WAV',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: AppConstants.monoFontFamily,
+                fontSize: 11.0,
+                color: studioTheme.secondaryText,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 10.0),
+            Wrap(
+              spacing: 6.0,
+              runSpacing: 6.0,
+              alignment: WrapAlignment.center,
+              children: <Widget>[
+                for (final entry in samples)
+                  InkWell(
+                    key: Key('sampler_empty_pick_${entry.fileName}'),
+                    borderRadius: BorderRadius.circular(6.0),
+                    onTap:
+                        () => widget.controller.swapTrackInstrument(
+                          trackId,
+                          'Sample("${entry.fileName}")',
+                        ),
+                    child: Container(
+                      height: 36.0,
+                      padding: const EdgeInsets.symmetric(horizontal: 10.0),
+                      decoration: BoxDecoration(
+                        color: studioTheme.interactiveSurface,
+                        borderRadius: BorderRadius.circular(6.0),
+                      ),
+                      child: Center(
+                        widthFactor: 1.0,
+                        child: Text(
+                          entry.title,
+                          style: TextStyle(
+                            fontFamily: AppConstants.monoFontFamily,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: studioTheme.primaryText,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

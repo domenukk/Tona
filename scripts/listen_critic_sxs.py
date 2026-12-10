@@ -17,7 +17,6 @@ import listen_critic_dsp as dsp_mod
 import listen_critic_schema as sc
 import numpy as np
 from listen_critic_schema import CriticError, JsonObject
-from scipy import signal as scipy_signal
 
 _SECS_PER_MIN: Final = 60.0
 _EIGHTHS_PER_BEAT: Final = 2.0
@@ -418,9 +417,7 @@ def _band_levels_db(ac: np.ndarray, rate: int, nyq: float) -> dict[int, float]:
         return {f: _BAND_FLOOR_DB for f in bands}
     norm = ac / ac_rms
     if norm.size >= _MIN_WELCH:
-        freqs, psd = scipy_signal.welch(
-            norm, rate, nperseg=min(_WELCH_SEG, int(norm.size))
-        )
+        freqs, psd = sig.welch_psd(norm, float(rate), min(_WELCH_SEG, int(norm.size)))
         df = float(freqs[1] - freqs[0]) if freqs.size > 1 else 1.0
     else:
         freqs, psd, df = np.empty(0), np.empty(0), 1.0

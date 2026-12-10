@@ -7,27 +7,11 @@ bpm: 122
 root: B2
 scale: #minor
 
-kick = Drum(
-    #kick,
-    punch: 0.68,
-    decay: 220ms,
-    gain: 0.6,
-    analog_drift: 0.14,
-)
+kick = Drum(#kick, punch: 0.68, decay: 220ms, gain: 0.6, analog_drift: 0.14)
     .lpf(160hz)
-snare = Drum(
-    #snare,
-    decay: 180ms,
-    gain: 0.44,
-    analog_drift: 0.14,
-)
+snare = Drum(#snare, decay: 180ms, gain: 0.44, analog_drift: 0.14)
     .lpf(15.6khz)
-hat = Drum(
-    #hat_closed,
-    decay: 65ms,
-    gain: 0.38,
-    analog_drift: 0.14,
-)
+hat = Drum(#hat_closed, decay: 65ms, gain: 0.38, analog_drift: 0.14)
     .eq(high_freq: 10khz, high: 2.5db)
     .lpf(16.2khz)
 sub = SubBass(voices: 2, cutoff: 280hz, gain: 0.4).lpf(210hz)

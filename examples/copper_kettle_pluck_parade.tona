@@ -20,8 +20,8 @@ hc_chug  = [X _ o _  x _ o _  X _ o _  x _ x o]
 hc_a1    = [X _ x _  X _ x _  X _ x _  X _ x o]
 hc_drive = [X o x _  X o x _  X o x _  X o x o]
 hc_coda  = [x _ o _  x _ o _  x _ o _  x _ _ _]
-ho_lift  = [_ _ _ _  _ _ _ _  _ _ _ _  _ _ X _]
-cr_hit   = [x _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+ho_lift  = [_:12  _ _ X _]
+cr_hit   = [x _:15]
 k_intro  = [x _ _ _  _ _ o _  x _ o _  _ _ _ _]
 k_groove = [X _ _ _  _ _ x _  X _ x _  _ _ x _]
 k_funky  = [X _ _ x  _ _ x _  X _ x _  _ _ x _]
@@ -31,14 +31,16 @@ s_main   = [_ _ _ _  X _ _ o  _ _ _ _  X _ _ o]
 s_drive  = [_ _ _ _  X _ _ o  _ _ o _  X _ _ o]
 s_mid    = [_ _ _ _  X _ _ o  _ o x _  X _ o x]
 s_turn   = [_ _ _ _  X _ o x  x X o x  _ o x _]
-th_mid   = [_ _ _ _  _ _ _ _  _ _ _ _  X _ x _]
-tl_mid   = [_ _ _ _  _ _ _ _  _ _ _ _  _ X _ x]
+th_mid   = [_:12  X _ x _]
+tl_mid   = [_:12  _ X _ x]
 th_turn  = [_ _ _ _  _ _ _ _  _ _ X x  X x _ _]
-tl_turn  = [_ _ _ _  _ _ _ _  _ _ _ _  _ x X x]
+tl_turn  = [_:12  _ x X x]
 
 // ── Intro: High Kettle Pips (2-Bar Figure), Pad Bed & 3-3-2 Chord Stabs (1/8 grid) ─
-pip_soft    = [D6@0.72 _ D6@0.58 A5@0.56  _ D6@0.7 F6@0.74 _] + [D6@0.76 _ D6@0.6 A5@0.58  _ C6@0.7 A5@0.66 _]
-pip_full    = [D6@0.84 _ D6@0.68 A5@0.64  _ D6@0.8 F6@0.84 _] + [D6@0.84 _ D6@0.68 A5@0.66  _ C6@0.8 A5@0.74 _]
+pip_soft    = [D6@0.72 _ D6@0.58 A5@0.56  _ D6@0.7 F6@0.74 _]
+            + [D6@0.76 _ D6@0.6 A5@0.58  _ C6@0.7 A5@0.66 _]
+pip_full    = [D6@0.84 _ D6@0.68 A5@0.64  _ D6@0.8 F6@0.84 _]
+            + [D6@0.84 _ D6@0.68 A5@0.66  _ C6@0.8 A5@0.74 _]
 intro_pings = pip_soft + pip_full * 2
 stb_dm      = [<D4 F4 A4>@0.7 _ _ <A3 D4 F4>@0.62  _ _ <D4 F4 A4>@0.74 _]
 stb_bb      = [<Bb3 D4 F4>@0.7 _ _ <Bb3 D4 F4>@0.62  _ _ <D4 F4 Bb4>@0.74 _]
@@ -49,7 +51,10 @@ stb_f       = [<A3 C4 F4>@0.7 _ _ <A3 C4 F4>@0.62  _ _ <C4 F4 A4>@0.74 _]
 stabs_intro = [_] * 16 + stb_dm * 4
 stabs_a     = stb_dm * 2 + stb_bb + stb_c + stb_dm * 2 + stb_gm + stb_a
 stabs_b     = stb_f + stb_c + stb_bb + stb_f + stb_f + stb_c + stb_bb + stb_a
-stabs_coda  = stb_dm * 4 + [<D4 F4 A4>@0.52 _ _ <A3 D4 F4>@0.46  _ _ <D4 F4 A4>@0.5 _] + [<D4 F4 A4>@0.38 _ _ <A3 D4 F4>@0.3  _ _ _ _] + [_] * 8
+stabs_coda  = stb_dm * 4
+            + [<D4 F4 A4>@0.52 _ _ <A3 D4 F4>@0.46  _ _ <D4 F4 A4>@0.5 _]
+            + [<D4 F4 A4>@0.38 _ _ <A3 D4 F4>@0.3  _ _ _ _]
+            + [_] * 8
 
 // ── Ensemble Pad Beds (1/4 grid, one chord per bar) ─────────────────────────
 pad_dm      = [<D4 F4 A4>@0.44 ~ ~ ~]
@@ -64,32 +69,103 @@ pad_bridge  = pad_a_8 + pad_b_8
 
 // ── Verse Hook (1/8 grid): Leap-and-Turn Motif, Sequenced Up to an A5 Peak ──
 // Bars 1-4 ask (Dm Dm Bb C), bars 5-8 answer from the peak and close on the dominant.
-lead_a1_8   = [D5@0.92 _ A4@0.8 D5@0.88  _ F5@0.92 E5@0.84 D5@0.86] + [A4@0.88 _ _ F4@0.8  A4@0.86 _ D5@0.9 _] + [D5@0.92 _ Bb4@0.8 D5@0.88  _ G5@0.94 F5@0.86 D5@0.86] + [E5@0.9 _ _ C5@0.82  E5@0.88 _ G5@0.92 _] + [A5@0.96 _ F5@0.84 A5@0.92  _ G5@0.9 F5@0.86 E5@0.86] + [D5@0.9 _ _ A4@0.82  D5@0.88 _ F5@0.9 _] + [G5@0.92 _ D5@0.84 Bb4@0.84  _ D5@0.88 G4@0.82 Bb4@0.86] + [A4@0.9 _ C#5@0.86 E5@0.92  _ A4@0.84 _ _]
-lead_a3_rep = [D5@0.94 _ A4@0.82 D5@0.9  _ F5@0.94 E5@0.86 D5@0.88] + [A4@0.9 _ A4@0.78 F4@0.82  A4@0.88 _ D5@0.9 E5@0.84] + [D5@0.94 _ Bb4@0.82 D5@0.9  _ G5@0.94 F5@0.88 D5@0.88] + [E5@0.92 _ E5@0.8 C5@0.84  E5@0.9 _ G5@0.92 A5@0.86] + [A5@0.96 _ F5@0.86 A5@0.94  _ G5@0.92 F5@0.88 E5@0.88] + [D5@0.92 _ D5@0.8 A4@0.84  D5@0.9 _ F5@0.9 G5@0.86] + [G5@0.94 _ D5@0.86 Bb4@0.86  _ D5@0.9 G4@0.84 Bb4@0.88] + [A4@0.92 _ C#5@0.88 E5@0.94  G5@0.9 _ E5@0.86 _]
+lead_a1_8   = [D5@0.92 _ A4@0.8 D5@0.88  _ F5@0.92 E5@0.84 D5@0.86]
+            + [A4@0.88 _ _ F4@0.8  A4@0.86 _ D5@0.9 _]
+            + [D5@0.92 _ Bb4@0.8 D5@0.88  _ G5@0.94 F5@0.86 D5@0.86]
+            + [E5@0.9 _ _ C5@0.82  E5@0.88 _ G5@0.92 _]
+            + [A5@0.96 _ F5@0.84 A5@0.92  _ G5@0.9 F5@0.86 E5@0.86]
+            + [D5@0.9 _ _ A4@0.82  D5@0.88 _ F5@0.9 _]
+            + [G5@0.92 _ D5@0.84 Bb4@0.84  _ D5@0.88 G4@0.82 Bb4@0.86]
+            + [A4@0.9 _ C#5@0.86 E5@0.92  _ A4@0.84 _ _]
+lead_a3_rep = [D5@0.94 _ A4@0.82 D5@0.9  _ F5@0.94 E5@0.86 D5@0.88]
+            + [A4@0.9 _ A4@0.78 F4@0.82  A4@0.88 _ D5@0.9 E5@0.84]
+            + [D5@0.94 _ Bb4@0.82 D5@0.9  _ G5@0.94 F5@0.88 D5@0.88]
+            + [E5@0.92 _ E5@0.8 C5@0.84  E5@0.9 _ G5@0.92 A5@0.86]
+            + [A5@0.96 _ F5@0.86 A5@0.94  _ G5@0.92 F5@0.88 E5@0.88]
+            + [D5@0.92 _ D5@0.8 A4@0.84  D5@0.9 _ F5@0.9 G5@0.86]
+            + [G5@0.94 _ D5@0.86 Bb4@0.86  _ D5@0.9 G4@0.84 Bb4@0.88]
+            + [A4@0.92 _ C#5@0.88 E5@0.94  G5@0.9 _ E5@0.86 _]
 lead_lo_a1  = lead_a1_8 - 1octave
-duet_a2     = [F4@0.86 _ D4@0.76 F4@0.84  _ A4@0.86 G4@0.78 F4@0.8] + [D4@0.82 _ _ D4@0.76  F4@0.82 _ A4@0.84 _] + [F4@0.86 _ D4@0.76 F4@0.84  _ Bb4@0.88 A4@0.8 F4@0.8] + [G4@0.84 _ _ E4@0.78  G4@0.84 _ C5@0.86 _] + [F5@0.9 _ D5@0.8 F5@0.88  _ E5@0.84 D5@0.8 A4@0.8] + [A4@0.84 _ _ F4@0.78  A4@0.84 _ D5@0.86 _] + [Bb4@0.86 _ Bb4@0.78 G4@0.8  _ Bb4@0.84 D4@0.78 G4@0.82] + [E4@0.84 _ A4@0.82 C#5@0.88  _ E4@0.8 _ _]
-cnt_a_8     = ([_ A3@0.88 _ _  D4@0.9 _ _ _] + [_ D4@0.86 F4@0.9 _  _ A3@0.84 _ D4@0.88] + [_ Bb3@0.88 _ _  D4@0.9 _ _ _]) + [_ G3@0.86 C4@0.9 _  _ E4@0.88 _ C4@0.84] + ([_ A3@0.88 _ _  D4@0.9 _ _ _] + [_ D4@0.86 F4@0.9 _  _ A3@0.84 _ D4@0.88] + [_ Bb3@0.88 _ _  D4@0.9 _ _ _]) + [_ E4@0.88 C#4@0.9 _  _ A3@0.86 _ E4@0.88]
+duet_a2     = [F4@0.86 _ D4@0.76 F4@0.84  _ A4@0.86 G4@0.78 F4@0.8]
+            + [D4@0.82 _ _ D4@0.76  F4@0.82 _ A4@0.84 _]
+            + [F4@0.86 _ D4@0.76 F4@0.84  _ Bb4@0.88 A4@0.8 F4@0.8]
+            + [G4@0.84 _ _ E4@0.78  G4@0.84 _ C5@0.86 _]
+            + [F5@0.9 _ D5@0.8 F5@0.88  _ E5@0.84 D5@0.8 A4@0.8]
+            + [A4@0.84 _ _ F4@0.78  A4@0.84 _ D5@0.86 _]
+            + [Bb4@0.86 _ Bb4@0.78 G4@0.8  _ Bb4@0.84 D4@0.78 G4@0.82]
+            + [E4@0.84 _ A4@0.82 C#5@0.88  _ E4@0.8 _ _]
+cnt_a_8     = ([_ A3@0.88 _ _  D4@0.9 _ _ _] + [_ D4@0.86 F4@0.9 _  _ A3@0.84 _ D4@0.88] + [_ Bb3@0.88 _ _  D4@0.9 _ _ _])
+            + [_ G3@0.86 C4@0.9 _  _ E4@0.88 _ C4@0.84]
+            + ([_ A3@0.88 _ _  D4@0.9 _ _ _] + [_ D4@0.86 F4@0.9 _  _ A3@0.84 _ D4@0.88] + [_ Bb3@0.88 _ _  D4@0.9 _ _ _])
+            + [_ E4@0.88 C#4@0.9 _  _ A3@0.86 _ E4@0.88]
 
 // ── Chorus Hook (1/8 grid): Rising Triad Lift to C6 & Sustained Legato Line ─
-lead_theme_b = [C5@0.9 _ F5@0.88 A5@0.94  _ G5@0.88 F5@0.86 _] + [E5@0.88 _ G5@0.9 _  C5@0.82 E5@0.86 G5@0.92 _] + [D5@0.9 _ F5@0.88 Bb5@0.94  _ A5@0.9 F5@0.86 _] + [C5@0.88 _ A4@0.8 C5@0.86  F5@0.92 _ _ _] + [C5@0.9 _ F5@0.88 A5@0.94  _ C6@0.96 A5@0.9 _] + [G5@0.9 _ E5@0.84 _  C5@0.82 E5@0.86 G5@0.92 _] + [F5@0.9 _ D5@0.84 F5@0.88  _ Bb4@0.82 D5@0.86 F5@0.9] + [E5@0.9 _ C#5@0.84 E5@0.9  A4@0.86 _ _ _]
-duet_b2      = [A4@0.84 _ C5@0.82 F5@0.88  _ E5@0.82 C5@0.8 _] + [C5@0.82 _ E5@0.84 _  G4@0.76 C5@0.8 E5@0.86 _] + [Bb4@0.84 _ D5@0.82 F5@0.88  _ F5@0.84 D5@0.8 _] + [A4@0.82 _ F4@0.76 A4@0.8  C5@0.86 _ _ _] + [A4@0.84 _ C5@0.82 F5@0.88  _ A5@0.9 F5@0.84 _] + [E5@0.84 _ C5@0.78 _  G4@0.76 C5@0.8 E5@0.86 _] + [D5@0.84 _ Bb4@0.78 D5@0.82  _ F4@0.76 Bb4@0.8 D5@0.84] + [C#5@0.84 _ A4@0.78 C#5@0.84  E4@0.8 _ _ _]
-theme_b1_sng = [_ _ _ _  A4@0.62 ~ ~ ~  ~ ~ ~ ~  C5@0.66 ~ ~ ~] + [G4@0.62 ~ ~ ~  ~ ~ ~ ~  E4@0.56 ~ ~ ~  ~ ~ _ _] + [_ _ _ _  F4@0.6 ~ ~ ~  ~ ~ ~ ~  Bb4@0.66 ~ ~ ~] + [A4@0.64 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  _ _ _ _] + [_ _ _ _  C5@0.68 ~ ~ ~  ~ ~ ~ ~  A4@0.6 ~ ~ ~] + [G4@0.62 ~ ~ ~  ~ ~ ~ ~  C5@0.68 ~ ~ ~  ~ ~ _ _] + [D5@0.7 ~ ~ ~  ~ ~ ~ ~  Bb4@0.62 ~ ~ ~  F4@0.56 ~ ~ ~] + [E4@0.58 ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _  _ _ _ _]
+lead_theme_b = [C5@0.9 _ F5@0.88 A5@0.94  _ G5@0.88 F5@0.86 _]
+             + [E5@0.88 _ G5@0.9 _  C5@0.82 E5@0.86 G5@0.92 _]
+             + [D5@0.9 _ F5@0.88 Bb5@0.94  _ A5@0.9 F5@0.86 _]
+             + [C5@0.88 _ A4@0.8 C5@0.86  F5@0.92 _ _ _]
+             + [C5@0.9 _ F5@0.88 A5@0.94  _ C6@0.96 A5@0.9 _]
+             + [G5@0.9 _ E5@0.84 _  C5@0.82 E5@0.86 G5@0.92 _]
+             + [F5@0.9 _ D5@0.84 F5@0.88  _ Bb4@0.82 D5@0.86 F5@0.9]
+             + [E5@0.9 _ C#5@0.84 E5@0.9  A4@0.86 _ _ _]
+duet_b2      = [A4@0.84 _ C5@0.82 F5@0.88  _ E5@0.82 C5@0.8 _]
+             + [C5@0.82 _ E5@0.84 _  G4@0.76 C5@0.8 E5@0.86 _]
+             + [Bb4@0.84 _ D5@0.82 F5@0.88  _ F5@0.84 D5@0.8 _]
+             + [A4@0.82 _ F4@0.76 A4@0.8  C5@0.86 _ _ _]
+             + [A4@0.84 _ C5@0.82 F5@0.88  _ A5@0.9 F5@0.84 _]
+             + [E5@0.84 _ C5@0.78 _  G4@0.76 C5@0.8 E5@0.86 _]
+             + [D5@0.84 _ Bb4@0.78 D5@0.82  _ F4@0.76 Bb4@0.8 D5@0.84]
+             + [C#5@0.84 _ A4@0.78 C#5@0.84  E4@0.8 _ _ _]
+theme_b1_sng = [_ _ _ _  A4@0.62 ~:7  C5@0.66 ~ ~ ~]
+             + [G4@0.62 ~:7  E4@0.56 ~ ~ ~  ~ ~ _ _]
+             + [_ _ _ _  F4@0.6 ~:7  Bb4@0.66 ~ ~ ~]
+             + [A4@0.64 ~:11  _ _ _ _]
+             + [_ _ _ _  C5@0.68 ~:7  A4@0.6 ~ ~ ~]
+             + [G4@0.62 ~:7  C5@0.68 ~ ~ ~  ~ ~ _ _]
+             + [D5@0.7 ~:7  Bb4@0.62 ~ ~ ~  F4@0.56 ~ ~ ~]
+             + [E4@0.58 ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _  _ _ _ _]
 
 // ── Bridge: High Legato Lead Over Broken-Chord Plucks & Offbeat Echoes ──────
-sng_br_a    = [A5@0.78 ~ ~ ~  ~ ~ ~ ~  D6@0.82 ~ ~ ~  ~ ~ ~ ~] + [~ ~ ~ ~  A5@0.74 ~ ~ ~  F5@0.72 ~ ~ ~  ~ ~ _ _] + [Bb5@0.78 ~ ~ ~  ~ ~ ~ ~  D6@0.82 ~ ~ ~  ~ ~ ~ ~] + [C6@0.8 ~ ~ ~  ~ ~ ~ ~  G5@0.74 ~ ~ ~  ~ ~ _ _] + [_ _ _ _  D6@0.82 ~ ~ ~  ~ ~ ~ ~  F6@0.86 ~ ~ ~] + [E6@0.82 ~ ~ ~  D6@0.8 ~ ~ ~  A5@0.76 ~ ~ ~  ~ ~ _ _] + [Bb5@0.78 ~ ~ ~  ~ ~ ~ ~  D6@0.82 ~ ~ ~  G5@0.74 ~ ~ ~] + [A5@0.78 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _]
+sng_br_a    = [A5@0.78 ~:7  D6@0.82 ~:7]
+            + [~ ~ ~ ~  A5@0.74 ~ ~ ~  F5@0.72 ~ ~ ~  ~ ~ _ _]
+            + [Bb5@0.78 ~:7  D6@0.82 ~:7]
+            + [C6@0.8 ~:7  G5@0.74 ~ ~ ~  ~ ~ _ _]
+            + [_ _ _ _  D6@0.82 ~:7  F6@0.86 ~ ~ ~]
+            + [E6@0.82 ~ ~ ~  D6@0.8 ~ ~ ~  A5@0.76 ~ ~ ~  ~ ~ _ _]
+            + [Bb5@0.78 ~:7  D6@0.82 ~ ~ ~  G5@0.74 ~ ~ ~]
+            + [A5@0.78 ~ ~ ~  ~:8  ~ ~ _ _]
 sing_br_all = sng_br_a + (theme_b1_sng + 1octave)
 plk_br_dm   = [A4@0.84 D5@0.76 _ F5@0.84  D5@0.74 _ A4@0.8 D5@0.76]
 plk_br_bb   = [Bb4@0.84 D5@0.76 _ F5@0.84  D5@0.74 _ Bb4@0.8 D5@0.76]
 plk_br_c    = [G4@0.84 C5@0.76 _ E5@0.84  C5@0.74 _ G4@0.8 C5@0.76]
 plk_br_f    = [A4@0.86 C5@0.78 _ F5@0.86  C5@0.76 _ A4@0.82 C5@0.78]
 plk_br_end  = [A4@0.86 C#5@0.78 _ E5@0.86  C#5@0.76 _ A4@0.82 E5@0.84]
-plk_br_a    = plk_br_dm * 2 + plk_br_bb + plk_br_c + plk_br_dm * 2 + [G4@0.84 Bb4@0.76 _ D5@0.84  Bb4@0.74 _ G4@0.8 Bb4@0.76] + plk_br_end
-plk_br_b    = plk_br_f + plk_br_c + plk_br_bb + plk_br_f + plk_br_f + plk_br_c + plk_br_bb + plk_br_end
-plk_br_hi   = ([_ _ C6@0.9 _  _ A5@0.86 _ F5@0.84] + [_ _ C6@0.9 _  _ G5@0.86 _ E5@0.84] + [_ _ Bb5@0.9 _  _ F5@0.86 _ D5@0.84] + [_ _ C6@0.92 _  _ A5@0.86 _ F5@0.84]) + [_ _ C6@0.9 _  _ A5@0.86 _ F5@0.84] + [_ _ C6@0.9 _  _ G5@0.86 _ E5@0.84] + [_ _ Bb5@0.9 _  _ F5@0.86 _ D5@0.84] + [_ _ A5@0.92 _  _ E5@0.88 _ C#5@0.86]
+plk_br_a    = plk_br_dm * 2
+            + plk_br_bb
+            + plk_br_c
+            + plk_br_dm * 2
+            + [G4@0.84 Bb4@0.76 _ D5@0.84  Bb4@0.74 _ G4@0.8 Bb4@0.76]
+            + plk_br_end
+plk_br_b    = plk_br_f
+            + plk_br_c
+            + plk_br_bb
+            + plk_br_f
+            + plk_br_f
+            + plk_br_c
+            + plk_br_bb
+            + plk_br_end
+plk_br_hi   = ([_ _ C6@0.9 _  _ A5@0.86 _ F5@0.84] + [_ _ C6@0.9 _  _ G5@0.86 _ E5@0.84] + [_ _ Bb5@0.9 _  _ F5@0.86 _ D5@0.84] + [_ _ C6@0.92 _  _ A5@0.86 _ F5@0.84])
+            + [_ _ C6@0.9 _  _ A5@0.86 _ F5@0.84]
+            + [_ _ C6@0.9 _  _ G5@0.86 _ E5@0.84]
+            + [_ _ Bb5@0.9 _  _ F5@0.86 _ D5@0.84]
+            + [_ _ A5@0.92 _  _ E5@0.88 _ C#5@0.86]
 
 // ── Finale Low Pluck & Coda Horn Dyads (1/8 grid) ───────────────────────────
 finale_low_8 = lead_a3_rep - 1octave
-coda_horn    = ([<A4 D5>@0.9 _ <A4 D5>@0.8 <D5 F5>@0.86  _ <A4 D5>@0.8 _ _] + [<F4 A4>@0.86 _ <A4 D5>@0.82 _  <D5 F5>@0.88 _ _ _]) * 2 + [<A4 D5>@0.74 _ <A4 D5>@0.66 <D5 F5>@0.7  _ <A4 D5>@0.64 _ _] + [<F4 A4>@0.58 _ <A4 D5>@0.52 _  <D5 F5>@0.5 _ _ _] + [<A4 D5>@0.5 _ _ _  _ _ _ _]
+coda_horn    = ([<A4 D5>@0.9 _ <A4 D5>@0.8 <D5 F5>@0.86  _ <A4 D5>@0.8 _ _] + [<F4 A4>@0.86 _ <A4 D5>@0.82 _  <D5 F5>@0.88 _ _ _]) * 2
+             + [<A4 D5>@0.74 _ <A4 D5>@0.66 <D5 F5>@0.7  _ <A4 D5>@0.64 _ _]
+             + [<F4 A4>@0.58 _ <A4 D5>@0.52 _  <D5 F5>@0.5 _ _ _]
+             + [<A4 D5>@0.5 _ _ _  _ _ _ _]
 
 // ── Warm Syncopated Analog Ladder Bassline (root, fifth and octave pushes) ──
 bas_dm       = [D2@0.94 _ _ D2@0.8  _ _ A2@0.84 _  D2@0.92 _ D3@0.82 _  _ A2@0.8 D2@0.84 _]
@@ -99,10 +175,16 @@ bas_c        = [C2@0.94 _ _ C2@0.8  _ _ G2@0.84 _  C2@0.92 _ C3@0.82 _  _ G2@0.8
 bas_gm       = [G1@0.94 _ _ G1@0.8  _ _ D2@0.84 _  G1@0.92 _ G2@0.82 _  _ D2@0.8 G1@0.84 _]
 bas_a        = [A1@0.94 _ _ A1@0.8  _ _ E2@0.84 _  A1@0.92 _ A2@0.82 _  _ E2@0.8 C#2@0.84 _]
 bas_f        = [F2@0.94 _ _ F2@0.8  _ _ C3@0.84 _  F2@0.92 _ A2@0.82 _  _ C3@0.8 F2@0.84 _]
-bass_intro_6 = [_] * 32 + [_ _ _ _  _ _ _ _  D2@0.8 _ D3@0.7 _  _ A2@0.74 D2@0.8 _] + bas_dm * 2 + bas_dm_fill
+bass_intro_6 = [_] * 32
+             + [_ _ _ _  _ _ _ _  D2@0.8 _ D3@0.7 _  _ A2@0.74 D2@0.8 _]
+             + bas_dm * 2
+             + bas_dm_fill
 bass_a_8     = bas_dm + bas_dm_fill + bas_bb + bas_c + bas_dm + bas_dm_fill + bas_gm + bas_a
 bass_b_8     = bas_f + bas_c + bas_bb + bas_f + bas_f + bas_c + bas_bb + bas_a
-bass_coda_7  = (bas_dm + bas_dm_fill) * 2 + [D2@0.84 _ _ D2@0.7  _ _ A2@0.74 _  D2@0.8 _ D3@0.72 _  _ A2@0.68 D2@0.72 _] + [D2@0.76 _ _ D2@0.62  _ _ A2@0.64 _  D2@0.7 _ _ _  A2@0.64 _ D2@0.68 _] + [_ _ A2@0.7 _  D2@0.88 _ _ _  _ _ _ _  _ _ _ _]
+bass_coda_7  = (bas_dm + bas_dm_fill) * 2
+             + [D2@0.84 _ _ D2@0.7  _ _ A2@0.74 _  D2@0.8 _ D3@0.72 _  _ A2@0.68 D2@0.72 _]
+             + [D2@0.76 _ _ D2@0.62  _ _ A2@0.64 _  D2@0.7 _ _ _  A2@0.64 _ D2@0.68 _]
+             + [_ _ A2@0.7 _  D2@0.88 _:11]
 
 // ── Ladder-Filter Synth Voices, Studio Drum Kit & Transparent Master ────────
 kick = kick { punch: 0.62, decay: 165ms, tone: 74hz, gain: 0.36 }.hpf(48hz)
@@ -116,13 +198,7 @@ kick = kick { punch: 0.62, decay: 165ms, tone: 74hz, gain: 0.36 }.hpf(48hz)
         high: 0.8db,
     )
     .lpf(5.4khz)
-    .compress(
-        thresh: -16.5db,
-        ratio: 2.2,
-        attack: 6ms,
-        release: 55ms,
-        makeup: 0.6db,
-    )
+    .compress(thresh: -16.5db, ratio: 2.2, attack: 6ms, release: 55ms, makeup: 0.6db)
     .amp(gain: -0.6db)
 snare = snare { snap: 0.52, tone: 194hz, decay: 155ms, gain: 0.42 }.hpf(125hz)
     .eq(
@@ -142,36 +218,12 @@ crash = crash { pan: -0.46, decay: 920ms, gain: 0.34 }.hpf(480hz)
     .eq(high_freq: 8khz, high: 1.8db)
     .lpf(16.2khz)
 hat_c = hat_c { pan: 0.48, brightness: 9.8khz, tone: 0.46, decay: 52ms, gain: 0.32 }.hpf(3khz)
-    .eq(
-        peak1_freq: 4.8khz,
-        peak1_gain: 1.6db,
-        peak1_q: 0.9,
-        high_freq: 8khz,
-        high: 2.6db,
-    )
-    .compress(
-        thresh: -18db,
-        ratio: 2,
-        attack: 5ms,
-        release: 42ms,
-        makeup: 0.6db,
-    )
+    .eq(peak1_freq: 4.8khz, peak1_gain: 1.6db, peak1_q: 0.9, high_freq: 8khz, high: 2.6db)
+    .compress(thresh: -18db, ratio: 2, attack: 5ms, release: 42ms, makeup: 0.6db)
     .lpf(16.6khz)
 hat_o = hat_o { pan: -0.46, brightness: 9.6khz, tone: 0.46, decay: 155ms, gain: 0.52 }.hpf(2.8khz)
-    .eq(
-        peak1_freq: 4.8khz,
-        peak1_gain: 1.6db,
-        peak1_q: 0.9,
-        high_freq: 8khz,
-        high: 2.4db,
-    )
-    .compress(
-        thresh: -18db,
-        ratio: 2,
-        attack: 5ms,
-        release: 45ms,
-        makeup: 0.6db,
-    )
+    .eq(peak1_freq: 4.8khz, peak1_gain: 1.6db, peak1_q: 0.9, high_freq: 8khz, high: 2.4db)
+    .compress(thresh: -18db, ratio: 2, attack: 5ms, release: 45ms, makeup: 0.6db)
     .lpf(16.6khz)
 tom_hi = Drum(
     #high_tom,
@@ -257,13 +309,7 @@ ladder_bass = PolySynth(
         high: 2.6db,
     )
     .lpf(3.4khz)
-    .compress(
-        thresh: -16.5db,
-        ratio: 2.2,
-        attack: 6ms,
-        release: 65ms,
-        makeup: 0.8db,
-    )
+    .compress(thresh: -16.5db, ratio: 2.2, attack: 6ms, release: 65ms, makeup: 0.8db)
     .mono_maker(120hz)
     .amp(pan: -0.08, gain: -3.6db)
 
@@ -302,20 +348,8 @@ intro_pop = PolySynth(
     vel_to_cutoff: 4,
 )
     .hpf(520hz)
-    .eq(
-        peak1_freq: 3.5khz,
-        peak1_gain: 2db,
-        peak1_q: 0.9,
-        high_freq: 6.8khz,
-        high: 2.4db,
-    )
-    .compress(
-        thresh: -18db,
-        ratio: 2,
-        attack: 5ms,
-        release: 50ms,
-        makeup: 1db,
-    )
+    .eq(peak1_freq: 3.5khz, peak1_gain: 2db, peak1_q: 0.9, high_freq: 6.8khz, high: 2.4db)
+    .compress(thresh: -18db, ratio: 2, attack: 5ms, release: 50ms, makeup: 1db)
     .chorus(#dimension, mix: 0.2)
     .reverb(
         #plate,
@@ -378,13 +412,7 @@ kettle_pluck = PolySynth(
         high_freq: 7.4khz,
         high: 3.4db,
     )
-    .compress(
-        thresh: -19db,
-        ratio: 2,
-        attack: 6ms,
-        release: 50ms,
-        makeup: 1.4db,
-    )
+    .compress(thresh: -19db, ratio: 2, attack: 6ms, release: 50ms, makeup: 1.4db)
     .chorus(#dimension, mix: 0.18)
     .reverb(
         #plate,
@@ -426,13 +454,7 @@ bridge_arp_comp = StaccatoLadderPluck(
         high_freq: 7.4khz,
         high: 3.4db,
     )
-    .compress(
-        thresh: -20db,
-        ratio: 2,
-        attack: 6ms,
-        release: 50ms,
-        makeup: 1.8db,
-    )
+    .compress(thresh: -20db, ratio: 2, attack: 6ms, release: 50ms, makeup: 1.8db)
     .chorus(#dimension, mix: 0.18)
     .reverb(
         #plate,
@@ -495,13 +517,7 @@ kettle_duet = PolySynth(
         high_freq: 7.4khz,
         high: 3.4db,
     )
-    .compress(
-        thresh: -19db,
-        ratio: 2,
-        attack: 6ms,
-        release: 50ms,
-        makeup: 1.4db,
-    )
+    .compress(thresh: -19db, ratio: 2, attack: 6ms, release: 50ms, makeup: 1.4db)
     .chorus(#dimension, mix: 0.18)
     .reverb(
         #plate,
@@ -543,13 +559,7 @@ low_pluck = StaccatoLadderPluck(
         high_freq: 7khz,
         high: 3.4db,
     )
-    .compress(
-        thresh: -20db,
-        ratio: 2.2,
-        attack: 6ms,
-        release: 50ms,
-        makeup: 1.8db,
-    )
+    .compress(thresh: -20db, ratio: 2.2, attack: 6ms, release: 50ms, makeup: 1.8db)
     .chorus(#dimension, mix: 0.22)
     .reverb(
         #plate,
@@ -591,13 +601,7 @@ low_counter_comp = StaccatoLadderPluck(
         high_freq: 7khz,
         high: 3.2db,
     )
-    .compress(
-        thresh: -20db,
-        ratio: 2.2,
-        attack: 6ms,
-        release: 50ms,
-        makeup: 1.6db,
-    )
+    .compress(thresh: -20db, ratio: 2.2, attack: 6ms, release: 50ms, makeup: 1.6db)
     .chorus(#dimension, mix: 0.18)
     .reverb(
         #plate,
@@ -659,13 +663,7 @@ singing_lead = PolySynth(
         high_freq: 7.4khz,
         high: 2.4db,
     )
-    .compress(
-        thresh: -17db,
-        ratio: 2.2,
-        attack: 6ms,
-        release: 65ms,
-        makeup: 1.2db,
-    )
+    .compress(thresh: -17db, ratio: 2.2, attack: 6ms, release: 65ms, makeup: 1.2db)
     .chorus(#dimension, mix: 0.18)
     .reverb(
         #plate,
@@ -719,13 +717,7 @@ horn_coda = PolySynth(
         high_freq: 7khz,
         high: 2.4db,
     )
-    .compress(
-        thresh: -17db,
-        ratio: 2.2,
-        attack: 6ms,
-        release: 58ms,
-        makeup: 1.6db,
-    )
+    .compress(thresh: -17db, ratio: 2.2, attack: 6ms, release: 58ms, makeup: 1.6db)
     .chorus(#ensemble, warmth: 0.38, mix: 0.24)
     .reverb(
         #plate,
@@ -784,13 +776,7 @@ chord_stabs = PolySynth(
         high_freq: 7.4khz,
         high: 3.2db,
     )
-    .compress(
-        thresh: -18db,
-        ratio: 2.2,
-        attack: 6ms,
-        release: 55ms,
-        makeup: 1.2db,
-    )
+    .compress(thresh: -18db, ratio: 2.2, attack: 6ms, release: 55ms, makeup: 1.2db)
     .reverb(
         #plate,
         decay: 1.15s,
@@ -834,15 +820,7 @@ ensemble_pad = PolySynth(
     vel_to_filter_env: 0.25,
 )
     .chorus(#ensemble, warmth: 0.42, mix: 0.26)
-    .reverb(
-        #plate,
-        decay: 1.5s,
-        pre_delay: 16ms,
-        damp: 0.3,
-        er_level: 0.24,
-        width: 0.92,
-        mix: 0.26,
-    )
+    .reverb(#plate, decay: 1.5s, pre_delay: 16ms, damp: 0.3, er_level: 0.24, width: 0.92, mix: 0.26)
     .hpf(280hz)
     .eq(
         low_freq: 380hz,
@@ -859,14 +837,7 @@ ensemble_pad = PolySynth(
     .lpf(16.5khz)
     .amp(pan: -0.22, gain: 3.4db)
 
-drum_bus = Bus(
-    hat_c,
-    hat_o,
-    crash,
-    snare,
-    tom_hi,
-    tom_lo,
-)
+drum_bus = Bus(hat_c, hat_o, crash, snare, tom_hi, tom_lo)
     .hpf(85hz)
     .eq(
         low_freq: 185hz,
@@ -880,13 +851,7 @@ drum_bus = Bus(
         high_freq: 8.2khz,
         high: 2.2db,
     )
-    .compress(
-        thresh: -17.5db,
-        ratio: 2,
-        attack: 6ms,
-        release: 55ms,
-        makeup: 0.6db,
-    )
+    .compress(thresh: -17.5db, ratio: 2, attack: 6ms, release: 55ms, makeup: 0.6db)
     .reverb(
         #plate,
         decay: 0.85s,
@@ -1159,14 +1124,14 @@ mix {
     mix_bus.gain 0.82 -> 0.24 over 5bars -> 0 over 2bars
     drum_bus.gain 0.7 -> 0.24 over 7bars
     horn_coda.cutoff 3.2khz -> 1.8khz over 7bars
-    kick        ((k_funky * 4 + k_fill + [x _ _ _  _ _ o _  x _ _ _  _ _ o _] + [_ _ o _  X _ _ _  _ _ _ _  _ _ _ _]).vel(0.8))
-    snare       (s_drive * 4 + s_turn + [_ _ _ _  x _ _ _  _ _ _ _  o _ _ _] + [_ _ _ _  X _ _ _  _ _ _ _  _ _ _ _])
+    kick        ((k_funky * 4 + k_fill + [x _ _ _  _ _ o _  x _ _ _  _ _ o _] + [_ _ o _  X _:11]).vel(0.8))
+    snare       (s_drive * 4 + s_turn + [_ _ _ _  x _ _ _  _ _ _ _  o _ _ _] + [_ _ _ _  X _:11])
     snare.humanize(timing: 4.5ms, vel: 0.08)
     tom_hi      ([_] * 64 + th_turn + [_] * 32)
     tom_hi.humanize(timing: 5ms, vel: 0.09)
     tom_lo      ([_] * 64 + tl_turn + [_] * 32)
     tom_lo.humanize(timing: 5ms, vel: 0.09)
-    hat_c       (hc_drive * 4 + hc_coda * 2 + [o _ x _  x _ _ _  _ _ _ _  _ _ _ _])
+    hat_c       (hc_drive * 4 + hc_coda * 2 + [o _ x _  x _:11])
     hat_c.humanize(timing: 3.5ms, vel: 0.07)
     ladder_bass (bass_coda_7.gate(0.74))
     ladder_bass.humanize(timing: 3ms, vel: 0.06)

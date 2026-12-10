@@ -74,10 +74,10 @@ pub use upward_compressor::UpwardCompressorNode;
 pub mod high_pass;
 pub use high_pass::{HighPassNode, LowPassNode};
 /// Convolution reverb using impulse responses.
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "convolution-ir")]
 pub mod convolution;
-#[cfg(feature = "all_modules")]
-pub use convolution::{ConvolutionNode, ConvolutionState};
+#[cfg(feature = "convolution-ir")]
+pub use convolution::{ConvolutionNode, ConvolutionState, ConvolutionSwapRequest, PartitionedIr};
 /// Streams audio to disk in real time.
 #[cfg(feature = "std")]
 pub mod disk_writer;
@@ -95,6 +95,9 @@ pub use delay::{DelayNode, DelayState};
 /// Waveshaping and saturation distortion with multiple algorithms.
 pub mod distortion;
 pub use distortion::{DistortionNode, DistortionState};
+/// Pure-Rust Neural Amp Modeler (`.nam`) amplifier, pedal, and studio gear modeler.
+pub mod neural_amp;
+pub use neural_amp::{NamDspModel, NamLoadedMessage, NeuralAmpNode, NeuralAmpState};
 /// DJ deck with beatmatching, cueing, and transport controls.
 pub mod dj_deck;
 pub use dj_deck::{DjDeckNode, DjDeckState};
@@ -108,9 +111,9 @@ pub use drum_rack::{DrumRackNode, DrumRackPadState};
 pub mod macro_rack;
 pub use macro_rack::{Lr4ThreeBandSplitter, MacroRackNode, MacroRackProcessor, ParallelChainMode};
 /// Multi-effect chain processor (tremolo, chorus, phaser, etc.).
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub mod effects_processor;
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub use effects_processor::{EffectsNode, EffectsState};
 /// ADSR envelope generator for modulation routing.
 pub mod envelope;
@@ -208,17 +211,17 @@ pub use midi_output::MidiOutputNode;
 pub mod mixer;
 pub use mixer::{MixerNode, MixerState};
 /// Time-based modulation effects (chorus, flanger, phaser).
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub mod mod_effect;
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub use mod_effect::{ModEffectNode, ModEffectState};
 /// Audio-rate modulation matrix.
 pub mod audio_mod_matrix;
 pub use audio_mod_matrix::{AudioModMatrixNode, AudioModMatrixState};
 /// Signal multiplier / splitter utility.
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub mod mult;
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub use mult::{MultNode, MultState};
 /// Multi-band dynamics compressor with crossover control.
 pub mod multiband_compressor;
@@ -234,9 +237,9 @@ pub use noise::{NoiseNode, NoiseState};
 pub mod noise_gate;
 pub use noise_gate::{NoiseGateNode, NoiseGateState};
 /// Nitro polysynth engine (experimental).
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub mod nitro;
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub use nitro::{NitroNode, NitroState};
 /// Tape saturation, wow/flutter, and lo-fi effect.
 pub mod tape_effect;
@@ -273,9 +276,9 @@ pub use formant::{FormantNode, FormantState};
 pub mod output;
 pub use output::{OutputNode, OutputState};
 /// Oversampling wrapper for anti-aliased processing.
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub mod oversample;
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub use oversample::OversampleNode;
 /// Live performance effects (stutter, tape stop, filter sweep).
 pub mod performance_fx;
@@ -294,9 +297,9 @@ pub use pitch_shifter::{PitchShifterNode, PitchShifterState};
 pub mod poly_synth;
 pub use poly_synth::{PolySynthNode, PolySynthState};
 /// Transient punch enhancement effect.
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub mod punch;
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub use punch::{PunchNode, PunchState};
 /// Random value and trigger generator for modulation.
 pub mod random;
@@ -331,15 +334,20 @@ pub mod midi_cc;
 #[cfg(feature = "all_modules")]
 pub mod midi_utilities;
 /// FFT-based spectral processing (freeze, blur, smear).
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub mod spectral;
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub use spectral::{SpectralNode, SpectralState};
 /// Spatial audio (3D panning, ambisonics, multichannel bed/object rendering).
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "spatial-3d")]
 pub mod spatial;
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "spatial-3d")]
 pub use spatial::{AmbisonicsEncodeNode, AtmosNode, AtmosState};
+/// Zero-alloc 3D binaural emitter node (ISO 9613-1 air absorption, occlusion, 343 m/s delay, HRTF).
+#[cfg(feature = "spatial-3d")]
+pub mod spatial_3d;
+#[cfg(feature = "spatial-3d")]
+pub use spatial_3d::{Spatial3dNode, Spatial3dState};
 /// Stereo width and mid/side balance adjustment.
 pub mod stereo_imager;
 #[cfg(feature = "super-nodes")]
@@ -448,9 +456,9 @@ pub mod external_hardware_fx;
 pub use external_hardware_fx::ExternalHardwareFxNode;
 
 /// Track-level bus for grouping and submix routing.
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub mod track_bus;
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub use track_bus::TrackBusNode;
 /// LUFS loudness metering (EBU R128).
 pub mod metering;
@@ -466,9 +474,9 @@ pub use vst3::SandboxedVst3Node;
 #[cfg(all(feature = "vst3", feature = "all_modules", not(target_arch = "wasm32")))]
 pub use vst3::Vst3Node;
 /// Combines multiple voice outputs into a single stream.
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub mod voice_combiner;
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub use voice_combiner::{VoiceCombinerNode, VoiceCombinerState};
 /// Control voltage output for analog/modular hardware.
 pub mod cv_out;
@@ -741,9 +749,9 @@ pub mod vocoder;
 pub use vocoder::{VocoderNode, VocoderState};
 
 /// Sibilance-targeted dynamic EQ (de-esser).
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub mod de_esser;
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub use de_esser::{DeEsserNode, DeEsserState};
 
 /// Maps raw bipolar modulation onto a parameter range around its base value.
@@ -780,7 +788,9 @@ pub mod dj_fx;
 pub use dj_fx::{DjFxNode, DjFxState};
 
 /// DJ remix deck for triggering one-shot samples and loops.
+#[cfg(feature = "all_modules")]
 pub mod dj_remix_deck;
+#[cfg(feature = "all_modules")]
 pub use dj_remix_deck::{DjRemixDeckNode, DjRemixDeckState};
 
 /// DJ freeze effect (beat-repeat / stutter).
@@ -822,9 +832,9 @@ pub mod cv_gate;
 pub use cv_gate::CvGateNode;
 
 /// Physical-modeling modal synthesis via parallel resonant filters.
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub mod modal_synth;
-#[cfg(feature = "all_modules")]
+#[cfg(feature = "synth-fx")]
 pub use modal_synth::{Material, ModalSynthNode};
 
 /// Physical spring reverb model with dispersive delay lines.
@@ -898,6 +908,7 @@ pub mod names {
     pub const MODULE_GRAIN_DELAY: &str = "GrainDelay";
     pub const MODULE_AMBISONICS_ENCODE: &str = "AmbisonicsEncode";
     pub const MODULE_ATMOS: &str = "Atmos";
+    pub const MODULE_SPATIAL_3D: &str = "Spatial3d";
     pub const MODULE_WFS: &str = "WavefieldSynthesis";
 
     pub const MODULE_CHORUS: &str = "Chorus";
@@ -934,6 +945,7 @@ pub mod names {
     pub const MODULE_PUNCH: &str = "Punch";
     pub const MODULE_NITRO: &str = "Nitro";
     pub const MODULE_HOWLER: &str = "Howler";
+    pub const MODULE_NEURAL_AMP: &str = "NeuralAmp";
 
     pub const MODULE_ARPEGGIATOR: &str = "Arpeggiator";
     pub const MODULE_TURING_MACHINE: &str = "TuringMachine";

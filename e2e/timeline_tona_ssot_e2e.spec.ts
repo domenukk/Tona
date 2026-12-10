@@ -58,7 +58,11 @@ const SPLIT_BEAT = 8.0;
 const RULER_ROW_OFFSET_PX = 7;
 const TIMELINE_CLIP_MIN_X = 180;
 const TIMELINE_CLIP_MAX_X = 860;
-const DRAG_STEPS = 12;
+const DRAG_STEPS = 8;
+const DRAG_HOVER_SETTLE_MS = 100;
+const DRAG_DOWN_SETTLE_MS = 50;
+const DRAG_STEP_DELAY_MS = 25;
+const DRAG_RELEASE_SETTLE_MS = 60;
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const TARGET_DIR = process.env.CARGO_TARGET_DIR ?? path.join(REPO_ROOT, 'target');
@@ -313,7 +317,7 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
     await clickCenter(page, timelineOptionsBtn);
     const cueBtn = await findNode(
       page,
-      (n) => n.label.includes('Add Marker') || n.label.includes('+Cue') || n.label.includes('Cue'),
+      (n) => n.label.includes('Add Marker'),
       'Timeline Options Add Marker item',
     );
     await clickCenter(page, cueBtn);
@@ -329,31 +333,38 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
     const allNodesAfterCue = await semanticNodes(page);
     expect(allNodesAfterCue.some((n) => n.label.includes('Marker: Cue 5'))).toBe(false);
 
-    // 2) Open Right Inspector via More Controls menu, click an `#intro` clip header, and single-click `Mute`.
+    // 2) Open Right Inspector via top-bar Toggle Inspector button, click an `#intro` clip header, and single-click `Mute`.
     const toggleInspectorViaMenu = async (): Promise<void> => {
-      const moreBtn = await findNode(
+      const directInspector = await findNode(
         page,
-        (n) => n.label.includes('More Controls') && n.y < 52,
-        'Top-bar More Controls button',
+        (n) => n.label.includes('Toggle Inspector') && n.y < 52,
+        'Top-bar Toggle Inspector button',
       );
-      await clickCenter(page, moreBtn);
-      const inspectorItem = await findNode(
-        page,
-        (n) => n.label.includes('Inspector'),
-        'More Controls Inspector item',
-      );
-      await clickCenter(page, inspectorItem);
+      await clickCenter(page, directInspector);
       await page.waitForTimeout(SETTLE_MS);
     };
     await toggleInspectorViaMenu();
 
-    const subHeader = await findNode(
-      page,
-      (n) => (n.label === 'sub' || n.label.startsWith('1. sub')) && n.x < 220 && n.y > 100,
-      'sub track header',
-    );
-    const geomBeforeMute = await rulerGeometry(page);
-    await page.mouse.click(geomBeforeMute.introX + 48, subHeader.y + 10);
+    const findSubIntroClipHeader = async (): Promise<SemanticNode> => {
+      const isIntroHeader = (n: SemanticNode): boolean =>
+        (n.label === 'Intro' || n.label === 'sub_intro') &&
+        n.x >= 180 &&
+        n.x < 260 &&
+        n.y > 150 &&
+        n.y < 600;
+      await findNode(page, isIntroHeader, 'timeline Intro clip headers');
+      const clips = (await semanticNodes(page))
+        .filter(isIntroHeader)
+        .sort((a, b) => a.y - b.y);
+      const subClip = clips[3] ?? clips[clips.length - 1];
+      if (!subClip) {
+        throw new Error('Expected sub Intro clip header in arrangement lanes');
+      }
+      return subClip;
+    };
+
+    const subClipBeforeMute = await findSubIntroClipHeader();
+    await page.mouse.click(subClipBeforeMute.x + 56, subClipBeforeMute.y + subClipBeforeMute.h / 2);
     await page.waitForTimeout(SETTLE_MS);
 
     const inspectorMuteBtn = await findNode(
@@ -374,14 +385,21 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
     // Close Right Inspector so the full center timeline lane is unobstructed, then drag `sub`'s `#intro` clip right by 1 bar (4 beats) to bar 2.
     await toggleInspectorViaMenu();
 
+    const subClipForDrag = await findSubIntroClipHeader();
     const refreshedGeom = await rulerGeometry(page);
-    const startX = refreshedGeom.introX + 56;
-    const startY = subHeader.y + Math.min(28, subHeader.h / 2);
+    const startX = subClipForDrag.x + 56;
+    const startY = subClipForDrag.y + subClipForDrag.h / 2;
     const deltaX = 4.0 * refreshedGeom.pxPerBeat;
 
     await page.mouse.move(startX, startY);
+    await page.waitForTimeout(DRAG_HOVER_SETTLE_MS);
     await page.mouse.down();
-    await page.mouse.move(startX + deltaX, startY, { steps: DRAG_STEPS });
+    await page.waitForTimeout(DRAG_DOWN_SETTLE_MS);
+    for (let step = 1; step <= DRAG_STEPS; step++) {
+      await page.mouse.move(startX + (deltaX * step) / DRAG_STEPS, startY);
+      await page.waitForTimeout(DRAG_STEP_DELAY_MS);
+    }
+    await page.waitForTimeout(DRAG_RELEASE_SETTLE_MS);
     await page.mouse.up();
 
     const afterDragCode = await waitForScriptPredicate(
@@ -409,10 +427,16 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
     // Select `sub`'s `#intro` clip on the timeline and split with `Control+e`.
     const subHeader = await findNode(
       page,
-      (n) => (n.label === 'sub' || n.label.startsWith('1. sub')) && n.x < 220 && n.y > 100,
+      (n) =>
+        (n.label === 'sub' ||
+          /^\d+\.\s*sub\b/.test(n.label) ||
+          n.label.startsWith('Swap Instrument (Poly)')) &&
+        n.x < 220 &&
+        n.y > 100 &&
+        n.y < 600,
       'sub track header for split',
     );
-    await page.mouse.click(geom.introX + 48, subHeader.y + 10);
+    await page.mouse.click(geom.introX + 48, subHeader.y + 4);
     await page.waitForTimeout(SETTLE_MS);
 
     await page.keyboard.press('Control+e');

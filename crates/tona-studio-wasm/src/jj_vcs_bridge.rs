@@ -137,6 +137,10 @@ impl WasmStudioWorker {
         if global_presets != "[]" {
             self.sync_global_presets_into_preferences_json(&global_presets);
         }
+        let global_song_presets = self.load_user_song_presets_json();
+        if global_song_presets.trim() != "[]" {
+            self.sync_global_song_presets_into_preferences_json(&global_song_presets);
+        }
         let candidate_bytes = self.opfs.read_named_blob(JJ_REPO_BLOB_NAME).or_else(|| {
             let key = self.scoped_idb_jj_repo_key();
             self.idb.get(&key).map(|rec| rec.data.clone())

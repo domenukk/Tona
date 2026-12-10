@@ -148,6 +148,8 @@ pub struct Parser {
     pub(crate) voice_tracks: hashbrown::HashSet<String>,
     /// Set of locally declared names known not to be `Voice` tracks.
     pub(crate) known_non_voice_tracks: hashbrown::HashSet<String>,
+    /// Scoped multi-kit bindings (`name = kit { ... }`) mapped to their declared voice names.
+    pub(super) scoped_kits: scoped_kits::ScopedKitMap,
     /// True once a `use`/`import`/`from` statement has been parsed in the current file.
     pub(crate) has_imports: bool,
     /// Global beats per bar (default 4.0).
@@ -178,6 +180,7 @@ impl Parser {
             lambda_params: Vec::new(),
             voice_tracks: hashbrown::HashSet::new(),
             known_non_voice_tracks: hashbrown::HashSet::new(),
+            scoped_kits: HashMap::new(),
             has_imports: false,
             beats_per_bar: 4.0,
         }
@@ -245,6 +248,7 @@ impl Parser {
         }
 
         self.mark_rewritten_sweep_declarations(&mut body);
+        self.rewrite_scoped_kit_refs(&mut body);
         Program { body }
     }
 
@@ -367,6 +371,32 @@ impl Parser {
         ))
     }
 
+    /// Rejects a section or arrangement keyword (`drop`, `slow`, `last`, `song`, ...) as the name
+    /// of a binding. Every later statement that starts with the name is parsed as the keyword
+    /// (`slow * 300hz -> bass.cutoff`, a `drop -3db` mix row), so the binding could never be
+    /// used and the resulting errors pointed at unrelated lines.
+    fn reject_keyword_binding_name(
+        name: &str,
+        loc: &crate::types::SourceLocation,
+    ) -> Result<(), String> {
+        // `scene` stays available: it is the conventional name of the video output track
+        // (`scene = VideoOut(...)`, SPEC.md §15), which is never addressed at statement start.
+        let is_keyword = crate::lexer::constants::SECTION_KEYWORDS
+            .iter()
+            .any(|keyword| keyword.eq_ignore_ascii_case(name))
+            && !name.eq_ignore_ascii_case(crate::lexer::constants::KW_SCENE);
+        if !is_keyword {
+            return Ok(());
+        }
+        Err(alloc::format!(
+            "'{name}' cannot be used as a binding name because it is a reserved word \
+             (at line {line}, col {col}); a later statement starting with '{name}' is read as \
+             the keyword, not as this binding. Use another name (e.g. '{name}_1' or 'my_{name}').",
+            line = loc.line,
+            col = loc.column,
+        ))
+    }
+
     /// True when the statement-leading keyword (`test`, `module`, `use`, `from`, `alias`) is
     /// itself the binding name of a bare assignment (`module = 30`, `test: 1`, `use.gain`).
     fn keyword_is_binding_name(&self) -> bool {
@@ -474,6 +504,15 @@ impl Parser {
         {
             results.push(self.parse_alias_directive()?);
             return Ok(results);
+        }
+
+        if self.is_identifier_like()
+            && self.peek_ahead(1).token_type == TokenType::Assign
+            && self.peek_ahead(2).token_type == TokenType::Ident
+            && self.peek_ahead(2).value.eq_ignore_ascii_case("kit")
+            && self.peek_ahead(3).token_type == TokenType::LBrace
+        {
+            return self.parse_scoped_kit_binding();
         }
 
         if self.check(&TokenType::Ident)
@@ -967,6 +1006,7 @@ impl Parser {
                         },
                         "binding",
                     )?;
+                    Self::reject_keyword_binding_name(name.as_str(), loc)?;
                 }
                 _ => {}
             }
@@ -1036,6 +1076,7 @@ pub(crate) mod harmony_and_lyrics;
 pub(crate) mod imports_and_modules;
 pub(crate) mod literals;
 pub(crate) mod patterns;
+pub(crate) mod scoped_kits;
 pub(crate) mod statements;
 mod sweep_helpers;
 pub use self::literals::{parse_script, parse_script_lenient};

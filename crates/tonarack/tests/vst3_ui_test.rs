@@ -9,7 +9,7 @@ fn test_vst3_ui_runtime_config_floating() {
         env::set_var("TONARACK_GUI_MODE", "floating");
     }
 
-    // Ideally we would mock Editor::spawn from the RAW nih_plug Editor trait.
+    // Locate the compiled TonaRack VST3 shared library for floating-mode verification.
     let mut path = env::current_dir().unwrap();
     let ext = std::env::consts::DLL_EXTENSION;
     path.push(format!("target/debug/deps/libtona.{ext}"));

@@ -8,7 +8,7 @@ use alloc::{collections::BTreeMap, string::String, vec::Vec};
 
 use audio_engine::{
     dsp::loudness_meter::LoudnessMeter,
-    engine::input_capture::{WavEncodingFormat, encode_wav_bytes},
+    engine::input_capture::{WavEncodingFormat, encode_stereo_wav_bytes_raw},
     modules::loudness_finalizer::programme_gain_db,
 };
 use fast_rands::{Rand as _, StdRand};
@@ -411,12 +411,12 @@ fn encode_pcm_pair_without_mastering(
                 32 => WavEncodingFormat::Float32,
                 _ => WavEncodingFormat::Pcm16,
             };
-            let interleaved: Vec<f32> = proc_l
-                .iter()
-                .zip(proc_r.iter())
-                .flat_map(|(&l, &r)| [l, r])
-                .collect();
-            Ok(encode_wav_bytes(&interleaved, 2, options.sample_rate, fmt).0)
+            Ok(encode_stereo_wav_bytes_raw(
+                proc_l,
+                proc_r,
+                options.sample_rate,
+                fmt,
+            ))
         }
     }
 }
@@ -456,6 +456,167 @@ pub fn encode_mastered_stereo_audio_full(
     Ok((encoded, (proc_l, proc_r)))
 }
 
+/// Maximum simultaneous stereo `f32` PCM buffer budget (`512 MiB`) for `PreBusDry` single-pass stems.
+///
+/// Prevents 2 GiB `wasm32` heaps from exhausting linear memory on multi-minute 20+ track
+/// arrangements (exceeding this automatically streams stems one by one).
+pub const MAX_SINGLE_PASS_PREBUS_STEM_BUFFER_BYTES: usize = 512 * 1024 * 1024;
+
+/// Stem signal tap mode for offline stems rendering (`SPEC.md` §15 / Studio Export).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum StemRenderMode {
+    /// Default mix-exact stems: direct top-level channels tap in Pass 0 while sub-bus-routed
+    /// tracks render through their shared sub-bus & master chain one by one.
+    #[default]
+    PostBusIsolated,
+    /// Fast single-pass pre-bus stems: taps each track's private chain tail directly inside Pass 0
+    /// (`~2x` faster on bus-heavy arrangements) when total PCM fits within
+    /// [`MAX_SINGLE_PASS_PREBUS_STEM_BUFFER_BYTES`].
+    PreBusDry,
+}
+
+impl StemRenderMode {
+    /// Parses an optional request slug (`"pre_bus"` / `"pre_bus_dry"` / `"dry"` vs default `"post_bus"`).
+    #[must_use]
+    pub fn from_slug(raw: Option<&str>) -> Self {
+        match raw.map(|s| s.trim().to_ascii_lowercase()).as_deref() {
+            Some("pre_bus" | "pre_bus_dry" | "prebus" | "dry") => Self::PreBusDry,
+            _ => Self::PostBusIsolated,
+        }
+    }
+
+    /// Canonical wire slug for telemetry and export DTOs.
+    #[must_use]
+    pub const fn as_slug(self) -> &'static str {
+        match self {
+            Self::PostBusIsolated => "post_bus",
+            Self::PreBusDry => "pre_bus",
+        }
+    }
+}
+
+/// Resolves single-pass `MixerChannelStem` taps and per-track fallback flags for `track_ids`.
+#[must_use]
+pub(super) fn classify_requested_stem_channels(
+    runtime: &crate::runtime::AudioRuntime,
+    track_ids: &[String],
+    estimated_frames: usize,
+    stem_mode: StemRenderMode,
+) -> (Vec<crate::stem_export::MixerChannelStem>, Vec<bool>, bool) {
+    let classified = runtime
+        .current_graph
+        .as_ref()
+        .map_or_else(Vec::new, crate::stem_export::classify_mixer_channel_stems);
+    let stereo_f32_bytes_per_stem = estimated_frames.saturating_mul(8);
+    let total_prebus_bytes =
+        stereo_f32_bytes_per_stem.saturating_mul(track_ids.len().saturating_add(1));
+    let allow_prebus_single_pass = stem_mode == StemRenderMode::PreBusDry
+        && total_prebus_bytes <= MAX_SINGLE_PASS_PREBUS_STEM_BUFFER_BYTES;
+
+    let mut channels = alloc::vec::Vec::with_capacity(track_ids.len());
+    let mut is_fallback = alloc::vec![false; track_ids.len()];
+    let mut any_fallback = false;
+    for (idx, tid) in track_ids.iter().enumerate() {
+        let norm_tid = crate::lens::normalize_track_stem_key(tid);
+        let frozen_tid = alloc::format!("{}{tid}", crate::workspace::freeze::FROZEN_NODE_PREFIX);
+        if allow_prebus_single_pass
+            && let Some(tail_name) = crate::evaluator::bounce::resolve_track_chain_tail_name(
+                runtime, tid,
+            )
+            .or_else(|| {
+                crate::evaluator::bounce::resolve_track_chain_tail_name(runtime, &frozen_tid)
+            })
+        {
+            channels.push(crate::stem_export::MixerChannelStem {
+                channel_id: tid.clone(),
+                tail_node_ids: alloc::vec![tail_name],
+            });
+            continue;
+        }
+        if let Some(matched) = classified.iter().find(|ch| {
+            let stripped = ch
+                .channel_id
+                .strip_prefix(crate::workspace::freeze::FROZEN_NODE_PREFIX)
+                .unwrap_or(&ch.channel_id);
+            stripped.eq_ignore_ascii_case(tid)
+                || crate::lens::normalize_track_stem_key(stripped) == norm_tid
+        }) {
+            channels.push(matched.clone());
+        } else {
+            let routed_indirectly = runtime.current_graph.as_ref().is_some_and(|g| {
+                g.connections.iter().any(|c| {
+                    let src = c
+                        .source_id
+                        .strip_prefix(crate::workspace::freeze::FROZEN_NODE_PREFIX)
+                        .unwrap_or(&c.source_id);
+                    !c.is_modulation
+                        && c.target_param.is_none()
+                        && (src.eq_ignore_ascii_case(tid)
+                            || crate::lens::normalize_track_stem_key(src) == norm_tid)
+                })
+            });
+            if routed_indirectly {
+                is_fallback[idx] = true;
+                any_fallback = true;
+            }
+            channels.push(crate::stem_export::MixerChannelStem {
+                channel_id: tid.clone(),
+                tail_node_ids: alloc::vec::Vec::new(),
+            });
+        }
+    }
+    (channels, is_fallback, any_fallback)
+}
+
+/// In-place variant of [`encode_stem_with_shared_gain`] that mutates caller-owned stereo buffers
+/// directly so callers that discard processed PCM avoid an extra per-stem stereo allocation.
+///
+/// # Errors
+///
+/// Returns an error string if the input buffer is empty or WAV/FLAC encoding fails.
+pub fn encode_stem_in_place_with_shared_gain(
+    left: &mut [f32],
+    right: &mut [f32],
+    linear_gain: f32,
+    options: AudioExportMasteringOptions,
+    dither_seed_offset: u64,
+) -> Result<Vec<u8>, String> {
+    let frames = left.len().min(right.len());
+    if frames == 0 {
+        return Err(String::from("Cannot export empty stem audio buffer"));
+    }
+    let gain = if linear_gain.is_finite() && linear_gain >= 0.0 {
+        linear_gain
+    } else {
+        1.0
+    };
+    let proc_l = &mut left[..frames];
+    let proc_r = &mut right[..frames];
+    for sample in proc_l.iter_mut() {
+        *sample = if sample.is_finite() {
+            (*sample * gain).clamp(-1.0, 1.0)
+        } else {
+            0.0
+        };
+    }
+    for sample in proc_r.iter_mut() {
+        *sample = if sample.is_finite() {
+            (*sample * gain).clamp(-1.0, 1.0)
+        } else {
+            0.0
+        };
+    }
+    if options.dither == AudioDitherMode::Tpdf16Bit {
+        apply_tpdf_dither_for_bit_depth(
+            proc_l,
+            proc_r,
+            options.bit_depth,
+            TPDF_DITHER_DEFAULT_SEED.wrapping_add(dither_seed_offset.wrapping_mul(0x9E37_79B9)),
+        );
+    }
+    encode_pcm_pair_without_mastering(proc_l, proc_r, options)
+}
+
 /// Applies a shared master-derived `linear_gain` scalar + optional `16`/`24`-bit TPDF dither
 /// to a single stem so all normalized stems in `Stems ZIP` preserve exact mix balance (`M41.10`).
 ///
@@ -473,35 +634,205 @@ pub fn encode_stem_with_shared_gain(
     if frames == 0 {
         return Err(String::from("Cannot export empty stem audio buffer"));
     }
-    let gain = if linear_gain.is_finite() && linear_gain >= 0.0 {
-        linear_gain
-    } else {
-        1.0
-    };
-    let mut proc_l = Vec::with_capacity(frames);
-    let mut proc_r = Vec::with_capacity(frames);
-    for i in 0..frames {
-        let l = if left[i].is_finite() {
-            (left[i] * gain).clamp(-1.0, 1.0)
-        } else {
-            0.0
+    let mut proc_l = left[..frames].to_vec();
+    let mut proc_r = right[..frames].to_vec();
+    let encoded = encode_stem_in_place_with_shared_gain(
+        &mut proc_l,
+        &mut proc_r,
+        linear_gain,
+        options,
+        dither_seed_offset,
+    )?;
+    Ok((encoded, (proc_l, proc_r)))
+}
+
+#[cfg(test)]
+mod tests {
+    use audio_engine::engine::input_capture::{WavEncodingFormat, encode_wav_bytes};
+
+    use super::*;
+
+    #[test]
+    fn test_encode_stem_in_place_matches_allocating_encoder_bit_for_bit() {
+        let left = alloc::vec![0.0, 0.25, -0.75, 1.8, f32::NAN, f32::INFINITY, -0.125, 0.5];
+        let right = alloc::vec![-0.5, 0.125, 0.9, -2.1, f32::NEG_INFINITY, 0.0, 0.33, -0.25];
+        let opts = AudioExportMasteringOptions {
+            format: AudioExportFormat::Wav,
+            sample_rate: 48_000,
+            bit_depth: 24,
+            dither: AudioDitherMode::Tpdf16Bit,
+            normalize: AudioNormalizationMode::Off,
         };
-        let r = if right[i].is_finite() {
-            (right[i] * gain).clamp(-1.0, 1.0)
-        } else {
-            0.0
-        };
-        proc_l.push(l);
-        proc_r.push(r);
+
+        let (expected_bytes, (expected_l, expected_r)) =
+            encode_stem_with_shared_gain(&left, &right, 0.85, opts, 7)
+                .expect("allocating stem encode must succeed");
+        let mut in_place_l = left;
+        let mut in_place_r = right;
+        let actual_bytes =
+            encode_stem_in_place_with_shared_gain(&mut in_place_l, &mut in_place_r, 0.85, opts, 7)
+                .expect("in-place stem encode must succeed");
+
+        assert_eq!(actual_bytes, expected_bytes);
+        assert_eq!(in_place_l, expected_l);
+        assert_eq!(in_place_r, expected_r);
     }
-    if options.dither == AudioDitherMode::Tpdf16Bit {
-        apply_tpdf_dither_for_bit_depth(
-            &mut proc_l,
-            &mut proc_r,
-            options.bit_depth,
-            TPDF_DITHER_DEFAULT_SEED.wrapping_add(dither_seed_offset.wrapping_mul(0x9E37_79B9)),
+
+    #[test]
+    fn test_encode_stereo_wav_bytes_raw_matches_encode_wav_bytes_all_formats() {
+        let left = alloc::vec![-1.2, -0.5, 0.0, 0.125, 0.75, 1.0, 1.4];
+        let right = alloc::vec![1.1, 0.33, -0.001, 0.0, -0.99, 0.42, -1.5];
+        let interleaved: Vec<f32> = left
+            .iter()
+            .zip(right.iter())
+            .flat_map(|(&l, &r)| [l, r])
+            .collect();
+        for fmt in [
+            WavEncodingFormat::Pcm16,
+            WavEncodingFormat::Pcm24,
+            WavEncodingFormat::Float32,
+        ] {
+            let (expected, _sha) = encode_wav_bytes(&interleaved, 2, 48_000, fmt);
+            let actual = encode_stereo_wav_bytes_raw(&left, &right, 48_000, fmt);
+            assert_eq!(actual, expected, "planar raw WAV mismatch for {fmt:?}");
+        }
+    }
+
+    #[test]
+    fn test_isolate_stem_prunes_unreachable_sibling_nodes_keeping_sidechain() {
+        let src = r#"bpm: 120
+automix: off
+kick = Drum(#kick, gain: 0.9)
+kick_eq = Eq(low_freq: 95hz, low: 0db)
+bass = PolySynth(waveform: #saw, gain: 0.35)
+bass_duck = Compressor(thresh: -30db, ratio: 12, attack: 1ms, release: 80ms)
+unused_pad = PolySynth(waveform: #sine, gain: 0.2)
+unused_rev = Reverb(mix: 0.5)
+
+kick > kick_eq > master
+kick_eq > bass_duck.sidechain
+bass > bass_duck > master
+unused_pad > unused_rev > master
+
+#loop 1bar {
+    kick [x x x x]
+    bass [C2:4]
+    unused_pad [C4:4]
+}
+"#;
+        let compiled = crate::evaluator::bounce::compile_source_with_sample_keys(src, None, &[]);
+        let mut graph = compiled.graph.expect("graph compiles");
+        assert!(graph.nodes.contains_key("unused_pad"));
+        assert!(graph.nodes.contains_key("unused_rev"));
+
+        crate::evaluator::bounce::isolate_stem_target_in_graph(
+            &mut graph,
+            "bass",
+            &[String::from("bass")],
+        );
+        assert!(graph.nodes.contains_key("bass"));
+        assert!(graph.nodes.contains_key("bass_duck"));
+        assert!(
+            graph.nodes.contains_key("kick") && graph.nodes.contains_key("kick_eq"),
+            "2-hop sidechain source chain must be preserved"
+        );
+        let kick_muted = graph
+            .nodes
+            .get("kick")
+            .and_then(|n| n.params.get("muted"))
+            .and_then(serde_json::Value::as_bool)
+            .is_some_and(|b| b);
+        assert!(!kick_muted, "2-hop sidechain generator must remain unmuted");
+        assert!(
+            graph
+                .events
+                .iter()
+                .any(|e| e.target_id.eq_ignore_ascii_case("kick")),
+            "sidechain generator note events must survive stem isolation"
+        );
+        assert!(
+            !graph.nodes.contains_key("unused_pad") && !graph.nodes.contains_key("unused_rev"),
+            "unreachable sibling generator and FX chain must be pruned"
+        );
+
+        // Render isolated ducked bass vs bass without kick events -> sidechain must audibly reduce RMS!
+        let mut no_kick_graph = graph.clone();
+        no_kick_graph
+            .events
+            .retain(|e| !e.target_id.eq_ignore_ascii_case("kick"));
+
+        let mut rt_ducked = crate::runtime::AudioRuntime::new(24_000.0);
+        rt_ducked.load_graph(graph, false);
+        let (ducked_l, _) = rt_ducked.render_offline(1.0);
+
+        let mut rt_unducked = crate::runtime::AudioRuntime::new(24_000.0);
+        rt_unducked.load_graph(no_kick_graph, false);
+        let (unducked_l, _) = rt_unducked.render_offline(1.0);
+
+        let rms = |buf: &[f32]| -> f64 {
+            (buf.iter()
+                .map(|&s| f64::from(s) * f64::from(s))
+                .sum::<f64>()
+                / buf.len() as f64)
+                .sqrt()
+        };
+        let ducked_rms = rms(&ducked_l);
+        let unducked_rms = rms(&unducked_l);
+        assert!(
+            ducked_rms > 0.005 && ducked_rms < unducked_rms * 0.92,
+            "isolated stem must exhibit genuine sidechain ducking (ducked={ducked_rms}, unducked={unducked_rms})"
         );
     }
-    let encoded = encode_pcm_pair_without_mastering(&proc_l, &proc_r, options)?;
-    Ok((encoded, (proc_l, proc_r)))
+
+    #[test]
+    fn test_pre_bus_dry_stem_mode_taps_sub_bus_tracks_in_single_pass() {
+        let src = r#"bpm: 120
+automix: off
+drum_bus = Compressor(thresh: -12db, ratio: 3)
+kick = Drum(#kick, gain: 0.5)
+snare = Drum(#snare, gain: 0.4)
+kick > drum_bus > master
+snare > drum_bus
+#loop 1bar {
+    kick  [x _ x _]
+    snare [_ x _ x]
+}
+"#;
+        let lens = crate::lens::extract_document_lens(src);
+        let sample_bank = BTreeMap::new();
+        let req = super::super::OfflineRenderRequest {
+            duration_seconds: Some(1.0),
+            sample_rate: Some(24_000),
+            bit_depth: Some(16),
+            ..Default::default()
+        };
+        let track_ids = alloc::vec![String::from("kick"), String::from("snare")];
+        let mut tracks = alloc::vec::Vec::new();
+        let meta = super::super::try_stream_offline_stems_single_pass(
+            src,
+            &lens,
+            &sample_bank,
+            super::super::OfflineStemsStreamSpec {
+                defaults: super::super::OfflineRenderDefaults {
+                    sample_rate: 24_000.0,
+                    bpm: 120.0,
+                },
+                request: &req,
+                track_ids: &track_ids,
+                stem_mode: StemRenderMode::PreBusDry,
+                base_dir: None,
+            },
+            |chunk| {
+                if let super::super::OfflineStemChunk::Track { track_id, left, .. } = chunk {
+                    let peak = left.iter().fold(0.0_f32, |a, &x| a.max(x.abs()));
+                    tracks.push((String::from(track_id), peak));
+                }
+                Ok(())
+            },
+        )
+        .expect("pre_bus single-pass render must succeed");
+        assert_eq!(meta.sample_rate, 24_000);
+        assert_eq!(tracks.len(), 2);
+        assert!(tracks[0].1 > 0.01 && tracks[1].1 > 0.01, "{tracks:?}");
+    }
 }

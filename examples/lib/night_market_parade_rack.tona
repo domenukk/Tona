@@ -15,13 +15,7 @@ preset vox_clean = .hpf(125hz)
         high: 2.4db,
     )
     .de_ess(thresh: -24.5db, ratio: 4.5)
-    .compress(
-        thresh: -17.5db,
-        ratio: 2.9,
-        attack: 6ms,
-        release: 58ms,
-        makeup: 2.4db,
-    )
+    .compress(thresh: -17.5db, ratio: 2.9, attack: 6ms, release: 58ms, makeup: 2.4db)
     .lpf(12.2khz)
 preset male_clean = .hpf(110hz)
     .saturate(0.24)
@@ -37,13 +31,7 @@ preset male_clean = .hpf(110hz)
         high_freq: 7.5khz,
         high: 2db,
     )
-    .compress(
-        thresh: -15.5db,
-        ratio: 4.5,
-        attack: 5ms,
-        release: 42ms,
-        makeup: 3db,
-    )
+    .compress(thresh: -15.5db, ratio: 4.5, attack: 5ms, release: 42ms, makeup: 3db)
     .lpf(12.5khz)
 preset tom_eq = .hpf(65hz)
     .eq(
@@ -65,13 +53,7 @@ preset perc_sparkle = .hpf(700hz)
     .lpf(16.5khz)
     .width(0.35)
 preset perc_wood_eq = .hpf(160hz)
-    .eq(
-        low_freq: 240hz,
-        low: 1.8db,
-        peak2_freq: 2.6khz,
-        peak2_gain: 2.2db,
-        peak2_q: 0.9,
-    )
+    .eq(low_freq: 240hz, low: 1.8db, peak2_freq: 2.6khz, peak2_gain: 2.2db, peak2_q: 0.9)
     .lpf(14khz)
 
 // --- 4. CC0-1.0 Studio Sampled Band, Hybrid Brass, Shared Buses & SVS Vocals ---
@@ -87,13 +69,7 @@ kick = Sample("jpop_band/kit_kick.sfz", rr_mode: #cycle)
         peak2_gain: 2.8db,
         peak2_q: 1,
     )
-    .compress(
-        thresh: -14.5db,
-        ratio: 3.2,
-        attack: 9ms,
-        release: 60ms,
-        makeup: 1.6db,
-    )
+    .compress(thresh: -14.5db, ratio: 3.2, attack: 9ms, release: 60ms, makeup: 1.6db)
 snare = Sample("jpop_band/kit_snare.sfz", rr_mode: #cycle)
     .hpf(105hz)
     .eq(
@@ -108,13 +84,7 @@ snare = Sample("jpop_band/kit_snare.sfz", rr_mode: #cycle)
         high_freq: 10khz,
         high: 2.2db,
     )
-    .compress(
-        thresh: -15db,
-        ratio: 3.2,
-        attack: 8ms,
-        release: 70ms,
-        makeup: 1.8db,
-    )
+    .compress(thresh: -15db, ratio: 3.2, attack: 8ms, release: 70ms, makeup: 1.8db)
 rim = Sample("jpop_band/kit_rim.sfz", rr_mode: #cycle)
     .perc_wood_eq()
 clap = Sample("jpop_band/perc_clap.sfz", rr_mode: #cycle)
@@ -157,89 +127,26 @@ bongo = Sample("jpop_band/perc_bongo.sfz", rr_mode: #cycle)
 
 drum_plate = Bus()
     .hpf(260hz)
-    .reverb(
-        #plate,
-        decay: 0.78s,
-        pre_delay: 14ms,
-        damp: 0.28,
-        er_level: 0.44,
-        width: 1.15,
-        mix: 1,
-    )
+    .reverb(#plate, decay: 0.78s, pre_delay: 14ms, damp: 0.28, er_level: 0.44, width: 1.15, mix: 1)
     .eq(high_freq: 9khz, high: 4db)
 drum_room = Bus()
     .hpf(180hz)
-    .reverb(
-        #room,
-        decay: 0.34s,
-        pre_delay: 6ms,
-        damp: 0.34,
-        er_level: 0.5,
-        width: 1.1,
-        mix: 1,
-    )
+    .reverb(#room, decay: 0.34s, pre_delay: 6ms, damp: 0.34, er_level: 0.5, width: 1.1, mix: 1)
 
-kit_bus = Bus(
-    kick,
-    snare,
-    rim,
-    clap,
-    hat_c,
-    hat_o,
-    crash,
-    tom_hi,
-    tom_lo,
-)
-    .compress(
-        thresh: -15db,
-        ratio: 2.4,
-        attack: 16ms,
-        release: 80ms,
-        makeup: 1.4db,
-    )
+kit_bus = Bus(kick, snare, rim, clap, hat_c, hat_o, crash, tom_hi, tom_lo)
+    .compress(thresh: -15db, ratio: 2.4, attack: 16ms, release: 80ms, makeup: 1.4db)
     .lpf(17khz)
-perc_bus = Bus(
-    tamb,
-    shaker,
-    cowbell,
-    woodblock,
-    conga_hi,
-    conga_lo,
-    bongo,
-)
-    .compress(
-        thresh: -16db,
-        ratio: 2.2,
-        attack: 10ms,
-        release: 65ms,
-        makeup: 1db,
-    )
+perc_bus = Bus(tamb, shaker, cowbell, woodblock, conga_hi, conga_lo, bongo)
+    .compress(thresh: -16db, ratio: 2.2, attack: 10ms, release: 65ms, makeup: 1db)
     .lpf(16.5khz)
 
-sub_bass = SubBass(
-    voices: 2,
-    attack: 5ms,
-    cutoff: 160hz,
-    gain: 0.92,
-)
+sub_bass = SubBass(voices: 2, attack: 5ms, cutoff: 160hz, gain: 0.92)
     .hpf(34hz)
     .lpf(135hz)
 bass = Sample("jpop_band/bass_finger.sfz", rr_mode: #cycle)
     .hpf(38hz)
-    .overdrive(
-        drive: 1.32,
-        tone: 0.5,
-        mix: 0.18,
-        oversample: 1,
-    )
-    .tape(
-        drive: 1.18,
-        head_bump: 0.36,
-        tone: 9.5khz,
-        wow: 0,
-        flutter: 0,
-        mix: 0.36,
-    )
+    .overdrive(drive: 1.32, tone: 0.5, mix: 0.18, oversample: 1)
+    .tape(drive: 1.18, head_bump: 0.36, tone: 9.5khz, wow: 0, flutter: 0, mix: 0.36)
     .eq(
         low_freq: 78hz,
         low: 3.2db,
@@ -251,29 +158,11 @@ bass = Sample("jpop_band/bass_finger.sfz", rr_mode: #cycle)
         peak2_q: 0.9,
     )
     .lpf(7.5khz)
-    .compress(
-        thresh: -15.5db,
-        ratio: 3.5,
-        attack: 10ms,
-        release: 50ms,
-        makeup: 2db,
-    )
+    .compress(thresh: -15.5db, ratio: 3.5, attack: 10ms, release: 50ms, makeup: 2db)
 bass_slap = Sample("jpop_band/bass_stac.sfz", rr_mode: #cycle)
     .hpf(40hz)
-    .overdrive(
-        drive: 1.44,
-        tone: 0.58,
-        mix: 0.22,
-        oversample: 1,
-    )
-    .tape(
-        drive: 1.16,
-        head_bump: 0.3,
-        tone: 10khz,
-        wow: 0,
-        flutter: 0,
-        mix: 0.32,
-    )
+    .overdrive(drive: 1.44, tone: 0.58, mix: 0.22, oversample: 1)
+    .tape(drive: 1.16, head_bump: 0.3, tone: 10khz, wow: 0, flutter: 0, mix: 0.32)
     .eq(
         low_freq: 82hz,
         low: 3db,
@@ -285,22 +174,11 @@ bass_slap = Sample("jpop_band/bass_stac.sfz", rr_mode: #cycle)
         peak2_q: 0.9,
     )
     .lpf(8.5khz)
-    .compress(
-        thresh: -15.5db,
-        ratio: 3.6,
-        attack: 8ms,
-        release: 45ms,
-        makeup: 2.2db,
-    )
+    .compress(thresh: -15.5db, ratio: 3.6, attack: 8ms, release: 45ms, makeup: 2.2db)
 
 gtr_funk = Sample("jpop_band/gtr_funk.sfz", rr_mode: #cycle)
     .hpf(210hz)
-    .overdrive(
-        drive: 1.18,
-        tone: 0.64,
-        mix: 0.14,
-        oversample: 1,
-    )
+    .overdrive(drive: 1.18, tone: 0.64, mix: 0.14, oversample: 1)
     .eq(
         peak1_freq: 480hz,
         peak1_gain: -3.4db,
@@ -313,13 +191,7 @@ gtr_funk = Sample("jpop_band/gtr_funk.sfz", rr_mode: #cycle)
     )
     .lpf(13.5khz)
     .chorus(#dimension, mix: 0.16)
-    .compress(
-        thresh: -16.5db,
-        ratio: 3.2,
-        attack: 7ms,
-        release: 45ms,
-        makeup: 2db,
-    )
+    .compress(thresh: -16.5db, ratio: 3.2, attack: 7ms, release: 45ms, makeup: 2db)
 gtr_stac = Sample("jpop_band/gtr_stac.sfz", rr_mode: #cycle)
     .hpf(240hz)
     .eq(
@@ -333,13 +205,7 @@ gtr_stac = Sample("jpop_band/gtr_stac.sfz", rr_mode: #cycle)
         high: 2.4db,
     )
     .lpf(13.5khz)
-    .compress(
-        thresh: -17db,
-        ratio: 3.4,
-        attack: 5ms,
-        release: 40ms,
-        makeup: 2db,
-    )
+    .compress(thresh: -17db, ratio: 3.4, attack: 5ms, release: 40ms, makeup: 2db)
 
 piano = Sample("jpop_band/piano.sfz", rr_mode: #cycle)
     .hpf(145hz)
@@ -356,13 +222,7 @@ piano = Sample("jpop_band/piano.sfz", rr_mode: #cycle)
         high: 3db,
     )
     .width(0.42)
-    .compress(
-        thresh: -16.5db,
-        ratio: 2.4,
-        attack: 12ms,
-        release: 75ms,
-        makeup: 1.6db,
-    )
+    .compress(thresh: -16.5db, ratio: 2.4, attack: 12ms, release: 75ms, makeup: 1.6db)
 piano_lead = Sample("jpop_band/piano.sfz", rr_mode: #cycle)
     .hpf(105hz)
     .eq(
@@ -378,22 +238,10 @@ piano_lead = Sample("jpop_band/piano.sfz", rr_mode: #cycle)
         high: 3.4db,
     )
     .width(0.42)
-    .compress(
-        thresh: -15.5db,
-        ratio: 2.4,
-        attack: 10ms,
-        release: 70ms,
-        makeup: 1.8db,
-    )
+    .compress(thresh: -15.5db, ratio: 2.4, attack: 10ms, release: 70ms, makeup: 1.8db)
 lead_mallet = Sample("jpop_band/xylo.sfz")
     .hpf(300hz)
-    .eq(
-        low_freq: 560hz,
-        low: 2db,
-        peak2_freq: 3.4khz,
-        peak2_gain: 1.8db,
-        peak2_q: 1,
-    )
+    .eq(low_freq: 560hz, low: 2db, peak2_freq: 3.4khz, peak2_gain: 1.8db, peak2_q: 1)
 glock = Sample("jpop_band/glock.sfz")
     .hpf(480hz)
     .eq(high_freq: 8khz, high: 3.5db)
@@ -441,13 +289,7 @@ epiano = Fm(
     .width(1.15)
 organ = Sample("jpop_band/organ.sfz")
     .hpf(220hz)
-    .eq(
-        peak1_freq: 450hz,
-        peak1_gain: -3db,
-        peak1_q: 1,
-        high_freq: 6khz,
-        high: -2db,
-    )
+    .eq(peak1_freq: 450hz, peak1_gain: -3db, peak1_q: 1, high_freq: 6khz, high: -2db)
     .width(0.4)
     .chorus(#ensemble, warmth: 0.35, mix: 0.16)
 strings = Sample("jpop_band/strings_ens.sfz")
@@ -503,16 +345,7 @@ syn_brass = PolySynth(
     gain: 0.85,
 )
 
-brass_bus = Bus(
-    tpt_stac,
-    tpt_sus,
-    fhorn_stac,
-    fhorn_sus,
-    tbn_stac,
-    tbn_fall,
-    sax_alto,
-    syn_brass,
-)
+brass_bus = Bus(tpt_stac, tpt_sus, fhorn_stac, fhorn_sus, tbn_stac, tbn_fall, sax_alto, syn_brass)
     .hpf(130hz)
     .transient(attack: 0.3, sustain: 0)
     .eq(
@@ -528,43 +361,17 @@ brass_bus = Bus(
         high: 2.2db,
     )
     .lpf(14.5khz)
-    .tape(
-        drive: 1.1,
-        head_bump: 0.22,
-        tone: 11.5khz,
-        wow: 0,
-        flutter: 0,
-        mix: 0.22,
-    )
+    .tape(drive: 1.1, head_bump: 0.22, tone: 11.5khz, wow: 0, flutter: 0, mix: 0.22)
     .width(0.55)
-    .compress(
-        thresh: -14.5db,
-        ratio: 3.4,
-        attack: 10ms,
-        release: 75ms,
-        makeup: 1.8db,
-    )
+    .compress(thresh: -14.5db, ratio: 3.4, attack: 10ms, release: 75ms, makeup: 1.8db)
 brass_plate = Bus()
     .hpf(260hz)
-    .reverb(
-        #hall,
-        decay: 0.9s,
-        pre_delay: 15ms,
-        damp: 0.3,
-        er_level: 0.42,
-        width: 1.15,
-        mix: 1,
-    )
+    .reverb(#hall, decay: 0.9s, pre_delay: 15ms, damp: 0.3, er_level: 0.42, width: 1.15, mix: 1)
     .eq(high_freq: 8.5khz, high: 2.5db)
 
 vox_dbl = Bus()
     .hpf(480hz)
-    .chorus(
-        mode: #dimension,
-        rate: 0.38hz,
-        depth: 0.24,
-        mix: 0.96,
-    )
+    .chorus(mode: #dimension, rate: 0.38hz, depth: 0.24, mix: 0.96)
     .imager(width: 1.55)
     .eq(
         low_freq: 560hz,
@@ -588,13 +395,7 @@ space = Bus()
         mix: 1,
     )
     .imager(width: 1.4)
-    .eq(
-        peak1_freq: 440hz,
-        peak1_gain: -2.4db,
-        peak1_q: 1,
-        high_freq: 8.5khz,
-        high: 5.5db,
-    )
+    .eq(peak1_freq: 440hz, peak1_gain: -2.4db, peak1_q: 1, high_freq: 8.5khz, high: 5.5db)
     .lpf(16.5khz)
 
 master = MasterBus(
@@ -622,10 +423,4 @@ master = MasterBus(
     maximizer_drive: 0,
 )
 
-kick.duck(
-    sub_bass,
-    bass,
-    bass_slap,
-    amount: 0.16,
-    release: 52ms,
-)
+kick.duck(sub_bass, bass, bass_slap, amount: 0.16, release: 52ms)

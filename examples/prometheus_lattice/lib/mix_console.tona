@@ -18,98 +18,27 @@ kick_sub = PolySynth(
     drive: 0.14,
     gain: 0.9,
 )
-kick_body = Drum(
-    #kick,
-    pitch: 52hz,
-    punch: 0.92,
-    decay: 265ms,
-    snap: 0.24,
-    drive: 0.12,
-    gain: 0.92,
-)
-clap = Drum(
-    #clap,
-    spread: 0.68,
-    tone: 0.56,
-    decay: 175ms,
-    gain: 0.46,
-)
-rim = Drum(#rim, decay: 52ms, gain: 0.26)
-snare = Drum(
-    #snare,
-    snap: 0.7,
-    tone: 198hz,
-    punch: 0.86,
-    decay: 185ms,
-    gain: 0.56,
-)
-snare_roll = Drum(
-    #snare,
-    pitch: 210hz,
-    decay: 135ms,
-    tone: 0.54,
-    punch: 0.78,
-    gain: 0.44,
-)
-hat_c = Drum(
-    #hat_closed,
-    brightness: 9.8khz,
-    decay: 34ms,
-    gain: 0.21,
-)
+kick_body  = Drum(#kick, pitch: 52hz, punch: 0.92, decay: 265ms, snap: 0.24, drive: 0.12, gain: 0.92)
+clap       = Drum(#clap, spread: 0.68, tone: 0.56, decay: 175ms, gain: 0.46)
+rim        = Drum(#rim, decay: 52ms, gain: 0.26)
+snare      = Drum(#snare, snap: 0.7, tone: 198hz, punch: 0.86, decay: 185ms, gain: 0.56)
+snare_roll = Drum(#snare, pitch: 210hz, decay: 135ms, tone: 0.54, punch: 0.78, gain: 0.44)
+hat_c = Drum(#hat_closed, brightness: 9.8khz, decay: 34ms, gain: 0.21)
     .gain(0db, pan: -0.18)
-hat_o = Drum(
-    #hat_open,
-    brightness: 9.6khz,
-    decay: 180ms,
-    gain: 0.2,
-)
+hat_o = Drum(#hat_open, brightness: 9.6khz, decay: 180ms, gain: 0.2)
     .gain(0db, pan: -0.22)
 shaker = Drum(#shaker, decay: 50ms, gain: 0.18).gain(0db, pan: 0.2)
-guacharaca = Drum(
-    #shaker,
-    punch: 0.52,
-    tone: 0.4,
-    decay: 72ms,
-    gain: 0.18,
-)
+guacharaca = Drum(#shaker, punch: 0.52, tone: 0.4, decay: 72ms, gain: 0.18)
     .gain(0db, pan: -0.22)
-ride = Drum(
-    #ride,
-    brightness: 9.8khz,
-    decay: 320ms,
-    gain: 0.19,
-)
+ride = Drum(#ride, brightness: 9.8khz, decay: 320ms, gain: 0.19)
     .gain(0db, pan: 0.22)
-perc = Drum(
-    #conga,
-    pitch: 220hz,
-    punch: 0.66,
-    tone: 0.5,
-    decay: 120ms,
-    gain: 0.36,
-)
+perc = Drum(#conga, pitch: 220hz, punch: 0.66, tone: 0.5, decay: 120ms, gain: 0.36)
     .gain(0db, pan: 0.18)
-llamador = Drum(
-    #tom,
-    pitch: 160hz,
-    decay: 145ms,
-    gain: 0.38,
-)
+llamador = Drum(#tom, pitch: 160hz, decay: 145ms, gain: 0.38)
     .gain(0db, pan: -0.2)
-tom_hi = Drum(
-    #tom,
-    pitch: 230hz,
-    decay: 140ms,
-    gain: 0.38,
-)
+tom_hi = Drum(#tom, pitch: 230hz, decay: 140ms, gain: 0.38)
     .gain(0db, pan: 0.18)
-tom_lo = Drum(
-    #tom,
-    pitch: 120hz,
-    decay: 185ms,
-    gain: 0.42,
-)
+tom_lo = Drum(#tom, pitch: 120hz, decay: 185ms, gain: 0.42)
     .gain(0db, pan: -0.24)
 
 snare_body = Synth(
@@ -187,12 +116,7 @@ tonewheel_organ = HarmonicOrganArp { voices: 12, cutoff: 3.2khz, gain: 1.18 }
 funk_clav       = Clavinet { voices: 10, cutoff: 2.8khz, keyboard_pan: 0.36, gain: 0.78 }
 tine_hpf        = HighPass(cutoff: 130hz, q: 0.707)
 tine_filter     = LowPass(cutoff: 6khz, q: 0.707)
-tine_phaser = Phaser(
-    rate: 0.22hz,
-    depth: 0.24,
-    feedback: 0.1,
-    mix: 0.16,
-)
+tine_phaser     = Phaser(rate: 0.22hz, depth: 0.24, feedback: 0.1, mix: 0.16)
 
 // 4. MALLETS, BELLS & PLUCKED STRINGS (12-Voice Zero-Steal Polyphony)
 celesta          = MusicBox { voices: 12, cutoff: 4.4khz, op1_decay: 1.8, op1_release: 0.35, op4_attack: 0.005, op4_level: 0.04, gain: 0.9 }
@@ -223,12 +147,7 @@ solo_sax      = VintageUnisonLead { voices: 8, cutoff: 2.4khz, unison: 0.38, gai
 concert_flute = Flute { voices: 8, cutoff: 2.8khz, gain: 1.18 }
 lead_hpf      = HighPass(cutoff: 160hz, q: 0.707)
 lead_filter   = LowPass(cutoff: 6.4khz, q: 0.707)
-lead_tape = TapeEffect(
-    drive: 1.3,
-    tone: 12khz,
-    flutter: 0.0004,
-    mix: 0.34,
-)
+lead_tape     = TapeEffect(drive: 1.3, tone: 12khz, flutter: 0.0004, mix: 0.34)
 
 horn_section = MajesticBrassPad { voices: 10, attack: 24ms, filter_attack: 28ms, release: 240ms, cutoff: 2.5khz, gain: 1.4 }
 brass_hpf    = HighPass(cutoff: 165hz, q: 0.707)
@@ -265,35 +184,12 @@ kick_eq = Eq(
     high_gain: 0db,
 )
 hat_filter = LowPass(cutoff: 11.8khz, q: 0.68)
-drum_comp = Compressor(
-    threshold: -17db,
-    ratio: 2.8,
-    attack: 6ms,
-    release: 60ms,
-    makeup: 0.5db,
-)
+drum_comp  = Compressor(threshold: -17db, ratio: 2.8, attack: 6ms, release: 60ms, makeup: 0.5db)
 
-demask = SpectralDemask(amount: 0.68)
-bass_comp = Compressor(
-    threshold: -16db,
-    ratio: 3.2,
-    attack: 8ms,
-    release: 75ms,
-    makeup: 1.4db,
-)
-bass_tape = TapeEffect(
-    drive: 1.38,
-    tone: 6.5khz,
-    flutter: 0.0002,
-    mix: 0.44,
-)
-bass_sc = Compressor(
-    threshold: -20db,
-    ratio: 4.6,
-    attack: 3ms,
-    release: 85ms,
-    makeup: 0.6db,
-)
+demask    = SpectralDemask(amount: 0.68)
+bass_comp = Compressor(threshold: -16db, ratio: 3.2, attack: 8ms, release: 75ms, makeup: 1.4db)
+bass_tape = TapeEffect(drive: 1.38, tone: 6.5khz, flutter: 0.0002, mix: 0.44)
+bass_sc   = Compressor(threshold: -20db, ratio: 4.6, attack: 3ms, release: 85ms, makeup: 0.6db)
 
 pad_chorus = Chorus(rate: 0.36hz, depth: 0.42, mix: 0.36)
 lead_space = Reverb(
@@ -304,20 +200,8 @@ lead_space = Reverb(
     width: 1.15,
     mix: 0.22,
 )
-sidechain = Compressor(
-    threshold: -21db,
-    ratio: 3.6,
-    attack: 5ms,
-    release: 100ms,
-    makeup: 0.4db,
-)
-lead_sc = Compressor(
-    threshold: -19db,
-    ratio: 2,
-    attack: 10ms,
-    release: 75ms,
-    makeup: 0.8db,
-)
+sidechain = Compressor(threshold: -21db, ratio: 3.6, attack: 5ms, release: 100ms, makeup: 0.4db)
+lead_sc   = Compressor(threshold: -19db, ratio: 2, attack: 10ms, release: 75ms, makeup: 0.8db)
 
 mid_high_eq = Eq(
     low_freq: 160hz,
@@ -339,12 +223,7 @@ mid_high_comp = Compressor(
     makeup: 0.8db,
     sidechain_hpf: 160hz,
 )
-mid_high_tape = TapeEffect(
-    drive: 1.36,
-    tone: 12khz,
-    flutter: 0.0003,
-    mix: 0.44,
-)
+mid_high_tape = TapeEffect(drive: 1.36, tone: 12khz, flutter: 0.0003, mix: 0.44)
 
 sub_mono = MonoMaker(crossover: 130hz, mono_amount: 1)
 master_eq = Eq(
@@ -360,12 +239,7 @@ master_eq = Eq(
     high_gain: 2.5db,
 )
 master_imager = StereoImager(width: 1.44, haas_ms: 0ms, freq_width: 0.38)
-warm_tape = TapeEffect(
-    drive: 1.16,
-    tone: 13khz,
-    flutter: 0.0003,
-    mix: 0.36,
-)
+warm_tape     = TapeEffect(drive: 1.16, tone: 13khz, flutter: 0.0003, mix: 0.36)
 master_comp = Compressor(
     threshold: -15db,
     ratio: 2.4,

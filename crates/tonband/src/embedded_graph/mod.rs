@@ -960,7 +960,7 @@ impl EmbeddedModularGraph {
 
     /// Extracts `(AudioThreadState, CommandQueue)` when handing ownership to an external hardware
     /// output stream (such as `WasmAudioEngine::start_cpal`).
-    #[cfg(all(target_arch = "wasm32", feature = "realtime-cpal"))]
+    #[cfg(all(target_arch = "wasm32", feature = "wasm", feature = "realtime-cpal"))]
     pub(crate) fn take_state_for_external_driver(
         &mut self,
     ) -> Option<(AudioThreadState, CommandQueue)> {

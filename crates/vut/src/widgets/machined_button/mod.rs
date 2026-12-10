@@ -231,6 +231,7 @@ fn attach_machined_button_interaction_observers(
     // 1. Observe UI Click
     cmd.observe(
         move |mut trigger: On<'_, '_, PointerClick>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               mut query: Query<
             '_,
             '_,
@@ -245,6 +246,13 @@ fn attach_machined_button_interaction_observers(
               theme: Option<Res<'_, ThemeTokens>>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
+                return;
+            }
             trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
                 crate::focus::set_focus_from_pointer(&mut fm, &mut commands, widget_entity);
@@ -267,9 +275,17 @@ fn attach_machined_button_persistence_save(
     widget_entity: Entity,
 ) {
     cmd.observe(
-        move |_: On<'_, '_, PointerClick>,
+        move |trigger: On<'_, '_, PointerClick>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               query: Query<'_, '_, &MachinedButtonState>,
               mut commands: Commands<'_, '_>| {
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
+                return;
+            }
             if let Ok(state) = query.get(widget_entity) {
                 commands.trigger(crate::persistence::SaveStateKey {
                     key: key.clone(),

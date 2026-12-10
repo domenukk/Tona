@@ -603,6 +603,10 @@ void main() {
         greaterThan(fadeInBefore),
       );
 
+      if (!controller.automationLanesExpanded) {
+        controller.toggleAutomationLanes();
+        await tester.pumpAndSettle();
+      }
       final tensionFinder = find.byKey(
         Key('clip_curve_tension_${firstKickId}_0'),
       );

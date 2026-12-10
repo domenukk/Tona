@@ -101,8 +101,7 @@ impl fmt::Display for ThemeError {
     }
 }
 
-#[cfg(feature = "std")]
-impl std::error::Error for ThemeError {}
+impl core::error::Error for ThemeError {}
 
 /// Optional partial color overrides inside an external [`ThemeManifest`].
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

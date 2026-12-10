@@ -224,12 +224,17 @@ fn test_all_playground_ui_elements_spawn_and_interact() {
     let tabs_entity = harness.query_entities::<TabsState>()[0];
     let tab_buttons = harness.query_entities::<TabButton>();
     assert!(tab_buttons.len() >= 2);
-    for tb in tab_buttons {
-        if harness.get::<TabButton>(tb).index == 1 {
-            harness.simulate_click(tb);
-            break;
-        }
-    }
+    let target_tb = tab_buttons
+        .into_iter()
+        .find(|&tb| {
+            harness.get::<TabButton>(tb).index == 1
+                && core::iter::successors(Some(tb), |&cur| {
+                    harness.app.world().get::<ChildOf>(cur).map(|c| c.0)
+                })
+                .any(|anc| anc == tabs_entity)
+        })
+        .expect("TabButton(1) belonging to tabs_entity");
+    harness.simulate_click(target_tb);
     harness.tick(2);
     assert_eq!(
         harness.get::<TabsState>(tabs_entity).active,

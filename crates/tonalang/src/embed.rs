@@ -448,20 +448,38 @@ pub fn render_script(
         Some(secs) => secs,
         None => validate_duration_secs(natural_song_duration_secs(&graph, bpm), sr_u32)?,
     };
-    let mut runtime = AudioRuntime::new(sr_u32 as f32);
-    runtime.load_graph(graph, false);
+    let mut runtime = AudioRuntime::from_graph_embedded(sr_u32 as f32, graph);
     prepare_offline_runtime_window(
         &mut runtime,
         entry_beat,
         f64::from(render_secs) * (bpm / SECONDS_PER_MINUTE),
     );
-    let (left, right) = runtime.render_offline(render_secs);
-    let frames = left.len().min(right.len());
-    let mut samples = Vec::with_capacity(frames * STEREO_STRIDE);
-    for (&l, &r) in left[..frames].iter().zip(&right[..frames]) {
-        samples.push(l);
-        samples.push(r);
+    let total_frames = crate::runtime::offline_render::checked_offline_frame_count(
+        render_secs,
+        runtime.sample_rate,
+    );
+    let bounded_frames = usize::try_from(total_frames.min(MAX_IN_MEMORY_OFFLINE_FRAMES as u64))
+        .unwrap_or(MAX_IN_MEMORY_OFFLINE_FRAMES);
+    let mut samples = alloc::vec![0.0_f32; bounded_frames * STEREO_STRIDE];
+    let prev_rt = runtime.context.state.realtime_safety_checks;
+    let prev_bypass = runtime.context.state.auto_bypass_active;
+    runtime.context.state.realtime_safety_checks = false;
+    runtime.context.state.auto_bypass_active = false;
+    runtime.play();
+    if runtime.can_use_direct_interleaved() {
+        runtime.process_interleaved_direct(&mut samples);
+    } else {
+        let (left, right) = runtime.render_offline(render_secs);
+        let frames = left.len().min(right.len()).min(bounded_frames);
+        samples.truncate(frames * STEREO_STRIDE);
+        for (i, (&l, &r)) in left[..frames].iter().zip(&right[..frames]).enumerate() {
+            samples[i * STEREO_STRIDE] = l;
+            samples[i * STEREO_STRIDE + 1] = r;
+        }
     }
+    runtime.context.state.realtime_safety_checks = prev_rt;
+    runtime.context.state.auto_bypass_active = prev_bypass;
+    let frames = samples.len() / STEREO_STRIDE;
     Ok(RenderedAudio {
         samples,
         sample_rate: sr_u32,
@@ -700,9 +718,7 @@ pub fn render_seamless_loop(
         });
     }
 
-    let mut runtime = AudioRuntime::new(sr_u32 as f32);
-    runtime.enable_spectrum = false;
-    runtime.load_graph(graph, false);
+    let mut runtime = AudioRuntime::from_graph_embedded(sr_u32 as f32, graph);
     runtime.play();
     if entry_beat > 1.0e-3 {
         runtime.seek_to_beat_warm(entry_beat, 0.25);
@@ -824,11 +840,26 @@ impl AudioRuntime {
 
     /// Renders looping interleaved stereo `[L0, R0, L1, R1, ...]` samples into `interleaved_out`
     /// and returns stereo frames written (`interleaved_out.len() / 2`), zeroing any odd trailing sample.
+    ///
+    /// When studio telemetry (`enable_spectrum`, `enable_scope`), metronome, wire crossfade, and
+    /// punch-in FX are all inactive, renders directly into `interleaved_out` with zero planar
+    /// de-interleave/re-interleave copies.
     pub fn render_interleaved_into(&mut self, interleaved_out: &mut [f32]) -> usize {
         let total_frames = interleaved_out.len() / STEREO_STRIDE;
         let aligned = total_frames * STEREO_STRIDE;
         if aligned < interleaved_out.len() {
             interleaved_out[aligned..].fill(0.0);
+        }
+        if total_frames == 0 {
+            return 0;
+        }
+        if !self.is_running {
+            interleaved_out[..aligned].fill(0.0);
+            return total_frames;
+        }
+        if self.can_use_direct_interleaved() {
+            self.process_live_looping_interleaved(&mut interleaved_out[..aligned], None);
+            return total_frames;
         }
         let mut left_chunk = [0.0_f32; INTERLEAVED_CHUNK_FRAMES];
         let mut right_chunk = [0.0_f32; INTERLEAVED_CHUNK_FRAMES];

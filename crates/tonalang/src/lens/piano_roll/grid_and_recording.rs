@@ -43,6 +43,242 @@ pub(super) fn apply_canonical_preserving_edit(
     Ok(edit)
 }
 
+const DEFAULT_STEP_DURATION_BEATS: f64 = 0.25;
+const MIN_NATURAL_DURATION_BEATS: f64 = 1e-4;
+const SECTION_DEFICIT_EPSILON_BEATS: f64 = 1e-3;
+const EXACT_REPEAT_RATIO_TOLERANCE: f64 = 0.05;
+const EXPLICIT_STEP_DURATION_EPSILON: f32 = 1e-4;
+const MIN_REPEAT_MULTIPLIER: f64 = 2.0;
+
+pub(super) fn resolve_section_loop_multiplier_if_needed(
+    source: &str,
+    seq: &MelodicSequenceLens,
+    end_byte: usize,
+) -> Option<usize> {
+    let sec_clean = seq.section_name.trim().trim_start_matches('#');
+    if sec_clean.is_empty() || sec_clean.eq_ignore_ascii_case("global") {
+        return None;
+    }
+    let line_tail = source
+        .get(end_byte..)
+        .and_then(|s| s.lines().next())
+        .unwrap_or("")
+        .trim_start();
+    if line_tail.starts_with('*') {
+        return None;
+    }
+    let tokens = match Lexer::new(source).tokenize() {
+        Ok(toks) => toks,
+        Err(err) => {
+            tracing::debug!(error = %err, "Failed tokenizing source for section loop multiplier");
+            return None;
+        }
+    };
+    let (sections, _) =
+        super::super::arrangement_and_fx::extract_sections_and_routing(source, &tokens);
+    let sec = sections.iter().find(|s| {
+        s.name
+            .trim()
+            .trim_start_matches('#')
+            .eq_ignore_ascii_case(sec_clean)
+    })?;
+    let step_beats = if seq.step_duration_beats > 0.0 {
+        seq.step_duration_beats
+    } else {
+        DEFAULT_STEP_DURATION_BEATS
+    };
+    let grid_dur = (seq.steps.len() as f64) * step_beats;
+    let explicit_dur: f64 = seq
+        .steps
+        .iter()
+        .map(|st| f64::from(st.duration_steps.max(1.0)) * step_beats)
+        .sum();
+    let has_ties = seq.steps.iter().any(|st| st.is_tie);
+    let has_explicit_multi_step = seq
+        .steps
+        .iter()
+        .any(|st| st.duration_steps > 1.0 + EXPLICIT_STEP_DURATION_EPSILON);
+    // Prefer summed explicit step durations when no `~` ties double-count held slots; never fall
+    // through to the raw grid-slot count when explicit durations are already shorter than the
+    // section (e.g. `[Cm9:2beats Fm9:2beats]` in `10beats` is 4 beats -> `* 3`, not 0.5 -> `* 20`).
+    let (primary_dur, fallback_dur) = if !has_ties && has_explicit_multi_step {
+        (explicit_dur, grid_dur)
+    } else {
+        (grid_dur, explicit_dur)
+    };
+    let natural_dur = if primary_dur > MIN_NATURAL_DURATION_BEATS
+        && primary_dur < sec.duration_beats - SECTION_DEFICIT_EPSILON_BEATS
+    {
+        primary_dur
+    } else if fallback_dur > MIN_NATURAL_DURATION_BEATS
+        && fallback_dur < sec.duration_beats - SECTION_DEFICIT_EPSILON_BEATS
+    {
+        fallback_dur
+    } else {
+        return None;
+    };
+    let ratio = sec.duration_beats / natural_dur;
+    let rounded = ratio.round();
+    if (ratio - rounded).abs() <= EXACT_REPEAT_RATIO_TOLERANCE && rounded >= MIN_REPEAT_MULTIPLIER {
+        return Some(rounded as usize);
+    }
+    let ceiled = ratio.ceil().max(MIN_REPEAT_MULTIPLIER);
+    ceiled.is_finite().then_some(ceiled as usize)
+}
+
+const fn one_based_line_at_byte(source: &str, byte_offset: usize) -> usize {
+    let bytes = source.as_bytes();
+    let clamped = if byte_offset < bytes.len() {
+        byte_offset
+    } else {
+        bytes.len()
+    };
+    let mut line = 1usize;
+    let mut i = 0usize;
+    while i < clamped {
+        if bytes[i] == b'\n' {
+            line += 1;
+        }
+        i += 1;
+    }
+    line
+}
+
+/// Automatically inserts explicit `* N` repeat multipliers on any sub-section multi-chord
+/// sequences flagged with [`crate::types::DiagnosticCode::ProgressionLoopsInSection`].
+///
+/// # Errors
+/// Returns an error if lexing or surgical replacement fails.
+pub fn fix_progression_loops_in_source(source: &str) -> Result<SurgicalEditResult, String> {
+    let compiled = crate::lens::compile_cached(source);
+    let offending_lines: alloc::collections::BTreeSet<usize> = compiled
+        .diagnostics
+        .iter()
+        .filter(|d| d.code == Some(crate::types::DiagnosticCode::ProgressionLoopsInSection))
+        .map(|d| d.line)
+        .collect();
+    if offending_lines.is_empty() {
+        return apply_surgical_replacement(source, 0, 0, String::new());
+    }
+    let tokens = Lexer::new(source).tokenize()?;
+    let (root, scale) = extract_script_root_and_scale(&tokens);
+    let sequences = extract_melodic_sequences_with_sites(source, &tokens, &root, &scale);
+    let mut insertions: Vec<(usize, usize, String)> = Vec::new();
+    for (seq, site) in &sequences {
+        let end_byte = if site.is_var_backed {
+            site.post_call_byte
+        } else {
+            resolve_replacement_span(seq).1
+        };
+        let matches_line = offending_lines.contains(&seq.array_span.line)
+            || (site.is_var_backed
+                && offending_lines.contains(&one_based_line_at_byte(source, site.post_call_byte)));
+        if !matches_line {
+            continue;
+        }
+        if let Some(repeats) = resolve_section_loop_multiplier_if_needed(source, seq, end_byte) {
+            insertions.push((end_byte, end_byte, format!(" * {repeats}")));
+        }
+    }
+    if insertions.is_empty() {
+        return apply_surgical_replacement(source, 0, 0, String::new());
+    }
+    apply_disjoint_byte_edits(source, insertions)
+}
+
+/// Expands or shrinks melodic sequence `seq_index` to `target_bars` (`1..=8` bars).
+///
+/// When expanding a clip containing active notes, existing steps are tiled (`Duplicate Loop`
+/// ergonomics) so bars 2..N preserve the groove ready for variation; empty all-rest clips pad
+/// cleanly with `_`. Trailing `* N` repeat multipliers are stripped when the resized sequence now
+/// covers its enclosing section, or refreshed if `ProgressionLoopsInSection` applies.
+///
+/// # Errors
+/// Returns an error string if `seq_index` is out of bounds or lexing/replacement fails.
+pub fn set_melodic_sequence_bar_count(
+    source: &str,
+    seq_index: usize,
+    target_bars: usize,
+) -> Result<SurgicalEditResult, String> {
+    let tokens = Lexer::new(source).tokenize()?;
+    let (root, scale) = extract_script_root_and_scale(&tokens);
+    let mut sequences = extract_melodic_sequences_with_sites(source, &tokens, &root, &scale);
+    let seq_len = sequences.len();
+    let (seq, site) = sequences.get_mut(seq_index).ok_or_else(|| {
+        format!("Melodic sequence index {seq_index} out of bounds (len {seq_len})")
+    })?;
+    let site_copy = *site;
+    let baseline_vel = extract_post_span_default_vel(source, site_copy.post_call_byte);
+    let beats_per_bar =
+        super::super::arrangement_and_fx::extract_meter_beats_per_bar(source).max(0.25);
+    let step_beats = if seq.step_duration_beats > 0.0 {
+        seq.step_duration_beats
+    } else {
+        0.25
+    };
+    let steps_per_bar = (beats_per_bar / step_beats).round().max(1.0) as usize;
+    let clamped_bars = target_bars.clamp(1, 8);
+    let target_len = clamped_bars * steps_per_bar;
+    let orig_len = seq.steps.len();
+    let has_active_notes = seq
+        .steps
+        .iter()
+        .any(|st| !st.is_rest && !st.is_tie && !st.pitches.is_empty());
+
+    let mut next_steps = Vec::with_capacity(target_len);
+    for idx in 0..target_len {
+        if idx < orig_len {
+            let mut st = seq.steps[idx].clone();
+            st.step_index = idx;
+            next_steps.push(st);
+        } else if has_active_notes && orig_len > 0 {
+            let mut st = seq.steps[idx % orig_len].clone();
+            st.step_index = idx;
+            next_steps.push(st);
+        } else {
+            next_steps.push(PianoRollStep::rest(idx, baseline_vel));
+        }
+    }
+    seq.steps = next_steps;
+
+    let (start_byte, mut end_byte) = if site_copy.is_var_backed {
+        (seq.array_span.start_byte, seq.array_span.end_byte)
+    } else {
+        resolve_replacement_span(seq)
+    };
+    if !site_copy.is_var_backed
+        && let Some(tail) = source.get(end_byte..)
+    {
+        let line_tail = tail.lines().next().unwrap_or("");
+        let trimmed_start = line_tail.trim_start();
+        if let Some(after_star) = trimmed_start.strip_prefix('*') {
+            let after_ws = after_star.trim_start();
+            let digits_len = after_ws.bytes().take_while(u8::is_ascii_digit).count();
+            if digits_len > 0 {
+                let consumed = (line_tail.len() - trimmed_start.len())
+                    + 1
+                    + (after_star.len() - after_ws.len())
+                    + digits_len;
+                end_byte += consumed;
+            }
+        }
+    }
+    let replacement = if site_copy.is_var_backed {
+        format_piano_roll_steps(&seq.steps, baseline_vel)
+    } else {
+        format_sequence_with_suffix(seq, baseline_vel)
+    };
+    let edit = apply_canonical_preserving_edit(source, start_byte, end_byte, replacement)?;
+    if edit
+        .diagnostics
+        .iter()
+        .any(|d| d.code == Some(crate::types::DiagnosticCode::ProgressionLoopsInSection))
+    {
+        return fix_progression_loops_in_source(&edit.new_source);
+    }
+    Ok(edit)
+}
+
 pub(super) fn apply_sequence_note_edit(
     source: &str,
     seq: &MelodicSequenceLens,
@@ -60,7 +296,18 @@ pub(super) fn apply_sequence_note_edit(
     } else {
         let (start_byte, end_byte) = resolve_replacement_span(seq);
         let replacement = format_sequence_with_suffix(seq, baseline_vel);
-        apply_canonical_preserving_edit(source, start_byte, end_byte, replacement)
+        let edit =
+            apply_canonical_preserving_edit(source, start_byte, end_byte, replacement.clone())?;
+        if edit
+            .diagnostics
+            .iter()
+            .any(|d| d.code == Some(crate::types::DiagnosticCode::ProgressionLoopsInSection))
+            && let Some(repeats) = resolve_section_loop_multiplier_if_needed(source, seq, end_byte)
+        {
+            let with_mult = format!("{replacement} * {repeats}");
+            return apply_canonical_preserving_edit(source, start_byte, end_byte, with_mult);
+        }
+        Ok(edit)
     }
 }
 
@@ -175,7 +422,7 @@ pub fn set_melodic_grid_division(
     seq.grid_suffix = suffix_opt.map(ToString::to_string);
     seq.step_duration_beats = new_step_beats;
 
-    if site_copy.is_var_backed {
+    let edit = if site_copy.is_var_backed {
         let array_replacement = format_piano_roll_steps(&seq.steps, baseline_vel);
         let suffix_replacement = suffix_opt
             .filter(|s| !s.is_empty() && *s != "/16")
@@ -193,12 +440,20 @@ pub fn set_melodic_grid_division(
                 suffix_replacement,
             ),
         ];
-        apply_disjoint_byte_edits(source, edits)
+        apply_disjoint_byte_edits(source, edits)?
     } else {
         let (start_byte, end_byte) = resolve_replacement_span(seq);
         let replacement = format_sequence_with_suffix(seq, baseline_vel);
-        apply_canonical_preserving_edit(source, start_byte, end_byte, replacement)
+        apply_canonical_preserving_edit(source, start_byte, end_byte, replacement)?
+    };
+    if edit
+        .diagnostics
+        .iter()
+        .any(|d| d.code == Some(crate::types::DiagnosticCode::ProgressionLoopsInSection))
+    {
+        return fix_progression_loops_in_source(&edit.new_source);
     }
+    Ok(edit)
 }
 
 /// Surgically merges a single parameter lock (`"cutoff: 1.2khz"`, `"pan: -0.30"`) onto `step_index`
@@ -555,5 +810,185 @@ fn merge_recorded_pitch(
         *ex = pitch;
     } else {
         step.pitches.push(pitch);
+    }
+}
+
+#[cfg(test)]
+mod progression_loop_fix_tests {
+    use super::{fix_progression_loops_in_source, set_melodic_sequence_bar_count};
+
+    #[test]
+    fn fixes_progression_loop_diagnostic_and_section_resize() {
+        let broken = "\
+bpm: 124
+chords = PolySynth(waveform: #tine)
+#loop 4bars {
+    chords [<A3 C4 E4> _ _ _  _ _ _ _  <G3 B3 D4> _ _ _  _ _ _ _]
+}
+song { #loop }
+";
+        let fixed = fix_progression_loops_in_source(broken).expect("auto-fix should succeed");
+        assert!(
+            fixed.new_source.contains("* 4"),
+            "Expected `* 4` after fix_progression_loops_in_source:\n{}",
+            fixed.new_source
+        );
+        assert!(
+            fixed.diagnostics.is_empty(),
+            "Expected zero diagnostics after fix, got: {:?}",
+            fixed.diagnostics
+        );
+
+        let one_bar = "\
+bpm: 124
+chords = PolySynth(waveform: #tine)
+#loop 1bar {
+    chords [<A3 C4 E4> _ _ _  _ _ _ _  <G3 B3 D4> _ _ _  _ _ _ _]
+}
+song { #loop }
+";
+        let resized =
+            crate::lens::resize_section_beats(one_bar, 0, 16.0).expect("resize should succeed");
+        assert!(
+            resized.new_source.contains("* 4"),
+            "Expected `* 4` when resizing 1-bar multi-chord section to 4 bars:\n{}",
+            resized.new_source
+        );
+        assert!(
+            resized.diagnostics.is_empty(),
+            "Expected zero diagnostics after resize, got: {:?}",
+            resized.diagnostics
+        );
+
+        let four_bar_intro = "\
+bpm: 128
+lead = PolySynth(waveform: #saw, cutoff: 3.6khz)
+#intro 4bars {
+    lead [<C4 Eb4 G4>:1bar <Ab3 C4 Eb4>:1bar <Bb3 D4 F4>:1bar <G3 Bb3 D4>:1bar]
+}
+song { #intro }
+";
+        let resized_intro = crate::lens::resize_section_beats(four_bar_intro, 0, 20.0)
+            .expect("resizing 4-bar #intro to 5bars should succeed");
+        assert!(
+            resized_intro.new_source.contains("#intro 5bars"),
+            "Expected #intro 5bars header:\n{}",
+            resized_intro.new_source
+        );
+        assert!(
+            resized_intro.new_source.contains("] * 2"),
+            "Expected `* 2` multiplier on 4-bar chord loop inside 5-bar section:\n{}",
+            resized_intro.new_source
+        );
+        assert!(
+            resized_intro.diagnostics.is_empty(),
+            "Expected zero diagnostics after resizing #intro to 5bars, got: {:?}",
+            resized_intro.diagnostics
+        );
+
+        let resized_starter =
+            crate::lens::resize_section_beats(crate::DEFAULT_INITIAL_SCRIPT, 0, 12.0)
+                .expect("resizing default starter #vhs_intro from 2bars to 3bars should succeed");
+        assert!(
+            resized_starter.new_source.contains("#vhs_intro 3bars"),
+            "Expected #vhs_intro 3bars header:\n{}",
+            resized_starter.new_source
+        );
+        assert!(
+            resized_starter.diagnostics.is_empty(),
+            "Expected zero diagnostics after resizing default starter #vhs_intro to 3bars, got: {:?}",
+            resized_starter.diagnostics
+        );
+        assert_eq!(
+            crate::formatter::format_script(&resized_starter.new_source),
+            resized_starter.new_source,
+            "Resized default starter must stay tona-fmt canonical"
+        );
+
+        let explicit_non_int = "\
+bpm: 120
+chords = PolySynth(waveform: #tine)
+#loop 10beats {
+    chords [Cm9:2beats Fm9:2beats]
+}
+song { #loop }
+";
+        let fixed_explicit =
+            fix_progression_loops_in_source(explicit_non_int).expect("explicit dur auto-fix");
+        assert!(
+            fixed_explicit.new_source.contains("* 3"),
+            "Expected `* 3` for 4-beat explicit-duration chord loop in 10-beat section:\n{}",
+            fixed_explicit.new_source
+        );
+        assert!(
+            fixed_explicit.diagnostics.is_empty(),
+            "Expected zero diagnostics for explicit-duration auto-fix, got: {:?}",
+            fixed_explicit.diagnostics
+        );
+    }
+
+    #[test]
+    fn resizes_melodic_sequence_bar_count_and_strips_or_restores_multiplier() {
+        let one_bar_multi = "\
+bpm: 124
+root: A2
+scale: #minor
+chords = PolySynth(waveform: #tine)
+#loop 4bars {
+    chords [<A3 C4 E4> _ _ _  _ _ _ _  <G3 B3 D4> _ _ _  _ _ _ _] * 4
+}
+song { #loop }
+";
+        let expanded_4b =
+            set_melodic_sequence_bar_count(one_bar_multi, 0, 4).expect("expand to 4 bars");
+        assert!(
+            !expanded_4b.new_source.contains("* 4"),
+            "Expected redundant `* 4` stripped when expanded to 4 bars:\n{}",
+            expanded_4b.new_source
+        );
+        assert!(
+            expanded_4b.diagnostics.is_empty(),
+            "Expected zero diagnostics after 4-bar expansion: {:?}",
+            expanded_4b.diagnostics
+        );
+        let lens_4b = crate::lens::extract_document_lens(&expanded_4b.new_source);
+        assert_eq!(lens_4b.melodic_sequences[0].steps.len(), 64);
+
+        let shrunk_1b =
+            set_melodic_sequence_bar_count(&expanded_4b.new_source, 0, 1).expect("shrink to 1 bar");
+        assert!(
+            shrunk_1b.new_source.contains("* 4"),
+            "Expected `* 4` restored when shrinking multi-chord clip back to 1 bar in 4-bar section:\n{}",
+            shrunk_1b.new_source
+        );
+        assert!(
+            shrunk_1b.diagnostics.is_empty(),
+            "Expected zero diagnostics after shrink to 1 bar: {:?}",
+            shrunk_1b.diagnostics
+        );
+        let lens_1b = crate::lens::extract_document_lens(&shrunk_1b.new_source);
+        assert_eq!(lens_1b.melodic_sequences[0].steps.len(), 16);
+
+        let empty_clip = "\
+bpm: 124
+root: A2
+scale: #minor
+bass = MonoSynth()
+#loop 4bars {
+    bass [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+song { #loop }
+";
+        let expanded_empty =
+            set_melodic_sequence_bar_count(empty_clip, 0, 2).expect("expand empty clip to 2 bars");
+        let lens_empty = crate::lens::extract_document_lens(&expanded_empty.new_source);
+        assert_eq!(lens_empty.melodic_sequences[0].steps.len(), 32);
+        assert!(
+            lens_empty.melodic_sequences[0]
+                .steps
+                .iter()
+                .all(|s| s.is_rest),
+            "Expected expanded empty clip to stay all rests"
+        );
     }
 }

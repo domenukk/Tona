@@ -177,6 +177,19 @@ impl<'a> Param<'a> {
         self.constant_value
     }
 
+    /// Returns this parameter with a statically set value limited to its listed `range`.
+    ///
+    /// A connected or modulated buffer is returned unchanged: modulation is limited where it is
+    /// produced ([`Param::modulated`] and the `ModMap` node clamp to the same listed range).
+    #[inline(always)]
+    #[must_use]
+    pub const fn limited_to(mut self, range: ListedRange) -> Self {
+        if self.is_constant {
+            self.constant_value = range.apply(self.constant_value);
+        }
+        self
+    }
+
     /// Returns the raw f32 slice for SIMD processing, or an empty slice if constant.
     ///
     /// Check `is_constant()` before calling.
@@ -225,6 +238,41 @@ impl<'a> Param<'a> {
             param: *self,
             frame: 0,
             frames,
+        }
+    }
+}
+
+/// Listed range of a parameter (`ParameterDefinition::min ..= max`) as the engine applies it.
+///
+/// Nodes limit statically set values with the same numbers their parameter metadata lists, so
+/// knob ranges, generated docs and compiler diagnostics describe what the engine does
+/// (`tests/registry_bounds_match_engine_test.rs` audits every registered module).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ListedRange {
+    /// Smallest value the engine applies.
+    pub min: f32,
+    /// Largest value the engine applies.
+    pub max: f32,
+}
+
+impl ListedRange {
+    /// Creates the range `min ..= max`.
+    #[inline(always)]
+    #[must_use]
+    pub const fn new(min: f32, max: f32) -> Self {
+        Self { min, max }
+    }
+
+    /// Limits `value` to the range. A non-finite `NaN` is returned unchanged.
+    #[inline(always)]
+    #[must_use]
+    pub const fn apply(self, value: f32) -> f32 {
+        if value < self.min {
+            self.min
+        } else if value > self.max {
+            self.max
+        } else {
+            value
         }
     }
 }
@@ -310,6 +358,19 @@ mod tests {
         assert_eq!(p.at(0), 0.0);
         assert_eq!(p.at(127), 127.0);
         assert_eq!(p.base(), 0.0);
+    }
+
+    #[test]
+    fn limited_to_clamps_static_values_and_leaves_connected_buffers() {
+        const RANGE: ListedRange = ListedRange::new(0.1, 20.0);
+        assert_eq!(Param::constant(39.9).limited_to(RANGE).base(), 20.0);
+        assert_eq!(Param::constant(-19.8).limited_to(RANGE).at(7), 0.1);
+        assert_eq!(Param::constant(5.0).limited_to(RANGE).base(), 5.0);
+
+        let buf = [40.0_f32, 50.0];
+        let connected = Param::varying(&buf).limited_to(RANGE);
+        assert_eq!(connected.base(), 40.0);
+        assert_eq!(connected.at(1), 50.0);
     }
 
     #[test]

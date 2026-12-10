@@ -8,6 +8,7 @@ import '../../core/bridge/tona_rust_bridge.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/models/studio_models.dart';
 import '../preferences/theme_manager.dart';
+import 'package:tona/src/core/widgets/horizontal_edge_fade_mask.dart';
 import 'package:tona/src/core/widgets/tona_scroll_behavior.dart';
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 import 'piano_roll_drag_preview.dart';
@@ -100,6 +101,7 @@ class DawPianoKeyboardKey extends StatelessWidget {
     required this.isRootPitch,
     required this.isInScale,
     required this.degreeLabel,
+    this.enableSingleTapAudition = true,
     super.key,
   });
 
@@ -110,6 +112,7 @@ class DawPianoKeyboardKey extends StatelessWidget {
   final bool isRootPitch;
   final bool isInScale;
   final String degreeLabel;
+  final bool enableSingleTapAudition;
 
   @override
   Widget build(BuildContext context) {
@@ -137,17 +140,19 @@ class DawPianoKeyboardKey extends StatelessWidget {
               gestureKey: Key('piano_roll_audition_key_$pitchName'),
               mouseCursor: SystemMouseCursors.click,
               onTap:
-                  () => controller.auditionNote(
-                    instrumentId: seq.instrumentId,
-                    noteName: pitchName,
-                  ),
+                  enableSingleTapAudition
+                      ? () => controller.auditionNote(
+                        instrumentId: seq.instrumentId,
+                        noteName: pitchName,
+                      )
+                      : null,
               onDoubleTap:
                   () => controller.setProjectScale(
                     _extractPitchClassWithoutOctave(pitchName),
                     controller.activeScaleMode,
                   ),
               onHighlightChanged: (bool pressed) {
-                if (!pressed) {
+                if (enableSingleTapAudition && !pressed) {
                   controller.webAudio.noteOff(pitchName);
                 }
               },
@@ -951,10 +956,10 @@ class _DawActiveNotePillState extends State<DawActiveNotePill> {
                                   DragUpdateDetails details,
                                 ) {
                                   _resizeAccumDx += details.delta.dx;
-                                  final maxDur = math
-                                      .max(1, widget.totalSteps - stepIndex)
-                                      .toDouble()
-                                      .clamp(1.0, 16.0);
+                                  final maxDur =
+                                      math
+                                          .max(1, widget.totalSteps - stepIndex)
+                                          .toDouble();
                                   final firstThreshold = math.min(
                                     20.0,
                                     _resizeStepPx * 0.45,

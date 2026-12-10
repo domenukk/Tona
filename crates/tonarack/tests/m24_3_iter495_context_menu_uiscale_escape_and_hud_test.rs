@@ -148,7 +148,7 @@ fn wire_and_non_global_context_menus_scale_inversely_under_uiscale_and_clamp_in_
     let node_dialog = dialog_q
         .single(app.world())
         .expect("Node context menu should spawn one positioned ContextMenuDialog node");
-    assert_eq!(node_dialog.width, Val::Px(700.0));
+    assert_eq!(node_dialog.width, Val::Px(512.0));
     assert_eq!(node_dialog.left, Val::Px(600.0));
     assert_eq!(node_dialog.top, Val::Px(400.0));
 
@@ -356,7 +356,10 @@ fn top_panel_and_virtual_keyboard_scale_inversely_under_uiscale_with_title_case_
         .query_filtered::<&Node, With<FileMenu>>()
         .single(app.world())
         .expect("FileMenu dropdown must exist");
-    assert_eq!(file_menu_node.width, Val::Px(328.0));
+    assert_eq!(
+        file_menu_node.width,
+        Val::Px(tonarack::ui::top_panel::DROPDOWN_MENU_WIDTH_PX * 2.0)
+    );
     assert_eq!(file_menu_node.display, Display::None);
 
     let (bpm_node, bpm_font, bpm_parent) = app
@@ -399,10 +402,7 @@ fn top_panel_and_virtual_keyboard_scale_inversely_under_uiscale_with_title_case_
         .query_filtered::<&Node, With<KeyboardHoldButton>>()
         .single(app.world())
         .expect("KeyboardHoldButton must exist");
-    assert_eq!(
-        hold_btn_node.padding,
-        UiRect::axes(Val::Px(12.0), Val::Px(5.0))
-    );
+    assert_eq!(hold_btn_node.padding, UiRect::horizontal(Val::Px(8.0)));
 
     let piano_bed = app
         .world_mut()

@@ -146,7 +146,7 @@ void main() {
           final lane = AutomationLaneData(
             laneId: 0,
             parameterPath: 'lead.cutoff',
-            unit: AutomationUnit.hz,
+            unit: TonaUnit.hz,
             minValue: 20.0,
             maxValue: 20000.0,
             defaultValue: 1200.0,
@@ -736,7 +736,7 @@ void main() {
                             AutomationLaneData(
                               laneId: 0,
                               parameterPath: 'lead.cutoff',
-                              unit: AutomationUnit.hz,
+                              unit: TonaUnit.hz,
                               minValue: 20.0,
                               maxValue: 20000.0,
                               defaultValue: 1200.0,

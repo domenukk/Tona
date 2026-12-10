@@ -42,13 +42,7 @@ preset Brass = PolySynth(
         high_freq: 6.5khz,
         high: 0.8db,
     )
-    .reverb(
-        #hall,
-        decay: 1.8s,
-        damp: 0.4,
-        er_level: 0.24,
-        mix: 0.2,
-    )
+    .reverb(#hall, decay: 1.8s, damp: 0.4, er_level: 0.24, mix: 0.2)
 
 /// Synth brass: unison saws with a warm, punchy filter swell, for fanfares and synthwave hooks.
 preset SynthBrass = PolySynth(
@@ -84,14 +78,7 @@ preset SynthBrass = PolySynth(
     gain: 0.59,
 )
     .chorus(#dimension, mix: 0.15)
-    .reverb(
-        #plate,
-        decay: 1.6s,
-        damp: 0.38,
-        er_level: 0.24,
-        width: 0.78,
-        mix: 0.17,
-    )
+    .reverb(#plate, decay: 1.6s, damp: 0.38, er_level: 0.24, width: 0.78, mix: 0.17)
 
 /// Expressive analog brass lead: warm saw+pulse oscillators with a resonant filter swell, ribbon-style glide, delayed singing vibrato, stereo chorus and concert hall reverb.
 preset ExpressiveBrassLead = PolySynth(
@@ -128,14 +115,7 @@ preset ExpressiveBrassLead = PolySynth(
     gain: 0.68,
 )
     .chorus(#dimension, mix: 0.15)
-    .reverb(
-        #hall,
-        decay: 1.9s,
-        damp: 0.36,
-        er_level: 0.25,
-        width: 0.78,
-        mix: 0.17,
-    )
+    .reverb(#hall, decay: 1.9s, damp: 0.36, er_level: 0.25, width: 0.78, mix: 0.17)
 
 /// Tenor saxophone: warm breathy reed tone, scooped attack, expressive filter contour and singing vibrato. Centred solo voice.
 preset Saxophone = PolySynth(
@@ -180,13 +160,7 @@ preset Saxophone = PolySynth(
         high_freq: 6.5khz,
         high: 0.8db,
     )
-    .reverb(
-        #hall,
-        decay: 1.5s,
-        damp: 0.42,
-        er_level: 0.24,
-        mix: 0.18,
-    )
+    .reverb(#hall, decay: 1.5s, damp: 0.42, er_level: 0.24, mix: 0.18)
 
 /// Flute: warm silver concert flute with pure fundamental and octave bloom, soft embouchure attack, delayed singing vibrato and concert-hall space for lyrical lines and film themes.
 preset Flute = PolySynth(
@@ -226,10 +200,4 @@ preset Flute = PolySynth(
         high_freq: 5khz,
         high: -1.8db,
     )
-    .reverb(
-        #hall,
-        decay: 1.75s,
-        damp: 0.44,
-        er_level: 0.26,
-        mix: 0.23,
-    )
+    .reverb(#hall, decay: 1.75s, damp: 0.44, er_level: 0.26, mix: 0.23)

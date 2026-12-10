@@ -2,35 +2,40 @@ mod export_modal;
 mod guide;
 mod handlers_and_tests;
 mod hud_scale;
+mod menus;
 #[cfg(test)]
 mod tests;
 mod tooltip;
+mod visuals;
 
 use bevy::prelude::*;
 pub use export_modal::{
-    ExportModalBitDepth, ExportModalCloseButton, ExportModalConfirmButton, ExportModalDuration,
-    ExportModalFilenamePreview, ExportModalFormat, ExportModalOption, ExportModalOptionButton,
-    ExportModalSampleRate, ExportModalTail, ExportModalTarget, ExportSettingsModal,
-    ExportSettingsModalWindow, ExportSettingsState, handle_export_modal_interactions,
-    spawn_export_settings_modal,
+    ExportModalBitDepth, ExportModalBitDepthRow, ExportModalCloseButton, ExportModalConfirmButton,
+    ExportModalDuration, ExportModalFilenamePreview, ExportModalFormat, ExportModalOption,
+    ExportModalOptionButton, ExportModalSampleRate, ExportModalTail, ExportModalTarget,
+    ExportSettingsModal, ExportSettingsModalWindow, ExportSettingsState,
+    export_modal_width_for_viewport, handle_export_modal_interactions, spawn_export_settings_modal,
 };
 pub use guide::{
     BpmDirectEditState, EditMenuItemFit, FileMenuItemImport, HelpGuideButton,
     TransportBeatRewindButton, handle_top_panel_guide_and_utility_actions,
 };
 pub use handlers_and_tests::{
-    TopPanelParams, TopPanelQueries, handle_top_panel_interactions, sync_top_panel_transport_hud,
-    update_top_panel_hover_visuals,
+    TopPanelParams, TopPanelQueries, close_other_modals_world, close_top_panel_dropdowns,
+    handle_top_panel_interactions,
 };
 pub use hud_scale::{
     OfflineRenderTask, SpawnCassetteOnComplete, TopPanelBaseFont, TopPanelBaseNode,
     sync_top_panel_hud_scale, update_render_progress,
 };
 use hud_scale::{top_panel_font, top_panel_node};
+pub use menus::DROPDOWN_MENU_WIDTH_PX;
+use menus::{build_edit_menu_section, build_file_menu_section};
 use tooltip::spawn_top_panel_tooltip;
 pub use tooltip::{
     TopPanelTooltip, TopPanelTooltipKind, TopPanelTooltipText, sync_top_panel_tooltip,
 };
+pub use visuals::{sync_top_panel_transport_hud, update_top_panel_hover_visuals};
 use vut::{Button, Interaction};
 
 use crate::ui::{
@@ -42,13 +47,11 @@ const TOP_PANEL_EDGE_OFFSET_PX: f32 = 10.0;
 const TOP_PANEL_COL_GAP_PX: f32 = 6.0;
 const TOP_PANEL_PAD_X_PX: f32 = 8.0;
 const TOP_PANEL_PAD_Y_PX: f32 = 5.0;
-const TOP_PANEL_BORDER_PX: f32 = 1.5;
-const TOP_PANEL_RADIUS_PX: f32 = 5.0;
+pub(super) const TOP_PANEL_BORDER_PX: f32 = 1.5;
+pub(super) const TOP_PANEL_RADIUS_PX: f32 = 5.0;
 const TOP_PANEL_Z_INDEX: i32 = 200;
-const DROPDOWN_MENU_Z_INDEX: i32 = 300;
-const DROPDOWN_MENU_WIDTH_PX: f32 = 164.0;
-const DROPDOWN_MENU_PAD_PX: f32 = 6.0;
-const MENU_ITEM_FONT_SIZE_PX: f32 = 14.0;
+pub(super) const MENU_ITEM_FONT_SIZE_PX: f32 = 13.5;
+const RENDER_PROGRESS_MAX_WIDTH_PX: f32 = 220.0;
 
 const ICON_BUTTON_WIDTH_PX: f32 = 42.0;
 const TRANSPORT_BTN_WIDTH_PX: f32 = 36.0;
@@ -77,7 +80,6 @@ const DEFAULT_BPM_TEXT: &str = "120.0";
 
 pub(super) const TOP_PANEL_BG: Color = Theme::LIGHT_TOP_BAR_BG;
 pub(super) const TOP_PANEL_HAIRLINE: Color = Theme::CHASSIS_BORDER;
-const DROPDOWN_MENU_BG: Color = Theme::CHASSIS_ALUMINUM;
 pub(super) const ICON_BTN_IDLE_BG: Color = Theme::CHASSIS_KEYCAP;
 pub(super) const PLAY_ACTIVE_BG: Color = Color::srgba(0.0, 0.62, 0.38, 0.18);
 pub(super) const PLAY_ACTIVE_HOVER_BG: Color = Color::srgba(0.0, 0.62, 0.38, 0.28);
@@ -158,6 +160,33 @@ pub struct EditMenu;
 pub struct EditMenuItemUndo;
 #[derive(Component, Debug)]
 pub struct EditMenuItemRedo;
+/// Selection-based batch actions inside [`EditMenu`].
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EditMenuSelectionAction {
+    SelectAll,
+    Group,
+    Ungroup,
+    Replace,
+    Delete,
+}
+/// Strongly-typed identifier on [`EditMenu`] entries for live enabled/disabled visual dimming.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EditMenuItemKind {
+    Undo,
+    Redo,
+    SelectAll,
+    Group,
+    Ungroup,
+    Replace,
+    Delete,
+    Fit,
+}
+/// Marker on primary text labels inside [`EditMenu`] items whose opacity reflects enabled state.
+#[derive(Component, Debug, Default, Clone, Copy)]
+pub struct EditMenuItemLabel;
+/// Marker on right-aligned shortcut hints inside [`EditMenu`] items whose opacity reflects enabled state.
+#[derive(Component, Debug, Default, Clone, Copy)]
+pub struct EditMenuItemShortcut;
 #[derive(Component, Debug)]
 pub struct FileMenu;
 #[derive(Component, Debug)]
@@ -181,91 +210,36 @@ pub struct BpmDisplay;
 /// Outer OLED bezel of [`BpmDisplay`] highlighted when direct numeric BPM typing is active.
 #[derive(Component, Debug, Default, Clone, Copy)]
 pub struct BpmDisplayBox;
-/// Group row inside [`TopPanel`] expanding to `width: 100%` + `SpaceBetween` on mobile portrait.
+/// Group row inside [`TopPanel`] expanding to `width: 100%` on mobile portrait.
 #[derive(Component, Debug, Default, Clone, Copy)]
 pub struct TopPanelRowGroup;
+
+/// Inner transport sub-row (`Reel`, `Play`, `Loop`, `Bar`) that expands (`flex_grow: 1.0`) in portrait mode.
+#[derive(Component, Debug, Default, Clone, Copy)]
+pub struct TopPanelTransportGroup;
+
+/// Marker on primary `TopPanel` icon buttons that expand evenly (`flex_grow: 1.0`) across the
+/// full viewport width in wrapped mobile portrait mode so touch targets stay large with zero wasted gaps.
+#[derive(Component, Debug, Default, Clone, Copy)]
+pub struct TopPanelFlexButton;
 
 /// Root marker for the Top Panel HUD container.
 #[derive(Component, Debug, Default, Clone, Copy)]
 pub struct TopPanel;
 
-fn spawn_menu_item(
-    menu: &mut ChildSpawnerCommands,
-    font: &Handle<Font>,
-    label: &str,
-    marker: impl Component,
-) {
-    menu.spawn((
-        Button,
-        top_panel_node(Node {
-            width: Val::Percent(100.0),
-            padding: UiRect::axes(Val::Px(8.0), Val::Px(5.0)),
-            margin: UiRect::bottom(Val::Px(1.0)),
-            border_radius: BorderRadius::all(Val::Px(4.0)),
-            justify_content: JustifyContent::Start,
-            ..default()
-        }),
-        Transform::default(),
-        GlobalTransform::default(),
-        Visibility::default(),
-        InheritedVisibility::default(),
-        ViewVisibility::default(),
-        BackgroundColor(Color::NONE),
-        TopPanelMenuEntry,
-        marker,
-    ))
-    .with_children(|btn| {
-        btn.spawn((
-            Text::new(label),
-            top_panel_font(font, MENU_ITEM_FONT_SIZE_PX),
-            TextColor(Theme::INK_PRIMARY),
-            Pickable::IGNORE,
-            bevy::ui::FocusPolicy::Pass,
-        ));
-    });
-}
-
-fn spawn_clear_menu_item(menu: &mut ChildSpawnerCommands, font: &Handle<Font>) {
-    menu.spawn((
-        Button,
-        top_panel_node(Node {
-            width: Val::Percent(100.0),
-            padding: UiRect::axes(Val::Px(8.0), Val::Px(5.0)),
-            margin: UiRect::bottom(Val::Px(1.0)),
-            border_radius: BorderRadius::all(Val::Px(4.0)),
-            justify_content: JustifyContent::Start,
-            ..default()
-        }),
-        Transform::default(),
-        GlobalTransform::default(),
-        Visibility::default(),
-        InheritedVisibility::default(),
-        ViewVisibility::default(),
-        BackgroundColor(Color::NONE),
-        TopPanelMenuEntry,
-        FileMenuItemClear,
-    ))
-    .with_children(|btn| {
-        btn.spawn((
-            Text::new("Clear / New"),
-            top_panel_font(font, MENU_ITEM_FONT_SIZE_PX),
-            TextColor(Theme::INK_PRIMARY),
-            Pickable::IGNORE,
-            bevy::ui::FocusPolicy::Pass,
-            ClearButtonText,
-        ));
-    });
-}
-
 fn build_render_progress_text(parent: &mut ChildSpawnerCommands, font: &Handle<Font>) {
     parent.spawn((
         Text::new(""),
+        TextLayout::no_wrap(),
         top_panel_font(font, MENU_ITEM_FONT_SIZE_PX),
         TextColor(Theme::INK_SECONDARY),
+        crate::ui::theme::FixedThemeSurface,
         Pickable::IGNORE,
         bevy::ui::FocusPolicy::Pass,
         top_panel_node(Node {
             display: Display::None,
+            max_width: Val::Px(RENDER_PROGRESS_MAX_WIDTH_PX),
+            overflow: Overflow::clip(),
             margin: UiRect::ZERO,
             ..default()
         }),
@@ -306,7 +280,15 @@ fn spawn_top_bar_divider(parent: &mut ChildSpawnerCommands) {
     ));
 }
 
-fn spawn_top_bar_button(
+struct TopBarButtonSpec<'a> {
+    font: &'a Handle<Font>,
+    icon: SvgIconKind,
+    label: &'a str,
+    tooltip: TopPanelTooltipKind,
+    dynamic_toggle_theme: bool,
+}
+
+pub(super) fn spawn_top_bar_button(
     parent: &mut ChildSpawnerCommands,
     font: &Handle<Font>,
     icon: SvgIconKind,
@@ -314,12 +296,15 @@ fn spawn_top_bar_button(
     tooltip: TopPanelTooltipKind,
     marker: impl Component,
 ) {
-    spawn_top_bar_button_with_icon(
+    spawn_top_bar_button_inner(
         parent,
-        font,
-        icon,
-        label,
-        tooltip,
+        TopBarButtonSpec {
+            font,
+            icon,
+            label,
+            tooltip,
+            dynamic_toggle_theme: false,
+        },
         marker,
         NoExtraIconMarker,
     );
@@ -334,39 +319,67 @@ fn spawn_top_bar_button_with_icon(
     marker: impl Component,
     icon_marker: impl Component,
 ) {
-    parent
-        .spawn((
-            Button,
-            top_panel_node(Node {
-                width: Val::Px(ICON_BUTTON_WIDTH_PX),
-                height: Val::Px(ICON_BUTTON_HEIGHT_PX),
-                padding: UiRect::horizontal(Val::Px(4.0)),
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(BUTTON_CAPTION_ROW_GAP_PX),
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                border_radius: BorderRadius::all(Val::Px(ICON_BUTTON_RADIUS_PX)),
-                ..default()
-            }),
-            Transform::default(),
-            GlobalTransform::default(),
-            Visibility::default(),
-            InheritedVisibility::default(),
-            ViewVisibility::default(),
-            BackgroundColor(ICON_BTN_IDLE_BG),
-            TopPanelHoverButton,
+    spawn_top_bar_button_inner(
+        parent,
+        TopBarButtonSpec {
+            font,
+            icon,
+            label,
             tooltip,
-            marker,
-        ))
-        .with_children(|btn| {
-            let icon_ent = spawn_svg_icon(btn, icon, ICON_SIZE_PX, Theme::INK_PRIMARY);
-            btn.commands().entity(icon_ent).insert((
-                bevy::camera::visibility::RenderLayers::layer(1),
-                TopPanelBaseNode::square(ICON_SIZE_PX),
-                icon_marker,
-            ));
-            spawn_button_caption(btn, font, label);
-        });
+            dynamic_toggle_theme: true,
+        },
+        marker,
+        icon_marker,
+    );
+}
+
+fn spawn_top_bar_button_inner(
+    parent: &mut ChildSpawnerCommands,
+    spec: TopBarButtonSpec<'_>,
+    marker: impl Component,
+    icon_marker: impl Component,
+) {
+    let mut cmd = parent.spawn((
+        Button,
+        top_panel_node(Node {
+            width: Val::Px(ICON_BUTTON_WIDTH_PX),
+            height: Val::Px(ICON_BUTTON_HEIGHT_PX),
+            padding: UiRect::horizontal(Val::Px(4.0)),
+            flex_direction: FlexDirection::Column,
+            row_gap: Val::Px(BUTTON_CAPTION_ROW_GAP_PX),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            border_radius: BorderRadius::all(Val::Px(ICON_BUTTON_RADIUS_PX)),
+            ..default()
+        }),
+        Transform::default(),
+        GlobalTransform::default(),
+        Visibility::default(),
+        InheritedVisibility::default(),
+        ViewVisibility::default(),
+        BackgroundColor(ICON_BTN_IDLE_BG),
+        TopPanelHoverButton,
+        TopPanelFlexButton,
+        spec.tooltip,
+        marker,
+    ));
+    if spec.dynamic_toggle_theme {
+        cmd.insert(crate::ui::theme::FixedThemeSurface);
+    }
+    cmd.with_children(|btn| {
+        let icon_ent = spawn_svg_icon(btn, spec.icon, ICON_SIZE_PX, Theme::INK_PRIMARY);
+        let mut cmds = btn.commands();
+        let mut icon_cmd = cmds.entity(icon_ent);
+        icon_cmd.insert((
+            bevy::camera::visibility::RenderLayers::layer(1),
+            TopPanelBaseNode::square(ICON_SIZE_PX),
+            icon_marker,
+        ));
+        if spec.dynamic_toggle_theme {
+            icon_cmd.insert(crate::ui::theme::FixedThemeSurface);
+        }
+        spawn_button_caption(btn, spec.font, spec.label);
+    });
 }
 
 fn spawn_button_caption(btn: &mut ChildSpawnerCommands, font: &Handle<Font>, label: &str) {
@@ -395,6 +408,7 @@ fn spawn_sr_label(btn: &mut ChildSpawnerCommands, font: &Handle<Font>, label: &s
         },
         TextColor(Color::NONE),
         Node {
+            position_type: PositionType::Absolute,
             width: Val::Px(0.0),
             height: Val::Px(0.0),
             overflow: bevy::ui::Overflow::clip(),
@@ -403,129 +417,6 @@ fn spawn_sr_label(btn: &mut ChildSpawnerCommands, font: &Handle<Font>, label: &s
         Pickable::IGNORE,
         bevy::ui::FocusPolicy::Pass,
     ));
-}
-
-fn build_file_menu_section(parent: &mut ChildSpawnerCommands, font: &Handle<Font>) {
-    parent
-        .spawn((
-            Node {
-                flex_direction: FlexDirection::Column,
-                ..default()
-            },
-            Pickable::IGNORE,
-            bevy::ui::FocusPolicy::Pass,
-            Transform::default(),
-            GlobalTransform::default(),
-            Visibility::default(),
-            InheritedVisibility::default(),
-            ViewVisibility::default(),
-        ))
-        .with_children(|menu_root| {
-            spawn_top_bar_button(
-                menu_root,
-                font,
-                SvgIconKind::DocumentFile,
-                "File",
-                TopPanelTooltipKind::FileMenu,
-                FileMenuButton,
-            );
-            menu_root
-                .spawn((
-                    top_panel_node(Node {
-                        position_type: PositionType::Absolute,
-                        top: Val::Percent(100.0),
-                        right: Val::Px(0.0),
-                        flex_direction: FlexDirection::Column,
-                        width: Val::Px(DROPDOWN_MENU_WIDTH_PX),
-                        display: Display::None,
-                        padding: UiRect::all(Val::Px(DROPDOWN_MENU_PAD_PX)),
-                        border: UiRect::all(Val::Px(TOP_PANEL_BORDER_PX)),
-                        border_radius: BorderRadius::all(Val::Px(TOP_PANEL_RADIUS_PX)),
-                        ..default()
-                    }),
-                    BackgroundColor(DROPDOWN_MENU_BG),
-                    BorderColor::from(TOP_PANEL_HAIRLINE),
-                    GlobalZIndex(DROPDOWN_MENU_Z_INDEX),
-                    Interaction::default(),
-                    FileMenu,
-                    Transform::default(),
-                    GlobalTransform::default(),
-                    Visibility::default(),
-                    InheritedVisibility::default(),
-                    ViewVisibility::default(),
-                ))
-                .with_children(|menu| {
-                    spawn_menu_item(menu, font, "Save to Presets", FileMenuItemSave);
-                    spawn_menu_item(menu, font, "Saved Presets...", FileMenuItemLoad);
-                    #[cfg(not(target_os = "android"))]
-                    spawn_menu_item(menu, font, "Import Patch...", FileMenuItemImport);
-                    #[cfg(target_arch = "wasm32")]
-                    spawn_menu_item(menu, font, "Download Patch", FileMenuItemCollectAndSave);
-                    #[cfg(target_os = "android")]
-                    spawn_menu_item(menu, font, "Export Patch", FileMenuItemCollectAndSave);
-                    #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
-                    spawn_menu_item(menu, font, "Collect All & Save", FileMenuItemCollectAndSave);
-                    spawn_menu_item(menu, font, "Export Audio...", FileMenuItemExport);
-                    spawn_clear_menu_item(menu, font);
-                });
-        });
-}
-
-fn build_edit_menu_section(parent: &mut ChildSpawnerCommands, font: &Handle<Font>) {
-    parent
-        .spawn((
-            Node {
-                flex_direction: FlexDirection::Column,
-                ..default()
-            },
-            Pickable::IGNORE,
-            bevy::ui::FocusPolicy::Pass,
-            Transform::default(),
-            GlobalTransform::default(),
-            Visibility::default(),
-            InheritedVisibility::default(),
-            ViewVisibility::default(),
-        ))
-        .with_children(|menu_root| {
-            spawn_top_bar_button(
-                menu_root,
-                font,
-                SvgIconKind::UndoEdit,
-                "Edit",
-                TopPanelTooltipKind::EditMenu,
-                EditMenuButton,
-            );
-            menu_root
-                .spawn((
-                    top_panel_node(Node {
-                        position_type: PositionType::Absolute,
-                        top: Val::Percent(100.0),
-                        right: Val::Px(0.0),
-                        flex_direction: FlexDirection::Column,
-                        width: Val::Px(DROPDOWN_MENU_WIDTH_PX),
-                        display: Display::None,
-                        padding: UiRect::all(Val::Px(DROPDOWN_MENU_PAD_PX)),
-                        border: UiRect::all(Val::Px(TOP_PANEL_BORDER_PX)),
-                        border_radius: BorderRadius::all(Val::Px(TOP_PANEL_RADIUS_PX)),
-                        ..default()
-                    }),
-                    BackgroundColor(DROPDOWN_MENU_BG),
-                    BorderColor::from(TOP_PANEL_HAIRLINE),
-                    GlobalZIndex(DROPDOWN_MENU_Z_INDEX),
-                    Interaction::default(),
-                    EditMenu,
-                    Transform::default(),
-                    GlobalTransform::default(),
-                    Visibility::default(),
-                    InheritedVisibility::default(),
-                    ViewVisibility::default(),
-                ))
-                .with_children(|menu| {
-                    spawn_menu_item(menu, font, "Undo", EditMenuItemUndo);
-                    spawn_menu_item(menu, font, "Redo", EditMenuItemRedo);
-                    spawn_menu_item(menu, font, "Fit Patch", EditMenuItemFit);
-                });
-        });
 }
 
 fn build_presets_menu_section(parent: &mut ChildSpawnerCommands, font: &Handle<Font>) {
@@ -565,13 +456,14 @@ fn build_presets_menu_section(parent: &mut ChildSpawnerCommands, font: &Handle<F
                 TopPanelTooltipKind::AddModule,
                 AddModuleMenuButton,
             );
-            spawn_top_bar_button(
+            spawn_top_bar_button_with_icon(
                 menu_root,
                 font,
                 SvgIconKind::PianoKeys,
                 "Keys",
                 TopPanelTooltipKind::Keyboard,
                 crate::ui::widgets::keyboard::KeyboardToggleButton,
+                NoExtraIconMarker,
             );
             spawn_top_bar_button(
                 menu_root,
@@ -623,9 +515,10 @@ fn spawn_transport_icon_button(
     row.spawn((
         Button,
         top_panel_node(Node {
+            width: Val::Px(TRANSPORT_BTN_WIDTH_PX),
             min_width: Val::Px(TRANSPORT_BTN_WIDTH_PX),
             height: Val::Px(ICON_BUTTON_HEIGHT_PX),
-            padding: UiRect::horizontal(Val::Px(3.5)),
+            padding: UiRect::horizontal(Val::Px(4.0)),
             flex_direction: FlexDirection::Column,
             row_gap: Val::Px(BUTTON_CAPTION_ROW_GAP_PX),
             justify_content: JustifyContent::Center,
@@ -634,6 +527,8 @@ fn spawn_transport_icon_button(
             ..default()
         }),
         BackgroundColor(ICON_BTN_IDLE_BG),
+        TopPanelFlexButton,
+        crate::ui::theme::FixedThemeSurface,
         tooltip,
         btn_marker,
         Transform::default(),
@@ -647,6 +542,7 @@ fn spawn_transport_icon_button(
         btn.commands().entity(icon_ent).insert((
             bevy::camera::visibility::RenderLayers::layer(1),
             TopPanelBaseNode::square(TRANSPORT_ICON_SIZE_PX),
+            crate::ui::theme::FixedThemeSurface,
             icon_marker,
         ));
         spawn_button_caption(btn, main_font, sr_label);
@@ -660,9 +556,10 @@ fn build_transport_controls_section(
 ) {
     parent
         .spawn((
+            TopPanelTransportGroup,
             top_panel_node(Node {
                 flex_direction: FlexDirection::Row,
-                flex_wrap: FlexWrap::Wrap,
+                flex_wrap: FlexWrap::NoWrap,
                 align_items: AlignItems::Center,
                 column_gap: Val::Px(GROUP_COL_GAP_PX),
                 row_gap: Val::Px(GROUP_COL_GAP_PX),
@@ -719,6 +616,7 @@ fn build_transport_controls_section(
                 }),
                 BackgroundColor(ICON_BTN_IDLE_BG),
                 TopPanelHoverButton,
+                TopPanelFlexButton,
                 TopPanelTooltipKind::BeatPosition,
                 TransportBeatRewindButton,
                 Transform::default(),
@@ -807,16 +705,16 @@ fn spawn_bpm_arrow_button(
         .spawn((
             Button,
             top_panel_node(Node {
-                min_width: Val::Px(CHEVRON_BTN_SIZE_PX),
-                min_height: Val::Px(CHEVRON_BTN_SIZE_PX),
+                width: Val::Px(CHEVRON_BTN_SIZE_PX),
+                height: Val::Px(ICON_BUTTON_HEIGHT_PX),
                 padding: UiRect::all(Val::Px(BPM_BUTTON_PADDING)),
-                border_radius: BorderRadius::all(Val::Px(4.0)),
+                border_radius: BorderRadius::all(Val::Px(ICON_BUTTON_RADIUS_PX)),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
                 ..default()
             }),
             BackgroundColor(Color::NONE),
-            TopPanelMenuEntry,
+            TopPanelHoverButton,
             tooltip,
             Transform::default(),
             GlobalTransform::default(),
@@ -845,7 +743,7 @@ fn spawn_bpm_display(
             top_panel_node(Node {
                 height: Val::Px(ICON_BUTTON_HEIGHT_PX),
                 flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(1.0),
+                row_gap: Val::Px(BUTTON_CAPTION_ROW_GAP_PX),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
                 ..default()
@@ -961,8 +859,8 @@ pub fn setup_top_panel(mut commands: Commands, asset_server: Res<AssetServer>) {
                     spawn_top_bar_divider(row1);
                     build_bpm_controls_section(row1, &main_font, &mono_font);
                     spawn_top_bar_divider(row1);
-                    build_file_menu_section(row1, &main_font);
-                    build_edit_menu_section(row1, &main_font);
+                    build_file_menu_section(row1, &main_font, &mono_font);
+                    build_edit_menu_section(row1, &main_font, &mono_font);
                 });
             spawn_top_bar_divider(parent);
             // Row 2 on Portrait / right group on Desktop (Files, Add, Keys, Presets, Select, Cables, Theme, Guide)

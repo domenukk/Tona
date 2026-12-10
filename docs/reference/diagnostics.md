@@ -322,17 +322,18 @@ Lyric lines can only follow pattern statements on tracks instantiated with `Voic
 
 - **Category:** Voice & Lyrics
 - **Severity:** `error`
-- **Summary:** `Voice(model: #flm)` is used and `$FLM_MODEL_DIR` holds no model; there is no network or silent fallback.
+- **Summary:** A `Voice` names a neural `model:` (`#flm`, `#pocket_tts`, `#flm_rvq`, `#edge0`) this host lacks, with no fresh frozen stem, installed `fallback:`, or `--missing=ignore|replace` override (`SPEC.md` §21.2).
 
 #### Example Trigger
 
 ```tona
-singer = Voice(model: #flm)  // Error when $FLM_MODEL_DIR is unset or empty
+singer = Voice(model: #flm)          // Error when #flm / #pocket_tts / #flm_rvq weights are absent
+lead   = Voice(model: #edge0)        // Error when TechSinger/RVQ checkpoint is not installed
 ```
 
 #### Remediation
 
-Install the offline ferrisLM PocketTTS weights and set `$FLM_MODEL_DIR` to the model directory, or use `Voice(model: #formant)`.
+Download pinned model weights via `tona-render --pull-models` (or set `$FLM_MODEL_DIR` / `$FLM_VOICE_MODEL`), cache verified weights in browser OPFS, embed frozen stems (`--freeze`), or specify an explicit `Voice(model: #flm, fallback: #formant)`.
 
 ---
 
@@ -373,10 +374,92 @@ Remove the cyclic `->` pipe or use a built-in feedback effect (such as `Delay(fe
 
 ---
 
+### `ClampedParameter`
 
-## Mix Topology & Processing-Budget Lint Codes (`W008`–`W015`)
+- **Category:** Parameters & Modulation
+- **Severity:** `warning`
+- **Summary:** A literal argument lies outside its parameter's listed engine range, so the engine clamps it and the value does not take effect as written.
 
-Static graph inspection (`AudioAnalyzer::lint_graph` and `AudioAnalyzer::lint_processing_budget`) flags routing and processing-budget anti-patterns on compiled `CompiledGraph` topologies:
+#### Example Trigger
+
+```tona
+sub  = SubBass(pitch: -12)            // Warning: pitch is a frequency ratio; -12 clamps to 0.0001
+keys = Saw(attack: -5ms)              // Warning: a time cannot be negative
+lead = Saw().chorus(mix: 9)           // Warning: mix is a 0..1 amount
+```
+
+#### Remediation
+
+Write a value inside the reported range. For a transposition use an interval (`pitch: -12semitones`) or a ratio (`pitch: 0.5` is one octave down). On/off switches such as `oversample` take `0` or `1`.
+
+---
+
+### `UnreadTransformArgument`
+
+- **Category:** Patterns & Harmony
+- **Severity:** `error`
+- **Summary:** A pattern transform was called with a named or positional argument it does not read, with no argument where one is needed, or with a lower bound above its upper bound.
+
+#### Example Trigger
+
+```tona
+riff = [C3 _ Eb3 G3]
+a = riff.vel(banana: 3)        // Error: unknown named argument
+b = riff.vel()                 // Error: nothing to apply
+c = riff.fast(2, 3, 4)         // Error: only the first argument is read
+d = riff.transpose(semitones: 7)  // Error: takes its value positionally
+e = riff[6..2]                 // Error: lower bound above upper bound
+```
+
+#### Remediation
+
+Pass exactly the arguments the transform reads (`SPEC.md` §6): `riff.vel(0.8)`, `riff.vel([1 0.5 0.7 0.5])`, `riff.fast(2)`, `riff + 7semitones`, `riff[2..6]`.
+
+---
+
+### `UnusedModulator`
+
+- **Category:** Parameters & Modulation
+- **Severity:** `warning`
+- **Summary:** A top-level `Lfo` is declared but no cable or inline expression connects it to a parameter.
+
+#### Example Trigger
+
+```tona
+bass = Saw(cutoff: 400hz)
+wub  = Lfo(rate: 1/8)          // Warning: no cable, so nothing moves
+```
+
+#### Remediation
+
+Connect the modulator with a cable (`wub * 300hz -> bass.cutoff`) or use it inline (`Saw(cutoff: 400hz + wub * 300hz)`). Remove it, or prefix the name with `_`, when it is intentionally idle.
+
+---
+
+### `HostCapabilityUnavailable`
+
+- **Category:** Asset Resolution
+- **Severity:** `warning`
+- **Summary:** A native plugin is unavailable (error by default; `W011` warning with a frozen stem or `--missing=ignore|replace`), or a track uses a frozen stem, `fallback:`, or skipped external output (`W011`, `SPEC.md` §21.2).
+
+#### Example Trigger
+
+```tona
+synth = Vst3("MissingPlugin.vst3")                    // error by default; W011 with frozen stem or --missing=ignore|replace
+lead  = Voice(model: #pocket_tts, fallback: #formant) // W011: primary model missing, using explicit fallback
+osc   = OscOut(target: "127.0.0.1:9000", path: "/x")  // W011 on browser/sandboxed runtimes without socket I/O
+```
+
+#### Remediation
+
+Install the referenced plugin, download/cache the neural model (`tona-render --pull-models` on CLI or browser OPFS in web builds), freeze the track inside a `.tona` v3 bundle (`--freeze`), pass `--missing=ignore` (silent) or `--missing=replace` (best effort), or pass `--strict` to require live resolution only.
+
+---
+
+
+## Mix Topology & Processing-Budget Lint Codes (`W008`–`W010`, `W012`–`W015`)
+
+Static graph inspection (`AudioAnalyzer::lint_graph` and `AudioAnalyzer::lint_processing_budget`; `W011` is reserved for compiler [`HostCapabilityUnavailable`](#hostcapabilityunavailable) above) flags routing and processing-budget anti-patterns on compiled `CompiledGraph` topologies:
 
 ### `W008` (`WARN_UNKEYED_SIDECHAIN`)
 

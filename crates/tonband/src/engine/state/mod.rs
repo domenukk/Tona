@@ -388,11 +388,32 @@ impl AudioThreadState {
     /// Maximum number of simultaneous output routing destinations.
     pub const MAX_OUTPUT_ROUTES: usize = 64;
 
-    /// Creates a new `AudioThreadState`.
+    /// Creates a new `AudioThreadState` sized for full DAW / studio workloads.
     #[must_use]
     pub fn new(hardware_channels: usize, sample_rate: f64) -> Self {
+        Self::new_internal(hardware_channels, sample_rate, false)
+    }
+
+    /// Creates a compact, single-threaded `AudioThreadState` for embedded game voices,
+    /// multi-voice synths, and WASM hosts: spawns zero internal worker threads
+    /// (`parallel_enabled = false`), uses [`crate::buffer_pool::BufferPoolProfile::EmbeddedVoice`]
+    /// (`~250 KiB` vs `~150 MiB` desktop / `~18 MiB` `wasm32`), and skips unused multi-thread GC
+    /// queues and cycle-trace pre-warming.
+    #[must_use]
+    pub fn new_embedded_single_threaded(hardware_channels: usize, sample_rate: f64) -> Self {
+        Self::new_internal(hardware_channels, sample_rate, true)
+    }
+
+    fn new_internal(
+        hardware_channels: usize,
+        sample_rate: f64,
+        embedded_single_threaded: bool,
+    ) -> Self {
+        #[cfg(feature = "std")]
+        const EMBEDDED_PDC_SCRATCH_CAP: usize = 1024;
+        let compact = EMBEDDED_BUILD || embedded_single_threaded;
         #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-        if !EMBEDDED_NO_TEST {
+        if !EMBEDDED_NO_TEST && !embedded_single_threaded {
             Self::prewarm_worker_thread();
         }
 
@@ -401,9 +422,14 @@ impl AudioThreadState {
                 crate::deferred_drop::DEFAULT_DEFERRED_DROP_CAPACITY,
             );
 
-        if !EMBEDDED_BUILD {
+        if !compact {
             crate::cycle_trace::prewarm();
         }
+        let pool = if embedded_single_threaded {
+            AudioBufferPool::new_with_profile(crate::buffer_pool::BufferPoolProfile::EmbeddedVoice)
+        } else {
+            AudioBufferPool::new()
+        };
         Self {
             nodes: Vec::with_capacity(CAP_SMALL),
             node_id_to_dense: HashMap::with_capacity(CAP_SMALL),
@@ -428,7 +454,7 @@ impl AudioThreadState {
             track_feedback_buffers: HashMap::with_capacity(CAP_MINI),
             master_output_node: None,
             pending_master_output_node: None,
-            pool: AudioBufferPool::new(),
+            pool,
             command_scratch: Vec::with_capacity(CAP_TINY),
             single_midi_scratch: Vec::with_capacity(CAP_SMALL),
             midi_mappings: HashMap::with_capacity(CAP_TINY),
@@ -454,9 +480,11 @@ impl AudioThreadState {
             midi_learn_state: crate::midi_learn::MidiLearnState::new(),
             pending_rebuild: true, // Start with rebuild to ensure initial state
             #[cfg(feature = "std")]
-            pdc_scratch: Vec::with_capacity(
-                crate::buffer_pool::MAX_FRAMES * crate::buffer_pool::MAX_CHANNELS,
-            ),
+            pdc_scratch: Vec::with_capacity(if embedded_single_threaded {
+                EMBEDDED_PDC_SCRATCH_CAP
+            } else {
+                crate::buffer_pool::MAX_FRAMES * crate::buffer_pool::MAX_CHANNELS
+            }),
             #[cfg(not(feature = "std"))]
             pdc_scratch: Vec::with_capacity(CAP_MICRO),
             input_refs_scratch: Vec::with_capacity(CAP_TINY),
@@ -493,26 +521,34 @@ impl AudioThreadState {
             active_nodes: None,
             subsystem_mask: crate::graph::RenderSubsystemMask::LIVE_ALL,
             bounce_target_node: None,
-            parallel_enabled: true,
+            parallel_enabled: !embedded_single_threaded,
             tracking_taps: Vec::with_capacity(CAP_SMALL),
             node_automation_ports: Vec::with_capacity(CAP_SMALL),
             node_parameter_automations: Vec::with_capacity(CAP_SMALL),
             automation_buffers_scratch: Vec::with_capacity(CAP_TINY),
             node_modulations: Vec::with_capacity(CAP_SMALL),
             #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-            thread_pool: if EMBEDDED_NO_TEST {
+            thread_pool: if EMBEDDED_NO_TEST || embedded_single_threaded {
                 crate::engine::AudioThreadPool::new(0)
             } else {
                 crate::engine::AudioThreadPool::default()
             },
             #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-            tasks_scratch: Vec::with_capacity(128),
+            tasks_scratch: Vec::with_capacity(if embedded_single_threaded { 0 } else { 128 }),
             #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-            chains_scratch: Vec::with_capacity(16),
+            chains_scratch: Vec::with_capacity(if embedded_single_threaded { 0 } else { 16 }),
             #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-            automation_to_inject_scratch: Vec::with_capacity(16),
+            automation_to_inject_scratch: Vec::with_capacity(if embedded_single_threaded {
+                0
+            } else {
+                16
+            }),
             #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-            parameter_automation_scratch: Vec::with_capacity(16),
+            parameter_automation_scratch: Vec::with_capacity(if embedded_single_threaded {
+                0
+            } else {
+                16
+            }),
             master_resample_buffer: None,
             track_input_routings: HashMap::new(),
             track_output_nodes: HashMap::new(),
@@ -537,21 +573,21 @@ impl AudioThreadState {
             custom_msg_gc_queue: None,
             node_gc_queue: None,
             arranger_gc_queue: None,
-            plan_gc_queue: if EMBEDDED_BUILD {
+            plan_gc_queue: if compact {
                 None
             } else {
                 Some(Arc::new(crossbeam_queue::ArrayQueue::new(
                     crate::plan_builder::DEFAULT_PLAN_GC_QUEUE_CAPACITY,
                 )))
             },
-            delay_gc_queue: if EMBEDDED_BUILD {
+            delay_gc_queue: if compact {
                 None
             } else {
                 Some(Arc::new(crossbeam_queue::ArrayQueue::new(
                     crate::plan_builder::DEFAULT_DELAY_GC_QUEUE_CAPACITY,
                 )))
             },
-            automation_gc_queue: if EMBEDDED_BUILD {
+            automation_gc_queue: if compact {
                 None
             } else {
                 Some(Arc::new(crossbeam_queue::ArrayQueue::new(
@@ -559,9 +595,15 @@ impl AudioThreadState {
                 )))
             },
             plan_generation: 0,
-            telemetry_hub: crate::engine::execution::buffers::EngineTelemetryHub::new(
-                crate::fast_math::sample_rate_f32(sample_rate),
-            ),
+            telemetry_hub: if compact {
+                crate::engine::execution::buffers::EngineTelemetryHub::new_lazy(
+                    crate::fast_math::sample_rate_f32(sample_rate),
+                )
+            } else {
+                crate::engine::execution::buffers::EngineTelemetryHub::new(
+                    crate::fast_math::sample_rate_f32(sample_rate),
+                )
+            },
             #[cfg(feature = "jit")]
             jit_chains: HashMap::with_capacity(64),
             #[cfg(all(feature = "jit", feature = "std"))]

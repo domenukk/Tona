@@ -4,16 +4,12 @@ use rfd::FileDialog;
 use vut::{Button, Interaction};
 
 use super::{
-    AddModuleMenuButton, BpmDecreaseButton, BpmDirectEditState, BpmDisplay, BpmIncreaseButton,
-    CABLE_MINIMAL_ACTIVE_BG, CABLE_MINIMAL_HOVER_BG, CABLE_MINIMAL_ICON,
+    AddModuleMenuButton, BpmDecreaseButton, BpmDisplay, BpmIncreaseButton,
     CLEAR_CONFIRM_TIMEOUT_SECS, CableModeButton, ClearButtonText, ClearConfirmState, EditMenu,
-    EditMenuButton, EditMenuItemRedo, EditMenuItemUndo, FileMenu, FileMenuButton,
-    FileMenuItemClear, FileMenuItemCollectAndSave, FileMenuItemExport, FileMenuItemLoad,
-    FileMenuItemSave, KEYBOARD_ACTIVE_BG, KEYBOARD_ACTIVE_HOVER_BG, KEYBOARD_ACTIVE_ICON_DARK,
-    KEYBOARD_ACTIVE_ICON_LIGHT, LOOP_ACTIVE_BG, LOOP_ACTIVE_HOVER_BG, LOOP_ACTIVE_ICON,
-    PLAY_ACTIVE_BG, PLAY_ACTIVE_HOVER_BG, PLAY_ACTIVE_ICON, PresetsMenuButton, SelectToolButton,
-    ThemeToggleButton, TopPanelHoverButton, TopPanelMenuEntry, TransportLoopBeatText,
-    TransportLoopButton, TransportLoopIcon, TransportPlayPauseButton, TransportPlayPauseIcon,
+    EditMenuButton, EditMenuItemRedo, EditMenuItemUndo, EditMenuSelectionAction, FileMenu,
+    FileMenuButton, FileMenuItemClear, FileMenuItemCollectAndSave, FileMenuItemExport,
+    FileMenuItemLoad, FileMenuItemSave, PresetsMenuButton, SelectToolButton, ThemeToggleButton,
+    TopPanelMenuEntry, TransportLoopButton, TransportPlayPauseButton,
 };
 #[cfg(feature = "std")]
 use crate::audio::persistence::{
@@ -22,20 +18,11 @@ use crate::audio::persistence::{
 use crate::{
     audio::music::Transport,
     core::{data_model::GlobalSettings, state::TonaRackState},
-    ui::{
-        theme::{CableViewMode, CanvasToolMode, ThemePalette, WorkspaceThemeMode},
-        widgets::svg_icons::{SvgIcon, SvgIconKind},
-    },
+    ui::theme::{CableViewMode, CanvasToolMode, Theme, WorkspaceThemeMode},
 };
 
-/// Minimum BPM change that triggers a `BpmDisplay` text format update.
-const BPM_DISPLAY_UPDATE_EPS: f32 = 0.05;
 /// Default 4-bar loop end in beats (`4 bars × 4 beats`) applied when enabling loop from an invalid range.
 const DEFAULT_FOUR_BAR_LOOP_BEATS: f64 = 16.0;
-/// Default beats per bar when `time_sig_map` is empty.
-const DEFAULT_BEATS_PER_BAR: u32 = 4;
-/// Default cycle bars displayed on `TransportLoopBeatText` when `loop_enabled` is false.
-const DEFAULT_CYCLE_BARS: u32 = 4;
 /// Fallback viewport center when no primary window is available.
 const FALLBACK_SCREEN_CENTER: Vec2 = Vec2::new(500.0, 320.0);
 /// Minimum zoom denominator when mapping screen center to world space.
@@ -50,8 +37,60 @@ type EditMenuFilter = (With<EditMenu>, Without<Button>, Without<FileMenu>);
 type EditMenuQuery<'w, 's> = Query<'w, 's, EditMenuData, EditMenuFilter>;
 
 type BpmDisplayData = (Entity, &'static Interaction, &'static mut Text);
-type BpmDisplayFilter = (With<BpmDisplay>, Without<Button>);
+type BpmDisplayFilter = (With<BpmDisplay>, Without<ClearButtonText>);
 type BpmDisplayQuery<'w, 's> = Query<'w, 's, BpmDisplayData, BpmDisplayFilter>;
+
+/// Closes open `FileMenu` / `EditMenu` dropdowns and resets any armed `Clear / New` confirmation.
+pub fn close_top_panel_dropdowns(world: &mut World) {
+    let mut q = world.query_filtered::<&mut Node, Or<(With<FileMenu>, With<EditMenu>)>>();
+    for mut node in q.iter_mut(world) {
+        if node.display != Display::None {
+            node.display = Display::None;
+        }
+    }
+    if let Some(mut confirm) = world.get_resource_mut::<ClearConfirmState>() {
+        confirm.pending_since = None;
+    }
+    let ink = WorkspaceThemeMode::resolve(world.get_resource::<WorkspaceThemeMode>())
+        .palette()
+        .ink_primary;
+    let mut txt_q = world.query_filtered::<(&mut Text, &mut TextColor), With<ClearButtonText>>();
+    for (mut txt, mut col) in txt_q.iter_mut(world) {
+        if txt.0 != "New Patch" {
+            txt.0 = "New Patch".to_string();
+        }
+        if col.0 != ink {
+            col.0 = ink;
+        }
+    }
+}
+
+/// Closes open dropdowns and stacked modals before opening a fresh top-level modal overlay.
+pub fn close_other_modals_world(world: &mut World) {
+    close_top_panel_dropdowns(world);
+    if let Some(mut cm) = world.get_resource_mut::<crate::ui::context_menu::ContextMenuState>()
+        && cm.is_open
+    {
+        cm.is_open = false;
+        cm.submit_first_match = false;
+    }
+    let modals: Vec<Entity> = world
+        .query_filtered::<Entity, crate::ui::interaction::params::ModalOverlayFilter>()
+        .iter(world)
+        .collect();
+    for ent in modals {
+        if world.entities().contains(ent) {
+            world.entity_mut(ent).despawn();
+        }
+    }
+}
+
+type ClearTextQuery<'w, 's> = Query<
+    'w,
+    's,
+    (&'static mut Text, &'static mut TextColor),
+    (With<ClearButtonText>, Without<BpmDisplay>),
+>;
 
 /// Button that opens the add-module menu.
 type AddModuleButtonFilter = With<AddModuleMenuButton>;
@@ -97,14 +136,20 @@ pub struct TopPanelQueries<'w, 's> {
         Query<'w, 's, &'static Interaction, (Changed<Interaction>, With<EditMenuItemUndo>)>,
     pub redo_query:
         Query<'w, 's, &'static Interaction, (Changed<Interaction>, With<EditMenuItemRedo>)>,
+    pub edit_selection_query: Query<
+        'w,
+        's,
+        (&'static Interaction, &'static EditMenuSelectionAction),
+        Changed<Interaction>,
+    >,
 
     pub bpm_dec_query:
         Query<'w, 's, &'static Interaction, (Changed<Interaction>, With<BpmDecreaseButton>)>,
     pub bpm_inc_query:
         Query<'w, 's, &'static Interaction, (Changed<Interaction>, With<BpmIncreaseButton>)>,
     pub bpm_display_query: BpmDisplayQuery<'w, 's>,
-    pub clear_text_query:
-        Query<'w, 's, &'static mut Text, (With<ClearButtonText>, Without<BpmDisplay>)>,
+    pub clear_text_query: ClearTextQuery<'w, 's>,
+    pub menu_entry_interactions: Query<'w, 's, &'static Interaction, With<TopPanelMenuEntry>>,
 }
 
 #[derive(bevy::ecs::system::SystemParam)]
@@ -120,6 +165,8 @@ pub struct TopPanelParams<'w, 's> {
     pub children_query: Query<'w, 's, &'static Children>,
     pub asset_server: Option<Res<'w, AssetServer>>,
     pub tonarack_state: Option<ResMut<'w, TonaRackState>>,
+    pub undo_stack: Option<Res<'w, crate::ui::undo::UndoStack>>,
+    pub theme_mode: Option<Res<'w, WorkspaceThemeMode>>,
     pub save_events: MessageWriter<'w, SaveGraphEvent>,
     pub collect_events: MessageWriter<'w, CollectAndSaveEvent>,
     pub clear_events: MessageWriter<'w, ClearGraphEvent>,
@@ -128,6 +175,9 @@ pub struct TopPanelParams<'w, 's> {
     pub redo_events: MessageWriter<'w, crate::ui::undo::RedoEvent>,
     pub transport: ResMut<'w, Transport>,
     pub mouse_input: Res<'w, ButtonInput<MouseButton>>,
+    pub touches: Option<Res<'w, Touches>>,
+    pub keyboard: Option<Res<'w, ButtonInput<KeyCode>>>,
+    pub escape_latch: Option<ResMut<'w, crate::ui::keybindings::EscapeKeyLatch>>,
     pub clear_confirm: ResMut<'w, ClearConfirmState>,
     pub time: Res<'w, Time>,
 }
@@ -138,400 +188,6 @@ impl std::fmt::Debug for TopPanelParams<'_, '_> {
             .field("active_drag", &self.active_drag)
             .field("last_cursor_x", &self.last_cursor_x)
             .finish_non_exhaustive()
-    }
-}
-
-/// Cached visual snapshot preventing per-frame allocations in [`sync_top_panel_transport_hud`].
-#[derive(Debug, Default)]
-pub struct TransportHudSnapshot {
-    initialized: bool,
-    last_playing: bool,
-    last_loop_enabled: bool,
-    last_dark: bool,
-    last_bar: u32,
-    last_beat: u32,
-    last_shown_bpm: f32,
-    fmt_buf: String,
-}
-
-type PlayPauseBtnVisualQuery<'w, 's> = Query<
-    'w,
-    's,
-    (&'static Interaction, &'static mut BackgroundColor),
-    (With<TransportPlayPauseButton>, Without<TransportLoopButton>),
->;
-type LoopBtnVisualQuery<'w, 's> = Query<
-    'w,
-    's,
-    (&'static Interaction, &'static mut BackgroundColor),
-    (With<TransportLoopButton>, Without<TransportPlayPauseButton>),
->;
-type PlayPauseIconQuery<'w, 's> =
-    Query<'w, 's, &'static mut SvgIcon, (With<TransportPlayPauseIcon>, Without<TransportLoopIcon>)>;
-type LoopIconQuery<'w, 's> =
-    Query<'w, 's, &'static mut SvgIcon, (With<TransportLoopIcon>, Without<TransportPlayPauseIcon>)>;
-type LoopBeatTextQuery<'w, 's> =
-    Query<'w, 's, &'static mut Text, (With<TransportLoopBeatText>, Without<BpmDisplay>)>;
-type BpmTextSyncQuery<'w, 's> =
-    Query<'w, 's, &'static mut Text, (With<BpmDisplay>, Without<TransportLoopBeatText>)>;
-
-/// Computes the 1-based `(bar, beat)` display coordinates (`1.1`..`4.4` in 4/4, `1.1`..`4.7` in 7/8).
-#[must_use]
-fn compute_loop_bar_beat(transport: &Transport) -> (u32, u32) {
-    const QUARTER_NOTE_DENOM: f64 = 4.0;
-    let (pulses_per_bar, denom) = transport
-        .time_sig_map
-        .iter()
-        .rfind(|(pos, _, _)| *pos <= transport.position_beats.max(0.0))
-        .map_or(
-            (DEFAULT_BEATS_PER_BAR, DEFAULT_BEATS_PER_BAR),
-            |(_, num, den)| (u32::from((*num).max(1)), u32::from((*den).max(1))),
-        );
-    let quarter_beats_per_pulse = QUARTER_NOTE_DENOM / f64::from(denom);
-    let bar_len_beats = (f64::from(pulses_per_bar) * quarter_beats_per_pulse).max(0.25);
-
-    let rel_beats = if transport.loop_enabled && transport.loop_end > transport.loop_start {
-        let span = (transport.loop_end - transport.loop_start).max(0.25);
-        (transport.position_beats - transport.loop_start).rem_euclid(span)
-    } else {
-        let cycle_beats = bar_len_beats * f64::from(DEFAULT_CYCLE_BARS);
-        transport.position_beats.max(0.0).rem_euclid(cycle_beats)
-    };
-
-    let bar_idx = ((rel_beats / bar_len_beats).floor() as u32).min(98) + 1;
-    let pulse_idx = ((rel_beats.rem_euclid(bar_len_beats) / quarter_beats_per_pulse).floor()
-        as u32)
-        .min(pulses_per_bar - 1)
-        + 1;
-    (bar_idx, pulse_idx)
-}
-
-type TransportHoverChangedQuery<'w, 's> = Query<
-    'w,
-    's,
-    (),
-    (
-        Changed<Interaction>,
-        Or<(With<TransportPlayPauseButton>, With<TransportLoopButton>)>,
-    ),
->;
-
-type TransportHudRes<'w> = (
-    Option<Res<'w, Transport>>,
-    Option<Res<'w, WorkspaceThemeMode>>,
-    Option<Res<'w, BpmDirectEditState>>,
-);
-
-/// Synchronizes `Play/Pause`, `Loop`, `Bar.Beat`, and `BpmDisplay` widgets from [`Transport`]
-/// with zero heap allocations whenever displayed values are unchanged.
-pub fn sync_top_panel_transport_hud(
-    (transport, theme_mode, bpm_edit): TransportHudRes,
-    mut play_btn_q: PlayPauseBtnVisualQuery,
-    mut loop_btn_q: LoopBtnVisualQuery,
-    (mut play_icon_q, mut loop_icon_q): (PlayPauseIconQuery, LoopIconQuery),
-    (mut beat_txt_q, mut bpm_txt_q): (LoopBeatTextQuery, BpmTextSyncQuery),
-    hover_changed_q: TransportHoverChangedQuery,
-    mut snap: Local<TransportHudSnapshot>,
-) {
-    let Some(transport) = transport else {
-        return;
-    };
-    let mode = WorkspaceThemeMode::resolve(theme_mode.as_deref());
-    let palette = mode.palette();
-    let theme_changed = snap.last_dark != mode.is_dark();
-    let transport_changed = transport.is_changed();
-    if snap.initialized && !transport_changed && !theme_changed && hover_changed_q.is_empty() {
-        return;
-    }
-
-    let is_playing = transport.is_playing;
-    let loop_enabled = transport.loop_enabled;
-
-    // Button background fills (reactive to playing/loop state + theme + hover)
-    for (inter, mut bg) in &mut play_btn_q {
-        let hovered = matches!(*inter, Interaction::Hovered | Interaction::Pressed);
-        let target = match (is_playing, hovered) {
-            (true, true) => PLAY_ACTIVE_HOVER_BG,
-            (true, false) => PLAY_ACTIVE_BG,
-            (false, true) => palette.chassis_keycap_hover,
-            (false, false) => palette.chassis_keycap,
-        };
-        if bg.0 != target {
-            bg.0 = target;
-        }
-    }
-    for (inter, mut bg) in &mut loop_btn_q {
-        let hovered = matches!(*inter, Interaction::Hovered | Interaction::Pressed);
-        let target = match (loop_enabled, hovered) {
-            (true, true) => LOOP_ACTIVE_HOVER_BG,
-            (true, false) => LOOP_ACTIVE_BG,
-            (false, true) => palette.chassis_keycap_hover,
-            (false, false) => palette.chassis_keycap,
-        };
-        if bg.0 != target {
-            bg.0 = target;
-        }
-    }
-
-    if !snap.initialized || snap.last_playing != is_playing || theme_changed {
-        let target_kind = if is_playing {
-            SvgIconKind::PauseBars
-        } else {
-            SvgIconKind::PlayTriangle
-        };
-        let target_color = if is_playing {
-            PLAY_ACTIVE_ICON
-        } else {
-            palette.ink_primary
-        };
-        for mut icon in &mut play_icon_q {
-            if icon.kind != target_kind || icon.color != target_color {
-                icon.kind = target_kind;
-                icon.color = target_color;
-            }
-        }
-        snap.last_playing = is_playing;
-    }
-
-    if !snap.initialized || snap.last_loop_enabled != loop_enabled || theme_changed {
-        let target_color = if loop_enabled {
-            LOOP_ACTIVE_ICON
-        } else {
-            palette.ink_primary
-        };
-        for mut icon in &mut loop_icon_q {
-            if icon.color != target_color {
-                icon.color = target_color;
-            }
-        }
-        snap.last_loop_enabled = loop_enabled;
-    }
-    snap.last_dark = mode.is_dark();
-
-    let (bar, beat) = compute_loop_bar_beat(&transport);
-    if !snap.initialized || bar != snap.last_bar || beat != snap.last_beat {
-        use std::fmt::Write as _;
-        snap.fmt_buf.clear();
-        if let Err(err) = write!(snap.fmt_buf, "{bar}.{beat}") {
-            warn!("Failed to format transport beat readout: {err}");
-        }
-        for mut txt in &mut beat_txt_q {
-            if txt.0 != snap.fmt_buf {
-                txt.0.clone_from(&snap.fmt_buf);
-            }
-        }
-        snap.last_bar = bar;
-        snap.last_beat = beat;
-    }
-
-    let is_editing_bpm = bpm_edit.as_deref().is_some_and(|e| e.editing);
-    if !is_editing_bpm
-        && (!snap.initialized
-            || (transport.bpm - snap.last_shown_bpm).abs() >= BPM_DISPLAY_UPDATE_EPS)
-    {
-        use std::fmt::Write as _;
-        snap.fmt_buf.clear();
-        if let Err(err) = write!(snap.fmt_buf, "{:.1}", transport.bpm) {
-            warn!("Failed to format transport BPM readout: {err}");
-        }
-        for mut txt in &mut bpm_txt_q {
-            if txt.0 != snap.fmt_buf {
-                txt.0.clone_from(&snap.fmt_buf);
-            }
-        }
-        snap.last_shown_bpm = transport.bpm;
-    }
-
-    snap.initialized = true;
-}
-
-type ToggleableTopBtnItem = (
-    Ref<'static, Interaction>,
-    &'static mut BackgroundColor,
-    Option<&'static Children>,
-    Has<crate::ui::widgets::keyboard::KeyboardToggleButton>,
-    Has<SelectToolButton>,
-    Has<CableModeButton>,
-);
-type HoverBtnVisualQuery<'w, 's> = Query<
-    'w,
-    's,
-    (Ref<'static, Interaction>, &'static mut BackgroundColor),
-    (
-        With<TopPanelHoverButton>,
-        Without<TopPanelMenuEntry>,
-        Without<crate::ui::widgets::keyboard::KeyboardToggleButton>,
-        Without<SelectToolButton>,
-        Without<CableModeButton>,
-    ),
->;
-type ToggleableTopBtnQuery<'w, 's> = Query<
-    'w,
-    's,
-    ToggleableTopBtnItem,
-    (
-        With<TopPanelHoverButton>,
-        Without<TopPanelMenuEntry>,
-        Or<(
-            With<crate::ui::widgets::keyboard::KeyboardToggleButton>,
-            With<SelectToolButton>,
-            With<CableModeButton>,
-        )>,
-    ),
->;
-type MenuEntryHoverQuery<'w, 's> = Query<
-    'w,
-    's,
-    (&'static Interaction, &'static mut BackgroundColor),
-    (
-        Changed<Interaction>,
-        With<TopPanelMenuEntry>,
-        Without<TopPanelHoverButton>,
-    ),
->;
-
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub struct TopBarModeVisualCache {
-    initialized: bool,
-    kb_visible: bool,
-    box_select: bool,
-    cable_mode: CableViewMode,
-    dark: bool,
-}
-
-const fn resolve_icon_btn_bg(
-    palette: &ThemePalette,
-    inter: Interaction,
-    active_orange: bool,
-) -> Color {
-    match (active_orange, inter) {
-        (true, Interaction::Hovered | Interaction::Pressed) => KEYBOARD_ACTIVE_HOVER_BG,
-        (true, Interaction::None) => KEYBOARD_ACTIVE_BG,
-        (false, Interaction::Pressed) => palette.top_bar_btn_pressed,
-        (false, Interaction::Hovered) => palette.chassis_keycap_hover,
-        (false, Interaction::None) => palette.chassis_keycap,
-    }
-}
-
-const fn resolve_cable_btn_colors(
-    palette: &ThemePalette,
-    is_dark: bool,
-    inter: Interaction,
-    cable_mode: CableViewMode,
-) -> (Color, Color) {
-    let hovered = matches!(inter, Interaction::Hovered | Interaction::Pressed);
-    let active_amber_icon = if is_dark {
-        KEYBOARD_ACTIVE_ICON_DARK
-    } else {
-        KEYBOARD_ACTIVE_ICON_LIGHT
-    };
-    match cable_mode {
-        CableViewMode::Smart => (
-            resolve_icon_btn_bg(palette, inter, false),
-            palette.ink_primary,
-        ),
-        CableViewMode::Front => (
-            if hovered {
-                KEYBOARD_ACTIVE_HOVER_BG
-            } else {
-                KEYBOARD_ACTIVE_BG
-            },
-            active_amber_icon,
-        ),
-        CableViewMode::Minimal => (
-            if hovered {
-                CABLE_MINIMAL_HOVER_BG
-            } else {
-                CABLE_MINIMAL_ACTIVE_BG
-            },
-            CABLE_MINIMAL_ICON,
-        ),
-    }
-}
-
-type TopBarModeResources<'w> = (
-    Option<Res<'w, WorkspaceThemeMode>>,
-    Option<Res<'w, CanvasToolMode>>,
-    Option<Res<'w, CableViewMode>>,
-);
-
-/// Applies theme-aware tactile hover/press states and highlights active keyboard, select, and cable tools.
-pub fn update_top_panel_hover_visuals(
-    modes: TopBarModeResources,
-    mut icon_btns: HoverBtnVisualQuery,
-    mut menu_items: MenuEntryHoverQuery,
-    kb_root_q: Query<&Visibility, With<crate::ui::widgets::keyboard::VirtualKeyboardRoot>>,
-    mut toggle_btns: ToggleableTopBtnQuery,
-    mut svg_q: Query<&mut SvgIcon>,
-    mut cache: Local<TopBarModeVisualCache>,
-) {
-    let theme_mode = WorkspaceThemeMode::resolve(modes.0.as_deref());
-    let tool_mode = CanvasToolMode::resolve(modes.1.as_deref());
-    let cable_mode = CableViewMode::resolve(modes.2.as_deref());
-    let palette = theme_mode.palette();
-
-    let theme_changed = !cache.initialized || cache.dark != theme_mode.is_dark();
-    for (inter, mut bg) in &mut icon_btns {
-        if !theme_changed && !inter.is_changed() {
-            continue;
-        }
-        let target = resolve_icon_btn_bg(&palette, *inter, false);
-        if bg.0 != target {
-            bg.0 = target;
-        }
-    }
-
-    let next_snap = TopBarModeVisualCache {
-        initialized: true,
-        kb_visible: kb_root_q.iter().any(|v| *v == Visibility::Visible),
-        box_select: tool_mode.is_box_select(),
-        cable_mode,
-        dark: theme_mode.is_dark(),
-    };
-    let any_inter_changed = toggle_btns.iter().any(|(inter, ..)| inter.is_changed());
-    if *cache != next_snap || any_inter_changed {
-        *cache = next_snap;
-        let active_amber_icon = if next_snap.dark {
-            KEYBOARD_ACTIVE_ICON_DARK
-        } else {
-            KEYBOARD_ACTIVE_ICON_LIGHT
-        };
-        for (inter, mut bg, children, is_kb, is_sel, is_cable) in &mut toggle_btns {
-            let (target_bg, target_icon_col) = if is_cable {
-                resolve_cable_btn_colors(&palette, next_snap.dark, *inter, cable_mode)
-            } else {
-                let active = (is_kb && next_snap.kb_visible) || (is_sel && next_snap.box_select);
-                let icon_c = if active {
-                    active_amber_icon
-                } else {
-                    palette.ink_primary
-                };
-                (resolve_icon_btn_bg(&palette, *inter, active), icon_c)
-            };
-            if bg.0 != target_bg {
-                bg.0 = target_bg;
-            }
-            if let Some(children) = children {
-                for child in children.iter() {
-                    if let Ok(mut icon) = svg_q.get_mut(child)
-                        && icon.color != target_icon_col
-                    {
-                        icon.color = target_icon_col;
-                    }
-                }
-            }
-        }
-    }
-
-    for (inter, mut bg) in &mut menu_items {
-        let target = match *inter {
-            Interaction::Pressed => palette.top_bar_btn_pressed,
-            Interaction::Hovered => palette.chassis_keycap_hover,
-            Interaction::None => Color::NONE,
-        };
-        if bg.0 != target {
-            bg.0 = target;
-        }
     }
 }
 
@@ -559,6 +215,7 @@ struct FileMenuContext<'a, 'w, 's> {
     clear_events: &'a mut MessageWriter<'w, ClearGraphEvent>,
     export_events: &'a mut MessageWriter<'w, ExportEvent>,
     clear_confirm: &'a mut ClearConfirmState,
+    ink_primary: Color,
     time: &'a Time,
 }
 
@@ -585,7 +242,7 @@ fn handle_file_menu_items(queries: &mut TopPanelQueries, ctx: &mut FileMenuConte
         .any(|i| *i == Interaction::Pressed);
 
     if save_pressed {
-        info!("Save to Presets Pressed");
+        info!("Save Preset Pressed");
         ctx.save_events.write(SaveGraphEvent(None));
         close_file_menu(queries);
     }
@@ -602,8 +259,9 @@ fn handle_file_menu_items(queries: &mut TopPanelQueries, ctx: &mut FileMenuConte
     }
 
     if load_pressed {
-        info!("Saved Presets Pressed");
+        info!("Presets Pressed");
         if let (Some(overlay_cam), Some(asset_server)) = (ctx.overlay_cam, ctx.asset_server) {
+            ctx.commands.queue(close_other_modals_world);
             crate::ui::library_browser::spawn_library_browser_modal_with_filter(
                 ctx.commands,
                 asset_server,
@@ -619,6 +277,7 @@ fn handle_file_menu_items(queries: &mut TopPanelQueries, ctx: &mut FileMenuConte
     if export_pressed {
         info!("Export Pressed");
         if let (Some(overlay_cam), Some(asset_server)) = (ctx.overlay_cam, ctx.asset_server) {
+            ctx.commands.queue(close_other_modals_world);
             super::export_modal::spawn_export_settings_modal(
                 ctx.commands,
                 asset_server,
@@ -646,22 +305,25 @@ fn handle_clear_confirm(
             info!("Clear Confirmed");
             ctx.clear_events.write(ClearGraphEvent);
             ctx.clear_confirm.pending_since = None;
-            for mut text in &mut queries.clear_text_query {
-                **text = "Clear / New".to_string();
+            for (mut text, mut color) in &mut queries.clear_text_query {
+                **text = "New Patch".to_string();
+                color.0 = ctx.ink_primary;
             }
             close_file_menu(queries);
         } else {
             ctx.clear_confirm.pending_since = Some(elapsed);
-            for mut text in &mut queries.clear_text_query {
-                **text = "Are you sure?".to_string();
+            for (mut text, mut color) in &mut queries.clear_text_query {
+                **text = "Clear Patch?".to_string();
+                color.0 = Theme::ACCENT_ERROR;
             }
         }
     } else if let Some(pending_since) = ctx.clear_confirm.pending_since
         && ctx.time.elapsed_secs_f64() - pending_since >= CLEAR_CONFIRM_TIMEOUT_SECS
     {
         ctx.clear_confirm.pending_since = None;
-        for mut text in &mut queries.clear_text_query {
-            **text = "Clear / New".to_string();
+        for (mut text, mut color) in &mut queries.clear_text_query {
+            **text = "New Patch".to_string();
+            color.0 = ctx.ink_primary;
         }
     }
 }
@@ -863,30 +525,128 @@ const fn toggle_menu_display(style: &mut Node) {
     };
 }
 
-/// Handles undo/redo edit menu item interactions.
+/// Executes a selection-based action chosen from `EditMenu` if its precondition holds.
+fn execute_edit_menu_selection_action(world: &mut World, action: EditMenuSelectionAction) {
+    use crate::{
+        audio::graph::NodeId,
+        ui::{
+            selection_tools::{
+                execute_group_selected_nodes, execute_remove_selected_nodes,
+                execute_ungroup_selected_nodes, open_replace_selected_modal,
+            },
+            widgets::{Selected, node::NodeViewport},
+        },
+    };
+    match action {
+        EditMenuSelectionAction::SelectAll => {
+            let nodes: Vec<Entity> = world
+                .query_filtered::<Entity, With<NodeViewport>>()
+                .iter(world)
+                .collect();
+            if nodes.is_empty() {
+                return;
+            }
+            for ent in nodes {
+                world.entity_mut(ent).insert(Selected);
+            }
+            close_top_panel_dropdowns(world);
+        }
+        EditMenuSelectionAction::Group => {
+            let sel_ids: Vec<NodeId> = world
+                .query_filtered::<&NodeId, (With<Selected>, With<NodeViewport>)>()
+                .iter(world)
+                .copied()
+                .collect();
+            if sel_ids.len() < 2 {
+                return;
+            }
+            close_top_panel_dropdowns(world);
+            execute_group_selected_nodes(world);
+        }
+        EditMenuSelectionAction::Ungroup => {
+            let sel_ids: Vec<NodeId> = world
+                .query_filtered::<&NodeId, (With<Selected>, With<NodeViewport>)>()
+                .iter(world)
+                .copied()
+                .collect();
+            let any_grouped = world.get_resource::<TonaRackState>().is_some_and(|st| {
+                sel_ids
+                    .iter()
+                    .any(|nid| st.nodes.get(&nid.0).and_then(|nd| nd.group_id).is_some())
+            });
+            if !any_grouped {
+                return;
+            }
+            close_top_panel_dropdowns(world);
+            execute_ungroup_selected_nodes(world);
+        }
+        EditMenuSelectionAction::Replace => {
+            let has_sel = world
+                .query_filtered::<Entity, (With<Selected>, With<NodeViewport>)>()
+                .iter(world)
+                .next()
+                .is_some();
+            if !has_sel {
+                return;
+            }
+            close_other_modals_world(world);
+            open_replace_selected_modal(world);
+        }
+        EditMenuSelectionAction::Delete => {
+            let has_sel = world
+                .query_filtered::<Entity, (With<Selected>, With<NodeViewport>)>()
+                .iter(world)
+                .next()
+                .is_some();
+            if !has_sel {
+                return;
+            }
+            close_top_panel_dropdowns(world);
+            execute_remove_selected_nodes(world);
+        }
+    }
+}
+
+/// Handles undo/redo and batch selection edit menu item interactions.
 fn handle_edit_menu_items(
     queries: &mut TopPanelQueries,
+    undo_stack: Option<&crate::ui::undo::UndoStack>,
     undo_events: &mut MessageWriter<crate::ui::undo::UndoEvent>,
     redo_events: &mut MessageWriter<crate::ui::undo::RedoEvent>,
+    commands: &mut Commands,
 ) {
-    if queries
-        .undo_query
-        .iter()
-        .any(|i| *i == Interaction::Pressed)
+    let can_undo = undo_stack.is_none_or(crate::ui::undo::UndoStack::can_undo);
+    let can_redo = undo_stack.is_none_or(crate::ui::undo::UndoStack::can_redo);
+
+    if can_undo
+        && queries
+            .undo_query
+            .iter()
+            .any(|i| *i == Interaction::Pressed)
     {
         info!("Undo Pressed");
         undo_events.write(crate::ui::undo::UndoEvent);
         close_file_menu(queries);
     }
 
-    if queries
-        .redo_query
-        .iter()
-        .any(|i| *i == Interaction::Pressed)
+    if can_redo
+        && queries
+            .redo_query
+            .iter()
+            .any(|i| *i == Interaction::Pressed)
     {
         info!("Redo Pressed");
         redo_events.write(crate::ui::undo::RedoEvent);
         close_file_menu(queries);
+    }
+
+    for (inter, &action) in &queries.edit_selection_query {
+        if *inter == Interaction::Pressed {
+            commands.queue(move |world: &mut World| {
+                execute_edit_menu_selection_action(world, action);
+            });
+            break;
+        }
     }
 }
 
@@ -950,6 +710,12 @@ fn handle_add_module_menu(
         });
 
     commands.queue(move |world: &mut World| {
+        let was_open = world
+            .get_resource::<crate::ui::context_menu::ContextMenuState>()
+            .is_some_and(|s| s.is_open);
+        if !was_open {
+            close_other_modals_world(world);
+        }
         let zoom = world
             .get_resource::<crate::ui::interaction::InteractionState>()
             .map_or(1.0, |s| s.zoom_level.max(MIN_SPAWN_ZOOM));
@@ -972,7 +738,7 @@ fn handle_add_module_menu(
         if let Some(mut state) =
             world.get_resource_mut::<crate::ui::context_menu::ContextMenuState>()
         {
-            state.is_open = !state.is_open;
+            state.is_open = !was_open;
             state.position = screen_center;
             state.world_position = spawn_world_pos;
             state.context = crate::ui::context_menu::MenuContext::Global;
@@ -1011,6 +777,7 @@ fn handle_presets_menu(
     if let Some(overlay_cam) = overlay_cam_query.iter().next()
         && let Some(asset_server) = asset_server.as_ref()
     {
+        commands.queue(close_other_modals_world);
         crate::ui::library_browser::spawn_library_browser_modal(
             commands,
             asset_server,
@@ -1019,18 +786,34 @@ fn handle_presets_menu(
     }
 }
 
-/// Closes menus when the user clicks outside both the menu and its toggle button.
-fn close_menus_on_outside_click(queries: &mut TopPanelQueries) {
-    fn any_pressed<'a>(mut it: impl Iterator<Item = &'a Interaction>) -> bool {
-        it.any(|i| *i == Interaction::Pressed)
+fn reset_clear_confirm_if_closed(
+    queries: &mut TopPanelQueries,
+    clear_confirm: &mut ClearConfirmState,
+    ink_primary: Color,
+) {
+    let file_open = queries
+        .file_menu
+        .iter()
+        .any(|(style, _)| style.display != Display::None);
+    if !file_open && clear_confirm.pending_since.is_some() {
+        clear_confirm.pending_since = None;
+        for (mut text, mut color) in &mut queries.clear_text_query {
+            if **text != "New Patch" {
+                **text = "New Patch".to_string();
+            }
+            if color.0 != ink_primary {
+                color.0 = ink_primary;
+            }
+        }
     }
-    if any_pressed(queries.clear_query.iter())
-        || any_pressed(queries.save_query.iter())
-        || any_pressed(queries.collect_query.iter())
-        || any_pressed(queries.load_query.iter())
-        || any_pressed(queries.export_query.iter())
-        || any_pressed(queries.undo_query.iter())
-        || any_pressed(queries.redo_query.iter())
+}
+
+/// Closes menus when the user clicks or taps outside both the menu and its toggle button.
+fn close_menus_on_outside_click(queries: &mut TopPanelQueries) {
+    if queries
+        .menu_entry_interactions
+        .iter()
+        .any(|i| *i == Interaction::Pressed)
         || queries
             .add_module_btn
             .iter()
@@ -1076,6 +859,9 @@ pub fn handle_top_panel_interactions(mut params: TopPanelParams) {
         }
     }
 
+    let ink_primary = WorkspaceThemeMode::resolve(params.theme_mode.as_deref())
+        .palette()
+        .ink_primary;
     let overlay_cam = params.overlay_cam_query.iter().next();
     handle_file_menu_items(
         &mut params.queries,
@@ -1088,6 +874,7 @@ pub fn handle_top_panel_interactions(mut params: TopPanelParams) {
             clear_events: &mut params.clear_events,
             export_events: &mut params.export_events,
             clear_confirm: &mut params.clear_confirm,
+            ink_primary,
             time: &params.time,
         },
     );
@@ -1114,8 +901,10 @@ pub fn handle_top_panel_interactions(mut params: TopPanelParams) {
     );
     handle_edit_menu_items(
         &mut params.queries,
+        params.undo_stack.as_deref(),
         &mut params.undo_events,
         &mut params.redo_events,
+        &mut params.commands,
     );
     handle_workspace_mode_buttons(&mut params.queries, &mut params.commands);
     handle_add_module_menu(
@@ -1144,7 +933,36 @@ pub fn handle_top_panel_interactions(mut params: TopPanelParams) {
         },
     );
 
-    if params.mouse_input.just_pressed(MouseButton::Left) {
+    let esc_pressed = params
+        .keyboard
+        .as_deref()
+        .is_some_and(|kb| kb.just_pressed(KeyCode::Escape));
+    let any_dropdown_open = params
+        .queries
+        .file_menu
+        .iter()
+        .any(|(s, _)| s.display != Display::None)
+        || params
+            .queries
+            .edit_menu
+            .iter()
+            .any(|(s, _)| s.display != Display::None);
+    if esc_pressed && any_dropdown_open {
+        close_file_menu(&mut params.queries);
+        if let Some(ref mut latch) = params.escape_latch {
+            latch.consume();
+        }
+    }
+
+    let outside_press = params
+        .mouse_input
+        .any_just_pressed([MouseButton::Left, MouseButton::Right])
+        || params
+            .touches
+            .as_deref()
+            .is_some_and(Touches::any_just_pressed);
+    if outside_press {
         close_menus_on_outside_click(&mut params.queries);
     }
+    reset_clear_confirm_if_closed(&mut params.queries, &mut params.clear_confirm, ink_primary);
 }

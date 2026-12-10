@@ -414,7 +414,7 @@ fn create_plugin_instance(
         crossbeam_channel::Sender<clack_host_node::HostParamEvent>,
     >,
 ) -> Result<(PluginInstance<TonaRackHost>, ClapProcessor), String> {
-    let host_info = clack_host::host::HostInfo::new("Tona", "Tona", "0.1.0", "http://tona.com")
+    let host_info = clack_host::host::HostInfo::new("TonaRack", "Tona", "0.1.0", "http://tona.com")
         .map_err(|e| format!("Host info error: {e}"))?;
 
     #[cfg(not(target_arch = "wasm32"))]

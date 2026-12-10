@@ -611,6 +611,9 @@ extension TonaStudioControllerDetailDelegates on TonaStudioController {
     detailEditor.transposeSequence(seqIndex: seqIndex, semitones: semitones);
   }
 
+  void setPianoRollBarCount({required int seqIndex, required int barCount}) =>
+      detailEditor.setMelodicBarCount(seqIndex: seqIndex, barCount: barCount);
+
   static const List<String> _kPitchNames = <String>[
     'C',
     'C#',

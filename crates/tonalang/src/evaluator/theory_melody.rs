@@ -293,6 +293,17 @@ pub struct Feel<'a> {
     pub vels: Option<&'a [f64]>,
 }
 
+/// Semitones in one octave.
+const SEMITONES_PER_OCTAVE: f64 = 12.0;
+
+/// Steps `start..end` of `arr`, clipped to its length. An empty or inverted range (`[6..2]`)
+/// yields an empty pattern instead of panicking.
+#[must_use]
+fn half_open_slice(arr: &[RuntimeValue], start: usize, end: usize) -> Vec<RuntimeValue> {
+    arr.get(start..end.min(arr.len()))
+        .map_or_else(Vec::new, <[RuntimeValue]>::to_vec)
+}
+
 /// Evaluates array transformations (reverse, invert, transpose, shift, etc.).
 #[must_use]
 pub fn eval_array_transform(
@@ -372,10 +383,11 @@ pub fn eval_array_transform(
         ))),
         "octave" | "up" | "down" => {
             let amount = args.first().map_or(1.0, |first| eval_expr(first).as_f64());
-            let shift = match method {
-                "octave" => amount * 12.0,
-                "down" => -amount * 12.0,
-                _ => amount,
+            // `octave(n)` and `up(n)` raise by n octaves; `down(n)` lowers by n octaves.
+            let shift = if method == "down" {
+                -amount * SEMITONES_PER_OCTAVE
+            } else {
+                amount * SEMITONES_PER_OCTAVE
             };
             let transposed: Vec<RuntimeValue> = arr
                 .iter()
@@ -408,12 +420,7 @@ pub fn eval_array_transform(
             } else {
                 arr.len()
             };
-            let sliced = if start < arr.len() {
-                arr[start..end.min(arr.len())].to_vec()
-            } else {
-                Vec::new()
-            };
-            Some(RuntimeValue::Array(sliced))
+            Some(RuntimeValue::Array(half_open_slice(arr, start, end)))
         }
         "drunk" => {
             let step_size = args
@@ -523,12 +530,7 @@ pub fn eval_array_transform(
                 .get(1)
                 .map_or(arr.len() as f64, |e| eval_expr(e).as_f64())
                 .max(0.0) as usize;
-            let sliced = if start < arr.len() {
-                arr[start..end.min(arr.len())].to_vec()
-            } else {
-                Vec::new()
-            };
-            Some(RuntimeValue::Array(sliced))
+            Some(RuntimeValue::Array(half_open_slice(arr, start, end)))
         }
         "append" => {
             // `a + b` / `a.append(b)` concatenation (SPEC §4).
@@ -600,7 +602,7 @@ pub fn eval_array_transform(
             let mut transformed = arr.to_vec();
             let name_str = match args.first() {
                 Some(Expression::Identifier { name, .. }) => Some(name.as_str()),
-                Some(Expression::SymbolTag { tag, .. }) => Some(tag.as_str()),
+                Some(Expression::SymbolTag { tag, .. }) => Some(tag.trim_start_matches('#')),
                 _ => None,
             };
             if let Some(name) = name_str {
@@ -782,7 +784,9 @@ pub(crate) fn eval_array_transform_extended(
         METHOD_ALTERNATE => {
             if let Some(first) = args.first() {
                 let alt_val = eval_expr(first);
-                if let RuntimeValue::Array(alt_arr) = alt_val {
+                if let RuntimeValue::Array(alt_arr) = alt_val
+                    && !alt_arr.is_empty()
+                {
                     let alternated: Vec<RuntimeValue> = arr
                         .iter()
                         .enumerate()
@@ -814,7 +818,7 @@ pub(crate) fn eval_array_transform_extended(
                         RuntimeValue::Str(s) => parse_note(s).map_or(60.0, |n| n.midi),
                         _ => 60.0,
                     };
-                    RuntimeValue::Number(midi.clamp(min, max))
+                    RuntimeValue::Number(midi.max(min).min(max))
                 })
                 .collect();
             Some(RuntimeValue::Array(clamped))

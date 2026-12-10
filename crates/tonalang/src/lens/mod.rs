@@ -10,6 +10,7 @@ pub mod curves;
 pub mod device_args;
 pub mod devices;
 pub mod drums;
+mod imported_graph_lens;
 pub(crate) mod incremental;
 pub(crate) mod incremental_song;
 pub mod mix;
@@ -88,10 +89,10 @@ pub use self::{
         MelodicSequenceLens, MidiRecordMode, PianoRollNoteEdit, PianoRollPitch, PianoRollStep,
         PolyphonicNoteFieldUpdate, RecordedMidiNote, append_piano_roll_step,
         compute_piano_roll_pitch_rows, extract_melodic_sequences, extract_script_root_and_scale,
-        record_polyphonic_midi_notes, remove_polyphonic_note, set_melodic_grid_division,
-        set_step_melodic_ratchet, set_step_micro_timing_nudge, sync_polyphonic_step,
-        transpose_melodic_sequence, update_piano_roll_step, update_polyphonic_note_fields,
-        upsert_polyphonic_note,
+        fix_progression_loops_in_source, record_polyphonic_midi_notes, remove_polyphonic_note,
+        set_melodic_grid_division, set_melodic_sequence_bar_count, set_step_melodic_ratchet,
+        set_step_micro_timing_nudge, sync_polyphonic_step, transpose_melodic_sequence,
+        update_piano_roll_step, update_polyphonic_note_fields, upsert_polyphonic_note,
     },
     presets::{
         DevicePreset, DevicePresetTarget, apply_device_preset, apply_device_preset_at_studio_slot,
@@ -110,7 +111,8 @@ pub use self::{
     },
     tonarack_patch::{
         SavedTonaRackPatch, extract_tonarack_patch_ref, is_tonarack_plugin_declaration,
-        is_workspace_patch_sidecar_key, preserve_workspace_patch_files,
+        is_workspace_nam_model_key, is_workspace_patch_sidecar_key, is_workspace_sidecar_asset_key,
+        preserve_workspace_companion_files, preserve_workspace_patch_files,
         resolve_compiled_graph_patches, resolve_compiled_graph_patches_in_memory,
         resolve_tonarack_patch_json, resolve_tonarack_patch_json_in_memory,
         save_tonarack_patch_sidecar, upsert_tonarack_patch_ref,
@@ -424,6 +426,9 @@ pub fn update_mix_row_fast(
 pub fn compile_cached_arc(source: &str) -> alloc::sync::Arc<CompileResult> {
     #[cfg(feature = "std")]
     {
+        if crate::capabilities::frozen_tracks::has_active_scope() {
+            return alloc::sync::Arc::new(compile(source));
+        }
         LAST_COMPILE_CACHE.with(|cache| {
             let incr = {
                 let mut q = cache.borrow_mut();
@@ -460,6 +465,36 @@ pub fn compile_cached_arc(source: &str) -> alloc::sync::Arc<CompileResult> {
 #[must_use]
 pub fn compile_cached(source: &str) -> CompileResult {
     (*compile_cached_arc(source)).clone()
+}
+
+/// Compiles `source` with optional in-memory virtual `.tona` companion files, delegating directly
+/// to [`compile_cached_arc`] when `workspace_files` has no virtual import entries.
+#[must_use]
+pub fn compile_cached_arc_with_virtual_files(
+    source: &str,
+    workspace_files: &alloc::collections::BTreeMap<String, String>,
+) -> alloc::sync::Arc<CompileResult> {
+    if !crate::evaluator::modules::virtual_files::has_virtual_import_files(workspace_files) {
+        return compile_cached_arc(source);
+    }
+    alloc::sync::Arc::new(crate::compile_with_virtual_files(source, workspace_files))
+}
+
+/// Extracts a [`TonaDocumentLens`] using `workspace_files` for in-memory virtual `use "..."`
+/// imports, delegating directly to [`extract_document_lens_arc`] when no companion files exist.
+#[must_use]
+pub fn extract_document_lens_arc_with_virtual_files(
+    source: &str,
+    workspace_files: &alloc::collections::BTreeMap<String, String>,
+) -> alloc::sync::Arc<TonaDocumentLens> {
+    if !crate::evaluator::modules::virtual_files::has_virtual_import_files(workspace_files) {
+        return extract_document_lens_arc(source);
+    }
+    let compile_res = compile_cached_arc_with_virtual_files(source, workspace_files);
+    alloc::sync::Arc::new(extract_document_lens_with_compile_result(
+        source,
+        &compile_res,
+    ))
 }
 
 /// Extracts or returns a zero-copy [`alloc::sync::Arc<TonaDocumentLens>`] from the bounded
@@ -568,11 +603,19 @@ pub fn extract_document_lens_with_compile_result(
     let (scale_pitches, chromatic_pitches) =
         piano_roll::compute_piano_roll_pitch_rows(&root, &scale);
     let melodic_sequences = extract_melodic_sequences(source, &tokens, &root, &scale);
-    let (sections, instruments) = arrangement_and_fx::extract_sections_and_routing_with_ast(
+    let (mut sections, mut instruments) = arrangement_and_fx::extract_sections_and_routing_with_ast(
         source,
         &tokens,
         compile_res.ast.as_ref(),
     );
+    if let Some(ref graph) = compile_res.graph {
+        imported_graph_lens::supplement_imported_sections_and_instruments(
+            source,
+            graph,
+            &mut sections,
+            &mut instruments,
+        );
+    }
     let drum_patterns =
         drums::extract_drum_patterns_with_instruments(source, &tokens, &instruments, 0);
     let drum_racks = extract_drum_racks(source, &tokens);
@@ -639,7 +682,16 @@ pub fn extract_document_lens_with_compile_result(
                 device_chains.push(chain);
             }
             Err(err) => {
-                tracing::debug!(track = %tid, error = %err, "Skipped track device chain extraction");
+                if let Some(ref graph) = compile_res.graph
+                    && inst.declaration_span.line == 0
+                    && inst.declaration_span.end_byte == 0
+                {
+                    device_chains.push(imported_graph_lens::synthesize_imported_device_chain(
+                        inst, graph,
+                    ));
+                } else {
+                    tracing::debug!(track = %tid, error = %err, "Skipped track device chain extraction");
+                }
             }
         }
         if let Some((eq, flt, adsr)) = curves::extract_track_curves_indexed(&curve_index, tid) {

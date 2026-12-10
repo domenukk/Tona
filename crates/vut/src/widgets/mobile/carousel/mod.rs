@@ -20,7 +20,10 @@ use crate::{
     signals::SignalCommandsExt,
     style::{HasModifier, Modifier},
     theme::{BorderRole, RadiusRole, SurfaceRole, ThemedStyle},
-    touch::{TouchGestureArena, TouchGestureMessage, TouchTargetMinimum, logical_node_rect},
+    touch::{
+        TouchGestureArena, TouchGestureMessage, TouchTargetMinimum, is_touch_visible,
+        logical_node_rect,
+    },
     widget::{Widget, WidgetTuple},
 };
 
@@ -172,12 +175,20 @@ fn activate_carousel_dot(
 
 fn on_carousel_dot_click(
     mut trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     dots: Query<'_, '_, &CarouselDotMarker>,
     mut carousels: Query<'_, '_, (&mut CarouselState, &mut A11yNode)>,
     focus_mgr: Option<ResMut<'_, FocusManager>>,
     mut out: MessageWriter<'_, CarouselPageChanged>,
     mut commands: Commands<'_, '_>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     trigger.propagate(false);
     if let Some(mut fm) = focus_mgr {
         set_focus_from_pointer(&mut fm, &mut commands, trigger.entity);
@@ -325,6 +336,8 @@ type CarouselInputQuery<'w, 's> = Query<
         &'static mut A11yNode,
         Option<&'static ComputedNode>,
         Option<&'static UiGlobalTransform>,
+        Option<&'static Node>,
+        Option<&'static InheritedVisibility>,
     ),
 >;
 
@@ -391,7 +404,10 @@ pub(crate) fn handle_carousel_input(
         return;
     }
 
-    for (entity, mut st, mut a11y, comp_opt, ugt_opt) in &mut carousels {
+    for (entity, mut st, mut a11y, comp_opt, ugt_opt, node_opt, vis_opt) in &mut carousels {
+        if !is_touch_visible(node_opt, vis_opt) {
+            continue;
+        }
         let mut changed = false;
         if let Some((pointer, step, origin)) = swipe_event {
             let claimed_elsewhere = streams

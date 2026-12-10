@@ -27,6 +27,8 @@ pub fn check_wire_click(params: &GraphInteractions) -> Option<Entity> {
         (BASE_WIRE_CLICK_RADIUS * zoom.sqrt()).clamp(MIN_WIRE_CLICK_RADIUS, MAX_WIRE_CLICK_RADIUS);
     let click_radius_sq = pick_radius * pick_radius;
 
+    let mut best: Option<(Entity, f32)> = None;
+
     for (entity, cable) in params.wire_query.iter() {
         if cable.segments.len() < 2 {
             continue;
@@ -49,11 +51,11 @@ pub fn check_wire_click(params: &GraphInteractions) -> Option<Entity> {
             let closest_point = p1 + segment_vec * t;
             let dist_sq = closest_point.distance_squared(mouse_world);
 
-            if dist_sq < click_radius_sq {
-                return Some(entity);
+            if dist_sq < click_radius_sq && best.is_none_or(|(_, best_d)| dist_sq < best_d) {
+                best = Some((entity, dist_sq));
             }
         }
     }
 
-    None
+    best.map(|(entity, _)| entity)
 }

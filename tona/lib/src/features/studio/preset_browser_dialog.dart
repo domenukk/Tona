@@ -1,4 +1,4 @@
-import 'dart:async' show unawaited;
+import 'dart:async' show Timer, unawaited;
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -11,6 +11,7 @@ import '../../core/models/studio_models.dart';
 import '../../core/models/studio_preferences_models.dart';
 import '../preferences/studio_export_file_saver.dart';
 import '../preferences/theme_manager.dart';
+import 'fm_factory_presets.dart';
 
 part 'preset_browser_dialog_factory_part.dart';
 
@@ -163,10 +164,60 @@ const Map<String, List<String>> _kFactoryPresetTable = <String, List<String>>{
     'Super Saw Lead|detune: 25cents, voices: 8, cutoff: 6khz|Massive euphoric trance lead|Factory',
     'Pluck Attack|cutoff: 4khz, decay: 250ms, sustain: 0.0|Punchy melodic pluck|Factory',
     'Warm Brass|cutoff: 2.2khz, attack: 45ms, decay: 600ms|Lush analog horn section|Factory',
+    'Deep Sub Pad|cutoff: 900hz, attack: 180ms, release: 900ms|Velvety harmonic low-mid foundation|Warm',
   ],
+  'Fm': kFmFactoryPresetRows,
   'Chorus': <String>[
     'Ensemble Lush|rate: 0.6hz, depth: 0.5, mix: 0.4|Wide ensemble stereo chorus spread|Factory',
     'Subtle Stereo|rate: 0.3hz, depth: 0.25, mix: 0.2|Gentle spatial width enhancer|Factory',
+  ],
+  'Compressor': <String>[
+    'Bus Glue|thresh: -14db, ratio: 2.5, attack: 15ms, release: 120ms|Gentle cohesion for drums and mix buses|Glue',
+    'Punchy Kick & Bass|thresh: -18db, ratio: 4.0, attack: 8ms, release: 70ms|Tight rhythmic snap with controlled transient|Punch',
+    'Vocal Leveler|thresh: -20db, ratio: 3.5, attack: 5ms, release: 90ms|Smooth forward presence without pumping|Vocal',
+    'Club Pump|thresh: -22db, ratio: 6.0, attack: 2ms, release: 160ms|Expressive rhythmic breathing compression|Club',
+  ],
+  'Distortion': <String>[
+    'Warm Overdrive|drive: 0.35, tone: 3.8khz, mix: 0.45|Smooth harmonic saturation for bass and keys|Warm',
+    'Acid Fuzz|drive: 0.72, tone: 2.6khz, mix: 0.65|Aggressive resonant grit for leads and acid lines|Club',
+    'Subtle Grit|drive: 0.18, tone: 5.5khz, mix: 0.25|Light analog edge to cut through dense mixes|Factory',
+  ],
+  'Eq': <String>[
+    'Clean High-Pass|low_freq: 90hz, low_gain: -6db, high_freq: 8khz, high_gain: 1.5db|Clears sub mud while adding top-end air|Factory',
+    'Warm Bass Shelf|low_freq: 110hz, low_gain: 3.5db, high_freq: 6khz, high_gain: -1.5db|Full sub-low weight with smooth highs|Warm',
+    'Presence Lift|peak1_freq: 2.8khz, peak1_gain: 3db, peak1_q: 1.4|Brings leads and vocals forward in the mix|Bright',
+    'Scooped Mid|peak1_freq: 450hz, peak1_gain: -3.5db, high_freq: 9khz, high_gain: 2db|Clears boxy low-mids for modern polish|Club',
+  ],
+  'TapeEffect': <String>[
+    'Warm Studio Tape|drive: 0.25, wow_depth: 0.12, flutter_depth: 0.08, mix: 0.4|Subtle analog warmth and gentle pitch drift|Warm',
+    'Lo-Fi Cassette|drive: 0.45, wow_depth: 0.4, flutter_depth: 0.32, tone: 3.2khz, mix: 0.7|Nostalgic wobbly saturation and rolled highs|Vintage',
+    'Driven Console|drive: 0.6, head_bump: 0.5, wow_depth: 0.05, mix: 0.5|Thick punchy low-end harmonic weight|Club',
+  ],
+  'StereoImager': <String>[
+    'Wide Chorus Field|width: 1.45, haas_ms: 8ms|Expansive panoramic spread for pads and plucks|Factory',
+    'Mono Sub Focus|width: 0.15|Centers low-end bass tightly in mono|Club',
+    'Natural Room Width|width: 1.18, haas_ms: 3ms|Balanced gentle stereo lift|Warm',
+  ],
+  'Limiter': <String>[
+    'Transparent Master|ceiling: -1db, release: 80ms|Clean streaming loudness safety ceiling|Factory',
+    'Club Loud|ceiling: -0.3db, release: 45ms, makeup: 3db|Tight high-energy master limiting|Club',
+    'Gentle Peak Guard|ceiling: -2db, release: 140ms|Preserves acoustic dynamics and transients|Warm',
+  ],
+  'Bitcrusher': <String>[
+    'Retro 12-Bit|bits: 12, downsample: 2, mix: 0.45|Classic vintage sampler crunch|Vintage',
+    'Arcade 8-Bit|bits: 8, downsample: 4, mix: 0.7|Chiptune aliasing grit and staircase texture|Bright',
+    'Subtle Digital Sheen|bits: 14, downsample: 1.5, mix: 0.2|Crisp high-frequency lo-fi sparkle|Factory',
+  ],
+  'Drum': <String>[
+    'Tight Punch|punch: 0.8, decay: 260ms, tone: 0.55|Focused modern club transient|Club',
+    'Deep Sub Boom|punch: 0.65, decay: 620ms, tone: 0.3|Sustained sub-heavy weight|Warm',
+    'Crisp Snap|snap: 0.85, brightness: 7.5khz, decay: 180ms|Fast articulated percussion cut|Bright',
+    'Vintage Analog|analog_drift: 0.25, drive: 0.25, decay: 340ms|Warm organic drum machine tone|Vintage',
+  ],
+  'Granular': <String>[
+    'Shimmer Cloud|size: 180ms, density: 18, spray: 0.45, pan_spray: 0.6|Evolving wide ambient grain texture|Warm',
+    'Stutter Slice|size: 45ms, density: 28, spray: 0.15, pitch_spray: 0.0|Tight rhythmic micro-grain chop|Club',
+    'Dreamy Reverse|size: 240ms, density: 12, spray: 0.5, reverse_prob: 0.65|Ethereal backwards swell haze|Factory',
   ],
 };
 
@@ -188,8 +239,23 @@ List<DevicePreset> getBuiltInDevicePresets(String deviceType) {
     'svffilter' || 'djfilter' || 'lowpass' || 'highpass' => 'LadderFilter',
     'delay' || 'pingpongdelay' || 'tapedelay' => 'Delay',
     'polysynth' || 'saw' || 'synth' || 'wavetable' => 'PolySynth',
-    'wavetablesynth' || 'fmsynth' || 'fm' => 'PolySynth',
+    'wavetablesynth' => 'PolySynth',
+    'fmsynth' || 'fm' => 'Fm',
     'chorus' || 'flanger' || 'phaser' => 'Chorus',
+    'compressor' || 'multibandcompressor' || 'comp' => 'Compressor',
+    'distortion' || 'saturator' || 'saturation' || 'overdrive' => 'Distortion',
+    'eq' || 'eqeight' || 'parametriceq' || 'threebandeq' => 'Eq',
+    'tapeeffect' || 'tape' || 'tapesaturation' || 'tonband' => 'TapeEffect',
+    'stereoimager' || 'stereowidener' || 'imager' || 'width' => 'StereoImager',
+    'limiter' || 'masterlimiter' || 'brickwalllimiter' => 'Limiter',
+    'bitcrusher' || 'bitcrush' || 'crush' => 'Bitcrusher',
+    'drum' ||
+    'drummachine' ||
+    'drumrack' ||
+    'kicksynth' ||
+    'snaresynth' => 'Drum',
+    'hihatsynth' || 'clapsynth' || 'tomsynth' || 'drumsynth' => 'Drum',
+    'granular' || 'granularsynth' => 'Granular',
     _ => null,
   };
   final rows =
@@ -452,6 +518,7 @@ Future<DevicePreset?> showDevicePresetDialog({
   void Function(DevicePreset preset)? onSelectPreset,
   void Function(String name)? onSavePreset,
   void Function(DevicePreset preset)? onImportPreset,
+  void Function(DevicePreset preset)? onDeletePreset,
   String? desktopStorageDir,
   String? currentDeviceArgs,
 }) {
@@ -465,6 +532,7 @@ Future<DevicePreset?> showDevicePresetDialog({
         onSelectPreset: onSelectPreset,
         onSavePreset: onSavePreset,
         onImportPreset: onImportPreset,
+        onDeletePreset: onDeletePreset,
         desktopStorageDir: desktopStorageDir,
         currentDeviceArgs: currentDeviceArgs,
       );
@@ -487,6 +555,7 @@ class DevicePresetBrowserDialog extends StatefulWidget {
     this.onSelectPreset,
     this.onSavePreset,
     this.onImportPreset,
+    this.onDeletePreset,
     this.desktopStorageDir,
     this.currentDeviceArgs,
     super.key,
@@ -497,6 +566,7 @@ class DevicePresetBrowserDialog extends StatefulWidget {
   final void Function(DevicePreset preset)? onSelectPreset;
   final void Function(String name)? onSavePreset;
   final void Function(DevicePreset preset)? onImportPreset;
+  final void Function(DevicePreset preset)? onDeletePreset;
   final String? desktopStorageDir;
   final String? currentDeviceArgs;
 
@@ -509,6 +579,7 @@ class _DevicePresetBrowserDialogState extends State<DevicePresetBrowserDialog> {
   final TextEditingController _searchController = TextEditingController();
   late List<DevicePreset> _presets;
   String _searchQuery = '';
+  String? _selectedCategory;
 
   @override
   void initState() {
@@ -539,6 +610,7 @@ class _DevicePresetBrowserDialogState extends State<DevicePresetBrowserDialog> {
       }
     }
     _presets = deduped;
+    _selectedCategory = null;
   }
 
   void _onSearchChanged() => setState(
@@ -552,18 +624,73 @@ class _DevicePresetBrowserDialogState extends State<DevicePresetBrowserDialog> {
     super.dispose();
   }
 
+  List<String> get _availableCategories {
+    final seen = <String>{};
+    final result = <String>[];
+    for (final DevicePreset p in _presets) {
+      final cat = p.category.trim();
+      if (cat.isNotEmpty && seen.add(cat)) {
+        result.add(cat);
+      }
+    }
+    return result;
+  }
+
   List<DevicePreset> get _filteredPresets =>
-      _searchQuery.isEmpty
-          ? _presets
-          : _presets
-              .where(
-                (DevicePreset p) =>
-                    p.name.toLowerCase().contains(_searchQuery) ||
-                    p.category.toLowerCase().contains(_searchQuery) ||
-                    p.description.toLowerCase().contains(_searchQuery) ||
-                    p.args.toLowerCase().contains(_searchQuery),
-              )
-              .toList();
+      _presets.where((DevicePreset p) {
+        if (_selectedCategory != null && p.category != _selectedCategory) {
+          return false;
+        }
+        if (_searchQuery.isEmpty) return true;
+        return p.name.toLowerCase().contains(_searchQuery) ||
+            p.category.toLowerCase().contains(_searchQuery) ||
+            p.description.toLowerCase().contains(_searchQuery) ||
+            p.args.toLowerCase().contains(_searchQuery);
+      }).toList();
+
+  Widget? _buildCategoryFilterStrip(StudioThemeData theme, Color accent) {
+    final cats = _availableCategories;
+    if (cats.length < 2) return null;
+    Widget buildChip(String label, String? value) {
+      final isSelected = _selectedCategory == value;
+      return InkWell(
+        key: Key('device_preset_cat_${value ?? "all"}'),
+        borderRadius: BorderRadius.circular(5.0),
+        onTap: () => setState(() => _selectedCategory = value),
+        child: Container(
+          height: 24.0,
+          padding: const EdgeInsets.symmetric(horizontal: 9.0),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: isSelected ? accent.withValues(alpha: 0.22) : theme.card,
+            borderRadius: BorderRadius.circular(5.0),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.0,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: isSelected ? accent : theme.secondaryText,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: <Widget>[
+          buildChip('All', null),
+          for (final String cat in cats) ...<Widget>[
+            const SizedBox(width: 5.0),
+            buildChip(cat, cat),
+          ],
+        ],
+      ),
+    );
+  }
 
   void _showSavePresetPrompt() {
     final nameController = TextEditingController();
@@ -863,6 +990,7 @@ class _DevicePresetBrowserDialogState extends State<DevicePresetBrowserDialog> {
         isCompact: isCompact,
         title: '${widget.deviceType} Presets (${filtered.length})',
         headerExtra: _buildHeaderActions(theme),
+        filterStrip: _buildCategoryFilterStrip(theme, lavender),
         onClose: () => Navigator.maybeOf(context)?.maybePop(),
         searchController: _searchController,
         searchHint: 'Search presets by name or parameter...',
@@ -917,6 +1045,35 @@ class _DevicePresetBrowserDialogState extends State<DevicePresetBrowserDialog> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
+                if (p.isUser && widget.onDeletePreset != null) ...<Widget>[
+                  IconButton(
+                    key: Key('delete_device_preset_btn_${p.name}'),
+                    tooltip: 'Delete saved preset',
+                    onPressed: () {
+                      setState(() {
+                        _presets.removeWhere(
+                          (DevicePreset item) =>
+                              item.isUser &&
+                              item.name.toLowerCase() == p.name.toLowerCase(),
+                        );
+                      });
+                      widget.onDeletePreset?.call(p);
+                    },
+                    constraints: const BoxConstraints.tightFor(
+                      width: 28.0,
+                      height: 28.0,
+                    ),
+                    padding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                    splashRadius: 14.0,
+                    icon: TonaSvgIcon(
+                      TonaIcon.trash,
+                      size: 13.0,
+                      color: theme.secondaryText,
+                    ),
+                  ),
+                  const SizedBox(width: 2.0),
+                ],
                 IconButton(
                   key: Key('export_device_preset_btn_${p.name}'),
                   tooltip: 'Download preset (.json)',

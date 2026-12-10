@@ -131,9 +131,17 @@ impl<T: WidgetTuple> HasModifier for AppBar<T> {
 )]
 fn on_app_bar_back_click(
     trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     btns: Query<'_, '_, &AppBarBackButton>,
     mut out: MessageWriter<'_, AppBarBackPressed>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     if let Ok(btn) = btns.get(trigger.entity) {
         out.write(AppBarBackPressed {
             app_bar: btn.app_bar,
@@ -397,8 +405,16 @@ impl HasModifier for ListTile {
 fn on_list_tile_click(
     trigger: On<'_, '_, PointerClick>,
     tiles: Query<'_, '_, &ListTileMarker>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     mut out: MessageWriter<'_, ListTileActivated>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     if let Ok(m) = tiles.get(trigger.entity) {
         out.write(ListTileActivated {
             tile: trigger.entity,

@@ -575,11 +575,13 @@ impl Evaluator {
     pub(crate) fn scan_opt_out_directives(&mut self, ast: &Program) {
         self.opt_out_prescanned = false;
         self.emitted_directive_diags.clear();
+        let mut visited_virtual = hashbrown::HashSet::new();
         #[cfg(feature = "std")]
         let mut visited = hashbrown::HashSet::new();
         self.scan_opt_out_statement_list(
             &ast.body,
             true,
+            &mut visited_virtual,
             #[cfg(feature = "std")]
             &mut visited,
         );
@@ -590,6 +592,7 @@ impl Evaluator {
         &mut self,
         stmts: &[Statement],
         emit_diagnostics: bool,
+        visited_virtual: &mut hashbrown::HashSet<String>,
         #[cfg(feature = "std")] visited: &mut hashbrown::HashSet<std::path::PathBuf>,
     ) {
         for stmt in stmts {
@@ -626,11 +629,11 @@ impl Evaluator {
                     self.scan_opt_out_statement_list(
                         body,
                         emit_diagnostics,
+                        visited_virtual,
                         #[cfg(feature = "std")]
                         visited,
                     );
                 }
-                #[cfg(feature = "std")]
                 Statement::Use {
                     source:
                         Expression::StringLiteral {
@@ -638,17 +641,68 @@ impl Evaluator {
                         },
                     ..
                 } if !raw_path.starts_with("stdlib/") => {
-                    self.scan_imported_file_directives(raw_path, visited);
+                    #[cfg(feature = "std")]
+                    {
+                        let handled_virtual = self.scan_virtual_imported_file_directives(
+                            raw_path,
+                            visited_virtual,
+                            visited,
+                        );
+                        if !handled_virtual {
+                            self.scan_imported_file_directives(raw_path, visited_virtual, visited);
+                        }
+                    }
+                    #[cfg(not(feature = "std"))]
+                    {
+                        self.scan_virtual_imported_file_directives(raw_path, visited_virtual);
+                    }
                 }
                 _ => {}
             }
         }
     }
 
+    fn scan_virtual_imported_file_directives(
+        &mut self,
+        raw_path: &str,
+        visited_virtual: &mut hashbrown::HashSet<String>,
+        #[cfg(feature = "std")] visited: &mut hashbrown::HashSet<std::path::PathBuf>,
+    ) -> bool {
+        let Some(key) = self.resolve_virtual_import_path(raw_path) else {
+            return false;
+        };
+        if !visited_virtual.insert(key.clone()) {
+            return true;
+        }
+        let Some(code) = self.virtual_files.get(&key).cloned() else {
+            return false;
+        };
+        let tokens = match crate::lexer::Lexer::new(&code).tokenize() {
+            Ok(t) => t,
+            Err(err) => {
+                tracing::debug!(path = %key, error = %err, "Skipping unlexable virtual import during directive pre-scan");
+                return true;
+            }
+        };
+        let prog = crate::parser::Parser::new(tokens).parse();
+        let parent_dir = crate::evaluator::modules::virtual_files::virtual_parent_dir(&key);
+        self.virtual_dir_stack.push(parent_dir);
+        self.scan_opt_out_statement_list(
+            &prog.body,
+            false,
+            visited_virtual,
+            #[cfg(feature = "std")]
+            visited,
+        );
+        self.virtual_dir_stack.pop();
+        true
+    }
+
     #[cfg(feature = "std")]
     fn scan_imported_file_directives(
         &mut self,
         raw_path: &str,
+        visited_virtual: &mut hashbrown::HashSet<String>,
         visited: &mut hashbrown::HashSet<std::path::PathBuf>,
     ) {
         let resolved = self.resolve_import_path(raw_path);
@@ -689,7 +743,7 @@ impl Evaluator {
         if let Some(ref dir) = pushed_dir {
             self.source_dir_stack.push(dir.clone());
         }
-        self.scan_opt_out_statement_list(&prog.body, false, visited);
+        self.scan_opt_out_statement_list(&prog.body, false, visited_virtual, visited);
         if pushed_dir.is_some() {
             self.source_dir_stack.pop();
         }

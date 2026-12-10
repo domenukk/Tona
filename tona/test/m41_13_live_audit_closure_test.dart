@@ -283,16 +283,20 @@ void main() {
     );
 
     testWidgets(
-      '2. (B) Share Session seeds active 6-track Starter Groove + multi-file lanes without wiping to 0 tracks, while Join loads remote state',
+      '2. (B) Share Session seeds active default starter + multi-file lanes without wiping to 0 tracks, while Join loads remote state',
       (WidgetTester tester) async {
-        final controller = await _createController('b_share_session_seed');
+        final controller = await _createController(
+          'b_share_session_seed',
+          script: AppConstants.defaultStarterScript,
+        );
         controller.spawnTrackFile(
           'tracks/arp.tona',
           initialSource: 'arp = PolySynth(waveform: #saw)\n',
         );
         controller.selectTrackFile('main.tona');
-        expect(controller.arrangementTrackStrips.length, equals(6));
-        expect(controller.transport.bpm, closeTo(128.0, 0.01));
+        final initialTrackCount = controller.arrangementTrackStrips.length;
+        expect(initialTrackCount, greaterThanOrEqualTo(5));
+        expect(controller.transport.bpm, closeTo(76.0, 0.01));
 
         final postedBodies = <Map<String, Object?>>[];
         controller.setSessionCreateHttpClientFactory(
@@ -339,9 +343,12 @@ void main() {
         );
         await tester.pump();
 
-        // Local 6-track Starter Groove at 128 BPM stays 100% intact and pushes submit_edit + lane surgical_edit!
-        expect(controller.arrangementTrackStrips.length, equals(6));
-        expect(controller.transport.bpm, closeTo(128.0, 0.01));
+        // Local default starter at 76 BPM stays 100% intact and pushes submit_edit + lane surgical_edit!
+        expect(
+          controller.arrangementTrackStrips.length,
+          equals(initialTrackCount),
+        );
+        expect(controller.transport.bpm, closeTo(76.0, 0.01));
         expect(controller.sourceCode, contains('lead = PolySynth'));
         expect(
           controller.collab.sentWsMessages.any(
@@ -428,6 +435,12 @@ song {
           find.byKey(BottomDetailTrayKeys.patternSubModePianoRoll),
         );
         await _settleUi(tester);
+        if (find.byType(HardwareDeviceRackStrip).evaluate().isEmpty) {
+          await tester.tap(
+            find.byKey(const Key('bottom_detail_split_rack_toggle')),
+          );
+          await _settleUi(tester);
+        }
         expect(tester.takeException(), isNull);
 
         final dividerRect = tester.getRect(

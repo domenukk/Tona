@@ -115,27 +115,15 @@ fn stream_audio_loop(
 ) {
     let mut temp_buf = vec![0.0f32; 4096];
 
-    #[cfg(not(all(
-        feature = "mp3-lame",
-        not(any(target_arch = "wasm32", target_arch = "arm"))
-    )))]
+    #[cfg(not(all(feature = "mp3", not(target_os = "none"))))]
     if format == BroadcastFormat::Mp3 {
         crate::logging::warn!(
-            "MP3 broadcast format requested without `mp3-lame` feature; streaming raw f32 PCM"
+            "MP3 broadcast format requested without `mp3` feature; streaming raw f32 PCM"
         );
     }
 
-    #[cfg(all(
-        feature = "mp3-lame",
-        not(any(target_arch = "wasm32", target_arch = "arm"))
-    ))]
+    #[cfg(all(feature = "mp3", not(target_os = "none")))]
     let mut mp3_encoder = create_mp3_encoder();
-
-    #[cfg(all(
-        feature = "mp3-lame",
-        not(any(target_arch = "wasm32", target_arch = "arm"))
-    ))]
-    let mut mp3_out_buffer: Vec<std::mem::MaybeUninit<u8>> = Vec::with_capacity(65536);
 
     while let Ok(chunk) = rx.0.read_chunk(4096) {
         let (a, b) = chunk.as_slices();
@@ -150,93 +138,71 @@ fn stream_audio_loop(
 
         let valid_slice = &temp_buf[..count];
 
-        #[cfg(all(
-            feature = "mp3-lame",
-            not(any(target_arch = "wasm32", target_arch = "arm"))
-        ))]
+        #[cfg(all(feature = "mp3", not(target_os = "none")))]
         if format == BroadcastFormat::Mp3 {
-            if let Some(encoder) = mp3_encoder.as_mut()
-                && !encode_and_send_mp3(encoder, valid_slice, &mut mp3_out_buffer, stream)
-            {
+            if !encode_and_send_mp3(&mut mp3_encoder, valid_slice, stream) {
                 break;
             }
             continue;
         }
 
         let bytes: &[u8] = bytemuck::cast_slice(valid_slice);
-        if stream.write_all(bytes).is_err() {
-            crate::logging::error!("Broadcaster TCP write failed");
+        if let Err(err) = stream.write_all(bytes) {
+            crate::logging::error!("Broadcaster TCP write failed: {err}");
             break;
         }
     }
 }
 
-/// Creates an MP3 encoder for broadcasting.
-#[cfg(all(
-    feature = "mp3-lame",
-    not(any(target_arch = "wasm32", target_arch = "arm"))
-))]
-fn create_mp3_encoder() -> Option<mp3lame_encoder::Encoder> {
-    use mp3lame_encoder::{Builder, Quality};
+/// Target average bitrate (kbps) for live streaming MP3 broadcasts.
+/// Setting `vbr_quality: Some(...)` keeps `rusty_mp3` in causal per-frame
+/// streaming mode rather than banking reservoir frames until EOF.
+#[cfg(all(feature = "mp3", not(target_os = "none")))]
+const BROADCAST_MP3_TARGET_KBPS: f32 = 128.0;
 
-    let encoder = Builder::new().and_then(|mut b| {
-        b.set_num_channels(2)
-            .and_then(|()| b.set_sample_rate(crate::constants::DEFAULT_SAMPLE_RATE as u32))
-            .and_then(|()| b.set_brate(mp3lame_encoder::Bitrate::Kbps128))
-            .and_then(|()| b.set_quality(Quality::Best))
-            // NOLINT: a builder configuration error is surfaced as `None` (via `?`) and logged by the caller below (`if encoder.is_none()`).
-            .ok()?;
-        // NOLINT: a builder configuration error is surfaced as `None` and logged by the caller below (`if encoder.is_none()`).
-        b.build().ok()
-    });
-    if encoder.is_none() {
-        crate::logging::error!("Broadcaster: failed to create MP3 encoder");
-    }
-    encoder
+#[cfg(all(feature = "mp3", not(target_os = "none")))]
+const BROADCAST_MP3_BITRATE_KBPS: u32 = 128;
+
+#[cfg(all(feature = "mp3", not(target_os = "none")))]
+const BROADCAST_MP3_CHANNELS: u16 = 2;
+
+/// Creates a pure-Rust streaming MP3 encoder for broadcasting.
+#[cfg(all(feature = "mp3", not(target_os = "none")))]
+fn create_mp3_encoder() -> rusty_mp3::Mp3Encoder {
+    rusty_mp3::Mp3Encoder::new(rusty_mp3::Mp3EncoderConfig {
+        bitrate_kbps: BROADCAST_MP3_BITRATE_KBPS,
+        vbr_quality: Some(BROADCAST_MP3_TARGET_KBPS),
+    })
 }
 
-/// Encodes a PCM slice to MP3 and sends it. Returns false on failure.
-#[cfg(all(
-    feature = "mp3-lame",
-    not(any(target_arch = "wasm32", target_arch = "arm"))
-))]
+/// Encodes a PCM slice to MP3 frames and writes them immediately to `stream`.
+#[cfg(all(feature = "mp3", not(target_os = "none")))]
 fn encode_and_send_mp3(
-    encoder: &mut mp3lame_encoder::Encoder,
+    encoder: &mut rusty_mp3::Mp3Encoder,
     samples: &[f32],
-    mp3_out_buffer: &mut Vec<std::mem::MaybeUninit<u8>>,
     stream: &mut TcpStream,
 ) -> bool {
-    use mp3lame_encoder::InterleavedPcm;
-
-    let input = InterleavedPcm(samples);
-    let required_out_size = 7200 + (samples.len() as f64 * 1.25).ceil() as usize;
-    if mp3_out_buffer.capacity() < required_out_size {
-        mp3_out_buffer.reserve(required_out_size - mp3_out_buffer.len());
-    }
-    // SAFETY: `mp3_out_buffer` has sufficient capacity; `MaybeUninit<u8>` doesn't require init,
-    // encoder reads only up to returned byte count.
-    unsafe {
-        mp3_out_buffer.set_len(required_out_size);
+    let sample_rate = crate::constants::DEFAULT_SAMPLE_RATE as u32;
+    if let Err(err) = encoder.push_pcm_f32(samples, BROADCAST_MP3_CHANNELS, sample_rate) {
+        crate::logging::error!("Broadcaster MP3 encode error: {err}");
+        return false;
     }
 
-    match encoder.encode(input, mp3_out_buffer) {
-        Ok(written) => {
-            // SAFETY: `written` bytes have been initialized by the encoder.
-            // `MaybeUninit<u8>` has the same layout as `u8`.
-            let bytes = unsafe {
-                std::slice::from_raw_parts(mp3_out_buffer.as_ptr().cast::<u8>(), written)
-            };
-            if stream.write_all(bytes).is_err() {
-                crate::logging::error!("Broadcaster TCP write failed");
+    loop {
+        match encoder.next_packet() {
+            Ok(packet) => {
+                if let Err(err) = stream.write_all(&packet) {
+                    crate::logging::error!("Broadcaster TCP write failed: {err}");
+                    return false;
+                }
+            }
+            Err(rusty_mp3::Error::Again | rusty_mp3::Error::Eof) => return true,
+            Err(err) => {
+                crate::logging::error!("Broadcaster MP3 packet drain error: {err}");
                 return false;
             }
         }
-        Err(e) => {
-            crate::logging::error!("Broadcaster MP3 encode error: {e:?}");
-            return false;
-        }
     }
-    true
 }
 
 impl BroadcasterNode {
@@ -484,5 +450,41 @@ mod tests {
             node.password,
         );
         assert_eq!(node.server_address, "10.0.0.1:8000");
+    }
+
+    #[cfg(all(feature = "mp3", not(target_os = "none")))]
+    #[test]
+    fn broadcast_mp3_streams_frames_immediately_without_finish() {
+        use std::{io::Read, net::TcpListener};
+
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind loopback listener");
+        let addr = listener.local_addr().expect("listener addr");
+        let client_thread = thread::spawn(move || {
+            let mut stream = TcpStream::connect(addr).expect("connect loopback");
+            let mut encoder = create_mp3_encoder();
+            let frames = 4_608usize; // 4 MPEG-1 frames (4 * 1152)
+            let mut pcm = Vec::with_capacity(frames * 2);
+            for i in 0..frames {
+                let s = ((i as f32 * 440.0 * core::f32::consts::TAU) / 44_100.0).sin() * 0.4;
+                pcm.push(s);
+                pcm.push(s);
+            }
+            assert!(encode_and_send_mp3(&mut encoder, &pcm, &mut stream));
+        });
+
+        let (mut accepted, _) = listener.accept().expect("accept loopback");
+        let mut received = Vec::new();
+        accepted
+            .read_to_end(&mut received)
+            .expect("read streamed MP3 bytes");
+        client_thread.join().expect("client thread");
+
+        assert!(
+            received.len() > 256,
+            "streaming MP3 broadcaster must emit frames live without calling finish(), got {} bytes",
+            received.len()
+        );
+        assert_eq!(received[0], 0xFF);
+        assert_eq!(received[1] & 0xE0, 0xE0);
     }
 }

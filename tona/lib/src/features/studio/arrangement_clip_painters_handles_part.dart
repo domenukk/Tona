@@ -238,7 +238,9 @@ extension _InteractiveArrangementClipEdgeHandlesExt
     final disp = _displayClip;
     final fadeBeats = isFadeIn ? disp.fadeInBeats : disp.fadeOutBeats;
     final activeFade = fadeBeats > 0.0;
-    final showSquare = activeFade || (isSelected && !isCompactMobile);
+    final showHitTarget =
+        activeFade || ((isSelected || _isHovered) && !isCompactMobile);
+    final showSquare = activeFade || (_isHovered && !isCompactMobile);
     final sqColor = (isLightMode ? const Color(0xFF0369A1) : Colors.white)
         .withValues(alpha: 0.80);
     final trimInset = math.min(
@@ -274,7 +276,7 @@ extension _InteractiveArrangementClipEdgeHandlesExt
       width: handleBoxW,
       height: handleBoxH,
       child: IgnorePointer(
-        ignoring: !showSquare,
+        ignoring: !showHitTarget,
         child: SizedBox(
           key: Key(
             isFadeIn

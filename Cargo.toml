@@ -35,7 +35,7 @@ unused_comparisons = "deny"
 unused_parens = "deny"
 deprecated = "deny"
 unexpected_cfgs = { level = "deny", check-cfg = [
-  'cfg(feature, values("cxx", "lv2-sys", "webcam", "wasm-plugins", "python", "nih-plug", "full", "lite"))',
+  'cfg(feature, values("cxx", "lv2-sys", "webcam", "wasm-plugins", "python", "vst3-export", "full", "lite"))',
 ] }
 unsafe_op_in_unsafe_fn = "deny"
 
@@ -225,13 +225,3 @@ opt-level = 3
 
 [patch.crates-io]
 bevy_tasks = { path = "third_party/bevy_tasks" }
-
-# Vendored vst3-sys with the `vtable!` trailing-semicolon fix; see third_party/vst3-sys/VENDORED.md.
-[patch."https://github.com/robbert-vdh/vst3-sys.git"]
-vst3-sys = { path = "third_party/vst3-sys" }
-vst3-com = { path = "third_party/vst3-sys/com" }
-vst3-com-macros = { path = "third_party/vst3-sys/com/macros" }
-vst3-com-macros-support = { path = "third_party/vst3-sys/com/macros/support" }
-
-[patch."https://github.com/robbert-vdh/nih-plug.git"]
-nih_plug = { path = "third_party/nih_plug" }

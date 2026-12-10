@@ -146,31 +146,19 @@ extension _AdaptiveStudioViewportCardsPart on _AdaptiveStudioViewportState {
       return 'Wave: ${widget.controller.activeSynthWaveform} · Drive ${(widget.controller.activeDeviceDrive * 100).round()}%';
     }
     if (device.params.isNotEmpty) {
-      final trackLower = (selectedTrack ?? '').toLowerCase();
-      final lensVals =
-          widget.controller.lens.inCodeValues
-              .where(
-                (v) =>
-                    v.numericValue != null &&
-                    (v.ownerId.toLowerCase() == norm ||
-                        (device.slotIndex == 0 &&
-                            trackLower.isNotEmpty &&
-                            v.ownerId.toLowerCase() == trackLower)),
-              )
-              .toList();
-      final catParams =
-          widget.controller.moduleCatalog
-              .where(
-                (m) =>
-                    m.canonicalName.toLowerCase() == norm ||
-                    m.aliases.any((a) => a.toLowerCase() == norm),
-              )
-              .firstOrNull
-              ?.parameters;
-      return <String>[
-        for (int i = 0; i < math.min(3, device.params.length); i++)
-          '${i < lensVals.length ? formatDeviceParamLabel(lensVals[i].paramName) : (catParams != null && i < catParams.length ? formatDeviceParamLabel(catParams[i].name) : 'P${device.params[i].id.value}')}: ${i < lensVals.length ? lensVals[i].displayValue : device.params[i].value.toStringAsFixed(2)}',
-      ].join(' · ');
+      final resolved = DeviceCardData.fromEntry(
+        device,
+        widget.controller.moduleCatalog,
+        const <ModulatorEntry>[],
+        widget.controller.lens,
+        selectedTrack,
+      );
+      if (resolved.params.isNotEmpty) {
+        return <String>[
+          for (final p in resolved.params.take(3))
+            '${formatDeviceParamLabel(p.name)}: ${p.formattedValue}',
+        ].join(' · ');
+      }
     }
     return 'DSP Module #${device.id.value}';
   }

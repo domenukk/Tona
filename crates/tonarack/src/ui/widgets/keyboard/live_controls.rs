@@ -50,8 +50,8 @@ const RANGE_THUMB_BORDER: Color = Color::srgb(0.90, 0.66, 0.24);
 /// minimum `8.0 px` portrait top padding so background canvas hits are never exposed above the deck.
 const RESIZE_HANDLE_TOUCH_PAD_Y_PX: f32 = 8.0;
 const RANGE_STRIP_TOUCH_PAD_Y_PX: f32 = 4.0;
-const PORTRAIT_HEADER_AND_RIBBON_H_PX: f32 = 116.0;
-const WIDE_HEADER_AND_RIBBON_H_PX: f32 = 64.0;
+const PORTRAIT_HEADER_AND_RIBBON_H_PX: f32 = 58.0;
+const WIDE_HEADER_AND_RIBBON_H_PX: f32 = 52.0;
 const RESIZE_PILL_IDLE: Color = Color::srgba(0.55, 0.60, 0.70, 0.50);
 const RESIZE_PILL_ACTIVE: Color = Theme::ACCENT_PRIMARY;
 const TARGET_ACTIVE_BG: Color = Color::srgba(0.12, 0.44, 0.98, 0.30);
@@ -93,8 +93,8 @@ pub(super) fn spawn_keyboard_resize_handle(parent: &mut ChildSpawnerCommands) {
             KeyboardResizeHandle,
             kb_node(Node {
                 width: Val::Percent(100.0),
-                height: Val::Px(11.0),
-                margin: UiRect::bottom(Val::Px(3.0)),
+                height: Val::Px(8.0),
+                margin: UiRect::bottom(Val::Px(2.0)),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
                 ..default()
@@ -132,8 +132,9 @@ pub(super) fn spawn_target_and_expand_buttons(
         Button,
         KeyboardTargetButton,
         kb_node(Node {
-            min_width: Val::Px(64.0),
-            padding: UiRect::axes(Val::Px(6.0), Val::Px(2.5)),
+            min_width: Val::Px(54.0),
+            height: Val::Px(22.0),
+            padding: UiRect::horizontal(Val::Px(5.0)),
             border: UiRect::all(Val::Px(1.0)),
             border_radius: BorderRadius::all(Val::Px(4.0)),
             justify_content: JustifyContent::Center,
@@ -166,8 +167,8 @@ pub(super) fn spawn_target_and_expand_buttons(
         KeyboardExpandButton,
         super::KeyboardHeaderPill,
         kb_node(Node {
-            width: Val::Px(24.0),
-            height: Val::Px(18.0),
+            width: Val::Px(22.0),
+            height: Val::Px(22.0),
             border: UiRect::all(Val::Px(1.0)),
             border_radius: BorderRadius::all(Val::Px(4.0)),
             justify_content: JustifyContent::Center,
@@ -215,12 +216,13 @@ pub fn octave_from_range_strip_u(u: f32) -> i32 {
 }
 
 #[must_use]
-fn pointer_hits_ui_box(
+fn pointer_hits_ui_box_asym(
     ptr: Vec2,
     ugt: &UiGlobalTransform,
     comp: &ComputedNode,
     scale_factor: f32,
-    pad_y_px: f32,
+    pad_top_px: f32,
+    pad_bottom_px: f32,
 ) -> bool {
     let size = comp.size() / scale_factor;
     if size.x <= 1.0 || size.y <= 1.0 {
@@ -228,8 +230,9 @@ fn pointer_hits_ui_box(
     }
     let center = ugt.translation / scale_factor;
     let half_x = size.x * 0.5;
-    let half_y = size.y * 0.5 + pad_y_px;
-    (ptr.x - center.x).abs() <= half_x && (ptr.y - center.y).abs() <= half_y
+    let top = center.y - size.y * 0.5 - pad_top_px;
+    let bottom = center.y + size.y * 0.5 + pad_bottom_px;
+    (ptr.x - center.x).abs() <= half_x && ptr.y >= top && ptr.y <= bottom
 }
 
 /// Spawns the interactive `C1..C6` keyboard position slider ribbon so users can slide up/down
@@ -238,9 +241,9 @@ pub(super) fn spawn_keyboard_range_ribbon(
     parent: &mut ChildSpawnerCommands,
     font_mono: Option<&Handle<Font>>,
 ) {
-    let octave_count = (MAX_KEYBOARD_OCTAVE - MIN_KEYBOARD_OCTAVE + 1) as f32;
-    let init_norm = (4 - MIN_KEYBOARD_OCTAVE) as f32 / octave_count;
-    let thumb_w_pct = (2.0 / (octave_count + 1.0)) * 100.0;
+    let total_steps = (MAX_KEYBOARD_OCTAVE - MIN_KEYBOARD_OCTAVE).max(1) as f32;
+    let init_norm = ((4 - MIN_KEYBOARD_OCTAVE) as f32 / total_steps).clamp(0.0, 1.0);
+    let thumb_w_pct = 30.0;
 
     parent
         .spawn((
@@ -248,13 +251,13 @@ pub(super) fn spawn_keyboard_range_ribbon(
             KeyboardRangeStrip,
             kb_node(Node {
                 width: Val::Percent(100.0),
-                height: Val::Px(18.0),
+                height: Val::Px(16.0),
                 position_type: PositionType::Relative,
                 flex_direction: FlexDirection::Row,
                 justify_content: JustifyContent::SpaceBetween,
                 align_items: AlignItems::Center,
                 padding: UiRect::horizontal(Val::Px(10.0)),
-                margin: UiRect::bottom(Val::Px(6.0)),
+                margin: UiRect::bottom(Val::Px(4.0)),
                 border: UiRect::all(Val::Px(1.0)),
                 border_radius: BorderRadius::all(Val::Px(4.0)),
                 overflow: Overflow::clip(),
@@ -283,7 +286,7 @@ pub(super) fn spawn_keyboard_range_ribbon(
             strip
                 .spawn((
                     KeyboardRangeThumb,
-                    Node {
+                    kb_node(Node {
                         position_type: PositionType::Absolute,
                         left: Val::Percent(init_norm * (100.0 - thumb_w_pct)),
                         top: Val::Px(1.0),
@@ -294,7 +297,7 @@ pub(super) fn spawn_keyboard_range_ribbon(
                         justify_content: JustifyContent::Center,
                         align_items: AlignItems::Center,
                         ..default()
-                    },
+                    }),
                     BackgroundColor(RANGE_THUMB_BG),
                     BorderColor::from(RANGE_THUMB_BORDER),
                     FixedThemeSurface,
@@ -306,7 +309,7 @@ pub(super) fn spawn_keyboard_range_ribbon(
                 .with_children(|thumb| {
                     thumb.spawn((
                         KeyboardRangeThumbText,
-                        Text::new("Slide  C4–C6"),
+                        Text::new("‹ C4–C6 ›"),
                         TextLayout::no_wrap(),
                         kb_font(font_mono.cloned(), 8.0),
                         TextColor(Color::srgb(1.0, 0.92, 0.78)),
@@ -394,7 +397,7 @@ type TargetControlQueries<'w, 's> = (
     Query<
         'w,
         's,
-        (&'static Interaction, &'static mut BackgroundColor),
+        (Ref<'static, Interaction>, &'static mut BackgroundColor),
         (With<KeyboardTargetButton>, Without<KeyboardResizePill>),
     >,
     Query<
@@ -446,6 +449,16 @@ fn current_pointer_logical(
     (win.cursor_position(), held, just)
 }
 
+#[cfg(feature = "std")]
+pub(super) type KeyboardModalBlockFilter = Or<(
+    With<crate::ui::context_menu::ContextMenuDialog>,
+    With<crate::ui::library_browser::LibraryBrowserModal>,
+    With<crate::ui::widgets::documentation_modal::DocumentationModal>,
+    With<crate::ui::widgets::file_selector::FileSelectorModal>,
+    With<crate::ui::top_panel::ExportSettingsModal>,
+)>;
+
+#[cfg(not(feature = "std"))]
 pub(super) type KeyboardModalBlockFilter = Or<(
     With<crate::ui::context_menu::ContextMenuDialog>,
     With<crate::ui::library_browser::LibraryBrowserModal>,
@@ -500,6 +513,9 @@ pub fn handle_keyboard_live_controls(
             sizing.is_resizing = false;
         }
         tracker.sliding_range = false;
+        if !is_visible {
+            tracker.last_target = None;
+        }
         return;
     }
 
@@ -532,12 +548,13 @@ pub fn handle_keyboard_live_controls(
                         .zip(ugt_opt)
                         .zip(comp_opt)
                         .is_some_and(|((p, ugt), comp)| {
-                            pointer_hits_ui_box(
+                            pointer_hits_ui_box_asym(
                                 p,
                                 ugt,
                                 comp,
                                 scale_factor,
                                 RESIZE_HANDLE_TOUCH_PAD_Y_PX,
+                                0.0,
                             )
                         }))
         });
@@ -599,7 +616,14 @@ pub fn handle_keyboard_live_controls(
                     .zip(ugt_opt)
                     .zip(comp_opt)
                     .is_some_and(|((p, ugt), comp)| {
-                        pointer_hits_ui_box(p, ugt, comp, scale_factor, RANGE_STRIP_TOUCH_PAD_Y_PX)
+                        pointer_hits_ui_box_asym(
+                            p,
+                            ugt,
+                            comp,
+                            scale_factor,
+                            RANGE_STRIP_TOUCH_PAD_Y_PX,
+                            RANGE_STRIP_TOUCH_PAD_Y_PX,
+                        )
                     });
             if (*inter == Interaction::Pressed || direct_hit) && !sizing.is_resizing {
                 tracker.sliding_range = true;
@@ -629,7 +653,7 @@ pub fn handle_keyboard_live_controls(
     };
     let mut target_clicked = false;
     for (inter, mut bg) in &mut target_btn_q {
-        if *inter == Interaction::Pressed && state.is_some() {
+        if inter.is_changed() && *inter == Interaction::Pressed && state.is_some() {
             target_clicked = true;
         }
         let non_auto = map.target_mode != KeyboardMidiTarget::Auto;
@@ -731,7 +755,7 @@ pub fn handle_keyboard_live_controls(
             }
         }
         let end_oct = oct + if one_oct { 1 } else { 2 };
-        let range_lbl = format!("‹ C{oct}–C{end_oct} ›");
+        let range_lbl = format!("C{oct}–C{end_oct}");
         for mut txt in &mut thumb_txt_q {
             if txt.0 != range_lbl {
                 txt.0.clone_from(&range_lbl);
@@ -835,15 +859,15 @@ pub(super) fn apply_responsive_keybed_geometry(
 
     // Compute playable keybed height (`px`) honoring user drag-scale & Live Expand!
     let base_key_h = if is_portrait {
-        let raw = if sizing.live_expanded { 248.0 } else { 156.0 };
-        (raw * user_s).clamp(118.0, (viewport_h * 0.56).max(160.0))
+        let raw = if sizing.live_expanded { 268.0 } else { 192.0 };
+        (raw * user_s).clamp(124.0, (viewport_h * 0.58).max(168.0))
     } else if is_landscape_mobile {
         let raw = if sizing.live_expanded {
             viewport_h * 0.58
         } else {
-            viewport_h * 0.42
+            viewport_h * 0.45
         };
-        (raw * user_s).clamp(124.0, (viewport_h - 118.0).max(148.0))
+        (raw * user_s).clamp(112.0, (viewport_h - 108.0).max(120.0))
     } else {
         let raw = if sizing.live_expanded {
             210.0

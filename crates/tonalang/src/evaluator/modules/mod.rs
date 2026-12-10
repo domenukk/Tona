@@ -3,8 +3,8 @@
 //! Provides isolated audio-node namespacing, relative path resolution, cycle detection,
 //! diamond-import caching, and section exports (`Track Q.1`).
 
-#[cfg(feature = "std")]
 mod import_refs;
+pub mod virtual_files;
 
 use alloc::{
     boxed::Box,
@@ -14,7 +14,6 @@ use alloc::{
 };
 
 use hashbrown::{HashMap, HashSet};
-#[cfg(feature = "std")]
 use import_refs::ImportRefCollector;
 
 use super::{
@@ -35,11 +34,8 @@ pub(crate) struct ModuleScopeSnapshot {
     pre_connections: Vec<AudioConnection>,
     pre_events: Vec<ScheduledEvent>,
     pre_sections: HashSet<String>,
-    #[cfg(feature = "std")]
     pre_recorded_sections: HashMap<String, (f64, f64)>,
-    #[cfg(feature = "std")]
     pre_section_time_scales: HashMap<String, f64>,
-    #[cfg(feature = "std")]
     pre_section_bodies: HashMap<String, Expression>,
     inherited_values: HashMap<String, RuntimeValue>,
 }
@@ -77,11 +73,8 @@ impl Evaluator {
             pre_connections: self.connections.clone(),
             pre_events: self.events.clone(),
             pre_sections: self.recorded_sections.keys().cloned().collect(),
-            #[cfg(feature = "std")]
             pre_recorded_sections: self.recorded_sections.clone(),
-            #[cfg(feature = "std")]
             pre_section_time_scales: self.section_time_scales.clone(),
-            #[cfg(feature = "std")]
             pre_section_bodies: self.section_bodies.clone(),
             inherited_values: env.values().clone(),
         }
@@ -340,7 +333,7 @@ impl Evaluator {
                             SEVERITY_ERROR,
                         ));
                     }
-                } else {
+                } else if !self.try_eval_virtual_use_file(path_or_url, items, alias, loc, env) {
                     #[cfg(feature = "std")]
                     {
                         self.eval_use_file(path_or_url, items, alias, loc, env);
@@ -362,7 +355,7 @@ impl Evaluator {
         }
     }
 
-    fn apply_module_import(
+    pub(super) fn apply_module_import(
         &mut self,
         mod_env: Box<Environment>,
         mod_name: &str,
@@ -372,6 +365,16 @@ impl Evaluator {
         env: &mut Environment,
     ) {
         if let Some(a) = alias {
+            for (kit_name, voices) in mod_env.scoped_kits() {
+                if !kit_name.contains('.') {
+                    for voice_node_id in voices.values() {
+                        if let Some(voice_val) = mod_env.get(voice_node_id) {
+                            env.set(voice_node_id.clone(), voice_val.clone());
+                        }
+                    }
+                    env.register_scoped_kit(format!("{a}.{kit_name}"), voices.clone());
+                }
+            }
             env.set(a.to_string(), RuntimeValue::Module(mod_env));
         } else if let Some(use_items) = items {
             for item in use_items {
@@ -551,6 +554,7 @@ impl Evaluator {
 
         let mut parser = crate::parser::Parser::new(tokens);
         let prog = parser.parse();
+        let parsed_scoped_kits = parser.take_scoped_kits();
         for diag in parser.diagnostics {
             self.diagnostics.push(diag);
         }
@@ -593,6 +597,7 @@ impl Evaluator {
         for stmt in &prog.body {
             self.eval_statement(stmt, &mut file_env);
         }
+        file_env.register_scoped_kits(parsed_scoped_kits);
 
         let imported_sections: HashSet<String> = self
             .recorded_sections
@@ -605,6 +610,7 @@ impl Evaluator {
 
         if let Some(mod_alias) = alias {
             self.namespace_module_scope(mod_alias, &snapshot, &declared_names, &mut file_env);
+            file_env.prefix_new_scoped_kit_nodes(mod_alias, &snapshot.pre_nodes);
             attach_module_lexical_scope(&mut file_env);
         } else {
             strip_unmodified_inherited_bindings(&mut file_env, &snapshot, &declared_names);
@@ -634,8 +640,7 @@ impl Evaluator {
         self.apply_module_import(Box::new(file_env), path_or_url, items, alias, loc, env);
     }
 
-    #[cfg(feature = "std")]
-    fn prune_unselected_import_graph(
+    pub(super) fn prune_unselected_import_graph(
         &mut self,
         snapshot: &ModuleScopeSnapshot,
         file_env: &Environment,
@@ -885,7 +890,7 @@ fn normalize_lexical_path(path: &std::path::Path) -> std::path::PathBuf {
 }
 
 #[must_use]
-fn collect_module_bound_names(stmts: &[Statement]) -> HashSet<String> {
+pub(super) fn collect_module_bound_names(stmts: &[Statement]) -> HashSet<String> {
     let mut names = HashSet::new();
     for stmt in stmts {
         match stmt {
@@ -1000,7 +1005,7 @@ fn is_same_inherited_binding(old_v: &RuntimeValue, v: &RuntimeValue) -> bool {
     }
 }
 
-fn strip_unmodified_inherited_bindings(
+pub(super) fn strip_unmodified_inherited_bindings(
     mod_env: &mut Environment,
     snapshot: &ModuleScopeSnapshot,
     declared_names: &HashSet<String>,
@@ -1014,7 +1019,7 @@ fn strip_unmodified_inherited_bindings(
     });
 }
 
-fn attach_module_lexical_scope(mod_env: &mut Environment) {
+pub(super) fn attach_module_lexical_scope(mod_env: &mut Environment) {
     const LEXICAL_ENRICH_PASSES: usize = 2;
     for _ in 0..LEXICAL_ENRICH_PASSES {
         let own_exports: Vec<(String, RuntimeValue)> = mod_env

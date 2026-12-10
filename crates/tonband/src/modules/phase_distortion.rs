@@ -284,7 +284,7 @@ impl PhaseDistortionNode {
         };
 
         let next_p = self.phase_f64 + phase_inc_f64.clamp(0.0, MAX_PHASE_INC);
-        let wrapped = next_p - libm::floor(next_p);
+        let wrapped = if next_p >= 1.0 { next_p - 1.0 } else { next_p };
         self.phase_f64 = if wrapped.is_finite() && (0.0..1.0).contains(&wrapped) {
             wrapped
         } else {

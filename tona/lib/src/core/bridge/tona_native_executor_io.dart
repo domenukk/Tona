@@ -382,6 +382,9 @@ class IoNativeExecutor implements TonaNativeExecutor {
     if (request['cmd'] == 'export_video') {
       return _executeVideoExportWithDesktopParity(h, request);
     }
+    if (request['cmd'] == 'set_missing_policy') {
+      _pushPortExecutor?.postCommand(request);
+    }
     return _invokeRawFfiJson(h, request);
   }
 

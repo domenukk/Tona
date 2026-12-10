@@ -8,9 +8,9 @@ use uuid::Uuid;
 use crate::core::state::TonaRackState;
 
 /// Logical padding kept around the full graph bounds when framing the viewport.
-const VIEWPORT_PADDING_PX: f32 = 60.0;
+const VIEWPORT_PADDING_PX: f32 = 84.0;
 /// Minimum automatic overview zoom factor.
-const MIN_FRAMING_ZOOM: f32 = 0.30;
+const MIN_FRAMING_ZOOM: f32 = 0.22;
 /// Maximum automatic overview zoom factor.
 const MAX_FRAMING_ZOOM: f32 = 1.0;
 /// Minimum allowed UI zoom factor for inverse HUD scaling.

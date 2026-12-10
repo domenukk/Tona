@@ -2,9 +2,8 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart'
-    show PointerScrollEvent, PointerSignalEvent;
+    show DeviceGestureSettings, PointerScrollEvent, PointerSignalEvent;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 
 import '../../core/bridge/tona_rust_bridge.dart';
@@ -13,6 +12,7 @@ import '../../core/models/studio_models.dart';
 import '../../core/models/studio_preferences_models.dart'
     show StudioTextInputRegion;
 import '../../core/protocol/studio_protocol.g.dart' show TrackId;
+import '../../core/widgets/horizontal_edge_fade_mask.dart';
 import '../../core/widgets/tona_scroll_behavior.dart';
 import '../browser/browser_models.dart';
 import '../export/project_file_tree_dialog.dart';
@@ -21,11 +21,17 @@ import '../studio/timeline_ruler_and_markers.dart';
 import '../visualizers_and_collab/inline_element_comment_popover.dart';
 import '../visualizers_and_collab/visualizers_collab_and_agent_panel.dart';
 import 'autocomplete_trigger.dart';
+import 'code_pad_geometry.dart';
+import 'code_pad_inline_viz_widgets.dart';
+import 'code_pad_painters.dart';
 import 'tona_code_editor_ot_composition.dart';
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 export '../visualizers_and_collab/inline_element_comment_popover.dart';
 export '../visualizers_and_collab/session_peer_chat_panel.dart';
+export 'code_pad_geometry.dart';
+export 'code_pad_inline_viz_widgets.dart';
+export 'code_pad_painters.dart';
 
 part 'tona_code_editor_autocomplete_part.dart';
 part 'tona_code_editor_autocomplete_overlay_part.dart';
@@ -34,6 +40,8 @@ part 'tona_code_editor_diagnostics_part.dart';
 part 'tona_code_editor_ide_models_part.dart';
 part 'tona_code_editor_find_hover_part.dart';
 part 'tona_code_editor_find_hover_widgets_part.dart';
+part 'tona_code_editor_live_pad_part.dart';
+part 'tona_code_editor_live_pad_hitboxes_part.dart';
 part 'tona_code_editor_ribbons_part.dart';
 part 'tona_code_editor_scrubber_card_part.dart';
 part 'tona_code_editor_header_part.dart';
@@ -73,7 +81,7 @@ class TonaCodeEditorPanel extends StatefulWidget {
   const TonaCodeEditorPanel({
     required this.controller,
     this.showTrackFileTabs = true,
-    this.initialWordWrap = true,
+    this.initialWordWrap = false,
     super.key,
   });
 
@@ -190,7 +198,48 @@ class _TonaCodeEditorPanelState extends State<TonaCodeEditorPanel> {
   double _lastEditorFontSize = 13.5;
   bool _lastEditorLigatures = true;
   bool _lastEditorRelativeLineNumbers = false;
+  CodePadLayoutMode _lastCodePadLayoutMode = CodePadLayoutMode.split;
+  CodePadInteractionMode _lastCodePadInteractionMode =
+      CodePadInteractionMode.edit;
+  bool _lastEditorInlinePlayhead = true;
+  CodePadInlineVizMode _lastEditorInlineVizMode = CodePadInlineVizMode.compact;
+  TonaDocumentLens? _lastDocumentLens;
   int _lastThemePresetIndex = -1;
+
+  // Live Code Pad direct-manipulation & inline visualizer state
+  final ValueNotifier<CodePadAuditionPulse?> _auditionPulseNotifier =
+      ValueNotifier<CodePadAuditionPulse?>(null);
+  final ValueNotifier<String?> _hoveredPadTokenKeyNotifier =
+      ValueNotifier<String?>(null);
+  final ValueNotifier<CodePadLiveScrubOverride?> _activeScrubOverrideNotifier =
+      ValueNotifier<CodePadLiveScrubOverride?>(null);
+  final ValueNotifier<_CodePadActiveHudState?> _activeScrubHudNotifier =
+      ValueNotifier<_CodePadActiveHudState?>(null);
+  final ValueNotifier<int> _scrollBucketNotifier = ValueNotifier<int>(0);
+  bool _desktopQuickTokensVisible = false;
+  Timer? _auditionPulseTimer;
+  Offset? _activeScrubPointerDownGlobal;
+  double? _activeScrubValue;
+  _CodePadTagPopoverState? _activeTagPopover;
+  Offset _noteDragTotalDelta = Offset.zero;
+  _NoteDragAxis _noteDragAxis = _NoteDragAxis.undecided;
+  int _noteDragSemitones = 0;
+  double? _noteDragVelocity;
+  DrumStepState? _drumPaintTargetState;
+  int? _drumPaintLastStep;
+  double? _drumPaintLastContentX;
+  final Set<String> _pinnedVizIds = <String>{};
+  CodePadMasterVizKind _masterVizKind = CodePadMasterVizKind.oscilloscope;
+
+  String? _cachedPadSource;
+  TextStyle? _cachedPadStyle;
+  double _cachedPadWidth = -1.0;
+  bool _cachedPadWrap = true;
+  bool _cachedPadLightMode = false;
+  bool _cachedPadMainSynced = false;
+  TextScaler? _cachedPadScaler;
+  TonaDocumentLens? _cachedPadLens;
+  CodePadGeometrySnapshot? _cachedCodePadGeometry;
 
   /// Standard `TextField` cursor width and `RenderEditable` trailing caret gap (`cursorWidth + 1.0`).
   static const double _editorCursorWidth = 2.0;
@@ -283,6 +332,11 @@ class _TonaCodeEditorPanelState extends State<TonaCodeEditorPanel> {
     _lastEditorFontSize = p.editorFontSize;
     _lastEditorLigatures = p.editorLigaturesEnabled;
     _lastEditorRelativeLineNumbers = p.editorRelativeLineNumbers;
+    _lastCodePadLayoutMode = c.codePadLayoutMode;
+    _lastCodePadInteractionMode = c.codePadInteractionMode;
+    _lastEditorInlinePlayhead = p.editorInlinePlayhead;
+    _lastEditorInlineVizMode = p.editorInlineVizMode;
+    _lastDocumentLens = c.lens;
     _lastThemePresetIndex = _computeThemePresetSignature(c);
   }
 
@@ -314,15 +368,29 @@ class _TonaCodeEditorPanelState extends State<TonaCodeEditorPanel> {
         _lastEditorFontSize != p.editorFontSize ||
         _lastEditorLigatures != p.editorLigaturesEnabled ||
         _lastEditorRelativeLineNumbers != p.editorRelativeLineNumbers ||
+        _lastCodePadLayoutMode != c.codePadLayoutMode ||
+        _lastCodePadInteractionMode != c.codePadInteractionMode ||
+        _lastEditorInlinePlayhead != p.editorInlinePlayhead ||
+        _lastEditorInlineVizMode != p.editorInlineVizMode ||
+        !identical(_lastDocumentLens, c.lens) ||
         _lastThemePresetIndex != _computeThemePresetSignature(c);
   }
 
+  static const double _kHitboxScrollBucketPx = 240.0;
+
   void _syncGutterScroll() {
-    if (_editorVerticalScroll.hasClients && _gutterVerticalScroll.hasClients) {
-      final maxOffset = _gutterVerticalScroll.position.maxScrollExtent;
-      final target = _editorVerticalScroll.offset.clamp(0.0, maxOffset);
-      if ((_gutterVerticalScroll.offset - target).abs() > 0.5) {
-        _gutterVerticalScroll.jumpTo(target);
+    if (_editorVerticalScroll.hasClients) {
+      final scrollY = safeCodePadScrollOffset(_editorVerticalScroll);
+      final nextBucket = (scrollY / _kHitboxScrollBucketPx).floor();
+      if (_scrollBucketNotifier.value != nextBucket) {
+        _scrollBucketNotifier.value = nextBucket;
+      }
+      if (_gutterVerticalScroll.hasClients) {
+        final maxOffset = _gutterVerticalScroll.position.maxScrollExtent;
+        final target = scrollY.clamp(0.0, maxOffset);
+        if ((_gutterVerticalScroll.offset - target).abs() > 0.5) {
+          _gutterVerticalScroll.jumpTo(target);
+        }
       }
     }
   }
@@ -601,6 +669,12 @@ class _TonaCodeEditorPanelState extends State<TonaCodeEditorPanel> {
     );
     _compileDebounceTimer?.cancel();
     _hoverDebounceTimer?.cancel();
+    _auditionPulseTimer?.cancel();
+    _auditionPulseNotifier.dispose();
+    _hoveredPadTokenKeyNotifier.dispose();
+    _activeScrubOverrideNotifier.dispose();
+    _activeScrubHudNotifier.dispose();
+    _scrollBucketNotifier.dispose();
     _editorVerticalScroll.removeListener(_syncGutterScroll);
     _editorVerticalScroll.dispose();
     _gutterVerticalScroll.dispose();
@@ -622,6 +696,15 @@ class _TonaCodeEditorPanelState extends State<TonaCodeEditorPanel> {
   void _onStudioControllerChanged() {
     _syncLivePlaybackCodeHighlight();
     if (!_hasEditorRelevantChange()) return;
+    final fileOrSourceChanged =
+        _lastActiveTrackFile != widget.controller.activeTrackFile ||
+        _lastSourceCode != widget.controller.activeFileSourceCode;
+    if (fileOrSourceChanged) {
+      _activeTagPopover = null;
+      _hoveredPadTokenKeyNotifier.value = null;
+      _activeScrubOverrideNotifier.value = null;
+      _activeScrubHudNotifier.value = null;
+    }
     _captureEditorSnapshot();
     final isMainFile = widget.controller.activeTrackFile == 'main.tona';
     final activeCode = widget.controller.activeFileSourceCode;
@@ -696,6 +779,12 @@ class _TonaCodeEditorPanelState extends State<TonaCodeEditorPanel> {
     }
     if (diagnosticsJustAppeared && _editorFocusNode.hasFocus) {
       _ensureCaretLineVisible();
+    } else if (!_internalChange && hasExplicitCursorJump) {
+      final jumpLine = widget.controller.activeLineNumber;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _scrollToEditorLine(jumpLine);
+      });
     }
     if (mounted) setState(() {});
   }

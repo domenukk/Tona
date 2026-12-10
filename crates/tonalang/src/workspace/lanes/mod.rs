@@ -391,6 +391,7 @@ fn is_blocking_headless_lane_error(d: &crate::types::Diagnostic) -> bool {
             Some(
                 crate::types::DiagnosticCode::ModelNotInstalled
                     | crate::types::DiagnosticCode::MissingSampleFile
+                    | crate::types::DiagnosticCode::HostCapabilityUnavailable
             )
         )
         && d.help.as_deref() != Some("ModelNotInstalled")

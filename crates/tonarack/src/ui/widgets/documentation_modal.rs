@@ -49,7 +49,6 @@ pub const MODAL_Z_INDEX: i32 = 310;
 const MODAL_OVERLAY_BG: Color = Color::srgba(0.10, 0.12, 0.15, 0.42);
 const MODAL_WINDOW_BG: Color = Theme::CHASSIS_ALUMINUM;
 const MODAL_WINDOW_BORDER_COLOR: Color = Theme::CHASSIS_BORDER;
-const CLOSE_HOVER_BG: Color = Theme::CHASSIS_KEYCAP_HOVER;
 const SCROLL_THUMB_COLOR: Color = Color::srgba(0.30, 0.33, 0.38, 0.38);
 
 const MODAL_WINDOW_WIDTH: f32 = 620.0;
@@ -362,6 +361,7 @@ fn spawn_modal_overlay(commands: &mut Commands, overlay_cam: Entity) -> Entity {
             DocumentationModal,
             UiTargetCamera(overlay_cam),
             bevy::camera::visibility::RenderLayers::layer(1),
+            bevy::ui::FocusPolicy::Block,
             Interaction::default(),
         ))
         .id()
@@ -474,16 +474,21 @@ pub fn handle_doc_modal_interactions(
     win_query: Query<&Interaction, With<DocumentationModalWindow>>,
     keyboard: Option<Res<ButtonInput<KeyCode>>>,
     mut key_events: Option<MessageReader<bevy::input::keyboard::KeyboardInput>>,
+    (theme_mode, mut escape_latch): (
+        Option<Res<crate::ui::theme::WorkspaceThemeMode>>,
+        Option<ResMut<crate::ui::keybindings::EscapeKeyLatch>>,
+    ),
 ) {
     if modal_query.is_empty() {
         return;
     }
 
+    let palette = crate::ui::theme::WorkspaceThemeMode::resolve(theme_mode.as_deref()).palette();
     let mut close_clicked = false;
     for (interaction, mut bg) in &mut close_query {
         match *interaction {
             Interaction::Pressed => close_clicked = true,
-            Interaction::Hovered => bg.0 = CLOSE_HOVER_BG,
+            Interaction::Hovered => bg.0 = palette.chassis_keycap_hover,
             Interaction::None => bg.0 = Color::NONE,
         }
     }
@@ -508,6 +513,9 @@ pub fn handle_doc_modal_interactions(
             .any(|(_, inter)| inter.is_changed() && *inter == Interaction::Pressed);
 
     if close_clicked || esc_pressed || backdrop_clicked {
+        if esc_pressed && let Some(ref mut latch) = escape_latch {
+            latch.consume();
+        }
         for (entity, _) in &modal_query {
             commands.entity(entity).try_despawn();
         }

@@ -36,13 +36,7 @@ preset SingingLead = PolySynth(
 )
     .chorus(#dimension, mix: 0.24)
     .delay(time: 0.1875, feedback: 0.32, mix: 0.18)
-    .reverb(
-        #plate,
-        decay: 1.6s,
-        damp: 0.38,
-        er_level: 0.24,
-        mix: 0.18,
-    )
+    .reverb(#plate, decay: 1.6s, damp: 0.38, er_level: 0.24, mix: 0.18)
 
 /// Festival supersaw lead: huge unison saw stack with warm analog filter contour and LFO movement, wide and full-bodied for anthem drops.
 preset SupersawLead = PolySynth(
@@ -77,13 +71,7 @@ preset SupersawLead = PolySynth(
 )
     .chorus(#ensemble, warmth: 0.35, mix: 0.24)
     .delay(time: 0.375, feedback: 0.28, mix: 0.18)
-    .reverb(
-        #hall,
-        decay: 2s,
-        damp: 0.36,
-        er_level: 0.22,
-        mix: 0.2,
-    )
+    .reverb(#hall, decay: 2s, damp: 0.36, er_level: 0.22, mix: 0.2)
 
 /// Hollow square lead (chip / synth-pop): warm filtered pulse wave with punchy filter envelope, glide and vibrato, clean and focused.
 preset SquareLead = PolySynth(
@@ -117,13 +105,7 @@ preset SquareLead = PolySynth(
 )
     .chorus(#dimension, mix: 0.18)
     .delay(time: 0.25, feedback: 0.28, mix: 0.16)
-    .reverb(
-        #plate,
-        decay: 1.2s,
-        damp: 0.4,
-        er_level: 0.25,
-        mix: 0.14,
-    )
+    .reverb(#plate, decay: 1.2s, damp: 0.4, er_level: 0.25, mix: 0.14)
 
 /// Soft whistle / sine lead: pure tone with warm 2nd-harmonic breath, gentle filter bloom and vibrato, for dreamy toplines and ambient melodies.
 preset WhistleLead = PolySynth(
@@ -154,13 +136,7 @@ preset WhistleLead = PolySynth(
 )
     .chorus(#dimension, mix: 0.16)
     .delay(time: 0.375, feedback: 0.32, mix: 0.2)
-    .reverb(
-        #hall,
-        decay: 1.9s,
-        damp: 0.42,
-        er_level: 0.24,
-        mix: 0.24,
-    )
+    .reverb(#hall, decay: 1.9s, damp: 0.42, er_level: 0.24, mix: 0.24)
 
 /// Gritty mono lead: overdriven saw-plus-square with a resonant ladder filter bite, for rock and electro solos.
 preset GritLead = PolySynth(
@@ -196,13 +172,7 @@ preset GritLead = PolySynth(
     .saturate(0.18)
     .chorus(#dimension, mix: 0.18)
     .delay(time: 0.1875, feedback: 0.28, mix: 0.14)
-    .reverb(
-        #plate,
-        decay: 1.2s,
-        damp: 0.42,
-        er_level: 0.26,
-        mix: 0.14,
-    )
+    .reverb(#plate, decay: 1.2s, damp: 0.42, er_level: 0.26, mix: 0.14)
 
 /// Expressive unison analog synth lead: rich detuned saw-plus-pulse through a warm 24 dB ladder filter with vocal filter bloom, portamento glide, delayed pitch vibrato, ensemble chorus and lush echo.
 preset VintageUnisonLead = PolySynth(
@@ -240,13 +210,7 @@ preset VintageUnisonLead = PolySynth(
 )
     .chorus(#ensemble, warmth: 0.4, mix: 0.24)
     .delay(time: 0.375, feedback: 0.3, mix: 0.2)
-    .reverb(
-        #hall,
-        decay: 1.8s,
-        damp: 0.38,
-        er_level: 0.24,
-        mix: 0.22,
-    )
+    .reverb(#hall, decay: 1.8s, damp: 0.38, er_level: 0.24, mix: 0.22)
 
 /// Expressive semi-modular singing lead with 24 dB ladder filter bloom, portamento glide, delayed vibrato, 4-stage phaser, echo and hall reverb.
 preset ModularPhaserLead = PolySynth(
@@ -281,21 +245,9 @@ preset ModularPhaserLead = PolySynth(
     gain: 0.9,
 )
     .chorus(#dimension, mix: 0.16)
-    .phaser(
-        0.28hz,
-        depth: 0.2,
-        feedback: 0.16,
-        stages: 4,
-        mix: 0.14,
-    )
+    .phaser(0.28hz, depth: 0.2, feedback: 0.16, stages: 4, mix: 0.14)
     .delay(time: 0.25, feedback: 0.18, mix: 0.1)
-    .reverb(
-        #hall,
-        decay: 1.6s,
-        damp: 0.36,
-        er_level: 0.24,
-        mix: 0.16,
-    )
+    .reverb(#hall, decay: 1.6s, damp: 0.36, er_level: 0.24, mix: 0.16)
 
 /// Expressive solo pulse-plus-saw synth lead with touch-sensitive filter bloom, delayed vibrato, dimension chorus and hall reverb.
 preset TouchFilterLead = PolySynth(
@@ -329,13 +281,7 @@ preset TouchFilterLead = PolySynth(
     gain: 1.15,
 )
     .chorus(#dimension, mix: 0.2)
-    .reverb(
-        #hall,
-        decay: 1.7s,
-        damp: 0.34,
-        er_level: 0.24,
-        mix: 0.18,
-    )
+    .reverb(#hall, decay: 1.7s, damp: 0.34, er_level: 0.24, mix: 0.18)
 
 /// Articulate staccato counter-melody lead: saw-plus-triangle through a 24 dB ladder filter with studio plate ambience.
 preset StaccatoCounterLead = PolySynth(
@@ -364,13 +310,7 @@ preset StaccatoCounterLead = PolySynth(
     gain: 0.88,
 )
     .chorus(#dimension, mix: 0.14)
-    .reverb(
-        #plate,
-        decay: 1.1s,
-        damp: 0.38,
-        er_level: 0.28,
-        mix: 0.14,
-    )
+    .reverb(#plate, decay: 1.1s, damp: 0.38, er_level: 0.28, mix: 0.14)
 
 /// Soulful Deep House melodic hook lead: warm sine-plus-triangle dub lead in the 600–1400 Hz pocket with legato glide, subtle delayed vibrato, dimension chorus, 3/16 dotted-eighth dub echo and warm hall reverb.
 preset DeepHouseMotifLead = PolySynth(
@@ -419,14 +359,7 @@ preset DeepHouseMotifLead = PolySynth(
     )
     .chorus(#dimension, mix: 0.22)
     .ping_pong(time: 3/16, feedback: 0.36, mix: 0.14)
-    .reverb(
-        #hall,
-        decay: 1.8s,
-        damp: 0.4,
-        er_level: 0.22,
-        width: 0.86,
-        mix: 0.26,
-    )
+    .reverb(#hall, decay: 1.8s, damp: 0.4, er_level: 0.22, width: 0.86, mix: 0.26)
 
 /// Spectral-morphing wavetable lead: smooth harmonic wavetable voice with stereo unison detune, dimension chorus, synced quarter-note delay and studio plate reverb for modern electronic hooks.
 preset WavetableLead = Wavetable(
@@ -446,13 +379,7 @@ preset WavetableLead = Wavetable(
     .lpf(9.6khz)
     .chorus(#dimension, mix: 0.22)
     .delay(time: 0.25, feedback: 0.26, mix: 0.16)
-    .reverb(
-        #plate,
-        decay: 1.5s,
-        damp: 0.38,
-        er_level: 0.24,
-        mix: 0.18,
-    )
+    .reverb(#plate, decay: 1.5s, damp: 0.38, er_level: 0.24, mix: 0.18)
 
 /// Vocal-formant talk lead: expressive analog saw-plus-pulse lead sculpted through a resonant vowel formant filter with portamento glide, dimension chorus and tight plate ambience for electro-funk hooks.
 preset FormantTalkLead = PolySynth(
@@ -484,10 +411,4 @@ preset FormantTalkLead = PolySynth(
 )
     .formant(vowel: #e, res: 0.48)
     .chorus(#dimension, mix: 0.18)
-    .reverb(
-        #plate,
-        decay: 1.3s,
-        damp: 0.4,
-        er_level: 0.25,
-        mix: 0.16,
-    )
+    .reverb(#plate, decay: 1.3s, damp: 0.4, er_level: 0.25, mix: 0.16)

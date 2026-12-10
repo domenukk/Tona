@@ -267,8 +267,8 @@ impl Evaluator {
             cfg.iter().map(|(k, v)| (k.as_str(), v)).collect();
         sorted.sort_by_key(|(k, _)| *k);
 
-        let has_any_inline_filter = self
-            .find_any_chain_filter_stage(dst_root, chain_tail)
+        let has_inline_lowpass = self
+            .find_chain_filter_stage(dst_root, chain_tail, false)
             .is_some();
         let needs_new_auto_filter = crate::evaluator::routing_graph::is_generator_module(&root_mod)
             && !dst_root.ends_with(crate::evaluator::AUTO_FILTER_SUFFIX)
@@ -278,7 +278,7 @@ impl Evaluator {
                     && (k
                         .trim()
                         .eq_ignore_ascii_case(crate::types::constants::PARAM_LPF)
-                        || (!has_any_inline_filter
+                        || (!has_inline_lowpass
                             && Self::map_auto_filter_override_key(k).is_some_and(|f_param| {
                                 if root_canon == crate::types::constants::MODULE_SAMPLER {
                                     k.trim().eq_ignore_ascii_case("drv")

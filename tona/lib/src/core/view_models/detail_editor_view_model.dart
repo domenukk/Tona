@@ -447,6 +447,16 @@ class DetailEditorViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Expands or shrinks melodic sequence [seqIndex] to [barCount] (`1..=8` bars) via Rust SSoT.
+  void setMelodicBarCount({required int seqIndex, required int barCount}) {
+    dispatchCommand(<String, dynamic>{
+      'cmd': 'set_melodic_bar_count',
+      'seq_index': seqIndex,
+      'length_bars': barCount.clamp(1, 8),
+    });
+    notifyListeners();
+  }
+
   void auditionNote({
     int? pitch,
     String? noteName,

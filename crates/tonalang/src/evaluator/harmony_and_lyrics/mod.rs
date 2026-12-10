@@ -65,6 +65,9 @@ impl Evaluator {
             "BarLineMisplaced" => Some(crate::types::DiagnosticCode::BarLineMisplaced),
             "RemovedSpelling" => Some(crate::types::DiagnosticCode::RemovedSpelling),
             "AudioFeedbackLoop" => Some(crate::types::DiagnosticCode::AudioFeedbackLoop),
+            "HostCapabilityUnavailable" => {
+                Some(crate::types::DiagnosticCode::HostCapabilityUnavailable)
+            }
             _ => None,
         };
         if diag_code == Some(crate::types::DiagnosticCode::LyricWithoutVoice)

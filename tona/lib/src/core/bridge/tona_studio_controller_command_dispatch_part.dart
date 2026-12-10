@@ -116,6 +116,12 @@ extension TonaStudioControllerCommandDispatchExt on TonaStudioController {
           webBridge!.executeCommand(const <String, dynamic>{
             'cmd': 'get_workspace_lens',
           }),
+          webBridge!.executeCommand(const <String, dynamic>{
+            'cmd': 'list_user_device_presets',
+          }),
+          webBridge!.executeCommand(const <String, dynamic>{
+            'cmd': 'list_user_song_presets',
+          }),
         ],
       );
       _applyBridgeResponse(
@@ -138,6 +144,12 @@ extension TonaStudioControllerCommandDispatchExt on TonaStudioController {
         } else {
           _applyBridgeResponse(lensResp);
         }
+      }
+      if (parallelResults.length > 3) {
+        _applyBridgeResponse(parallelResults[3]);
+      }
+      if (parallelResults.length > 4) {
+        _applyBridgeResponse(parallelResults[4]);
       }
       if (kIsWeb && _lens.instruments.isEmpty) {
         _applyBridgeResponse(
@@ -207,6 +219,16 @@ extension TonaStudioControllerCommandDispatchExt on TonaStudioController {
             'cmd': 'get_module_catalog',
           }),
         ),
+      );
+      _applyBridgeResponse(
+        bridge.executeNativeCommandSync(const <String, dynamic>{
+          'cmd': 'list_user_device_presets',
+        }),
+      );
+      _applyBridgeResponse(
+        bridge.executeNativeCommandSync(const <String, dynamic>{
+          'cmd': 'list_user_song_presets',
+        }),
       );
       final explicitEmptyInitial =
           !restoreFromDisk &&
@@ -299,7 +321,18 @@ extension TonaStudioControllerCommandDispatchExt on TonaStudioController {
           'cmd': 'get_workspace_lens',
         }),
       );
+      _applyBridgeResponse(
+        await bridge.executeCommand(const <String, dynamic>{
+          'cmd': 'list_user_device_presets',
+        }),
+      );
+      _applyBridgeResponse(
+        await bridge.executeCommand(const <String, dynamic>{
+          'cmd': 'list_user_song_presets',
+        }),
+      );
     }
+    unawaited(loadBundledExamplesCatalog());
     if (_completions.isEmpty) {
       _completions = TonaStudioControllerDelegates.computeInstantCompletions(
         _sourceCode,
@@ -463,6 +496,10 @@ extension TonaStudioControllerCommandDispatchExt on TonaStudioController {
     switch (kind) {
       case '':
         return;
+      case 'set_video_shader_param':
+      case 'update_video_stage':
+        _skipNextWebAudioReloadVisualOnly = true;
+        break;
       case 'copy_selection':
         copyMultiSelectedClips();
         return;
@@ -724,6 +761,9 @@ extension TonaStudioControllerCommandDispatchExt on TonaStudioController {
         unawaited(_runNativeAgentCommand(request, turnGen, onApplied));
         return;
       }
+      final savedBeat = transport.playheadBeat;
+      final wasPlaying = isPlaying;
+      final resp = bridge.executeNativeCommandSync(request);
       if (isExplicitLoad && request['code'] is String) {
         final loadSeq = ++_clientMutationSeq;
         _lastLoadScriptClientSeq = loadSeq;
@@ -732,9 +772,6 @@ extension TonaStudioControllerCommandDispatchExt on TonaStudioController {
           clientSeq: ClientSeq(loadSeq),
         );
       }
-      final savedBeat = transport.playheadBeat;
-      final wasPlaying = isPlaying;
-      final resp = bridge.executeNativeCommandSync(request);
       if (isNonDocumentPreferencesResponse(request, resp)) {
         onApplied?.call();
         return;

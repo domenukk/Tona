@@ -27,31 +27,38 @@ kick_sub_4x4   = [Eb1@1 _ _ _  Eb1@0.96 _ _ _  Eb1@0.98 _ _ _  Eb1@0.95 _ _ _]
 kick_4x4       = [X _ _ _  X@0.96 _ _ _  X@0.98 _ _ _  X@0.95 _ _ _]
 clap_backbeat  = [_ _ _ _  x@0.76 _ _ _  _ _ _ _  x@0.78 _ _ _]
 snare_backbeat = [_ _ _ _  x@0.68 _ _ _  _ _ _ _  x@0.7 _ _ _]
-hat_c_16ths    = [x@0.66 o@0.4 _ o@0.38  o@0.28 o@0.4 _ o@0.38  x@0.66 o@0.4 _ o@0.38  o@0.28 o@0.42 _ o@0.4]
+hat_c_16ths    = [ x@0.66 o@0.4 _ o@0.38  o@0.28 o@0.4 _ o@0.38
+                   x@0.66 o@0.4 _ o@0.38  o@0.28 o@0.42 _ o@0.4 ]
 hat_o_offbeat  = [_ _ x@0.68 _  _ _ x@0.7 _  _ _ x@0.68 _  _ _ x@0.72 _]
 ride_8ths      = [x@0.54 _ o@0.44 _  _ _ o@0.44 _  x@0.56 _ o@0.44 _  _ _ o@0.46 _]
 perc_groove    = [_ _ _ x@0.56  _ _ _ x@0.54  _ x@0.56 _ _  _ x@0.58 _ x@0.52]
 
-sub_groove = [
-              Eb1@0.94 ~ Eb1@0.86 _  Eb1@0.92 ~ Eb1@0.86 _  Eb1@0.94 ~ Eb1@0.86 _  Eb1@0.9 ~ F1@0.88 _
-             | Gb1@0.94 ~ Gb1@0.86 _  Gb1@0.92 ~ Gb1@0.86 _  Gb1@0.94 ~ Gb1@0.86 _  Gb1@0.9 ~ Gb1@0.88 _
-             | Ab1@0.94 ~ Ab1@0.86 _  Ab1@0.92 ~ Ab1@0.86 _  Ab1@0.94 ~ Ab1@0.86 _  Ab1@0.9 ~ Bb1@0.88 _
-             | B0@0.94 ~ B0@0.86 _  B0@0.92 ~ B0@0.86 _  Db1@0.94 ~ Db1@0.86 _  Db1@0.92 ~ Db1@0.88 _
-              ]
+sub_groove = [ Eb1@0.94 ~ Eb1@0.86 _  Eb1@0.92 ~ Eb1@0.86 _
+               Eb1@0.94 ~ Eb1@0.86 _  Eb1@0.9  ~ F1@0.88  _
+             | Gb1@0.94 ~ Gb1@0.86 _  Gb1@0.92 ~ Gb1@0.86 _
+               Gb1@0.94 ~ Gb1@0.86 _  Gb1@0.9  ~ Gb1@0.88 _
+             | Ab1@0.94 ~ Ab1@0.86 _  Ab1@0.92 ~ Ab1@0.86 _
+               Ab1@0.94 ~ Ab1@0.86 _  Ab1@0.9  ~ Bb1@0.88 _
+             | B0@0.94  ~ B0@0.86  _  B0@0.92  ~ B0@0.86  _
+               Db1@0.94 ~ Db1@0.86 _  Db1@0.92 ~ Db1@0.88 _ ]
 
-mid_groove = [
-              _ Eb2@0.88 Eb2@0.84 Eb3@0.92  _ Eb2@0.9 Bb2@0.88 Eb2@0.86  _ Eb2@0.88 Eb2@0.84 Eb3@0.92  _ Db3@0.9 Bb2@0.88 F2@0.86
-             | _ Gb2@0.88 Gb2@0.84 Gb3@0.92  _ Gb2@0.9 Db3@0.88 Gb2@0.86  _ Gb2@0.88 Gb2@0.84 Gb3@0.92  _ F3@0.9 Db3@0.88 Bb2@0.86
-             | _ Ab2@0.88 Ab2@0.84 Ab3@0.92  _ Ab2@0.9 Eb3@0.88 Ab2@0.86  _ Ab2@0.88 Ab2@0.84 Ab3@0.92  _ Gb3@0.9 Eb3@0.88 B2@0.86
-             | _ B1@0.88 B1@0.84 B2@0.92  _ B1@0.9 Gb2@0.88 B1@0.86  _ Db2@0.88 Db2@0.84 Db3@0.92  _ Db2@0.92 Ab2@0.88 Db3@0.86
-              ]
+mid_groove = [ _ Eb2@0.88 Eb2@0.84 Eb3@0.92  _ Eb2@0.9 Bb2@0.88 Eb2@0.86
+               _ Eb2@0.88 Eb2@0.84 Eb3@0.92  _ Db3@0.9  Bb2@0.88 F2@0.86
+             | _ Gb2@0.88 Gb2@0.84 Gb3@0.92  _ Gb2@0.9 Db3@0.88 Gb2@0.86
+               _ Gb2@0.88 Gb2@0.84 Gb3@0.92  _ F3@0.9   Db3@0.88 Bb2@0.86
+             | _ Ab2@0.88 Ab2@0.84 Ab3@0.92  _ Ab2@0.9 Eb3@0.88 Ab2@0.86
+               _ Ab2@0.88 Ab2@0.84 Ab3@0.92  _ Gb3@0.9  Eb3@0.88 B2@0.86
+             | _ B1@0.88  B1@0.84  B2@0.92   _ B1@0.9  Gb2@0.88 B1@0.86
+               _ Db2@0.88 Db2@0.84 Db3@0.92  _ Db2@0.92 Ab2@0.88 Db3@0.86 ]
 
-chord_stabs = [
-               _ _ <Eb3 Gb3 Bb3 Db4>@0.9 ~  _ _ <Eb3 Gb3 Bb3 Db4>@0.84 ~  _ _ <Eb3 Gb3 Bb3 F4>@0.92 ~  _ _ <Eb3 Gb3 Bb3 Db4>@0.86 _
-              | _ _ <Gb3 Bb3 Db4 F4>@0.9 ~  _ _ <Gb3 Bb3 Db4 F4>@0.84 ~  _ _ <Gb3 Bb3 Db4 Ab4>@0.92 ~  _ _ <Gb3 Bb3 Db4 F4>@0.86 _
-              | _ _ <Ab3 B3 Eb4 Gb4>@0.9 ~  _ _ <Ab3 B3 Eb4 Gb4>@0.84 ~  _ _ <Ab3 B3 Eb4 Bb4>@0.92 ~  _ _ <Ab3 B3 Eb4 Gb4>@0.86 _
-              | _ _ <Gb3 B3 Eb4 Bb4>@0.9 ~  _ _ <Gb3 B3 Eb4 Bb4>@0.84 ~  _ _ <Ab3 Db4 F4 Ab4>@0.92 ~  _ _ <Ab3 Db4 F4 Bb4>@0.94 _
-               ]
+chord_stabs = [ _ _ <Eb3 Gb3 Bb3 Db4>@0.9 ~  _ _ <Eb3 Gb3 Bb3 Db4>@0.84 ~
+                _ _ <Eb3 Gb3 Bb3 F4>@0.92  ~  _ _ <Eb3 Gb3 Bb3 Db4>@0.86 _
+              | _ _ <Gb3 Bb3 Db4 F4>@0.9  ~  _ _ <Gb3 Bb3 Db4 F4>@0.84  ~
+                _ _ <Gb3 Bb3 Db4 Ab4>@0.92 ~  _ _ <Gb3 Bb3 Db4 F4>@0.86  _
+              | _ _ <Ab3 B3 Eb4 Gb4>@0.9  ~  _ _ <Ab3 B3 Eb4 Gb4>@0.84  ~
+                _ _ <Ab3 B3 Eb4 Bb4>@0.92  ~  _ _ <Ab3 B3 Eb4 Gb4>@0.86  _
+              | _ _ <Gb3 B3 Eb4 Bb4>@0.9  ~  _ _ <Gb3 B3 Eb4 Bb4>@0.84  ~
+                _ _ <Ab3 Db4 F4 Ab4>@0.92  ~  _ _ <Ab3 Db4 F4 Bb4>@0.94  _ ]
 
 // Pluck theme, stage 1: a three-note seed (root or fifth, fifth, ninth) and silence.
 pluck_theme_seed = [
@@ -62,28 +69,34 @@ pluck_theme_seed = [
                     ]
 
 // Stage 2: the seed is answered by a falling tail in the second half of each bar.
-pluck_theme_a = [
-                 Eb4@0.94 _ Bb4@0.86 _  F5@0.96 _ Bb4@0.8 Db5@0.9  _ Bb4@0.84 _ Gb4@0.86  _ F4@0.82 Gb4@0.86 _
-                | Db4@0.94 _ Bb4@0.86 _  F5@0.96 _ Bb4@0.8 Db5@0.9  _ Ab4@0.84 _ F4@0.86  _ Db4@0.82 F4@0.86 _
-                | Eb4@0.94 _ B4@0.86 _  Gb5@0.98 _ B4@0.8 Eb5@0.9  _ B4@0.84 _ Ab4@0.86  _ Gb4@0.82 Ab4@0.86 _
-                | Eb4@0.94 _ Bb4@0.86 _  Gb5@0.98 _ Bb4@0.8 Eb5@0.9  _ Db5@0.88 _ Ab4@0.86  _ F4@0.82 Ab4@0.86 _
-                 ]
+pluck_theme_a = [ Eb4@0.94 _ Bb4@0.86 _  F5@0.96  _ Bb4@0.8 Db5@0.9
+                  _ Bb4@0.84 _ Gb4@0.86  _ F4@0.82  Gb4@0.86 _
+                | Db4@0.94 _ Bb4@0.86 _  F5@0.96  _ Bb4@0.8 Db5@0.9
+                  _ Ab4@0.84 _ F4@0.86   _ Db4@0.82 F4@0.86  _
+                | Eb4@0.94 _ B4@0.86  _  Gb5@0.98 _ B4@0.8  Eb5@0.9
+                  _ B4@0.84  _ Ab4@0.86  _ Gb4@0.82 Ab4@0.86 _
+                | Eb4@0.94 _ Bb4@0.86 _  Gb5@0.98 _ Bb4@0.8 Eb5@0.9
+                  _ Db5@0.88 _ Ab4@0.86  _ F4@0.82  Ab4@0.86 _ ]
 
 // Stage 3: the answer phrase starts a third higher, climbs to Bb5 and falls to the cadence.
-pluck_theme_b = [
-                 Gb4@0.92 _ Bb4@0.86 _  Eb5@0.94 _ F5@0.86 Gb5@0.96  _ F5@0.88 _ Db5@0.86  _ Bb4@0.82 Db5@0.86 _
-                | F4@0.92 _ Bb4@0.86 _  Db5@0.94 _ F5@0.86 Ab5@0.98  _ F5@0.88 _ Db5@0.86  _ Bb4@0.82 Ab4@0.84 _
-                | Gb4@0.92 _ B4@0.86 _  Eb5@0.94 _ Gb5@0.88 Bb5@1  _ Ab5@0.9 _ Gb5@0.88  _ Eb5@0.84 B4@0.82 _
-                | Gb5@0.96 _ Eb5@0.88 _  Bb4@0.86 _ Gb4@0.82 _  F4@0.88 _ Ab4@0.86 _  Db5@0.92 _ _ _
-                 ]
+pluck_theme_b = [ Gb4@0.92 _ Bb4@0.86 _  Eb5@0.94 _ F5@0.86  Gb5@0.96
+                  _       F5@0.88 _        Db5@0.86  _        Bb4@0.82 Db5@0.86 _
+                | F4@0.92  _ Bb4@0.86 _  Db5@0.94 _ F5@0.86  Ab5@0.98
+                  _       F5@0.88 _        Db5@0.86  _        Bb4@0.82 Ab4@0.84 _
+                | Gb4@0.92 _ B4@0.86  _  Eb5@0.94 _ Gb5@0.88 Bb5@1
+                  _       Ab5@0.9 _        Gb5@0.88  _        Eb5@0.84 B4@0.82  _
+                | Gb5@0.96 _ Eb5@0.88 _  Bb4@0.86 _ Gb4@0.82 _
+                  F4@0.88 _       Ab4@0.86 _         Db5@0.92 _        _        _ ]
 
 // Stage 4: the seed runs in unbroken 16ths around a pedal fifth.
-pluck_theme_run = [
-                   Eb4@0.94 Bb4@0.8 F5@0.92 Bb4@0.78  Gb5@0.98 Bb4@0.8 F5@0.9 Db5@0.84  Eb4@0.92 Bb4@0.8 F5@0.92 Bb4@0.78  Db5@0.9 Bb4@0.82 Gb4@0.82 F4@0.78
-                  | Db4@0.94 Bb4@0.8 F5@0.92 Bb4@0.78  Ab5@0.98 Bb4@0.8 F5@0.9 Db5@0.84  Db4@0.92 Bb4@0.8 F5@0.92 Bb4@0.78  Db5@0.9 Ab4@0.82 F4@0.82 Db4@0.78
-                  | Eb4@0.94 B4@0.8 Gb5@0.92 B4@0.78  Bb5@1 B4@0.8 Gb5@0.9 Eb5@0.84  Eb4@0.92 B4@0.8 Gb5@0.92 B4@0.78  Eb5@0.9 B4@0.82 Ab4@0.82 Gb4@0.78
-                  | Eb4@0.94 Bb4@0.8 Gb5@0.92 Bb4@0.78  Eb5@0.94 Bb4@0.8 Gb4@0.84 Eb4@0.8  F4@0.92 Ab4@0.82 Db5@0.9 F5@0.94  Ab5@0.98 F5@0.88 Db5@0.84 Ab4@0.8
-                   ]
+pluck_theme_run = [ Eb4@0.94 Bb4@0.8 F5@0.92  Bb4@0.78  Gb5@0.98 Bb4@0.8 F5@0.9   Db5@0.84
+                    Eb4@0.92 Bb4@0.8  F5@0.92  Bb4@0.78  Db5@0.9  Bb4@0.82 Gb4@0.82 F4@0.78
+                  | Db4@0.94 Bb4@0.8 F5@0.92  Bb4@0.78  Ab5@0.98 Bb4@0.8 F5@0.9   Db5@0.84
+                    Db4@0.92 Bb4@0.8  F5@0.92  Bb4@0.78  Db5@0.9  Ab4@0.82 F4@0.82  Db4@0.78
+                  | Eb4@0.94 B4@0.8  Gb5@0.92 B4@0.78   Bb5@1    B4@0.8  Gb5@0.9  Eb5@0.84
+                    Eb4@0.92 B4@0.8   Gb5@0.92 B4@0.78   Eb5@0.9  B4@0.82  Ab4@0.82 Gb4@0.78
+                  | Eb4@0.94 Bb4@0.8 Gb5@0.92 Bb4@0.78  Eb5@0.94 Bb4@0.8 Gb4@0.84 Eb4@0.8
+                    F4@0.92  Ab4@0.82 Db5@0.9  F5@0.94   Ab5@0.98 F5@0.88  Db5@0.84 Ab4@0.8  ]
 
 // Slow lead, 8 bars: long notes approached by a two-note pickup; the answer peaks on Bb5.
 anthem_lead_question = [
@@ -135,59 +148,13 @@ kick_body = Drum(
     gain: -1.2db,
     analog_drift: 0.14,
 )
-clap = Drum(
-    #clap,
-    spread: 0.72,
-    tone: 0.58,
-    decay: 220ms,
-    gain: -4.6db,
-    analog_drift: 0.14,
-)
-snare = Drum(
-    #snare,
-    snap: 0.48,
-    tone: 210hz,
-    decay: 185ms,
-    gain: -4.8db,
-    analog_drift: 0.14,
-)
-snare_roll = Drum(
-    #snare,
-    pitch: 225hz,
-    snap: 0.5,
-    decay: 145ms,
-    gain: -4.8db,
-    analog_drift: 0.14,
-)
-hat_c = Drum(
-    #hat_closed,
-    brightness: 14.5khz,
-    decay: 38ms,
-    gain: -3.8db,
-    analog_drift: 0.14,
-)
-hat_o = Drum(
-    #hat_open,
-    brightness: 14.2khz,
-    decay: 220ms,
-    gain: -3db,
-    analog_drift: 0.14,
-)
-ride = Drum(
-    #ride,
-    brightness: 14.8khz,
-    decay: 420ms,
-    gain: -4.2db,
-    analog_drift: 0.14,
-)
-perc = Drum(
-    #conga,
-    pitch: 210hz,
-    punch: 0.68,
-    decay: 85ms,
-    gain: -4.5db,
-    analog_drift: 0.14,
-)
+clap       = Drum(#clap, spread: 0.72, tone: 0.58, decay: 220ms, gain: -4.6db, analog_drift: 0.14)
+snare      = Drum(#snare, snap: 0.48, tone: 210hz, decay: 185ms, gain: -4.8db, analog_drift: 0.14)
+snare_roll = Drum(#snare, pitch: 225hz, snap: 0.5, decay: 145ms, gain: -4.8db, analog_drift: 0.14)
+hat_c      = Drum(#hat_closed, brightness: 14.5khz, decay: 38ms, gain: -3.8db, analog_drift: 0.14)
+hat_o      = Drum(#hat_open, brightness: 14.2khz, decay: 220ms, gain: -3db, analog_drift: 0.14)
+ride       = Drum(#ride, brightness: 14.8khz, decay: 420ms, gain: -4.2db, analog_drift: 0.14)
+perc       = Drum(#conga, pitch: 210hz, punch: 0.68, decay: 85ms, gain: -4.5db, analog_drift: 0.14)
 
 // =========================================================================
 // 3. ANALOG & UNISON SYNTHESIZER ENGINES
@@ -195,13 +162,7 @@ perc = Drum(
 // A. Deep Sub-Bass & Rolling Progressive Saw Mid-Bass
 sub_bass   = SubBass(voices: 2, cutoff: 260hz, gain: -1.2db)
 sub_filter = LadderFilter(cutoff: 260hz, res: 0.12, drive: 1.45)
-sub_sc = Compressor(
-    thresh: -21db,
-    ratio: 3.2,
-    attack: 2ms,
-    release: 80ms,
-    makeup: 1.4db,
-)
+sub_sc     = Compressor(thresh: -21db, ratio: 3.2, attack: 2ms, release: 80ms, makeup: 1.4db)
 
 mid_bass = Synth(
     osc1: #saw,
@@ -232,13 +193,7 @@ bass_eq = Eq(
     high_freq: 4.5khz,
     high: 0db,
 )
-bass_comp = Compressor(
-    thresh: -16db,
-    ratio: 3.5,
-    attack: 5ms,
-    release: 75ms,
-    makeup: 1.5db,
-)
+bass_comp = Compressor(thresh: -16db, ratio: 3.5, attack: 5ms, release: 75ms, makeup: 1.5db)
 
 // B. Filtered Analog Pluck (Theme Voice)
 aurora_pluck = PolySynth(
@@ -265,14 +220,8 @@ aurora_pluck = PolySynth(
 )
 pluck_hpf    = HighPass(cutoff: 230hz)
 pluck_filter = LadderFilter(cutoff: 13khz, res: 0.14, drive: 1.08)
-pluck_chorus = Chorus(
-    rate: 0.42hz,
-    depth: 0.32,
-    mix: 0.3,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-pluck_delay = PingPongDelay(time: 351ms, feedback: 0.26, mix: 0.2)
+pluck_chorus = Chorus(rate: 0.42hz, depth: 0.32, mix: 0.3, mode: #ensemble, warmth: 0.34)
+pluck_delay  = PingPongDelay(time: 351ms, feedback: 0.26, mix: 0.2)
 pluck_reverb = Reverb(
     mode: #plate,
     room: 0.78,
@@ -316,14 +265,8 @@ lead_eq = Eq(
     high_freq: 9.5khz,
     high: 2.8db,
 )
-lead_chorus = Chorus(
-    rate: 0.55hz,
-    depth: 0.32,
-    mix: 0.28,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-lead_delay = PingPongDelay(time: 234ms, feedback: 0.24, mix: 0.18)
+lead_chorus = Chorus(rate: 0.55hz, depth: 0.32, mix: 0.28, mode: #ensemble, warmth: 0.34)
+lead_delay  = PingPongDelay(time: 234ms, feedback: 0.24, mix: 0.18)
 lead_reverb = Reverb(
     mode: #plate,
     room: 0.8,
@@ -332,13 +275,7 @@ lead_reverb = Reverb(
     mix: 0.22,
     er_level: 0.22,
 )
-lead_sc = Compressor(
-    thresh: -18db,
-    ratio: 2.4,
-    attack: 6ms,
-    release: 75ms,
-    makeup: 0.8db,
-)
+lead_sc = Compressor(thresh: -18db, ratio: 2.4, attack: 6ms, release: 75ms, makeup: 0.8db)
 
 // D. Warm Analog Progressive Chord Stabs
 warm_chords = PolySynth(
@@ -392,14 +329,8 @@ ethereal_pad = PolySynth(
     release: 900ms,
     gain: -4db,
 )
-pad_hpf = HighPass(cutoff: 240hz)
-pad_chorus = Chorus(
-    rate: 0.34hz,
-    depth: 0.36,
-    mix: 0.34,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+pad_hpf    = HighPass(cutoff: 240hz)
+pad_chorus = Chorus(rate: 0.34hz, depth: 0.36, mix: 0.34, mode: #ensemble, warmth: 0.34)
 pad_reverb = Reverb(
     mode: #plate,
     room: 0.86,
@@ -427,32 +358,13 @@ kick_eq = Eq(
     high_freq: 5.5khz,
     high: -2db,
 )
-kick_lpf = LowPass(cutoff: 4.8khz)
-drum_comp = Compressor(
-    thresh: -17db,
-    ratio: 4,
-    attack: 1.5ms,
-    release: 75ms,
-    makeup: 0.8db,
-)
-drum_room = Reverb(
-    mode: #plate,
-    room: 0.6,
-    damp: 0.3,
-    pre_delay: 12ms,
-    mix: 0.16,
-    er_level: 0.22,
-)
+kick_lpf   = LowPass(cutoff: 4.8khz)
+drum_comp  = Compressor(thresh: -17db, ratio: 4, attack: 1.5ms, release: 75ms, makeup: 0.8db)
+drum_room  = Reverb(mode: #plate, room: 0.6, damp: 0.3, pre_delay: 12ms, mix: 0.16, er_level: 0.22)
 hat_filter = LowPass(cutoff: 19.2khz)
 
 // Dual Sidechain Buses (deep pump on chords/pads/pluck, gentle pocket duck on lead)
-sidechain = Compressor(
-    thresh: -19db,
-    ratio: 3,
-    attack: 4ms,
-    release: 78ms,
-    makeup: 1.4db,
-)
+sidechain = Compressor(thresh: -19db, ratio: 3, attack: 4ms, release: 78ms, makeup: 1.4db)
 
 mid_high_comp = Compressor(
     thresh: -19db,

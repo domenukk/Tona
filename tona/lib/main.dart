@@ -11,6 +11,7 @@ import 'src/core/bridge/studio_bridge_web.dart'
         stripAuthTokenFromBrowserUrl;
 import 'src/core/bridge/tona_rust_bridge.dart';
 import 'src/core/constants/app_constants.dart';
+import 'src/core/models/code_pad_modes.dart';
 import 'src/core/store/preferences_web_storage.dart'
     show webPreferencesSessionStorageRead, webPreferencesSessionStorageWrite;
 import 'src/core/widgets/tona_loading_animation.dart';
@@ -46,6 +47,22 @@ export 'src/features/visualizers_and_collab/visualizers_collab_and_agent_panel.d
 @visibleForTesting
 String stripAuthParamsFromFragment(String rawFragment) =>
     _stripAuthParamsFromFragment(rawFragment);
+
+/// Resolves whether Tondaw should boot directly into Code-First full-stage mode.
+@visibleForTesting
+bool resolveStartupCodeFirstMode(
+  Uri uri, {
+  required bool prefStartInCodeFirst,
+  required bool isEmbedMode,
+}) {
+  if (isEmbedMode) return false;
+  final params = _extractStartupParams(uri);
+  final rawMode = params[CodePadConstants.queryParamMode]?.trim().toLowerCase();
+  if (rawMode == CodePadConstants.queryModeCodeValue) {
+    return true;
+  }
+  return prefStartInCodeFirst;
+}
 
 bool _isAuthParamKey(String rawKey) {
   final lower = rawKey.trim().toLowerCase();
@@ -295,11 +312,39 @@ class _TonaStudioBootWrapperState extends State<TonaStudioBootWrapper> {
     try {
       final effectiveUri = _effectiveStartupUri;
       final startupLink = TonaDeepLink.parse(effectiveUri.toString());
-      if (startupLink.sessionHash.isNotEmpty &&
+      final incomingIsSongTarget =
+          startupLink.hasEmbeddedSong ||
+          (startupLink.sessionHash.isNotEmpty &&
+              startupLink.sessionHash != 'local');
+      final existingLocalSong =
+          widget.restoreFromDisk
+              ? TonaStudioIncomingUrlExt.findPersistedExistingLocalSong()
+              : null;
+      final bool hasDifferentExistingSong =
+          incomingIsSongTarget &&
+          existingLocalSong != null &&
+          (startupLink.hasEmbeddedSong ||
+              startupLink.sessionHash != existingLocalSong.projectId);
+
+      if (hasDifferentExistingSong) {
+        final prevId = existingLocalSong.projectId;
+        if (prevId != 'default_project' && prevId != 'local') {
+          widget.controller.collab.setSessionHash(prevId);
+          widget.controller.bridge.activeSessionHash = prevId;
+        }
+        widget.controller.webBridge?.setProjectId(prevId);
+      } else if (startupLink.sessionHash.isNotEmpty &&
           startupLink.sessionHash != 'local') {
         widget.controller.collab.setSessionHash(startupLink.sessionHash);
         widget.controller.bridge.activeSessionHash = startupLink.sessionHash;
         widget.controller.webBridge?.setProjectId(startupLink.sessionHash);
+      } else if (existingLocalSong != null) {
+        final prevId = existingLocalSong.projectId;
+        if (prevId != 'default_project' && prevId != 'local') {
+          widget.controller.collab.setSessionHash(prevId);
+          widget.controller.bridge.activeSessionHash = prevId;
+        }
+        widget.controller.webBridge?.setProjectId(prevId);
       }
       final startupParams = _extractStartupParams(effectiveUri);
       String startupAuthToken = '';
@@ -339,14 +384,10 @@ class _TonaStudioBootWrapperState extends State<TonaStudioBootWrapper> {
         }
       }
       if (startupLink.hasActionableTarget) {
-        if (startupLink.sessionHash.isNotEmpty &&
-            startupLink.sessionHash != 'local') {
-          await widget.controller.joinSessionFromUrlOrFragment(
-            effectiveUri.toString(),
-          );
-        } else {
-          await widget.controller.applyDeepLink(startupLink);
-        }
+        await widget.controller.handleIncomingUrlTarget(
+          effectiveUri,
+          promptIfReplacingExisting: hasDifferentExistingSong,
+        );
       }
     } on Object catch (error, stackTrace) {
       debugPrint(
@@ -399,14 +440,23 @@ class _TonaStudioBootWrapperState extends State<TonaStudioBootWrapper> {
           });
         });
       }
+      final startupParams = _extractStartupParams(_effectiveStartupUri);
+      final wantCodeFirst = resolveStartupCodeFirstMode(
+        _effectiveStartupUri,
+        prefStartInCodeFirst:
+            widget.controller.preferencesVm.startInCodeFirstMode,
+        isEmbedMode: widget.controller.isEmbedMode,
+      );
       final wantCodeOnStartup =
-          _effectiveStartupUri.queryParameters['code'] == '1' ||
-          _effectiveStartupUri.queryParameters['view'] == 'code';
+          wantCodeFirst ||
+          startupParams['code'] == '1' ||
+          startupParams['view'] == 'code';
       return TonaLiveStudioApp(
         controller: widget.controller,
         embedMode: widget.controller.isEmbedMode,
         initialShowCodeEditor:
             !widget.controller.isEmbedMode && wantCodeOnStartup,
+        initialCodeFirstMode: wantCodeFirst,
       );
     }
     return MaterialApp(

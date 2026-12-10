@@ -10,6 +10,21 @@ use crate::{
     generate::{CratePath, data_type_tokens, safe_field_ident, to_screaming_snake},
 };
 
+/// Emits the upper bound expression, deriving enum maxima from `ParamEnum::COUNT` when no explicit
+/// `max = ...` was written.
+fn param_max_tokens<T: quote::ToTokens>(
+    krate: &proc_macro2::TokenStream,
+    enum_type: Option<&T>,
+    has_explicit_max: bool,
+    max: f32,
+) -> proc_macro2::TokenStream {
+    if let (Some(ty), false) = (enum_type, has_explicit_max) {
+        quote! { ((<#ty as #krate::graph::ParamEnum>::COUNT.saturating_sub(1)) as f32) }
+    } else {
+        quote! { #max }
+    }
+}
+
 pub fn generate_port_consts(
     input_ports: &[PortInfo],
     output_ports: &[PortInfo],
@@ -115,7 +130,13 @@ pub fn generate_param_codegen(
         .map(|(i, p)| {
             let idx = i as u32;
             let field = safe_field_ident(&p.name);
-            quote! { #idx => if value.is_finite() { self.#field = value; }, }
+            let min = p.min;
+            let max = param_max_tokens(krate, p.enum_type.as_ref(), p.has_explicit_max, p.max);
+            quote! {
+                #idx => if value.is_finite() {
+                    self.#field = #krate::graph::param::ListedRange::new(#min, #max).apply(value);
+                },
+            }
         })
         .collect();
 
@@ -217,6 +238,8 @@ pub fn generate_grid_codegen(
         let prefix = &g.prefix;
         let rows = g.rows;
         let cols = g.cols;
+        let min = g.min;
+        let max = g.max;
         quote! {
             if let ::core::option::Option::Some(stripped) = name.strip_prefix(#prefix) {
                 if let ::core::option::Option::Some(pos) = stripped.find('_') {
@@ -224,7 +247,7 @@ pub fn generate_grid_codegen(
                         (stripped[..pos].parse::<usize>(), stripped[pos + 1..].parse::<usize>())
                     {
                         if r < #rows && c < #cols && v.is_finite() {
-                            self.#field[r][c] = v;
+                            self.#field[r][c] = #krate::graph::param::ListedRange::new(#min, #max).apply(v);
                             return;
                         }
                     }
@@ -266,10 +289,13 @@ pub fn generate_grid_codegen(
         let cols = g.cols;
         let total = g.rows * g.cols;
         let base = static_param_count;
+        let min = g.min;
+        let max = g.max;
         quote! {
             let grid_local = idx.wrapping_sub(#base as u32) as usize;
             if grid_local < #total && value.is_finite() {
-                self.#field[grid_local / #cols][grid_local % #cols] = value;
+                self.#field[grid_local / #cols][grid_local % #cols] =
+                    #krate::graph::param::ListedRange::new(#min, #max).apply(value);
             }
         }
     } else {
@@ -341,19 +367,21 @@ pub fn generate_input_accessors(
             let doc = &port.doc;
             let mut accessors = Vec::new();
             let has_any = port.has_any();
-            let is_param = port.param.is_some();
             let fn_name = format_ident!("input_{}", base_name.replace("r#", ""));
 
-            if is_param {
+            if let Some(pm) = port.param.as_ref() {
                 let field = safe_field_ident(base_name);
+                let min = pm.min;
+                let max = param_max_tokens(krate, pm.enum_type.as_ref(), pm.has_explicit_max, pm.max);
                 accessors.push(quote! {
                     #[doc = #doc]
                     #[inline(always)]
                     pub fn #fn_name(&self, inputs: &#krate::graph::DataBatch) -> f32 {
-                        inputs.get(#i)
+                        let raw = inputs.get(#i)
                             .and_then(#krate::graph::DataValue::as_control)
                             .filter(|v| v.is_finite())
-                            .unwrap_or(self.#field)
+                            .unwrap_or(self.#field);
+                        #krate::graph::param::ListedRange::new(#min, #max).apply(raw)
                     }
                 });
             } else if (port.types.len() > 1) || has_any {
@@ -592,6 +620,8 @@ pub fn generate_group_codegen(
             let param_prefix = &gp.name;
             let port_prefix = &gp.prefix;
             let field_ident = format_ident!("{}", info.field);
+            let min = info.min;
+            let max = info.max;
             Some(quote! {
                 if let ::core::option::Option::Some(stripped) = name
                     .strip_prefix(#port_prefix)
@@ -603,7 +633,8 @@ pub fn generate_group_codegen(
                     };
                     if let ::core::option::Option::Some(idx) = parsed_idx {
                         if idx < self.#field_ident.len() && v.is_finite() {
-                            self.#field_ident[idx] = v;
+                            self.#field_ident[idx] =
+                                #krate::graph::param::ListedRange::new(#min, #max).apply(v);
                             return;
                         }
                     }
@@ -690,7 +721,13 @@ pub fn generate_state_struct(
         let f = safe_field_ident(&p.name);
         let n = &p.name;
         let idx = i as u32;
-        state_set_fast_arms.push(quote! { #idx => if value.is_finite() { self.#f = value; }, });
+        let min = p.min;
+        let max = param_max_tokens(krate, p.enum_type.as_ref(), p.has_explicit_max, p.max);
+        state_set_fast_arms.push(quote! {
+            #idx => if value.is_finite() {
+                self.#f = #krate::graph::param::ListedRange::new(#min, #max).apply(value);
+            },
+        });
         state_get_fast_arms.push(quote! { #idx => ::core::option::Option::Some(self.#f), });
         state_idx_match_arms.push(quote! { #n => ::core::option::Option::Some(#idx), });
     }

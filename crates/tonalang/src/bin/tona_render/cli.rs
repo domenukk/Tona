@@ -55,6 +55,9 @@ OPTIONS:
     --export-stems <DIR>          Alias for --export-instruments <DIR>
     --export-tree <DIR>           Export canonical modular file tree (main.tona, tracks/*.tona, project.json, samples/*)
     --export-tree-zip <PATH.zip>  Export canonical modular file tree as a clean rooted .zip archive
+    --export-bundle <PATH.tona>   Export seekable .tona v3 bundle (auto-stamps audio_lock + LosslessFlac24 frozen stems)
+    --freeze <TRACK[,TRACK...]>   Freeze selected track instrument output(s) to 24-bit FLAC (frozen/<track>.flac) on export
+    --freeze-nonportable          Auto-freeze every external plugin and neural Voice track on export
     --join-script <PATH.tona>     Flatten a multi-file project tree (dir, .zip, or .tona v3) into one .tona script
     --listen <DIR>                Listening report: section arc, part balance (one mute-one
                                   render per part), clashes, repeats, charts and section clips
@@ -69,6 +72,16 @@ OPTIONS:
                                   crystal_cavern, solar_eclipse, lotus_zen_garden,
                                   celestial_magnetosphere, minimal_spline, custom_shader
     --enable-external-io          Enable EXTERNAL_SIGNAL_OUT sinks during offline render
+    --list-models                 List neural vocal models, installation status, repo ID, and cache path
+    --pull-model <ID>             Download a neural vocal model via flm-get (pocket_tts, techsinger_svs)
+    --pull-models                 Auto-download missing neural vocal models required by the script
+    --offline                     Disable network model downloads (equivalent to TONA_OFFLINE=1)
+    --missing <POLICY>            How to handle missing models/plugins: error (default), ignore (silent), replace (best effort)
+    --strict                      Require live resolution (reject frozen stems, fallback:, --missing=ignore|replace, lock drift)
+    --capabilities                Print required host capabilities (models, plugins, external I/O) and exit
+    --capabilities-json           Print required host capabilities as pretty JSON and exit
+    --lock-audio-json <PATH>      Write reproducible AudioLockManifest JSON (engine, DSP, pinned model SHA-256s)
+    --check-lock <PATH>           Verify engine, DSP profile, and installed model SHA-256s against an audio lock JSON
     --start-beat <BEAT>           Chapter window start beat (default: 0.0, constant-RAM streaming)
     --end-beat <BEAT>             Chapter window end beat (default: song end)
     --warm-tail-beats <BEATS>     Warm pre-roll tail beats when --start-beat > 0 (default: 4.0)
@@ -105,6 +118,18 @@ pub struct CliOptions {
     pub video_fps: f32,
     pub video_preset: Option<tona_video::VideoPreset>,
     pub enable_external_io: bool,
+    pub pull_models: bool,
+    pub pull_model_ids: Vec<String>,
+    pub offline: bool,
+    pub missing_policy: tonalang::capabilities::MissingPolicy,
+    pub strict: bool,
+    pub show_capabilities: bool,
+    pub show_capabilities_json: bool,
+    pub lock_audio_json: Option<PathBuf>,
+    pub check_lock_json: Option<PathBuf>,
+    pub export_bundle_path: Option<PathBuf>,
+    pub freeze_tracks: Vec<String>,
+    pub freeze_nonportable: bool,
     pub start_beat_opt: Option<f64>,
     pub end_beat_opt: Option<f64>,
     pub warm_tail_beats_opt: Option<f64>,
@@ -141,6 +166,18 @@ impl CliOptions {
             video_fps: DEFAULT_VIDEO_FPS,
             video_preset: None,
             enable_external_io: false,
+            pull_models: false,
+            pull_model_ids: Vec::new(),
+            offline: false,
+            missing_policy: tonalang::capabilities::MissingPolicy::Error,
+            strict: false,
+            show_capabilities: false,
+            show_capabilities_json: false,
+            lock_audio_json: None,
+            check_lock_json: None,
+            export_bundle_path: None,
+            freeze_tracks: Vec::new(),
+            freeze_nonportable: false,
             start_beat_opt: None,
             end_beat_opt: None,
             warm_tail_beats_opt: None,
@@ -306,9 +343,12 @@ fn path_slot_for_flag<'a>(flag: &str, opts: &'a mut CliOptions) -> Option<&'a mu
         "--export-instruments" | "--export-stems" => Some(&mut opts.export_instruments_dir),
         "--export-tree" => Some(&mut opts.export_tree_dir),
         "--export-tree-zip" => Some(&mut opts.export_tree_zip_path),
+        "--export-bundle" => Some(&mut opts.export_bundle_path),
         "--join-script" => Some(&mut opts.join_script_path),
         "--listen" => Some(&mut opts.listen_dir),
         "--video" => Some(&mut opts.video_file),
+        "--lock-audio-json" => Some(&mut opts.lock_audio_json),
+        "--check-lock" => Some(&mut opts.check_lock_json),
         _ => None,
     }
 }
@@ -341,6 +381,40 @@ fn parse_video_window_or_ref_flag(
             })?);
         }
         "--enable-external-io" => opts.enable_external_io = true,
+        "--pull-models" => opts.pull_models = true,
+        "--offline" => opts.offline = true,
+        "--strict" => opts.strict = true,
+        "--missing" => {
+            let s = take_str_arg(args, i, "--missing").ok_or(ExitCode::FAILURE)?;
+            opts.missing_policy = tonalang::capabilities::MissingPolicy::parse(s).map_err(|e| {
+                eprintln!("Error: {e}");
+                ExitCode::FAILURE
+            })?;
+        }
+        other if other.starts_with("--missing=") => {
+            let raw = &other["--missing=".len()..];
+            opts.missing_policy =
+                tonalang::capabilities::MissingPolicy::parse(raw).map_err(|e| {
+                    eprintln!("Error: {e}");
+                    ExitCode::FAILURE
+                })?;
+        }
+        "--capabilities" => opts.show_capabilities = true,
+        "--capabilities-json" => opts.show_capabilities_json = true,
+        "--freeze-nonportable" => opts.freeze_nonportable = true,
+        "--freeze" => {
+            let s = take_str_arg(args, i, "--freeze").ok_or(ExitCode::FAILURE)?;
+            opts.freeze_tracks.extend(
+                s.split(',')
+                    .map(str::trim)
+                    .filter(|t| !t.is_empty())
+                    .map(ToString::to_string),
+            );
+        }
+        "--pull-model" => {
+            let s = take_str_arg(args, i, "--pull-model").ok_or(ExitCode::FAILURE)?;
+            opts.pull_model_ids.push(s.to_string());
+        }
         "--start-beat" => {
             opts.start_beat_opt = Some(
                 take_parsed_arg(args, i, "--start-beat", |&b: &f64| {
@@ -411,6 +485,23 @@ fn validate_cli_options(opts: &CliOptions) -> Result<(), ExitCode> {
         );
         return Err(ExitCode::FAILURE);
     }
+    if opts.strict && opts.missing_policy != tonalang::capabilities::MissingPolicy::Error {
+        eprintln!(
+            "Error: --strict cannot be combined with --missing={}; strict mode requires live resolution.",
+            opts.missing_policy
+        );
+        return Err(ExitCode::FAILURE);
+    }
+    if (opts.freeze_nonportable || !opts.freeze_tracks.is_empty())
+        && opts.export_tree_dir.is_none()
+        && opts.export_tree_zip_path.is_none()
+        && opts.export_bundle_path.is_none()
+    {
+        eprintln!(
+            "Error: --freeze / --freeze-nonportable requires --export-tree, --export-tree-zip, or --export-bundle."
+        );
+        return Err(ExitCode::FAILURE);
+    }
     Ok(())
 }
 
@@ -460,6 +551,10 @@ pub fn parse_cli_options(args: &[String]) -> CliParseOutcome {
                 for p in &presets {
                     println!("  * {:<30} [{}]\n    {}\n", p.id, p.category, p.description);
                 }
+                return CliParseOutcome::EarlyExit(ExitCode::SUCCESS);
+            }
+            "--list-models" => {
+                crate::models::print_vocal_models();
                 return CliParseOutcome::EarlyExit(ExitCode::SUCCESS);
             }
             "-p" | "--preset" => match take_str_arg(args, &mut i, "--preset") {

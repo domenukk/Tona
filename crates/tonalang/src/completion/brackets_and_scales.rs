@@ -42,18 +42,65 @@ pub fn get_polyrhythm_completions() -> Vec<CompletionItem> {
         .collect()
 }
 
+fn prefers_flat_spelling(root_pitch_class: &str, scale: &str) -> bool {
+    if root_pitch_class.contains('b') {
+        return true;
+    }
+    if root_pitch_class.contains('#') {
+        return false;
+    }
+    let scale_lower = scale.to_ascii_lowercase();
+    let is_minor_family = scale_lower.contains("minor")
+        || scale_lower == "aeolian"
+        || scale_lower == "dorian"
+        || scale_lower == "phrygian"
+        || scale_lower == "locrian"
+        || scale_lower == "blues";
+    match root_pitch_class.to_ascii_uppercase().as_str() {
+        "F" => true,
+        "C" | "D" | "G" => is_minor_family,
+        _ => false,
+    }
+}
+
+fn spell_enharmonic_note(sharp_name: &str, use_flats: bool) -> String {
+    if !use_flats {
+        return sharp_name.to_string();
+    }
+    for (sharp, flat) in [
+        ("C#", "Db"),
+        ("D#", "Eb"),
+        ("F#", "Gb"),
+        ("G#", "Ab"),
+        ("A#", "Bb"),
+    ] {
+        if let Some(rest) = sharp_name.strip_prefix(sharp) {
+            return format!("{flat}{rest}");
+        }
+    }
+    sharp_name.to_string()
+}
+
 #[must_use]
 pub fn get_pitch_scale_completions(root: &str, scale: &str) -> Vec<CompletionItem> {
+    let root_pitch_class = root.trim_end_matches(|c: char| c.is_ascii_digit());
+    let display_root = if root_pitch_class.is_empty() {
+        root
+    } else {
+        root_pitch_class
+    };
+    let use_flats = prefers_flat_spelling(display_root, scale);
     let mut items = Vec::new();
-    for oct in 1..=5 {
+    // Order musical mid-register octaves first (3, 4, 2, 5, 1) for immediate melodic editing.
+    for oct in [3, 4, 2, 5, 1] {
         let midi_notes = get_scale_notes(root, scale, oct, 7);
         for m in midi_notes {
-            let note_name = midi_to_note_name(m);
+            let note_name = spell_enharmonic_note(&midi_to_note_name(m), use_flats);
             items.push(CompletionItem {
                 label: note_name.clone(),
                 kind: "pitch".to_string(),
                 detail: Some(format!(
-                    "In-scale pitch {note_name} (MIDI {m:.0}) in {root} {scale}"
+                    "In-scale pitch {note_name} (MIDI {m:.0}) in {display_root} {scale}"
                 )),
             });
         }
@@ -140,6 +187,60 @@ pub fn get_scale_degree_and_roman_completions() -> Vec<CompletionItem> {
         detail: Some(d.to_string()),
     })
     .collect()
+}
+
+#[must_use]
+pub fn get_melodic_bracket_utility_completions() -> Vec<CompletionItem> {
+    let items = [
+        ("_", "glyph", "Rest step (silence)"),
+        ("~", "glyph", "Tie / sustain previous note by one step"),
+        ("+1", "relative_step", "Step up 1 scale degree"),
+        ("-1", "relative_step", "Step down 1 scale degree"),
+        (
+            "+2",
+            "relative_step",
+            "Step up 2 scale degrees (skip a step)",
+        ),
+        ("-2", "relative_step", "Step down 2 scale degrees"),
+        ("+3", "relative_step", "Step up 3 scale degrees"),
+        ("-3", "relative_step", "Step down 3 scale degrees"),
+        ("+4", "relative_step", "Step up 4 scale degrees (fourth)"),
+        ("+5", "relative_step", "Step up 5 scale degrees (fifth)"),
+        (
+            "+7",
+            "relative_step",
+            "Step up 7 scale degrees (octave in diatonic)",
+        ),
+        (
+            "+12",
+            "relative_step",
+            "Step up 12 chromatic semitones (1 octave)",
+        ),
+        (
+            "+1octave",
+            "relative_step",
+            "Step up 1 octave (+12 semitones)",
+        ),
+        (
+            "-1octave",
+            "relative_step",
+            "Step down 1 octave (-12 semitones)",
+        ),
+        (
+            "+7semitones",
+            "relative_step",
+            "Step up 7 chromatic semitones (fifth)",
+        ),
+    ];
+
+    items
+        .into_iter()
+        .map(|(l, k, d)| CompletionItem {
+            label: l.to_string(),
+            kind: k.to_string(),
+            detail: Some(d.to_string()),
+        })
+        .collect()
 }
 
 #[must_use]

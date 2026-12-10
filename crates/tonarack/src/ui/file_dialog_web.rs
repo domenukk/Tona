@@ -137,7 +137,7 @@ fn schedule_object_url_revoke(window: &web_sys::Window, url: String) {
         cb.as_ref().unchecked_ref(),
         BLOB_URL_REVOKE_DELAY_MS,
     ) {
-        Ok(_timer_id) => cb.forget(),
+        Ok(_) => cb.forget(),
         Err(err) => {
             bevy::log::warn!("Failed scheduling deferred object URL revoke: {err:?}");
             if let Err(rev_err) = web_sys::Url::revoke_object_url(&url) {

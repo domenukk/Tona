@@ -71,7 +71,8 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
               _buildPanelTabButton(
                 key: const Key('top_bar_toggle_browser_button'),
                 icon: TonaIcon.sidebarLeft,
-                label: 'Toggle Browser (Alt+Cmd+B)',
+                label:
+                    'Toggle Browser (${KeymapController.formatDisplayChord('Meta+KeyB')})',
                 isActive: controller.dockingEngine.isBrowserOpenForWidth(
                   viewportWidth,
                 ),
@@ -86,7 +87,7 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
                 },
               ),
               Tooltip(
-                message: 'Factory Presets',
+                message: 'Songs, Presets & Examples',
                 child: InkWell(
                   key: AppConstants.presetSelectorPillKey,
                   onTap: () async {
@@ -140,7 +141,8 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
                 key: const Key('top_bar_toggle_detail_button'),
                 innerKey: const Key('studio_dual_stacked_detail_toggle'),
                 icon: TonaIcon.bottomDock,
-                label: 'Toggle Detail Tray (Alt+Cmd+D)',
+                label:
+                    'Toggle Detail Tray (${KeymapController.formatDisplayChord('Alt+Meta+KeyD')})',
                 isActive: !controller.dockingEngine.isBottomCollapsed,
                 studioTheme: studioTheme,
                 onTap: () {
@@ -156,7 +158,8 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
               _buildPanelTabButton(
                 key: const Key('top_bar_toggle_inspector_button'),
                 icon: TonaIcon.sidebarRight,
-                label: 'Toggle Inspector (Cmd+I)',
+                label:
+                    'Toggle Inspector (${KeymapController.formatDisplayChord('Meta+KeyI')})',
                 isActive:
                     !controller.dockingEngine.isRightCollapsed &&
                     !controller.coProducerDrawerOpen &&
@@ -176,12 +179,13 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
           ),
         ),
         if (!isCompact) ...<Widget>[
-          if (_hasConfiguredAiCoProducer()) ...<Widget>[
-            const SizedBox(width: 4.0),
-            _buildTopBarProminentAiButton(context, studioTheme),
-          ],
+          const SizedBox(width: 4.0),
+          _buildTopBarProminentAiButton(context, studioTheme, iconOnly: false),
           const SizedBox(width: 1.5),
           _buildTopBarExportButton(context, studioTheme),
+        ] else if (viewportWidth >= 600.0) ...<Widget>[
+          const SizedBox(width: 2.0),
+          _buildTopBarProminentAiButton(context, studioTheme, iconOnly: true),
         ],
         const SizedBox(width: 1.5),
         _buildTopBarMoreMenuButton(context, studioTheme, isCompact: isCompact),
@@ -202,13 +206,16 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
 
   Widget _buildTopBarProminentAiButton(
     BuildContext context,
-    StudioThemeData studioTheme,
-  ) {
+    StudioThemeData studioTheme, {
+    bool iconOnly = false,
+  }) {
     final isLight =
         studioTheme.mode == StudioThemeMode.abletonLight ||
         studioTheme.background.computeLuminance() > 0.45;
     final accent = isLight ? const Color(0xFF0F766E) : AppConstants.accentTeal;
     final isOpen = controller.coProducerDrawerOpen;
+    final configured = _hasConfiguredAiCoProducer();
+    final isHighlighted = isOpen || configured;
     final rawModel = controller.preferences.agent.modelName.trim();
     final hasModel =
         rawModel.isNotEmpty &&
@@ -220,43 +227,60 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
                 ? '${rawModel.substring(0, 13)}…'
                 : rawModel)
             : 'AI';
+    final fgColor = isHighlighted ? accent : studioTheme.secondaryText;
     return Tooltip(
-      message: hasModel ? 'AI Co-Producer · $rawModel' : 'AI Co-Producer Ready',
+      message:
+          hasModel
+              ? 'AI Co-Producer · $rawModel'
+              : 'AI Co-Producer (Open Agent Drawer)',
       child: TonaZeroLatencyTap.ink(
         gestureKey: const Key('top_bar_ai_coproducer_pill'),
         onTap: controller.toggleCoProducerDrawer,
         borderRadius: BorderRadius.circular(5.0),
         child: Container(
           height: 26.0,
-          padding: const EdgeInsets.symmetric(horizontal: 8.0),
+          width: iconOnly ? 26.0 : null,
+          padding:
+              iconOnly
+                  ? EdgeInsets.zero
+                  : const EdgeInsets.symmetric(horizontal: 8.0),
+          alignment: iconOnly ? Alignment.center : null,
           decoration: BoxDecoration(
-            color: accent.withValues(alpha: isOpen ? 0.24 : 0.14),
+            color:
+                isOpen
+                    ? accent.withValues(alpha: 0.22)
+                    : (configured
+                        ? accent.withValues(alpha: 0.13)
+                        : Colors.transparent),
             borderRadius: BorderRadius.circular(5.0),
-            border: Border.all(
-              color: accent.withValues(alpha: isOpen ? 0.95 : 0.55),
-              width: 0.8,
-            ),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              TonaSvgIcon(TonaIcon.sparkles, size: 12.5, color: accent),
-              const SizedBox(width: 4.5),
-              Text(
-                shortModel,
-                style: TextStyle(
-                  fontFamily: AppConstants.monoFontFamily,
-                  fontSize: 10.0,
-                  height: 1.0,
-                  fontWeight: FontWeight.w700,
-                  color: accent,
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          child:
+              iconOnly
+                  ? TonaSvgIcon(TonaIcon.sparkles, size: 13.0, color: fgColor)
+                  : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      TonaSvgIcon(
+                        TonaIcon.sparkles,
+                        size: 12.5,
+                        color: fgColor,
+                      ),
+                      const SizedBox(width: 4.5),
+                      Text(
+                        shortModel,
+                        style: TextStyle(
+                          fontFamily: AppConstants.monoFontFamily,
+                          fontSize: 10.0,
+                          height: 1.0,
+                          fontWeight: FontWeight.w700,
+                          color: fgColor,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
         ),
       ),
     );
@@ -385,7 +409,8 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
       onTap: () => _openPreferencesAndRestoreFocus(context),
       borderRadius: BorderRadius.circular(5.0),
       child: Tooltip(
-        message: 'Preferences (Cmd+,)',
+        message:
+            'Preferences (${KeymapController.formatDisplayChord('Meta+Comma')})',
         child: Container(
           height: 28.0,
           width: 28.0,
@@ -534,9 +559,9 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
         },
         borderRadius: BorderRadius.circular(5.0),
         child: Container(
-          height: 24.0,
-          width: 24.0,
-          margin: const EdgeInsets.symmetric(horizontal: 0.5),
+          height: 28.0,
+          width: 30.0,
+          margin: const EdgeInsets.symmetric(horizontal: 1.0),
           decoration: BoxDecoration(
             color:
                 isActive
@@ -563,6 +588,7 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
     required TonaIcon icon,
     required bool isActive,
     bool isCompact = false,
+    String? tooltip,
     required StudioThemeData studioTheme,
     required VoidCallback onTap,
   }) {
@@ -582,6 +608,9 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
                   ) !=
                   DockZoneId.rightInspectorCollab) {
             controller.setCodeDrawerVisible(false);
+          }
+          if (controller.videoStageMode) {
+            controller.setVideoStageMode(false);
           }
           if (controller.sessionMatrixMode) {
             controller.toggleArrangementSessionMode();
@@ -640,11 +669,19 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
       ),
     );
     final semanticLabel = label == 'Code' ? '<> Code' : label;
+    final wrappedButton =
+        tooltip != null
+            ? Tooltip(
+              message: tooltip,
+              excludeFromSemantics: true,
+              child: button,
+            )
+            : button;
     return Semantics(
       button: true,
       selected: isActive,
       label: semanticLabel,
-      child: button,
+      child: wrappedButton,
     );
   }
 }

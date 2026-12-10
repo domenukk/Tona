@@ -194,11 +194,23 @@ void main() {
           );
           await _settleStudio(tester);
 
-          // Switch Bottom Detail Tray to Notes (Piano Roll) so split-pane HardwareDeviceRackStrip is mounted.
+          // Switch Bottom Detail Tray to Notes (Piano Roll) and expand split-pane HardwareDeviceRackStrip.
           await tester.tap(
             find.byKey(BottomDetailTrayKeys.patternSubModePianoRoll),
           );
           await _settleStudio(tester);
+          if (find
+              .byWidgetPredicate(
+                (Widget w) =>
+                    w is HardwareDeviceRackStrip && w.compactSplitPane,
+              )
+              .evaluate()
+              .isEmpty) {
+            await tester.tap(
+              find.byKey(const Key('bottom_detail_split_rack_toggle')),
+            );
+            await _settleStudio(tester);
+          }
 
           final splitRackFinder = find.byWidgetPredicate(
             (Widget w) => w is HardwareDeviceRackStrip && w.compactSplitPane,
@@ -628,6 +640,13 @@ song {
               ),
             );
             await _settleStudio(tester);
+            if (find
+                .byKey(const Key('live_studio_track_select_1'))
+                .evaluate()
+                .isEmpty) {
+              await tester.tap(find.byKey(BottomDetailTrayKeys.tabDevices));
+              await _settleStudio(tester);
+            }
 
             final trackSelectPill = find.byKey(
               const Key('live_studio_track_select_1'),
@@ -835,7 +854,7 @@ song {
           await _settleStudio(tester);
           expect(find.byKey(const Key('preset_browser_dialog')), findsNothing);
 
-          // (D) ProjectManagerDialog: Tab -> Enter on Mode toggle & New Project -> Escape closes.
+          // (D) Songs (ProjectManagerDialog): Tab -> Enter on Import toggle & MIDI mode -> Escape closes.
           unawaited(ProjectManagerDialog.show(hostContext, controller));
           await _settleStudio(tester);
           expect(
@@ -846,29 +865,24 @@ song {
           expect(
             await _tabUntilKeyFocused(
               tester,
-              const Key('project_manager_midi_mode_btn'),
-            ),
-            isTrue,
-          );
-          expect(find.text('Mode: Append'), findsOneWidget);
-          await tester.sendKeyEvent(LogicalKeyboardKey.space);
-          await _settleStudio(tester);
-          expect(find.text('Mode: New'), findsOneWidget);
-
-          await _sendShiftTab(tester);
-          expect(
-            await _tabUntilKeyFocused(
-              tester,
-              const Key('project_manager_new_btn'),
+              const Key('project_manager_toggle_import'),
             ),
             isTrue,
           );
           await tester.sendKeyEvent(LogicalKeyboardKey.enter);
           await _settleStudio(tester);
+
           expect(
-            find.byKey(const Key('project_manager_status_text')),
-            findsOneWidget,
+            await _tabUntilKeyFocused(
+              tester,
+              const Key('project_manager_midi_mode_btn'),
+            ),
+            isTrue,
           );
+          expect(find.text('MIDI: Append'), findsOneWidget);
+          await tester.sendKeyEvent(LogicalKeyboardKey.space);
+          await _settleStudio(tester);
+          expect(find.text('MIDI: New'), findsOneWidget);
 
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
           await _settleStudio(tester);

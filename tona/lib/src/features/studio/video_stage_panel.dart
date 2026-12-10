@@ -3,12 +3,16 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/gestures.dart'
+    show PointerScrollEvent, PointerSignalEvent;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show HardwareKeyboard;
 
 import '../../core/bridge/tona_rust_bridge.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/models/studio_models.dart';
 import '../../core/view_models/arranger_view_model.dart';
+import '../../core/widgets/tactile_capsule_slider_shapes.dart';
 import '../export/export_studio_modal.dart'
     show renderStudioShaderVideoArtifact;
 import '../preferences/studio_export_file_saver.dart';
@@ -282,11 +286,11 @@ class VideoStagePanel extends StatefulWidget {
 }
 
 class _VideoStagePanelState extends State<VideoStagePanel> {
-  final List<double> _shaderParams = List<double>.generate(
-    20,
-    (int i) => i == 0 ? 0.35 : (i == 15 ? 0.20 : 0.50),
-  );
+  final List<double> _shaderParams = List<double>.of(kDefaultVideoShaderParams);
+  late final ValueNotifier<List<double>> _shaderParamsNotifier;
+  late final ValueNotifier<VideoShaderUniforms> _liveUniformsNotifier;
   bool _isFullscreenStage = false;
+  bool _showAdvancedShaderFx = true;
   String? _cachedSourceCode;
   int _cachedClipsSignature = 0;
   VideoTimelineSchedule _cachedSchedule = const VideoTimelineSchedule(
@@ -307,6 +311,98 @@ class _VideoStagePanelState extends State<VideoStagePanel> {
     setState(() => _shaderCompileStatus = status);
   }
 
+  void _toggleAdvancedShaderFx() =>
+      setState(() => _showAdvancedShaderFx = !_showAdvancedShaderFx);
+
+  VideoShaderUniforms _computeLiveUniforms({
+    TonaVideoStageState? stageOverride,
+    RuntimeTelemetryFrame? telemetryOverride,
+  }) {
+    final stage = stageOverride ?? widget.controller.videoStageState;
+    final tele = telemetryOverride ?? widget.controller.telemetryNotifier.value;
+    final effectiveBeat = math.max(
+      tele.currentBeat,
+      widget.controller.telemetry.currentBeat,
+    );
+    final effectivePeakL = math.max(
+      tele.peakL,
+      widget.controller.telemetry.peakL,
+    );
+    final effectivePeakR = math.max(
+      tele.peakR,
+      widget.controller.telemetry.peakR,
+    );
+    final effectiveSpectrum =
+        tele.spectrumBins.isNotEmpty
+            ? tele.spectrumBins
+            : widget.controller.telemetry.spectrumBins;
+    final isLightMode = _isLightControlTheme(
+      widget.controller.themeManager.theme,
+    );
+    return VideoShaderUniforms.fromTelemetry(
+      beat: effectiveBeat,
+      bpm: widget.controller.bpm,
+      peakL: effectivePeakL,
+      peakR: effectivePeakR,
+      bloom: stage.bloom,
+      strobe: stage.strobe,
+      sceneIndex: stage.scene.index,
+      themeColor: _resolveStageAccentColor(
+        stage.colorTheme,
+        isLightMode: isLightMode,
+      ),
+      spectrumBins: effectiveSpectrum,
+      spectrumModeIndex: stage.spectrumMode.index,
+      scopeModeIndex: stage.scopeMode.index,
+      mirrorModeIndex: stage.mirrorMode.index,
+      shaderParams: List<double>.unmodifiable(_shaderParams),
+    );
+  }
+
+  void _syncLiveUniforms({
+    TonaVideoStageState? stageOverride,
+    RuntimeTelemetryFrame? telemetryOverride,
+  }) {
+    _liveUniformsNotifier.value = _computeLiveUniforms(
+      stageOverride: stageOverride,
+      telemetryOverride: telemetryOverride,
+    );
+  }
+
+  void _publishShaderParams() {
+    _shaderParamsNotifier.value = List<double>.unmodifiable(_shaderParams);
+    _syncLiveUniforms();
+  }
+
+  void _onVideoStageNotifierChanged() {
+    if (!mounted) return;
+    final stage = widget.controller.videoStageNotifier.value;
+    final nextBloom = stage.bloom.clamp(0.0, 1.0);
+    final nextStrobe = stage.strobe.clamp(0.0, 1.0);
+    bool paramsChanged = false;
+    if ((_shaderParams[VideoShaderParamIndices.bloom] - nextBloom).abs() >
+        1e-6) {
+      _shaderParams[VideoShaderParamIndices.bloom] = nextBloom;
+      paramsChanged = true;
+    }
+    if ((_shaderParams[VideoShaderParamIndices.strobe] - nextStrobe).abs() >
+        1e-6) {
+      _shaderParams[VideoShaderParamIndices.strobe] = nextStrobe;
+      paramsChanged = true;
+    }
+    if (paramsChanged) {
+      _shaderParamsNotifier.value = List<double>.unmodifiable(_shaderParams);
+    }
+    _syncLiveUniforms(stageOverride: stage);
+  }
+
+  void _onTelemetryNotifierChanged() {
+    if (!mounted) return;
+    _syncLiveUniforms(
+      telemetryOverride: widget.controller.telemetryNotifier.value,
+    );
+  }
+
   void _requestPausedNativeFramePoll() {
     if (kIsWeb || !mounted) return;
     if (_isFetchingFrame) {
@@ -323,11 +419,15 @@ class _VideoStagePanelState extends State<VideoStagePanel> {
 
   void _resetAllVideoAndShaderParams() {
     for (int i = 0; i < _shaderParams.length; i++) {
-      _shaderParams[i] = i == 0 ? 0.35 : (i == 15 ? 0.20 : 0.50);
+      _shaderParams[i] = kDefaultVideoShaderParams[i];
     }
     widget.controller.updateVideoOutStage(
-      TonaVideoStageState.initial.copyWith(bloom: 0.35, strobe: 0.20),
+      TonaVideoStageState.initial.copyWith(
+        bloom: kDefaultVideoShaderParams[VideoShaderParamIndices.bloom],
+        strobe: kDefaultVideoShaderParams[VideoShaderParamIndices.strobe],
+      ),
     );
+    _publishShaderParams();
     _updateStageState(() {});
   }
 
@@ -355,6 +455,18 @@ class _VideoStagePanelState extends State<VideoStagePanel> {
     super.initState();
     widget.controller.retainSpectralTelemetry();
     _hydrateShaderParamsFromController();
+    _shaderParamsNotifier = ValueNotifier<List<double>>(
+      List<double>.unmodifiable(_shaderParams),
+    );
+    _liveUniformsNotifier = ValueNotifier<VideoShaderUniforms>(
+      _computeLiveUniforms(),
+    );
+    widget.controller.videoStageNotifier.addListener(
+      _onVideoStageNotifierChanged,
+    );
+    widget.controller.telemetryNotifier.addListener(
+      _onTelemetryNotifierChanged,
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         widget.controller.setVideoSubsystemEnabled(true);
@@ -365,6 +477,14 @@ class _VideoStagePanelState extends State<VideoStagePanel> {
 
   @override
   void dispose() {
+    widget.controller.videoStageNotifier.removeListener(
+      _onVideoStageNotifierChanged,
+    );
+    widget.controller.telemetryNotifier.removeListener(
+      _onTelemetryNotifierChanged,
+    );
+    _shaderParamsNotifier.dispose();
+    _liveUniformsNotifier.dispose();
     widget.controller.releaseSpectralTelemetry();
     _framePollTimer?.cancel();
     _liveGpuFrame?.dispose();
@@ -536,11 +656,26 @@ class _VideoStagePanelState extends State<VideoStagePanel> {
   void didUpdateWidget(covariant VideoStagePanel oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.videoStageNotifier.removeListener(
+        _onVideoStageNotifierChanged,
+      );
+      oldWidget.controller.telemetryNotifier.removeListener(
+        _onTelemetryNotifierChanged,
+      );
       oldWidget.controller.setVideoSubsystemEnabled(false);
       widget.controller.setVideoSubsystemEnabled(true);
+      widget.controller.videoStageNotifier.addListener(
+        _onVideoStageNotifierChanged,
+      );
+      widget.controller.telemetryNotifier.addListener(
+        _onTelemetryNotifierChanged,
+      );
       _cachedSourceCode = widget.controller.sourceCode;
       _cachedSchedule = VideoTimelineSchedule.fromController(widget.controller);
       _hydrateShaderParamsFromController();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _publishShaderParams();
+      });
     }
   }
 
@@ -611,10 +746,21 @@ class _VideoStagePanelState extends State<VideoStagePanel> {
                       : VideoShaderBackend.canvas2dFallback),
             );
             _hydrateShaderParamsFromController();
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _publishShaderParams();
+            });
           }
         }
-        _shaderParams[0] = stage.bloom.clamp(0.0, 1.0);
-        _shaderParams[15] = stage.strobe.clamp(0.0, 1.0);
+        final nextBloom = stage.bloom.clamp(0.0, 1.0);
+        final nextStrobe = stage.strobe.clamp(0.0, 1.0);
+        if ((_shaderParams[0] - nextBloom).abs() > 1e-6 ||
+            (_shaderParams[15] - nextStrobe).abs() > 1e-6) {
+          _shaderParams[0] = nextBloom;
+          _shaderParams[15] = nextStrobe;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _publishShaderParams();
+          });
+        }
 
         if (!kIsWeb &&
             _lastRenderedSceneId != stage.scene.id &&
@@ -631,46 +777,67 @@ class _VideoStagePanelState extends State<VideoStagePanel> {
               _innerScopeContext = innerCtx;
               _inInnerScopeBuild = true;
               try {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Expanded(
-                      flex: _isFullscreenStage ? 10 : 4,
-                      child: RepaintBoundary(
-                        child: ValueListenableBuilder<RuntimeTelemetryFrame>(
-                          valueListenable: widget.controller.telemetryNotifier,
-                          builder: (
-                            BuildContext context,
-                            RuntimeTelemetryFrame notifierTele,
-                            _,
-                          ) {
-                            final effectiveBeat = math.max(
-                              notifierTele.currentBeat,
-                              widget.controller.telemetry.currentBeat,
-                            );
-                            final activeEval =
-                                _cachedSchedule.hasEntries
-                                    ? _cachedSchedule.evaluateAtBeat(
-                                      effectiveBeat,
-                                    )
-                                    : null;
-                            return _buildVideoStagePreview(
-                              stage,
-                              activeEval,
-                              notifierTele,
-                            );
-                          },
+                const double tallStageMinHeight = 340.0;
+                const double splitStackMaxWidth = 860.0;
+                const int stackedPreviewFlex = 55;
+                const int stackedControlsFlex = 45;
+                const int wideStagePreviewFlex = 5;
+                const int wideStageControlsFlex = 5;
+                const int trayPreviewFlex = 4;
+                const int trayControlsFlex = 6;
+                return LayoutBuilder(
+                  builder: (BuildContext _, BoxConstraints constraints) {
+                    final isTallStage =
+                        constraints.maxHeight >= tallStageMinHeight;
+                    final stackVertically =
+                        !_isFullscreenStage &&
+                        isTallStage &&
+                        constraints.maxWidth < splitStackMaxWidth;
+                    if (stackVertically) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Expanded(
+                            flex: stackedPreviewFlex,
+                            child: RepaintBoundary(
+                              child: _buildVideoStagePreview(stage),
+                            ),
+                          ),
+                          Container(height: 0.8, color: resolvedTheme.divider),
+                          Expanded(
+                            flex: stackedControlsFlex,
+                            child: _buildVideoControlsAndParams(stage),
+                          ),
+                        ],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Expanded(
+                          flex:
+                              _isFullscreenStage
+                                  ? 10
+                                  : (isTallStage
+                                      ? wideStagePreviewFlex
+                                      : trayPreviewFlex),
+                          child: RepaintBoundary(
+                            child: _buildVideoStagePreview(stage),
+                          ),
                         ),
-                      ),
-                    ),
-                    if (!_isFullscreenStage) ...<Widget>[
-                      Container(width: 0.8, color: resolvedTheme.divider),
-                      Expanded(
-                        flex: 6,
-                        child: _buildVideoControlsAndParams(stage),
-                      ),
-                    ],
-                  ],
+                        if (!_isFullscreenStage) ...<Widget>[
+                          Container(width: 0.8, color: resolvedTheme.divider),
+                          Expanded(
+                            flex:
+                                isTallStage
+                                    ? wideStageControlsFlex
+                                    : trayControlsFlex,
+                            child: _buildVideoControlsAndParams(stage),
+                          ),
+                        ],
+                      ],
+                    );
+                  },
                 );
               } finally {
                 _inInnerScopeBuild = false;
@@ -682,27 +849,7 @@ class _VideoStagePanelState extends State<VideoStagePanel> {
     );
   }
 
-  Widget _buildVideoStagePreview(
-    TonaVideoStageState stage,
-    ActiveVideoSceneEvaluation? activeEval,
-    RuntimeTelemetryFrame notifierTele,
-  ) {
-    final effectiveBeat = math.max(
-      notifierTele.currentBeat,
-      widget.controller.telemetry.currentBeat,
-    );
-    final effectivePeakL = math.max(
-      notifierTele.peakL,
-      widget.controller.telemetry.peakL,
-    );
-    final effectivePeakR = math.max(
-      notifierTele.peakR,
-      widget.controller.telemetry.peakR,
-    );
-    final effectiveSpectrum =
-        notifierTele.spectrumBins.isNotEmpty
-            ? notifierTele.spectrumBins
-            : widget.controller.telemetry.spectrumBins;
+  Widget _buildVideoStagePreview(TonaVideoStageState stage) {
     final hasVideoClips =
         widget.controller.clipsForTrack('visuals').isNotEmpty ||
         widget.controller.clipsForTrack('video').isNotEmpty ||
@@ -710,14 +857,6 @@ class _VideoStagePanelState extends State<VideoStagePanel> {
             false) ||
         (widget.controller.arranger.trackClips['video']?.isNotEmpty ?? false) ||
         widget.controller.sourceCode.contains('VideoOut');
-    final displayLabel =
-        (activeEval != null && hasVideoClips)
-            ? (activeEval.previousScene != null
-                ? '${activeEval.currentScene} (crossfading from ${activeEval.previousScene} · ${(activeEval.blendWeight * 100).toInt()}%)'
-                : activeEval.currentScene)
-            : (stage.colorTheme.label == 'Preset Default'
-                ? stage.scene.label
-                : '${stage.scene.label} · ${stage.colorTheme.label}');
 
     final studioTheme = _effectiveStudioTheme;
     final isLightMode = _isLightControlTheme(studioTheme);
@@ -749,44 +888,62 @@ class _VideoStagePanelState extends State<VideoStagePanel> {
                 extractedShader: _cachedExtractedShader,
                 scene: stage.scene,
                 colorTheme: stage.colorTheme,
-                uniforms: VideoShaderUniforms.fromTelemetry(
-                  beat: effectiveBeat,
-                  bpm: widget.controller.bpm,
-                  peakL: effectivePeakL,
-                  peakR: effectivePeakR,
-                  bloom: stage.bloom,
-                  strobe: stage.strobe,
-                  sceneIndex: stage.scene.index,
-                  themeColor: _resolveStageAccentColor(
-                    stage.colorTheme,
-                    isLightMode: isLightMode,
-                  ),
-                  spectrumBins: effectiveSpectrum,
-                  shaderParams: List<double>.unmodifiable(_shaderParams),
-                ),
+                uniforms: _liveUniformsNotifier.value,
+                uniformsListenable: _liveUniformsNotifier,
                 onCompileStatusChanged: _handleShaderCompileStatus,
                 fallbackChild:
                     _liveGpuFrame != null
                         ? RawImage(image: _liveGpuFrame!, fit: BoxFit.cover)
-                        : CustomPaint(
-                          painter: _VideoStagePreviewPainter(
-                            scene: stage.scene,
-                            theme: stage.colorTheme,
-                            bloom: stage.bloom,
-                            strobe: stage.strobe,
-                            spectrumMode: stage.spectrumMode,
-                            scopeMode: stage.scopeMode,
-                            mirrorMode: stage.mirrorMode,
-                            currentBeat: effectiveBeat,
-                            peakL: effectivePeakL,
-                            peakR: effectivePeakR,
-                            activeEval: activeEval,
-                            spectrumBins: effectiveSpectrum,
-                            shaderParams: List<double>.unmodifiable(
-                              _shaderParams,
-                            ),
-                            isLightMode: isLightMode,
-                          ),
+                        : ValueListenableBuilder<VideoShaderUniforms>(
+                          valueListenable: _liveUniformsNotifier,
+                          builder: (
+                            BuildContext _,
+                            VideoShaderUniforms liveU,
+                            _,
+                          ) {
+                            final tele =
+                                widget.controller.telemetryNotifier.value;
+                            final effectiveBeat = math.max(
+                              tele.currentBeat,
+                              widget.controller.telemetry.currentBeat,
+                            );
+                            final effectivePeakL = math.max(
+                              tele.peakL,
+                              widget.controller.telemetry.peakL,
+                            );
+                            final effectivePeakR = math.max(
+                              tele.peakR,
+                              widget.controller.telemetry.peakR,
+                            );
+                            final effectiveSpectrum =
+                                tele.spectrumBins.isNotEmpty
+                                    ? tele.spectrumBins
+                                    : widget.controller.telemetry.spectrumBins;
+                            final activeEval =
+                                _cachedSchedule.hasEntries
+                                    ? _cachedSchedule.evaluateAtBeat(
+                                      effectiveBeat,
+                                    )
+                                    : null;
+                            return CustomPaint(
+                              painter: _VideoStagePreviewPainter(
+                                scene: stage.scene,
+                                theme: stage.colorTheme,
+                                bloom: liveU.bloom,
+                                strobe: liveU.strobe,
+                                spectrumMode: stage.spectrumMode,
+                                scopeMode: stage.scopeMode,
+                                mirrorMode: stage.mirrorMode,
+                                currentBeat: effectiveBeat,
+                                peakL: effectivePeakL,
+                                peakR: effectivePeakR,
+                                activeEval: activeEval,
+                                spectrumBins: effectiveSpectrum,
+                                shaderParams: liveU.shaderParams,
+                                isLightMode: isLightMode,
+                              ),
+                            );
+                          },
                         ),
               ),
             ),
@@ -800,13 +957,6 @@ class _VideoStagePanelState extends State<VideoStagePanel> {
               builder: (BuildContext context, BoxConstraints previewRowBox) {
                 final isNarrowPreview = previewRowBox.maxWidth < 250.0;
                 final isCompactExport = previewRowBox.maxWidth < 320.0;
-                final effectiveDisplayLabel =
-                    (previewRowBox.maxWidth < 480.0 &&
-                            activeEval != null &&
-                            hasVideoClips &&
-                            activeEval.previousScene != null)
-                        ? '${activeEval.currentScene} ← ${activeEval.previousScene} · ${(activeEval.blendWeight * 100).toInt()}%'
-                        : displayLabel;
                 return Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: <Widget>[
@@ -830,20 +980,58 @@ class _VideoStagePanelState extends State<VideoStagePanel> {
                           ),
                           child: Center(
                             widthFactor: 1.0,
-                            child: Text(
-                              effectiveDisplayLabel,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: AppConstants.monoFontFamily,
-                                fontSize: 10.0,
-                                letterSpacing: isNarrowPreview ? -0.3 : 0.0,
-                                fontWeight: FontWeight.w600,
-                                fontFeatures: const <FontFeature>[
-                                  FontFeature.tabularFigures(),
-                                ],
-                                color: activeCyan,
-                              ),
+                            child: ValueListenableBuilder<
+                              RuntimeTelemetryFrame
+                            >(
+                              valueListenable:
+                                  widget.controller.telemetryNotifier,
+                              builder: (
+                                BuildContext _,
+                                RuntimeTelemetryFrame notifierTele,
+                                _,
+                              ) {
+                                final effectiveBeat = math.max(
+                                  notifierTele.currentBeat,
+                                  widget.controller.telemetry.currentBeat,
+                                );
+                                final activeEval =
+                                    _cachedSchedule.hasEntries
+                                        ? _cachedSchedule.evaluateAtBeat(
+                                          effectiveBeat,
+                                        )
+                                        : null;
+                                final displayLabel =
+                                    (activeEval != null && hasVideoClips)
+                                        ? (activeEval.previousScene != null
+                                            ? '${activeEval.currentScene} (crossfading from ${activeEval.previousScene} · ${(activeEval.blendWeight * 100).toInt()}%)'
+                                            : activeEval.currentScene)
+                                        : (stage.colorTheme.label ==
+                                                'Preset Default'
+                                            ? stage.scene.label
+                                            : '${stage.scene.label} · ${stage.colorTheme.label}');
+                                final effectiveDisplayLabel =
+                                    (previewRowBox.maxWidth < 480.0 &&
+                                            activeEval != null &&
+                                            hasVideoClips &&
+                                            activeEval.previousScene != null)
+                                        ? '${activeEval.currentScene} ← ${activeEval.previousScene} · ${(activeEval.blendWeight * 100).toInt()}%'
+                                        : displayLabel;
+                                return Text(
+                                  effectiveDisplayLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontFamily: AppConstants.monoFontFamily,
+                                    fontSize: 10.0,
+                                    letterSpacing: isNarrowPreview ? -0.3 : 0.0,
+                                    fontWeight: FontWeight.w600,
+                                    fontFeatures: const <FontFeature>[
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                    color: activeCyan,
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ),

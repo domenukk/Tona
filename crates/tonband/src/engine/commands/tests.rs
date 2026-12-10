@@ -399,12 +399,14 @@ fn test_select_comping_take() {
 struct ParamNode {
     params: hashbrown::HashMap<alloc::string::String, f32>,
     fast_params: [f32; 4],
+    bypassed: bool,
 }
 impl ParamNode {
     fn new() -> Self {
         Self {
             params: hashbrown::HashMap::new(),
             fast_params: [0.0; 4],
+            bypassed: false,
         }
     }
 }
@@ -412,6 +414,12 @@ impl GraphNode for ParamNode {
     crate::impl_graph_node_as_any!();
     fn definition(&self) -> crate::graph::NodeDefinition {
         crate::graph::NodeDefinition::default()
+    }
+    fn set_bypass(&mut self, bypass: bool) {
+        self.bypassed = bypass;
+    }
+    fn is_bypassed(&self) -> bool {
+        self.bypassed
     }
     fn set_parameter(&mut self, name: &str, value: DataValue) {
         if let DataValue::Control(v) = value {
@@ -464,6 +472,32 @@ fn test_update_param_unknown_node_no_panic() {
     // Should not panic even though node doesn't exist
     let rebuild = state.handle_command(AudioCommand::UpdateParam(unknown, "volume".into(), 1.0));
     assert!(!rebuild);
+}
+
+#[test]
+fn gate_r_set_node_parameter_direct_updates_param_and_bypass_without_queue() {
+    let mut state = AudioThreadState::new(2, 44100.0);
+    let id = NodeId::new();
+    state.handle_command(AudioCommand::SpawnNode(id, Box::new(ParamNode::new())));
+    let dense_id = *state.node_id_to_dense.get(&id).expect("dense slot");
+
+    assert!(state.set_node_parameter_direct(dense_id, id, "volume", 0.625));
+    match state.nodes[dense_id]
+        .as_ref()
+        .expect("spawned node")
+        .get_parameter("volume")
+    {
+        Some(DataValue::Control(v)) => assert_eq!(v, 0.625),
+        other => panic!("Expected Control(0.625), got {other:?}"),
+    }
+
+    assert!(state.set_node_parameter_direct(dense_id, id, "bypass", 1.0));
+    assert!(state.nodes[dense_id].as_ref().expect("node").is_bypassed());
+    assert!(state.set_node_parameter_direct(dense_id, id, "bypass", 0.0));
+    assert!(!state.nodes[dense_id].as_ref().expect("node").is_bypassed());
+
+    // Out-of-bounds dense index must return false cleanly without panicking.
+    assert!(!state.set_node_parameter_direct(999, id, "volume", 0.5));
 }
 
 // ── UpdateParamIndexed ──

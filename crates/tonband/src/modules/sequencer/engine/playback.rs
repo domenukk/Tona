@@ -28,15 +28,14 @@ impl SequencerEngine {
             return;
         }
 
-        let channel = self.next_mpe_channel;
-        self.next_mpe_channel = if self.next_mpe_channel >= 15 {
-            1
-        } else {
-            self.next_mpe_channel + 1
-        };
-
         let sps_q32 = f64_to_i64_q32_32_soft_free(ctx.samples_per_step);
         if region.notes.is_empty() {
+            let channel = self.next_mpe_channel;
+            self.next_mpe_channel = if self.next_mpe_channel >= 15 {
+                1
+            } else {
+                self.next_mpe_channel + 1
+            };
             // Fallback to legacy behavior
             let note_str = region.id.split('_').nth(1).unwrap_or("60");
             let note: u8 = note_str.parse().unwrap_or(60);
@@ -83,6 +82,12 @@ impl SequencerEngine {
             let base_timing_q32 =
                 i64::from(ctx.frame_idx.min(u32::MAX as usize) as u32) << Q32_SHIFT;
             for note in &region.notes {
+                let channel = self.next_mpe_channel;
+                self.next_mpe_channel = if self.next_mpe_channel >= 15 {
+                    1
+                } else {
+                    self.next_mpe_channel + 1
+                };
                 let duration_samples_q32 =
                     q32_mul_i64(f32_to_i64_q32_32_soft_free(note.duration), sps_q32);
 
@@ -386,10 +391,12 @@ impl SequencerEngine {
 
             if new_rem_q32 <= 0 {
                 if note.port_index < per_track_events.len() {
+                    let max_frame = frames_u32.saturating_sub(1);
                     let timing = if prev_rem_q32 <= 0 {
                         0
                     } else {
-                        q32_round_int(prev_rem_q32).clamp(0, i64::from(u32::MAX)) as u32
+                        (q32_round_int(prev_rem_q32).clamp(0, i64::from(u32::MAX)) as u32)
+                            .min(max_frame)
                     };
                     let is_zero_dur = total_q32 <= 0;
                     Self::insert_expiring_note_off(

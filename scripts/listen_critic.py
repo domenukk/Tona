@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Second pair of ears: calibrated, loudness-matched, DSP-grounded listening via `generate`.
+"""Second pair of ears: calibrated, loudness-matched, DSP-grounded audio listening.
 
 Stages `.wav` or `.mp3` clips into a clean temporary directory (optional
 `--window START_S:DURATION_S`, `--compact-wav`, and `--no-response-schema`) and aggregates trials:
@@ -68,7 +68,6 @@ from listen_critic_http import (
     GOOGLE_API_KEY_ENV,
     OPENAI_API_KEY_ENV,
     OPENAI_BASE_URL_ENV,
-    VIBE_PROXY_URL_ENV,
     BackendKind,
     CriticBackend,
     HttpGeminiBackend,
@@ -203,19 +202,19 @@ def _model_name(name: str) -> str:
     return name if name.startswith(sc.MODEL_PREFIX) else f"{sc.MODEL_PREFIX}{name}"
 
 
-def resolve_generate_cli(
+def resolve_critic_cli(
     explicit: str | None = None, *, require_executable: bool = True
 ) -> str:
-    """Resolve critic CLI from `--generate-cli`, `$TONA_CRITIC_CLI`, or `PATH`."""
+    """Resolve critic CLI executable from `--cli` or `$TONA_CRITIC_CLI`."""
     if explicit is not None:
         cli = explicit.strip()
         if not cli:
-            raise CriticError("--generate-cli must not be empty")
+            raise CriticError("--cli must not be empty")
         if not require_executable:
             return cli
         if (found := shutil.which(cli)) is not None:
             return found
-        raise CriticError(f"--generate-cli is not an executable file or command: {cli}")
+        raise CriticError(f"--cli is not an executable file or command: {cli}")
     env_cli = os.environ.get(sc.CRITIC_CLI_ENV, "").strip()
     if env_cli:
         if (found := shutil.which(env_cli)) is not None:
@@ -223,11 +222,8 @@ def resolve_generate_cli(
         raise CriticError(
             f"${sc.CRITIC_CLI_ENV}={env_cli!r} is not an executable file or command"
         )
-    if (found := shutil.which(sc.DEFAULT_CLI_NAME)) is not None:
-        return found
     raise CriticError(
-        f"no critic CLI found: pass --generate-cli, set ${sc.CRITIC_CLI_ENV}, "
-        f"or put {sc.DEFAULT_CLI_NAME!r} on PATH"
+        f"no critic CLI configured: pass --cli or set ${sc.CRITIC_CLI_ENV}"
     )
 
 
@@ -268,7 +264,7 @@ def _inline_audio_part(path: Path) -> JsonObject:
 
 
 @dataclasses.dataclass(slots=True)
-class GenerateBackend:
+class CliBackend:
     cli: str
     workdir: Path
     runner: sc.CommandRunner = _run_subprocess
@@ -276,8 +272,7 @@ class GenerateBackend:
     model: str | None = None
     max_output_tokens: int = sc.DEFAULT_MAX_OUTPUT_TOKENS
     schema_mode: SchemaMode = sc.DEFAULT_SCHEMA_MODE
-    prod: bool = False
-    quota_bucket: str | None = None
+    extra_args: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if has_hidden_path_segment(self.workdir.resolve()):
@@ -287,25 +282,19 @@ class GenerateBackend:
             raise CriticError(
                 f"max_output_tokens out of range: {self.max_output_tokens}"
             )
-        if self.quota_bucket is not None and not self.quota_bucket.strip():
-            raise CriticError("quota_bucket must not be empty")
-
-    def gateway_flags(self) -> list[str]:
-        flags: list[str] = [sc.CLI_PROD_FLAG] if self.prod else []
-        if self.quota_bucket is not None:
-            flags.append(f"{sc.CLI_QUOTA_BUCKET_PREFIX}{self.quota_bucket}")
-        return flags
+        if any(not arg.strip() for arg in self.extra_args):
+            raise CriticError("cli extra_args entries must not be empty")
 
     def resolve_model(self) -> str:
-        if self.model is None:
-            argv = [self.cli, *self.gateway_flags(), *sc.CLI_PROBE_ARGS]
-            probe = with_retries(
-                lambda: parse_cli_output(self.runner(argv)), "probe", self.sleeper
-            )
-            ver = probe.get(Rest.MODEL_VERSION) or probe.get(Rest.MODEL_VERSION_CAMEL)
-            self.model = _model_name(expect(ver, str, Rest.MODEL_VERSION))
-            sc.LOG.info("CLI default model: %s", self.model)
-        return self.model
+        if self.model is not None and self.model.strip():
+            return self.model
+        env_model = os.environ.get("TONA_CRITIC_MODEL", "").strip()
+        if env_model:
+            self.model = _model_name(env_model)
+            return self.model
+        raise CriticError(
+            "CLI backend requires an explicit model: pass --model or set $TONA_CRITIC_MODEL"
+        )
 
     def ask(
         self, parts: Sequence[sc.Part], schema: JsonObject, label: str
@@ -329,7 +318,7 @@ class GenerateBackend:
         argv = [
             self.cli,
             sc.CLI_TIMEOUT_FLAG,
-            *self.gateway_flags(),
+            *self.extra_args,
             sc.CLI_REQUEST_FLAG,
             req_path,
         ]
@@ -718,7 +707,7 @@ def sxs_command(
     session: Session, ref_clip: Path, cand_clip: Path, options: sc.SxsOptions
 ) -> sc.SxsReport:
     be = session.backend
-    host = be if isinstance(be, GenerateBackend) else _StagedBackend(be.workdir, be)
+    host = be if isinstance(be, CliBackend) else _StagedBackend(be.workdir, be)
     sx = Session(host, session.parallel)
 
     def trials(
@@ -930,26 +919,20 @@ def _build_common_parser() -> argparse.ArgumentParser:
         help="Optional HTTP(S) base URL override for gemini or openai backends",
     )
     p.add_argument(
-        "--generate-cli",
+        "--cli",
         default=None,
-        help=(
-            f"Model gateway CLI executable (defaults to ${sc.CRITIC_CLI_ENV} "
-            f"or {sc.DEFAULT_CLI_NAME!r} on PATH)"
-        ),
+        help=f"Optional local model CLI executable (or set ${sc.CRITIC_CLI_ENV})",
+    )
+    p.add_argument(
+        "--cli-arg",
+        action="append",
+        default=[],
+        help="Optional extra flag forwarded before -request when using --cli (repeatable)",
     )
     p.add_argument("--model", help="Explicit model identifier override")
     tok_t = _range_int_arg(sc.MIN_MAX_OUTPUT_TOKENS, sc.MAX_OUTPUT_TOKENS_LIMIT)
     p.add_argument(
         "--max-output-tokens", type=tok_t, default=sc.DEFAULT_MAX_OUTPUT_TOKENS
-    )
-    p.add_argument(
-        "--prod",
-        action="store_true",
-        help="Forward the production endpoint flag to the gateway CLI",
-    )
-    p.add_argument(
-        "--quota-bucket",
-        help="Optional rate-limit or billing bucket forwarded to the gateway CLI",
     )
     sg = p.add_mutually_exclusive_group()
     sg.add_argument(
@@ -1066,17 +1049,17 @@ def _build_session_backend(
     has_custom_cli_runner = runner is not _run_subprocess
     kind = (
         select_auto_backend_kind(
-            a.generate_cli, a.api_base_url, has_custom_runner=has_custom_cli_runner
+            a.cli, a.api_base_url, has_custom_runner=has_custom_cli_runner
         )
         if a.backend is BackendKind.AUTO
         else a.backend
     )
     if kind is BackendKind.CLI:
         model = _model_name(a.model) if a.model else None
-        cli = resolve_generate_cli(
-            a.generate_cli, require_executable=not has_custom_cli_runner
+        cli = resolve_critic_cli(
+            a.cli, require_executable=not has_custom_cli_runner
         )
-        return GenerateBackend(
+        return CliBackend(
             cli,
             workdir,
             runner,
@@ -1084,8 +1067,7 @@ def _build_session_backend(
             model,
             a.max_output_tokens,
             a.schema_mode,
-            a.prod,
-            a.quota_bucket,
+            tuple(a.cli_arg or ()),
         )
     if kind is BackendKind.GEMINI:
         gem_key = (
@@ -1111,7 +1093,6 @@ def _build_session_backend(
     oai_key = os.environ.get(OPENAI_API_KEY_ENV, "").strip()
     oai_url = (
         a.api_base_url
-        or os.environ.get(VIBE_PROXY_URL_ENV, "").strip()
         or os.environ.get(OPENAI_BASE_URL_ENV, "").strip()
         or DEFAULT_OPENAI_BASE_URL
     )

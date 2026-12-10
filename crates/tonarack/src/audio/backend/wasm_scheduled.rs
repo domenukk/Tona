@@ -19,6 +19,10 @@ use wasm_bindgen::{JsCast, prelude::*};
 
 use super::{
     capture::SessionAudioCapture,
+    dc_blocker::OutputDcBlocker,
+    ring_policy::{
+        SCHEDULED_POOL_SLOTS, SCHEDULED_SLICE_FRAMES, max_safe_scheduled_lookahead_secs,
+    },
     wasm_worklet::{
         CTRL_PROACTIVE_BOOST_FRAMES, CTRL_SHUTDOWN, CTRL_UNDERRUNS, CTRL_WORKLET_ACTIVE,
         FALLBACK_PUMP_INTERVAL_MS, RING_CHANNELS, WasmAudioRing, query_context_hw_latency_frames,
@@ -26,18 +30,16 @@ use super::{
     },
 };
 
-/// Stereo frames per hardware-scheduled `AudioBuffer` slice (`~21.3 ms` at 48 kHz).
-const SCHEDULED_SLICE_FRAMES: usize = 1024;
-/// Number of pre-allocated stereo `AudioBuffer` slots (`96 × 1024 = 98,304` frames ≈ `2,048 ms`).
-const SCHEDULED_POOL_SLOTS: usize = 96;
-/// Maximum slices scheduled in one callback (`80 × 1024` ≈ `1,707 ms` burst headroom).
+/// Maximum slices scheduled in one callback (`80 × 1024` ≈ `1,707 ms` burst headroom at 48 kHz).
 const MAX_SCHEDULED_SLICES_PER_TICK: usize = 80;
 /// Baseline desktop hardware-clock lookahead cushion (`360 ms`).
 const SCHEDULED_LOOKAHEAD_DESKTOP_SECS: f64 = 0.360;
 /// Baseline mobile hardware-clock lookahead cushion (`420 ms`).
 const SCHEDULED_LOOKAHEAD_MOBILE_SECS: f64 = 0.420;
-/// Maximum adaptive/proactive lookahead (`1,650 ms`) absorbing `DevTools` attach & software `WebGL2` resizes.
-const SCHEDULED_MAX_LOOKAHEAD_SECS: f64 = 1.650;
+/// Proactive lookahead bump added on live topology rebuilds so newly spawned modules warm smoothly.
+const SCHEDULED_TOPOLOGY_BOOST_SECS: f64 = 0.120;
+const HIGH_LOAD_BUDGET_NUM: u64 = 4;
+const HIGH_LOAD_BUDGET_DEN: u64 = 5;
 /// Adaptive lookahead step-up added on each detected scheduled underrun (`150 ms`).
 const SCHEDULED_LOOKAHEAD_STEP_UP_SECS: f64 = 0.150;
 /// Gentle adaptive lookahead step-down after sustained clean playback (`12 ms`).
@@ -76,11 +78,14 @@ struct ScheduledPumpState {
     sr: f32,
     hw_ctx_lat: u32,
     base_lookahead_secs: f64,
+    max_lookahead_secs: f64,
     lookahead_secs: f64,
     clean_audio_secs: f64,
     slice_dur_secs: f64,
     next_hw_time: f64,
     pool_idx: usize,
+    dc_blocker: OutputDcBlocker,
+    embedded_muted: bool,
     need_fade_in: bool,
     jit_warmed: bool,
 }
@@ -134,7 +139,7 @@ impl ScheduledPumpState {
         }
         let proactive = self.ring.ctrl[CTRL_PROACTIVE_BOOST_FRAMES].swap(0, Ordering::AcqRel) > 0;
         if force_boost || proactive {
-            self.lookahead_secs = SCHEDULED_MAX_LOOKAHEAD_SECS;
+            self.lookahead_secs = self.max_lookahead_secs;
             self.clean_audio_secs = 0.0;
         }
         let now = self.ctx.current_time();
@@ -142,13 +147,14 @@ impl ScheduledPumpState {
             if self.next_hw_time > 0.0 {
                 self.ring.ctrl[CTRL_UNDERRUNS].fetch_add(1, Ordering::Relaxed);
                 self.lookahead_secs = (self.lookahead_secs + SCHEDULED_LOOKAHEAD_STEP_UP_SECS)
-                    .min(SCHEDULED_MAX_LOOKAHEAD_SECS);
+                    .min(self.max_lookahead_secs);
                 self.clean_audio_secs = 0.0;
             }
             self.next_hw_time = now + SCHEDULED_REANCHOR_OFFSET_SECS;
             self.need_fade_in = true;
         }
 
+        let slice_budget_us = (self.slice_dur_secs * 1_000_000.0) as u64;
         let mut scheduled_this_tick = 0usize;
         while self.next_hw_time < now + self.lookahead_secs
             && scheduled_this_tick < MAX_SCHEDULED_SLICES_PER_TICK
@@ -160,11 +166,18 @@ impl ScheduledPumpState {
                 .store(lead_frames, Ordering::Relaxed);
             self.state.set_output_latency_frames(u64::from(lead_frames));
 
+            let prev_topo_gen = self.state.topology_rebuild_count;
             let t0 = Instant::now();
             self.interleaved.fill(0.0);
             self.state.process(&mut self.interleaved, None, &self.rx);
+            if self.state.topology_rebuild_count > prev_topo_gen {
+                self.lookahead_secs = (self.lookahead_secs + SCHEDULED_TOPOLOGY_BOOST_SECS)
+                    .min(self.max_lookahead_secs);
+                self.clean_audio_secs = 0.0;
+            }
             self.diag
                 .record_graph_telemetry(self.state.last_graph_telemetry);
+            self.dc_blocker.process_interleaved(&mut self.interleaved);
             if let Some(ref cap) = self.capture {
                 cap.record(&self.interleaved);
             }
@@ -175,14 +188,18 @@ impl ScheduledPumpState {
                 0
             };
             for i in 0..SCHEDULED_SLICE_FRAMES {
-                let mut l = self.interleaved[i * 2];
-                let mut r = self.interleaved[i * 2 + 1];
-                if !l.is_finite() {
-                    l = 0.0;
-                }
-                if !r.is_finite() {
-                    r = 0.0;
-                }
+                let raw_l = self.interleaved[i * 2];
+                let raw_r = self.interleaved[i * 2 + 1];
+                let mut l = if raw_l.is_finite() {
+                    raw_l.clamp(-1.0, 1.0)
+                } else {
+                    0.0
+                };
+                let mut r = if raw_r.is_finite() {
+                    raw_r.clamp(-1.0, 1.0)
+                } else {
+                    0.0
+                };
                 if i < fade_n {
                     let g = 0.5
                         - 0.5 * (std::f32::consts::PI * ((i + 1) as f32) / (fade_n as f32)).cos();
@@ -194,39 +211,41 @@ impl ScheduledPumpState {
             }
             self.need_fade_in = false;
 
-            let audio_buf = &self.pool[self.pool_idx];
-            self.pool_idx = (self.pool_idx + 1) % SCHEDULED_POOL_SLOTS;
-            self.js_left.copy_from(&self.left_ch);
-            self.js_right.copy_from(&self.right_ch);
-            if let Err(err) = self
-                .copy_to_ch_fn
-                .call2(audio_buf, &self.js_left, &self.ch_zero)
-            {
-                bevy::log::warn!("copyToChannel L failed: {err:?}");
-                break;
-            }
-            if let Err(err) = self
-                .copy_to_ch_fn
-                .call2(audio_buf, &self.js_right, &self.ch_one)
-            {
-                bevy::log::warn!("copyToChannel R failed: {err:?}");
-                break;
-            }
-            let src = match self.ctx.create_buffer_source() {
-                Ok(node) => node,
-                Err(err) => {
-                    bevy::log::warn!("AudioContext.createBufferSource failed: {err:?}");
+            if !self.embedded_muted {
+                let audio_buf = &self.pool[self.pool_idx];
+                self.pool_idx = (self.pool_idx + 1) % SCHEDULED_POOL_SLOTS;
+                self.js_left.copy_from(&self.left_ch);
+                self.js_right.copy_from(&self.right_ch);
+                if let Err(err) = self
+                    .copy_to_ch_fn
+                    .call2(audio_buf, &self.js_left, &self.ch_zero)
+                {
+                    bevy::log::warn!("copyToChannel L failed: {err:?}");
                     break;
                 }
-            };
-            src.set_buffer(Some(audio_buf));
-            if let Err(err) = src.connect_with_audio_node(&self.ctx.destination()) {
-                bevy::log::warn!("AudioBufferSourceNode.connect failed: {err:?}");
-                break;
-            }
-            if let Err(err) = src.start_with_when(self.next_hw_time) {
-                bevy::log::warn!("AudioBufferSourceNode.start failed: {err:?}");
-                break;
+                if let Err(err) = self
+                    .copy_to_ch_fn
+                    .call2(audio_buf, &self.js_right, &self.ch_one)
+                {
+                    bevy::log::warn!("copyToChannel R failed: {err:?}");
+                    break;
+                }
+                let src = match self.ctx.create_buffer_source() {
+                    Ok(node) => node,
+                    Err(err) => {
+                        bevy::log::warn!("AudioContext.createBufferSource failed: {err:?}");
+                        break;
+                    }
+                };
+                src.set_buffer(Some(audio_buf));
+                if let Err(err) = src.connect_with_audio_node(&self.ctx.destination()) {
+                    bevy::log::warn!("AudioBufferSourceNode.connect failed: {err:?}");
+                    break;
+                }
+                if let Err(err) = src.start_with_when(self.next_hw_time) {
+                    bevy::log::warn!("AudioBufferSourceNode.start failed: {err:?}");
+                    break;
+                }
             }
 
             self.next_hw_time += self.slice_dur_secs;
@@ -239,9 +258,14 @@ impl ScheduledPumpState {
                     .max(self.base_lookahead_secs);
             }
             scheduled_this_tick += 1;
+            let elapsed_us = t0.elapsed().as_micros() as u32;
             self.diag
                 .last_dsp_micros
-                .store(t0.elapsed().as_micros() as u32, Ordering::Relaxed);
+                .store(elapsed_us, Ordering::Relaxed);
+            if u64::from(elapsed_us) > slice_budget_us * HIGH_LOAD_BUDGET_NUM / HIGH_LOAD_BUDGET_DEN
+            {
+                self.diag.high_load_count.fetch_add(1, Ordering::Relaxed);
+            }
         }
         let post_lead = (((self.next_hw_time - now).max(0.0) * f64::from(self.sr)) as u32)
             .saturating_add(self.hw_ctx_lat);
@@ -300,11 +324,15 @@ pub(super) fn start_scheduled_webaudio_ring(
     let hw_ctx_lat = query_context_hw_latency_frames(&ctx, sr);
     run_isolated_dsp_warmup(&mut state, &mut interleaved);
 
+    let max_lookahead_secs = max_safe_scheduled_lookahead_secs(sr);
     let base_lookahead_secs = if is_mobile {
         SCHEDULED_LOOKAHEAD_MOBILE_SECS
     } else {
         SCHEDULED_LOOKAHEAD_DESKTOP_SECS
-    };
+    }
+    .min(max_lookahead_secs);
+    let embedded_muted = crate::audio::embed_bridge::is_embedded_plugin_mode();
+    let dc_blocker = OutputDcBlocker::new(RING_CHANNELS, sr);
     ring.ctrl[CTRL_WORKLET_ACTIVE].store(1, Ordering::Relaxed);
 
     match ctx.resume() {
@@ -335,11 +363,14 @@ pub(super) fn start_scheduled_webaudio_ring(
         sr,
         hw_ctx_lat,
         base_lookahead_secs,
+        max_lookahead_secs,
         lookahead_secs: base_lookahead_secs,
         clean_audio_secs: 0.0,
         slice_dur_secs: (SCHEDULED_SLICE_FRAMES as f64) / f64::from(sr),
         next_hw_time: 0.0,
         pool_idx: 0,
+        dc_blocker,
+        embedded_muted,
         need_fade_in: true,
         jit_warmed: false,
     }));
@@ -379,11 +410,12 @@ pub(super) fn start_scheduled_webaudio_ring(
     }
     pump_cb.forget();
     bevy::log::info!(
-        "Started adaptive scheduled WebAudio engine at {:.0} Hz (base_lookahead={:.0} ms, max_lookahead={:.0} ms, slice={} frames)",
+        "Started adaptive scheduled WebAudio engine at {:.0} Hz (base_lookahead={:.0} ms, max_lookahead={:.0} ms, slice={} frames, embedded_muted={})",
         sr,
         base_lookahead_secs * 1000.0,
-        SCHEDULED_MAX_LOOKAHEAD_SECS * 1000.0,
-        SCHEDULED_SLICE_FRAMES
+        max_lookahead_secs * 1000.0,
+        SCHEDULED_SLICE_FRAMES,
+        embedded_muted
     );
     Ok(())
 }

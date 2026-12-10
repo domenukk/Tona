@@ -151,9 +151,19 @@ impl Evaluator {
                     self.current_call_loc.line,
                     self.current_call_loc.column,
                 ) {
-                    self.diagnostics.push(diag);
+                    crate::evaluator::routing_graph::stamp_active_missing_policy(&mut params);
+                    self.diagnostics
+                        .push(crate::capabilities::frozen_tracks::settle_inline_effect_error(diag));
                 }
             }
+        }
+
+        if let Some(diag) = crate::evaluator::routing_graph::check_external_io_host_warning(
+            &canonical_mod,
+            self.current_call_loc.line,
+            self.current_call_loc.column,
+        ) {
+            self.diagnostics.push(diag);
         }
 
         let mut secondary_audio_inputs: alloc::vec::Vec<(
@@ -208,6 +218,18 @@ impl Evaluator {
                     params.insert("mode".to_string(), serde_json::Value::from(mode_num));
                     leading_variant_args = 1;
                     first_was_mode_tag = true;
+                }
+            } else if canonical_mod == audio_engine::modules::names::MODULE_NEURAL_AMP
+                && let Some(first_arg) = args.first()
+            {
+                let first_val = self.eval_expression(first_arg, env);
+                if let RuntimeValue::Str(model_ref) = first_val
+                    && !model_ref.trim().is_empty()
+                {
+                    params
+                        .entry(audio_engine::modules::neural_amp::PARAM_MODEL_PATH.to_string())
+                        .or_insert_with(|| serde_json::Value::String(model_ref));
+                    leading_variant_args = 1;
                 }
             } else if canonical_mod == "Vocoder"
                 && let Some(first_arg) = args.first()

@@ -63,6 +63,28 @@ class DeviceChainViewModel extends ChangeNotifier {
     }
   }
 
+  /// Hydrates persisted user device presets directly from a bridge response list
+  /// (`list_user_device_presets` / `save_user_device_preset` / `delete_user_device_preset`),
+  /// ensuring Native/Android and Web stay 100% synchronized across restarts.
+  void hydrateUserDevicePresetsFromList(List<dynamic> rawList) {
+    final grouped = <String, List<PersistedUserDevicePresetEntry>>{};
+    for (final Object? item in rawList) {
+      if (item is Map<String, dynamic>) {
+        final entry = PersistedUserDevicePresetEntry.fromJson(item);
+        if (entry.name.isNotEmpty && entry.deviceType.isNotEmpty) {
+          final bucket = entry.deviceType.trim().toLowerCase();
+          grouped
+              .putIfAbsent(bucket, () => <PersistedUserDevicePresetEntry>[])
+              .add(entry);
+        }
+      }
+    }
+    _userDevicePresetsByType
+      ..clear()
+      ..addAll(grouped);
+    notifyListeners();
+  }
+
   void saveUserDevicePreset({
     required String name,
     required String deviceType,
@@ -626,7 +648,9 @@ class DeviceChainViewModel extends ChangeNotifier {
       if (numVal != null) {
         if (p.contains('cutoff') || p == 'lpf' || p == 'hpf') {
           final hz =
-              (v.unit?.toLowerCase() == 'khz') ? numVal * 1000.0 : numVal;
+              TonaUnit.parse(v.unit) == TonaUnit.khz
+                  ? numVal * TonaUnit.khzToHzScale
+                  : numVal;
           _activeTrackFilterCutoffHz = hz.clamp(20.0, 20000.0);
         } else if (p.contains('resonance') || p == 'res' || p == 'q') {
           _activeDeviceResonance = numVal.clamp(0.0, 1.0);
@@ -665,10 +689,11 @@ class DeviceChainViewModel extends ChangeNotifier {
     ]);
     if (attackMatch != null) {
       final (val, unit) = attackMatch;
+      final parsedUnit = TonaUnit.parse(unit);
       final ms =
-          (unit == 'ms' || unit == '.ms' || (unit == null && val > 5.0))
+          (parsedUnit == TonaUnit.ms || (unit == null && val > 5.0))
               ? val
-              : val * 1000.0;
+              : val * TonaUnit.secondsToMsScale;
       _activeAdsrAttackNorm = math
           .sqrt((ms / 5000.0).clamp(0.0, 1.0))
           .clamp(0.01, 1.0);
@@ -678,10 +703,11 @@ class DeviceChainViewModel extends ChangeNotifier {
     ]);
     if (decayMatch != null) {
       final (val, unit) = decayMatch;
+      final parsedUnit = TonaUnit.parse(unit);
       final ms =
-          (unit == 'ms' || unit == '.ms' || (unit == null && val > 10.0))
+          (parsedUnit == TonaUnit.ms || (unit == null && val > 10.0))
               ? val
-              : val * 1000.0;
+              : val * TonaUnit.secondsToMsScale;
       _activeAdsrDecayNorm = math
           .sqrt((ms / 8000.0).clamp(0.0, 1.0))
           .clamp(0.01, 1.0);
@@ -697,10 +723,11 @@ class DeviceChainViewModel extends ChangeNotifier {
     ]);
     if (releaseMatch != null) {
       final (val, unit) = releaseMatch;
+      final parsedUnit = TonaUnit.parse(unit);
       final ms =
-          (unit == 'ms' || unit == '.ms' || (unit == null && val > 10.0))
+          (parsedUnit == TonaUnit.ms || (unit == null && val > 10.0))
               ? val
-              : val * 1000.0;
+              : val * TonaUnit.secondsToMsScale;
       _activeAdsrReleaseNorm = math
           .sqrt((ms / 10000.0).clamp(0.0, 1.0))
           .clamp(0.01, 1.0);
@@ -722,7 +749,10 @@ class DeviceChainViewModel extends ChangeNotifier {
     );
     if (cutoffMatch != null) {
       final (val, unit) = cutoffMatch;
-      final hz = (unit == 'khz' || unit == '.khz') ? val * 1000.0 : val;
+      final hz =
+          TonaUnit.parse(unit) == TonaUnit.khz
+              ? val * TonaUnit.khzToHzScale
+              : val;
       _activeTrackFilterCutoffHz = hz.clamp(20.0, 20000.0);
     }
     final resMatch = _extractNamedOrCallNumber(trackSnippet, const <String>[

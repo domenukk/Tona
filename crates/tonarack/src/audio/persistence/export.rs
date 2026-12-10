@@ -275,7 +275,7 @@ pub(super) fn hydrate_export_context(
     registry: &crate::core::module::ModuleRegistry,
     sender: &audio_engine::offline_renderer::OfflineCommandSender,
     #[cfg(target_arch = "wasm32")] web_store: Option<&crate::ui::file_dialog_web::WebFileStore>,
-) -> Option<NodeId> {
+) {
     let master_node =
         rehydrate_graph_from_export_data_with_state(export_data, Some(state), registry, sender);
     #[cfg(target_arch = "wasm32")]
@@ -336,7 +336,6 @@ pub(super) fn hydrate_export_context(
     )) {
         error!("Failed to send SetMasterOutput command for export: {:?}", e);
     }
-    master_node
 }
 
 /// Cached completed browser export payload so clicking the Master Bus `Cassette` button
@@ -468,7 +467,7 @@ pub fn export_system(
 
         info!("Rehydrating graph for export...");
         let export_data = extract_export_data(&state, &registry);
-        let _master_node = hydrate_export_context(
+        hydrate_export_context(
             &state,
             &export_data,
             &registry,
@@ -679,7 +678,7 @@ fn prepare_stem_renderer(
         EXPORT_CHANNELS,
     );
     let sender = renderer.command_sender();
-    let _master_node = hydrate_export_context(
+    hydrate_export_context(
         ctx.state,
         ctx.export_data,
         ctx.registry,
@@ -806,8 +805,10 @@ pub fn export_stems_system(
                 let stem_label = source_nodes
                     .get(i)
                     .and_then(|uid| export_data.nodes.iter().find(|n| n.uuid == *uid))
-                    .map(|n| sanitize_download_stem(&n.module_name))
-                    .unwrap_or_else(|| format!("track_{i}"));
+                    .map_or_else(
+                        || format!("track_{i}"),
+                        |n| sanitize_download_stem(&n.module_name),
+                    );
                 let stem_path = format!("{dir_path}/stem_{i:02}_{stem_label}.{ext}");
                 let (tx, rx) = crossbeam_channel::unbounded();
 
@@ -849,8 +850,10 @@ pub fn export_stems_system(
                 let stem_label = source_nodes
                     .get(i)
                     .and_then(|uid| export_data.nodes.iter().find(|n| n.uuid == *uid))
-                    .map(|n| sanitize_download_stem(&n.module_name))
-                    .unwrap_or_else(|| format!("track_{i}"));
+                    .map_or_else(
+                        || format!("track_{i}"),
+                        |n| sanitize_download_stem(&n.module_name),
+                    );
                 stem_jobs.push((format!("stem_{i:02}_{stem_label}.{ext}"), renderer));
             }
 
@@ -1140,9 +1143,9 @@ mod tests {
         let export_data = extract_export_data(&state, &registry);
         let mut renderer = audio_engine::offline_renderer::OfflineRenderContext::new(48_000.0, 2);
         let sender = renderer.command_sender();
-        let _master = hydrate_export_context(&state, &export_data, &registry, &sender);
+        hydrate_export_context(&state, &export_data, &registry, &sender);
         // Step a short render so OfflineRenderContext drains the hydrated command queue cleanly.
         let samples = renderer.render(0.02, |_| {});
-        assert!(!samples.is_empty());
+        assert_ne!(samples.len(), 0);
     }
 }

@@ -5,9 +5,10 @@
 extern crate alloc;
 
 pub mod encoder_automation;
+pub mod touch;
 pub mod widgets;
 
-use bevy::prelude::*;
+use bevy::{ecs::schedule::common_conditions::any_with_component, prelude::*};
 pub use encoder_automation::{
     handle_arcade_record_keyboard, handle_create_automation_binding, record_automation,
     update_automation_ring, update_motorized_encoders,
@@ -70,84 +71,124 @@ impl Plugin for VutAudioPlugin {
         app.add_observer(encoder_automation::handle_create_automation_binding);
         app.add_observer(encoder_automation::handle_encoder_touch_automation_revert);
         app.add_observer(encoder_automation::handle_encoder_double_click_curve_modal);
-        app.add_systems(Update, widgets::file_browser::update_file_browser);
-        app.add_systems(Update, widgets::plugin_manager::update_plugin_manager);
-        app.add_systems(Update, widgets::plugin_manager::update_plugin_cpu_stats);
         app.add_systems(
             Update,
-            widgets::arcade_record_button::update_arcade_button_animations,
+            widgets::file_browser::update_file_browser
+                .run_if(any_with_component::<FileBrowserState>),
         );
-        app.add_systems(Update, encoder_automation::handle_arcade_record_keyboard);
-        app.add_systems(
-            Update,
-            widgets::arrangement_timeline::interpolate_track_heights,
-        );
-        app.add_systems(Update, widgets::arrangement_timeline::update_timeline_view);
-        app.add_systems(Update, widgets::arrangement_timeline::handle_timeline_input);
-        app.add_systems(Update, widgets::arrangement_timeline::render_timeline_clips);
-        app.add_systems(
-            Update,
-            widgets::arrangement_timeline::update_timeline_clip_animations,
-        );
-        app.add_systems(
-            Update,
-            widgets::arrangement_timeline::render_timeline_comp_lanes,
-        );
-        app.add_systems(Update, widgets::arrangement_timeline::render_track_headers);
-        app.add_systems(
-            Update,
-            widgets::arrangement_timeline::pulse_recording_headers,
-        );
-        app.add_systems(
-            Update,
-            widgets::arrangement_timeline::update_live_recording_clips,
-        );
-        app.add_systems(
-            Update,
-            widgets::arrangement_timeline::update_live_waveform_bars,
-        );
-        app.add_systems(Update, encoder_automation::update_automation_ring);
-        app.add_systems(Update, encoder_automation::update_motorized_encoders);
-        app.add_systems(Update, encoder_automation::record_automation);
-        app.add_systems(Update, widgets::piano_roll::update_piano_roll_view);
-        app.add_systems(Update, widgets::piano_roll::handle_piano_roll_input);
-        app.add_systems(Update, widgets::piano_roll::update_piano_roll_elements);
-        app.add_systems(Update, widgets::piano_roll::update_piano_roll_animations);
-        app.add_systems(Update, widgets::piano_roll::render_cc_lanes);
-        app.add_systems(Update, widgets::pitch_editor::sync_pitch_editor_with_clip);
-        app.add_systems(Update, widgets::pitch_editor::rebuild_pitch_editor_blobs);
-        app.add_systems(Update, widgets::pitch_editor::update_pitch_editor_view);
-        app.add_systems(Update, widgets::pitch_editor::handle_pitch_editor_input);
-        app.add_systems(Update, widgets::pitch_editor::update_pitch_editor_elements);
-        app.add_systems(
-            Update,
-            widgets::pitch_editor::trigger_pitch_automation_update,
-        );
-        app.add_systems(Update, widgets::score_editor::update_score_editor_view);
-        app.add_systems(Update, widgets::score_editor::handle_score_editor_input);
-        app.add_systems(Update, widgets::score_editor::update_score_editor_elements);
         app.add_systems(
             Update,
             (
-                widgets::score_editor::sync_sequencer_to_score_editor,
-                widgets::score_editor::sync_score_editor_to_sequencer,
+                widgets::plugin_manager::update_plugin_manager,
+                widgets::plugin_manager::update_plugin_cpu_stats,
             )
-                .chain(),
+                .run_if(any_with_component::<PluginManagerState>),
         );
-        app.add_systems(Update, widgets::automation_curve::render_automation_curve);
-        app.add_systems(Update, widgets::custom_envelope::render_custom_envelope);
         app.add_systems(
             Update,
-            widgets::session_launcher::handle_session_launcher_interactions,
+            (
+                widgets::arcade_record_button::update_arcade_button_animations,
+                encoder_automation::handle_arcade_record_keyboard,
+            )
+                .run_if(any_with_component::<ArcadeRecordState>),
+        );
+        app.add_systems(
+            Update,
+            (
+                widgets::arrangement_timeline::interpolate_track_heights,
+                widgets::arrangement_timeline::update_timeline_view,
+                widgets::arrangement_timeline::render_timeline_clips,
+                widgets::arrangement_timeline::update_timeline_clip_animations,
+                widgets::arrangement_timeline::render_timeline_comp_lanes,
+                widgets::arrangement_timeline::render_track_headers,
+                widgets::arrangement_timeline::pulse_recording_headers,
+                widgets::arrangement_timeline::update_live_recording_clips,
+                widgets::arrangement_timeline::update_live_waveform_bars,
+            )
+                .run_if(any_with_component::<ArrangementTimelineState>),
+        );
+        app.add_systems(Update, widgets::arrangement_timeline::handle_timeline_input);
+        app.add_systems(Update, encoder_automation::update_automation_ring);
+        app.add_systems(Update, encoder_automation::update_motorized_encoders);
+        app.add_systems(Update, encoder_automation::record_automation);
+        app.add_systems(
+            Update,
+            (
+                widgets::piano_roll::update_piano_roll_view,
+                widgets::piano_roll::update_piano_roll_elements,
+                widgets::piano_roll::update_piano_roll_animations,
+                widgets::piano_roll::render_cc_lanes,
+            )
+                .run_if(any_with_component::<PianoRollState>),
+        );
+        app.add_systems(Update, widgets::piano_roll::handle_piano_roll_input);
+        app.add_systems(
+            Update,
+            (
+                widgets::pitch_editor::sync_pitch_editor_with_clip,
+                widgets::pitch_editor::rebuild_pitch_editor_blobs,
+                widgets::pitch_editor::update_pitch_editor_view,
+                widgets::pitch_editor::update_pitch_editor_elements,
+                widgets::pitch_editor::trigger_pitch_automation_update,
+            )
+                .run_if(any_with_component::<PitchEditorState>),
+        );
+        app.add_systems(Update, widgets::pitch_editor::handle_pitch_editor_input);
+        app.add_systems(
+            Update,
+            (
+                widgets::score_editor::update_score_editor_view,
+                widgets::score_editor::update_score_editor_elements,
+                (
+                    widgets::score_editor::sync_sequencer_to_score_editor,
+                    widgets::score_editor::sync_score_editor_to_sequencer,
+                )
+                    .chain(),
+            )
+                .run_if(any_with_component::<ScoreEditorState>),
+        );
+        app.add_systems(Update, widgets::score_editor::handle_score_editor_input);
+        app.add_systems(
+            Update,
+            widgets::automation_curve::render_automation_curve
+                .run_if(any_with_component::<AutomationCurveState>),
+        );
+        app.add_systems(
+            Update,
+            widgets::custom_envelope::render_custom_envelope
+                .run_if(any_with_component::<CustomEnvelopeState>),
+        );
+        app.add_systems(
+            Update,
+            widgets::session_launcher::handle_session_launcher_interactions
+                .run_if(any_with_component::<SessionLauncherState>),
         );
         #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
         {
-            app.add_systems(Update, widgets::video_player::update_video_player);
-            app.add_systems(Update, widgets::video_player::sync_video_markers);
+            app.add_systems(
+                Update,
+                (
+                    widgets::video_player::update_video_player,
+                    widgets::video_player::sync_video_markers,
+                )
+                    .run_if(any_with_component::<VideoPlayerState>),
+            );
         }
         app.add_systems(
             Update,
-            widgets::microtonal_scale::update_microtonal_scale_ui,
+            widgets::microtonal_scale::update_microtonal_scale_ui
+                .run_if(any_with_component::<MicrotonalScaleState>),
+        );
+        app.add_systems(
+            Update,
+            touch::handle_daw_editor_touch_gestures
+                .after(vut::touch::SwipeDismissSet)
+                .before(vut::scroll::ScrollTouchSet),
+        );
+        #[cfg(feature = "throttler")]
+        app.add_systems(
+            Update,
+            touch::sync_timeline_keep_awake.run_if(any_with_component::<ArrangementTimelineState>),
         );
     }
 }

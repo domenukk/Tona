@@ -661,7 +661,7 @@ pub fn resolve_sample_file_path(raw_name: &str) -> Option<std::path::PathBuf> {
 
 /// Decodes a mono impulse-response buffer (capped to [`audio_engine::modules::convolution::MAX_IR_LEN`])
 /// for `Convolution(ir: "...")` / `.convolution(ir: "...")`.
-#[cfg(all(feature = "std", feature = "all_modules"))]
+#[cfg(all(feature = "std", feature = "convolution-ir"))]
 #[must_use]
 pub fn load_impulse_response_samples(raw_path: &str) -> Option<Vec<f32>> {
     if raw_path.trim().is_empty() {
@@ -695,8 +695,8 @@ pub fn load_impulse_response_samples(raw_path: &str) -> Option<Vec<f32>> {
     if mono.is_empty() { None } else { Some(mono) }
 }
 
-/// Returns `None` in builds without `std` or `all_modules`.
-#[cfg(not(all(feature = "std", feature = "all_modules")))]
+/// Returns `None` in builds without `std` or `convolution-ir`.
+#[cfg(not(all(feature = "std", feature = "convolution-ir")))]
 #[must_use]
 pub const fn load_impulse_response_samples(_raw_path: &str) -> Option<Vec<f32>> {
     None

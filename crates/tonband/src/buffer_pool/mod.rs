@@ -17,7 +17,7 @@ pub use global::{
     MAX_CHANNELS, MAX_FRAMES, POOL_EXHAUSTION_COUNT, POOL_LEAK_COUNT, PoolExpansionGuard,
     TEST_MUTEX, clear_global_pool, get_leaked_buffers, set_allow_pool_expansion, set_shutdown_flag,
 };
-pub use pool::AudioBufferPool;
+pub use pool::{AudioBufferPool, BufferPoolProfile};
 pub use pooled_buffer::{Poolable, PooledBuffer};
 
 #[cfg(test)]

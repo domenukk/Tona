@@ -17,6 +17,17 @@ pub enum StudioBridgeRequest {
         #[serde(default)]
         quantized: bool,
     },
+    /// Replaces the active `.tona` script together with in-memory companion module files
+    /// (`lib/*.tona`, `visuals/*.tona`, `movements/*.tona`, `patches/*.json`).
+    LoadScriptWithFiles {
+        code: String,
+        #[serde(default)]
+        quantized: bool,
+        #[serde(default)]
+        workspace_files: alloc::collections::BTreeMap<String, String>,
+        #[serde(default)]
+        is_project_switch: bool,
+    },
     /// Applies a remote collaborative peer's script update (`is_remote: true`) without pushing
     /// onto local `jj_repo` undo or letting `JjUndo` revert the peer's edit (`P0-3`).
     LoadRemoteScript {
@@ -190,6 +201,17 @@ pub enum StudioBridgeRequest {
         section_idx: usize,
         new_name: String,
     },
+    /// Inserts explicit `* N` repeat multipliers on any multi-chord clips flagged with `ProgressionLoopsInSection`.
+    FixProgressionLoops,
+    /// Expands or shrinks melodic sequence `seq_index` to `length_bars` (`1..=8` bars).
+    SetMelodicBarCount {
+        seq_index: usize,
+        length_bars: usize,
+    },
+    /// Enables or disables Tona's UDP LAN peer sync.
+    SetLinkEnabled { enabled: bool },
+    /// Returns the current first-party UDP LAN peer sync status snapshot.
+    GetLinkStatus,
     /// Inserts a DSP effect module into `instrument_id`'s signal chain (`>` or `.fx()`).
     InsertEffect {
         #[serde(default, alias = "target_id", alias = "track_id")]
@@ -701,6 +723,24 @@ pub enum StudioBridgeRequest {
         track_name: String,
         patch_json: String,
     },
+    /// Sets the active `MissingPolicy` (`error`, `ignore`, `replace`) and reloads the composition (`ML.107`).
+    #[serde(rename = "set_missing_policy")]
+    SetMissingPolicy { policy: String },
+    /// Returns required host capabilities and the active `MissingPolicy` (`ML.107`).
+    #[serde(
+        rename = "get_missing_capabilities",
+        alias = "get_required_capabilities"
+    )]
+    GetMissingCapabilities {
+        #[serde(default, alias = "source")]
+        code: Option<String>,
+    },
+    /// Downloads and verifies a pinned neural vocal model (`pocket_tts`, `techsinger_svs`) (`ML.107`).
+    #[serde(rename = "pull_vocal_model")]
+    PullVocalModel {
+        #[serde(alias = "model")]
+        kind: String,
+    },
 }
 
 impl Serialize for StudioBridgeRequest {
@@ -735,15 +775,24 @@ impl<'de> Deserialize<'de> for StudioBridgeRequest {
             );
         if let Some(obj) = normalized.as_object_mut()
             && obj.get("cmd").and_then(serde_json::Value::as_str) == Some("load_script")
-            && obj
+        {
+            if obj
                 .remove("is_remote")
                 .and_then(|v| v.as_bool())
                 .is_some_and(|flag| flag)
-        {
-            obj.insert(
-                alloc::string::String::from("cmd"),
-                serde_json::Value::String(alloc::string::String::from("load_remote_script")),
-            );
+            {
+                obj.insert(
+                    alloc::string::String::from("cmd"),
+                    serde_json::Value::String(alloc::string::String::from("load_remote_script")),
+                );
+            } else if obj.contains_key("workspace_files") || obj.contains_key("is_project_switch") {
+                obj.insert(
+                    alloc::string::String::from("cmd"),
+                    serde_json::Value::String(alloc::string::String::from(
+                        "load_script_with_files",
+                    )),
+                );
+            }
         }
         Self::deserialize(normalized).map_err(serde::de::Error::custom)
     }

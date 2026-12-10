@@ -4,6 +4,7 @@ import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/icons/tona_icons.dart';
 import '../../core/models/studio_models.dart';
+import '../../core/widgets/editor_zoom_surface.dart';
 import '../preferences/theme_manager.dart';
 
 TextStyle _trayHelperMonoStyle(
@@ -60,22 +61,26 @@ class BottomDetailAudioToolbarBar extends StatelessWidget {
     Key key,
     TonaIcon icon,
     Color color,
+    String tooltip,
     VoidCallback onTap,
   ) => Padding(
     padding: const EdgeInsets.only(right: 4.0),
-    child: InkWell(
-      key: key,
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(5.0),
-      child: Container(
-        width: 20.0,
-        height: 20.0,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: theme.interactiveSurface,
-          borderRadius: BorderRadius.circular(5.0),
+    child: Tooltip(
+      message: tooltip,
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(5.0),
+        child: Container(
+          width: 20.0,
+          height: 20.0,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: theme.interactiveSurface,
+            borderRadius: BorderRadius.circular(5.0),
+          ),
+          child: TonaSvgIcon(icon, size: 13.0, color: color),
         ),
-        child: TonaSvgIcon(icon, size: 13.0, color: color),
       ),
     ),
   );
@@ -109,7 +114,7 @@ class BottomDetailAudioToolbarBar extends StatelessWidget {
                 child: Center(
                   widthFactor: 1.0,
                   child: Text(
-                    'Zoom: ${(zoomFactor * 100).toInt()}%',
+                    'Zoom: ${(zoomFactor * 100).round()}%',
                     style: _trayHelperMonoStyle(theme.secondaryText),
                   ),
                 ),
@@ -120,18 +125,21 @@ class BottomDetailAudioToolbarBar extends StatelessWidget {
               zoomInKey,
               TonaIcon.zoomIn,
               theme.secondaryText,
-              () => onSetZoom(zoomFactor + 0.25),
+              'Zoom In (Ctrl+Scroll)',
+              () => onSetZoom(zoomFactor * kEditorWheelZoomBase),
             ),
             _buildZoomBtn(
               zoomOutKey,
               TonaIcon.zoomOut,
               theme.secondaryText,
-              () => onSetZoom(zoomFactor - 0.25),
+              'Zoom Out (Ctrl+Scroll)',
+              () => onSetZoom(zoomFactor / kEditorWheelZoomBase),
             ),
             _buildZoomBtn(
               zoomResetKey,
               TonaIcon.refresh,
               theme.mutedText,
+              'Reset Zoom',
               () => onSetZoom(1.0),
             ),
             const SizedBox(width: 8.0),
@@ -185,6 +193,11 @@ class BottomDetailAutomationToolbarBar extends StatelessWidget {
     required this.onLaneChanged,
     required this.onAddPoint,
     required this.onDeletePoint,
+    this.zoomFactor = 1.0,
+    this.zoomInKey,
+    this.zoomOutKey,
+    this.zoomResetKey,
+    this.onSetZoom,
   });
 
   final StudioThemeData theme;
@@ -197,6 +210,32 @@ class BottomDetailAutomationToolbarBar extends StatelessWidget {
   final ValueChanged<int> onLaneChanged;
   final VoidCallback onAddPoint;
   final VoidCallback onDeletePoint;
+  final double zoomFactor;
+  final Key? zoomInKey;
+  final Key? zoomOutKey;
+  final Key? zoomResetKey;
+  final ValueChanged<double>? onSetZoom;
+
+  Widget _buildZoomIconBtn(
+    Key? key,
+    TonaIcon icon,
+    String tooltip,
+    VoidCallback onTap,
+  ) => Tooltip(
+    message: tooltip,
+    child: InkWell(
+      key: key,
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(5.0),
+      child: SizedBox(
+        width: 22.0,
+        height: 22.0,
+        child: Center(
+          child: TonaSvgIcon(icon, size: 13.0, color: theme.secondaryText),
+        ),
+      ),
+    ),
+  );
 
   Widget _buildPill(Key key, String label, VoidCallback onTap) => InkWell(
     key: key,
@@ -298,6 +337,27 @@ class BottomDetailAutomationToolbarBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
+          if (onSetZoom case final ValueChanged<double> setZoom) ...<Widget>[
+            _buildZoomIconBtn(
+              zoomOutKey,
+              TonaIcon.zoomOut,
+              'Zoom Out (Ctrl+Scroll)',
+              () => setZoom(zoomFactor / kEditorWheelZoomBase),
+            ),
+            _buildZoomIconBtn(
+              zoomInKey,
+              TonaIcon.zoomIn,
+              'Zoom In (Ctrl+Scroll)',
+              () => setZoom(zoomFactor * kEditorWheelZoomBase),
+            ),
+            _buildZoomIconBtn(
+              zoomResetKey,
+              TonaIcon.fitScreen,
+              'Reset Zoom',
+              () => setZoom(1.0),
+            ),
+            const SizedBox(width: 6.0),
+          ],
           _buildPill(addPointBtnKey, '+ Point', onAddPoint),
           const SizedBox(width: 6.0),
           _buildPill(deletePointBtnKey, '- Delete', onDeletePoint),

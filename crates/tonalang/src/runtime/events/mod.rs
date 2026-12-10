@@ -144,7 +144,7 @@ fn resolve_fast_canonical_module(raw: &str) -> alloc::borrow::Cow<'static, str> 
 
 impl AudioRuntime {
     #[inline]
-    fn with_sorted_event_zero_alloc<F>(&mut self, event_idx: usize, f: F)
+    pub(crate) fn with_sorted_event_zero_alloc<F>(&mut self, event_idx: usize, f: F)
     where
         F: FnOnce(&mut Self, &mut crate::types::ScheduledEvent),
     {

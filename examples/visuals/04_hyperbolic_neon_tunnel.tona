@@ -7,37 +7,14 @@ bpm: 138
 root: E2
 scale: #minor
 
-kick = Drum(
-    #kick,
-    punch: 0.68,
-    decay: 210ms,
-    gain: 0.58,
-    analog_drift: 0.14,
-)
+kick = Drum(#kick, punch: 0.68, decay: 210ms, gain: 0.58, analog_drift: 0.14)
     .lpf(160hz)
-clap = Drum(
-    #snare,
-    decay: 180ms,
-    tone: 0.5,
-    gain: 0.38,
-    analog_drift: 0.14,
-)
+clap = Drum(#snare, decay: 180ms, tone: 0.5, gain: 0.38, analog_drift: 0.14)
     .lpf(15.6khz)
-hat = Drum(
-    #hat_closed,
-    decay: 65ms,
-    gain: 0.36,
-    analog_drift: 0.14,
-)
+hat = Drum(#hat_closed, decay: 65ms, gain: 0.36, analog_drift: 0.14)
     .eq(high_freq: 10khz, high: 2.5db)
     .lpf(16.2khz)
-acid = PolySynth(
-    waveform: #saw,
-    cutoff: 210hz,
-    res: 0.22,
-    gain: 0.6,
-    slop: 0.18,
-)
+acid = PolySynth(waveform: #saw, cutoff: 210hz, res: 0.22, gain: 0.6, slop: 0.18)
     .lpf(210hz)
 rave = PolySynth(
     waveform: #vibes,

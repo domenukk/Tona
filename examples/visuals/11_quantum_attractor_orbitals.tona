@@ -8,43 +8,27 @@ bpm: 96
 root: F#2
 scale: #minor
 
-kick = Drum(
-    #kick,
-    punch: 0.7,
-    decay: 230ms,
-    gain: 0.62,
-    analog_drift: 0.14,
-)
+kick = Drum(#kick, punch: 0.7, decay: 230ms, gain: 0.62, analog_drift: 0.14)
     .lpf(160hz)
-snare = Drum(
-    #snare,
-    decay: 190ms,
-    tone: 0.55,
-    gain: 0.46,
-    analog_drift: 0.14,
-)
+snare = Drum(#snare, decay: 190ms, tone: 0.55, gain: 0.46, analog_drift: 0.14)
     .lpf(15.6khz)
-hat = Drum(
-    #hat_closed,
-    decay: 60ms,
-    gain: 0.38,
-    analog_drift: 0.14,
-)
-    .eq(high_freq: 10khz, high: 2.5db)
-    .lpf(16.2khz)
+hat = Drum(#hat_closed, brightness: 12khz, decay: 60ms, gain: 0.58, analog_drift: 0.14)
+    .hpf(2.8khz)
+    .eq(high_freq: 10khz, high: 4db)
+    .lpf(17.8khz)
 bass = PolySynth(
     waveform: #saw,
     cutoff: 210hz,
     res: 0.22,
     attack: 10ms,
     release: 220ms,
-    gain: 0.62,
+    gain: 0.48,
     slop: 0.18,
 )
     .lpf(210hz)
 fm_op = PolySynth(
     waveform: #vibes,
-    cutoff: 6.2khz,
+    cutoff: 11.5khz,
     res: 0.2,
     unison: 0.65,
     detune: 0.14,
@@ -53,16 +37,27 @@ fm_op = PolySynth(
     decay: 340ms,
     sustain: 0.7,
     release: 380ms,
-    gain: 0.6,
+    gain: 0.72,
     slop: 0.18,
 )
-    .hpf(340hz)
+    .hpf(360hz)
+    .eq(
+        peak1_freq: 360hz,
+        peak1_gain: -3.5db,
+        peak1_q: 1,
+        peak2_freq: 2.8khz,
+        peak2_gain: 2.6db,
+        peak2_q: 0.9,
+        high_freq: 9.5khz,
+        high: 4db,
+    )
     .chorus(rate: 0.44hz, depth: 0.5, mix: 0.44)
-    .widen(1.62)
-pad = WarmPad(voices: 8, cutoff: 4.4khz, gain: 0.7)
-    .hpf(320hz)
+    .widen(1.56)
+pad = WarmPad(voices: 8, cutoff: 8.2khz, gain: 0.66)
+    .hpf(360hz)
+    .eq(peak1_freq: 360hz, peak1_gain: -4.2db, peak1_q: 1, high_freq: 9khz, high: 3.8db)
     .chorus(rate: 0.35hz, depth: 0.55, mix: 0.48)
-    .widen(1.68)
+    .widen(1.58)
 
 env = EnvelopeFollower(attack: 10ms, release: 160ms)
 

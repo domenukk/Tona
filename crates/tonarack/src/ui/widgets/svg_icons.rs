@@ -40,6 +40,8 @@ pub enum SvgIconKind {
     ChevronLeft,
     /// Right chevron arrow (`>`) for BPM increment.
     ChevronRight,
+    /// Downward chevron arrow for dropdown preset selectors.
+    ChevronDown,
     /// Collapse minus/chevron-up icon for expanded node headers.
     CollapseMinus,
     /// Expand plus/chevron-down icon for collapsed node headers.
@@ -48,6 +50,8 @@ pub enum SvgIconKind {
     PlayTriangle,
     /// Dual vertical pause bars icon for active transport playback.
     PauseBars,
+    /// Solid rounded square icon for transport/sequencer stop state.
+    StopSquare,
     /// Rounded dual-arrow loop cycle icon for transport loop toggle.
     LoopArrows,
     /// Crescent moon icon for activating Dark Mode.
@@ -118,11 +122,33 @@ pub enum SvgIconKind {
     DrumPerc,
     /// 4-point synth / FX accent star for performance pads.
     DrumFx,
+    /// Outline 5-point star icon for unfavorited items in the `Files` browser.
+    StarOutline,
+    /// Solid 5-point star icon for favorited items in the `Files` browser.
+    StarFilled,
+    /// Rounded diskette / save icon for saving patches and presets.
+    SaveFloppy,
+    /// Right-curving redo arrow mirroring [`Self::UndoEdit`].
+    RedoEdit,
+    /// Overlapping dual-card icon for duplicating a module.
+    CopyDuplicate,
+    /// Opposing horizontal arrows (`⇄`) for replacing a module while preserving wires.
+    SwapReplace,
+    /// Minimal trash bin icon for deleting modules, wires, or selections.
+    TrashDelete,
+    /// Four-corner viewfinder frame with center target dot for `Fit Patch` / zoom-to-fit.
+    FitFrame,
+    /// Two separated module cards for ungrouping a module cluster.
+    UngroupCluster,
+    /// Padlock / latch silhouette for hands-free keyboard `Hold`.
+    PinHold,
+    /// Tactile 2×2 rounded-square drum-pad grid icon for `Pads` / `Grid` keyboard modes.
+    PadsGrid,
 }
 
 impl SvgIconKind {
     /// All icon variants for pre-warming and testing the atlas.
-    pub const ALL: [Self; 50] = [
+    pub const ALL: [Self; 63] = [
         Self::PianoKeys,
         Self::PowerBypass,
         Self::DiceSeed,
@@ -134,10 +160,12 @@ impl SvgIconKind {
         Self::SlidersPresets,
         Self::ChevronLeft,
         Self::ChevronRight,
+        Self::ChevronDown,
         Self::CollapseMinus,
         Self::ExpandPlus,
         Self::PlayTriangle,
         Self::PauseBars,
+        Self::StopSquare,
         Self::LoopArrows,
         Self::ThemeMoon,
         Self::ThemeSun,
@@ -173,6 +201,17 @@ impl SvgIconKind {
         Self::DrumCymbal,
         Self::DrumPerc,
         Self::DrumFx,
+        Self::StarOutline,
+        Self::StarFilled,
+        Self::SaveFloppy,
+        Self::RedoEdit,
+        Self::CopyDuplicate,
+        Self::SwapReplace,
+        Self::TrashDelete,
+        Self::FitFrame,
+        Self::UngroupCluster,
+        Self::PinHold,
+        Self::PadsGrid,
     ];
 
     /// Infers a canonical DSP vector icon for common module radio/mode labels (`sine`, `lp`, `oneshot`, etc.).
@@ -379,6 +418,11 @@ pub fn eval_icon_sdf(kind: SvgIconKind, p: Vec2) -> f32 {
             let bot = sd_segment(p, Vec2::new(15.2, 12.0), Vec2::new(9.2, 18.0)) - 1.4;
             top.min(bot)
         }
+        SvgIconKind::ChevronDown => {
+            let left = sd_segment(p, Vec2::new(6.0, 9.2), Vec2::new(12.0, 15.2)) - 1.4;
+            let right = sd_segment(p, Vec2::new(12.0, 15.2), Vec2::new(18.0, 9.2)) - 1.4;
+            left.min(right)
+        }
         SvgIconKind::CollapseMinus => {
             sd_segment(p, Vec2::new(5.8, 12.0), Vec2::new(18.2, 12.0)) - 1.90
         }
@@ -397,6 +441,9 @@ pub fn eval_icon_sdf(kind: SvgIconKind, p: Vec2) -> f32 {
             let left = sd_rounded_box(p, Vec2::new(8.5, 12.0), Vec2::new(1.9, 6.2), 0.9);
             let right = sd_rounded_box(p, Vec2::new(15.5, 12.0), Vec2::new(1.9, 6.2), 0.9);
             left.min(right)
+        }
+        SvgIconKind::StopSquare => {
+            sd_rounded_box(p, Vec2::new(12.0, 12.0), Vec2::new(5.6, 5.6), 1.2)
         }
         SvgIconKind::LoopArrows => {
             let top_run = sd_segment(p, Vec2::new(6.8, 7.2), Vec2::new(17.2, 7.2)) - 1.15;
@@ -713,6 +760,122 @@ pub fn eval_icon_sdf(kind: SvgIconKind, p: Vec2) -> f32 {
             let d1 = sd_segment(p, Vec2::new(7.2, 7.2), Vec2::new(16.8, 16.8)) - 1.05;
             let d2 = sd_segment(p, Vec2::new(16.8, 7.2), Vec2::new(7.2, 16.8)) - 1.05;
             v.min(h).min(d1).min(d2)
+        }
+        SvgIconKind::StarOutline | SvgIconKind::StarFilled => {
+            const OUTER_R: f32 = 8.4;
+            const INNER_R: f32 = 3.7;
+            const STROKE_HALF: f32 = 1.05;
+            let center = Vec2::new(12.0, 12.3);
+            let mut verts = [Vec2::ZERO; 10];
+            for (i, vert) in verts.iter_mut().enumerate() {
+                let angle = -std::f32::consts::FRAC_PI_2 + (i as f32) * std::f32::consts::PI / 5.0;
+                let r = if i % 2 == 0 { OUTER_R } else { INNER_R };
+                *vert = center + Vec2::new(angle.cos() * r, angle.sin() * r);
+            }
+            let mut min_dist = f32::MAX;
+            let mut inside = false;
+            for i in 0..10 {
+                let a = verts[i];
+                let b = verts[(i + 1) % 10];
+                min_dist = min_dist.min(sd_segment(p, a, b));
+                let cond_y = (a.y > p.y) != (b.y > p.y);
+                if cond_y {
+                    let x_int = (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x;
+                    if p.x < x_int {
+                        inside = !inside;
+                    }
+                }
+            }
+            if matches!(kind, SvgIconKind::StarFilled) {
+                if inside { -min_dist } else { min_dist }
+            } else {
+                min_dist - STROKE_HALF
+            }
+        }
+        SvgIconKind::SaveFloppy => {
+            let outer =
+                sd_rounded_box(p, Vec2::new(12.0, 12.0), Vec2::new(8.0, 8.0), 1.8).abs() - 1.15;
+            let shutter =
+                sd_rounded_box(p, Vec2::new(11.4, 6.8), Vec2::new(3.8, 2.6), 0.7).abs() - 1.0;
+            let label =
+                sd_rounded_box(p, Vec2::new(12.0, 16.0), Vec2::new(4.6, 3.4), 0.9).abs() - 1.0;
+            outer.min(shutter).min(label)
+        }
+        SvgIconKind::RedoEdit => eval_icon_sdf(SvgIconKind::UndoEdit, Vec2::new(24.0 - p.x, p.y)),
+        SvgIconKind::CopyDuplicate => {
+            let front =
+                sd_rounded_box(p, Vec2::new(14.4, 14.4), Vec2::new(5.6, 5.6), 1.5).abs() - 1.15;
+            let back_top = sd_segment(p, Vec2::new(4.5, 4.5), Vec2::new(14.5, 4.5)) - 1.15;
+            let back_left = sd_segment(p, Vec2::new(4.5, 4.5), Vec2::new(4.5, 14.5)) - 1.15;
+            let back_stub_r = sd_segment(p, Vec2::new(14.5, 4.5), Vec2::new(14.5, 6.8)) - 1.15;
+            let back_stub_b = sd_segment(p, Vec2::new(4.5, 14.5), Vec2::new(6.8, 14.5)) - 1.15;
+            front
+                .min(back_top)
+                .min(back_left)
+                .min(back_stub_r)
+                .min(back_stub_b)
+        }
+        SvgIconKind::SwapReplace => {
+            let top = sd_segment(p, Vec2::new(5.0, 8.2), Vec2::new(18.6, 8.2)) - 1.2;
+            let top_a = sd_segment(p, Vec2::new(18.8, 8.2), Vec2::new(15.2, 4.8)) - 1.2;
+            let top_b = sd_segment(p, Vec2::new(18.8, 8.2), Vec2::new(15.2, 11.6)) - 1.2;
+            let bot = sd_segment(p, Vec2::new(5.4, 15.8), Vec2::new(19.0, 15.8)) - 1.2;
+            let bot_a = sd_segment(p, Vec2::new(5.2, 15.8), Vec2::new(8.8, 12.4)) - 1.2;
+            let bot_b = sd_segment(p, Vec2::new(5.2, 15.8), Vec2::new(8.8, 19.2)) - 1.2;
+            top.min(top_a).min(top_b).min(bot).min(bot_a).min(bot_b)
+        }
+        SvgIconKind::TrashDelete => {
+            let lid = sd_segment(p, Vec2::new(4.8, 7.0), Vec2::new(19.2, 7.0)) - 1.2;
+            let handle =
+                sd_rounded_box(p, Vec2::new(12.0, 5.2), Vec2::new(2.6, 1.4), 0.8).abs() - 1.0;
+            let body =
+                sd_rounded_box(p, Vec2::new(12.0, 13.8), Vec2::new(5.6, 6.2), 1.4).abs() - 1.15;
+            let slat_l = sd_segment(p, Vec2::new(10.0, 10.6), Vec2::new(10.0, 16.8)) - 0.95;
+            let slat_r = sd_segment(p, Vec2::new(14.0, 10.6), Vec2::new(14.0, 16.8)) - 0.95;
+            lid.min(handle).min(body).min(slat_l).min(slat_r)
+        }
+        SvgIconKind::FitFrame => {
+            let tl = sd_segment(p, Vec2::new(4.4, 4.4), Vec2::new(9.2, 4.4))
+                .min(sd_segment(p, Vec2::new(4.4, 4.4), Vec2::new(4.4, 9.2)))
+                - 1.25;
+            let tr = sd_segment(p, Vec2::new(19.6, 4.4), Vec2::new(14.8, 4.4))
+                .min(sd_segment(p, Vec2::new(19.6, 4.4), Vec2::new(19.6, 9.2)))
+                - 1.25;
+            let bl = sd_segment(p, Vec2::new(4.4, 19.6), Vec2::new(9.2, 19.6))
+                .min(sd_segment(p, Vec2::new(4.4, 19.6), Vec2::new(4.4, 14.8)))
+                - 1.25;
+            let br = sd_segment(p, Vec2::new(19.6, 19.6), Vec2::new(14.8, 19.6))
+                .min(sd_segment(p, Vec2::new(19.6, 19.6), Vec2::new(19.6, 14.8)))
+                - 1.25;
+            let dot = (p - Vec2::new(12.0, 12.0)).length() - 2.2;
+            tl.min(tr).min(bl).min(br).min(dot)
+        }
+        SvgIconKind::UngroupCluster => {
+            let a = sd_rounded_box(p, Vec2::new(7.4, 7.4), Vec2::new(3.6, 3.6), 1.0).abs() - 1.1;
+            let b = sd_rounded_box(p, Vec2::new(16.6, 16.6), Vec2::new(3.6, 3.6), 1.0).abs() - 1.1;
+            let cut = sd_segment(p, Vec2::new(5.5, 18.5), Vec2::new(18.5, 5.5)) - 1.1;
+            a.min(b).min(cut)
+        }
+        SvgIconKind::PinHold => {
+            let body =
+                sd_rounded_box(p, Vec2::new(12.0, 15.2), Vec2::new(6.6, 4.8), 1.6).abs() - 1.2;
+            let rel = p - Vec2::new(12.0, 9.2);
+            let shackle = if rel.y <= 0.0 {
+                (rel.length() - 4.0).abs() - 1.2
+            } else {
+                let l = sd_segment(p, Vec2::new(8.0, 9.2), Vec2::new(8.0, 10.6)) - 1.2;
+                let r = sd_segment(p, Vec2::new(16.0, 9.2), Vec2::new(16.0, 10.6)) - 1.2;
+                l.min(r)
+            };
+            let keyhole = (p - Vec2::new(12.0, 15.2)).length() - 1.5;
+            body.min(shackle).min(keyhole)
+        }
+        SvgIconKind::PadsGrid => {
+            let p00 = sd_rounded_box(p, Vec2::new(7.4, 7.4), Vec2::new(3.3, 3.3), 1.1);
+            let p10 = sd_rounded_box(p, Vec2::new(16.6, 7.4), Vec2::new(3.3, 3.3), 1.1);
+            let p01 = sd_rounded_box(p, Vec2::new(7.4, 16.6), Vec2::new(3.3, 3.3), 1.1);
+            let p11 = sd_rounded_box(p, Vec2::new(16.6, 16.6), Vec2::new(3.3, 3.3), 1.1);
+            p00.min(p10).min(p01).min(p11)
         }
     }
 }

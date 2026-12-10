@@ -9,6 +9,7 @@ class SamplerStudioTopToolbar extends StatelessWidget {
     required this.activeChop,
     required this.showDiskCatalog,
     required this.onToggleDiskCatalog,
+    this.showTitleText = true,
     super.key,
   });
 
@@ -17,6 +18,7 @@ class SamplerStudioTopToolbar extends StatelessWidget {
   final SampleChopLens? activeChop;
   final bool showDiskCatalog;
   final VoidCallback onToggleDiskCatalog;
+  final bool showTitleText;
 
   @override
   Widget build(BuildContext context) {
@@ -70,19 +72,21 @@ class SamplerStudioTopToolbar extends StatelessWidget {
                                 size: 14.0,
                                 color: studioTheme.secondaryText,
                               ),
-                              const SizedBox(width: 6.0),
-                              Text(
-                                'Sampler',
-                                style: TextStyle(
-                                  fontSize: 11.0,
-                                  height: 1.0,
-                                  fontWeight: FontWeight.w700,
-                                  color: studioTheme.secondaryText,
-                                  fontFeatures: const <FontFeature>[
-                                    FontFeature.tabularFigures(),
-                                  ],
+                              if (showTitleText) ...<Widget>[
+                                const SizedBox(width: 6.0),
+                                Text(
+                                  'Sampler',
+                                  style: TextStyle(
+                                    fontSize: 11.0,
+                                    height: 1.0,
+                                    fontWeight: FontWeight.w700,
+                                    color: studioTheme.secondaryText,
+                                    fontFeatures: const <FontFeature>[
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
                                 ),
-                              ),
+                              ],
                             ],
                           ),
                         ),

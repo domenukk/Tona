@@ -8,10 +8,7 @@ use super::{
         MenuContext,
     },
 };
-use crate::{
-    core::module::ModuleRegistry,
-    ui::{theme::Theme, widgets::scroll_container::ScrollContainer},
-};
+use crate::{core::module::ModuleRegistry, ui::theme::Theme};
 
 /// Global Z-index for the full-screen context menu backdrop
 /// (above `Minimap` 95, `FileBrowser` 100, `VirtualKeyboard` 120/130, `TopPanel` 200; below Modals 300..=320).
@@ -28,18 +25,18 @@ const WINDOW_CLAMP_MARGIN_PX: f32 = 10.0;
 const POPUP_PADDING_PX: f32 = 4.0;
 const POPUP_BORDER_PX: f32 = 1.5;
 const POPUP_RADIUS_PX: f32 = 6.0;
-const NODE_MENU_WIDTH_PX: f32 = 350.0;
-const NODE_MENU_HEIGHT_PX: f32 = 276.0;
+const NODE_MENU_WIDTH_PX: f32 = 256.0;
+const NODE_MENU_HEIGHT_PX: f32 = 228.0;
+const MIN_CLAMPED_MENU_WIDTH_PX: f32 = 220.0;
 const COMPACT_MENU_WIDTH_PX: f32 = 200.0;
 const COMPACT_MENU_HEIGHT_PX: f32 = 68.0;
 const WIRE_MENU_WIDTH_PX: f32 = 150.0;
-const NODE_DESC_MAX_HEIGHT_PX: f32 = 200.0;
 const NODE_DESC_FONT_SCALE: f32 = 0.85;
 const POPUP_FONT_SIZE_TITLE: f32 = 16.0;
 const MENU_FONT_SIZE_BODY: f32 = 14.0;
 const MENU_BUTTON_HEIGHT: f32 = 28.0;
-const MAX_DESC_CHARS: usize = 88;
-const TRUNCATE_DESC_CHARS: usize = 85;
+const MAX_DESC_CHARS: usize = 68;
+const TRUNCATE_DESC_CHARS: usize = 65;
 const MIN_WORD_BOUNDARY_CHARS: usize = 40;
 const MIN_TRIM_DESC_CHARS: usize = 24;
 const MIN_UNCLOSED_GROUP_CHARS: usize = 20;
@@ -63,6 +60,53 @@ pub struct ContextMenuResources<'a> {
     pub asset_server: &'a AssetServer,
     pub ui_scale: f32,
     pub expanded_size: bool,
+    pub category_filter: super::state::ModuleCategoryFilter,
+    pub selected_index: usize,
+    pub node_is_bypassed: bool,
+    pub node_is_collapsed: bool,
+}
+
+/// Removes parenthetical internal Rust struct identifiers such as `(AdditiveNode)` or `(AudioModMatrix)`
+/// while keeping normal user-facing audio acronyms like `(LFO)`, `(MIDI)`, `(FM)`, or `(dB)`.
+fn strip_internal_struct_parens(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut rest = input;
+    while let Some(open) = rest.find('(') {
+        let after_open = &rest[open + 1..];
+        let Some(close) = after_open.find(')') else {
+            out.push_str(rest);
+            return out;
+        };
+        let inside = after_open[..close].trim();
+        let is_single_ident = !inside.is_empty()
+            && inside
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'_');
+        let has_inner_camel = inside
+            .as_bytes()
+            .windows(2)
+            .any(|w| w[0].is_ascii_lowercase() && w[1].is_ascii_uppercase());
+        let starts_upper = inside
+            .as_bytes()
+            .first()
+            .is_some_and(u8::is_ascii_uppercase);
+        if is_single_ident && starts_upper && has_inner_camel {
+            let prefix = &rest[..open];
+            out.push_str(prefix.trim_end_matches(' '));
+            rest = &after_open[close + 1..];
+            if !rest.is_empty()
+                && !rest.starts_with([' ', ',', '.', ';', ':', ')', ']'])
+                && !out.ends_with(' ')
+            {
+                out.push(' ');
+            }
+        } else {
+            out.push_str(&rest[..=(open + 1 + close)]);
+            rest = &after_open[close + 1..];
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 /// Extracts a concise single-line plain-text summary from a module's markdown documentation.
@@ -140,6 +184,7 @@ pub fn extract_short_description(md: &str) -> String {
                 output.push(c);
             }
         }
+        let output = strip_internal_struct_parens(&output);
         if output.chars().count() > MAX_DESC_CHARS {
             return truncate_description_cleanly(&output);
         }
@@ -284,12 +329,13 @@ fn alnum_lowercase(input: &str) -> String {
         .collect()
 }
 
-/// Returns sorted module keys matching `search_query` (case-insensitive and alphanumeric-normalized
-/// across both canonical and display names).
+/// Returns sorted module keys matching `search_query` and `category` in exact visual grid order
+/// (canonical alphabetical order matching spawned `GlobalMenuModuleCard` siblings).
 #[must_use]
-pub(super) fn matching_sorted_modules<'a>(
+pub fn visible_grid_modules<'a>(
     registry: &'a ModuleRegistry,
     search_query: &str,
+    category: super::state::ModuleCategoryFilter,
 ) -> Vec<&'a str> {
     let query_lower = search_query.trim().to_ascii_lowercase();
     let query_alnum = alnum_lowercase(&query_lower);
@@ -298,6 +344,9 @@ pub(super) fn matching_sorted_modules<'a>(
         .keys()
         .map(String::as_str)
         .filter(|name| {
+            if !category.matches(name) {
+                return false;
+            }
             if query_lower.is_empty() {
                 return true;
             }
@@ -309,25 +358,33 @@ pub(super) fn matching_sorted_modules<'a>(
                         || alnum_lowercase(&display).contains(&query_alnum)))
         })
         .collect();
-    items.sort_unstable_by(|a, b| {
-        if query_lower.is_empty() {
-            return a.cmp(b);
-        }
-        let rank = |name: &str| -> u8 {
-            let lower = name.to_ascii_lowercase();
-            let disp =
-                crate::ui::widgets::node::format_module_display_name(name).to_ascii_lowercase();
-            if lower == query_lower || disp == query_lower {
-                0
-            } else if lower.starts_with(&query_lower) || disp.starts_with(&query_lower) {
-                1
-            } else {
-                2
-            }
-        };
-        rank(a).cmp(&rank(b)).then_with(|| a.cmp(b))
-    });
+    items.sort_unstable();
     items
+}
+
+/// Returns the best initial highlighted card index inside `visible_items` for `search_query`.
+#[must_use]
+pub(super) fn best_match_index_in_grid(visible_items: &[&str], search_query: &str) -> usize {
+    let query_lower = search_query.trim().to_ascii_lowercase();
+    if query_lower.is_empty() || visible_items.is_empty() {
+        return 0;
+    }
+    let rank = |name: &str| -> u8 {
+        let lower = name.to_ascii_lowercase();
+        let disp = crate::ui::widgets::node::format_module_display_name(name).to_ascii_lowercase();
+        if lower == query_lower || disp == query_lower {
+            0
+        } else if lower.starts_with(&query_lower) || disp.starts_with(&query_lower) {
+            1
+        } else {
+            2
+        }
+    };
+    visible_items
+        .iter()
+        .enumerate()
+        .min_by_key(|&(idx, name)| (rank(name), idx))
+        .map_or(0, |(idx, _)| idx)
 }
 
 struct SpawnContext<'a, 'w, 's> {
@@ -338,22 +395,9 @@ struct SpawnContext<'a, 'w, 's> {
     window_size: Option<(f32, f32)>,
 }
 
-#[must_use]
-const fn scale_val_px(val: Val, scale: f32) -> Val {
-    match val {
-        Val::Px(v) => Val::Px(v * scale),
-        other => other,
-    }
-}
-
-#[must_use]
-const fn scale_ui_rect(rect: UiRect, scale: f32) -> UiRect {
-    UiRect {
-        left: scale_val_px(rect.left, scale),
-        right: scale_val_px(rect.right, scale),
-        top: scale_val_px(rect.top, scale),
-        bottom: scale_val_px(rect.bottom, scale),
-    }
+struct MenuBtnColors {
+    bg: Color,
+    text: Color,
 }
 
 impl SpawnContext<'_, '_, '_> {
@@ -385,7 +429,11 @@ impl SpawnContext<'_, '_, '_> {
         estimated_height: f32,
         build_menu: impl FnOnce(&mut ChildSpawnerCommands),
     ) {
-        self.clamp_position(width, estimated_height);
+        let clamped_width = self.window_size.map_or(width, |(win_w, _)| {
+            let max_w = (win_w - WINDOW_CLAMP_MARGIN_PX * 2.0).max(MIN_CLAMPED_MENU_WIDTH_PX);
+            width.min(max_w)
+        });
+        self.clamp_position(clamped_width, estimated_height);
         let inv_scale = self.inv_scale();
         let position = self.position;
         let overlay_cam = self.overlay_cam;
@@ -414,11 +462,12 @@ impl SpawnContext<'_, '_, '_> {
                             position_type: PositionType::Absolute,
                             left: Val::Px(position.x * inv_scale),
                             top: Val::Px(position.y * inv_scale),
-                            width: Val::Px(width * inv_scale),
+                            width: Val::Px(clamped_width * inv_scale),
                             flex_direction: FlexDirection::Column,
                             padding: UiRect::all(Val::Px(POPUP_PADDING_PX * inv_scale)),
                             border: UiRect::all(Val::Px(POPUP_BORDER_PX * inv_scale)),
                             border_radius: BorderRadius::all(Val::Px(POPUP_RADIUS_PX * inv_scale)),
+                            overflow: Overflow::clip(),
                             ..default()
                         },
                         Interaction::default(),
@@ -441,21 +490,53 @@ impl SpawnContext<'_, '_, '_> {
         action: ContextMenuAction,
         inv_scale: f32,
     ) {
+        Self::spawn_menu_button_inner(
+            menu,
+            label,
+            None,
+            font,
+            MenuBtnColors {
+                bg,
+                text: text_color,
+            },
+            action,
+            inv_scale,
+        );
+    }
+
+    fn spawn_menu_button_inner(
+        menu: &mut ChildSpawnerCommands,
+        label: &str,
+        icon: Option<crate::ui::widgets::svg_icons::SvgIconKind>,
+        font: &Handle<Font>,
+        colors: MenuBtnColors,
+        action: ContextMenuAction,
+        inv_scale: f32,
+    ) {
         menu.spawn((
             Button,
             Node {
                 width: Val::Percent(100.0),
                 height: Val::Px(MENU_BUTTON_HEIGHT * inv_scale),
                 padding: UiRect::horizontal(Val::Px(8.0 * inv_scale)),
+                column_gap: Val::Px(6.0 * inv_scale),
                 border_radius: BorderRadius::all(Val::Px(4.0 * inv_scale)),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
                 ..default()
             },
-            BackgroundColor(bg),
+            BackgroundColor(colors.bg),
             ContextMenuItem(action),
         ))
         .with_children(|btn| {
+            if let Some(icon_kind) = icon {
+                crate::ui::widgets::svg_icons::spawn_svg_icon(
+                    btn,
+                    icon_kind,
+                    13.0 * inv_scale,
+                    colors.text,
+                );
+            }
             btn.spawn((
                 Text::new(label),
                 TextFont {
@@ -463,7 +544,7 @@ impl SpawnContext<'_, '_, '_> {
                     font_size: bevy::text::FontSize::Px(MENU_FONT_SIZE_BODY * inv_scale),
                     ..default()
                 },
-                TextColor(text_color),
+                TextColor(colors.text),
                 Pickable::IGNORE,
                 bevy::ui::FocusPolicy::Pass,
             ));
@@ -482,28 +563,45 @@ impl SpawnContext<'_, '_, '_> {
         let asset_server_font = self.resources.asset_server.load(Theme::font_main());
         let node_id = *node_id;
         let display_name = crate::ui::widgets::node::format_module_display_name(name).into_owned();
-        let desc_lines = crate::ui::widgets::markdown::parse_markdown_lines(
-            description,
-            self.resources.asset_server,
-            NODE_DESC_FONT_SCALE,
-        );
+        let short_desc = extract_short_description(description);
+
+        let node_is_bypassed = self.resources.node_is_bypassed;
+        let node_is_collapsed = self.resources.node_is_collapsed;
+        let docs_title = display_name.clone();
+        let docs_md = description.to_string();
 
         self.spawn_menu_with_backdrop(NODE_MENU_WIDTH_PX, NODE_MENU_HEIGHT_PX, |menu| {
             menu.spawn((
                 Text::new(display_name),
                 TextFont {
-                    font: bevy::text::FontSource::Handle(asset_server_font),
+                    font: bevy::text::FontSource::Handle(asset_server_font.clone()),
                     font_size: bevy::text::FontSize::Px(POPUP_FONT_SIZE_TITLE * inv_scale),
                     ..default()
                 },
                 TextColor(Theme::INK_PRIMARY),
                 Node {
-                    margin: UiRect::bottom(Val::Px(4.0 * inv_scale)),
+                    margin: UiRect::bottom(Val::Px(2.0 * inv_scale)),
                     ..default()
                 },
             ));
 
-            spawn_markdown_description(menu, &desc_lines, inv_scale);
+            menu.spawn((
+                Text::new(short_desc),
+                TextFont {
+                    font: bevy::text::FontSource::Handle(asset_server_font),
+                    font_size: bevy::text::FontSize::Px(
+                        MENU_FONT_SIZE_BODY * NODE_DESC_FONT_SCALE * inv_scale,
+                    ),
+                    ..default()
+                },
+                TextColor(Theme::INK_SECONDARY),
+                Node {
+                    margin: UiRect::bottom(Val::Px(2.0 * inv_scale)),
+                    ..default()
+                },
+                Pickable::IGNORE,
+                bevy::ui::FocusPolicy::Pass,
+            ));
 
             menu.spawn((
                 Node {
@@ -515,32 +613,117 @@ impl SpawnContext<'_, '_, '_> {
                 BackgroundColor(Theme::CHASSIS_SEAM),
             ));
 
-            Self::spawn_menu_button(
+            let bypass_label = if node_is_bypassed { "Enable" } else { "Bypass" };
+            let collapse_label = if node_is_collapsed {
+                "Expand"
+            } else {
+                "Collapse"
+            };
+            let collapse_icon = if node_is_collapsed {
+                crate::ui::widgets::svg_icons::SvgIconKind::ExpandPlus
+            } else {
+                crate::ui::widgets::svg_icons::SvgIconKind::CollapseMinus
+            };
+            let spacer = |m: &mut ChildSpawnerCommands| {
+                m.spawn((
+                    Node {
+                        width: Val::Percent(100.0),
+                        height: Val::Px(3.0 * inv_scale),
+                        ..default()
+                    },
+                    Pickable::IGNORE,
+                    bevy::ui::FocusPolicy::Pass,
+                ));
+            };
+
+            Self::spawn_menu_button_inner(
                 menu,
-                "Replace Node...",
+                "Duplicate",
+                Some(crate::ui::widgets::svg_icons::SvgIconKind::CopyDuplicate),
                 &font,
-                ACTION_BTN_BG_REST,
-                Theme::INK_PRIMARY,
-                ContextMenuAction::OpenReplaceForNode(entity),
+                MenuBtnColors {
+                    bg: ACTION_BTN_BG_REST,
+                    text: Theme::INK_PRIMARY,
+                },
+                ContextMenuAction::DuplicateNode(node_id),
                 inv_scale,
             );
-
+            spacer(menu);
             menu.spawn((
                 Node {
                     width: Val::Percent(100.0),
-                    height: Val::Px(3.0 * inv_scale),
+                    flex_direction: FlexDirection::Row,
+                    column_gap: Val::Px(3.0 * inv_scale),
                     ..default()
                 },
                 Pickable::IGNORE,
                 bevy::ui::FocusPolicy::Pass,
-            ));
-
-            Self::spawn_menu_button(
+            ))
+            .with_children(|row| {
+                Self::spawn_menu_button_inner(
+                    row,
+                    bypass_label,
+                    Some(crate::ui::widgets::svg_icons::SvgIconKind::PowerBypass),
+                    &font,
+                    MenuBtnColors {
+                        bg: ACTION_BTN_BG_REST,
+                        text: Theme::INK_PRIMARY,
+                    },
+                    ContextMenuAction::ToggleBypassNode(node_id, entity),
+                    inv_scale,
+                );
+                Self::spawn_menu_button_inner(
+                    row,
+                    collapse_label,
+                    Some(collapse_icon),
+                    &font,
+                    MenuBtnColors {
+                        bg: ACTION_BTN_BG_REST,
+                        text: Theme::INK_PRIMARY,
+                    },
+                    ContextMenuAction::ToggleCollapseNode(node_id, entity),
+                    inv_scale,
+                );
+            });
+            spacer(menu);
+            Self::spawn_menu_button_inner(
                 menu,
-                "Delete Node",
+                "Replace",
+                Some(crate::ui::widgets::svg_icons::SvgIconKind::SwapReplace),
                 &font,
-                DESTRUCTIVE_BTN_BG_REST,
-                Color::WHITE,
+                MenuBtnColors {
+                    bg: ACTION_BTN_BG_REST,
+                    text: Theme::INK_PRIMARY,
+                },
+                ContextMenuAction::OpenReplaceForNode(entity),
+                inv_scale,
+            );
+            spacer(menu);
+            Self::spawn_menu_button_inner(
+                menu,
+                "Docs",
+                Some(crate::ui::widgets::svg_icons::SvgIconKind::HelpQuestion),
+                &font,
+                MenuBtnColors {
+                    bg: ACTION_BTN_BG_REST,
+                    text: Theme::INK_PRIMARY,
+                },
+                ContextMenuAction::OpenModuleDocs {
+                    title: docs_title,
+                    markdown: docs_md,
+                },
+                inv_scale,
+            );
+            spacer(menu);
+            Self::spawn_menu_button_inner(
+                menu,
+                "Delete",
+                Some(crate::ui::widgets::svg_icons::SvgIconKind::TrashDelete),
+                &font,
+                MenuBtnColors {
+                    bg: DESTRUCTIVE_BTN_BG_REST,
+                    text: Color::WHITE,
+                },
                 ContextMenuAction::DeleteNode(node_id, entity),
                 inv_scale,
             );
@@ -575,12 +758,15 @@ impl SpawnContext<'_, '_, '_> {
                 },
             ));
 
-            Self::spawn_menu_button(
+            Self::spawn_menu_button_inner(
                 menu,
-                "MIDI Learn...",
+                "MIDI Learn",
+                Some(crate::ui::widgets::svg_icons::SvgIconKind::PianoKeys),
                 &font,
-                ACTION_BTN_BG_REST,
-                Theme::INK_PRIMARY,
+                MenuBtnColors {
+                    bg: ACTION_BTN_BG_REST,
+                    text: Theme::INK_PRIMARY,
+                },
                 ContextMenuAction::MidiLearn(node_id, param_name),
                 inv_scale,
             );
@@ -595,12 +781,15 @@ impl SpawnContext<'_, '_, '_> {
             WIRE_MENU_WIDTH_PX,
             MENU_BUTTON_HEIGHT + POPUP_PADDING_PX * 2.0,
             |menu| {
-                Self::spawn_menu_button(
+                Self::spawn_menu_button_inner(
                     menu,
-                    "Delete Wire",
+                    "Delete",
+                    Some(crate::ui::widgets::svg_icons::SvgIconKind::TrashDelete),
                     &font,
-                    DESTRUCTIVE_BTN_BG_REST,
-                    Color::WHITE,
+                    MenuBtnColors {
+                        bg: DESTRUCTIVE_BTN_BG_REST,
+                        text: Color::WHITE,
+                    },
                     ContextMenuAction::DeleteWire(wire_entity),
                     inv_scale,
                 );
@@ -641,80 +830,6 @@ impl SpawnContext<'_, '_, '_> {
             );
         });
     }
-}
-
-fn spawn_markdown_description(
-    menu: &mut ChildSpawnerCommands,
-    desc_lines: &[crate::ui::widgets::markdown::MarkdownLine],
-    inv_scale: f32,
-) {
-    menu.spawn((
-        Node {
-            width: Val::Percent(100.0),
-            max_height: Val::Px(NODE_DESC_MAX_HEIGHT_PX * inv_scale),
-            flex_direction: FlexDirection::Column,
-            overflow: Overflow::clip_y(),
-            margin: UiRect::bottom(Val::Px(10.0 * inv_scale)),
-            ..default()
-        },
-        ScrollContainer::default(),
-        Interaction::default(),
-        bevy::ui::RelativeCursorPosition::default(),
-    ))
-    .with_children(|scroll_container| {
-        scroll_container
-            .spawn((
-                Node {
-                    flex_direction: FlexDirection::Column,
-                    ..default()
-                },
-                Visibility::default(),
-                InheritedVisibility::default(),
-                ViewVisibility::default(),
-            ))
-            .with_children(|content| {
-                for line in desc_lines {
-                    let Some((first, rest)) = line.spans.split_first() else {
-                        continue;
-                    };
-                    content
-                        .spawn((
-                            Node {
-                                width: Val::Percent(100.0),
-                                margin: scale_ui_rect(line.margin, inv_scale),
-                                ..default()
-                            },
-                            Text::new(first.text.clone()),
-                            TextFont {
-                                font: bevy::text::FontSource::Handle(first.font.clone()),
-                                font_size: bevy::text::FontSize::Px(first.font_size * inv_scale),
-                                ..default()
-                            },
-                            TextColor(first.color),
-                            crate::ui::widgets::markdown::MarkdownText,
-                            Visibility::default(),
-                            InheritedVisibility::default(),
-                            ViewVisibility::default(),
-                        ))
-                        .with_children(|text_parent| {
-                            for span in rest {
-                                text_parent.spawn((
-                                    TextSpan::new(span.text.clone()),
-                                    TextFont {
-                                        font: bevy::text::FontSource::Handle(span.font.clone()),
-                                        font_size: bevy::text::FontSize::Px(
-                                            span.font_size * inv_scale,
-                                        ),
-                                        ..default()
-                                    },
-                                    TextColor(span.color),
-                                    crate::ui::widgets::markdown::MarkdownText,
-                                ));
-                            }
-                        });
-                }
-            });
-    });
 }
 
 pub fn spawn_context_menu(

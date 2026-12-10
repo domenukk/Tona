@@ -133,7 +133,7 @@ void main() {
           restoreFromDisk: false,
         );
 
-        // (a) Spawn track -> offline lane insertion uses empty audioPeaks/previewSteps & zero synthetic [0.4, 0.7, 0.5, 0.8] peaks
+        // (a) Spawn track -> emits clean single declaration with no phantom auto-inserted clip or synthetic [0.4, 0.7, 0.5, 0.8] peaks
         final offlineBridge = TonaRustBridge.open(
           explicitLibraryPath: '/nonexistent/libtonalang_absent.so',
           serverBaseUrl: 'http://127.0.0.1:1',
@@ -149,30 +149,34 @@ void main() {
           varName: 'lead_arp',
           moduleType: 'PolySynth',
         );
+        expect(
+          offlineCtrl.trackFileSource('tracks/lead_arp.tona').trim(),
+          equals('lead_arp = PolySynth()'),
+        );
         final offlineClips = offlineCtrl.arranger.clipsForTrack('lead_arp');
-        expect(offlineClips, isNotEmpty);
-        expect(offlineClips.first.audioPeaks ?? const <double>[], isEmpty);
-        expect(offlineClips.first.previewSteps, isEmpty);
+        expect(offlineClips, isEmpty);
 
         controller.spawnInstrument(
           varName: 'lead_arp',
           moduleType: 'PolySynth',
         );
         final clips = controller.arranger.clipsForTrack('lead_arp');
-        expect(clips, isNotEmpty);
-        expect(
-          clips.first.audioPeaks,
-          isNot(equals(const <double>[0.4, 0.7, 0.5, 0.8])),
-        );
-        expect(
-          clips.first.previewSteps,
-          isNot(equals(const <double>[0.4, 0.7, 0.5, 0.8])),
-        );
+        for (final clip in clips) {
+          expect(
+            clip.audioPeaks,
+            isNot(equals(const <double>[0.4, 0.7, 0.5, 0.8])),
+          );
+          expect(
+            clip.previewSteps,
+            isNot(equals(const <double>[0.4, 0.7, 0.5, 0.8])),
+          );
+        }
 
         controller.spawnTrackFile('tracks/custom_lane.tona');
         final laneSrc = controller.trackFileSource('tracks/custom_lane.tona');
-        expect(laneSrc, contains('song {\n    #intro\n'));
+        expect(laneSrc.trim(), equals('custom_lane = PolySynth()'));
         expect(laneSrc, isNot(contains('1..5 #intro')));
+        expect(laneSrc, isNot(contains('song {')));
 
         // (b) When no sample chop exists, mutators do NOT auto-inject 'amen_chop'
         expect(controller.activeSampleChop, isNull);

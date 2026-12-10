@@ -10,6 +10,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/models/studio_models.dart';
 import '../../core/models/studio_preferences_models.dart';
 import '../../core/view_models/detail_editor_view_model.dart';
+import '../../core/widgets/editor_zoom_surface.dart';
 import '../../core/widgets/studio_controls.dart';
 import '../preferences/theme_manager.dart';
 import 'drum_and_euclidean_matrix_panel.dart';
@@ -20,6 +21,7 @@ import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 export 'drum_and_euclidean_matrix_panel.dart';
 export 'piano_roll_widgets.dart';
 
+part 'piano_roll_draw_and_zoom_part.dart';
 part 'piano_roll_expressive_part.dart';
 part 'piano_roll_header_part.dart';
 part 'piano_roll_live_keyboard_part.dart';
@@ -129,9 +131,26 @@ class PianoRollTouchStudio extends StatefulWidget {
   final List<PianoRollPitch> ghostTrackNotes;
 
   static const String _canonicalPitchCsv = 'C,C#,D,Eb,E,F,F#,G,Ab,A,Bb,B';
+  static const String _sharpPitchCsv = 'C,C#,D,D#,E,F,F#,G,G#,A,A#,B';
   static final List<String> _canonicalPitchNames = _canonicalPitchCsv.split(
     ',',
   );
+  static final List<String> _sharpPitchNames = _sharpPitchCsv.split(',');
+  static const Set<String> _sharpMajorRoots = <String>{'G', 'D', 'A', 'E', 'B'};
+  static const Set<String> _sharpQualitySet = <String>{
+    '',
+    'maj',
+    'major',
+    'maj7',
+    'maj9',
+    '7',
+    'dom7',
+    '9',
+    'dom9',
+    'aug',
+    'sus2',
+    'sus4',
+  };
 
   /// Formats an FL-style pitch glide / slide note AST token (`"C3->C4"`).
   static String formatSlideNoteToken(String fromNote, String toNote) =>
@@ -170,10 +189,17 @@ class PianoRollTouchStudio extends StatefulWidget {
       'sus2' => const <int>[0, 2, 7],
       _ => const <int>[0, 4, 7],
     };
+    final useSharpSpelling =
+        rootPitchName.contains('#') ||
+        (!rootPitchName.contains('b') &&
+            _sharpMajorRoots.contains(rootPitchName) &&
+            _sharpQualitySet.contains(q));
+    final pitchNames =
+        useSharpSpelling ? _sharpPitchNames : _canonicalPitchNames;
     final tokens = intervals
         .map((int semi) {
           final midi = (rootMidi + semi).clamp(12, 115);
-          return '${_canonicalPitchNames[midi % 12]}${(midi ~/ 12) - 1}';
+          return '${pitchNames[midi % 12]}${(midi ~/ 12) - 1}';
         })
         .join(' ');
     return '<$tokens>';
@@ -313,6 +339,13 @@ class _PianoRollTouchStudioState extends State<PianoRollTouchStudio>
   double _verticalZoom = 1.0;
   double _pinchBaseHZoom = 1.0;
   double _pinchBaseVZoom = 1.0;
+  double _lastMatrixGridWidth = 320.0;
+  double _lastMatrixViewportHeight = 200.0;
+  double _lastMatrixRowHeight = 26.0;
+  double? _rulerZoomAnchorX;
+  bool _phoneZoomFitRequested = false;
+  _PianoRollVerticalZoomAnchor? _pendingVerticalZoomAnchor;
+  _PianoRollNoteDrawSession? _activeNoteDraw;
   final Set<String> _selectedNoteKeys = <String>{};
   final Map<String, double> _mutedNoteVelocityCache = <String, double>{};
   final FocusNode _pianoRollFocusNode = FocusNode(
@@ -457,13 +490,65 @@ class _PianoRollTouchStudioState extends State<PianoRollTouchStudio>
   }
 
   void _syncCompactModeFromSelection() {
+    final selId = widget.controller.selectedInstrumentId;
+    if (selId != null && selId != _lastObservedInstrumentId) {
+      final seqs = widget.controller.lens.melodicSequences;
+      if (widget.controller.activeMelodicSequence?.instrumentId != selId) {
+        final rawEditSec =
+            (_followPlayhead && widget.controller.isPlaying)
+                ? (widget.controller.telemetryNotifier.value.activeSection ??
+                    '')
+                : (widget.controller.currentEditingSectionName ?? '');
+        final activeSec = rawEditSec.replaceFirst('#', '').trim().toLowerCase();
+        int matchIdx =
+            activeSec.isEmpty
+                ? -1
+                : seqs.indexWhere(
+                  (m) =>
+                      m.instrumentId == selId &&
+                      m.sectionName
+                              .replaceFirst('#', '')
+                              .trim()
+                              .toLowerCase() ==
+                          activeSec,
+                );
+        if (matchIdx < 0) {
+          matchIdx = seqs.indexWhere((m) => m.instrumentId == selId);
+        }
+        if (matchIdx >= 0 &&
+            matchIdx != widget.controller.selectedMelodicSequenceIndex) {
+          final phase = SchedulerBinding.instance.schedulerPhase;
+          if (phase == SchedulerPhase.persistentCallbacks ||
+              phase == SchedulerPhase.midFrameMicrotasks) {
+            final targetIdx = matchIdx;
+            SchedulerBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              if (widget.controller.selectedInstrumentId == selId &&
+                  targetIdx < widget.controller.lens.melodicSequences.length &&
+                  targetIdx != widget.controller.selectedMelodicSequenceIndex) {
+                widget.controller.selectMelodicSequence(
+                  targetIdx,
+                  focusScript: false,
+                  syncClipSelection: false,
+                );
+              }
+            });
+          } else {
+            widget.controller.selectMelodicSequence(
+              matchIdx,
+              focusScript: false,
+              syncClipSelection: false,
+            );
+          }
+        }
+      }
+    }
     if (widget.controller.activeTab == StudioWorkbenchTab.pianoRoll) {
       _showDrumMatrixInCompactMode = false;
       _showSamplerInCompactMode = false;
-      _lastObservedInstrumentId = widget.controller.selectedInstrumentId;
+      _lastObservedInstrumentId = selId;
       return;
     }
-    final selId = widget.controller.selectedInstrumentId;
     if (selId != null && selId != _lastObservedInstrumentId) {
       _lastObservedInstrumentId = selId;
       if (widget.controller.sampleChops.any((c) => c.instrumentId == selId)) {
@@ -710,12 +795,44 @@ class _PianoRollTouchStudioState extends State<PianoRollTouchStudio>
     MelodicSequenceLens activeSeq,
     String quality,
   ) {
+    final stepIdx = _resolveSelectedStepIndex(activeSeq);
+    String rootNote = controller.lens.root;
+    if (_selectedNoteKeys.isNotEmpty && stepIdx < activeSeq.steps.length) {
+      final prefix = '${activeSeq.sequenceIndex}_${stepIdx}_';
+      final selectedNames = <String>[
+        for (final k in _selectedNoteKeys)
+          if (k.startsWith(prefix)) k.substring(prefix.length),
+      ];
+      if (selectedNames.isNotEmpty) {
+        selectedNames.sort(
+          (String a, String b) =>
+              _noteNameToSortableMidi(a).compareTo(_noteNameToSortableMidi(b)),
+        );
+        rootNote = selectedNames.first;
+      }
+    } else if (stepIdx < activeSeq.steps.length) {
+      final step = activeSeq.steps[stepIdx];
+      if (!step.isRest && !step.isTie && step.pitches.isNotEmpty) {
+        final lowest = step.pitches.reduce(
+          (PianoRollPitch a, PianoRollPitch b) => a.midi <= b.midi ? a : b,
+        );
+        if (lowest.noteName.trim().isNotEmpty) {
+          rootNote = lowest.noteName;
+        }
+      }
+    }
     controller.stampChordAtStep(
       seqIndex: activeSeq.sequenceIndex,
-      stepIndex: _resolveSelectedStepIndex(activeSeq),
-      rootNote: controller.lens.root,
+      stepIndex: stepIdx,
+      rootNote: rootNote,
       chordQuality: quality,
     );
+  }
+
+  static int _noteNameToSortableMidi(String raw) {
+    final parsed = _parsePianoRollPitchAndOctave(raw.trim());
+    if (parsed == null) return 60;
+    return (parsed.$2 + 1) * 12 + _extractRootMidiPitchClass(parsed.$1);
   }
 
   void _applySlideToSelectedStep(MelodicSequenceLens activeSeq) {
@@ -762,6 +879,10 @@ class _PianoRollTouchStudioState extends State<PianoRollTouchStudio>
     MelodicSequenceLens activeSeq,
     List<PianoRollPitch> rowPitches,
   ) {
+    if (_velocityDrawerOverride == true) {
+      final available = math.max(0.0, box.maxHeight - 52.0);
+      return (box.maxHeight * 0.44).clamp(64.0, 84.0).clamp(0.0, available);
+    }
     final maxAllowed = (box.maxHeight - 2.0).clamp(0.0, 72.0);
     final minLane =
         box.maxHeight >= 155.0
@@ -776,7 +897,7 @@ class _PianoRollTouchStudioState extends State<PianoRollTouchStudio>
     final double raw =
         _liveKeysDeckOpen
             ? (box.maxHeight * 0.28).clamp(30.0, 42.0)
-            : (box.maxHeight < 215.0 && spanRows >= 10 && spanRows <= 14
+            : (box.maxHeight < 215.0 && spanRows >= 10 && spanRows <= 16
                 ? (rem >= 28.0
                     ? rem.clamp(28.0, minLane)
                     : (box.maxHeight < 150.0
@@ -788,12 +909,15 @@ class _PianoRollTouchStudioState extends State<PianoRollTouchStudio>
     return raw.clamp(0.0, maxAllowed);
   }
 
-  void _setPianoRollZoom(double hZoom, double vZoom) {
-    setState(() {
-      _horizontalZoom = hZoom.clamp(1.0, 3.0);
-      _verticalZoom = vZoom.clamp(0.75, 2.2);
-    });
-  }
+  void _setPianoRollZoom(
+    double hZoom,
+    double vZoom, {
+    bool fitToView = false,
+  }) => _applyPianoRollZoom(
+    nextHZoom: hZoom,
+    nextVZoom: vZoom,
+    fitToView: fitToView,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -903,113 +1027,103 @@ class _PianoRollTouchStudioState extends State<PianoRollTouchStudio>
                           )
                         else if (activeSeq == null)
                           Expanded(
-                            child: Center(
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onDoubleTap: () {
-                                  if (controller
-                                      .lens
-                                      .melodicSequences
-                                      .isEmpty) {
-                                    controller.spawnInstrument(
-                                      varName: 'lead',
-                                      moduleType: 'PolySynth',
-                                    );
-                                  }
-                                  controller.appendPianoRollStep(
-                                    seqIndex: 0,
-                                    noteName: controller.lens.root,
-                                  );
-                                },
-                                child: Container(
-                                  key: const Key(
-                                    'piano_roll_empty_state_badge',
-                                  ),
-                                  height: 26.0,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10.0,
-                                  ),
-                                  decoration: _prClearDeco(),
-                                  child: Center(
-                                    widthFactor: 1.0,
-                                    child: Text(
-                                      'No melodic clip on this track — double-click to create one',
-                                      style: _prMonoStyle(
-                                        theme.secondaryText,
-                                        fontSize: 11.5,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+                            child: _buildEmptyMelodicClipState(context, theme),
                           )
                         else ...<Widget>[
-                          _buildTimelineBeatRuler(
-                            activeSeq,
-                            compactVerticalTray: compactVerticalTray,
-                          ),
-                          Divider(
-                            height: AppConstants.dividerThickness,
-                            thickness: AppConstants.dividerThickness,
-                            color: theme.divider,
-                          ),
                           Expanded(
-                            child: LayoutBuilder(
-                              builder: (
-                                BuildContext context,
-                                BoxConstraints box,
-                              ) {
-                                final laneHeight =
-                                    showVelocityDrawer
-                                        ? _computeVelocityLaneHeight(
-                                          box,
-                                          activeSeq,
-                                          rowPitches,
-                                        )
-                                        : 0.0;
-                                return Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: <Widget>[
-                                    Expanded(
-                                      child: _buildPitchStepMatrix(
-                                        activeSeq,
-                                        rowPitches,
-                                        scalePitchMidis,
-                                        ghostSequences,
-                                      ),
-                                    ),
-                                    if (laneHeight >= 28.0) ...<Widget>[
-                                      Divider(
-                                        height: AppConstants.dividerThickness,
-                                        thickness:
-                                            AppConstants.dividerThickness,
-                                        color: theme.divider,
-                                      ),
-                                      SizedBox(
-                                        height: laneHeight,
-                                        child: ClipRect(
-                                          child: Padding(
-                                            padding: const EdgeInsets.only(
-                                              bottom: 2.0,
+                            child: EditorZoomSurface(
+                              key: const Key('piano_roll_zoom_surface'),
+                              leftGutterWidth: kPianoKeyboardColumnWidth,
+                              onHorizontalZoom:
+                                  _zoomPianoRollHorizontalAtCursor,
+                              onVerticalZoom: _zoomPianoRollVerticalAtCursor,
+                              onHorizontalPan: _panPianoRollHorizontal,
+                              onVerticalPan: _panPianoRollVertical,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  _buildTimelineBeatRuler(
+                                    activeSeq,
+                                    compactVerticalTray: compactVerticalTray,
+                                  ),
+                                  Divider(
+                                    height: AppConstants.dividerThickness,
+                                    thickness: AppConstants.dividerThickness,
+                                    color: theme.divider,
+                                  ),
+                                  Expanded(
+                                    child: LayoutBuilder(
+                                      builder: (
+                                        BuildContext context,
+                                        BoxConstraints box,
+                                      ) {
+                                        final laneHeight =
+                                            showVelocityDrawer
+                                                ? _computeVelocityLaneHeight(
+                                                  box,
+                                                  activeSeq,
+                                                  rowPitches,
+                                                )
+                                                : 0.0;
+                                        return Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: <Widget>[
+                                            Expanded(
+                                              child: _buildPitchStepMatrix(
+                                                activeSeq,
+                                                rowPitches,
+                                                scalePitchMidis,
+                                                ghostSequences,
+                                              ),
                                             ),
-                                            child:
-                                                DawVelocityAndArticulationLane(
-                                                  seq: activeSeq,
-                                                  controller: controller,
-                                                  horizontalScrollController:
-                                                      _velocityHorizontalScroll,
-                                                  horizontalZoom:
-                                                      _horizontalZoom,
+                                            if (laneHeight >= 28.0) ...<Widget>[
+                                              Divider(
+                                                height:
+                                                    AppConstants
+                                                        .dividerThickness,
+                                                thickness:
+                                                    AppConstants
+                                                        .dividerThickness,
+                                                color: theme.divider,
+                                              ),
+                                              SizedBox(
+                                                height: laneHeight,
+                                                child: ClipRect(
+                                                  child: Padding(
+                                                    padding:
+                                                        const EdgeInsets.only(
+                                                          bottom: 2.0,
+                                                        ),
+                                                    child: DawVelocityAndArticulationLane(
+                                                      seq: activeSeq,
+                                                      controller: controller,
+                                                      horizontalScrollController:
+                                                          _velocityHorizontalScroll,
+                                                      horizontalZoom:
+                                                          _resolveEffectiveHorizontalZoom(
+                                                            context,
+                                                            math.max(
+                                                              80.0,
+                                                              box.maxWidth -
+                                                                  kPianoKeyboardColumnWidth,
+                                                            ),
+                                                            activeSeq
+                                                                .steps
+                                                                .length,
+                                                          ),
+                                                    ),
+                                                  ),
                                                 ),
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                );
-                              },
+                                              ),
+                                            ],
+                                          ],
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                           if (_liveKeysDeckOpen)

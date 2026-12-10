@@ -85,10 +85,10 @@ def octave_band_levels_db(mono: np.ndarray, rate: int) -> dict[int, float]:
     """Absolute octave-band power (dB) per center frequency below Nyquist."""
     if rate <= 0 or len(mono) < MIN_WELCH_SAMPLES:
         return {}
-    from scipy import signal
+    from audio_signal import welch_psd
 
     segment = min(WELCH_SEGMENT_SAMPLES, len(mono))
-    freqs, psd = signal.welch(mono, rate, nperseg=segment)
+    freqs, psd = welch_psd(mono, float(rate), segment)
     nyquist = rate / 2.0
     levels: dict[int, float] = {}
     for center in OCTAVE_CENTERS_HZ:

@@ -6,10 +6,11 @@ pub mod toolbar;
 
 use bevy::prelude::*;
 pub use commands::{
-    BatchMoveNodesCommand, BatchRemoveNodesCommand, BatchReplaceNodesCommand, GroupNodesCommand,
-    UngroupNodesCommand, collect_selected_node_ids, execute_group_selected_nodes,
-    execute_remove_selected_nodes, execute_replace_selected_nodes, execute_ungroup_selected_nodes,
-    match_replacement_port, open_replace_selected_modal,
+    BatchMoveNodesCommand, BatchRemoveConnectionsCommand, BatchRemoveNodesCommand,
+    BatchReplaceNodesCommand, BatchUpdateParamsCommand, GroupNodesCommand, ParamDeltaEntry,
+    ToggleNodeBypassCommand, UngroupNodesCommand, collect_selected_node_ids,
+    execute_group_selected_nodes, execute_remove_selected_nodes, execute_replace_selected_nodes,
+    execute_ungroup_selected_nodes, match_replacement_port, open_replace_selected_modal,
 };
 pub use groups::{
     GroupHeaderDragState, NodeGroupFrame, NodeGroupHeader, NodeGroupUngroupBtn,
@@ -47,6 +48,7 @@ pub fn handle_selection_shortcuts(
     mut commands: Commands,
     keyboard: Res<ButtonInput<KeyCode>>,
     guard: TextInputOrModalGuard,
+    mut escape_latch: Option<ResMut<crate::ui::keybindings::EscapeKeyLatch>>,
     (mut tool_mode, mut cable_mode, interaction_state): ShortcutModeResources,
     all_nodes_q: Query<Entity, With<NodeViewport>>,
     selected_q: Query<Entity, With<Selected>>,
@@ -98,18 +100,31 @@ pub fn handle_selection_shortcuts(
         }
     }
 
-    if !ctrl && !shift && !alt && keyboard.just_pressed(KeyCode::Escape) {
+    if !ctrl
+        && !shift
+        && !alt
+        && keyboard.just_pressed(KeyCode::Escape)
+        && !escape_latch
+            .as_deref()
+            .is_some_and(crate::ui::keybindings::EscapeKeyLatch::is_consumed)
+    {
         let idle = interaction_state
             .as_deref()
             .is_none_or(|is| matches!(is.mode, InteractionMode::Idle));
         if idle {
+            let mut cleared_any = false;
             for ent in &selected_q {
                 commands.entity(ent).remove::<Selected>();
+                cleared_any = true;
             }
             if let Some(ref mut tm) = tool_mode
                 && tm.is_box_select()
             {
                 **tm = CanvasToolMode::Navigate;
+                cleared_any = true;
+            }
+            if cleared_any && let Some(ref mut latch) = escape_latch {
+                latch.consume();
             }
         }
     }
@@ -126,7 +141,12 @@ impl Plugin for SelectionToolsPlugin {
             .add_systems(
                 Update,
                 (
-                    handle_selection_shortcuts,
+                    handle_selection_shortcuts
+                        .after(crate::ui::context_menu::handle_context_menu_input)
+                        .after(
+                            crate::ui::widgets::documentation_modal::handle_doc_modal_interactions,
+                        )
+                        .after(crate::ui::library_browser::handle_library_browser_interactions),
                     handle_node_group_interactions
                         .before(crate::ui::interaction::handle_interactions),
                     handle_selection_action_bar_clicks,

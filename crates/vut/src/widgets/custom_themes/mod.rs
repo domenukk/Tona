@@ -94,8 +94,16 @@ impl Widget for CustomThemesWidget {
                         ));
                     })
                     .observe(
-                        move |_: On<'_, '_, PointerClick>,
+                        move |trigger: On<'_, '_, PointerClick>,
+                              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
                               mut writer: MessageWriter<'_, SelectThemeId>| {
+                            if crate::touch::should_suppress_touch_click(
+                                trigger.pointer.id,
+                                trigger.entity,
+                                arena.as_deref(),
+                            ) {
+                                return;
+                            }
                             writer.write(SelectThemeId(target_id.clone()));
                         },
                     );

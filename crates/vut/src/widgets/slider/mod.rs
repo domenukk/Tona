@@ -16,9 +16,9 @@ use bevy::{
     ui::{FocusPolicy, RelativeCursorPosition},
 };
 use bevy_picking::pointer::PointerId;
-pub(crate) use systems::handle_slider_touch_capture;
 pub use systems::{
-    handle_slider_focus_step_values, handle_slider_keyboard_and_wheel, sync_slider_visuals,
+    handle_slider_focus_step_values, handle_slider_keyboard_and_wheel, handle_slider_touch_capture,
+    sync_slider_visuals,
 };
 
 use crate::{
@@ -133,9 +133,8 @@ impl SliderState {
         }
     }
 
-    /// Formats [`Self::current`] with zero negative-zero artifacts (`"-0.00"` -> `"+0.00"` / `"0.00"`).
-    #[must_use]
-    pub fn format_value(&self) -> String {
+    /// Writes [`Self::current`] with zero negative-zero artifacts into `out` without allocating.
+    pub(crate) fn write_value_into<W: core::fmt::Write>(&self, out: &mut W) -> core::fmt::Result {
         let prec = usize::from(self.decimals.min(SLIDER_MAX_PRECISION));
         let raw = if self.current.is_finite() {
             self.current
@@ -148,10 +147,20 @@ impl SliderState {
             raw
         };
         if self.show_plus_sign && clean >= 0.0 {
-            format!("+{clean:.prec$}")
+            write!(out, "+{clean:.prec$}")
         } else {
-            format!("{clean:.prec$}")
+            write!(out, "{clean:.prec$}")
         }
+    }
+
+    /// Formats [`Self::current`] with zero negative-zero artifacts (`"-0.00"` -> `"+0.00"` / `"0.00"`).
+    #[must_use]
+    pub fn format_value(&self) -> String {
+        let mut out = String::with_capacity(12);
+        if let Err(err) = self.write_value_into(&mut out) {
+            tracing::warn!("SliderState::format_value failed: {err}");
+        }
+        out
     }
 }
 
@@ -198,16 +207,19 @@ pub struct SliderParts {
     pub readout: Option<Entity>,
 }
 
+/// Last-tap timestamp tracked on a [`Slider`] entity for double-tap reset detection.
 #[derive(Component, Debug, Default, Clone, Copy)]
-pub(crate) struct SliderLastTap {
+pub struct SliderLastTap {
     pub(crate) last_secs: Option<f32>,
 }
 
+/// Entity reference linking a [`Slider`] root to its interactive [`SliderTrack`] geometry.
 #[derive(Component, Debug, Clone, Copy)]
-pub(crate) struct SliderTrackRef(pub(crate) Entity);
+pub struct SliderTrackRef(pub(crate) Entity);
 
+/// Per-slider multi-touch pointer capture state used by [`handle_slider_touch_capture`].
 #[derive(Component, Debug, Default, Clone, Copy)]
-pub(crate) struct SliderTouchCapture {
+pub struct SliderTouchCapture {
     pub(crate) pending: Option<(vut_core::PointerIdKey, Vec2)>,
     pub(crate) captured: Option<vut_core::PointerIdKey>,
 }
@@ -432,13 +444,7 @@ pub(crate) fn commit_slider_value(
     }
     state.current = clamped;
     if let Some(node) = a11y {
-        let formatted = state.as_ref().format_value();
-        if node.as_ref().value.as_deref() != Some(formatted.as_str())
-            || node.as_ref().value_now != Some(clamped)
-        {
-            node.value = Some(formatted);
-            node.value_now = Some(clamped);
-        }
+        systems::sync_slider_a11y(state.as_ref(), node, Some(clamped));
     }
     if let Some(sig) = bind {
         commands.set_signal(sig.0, clamped);
@@ -1139,10 +1145,7 @@ fn attach_slider_state_and_signal_observers(
                     if (state.as_ref().current - clamped).abs() > SLIDER_VALUE_EPSILON {
                         state.current = clamped;
                         if let Some(mut node) = a11y {
-                            let formatted = state.as_ref().format_value();
-                            if node.as_ref().value.as_deref() != Some(formatted.as_str()) {
-                                node.value = Some(formatted);
-                            }
+                            systems::sync_slider_a11y(state.as_ref(), &mut node, None);
                         }
                     }
                 }

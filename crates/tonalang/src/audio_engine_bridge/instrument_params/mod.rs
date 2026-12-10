@@ -246,6 +246,7 @@ pub fn is_valid_bridge_param_for_module(canonical_module: &str, param: &str) -> 
             p,
             "voice"
                 | "model"
+                | "fallback"
                 | "vowel"
                 | "phrase"
                 | "text"
@@ -502,24 +503,24 @@ pub fn encode_distortion_mode_alias(symbol: &str) -> Option<f32> {
     }
 }
 
-#[cfg(any(not(feature = "all_modules"), test))]
+#[cfg(any(not(feature = "synth-fx"), test))]
 const OVERSAMPLE_MODE_IIR: f32 = 0.0;
-#[cfg(any(not(feature = "all_modules"), test))]
+#[cfg(any(not(feature = "synth-fx"), test))]
 const OVERSAMPLE_MODE_FIR: f32 = 1.0;
-#[cfg(any(not(feature = "all_modules"), test))]
+#[cfg(any(not(feature = "synth-fx"), test))]
 const OVERSAMPLE_FACTOR_2X: f32 = 0.0;
-#[cfg(any(not(feature = "all_modules"), test))]
+#[cfg(any(not(feature = "synth-fx"), test))]
 const OVERSAMPLE_FACTOR_4X: f32 = 1.0;
-#[cfg(any(not(feature = "all_modules"), test))]
+#[cfg(any(not(feature = "synth-fx"), test))]
 const OVERSAMPLE_FACTOR_8X: f32 = 2.0;
 
-#[cfg(any(not(feature = "all_modules"), test))]
+#[cfg(any(not(feature = "synth-fx"), test))]
 fn matches_enum_tag_candidate(candidate: &str, cleaned: &str) -> bool {
     candidate.eq_ignore_ascii_case(cleaned)
         || audio_engine::modules::registry::eq_ident_normalized(candidate, cleaned)
 }
 
-#[cfg(any(not(feature = "all_modules"), test))]
+#[cfg(any(not(feature = "synth-fx"), test))]
 fn encode_oversample_mode_id_fallback(symbol: &str) -> Option<f32> {
     let cleaned = symbol.trim().trim_start_matches(['#', ':']).trim();
     if cleaned.is_empty() {
@@ -540,7 +541,7 @@ fn encode_oversample_mode_id_fallback(symbol: &str) -> Option<f32> {
     }
 }
 
-#[cfg(any(not(feature = "all_modules"), test))]
+#[cfg(any(not(feature = "synth-fx"), test))]
 fn encode_oversample_factor_id_fallback(symbol: &str) -> Option<f32> {
     let cleaned = symbol.trim().trim_start_matches(['#', ':']).trim();
     if cleaned.is_empty() {
@@ -570,7 +571,7 @@ fn encode_oversample_factor_id_fallback(symbol: &str) -> Option<f32> {
 /// [`audio_engine::graph::ParameterDefinition::resolve_enum_tag`].
 #[must_use]
 pub fn encode_oversample_mode_id(symbol: &str) -> Option<f32> {
-    #[cfg(all(feature = "std", feature = "all_modules"))]
+    #[cfg(all(feature = "std", feature = "synth-fx"))]
     {
         use std::sync::OnceLock;
         static DEF: OnceLock<audio_engine::graph::ParameterDefinition> = OnceLock::new();
@@ -586,7 +587,7 @@ pub fn encode_oversample_mode_id(symbol: &str) -> Option<f32> {
         })
         .resolve_enum_tag(symbol)
     }
-    #[cfg(all(not(feature = "std"), feature = "all_modules"))]
+    #[cfg(all(not(feature = "std"), feature = "synth-fx"))]
     {
         audio_engine::graph::ParameterDefinition::new(
             "oversample_mode",
@@ -598,7 +599,7 @@ pub fn encode_oversample_mode_id(symbol: &str) -> Option<f32> {
         .with_param_enum::<audio_engine::modules::oversample::OversampleMode>()
         .resolve_enum_tag(symbol)
     }
-    #[cfg(not(feature = "all_modules"))]
+    #[cfg(not(feature = "synth-fx"))]
     {
         encode_oversample_mode_id_fallback(symbol)
     }
@@ -608,7 +609,7 @@ pub fn encode_oversample_mode_id(symbol: &str) -> Option<f32> {
 /// [`audio_engine::graph::ParameterDefinition::resolve_enum_tag`].
 #[must_use]
 pub fn encode_oversample_factor_id(symbol: &str) -> Option<f32> {
-    #[cfg(all(feature = "std", feature = "all_modules"))]
+    #[cfg(all(feature = "std", feature = "synth-fx"))]
     {
         use std::sync::OnceLock;
         static DEF: OnceLock<audio_engine::graph::ParameterDefinition> = OnceLock::new();
@@ -618,13 +619,13 @@ pub fn encode_oversample_factor_id(symbol: &str) -> Option<f32> {
         })
         .resolve_enum_tag(symbol)
     }
-    #[cfg(all(not(feature = "std"), feature = "all_modules"))]
+    #[cfg(all(not(feature = "std"), feature = "synth-fx"))]
     {
         audio_engine::graph::ParameterDefinition::new("factor_param", "Factor", 0.0, 2.0, 0.0)
             .with_param_enum::<audio_engine::modules::oversample::OversampleFactor>()
             .resolve_enum_tag(symbol)
     }
-    #[cfg(not(feature = "all_modules"))]
+    #[cfg(not(feature = "synth-fx"))]
     {
         encode_oversample_factor_id_fallback(symbol)
     }

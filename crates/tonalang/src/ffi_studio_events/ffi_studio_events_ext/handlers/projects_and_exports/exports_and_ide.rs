@@ -13,7 +13,7 @@ use crate::{
         MAX_SERVER_OFFLINE_SAMPLE_RATE_HZ, MIN_OFFLINE_RENDER_SAMPLE_RATE_HZ,
         OfflineRenderDefaults, OfflineRenderRequest, compute_shared_master_normalization_gain,
         encode_mastered_stereo_audio_full, encode_stem_with_shared_gain,
-        recompose_workspace_source_for_export, try_render_offline_audio_window,
+        recompose_workspace_source_for_export, try_render_offline_audio_window_compiled,
     },
     ffi_studio_state::{
         ExportFlacAudioInput, ExportStemsZipInput, HoverOrDefinitionInput,
@@ -131,7 +131,8 @@ pub fn handle_export_flac_audio(
         },
     );
     opts.format = AudioExportFormat::Flac;
-    let payload = match try_render_offline_audio_window(
+    let compiled = crate::ffi::compile_studio_source(state, source);
+    let payload = match try_render_offline_audio_window_compiled(
         source,
         &lens,
         &state.runtime.sample_bank,
@@ -148,6 +149,7 @@ pub fn handle_export_flac_audio(
             end_beat: input.end_beat,
             section_name: input.section_name.clone(),
         },
+        compiled,
     ) {
         Ok(rendered) => rendered,
         Err(message) => return StudioBridgeResponse::Error { message },
@@ -221,8 +223,9 @@ pub fn handle_export_stems_zip(
     let mut rendered: Vec<(String, Vec<u8>)> = Vec::with_capacity(track_ids.len() + 1);
     let mut max_duration = 0.0_f64;
 
+    let compiled = crate::ffi::compile_studio_source(state, source);
     let render_raw_payload = |tid: Option<String>| {
-        try_render_offline_audio_window(
+        try_render_offline_audio_window_compiled(
             source,
             &lens,
             &state.runtime.sample_bank,
@@ -239,6 +242,7 @@ pub fn handle_export_stems_zip(
                 end_beat: input.end_beat,
                 section_name: input.section_name.clone(),
             },
+            compiled.clone(),
         )
     };
 
@@ -356,7 +360,8 @@ pub fn handle_render_offline_audio_with_mastering(
     let recomposed = recompose_workspace_source_for_export(raw_source, &state.workspace_files);
     let source = recomposed.as_str();
     let lens = crate::lens::extract_document_lens(source);
-    let payload = match try_render_offline_audio_window(
+    let compiled = crate::ffi::compile_studio_source(state, source);
+    let payload = match try_render_offline_audio_window_compiled(
         source,
         &lens,
         &state.runtime.sample_bank,
@@ -365,6 +370,7 @@ pub fn handle_render_offline_audio_with_mastering(
             bpm: state.runtime.bpm.max(MIN_PROJECT_BPM),
         },
         request,
+        compiled,
     ) {
         Ok(rendered) => rendered,
         Err(message) => return StudioBridgeResponse::Error { message },

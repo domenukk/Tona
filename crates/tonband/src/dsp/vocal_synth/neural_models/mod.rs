@@ -2,6 +2,7 @@
 //! speech + `AudioSpeechDecoder` RVQ vocoder across desktop, mobile, and WebAssembly, plus
 //! `flm-serve` pitch-conditioned singing via pluggable HTTP transport).
 
+mod cache_dir;
 mod nsf_singer;
 mod rvq_dsp;
 pub mod rvq_sung;
@@ -9,6 +10,7 @@ pub mod svs;
 
 use alloc::{string::String, vec, vec::Vec};
 
+pub use cache_dir::{configured_model_cache_dir, set_model_cache_dir};
 pub use rvq_dsp::{try_render_notes_with_ferrislm_rvq, try_synthesize_ferrislm_rvq_vocal};
 pub use rvq_sung::{
     AudioSpeechHttpTransport, ENV_FLM_SERVE_URL, ENV_FLM_VOICE_MODEL,
@@ -19,9 +21,9 @@ pub use rvq_sung::{
 #[cfg(feature = "flm")]
 pub use rvq_sung::{clear_registered_rvq_vocoder, register_rvq_vocoder_bytes};
 pub use svs::{
-    is_techsinger_svs_available,
+    clear_registered_techsinger_svs, has_registered_techsinger_svs, is_techsinger_svs_available,
     phonemizer::{SyllablePhonemes, phonemize_syllable_sequence},
-    svs_worker_spawn_count,
+    register_techsinger_svs_bytes, resolve_local_techsinger_svs_model, svs_worker_spawn_count,
     vocoder_nsf::{resample_cubic_to_length, warp_svs_formants_48k},
 };
 
@@ -675,13 +677,13 @@ pub fn register_pocket_tts_model_bytes(
 
 #[cfg(feature = "flm")]
 #[must_use]
-pub(super) fn has_registered_pocket_tts() -> bool {
+pub fn has_registered_pocket_tts() -> bool {
     flm_audio::pocket_tts::PocketTtsModel::global_registered().is_some()
 }
 
 #[cfg(not(feature = "flm"))]
 #[must_use]
-pub(super) const fn has_registered_pocket_tts() -> bool {
+pub const fn has_registered_pocket_tts() -> bool {
     false
 }
 
@@ -763,7 +765,11 @@ fn find_pocket_tts_in_base(base: &std::path::Path) -> Option<std::path::PathBuf>
 }
 
 /// Discovers the local offline `PocketTTS` safetensors checkpoint (`tts_b6369a24.safetensors`).
-fn resolve_local_pocket_tts_model() -> Option<std::path::PathBuf> {
+#[must_use]
+pub fn resolve_local_pocket_tts_model() -> Option<std::path::PathBuf> {
+    if cfg!(target_arch = "wasm32") {
+        return None;
+    }
     match std::env::var(ENV_FLM_VOICE_MODEL) {
         Ok(voice_model) => {
             let trimmed = voice_model.trim();
@@ -790,6 +796,11 @@ fn resolve_local_pocket_tts_model() -> Option<std::path::PathBuf> {
             crate::logging::debug!("FLM_MODEL_DIR invalid UTF-8: {err}");
             return None;
         }
+    }
+    if let Some(dir) = configured_model_cache_dir()
+        && let Some(found) = find_pocket_tts_in_base(&dir)
+    {
+        return Some(found);
     }
     if let Some(cache_root) = resolve_cache_home_os() {
         for ns in MODEL_CACHE_NAMESPACES {
@@ -843,6 +854,9 @@ pub fn is_ferrislm_pocket_tts_available() -> bool {
     }
     if has_registered_pocket_tts() {
         return true;
+    }
+    if cfg!(target_arch = "wasm32") {
+        return false;
     }
     let has_custom_path = match std::env::var(ENV_FLM_VOICE_MODEL) {
         Ok(v) => rvq_sung::looks_like_filesystem_path(v.trim()),

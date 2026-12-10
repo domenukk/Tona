@@ -5,28 +5,29 @@
 //! them with block-based SIMD vectorization and zero buffer duplication.
 
 pub mod clock_sync;
+mod fast_interleaved;
 pub mod fx;
+pub mod game_audio;
 mod graph_loader;
+mod graph_tuning;
 pub mod live_control;
 pub mod live_morph;
+mod live_param_dispatch;
+pub mod live_params;
 pub mod mixer_ext;
 pub mod offline_render;
 pub mod subsystems_and_video;
 pub mod types;
 pub mod wire_crossfade;
 
-use alloc::{
-    borrow::Cow,
-    string::{String, ToString},
-    vec,
-    vec::Vec,
-};
+use alloc::{borrow::Cow, string::String, vec, vec::Vec};
 
 pub use clock_sync::{
     AudioPllController, CLOCK_SYNC_WINDOW_LEN, ClockSyncFilter, ClockSyncSample,
     MAX_AUDIO_PLL_RATE_DELTA,
 };
 pub use fx::{AllPassFilter, CombFilter, compute_spectrum};
+pub use game_audio::{AdaptiveMusicController, CompiledGraphPool, PooledVoiceToken};
 pub(crate) use graph_loader::beat_to_metronome_sample_pos;
 use hashbrown::{HashMap, HashSet};
 pub use live_control::{
@@ -35,6 +36,7 @@ pub use live_control::{
     TIMING_KEYFRAME_WIRE_BYTES, apply_declick_cosine_envelope, record_touch_automation_release,
 };
 pub use live_morph::{LIVE_BEATS_PER_BAR, LiveMorphOptions};
+pub use live_params::LiveParamHandle;
 pub use types::{AutomationCurve, SampleBuffer};
 
 pub type TonaRuntime = AudioRuntime;
@@ -162,6 +164,15 @@ pub struct AudioRuntime {
     pub spectrum_buffer: Vec<f32>,
     pub scope_write_idx: usize,
     pub enable_spectrum: bool,
+    /// When `false`, skips per-sample oscilloscope ring copies inside [`Self::process`] and
+    /// enables zero-copy direct interleaved rendering in [`Self::render_interleaved_into`].
+    pub enable_scope: bool,
+    /// When `false`, skips per-block `Instant::now()` render-cost timing syscalls.
+    pub enable_render_timing: bool,
+    pub(crate) embedded_context: bool,
+    pub(crate) sorted_events_cache_sig: (usize, usize, u64),
+    pub(crate) sorted_events_has_automate: bool,
+    pub(crate) sorted_events_has_unexpanded_loops: bool,
     pub ewma_ms_per_beat_render: f64,
     pub(crate) render_cost_warm: bool,
     pub clock_sync: ClockSyncFilter,
@@ -194,6 +205,10 @@ pub struct AudioRuntime {
     pub recorded_input_pcm: Vec<(f32, f32)>,
     /// Monotonic epoch incremented on graph load/hot-reload to invalidate `automation_dispatch_cache`.
     pub(crate) graph_epoch: u64,
+    /// Monotonic epoch incremented whenever `self.automations` is replaced or extended.
+    pub(crate) automation_epoch: u64,
+    /// Control-grid period (frames) used to slice active automation curves (default 32).
+    pub(crate) automation_control_frames: usize,
     /// Per-curve pre-resolved automation dispatch cache (`0` per-pass `String`/`ModuleRegistry` allocs).
     pub(crate) automation_dispatch_cache: Vec<Option<automation_cache::CachedAutomationDispatch>>,
     /// Reusable scratch buffer for static automation updates during a single pass.
@@ -241,11 +256,19 @@ pub struct ModulationParamBinding {
 }
 
 impl AudioRuntime {
-    #[must_use]
-    pub fn new(sample_rate: f32) -> Self {
-        let context = OfflineRenderContext::new(sample_rate as f64, 2);
+    fn new_with_telemetry(sample_rate: f32, enable_telemetry: bool) -> Self {
+        let context = if enable_telemetry {
+            OfflineRenderContext::new(f64::from(sample_rate), STEREO_CHANNELS)
+        } else {
+            OfflineRenderContext::new_embedded(f64::from(sample_rate), STEREO_CHANNELS)
+        };
         let metronome =
             MetronomeClickGenerator::with_config(sample_rate, DEFAULT_BPM, 4, 4, 0.0, false, 0);
+        let (scope_cap, spectrum_cap, scratch_cap) = if enable_telemetry {
+            (512, 256, 2048)
+        } else {
+            (0, 0, 0)
+        };
         Self {
             sample_rate,
             is_running: false,
@@ -272,19 +295,25 @@ impl AudioRuntime {
             pre_resolved_samples: HashMap::new(),
             sampler_clip_meta: types::SamplerClipMetaMap::default(),
             sampler_clip_zone_slots: Vec::new(),
-            scope_buffer: vec![0.0; 512],
-            scope_buffer_l: vec![0.0; 512],
-            scope_buffer_r: vec![0.0; 512],
-            spectrum_buffer: vec![0.0; 256],
+            scope_buffer: vec![0.0; scope_cap],
+            scope_buffer_l: vec![0.0; scope_cap],
+            scope_buffer_r: vec![0.0; scope_cap],
+            spectrum_buffer: vec![0.0; spectrum_cap],
             scope_write_idx: 0,
-            enable_spectrum: true,
+            enable_spectrum: enable_telemetry,
+            enable_scope: enable_telemetry,
+            enable_render_timing: enable_telemetry,
+            embedded_context: !enable_telemetry,
+            sorted_events_cache_sig: (0, 0, u64::MAX),
+            sorted_events_has_automate: false,
+            sorted_events_has_unexpanded_loops: false,
             ewma_ms_per_beat_render: 0.0,
             render_cost_warm: false,
             clock_sync: ClockSyncFilter::new(),
             audio_pll: AudioPllController::new(),
             wire_crossfade: None,
             current_serialized_wires: Vec::new(),
-            interleaved_scratch: Vec::with_capacity(2048),
+            interleaved_scratch: Vec::with_capacity(scratch_cap),
             rendered_frames: 0,
             engine_pass_count: 0,
             cue_solo_runtime: None,
@@ -303,6 +332,8 @@ impl AudioRuntime {
             active_span_index: ActiveSourceSpanIndex::default(),
             recorded_input_pcm: Vec::new(),
             graph_epoch: 0,
+            automation_epoch: 0,
+            automation_control_frames: control_slicing::FAST_AUTOMATION_CONTROL_FRAMES,
             automation_dispatch_cache: Vec::new(),
             automation_static_scratch: Vec::with_capacity(16),
             momentary_punch_in_fx: None,
@@ -314,6 +345,68 @@ impl AudioRuntime {
             workspace_patch_files: alloc::collections::BTreeMap::new(),
             #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
             patch_base_dir: None,
+        }
+    }
+
+    #[must_use]
+    pub fn new(sample_rate: f32) -> Self {
+        Self::new_with_telemetry(sample_rate, true)
+    }
+
+    /// Creates a compact, single-threaded [`AudioRuntime`] tailored for embedded game voices and
+    /// WASM hosts: spawns zero internal engine worker threads, uses a compact per-voice buffer
+    /// pool (`~250 KiB` vs `~150 MiB` desktop / `~18 MiB` `wasm32`), and disables studio scope,
+    /// spectrum FFT, and per-block timing syscalls from birth.
+    #[must_use]
+    pub fn new_embedded(sample_rate: f32) -> Self {
+        Self::new_with_telemetry(sample_rate, false)
+    }
+
+    /// Creates a new [`AudioRuntime`] at `sample_rate` Hz and immediately loads `compiled` into a
+    /// single [`OfflineRenderContext`] without redundant double-allocation.
+    #[must_use]
+    pub fn from_graph(sample_rate: f32, compiled: CompiledGraph) -> Self {
+        let mut runtime = Self::new(sample_rate);
+        runtime.load_graph(compiled, false);
+        runtime
+    }
+
+    /// Creates a lean embedded/game-engine [`AudioRuntime`] with studio visualization buffers
+    /// (`scope_buffer*`, `spectrum_buffer`) and per-block timing syscalls disabled from birth,
+    /// enabling zero-copy direct interleaved rendering in [`Self::render_interleaved_into`].
+    #[must_use]
+    pub fn from_graph_embedded(sample_rate: f32, compiled: CompiledGraph) -> Self {
+        let mut runtime = Self::new_with_telemetry(sample_rate, false);
+        runtime.load_graph(compiled, false);
+        runtime
+    }
+
+    /// Toggles embedded/game-engine fast mode: when `enabled` is `true`, disables spectrum FFT,
+    /// oscilloscope ring copies, and per-block `Instant::now()` timing, releasing unused
+    /// telemetry buffers so [`Self::render_interleaved_into`] writes directly without copies.
+    pub fn set_embedded_fast_mode(&mut self, enabled: bool) {
+        self.enable_spectrum = !enabled;
+        self.enable_scope = !enabled;
+        self.enable_render_timing = !enabled;
+        if enabled {
+            self.scope_buffer = Vec::new();
+            self.scope_buffer_l = Vec::new();
+            self.scope_buffer_r = Vec::new();
+            self.spectrum_buffer = Vec::new();
+            self.scope_write_idx = 0;
+        } else {
+            if self.scope_buffer.len() != 512 {
+                self.scope_buffer.resize(512, 0.0);
+            }
+            if self.scope_buffer_l.len() != 512 {
+                self.scope_buffer_l.resize(512, 0.0);
+            }
+            if self.scope_buffer_r.len() != 512 {
+                self.scope_buffer_r.resize(512, 0.0);
+            }
+            if self.spectrum_buffer.len() != 256 {
+                self.spectrum_buffer.resize(256, 0.0);
+            }
         }
     }
 
@@ -451,7 +544,7 @@ impl AudioRuntime {
 
         let start_beat = self.current_beat;
         #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-        let start_instant = std::time::Instant::now();
+        let start_instant = self.enable_render_timing.then(std::time::Instant::now);
 
         let chunk_size = 256;
         let mut offset = 0;
@@ -474,11 +567,11 @@ impl AudioRuntime {
         }
 
         #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-        {
+        if let Some(t0) = start_instant {
             let beats_rendered = (self.current_beat - start_beat).abs();
             if beats_rendered > 1e-6 {
                 if self.render_cost_warm {
-                    let elapsed_ms = start_instant.elapsed().as_secs_f64() * 1000.0;
+                    let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
                     self.record_beat_render_cost_ms(elapsed_ms, beats_rendered);
                 }
                 self.render_cost_warm = true;
@@ -532,7 +625,7 @@ impl AudioRuntime {
 
             self.current_beat = pass_end_beat;
             self.commit_pending_quantized_events_if_due(false);
-            self.rendered_frames += pass_frames as u64;
+            self.rendered_frames = self.rendered_frames.saturating_add(pass_frames as u64);
             self.sync_engine_transport();
             self.engine_pass_count += 1;
             offset += pass_frames;
@@ -644,21 +737,33 @@ impl AudioRuntime {
             self.metronome_sample_pos = self.metronome_sample_pos.saturating_add(frames as u64);
         }
 
-        for i in 0..frames {
-            let l = output_l[i];
-            let r = output_r[i];
-            let mono = f32::midpoint(l, r);
+        if self.enable_scope {
             let scope_len = self.scope_buffer.len();
             if scope_len > 0 {
-                let write_slot = self.scope_write_idx % scope_len;
-                self.scope_buffer[write_slot] = mono;
-                if write_slot < self.scope_buffer_l.len() {
-                    self.scope_buffer_l[write_slot] = l;
+                let mut write_slot = self.scope_write_idx % scope_len;
+                let has_stereo_scope = self.scope_buffer_l.len() >= scope_len
+                    && self.scope_buffer_r.len() >= scope_len;
+                for i in 0..frames {
+                    let l = output_l[i];
+                    let r = output_r[i];
+                    self.scope_buffer[write_slot] = f32::midpoint(l, r);
+                    if has_stereo_scope {
+                        self.scope_buffer_l[write_slot] = l;
+                        self.scope_buffer_r[write_slot] = r;
+                    } else {
+                        if write_slot < self.scope_buffer_l.len() {
+                            self.scope_buffer_l[write_slot] = l;
+                        }
+                        if write_slot < self.scope_buffer_r.len() {
+                            self.scope_buffer_r[write_slot] = r;
+                        }
+                    }
+                    write_slot += 1;
+                    if write_slot == scope_len {
+                        write_slot = 0;
+                    }
                 }
-                if write_slot < self.scope_buffer_r.len() {
-                    self.scope_buffer_r[write_slot] = r;
-                }
-                self.scope_write_idx = self.scope_write_idx.wrapping_add(1);
+                self.scope_write_idx = self.scope_write_idx.wrapping_add(frames);
             }
         }
     }
@@ -796,270 +901,5 @@ impl AudioRuntime {
                 "update_parameter_live:MacroTarget",
             );
         }
-    }
-
-    /// Dispatches [`AudioCommand::UpdateParam`] to `node_id` and synchronizes the `"center"`
-    /// parameter of every upstream [`audio_engine::modules::ModMapNode`] feeding `(node_id, param)`.
-    pub(crate) fn send_param_update_with_mod_maps(
-        &self,
-        node_id: NodeId,
-        param: String,
-        val: f32,
-        tag: &'static str,
-    ) {
-        let sender = self.context.command_sender();
-        let lower_param = param.to_ascii_lowercase();
-        let cv_alias = crate::audio_engine_bridge::drum_params::drum_pad_cv_port_name(&lower_param)
-            .filter(|alias| *alias != lower_param);
-        send_audio_command!(
-            sender,
-            AudioCommand::UpdateParam(node_id, Cow::Owned(param), val),
-            tag
-        );
-        for key in [Some((node_id, lower_param)), cv_alias.map(|a| (node_id, a))]
-            .into_iter()
-            .flatten()
-        {
-            if let Some(mm_ids) = self.mod_map_targets.get(&key) {
-                for &mm_id in mm_ids {
-                    let next_center = self.mod_map_sync.get(&mm_id).map_or(val, |sync| {
-                        (val + sync.offset).clamp(sync.lower, sync.upper)
-                    });
-                    send_audio_command!(
-                        sender,
-                        AudioCommand::UpdateParam(
-                            mm_id,
-                            Cow::Borrowed(audio_engine::modules::mod_map::PARAM_CENTER),
-                            next_center,
-                        ),
-                        tag
-                    );
-                }
-            }
-        }
-    }
-
-    fn flush_pending_live_commands(&mut self) {
-        let cmd_rx = self.context.command_sender().receiver();
-        let prev_rt = self.context.state.realtime_safety_checks;
-        self.context.state.realtime_safety_checks = false;
-        self.context.state.process_incoming_commands(&cmd_rx);
-        self.context.state.realtime_safety_checks = prev_rt;
-    }
-
-    /// Updates a parameter or performance `macro` live in real time without recompiling (`M22.1`).
-    pub fn update_parameter_live(&mut self, target_name: &str, param_name: &str, value: f32) {
-        if !value.is_finite() {
-            return;
-        }
-        if matches!(
-            target_name.to_ascii_lowercase().as_str(),
-            "master" | "out" | "metronome"
-        ) {
-            if param_name.eq_ignore_ascii_case("metronome_enabled") {
-                self.set_metronome_enabled(value >= 0.5);
-                return;
-            }
-            if param_name.eq_ignore_ascii_case("metronome_volume_db") {
-                self.set_metronome_volume_db(value);
-                return;
-            }
-        }
-
-        let matched_macro = if self.macro_bindings.contains_key(target_name) {
-            Some(target_name.to_string())
-        } else if matches!(target_name, "macro" | "global")
-            && self.macro_bindings.contains_key(param_name)
-        {
-            Some(param_name.to_string())
-        } else {
-            None
-        };
-
-        if let Some(macro_name) = matched_macro {
-            let t = f64::from(value.clamp(0.0, 1.0));
-            if let Some(bindings) = self.macro_bindings.get(&macro_name).cloned() {
-                for binding in &bindings {
-                    self.dispatch_macro_target_live(binding, t);
-                }
-                self.flush_pending_live_commands();
-            }
-            return;
-        }
-
-        let (resolved_node_name, raw_effective_param, is_bpm) = self
-            .current_graph
-            .as_ref()
-            .and_then(|g| g.resolve_query_target(target_name, param_name))
-            .map_or_else(
-                || (target_name.to_string(), param_name.to_string(), false),
-                |(node_name, _canon, raw_param, bpm)| (node_name, raw_param, bpm),
-            );
-        let effective_param = if raw_effective_param.trim().eq_ignore_ascii_case("drv") {
-            crate::evaluator::constants::PARAM_DRIVE.to_string()
-        } else {
-            raw_effective_param
-        };
-
-        if is_bpm {
-            if value > 1.0 {
-                self.bpm = f64::from(value);
-                self.sync_engine_transport();
-            }
-            return;
-        }
-
-        let node_id_opt = self
-            .name_to_node_id
-            .get(&resolved_node_name)
-            .copied()
-            .or_else(|| {
-                self.name_to_node_id
-                    .iter()
-                    .find(|(k, _)| k.eq_ignore_ascii_case(&resolved_node_name))
-                    .map(|(_, &id)| id)
-            });
-
-        if let Some(node_id) = node_id_opt {
-            self.apply_live_node_param_update(node_id, &resolved_node_name, effective_param, value);
-        }
-    }
-
-    fn supersede_active_live_automations(&mut self, resolved_node_name: &str, param_name: &str) {
-        const LIVE_OVERRIDE_BEAT_EPS: f64 = 1.0e-9;
-        if !self.is_running {
-            return;
-        }
-        let canon_param =
-            crate::evaluator::expressions::song_param_query::canonical_param_name(param_name)
-                .into_owned();
-        let companion_id = self
-            .current_graph
-            .as_ref()
-            .and_then(|g| g.companion_filter_counterpart(resolved_node_name, &canon_param, false));
-        let cur_beat = self.current_beat;
-        let matches_target = |tid: &str| {
-            tid.eq_ignore_ascii_case(resolved_node_name)
-                || companion_id
-                    .as_deref()
-                    .is_some_and(|cid| tid.eq_ignore_ascii_case(cid))
-        };
-        for auto in &mut self.automations {
-            let auto_canon = crate::evaluator::expressions::song_param_query::canonical_param_name(
-                &auto.parameter,
-            );
-            if matches_target(&auto.target_id)
-                && auto_canon.eq_ignore_ascii_case(&canon_param)
-                && auto.drives_at(cur_beat)
-            {
-                auto.superseded_at_beat = auto.superseded_at_beat.min(cur_beat);
-            }
-        }
-        let next_idx = self.next_event_idx;
-        let mut idx = 0_usize;
-        self.sorted_events.retain(|ev| {
-            let cur = idx;
-            idx += 1;
-            if cur < next_idx || ev.event_type != crate::types::constants::EVENT_AUTOMATE {
-                return true;
-            }
-            let start_b = ev
-                .params
-                .get(crate::types::constants::PARAM_START_BEAT)
-                .and_then(serde_json::Value::as_f64)
-                .unwrap_or(ev.time_in_beats);
-            if start_b > cur_beat + LIVE_OVERRIDE_BEAT_EPS || !matches_target(&ev.target_id) {
-                return true;
-            }
-            let ev_param = ev
-                .params
-                .get(crate::types::constants::PARAM_PARAMETER)
-                .and_then(serde_json::Value::as_str)
-                .unwrap_or("");
-            !crate::evaluator::expressions::song_param_query::canonical_param_name(ev_param)
-                .eq_ignore_ascii_case(&canon_param)
-        });
-    }
-
-    fn apply_live_node_param_update(
-        &mut self,
-        node_id: NodeId,
-        resolved_node_name: &str,
-        effective_param: String,
-        value: f32,
-    ) {
-        self.supersede_active_live_automations(resolved_node_name, &effective_param);
-        let empty_params = HashMap::new();
-        let (canonical_mod, node_params) = self
-            .current_graph
-            .as_ref()
-            .and_then(|g| {
-                g.nodes.get(resolved_node_name).or_else(|| {
-                    g.nodes
-                        .iter()
-                        .find(|(k, _)| k.eq_ignore_ascii_case(resolved_node_name))
-                        .map(|(_, v)| v)
-                })
-            })
-            .map_or_else(
-                || (String::new(), &empty_params),
-                |cfg| (resolve_canonical_module(&cfg.module_type), &cfg.params),
-            );
-
-        let companion = self.companion_auto_filter_updates(
-            resolved_node_name,
-            &effective_param,
-            f64::from(value),
-        );
-        let updates = if canonical_mod.is_empty() {
-            vec![(effective_param, value)]
-        } else {
-            let effective_params = self.effective_fm_node_params(
-                resolved_node_name,
-                &canonical_mod,
-                &effective_param,
-                node_params,
-            );
-            let translated = translate_runtime_param_updates(
-                &canonical_mod,
-                effective_params.as_ref(),
-                &effective_param,
-                f64::from(value),
-            );
-            if translated.is_empty() {
-                let fallback = crate::audio_engine_bridge::resolve_automatable_parameter(
-                    &canonical_mod,
-                    &effective_param,
-                )
-                .unwrap_or_else(|| {
-                    crate::audio_engine_bridge::resolve_parameter_name(
-                        &canonical_mod,
-                        &effective_param,
-                    )
-                });
-                vec![(fallback, value)]
-            } else {
-                translated
-            }
-        };
-
-        let mut target_updates: Vec<(NodeId, String, f32)> =
-            updates.into_iter().map(|(p, v)| (node_id, p, v)).collect();
-        if let Some((af_id, af_updates)) = companion {
-            target_updates.extend(af_updates.into_iter().map(|(p, v)| (af_id, p, v)));
-        }
-        for (target_nid, resolved_param, norm_val) in target_updates {
-            self.locked_param_baselines
-                .insert((target_nid, resolved_param.clone()), norm_val);
-            self.active_step_locks
-                .remove(&(target_nid, resolved_param.clone()));
-            self.send_param_update_with_mod_maps(
-                target_nid,
-                resolved_param,
-                norm_val,
-                "update_parameter_live",
-            );
-        }
-        self.flush_pending_live_commands();
     }
 }

@@ -13,9 +13,9 @@ pub mod utils;
 pub mod visuals;
 
 pub use components::{
-    BpmInputBuffer, BpmInteractionState, BpmValueLabel, GrooveInteractionState, PlayButtonLabel,
-    SequencerArpModeButton, SequencerAutomationBar, SequencerAutomationLane, SequencerBpmArrow,
-    SequencerBpmDisplay, SequencerClearButton, SequencerCompactOverview, SequencerCompactStepCell,
+    BpmInteractionState, BpmValueLabel, GrooveInteractionState, SequencerArpModeButton,
+    SequencerAutomationBar, SequencerAutomationLane, SequencerBpmArrow, SequencerBpmDisplay,
+    SequencerClearButton, SequencerCompactOverview, SequencerCompactStepCell,
     SequencerEuclideanGenerateButton, SequencerGrid, SequencerGridSettings, SequencerGrooveKnob,
     SequencerGrooveValueLabel, SequencerLengthButton, SequencerMutateButton,
     SequencerPatternButton, SequencerPlayButton, SequencerPlaybackDirectionButton,

@@ -26,6 +26,7 @@ const MARQUEE_STROKE: Color = Color::srgba(1.0, 0.31, 0.0, 0.88);
 
 const ACTION_BAR_Z_INDEX: i32 = 210;
 const ACTION_BAR_BOTTOM_PX: f32 = 16.0;
+const ACTION_BAR_KB_GAP_PX: f32 = 22.0;
 const ACTION_BAR_ABOVE_KB_PX: f32 = 224.0;
 const ACTION_BAR_PAD_X_PX: f32 = 10.0;
 const ACTION_BAR_PAD_Y_PX: f32 = 6.0;
@@ -41,7 +42,8 @@ const MIN_HUD_SCALE: f32 = 0.20;
 const MAX_HUD_SCALE: f32 = 5.0;
 const DEFAULT_VIEWPORT_W_PX: f32 = 1600.0;
 const ACTION_BAR_EST_WIDTH_PX: f32 = 368.0;
-const DESTRUCTIVE_TEXT_COLOR: Color = Theme::ACCENT_ERROR;
+const DESTRUCTIVE_TEXT_COLOR_LIGHT: Color = Theme::ACCENT_ERROR;
+const DESTRUCTIVE_TEXT_COLOR_DARK: Color = Color::srgb(0.98, 0.45, 0.42);
 
 /// Screen-space marquee rectangle shown while dragging a multi-node box selection.
 #[derive(Component, Debug, Default, Clone, Copy)]
@@ -174,6 +176,7 @@ pub fn setup_selection_overlays(mut commands: Commands, asset_server: Res<AssetS
             BorderColor::from(Theme::CHASSIS_BORDER),
             bevy::camera::visibility::RenderLayers::layer(1),
             GlobalZIndex(ACTION_BAR_Z_INDEX),
+            bevy::ui::FocusPolicy::Block,
             Interaction::None,
             Transform::default(),
             GlobalTransform::default(),
@@ -227,7 +230,7 @@ pub fn setup_selection_overlays(mut commands: Commands, asset_server: Res<AssetS
                 &main_font,
                 "Remove",
                 SelectionBarAction::Remove,
-                DESTRUCTIVE_TEXT_COLOR,
+                DESTRUCTIVE_TEXT_COLOR_LIGHT,
             );
             bar.spawn((
                 Button,
@@ -323,8 +326,16 @@ type ActionBarBtnQuery<'w, 's> = Query<
         &'static mut Node,
         &'static SelectionBarBaseNode,
         &'static mut BackgroundColor,
+        Option<&'static Children>,
     ),
     Without<SelectionActionBar>,
+>;
+
+type ActionBarIconNodeQuery<'w, 's> = Query<
+    'w,
+    's,
+    (&'static mut Node, &'static SelectionBarBaseNode),
+    (Without<SelectionActionBar>, Without<SelectionBarAction>),
 >;
 
 type ActionBarHudContext<'w> = (
@@ -332,6 +343,7 @@ type ActionBarHudContext<'w> = (
     Option<Res<'w, WorkspaceThemeMode>>,
     Option<Res<'w, TonaRackState>>,
     Option<Res<'w, UiScale>>,
+    Option<Res<'w, crate::ui::widgets::keyboard::KeyboardSizingState>>,
 );
 
 type ActionBarViewportQueries<'w, 's> = (
@@ -339,18 +351,24 @@ type ActionBarViewportQueries<'w, 's> = (
     Query<'w, 's, &'static Visibility, With<VirtualKeyboardRoot>>,
 );
 
+type ActionBarTextQueries<'w, 's> = (
+    Query<'w, 's, &'static mut Text, With<SelectionCountText>>,
+    Query<'w, 's, (&'static mut TextFont, &'static SelectionBarBaseFont)>,
+    Query<'w, 's, &'static mut TextColor, Without<SelectionCountText>>,
+);
+
 /// Syncs visibility, button availability, hover tints, and inverse-`UiScale` geometry of [`SelectionActionBar`].
 pub fn sync_selection_action_bar(
-    (tool_mode, theme_mode, state, ui_scale): ActionBarHudContext,
+    (tool_mode, theme_mode, state, ui_scale, kb_sizing): ActionBarHudContext,
     selected_q: Query<&NodeId, (With<Selected>, With<NodeViewport>)>,
     (window_q, kb_q): ActionBarViewportQueries,
     mut bar_q: Query<(&mut Node, &SelectionBarBaseNode), With<SelectionActionBar>>,
-    mut btns_q: ActionBarBtnQuery,
-    mut count_q: Query<&mut Text, With<SelectionCountText>>,
-    mut fonts_q: Query<(&mut TextFont, &SelectionBarBaseFont)>,
+    (mut btns_q, mut icon_nodes_q): (ActionBarBtnQuery, ActionBarIconNodeQuery),
+    (mut count_q, mut fonts_q, mut text_col_q): ActionBarTextQueries,
 ) {
     let box_tool = CanvasToolMode::resolve(tool_mode.as_deref()).is_box_select();
-    let palette = WorkspaceThemeMode::resolve(theme_mode.as_deref()).palette();
+    let mode = WorkspaceThemeMode::resolve(theme_mode.as_deref());
+    let palette = mode.palette();
 
     let mut sel_count = 0usize;
     let mut any_grouped = false;
@@ -384,7 +402,11 @@ pub fn sync_selection_action_bar(
     let eff = mobile_fit / clamped;
     let kb_open = kb_q.iter().any(|v| *v == Visibility::Visible);
     let bottom_px = if kb_open {
-        ACTION_BAR_ABOVE_KB_PX * mobile_fit
+        kb_sizing
+            .as_deref()
+            .map_or(ACTION_BAR_ABOVE_KB_PX * mobile_fit, |sz| {
+                sz.current_height_px + ACTION_BAR_KB_GAP_PX
+            })
     } else {
         ACTION_BAR_BOTTOM_PX
     };
@@ -418,8 +440,13 @@ pub fn sync_selection_action_bar(
 
     let show_group = sel_count >= 2 && !(any_grouped && all_same_group);
     let show_ungroup = any_grouped;
+    let remove_text_col = if mode.is_dark() {
+        DESTRUCTIVE_TEXT_COLOR_DARK
+    } else {
+        DESTRUCTIVE_TEXT_COLOR_LIGHT
+    };
 
-    for (action, inter, mut node, base, mut bg) in &mut btns_q {
+    for (action, inter, mut node, base, mut bg, children_opt) in &mut btns_q {
         let visible = match *action {
             SelectionBarAction::Group => show_group,
             SelectionBarAction::Ungroup => show_ungroup,
@@ -435,6 +462,8 @@ pub fn sync_selection_action_bar(
         if !visible {
             continue;
         }
+        node.width = scale_px(base.0.width, eff);
+        node.height = scale_px(base.0.height, eff);
         node.padding = scale_rect(base.0.padding, eff);
         node.border_radius = BorderRadius::all(Val::Px(ACTION_BTN_RADIUS_PX * eff));
         let target_bg = match *inter {
@@ -451,6 +480,22 @@ pub fn sync_selection_action_bar(
         if bg.0 != target_bg {
             bg.0 = target_bg;
         }
+        if *action == SelectionBarAction::Remove
+            && let Some(children) = children_opt
+        {
+            for child in children.iter() {
+                if let Ok(mut tc) = text_col_q.get_mut(child)
+                    && tc.0 != remove_text_col
+                {
+                    tc.0 = remove_text_col;
+                }
+            }
+        }
+    }
+
+    for (mut icon_node, base) in &mut icon_nodes_q {
+        icon_node.width = scale_px(base.0.width, eff);
+        icon_node.height = scale_px(base.0.height, eff);
     }
 
     for (mut tf, base) in &mut fonts_q {

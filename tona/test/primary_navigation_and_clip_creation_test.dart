@@ -214,9 +214,10 @@ void main() {
             emptyBarStartBeat + 8.0 + 2.1,
             magneticSnapEnabled: controller.magneticSnapEnabled,
           );
+          final currentGridRect = tester.getRect(emptyGridFinder);
           final doubleTapPos = Offset(
-            gridRect.left + (12.0 + 2.1) * pxPerBeat,
-            gridRect.center.dy,
+            currentGridRect.left + (12.0 + 2.1) * pxPerBeat,
+            currentGridRect.center.dy,
           );
           await tester.tapAt(doubleTapPos);
           await tester.pump(const Duration(milliseconds: 50));

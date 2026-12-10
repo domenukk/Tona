@@ -48,7 +48,8 @@ mvt04_chill_fill = [o _ x _  x o x X  X _ x X  _ _ _ _]
     kick_sub mvt04_lazy_sub, vol: 0.84, vel: vels_lazy_swing_16
     kick_body    [X _ _ x  _ _ x _  X _ _ _  _ x _ _], vol: 0.84, swing: 0.14, humanize: 0.05
     rim          [_ _ _ _  x _ _ _  _ _ _ _  x _ _ o], vol: 0.56, swing: 0.14, humanize: 0.05
-    hat_c        [x _ o _  x _ o _  x _ o _  x _ o x], vol: 0.48, vel: vels_lazy_swing_16, swing: 0.14
+    hat_c        [ x _ o _  x _ o _
+                   x _ o _  x _ o x ], vol: 0.48, vel: vels_lazy_swing_16, swing: 0.14
     shaker       [_ o _ x  _ o _ x  _ o _ x  _ o _ x], vol: 0.4, swing: 0.14
 
     upright_bass (lazy_bass_f.gate(gates_funk_tight_16)), vol: 0.84, vel: vels_lazy_swing_16, swing: 0.14
@@ -114,7 +115,8 @@ mvt04_chill_fill = [o _ x _  x o x X  X _ x X  _ _ _ _]
     kick_sub mvt04_lazy_sub, vol: 0.86, vel: vels_lazy_swing_16
     kick_body         [X _ _ x  _ _ x _  X _ _ x  _ x _ _], vol: 0.86, swing: 0.12, humanize: 0.05
     snare             [_ _ _ _  X _ _ o  _ _ _ _  X _ _ _], vol: 0.72, swing: 0.12, humanize: 0.05
-    hat_c             [x _ o _  x _ o _  x _ o _  x _ o x], vol: 0.5, vel: vels_lazy_swing_16, swing: 0.12
+    hat_c             [ x _ o _  x _ o _
+                        x _ o _  x _ o x ], vol: 0.5, vel: vels_lazy_swing_16, swing: 0.12
     ride              [x _ _ o  _ x _ _  x _ _ o  _ x _ _], vol: 0.48, swing: 0.12
     shaker            [_ o _ x  _ o _ x  _ o _ x  _ o _ x], vol: 0.4, swing: 0.12
 

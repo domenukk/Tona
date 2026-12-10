@@ -1000,15 +1000,17 @@ void main() {
 
         // Client A edits main.tona via loadScript -> transmits surgical_edit over real WebSocket -> Client B receives edit_applied
         final editedScript = clientA.sourceCode.replaceFirst(
-          clientA.sourceCode.contains('cutoff: 12.5khz')
-              ? 'cutoff: 12.5khz'
-              : (clientA.sourceCode.contains('cutoff: 2.3khz')
-                  ? 'cutoff: 2.3khz'
-                  : (clientA.sourceCode.contains('cutoff: 18khz')
-                      ? 'cutoff: 18khz'
-                      : (clientA.sourceCode.contains('cutoff: 1.45khz')
-                          ? 'cutoff: 1.45khz'
-                          : 'cutoff: 1450.hz'))),
+          clientA.sourceCode.contains('cutoff: 7.4khz')
+              ? 'cutoff: 7.4khz'
+              : (clientA.sourceCode.contains('cutoff: 12.5khz')
+                  ? 'cutoff: 12.5khz'
+                  : (clientA.sourceCode.contains('cutoff: 2.3khz')
+                      ? 'cutoff: 2.3khz'
+                      : (clientA.sourceCode.contains('cutoff: 18khz')
+                          ? 'cutoff: 18khz'
+                          : (clientA.sourceCode.contains('cutoff: 1.45khz')
+                              ? 'cutoff: 1.45khz'
+                              : 'cutoff: 1450.hz')))),
           'cutoff: 2.48khz',
         );
         clientA.loadScript(editedScript, quantized: false);

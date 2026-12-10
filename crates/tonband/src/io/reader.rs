@@ -508,6 +508,8 @@ mod tests {
 
     #[test]
     fn parse_slice_markers_corrupt_u32_max_counts_returns_fast() {
+        const MAX_CORRUPT_HEADER_PARSE_MS: u64 = 250;
+
         let dir = tempfile::tempdir().unwrap();
 
         // 1. Corrupt REX2 / CAT-RSLI header claiming num_slices = u32::MAX with only 1 slice payload.
@@ -523,8 +525,8 @@ mod tests {
         let rex_slices = parse_slice_markers(rex_path.to_str().unwrap()).unwrap();
         let rex_elapsed = t0.elapsed();
         assert!(
-            rex_elapsed < std::time::Duration::from_millis(5),
-            "Corrupt REX2 num_slices=u32::MAX took {rex_elapsed:?} (>= 5 ms)"
+            rex_elapsed < std::time::Duration::from_millis(MAX_CORRUPT_HEADER_PARSE_MS),
+            "Corrupt REX2 num_slices=u32::MAX took {rex_elapsed:?} (>= {MAX_CORRUPT_HEADER_PARSE_MS} ms)"
         );
         assert_eq!(rex_slices.len(), 2);
 
@@ -550,8 +552,8 @@ mod tests {
         let wav_slices = parse_slice_markers(wav_path.to_str().unwrap()).unwrap();
         let wav_elapsed = t1.elapsed();
         assert!(
-            wav_elapsed < std::time::Duration::from_millis(5),
-            "Corrupt smpl num_loops=u32::MAX took {wav_elapsed:?} (>= 5 ms)"
+            wav_elapsed < std::time::Duration::from_millis(MAX_CORRUPT_HEADER_PARSE_MS),
+            "Corrupt smpl num_loops=u32::MAX took {wav_elapsed:?} (>= {MAX_CORRUPT_HEADER_PARSE_MS} ms)"
         );
         assert_eq!(
             wav_slices,

@@ -31,6 +31,29 @@ use crate::{
 };
 
 #[derive(Debug, Default, Deserialize)]
+struct MissingPolicyPrefsFields {
+    #[serde(default, alias = "policy")]
+    missing_policy: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+struct RawMissingPolicyEnvelope {
+    #[serde(default)]
+    client_seq: Option<u64>,
+    #[serde(default)]
+    base_rev: Option<u64>,
+    #[serde(default)]
+    cmd: Option<String>,
+    #[serde(default, alias = "missing_policy")]
+    policy: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct NormalizedMissingPolicyPrefs<'a> {
+    missing_policy: &'a str,
+}
+
+#[derive(Debug, Default, Deserialize)]
 struct QuantizedLaunchProjectPrefs {
     #[serde(default)]
     default_quantize_grid: Option<String>,
@@ -318,6 +341,36 @@ pub(super) fn try_translate_quantized_launch_event_envelope(
     if let Some(export_env) = try_translate_rich_export_envelope(json_bytes) {
         return Some(export_env);
     }
+    match serde_json::from_slice::<RawMissingPolicyEnvelope>(json_bytes) {
+        Ok(mp)
+            if mp
+                .cmd
+                .as_deref()
+                .is_some_and(|c| c.eq_ignore_ascii_case("set_missing_policy")) =>
+        {
+            if let Some(ref raw_pol) = mp.policy {
+                match tonalang::capabilities::MissingPolicy::parse(raw_pol) {
+                    Ok(parsed) => match serde_json::to_string(&NormalizedMissingPolicyPrefs {
+                        missing_policy: parsed.as_str(),
+                    }) {
+                        Ok(prefs_json) => {
+                            return Some(ClientEnvelope::new(
+                                mp.client_seq.map_or(ClientSeq(0), ClientSeq),
+                                mp.base_rev.map_or(Rev(0), Rev),
+                                StudioCommand::UpdatePreferences {
+                                    preferences_json: prefs_json,
+                                },
+                            ));
+                        }
+                        Err(err) => warn!("Failed serializing missing_policy prefs: {err}"),
+                    },
+                    Err(err) => warn!("Ignoring invalid set_missing_policy '{raw_pol}': {err}"),
+                }
+            }
+        }
+        Ok(_) => {}
+        Err(err) => debug!("Command JSON is not a set_missing_policy envelope: {err}"),
+    }
     let parsed = match serde_json::from_slice::<RawQuantizedLaunchEnvelope>(json_bytes) {
         Ok(env) => env,
         Err(err) => {
@@ -520,8 +573,34 @@ pub(super) fn handle_update_preferences(
         calibration_control,
     );
     apply_ui_viewport_preferences(studio_core, preferences_json);
+    let mut policy_changed = false;
+    match serde_json::from_str::<MissingPolicyPrefsFields>(preferences_json) {
+        Ok(policy_dto) => {
+            if let Some(raw_policy) = policy_dto.missing_policy.as_deref() {
+                match tonalang::capabilities::MissingPolicy::parse(raw_policy) {
+                    Ok(parsed) => {
+                        super::missing_policy::set_native_missing_policy(parsed);
+                        policy_changed = true;
+                    }
+                    Err(err) => {
+                        warn!("Ignoring invalid missing_policy preference '{raw_policy}': {err}");
+                    }
+                }
+            }
+        }
+        Err(err) => debug!("UpdatePreferences JSON did not match MissingPolicyPrefsFields: {err}"),
+    }
 
     let mut code_mutated = false;
+    if policy_changed {
+        sync_compiled_graph_to_driver(
+            studio_core,
+            persistence.project_root(),
+            audio_driver,
+            true,
+            calibration_control,
+        );
+    }
     if let Some((raw_q, upsert_when_absent)) = quantized_launch_req {
         let pre_state = studio_core.state().clone();
         let (_norm_grid, mutated) =

@@ -106,7 +106,7 @@ pub fn freeze_track_handler(
     let sender = renderer.command_sender();
 
     let export_data = extract_export_data(&params.state, &params.registry);
-    let _master_node = hydrate_export_context(
+    hydrate_export_context(
         &params.state,
         &export_data,
         &params.registry,

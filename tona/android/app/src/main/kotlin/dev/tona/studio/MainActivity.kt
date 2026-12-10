@@ -20,6 +20,11 @@ class MainActivity : FlutterActivity() {
         } catch (err: ErrnoException) {
             Log.w(TAG, "Failed setting HOME to filesDir: ${err.message}")
         }
+        try {
+            nativeInitAndroidContext(applicationContext)
+        } catch (err: UnsatisfiedLinkError) {
+            Log.w(TAG, "Native studio library JNI init unavailable: ${err.message}")
+        }
         super.onCreate(savedInstanceState)
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) !=
             PackageManager.PERMISSION_GRANTED
@@ -45,6 +50,15 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onDestroy() {
+        try {
+            nativeQuiesceCallbacks()
+        } catch (err: UnsatisfiedLinkError) {
+            Log.w(TAG, "Native studio library JNI quiesce unavailable: ${err.message}")
+        }
+        super.onDestroy()
+    }
+
     private fun applySystemBarsForOrientation(orientation: Int) {
         val win = window ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -65,8 +79,20 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    private external fun nativeInitAndroidContext(context: android.content.Context)
+
+    private external fun nativeQuiesceCallbacks()
+
     companion object {
         private const val TAG = "TonaStudioActivity"
         private const val REQ_RECORD_AUDIO = 4101
+
+        init {
+            try {
+                System.loadLibrary("tona_studio_native")
+            } catch (err: UnsatisfiedLinkError) {
+                Log.w(TAG, "Unable to preload tona_studio_native: ${err.message}")
+            }
+        }
     }
 }

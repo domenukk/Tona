@@ -10,7 +10,8 @@
 
 use tonalang::{
     audio_engine_bridge::compile_to_serialized_graph,
-    compile,
+    capabilities::MissingPolicy,
+    compile, compile_with_missing_policy,
     evaluator::routing_graph::resolve_external_plugin_constructor,
     runtime::AudioRuntime,
     types::constants::{MODULE_CLAP, MODULE_VST3, PARAM_PARAM_MOD_ID, PARAM_PLUGIN_PATH},
@@ -33,10 +34,14 @@ auto_eq -> out
 auto_clap -> out
 "#;
 
-    let res = compile(script);
+    assert!(
+        compile(script).graph.is_none(),
+        "Missing plugins must reject under default MissingPolicy::Error"
+    );
+    let res = compile_with_missing_policy(script, MissingPolicy::Replace);
     let compiled = res.graph.unwrap_or_else(|| {
         panic!(
-            "Tona external plugin declarations must compile: {:?}",
+            "Tona external plugin declarations must compile under MissingPolicy::Replace: {:?}",
             res.diagnostics
         )
     });
@@ -220,7 +225,7 @@ wobble * 0.4 -> serum.param(12)
 }
 "#;
 
-    let res = compile(script);
+    let res = compile_with_missing_policy(script, MissingPolicy::Replace);
     let compiled = res.graph.unwrap_or_else(|| {
         panic!(
             "Plugin parameter automation & modulation must compile: {:?}",

@@ -172,7 +172,16 @@ impl<W: Widget, C: WidgetTuple> Widget for ContextMenu<W, C> {
         let portal_content = spawned.portal;
 
         parent.commands().entity(spawned.anchor).observe(
-            move |trigger: On<'_, '_, PointerClick>, mut visibility: Query<'_, '_, &mut Node>| {
+            move |trigger: On<'_, '_, PointerClick>,
+                  arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
+                  mut visibility: Query<'_, '_, &mut Node>| {
+                if crate::touch::should_suppress_touch_click(
+                    trigger.pointer.id,
+                    trigger.entity,
+                    arena.as_deref(),
+                ) {
+                    return;
+                }
                 if trigger.event().button == PointerButton::Secondary
                     && let Ok(mut node) = visibility.get_mut(portal_content)
                 {
@@ -245,7 +254,16 @@ impl<W: Widget, C: WidgetTuple> Widget for DropdownSelect<W, C> {
         let portal_content = spawned.portal;
 
         parent.commands().entity(spawned.anchor).observe(
-            move |trigger: On<'_, '_, PointerClick>, mut visibility: Query<'_, '_, &mut Node>| {
+            move |trigger: On<'_, '_, PointerClick>,
+                  arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
+                  mut visibility: Query<'_, '_, &mut Node>| {
+                if crate::touch::should_suppress_touch_click(
+                    trigger.pointer.id,
+                    trigger.entity,
+                    arena.as_deref(),
+                ) {
+                    return;
+                }
                 if trigger.event().button == PointerButton::Primary
                     && let Ok(mut node) = visibility.get_mut(portal_content)
                 {

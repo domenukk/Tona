@@ -331,6 +331,12 @@ impl WorkerPersistence {
                 None
             }
         };
+        // Release our own exclusive LOCK fd before reopening the same root (duplicate
+        // startup OpenProject or explicit reload); external instances still fail with LockFailed.
+        if self.project_root.as_deref() == Some(root.as_path()) {
+            self.project_store = None;
+            self.project_root = None;
+        }
         let mut errors = Vec::new();
         match NativeFsStore::open_or_create(&root, "native-studio", "Tona Studio Project") {
             Ok((mut store, _report)) => {

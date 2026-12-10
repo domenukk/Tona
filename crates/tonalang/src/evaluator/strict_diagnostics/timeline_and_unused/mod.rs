@@ -929,6 +929,7 @@ impl Evaluator {
         }
         self.validate_song_and_live_blocks(stmts, &sections, &diag_env);
         self.validate_unused_bindings(stmts, env);
+        self.validate_unconnected_modulators(stmts);
         let node_types: Vec<String> = self
             .nodes
             .iter()

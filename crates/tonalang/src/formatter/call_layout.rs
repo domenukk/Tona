@@ -1,10 +1,10 @@
 //! Struct-style multi-line call layout and chained method formatting (`SPEC.md` §18).
 //!
 //! Enforces canonical call formatting:
-//! - Calls with more than [`MAX_INLINE_CALL_ARGS`] (`3`) arguments format struct-style with
-//!   4-space indentation and trailing commas on every argument.
-//! - Calls with `<= 3` arguments collapse to one compact line when every argument fits inline
-//!   within [`MAX_LINE_WIDTH`] (`100` characters) and contains no inner newlines or comments.
+//! - A call stays on one line whenever the whole statement fits within [`MAX_LINE_WIDTH`]
+//!   (`100` characters) and no argument contains inner newlines or comments.
+//! - A call with two or more arguments that does not fit formats struct-style with 4-space
+//!   indentation and a trailing comma on every argument.
 //! - Nested calls format recursively at `indent + 4` spaces per level.
 //! - Chained `.method(...)` calls split onto `base_indent + 4` continuation lines whenever the
 //!   base call or any chained call spans multiple lines, the chain has `>= 3` chained calls, or
@@ -20,12 +20,12 @@ use alloc::{
 
 use super::scan::{TripleQuoteKind, is_escaped_quote, split_code_and_comment, triple_quote_at};
 
-/// Maximum number of top-level arguments formatted inline on one line (`SPEC.md` §18).
-pub const MAX_INLINE_CALL_ARGS: usize = 3;
 /// Maximum canonical line width in characters (`SPEC.md` §18 Rule 2).
 pub const MAX_LINE_WIDTH: usize = 100;
 /// Indentation width in spaces (`SPEC.md` §18 Rule 2).
 pub const INDENT_SPACES: usize = 4;
+/// Minimum argument count of a call that may be written struct-style (one argument per line).
+const MIN_STRUCT_STYLE_ARGS: usize = 2;
 /// Minimum chained `.method(...)` count on a single declaration line that triggers chain splitting.
 const MIN_SPLIT_CHAIN_DOTS: usize = 3;
 
@@ -716,9 +716,9 @@ fn format_expr_calls(
             let rest_len = expr[close_idx + 1..].chars().count() + trailing_suffix_len;
             let single_line_width = col_before_paren + inline_call.chars().count() + rest_len;
 
-            let should_expand = formatted_args.len() > MAX_INLINE_CALL_ARGS
-                || any_arg_multiline
-                || (formatted_args.len() >= 2 && single_line_width > MAX_LINE_WIDTH);
+            let should_expand = any_arg_multiline
+                || (formatted_args.len() >= MIN_STRUCT_STYLE_ARGS
+                    && single_line_width > MAX_LINE_WIDTH);
 
             if should_expand {
                 let arg_pad = " ".repeat(child_indent);

@@ -635,7 +635,7 @@ type NoteAnimQuery<'w, 's> =
 pub fn update_piano_roll_animations(time: Res<Time>, mut query: NoteAnimQuery) {
     let raw_dt = time.delta_secs();
     let safe_dt = if raw_dt.is_finite() {
-        raw_dt.max(0.0)
+        raw_dt.clamp(0.0, 0.1)
     } else {
         0.0
     };

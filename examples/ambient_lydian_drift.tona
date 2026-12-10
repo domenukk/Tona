@@ -23,8 +23,10 @@ bass_b = [
          | F2 ~ ~ C2  F2 ~ _ C2  G2 ~ ~ D2  G2 ~ A2 _
           ]
 
-chords_a = [<F3 A3 C4 E4 B4>:2bars <G3 B3 D4 E4 A4>:2bars <A3 C4 E4 G4 B4>:2bars <G3 B3 D4 E4 A4>:2bars]
-chords_b = [<D3 F3 A3 C4 E4>:2bars <E3 G3 B3 D4 F#4>:2bars <F3 A3 C4 E4 B4>:2bars <G3 B3 D4 E4 B4>:2bars]
+chords_a = [ <F3 A3 C4 E4 B4>:2bars <G3 B3 D4 E4 A4>:2bars <A3 C4 E4 G4 B4>:2bars
+             <G3 B3 D4 E4 A4>:2bars ]
+chords_b = [ <D3 F3 A3 C4 E4>:2bars <E3 G3 B3 D4 F#4>:2bars <F3 A3 C4 E4 B4>:2bars
+             <G3 B3 D4 E4 B4>:2bars ]
 
 arp_motif_a = [
                F4@0.78 A4@0.62 C5@0.74 E5@0.66  B4@0.82 C5@0.64 A4@0.7 F4@0.58
@@ -73,13 +75,7 @@ pulse_kick = Drum(
     gain: -10.5db,
     analog_drift: 0.14,
 )
-pulse_rim = Drum(
-    #rim,
-    decay: 75ms,
-    tone: 0.38,
-    gain: -12.5db,
-    analog_drift: 0.14,
-)
+pulse_rim = Drum(#rim, decay: 75ms, tone: 0.38, gain: -12.5db, analog_drift: 0.14)
 
 lydian_bass = Synth(
     osc1: #saw,
@@ -189,12 +185,7 @@ shimmer_lfo = Lfo(rate: 0.21hz, depth: 0.14, shape: #triangle)
 // ============================================================================
 bass_hpf = HighPass(cutoff: 38hz, q: 0.707)
 bass_lpf = LowPass(cutoff: 360hz, q: 0.707)
-bass_sc = Compressor(
-    thresh: -22db,
-    ratio: 3.2,
-    attack: 4ms,
-    release: 110ms,
-)
+bass_sc  = Compressor(thresh: -22db, ratio: 3.2, attack: 4ms, release: 110ms)
 
 rim_hpf = HighPass(cutoff: 280hz, q: 0.707)
 rim_lpf = LowPass(cutoff: 5.8khz, q: 0.707)
@@ -221,14 +212,8 @@ pad_eq = Eq(
     high_gain: 1.5db,
 )
 pad_filter = LadderFilter(cutoff: 3.2khz, res: 0.14)
-pad_chorus = Chorus(
-    rate: 0.28hz,
-    depth: 0.42,
-    mix: 0.38,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-pad_delay = PingPongDelay(time: 357ms, feedback: 0.24, mix: 0.16)
+pad_chorus = Chorus(rate: 0.28hz, depth: 0.42, mix: 0.38, mode: #ensemble, warmth: 0.34)
+pad_delay  = PingPongDelay(time: 357ms, feedback: 0.24, mix: 0.16)
 pad_reverb = Reverb(
     mode: #plate,
     room: 0.86,
@@ -241,15 +226,9 @@ pad_reverb = Reverb(
 
 arp_hpf    = HighPass(cutoff: 240hz, q: 0.707)
 arp_filter = LowPass(cutoff: 12.5khz, q: 0.707)
-arp_chorus = Chorus(
-    rate: 0.42hz,
-    depth: 0.34,
-    mix: 0.32,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-arp_pan   = AutoPan(rate: 0.18hz, depth: 0.32)
-arp_delay = PingPongDelay(time: 268ms, feedback: 0.28, mix: 0.22)
+arp_chorus = Chorus(rate: 0.42hz, depth: 0.34, mix: 0.32, mode: #ensemble, warmth: 0.34)
+arp_pan    = AutoPan(rate: 0.18hz, depth: 0.32)
+arp_delay  = PingPongDelay(time: 268ms, feedback: 0.28, mix: 0.22)
 arp_reverb = Reverb(
     mode: #plate,
     room: 0.76,
@@ -273,14 +252,8 @@ glass_eq = Eq(
     high_freq: 7.2khz,
     high_gain: 1.2db,
 )
-glass_chorus = Chorus(
-    rate: 0.36hz,
-    depth: 0.3,
-    mix: 0.28,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-glass_delay = PingPongDelay(time: 357ms, feedback: 0.26, mix: 0.2)
+glass_chorus = Chorus(rate: 0.36hz, depth: 0.3, mix: 0.28, mode: #ensemble, warmth: 0.34)
+glass_delay  = PingPongDelay(time: 357ms, feedback: 0.26, mix: 0.2)
 glass_reverb = Reverb(
     mode: #plate,
     room: 0.82,
@@ -314,11 +287,11 @@ mid_high_comp = Compressor(
     sidechain_hpf: 150hz,
 )
 mid_high_tape = TapeEffect(
-    drive: 0.85,
-    tone: 15.5khz,
+    drive: 0.7,
+    tone: 18khz,
     wow_depth: 0.001,
     flutter_depth: 0.001,
-    mix: 0.42,
+    mix: 0.34,
 )
 
 master_mono = MonoMaker(crossover: 135hz, mono_amount: 1)
@@ -326,22 +299,22 @@ master_eq = Eq(
     low_freq: 75hz,
     low_gain: 0.5db,
     peak1_freq: 340hz,
-    peak1_gain: -3.2db,
+    peak1_gain: -3.6db,
     peak1_q: 0.9,
-    peak2_freq: 2.85khz,
-    peak2_gain: -1db,
-    peak2_q: 1.1,
-    high_freq: 10khz,
-    high_gain: 5.5db,
+    peak2_freq: 3.2khz,
+    peak2_gain: 1.8db,
+    peak2_q: 0.9,
+    high_freq: 8khz,
+    high_gain: 7.5db,
 )
 master_imager = StereoImager(width: 1.38, haas_ms: 0ms, freq_width: 0.35)
 master_comp = Compressor(
     thresh: -19db,
-    ratio: 2.6,
+    ratio: 2.4,
     attack: 8ms,
     release: 85ms,
     knee: 3db,
-    makeup: 1.6db,
+    makeup: 5db,
     sidechain_hpf: 130hz,
 )
 

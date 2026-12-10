@@ -81,6 +81,10 @@ impl SessionSubscribers {
         self.entries.len()
     }
 
+    pub(super) const fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
     pub(super) fn push(&mut self, tx: mpsc::SyncSender<CollabServerEvent>) {
         let _sub_id = self.push_with_id(tx);
     }
@@ -448,6 +452,51 @@ pub(super) fn append_dag_node_and_trim_history(
     }
 }
 
+/// Returns `true` when `rel_path` is a synthetic `<stem>`, `tracks/<stem>`, or
+/// `tracks/<stem>.tona`/`.vs` projection whose instrument `<stem>` is already declared
+/// inline inside `main_source` without an explicit `use`.
+pub fn is_redundant_inline_track_projection(main_source: &str, rel_path: &str) -> bool {
+    let norm = rel_path.trim().replace('\\', "/");
+    let mut file_name = norm.as_str();
+    while let Some(rest) = file_name.strip_prefix("tracks/") {
+        file_name = rest;
+    }
+    if file_name.is_empty() || file_name.contains('/') {
+        return false;
+    }
+    let stem = file_name
+        .strip_suffix(".tona")
+        .or_else(|| file_name.strip_suffix(".vs"))
+        .unwrap_or(file_name);
+    if stem.is_empty()
+        || stem == "main"
+        || !stem
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+    {
+        return false;
+    }
+    for candidate in [
+        format!("tracks/{stem}.tona"),
+        format!("tracks/{stem}.vs"),
+        format!("{stem}.tona"),
+        format!("{stem}.vs"),
+    ] {
+        let use_double = format!("use \"{candidate}\"");
+        let use_single = format!("use '{candidate}'");
+        if main_source.contains(&use_double) || main_source.contains(&use_single) {
+            return false;
+        }
+    }
+    main_source.lines().any(|line| {
+        let trimmed = line.trim_start();
+        trimmed.strip_prefix(stem).is_some_and(|after_ident| {
+            let rest = after_ident.trim_start();
+            rest.starts_with('=') && !rest.starts_with("==")
+        })
+    })
+}
+
 pub(super) fn recompose_session_source_from_files(
     session: &mut ActiveCollabSession,
     fallback_main: &str,
@@ -462,9 +511,16 @@ pub(super) fn recompose_session_source_from_files(
         let track_files: std::collections::BTreeMap<String, String> = session
             .files
             .iter()
-            .filter(|(k, _)| k.as_str() != "main.tona")
+            .filter(|(k, _)| {
+                k.as_str() != "main.tona" && !is_redundant_inline_track_projection(&cur_main, k)
+            })
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
+        if track_files.is_empty() {
+            session.sha256_hex = compute_sha256_hex(&cur_main);
+            session.source = cur_main;
+            return;
+        }
         let ws = crate::workspace::TonaWorkspace::from_bare_sources(cur_main, track_files);
         let lane_ws = crate::workspace::lanes::LaneWorkspace::from_tona_workspace(&ws);
         let recomposed = crate::workspace::lanes::join_lane_files(&lane_ws);
@@ -787,25 +843,51 @@ impl super::CollabSessionManager {
             .or(non_empty_files_main)
             .unwrap_or(super::DEFAULT_INITIAL_SCRIPT)
             .to_string();
+        norm_files.retain(|path, _| {
+            path == "main.tona" || !is_redundant_inline_track_projection(&source_str, path)
+        });
         if has_explicit_seed || !norm_files.is_empty() {
             norm_files.insert(String::from("main.tona"), source_str.clone());
         }
-        let title_str = title.unwrap_or(super::DEFAULT_SESSION_TITLE).to_string();
+        let title_str = super::resolve_session_display_title(title, &source_str);
+        let incoming_upgrade_title: Option<String> = title
+            .map(str::trim)
+            .filter(|t| !super::is_placeholder_session_title(t))
+            .map(String::from)
+            .or_else(|| {
+                has_explicit_seed
+                    .then(|| super::extract_song_title_from_source(&source_str))
+                    .flatten()
+            });
         let hash = requested_hash.map_or_else(
             || generate_session_hash(&title_str, &source_str),
             normalize_session_hash,
         );
-        let existing_probe = super::lock_unpoisoned(&self.sessions).get(&hash).map(|s| {
-            let is_untouched_default = s.revision == 1
-                && s.history.len() == 1
-                && s.history[0].author_peer_id == "system"
-                && s.source == super::DEFAULT_INITIAL_SCRIPT
-                && s.files.len() <= 1
-                && s.peers.is_empty()
-                && s.subscribers.len() == 0;
-            (s.to_view(), is_untouched_default)
-        });
-        if let Some((existing_view, is_untouched_default)) = existing_probe {
+        let existing_probe = super::lock_unpoisoned(&self.sessions)
+            .get_mut(&hash)
+            .map(|s| {
+                let is_untouched_default = s.revision == 1
+                    && s.history.len() == 1
+                    && s.history[0].author_peer_id == "system"
+                    && s.source == super::DEFAULT_INITIAL_SCRIPT
+                    && s.files.len() <= 1
+                    && s.peers.len() <= 1
+                    && s.subscribers.len() <= 1;
+                let mut upgraded_record = None;
+                if super::is_placeholder_session_title(&s.title)
+                    && let Some(ref upgrade_title) = incoming_upgrade_title
+                {
+                    s.title.clone_from(upgrade_title);
+                    upgraded_record = Some(s.to_snapshot_record());
+                }
+                (s.to_view(), is_untouched_default, upgraded_record)
+            });
+        if let Some((existing_view, is_untouched_default, upgraded_record)) = existing_probe {
+            if let Some(rec) = upgraded_record
+                && let Err(err) = self.storage.save_session_atomic(&rec)
+            {
+                tracing::warn!("Failed to persist upgraded session title for '{hash}': {err}");
+            }
             if is_untouched_default && has_explicit_seed {
                 self.try_sync_authoritative_workspace_files(
                     &hash,
@@ -827,7 +909,14 @@ impl super::CollabSessionManager {
             .load_session(&hash)
             .map_err(CollabSessionError::Storage)?
         {
-            let hydrated = ActiveCollabSession::from_record(rec);
+            let mut hydrated = ActiveCollabSession::from_record(rec);
+            let mut upgraded_record = None;
+            if super::is_placeholder_session_title(&hydrated.title)
+                && let Some(ref upgrade_title) = incoming_upgrade_title
+            {
+                hydrated.title.clone_from(upgrade_title);
+                upgraded_record = Some(hydrated.to_snapshot_record());
+            }
             let view = {
                 let mut guard = super::lock_unpoisoned(&self.sessions);
                 if let Some(existing) = guard.get(&hash) {
@@ -839,6 +928,11 @@ impl super::CollabSessionManager {
                     v
                 }
             };
+            if let Some(snap) = upgraded_record
+                && let Err(err) = self.storage.save_session_atomic(&snap)
+            {
+                tracing::warn!("Failed to persist hydrated session title for '{hash}': {err}");
+            }
             self.touch_lru(&hash);
             return Ok(view);
         }
@@ -928,9 +1022,129 @@ impl super::CollabSessionManager {
         Ok((sub_id, view, rx))
     }
 
+    /// Broadcasts a LAN peer sync [`super::TransportKeyframe`] to every resident collaborative
+    /// room that currently has active WebSocket subscribers, returning the number of rooms notified.
+    #[must_use]
+    pub fn broadcast_lan_transport_keyframe(&self, keyframe: &super::TransportKeyframe) -> usize {
+        let mut guard = super::lock_unpoisoned(&self.sessions);
+        let mut notified = 0;
+        let ev = CollabServerEvent::TransportKeyframeBroadcast {
+            keyframe: keyframe.clone(),
+        };
+        for session in guard.values_mut() {
+            if !session.subscribers.is_empty() {
+                session.transport_sync.latest_keyframe = Some(keyframe.clone());
+                session.broadcast(&ev);
+                notified += 1;
+            }
+        }
+        drop(guard);
+        notified
+    }
+
+    /// Returns the newest peer-initiated [`super::TransportKeyframe`] across all rooms whose
+    /// monotonic sequence number is strictly greater than `after_seq`.
+    #[must_use]
+    pub fn latest_room_transport_keyframe_since(
+        &self,
+        after_seq: u64,
+    ) -> Option<(u64, super::TransportKeyframe)> {
+        let guard = super::lock_unpoisoned(&self.latest_room_transport);
+        if guard.seq > after_seq {
+            guard.keyframe.clone().map(|kf| (guard.seq, kf))
+        } else {
+            None
+        }
+    }
+
     /// Returns the configured upper bound on active concurrent in-memory sessions.
     #[must_use]
     pub const fn max_active_sessions(&self) -> usize {
         self.max_active_sessions
+    }
+}
+
+#[cfg(test)]
+mod inline_projection_tests {
+    use std::collections::BTreeMap;
+
+    use super::is_redundant_inline_track_projection;
+    use crate::collab::CollabSessionManager;
+
+    #[test]
+    fn session_filters_redundant_inline_track_projections_and_keeps_external_stems() {
+        let main_src = "\
+bpm: 128
+kick = Drum(#kick, gain: 0.72)
+#intro 4bars {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+}
+song { #intro }
+";
+        assert!(is_redundant_inline_track_projection(
+            main_src,
+            "tracks/kick.tona"
+        ));
+        assert!(is_redundant_inline_track_projection(main_src, "kick"));
+        assert!(is_redundant_inline_track_projection(
+            main_src,
+            "tracks/kick"
+        ));
+        assert!(is_redundant_inline_track_projection(
+            main_src,
+            "tracks/tracks/kick.tona"
+        ));
+        assert!(!is_redundant_inline_track_projection(
+            main_src,
+            "tracks/arp.tona"
+        ));
+        let explicit_use = format!("use \"tracks/kick.tona\"\n{main_src}");
+        assert!(!is_redundant_inline_track_projection(
+            &explicit_use,
+            "tracks/kick.tona"
+        ));
+
+        let tmp = tempfile::tempdir().expect("tempdir");
+        let mgr = CollabSessionManager::with_storage(tmp.path()).expect("tempdir manager");
+        let mut files = BTreeMap::new();
+        files.insert(String::from("main.tona"), String::from(main_src));
+        files.insert(
+            String::from("kick"),
+            String::from("kick = Drum(#kick, gain: 0.72)\n"),
+        );
+        files.insert(
+            String::from("tracks/kick"),
+            String::from("kick = Drum(#kick, gain: 0.72)\n"),
+        );
+        files.insert(
+            String::from("tracks/kick.tona"),
+            String::from("kick = Drum(#kick, gain: 0.72)\n"),
+        );
+        files.insert(
+            String::from("tracks/arp"),
+            String::from("arp = PolySynth(waveform: #saw)\n"),
+        );
+        let view = mgr
+            .try_create_or_get_session_with_files(
+                Some("dedupe_inline_test"),
+                Some("Starter Groove"),
+                Some(main_src),
+                Some(&files),
+            )
+            .expect("seed session");
+        assert_eq!(
+            view.source.matches("kick = Drum").count(),
+            1,
+            "Expected kick declared once, got:\n{}",
+            view.source
+        );
+        assert!(
+            !view.files.contains_key("tracks/kick.tona"),
+            "Synthetic tracks/kick.tona must be filtered out"
+        );
+        assert!(
+            view.files.contains_key("tracks/arp.tona"),
+            "External tracks/arp.tona must be preserved"
+        );
     }
 }

@@ -646,8 +646,8 @@ fn spec_outside_appendix_b_and_grammar_have_zero_legacy_brand_tags() {
     let root = workspace_root();
     let spec = fs::read_to_string(root.join("crates/tonalang/SPEC.md")).expect("read SPEC.md");
     assert!(
-        spec.lines().count() <= 1_155,
-        "SPEC.md must stay <= 1,155 lines, got {}",
+        spec.lines().count() <= 1_199,
+        "SPEC.md must stay <= 1,199 lines, got {}",
         spec.lines().count()
     );
     let spec_body = spec

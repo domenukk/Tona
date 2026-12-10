@@ -11,17 +11,70 @@ use vut::Button;
 
 #[cfg(not(target_arch = "wasm32"))]
 use super::{
-    DEFAULT_CLIP_DURATION_BEATS, DIM_TEXT_COLOR, FileTags, PluginCpuLabel, SECONDARY_TEXT_COLOR,
+    DEFAULT_CLIP_DURATION_BEATS, DIM_TEXT_COLOR, PluginCpuLabel, SECONDARY_TEXT_COLOR,
     STATUS_TEXT_COLOR,
 };
 use super::{
-    FileBrowserContent, FileBrowserItem, FileBrowserPathText, FileBrowserState, ITEM_FONT_SIZE,
-    ITEM_HEIGHT, ITEM_RADIUS, PANEL_PADDING, SMALL_FONT_SIZE, TAG_FONT_SIZE,
+    FileBrowserContent, FileBrowserItem, FileBrowserPathText, FileBrowserState,
+    FileFavoriteToggleButton, FileTags, ITEM_FONT_SIZE, ITEM_HEIGHT, ITEM_RADIUS, PANEL_PADDING,
+    SMALL_FONT_SIZE, TAG_FONT_SIZE,
     hud_scale::{fb_font, fb_node},
 };
-#[cfg(not(target_arch = "wasm32"))]
-use crate::core::state::TonaRackState;
-use crate::ui::theme::Theme;
+use crate::{core::state::TonaRackState, ui::theme::Theme};
+
+const FAVORITE_STAR_ACTIVE_COLOR: Color = Color::srgb(0.95, 0.72, 0.22);
+const FAVORITE_BTN_WIDTH_PX: f32 = 22.0;
+const FAVORITE_STAR_ICON_PX: f32 = 12.5;
+
+fn spawn_favorite_star_button(
+    btn: &mut ChildSpawnerCommands,
+    path: String,
+    is_fav: bool,
+    muted_color: Color,
+) {
+    let icon_kind = if is_fav {
+        crate::ui::widgets::svg_icons::SvgIconKind::StarFilled
+    } else {
+        crate::ui::widgets::svg_icons::SvgIconKind::StarOutline
+    };
+    let color = if is_fav {
+        FAVORITE_STAR_ACTIVE_COLOR
+    } else {
+        muted_color
+    };
+    btn.spawn((
+        vut::Button,
+        FileFavoriteToggleButton { path },
+        fb_node(Node {
+            width: Val::Px(FAVORITE_BTN_WIDTH_PX),
+            height: Val::Px(FAVORITE_BTN_WIDTH_PX),
+            flex_shrink: 0.0,
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
+            border_radius: BorderRadius::all(Val::Px(4.0)),
+            ..default()
+        }),
+        BackgroundColor(Color::NONE),
+        vut::Interaction::None,
+    ))
+    .with_children(|star| {
+        let icon_ent = crate::ui::widgets::svg_icons::spawn_svg_icon(
+            star,
+            icon_kind,
+            FAVORITE_STAR_ICON_PX,
+            color,
+        );
+        star.commands().entity(icon_ent).insert((
+            super::hud_scale::FileBrowserBaseNode(Node {
+                width: Val::Px(FAVORITE_STAR_ICON_PX),
+                height: Val::Px(FAVORITE_STAR_ICON_PX),
+                flex_shrink: 0.0,
+                ..default()
+            }),
+            crate::ui::theme::FixedThemeSurface,
+        ));
+    });
+}
 
 /// Creates the standard file browser item row layout.
 fn file_browser_item_node() -> (Node, super::hud_scale::FileBrowserBaseNode) {
@@ -69,7 +122,7 @@ mod native_fs {
         DEFAULT_CLIP_DURATION_BEATS, DIM_TEXT_COLOR, FileBrowserItem, FileBrowserState, FileTags,
         ITEM_FONT_SIZE, PANEL_PADDING, PluginCpuLabel, SECONDARY_TEXT_COLOR, SMALL_FONT_SIZE,
         STATUS_TEXT_COLOR, TAG_FONT_SIZE, Theme, fb_font, fb_node, file_browser_item_node,
-        spawn_item_label,
+        spawn_favorite_star_button, spawn_item_label,
     };
 
     pub(super) fn scan_plugins() -> Vec<PathBuf> {
@@ -165,7 +218,24 @@ mod native_fs {
         font_mono: &Handle<Font>,
         query_lower: &str,
     ) {
-        spawn_nav_button(p, font_main, "← Samples", PathBuf::from("assets/audio"));
+        p.spawn((
+            Button,
+            file_browser_item_node(),
+            BackgroundColor(Color::NONE),
+            FileBrowserItem {
+                path: PathBuf::from("assets/audio"),
+                is_dir: true,
+            },
+        ))
+        .with_children(|btn| {
+            crate::ui::widgets::svg_icons::spawn_svg_icon(
+                btn,
+                crate::ui::widgets::svg_icons::SvgIconKind::ChevronLeft,
+                11.0,
+                Theme::INK_SECONDARY,
+            );
+            spawn_item_label(btn, font_main, "Samples", Theme::INK_SECONDARY);
+        });
 
         let plugins = scan_plugins();
 
@@ -237,7 +307,8 @@ mod native_fs {
         });
     }
 
-    /// Spawns the parent directory (`..`) or `Plugins` navigation row.
+    /// Spawns the parent directory (`..`) or `Plugins` navigation row, resolving relative paths
+    /// against `current_dir` so navigating up never dead-ends at a single-component relative path.
     fn spawn_parent_directory_nav(
         p: &mut ChildSpawnerCommands,
         font: &Handle<Font>,
@@ -248,14 +319,33 @@ mod native_fs {
         {
             return;
         }
-        if let Some(parent) = current_path.parent()
-            && !parent.as_os_str().is_empty()
-        {
-            spawn_nav_button(p, font, "..", parent.to_path_buf());
-        } else {
-            #[cfg(not(target_os = "android"))]
-            spawn_nav_button(p, font, "Plugins/", PathBuf::from("plugins://"));
+        let resolved_parent = current_path
+            .parent()
+            .filter(|par| !par.as_os_str().is_empty())
+            .map(Path::to_path_buf)
+            .or_else(|| {
+                let abs = match std::fs::canonicalize(current_path) {
+                    Ok(c) => c,
+                    Err(err) => {
+                        debug!("Could not canonicalize browser path {current_path:?}: {err}");
+                        match std::env::current_dir() {
+                            Ok(cwd) => cwd.join(current_path),
+                            Err(cwd_err) => {
+                                warn!("Could not resolve current_dir for browser nav: {cwd_err}");
+                                return None;
+                            }
+                        }
+                    }
+                };
+                abs.parent()
+                    .filter(|par| !par.as_os_str().is_empty() && *par != abs)
+                    .map(Path::to_path_buf)
+            });
+        if let Some(parent) = resolved_parent {
+            spawn_nav_button(p, font, "..", parent);
         }
+        #[cfg(not(target_os = "android"))]
+        spawn_nav_button(p, font, "Plugins/", PathBuf::from("plugins://"));
     }
 
     /// Reads and filters directory entries into sorted `(dirs, files)` vectors.
@@ -326,7 +416,7 @@ mod native_fs {
         })
     }
 
-    /// Spawns a single sample/file row with clean minimal typography and audio drag-and-drop.
+    /// Spawns a single sample/file row with clean minimal typography, star favorite toggle, and audio drag-and-drop.
     fn spawn_file_item(
         p: &mut ChildSpawnerCommands,
         font: &Handle<Font>,
@@ -335,11 +425,17 @@ mod native_fs {
         tags: &[String],
     ) {
         let name = entry_display_name(&file);
-        let label = if is_fav { format!("★ {name}") } else { name };
+        let path_str = file.to_string_lossy().into_owned();
+        let (mut row_node, mut row_base) = file_browser_item_node();
+        row_node.justify_content = JustifyContent::SpaceBetween;
+        row_node.column_gap = Val::Px(4.0);
+        row_base.0.justify_content = JustifyContent::SpaceBetween;
+        row_base.0.column_gap = Val::Px(4.0);
 
         let mut entity_cmds = p.spawn((
             Button,
-            file_browser_item_node(),
+            row_node,
+            row_base,
             BackgroundColor(Color::NONE),
             FileBrowserItem {
                 path: file.clone(),
@@ -351,7 +447,7 @@ mod native_fs {
             vut::drag_drop::make_entity_draggable(
                 &mut entity_cmds,
                 vut::drag_drop::AudioClipPayload {
-                    file_path: file.to_string_lossy().to_string(),
+                    file_path: path_str.clone(),
                     start_beat: 0.0,
                     duration_beats: DEFAULT_CLIP_DURATION_BEATS,
                 },
@@ -359,25 +455,36 @@ mod native_fs {
         }
 
         entity_cmds.with_children(|btn| {
-            btn.spawn((
-                Text::new(label),
-                TextLayout::no_wrap(),
-                fb_font(font, ITEM_FONT_SIZE),
-                TextColor(SECONDARY_TEXT_COLOR),
-                Pickable::IGNORE,
-                bevy::ui::FocusPolicy::Pass,
-            ));
-
-            if !tags.is_empty() {
-                btn.spawn((
-                    Text::new(format!("  {}", tags.join(" · "))),
+            btn.spawn(fb_node(Node {
+                flex_direction: FlexDirection::Row,
+                align_items: AlignItems::Center,
+                flex_shrink: 1.0,
+                min_width: Val::Px(0.0),
+                overflow: Overflow::clip(),
+                ..default()
+            }))
+            .with_children(|lead| {
+                lead.spawn((
+                    Text::new(name),
                     TextLayout::no_wrap(),
-                    fb_font(font, TAG_FONT_SIZE),
-                    TextColor(DIM_TEXT_COLOR),
+                    fb_font(font, ITEM_FONT_SIZE),
+                    TextColor(SECONDARY_TEXT_COLOR),
                     Pickable::IGNORE,
                     bevy::ui::FocusPolicy::Pass,
                 ));
-            }
+
+                if !tags.is_empty() {
+                    lead.spawn((
+                        Text::new(format!("  {}", tags.join(" · "))),
+                        TextLayout::no_wrap(),
+                        fb_font(font, TAG_FONT_SIZE),
+                        TextColor(DIM_TEXT_COLOR),
+                        Pickable::IGNORE,
+                        bevy::ui::FocusPolicy::Pass,
+                    ));
+                }
+            });
+            spawn_favorite_star_button(btn, path_str, is_fav, DIM_TEXT_COLOR);
         });
     }
 
@@ -398,6 +505,7 @@ mod native_fs {
             spawn_directory_item(p, font, dir);
         }
 
+        let mut shown_files = 0usize;
         let empty_tags: &[String] = &[];
         for file in files {
             let path_str = file.to_string_lossy();
@@ -423,6 +531,21 @@ mod native_fs {
             }
 
             spawn_file_item(p, font, file, is_fav, tags);
+            shown_files += 1;
+        }
+        if state.show_favorites && shown_files == 0 {
+            p.spawn(fb_node(Node {
+                width: Val::Percent(100.0),
+                padding: UiRect::axes(Val::Px(PANEL_PADDING), Val::Px(14.0)),
+                ..default()
+            }))
+            .with_children(|hint| {
+                hint.spawn((
+                    Text::new("No favorites yet — click the star on any file"),
+                    fb_font(font, SMALL_FONT_SIZE),
+                    TextColor(DIM_TEXT_COLOR),
+                ));
+            });
         }
     }
 }
@@ -480,11 +603,14 @@ fn spawn_web_sample_row(
     path_str: &str,
     display_label: &str,
     tag: &str,
+    is_fav: bool,
     palette: &crate::ui::theme::ThemePalette,
 ) {
     let (mut row_node, mut row_base) = file_browser_item_node();
     row_node.justify_content = JustifyContent::SpaceBetween;
+    row_node.column_gap = Val::Px(4.0);
     row_base.0.justify_content = JustifyContent::SpaceBetween;
+    row_base.0.column_gap = Val::Px(4.0);
     parent
         .spawn((
             Button,
@@ -524,14 +650,24 @@ fn spawn_web_sample_row(
                     }));
                 spawn_item_label(lead, font, display_label, palette.ink_primary);
             });
-            btn.spawn((
-                Text::new(tag),
-                TextLayout::no_wrap(),
-                fb_font(font, TAG_FONT_SIZE),
-                TextColor(palette.ink_muted),
-                Pickable::IGNORE,
-                bevy::ui::FocusPolicy::Pass,
-            ));
+            btn.spawn(super::fb_node(Node {
+                flex_direction: FlexDirection::Row,
+                align_items: AlignItems::Center,
+                column_gap: Val::Px(4.0),
+                flex_shrink: 0.0,
+                ..default()
+            }))
+            .with_children(|trail| {
+                trail.spawn((
+                    Text::new(tag),
+                    TextLayout::no_wrap(),
+                    fb_font(font, TAG_FONT_SIZE),
+                    TextColor(palette.ink_muted),
+                    Pickable::IGNORE,
+                    bevy::ui::FocusPolicy::Pass,
+                ));
+                spawn_favorite_star_button(trail, path_str.to_string(), is_fav, palette.ink_muted);
+            });
         });
 }
 
@@ -540,6 +676,7 @@ fn populate_web_samples_view(
     parent: &mut ChildSpawnerCommands,
     font: &Handle<Font>,
     state: &FileBrowserState,
+    file_tags: Option<&FileTags>,
     query_lower: &str,
     web_store: Option<&crate::ui::file_dialog_web::WebFileStore>,
     palette: &crate::ui::theme::ThemePalette,
@@ -588,9 +725,10 @@ fn populate_web_samples_view(
         });
 
     let active_tag = state.active_tag.as_deref();
+    let is_fav_path = |p: &str| file_tags.is_some_and(|ft| ft.favorites.iter().any(|f| f == p));
+    let mut shown = 0usize;
     if let Some(store) = web_store
         && active_tag.is_none()
-        && !state.show_favorites
     {
         for uuid in store.audio_order.iter().rev() {
             let label = store
@@ -601,14 +739,20 @@ fn populate_web_samples_view(
                 continue;
             }
             let mem_uri = format!("mem://{uuid}");
-            spawn_web_sample_row(parent, font, &mem_uri, label, "Upload", palette);
+            let is_fav = is_fav_path(&mem_uri);
+            if state.show_favorites && !is_fav {
+                continue;
+            }
+            spawn_web_sample_row(parent, font, &mem_uri, label, "Upload", is_fav, palette);
+            shown += 1;
         }
     }
 
-    if state.show_favorites {
-        return;
-    }
     for (asset_path, label, tag) in BUNDLED_WEB_SAMPLES {
+        let is_fav = is_fav_path(asset_path);
+        if state.show_favorites && !is_fav {
+            continue;
+        }
         if let Some(req_tag) = active_tag
             && !tag.eq_ignore_ascii_case(req_tag)
         {
@@ -621,7 +765,23 @@ fn populate_web_samples_view(
         {
             continue;
         }
-        spawn_web_sample_row(parent, font, asset_path, label, tag, palette);
+        spawn_web_sample_row(parent, font, asset_path, label, tag, is_fav, palette);
+        shown += 1;
+    }
+    if state.show_favorites && shown == 0 {
+        parent
+            .spawn(fb_node(Node {
+                width: Val::Percent(100.0),
+                padding: UiRect::axes(Val::Px(PANEL_PADDING), Val::Px(14.0)),
+                ..default()
+            }))
+            .with_children(|hint| {
+                hint.spawn((
+                    Text::new("No favorites yet — tap the star on any sample"),
+                    fb_font(font, SMALL_FONT_SIZE),
+                    TextColor(palette.ink_muted),
+                ));
+            });
     }
 }
 
@@ -651,16 +811,17 @@ pub struct FileBrowserListCache {
     search_query: String,
     active_tag: Option<String>,
     show_favorites: bool,
+    favorites: Vec<String>,
 }
 
-/// Rebuilds the visible file listing when [`FileBrowserState`] or uploaded web audio changes.
+/// Rebuilds the visible file listing when [`FileBrowserState`], favorites, or uploaded web audio changes.
 pub fn populate_file_browser(
     mut commands: Commands,
     (state_query, all_state_query, mut list_cache): FileBrowserStateQueries,
     (content_query, mut path_text_query): FileBrowserDomQueries,
     asset_server: Res<AssetServer>,
     children_query: Query<&Children>,
-    #[cfg(not(target_arch = "wasm32"))] tonarack_state: Res<TonaRackState>,
+    tonarack_state: Res<TonaRackState>,
     #[cfg(target_arch = "wasm32")] (web_store, mut last_upload_rev): WebFileBrowserExtra,
 ) {
     #[cfg(target_arch = "wasm32")]
@@ -676,7 +837,14 @@ pub fn populate_file_browser(
     #[cfg(not(target_arch = "wasm32"))]
     let upload_changed = false;
 
-    if state_query.is_empty() && !upload_changed {
+    let file_tags = tonarack_state.get_global::<FileTags>();
+    let favs_changed = tonarack_state.is_changed()
+        && file_tags.map_or(list_cache.favorites.as_slice(), |ft| {
+            ft.favorites.as_slice()
+        }) != list_cache.favorites.as_slice()
+        || (file_tags.is_none() && !list_cache.favorites.is_empty());
+
+    if state_query.is_empty() && !upload_changed && !favs_changed {
         return;
     }
     let Ok(content_entity) = content_query.single() else {
@@ -689,12 +857,14 @@ pub fn populate_file_browser(
     else {
         return;
     };
+    let next_favs = file_tags.map_or_else(Vec::new, |ft| ft.favorites.clone());
     let next_key = FileBrowserListCache {
         initialized: true,
         current_path: state.current_path.clone(),
         search_query: state.search_query.clone(),
         active_tag: state.active_tag.clone(),
         show_favorites: state.show_favorites,
+        favorites: next_favs,
     };
     if !upload_changed && *list_cache == next_key {
         return;
@@ -704,8 +874,6 @@ pub fn populate_file_browser(
     let font_main = asset_server.load(Theme::font_main());
     #[cfg(not(target_arch = "wasm32"))]
     let font_mono = asset_server.load(Theme::font_mono());
-    #[cfg(not(target_arch = "wasm32"))]
-    let file_tags = tonarack_state.get_global::<FileTags>();
 
     {
         #[cfg(target_arch = "wasm32")]
@@ -749,6 +917,7 @@ pub fn populate_file_browser(
                     p,
                     &font_main,
                     state,
+                    file_tags,
                     &query_lower,
                     web_store.as_deref(),
                     &light_palette,

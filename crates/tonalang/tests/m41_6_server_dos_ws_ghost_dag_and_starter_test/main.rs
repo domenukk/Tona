@@ -45,7 +45,7 @@ use tungstenite::{Message, connect};
 
 type WsClient = tungstenite::WebSocket<tungstenite::stream::MaybeTlsStream<TcpStream>>;
 
-const HTTP_IO_TIMEOUT: Duration = Duration::from_secs(5);
+const HTTP_IO_TIMEOUT: Duration = Duration::from_secs(15);
 const SERVER_BOOT_TIMEOUT: Duration = Duration::from_secs(8);
 
 struct TestServerGuard {

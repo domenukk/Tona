@@ -186,9 +186,17 @@ fn try_fire_ability(
 )]
 fn on_cooldown_click(
     trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     mut slots: Query<'_, '_, &mut CooldownIconState>,
     mut out: MessageWriter<'_, CooldownTriggered>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     try_fire_ability(trigger.entity, &mut slots, &mut out);
 }
 

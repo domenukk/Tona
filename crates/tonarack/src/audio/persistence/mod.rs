@@ -119,10 +119,10 @@ fn handle_vut_export_request(
     let range = event
         .bounce_selection
         .then_some(0.0..DEFAULT_SELECTION_BOUNCE_SECS);
-    let base_stem = active_title
-        .as_deref()
-        .map(|t| save::sanitize_download_stem(&t.0))
-        .unwrap_or_else(|| DEFAULT_EXPORT_BASENAME.to_string());
+    let base_stem = active_title.as_deref().map_or_else(
+        || DEFAULT_EXPORT_BASENAME.to_string(),
+        |t| save::sanitize_download_stem(&t.0),
+    );
 
     if event.stem_export {
         #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
@@ -145,7 +145,7 @@ fn handle_vut_export_request(
             range,
         });
     } else {
-        let (default_name, _mime) = export_codec::normalize_export_filename_and_mime(
+        let (default_name, _) = export_codec::normalize_export_filename_and_mime(
             &base_stem,
             DEFAULT_EXPORT_BASENAME,
             format,

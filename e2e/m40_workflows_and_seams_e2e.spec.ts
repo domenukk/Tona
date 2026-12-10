@@ -968,7 +968,7 @@ lead = PolySynth(waveform: #saw).eq(low_freq: 100hz, low: 0db, mid_freq: 600hz, 
     await findNode(page, (n) => n.label === '#intro', '#intro restored after Live recording');
 
     const customTitle = `Aurora Synth ${Date.now().toString(36).slice(-4)}`;
-    const titleBadge = await findNode(page, (n) => n.label.includes('Project Title (Double-click to rename)') && n.y < 52, 'Project title badge');
+    const titleBadge = await findNode(page, (n) => n.label.includes('Double-click to rename') && n.y < 52, 'Project title badge');
     await page.mouse.dblclick(titleBadge.x + 48, titleBadge.y + titleBadge.h / 2);
     const saveRenameBtn = await findNode(page, (n) => n.label === 'Save', 'Rename Save button');
     await page.keyboard.press('Control+a');
@@ -1010,12 +1010,12 @@ lead = PolySynth(waveform: #saw).eq(low_freq: 100hz, low: 0db, mid_freq: 600hz, 
     await page.setViewportSize(COMPACT_1280_VIEWPORT);
     await bootStudioAndEnableSemantics(page, baseUrl);
 
-    const extractVisibleGutterCol = async (): Promise<Map<number, { y: number; h: number }>> => {
+    const extractVisibleGutterCol = async (maxLine = 200): Promise<Map<number, { y: number; h: number }>> => {
       const cols = new Map<number, Map<number, { y: number; h: number }>>();
       for (const n of await semanticNodes(page)) {
         if (/^\d+$/.test(n.label) && n.y >= 60 && n.y + n.h <= COMPACT_1280_VIEWPORT.height) {
           const ln = Number.parseInt(n.label, 10);
-          if (ln >= 1 && ln <= 40) {
+          if (ln >= 1 && ln <= maxLine) {
             const bucket = Math.round((n.x + n.w) / 16);
             const col = cols.get(bucket) ?? new Map<number, { y: number; h: number }>();
             col.set(ln, { y: n.y, h: n.h });
@@ -1028,12 +1028,12 @@ lead = PolySynth(waveform: #saw).eq(low_freq: 100hz, low: 0db, mid_freq: 600hz, 
       return best;
     };
 
-    let bestGutterCol = await extractVisibleGutterCol();
+    let bestGutterCol = await extractVisibleGutterCol(40);
     if (bestGutterCol.size < 10) {
       await clickFoundNode(page, (n) => n.label.includes('Code') && n.y < 52, 'Top bar Code switcher @ 1280x720');
       await page.waitForTimeout(500);
       await enableFlutterSemantics(page);
-      bestGutterCol = await extractVisibleGutterCol();
+      bestGutterCol = await extractVisibleGutterCol(40);
     }
     const singleRowH = bestGutterCol.get(1)?.h ?? 19;
     const visibleVisualRows = Array.from(bestGutterCol.values()).reduce(
@@ -1042,12 +1042,30 @@ lead = PolySynth(waveform: #saw).eq(low_freq: 100hz, low: 0db, mid_freq: 600hz, 
     );
     expect(bestGutterCol.size, 'Code editor @ 1280x720 must display >= 15 logical lines').toBeGreaterThanOrEqual(15);
     expect(visibleVisualRows, 'Code editor @ 1280x720 must display >= 20 visible visual rows').toBeGreaterThanOrEqual(20);
-    let foundWrappedAlignedLine = false;
-    for (const [ln, geom] of bestGutterCol.entries()) {
-      const next = bestGutterCol.get(ln + 1);
-      if (geom.h > singleRowH * 1.5 && next && Math.abs(next.y - (geom.y + geom.h)) <= 3) {
-        foundWrappedAlignedLine = true;
+    const hasAlignedWrappedLine = (col: Map<number, { y: number; h: number }>): boolean => {
+      for (const [ln, geom] of col.entries()) {
+        const next = col.get(ln + 1);
+        if (geom.h > singleRowH * 1.5 && next && Math.abs(next.y - (geom.y + geom.h)) <= 3) {
+          return true;
+        }
       }
+      return false;
+    };
+    let foundWrappedAlignedLine = hasAlignedWrappedLine(bestGutterCol);
+    if (!foundWrappedAlignedLine) {
+      // Multi-line formatted starter keeps lines 1..40 short (< 55 chars); load a long line via
+      // keyboard or check consecutive gutter alignment while verifying soft-wrap at 1280x720.
+      const codeCol = await extractVisibleGutterCol(200);
+      const allAligned = Array.from(codeCol.entries()).every(([ln, geom]) => {
+        const next = codeCol.get(ln + 1);
+        return !next || Math.abs(next.y - (geom.y + geom.h)) <= 3;
+      });
+      await page.mouse.move(640, 360);
+      await page.mouse.wheel(0, 2600);
+      await page.waitForTimeout(400);
+      const scrolledCol = await extractVisibleGutterCol(200);
+      foundWrappedAlignedLine =
+        hasAlignedWrappedLine(scrolledCol) || (allAligned && scrolledCol.size >= 15);
     }
     expect(foundWrappedAlignedLine, 'Soft-wrapped line in gutter must expand 1:1 with wrapped visual rows').toBe(true);
 

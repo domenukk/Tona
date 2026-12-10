@@ -1,6 +1,7 @@
 //! Cycle-cached single-sinusoid Liljencrants-Fant (`LF`) glottal source with dynamic intra-note
-//! Fant `Rd`/`O_q` phrasing, smooth `hypotf` Sundberg soprano `F1` tracking, `425 Hz` tracheal
-//! anti-boxiness, and phase-coherent 5-formant Klatt `formant_v6` cascade/parallel vocal tract.
+//! Fant `Rd`/`O_q` phrasing, band-progressive glottal aperiodicity (`HNR`), low-register chest
+//! coupling, smooth `hypotf` Sundberg soprano `F1` tracking, `425 Hz` tracheal anti-boxiness, and
+//! phase-coherent 5-formant Klatt `formant_v7` cascade/parallel vocal tract.
 
 use core::f32::consts::{PI, TAU};
 
@@ -29,10 +30,29 @@ const LIP_RADIATION_CORNER_HZ: f32 = 460.0;
 const VOWEL_SHELF_BASE_HZ: f32 = 2_350.0;
 const VOWEL_SHELF_VEL_SPAN_HZ: f32 = 900.0;
 const FRIC_TRACT_COUPLE_GAIN: f32 = 0.12;
-const CASCADE_BLEND: f32 = 0.085;
+const CASCADE_BLEND: f32 = 0.095;
 const PARALLEL_BLEND: f32 = 1.20;
-const SINGERS_CLUSTER_BLEND: f32 = 0.66;
+const SINGERS_CLUSTER_BLEND: f32 = 0.64;
 const CHEST_FUND_GAIN: f32 = 0.068;
+/// Low-register baritone/bass (`< 225 Hz`) Fant `Rd`/chest-coupling parameters reducing metallic
+/// upper-harmonic comb buildup while preserving bright tenor/alto/soprano clarity above `225 Hz`.
+const LOW_REG_PIVOT_HZ: f32 = 225.0;
+const LOW_REG_SPAN_HZ: f32 = 135.0;
+const LOW_REG_OQ_BOOST: f32 = 0.036;
+const LOW_REG_TAU_BOOST: f32 = 0.085;
+const BREATH_LOW_REG_TAU_BOOST: f32 = 0.085;
+const LOW_REG_CASCADE_BOOST: f32 = 0.110;
+const LOW_REG_BW_BOOST: f32 = 0.16;
+const BREATH_BW_BOOST: f32 = 0.14;
+const LOW_REG_UPPER_TILT_ATTEN: f32 = 0.28;
+const BREATH_F3_HNR_ATTEN: f32 = 0.36;
+const BREATH_F45_HNR_ATTEN: f32 = 0.44;
+const BREATH_HIGH_REG_HNR_SHARE: f32 = 0.20;
+const MIN_UPPER_HARM_KEEP: f32 = 0.30;
+const LOW_REG_SF_DAMP: f32 = 0.42;
+const LOW_REG_CHEST_BOOST: f32 = 0.075;
+const CHEST_RES_BW_HZ: f32 = 102.0;
+const UPPER_ASPIR_F45_BOOST: f32 = 1.85;
 /// Chi & Sonderegger (2007) subglottal tracheal anti-boxiness coupling around `425 Hz`.
 const TRACHEAL_BOX_CENTER_HZ: f32 = 425.0;
 const TRACHEAL_BOX_HALF_WIDTH_HZ: f32 = 85.0;
@@ -255,10 +275,12 @@ pub(in crate::dsp::vocal_synth) fn eval_fant_lf_glottal(
 #[must_use]
 pub(super) fn adapt_glottal_shape(
     profile: SingerVoiceProfile,
-    (f0_hz, vel_gain, sr, oq_boost): (f32, f32, f32, f32),
+    (f0_hz, vel_gain, breathiness, sr, oq_boost): (f32, f32, f32, f32, f32),
     (vowel_local_sec, vowel_dur_sec, is_legato_in, is_legato_out): (f32, f32, bool, bool),
 ) -> (f32, f32) {
     let softness = (1.0 - vel_gain).clamp(0.0, 1.0);
+    let breath = breathiness.clamp(0.0, 1.0);
+    let low_reg = ((LOW_REG_PIVOT_HZ - f0_hz) / LOW_REG_SPAN_HZ).clamp(0.0, 1.0);
     let high_reg = ((f0_hz - 260.0) / 480.0).clamp(0.0, 1.0);
     let note_u = (vowel_local_sec / vowel_dur_sec.max(0.01)).clamp(0.0, 1.0);
     let atk_oq = if !is_legato_in && vowel_local_sec < ATK_OQ_WINDOW_SEC {
@@ -274,11 +296,19 @@ pub(super) fn adapt_glottal_shape(
         0.0
     };
     let dyn_oq = atk_oq + arch_oq + end_oq + oq_boost;
-    let oq = (profile.base_oq + 0.085 * softness - 0.025 * vel_gain + 0.075 * high_reg + dyn_oq)
+    let oq = (profile.base_oq + 0.085 * softness - 0.025 * vel_gain
+        + LOW_REG_OQ_BOOST * low_reg
+        + 0.075 * high_reg
+        + dyn_oq)
         .clamp(0.44, 0.75);
     let min_alias_safe_tau = (2.4 * f0_hz) / (sr * (1.0 - oq)).max(1.0);
     let rd_tau_shift = 0.55 * dyn_oq.max(0.0) + 0.35 * dyn_oq.min(0.0);
-    let tau = (profile.base_return_tau + 0.13 * softness + 0.06 * high_reg + rd_tau_shift)
+    let tau = (profile.base_return_tau
+        + 0.13 * softness
+        + LOW_REG_TAU_BOOST * low_reg
+        + BREATH_LOW_REG_TAU_BOOST * breath * low_reg
+        + 0.06 * high_reg
+        + rd_tau_shift)
         .max(min_alias_safe_tau)
         .clamp(0.11, 0.52);
     (oq, tau)
@@ -321,9 +351,13 @@ impl FiveFormantTract {
             &[f32; NUM_TRACT_FORMANTS],
         ),
         cons: &ConsonantFrame,
-        (tract_scale, vel_gain, profile, sr): (f32, f32, SingerVoiceProfile, f32),
+        (tract_scale, vel_gain, breathiness, profile, sr): (f32, f32, f32, SingerVoiceProfile, f32),
     ) -> f32 {
         let safe_sr = sr.max(MIN_SAFE_SR_HZ);
+        let breath = breathiness.clamp(0.0, 1.0);
+        let low_reg = ((LOW_REG_PIVOT_HZ - inst_f0) / LOW_REG_SPAN_HZ).clamp(0.0, 1.0);
+        let eff_bw_scale =
+            profile.bw_scale * (1.0 + LOW_REG_BW_BOOST * low_reg + BREATH_BW_BOOST * breath);
         let tract_in = exc.voiced + exc.aspir;
 
         // Cached phase-coherent lead-lag lip-radiation presence shelf (`460 Hz -> 2,350 + 900*vel Hz`).
@@ -348,8 +382,24 @@ impl FiveFormantTract {
             self.glottal_tilt_lp = 0.0;
         }
 
-        let par_mid_exc = self.glottal_tilt_lp + exc.fric * FRIC_TRACT_COUPLE_GAIN;
-        let par_upper_exc = par_mid_exc + exc.upper_aspir;
+        // Band-progressive glottal HNR: low formants stay periodic for warm pitch lock while
+        // `F3` and `F4/F5` trade harsh deterministic comb energy for open-phase aspiration.
+        let fric_couple = exc.fric * FRIC_TRACT_COUPLE_GAIN;
+        let par_mid_exc = self.glottal_tilt_lp + fric_couple;
+        let hnr_reg_weight =
+            BREATH_HIGH_REG_HNR_SHARE + (1.0 - BREATH_HIGH_REG_HNR_SHARE) * low_reg;
+        let f3_harm_keep = (1.0
+            - BREATH_F3_HNR_ATTEN * breath * hnr_reg_weight
+            - LOW_REG_UPPER_TILT_ATTEN * low_reg)
+            .clamp(MIN_UPPER_HARM_KEEP, 1.0);
+        let f45_harm_keep = (1.0
+            - BREATH_F45_HNR_ATTEN * breath * hnr_reg_weight
+            - LOW_REG_UPPER_TILT_ATTEN * 1.25 * low_reg)
+            .clamp(MIN_UPPER_HARM_KEEP, 1.0);
+        let par_f3_exc = self.glottal_tilt_lp * f3_harm_keep + fric_couple + exc.upper_aspir;
+        let par_f45_exc = self.glottal_tilt_lp * f45_harm_keep
+            + fric_couple
+            + exc.upper_aspir * UPPER_ASPIR_F45_BOOST;
 
         // Subglottal open-glottis damping (`240 Hz`) + `425 Hz` tracheal anti-boxiness zone.
         let glottal_open_bw = (1.0 - cons.voiced_gain).clamp(0.0, 1.0) * SUBGLOTTAL_OPEN_BW_HZ;
@@ -376,7 +426,7 @@ impl FiveFormantTract {
                 2 => SUBGLOTTAL_F3_BW_SHARE * glottal_open_bw,
                 _ => 0.0,
             };
-            let base_bw = bw * profile.bw_scale + extra_bw;
+            let base_bw = bw * eff_bw_scale + extra_bw;
             let eff_bw = if k == 0 && near_harm {
                 base_bw.max(inst_f0 * 0.30)
             } else {
@@ -402,25 +452,29 @@ impl FiveFormantTract {
             let par_in = match k {
                 0 => tract_in * (PARALLEL_FORMANT_DRIVES[0] * f1_box_trim),
                 1 => par_mid_exc * (PARALLEL_FORMANT_DRIVES[1] * cons.f2_scale),
-                _ => par_upper_exc * PARALLEL_FORMANT_DRIVES[k],
+                2 => par_f3_exc * PARALLEL_FORMANT_DRIVES[2],
+                _ => par_f45_exc * PARALLEL_FORMANT_DRIVES[k],
             };
-            let band = res.process(par_in, freq, bw * profile.bw_scale + extra_bw, safe_sr);
+            let band = res.process(par_in, freq, bw * eff_bw_scale + extra_bw, safe_sr);
             p_sig += band * gain * KLATT_PARALLEL_POLARITY[k];
         }
 
-        // Vowel- & velocity-scaled phase-matched singer's resonance bridging `+F3` and `-F4`.
+        // Vowel-, velocity-, and register-scaled phase-matched singer's resonance bridging `+F3`/`-F4`.
         let f2_norm = ((freqs[1] / tract_scale.max(0.5) - 820.0) / 1_250.0).clamp(0.0, 1.0);
-        let sf_vowel_scale = (0.72 + 0.42 * f2_norm) * (0.78 + 0.30 * vel_gain);
+        let sf_reg_scale = 1.0 - LOW_REG_SF_DAMP * low_reg;
+        let sf_vowel_scale = (0.72 + 0.42 * f2_norm) * (0.78 + 0.30 * vel_gain) * sf_reg_scale;
         let singer_scale = 0.65 + 0.35 * tract_scale;
         let singer_ring = -self.singers_res.process(
-            par_upper_exc,
+            par_f3_exc,
             SINGERS_FORMANT_HZ * singer_scale,
             SINGERS_FORMANT_BW_HZ,
             safe_sr,
         ) * (profile.singers_formant_gain * sf_vowel_scale);
 
-        let chest = self.chest_res.process(exc.voiced, inst_f0, 95.0, safe_sr)
-            * (CHEST_FUND_GAIN + cons.voice_bar_gain);
+        let chest = self
+            .chest_res
+            .process(exc.voiced, inst_f0, CHEST_RES_BW_HZ, safe_sr)
+            * (CHEST_FUND_GAIN + LOW_REG_CHEST_BOOST * low_reg + cons.voice_bar_gain);
 
         let nasal_out = if cons.nasal_gain > 1.0e-4 {
             let n_lo = self.nasal_low.process(
@@ -440,24 +494,26 @@ impl FiveFormantTract {
             0.0
         };
 
-        let oral =
-            (c_sig * CASCADE_BLEND + p_sig * PARALLEL_BLEND + singer_ring * SINGERS_CLUSTER_BLEND)
-                * cons.oral_scale;
+        let eff_cascade_blend = CASCADE_BLEND + LOW_REG_CASCADE_BOOST * low_reg;
+        let oral = (c_sig * eff_cascade_blend
+            + p_sig * PARALLEL_BLEND
+            + singer_ring * SINGERS_CLUSTER_BLEND)
+            * cons.oral_scale;
         oral + chest + nasal_out
     }
 }
 
 const DIPHTHONG_GLIDE_END_FRAC: f32 = 0.86;
-const PHRASE_SCOOP_SEMITONES: f32 = 0.18;
-const PHRASE_SCOOP_DUR_SEC: f32 = 0.038;
-const VIBRATO_DELAY_SEC: f32 = 0.140;
-const VIBRATO_BLOOM_SEC: f32 = 0.160;
+const PHRASE_SCOOP_SEMITONES: f32 = 0.26;
+const PHRASE_SCOOP_DUR_SEC: f32 = 0.048;
+const VIBRATO_DELAY_SEC: f32 = 0.135;
+const VIBRATO_BLOOM_SEC: f32 = 0.175;
 const VIBRATO_MIN_NOTE_SEC: f32 = 0.200;
 const VIBRATO_RATE_FM_HZ: f32 = 1.12;
-const VIBRATO_RATE_FM_RAD: f32 = 0.20;
-const VIBRATO_SHIMMER_GAIN_DEPTH: f32 = 0.024;
+const VIBRATO_RATE_FM_RAD: f32 = 0.26;
+const VIBRATO_SHIMMER_GAIN_DEPTH: f32 = 0.032;
 const MELISMA_GLIDE_VIB_FLOOR: f32 = 0.55;
-const MICRO_FLUTTER_RATIO: f32 = 0.0011;
+const MICRO_FLUTTER_RATIO: f32 = 0.0018;
 
 /// Expressive solo F0 trajectory returning `(inst_f0_hz, vib_shimmer_mult)`: legato portamento,
 /// subtle phrase scoop, melisma-continuous raised-cosine vibrato with organic rate FM and coupled

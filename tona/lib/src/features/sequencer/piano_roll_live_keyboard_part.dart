@@ -23,8 +23,11 @@ extension TonaStudioControllerPianoRollSelectionExt on TonaStudioController {
     detailEditor.selectPianoRollStep(value);
   }
 
-  void selectPianoRollStep(int stepIndex) {
+  void selectPianoRollStep(int stepIndex, {bool focusScript = false}) {
     detailEditor.selectPianoRollStep(stepIndex);
+    if (focusScript) {
+      focusCodeForMelodicStep(selectedMelodicSequenceIndex, stepIndex);
+    }
   }
 }
 
@@ -254,6 +257,7 @@ extension _PianoRollTheoryAndGhostHelpers on _PianoRollTouchStudioState {
     required int activePlayheadStep,
     required List<MelodicSequenceLens> ghostSequences,
     double rowHeight = 22.0,
+    double stepWidthPx = 0.0,
   }) {
     final cells = <Widget>[];
     final explicitGrid = isSequentialExplicitDurationGrid(steps);
@@ -325,6 +329,7 @@ extension _PianoRollTheoryAndGhostHelpers on _PianoRollTouchStudioState {
             spanSteps: spanSteps,
             activePlayheadStep: activePlayheadStep,
             rowHeight: rowHeight,
+            stepWidthPx: stepWidthPx,
             explicitMusicalDuration: explicitGrid,
           ),
         ),
@@ -345,6 +350,7 @@ extension _PianoRollTheoryAndGhostHelpers on _PianoRollTouchStudioState {
     int spanSteps = 1,
     int activePlayheadStep = -1,
     double rowHeight = 22.0,
+    double stepWidthPx = 0.0,
     bool explicitMusicalDuration = false,
   }) {
     final step = steps[stepIndex];
@@ -367,7 +373,7 @@ extension _PianoRollTheoryAndGhostHelpers on _PianoRollTouchStudioState {
               ghostSequences,
               stepIndex,
               pitch.midi,
-              activeTotalSteps: steps.length,
+              activeStepDurationBeats: seq.stepDurationBeats,
             )
             : null;
     final vel = (pitchSpec?.velocity ?? step.velocity).clamp(0.05, 1.0);
@@ -505,7 +511,7 @@ extension _PianoRollTheoryAndGhostHelpers on _PianoRollTouchStudioState {
       },
       onSelectNote:
           () => _refreshPianoRollState(() {
-            controller.selectPianoRollStep(step.stepIndex);
+            controller.selectPianoRollStep(step.stepIndex, focusScript: true);
             if (_selectedNoteKeys.contains(noteKey)) {
               _selectedNoteKeys.remove(noteKey);
             } else {
@@ -580,12 +586,16 @@ extension _PianoRollTheoryAndGhostHelpers on _PianoRollTouchStudioState {
             : Colors.white.withValues(alpha: 0.015);
     return MouseRegion(
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        excludeFromSemantics: !isNoteActive,
-        key: Key(
+      child: _buildStepCellGesture(
+        cellKey: Key(
           'piano_roll_cell_${seq.sequenceIndex}_${step.stepIndex}_$pitchName',
         ),
+        seq: seq,
+        stepIndex: step.stepIndex,
+        pitch: pitch,
+        isNoteActive: isNoteActive,
+        explicitMusicalDuration: explicitMusicalDuration,
+        stepWidthPx: stepWidthPx,
         onTap:
             () => _handleCellTap(
               seq: seq,
@@ -798,24 +808,28 @@ extension _PianoRollTheoryAndGhostHelpers on _PianoRollTouchStudioState {
     List<MelodicSequenceLens> ghostSequences,
     int stepIdx,
     int midi, {
-    int activeTotalSteps = 16,
+    double activeStepDurationBeats = 0.25,
   }) {
+    final activeStepBeats =
+        activeStepDurationBeats > 0.0 ? activeStepDurationBeats : 0.25;
+    final beatStart = stepIdx * activeStepBeats;
     for (final ghost in ghostSequences) {
       if (ghost.steps.isEmpty) continue;
-      final int stride =
-          (ghost.steps.isNotEmpty && ghost.steps.length < activeTotalSteps)
-              ? (activeTotalSteps / ghost.steps.length).round().clamp(
-                1,
-                activeTotalSteps,
-              )
-              : 1;
-      if (stride > 1 && (stepIdx % stride) != 0) continue;
-      final mappedIdx = (stepIdx ~/ stride) % ghost.steps.length;
-      final gStep = ghost.steps[mappedIdx];
-      if (!gStep.isRest &&
-          !gStep.isTie &&
-          gStep.pitches.any((PianoRollPitch p) => p.midi == midi)) {
-        return ghost.instrumentId;
+      final gStepBeats =
+          ghost.stepDurationBeats > 0.0 ? ghost.stepDurationBeats : 0.25;
+      final gLoopBeats = ghost.steps.length * gStepBeats;
+      if (gLoopBeats <= 0.0) continue;
+      final wrapped = beatStart % gLoopBeats;
+      final windowEnd = wrapped + activeStepBeats - 1e-4;
+      for (int gi = 0; gi < ghost.steps.length; gi++) {
+        final gBeat = gi * gStepBeats;
+        if (gBeat + 1e-4 < wrapped || gBeat >= windowEnd) continue;
+        final gStep = ghost.steps[gi];
+        if (!gStep.isRest &&
+            !gStep.isTie &&
+            gStep.pitches.any((PianoRollPitch p) => p.midi == midi)) {
+          return ghost.instrumentId;
+        }
       }
     }
     if (stepIdx == 0 &&
@@ -856,7 +870,7 @@ class _PianoRollLiveKeyboardAndSynthDeckState
   int _recordStepCursor = 0;
   bool _twoOctaveMobileMode = false;
   String? _lastPlayedNote;
-  String? _activeGlissandoNote;
+  final Map<int, String> _activeGlissandoNotesByPointer = <int, String>{};
   double _lastPlayedVelocity = 0.85;
   int _seenMidiEventCount = 0;
   final Map<LogicalKeyboardKey, String> _heldQwertyNotesByKey =
@@ -945,10 +959,15 @@ class _PianoRollLiveKeyboardAndSynthDeckState
 
   @override
   void dispose() {
-    for (final noteName in _heldQwertyNotesByKey.values) {
+    final heldNotes = <String>{
+      ..._heldQwertyNotesByKey.values,
+      ..._activeGlissandoNotesByPointer.values,
+    };
+    for (final noteName in heldNotes) {
       widget.controller.webAudio.noteOff(noteName);
     }
     _heldQwertyNotesByKey.clear();
+    _activeGlissandoNotesByPointer.clear();
     widget.controller.transport.removeListener(_onTransportMidiCheck);
     widget.controller.themeManager.removeListener(_onThemeChanged);
     _keyboardFocusNode.dispose();

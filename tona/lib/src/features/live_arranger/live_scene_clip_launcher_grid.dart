@@ -462,7 +462,7 @@ class _LiveSceneClipLauncherGridState extends State<LiveSceneClipLauncherGrid> {
                                   ? 284.0
                                   : (availW < 1100.0 ? 296.0 : 324.0))
                               : (availW < 920.0
-                                  ? 152.0
+                                  ? 168.0
                                   : (availW < 1100.0 ? 188.0 : 176.0));
                       final trackColW = ((availW - sceneColW - rightColW) /
                                   math.max(1, strips.length) -

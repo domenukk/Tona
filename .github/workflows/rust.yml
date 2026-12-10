@@ -56,7 +56,6 @@ jobs:
             python3-scipy \
             libasound2-dev \
             libjack-jackd2-dev \
-            libusb-1.0-0-dev \
             libudev-dev \
             libxkbcommon-dev \
             libwayland-dev \
@@ -101,7 +100,8 @@ jobs:
       - name: Run wasm32 clippy and Bevy modular-synth wasm32 check
         run: |
           cargo clippy --target wasm32-unknown-unknown -p tonband -p tonalang --no-default-features -j 4 -- -D warnings
-          RUSTFLAGS='--cfg getrandom_backend="wasm_js"' cargo clippy --target wasm32-unknown-unknown -p vut-core -p vut -p vut-audio -p tonband-wasm -p tona-studio-wasm --lib -j 4 -- -D warnings
+          RUSTFLAGS='--cfg getrandom_backend="wasm_js"' cargo clippy --target wasm32-unknown-unknown -p vut-core -p vut -p vut-audio -p tonband-wasm --lib -j 4 -- -D warnings
+          RUSTFLAGS='--cfg getrandom_backend="wasm_js"' cargo clippy --target wasm32-unknown-unknown -p tona-studio-wasm --lib -j 4 -- -D warnings
           RUSTFLAGS="${BEVY_WASM_RUSTFLAGS}" cargo +nightly check -Z build-std=panic_abort,std --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
           rm -rf target/wasm32-unknown-unknown
 
@@ -212,7 +212,6 @@ jobs:
             python3-dev \
             libasound2-dev \
             libjack-jackd2-dev \
-            libusb-1.0-0-dev \
             libudev-dev \
             libxkbcommon-dev \
             libwayland-dev \
@@ -440,8 +439,11 @@ jobs:
           npm ci
           npm run build:wasm
           npm run build:worker
-          cargo build -p tonalang --features tonalang/server,tonalang/mp3 -p tona-studio-native -j 4
-          cp target/debug/libtonalang.so /tmp/libtonalang_server.so
+          cargo build --release -p tonalang -p tona-studio-native --features tonalang/server,tonalang/mp3 --lib -j 4
+          mkdir -p target/debug
+          cp target/release/libtonalang.so target/debug/libtonalang.so
+          cp target/release/libtona_studio_native.so target/debug/libtona_studio_native.so
+          cp target/release/libtonalang.so /tmp/libtonalang_server.so
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -458,7 +460,7 @@ jobs:
       - name: Run Tona Flutter test suite
         working-directory: tona/tona
         run: |
-          flutter test --concurrency=4 --timeout=90s --reporter=expanded
+          flutter test --concurrency=2 --timeout=180s --reporter=expanded
 
       - name: Build release Tona Web bundle
         working-directory: tona/tona
@@ -533,11 +535,34 @@ jobs:
       - name: Build Windows FFI DLLs and run core Rust tests
         if: matrix.os == 'windows-latest'
         run: |
-          cargo build -j 4 -p tonalang --features tonalang/server,tonalang/mp3 -p tona-studio-native
+          cargo build --release -j 4 -p tonalang -p tona-studio-native --features tonalang/server,tonalang/mp3 --lib
+          mkdir -p target/debug
+          cp target/release/tonalang.dll target/debug/tonalang.dll
+          cp target/release/tona_studio_native.dll target/debug/tona_studio_native.dll
           cargo test -j 4 -p tonband -p tona-studio-protocol -p tona-studio-core -p tona-project-store -p vut-core -p vut -p vut-audio --lib -- --test-threads=2
           cargo test -j 4 -p tonalang --test release_licenses_and_readmes_test -- --test-threads=2
           cargo test -j 4 -p tona-studio-native --lib --test native_push_test --test m37_1b_persistence_error_and_ui_session_test -- --test-threads=2
           cargo test -j 4 -p tona-studio-native --test m37_2_whole_repo_artifact_freshness_test guards_reject_synthetic_custom_section_byte_drift_and_stale_mtime -- --test-threads=2
+
+      - name: Install prebuilt wasm-bindgen-cli on Windows
+        if: matrix.os == 'windows-latest'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@${{ env.WASM_BINDGEN_CLI_VERSION }}
+
+      - name: Set up Node.js and build studio WASM bundles on Windows
+        if: matrix.os == 'windows-latest'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: tona/package-lock.json
+
+      - name: Install npm dependencies and fast WASM pkg on Windows
+        if: matrix.os == 'windows-latest'
+        run: |
+          npm ci
+          npm run build:wasm:fast
 
       - name: Set up Flutter on Windows
         if: matrix.os == 'windows-latest'
@@ -552,7 +577,7 @@ jobs:
         run: |
           flutter pub get
           flutter analyze --no-pub --no-fatal-infos --fatal-warnings
-          flutter test --concurrency=4 --timeout=90s
+          flutter test --concurrency=2 --timeout=180s
 
       - name: Build release Windows Tona
         if: matrix.os == 'windows-latest'

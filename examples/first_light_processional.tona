@@ -14,12 +14,7 @@ scale: #major
 swing: 0
 kit: #cinematic_hybrid_kit
 
-kick = kick(
-    decay: 155ms,
-    punch: 0.78,
-    tone: 0.34,
-    gain: 0.88,
-)
+kick = kick(decay: 155ms, punch: 0.78, tone: 0.34, gain: 0.88)
     .hpf(30hz)
     .eq(
         low_freq: 62hz,
@@ -31,19 +26,8 @@ kick = kick(
         high: 0.8db,
     )
     .lpf(5.6khz)
-    .compress(
-        thresh: -18db,
-        ratio: 2.2,
-        attack: 7ms,
-        release: 60ms,
-        makeup: 0.6db,
-    )
-snare = snare(
-    decay: 215ms,
-    snap: 0.72,
-    tone: 0.52,
-    gain: 0.56,
-)
+    .compress(thresh: -18db, ratio: 2.2, attack: 7ms, release: 60ms, makeup: 0.6db)
+snare = snare(decay: 215ms, snap: 0.72, tone: 0.52, gain: 0.56)
     .hpf(115hz)
     .eq(
         low_freq: 190hz,
@@ -54,30 +38,12 @@ snare = snare(
         high_freq: 6.8khz,
         high: 1.4db,
     )
-    .reverb(
-        #hall,
-        decay: 2s,
-        pre_delay: 20ms,
-        damp: 0.34,
-        er_level: 0.24,
-        width: 0.88,
-        mix: 0.26,
-    )
+    .reverb(#hall, decay: 2s, pre_delay: 20ms, damp: 0.34, er_level: 0.24, width: 0.88, mix: 0.26)
     .lpf(14.5khz)
-hat_c = hat_c(
-    pan: 0.34,
-    brightness: 9.2khz,
-    decay: 52ms,
-    gain: 0.58,
-)
+hat_c = hat_c(pan: 0.34, brightness: 9.2khz, decay: 52ms, gain: 0.58)
     .hpf(2.6khz)
     .eq(high_freq: 7.6khz, high: 1.4db)
-hat_o = hat_o(
-    pan: -0.36,
-    brightness: 9khz,
-    decay: 165ms,
-    gain: 0.68,
-)
+hat_o = hat_o(pan: -0.36, brightness: 9khz, decay: 165ms, gain: 0.68)
     .hpf(2.4khz)
     .eq(high_freq: 7.6khz, high: 1.4db)
 
@@ -85,35 +51,44 @@ hat_o = hat_o(
 // Musical Motifs (57 Bars: Opening 6, Pickup 4, Theme A 8, Theme B 8, Interlude 8, Theme B 8, Coda 15)
 // =========================================================================
 // ── Ceremonial Heartbeat Percussion & Gentle 16th-Note Shaker/Hat ────────
-k_pickup_b7 = [_ _ _ _  _ _ _ _  _ _ _ _  X _ o _]
+k_pickup_b7 = [_:12  X _ o _]
 k_heartbeat = [X _ _ _  _ _ _ _  _ _ _ _  _ _ o _]
 k_ceremony  = [X _ _ _  _ _ _ _  x _ _ _  _ _ o _]
-s_pickup_b7 = [_ _ _ _  _ _ _ _  _ _ _ _  _ _ x o]
+s_pickup_b7 = [_:12  _ _ x o]
 s_ceremony  = [_ _ _ _  _ _ _ _  X _ _ o  _ _ x _]
 s_coda      = [_ _ _ _  _ _ _ _  x _ _ _  _ _ o _]
 hc_pulse    = [x o x o  x o x o  x o x o  x o x o]
 ho_swell    = [_ _ _ _  _ _ o _  _ _ _ _  _ _ _ x]
 
-fanfare_silent = [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+fanfare_silent = [_:16]
 
 // Theme A harmony: Eb Cm Ab Bb | Eb/G Ab Bbsus4-Bb Eb. Theme B: Ab Eb/G Fm Bb | Ab Eb/G Fm-Bb Eb.
 // Timpani on Eb / Bb / F: downbeats of the phrase and a short roll into each cadence
-timp_eb          = [Eb2@0.88 ~ ~ _  _ _ _ _  _ _ _ _  _ _ _ _]
+timp_eb          = [Eb2@0.88 ~ ~ _  _:12]
 timp_eb_late     = [_ _ _ _  _ _ _ _  Eb2@0.76 ~ ~ _  _ _ _ _]
-timp_f           = [F2@0.84 ~ ~ _  _ _ _ _  _ _ _ _  _ _ _ _]
+timp_f           = [F2@0.84 ~ ~ _  _:12]
 timp_bb_roll     = [Bb2@0.84 ~ _ _  _ _ _ _  _ _ _ _  Bb2@0.66 Bb2@0.72 Bb2@0.8 Bb2@0.88]
 timp_bb_eb       = [Bb2@0.82 ~ _ _  _ _ _ _  Bb2@0.8 ~ _ _  _ _ Bb2@0.74 Bb2@0.84]
-timp_pickup_4bar = [_ _ _ _  _ _ _ _  _ _ _ _  Bb2@0.68 _ Eb2@0.82 _] + [timp_eb timp_eb_late timp_bb_roll]
-timp_theme_a     = [timp_eb fanfare_silent timp_eb_late timp_bb_roll  timp_eb timp_eb_late timp_bb_eb timp_eb]
-timp_theme_b     = [timp_eb_late timp_eb timp_f timp_bb_roll  timp_eb_late timp_eb timp_bb_eb timp_eb]
-timp_coda_15bar  = timp_theme_a + [timp_eb_late timp_eb fanfare_silent timp_bb_eb] + [Eb2@0.84 ~ ~ ~  ~ ~ ~ _  _ _ _ _  _ _ _ _] + [Eb2@0.6 ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _] + fanfare_silent
+timp_pickup_4bar = [_:12  Bb2@0.68 _ Eb2@0.82 _] + [timp_eb timp_eb_late timp_bb_roll]
+timp_theme_a     = [ timp_eb fanfare_silent timp_eb_late timp_bb_roll
+                     timp_eb timp_eb_late timp_bb_eb timp_eb ]
+timp_theme_b     = [ timp_eb_late timp_eb timp_f timp_bb_roll
+                     timp_eb_late timp_eb timp_bb_eb timp_eb ]
+timp_coda_15bar  = timp_theme_a
+                 + [timp_eb_late timp_eb fanfare_silent timp_bb_eb]
+                 + [Eb2@0.84 ~ ~ ~  ~ ~ ~ _  _ _ _ _  _ _ _ _]
+                 + [Eb2@0.6 ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _]
+                 + fanfare_silent
 
 // ── Warm Analog Bass: Dotted Pulse on the Chord Root With a Fifth Lift ───
-bas_intro     = [Eb2@0.82 _ _ Eb2@0.48  Eb2@0.72 _ Eb2@0.48 _  Eb2@0.8 _ _ Eb2@0.48  Eb2@0.72 _ Bb2@0.62 _]
-bas_pickup_b7 = [_ _ _ _  _ _ _ _  _ _ _ _  Eb2@0.8 _ Eb2@0.6 _]
-bas_eb        = [Eb2@0.94 _ _ Eb2@0.5  Eb2@0.8 _ Eb2@0.5 _  Eb2@0.9 _ _ Eb2@0.5  Eb2@0.8 _ Bb2@0.7 _]
+bas_intro     = [ Eb2@0.82 _ _ Eb2@0.48  Eb2@0.72 _ Eb2@0.48 _
+                  Eb2@0.8 _ _ Eb2@0.48  Eb2@0.72 _ Bb2@0.62 _ ]
+bas_pickup_b7 = [_:12  Eb2@0.8 _ Eb2@0.6 _]
+bas_eb        = [ Eb2@0.94 _ _ Eb2@0.5  Eb2@0.8 _ Eb2@0.5 _
+                  Eb2@0.9 _ _ Eb2@0.5  Eb2@0.8 _ Bb2@0.7 _ ]
 bas_cm        = [C2@0.94 _ _ C2@0.5  C2@0.8 _ C2@0.5 _  C2@0.9 _ _ C2@0.5  C2@0.8 _ G2@0.7 _]
-bas_ab        = [Ab1@0.94 _ _ Ab1@0.5  Ab1@0.8 _ Ab1@0.5 _  Ab1@0.9 _ _ Ab1@0.5  Ab1@0.8 _ Eb2@0.7 _]
+bas_ab        = [ Ab1@0.94 _ _ Ab1@0.5  Ab1@0.8 _ Ab1@0.5 _
+                  Ab1@0.9 _ _ Ab1@0.5  Ab1@0.8 _ Eb2@0.7 _ ]
 bas_bb        = [Bb1@0.94 _ _ Bb1@0.5  Bb1@0.8 _ Bb1@0.5 _  Bb1@0.9 _ _ Bb1@0.5  Bb1@0.8 _ F2@0.7 _]
 bas_g         = [G1@0.94 _ _ G1@0.5  G1@0.8 _ G1@0.5 _  G1@0.9 _ _ G1@0.5  G1@0.8 _ Bb1@0.7 _]
 bas_fm        = [F2@0.94 _ _ F2@0.5  F2@0.8 _ F2@0.5 _  F2@0.9 _ _ F2@0.5  F2@0.8 _ C2@0.7 _]
@@ -125,16 +100,16 @@ bass_8bar        = [bas_eb bas_cm bas_ab bas_bb  bas_g bas_ab bas_bb bas_eb]
 bass_theme_b     = [bas_ab bas_g bas_fm bas_bb  bas_ab bas_g bas_fm_bb bas_eb]
 bass_coda_15bar  = (bass_8bar + [bas_ab bas_g bas_ab bas_bb  bas_eb bas_eb_soft fanfare_silent])
 
-sub_intro     = [Eb2@0.84 ~ ~ ~  ~ ~ ~ ~  Eb2@0.76 ~ ~ ~  ~ ~ ~ _]
-sub_pickup_b7 = [_ _ _ _  _ _ _ _  _ _ _ _  Eb2@0.9 ~ ~ ~]
-sub_eb        = [Eb2@0.94 ~ ~ ~  ~ ~ ~ ~  Eb2@0.64 ~ ~ ~  ~ ~ ~ _]
-sub_cm        = [C2@0.94 ~ ~ ~  ~ ~ ~ ~  C2@0.64 ~ ~ ~  ~ ~ ~ _]
-sub_ab        = [Ab1@0.94 ~ ~ ~  ~ ~ ~ ~  Ab1@0.64 ~ ~ ~  ~ ~ ~ _]
-sub_bb        = [Bb1@0.94 ~ ~ ~  ~ ~ ~ ~  Bb1@0.64 ~ ~ ~  ~ ~ ~ _]
-sub_g         = [G1@0.94 ~ ~ ~  ~ ~ ~ ~  G1@0.64 ~ ~ ~  ~ ~ ~ _]
-sub_fm        = [F2@0.94 ~ ~ ~  ~ ~ ~ ~  F2@0.64 ~ ~ ~  ~ ~ ~ _]
+sub_intro     = [Eb2@0.84 ~:7  Eb2@0.76 ~ ~ ~  ~ ~ ~ _]
+sub_pickup_b7 = [_:12  Eb2@0.9 ~ ~ ~]
+sub_eb        = [Eb2@0.94 ~:7  Eb2@0.64 ~ ~ ~  ~ ~ ~ _]
+sub_cm        = [C2@0.94 ~:7  C2@0.64 ~ ~ ~  ~ ~ ~ _]
+sub_ab        = [Ab1@0.94 ~:7  Ab1@0.64 ~ ~ ~  ~ ~ ~ _]
+sub_bb        = [Bb1@0.94 ~:7  Bb1@0.64 ~ ~ ~  ~ ~ ~ _]
+sub_g         = [G1@0.94 ~:7  G1@0.64 ~ ~ ~  ~ ~ ~ _]
+sub_fm        = [F2@0.94 ~:7  F2@0.64 ~ ~ ~  ~ ~ ~ _]
 sub_fm_bb     = [F2@0.94 ~ ~ ~  ~ ~ ~ _  Bb1@0.7 ~ ~ ~  ~ ~ ~ _]
-sub_eb_soft   = [Eb2@0.9 ~ ~ ~  ~ ~ ~ ~  Eb2@0.5 ~ ~ ~  _ _ _ _]
+sub_eb_soft   = [Eb2@0.9 ~:7  Eb2@0.5 ~ ~ ~  _ _ _ _]
 
 sub_pickup_4bar = [sub_pickup_b7 sub_eb sub_ab sub_bb]
 sub_8bar        = [sub_eb sub_cm sub_ab sub_bb  sub_g sub_ab sub_bb sub_eb]
@@ -142,8 +117,8 @@ sub_theme_b     = [sub_ab sub_g sub_fm sub_bb  sub_ab sub_g sub_fm_bb sub_eb]
 sub_coda_15bar  = (sub_8bar + [sub_ab sub_g sub_ab sub_bb  sub_eb sub_eb_soft fanfare_silent])
 
 // ── Opening Horn Calls (Bars 1–10): Held Open Chord, Then Rising Triad Calls ─
-fanfare_dawn_1 = [<Bb3 Eb4 G4>@0.68 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~]
-fanfare_dawn_2 = [~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _  _ _ _ _]
+fanfare_dawn_1 = [<Bb3 Eb4 G4>@0.68 ~:15]
+fanfare_dawn_2 = [~:8  ~ ~ ~ _  _ _ _ _]
 fanfare_call_1 = [_ _ _ _  _ _ _ _  Eb4@0.76 ~ ~ ~  G4@0.84 ~ ~ ~]
 fanfare_hold_1 = [Bb4@0.9 ~ ~ ~  ~ ~ ~ _  _ _ _ _  _ _ _ _]
 fanfare_call_2 = [_ _ _ _  _ _ _ _  G4@0.8 ~ ~ ~  Bb4@0.88 ~ ~ ~]
@@ -152,9 +127,10 @@ fanfare_hold_2 = [Eb5@0.94 ~ ~ ~  ~ ~ ~ ~  ~ _ _ _  _ _ _ _]
 pickup_lead_b7  = [_ _ _ _  _ _ _ _  Bb4@0.84 ~ ~ ~  G4@0.82 ~ ~ ~]
 pickup_lead_b8  = [Eb4@0.86 ~ ~ ~  ~ ~ ~ _  _ _ _ _  _ _ _ _]
 pickup_lead_b9  = [_ _ _ _  Ab4@0.84 ~ ~ ~  C5@0.9 ~ ~ ~  Eb5@0.94 ~ ~ ~]
-pickup_lead_b10 = [D5@0.92 ~ ~ ~  ~ ~ ~ ~  Bb4@0.84 ~ ~ ~  ~ ~ _ _]
+pickup_lead_b10 = [D5@0.92 ~:7  Bb4@0.84 ~ ~ ~  ~ ~ _ _]
 
-intro_fanfare_6bar  = [fanfare_dawn_1 fanfare_dawn_2 fanfare_call_1 fanfare_hold_1  fanfare_call_2 fanfare_hold_2]
+intro_fanfare_6bar  = [ fanfare_dawn_1 fanfare_dawn_2 fanfare_call_1 fanfare_hold_1
+                        fanfare_call_2 fanfare_hold_2 ]
 pickup_fanfare_4bar = [pickup_lead_b7 pickup_lead_b8 pickup_lead_b9 pickup_lead_b10]
 
 // ── Theme A (Bars 11–18): Rising Triad Call, Stepwise Answer, Sequenced to a G5 Peak ─
@@ -164,7 +140,7 @@ ld_a3          = [_ _ _ _  Ab4@0.84 ~ ~ ~  C5@0.9 ~ ~ ~  Eb5@0.95 ~ ~ ~]
 ld_a4          = [D5@0.94 ~ ~ ~  ~ ~ C5@0.88 ~  Bb4@0.9 ~ ~ ~  ~ ~ _ _]
 ld_a5          = [_ _ _ _  Bb4@0.86 ~ ~ ~  Eb5@0.92 ~ ~ ~  G5@0.98 ~ ~ ~]
 ld_a6          = [F5@0.96 ~ ~ ~  ~ ~ Eb5@0.9 ~  C5@0.9 ~ ~ ~  Ab4@0.86 ~ ~ ~]
-ld_a7          = [Bb4@0.88 ~ ~ ~  Eb5@0.94 ~ ~ ~  D5@0.92 ~ ~ ~  ~ ~ ~ ~]
+ld_a7          = [Bb4@0.88 ~ ~ ~  Eb5@0.94 ~ ~ ~  D5@0.92 ~:7]
 ld_a8          = [Eb5@0.92 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _  _ _ _ _]
 theme_a_melody = [ld_a1 ld_a2 ld_a3 ld_a4  ld_a5 ld_a6 ld_a7 ld_a8]
 
@@ -172,7 +148,7 @@ theme_a_melody = [ld_a1 ld_a2 ld_a3 ld_a4  ld_a5 ld_a6 ld_a7 ld_a8]
 ld_b1_1         = [C5@0.86 ~ ~ ~  Eb5@0.9 ~ Ab5@0.96 ~  ~ ~ G5@0.92 ~  F5@0.9 ~ Eb5@0.88 ~]
 ld_b1_2         = [G5@0.94 ~ ~ ~  ~ ~ Eb5@0.88 ~  Bb4@0.86 ~ ~ ~  ~ ~ _ _]
 ld_b1_3         = [Ab4@0.86 ~ ~ ~  C5@0.9 ~ F5@0.95 ~  ~ ~ Eb5@0.9 ~  D5@0.88 ~ C5@0.86 ~]
-ld_b1_4         = [D5@0.92 ~ ~ ~  ~ ~ ~ ~  F5@0.94 ~ ~ ~  ~ ~ _ _]
+ld_b1_4         = [D5@0.92 ~:7  F5@0.94 ~ ~ ~  ~ ~ _ _]
 ld_b1_5         = [Eb5@0.9 ~ ~ ~  Ab5@0.95 ~ C6@0.98 ~  ~ ~ Bb5@0.94 ~  Ab5@0.92 ~ G5@0.9 ~]
 ld_b1_6         = [Bb5@0.96 ~ ~ ~  ~ ~ G5@0.9 ~  Eb5@0.88 ~ ~ ~  ~ ~ _ _]
 ld_b1_7         = [F5@0.92 ~ ~ ~  Ab5@0.94 ~ G5@0.9 ~  F5@0.92 ~ ~ ~  D5@0.88 ~ ~ ~]
@@ -186,7 +162,7 @@ ld_i3               = [_ _ _ _  Eb5@0.9 ~ ~ ~  C5@0.86 ~ ~ ~  Ab4@0.82 ~ ~ ~]
 ld_i4               = [Bb4@0.86 ~ ~ ~  ~ ~ C5@0.86 ~  D5@0.9 ~ ~ ~  ~ ~ _ _]
 ld_i5               = [_ _ _ _  G5@0.94 ~ ~ ~  Eb5@0.9 ~ ~ ~  Bb4@0.86 ~ ~ ~]
 ld_i6               = [C5@0.88 ~ ~ ~  ~ ~ Eb5@0.9 ~  F5@0.94 ~ ~ ~  Eb5@0.9 ~ ~ ~]
-ld_i7               = [F5@0.92 ~ ~ ~  Eb5@0.9 ~ ~ ~  D5@0.9 ~ ~ ~  ~ ~ ~ ~]
+ld_i7               = [F5@0.92 ~ ~ ~  Eb5@0.9 ~ ~ ~  D5@0.9 ~:7]
 theme_bridge_melody = [ld_i1 ld_i2 ld_i3 ld_i4  ld_i5 ld_i6 ld_i7 ld_a8]
 
 // ── Theme B 2 (Bars 35–42): Reprise With Wider Leaps and a Bb5 / C6 Crown ─
@@ -199,11 +175,11 @@ theme_b2_melody = [ld_b2_1 ld_b2_2 ld_b2_3 ld_b2_4  ld_b1_5 ld_b1_6 ld_b2_7 ld_b
 
 // ── Coda Melody (Bars 43–57): Theme A Once More, Then a Settling Plagal Tag ─
 ld_coda_end1     = [_ _ _ _  C5@0.84 ~ ~ ~  Eb5@0.88 ~ ~ ~  C5@0.84 ~ ~ ~]
-ld_coda_end2     = [Bb4@0.86 ~ ~ ~  ~ ~ ~ ~  G4@0.8 ~ ~ ~  ~ ~ _ _]
+ld_coda_end2     = [Bb4@0.86 ~:7  G4@0.8 ~ ~ ~  ~ ~ _ _]
 ld_coda_end3     = [_ _ _ _  Ab4@0.78 ~ ~ ~  C5@0.82 ~ ~ ~  Ab4@0.78 ~ ~ ~]
-ld_coda_end4     = [Bb4@0.78 ~ ~ ~  ~ ~ ~ ~  F4@0.7 ~ ~ ~  ~ ~ ~ ~]
-ld_coda_end5     = [Eb4@0.68 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~]
-ld_coda_end6     = [~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _  _ _ _ _]
+ld_coda_end4     = [Bb4@0.78 ~:7  F4@0.7 ~:7]
+ld_coda_end5     = [Eb4@0.68 ~:15]
+ld_coda_end6     = [~:8  ~ ~ ~ _  _ _ _ _]
 theme_coda_15bar = (theme_a_melody + [ld_coda_end1 ld_coda_end2 ld_coda_end3 ld_coda_end4  ld_coda_end5 ld_coda_end6 fanfare_silent])
 
 // ── Sustained Hymn Chords on Concert Grand Piano & Ensemble Pad ──────────
@@ -326,15 +302,7 @@ majestic_horn_lead = PolySynth(
     vel_to_filter_env: 0.38,
 )
     .chorus(#dimension, mix: 0.24)
-    .reverb(
-        #hall,
-        decay: 2.4s,
-        damp: 0.28,
-        er_level: 0.24,
-        pre_delay: 24ms,
-        width: 0.92,
-        mix: 0.26,
-    )
+    .reverb(#hall, decay: 2.4s, damp: 0.28, er_level: 0.24, pre_delay: 24ms, width: 0.92, mix: 0.26)
 lead_hpf = HighPass(cutoff: 140hz)
 lead_eq = Eq(
     low_freq: 180hz,
@@ -413,15 +381,7 @@ majestic_pad = PolySynth(
     vel_to_filter_env: 0.36,
 )
     .chorus(#ensemble, warmth: 0.44, mix: 0.25)
-    .reverb(
-        #hall,
-        decay: 2.4s,
-        pre_delay: 24ms,
-        damp: 0.28,
-        er_level: 0.24,
-        width: 0.92,
-        mix: 0.26,
-    )
+    .reverb(#hall, decay: 2.4s, pre_delay: 24ms, damp: 0.28, er_level: 0.24, width: 0.92, mix: 0.26)
 pad_hpf = HighPass(cutoff: 175hz)
 pad_eq = Eq(
     low_freq: 220hz,

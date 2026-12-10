@@ -19,6 +19,9 @@ const MACRO_KNOB_INDEX_MASK: usize = 0x0F;
 /// Normalized macro knob minimum and maximum bounds.
 const MACRO_KNOB_MIN: f32 = 0.0;
 const MACRO_KNOB_MAX: f32 = 1.0;
+/// Canonical bypass parameter name and activation threshold.
+const PARAM_BYPASS_NAME: &str = "bypass";
+const BYPASS_ACTIVE_THRESHOLD: f32 = 0.5;
 
 pub(crate) fn push_deferred_drop_item(
     deferred_prod: &mut crate::deferred_drop::DeferredDropProducer,
@@ -475,12 +478,30 @@ impl AudioThreadState {
                 } else {
                     self.on_transport_stopped_automation();
                 }
+                if self.link_sync.is_enabled() {
+                    self.link_sync.publish_local_transport(
+                        playing,
+                        self.transport.position,
+                        f64::from(self.transport.bpm),
+                    );
+                }
             }
             AudioCommand::SetTransportTempo(bpm) => {
                 self.apply_transport_tempo_change(bpm);
+                if self.link_sync.is_enabled() {
+                    self.link_sync
+                        .publish_local_tempo(f64::from(self.transport.bpm));
+                }
             }
             AudioCommand::SetAbletonLinkEnabled(enabled) => {
                 self.link_sync.set_enabled(enabled);
+                if enabled {
+                    self.link_sync.publish_local_transport(
+                        self.transport.playing,
+                        self.transport.position,
+                        f64::from(self.transport.bpm),
+                    );
+                }
             }
             AudioCommand::SetTransportRecording(recording) => {
                 self.transport.recording = recording;
@@ -501,7 +522,9 @@ impl AudioThreadState {
     fn handle_update_param(&mut self, id: NodeId, name: Cow<'static, str>, val: f32) {
         let mut leftover_name = Some(name);
         if let Some(&dense_id) = self.node_id_to_dense.get(&id) {
-            let param_ref_is_bypass = leftover_name.as_deref().is_some_and(|s| s == "bypass");
+            let param_ref_is_bypass = leftover_name
+                .as_deref()
+                .is_some_and(|s| s == PARAM_BYPASS_NAME);
             let mut bypass_changed = false;
             if let Some(node) = self.nodes.get_mut(dense_id).and_then(|o| o.as_mut()) {
                 let was_bypassed = node.is_bypassed();
@@ -513,7 +536,7 @@ impl AudioThreadState {
                 };
                 node.set_parameter(name_str, DataValue::Control(val));
                 if param_ref_is_bypass {
-                    let bypassed = val >= 0.5;
+                    let bypassed = val >= BYPASS_ACTIVE_THRESHOLD;
                     node.set_bypass(bypassed);
                     node.handle_message(GraphMessage::SetBypass(bypassed));
                 }
@@ -535,7 +558,7 @@ impl AudioThreadState {
                 }
             }
             if param_ref_is_bypass {
-                let bypassed = val >= 0.5;
+                let bypassed = val >= BYPASS_ACTIVE_THRESHOLD;
                 let internal = self
                     .nodes
                     .get(dense_id)
@@ -555,6 +578,49 @@ impl AudioThreadState {
         if let Some(Cow::Owned(owned_str)) = leftover_name {
             self.retire_deferred_drop(owned_str);
         }
+    }
+
+    /// Applies a scalar control parameter directly to an active node by its dense slot index,
+    /// bypassing command-queue marshaling and `NodeId` hash lookup while preserving exact
+    /// bypass-smoothing, active-node recomputation, and latency-compensation invariants.
+    ///
+    /// Returns `false` if `dense_id` does not reference an active node.
+    #[inline]
+    pub fn set_node_parameter_direct(
+        &mut self,
+        dense_id: crate::graph::DenseNodeId,
+        id: NodeId,
+        param_name: &str,
+        val: f32,
+    ) -> bool {
+        let Some(Some(node)) = self.nodes.get_mut(dense_id) else {
+            return false;
+        };
+        let param_ref_is_bypass = param_name == PARAM_BYPASS_NAME;
+        let was_bypassed = node.is_bypassed();
+        node.set_parameter(param_name, DataValue::Control(val));
+        if param_ref_is_bypass {
+            let bypassed = val >= BYPASS_ACTIVE_THRESHOLD;
+            node.set_bypass(bypassed);
+            node.handle_message(GraphMessage::SetBypass(bypassed));
+        }
+        let bypass_changed = node.is_bypassed() != was_bypassed;
+        if param_ref_is_bypass {
+            let bypassed = val >= BYPASS_ACTIVE_THRESHOLD;
+            let internal = self
+                .nodes
+                .get(dense_id)
+                .and_then(Option::as_deref)
+                .is_some_and(Self::node_uses_internal_smoothed_bypass);
+            self.record_engine_node_bypass(dense_id, id, bypassed && !internal);
+        }
+        if param_ref_is_bypass || bypass_changed {
+            self.recompute_active_nodes_preserving_master_fx_bypass();
+        }
+        if self.node_latency_differs(dense_id) {
+            self.recalculate_latency_compensation();
+        }
+        true
     }
 
     fn handle_set_slice_regions_boxed(

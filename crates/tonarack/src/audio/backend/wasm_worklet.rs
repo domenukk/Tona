@@ -16,7 +16,10 @@ use wasm_bindgen::{JsCast, prelude::*};
 
 use super::{
     capture::SessionAudioCapture,
-    ring_policy::{AdaptiveRingLead, AdaptiveRingProfile, RingLeadUpdate, WASM_AUDIO_RING_FRAMES},
+    ring_policy::{
+        AdaptiveRingLead, AdaptiveRingProfile, RingLeadUpdate,
+        TOPOLOGY_REBUILD_PROACTIVE_LEAD_FRAMES, WASM_AUDIO_RING_FRAMES,
+    },
     wasm_scheduled::start_scheduled_webaudio_ring,
 };
 
@@ -124,10 +127,12 @@ class TonaRtRingProcessor extends AudioWorkletProcessor {
     const p = (options && options.processorOptions) || {};
     this.ringFrames = p.ringFrames || 32768;
     this.primeFrames = p.primeFrames || 1024;
+    this.reprimeFrames = p.reprimeFrames || Math.min(this.primeFrames, 512);
     this.ringMask = this.ringFrames - 1;
     this.ctrl = new Int32Array(p.sab, p.ctrlByteOffset, 8);
     this.pcm = new Float32Array(p.sab, p.pcmByteOffset, this.ringFrames * 2);
     this.primed = false;
+    this.repriming = false;
     this.needFadeIn = true;
     this.fadeLen = 64;
     this.lastL = 0.0;
@@ -166,6 +171,17 @@ class TonaRtRingProcessor extends AudioWorkletProcessor {
       this.needFadeIn = true;
     }
 
+    if (this.repriming) {
+      if (avail < Math.max(this.reprimeFrames, n)) {
+        outL.fill(0);
+        if (outR) outR.fill(0);
+        Atomics.notify(this.ctrl, 1, 1);
+        return true;
+      }
+      this.repriming = false;
+      this.needFadeIn = true;
+    }
+
     if (avail >= n) {
       const pcm = this.pcm;
       const mask = this.ringMask;
@@ -175,7 +191,11 @@ class TonaRtRingProcessor extends AudioWorkletProcessor {
         let l = pcm[idx];
         let rv = pcm[idx + 1];
         if (!Number.isFinite(l)) l = 0.0;
+        else if (l > 1.0) l = 1.0;
+        else if (l < -1.0) l = -1.0;
         if (!Number.isFinite(rv)) rv = 0.0;
+        else if (rv > 1.0) rv = 1.0;
+        else if (rv < -1.0) rv = -1.0;
         if (i < fadeIn) {
           // Half-cosine ramp 0 -> 1 prevents clicks at stream start and underrun recovery.
           const g = 0.5 - 0.5 * Math.cos((Math.PI * (i + 1)) / fadeIn);
@@ -191,7 +211,8 @@ class TonaRtRingProcessor extends AudioWorkletProcessor {
       Atomics.store(this.ctrl, 1, (r + n) | 0);
       Atomics.notify(this.ctrl, 1, 1);
     } else {
-      // Smooth raised-cosine fade-out on transient underrun so speakers never pop.
+      // Smooth raised-cosine fade-out on transient underrun so speakers never pop, then hold
+      // silence until `reprimeFrames` refills to prevent rapid fade-in/fade-out chatter.
       const fade = Math.min(this.fadeLen, n);
       for (let i = 0; i < fade; i++) {
         const g = 0.5 + 0.5 * Math.cos((Math.PI * (i + 1)) / fade);
@@ -204,6 +225,7 @@ class TonaRtRingProcessor extends AudioWorkletProcessor {
       }
       this.lastL = 0.0;
       this.lastR = 0.0;
+      this.repriming = true;
       this.needFadeIn = true;
       Atomics.add(this.ctrl, 3, 1);
       Atomics.notify(this.ctrl, 1, 1);
@@ -401,9 +423,14 @@ fn fill_ring_up_to_target(p: RingPumpCtx<'_>) {
             .output_latency_frames
             .store(total_lat, Ordering::Relaxed);
         p.state.set_output_latency_frames(u64::from(total_lat));
+        let prev_topo_gen = p.state.topology_rebuild_count;
         let start = Instant::now();
         p.chunk.fill(0.0);
         p.state.process(p.chunk, None, p.rx);
+        if p.state.topology_rebuild_count > prev_topo_gen {
+            p.ring.ctrl[CTRL_PROACTIVE_BOOST_FRAMES]
+                .fetch_max(TOPOLOGY_REBUILD_PROACTIVE_LEAD_FRAMES, Ordering::AcqRel);
+        }
         p.diag.record_graph_telemetry(p.state.last_graph_telemetry);
         p.dc_blocker.process_interleaved(p.chunk);
         if let Some(cap) = p.capture {
@@ -668,6 +695,7 @@ fn build_worklet_blob_url() -> Result<String, String> {
 fn build_worklet_processor_options(
     ring: &WasmAudioRing,
     prime_frames: u32,
+    reprime_frames: u32,
 ) -> Result<js_sys::Object, String> {
     let mem: js_sys::WebAssembly::Memory = wasm_bindgen::memory()
         .dyn_into()
@@ -703,6 +731,12 @@ fn build_worklet_processor_options(
         &JsValue::from_f64(f64::from(prime_frames)),
     )
     .map_err(|e| format!("Reflect::set primeFrames failed: {e:?}"))?;
+    js_sys::Reflect::set(
+        &proc_opts,
+        &JsValue::from_str("reprimeFrames"),
+        &JsValue::from_f64(f64::from(reprime_frames)),
+    )
+    .map_err(|e| format!("Reflect::set reprimeFrames failed: {e:?}"))?;
     Ok(proc_opts)
 }
 
@@ -784,7 +818,11 @@ pub fn try_start_wasm_worklet_audio(
         Ok(u) => u,
         Err(reason) => return Err((state, rx, reason)),
     };
-    let proc_opts = match build_worklet_processor_options(&ring, profile.prime_frames()) {
+    let proc_opts = match build_worklet_processor_options(
+        &ring,
+        profile.prime_frames(),
+        profile.reprime_frames(),
+    ) {
         Ok(o) => o,
         Err(reason) => return Err((state, rx, reason)),
     };

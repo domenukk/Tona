@@ -370,7 +370,7 @@ class ArrangerViewModel extends ChangeNotifier {
   String? get lastLoadedScript => _lastLoadedScript;
   bool _pendingScriptClipSync = false;
   double _trackVerticalZoom = 1.0;
-  bool _automationLanesExpanded = true;
+  bool _automationLanesExpanded = false;
   double _pxPerBeat = 28.0;
   double _scrollStartBeat = 0.0;
   double _verticalTrackScrollOffset = 0.0;

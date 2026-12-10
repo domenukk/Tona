@@ -8,6 +8,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/models/studio_models.dart';
 import '../../core/models/studio_preferences_models.dart';
 import '../../core/protocol/studio_protocol.g.dart';
+import '../../core/widgets/editor_zoom_surface.dart';
 import '../arranger/sample_timeline_clip_view.dart';
 import '../live_performance/live_arranger_fx_and_library_panel.dart';
 import '../preferences/theme_manager.dart';
@@ -54,6 +55,9 @@ abstract final class BottomDetailTrayKeys {
   static const Key automationAddPointBtn = Key('automation_add_point_btn'),
       automationDeletePointBtn = Key('automation_delete_point_btn');
   static const Key automationCurveTypePill = Key('automation_curve_type_pill');
+  static const Key automationZoomInBtn = Key('automation_zoom_in_btn'),
+      automationZoomOutBtn = Key('automation_zoom_out_btn'),
+      automationZoomResetBtn = Key('automation_zoom_reset_btn');
 }
 
 /// The 5 exclusive tabs of the single Bottom Detail Tray (`Track M2.4`).
@@ -281,6 +285,11 @@ class BottomDetailTrayState extends State<BottomDetailTray> {
   double _audioZoomFactor = 1.0;
   bool _audioShowTransients = true;
   AudioDetailSubMode _audioSubMode = AudioDetailSubMode.sampler;
+  final ScrollController _audioClipScrollController = ScrollController();
+
+  double _automationZoomFactor = 1.0;
+  double _automationScrollStartBeat = 0.0;
+  double _lastAutomationViewportWidth = 320.0;
 
   int _activeLaneIndex = 0;
   int? _selectedPointIndex;
@@ -288,6 +297,8 @@ class BottomDetailTrayState extends State<BottomDetailTray> {
   final Map<String, List<AutomationCurvePoint>> _laneAutomationCache =
       <String, List<AutomationCurvePoint>>{};
   int _lastDevicesSliceVer = -1;
+  int _lastMelodicSeqCount = -1;
+  int _lastDrumPatCount = -1;
   bool _splitRackCollapsed = false;
 
   static const List<String> _defaultAutomationLanes = <String>[
@@ -393,6 +404,7 @@ class BottomDetailTrayState extends State<BottomDetailTray> {
     }
     widget.controller.removeListener(_onStudioControllerUpdated);
     widget.trayController?.removeListener(_onTrayControllerUpdated);
+    _audioClipScrollController.dispose();
     super.dispose();
   }
 
@@ -419,6 +431,11 @@ class BottomDetailTrayState extends State<BottomDetailTray> {
     final curClip = widget.controller.arranger.activeClipId;
     final curDevVer =
         widget.controller.store.devicesSlice?.sliceVersion.value ?? -1;
+    final curMelodicCount = widget.controller.lens.melodicSequences.length;
+    final curDrumCount = widget.controller.lens.drumPatterns.length;
+    final lensCountsChanged =
+        curMelodicCount != _lastMelodicSeqCount ||
+        curDrumCount != _lastDrumPatCount;
     final changed =
         curTrack != _lastTrackId ||
         curClip != _lastClipId ||
@@ -434,10 +451,15 @@ class BottomDetailTrayState extends State<BottomDetailTray> {
       });
     }
     if (widget.isShellEmbedded) {
-      if (changed) {
+      if (curTrack != null && (curTrack != _lastTrackId || lensCountsChanged)) {
+        _syncMelodicOrDrumSelectionForTrack(curTrack);
+      }
+      if (changed || lensCountsChanged) {
         setState(() {
           _lastClipId = curClip;
           _lastTrackId = curTrack;
+          _lastMelodicSeqCount = curMelodicCount;
+          _lastDrumPatCount = curDrumCount;
         });
       }
       return;
@@ -533,29 +555,80 @@ class BottomDetailTrayState extends State<BottomDetailTray> {
     widget.onTabChanged?.call(tab);
   }
 
+  void _syncMelodicOrDrumSelectionForTrack(String trackId) {
+    if (widget.controller.selectedClipIds.length > 1) return;
+    final activeSec =
+        (widget.controller.telemetryNotifier.value.activeSection ?? '')
+            .replaceFirst('#', '')
+            .trim()
+            .toLowerCase();
+    if (widget.controller.activeMelodicSequence?.instrumentId != trackId) {
+      final seqs = widget.controller.lens.melodicSequences;
+      int matchSeqIdx =
+          activeSec.isEmpty
+              ? -1
+              : seqs.indexWhere(
+                (s) =>
+                    s.instrumentId == trackId &&
+                    s.sectionName.replaceFirst('#', '').trim().toLowerCase() ==
+                        activeSec,
+              );
+      if (matchSeqIdx < 0) {
+        matchSeqIdx = seqs.indexWhere((s) => s.instrumentId == trackId);
+      }
+      if (matchSeqIdx >= 0 &&
+          matchSeqIdx != widget.controller.selectedMelodicSequenceIndex) {
+        widget.controller.selectMelodicSequence(
+          matchSeqIdx,
+          focusScript: false,
+          syncClipSelection: false,
+        );
+      }
+    }
+    if (widget.controller.activeDrumPattern?.instrumentId != trackId) {
+      final drums = widget.controller.lens.drumPatterns;
+      int matchDrumIdx =
+          activeSec.isEmpty
+              ? -1
+              : drums.indexWhere(
+                (d) =>
+                    d.instrumentId == trackId &&
+                    d.sectionName.replaceFirst('#', '').trim().toLowerCase() ==
+                        activeSec,
+              );
+      if (matchDrumIdx < 0) {
+        matchDrumIdx = drums.indexWhere((d) => d.instrumentId == trackId);
+      }
+      if (matchDrumIdx >= 0 &&
+          matchDrumIdx != widget.controller.selectedDrumPatternIndex) {
+        widget.controller.selectDrumPattern(matchDrumIdx);
+      }
+    }
+  }
+
   void setPatternSubMode(PatternSubMode mode) {
     widget.controller.setHoverInfo('');
     final sel = widget.controller.selectedInstrumentId;
     if (mode == PatternSubMode.pianoRoll &&
-        widget.controller.activeMelodicSequence != null) {
-      if (sel == null ||
-          !widget.controller.lens.melodicSequences.any(
-            (s) => s.instrumentId == sel,
-          )) {
-        widget.controller.selectMelodicSequence(
-          widget.controller.selectedMelodicSequenceIndex,
-        );
-      }
+        widget.controller.activeMelodicSequence != null &&
+        (sel == null ||
+            !widget.controller.lens.melodicSequences.any(
+              (s) => s.instrumentId == sel,
+            ))) {
+      widget.controller.selectMelodicSequence(
+        widget.controller.selectedMelodicSequenceIndex,
+      );
     } else if (mode == PatternSubMode.drumMatrix &&
-        widget.controller.activeDrumPattern != null) {
-      if (sel != null &&
-          !widget.controller.lens.drumPatterns.any(
-            (d) => d.instrumentId == sel,
-          )) {
-        widget.controller.selectDrumPattern(
-          widget.controller.selectedDrumPatternIndex,
-        );
-      }
+        widget.controller.activeDrumPattern != null &&
+        (sel == null ||
+            !widget.controller.lens.drumPatterns.any(
+              (d) => d.instrumentId == sel,
+            ))) {
+      widget.controller.selectDrumPattern(
+        widget.controller.selectedDrumPatternIndex,
+      );
+    } else if (sel != null && sel.isNotEmpty) {
+      _syncMelodicOrDrumSelectionForTrack(sel);
     }
     setState(() {
       _auxiliaryWorkbenchTab = null;
@@ -583,6 +656,7 @@ class BottomDetailTrayState extends State<BottomDetailTray> {
 
   void selectVideoClip(String clipId) {
     setTab(BottomDetailTab.video);
+    _lastClipId = clipId;
     widget.trayController?.selectVideoClip(clipId);
     widget.controller.arranger.selectClip(clipId);
   }
@@ -608,6 +682,11 @@ class BottomDetailTrayState extends State<BottomDetailTray> {
     final effectiveType =
         resolvedByLens ??
         BottomDetailTrayController.inferClipType(clipId, trackId);
+    widget.trayController?.openClip(
+      clipId,
+      trackId: trackId,
+      type: effectiveType,
+    );
     switch (effectiveType) {
       case ClipDetailType.drum:
         _patternSubMode = PatternSubMode.drumMatrix;
@@ -620,11 +699,7 @@ class BottomDetailTrayState extends State<BottomDetailTray> {
       case ClipDetailType.video:
         setTab(BottomDetailTab.video);
     }
-    widget.trayController?.openClip(
-      clipId,
-      trackId: trackId,
-      type: effectiveType,
-    );
+    _lastClipId = clipId;
     widget.controller.arranger.selectClip(clipId, trackId: trackId);
   }
 
@@ -700,6 +775,9 @@ class BottomDetailTrayState extends State<BottomDetailTray> {
     if (_activeTab == BottomDetailTab.devices &&
         _auxiliaryWorkbenchTab == null) {
       return _buildDevicesTab(context, theme);
+    }
+    if (_activeTab == BottomDetailTab.video && _auxiliaryWorkbenchTab == null) {
+      return _buildActiveTabContent(context, theme);
     }
     final Widget activeEditor =
         _auxiliaryWorkbenchTab != null

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tona/src/core/bridge/tona_rust_bridge.dart';
+import 'package:tona/src/core/constants/app_constants.dart';
 import 'package:tona/src/core/models/studio_models.dart';
 import 'package:tona/src/features/editor/autocomplete_trigger.dart';
 import 'package:tona/src/features/studio/live_studio_app_shell.dart';
@@ -174,10 +175,13 @@ void main() {
     );
 
     test(
-      'Bug 14b: wiping editor clears stale Starter Groove preset subtitle',
+      'Bug 14b: wiping editor clears stale default starter preset subtitle',
       () {
         final ctrl = _createIsolatedController();
-        expect(ctrl.activePresetName, equals('Starter Groove'));
+        expect(
+          ctrl.activePresetName,
+          equals(AppConstants.defaultStarterProjectName),
+        );
         ctrl.loadScript('');
         expect(ctrl.activePresetName, isEmpty);
       },

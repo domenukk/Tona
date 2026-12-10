@@ -28,6 +28,7 @@ extension TonaStudioControllerIoScriptDelegates on TonaStudioController {
     bool quantized = true,
     bool preserveCommentPins = false,
     bool isProjectSwitch = false,
+    Map<String, String>? workspaceFiles,
   }) {
     if (_lastStatusBanner != null &&
         _lastStatusBanner!.startsWith('Loaded preset ')) {
@@ -92,6 +93,13 @@ extension TonaStudioControllerIoScriptDelegates on TonaStudioController {
     final preservedActiveFile = _activeTrackFile;
     _sourceCode = newCode;
     _workspaceFileSources['main.tona'] = newCode;
+    if (workspaceFiles != null && workspaceFiles.isNotEmpty) {
+      for (final MapEntry<String, String> entry in workspaceFiles.entries) {
+        if (entry.key != 'main.tona' && entry.value.isNotEmpty) {
+          _workspaceFileSources[entry.key] = entry.value;
+        }
+      }
+    }
     if (!isFreshScript) {
       for (final path in preservedTrackFiles) {
         if (path != 'main.tona') {
@@ -119,25 +127,22 @@ extension TonaStudioControllerIoScriptDelegates on TonaStudioController {
     } else {
       if (isFreshScript &&
           _lens.instruments.isEmpty &&
-          _activePresetName == 'Starter Groove') {
+          _activePresetName == AppConstants.defaultStarterProjectName) {
         _activePresetName = '';
         _lastLoadedPresetName = '';
       }
-      _webAudio.loadScript(newCode);
+      if (workspaceFiles == null || workspaceFiles.isEmpty) {
+        _webAudio.loadScript(newCode);
+      }
     }
+    final hasExtraFiles = workspaceFiles != null && workspaceFiles.isNotEmpty;
     _dispatchCommand(<String, Object?>{
       'cmd': 'load_script',
       'code': newCode,
       'quantized': quantized,
+      if (isProjectSwitch) 'is_project_switch': true,
+      if (hasExtraFiles) 'workspace_files': workspaceFiles,
     });
-    final seedSeq = ++_clientMutationSeq;
-    _lastLoadScriptClientSeq = seedSeq;
-    if (bridge.isNativeFfiBound) {
-      bridge.postIntent(
-        StudioIntentEditCodeText(newText: newCode),
-        clientSeq: ClientSeq(seedSeq),
-      );
-    }
     _dispatchCommand(const <String, Object?>{'cmd': 'get_workspace_lens'});
     if (!isFreshScript && preservedTrackFiles.isNotEmpty) {
       for (final entry in preservedFileSources.entries) {
@@ -376,27 +381,32 @@ extension TonaStudioControllerIoScriptDelegates on TonaStudioController {
 
   void updateVideoOutStageLive(TonaVideoStageState newState) {
     _videoStageState = newState;
-    setLiveNodeParameter('video', 'bloom', newState.bloom);
-    setLiveNodeParameter('video', 'kaleidoscope', newState.kaleidoscope);
-    setLiveNodeParameter('video', 'reactivity', newState.reactivity);
-    setLiveNodeParameter('video', 'zoom', newState.zoom);
-    setLiveNodeParameter('video', 'aberration', newState.aberration);
-    setLiveNodeParameter('video', 'strobe', newState.strobe);
-    setLiveNodeParameter(
-      'video',
-      'scene_index',
-      newState.scene.index.toDouble(),
-    );
-    setLiveNodeParameter(
-      'video',
-      'theme_index',
-      newState.colorTheme.index.toDouble(),
-    );
-    notifyStudioChanged();
+    if (videoStageNotifier.value != newState) {
+      videoStageNotifier.value = newState;
+    }
+    if (!kIsWeb) {
+      setLiveNodeParameter('video', 'bloom', newState.bloom);
+      setLiveNodeParameter('video', 'kaleidoscope', newState.kaleidoscope);
+      setLiveNodeParameter('video', 'reactivity', newState.reactivity);
+      setLiveNodeParameter('video', 'zoom', newState.zoom);
+      setLiveNodeParameter('video', 'aberration', newState.aberration);
+      setLiveNodeParameter('video', 'strobe', newState.strobe);
+      setLiveNodeParameter(
+        'video',
+        'scene_index',
+        newState.scene.index.toDouble(),
+      );
+      setLiveNodeParameter(
+        'video',
+        'theme_index',
+        newState.colorTheme.index.toDouble(),
+      );
+    }
   }
 
   void updateVideoOutStage(TonaVideoStageState newState) {
     updateVideoOutStageLive(newState);
+    _skipNextWebAudioReloadVisualOnly = true;
     final inst =
         _lens.instruments.where((i) => i.moduleType == 'VideoOut').firstOrNull;
     dispatchStudioEvent(<String, Object?>{
@@ -630,7 +640,7 @@ extension TonaStudioControllerIoScriptDelegates on TonaStudioController {
         !_sourceCode.contains('$cleanName =') &&
         !_sourceCode.contains('let $cleanName') &&
         !_sourceCode.contains('synth $cleanName')) {
-      final decl = '$cleanName = $moduleType()\n';
+      final decl = template;
       _sourceCode =
           _sourceCode.endsWith('\n')
               ? '$_sourceCode$decl'
@@ -640,6 +650,20 @@ extension TonaStudioControllerIoScriptDelegates on TonaStudioController {
     }
     _selectedInstrumentId = cleanName;
     deviceChain.spawnInstrument(varName: cleanName, moduleType: moduleType);
+    final trimmedModule = moduleType.trim();
+    if (trimmedModule.startsWith('Sample(') ||
+        trimmedModule.toLowerCase() == 'sample' ||
+        trimmedModule.toLowerCase() == 'sampler') {
+      final extractedChops = SampleChopLens.extractFromScript(_sourceCode);
+      detailEditor.setSampleChops(extractedChops);
+      final matchIdx = extractedChops.indexWhere(
+        (SampleChopLens c) =>
+            c.instrumentId.toLowerCase() == cleanName.toLowerCase(),
+      );
+      if (matchIdx >= 0) {
+        selectSampleChop(matchIdx);
+      }
+    }
     for (final entry in savedFiles.entries) {
       _workspaceFileSources.putIfAbsent(entry.key, () => entry.value);
     }
@@ -728,51 +752,32 @@ extension TonaStudioControllerIoScriptDelegates on TonaStudioController {
         semanticTokens: _lens.semanticTokens,
       );
     }
-    if (arranger.clipsForTrack(trackId).isEmpty) {
-      arranger.insertClipBlock(
-        ArrangementClipBlock(
-          clipId: 'clip_${trackId}_0',
-          trackId: trackId,
-          startBeat: 0.0,
-          lengthBeats: 8.0,
-          loopLengthBeats: 8.0,
-          label: '$trackId (loop)',
-          audioPeaks: const <double>[],
-          previewSteps: const <double>[],
-        ),
-      );
-    }
   }
 
   String _buildDefaultLaneSource(String trackId, String moduleType) {
-    final lowerMod = moduleType.toLowerCase();
-    final isDrum = lowerMod.contains('drum');
+    final trimmed = moduleType.trim();
+    final lowerMod = trimmed.toLowerCase();
+    final isDrum = lowerMod.contains('drum') && !trimmed.startsWith('Sample(');
+    final isSample = lowerMod == 'sample' || lowerMod == 'sampler';
     final isClap = lowerMod == 'clap' || lowerMod == 'clapplugin';
     final isVst3 = const {
       'vst3',
       'vst3plugin',
       'sandboxedvst3',
     }.contains(lowerMod);
-    final decl = switch ((isClap, isVst3, isDrum)) {
-      (true, _, _) =>
-        '$trackId = Clap("TonaRack.clap", cutoff: 2.2khz, res: 0.35, detune: 0.18, drive: 0.20)',
-      (_, true, _) =>
-        '$trackId = Vst3("TonaRack.vst3", cutoff: 1.8khz, res: 0.40, detune: 0.22, release: 350ms)',
-      (_, _, true) => '$trackId = Drum(#kick)',
-      _ => '$trackId = $moduleType(waveform: #saw)',
-    };
-    final patternLine =
-        isDrum
-            ? '$trackId [x _ _ _ x _ _ _]'
-            : '$trackId [C4 _ E4 _ G4 _ B4 _]';
-    return '''$decl
-#intro 4bars {
-    $patternLine
-}
-song {
-    #intro
-}
-''';
+    final decl =
+        trimmed.startsWith('Sample("') && trimmed.endsWith('")')
+            ? '$trackId = $trimmed'
+            : switch ((isClap, isVst3, isSample, isDrum)) {
+              (true, _, _, _) =>
+                '$trackId = Clap("TonaRack.clap", cutoff: 2.2khz, res: 0.35, detune: 0.18, drive: 0.20)',
+              (_, true, _, _) =>
+                '$trackId = Vst3("TonaRack.vst3", cutoff: 1.8khz, res: 0.40, detune: 0.22, release: 350ms)',
+              (_, _, true, _) => '$trackId = Sample()',
+              (_, _, _, true) => '$trackId = Drum(#kick)',
+              _ => '$trackId = $trimmed()',
+            };
+    return '$decl\n';
   }
 
   ({int line, int? byteOffset}) _resolveTrackDeclarationInActiveFile(
@@ -801,7 +806,10 @@ song {
           line: inst.declarationSpan.line,
           byteOffset:
               inst.declarationSpan.endByte > 0
-                  ? inst.declarationSpan.startByte
+                  ? TonaCodeMap.utf16OffsetFromUtf8Byte(
+                    _sourceCode,
+                    inst.declarationSpan.startByte,
+                  )
                   : null,
         );
       }

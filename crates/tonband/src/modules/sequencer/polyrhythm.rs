@@ -207,7 +207,7 @@ impl PolyrhythmState {
             return false;
         }
         let beat_q32 = f64_to_i64_q32_32_soft_free(global_beat);
-        let remainder = beat_q32 % interval_q32;
+        let remainder = beat_q32.rem_euclid(interval_q32);
         remainder < PHASE_LOCK_TOLERANCE_Q32
             || remainder > (interval_q32 - PHASE_LOCK_TOLERANCE_Q32)
     }
@@ -311,7 +311,7 @@ const fn lcm(a: u64, b: u64) -> u64 {
     if a == 0 || b == 0 {
         return 0;
     }
-    a / gcd(a, b) * b
+    (a / gcd(a, b)).saturating_mul(b)
 }
 
 // --- Tests ---

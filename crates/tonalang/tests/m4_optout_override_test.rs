@@ -676,3 +676,73 @@ bad = "unterminated"#,
         "a script with compile errors must not produce a graph"
     );
 }
+
+/// Any custom master assignment (non-`MasterBus` module assigned to `master`,
+/// post-`master` FX chain, or chained method on `MasterBus`) must still terminate
+/// in a true-peak safety limiter so no chain can clip past `0 dBFS` or silence itself.
+#[test]
+fn custom_master_chains_always_end_with_safety_limiter_without_clipping() {
+    let cases = [
+        (
+            "master = Amplifier(gain: 4.0)",
+            r#"
+bpm: 120
+k = Drum(#kick, gain: 8.0)
+master = Amplifier(gain: 4.0)
+k -> master
+#a 2bars { k [X X X X]/4 }
+song { #a }
+"#,
+        ),
+        (
+            "post-master amp (k -> master -> amp)",
+            r#"
+bpm: 120
+k = Drum(#kick, gain: 8.0)
+amp = Amplifier(gain: 4.0)
+k -> master -> amp
+#a 2bars { k [X X X X]/4 }
+song { #a }
+"#,
+        ),
+        (
+            "chained MasterBus().eq(low: 12db)",
+            r#"
+bpm: 120
+k = Drum(#kick, gain: 8.0)
+master = MasterBus().eq(low: 12db)
+k -> master
+#a 2bars { k [X X X X]/4 }
+song { #a }
+"#,
+        ),
+    ];
+
+    for (label, src) in cases {
+        let g = compile_clean(src);
+        let master_node = g
+            .nodes
+            .get(NODE_MASTER)
+            .unwrap_or_else(|| panic!("{label}: compiled graph missing terminal master node"));
+        assert_eq!(
+            master_node.module_type,
+            tonalang::types::constants::MODULE_MASTER_BUS,
+            "{label}: terminal master node must be a MasterBus safety stage"
+        );
+        let r = analyze(src, RENDER_SECS);
+        assert_eq!(r.nan_inf_count, 0, "{label}: NaN/Inf present");
+        assert_eq!(r.clipping_samples_count, 0, "{label}: clipping present");
+        assert!(
+            r.integrated_lufs > -45.0,
+            "{label}: audio must remain audible (got {:.1} LUFS — possible feedback/cycle silence)",
+            r.integrated_lufs
+        );
+        assert!(
+            r.true_peak_db_l <= TRUE_PEAK_CEILING_DBFS
+                && r.true_peak_db_r <= TRUE_PEAK_CEILING_DBFS,
+            "{label}: true peak exceeds 0 dBFS (L={}, R={}) — safety limiter bypassed",
+            r.true_peak_db_l,
+            r.true_peak_db_r
+        );
+    }
+}

@@ -36,6 +36,8 @@ const MIN_EXPORT_SAMPLE_RATE_HZ: f64 = 1.0;
 /// Pre-allocated lock-free ring capacity so steady-state per-block MIDI and parameter dispatch in
 /// `AudioRuntime` and `AudioWorklet` executes with zero heap allocations.
 const OFFLINE_COMMAND_RING_CAPACITY: usize = 1024;
+/// Compact ring capacity for embedded single-threaded voices (spills to `SegQueue` during bootstrap).
+const OFFLINE_COMMAND_RING_CAPACITY_EMBEDDED: usize = 128;
 
 /// Hybrid pre-allocated lock-free command queue: zero-allocation [`ArrayQueue`] fast path for all
 /// real-time blocks, spilling to [`SegQueue`] only during massive non-RT graph bootstrap bursts
@@ -49,8 +51,12 @@ struct OfflineCommandQueue {
 
 impl OfflineCommandQueue {
     fn new() -> Self {
+        Self::with_capacity(OFFLINE_COMMAND_RING_CAPACITY)
+    }
+
+    fn with_capacity(capacity: usize) -> Self {
         Self {
-            ring: ArrayQueue::new(OFFLINE_COMMAND_RING_CAPACITY),
+            ring: ArrayQueue::new(capacity.max(1)),
             overflow: SegQueue::new(),
             overflow_len: AtomicUsize::new(0),
         }
@@ -93,6 +99,17 @@ pub struct OfflineCommandReceiver {
 }
 
 impl CommandReceiver for OfflineCommandReceiver {
+    fn try_receive(&self) -> Option<AudioCommand> {
+        self.queue.pop()
+    }
+}
+
+struct BorrowedCommandReceiver<'a> {
+    queue: &'a OfflineCommandQueue,
+}
+
+impl CommandReceiver for BorrowedCommandReceiver<'_> {
+    #[inline]
     fn try_receive(&self) -> Option<AudioCommand> {
         self.queue.pop()
     }
@@ -203,6 +220,31 @@ impl OfflineRenderContext {
         context
     }
 
+    /// Creates a compact, single-threaded offline render context tailored for embedded game
+    /// voices, multi-voice synths, and WASM hosts: spawns zero internal worker threads and
+    /// uses [`crate::buffer_pool::BufferPoolProfile::EmbeddedVoice`] (`~250 KiB` vs `~150 MiB`
+    /// desktop / `~18 MiB` `wasm32`).
+    #[must_use]
+    pub fn new_embedded(sample_rate: f64, channels: usize) -> Self {
+        let mut context = Self {
+            state: AudioThreadState::new_embedded_single_threaded(channels, sample_rate),
+            queue: Arc::new(OfflineCommandQueue::with_capacity(
+                OFFLINE_COMMAND_RING_CAPACITY_EMBEDDED,
+            )),
+            #[cfg(feature = "std")]
+            midi_monitor: None,
+            #[cfg(feature = "std")]
+            midi_input: None,
+            #[cfg(feature = "std")]
+            midi_input_rx: None,
+            midi_input_node: None,
+            render_mode: OfflineRenderMode::Normal,
+        };
+        context.state.realtime_safety_checks = false;
+        context.state.subsystem_mask = crate::graph::RenderSubsystemMask::HEADLESS_AUDIO_ONLY;
+        context
+    }
+
     /// Clones context and switches to bounce mode.
     #[must_use]
     pub const fn with_bounce_mode(mut self, target: NodeId) -> Self {
@@ -229,6 +271,22 @@ impl OfflineRenderContext {
         OfflineCommandSender {
             queue: self.queue.clone(),
         }
+    }
+
+    /// Returns `true` when one or more queued [`AudioCommand`]s have not yet been drained into
+    /// [`Self::state`].
+    #[inline]
+    #[must_use]
+    pub fn has_pending_commands(&self) -> bool {
+        !self.queue.ring.is_empty() || self.queue.overflow_len.load(Ordering::Acquire) != 0
+    }
+
+    /// Runs a single full DSP render cycle into `output` by borrowing the internal command queue
+    /// with zero atomic `Arc` refcount bounces.
+    #[inline]
+    pub fn process_block_direct(&mut self, output: &mut [f32]) {
+        let rx = BorrowedCommandReceiver { queue: &self.queue };
+        self.state.process(output, None, &rx);
     }
 
     /// Injects a MIDI event into the audio engine.
@@ -646,19 +704,13 @@ fn write_encoded_audio<W: crate::io::AudioWrite + crate::io::AudioSeek>(
                 crate::io::AudioIoError::Custom("Ogg finalize failed")
             })?;
         }
-        #[cfg(all(
-            feature = "mp3-lame",
-            not(any(target_arch = "wasm32", target_arch = "arm"))
-        ))]
+        #[cfg(all(feature = "mp3", not(target_os = "none")))]
         crate::io::ExportFormat::Mp3 => {
             let mut mp3_writer = crate::io::Mp3Writer::new(writer, sample_rate, channels)?;
             mp3_writer.write_samples(samples)?;
             mp3_writer.finalize()?;
         }
-        #[cfg(not(all(
-            feature = "mp3-lame",
-            not(any(target_arch = "wasm32", target_arch = "arm"))
-        )))]
+        #[cfg(not(all(feature = "mp3", not(target_os = "none"))))]
         crate::io::ExportFormat::Mp3 => {
             return Err(crate::io::AudioIoError::Custom("MP3 support not enabled"));
         }

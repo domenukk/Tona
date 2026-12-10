@@ -89,8 +89,8 @@ void main() {
           // Confirm starter `sub` has 145 Hz cutoff and 0.00 resonance (M41.6)
           controller.selectInstrument('sub');
           await tester.pumpAndSettle();
-          expect(controller.activeTrackFilterCutoffHz, closeTo(145.0, 0.5));
-          expect(controller.activeDeviceResonance, closeTo(0.0, 0.01));
+          expect(controller.activeTrackFilterCutoffHz, closeTo(520.0, 0.5));
+          expect(controller.activeDeviceResonance, closeTo(0.18, 0.01));
 
           // Spawn `tonarack_vst3` (`Vst3("TonaRack.vst3")`), select it, and open Right Inspector Track tab
           controller.addTrack('tonarack_vst3', moduleType: 'Vst3');

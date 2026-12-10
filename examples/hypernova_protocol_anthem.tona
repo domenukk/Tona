@@ -23,13 +23,13 @@ offbeat_hat     = [_ _ x@0.72 _  _ _ x@0.72 _  _ _ x@0.72 _  _ _ x@0.72 _]
 shaker_16ths    = [_ x@0.55 _ x@0.55  _ x@0.55 _ x@0.55  _ x@0.55 _ x@0.55  _ x@0.55 _ x@0.55]
 ride_drive      = [x@0.65 _ x@0.52 _  x@0.65 _ x@0.52 _  x@0.65 _ x@0.52 _  x@0.65 _ x@0.52 _]
 perc_groove     = [_ _ _ x@0.62  _ _ _ _  _ _ _ x@0.62  _ _ _ _]
-tom_fill        = [_ _ _ _  _ _ _ _  _ _ _ _  X@0.92 X@0.96 X@0.98 X]
+tom_fill        = [_:12  X@0.92 X@0.96 X@0.98 X]
 
 // Dead-Air Shock Turnaround Fill (First 2 beats explosive tom/snare fill, last 2 beats DEAD SILENT!)
 dead_air_turnaround = [X X X X  X X X X  _ _ _ _  _ _ _ _]
 
 // Pre-Drop Vocal Chop Callout on Beat 4 of the Dead-Air Silence Bar!
-pre_drop_callout = [_ _ _ _  _ _ _ _  _ _ _ _  <F5 Ab5 C6>@0.82 <G5 Bb5 Eb6>@0.85 <Ab5 C6 F6>@0.88 _]
+pre_drop_callout = [_:12  <F5 Ab5 C6>@0.82 <G5 Bb5 Eb6>@0.85 <Ab5 C6 F6>@0.88 _]
 
 // Offbeat Rolling Sub-Bass Groove (F1 - Db1 - Ab0 - Eb1)
 sub_groove = [ _ _ F1@0.98  ~  _ _ F1@0.98  ~  _ _ F1@0.98  ~  _ _ F1@0.98  ~
@@ -38,40 +38,80 @@ sub_groove = [ _ _ F1@0.98  ~  _ _ F1@0.98  ~  _ _ F1@0.98  ~  _ _ F1@0.98  ~
              | _ _ Eb1@0.98 ~  _ _ Eb1@0.98 ~  _ _ C1@0.98  ~  _ _ E1@0.98  ~ ]
 
 // Searing Complextro Saw Bass Riff (Syncopated Call & Response)
-complextro_saw_bass = [ F1@1  ~ F2@0.92  Ab2@0.96  _ F1@1  _ C2@0.95   _    F2@0.9  _        Ab2@0.95  G2@0.9  _       F2@0.95  E2@0.88
-                      | Db1@1 ~ Db2@0.92 F2@0.96   _ Db1@1 _ Ab2@0.95  _    Db2@0.9 _        F2@0.95   Eb2@0.9 _       Db2@0.95 C2@0.88
-                      | Ab1@1 ~ Ab2@0.92 C3@0.96   _ Ab1@1 _ Eb2@0.95  _    Ab2@0.9 _        C3@0.95   Bb2@0.9 _       Ab2@0.95 G2@0.88
-                      | Eb1@1 ~ Eb2@0.92 G2@1      _ C2@1  _ E2@0.96   G2@1 _       Bb2@0.95 G2@0.9    E2@0.95 G2@0.92 Bb2@0.96 C3@1    ]
+complextro_saw_bass = [ F1@1  ~ F2@0.92  Ab2@0.96  _ F1@1  _ C2@0.95
+                        _    F2@0.9  _        Ab2@0.95  G2@0.9  _       F2@0.95  E2@0.88
+                      | Db1@1 ~ Db2@0.92 F2@0.96   _ Db1@1 _ Ab2@0.95
+                        _    Db2@0.9 _        F2@0.95   Eb2@0.9 _       Db2@0.95 C2@0.88
+                      | Ab1@1 ~ Ab2@0.92 C3@0.96   _ Ab1@1 _ Eb2@0.95
+                        _    Ab2@0.9 _        C3@0.95   Bb2@0.9 _       Ab2@0.95 G2@0.88
+                      | Eb1@1 ~ Eb2@0.92 G2@1      _ C2@1  _ E2@0.96
+                        G2@1 _       Bb2@0.95 G2@0.9    E2@0.95 G2@0.92 Bb2@0.96 C3@1    ]
 
 // Talkbox Formant Bass Chops
-talkbox_chops = [ _ F3@0.96  _ _  Ab3@1 _ F3@0.92  _  C4@1  _ Ab3@0.95 _  _       G3@0.95  _       _
-                | _ Db3@0.96 _ _  F3@1  _ Db3@0.92 _  Ab3@1 _ F3@0.95  _  _       Eb3@0.95 _       _
-                | _ Ab2@0.96 _ _  C3@1  _ Ab2@0.92 _  Eb3@1 _ C3@0.95  _  _       Bb2@0.95 _       _
-                | _ C3@0.96  _ _  E3@1  _ G3@1     _  Bb3@1 _ G3@0.95  _  E3@0.95 _        C3@0.92 _ ]
+talkbox_chops = [ _ F3@0.96  _ _  Ab3@1 _ F3@0.92  _
+                  C4@1  _ Ab3@0.95 _  _       G3@0.95  _       _
+                | _ Db3@0.96 _ _  F3@1  _ Db3@0.92 _
+                  Ab3@1 _ F3@0.95  _  _       Eb3@0.95 _       _
+                | _ Ab2@0.96 _ _  C3@1  _ Ab2@0.92 _
+                  Eb3@1 _ C3@0.95  _  _       Bb2@0.95 _       _
+                | _ C3@0.96  _ _  E3@1  _ G3@1     _
+                  Bb3@1 _ G3@0.95  _  E3@0.95 _        C3@0.92 _ ]
 
 // Squelching Acid Riff
-acid_riff = [ F2@0.95  Ab2@0.85 C3@0.9  F3@0.95   C3@0.85  Ab2@0.88 G2@0.85  F2@0.9   F2@0.92  Ab2@0.85 C3@0.9  F3@0.95   G3@0.92  F3@0.88  C3@0.85  Ab2@0.82
-            | Db2@0.95 F2@0.85  Ab2@0.9 Db3@0.95  Ab2@0.85 F2@0.88  Eb2@0.85 Db2@0.9  Db2@0.92 F2@0.85  Ab2@0.9 Db3@0.95  Eb3@0.92 Db3@0.88 Ab2@0.85 F2@0.82
-            | Ab1@0.95 Eb2@0.85 Ab2@0.9 C3@0.95   Ab2@0.85 Eb2@0.88 Db2@0.85 C2@0.9   Ab1@0.92 Eb2@0.85 Ab2@0.9 C3@0.95   Eb3@0.92 C3@0.88  Ab2@0.85 Eb2@0.82
-            | Eb2@0.95 Bb2@0.85 Eb3@0.9 G3@0.95   E2@0.95  C3@0.9   E3@0.95  G3@1     Bb3@1    G3@0.92  E3@0.9  C3@0.88   E3@0.92  G3@0.95  Bb3@0.98 C4@1     ]
+acid_riff = [ F2@0.95  Ab2@0.85 C3@0.9  F3@0.95   C3@0.85  Ab2@0.88 G2@0.85  F2@0.9
+              F2@0.92  Ab2@0.85 C3@0.9  F3@0.95   G3@0.92  F3@0.88  C3@0.85  Ab2@0.82
+            | Db2@0.95 F2@0.85  Ab2@0.9 Db3@0.95  Ab2@0.85 F2@0.88  Eb2@0.85 Db2@0.9
+              Db2@0.92 F2@0.85  Ab2@0.9 Db3@0.95  Eb3@0.92 Db3@0.88 Ab2@0.85 F2@0.82
+            | Ab1@0.95 Eb2@0.85 Ab2@0.9 C3@0.95   Ab2@0.85 Eb2@0.88 Db2@0.85 C2@0.9
+              Ab1@0.92 Eb2@0.85 Ab2@0.9 C3@0.95   Eb3@0.92 C3@0.88  Ab2@0.85 Eb2@0.82
+            | Eb2@0.95 Bb2@0.85 Eb3@0.9 G3@0.95   E2@0.95  C3@0.9   E3@0.95  G3@1
+              Bb3@1    G3@0.92  E3@0.9  C3@0.88   E3@0.92  G3@0.95  Bb3@0.98 C4@1     ]
 
 // Neo-Classical Baroque Harpsichord Arpeggio Theme
-baroque_arp_theme = [ F4@0.95  C5@0.86  Ab4@0.9 C5@0.86   F4@0.95  C5@0.86  Ab4@0.9 C5@0.86   F4@0.95  C5@0.86  Ab4@0.9  C5@0.86   G4@0.92  C5@0.88  E4@0.86  C5@0.84
-                    | Db4@0.95 Ab4@0.86 F4@0.9  Ab4@0.86  Db4@0.95 Ab4@0.86 F4@0.9  Ab4@0.86  Db4@0.95 Ab4@0.86 F4@0.9   Ab4@0.86  Eb4@0.92 Ab4@0.88 F4@0.86  Db4@0.84
-                    | Ab3@0.95 Eb4@0.86 C4@0.9  Eb4@0.86  Ab3@0.95 Eb4@0.86 C4@0.9  Eb4@0.86  Ab3@0.95 Eb4@0.86 C4@0.9   Eb4@0.86  Bb3@0.92 Eb4@0.88 C4@0.86  Ab3@0.84
-                    | Eb4@0.95 Bb4@0.86 G4@0.9  Bb4@0.86  E4@0.95  C5@0.9   G4@0.92 C5@0.9    E4@0.95  G4@0.92  Bb4@0.96 C5@0.95   E5@0.85  C5@0.88  Bb4@0.85 G4@0.84  ]
+baroque_arp_theme = [ F4@0.95  C5@0.86  Ab4@0.9 C5@0.86   F4@0.95  C5@0.86  Ab4@0.9 C5@0.86
+                      F4@0.95  C5@0.86  Ab4@0.9  C5@0.86   G4@0.92  C5@0.88  E4@0.86  C5@0.84
+                    | Db4@0.95 Ab4@0.86 F4@0.9  Ab4@0.86  Db4@0.95 Ab4@0.86 F4@0.9  Ab4@0.86
+                      Db4@0.95 Ab4@0.86 F4@0.9   Ab4@0.86  Eb4@0.92 Ab4@0.88 F4@0.86  Db4@0.84
+                    | Ab3@0.95 Eb4@0.86 C4@0.9  Eb4@0.86  Ab3@0.95 Eb4@0.86 C4@0.9  Eb4@0.86
+                      Ab3@0.95 Eb4@0.86 C4@0.9   Eb4@0.86  Bb3@0.92 Eb4@0.88 C4@0.86  Ab3@0.84
+                    | Eb4@0.95 Bb4@0.86 G4@0.9  Bb4@0.86  E4@0.95  C5@0.9   G4@0.92 C5@0.9
+                      E4@0.95  G4@0.92  Bb4@0.96 C5@0.95   E5@0.85  C5@0.88  Bb4@0.85 G4@0.84  ]
 
 // Grand Piano Baroque Stabs (Fm9 - Dbmaj9 - Abmaj7 - Eb/C7, clean 4-voice upper voicings above 180 Hz)
-piano_baroque_stabs = [ <F3 Ab3 C4 G4>@0.96   ~ <F3 Ab3 C4 G4>@0.88   _  _ <F3 Ab3 C4 G4>@0.92   _ <F3 Ab3 C4 G4>@0.95    <F3 Ab3 C4 G4>@0.9   ~ <F3 Ab3 C4 G4>@0.88   _  _ <F3 Ab3 C4 G4>@0.92   ~ _
-                      | <Db3 F3 Ab3 Eb4>@0.96 ~ <Db3 F3 Ab3 Eb4>@0.88 _  _ <Db3 F3 Ab3 Eb4>@0.92 _ <Db3 F3 Ab3 Eb4>@0.95  <Db3 F3 Ab3 Eb4>@0.9 ~ <Db3 F3 Ab3 Eb4>@0.88 _  _ <Db3 F3 Ab3 Eb4>@0.92 ~ _
-                      | <Ab3 C4 Eb4 G4>@0.96  ~ <Ab3 C4 Eb4 G4>@0.88  _  _ <Ab3 C4 Eb4 G4>@0.92  _ <Ab3 C4 Eb4 G4>@0.95   <Ab3 C4 Eb4 G4>@0.9  ~ <Ab3 C4 Eb4 G4>@0.88  _  _ <Ab3 C4 Eb4 G4>@0.92  ~ _
-                      | <Eb3 G3 Bb3 Eb4>@0.96 ~ <Eb3 G3 Bb3 Eb4>@0.88 _  _ <C3 E3 Bb3 C4>@0.94   _ <C3 E3 Bb3 C4>@0.98    <C3 E3 Bb3 E4>@0.94  ~ <C3 E3 Bb3 G4>@0.96   _  _ <C3 E3 Bb3 C5>@0.85   ~ _ ]
+piano_baroque_stabs = [ <F3 Ab3 C4 G4>@0.96   ~ <F3 Ab3 C4 G4>@0.88   _
+                        _ <F3 Ab3 C4 G4>@0.92   _ <F3 Ab3 C4 G4>@0.95
+                        <F3 Ab3 C4 G4>@0.9   ~ <F3 Ab3 C4 G4>@0.88   _
+                        _ <F3 Ab3 C4 G4>@0.92   ~ _
+                      | <Db3 F3 Ab3 Eb4>@0.96 ~ <Db3 F3 Ab3 Eb4>@0.88 _
+                        _ <Db3 F3 Ab3 Eb4>@0.92 _ <Db3 F3 Ab3 Eb4>@0.95
+                        <Db3 F3 Ab3 Eb4>@0.9 ~ <Db3 F3 Ab3 Eb4>@0.88 _
+                        _ <Db3 F3 Ab3 Eb4>@0.92 ~ _
+                      | <Ab3 C4 Eb4 G4>@0.96  ~ <Ab3 C4 Eb4 G4>@0.88  _
+                        _ <Ab3 C4 Eb4 G4>@0.92  _ <Ab3 C4 Eb4 G4>@0.95
+                        <Ab3 C4 Eb4 G4>@0.9  ~ <Ab3 C4 Eb4 G4>@0.88  _
+                        _ <Ab3 C4 Eb4 G4>@0.92  ~ _
+                      | <Eb3 G3 Bb3 Eb4>@0.96 ~ <Eb3 G3 Bb3 Eb4>@0.88 _
+                        _ <C3 E3 Bb3 C4>@0.94   _ <C3 E3 Bb3 C4>@0.98
+                        <C3 E3 Bb3 E4>@0.94  ~ <C3 E3 Bb3 G4>@0.96   _
+                        _ <C3 E3 Bb3 C5>@0.85   ~ _ ]
 
 // Wall-of-Sound Drop Power Chords (Pumping Sidechained Glue, 4-voice voicings for zero unison voice stealing)
-drop_power_chords = [ <F2 C3 F3 Ab3>@1   ~ <F2 C3 F3 Ab3>@0.95   ~  <F2 C3 F3 Ab3>@0.95   ~ <F2 C3 F3 Ab3>@0.95   ~  <F2 C3 F3 Ab3>@0.95   ~ <F2 C3 F3 Ab3>@0.95   ~  <F2 C3 F3 Ab3>@0.95   ~ <F2 C3 F3 Ab3>@0.95   _
-                    | <Db2 Ab2 Db3 F3>@1 ~ <Db2 Ab2 Db3 F3>@0.95 ~  <Db2 Ab2 Db3 F3>@0.95 ~ <Db2 Ab2 Db3 F3>@0.95 ~  <Db2 Ab2 Db3 F3>@0.95 ~ <Db2 Ab2 Db3 F3>@0.95 ~  <Db2 Ab2 Db3 F3>@0.95 ~ <Db2 Ab2 Db3 F3>@0.95 _
-                    | <Ab2 Eb3 Ab3 C4>@1 ~ <Ab2 Eb3 Ab3 C4>@0.95 ~  <Ab2 Eb3 Ab3 C4>@0.95 ~ <Ab2 Eb3 Ab3 C4>@0.95 ~  <Ab2 Eb3 Ab3 C4>@0.95 ~ <Ab2 Eb3 Ab3 C4>@0.95 ~  <Ab2 Eb3 Ab3 C4>@0.95 ~ <Ab2 Eb3 Ab3 C4>@0.95 _
-                    | <Eb2 Bb2 Eb3 G3>@1 ~ <Eb2 Bb2 Eb3 G3>@0.95 ~  <Eb2 Bb2 Eb3 G3>@0.95 ~ <Eb2 Bb2 Eb3 G3>@0.95 ~  <C2 G2 C3 E3>@1       ~ <C2 G2 C3 E3>@0.98    ~  <C2 G2 E3 Bb3>@1      ~ <C2 G2 E3 C4>@1       _ ]
+drop_power_chords = [ <F2 C3 F3 Ab3>@1   ~ <F2 C3 F3 Ab3>@0.95   ~
+                      <F2 C3 F3 Ab3>@0.95   ~ <F2 C3 F3 Ab3>@0.95   ~
+                      <F2 C3 F3 Ab3>@0.95   ~ <F2 C3 F3 Ab3>@0.95   ~
+                      <F2 C3 F3 Ab3>@0.95   ~ <F2 C3 F3 Ab3>@0.95   _
+                    | <Db2 Ab2 Db3 F3>@1 ~ <Db2 Ab2 Db3 F3>@0.95 ~
+                      <Db2 Ab2 Db3 F3>@0.95 ~ <Db2 Ab2 Db3 F3>@0.95 ~
+                      <Db2 Ab2 Db3 F3>@0.95 ~ <Db2 Ab2 Db3 F3>@0.95 ~
+                      <Db2 Ab2 Db3 F3>@0.95 ~ <Db2 Ab2 Db3 F3>@0.95 _
+                    | <Ab2 Eb3 Ab3 C4>@1 ~ <Ab2 Eb3 Ab3 C4>@0.95 ~
+                      <Ab2 Eb3 Ab3 C4>@0.95 ~ <Ab2 Eb3 Ab3 C4>@0.95 ~
+                      <Ab2 Eb3 Ab3 C4>@0.95 ~ <Ab2 Eb3 Ab3 C4>@0.95 ~
+                      <Ab2 Eb3 Ab3 C4>@0.95 ~ <Ab2 Eb3 Ab3 C4>@0.95 _
+                    | <Eb2 Bb2 Eb3 G3>@1 ~ <Eb2 Bb2 Eb3 G3>@0.95 ~
+                      <Eb2 Bb2 Eb3 G3>@0.95 ~ <Eb2 Bb2 Eb3 G3>@0.95 ~
+                      <C2 G2 C3 E3>@1       ~ <C2 G2 C3 E3>@0.98    ~
+                      <C2 G2 E3 Bb3>@1      ~ <C2 G2 E3 C4>@1       _ ]
 
 // Orchestral Strings & Choir Sustain Chords (Clean mid-register voicing above 180 Hz)
 symphonic_chords = [<F3 Ab3 C4 G4> <Db3 F3 Ab3 Eb4> <Ab3 C4 Eb4 G4> <C3 E3 G3 Bb3>]
@@ -80,27 +120,51 @@ symphonic_chords = [<F3 Ab3 C4 G4> <Db3 F3 Ab3 Eb4> <Ab3 C4 Eb4 G4> <C3 E3 G3 Bb
 riser_sweep_chords = [<F3 C4 F4> <G3 D4 G4> <Ab3 Eb4 Ab4> <C4 G4 C5>]
 
 // Chart-Breaking Hypernova Anthem Hook (Soaring Legato Festival Phrases)
-hypernova_anthem_hook = [ C5@0.95  ~ Ab4@0.88 ~  _       _ F5@1    ~  Eb5@0.96 ~ ~        _  C5@0.92  ~ _ Db5@0.88
-                        | C5@0.96  ~ Ab4@0.88 ~  _       _ Eb5@1   ~  Db5@0.94 ~ C5@0.9   ~  Ab4@0.86 ~ ~ _
-                        | Eb5@0.98 ~ C5@0.9   ~  _       _ Ab5@1   ~  G5@1     ~ Eb5@0.94 ~  C5@0.9   ~ ~ _
-                        | Bb4@0.9  ~ Eb5@0.9  ~  G5@0.88 ~ F5@0.88 ~  E5@0.85  ~ ~        _  C5@0.88  ~ ~ _        ]
+hypernova_anthem_hook = [ C5@0.95  ~ Ab4@0.88 ~  _       _ F5@1    ~
+                          Eb5@0.96 ~ ~        _  C5@0.92  ~ _ Db5@0.88
+                        | C5@0.96  ~ Ab4@0.88 ~  _       _ Eb5@1   ~
+                          Db5@0.94 ~ C5@0.9   ~  Ab4@0.86 ~ ~ _
+                        | Eb5@0.98 ~ C5@0.9   ~  _       _ Ab5@1   ~
+                          G5@1     ~ Eb5@0.94 ~  C5@0.9   ~ ~ _
+                        | Bb4@0.9  ~ Eb5@0.9  ~  G5@0.88 ~ F5@0.88 ~
+                          E5@0.85  ~ ~        _  C5@0.88  ~ ~ _        ]
 
 // High-Octave Euphoric Counter-Melody
-hypernova_octave_hook = [ C6@0.9   ~ Ab5@0.85 ~  _       _ F6@0.9   ~  Eb6@0.9  ~ ~        _  C6@0.85  ~ _ Db6@0.82
-                        | C6@0.9   ~ Ab5@0.85 ~  _       _ Eb6@0.9  ~  Db6@0.88 ~ C6@0.85  ~  Ab5@0.82 ~ ~ _
-                        | Eb6@0.9  ~ C6@0.85  ~  _       _ Ab6@0.85 ~  G6@0.88  ~ Eb6@0.85 ~  C6@0.82  ~ ~ _
-                        | Bb5@0.85 ~ Eb6@0.88 ~  G6@0.88 ~ F6@0.85  ~  E6@0.82  ~ ~        _  C6@0.82  ~ ~ _        ]
+hypernova_octave_hook = [ C6@0.9   ~ Ab5@0.85 ~  _       _ F6@0.9   ~
+                          Eb6@0.9  ~ ~        _  C6@0.85  ~ _ Db6@0.82
+                        | C6@0.9   ~ Ab5@0.85 ~  _       _ Eb6@0.9  ~
+                          Db6@0.88 ~ C6@0.85  ~  Ab5@0.82 ~ ~ _
+                        | Eb6@0.9  ~ C6@0.85  ~  _       _ Ab6@0.85 ~
+                          G6@0.88  ~ Eb6@0.85 ~  C6@0.82  ~ ~ _
+                        | Bb5@0.85 ~ Eb6@0.88 ~  G6@0.88 ~ F6@0.85  ~
+                          E6@0.82  ~ ~        _  C6@0.82  ~ ~ _        ]
 
 // Staccato Violins (Harmonically Locked 3rds/6ths Counterpoint for Drop Part B)
-violin_staccato_motif = [ Ab4@0.85 _ F4@0.8   _  _       _ C5@0.9   _  C5@0.85  _ _        _  Ab4@0.82 _ _ Bb4@0.8
-                        | Ab4@0.85 _ F4@0.8   _  _       _ C5@0.88  _  Bb4@0.84 _ Ab4@0.82 _  F4@0.78  _ _ _
-                        | C5@0.85  _ Ab4@0.8  _  _       _ Eb5@0.92 _  Eb5@0.88 _ C5@0.82  _  Ab4@0.8  _ _ _
-                        | G4@0.84  _ Bb4@0.85 _  Eb5@0.9 _ Db5@0.85 _  C5@0.9   _ _        _  G4@0.84  _ _ _       ]
+violin_staccato_motif = [ Ab4@0.85 _ F4@0.8   _  _       _ C5@0.9   _
+                          C5@0.85  _ _        _  Ab4@0.82 _ _ Bb4@0.8
+                        | Ab4@0.85 _ F4@0.8   _  _       _ C5@0.88  _
+                          Bb4@0.84 _ Ab4@0.82 _  F4@0.78  _ _ _
+                        | C5@0.85  _ Ab4@0.8  _  _       _ Eb5@0.92 _
+                          Eb5@0.88 _ C5@0.82  _  Ab4@0.8  _ _ _
+                        | G4@0.84  _ Bb4@0.85 _  Eb5@0.9 _ Db5@0.85 _
+                          C5@0.9   _ _        _  G4@0.84  _ _ _       ]
 
-orchestral_brass_stabs = [ <F2 F3 Ab3 C4>@1      ~ _ _  _                      _ <F2 F3 Ab3 C4>@0.95   ~  _                      _ _ _  <F2 F3 Ab3 C4>@0.92   ~ _ _
-                         | <Db2 Db3 F3 Ab3>@1    ~ _ _  _                      _ <Db2 Db3 F3 Ab3>@0.95 ~  _                      _ _ _  <Db2 Db3 F3 Ab3>@0.92 ~ _ _
-                         | <Ab1 Ab2 C3 Eb3>@1    ~ _ _  _                      _ <Ab1 Ab2 C3 Eb3>@0.95 ~  _                      _ _ _  <Ab1 Ab2 C3 Eb3>@0.92 ~ _ _
-                         | <Eb2 Eb3 G3 Bb3>@0.95 ~ _ _  <C2 C3 E3 G3 Bb3>@0.85 ~ _                     _  <C2 C3 E3 G3 Bb3>@0.85 ~ _ _  <C2 C3 E3 G3 C4>@0.85 ~ _ _ ]
+orchestral_brass_stabs = [ <F2 F3 Ab3 C4>@1      ~ _ _
+                           _                      _ <F2 F3 Ab3 C4>@0.95   ~
+                           _                      _ _ _
+                           <F2 F3 Ab3 C4>@0.92   ~ _ _
+                         | <Db2 Db3 F3 Ab3>@1    ~ _ _
+                           _                      _ <Db2 Db3 F3 Ab3>@0.95 ~
+                           _                      _ _ _
+                           <Db2 Db3 F3 Ab3>@0.92 ~ _ _
+                         | <Ab1 Ab2 C3 Eb3>@1    ~ _ _
+                           _                      _ <Ab1 Ab2 C3 Eb3>@0.95 ~
+                           _                      _ _ _
+                           <Ab1 Ab2 C3 Eb3>@0.92 ~ _ _
+                         | <Eb2 Eb3 G3 Bb3>@0.95 ~ _ _
+                           <C2 C3 E3 G3 Bb3>@0.85 ~ _                     _
+                           <C2 C3 E3 G3 Bb3>@0.85 ~ _ _
+                           <C2 C3 E3 G3 C4>@0.85 ~ _ _ ]
 
 // =========================================================================
 // 1. DRUM KIT & FESTIVAL PERCUSSION
@@ -115,74 +179,18 @@ kick_sub = PolySynth(
     release: 15ms,
     slop: 0.18,
 )
-kick_body = Drum(
-    #kick,
-    punch: 0.88,
-    decay: 230ms,
-    analog_drift: 0.14,
-)
+kick_body = Drum(#kick, punch: 0.88, decay: 230ms, analog_drift: 0.14)
     .saturate(0.28)
-clap = Drum(
-    #clap,
-    spread: 0.85,
-    decay: 210ms,
-    analog_drift: 0.14,
-)
-pre_clap = Drum(
-    #clap,
-    spread: 0.45,
-    decay: 72ms,
-    analog_drift: 0.14,
-)
-snare = Drum(
-    #snare,
-    snap: 0.78,
-    tone: 240hz,
-    decay: 190ms,
-    analog_drift: 0.14,
-)
-hat_c = Drum(
-    #hat_closed,
-    brightness: 9.5khz,
-    decay: 32ms,
-    analog_drift: 0.14,
-)
-hat_o = Drum(
-    #hat_open,
-    brightness: 9.2khz,
-    decay: 320ms,
-    analog_drift: 0.14,
-)
-shaker = Drum(
-    #hat_closed,
-    brightness: 9.5khz,
-    decay: 22ms,
-    analog_drift: 0.14,
-)
-ride = Drum(
-    #ride,
-    brightness: 9.4khz,
-    decay: 460ms,
-    analog_drift: 0.14,
-)
-perc = Drum(
-    #perc,
-    punch: 0.2,
-    decay: 75ms,
-    analog_drift: 0.14,
-)
-tom_hi = Drum(
-    #tom,
-    pitch: 235hz,
-    decay: 165ms,
-    analog_drift: 0.14,
-)
-tom_lo = Drum(
-    #tom,
-    pitch: 115hz,
-    decay: 225ms,
-    analog_drift: 0.14,
-)
+clap     = Drum(#clap, spread: 0.85, decay: 210ms, analog_drift: 0.14)
+pre_clap = Drum(#clap, spread: 0.45, decay: 72ms, analog_drift: 0.14)
+snare    = Drum(#snare, snap: 0.78, tone: 240hz, decay: 190ms, analog_drift: 0.14)
+hat_c    = Drum(#hat_closed, brightness: 9.5khz, decay: 32ms, analog_drift: 0.14)
+hat_o    = Drum(#hat_open, brightness: 9.2khz, decay: 320ms, analog_drift: 0.14)
+shaker   = Drum(#hat_closed, brightness: 9.5khz, decay: 22ms, analog_drift: 0.14)
+ride     = Drum(#ride, brightness: 9.4khz, decay: 460ms, analog_drift: 0.14)
+perc     = Drum(#perc, punch: 0.2, decay: 75ms, analog_drift: 0.14)
+tom_hi   = Drum(#tom, pitch: 235hz, decay: 165ms, analog_drift: 0.14)
+tom_lo   = Drum(#tom, pitch: 115hz, decay: 225ms, analog_drift: 0.14)
 
 // =========================================================================
 // 2. SYNTHESIZERS, COMPLEXTRO BASS ENGINE & SYMPHONIC ORCHESTRA
@@ -206,12 +214,7 @@ growl_bass = PolySynth(
     slop: 0.18,
 )
 growl_filter = LadderFilter(cutoff: 2.8khz, res: 0.22, drive: 1.15)
-growl_dist = Distortion(
-    mode: #overdrive,
-    drive: 0.26,
-    tone: 0.62,
-    oversample: 2,
-)
+growl_dist   = Distortion(mode: #overdrive, drive: 0.26, tone: 0.62, oversample: 1)
 growl_eq = Eq(
     peak1_freq: 340hz,
     peak1_gain: -6.5db,
@@ -272,14 +275,7 @@ grand_piano = PolySynth(
     slop: 0.18,
 )
 piano_filter = LadderFilter(cutoff: 7.6khz, res: 0.12, drive: 1.06)
-piano_reverb = Reverb(
-    mode: #plate,
-    room: 0.76,
-    damp: 0.28,
-    width: 1,
-    mix: 0.28,
-    er_level: 0.22,
-)
+piano_reverb = Reverb(mode: #plate, room: 0.76, damp: 0.28, width: 1, mix: 0.28, er_level: 0.22)
 piano_imager = StereoImager(width: 1.55, freq_width: 0.52)
 
 baroque_arp = PolySynth(
@@ -295,12 +291,7 @@ baroque_arp = PolySynth(
     slop: 0.18,
 )
 arp_filter = LadderFilter(cutoff: 9.2khz, res: 0.16, drive: 1.06)
-arp_delay = PingPongDelay(
-    time: 346ms,
-    feedback: 0.28,
-    mix: 0.24,
-    width: 0.95,
-)
+arp_delay  = PingPongDelay(time: 346ms, feedback: 0.28, mix: 0.24, width: 0.95)
 arp_imager = StereoImager(width: 1.55, freq_width: 0.52)
 
 vocal_chop = PolySynth(
@@ -334,20 +325,8 @@ drop_supersaw = PolySynth(
 )
 drop_saw_filter = LadderFilter(cutoff: 9.2khz, res: 0.14, drive: 1.1)
 drop_saw_sat    = Saturation(drive: 0.24, tone: 0.68)
-drop_saw_comp = Compressor(
-    thresh: -16db,
-    ratio: 3,
-    attack: 5ms,
-    release: 90ms,
-    makeup: 2.4db,
-)
-drop_saw_chorus = Chorus(
-    rate: 0.44hz,
-    depth: 0.34,
-    mix: 0.36,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+drop_saw_comp   = Compressor(thresh: -16db, ratio: 3, attack: 5ms, release: 90ms, makeup: 2.4db)
+drop_saw_chorus = Chorus(rate: 0.44hz, depth: 0.34, mix: 0.36, mode: #ensemble, warmth: 0.34)
 drop_saw_imager = StereoImager(width: 1.52, freq_width: 0.56)
 
 // D. Screaming Festival Anthem Leads & High-Octave Layer
@@ -395,21 +374,9 @@ octave_lead = PolySynth(
     slop: 0.18,
 )
 
-lead_chorus = Chorus(
-    rate: 0.62hz,
-    depth: 0.28,
-    mix: 0.25,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-lead_delay = PingPongDelay(time: 231ms, feedback: 0.22, mix: 0.16)
-lead_reverb = Reverb(
-    mode: #plate,
-    room: 0.8,
-    damp: 0.28,
-    mix: 0.2,
-    er_level: 0.22,
-)
+lead_chorus = Chorus(rate: 0.62hz, depth: 0.28, mix: 0.25, mode: #ensemble, warmth: 0.34)
+lead_delay  = PingPongDelay(time: 231ms, feedback: 0.22, mix: 0.16)
+lead_reverb = Reverb(mode: #plate, room: 0.8, damp: 0.28, mix: 0.2, er_level: 0.22)
 lead_imager = StereoImager(width: 1.52, freq_width: 0.55)
 
 // E. Symphonic Orchestra, Strings, Brass, Choir & Festival Riser
@@ -424,16 +391,10 @@ orchestral_strings = PolySynth(
     release: 900ms,
     slop: 0.18,
 )
-piano_hpf    = HighPass(cutoff: 180hz)
-symph_hpf    = HighPass(cutoff: 180hz)
-bell_shimmer = Shimmer(mix: 0.22, decay: 0.7)
-cathedral_reverb = Reverb(
-    mode: #plate,
-    room: 0.88,
-    damp: 0.26,
-    mix: 0.24,
-    er_level: 0.22,
-)
+piano_hpf        = HighPass(cutoff: 180hz)
+symph_hpf        = HighPass(cutoff: 180hz)
+bell_shimmer     = Shimmer(mix: 0.22, decay: 0.7)
+cathedral_reverb = Reverb(mode: #plate, room: 0.88, damp: 0.26, mix: 0.24, er_level: 0.22)
 
 staccato_violins = PolySynth(
     voices: 8,
@@ -448,13 +409,7 @@ staccato_violins = PolySynth(
     slop: 0.18,
 )
 violin_filter = LadderFilter(cutoff: 7.6khz, res: 0.18, drive: 1.08)
-violin_chorus = Chorus(
-    rate: 0.68hz,
-    depth: 0.26,
-    mix: 0.24,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+violin_chorus = Chorus(rate: 0.68hz, depth: 0.26, mix: 0.24, mode: #ensemble, warmth: 0.34)
 violin_imager = StereoImager(width: 1.18)
 
 cinematic_brass = PolySynth(
@@ -473,20 +428,8 @@ cinematic_brass = PolySynth(
     slop: 0.18,
 )
 brass_filter = LadderFilter(cutoff: 7.2khz, res: 0.18, drive: 1.12)
-brass_comp = Compressor(
-    thresh: -15db,
-    ratio: 3,
-    attack: 12ms,
-    release: 110ms,
-    makeup: 1.2db,
-)
-brass_reverb = Reverb(
-    mode: #plate,
-    room: 0.82,
-    damp: 0.28,
-    mix: 0.22,
-    er_level: 0.22,
-)
+brass_comp   = Compressor(thresh: -15db, ratio: 3, attack: 12ms, release: 110ms, makeup: 1.2db)
+brass_reverb = Reverb(mode: #plate, room: 0.82, damp: 0.28, mix: 0.22, er_level: 0.22)
 
 church_choir = PolySynth(
     voices: 16,
@@ -499,13 +442,7 @@ church_choir = PolySynth(
     release: 950ms,
     slop: 0.18,
 )
-riser_reverb = Reverb(
-    mode: #plate,
-    room: 0.9,
-    damp: 0.28,
-    mix: 0.26,
-    er_level: 0.22,
-)
+riser_reverb = Reverb(mode: #plate, room: 0.9, damp: 0.28, mix: 0.26, er_level: 0.22)
 
 cinematic_riser = PolySynth(
     voices: 8,
@@ -590,13 +527,7 @@ mid_high_comp = Compressor(
     sidechain_hpf: 160hz,
     detection_mode: #rms,
 )
-mid_high_tape = TapeEffect(
-    drive: 2.2,
-    tone: 15khz,
-    flutter: 0.001,
-    mix: 0.68,
-    head_bump: 0.18,
-)
+mid_high_tape = TapeEffect(drive: 2.2, tone: 15khz, flutter: 0.001, mix: 0.68, head_bump: 0.18)
 
 sub_mono      = MonoMaker(crossover: 135hz)
 hat_filter    = LowPass(cutoff: 12.5khz)
@@ -635,13 +566,7 @@ master_eq = Eq(
     high_freq: 8.5khz,
     high: 2.2db,
 )
-warm_tape = TapeEffect(
-    drive: 1.75,
-    tone: 14.5khz,
-    flutter: 0.001,
-    mix: 0.5,
-    head_bump: 0.18,
-)
+warm_tape = TapeEffect(drive: 1.75, tone: 14.5khz, flutter: 0.001, mix: 0.5, head_bump: 0.18)
 master_comp = Compressor(
     thresh: -19db,
     ratio: 3,
@@ -986,10 +911,5 @@ song {
 // 7. INLINE TONALANG AUDIO VERIFICATION SUITE (tona_test)
 // =========================================================================
 test "Hypernova Protocol AAA Master Audio & Headroom Audit" {
-    assert_audio(
-        target: "master",
-        dur: 2,
-        rms_min: -35,
-        peak_max: 0,
-    )
+    assert_audio(target: "master", dur: 2, rms_min: -35, peak_max: 0)
 }

@@ -293,7 +293,7 @@ fn test_offline_render_formats() {
 }
 
 #[test]
-#[cfg(feature = "mp3-lame")]
+#[cfg(feature = "mp3")]
 fn test_offline_render_mp3() {
     let mut context = OfflineRenderContext::new(44_100.0, 2);
     let data_mp3 = Rc::new(RefCell::new(Vec::new()));

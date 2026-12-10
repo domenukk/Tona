@@ -1,6 +1,6 @@
 [package]
 name = "clack-host-node"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 readme = "README.md"
@@ -13,7 +13,7 @@ publish = false
 workspace = true
 
 [dependencies]
-audio_engine = { package = "tonband", path = "../tonband", version = "0.1.0" }
+audio_engine = { package = "tonband", path = "../tonband", version = "0.2.0" }
 # Bevy is optional for the core node, but we might need it for some types if we keeps them for now.
 # Actually, let's try to keep it Bevy-agnostic.
 crossbeam-channel = "0.5"

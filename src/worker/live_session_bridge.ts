@@ -307,6 +307,193 @@
     });
   }
 
+  const AUDIO_LIFECYCLE_FADE_SEC = 0.02;
+  const AUDIO_LIFECYCLE_FADE_WAIT_MS = 24;
+  const AUDIO_GAIN_SILENT = 0.0;
+  const AUDIO_GAIN_UNITY = 1.0;
+
+  type AudioParamWithHold = Omit<AudioParam, 'cancelAndHoldAtTime'> & {
+    cancelAndHoldAtTime?(t: number): AudioParam;
+  };
+  type TaggedAudioContext = AudioContext & {
+    __tonaMasterGain?: GainNode;
+  };
+  interface LifecycleFadeState {
+    epoch: number;
+    fadingOut: boolean;
+    wantSuspended: boolean;
+    pendingSuspend: Promise<void> | null;
+  }
+
+  const lifecycleFadeStates = new WeakMap<AudioContext, LifecycleFadeState>();
+
+  function getOrCreateFadeState(ctx: AudioContext): LifecycleFadeState {
+    let state = lifecycleFadeStates.get(ctx);
+    if (!state) {
+      state = { epoch: 0, fadingOut: false, wantSuspended: false, pendingSuspend: null };
+      lifecycleFadeStates.set(ctx, state);
+    }
+    return state;
+  }
+
+  function advanceFadeState(
+    ctx: AudioContext,
+    fadingOut: boolean,
+    wantSuspended: boolean,
+  ): { readonly state: LifecycleFadeState; readonly epoch: number } {
+    const state = getOrCreateFadeState(ctx);
+    state.epoch += 1;
+    state.fadingOut = fadingOut;
+    state.wantSuspended = wantSuspended;
+    return { state, epoch: state.epoch };
+  }
+
+  function isFadingOut(ctx: AudioContext | null): boolean {
+    if (!ctx) return false;
+    const state = lifecycleFadeStates.get(ctx);
+    return Boolean(state && (state.fadingOut || state.pendingSuspend !== null));
+  }
+
+  async function runTrackedSuspend(ctx: AudioContext, state: LifecycleFadeState): Promise<void> {
+    const pending = ctx.suspend().catch((err: unknown) => {
+      console.warn('[TonbandBridge] suspend:', err);
+    });
+    state.pendingSuspend = pending;
+    try {
+      await pending;
+    } finally {
+      if (state.pendingSuspend === pending) {
+        state.pendingSuspend = null;
+      }
+    }
+  }
+
+  function ensureOutputGainNode(audioCtx: AudioContext): AudioNode {
+    const tagged = audioCtx as TaggedAudioContext;
+    if (tagged.__tonaMasterGain) return tagged.__tonaMasterGain;
+    if (typeof audioCtx.createGain !== 'function') return audioCtx.destination;
+    const gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(AUDIO_GAIN_UNITY, audioCtx.currentTime);
+    gain.connect(audioCtx.destination);
+    tagged.__tonaMasterGain = gain;
+    return gain;
+  }
+
+  function masterGainFor(ctx: AudioContext | null): GainNode | null {
+    return (ctx as TaggedAudioContext | null)?.__tonaMasterGain ?? null;
+  }
+
+  function rampMasterGain(
+    ctx: AudioContext | null,
+    target: number,
+    fadeSec: number = AUDIO_LIFECYCLE_FADE_SEC,
+  ): void {
+    const gain = masterGainFor(ctx);
+    if (!ctx || !gain || ctx.state === 'closed') return;
+    const param = gain.gain as AudioParamWithHold;
+    const now = ctx.currentTime;
+    if (typeof param.cancelAndHoldAtTime === 'function') {
+      param.cancelAndHoldAtTime(now);
+    } else {
+      param.cancelScheduledValues(now);
+      param.setValueAtTime(param.value, now);
+    }
+    param.linearRampToValueAtTime(target, now + Math.max(0.0, fadeSec));
+  }
+
+  async function resumeWithFade(ctx: AudioContext | null): Promise<void> {
+    if (!ctx || ctx.state === 'closed') return;
+    const { state: fadeState, epoch } = advanceFadeState(ctx, false, false);
+    if (fadeState.pendingSuspend) {
+      await fadeState.pendingSuspend;
+      if (fadeState.epoch !== epoch || (ctx.state as AudioContextState) === 'closed') return;
+    }
+    if ((ctx.state as AudioContextState) !== 'running') {
+      const gain = masterGainFor(ctx);
+      if (gain) {
+        const now = ctx.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(AUDIO_GAIN_SILENT, now);
+      }
+      try {
+        await ctx.resume();
+      } catch (err: unknown) {
+        console.warn('[TonbandBridge] resume:', err);
+        return;
+      }
+    }
+    if (fadeState.epoch !== epoch) {
+      if (fadeState.wantSuspended && (ctx.state as AudioContextState) === 'running') {
+        await runTrackedSuspend(ctx, fadeState);
+      }
+      return;
+    }
+    if ((ctx.state as AudioContextState) === 'running') {
+      rampMasterGain(ctx, AUDIO_GAIN_UNITY, AUDIO_LIFECYCLE_FADE_SEC);
+    }
+  }
+
+  async function suspendWithFade(ctx: AudioContext | null): Promise<void> {
+    if (!ctx || ctx.state === 'closed') return;
+    const { state: fadeState, epoch } = advanceFadeState(ctx, true, true);
+    const wasRunning = ctx.state === 'running';
+    rampMasterGain(ctx, AUDIO_GAIN_SILENT, AUDIO_LIFECYCLE_FADE_SEC);
+    if (wasRunning) {
+      await new Promise<void>((resolve) => {
+        globalThis.setTimeout(resolve, AUDIO_LIFECYCLE_FADE_WAIT_MS);
+      });
+    }
+    if (fadeState.epoch !== epoch) return;
+    fadeState.fadingOut = false;
+    if (fadeState.pendingSuspend) {
+      await fadeState.pendingSuspend;
+    } else if ((ctx.state as AudioContextState) === 'running') {
+      await runTrackedSuspend(ctx, fadeState);
+    }
+  }
+
+  let lifecycleFadeBound = false;
+  let suspendedByVisibility = false;
+
+  function bindLifecycleFadeHandlers(
+    getCtx: () => AudioContext | null,
+    isPlaying: () => boolean,
+  ): void {
+    if (lifecycleFadeBound) return;
+    lifecycleFadeBound = true;
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', () => {
+        const ctx = getCtx();
+        if (!ctx || ctx.state === 'closed') {
+          suspendedByVisibility = false;
+          return;
+        }
+        if (document.visibilityState === 'hidden') {
+          if (ctx.state === 'running') {
+            suspendedByVisibility = true;
+            void suspendWithFade(ctx);
+          }
+        } else if (suspendedByVisibility) {
+          suspendedByVisibility = false;
+          if (isPlaying()) void resumeWithFade(ctx);
+        }
+      });
+    }
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('pagehide', () => {
+        suspendedByVisibility = false;
+        const ctx = getCtx();
+        if (ctx && ctx.state !== 'closed') {
+          advanceFadeState(ctx, false, false);
+        }
+        rampMasterGain(ctx, AUDIO_GAIN_SILENT, AUDIO_LIFECYCLE_FADE_SEC);
+      });
+      window.addEventListener('pageshow', (event: PageTransitionEvent) => {
+        if (event.persisted && isPlaying()) void resumeWithFade(getCtx());
+      });
+    }
+  }
+
   const liveSessionBridgeApi = {
     PUNCH_IN_PAD_SLUGS,
     IndependentPunchInPadTracker,
@@ -314,6 +501,12 @@
     dispatchLiveSessionWorkletCommand,
     onSessionRecordingStoppedMessage,
     requestSetSessionRecordingArmed,
+    ensureOutputGainNode,
+    isFadingOut,
+    rampMasterGain,
+    resumeWithFade,
+    suspendWithFade,
+    bindLifecycleFadeHandlers,
   } as const;
 
   type GlobalLiveSessionBridgeScope = typeof globalThis & {

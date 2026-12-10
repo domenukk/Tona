@@ -266,7 +266,7 @@ impl WasmStudioWorker {
         }
 
         if pure_verbatim {
-            self.apply_mutated_code_verbatim(working_code)
+            self.apply_ui_mutated_code_verbatim(working_code)
         } else {
             self.apply_mutated_code(working_code)
         }
@@ -472,7 +472,7 @@ impl WasmStudioWorker {
         }
 
         if any_changed {
-            self.apply_mutated_code_verbatim(working)
+            self.apply_ui_mutated_code_verbatim(working)
         } else {
             self.build_document_updated_response(false)
         }

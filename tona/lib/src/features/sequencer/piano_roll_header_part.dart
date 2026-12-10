@@ -28,7 +28,9 @@ extension _PianoRollHeaderPart on _PianoRollTouchStudioState {
         stepCount != 4 &&
         stepCount != 8 &&
         stepCount != 16 &&
-        stepCount != 32;
+        stepCount != 32 &&
+        stepCount != 64 &&
+        stepCount != 128;
     final gridLabel =
         isTripletGrid
             ? activeGridLabel
@@ -225,23 +227,40 @@ extension _PianoRollHeaderPart on _PianoRollTouchStudioState {
             ),
             const SizedBox(width: 4.0),
           ],
-          pill(
-            AppConstants.scaleLockToggleKey,
-            PianoRollTouchStudio.formatCleanScaleLabel(
-              controller.lens.root,
-              rawScale,
-              scaleLocked: controller.scaleLockEnabled,
-              compact: panelW < 920.0,
+          GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onSecondaryTap: () => _showProjectScalePickerDialog(context),
+            child: pill(
+              AppConstants.scaleLockToggleKey,
+              PianoRollTouchStudio.formatCleanScaleLabel(
+                controller.lens.root,
+                rawScale,
+                scaleLocked: controller.scaleLockEnabled,
+                compact: panelW < 920.0,
+              ),
+              controller.toggleScaleLock,
+              icon:
+                  (isCompact || panelW < 920.0) ? null : TonaIcon.musicLibrary,
+              accent:
+                  controller.scaleLockEnabled ? AppConstants.accentTeal : null,
+              tip:
+                  controller.scaleLockEnabled
+                      ? 'Scale Lock ($scaleLockLabel) — right-click to change key'
+                      : 'Scale Lock Off (Chromatic) — right-click to change key',
             ),
-            controller.toggleScaleLock,
-            icon: (isCompact || panelW < 920.0) ? null : TonaIcon.musicLibrary,
-            accent:
-                controller.scaleLockEnabled ? AppConstants.accentTeal : null,
-            tip:
-                controller.scaleLockEnabled
-                    ? 'Scale Lock ($scaleLockLabel)'
-                    : 'Scale Lock Off (Chromatic)',
           ),
+          if (panelW >= 860.0)
+            SequencerActionPillButton(
+              key: const Key('piano_roll_scale_picker_btn'),
+              label: '',
+              icon: TonaIcon.chevronDown,
+              horizontalPadding: 2.0,
+              iconSize: 10.5,
+              accentColor: AppConstants.secondaryText,
+              tooltip: 'Change Project Key & Scale',
+              semanticLabel: 'Change Project Key & Scale',
+              onTap: () => _showProjectScalePickerDialog(context),
+            ),
           gap,
           pill(
             const Key('piano_roll_fold_scale_btn'),
@@ -311,6 +330,29 @@ extension _PianoRollHeaderPart on _PianoRollTouchStudioState {
                     ? 'Hide Note Tools'
                     : 'Show Note & MIDI Tools',
           ),
+          if (activeSeq != null && panelW >= 1080.0) ...<Widget>[
+            gap,
+            for (final bars
+                in _PianoRollExpressivePart._kPianoRollBarLengthChoices)
+              Padding(
+                padding: const EdgeInsets.only(right: 1.5),
+                child: SequencerActionPillButton(
+                  key: Key('piano_roll_bars_$bars'),
+                  label: '${bars}B',
+                  horizontalPadding: 5.0,
+                  accentColor:
+                      _resolveActiveSequenceBars(activeSeq) == bars
+                          ? activeAmber
+                          : AppConstants.secondaryText,
+                  tooltip: 'Resize clip to $bars bar${bars == 1 ? '' : 's'}',
+                  onTap:
+                      () => controller.setPianoRollBarCount(
+                        seqIndex: activeSeq.sequenceIndex,
+                        barCount: bars,
+                      ),
+                ),
+              ),
+          ],
           if (activeSeq != null)
             for (final qual
                 in panelW < 420.0
@@ -442,33 +484,37 @@ extension _PianoRollHeaderPart on _PianoRollTouchStudioState {
           pill(
             const Key('piano_roll_zoom_out_btn'),
             '',
-            () =>
-                _setPianoRollZoom(_horizontalZoom - 0.25, _verticalZoom - 0.15),
+            () => _setPianoRollZoom(
+              _horizontalZoom / kPianoRollZoomButtonHFactor,
+              _verticalZoom / kPianoRollZoomButtonVFactor,
+            ),
             icon: TonaIcon.zoomOut,
-            tip: 'Zoom Out',
+            tip: 'Zoom Out (Ctrl+Scroll / Alt+Scroll)',
           ),
           gap,
           pill(
             const Key('piano_roll_zoom_in_btn'),
             '',
-            () =>
-                _setPianoRollZoom(_horizontalZoom + 0.25, _verticalZoom + 0.15),
+            () => _setPianoRollZoom(
+              _horizontalZoom * kPianoRollZoomButtonHFactor,
+              _verticalZoom * kPianoRollZoomButtonVFactor,
+            ),
             icon: TonaIcon.zoomIn,
-            tip: 'Zoom In',
+            tip: 'Zoom In (Ctrl+Scroll / Alt+Scroll)',
           ),
           gap,
           pill(
             const Key('piano_roll_zoom_fit_btn'),
             '',
-            () => _setPianoRollZoom(1.0, 1.0),
+            () => _setPianoRollZoom(1.0, 1.0, fitToView: true),
             icon: TonaIcon.fitScreen,
-            tip: 'Reset Zoom',
+            tip: 'Reset Zoom (Ctrl+0)',
           ),
           if (_showExpressiveTools && activeSeq != null) ...<Widget>[
             gap,
             GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onDoubleTap: () => _setPianoRollZoom(1.0, 1.0),
+              onDoubleTap: () => _setPianoRollZoom(1.0, 1.0, fitToView: true),
               child: Container(
                 key: const Key('piano_roll_grid_badge'),
                 height: 24.0,
@@ -760,6 +806,30 @@ extension _PianoRollHeaderPart on _PianoRollTouchStudioState {
                       ),
                 ),
                 sep(),
+                if (stripW < 1080.0) ...<Widget>[
+                  for (final bars
+                      in _PianoRollExpressivePart
+                          ._kPianoRollBarLengthChoices) ...<Widget>[
+                    SequencerActionPillButton(
+                      key: Key('piano_roll_bars_$bars'),
+                      label: '${bars}B',
+                      horizontalPadding: pillPad,
+                      accentColor:
+                          _resolveActiveSequenceBars(activeSeq) == bars
+                              ? activeAmber
+                              : AppConstants.secondaryText,
+                      tooltip:
+                          'Resize clip to $bars bar${bars == 1 ? '' : 's'}',
+                      onTap:
+                          () => controller.setPianoRollBarCount(
+                            seqIndex: activeSeq.sequenceIndex,
+                            barCount: bars,
+                          ),
+                    ),
+                    SizedBox(width: gapW),
+                  ],
+                  sep(),
+                ],
                 for (
                   int gi = 0;
                   gi < PolyphonicPianoRollCodec.gridDivisions.length;

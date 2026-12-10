@@ -60,11 +60,12 @@ pub use self::{
     types::{
         ChatMessage, CollabClientMessage, CollabIntentOp, CollabServerEvent, CollabServerMessage,
         CollabSessionSummary, CollabSessionView, DEFAULT_INITIAL_SCRIPT, DEFAULT_SESSION_TITLE,
-        MAX_CHAT_MESSAGES, MAX_REVISION_HISTORY, OpLogRecord, PeerPresence, ProtocolServerEnvelope,
-        SESSION_HASH_HEX_LEN, ServerEnvelope, ServerOpCommitted, SessionOpEnvelope,
-        SessionRejectReason, SessionRevisionEntry, SessionSnapshotRecord, StudioIntent,
-        SurgicalSpanEditOp, TextSpanPatch, WsClientMessage, WsServerMessage, default_relative_path,
-        op_id_from_client_str,
+        MAX_CHAT_MESSAGES, MAX_REVISION_HISTORY, OpLogRecord, PLACEHOLDER_SESSION_TITLES,
+        PeerPresence, ProtocolServerEnvelope, SESSION_HASH_HEX_LEN, ServerEnvelope,
+        ServerOpCommitted, SessionOpEnvelope, SessionRejectReason, SessionRevisionEntry,
+        SessionSnapshotRecord, StudioIntent, SurgicalSpanEditOp, TextSpanPatch, WsClientMessage,
+        WsServerMessage, default_relative_path, extract_song_title_from_source,
+        is_placeholder_session_title, op_id_from_client_str, resolve_session_display_title,
     },
     ws::{
         CORS_ALLOWED_HEADERS, CORS_ALLOWED_METHODS, CollabServerHandle, CreateSessionRequest,
@@ -132,12 +133,19 @@ fn lock_unpoisoned<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
+#[derive(Default)]
+pub(super) struct LatestRoomTransportUpdate {
+    pub(super) seq: u64,
+    pub(super) keyframe: Option<TransportKeyframe>,
+}
+
 /// Thread-safe manager for concurrent hash-addressed collaborative `Tona` sessions.
 #[derive(Clone)]
 pub struct CollabSessionManager {
     sessions: Arc<Mutex<HashMap<String, ActiveCollabSession>>>,
     actors: Arc<Mutex<HashMap<String, Arc<Mutex<SessionActor>>>>>,
     lru: Arc<Mutex<CollabLruState>>,
+    latest_room_transport: Arc<Mutex<LatestRoomTransportUpdate>>,
     ws_worker_semaphore: Arc<tokio::sync::Semaphore>,
     max_resident_sessions: usize,
     max_active_sessions: usize,
@@ -204,6 +212,7 @@ impl CollabSessionManager {
             sessions: Arc::new(Mutex::new(hydrated_map)),
             actors: Arc::new(Mutex::new(actor_map)),
             lru: Arc::new(Mutex::new(lru_state)),
+            latest_room_transport: Arc::new(Mutex::new(LatestRoomTransportUpdate::default())),
             ws_worker_semaphore: Arc::new(tokio::sync::Semaphore::new(
                 DEFAULT_WS_BLOCKING_WORKER_CONCURRENCY,
             )),
@@ -280,7 +289,7 @@ impl CollabSessionManager {
             };
             let mut best: Option<((u64, u64), String)> = None;
             for (k, s) in &*guard {
-                if s.subscribers.len() > 0 || in_flight_actors.contains(k) {
+                if !s.subscribers.is_empty() || in_flight_actors.contains(k) {
                     continue;
                 }
                 let rank = (

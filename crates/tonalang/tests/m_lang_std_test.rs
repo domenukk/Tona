@@ -256,7 +256,15 @@ lead ["#,
             .iter()
             .any(|c| c.label == "+1" || c.label == "+1.octave")
     );
-    assert!(bracket_completions.iter().any(|c| c.label == "x"));
+    assert!(!bracket_completions.iter().any(|c| c.label == "x"));
+    let drum_bracket_completions = get_completions_at(
+        r#"kick = Drum(#kick)
+kick ["#,
+        2,
+        6,
+    );
+    assert!(drum_bracket_completions.iter().any(|c| c.label == "x"));
+    assert!(!drum_bracket_completions.iter().any(|c| c.kind == "pitch"));
 }
 
 #[test]

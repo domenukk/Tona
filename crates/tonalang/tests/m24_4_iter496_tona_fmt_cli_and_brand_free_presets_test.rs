@@ -323,10 +323,11 @@ kick = Drum(#kick)
 fn test_m24_4_builtin_presets_brand_free_concise_and_id_preserved() {
     let presets = builtin_presets();
     let via_get = get_presets();
-    assert_eq!(presets.len(), 13, "expected exactly 13 built-in presets");
+    assert_eq!(presets.len(), 14, "expected exactly 14 built-in presets");
     assert_eq!(presets.len(), via_get.len());
 
     let expected_ids = [
+        "neon_arcade_1994_vaporwave",
         "concrete_monolith",
         "apex_techno",
         "neon_horizon",
@@ -344,7 +345,7 @@ fn test_m24_4_builtin_presets_brand_free_concise_and_id_preserved() {
     let actual_ids: Vec<&str> = presets.iter().map(|p| p.id.as_str()).collect();
     assert_eq!(
         actual_ids, expected_ids,
-        "all 13 preset id slugs must be preserved"
+        "all 14 preset id slugs must be preserved"
     );
 
     let banned_brands = [

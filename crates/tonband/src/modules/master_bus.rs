@@ -37,6 +37,24 @@ use crate::graph::{
 const DEFAULT_MASTER_PRESET_ID: f32 = 0.0;
 const UNIT_MIN: f32 = 0.0;
 const UNIT_MAX: f32 = 1.0;
+const EQ_MIN_FREQ_HZ: f32 = 20.0;
+const EQ_MAX_FREQ_HZ: f32 = 20_000.0;
+const LIMITER_MIN_RELEASE_MS: f32 = 1.0;
+const LIMITER_MAX_RELEASE_MS: f32 = 1_000.0;
+const MAXIMIZER_MAX_DRIVE_DB: f32 = 24.0;
+const MAXIMIZER_MIN_CEILING_DB: f32 = -24.0;
+const LOUDNESS_MIN_TARGET_LUFS: f32 = -24.0;
+const LOUDNESS_MAX_RANGE_DB: f32 = 48.0;
+const BALANCE_LOW_MIN_FRAC: f32 = 0.3;
+const BALANCE_MUD_MIN_FRAC: f32 = 0.1;
+const BALANCE_HIGH_MAX_FRAC: f32 = 0.3;
+
+/// Returns `true` when a `0..=1` bypass flag (clamped to its listed range) keeps the stage active.
+#[inline]
+#[must_use]
+const fn is_stage_enabled(flag: f32) -> bool {
+    flag.clamp(UNIT_MIN, UNIT_MAX) == MASTER_STAGE_ENABLED
+}
 const EXCITER_MIN_FREQ_HZ: f32 = 800.0;
 const EXCITER_MAX_FREQ_HZ: f32 = 12_000.0;
 const MONO_MIN_CROSSOVER_HZ: f32 = 20.0;
@@ -398,13 +416,19 @@ impl GraphNode for MasterBusNode {
                 DEFAULT_MASTER_PRESET_ID,
             )
             .with_param_enum::<MasterBusPreset>(),
-            hz("eq_low_freq", "Low Freq", 20.0, 500.0, MASTER_EQ_LOW_FREQ),
+            hz(
+                "eq_low_freq",
+                "Low Freq",
+                EQ_MIN_FREQ_HZ,
+                EQ_MAX_FREQ_HZ,
+                MASTER_EQ_LOW_FREQ,
+            ),
             db("eq_low_gain", "Low Gain", -24.0, 24.0, MASTER_EQ_LOW_GAIN),
             hz(
                 "eq_peak1_freq",
                 "Low Mid Freq",
-                200.0,
-                5000.0,
+                EQ_MIN_FREQ_HZ,
+                EQ_MAX_FREQ_HZ,
                 MASTER_EQ_PEAK1_FREQ,
             ),
             db(
@@ -418,8 +442,8 @@ impl GraphNode for MasterBusNode {
             hz(
                 "eq_peak2_freq",
                 "High Mid Freq",
-                500.0,
-                10000.0,
+                EQ_MIN_FREQ_HZ,
+                EQ_MAX_FREQ_HZ,
                 MASTER_EQ_PEAK2_FREQ,
             ),
             db(
@@ -433,8 +457,8 @@ impl GraphNode for MasterBusNode {
             hz(
                 "eq_high_freq",
                 "High Freq",
-                2000.0,
-                20000.0,
+                EQ_MIN_FREQ_HZ,
+                EQ_MAX_FREQ_HZ,
                 MASTER_EQ_HIGH_FREQ,
             ),
             db(
@@ -472,8 +496,8 @@ impl GraphNode for MasterBusNode {
             ms(
                 "limiter_release",
                 "Limiter Release",
-                10.0,
-                1000.0,
+                LIMITER_MIN_RELEASE_MS,
+                LIMITER_MAX_RELEASE_MS,
                 MASTER_LIMITER_RELEASE,
             ),
             raw(
@@ -615,8 +639,12 @@ impl GraphNode for MasterBusNode {
             self.override_state = PresetOverrideState::Customized;
             if let DataValue::Control(v) = value {
                 match n {
-                    "drive" => self.maximizer_node.drive = v,
-                    "ceiling" => self.maximizer_node.ceiling = v,
+                    "drive" => {
+                        self.maximizer_node.drive = v.clamp(UNIT_MIN, MAXIMIZER_MAX_DRIVE_DB);
+                    }
+                    "ceiling" => {
+                        self.maximizer_node.ceiling = v.clamp(MAXIMIZER_MIN_CEILING_DB, UNIT_MIN);
+                    }
                     _ => {}
                 }
             }
@@ -625,11 +653,16 @@ impl GraphNode for MasterBusNode {
             if let DataValue::Control(v) = value {
                 match n {
                     // Target integrated loudness (LUFS).
-                    "target" => self.loudness_node.target_lufs = v,
+                    "target" => {
+                        self.loudness_node.target_lufs =
+                            v.clamp(LOUDNESS_MIN_TARGET_LUFS, UNIT_MIN);
+                    }
                     // Maximum upward auto-makeup (dB).
-                    "range" | "max_makeup" => self.loudness_node.max_makeup_db = v,
+                    "range" | "max_makeup" => {
+                        self.loudness_node.max_makeup_db = v.clamp(UNIT_MIN, LOUDNESS_MAX_RANGE_DB);
+                    }
                     // Non-zero disables the normalizer (transparent unity passthrough).
-                    "off" => self.loudness_node.enabled = v == 0.0,
+                    "off" => self.loudness_node.enabled = is_stage_enabled(v),
                     _ => {}
                 }
             }
@@ -639,13 +672,19 @@ impl GraphNode for MasterBusNode {
             self.override_state = PresetOverrideState::Customized;
             match n {
                 // Low-band dominance ceiling (fraction of total energy).
-                "low_max" => self.balancer_node.low_max_fraction = v,
+                "low_max" => {
+                    self.balancer_node.low_max_fraction = v.clamp(BALANCE_LOW_MIN_FRAC, UNIT_MAX);
+                }
                 // Low-mid mud dominance ceiling (fraction of total energy).
-                "mud_max" => self.balancer_node.mud_max_fraction = v,
+                "mud_max" => {
+                    self.balancer_node.mud_max_fraction = v.clamp(BALANCE_MUD_MIN_FRAC, UNIT_MAX);
+                }
                 // High-band presence floor (fraction of total energy).
-                "high_min" => self.balancer_node.high_min_fraction = v,
+                "high_min" => {
+                    self.balancer_node.high_min_fraction = v.clamp(UNIT_MIN, BALANCE_HIGH_MAX_FRAC);
+                }
                 // Non-zero disables the balancer (transparent unity passthrough).
-                "off" => self.balancer_node.enabled = v == 0.0,
+                "off" => self.balancer_node.enabled = is_stage_enabled(v),
                 _ => {}
             }
         } else if let Some(n) = name.strip_prefix("exciter_")
@@ -659,7 +698,7 @@ impl GraphNode for MasterBusNode {
                 "drive" => self.exciter_node.drive = v.clamp(UNIT_MIN, UNIT_MAX),
                 "mix" => self.exciter_node.mix = v.clamp(UNIT_MIN, UNIT_MAX),
                 "off" => {
-                    self.exciter_node.bypass = if v == MASTER_STAGE_ENABLED {
+                    self.exciter_node.bypass = if is_stage_enabled(v) {
                         MASTER_STAGE_ENABLED
                     } else {
                         MASTER_STAGE_BYPASSED
@@ -679,7 +718,7 @@ impl GraphNode for MasterBusNode {
                     "width" | "stereo_width" => {
                         self.mono_maker.stereo_width = v.clamp(UNIT_MIN, MONO_MAX_WIDTH);
                     }
-                    "off" => self.mono_maker.enabled = v == MASTER_STAGE_ENABLED,
+                    "off" => self.mono_maker.enabled = is_stage_enabled(v),
                     _ => {}
                 }
             }

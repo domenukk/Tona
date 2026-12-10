@@ -167,7 +167,7 @@ pub(super) fn spawn_keyboard_expression_pad(
             // Spring-centered warm-amber expression puck
             pad.spawn((
                 KeyboardExpressionPuck,
-                Node {
+                kb_node(Node {
                     position_type: PositionType::Absolute,
                     left: Val::Percent(50.0),
                     top: Val::Percent(75.0),
@@ -181,7 +181,7 @@ pub(super) fn spawn_keyboard_expression_pad(
                     border: UiRect::all(Val::Px(1.5)),
                     border_radius: BorderRadius::all(Val::Percent(50.0)),
                     ..default()
-                },
+                }),
                 BackgroundColor(EXPR_PUCK_IDLE),
                 BorderColor::from(Color::WHITE),
                 FixedThemeSurface,
@@ -222,6 +222,7 @@ type ExprOverlayBlock<'w, 's> = (
 
 type ExprInputRefs<'w, 's> = (
     Query<'w, 's, &'static Window, With<PrimaryWindow>>,
+    Option<Res<'w, UiScale>>,
     Option<Res<'w, ButtonInput<MouseButton>>>,
     Option<Res<'w, Touches>>,
     Option<Res<'w, Time>>,
@@ -235,6 +236,9 @@ type ExprMidiTargets<'w, 's> = (
     Option<Res<'w, AudioBackend>>,
 );
 
+const MIN_EXPR_UI_SCALE: f32 = 0.20;
+const MAX_EXPR_UI_SCALE: f32 = 5.0;
+
 /// Updates the `Bend × Mod` expression pad, springs pitch bend to center on release, and
 /// dispatches real-time `PitchBend` + `CC1` + `ChannelPressure` MIDI events.
 pub fn handle_keyboard_expression_pad(
@@ -242,7 +246,7 @@ pub fn handle_keyboard_expression_pad(
     mut pad_q: ExprPadQuery,
     mut puck_q: ExprPuckQuery,
     mut readout_q: Query<&mut Text, With<KeyboardExpressionReadout>>,
-    (window_q, mouse_btn, touches, time, (ctx_menu_state, modal_q, dropdown_q)): ExprInputRefs,
+    (window_q, ui_scale, mouse_btn, touches, time, (ctx_menu_state, modal_q, dropdown_q)): ExprInputRefs,
     (midi_map, state, selected_q, backend): ExprMidiTargets,
 ) {
     let Some(vis) = root_q.iter().next() else {
@@ -252,6 +256,10 @@ pub fn handle_keyboard_expression_pad(
         return;
     }
 
+    let inv_scale = 1.0
+        / ui_scale
+            .as_deref()
+            .map_or(1.0, |s| s.0.clamp(MIN_EXPR_UI_SCALE, MAX_EXPR_UI_SCALE));
     let primary_win = window_q.iter().next();
     let viewport_w = primary_win.map_or(1600.0, Window::width);
     let scale_factor = primary_win.map_or(1.0, Window::scale_factor).max(0.01);
@@ -279,14 +287,17 @@ pub fn handle_keyboard_expression_pad(
         || dropdown_q.iter().any(|n| n.display != Display::None);
 
     for (mut pad, mut pad_node, inter, ugt_opt, comp_opt) in &mut pad_q {
-        // Left-thumb Moog-style vertical expression pad (`44px` wide on portrait, `66px` on wide).
+        // Left-thumb vertical expression pad (`44px` wide on portrait, `66px` on wide), zoom-invariant.
         let (want_w, want_h) = if is_portrait {
             (
-                Val::Px(EXPR_PAD_PORTRAIT_W_PX),
-                Val::Px(EXPR_PAD_PORTRAIT_H_PX),
+                Val::Px(EXPR_PAD_PORTRAIT_W_PX * inv_scale),
+                Val::Px(EXPR_PAD_PORTRAIT_H_PX * inv_scale),
             )
         } else {
-            (Val::Px(EXPR_PAD_WIDE_W_PX), Val::Px(EXPR_PAD_WIDE_H_PX))
+            (
+                Val::Px(EXPR_PAD_WIDE_W_PX * inv_scale),
+                Val::Px(EXPR_PAD_WIDE_H_PX * inv_scale),
+            )
         };
         if pad_node.width != want_w || pad_node.min_width != want_w || pad_node.height != want_h {
             pad_node.width = want_w;

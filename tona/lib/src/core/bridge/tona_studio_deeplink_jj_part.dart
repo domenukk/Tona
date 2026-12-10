@@ -734,3 +734,54 @@ int rebaseCursorAgainstRemoteEdit({
   }
   return rStart + remoteReplacementByteLen;
 }
+
+/// Read-only HTTP `GET /api/sessions/<hash>` hydration helper on [TonaStudioController].
+extension TonaStudioRemoteSessionFetchExt on TonaStudioController {
+  /// Fetches an existing collaborative session snapshot via HTTP `GET /api/sessions/<hash>`.
+  /// Returns `null` when offline, not found (`404`), or malformed.
+  Future<CollabSessionView?> fetchRemoteSessionOverHttp(
+    String sessionHash,
+  ) async {
+    final cleanHash = sessionHash.trim();
+    if (cleanHash.isEmpty || cleanHash == 'local') return null;
+    final st = _syncStateFor(this);
+    final customFactory = st.sessionHttpClientFactory;
+    final canContactServer =
+        customFactory != null ||
+        kIsWeb ||
+        bridge.hasExplicitWsBaseUrl ||
+        !bridge.hasExplicitStorageDir;
+    if (!canContactServer) return null;
+    final baseUrl = bridge.serverBaseUrl.trim();
+    if (baseUrl.isEmpty) return null;
+    final client = customFactory != null ? customFactory() : http.Client();
+    try {
+      final uri = Uri.parse(
+        '$baseUrl/api/sessions/${Uri.encodeComponent(cleanHash)}',
+      );
+      final token = collab.authToken.trim();
+      final headers = <String, String>{
+        'Accept': 'application/json',
+        if (token.isNotEmpty)
+          AppConstants.headerAuthorization:
+              '${AppConstants.headerBearerPrefix}$token',
+      };
+      final resp = await client
+          .get(uri, headers: headers)
+          .timeout(const Duration(seconds: 5));
+      if (resp.statusCode < 200 || resp.statusCode >= 300) {
+        return null;
+      }
+      final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+      if (decoded is! Map<String, dynamic>) return null;
+      return CollabSessionView.fromJson(decoded);
+    } on Object catch (err) {
+      debugPrint(
+        '[TonaStudioCollab] GET /api/sessions/$cleanHash warning: $err',
+      );
+      return null;
+    } finally {
+      client.close();
+    }
+  }
+}

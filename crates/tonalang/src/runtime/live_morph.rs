@@ -133,6 +133,7 @@ impl AudioRuntime {
             .filter_map(parse_automation_event)
             .collect();
         mark_superseded_automations(&mut self.automations);
+        self.automation_epoch = self.automation_epoch.wrapping_add(1);
         self.automation_dispatch_cache.clear();
         let dispatch_cutoff = last_dispatched.map_or(self.current_beat - MORPH_BEAT_EPS, |b| {
             b.max(self.current_beat - MORPH_BEAT_EPS)
@@ -142,6 +143,7 @@ impl AudioRuntime {
                 || ev.time_in_beats < self.current_beat - MORPH_BEAT_EPS
         });
         self.sorted_events = upcoming;
+        self.invalidate_sorted_events_cache();
         self.next_event_idx = initial_idx;
         let nodes_snapshot = if let Some(graph) = self.current_graph.as_mut() {
             graph.events = timeline.events;

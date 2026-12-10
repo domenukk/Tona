@@ -2,6 +2,45 @@
 
 All notable changes to this repository are documented in this file.
 
+## [0.2.0] - 2026-12-09
+
+Workspace release `0.2.0` (`tonband`, `tonalang`, `tona-*`, `tonarack-common`, and `tonband` npm SDK) alongside **`vut` family `0.3.0`** (`vut-core`, `vut-derive`, `vut`, `vut-audio`).
+
+### Audio Engine (`tonband 0.2.0`, `tonband-macros 0.2.0`)
+
+- **Pure-Rust Neural Amp Modeler (`NeuralAmp`, 159th built-in module):** Added zero-RT-allocation `.nam` v0.5.0–v0.7.0 amp modeling (WaveNet, LSTM, `A2` planar, slimmable layers, 1×/2×/4× HIIR oversampling, mono/dual-mono, and live `NamLoadedMessage` hot-swapping) with golden parity against `NeuralAmpModelerCore` (`113.9–999.0 dB` SNR) and full integration across `tonalang`, `tona-studio-wasm`, `tonarack`, and Tondaw.
+
+- **Opt-in `wasm` feature (breaking on `wasm32`):** Gated `tonband::wasm_api` (`WasmAudioEngine`) behind opt-in `feature = "wasm"` (enabled automatically in `tonband-wasm` for full JS/Node SDK parity), eliminating 44+ leaked `wasmaudioengine_*` exports in embedded Rust/Bevy WASM builds (`0` leaked exports) so `wasm-ld`/`wasm-opt` can dead-code eliminate unused `ModuleRegistry` modules.
+- **Compact single-threaded embedded voices:** Added `BufferPoolProfile::{StudioDefault, EmbeddedVoice}` (`32 × 4 KiB` stereo audio / `16` MIDI / `16` data-value slots, capped at `64` in `ensure_warm` — `~250 KiB` vs `~150 MiB` desktop / `~18 MiB` `wasm32`), `AudioThreadState::new_embedded_single_threaded` (`0` internal OS worker threads, `parallel_enabled = false`), and `OfflineRenderContext::new_embedded`.
+- **Direct parameter write SSoT:** Added `AudioThreadState::set_node_parameter_direct` preserving bypass-smoothing, active-node recomputation, and PDC latency compensation without command-queue marshaling or `NodeId` hash lookups.
+- **Cross-platform hosting & stem streaming:** Switched macOS `ShmRingBuffer` to standalone POSIX `shm_open` (`MmapShMemProvider`), fixed macOS watchdog and Windows `ShmRingBuffer::open` `< 20`-byte NUL guard, implemented CoreAudio parameter discovery in `tonband-au-host`, pruned unreachable isolated-stem nodes, streamed fallback stems, and eliminated redundant SHA-256/interleave overhead on WAV export.
+- **100% zero-GPL/LGPL workspace dependency closure (breaking feature renames):**
+  - Replaced `rusty_link` (`GPL-2.0-or-later`) + `cmake` with Tona's first-party, zero-`unsafe`, pure-Rust UDP LAN peer clock & transport sync engine (`tonband::sync::lan_udp`, `MIT OR Apache-2.0`) and `tona-server` LAN sync bridge.
+  - Replaced `mp3lame-encoder` / `mp3lame-sys` (`LGPL-3.0`) with pure-Rust `rusty_mp3` `1.2.5` (`Apache-2.0`, zero C/FFI, zero runtime deps, zero `unsafe` in `Mp3Writer` and `BroadcasterNode`); renamed `tonband` feature `mp3-lame` → `mp3`.
+  - Replaced `rusb` / `libusb1-sys` (`LGPL-2.1-or-later` `libusb-1.0`) with pure-Rust `nusb` `0.2.9` (`Apache-2.0 OR MIT`) in `tonband::io::hid_cdj`, removing `libusb-1.0-0-dev` from CI runners.
+  - Replaced vendored `third_party/vst3-sys` (`GPL-3.0-only`) and `third_party/nih_plug` with a first-party pure-Rust VST3 COM factory/processor/controller/view exporter (`tonarack::vst3_plugin`, feature `vst3-export`, built on permissive `vst3 = "0.3"` under `MIT OR Apache-2.0`).
+
+### Tona Language & Embedded Runtime (`tonalang 0.2.0`, `tona-compiler 0.2.0`, `tona-video 0.2.0`)
+
+- **Embedded game-engine runtime optimizations (`AudioRuntime` & `embed`):**
+  - Added `AudioRuntime::{new_embedded, from_graph, from_graph_embedded, set_embedded_fast_mode}` with single-context cold `load_graph` reuse (**13.6× faster** cold voice instantiation: `9.54 ms → 0.70 ms`, `0` OS threads/voice) and skipped `nodes`/`sorted_events` clones when no voice phrases exist.
+  - Added `LiveParamHandle` (`resolve_live_param`, `set_live_param`, `update_parameters_live_batch`) supporting direct nodes, dotted inline FX chains (`"surf_low.lpf"`, `"cutoff"`), companion filters, `ModMapNode` centers, BPM, stale `graph_epoch` / non-finite guards, and automatic fallback for automated parameters (**84.9× faster**: `1,546 ns → 18.2 ns`, strictly `0` heap allocations, bit-exact parity).
+  - Added zero-copy direct interleaved stereo rendering (`render_interleaved_into`, `render_script`, `render_seamless_loop`) when studio telemetry (`enable_scope`, `enable_spectrum`, `enable_render_timing`), metronome, crossfade, and punch-in FX are inactive, halving peak RAM in `render_script`.
+  - Cached `(ptr, len, graph_epoch)` `sorted_events` flags (invalidated on all mutation sites) to eliminate per-256-frame event scans, added opt-in `AudioRuntime::set_automation_control_frames` for embedded game engines, and eliminated `HashMap`/string clones during `seek_to_beat_warm` while preserving `enable_scope`.
+- **Host requirement resolution & frozen stems (`SPEC.md` §21 / `ML.107`):** Added unified `MissingPolicy` (`error` default, `ignore` pure silence via `MissingPluginPlaceholderNode`, `replace` best-effort fallback, `--strict` live-only), `compile_with_missing_policy`, `compile_with_virtual_files`, dependency-scoped AST stem invalidation (`compute_track_dependency_digest`), `freeze_tracks_into_tree`, seekable frozen-stem playback (`PARAM_SAMPLE` + `CC 103`), and `vocal_models` download/lock registry.
+- **`docs.rs` & packaging fixes:** Fixed `[package.metadata.docs.rs]` for `tona-compiler` and `tonalang` (`14/14` publishable crates pass `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`).
+
+### VUT Cross-Platform UI Toolkit (`vut`, `vut-core`, `vut-derive`, `vut-audio` — `0.3.0`)
+
+- **Contour-aware `FocusRingVisual`:** Added exhaustive `const fn ShapeContour::focus_ring_radius_px` (`vut-core`) and wired `vut::focus::sync_focus_ring` to hide `FocusRingVisual` on non-box silhouettes (`SlantedParallelogram`, `SteppedDecoZiggurat`, `ChevronBanner`, etc.) and match exact `BorderRadius` on pills, rounded rects, and circles with zero idle churn.
+- **Ergonomics, GPU focus ring, & size reductions (breaking):** Boxed `SurfaceSkin::StylizedContour` (`Box<StylizedSurfaceSpec>`, `~216 B` smaller `ThemeSpec`/`ComponentTokens`, identical serde wire format), moved focus-ring positioning onto GPU `UiTransform::translation`, added `:focus-visible` pointer/touch ergonomics, `RangeSlider`, `VirtualList` improvements, and zero-warning `wasm32-unknown-unknown` Clippy across all VUT crates.
+
+### Tondaw Studio, TonaRack, Web Bundles & CI (`tona/`, `tonarack`, `tona-studio-*`)
+
+- Completed `tonadaw → tondaw` rebrand and media asset renames, CSP-strict web boot, `MissingCapabilityBanner` interactive capability prompt, portable TonaRack ZIP patch bundles, TonaRack pan/zoom HUD, single-pass in-place WASM stems ZIP deduplication, examples catalog builder (`scripts/build_examples_catalog.py`), and `scripts/publish_crates.py` reftable-safe tiered release tooling.
+- **TonaRack & VUT input polish:** Added frame-0 mouse-drag keyboard glissando, improved VUT `TextInput` (`extract_keyboard_input_text`, `Pickable::IGNORE` on text/placeholder children, instant cursor blink reset, auto-focused library search), and default `Output` node spawning on new/cleared TonaRack graphs.
+- **Tondaw UX, icons, starter groove, examples & docs:** Added multi-pointer slide-to-play glissando on both piano roll and live keyboard strips, global `Ctrl+B`/`Cmd+B` browser toggling, single-click project title switcher (preserving double-click rename), distinct bespoke `TonaIcon` icons in Command Palette, crisp SVG-derived multi-size PNG-in-ICO desktop and web icons for both Tondaw and TonaRack (plus refreshed macOS `AppIcon.appiconset` PNGs and `serve_wasm.py` / static-site favicon wiring), an upgraded 4-bar chord-progression `Starter Groove`, new `examples/sunlit_boulevard_nudisco.tona`, Studio Grade mix polish across flagged examples, `docs/getting_started_tune.md`, streamlined root `README.md`, dual-stack IPv6 + subpath `<base href>` rewriting in `scripts/serve_wasm.py`, and `scipy`-free `numpy` Welch/true-peak fallbacks across `scripts/{audio_signal,tonal_balance,device_translation,analyze_audio,listen_critic_sxs}.py`.
+
 ## [0.1.0] - 2026-12-02
 
 Initial `0.1.0` workspace release (`MIT OR Apache-2.0`).

@@ -1,4 +1,5 @@
 import initWasm, { WasmAudioRuntime, encode_flac, encode_pcm_to_wav16_wasm, format_tona_script_fix_wasm, format_tona_script_wasm, render_tona_script_offline_wav16_wasm, scrub_tona_value_in_source_wasm, validate_tona_script_json, } from '../pkg/tonband_wasm.js';
+import { AUDIO_LIFECYCLE_FADE_WAIT_MS, bindAudioLifecycleFade, createOutputFadeGain, fadeOutAndSuspend, fadeOutForUnload, resumeAndFadeIn, } from '../shared/audio_fade.js';
 import { TELEM_IDX_BPM, TELEM_IDX_CURRENT_BEAT, TELEM_IDX_PEAK_L, TELEM_IDX_PEAK_R, TELEM_IDX_PENDING_SWAP_BEAT, TELEM_IDX_RMS, TELEM_MONO_SCOPE_OFFSET, TELEM_SCOPE_LEN, TELEM_SPECTRUM_LEN, TELEM_SPECTRUM_OFFSET, installWorkletPolyfills, } from '../shared/worklet_polyfills.js';
 const WASM_BINARY_URL = new URL('../pkg/tonband_wasm_bg.wasm', import.meta.url).toString();
 const WORKLET_MODULE_URL = new URL('./worklet_processor.js', import.meta.url).toString();
@@ -35,9 +36,12 @@ class TonaLiveEmbedController {
     mainWasmMemory = null;
     localRuntime = null;
     audioCtx = null;
+    outputGain = null;
     workletNode = null;
+    unbindLifecycleFade = null;
     resizeObserver = null;
     isPlaying = false;
+    playbackOpId = 0;
     hasActiveSyntaxError = false;
     workletTelemetryFrames = 0;
     lastWorkletSummaryJson = '';
@@ -78,8 +82,14 @@ class TonaLiveEmbedController {
         this.renderDiagnostics(report);
         this.bindDomEvents();
         this.observeCanvasResize();
-        window.addEventListener('pagehide', () => {
-            this.dispose();
+        this.unbindLifecycleFade?.();
+        this.unbindLifecycleFade = bindAudioLifecycleFade({
+            getContext: () => this.audioCtx,
+            getGainNode: () => this.outputGain,
+            shouldResumeOnVisible: () => this.isPlaying,
+            onPageHide: () => {
+                this.dispose(true);
+            },
         });
         this.updateTelemetryDom('Interpreter Ready', 'neutral');
         this.drawTelemetryCanvas();
@@ -129,12 +139,38 @@ class TonaLiveEmbedController {
     }
     async togglePlayback(playing) {
         const nextState = playing ?? !this.isPlaying;
-        await this.ensureAudioWorkletStarted();
-        this.isPlaying = nextState;
-        if (this.localRuntime) {
-            this.localRuntime.set_playing(nextState);
+        const opId = ++this.playbackOpId;
+        if (nextState) {
+            await this.ensureAudioWorkletStarted();
+            if (opId !== this.playbackOpId) {
+                return this.isPlaying;
+            }
+            this.isPlaying = true;
+            if (this.localRuntime) {
+                this.localRuntime.set_playing(true);
+            }
+            this.postWorklet({ type: 'set_playing', playing: true });
+            await resumeAndFadeIn(this.audioCtx, this.outputGain);
+            if (opId !== this.playbackOpId) {
+                return this.isPlaying;
+            }
         }
-        this.postWorklet({ type: 'set_playing', playing: nextState });
+        else {
+            this.isPlaying = false;
+            try {
+                await fadeOutAndSuspend(this.audioCtx, this.outputGain);
+            }
+            catch (err) {
+                console.warn('AudioContext suspend warning:', err);
+            }
+            if (opId !== this.playbackOpId || this.isPlaying) {
+                return this.isPlaying;
+            }
+            if (this.localRuntime) {
+                this.localRuntime.set_playing(false);
+            }
+            this.postWorklet({ type: 'set_playing', playing: false });
+        }
         const playBtn = document.getElementById('btn-play-toggle');
         if (playBtn) {
             playBtn.textContent = nextState ? 'Pause' : 'Play';
@@ -359,23 +395,46 @@ class TonaLiveEmbedController {
         this.setExportStatus(`FLAC exported (${flacBytes.byteLength} bytes)`);
         return flacBytes;
     }
-    dispose() {
+    dispose(immediateUnload = false) {
+        this.unbindLifecycleFade?.();
+        this.unbindLifecycleFade = null;
         if (this.resizeObserver) {
             this.resizeObserver.disconnect();
             this.resizeObserver = null;
         }
-        if (this.workletNode) {
-            this.workletNode.port.onmessage = null;
-            this.workletNode.disconnect();
-            this.workletNode = null;
-        }
+        const node = this.workletNode;
+        this.workletNode = null;
+        const gain = this.outputGain;
+        this.outputGain = null;
+        const ctx = this.audioCtx;
+        this.audioCtx = null;
         this.isPlaying = false;
-        if (this.audioCtx) {
-            const ctx = this.audioCtx;
-            this.audioCtx = null;
-            void ctx.close().catch((err) => {
-                console.warn('AudioContext close warning:', err);
-            });
+        if (node) {
+            node.port.onmessage = null;
+        }
+        if (ctx) {
+            const wasRunning = ctx.state === 'running';
+            fadeOutForUnload(ctx, gain);
+            const finalizeAudio = () => {
+                if (node) {
+                    node.disconnect();
+                }
+                if (gain) {
+                    gain.disconnect();
+                }
+                void ctx.close().catch((err) => {
+                    console.warn('AudioContext close warning:', err);
+                });
+            };
+            if (wasRunning && !immediateUnload) {
+                window.setTimeout(finalizeAudio, AUDIO_LIFECYCLE_FADE_WAIT_MS);
+            }
+            else {
+                finalizeAudio();
+            }
+        }
+        else if (node) {
+            node.disconnect();
         }
         if (this.localRuntime) {
             this.localRuntime.free();
@@ -457,19 +516,16 @@ class TonaLiveEmbedController {
                         this.drawTelemetryCanvas();
                     }
                 };
-                node.connect(ctx.destination);
+                const gainNode = createOutputFadeGain(ctx);
+                node.connect(gainNode);
+                this.outputGain = gainNode;
                 this.workletNode = node;
             });
             this.audioCtx = ctx;
             await readyPromise;
         }
         if (this.audioCtx.state !== 'running') {
-            try {
-                await this.audioCtx.resume();
-            }
-            catch (err) {
-                console.warn('AudioContext resume deferred:', err);
-            }
+            await resumeAndFadeIn(this.audioCtx, this.outputGain);
         }
     }
     postWorklet(cmd) {

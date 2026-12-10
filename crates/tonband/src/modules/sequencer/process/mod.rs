@@ -39,7 +39,12 @@ pub(crate) fn sanitize_time_division(raw: f32) -> f32 {
 #[inline]
 #[must_use]
 const fn scaled_abs_step(abs_step: i64, time_division: f32) -> i64 {
-    let div_q32 = f32_to_i64_q32_32_soft_free(time_division);
+    let sanitized = if time_division.is_finite() && time_division > 0.0 {
+        time_division
+    } else {
+        1.0
+    };
+    let div_q32 = f32_to_i64_q32_32_soft_free(sanitized);
     (((abs_step as i128).saturating_mul(div_q32 as i128)) >> Q32_SHIFT) as i64
 }
 
@@ -188,22 +193,16 @@ impl SequencerNode {
         per_track_cv_events: &mut [Vec<TimedCvEvent>],
     ) {
         let cv_event = match timed_event.event {
-            MidiEvent::NoteOn { note, velocity, .. } => {
-                let freq = 440.0 * libm::powf(2.0, (note as f32 - 69.0) / 12.0);
-                Some(TimedCvEvent {
-                    timing: timed_event.timing,
-                    cv1: freq,
-                    cv2: velocity,
-                })
-            }
-            MidiEvent::NoteOff { note, .. } => {
-                let freq = 440.0 * libm::powf(2.0, (note as f32 - 69.0) / 12.0);
-                Some(TimedCvEvent {
-                    timing: timed_event.timing,
-                    cv1: freq,
-                    cv2: 0.0,
-                })
-            }
+            MidiEvent::NoteOn { note, velocity, .. } => Some(TimedCvEvent {
+                timing: timed_event.timing,
+                cv1: crate::fast_math::midi_note_to_freq(note),
+                cv2: velocity,
+            }),
+            MidiEvent::NoteOff { note, .. } => Some(TimedCvEvent {
+                timing: timed_event.timing,
+                cv1: crate::fast_math::midi_note_to_freq(note),
+                cv2: 0.0,
+            }),
             _ => None,
         };
 
@@ -465,11 +464,14 @@ impl SequencerNode {
             p_transpose,
             p_velocity_multiplier,
         ) = {
-            let p = self
-                .sequence_data
-                .tracks
-                .get(track_idx)
-                .and_then(|t| t.patterns.get(track_pattern_index));
+            let fill_mode = self.sequence_data.fill_mode;
+            let p = self.sequence_data.tracks.get(track_idx).and_then(|t| {
+                super::engine::SequencerEngine::resolve_playback_pattern(
+                    t,
+                    track_pattern_index,
+                    fill_mode,
+                )
+            });
             if let Some(p) = p {
                 (
                     p.length,
@@ -546,13 +548,16 @@ impl SequencerNode {
 
         if actions.reverse_playback {
             let old_dir = self.per_track_step_direction[track_idx];
-            self.per_track_step_direction[track_idx] *= -1;
-            self.per_track_step_offset[track_idx] += old_dir * 2 * effective_abs_step;
+            self.per_track_step_direction[track_idx] = old_dir.saturating_neg();
+            let delta = old_dir.saturating_mul(2).saturating_mul(effective_abs_step);
+            self.per_track_step_offset[track_idx] =
+                self.per_track_step_offset[track_idx].saturating_add(delta);
         }
 
         if let Some(jump) = actions.jump_target {
             let jump_i64 = i64::from(jump);
-            self.per_track_step_offset[track_idx] += jump_i64;
+            self.per_track_step_offset[track_idx] =
+                self.per_track_step_offset[track_idx].saturating_add(jump_i64);
         }
     }
 
@@ -578,7 +583,12 @@ impl SequencerNode {
             self.current_pattern_index = pat_idx;
             song_local_step = Some(local_step);
         } else if !self.song_mode {
-            let pattern_len = self.get_current_pattern_len(self.active_track_index, None);
+            let active_len_override = length_overrides
+                .get(self.active_track_index)
+                .copied()
+                .flatten();
+            let pattern_len =
+                self.get_current_pattern_len(self.active_track_index, active_len_override);
             let pattern_len = if pattern_len == 0 {
                 self.default_steps
             } else {

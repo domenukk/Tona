@@ -216,13 +216,13 @@ song {
       expect(sliceRect.right, lessThanOrEqualTo(wfCardRect.right + 1.0));
       expect(find.text('16 sl'), findsOneWidget);
 
-      // Ensure <> Code view is visible and verify PolySynth.waveform SSOT tag pills cap to 4 (#saw, #pulse, #triangle, #sine) without #pluck overflow or right-edge clipping
+      // Ensure <> Code view is visible on desktop and verify PolySynth.waveform SSOT tag pills cap to 4 (#saw, #pulse, #triangle, #sine) without #pluck overflow or right-edge clipping
       controller.selectInstrument('sub');
       controller.selectTrackFile('tracks/sub.tona');
-      if (find.byKey(const Key('tag_pill_waveform_sine')).evaluate().isEmpty) {
-        controller.dockingEngine.openRightDock(RightDockTab.code);
-        await tester.pumpAndSettle();
+      if (!controller.codeDrawerVisible) {
+        controller.setCodeDrawerVisible(true);
       }
+      await tester.pumpAndSettle();
 
       final sinePill = find.byKey(const Key('tag_pill_waveform_sine'));
       expect(sinePill, findsWidgets);
@@ -231,14 +231,15 @@ song {
       final trianglePill = find.byKey(const Key('tag_pill_waveform_triangle'));
       expect(trianglePill, findsWidgets);
       expect(find.byKey(const Key('tag_pill_waveform_pluck')), findsNothing);
-      final waveformCard = find.byKey(
-        const Key('in_code_value_card_sub_waveform_3'),
-      );
-      if (waveformCard.evaluate().isNotEmpty) {
-        final rightmostRect = tester.getRect(sinePill.first);
-        final cardRect = tester.getRect(waveformCard.first);
-        expect(rightmostRect.right, lessThanOrEqualTo(cardRect.right));
-      }
+      final waveformCard = find.byWidgetPredicate((Widget w) {
+        final key = w.key;
+        return key is ValueKey<String> &&
+            key.value.startsWith('in_code_value_card_sub_waveform_');
+      });
+      expect(waveformCard, findsWidgets);
+      final rightmostRect = tester.getRect(sinePill.first);
+      final cardRect = tester.getRect(waveformCard.first);
+      expect(rightmostRect.right, lessThanOrEqualTo(cardRect.right));
     },
   );
 }

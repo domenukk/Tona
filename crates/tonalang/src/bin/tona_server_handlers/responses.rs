@@ -174,6 +174,7 @@ pub const HEALTH_FEATURES: &[&str] = &[
     "dsp-engine",
     "touch-ui",
     "collab-ws",
+    "lan-sync",
     "direct-ast-lens",
     "agent-streaming",
     "session-isolation",

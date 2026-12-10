@@ -2,6 +2,7 @@ pub mod agent_routes;
 pub mod blobs;
 pub mod cli;
 pub mod command_guard;
+pub mod lan_sync_bridge;
 pub mod requests;
 pub mod responses;
 pub mod static_and_auth;
@@ -15,6 +16,7 @@ pub use cli::*;
 pub use command_guard::{
     is_read_only_bridge_command, is_server_render_guard_rejection, sanitize_server_bridge_command,
 };
+pub use lan_sync_bridge::{LanSyncBridgeHandle, LanSyncUpdateRequest};
 pub use requests::*;
 pub use responses::*;
 pub use static_and_auth::*;

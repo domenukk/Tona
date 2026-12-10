@@ -352,11 +352,7 @@ pub fn handle_keyboard_performance_controls(
                 backend.as_deref(),
             );
         }
-        let target_label = if map.hold_latch {
-            "Hold: ON"
-        } else {
-            "Hold: Off"
-        };
+        let target_label = "Hold";
         let target_col = if map.hold_latch {
             HOLD_ACTIVE_TEXT
         } else {
@@ -520,12 +516,18 @@ type KeyboardAddedFilter = Or<(
 type KeyboardChildNodeQuery<'w, 's> = Query<
     'w,
     's,
-    (&'static mut Node, &'static KeyboardBaseNode),
+    (
+        &'static mut Node,
+        &'static KeyboardBaseNode,
+        Has<super::KeyboardRangeThumb>,
+        Has<super::expression_pad::KeyboardExpressionPuck>,
+    ),
     (
         Without<VirtualKeyboardRoot>,
         Without<super::PadGridContainer>,
         Without<PianoKeybedContainer>,
         Without<VirtualKey>,
+        Without<super::KeyboardHeaderTitleText>,
     ),
 >;
 
@@ -553,6 +555,26 @@ type ResponsiveKeybedQueries<'w, 's> = (
     >,
 );
 
+type KeyboardTitleQuery<'w, 's> = Query<
+    'w,
+    's,
+    (&'static mut Text, &'static mut Node),
+    (
+        With<super::KeyboardHeaderTitleText>,
+        Without<VirtualKeyboardRoot>,
+        Without<super::PadGridContainer>,
+        Without<PianoKeybedContainer>,
+        Without<VirtualKey>,
+    ),
+>;
+
+type KeyboardScaleTextQueries<'w, 's> = (
+    Query<'w, 's, (&'static mut TextFont, &'static KeyboardBaseFont)>,
+    KeyboardTitleQuery<'w, 's>,
+);
+
+const PORTRAIT_MUTUAL_CLOSE_MAX_W_PX: f32 = 700.0;
+
 /// Keeps the virtual keyboard HUD zoom-invariant and responsive across desktop and touch screens.
 pub fn sync_keyboard_hud_scale(
     (ui_scale, sizing_opt, mut resize_events): (
@@ -567,7 +589,7 @@ pub fn sync_keyboard_hud_scale(
     mut root_q: Query<(&mut Node, Option<&VirtualKeyboardMode>), With<VirtualKeyboardRoot>>,
     mut child_node_q: KeyboardChildNodeQuery,
     mut responsive_q: ResponsiveKeybedQueries,
-    mut font_q: Query<(&mut TextFont, &KeyboardBaseFont)>,
+    (mut font_q, mut title_q): KeyboardScaleTextQueries,
     mut cache: Local<KeyboardHudScaleCache>,
 ) {
     let resized = resize_events.read().last().map(|e| (e.width, e.height));
@@ -605,9 +627,46 @@ pub fn sync_keyboard_hud_scale(
     cache.last_expanded = live_expanded;
     cache.last_mode = Some(active_mode);
 
+    let is_portrait = viewport_width > 0.0 && viewport_width < super::KEYBOARD_PORTRAIT_MAX_W_PX;
+    let is_landscape_mobile = viewport_width >= super::KEYBOARD_PORTRAIT_MAX_W_PX
+        && viewport_height > 0.0
+        && viewport_height <= super::live_controls::KEYBOARD_LANDSCAPE_LIVE_MAX_H_PX;
+    let compact_header = is_portrait || is_landscape_mobile;
+    let header_title = match active_mode {
+        VirtualKeyboardMode::Piano if is_portrait => "Piano",
+        VirtualKeyboardMode::Piano => "Drum Pads & Piano",
+        VirtualKeyboardMode::KeysOnly => "Piano",
+        VirtualKeyboardMode::PadsOnly => "Pads",
+        VirtualKeyboardMode::Grid => "Grid",
+    };
+    let title_display = if compact_header {
+        Display::None
+    } else {
+        Display::Flex
+    };
+    for (mut txt, mut node) in &mut title_q {
+        if txt.0 != header_title {
+            txt.0 = header_title.to_string();
+        }
+        if node.display != title_display {
+            node.display = title_display;
+        }
+    }
+
     let inv_scale = 1.0 / clamped;
-    for (mut node, base) in &mut child_node_q {
+    for (mut node, base, is_range_thumb, is_expr_puck) in &mut child_node_q {
+        let saved_left = node.left;
+        let saved_width = node.width;
+        let saved_top = node.top;
         sync_scaled_node_px(&mut node, &base.0, inv_scale);
+        if is_range_thumb {
+            node.left = saved_left;
+            node.width = saved_width;
+        }
+        if is_expr_puck {
+            node.left = saved_left;
+            node.top = saved_top;
+        }
     }
 
     let mut fallback_sizing = super::KeyboardSizingState {
@@ -693,36 +752,82 @@ type CloseButtonInteractionQuery<'w, 's> = Query<
     ),
 >;
 
+type KeyboardEscapeContext<'w, 's> = (
+    Option<Res<'w, ButtonInput<KeyCode>>>,
+    TextInputOrModalGuard<'w, 's>,
+    Option<ResMut<'w, crate::ui::keybindings::EscapeKeyLatch>>,
+    Query<'w, 's, &'static Node, With<crate::ui::file_browser::FileBrowserPanel>>,
+    Query<'w, 's, (), With<crate::ui::widgets::Selected>>,
+);
+
 /// Toggles virtual keyboard visibility from `TopPanel`'s `KeyboardToggleButton` or closes it
-/// from the deck's header `×` button, dismissing any open `ContextMenu` when shown.
+/// from the deck's header `×` button or `Escape`, dismissing any open `ContextMenu` / dropdowns when shown.
 pub fn handle_keyboard_toggle(
+    mut commands: Commands,
     button_query: Query<&Interaction, (Changed<Interaction>, With<KeyboardToggleButton>)>,
     close_query: CloseButtonInteractionQuery,
     mut keyboard_query: Query<&mut Visibility, With<VirtualKeyboardRoot>>,
-    mut context_menu_state: Option<ResMut<crate::ui::context_menu::ContextMenuState>>,
+    (keyboard, guard, mut escape_latch, fb_q, selected_q): KeyboardEscapeContext,
 ) {
     let toggle_pressed = button_query.iter().any(|i| *i == Interaction::Pressed);
     let close_pressed = close_query.iter().any(|i| *i == Interaction::Pressed);
-    if !toggle_pressed && !close_pressed {
+    let esc_close = !toggle_pressed
+        && !close_pressed
+        && !guard.is_blocking_shortcuts()
+        && !escape_latch
+            .as_deref()
+            .is_some_and(crate::ui::keybindings::EscapeKeyLatch::is_consumed)
+        && selected_q.is_empty()
+        && fb_q.iter().all(|n| n.display == Display::None)
+        && keyboard
+            .as_deref()
+            .is_some_and(|kb| kb.just_pressed(KeyCode::Escape));
+    if !toggle_pressed && !close_pressed && !esc_close {
         return;
     }
+    let mut hid_by_esc = false;
     for mut visibility in &mut keyboard_query {
-        let now_visible = if close_pressed {
+        let now_visible = if close_pressed || esc_close {
             false
         } else {
             *visibility == Visibility::Hidden
         };
+        if esc_close && *visibility != Visibility::Hidden {
+            hid_by_esc = true;
+        }
         *visibility = if now_visible {
             Visibility::Visible
         } else {
             Visibility::Hidden
         };
-        if now_visible
-            && let Some(cm) = context_menu_state.as_mut()
-            && cm.is_open
-        {
-            cm.is_open = false;
+        if now_visible {
+            commands.queue(|world: &mut World| {
+                #[cfg(feature = "std")]
+                crate::ui::top_panel::close_top_panel_dropdowns(world);
+                if let Some(mut cm) =
+                    world.get_resource_mut::<crate::ui::context_menu::ContextMenuState>()
+                    && cm.is_open
+                {
+                    cm.is_open = false;
+                }
+                let is_portrait = world
+                    .query_filtered::<&Window, With<bevy::window::PrimaryWindow>>()
+                    .iter(world)
+                    .next()
+                    .is_some_and(|w| w.width() > 0.0 && w.width() < PORTRAIT_MUTUAL_CLOSE_MAX_W_PX);
+                if is_portrait {
+                    let mut fb_q = world.query_filtered::<&mut Node, With<crate::ui::file_browser::FileBrowserPanel>>();
+                    for mut fb_node in fb_q.iter_mut(world) {
+                        if fb_node.display != Display::None {
+                            fb_node.display = Display::None;
+                        }
+                    }
+                }
+            });
         }
+    }
+    if hid_by_esc && let Some(ref mut latch) = escape_latch {
+        latch.consume();
     }
 }
 
@@ -846,7 +951,7 @@ fn collect_pointer_and_touch_keys(
     active_mode: VirtualKeyboardMode,
     query: &VirtualKeyStateQuery,
     primary_win: Option<&Window>,
-    mouse_down: bool,
+    (mouse_down, mouse_just_pressed): (bool, bool),
     touches: Option<&Touches>,
     state: &mut VirtualKeyboardPressState,
 ) {
@@ -873,10 +978,21 @@ fn collect_pointer_and_touch_keys(
         return;
     }
 
+    let cursor_phys = primary_win
+        .and_then(Window::cursor_position)
+        .map(|p| p * win_scale);
+    let pointer_pressed_on_key = mouse_just_pressed
+        && any_computed_geom
+        && cursor_phys.is_some_and(|pt| {
+            query.iter().any(|(k, _, _, _, ugt, comp)| {
+                is_key_in_active_mode(k.note_index, active_mode)
+                    && point_hits_key_phys(pt, ugt, comp)
+            })
+        });
     let any_direct_press = query.iter().any(|(k, _, _, i, _, _)| {
         is_key_in_active_mode(k.note_index, active_mode) && *i == Interaction::Pressed
     });
-    if any_direct_press {
+    if any_direct_press || pointer_pressed_on_key {
         state.glissando_active = true;
     } else if !mouse_down && !has_touches {
         state.glissando_active = false;
@@ -885,14 +1001,9 @@ fn collect_pointer_and_touch_keys(
     if state.glissando_active
         && mouse_down
         && any_computed_geom
-        && let Some(cursor_logical) = primary_win.and_then(Window::cursor_position)
+        && let Some(pt_phys) = cursor_phys
     {
-        collect_hit_key_at_phys_point(
-            cursor_logical * win_scale,
-            active_mode,
-            query,
-            &mut state.curr_pressed,
-        );
+        collect_hit_key_at_phys_point(pt_phys, active_mode, query, &mut state.curr_pressed);
         return;
     }
 
@@ -969,11 +1080,14 @@ pub fn update_virtual_keyboard(
         let mouse_down = mouse_button
             .as_ref()
             .is_some_and(|m| m.pressed(MouseButton::Left));
+        let mouse_just_pressed = mouse_button
+            .as_ref()
+            .is_some_and(|m| m.just_pressed(MouseButton::Left));
         collect_pointer_and_touch_keys(
             active_mode,
             &query,
             window_q.iter().next(),
-            mouse_down,
+            (mouse_down, mouse_just_pressed),
             touches.as_deref(),
             state,
         );

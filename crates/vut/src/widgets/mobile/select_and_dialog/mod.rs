@@ -1,12 +1,15 @@
 //! Adaptive overlays and mobile/desktop modal controls:
 //! [`Select`] (adaptive Combobox/Dropdown/BottomSheet) and [`AlertDialog`].
 
+mod keyboard;
+
 use bevy::{
     ecs::hierarchy::ChildSpawnerCommands,
     input::{ButtonState, keyboard::KeyboardInput},
     prelude::*,
 };
 use bevy_picking::prelude::PointerClick;
+pub(crate) use keyboard::handle_select_keyboard_input;
 use vut_core::{
     A11yRole, AdaptiveOverlayMode, CornerEdges, IconGlyph, MIN_TOUCH_TARGET_PX, TextRole,
 };
@@ -213,11 +216,19 @@ impl HasModifier for Select {
 
 fn on_select_trigger_click(
     mut trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     triggers: Query<'_, '_, &SelectTriggerMarker>,
     mut selects: Query<'_, '_, &mut SelectState>,
     focus_mgr: Option<ResMut<'_, crate::focus::FocusManager>>,
     mut commands: Commands<'_, '_>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     trigger.propagate(false);
     if let Some(mut fm) = focus_mgr {
         crate::focus::set_focus_from_pointer(&mut fm, &mut commands, trigger.entity);
@@ -270,11 +281,19 @@ fn commit_select_option(
 
 fn on_select_option_click(
     mut trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     opts: Query<'_, '_, &SelectOptionMarker>,
     mut selects: Query<'_, '_, &mut SelectState>,
     mut out: MessageWriter<'_, SelectChanged>,
     mut commands: Commands<'_, '_>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     trigger.propagate(false);
     if let Ok(&m) = opts.get(trigger.entity) {
         commit_select_option(m, &mut selects, &mut out, &mut commands);
@@ -744,12 +763,20 @@ fn close_alert_dialog(
 )]
 fn on_alert_dialog_click(
     trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     btns: Query<'_, '_, &AlertDialogButton>,
     mut dialogs: Query<'_, '_, (&mut AlertDialogState, &mut Node)>,
     mut out: MessageWriter<'_, AlertDialogResult>,
     mut focus: AlertDialogFocusParams<'_>,
     mut commands: Commands<'_, '_>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     if let Ok(btn) = btns.get(trigger.entity) {
         close_alert_dialog(
             btn.dialog,

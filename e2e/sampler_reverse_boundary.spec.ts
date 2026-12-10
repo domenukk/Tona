@@ -2,6 +2,10 @@ import { test, expect } from '@playwright/test';
 import { spawn, type ChildProcess } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import {
+  ensureTonbandWasmScriptLoaded,
+  type TonbandWasmGlobalScope,
+} from './tonband_wasm_helper';
 
 let PORT = 8099;
 let BASE_URL = process.env.TONA_STUDIO_URL ?? `http://127.0.0.1:${PORT}`;
@@ -76,18 +80,11 @@ test.describe('M10.3: Cross-boundary  sampler playback', () => {
 
   test('Cross-boundary  audio DSP parity', async ({ page }) => {
     await page.goto(BASE_URL, { waitUntil: 'load', timeout: 30_000 });
+    await ensureTonbandWasmScriptLoaded(page);
 
     const result = await page.evaluate(async () => {
-      if ((0, eval)('typeof tonband_wasm_bindgen') === 'undefined') {
-        await new Promise<void>((resolve, reject) => {
-          const s = document.createElement('script');
-          s.src = '/pkg/tonband_wasm.js';
-          s.onload = () => resolve();
-          s.onerror = () => reject(new Error('Failed to load WASM js'));
-          document.head.appendChild(s);
-        });
-      }
-      const bg = (0, eval)('tonband_wasm_bindgen');
+      const bg = (globalThis as unknown as TonbandWasmGlobalScope).tonband_wasm_bindgen;
+      if (!bg) throw new Error('tonband_wasm_bindgen missing on globalThis');
       await bg('/pkg/tonband_wasm_bg.wasm');
 
       const sr = 48000;

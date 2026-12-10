@@ -381,7 +381,12 @@ song {
     bridge.setBpm(140.0);
     bridge.setLoop(8.0, 8.0, true);
 
+    // Paused user seek to beat 10 must not be clobbered back to 0 by an in-flight script_loaded
+    bridge.seekToBeat(10.0);
+    expect(bridge.getCurrentBeat()).toBeCloseTo(10.0, 5);
+
     // script_loaded arrives with BPM 96 and loop 0..12: must reset sticky lastSent* and accept new values
+    // while preserving the paused playhead position
     bridge.ingestWorkletMessage({
       type: 'script_loaded',
       bpm: 96.0,
@@ -396,6 +401,7 @@ song {
     expect(afterLoad.bpm).toBeCloseTo(96.0, 5);
     expect(afterLoad.loopStart).toBeCloseTo(0.0, 5);
     expect(afterLoad.loopLen).toBeCloseTo(12.0, 5);
+    expect(bridge.getCurrentBeat()).toBeCloseTo(10.0, 5);
 
     // Mid-song tempo automation shifts worklet telemetry BPM to 60 BPM (1 beat/sec) at beat 3.0
     bridge.setPlaying(true, 96.0);

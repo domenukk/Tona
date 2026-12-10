@@ -80,7 +80,7 @@ fn test_ladder_runner_dnb_format_compile_and_lens_parity() {
 
     let lens = tonalang::lens::extract_document_lens(&formatted_once);
     assert_eq!(lens.sections.len(), 7);
-    assert_eq!(lens.instruments.len(), 19);
+    assert_eq!(lens.instruments.len(), 20);
 
     let non_empty_chains = lens
         .device_chains
@@ -92,7 +92,7 @@ fn test_ladder_runner_dnb_format_compile_and_lens_parity() {
         "Expected multi-line chained FX devices extracted across tracks, got {non_empty_chains}"
     );
 
-    for track_id in ["arp", "sub", "reese", "arp_high"] {
+    for track_id in ["arp", "sub", "detuned_bass", "arp_high"] {
         let has_notes = lens.melodic_sequences.iter().any(|seq| {
             seq.instrument_id == track_id && seq.steps.iter().any(|s| !s.pitches.is_empty())
         });

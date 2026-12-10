@@ -210,6 +210,11 @@ pub enum StudioBridgeResponse {
         presets: Vec<crate::ffi_studio_state::PersistedUserDevicePreset>,
         saved: bool,
     },
+    /// Emitted when saving, deleting, or listing user song/template presets.
+    UserSongPresets {
+        presets: Vec<crate::ffi_studio_state::PersistedUserSongPreset>,
+        saved: bool,
+    },
     /// Emitted for `list_projects` (`M39.9`).
     ProjectsListed(crate::ffi_studio_state::ProjectManagerResponsePayload),
     /// Emitted for `create_project` (`M39.9`).
@@ -287,6 +292,15 @@ pub enum StudioBridgeResponse {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         patch_json: Option<String>,
     },
+    /// Emitted for `get_missing_capabilities` / `get_required_capabilities` (`ML.107`).
+    #[serde(rename = "capabilities_report")]
+    CapabilitiesReport {
+        missing_policy: String,
+        capabilities: Box<crate::capabilities::RequiredCapabilities>,
+        can_download_models: bool,
+    },
+    /// Emitted for `set_link_enabled` and `get_link_status` (first-party `MIT OR Apache-2.0` UDP LAN sync).
+    LinkStatus(audio_engine::sync::LinkSyncStatusSnapshot),
     /// Emitted when a request fails validation or execution.
     Error { message: String },
 }

@@ -79,6 +79,8 @@ pub mod mixer;
 #[cfg(feature = "all_nodes")]
 #[doc = include_str!("../../../../docs/modules/mod_effect.md")]
 pub mod mod_effect;
+/// `neural_amp` module.
+pub mod neural_amp;
 
 #[cfg(feature = "all_nodes")]
 #[doc = include_str!("../../../../docs/modules/mult.md")]

@@ -926,7 +926,7 @@ const FNV1A_PRIME: u64 = 0x0100_0000_01b3;
 const FINGERPRINT_FIELD_SEP: u8 = 0xff;
 const FINGERPRINT_NONE_TAG: u8 = 0x00;
 const FINGERPRINT_SOME_TAG: u8 = 0x01;
-const FORMANT_DSP_CACHE_VERSION: &[u8] = b"formant_v6_klglott88_velar3_antibox_simd";
+const FORMANT_DSP_CACHE_VERSION: &[u8] = b"formant_v7_hnr_cascade_chest_jitter";
 
 fn fnv1a_mix_raw(hash: &mut u64, bytes: &[u8]) {
     for &b in bytes {

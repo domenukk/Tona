@@ -18,7 +18,7 @@ fn test_oscillator_definition() {
     assert_eq!(def.name, "Oscillator");
 
     // Check inputs
-    assert_eq!(def.inputs.len(), 4);
+    assert_eq!(def.inputs.len(), 6);
     assert_eq!(def.inputs[0].name, "freq");
     assert_eq!(
         def.inputs[0].data_types,
@@ -41,6 +41,20 @@ fn test_oscillator_definition() {
     assert_eq!(def.inputs[3].data_types, vec![DataType::Control]);
     assert!(!def.inputs[3].required.is_mandatory());
 
+    assert_eq!(def.inputs[4].name, "fm");
+    assert_eq!(
+        def.inputs[4].data_types,
+        vec![DataType::Audio, DataType::Control]
+    );
+    assert!(!def.inputs[4].required.is_mandatory());
+
+    assert_eq!(def.inputs[5].name, "fm_depth");
+    assert_eq!(
+        def.inputs[5].data_types,
+        vec![DataType::Control, DataType::Audio]
+    );
+    assert!(!def.inputs[5].required.is_mandatory());
+
     // Check outputs
     assert_eq!(def.outputs.len(), 1);
     assert_eq!(def.outputs[0].name, "out");
@@ -49,7 +63,7 @@ fn test_oscillator_definition() {
 
     // Check parameters
     let params = node.parameters();
-    assert_eq!(params.len(), 4);
+    assert_eq!(params.len(), 6);
 
     assert_eq!(params[0].name, "freq");
     assert_eq!(params[0].min, 0.0);

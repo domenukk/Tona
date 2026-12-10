@@ -41,9 +41,42 @@ class _CollabSessionDialogState extends State<CollabSessionDialog> {
   );
   late final TextEditingController _snapshotLabelController =
       TextEditingController(text: 'Live Checkpoint');
+  static const Duration _kLanSyncPollInterval = Duration(seconds: 2);
+  static const double _kVisibleRttThresholdMs = 0.5;
+
   String _lastShareUrlFragment = '';
   String _lastDeepLinkUri = '';
   bool _copiedLink = false;
+  Timer? _lanSyncPollTimer;
+  bool _lanSyncPollInFlight = false;
+
+  void _pollLanSyncStatus() {
+    if (!mounted || _lanSyncPollInFlight) return;
+    final c = widget.controller;
+    if (c.bridge.isNativeFfiBound) {
+      c.refreshNativeLinkSyncStatus();
+      return;
+    }
+    if (!c.canSyncLanBridgeOverHttp) return;
+    _lanSyncPollInFlight = true;
+    unawaited(
+      c.syncLanBridgeStateOverHttp().whenComplete(() {
+        _lanSyncPollInFlight = false;
+      }),
+    );
+  }
+
+  static String _formatLanSyncPillLabel(TonaStudioController c) {
+    if (!c.isLinkEnabled) return 'LAN Sync: Off';
+    final peers = c.transport.linkPeerCount;
+    if (peers <= 0) return 'LAN Sync: On';
+    final peerWord = peers == 1 ? 'peer' : 'peers';
+    final rttMs = c.transport.linkAvgRttMs;
+    if (rttMs >= _kVisibleRttThresholdMs) {
+      return 'LAN Sync · $peers $peerWord · ${rttMs.round()} ms';
+    }
+    return 'LAN Sync · $peers $peerWord';
+  }
 
   void _clearCopiedLinkFlag() => setState(() => _copiedLink = false);
 
@@ -60,6 +93,18 @@ class _CollabSessionDialogState extends State<CollabSessionDialog> {
     super.initState();
     _lastShareUrlFragment = widget.controller.activeSessionId;
     _lastDeepLinkUri = widget.controller.buildCurrentDeepLink().toUriString();
+    if (widget.controller.bridge.isNativeFfiBound) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _pollLanSyncStatus());
+    } else {
+      _pollLanSyncStatus();
+    }
+    if (widget.controller.bridge.isNativeFfiBound ||
+        widget.controller.canSyncLanBridgeOverHttp) {
+      _lanSyncPollTimer = Timer.periodic(
+        _kLanSyncPollInterval,
+        (_) => _pollLanSyncStatus(),
+      );
+    }
   }
 
   @override
@@ -81,6 +126,8 @@ class _CollabSessionDialogState extends State<CollabSessionDialog> {
 
   @override
   void dispose() {
+    _lanSyncPollTimer?.cancel();
+    _lanSyncPollTimer = null;
     _hashController.dispose();
     _snapshotLabelController.dispose();
     super.dispose();
@@ -658,38 +705,99 @@ class _CollabSessionDialogState extends State<CollabSessionDialog> {
                               ),
                             ),
                             SizedBox(height: isShort ? 5.0 : 10.0),
-                            Align(
-                              alignment: Alignment.centerLeft,
-                              child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onDoubleTap: () => _resetDialogInputs(c),
-                                child: Container(
-                                  key: const Key(
-                                    'collab_dialog_peers_rev_badge',
-                                  ),
-                                  height: 18.0,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6.0,
-                                  ),
-                                  decoration: _innerBadgeDeco,
-                                  child: Center(
-                                    widthFactor: 1.0,
-                                    child: Text(
-                                      'Peers (${math.max(activePeers.length, c.activeSessionPeerCount)}) · Rev ${c.revision}',
-                                      style: TextStyle(
-                                        fontFamily: AppConstants.monoFontFamily,
-                                        fontSize: 10.0,
-                                        height: 1.0,
-                                        fontWeight: FontWeight.w600,
-                                        fontFeatures: const <FontFeature>[
-                                          FontFeature.tabularFigures(),
-                                        ],
-                                        color: theme.secondaryText,
+                            Row(
+                              children: <Widget>[
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onDoubleTap: () => _resetDialogInputs(c),
+                                  child: Container(
+                                    key: const Key(
+                                      'collab_dialog_peers_rev_badge',
+                                    ),
+                                    height: 18.0,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 6.0,
+                                    ),
+                                    decoration: _innerBadgeDeco,
+                                    child: Center(
+                                      widthFactor: 1.0,
+                                      child: Text(
+                                        'Peers (${math.max(activePeers.length, c.activeSessionPeerCount)}) · Rev ${c.revision}',
+                                        style: TextStyle(
+                                          fontFamily:
+                                              AppConstants.monoFontFamily,
+                                          fontSize: 10.0,
+                                          height: 1.0,
+                                          fontWeight: FontWeight.w600,
+                                          fontFeatures: const <FontFeature>[
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                          color: theme.secondaryText,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
+                                const Spacer(),
+                                Tooltip(
+                                  message: 'Toggle UDP LAN peer clock sync',
+                                  child: TonaZeroLatencyTap.ink(
+                                    gestureKey: const Key(
+                                      'collab_lan_sync_toggle_btn',
+                                    ),
+                                    onTap: c.toggleLinkSync,
+                                    borderRadius: BorderRadius.circular(5.0),
+                                    child: Container(
+                                      height: 22.0,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8.0,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color:
+                                            c.isLinkEnabled
+                                                ? tealAccent.withValues(
+                                                  alpha: 0.16,
+                                                )
+                                                : theme.card,
+                                        borderRadius: BorderRadius.circular(
+                                          5.0,
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: <Widget>[
+                                          TonaSvgIcon(
+                                            TonaIcon.link,
+                                            size: 11.0,
+                                            color:
+                                                c.isLinkEnabled
+                                                    ? tealAccent
+                                                    : theme.secondaryText,
+                                          ),
+                                          const SizedBox(width: 4.0),
+                                          Text(
+                                            _formatLanSyncPillLabel(c),
+                                            style: TextStyle(
+                                              fontFamily:
+                                                  AppConstants.monoFontFamily,
+                                              fontSize: 10.0,
+                                              height: 1.0,
+                                              fontWeight: FontWeight.w600,
+                                              fontFeatures: const <FontFeature>[
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                              color:
+                                                  c.isLinkEnabled
+                                                      ? tealAccent
+                                                      : theme.secondaryText,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                             SizedBox(height: isShort ? 3.0 : 6.0),
                             if (activePeers.isNotEmpty)

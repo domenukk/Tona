@@ -10,6 +10,63 @@ use super::{
     resolve_chord_notes, vec,
 };
 
+const STEPS_PER_BAR: f64 = 16.0;
+const STEPS_PER_BEAT: f64 = 4.0;
+const MIN_DURATION_STEPS: f32 = 0.125;
+const MAX_DURATION_STEPS: f32 = 128.0;
+
+struct ParsedColonDuration {
+    duration_steps: f32,
+    next_idx: usize,
+}
+
+const fn duration_unit_multiplier(unit: &str) -> Option<f64> {
+    if unit.eq_ignore_ascii_case("bar") || unit.eq_ignore_ascii_case("bars") {
+        Some(STEPS_PER_BAR)
+    } else if unit.eq_ignore_ascii_case("beat") || unit.eq_ignore_ascii_case("beats") {
+        Some(STEPS_PER_BEAT)
+    } else {
+        None
+    }
+}
+
+/// Parses `:n`, `:n/d`, `:nbar`, `:nbeat`, or `:n.bar` starting at `TokenType::Colon`.
+fn parse_colon_duration_steps(tokens: &[Token], colon_idx: usize) -> Option<ParsedColonDuration> {
+    let num_tok = tokens.get(colon_idx + 1)?;
+    let val = num_tok.num_value?;
+    let mut next_idx = colon_idx + 2;
+    let raw_steps = if num_tok.unit.is_none()
+        && tokens
+            .get(next_idx)
+            .is_some_and(|t| t.token_type == TokenType::Slash)
+        && let Some(denom) = tokens.get(next_idx + 1).and_then(|t| t.num_value)
+        && denom > 0.0
+    {
+        next_idx += 2;
+        (val / denom) * STEPS_PER_BAR
+    } else {
+        let mut unit_mult = num_tok
+            .unit
+            .as_deref()
+            .and_then(duration_unit_multiplier)
+            .unwrap_or(1.0);
+        if tokens
+            .get(next_idx)
+            .is_some_and(|t| t.token_type == TokenType::Dot)
+            && let Some(u_tok) = tokens.get(next_idx + 1)
+            && let Some(dot_mult) = duration_unit_multiplier(&u_tok.value)
+        {
+            unit_mult = dot_mult;
+            next_idx += 2;
+        }
+        val * unit_mult
+    };
+    Some(ParsedColonDuration {
+        duration_steps: (raw_steps as f32).clamp(MIN_DURATION_STEPS, MAX_DURATION_STEPS),
+        next_idx,
+    })
+}
+
 fn parse_cluster_pitch_modifiers(
     source: &str,
     inner_tokens: &[Token],
@@ -39,25 +96,9 @@ fn parse_cluster_pitch_modifiers(
                 }
             }
             TokenType::Colon => {
-                if let Some(num_tok) = inner_tokens.get(idx + 1)
-                    && let Some(val) = num_tok.num_value
-                {
-                    let unit_mult = match num_tok.unit.as_deref() {
-                        Some(u)
-                            if u.eq_ignore_ascii_case("bar") || u.eq_ignore_ascii_case("bars") =>
-                        {
-                            16.0
-                        }
-                        Some(u)
-                            if u.eq_ignore_ascii_case("beat")
-                                || u.eq_ignore_ascii_case("beats") =>
-                        {
-                            4.0
-                        }
-                        _ => 1.0,
-                    };
-                    pitch.duration_steps = Some(((val as f32) * unit_mult).clamp(0.125, 128.0));
-                    idx += 2;
+                if let Some(parsed) = parse_colon_duration_steps(inner_tokens, idx) {
+                    pitch.duration_steps = Some(parsed.duration_steps);
+                    idx = parsed.next_idx;
                 } else {
                     break;
                 }
@@ -334,40 +375,9 @@ pub fn parse_melodic_steps(
                     }
                 }
                 TokenType::Colon => {
-                    if let Some(num_tok) = inner_tokens.get(idx + 1)
-                        && let Some(val) = num_tok.num_value
-                    {
-                        let mut unit_mult = match num_tok.unit.as_deref() {
-                            Some(u)
-                                if u.eq_ignore_ascii_case("bar")
-                                    || u.eq_ignore_ascii_case("bars") =>
-                            {
-                                16.0
-                            }
-                            Some(u)
-                                if u.eq_ignore_ascii_case("beat")
-                                    || u.eq_ignore_ascii_case("beats") =>
-                            {
-                                4.0
-                            }
-                            _ => 1.0,
-                        };
-                        idx += 2;
-                        if inner_tokens
-                            .get(idx)
-                            .is_some_and(|t| t.token_type == TokenType::Dot)
-                            && let Some(u_tok) = inner_tokens.get(idx + 1)
-                        {
-                            let u_low = u_tok.value.to_ascii_lowercase();
-                            if matches!(u_low.as_str(), "bar" | "bars") {
-                                unit_mult = 16.0;
-                                idx += 2;
-                            } else if matches!(u_low.as_str(), "beat" | "beats") {
-                                unit_mult = 4.0;
-                                idx += 2;
-                            }
-                        }
-                        duration_steps = ((val as f32) * unit_mult).clamp(0.125, 128.0);
+                    if let Some(parsed) = parse_colon_duration_steps(inner_tokens, idx) {
+                        duration_steps = parsed.duration_steps;
+                        idx = parsed.next_idx;
                     } else {
                         break;
                     }
@@ -769,15 +779,8 @@ fn scan_melodic_bracket_step_spans(
                     }
                 }
                 TokenType::Colon => {
-                    if tokens.get(idx + 1).is_some_and(|t| t.num_value.is_some()) {
-                        idx += 2;
-                        if tokens
-                            .get(idx)
-                            .is_some_and(|t| t.token_type == TokenType::Dot)
-                            && tokens.get(idx + 1).is_some()
-                        {
-                            idx += 2;
-                        }
+                    if let Some(parsed) = parse_colon_duration_steps(&tokens, idx) {
+                        idx = parsed.next_idx;
                     } else {
                         break;
                     }
@@ -1012,7 +1015,7 @@ pub fn update_piano_roll_step(
         nudge_beats: final_nudge,
         param_locks: final_locks,
     };
-    if let Some(res) = try_surgical_melodic_step_edit(
+    let edit = if let Some(res) = try_surgical_melodic_step_edit(
         source,
         seq.array_span.start_byte,
         seq.array_span.end_byte,
@@ -1020,15 +1023,37 @@ pub fn update_piano_roll_step(
         &seq.steps[step_index],
         baseline_vel,
     ) {
-        return res;
+        res?
+    } else {
+        apply_surgical_replacement(
+            source,
+            seq.array_span.start_byte,
+            seq.array_span.end_byte,
+            format_piano_roll_steps(&seq.steps, baseline_vel),
+        )?
+    };
+    if edit
+        .diagnostics
+        .iter()
+        .any(|d| d.code == Some(crate::types::DiagnosticCode::ProgressionLoopsInSection))
+        && let Some(repeats) = super::grid_and_recording::resolve_section_loop_multiplier_if_needed(
+            source,
+            seq,
+            seq.array_span.end_byte,
+        )
+    {
+        let with_mult = format!(
+            "{} * {repeats}",
+            format_piano_roll_steps(&seq.steps, baseline_vel)
+        );
+        return apply_surgical_replacement(
+            source,
+            seq.array_span.start_byte,
+            seq.array_span.end_byte,
+            with_mult,
+        );
     }
-    let replacement = format_piano_roll_steps(&seq.steps, baseline_vel);
-    apply_surgical_replacement(
-        source,
-        seq.array_span.start_byte,
-        seq.array_span.end_byte,
-        replacement,
-    )
+    Ok(edit)
 }
 
 /// Appends a new note or rest step to the end of a melodic sequence.
@@ -1145,10 +1170,18 @@ pub fn transpose_melodic_sequence(
         }
     }
     let replacement = format_piano_roll_steps(&seq.steps, baseline_vel);
-    super::grid_and_recording::apply_canonical_preserving_edit(
+    let edit = super::grid_and_recording::apply_canonical_preserving_edit(
         source,
         seq.array_span.start_byte,
         seq.array_span.end_byte,
         replacement,
-    )
+    )?;
+    if edit
+        .diagnostics
+        .iter()
+        .any(|d| d.code == Some(crate::types::DiagnosticCode::ProgressionLoopsInSection))
+    {
+        return super::grid_and_recording::fix_progression_loops_in_source(&edit.new_source);
+    }
+    Ok(edit)
 }

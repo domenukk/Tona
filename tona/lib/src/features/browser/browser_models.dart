@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../core/models/studio_models.dart' show StdlibEntryKind;
 import '../../core/protocol/studio_protocol.g.dart';
 
 part 'browser_preset_catalog_part.dart';
@@ -29,6 +30,8 @@ class BrowserItem {
     this.previewNote,
     this.samplePath,
     this.presetCode,
+    this.presetWorkspaceFiles,
+    this.stdlibKind,
     this.tags = const <String>[],
   });
 
@@ -42,6 +45,8 @@ class BrowserItem {
   final String? previewNote;
   final String? samplePath;
   final String? presetCode;
+  final Map<String, String>? presetWorkspaceFiles;
+  final StdlibEntryKind? stdlibKind;
   final List<String> tags;
 
   /// Canonical relative built-in sample path (`amen.wav`, never double-prefixed).
@@ -267,9 +272,17 @@ abstract final class BrowserCategories {
   static const List<String> instruments = <String>[
     'All',
     'Synths',
-    'Drums',
-    'Keys',
     'Bass',
+    'Keys',
+    'Leads',
+    'Pads',
+    'Plucks',
+    'Guitars',
+    'Strings',
+    'Brass & Winds',
+    'Mallets',
+    'Drums',
+    'Kits',
   ];
 
   static const List<String> effects = <String>[
@@ -290,11 +303,18 @@ abstract final class BrowserCategories {
     'FX',
   ];
 
+  static const String patternsAndFills = 'Patterns & Fills';
+
   static const List<String> presets = <String>[
     'All',
+    'Saved',
     'Templates',
+    'Examples',
+    'Visuals',
     'Synth Presets',
+    'FX Presets',
     'Drum Kits',
+    patternsAndFills,
   ];
 
   static List<String> forTab(BrowserTab tab) {
@@ -757,6 +777,28 @@ const List<BrowserItem> defaultBrowserCatalog = <BrowserItem>[
       'saturation',
       'fuzz',
       'warmth',
+    ],
+  ),
+  BrowserItem(
+    id: 'neural_amp',
+    name: 'Neural Amp (.nam)',
+    tab: BrowserTab.effects,
+    category: 'Color',
+    description:
+        'Neural Amp Modeler (.nam) amplifier, pedal, and studio gear capture player with tone stack and oversampling',
+    moduleType: 'NeuralAmp',
+    trackType: 'fx',
+    tags: <String>[
+      'color',
+      'amp',
+      'nam',
+      'neural',
+      'guitar',
+      'bass',
+      'distortion',
+      'overdrive',
+      'crunch',
+      'cab',
     ],
   ),
   BrowserItem(

@@ -78,14 +78,20 @@ class DockingLayoutEngine extends ChangeNotifier {
   static const double maxBottomHeight = 560.0;
   static const double defaultBottomHeight = 260.0;
 
+  static const double minCodeSplitRatio = 0.25;
+  static const double maxCodeSplitRatio = 0.78;
+  static const double defaultCodeSplitRatio = 0.58;
+
   WorkspaceLayoutPreset _activePreset = WorkspaceLayoutPreset.arrangerFocus;
   double _leftWidth = defaultLeftWidth;
   double _rightWidth = defaultRightWidth;
   double _bottomHeight = defaultBottomHeight;
+  double _codeSplitRatio = defaultCodeSplitRatio;
   bool _isLeftCollapsed = true;
   bool _isTabletLeftOpen = false;
   bool _isRightCollapsed = true;
   bool _isBottomCollapsed = false;
+  bool _isDraggingSplitter = false;
   RightDockTab _activeRightDockTab = RightDockTab.inspector;
 
   final Map<StudioPanelId, DockZoneId> _panelZones =
@@ -97,11 +103,21 @@ class DockingLayoutEngine extends ChangeNotifier {
   double get leftWidth => _leftWidth;
   double get rightWidth => _rightWidth;
   double get bottomHeight => _bottomHeight;
+  double get codeSplitRatio => _codeSplitRatio;
   bool get isLeftCollapsed => _isLeftCollapsed;
   bool get isTabletLeftOpen => _isTabletLeftOpen;
   bool get isRightCollapsed => _isRightCollapsed;
   bool get isBottomCollapsed => _isBottomCollapsed;
+  bool get isDraggingSplitter => _isDraggingSplitter;
   RightDockTab get activeRightDockTab => _activeRightDockTab;
+
+  void setDraggingSplitter(bool active) {
+    if (_isDraggingSplitter == active) return;
+    _isDraggingSplitter = active;
+    if (!active) {
+      notifyListeners();
+    }
+  }
 
   double resolveLeftWidth({
     required double desktopWidth,
@@ -228,10 +244,29 @@ class DockingLayoutEngine extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Sets the horizontal timeline-to-code split ratio (`[minCodeSplitRatio, maxCodeSplitRatio]`).
+  void setCodeSplitRatio(double ratio) {
+    if (!ratio.isFinite) return;
+    final clamped = ratio.clamp(minCodeSplitRatio, maxCodeSplitRatio);
+    if ((_codeSplitRatio - clamped).abs() < 1e-4) return;
+    _codeSplitRatio = clamped;
+    notifyListeners();
+  }
+
+  /// Adjusts the timeline/code horizontal split by [deltaPx] relative to [totalWidth].
+  void resizeCodeTimelineSplit({
+    required double deltaPx,
+    required double totalWidth,
+  }) {
+    if (!deltaPx.isFinite || !totalWidth.isFinite || totalWidth <= 0.0) return;
+    setCodeSplitRatio(_codeSplitRatio + deltaPx / totalWidth);
+  }
+
   void resetSplitterDefaults() {
     _leftWidth = defaultLeftWidth;
     _rightWidth = defaultRightWidth;
     _bottomHeight = defaultBottomHeight;
+    _codeSplitRatio = defaultCodeSplitRatio;
     notifyListeners();
   }
 

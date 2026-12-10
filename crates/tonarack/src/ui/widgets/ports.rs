@@ -74,9 +74,9 @@ pub const PORT_MIN_COLUMN_WIDTH_PX: f32 = 44.0;
 /// Minimum column width for an empty input port container.
 pub const INPUT_PORT_EMPTY_MIN_WIDTH_PX: f32 = 24.0;
 /// Visual diameter of the circular hardware jack socket.
-const PORT_SOCKET_SIZE_PX: f32 = 15.0;
+const PORT_SOCKET_SIZE_PX: f32 = 14.0;
 /// Visual diameter of the jet-black inner 3.5mm jack bore inside each port socket.
-const PORT_SOCKET_BORE_SIZE_PX: f32 = 5.5;
+const PORT_SOCKET_BORE_SIZE_PX: f32 = 5.0;
 /// Jet-black inner jack bore color.
 const PORT_SOCKET_BORE_COLOR: Color = Color::srgb(0.05, 0.06, 0.08);
 /// Border thickness of the circular hardware jack socket.
@@ -583,12 +583,34 @@ fn highlight_port_circles_active(
             && src_pin.is_some_and(|spin| &port.pin_id == spin);
         let target_color = if is_source {
             get_port_color(port.data_type)
-        } else if port.is_input != source_is_input && src_id != Some(port.node_id) {
-            let compatible = if source_is_input {
-                port.data_type.is_compatible_with(&source_type)
+        } else if let (Some(sid), Some(spin)) = (src_id, src_pin) {
+            let source_dir = if source_is_input {
+                crate::ui::interaction::PortDirection::Input
             } else {
-                source_type.is_compatible_with(&port.data_type)
+                crate::ui::interaction::PortDirection::Output
             };
+            let cand_dir = if port.is_input {
+                crate::ui::interaction::PortDirection::Input
+            } else {
+                crate::ui::interaction::PortDirection::Output
+            };
+            let compatible = matches!(
+                crate::ui::interaction::connection_rules::validate_port_endpoints(
+                    crate::ui::interaction::connection_rules::PortEndpointSpec {
+                        node_id: sid,
+                        pin_id: spin,
+                        data_type: source_type,
+                        direction: source_dir,
+                    },
+                    crate::ui::interaction::connection_rules::PortEndpointSpec {
+                        node_id: port.node_id,
+                        pin_id: &port.pin_id,
+                        data_type: port.data_type,
+                        direction: cand_dir,
+                    },
+                ),
+                Ok(())
+            );
             if compatible {
                 Color::WHITE
             } else {

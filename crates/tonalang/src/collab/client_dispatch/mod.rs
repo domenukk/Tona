@@ -48,6 +48,18 @@ fn is_uninitialized_session_title(current: &str) -> bool {
 }
 
 impl CollabSessionManager {
+    pub(super) fn has_session_in_memory_or_storage(&self, norm_hash: &str) -> bool {
+        let in_memory = self
+            .sessions
+            .lock()
+            .is_ok_and(|guard| guard.contains_key(norm_hash));
+        in_memory
+            || self
+                .storage
+                .load_session(norm_hash)
+                .is_ok_and(|opt| opt.is_some())
+    }
+
     pub(super) fn ensure_zero_session_if_absent(
         &self,
         norm_hash: &str,
@@ -147,12 +159,12 @@ impl CollabSessionManager {
                 title,
             } => {
                 let candidate_title = normalize_initial_join_title(title.as_deref());
-                let _session =
-                    self.create_or_get_session(Some(&norm_hash), candidate_title.as_deref(), None)?;
+                let existed_before = self.has_session_in_memory_or_storage(&norm_hash);
+                let _session = self.create_or_get_session(Some(&norm_hash), None, None)?;
                 let mut adopted_title = false;
                 if let Some(init_title) = candidate_title {
                     let maybe_updated = self.with_session_mut(&norm_hash, |session| {
-                        if is_uninitialized_session_title(&session.title) {
+                        if !existed_before || is_uninitialized_session_title(&session.title) {
                             session.title = init_title;
                             session.updated_at_unix_ms =
                                 current_unix_ms().max(session.updated_at_unix_ms);
@@ -986,6 +998,10 @@ impl CollabSessionManager {
             }
             session.runtime.seek_to_beat(keyframe.anchor_beat.max(0.0));
             session.transport_sync.latest_keyframe = Some(keyframe.clone());
+            let mut latest = super::lock_unpoisoned(&self.latest_room_transport);
+            latest.seq = latest.seq.wrapping_add(1).max(1);
+            latest.keyframe = Some(keyframe.clone());
+            drop(latest);
             let ev = CollabServerEvent::TransportKeyframeBroadcast { keyframe };
             session.broadcast(&ev);
             Ok(Some(ev))

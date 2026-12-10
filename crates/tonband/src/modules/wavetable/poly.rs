@@ -456,6 +456,14 @@ impl WavetableNode {
             let inc = (f * cfg.inv_sr).clamp(-1.0, 1.0);
             self.poly_voices[v_idx].phase =
                 wrap_unit_phase_fast(self.poly_voices[v_idx].phase + inc);
+            if cfg.unison_voices > 1 {
+                let u_count = cfg
+                    .unison_voices
+                    .min(self.poly_voices[v_idx].voice_phases.len());
+                for ph in &mut self.poly_voices[v_idx].voice_phases[..u_count] {
+                    *ph = wrap_unit_phase_fast(*ph + inc);
+                }
+            }
             return (0.0, 0.0);
         }
         if cfg.unison_voices <= 1 {

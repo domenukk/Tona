@@ -317,6 +317,7 @@ pub fn check_jammer_bridge_command_allowed(
     };
     match cmd {
         StudioBridgeRequest::LoadScript { code, .. }
+        | StudioBridgeRequest::LoadScriptWithFiles { code, .. }
         | StudioBridgeRequest::LoadRemoteScript { code, .. } => {
             if is_destructive_ast_deletion(&cur_main, 0, cur_main.len(), code) {
                 return Err(String::from(
@@ -562,6 +563,7 @@ pub fn check_bridge_command_track_locks(
     };
     match cmd {
         StudioBridgeRequest::LoadScript { code, .. }
+        | StudioBridgeRequest::LoadScriptWithFiles { code, .. }
         | StudioBridgeRequest::LoadRemoteScript { code, .. } => {
             let mut next_files = cur_files;
             next_files.insert(String::from("main.tona"), code.clone());

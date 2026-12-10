@@ -451,7 +451,100 @@ pub enum WavEncodingFormat {
 /// - `channels`: Channel count (1 for mono, 2 for stereo).
 /// - `sample_rate`: Sample rate in Hz (e.g. 44100, 48000).
 /// - `format`: Desired WAV encoding format (Pcm16, Pcm24, or Float32).
-///
+fn init_wav_buffer(
+    sample_count: usize,
+    channels: u16,
+    sample_rate: u32,
+    format: WavEncodingFormat,
+) -> Vec<u8> {
+    let bits_per_sample: u16 = match format {
+        WavEncodingFormat::Pcm16 => 16,
+        WavEncodingFormat::Pcm24 => 24,
+        WavEncodingFormat::Float32 => 32,
+    };
+    let audio_format_code: u16 = match format {
+        WavEncodingFormat::Pcm16 | WavEncodingFormat::Pcm24 => WAV_FORMAT_PCM,
+        WavEncodingFormat::Float32 => WAV_FORMAT_IEEE_FLOAT,
+    };
+
+    let bytes_per_sample = u32::from(bits_per_sample / 8);
+    let block_align = channels * (bits_per_sample / 8);
+    let byte_rate = sample_rate * u32::from(block_align);
+    let data_len = (sample_count as u32).saturating_mul(bytes_per_sample);
+    let file_len = 36u32.saturating_add(data_len);
+
+    let mut wav = Vec::with_capacity(44 + data_len as usize);
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&file_len.to_le_bytes());
+    wav.extend_from_slice(b"WAVE");
+    wav.extend_from_slice(b"fmt ");
+    wav.extend_from_slice(&16u32.to_le_bytes());
+    wav.extend_from_slice(&audio_format_code.to_le_bytes());
+    wav.extend_from_slice(&channels.to_le_bytes());
+    wav.extend_from_slice(&sample_rate.to_le_bytes());
+    wav.extend_from_slice(&byte_rate.to_le_bytes());
+    wav.extend_from_slice(&block_align.to_le_bytes());
+    wav.extend_from_slice(&bits_per_sample.to_le_bytes());
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&data_len.to_le_bytes());
+    wav
+}
+
+#[inline]
+fn push_wav_sample_pcm16(wav: &mut Vec<u8>, sample: f32) {
+    const PCM16_MAX: f32 = 32767.0;
+    const PCM16_MIN: f32 = -32768.0;
+    let int_val = (sample * PCM16_MAX)
+        .clamp(PCM16_MIN, PCM16_MAX)
+        .fast_round() as i16;
+    wav.extend_from_slice(&int_val.to_le_bytes());
+}
+
+#[inline]
+fn push_wav_sample_pcm24(wav: &mut Vec<u8>, sample: f32) {
+    const PCM24_MAX: f32 = 8_388_607.0;
+    const PCM24_MIN: f32 = -8_388_608.0;
+    let bytes = ((sample * PCM24_MAX)
+        .clamp(PCM24_MIN, PCM24_MAX)
+        .fast_round() as i32)
+        .to_le_bytes();
+    wav.extend_from_slice(&bytes[..3]);
+}
+
+/// Encodes planar stereo `f32` PCM directly into a RIFF/WAVE byte buffer without an intermediate
+/// interleaved allocation or SHA-256 digest computation.
+#[must_use]
+pub fn encode_stereo_wav_bytes_raw(
+    left: &[f32],
+    right: &[f32],
+    sample_rate: u32,
+    format: WavEncodingFormat,
+) -> Vec<u8> {
+    let frames = left.len().min(right.len());
+    let mut wav = init_wav_buffer(frames.saturating_mul(2), 2, sample_rate, format);
+    match format {
+        WavEncodingFormat::Pcm16 => {
+            for (&l, &r) in left[..frames].iter().zip(&right[..frames]) {
+                push_wav_sample_pcm16(&mut wav, l);
+                push_wav_sample_pcm16(&mut wav, r);
+            }
+        }
+        WavEncodingFormat::Pcm24 => {
+            for (&l, &r) in left[..frames].iter().zip(&right[..frames]) {
+                push_wav_sample_pcm24(&mut wav, l);
+                push_wav_sample_pcm24(&mut wav, r);
+            }
+        }
+        WavEncodingFormat::Float32 => {
+            for (&l, &r) in left[..frames].iter().zip(&right[..frames]) {
+                wav.extend_from_slice(&l.to_le_bytes());
+                wav.extend_from_slice(&r.to_le_bytes());
+            }
+        }
+    }
+    wav
+}
+
 /// # Returns
 /// A tuple containing:
 /// 1. `Vec<u8>`: Valid WAV file byte buffer.
@@ -463,60 +556,16 @@ pub fn encode_wav_bytes(
     sample_rate: u32,
     format: WavEncodingFormat,
 ) -> (Vec<u8>, String) {
-    let bits_per_sample: u16 = match format {
-        WavEncodingFormat::Pcm16 => 16,
-        WavEncodingFormat::Pcm24 => 24,
-        WavEncodingFormat::Float32 => 32,
-    };
-    let audio_format_code: u16 = match format {
-        WavEncodingFormat::Pcm16 | WavEncodingFormat::Pcm24 => 1,
-        WavEncodingFormat::Float32 => 3,
-    };
-
-    let bytes_per_sample = u32::from(bits_per_sample / 8);
-    let block_align = channels * (bits_per_sample / 8);
-    let byte_rate = sample_rate * u32::from(block_align);
-    let data_len = pcm.len() as u32 * bytes_per_sample;
-    let file_len = 36 + data_len;
-
-    let mut wav = Vec::with_capacity(44 + data_len as usize);
-
-    wav.extend_from_slice(b"RIFF");
-    wav.extend_from_slice(&file_len.to_le_bytes());
-    wav.extend_from_slice(b"WAVE");
-
-    wav.extend_from_slice(b"fmt ");
-    wav.extend_from_slice(&16u32.to_le_bytes());
-    wav.extend_from_slice(&audio_format_code.to_le_bytes());
-    wav.extend_from_slice(&channels.to_le_bytes());
-    wav.extend_from_slice(&sample_rate.to_le_bytes());
-    wav.extend_from_slice(&byte_rate.to_le_bytes());
-    wav.extend_from_slice(&block_align.to_le_bytes());
-    wav.extend_from_slice(&bits_per_sample.to_le_bytes());
-
-    wav.extend_from_slice(b"data");
-    wav.extend_from_slice(&data_len.to_le_bytes());
-
+    let mut wav = init_wav_buffer(pcm.len(), channels, sample_rate, format);
     match format {
         WavEncodingFormat::Pcm16 => {
-            const PCM16_MAX: f32 = 32767.0;
-            const PCM16_MIN: f32 = -32768.0;
             for &sample in pcm {
-                let clamped = (sample * PCM16_MAX).clamp(PCM16_MIN, PCM16_MAX);
-                let int_val = clamped.fast_round() as i16;
-                wav.extend_from_slice(&int_val.to_le_bytes());
+                push_wav_sample_pcm16(&mut wav, sample);
             }
         }
         WavEncodingFormat::Pcm24 => {
-            const PCM24_MAX: f32 = 8_388_607.0;
-            const PCM24_MIN: f32 = -8_388_608.0;
             for &sample in pcm {
-                let clamped = (sample * PCM24_MAX).clamp(PCM24_MIN, PCM24_MAX);
-                let int_val = clamped.fast_round() as i32;
-                let bytes = int_val.to_le_bytes();
-                wav.push(bytes[0]);
-                wav.push(bytes[1]);
-                wav.push(bytes[2]);
+                push_wav_sample_pcm24(&mut wav, sample);
             }
         }
         WavEncodingFormat::Float32 => {

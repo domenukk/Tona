@@ -1,6 +1,6 @@
 ---
 name: dsp_module_development
-description: "Develop real-time safe audio DSP modules in pure Rust for the Tona audio engine using #[audio_node], GraphNode, SIMD, and fast math."
+description: "Develop real-time safe pure-Rust audio DSP modules for the Tona/tonband engine using #[audio_node], GraphNode, SIMD, and fast math. Use when implementing, optimizing, or registering a new Rust DSP node or fixing audio-thread safety/allocations. Don't use for authoring .tona music scripts (use tona) or tuning synth/FX patches inside .tona files (use sound_design or mixing_and_routing)."
 ---
 
 # Audio Engine DSP Module Development

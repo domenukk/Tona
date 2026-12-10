@@ -5,6 +5,7 @@ use super::{
     CALLEE_FAST, CALLEE_SLOW, Environment, Evaluator, Expression, HashMap, KW_ROOT, KW_SCALE,
     RuntimeValue, String, ToString, Vec, parse_note, theory_melody, vec,
 };
+use crate::evaluator::decibels::{BindingUnit, set_binding_unit_in_env};
 
 /// Known bundled library sample pack prefixes accepted for `@pack/...` URIs (`SPEC.md` §14.1).
 /// Removed legacy doc prefixes `@breaks` and `@vocals` are intentionally absent.
@@ -532,7 +533,7 @@ impl Evaluator {
         });
         let mut bound_args = Vec::with_capacity(params.len());
         for (i, (p_name, default_expr)) in params.iter().enumerate() {
-            let (arg_val, is_db) = if let Some(named) = named_args.and_then(|n| {
+            let (arg_val, unit) = if let Some(named) = named_args.and_then(|n| {
                 n.get(p_name).or_else(|| {
                     n.iter()
                         .find(|(k, _)| {
@@ -544,33 +545,27 @@ impl Evaluator {
                 })
             }) {
                 let eff_caller: &mut Environment = arg_env_opt.as_mut().unwrap_or(&mut *caller_env);
-                let db =
-                    crate::evaluator::decibels::decibel_expr_in_env(named, eff_caller).is_some();
-                (self.eval_expression(named, eff_caller), db)
+                let unit = BindingUnit::of_expr(named, eff_caller);
+                (self.eval_expression(named, eff_caller), unit)
             } else if let Some(pos) = args.get(i) {
                 let eff_caller: &mut Environment = arg_env_opt.as_mut().unwrap_or(&mut *caller_env);
-                let db = crate::evaluator::decibels::decibel_expr_in_env(pos, eff_caller).is_some();
-                (self.eval_expression(pos, eff_caller), db)
+                let unit = BindingUnit::of_expr(pos, eff_caller);
+                (self.eval_expression(pos, eff_caller), unit)
             } else if let Some(def) = default_expr {
-                let db =
-                    crate::evaluator::decibels::decibel_expr_in_env(def, &eval_def_env).is_some();
-                (self.eval_expression(def, &mut eval_def_env), db)
+                let unit = BindingUnit::of_expr(def, &eval_def_env);
+                (self.eval_expression(def, &mut eval_def_env), unit)
             } else {
-                (RuntimeValue::Number(0.0), false)
+                (RuntimeValue::Number(0.0), BindingUnit::Plain)
             };
-            bound_args.push((p_name.clone(), arg_val, is_db));
+            bound_args.push((p_name.clone(), arg_val, unit));
         }
         let mut local_env = eval_def_env.child_scope_with_capacity(bound_args.len() * 2 + 1);
         if !def_name.is_empty() && !eval_def_env.contains(&def_name) {
             local_env.set(def_name, self_val);
         }
-        for (p_name, arg_val, is_db) in bound_args {
+        for (p_name, arg_val, unit) in bound_args {
             local_env.set(p_name.clone(), arg_val);
-            crate::evaluator::decibels::set_or_clear_binding_db_unit_in_env(
-                &p_name,
-                is_db,
-                &mut local_env,
-            );
+            set_binding_unit_in_env(&p_name, unit, &mut local_env);
         }
         for stmt in &body {
             self.eval_statement(stmt, &mut local_env);
@@ -653,8 +648,8 @@ impl Evaluator {
         {
             local_env.set(callee.to_string(), self_val);
         }
-        for (p_name, arg_val) in bound_args {
-            local_env.set(p_name, arg_val);
+        for bound in bound_args {
+            bound.bind_in(&mut local_env);
         }
         let mut last_val: Option<RuntimeValue> = None;
         for stmt in &body {
@@ -677,7 +672,7 @@ impl Evaluator {
         params: &[String],
         ctx: &mut CallInvocationCtx<'_>,
         require_all_params: bool,
-    ) -> Vec<(String, RuntimeValue)> {
+    ) -> Vec<BoundArgument> {
         let display_name = if ctx.callee.is_empty() {
             "anonymous function"
         } else {
@@ -734,10 +729,13 @@ impl Evaluator {
         }
         let mut bound_args = Vec::with_capacity(params.len());
         for (i, p_name) in params.iter().enumerate() {
-            let arg_val = if let Some(named) = ctx.named_args.and_then(|n| n.get(p_name)) {
-                self.eval_expression(named, ctx.caller_env)
-            } else if let Some(pos) = ctx.args.get(i) {
-                self.eval_expression(pos, ctx.caller_env)
+            let supplied = ctx
+                .named_args
+                .and_then(|n| n.get(p_name))
+                .or_else(|| ctx.args.get(i));
+            let (arg_val, unit) = if let Some(expr) = supplied {
+                let unit = BindingUnit::of_expr(expr, ctx.caller_env);
+                (self.eval_expression(expr, ctx.caller_env), unit)
             } else {
                 if require_all_params {
                     self.emit_strict_diag(
@@ -751,9 +749,13 @@ impl Evaluator {
                         None,
                     );
                 }
-                RuntimeValue::Number(0.0)
+                (RuntimeValue::Number(0.0), BindingUnit::Plain)
             };
-            bound_args.push((p_name.clone(), arg_val));
+            bound_args.push(BoundArgument {
+                name: p_name.clone(),
+                value: arg_val,
+                unit,
+            });
         }
         bound_args
     }
@@ -808,8 +810,8 @@ impl Evaluator {
                 if !ctx.callee.is_empty() && !params.iter().any(|p| p == ctx.callee) {
                     local_env.set(ctx.callee.to_string(), self_val);
                 }
-                for (p_name, arg_val) in bound_args {
-                    local_env.set(p_name, arg_val);
+                for bound in bound_args {
+                    bound.bind_in(&mut local_env);
                 }
                 self.eval_expression(&body, &mut local_env)
             }
@@ -868,6 +870,22 @@ impl Evaluator {
             .or_else(|| env.get(resolved))
             .cloned()?;
         self.eval_user_callable(callee, func, args, named_args, env, None)
+    }
+}
+
+/// One argument bound to a parameter of a user `fn` or lambda, with the unit it was written in.
+struct BoundArgument {
+    name: String,
+    value: RuntimeValue,
+    unit: BindingUnit,
+}
+
+impl BoundArgument {
+    /// Binds the value and its unit tag in the callee scope, so `wobble(1/8)` reaching
+    /// `Lfo(rate: rate)` and `level(-6db)` reaching `.gain(amount)` convert like the literals.
+    fn bind_in(self, env: &mut Environment) {
+        set_binding_unit_in_env(&self.name, self.unit, env);
+        env.set(self.name, self.value);
     }
 }
 

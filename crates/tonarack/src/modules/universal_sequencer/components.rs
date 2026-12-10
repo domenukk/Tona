@@ -86,10 +86,6 @@ pub struct SequencerViewModeButton {
 #[derive(Component, Debug, Clone)]
 pub struct SequencerPlayButton;
 
-/// `PlayButtonLabel` struct.
-#[derive(Component, Debug, Clone)]
-pub struct PlayButtonLabel;
-
 /// `SequencerClearButton` struct.
 #[derive(Component, Debug, Clone)]
 pub struct SequencerClearButton;
@@ -182,9 +178,6 @@ pub struct SequencerBpmDisplay;
 pub struct SequencerBpmArrow {
     pub increment: bool,
 }
-
-#[derive(Component, Debug)]
-pub struct BpmInputBuffer(pub String);
 
 #[derive(Component, Debug)]
 pub struct BpmValueLabel;

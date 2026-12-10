@@ -211,11 +211,11 @@ void main() {
             find.byKey(const Key('in_code_cutoff_scrubber')),
           );
           expect(cutoffScrubber.isGuiHighlightActive, isFalse);
-          expect(cutoffScrubber.tokenSpan.rawValue, closeTo(12500.0, 1.0));
+          expect(cutoffScrubber.tokenSpan.rawValue, closeTo(8800.0, 1.0));
           expect(
             find.descendant(
               of: find.byKey(const Key('in_code_cutoff_scrubber')),
-              matching: find.text('12.5'),
+              matching: find.text('8.8'),
             ),
             findsOneWidget,
           );
@@ -315,12 +315,14 @@ void main() {
           );
           expect(headerIconSvg.icon, equals(TonaIcon.grid));
 
-          // Verify vertical auto-centering on lead·drop (C4..C5 spans 12 semitones <= 14-row auto-fit cap)
+          // Verify vertical auto-centering on lead·drop in Scale fold mode (C4..G5 = 12 scale+active rows <= 16-row auto-fit cap)
           final leadDropIdx = controller.lens.melodicSequences.indexWhere(
             (s) => s.instrumentId == 'lead' && s.sectionName.contains('drop'),
           );
           expect(leadDropIdx, greaterThanOrEqualTo(0));
           controller.selectMelodicSequence(leadDropIdx);
+          await tester.pumpAndSettle();
+          await tester.tap(find.byKey(const Key('piano_roll_fold_scale_btn')));
           await tester.pumpAndSettle();
 
           final prRootRect = tester.getRect(
@@ -351,7 +353,9 @@ void main() {
             );
           }
 
-          // On multi-octave lead·intro (G3..Bb4, 16 semitones), Fold Active via Tools fits all active pitches unclipped
+          // On multi-octave lead·intro (C4..G5, 20 chromatic rows), exit Scale fold and verify Fold Active via Tools fits all active pitches unclipped
+          await tester.tap(find.byKey(const Key('piano_roll_fold_scale_btn')));
+          await tester.pumpAndSettle();
           final leadIntroIdx = controller.lens.melodicSequences.indexWhere(
             (s) => s.instrumentId == 'lead' && s.sectionName.contains('intro'),
           );

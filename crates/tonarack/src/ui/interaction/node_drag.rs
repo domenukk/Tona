@@ -5,6 +5,7 @@ use crate::{audio::graph::AudioGraph, ui::interactions::node::handle_node_drag};
 
 pub(super) const TAP_MAX_DURATION_SECS: f64 = 0.35;
 const TAP_MAX_DISTANCE_PX: f32 = 6.0;
+const DOUBLE_CLICK_FOCUS_WINDOW_SECS: f64 = 0.36;
 const NODE_SNAP_GRID_PX: f32 = 24.0;
 
 pub fn handle_dragging_node(
@@ -68,7 +69,19 @@ pub fn handle_dragging_node(
                         }
                     }
                 }
-                super::pan_zoom::focus_zoom_to_node(params, entity);
+                let now = params.time.elapsed_secs_f64();
+                let is_double_tap = params
+                    .state
+                    .last_node_tap
+                    .is_some_and(|(prev_ent, prev_t)| {
+                        prev_ent == entity && now - prev_t <= DOUBLE_CLICK_FOCUS_WINDOW_SECS
+                    });
+                if is_double_tap {
+                    params.state.last_node_tap = None;
+                    super::pan_zoom::focus_zoom_to_node(params, entity);
+                } else {
+                    params.state.last_node_tap = Some((entity, now));
+                }
             }
         } else {
             bevy::log::debug!("Not dropped in trash. Deleted = false");
@@ -186,7 +199,7 @@ fn stabilize_node_positions(params: &mut GraphInteractions, snap_entity: Option<
 const MIN_UNDO_MOVE_DIST_PX: f32 = 1.0;
 
 fn commit_multi_move_undo_if_needed(params: &mut GraphInteractions) {
-    if params.undo_stack.is_none() || params.state.drag_initial_positions.len() < 2 {
+    if params.undo_stack.is_none() || params.state.drag_initial_positions.is_empty() {
         return;
     }
     let moves: Vec<(crate::audio::graph::NodeId, Vec2, Vec2)> = params

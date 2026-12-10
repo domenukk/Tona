@@ -210,7 +210,62 @@ fn format_section_row(sec: &crate::ast::SongSectionRow) -> String {
     if let Some(morph) = &sec.morph {
         tokens.push(format!("morph: {}", fmt_dur(morph)));
     }
+    append_custom_clip_props(&mut tokens, &sec.props);
     format!("    {}", tokens.join(" "))
+}
+
+fn format_custom_clip_prop_value(val: &str) -> String {
+    let trimmed = val.trim();
+    if trimmed.is_empty() {
+        return String::from("\"\"");
+    }
+    let is_bare_tag = trimmed.starts_with('#')
+        && trimmed.len() > 1
+        && trimmed[1..]
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    let is_bare_ident = trimmed
+        .bytes()
+        .next()
+        .is_some_and(|b| b.is_ascii_alphabetic() || b == b'_')
+        && trimmed
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_');
+    let dot_count = trimmed.bytes().filter(|&b| b == b'.').count();
+    let is_bare_unsigned_num = trimmed.bytes().next().is_some_and(|b| b.is_ascii_digit())
+        && dot_count <= 1
+        && !trimmed.ends_with('.')
+        && trimmed.bytes().all(|b| b.is_ascii_digit() || b == b'.');
+    if is_bare_tag || is_bare_ident || is_bare_unsigned_num {
+        String::from(trimmed)
+    } else {
+        format!("\"{}\"", escape_tona_quoted_str(trimmed))
+    }
+}
+
+const CANONICAL_CUSTOM_CLIP_PROP_KEYS: [&str; 5] = [
+    "transition",
+    "warp_markers",
+    "markers",
+    "crossfade",
+    "xfade",
+];
+
+fn append_custom_clip_props(out: &mut Vec<String>, entries: &[crate::ast::SongClipPropEntry]) {
+    for entry in entries {
+        if let crate::ast::SongClipProp::Custom { key, val } = &entry.prop {
+            let clean_key = key.trim();
+            if CANONICAL_CUSTOM_CLIP_PROP_KEYS
+                .iter()
+                .any(|allowed| clean_key.eq_ignore_ascii_case(allowed))
+            {
+                out.push(format!(
+                    "{clean_key}: {}",
+                    format_custom_clip_prop_value(val)
+                ));
+            }
+        }
+    }
 }
 
 fn format_track_row(t: &crate::ast::SongTrackRow) -> String {
@@ -279,6 +334,7 @@ fn format_track_row(t: &crate::ast::SongTrackRow) -> String {
     if let Some(c) = t.color() {
         props.push(format!("color: #{}", canonicalize_tona_color_name(c)));
     }
+    append_custom_clip_props(&mut props, &t.props);
     let prop_suffix = if props.is_empty() {
         String::new()
     } else {
@@ -911,4 +967,46 @@ pub fn delete_song_meter_change_in_source(
     }
     working.replace_range(song_start..song_end, &format_song_block_content(&sb.rows));
     Ok(crate::formatter::format_script(&working))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_custom_clip_prop_value;
+    use crate::{lexer::Lexer, types::TokenType};
+
+    #[test]
+    fn format_custom_clip_prop_value_round_trips_single_token() {
+        for (raw, expected) in [
+            ("#equal_power", "#equal_power"),
+            ("equal_power", "equal_power"),
+            ("12", "12"),
+            ("0.5", "0.5"),
+            ("equal-power", "\"equal-power\""),
+            ("fade-in", "\"fade-in\""),
+            ("#cut-in", "\"#cut-in\""),
+            ("-3", "\"-3\""),
+            ("+2", "\"+2\""),
+            ("1.2.3", "\"1.2.3\""),
+            ("0.5b", "\"0.5b\""),
+            ("", "\"\""),
+            ("a b", "\"a b\""),
+        ] {
+            let formatted = format_custom_clip_prop_value(raw);
+            assert_eq!(formatted, expected, "raw={raw:?}");
+            let mut lexer = Lexer::new(&formatted);
+            let tokens = lexer.tokenize().expect("formatted custom prop must lex");
+            assert!(
+                lexer.diagnostics.is_empty(),
+                "unexpected lexer diagnostics for {formatted}: {:?}",
+                lexer.diagnostics
+            );
+            let non_eof: Vec<_> = tokens
+                .into_iter()
+                .filter(|t| t.token_type != TokenType::Eof)
+                .collect();
+            assert_eq!(non_eof.len(), 1, "expected 1 token for {formatted}");
+            assert_eq!(non_eof[0].value.as_str(), raw, "raw={raw:?}");
+            assert!(non_eof[0].unit.is_none(), "unexpected unit for {formatted}");
+        }
+    }
 }

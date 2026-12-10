@@ -25,14 +25,7 @@ kick = Drum(
         high_freq: 7.5khz,
         high: 0.4db,
     )
-    .compress(
-        thresh: -15db,
-        ratio: 3.2,
-        attack: 4ms,
-        release: 48ms,
-        knee: 3db,
-        makeup: 0.8db,
-    )
+    .compress(thresh: -15db, ratio: 3.2, attack: 4ms, release: 48ms, knee: 3db, makeup: 0.8db)
 
 snare = Drum(
     #snare,
@@ -175,12 +168,7 @@ acid_line = PolySynth(
     slop: 0.18,
 )
     .hpf(220hz)
-    .distortion(
-        #overdrive,
-        drive: 0.18,
-        mix: 0.28,
-        oversample: 2,
-    )
+    .distortion(#overdrive, drive: 0.18, mix: 0.28, oversample: 1)
     .lpf(1.8khz)
 
 modular_seq = Synth(
@@ -374,12 +362,7 @@ noise_sweep = Synth(
 )
     .hpf(620hz)
     .lpf(3.6khz)
-    .phaser(
-        rate: 0.36hz,
-        depth: 0.42,
-        feedback: 0.32,
-        mix: 0.24,
-    )
+    .phaser(rate: 0.36hz, depth: 0.42, feedback: 0.32, mix: 0.24)
 
 // 4. LFO modulators, automated ladder filters & FX buses
 mod_phaser_lfo  = Lfo(rate: 0.19hz, depth: 0.14, shape: #triangle)
@@ -389,25 +372,12 @@ pad_chorus_lfo  = Lfo(rate: 0.13hz, depth: 0.16, shape: #sine)
 clap_bus = Bus(snare, clap)
     .hpf(140hz)
     .lpf(4.8khz)
-    .reverb(
-        mix: 0.18,
-        decay: 0.42s,
-        damp: 0.5,
-        pre_delay: 18ms,
-        width: 1,
-        mod_depth: 0,
-    )
+    .reverb(mix: 0.18, decay: 0.42s, damp: 0.5, pre_delay: 18ms, width: 1, mod_depth: 0)
 
 hat_bus = Bus(hat_c, hat_o, ride)
     .hpf(620hz)
-hat_lpf = LowPass(cutoff: 12.6khz, q: 0.707)
-hat_chorus = Chorus(
-    rate: 0.58hz,
-    depth: 0.45,
-    mix: 0.42,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+hat_lpf    = LowPass(cutoff: 12.6khz, q: 0.707)
+hat_chorus = Chorus(rate: 0.58hz, depth: 0.45, mix: 0.42, mode: #ensemble, warmth: 0.34)
 
 tom_sc = Compressor(
     thresh: -16db,
@@ -428,12 +398,7 @@ sub_sc = Compressor(
 )
 sub_demask = SpectralDemask(amount: 0.65)
 
-bass_flt = LadderFilter(
-    cutoff: 1.6khz,
-    res: 0.38,
-    drive: 1.22,
-    oversample: 2,
-)
+bass_flt = LadderFilter(cutoff: 1.6khz, res: 0.38, drive: 1.22, oversample: 1)
 bass_sc = Compressor(
     thresh: -16db,
     ratio: 4.2,
@@ -445,12 +410,7 @@ bass_sc = Compressor(
 )
 bass_demask = SpectralDemask(amount: 0.58)
 
-acid_flt = LadderFilter(
-    cutoff: 1.6khz,
-    res: 0.32,
-    drive: 1.16,
-    oversample: 2,
-)
+acid_flt   = LadderFilter(cutoff: 1.6khz, res: 0.32, drive: 1.16, oversample: 1)
 acid_delay = PingPongDelay(time: 326ms, feedback: 0.26, mix: 0.2)
 acid_sc = Compressor(
     thresh: -16db,
@@ -461,19 +421,9 @@ acid_sc = Compressor(
     sidechain_hpf: 20hz,
 )
 
-mod_flt = LadderFilter(
-    cutoff: 3.4khz,
-    res: 0.36,
-    drive: 1.16,
-    oversample: 2,
-)
-mod_phaser = Phaser(
-    rate: 0.24hz,
-    depth: 0.48,
-    feedback: 0.32,
-    mix: 0.28,
-)
-mod_delay = PingPongDelay(time: 217ms, feedback: 0.28, mix: 0.22)
+mod_flt    = LadderFilter(cutoff: 3.4khz, res: 0.36, drive: 1.16, oversample: 1)
+mod_phaser = Phaser(rate: 0.24hz, depth: 0.48, feedback: 0.32, mix: 0.28)
+mod_delay  = PingPongDelay(time: 217ms, feedback: 0.28, mix: 0.22)
 mod_rev = Reverb(
     mode: #plate,
     mix: 0.22,
@@ -493,12 +443,7 @@ mod_sc = Compressor(
     sidechain_hpf: 20hz,
 )
 
-wt_flt = LadderFilter(
-    cutoff: 3.9khz,
-    res: 0.34,
-    drive: 1.12,
-    oversample: 2,
-)
+wt_flt   = LadderFilter(cutoff: 3.9khz, res: 0.34, drive: 1.12, oversample: 1)
 wt_delay = PingPongDelay(time: 326ms, feedback: 0.28, mix: 0.22)
 wt_sc = Compressor(
     thresh: -16db,
@@ -509,20 +454,9 @@ wt_sc = Compressor(
     sidechain_hpf: 20hz,
 )
 
-stab_flt = LadderFilter(
-    cutoff: 1.5khz,
-    res: 0.38,
-    drive: 1.2,
-    oversample: 2,
-)
-stab_chorus = Chorus(
-    rate: 0.38hz,
-    depth: 0.48,
-    mix: 0.36,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-stab_delay = PingPongDelay(time: 326ms, feedback: 0.28, mix: 0.22)
+stab_flt    = LadderFilter(cutoff: 1.5khz, res: 0.38, drive: 1.2, oversample: 1)
+stab_chorus = Chorus(rate: 0.38hz, depth: 0.48, mix: 0.36, mode: #ensemble, warmth: 0.34)
+stab_delay  = PingPongDelay(time: 326ms, feedback: 0.28, mix: 0.22)
 stab_rev = Reverb(
     mode: #plate,
     mix: 0.22,
@@ -542,20 +476,9 @@ stab_sc = Compressor(
     sidechain_hpf: 20hz,
 )
 
-pad_flt = LadderFilter(
-    cutoff: 1.3khz,
-    res: 0.26,
-    drive: 1.08,
-    oversample: 2,
-)
-pad_chorus = Chorus(
-    rate: 0.24hz,
-    depth: 0.54,
-    mix: 0.42,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-pad_delay = PingPongDelay(time: 326ms, feedback: 0.34, mix: 0.26)
+pad_flt    = LadderFilter(cutoff: 1.3khz, res: 0.26, drive: 1.08, oversample: 1)
+pad_chorus = Chorus(rate: 0.24hz, depth: 0.54, mix: 0.42, mode: #ensemble, warmth: 0.34)
+pad_delay  = PingPongDelay(time: 326ms, feedback: 0.34, mix: 0.26)
 pad_rev = Reverb(
     mode: #plate,
     mix: 0.42,
@@ -575,12 +498,7 @@ pad_sc = Compressor(
     sidechain_hpf: 20hz,
 )
 
-lead_flt = LadderFilter(
-    cutoff: 3.8khz,
-    res: 0.4,
-    drive: 1.22,
-    oversample: 2,
-)
+lead_flt   = LadderFilter(cutoff: 3.8khz, res: 0.4, drive: 1.22, oversample: 1)
 lead_delay = PingPongDelay(time: 326ms, feedback: 0.28, mix: 0.22)
 lead_rev = Reverb(
     mode: #plate,
@@ -601,12 +519,7 @@ lead_sc = Compressor(
     sidechain_hpf: 20hz,
 )
 
-riser_flt = LadderFilter(
-    cutoff: 1.2khz,
-    res: 0.38,
-    drive: 1.12,
-    oversample: 2,
-)
+riser_flt = LadderFilter(cutoff: 1.2khz, res: 0.38, drive: 1.12, oversample: 1)
 riser_rev = Reverb(
     mode: #plate,
     mix: 0.28,
@@ -617,20 +530,9 @@ riser_rev = Reverb(
     mod_depth: 0,
     er_level: 0.22,
 )
-riser_sc = Compressor(
-    thresh: -16db,
-    ratio: 3,
-    attack: 4ms,
-    release: 70ms,
-    makeup: 1.2db,
-)
+riser_sc = Compressor(thresh: -16db, ratio: 3, attack: 4ms, release: 70ms, makeup: 1.2db)
 
-noise_flt = LadderFilter(
-    cutoff: 1.1khz,
-    res: 0.34,
-    drive: 1.08,
-    oversample: 2,
-)
+noise_flt   = LadderFilter(cutoff: 1.1khz, res: 0.34, drive: 1.08, oversample: 1)
 noise_delay = PingPongDelay(time: 217ms, feedback: 0.32, mix: 0.22)
 noise_rev = Reverb(
     mode: #plate,
@@ -642,13 +544,7 @@ noise_rev = Reverb(
     mod_depth: 0,
     er_level: 0.22,
 )
-noise_sc = Compressor(
-    thresh: -16db,
-    ratio: 3,
-    attack: 4ms,
-    release: 70ms,
-    makeup: 1db,
-)
+noise_sc = Compressor(thresh: -16db, ratio: 3, attack: 4ms, release: 70ms, makeup: 1db)
 
 // 5. Studio mastering chain & signal routing
 mid_high_comp = Compressor(

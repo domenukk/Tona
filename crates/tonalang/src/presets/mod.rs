@@ -46,7 +46,16 @@ impl TonaPreset {
 /// core genre sketch templates, extended sketches, and advanced showcase presets.
 #[must_use]
 pub fn get_presets() -> Vec<TonaPreset> {
-    let mut presets = techno_and_synthwave_presets();
+    let mut presets = alloc::vec![TonaPreset {
+        id: String::from("neon_arcade_1994_vaporwave"),
+        name: String::from("Neon Arcade 1994"),
+        category: String::from("Vaporwave"),
+        description: String::from(
+            "Slowed 4-on-the-floor Eb Minor vaporwave with heavy sidechain pump and VHS pads.",
+        ),
+        code: String::from(crate::DEFAULT_INITIAL_SCRIPT),
+    }];
+    presets.extend(techno_and_synthwave_presets());
     presets.extend(genre_sketch_presets());
     presets.extend(extended_sketch_presets());
     presets.extend(showcase_presets());

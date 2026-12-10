@@ -439,6 +439,19 @@ void main() {
             );
           }
 
+          // On desktop, quick-token bar starts collapsed to reduce clutter and toggles open cleanly
+          final Finder quickToggle = find.byKey(
+            const Key('editor_completions_toggle_button'),
+          );
+          if (find
+                  .byKey(AppConstants.touchAutocompleteBarKey)
+                  .evaluate()
+                  .isEmpty &&
+              quickToggle.evaluate().isNotEmpty) {
+            await tester.tap(quickToggle);
+            await tester.pumpAndSettle();
+          }
+
           // Both TouchAutocompleteBar and InCodeValueTouchRibbon are genuinely visible with height > 0
           final Finder autocompleteBar = find.byKey(
             AppConstants.touchAutocompleteBarKey,

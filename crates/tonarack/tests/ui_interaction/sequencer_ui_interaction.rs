@@ -3,9 +3,8 @@ mod tests {
     use bevy::prelude::*;
     use tonarack::{
         audio::backend::AudioCommand,
-        modules::universal_sequencer::{
-            PlayButtonLabel, SequencerPlayButton, UniversalSequencerPlugin,
-        },
+        modules::universal_sequencer::{SequencerPlayButton, UniversalSequencerPlugin},
+        ui::widgets::svg_icons::{SvgIcon, SvgIconKind},
     };
     use vut::Interaction;
 
@@ -30,17 +29,22 @@ mod tests {
             ..Default::default()
         });
 
-        // Spawn Button
+        // Spawn Button with vector SvgIcon child
+        let mut icon_entity = Entity::PLACEHOLDER;
         let button_entity = app
             .world_mut()
             .spawn((
                 Node::default(),
                 SequencerPlayButton,
                 Interaction::Pressed, // Simulate click
-                PlayButtonLabel,
             ))
             .with_children(|parent| {
-                parent.spawn(Text::new("PLAY"));
+                icon_entity = parent
+                    .spawn(SvgIcon {
+                        kind: SvgIconKind::PlayTriangle,
+                        color: Color::WHITE,
+                    })
+                    .id();
             })
             .id();
         assert!(
@@ -67,6 +71,11 @@ mod tests {
         assert!(
             found_play_cmd,
             "Should have sent SetTransportPlaying command"
+        );
+        assert_eq!(
+            app.world().get::<SvgIcon>(icon_entity).unwrap().kind,
+            SvgIconKind::StopSquare,
+            "Sequencer play icon should switch to StopSquare while playing"
         );
     }
 }

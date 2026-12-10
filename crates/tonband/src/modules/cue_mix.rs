@@ -3,6 +3,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::graph::{AudioBufferPool, DataValue, ProcessContext};
 
+/// Listed maximum `metronome_sound` preset index (`0..=2`).
+const MAX_METRONOME_SOUND: f32 = 2.0;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct CueMixState {
@@ -32,9 +35,9 @@ crate::impl_node_state!(CueMixState, "CueMix", {
     }
     fn set_parameter_fast(&mut self, idx: u32, value: f32) {
         match idx {
-            0 => self.cue_mix = value,
+            0 => self.cue_mix = value.clamp(0.0, 1.0),
             1 => self.metronome_volume = value.clamp(0.0, 1.0),
-            2 => self.metronome_sound = value,
+            2 => self.metronome_sound = value.clamp(0.0, MAX_METRONOME_SOUND),
             _ => {}
         }
     }
@@ -221,7 +224,7 @@ impl CueMixNode {
                     self.metronome_volume = v.clamp(0.0, 1.0);
                 }
                 "metronome_sound" => {
-                    self.metronome_sound = v;
+                    self.metronome_sound = v.clamp(0.0, MAX_METRONOME_SOUND);
                 }
                 _ => {}
             }

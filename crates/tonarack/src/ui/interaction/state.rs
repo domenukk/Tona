@@ -73,6 +73,8 @@ pub struct InteractionState {
     pub selected_wire: Option<Entity>,
     /// The port currently hovered during a drag (for snapping).
     pub hovered_port: Option<(NodeId, String)>,
+    /// Nearest incompatible port hovered during a drag, with the exact rejection reason for UI display.
+    pub hovered_invalid_port: Option<super::connection_rules::HoveredInvalidPort>,
     /// The port from which an existing wire was just detached during an active wire drag.
     pub detached_port: Option<(NodeId, String)>,
     /// Flag to prevent immediate idle interaction after a connection
@@ -107,6 +109,10 @@ pub struct InteractionState {
     pub drag_initial_positions: Vec<(NodeId, Vec2)>,
     /// Set when `Shift+Click` presses an already-selected node so a tap deselects it.
     pub shift_deselect_on_tap: Option<Entity>,
+    /// Last tapped `(node_entity, elapsed_secs)` for intentional double-click focus-zoom.
+    pub last_node_tap: Option<(Entity, f64)>,
+    /// Elapsed timestamp of the last empty-canvas tap for intentional double-click Fit Patch.
+    pub last_bg_tap_secs: Option<f64>,
 }
 
 impl Default for InteractionState {
@@ -127,6 +133,7 @@ impl Default for InteractionState {
             dragging_node: None,
             selected_wire: None,
             hovered_port: None,
+            hovered_invalid_port: None,
             detached_port: None,
             just_connected: false,
             drag_start_time: 0.0,
@@ -144,6 +151,8 @@ impl Default for InteractionState {
             marquee_base_selection: Vec::new(),
             drag_initial_positions: Vec::new(),
             shift_deselect_on_tap: None,
+            last_node_tap: None,
+            last_bg_tap_secs: None,
         }
     }
 }

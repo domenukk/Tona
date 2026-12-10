@@ -10,6 +10,7 @@ import 'studio_models.dart';
 export 'studio_bridge_events.dart';
 
 part 'studio_document_lens_part.dart';
+part 'studio_presets_catalog_part.dart';
 part 'studio_telemetry_part.dart';
 
 /// Song section lens (`SectionLens` in `crates/tonalang/src/lens/arrangement_and_fx.rs`).
@@ -247,6 +248,8 @@ class TonaDiagnostic {
     required this.column,
     required this.severity,
     required this.suggestion,
+    this.code,
+    this.help,
   });
 
   factory TonaDiagnostic.fromJson(Map<String, dynamic> json) {
@@ -259,6 +262,8 @@ class TonaDiagnostic {
           1,
       severity: (json['severity'] as String?) ?? 'error',
       suggestion: json['suggestion'] as String?,
+      code: json['code'] as String?,
+      help: json['help'] as String?,
     );
   }
 
@@ -267,8 +272,13 @@ class TonaDiagnostic {
   final int column;
   final String severity;
   final String? suggestion;
+  final String? code;
+  final String? help;
 
   bool get isError => severity.toLowerCase() == 'error';
+
+  DiagnosticCodeKind get codeKind =>
+      DiagnosticCodeKind.fromWire(code, message: message);
 }
 
 /// Typed peer focus target kind matching Rust's `PeerFocus` enum (`M13.7`).

@@ -7,9 +7,8 @@ use super::{ModuleDescriptor, ModuleRegistry};
 use crate::modules::names::MODULE_NET_DSP;
 #[cfg(feature = "all_modules")]
 use crate::modules::names::{
-    MODULE_ARRANGER_CLOCK, MODULE_AUDIO_TO_MIDI, MODULE_DJ_STEM_MIXER, MODULE_EFFECTS_PROCESSOR,
-    MODULE_EXTERNAL_HARDWARE_FX, MODULE_FROZEN_TRACK, MODULE_HARDWARE_PING, MODULE_MOD_EFFECT,
-    MODULE_NOTE_TO_FREQUENCY, MODULE_SPECTRAL, MODULE_VOICE_COMBINER,
+    MODULE_ARRANGER_CLOCK, MODULE_AUDIO_TO_MIDI, MODULE_DJ_STEM_MIXER, MODULE_EXTERNAL_HARDWARE_FX,
+    MODULE_FROZEN_TRACK, MODULE_HARDWARE_PING, MODULE_NOTE_TO_FREQUENCY,
 };
 use crate::modules::names::{
     MODULE_AUDIO_MOD_MATRIX, MODULE_CORRELATION_METER, MODULE_CV_OUT, MODULE_DMX_OUT,
@@ -22,6 +21,10 @@ use crate::modules::names::{
 };
 #[cfg(all(feature = "std", feature = "all_modules", not(target_arch = "wasm32")))]
 use crate::modules::names::{MODULE_CLAP, MODULE_VST3};
+#[cfg(feature = "synth-fx")]
+use crate::modules::names::{
+    MODULE_EFFECTS_PROCESSOR, MODULE_MOD_EFFECT, MODULE_SPECTRAL, MODULE_VOICE_COMBINER,
+};
 
 impl ModuleRegistry {
     /// Registers visual and external signal sink modules into the registry.
@@ -468,7 +471,7 @@ impl ModuleRegistry {
             factory: || Box::new(crate::modules::metering::VuMeterNode::default()),
         });
 
-        #[cfg(feature = "all_modules")]
+        #[cfg(feature = "synth-fx")]
         {
             reg.register(ModuleDescriptor {
                 name: MODULE_MOD_EFFECT,
@@ -501,16 +504,6 @@ impl ModuleRegistry {
             });
 
             reg.register(ModuleDescriptor {
-                name: MODULE_AUDIO_TO_MIDI,
-                category: "utility",
-                aliases: &["pitch_to_midi", "audio2midi"],
-                parameter_aliases: &[],
-                macro_parameters: &["threshold", "min_freq", "max_freq"],
-                description: module_doc!("audio_to_midi.md"),
-                factory: || Box::new(crate::modules::audio_to_midi::AudioToMidiNode::default()),
-            });
-
-            reg.register(ModuleDescriptor {
                 name: MODULE_VOICE_COMBINER,
                 category: "utility",
                 aliases: &["poly_combiner", "unison_combiner"],
@@ -518,6 +511,19 @@ impl ModuleRegistry {
                 macro_parameters: &["input_count", "stereo_width"],
                 description: module_doc!("voice_combiner.md"),
                 factory: || Box::new(crate::modules::voice_combiner::VoiceCombinerNode::default()),
+            });
+        }
+
+        #[cfg(feature = "all_modules")]
+        {
+            reg.register(ModuleDescriptor {
+                name: MODULE_AUDIO_TO_MIDI,
+                category: "utility",
+                aliases: &["pitch_to_midi", "audio2midi"],
+                parameter_aliases: &[],
+                macro_parameters: &["threshold", "min_freq", "max_freq"],
+                description: module_doc!("audio_to_midi.md"),
+                factory: || Box::new(crate::modules::audio_to_midi::AudioToMidiNode::default()),
             });
 
             reg.register(ModuleDescriptor {

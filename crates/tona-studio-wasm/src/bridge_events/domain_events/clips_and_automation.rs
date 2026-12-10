@@ -145,7 +145,7 @@ impl WasmStudioWorker {
                     code, &specs, lens, true,
                 ) {
                     Ok(outcome) if outcome.applied_count > 0 => {
-                        Some(self.apply_mutated_code_verbatim(outcome.new_source))
+                        Some(self.apply_ui_mutated_code_verbatim(outcome.new_source))
                     }
                     Ok(_) => Some(self.build_document_updated_response(false)),
                     Err(err) => Some((crate::wasm_dtos::error_response_val(err), false)),
@@ -656,7 +656,7 @@ impl WasmStudioWorker {
                 {
                     return (crate::wasm_dtos::error_response_val(reg_err), false);
                 }
-                self.apply_mutated_code_verbatim(rendered.new_source)
+                self.apply_ui_mutated_code_verbatim(rendered.new_source)
             }
             Err(message) => (crate::wasm_dtos::error_response_val(message), false),
         }
@@ -683,8 +683,9 @@ impl WasmStudioWorker {
             code, &ident,
         ) {
             Ok(outcome) => {
-                let (mut resp, mutated) = self.apply_mutated_code_verbatim(outcome.edit.new_source);
-                if let Some(retired) = outcome.retired_wav_path {
+                let (mut resp, mutated) =
+                    self.apply_ui_mutated_code_verbatim(outcome.edit.new_source);
+                if mutated && let Some(retired) = outcome.retired_wav_path {
                     self.purge_retired_sample_asset(&retired);
                     if let Some(obj) = resp.as_object_mut() {
                         obj.insert(

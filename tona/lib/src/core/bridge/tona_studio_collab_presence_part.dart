@@ -361,7 +361,13 @@ extension TonaStudioDeepLinkAndCollabSyncExt on TonaStudioController {
         customWsBaseUrl == null;
     collab.setSessionHash(resolvedId);
     bridge.activeSessionHash = resolvedId;
-    webBridge?.setProjectId(resolvedId);
+    final preserveForShareSeed =
+        state.pendingShareSeedSessionId == resolvedId &&
+        (state.pendingShareSeedSource?.trim().isNotEmpty ?? false);
+    webBridge?.setProjectId(
+      resolvedId,
+      preserveCurrentSource: preserveForShareSeed,
+    );
     state.connectedSessionId = resolvedId;
     state.connectedWsPath = '/ws/session/$resolvedId';
     state.lastSentWsSource = sourceCode;
@@ -396,6 +402,151 @@ extension TonaStudioDeepLinkAndCollabSyncExt on TonaStudioController {
     notifyStudioChanged();
   }
 
+  static final RegExp _inlineTrackStemPattern = RegExp(r'^[A-Za-z0-9_]+$');
+
+  /// Returns `true` when [relPath] is a synthetic `<stem>`, `tracks/<stem>`, or
+  /// `tracks/<stem>.tona`/`.vs` projection of an instrument already declared inline
+  /// in [mainSource] without an explicit `use`.
+  static bool isRedundantInlineTrackProjection(
+    String mainSource,
+    String relPath,
+  ) {
+    final norm = relPath.trim().replaceAll('\\', '/');
+    var fileName = norm;
+    while (fileName.startsWith('tracks/')) {
+      fileName = fileName.substring('tracks/'.length);
+    }
+    if (fileName.isEmpty || fileName.contains('/')) return false;
+    final String stem =
+        fileName.endsWith('.tona')
+            ? fileName.substring(0, fileName.length - '.tona'.length)
+            : (fileName.endsWith('.vs')
+                ? fileName.substring(0, fileName.length - '.vs'.length)
+                : fileName);
+    if (stem.isEmpty ||
+        stem == 'main' ||
+        !_inlineTrackStemPattern.hasMatch(stem)) {
+      return false;
+    }
+    for (final candidate in <String>[
+      'tracks/$stem.tona',
+      'tracks/$stem.vs',
+      '$stem.tona',
+      '$stem.vs',
+    ]) {
+      if (mainSource.contains('use "$candidate"') ||
+          mainSource.contains("use '$candidate'")) {
+        return false;
+      }
+    }
+    for (final rawLine in mainSource.split('\n')) {
+      final trimmed = rawLine.trimLeft();
+      if (!trimmed.startsWith(stem)) continue;
+      final rest = trimmed.substring(stem.length).trimLeft();
+      if (rest.startsWith('=') && !rest.startsWith('==')) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static Map<String, String> _filterRedundantInlineTrackFiles(
+    String mainSource,
+    Map<String, String> rawFiles,
+  ) {
+    final filtered = <String, String>{};
+    for (final entry in rawFiles.entries) {
+      final norm = entry.key.trim().replaceAll('\\', '/');
+      if (norm.isEmpty || norm == 'main.vs') continue;
+      if (norm == 'main.tona') {
+        filtered['main.tona'] = entry.value;
+        continue;
+      }
+      if (isRedundantInlineTrackProjection(mainSource, norm)) continue;
+      var rel = norm;
+      while (rel.startsWith('tracks/')) {
+        rel = rel.substring('tracks/'.length);
+      }
+      if (rel.isEmpty) continue;
+      final hasExt = rel.endsWith('.tona') || rel.endsWith('.vs');
+      final canonicalKey = hasExt ? 'tracks/$rel' : 'tracks/$rel.tona';
+      filtered.putIfAbsent(canonicalKey, () => entry.value);
+    }
+    filtered['main.tona'] = mainSource;
+    return Map<String, String>.unmodifiable(filtered);
+  }
+
+  /// Whether this controller is configured to contact `tona-server`'s `/api/sync/lan` endpoint.
+  bool get canSyncLanBridgeOverHttp {
+    final st = _syncStateFor(this);
+    final canContactServer =
+        st.sessionHttpClientFactory != null ||
+        bridge.hasExplicitWsBaseUrl ||
+        !bridge.hasExplicitStorageDir;
+    return canContactServer && bridge.serverBaseUrl.trim().isNotEmpty;
+  }
+
+  /// Queries (`GET`) or updates (`POST`) `tona-server`'s UDP LAN sync bridge (`/api/sync/lan`).
+  Future<void> syncLanBridgeStateOverHttp({
+    bool? enabled,
+    double? bpm,
+    bool? isPlaying,
+    double? beat,
+  }) async {
+    if (!canSyncLanBridgeOverHttp) {
+      return;
+    }
+    final customFactory = _syncStateFor(this).sessionHttpClientFactory;
+    final client = customFactory != null ? customFactory() : http.Client();
+    try {
+      final uri = Uri.parse('${bridge.serverBaseUrl}/api/sync/lan');
+      final token = collab.authToken.trim();
+      final headers = <String, String>{
+        'Content-Type': 'application/json',
+        if (token.isNotEmpty)
+          AppConstants.headerAuthorization:
+              '${AppConstants.headerBearerPrefix}$token',
+      };
+      final isPost =
+          enabled != null || bpm != null || isPlaying != null || beat != null;
+      final resp =
+          isPost
+              ? await client
+                  .post(
+                    uri,
+                    headers: headers,
+                    body: jsonEncode(<String, Object?>{
+                      if (enabled != null) 'enabled': enabled,
+                      if (bpm != null && bpm.isFinite) 'bpm': bpm,
+                      if (isPlaying != null) 'is_playing': isPlaying,
+                      if (beat != null && beat.isFinite) 'beat': beat,
+                    }),
+                  )
+                  .timeout(const Duration(seconds: 4))
+              : await client
+                  .get(uri, headers: headers)
+                  .timeout(const Duration(seconds: 4));
+      if (resp.statusCode >= 200 && resp.statusCode < 300 && !isDisposed) {
+        final decoded = jsonDecode(resp.body);
+        if (decoded is Map<String, dynamic>) {
+          final prevEnabled = transport.isLinkEnabled;
+          final prevPeers = transport.linkPeerCount;
+          final prevRtt = transport.linkAvgRttMs;
+          transport.applyLinkStatusJson(decoded);
+          if (transport.isLinkEnabled != prevEnabled ||
+              transport.linkPeerCount != prevPeers ||
+              transport.linkAvgRttMs != prevRtt) {
+            notifyStudioChanged();
+          }
+        }
+      }
+    } on Object catch (err) {
+      debugPrint('[TonaStudioCollab] /api/sync/lan warning: $err');
+    } finally {
+      client.close();
+    }
+  }
+
   /// Creates/joins the active session, connects `/ws/session/<session_id>`, copies the
   /// `http://<host>:<port>/#s=<session_id>` share URL to the clipboard, and returns it (`M8.1`).
   String createOrCopyShareSessionLink({
@@ -405,7 +556,8 @@ extension TonaStudioDeepLinkAndCollabSyncExt on TonaStudioController {
   }) {
     final preservedTitle = collab.sessionTitle.trim();
     final capturedSource = sourceCode;
-    final capturedFiles = Map<String, String>.unmodifiable(
+    final capturedFiles = _filterRedundantInlineTrackFiles(
+      capturedSource,
       captureJjWorkspaceFiles(),
     );
     final resolvedId = _normalizeSessionId(
@@ -413,23 +565,6 @@ extension TonaStudioDeepLinkAndCollabSyncExt on TonaStudioController {
       fallback: collab.sessionHash,
     );
     final st = _syncStateFor(this);
-    if (capturedSource.trim().isNotEmpty) {
-      st.pendingShareSeedSessionId = resolvedId;
-      st.pendingShareSeedSource = capturedSource;
-      st.pendingShareSeedFiles = capturedFiles;
-      final effectiveTitle =
-          (preservedTitle.isNotEmpty && preservedTitle != 'Live Studio Session')
-              ? preservedTitle
-              : activePresetName.trim();
-      unawaited(
-        seedSharedSessionOverHttp(
-          sessionId: resolvedId,
-          source: capturedSource,
-          files: capturedFiles,
-          title: effectiveTitle.isNotEmpty ? effectiveTitle : null,
-        ),
-      );
-    }
     final url = buildShareableSessionUrl(
       sessionId: resolvedId,
       host: host,
@@ -441,20 +576,52 @@ extension TonaStudioDeepLinkAndCollabSyncExt on TonaStudioController {
       final portPart = port != null ? ':$port' : '';
       explicitWsBase = '$wsScheme://${host.trim()}$portPart';
     }
-    connectSessionWebSocket(
-      resolvedId,
-      customWsBaseUrl: explicitWsBase,
-      preservedTitle: preservedTitle,
-    );
+    void finishConnect() {
+      if (isDisposed) return;
+      connectSessionWebSocket(
+        resolvedId,
+        customWsBaseUrl: explicitWsBase,
+        preservedTitle: preservedTitle,
+      );
+      if (capturedSource.trim().isNotEmpty) {
+        st.pendingShareSeedSessionId = resolvedId;
+        st.pendingShareSeedSource = capturedSource;
+        st.pendingShareSeedFiles = capturedFiles;
+      }
+      if (preservedTitle.isNotEmpty &&
+          preservedTitle != 'Live Studio Session' &&
+          collab.sessionTitle.trim() != preservedTitle) {
+        collab.setSessionTitle(preservedTitle);
+      }
+      notifyStudioChanged();
+    }
+
+    final shouldDispatchNetwork =
+        st.sessionHttpClientFactory != null ||
+        bridge.hasExplicitWsBaseUrl ||
+        !bridge.hasExplicitStorageDir;
     if (capturedSource.trim().isNotEmpty) {
       st.pendingShareSeedSessionId = resolvedId;
       st.pendingShareSeedSource = capturedSource;
       st.pendingShareSeedFiles = capturedFiles;
-    }
-    if (preservedTitle.isNotEmpty &&
-        preservedTitle != 'Live Studio Session' &&
-        collab.sessionTitle.trim() != preservedTitle) {
-      collab.setSessionTitle(preservedTitle);
+      final effectiveTitle =
+          (preservedTitle.isNotEmpty && preservedTitle != 'Live Studio Session')
+              ? preservedTitle
+              : activePresetName.trim();
+      final seedFuture = seedSharedSessionOverHttp(
+        sessionId: resolvedId,
+        source: capturedSource,
+        files: capturedFiles,
+        title: effectiveTitle.isNotEmpty ? effectiveTitle : null,
+      );
+      if (kIsWeb && shouldDispatchNetwork) {
+        unawaited(seedFuture.whenComplete(finishConnect));
+      } else {
+        unawaited(seedFuture);
+        finishConnect();
+      }
+    } else {
+      finishConnect();
     }
     _syncStateFor(this).lastCopiedShareUrl = url;
     preserveBrowserUrlFragment('s=$resolvedId');

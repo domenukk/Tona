@@ -141,7 +141,7 @@ extension _HardwareDeviceRackStripKnobsPart on _HardwareDeviceRackStripState {
                         cutoffLens.frequencyHzValue ??
                         cutoffLens.numericValue ??
                         cutoffHz,
-                    unit: TonaNumberUnit.hz,
+                    unit: TonaUnit.hz,
                     targetParamName: cutoffLens.paramName,
                   ),
                   isGuiHighlightActive: false,
@@ -351,7 +351,9 @@ extension _HardwareDeviceRackStripKnobsPart on _HardwareDeviceRackStripState {
       paramName: param.name,
     );
     double toAutoDomain(double rawVal) =>
-        param.unit.toLowerCase() == 'khz' ? rawVal * 1000.0 : rawVal;
+        TonaUnit.parse(param.unit) == TonaUnit.khz
+            ? rawVal * TonaUnit.khzToHzScale
+            : rawVal;
 
     switch (param.kind) {
       case DeviceParamControlKind.booleanToggle:
@@ -384,15 +386,31 @@ extension _HardwareDeviceRackStripKnobsPart on _HardwareDeviceRackStripState {
           },
         );
       case DeviceParamControlKind.assetPath:
+        final isNamModelParam = NeuralAmpConstants.isNamModelParam(
+          deviceType: device.deviceType,
+          paramName: param.name,
+        );
         return DeviceCardPathPickerPill(
           paramName: param.name,
           displayLabel: displayParamLabel,
           pathLabel:
-              param.formattedValue.isEmpty ? 'asset' : param.formattedValue,
+              param.formattedValue.isEmpty
+                  ? (isNamModelParam
+                      ? NeuralAmpConstants.loadNamPillLabel
+                      : 'asset')
+                  : param.formattedValue,
           accentColor: accent,
           onTap: () {
             if (resolvedTrackName.isNotEmpty) {
               widget.controller.selectInstrument(resolvedTrackName);
+            }
+            if (isNamModelParam) {
+              unawaited(
+                widget.controller.pickAndAttachNeuralAmpModel(
+                  resolvedTrackName,
+                ),
+              );
+              return;
             }
             widget.controller.selectWorkbenchTab(
               StudioWorkbenchTab.samplerChops,
@@ -683,9 +701,7 @@ extension _HardwareDeviceRackStripKnobsPart on _HardwareDeviceRackStripState {
         final hi = _parseMacroBoundForParam(mapping.maxExpr, param.unit);
         double depth = 0.45;
         if (lo != null && hi != null && param.max > param.min) {
-          final isFreq =
-              param.unit.toLowerCase() == 'hz' ||
-              param.unit.toLowerCase() == 'khz';
+          final isFreq = TonaUnit.parse(param.unit).isFrequency;
           if (isFreq && param.min > 0.0 && lo > 0.0 && hi > 0.0) {
             final minClamped = lo.clamp(param.min, param.max);
             final maxClamped = hi.clamp(param.min, param.max);
@@ -731,17 +747,23 @@ extension _HardwareDeviceRackStripKnobsPart on _HardwareDeviceRackStripState {
     }
     final val = double.tryParse(s.substring(0, end));
     if (val == null) return null;
-    final exprUnit = s.substring(end).trim().replaceFirst('.', '');
-    final knobUnit = paramUnit.trim().toLowerCase();
-    if (exprUnit == 'khz') {
-      return knobUnit == 'khz' ? val : val * 1000.0;
+    final exprUnit = TonaUnit.parse(s.substring(end));
+    final knobUnit = TonaUnit.parse(paramUnit);
+    if (exprUnit == TonaUnit.khz) {
+      return knobUnit == TonaUnit.khz ? val : val * TonaUnit.khzToHzScale;
     }
-    if (exprUnit == 'hz') {
-      return knobUnit == 'khz' ? val / 1000.0 : val;
+    if (exprUnit == TonaUnit.hz) {
+      return knobUnit == TonaUnit.khz ? val * TonaUnit.hzToKhzScale : val;
     }
-    if (exprUnit == 's' && knobUnit == 'ms') return val * 1000.0;
-    if (exprUnit == 'ms' && knobUnit == 's') return val / 1000.0;
-    if (exprUnit == '%' && knobUnit != '%') return val / 100.0;
+    if (exprUnit == TonaUnit.seconds && knobUnit == TonaUnit.ms) {
+      return val * TonaUnit.secondsToMsScale;
+    }
+    if (exprUnit == TonaUnit.ms && knobUnit == TonaUnit.seconds) {
+      return val * TonaUnit.msToSecondsScale;
+    }
+    if (exprUnit == TonaUnit.percent && knobUnit != TonaUnit.percent) {
+      return val * TonaUnit.percentToUnitScale;
+    }
     return val;
   }
 
@@ -882,6 +904,7 @@ String resolveDeviceRackAutomationTarget({
     'saturation' || 'saturator' => 'saturate',
     'pingpongdelay' => 'ping_pong',
     'bitcrusher' => 'bitcrush',
+    'neuralamp' || 'neural_amp' => 'nam',
     _ => devKey,
   };
   return canonicalFx.isEmpty

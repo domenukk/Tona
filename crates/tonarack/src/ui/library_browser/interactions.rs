@@ -11,11 +11,11 @@ use super::{
     ActiveCategoryFilter, CARD_BG_HOVER, CARD_BG_PRESSED, CARD_BG_REST, CHIP_ACTIVE_BG,
     CHIP_ACTIVE_TEXT, CHIP_HOVER_BG, CHIP_REST_BG, CLOSE_BTN_BG_HOVER, CLOSE_BTN_BG_REST,
     CloseLibraryButton, LibraryBrowserModal, LibraryBrowserWindow, LibraryCardCategoryBadge,
-    LibraryCardTitle, LibraryCategoryFilterButton, LibraryPresetCountBadge, LibraryPresetItem,
-    LibraryPresetsGridContainer, LibraryPresetsScrollArea, LibrarySearchClearButton,
-    LibrarySearchFocus, LibrarySearchInput, LibrarySearchQuery, LibrarySearchText,
-    PresetCategoryFilter, SEARCH_BG_FOCUS, SEARCH_BG_REST, SEARCH_BORDER_FOCUS, SEARCH_BORDER_REST,
-    SEARCH_PLACEHOLDER,
+    LibraryCardTitle, LibraryCategoryFilterButton, LibraryEscapeCleared, LibraryPresetCountBadge,
+    LibraryPresetItem, LibraryPresetsGridContainer, LibraryPresetsScrollArea,
+    LibrarySearchClearButton, LibrarySearchFocus, LibrarySearchInput, LibrarySearchQuery,
+    LibrarySearchText, PresetCategoryFilter, SEARCH_BG_FOCUS, SEARCH_BG_REST, SEARCH_BORDER_FOCUS,
+    SEARCH_BORDER_REST, SEARCH_PLACEHOLDER,
     hud_scale::{LibraryScrollBaseHeight, MAX_MODAL_UI_SCALE, MIN_MODAL_UI_SCALE},
     presets_grid_content_height,
 };
@@ -111,9 +111,22 @@ type ExpandBtnFilter = (
     Without<LibraryPresetItem>,
     Without<LibraryCategoryFilterButton>,
     Without<LibraryCardCategoryBadge>,
+    Without<crate::ui::top_panel::ThemeToggleButton>,
 );
 type ExpandBtnQuery<'w, 's> =
     Query<'w, 's, (&'static Interaction, &'static mut BackgroundColor), ExpandBtnFilter>;
+
+type ThemeToggleBtnFilter = (
+    Changed<Interaction>,
+    With<crate::ui::top_panel::ThemeToggleButton>,
+    Without<super::ExpandLibraryButton>,
+    Without<CloseLibraryButton>,
+    Without<LibraryPresetItem>,
+    Without<LibraryCategoryFilterButton>,
+    Without<LibraryCardCategoryBadge>,
+);
+type ThemeToggleBtnQuery<'w, 's> =
+    Query<'w, 's, (&'static Interaction, &'static mut BackgroundColor), ThemeToggleBtnFilter>;
 
 #[cfg(feature = "std")]
 type SavedCardNodeQuery<'w, 's> = Query<
@@ -169,11 +182,14 @@ pub struct LibraryBrowserInteractionParams<'w, 's> {
     pub touches: Option<Res<'w, Touches>>,
     pub pending_touch_preset: Local<'s, Option<crate::ui::library::Preset>>,
     pub expand_btn_q: ExpandBtnQuery<'w, 's>,
-    pub expand_icon_q: Query<
+    pub theme_toggle_btn_q: ThemeToggleBtnQuery<'w, 's>,
+    pub svg_icon_q: Query<
         'w,
         's,
-        &'static mut crate::ui::widgets::svg_icons::SvgIcon,
-        With<super::ExpandLibraryIcon>,
+        (
+            &'static mut crate::ui::widgets::svg_icons::SvgIcon,
+            Has<super::ExpandLibraryIcon>,
+        ),
     >,
     pub size_state: Option<ResMut<'w, super::LibrarySizeState>>,
     pub ui_scale: Option<Res<'w, UiScale>>,
@@ -210,6 +226,7 @@ type SearchModalQuery<'w, 's> = Query<
         Ref<'static, Interaction>,
         &'static mut LibrarySearchQuery,
         &'static mut LibrarySearchFocus,
+        Option<&'static mut LibraryEscapeCleared>,
     ),
     With<LibraryBrowserModal>,
 >;
@@ -219,6 +236,7 @@ type SearchDismissParams<'w, 's> = (
     Query<'w, 's, &'static Interaction, With<LibraryBrowserWindow>>,
     Query<'w, 's, &'static Children>,
     Option<Res<'w, crate::ui::theme::WorkspaceThemeMode>>,
+    Option<ResMut<'w, crate::ui::keybindings::EscapeKeyLatch>>,
 );
 
 /// Handles Preset Library search bar typing, clear button, `Escape`, and backdrop-click close.
@@ -229,7 +247,7 @@ pub fn handle_library_browser_search_input(
     mut modal_query: SearchModalQuery,
     mut text_query: Query<(&mut Text, &mut TextColor), With<LibrarySearchText>>,
     mut char_input_events: Option<MessageReader<bevy::input::keyboard::KeyboardInput>>,
-    (keyboard, dialog_q, children_q, theme_mode): SearchDismissParams,
+    (keyboard, dialog_q, children_q, theme_mode, mut escape_latch): SearchDismissParams,
 ) {
     // Deduplicate if multiple modal instances were spawned back-to-back.
     let mut modal_entities: Vec<Entity> = modal_query.iter().map(|(e, ..)| e).collect();
@@ -246,10 +264,14 @@ pub fn handle_library_browser_search_input(
         return;
     }
 
-    let Ok((modal_entity, modal_interaction, mut query, mut focus)) = modal_query.single_mut()
+    let Ok((modal_entity, modal_interaction, mut query, mut focus, mut esc_cleared)) =
+        modal_query.single_mut()
     else {
         return;
     };
+    if let Some(ref mut flag) = esc_cleared {
+        flag.0 = false;
+    }
 
     // Close modal on backdrop click outside the inner dialog card.
     let dialog_active = dialog_q
@@ -283,20 +305,37 @@ pub fn handle_library_browser_search_input(
     let mut escape_pressed = keyboard
         .as_ref()
         .is_some_and(|kb| kb.just_pressed(KeyCode::Escape));
+    let modifier_held = keyboard.as_ref().is_some_and(|kb| {
+        kb.any_pressed([
+            KeyCode::ControlLeft,
+            KeyCode::ControlRight,
+            KeyCode::SuperLeft,
+            KeyCode::SuperRight,
+            KeyCode::AltLeft,
+            KeyCode::AltRight,
+        ])
+    });
     let mut query_changed = clear_clicked
         | apply_search_keyboard_events(
             &mut char_input_events,
             &mut query,
             &mut focus,
             &mut escape_pressed,
+            modifier_held,
         );
 
     if escape_pressed {
+        if let Some(ref mut latch) = escape_latch {
+            latch.consume();
+        }
         if query.0.is_empty() {
             commands_despawn_recursive(modal_entity, &mut commands, &children_q);
             return;
         }
         query.0.clear();
+        if let Some(ref mut flag) = esc_cleared {
+            flag.0 = true;
+        }
         query_changed = true;
     }
 
@@ -336,6 +375,7 @@ fn apply_search_keyboard_events(
     query: &mut Mut<LibrarySearchQuery>,
     focus: &mut Mut<LibrarySearchFocus>,
     escape_pressed: &mut bool,
+    modifier_held: bool,
 ) -> bool {
     let Some(events) = char_input_events.as_mut() else {
         return false;
@@ -352,25 +392,28 @@ fn apply_search_keyboard_events(
         if !focus.as_ref().0 {
             continue;
         }
-        if let Key::Character(s) = &event.logical_key {
-            for c in s.chars() {
+        match event.key_code {
+            KeyCode::Backspace => {
+                if !query.as_ref().0.is_empty() && query.0.pop().is_some() {
+                    query_changed = true;
+                }
+                continue;
+            }
+            KeyCode::Enter if focus.as_ref().0 => {
+                focus.0 = false;
+                continue;
+            }
+            _ => {}
+        }
+        if !modifier_held
+            && let Some(text) = vut::widgets::text_input::extract_keyboard_input_text(event)
+        {
+            for c in text.chars() {
                 if !c.is_control() {
                     query.0.push(c);
                     query_changed = true;
                 }
             }
-        } else if matches!(event.logical_key, Key::Space) || event.key_code == KeyCode::Space {
-            query.0.push(' ');
-            query_changed = true;
-        }
-        match event.key_code {
-            KeyCode::Backspace if !query.as_ref().0.is_empty() && query.0.pop().is_some() => {
-                query_changed = true;
-            }
-            KeyCode::Enter if focus.as_ref().0 => {
-                focus.0 = false;
-            }
-            _ => {}
         }
     }
     query_changed
@@ -459,6 +502,7 @@ type LibraryModalStateQuery<'w, 's> = Query<
         &'static mut ActiveCategoryFilter,
         Ref<'static, LibrarySearchQuery>,
         &'static LibrarySearchFocus,
+        Option<&'static LibraryEscapeCleared>,
     ),
     With<LibraryBrowserModal>,
 >;
@@ -471,12 +515,15 @@ pub fn handle_library_browser_interactions(
     mut params: LibraryBrowserInteractionParams,
     mut modal_query: LibraryModalStateQuery,
     mut preset_events: MessageWriter<LoadPresetEvent>,
+    mut escape_latch: Option<ResMut<crate::ui::keybindings::EscapeKeyLatch>>,
 ) {
     if modal_query.is_empty() {
         return;
     }
 
     // 0. Unfocused Escape and outside backdrop click dismissal (also active in standalone tests).
+    // If `handle_library_browser_search_input` already cleared a non-empty search query on this
+    // same frame (`LibraryEscapeCleared(true)`), keep the modal open until a second `Escape`.
     let escape_pressed = params
         .keyboard
         .as_ref()
@@ -486,8 +533,12 @@ pub fn handle_library_browser_interactions(
         .iter()
         .any(|i| matches!(*i, Interaction::Pressed | Interaction::Hovered));
     let mut dismiss_modal = false;
-    for (_, modal_inter, _, search_query, search_focus) in &modal_query {
-        if escape_pressed && !search_focus.0 && search_query.0.is_empty() {
+    for (_, modal_inter, _, search_query, _, esc_cleared) in &modal_query {
+        let cleared_this_frame = esc_cleared.is_some_and(|flag| flag.0);
+        if escape_pressed && search_query.0.is_empty() && !cleared_this_frame {
+            if let Some(ref mut latch) = escape_latch {
+                latch.consume();
+            }
             dismiss_modal = true;
             break;
         }
@@ -524,8 +575,8 @@ pub fn handle_library_browser_interactions(
                 *bg_color = BackgroundColor(close_hover_bg);
                 *border_color = BorderColor::from(Color::NONE);
                 for child in children.iter() {
-                    if let Ok(mut text_color) = params.text_color_query.get_mut(child) {
-                        *text_color = TextColor(palette.ink_primary);
+                    if let Ok((mut icon, _)) = params.svg_icon_q.get_mut(child) {
+                        icon.color = palette.ink_primary;
                     }
                 }
             }
@@ -533,11 +584,23 @@ pub fn handle_library_browser_interactions(
                 *bg_color = BackgroundColor(CLOSE_BTN_BG_REST);
                 *border_color = BorderColor::from(Color::NONE);
                 for child in children.iter() {
-                    if let Ok(mut text_color) = params.text_color_query.get_mut(child) {
-                        *text_color = TextColor(palette.ink_secondary);
+                    if let Ok((mut icon, _)) = params.svg_icon_q.get_mut(child) {
+                        icon.color = palette.ink_secondary;
                     }
                 }
             }
+        }
+    }
+
+    // 1a. Theme toggle button hover feedback inside modal header
+    for (interaction, mut bg_color) in &mut params.theme_toggle_btn_q {
+        let target = match *interaction {
+            Interaction::Pressed => palette.top_bar_btn_pressed,
+            Interaction::Hovered => close_hover_bg,
+            Interaction::None => CLOSE_BTN_BG_REST,
+        };
+        if bg_color.0 != target {
+            bg_color.0 = target;
         }
     }
 
@@ -552,8 +615,10 @@ pub fn handle_library_browser_interactions(
                     } else {
                         crate::ui::widgets::svg_icons::SvgIconKind::ExpandCorners
                     };
-                    for mut icon in &mut params.expand_icon_q {
-                        icon.kind = kind;
+                    for (mut icon, is_expand) in &mut params.svg_icon_q {
+                        if is_expand {
+                            icon.kind = kind;
+                        }
                     }
                 }
                 *bg_color = BackgroundColor(close_hover_bg);
@@ -582,7 +647,7 @@ pub fn handle_library_browser_interactions(
     let mut query_changed = false;
     let mut filter_changed = false;
     let mut search_query_lower = String::new();
-    for (_, _, mut current_filter, search_query, _) in &mut modal_query {
+    for (_, _, mut current_filter, search_query, _, _) in &mut modal_query {
         if let Some(new_filter) = selected_filter
             && current_filter.0 != new_filter
         {
@@ -615,6 +680,35 @@ pub fn handle_library_browser_interactions(
 
     if filter_changed || query_changed {
         apply_preset_filter(&mut params, active_filter, &search_query_lower);
+    }
+
+    // 2b. Pressing Enter with an active non-empty search query loads the top matching factory preset.
+    let enter_pressed = params
+        .keyboard
+        .as_ref()
+        .is_some_and(|kb| kb.just_pressed(KeyCode::Enter));
+    if enter_pressed {
+        let trimmed_lower = modal_query
+            .iter()
+            .next()
+            .map_or_else(String::new, |(_, _, _, q, _, _)| {
+                q.0.trim().to_ascii_lowercase()
+            });
+        if !trimmed_lower.is_empty() {
+            let top_match = super::LIBRARY_PRESETS.iter().copied().find(|&p| {
+                active_filter.matches(p)
+                    && (p.name().to_ascii_lowercase().contains(&trimmed_lower)
+                        || p.category().to_ascii_lowercase().contains(&trimmed_lower))
+            });
+            if let Some(chosen) = top_match {
+                info!("Library Browser (Enter): Selected {}", chosen.name());
+                preset_events.write(LoadPresetEvent(chosen));
+                for (entity, ..) in &modal_query {
+                    commands_despawn_recursive(entity, &mut commands, &params.children_query);
+                }
+                return;
+            }
+        }
     }
 
     let (card_rest_bg, card_hover_bg, card_pressed_bg) = if mode.is_dark() {

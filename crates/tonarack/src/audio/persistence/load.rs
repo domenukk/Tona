@@ -589,14 +589,35 @@ pub(crate) fn rehydrate_state(
     info!("Rehydration complete.");
 }
 
+/// Default canvas position for the pre-placed `Output` node in a fresh rack (`File -> Clear / New`).
+const NEW_RACK_OUTPUT_POS: Vec2 = Vec2::new(640.0, 200.0);
+
+/// Grouped optional spawn resources so `clear_graph_system` provisions a default `Output` node
+/// on a fresh rack without breaking headless graph-clearing unit tests.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct ClearGraphSpawnParams<'w, 's> {
+    registry: Option<Res<'w, crate::core::module::ModuleRegistry>>,
+    asset_server: Option<Res<'w, AssetServer>>,
+    voice_ids: Option<ResMut<'w, audio_engine::data_model::DefaultVoiceNodeIds>>,
+    backend: Option<Res<'w, crate::audio::backend::AudioBackend>>,
+    world_q: Query<'w, 's, Entity, With<crate::ui::editor::GraphEditorWorld>>,
+}
+
+impl std::fmt::Debug for ClearGraphSpawnParams<'_, '_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ClearGraphSpawnParams")
+            .finish_non_exhaustive()
+    }
+}
+
 pub fn clear_graph_system(
     mut events: MessageReader<ClearGraphEvent>,
     mut commands: Commands,
     mut audio_graph: ResMut<crate::audio::graph::AudioGraph>,
     mut state: Option<ResMut<TonaRackState>>,
     mut sync_state: Option<ResMut<crate::audio::backend::SyncState>>,
-    backend: Option<Res<crate::audio::backend::AudioBackend>>,
     cleanup_queries: LoadStateQueries,
+    mut spawn_params: ClearGraphSpawnParams,
 ) {
     for _ in events.read() {
         info!("Clearing Audio Graph...");
@@ -605,14 +626,46 @@ pub fn clear_graph_system(
             &cleanup_queries,
             &mut audio_graph,
             sync_state.as_deref_mut(),
-            backend.as_deref(),
+            spawn_params.backend.as_deref(),
         );
         if let Some(tonarack_state) = state.as_deref_mut() {
             tonarack_state.nodes.clear();
             tonarack_state.wires.clear();
             tonarack_state.groups.clear();
+
+            if let (Some(registry), Some(asset_server)) = (
+                spawn_params.registry.as_deref(),
+                spawn_params.asset_server.as_deref(),
+            ) && registry.get("Output").is_some()
+            {
+                let out_id = NodeId::new();
+                let parent = spawn_params.world_q.iter().next();
+                crate::ui::ui_actions::spawn_node_dynamic(
+                    &mut commands,
+                    asset_server,
+                    registry,
+                    tonarack_state,
+                    crate::ui::ui_actions::DynamicNodeParams {
+                        name: "Output",
+                        pos: NEW_RACK_OUTPUT_POS,
+                        options: crate::ui::ui_actions::SpawnNodeOptions {
+                            parent,
+                            id_override: Some(out_id),
+                            ..default()
+                        },
+                    },
+                );
+                if let Some(ref mut ids) = spawn_params.voice_ids {
+                    ids.output = out_id.into();
+                }
+            }
         }
         commands.insert_resource(super::user_library::ActivePatchTitle::default());
+        commands.queue(|world: &mut World| {
+            if let Some(mut stack) = world.get_resource_mut::<crate::ui::undo::UndoStack>() {
+                stack.clear();
+            }
+        });
     }
 }
 
@@ -795,5 +848,53 @@ mod tests {
             msg.contains("invalid JSON"),
             "Unexpected deserialize toast: {msg}"
         );
+    }
+
+    #[test]
+    fn clear_graph_spawns_default_output_node_when_registry_present() {
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .add_plugins(AssetPlugin::default())
+            .init_asset::<Font>()
+            .add_message::<ClearGraphEvent>()
+            .init_resource::<crate::audio::graph::AudioGraph>()
+            .init_resource::<TonaRackState>()
+            .init_resource::<crate::audio::backend::SyncState>()
+            .init_resource::<audio_engine::data_model::DefaultVoiceNodeIds>()
+            .add_systems(Update, clear_graph_system);
+
+        let mut registry = crate::core::module::ModuleRegistry::default();
+        registry.register::<crate::modules::output::OutputModule>();
+        app.insert_resource(registry);
+        app.world_mut().spawn(crate::ui::editor::GraphEditorWorld);
+
+        app.world_mut().write_message(ClearGraphEvent);
+        app.update();
+
+        let st = app.world().resource::<TonaRackState>();
+        assert_eq!(
+            st.nodes.len(),
+            1,
+            "New rack must contain a single default Output node"
+        );
+        let (&out_uuid, node_data) = st.nodes.iter().next().expect("Output node present");
+        assert_eq!(node_data.state.typetag_name(), "Output");
+        let voice_ids = app
+            .world()
+            .resource::<audio_engine::data_model::DefaultVoiceNodeIds>();
+        assert_eq!(voice_ids.output, audio_engine::graph::NodeId(out_uuid));
+
+        // A second ClearGraphEvent and a subsequent LoadGraphEvent must never duplicate Output.
+        app.world_mut().write_message(ClearGraphEvent);
+        app.update();
+        let st_after_second_clear = app.world().resource::<TonaRackState>();
+        assert_eq!(
+            st_after_second_clear.nodes.len(),
+            1,
+            "Repeated ClearGraphEvent must still leave strictly one Output node"
+        );
+        let (&second_uuid, second_node) = st_after_second_clear.nodes.iter().next().unwrap();
+        assert_eq!(second_node.state.typetag_name(), "Output");
+        assert_ne!(second_uuid, out_uuid);
     }
 }

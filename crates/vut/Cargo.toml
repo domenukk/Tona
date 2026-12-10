@@ -1,6 +1,6 @@
 [package]
 name = "vut"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.97.1"
 license = "MIT OR Apache-2.0"
@@ -29,10 +29,10 @@ features = [
 workspace = true
 
 [dependencies]
-vut-core = { path = "../vut-core", version = "0.2.0", default-features = false, features = [
+vut-core = { path = "../vut-core", version = "0.3.0", default-features = false, features = [
   "alloc",
 ] }
-vut-derive = { path = "../vut-derive", version = "0.2.0" }
+vut-derive = { path = "../vut-derive", version = "0.3.0" }
 bevy = { version = "0.20.1", default-features = false, features = [
   "default_font",
   "png",
@@ -98,10 +98,26 @@ bevy = { version = "0.20.1", default-features = false, features = [
 ] }
 
 [features]
-default = ["std", "bevy_ui", "glass", "svg", "json", "dtcg", "ron"]
+default = [
+  "std",
+  "bevy_ui",
+  "widgets-extended",
+  "widgets-modern",
+  "widgets-mobile",
+  "widgets-hud",
+  "glass",
+  "svg",
+  "json",
+  "dtcg",
+  "ron",
+]
 alloc = ["vut-core/alloc"]
 std = ["alloc", "vut-core/std", "serde/std", "serde_json/std"]
 bevy_ui = ["std"]
+widgets-extended = ["bevy_ui"]
+widgets-modern = ["bevy_ui"]
+widgets-mobile = ["bevy_ui"]
+widgets-hud = ["bevy_ui"]
 glass = ["bevy_ui"]
 svg = ["bevy_ui", "vut-core/svg", "dep:resvg"]
 json = ["vut-core/json"]
@@ -112,7 +128,13 @@ desktop = ["std", "bevy/bevy_winit", "dep:arboard"]
 x11 = ["desktop", "bevy/x11"]
 wayland = ["desktop", "bevy/wayland"]
 throttler = ["std", "bevy/bevy_winit"]
-test-harness = ["std"]
+test-harness = [
+  "std",
+  "widgets-extended",
+  "widgets-modern",
+  "widgets-mobile",
+  "widgets-hud",
+]
 markdown = ["std", "vut-core/markdown", "dep:pulldown-cmark"]
 md-tmpl = [
   "markdown",

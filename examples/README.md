@@ -46,6 +46,7 @@ cargo run --release -p tonalang --bin tona-fmt -- --check examples/*.tona
 | [`schlager_happy_birthday.tona`](./schlager_happy_birthday.tona)                     | Popschlager / Discofox | 128 | F2 major     | Sung `Voice` hook, arena choir, festive brass/accordion, and `+ 2semitones` G-major key change                                            |
 | [`eclipse_drift_hypnotic_techno.tona`](./eclipse_drift_hypnotic_techno.tona)         | Hypnotic Techno        | 133 | D1 phrygian  | Warehouse techno using `harmony`, `.follow()`, and shared `Bus` group chains                                                              |
 | [`velvet_hours_deep_house.tona`](./velvet_hours_deep_house.tona)                     | Deep House             | 124 | F1 minor     | Standard-library `use instruments.*` deep house presets, tresillo electric-piano swells, and dub chord throws                             |
+| [`sunlit_boulevard_nudisco.tona`](./sunlit_boulevard_nudisco.tona)                   | Nu-Disco / Synth-Funk  | 120 | D3 major     | Open 9th/13th tine-piano chords, funky clavinet skank, gliding octave bass, vibraphone sparkles, strings, and call-and-response lead      |
 | [`wab_reactor_dubstep.tona`](./wab_reactor_dubstep.tona)                             | Heavy Dubstep          | 140 | F1 minor     | Half-time stomp, 3-layer 200 Hz snare, 4-speed clock-synced FM + saw formant wobbles, and `last()` fills                                  |
 
 ### Synth Classics & Synthwave
@@ -80,7 +81,8 @@ cargo run --release -p tonalang --bin tona-fmt -- --check examples/*.tona
 | [`midnight_cellar_nu_jazz.tona`](./midnight_cellar_nu_jazz.tona)           | Modal Nu-Jazz               | 110 | C2 dorian            | Acoustic/electric quintet with walking upright bass, brushed ride, tine electric-piano comping, and horn solo                        |
 | [`punch_in_circus.tona`](./punch_in_circus.tona)                           | Live-FX Breakbeat           | 126 | A2 minor             | Performance `.stutter()`, `.tape_stop()`, and punch-in FX transitions                                                                |
 | [`sunlit_meadow_lofi.tona`](./sunlit_meadow_lofi.tona)                     | Chillhop                    | 86  | D2 major             | Warm D-major groove with global `swing: 0.14`, tine electric piano, spring-reverb nylon guitar, FM kalimba, and ladder-filtered lead |
-| [`amber_parlor_vaporwave.tona`](./amber_parlor_vaporwave.tona)             | Indie-Psych / Vaporwave     | 86  | F#3 dorian           | Tape-warped chorus guitar, warm tine electric piano, and slowed drum machine groove                                                  |
+| [`amber_parlor_vaporwave.tona`](./amber_parlor_vaporwave.tona)               | Indie-Psych / Vaporwave     | 86  | F#3 dorian           | Tape-warped chorus guitar, warm tine electric piano, and slowed drum machine groove                                                  |
+| [`neon_arcade_1994_vaporwave.tona`](./neon_arcade_1994_vaporwave.tona)       | Cassette Vaporwave          | 70  | F2 minor             | Slow melancholic F-minor Vaporwave with filtered tine-piano 9ths, cavernous hall reverb, weeping glides, vinyl crackle, and master tape deck |
 
 ### Vocal & Choir Synthesis
 

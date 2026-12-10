@@ -1,4 +1,4 @@
-//! Audio subsystem for Tondaw.
+//! Audio subsystem for TonaRack.
 //!
 //! Manages the audio backend, graph construction, real-time
 //! rendering, and audio I/O for the application.
@@ -15,7 +15,7 @@ pub mod embed_bridge;
 pub mod feedback;
 /// Core audio graph data structures (Node, Wire, Graph).
 pub mod graph;
-/// NIH-Plug hosting support.
+/// In-process audio plugin hosting wrapper node.
 #[cfg(feature = "std")]
 pub mod host;
 
@@ -34,6 +34,12 @@ pub mod node_factory;
 /// Persistence for audio graph state.
 #[cfg(feature = "std")]
 pub mod persistence;
+/// Shared polyphonic fallback synthesizer for VST3 and CLAP plugin wrappers.
+#[cfg(all(
+    not(any(target_arch = "wasm32", target_os = "android")),
+    feature = "std"
+))]
+pub mod plugin_synth;
 /// Universal Control Surface Scripting.
 #[cfg(all(
     not(any(target_arch = "wasm32", target_os = "android")),

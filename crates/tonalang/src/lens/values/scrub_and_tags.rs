@@ -37,6 +37,17 @@ const VIBE_FILTER_DRIVE_MAX: f64 = 10.0;
 const VIBE_FILTER_DRIVE_STEP: f64 = 0.05;
 const VIBE_FILTER_DRIVE_DEFAULT: f64 = 0.0;
 
+const DRUM_PITCH_MIN_HZ: f64 = 30.0;
+const DRUM_PITCH_MAX_HZ: f64 = 1200.0;
+const DRUM_PITCH_STEP_HZ: f64 = 1.0;
+const DRUM_PITCH_DEFAULT_HZ: f64 = 180.0;
+const DRUM_DECAY_MIN_MS: f64 = 10.0;
+const DRUM_DECAY_MAX_MS: f64 = 2000.0;
+const DRUM_DECAY_STEP_MS: f64 = 5.0;
+const DRUM_DECAY_DEFAULT_MS: f64 = 180.0;
+const NORMALIZED_HZ_REGISTRY_CAP: f64 = 20.0;
+const NORMALIZED_MS_REGISTRY_CAP: f64 = 2.0;
+
 #[must_use]
 pub(super) fn query_numeric_bounds(
     module_name: &str,
@@ -132,18 +143,51 @@ pub(super) fn query_numeric_bounds(
                     };
                     return (DB_MIN_LINEAR_GAIN_FLOOR, max_db, DB_SCRUB_STEP, def_db);
                 }
-                let span = (max_v - min_v).abs().max(1.0);
-                let step = if span <= 2.0 {
-                    0.01
-                } else if span <= 100.0 {
-                    0.5
+                if unit.is_some_and(|u| u.eq_ignore_ascii_case("hz"))
+                    && max_v <= NORMALIZED_HZ_REGISTRY_CAP
+                {
+                    if canonical == audio_engine::modules::names::MODULE_DRUM_MACHINE
+                        && matches!(p_lower.as_str(), "pitch" | "tune")
+                    {
+                        let max_hz = (current_value * 1.5).max(DRUM_PITCH_MAX_HZ);
+                        return (
+                            DRUM_PITCH_MIN_HZ,
+                            max_hz,
+                            DRUM_PITCH_STEP_HZ,
+                            DRUM_PITCH_DEFAULT_HZ,
+                        );
+                    }
+                    // Fall through to physical Hz bounds below instead of clamping to normalized 0..1.5
+                } else if unit.is_some_and(|u| u.eq_ignore_ascii_case("ms"))
+                    && max_v <= NORMALIZED_MS_REGISTRY_CAP
+                {
+                    let max_ms = (current_value * 2.0).max(DRUM_DECAY_MAX_MS);
+                    return (
+                        DRUM_DECAY_MIN_MS,
+                        max_ms,
+                        DRUM_DECAY_STEP_MS,
+                        DRUM_DECAY_DEFAULT_MS,
+                    );
+                } else if unit.is_some_and(|u| {
+                    matches!(u.to_ascii_lowercase().as_str(), "s" | "sec" | "secs")
+                }) && max_v <= 1.0
+                    && current_value > 1.0
+                {
+                    // Fall through to physical seconds bounds below
                 } else {
-                    1.0
-                };
-                if unit.is_some_and(|u| u.eq_ignore_ascii_case("khz")) && max_v >= 1000.0 {
-                    return (min_v / 1000.0, max_v / 1000.0, 0.05, def_v / 1000.0);
+                    let span = (max_v - min_v).abs().max(1.0);
+                    let step = if span <= 2.0 {
+                        0.01
+                    } else if span <= 100.0 {
+                        0.5
+                    } else {
+                        1.0
+                    };
+                    if unit.is_some_and(|u| u.eq_ignore_ascii_case("khz")) && max_v >= 1000.0 {
+                        return (min_v / 1000.0, max_v / 1000.0, 0.05, def_v / 1000.0);
+                    }
+                    return (min_v, max_v, step, def_v);
                 }
-                return (min_v, max_v, step, def_v);
             }
         }
     }
@@ -921,4 +965,56 @@ pub fn apply_tag_selection(
             format!("#{clean}")
         };
     apply_surgical_replacement(source, start_byte, end_byte, replacement)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::query_numeric_bounds;
+    use crate::lens::extract_document_lens;
+
+    #[test]
+    fn test_drum_hz_and_ms_parameters_keep_physical_unit_bounds() {
+        let script = r#"
+bpm: 76
+snare = Drum(#snare, pitch: 172hz, decay: 255ms, snap: 0.46)
+rim = Drum(#rim, pitch: 540hz, decay: 85ms)
+snare > out
+rim > out
+"#;
+        let lens = extract_document_lens(script);
+        assert!(
+            lens.diagnostics.is_empty(),
+            "unexpected diagnostics: {:?}",
+            lens.diagnostics
+        );
+
+        let snare_pitch = lens
+            .in_code_values
+            .iter()
+            .find(|v| v.owner_id == "snare" && v.param_name == "pitch")
+            .expect("snare.pitch in-code value");
+        assert_eq!(snare_pitch.numeric_value, Some(172.0));
+        assert!(
+            snare_pitch.min_value >= 20.0 && snare_pitch.max_value >= 1200.0,
+            "snare.pitch in Hz must NOT clamp to normalized [0, 1.5], got [{}, {}]",
+            snare_pitch.min_value,
+            snare_pitch.max_value
+        );
+
+        let snare_decay = lens
+            .in_code_values
+            .iter()
+            .find(|v| v.owner_id == "snare" && v.param_name == "decay")
+            .expect("snare.decay in-code value");
+        assert_eq!(snare_decay.numeric_value, Some(255.0));
+        assert!(
+            snare_decay.min_value >= 5.0 && snare_decay.max_value >= 2000.0,
+            "snare.decay in ms must NOT clamp to normalized [0, 1], got [{}, {}]",
+            snare_decay.min_value,
+            snare_decay.max_value
+        );
+
+        let (min_hz, max_hz, _, _) = query_numeric_bounds("Drum", "pitch", Some("hz"), 540.0);
+        assert!(min_hz >= 20.0 && max_hz >= 1200.0);
+    }
 }

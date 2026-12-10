@@ -38,7 +38,7 @@ const BALANCE_HIGH_MAX_FRAC: f32 = 0.3;
 #[inline]
 #[must_use]
 fn normalize_bypass_flag(value: f32) -> f32 {
-    if value == MASTER_STAGE_ENABLED {
+    if value.clamp(UNIT_MIN, UNIT_MAX) == MASTER_STAGE_ENABLED {
         MASTER_STAGE_ENABLED
     } else {
         MASTER_STAGE_BYPASSED

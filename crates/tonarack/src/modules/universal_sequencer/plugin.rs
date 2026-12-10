@@ -3,13 +3,12 @@ use bevy::prelude::*;
 use vut::{Button, Interaction};
 
 use super::{
-    BpmInteractionState, BpmValueLabel, GrooveInteractionState, PlayButtonLabel,
-    SequencerAutomationLane, SequencerBpmArrow, SequencerBpmDisplay, SequencerClearButton,
-    SequencerCompactOverview, SequencerCompactStepCell, SequencerGrid, SequencerGridSettings,
-    SequencerGrooveKnob, SequencerGrooveValueLabel, SequencerLengthButton, SequencerPatternButton,
-    SequencerPlayButton, SequencerRoot, SequencerUIState, SequencerViewMode,
-    SequencerViewModeButton, StepInteractionState, UniversalSequencerPortState,
-    beat_margin_for_step,
+    BpmInteractionState, BpmValueLabel, GrooveInteractionState, SequencerAutomationLane,
+    SequencerBpmArrow, SequencerBpmDisplay, SequencerClearButton, SequencerCompactOverview,
+    SequencerCompactStepCell, SequencerGrid, SequencerGridSettings, SequencerGrooveKnob,
+    SequencerGrooveValueLabel, SequencerLengthButton, SequencerPatternButton, SequencerPlayButton,
+    SequencerRoot, SequencerUIState, SequencerViewMode, SequencerViewModeButton,
+    StepInteractionState, UniversalSequencerPortState, beat_margin_for_step,
     components::{MAX_COMPACT_TRACK_ROWS, MIN_COMPACT_TRACK_ROWS, SequencerCompactTrackRow},
     handle_arpmode_interactions, handle_automation_lane_drag, handle_bpm_arrows, handle_bpm_drag,
     handle_bpm_input, handle_bpm_motion, handle_clear_interaction,
@@ -333,19 +332,6 @@ fn spawn_rhythm_division_strip(parent: &mut ChildSpawnerCommands, height_px: f32
         ))
         .with_children(|bar| {
             bar.spawn((
-                Text::new("GRID"),
-                TextFont {
-                    font_size: bevy::text::FontSize::Px(8.6),
-                    ..default()
-                },
-                TextLayout::no_wrap(),
-                TextColor(Color::srgb(0.56, 0.62, 0.72)),
-                crate::ui::theme::FixedThemeSurface,
-                Pickable::IGNORE,
-                bevy::ui::FocusPolicy::Pass,
-            ));
-
-            bar.spawn((
                 Node {
                     flex_direction: FlexDirection::Row,
                     align_items: AlignItems::Center,
@@ -457,28 +443,35 @@ fn build_transport_row(container: &mut ChildSpawnerCommands) {
             ViewVisibility::default(),
         ))
         .with_children(|mode_row| {
-            mode_row.spawn((
-                Text::new("MODE"),
-                TextFont {
-                    font_size: bevy::text::FontSize::Px(9.5),
-                    ..default()
-                },
-                TextColor(Theme::TEXT_SECONDARY),
-            ));
             build_view_mode_selectors(mode_row);
             spawn_rhythm_division_strip(mode_row, 22.0);
         });
 }
 
+/// Shared transport-row button height (`px`) so `PLAY`, `CLEAR`, pattern `A..D`, BPM, and `Len` align flush.
+const SEQ_CTRL_HEIGHT_PX: f32 = 24.0;
+/// Shared button corner radius (`px`) across sequencer transport and mode strips.
+const SEQ_CTRL_RADIUS_PX: f32 = 3.5;
+/// Shared mode-selector button height (`px`), matching `spawn_rhythm_division_strip`.
+const SEQ_MODE_HEIGHT_PX: f32 = 22.0;
+/// Minimum width (`px`) keeping the 11 `SequencerViewMode` buttons visually balanced.
+const SEQ_MODE_MIN_WIDTH_PX: f32 = 34.0;
+
 /// Builds Play and Clear buttons.
 fn build_play_and_clear_buttons(row: &mut ChildSpawnerCommands) {
-    use bevy::ui::Val;
+    use bevy::ui::{AlignItems, JustifyContent, Val};
 
     // Play Button
     row.spawn((
+        Button,
         Node {
-            padding: UiRect::all(Val::Px(8.0)),
+            height: Val::Px(SEQ_CTRL_HEIGHT_PX),
+            min_width: Val::Px(46.0),
+            padding: UiRect::horizontal(Val::Px(8.0)),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
             border: UiRect::all(Val::Px(1.0)),
+            border_radius: BorderRadius::all(Val::Px(SEQ_CTRL_RADIUS_PX)),
             ..default()
         },
         BackgroundColor(Theme::OLED_SURFACE),
@@ -492,22 +485,23 @@ fn build_play_and_clear_buttons(row: &mut ChildSpawnerCommands) {
         ViewVisibility::default(),
     ))
     .with_children(|btn| {
-        btn.spawn((
-            Text::new("PLAY"),
-            TextFont {
-                font_size: bevy::text::FontSize::Px(12.0),
-                ..default()
-            },
-            TextColor(Theme::TEXT_PRIMARY),
-            PlayButtonLabel,
-        ));
+        crate::ui::widgets::svg_icons::spawn_svg_icon(
+            btn,
+            crate::ui::widgets::svg_icons::SvgIconKind::PlayTriangle,
+            11.5,
+            Theme::TEXT_PRIMARY,
+        );
     });
     // Clear Button
     row.spawn((
+        Button,
         Node {
-            padding: UiRect::all(Val::Px(4.0)),
+            height: Val::Px(SEQ_CTRL_HEIGHT_PX),
+            padding: UiRect::horizontal(Val::Px(7.0)),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::Center,
             border: UiRect::all(Val::Px(1.0)),
-            margin: UiRect::left(Val::Px(8.0)),
+            border_radius: BorderRadius::all(Val::Px(SEQ_CTRL_RADIUS_PX)),
             ..default()
         },
         BackgroundColor(Theme::OLED_SURFACE),
@@ -527,6 +521,7 @@ fn build_play_and_clear_buttons(row: &mut ChildSpawnerCommands) {
                 font_size: bevy::text::FontSize::Px(10.0),
                 ..default()
             },
+            TextLayout::no_wrap(),
             TextColor(Theme::TEXT_PRIMARY),
         ));
     });
@@ -540,7 +535,7 @@ fn build_view_mode_selectors(row: &mut ChildSpawnerCommands) {
         Node {
             flex_direction: FlexDirection::Row,
             column_gap: Val::Px(2.0),
-            margin: UiRect::left(Val::Px(4.0)),
+            align_items: AlignItems::Center,
             ..default()
         },
         Transform::default(),
@@ -565,9 +560,13 @@ fn build_view_mode_selectors(row: &mut ChildSpawnerCommands) {
         ] {
             modes
                 .spawn((
+                    Button,
                     Node {
-                        padding: UiRect::all(Val::Px(4.0)),
+                        height: Val::Px(SEQ_MODE_HEIGHT_PX),
+                        min_width: Val::Px(SEQ_MODE_MIN_WIDTH_PX),
+                        padding: UiRect::axes(Val::Px(5.0), Val::Px(2.0)),
                         border: UiRect::all(Val::Px(1.0)),
+                        border_radius: BorderRadius::all(Val::Px(SEQ_CTRL_RADIUS_PX)),
                         justify_content: JustifyContent::Center,
                         align_items: AlignItems::Center,
                         ..default()
@@ -586,9 +585,10 @@ fn build_view_mode_selectors(row: &mut ChildSpawnerCommands) {
                     btn.spawn((
                         Text::new(mode.label()),
                         TextFont {
-                            font_size: bevy::text::FontSize::Px(10.0),
+                            font_size: bevy::text::FontSize::Px(9.5),
                             ..default()
                         },
+                        TextLayout::no_wrap(),
                         TextColor(Theme::TEXT_PRIMARY),
                     ));
                 });
@@ -604,6 +604,7 @@ fn build_pattern_selectors(row: &mut ChildSpawnerCommands) {
         Node {
             flex_direction: FlexDirection::Row,
             column_gap: Val::Px(2.0),
+            align_items: AlignItems::Center,
             ..default()
         },
         Transform::default(),
@@ -617,12 +618,14 @@ fn build_pattern_selectors(row: &mut ChildSpawnerCommands) {
             let label = ["A", "B", "C", "D"][i];
             patterns
                 .spawn((
+                    Button,
                     Node {
-                        width: Val::Px(24.0),
-                        height: Val::Px(24.0),
+                        width: Val::Px(SEQ_CTRL_HEIGHT_PX),
+                        height: Val::Px(SEQ_CTRL_HEIGHT_PX),
                         justify_content: JustifyContent::Center,
                         align_items: AlignItems::Center,
                         border: UiRect::all(Val::Px(1.0)),
+                        border_radius: BorderRadius::all(Val::Px(SEQ_CTRL_RADIUS_PX)),
                         ..default()
                     },
                     BackgroundColor(Theme::OLED_SURFACE),
@@ -642,6 +645,7 @@ fn build_pattern_selectors(row: &mut ChildSpawnerCommands) {
                             font_size: bevy::text::FontSize::Px(10.0),
                             ..default()
                         },
+                        TextLayout::no_wrap(),
                         TextColor(Theme::TEXT_PRIMARY),
                     ));
                 });
@@ -650,12 +654,16 @@ fn build_pattern_selectors(row: &mut ChildSpawnerCommands) {
 }
 
 /// BPM arrow button size constants.
-const BPM_ARROW_WIDTH: f32 = 20.0;
-const BPM_ARROW_HEIGHT: f32 = 24.0;
-const BPM_DISPLAY_WIDTH: f32 = 40.0;
+const BPM_ARROW_WIDTH: f32 = 22.0;
+const BPM_ARROW_HEIGHT: f32 = SEQ_CTRL_HEIGHT_PX;
+const BPM_DISPLAY_WIDTH: f32 = 48.0;
 
 /// Spawns a BPM increment/decrement arrow button.
-fn spawn_bpm_arrow_button(parent: &mut ChildSpawnerCommands, label: &str, increment: bool) {
+fn spawn_bpm_arrow_button(
+    parent: &mut ChildSpawnerCommands,
+    icon: crate::ui::widgets::svg_icons::SvgIconKind,
+    increment: bool,
+) {
     use bevy::ui::{AlignItems, JustifyContent, Val};
 
     parent
@@ -667,6 +675,7 @@ fn spawn_bpm_arrow_button(parent: &mut ChildSpawnerCommands, label: &str, increm
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
                 border: UiRect::all(Val::Px(1.0)),
+                border_radius: BorderRadius::all(Val::Px(SEQ_CTRL_RADIUS_PX)),
                 ..default()
             },
             BackgroundColor(Theme::OLED_SURFACE),
@@ -679,18 +688,11 @@ fn spawn_bpm_arrow_button(parent: &mut ChildSpawnerCommands, label: &str, increm
             SequencerBpmArrow { increment },
         ))
         .with_children(|btn| {
-            btn.spawn((
-                Text::new(label),
-                TextFont {
-                    font_size: bevy::text::FontSize::Px(12.0),
-                    ..default()
-                },
-                TextColor(Theme::TEXT_SECONDARY),
-            ));
+            crate::ui::widgets::svg_icons::spawn_svg_icon(btn, icon, 11.0, Theme::TEXT_SECONDARY);
         });
 }
 
-/// Spawns the BPM value display element.
+/// Spawns the BPM value display element backed by [`vut::DirectNumericEntry`].
 fn spawn_bpm_value_display(parent: &mut ChildSpawnerCommands) {
     use bevy::ui::{AlignItems, JustifyContent, Val};
 
@@ -702,21 +704,24 @@ fn spawn_bpm_value_display(parent: &mut ChildSpawnerCommands) {
                 height: Val::Px(BPM_ARROW_HEIGHT),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
-                border: UiRect::vertical(Val::Px(1.0)),
+                border: UiRect::all(Val::Px(1.0)),
+                border_radius: BorderRadius::all(Val::Px(SEQ_CTRL_RADIUS_PX)),
                 ..default()
             },
             BackgroundColor(Theme::BACKGROUND_DARK),
             BorderColor::from(Theme::BORDER_NODE),
             SequencerBpmDisplay,
+            vut::DirectNumericEntry::default(),
             Interaction::default(),
         ))
         .with_children(|display| {
             display.spawn((
                 Text::new("120.0"),
                 TextFont {
-                    font_size: bevy::text::FontSize::Px(12.0),
+                    font_size: bevy::text::FontSize::Px(11.0),
                     ..default()
                 },
+                TextLayout::no_wrap(),
                 TextColor(Theme::ACCENT_PRIMARY),
                 BpmValueLabel,
             ));
@@ -732,7 +737,6 @@ fn build_bpm_controls(row: &mut ChildSpawnerCommands) {
             flex_direction: FlexDirection::Row,
             align_items: AlignItems::Center,
             column_gap: Val::Px(2.0),
-            margin: UiRect::left(Val::Px(8.0)),
             ..default()
         },
         Transform::default(),
@@ -742,9 +746,17 @@ fn build_bpm_controls(row: &mut ChildSpawnerCommands) {
         ViewVisibility::default(),
     ))
     .with_children(|bpm_grp| {
-        spawn_bpm_arrow_button(bpm_grp, "<", false);
+        spawn_bpm_arrow_button(
+            bpm_grp,
+            crate::ui::widgets::svg_icons::SvgIconKind::ChevronLeft,
+            false,
+        );
         spawn_bpm_value_display(bpm_grp);
-        spawn_bpm_arrow_button(bpm_grp, ">", true);
+        spawn_bpm_arrow_button(
+            bpm_grp,
+            crate::ui::widgets::svg_icons::SvgIconKind::ChevronRight,
+            true,
+        );
     });
 }
 
@@ -756,8 +768,7 @@ fn build_length_controls(row: &mut ChildSpawnerCommands) {
         Node {
             flex_direction: FlexDirection::Row,
             align_items: AlignItems::Center,
-            column_gap: Val::Px(2.0),
-            margin: UiRect::left(Val::Px(8.0)), // Separator
+            column_gap: Val::Px(3.0),
             ..default()
         },
         Transform::default(),
@@ -768,11 +779,12 @@ fn build_length_controls(row: &mut ChildSpawnerCommands) {
     ))
     .with_children(|len_grp| {
         len_grp.spawn((
-            Text::new("Len:"),
+            Text::new("Len"),
             TextFont {
                 font_size: bevy::text::FontSize::Px(10.0),
                 ..default()
             },
+            TextLayout::no_wrap(),
             TextColor(Theme::TEXT_SECONDARY),
         ));
 
@@ -781,11 +793,12 @@ fn build_length_controls(row: &mut ChildSpawnerCommands) {
                 .spawn((
                     Button,
                     Node {
-                        width: Val::Px(24.0),
-                        height: Val::Px(20.0),
+                        width: Val::Px(26.0),
+                        height: Val::Px(SEQ_CTRL_HEIGHT_PX),
                         justify_content: JustifyContent::Center,
                         align_items: AlignItems::Center,
                         border: UiRect::all(Val::Px(1.0)),
+                        border_radius: BorderRadius::all(Val::Px(SEQ_CTRL_RADIUS_PX)),
                         ..default()
                     },
                     BackgroundColor(if len == 16 {
@@ -803,6 +816,7 @@ fn build_length_controls(row: &mut ChildSpawnerCommands) {
                             font_size: bevy::text::FontSize::Px(10.0),
                             ..default()
                         },
+                        TextLayout::no_wrap(),
                         TextColor(if len == 16 {
                             Theme::TEXT_DARK
                         } else {
@@ -818,7 +832,7 @@ fn build_length_controls(row: &mut ChildSpawnerCommands) {
 fn build_groove_knob(row: &mut ChildSpawnerCommands) {
     use bevy::ui::{AlignItems, FlexDirection, JustifyContent, Val};
 
-    const GROOVE_KNOB_SIZE_PX: f32 = 30.0;
+    const GROOVE_KNOB_SIZE_PX: f32 = 26.0;
     const GROOVE_KNOB_BORDER_PX: f32 = 2.5;
     const GROOVE_READOUT_WIDTH_PX: f32 = 32.0;
 
@@ -827,7 +841,6 @@ fn build_groove_knob(row: &mut ChildSpawnerCommands) {
             flex_direction: FlexDirection::Row,
             align_items: AlignItems::Center,
             column_gap: Val::Px(4.0),
-            margin: UiRect::left(Val::Px(8.0)),
             ..default()
         },
         Transform::default(),

@@ -651,7 +651,7 @@ extension _CenterArrangementTimelineTracksExt
             height: 24.0,
             padding: const EdgeInsets.symmetric(horizontal: 6.0),
             decoration: BoxDecoration(
-              color: timelineTheme.interactiveSurface,
+              color: Colors.transparent,
               borderRadius: BorderRadius.circular(5.0),
             ),
             alignment: Alignment.center,
@@ -714,16 +714,9 @@ extension _CenterArrangementTimelineTracksExt
           decoration: BoxDecoration(
             color:
                 isActive
-                    ? activeCyan.withValues(alpha: 0.18)
-                    : theme.interactiveSurface,
+                    ? activeCyan.withValues(alpha: 0.16)
+                    : Colors.transparent,
             borderRadius: BorderRadius.circular(5.0),
-            border:
-                isActive
-                    ? Border.all(
-                      color: activeCyan.withValues(alpha: 0.65),
-                      width: 0.8,
-                    )
-                    : null,
           ),
           child: Center(
             widthFactor: 1.0,
@@ -760,7 +753,11 @@ extension _CenterArrangementTimelineTracksExt
     final activeCyan =
         isLightMode ? const Color(0xFF0369A1) : AppConstants.accentCyan;
     final snapEnabled = widget.controller.magneticSnapEnabled;
-    final isCompactMobile = MediaQuery.sizeOf(context).width < 600.0;
+    const double compactMobileWidth = 600.0;
+    const double narrowTimelineToolbarWidth = 1180.0;
+    final viewportWidth = MediaQuery.sizeOf(context).width;
+    final isCompactMobile = viewportWidth < compactMobileWidth;
+    final collapseSecondaryTools = viewportWidth < narrowTimelineToolbarWidth;
     return Row(
       children: <Widget>[
         if (!isCompactMobile) ...<Widget>[
@@ -778,54 +775,39 @@ extension _CenterArrangementTimelineTracksExt
         _buildToolbarIconPill(
           pillKey: const Key('timeline_split_clip_btn'),
           icon: TonaIcon.scissors,
-          tooltip: 'Razor Split Tool / Split Clip (Cmd+E)',
+          tooltip:
+              'Razor Split Tool / Split Clip (${KeymapController.formatDisplayChord('Meta+KeyE')})',
           theme: timelineTheme,
           activeCyan: activeCyan,
           isActive: isRazor,
           onTap: () {
-            if (widget.controller.activeClipId == null) {
-              widget.controller.selectEditTool(isRazor ? 'pointer' : 'razor');
+            if (isRazor) {
+              widget.controller.selectEditTool('pointer');
+              widget.controller.setHoverInfo('Pointer tool active');
+              return;
             }
-            widget.controller.splitSelectedTrackClipInHalf();
-          },
-        ),
-        const SizedBox(width: 4.0),
-        _buildToolbarIconPill(
-          pillKey: const Key('timeline_warp_tool_btn'),
-          icon: TonaIcon.waveform,
-          tooltip: isWarpTool ? 'Warp Markers: ON (W)' : 'Warp Marker Tool (W)',
-          theme: timelineTheme,
-          activeCyan: activeCyan,
-          isActive: isWarpTool,
-          onTap: () {
-            widget.controller.selectEditTool(isWarpTool ? 'pointer' : 'warp');
-          },
-        ),
-        const SizedBox(width: 4.0),
-        _buildToolbarIconPill(
-          pillKey: const Key('timeline_take_lanes_toggle_btn'),
-          icon: TonaIcon.layers,
-          tooltip:
-              takesExpanded
-                  ? 'Hide Track Take-Comping Lanes'
-                  : 'Expand Track Take-Comping Lanes',
-          theme: timelineTheme,
-          activeCyan: activeCyan,
-          isActive: takesExpanded,
-          onTap: () {
-            if (selectedStripId != null && selectedStripId.isNotEmpty) {
-              widget.controller.toggleTrackTakeLanesExpanded(selectedStripId);
+            final activeId = widget.controller.activeClipId;
+            final activeClip =
+                activeId != null
+                    ? widget.controller.arranger.findClipBlock(activeId)
+                    : null;
+            final playhead = widget.controller.transport.playheadBeat;
+            const minDur = ArrangerViewModel.minClipDurationBeats;
+            final canSplitAtPlayhead =
+                activeClip != null &&
+                playhead >= activeClip.startBeat + minDur &&
+                playhead <=
+                    activeClip.startBeat + activeClip.durationBeats - minDur &&
+                (playhead - activeClip.startBeat).abs() > 1e-4;
+            if (canSplitAtPlayhead) {
+              widget.controller.splitSelectedTrackClipInHalf();
+            } else {
+              widget.controller.selectEditTool('razor');
+              widget.controller.setHoverInfo(
+                'Razor tool active — click any clip to split',
+              );
             }
           },
-        ),
-        const SizedBox(width: 4.0),
-        _buildToolbarIconPill(
-          pillKey: const Key('timeline_curve_shape_pill'),
-          icon: TonaIcon.bezierCurve,
-          tooltip: 'Curve: ${activeCurve.label}',
-          theme: timelineTheme,
-          activeCyan: activeCyan,
-          onTap: widget.controller.cycleActiveTrackAutomationCurveShape,
         ),
         const SizedBox(width: 4.0),
         _buildToolbarIconPill(
@@ -867,17 +849,19 @@ extension _CenterArrangementTimelineTracksExt
             );
           },
         ),
-        const SizedBox(width: 2.0),
-        _buildToolbarIconPill(
-          pillKey: const Key('timeline_vzoom_fit_btn'),
-          icon: TonaIcon.dragHandle,
-          tooltip:
-              'Optimize / Reset Track Heights (H · Alt+Scroll to Zoom Vertically)',
-          theme: timelineTheme,
-          activeCyan: activeCyan,
-          isActive: (widget.controller.trackVerticalZoom - 1.0).abs() > 0.05,
-          onTap: toggleOptimizeTrackHeights,
-        ),
+        if (!collapseSecondaryTools) ...<Widget>[
+          const SizedBox(width: 2.0),
+          _buildToolbarIconPill(
+            pillKey: const Key('timeline_vzoom_fit_btn'),
+            icon: TonaIcon.rowExpand,
+            tooltip:
+                'Optimize / Reset Track Heights (H · Alt+Scroll to Zoom Vertically)',
+            theme: timelineTheme,
+            activeCyan: activeCyan,
+            isActive: (widget.controller.trackVerticalZoom - 1.0).abs() > 0.05,
+            onTap: toggleOptimizeTrackHeights,
+          ),
+        ],
         const SizedBox(width: 4.0),
         PopupMenuButton<String>(
           key: const Key('timeline_tools_overflow_menu'),
@@ -890,6 +874,46 @@ extension _CenterArrangementTimelineTracksExt
           ),
           onSelected: (String action) {
             switch (action) {
+              case 'snap':
+                widget.controller.toggleMagneticSnapMode();
+              case 'warp':
+                widget.controller.selectEditTool(
+                  isWarpTool ? 'pointer' : 'warp',
+                );
+                widget.controller.setHoverInfo(
+                  isWarpTool
+                      ? 'Pointer tool active'
+                      : 'Warp marker tool active (W)',
+                );
+              case 'take_lanes':
+                if (selectedStripId != null && selectedStripId.isNotEmpty) {
+                  widget.controller.toggleTrackTakeLanesExpanded(
+                    selectedStripId,
+                  );
+                  final takes = widget.controller.takeLanesForTrack(
+                    selectedStripId,
+                  );
+                  widget.controller.setHoverInfo(
+                    takes.isEmpty
+                        ? 'Take lanes ($selectedStripId): no recorded audio takes yet'
+                        : (widget.controller.isTrackTakeLanesExpanded(
+                              selectedStripId,
+                            )
+                            ? 'Expanded ${takes.length} take lanes on $selectedStripId'
+                            : 'Collapsed take lanes on $selectedStripId'),
+                  );
+                }
+              case 'curve':
+                widget.controller.cycleActiveTrackAutomationCurveShape();
+                final nextCurve =
+                    activeTrackId != null
+                        ? widget.controller.trackAutomationCurveShape(
+                          activeTrackId,
+                        )
+                        : AutomationCurveShape.sCurve;
+                widget.controller.setHoverInfo(
+                  'Automation curve: ${nextCurve.label}',
+                );
               case 'follow':
                 toggleFollowPlayhead();
               case 'automation':
@@ -926,10 +950,34 @@ extension _CenterArrangementTimelineTracksExt
                 PopupMenuItem<String>(
                   key: key,
                   value: val,
-                  height: 30.0,
+                  height: 32.0,
                   child: Text(text, style: itemStyle),
                 );
             return <PopupMenuEntry<String>>[
+              if (isCompactMobile)
+                entry(
+                  'snap',
+                  'Snap to Grid: ${snapEnabled ? 'On' : 'Off'}',
+                  key: const Key('timeline_snap_overflow_item'),
+                ),
+              entry(
+                'warp',
+                'Warp Marker Tool: ${isWarpTool ? 'On' : 'Off'}  (W)',
+                key: const Key('timeline_warp_overflow_item'),
+              ),
+              entry(
+                'take_lanes',
+                takesExpanded
+                    ? 'Hide Track Take-Comping Lanes'
+                    : 'Expand Track Take-Comping Lanes',
+                key: const Key('timeline_take_lanes_overflow_item'),
+              ),
+              entry(
+                'curve',
+                'Automation Curve: ${activeCurve.label}',
+                key: const Key('timeline_curve_overflow_item'),
+              ),
+              const PopupMenuDivider(height: 8.0),
               entry(
                 'follow',
                 'Follow Playhead: ${followPlayhead ? 'On' : 'Off'}',
@@ -989,7 +1037,10 @@ extension _CenterArrangementTimelineTracksExt
                     height: 3.0,
                     margin: const EdgeInsets.symmetric(horizontal: 1.1),
                     decoration: BoxDecoration(
-                      color: timelineTheme.secondaryText,
+                      color:
+                          (isWarpTool || takesExpanded)
+                              ? activeCyan
+                              : timelineTheme.secondaryText,
                       shape: BoxShape.circle,
                     ),
                   ),

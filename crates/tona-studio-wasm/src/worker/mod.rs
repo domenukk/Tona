@@ -113,6 +113,8 @@ pub struct WasmStudioWorker {
     pub session_recording_start_beat: f64,
     pub session_recorded_spans: Vec<tonalang::runtime::live_control::SessionRecordingSpan>,
     pub selective_undo: selective_undo::SelectiveTextUndoHistory,
+    pub missing_policy: tonalang::capabilities::MissingPolicy,
+    pub imported_manifest_json: Option<String>,
 }
 
 impl Default for WasmStudioWorker {
@@ -179,6 +181,8 @@ impl WasmStudioWorker {
             session_recording_start_beat: 0.0,
             session_recorded_spans: Vec::new(),
             selective_undo: selective_undo::SelectiveTextUndoHistory::default(),
+            missing_policy: tonalang::capabilities::MissingPolicy::Error,
+            imported_manifest_json: None,
         }
     }
 
@@ -239,6 +243,9 @@ impl WasmStudioWorker {
         self.bump_workspace_cache_epoch();
         self.sample_wav_blobs.clear();
         self.samples_manifest_dirty = false;
+        self.imported_manifest_json = None;
+        self.missing_policy = tonalang::capabilities::MissingPolicy::Error;
+        crate::precompiled_worklet::invalidate_worklet_compile_cache();
         self.selective_undo.clear();
         self.core = StudioCore::new();
         self.selective_undo.clear();
@@ -313,7 +320,10 @@ impl WasmStudioWorker {
             self.active_span_index_dirty = false;
             return;
         }
-        let compiled = tonalang::lens::compile_cached_arc(&self.core.state().code_text);
+        let compiled = tonalang::lens::compile_cached_arc_with_virtual_files(
+            &self.core.state().code_text,
+            &self.core.state().workspace_files,
+        );
         if let Some(ref graph) = compiled.graph {
             self.compiled_loop_length_beats = graph.loop_length_beats.max(4.0);
             self.active_span_index_dirty = true;
@@ -329,7 +339,10 @@ impl WasmStudioWorker {
             self.active_span_index = tonalang::types::ActiveSourceSpanIndex::default();
             return;
         }
-        let compiled = tonalang::lens::compile_cached_arc(&self.core.state().code_text);
+        let compiled = tonalang::lens::compile_cached_arc_with_virtual_files(
+            &self.core.state().code_text,
+            &self.core.state().workspace_files,
+        );
         if let Some(ref graph) = compiled.graph {
             self.active_span_index = graph.build_active_source_span_index();
         }

@@ -95,6 +95,7 @@ pub mod multiband_compressor;
 pub mod multiband_transient;
 pub mod multitap_delay;
 pub mod net_dsp;
+pub mod neural_amp;
 #[cfg(feature = "all_nodes")]
 pub mod nitro;
 pub mod noise;

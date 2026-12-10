@@ -199,11 +199,17 @@ void main() {
         await tester.tap(countInBtn);
         await tester.pump(const Duration(milliseconds: 350));
         expect(controller.recordCountInBars, equals(1));
-        expect(find.text('1B'), findsOneWidget);
+        expect(
+          find.descendant(of: countInBtn, matching: find.text('1B')),
+          findsOneWidget,
+        );
         await tester.tap(countInBtn);
         await tester.pump(const Duration(milliseconds: 350));
         expect(controller.recordCountInBars, equals(2));
-        expect(find.text('2B'), findsOneWidget);
+        expect(
+          find.descendant(of: countInBtn, matching: find.text('2B')),
+          findsOneWidget,
+        );
 
         await tester.tap(punchBtn);
         await tester.pump();

@@ -71,10 +71,10 @@ const HEADER_FONT_SIZE: f32 = 16.0;
 pub(super) const ITEM_FONT_SIZE: f32 = 13.0;
 pub(super) const SMALL_FONT_SIZE: f32 = 12.0;
 pub(super) const TAG_FONT_SIZE: f32 = 10.8;
-const TAG_PILL_FONT_SIZE: f32 = 12.0;
-const TAG_BUTTON_PAD_X: f32 = 9.0;
-const TAG_BUTTON_PAD_Y: f32 = 6.0;
-const TAG_BUTTON_GAP: f32 = 5.0;
+const TAG_PILL_FONT_SIZE: f32 = 10.5;
+const TAG_BUTTON_PAD_X: f32 = 5.5;
+const TAG_BUTTON_PAD_Y: f32 = 5.0;
+const TAG_BUTTON_GAP: f32 = 3.0;
 const TAG_BUTTON_RADIUS: f32 = 6.0;
 const PANEL_Z_INDEX: i32 = 100;
 const PANEL_BORDER_PX: f32 = 1.5;
@@ -205,6 +205,12 @@ pub struct PreviewAudioNode;
 /// Marker component for the `+ Upload Audio...` button in the Web `Files` browser.
 #[derive(Component, Debug, Default, Clone, Copy)]
 pub struct WebUploadAudioButton;
+
+/// Inline favorite star toggle (`☆` / `★`) on sample rows inside `FileBrowserPanel`.
+#[derive(Component, Debug, Clone)]
+pub struct FileFavoriteToggleButton {
+    pub path: String,
+}
 
 fn spawn_header(panel: &mut ChildSpawnerCommands, font: &Handle<Font>) {
     panel

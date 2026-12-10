@@ -50,7 +50,7 @@ root: D3
 scale: #major
 
 lead = PolySynth(waveform: #saw, cutoff: 2khz, gain: 0.45)
-viz = VideoOut(scene: #neon_tunnel, bloom: 1.2, shader: "vec3(abs(uv.x) * u_bass, abs(uv.y) * u_mid, 0.5 + 0.5 * sin(u_beat))")
+viz = VideoOut(scene: #neon_tunnel, bloom: 1.2, shader: "vec3(abs(uv.x) * bass, abs(uv.y) * mid, 0.5 + 0.5 * sin(beat))")
 
 #part_a 40bars {
     lead [D4:4 F#4:4 A4:4 D5:4]
@@ -281,10 +281,14 @@ void main() {
         await tester.tap(find.byKey(const Key('export_studio_close_btn')));
         await _settle(tester);
 
-        // C. Projects dialog -> Export...
+        // C. Songs dialog -> Import toggle reveals MIDI import, Export button opens Export Studio
         await tester.tap(find.byKey(const Key('top_bar_projects_button')));
         await _settle(tester);
         expect(find.byKey(const Key('project_manager_dialog')), findsOneWidget);
+        await tester.tap(
+          find.byKey(const Key('project_manager_toggle_import')),
+        );
+        await _settle(tester);
         expect(
           find.byKey(const Key('project_manager_import_midi_btn')),
           findsOneWidget,
@@ -497,16 +501,31 @@ void main() {
         await tester.tap(find.byKey(const Key('export_studio_video_btn')));
         await tester.pumpAndSettle();
 
+        final errFinder = find.byKey(const Key('export_studio_error_text'));
+        final errText =
+            errFinder.evaluate().isNotEmpty
+                ? tester.widget<Text>(errFinder).data
+                : null;
+        expect(
+          saved.keys,
+          hasLength(1),
+          reason:
+              'Expected 1 saved video artifact; errText=$errText, diags=${ctrl.lens.diagnostics.map((d) => '${d.severity}:${d.message}').toList()}',
+        );
         expect(saved.keys.single, endsWith('.webm'));
         final forwarded =
             StudioExportFileSaver.lastMuxedVideoOptionsForTesting!;
         expect((forwarded['durationSeconds'] as double), closeTo(160.0, 1.0));
         expect(forwarded['preset'], isNull); // Defaults to "From Script"!
+        await tester.tap(
+          find.byKey(const Key('export_studio_toggle_video_options')),
+        );
+        await _settle(tester);
         expect(
-          find.byKey(const Key('export_studio_scene_from_script')),
+          find.byKey(const Key('export_studio_scene_dropdown')),
           findsOneWidget,
         );
-        expect(forwarded['shaderSource'] as String, contains('u_bass'));
+        expect(forwarded['shaderSource'] as String, contains('bass'));
         expect(
           forwarded['compiledGlslEs300'] as String,
           contains('#version 300 es'),
@@ -521,6 +540,8 @@ void main() {
         await tester.tap(
           find.byKey(const Key('export_studio_scope_section_part_b')),
         );
+        await tester.tap(find.byKey(const Key('export_studio_scene_dropdown')));
+        await tester.pumpAndSettle();
         await tester.ensureVisible(
           find.byKey(const Key('export_studio_scene_neon_tunnel')),
         );
@@ -587,6 +608,10 @@ void main() {
             ),
           ),
         );
+        await _settle(tester);
+
+        // Switch to the progressive-disclosure Import & Files tab.
+        await tester.tap(find.byKey(const Key('export_studio_tab_import')));
         await _settle(tester);
 
         // 1. Default Append Tracks mode preserves existing `kick` + `lead.delay` AND appends uniquified MIDI + GM drum tracks!

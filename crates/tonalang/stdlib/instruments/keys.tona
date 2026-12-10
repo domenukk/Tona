@@ -27,13 +27,7 @@ preset GrandPiano = PolySynth(
         high_freq: 6.2khz,
         high: 1.4db,
     )
-    .reverb(
-        #hall,
-        decay: 1.9s,
-        damp: 0.45,
-        er_level: 0.28,
-        mix: 0.19,
-    )
+    .reverb(#hall, decay: 1.9s, damp: 0.45, er_level: 0.28, mix: 0.19)
 
 /// Pop piano: brighter and more forward than the grand, with a shorter ring and lean lows so it cuts cleanly through a band mix.
 preset PopPiano = PolySynth(
@@ -50,20 +44,8 @@ preset PopPiano = PolySynth(
     keyboard_pan: 0.68,
     gain: 1.48,
 )
-    .eq(
-        low_freq: 200hz,
-        low: -2.5db,
-        peak1_freq: 1.1khz,
-        peak1_gain: 2.5db,
-        peak1_q: 0.9,
-    )
-    .reverb(
-        #plate,
-        decay: 1.2s,
-        damp: 0.44,
-        er_level: 0.26,
-        mix: 0.14,
-    )
+    .eq(low_freq: 200hz, low: -2.5db, peak1_freq: 1.1khz, peak1_gain: 2.5db, peak1_q: 0.9)
+    .reverb(#plate, decay: 1.2s, damp: 0.44, er_level: 0.26, mix: 0.14)
 
 /// Warm tine electric piano: bell-like tine attack, round body, stereo dimension chorus and studio plate ambience.
 preset TinePiano = PolySynth(
@@ -90,13 +72,7 @@ preset TinePiano = PolySynth(
     gain: 1.38,
 )
     .chorus(#dimension, mix: 0.3)
-    .reverb(
-        #plate,
-        decay: 1.4s,
-        damp: 0.45,
-        er_level: 0.25,
-        mix: 0.18,
-    )
+    .reverb(#plate, decay: 1.4s, damp: 0.45, er_level: 0.25, mix: 0.18)
 
 /// Soulful reed electric piano: barkier and more percussive than a tine piano, with amp tremolo and warm saturation.
 preset ReedPiano = PolySynth(
@@ -122,13 +98,7 @@ preset ReedPiano = PolySynth(
 )
     .saturate(0.14)
     .tremolo(rate: 5.5hz, depth: 0.24)
-    .reverb(
-        #hall,
-        decay: 1.1s,
-        damp: 0.46,
-        er_level: 0.26,
-        mix: 0.14,
-    )
+    .reverb(#hall, decay: 1.1s, damp: 0.46, er_level: 0.26, mix: 0.14)
 
 /// FM digital electric piano (classic 80s ballad keys): glassy tine on top of a clean warm body.
 preset FmPiano = Fm(
@@ -160,13 +130,7 @@ preset FmPiano = Fm(
     gain: 0.88,
 )
     .chorus(#dimension, mix: 0.32)
-    .reverb(
-        #plate,
-        decay: 1.6s,
-        damp: 0.42,
-        er_level: 0.24,
-        mix: 0.2,
-    )
+    .reverb(#plate, decay: 1.6s, damp: 0.42, er_level: 0.24, mix: 0.2)
 
 /// Drawbar tonewheel organ: 8-partial additive drawbar wheelset (8' 4' 2 2/3' 2' 1 3/5' 1 1/3' 1') with decaying 3rd-harmonic key percussion, rotary-style ensemble chorus and hall space.
 preset Organ = Additive(
@@ -183,20 +147,9 @@ preset Organ = Additive(
     release: 80ms,
     gain: 0.62,
 )
-    .eq(
-        low_freq: 260hz,
-        low: 1.2db,
-        high_freq: 3.6khz,
-        high: -1.5db,
-    )
+    .eq(low_freq: 260hz, low: 1.2db, high_freq: 3.6khz, high: -1.5db)
     .chorus(#ensemble, warmth: 0.46, mix: 0.34)
-    .reverb(
-        #hall,
-        decay: 1.4s,
-        damp: 0.45,
-        er_level: 0.24,
-        mix: 0.17,
-    )
+    .reverb(#hall, decay: 1.4s, damp: 0.45, er_level: 0.24, mix: 0.17)
 
 /// Cathedral pipe organ: 12-rank additive principal and mixture chorus with gentle wind-chest shimmer, stereo pipe-rank spread and deep stone cathedral reverberation.
 preset CathedralOrgan = Additive(
@@ -214,13 +167,7 @@ preset CathedralOrgan = Additive(
     gain: 0.78,
 )
     .chorus(#ensemble, warmth: 0.38, mix: 0.22)
-    .reverb(
-        #hall,
-        decay: 3.2s,
-        damp: 0.42,
-        er_level: 0.22,
-        mix: 0.3,
-    )
+    .reverb(#hall, decay: 3.2s, damp: 0.42, er_level: 0.22, mix: 0.3)
 
 /// Funky clavinet: snappy plucked pulse with a quick filter pluck, short decay and no reverb, made for rhythm comping.
 preset Clavinet = PolySynth(
@@ -278,13 +225,7 @@ preset Accordion = PolySynth(
     gain: 1.22,
 )
     .chorus(#ensemble, warmth: 0.38, mix: 0.24)
-    .reverb(
-        #hall,
-        decay: 1.6s,
-        damp: 0.45,
-        er_level: 0.24,
-        mix: 0.18,
-    )
+    .reverb(#hall, decay: 1.6s, damp: 0.45, er_level: 0.24, mix: 0.18)
 
 /// Crystalline FM bell-epiano arpeggio voice: glassy upper harmonic chime over a plucked warm FM body with dimension chorus and lush plate reverb.
 preset FmCrystalArp = Fm(
@@ -317,13 +258,7 @@ preset FmCrystalArp = Fm(
 )
     .chorus(#dimension, mix: 0.26)
     .delay(time: 0.1875, feedback: 0.24, mix: 0.16)
-    .reverb(
-        #plate,
-        decay: 1.5s,
-        damp: 0.4,
-        er_level: 0.26,
-        mix: 0.22,
-    )
+    .reverb(#plate, decay: 1.5s, damp: 0.4, er_level: 0.26, mix: 0.22)
 
 /// Digital-harmonic organ and harpsichord arpeggiator with 4-stage phaser and hall reverb.
 preset HarmonicOrganArp = PolySynth(
@@ -353,20 +288,8 @@ preset HarmonicOrganArp = PolySynth(
     keyboard_pan: 0.15,
     gain: 1.18,
 )
-    .phaser(
-        0.24hz,
-        depth: 0.2,
-        feedback: 0.16,
-        stages: 4,
-        mix: 0.14,
-    )
-    .reverb(
-        #hall,
-        decay: 1.6s,
-        damp: 0.4,
-        er_level: 0.24,
-        mix: 0.16,
-    )
+    .phaser(0.24hz, depth: 0.2, feedback: 0.16, stages: 4, mix: 0.14)
+    .reverb(#hall, decay: 1.6s, damp: 0.4, er_level: 0.24, mix: 0.16)
 
 /// Warm offbeat Deep House chord synth: detuned saw-plus-triangle tucked into the 350–1200 Hz pocket with high-pass rumble cut.
 preset DeepHouseChords = PolySynth(
@@ -397,13 +320,7 @@ preset DeepHouseChords = PolySynth(
 )
     .hpf(cutoff: 210hz, q: 0.707)
     .chorus(#dimension, mix: 0.18)
-    .reverb(
-        #plate,
-        decay: 1.2s,
-        damp: 0.46,
-        er_level: 0.22,
-        mix: 0.14,
-    )
+    .reverb(#plate, decay: 1.2s, damp: 0.46, er_level: 0.22, mix: 0.14)
 
 /// Dub chord throw: warm triangle-plus-saw chord stab feeding a 3/8 dotted ping-pong dub delay, high-frequency rolloff and spacious dub plate reverb.
 preset DubChordThrow = PolySynth(
@@ -446,11 +363,4 @@ preset DubChordThrow = PolySynth(
     )
     .ping_pong(time: 3/8, feedback: 0.38, mix: 0.32)
     .lpf(cutoff: 2.8khz, q: 0.707)
-    .reverb(
-        #plate,
-        decay: 2.2s,
-        damp: 0.42,
-        er_level: 0.22,
-        width: 0.8,
-        mix: 0.26,
-    )
+    .reverb(#plate, decay: 2.2s, damp: 0.42, er_level: 0.22, width: 0.8, mix: 0.26)

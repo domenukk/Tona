@@ -264,100 +264,71 @@ extension _TonaCodeEditorAutocompleteOverlayExt on _TonaCodeEditorPanelState {
                                 0.45,
                               )!
                               : badgeColor;
-                      return TonaZeroLatencyTap.ink(
-                        gestureKey: Key(
-                          'autocomplete_popup_item_${item.label}',
-                        ),
-                        onTap: () => _acceptCompletion(item),
-                        onDoubleTap: () => _acceptCompletion(item),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                          alignment: Alignment.centerLeft,
-                          color:
-                              isSelected
-                                  ? activeCyan.withValues(alpha: 0.18)
-                                  : Colors.transparent,
-                          child: Row(
-                            children: <Widget>[
-                              Container(
-                                key: Key(
-                                  'autocomplete_popup_badge_${item.label}',
-                                ),
-                                height: 18.0,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5.0,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.transparent,
-                                  borderRadius: BorderRadius.circular(5.0),
-                                  border: Border.all(
-                                    color: Colors.transparent,
-                                    width: 0.8,
+                      return MouseRegion(
+                        onEnter: (_) {
+                          if (_selectedCompletionIndex != idx) {
+                            _rebuildEditor(
+                              () => _selectedCompletionIndex = idx,
+                            );
+                          }
+                        },
+                        child: TonaZeroLatencyTap.ink(
+                          gestureKey: Key(
+                            'autocomplete_popup_item_${item.label}',
+                          ),
+                          onTap: () => _acceptCompletion(item),
+                          onDoubleTap: () => _acceptCompletion(item),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8.0,
+                            ),
+                            alignment: Alignment.centerLeft,
+                            color:
+                                isSelected
+                                    ? activeCyan.withValues(alpha: 0.18)
+                                    : Colors.transparent,
+                            child: Row(
+                              children: <Widget>[
+                                Container(
+                                  key: Key(
+                                    'autocomplete_popup_badge_${item.label}',
                                   ),
-                                ),
-                                child: Center(
-                                  widthFactor: 1.0,
-                                  child: Text(
-                                    _shortKindBadge(item.kind),
-                                    style: TextStyle(
-                                      fontFamily: AppConstants.monoFontFamily,
-                                      fontSize: 10.0,
-                                      height: 1.0,
-                                      fontWeight: FontWeight.w800,
-                                      fontFeatures: const <FontFeature>[
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                      color: effectiveBadgeColor,
+                                  height: 18.0,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5.0,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.transparent,
+                                    borderRadius: BorderRadius.circular(5.0),
+                                    border: Border.all(
+                                      color: Colors.transparent,
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                  child: Center(
+                                    widthFactor: 1.0,
+                                    child: Text(
+                                      _shortKindBadge(item.kind),
+                                      style: TextStyle(
+                                        fontFamily: AppConstants.monoFontFamily,
+                                        fontSize: 10.0,
+                                        height: 1.0,
+                                        fontWeight: FontWeight.w800,
+                                        fontFeatures: const <FontFeature>[
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                        color: effectiveBadgeColor,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 6.0),
-                              Container(
-                                key: Key(
-                                  'autocomplete_popup_label_badge_${item.label}',
-                                ),
-                                height: 18.0,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5.0,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.transparent,
-                                  borderRadius: BorderRadius.circular(5.0),
-                                  border: Border.all(
-                                    color: Colors.transparent,
-                                    width: 0.8,
-                                  ),
-                                ),
-                                child: Center(
-                                  widthFactor: 1.0,
-                                  child: Text(
-                                    item.label,
-                                    style: TextStyle(
-                                      fontFamily: AppConstants.monoFontFamily,
-                                      fontSize: 10.5,
-                                      height: 1.0,
-                                      fontWeight:
-                                          isSelected
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                      fontFeatures: const <FontFeature>[
-                                        FontFeature.tabularFigures(),
-                                      ],
-                                      color: studioTheme.primaryText,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 6.0),
-                              Expanded(
-                                child: Align(
-                                  alignment: Alignment.centerRight,
+                                const SizedBox(width: 6.0),
+                                Flexible(
                                   child: Container(
                                     key: Key(
-                                      'autocomplete_popup_detail_badge_${item.label}',
+                                      'autocomplete_popup_label_badge_${item.label}',
                                     ),
-                                    height: 16.0,
+                                    height: 18.0,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 5.0,
                                     ),
@@ -369,36 +340,88 @@ extension _TonaCodeEditorAutocompleteOverlayExt on _TonaCodeEditorPanelState {
                                         width: 0.8,
                                       ),
                                     ),
-                                    child: Center(
+                                    child: Align(
+                                      alignment: Alignment.centerLeft,
                                       widthFactor: 1.0,
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: <Widget>[
-                                          Flexible(
-                                            child: Text(
-                                              item.detail,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(
-                                                fontFamily:
-                                                    AppConstants.monoFontFamily,
-                                                fontSize: 10.0,
-                                                height: 1.0,
-                                                fontFeatures: const <
-                                                  FontFeature
-                                                >[FontFeature.tabularFigures()],
-                                                color:
-                                                    studioTheme.secondaryText,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
+                                      child: Text(
+                                        item.label,
+                                        maxLines: 1,
+                                        softWrap: false,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily:
+                                              AppConstants.monoFontFamily,
+                                          fontSize: 10.5,
+                                          height: 1.0,
+                                          fontWeight:
+                                              isSelected
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                          fontFeatures: const <FontFeature>[
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                          color: studioTheme.primaryText,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 6.0),
+                                Expanded(
+                                  child: Align(
+                                    alignment: Alignment.centerRight,
+                                    child: Container(
+                                      key: Key(
+                                        'autocomplete_popup_detail_badge_${item.label}',
+                                      ),
+                                      height: 16.0,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 5.0,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.transparent,
+                                        borderRadius: BorderRadius.circular(
+                                          5.0,
+                                        ),
+                                        border: Border.all(
+                                          color: Colors.transparent,
+                                          width: 0.8,
+                                        ),
+                                      ),
+                                      child: Center(
+                                        widthFactor: 1.0,
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: <Widget>[
+                                            Flexible(
+                                              child: Text(
+                                                item.detail,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontFamily:
+                                                      AppConstants
+                                                          .monoFontFamily,
+                                                  fontSize: 10.0,
+                                                  height: 1.0,
+                                                  fontFeatures: const <
+                                                    FontFeature
+                                                  >[
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                  color:
+                                                      studioTheme.secondaryText,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       );

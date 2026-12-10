@@ -137,6 +137,23 @@ impl MultiFrameWavetable {
         };
         let mut frames = Vec::with_capacity(num_frames);
         let mut fft_buf = vec![Complex::new(0.0, 0.0); TABLE_SIZE];
+        let n_minus_1 = (frame_size.saturating_sub(1)).max(1) as f32;
+        let window_weights: Vec<f32> = (0..frame_size)
+            .map(|n| {
+                let phase_n = 2.0 * PI * n as f32 / n_minus_1;
+                match window {
+                    WavetableWindow::Hann => 0.5 * (1.0 - crate::fast_math::cos_exact_f32(phase_n)),
+                    WavetableWindow::Blackman => {
+                        0.42 - 0.5 * crate::fast_math::cos_exact_f32(phase_n)
+                            + 0.08 * crate::fast_math::cos_exact_f32(2.0 * phase_n)
+                    }
+                    WavetableWindow::Hamming => {
+                        0.54 - 0.46 * crate::fast_math::cos_exact_f32(phase_n)
+                    }
+                    WavetableWindow::Rect => 1.0,
+                }
+            })
+            .collect();
 
         for f_idx in 0..num_frames {
             let start = f_idx * frame_size;
@@ -149,20 +166,7 @@ impl MultiFrameWavetable {
             let mut frame = vec![0.0f32; frame_size];
             frame[..chunk_len].copy_from_slice(&data[start..start + chunk_len]);
 
-            let n_minus_1 = (frame_size.saturating_sub(1)).max(1) as f32;
-            for (n, val) in frame.iter_mut().enumerate() {
-                let phase_n = 2.0 * PI * n as f32 / n_minus_1;
-                let w = match window {
-                    WavetableWindow::Hann => 0.5 * (1.0 - crate::fast_math::cos_exact_f32(phase_n)),
-                    WavetableWindow::Blackman => {
-                        0.42 - 0.5 * crate::fast_math::cos_exact_f32(phase_n)
-                            + 0.08 * crate::fast_math::cos_exact_f32(2.0 * phase_n)
-                    }
-                    WavetableWindow::Hamming => {
-                        0.54 - 0.46 * crate::fast_math::cos_exact_f32(phase_n)
-                    }
-                    WavetableWindow::Rect => 1.0,
-                };
+            for (val, &w) in frame.iter_mut().zip(&window_weights) {
                 *val *= w;
             }
 

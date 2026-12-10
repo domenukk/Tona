@@ -306,8 +306,9 @@ mod std_tests {
             .single(app.world())
             .expect("TopPanel Node");
         assert!(
-            matches!(panel_node.right, Val::Px(r) if (r - 8.0).abs() < 0.5),
-            "TopPanel must center horizontally on a 411px portrait phone, got {:?}",
+            matches!((panel_node.left, panel_node.right), (Val::Px(l), Val::Px(r)) if (l - 4.0).abs() < 0.5 && (r - 4.0).abs() < 0.5),
+            "TopPanel must center symmetrically with 4px edge margins on a 411px portrait phone, got left={:?}, right={:?}",
+            panel_node.left,
             panel_node.right
         );
 
@@ -321,5 +322,160 @@ mod std_tests {
             Visibility::Visible,
             "Tapping TopPanel KeyboardToggleButton must show VirtualKeyboardRoot"
         );
+    }
+
+    #[test]
+    fn test_file_menu_escape_closes_and_resets_armed_clear_confirm() {
+        let mut app = setup_top_panel_test_app();
+        app.init_resource::<crate::ui::keybindings::EscapeKeyLatch>();
+        app.update();
+
+        let file_btn = app
+            .world_mut()
+            .query_filtered::<Entity, With<FileMenuButton>>()
+            .single(app.world())
+            .expect("FileMenuButton");
+        let file_menu = app
+            .world_mut()
+            .query_filtered::<Entity, With<FileMenu>>()
+            .single(app.world())
+            .expect("FileMenu");
+        let clear_btn = app
+            .world_mut()
+            .query_filtered::<Entity, With<crate::ui::top_panel::FileMenuItemClear>>()
+            .single(app.world())
+            .expect("FileMenuItemClear");
+
+        *app.world_mut()
+            .get_mut::<Interaction>(file_btn)
+            .expect("Interaction") = Interaction::Pressed;
+        app.update();
+        assert_eq!(
+            app.world().get::<Node>(file_menu).expect("Node").display,
+            Display::Flex
+        );
+
+        *app.world_mut()
+            .get_mut::<Interaction>(file_btn)
+            .expect("Interaction") = Interaction::None;
+        *app.world_mut()
+            .get_mut::<Interaction>(clear_btn)
+            .expect("Interaction") = Interaction::Pressed;
+        app.update();
+        let (armed_text, armed_color) = app
+            .world_mut()
+            .query_filtered::<(&Text, &TextColor), With<crate::ui::top_panel::ClearButtonText>>()
+            .single(app.world())
+            .expect("ClearButtonText");
+        assert_eq!(armed_text.0, "Clear Patch?");
+        assert_eq!(armed_color.0, crate::ui::theme::Theme::ACCENT_ERROR);
+
+        *app.world_mut()
+            .get_mut::<Interaction>(clear_btn)
+            .expect("Interaction") = Interaction::None;
+        app.world_mut()
+            .write_message(bevy::input::keyboard::KeyboardInput {
+                key_code: KeyCode::Escape,
+                logical_key: bevy::input::keyboard::Key::Escape,
+                state: bevy::input::ButtonState::Pressed,
+                text: None,
+                repeat: false,
+                window: Entity::PLACEHOLDER,
+            });
+        app.update();
+
+        assert_eq!(
+            app.world().get::<Node>(file_menu).expect("Node").display,
+            Display::None,
+            "Escape must close open FileMenu"
+        );
+        assert!(
+            app.world()
+                .resource::<crate::ui::keybindings::EscapeKeyLatch>()
+                .is_consumed(),
+            "Closing FileMenu via Escape must consume EscapeKeyLatch"
+        );
+        let (reset_text, _) = app
+            .world_mut()
+            .query_filtered::<(&Text, &TextColor), With<crate::ui::top_panel::ClearButtonText>>()
+            .single(app.world())
+            .expect("ClearButtonText");
+        assert_eq!(reset_text.0, "New Patch");
+    }
+
+    #[test]
+    fn test_bpm_display_horizontal_drag_updates_bpm() {
+        let mut app = setup_top_panel_test_app();
+        let mut win = Window {
+            resolution: (1280u32, 720u32).into(),
+            ..default()
+        };
+        win.set_cursor_position(Some(Vec2::new(600.0, 24.0)));
+        let win_ent = app
+            .world_mut()
+            .spawn((win, bevy::window::PrimaryWindow))
+            .id();
+        app.update();
+
+        let bpm_disp = app
+            .world_mut()
+            .query_filtered::<Entity, With<BpmDisplay>>()
+            .single(app.world())
+            .expect("BpmDisplay");
+        *app.world_mut()
+            .get_mut::<Interaction>(bpm_disp)
+            .expect("Interaction") = Interaction::Pressed;
+        app.world_mut()
+            .resource_mut::<ButtonInput<MouseButton>>()
+            .press(MouseButton::Left);
+        app.update();
+
+        app.world_mut()
+            .get_mut::<Window>(win_ent)
+            .expect("Window")
+            .set_cursor_position(Some(Vec2::new(620.0, 24.0)));
+        app.update();
+
+        let bpm = app.world().resource::<Transport>().bpm;
+        assert!(
+            (bpm - 130.0).abs() < 0.05,
+            "Dragging BpmDisplay +20px horizontally must raise BPM from 120 to 130, got {bpm}"
+        );
+    }
+
+    #[test]
+    fn test_quick_guide_markdown_matches_current_menu_labels_and_web_theme_shortcut() {
+        use crate::ui::theme::{CableViewMode, WorkspaceThemeMode};
+
+        let desktop_md = super::super::guide::render_quick_guide_markdown(
+            super::super::guide::GuideInputProfile::Desktop,
+            124.5,
+            WorkspaceThemeMode::Light,
+            CableViewMode::Minimal,
+        );
+        assert!(desktop_md.contains("124.5 BPM"));
+        assert!(desktop_md.contains("Light Aluminum"));
+        assert!(desktop_md.contains("Minimal"));
+        assert!(desktop_md.contains("Desktop Mode"));
+        assert!(desktop_md.contains("Save Preset"));
+        assert!(desktop_md.contains("Presets..."));
+        assert!(desktop_md.contains("Import..."));
+        assert!(desktop_md.contains("Export Audio..."));
+        assert!(desktop_md.contains("New Patch"));
+        assert!(desktop_md.contains("Ctrl+T"));
+        assert!(desktop_md.contains("Alt+T"));
+        assert!(!desktop_md.contains("Save to Presets"));
+        assert!(!desktop_md.contains("Saved Presets"));
+
+        let touch_md = super::super::guide::render_quick_guide_markdown(
+            super::super::guide::GuideInputProfile::Touch,
+            98.0,
+            WorkspaceThemeMode::Dark,
+            CableViewMode::Smart,
+        );
+        assert!(touch_md.contains("98.0 BPM"));
+        assert!(touch_md.contains("Dark Obsidian"));
+        assert!(touch_md.contains("Touch Mode"));
+        assert!(touch_md.contains("Alt+T"));
     }
 }

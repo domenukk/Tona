@@ -226,6 +226,8 @@ extension TonaStudioCollabTransportSyncExt on TonaStudioController {
     return nowMs;
   }
 
+  static const String _kLanSyncBridgePeerId = 'lan_sync_bridge';
+
   void _applyRoomKeyframeToLocal(
     CollabTransportKeyframe keyframe,
     int localNowMs,
@@ -240,7 +242,7 @@ extension TonaStudioCollabTransportSyncExt on TonaStudioController {
     try {
       if (keyframe.bpm > 0.0) {
         arranger.syncBpm(keyframe.bpm);
-        transport.syncBpmFromScript(keyframe.bpm);
+        transport.syncBpmFromRemoteKeyframe(keyframe.bpm);
         webAudio.setBpm(keyframe.bpm);
       }
       final loop = keyframe.loopRegion;
@@ -251,7 +253,9 @@ extension TonaStudioCollabTransportSyncExt on TonaStudioController {
           transport.toggleLoop();
         }
         webAudio.setLoop(transport.loopStartBeat, span);
-      } else if (loop == null && transport.loopEnabled) {
+      } else if (loop == null &&
+          transport.loopEnabled &&
+          keyframe.initiatedBy != _kLanSyncBridgePeerId) {
         transport.toggleLoop();
         webAudio.setLoop(0.0, 2048.0);
       }
@@ -317,7 +321,15 @@ extension TonaStudioCollabTransportSyncExt on TonaStudioController {
     isApplyingRemoteWsUpdate = true;
     try {
       for (final entry in filesToSync.entries) {
-        if (entry.key == 'main.tona') continue;
+        if (entry.key == 'main.tona' ||
+            (TonaStudioDeepLinkAndCollabSyncExt.isRedundantInlineTrackProjection(
+                  sourceCode,
+                  entry.key,
+                ) &&
+                (entry.value.trim().isEmpty ||
+                    entry.value.trim() == trackFileSource(entry.key).trim()))) {
+          continue;
+        }
         if (preserveUnackedLanes) {
           final hasUnackedForLane = otState.unackedLocalEdits.any(
             (PendingLocalCollabEdit e) => e.relativePath.trim() == entry.key,

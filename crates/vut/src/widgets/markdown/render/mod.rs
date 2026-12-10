@@ -74,9 +74,17 @@ impl RenderMetrics {
 )]
 fn on_link_click(
     trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     links: Query<'_, '_, &MarkdownLinkAction>,
     mut out: MessageWriter<'_, MarkdownLinkClicked>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     if let Ok(link) = links.get(trigger.entity) {
         out.write(MarkdownLinkClicked {
             view: link.view,
@@ -110,10 +118,18 @@ fn on_link_activate(
 )]
 fn on_copy_code_click(
     trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     actions: Query<'_, '_, &MarkdownCopyCodeAction>,
     mut clipboard: Option<ResMut<'_, VutClipboard>>,
     mut out: MessageWriter<'_, MarkdownCodeCopied>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     if let Ok(act) = actions.get(trigger.entity) {
         if let Some(ref mut cb) = clipboard {
             cb.set_text(act.code.clone());

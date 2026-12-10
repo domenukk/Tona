@@ -20,6 +20,70 @@ pub use crate::DEFAULT_INITIAL_SCRIPT;
 /// Default human-readable title for newly created collaborative sessions.
 pub const DEFAULT_SESSION_TITLE: &str = "Untitled Tona Session";
 
+/// Generic placeholder session titles that should yield to a real song header or explicit title.
+pub const PLACEHOLDER_SESSION_TITLES: &[&str] = &[
+    "",
+    DEFAULT_SESSION_TITLE,
+    "Untitled Vibe Session",
+    "Untitled Session",
+    "Live Tona Session",
+    "Live Studio Session",
+    "Untitled Project",
+];
+
+/// Maximum character length accepted when inferring a song title from a top header comment.
+const MAX_INFERRED_SONG_TITLE_CHARS: usize = 64;
+/// Maximum number of leading source lines inspected when inferring a song title comment.
+const MAX_SONG_TITLE_HEADER_LINES: usize = 6;
+
+/// Returns `true` when `title` is empty or one of the generic placeholder session titles.
+#[must_use]
+pub fn is_placeholder_session_title(title: &str) -> bool {
+    let trimmed = title.trim();
+    PLACEHOLDER_SESSION_TITLES
+        .iter()
+        .any(|placeholder| trimmed.eq_ignore_ascii_case(placeholder))
+}
+
+/// Extracts a clean human-readable song title from the leading header comment (`// Title — ...`).
+#[must_use]
+pub fn extract_song_title_from_source(source: &str) -> Option<String> {
+    for raw_line in source.lines().take(MAX_SONG_TITLE_HEADER_LINES) {
+        let line = raw_line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let Some(rest) = line.strip_prefix("//") else {
+            break;
+        };
+        let mut comment = rest.trim();
+        if comment.is_empty() || comment.starts_with("===") || comment.starts_with("---") {
+            continue;
+        }
+        if let Some((head, _)) = comment.split_once('—') {
+            comment = head.trim();
+        } else if let Some((head, _)) = comment.split_once(" - ") {
+            comment = head.trim();
+        }
+        if !comment.is_empty() && comment.chars().count() <= MAX_INFERRED_SONG_TITLE_CHARS {
+            return Some(String::from(comment));
+        }
+    }
+    None
+}
+
+/// Resolves the best display title from an optional explicit title and `.tona` source code.
+#[must_use]
+pub fn resolve_session_display_title(explicit: Option<&str>, source: &str) -> String {
+    if let Some(clean) = explicit
+        .map(str::trim)
+        .filter(|t| !is_placeholder_session_title(t))
+    {
+        return String::from(clean);
+    }
+    extract_song_title_from_source(source).unwrap_or_else(|| String::from(DEFAULT_SESSION_TITLE))
+}
+
 /// Canonical length in hex characters of a URL-safe session hash (`#s=<12 hex chars>`).
 pub const SESSION_HASH_HEX_LEN: usize = 12;
 
@@ -630,4 +694,36 @@ pub enum SessionRejectReason {
     TrackLockedByPeer { track_id: String, owner: String },
     /// Operation span or target entity could not be resolved.
     InvalidOperation { details: String },
+}
+
+#[cfg(test)]
+mod title_tests {
+    use super::{
+        DEFAULT_SESSION_TITLE, extract_song_title_from_source, is_placeholder_session_title,
+        resolve_session_display_title,
+    };
+
+    #[test]
+    fn resolves_song_title_from_header_over_placeholders() {
+        let src = "// Neon Arcade 1994 — Slowed 4-on-the-Floor Hypnotic Vaporwave\nbpm: 76\n";
+        assert_eq!(
+            extract_song_title_from_source(src).as_deref(),
+            Some("Neon Arcade 1994")
+        );
+        assert!(is_placeholder_session_title(DEFAULT_SESSION_TITLE));
+        assert!(is_placeholder_session_title("Live Studio Session"));
+        assert!(!is_placeholder_session_title("Neon Arcade 1994"));
+        assert_eq!(
+            resolve_session_display_title(Some(DEFAULT_SESSION_TITLE), src),
+            "Neon Arcade 1994"
+        );
+        assert_eq!(
+            resolve_session_display_title(Some("Custom Override"), src),
+            "Custom Override"
+        );
+        assert_eq!(
+            resolve_session_display_title(None, "bpm: 120\n"),
+            DEFAULT_SESSION_TITLE
+        );
+    }
 }

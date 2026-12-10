@@ -196,7 +196,26 @@ pub fn preserve_workspace_patch_files(
     next: &mut BTreeMap<String, String>,
 ) {
     for (path, contents) in prev {
-        if is_workspace_patch_sidecar_key(path) && !next.contains_key(path) {
+        if (is_workspace_patch_sidecar_key(path) || is_workspace_nam_model_key(path))
+            && !next.contains_key(path)
+        {
+            next.insert(path.clone(), contents.clone());
+        }
+    }
+}
+
+/// Copies `patches/*.json` sidecars, `*.nam` neural amp captures, AND companion virtual `.tona`
+/// module files (`lib/...`, `visuals/...`, `movements/...`) from `prev` into `next` when absent.
+pub fn preserve_workspace_companion_files(
+    prev: &BTreeMap<String, String>,
+    next: &mut BTreeMap<String, String>,
+) {
+    for (path, contents) in prev {
+        if (is_workspace_patch_sidecar_key(path)
+            || is_workspace_nam_model_key(path)
+            || crate::evaluator::modules::virtual_files::is_virtual_import_file_key(path))
+            && !next.contains_key(path)
+        {
             next.insert(path.clone(), contents.clone());
         }
     }
@@ -206,6 +225,70 @@ pub fn preserve_workspace_patch_files(
 #[must_use]
 pub fn is_workspace_patch_sidecar_key(rel_path: &str) -> bool {
     rel_path.starts_with(TONARACK_PATCH_DIR_PREFIX) && is_safe_workspace_patch_path(rel_path)
+}
+
+/// Returns `true` when `rel_path` is a safe workspace companion sidecar asset
+/// (`patches/*.tonarack.json` or workspace-relative `*.nam` neural amp model).
+#[must_use]
+pub fn is_workspace_sidecar_asset_key(rel_path: &str) -> bool {
+    is_workspace_patch_sidecar_key(rel_path) || is_workspace_nam_model_key(rel_path)
+}
+
+/// Returns `true` when `rel_path` is a safe workspace-relative `.nam` neural amp model file.
+#[must_use]
+pub fn is_workspace_nam_model_key(rel_path: &str) -> bool {
+    const NAM_EXTENSION: &str = ".nam";
+    if rel_path.is_empty()
+        || rel_path.starts_with('/')
+        || rel_path.contains('\\')
+        || rel_path.contains('\0')
+        || !rel_path.to_ascii_lowercase().ends_with(NAM_EXTENSION)
+    {
+        return false;
+    }
+    !rel_path
+        .split('/')
+        .any(|seg| seg.is_empty() || seg == "." || seg == "..")
+}
+
+/// Resolves a `NeuralAmp` `model` / `model_path` string value into `(wire_key, payload)`.
+#[must_use]
+pub fn resolve_neural_amp_string_param(
+    raw_value: &str,
+    workspace_files: &BTreeMap<String, String>,
+    #[cfg(all(feature = "std", not(target_arch = "wasm32")))] base_dir: Option<&std::path::Path>,
+) -> (String, String) {
+    let trimmed = raw_value.trim();
+    if trimmed.starts_with('{') {
+        return (
+            String::from(audio_engine::modules::neural_amp::PARAM_NAM_JSON),
+            String::from(trimmed),
+        );
+    }
+    if let Some(in_mem_json) = workspace_files.get(trimmed) {
+        return (
+            String::from(audio_engine::modules::neural_amp::PARAM_NAM_JSON),
+            in_mem_json.clone(),
+        );
+    }
+    #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
+    let resolved = match crate::asset_resolver::resolve_relative_model_path(trimmed, base_dir) {
+        Ok(path) => path,
+        Err(searched) => {
+            tracing::debug!(
+                searched = ?searched,
+                raw_path = trimmed,
+                "NeuralAmp lens relative model path fallback to raw path"
+            );
+            String::from(trimmed)
+        }
+    };
+    #[cfg(not(all(feature = "std", not(target_arch = "wasm32"))))]
+    let resolved = String::from(trimmed);
+    (
+        String::from(audio_engine::modules::neural_amp::PARAM_MODEL_PATH),
+        resolved,
+    )
 }
 
 /// Resolves a `patch:` argument (either inline `{...}` JSON or a safe workspace-relative path such
@@ -310,7 +393,53 @@ pub fn resolve_compiled_graph_patches(
     #[cfg(all(feature = "std", not(target_arch = "wasm32")))] base_dir: Option<&std::path::Path>,
 ) {
     let mut resolved_updates: Vec<(String, String)> = Vec::new();
+    let mut resolved_nam_updates: Vec<(String, String)> = Vec::new();
     for (node_name, cfg) in &graph.nodes {
+        if cfg
+            .module_type
+            .eq_ignore_ascii_case(audio_engine::modules::names::MODULE_NEURAL_AMP)
+            && !cfg
+                .params
+                .contains_key(audio_engine::modules::neural_amp::PARAM_NAM_JSON)
+            && let Some(raw_model) = cfg
+                .params
+                .get(audio_engine::modules::neural_amp::PARAM_MODEL_PATH)
+                .or_else(|| {
+                    cfg.params
+                        .get(audio_engine::modules::neural_amp::PARAM_MODEL)
+                })
+                .and_then(serde_json::Value::as_str)
+        {
+            let trimmed = raw_model.trim();
+            if trimmed.starts_with('{') {
+                resolved_nam_updates.push((node_name.clone(), trimmed.to_string()));
+            } else if let Some(json) = workspace_files.get(trimmed) {
+                resolved_nam_updates.push((node_name.clone(), json.clone()));
+            } else {
+                #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
+                match crate::asset_resolver::resolve_relative_model_path(trimmed, base_dir) {
+                    Ok(resolved_path) => {
+                        match std::fs::read_to_string(std::path::Path::new(&resolved_path)) {
+                            Ok(text) => resolved_nam_updates.push((node_name.clone(), text)),
+                            Err(err) => {
+                                tracing::debug!(
+                                    path = %resolved_path,
+                                    error = %err,
+                                    "Could not read resolved .nam model file"
+                                );
+                            }
+                        }
+                    }
+                    Err(searched) => {
+                        tracing::debug!(
+                            raw_model = %trimmed,
+                            searched_count = searched.len(),
+                            "Could not resolve .nam model path during graph hydration"
+                        );
+                    }
+                }
+            }
+        }
         let Some(raw_patch) = cfg
             .params
             .get(PARAM_PATCH)
@@ -333,6 +462,14 @@ pub fn resolve_compiled_graph_patches(
         if let Some(cfg) = graph.nodes.get_mut(&node_name) {
             cfg.params
                 .insert(String::from(PARAM_PATCH), serde_json::Value::String(json));
+        }
+    }
+    for (node_name, json) in resolved_nam_updates {
+        if let Some(cfg) = graph.nodes.get_mut(&node_name) {
+            cfg.params.insert(
+                String::from(audio_engine::modules::neural_amp::PARAM_NAM_JSON),
+                serde_json::Value::String(json),
+            );
         }
     }
 }

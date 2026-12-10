@@ -192,7 +192,11 @@ extension TonaStudioControllerSequenceAndLoopExt on TonaStudioController {
   }
 
   /// Loads a built-in browser template/preset script and updates the header title.
-  void loadNamedPresetScript({required String name, required String code}) {
+  void loadNamedPresetScript({
+    required String name,
+    required String code,
+    Map<String, String>? workspaceFiles,
+  }) {
     final cleanName = name.trim();
     if (cleanName.isNotEmpty) {
       _activePresetName = cleanName;
@@ -205,7 +209,15 @@ extension TonaStudioControllerSequenceAndLoopExt on TonaStudioController {
     _selectedMelodicSequenceIndex = 0;
     _selectedDrumPatternIndex = 0;
     arranger.onScriptLoaded(code);
-    loadScript(code, quantized: false, isProjectSwitch: true);
+    loadScript(
+      code,
+      quantized: false,
+      isProjectSwitch: true,
+      workspaceFiles:
+          (workspaceFiles == null || workspaceFiles.isEmpty)
+              ? null
+              : workspaceFiles,
+    );
     if (webBridge == null) {
       _reconcilePinnedSequenceSelectionWithLens();
     }

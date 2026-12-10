@@ -39,20 +39,56 @@ fn logical_node_size(computed: &ComputedNode) -> Vec2 {
     computed.size() * safe_inv
 }
 
-/// Steps one scroll axis with momentum and rubber-band boundary pull-back.
-const fn step_scroll_axis(offset: &mut f32, velocity: &mut f32, max_scroll: f32) {
+/// Reference frame duration (`60 Hz`) for normalizing legacy per-frame velocity and friction.
+const REFERENCE_FRAME_HZ: f32 = 60.0;
+/// Maximum delta-time clamp (seconds) preventing unstable overscroll jumps on frame hitches.
+const MAX_SCROLL_DT_SECS: f32 = 0.05;
+
+/// Steps one scroll axis with frame-rate-independent momentum and rubber-band boundary pull-back.
+///
+/// `velocity` is expressed in logical pixels per 60 Hz reference frame; at `dt_secs = 1.0 / 60.0`,
+/// `scale == 1.0`. At 120 Hz or 240 Hz, displacement and exponential damping match 60 Hz travel.
+fn step_scroll_axis(offset: &mut f32, velocity: &mut f32, max_scroll: f32, dt_secs: f32) {
+    let dt = if dt_secs.is_finite() {
+        dt_secs.clamp(0.0, MAX_SCROLL_DT_SECS)
+    } else {
+        1.0 / REFERENCE_FRAME_HZ
+    };
+    if dt <= 0.0 {
+        return;
+    }
+    let scale = dt * REFERENCE_FRAME_HZ;
+    let was_below = *offset < 0.0;
+    let was_above = *offset > max_scroll;
     let speed = velocity.abs();
     let friction =
         SCROLL_FRICTION + (speed * VELOCITY_FRICTION_BOOST_FACTOR).min(MAX_VELOCITY_FRICTION_BOOST);
 
-    *offset += *velocity;
-    *velocity *= friction;
+    let decay = friction.powf(scale);
+    let ln_friction = friction.ln();
+    if ln_friction.abs() > 1e-5 {
+        *offset += *velocity * ((decay - 1.0) / ln_friction);
+    } else {
+        *offset += *velocity * scale;
+    }
+    *velocity *= decay;
+
+    if was_below && *offset >= 0.0 {
+        *offset = 0.0;
+        *velocity = 0.0;
+        return;
+    }
+    if was_above && *offset <= max_scroll {
+        *offset = max_scroll;
+        *velocity = 0.0;
+        return;
+    }
 
     if *offset < 0.0 {
         *offset = (*offset).max(-MAX_OVERSCROLL_PX);
         let displacement = *offset;
-        *velocity -= displacement * RUBBER_BAND_STIFFNESS;
-        *velocity *= RUBBER_BAND_DAMPING;
+        *velocity -= displacement * RUBBER_BAND_STIFFNESS * scale;
+        *velocity *= RUBBER_BAND_DAMPING.powf(scale);
         if offset.abs() < OFFSET_EPSILON && velocity.abs() < VELOCITY_EPSILON {
             *offset = 0.0;
             *velocity = 0.0;
@@ -60,8 +96,8 @@ const fn step_scroll_axis(offset: &mut f32, velocity: &mut f32, max_scroll: f32)
     } else if *offset > max_scroll {
         *offset = (*offset).min(max_scroll + MAX_OVERSCROLL_PX);
         let displacement = *offset - max_scroll;
-        *velocity -= displacement * RUBBER_BAND_STIFFNESS;
-        *velocity *= RUBBER_BAND_DAMPING;
+        *velocity -= displacement * RUBBER_BAND_STIFFNESS * scale;
+        *velocity *= RUBBER_BAND_DAMPING.powf(scale);
         if (*offset - max_scroll).abs() < OFFSET_EPSILON && velocity.abs() < VELOCITY_EPSILON {
             *offset = max_scroll;
             *velocity = 0.0;
@@ -121,8 +157,18 @@ impl PullToRefreshState {
     }
 }
 
+/// Cached maximum scroll extents populated by `scroll_momentum` so `VutAppThrottler` keeps the
+/// event loop awake during positive (bottom/right) rubber-band overscroll turnarounds.
+#[derive(Component, Debug, Default, Clone, Copy, PartialEq)]
+pub(crate) struct ScrollBoundsCache {
+    pub(crate) max_x: f32,
+    pub(crate) max_y: f32,
+    pub(crate) measured: bool,
+}
+
 /// State for the scroll view widget.
 #[derive(Component, Debug, Default)]
+#[require(ScrollBoundsCache)]
 pub struct ScrollState {
     /// Vertical scroll offset.
     pub offset_y: f32,
@@ -142,6 +188,21 @@ impl ScrollState {
             || self.velocity_x.abs() >= VELOCITY_EPSILON
             || self.offset_y < -OFFSET_EPSILON
             || self.offset_x < -OFFSET_EPSILON
+    }
+
+    /// Returns `true` when kinetic momentum or either negative or positive (bottom/right)
+    /// rubber-band overscroll is still settling.
+    #[cfg(feature = "throttler")]
+    #[must_use]
+    pub(crate) fn is_moving_with_bounds(&self, bounds: Option<&ScrollBoundsCache>) -> bool {
+        if self.is_moving() {
+            return true;
+        }
+        bounds.is_some_and(|b| {
+            b.measured
+                && (self.offset_y > b.max_y + OFFSET_EPSILON
+                    || self.offset_x > b.max_x + OFFSET_EPSILON)
+        })
     }
 }
 
@@ -342,6 +403,7 @@ type ScrollTouchQuery<'w, 's> = Query<
         &'static mut ScrollState,
         Option<&'static mut PullToRefreshState>,
         Option<(&'static ComputedNode, &'static UiGlobalTransform)>,
+        Option<&'static InheritedVisibility>,
     ),
 >;
 
@@ -353,13 +415,97 @@ struct ScrollTouchFilter<'w, 's> {
     arena: Option<ResMut<'w, crate::touch::TouchGestureArena>>,
 }
 
+fn select_legacy_scroll_target(
+    pointer: vut_core::PointerIdKey,
+    position: Vec2,
+    vertical: bool,
+    require_axis: bool,
+    filter: &ScrollTouchFilter<'_, '_>,
+    q: &ScrollTouchQuery<'_, '_>,
+) -> Option<Entity> {
+    let mut best: Option<(usize, Entity)> = None;
+    for (entity, node, _, _, bounds_opt, vis_opt) in q {
+        if !crate::touch::is_touch_visible(Some(node), vis_opt) {
+            continue;
+        }
+        let owned = filter
+            .arena
+            .as_deref()
+            .is_some_and(|a| a.owner_of(pointer) == Some(entity));
+        if filter
+            .arena
+            .as_deref()
+            .is_some_and(|a| a.is_claimed_by_other(pointer, entity))
+            || has_ignored_ancestor(entity, &filter.parents, &filter.pickables)
+        {
+            continue;
+        }
+        let hit = owned
+            || bounds_opt.is_none_or(|(c, gt)| {
+                logical_node_size(c).length_squared() <= 1.0
+                    || point_inside_ui_node(position, c, gt)
+            });
+        if !hit {
+            continue;
+        }
+        if require_axis {
+            let can_handle = if vertical {
+                matches!(node.overflow.y, OverflowAxis::Clip | OverflowAxis::Scroll)
+            } else {
+                matches!(node.overflow.x, OverflowAxis::Clip | OverflowAxis::Scroll)
+            };
+            if !can_handle {
+                continue;
+            }
+        }
+        if owned {
+            return Some(entity);
+        }
+        let depth = crate::touch::ui_tree_depth(entity, &filter.parents);
+        if best.is_none_or(|(prev_d, _)| depth >= prev_d) {
+            best = Some((depth, entity));
+        }
+    }
+    best.map(|(_, e)| e)
+}
+
 fn handle_scroll_touch(
     mut gestures: MessageReader<'_, '_, crate::touch::TouchGestureMessage>,
+    mut touch_events: Option<MessageReader<'_, '_, bevy::input::touch::TouchInput>>,
     mut filter: ScrollTouchFilter<'_, '_>,
     mut q: ScrollTouchQuery<'_, '_>,
     mut refresh_out: MessageWriter<'_, PullToRefreshEvent>,
     mut announcer: Option<ResMut<'_, crate::accessibility::A11yAnnouncer>>,
 ) {
+    if let Some(ref mut reader) = touch_events {
+        for ev in reader.read() {
+            if !matches!(ev.phase, bevy::input::touch::TouchPhase::Canceled) {
+                continue;
+            }
+            let key = vut_core::PointerIdKey(ev.id);
+            let Some(owner) = filter.arena.as_deref().and_then(|a| a.owner_of(key)) else {
+                continue;
+            };
+            match q.get_mut(owner) {
+                Ok((entity, _, mut state, ptr_opt, _, _)) => {
+                    state.velocity_x = 0.0;
+                    state.velocity_y = 0.0;
+                    if let Some(arena) = filter.arena.as_deref_mut() {
+                        arena.release_pointer(key, entity);
+                    }
+                    if let Some(mut ptr) = ptr_opt
+                        && ptr.phase != PullToRefreshPhase::Refreshing
+                    {
+                        ptr.phase = PullToRefreshPhase::Idle;
+                        ptr.progress = 0.0;
+                    }
+                }
+                Err(err) => {
+                    tracing::debug!("canceled scroll owner {owner:?} not in scroll query: {err}");
+                }
+            }
+        }
+    }
     if gestures.is_empty() {
         return;
     }
@@ -375,60 +521,46 @@ fn handle_scroll_touch(
                 delta,
                 vertical,
             } => {
-                for (entity, node, mut state, ptr_opt, bounds_opt) in &mut q {
-                    let owned = filter
-                        .arena
-                        .as_deref()
-                        .is_some_and(|a| a.owner_of(pointer) == Some(entity));
-                    if filter
-                        .arena
-                        .as_deref()
-                        .is_some_and(|a| a.is_claimed_by_other(pointer, entity))
-                        || has_ignored_ancestor(entity, &filter.parents, &filter.pickables)
-                    {
-                        continue;
-                    }
-                    let hit = owned
-                        || bounds_opt.is_none_or(|(c, gt)| {
-                            logical_node_size(c).length_squared() <= 1.0
-                                || point_inside_ui_node(position, c, gt)
-                        });
-                    if !hit {
-                        continue;
-                    }
-                    let handled = if vertical
-                        && matches!(node.overflow.y, OverflowAxis::Clip | OverflowAxis::Scroll)
-                    {
-                        state.offset_y -= delta.y;
-                        state.velocity_y = -delta.y;
-                        true
-                    } else if !vertical
-                        && matches!(node.overflow.x, OverflowAxis::Clip | OverflowAxis::Scroll)
-                    {
-                        state.offset_x -= delta.x;
-                        state.velocity_x = -delta.x;
-                        true
+                let Some(entity) =
+                    select_legacy_scroll_target(pointer, position, vertical, true, &filter, &q)
+                else {
+                    continue;
+                };
+                let Ok((_, node, mut state, ptr_opt, _, _)) = q.get_mut(entity) else {
+                    continue;
+                };
+                let handled = if vertical
+                    && matches!(node.overflow.y, OverflowAxis::Clip | OverflowAxis::Scroll)
+                {
+                    state.offset_y -= delta.y;
+                    state.velocity_y = -delta.y;
+                    true
+                } else if !vertical
+                    && matches!(node.overflow.x, OverflowAxis::Clip | OverflowAxis::Scroll)
+                {
+                    state.offset_x -= delta.x;
+                    state.velocity_x = -delta.x;
+                    true
+                } else {
+                    false
+                };
+                if handled && let Some(arena) = filter.arena.as_deref_mut() {
+                    arena.claim_pointer(pointer, entity);
+                }
+                if handled
+                    && let Some(mut ptr) = ptr_opt
+                    && ptr.phase != PullToRefreshPhase::Refreshing
+                {
+                    let pull = (-state.offset_y).max(0.0);
+                    let thresh = ptr.threshold_px.max(16.0);
+                    ptr.progress = (pull / thresh).clamp(0.0, 1.0);
+                    ptr.phase = if pull >= thresh {
+                        PullToRefreshPhase::Armed
+                    } else if pull > 2.0 {
+                        PullToRefreshPhase::Pulling
                     } else {
-                        false
+                        PullToRefreshPhase::Idle
                     };
-                    if handled && let Some(arena) = filter.arena.as_deref_mut() {
-                        arena.claim_pointer(pointer, entity);
-                    }
-                    if handled
-                        && let Some(mut ptr) = ptr_opt
-                        && ptr.phase != PullToRefreshPhase::Refreshing
-                    {
-                        let pull = (-state.offset_y).max(0.0);
-                        let thresh = ptr.threshold_px.max(16.0);
-                        ptr.progress = (pull / thresh).clamp(0.0, 1.0);
-                        ptr.phase = if pull >= thresh {
-                            PullToRefreshPhase::Armed
-                        } else if pull > 2.0 {
-                            PullToRefreshPhase::Pulling
-                        } else {
-                            PullToRefreshPhase::Idle
-                        };
-                    }
                 }
             }
             crate::touch::TouchGestureMessage::DragEnded {
@@ -437,51 +569,36 @@ fn handle_scroll_touch(
                 velocity,
                 vertical,
             } => {
-                for (entity, node, mut state, ptr_opt, bounds_opt) in &mut q {
-                    let owned = filter
-                        .arena
-                        .as_deref()
-                        .is_some_and(|a| a.owner_of(pointer) == Some(entity));
-                    if filter
-                        .arena
-                        .as_deref()
-                        .is_some_and(|a| a.is_claimed_by_other(pointer, entity))
-                        || has_ignored_ancestor(entity, &filter.parents, &filter.pickables)
-                    {
-                        continue;
-                    }
-                    let hit = owned
-                        || bounds_opt.is_none_or(|(c, gt)| {
-                            logical_node_size(c).length_squared() <= 1.0
-                                || point_inside_ui_node(position, c, gt)
-                        });
-                    if !hit {
-                        continue;
-                    }
-                    if vertical
-                        && matches!(node.overflow.y, OverflowAxis::Clip | OverflowAxis::Scroll)
-                    {
-                        state.velocity_y = -velocity.y * TOUCH_FLICK_FRAME_SCALE;
-                    } else if !vertical
-                        && matches!(node.overflow.x, OverflowAxis::Clip | OverflowAxis::Scroll)
-                    {
-                        state.velocity_x = -velocity.x * TOUCH_FLICK_FRAME_SCALE;
-                    }
-                    if let Some(arena) = filter.arena.as_deref_mut() {
-                        arena.release_pointer(pointer, entity);
-                    }
-                    if let Some(mut ptr) = ptr_opt {
-                        if ptr.phase == PullToRefreshPhase::Armed {
-                            ptr.phase = PullToRefreshPhase::Refreshing;
-                            ptr.progress = 1.0;
-                            refresh_out.write(PullToRefreshEvent { target: entity });
-                            if let Some(ref mut a) = announcer {
-                                a.0.polite("Refreshing");
-                            }
-                        } else if ptr.phase != PullToRefreshPhase::Refreshing {
-                            ptr.phase = PullToRefreshPhase::Idle;
-                            ptr.progress = 0.0;
+                let Some(entity) =
+                    select_legacy_scroll_target(pointer, position, vertical, false, &filter, &q)
+                else {
+                    continue;
+                };
+                let Ok((_, node, mut state, ptr_opt, _, _)) = q.get_mut(entity) else {
+                    continue;
+                };
+                if vertical && matches!(node.overflow.y, OverflowAxis::Clip | OverflowAxis::Scroll)
+                {
+                    state.velocity_y = -velocity.y * TOUCH_FLICK_FRAME_SCALE;
+                } else if !vertical
+                    && matches!(node.overflow.x, OverflowAxis::Clip | OverflowAxis::Scroll)
+                {
+                    state.velocity_x = -velocity.x * TOUCH_FLICK_FRAME_SCALE;
+                }
+                if let Some(arena) = filter.arena.as_deref_mut() {
+                    arena.release_pointer(pointer, entity);
+                }
+                if let Some(mut ptr) = ptr_opt {
+                    if ptr.phase == PullToRefreshPhase::Armed {
+                        ptr.phase = PullToRefreshPhase::Refreshing;
+                        ptr.progress = 1.0;
+                        refresh_out.write(PullToRefreshEvent { target: entity });
+                        if let Some(ref mut a) = announcer {
+                            a.0.polite("Refreshing");
                         }
+                    } else if ptr.phase != PullToRefreshPhase::Refreshing {
+                        ptr.phase = PullToRefreshPhase::Idle;
+                        ptr.progress = 0.0;
                     }
                 }
             }
@@ -491,11 +608,29 @@ fn handle_scroll_touch(
 }
 
 fn scroll_momentum(
-    mut q: Query<'_, '_, (Entity, &mut ScrollState, &Children)>,
+    time: Option<Res<'_, Time>>,
+    mut q: Query<
+        '_,
+        '_,
+        (
+            Entity,
+            &mut ScrollState,
+            Option<&mut ScrollBoundsCache>,
+            &Children,
+        ),
+    >,
     inner_q: Query<'_, '_, &ComputedNode, With<ScrollContent>>,
     outer_q: Query<'_, '_, &ComputedNode>,
 ) {
-    for (outer_entity, mut state, children) in &mut q {
+    let dt_secs = time.as_deref().map_or(1.0 / REFERENCE_FRAME_HZ, |t| {
+        let raw = t.delta_secs();
+        if raw.is_finite() && raw > 0.0 {
+            raw
+        } else {
+            1.0 / REFERENCE_FRAME_HZ
+        }
+    });
+    for (outer_entity, mut state, bounds_opt, children) in &mut q {
         let mut content_size = Vec2::ZERO;
         for child in children.iter() {
             if let Ok(computed_node) = inner_q.get(child) {
@@ -533,6 +668,18 @@ fn scroll_momentum(
             (content_size.x - viewport_size.x).max(0.0)
         };
 
+        if let Some(mut cache) = bounds_opt {
+            let next_measured = !unmeasured;
+            if cache.as_ref().measured != next_measured
+                || cache.as_ref().max_x.to_bits() != max_scroll_x.to_bits()
+                || cache.as_ref().max_y.to_bits() != max_scroll_y.to_bits()
+            {
+                cache.max_x = max_scroll_x;
+                cache.max_y = max_scroll_y;
+                cache.measured = next_measured;
+            }
+        }
+
         let y_in_bounds = state.offset_y >= 0.0 && state.offset_y <= max_scroll_y;
         let x_in_bounds = state.offset_x >= 0.0 && state.offset_x <= max_scroll_x;
         let y_idle = state.velocity_y.abs() < VELOCITY_EPSILON && y_in_bounds;
@@ -551,7 +698,7 @@ fn scroll_momentum(
         if !y_idle {
             let mut offset_y = state.offset_y;
             let mut velocity_y = state.velocity_y;
-            step_scroll_axis(&mut offset_y, &mut velocity_y, max_scroll_y);
+            step_scroll_axis(&mut offset_y, &mut velocity_y, max_scroll_y, dt_secs);
             state.offset_y = offset_y;
             state.velocity_y = velocity_y;
         }
@@ -559,7 +706,7 @@ fn scroll_momentum(
         if !x_idle {
             let mut offset_x = state.offset_x;
             let mut velocity_x = state.velocity_x;
-            step_scroll_axis(&mut offset_x, &mut velocity_x, max_scroll_x);
+            step_scroll_axis(&mut offset_x, &mut velocity_x, max_scroll_x, dt_secs);
             state.offset_x = offset_x;
             state.velocity_x = velocity_x;
         }

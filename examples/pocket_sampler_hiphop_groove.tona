@@ -157,14 +157,7 @@ hat_o = Drum(
     gain: 0.46,
     analog_drift: 0.14,
 )
-perc = Drum(
-    #rim,
-    punch: 0.6,
-    tone: 0.54,
-    decay: 68ms,
-    gain: 0.44,
-    analog_drift: 0.14,
-)
+perc = Drum(#rim, punch: 0.6, tone: 0.54, decay: 68ms, gain: 0.44, analog_drift: 0.14)
 
 sub_boom = Synth(
     voices: 1,
@@ -295,13 +288,7 @@ drum_tape = TapeEffect(
     head_bump: 0.18,
 )
 drum_filter = LadderFilter(cutoff: 15khz, res: 0.1, drive: 1.06)
-drum_comp = Compressor(
-    thresh: -16db,
-    ratio: 3.8,
-    attack: 4ms,
-    release: 55ms,
-    makeup: 0.6db,
-)
+drum_comp   = Compressor(thresh: -16db, ratio: 3.8, attack: 4ms, release: 55ms, makeup: 0.6db)
 
 sub_demask = SpectralDemask(amount: 0.72)
 sub_sc = Compressor(
@@ -352,14 +339,8 @@ tape_lofi = TapeEffect(
     mix: 0.42,
     head_bump: 0.18,
 )
-chord_chorus = Chorus(
-    rate: 0.44hz,
-    depth: 0.34,
-    mix: 0.28,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-chord_delay = Delay(time: 326ms, feedback: 0.24, mix: 0.18)
+chord_chorus = Chorus(rate: 0.44hz, depth: 0.34, mix: 0.28, mode: #ensemble, warmth: 0.34)
+chord_delay  = Delay(time: 326ms, feedback: 0.24, mix: 0.18)
 chord_verb = Reverb(
     mode: #plate,
     room: 0.58,
@@ -386,13 +367,7 @@ pad_eq = Eq(
     high_freq: 7.5khz,
     high: 2.6db,
 )
-pad_chorus = Chorus(
-    rate: 0.34hz,
-    depth: 0.32,
-    mix: 0.26,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+pad_chorus = Chorus(rate: 0.34hz, depth: 0.32, mix: 0.26, mode: #ensemble, warmth: 0.34)
 pad_verb = Reverb(
     mode: #plate,
     room: 0.68,
@@ -479,12 +454,7 @@ mid_high_tape = TapeEffect(
     mix: 0.5,
     head_bump: 0.18,
 )
-mid_high_clip = SoftClipper(
-    drive: 1.55,
-    knee: 0.72,
-    thresh: 0.56,
-    oversample: 2,
-)
+mid_high_clip = SoftClipper(drive: 1.55, knee: 0.72, thresh: 0.56, oversample: 1)
 
 master_mono   = MonoMaker(crossover: 140hz, mono_amount: 1)
 master_imager = StereoImager(width: 1, haas_ms: 0ms, freq_width: 0.12)

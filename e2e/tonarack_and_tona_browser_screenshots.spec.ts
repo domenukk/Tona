@@ -162,7 +162,7 @@ async function captureVerifiedStudioScreenshot(
   );
 }
 
-test.describe('TonaRack Modular Synth & Tona Studio Full Browser Verification + Screenshots', () => {
+test.describe('TonaRack Modular Synth & Tondaw Full Browser Verification + Screenshots', () => {
   test.setTimeout(180_000);
 
   test.beforeAll(async () => {
@@ -686,9 +686,7 @@ test.describe('TonaRack Modular Synth & Tona Studio Full Browser Verification + 
 tonarack_vst3 = Vst3("TonaRack.vst3", cutoff: 1800hz, res: 0.40, detune: 0.22, drive: 0.25, release: 0.35s)
 tonarack_clap = Clap("TonaRack.clap", cutoff: 2200hz, res: 0.35, detune: 0.18, drive: 0.20)
 lfo = Lfo(rate: 4hz, depth: 0.8)
-lfo -> tonarack_vst3.cutoff
-tonarack_vst3 > out
-tonarack_clap > out
+lfo * 400hz -> tonarack_vst3.cutoff
 #intro 4bars {
   tonarack_vst3 [C3:4@0.9 Eb3:4@0.9 G3:4@0.9 Bb3:4@0.9]
   tonarack_clap [C4:4@0.8 G4:4@0.8 Eb4:4@0.8 Bb4:4@0.8]
@@ -811,7 +809,7 @@ tonarack_clap > out
             throw new Error('TonbandBridge not available');
           }
           bridge.setPlaying?.(true, 128);
-          bridge.seekToBeat?.(0.25);
+          bridge.seekToBeat?.(1.25);
           await new Promise((r) => setTimeout(r, 50));
           const beforeReloads =
             bridge.getAudioHealthStats?.().scriptReloadCount ?? 0;

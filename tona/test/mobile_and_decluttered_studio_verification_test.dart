@@ -401,7 +401,7 @@ void main() {
         expect(find.byKey(const Key('drum_step_cell_0_1')), findsOneWidget);
         await tester.tap(find.byKey(const Key('drum_step_cell_0_1')));
         await tester.pumpAndSettle();
-        expect(controller.sourceCode, contains('kick [X x _ _'));
+        expect(controller.sourceCode, contains('kick [ X@0.82 x _ _'));
 
         // Switch back to Melodic Notes mode
         await tester.tap(
@@ -452,13 +452,15 @@ void main() {
                   .join(' '),
             )
             .join('\n');
+        const expectedMovedClip =
+            '#lead_intro_clip 4bars {\n'
+            'lead [ C2@0.88 ~ _ C2@0.7 _ _ G2@0.72 _ C2@0.86 ~ _ _ _ _ Eb2@0.72 _\n'
+            '| Ab1@0.88 ~ _ Ab1@0.7 _ _ Eb2@0.72 _ Ab1@0.86 ~ _ _ _ _ G1@0.72 _\n'
+            '| F1@0.88 ~ _ F1@0.7 _ _ C2@0.72 _ F1@0.86 ~ _ _ _ _ Ab1@0.72 _\n'
+            '| G1@0.9 ~ _ G1@0.74 _ _ D2@0.76 _ G1@0.92 _ _ _ _ _ _ _ ]\n'
+            '}';
         final collapsedAfterCrossTrack = collapseSpaces(controller.sourceCode);
-        expect(
-          collapsedAfterCrossTrack,
-          contains(
-            '#lead_intro_clip 4bars {\nlead [C2@0.9 _ C2@0.7 _ Eb2 _ G2@0.7 _]\n}',
-          ),
-        );
+        expect(collapsedAfterCrossTrack, contains(expectedMovedClip));
         expect(
           collapsedAfterCrossTrack,
           contains('lead 1 #lead_intro_clip dur: 4bars name: "sub_intro"'),
@@ -474,12 +476,7 @@ void main() {
         );
 
         final collapsedAfterBar3Move = collapseSpaces(controller.sourceCode);
-        expect(
-          collapsedAfterBar3Move,
-          contains(
-            '#lead_intro_clip 4bars {\nlead [C2@0.9 _ C2@0.7 _ Eb2 _ G2@0.7 _]\n}',
-          ),
-        );
+        expect(collapsedAfterBar3Move, contains(expectedMovedClip));
         expect(
           collapsedAfterBar3Move,
           contains('lead 3 #lead_intro_clip dur: 4bars name: "sub_intro"'),
@@ -491,12 +488,7 @@ void main() {
         final collapsedAudioScript = collapseSpaces(
           audioDriver.loadedScripts.last,
         );
-        expect(
-          collapsedAudioScript,
-          contains(
-            '#lead_intro_clip 4bars {\nlead [C2@0.9 _ C2@0.7 _ Eb2 _ G2@0.7 _]\n}',
-          ),
-        );
+        expect(collapsedAudioScript, contains(expectedMovedClip));
         expect(
           collapsedAudioScript,
           contains('lead 3 #lead_intro_clip dur: 4bars name: "sub_intro"'),
@@ -579,14 +571,8 @@ void main() {
 
         // Verify canonical '_' rest glyph in starter script and DrumStepState.off
         expect(DrumStepState.off.tokenSymbol, equals('_'));
-        expect(
-          controller.sourceCode,
-          contains('kick [X _ _ _  x _ _ _  X _ _ _  x _ _ _]'),
-        );
-        expect(
-          controller.sourceCode,
-          contains('sub  [C2@0.9 _ C2@0.7 _  Eb2 _ G2@0.7 _]'),
-        );
+        expect(controller.sourceCode, contains('kick [ X@0.82 _ _ _'));
+        expect(controller.sourceCode, contains('sub  [ C2@0.88  ~ _ C2@0.7'));
         expect(controller.sourceCode.contains('[x . . .'), isFalse);
 
         await tester.pumpWidget(TonaLiveStudioApp(controller: controller));
@@ -601,16 +587,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
 
-        // Verify Word Wrap is ON by default and wrapped line 6 ('lead = PolySynth(...)') has taller gutter height
-        final wrappedRow6Height =
-            tester.getSize(find.byKey(const Key('editor_gutter_row_6'))).height;
-        expect(wrappedRow6Height, greaterThan(30.0));
-
-        // Toggle Word Wrap OFF -> verify horizontal scroll view mounts and gutter row 6 becomes single-line height
-        await tester.tap(
-          find.byKey(const Key('editor_word_wrap_toggle_button')),
-        );
-        await tester.pumpAndSettle();
+        // Verify Word Wrap starts OFF by default so drum grids stay column-aligned
         expect(
           find.byKey(const Key('editor_unwrapped_horizontal_scroll')),
           findsOneWidget,
@@ -619,7 +596,7 @@ void main() {
             tester.getSize(find.byKey(const Key('editor_gutter_row_6'))).height;
         expect(unwrappedRow6Height, lessThan(25.0));
 
-        // Toggle Word Wrap back ON
+        // Toggle Word Wrap ON -> verify horizontal scroll view unmounts and wrapped line 6 grows taller
         await tester.tap(
           find.byKey(const Key('editor_word_wrap_toggle_button')),
         );
@@ -627,6 +604,19 @@ void main() {
         expect(
           find.byKey(const Key('editor_unwrapped_horizontal_scroll')),
           findsNothing,
+        );
+        final wrappedRow6Height =
+            tester.getSize(find.byKey(const Key('editor_gutter_row_6'))).height;
+        expect(wrappedRow6Height, greaterThan(30.0));
+
+        // Toggle Word Wrap back OFF -> single-line alignment returns
+        await tester.tap(
+          find.byKey(const Key('editor_word_wrap_toggle_button')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('editor_unwrapped_horizontal_scroll')),
+          findsOneWidget,
         );
 
         // Verify 1:1 per-lane stem files ('tracks/kick.tona', 'tracks/sub.tona', 'tracks/lead.tona')
@@ -649,7 +639,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(controller.activeFileSourceCode, contains('sub = PolySynth'));
         final subStemWithMixAndSong = controller.activeFileSourceCode
-            .replaceFirst('gain: 0.48', 'gain: 0.35');
+            .replaceFirst('gain: 0.92', 'gain: 0.35');
         controller.updateActiveFileSourceCode(subStemWithMixAndSong);
         await tester.pumpAndSettle();
         expect(controller.sourceCode, contains('gain: 0.35'));
@@ -661,12 +651,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(controller.activeFileSourceCode, contains('kick = Drum'));
         final updatedStem = controller.activeFileSourceCode.replaceFirst(
-          'kick [X _ _ _',
-          'kick [X x _ _',
+          'kick [ X@0.82 _ _ _',
+          'kick [ X@0.82 x _ _',
         );
         controller.updateActiveFileSourceCode(updatedStem);
         await tester.pumpAndSettle();
-        expect(controller.sourceCode, contains('kick [X x _ _'));
+        expect(controller.sourceCode, contains('kick [ X@0.82 x _ _'));
 
         // Verify setProjectRootNote and updateScale dispatch set_scale via the Rust AST
         controller.setProjectRootNote('F');

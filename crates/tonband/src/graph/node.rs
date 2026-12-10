@@ -376,6 +376,10 @@ pub trait NodeImplFallback {
         None
     }
     fn set_parameter_impl(&mut self, _name: &str, _value: crate::graph::DataValue) {}
+    fn set_string_parameter_impl(&mut self, _name: &str, _value: &str) {}
+    fn get_string_parameter_impl(&self, _name: &str) -> Option<String> {
+        None
+    }
     fn extra_parameters_impl(&self) -> Vec<ParameterDefinition> {
         Vec::new()
     }

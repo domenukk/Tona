@@ -212,7 +212,7 @@ impl AudioThreadState {
                             RenderExecutionUnit::Node(dense_id) => {
                                 let id = *dense_id;
                                 let node_id = self.dense_to_id[id];
-                                self.process_node_sequential(node_id, frames, context);
+                                self.process_node_sequential_dense(id, node_id, frames, context);
                             }
                             RenderExecutionUnit::Chain(chain) => {
                                 self.execute_chain_sequential(chain, frames, context);
@@ -226,7 +226,7 @@ impl AudioThreadState {
                         RenderExecutionUnit::Node(dense_id) => {
                             let id = *dense_id;
                             let node_id = self.dense_to_id[id];
-                            self.process_node_sequential(node_id, frames, context);
+                            self.process_node_sequential_dense(id, node_id, frames, context);
                         }
                         RenderExecutionUnit::Chain(chain) => {
                             self.execute_chain_sequential(chain, frames, context);
@@ -340,7 +340,16 @@ impl AudioThreadState {
         let Some(dense_id) = self.node_id_to_dense.get(&node_id).copied() else {
             return;
         };
+        self.process_node_sequential_dense(dense_id, node_id, frames, context);
+    }
 
+    pub(crate) fn process_node_sequential_dense(
+        &mut self,
+        dense_id: usize,
+        node_id: NodeId,
+        frames: usize,
+        context: &ProcessContext,
+    ) {
         let is_in_bounds = dense_id < self.nodes.len();
         let is_some = is_in_bounds && self.nodes[dense_id].is_some();
         let is_faulty = dense_id < self.faulty_nodes.len() && self.faulty_nodes[dense_id];

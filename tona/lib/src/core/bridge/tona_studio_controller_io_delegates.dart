@@ -103,6 +103,14 @@ extension TonaStudioControllerIoDelegates on TonaStudioController {
       _syncClipSelectionForTrackAndSection(targetTrack, clean);
     }
     if (sec != null && sec.statementSpan.line >= 1) {
+      final lowerTag = '#${clean.toLowerCase()}';
+      if (_activeTrackFile != TonaStudioController.mainWorkspaceFile &&
+          !activeFileSourceCode.toLowerCase().contains(lowerTag)) {
+        selectTrackFile(
+          TonaStudioController.mainWorkspaceFile,
+          syncTrackSelection: false,
+        );
+      }
       focusScriptAtLineAndBroadcast(
         sec.statementSpan.line,
         trackId: targetTrack,
@@ -110,6 +118,54 @@ extension TonaStudioControllerIoDelegates on TonaStudioController {
     } else {
       notifyStudioChanged();
     }
+  }
+
+  StudioWorkbenchTab _resolveFallbackWorkbenchTabForTrack(String id) {
+    final rawMod =
+        _lens.instruments
+            .where((i) => i.instrumentId == id)
+            .firstOrNull
+            ?.moduleType ??
+        id;
+    final mod = rawMod.toLowerCase();
+    final lowerId = id.toLowerCase();
+    final isClapPlugin =
+        rawMod == 'Clap' ||
+        rawMod == 'ClapPlugin' ||
+        mod.contains('tonarack_clap') ||
+        mod.contains('clap_plugin') ||
+        mod.contains('clapplugin') ||
+        mod.contains('.clap') ||
+        lowerId.contains('tonarack_clap') ||
+        lowerId.contains('clap_plugin') ||
+        lowerId.contains('clapplugin');
+    const exactDrumMods = <String>{
+      'tom',
+      'rim',
+      'rimshot',
+      'cowbell',
+      'shaker',
+      'crash',
+      'ride',
+      'clapsynth',
+    };
+    const exactAudioMods = <String>{'audio', 'audiotrack', 'audioclip'};
+    final isDrumMod =
+        mod.contains('drum') ||
+        mod.contains('kick') ||
+        mod.contains('snare') ||
+        mod.contains('hat') ||
+        exactDrumMods.contains(mod) ||
+        (!isClapPlugin && lowerId.contains('clap'));
+    if (isDrumMod) return StudioWorkbenchTab.drumMatrix;
+    final isAudioOrSampleMod =
+        mod.contains('sample') ||
+        mod.contains('chop') ||
+        exactAudioMods.contains(mod) ||
+        mod.startsWith('audio(');
+    return isAudioOrSampleMod
+        ? StudioWorkbenchTab.samplerChops
+        : StudioWorkbenchTab.pianoRoll;
   }
 
   void jumpToSection(String s, {double quantizedBeats = 0.0}) {

@@ -38,6 +38,10 @@ use crate::{
 /// Control-rate period (frames) for automation curves no longer than
 /// [`FAST_AUTOMATION_MAX_BEATS`]: 32 frames is a 1.5 kHz control rate at 48 kHz.
 pub const FAST_AUTOMATION_CONTROL_FRAMES: usize = 32;
+/// Minimum supported automation control-grid period (1 frame = sample-accurate automation).
+pub const MIN_AUTOMATION_CONTROL_FRAMES: usize = 1;
+/// Maximum supported automation control-grid period in frames.
+pub const MAX_AUTOMATION_CONTROL_FRAMES: usize = 4_096;
 
 /// Automation curves spanning at most this many beats run on the
 /// [`FAST_AUTOMATION_CONTROL_FRAMES`] grid; longer curves are evaluated once per block.
@@ -213,6 +217,33 @@ pub(super) fn count_sliced_voice_notes_in_slice(
 }
 
 impl AudioRuntime {
+    /// Returns the active automation control-grid period in frames (default
+    /// [`FAST_AUTOMATION_CONTROL_FRAMES`] = 32, i.e. 1.5 kHz at 48 kHz).
+    #[must_use]
+    pub const fn automation_control_frames(&self) -> usize {
+        self.automation_control_frames
+    }
+
+    /// Sets the control-grid period (in frames, clamped to
+    /// [`MIN_AUTOMATION_CONTROL_FRAMES`]..=[`MAX_AUTOMATION_CONTROL_FRAMES`]) used to sub-slice
+    /// audio blocks while automation curves up to [`FAST_AUTOMATION_MAX_BEATS`] are active.
+    ///
+    /// Embedded game engines rendering 256-frame blocks of slow ambient/engine automation can set
+    /// `256` to evaluate automation once per aligned block (1 engine pass instead of 8, ~187.5 Hz
+    /// at 48 kHz). Outer [`Self::process`] and [`Self::render_interleaved_into`] calls still chunk
+    /// at 256 frames (while larger streaming stem windows up to [`MAX_AUTOMATION_CONTROL_FRAMES`]
+    /// honor the full grid). Sample-accurate event and parameter-lock boundaries are always
+    /// preserved. Studio default is [`FAST_AUTOMATION_CONTROL_FRAMES`] (`32`).
+    pub const fn set_automation_control_frames(&mut self, frames: usize) {
+        self.automation_control_frames = if frames < MIN_AUTOMATION_CONTROL_FRAMES {
+            MIN_AUTOMATION_CONTROL_FRAMES
+        } else if frames > MAX_AUTOMATION_CONTROL_FRAMES {
+            MAX_AUTOMATION_CONTROL_FRAMES
+        } else {
+            frames
+        };
+    }
+
     /// Beats advanced by rendering `frames` samples at `beats_per_sec`.
     #[must_use]
     pub(crate) fn frames_to_beats(&self, frames: usize, beats_per_sec: f64) -> f64 {
@@ -236,8 +267,9 @@ impl AudioRuntime {
             return frames.max(1);
         }
         let block_end_beat = self.current_beat + self.frames_to_beats(frames, beats_per_sec);
-        let mut limit = if self.has_fast_automation(block_end_beat) {
-            self.frames_until_control_grid().min(frames)
+        let grid = self.frames_until_control_grid();
+        let mut limit = if grid < frames && self.has_fast_automation(block_end_beat) {
+            grid
         } else {
             frames
         };
@@ -273,7 +305,12 @@ impl AudioRuntime {
 
     /// Frames from the absolute sample clock to the next fast-automation control-grid point.
     const fn frames_until_control_grid(&self) -> usize {
-        let period = FAST_AUTOMATION_CONTROL_FRAMES as u64;
+        let clamped = if self.automation_control_frames < MIN_AUTOMATION_CONTROL_FRAMES {
+            MIN_AUTOMATION_CONTROL_FRAMES
+        } else {
+            self.automation_control_frames
+        };
+        let period = clamped as u64;
         (period - self.rendered_frames % period) as usize
     }
 
@@ -369,6 +406,41 @@ impl AudioRuntime {
 
     /// Dispatches an automation event, applying parameter interpolation.
     pub(crate) fn dispatch_automate_event(&mut self, _sample_offset: u32) {
+        let cached_match = self.sorted_events.get(self.next_event_idx).and_then(|ev| {
+            if !self.name_to_node_id.contains_key(&ev.target_id) {
+                return None;
+            }
+            let parameter = ev
+                .params
+                .get(PARAM_PARAMETER)
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or(PARAM_CUTOFF);
+            let start_beat = ev
+                .params
+                .get(PARAM_START_BEAT)
+                .and_then(serde_json::Value::as_f64)
+                .unwrap_or(ev.time_in_beats);
+            let end_beat = ev
+                .params
+                .get(PARAM_END_BEAT)
+                .and_then(serde_json::Value::as_f64)
+                .unwrap_or(start_beat + 16.0);
+            let is_db_unit =
+                ev.params.get("unit").and_then(serde_json::Value::as_str) == Some("db");
+            let curve_idx = self.automations.iter().position(|auto| {
+                auto.target_id == ev.target_id
+                    && auto.parameter == parameter
+                    && (auto.start_beat - start_beat).abs() < 1e-4
+                    && (auto.end_beat - end_beat).abs() < 1e-4
+            })?;
+            Some((curve_idx, is_db_unit))
+        });
+        if let Some((curve_idx, is_db_unit)) = cached_match
+            && self.try_dispatch_cached_automate_event(curve_idx, is_db_unit)
+        {
+            return;
+        }
+
         let dispatched = {
             let Some(ev) = self.sorted_events.get(self.next_event_idx) else {
                 return;
@@ -716,40 +788,13 @@ impl AudioRuntime {
         }
 
         for &(curve_idx, slot_idx, norm_val) in &static_updates {
-            if let Some(entry) = self
-                .automation_dispatch_cache
-                .get(curve_idx)
-                .and_then(Option::as_ref)
-                && !entry.use_dynamic_fallback
-                && let Some(target) = entry.static_targets[slot_idx].as_ref()
-            {
-                if let Some(slot) = self.locked_param_baselines.get_mut(&target.baseline_key) {
-                    *slot = norm_val;
-                } else {
-                    self.locked_param_baselines
-                        .insert(target.baseline_key.clone(), norm_val);
-                }
-                let sender = self.context.command_sender();
-                send_audio_command!(
-                    sender,
-                    AudioCommand::UpdateParam(target.node_id, target.param_cow.clone(), norm_val),
-                    "process_block:Automation"
-                );
-                for &mm_id in &target.mod_map_ids {
-                    let next_center = self.mod_map_sync.get(&mm_id).map_or(norm_val, |sync| {
-                        (norm_val + sync.offset).clamp(sync.lower, sync.upper)
-                    });
-                    send_audio_command!(
-                        sender,
-                        AudioCommand::UpdateParam(
-                            mm_id,
-                            Cow::Borrowed(audio_engine::modules::mod_map::PARAM_CENTER),
-                            next_center,
-                        ),
-                        "process_block:Automation"
-                    );
-                }
-            }
+            self.apply_static_automation_slot(
+                curve_idx,
+                slot_idx,
+                norm_val,
+                false,
+                "process_block:Automation",
+            );
         }
         self.automation_static_scratch = static_updates;
 
@@ -832,12 +877,43 @@ impl AudioRuntime {
         (!updates.is_empty()).then_some((auto_filter_id, updates))
     }
 
-    /// Tiles `note_on` audio clip events carrying `"loop"` across their `[start .. start + duration_beats)` span.
-    pub(super) fn expand_looped_audio_clip_events_if_needed(&mut self) {
-        const LOOP_TILE_EPS: f64 = 1.0e-6;
+    pub(crate) const fn invalidate_sorted_events_cache(&mut self) {
+        self.sorted_events_cache_sig = (0, 0, u64::MAX);
+    }
 
-        let has_unexpanded = self.sorted_events.iter().any(|ev| {
-            ev.event_type == EVENT_NOTE_ON
+    pub(crate) fn sorted_events_has_automate_snapshot(&self) -> bool {
+        let sig = (
+            self.sorted_events.as_ptr() as usize,
+            self.sorted_events.len(),
+            self.graph_epoch,
+        );
+        if self.sorted_events_cache_sig == sig {
+            self.sorted_events_has_automate
+        } else {
+            self.sorted_events
+                .iter()
+                .any(|ev| ev.event_type == crate::types::constants::EVENT_AUTOMATE)
+        }
+    }
+
+    pub(crate) fn refresh_sorted_events_cache_if_needed(&mut self) {
+        const LOOP_TILE_EPS: f64 = 1.0e-6;
+        let sig = (
+            self.sorted_events.as_ptr() as usize,
+            self.sorted_events.len(),
+            self.graph_epoch,
+        );
+        if self.sorted_events_cache_sig == sig {
+            return;
+        }
+        let mut has_automate = false;
+        let mut has_unexpanded_loops = false;
+        for ev in &self.sorted_events {
+            if !has_automate && ev.event_type == crate::types::constants::EVENT_AUTOMATE {
+                has_automate = true;
+            }
+            if !has_unexpanded_loops
+                && ev.event_type == EVENT_NOTE_ON
                 && ev
                     .params
                     .get("loop")
@@ -850,8 +926,29 @@ impl AudioRuntime {
                             .unwrap_or(0.0);
                         l > LOOP_TILE_EPS && d > l + LOOP_TILE_EPS
                     })
-        });
-        if !has_unexpanded {
+            {
+                has_unexpanded_loops = true;
+            }
+            if has_automate && has_unexpanded_loops {
+                break;
+            }
+        }
+        self.sorted_events_has_automate = has_automate;
+        self.sorted_events_has_unexpanded_loops = has_unexpanded_loops;
+        self.sorted_events_cache_sig = sig;
+    }
+
+    pub(crate) fn has_automate_events(&mut self) -> bool {
+        self.refresh_sorted_events_cache_if_needed();
+        self.sorted_events_has_automate
+    }
+
+    /// Tiles `note_on` audio clip events carrying `"loop"` across their `[start .. start + duration_beats)` span.
+    pub(super) fn expand_looped_audio_clip_events_if_needed(&mut self) {
+        const LOOP_TILE_EPS: f64 = 1.0e-6;
+
+        self.refresh_sorted_events_cache_if_needed();
+        if !self.sorted_events_has_unexpanded_loops {
             return;
         }
         let prev = core::mem::take(&mut self.sorted_events);
@@ -895,6 +992,7 @@ impl AudioRuntime {
         self.next_event_idx =
             rebuilt.partition_point(|e| e.time_in_beats < self.current_beat - LOOP_TILE_EPS);
         self.sorted_events = rebuilt;
+        self.invalidate_sorted_events_cache();
     }
 
     fn push_tiled_loop_note_events(
@@ -1012,6 +1110,7 @@ impl AudioRuntime {
             return false;
         };
         self.automations = new_automations;
+        self.automation_epoch = self.automation_epoch.wrapping_add(1);
         self.automation_dispatch_cache.clear();
         if !force_on_loop_wrap {
             let mut appended_release = false;
@@ -1036,6 +1135,7 @@ impl AudioRuntime {
         self.next_event_idx =
             full_events.partition_point(|ev| ev.time_in_beats < self.current_beat - 1e-6);
         self.sorted_events = full_events;
+        self.invalidate_sorted_events_cache();
         self.expand_looped_audio_clip_events_if_needed();
         if !force_on_loop_wrap {
             let eff_swap_beat = self.current_beat.max(swap_beat);

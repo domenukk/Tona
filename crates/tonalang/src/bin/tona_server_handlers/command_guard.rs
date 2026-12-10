@@ -362,6 +362,7 @@ pub const fn is_read_only_bridge_command(cmd: &StudioBridgeRequest) -> bool {
             | StudioBridgeRequest::GetDefinitionSpan(_)
             | StudioBridgeRequest::RebaseClientPendingEdits(_)
             | StudioBridgeRequest::GetTonaRackPatch { .. }
+            | StudioBridgeRequest::GetLinkStatus
             | StudioBridgeRequest::DispatchStudioEvent {
                 event: StudioDomainEvent::ExportFlacAudio(_)
                     | StudioDomainEvent::ExportStemsZip(_)

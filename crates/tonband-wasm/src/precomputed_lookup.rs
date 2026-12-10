@@ -65,6 +65,8 @@ pub struct PrecomputedNodeSlot {
     pub is_sampler: bool,
     pub is_drum: bool,
     pub is_drum_machine: bool,
+    pub drum_voice_type: Option<String>,
+    pub drum_pad_index: Option<u8>,
     pub is_sub_or_bass: bool,
     pub is_melodic_lead: bool,
     pub has_graph_sample: bool,
@@ -342,6 +344,21 @@ fn build_node_slot(
         .unwrap_or(1.0);
     let is_muted = cfg.is_some_and(|c| read_cfg_bool(c, PARAM_MUTED));
 
+    let (drum_voice_type, drum_pad_index) = if is_drum_machine {
+        let explicit_type = cfg.and_then(|c| {
+            read_cfg_str(c, "type")
+                .or_else(|| read_cfg_str(c, "drum_type"))
+                .map(|raw| raw.trim().trim_start_matches('#').to_ascii_lowercase())
+                .filter(|s| !s.is_empty())
+        });
+        let pad_idx = explicit_type
+            .as_deref()
+            .map(|t| tonalang::audio_engine_bridge::drum_params::drum_type_to_pad_index(t) as u8);
+        (explicit_type, pad_idx)
+    } else {
+        (None, None)
+    };
+
     PrecomputedNodeSlot {
         name: String::from(name),
         node_id,
@@ -350,6 +367,8 @@ fn build_node_slot(
         is_sampler,
         is_drum,
         is_drum_machine,
+        drum_voice_type,
+        drum_pad_index,
         is_sub_or_bass,
         is_melodic_lead,
         has_graph_sample,

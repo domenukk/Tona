@@ -19,6 +19,11 @@ Developer and sound engineering reference guides for Tona, TonaRack, `tonalang` 
 | [sampler_and_slicing](sampler_and_slicing/SKILL.md)         | Sampler & Audio Clips    | PCM sample playback, slice chopping, timestretching with `WarpNode`, and 16-pad sampler kits.          |
 | [live_performance_dj](live_performance_dj/SKILL.md)         | DJ Decks & Live Coding   | 4-channel DJ decks, 3-band EQ kill switches, bipolar filter sweeps, and live code hot-swapping.        |
 
+## Authoring Conventions
+
+- Save user-requested songs to the user's chosen path, working directory, or a local output directory — do **not** place new songs into `examples/` unless explicitly adding a repository example.
+- Keep all skills and companion scripts portable and self-contained: never hardcode model names, specific artist names, hostnames, or proprietary/internal infrastructure.
+
 ## Verification & Testing
 
 Run the skills verification suite:

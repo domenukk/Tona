@@ -4,8 +4,8 @@ use super::{
     node_drag::handle_dragging_node,
     pan_zoom::{
         LONG_PRESS_MAX_FRAME_DT_SECS, check_interaction_end, check_pan_start, handle_edge_pan,
-        handle_graph_pan, handle_long_press_check, handle_zoom, is_overlay_or_scroll_blocking,
-        is_ui_control_or_node_blocking_pan, update_drag_pos,
+        handle_graph_pan, handle_long_press_check, handle_zoom, is_cursor_in_hud_zone,
+        is_overlay_or_scroll_blocking, update_drag_pos,
     },
     params::GraphInteractions,
     state::InteractionMode,
@@ -25,6 +25,7 @@ use crate::{
 
 pub(super) const BACKGROUND_TAP_MAX_DURATION_SECS: f64 = 0.35;
 const BACKGROUND_TAP_MAX_DISTANCE_PX: f32 = 8.0;
+const DOUBLE_TAP_WINDOW_SECS: f64 = 0.36;
 
 /// Main system handling all graph interactions (clicking, dragging, wiring).
 pub fn handle_interactions(mut params: GraphInteractions, mut graph: ResMut<AudioGraph>) {
@@ -58,16 +59,18 @@ pub fn handle_interactions(mut params: GraphInteractions, mut graph: ResMut<Audi
                     for selected_entity in params.selected_query.iter() {
                         params.commands.entity(selected_entity).remove::<Selected>();
                     }
-                    if params.state.focused_node.is_some() {
+                    let now = params.time.elapsed_secs_f64();
+                    let is_double_tap = params
+                        .state
+                        .last_bg_tap_secs
+                        .is_some_and(|prev| now - prev <= DOUBLE_TAP_WINDOW_SECS);
+                    if is_double_tap {
+                        params.state.last_bg_tap_secs = None;
                         super::pan_zoom::restore_overview_zoom(&mut params);
+                    } else {
+                        params.state.last_bg_tap_secs = Some(now);
                     }
                 }
-                params.state.mode = InteractionMode::Idle;
-                params.state.drag_start_screen_pos = None;
-                params.state.drag_start_time = 0.0;
-                params.state.press_hold_frames = 0;
-                params.state.long_press_frames = 0;
-            } else if is_ui_control_or_node_blocking_pan(&params) {
                 params.state.mode = InteractionMode::Idle;
                 params.state.drag_start_screen_pos = None;
                 params.state.drag_start_time = 0.0;
@@ -138,11 +141,16 @@ fn open_context_menu(
     params: &mut GraphInteractions,
     context: crate::ui::context_menu::MenuContext,
 ) {
+    #[cfg(feature = "std")]
+    params
+        .commands
+        .queue(crate::ui::top_panel::close_top_panel_dropdowns);
     if let Some(state) = params.context_menu_state.as_mut() {
         state.is_open = true;
         state.position = params.state.cursor_pos;
         state.world_position = params.state.cursor_world_pos;
         state.context = context;
+        state.search_query.clear();
     }
 }
 
@@ -228,20 +236,9 @@ fn handle_left_click(params: &mut GraphInteractions, graph: &mut AudioGraph) -> 
     false
 }
 
-/// Handles right-click context menu for wires, ports, nodes, or global.
+/// Handles right-click context menu for ports, nodes, wires, or global canvas (node/port before background wire).
 fn handle_right_click_context_menu(params: &mut GraphInteractions) {
     trace!("Right Click Detected at {:?}", params.state.cursor_pos);
-
-    if let Some(wire_entity) = check_wire_click(params) {
-        trace!("Right Clicked on Wire {:?}", wire_entity);
-        open_context_menu(
-            params,
-            crate::ui::context_menu::MenuContext::Wire {
-                entity: wire_entity,
-            },
-        );
-        return;
-    }
 
     if let Some((node_id, pin, entity, _)) = check_port_interactions(params) {
         trace!("Right Clicked on Port {:?} of Node {:?}", pin, node_id);
@@ -281,6 +278,17 @@ fn handle_right_click_context_menu(params: &mut GraphInteractions) {
         }
     }
 
+    if let Some(wire_entity) = check_wire_click(params) {
+        trace!("Right Clicked on Wire {:?}", wire_entity);
+        open_context_menu(
+            params,
+            crate::ui::context_menu::MenuContext::Wire {
+                entity: wire_entity,
+            },
+        );
+        return;
+    }
+
     open_context_menu(params, crate::ui::context_menu::MenuContext::Global);
 }
 
@@ -296,6 +304,14 @@ pub fn handle_idle_interaction(params: &mut GraphInteractions, graph: &mut Audio
 
     let left_or_touch_pressed =
         params.mouse_button.just_pressed(MouseButton::Left) || params.touches.any_just_pressed();
+    let right_pressed = params.mouse_button.just_pressed(MouseButton::Right);
+
+    // Block clicks/right-clicks over fixed HUD zones (TopPanel, FileBrowser, Keys, Minimap, ZoomHUD, SelectionBar).
+    if (left_or_touch_pressed || right_pressed)
+        && is_cursor_in_hud_zone(params, params.state.cursor_pos)
+    {
+        return;
+    }
 
     // Never let a click on an interactive UI button (e.g. CollapseToggle `-`/`+`,
     // node micro-action pills, or HUD buttons) fall through into wire selection,
@@ -304,22 +320,23 @@ pub fn handle_idle_interaction(params: &mut GraphInteractions, graph: &mut Audio
         return;
     }
 
-    // 1. Check wire click (toggle selection)
-    if left_or_touch_pressed {
-        if let Some(wire_entity) = check_wire_click(params) {
-            params.state.selected_wire = Some(wire_entity);
-        } else if check_port_interactions(params).is_none() && check_node_click(params).is_none() {
-            params.state.selected_wire = None;
-        }
-    }
-
-    // 2. Handle left click (port/node selection), yielding to Space+Left-Drag canvas panning.
+    // 1. Handle left click on ports and nodes first (before background wires), yielding to Space+Left-Drag pan.
     let space_pan_pressed = params
         .keyboard
         .pressed(crate::ui::keybindings::CANVAS_PAN_MODIFIER_KEY)
         && params.mouse_button.just_pressed(MouseButton::Left);
     if left_or_touch_pressed && !space_pan_pressed && handle_left_click(params, graph) {
+        params.state.selected_wire = None;
         return;
+    }
+
+    // 2. Check wire click (select wire without simultaneously triggering canvas pan or marquee).
+    if left_or_touch_pressed && !space_pan_pressed {
+        if let Some(wire_entity) = check_wire_click(params) {
+            params.state.selected_wire = Some(wire_entity);
+            return;
+        }
+        params.state.selected_wire = None;
     }
 
     // 3. Marquee box-select (Shift+Left-Drag or active BoxSelect tool) or Canvas Pan start
@@ -433,17 +450,24 @@ fn update_marquee_selection(params: &mut GraphInteractions, start_screen: Vec2, 
 const DARK_SELECTED_PHOSPHOR_GLOW: Color = Color::srgba(0.961, 0.812, 0.345, 0.24);
 const DARK_SELECTED_GLOW_BLUR_PX: f32 = 14.0;
 const DARK_SELECTED_GLOW_SPREAD_PX: f32 = 1.5;
+/// Subtle physical grounding shadow for active, non-selected module cards.
+const DARK_ACTIVE_CARD_SHADOW: Color = Color::srgba(0.0, 0.0, 0.0, 0.42);
+const LIGHT_ACTIVE_CARD_SHADOW: Color = Color::srgba(0.08, 0.10, 0.14, 0.14);
+const LIGHT_SELECTED_CARD_SHADOW: Color = Color::srgba(0.08, 0.10, 0.14, 0.28);
+const ACTIVE_CARD_SHADOW_OFFSET_Y_PX: f32 = 4.0;
+const ACTIVE_CARD_SHADOW_BLUR_PX: f32 = 10.0;
+const ACTIVE_CARD_SHADOW_SPREAD_PX: f32 = 0.0;
 
 /// Updates the visual selection state of nodes honoring Dark/Light theme and `NodeBypassed`.
 pub fn update_selection_visuals(mut params: GraphInteractions) {
     let mode = crate::ui::theme::WorkspaceThemeMode::resolve(params.tool_and_theme.1.as_deref());
     let palette = mode.palette();
     let is_dark = mode.is_dark();
-    for (ent, mut border, is_selected, is_bypassed, has_shadow) in &mut params.node_visual_query {
-        let target = if is_selected {
+    for (ent, mut border, is_selected, is_bypassed, shadow_opt) in &mut params.node_visual_query {
+        let target = if is_bypassed {
+            palette.bypassed_border
+        } else if is_selected {
             palette.selected_border
-        } else if is_bypassed {
-            crate::ui::widgets::blocks_lens::BYPASSED_BORDER_COLOR
         } else {
             palette.chassis_border
         };
@@ -451,20 +475,48 @@ pub fn update_selection_visuals(mut params: GraphInteractions) {
         if *border != expected {
             *border = expected;
         }
-        let want_glow = is_dark && is_selected;
-        if want_glow && !has_shadow {
-            params
-                .commands
-                .entity(ent)
-                .insert(BoxShadow(vec![ShadowStyle {
-                    color: DARK_SELECTED_PHOSPHOR_GLOW,
-                    x_offset: Val::Px(0.0),
-                    y_offset: Val::Px(0.0),
-                    spread_radius: Val::Px(DARK_SELECTED_GLOW_SPREAD_PX),
-                    blur_radius: Val::Px(DARK_SELECTED_GLOW_BLUR_PX),
-                }]));
-        } else if !want_glow && has_shadow {
-            params.commands.entity(ent).remove::<BoxShadow>();
+        if is_bypassed {
+            if shadow_opt.is_some() {
+                params.commands.entity(ent).remove::<BoxShadow>();
+            }
+            continue;
+        }
+        let shadow_style = if is_selected && is_dark {
+            ShadowStyle {
+                color: DARK_SELECTED_PHOSPHOR_GLOW,
+                x_offset: Val::Px(0.0),
+                y_offset: Val::Px(0.0),
+                spread_radius: Val::Px(DARK_SELECTED_GLOW_SPREAD_PX),
+                blur_radius: Val::Px(DARK_SELECTED_GLOW_BLUR_PX),
+            }
+        } else {
+            ShadowStyle {
+                color: if is_dark {
+                    DARK_ACTIVE_CARD_SHADOW
+                } else if is_selected {
+                    LIGHT_SELECTED_CARD_SHADOW
+                } else {
+                    LIGHT_ACTIVE_CARD_SHADOW
+                },
+                x_offset: Val::Px(0.0),
+                y_offset: Val::Px(ACTIVE_CARD_SHADOW_OFFSET_Y_PX),
+                spread_radius: Val::Px(ACTIVE_CARD_SHADOW_SPREAD_PX),
+                blur_radius: Val::Px(ACTIVE_CARD_SHADOW_BLUR_PX),
+            }
+        };
+        match shadow_opt {
+            Some(mut existing) => {
+                if existing.0.first() != Some(&shadow_style) || existing.0.len() != 1 {
+                    existing.0.clear();
+                    existing.0.push(shadow_style);
+                }
+            }
+            None => {
+                params
+                    .commands
+                    .entity(ent)
+                    .insert(BoxShadow(vec![shadow_style]));
+            }
         }
     }
 }

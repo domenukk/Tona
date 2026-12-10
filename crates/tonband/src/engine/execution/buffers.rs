@@ -233,7 +233,7 @@ pub(crate) struct EngineTelemetryHub {
     decay_elapsed_samples: usize,
     decay_total_samples: usize,
     status_throttle_accum: usize,
-    #[cfg(any(feature = "std", target_arch = "wasm32"))]
+    #[cfg(feature = "std")]
     block_start: Option<instant::Instant>,
 }
 
@@ -270,18 +270,26 @@ impl EngineTelemetryHub {
     }
     #[must_use]
     pub(crate) fn new(sample_rate: f32) -> Self {
+        Self::new_with_mode(
+            sample_rate,
+            !cfg!(any(target_os = "none", feature = "embedded-dsp")),
+        )
+    }
+
+    #[must_use]
+    pub(crate) fn new_lazy(sample_rate: f32) -> Self {
+        Self::new_with_mode(sample_rate, false)
+    }
+
+    #[must_use]
+    fn new_with_mode(sample_rate: f32, eager_allocate: bool) -> Self {
         let valid_sr = if sample_rate > 0.0 {
             sample_rate
         } else {
             FALLBACK_SAMPLE_RATE_HZ
         };
-        let inner = if cfg!(any(target_os = "none", feature = "embedded-dsp")) {
-            None
-        } else {
-            Some(alloc::boxed::Box::new(EngineTelemetryBuffers::new(
-                valid_sr,
-            )))
-        };
+        let inner =
+            eager_allocate.then(|| alloc::boxed::Box::new(EngineTelemetryBuffers::new(valid_sr)));
         Self {
             sample_rate: valid_sr,
             inner,
@@ -294,7 +302,7 @@ impl EngineTelemetryHub {
             decay_elapsed_samples: 0,
             decay_total_samples: ((POST_STOP_METER_DECAY_SECONDS * valid_sr) as usize).max(1),
             status_throttle_accum: 0,
-            #[cfg(any(feature = "std", target_arch = "wasm32"))]
+            #[cfg(feature = "std")]
             block_start: None,
         }
     }
@@ -316,7 +324,7 @@ impl EngineTelemetryHub {
         self.decay_total_samples = ((POST_STOP_METER_DECAY_SECONDS * sample_rate) as usize).max(1);
     }
 
-    #[cfg(any(feature = "std", target_arch = "wasm32"))]
+    #[cfg(feature = "std")]
     #[inline]
     pub(crate) fn mark_block_start(&mut self) {
         if self.meter_consumer_taken {
@@ -338,7 +346,7 @@ impl EngineTelemetryHub {
         self.transport_consumer_taken
     }
 
-    #[cfg(any(feature = "std", target_arch = "wasm32"))]
+    #[cfg(feature = "std")]
     #[inline]
     fn elapsed_block_ns(&self, fallback_us: u32) -> u64 {
         if let Some(start) = self.block_start {
@@ -443,9 +451,9 @@ impl EngineTelemetryHub {
         }
         let ch = hw_channels.max(1);
         let frames = output.len() / ch;
-        #[cfg(any(feature = "std", target_arch = "wasm32"))]
+        #[cfg(feature = "std")]
         let process_duration_ns = self.elapsed_block_ns(fallback_duration_us);
-        #[cfg(not(any(feature = "std", target_arch = "wasm32")))]
+        #[cfg(not(feature = "std"))]
         let process_duration_ns = Self::fallback_block_ns(fallback_duration_us);
         let budget_ns = compute_buffer_budget_ns(frames, self.sample_rate);
 
@@ -541,9 +549,9 @@ impl EngineTelemetryHub {
         if !self.meter_consumer_taken {
             return;
         }
-        #[cfg(any(feature = "std", target_arch = "wasm32"))]
+        #[cfg(feature = "std")]
         let process_duration_ns = self.elapsed_block_ns(fallback_duration_us);
-        #[cfg(not(any(feature = "std", target_arch = "wasm32")))]
+        #[cfg(not(feature = "std"))]
         let process_duration_ns = Self::fallback_block_ns(fallback_duration_us);
         let budget_ns = compute_buffer_budget_ns(frames, self.sample_rate);
         self.update_play_transition(false);
@@ -671,6 +679,9 @@ impl AudioThreadState {
     }
 
     fn count_dropped_video_frames(&self) -> u64 {
+        if (self.subsystem_mask.0 & crate::graph::RenderSubsystemMask::VIDEO_OUT.0) == 0 {
+            return 0;
+        }
         let mut dropped_video_frames = 0u64;
         if self.video_sink_index_valid && self.video_sink_scanned_len == self.nodes.len() {
             for &dense_id in &self.video_sink_nodes {

@@ -12,27 +12,11 @@ scale: #minor
 swing: 0
 kit: #vintage_rhythm_box
 
-kick = kick(
-    decay: 86ms,
-    punch: 0.78,
-    tone: 62hz,
-    gain: 0.82,
-)
-snare = snare(
-    decay: 118ms,
-    snap: 0.42,
-    tone: 0.52,
-    gain: 0.72,
-)
+kick = kick(decay: 86ms, punch: 0.78, tone: 62hz, gain: 0.82)
+snare = snare(decay: 118ms, snap: 0.42, tone: 0.52, gain: 0.72)
     .transient(attack: -3.5db, sustain: 2.5db)
     .drum_bus_glue()
-hat_c = hat_c(
-    decay: 38ms,
-    brightness: 10khz,
-    choke: 1,
-    pan: 0.06,
-    gain: 0.92,
-)
+hat_c = hat_c(decay: 38ms, brightness: 10khz, choke: 1, pan: 0.06, gain: 0.92)
     .transient(attack: -2.5db, sustain: 1.5db)
 
 // ── Sea-Wind Intro: One Held Gust (Bars 1–5), Then Slow Gate Release Fades Under Bars 6–7 ──
@@ -85,12 +69,36 @@ ld_answer_fill   = ld_a1 + ld_a2_fill + ld_a3 + ld_a4_lift + ld_r5 + ld_r6 + ld_
 
 // Theme B (16 bars over G | G | D | D | Am | Am | C | B7, then ... | B7 | B7):
 // first eight bars in slow dotted-quarter arches, second eight with shuffle upbeats.
-ld_b_slow = [D5@0.86 ~ ~ ~  ~ ~ B4@0.82 ~  ~ D5@0.86 ~ ~] + [G5@0.92 ~ ~ ~  ~ ~ ~ ~  ~ _ _ _] + [F#5@0.88 ~ ~ ~  ~ ~ D5@0.84 ~  ~ F#5@0.88 ~ ~] + [A5@0.94 ~ ~ ~  ~ ~ ~ ~  ~ _ _ _] + [G5@0.9 ~ ~ E5@0.86  ~ ~ C5@0.84 ~  ~ E5@0.86 ~ ~] + [A4@0.82 ~ ~ ~  ~ ~ C5@0.84 ~  ~ E5@0.88 ~ ~] + [G5@0.92 ~ ~ ~  ~ ~ E5@0.86 ~  ~ C5@0.84 ~ ~] + [D#5@0.88 ~ ~ ~  ~ ~ F#5@0.9 ~  ~ _ _ _]
+ld_b_slow = [D5@0.86 ~ ~ ~  ~ ~ B4@0.82 ~  ~ D5@0.86 ~ ~]
+          + [G5@0.92 ~ ~ ~  ~ ~ ~ ~  ~ _ _ _]
+          + [F#5@0.88 ~ ~ ~  ~ ~ D5@0.84 ~  ~ F#5@0.88 ~ ~]
+          + [A5@0.94 ~ ~ ~  ~ ~ ~ ~  ~ _ _ _]
+          + [G5@0.9 ~ ~ E5@0.86  ~ ~ C5@0.84 ~  ~ E5@0.86 ~ ~]
+          + [A4@0.82 ~ ~ ~  ~ ~ C5@0.84 ~  ~ E5@0.88 ~ ~]
+          + [G5@0.92 ~ ~ ~  ~ ~ E5@0.86 ~  ~ C5@0.84 ~ ~]
+          + [D#5@0.88 ~ ~ ~  ~ ~ F#5@0.9 ~  ~ _ _ _]
 
-ld_b_move = [B4@0.84 ~ D5@0.86 G5@0.92  ~ ~ ~ ~  ~ D5@0.84 ~ B4@0.82] + [D5@0.88 ~ ~ ~  ~ ~ G4@0.8 ~  B4@0.84 D5@0.88 ~ ~] + [A4@0.84 ~ D5@0.86 F#5@0.92  ~ ~ ~ ~  ~ D5@0.84 ~ A4@0.82] + [D5@0.88 ~ ~ ~  ~ ~ F#5@0.88 ~  A5@0.94 F#5@0.88 ~ ~] + [E5@0.9 ~ ~ C5@0.84  ~ A4@0.84 ~ ~  ~ C5@0.84 ~ E5@0.88] + [A5@0.96 ~ ~ ~  ~ ~ G5@0.88 ~  E5@0.86 C5@0.84 ~ ~] + [B4@0.86 ~ D#5@0.88 F#5@0.92  ~ ~ ~ ~  ~ A5@0.94 ~ ~] + [F#5@0.9 ~ ~ ~  ~ ~ D#5@0.88 ~  F#5@0.92 B5@0.98 ~ _]
+ld_b_move = [B4@0.84 ~ D5@0.86 G5@0.92  ~ ~ ~ ~  ~ D5@0.84 ~ B4@0.82]
+          + [D5@0.88 ~ ~ ~  ~ ~ G4@0.8 ~  B4@0.84 D5@0.88 ~ ~]
+          + [A4@0.84 ~ D5@0.86 F#5@0.92  ~ ~ ~ ~  ~ D5@0.84 ~ A4@0.82]
+          + [D5@0.88 ~ ~ ~  ~ ~ F#5@0.88 ~  A5@0.94 F#5@0.88 ~ ~]
+          + [E5@0.9 ~ ~ C5@0.84  ~ A4@0.84 ~ ~  ~ C5@0.84 ~ E5@0.88]
+          + [A5@0.96 ~ ~ ~  ~ ~ G5@0.88 ~  E5@0.86 C5@0.84 ~ ~]
+          + [B4@0.86 ~ D#5@0.88 F#5@0.92  ~ ~ ~ ~  ~ A5@0.94 ~ ~]
+          + [F#5@0.9 ~ ~ ~  ~ ~ D#5@0.88 ~  F#5@0.92 B5@0.98 ~ _]
 
 // Coda (11 bars + 1 silent bar): opening cell, then long falling notes.
-ld_coda_11 = ld_a1 + ld_a2 + ld_a3 + ld_a4 + [G5@0.88 ~ ~ ~  ~ ~ E5@0.84 ~  ~ C5@0.82 ~ ~] + [D5@0.86 ~ ~ ~  ~ ~ B4@0.82 ~  ~ G4@0.78 ~ ~] + [F#4@0.8 ~ ~ B4@0.82  ~ ~ D#5@0.84 ~  ~ F#5@0.86 ~ ~] + [E5@0.86 ~ ~ ~  ~ ~ ~ ~  ~ _ _ _] + [_ _ _ B4@0.8  ~ D5@0.78 E5@0.84 ~  ~ ~ ~ ~] + [G4@0.78 ~ ~ ~  ~ ~ E4@0.74 ~  ~ ~ ~ ~] + [B4@0.74 ~ ~ ~  ~ ~ ~ ~  ~ _ _ _]
+ld_coda_11 = ld_a1
+           + ld_a2
+           + ld_a3
+           + ld_a4
+           + [G5@0.88 ~ ~ ~  ~ ~ E5@0.84 ~  ~ C5@0.82 ~ ~]
+           + [D5@0.86 ~ ~ ~  ~ ~ B4@0.82 ~  ~ G4@0.78 ~ ~]
+           + [F#4@0.8 ~ ~ B4@0.82  ~ ~ D#5@0.84 ~  ~ F#5@0.86 ~ ~]
+           + [E5@0.86 ~ ~ ~  ~ ~ ~ ~  ~ _ _ _]
+           + [_ _ _ B4@0.8  ~ D5@0.78 E5@0.84 ~  ~ ~ ~ ~]
+           + [G4@0.78 ~ ~ ~  ~ ~ E4@0.74 ~  ~ ~ ~ ~]
+           + [B4@0.74 ~ ~ ~  ~ ~ ~ ~  ~ _ _ _]
 
 // ── Harmonic Organ Shuffle Comping (Chord Tones on the Long-Short Triplet) ─
 org_pick = [_ _ _ _  _ _ _ _  _ B3@0.58 E4@0.62 G4@0.66]
@@ -148,10 +156,14 @@ org_a = org_em_1 + org_em_2 + org_am + org_em_2 + org_c + org_g + org_b7 + org_e
 pad_a = pad_em + pad_em + pad_am + pad_em + pad_c + pad_g + pad_b7 + pad_em
 
 // Theme B: G | G | D | D | Am | Am | C | B7  then  G | G | D | D | Am | Am | B7 | B7
-sub_b = (sub_g * 2 + sub_d * 2 + sub_am * 2 + sub_c + sub_b7) + (sub_g * 2 + sub_d * 2 + sub_am * 2 + sub_b7 * 2)
-bas_b = (bas_g * 2 + bas_d * 2 + bas_am * 2 + bas_c + bas_b7) + (bas_g * 2 + bas_d * 2 + bas_am * 2 + bas_b7 * 2)
-org_b = (org_g * 2 + org_d * 2 + org_am * 2 + org_c + org_b7) + (org_g * 2 + org_d * 2 + org_am * 2 + org_b7 * 2)
-pad_b = (pad_g * 2 + pad_d * 2 + pad_am * 2 + pad_c + pad_b7) + (pad_g * 2 + pad_d * 2 + pad_am * 2 + pad_b7 * 2)
+sub_b = (sub_g * 2 + sub_d * 2 + sub_am * 2 + sub_c + sub_b7)
+      + (sub_g * 2 + sub_d * 2 + sub_am * 2 + sub_b7 * 2)
+bas_b = (bas_g * 2 + bas_d * 2 + bas_am * 2 + bas_c + bas_b7)
+      + (bas_g * 2 + bas_d * 2 + bas_am * 2 + bas_b7 * 2)
+org_b = (org_g * 2 + org_d * 2 + org_am * 2 + org_c + org_b7)
+      + (org_g * 2 + org_d * 2 + org_am * 2 + org_b7 * 2)
+pad_b = (pad_g * 2 + pad_d * 2 + pad_am * 2 + pad_c + pad_b7)
+      + (pad_g * 2 + pad_d * 2 + pad_am * 2 + pad_b7 * 2)
 
 // ── 5-Section Sequences (12 + 32 + 16 + 24 + 12 = 96 Bars) ─────────────────
 seq_intro_wnd = wnd_gust + [_ * 60]
@@ -215,27 +227,10 @@ hat_o = Drum(
     .transient(attack: -2.5db, sustain: 1.5db)
 
 // ── Analog Synthesizers, Six-Stage Phased Strings & Studio Bus ────────────
-cosmic_wind = Noise(
-    color: #pink,
-    width: 0.38,
-    attack: 1.6s,
-    release: 6s,
-    gain: 0.58,
-)
-wind_hpf = HighPass(cutoff: 450hz)
-wind_flt = ZdfFilter(
-    mode: #lp,
-    cutoff: 1.8khz,
-    res: 0.34,
-    drive: 1.06,
-)
-wind_phaser = Phaser(
-    rate: 0.19hz,
-    depth: 0.52,
-    feedback: 0.3,
-    stages: 6,
-    mix: 0.34,
-)
+cosmic_wind = Noise(color: #pink, width: 0.38, attack: 1.6s, release: 6s, gain: 0.58)
+wind_hpf    = HighPass(cutoff: 450hz)
+wind_flt    = ZdfFilter(mode: #lp, cutoff: 1.8khz, res: 0.34, drive: 1.06)
+wind_phaser = Phaser(rate: 0.19hz, depth: 0.52, feedback: 0.3, stages: 6, mix: 0.34)
 wind_rev = Reverb(
     #hall,
     decay: 2.6s,
@@ -346,22 +341,9 @@ singing_lead = PolySynth(
     vel_to_filter_env: 0.38,
 )
     .chorus(#dimension, mix: 0.22)
-    .phaser(
-        0.26hz,
-        depth: 0.26,
-        feedback: 0.2,
-        stages: 6,
-        mix: 0.18,
-    )
+    .phaser(0.26hz, depth: 0.26, feedback: 0.2, stages: 6, mix: 0.18)
     .delay(time: 0.25, feedback: 0.22, mix: 0.13)
-    .reverb(
-        #plate,
-        decay: 1.9s,
-        damp: 0.32,
-        er_level: 0.24,
-        width: 0.86,
-        mix: 0.2,
-    )
+    .reverb(#plate, decay: 1.9s, damp: 0.32, er_level: 0.24, width: 0.86, mix: 0.2)
 lead_hpf = HighPass(cutoff: 205hz)
 lead_eq = Eq(
     low_freq: 250hz,
@@ -375,13 +357,7 @@ lead_eq = Eq(
     high_freq: 7.2khz,
     high: 1db,
 )
-lead_comp = Compressor(
-    thresh: -21db,
-    ratio: 2.2,
-    attack: 6ms,
-    release: 60ms,
-    makeup: 0.8db,
-)
+lead_comp   = Compressor(thresh: -21db, ratio: 2.2, attack: 6ms, release: 60ms, makeup: 0.8db)
 lead_imager = StereoImager(width: 1.1, haas_ms: 0ms, freq_width: 0)
 
 // Distinct hollow pulse+triangle harmonic organ timbre
@@ -415,21 +391,8 @@ harmonic_organ = PolySynth(
     vel_to_filter_env: 0.34,
 )
     .chorus(#dimension, mix: 0.2)
-    .phaser(
-        0.24hz,
-        depth: 0.3,
-        feedback: 0.22,
-        stages: 6,
-        mix: 0.22,
-    )
-    .reverb(
-        #plate,
-        decay: 1.5s,
-        damp: 0.32,
-        er_level: 0.24,
-        width: 0.84,
-        mix: 0.16,
-    )
+    .phaser(0.24hz, depth: 0.3, feedback: 0.22, stages: 6, mix: 0.22)
+    .reverb(#plate, decay: 1.5s, damp: 0.32, er_level: 0.24, width: 0.84, mix: 0.16)
 ld2_hpf = HighPass(cutoff: 225hz)
 ld2_eq = Eq(
     low_freq: 260hz,
@@ -443,13 +406,7 @@ ld2_eq = Eq(
     high_freq: 7.2khz,
     high: 0.8db,
 )
-ld2_comp = Compressor(
-    thresh: -21db,
-    ratio: 2.3,
-    attack: 5ms,
-    release: 55ms,
-    makeup: 0.6db,
-)
+ld2_comp   = Compressor(thresh: -21db, ratio: 2.3, attack: 5ms, release: 55ms, makeup: 0.6db)
 ld2_imager = StereoImager(width: 1.14, haas_ms: 0ms, freq_width: 0)
 
 // Swirling ensemble chorus + six-stage analog phaser string machine
@@ -489,21 +446,8 @@ phaser_strings = PolySynth(
     vel_to_filter_env: 0.32,
 )
     .chorus(#ensemble, warmth: 0.48, mix: 0.24)
-    .phaser(
-        0.21hz,
-        depth: 0.42,
-        feedback: 0.3,
-        stages: 6,
-        mix: 0.26,
-    )
-    .reverb(
-        #hall,
-        decay: 2.3s,
-        damp: 0.32,
-        er_level: 0.24,
-        width: 0.84,
-        mix: 0.2,
-    )
+    .phaser(0.21hz, depth: 0.42, feedback: 0.3, stages: 6, mix: 0.26)
+    .reverb(#hall, decay: 2.3s, damp: 0.32, er_level: 0.24, width: 0.84, mix: 0.2)
 pad_hpf = HighPass(cutoff: 225hz)
 pad_eq = Eq(
     low_freq: 260hz,
@@ -533,13 +477,7 @@ kick_eq = Eq(
     high_freq: 5.5khz,
     high: -1db,
 )
-kick_comp = Compressor(
-    thresh: -19.5db,
-    ratio: 3.4,
-    attack: 3.5ms,
-    release: 55ms,
-    makeup: 0.4db,
-)
+kick_comp = Compressor(thresh: -19.5db, ratio: 3.4, attack: 3.5ms, release: 55ms, makeup: 0.4db)
 snare_lpf = LowPass(cutoff: 11.5khz)
 snare_comp = Compressor(
     thresh: -22db,

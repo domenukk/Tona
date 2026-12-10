@@ -148,7 +148,8 @@ impl WasmStudioWorker {
             .unwrap_or_else(|| self.core.state.code_text.clone());
         let raw_main = raw_main_owned.as_str();
         let recomposed = recompose_workspace_source_for_export(raw_main, &ws_files);
-        let lens = tonalang::lens::extract_document_lens(&recomposed);
+        let lens =
+            tonalang::lens::extract_document_lens_arc_with_virtual_files(&recomposed, &ws_files);
 
         let track_files_from_map: BTreeMap<String, String> = ws_files
             .into_iter()
@@ -203,6 +204,20 @@ impl WasmStudioWorker {
             .unwrap_or_else(|| self.core.state().transport.bpm)
             .clamp(20.0, 300.0);
         ws.manifest.metadata.bpm = effective_bpm;
+        if let Some(ref raw_manifest) = self.imported_manifest_json {
+            match serde_json::from_str::<tonalang::workspace::ProjectManifest>(raw_manifest) {
+                Ok(parsed) if !parsed.audio_lock.is_empty() => {
+                    ws.manifest.audio_lock = parsed.audio_lock;
+                }
+                Ok(_) => {}
+                Err(err) => {
+                    tracing::warn!(
+                        error = %err,
+                        "Failed parsing imported_manifest_json while preserving audio_lock for export"
+                    );
+                }
+            }
+        }
         ws
     }
 }

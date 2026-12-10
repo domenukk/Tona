@@ -17,6 +17,7 @@ import '../preferences/theme_manager.dart';
 import '../visualizers_and_collab/inline_element_comment_popover.dart';
 import 'package:tona/src/core/widgets/tona_scroll_behavior.dart';
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
+import 'instrument_library_picker_dialog.dart';
 import 'timeline_comp_and_warp_extension.dart';
 import 'track_instrument_picker_menu.dart';
 
@@ -529,7 +530,32 @@ class AddTrackButton extends StatelessWidget {
     }
   }
 
-  Widget _buildTypeMenu(StudioThemeData st) => PopupMenuButton<String>(
+  static const String _kBrowseLibraryValue = '__tona_add_from_library__';
+
+  Future<void> _openLibraryPicker(
+    BuildContext context,
+    StudioThemeData st,
+  ) async {
+    final c = controller;
+    if (c == null) return;
+    final picked = await InstrumentLibraryPickerDialog.show(
+      context,
+      controller: c,
+      mode: InstrumentLibraryMode.addTrack,
+      studioTheme: st,
+    );
+    if (picked == null) return;
+    applyInstrumentLibrarySelection(
+      c,
+      picked,
+      mode: InstrumentLibraryMode.addTrack,
+    );
+  }
+
+  Widget _buildTypeMenu(
+    BuildContext context,
+    StudioThemeData st,
+  ) => PopupMenuButton<String>(
     key: const Key('btn_add_track'),
     tooltip: 'Add Track of Type…',
     offset: const Offset(0.0, _menuOffsetY),
@@ -539,13 +565,41 @@ class AddTrackButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(5.0),
       side: BorderSide(color: st.divider, width: 0.8),
     ),
-    constraints: const BoxConstraints(minWidth: 148.0, maxHeight: 240.0),
-    onSelected: _handleTrackTypeSelected,
-    itemBuilder:
-        (_) => <PopupMenuEntry<String>>[
-          for (final StudioTrackType t in StudioTrackType.values)
-            _menuBadge('add_track_menu_badge_${t.name}', t.label, t.label, st),
+    constraints: const BoxConstraints(minWidth: 184.0, maxHeight: 340.0),
+    onSelected: (String value) {
+      if (value == _kBrowseLibraryValue) {
+        _openLibraryPicker(context, st);
+        return;
+      }
+      _handleTrackTypeSelected(value);
+    },
+    itemBuilder: (_) {
+      final isTouchWidth = MediaQuery.sizeOf(context).width < 1100.0;
+      final c = controller;
+      return <PopupMenuEntry<String>>[
+        if (c != null) ...<PopupMenuEntry<String>>[
+          PopupMenuItem<String>(
+            key: const Key('add_track_menu_browse_library'),
+            value: _kBrowseLibraryValue,
+            height: isTouchWidth ? 40.0 : 32.0,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                TonaSvgIcon(TonaIcon.search, size: 12.0, color: st.accentCyan),
+                const SizedBox(width: 6.0),
+                Text(
+                  'From Library…',
+                  style: _mono(10.5, st.accentCyan, FontWeight.w700),
+                ),
+              ],
+            ),
+          ),
+          const PopupMenuDivider(height: 6.0),
         ],
+        for (final StudioTrackType t in StudioTrackType.values)
+          _menuBadge('add_track_menu_badge_${t.name}', t.label, t.label, st),
+      ];
+    },
     child: SizedBox(
       key: const Key('add_track_type_chevron'),
       width: _chevronWidth,
@@ -605,7 +659,7 @@ class AddTrackButton extends StatelessWidget {
                     ),
                   ),
                 ),
-                _buildTypeMenu(st),
+                _buildTypeMenu(context, st),
               ],
             ),
           ),

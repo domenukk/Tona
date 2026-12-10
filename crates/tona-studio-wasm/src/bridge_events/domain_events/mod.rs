@@ -38,7 +38,10 @@ impl WasmStudioWorker {
             return self.handle_lightweight_note_off(Some(ev), req);
         }
         let code = self.core.state().code_text.clone();
-        let lens = tonalang::lens::extract_document_lens_arc(&code);
+        let lens = tonalang::lens::extract_document_lens_arc_with_virtual_files(
+            &code,
+            &self.core.state().workspace_files,
+        );
 
         if let Some(res) = self.execute_transport_and_mix_event(event_kind, ev, &code, &lens) {
             return res;

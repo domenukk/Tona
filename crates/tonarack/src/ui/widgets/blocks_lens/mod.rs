@@ -23,23 +23,26 @@ use crate::{
     },
     core::{events::AppEvent, metadata::IsBypassed, state::TonaRackState},
     ui::{
-        theme::Theme,
+        theme::{Theme, ThemePalette, WorkspaceThemeMode},
         widgets::{
             Selected,
             knob::Knob,
-            node::{NodeCollapsed, NodeHeader, NodeViewport},
+            node::{NodeCollapsed, NodeHeader, NodeHeaderTitle, NodeStatusLed, NodeViewport},
+            svg_icons::SvgIcon,
         },
     },
 };
 
 /// Height of the compact `BlocksLensStrip` in pixels.
-const LENS_STRIP_HEIGHT_PX: f32 = 18.0;
+const LENS_STRIP_HEIGHT_PX: f32 = 20.0;
 /// Width of the compact `BlocksLensStrip` in pixels.
-const LENS_STRIP_WIDTH_PX: f32 = 120.0;
+const LENS_STRIP_WIDTH_PX: f32 = 128.0;
 /// Border radius of the recessed OLED lens strip and tactile action chiclets.
-const LENS_CORNER_RADIUS_PX: f32 = 3.5;
-/// Machined bezel border thickness around `BlocksLensStrip` and micro-action chiclets.
+const LENS_CORNER_RADIUS_PX: f32 = 4.5;
+/// Machined bezel border thickness around `BlocksLensStrip`.
 const LENS_BORDER_PX: f32 = 1.0;
+/// Corner radius of tactile micro-action buttons (`Bypass`, `Seed`, `Snap`).
+const MICRO_BTN_RADIUS_PX: f32 = 4.0;
 /// Width percentage of a single lens bar column.
 const LENS_BAR_WIDTH_PCT: f32 = 7.2;
 /// Corner radius of a single lens bar column.
@@ -84,19 +87,25 @@ const MIN_PARAM_SPAN: f32 = 1e-6;
 const MAX_VIEWPORT_ANCESTOR_DEPTH: usize = 8;
 /// Default normalized parameter value when a node has fewer than two knobs.
 const DEFAULT_KNOB_NORM: f32 = 0.5;
-/// Dimmed anodized aluminum node background when `NodeBypassed` is active.
-pub const BYPASSED_NODE_BG: Color = Color::srgb(0.87, 0.87, 0.86);
-/// Dimmed brushed-aluminum header background when `NodeBypassed` is active.
-pub const BYPASSED_HEADER_BG: Color = Color::srgb(0.82, 0.82, 0.81);
-/// Muted anodized border color when `NodeBypassed` is active.
-pub const BYPASSED_BORDER_COLOR: Color = Color::srgb(0.75, 0.76, 0.74);
-/// Frozen bar color inside the OLED strip when `NodeBypassed` is active.
-pub const FROZEN_BAR_COLOR: Color = Color::srgb(0.32, 0.35, 0.42);
+/// Light-mode dimmed anodized aluminum node background when `NodeBypassed` is active.
+/// Prefer [`ThemePalette::bypassed_surface`] via [`WorkspaceThemeMode::palette`] at runtime.
+pub const BYPASSED_NODE_BG: Color = ThemePalette::LIGHT.bypassed_surface;
+/// Light-mode dimmed brushed-aluminum header background when `NodeBypassed` is active.
+/// Prefer [`ThemePalette::bypassed_header`] via [`WorkspaceThemeMode::palette`] at runtime.
+pub const BYPASSED_HEADER_BG: Color = ThemePalette::LIGHT.bypassed_header;
+/// Light-mode muted anodized border color when `NodeBypassed` is active.
+/// Prefer [`ThemePalette::bypassed_border`] via [`WorkspaceThemeMode::palette`] at runtime.
+pub const BYPASSED_BORDER_COLOR: Color = ThemePalette::LIGHT.bypassed_border;
+/// Light-mode frozen bar color inside the OLED strip when `NodeBypassed` is active.
+/// Prefer [`ThemePalette::bypassed_bar`] via [`WorkspaceThemeMode::palette`] at runtime.
+pub const FROZEN_BAR_COLOR: Color = ThemePalette::LIGHT.bypassed_bar;
 /// Recessed jet-black OLED background of `BlocksLensStrip`.
 const LENS_STRIP_BG: Color = Theme::OLED_BG;
 /// Active bypass keycap background.
 const BYPASS_BTN_ACTIVE_BG: Color = Theme::ACCENT_PRIMARY;
-/// Resting tactile keycap micro-action button background.
+/// Active bypass keycap icon color for crisp contrast on signal orange.
+const BYPASS_BTN_ACTIVE_ICON: Color = Color::WHITE;
+/// Resting tactile keycap micro-action button background (remapped to dark palette on spawn).
 const MICRO_BTN_IDLE_BG: Color = Theme::CHASSIS_KEYCAP;
 /// Micro-button font size in pixels.
 const ACTION_BTN_FONT_SIZE_PX: f32 = 9.0;
@@ -115,9 +124,9 @@ const ACTION_BTN_PAD_X_PX: f32 = 5.0;
 /// Inner gap between icon and optional label inside a micro-button.
 const ACTION_BTN_INNER_GAP_PX: f32 = 3.0;
 /// Vertical gap and padding inside lens wrappers.
-const LENS_INNER_GAP_PX: f32 = 2.0;
+const LENS_INNER_GAP_PX: f32 = 2.5;
 /// Bottom margin below lens wrapper.
-const LENS_BOTTOM_MARGIN_PX: f32 = 4.0;
+const LENS_BOTTOM_MARGIN_PX: f32 = 5.0;
 
 /// Marker component placed on a `NodeViewport` when the node is bypassed in the DSP graph.
 #[derive(Component, Debug, Default, Clone, Copy)]
@@ -210,16 +219,42 @@ type HeaderVisualQuery<'w, 's> = Query<
     ),
     (With<NodeHeader>, Without<NodeViewport>),
 >;
+type MicroBtnFilter = Or<(
+    With<NodeBypassButton>,
+    With<NodeSeedButton>,
+    With<NodeSnapButton>,
+)>;
 type BypassBtnVisualQuery<'w, 's> = Query<
     'w,
     's,
-    (Entity, &'static mut BackgroundColor),
     (
-        With<NodeBypassButton>,
+        Entity,
+        Has<NodeBypassButton>,
+        &'static mut BackgroundColor,
+        Option<&'static Children>,
+    ),
+    (MicroBtnFilter, Without<NodeViewport>, Without<NodeHeader>),
+>;
+type HeaderTitleInkQuery<'w, 's> =
+    Query<'w, 's, (Entity, &'static mut TextColor), With<NodeHeaderTitle>>;
+type HeaderLedQuery<'w, 's> = Query<
+    'w,
+    's,
+    (Entity, &'static NodeStatusLed, &'static mut BackgroundColor),
+    (
+        With<NodeStatusLed>,
         Without<NodeViewport>,
         Without<NodeHeader>,
+        Without<NodeBypassButton>,
+        Without<NodeSeedButton>,
+        Without<NodeSnapButton>,
     ),
 >;
+type BypassDetailQueries<'w, 's> = (
+    HeaderTitleInkQuery<'w, 's>,
+    HeaderLedQuery<'w, 's>,
+    Query<'w, 's, &'static mut SvgIcon>,
+);
 
 /// Spawns the micro-action bar (`Bypass`, `Seed`, `Snap`) and optional `BlocksLensStrip`.
 pub fn spawn_blocks_lens_and_actions(commands: &mut Commands, parent: Entity, module_name: &str) {
@@ -374,12 +409,10 @@ fn spawn_micro_pill<C: Component>(
             column_gap: Val::Px(ACTION_BTN_INNER_GAP_PX),
             align_items: AlignItems::Center,
             justify_content: JustifyContent::Center,
-            border: UiRect::all(Val::Px(LENS_BORDER_PX)),
-            border_radius: BorderRadius::all(Val::Px(LENS_CORNER_RADIUS_PX)),
+            border_radius: BorderRadius::all(Val::Px(MICRO_BTN_RADIUS_PX)),
             ..default()
         },
         BackgroundColor(MICRO_BTN_IDLE_BG),
-        BorderColor::from(Theme::CHASSIS_BORDER),
         vut::Button,
         Interaction::default(),
         FocusPolicy::Block,
@@ -439,7 +472,9 @@ pub fn handle_node_bypass_toggle(
     q_viewports: ViewportBypassQuery,
     mut state: ResMut<TonaRackState>,
     backend: Option<Res<AudioBackend>>,
+    undo_stack: Option<Res<crate::ui::undo::UndoStack>>,
 ) {
+    let has_undo = undo_stack.is_some();
     for (btn_entity, interaction) in &q_buttons {
         if *interaction != Interaction::Pressed {
             continue;
@@ -448,6 +483,19 @@ pub fn handle_node_bypass_toggle(
             find_ancestor_viewport(btn_entity, &q_parents, &q_viewports)
         {
             let next_bypassed = !is_bypassed;
+            if has_undo && let Some(node_id) = node_id_opt {
+                let cmd = crate::ui::selection_tools::ToggleNodeBypassCommand::new(
+                    node_id,
+                    is_bypassed,
+                    next_bypassed,
+                );
+                commands.queue(move |world: &mut World| {
+                    world.resource_scope(|world, mut stack: Mut<crate::ui::undo::UndoStack>| {
+                        stack.push(cmd, world);
+                    });
+                });
+                continue;
+            }
             if next_bypassed {
                 commands.entity(root_entity).insert(NodeBypassed);
             } else {
@@ -477,16 +525,18 @@ type BypassVisualDirtyFilter = Or<(
     Added<NodeBypassButton>,
 )>;
 
-/// Desaturates `NodeViewport` and `NodeHeader` surfaces when `NodeBypassed` is active.
+/// Desaturates and darkens `NodeViewport`, `NodeHeader`, status LED, title ink, and
+/// `NodeBypassButton` surfaces according to the active [`WorkspaceThemeMode`] when
+/// `NodeBypassed` is active.
 ///
 /// Preserves the theme's selected border on selected non-bypassed nodes and restores it on un-bypass.
 pub fn update_node_bypass_visuals(
-    theme_mode: Option<Res<crate::ui::theme::WorkspaceThemeMode>>,
+    theme_mode: Option<Res<WorkspaceThemeMode>>,
     mut q_viewports: ViewportVisualQuery,
     mut q_headers: HeaderVisualQuery,
     mut q_bypass_btns: BypassBtnVisualQuery,
-    q_parents: Query<&ChildOf>,
-    q_dirty: Query<(), BypassVisualDirtyFilter>,
+    (mut q_titles, mut q_leds, mut q_icons): BypassDetailQueries,
+    (q_parents, q_dirty): (Query<&ChildOf>, Query<(), BypassVisualDirtyFilter>),
     mut removed: (RemovedComponents<NodeBypassed>, RemovedComponents<Selected>),
 ) {
     let had_removal = removed.0.read().count() > 0 || removed.1.read().count() > 0;
@@ -494,11 +544,11 @@ pub fn update_node_bypass_visuals(
     if !had_removal && !theme_changed && q_dirty.is_empty() {
         return;
     }
-    let palette = crate::ui::theme::WorkspaceThemeMode::resolve(theme_mode.as_deref()).palette();
+    let palette = WorkspaceThemeMode::resolve(theme_mode.as_deref()).palette();
 
     for (_, is_bypassed, is_selected, mut bg, mut border) in &mut q_viewports {
         let target_bg = if is_bypassed {
-            BYPASSED_NODE_BG
+            palette.bypassed_surface
         } else {
             palette.chassis_surface
         };
@@ -506,7 +556,7 @@ pub fn update_node_bypass_visuals(
             bg.0 = target_bg;
         }
         let target_border = if is_bypassed {
-            BYPASSED_BORDER_COLOR
+            palette.bypassed_border
         } else if is_selected {
             palette.selected_border
         } else {
@@ -521,7 +571,7 @@ pub fn update_node_bypass_visuals(
     for (parent, mut header_bg, mut header_border, header_accent) in &mut q_headers {
         if let Ok((_, is_bypassed, _, _, _)) = q_viewports.get(parent.0) {
             let target_hdr = if is_bypassed {
-                BYPASSED_HEADER_BG
+                palette.bypassed_header
             } else {
                 palette.chassis_header
             };
@@ -530,9 +580,19 @@ pub fn update_node_bypass_visuals(
             }
             let active_accent = header_accent.map_or(Theme::ACCENT_PRIMARY, |a| a.0);
             let target_hdr_border = if is_bypassed {
-                BorderColor::from(BYPASSED_BORDER_COLOR)
+                BorderColor {
+                    top: palette.bypassed_border,
+                    right: Color::NONE,
+                    bottom: palette.bypassed_border,
+                    left: Color::NONE,
+                }
             } else {
-                BorderColor::from(active_accent)
+                BorderColor {
+                    top: active_accent,
+                    right: Color::NONE,
+                    bottom: palette.chassis_seam,
+                    left: Color::NONE,
+                }
             };
             if *header_border != target_hdr_border {
                 *header_border = target_hdr_border;
@@ -540,7 +600,55 @@ pub fn update_node_bypass_visuals(
         }
     }
 
-    for (btn_ent, mut btn_bg) in &mut q_bypass_btns {
+    for (title_ent, mut title_color) in &mut q_titles {
+        let mut current = title_ent;
+        let mut bypassed = false;
+        for _ in 0..MAX_VIEWPORT_ANCESTOR_DEPTH {
+            if let Ok((_, is_byp, _, _, _)) = q_viewports.get(current) {
+                bypassed = is_byp;
+                break;
+            }
+            if let Ok(p) = q_parents.get(current) {
+                current = p.0;
+            } else {
+                break;
+            }
+        }
+        let target_ink = if bypassed {
+            palette.bypassed_ink
+        } else {
+            palette.ink_primary
+        };
+        if title_color.0 != target_ink {
+            title_color.0 = target_ink;
+        }
+    }
+
+    for (led_ent, led, mut led_bg) in &mut q_leds {
+        let mut current = led_ent;
+        let mut bypassed = false;
+        for _ in 0..MAX_VIEWPORT_ANCESTOR_DEPTH {
+            if let Ok((_, is_byp, _, _, _)) = q_viewports.get(current) {
+                bypassed = is_byp;
+                break;
+            }
+            if let Ok(p) = q_parents.get(current) {
+                current = p.0;
+            } else {
+                break;
+            }
+        }
+        let target_led = if bypassed {
+            palette.bypassed_border
+        } else {
+            led.0
+        };
+        if led_bg.0 != target_led {
+            led_bg.0 = target_led;
+        }
+    }
+
+    for (btn_ent, is_bypass_btn, mut btn_bg, children_opt) in &mut q_bypass_btns {
         let mut current = btn_ent;
         let mut bypassed = false;
         for _ in 0..MAX_VIEWPORT_ANCESTOR_DEPTH {
@@ -554,13 +662,24 @@ pub fn update_node_bypass_visuals(
                 break;
             }
         }
-        let target_btn_bg = if bypassed {
-            BYPASS_BTN_ACTIVE_BG
+        let (target_btn_bg, target_icon_color) = if bypassed && is_bypass_btn {
+            (BYPASS_BTN_ACTIVE_BG, BYPASS_BTN_ACTIVE_ICON)
+        } else if bypassed {
+            (palette.bypassed_header, palette.bypassed_ink)
         } else {
-            MICRO_BTN_IDLE_BG
+            (palette.chassis_keycap, palette.ink_secondary)
         };
         if btn_bg.0 != target_btn_bg {
             btn_bg.0 = target_btn_bg;
+        }
+        if let Some(children) = children_opt {
+            for &child in children {
+                if let Ok(mut icon) = q_icons.get_mut(child)
+                    && icon.color != target_icon_color
+                {
+                    icon.color = target_icon_color;
+                }
+            }
         }
     }
 }
@@ -608,7 +727,11 @@ type LensStripWakeParams<'w, 's> = (
 ///
 /// Skips collapsed nodes and idle paused frames unless knobs or bypass state change.
 pub fn update_blocks_lenses(
-    (time, transport): (Res<Time>, Option<Res<Transport>>),
+    (time, transport, theme_mode): (
+        Res<Time>,
+        Option<Res<Transport>>,
+        Option<Res<WorkspaceThemeMode>>,
+    ),
     (q_parents, q_children): (Query<&ChildOf>, Query<&Children>),
     q_viewports: ViewportBypassQuery,
     q_knobs: Query<Ref<Knob>>,
@@ -617,8 +740,10 @@ pub fn update_blocks_lenses(
     mut stack: Local<Vec<Entity>>,
 ) {
     let had_unbypass = removed_bypass.read().count() > 0;
+    let theme_changed = theme_mode.as_ref().is_some_and(DetectChanges::is_changed);
     let is_playing = transport.as_ref().is_none_or(|t| t.is_playing);
-    let paused_clean = !is_playing && !had_unbypass && q_wake.is_empty();
+    let paused_clean = !is_playing && !had_unbypass && !theme_changed && q_wake.is_empty();
+    let palette = WorkspaceThemeMode::resolve(theme_mode.as_deref()).palette();
 
     let phase_now = (time.elapsed_secs() * PHASE_RAD_PER_SEC).rem_euclid(TAU);
 
@@ -670,7 +795,12 @@ pub fn update_blocks_lenses(
             .any(|&e| q_knobs.get(e).is_ok_and(|k| k.is_changed()));
         let freeze_changed = strip.is_frozen != is_bypassed;
 
-        if !strip_added && !knobs_changed && !freeze_changed && (!is_playing || is_bypassed) {
+        if !strip_added
+            && !knobs_changed
+            && !freeze_changed
+            && !theme_changed
+            && (!is_playing || is_bypassed)
+        {
             continue;
         }
 
@@ -703,7 +833,7 @@ pub fn update_blocks_lenses(
         }
 
         let bar_color = if is_bypassed {
-            FROZEN_BAR_COLOR
+            palette.bypassed_bar
         } else {
             strip.archetype.accent_color()
         };
@@ -751,14 +881,15 @@ type KnobWithEncoderQuery<'w, 's> = Query<
 
 /// Handles deterministic `[Seed]` parameter variation and musical `[Snap]` quantization.
 pub fn handle_node_seed_and_snap_actions(
-    mut q_seed: SeedButtonQuery,
-    q_snap: SnapButtonQuery,
-    q_parents: Query<&ChildOf>,
-    q_children: Query<&Children>,
+    mut commands: Commands,
+    (mut q_seed, q_snap): (SeedButtonQuery, SnapButtonQuery),
+    (q_parents, q_children): (Query<&ChildOf>, Query<&Children>),
     q_viewports: ViewportBypassQuery,
     mut q_knobs: KnobWithEncoderQuery,
     mut app_events: MessageWriter<AppEvent>,
+    undo_stack: Option<Res<crate::ui::undo::UndoStack>>,
 ) {
+    let has_undo = undo_stack.is_some();
     for (btn_entity, interaction, mut seed_btn) in &mut q_seed {
         if *interaction != Interaction::Pressed {
             continue;
@@ -768,7 +899,7 @@ pub fn handle_node_seed_and_snap_actions(
         if let Some((root_entity, _, _, node_id_opt)) =
             find_ancestor_viewport(btn_entity, &q_parents, &q_viewports)
         {
-            apply_knob_transform_on_node(
+            let deltas = apply_knob_transform_on_node(
                 root_entity,
                 node_id_opt,
                 &q_children,
@@ -789,6 +920,21 @@ pub fn handle_node_seed_and_snap_actions(
                     normalize_discrete_knob_value(knob, raw)
                 },
             );
+            if has_undo
+                && let Some(node_id) = node_id_opt
+                && !deltas.is_empty()
+            {
+                let cmd = crate::ui::selection_tools::BatchUpdateParamsCommand::new(
+                    "Seed Node",
+                    node_id,
+                    deltas,
+                );
+                commands.queue(move |world: &mut World| {
+                    world.resource_scope(|world, mut stack: Mut<crate::ui::undo::UndoStack>| {
+                        stack.push(cmd, world);
+                    });
+                });
+            }
         }
     }
 
@@ -799,7 +945,7 @@ pub fn handle_node_seed_and_snap_actions(
         if let Some((root_entity, _, _, node_id_opt)) =
             find_ancestor_viewport(btn_entity, &q_parents, &q_viewports)
         {
-            apply_knob_transform_on_node(
+            let deltas = apply_knob_transform_on_node(
                 root_entity,
                 node_id_opt,
                 &q_children,
@@ -807,6 +953,21 @@ pub fn handle_node_seed_and_snap_actions(
                 &mut app_events,
                 |_, knob| quantize_knob_value(knob),
             );
+            if has_undo
+                && let Some(node_id) = node_id_opt
+                && !deltas.is_empty()
+            {
+                let cmd = crate::ui::selection_tools::BatchUpdateParamsCommand::new(
+                    "Snap Node",
+                    node_id,
+                    deltas,
+                );
+                commands.queue(move |world: &mut World| {
+                    world.resource_scope(|world, mut stack: Mut<crate::ui::undo::UndoStack>| {
+                        stack.push(cmd, world);
+                    });
+                });
+            }
         }
     }
 }
@@ -878,7 +1039,7 @@ fn apply_knob_transform_on_node<F: FnMut(usize, &Knob) -> f32>(
     q_knobs: &mut KnobWithEncoderQuery,
     app_events: &mut MessageWriter<AppEvent>,
     mut transform_fn: F,
-) {
+) -> Vec<crate::ui::selection_tools::ParamDeltaEntry> {
     let mut knob_entities = Vec::new();
     let mut stack = vec![root_entity];
     while let Some(curr) = stack.pop() {
@@ -890,9 +1051,18 @@ fn apply_knob_transform_on_node<F: FnMut(usize, &Knob) -> f32>(
         }
     }
 
+    let mut deltas = Vec::new();
     for (idx, k_ent) in knob_entities.into_iter().enumerate() {
         if let Ok((mut knob, opt_enc_state, opt_mom)) = q_knobs.get_mut(k_ent) {
+            let old_val = knob.value;
             let next_val = transform_fn(idx, &knob);
+            if (next_val - old_val).abs() > MIN_PARAM_SPAN {
+                deltas.push(crate::ui::selection_tools::ParamDeltaEntry {
+                    param_name: knob.param_name.clone(),
+                    old_val,
+                    new_val: next_val,
+                });
+            }
             knob.value = next_val;
             knob.effective_value = next_val;
             if let Some(mut enc_state) = opt_enc_state {
@@ -910,6 +1080,7 @@ fn apply_knob_transform_on_node<F: FnMut(usize, &Knob) -> f32>(
             }
         }
     }
+    deltas
 }
 
 /// Plugin registering archetype lenses, real DSP node bypass, and `[Seed]`/`[Snap]` actions.
@@ -928,6 +1099,14 @@ impl Plugin for BlocksLensPlugin {
                 handle_node_seed_and_snap_actions,
             )
                 .chain(),
+        )
+        .add_systems(
+            PostUpdate,
+            update_node_bypass_visuals
+                .after(crate::ui::theme::apply_workspace_theme_system)
+                .run_if(|mode: Option<Res<WorkspaceThemeMode>>| {
+                    mode.is_some_and(|m| m.is_changed())
+                }),
         );
     }
 }

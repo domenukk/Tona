@@ -46,7 +46,7 @@ fn test_zdf_filter_audio_topologies() {
 #[test]
 fn test_zdf_filter_module_trait_and_ui() {
     let module = ZdfFilterModule;
-    assert_eq!(module.name(), "Zdf Filter");
+    assert_eq!(module.name(), "ZDF Filter");
     assert_eq!(module.category(), "Filter");
 
     let mut state = module.default_state();

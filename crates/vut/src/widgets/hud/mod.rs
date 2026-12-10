@@ -91,6 +91,9 @@ impl Plugin for VutHudWidgetsPlugin {
                 Update,
                 (
                     touch_controls::update_virtual_joysticks
+                        .before(crate::touch::SwipeDismissSet)
+                        .before(crate::widgets::scroll_view::touch::handle_widget_scroll_touch)
+                        .before(crate::scroll::ScrollTouchSet)
                         .run_if(any_with_component::<VirtualJoystickState>),
                     world_and_compass::update_world_space_markers
                         .run_if(any_with_component::<WorldSpaceMarkerState>),

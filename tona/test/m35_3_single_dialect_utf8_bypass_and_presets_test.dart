@@ -332,10 +332,18 @@ void main() {
           final defaultLaneSrc = fallbackLaneCtrl.trackFileSource(
             'tracks/$trackName.tona',
           );
+          expect(defaultLaneSrc.trim(), isNotEmpty);
           expect(defaultLaneSrc, isNot(contains('// $trackName:')));
-          expect(defaultLaneSrc, contains('#intro 4bars {'));
           expect(defaultLaneSrc, isNot(contains('1..5 #intro')));
-          expect(defaultLaneSrc, contains('song {\n    #intro\n}'));
+          expect(defaultLaneSrc, isNot(contains('#intro 4bars {')));
+          expect(defaultLaneSrc, isNot(contains('song {')));
+          final expectedDeclPrefix = switch (modType) {
+            'Clap' => '$trackName = Clap("TonaRack.clap",',
+            'Vst3' => '$trackName = Vst3("TonaRack.vst3",',
+            'Drum' => '$trackName = Drum(#kick)',
+            _ => '$trackName = $modType()',
+          };
+          expect(defaultLaneSrc.trim(), startsWith(expectedDeclPrefix));
           _assertZeroErrorsAndSingleDialect(
             controller,
             defaultLaneSrc,

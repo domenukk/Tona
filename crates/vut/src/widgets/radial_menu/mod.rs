@@ -761,9 +761,17 @@ fn spawn_radial_page_pill(root: &mut ChildSpawnerCommands<'_>, menu: Entity, mul
     });
     let pill_id = page_pill.id();
     root.commands().entity(pill_id).observe(
-        move |_trigger: On<'_, '_, bevy_picking::prelude::PointerClick>,
+        move |trigger: On<'_, '_, bevy_picking::prelude::PointerClick>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               mut menus: Query<'_, '_, &mut RadialMenuState>,
               mut page_out: MessageWriter<'_, RadialMenuPageChanged>| {
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
+                return;
+            }
             if let Ok(mut state) = menus.get_mut(menu)
                 && state.open
                 && state.pages.len() > 1
@@ -789,10 +797,17 @@ pub(super) fn attach_radial_slice_click_observer(
 ) {
     ring.commands().entity(slice_id).observe(
         move |trigger: On<'_, '_, PointerClick>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               mut menus: Query<'_, '_, &mut RadialMenuState>,
               mut select_out: MessageWriter<'_, RadialMenuSelect>,
               mut commands: Commands<'_, '_>| {
-            if trigger.button != PointerButton::Primary {
+            if trigger.button != PointerButton::Primary
+                || crate::touch::should_suppress_touch_click(
+                    trigger.pointer.id,
+                    trigger.entity,
+                    arena.as_deref(),
+                )
+            {
                 return;
             }
             let Ok(mut st) = menus.get_mut(menu) else {

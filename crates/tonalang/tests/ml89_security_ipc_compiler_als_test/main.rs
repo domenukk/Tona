@@ -596,14 +596,21 @@ c [E4]
         blob_path.display()
     );
     let render_req = serde_json::json!({ "code": render_code, "duration": 0.1 }).to_string();
-    let (st_r, _, _) = raw_http(
+    let (st_r, _, render_body) = raw_http(
         srv.port,
         "POST",
         "/api/vibe/render",
         Some(render_req.as_bytes()),
         &[("Content-Type", "application/json")],
     );
-    assert_eq!(st_r, 200);
+    assert_eq!(
+        st_r, 400,
+        "Sandboxed server must reject native plugins by default without dlopen: {render_body}"
+    );
+    assert!(
+        render_body.contains("server sandbox"),
+        "Expected uniform server sandbox diagnostic, got: {render_body}"
+    );
 
     // Direct thread-local sandbox check across Vst3, Clap, AudioUnit, and WasmDsp module resolution.
     tonalang::server_hardening::with_server_plugin_sandbox(|| {

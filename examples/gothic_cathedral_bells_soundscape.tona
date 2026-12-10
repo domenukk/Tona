@@ -35,14 +35,20 @@ belfry_gamma_peal = [ A3:4@0.86 E4:4@0.56  C#4:4@0.76 B3:4@0.54
 treble_peal = [ D4:4@0.88  A4:4@0.58 F#4:4@0.78 E4:4@0.54
               | G#4:4@0.84 A4:4@0.62 C#5:4@0.76 D5:4@0.56 ]
 
-sanctus_zvon_1 = [ D5:2@0.86 A5:2@0.52 F#5:2@0.72 E5:2@0.48  G#5:2@0.78 A5:2@0.56  C#6:2@0.68 D6:2@0.54
-                 | B5:2@0.8  A5:2@0.52 F#5:2@0.7  E5:2@0.48  D5:2@0.82  F#5:2@0.54 A5:2@0.74  D6:2@0.5  ]
+sanctus_zvon_1 = [ D5:2@0.86 A5:2@0.52 F#5:2@0.72 E5:2@0.48
+                   G#5:2@0.78 A5:2@0.56  C#6:2@0.68 D6:2@0.54
+                 | B5:2@0.8  A5:2@0.52 F#5:2@0.7  E5:2@0.48
+                   D5:2@0.82  F#5:2@0.54 A5:2@0.74  D6:2@0.5  ]
 
-sanctus_zvon_2 = [ F#5:2@0.84 D5:2@0.52 A5:2@0.74 E5:2@0.48  C#6:2@0.78 A5:2@0.54 G#5:2@0.68 F#5:2@0.5
-                 | E5:2@0.78  D5:2@0.52 A5:2@0.76 B5:2@0.5   C#6:2@0.8  A5:2@0.52 F#5:2@0.72 D6:2@0.54 ]
+sanctus_zvon_2 = [ F#5:2@0.84 D5:2@0.52 A5:2@0.74 E5:2@0.48
+                   C#6:2@0.78 A5:2@0.54 G#5:2@0.68 F#5:2@0.5
+                 | E5:2@0.78  D5:2@0.52 A5:2@0.76 B5:2@0.5
+                   C#6:2@0.8  A5:2@0.52 F#5:2@0.72 D6:2@0.54 ]
 
-carillon_chimes = [ A4:2@0.86  D5:2@0.54 F#5:2@0.78 E5:2@0.5   A5:2@0.84 G#5:2@0.56 E5:2@0.7  D5:2@0.52
-                  | F#5:2@0.84 A5:2@0.54 C#6:2@0.8  B5:2@0.52  A5:2@0.78 F#5:2@0.54 E5:2@0.68 D5:2@0.5  ]
+carillon_chimes = [ A4:2@0.86  D5:2@0.54 F#5:2@0.78 E5:2@0.5
+                    A5:2@0.84 G#5:2@0.56 E5:2@0.7  D5:2@0.52
+                  | F#5:2@0.84 A5:2@0.54 C#6:2@0.8  B5:2@0.52
+                    A5:2@0.78 F#5:2@0.54 E5:2@0.68 D5:2@0.5  ]
 
 distant_peal = [ D3:8@0.82  A3:8@0.5
                | F#3:8@0.78 C#4:8@0.48
@@ -281,20 +287,9 @@ bell_sanctus = Fm(
 )
     .hpf(420hz)
     .lpf(17khz)
-    .eq(
-        peak1_freq: 2.85khz,
-        peak1_gain: -1db,
-        peak1_q: 1.3,
-        high_freq: 10khz,
-        high: 3.5db,
-    )
+    .eq(peak1_freq: 2.85khz, peak1_gain: -1db, peak1_q: 1.3, high_freq: 10khz, high: 3.5db)
     .auto_pan(rate: 0.19hz, depth: 0.36)
-    .ping_pong(
-        312ms,
-        feedback: 0.26,
-        mix: 0.28,
-        width: 0.94,
-    )
+    .ping_pong(312ms, feedback: 0.26, mix: 0.28, width: 0.94)
     .amp(pan: -0.18, gain: -2.2db)
 
 modal_carillon = ModalSynth(
@@ -376,12 +371,7 @@ nave_organ = PolySynth(
     .chorus(rate: 0.24hz, depth: 0.36, mix: 0.4)
     .amp()
 
-stone_air = Noise(
-    color: #pink,
-    attack: 450ms,
-    release: 1.2s,
-    gain: 0.14,
-)
+stone_air = Noise(color: #pink, attack: 450ms, release: 1.2s, gain: 0.14)
     .hpf(2.2khz)
     .lpf(17khz)
     .eq(high_freq: 9khz, high: 3db)
@@ -389,12 +379,7 @@ stone_air = Noise(
     .amp(gain: -3db)
 
 // 2. Gothic Cathedral Stone Nave & Vault Acoustic Buses
-belfry_bus = Bus(
-    belfry_alpha,
-    belfry_beta,
-    belfry_gamma,
-    bell_treble,
-)
+belfry_bus = Bus(belfry_alpha, belfry_beta, belfry_gamma, bell_treble)
     .lpf(16.5khz, res: 0.1, type: #ladder)
     .eq(
         peak1_freq: 340hz,
@@ -408,35 +393,12 @@ belfry_bus = Bus(
     )
     .chorus(rate: 0.22hz, depth: 0.28, mix: 0.32)
 
-cathedral_nave = Bus(
-    bell_bourdon,
-    bell_tenor,
-    belfry_bus,
-    bell_sanctus,
-    nave_organ,
-)
-    .reverb(
-        0.42,
-        room: 0.9,
-        damp: 0.12,
-        pre_delay: 24ms,
-        width: 1,
-    )
+cathedral_nave = Bus(bell_bourdon, bell_tenor, belfry_bus, bell_sanctus, nave_organ)
+    .reverb(0.42, room: 0.9, damp: 0.12, pre_delay: 24ms, width: 1)
 
 cathedral_vault = Bus(modal_carillon, bell_distant, stone_air)
-    .ping_pong(
-        468ms,
-        feedback: 0.24,
-        mix: 0.24,
-        width: 0.95,
-    )
-    .reverb(
-        0.46,
-        room: 0.92,
-        damp: 0.12,
-        pre_delay: 32ms,
-        width: 1,
-    )
+    .ping_pong(468ms, feedback: 0.24, mix: 0.24, width: 0.95)
+    .reverb(0.46, room: 0.92, damp: 0.12, pre_delay: 32ms, width: 1)
 
 cathedral_master = Bus(cathedral_nave, cathedral_vault)
     .mono_maker(crossover: 120hz, mono_amount: 1)
@@ -449,29 +411,23 @@ cathedral_master = Bus(cathedral_nave, cathedral_vault)
         peak2_freq: 2.85khz,
         peak2_gain: -1db,
         peak2_q: 1.4,
-        high_freq: 8.5khz,
-        high: 5.4db,
+        high_freq: 6.5khz,
+        high: 7.2db,
     )
     .stereo_imager(width: 1.4, haas_ms: 0ms, freq_width: 0.48)
     .compress(
         thresh: -23db,
-        ratio: 2.6,
+        ratio: 2.4,
         attack: 10ms,
         release: 85ms,
         sidechain_hpf: 130hz,
-        makeup: 2db,
+        makeup: 6.8db,
     )
-    .tape(
-        drive: 1.65,
-        tone: 17.5khz,
-        wow_depth: 0.0005,
-        flutter_depth: 0.0005,
-        mix: 0.48,
-    )
+    .tape(drive: 1.4, tone: 18khz, wow_depth: 0.0005, flutter_depth: 0.0005, mix: 0.42)
 master = MasterBus(preset: #transparent, limiter_ceiling: -2db, maximizer_ceiling: -2db)
 
 mix {
-    cathedral_master  -2.8db
+    cathedral_master  0db
 }
 
 // 3. Sacred Soundscape Timeline (4 Dynamic Movements of Acoustic Immersion)
@@ -493,7 +449,8 @@ mix {
     cathedral_master.gain 0.8 -> 0.92 over 8bars
     belfry_bus.lpf.cutoff 13.5khz -> 16khz over 8bars #exp
     stone_air      [C4@0.48:4bars  C4@0.52:4bars]
-    nave_organ     [<D3 A3 F#4>@0.78:2bars  <A2 E3 C#4>@0.76:2bars  <B2 F#3 D4>@0.78:2bars  <E3 B3 G#4>@0.74:2bars]
+    nave_organ     [ <D3 A3 F#4>@0.78:2bars  <A2 E3 C#4>@0.76:2bars  <B2 F#3 D4>@0.78:2bars
+                     <E3 B3 G#4>@0.74:2bars ]
     bell_bourdon   (bourdon_double_toll.vel(0.78))
     bell_tenor     (tenor_peal.vel(0.76))
     belfry_alpha   (belfry_alpha_peal.vel(0.74))
@@ -510,7 +467,8 @@ mix {
     belfry_bus.lpf.cutoff 16.5khz -> 15khz over 8bars #exp
     cathedral_vault.reverb.mix 0.46 -> 0.54 over 8bars
     stone_air      [C4@0.56:4bars  C4@0.54:4bars]
-    nave_organ     [<D3 A3 F#4 D5>@0.86:2bars  <B2 F#3 D4 B4>@0.84:2bars  <F#3 C#4 A4>@0.82:2bars  <A2 E3 C#4 A4>@0.84:2bars]
+    nave_organ     [ <D3 A3 F#4 D5>@0.86:2bars  <B2 F#3 D4 B4>@0.84:2bars  <F#3 C#4 A4>@0.82:2bars
+                     <A2 E3 C#4 A4>@0.84:2bars ]
     bell_bourdon   (bourdon_double_toll.vel(0.92))
     bell_tenor     (tenor_peal.vel(0.88))
     belfry_alpha   (belfry_alpha_peal.vel(0.86))

@@ -647,6 +647,7 @@ const studioBytes = fs.readFileSync(${jsonEncode(studioWasm.absolute.path)});
             'sw.js',
             'telemetry_decoder.js',
             'live_session_bridge.js',
+            'vocal_models.js',
             'wasm_plugin_host.js',
             'web_video_muxer.js',
           }),

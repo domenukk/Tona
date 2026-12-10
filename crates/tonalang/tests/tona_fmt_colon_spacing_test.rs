@@ -14,7 +14,7 @@ lead = Synth(waveform: #saw, cutoff: 900hz)
 
 #a 1bar {
     kick [x _ _ _  x _ _ _  x _ _ _  x _ _ _]
-    lead [C3:2 _:2 Eb3@0.8:4  <C3 Eb3 G3>@0.7:2beats]
+    lead [C3:2 _:2  Eb3@0.8:4  <C3 Eb3 G3>@0.7:2beats]
 }
 
 song {
@@ -77,6 +77,6 @@ song {
         "{formatted}"
     );
     assert!(formatted.contains("\"la:  la:la.wav\""), "{formatted}");
-    assert!(formatted.contains("[x:2 _:2 x _"), "{formatted}");
+    assert!(formatted.contains("[x:2 _:2  x _"), "{formatted}");
     assert_eq!(format_script(&formatted), formatted);
 }

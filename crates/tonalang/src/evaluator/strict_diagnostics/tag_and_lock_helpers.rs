@@ -232,7 +232,7 @@ impl Evaluator {
         if c_low == "voice" || canonical == "Voice" {
             if matches!(
                 p_low.as_str(),
-                "voice" | "model" | "vowel" | "preset" | "style" | "type"
+                "voice" | "model" | "fallback" | "vowel" | "preset" | "style" | "type"
             ) {
                 self.emit_strict_diag(
                     format!("Voice parameter '{pn}' expects a symbolic #tag, not a numeric index."),
@@ -302,7 +302,15 @@ pub(super) fn is_custom_validated_tag_param(canonical: &str, c_low: &str, p_low:
     if (c_low == "voice" || canonical == "Voice")
         && matches!(
             p_low,
-            "voice" | "model" | "vowel" | "slice" | "slices" | "type" | "preset" | "style"
+            "voice"
+                | "model"
+                | "fallback"
+                | "vowel"
+                | "slice"
+                | "slices"
+                | "type"
+                | "preset"
+                | "style"
         )
     {
         return true;

@@ -23,6 +23,7 @@ fn test_complex_graph_export_import() {
         pw: 0.4,
         waveform: 1.0,   // 1.0 maps to Saw
         oversample: 1.0, // 1.0 maps to true/on
+        ..OscillatorState::default()
     };
     state.nodes.insert(
         osc_id,

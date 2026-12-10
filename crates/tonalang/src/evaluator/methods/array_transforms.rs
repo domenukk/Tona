@@ -329,7 +329,13 @@ impl Evaluator {
         } else if method_lower == "every" {
             return Some(self.eval_every_array_method(effective_arr, args, named_args, env));
         } else if matches!(method_lower, "sometimes" | "often" | "rarely") {
-            return self.eval_probabilistic_array_method(effective_arr, method_lower, args, env);
+            // The lambda forms are handled here; a bare probability (`riff.sometimes(0.3)`,
+            // `riff.often()`) is the per-step form implemented with the other transforms below.
+            if let Some(res) =
+                self.eval_probabilistic_array_method(effective_arr, method_lower, args, env)
+            {
+                return Some(res);
+            }
         } else if let Some(res) =
             self.eval_context_array_transform(effective_arr, method_lower, args, named_args, env)
         {

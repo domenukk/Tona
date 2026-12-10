@@ -1,0 +1,51 @@
+{
+  "version": "0.7.0",
+  "sample_rate": 48000,
+  "metadata": {
+    "name": "Warm Tube Clean (First-Party Synthetic)",
+    "gear_type": "amp",
+    "tone_type": "clean",
+    "loudness": -18.0,
+    "input_level_dbu": 12.0,
+    "output_level_dbu": 12.0
+  },
+  "architecture": "WaveNet",
+  "config": {
+    "head_scale": 0.9,
+    "layers": [
+      {
+        "input_size": 1,
+        "condition_size": 1,
+        "channels": 2,
+        "bottleneck": 2,
+        "kernel_size": 2,
+        "dilations": [1, 2],
+        "activation": "Tanh",
+        "gating_mode": "gated",
+        "secondary_activation": "Sigmoid",
+        "head": {
+          "out_channels": 1,
+          "kernel_size": 1,
+          "bias": true
+        }
+      }
+    ]
+  },
+  "weights": [
+    0.75, -0.45,
+    0.35, 0.25, -0.15, 0.4, 0.2, -0.25, 0.3, 0.15,
+    -0.1, 0.2, 0.25, -0.2, 0.15, 0.1, -0.1, 0.3,
+    0.01, -0.01, 0.02, 0.0,
+    0.55, -0.25, 0.2, 0.35,
+    0.4, -0.15, 0.1, 0.25,
+    0.0, 0.005,
+    0.25, -0.1, 0.3, 0.1, -0.2, 0.25, 0.15, -0.15,
+    0.25, 0.2, -0.1, 0.35, -0.15, 0.15, 0.2, 0.1,
+    0.01, -0.01, 0.0, 0.01,
+    0.3, 0.15, -0.1, 0.25,
+    0.2, 0.1, -0.15, 0.3,
+    -0.005, 0.01,
+    0.65, -0.35, 0.0,
+    0.85
+  ]
+}

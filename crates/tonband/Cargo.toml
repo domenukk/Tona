@@ -1,6 +1,6 @@
 [package]
 name = "tonband"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.93.1"
 license = "MIT OR Apache-2.0"
@@ -51,7 +51,20 @@ default = [
   "flacenc",
   "module-docs",
 ]
-all_modules = ["fundsp-drums"]
+all_modules = ["fundsp-drums", "synth-fx", "convolution-ir", "spatial-3d"]
+# Lean synth, physical-modeling, and FX suite (modal_synth, effects_processor, mod_effect, mult,
+# oversample, punch, spring_reverb, pitch_shifter, de_esser, nitro, spectral, voice_combiner,
+# track_bus, plus fundsp-drums) without DAW-only modules.
+synth-fx = ["fundsp-drums"]
+# Partitioned zero-allocation FFT convolution reverb with pre-computed runtime IR swap.
+convolution-ir = []
+# 3D spatialization: Ambisonics/Atmos nodes, Spatial3dNode, ISO 9613-1 air absorption,
+# dynamic occlusion/cabin-seal LPF, HRTF binaural decoding, and 343 m/s speed-of-sound delay.
+spatial-3d = []
+# Lean AAA game-engine bundle: excludes DAW-only modules (comping, audio_in, sampling_recorder,
+# expression_map_node, visualizer, wfs, groove, tuning_node, pitch_lock, dj_remix_deck,
+# scripting-rhai, serde-typetag, realtime-cpal, symphonia, ogg, flacenc, module-docs).
+game-audio = ["std", "simd", "synth-fx", "convolution-ir", "spatial-3d"]
 time-stretch = []
 flm = ["std", "dep:flm-audio"]
 # Enables cross-platform WebGPU / `wgpu` GPU acceleration for `flm-audio` `PocketTTS` & `RVQ`.
@@ -66,11 +79,11 @@ scripting-rhai = ["std", "dep:rhai"]
 module-docs = []
 
 # Enables full DAW functionality (VST3 hosting, ONNX, CXX interop).
-# License note: pulls in opt-in `mp3-lame` (LGPL-3.0-or-later); `vst3` 0.3 COM bindings are permissive (`MIT OR Apache-2.0`).
-daw = ["cxx", "vst3", "tract-onnx", "jit", "dep:lv2-sys", "mp3-lame"]
+# All opt-in dependencies in `daw` use permissive licenses (`MIT OR Apache-2.0`).
+daw = ["cxx", "vst3", "tract-onnx", "jit", "dep:lv2-sys", "mp3"]
 flacenc = ["dep:flacenc"]
-# License note: `mp3lame-encoder` / `mp3lame-sys` (LAME) is LGPL-3.0-or-later (opt-in; see THIRD_PARTY_NOTICES.md).
-mp3-lame = ["dep:mp3lame-encoder"]
+# Pure-Rust MPEG-1/2/2.5 Layer III encoder via `rusty_mp3` (`Apache-2.0`, zero C/FFI).
+mp3 = ["dep:rusty_mp3", "std"]
 aac = ["std"]
 opus = ["dep:opus-decoder", "ogg", "std"]
 realtime-cpal = ["dep:cpal", "std"]
@@ -101,7 +114,8 @@ std = [
   "dep:shmem_providers",
 ]
 osc = ["std"]
-usb-hid = ["dep:rusb", "std"]
+# Pure-Rust USB HID DJ media deck controller transport via `nusb` (`Apache-2.0 OR MIT`, zero `libusb`).
+usb-hid = ["dep:nusb", "std"]
 wasmtime = ["dep:wasmtime"]
 document-features = ["dep:document-features"]
 thread-priority = ["dep:thread-priority"]
@@ -157,12 +171,16 @@ cxx = ["dep:cxx", "dep:cxx-build", "std"]
 tract-onnx = ["dep:tract-onnx"]
 # License note: `vst3` enables crates.io `vst3` 0.3 COM bindings (`MIT OR Apache-2.0`; opt-in; disabled by default; see THIRD_PARTY_NOTICES.md).
 vst3 = ["dep:vst3", "dep:libloading", "std"]
-# License note: `link` enables `rusty_link` (network tempo sync, GPL-2.0-or-later; opt-in; disabled by default; see THIRD_PARTY_NOTICES.md).
-link = ["dep:rusty_link", "std"]
+# Enables pure-Rust UDP LAN peer clock & transport sync.
+link = ["std"]
+# Exports `WasmAudioEngine` `#[wasm_bindgen]` JS bindings directly from `tonband` on `wasm32`.
+# Kept opt-in so Rust/Bevy/game-engine WASM embedders do not inherit unused JS exports that
+# prevent `wasm-ld`/`wasm-opt` dead-code elimination of `ModuleRegistry` and unused DSP modules.
+wasm = ["dep:wasm-bindgen"]
 
 [dependencies]
 rhai = { version = "1.27.0", optional = true }
-audio_engine_macros = { package = "tonband-macros", path = "../tonband-macros", version = "=0.1.0" }
+audio_engine_macros = { package = "tonband-macros", path = "../tonband-macros", version = "=0.2.0" }
 
 libm = "0.2"
 uuid = { version = "1.29", default-features = false, features = [
@@ -247,15 +265,16 @@ sha2 = { version = "0.11", default-features = false }
 
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-instant = { version = "0.1.13", features = ["wasm-bindgen"] }
-wasm-bindgen = "0.2"
+instant = { version = "0.1.13", features = ["wasm-bindgen"], optional = true }
+wasm-bindgen = { version = "0.2", optional = true }
 rhai = { version = "1.27.0", features = ["wasm-bindgen"], optional = true }
 cpal = { version = "0.18", features = ["wasm-bindgen"], optional = true }
 
 [target.'cfg(not(any(target_arch = "wasm32", target_arch = "arm")))'.dependencies]
 thread-priority = { version = "3.1.1", optional = true }
-# License note: LGPL-3.0-or-later (opt-in via `mp3-lame`).
-mp3lame-encoder = { version = "0.3.0", optional = true }
+
+[target.'cfg(not(target_os = "none"))'.dependencies]
+rusty_mp3 = { version = "1.2.5", optional = true }
 
 # `wasmtime` backs the WasmDsp node. It cannot compile for
 # wasm32-unknown-unknown, so it is declared only for native targets. Activating
@@ -391,6 +410,4 @@ cxx-build = { version = "1.0.205", optional = true }
 
 [target.'cfg(not(any(target_arch = "wasm32", target_os = "none")))'.dependencies]
 cxx = { version = "1.0.205", optional = true }
-rusb = { version = "0.9.4", optional = true }
-# License note: GPL-2.0-or-later (opt-in via `link`).
-rusty_link = { version = "0.4.9", optional = true }
+nusb = { version = "0.2.9", optional = true }

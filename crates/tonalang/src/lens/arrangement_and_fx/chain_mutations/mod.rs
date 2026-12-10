@@ -202,7 +202,8 @@ pub fn resolve_drum_or_rack_constructor(module_type: &str) -> Option<&'static st
     }
 }
 
-/// Surgically spawns a new instrument declaration and starter pattern into the script.
+/// Surgically spawns a new empty instrument declaration (and `mix { }` row when present)
+/// into the script without auto-filling unsolicited starter notes or placeholder samples.
 ///
 /// # Errors
 ///
@@ -227,6 +228,31 @@ pub fn spawn_instrument_in_script(
     } else {
         sanitized
     };
+    let explicit_sample_expr = {
+        let trimmed = module_type.trim();
+        trimmed
+            .strip_prefix("Sample(\"")
+            .and_then(|s| s.strip_suffix("\")"))
+            .filter(|inner| {
+                !inner.is_empty()
+                    && !inner.contains('"')
+                    && !inner.contains('\n')
+                    && !inner.contains('\r')
+            })
+            .map(|_| trimmed)
+    };
+    let stdlib_instrument_name: Option<String> = if explicit_sample_expr.is_none() {
+        crate::stdlib::catalog()
+            .into_iter()
+            .find(|entry| {
+                entry.kind == crate::stdlib::StdlibEntryKind::Instrument
+                    && entry.name.eq_ignore_ascii_case(module_type.trim())
+            })
+            .map(|entry| entry.name)
+    } else {
+        None
+    };
+    let is_stdlib_instrument = stdlib_instrument_name.is_some();
     let is_generic_drum_module = matches!(
         module_type
             .trim()
@@ -237,30 +263,42 @@ pub fn spawn_instrument_in_script(
             .as_str(),
         "drum" | "drummachine" | "drumsynth"
     );
-    let drum_or_rack_ctor = if is_generic_drum_module {
-        None
+    let drum_or_rack_ctor =
+        if explicit_sample_expr.is_some() || is_stdlib_instrument || is_generic_drum_module {
+            None
+        } else {
+            resolve_drum_or_rack_constructor(module_type)
+        };
+    let canonical = if let Some(name) = stdlib_instrument_name {
+        name
     } else {
-        resolve_drum_or_rack_constructor(module_type)
+        module_params::canonical_module_name(module_type).unwrap_or_else(|err| {
+            tracing::debug!(module_type = %module_type, error = %err, "Using resolve_canonical_module fallback");
+            resolve_canonical_module(module_type)
+        })
     };
-    let canonical = module_params::canonical_module_name(module_type).unwrap_or_else(|err| {
-        tracing::debug!(module_type = %module_type, error = %err, "Using resolve_canonical_module fallback");
-        resolve_canonical_module(module_type)
-    });
     let category = classify_module_category(&canonical);
-    let is_audio_track = drum_or_rack_ctor.is_none()
+    let is_audio_track = explicit_sample_expr.is_none()
+        && drum_or_rack_ctor.is_none()
         && (module_type
             .trim()
             .eq_ignore_ascii_case(SPAWN_AUDIO_MODULE_NAME)
             || canonical.eq_ignore_ascii_case(SPAWN_AUDIO_MODULE_NAME));
-    let is_clap = drum_or_rack_ctor.is_none() && canonical == crate::types::constants::MODULE_CLAP;
-    let is_vst3 = drum_or_rack_ctor.is_none() && canonical == SPAWN_SANDBOXED_VST3_CANONICAL;
+    let is_clap = explicit_sample_expr.is_none()
+        && drum_or_rack_ctor.is_none()
+        && canonical == crate::types::constants::MODULE_CLAP;
+    let is_vst3 = explicit_sample_expr.is_none()
+        && drum_or_rack_ctor.is_none()
+        && canonical == SPAWN_SANDBOXED_VST3_CANONICAL;
     let is_generic_drum = matches!(
         module_type.trim().to_ascii_lowercase().as_str(),
         "drum" | "drummachine" | "drumsynth" | "drum_machine" | "drum_synth"
     );
-    let is_drum = drum_or_rack_ctor.is_some()
-        || is_generic_drum
-        || (category == SPAWN_DRUM_CATEGORY && !is_clap && !is_vst3 && !is_audio_track);
+    let is_drum = explicit_sample_expr.is_none()
+        && !is_stdlib_instrument
+        && (drum_or_rack_ctor.is_some()
+            || is_generic_drum
+            || (category == SPAWN_DRUM_CATEGORY && !is_clap && !is_vst3 && !is_audio_track));
 
     let tokens = Lexer::new(source).tokenize()?;
     let (sections, instruments) = extract_sections_and_routing(source, &tokens);
@@ -285,7 +323,9 @@ pub fn spawn_instrument_in_script(
     };
     let synth_family = resolve_explicit_spawn_synth_family(module_type);
 
-    let decl_line = if is_audio_track {
+    let decl_line = if let Some(sample_expr) = explicit_sample_expr {
+        format!("\n{clean_var} = {sample_expr}")
+    } else if is_audio_track {
         format!("\n{clean_var} = {SPAWN_AUDIO_MODULE_NAME}()")
     } else if let Some(ctor) = drum_or_rack_ctor {
         format!("\n{clean_var} = {ctor}")
@@ -301,6 +341,8 @@ pub fn spawn_instrument_in_script(
             "\n{clean_var} = {}(cutoff: 3.4khz, drive: 0.1, keyboard_pan: 0.55, gain: 0.68)\n    .chorus(mode: #ensemble, rate: 0.44hz, depth: 0.44, mix: 0.38)",
             tona_studio_protocol::params::MODULE_CTOR_TINE_PIANO
         )
+    } else if is_stdlib_instrument {
+        format!("\n{clean_var} = {canonical}()")
     } else {
         match canonical.as_str() {
             _ if is_clap => format!("\n{clean_var} = Clap(\"{DEFAULT_CLAP_PLUGIN_FILE}\")"),
@@ -316,10 +358,9 @@ pub fn spawn_instrument_in_script(
                     tona_studio_protocol::params::DrumVoiceKind::Kick,
                 )
             }
-            crate::types::constants::MODULE_SAMPLER | SPAWN_SAMPLE_SHORT_NAME => format!(
-                "\n{clean_var} = Sample(\"{}\")",
-                tona_studio_protocol::params::DEFAULT_BUNDLED_DRUM_SAMPLE
-            ),
+            crate::types::constants::MODULE_SAMPLER | SPAWN_SAMPLE_SHORT_NAME => {
+                format!("\n{clean_var} = Sample()")
+            }
             crate::types::constants::MODULE_OSCILLATOR | SPAWN_OSC_SHORT_NAME => {
                 format!("\n{clean_var} = Osc(#saw)")
             }
@@ -339,16 +380,6 @@ pub fn spawn_instrument_in_script(
         }
     };
 
-    let pattern_line = if let Some(voice) = drum_voice {
-        default_pattern_for_drum_voice(&clean_var, voice)
-    } else if synth_family == Some(tona_studio_protocol::params::SynthVoiceFamily::Acid) {
-        format!("{clean_var} [C2@0.92 _ C2@0.66 _  Eb2@0.86 _ G1@0.9 _]")
-    } else if canonical == crate::types::constants::MODULE_FM {
-        format!("{clean_var} [C4@0.78 _ _ G4@0.68  _ Eb4@0.74 _ Bb3@0.64]")
-    } else {
-        format!("{clean_var} [C3@0.82 _ Eb3@0.76 _ G3@0.84 _ Bb3@0.78 _]")
-    };
-
     let insert_pos = mix::find_mix_block_span(source)
         .map(|(ms, _)| ms)
         .or_else(|| sections.first().map(|s| s.statement_span.start_byte))
@@ -359,43 +390,8 @@ pub fn spawn_instrument_in_script(
         })
         .unwrap_or(source.len());
 
-    let mut res = if is_audio_track {
-        apply_surgical_replacement(source, insert_pos, insert_pos, format!("{decl_line}\n\n"))?
-    } else if let Some(first_sec) = sections.first() {
-        let sec_end = first_sec.statement_span.end_byte.saturating_sub(1);
-        if insert_pos <= first_sec.statement_span.start_byte && sec_end >= insert_pos {
-            let mut working = source.to_string();
-            working.insert_str(sec_end, &format!("    {pattern_line}\n"));
-            apply_surgical_replacement(
-                &working,
-                insert_pos,
-                insert_pos,
-                format!("{decl_line}\n\n"),
-            )?
-        } else {
-            apply_surgical_replacement(source, insert_pos, insert_pos, format!("{decl_line}\n\n"))?
-        }
-    } else {
-        let replacement = format!(
-            r#"{decl_line}
-
-#main 4bars {{
-    {pattern_line}
-}}
-"#
-        );
-        apply_surgical_replacement(source, insert_pos, insert_pos, replacement)?
-    };
-
-    if !is_audio_track {
-        let target_sec_name = sections.first().map_or(
-            tona_studio_protocol::params::DEFAULT_SPAWN_SECTION_ID,
-            |s| s.name.trim_start_matches('#'),
-        );
-        if let Some(populated) = populate_empty_song_block(&res.new_source, target_sec_name) {
-            res.new_source = populated;
-        }
-    }
+    let mut res =
+        apply_surgical_replacement(source, insert_pos, insert_pos, format!("{decl_line}\n\n"))?;
 
     if mix::find_mix_block_span(&res.new_source).is_some() {
         match mix::update_mix_row(
@@ -527,52 +523,6 @@ fn format_spawn_drum_declaration(
     }
 }
 
-fn default_pattern_for_drum_voice(
-    var_name: &str,
-    voice: tona_studio_protocol::params::DrumVoiceKind,
-) -> String {
-    use tona_studio_protocol::params::DrumVoiceKind;
-    match voice {
-        DrumVoiceKind::Clap | DrumVoiceKind::Snare => {
-            format!("{var_name} [_ _ _ _  X _ _ _] * 2")
-        }
-        DrumVoiceKind::HatClosed | DrumVoiceKind::Ride => {
-            format!("{var_name} [o _ X _  o _ x@0.78 _] * 2")
-        }
-        DrumVoiceKind::HatOpen => format!("{var_name} [_ _ x@0.8 _  _ _ x@0.8 _] * 2"),
-        DrumVoiceKind::Tom => format!("{var_name} [_ _ _ _  _ _ x@0.85 _] * 2"),
-        DrumVoiceKind::Rim => format!("{var_name} [_ _ _ x@0.8  _ _ _ _] * 2"),
-        DrumVoiceKind::Crash => format!("{var_name} [x@0.8 _ _ _  _ _ _ _] * 2"),
-        DrumVoiceKind::Kick => format!("{var_name} [X _ _ _] * 4"),
-    }
-}
-
-fn populate_empty_song_block(source: &str, section_name: &str) -> Option<String> {
-    let (song_start, song_end) = crate::lens::workspace::find_song_block_span(source)?;
-    let block = source.get(song_start..song_end)?;
-    let open_rel = block.find('{')?;
-    let close_rel = block.rfind('}')?;
-    if close_rel <= open_rel {
-        return None;
-    }
-    let body = &block[open_rel + 1..close_rel];
-    let has_non_comment_row = body.lines().any(|line| {
-        let trimmed = line.trim();
-        !trimmed.is_empty() && !trimmed.starts_with("//")
-    });
-    if has_non_comment_row {
-        return None;
-    }
-    let clean_sec = section_name.trim_start_matches('#');
-    let mut updated = String::with_capacity(source.len() + clean_sec.len() + 16);
-    updated.push_str(&source[..=(song_start + open_rel)]);
-    updated.push_str("\n    1 #");
-    updated.push_str(clean_sec);
-    updated.push('\n');
-    updated.push_str(&source[song_start + close_rel..]);
-    Some(updated)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -650,7 +600,11 @@ song {
             "{}",
             clap.new_source
         );
-        assert!(clap.new_source.contains("1 #intro"), "{}", clap.new_source);
+        assert!(
+            !clap.new_source.contains("clap ["),
+            "spawned drum must start with an empty lane: {}",
+            clap.new_source
+        );
 
         let hat =
             spawn_instrument_in_script(&clap.new_source, "hat", "HiHatSynth").expect("spawn hat");
@@ -687,5 +641,62 @@ song {
             "compiled errors: {errors:?}\nsrc:\n{}",
             tine.new_source
         );
+    }
+
+    #[test]
+    fn spawns_clean_empty_lanes_for_synths_stdlib_presets_and_sampler() {
+        let base = "\
+bpm: 124
+root: A2
+scale: #minor
+#loop 4bars {
+}
+song { #loop }
+";
+        let synth =
+            spawn_instrument_in_script(base, "new_instrument", "PolySynth").expect("spawn synth");
+        assert!(synth.new_source.contains("new_instrument = PolySynth("));
+        assert!(
+            !synth.new_source.contains("new_instrument ["),
+            "expected empty lane without starter notes:\n{}",
+            synth.new_source
+        );
+        assert_eq!(
+            crate::lens::extract_document_lens(&synth.new_source).melodic_sequences,
+            []
+        );
+
+        let sampler =
+            spawn_instrument_in_script(base, "smpl", "Sampler").expect("spawn empty sampler");
+        assert!(
+            sampler.new_source.contains("smpl = Sample()"),
+            "expected unloaded Sample():\n{}",
+            sampler.new_source
+        );
+        assert!(!sampler.new_source.contains("drum_break_120bpm.wav"));
+        assert!(!sampler.new_source.contains("smpl ["));
+        assert_eq!(crate::compile(&sampler.new_source).diagnostics, []);
+
+        let std_inst =
+            spawn_instrument_in_script(base, "organ", "CathedralOrgan").expect("spawn stdlib");
+        assert!(
+            std_inst.new_source.contains("organ = CathedralOrgan()"),
+            "expected stdlib preset call:\n{}",
+            std_inst.new_source
+        );
+        assert!(!std_inst.new_source.contains("organ ["));
+        assert_eq!(crate::compile(&std_inst.new_source).diagnostics, []);
+
+        let chosen_sample =
+            spawn_instrument_in_script(base, "brk", "Sample(\"drum_break_120bpm.wav\")")
+                .expect("spawn explicit sample");
+        assert!(
+            chosen_sample
+                .new_source
+                .contains("brk = Sample(\"drum_break_120bpm.wav\")"),
+            "expected explicit Sample literal without drum reclassification:\n{}",
+            chosen_sample.new_source
+        );
+        assert!(!chosen_sample.new_source.contains("brk ["));
     }
 }

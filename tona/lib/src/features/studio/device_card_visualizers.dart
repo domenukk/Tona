@@ -360,7 +360,7 @@ class _DeviceCardMiniVisualizerState extends State<DeviceCardMiniVisualizer> {
   }
 
   static double _dspVal(DeviceCardParam p, double v) =>
-      p.unit.toLowerCase() == 'khz' ? v * StudioParamBounds.hzPerKhz : v;
+      TonaUnit.parse(p.unit) == TonaUnit.khz ? v * TonaUnit.khzToHzScale : v;
 
   void _resetPair(DeviceCardParam? xParam, DeviceCardParam? yParam) {
     final targetNode = _liveTargetNode;

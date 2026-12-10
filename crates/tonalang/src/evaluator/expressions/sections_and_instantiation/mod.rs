@@ -733,21 +733,43 @@ impl Evaluator {
     pub(crate) fn try_expand_kit_macro(&mut self, name: &str, env: &mut Environment) -> bool {
         let resolved = env.resolve_symbol(name);
         let clean = resolved.trim_start_matches('#').trim_start_matches(':');
-        let Some(RuntimeValue::Macro { body }) = env
+        // A kit defined in this file wins over an imported one and is found wherever it is
+        // written: canonical order puts the `kit:` setting above the definition.
+        let body = if let Some(hoisted) = self
+            .hoisted_kit_definitions
+            .get(&clean.to_ascii_lowercase())
+        {
+            hoisted.clone()
+        } else if let Some(RuntimeValue::Macro { body }) = env
             .get_case_insensitive(clean)
             .or_else(|| env.get_case_insensitive(resolved))
             .or_else(|| env.get_case_insensitive(name))
-            .cloned()
-        else {
+        {
+            body.as_ref().clone()
+        } else {
             return false;
         };
-        if let crate::types::MacroBody::Block(stmts) = body.as_ref() {
-            for stmt in stmts {
-                self.eval_statement(stmt, env);
+        let crate::types::MacroBody::Block(stmts) = body else {
+            return false;
+        };
+        for stmt in &stmts {
+            self.eval_statement(stmt, env);
+        }
+        true
+    }
+
+    /// Records every top-level `kit name = { ... }` definition before evaluation starts.
+    pub(crate) fn hoist_kit_definitions(&mut self, stmts: &[crate::types::Statement]) {
+        for stmt in stmts {
+            if let crate::types::Statement::LegacyMacroDef {
+                name,
+                body: body @ crate::types::MacroBody::Block(_),
+                ..
+            } = stmt
+            {
+                self.hoisted_kit_definitions
+                    .insert(name.to_ascii_lowercase(), body.clone());
             }
-            true
-        } else {
-            false
         }
     }
 

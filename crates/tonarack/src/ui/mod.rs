@@ -1,4 +1,4 @@
-//! User interface for Tondaw.
+//! User interface for TonaRack.
 //!
 //! Contains the graph editor, arrangement view, context menus,
 //! keybindings, and custom widgets.

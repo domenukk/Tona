@@ -5,8 +5,8 @@ use alloc::{string::String, vec, vec::Vec};
 
 use super::{
     NotePrepContext, NoteRenderSpec, PRECONSONANTAL_CODA_TAP_SCALE, SungSyllableNote, VoicePreset,
-    VoiceSynthConfig, apply_inter_syllable_coda_coarticulation, prepare_note_render_spec,
-    render_notes_with_formant_engine,
+    VoiceSynthConfig, adapt_glottal_shape, apply_inter_syllable_coda_coarticulation,
+    prepare_note_render_spec, render_notes_with_formant_engine, singer_voice_profile,
 };
 use crate::dsp::vocal_synth::VoiceSynthModel;
 
@@ -221,4 +221,71 @@ fn formant_95pct_gate_sub_22ms_legato_gap_and_geminate_preconsonantal_stops() {
     assert_eq!(specs[2].plan.coda_tap_scale, PRECONSONANTAL_CODA_TAP_SCALE);
     assert_eq!(specs[3].plan.coda_tap_scale, PRECONSONANTAL_CODA_TAP_SCALE);
     assert_eq!(specs[4].plan.coda_tap_scale, 1.0);
+}
+
+#[test]
+fn test_formant_v7_low_register_breath_softens_upper_harmonics_and_adds_cycle_variation() {
+    let sr = 48_000.0_f32;
+    let note = [SungSyllableNote {
+        text: String::from("aah"),
+        midi_note: 50, // D3 (146.83 Hz baritone)
+        start_sec: 0.0,
+        duration_sec: 0.65,
+        velocity: 0.80,
+    }];
+    let render_with = |breathiness: f32, vibrato_depth: f32| -> Vec<f32> {
+        let cfg = VoiceSynthConfig {
+            voice: VoicePreset::Fable,
+            model: VoiceSynthModel::Formant,
+            vibrato_depth,
+            breathiness,
+            sample_rate: sr,
+            ..VoiceSynthConfig::default()
+        };
+        let n = (0.70 * sr) as usize;
+        let (mut l, mut r) = (vec![0.0_f32; n], vec![0.0_f32; n]);
+        let (mut slices, mut syls) = (Vec::new(), Vec::new());
+        render_notes_with_formant_engine(&cfg, &note, sr, &mut l, &mut r, &mut slices, &mut syls);
+        l
+    };
+
+    let dry = render_with(0.0, 0.0);
+    let breathy_expr = render_with(0.32, 0.14);
+    assert!(
+        breathy_expr
+            .iter()
+            .all(|s| s.is_finite() && s.abs() <= 0.99)
+    );
+
+    // Check cycle-to-cycle `1/f` jitter/shimmer/O_q flutter decorrelates sustained baritone periods.
+    let period = (sr / 146.83_f32).round() as usize;
+    let steady = (0.20 * sr) as usize;
+    let period_diff = |buf: &[f32]| -> f32 {
+        let mut acc = 0.0_f32;
+        for i in 0..(period * 4) {
+            acc += (buf[steady + i] - buf[steady + i + period]).abs();
+        }
+        acc / (period * 4) as f32
+    };
+    assert!(
+        period_diff(&breathy_expr) > period_diff(&dry) * 1.5,
+        "expressive breathy baritone should not lock to bit-identical periodic pulses"
+    );
+
+    // Low-register Fant `Rd` adaptation must yield longer return phase `tau` at D3 than at C5.
+    let profile = singer_voice_profile(VoicePreset::Fable);
+    let (_oq_lo, tau_lo) = adapt_glottal_shape(
+        profile,
+        (146.83, 0.80, 0.30, sr, 0.0),
+        (0.20, 0.65, false, false),
+    );
+    let (_oq_hi, tau_hi) = adapt_glottal_shape(
+        profile,
+        (261.63, 0.80, 0.0, sr, 0.0),
+        (0.20, 0.65, false, false),
+    );
+    assert!(
+        tau_lo > tau_hi + 0.04,
+        "expected softer glottal closure at D3 breathy ({tau_lo:.4}) vs C4 dry ({tau_hi:.4})"
+    );
 }

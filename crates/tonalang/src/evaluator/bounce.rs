@@ -20,7 +20,7 @@ use audio_engine::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{compile, evaluator::Evaluator, runtime::AudioRuntime};
+use crate::{evaluator::Evaluator, runtime::AudioRuntime};
 
 /// Parameters specifying a bounce-in-place offline render operation.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -181,16 +181,27 @@ pub(crate) fn insert_sample_with_aliases<M>(
 pub(crate) fn compile_source_with_sample_keys(
     source: &str,
     #[cfg(feature = "std")] base_dir: Option<&std::path::Path>,
+    #[cfg(not(feature = "std"))] base_dir: Option<()>,
+    sample_keys: &[String],
+) -> crate::types::CompileResult {
+    let empty_files = alloc::collections::BTreeMap::new();
+    compile_source_with_sample_keys_and_virtual_files(source, base_dir, &empty_files, sample_keys)
+}
+
+/// Compiles `source` using `virtual_files` (with optional `base_dir` fallback) while satisfying
+/// `MissingSampleFile` diagnostics for any sample already loaded in `sample_keys`.
+#[must_use]
+pub fn compile_source_with_sample_keys_and_virtual_files(
+    source: &str,
+    #[cfg(feature = "std")] base_dir: Option<&std::path::Path>,
     #[cfg(not(feature = "std"))] _base_dir: Option<()>,
+    virtual_files: &alloc::collections::BTreeMap<String, String>,
     sample_keys: &[String],
 ) -> crate::types::CompileResult {
     #[cfg(feature = "std")]
-    let mut res = base_dir.map_or_else(
-        || compile(source),
-        |dir| crate::compile_with_base_dir(source, dir),
-    );
+    let mut res = crate::compile_with_base_dir_and_virtual_files(source, base_dir, virtual_files);
     #[cfg(not(feature = "std"))]
-    let mut res = compile(source);
+    let mut res = crate::compile_with_virtual_files(source, virtual_files);
 
     if sample_keys.is_empty() {
         return res;
@@ -218,6 +229,13 @@ pub(crate) fn compile_source_with_sample_keys(
         if let Some(dir) = base_dir {
             evaluator.source_dir_stack.push(dir.to_path_buf());
         }
+        for (path, content) in virtual_files {
+            if crate::evaluator::modules::virtual_files::is_virtual_import_file_key(path) {
+                evaluator
+                    .virtual_files
+                    .insert(path.clone(), content.clone());
+            }
+        }
         let mut graph = evaluator.compile(ast);
         super::declarations_and_pipes::video_timeline::finalize_compiled_video_schedules(
             ast, &evaluator, &mut graph,
@@ -232,12 +250,13 @@ pub(crate) fn compile_source_with_sample_keys(
 /// FX hops before any strip/fader, send tap, shared bus, mixer, or master sink.
 ///
 /// Shared between `bounce_clip_in_place` and stem offline rendering so bouncing or exporting stems
-/// captures the track's full downstream FX chain (`.lpf(...)`, `.reverb(...)`, etc.).
+/// Resolves the canonical graph node name at the tail of `track_id`'s single-owner inline FX chain,
+/// stopping immediately before shared sub-buses, channel strips, faders, sends, or master sinks.
 #[must_use]
-pub(crate) fn resolve_track_chain_tail_node(
+pub(crate) fn resolve_track_chain_tail_name(
     runtime: &AudioRuntime,
     track_id: &str,
-) -> Option<audio_engine::graph::NodeId> {
+) -> Option<String> {
     const MAX_FX_CHAIN_HOPS: usize = 32;
     let clean = track_id
         .trim()
@@ -249,9 +268,12 @@ pub(crate) fn resolve_track_chain_tail_node(
     let Some(graph) = runtime.current_graph.as_ref() else {
         return runtime
             .name_to_node_id
-            .get(clean)
-            .or_else(|| runtime.name_to_node_id.get(&clean.to_ascii_lowercase()))
-            .copied();
+            .contains_key(clean)
+            .then(|| clean.to_string())
+            .or_else(|| {
+                let low = clean.to_ascii_lowercase();
+                runtime.name_to_node_id.contains_key(&low).then_some(low)
+            });
     };
     let start_key = if graph.nodes.contains_key(clean) {
         clean.to_string()
@@ -262,12 +284,11 @@ pub(crate) fn resolve_track_chain_tail_node(
         .cloned()
     {
         found
+    } else if runtime.name_to_node_id.contains_key(clean) {
+        return Some(clean.to_string());
     } else {
-        return runtime
-            .name_to_node_id
-            .get(clean)
-            .or_else(|| runtime.name_to_node_id.get(&clean.to_ascii_lowercase()))
-            .copied();
+        let low = clean.to_ascii_lowercase();
+        return runtime.name_to_node_id.contains_key(&low).then_some(low);
     };
 
     let mut current = start_key;
@@ -325,10 +346,24 @@ pub(crate) fn resolve_track_chain_tail_node(
             break;
         }
     }
+    Some(current)
+}
 
+/// Resolves the live `NodeId` at the tail of `track_id`'s single-owner FX chain so bounce/tap
+/// captures the track's full downstream FX chain (`.lpf(...)`, `.reverb(...)`, etc.).
+#[must_use]
+pub(crate) fn resolve_track_chain_tail_node(
+    runtime: &AudioRuntime,
+    track_id: &str,
+) -> Option<audio_engine::graph::NodeId> {
+    let tail_name = resolve_track_chain_tail_name(runtime, track_id)?;
+    let clean = track_id
+        .trim()
+        .trim_start_matches('#')
+        .trim_start_matches(':');
     runtime
         .name_to_node_id
-        .get(&current)
+        .get(&tail_name)
         .or_else(|| runtime.name_to_node_id.get(clean))
         .or_else(|| runtime.name_to_node_id.get(&clean.to_ascii_lowercase()))
         .copied()
@@ -619,6 +654,59 @@ struct BounceScriptEdit<'a> {
     bpm: f64,
 }
 
+/// Returns the line index immediately after `track_name`'s complete declaration statement,
+/// scanning past multi-line `( ... )` / `[ ... ]` / `{ ... }` argument blocks and leading-dot
+/// chained FX continuation lines (`.lpf(...)`, `.reverb(...)`).
+fn find_line_after_track_decl(lines: &[String], track_name: &str) -> usize {
+    let mut decl_start = None;
+    for (i, line) in lines.iter().enumerate() {
+        let trimmed = line.trim();
+        let matches_name = trimmed.strip_prefix(track_name).is_some_and(|rest| {
+            rest.starts_with(|c: char| c.is_ascii_whitespace() || c == '=' || c == '>')
+        });
+        if matches_name && (trimmed.contains('=') || trimmed.contains('>')) {
+            decl_start = Some(i);
+            break;
+        }
+    }
+    let Some(start) = decl_start else {
+        return 0;
+    };
+    let mut depth: i32 = 0;
+    let mut idx = start;
+    while idx < lines.len() {
+        let mut in_str = false;
+        let bytes = lines[idx].as_bytes();
+        let mut j = 0;
+        while j < bytes.len() {
+            let b = bytes[j];
+            if !in_str && b == b'/' && bytes.get(j + 1) == Some(&b'/') {
+                break;
+            }
+            if b == b'"' && (j == 0 || bytes[j - 1] != b'\\') {
+                in_str = !in_str;
+            } else if !in_str {
+                match b {
+                    b'(' | b'[' | b'{' => depth += 1,
+                    b')' | b']' | b'}' => depth = (depth - 1).max(0),
+                    _ => {}
+                }
+            }
+            j += 1;
+        }
+        idx += 1;
+        if depth == 0 {
+            let continues = lines
+                .get(idx)
+                .is_some_and(|next| next.trim_start().starts_with('.'));
+            if !continues {
+                break;
+            }
+        }
+    }
+    idx
+}
+
 /// Applies surgical AST-preserving text transformation for Bounce-in-Place (`SPEC.md` §14.3).
 fn transform_script_for_bounce(script: &str, edit: &BounceScriptEdit<'_>) -> String {
     let BounceScriptEdit {
@@ -638,14 +726,8 @@ fn transform_script_for_bounce(script: &str, edit: &BounceScriptEdit<'_>) -> Str
     });
 
     if audio_decl_needed {
-        // Insert right after the original track declaration, or at top
-        let mut insert_idx = 0;
-        for (i, l) in lines.iter().enumerate() {
-            if l.trim().starts_with(orig_track) && (l.contains('=') || l.contains('>')) {
-                insert_idx = i + 1;
-                break;
-            }
-        }
+        // Insert right after the original track's full (possibly multi-line) declaration, or at top.
+        let insert_idx = find_line_after_track_decl(&lines, orig_track);
         let decl = format!("{audio_track} = Audio()");
         lines.insert(insert_idx, decl);
     }
@@ -729,13 +811,7 @@ pub fn bounce_in_place(
         t.starts_with(&audio_track) && (t.contains("Audio(") || t.contains("Audio()"))
     });
     if audio_decl_needed {
-        let mut insert_idx = 0;
-        for (i, l) in lines.iter().enumerate() {
-            if l.trim().starts_with(clean_track) && (l.contains('=') || l.contains('>')) {
-                insert_idx = i + 1;
-                break;
-            }
-        }
+        let insert_idx = find_line_after_track_decl(&lines, clean_track);
         lines.insert(insert_idx, format!("{audio_track} = Audio()"));
     }
 

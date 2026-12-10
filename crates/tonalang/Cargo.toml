@@ -1,6 +1,6 @@
 [package]
 name = "tonalang"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.95.0"
 license = "MIT OR Apache-2.0"
@@ -110,9 +110,30 @@ std = [
 ]
 video = ["std", "dep:tona-video"]
 flm = ["audio_engine/flm"]
+# Enables resumable, digest-verified neural vocal model downloading via `flm-get` (native targets).
+flm-fetch = ["std", "flm", "dep:flm-get", "dep:tokio"]
 # Auto-wires the in-process `flm-agent` runtime (`flm-agy-bridge`) as the default Co-Producer backend.
 flm-agent = ["server", "dep:flm-agy-bridge"]
-all_modules = ["audio_engine/all_modules"]
+all_modules = [
+  "audio_engine/all_modules",
+  "synth-fx",
+  "convolution-ir",
+  "spatial-3d",
+]
+# Granular synth/FX DSP subset of `tonband` without DAW-only bloat.
+synth-fx = ["audio_engine/synth-fx"]
+# Partitioned zero-alloc FFT convolution reverb + IR loading in `tonband`.
+convolution-ir = ["audio_engine/convolution-ir"]
+# SIMD 3D spatialization (HRTF, ISO 9613-1 air absorption, occlusion, 343 m/s delay, Ambisonics).
+spatial-3d = ["audio_engine/spatial-3d"]
+# Lean AAA game-engine bundle (.tona SSoT without DAW-only modules, Rhai, or typetag).
+game-audio = [
+  "std",
+  "audio_engine/game-audio",
+  "synth-fx",
+  "convolution-ir",
+  "spatial-3d",
+]
 # Enables heavy graph nodes (`MasterBusNode`, `SamplerNode`) in `tonband`.
 super-nodes = ["audio_engine/super-nodes"]
 # Enables phase-vocoder / pitch-preserving time stretching in `tonband`.
@@ -157,14 +178,14 @@ native-codecs = [
   "dep:png",
   "dep:ab_glyph",
 ]
-# Opt-in MP3 export via LAME (`audio_engine/mp3-lame`, LGPL-3.0-or-later; see THIRD_PARTY_NOTICES.md).
-mp3 = ["audio_engine/mp3-lame"]
+# Opt-in pure-Rust MP3 export via `rusty_mp3` (`audio_engine/mp3`, `Apache-2.0`).
+mp3 = ["audio_engine/mp3"]
 # Opt-in repository helper CLI binaries (`module-tester`, `gen_reference_docs`, `tona_test`).
 dev-tools = []
 wasm = ["wasm-bindgen", "serde-wasm-bindgen", "getrandom/wasm_js"]
 
 [dependencies]
-tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.1.0", default-features = false, features = [
+tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.2.0", default-features = false, features = [
   "alloc",
 ] }
 serde = { version = "1.0", default-features = false, features = [
@@ -181,7 +202,7 @@ rtrb = { version = "0.4", default-features = false }
 spin = "0.12.3"
 fast_rands = { version = "0.16.1", default-features = false }
 libm = { version = "0.2", default-features = false }
-audio_engine = { package = "tonband", path = "../tonband", version = "0.1.0", default-features = false, features = [
+audio_engine = { package = "tonband", path = "../tonband", version = "0.2.0", default-features = false, features = [
   "std",
   "fundsp-drums",
 ] }
@@ -242,7 +263,9 @@ png = { version = "0.18", optional = true }
 ab_glyph = { version = "0.2", optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-tona-video = { path = "../tona-video", version = "0.1.0", optional = true }
+tona-video = { path = "../tona-video", version = "0.2.0", optional = true }
+# Resumable, SHA-256-verified Hugging Face Hub downloader for optional neural vocal models.
+flm-get = { version = "0.2.0", optional = true }
 # OS hostname call (`gethostname` / `GetComputerNameExW`) for `tona-server` same-origin trust.
 gethostname = { version = "1.1", optional = true }
 

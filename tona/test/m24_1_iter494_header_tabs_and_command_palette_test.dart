@@ -181,15 +181,38 @@ void main() {
       (WidgetTester tester) async {
         _configureViewport(tester, const Size(1440, 900));
 
+        const sixTrackFixture = '''
+bpm: 128
+root: C2
+scale: #minor
+
+kick = Drum(#kick)
+snare = Drum(#snare)
+hat = Drum(#hat_closed)
+clap = Drum(#clap)
+sub = PolySynth(waveform: #saw, cutoff: 260hz)
+lead = PolySynth(waveform: #saw, cutoff: 1400hz)
+
+#main 4bars {
+    kick  [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
+    hat   [_ _ x _  _ _ x _  _ _ x _  _ _ x _]
+    clap  [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _]
+    sub   [C2:4 _ _ _]
+    lead  [G4:2 Eb4:2]
+}
+''';
         final controller = TonaStudioController(
           bridge: _openIsolatedBridge('tabs_1440'),
           initialIsPlaying: false,
+          initialScript: sixTrackFixture,
         );
         addTearDown(controller.dispose);
         await controller.initialize(
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        controller.loadScript(sixTrackFixture, quantized: false);
 
         for (final stem in const <String>[
           'sub',
@@ -219,10 +242,13 @@ void main() {
 
         final tabStripFinder = find.byKey(AppConstants.trackFileTabStripKey);
         expect(tabStripFinder, findsOneWidget);
-        final scrollViewFinder = find.descendant(
-          of: tabStripFinder,
-          matching: find.byType(SingleChildScrollView),
-        );
+        final scrollViewFinder =
+            find
+                .ancestor(
+                  of: find.byKey(const Key('track_file_tab_main.tona')),
+                  matching: find.byType(SingleChildScrollView),
+                )
+                .first;
         expect(scrollViewFinder, findsOneWidget);
         final viewportRect = tester.getRect(scrollViewFinder);
 

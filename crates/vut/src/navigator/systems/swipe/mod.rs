@@ -448,6 +448,7 @@ pub(super) struct EdgeSwipeEnv<'w, 's> {
     children_q: Query<'w, 's, &'static Children>,
     guards_q: Query<'w, 's, &'static NavigationPopGuard>,
     bounds_q: Query<'w, 's, &'static CachedLogicalBounds>,
+    arena: Option<ResMut<'w, crate::touch::TouchGestureArena>>,
     haptics: Option<MessageWriter<'w, HapticRequest>>,
 }
 
@@ -528,7 +529,12 @@ pub(super) fn handle_navigator_edge_swipe(
         let key = PointerIdKey(ev.id);
         match ev.phase {
             TouchPhase::Started => {
-                if pending.is_some() {
+                if pending.is_some()
+                    || env
+                        .arena
+                        .as_deref()
+                        .is_some_and(|a| a.owner_of(key).is_some())
+                {
                     continue;
                 }
                 // Among all eligible navigators whose inline-start edge zone captures `ev.position`,
@@ -580,6 +586,10 @@ pub(super) fn handle_navigator_edge_swipe(
                     let inline_travel = total.x * dir.inline_sign();
                     if total.length_squared() >= DEFAULT_TOUCH_SLOP_PX * DEFAULT_TOUCH_SLOP_PX {
                         if inline_travel > total.y.abs()
+                            && !env
+                                .arena
+                                .as_deref()
+                                .is_some_and(|a| a.is_claimed_by_other(key, cur.navigator))
                             && let Ok((nav_ent, mut host)) = navigators.get_mut(cur.navigator)
                         {
                             if let Some(active_slot) = host.active_slot
@@ -613,6 +623,9 @@ pub(super) fn handle_navigator_edge_swipe(
                                 dir,
                                 can_pop,
                             ) {
+                                if let Some(a) = env.arena.as_deref_mut() {
+                                    a.claim_pointer(key, nav_ent);
+                                }
                                 host.swipe.update_drag(key, [total.x, total.y], dt, dir);
                                 cur.engaged = true;
                                 *pending = Some(cur);

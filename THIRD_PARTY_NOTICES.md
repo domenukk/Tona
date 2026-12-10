@@ -4,19 +4,14 @@ Tona first-party crates and sources are dual-licensed under **MIT OR Apache-2.0*
 (see [LICENSE](LICENSE), [LICENSE-MIT](LICENSE-MIT), and [LICENSE-APACHE](LICENSE-APACHE)).
 
 This document summarizes the licenses and copyright notices of vendored third-party
-components, weak-copyleft library dependencies, opt-in copyleft Cargo features, and
-bundled font assets distributed with or optionally linked by this repository.
+components, weak-copyleft (`MPL-2.0`) library dependencies, permissive pure-Rust optional
+feature crates, and bundled font and sample assets distributed with this repository.
+**This repository contains zero GPL, LGPL, or AGPL-only dependencies across all workspace
+crates, optional Cargo features, and `third_party/` directories.**
 
 ---
 
 ## 1. Vendored Dependencies (`third_party/`)
-
-### `third_party/nih_plug` (`nih_plug`)
-
-- **License:** `ISC`
-- **Copyright:** Robbert van der Helm (`https://github.com/robbert-vdh/nih-plug`).
-- **Usage:** Desktop VST3/CLAP plugin target (`crates/tonarack`, optional `nih-plug` feature).
-- **License text:** `third_party/nih_plug/LICENSE`.
 
 ### `third_party/bevy_tasks` (`bevy_tasks`)
 
@@ -24,37 +19,21 @@ bundled font assets distributed with or optionally linked by this repository.
 - **Usage:** Task scheduling utilities in desktop Bevy targets.
 - **License texts:** `third_party/bevy_tasks/LICENSE-MIT` and `third_party/bevy_tasks/LICENSE-APACHE`.
 
-### `third_party/vst3-sys` (`vst3-sys` 0.1.0) — Opt-In Plugin Export Only
-
-- **License:** `GPL-3.0` (`GPLv3`, per Steinberg VST3 SDK dual-licensing terms)
-- **Copyright:** Mike Hilgendorf, Mirko Covizzi, and Steinberg Media Technologies GmbH.
-- **Isolation:** **Not linked into `tonband` (including `tonband/vst3` and
-  `tonband/daw`), `tonband-plugin-host`, `tonalang`, `tona-render`, `tona-fmt`,
-  `tona-measure`, `tona-server`, WebAssembly targets, or any of the 14 publishable crates.**
-  All in-process (`tonband/vst3`) and out-of-process (`tonband-plugin-host`) VST3 plugin
-  hosting uses the permissive `vst3` 0.3 crate (`MIT OR Apache-2.0`,
-  `https://github.com/coupler-rs/vst3-rs`). `third_party/vst3-sys` is compiled only when
-  explicitly opting into `tonarack/nih-plug` to export TonaRack itself as a VST3 plugin; binaries
-  built with `tonarack/nih-plug` are subject to GPL-3.0 terms (or a separate proprietary
-  Steinberg VST3 license agreement).
-- **License text:** `third_party/vst3-sys/license.md`.
-
 ---
 
-## 2. Opt-In Copyleft Cargo Features
+## 2. Optional Pure-Rust Permissive Feature Backends
 
-All core synthesis, sequencing, mixing, Bevy UI widgets (`vut-core`, `vut`, and `vut-audio` default features), VST3 hosting
-(`tonband/vst3` via `vst3` 0.3, `MIT OR Apache-2.0`), WAV/FLAC/OGG/PNG rendering, and default
-`tonalang` (`default = ["std", "all_modules", "native-codecs"]`) builds stay strictly free of
-GPL/LGPL dependencies. All copyleft dependencies are disabled by default and require explicit
-opt-in Cargo features:
+All optional desktop/codec/transport Cargo features use strictly permissive pure-Rust crates
+with zero GPL, LGPL, or AGPL dependencies:
 
-| Feature / Crate                                                                          | Dependency                                           | SPDX License                                             | Scope & Compliance Note                                                                                                                                                                                                                                                                                                           |
-| :--------------------------------------------------------------------------------------- | :--------------------------------------------------- | :------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tonband/mp3-lame` & `tonalang/mp3` (opt-in; disabled by default; also in `tonband/daw`) | `mp3lame-encoder` 0.3.0 / `mp3lame-sys` 0.2.0 (LAME) | `LGPL-3.0`                                               | MP3 encoding only (MP3 decoding uses `symphonia` under `MPL-2.0`, and default `cargo add tonalang` enables WAV/FLAC/OGG/PNG with zero LGPL crates). `mp3lame-encoder` 0.3.0 and `mp3lame-sys` 0.2.0 are published under `LGPL-3.0`; enabling `mp3` / `mp3-lame` requires complying with LGPL-3.0 source and relinking terms.      |
-| `tonband/usb-hid` (opt-in; disabled by default across all crates)                        | `rusb` 0.9.4 -> `libusb1-sys` 0.7.0 (`libusb-1.0`)   | `MIT` (Rust crates) + `LGPL-2.1-or-later` (`libusb-1.0`) | Opt-in USB HID DJ controller transport; disabled by default in `tonband` and never enabled by `tonalang` or any other publishable crate. `rusb` 0.9.4 and `libusb1-sys` 0.7.0 are `MIT`-licensed wrappers linking the C `libusb-1.0` library (`LGPL-2.1-or-later`); enabling `usb-hid` requires complying with LGPL-2.1-or-later. |
-| `tonband/link` (`rusty_link`)                                                            | `rusty_link` 0.4.9 (Ableton Link)                    | `GPL-2.0-or-later`                                       | Opt-in Ableton Link tempo sync; disabled by default across all workspace crates. Enabling `link` subjects the resulting binary to GPL-2.0-or-later terms.                                                                                                                                                                         |
-| `tonarack/nih-plug` (unpublished desktop plugin target `crates/tonarack`)                | `nih_plug` -> `vst3-sys` (`third_party/vst3-sys`)    | `GPL-3.0-only`                                           | Opt-in VST3 plugin exporter for the desktop `crates/tonarack` crate only; never enabled by any publishable crate or VST3 host (`tonband/vst3` and `tonband-plugin-host` use `vst3` 0.3 under `MIT OR Apache-2.0`).                                                                                                                |
+| Feature / Target                                            | Pure-Rust Implementation / Dependency                                                                                                                                                  | SPDX License        |
+| :---------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------ |
+| `tonband/link` (LAN peer clock & transport sync)            | First-party zero-`unsafe` UDP LAN peer sync (`crates/tonband/src/sync/lan_udp.rs`)                                                                                                     | `MIT OR Apache-2.0` |
+| `tonband/mp3` & `tonalang/mp3` (MP3 encoding)               | `rusty_mp3` `1.2.5` (zero C/FFI, zero runtime dependencies)                                                                                                                            | `Apache-2.0`        |
+| `tonband/usb-hid` (USB HID DJ deck controller transport)    | `nusb` `0.2.9` (pure-Rust OS USB backend, zero C library dependency)                                                                                                                   | `Apache-2.0 OR MIT` |
+| `tonarack/vst3-export` (desktop VST3 plugin factory export) | First-party VST3 COM exporter (`crates/tonarack/src/vst3_plugin/`) via `vst3` `0.3`                                                                                                    | `MIT OR Apache-2.0` |
+| `tonband/vst3` & `tonband-plugin-host` (VST3 hosting)       | Upstream crates.io `vst3` `0.3` COM bindings (`https://github.com/coupler-rs/vst3-rs`)                                                                                                 | `MIT OR Apache-2.0` |
+| `tonband` `NeuralAmp` (`.nam` v0.5.0–v0.7.0 amp modeling)   | First-party pure-Rust implementation (`crates/tonband/src/modules/neural_amp/`) matching upstream `NeuralAmpModelerCore` (`https://github.com/sdatkinson/NeuralAmpModelerCore`, `MIT`) | `MIT OR Apache-2.0` |
 
 ---
 
@@ -120,6 +99,10 @@ live in the repository for desktop/web demos, `.tona` example songs, and integra
   minimum-phase speaker enclosure and shoebox image-source + diffuse studio room impulse
   responses, synthesized drum/synth one-shots, loops, and `.sfz` multi-sample instruments;
   zero third-party sample material), dual-licensed under **MIT OR Apache-2.0** alongside Tona.
+- **`assets/models/` (`warm_tube_clean.nam`, `smooth_overdrive_lstm.nam`, `studio_cab_lowpass.nam`, `adaptive_crunch_slimmable.nam`)** —
+  100% original, first-party, brand-free analytically constructed `.nam` v0.5–v0.7 reference/example
+  captures (zero third-party weights or proprietary amp profiles), dual-licensed under
+  **MIT OR Apache-2.0** alongside Tona.
 - **`assets/samples/` (including `breaks/` and `vox/`, excluding `jpop_band/` below)** — first-party
   synthesized and engine-rendered one-shots, breakbeat loop stems, vocal test phrases, and loop
   fixtures used by `.tona` example compositions, `Tona` studio browser presets, and automated

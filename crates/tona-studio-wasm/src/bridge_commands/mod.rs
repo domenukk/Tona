@@ -210,6 +210,10 @@ pub struct BridgeCommandRequest {
     pub slot_index: Option<usize>,
     #[serde(default)]
     pub patch_json: Option<String>,
+    #[serde(default, alias = "missing_policy")]
+    pub policy: Option<String>,
+    #[serde(default, alias = "stemMode")]
+    pub stem_mode: Option<String>,
     #[serde(default)]
     pub from_index: Option<usize>,
     #[serde(default)]
@@ -378,6 +382,10 @@ pub struct BridgeCommandRequest {
     pub side_b_commit_id: Option<String>,
     #[serde(default, alias = "branch_name")]
     pub fork_name: Option<String>,
+    #[serde(default)]
+    pub workspace_files: Option<alloc::collections::BTreeMap<String, String>>,
+    #[serde(default)]
+    pub is_project_switch: Option<bool>,
 }
 
 /// Strongly-typed outcome returned by [`WasmStudioWorker::dispatch_worker_message_json`]
@@ -474,12 +482,42 @@ impl WasmStudioWorker {
                     self.core.state().code_text.trim().is_empty() && !self.core.can_undo();
                 let code = req.code.as_deref().or(req.source.as_deref()).unwrap_or("");
                 let new_code = String::from(code);
+                if req.workspace_files.is_some() || req.is_project_switch == Some(true) {
+                    self.core.state_mut().workspace_files.retain(|k, _| {
+                        !tonalang::evaluator::modules::virtual_files::is_virtual_import_file_key(k)
+                    });
+                    if let Some(ref extra_files) = req.workspace_files {
+                        for (path, content) in extra_files {
+                            if tonalang::evaluator::modules::virtual_files::is_virtual_import_file_key(path)
+                                || tonalang::lens::is_workspace_patch_sidecar_key(path)
+                                || tonalang::lens::is_workspace_nam_model_key(path)
+                            {
+                                self.core
+                                    .state_mut()
+                                    .workspace_files
+                                    .insert(path.clone(), content.clone());
+                            }
+                        }
+                    }
+                    crate::precompiled_worklet::invalidate_worklet_compile_cache();
+                    self.bump_workspace_cache_epoch();
+                }
                 if was_empty_baseline && !new_code.trim().is_empty() {
+                    let seeded_companions = self.core.state().workspace_files.clone();
                     if let Err(err) = self.core.open_project_baseline(new_code.clone()) {
                         tracing::warn!("load_script open_project_baseline fallback: {err}");
                         self.core.state_mut().code_text.clone_from(&new_code);
                         self.core.state_mut().workspace_files =
                             tonalang::lens::workspace_files_from_source(&new_code);
+                    }
+                    tonalang::lens::preserve_workspace_companion_files(
+                        &seeded_companions,
+                        &mut self.core.state_mut().workspace_files,
+                    );
+                    if tonalang::evaluator::modules::virtual_files::has_virtual_import_files(
+                        &self.core.state().workspace_files,
+                    ) {
+                        self.core.sync_from_code_lens();
                     }
                     if let Some(explicit_rev) = req.revision {
                         self.core.state_mut().revision = Rev(explicit_rev);
@@ -577,8 +615,16 @@ impl WasmStudioWorker {
             "get_workspace_lens" | "get_lens" => {
                 let code = self.core.state().code_text.clone();
                 let rev = self.core.state().revision.0;
-                let lens = tonalang::lens::extract_document_lens(&code);
-                let workspace_files = tonalang::lens::workspace_files_from_source(&code);
+                let mut workspace_files = tonalang::lens::workspace_files_from_source(&code);
+                tonalang::lens::preserve_workspace_companion_files(
+                    &self.core.state().workspace_files,
+                    &mut workspace_files,
+                );
+                let lens = (*tonalang::lens::extract_document_lens_arc_with_virtual_files(
+                    &code,
+                    &workspace_files,
+                ))
+                .clone();
                 let mut track_sources = serde_json::Map::new();
                 for (path, file_src) in &workspace_files {
                     if let Some(stem) = path
@@ -589,6 +635,11 @@ impl WasmStudioWorker {
                             String::from(stem),
                             serde_json::Value::String(file_src.clone()),
                         );
+                        track_sources
+                            .insert(path.clone(), serde_json::Value::String(file_src.clone()));
+                    } else if tonalang::evaluator::modules::virtual_files::is_virtual_import_file_key(
+                        path,
+                    ) {
                         track_sources
                             .insert(path.clone(), serde_json::Value::String(file_src.clone()));
                     }
@@ -770,6 +821,13 @@ impl WasmStudioWorker {
             "preview_sample" => self.handle_preview_sample_worklet(req.event.as_ref(), req),
             "preview_instrument" => self.handle_preview_instrument_worklet(req.event.as_ref(), req),
             "spawn_instrument" => self.execute_spawn_instrument_command(req),
+            "set_missing_policy" => {
+                let raw_policy = req.policy.as_deref().unwrap_or("");
+                self.handle_set_missing_policy(raw_policy)
+            }
+            "get_missing_capabilities" => {
+                self.handle_get_missing_capabilities(req.code.as_deref().or(req.source.as_deref()))
+            }
             tona_studio_protocol::tonarack_patch::CMD_GET_TONARACK_PATCH => {
                 self.execute_get_tonarack_patch(req)
             }

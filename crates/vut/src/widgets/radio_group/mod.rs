@@ -242,6 +242,7 @@ fn attach_radio_button_click_observer(
 ) {
     btn_cmd.observe(
         move |mut trigger: On<'_, '_, PointerClick>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               mut state_query: Query<'_, '_, (&mut RadioGroupState, &Children)>,
               children_query: Query<'_, '_, &Children>,
               mut node_query: Query<
@@ -253,6 +254,13 @@ fn attach_radio_button_click_observer(
               mut text_query: Query<'_, '_, &mut TextColor>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
+                return;
+            }
             trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
                 crate::focus::set_focus_from_pointer(&mut fm, &mut commands, widget_entity);

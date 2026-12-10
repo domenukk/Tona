@@ -10,6 +10,9 @@
 //! - Irregular bars (different step counts, lyrics, nested subdivisions) still align `[ ` with
 //!   `| ` cleanly without breaking their inner spacing.
 //! - Single-bar patterns remain compact (`[X _ _ _  _ _ x _  X _ _ _  _ _ _ _]`).
+//! - When a bar line is wider than the line limit, every bar of the pattern is split at the same
+//!   beat boundaries (halves of the bar first, then finer); each further chunk starts under the
+//!   first step of its bar and the columns align per chunk across bars (see [`super::row_wrap`]).
 
 extern crate alloc;
 
@@ -18,22 +21,31 @@ use alloc::{
     string::{String, ToString},
     vec::Vec,
 };
+use core::ops::Range;
 
 use super::{
-    pattern::{STEPS_PER_BEAT, tokenize_pattern_inner},
+    pattern::{PatternToken, STEPS_PER_BEAT, tokenize_pattern_inner},
+    row_join::is_rejoinable_row_code,
+    row_wrap::{
+        choose_groups_per_line, group_ranges, line_ranges, overflow_columns, render_token_range,
+    },
     scan::{TripleQuoteKind, is_escaped_quote, split_code_and_comment, triple_quote_at},
 };
 
 /// Opening multi-bar bracket prefix (`[` followed by one space).
-const MULTIBAR_OPEN: &str = "[ ";
+pub(super) const MULTIBAR_OPEN: &str = "[ ";
 /// Continuation bar line prefix (`|` followed by one space, aligned under `[`).
 const MULTIBAR_PIPE: &str = "| ";
+/// Indent of a wrapped bar chunk relative to `[`, placing it under the first step of the bar.
+const MULTIBAR_CHUNK_INDENT: &str = "  ";
 /// Closing multi-bar bracket suffix (one space followed by `]`).
-const MULTIBAR_CLOSE: &str = " ]";
+pub(super) const MULTIBAR_CLOSE: &str = " ]";
 /// Separator between steps within the same beat group.
-const STEP_GAP: &str = " ";
+pub(super) const STEP_GAP: &str = " ";
 /// Separator between 4-step beat groups (`SPEC.md` §18 Rule 3).
-const BEAT_GAP: &str = "  ";
+pub(super) const BEAT_GAP: &str = "  ";
+/// Gap between a code line and its trailing `//` comment.
+const COMMENT_GAP: &str = "  ";
 
 enum BarBlockEntry {
     Bar(BarLineData),
@@ -43,8 +55,69 @@ enum BarBlockEntry {
 struct BarLineData {
     inner_raw: String,
     tokens: Vec<String>,
+    /// Which tokens start a beat group (follow a two-space gap) in `inner_raw`.
+    group_starts: Vec<bool>,
+    /// The source line can be wrapped and joined again (no strings, braces or list commas).
+    is_rewrappable: bool,
     trailing_after_close: Option<String>,
     comment: String,
+}
+
+impl BarLineData {
+    /// Builds the bar found in `inner_raw`; `is_rewrappable` describes its whole source line.
+    fn new(inner_raw: &str, is_rewrappable: bool, comment: &str) -> Self {
+        let (pattern_tokens, _) = tokenize_pattern_inner(inner_raw);
+        let group_starts = pattern_tokens
+            .iter()
+            .enumerate()
+            .map(|(idx, token)| idx == 0 || token.preceding_double_space)
+            .collect();
+        Self {
+            inner_raw: inner_raw.to_string(),
+            tokens: pattern_tokens
+                .into_iter()
+                .map(|token: PatternToken| token.text)
+                .collect(),
+            group_starts,
+            is_rewrappable,
+            trailing_after_close: None,
+            comment: comment.trim().to_string(),
+        }
+    }
+
+    /// Token ranges of the beat groups: every [`STEPS_PER_BEAT`] columns when the block is
+    /// column-aligned, otherwise the two-space groups of the source row.
+    fn beat_groups(&self, is_columnar: bool) -> Vec<Range<usize>> {
+        if is_columnar {
+            (0..self.tokens.len())
+                .step_by(STEPS_PER_BEAT)
+                .map(|start| start..(start + STEPS_PER_BEAT).min(self.tokens.len()))
+                .collect()
+        } else {
+            group_ranges(&self.group_starts)
+        }
+    }
+
+    /// Returns `true` when writing the tokens in canonical spacing reproduces the source row.
+    fn is_canonically_spaced(&self) -> bool {
+        render_token_range(&self.tokens, &self.group_starts, 0..self.tokens.len()) == self.inner_raw
+    }
+}
+
+/// Fixed parts of one multi-bar block's layout.
+struct BlockFrame<'a> {
+    /// Code before the opening `[`.
+    prefix_before_bracket: &'a str,
+    /// Spaces up to the column of `[`.
+    pipe_indent: String,
+    /// Per-column widths when every bar has the same columnar steps.
+    col_widths: Option<Vec<usize>>,
+}
+
+/// Lines of one laid-out block and by how many columns in total they exceed the line limit.
+struct RenderedBlock {
+    lines: Vec<String>,
+    overflow: usize,
 }
 
 /// Aligns all `|`-separated multi-bar `[ ... | ... ]` patterns in `lines`.
@@ -219,18 +292,17 @@ fn try_align_multibar_block(lines: &[String], start_idx: usize) -> Option<(Vec<S
         return None;
     }
 
-    let (first_toks, _) = tokenize_pattern_inner(first_inner_raw);
-    if first_toks.is_empty() {
+    let first_bar = BarLineData::new(
+        first_inner_raw,
+        is_rejoinable_row_code(first_code, 0),
+        first_comment,
+    );
+    if first_bar.tokens.is_empty() {
         return None;
     }
 
     let mut entries = Vec::new();
-    entries.push(BarBlockEntry::Bar(BarLineData {
-        inner_raw: first_inner_raw.to_string(),
-        tokens: first_toks.into_iter().map(|t| t.text).collect(),
-        trailing_after_close: None,
-        comment: first_comment.trim().to_string(),
-    }));
+    entries.push(BarBlockEntry::Bar(first_bar));
 
     let mut depth = 1usize;
     let mut pipe_bar_count = 0usize;
@@ -246,6 +318,7 @@ fn try_align_multibar_block(lines: &[String], start_idx: usize) -> Option<(Vec<S
             continue;
         }
 
+        let is_rewrappable = is_rejoinable_row_code(code, depth);
         let close_opt = match find_matching_close_on_line(code, &mut depth) {
             CloseBracketScan::ClosedAt(idx) => Some(idx),
             CloseBracketScan::NotClosed => None,
@@ -256,33 +329,29 @@ fn try_align_multibar_block(lines: &[String], start_idx: usize) -> Option<(Vec<S
             let before_close = code[..close_byte].trim();
             let after_close = code[close_byte + 1..].trim_end();
             if before_close.is_empty() {
+                // The suffix after a lone `]` ends up on the last bar's line.
+                if !is_rewrappable && let Some(BarBlockEntry::Bar(last_bar)) = entries.last_mut() {
+                    last_bar.is_rewrappable = false;
+                }
                 lone_close_tail = Some((after_close.to_string(), comment.trim().to_string()));
             } else {
                 let after_pipe = before_close.strip_prefix('|')?;
-                let inner_str = after_pipe.trim();
-                let (toks, _) = tokenize_pattern_inner(inner_str);
+                let mut closing_bar = BarLineData::new(after_pipe.trim(), is_rewrappable, comment);
+                closing_bar.trailing_after_close = Some(after_close.to_string());
                 pipe_bar_count += 1;
-                entries.push(BarBlockEntry::Bar(BarLineData {
-                    inner_raw: inner_str.to_string(),
-                    tokens: toks.into_iter().map(|t| t.text).collect(),
-                    trailing_after_close: Some(after_close.to_string()),
-                    comment: comment.trim().to_string(),
-                }));
+                entries.push(BarBlockEntry::Bar(closing_bar));
             }
             end_idx = Some(j);
             break;
         }
 
         let after_pipe = trimmed.strip_prefix('|')?;
-        let inner_str = after_pipe.trim();
-        let (toks, _) = tokenize_pattern_inner(inner_str);
         pipe_bar_count += 1;
-        entries.push(BarBlockEntry::Bar(BarLineData {
-            inner_raw: inner_str.to_string(),
-            tokens: toks.into_iter().map(|t| t.text).collect(),
-            trailing_after_close: None,
-            comment: comment.trim().to_string(),
-        }));
+        entries.push(BarBlockEntry::Bar(BarLineData::new(
+            after_pipe.trim(),
+            is_rewrappable,
+            comment,
+        )));
     }
 
     let end_idx = end_idx?;
@@ -309,53 +378,132 @@ fn try_align_multibar_block(lines: &[String], start_idx: usize) -> Option<(Vec<S
         }
     }
 
-    let col_widths = compute_uniform_column_widths(&entries);
-    let pipe_indent = " ".repeat(bracket_col);
-    let mut out = Vec::with_capacity(entries.len() + usize::from(keep_lone_close.is_some()));
-    let mut seen_bar = 0usize;
-
-    for entry in &entries {
-        match entry {
-            BarBlockEntry::Passthrough(raw) => out.push(raw.clone()),
-            BarBlockEntry::Bar(bar) => {
-                let mut line_buf = if seen_bar == 0 {
-                    format!("{prefix_before_bracket}{MULTIBAR_OPEN}")
-                } else {
-                    format!("{pipe_indent}{MULTIBAR_PIPE}")
-                };
-                let closes_here = bar.trailing_after_close.is_some();
-
-                if let Some(widths) = &col_widths {
-                    append_padded_bar_tokens(&mut line_buf, &bar.tokens, widths, closes_here);
-                } else {
-                    line_buf.push_str(&bar.inner_raw);
-                }
-
-                if let Some(after_close) = &bar.trailing_after_close {
-                    line_buf.push_str(MULTIBAR_CLOSE);
-                    line_buf.push_str(after_close);
-                }
-
-                if !bar.comment.is_empty() {
-                    line_buf.push_str("  ");
-                    line_buf.push_str(&bar.comment);
-                }
-                out.push(line_buf);
-                seen_bar += 1;
-            }
-        }
-    }
+    let frame = BlockFrame {
+        prefix_before_bracket,
+        pipe_indent: " ".repeat(bracket_col),
+        col_widths: compute_uniform_column_widths(&entries),
+    };
+    let mut out = render_fitting_block(&entries, &frame).lines;
 
     if let Some((after_close, close_comment)) = keep_lone_close {
-        let mut close_line = format!("{pipe_indent}]{after_close}");
+        let mut close_line = format!("{}]{after_close}", frame.pipe_indent);
         if !close_comment.is_empty() {
-            close_line.push_str("  ");
+            close_line.push_str(COMMENT_GAP);
             close_line.push_str(&close_comment);
         }
         out.push(close_line);
     }
 
     Some((out, end_idx))
+}
+
+/// Lays the block out one bar per line, or with every bar split at the same beat boundaries when
+/// a bar line is wider than the line limit and a split overflows it by fewer columns.
+fn render_fitting_block(entries: &[BarBlockEntry], frame: &BlockFrame<'_>) -> RenderedBlock {
+    let unsplit = render_block(entries, frame, None);
+    if unsplit.overflow == 0 {
+        return unsplit;
+    }
+    let is_columnar = frame.col_widths.is_some();
+    let mut max_groups = 0usize;
+    for entry in entries {
+        let BarBlockEntry::Bar(bar) = entry else {
+            continue;
+        };
+        if !bar.is_rewrappable || !(is_columnar || bar.is_canonically_spaced()) {
+            return unsplit;
+        }
+        max_groups = max_groups.max(bar.beat_groups(is_columnar).len());
+    }
+    let groups_per_line = choose_groups_per_line(max_groups, |groups| {
+        if groups == max_groups {
+            unsplit.overflow
+        } else {
+            render_block(entries, frame, Some(groups)).overflow
+        }
+    });
+    if groups_per_line == max_groups {
+        unsplit
+    } else {
+        render_block(entries, frame, Some(groups_per_line))
+    }
+}
+
+/// Writes the block with `groups_per_line` beat groups per line (`None`: one whole bar per line).
+fn render_block(
+    entries: &[BarBlockEntry],
+    frame: &BlockFrame<'_>,
+    groups_per_line: Option<usize>,
+) -> RenderedBlock {
+    let mut lines = Vec::with_capacity(entries.len());
+    let mut overflow = 0usize;
+    let mut seen_bar = 0usize;
+
+    for entry in entries {
+        let bar = match entry {
+            BarBlockEntry::Passthrough(raw) => {
+                lines.push(raw.clone());
+                continue;
+            }
+            BarBlockEntry::Bar(bar) => bar,
+        };
+        let chunks = bar_chunks(bar, frame.col_widths.as_deref(), groups_per_line);
+        let last_chunk = chunks.len().saturating_sub(1);
+        for (chunk_idx, chunk) in chunks.iter().enumerate() {
+            let mut line_buf = if chunk_idx > 0 {
+                format!("{}{MULTIBAR_CHUNK_INDENT}", frame.pipe_indent)
+            } else if seen_bar == 0 {
+                format!("{}{MULTIBAR_OPEN}", frame.prefix_before_bracket)
+            } else {
+                format!("{}{MULTIBAR_PIPE}", frame.pipe_indent)
+            };
+            line_buf.push_str(chunk);
+            if chunk_idx == last_chunk {
+                if let Some(after_close) = &bar.trailing_after_close {
+                    line_buf.push_str(MULTIBAR_CLOSE);
+                    line_buf.push_str(after_close);
+                }
+                overflow += overflow_columns(&line_buf);
+                if !bar.comment.is_empty() {
+                    line_buf.push_str(COMMENT_GAP);
+                    line_buf.push_str(&bar.comment);
+                }
+            } else {
+                overflow += overflow_columns(&line_buf);
+            }
+            lines.push(line_buf);
+        }
+        seen_bar += 1;
+    }
+
+    RenderedBlock { lines, overflow }
+}
+
+/// Writes the steps of `bar` as one text chunk per line.
+fn bar_chunks(
+    bar: &BarLineData,
+    col_widths: Option<&[usize]>,
+    groups_per_line: Option<usize>,
+) -> Vec<String> {
+    let closes_here = bar.trailing_after_close.is_some();
+    let Some(groups_per_line) = groups_per_line else {
+        return alloc::vec![col_widths.map_or_else(
+            || bar.inner_raw.clone(),
+            |widths| padded_bar_tokens(&bar.tokens, widths, 0..bar.tokens.len(), closes_here),
+        )];
+    };
+    let ranges = line_ranges(&bar.beat_groups(col_widths.is_some()), groups_per_line);
+    let last_range = ranges.len().saturating_sub(1);
+    ranges
+        .into_iter()
+        .enumerate()
+        .map(|(idx, range)| match col_widths {
+            Some(widths) => {
+                padded_bar_tokens(&bar.tokens, widths, range, closes_here && idx == last_range)
+            }
+            None => render_token_range(&bar.tokens, &bar.group_starts, range),
+        })
+        .collect()
 }
 
 fn compute_uniform_column_widths(entries: &[BarBlockEntry]) -> Option<Vec<usize>> {
@@ -392,21 +540,25 @@ fn is_non_columnar_step_token(tok: &str) -> bool {
     tok.contains('"') || tok.contains('[') || tok.contains(']') || tok.contains(',')
 }
 
-fn append_padded_bar_tokens(
-    out: &mut String,
+/// Writes the columns `range` of a bar, each right-padded to its column width; the last column
+/// of the range is padded only when `pad_final_column` is set (a closing ` ]` follows).
+fn padded_bar_tokens(
     tokens: &[String],
     widths: &[usize],
+    range: Range<usize>,
     pad_final_column: bool,
-) {
-    let last_col = tokens.len().saturating_sub(1);
-    for (col, tok) in tokens.iter().enumerate() {
-        if col > 0 {
+) -> String {
+    let mut out = String::new();
+    let last_col = range.end.saturating_sub(1);
+    for col in range.clone() {
+        if col > range.start {
             if col.is_multiple_of(STEPS_PER_BEAT) {
                 out.push_str(BEAT_GAP);
             } else {
                 out.push_str(STEP_GAP);
             }
         }
+        let tok = &tokens[col];
         out.push_str(tok);
         if col < last_col || pad_final_column {
             let pad = widths[col].saturating_sub(tok.chars().count());
@@ -415,4 +567,5 @@ fn append_padded_bar_tokens(
             }
         }
     }
+    out
 }

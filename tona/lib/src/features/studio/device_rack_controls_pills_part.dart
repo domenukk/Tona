@@ -467,10 +467,9 @@ class _DeviceCardMicroActionsState extends State<DeviceCardMicroActions> {
   }
 
   static bool _isLogFreqParam(DeviceCardParam p) {
-    final uLower = p.unit.toLowerCase().replaceFirst('.', '');
+    final parsedUnit = TonaUnit.parse(p.unit);
     final lower = p.name.toLowerCase();
-    return (uLower == 'hz' ||
-            uLower == 'khz' ||
+    return (parsedUnit.isFrequency ||
             lower.contains('cutoff') ||
             lower.contains('freq')) &&
         p.min >= 10.0 &&

@@ -1,3 +1,4 @@
+pub mod connection_rules;
 pub mod node_drag;
 pub mod pan_zoom;
 pub mod params;
@@ -6,6 +7,7 @@ pub mod systems;
 pub mod wiring;
 
 use bevy::prelude::*;
+pub use connection_rules::{ConnectionRejectionReason, HoveredInvalidPort, PortDirection};
 pub use params::GraphInteractions;
 pub use state::{InteractionMode, InteractionState};
 pub use systems::{handle_interactions, update_selection_visuals};

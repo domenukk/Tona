@@ -70,7 +70,8 @@ lead_melody_b = [
                 | D5@0.78 ~ F#5@0.74 B5@0.8  A5@0.82 ~ F#5@0.74 _
                  ]/4
 
-beacon_notes = [D4@0.64:1bar  A4@0.6:1bar  G#4@0.62:1bar  F#4@0.58:1bar  E4@0.62:1bar  B4@0.58:1bar  G#4@0.6:1bar  A4@0.62:1bar]
+beacon_notes = [ D4@0.64:1bar  A4@0.6:1bar  G#4@0.62:1bar  F#4@0.58:1bar  E4@0.62:1bar  B4@0.58:1bar
+                 G#4@0.6:1bar  A4@0.62:1bar ]
 
 // ----------------------------------------------------------------------------
 // 2. ROCKET ENGINE SOUND DESIGN & TELEMETRY PULSE
@@ -103,15 +104,9 @@ telemetry_hat = Drum(
     analog_drift: 0.14,
 )
 
-hat_hpf = HighPass(cutoff: 520hz, q: 0.707)
-hat_lpf = LowPass(cutoff: 13.5khz, q: 0.707)
-hat_chorus = Chorus(
-    rate: 0.52hz,
-    depth: 0.4,
-    mix: 0.38,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+hat_hpf    = HighPass(cutoff: 520hz, q: 0.707)
+hat_lpf    = LowPass(cutoff: 13.5khz, q: 0.707)
+hat_chorus = Chorus(rate: 0.52hz, depth: 0.4, mix: 0.38, mode: #ensemble, warmth: 0.34)
 kick_eq = Eq(
     low_freq: 65hz,
     low: 0.5db,
@@ -126,20 +121,10 @@ kick_eq = Eq(
 )
 
 sub_noise = Noise(#brown)
-sub_flt = LadderFilter(
-    cutoff: 135hz,
-    res: 0.24,
-    drive: 1.25,
-    oversample: 2,
-)
-sub_lpf = LowPass(cutoff: 210hz, q: 0.707)
-sub_dist = Distortion(
-    #overdrive,
-    drive: 0.2,
-    mix: 0.28,
-    oversample: 2,
-)
-sub_amp = Amplifier(gain: 0)
+sub_flt   = LadderFilter(cutoff: 135hz, res: 0.24, drive: 1.25, oversample: 1)
+sub_lpf   = LowPass(cutoff: 210hz, q: 0.707)
+sub_dist  = Distortion(#overdrive, drive: 0.2, mix: 0.28, oversample: 1)
+sub_amp   = Amplifier(gain: 0)
 
 engine_sub = Synth(
     osc1_waveform: 0,
@@ -158,33 +143,17 @@ engine_sub = Synth(
 )
 
 thrust_noise = Noise(#pink)
-thrust_flt = LadderFilter(
-    cutoff: 1.6khz,
-    res: 0.2,
-    drive: 1.2,
-    oversample: 2,
-)
-thrust_lpf = LowPass(cutoff: 3.4khz, q: 0.707)
-thrust_dist = Distortion(
-    #tube,
-    drive: 0.2,
-    mix: 0.28,
-    oversample: 2,
-)
-thrust_amp = Amplifier(gain: 0)
+thrust_flt   = LadderFilter(cutoff: 1.6khz, res: 0.2, drive: 1.2, oversample: 1)
+thrust_lpf   = LowPass(cutoff: 3.4khz, q: 0.707)
+thrust_dist  = Distortion(#tube, drive: 0.2, mix: 0.28, oversample: 1)
+thrust_amp   = Amplifier(gain: 0)
 
 exhaust_noise = Noise(#pink)
 exhaust_hpf   = HighPass(cutoff: 450hz, q: 0.707)
-exhaust_flt   = LadderFilter(cutoff: 3.2khz, res: 0.16, oversample: 2)
+exhaust_flt   = LadderFilter(cutoff: 3.2khz, res: 0.16, oversample: 1)
 exhaust_lpf   = LowPass(cutoff: 5.2khz, q: 0.707)
-exhaust_chor = Chorus(
-    rate: 0.28hz,
-    depth: 0.42,
-    mix: 0.38,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-exhaust_amp = Amplifier(gain: 0)
+exhaust_chor  = Chorus(rate: 0.28hz, depth: 0.42, mix: 0.38, mode: #ensemble, warmth: 0.34)
+exhaust_amp   = Amplifier(gain: 0)
 
 vent_noise = Noise(#pink)
 vent_hpf   = HighPass(cutoff: 900hz, q: 0.707)
@@ -207,13 +176,8 @@ turbopump = Fm(
     feedback: 0.05,
 )
 
-modal_beacon = ModalSynth(
-    damping: 0.52,
-    brightness: 0.56,
-    material: 0,
-    mix: 0.25,
-)
-beacon_lpf = LowPass(cutoff: 9.5khz, q: 0.707)
+modal_beacon = ModalSynth(damping: 0.52, brightness: 0.56, material: 0, mix: 0.25)
+beacon_lpf   = LowPass(cutoff: 9.5khz, q: 0.707)
 
 // ----------------------------------------------------------------------------
 // 3. SPRING DELAY & REVERB TANK
@@ -272,15 +236,9 @@ pad_eq = Eq(
     high_freq: 7.5khz,
     high: 3.8db,
 )
-pad_flt = LowPass(cutoff: 13khz, q: 0.707)
-pad_chorus = Chorus(
-    rate: 0.24hz,
-    depth: 0.44,
-    mix: 0.36,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-pad_delay = PingPongDelay(time: 357ms, feedback: 0.26, mix: 0.18)
+pad_flt    = LowPass(cutoff: 13khz, q: 0.707)
+pad_chorus = Chorus(rate: 0.24hz, depth: 0.44, mix: 0.36, mode: #ensemble, warmth: 0.34)
+pad_delay  = PingPongDelay(time: 357ms, feedback: 0.26, mix: 0.18)
 pad_reverb = Reverb(
     mode: #plate,
     room: 0.84,
@@ -335,16 +293,9 @@ orbit_lead = PolySynth(
     vibrato_delay: 240ms,
     gain: 0.5,
 )
-lead_hpf   = HighPass(cutoff: 240hz, q: 0.707)
-lead_delay = PingPongDelay(time: 357ms, feedback: 0.28, mix: 0.22)
-lead_reverb = Reverb(
-    mode: #plate,
-    room: 0.8,
-    damp: 0.24,
-    pre_delay: 14ms,
-    mix: 0.3,
-    er_level: 0.22,
-)
+lead_hpf    = HighPass(cutoff: 240hz, q: 0.707)
+lead_delay  = PingPongDelay(time: 357ms, feedback: 0.28, mix: 0.22)
+lead_reverb = Reverb(mode: #plate, room: 0.8, damp: 0.24, pre_delay: 14ms, mix: 0.3, er_level: 0.22)
 
 cosmos_lfo = Lfo(rate: 0.14hz, depth: 0.12, shape: #sine)
 nebula_lfo = Lfo(rate: 0.21hz, depth: 0.1, shape: #triangle)
@@ -362,12 +313,12 @@ mid_high_comp = Compressor(
     sidechain_hpf: 160hz,
 )
 mid_high_tape = TapeEffect(
-    drive: 1.25,
-    tone: 11.5khz,
+    drive: 1.05,
+    tone: 17.5khz,
     wow_depth: 0.0004,
     flutter_depth: 0.0004,
-    mix: 0.45,
-    head_bump: 0.18,
+    mix: 0.36,
+    head_bump: 0.14,
 )
 
 master_sub_mono = MonoMaker(crossover: 130hz, mono_amount: 1)
@@ -380,8 +331,8 @@ master_eq = Eq(
     peak2_freq: 2.2khz,
     peak2_gain: 2.4db,
     peak2_q: 0.85,
-    high_freq: 8khz,
-    high: 5.5db,
+    high_freq: 9khz,
+    high: 6.2db,
 )
 master_imager = StereoImager(width: 1.48, haas_ms: 0ms, freq_width: 0.3)
 master_comp = Compressor(
@@ -389,16 +340,16 @@ master_comp = Compressor(
     ratio: 2.4,
     attack: 12ms,
     release: 95ms,
-    makeup: 1.4db,
+    makeup: 5db,
     sidechain_hpf: 125hz,
 )
 master_tape = TapeEffect(
-    drive: 1.1,
-    tone: 12khz,
+    drive: 0.9,
+    tone: 18khz,
     wow_depth: 0.0005,
     flutter_depth: 0.0005,
-    mix: 0.3,
-    head_bump: 0.18,
+    mix: 0.24,
+    head_bump: 0.14,
 )
 
 master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)

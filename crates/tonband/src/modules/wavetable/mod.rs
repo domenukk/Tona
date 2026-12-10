@@ -44,6 +44,42 @@ mod poly;
 mod spectral;
 mod state;
 
+/// Pre-computed off-RT multi-frame wavetable payload swapped into [`WavetableNode`] in O(1) with
+/// zero audio-thread FFTs or heap allocations via [`crate::graph::GraphMessage::Custom`].
+#[derive(Debug, Clone)]
+pub struct PreparedWavetable {
+    pub multi_frame: Option<MultiFrameWavetable>,
+    pub flat_table: alloc::sync::Arc<alloc::vec::Vec<f32>>,
+}
+
+/// Builds a [`PreparedWavetable`] off the real-time audio thread (performing windowing, FFT/IFFT
+/// phase normalization, and frame flattening ahead of time).
+#[must_use]
+pub fn prepare_wavetable_off_rt(
+    data: alloc::sync::Arc<alloc::vec::Vec<f32>>,
+    custom_table_size: usize,
+    window: WavetableWindow,
+) -> PreparedWavetable {
+    let frame_size = if custom_table_size == 0 {
+        TABLE_SIZE
+    } else {
+        custom_table_size
+    };
+    if data.len() > frame_size {
+        let mf = MultiFrameWavetable::from_sample(&data, frame_size, window, true);
+        let flat = alloc::sync::Arc::new(mf.to_flattened_samples());
+        PreparedWavetable {
+            multi_frame: Some(mf),
+            flat_table: flat,
+        }
+    } else {
+        PreparedWavetable {
+            multi_frame: None,
+            flat_table: data,
+        }
+    }
+}
+
 pub use multi_frame::{MultiFrameWavetable, WavetableWindow, WindowFunction};
 pub use poly::{MAX_WT_POLY_VOICES, WavetablePolyVoice};
 use spectral::WaveSampleQuery;
@@ -439,37 +475,22 @@ impl WavetableNode {
                 super::tuning_helpers::apply_load_kbm(&mut self.tuning_table, &data);
             }
             crate::graph::GraphMessage::LoadSample { data, .. } => {
-                let frame_size = self.custom_table_size as usize;
-                let frame_size = if frame_size == 0 {
-                    TABLE_SIZE
-                } else {
-                    frame_size
-                };
-                if data.len() > frame_size {
-                    let mf = MultiFrameWavetable::from_sample(
-                        &data,
-                        frame_size,
-                        self.window_enum(),
-                        true,
-                    );
-                    crate::logging::info!(
-                        "[WavetableNode] Loaded multi-frame wavetable: {} frames × {} samples",
-                        mf.num_frames,
-                        mf.frame_size
-                    );
-                    let flat = mf.to_flattened_samples();
-                    self.multi_frame = Some(mf);
-                    self.custom_table = Some(alloc::sync::Arc::new(flat));
-                } else {
-                    self.multi_frame = None;
-                    self.custom_table = Some(data);
-                }
+                // Zero-allocation / zero-FFT RT swap: multi-frame FFT preparation must be done
+                // off-RT via `prepare_wavetable_off_rt` + `GraphMessage::Custom(PreparedWavetable)`.
+                self.multi_frame = None;
+                self.custom_table = Some(data);
                 self.cached_morph_pos = -1.0;
                 self.cached_frame_pair = (usize::MAX, usize::MAX);
                 self.settled_max_harmonic = usize::MAX;
             }
             crate::graph::GraphMessage::Custom(custom) => {
-                if let Some(state) = custom.as_any().downcast_ref::<WavetableState>() {
+                if let Some(prepared) = custom.as_any().downcast_ref::<PreparedWavetable>() {
+                    self.multi_frame.clone_from(&prepared.multi_frame);
+                    self.custom_table = Some(alloc::sync::Arc::clone(&prepared.flat_table));
+                    self.cached_morph_pos = -1.0;
+                    self.cached_frame_pair = (usize::MAX, usize::MAX);
+                    self.settled_max_harmonic = usize::MAX;
+                } else if let Some(state) = custom.as_any().downcast_ref::<WavetableState>() {
                     self.apply_wavetable_state(state);
                 }
             }

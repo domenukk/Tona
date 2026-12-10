@@ -9,16 +9,8 @@ extension TonaStudioControllerDelegates on TonaStudioController {
     return _presenceSeqMs;
   }
 
-  static int _lineStartByteOffset(String src, int targetLine) {
-    if (targetLine <= 1 || src.isEmpty) return 0;
-    int currentLine = 1;
-    for (int i = 0; i < src.length; i++) {
-      if (src.codeUnitAt(i) == 0x0A && ++currentLine == targetLine) {
-        return (i + 1).clamp(0, src.length);
-      }
-    }
-    return src.length;
-  }
+  static int _lineStartByteOffset(String src, int targetLine) =>
+      TonaCodeMap.lineStartUtf16Offset(src, targetLine);
 
   void focusScriptAtLineAndBroadcast(
     int? line, {
@@ -33,9 +25,10 @@ extension TonaStudioControllerDelegates on TonaStudioController {
             _lineStartByteOffset(activeSrc, resolvedLine))
         .clamp(0, activeSrc.length);
     _explicitFocusScriptSeq++;
+    final lc = TonaCodeMap.lineAndColumnAtUtf16(activeSrc, _cursorByteOffset);
     broadcastLocalPresenceFrame(
       cursorLine: _activeLineNumber,
-      cursorCol: 1,
+      cursorCol: lc.column,
       selectedTrackId: trackId ?? _selectedInstrumentId,
       selectedClipId: clipId ?? activeClipId,
       nowMs: _nextUnthrottledPresenceMs(),
@@ -44,7 +37,10 @@ extension TonaStudioControllerDelegates on TonaStudioController {
       collab.sendWsMessage(<String, dynamic>{
         'type': 'update_cursor',
         'peer_id': localPeerId,
-        'cursor_byte': _cursorByteOffset,
+        'cursor_byte': TonaCodeMap.utf8ByteOffsetOf(
+          activeSrc,
+          _cursorByteOffset,
+        ),
         'active_section': _telemetry.activeSection,
         'active_instrument': trackId ?? _selectedInstrumentId,
       });
@@ -143,10 +139,7 @@ extension TonaStudioControllerDelegates on TonaStudioController {
       (c) => c.instrumentId,
       (c) => c.sectionName,
     );
-    if (seqIdx >= 0) {
-      _selectedMelodicSequenceIndex = seqIdx;
-      _capturePinnedMelodicAnchor(seqIdx);
-    }
+    if (seqIdx >= 0) _setActiveMelodicSeqIndex(seqIdx);
     if (drumIdx >= 0) {
       _selectedDrumPatternIndex = drumIdx;
       _capturePinnedDrumAnchor(drumIdx);
@@ -171,35 +164,7 @@ extension TonaStudioControllerDelegates on TonaStudioController {
       } else if (drumIdx >= 0) {
         _activeTab = StudioWorkbenchTab.drumMatrix;
       } else if (switchTabOnClipSelect) {
-        final rawMod =
-            _lens.instruments
-                .where((i) => i.instrumentId == id)
-                .firstOrNull
-                ?.moduleType ??
-            id;
-        final mod = rawMod.toLowerCase(), lowerId = id.toLowerCase();
-        final isClapPlugin =
-            rawMod == 'Clap' ||
-            rawMod == 'ClapPlugin' ||
-            mod.contains('tonarack_clap') ||
-            mod.contains('clap_plugin') ||
-            mod.contains('clapplugin') ||
-            mod.contains('.clap') ||
-            lowerId.contains('tonarack_clap') ||
-            lowerId.contains('clap_plugin') ||
-            lowerId.contains('clapplugin');
-        final isDrumMod =
-            mod.contains('drum') ||
-            mod.contains('kick') ||
-            mod.contains('snare') ||
-            mod.contains('hat') ||
-            (!isClapPlugin && (mod == 'clapsynth' || lowerId.contains('clap')));
-        _activeTab =
-            isDrumMod
-                ? StudioWorkbenchTab.drumMatrix
-                : ((mod.contains('sample') || mod.contains('chop'))
-                    ? StudioWorkbenchTab.samplerChops
-                    : StudioWorkbenchTab.pianoRoll);
+        _activeTab = _resolveFallbackWorkbenchTabForTrack(id);
       }
     }
   }
@@ -210,9 +175,20 @@ extension TonaStudioControllerDelegates on TonaStudioController {
     notifyStudioChanged();
   }
 
-  void selectMelodicSequence(int idx, {bool focusScript = true}) {
+  void _setActiveMelodicSeqIndex(int idx) {
+    if (_selectedMelodicSequenceIndex != idx) {
+      detailEditor.selectPianoRollStep(0);
+    }
     _selectedMelodicSequenceIndex = idx;
     _capturePinnedMelodicAnchor(idx);
+  }
+
+  void selectMelodicSequence(
+    int idx, {
+    bool focusScript = true,
+    bool syncClipSelection = true,
+  }) {
+    _setActiveMelodicSeqIndex(idx);
     if (idx >= 0 && idx < _lens.melodicSequences.length) {
       final seq = _lens.melodicSequences[idx];
       if (seq.instrumentId.isNotEmpty) {
@@ -223,7 +199,12 @@ extension TonaStudioControllerDelegates on TonaStudioController {
           _sourceCode,
           selectedTrackId: seq.instrumentId,
         );
-        _syncClipSelectionForTrackAndSection(seq.instrumentId, seq.sectionName);
+        if (syncClipSelection) {
+          _syncClipSelectionForTrackAndSection(
+            seq.instrumentId,
+            seq.sectionName,
+          );
+        }
       }
       if (!focusScript) {
         notifyStudioChanged();
@@ -273,10 +254,14 @@ extension TonaStudioControllerDelegates on TonaStudioController {
                     trackId: drum.instrumentId,
                   ) ??
                   1);
+      final activeSrc = activeFileSourceCode;
       final byteOff =
           drum.callSpan.endByte > 0
-              ? drum.callSpan.startByte
-              : _lineStartByteOffset(activeFileSourceCode, line);
+              ? TonaCodeMap.utf16OffsetFromUtf8Byte(
+                activeSrc,
+                drum.callSpan.startByte,
+              )
+              : _lineStartByteOffset(activeSrc, line);
       focusScriptAtLineAndBroadcast(
         line,
         byteOffset: byteOff,
@@ -287,7 +272,7 @@ extension TonaStudioControllerDelegates on TonaStudioController {
     notifyStudioChanged();
   }
 
-  void selectInstrument(String? id) {
+  void selectInstrument(String? id, {bool switchTab = false}) {
     if (_selectedInstrumentId != id &&
         preferencesVm.hoverInfoNotifier.value.startsWith('Sidechain:')) {
       setHoverInfo('');
@@ -298,7 +283,11 @@ extension TonaStudioControllerDelegates on TonaStudioController {
       _webAudio.setSelectedTrack(id);
       final editingSec = currentEditingSectionName;
       _syncClipSelectionForTrackAndSection(id, editingSec);
-      _syncDetailEditorForTrack(id, sectionName: editingSec);
+      _syncDetailEditorForTrack(
+        id,
+        sectionName: editingSec,
+        switchTabOnClipSelect: switchTab,
+      );
       final decl =
           _activeTrackFile == TonaStudioController.mainWorkspaceFile
               ? _mainSourceDeclarationFocus(id)
@@ -331,7 +320,10 @@ extension TonaStudioControllerDelegates on TonaStudioController {
                 1);
     final byteOffset =
         (inst != null && inst.declarationSpan.endByte > 0)
-            ? inst.declarationSpan.startByte
+            ? TonaCodeMap.utf16OffsetFromUtf8Byte(
+              _sourceCode,
+              inst.declarationSpan.startByte,
+            )
             : _lineStartByteOffset(_sourceCode, line);
     return (line: line, byteOffset: byteOffset);
   }
@@ -367,6 +359,12 @@ extension TonaStudioControllerDelegates on TonaStudioController {
 
   void setCodeDrawerVisible(bool v) {
     _codeDrawerVisible = v;
+    notifyStudioChanged();
+  }
+
+  void setVideoStageMode(bool v) {
+    if (_videoStageMode == v) return;
+    _videoStageMode = v;
     notifyStudioChanged();
   }
 
@@ -832,48 +830,13 @@ extension TonaStudioControllerDelegates on TonaStudioController {
 
   /// Converts a UTF-16 [utf16Offset] into [text] (Flutter selection offsets) into the UTF-8 byte
   /// offset Rust expects, flooring offsets that split a surrogate pair.
-  static int utf8ByteOffsetOf(String text, int utf16Offset) {
-    var safeOffset = utf16Offset.clamp(0, text.length);
-    if (safeOffset > 0 &&
-        safeOffset < text.length &&
-        _isLeadSurrogate(text.codeUnitAt(safeOffset - 1))) {
-      safeOffset--;
-    }
-    return utf8.encode(text.substring(0, safeOffset)).length;
-  }
+  static int utf8ByteOffsetOf(String text, int utf16Offset) =>
+      TonaCodeMap.utf8ByteOffsetOf(text, utf16Offset);
 
   /// Converts a Rust UTF-8 [byteOffset] into [text] into a safe Flutter UTF-16 code-unit offset
   /// without ever splitting a UTF-16 surrogate pair.
-  static int utf16OffsetFromUtf8Byte(String text, int byteOffset) {
-    if (byteOffset <= 0 || text.isEmpty) return 0;
-    int utf8Count = 0;
-    int u16 = 0;
-    while (u16 < text.length && utf8Count < byteOffset) {
-      final cu = text.codeUnitAt(u16);
-      if (cu <= 0x7F) {
-        utf8Count += 1;
-        u16 += 1;
-      } else if (cu <= 0x7FF) {
-        if (utf8Count + 2 > byteOffset) break;
-        utf8Count += 2;
-        u16 += 1;
-      } else if (_isLeadSurrogate(cu) && u16 + 1 < text.length) {
-        if (utf8Count + 4 > byteOffset) break;
-        utf8Count += 4;
-        u16 += 2;
-      } else {
-        if (utf8Count + 3 > byteOffset) break;
-        utf8Count += 3;
-        u16 += 1;
-      }
-    }
-    return u16.clamp(0, text.length);
-  }
-
-  static bool _isLeadSurrogate(int codeUnit) =>
-      codeUnit >= _leadSurrogateMin && codeUnit <= _leadSurrogateMax;
-  static const int _leadSurrogateMin = 0xD800;
-  static const int _leadSurrogateMax = 0xDBFF;
+  static int utf16OffsetFromUtf8Byte(String text, int byteOffset) =>
+      TonaCodeMap.utf16OffsetFromUtf8Byte(text, byteOffset);
 
   void selectTrackFile(String path, {bool syncTrackSelection = true}) {
     if (path != _activeTrackFile) {
@@ -917,7 +880,11 @@ extension TonaStudioControllerDelegates on TonaStudioController {
     notifyStudioChanged();
   }
 
-  void selectTrackByIndex(int idx, {String? customTrackFile}) {
+  void selectTrackByIndex(
+    int idx, {
+    String? customTrackFile,
+    bool switchTab = true,
+  }) {
     if (preferencesVm.hoverInfoNotifier.value.startsWith('Sidechain:')) {
       setHoverInfo('');
     }
@@ -934,11 +901,20 @@ extension TonaStudioControllerDelegates on TonaStudioController {
       );
       final editingSec = currentEditingSectionName;
       _syncClipSelectionForTrackAndSection(id, editingSec);
-      _syncDetailEditorForTrack(id, sectionName: editingSec);
+      _syncDetailEditorForTrack(
+        id,
+        sectionName: editingSec,
+        switchTabOnClipSelect: switchTab,
+      );
     } else if (idx >= 0 && idx < _lens.instruments.length) {
       final id = _lens.instruments[idx].instrumentId;
       selectedId = id;
       _selectedInstrumentId = id;
+      _syncDetailEditorForTrack(
+        id,
+        sectionName: currentEditingSectionName,
+        switchTabOnClipSelect: switchTab,
+      );
     }
     if (customTrackFile != null) {
       selectTrackFile(customTrackFile, syncTrackSelection: false);
@@ -959,147 +935,185 @@ extension TonaStudioControllerDelegates on TonaStudioController {
     }
   }
 
-  void _syncUiSelectionFromCursor(String activeSrc, int byteOffset, int line) {
-    bool matchedSeqOrDrum = false;
-    for (int i = 0; i < _lens.melodicSequences.length; i++) {
-      final s = _lens.melodicSequences[i];
-      if (s.arraySpan.line == line ||
-          (s.arraySpan.endByte > 0 &&
-              byteOffset >= s.arraySpan.startByte &&
-              byteOffset <= s.arraySpan.endByte)) {
-        _selectedMelodicSequenceIndex = i;
-        _capturePinnedMelodicAnchor(i);
-        if (s.instrumentId.isNotEmpty) _selectedInstrumentId = s.instrumentId;
-        matchedSeqOrDrum = true;
-        break;
+  void _syncUiSelectionFromCursor(String activeSrc, int utf16Offset) {
+    final prevInstrumentId = _selectedInstrumentId;
+    final anchor = TonaCodeMap.resolveAtUtf16Offset(
+      source: activeSrc,
+      lens: _lens,
+      utf16Offset: utf16Offset,
+      sampleChops: detailEditor.sampleChops,
+    );
+    activeCodeAnchorNotifier.value = anchor.isMapped ? anchor : null;
+
+    if (anchor.sequenceIndex != null &&
+        anchor.sequenceIndex! < _lens.melodicSequences.length) {
+      _selectedMelodicSequenceIndex = anchor.sequenceIndex!;
+      _capturePinnedMelodicAnchor(anchor.sequenceIndex!);
+      if (anchor.kind == TonaCodeTargetKind.melodicStep &&
+          anchor.stepIndex != null) {
+        detailEditor.selectPianoRollStep(anchor.stepIndex!);
       }
     }
-    for (int i = 0; i < _lens.drumPatterns.length; i++) {
-      final d = _lens.drumPatterns[i];
-      if (d.callSpan.line == line ||
-          (d.callSpan.endByte > 0 &&
-              byteOffset >= d.callSpan.startByte &&
-              byteOffset <= d.callSpan.endByte)) {
-        _selectedDrumPatternIndex = i;
-        _capturePinnedDrumAnchor(i);
-        if (d.instrumentId.isNotEmpty) _selectedInstrumentId = d.instrumentId;
-        matchedSeqOrDrum = true;
-        break;
-      }
+    if (anchor.drumPatternIndex != null &&
+        anchor.drumPatternIndex! < _lens.drumPatterns.length) {
+      _selectedDrumPatternIndex = anchor.drumPatternIndex!;
+      _capturePinnedDrumAnchor(anchor.drumPatternIndex!);
     }
-    for (final inst in _lens.instruments) {
-      if (inst.declarationSpan.line == line ||
-          (inst.declarationSpan.endByte > 0 &&
-              byteOffset >= inst.declarationSpan.startByte &&
-              byteOffset <= inst.declarationSpan.endByte) ||
-          inst.effects.any((fx) => fx.hopSpan.line == line)) {
-        _selectedInstrumentId = inst.instrumentId;
-        if (!matchedSeqOrDrum) {
-          if (activeMelodicSequence?.instrumentId != inst.instrumentId) {
-            final editSec = _normSeqSection(currentEditingSectionName);
-            final bySec =
-                editSec.isEmpty
-                    ? -1
-                    : _lens.melodicSequences.indexWhere(
-                      (s) =>
-                          s.instrumentId == inst.instrumentId &&
-                          _normSeqSection(s.sectionName) == editSec,
-                    );
-            final seqIdx =
-                bySec >= 0
-                    ? bySec
-                    : _lens.melodicSequences.indexWhere(
-                      (s) => s.instrumentId == inst.instrumentId,
-                    );
-            if (seqIdx >= 0) {
-              _selectedMelodicSequenceIndex = seqIdx;
-              _capturePinnedMelodicAnchor(seqIdx);
-            }
-          }
-          if (activeDrumPattern?.instrumentId != inst.instrumentId) {
-            final editSec = _normSeqSection(currentEditingSectionName);
-            final bySec =
-                editSec.isEmpty
-                    ? -1
-                    : _lens.drumPatterns.indexWhere(
-                      (d) =>
-                          d.instrumentId == inst.instrumentId &&
-                          _normSeqSection(d.sectionName) == editSec,
-                    );
-            final drumIdx =
-                bySec >= 0
-                    ? bySec
-                    : _lens.drumPatterns.indexWhere(
-                      (d) => d.instrumentId == inst.instrumentId,
-                    );
-            if (drumIdx >= 0) {
-              _selectedDrumPatternIndex = drumIdx;
-              _capturePinnedDrumAnchor(drumIdx);
-            }
-          }
-        }
-        break;
-      }
+    if (anchor.sampleChopIndex != null &&
+        anchor.sampleChopIndex! < detailEditor.sampleChops.length) {
+      detailEditor.selectSampleChop(anchor.sampleChopIndex!);
     }
-    final srcLines = activeSrc.split('\n');
-    if (line >= 1 && line <= srcLines.length) {
-      final lineText = srcLines[line - 1].trimLeft();
-      for (int i = 0; i < detailEditor.sampleChops.length; i++) {
-        final chop = detailEditor.sampleChops[i];
-        if (_lineDeclaresTrackIdent(lineText, chop.instrumentId)) {
-          detailEditor.selectSampleChop(i);
-          _selectedInstrumentId = chop.instrumentId;
-          break;
-        }
-      }
-      if (!matchedSeqOrDrum) {
-        for (int i = 0; i < _lens.melodicSequences.length; i++) {
-          final s = _lens.melodicSequences[i];
-          if (s.instrumentId.isNotEmpty &&
-              lineText.startsWith('${s.instrumentId}.${s.methodName}')) {
-            _selectedMelodicSequenceIndex = i;
-            _selectedInstrumentId = s.instrumentId;
-            break;
+    final resolvedTrack = anchor.trackId;
+    if (resolvedTrack != null && resolvedTrack.isNotEmpty) {
+      _selectedInstrumentId = resolvedTrack;
+      if (anchor.sequenceIndex == null && anchor.drumPatternIndex == null) {
+        final editSec = _normSeqSection(
+          anchor.sectionName ?? currentEditingSectionName,
+        );
+        if (activeMelodicSequence?.instrumentId != resolvedTrack) {
+          final bySec =
+              editSec.isEmpty
+                  ? -1
+                  : _lens.melodicSequences.indexWhere(
+                    (s) =>
+                        s.instrumentId == resolvedTrack &&
+                        _normSeqSection(s.sectionName) == editSec,
+                  );
+          final seqIdx =
+              bySec >= 0
+                  ? bySec
+                  : _lens.melodicSequences.indexWhere(
+                    (s) => s.instrumentId == resolvedTrack,
+                  );
+          if (seqIdx >= 0) {
+            _selectedMelodicSequenceIndex = seqIdx;
+            _capturePinnedMelodicAnchor(seqIdx);
           }
         }
-        for (int i = 0; i < _lens.drumPatterns.length; i++) {
-          final d = _lens.drumPatterns[i];
-          if (d.instrumentId.isNotEmpty &&
-              lineText.startsWith('${d.instrumentId}.${d.methodName}')) {
-            _selectedDrumPatternIndex = i;
-            _selectedInstrumentId = d.instrumentId;
-            break;
+        if (activeDrumPattern?.instrumentId != resolvedTrack) {
+          final bySec =
+              editSec.isEmpty
+                  ? -1
+                  : _lens.drumPatterns.indexWhere(
+                    (d) =>
+                        d.instrumentId == resolvedTrack &&
+                        _normSeqSection(d.sectionName) == editSec,
+                  );
+          final drumIdx =
+              bySec >= 0
+                  ? bySec
+                  : _lens.drumPatterns.indexWhere(
+                    (d) => d.instrumentId == resolvedTrack,
+                  );
+          if (drumIdx >= 0) {
+            _selectedDrumPatternIndex = drumIdx;
+            _capturePinnedDrumAnchor(drumIdx);
           }
         }
       }
-      for (final inst in _lens.instruments) {
-        if (_lineDeclaresTrackIdent(lineText, inst.instrumentId)) {
-          _selectedInstrumentId = inst.instrumentId;
-          break;
-        }
+      if (prevInstrumentId != resolvedTrack) {
+        deviceChain.syncFromLensAndSource(
+          _lens,
+          _sourceCode,
+          selectedTrackId: resolvedTrack,
+        );
       }
+      _syncClipSelectionForTrackAndSection(
+        resolvedTrack,
+        anchor.sectionName ?? currentEditingSectionName,
+      );
     }
+  }
+
+  /// Focuses the code editor directly onto [stepIndex] inside melodic sequence [sequenceIndex].
+  TonaCodeSelectionAnchor? focusCodeForMelodicStep(
+    int sequenceIndex,
+    int stepIndex,
+  ) {
+    if (sequenceIndex < 0 || sequenceIndex >= _lens.melodicSequences.length) {
+      return null;
+    }
+    final activeSrc = activeFileSourceCode;
+    final seq = _lens.melodicSequences[sequenceIndex];
+    final anchor = TonaCodeMap.resolveSpanForMelodicStep(
+      source: activeSrc,
+      sequence: seq,
+      stepIndex: stepIndex,
+      sections: _lens.sections,
+    );
+    if (anchor == null) return null;
+    activeCodeAnchorNotifier.value = anchor;
+    focusScriptAtLineAndBroadcast(
+      anchor.line,
+      byteOffset: anchor.utf16Start,
+      trackId: anchor.trackId,
+    );
+    return anchor;
+  }
+
+  /// Focuses the code editor directly onto [stepIndex] inside drum pattern [patternIndex].
+  TonaCodeSelectionAnchor? focusCodeForDrumStep(
+    int patternIndex,
+    int stepIndex,
+  ) {
+    if (patternIndex < 0 || patternIndex >= _lens.drumPatterns.length) {
+      return null;
+    }
+    final activeSrc = activeFileSourceCode;
+    final pat = _lens.drumPatterns[patternIndex];
+    final anchor = TonaCodeMap.resolveSpanForDrumStep(
+      source: activeSrc,
+      pattern: pat,
+      stepIndex: stepIndex,
+      sections: _lens.sections,
+    );
+    if (anchor == null) return null;
+    activeCodeAnchorNotifier.value = anchor;
+    focusScriptAtLineAndBroadcast(
+      anchor.line,
+      byteOffset: anchor.utf16Start,
+      trackId: anchor.trackId,
+    );
+    return anchor;
+  }
+
+  /// Resolves the active code token anchor corresponding to [beat] (or the current playhead).
+  TonaCodeSelectionAnchor? resolveCodeAnchorForPlayhead({
+    double? beat,
+    String? preferredTrackId,
+  }) => TonaCodeMap.resolveSpanForPlayheadBeat(
+    source: activeFileSourceCode,
+    lens: _lens,
+    beat: beat ?? transport.playheadBeat,
+    preferredTrackId: preferredTrackId ?? _selectedInstrumentId,
+  );
+
+  /// Seeks the transport playhead to the arrangement beat of the current code cursor anchor.
+  double? seekPlayheadToCodeCursor({bool wrapToLoop = false}) {
+    final anchor =
+        activeCodeAnchor ??
+        TonaCodeMap.resolveAtUtf16Offset(
+          source: activeFileSourceCode,
+          lens: _lens,
+          utf16Offset: _cursorByteOffset,
+          sampleChops: detailEditor.sampleChops,
+        );
+    final targetBeat = anchor.beatInSong;
+    if (targetBeat == null) return null;
+    seekToBeat(targetBeat, wrapToLoop: wrapToLoop);
+    return targetBeat;
   }
 
   void updateCursorOffset(int offset, {String? sourceOverride}) {
     final activeSrc = sourceOverride ?? activeFileSourceCode;
     _cursorByteOffset = offset.clamp(0, activeSrc.length);
-    int line = 1;
-    int col = 1;
-    for (int i = 0; i < _cursorByteOffset && i < activeSrc.length; i++) {
-      if (activeSrc.codeUnitAt(i) == 0x0A) {
-        line++;
-        col = 1;
-      } else {
-        col++;
-      }
-    }
-    _activeLineNumber = line;
-    _syncUiSelectionFromCursor(activeSrc, _cursorByteOffset, line);
+    final lc = TonaCodeMap.lineAndColumnAtUtf16(activeSrc, _cursorByteOffset);
+    _activeLineNumber = lc.line;
+    _syncUiSelectionFromCursor(activeSrc, _cursorByteOffset);
     refreshCompletions(_cursorByteOffset, sourceOverride: activeSrc);
     broadcastLocalPresenceFrame(
-      cursorLine: line,
-      cursorCol: col,
+      cursorLine: lc.line,
+      cursorCol: lc.column,
       selectedTrackId: _selectedInstrumentId,
       selectedClipId: activeClipId,
       nowMs: _nextUnthrottledPresenceMs(),
@@ -1108,7 +1122,10 @@ extension TonaStudioControllerDelegates on TonaStudioController {
       collab.sendWsMessage(<String, dynamic>{
         'type': 'update_cursor',
         'peer_id': localPeerId,
-        'cursor_byte': utf8ByteOffsetOf(activeSrc, _cursorByteOffset),
+        'cursor_byte': TonaCodeMap.utf8ByteOffsetOf(
+          activeSrc,
+          _cursorByteOffset,
+        ),
         'active_section': _telemetry.activeSection,
         'active_instrument': _selectedInstrumentId,
       });
@@ -1138,46 +1155,6 @@ extension TonaStudioControllerDelegates on TonaStudioController {
           (TouchCompletionItem i) => !_bannedAppendixBTokens.contains(i.label),
         )
         .toList(growable: false);
-  }
-
-  String resolveActiveTargetNodeName([String? explicitNode]) {
-    if (explicitNode != null &&
-        explicitNode.trim().isNotEmpty &&
-        explicitNode.trim() != 'global') {
-      return explicitNode.trim();
-    }
-    return selectedInstrumentId ??
-        selectedArrangementTrackId ??
-        (_lens.instruments.isNotEmpty
-            ? _lens.instruments.first.instrumentId
-            : 'sub');
-  }
-
-  void setLiveNodeParameter(
-    String nodeName,
-    String paramName,
-    double value, {
-    int? ccNumber,
-  }) {
-    if (!value.isFinite) return;
-    final targetNode = resolveActiveTargetNodeName(nodeName);
-    _webAudio.setNodeParameter(targetNode, paramName, value);
-    preferencesViewModel.midiLearnManager.sendFeedbackForParam(
-      targetNode,
-      paramName,
-      value,
-    );
-    final payload = <String, dynamic>{
-      'cmd': 'set_node_parameter',
-      'node_name': targetNode,
-      'param_name': paramName,
-      'value': value,
-    };
-    if (bridge.isNativeFfiBound) {
-      bridge.executeNativeCommandSync(payload);
-    } else if (webBridge == null) {
-      bridge.nativeExecutor.postCommand(payload);
-    }
   }
 
   static Color parseTrackColorHex(String? rawHex) {

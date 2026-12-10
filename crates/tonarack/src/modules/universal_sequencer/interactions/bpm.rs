@@ -1,13 +1,13 @@
 //! BPM arrow, drag, motion, and keyboard numeric entry handlers for `Universal Sequencer`.
 
 use bevy::prelude::{
-    ButtonInput, Changed, Commands, Entity, KeyCode, MessageReader, MouseButton, Query, Res,
-    ResMut, With, format,
+    ButtonInput, Changed, Entity, KeyCode, MessageReader, MouseButton, Query, Res, ResMut, With,
+    format,
 };
-use vut::Interaction;
+use vut::{DirectNumericEntry, Interaction, parse_direct_numeric_value};
 
 use crate::modules::universal_sequencer::{
-    BpmInputBuffer, BpmInteractionState, SequencerBpmArrow, SequencerBpmDisplay,
+    BpmInteractionState, SequencerBpmArrow, SequencerBpmDisplay,
 };
 
 type BpmDisplayQuery<'w, 's> = Query<
@@ -52,10 +52,10 @@ pub fn handle_bpm_arrows(
     }
 }
 
-/// Starts a BPM drag or enters text-input mode on a short click of [`SequencerBpmDisplay`].
+/// Starts a BPM drag or activates [`DirectNumericEntry`] on a short click of [`SequencerBpmDisplay`].
 pub fn handle_bpm_drag(
-    mut commands: Commands,
     mut query: BpmDisplayQuery,
+    mut entry_query: Query<&mut DirectNumericEntry, With<SequencerBpmDisplay>>,
     mut state: ResMut<BpmInteractionState>,
     tonarack_state: Res<crate::core::state::TonaRackState>,
     input: Res<ButtonInput<MouseButton>>,
@@ -77,10 +77,11 @@ pub fn handle_bpm_drag(
         state.dragging = None;
         if state.accumulated_drag.abs() < BPM_CLICK_THRESHOLD_PX
             && let Some(s) = tonarack_state.get_global::<crate::core::data_model::GlobalSettings>()
+            && let Ok(mut entry) = entry_query.get_mut(entity)
         {
-            commands
-                .entity(entity)
-                .insert(BpmInputBuffer(format!("{:.1}", s.bpm)));
+            entry.active = true;
+            entry.original_value = s.bpm;
+            entry.buffer = format!("{:.1}", s.bpm);
         }
     }
 }
@@ -111,14 +112,16 @@ pub fn handle_bpm_motion(
     }
 }
 
-/// Processes digit/enter/escape keyboard input for an active [`BpmInputBuffer`].
+/// Processes digit/enter/escape keyboard input for an active [`DirectNumericEntry`] on [`SequencerBpmDisplay`].
 pub fn handle_bpm_input(
-    mut commands: Commands,
-    mut query: Query<(Entity, &mut BpmInputBuffer), With<SequencerBpmDisplay>>,
-    keyboard: ResMut<ButtonInput<KeyCode>>,
+    mut query: Query<&mut DirectNumericEntry, With<SequencerBpmDisplay>>,
+    keyboard: Res<ButtonInput<KeyCode>>,
     mut tonarack_state: ResMut<crate::core::state::TonaRackState>,
 ) {
-    for (entity, mut buffer) in &mut query {
+    for mut entry in &mut query {
+        if !entry.active {
+            continue;
+        }
         let mut commit = false;
         let mut cancel = false;
 
@@ -127,22 +130,22 @@ pub fn handle_bpm_input(
         } else if keyboard.just_pressed(KeyCode::Escape) {
             cancel = true;
         } else if keyboard.just_pressed(KeyCode::Backspace) {
-            buffer.0.pop();
+            entry.buffer.pop();
         } else {
             for key in keyboard.get_just_pressed() {
                 match key {
-                    KeyCode::Digit0 | KeyCode::Numpad0 => buffer.0.push('0'),
-                    KeyCode::Digit1 | KeyCode::Numpad1 => buffer.0.push('1'),
-                    KeyCode::Digit2 | KeyCode::Numpad2 => buffer.0.push('2'),
-                    KeyCode::Digit3 | KeyCode::Numpad3 => buffer.0.push('3'),
-                    KeyCode::Digit4 | KeyCode::Numpad4 => buffer.0.push('4'),
-                    KeyCode::Digit5 | KeyCode::Numpad5 => buffer.0.push('5'),
-                    KeyCode::Digit6 | KeyCode::Numpad6 => buffer.0.push('6'),
-                    KeyCode::Digit7 | KeyCode::Numpad7 => buffer.0.push('7'),
-                    KeyCode::Digit8 | KeyCode::Numpad8 => buffer.0.push('8'),
-                    KeyCode::Digit9 | KeyCode::Numpad9 => buffer.0.push('9'),
-                    KeyCode::Period | KeyCode::NumpadDecimal if !buffer.0.contains('.') => {
-                        buffer.0.push('.');
+                    KeyCode::Digit0 | KeyCode::Numpad0 => entry.buffer.push('0'),
+                    KeyCode::Digit1 | KeyCode::Numpad1 => entry.buffer.push('1'),
+                    KeyCode::Digit2 | KeyCode::Numpad2 => entry.buffer.push('2'),
+                    KeyCode::Digit3 | KeyCode::Numpad3 => entry.buffer.push('3'),
+                    KeyCode::Digit4 | KeyCode::Numpad4 => entry.buffer.push('4'),
+                    KeyCode::Digit5 | KeyCode::Numpad5 => entry.buffer.push('5'),
+                    KeyCode::Digit6 | KeyCode::Numpad6 => entry.buffer.push('6'),
+                    KeyCode::Digit7 | KeyCode::Numpad7 => entry.buffer.push('7'),
+                    KeyCode::Digit8 | KeyCode::Numpad8 => entry.buffer.push('8'),
+                    KeyCode::Digit9 | KeyCode::Numpad9 => entry.buffer.push('9'),
+                    KeyCode::Period | KeyCode::NumpadDecimal if !entry.buffer.contains('.') => {
+                        entry.buffer.push('.');
                     }
                     _ => {}
                 }
@@ -150,20 +153,26 @@ pub fn handle_bpm_input(
         }
 
         if commit {
-            match buffer.0.parse::<f32>() {
-                Ok(val) if val.is_finite() => {
-                    if let Some(global_settings) =
-                        tonarack_state.get_global_mut::<crate::core::data_model::GlobalSettings>()
-                    {
-                        global_settings.bpm = val.clamp(MIN_BPM, MAX_BPM);
-                    }
+            if let Some(val) = parse_direct_numeric_value(&entry.buffer, MIN_BPM, MAX_BPM) {
+                if let Some(global_settings) =
+                    tonarack_state.get_global_mut::<crate::core::data_model::GlobalSettings>()
+                {
+                    global_settings.bpm = val;
                 }
-                Ok(_) => bevy::log::debug!("Ignoring non-finite BPM input '{}'", buffer.0),
-                Err(err) => bevy::log::debug!("Ignoring invalid BPM input '{}': {err}", buffer.0),
+            } else {
+                bevy::log::debug!("Ignoring invalid BPM input '{}'", entry.buffer);
             }
-            commands.entity(entity).remove::<BpmInputBuffer>();
+            entry.active = false;
+            entry.buffer.clear();
         } else if cancel {
-            commands.entity(entity).remove::<BpmInputBuffer>();
+            let restored = entry.original_value;
+            if let Some(global_settings) =
+                tonarack_state.get_global_mut::<crate::core::data_model::GlobalSettings>()
+            {
+                global_settings.bpm = restored;
+            }
+            entry.active = false;
+            entry.buffer.clear();
         }
     }
 }
@@ -221,6 +230,76 @@ mod tests {
         assert!(
             (bpm - 125.0).abs() < 1e-4,
             "Dragging BPM up by 10px from 120.0 should set BPM to 125.0, got {bpm}"
+        );
+    }
+
+    #[test]
+    fn test_handle_bpm_input_commits_and_cancels_direct_numeric_entry() {
+        let mut app = App::new();
+        app.init_resource::<crate::core::state::TonaRackState>();
+        app.init_resource::<ButtonInput<KeyCode>>();
+        app.add_systems(Update, handle_bpm_input);
+
+        let display = app
+            .world_mut()
+            .spawn((
+                SequencerBpmDisplay,
+                DirectNumericEntry {
+                    active: true,
+                    buffer: "138.5".to_string(),
+                    original_value: 120.0,
+                },
+            ))
+            .id();
+
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .press(KeyCode::Enter);
+        app.update();
+
+        let bpm_after_commit = app
+            .world()
+            .resource::<crate::core::state::TonaRackState>()
+            .get_global::<crate::core::data_model::GlobalSettings>()
+            .unwrap()
+            .bpm;
+        assert!((bpm_after_commit - 138.5).abs() < 1e-4);
+        assert!(
+            !app.world()
+                .get::<DirectNumericEntry>(display)
+                .unwrap()
+                .active
+        );
+
+        // Escape restores original_value and clears active state.
+        {
+            let mut entry = app
+                .world_mut()
+                .get_mut::<DirectNumericEntry>(display)
+                .unwrap();
+            entry.active = true;
+            entry.original_value = 138.5;
+            entry.buffer = "999".to_string();
+        }
+        {
+            let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keys.clear();
+            keys.press(KeyCode::Escape);
+        }
+        app.update();
+
+        let bpm_after_cancel = app
+            .world()
+            .resource::<crate::core::state::TonaRackState>()
+            .get_global::<crate::core::data_model::GlobalSettings>()
+            .unwrap()
+            .bpm;
+        assert!((bpm_after_cancel - 138.5).abs() < 1e-4);
+        assert!(
+            !app.world()
+                .get::<DirectNumericEntry>(display)
+                .unwrap()
+                .active
         );
     }
 }

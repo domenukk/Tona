@@ -202,10 +202,14 @@ pub fn handle_create_comp_zone(
 
 /// Handles the flattening of a comp into a single audio clip.
 #[cfg(any(target_arch = "wasm32", not(feature = "std")))]
-pub const fn handle_flatten_comp(
-    _trigger: On<FlattenComp>,
+pub fn handle_flatten_comp(
+    trigger: On<FlattenComp>,
     _q_state: Query<&mut ArrangementTimelineState>,
 ) {
+    warn!(
+        track_index = trigger.event().track_index,
+        "ArrangementTimeline::handle_flatten_comp requires native filesystem WAV I/O (unavailable on wasm32/no_std)"
+    );
 }
 
 /// Handles the flattening of a comp into a single audio clip.

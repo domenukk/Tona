@@ -12,6 +12,7 @@ import '../../core/icons/tona_icons.dart';
 import '../../core/input/keymap_controller.dart'
     hide KeymapController, KeymapProfile, KeymapConflict;
 import '../../core/keymap/keymap_controller.dart';
+import '../../core/models/code_pad_modes.dart';
 import '../../core/models/studio_preferences_models.dart';
 import '../../core/widgets/tactile_log_fader.dart';
 import '../../core/widgets/tactile_rotary_knob.dart';

@@ -315,7 +315,7 @@ impl SequencerEngine {
         };
 
         for src in pattern.active_notes() {
-            if (src.step.fast_floor() as usize) != step {
+            if src.step < 0.0 || (src.step.fast_floor() as usize) != step {
                 continue;
             }
             if self.scratch_notes.len() >= self.scratch_notes.capacity() {

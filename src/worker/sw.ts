@@ -347,6 +347,7 @@
     './live_session_bridge.js',
     './wasm_plugin_host.js',
     './web_video_muxer.js',
+    './vocal_models.js',
     './tonband.js',
     './tona_rust_worklet.js',
     './tona_studio_worker.js',

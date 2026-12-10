@@ -18,6 +18,9 @@ const String kStudioStorageCodeKey = 'tona_studio_persisted_code';
 /// Storage key for persisting active script revision in browser localStorage.
 const String kStudioStorageRevKey = 'tona_studio_persisted_rev';
 
+/// Storage key tracking the user's most recently active project/session ID across reloads.
+const String kStudioStorageActiveProjectKey = 'tona_studio_active_project_v1';
+
 const Duration _kInteractiveBridgeTimeout = Duration(seconds: 12);
 const Duration _kNonBrowserBridgeTimeout = Duration(milliseconds: 3500);
 const Duration _kLongExportBridgeTimeout = Duration(seconds: 180);
@@ -278,18 +281,34 @@ class StudioBridgeWeb {
   String get projectId => _projectId;
 
   /// Switches the active session project ID (`#s=<hash>`), isolating storage keys and worker snapshots.
-  void setProjectId(String nextProjectId) {
+  void setProjectId(
+    String nextProjectId, {
+    bool preserveCurrentSource = false,
+  }) {
     final normalized = normalizeWebSessionProjectId(nextProjectId);
     if (normalized == _projectId) return;
     _flushPendingStorageSave();
+    final previousCode = _persistedCode;
+    final previousRev = _persistedRev;
     _projectId = normalized;
     _latestSampleCasRefs = null;
     _recordedTakeCasRefs.clear();
+    if (preserveCurrentSource && previousCode.isNotEmpty) {
+      browserStorageSetItem(
+        studioStorageCodeKeyForProject(_projectId),
+        previousCode,
+      );
+      browserStorageSetItem(
+        studioStorageRevKeyForProject(_projectId),
+        '$previousRev',
+      );
+    }
     _reloadPersistedStorage();
     if (!_disposed) {
       _transport.postMessage(<String, Object?>{
         'type': 'switch_project',
         'projectId': _projectId,
+        if (preserveCurrentSource) 'preserveCurrentSource': true,
       });
     }
   }
@@ -357,6 +376,9 @@ class StudioBridgeWeb {
 
   void _savePersistedStorage() {
     if (_persistedCode.isNotEmpty) {
+      if (_persistedCode.trim() != AppConstants.defaultStarterScript.trim()) {
+        browserStorageSetItem(kStudioStorageActiveProjectKey, _projectId);
+      }
       browserStorageSetItem(
         studioStorageCodeKeyForProject(_projectId),
         _persistedCode,

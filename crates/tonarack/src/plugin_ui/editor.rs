@@ -1,7 +1,26 @@
-use std::{sync::Arc, thread};
+use std::thread;
 
 use baseview::{WindowSettings, dpi::LogicalSize};
-use nih_plug::prelude::*;
+
+/// Default logical editor width in pixels.
+pub const EDITOR_DEFAULT_WIDTH: u32 = 1280;
+/// Default logical editor height in pixels.
+pub const EDITOR_DEFAULT_HEIGHT: u32 = 800;
+
+/// Platform-native parent window handle passed by a plugin host (e.g. VST3 `IPlugView::attached`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParentWindowHandle {
+    /// X11 window identifier (`X11EmbedWindowID`).
+    X11Window(u32),
+    /// macOS `AppKit` `NSView*` pointer.
+    AppKitNsView(*mut core::ffi::c_void),
+    /// Windows Win32 `HWND` handle.
+    Win32Hwnd(*mut core::ffi::c_void),
+}
+
+// SAFETY: `ParentWindowHandle` carries an opaque OS window handle value only used on the
+// host UI thread when attaching a child view.
+unsafe impl Send for ParentWindowHandle {}
 
 struct Rwh06Parent(ParentWindowHandle);
 
@@ -38,34 +57,38 @@ impl raw_window_handle::HasWindowHandle for Rwh06Parent {
     }
 }
 
-/// A simple implementation of the `NIH_plug` Editor trait.
-/// Supports popping out into a floating window, or embedding natively.
-#[derive(Debug)]
+/// First-party native plugin editor host backed by `baseview` (`MIT OR Apache-2.0`).
+/// Supports popping out into a floating window or embedding natively into a DAW host view.
+#[derive(Debug, Clone, Copy, Default)]
 pub struct TonaRackPluginEditor {
+    /// When `true`, spawns a standalone floating Bevy window instead of embedding via `baseview`.
     pub is_floating: bool,
 }
 
-impl Editor for TonaRackPluginEditor {
-    fn spawn(
-        &self,
-        parent: ParentWindowHandle,
-        _: Arc<dyn GuiContext>,
-    ) -> Box<dyn std::any::Any + Send> {
-        let is_floating = self.is_floating;
+impl TonaRackPluginEditor {
+    /// Returns the preferred logical editor dimensions `(width, height)`.
+    #[must_use]
+    pub const fn size(&self) -> (u32, u32) {
+        (EDITOR_DEFAULT_WIDTH, EDITOR_DEFAULT_HEIGHT)
+    }
 
-        if is_floating {
-            // "Pop out" mode: Run standard Bevy directly on a background thread.
-            // Note: Since be run entirely standalone using winit, it bypasses parent window limitations.
+    /// Attaches the editor to a host-owned parent window handle or spawns a floating window.
+    #[must_use]
+    pub fn spawn(&self, parent: ParentWindowHandle) -> EditorHandle {
+        if self.is_floating {
+            // "Pop out" mode: run standard Bevy standalone using winit.
             thread::spawn(|| {
-                let mut app = crate::create_app(false); // UI enabled
+                let mut app = crate::create_app(false);
                 app.run();
             });
         } else {
-            // Embedded mode: Spin up baseview on the parent window.
             let parent_rwh = Rwh06Parent(parent);
             let window_info = WindowSettings::new()
-                .with_title("Tona")
-                .with_size(LogicalSize::new(1280.0, 800.0))
+                .with_title("TonaRack")
+                .with_size(LogicalSize::new(
+                    f64::from(EDITOR_DEFAULT_WIDTH),
+                    f64::from(EDITOR_DEFAULT_HEIGHT),
+                ))
                 .with_parent(&parent_rwh);
 
             match baseview::Window::create(window_info, |_| Ok(BaseviewBevyHandler {})) {
@@ -80,22 +103,17 @@ impl Editor for TonaRackPluginEditor {
             }
         }
 
-        Box::new(EditorHandle {})
+        EditorHandle {}
     }
 
-    fn size(&self) -> (u32, u32) {
-        (1280, 800)
+    /// Updates the display scale factor; returns `true` when accepted.
+    #[must_use]
+    pub const fn set_scale_factor(&self, scale: f32) -> bool {
+        scale.is_finite() && scale > 0.0
     }
-
-    fn set_scale_factor(&self, _: f32) -> bool {
-        true
-    }
-
-    fn param_value_changed(&self, _: &str, _: f32) {}
-    fn param_modulation_changed(&self, _: &str, _: f32) {}
-    fn param_values_changed(&self) {}
 }
 
+/// Lifetime guard returned by [`TonaRackPluginEditor::spawn`].
 #[derive(Debug)]
 pub struct EditorHandle {}
 
@@ -103,7 +121,6 @@ struct BaseviewBevyHandler {}
 
 impl baseview::WindowHandler for BaseviewBevyHandler {
     fn draw(&self) -> Result<(), baseview::HandlerError> {
-        // Manually step the Bevy App here if we bound it!
         Ok(())
     }
 
@@ -112,7 +129,6 @@ impl baseview::WindowHandler for BaseviewBevyHandler {
     }
 
     fn on_event(&self, _: baseview::Event) -> baseview::EventStatus {
-        // Translate baseview::Event to Bevy Input events
         baseview::EventStatus::Ignored
     }
 }

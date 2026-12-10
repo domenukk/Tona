@@ -27,7 +27,7 @@ use crate::events::{TimedCvEvent, TimedMidiEvent};
     multi_track_record_param(Control, default = 0.0, min = 0.0, max = 1.0, doc = "Multi-Track Record Modulation"),
     groove_amount(Control, default = 0.0, min = 0.0, max = 1.0, doc = "Groove Amount Modulation"),
     quantize(Control, default = 0.0, min = 0.0, max = 1.0, doc = "Quantize Toggle Modulation"),
-    quantize_grid(Control, default = 0.0, min = 0.0, max = 4.0, doc = "Quantize Grid Modulation")
+    quantize_grid(Control, default = 0.0, min = 0.0, max = 6.0, doc = "Quantize Grid Modulation")
 )]
 #[outputs(
     midi_out_(Midi, count = "self.track_count", required, doc = "MIDI output Track"),
@@ -506,7 +506,7 @@ impl SequencerNode {
                 let matches_lane = |lane_target: &str| {
                     lane_target == target
                         || allow_bare_param.is_some_and(|param| lane_target == param)
-                        || Self::canonicalize_automation_target(lane_target) == target
+                        || Self::canonical_target_matches(lane_target, target)
                 };
                 if pattern.fill_active {
                     for (t, lane) in &pattern.fill_automation_lanes {

@@ -46,11 +46,12 @@ pub(crate) fn sanitize_download_stem(raw: &str) -> String {
         if ch.is_ascii_alphanumeric() || ch == '-' {
             stem.push(ch);
             prev_underscore = false;
-        } else if ch == '_' || ch.is_whitespace() || !ch.is_control() {
-            if !stem.is_empty() && !prev_underscore {
-                stem.push('_');
-                prev_underscore = true;
-            }
+        } else if (ch == '_' || ch.is_whitespace() || !ch.is_control())
+            && !stem.is_empty()
+            && !prev_underscore
+        {
+            stem.push('_');
+            prev_underscore = true;
         }
         if stem.len() >= MAX_DOWNLOAD_STEM_CHARS {
             break;

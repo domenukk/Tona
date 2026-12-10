@@ -1,16 +1,18 @@
 //! Extended DSP module registrations for `ModuleRegistry`.
 
+#[cfg(feature = "all_modules")]
+use super::MODULE_DJ_REMIX_DECK;
 use super::{
     Box, MODULE_ADDITIVE, MODULE_ARPEGGIATOR, MODULE_ARRANGER, MODULE_AUDIO_CLIP,
     MODULE_CHORD_RESONATOR, MODULE_CHORDIFIER, MODULE_CLAP_SYNTH, MODULE_CLIP_LAUNCHER,
     MODULE_CODEC_LOSS, MODULE_CUE_MIX, MODULE_CV_GATE, MODULE_DJ_DECK, MODULE_DJ_EQ,
-    MODULE_DJ_ERA_MATCH, MODULE_DJ_FREEZE, MODULE_DJ_FX, MODULE_DJ_REMIX_DECK, MODULE_DJ_TIMECODE,
-    MODULE_DYNAMIC_EQ, MODULE_ENVELOPE_FOLLOWER, MODULE_FILTER_SELECTION, MODULE_FREQUENCY_SHIFTER,
+    MODULE_DJ_ERA_MATCH, MODULE_DJ_FREEZE, MODULE_DJ_FX, MODULE_DJ_TIMECODE, MODULE_DYNAMIC_EQ,
+    MODULE_ENVELOPE_FOLLOWER, MODULE_FILTER_SELECTION, MODULE_FREQUENCY_SHIFTER,
     MODULE_GRAIN_DELAY, MODULE_GRANULAR, MODULE_HIHAT_SYNTH, MODULE_HOWLER, MODULE_KICK_SYNTH,
     MODULE_LINEAR_PHASE_EQ, MODULE_LIVE_LOOPER, MODULE_LOFI_DECK, MODULE_LOOPER,
     MODULE_MULTIBAND_COMP, MODULE_MULTIBAND_COMPRESSOR, MODULE_MULTIBAND_TRANSIENT,
-    MODULE_MULTITAP_DELAY, MODULE_NOISE_GATE, MODULE_OSCILLATOR, MODULE_OVERDRIVE,
-    MODULE_PHASE_DISTORTION, MODULE_RANDOM, MODULE_RESONATOR, MODULE_SNARE_SYNTH,
+    MODULE_MULTITAP_DELAY, MODULE_NEURAL_AMP, MODULE_NOISE_GATE, MODULE_OSCILLATOR,
+    MODULE_OVERDRIVE, MODULE_PHASE_DISTORTION, MODULE_RANDOM, MODULE_RESONATOR, MODULE_SNARE_SYNTH,
     MODULE_SOFT_CLIPPER, MODULE_SPECTRAL_BALANCER, MODULE_SPECTRAL_DEMASK, MODULE_SPRING,
     MODULE_SUBHARMONIC, MODULE_TURING_MACHINE, MODULE_UPWARD_COMPRESSOR, MODULE_VECTOR_SYNTH,
     MODULE_WARP, MODULE_WAVEGUIDE, MODULE_WAVETABLE, MODULE_ZDF_FILTER, ModuleDescriptor,
@@ -588,6 +590,33 @@ impl ModuleRegistry {
         });
 
         reg.register(ModuleDescriptor {
+            name: MODULE_NEURAL_AMP,
+            category: "distortion",
+            aliases: &["nam", "amp_sim", "amp_modeler", "guitar_amp"],
+            parameter_aliases: &[
+                ("drive", "input_gain"),
+                ("in_gain", "input_gain"),
+                ("gain", "output_gain"),
+                ("out_gain", "output_gain"),
+                ("level", "output_gain"),
+                ("threshold", "gate"),
+                ("noise_gate", "gate"),
+                ("low", "bass"),
+                ("high", "treble"),
+                ("slim", "quality"),
+                ("slimmable", "quality"),
+                ("dual_mono", "stereo_mode"),
+                ("calibration", "calibrate"),
+                ("loudness", "target_loudness"),
+                ("model_path", "model"),
+                ("path", "model"),
+            ],
+            macro_parameters: &[],
+            description: "Pure-Rust Neural Amp Modeler (.nam) amplifier, pedal, and studio gear modeler.",
+            factory: || Box::new(crate::modules::neural_amp::NeuralAmpNode::default()),
+        });
+
+        reg.register(ModuleDescriptor {
             name: MODULE_SPRING,
             category: "effect",
             aliases: &["spring_reverb_simple"],
@@ -789,6 +818,7 @@ impl ModuleRegistry {
             factory: || Box::new(crate::modules::dj_eq::DjEqNode::default()),
         });
 
+        #[cfg(feature = "all_modules")]
         reg.register(ModuleDescriptor {
             name: MODULE_DJ_REMIX_DECK,
             category: "utility",
@@ -857,7 +887,13 @@ impl ModuleRegistry {
             factory: || Box::new(crate::modules::oscillator::OscillatorNode::default()),
         });
 
-        #[cfg(feature = "all_modules")]
+        #[cfg(any(
+            feature = "all_modules",
+            feature = "synth-fx",
+            feature = "convolution-ir",
+            feature = "spatial-3d",
+            feature = "super-nodes"
+        ))]
         Self::register_feature_gated(reg);
     }
 }

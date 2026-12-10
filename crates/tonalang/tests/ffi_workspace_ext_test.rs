@@ -135,12 +135,18 @@ fn test_studio_events_disk_persistence_across_reboot_jj_undo_and_hybrid_sync() {
     );
 
     // 2. Split arrangement clip, upsert tempo node, register CAS asset, spawn canonical track file
+    let kick_clips_before = &s1.metadata.arrangement_clips["kick"];
+    let kick_clip_count_before = kick_clips_before.len();
+    let first_kick_clip = kick_clips_before
+        .first()
+        .expect("kick must have at least one arrangement clip");
+    let split_bar = first_kick_clip.start_bar + (first_kick_clip.length_bars * 0.5);
     assert_studio_ok(
         &instance.execute_command(StudioBridgeRequest::DispatchStudioEvent {
             event: StudioDomainEvent::SplitArrangementClip {
                 track_id: String::from("kick"),
-                clip_id: String::from("kick_intro"),
-                split_bar: 2.0,
+                clip_id: first_kick_clip.clip_id.clone(),
+                split_bar,
             },
         }),
     );
@@ -183,7 +189,10 @@ arp = PolySynth()
     else {
         panic!("Expected DocumentUpdated after SpawnTrackFile, got {spawn_resp:?}");
     };
-    assert_eq!(s_before_reboot.metadata.arrangement_clips["kick"].len(), 3);
+    assert_eq!(
+        s_before_reboot.metadata.arrangement_clips["kick"].len(),
+        kick_clip_count_before + 1
+    );
     assert!(
         s_before_reboot
             .metadata
@@ -209,7 +218,7 @@ arp = PolySynth()
     assert_eq!(s_after_reboot.revision, s_before_reboot.revision);
     assert_eq!(
         s_after_reboot.metadata.arrangement_clips["kick"].len(),
-        3,
+        kick_clip_count_before + 1,
         "Split clips must survive reboot"
     );
     assert!(
@@ -296,7 +305,7 @@ arp = PolySynth()
     };
     assert_eq!(
         peer_state.metadata.arrangement_clips["kick"].len(),
-        3,
+        kick_clip_count_before + 1,
         "Peer must receive split arrangement clips via JjSyncBundle"
     );
     cleanup_temp_dir(&storage_dir);

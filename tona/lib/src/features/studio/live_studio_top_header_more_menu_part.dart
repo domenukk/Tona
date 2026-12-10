@@ -163,7 +163,10 @@ String resolveCleanTopBarProjectTitle(
 }) {
   final deduped = deduplicateTopBarProjectTitle(rawTitle);
   final presetClean = activePresetName.trim();
-  final isGenericPlaceholder = deduped.toLowerCase() == 'live studio session';
+  final lower = deduped.toLowerCase();
+  final isGenericPlaceholder = kPlaceholderSessionTitles.any(
+    (String p) => p.toLowerCase() == lower,
+  );
   if (!isGenericPlaceholder && !isRawSessionHashOrSlugTitle(deduped)) {
     return deduped;
   }
@@ -244,6 +247,13 @@ extension _TonaStudioTopHeaderMoreMenuExt on _TonaLiveStudioAppState {
       ),
       onSelected: (String value) {
         switch (value) {
+          case 'new_empty_song':
+            unawaited(
+              controller.createNewProject(
+                title: 'Untitled Song',
+                initialScript: AppConstants.emptySongScript,
+              ),
+            );
           case 'projects_manager':
             final dialogCtx = _resolveModalNavigatorContext(context);
             ProjectManagerDialog.show(
@@ -336,6 +346,31 @@ extension _TonaStudioTopHeaderMoreMenuExt on _TonaLiveStudioAppState {
                     ),
                   ),
             ).whenComplete(_restoreShellFocusAfterDialog);
+          case 'copy_song_link':
+            unawaited(
+              controller
+                  .buildSelfContainedSongShareUrl()
+                  .then((String url) async {
+                    try {
+                      await Clipboard.setData(ClipboardData(text: url));
+                    } on Object catch (err) {
+                      debugPrint(
+                        '[TonaStudio] Clipboard copy unavailable on HTTP origin: $err',
+                      );
+                    }
+                    controller.setStatusBanner(
+                      'Copied self-contained song link (${url.length} chars)',
+                    );
+                  })
+                  .catchError((Object err) {
+                    debugPrint(
+                      '[TonaStudio] Failed to build self-contained song link: $err',
+                    );
+                    controller.setStatusBanner(
+                      'Failed to build self-contained song link',
+                    );
+                  }),
+            );
           case 'community':
             showSessionCommunityDialog(
               _resolveModalNavigatorContext(context),
@@ -359,13 +394,24 @@ extension _TonaStudioTopHeaderMoreMenuExt on _TonaLiveStudioAppState {
                 : rawRoot;
         return <PopupMenuEntry<String>>[
           PopupMenuItem<String>(
+            key: const Key('top_bar_more_new_song'),
+            value: 'new_empty_song',
+            height: 32.0,
+            child: _buildTopMoreMenuRow(
+              studioTheme,
+              TonaIcon.add,
+              'New Song (Blank)',
+              false,
+            ),
+          ),
+          PopupMenuItem<String>(
             key: const Key('top_bar_more_projects_manager'),
             value: 'projects_manager',
             height: 32.0,
             child: _buildTopMoreMenuRow(
               studioTheme,
               TonaIcon.folderPresets,
-              'Projects...',
+              'Songs...',
               false,
             ),
           ),
@@ -421,7 +467,7 @@ extension _TonaStudioTopHeaderMoreMenuExt on _TonaLiveStudioAppState {
             child: _buildTopMoreMenuRow(
               studioTheme,
               TonaIcon.undo,
-              'Undo (Cmd+Z)',
+              'Undo (${KeymapController.formatDisplayChord('Meta+Z')})',
               false,
             ),
           ),
@@ -432,7 +478,7 @@ extension _TonaStudioTopHeaderMoreMenuExt on _TonaLiveStudioAppState {
             child: _buildTopMoreMenuRow(
               studioTheme,
               TonaIcon.redo,
-              'Redo (Shift+Cmd+Z)',
+              'Redo (${KeymapController.formatDisplayChord('Shift+Meta+Z')})',
               false,
             ),
           ),
@@ -565,6 +611,17 @@ extension _TonaStudioTopHeaderMoreMenuExt on _TonaLiveStudioAppState {
             ),
           ),
           PopupMenuItem<String>(
+            key: const Key('top_bar_copy_song_link_button'),
+            value: 'copy_song_link',
+            height: 32.0,
+            child: _buildTopMoreMenuRow(
+              studioTheme,
+              TonaIcon.link,
+              'Copy Song Link',
+              false,
+            ),
+          ),
+          PopupMenuItem<String>(
             key: const Key('top_bar_community_chat_button'),
             value: 'community',
             height: 32.0,
@@ -607,7 +664,7 @@ extension _TonaStudioTopHeaderMoreMenuExt on _TonaLiveStudioAppState {
             child: _buildTopMoreMenuRow(
               studioTheme,
               TonaIcon.search,
-              'Command Palette (Cmd+K)',
+              'Command Palette (${KeymapController.formatDisplayChord('Meta+KeyK')})',
               false,
             ),
           ),

@@ -234,13 +234,14 @@ pub(super) fn normalize_collab_workspace_path(raw: &str) -> String {
     let has_vs_ext = std::path::Path::new(trimmed)
         .extension()
         .is_some_and(|ext| ext.eq_ignore_ascii_case("tona") || ext.eq_ignore_ascii_case("vs"));
-    if trimmed.starts_with("tracks/") && has_vs_ext {
-        return trimmed.to_string();
+    let mut clean_rel = trimmed;
+    while let Some(rest) = clean_rel.strip_prefix("tracks/") {
+        clean_rel = rest;
     }
     if has_vs_ext {
-        return format!("tracks/{trimmed}");
+        return format!("tracks/{clean_rel}");
     }
-    format!("tracks/{trimmed}.tona")
+    format!("tracks/{clean_rel}.tona")
 }
 
 /// Normalizes a session hash or `#s=<hash>` URL fragment into a clean lowercase alphanumeric key.

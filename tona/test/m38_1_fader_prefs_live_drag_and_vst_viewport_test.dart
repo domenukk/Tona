@@ -123,7 +123,7 @@ void main() {
           expect(subFader, findsOneWidget);
 
           // Pull sub fader down below -8 dB
-          await tester.drag(subFader, const Offset(0.0, 50.0));
+          await tester.drag(subFader, const Offset(0.0, 70.0));
           await tester.pumpAndSettle();
           final pulledDb =
               controller.arrangementTrackStrips

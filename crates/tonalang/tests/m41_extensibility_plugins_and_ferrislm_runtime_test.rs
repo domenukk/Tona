@@ -147,7 +147,10 @@ song {
 }
 "#;
 
-    let res = compile(script);
+    let res = tonalang::compile_with_missing_policy(
+        script,
+        tonalang::capabilities::MissingPolicy::Ignore,
+    );
     let compiled = res.graph.unwrap_or_else(|| {
         panic!(
             "inline .vst3() and .clap_plugin() FX chains must compile: {:?}",

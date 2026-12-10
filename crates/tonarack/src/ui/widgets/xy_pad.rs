@@ -217,15 +217,24 @@ pub struct XyPadPlugin;
 
 impl Plugin for XyPadPlugin {
     fn build(&self, app: &mut App) {
+        if !app.is_plugin_added::<vut::widgets::VutWidgetsPlugin>() {
+            app.add_systems(
+                Update,
+                (
+                    vut::widgets::xy_pad::handle_xypad_touch_and_keyboard,
+                    vut::widgets::xy_pad::update_xypad_visuals,
+                )
+                    .chain(),
+            );
+        }
         app.add_systems(
             Update,
             (
                 restore_xy_pad_values,
-                vut::widgets::xy_pad::handle_xypad_touch_and_keyboard,
-                sync_xypad_state_to_tonarack_pad,
+                sync_xypad_state_to_tonarack_pad
+                    .after(vut::widgets::xy_pad::handle_xypad_touch_and_keyboard),
                 sync_tonarack_pad_to_xypad_state,
-                handle_xy_pad_parameter_updates,
-                vut::widgets::xy_pad::update_xypad_visuals,
+                handle_xy_pad_parameter_updates.before(vut::widgets::xy_pad::update_xypad_visuals),
             ),
         );
     }

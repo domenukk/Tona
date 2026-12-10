@@ -457,9 +457,12 @@ pub fn setup_focus_ring(mut commands: Commands<'_, '_>, existing: Option<Res<'_,
         .spawn((
             Node {
                 position_type: PositionType::Absolute,
+                left: Val::Px(0.0),
+                top: Val::Px(0.0),
                 border: UiRect::ZERO,
                 ..default()
             },
+            UiTransform::IDENTITY,
             BackgroundColor(Color::NONE),
             BorderColor::all(Color::NONE),
             Visibility::Hidden,
@@ -626,15 +629,7 @@ pub fn handle_tab_focus(
     set_focus(&mut focus_manager, &mut commands, next_node);
 }
 
-#[inline]
-const fn safe_inverse_scale_factor(computed: &ComputedNode) -> f32 {
-    let inv = computed.inverse_scale_factor();
-    if inv.is_finite() && inv > f32::EPSILON {
-        inv
-    } else {
-        1.0
-    }
-}
+use crate::touch::safe_inv_scale as safe_inverse_scale_factor;
 
 #[inline]
 const fn sanitize_vec2(v: Vec2) -> Vec2 {
@@ -678,6 +673,8 @@ type FocusableGeometryQuery<'w, 's> = Query<
         Option<&'static UiGlobalTransform>,
         Option<&'static Node>,
         Option<&'static Visibility>,
+        Option<&'static crate::surfaces::contour::ContourSurface>,
+        Option<&'static crate::surfaces::contour::ContourHitMask>,
     ),
     Without<FocusRingVisual>,
 >;
@@ -688,6 +685,7 @@ type FocusRingQuery<'w, 's> = Query<
     (
         Entity,
         &'static mut Node,
+        &'static mut UiTransform,
         &'static mut Visibility,
         Option<&'static mut BackgroundColor>,
         Option<&'static mut BorderColor>,
@@ -728,6 +726,7 @@ impl core::fmt::Debug for FocusRingHierarchy<'_, '_> {
 fn apply_focus_ring_style(
     style: FocusRingStyle,
     theme: Option<&ThemeTokens>,
+    contour_radius_px: Option<f32>,
     ring_node: &mut Mut<'_, Node>,
     bg_opt: &mut Option<Mut<'_, BackgroundColor>>,
     border_opt: &mut Option<Mut<'_, BorderColor>>,
@@ -736,7 +735,8 @@ fn apply_focus_ring_style(
         FocusRingStyle::TonalGlow => {
             let base = theme.map_or(Color::srgba(0.95, 0.78, 0.42, 0.16), |t| t.focus_ring);
             let glow = base.with_alpha(base.alpha().min(0.16));
-            let rad = theme.map_or(FOCUS_RING_TONAL_RADIUS_PX, |t| t.radius_sm);
+            let rad = contour_radius_px
+                .unwrap_or_else(|| theme.map_or(FOCUS_RING_TONAL_RADIUS_PX, |t| t.radius_sm));
             (
                 UiRect::ZERO,
                 BorderRadius::all(Val::Px(rad)),
@@ -746,7 +746,9 @@ fn apply_focus_ring_style(
         }
         FocusRingStyle::Outline | FocusRingStyle::Auto | FocusRingStyle::Hidden => {
             let stroke = theme.map_or(Color::WHITE, |t| t.focus_ring);
-            let rad = theme.map_or(FOCUS_RING_TONAL_RADIUS_PX, |t| t.radius_sm.max(6.0));
+            let rad = contour_radius_px.unwrap_or_else(|| {
+                theme.map_or(FOCUS_RING_TONAL_RADIUS_PX, |t| t.radius_sm.max(6.0))
+            });
             (
                 UiRect::all(Val::Px(FOCUS_RING_BORDER_PX.max(2.5))),
                 BorderRadius::all(Val::Px(rad)),
@@ -779,6 +781,8 @@ fn smooth_focus_ring_bounds(
     transform: Option<&GlobalTransform>,
     ui_gt: Option<&UiGlobalTransform>,
     ring_node: &mut Mut<'_, Node>,
+    ring_tf: &mut Mut<'_, UiTransform>,
+    snap_position: bool,
     raw_dt: f32,
 ) {
     let inv_scale = safe_inverse_scale_factor(computed);
@@ -789,46 +793,54 @@ fn smooth_focus_ring_bounds(
     };
     let top_left = center - size * 0.5;
 
+    // Keep `left`/`top` pinned at `0 px` and mutate `width`/`height` only when target dimensions
+    // actually change so borders stay crisp (`0 px` distortion) and position glides incur `0`
+    // Taffy relayouts (pure GPU `UiTransform::translation`).
     let node_ref = ring_node.as_ref();
-    let cur_w = read_px_or(node_ref.width, size.x);
-    let cur_h = read_px_or(node_ref.height, size.y);
-    let cur_l = read_px_or(node_ref.left, top_left.x);
-    let cur_t = read_px_or(node_ref.top, top_left.y);
+    let target_w = Val::Px(size.x);
+    let target_h = Val::Px(size.y);
+    if node_ref.left != Val::Px(0.0)
+        || node_ref.top != Val::Px(0.0)
+        || node_ref.width != target_w
+        || node_ref.height != target_h
+    {
+        let node_mut = ring_node.as_mut();
+        node_mut.left = Val::Px(0.0);
+        node_mut.top = Val::Px(0.0);
+        node_mut.width = target_w;
+        node_mut.height = target_h;
+    }
 
-    let already_exact = node_ref.width == Val::Px(size.x)
-        && node_ref.height == Val::Px(size.y)
-        && node_ref.left == Val::Px(top_left.x)
-        && node_ref.top == Val::Px(top_left.y);
-    if already_exact {
+    let target_tr = Val2::px(top_left.x, top_left.y);
+    let cur_tr = ring_tf.as_ref().translation;
+    if cur_tr == target_tr {
         return;
     }
 
-    let safe_dt = if raw_dt.is_finite() {
-        raw_dt.max(0.0)
+    let next_tr = if snap_position {
+        target_tr
     } else {
-        0.0
+        let cur_l = read_px_or(cur_tr.x, top_left.x);
+        let cur_t = read_px_or(cur_tr.y, top_left.y);
+        let safe_dt = if raw_dt.is_finite() {
+            raw_dt.max(0.0)
+        } else {
+            0.0
+        };
+        let alpha = 1.0 - (-FOCUS_RING_LERP_RATE * safe_dt).exp();
+        Val2::px(
+            smooth_coord(cur_l, top_left.x, alpha, safe_dt),
+            smooth_coord(cur_t, top_left.y, alpha, safe_dt),
+        )
     };
-    let alpha = 1.0 - (-FOCUS_RING_LERP_RATE * safe_dt).exp();
 
-    let next_w = Val::Px(smooth_coord(cur_w, size.x, alpha, safe_dt));
-    let next_h = Val::Px(smooth_coord(cur_h, size.y, alpha, safe_dt));
-    let next_l = Val::Px(smooth_coord(cur_l, top_left.x, alpha, safe_dt));
-    let next_t = Val::Px(smooth_coord(cur_t, top_left.y, alpha, safe_dt));
-
-    if node_ref.width != next_w
-        || node_ref.height != next_h
-        || node_ref.left != next_l
-        || node_ref.top != next_t
-    {
-        let node_mut = ring_node.as_mut();
-        node_mut.width = next_w;
-        node_mut.height = next_h;
-        node_mut.left = next_l;
-        node_mut.top = next_t;
+    if cur_tr != next_tr {
+        ring_tf.translation = next_tr;
     }
 }
 
-/// Synchronizes [`FocusRingVisual`] geometry and borderless/outline styling with zero idle tick churn.
+/// Synchronizes [`FocusRingVisual`] geometry and borderless/outline styling via pure-GPU
+/// [`UiTransform`] gliding with zero idle tick churn.
 #[expect(
     clippy::needless_pass_by_value,
     reason = "Bevy SystemParam requires pass-by-value"
@@ -845,7 +857,7 @@ pub fn sync_focus_ring(
         return;
     };
 
-    let Ok((entity, mut ring_node, mut visibility, mut bg_opt, mut border_opt)) =
+    let Ok((entity, mut ring_node, mut ring_tf, mut visibility, mut bg_opt, mut border_opt)) =
         ring_query.get_mut(ring_entity)
     else {
         return;
@@ -874,7 +886,9 @@ pub fn sync_focus_ring(
         }
         return;
     };
-    let Ok((computed, transform, ui_gt, f_node, f_vis)) = nodes.get(focused) else {
+    let Ok((computed, transform, ui_gt, f_node, f_vis, contour_surface_opt, contour_hit_mask_opt)) =
+        nodes.get(focused)
+    else {
         if *visibility.as_ref() != Visibility::Hidden {
             *visibility = Visibility::Hidden;
         }
@@ -887,14 +901,34 @@ pub fn sync_focus_ring(
         return;
     }
 
+    let contour_opt = contour_surface_opt
+        .map(|surface| surface.spec.contour)
+        .or_else(|| contour_hit_mask_opt.map(|mask| mask.contour));
+    let contour_radius_px = if let Some(contour) = contour_opt {
+        let inv_scale = safe_inverse_scale_factor(computed);
+        let logical_size = sanitize_vec2(computed.size() * inv_scale);
+        let min_extent = logical_size.x.min(logical_size.y);
+        let Some(radius_px) = contour.focus_ring_radius_px(min_extent) else {
+            if *visibility.as_ref() != Visibility::Hidden {
+                *visibility = Visibility::Hidden;
+            }
+            return;
+        };
+        Some(radius_px)
+    } else {
+        None
+    };
+
     apply_focus_ring_style(
         style,
         theme.as_deref(),
+        contour_radius_px,
         &mut ring_node,
         &mut bg_opt,
         &mut border_opt,
     );
 
+    let was_hidden = *visibility.as_ref() == Visibility::Hidden;
     if *visibility.as_ref() != Visibility::Inherited {
         *visibility = Visibility::Inherited;
     }
@@ -904,6 +938,8 @@ pub fn sync_focus_ring(
         transform,
         ui_gt,
         &mut ring_node,
+        &mut ring_tf,
+        was_hidden,
         time.delta_secs(),
     );
 }

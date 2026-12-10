@@ -392,10 +392,10 @@ impl KineticAxis {
             self.velocity = 0.0;
         }
 
-        // Smooth snapback if overscrolled past [0, max_o].
+        // Smooth frame-rate-independent snapback if overscrolled past [0, max_o].
         if self.offset < 0.0 {
             self.offset *= fast_exp_neg(18.0 * dt);
-            self.velocity *= 0.5;
+            self.velocity *= fast_exp_neg(42.0 * dt);
             if self.offset.abs() < 0.25 {
                 self.offset = 0.0;
                 self.velocity = 0.0;
@@ -407,7 +407,7 @@ impl KineticAxis {
                 self.velocity = 0.0;
                 max_o
             } else {
-                self.velocity *= 0.5;
+                self.velocity *= fast_exp_neg(42.0 * dt);
                 max_o + next_over
             };
         }

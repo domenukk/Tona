@@ -125,44 +125,22 @@ impl Evaluator {
             preset = VoicePreset::from_name(&s);
         }
 
-        let model = if let Some(m_expr) = named_args.and_then(|n| {
-            n.get("model")
-                .or_else(|| n.get("backend"))
-                .or_else(|| n.get("engine"))
-        }) {
-            let s = self.eval_expression(m_expr, env).as_str();
-            let clean_m = s
-                .trim()
-                .trim_start_matches('#')
-                .trim_start_matches(':')
-                .to_ascii_lowercase();
-            if matches!(
-                clean_m.as_str(),
-                "tts" | "neural" | "neural_tts" | "gemini_tts"
-            ) {
-                let m_loc = m_expr.location().clone();
-                self.push_named_error_diag(
-                    "RemovedSpelling",
-                    "model: #tts is removed; use model: #flm or model: #formant",
-                    &m_loc,
-                );
-                VoiceSynthModel::Formant
-            } else if clean_m == "ferrislm" {
-                let m_loc = m_expr.location().clone();
-                self.push_named_error_diag(
-                    "RemovedSpelling",
-                    "Voice model '#ferrislm' was removed (SPEC.md §14.4, Appendix B); use 'model: #flm' or 'model: #formant'",
-                    &m_loc,
-                );
-                VoiceSynthModel::Formant
-            } else {
-                VoiceSynthModel::from_name(&s)
-            }
-        } else {
-            VoiceSynthModel::Formant
-        };
+        let requested_model = named_args
+            .and_then(|n| n.get("model"))
+            .map_or(VoiceSynthModel::Formant, |m_expr| {
+                self.parse_voice_model_expr(m_expr, "model", env)
+            });
 
-        let model_installed = self.check_voice_model_installed(model, named_args, args);
+        let fallback_model = named_args
+            .and_then(|n| n.get("fallback"))
+            .map(|fb_expr| self.parse_voice_model_expr(fb_expr, "fallback", env));
+
+        let (model, model_installed) = self.resolve_voice_model_with_fallback(
+            requested_model,
+            fallback_model,
+            named_args,
+            args,
+        );
 
         if let Some(p_expr) = named_args.and_then(|n| {
             n.get("pitch")
@@ -464,6 +442,35 @@ impl Evaluator {
             "voice_model".to_string(),
             serde_json::Value::from(model.as_str()),
         );
+        if requested_model != model {
+            params.insert(
+                "voice_requested_model".to_string(),
+                serde_json::Value::from(requested_model.as_str()),
+            );
+            if fallback_model.is_none()
+                && crate::capabilities::frozen_tracks::active_missing_policy()
+                    == crate::capabilities::MissingPolicy::Replace
+            {
+                params.insert(
+                    String::from(crate::types::constants::PARAM_MISSING_POLICY),
+                    serde_json::Value::from(crate::capabilities::MISSING_POLICY_REPLACE),
+                );
+            }
+        } else if !model_installed
+            && crate::capabilities::frozen_tracks::active_missing_policy()
+                == crate::capabilities::MissingPolicy::Ignore
+        {
+            params.remove(PARAM_SAMPLE);
+            params.insert(
+                String::from(crate::types::constants::PARAM_MISSING_POLICY),
+                serde_json::Value::from(crate::capabilities::MISSING_POLICY_IGNORE),
+            );
+            params.insert(
+                String::from(crate::types::constants::PARAM_MUTED),
+                serde_json::Value::Bool(true),
+            );
+            params.insert(String::from(PARAM_GAIN), serde_json::Value::from(0.0));
+        }
         params.insert(
             "voice_formant_shift".to_string(),
             serde_json::Value::from(f64::from(formant_shift_semitones)),
@@ -488,6 +495,7 @@ impl Evaluator {
                 params,
             },
         );
+        crate::capabilities::frozen_tracks::attach_held_error_to_node(&voice_id);
         self.connections
             .push(AudioConnection::audio(&voice_id, NODE_OUT));
 

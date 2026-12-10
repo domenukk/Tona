@@ -109,26 +109,55 @@ fn collect_upstream_nodes(
     visited
 }
 
+/// Collects every node upstream of a modulation or parameter-target connection into `targets`
+/// (including multi-hop sidechain FX chains such as `kick -> kick_eq -> bass_duck.sidechain`) so
+/// isolated stem renders preserve sidechain trigger events and unmuted sidechain audio without
+/// routing those sidechain sources into the master mix.
+fn collect_transitive_modulation_sources(
+    connections: &[crate::types::AudioConnection],
+    targets: &BTreeSet<String>,
+) -> BTreeSet<String> {
+    let mut mod_seeds = BTreeSet::new();
+    for c in connections {
+        if (c.is_modulation || c.target_param.is_some())
+            && targets.contains(&c.target_id.to_ascii_lowercase())
+        {
+            let src = c.source_id.to_ascii_lowercase();
+            if !is_master_or_mixer_sink(&src) {
+                mod_seeds.insert(src);
+            }
+        }
+    }
+    if mod_seeds.is_empty() {
+        return mod_seeds;
+    }
+    let mut visited = mod_seeds.clone();
+    let mut frontier: Vec<String> = mod_seeds.into_iter().collect();
+    while let Some(cur) = frontier.pop() {
+        for c in connections {
+            if c.target_id.eq_ignore_ascii_case(&cur) {
+                let src = c.source_id.to_ascii_lowercase();
+                if !is_master_or_mixer_sink(&src) && visited.insert(src.clone()) {
+                    frontier.push(src);
+                }
+            }
+        }
+    }
+    visited
+}
+
 fn silence_unowned_generators(
     graph: &mut crate::types::CompiledGraph,
     allowed_nodes: &BTreeSet<String>,
+    mod_upstream: &BTreeSet<String>,
 ) {
-    let mod_sources: BTreeSet<String> = graph
-        .connections
-        .iter()
-        .filter(|c| {
-            (c.is_modulation || c.target_param.is_some())
-                && allowed_nodes.contains(&c.target_id.to_ascii_lowercase())
-        })
-        .map(|c| c.source_id.to_ascii_lowercase())
-        .collect();
     let mut silenced = BTreeSet::new();
     for (name, cfg) in &mut graph.nodes {
         let low = name.to_ascii_lowercase();
         let canon = crate::audio_engine_bridge::resolve_canonical_module(&cfg.module_type);
         let is_gen = crate::evaluator::routing_graph::is_generator_module(&cfg.module_type)
             || crate::evaluator::routing_graph::is_generator_module(&canon);
-        if is_gen && !allowed_nodes.contains(&low) && !mod_sources.contains(&low) {
+        if is_gen && !allowed_nodes.contains(&low) && !mod_upstream.contains(&low) {
             cfg.params
                 .insert(String::from(PARAM_MUTED), serde_json::Value::Bool(true));
             cfg.params
@@ -145,6 +174,42 @@ fn silence_unowned_generators(
                 || !silenced.contains(&c.source_id.to_ascii_lowercase())
         });
     }
+}
+
+/// Drops nodes and dangling connections unreachable from `allowed_nodes` or master/mixer sinks
+/// (preserving transitive upstream audio and modulation/sidechain sources of every retained node)
+/// so isolated stem renders never instantiate or tick muted sibling instruments/FX chains.
+fn prune_unreachable_nodes(
+    graph: &mut crate::types::CompiledGraph,
+    allowed_nodes: &BTreeSet<String>,
+) {
+    let mut keep: BTreeSet<String> = allowed_nodes.clone();
+    for name in graph.nodes.keys() {
+        let low = name.to_ascii_lowercase();
+        if is_master_or_mixer_sink(&low) {
+            keep.insert(low);
+        }
+    }
+    let mut frontier: Vec<String> = keep.iter().cloned().collect();
+    while let Some(cur) = frontier.pop() {
+        for c in &graph.connections {
+            if c.target_id.eq_ignore_ascii_case(&cur) {
+                let src = c.source_id.to_ascii_lowercase();
+                if keep.insert(src.clone()) {
+                    frontier.push(src);
+                }
+            }
+        }
+    }
+    graph
+        .nodes
+        .retain(|name, _| keep.contains(&name.to_ascii_lowercase()));
+    graph.connections.retain(|c| {
+        let sl = c.source_id.to_ascii_lowercase();
+        let tl = c.target_id.to_ascii_lowercase();
+        (keep.contains(&sl) || is_master_or_mixer_sink(&sl))
+            && (keep.contains(&tl) || is_master_or_mixer_sink(&tl))
+    });
 }
 
 /// Isolates a return bus stem or single track stem in `graph`, silencing eventless generators too (`M40.2`).
@@ -183,16 +248,7 @@ pub fn isolate_stem_target_in_graph(
             });
     if is_return_bus {
         let bus_prefix = format!("{clean_low}_");
-        graph.events.retain(|e| {
-            let tl = e.target_id.to_ascii_lowercase();
-            (tl == "master" && e.event_type == EVENT_AUTOMATE)
-                || tl == clean_low
-                || tl.starts_with(&bus_prefix)
-                || send_sources
-                    .iter()
-                    .any(|s| tl == *s || tl.starts_with(&format!("{s}_")))
-        });
-        let mut chain = BTreeSet::from([clean_low]);
+        let mut chain = BTreeSet::from([clean_low.clone()]);
         let mut frontier: Vec<String> = chain.iter().cloned().collect();
         while let Some(cur) = frontier.pop() {
             for c in &graph.connections {
@@ -208,6 +264,19 @@ pub fn isolate_stem_target_in_graph(
             }
         }
         let allowed_upstream = collect_upstream_nodes(&graph.connections, &chain);
+        let mod_upstream =
+            collect_transitive_modulation_sources(&graph.connections, &allowed_upstream);
+        graph.events.retain(|e| {
+            let tl = e.target_id.to_ascii_lowercase();
+            (tl == "master" && e.event_type == EVENT_AUTOMATE)
+                || tl == clean_low
+                || tl.starts_with(&bus_prefix)
+                || allowed_upstream.contains(&tl)
+                || mod_upstream.contains(&tl)
+                || send_sources
+                    .iter()
+                    .any(|s| tl == *s || tl.starts_with(&format!("{s}_")))
+        });
         graph.connections.retain(|c| {
             let tl = c.target_id.to_ascii_lowercase();
             c.is_modulation
@@ -216,7 +285,8 @@ pub fn isolate_stem_target_in_graph(
                 || is_master_or_mixer_sink(&c.source_id.to_ascii_lowercase())
                 || chain.contains(&c.source_id.to_ascii_lowercase())
         });
-        silence_unowned_generators(graph, &allowed_upstream);
+        silence_unowned_generators(graph, &allowed_upstream, &mod_upstream);
+        prune_unreachable_nodes(graph, &allowed_upstream);
         return;
     }
 
@@ -244,6 +314,13 @@ pub fn isolate_stem_target_in_graph(
         }
     }
 
+    let frozen_roots: Vec<String> = target_roots
+        .iter()
+        .map(|r| format!("{}{r}", crate::workspace::freeze::FROZEN_NODE_PREFIX))
+        .filter(|fid| graph.nodes.keys().any(|k| k.eq_ignore_ascii_case(fid)))
+        .collect();
+    target_roots.extend(frozen_roots);
+
     let owned_nodes = collect_downstream_track_chain(graph, &target_roots);
     let is_bus_target = graph
         .nodes
@@ -256,10 +333,15 @@ pub fn isolate_stem_target_in_graph(
         owned_nodes
     };
 
+    let mod_upstream = collect_transitive_modulation_sources(&graph.connections, &allowed);
     graph.events.retain(|e| {
         let tl = e.target_id.to_ascii_lowercase();
         (tl == "master" && e.event_type == EVENT_AUTOMATE)
             || allowed.contains(&tl)
+            || mod_upstream.contains(&tl)
+            || mod_upstream
+                .iter()
+                .any(|m| tl.starts_with(&format!("{m}_")))
             || target_roots.iter().any(|r| {
                 tl == *r || tl.starts_with(&format!("{r}_")) || r.starts_with(&format!("{tl}_"))
             })
@@ -273,9 +355,11 @@ pub fn isolate_stem_target_in_graph(
         if is_master_or_mixer_sink(&tl) {
             return allowed.contains(&sl) || is_master_or_mixer_sink(&sl);
         }
-        allowed.contains(&sl) && allowed.contains(&tl)
+        (allowed.contains(&sl) && allowed.contains(&tl))
+            || (mod_upstream.contains(&sl) && mod_upstream.contains(&tl))
     });
-    silence_unowned_generators(graph, &allowed);
+    silence_unowned_generators(graph, &allowed, &mod_upstream);
+    prune_unreachable_nodes(graph, &allowed);
 }
 
 /// Returns `true` when any `song { }` row on `ident` uses `warp_markers:`, `crossfade:`, or `pan:`.

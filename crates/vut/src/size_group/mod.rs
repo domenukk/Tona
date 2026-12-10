@@ -200,14 +200,7 @@ fn resolve_px_gap(val: Val) -> f32 {
 
 #[inline]
 fn safe_inv_scale(computed: Option<&ComputedNode>) -> f32 {
-    computed.map_or(1.0, |c| {
-        let inv = c.inverse_scale_factor();
-        if inv.is_finite() && inv > f32::EPSILON {
-            inv
-        } else {
-            1.0
-        }
-    })
+    computed.map_or(1.0, crate::touch::safe_inv_scale)
 }
 
 fn measure_member_intrinsic_logical_size(

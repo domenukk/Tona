@@ -13,32 +13,52 @@ seed: 150
 // 1. CONSONANT D-PHRYGIAN RIDDIM BASS & THEATRICAL JESTER FANFARE PATTERNS
 // ============================================================================
 // Syncopated 150 BPM Riddim Pocket (100% locked with Drop 1 chords & lead hook!):
-riddim_sub_a = [ D1@0.96 ~ Eb1@0.9 _  _ D1@0.92 _ Eb1@0.88  _ _ D1@0.9 _  G1@0.88->Eb1@0.86 ~ ~ _
-               | Eb1@0.94 _ _ Eb1@0.9  _ Eb1@0.92 _ G1@0.9  _ _ Eb1@0.88 ~  Bb0@0.86->Eb1@0.92 ~ ~ _
-               | D1@0.96 ~ Eb1@0.9 _  _ D1@0.92 _ Bb1@0.9  _ _ A1@0.88 _  G1@0.9->Eb1@0.86 ~ ~ _
-               | F1@0.94 _ C1@0.9 _  [F1@0.88 G1@0.86 F1@0.88] :4 C1@0.92 _  Eb1@0.92->D1@0.96 ~ ~ ~  _ _ ]
+riddim_sub_a = [ D1@0.96 ~ Eb1@0.9 _  _ D1@0.92 _ Eb1@0.88
+                 _ _ D1@0.9 _  G1@0.88->Eb1@0.86 ~ ~ _
+               | Eb1@0.94 _ _ Eb1@0.9  _ Eb1@0.92 _ G1@0.9
+                 _ _ Eb1@0.88 ~  Bb0@0.86->Eb1@0.92 ~ ~ _
+               | D1@0.96 ~ Eb1@0.9 _  _ D1@0.92 _ Bb1@0.9
+                 _ _ A1@0.88 _  G1@0.9->Eb1@0.86 ~ ~ _
+               | F1@0.94 _ C1@0.9 _  [F1@0.88 G1@0.86 F1@0.88] :4 C1@0.92 _ Eb1@0.92->D1@0.96
+                 ~ ~ ~ _  _ ]
 
-riddim_sub_b = [ D1@0.98  _ D1@0.86  Eb1@0.92  _       D1@0.9 _       G1@0.92   D1@0.96          _       A1@0.9  _        F1@0.92->D1@0.9    ~ ~ _
-               | F1@0.96  _ F1@0.9   _         C1@0.92 _      F1@0.92 _         Ab1@0.94->F1@0.9 ~       C1@0.88 F1@0.9   C1@0.92            ~ _ _
-               | Eb1@0.98 _ Eb1@0.86 Bb1@0.94  _       G1@0.9 _       Eb1@0.92  G1@0.94          _       Bb1@0.9 _        Eb1@0.94->Bb0@0.88 ~ ~ _
-               | D1@0.98  _ F1@0.92  _         A1@0.94 _      D1@0.94 _         Bb1@0.94         A1@0.92 F1@0.9  Eb1@0.9  D1@0.98            ~ _ _ ]
+riddim_sub_b = [ D1@0.98  _ D1@0.86  Eb1@0.92  _       D1@0.9 _       G1@0.92
+                 D1@0.96          _       A1@0.9  _        F1@0.92->D1@0.9    ~ ~ _
+               | F1@0.96  _ F1@0.9   _         C1@0.92 _      F1@0.92 _
+                 Ab1@0.94->F1@0.9 ~       C1@0.88 F1@0.9   C1@0.92            ~ _ _
+               | Eb1@0.98 _ Eb1@0.86 Bb1@0.94  _       G1@0.9 _       Eb1@0.92
+                 G1@0.94          _       Bb1@0.9 _        Eb1@0.94->Bb0@0.88 ~ ~ _
+               | D1@0.98  _ F1@0.92  _         A1@0.94 _      D1@0.94 _
+                 Bb1@0.94         A1@0.92 F1@0.9  Eb1@0.9  D1@0.98            ~ _ _ ]
 
 // Focused Octave-2 Riddim Chug & Bounce (strictly <=2.1 kHz midrange growl, locked to sub!):
-frog_drop_a = [ D2@0.96 _ Eb2@0.92 _  _ D2@0.94 _ Eb2@0.9  D2@0.92 _ _ Eb2@0.88  G2@0.92->Eb2@0.88 ~ ~ _
-              | Eb2@0.94 _ _ Eb2@0.92  _ Eb2@0.92 _ G2@0.92  Eb2@0.9 _ Bb1@0.92 _  Bb1@0.88->Eb2@0.92 ~ ~ _
-              | D2@0.96 _ Eb2@0.92 _  _ D2@0.94 _ Bb2@0.94  A2@0.9 _ _ G2@0.88  G2@0.92->Eb2@0.88 ~ ~ _
-              | F2@0.94 _ C2@0.9 _  [F2@0.9 G2@0.88 F2@0.9] :4 _ _  Eb2@0.92 _ Eb2@0.9->D2@0.96 ~  ~ _ ]
+frog_drop_a = [ D2@0.96 _ Eb2@0.92 _  _ D2@0.94 _ Eb2@0.9
+                D2@0.92 _ _ Eb2@0.88  G2@0.92->Eb2@0.88 ~ ~ _
+              | Eb2@0.94 _ _ Eb2@0.92  _ Eb2@0.92 _ G2@0.92
+                Eb2@0.9 _ Bb1@0.92 _  Bb1@0.88->Eb2@0.92 ~ ~ _
+              | D2@0.96 _ Eb2@0.92 _  _ D2@0.94 _ Bb2@0.94
+                A2@0.9 _ _ G2@0.88  G2@0.92->Eb2@0.88 ~ ~ _
+              | F2@0.94 _ C2@0.9 _  [F2@0.9 G2@0.88 F2@0.9] :4 _ _ Eb2@0.92
+                _ Eb2@0.9->D2@0.96 ~ ~  _ ]
 
-frog_drop_b = [ D2@0.96  _ D2@0.86  Eb2@0.94  _       D2@0.92 _       G2@0.94   D2@0.94          _       A2@0.92  _        F2@0.94->D2@0.9   ~ ~ _
-              | F2@0.96  _ F2@0.92  _         C2@0.94 _       F2@0.94 _         Ab2@0.94->F2@0.9 ~       C2@0.88  F2@0.9   C2@0.92           ~ _ _
-              | Eb2@0.96 _ Eb2@0.86 Bb2@0.96  _       G2@0.92 _       Eb2@0.94  G2@0.92          _       Bb2@0.92 _        Eb2@0.94->Bb1@0.9 ~ ~ _
-              | D2@0.96  _ F2@0.92  _         A2@0.94 _       D2@0.96 _         Bb2@0.96         A2@0.92 F2@0.9   Eb2@0.9  D2@0.98           ~ _ _ ]
+frog_drop_b = [ D2@0.96  _ D2@0.86  Eb2@0.94  _       D2@0.92 _       G2@0.94
+                D2@0.94          _       A2@0.92  _        F2@0.94->D2@0.9   ~ ~ _
+              | F2@0.96  _ F2@0.92  _         C2@0.94 _       F2@0.94 _
+                Ab2@0.94->F2@0.9 ~       C2@0.88  F2@0.9   C2@0.92           ~ _ _
+              | Eb2@0.96 _ Eb2@0.86 Bb2@0.96  _       G2@0.92 _       Eb2@0.94
+                G2@0.92          _       Bb2@0.92 _        Eb2@0.94->Bb1@0.9 ~ ~ _
+              | D2@0.96  _ F2@0.92  _         A2@0.94 _       D2@0.96 _
+                Bb2@0.96         A2@0.92 F2@0.9   Eb2@0.9  D2@0.98           ~ _ _ ]
 
 // Pitch-Gliding Metallic Whip Answer (answers in beat-3/4 pockets):
-whip_ans_a = [ _ _ _ _  _ _ _ _  _        Bb3@0.9->A3@0.84  ~                 G3@0.8   _        _        _       _
-             | _ _ _ _  _ _ _ _  Eb3@0.84 Bb3@0.9->G3@0.84  ~                 Eb3@0.8  Bb2@0.76 Eb3@0.84 ~       _
-             | _ _ _ _  _ _ _ _  _        D4@0.92->Bb3@0.86 ~                 A3@0.82  _        _        _       _
-             | _ _ _ _  _ _ _ _  _        _                 Bb3@0.9->Eb4@0.92 ~        D4@0.9   ~        A3@0.84 _ ]
+whip_ans_a = [ _ _ _ _  _ _ _ _
+               _        Bb3@0.9->A3@0.84  ~                 G3@0.8   _        _        _       _
+             | _ _ _ _  _ _ _ _
+               Eb3@0.84 Bb3@0.9->G3@0.84  ~                 Eb3@0.8  Bb2@0.76 Eb3@0.84 ~       _
+             | _ _ _ _  _ _ _ _
+               _        D4@0.92->Bb3@0.86 ~                 A3@0.82  _        _        _       _
+             | _ _ _ _  _ _ _ _
+               _        _                 Bb3@0.9->Eb4@0.92 ~        D4@0.9   ~        A3@0.84 _ ]
 
 whip_ans_b = [ _ _ _ _  _ _ _ _  A3@0.9->F3@0.84 ~ _ _  _ _ _ _
              | _ _ _ _  _ _ _ _  Ab3@0.9->F3@0.86 ~ C3@0.82 F3@0.84  C3@0.88 ~ _ _
@@ -52,10 +72,14 @@ chest_hit_4bar = [ D2@0.94->Eb2@0.88 ~ ~ _  _ _ _ _  _ _ _ _  _ _ _ _
                  | _ _ _ _  _ _ _ _  _ _ _ _  Eb2@0.92->D2@0.9 ~ ~ _ ]
 
 // Warm Theatrical D-Phrygian Fanfare (100% locked to Intro Chords: Bar 1 Dm | Bar 2 Gm->Dm | Bar 3 Eb->Gm | Bar 4 Eb->A):
-fanfare_intro = [ D4@0.82  _ F4@0.78 A4@0.88  D5@0.86  _ A4@0.8   F4@0.78  A4@0.84          _ F4@0.78 E4@0.74  D4@0.88 ~ ~ _
-                | G4@0.84  _ Bb4@0.8 D5@0.9   Bb4@0.84 _ G4@0.78  D4@0.76  F4@0.86          _ A4@0.84 F4@0.8   D4@0.88 ~ ~ _
-                | Eb4@0.86 _ G4@0.82 Bb4@0.9  Eb5@0.92 _ Bb4@0.84 G4@0.8   Bb4@0.88         _ G4@0.82 D4@0.78  G4@0.9  ~ ~ _
-                | Eb4@0.88 _ G4@0.84 Bb4@0.9  Eb5@0.94 _ Bb4@0.86 G4@0.82  A4@0.9->C#5@0.94 ~ A4@0.9  ~        ~       ~ ~ _ ]
+fanfare_intro = [ D4@0.82  _ F4@0.78 A4@0.88  D5@0.86  _ A4@0.8   F4@0.78
+                  A4@0.84          _ F4@0.78 E4@0.74  D4@0.88 ~ ~ _
+                | G4@0.84  _ Bb4@0.8 D5@0.9   Bb4@0.84 _ G4@0.78  D4@0.76
+                  F4@0.86          _ A4@0.84 F4@0.8   D4@0.88 ~ ~ _
+                | Eb4@0.86 _ G4@0.82 Bb4@0.9  Eb5@0.92 _ Bb4@0.84 G4@0.8
+                  Bb4@0.88         _ G4@0.82 D4@0.78  G4@0.9  ~ ~ _
+                | Eb4@0.88 _ G4@0.84 Bb4@0.9  Eb5@0.94 _ Bb4@0.86 G4@0.82
+                  A4@0.9->C#5@0.94 ~ A4@0.9  ~        ~       ~ ~ _ ]
 
 intro_chords_4bar = [ <D3 A3 F4>@0.76:1bar
                     | <G3 D4 Bb4>@0.78:2beats <D3 A3 F4>@0.78:2beats
@@ -68,29 +92,29 @@ intro_sub_4bar = [ D1@0.74:1bar
                  | Eb1@0.8:2beats A1@0.84:2beats ]
 
 // Singing Jester Lead Hook in Drops (converses cleanly above the <=2.1 kHz Riddim Bass!):
-jester_drop_hook = [ _ D5@0.86->F5@0.9  ~ A4@0.82  D5@0.86 ~ _ _  _ _ _                 _         _                 _      _        _
-                   | _ _                _ _        _       _ _ _  _ _ G5@0.88->Eb5@0.84 ~         Bb4@0.84          G4@0.8 Eb4@0.82 _
-                   | _ D5@0.88->F5@0.92 ~ A4@0.84  D5@0.88 ~ _ _  _ _ _                 _         _                 _      _        _
-                   | _ _                _ _        _       _ _ _  _ _ G5@0.88           Eb5@0.84  Eb5@0.88->D5@0.94 ~      ~        _ ]
+jester_drop_hook = [ _ D5@0.86->F5@0.9  ~ A4@0.82  D5@0.86 ~ _ _
+                     _ _ _                 _         _                 _      _        _
+                   | _ _                _ _        _       _ _ _
+                     _ _ G5@0.88->Eb5@0.84 ~         Bb4@0.84          G4@0.8 Eb4@0.82 _
+                   | _ D5@0.88->F5@0.92 ~ A4@0.84  D5@0.88 ~ _ _
+                     _ _ _                 _         _                 _      _        _
+                   | _ _                _ _        _       _ _ _
+                     _ _ G5@0.88           Eb5@0.84  Eb5@0.88->D5@0.94 ~      ~        _ ]
 
 // Climax Hook (locked to Bars 25-28: Dm | Fm | Eb | Dm):
-jester_climax_hook = [ D5@0.9   _ A4@0.82  F4@0.86  A4@0.88          _ D5@0.9   F5@0.92  D5@0.88          ~ A4@0.84  _        F4@0.84 _ A4@0.86 _
-                     | C5@0.9   _ Ab4@0.84 F4@0.86  Ab4@0.9->C5@0.94 ~ F5@0.92  _        C5@0.88          _ Ab4@0.84 F4@0.84  C5@0.9  ~ _       _
-                     | Eb5@0.92 _ Bb4@0.86 G4@0.86  Bb4@0.9          _ Eb5@0.94 G5@0.96  Eb5@0.92         ~ Bb4@0.86 _        G4@0.88 ~ _       _
-                     | D5@0.92  _ F5@0.94  A5@0.96  F5@0.92          _ D5@0.9   A4@0.86  Bb4@0.9->A4@0.92 ~ D5@0.96  ~        ~       _ _       _ ]
+jester_climax_hook = [ D5@0.9   _ A4@0.82  F4@0.86  A4@0.88          _ D5@0.9   F5@0.92
+                       D5@0.88          ~ A4@0.84  _        F4@0.84 _ A4@0.86 _
+                     | C5@0.9   _ Ab4@0.84 F4@0.86  Ab4@0.9->C5@0.94 ~ F5@0.92  _
+                       C5@0.88          _ Ab4@0.84 F4@0.84  C5@0.9  ~ _       _
+                     | Eb5@0.92 _ Bb4@0.86 G4@0.86  Bb4@0.9          _ Eb5@0.94 G5@0.96
+                       Eb5@0.92         ~ Bb4@0.86 _        G4@0.88 ~ _       _
+                     | D5@0.92  _ F5@0.94  A5@0.96  F5@0.92          _ D5@0.9   A4@0.86
+                       Bb4@0.9->A4@0.92 ~ D5@0.96  ~        ~       _ _       _ ]
 
 // ============================================================================
 // 2. DRUMS & PERCUSSION (Punchy 150 BPM Half-Time Stomp + Short-Decay Roll Snare)
 // ============================================================================
-kick = Drum(
-    #kick,
-    pitch: 0.21,
-    decay: 290ms,
-    tone: 0.42,
-    punch: 0.78,
-    drive: 0.12,
-    gain: 0.88,
-)
+kick = Drum(#kick, pitch: 0.21, decay: 290ms, tone: 0.42, punch: 0.78, drive: 0.12, gain: 0.88)
     .hpf(28hz)
     .saturate(0.14)
     .eq(
@@ -107,23 +131,8 @@ kick = Drum(
     )
     .lpf(7.2khz)
 
-snare = Drum(
-    #snare,
-    pitch: 0.4,
-    decay: 235ms,
-    tone: 0.54,
-    snap: 0.32,
-    punch: 0.74,
-    gain: 0.88,
-)
-clap = Drum(
-    #clap,
-    pitch: 0.52,
-    decay: 250ms,
-    tone: 0.56,
-    spread: 0.7,
-    gain: 0.8,
-)
+snare = Drum(#snare, pitch: 0.4, decay: 235ms, tone: 0.54, snap: 0.32, punch: 0.74, gain: 0.88)
+clap  = Drum(#clap, pitch: 0.52, decay: 250ms, tone: 0.56, spread: 0.7, gain: 0.8)
 snare_body = Synth(
     voices: 1,
     waveform: #triangle,
@@ -137,14 +146,7 @@ snare_body = Synth(
     spread: 0,
     gain: 0.78,
 )
-snare_roll = Drum(
-    #snare,
-    pitch: 0.48,
-    decay: 135ms,
-    tone: 0.56,
-    punch: 0.82,
-    gain: 0.68,
-)
+snare_roll = Drum(#snare, pitch: 0.48, decay: 135ms, tone: 0.56, punch: 0.82, gain: 0.68)
     .hpf(165hz)
     .eq(
         peak1_freq: 380hz,
@@ -156,14 +158,7 @@ snare_roll = Drum(
         high_freq: 7.8khz,
         high: 1.8db,
     )
-    .reverb(
-        mode: #plate,
-        rt60: 0.85s,
-        pre_delay: 12ms,
-        damp: 0.42,
-        mix: 0.22,
-        width: 0.95,
-    )
+    .reverb(mode: #plate, rt60: 0.85s, pre_delay: 12ms, damp: 0.42, mix: 0.22, width: 0.95)
     .lpf(15.8khz)
 
 snare_bus = Bus(snare, clap, snare_body)
@@ -181,14 +176,7 @@ snare_bus = Bus(snare, clap, snare_body)
         high_freq: 7.5khz,
         high: 3.8db,
     )
-    .reverb(
-        mode: #plate,
-        rt60: 0.95s,
-        pre_delay: 12ms,
-        damp: 0.34,
-        mix: 0.24,
-        width: 1.15,
-    )
+    .reverb(mode: #plate, rt60: 0.95s, pre_delay: 12ms, damp: 0.34, mix: 0.24, width: 1.15)
     .lpf(16.2khz)
 
 hat_c = Drum(
@@ -201,13 +189,7 @@ hat_c = Drum(
     gain: 0.92,
 )
     .hpf(2.8khz)
-    .eq(
-        peak1_freq: 5.6khz,
-        peak1_gain: 1.6db,
-        peak1_q: 0.9,
-        high_freq: 8.5khz,
-        high: 3.2db,
-    )
+    .eq(peak1_freq: 5.6khz, peak1_gain: 1.6db, peak1_q: 0.9, high_freq: 8.5khz, high: 3.2db)
     .lpf(16.4khz)
 
 hat_o = Drum(
@@ -220,61 +202,19 @@ hat_o = Drum(
     gain: 0.88,
 )
     .hpf(2.8khz)
-    .eq(
-        peak1_freq: 5.6khz,
-        peak1_gain: 1.6db,
-        peak1_q: 0.9,
-        high_freq: 8.5khz,
-        high: 3.2db,
-    )
-    .chorus(
-        mode: #dimension,
-        rate: 0.54hz,
-        depth: 0.34,
-        mix: 0.36,
-    )
-    .reverb(
-        mode: #plate,
-        rt60: 0.8s,
-        damp: 0.32,
-        mix: 0.18,
-        width: 1.15,
-    )
+    .eq(peak1_freq: 5.6khz, peak1_gain: 1.6db, peak1_q: 0.9, high_freq: 8.5khz, high: 3.2db)
+    .chorus(mode: #dimension, rate: 0.54hz, depth: 0.34, mix: 0.36)
+    .reverb(mode: #plate, rt60: 0.8s, damp: 0.32, mix: 0.18, width: 1.15)
     .lpf(16.5khz)
 
 crash = Drum(#crash, decay: 1.35s, gain: 0.56)
     .hpf(2.6khz)
-    .eq(
-        peak1_freq: 4.2khz,
-        peak1_gain: -1db,
-        peak1_q: 1,
-        high_freq: 9khz,
-        high: 2.8db,
-    )
-    .reverb(
-        mode: #plate,
-        rt60: 1.3s,
-        damp: 0.35,
-        mix: 0.24,
-        width: 1.15,
-    )
+    .eq(peak1_freq: 4.2khz, peak1_gain: -1db, peak1_q: 1, high_freq: 9khz, high: 2.8db)
+    .reverb(mode: #plate, rt60: 1.3s, damp: 0.35, mix: 0.24, width: 1.15)
     .lpf(16.4khz)
 
-drum_bus = Bus(
-    kick,
-    snare_bus,
-    snare_roll,
-    hat_c,
-    hat_o,
-    crash,
-)
-    .compress(
-        thresh: -15.5db,
-        ratio: 3,
-        attack: 3ms,
-        release: 55ms,
-        makeup: 1db,
-    )
+drum_bus = Bus(kick, snare_bus, snare_roll, hat_c, hat_o, crash)
+    .compress(thresh: -15.5db, ratio: 3, attack: 3ms, release: 55ms, makeup: 1db)
 
 // ============================================================================
 // 3. WARM GOTHIC CHOIR/BRASS PADS & SINGING JESTER LEAD (Zero Brittle Harpsichord!)
@@ -305,13 +245,7 @@ detuned_drone = PolySynth(
     gain: 0.92,
 )
     .hpf(36hz)
-    .eq(
-        low_freq: 78hz,
-        low: 1.8db,
-        peak1_freq: 340hz,
-        peak1_gain: -3.2db,
-        peak1_q: 1.1,
-    )
+    .eq(low_freq: 78hz, low: 1.8db, peak1_freq: 340hz, peak1_gain: -3.2db, peak1_q: 1.1)
     .lpf(920hz)
     .mono_maker(135hz)
 
@@ -347,27 +281,9 @@ intro_synth = PolySynth(
 )
     .hpf(205hz)
     .formant(vowel: #o, res: 0.26)
-    .eq(
-        peak1_freq: 350hz,
-        peak1_gain: -3.2db,
-        peak1_q: 1.1,
-        high_freq: 7.4khz,
-        high: 3.2db,
-    )
-    .chorus(
-        mode: #ensemble,
-        rate: 0.34hz,
-        depth: 0.28,
-        mix: 0.28,
-    )
-    .reverb(
-        mode: #plate,
-        rt60: 1.65s,
-        pre_delay: 22ms,
-        damp: 0.32,
-        mix: 0.28,
-        width: 1.04,
-    )
+    .eq(peak1_freq: 350hz, peak1_gain: -3.2db, peak1_q: 1.1, high_freq: 7.4khz, high: 3.2db)
+    .chorus(mode: #ensemble, rate: 0.34hz, depth: 0.28, mix: 0.28)
+    .reverb(mode: #plate, rt60: 1.65s, pre_delay: 22ms, damp: 0.32, mix: 0.28, width: 1.04)
     .lpf(16.4khz)
 
 warm_brass_pad = PolySynth(
@@ -410,20 +326,8 @@ warm_brass_pad = PolySynth(
         high_freq: 7.2khz,
         high: 3db,
     )
-    .chorus(
-        mode: #dimension,
-        rate: 0.38hz,
-        depth: 0.26,
-        mix: 0.28,
-    )
-    .reverb(
-        mode: #plate,
-        rt60: 1.55s,
-        pre_delay: 20ms,
-        damp: 0.32,
-        mix: 0.26,
-        width: 1.04,
-    )
+    .chorus(mode: #dimension, rate: 0.38hz, depth: 0.26, mix: 0.28)
+    .reverb(mode: #plate, rt60: 1.55s, pre_delay: 20ms, damp: 0.32, mix: 0.26, width: 1.04)
     .lpf(16.2khz)
 
 pad_bus = Bus(intro_synth, warm_brass_pad)
@@ -478,21 +382,9 @@ jester_lead = PolySynth(
         high_freq: 7.6khz,
         high: 3.8db,
     )
-    .chorus(
-        mode: #dimension,
-        rate: 0.44hz,
-        depth: 0.26,
-        mix: 0.26,
-    )
+    .chorus(mode: #dimension, rate: 0.44hz, depth: 0.26, mix: 0.26)
     .ping_pong(time: 3/16, feedback: 0.2, mix: 0.14)
-    .reverb(
-        mode: #plate,
-        rt60: 1.55s,
-        pre_delay: 20ms,
-        damp: 0.3,
-        mix: 0.26,
-        width: 1.02,
-    )
+    .reverb(mode: #plate, rt60: 1.55s, pre_delay: 20ms, damp: 0.3, mix: 0.26, width: 1.02)
     .lpf(16.5khz)
 
 // Pure Integer-Harmonic Carnival Celesta Shimmer (replaces clanging 3.13/6.27 FM bell!):
@@ -521,27 +413,9 @@ jester_bell = Fm(
     gain: 0.58,
 )
     .hpf(440hz)
-    .eq(
-        peak1_freq: 4.2khz,
-        peak1_gain: -1db,
-        peak1_q: 1,
-        high_freq: 8.2khz,
-        high: 3.2db,
-    )
-    .chorus(
-        mode: #dimension,
-        rate: 0.48hz,
-        depth: 0.24,
-        mix: 0.24,
-    )
-    .reverb(
-        mode: #plate,
-        rt60: 1.5s,
-        pre_delay: 18ms,
-        damp: 0.32,
-        mix: 0.26,
-        width: 1,
-    )
+    .eq(peak1_freq: 4.2khz, peak1_gain: -1db, peak1_q: 1, high_freq: 8.2khz, high: 3.2db)
+    .chorus(mode: #dimension, rate: 0.48hz, depth: 0.24, mix: 0.24)
+    .reverb(mode: #plate, rt60: 1.5s, pre_delay: 18ms, damp: 0.32, mix: 0.26, width: 1)
     .lpf(16.6khz)
 
 lead_bus = Bus(jester_lead, jester_bell)
@@ -602,12 +476,7 @@ vox_rasp = Fm(
     gain: 0.86,
 )
     .formant(vowel: 0.48, res: 0.36)
-    .distortion(
-        mode: #tanh,
-        drive: 0.28,
-        mix: 0.42,
-        oversample: 2,
-    )
+    .distortion(mode: #tanh, drive: 0.28, mix: 0.42, oversample: 1)
     .hpf(240hz)
     .lpf(2.05khz)
 
@@ -642,12 +511,7 @@ chest_growl = Fm(
     gain: 0.84,
 )
     .formant(vowel: 0.34, res: 0.34)
-    .distortion(
-        mode: #tanh,
-        drive: 0.32,
-        mix: 0.48,
-        oversample: 2,
-    )
+    .distortion(mode: #tanh, drive: 0.32, mix: 0.48, oversample: 1)
     .hpf(105hz)
     .eq(peak1_freq: 340hz, peak1_gain: -4db, peak1_q: 1.2)
     .lpf(1.95khz)
@@ -703,12 +567,7 @@ frog_saw_qtr = PolySynth(
     keyboard_pan: 0,
     gain: 0.76,
 )
-frog_flt_qtr = LadderFilter(
-    cutoff: 580hz,
-    res: 0.44,
-    drive: 1.45,
-    oversample: 2,
-)
+frog_flt_qtr = LadderFilter(cutoff: 580hz, res: 0.44, drive: 1.45, oversample: 1)
 frog_vow_qtr = Formant(vowel: 0.42, res: 0.34)
 
 frog_fm_8th = Fm(
@@ -759,12 +618,7 @@ frog_saw_8th = PolySynth(
     keyboard_pan: 0,
     gain: 0.78,
 )
-frog_flt_8th = LadderFilter(
-    cutoff: 640hz,
-    res: 0.44,
-    drive: 1.5,
-    oversample: 2,
-)
+frog_flt_8th = LadderFilter(cutoff: 640hz, res: 0.44, drive: 1.5, oversample: 1)
 frog_vow_8th = Formant(vowel: 0.44, res: 0.34)
 
 frog_spring = Fm(
@@ -800,19 +654,8 @@ frog_spring = Fm(
     .hpf(220hz)
     .lpf(2khz)
 
-squelch_bus = Bus(
-    frog_vow_qtr,
-    frog_vow_8th,
-    frog_spring,
-    chest_growl,
-    vox_rasp,
-)
-    .distortion(
-        mode: #tanh,
-        drive: 0.34,
-        mix: 0.48,
-        oversample: 2,
-    )
+squelch_bus = Bus(frog_vow_qtr, frog_vow_8th, frog_spring, chest_growl, vox_rasp)
+    .distortion(mode: #tanh, drive: 0.34, mix: 0.48, oversample: 1)
     .hpf(135hz)
     .eq(
         low_freq: 165hz,
@@ -827,12 +670,7 @@ squelch_bus = Bus(
         high: -2.4db,
     )
     .lpf(2.1khz)
-    .chorus(
-        mode: #dimension,
-        rate: 0.46hz,
-        depth: 0.42,
-        mix: 0.46,
-    )
+    .chorus(mode: #dimension, rate: 0.46hz, depth: 0.42, mix: 0.46)
 
 out = MasterBus(
     preset: #transparent,
@@ -877,12 +715,7 @@ frog_flt_8th -> frog_vow_8th
 // 5. DUAL-BUS SIDECHAINING & LIGHT SINGLE-STAGE MASTER BUS (<3.0 dB Load!)
 // ============================================================================
 // Deeper pocket ducking on sub, squelch bass & chord pads; gentle ducking on lead!
-kick.duck(
-    sub_bass,
-    detuned_drone,
-    amount: 0.52,
-    release: 78ms,
-)
+kick.duck(sub_bass, detuned_drone, amount: 0.52, release: 78ms)
 kick.duck(squelch_bus, amount: 0.44, release: 75ms)
 snare.duck(squelch_bus, amount: 0.3, release: 70ms)
 kick.duck(pad_bus, amount: 0.4, release: 85ms)
@@ -922,9 +755,9 @@ mix {
     warm_brass_pad.cutoff 2.5khz -> 4.6khz over 4bars
     detuned_drone.cutoff 260hz -> 520hz over 4bars
 
-    kick           [ o@0.48 _ _ _  _ _ _ _  _      _ _ _  _ _ _ _
-                   | _      _ _ _  _ _ _ _  _      _ _ _  _ _ _ _
-                   | x@0.56 _ _ _  _ _ _ _  _      _ _ _  _ _ _ _
+    kick           [ o@0.48 _:15
+                   | _:16
+                   | x@0.56 _:15
                    | x@0.62 _ _ _  _ _ _ _  x@0.68 _ _ _  _ _ _ _ ]
     hat_c          [_ _ o@0.42 _  _ _ x@0.56 _  _ _ o@0.44 _  _ _ x@0.6 _]
     hat_c.humanize(timing: 6ms, velocity: 0.08)
@@ -953,14 +786,30 @@ mix {
     jester_lead.cutoff 3khz -> 5.4khz over 3.5bars
 
     // Bar 5 drives immediately on 4-on-the-floor kick + quarter -> 8th -> 16th snare roll -> 2-beat silence:
-    kick           [ x@0.74 _      _      _       x@0.76 _      _      _      x@0.78 _      _      _       x@0.8  _      _      _
-                   | x@0.82 _      x@0.72 _       x@0.82 _      x@0.74 _      x@0.84 _      x@0.76 _       x@0.86 _      x@0.78 _
-                   | X@0.86 x@0.76 X@0.86 x@0.78  X@0.88 x@0.78 X@0.88 x@0.8  X@0.9  x@0.82 X@0.9  x@0.82  X@0.92 x@0.84 X@0.92 x@0.84
-                   | X@0.94 x@0.86 X@0.94 x@0.88  X@0.96 x@0.9  X@0.98 _      _      _      _      _       _      _      _      _      ]@0.76
-    snare_roll     [ o@0.46 _ _ _  o@0.5 _ _ _  x@0.56 _ _ _  x@0.6 _ _ _
-                   | x@0.62 _ o@0.5 _  x@0.66 _ o@0.54 _  x@0.7 _ x@0.62 _  x@0.74 _ x@0.66 _
-                   | x@0.74 X@0.78 x@0.76 X@0.8  x@0.78 X@0.82 x@0.8 X@0.84  x@0.82 X@0.86 x@0.84 X@0.88  x@0.86 X@0.9 x@0.88 X@0.92
-                   | [x@0.86 X@0.88] [x@0.88 X@0.9] [x@0.9 X@0.92] [X@0.92 X@0.94]  [X@0.94 X@0.96] [X@0.96 X@0.98] [X@0.98 X@1] _  _ _ _ _  _ _ _ _ ]@0.78
+    kick           [ x@0.74 _      _      _       x@0.76 _      _      _
+                     x@0.78 _      _      _       x@0.8  _      _      _
+                   | x@0.82 _      x@0.72 _       x@0.82 _      x@0.74 _
+                     x@0.84 _      x@0.76 _       x@0.86 _      x@0.78 _
+                   | X@0.86 x@0.76 X@0.86 x@0.78  X@0.88 x@0.78 X@0.88 x@0.8
+                     X@0.9  x@0.82 X@0.9  x@0.82  X@0.92 x@0.84 X@0.92 x@0.84
+                   | X@0.94 x@0.86 X@0.94 x@0.88  X@0.96 x@0.9  X@0.98 _
+                     _      _      _      _       _      _      _      _      ]@0.76
+    snare_roll     [ o@0.46 _ _ _
+                     o@0.5 _ _ _
+                     x@0.56 _ _ _
+                     x@0.6 _ _ _
+                   | x@0.62 _ o@0.5 _
+                     x@0.66 _ o@0.54 _
+                     x@0.7 _ x@0.62 _
+                     x@0.74 _ x@0.66 _
+                   | x@0.74 X@0.78 x@0.76 X@0.8
+                     x@0.78 X@0.82 x@0.8 X@0.84
+                     x@0.82 X@0.86 x@0.84 X@0.88
+                     x@0.86 X@0.9 x@0.88 X@0.92
+                   | [x@0.86 X@0.88] [x@0.88 X@0.9] [x@0.9 X@0.92] [X@0.92 X@0.94]
+                     [X@0.94 X@0.96] [X@0.96 X@0.98] [X@0.98 X@1] _
+                     _ _ _ _
+                     _ _ _ _ ]@0.78
 
     build_chords = [ <D3 A3 F4>@0.74:1bar
                    | <Eb3 Bb3 G4>@0.78:1bar
@@ -973,10 +822,14 @@ mix {
                    | G1@0.78:1bar
                    | A1@0.82:2beats _:2beats ]
 
-    jester_lead ([ D4@0.72  A4@0.68  F4@0.72  A4@0.68  D5@0.76  A4@0.7   F4@0.72 A4@0.7
-                 | Eb4@0.74 Bb4@0.7  G4@0.74  Bb4@0.7  Eb5@0.78 Bb4@0.72 G4@0.74 Bb4@0.74
-                 | G4@0.78  D5@0.74  Bb4@0.78 D5@0.74  G5@0.82  D5@0.78  Bb4@0.8 D5@0.8
-                 | A4@0.84  C#5@0.82 E5@0.86  A5@0.9   _        _        _       _        ]/8).gate(0.86)
+    jester_lead ([ D4@0.72  A4@0.68  F4@0.72  A4@0.68
+                   D5@0.76  A4@0.7   F4@0.72 A4@0.7
+                 | Eb4@0.74 Bb4@0.7  G4@0.74  Bb4@0.7
+                   Eb5@0.78 Bb4@0.72 G4@0.74 Bb4@0.74
+                 | G4@0.78  D5@0.74  Bb4@0.78 D5@0.74
+                   G5@0.82  D5@0.78  Bb4@0.8 D5@0.8
+                 | A4@0.84  C#5@0.82 E5@0.86  A5@0.9
+                   _        _        _       _        ]/8).gate(0.86)
 
     // Filtered drop-bass foreshadowing in Bar 7 -> Beat 4 pre-drop growl whip!
     frog_fm_qtr    [ _:2bars
@@ -1014,8 +867,10 @@ mix {
                    | _ _ _ _  _ _ _ _  X@0.98 _ _ o@0.4   _ x@0.76 X@0.9 _ ] * 2
     clap           [_ _ _ _  _ _ _ _  X@0.92 _ _ _  _ _ _ _]
     snare_body     [_ _ G3@0.94 _]/4
-    hat_c          [ _ _ x@0.78 _  _ o@0.4 x@0.74 _  _ _ x@0.8 _  o@0.42 x@0.72 _ o@0.38
-                   | _ _ x@0.78 _  o@0.4 _ x@0.76 _  _ o@0.42 x@0.8 _  _ x@0.7 [x@0.76 o@0.44] _ ] * 4
+    hat_c          [ _ _ x@0.78 _  _ o@0.4 x@0.74 _
+                     _ _ x@0.8 _  o@0.42 x@0.72 _ o@0.38
+                   | _ _ x@0.78 _  o@0.4 _ x@0.76 _
+                     _ o@0.42 x@0.8 _  _ x@0.7 [x@0.76 o@0.44] _ ] * 4
     hat_o          [_ _ _ _  x@0.7 _ _ _  _ _ _ _  x@0.72 _ _ _]
     hat_c.humanize(timing: 5ms, velocity: 0.07)
 
@@ -1048,16 +903,16 @@ mix {
                   | _      _ x@0.68 _  _      _ o@0.42 _  _ _ _      _  _ _ _     _
                   | x@0.7  _ _      _  _      _ _      _  _ _ o@0.44 _  _ _ _     _
                   | X@0.82 _ x@0.72 _  X@0.86 _ x@0.76 _  _ _ _      _  _ _ _     _ ]@0.62
-    snare         [ _ _ _ _  _ _ _ _  x@0.62 _ _ _       _ _ _ _
+    snare         [ _ _ _ _  _ _ _ _  x@0.62 _ _ _  _ _ _ _
                   | _ _ _ _  _ _ _ _  x@0.64 _ _ o@0.34  _ _ _ _
-                  | _ _ _ _  _ _ _ _  x@0.66 _ _ _       _ _ _ _
-                  | _ _ _ _  _ _ _ _  _      _ _ _       _ _ _ _ ]@0.58
+                  | _ _ _ _  _ _ _ _  x@0.66 _ _ _  _ _ _ _
+                  | _:16 ]@0.58
     snare_roll    [ _:3bars
                   | x@0.6 X@0.68 x@0.66 X@0.72  X@0.76 X@0.8 X@0.84 X@0.88  _ _ _ _  _ _ _ _ ]@0.72
-    hat_c         [ _ _ o@0.4  _  _ _ x@0.52 _  _ _ o@0.42 _  _ _ x@0.54 _
-                  | _ _ o@0.4  _  _ _ x@0.52 _  _ _ o@0.42 _  _ _ x@0.54 _
+    hat_c         [ _ _ o@0.4 _  _ _ x@0.52 _  _ _ o@0.42 _  _ _ x@0.54 _
+                  | _ _ o@0.4 _  _ _ x@0.52 _  _ _ o@0.42 _  _ _ x@0.54 _
                   | _ _ o@0.42 _  _ _ x@0.54 _  _ _ o@0.44 _  _ _ x@0.56 _
-                  | _ _ _      _  _ _ _      _  _ _ _      _  _ _ _      _ ]@0.52
+                  | _:16 ]@0.52
 
     detuned_drone [ D1@0.64:1bar
                   | Eb1@0.66:1bar
@@ -1069,18 +924,22 @@ mix {
                  | <A2 E3 C#4>@0.74:2beats _:2beats ].strum(16ms))
 
     jester_lead ([ D5@0.8 _ A4@0.74 F4@0.78  A4@0.82->D5@0.8 ~ ~ _  _ _ _ _  _ _ _ _
-                 | _ _ _ _  _ _ _ _  [G5@0.8 Eb5@0.76 Bb4@0.8] :4 G4@0.76 Eb4@0.8  _ _
+                 | _ _ _ _  _ _ _ _  [G5@0.8 Eb5@0.76 Bb4@0.8] :4 G4@0.76 Eb4@0.8 _  _
                  | D5@0.82 _ G5@0.86 D5@0.78  Bb4@0.84->G4@0.8 ~ ~ _  _ _ _ _  _ _ _ _
                  | _ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _ ].gate(0.86).vel(0.74))
 
-    jester_bell ([ D6@0.72 _ _ _  A5@0.68 _ F5@0.7   _  _      _ _                 _  _       _ _ _
-                 | _       _ _ _  _       _ _        _  G5@0.7 _ Eb5@0.66          _  Bb4@0.7 _ _ _
-                 | G5@0.74 _ _ _  D5@0.7  _ Bb4@0.72 _  _      _ _                 _  _       _ _ _
-                 | _       _ _ _  _       _ _        _  _      _ A5@0.82->C#6@0.86 ~  D6@0.9  _ _ _ ].vel(0.66))
+    jester_bell ([ D6@0.72 _ _ _  A5@0.68 _ F5@0.7   _
+                   _      _ _                 _  _       _ _ _
+                 | _       _ _ _  _       _ _        _
+                   G5@0.7 _ Eb5@0.66          _  Bb4@0.7 _ _ _
+                 | G5@0.74 _ _ _  D5@0.7  _ Bb4@0.72 _
+                   _      _ _                 _  _       _ _ _
+                 | _       _ _ _  _       _ _        _
+                   _      _ A5@0.82->C#6@0.86 ~  D6@0.9  _ _ _ ].vel(0.66))
 
     sw_trip = [ _ _ _ _  _ _ _ _  [Eb2@0.8 D2@0.76 Eb2@0.8] :4 D2@0.78 _  _ _
               | [Eb2@0.8 G2@0.76 Bb2@0.82] :4 Eb2@0.78 _  _ _ _ _  _ _ _ _  _ _
-              | _ _ _ _  _ _ _ _  [G2@0.82 Bb2@0.78 G2@0.82] :4 D2@0.8 _  _ _
+              | _ _ _ _  _ _ _ _  [G2@0.82 Bb2@0.78 G2@0.82] :4 D2@0.8 _ _  _
               | _ _ _ _  _ _ _ _  _ _ _ _  Bb2@0.86->A2@0.9 ~ D2@0.92 _ ]
     frog_fm_8th (sw_trip.gate(0.84).vel(0.68))
     frog_saw_8th (sw_trip.gate(0.84).vel(0.68))
@@ -1101,21 +960,30 @@ mix {
                    | _:3bars
                    | X@0.96 _:15
                    | _:3bars ]
-    kick           [ X@1    _ _      _       _      x@0.76 _      _  _      _ x@0.82 _  _      _      x@0.78 _
-                   | X@0.98 _ _      x@0.76  _      _      x@0.8  _  _      _ _      _  x@0.78 _      x@0.82 _
-                   | X@1    _ _      _       _      x@0.76 _      _  _      _ x@0.84 _  _      o@0.48 _      _
-                   | X@0.98 _ x@0.8  _       _      x@0.82 _      _  _      _ x@0.84 _  X@0.92 _      _      _
-                   | X@1    _ _      _       X@0.92 _      _      _  X@0.96 _ _      _  X@0.92 _      _      _
-                   | X@1    _ _      _       X@0.92 _      _      _  X@0.96 _ _      _  X@0.92 _      x@0.76 _
-                   | X@1    _ _      _       X@0.92 _      _      _  X@0.96 _ _      _  X@0.92 _      _      _
-                   | X@1    _ x@0.82 _       X@0.94 _      x@0.84 _  X@0.98 _ _      _  _      _      _      _ ]
+    kick           [ X@1    _ _      _       _      x@0.76 _      _
+                     _      _ x@0.82 _  _      _      x@0.78 _
+                   | X@0.98 _ _      x@0.76  _      _      x@0.8  _
+                     _      _ _      _  x@0.78 _      x@0.82 _
+                   | X@1    _ _      _       _      x@0.76 _      _
+                     _      _ x@0.84 _  _      o@0.48 _      _
+                   | X@0.98 _ x@0.8  _       _      x@0.82 _      _
+                     _      _ x@0.84 _  X@0.92 _      _      _
+                   | X@1    _ _      _       X@0.92 _      _      _
+                     X@0.96 _ _      _  X@0.92 _      _      _
+                   | X@1    _ _      _       X@0.92 _      _      _
+                     X@0.96 _ _      _  X@0.92 _      x@0.76 _
+                   | X@1    _ _      _       X@0.92 _      _      _
+                     X@0.96 _ _      _  X@0.92 _      _      _
+                   | X@1    _ x@0.82 _       X@0.94 _      x@0.84 _
+                     X@0.98 _ _      _  _      _      _      _ ]
     snare          [ _ _ _ _  _ _ _ _  X@0.98 _ _ _       _      _     _      _
                    | _ _ _ _  _ _ _ _  X@0.98 _ _ o@0.38  _      _     _      _
                    | _ _ _ _  _ _ _ _  X@0.98 _ _ _       _      _     _      _
                    | _ _ _ _  _ _ _ _  X@1    _ _ o@0.42  x@0.78 X@0.9 X@0.96 _ ] * 2
     clap           [_ _ _ _  _ _ _ _  X@0.94 _ _ _  _ _ x@0.7 _]
     snare_body     [_ _ G3@0.96 _]/4
-    hat_c          [x@0.72 o@0.4 X@0.84 o@0.42  x@0.7 o@0.38 X@0.84 o@0.42  x@0.72 o@0.4 X@0.86 o@0.42  x@0.72 o@0.42 [X@0.84 x@0.7] o@0.44]
+    hat_c          [ x@0.72 o@0.4 X@0.84 o@0.42  x@0.7 o@0.38 X@0.84 o@0.42
+                     x@0.72 o@0.4 X@0.86 o@0.42  x@0.72 o@0.42 [X@0.84 x@0.7] o@0.44 ]
     hat_o          [_ _ x@0.74 _  _ _ x@0.72 _  _ _ x@0.74 _  _ _ x@0.76 _]
 
     sub_bass ((riddim_sub_b * 2).gate(0.88))
@@ -1153,7 +1021,7 @@ mix {
 
     at(0bars, dur: 2bars) {
         hat_c          [ _ _ o@0.38 _  _ _ o@0.28 _  _ _ _ _  _ _ _ _
-                       | _ _ o@0.22 _  _ _ _      _  _ _ _ _  _ _ _ _ ]
+                       | _ _ o@0.22 _  _:12 ]
         detuned_drone  [ Eb1@0.58:1bar
                        | D1@0.5:1bar   ]
         intro_synth ([ <Eb3 Bb3 G4>@0.62:1bar

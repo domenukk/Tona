@@ -84,41 +84,71 @@ extension _LiveSceneClipLauncherMixerPart on _LiveSceneClipLauncherGridState {
     final activeRed =
         isLightMode ? const Color(0xFFB91C1C) : AppConstants.statusError;
 
+    const double stripHeight = 122.0;
+    const double toggleHeight = 28.0;
+    const double toggleSpacing = 3.0;
+    const double armMinTrackWidth = 104.0;
+    const double regularToggleMinTrackWidth = 126.0;
+    const double panLabelMinTrackWidth = 144.0;
+    const double wideToggleMinTrackWidth = 156.0;
+    final double stripHorizPad = trackColW < 84.0 ? 4.0 : 8.0;
+    final double innerStripWidth = math.max(
+      36.0,
+      trackColW - stripHorizPad * 2.0 - 2.0,
+    );
+    final double toggleWidth =
+        trackColW >= wideToggleMinTrackWidth
+            ? 32.0
+            : (trackColW >= regularToggleMinTrackWidth
+                ? 28.0
+                : (trackColW >= armMinTrackWidth
+                    ? 26.0
+                    : ((innerStripWidth - toggleSpacing) * 0.5).clamp(
+                      18.0,
+                      28.0,
+                    )));
+
     Widget miniToggle({
       required Key key,
       required String label,
+      required String semanticLabel,
       required bool active,
       required Color activeColor,
       required VoidCallback onTap,
     }) {
-      return InkWell(
-        key: key,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(5.0),
-        child: Container(
-          width: 20.0,
-          height: 18.0,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color:
-                active
-                    ? activeColor.withValues(alpha: isLightMode ? 0.20 : 0.24)
-                    : Colors.transparent,
-            borderRadius: BorderRadius.circular(5.0),
-            border: Border.all(
-              color: active ? activeColor : theme.divider,
-              width: 0.8,
+      return Semantics(
+        button: true,
+        toggled: active,
+        label: semanticLabel,
+        child: InkWell(
+          key: key,
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(5.0),
+          child: Container(
+            width: toggleWidth,
+            height: toggleHeight,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color:
+                  active
+                      ? activeColor.withValues(alpha: isLightMode ? 0.20 : 0.24)
+                      : Colors.transparent,
+              borderRadius: BorderRadius.circular(5.0),
+              border: Border.all(
+                color: active ? activeColor : theme.divider,
+                width: 0.8,
+              ),
             ),
-          ),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontFamily: AppConstants.monoFontFamily,
-              fontSize: 10.0,
-              height: 1.0,
-              fontWeight: active ? FontWeight.w800 : FontWeight.w600,
-              color: active ? activeColor : theme.secondaryText,
-              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            child: Text(
+              label,
+              style: TextStyle(
+                fontFamily: AppConstants.monoFontFamily,
+                fontSize: 10.0,
+                height: 1.0,
+                fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                color: active ? activeColor : theme.secondaryText,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
             ),
           ),
         ),
@@ -133,7 +163,7 @@ extension _LiveSceneClipLauncherMixerPart on _LiveSceneClipLauncherGridState {
         children: <Widget>[
           SizedBox(
             width: sceneColW,
-            height: 112.0,
+            height: stripHeight,
             child: Padding(
               padding: const EdgeInsets.symmetric(
                 horizontal: 6.0,
@@ -196,10 +226,10 @@ extension _LiveSceneClipLauncherMixerPart on _LiveSceneClipLauncherGridState {
                 return Container(
                   key: Key('live_session_strip_${s.trackId}'),
                   width: trackColW,
-                  height: 112.0,
+                  height: stripHeight,
                   margin: const EdgeInsets.symmetric(horizontal: 3.0),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8.0,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: stripHorizPad,
                     vertical: 6.0,
                   ),
                   decoration: BoxDecoration(
@@ -219,6 +249,7 @@ extension _LiveSceneClipLauncherMixerPart on _LiveSceneClipLauncherGridState {
                               miniToggle(
                                 key: Key('live_strip_mute_${s.trackId}'),
                                 label: 'M',
+                                semanticLabel: 'Mute ${s.name}',
                                 active: s.isMuted,
                                 activeColor: activeCoral,
                                 onTap:
@@ -226,10 +257,11 @@ extension _LiveSceneClipLauncherMixerPart on _LiveSceneClipLauncherGridState {
                                       s.trackId,
                                     ),
                               ),
-                              const SizedBox(width: 3.0),
+                              const SizedBox(width: toggleSpacing),
                               miniToggle(
                                 key: Key('live_strip_solo_${s.trackId}'),
                                 label: 'S',
+                                semanticLabel: 'Solo ${s.name}',
                                 active: s.isSoloed,
                                 activeColor: activeAmber,
                                 onTap:
@@ -237,11 +269,12 @@ extension _LiveSceneClipLauncherMixerPart on _LiveSceneClipLauncherGridState {
                                       s.trackId,
                                     ),
                               ),
-                              if (trackColW >= 104.0) ...<Widget>[
-                                const SizedBox(width: 3.0),
+                              if (trackColW >= armMinTrackWidth) ...<Widget>[
+                                const SizedBox(width: toggleSpacing),
                                 miniToggle(
                                   key: Key('live_strip_arm_${s.trackId}'),
                                   label: 'R',
+                                  semanticLabel: 'Arm ${s.name}',
                                   active: s.isArmed,
                                   activeColor: activeRed,
                                   onTap:
@@ -252,7 +285,7 @@ extension _LiveSceneClipLauncherMixerPart on _LiveSceneClipLauncherGridState {
                               ],
                             ],
                           ),
-                          if (trackColW >= 118.0)
+                          if (trackColW >= panLabelMinTrackWidth)
                             Text(
                               panLabel,
                               style: TextStyle(

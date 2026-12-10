@@ -359,11 +359,10 @@ class _DeviceRackPeerKnobControlState extends State<DeviceRackPeerKnobControl> {
             widget.peerGhostName ?? activeRemote?.$1.displayName;
         final resolvedGhostFmt =
             widget.peerGhostFormattedValue ?? activeRemote?.$2.formattedValue;
-        final uLower = widget.unit.toLowerCase().replaceFirst('.', '');
+        final parsedUnit = TonaUnit.parse(widget.unit);
         final pLower = widget.paramId.toLowerCase();
         final isLogFreq =
-            (uLower == 'hz' ||
-                uLower == 'khz' ||
+            (parsedUnit.isFrequency ||
                 pLower.contains('cutoff') ||
                 pLower.contains('freq')) &&
             widget.min >= 10.0 &&

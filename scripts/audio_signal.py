@@ -30,12 +30,15 @@ class DeliveryTarget(StrEnum):
 
 # numpy/scipy only speed things up; every helper has a pure-Python path.
 OPTIONAL_ACCELERATION_MODULES = ("numpy", "scipy")
+HAS_NUMPY = importlib.util.find_spec("numpy") is not None
 HAS_SCIPY = all(
     importlib.util.find_spec(module) is not None
     for module in OPTIONAL_ACCELERATION_MODULES
 )
-if HAS_SCIPY:
+if HAS_NUMPY:
     import numpy as np
+if HAS_SCIPY:
+    from scipy import signal as _scipy_signal
 
 # JSON-safe stand-in for -inf dBFS (no signal at all).
 NO_SIGNAL_DBFS = -999.0
@@ -218,3 +221,58 @@ def goertzel_power(samples: Any, freq_hz: float, rate: int) -> float:
         s_prev2 = s_prev
         s_prev = s
     return max(0.0, s_prev2 * s_prev2 + s_prev * s_prev - coeff * s_prev * s_prev2)
+
+
+def welch_psd(mono: Any, rate: float, nperseg: int) -> tuple[Any, Any]:
+    """One-sided Hann-windowed 50%-overlap Welch PSD matching `scipy.signal.welch`."""
+    arr = np.asarray(mono, dtype=np.float64)
+    if arr.size == 0 or rate <= 0.0 or nperseg <= 0:
+        return np.empty(0, dtype=np.float64), np.empty(0, dtype=np.float64)
+    seg = min(int(nperseg), int(arr.size))
+    if HAS_SCIPY:
+        freqs, psd = _scipy_signal.welch(arr, fs=rate, nperseg=seg)
+        return np.asarray(freqs, dtype=np.float64), np.asarray(psd, dtype=np.float64)
+    win = (
+        0.5 - 0.5 * np.cos(2.0 * math.pi * np.arange(seg, dtype=np.float64) / seg)
+        if seg > 1
+        else np.ones(1, dtype=np.float64)
+    )
+    step = max(1, seg - (seg // 2))
+    windows = np.lib.stride_tricks.sliding_window_view(arr, seg)[::step]
+    detrended = windows - np.mean(windows, axis=-1, keepdims=True)
+    spec = np.fft.rfft(detrended * win, n=seg, axis=-1)
+    scale = float(rate) * float(np.sum(win * win))
+    psd = np.mean(spec.real * spec.real + spec.imag * spec.imag, axis=0) / scale
+    if seg % 2 == 0:
+        if psd.size > 2:
+            psd[1:-1] *= 2.0
+    elif psd.size > 1:
+        psd[1:] *= 2.0
+    freqs = np.fft.rfftfreq(seg, d=1.0 / float(rate))
+    return freqs, psd
+
+
+def true_peak_dbtp_numpy(
+    channels_data: list[Any], oversample: int = 4, half_taps_per_phase: int = 12
+) -> float:
+    """4x windowed-sinc polyphase true-peak measurement (dBTP) using only numpy."""
+    total_taps = oversample * (2 * half_taps_per_phase) + 1
+    center = total_taps // 2
+    idx = (np.arange(total_taps, dtype=np.float64) - center) / float(oversample)
+    # Periodic-free Kaiser-approx (Hamming/Blackman-Harris) windowed sinc normalized per phase.
+    window = np.hanning(total_taps)
+    kernel = np.sinc(idx) * window
+    peak = 0.0
+    for channel in channels_data:
+        arr = np.asarray(channel, dtype=np.float64)
+        if arr.size == 0:
+            continue
+        peak = max(peak, float(np.max(np.abs(arr))))
+        for phase in range(oversample):
+            phase_taps = kernel[phase::oversample]
+            tap_sum = float(np.sum(phase_taps))
+            if tap_sum > 0.0:
+                phase_taps = phase_taps / tap_sum
+            up = np.convolve(arr, phase_taps, mode="same")
+            peak = max(peak, float(np.max(np.abs(up))))
+    return 20.0 * math.log10(max(peak, 1e-12))

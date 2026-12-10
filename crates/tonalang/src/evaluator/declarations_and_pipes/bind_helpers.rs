@@ -393,6 +393,11 @@ impl Evaluator {
         } else {
             binding_node_id(binding_name)
         };
+        if let Some(diag) =
+            crate::capabilities::frozen_tracks::settle_held_error_for_track(&target_to_rename, name)
+        {
+            self.diagnostics.push(diag);
+        }
         if target_to_rename != name && self.nodes.contains_key(&target_to_rename) {
             self.apply_generator_node_rename(&target_to_rename, name, node_id, &root_id);
         } else if !self.nodes.contains_key(name) {

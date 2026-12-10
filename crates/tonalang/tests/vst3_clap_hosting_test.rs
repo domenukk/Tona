@@ -10,10 +10,16 @@
 //! - Note and MIDI event scheduling and rendering through `AudioRuntime`
 
 use tonalang::{
-    compile,
+    capabilities::MissingPolicy,
+    compile, compile_with_missing_policy,
     evaluator::routing_graph::resolve_external_plugin_constructor,
     runtime::AudioRuntime,
-    types::constants::{MODULE_CLAP, MODULE_VST3, diagnostics::DIAG_PLUGIN_BINARY_NOT_FOUND},
+    types::{
+        DiagnosticCode,
+        constants::{
+            MODULE_CLAP, MODULE_VST3, SEVERITY_ERROR, diagnostics::DIAG_PLUGIN_BINARY_NOT_FOUND,
+        },
+    },
 };
 
 #[test]
@@ -32,7 +38,7 @@ auto_clap -> out
 serum_configured -> out
 "#;
 
-    let res = compile(script);
+    let res = compile_with_missing_policy(script, MissingPolicy::Replace);
     let graph = res
         .graph
         .unwrap_or_else(|| panic!("Compilation should produce graph: {:?}", res.diagnostics));
@@ -110,10 +116,21 @@ missing_vst = Vst3("/non/existent/path/plugin.vst3")
 missing_vst -> out
 "#;
 
-    let res = compile(script);
+    let err_res = compile(script);
+    assert!(
+        err_res.graph.is_none()
+            && err_res.diagnostics.iter().any(|d| {
+                d.severity == SEVERITY_ERROR
+                    && d.code == Some(DiagnosticCode::HostCapabilityUnavailable)
+            }),
+        "Missing plugin must reject by default (SPEC §21.2): {:?}",
+        err_res.diagnostics
+    );
+
+    let res = compile_with_missing_policy(script, MissingPolicy::Replace);
     assert!(
         res.graph.is_some(),
-        "Graph must be generated even on missing plugin: {:?}",
+        "Graph must be generated under --missing=replace: {:?}",
         res.diagnostics
     );
 
@@ -123,7 +140,7 @@ missing_vst -> out
         .any(|d| d.message.contains(DIAG_PLUGIN_BINARY_NOT_FOUND) || d.message.contains("W011"));
     assert!(
         has_w011,
-        "Compiler must emit W011 warning for missing plugin binary: {:?}",
+        "Compiler must emit W011 warning for missing plugin binary under --missing=replace: {:?}",
         res.diagnostics
     );
 }
@@ -143,7 +160,7 @@ lfo * 0.4 -> serum.param(12)
 }
 "#;
 
-    let res = compile(script);
+    let res = compile_with_missing_policy(script, MissingPolicy::Replace);
     let graph = res
         .graph
         .unwrap_or_else(|| panic!("Compilation must succeed: {:?}", res.diagnostics));

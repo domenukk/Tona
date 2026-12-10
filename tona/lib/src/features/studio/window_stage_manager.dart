@@ -30,6 +30,7 @@ class ZoneSplitterBar extends StatelessWidget {
     required this.axis,
     required this.onDelta,
     required this.onDoubleTapReset,
+    this.onDragStateChanged,
     super.key,
   });
 
@@ -37,6 +38,7 @@ class ZoneSplitterBar extends StatelessWidget {
   final Axis axis;
   final ValueChanged<double> onDelta;
   final VoidCallback onDoubleTapReset;
+  final ValueChanged<bool>? onDragStateChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -56,14 +58,26 @@ class ZoneSplitterBar extends StatelessWidget {
             key: splitterKey,
             behavior: HitTestBehavior.opaque,
             onDoubleTap: onDoubleTapReset,
+            onHorizontalDragStart:
+                isVerticalBar ? (_) => onDragStateChanged?.call(true) : null,
             onHorizontalDragUpdate:
                 isVerticalBar
                     ? (DragUpdateDetails d) => onDelta(d.delta.dx)
                     : null,
+            onHorizontalDragEnd:
+                isVerticalBar ? (_) => onDragStateChanged?.call(false) : null,
+            onHorizontalDragCancel:
+                isVerticalBar ? () => onDragStateChanged?.call(false) : null,
+            onVerticalDragStart:
+                !isVerticalBar ? (_) => onDragStateChanged?.call(true) : null,
             onVerticalDragUpdate:
                 !isVerticalBar
                     ? (DragUpdateDetails d) => onDelta(d.delta.dy)
                     : null,
+            onVerticalDragEnd:
+                !isVerticalBar ? (_) => onDragStateChanged?.call(false) : null,
+            onVerticalDragCancel:
+                !isVerticalBar ? () => onDragStateChanged?.call(false) : null,
             child: Container(
               width: isVerticalBar ? 6.0 : double.infinity,
               height: isVerticalBar ? double.infinity : 6.0,

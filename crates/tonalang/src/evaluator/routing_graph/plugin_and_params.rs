@@ -12,8 +12,8 @@ use crate::evaluator::{
 /// Constant diagnostic emitted whenever a script references a plugin inside the `tona-server`
 /// sandbox (intentionally independent of `plugin_path` and disk state so no file-existence oracle exists).
 #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-const SERVER_SANDBOX_PLUGIN_WARNING: &str =
-    "W011: Native plugin loading is disabled in server sandbox, using pass-through fallback";
+const SERVER_SANDBOX_PLUGIN_ERROR: &str =
+    "HostCapabilityUnavailable: Native plugin loading is disabled in server sandbox";
 
 /// Resolves an external plugin constructor (`Plugin(...)`, `Vst3(...)`, `Clap(...)`, `AudioUnit(...)`)
 /// to its canonical `audio_engine` module (`MODULE_VST3` or `MODULE_CLAP`) and clean path string.
@@ -99,12 +99,46 @@ pub fn resolve_external_plugin_constructor(
     None
 }
 
-/// Emits a `W011` diagnostic warning when a declared plugin binary path cannot be found on disk,
-/// informing the user that the headless pass-through/synth fallback will be used.
+const PLUGIN_CAPABILITY_REMEDIATION_HELP: &str = "Install the native VST3/CLAP/AU plugin on this host, convert it to an embedded TonaRack patch, embed frozen stems (`--freeze`), or pass `--missing=ignore` or `--missing=replace`";
+const EXTERNAL_IO_REMEDIATION_HELP: &str = "Run on a native host with hardware/socket I/O enabled (or pass `--enable-external-io` to `tona-render`), or remove the external sink for portable offline renders";
+
+/// Emits a `HostCapabilityUnavailable` error for non-`TonaRack` native plugins in runtimes
+/// without dynamic native plugin hosting (`wasm32` / `no_std`).
 ///
-/// When `is_server_plugin_sandbox_active` is
-/// `true`, never probes the server filesystem (preventing any file-existence oracle) and emits a
-/// uniform sandbox diagnostic instead.
+/// Callers pass this diagnostic through `capabilities::frozen_tracks` so a fresh frozen stem or
+/// an active `--missing=ignore` / `--missing=replace` policy settles it to a `W011` warning.
+#[must_use]
+pub fn check_headless_plugin_warning(
+    plugin_path: &str,
+    line: usize,
+    col: usize,
+) -> Option<crate::types::Diagnostic> {
+    if plugin_path.trim().is_empty()
+        || tona_studio_protocol::params::is_tonarack_plugin_reference(plugin_path)
+    {
+        return None;
+    }
+    Some(
+        crate::types::Diagnostic::new(
+            alloc::format!(
+                "HostCapabilityUnavailable: Native plugin '{plugin_path}' is unavailable in this host runtime"
+            ),
+            line,
+            col,
+            crate::types::constants::SEVERITY_ERROR,
+        )
+        .with_code(crate::types::DiagnosticCode::HostCapabilityUnavailable)
+        .with_help(PLUGIN_CAPABILITY_REMEDIATION_HELP),
+    )
+}
+
+/// Emits a `HostCapabilityUnavailable` error when a declared native plugin binary cannot be
+/// found on disk (`TonaRack` patches run in-process and never trigger this error).
+///
+/// When `is_server_plugin_sandbox_active` is `true`, never probes the server filesystem
+/// (preventing any file-existence oracle) and emits a uniform sandbox diagnostic instead.
+/// Callers settle this diagnostic via `capabilities::frozen_tracks` against frozen stems and the
+/// active `MissingPolicy`.
 #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
 #[must_use]
 pub fn check_plugin_binary_warning(
@@ -112,39 +146,116 @@ pub fn check_plugin_binary_warning(
     line: usize,
     col: usize,
 ) -> Option<crate::types::Diagnostic> {
-    if plugin_path.trim().is_empty() {
+    if plugin_path.trim().is_empty()
+        || tona_studio_protocol::params::is_tonarack_plugin_reference(plugin_path)
+    {
         return None;
     }
     if crate::audio_engine_bridge::module_resolution::is_server_plugin_sandbox_active() {
-        return Some(crate::types::Diagnostic::new(
-            String::from(SERVER_SANDBOX_PLUGIN_WARNING),
-            line,
-            col,
-            crate::types::constants::SEVERITY_WARNING,
-        ));
+        return Some(
+            crate::types::Diagnostic::new(
+                String::from(SERVER_SANDBOX_PLUGIN_ERROR),
+                line,
+                col,
+                crate::types::constants::SEVERITY_ERROR,
+            )
+            .with_code(crate::types::DiagnosticCode::HostCapabilityUnavailable)
+            .with_help(PLUGIN_CAPABILITY_REMEDIATION_HELP),
+        );
     }
     if audio_engine::modules::plugin_host_common::resolve_plugin_path(plugin_path).is_none() {
-        return Some(crate::types::Diagnostic::new(
-            alloc::format!(
-                "W011: Plugin binary not found at path '{plugin_path}', using pass-through mock"
-            ),
-            line,
-            col,
-            crate::types::constants::SEVERITY_WARNING,
-        ));
+        return Some(
+            crate::types::Diagnostic::new(
+                alloc::format!(
+                    "HostCapabilityUnavailable: Plugin binary not found at path '{plugin_path}'"
+                ),
+                line,
+                col,
+                crate::types::constants::SEVERITY_ERROR,
+            )
+            .with_code(crate::types::DiagnosticCode::HostCapabilityUnavailable)
+            .with_help(PLUGIN_CAPABILITY_REMEDIATION_HELP),
+        );
     }
     None
 }
 
-/// Headless / WASM stub for [`check_plugin_binary_warning`] where native plugin paths are not probed.
+/// Stamps [`crate::types::constants::PARAM_MISSING_POLICY`] on an unavailable plugin node when
+/// `active_missing_policy()` is `Ignore` or `Replace` so runtime playback obeys the policy.
+pub fn stamp_active_missing_policy(params: &mut HashMap<String, serde_json::Value>) {
+    let policy = crate::capabilities::frozen_tracks::active_missing_policy();
+    if policy != crate::capabilities::MissingPolicy::Error {
+        params.insert(
+            String::from(crate::types::constants::PARAM_MISSING_POLICY),
+            serde_json::Value::from(policy.as_str()),
+        );
+    }
+}
+
+/// Emits a `W011` ([`crate::types::DiagnosticCode::HostCapabilityUnavailable`]) warning for external I/O sinks.
+///
+/// Fires when a script declares `OscOut`, `DmxOut`, `MidiOut`, `CvOut`, `Shm`, or `NetDsp` in a
+/// runtime without direct device I/O (`wasm32`, `no_std`, or sandboxed server runtime; `SPEC.md` §15.2 and §21).
+#[must_use]
+pub fn check_headless_external_io_warning(
+    module_type: &str,
+    line: usize,
+    col: usize,
+) -> Option<crate::types::Diagnostic> {
+    let io_kind = crate::capabilities::ExternalIoKind::from_module_type(module_type)?;
+    Some(
+        crate::types::Diagnostic::new(
+            alloc::format!(
+                "W011: {} is inactive on this host runtime (no hardware/socket I/O)",
+                io_kind.as_str()
+            ),
+            line,
+            col,
+            crate::types::constants::SEVERITY_WARNING,
+        )
+        .with_code(crate::types::DiagnosticCode::HostCapabilityUnavailable)
+        .with_help(EXTERNAL_IO_REMEDIATION_HELP),
+    )
+}
+
+/// Checks whether an external hardware/IPC output module is available on the active host runtime.
 #[cfg(any(not(feature = "std"), target_arch = "wasm32"))]
 #[must_use]
-pub const fn check_plugin_binary_warning(
-    _plugin_path: &str,
-    _line: usize,
-    _col: usize,
+pub fn check_external_io_host_warning(
+    module_type: &str,
+    line: usize,
+    col: usize,
 ) -> Option<crate::types::Diagnostic> {
+    check_headless_external_io_warning(module_type, line, col)
+}
+
+/// Native `std` hosts support external hardware/IPC sinks unless the server sandbox is active
+/// (offline CLI `--strict` also gates external I/O on `--enable-external-io`).
+#[cfg(all(feature = "std", not(target_arch = "wasm32")))]
+#[must_use]
+pub fn check_external_io_host_warning(
+    module_type: &str,
+    line: usize,
+    col: usize,
+) -> Option<crate::types::Diagnostic> {
+    if crate::audio_engine_bridge::module_resolution::is_server_plugin_sandbox_active() {
+        return check_headless_external_io_warning(module_type, line, col);
+    }
     None
+}
+
+/// Headless / WASM implementation of `check_plugin_binary_warning`.
+///
+/// Embedded `TonaRack` patches run in-process without warning, while native `VST3`/`CLAP`/`AU`
+/// binaries emit `W011` (`HostCapabilityUnavailable`) instead of silently passing through.
+#[cfg(any(not(feature = "std"), target_arch = "wasm32"))]
+#[must_use]
+pub fn check_plugin_binary_warning(
+    plugin_path: &str,
+    line: usize,
+    col: usize,
+) -> Option<crate::types::Diagnostic> {
+    check_headless_plugin_warning(plugin_path, line, col)
 }
 
 /// Returns `true` when `canonical_module` registers a canonical `"length"` parameter (and not

@@ -132,60 +132,6 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
     controller.telemetry.currentBeat,
   );
 
-  double _resolveStepBeats(int totalSteps, double stepDurationBeats) =>
-      totalSteps <= 8
-          ? 1.0
-          : (stepDurationBeats > 0 ? stepDurationBeats : 0.25);
-
-  String _formatStepBeatRulerLabel(
-    int stepIndex,
-    int totalSteps,
-    double stepDurationBeats, {
-    double cellWidth = 64.0,
-    String? gridDivision,
-    double? beatOffsetOverride,
-  }) {
-    final activeGrid = (gridDivision ?? '').toUpperCase();
-    if (activeGrid == '1/8T' || activeGrid == '1/16T') {
-      final int stepsPerBeat = activeGrid == '1/8T' ? 3 : 6;
-      final int beatIdx = stepIndex ~/ stepsPerBeat;
-      final int sub = (stepIndex % stepsPerBeat) + 1;
-      final int bar = (beatIdx ~/ 4) + 1;
-      final int beatInBar = (beatIdx % 4) + 1;
-      if (sub == 1) return cellWidth < 30.0 ? '$beatInBar' : '$bar.$beatInBar';
-      return cellWidth < 30.0 ? 't' : '.${sub}t';
-    }
-    final ts = controller.transport.timeSignature;
-    final slash = ts.indexOf('/');
-    final tsNum =
-        slash > 0 ? (int.tryParse(ts.substring(0, slash).trim()) ?? 4) : 4;
-    final bpb = _resolvePianoRollBeatsPerBar(ts);
-    if (tsNum > 4 && totalSteps == 16) {
-      final beatIdx = (stepIndex * tsNum / totalSteps).floor();
-      final beatInBar = beatIdx + 1;
-      final firstStepOfBeat = ((beatIdx * totalSteps) / tsNum).ceil();
-      if (stepIndex == firstStepOfBeat) {
-        return cellWidth < 30.0 ? '$beatInBar' : '1.$beatInBar';
-      }
-      final sub = (stepIndex - firstStepOfBeat) + 1;
-      if (cellWidth < 30.0) return '·';
-      return cellWidth < 52.0 ? '.$sub' : '1.$beatInBar.$sub';
-    }
-    final beatOffset =
-        beatOffsetOverride ??
-        (stepIndex * _resolveStepBeats(totalSteps, stepDurationBeats));
-    final bar = (beatOffset / bpb).floor() + 1;
-    final beatInBar = (beatOffset % bpb).floor() + 1;
-    final sixteenth =
-        (((beatOffset - beatOffset.floor()) * 4.0).round() % 4) + 1;
-    if (cellWidth < 30.0) {
-      return sixteenth == 1 ? '$beatInBar' : '·';
-    }
-    if (sixteenth == 1) return '$bar.$beatInBar';
-    if (cellWidth < 52.0) return '.$sixteenth';
-    return '$bar.$beatInBar.$sixteenth';
-  }
-
   Widget _buildTimelineBeatRuler(
     MelodicSequenceLens seq, {
     bool compactVerticalTray = false,
@@ -346,6 +292,9 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
                                                       .round() %
                                                   4) ==
                                               0;
+                                  final isBarStart =
+                                      isDownbeat &&
+                                      ((beatOffset % bpb).abs() < 0.02);
                                   return Container(
                                     key: Key('piano_roll_ruler_step_$s'),
                                     decoration: BoxDecoration(
@@ -361,11 +310,20 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
                                       border: Border(
                                         left: BorderSide(
                                           color:
-                                              isDownbeat
-                                                  ? studioTheme.secondaryText
-                                                      .withValues(alpha: 0.35)
-                                                  : studioTheme.divider,
-                                          width: isDownbeat ? 0.8 : 0.5,
+                                              isBarStart
+                                                  ? AppConstants.accentAmber
+                                                      .withValues(alpha: 0.50)
+                                                  : (isDownbeat
+                                                      ? studioTheme
+                                                          .secondaryText
+                                                          .withValues(
+                                                            alpha: 0.35,
+                                                          )
+                                                      : studioTheme.divider),
+                                          width:
+                                              isBarStart
+                                                  ? 1.1
+                                                  : (isDownbeat ? 0.8 : 0.5),
                                         ),
                                         bottom: BorderSide(
                                           color:
@@ -378,7 +336,11 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
                                     ),
                                     padding: EdgeInsets.symmetric(
                                       horizontal:
-                                          stepBox.maxWidth < 56.0 ? 1.5 : 4.0,
+                                          stepBox.maxWidth < 30.0
+                                              ? 0.0
+                                              : (stepBox.maxWidth < 56.0
+                                                  ? 1.5
+                                                  : 4.0),
                                     ),
                                     child: Row(
                                       mainAxisAlignment:
@@ -395,9 +357,11 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
                                             height: denseRuler ? 14.0 : 16.0,
                                             padding: EdgeInsets.symmetric(
                                               horizontal:
-                                                  stepBox.maxWidth < 56.0
-                                                      ? 1.5
-                                                      : 4.0,
+                                                  stepBox.maxWidth < 30.0
+                                                      ? 0.0
+                                                      : (stepBox.maxWidth < 56.0
+                                                          ? 1.5
+                                                          : 4.0),
                                             ),
                                             decoration: _prClearDeco(),
                                             child: Center(
@@ -420,11 +384,18 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
                                                 style: _prMonoStyle(
                                                   s == activePlayheadStep
                                                       ? activeCyan
-                                                      : (isDownbeat
-                                                          ? studioTheme
-                                                              .primaryText
-                                                          : studioTheme
-                                                              .secondaryText),
+                                                      : (isBarStart
+                                                          ? AppConstants
+                                                              .accentAmber
+                                                          : (isDownbeat
+                                                              ? studioTheme
+                                                                  .primaryText
+                                                              : studioTheme
+                                                                  .secondaryText)),
+                                                  fontSize:
+                                                      stepBox.maxWidth < 30.0
+                                                          ? 9.0
+                                                          : 10.0,
                                                   fontWeight:
                                                       isDownbeat
                                                           ? FontWeight.w700
@@ -450,7 +421,7 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
                                               child: Center(
                                                 widthFactor: 1.0,
                                                 child: Text(
-                                                  'S${(s + 1).toString().padLeft(2, "0")}',
+                                                  '',
                                                   overflow: TextOverflow.clip,
                                                   maxLines: 1,
                                                   style: _prMonoStyle(
@@ -494,16 +465,24 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
                         ),
                       ],
                     );
-                    if (_horizontalZoom <= 1.001) return rulerStack;
-                    return SingleChildScrollView(
-                      controller: _rulerHorizontalScroll,
-                      scrollDirection: Axis.horizontal,
-                      child: SizedBox(
-                        width: rulerBox.maxWidth * _horizontalZoom,
-                        height: rulerBox.maxHeight,
-                        child: rulerStack,
-                      ),
+                    final effectiveRulerZoom = _resolveEffectiveHorizontalZoom(
+                      context,
+                      rulerBox.maxWidth,
+                      steps.length,
                     );
+                    final rulerContent =
+                        effectiveRulerZoom <= 1.001
+                            ? rulerStack
+                            : SingleChildScrollView(
+                              controller: _rulerHorizontalScroll,
+                              scrollDirection: Axis.horizontal,
+                              child: SizedBox(
+                                width: rulerBox.maxWidth * effectiveRulerZoom,
+                                height: rulerBox.maxHeight,
+                                child: rulerStack,
+                              ),
+                            );
+                    return _wrapRulerWithVerticalDragZoom(child: rulerContent);
                   },
                 ),
               ),
@@ -553,13 +532,18 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
         return LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
             final rowSpan = _computeSequenceRowSpan(seq, rowPitches);
-            final minMidi = rowSpan.minMidi;
-            final maxMidi = rowSpan.maxMidi;
             final minRowIdx = rowSpan.minRowIdx;
             final noteSpanRows = rowSpan.noteSpanRows;
-            final desiredRowH = ((constraints.maxHeight < 140.0 ? 24.0 : 26.0) *
-                    _verticalZoom)
-                .clamp(18.0, 56.0);
+            final isPhoneViewport =
+                MediaQuery.sizeOf(context).width < kPianoRollPhoneBreakpointPx;
+            final baseRowH =
+                isPhoneViewport
+                    ? kPianoRollPhoneBaseRowHeightPx
+                    : (constraints.maxHeight < 140.0 ? 24.0 : 26.0);
+            final desiredRowH = (baseRowH * _verticalZoom).clamp(
+              kPianoRollMinRowHeightPx,
+              kPianoRollMaxRowHeightPx,
+            );
             int visibleRows =
                 (rowPitches.isEmpty || constraints.maxHeight <= 40.0)
                     ? 4
@@ -578,7 +562,7 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
             const double minAutoFitRowHeightPx = 8.5;
             if ((_verticalZoom - 1.0).abs() < 0.05 &&
                 noteSpanRows > visibleRows &&
-                noteSpanRows <= 14 &&
+                noteSpanRows <= 16 &&
                 constraints.maxHeight / noteSpanRows >= minAutoFitRowHeightPx) {
               visibleRows = noteSpanRows;
             }
@@ -587,31 +571,18 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
                     ? (constraints.maxHeight / visibleRows)
                     : desiredRowH;
             final sig =
-                '${seq.sequenceIndex}_${seq.sectionName}_${rowPitches.length}_${visibleRows}_${constraints.maxHeight.round()}_${seq.instrumentId}_${minMidi}_$maxMidi';
+                '${seq.sequenceIndex}_${seq.sectionName}_${rowPitches.length}_${visibleRows}_${constraints.maxHeight.round()}_${seq.instrumentId}';
             if (_lastScrollSignature != sig || _pitchScrollController == null) {
               _lastScrollSignature = sig;
               _pitchScrollController?.dispose();
-              final maxScroll = math.max(
-                0.0,
-                rowPitches.length * targetRowHeight - constraints.maxHeight,
+              final snappedOffset = _resolvePitchScrollOffset(
+                seq: seq,
+                rowPitches: rowPitches,
+                targetRowHeight: targetRowHeight,
+                viewportHeight: constraints.maxHeight,
+                noteSpanRows: noteSpanRows,
+                minRowIdx: minRowIdx,
               );
-              final rawOffset =
-                  (noteSpanRows > 0 &&
-                          noteSpanRows <= visibleRows &&
-                          minRowIdx >= 0)
-                      ? (minRowIdx * targetRowHeight).clamp(0.0, maxScroll)
-                      : computePianoRollInitialScrollOffset(
-                        seq: seq,
-                        rowPitches: rowPitches,
-                        rowHeight: targetRowHeight,
-                        viewportHeight: constraints.maxHeight,
-                      );
-              final snappedOffset =
-                  targetRowHeight > 0
-                      ? ((rawOffset / targetRowHeight).roundToDouble() *
-                              targetRowHeight)
-                          .clamp(0.0, maxScroll)
-                      : rawOffset;
               _pitchScrollController = ScrollController(
                 initialScrollOffset: snappedOffset,
               );
@@ -631,8 +602,18 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
               80.0,
               constraints.maxWidth - kPianoKeyboardColumnWidth,
             );
+            _lastMatrixGridWidth = gridAreaWidth;
+            _lastMatrixViewportHeight = math.max(40.0, constraints.maxHeight);
+            _lastMatrixRowHeight = targetRowHeight;
             final toolMode = controller.detailEditor.pianoRollToolMode;
-            final double effectiveGridW = gridAreaWidth * _horizontalZoom;
+            final double effectiveHZoom = _resolveEffectiveHorizontalZoom(
+              context,
+              gridAreaWidth,
+              steps.length,
+            );
+            final double effectiveGridW = gridAreaWidth * effectiveHZoom;
+            final double stepWidthPx =
+                steps.isEmpty ? 0.0 : effectiveGridW / steps.length;
 
             void paintAtGridLocal(Offset localPos) {
               if (steps.isEmpty || rowPitches.isEmpty) return;
@@ -657,6 +638,7 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
                 onPanStart:
                     toolMode == PianoRollToolMode.pencil
                         ? (DragStartDetails details) {
+                          if (!HardwareKeyboard.instance.isShiftPressed) return;
                           if (!_pianoRollFocusNode.hasFocus) {
                             _pianoRollFocusNode.requestFocus();
                           }
@@ -888,7 +870,7 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
             }
 
             final bool useVirtualList =
-                _horizontalZoom <= 1.001 &&
+                effectiveHZoom <= 1.001 &&
                 toolMode == PianoRollToolMode.pencil &&
                 _marqueeRect == null;
             if (useVirtualList) {
@@ -901,14 +883,10 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
                 },
                 onScaleUpdate: (ScaleUpdateDetails d) {
                   if (d.pointerCount >= 2) {
-                    _refreshPianoRollState(() {
-                      _horizontalZoom = (_pinchBaseHZoom * d.horizontalScale)
-                          .clamp(1.0, 3.0);
-                      _verticalZoom = (_pinchBaseVZoom * d.verticalScale).clamp(
-                        0.75,
-                        2.2,
-                      );
-                    });
+                    _applyPianoRollZoom(
+                      nextHZoom: _pinchBaseHZoom * d.horizontalScale,
+                      nextVZoom: _pinchBaseVZoom * d.verticalScale,
+                    );
                   }
                 },
                 child: SizedBox(
@@ -935,6 +913,7 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
                                 rootPitchClass: rootPitchClass,
                                 scalePitchMidis: scalePitchMidis,
                                 ghostSequences: ghostSequences,
+                                stepWidthPx: stepWidthPx,
                               ),
                         ),
                       ),
@@ -981,29 +960,37 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
               );
             }
 
-            final Widget keyboardColumn = Column(
-              children: <Widget>[
-                for (int row = 0; row < rowPitches.length; row++)
-                  SizedBox(
-                    height: targetRowHeight,
-                    child: DawPianoKeyboardKey(
-                      controller: controller,
-                      seq: seq,
-                      pitch: rowPitches[row],
-                      isBlackKey: _isBlackKeyPitchClass(
-                        rowPitches[row].midi % 12,
-                      ),
-                      isRootPitch:
-                          (rowPitches[row].midi % 12) == rootPitchClass,
-                      isInScale: scalePitchMidis.contains(
-                        rowPitches[row].midi % 12,
-                      ),
-                      degreeLabel: _intervalDegreeBadge(
-                        (rowPitches[row].midi % 12 - rootPitchClass + 12) % 12,
+            final Widget keyboardColumn = PianoRollKeyboardGlissandoColumn(
+              controller: controller,
+              instrumentId: seq.instrumentId,
+              rowPitches: rowPitches,
+              rowHeight: targetRowHeight,
+              child: Column(
+                children: <Widget>[
+                  for (int row = 0; row < rowPitches.length; row++)
+                    SizedBox(
+                      height: targetRowHeight,
+                      child: DawPianoKeyboardKey(
+                        controller: controller,
+                        seq: seq,
+                        pitch: rowPitches[row],
+                        isBlackKey: _isBlackKeyPitchClass(
+                          rowPitches[row].midi % 12,
+                        ),
+                        isRootPitch:
+                            (rowPitches[row].midi % 12) == rootPitchClass,
+                        isInScale: scalePitchMidis.contains(
+                          rowPitches[row].midi % 12,
+                        ),
+                        degreeLabel: _intervalDegreeBadge(
+                          (rowPitches[row].midi % 12 - rootPitchClass + 12) %
+                              12,
+                        ),
+                        enableSingleTapAudition: false,
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             );
 
             final Widget gridRowsColumn = wrapGridOverlay(
@@ -1020,6 +1007,7 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
                       scalePitchMidis: scalePitchMidis,
                       ghostSequences: ghostSequences,
                       includeLeftKey: false,
+                      stepWidthPx: stepWidthPx,
                     ),
                 ],
               ),
@@ -1034,14 +1022,10 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
               },
               onScaleUpdate: (ScaleUpdateDetails d) {
                 if (d.pointerCount >= 2) {
-                  _refreshPianoRollState(() {
-                    _horizontalZoom = (_pinchBaseHZoom * d.horizontalScale)
-                        .clamp(1.0, 3.0);
-                    _verticalZoom = (_pinchBaseVZoom * d.verticalScale).clamp(
-                      0.75,
-                      2.2,
-                    );
-                  });
+                  _applyPianoRollZoom(
+                    nextHZoom: _pinchBaseHZoom * d.horizontalScale,
+                    nextVZoom: _pinchBaseVZoom * d.verticalScale,
+                  );
                 }
               },
               child: SingleChildScrollView(
@@ -1056,7 +1040,7 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
                       keyboardColumn,
                       Expanded(
                         child:
-                            _horizontalZoom <= 1.001
+                            effectiveHZoom <= 1.001
                                 ? gridRowsColumn
                                 : SingleChildScrollView(
                                   key: const Key(
@@ -1091,6 +1075,7 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
     required Set<int> scalePitchMidis,
     required List<MelodicSequenceLens> ghostSequences,
     bool includeLeftKey = true,
+    double stepWidthPx = 0.0,
   }) {
     final pc = pitch.midi % 12;
     final isBlackKey = _isBlackKeyPitchClass(pc);
@@ -1143,6 +1128,7 @@ extension _PianoRollMatrixPart on _PianoRollTouchStudioState {
             activePlayheadStep: activePlayheadStep,
             ghostSequences: ghostSequences,
             rowHeight: rowHeight,
+            stepWidthPx: stepWidthPx,
           ),
         ],
       ),

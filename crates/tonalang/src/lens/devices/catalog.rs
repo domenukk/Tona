@@ -50,6 +50,7 @@ pub fn canonical_fx_chain_method(module_or_alias: &str) -> String {
         "distortion" | "drivedistortion" | "driveanddistortion" | "distort" | "dist" => {
             "distort".to_string()
         }
+        "neuralamp" | "nam" | "ampsim" | "ampmodeler" | "guitaramp" => "nam".to_string(),
         "eq" | "parametriceq" | "eqeight" | "threebandeq" | "3bandeq" => "eq".to_string(),
         "gate" | "noisegate" => "gate".to_string(),
         "deesser" | "deess" => "deess".to_string(),
@@ -102,6 +103,7 @@ pub fn canonical_fx_constructor_name(method_or_alias: &str) -> String {
         }
         "delay" | "stereodelay" | "echodelay" => "Delay".to_string(),
         "distort" | "dist" | "distortion" | "drivedistortion" => "Distortion".to_string(),
+        "nam" | "neuralamp" | "ampsim" | "ampmodeler" | "guitaramp" => "NeuralAmp".to_string(),
         "eq" | "parametriceq" | "eqeight" | "threebandeq" | "3bandeq" => "Eq".to_string(),
         "gate" | "noisegate" => "Gate".to_string(),
         "deess" | "deesser" => "DeEsser".to_string(),

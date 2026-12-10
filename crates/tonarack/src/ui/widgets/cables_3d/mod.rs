@@ -111,6 +111,7 @@ impl Plugin for Cables3dPlugin {
                 .chain()
                 .after(bevy::ui::UiSystems::Layout)
                 .after(bevy::transform::TransformSystems::Propagate)
+                .after(bevy::camera::CameraUpdateSystems)
                 .after(crate::ui::layout_jobs::update_node_port_locations),
         );
     }
@@ -247,7 +248,11 @@ pub struct CableSystemParams<'w, 's> {
     pub camera_query: Query<
         'w,
         's,
-        (&'static Camera, &'static GlobalTransform),
+        (
+            &'static Camera,
+            &'static GlobalTransform,
+            Option<&'static Projection>,
+        ),
         With<crate::ui::editor::CableCamera>,
     >,
     pub window_query: Query<'w, 's, &'static Window, With<PrimaryWindow>>,
@@ -836,7 +841,7 @@ fn spawn_drag_cable_internal(
     source_node: &NodeId,
     source_pin: &String,
 ) {
-    let Some((camera, camera_gt)) = params.camera_query.iter().next() else {
+    let Some((camera, camera_gt, _)) = params.camera_query.iter().next() else {
         return;
     };
 

@@ -230,7 +230,12 @@ pub(in crate::widgets::hud) fn update_subtitle_box(
     mut bodies: Query<'_, '_, (&mut Text, &mut TextFont), With<SubtitleBodyText>>,
     mut a11y_buf: Local<'_, String>,
 ) {
-    let dt = time.delta_secs().max(0.0);
+    let raw_dt = time.delta_secs();
+    let dt = if raw_dt.is_finite() {
+        raw_dt.clamp(0.0, 0.1)
+    } else {
+        0.0
+    };
     if queue.as_ref().active.is_some()
         && let Some((_, ref mut rem)) = queue.active
     {

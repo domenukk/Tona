@@ -159,6 +159,10 @@ void main() {
         // (b) Device Rack Knob & Effect Insertion -> .tona & Audio PCM
         // Verify cutoff PCM delta on `sub` (unautomated static cutoff: 145hz -> 3200hz)
         // and verify AST + track-file sync on `lead` (260hz) and `.distort()` on `sub`.
+        controller.selectInstrument('sub');
+        await tester.pumpAndSettle();
+        controller.updateActiveTrackFilterCutoffHz(145.0);
+        await tester.pumpAndSettle();
         final subBeforeCutoff = await controller.bridge.renderAudioOffline(
           script: controller.sourceCode,
           durationSeconds: 2.0,
@@ -166,8 +170,6 @@ void main() {
         );
         expect(subBeforeCutoff.rmsLeft, greaterThan(0.01));
 
-        controller.selectInstrument('sub');
-        await tester.pumpAndSettle();
         controller.updateActiveTrackFilterCutoffHz(3200.0);
         await tester.pumpAndSettle();
 

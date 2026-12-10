@@ -24,6 +24,7 @@ part 'studio_preferences_composite_part.dart';
 
 /// Available audio drivers across supported operating systems.
 enum AudioDriverKind {
+  aaudio('AAudio', 'Android Low-Latency Pro-Audio Engine', false),
   alsa('ALSA', 'Advanced Linux Sound Architecture (Direct Kernel PCM)', false),
   pipeWire(
     'PipeWire',
@@ -40,6 +41,7 @@ enum AudioDriverKind {
     'Apple Low-Latency Audio Engine with Aggregate Devices',
     false,
   ),
+  wasapi('WASAPI', 'Windows Audio Session API (Shared & Exclusive)', false),
   asio(
     'ASIO',
     'Audio Stream Input/Output for Windows Studio Interfaces',
@@ -56,6 +58,31 @@ enum AudioDriverKind {
   final String displayName;
   final String description;
   final bool isWebNative;
+
+  /// Returns the selectable audio backends supported on [platform] (or Web).
+  static List<AudioDriverKind> choicesForPlatform({
+    required bool isWeb,
+    required TargetPlatform platform,
+  }) {
+    if (isWeb) {
+      return const <AudioDriverKind>[AudioDriverKind.webAudio];
+    }
+    return switch (platform) {
+      TargetPlatform.android => const <AudioDriverKind>[AudioDriverKind.aaudio],
+      TargetPlatform.iOS || TargetPlatform.macOS => const <AudioDriverKind>[
+        AudioDriverKind.coreAudio,
+      ],
+      TargetPlatform.windows => const <AudioDriverKind>[
+        AudioDriverKind.wasapi,
+        AudioDriverKind.asio,
+      ],
+      TargetPlatform.linux || TargetPlatform.fuchsia => const <AudioDriverKind>[
+        AudioDriverKind.pipeWire,
+        AudioDriverKind.alsa,
+        AudioDriverKind.jack,
+      ],
+    };
+  }
 
   static AudioDriverKind fromString(String raw) {
     for (final driver in AudioDriverKind.values) {

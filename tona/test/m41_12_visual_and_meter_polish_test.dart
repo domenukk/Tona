@@ -552,6 +552,12 @@ void main() {
           find.byKey(BottomDetailTrayKeys.patternSubModePianoRoll),
         );
         await _settleUi(tester);
+        if (find.byType(HardwareDeviceRackStrip).evaluate().isEmpty) {
+          await tester.tap(
+            find.byKey(const Key('bottom_detail_split_rack_toggle')),
+          );
+          await _settleUi(tester);
+        }
         expect(tester.takeException(), isNull);
 
         final dividerRect = tester.getRect(
@@ -636,18 +642,25 @@ void main() {
             }
           }
 
-          for (final scene in TonaVideoScenePreset.values) {
-            final pillFinder = find.byKey(
-              Key('export_studio_scene_${scene.id}'),
-            );
-            expect(pillFinder, findsOneWidget);
-            final pillRect = tester.getRect(pillFinder);
-            expect(
-              pillRect.right,
-              lessThanOrEqualTo(modalRect.right + 0.5),
-              reason: 'Scene ${scene.label} clipped horizontally at $vp',
-            );
-          }
+          await tester.tap(
+            find.byKey(const Key('export_studio_toggle_video_options')),
+          );
+          await _settleUi(tester);
+          final dropdownFinder = find.byKey(
+            const Key('export_studio_scene_dropdown'),
+          );
+          expect(dropdownFinder, findsOneWidget);
+          final dropdownRect = tester.getRect(dropdownFinder);
+          expect(
+            dropdownRect.right,
+            lessThanOrEqualTo(modalRect.right + 0.5),
+            reason: 'Scene dropdown clipped horizontally at $vp',
+          );
+          // Collapse again before looping to next viewport so toggle state stays deterministic
+          await tester.tap(
+            find.byKey(const Key('export_studio_toggle_video_options')),
+          );
+          await _settleUi(tester);
         }
       },
     );

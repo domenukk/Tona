@@ -765,24 +765,74 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
       await page.waitForTimeout(UI_SETTLE_MS);
     }
 
-    // UI3a: Drum Matrix step click (`_` cell in `kick` row)
+    // UI3a: Drum Matrix step click (empty step cell in `kick` row, right of 522px mini rack; borderless empty cells render no `_` glyph)
     const drumsTab = await clickSemantic(page, /^Drums$/, { minY: 780, maxX: 450 }, 5_000);
     await page.waitForTimeout(600);
     const beforeDrumStep = await readBridgeScript(page);
-    const kickEmptyCell = await clickSemantic(
-      page,
-      /^_$/,
-      { minX: 620, maxX: 740, minY: 890, maxY: 925 },
-      4_000,
-    );
-    const afterDrumStep = kickEmptyCell
-      ? await waitForScriptChange(page, beforeDrumStep, 2_500)
+    const stepButtons = await page.evaluate(() => {
+      const roots: Array<Document | ShadowRoot> = [document];
+      const fv = document.querySelector('flutter-view');
+      if (fv?.shadowRoot) roots.push(fv.shadowRoot);
+      const gp = document.querySelector('flt-glass-pane');
+      if (gp?.shadowRoot) roots.push(gp.shadowRoot);
+      const cells: Array<{ x: number; y: number; w: number; h: number }> = [];
+      for (const root of roots) {
+        for (const el of Array.from(root.querySelectorAll('flt-semantics[role="button"], [role="button"]'))) {
+          const rc = el.getBoundingClientRect();
+          if (
+            rc.left >= 750 &&
+            rc.right <= 1890 &&
+            rc.top >= 880 &&
+            rc.bottom <= 968 &&
+            rc.width >= 24 &&
+            rc.width <= 120 &&
+            rc.height >= 16 &&
+            rc.height <= 46
+          ) {
+            cells.push({ x: rc.left, y: rc.top, w: rc.width, h: rc.height });
+          }
+        }
+      }
+      cells.sort((a, b) => (Math.abs(a.y - b.y) > 10 ? a.y - b.y : a.x - b.x));
+      return cells;
+    });
+    const drumNodes = await readSemantics(page);
+    const kickRowHeader =
+      drumNodes
+        .filter(
+          (n) =>
+            /^kick\b/i.test(n.label.split(/\r?\n/)[0].trim()) &&
+            n.x >= 522 &&
+            n.x < 760 &&
+            n.y >= 880 &&
+            n.y <= 968,
+        )
+        .sort((a, b) => a.y - b.y)[0] ?? null;
+    const candidateCoords: Array<{ x: number; y: number }> = [];
+    if (stepButtons.length >= 2) {
+      for (const cell of stepButtons.slice(1, 4)) {
+        candidateCoords.push({ x: cell.x + cell.w / 2, y: cell.y + cell.h / 2 });
+      }
+    }
+    const fallbackRowY = kickRowHeader ? kickRowHeader.y + kickRowHeader.h / 2 : 918;
+    for (const stepX of [880, 950, 1020]) {
+      candidateCoords.push({ x: stepX, y: fallbackRowY });
+    }
+    let clickedKickStep = false;
+    for (const pt of candidateCoords) {
+      await page.mouse.click(pt.x, pt.y);
+      clickedKickStep = true;
+      const candidate = await waitForScriptChange(page, beforeDrumStep, 1_000);
+      if (candidate !== beforeDrumStep) break;
+    }
+    const afterDrumStep = clickedKickStep
+      ? await waitForScriptChange(page, beforeDrumStep, 1_500)
       : beforeDrumStep;
     record(
       outcomes,
       'UI3a: Drum Matrix step click reflects in .tona code',
-      drumsTab !== null && kickEmptyCell !== null && afterDrumStep !== beforeDrumStep,
-      `drumsTab=${drumsTab !== null}, cell=${kickEmptyCell !== null}, changed=${afterDrumStep !== beforeDrumStep}`,
+      drumsTab !== null && clickedKickStep && afterDrumStep !== beforeDrumStep,
+      `drumsTab=${drumsTab !== null}, cell=${clickedKickStep} (btns=${stepButtons.length}), changed=${afterDrumStep !== beforeDrumStep}`,
     );
 
     // UI3b: Drum Matrix Euclidean `+ Hit` click on `clap` (`x(3, 8)` -> `x(4, 8)`)
@@ -825,20 +875,61 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
       `keysTab=${keysTab !== null}, changed=${afterPianoNote !== beforePianoNote}`,
     );
 
-    // UI5a: Devices Rack `Drive` rotary knob adjustment (check both pointer drag/wheel and
+    // UI5a: Devices Rack rotary knob adjustment (check both pointer drag/wheel and
     // Flutter Web `<input type="range">` semantics slider when accessibility tree is active)
     const devicesTab = await clickSemantic(page, /^Devices$/, { minY: 780, maxX: 450 }, 5_000);
     await page.waitForTimeout(600);
     const beforeKnob = await readBridgeScript(page);
+    const knobParamRe =
+      /^(Drive|Osc Mix|Resonance|Tone|Res|Sustain|Decay|Cutoff|Gain|Punch|Snap|Spread|Attack|Release|Unison|Detune)$/i;
+    const sliderKnobRect = await page.evaluate((reSrc) => {
+      const re = new RegExp(reSrc, 'i');
+      const roots: Array<Document | ShadowRoot> = [document];
+      const fv = document.querySelector('flutter-view');
+      if (fv?.shadowRoot) roots.push(fv.shadowRoot);
+      const gp = document.querySelector('flt-glass-pane');
+      if (gp?.shadowRoot) roots.push(gp.shadowRoot);
+      const hits: Array<{ label: string; x: number; y: number; w: number; h: number }> = [];
+      for (const root of roots) {
+        for (const el of Array.from(
+          root.querySelectorAll('input[type="range"], [role="slider"], flt-semantics'),
+        )) {
+          const raw = (el.getAttribute('aria-label') ?? el.textContent ?? '').trim();
+          if (!raw) continue;
+          const firstLine = raw.split(/\r?\n/)[0].trim();
+          if (!re.test(firstLine)) continue;
+          const rc = el.getBoundingClientRect();
+          if (rc.top >= 800 && rc.left >= 30 && rc.right <= 1890 && rc.width >= 18 && rc.width <= 150 && rc.height >= 12) {
+            hits.push({ label: firstLine, x: rc.left, y: rc.top, w: rc.width, h: rc.height });
+          }
+        }
+      }
+      hits.sort((a, b) => b.h - a.h || a.x - b.x);
+      return hits[0] ?? null;
+    }, knobParamRe.source);
     const allDeviceNodes = await readSemantics(page);
     const driveKnobContainer =
+      sliderKnobRect ??
       allDeviceNodes
-        .filter((n) => n.label === 'Drive' && n.y >= 920 && n.h >= 40)
-        .sort((a, b) => b.h - a.h)[0] ?? null;
+        .map((n) => ({ ...n, label: n.label.split(/\r?\n/)[0].trim() }))
+        .filter(
+          (n) =>
+            knobParamRe.test(n.label) &&
+            n.x >= 30 &&
+            n.x + n.w <= 1890 &&
+            n.y >= 800 &&
+            n.h >= 12 &&
+            n.w <= 150,
+        )
+        .sort((a, b) => b.h - a.h || a.x - b.x)[0] ??
+      null;
     let knobHitTag = 'none';
     if (driveKnobContainer) {
       const kx = driveKnobContainer.x + driveKnobContainer.w / 2;
-      const ky = driveKnobContainer.y + 16;
+      const ky =
+        driveKnobContainer.h >= 36
+          ? driveKnobContainer.y + 18
+          : Math.max(820, driveKnobContainer.y - 20);
       knobHitTag = await page.evaluate(
         ({ x, y }) => {
           const fv = document.querySelector('flutter-view');
@@ -849,16 +940,18 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
       );
       await page.mouse.move(kx, ky);
       await page.mouse.down();
-      await page.mouse.move(kx, ky - 65, { steps: 12 });
+      await page.mouse.move(kx, ky - 75, { steps: 14 });
       await page.mouse.up();
       await page.waitForTimeout(350);
     }
     let afterKnob = await waitForScriptChange(page, beforeKnob, 1_200);
     if (afterKnob === beforeKnob && driveKnobContainer) {
-      // Also test direct click on the `20%` value readout below Drive -> type `0.55` + Enter
+      // Also test direct click on the value readout below the knob -> type a new value + Enter
+      const isHz = driveKnobContainer.label === 'Cutoff';
+      const isMs = driveKnobContainer.label === 'Decay';
       const valNode = await clickSemantic(
         page,
-        /^20%$/,
+        /^\d+(?:\.\d+)?\s*(?:%|Hz|kHz|ms)?$/i,
         {
           minX: driveKnobContainer.x - 16,
           maxX: driveKnobContainer.x + driveKnobContainer.w + 16,
@@ -869,7 +962,7 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
       );
       if (valNode) {
         await page.waitForTimeout(200);
-        await page.keyboard.type('0.55', { delay: 40 });
+        await page.keyboard.type(isHz ? '880' : isMs ? '160' : '0.55', { delay: 40 });
         await page.keyboard.press('Enter');
         afterKnob = await waitForScriptChange(page, beforeKnob, 2_000);
       }
@@ -879,7 +972,7 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
       outcomes,
       'UI5a: Devices Rack rotary knob adjustment reflects in .tona code',
       devicesTab !== null && driveKnobContainer !== null && afterKnob !== beforeKnob,
-      `devicesTab=${devicesTab !== null}, knob=${driveKnobContainer !== null}, hitTag=${knobHitTag}, changed=${afterKnob !== beforeKnob}`,
+      `devicesTab=${devicesTab !== null}, knob=${driveKnobContainer ? `${driveKnobContainer.label}@${Math.round(driveKnobContainer.x)},${Math.round(driveKnobContainer.y)}` : 'false'}, hitTag=${knobHitTag}, changed=${afterKnob !== beforeKnob}`,
     );
 
     // UI5b: Devices Rack `+` Insert Device button adds chained FX in .tona code

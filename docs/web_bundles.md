@@ -29,11 +29,11 @@ Underlying commands (`Justfile`):
 ```bash
 wasm-opt --version
 wasm-strip --version
-RUSTFLAGS='--cfg getrandom_backend="wasm_js" -C target-feature=+atomics,+bulk-memory,+mutable-globals,+simd128 -C link-arg=--max-memory=2147483648 -C link-arg=--shared-memory -C link-arg=--import-memory -C link-arg=--export=__wasm_init_tls -C link-arg=--export=__tls_size -C link-arg=--export=__tls_align -C link-arg=--export=__tls_base -C link-arg=--export=__heap_base'" --remap-path-prefix=$HOME=/build --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=." \
-  cargo +nightly build -Z build-std=panic_abort,std -Z build-std-features=optimize_for_size --profile wasm-release --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
-wasm-bindgen --out-dir ./out --target web --out-name tonarack target/wasm32-unknown-unknown/wasm-release/tonarack_bin.wasm
+CARGO_TARGET_DIR='target/wasm_mt' RUSTFLAGS='--cfg getrandom_backend="wasm_js" -C target-feature=+atomics,+bulk-memory,+mutable-globals,+simd128 -C link-arg=--max-memory=2147483648 -C link-arg=--shared-memory -C link-arg=--import-memory -C link-arg=--export=__wasm_init_tls -C link-arg=--export=__tls_size -C link-arg=--export=__tls_align -C link-arg=--export=__tls_base -C link-arg=--export=__heap_base'" --remap-path-prefix=$HOME=/build --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=." \
+  cargo +nightly build -Z build-std=panic_abort,std -Z build-std-features=optimize_for_size --profile wasm-release --config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1' --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
+wasm-bindgen --out-dir ./out --target web --out-name tonarack target/wasm_mt/wasm32-unknown-unknown/wasm-release/tonarack_bin.wasm
 BINARYEN_CORES="${BINARYEN_CORES:-4}" wasm-opt -Oz --converge --enable-threads \
-  --enable-reference-types --enable-multivalue --enable-bulk-memory --enable-simd \
+  --low-memory-unused --enable-reference-types --enable-multivalue --enable-bulk-memory --enable-simd \
   --enable-mutable-globals --enable-nontrapping-float-to-int --enable-sign-ext --strip-debug \
   ./out/tonarack_bg.wasm -o ./out/tonarack_bg.wasm
 wasm-strip ./out/tonarack_bg.wasm
@@ -55,8 +55,11 @@ npm run build:wasm:embed
 Both scripts run `scripts/finalize_tonband_wasm_pkg.mjs` at the end (compiling `src/sdk/worklet.ts` to `worklet.mjs`, `worklet.d.mts`, and `worklet.mjs.gz`, generating `tonband_wasm.node.mjs` and DOM-free `tonband_wasm.node.d.mts`, syncing `tona/web/pkg` into `tona/build/web/pkg` when present, and verifying export parity and zero path leaks). They pass explicit `RUSTFLAGS` preserving `-C target-feature=+bulk-memory,+simd128` alongside `--cfg getrandom_backend="wasm_js"` and `--remap-path-prefix` mappings (`$HOME=/build`, `${RUSTUP_HOME:-$HOME/.rustup}=/rustup`, `${CARGO_HOME:-$HOME/.cargo}=/cargo`, and `$PWD=.`):
 
 ```bash
+# Built in separate Cargo invocations so `tonband-wasm` never unifies optional studio crates (`flm-*`, `symphonia`):
 RUSTFLAGS="--cfg getrandom_backend=\"wasm_js\" -C target-feature=+bulk-memory,+simd128 --remap-path-prefix=$HOME=/build --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=." \
-  cargo build --target wasm32-unknown-unknown --profile wasm-release -j 4 -p tonband-wasm -p tona-studio-wasm
+  cargo build --target wasm32-unknown-unknown --profile wasm-release -j 4 -p tonband-wasm
+RUSTFLAGS="--cfg getrandom_backend=\"wasm_js\" -C target-feature=+bulk-memory,+simd128 --remap-path-prefix=$HOME=/build --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=." \
+  cargo build --target wasm32-unknown-unknown --profile wasm-release -j 4 -p tona-studio-wasm
 ```
 
 ## Static Hosting Without `tona-server` (GitHub Pages)
@@ -71,7 +74,7 @@ python3 -B scripts/build_static_site.py --mode tondaw --base-href /my-repo/
 just static-site-tonarack /my-repo/
 ```
 
-This writes `dist/static-site/` (`index.html`, `404.html`, `.nojekyll`, `sw.js`, `out/tonarack*`, and referenced TonaRack fonts — pruning `.gz`, `.symbols`, `.map`, `.d.ts`, and unused renderer files) with `<base href>` set to `/` or `/<repository>/` and `modular_synth.html` stamped with the SHA-256 of `tonarack.{js,_bg.wasm}` for Cache-First zero-byte warm reloads. [`pages.yml`](../.github/workflows/pages.yml) accepts `site_mode` (`tondaw` or `tonarack`, or repository variable `TONA_PAGES_MODE`).
+This writes `dist/static-site/` (`index.html`, `404.html`, `.nojekyll`, `sw.js`, `out/tonarack*`, `assets/audio/`, and referenced TonaRack fonts — pruning `.gz`, `.symbols`, `.map`, `.d.ts`, and unused renderer files) with `<base href>` set to `/` or `/<repository>/` and `modular_synth.html` stamped with the SHA-256 of `tonarack.{js,_bg.wasm}` for Cache-First zero-byte warm reloads. [`pages.yml`](../.github/workflows/pages.yml) accepts `site_mode` (`auto`, `tondaw`, or `tonarack`, honoring repository variable `TONA_PAGES_MODE`).
 
 What differs from a `tona-server` deployment:
 
@@ -80,26 +83,26 @@ What differs from a `tona-server` deployment:
 
 ## Cargo Profiles and Web Feature Set
 
-### `[profile.wasm-release]` (used by `out/tonarack_bg.wasm`)
+### `[profile.wasm-release]`
 
 Defined in root [`Cargo.toml`](../Cargo.toml):
 
-- Inherits `[profile.release]` (`codegen-units = 1`, `strip = "symbols"`), leaving native `[profile.release]` (`opt-level = 3`, `lto = "thin"`) unchanged.
-- Sets `opt-level = "z"` and `lto = "fat"` across Bevy ECS, UI, text shaping, WGSL/WebGL2 shader translation, and serialization crates.
-- Overrides `[profile.wasm-release.package.<crate>]` with `opt-level = 3` for `tonband` and its per-sample DSP dependencies (`wide`, `libm`, `microfft`, `num-complex`, `num-traits`, `fast_rands`, `rtrb`, `smallvec`).
+- Inherits `[profile.release]` (`strip = "symbols"`, `panic = "abort"`), leaving native `[profile.release]` (`opt-level = 3`, `lto = "thin"`) unchanged.
+- Sets `opt-level = "z"`, `lto = "thin"`, and `codegen-units = 16` by default for fast parallel WASM builds; `just wasm-build-release` overrides `out/tonarack_bg.wasm` with `--config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1'` for maximum whole-program dead-code elimination.
+- Overrides `[profile.wasm-release.package.<crate>]` with `opt-level = 3` for `tonband` and its per-sample DSP dependencies (`wide`, `safe_arch`, `bytemuck`, `libm`, `microfft`, `num-complex`, `num-traits`, `fast_rands`, `rtrb`, `smallvec`).
 - [`crates/tonarack/Cargo.toml`](../crates/tonarack/Cargo.toml) places native-only features and crates (`bevy/bevy_pbr`, `bevy/bevy_gizmos`, `bevy/bevy_ui_widgets`, `bevy/jpeg`, `bevy/webgpu`, `bevy_utils/debug`, `tonband/tract-onnx`, `image`, `clap-sys`, `clack-*`) under `[target.'cfg(not(target_arch = "wasm32"))'.dependencies]`.
 
 ### Studio and SDK Bundles (`tonband-wasm` and `tona-studio-wasm`)
 
-The three studio and SDK bundles (`tona/web/pkg/tonband_wasm_bg.wasm`, `tona/web/pkg/tona_studio_wasm_bg.wasm`, and `examples/web_embedding/pkg/tonband_wasm_bg.wasm`) also build with `--profile wasm-release` (`opt-level = "z"` on glue crates, `opt-level = 3` on `tonband` and all DSP leaf crates, `lto = true`, `codegen-units = 1`) followed by `wasm-opt -Oz` and `wasm-strip`, preserving full real-time DSP throughput in 128-frame `AudioWorklet` callbacks and offline Node.js renders while minimizing download size.
+The three studio and SDK bundles (`tona/web/pkg/tonband_wasm_bg.wasm`, `tona/web/pkg/tona_studio_wasm_bg.wasm`, and `examples/web_embedding/pkg/tonband_wasm_bg.wasm`) build in isolated Cargo invocations with `--profile wasm-release` (`opt-level = "z"` on glue crates, `opt-level = 3` on `tonband` and all DSP leaf crates, `lto = "thin"`, `codegen-units = 16` for `tonband-wasm`, and `--config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1'` for `tona-studio-wasm`) followed by `wasm-opt -Oz --converge --low-memory-unused` and `wasm-strip`, preserving full real-time DSP throughput in 128-frame `AudioWorklet` callbacks and offline renders while minimizing download size (`tona-studio-wasm` also exposes optional feature `flm`, enabled by default, which can be omitted via `--no-default-features` for smaller non-PocketTTS builds).
 
 ## Measured Bundle Sizes and Enforced Caps
 
 Per-bundle size caps, zero-custom-section strip checks, and zero unremapped home/workstation path checks are enforced by `wasm_release_bundles_are_stripped_with_zero_custom_or_name_sections` in [`crates/tona-studio-native/tests/m37_2_whole_repo_artifact_freshness_test/main.rs`](../crates/tona-studio-native/tests/m37_2_whole_repo_artifact_freshness_test/main.rs):
 
-| Bundle                                            | Constant                         |             Measured Raw |           Measured Gzip |               Enforced Cap |
-| :------------------------------------------------ | :------------------------------- | -----------------------: | ----------------------: | -------------------------: |
-| `out/tonarack_bg.wasm`                            | `MAX_TONARACK_BG_WASM_BYTES`     | 36,302,764 B (34.62 MiB) | 10,345,627 B (9.87 MiB) | `37,500,000` B (35.76 MiB) |
-| `tona/web/pkg/tonband_wasm_bg.wasm`               | `MAX_TONA_AUDIO_WASM_BYTES`      | 11,761,995 B (11.22 MiB) |  4,210,114 B (4.02 MiB) | `12,500,000` B (11.92 MiB) |
-| `tona/web/pkg/tona_studio_wasm_bg.wasm`           | `MAX_TONA_STUDIO_WASM_BYTES`     | 15,594,709 B (14.87 MiB) |  5,650,108 B (5.39 MiB) | `16,500,000` B (15.74 MiB) |
-| `examples/web_embedding/pkg/tonband_wasm_bg.wasm` | `MAX_WEB_EMBED_AUDIO_WASM_BYTES` | 11,761,995 B (11.22 MiB) |  4,210,114 B (4.02 MiB) | `12,500,000` B (11.92 MiB) |
+| Bundle                                            | Constant                         |             Measured Raw |            Measured Gzip |               Enforced Cap |
+| :------------------------------------------------ | :------------------------------- | -----------------------: | -----------------------: | -------------------------: |
+| `out/tonarack_bg.wasm`                            | `MAX_TONARACK_BG_WASM_BYTES`     | 36,537,716 B (34.85 MiB) | 10,505,012 B (10.02 MiB) | `37,500,000` B (35.76 MiB) |
+| `tona/web/pkg/tonband_wasm_bg.wasm`               | `MAX_TONA_AUDIO_WASM_BYTES`      | 12,302,748 B (11.73 MiB) |   4,549,474 B (4.34 MiB) | `12,500,000` B (11.92 MiB) |
+| `tona/web/pkg/tona_studio_wasm_bg.wasm`           | `MAX_TONA_STUDIO_WASM_BYTES`     | 16,185,695 B (15.44 MiB) |   6,035,604 B (5.76 MiB) | `16,500,000` B (15.74 MiB) |
+| `examples/web_embedding/pkg/tonband_wasm_bg.wasm` | `MAX_WEB_EMBED_AUDIO_WASM_BYTES` | 12,302,748 B (11.73 MiB) |   4,549,474 B (4.34 MiB) | `12,500,000` B (11.92 MiB) |

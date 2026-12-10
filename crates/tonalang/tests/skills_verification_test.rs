@@ -87,6 +87,21 @@ fn test_all_skills_have_required_structure_and_limits() {
             "{readme_md_path:?} exceeds limit of {MAX_LINES_LIMIT} lines: {readme_lines}"
         );
 
+        let refs_dir = path.join("references");
+        if refs_dir.is_dir() {
+            for ref_entry in fs::read_dir(&refs_dir).expect("Read references dir") {
+                let ref_path = ref_entry.expect("Ref entry error").path();
+                if ref_path.extension().and_then(|e| e.to_str()) == Some("md") {
+                    let ref_content = fs::read_to_string(&ref_path).expect("Read reference md");
+                    let ref_lines = ref_content.lines().count();
+                    assert!(
+                        ref_lines < MAX_LINES_LIMIT,
+                        "{ref_path:?} exceeds limit of {MAX_LINES_LIMIT} lines: {ref_lines}"
+                    );
+                }
+            }
+        }
+
         // Check frontmatter in SKILL.md (normalize CRLF for Windows core.autocrlf checkouts).
         let normalized_skill = skill_content.replace("\r\n", "\n");
         assert!(
@@ -211,6 +226,7 @@ lead           = Saw()
 lead_filter    = LadderFilter(cutoff: 2khz)
 filter         = LadderFilter(cutoff: 2khz)
 lfo            = Lfo(rate: 1/4, shape: #sine, depth: 0.5)
+lfo -> filter.cutoff
 synth          = Saw()
 acid           = Saw()
 pad            = PolySynth(waveform: #pad)
@@ -367,6 +383,31 @@ song {{
     ))
 }
 
+fn collect_skill_markdown_files(skill_dir: &std::path::Path, include_readme: bool) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    let skill_md = skill_dir.join("SKILL.md");
+    if skill_md.is_file() {
+        files.push(skill_md);
+    }
+    if include_readme {
+        let readme_md = skill_dir.join("README.md");
+        if readme_md.is_file() {
+            files.push(readme_md);
+        }
+    }
+    let refs_dir = skill_dir.join("references");
+    if refs_dir.is_dir() {
+        let mut ref_files: Vec<PathBuf> = fs::read_dir(&refs_dir)
+            .expect("Read references dir")
+            .map(|e| e.expect("Ref entry error").path())
+            .filter(|p| p.is_file() && p.extension().and_then(|e| e.to_str()) == Some("md"))
+            .collect();
+        ref_files.sort();
+        files.extend(ref_files);
+    }
+    files
+}
+
 #[test]
 fn test_all_tona_snippets_in_skills_compile() {
     let entries = read_sorted_skill_dirs();
@@ -379,12 +420,7 @@ fn test_all_tona_snippets_in_skills_compile() {
             continue;
         }
 
-        for doc_file in ["SKILL.md", "README.md"] {
-            let doc_path = path.join(doc_file);
-            if !doc_path.is_file() {
-                continue;
-            }
-
+        for doc_path in collect_skill_markdown_files(&path, true) {
             let content = fs::read_to_string(&doc_path).expect("Read skill markdown");
             let snippets = extract_tona_blocks(&content);
 
@@ -428,98 +464,102 @@ fn test_flagship_composition_from_skill_renders_clean_audio() {
             continue;
         }
         let skill_name = entry.file_name().to_string_lossy().to_string();
-        let skill_md = path.join("SKILL.md");
-        if !skill_md.is_file() {
-            continue;
-        }
+        for doc_path in collect_skill_markdown_files(&path, false) {
+            let doc_label = doc_path
+                .strip_prefix(&path)
+                .unwrap_or(&doc_path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            let content = fs::read_to_string(&doc_path).expect("Read skill markdown");
+            let blocks = extract_tona_blocks(&content);
 
-        let content = fs::read_to_string(&skill_md).expect("Read SKILL.md");
-        let blocks = extract_tona_blocks(&content);
+            for (idx, snippet) in blocks.iter().enumerate() {
+                if !snippet
+                    .lines()
+                    .any(|line| line.trim_start().starts_with("bpm:"))
+                {
+                    continue;
+                }
 
-        for (idx, snippet) in blocks.iter().enumerate() {
-            if !snippet
-                .lines()
-                .any(|line| line.trim_start().starts_with("bpm:"))
-            {
-                continue;
-            }
+                let label = format!("{skill_name}/{doc_label}#snippet_{}", idx + 1);
+                assert_snippet_canonical_format(snippet)
+                    .unwrap_or_else(|err| panic!("{label}: {err}"));
 
-            assert_snippet_canonical_format(snippet)
-                .unwrap_or_else(|err| panic!("{skill_name}#snippet_{}: {err}", idx + 1));
-
-            let compiled = compile(snippet);
-            let bad_diags: Vec<_> = compiled
-                .diagnostics
-                .iter()
-                .filter(|d| is_disallowed_snippet_diagnostic(d))
-                .collect();
-            assert!(
-                bad_diags.is_empty(),
-                "{skill_name}#snippet_{} emitted diagnostics: {bad_diags:?}",
-                idx + 1
-            );
-            let Some(graph) = compiled.graph else {
-                continue;
-            };
-            if graph.events.is_empty() {
-                continue;
-            }
-
-            let label = format!("{skill_name}#snippet_{}", idx + 1);
-            let budget_warnings = AudioAnalyzer::lint_processing_budget(&graph);
-            assert!(
-                budget_warnings.is_empty(),
-                "{label} emitted processing-budget warning(s) (W012-W015): {budget_warnings:?}"
-            );
-            let limiter_load_db =
-                AudioAnalyzer::measure_limiter_load_db(&graph, LIMITER_PROBE_BEATS, SAMPLE_RATE_HZ);
-            assert!(
-                limiter_load_db < MAX_SKILL_LIMITER_LOAD_DB,
-                "{label} limiter load {limiter_load_db:.2} dB >= {MAX_SKILL_LIMITER_LOAD_DB:.1} dB budget"
-            );
-            let bpm = graph.bpm;
-            let node_count = graph.nodes.len();
-
-            let mut runtime = AudioRuntime::new(SAMPLE_RATE_HZ);
-            runtime.load_graph(graph, false);
-            let (left, right) = runtime.render_offline(RENDER_PREVIEW_SECONDS);
-
-            assert_eq!(left.len(), right.len());
-            assert!(!left.is_empty(), "expected non-empty");
-
-            let report = analyzer.analyze(&left, &right, bpm);
-            assert!(
-                report.true_peak_db_l <= 0.0 && report.true_peak_db_r <= 0.0,
-                "{label} clipping: L={} R={}",
-                report.true_peak_db_l,
-                report.true_peak_db_r
-            );
-            assert_eq!(
-                report.discontinuities_count, 0,
-                "{label} clicks detected: {}",
-                report.discontinuities_count
-            );
-            assert!(
-                report.phase_correlation > MIN_PHASE_CORRELATION,
-                "{label} phase cancellation: {}",
-                report.phase_correlation
-            );
-            standalone_compositions += 1;
-
-            if node_count >= STUDIO_GRADE_MIN_NODES {
+                let compiled = compile(snippet);
+                let bad_diags: Vec<_> = compiled
+                    .diagnostics
+                    .iter()
+                    .filter(|d| is_disallowed_snippet_diagnostic(d))
+                    .collect();
                 assert!(
-                    report.all_checks_passed && report.tonal.passed(),
-                    "{label} failed Studio Grade analysis ({}): tonal={:?}, diags={:?}",
-                    report.verdict(),
-                    report.tonal.issues,
-                    report.diagnostics
+                    bad_diags.is_empty(),
+                    "{label} emitted diagnostics: {bad_diags:?}"
+                );
+                let Some(graph) = compiled.graph else {
+                    continue;
+                };
+                if graph.events.is_empty() {
+                    continue;
+                }
+
+                let budget_warnings = AudioAnalyzer::lint_processing_budget(&graph);
+                assert!(
+                    budget_warnings.is_empty(),
+                    "{label} emitted processing-budget warning(s) (W012-W015): {budget_warnings:?}"
+                );
+                let limiter_load_db = AudioAnalyzer::measure_limiter_load_db(
+                    &graph,
+                    LIMITER_PROBE_BEATS,
+                    SAMPLE_RATE_HZ,
                 );
                 assert!(
-                    report.stereo_width >= MIN_STEREO_WIDTH,
-                    "{label} stereo width too narrow: {}",
-                    report.stereo_width
+                    limiter_load_db < MAX_SKILL_LIMITER_LOAD_DB,
+                    "{label} limiter load {limiter_load_db:.2} dB >= {MAX_SKILL_LIMITER_LOAD_DB:.1} dB budget"
                 );
-                studio_grade_templates += 1;
+                let bpm = graph.bpm;
+                let node_count = graph.nodes.len();
+
+                let mut runtime = AudioRuntime::new(SAMPLE_RATE_HZ);
+                runtime.load_graph(graph, false);
+                let (left, right) = runtime.render_offline(RENDER_PREVIEW_SECONDS);
+
+                assert_eq!(left.len(), right.len());
+                assert!(!left.is_empty(), "expected non-empty");
+
+                let report = analyzer.analyze(&left, &right, bpm);
+                assert!(
+                    report.true_peak_db_l <= 0.0 && report.true_peak_db_r <= 0.0,
+                    "{label} clipping: L={} R={}",
+                    report.true_peak_db_l,
+                    report.true_peak_db_r
+                );
+                assert_eq!(
+                    report.discontinuities_count, 0,
+                    "{label} clicks detected: {}",
+                    report.discontinuities_count
+                );
+                assert!(
+                    report.phase_correlation > MIN_PHASE_CORRELATION,
+                    "{label} phase cancellation: {}",
+                    report.phase_correlation
+                );
+                standalone_compositions += 1;
+
+                if node_count >= STUDIO_GRADE_MIN_NODES {
+                    assert!(
+                        report.all_checks_passed && report.tonal.passed(),
+                        "{label} failed Studio Grade analysis ({}): tonal={:?}, diags={:?}",
+                        report.verdict(),
+                        report.tonal.issues,
+                        report.diagnostics
+                    );
+                    assert!(
+                        report.stereo_width >= MIN_STEREO_WIDTH,
+                        "{label} stereo width too narrow: {}",
+                        report.stereo_width
+                    );
+                    studio_grade_templates += 1;
+                }
             }
         }
     }

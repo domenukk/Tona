@@ -421,16 +421,35 @@ pub(super) fn resize_adjacent_panes(
     save_split_pane_state(parent, siblings, &ctx.state_keys, &ctx.nodes, commands);
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
+fn on_split_divider_drag_start(
+    mut trigger: On<'_, '_, PointerDragStart>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
+) {
+    if let (Some(key), Some(a)) = (
+        crate::touch::touch_pointer_key(trigger.pointer.id),
+        arena.as_deref_mut(),
+    ) && !a.claim_pointer(key, trigger.entity)
+    {
+        return;
+    }
+    trigger.propagate(false);
+}
+
 fn on_split_divider_drag(
-    trigger: On<'_, '_, PointerDrag>,
+    mut trigger: On<'_, '_, PointerDrag>,
     ui_scale: Option<Res<'_, UiScale>>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
     mut ctx: SplitResizeCtx<'_, '_>,
     mut commands: Commands<'_, '_>,
 ) {
+    if let (Some(key), Some(a)) = (
+        crate::touch::touch_pointer_key(trigger.pointer.id),
+        arena.as_deref_mut(),
+    ) && !a.claim_pointer(key, trigger.entity)
+    {
+        return;
+    }
+    trigger.propagate(false);
     let scale = ui_scale.map_or(1.0, |s| s.0);
     resize_adjacent_panes(
         trigger.entity,
@@ -439,6 +458,19 @@ fn on_split_divider_drag(
         &mut ctx,
         &mut commands,
     );
+}
+
+#[expect(
+    clippy::needless_pass_by_value,
+    reason = "Bevy SystemParam requires pass-by-value"
+)]
+fn on_split_divider_drag_end(
+    trigger: On<'_, '_, PointerDragEnd>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
+) {
+    if let Some(a) = arena.as_deref_mut() {
+        a.release_owner(trigger.entity);
+    }
 }
 
 impl Widget for SplitDivider {
@@ -493,7 +525,9 @@ impl Widget for SplitDivider {
             },
         );
 
-        cmd.observe(on_split_divider_drag);
+        cmd.observe(on_split_divider_drag_start)
+            .observe(on_split_divider_drag)
+            .observe(on_split_divider_drag_end);
         divider_id
     }
 }

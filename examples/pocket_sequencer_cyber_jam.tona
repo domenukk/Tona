@@ -107,14 +107,7 @@ perc = Drum(
     gain: 0.52,
     analog_drift: 0.14,
 )
-clap = Drum(
-    #clap,
-    spread: 0.65,
-    tone: 0.56,
-    decay: 165ms,
-    gain: 0.68,
-    analog_drift: 0.14,
-)
+clap = Drum(#clap, spread: 0.65, tone: 0.56, decay: 165ms, gain: 0.68, analog_drift: 0.14)
 
 sub = SubBass(voices: 2, cutoff: 190hz, gain: 0.62)
 bass = PolySynth(
@@ -218,37 +211,13 @@ fm_crystal = Fm(
 // -------------------------------------------------------------------------
 // 3. DSP PROCESSING & MASTERING CHAIN
 // -------------------------------------------------------------------------
-snare_verb = Reverb(
-    mode: #plate,
-    room: 0.48,
-    damp: 0.42,
-    pre_delay: 14ms,
-    mix: 0.2,
-    er_level: 0.22,
-)
-hat_hpf = HighPass(cutoff: 620hz, q: 0.707)
-hat_lpf = LowPass(cutoff: 18.5khz, q: 0.707)
-drum_comp = Compressor(
-    thresh: -18db,
-    ratio: 4,
-    attack: 3ms,
-    release: 48ms,
-    makeup: 0.6db,
-)
-drum_tape = TapeEffect(
-    drive: 1.8,
-    tone: 11khz,
-    flutter: 0.001,
-    mix: 0.62,
-    head_bump: 0.18,
-)
+snare_verb = Reverb(mode: #plate, room: 0.48, damp: 0.42, pre_delay: 14ms, mix: 0.2, er_level: 0.22)
+hat_hpf    = HighPass(cutoff: 620hz, q: 0.707)
+hat_lpf    = LowPass(cutoff: 18.5khz, q: 0.707)
+drum_comp  = Compressor(thresh: -18db, ratio: 4, attack: 3ms, release: 48ms, makeup: 0.6db)
+drum_tape  = TapeEffect(drive: 1.8, tone: 11khz, flutter: 0.001, mix: 0.62, head_bump: 0.18)
 
-bass_filter = LadderFilter(
-    cutoff: 2.2khz,
-    res: 0.24,
-    drive: 1.2,
-    oversample: 2,
-)
+bass_filter = LadderFilter(cutoff: 2.2khz, res: 0.24, drive: 1.2, oversample: 1)
 bass_demask = SpectralDemask(amount: 0.65)
 bass_sc = Compressor(
     thresh: -21db,
@@ -271,29 +240,11 @@ bass_eq = Eq(
     high: -1db,
 )
 
-lead_hpf = HighPass(cutoff: 220hz, q: 0.707)
-lead_filter = LadderFilter(
-    cutoff: 9.5khz,
-    res: 0.2,
-    drive: 1.15,
-    oversample: 2,
-)
-lead_chorus = Chorus(
-    rate: 0.65hz,
-    depth: 0.36,
-    mix: 0.28,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-lead_delay = PingPongDelay(time: 217ms, feedback: 0.26, mix: 0.2)
-lead_verb = Reverb(
-    mode: #plate,
-    room: 0.58,
-    damp: 0.36,
-    pre_delay: 18ms,
-    mix: 0.2,
-    er_level: 0.22,
-)
+lead_hpf    = HighPass(cutoff: 220hz, q: 0.707)
+lead_filter = LadderFilter(cutoff: 9.5khz, res: 0.2, drive: 1.15, oversample: 1)
+lead_chorus = Chorus(rate: 0.65hz, depth: 0.36, mix: 0.28, mode: #ensemble, warmth: 0.34)
+lead_delay  = PingPongDelay(time: 217ms, feedback: 0.26, mix: 0.2)
+lead_verb   = Reverb(mode: #plate, room: 0.58, damp: 0.36, pre_delay: 18ms, mix: 0.2, er_level: 0.22)
 lead_sc = Compressor(
     thresh: -19db,
     ratio: 2.4,
@@ -303,22 +254,9 @@ lead_sc = Compressor(
     sidechain_hpf: 20hz,
 )
 
-pad_hpf = HighPass(cutoff: 195hz, q: 0.707)
-pad_chorus = Chorus(
-    rate: 0.32hz,
-    depth: 0.48,
-    mix: 0.38,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-pad_verb = Reverb(
-    mode: #plate,
-    room: 0.72,
-    damp: 0.34,
-    pre_delay: 22ms,
-    mix: 0.28,
-    er_level: 0.22,
-)
+pad_hpf    = HighPass(cutoff: 195hz, q: 0.707)
+pad_chorus = Chorus(rate: 0.32hz, depth: 0.48, mix: 0.38, mode: #ensemble, warmth: 0.34)
+pad_verb   = Reverb(mode: #plate, room: 0.72, damp: 0.34, pre_delay: 22ms, mix: 0.28, er_level: 0.22)
 
 pluck_hpf   = HighPass(cutoff: 230hz, q: 0.707)
 pluck_pan   = Amplifier(pan: -0.34, gain: 1)
@@ -326,7 +264,7 @@ pluck_delay = PingPongDelay(time: 217ms, feedback: 0.34, mix: 0.34)
 fm_pan      = Amplifier(pan: 0.34, gain: 1)
 
 synth_imager = StereoImager(width: 1.08, haas_ms: 0ms, freq_width: 0)
-synth_filter = LadderFilter(cutoff: 12.5khz, res: 0.1, oversample: 2)
+synth_filter = LadderFilter(cutoff: 12.5khz, res: 0.1, oversample: 1)
 synth_eq = Eq(
     low_freq: 200hz,
     low: -1.5db,
@@ -357,19 +295,8 @@ mid_high_comp = Compressor(
     makeup: 2.4db,
     sidechain_hpf: 150hz,
 )
-mid_high_tape = TapeEffect(
-    drive: 1.5,
-    tone: 11.5khz,
-    flutter: 0.0005,
-    mix: 0.52,
-    head_bump: 0.18,
-)
-mid_high_clip = SoftClipper(
-    drive: 1.65,
-    knee: 0.7,
-    thresh: 0.52,
-    oversample: 2,
-)
+mid_high_tape = TapeEffect(drive: 1.5, tone: 11.5khz, flutter: 0.0005, mix: 0.52, head_bump: 0.18)
+mid_high_clip = SoftClipper(drive: 1.65, knee: 0.7, thresh: 0.52, oversample: 1)
 
 sub_mono = MonoMaker(crossover: 125hz, mono_amount: 1)
 master_eq = Eq(
@@ -393,13 +320,7 @@ master_comp = Compressor(
     makeup: 2.2db,
     sidechain_hpf: 130hz,
 )
-master_tape = TapeEffect(
-    drive: 1.15,
-    tone: 10khz,
-    flutter: 0.0005,
-    mix: 0.45,
-    head_bump: 0.18,
-)
+master_tape = TapeEffect(drive: 1.15, tone: 10khz, flutter: 0.0005, mix: 0.45, head_bump: 0.18)
 
 pad_lfo  = Lfo(rate: 0.14hz, depth: 0.16, shape: #triangle)
 lead_lfo = Lfo(rate: 0.23hz, depth: 0.12, shape: #sine)
@@ -477,7 +398,7 @@ lead_lfo -> lead_chorus.depth
     synth_filter.cutoff 7khz -> 10.1khz over 8bars
 
     last(1bar) {
-        kick  [X _ _ _  X _ _ _  _ _ _ _  _ _ _ _]
+        kick  [X _ _ _  X _:11]
         snare [x o x x  X x X X  _ _ _ _  _ _ _ _]
     }
 }

@@ -38,6 +38,36 @@ pub const ADAPTIVE_RELAX_HOLD_FRAMES: u64 = 384_000;
 pub const MIN_WORKLET_PRIME_FRAMES: u32 = 512;
 /// Maximum prime level required inside `AudioWorkletProcessor` so first-note latency stays tight.
 pub const MAX_WORKLET_PRIME_FRAMES: u32 = 3072;
+/// Post-underrun re-prime hysteresis cap (`512` frames ≈ `10.7 ms` at 48 kHz = two 256-frame worker
+/// chunks) preventing rapid fade-in/fade-out stutter while the producer recovers from a spike.
+pub const WORKLET_REPRIME_CAP_FRAMES: u32 = 512;
+/// Proactive ring cushion (`4096` frames ≈ `85.3 ms` at 48 kHz) applied when live patching triggers
+/// a topology rebuild so newly spawned modules warm up without starving the output ring.
+pub const TOPOLOGY_REBUILD_PROACTIVE_LEAD_FRAMES: u32 = 4096;
+/// Stereo frames per hardware-scheduled `AudioBuffer` slice (`~21.3 ms` at 48 kHz).
+pub const SCHEDULED_SLICE_FRAMES: usize = 1024;
+/// Number of pre-allocated stereo `AudioBuffer` slots (`96 × 1024 = 98,304` frames).
+pub const SCHEDULED_POOL_SLOTS: usize = 96;
+/// Safety margin of unscheduled slots preventing wrap-around overwrite of still-playing buffers.
+pub const SCHEDULED_POOL_SAFETY_MARGIN_SLOTS: usize = 8;
+/// Upper lookahead cap (`1,650 ms`) absorbing `DevTools` attach & software `WebGL2` resizes.
+pub const SCHEDULED_MAX_LOOKAHEAD_SECS: f64 = 1.650;
+const FALLBACK_SCHEDULED_SAMPLE_RATE_HZ: f64 = 48_000.0;
+const MIN_VALID_SAMPLE_RATE_HZ: f32 = 8_000.0;
+
+/// Computes the maximum safe lookahead duration (seconds) for the scheduled `AudioBuffer` ring
+/// pool so high-rate DACs (`88.2 kHz`, `96 kHz`, `192 kHz`) never wrap and overwrite live slots.
+#[must_use]
+pub fn max_safe_scheduled_lookahead_secs(sample_rate_hz: f32) -> f64 {
+    let sr = if sample_rate_hz.is_finite() && sample_rate_hz >= MIN_VALID_SAMPLE_RATE_HZ {
+        f64::from(sample_rate_hz)
+    } else {
+        FALLBACK_SCHEDULED_SAMPLE_RATE_HZ
+    };
+    let usable_slots = SCHEDULED_POOL_SLOTS.saturating_sub(SCHEDULED_POOL_SAFETY_MARGIN_SLOTS);
+    let pool_safe_secs = (usable_slots as f64) * (SCHEDULED_SLICE_FRAMES as f64) / sr;
+    pool_safe_secs.min(SCHEDULED_MAX_LOOKAHEAD_SECS)
+}
 
 /// `WebAudio` streaming execution profile determining `AudioContext` `latencyHint` and ring headroom.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -109,6 +139,17 @@ impl AdaptiveRingProfile {
             MAX_WORKLET_PRIME_FRAMES
         } else {
             half_lead
+        }
+    }
+
+    /// Post-underrun re-prime hysteresis threshold preventing fade-in/fade-out chatter.
+    #[must_use]
+    pub const fn reprime_frames(self) -> u32 {
+        let prime = self.prime_frames();
+        if prime < WORKLET_REPRIME_CAP_FRAMES {
+            prime
+        } else {
+            WORKLET_REPRIME_CAP_FRAMES
         }
     }
 
@@ -342,6 +383,45 @@ mod tests {
                 previous: 8192,
                 current: 8192 - ADAPTIVE_LEAD_STEP_DOWN_FRAMES,
             }
+        );
+    }
+
+    #[test]
+    fn reprime_frames_is_bounded_and_nonzero_across_profiles() {
+        for profile in [
+            AdaptiveRingProfile::DesktopWorker,
+            AdaptiveRingProfile::MobileWorker,
+            AdaptiveRingProfile::MainThreadFallback,
+        ] {
+            let reprime = profile.reprime_frames();
+            assert!((128..=WORKLET_REPRIME_CAP_FRAMES).contains(&reprime));
+            assert!(reprime <= profile.prime_frames());
+        }
+    }
+
+    #[test]
+    fn scheduled_lookahead_never_exceeds_pool_capacity_at_high_sample_rates() {
+        for sr in [44_100.0_f32, 48_000.0, 88_200.0, 96_000.0, 192_000.0] {
+            let total_pool_secs =
+                (SCHEDULED_POOL_SLOTS * SCHEDULED_SLICE_FRAMES) as f64 / f64::from(sr);
+            let safe = max_safe_scheduled_lookahead_secs(sr);
+            assert!(
+                safe < total_pool_secs,
+                "sr={sr}: safe lookahead {safe:.4}s must stay strictly below pool duration {total_pool_secs:.4}s"
+            );
+            assert!(safe <= SCHEDULED_MAX_LOOKAHEAD_SECS);
+        }
+        assert!(
+            (max_safe_scheduled_lookahead_secs(48_000.0) - SCHEDULED_MAX_LOOKAHEAD_SECS).abs()
+                < 1e-6
+        );
+        assert!(max_safe_scheduled_lookahead_secs(96_000.0) < 0.95);
+        assert!(
+            (max_safe_scheduled_lookahead_secs(f32::NAN) - SCHEDULED_MAX_LOOKAHEAD_SECS).abs()
+                < 1e-6
+        );
+        assert!(
+            (max_safe_scheduled_lookahead_secs(0.0) - SCHEDULED_MAX_LOOKAHEAD_SECS).abs() < 1e-6
         );
     }
 }

@@ -108,6 +108,7 @@ pub fn generate_node_io_structs(
                             #krate::graph::Param::modulated(slice, self.#fallback, #min, #max)
                         } else {
                             #krate::graph::Param::constant(self.#fallback)
+                                .limited_to(#krate::graph::param::ListedRange::new(#min, #max))
                         },
                     };
                 }
@@ -137,10 +138,12 @@ pub fn generate_node_io_structs(
                                 #krate::graph::Param::from_audio_buffer(buf)
                             } else if let ::core::option::Option::Some(v) = #local_var.and_then(#krate::graph::DataValue::as_control).filter(|v| v.is_finite()) {
                                 #krate::graph::Param::constant(v)
+                                    .limited_to(#krate::graph::param::ListedRange::new(#min, #max))
                             } else if let ::core::option::Option::Some(slice) = ctx.param_slice(#p_idx) {
                                 #krate::graph::Param::modulated(slice, self.#fallback, #min, #max)
                             } else {
                                 #krate::graph::Param::constant(self.#fallback)
+                                    .limited_to(#krate::graph::param::ListedRange::new(#min, #max))
                             }
                         },
                     }
@@ -152,10 +155,12 @@ pub fn generate_node_io_structs(
                                 .filter(|v| v.is_finite());
                             if let ::core::option::Option::Some(v) = #local_var {
                                 #krate::graph::Param::constant(v)
+                                    .limited_to(#krate::graph::param::ListedRange::new(#min, #max))
                             } else if let ::core::option::Option::Some(slice) = ctx.param_slice(#p_idx) {
                                 #krate::graph::Param::modulated(slice, self.#fallback, #min, #max)
                             } else {
                                 #krate::graph::Param::constant(self.#fallback)
+                                    .limited_to(#krate::graph::param::ListedRange::new(#min, #max))
                             }
                         },
                     }

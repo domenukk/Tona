@@ -47,6 +47,7 @@ class TonaZeroLatencyTap extends StatefulWidget {
     this.focusColor,
     this.focusNode,
     this.autofocus = false,
+    this.deferSingleTap = false,
     this.mouseCursor,
     this.semanticLabel,
     this.excludeFromSemantics = false,
@@ -90,6 +91,7 @@ class TonaZeroLatencyTap extends StatefulWidget {
     this.focusColor,
     this.focusNode,
     this.autofocus = false,
+    this.deferSingleTap = false,
     this.semanticLabel,
     this.excludeFromSemantics = false,
     this.child,
@@ -132,6 +134,7 @@ class TonaZeroLatencyTap extends StatefulWidget {
     this.focusColor,
     this.focusNode,
     this.autofocus = false,
+    this.deferSingleTap = false,
     this.mouseCursor,
     this.semanticLabel,
     this.excludeFromSemantics = false,
@@ -163,7 +166,7 @@ class TonaZeroLatencyTap extends StatefulWidget {
   static const Color defaultFocusHighlight = Color(0x2238BDF8);
 
   final Key? gestureKey;
-  final bool inkResponse, autofocus, excludeFromSemantics;
+  final bool inkResponse, autofocus, deferSingleTap, excludeFromSemantics;
   final GestureTapCallback? onTap, onDoubleTap, onSecondaryTap;
   final GestureTapDownCallback? onTapDown, onSecondaryTapDown;
   final GestureTapUpCallback? onTapUp, onSecondaryTapUp;

@@ -505,7 +505,7 @@ void main() {
         );
         addTearDown(bridge1.dispose);
 
-        const commentLine = '// bpm: 128 in comment must not be touched';
+        const commentLine = '// bpm: 76 in comment must not be touched';
         final controller1 = TonaStudioController(
           bridge: TonaRustBridge.open(),
           webBridge: bridge1,
@@ -520,7 +520,7 @@ void main() {
         );
 
         expect(controller1.sourceCode, contains(commentLine));
-        expect(controller1.sourceCode, contains('bpm: 128'));
+        expect(controller1.sourceCode, contains('bpm: 76'));
         controller1.transport.setBpm(140.0);
 
         expect(controller1.sourceCode, contains(commentLine));

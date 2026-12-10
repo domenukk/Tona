@@ -1,6 +1,6 @@
 ---
 name: audio_analysis_qa
-description: Audio quality assurance, objective acoustic verification, EBU R128 LUFS metering, Sinc 4x True Peak estimation, and mix topology linting in Tona.
+description: Objective audio QA, EBU R128 LUFS metering, Sinc 4x True Peak estimation, mix topology linting, and automated Rust test assertions for Tona renders. Use when running scripts/analyze_audio.py, tona-render --listen, scripts/listen_critic.py, lint_graph, or writing Rust audio regression tests. Don't use for iterative creative mastering fixes (use audio_mastering) or writing new .tona compositions (use tona or tona_composition).
 ---
 
 # Audio Quality Assurance & Verification
@@ -49,7 +49,7 @@ python3 scripts/analyze_audio.py render.wav --device-check --target mobile
 # 4. Output machine-readable JSON:
 python3 scripts/analyze_audio.py render.wav --device-check --json --out report.json
 
-# 5. Per-section & mute-one part balance listening report + PNG charts + section MP3s:
+# 5. Per-section & mute-one part balance listening report + PNG charts + section clips (.flac default; .mp3 with --features mp3):
 ./target/release/tona-render song.tona --listen /tmp/listen_song
 
 # 6. Counterbalanced audio critic V2 (two-sided --control and -18 LUFS matching are default-on):
@@ -74,6 +74,7 @@ Static analysis detects routing bugs and over-processing anti-patterns before au
 - **`W008` (Unkeyed Sidechain)**: Multi-source input connected to a dynamics processor's main audio input instead of `.sidechain`.
 - **`W009` (Filter Inversion)**: `LadderFilter(cutoff: 20hz)` named `hpf` or `sub_cut`. (Default is 4-pole lowpass, which mutes all audible content).
 - **`W010` (Dangling FX Node)**: Node declared and connected as an input, but its output never routes to a bus or master.
+- **`W011` (`HostCapabilityUnavailable`)**: Required neural model, external plugin, or external I/O sink is unavailable (install the model/plugin, pass `--freeze-nonportable`, or select `--missing=ignore|replace`; `--strict` rejects degradation).
 - **`W012` (Serial Brickwall Limiters)**: Directed audio path traverses `>= 2` explicit `Limiter` or `TruePeakMaximizer` nodes in series.
 - **`W013` (Stacked Enclosure Notches)**: `>= 3` peaking/notch cuts (`gain <= -2.0 dB`) in `2.5–3.3 kHz` across the graph, or `>= 2` in series along one path.
 - **`W014` (Excessive Bus Stereo Width)**: `StereoImager` with `width > 1.65` on a multi-source `Bus`/`Mixer` or terminal master path.

@@ -53,7 +53,7 @@ impl PolySynthModule {
                 Node {
                     flex_direction: FlexDirection::Row,
                     width: Val::Percent(100.0),
-                    justify_content: JustifyContent::SpaceEvenly,
+                    column_gap: Val::Px(TAB_MARGIN_PX * 2.0),
                     margin: UiRect::bottom(Val::Px(TAB_ROW_MARGIN_BOTTOM_PX)),
                     ..default()
                 },
@@ -74,8 +74,9 @@ impl PolySynthModule {
             b.spawn((
                 Button,
                 Node {
+                    flex_grow: 1.0,
+                    flex_basis: Val::Px(0.0),
                     padding: UiRect::axes(Val::Px(TAB_PAD_X_PX), Val::Px(TAB_PAD_Y_PX)),
-                    margin: UiRect::all(Val::Px(TAB_MARGIN_PX)),
                     border: UiRect::all(Val::Px(TAB_BORDER_PX)),
                     border_radius: BorderRadius::all(Val::Px(TAB_RADIUS_PX)),
                     justify_content: JustifyContent::Center,
@@ -109,8 +110,9 @@ impl PolySynthModule {
             b.spawn((
                 Button,
                 Node {
+                    flex_grow: 1.0,
+                    flex_basis: Val::Px(0.0),
                     padding: UiRect::axes(Val::Px(TAB_PAD_X_PX), Val::Px(TAB_PAD_Y_PX)),
-                    margin: UiRect::all(Val::Px(TAB_MARGIN_PX)),
                     border: UiRect::all(Val::Px(TAB_BORDER_PX)),
                     border_radius: BorderRadius::all(Val::Px(TAB_RADIUS_PX)),
                     justify_content: JustifyContent::Center,

@@ -280,11 +280,13 @@ def test_rust_ci_workflow_structure_and_caching() -> None:
     assert "-p tonarack --bin tonarack_bin" in build_runs
     for required_pkg in (
         "libjack-jackd2-dev",
-        "libusb-1.0-0-dev",
         "cmake",
         "python3-yaml",
     ):
         assert required_pkg in build_runs, f"rust.yml build missing {required_pkg}"
+    assert (
+        "libusb-1.0-0-dev" not in build_runs
+    ), "pure-Rust nusb removes libusb-1.0-0-dev"
     assert (
         'cargo +nightly fmt --manifest-path "crates/$c/Cargo.toml" --check'
         in build_runs
@@ -479,9 +481,11 @@ def test_release_workflow_linux_deps_timeouts_host_fmt_and_web_archive() -> None
         for s in jobs["build-web-bundles"]["steps"]
         if isinstance(s, dict) and isinstance(s.get("run"), str)
     )
-    for pkg in ("libjack-jackd2-dev", "libusb-1.0-0-dev", "cmake", "python3-yaml"):
+    for pkg in ("libjack-jackd2-dev", "cmake", "python3-yaml"):
         assert pkg in readiness_runs
         assert pkg in publish_runs
+    assert "libusb-1.0-0-dev" not in readiness_runs
+    assert "libusb-1.0-0-dev" not in publish_runs
     assert (
         'cargo +nightly fmt --manifest-path "crates/$c/Cargo.toml" --check'
         in readiness_runs

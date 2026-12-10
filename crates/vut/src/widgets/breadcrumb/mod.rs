@@ -136,7 +136,16 @@ impl Widget for Breadcrumb {
                         ));
                     })
                     .observe(
-                        move |_t: On<'_, '_, PointerClick>, mut commands: Commands<'_, '_>| {
+                        move |trigger: On<'_, '_, PointerClick>,
+                              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
+                              mut commands: Commands<'_, '_>| {
+                            if crate::touch::should_suppress_touch_click(
+                                trigger.pointer.id,
+                                trigger.entity,
+                                arena.as_deref(),
+                            ) {
+                                return;
+                            }
                             commands
                                 .entity(nav)
                                 .trigger(move |navigator| NavigatePopToDepth {

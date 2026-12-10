@@ -26,8 +26,8 @@ pub use live_and_sequencer_inputs::{
     UpdateTrackEqBandInput, UpsertPolyphonicNoteInput,
 };
 pub use mixer_event_types::{
-    ClipWarpMarkerMutationInput, PersistedUserDevicePreset, SetClipCrossfadeInput,
-    UserMacroMappingInput, WarpMarkerWireItemInput,
+    ClipWarpMarkerMutationInput, PersistedUserDevicePreset, PersistedUserSongPreset,
+    SetClipCrossfadeInput, UserMacroMappingInput, WarpMarkerWireItemInput,
 };
 pub(crate) use persistence::*;
 pub use projects_and_ide_inputs::{

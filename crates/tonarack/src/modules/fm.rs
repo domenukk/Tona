@@ -57,7 +57,7 @@ impl TonaRackModule for FmSynthModule {
     }
 
     fn build_ui(&self, commands: &mut Commands, parent: Entity) {
-        crate::ui::auto_builder::build_automatic_ui(
+        crate::ui::widgets::fm_panel::build_fm_synth_ui(
             commands,
             parent,
             &FmSynthNode::new(DEFAULT_VOICES),

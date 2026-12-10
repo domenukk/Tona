@@ -118,7 +118,7 @@ impl NoteGate {
                 self.note_driven = true;
                 self.velocity = velocity.clamp(0.0, 1.0);
                 self.held_notes = self.held_notes.saturating_add(1);
-                self.env.trigger();
+                self.env.retrigger();
             }
             MidiEvent::NoteOn { .. } | MidiEvent::NoteOff { .. } => {
                 self.note_driven = true;

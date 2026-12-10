@@ -33,6 +33,36 @@ const SR_48KHZ: f32 = 48_000.0;
 const SR_MATCH_EPS: f32 = 0.5;
 pub const MAX_HOT_SWAP_XFADE_FRAMES: usize = 512;
 const MAX_HOT_SWAP_LOOKAHEAD_FLUSH_FRAMES: usize = 1024;
+/// Linear threshold (`-1.0 dBFS`) below which live `WebAudio` DAC safety protection is bit-exact.
+const DAC_SAFETY_KNEE_THRESHOLD_LINEAR: f32 = 0.891_250_9;
+/// Asymptotic output ceiling (`-0.1 dBFS`) preventing post-`MasterBus` overlays from clipping DACs.
+const DAC_SAFETY_CEILING_LINEAR: f32 = 0.988_553_1;
+
+/// Applies a $C^1$-smooth, bit-exact-below-threshold DAC ceiling so live overlays
+/// (`mix_active_slice_voices`, `browser_preview`, `master_punch_in_fx`, `stop_declick`)
+/// never clip past `0 dBFS` or emit non-finite samples.
+#[inline]
+fn apply_dac_safety_ceiling(left: &mut [f32], right: &mut [f32]) {
+    let headroom = DAC_SAFETY_CEILING_LINEAR - DAC_SAFETY_KNEE_THRESHOLD_LINEAR;
+    let sanitize = |sample: f32| -> f32 {
+        if !sample.is_finite() {
+            return 0.0;
+        }
+        let mag = sample.abs();
+        if mag <= DAC_SAFETY_KNEE_THRESHOLD_LINEAR {
+            return sample;
+        }
+        let excess = mag - DAC_SAFETY_KNEE_THRESHOLD_LINEAR;
+        let shaped = DAC_SAFETY_KNEE_THRESHOLD_LINEAR + headroom * (excess / (excess + headroom));
+        shaped.copysign(sample)
+    };
+    for s in left.iter_mut() {
+        *s = sanitize(*s);
+    }
+    for s in right.iter_mut() {
+        *s = sanitize(*s);
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StopDeclickPhase {
@@ -404,6 +434,7 @@ impl WasmAudioRuntime {
         );
         self.apply_stop_declick_tail(&mut left_out[..frames], &mut right_out[..frames]);
         self.mix_calibration_test_tone(&mut left_out[..frames], &mut right_out[..frames]);
+        apply_dac_safety_ceiling(&mut left_out[..frames], &mut right_out[..frames]);
         self.last_left.clear();
         self.last_left.extend_from_slice(&left_out[..frames]);
         self.last_right.clear();

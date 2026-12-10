@@ -1036,15 +1036,9 @@ fn test_ml55_canonical_midnight_signal_and_zero_next_tona_fences() {
         "harmony [i:1bar bVI:1bar bIII:1bar bVII:1bar]",
         "| ",
         ".follow(harmony,",
-        ".arp(\n        harmony,\n        1/16,\n        mode: #up,\n        octaves: 2,\n    )",
+        ".arp(harmony, 1/16, mode: #up, octaves: 2)",
         "choir_vox harmony",
-        r#"Sample(
-    resample(
-        choir_vox,
-        dur: 2bars,
-        slices: 8,
-        chord: Fm,
-    ),"#,
+        "Sample(resample(choir_vox, dur: 2bars, slices: 8, chord: Fm),",
         r#"Voice(
     voice: #nova,
     model: #flm,"#,

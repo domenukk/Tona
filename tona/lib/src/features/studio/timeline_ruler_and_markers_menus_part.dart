@@ -418,13 +418,19 @@ extension _TimelineRulerAndMarkersMenusExt on _TimelineRulerAndMarkersState {
           ),
         _rulerPopupItem(
           'toggle_triplet',
-          mark(tripletOn, 'Triplet Grid (Cmd+3)'),
+          mark(
+            tripletOn,
+            'Triplet Grid (${KeymapController.formatDisplayChord('Meta+Digit3')})',
+          ),
           st,
           textColor: tripletOn ? cyan : null,
         ),
         _rulerPopupItem(
           'toggle_snap',
-          mark(snapOn, 'Magnetic Snap (Cmd+4)'),
+          mark(
+            snapOn,
+            'Magnetic Snap (${KeymapController.formatDisplayChord('Meta+Digit4')})',
+          ),
           st,
           textColor: snapOn ? cyan : null,
         ),

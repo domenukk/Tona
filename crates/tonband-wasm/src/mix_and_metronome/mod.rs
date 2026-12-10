@@ -796,19 +796,31 @@ impl WasmAudioRuntime {
         else {
             return false;
         };
-        let resolved_value = normalize_live_cutoff_domain_value(static_param, value);
+        let (target_param, resolved_value) = if self.lookup.nodes[effective_idx].is_drum_machine {
+            let voice = self.lookup.nodes[effective_idx]
+                .drum_voice_type
+                .as_deref()
+                .unwrap_or(self.lookup.nodes[effective_idx].name.as_str());
+            let pad_idx = self.lookup.nodes[effective_idx].drum_pad_index;
+            resolve_live_drum_machine_param(static_param, value, voice, pad_idx)
+        } else {
+            (
+                static_param,
+                normalize_live_cutoff_domain_value(static_param, value),
+            )
+        };
         let node_id = self.lookup.nodes[effective_idx].node_id;
-        self.supersede_matching_automations(effective_idx, static_param);
+        self.supersede_matching_automations(effective_idx, target_param);
         if !self.punch_in_active {
             self.lookup
-                .update_punch_in_baseline(node_id, static_param, resolved_value);
+                .update_punch_in_baseline(node_id, target_param, resolved_value);
         }
         self.runtime
             .context
             .state
             .handle_command(AudioCommand::UpdateParam(
                 node_id,
-                Cow::Borrowed(static_param),
+                Cow::Borrowed(target_param),
                 resolved_value,
             ));
         if !is_explicit_fx_slot
@@ -852,6 +864,152 @@ const PARAM_SLOP: &str = "slop";
 const PARAM_GLIDE: &str = "glide";
 const PARAM_PITCH_BEND: &str = "pitch_bend";
 const PARAM_FILTER_ENV_AMOUNT: &str = "filter_env_amount";
+
+const DRUM_LIVE_HZ_PITCH_THRESHOLD: f32 = 16.0;
+const DRUM_LIVE_MS_DECAY_THRESHOLD: f32 = 1.5;
+
+const PAD_PITCH_PARAMS: [&str; 16] = [
+    "pad0_pitch",
+    "pad1_pitch",
+    "pad2_pitch",
+    "pad3_pitch",
+    "pad4_pitch",
+    "pad5_pitch",
+    "pad6_pitch",
+    "pad7_pitch",
+    "pad8_pitch",
+    "pad9_pitch",
+    "pad10_pitch",
+    "pad11_pitch",
+    "pad12_pitch",
+    "pad13_pitch",
+    "pad14_pitch",
+    "pad15_pitch",
+];
+const PAD_DECAY_PARAMS: [&str; 16] = [
+    "pad0_decay",
+    "pad1_decay",
+    "pad2_decay",
+    "pad3_decay",
+    "pad4_decay",
+    "pad5_decay",
+    "pad6_decay",
+    "pad7_decay",
+    "pad8_decay",
+    "pad9_decay",
+    "pad10_decay",
+    "pad11_decay",
+    "pad12_decay",
+    "pad13_decay",
+    "pad14_decay",
+    "pad15_decay",
+];
+const PAD_TONE_PARAMS: [&str; 16] = [
+    "pad0_tone",
+    "pad1_tone",
+    "pad2_tone",
+    "pad3_tone",
+    "pad4_tone",
+    "pad5_tone",
+    "pad6_tone",
+    "pad7_tone",
+    "pad8_tone",
+    "pad9_tone",
+    "pad10_tone",
+    "pad11_tone",
+    "pad12_tone",
+    "pad13_tone",
+    "pad14_tone",
+    "pad15_tone",
+];
+const PAD_SNAP_PARAMS: [&str; 16] = [
+    "pad0_snap",
+    "pad1_snap",
+    "pad2_snap",
+    "pad3_snap",
+    "pad4_snap",
+    "pad5_snap",
+    "pad6_snap",
+    "pad7_snap",
+    "pad8_snap",
+    "pad9_snap",
+    "pad10_snap",
+    "pad11_snap",
+    "pad12_snap",
+    "pad13_snap",
+    "pad14_snap",
+    "pad15_snap",
+];
+const PAD_GAIN_PARAMS: [&str; 16] = [
+    "pad0_gain",
+    "pad1_gain",
+    "pad2_gain",
+    "pad3_gain",
+    "pad4_gain",
+    "pad5_gain",
+    "pad6_gain",
+    "pad7_gain",
+    "pad8_gain",
+    "pad9_gain",
+    "pad10_gain",
+    "pad11_gain",
+    "pad12_gain",
+    "pad13_gain",
+    "pad14_gain",
+    "pad15_gain",
+];
+const PAD_NOISE_PARAMS: [&str; 16] = [
+    "pad0_noise",
+    "pad1_noise",
+    "pad2_noise",
+    "pad3_noise",
+    "pad4_noise",
+    "pad5_noise",
+    "pad6_noise",
+    "pad7_noise",
+    "pad8_noise",
+    "pad9_noise",
+    "pad10_noise",
+    "pad11_noise",
+    "pad12_noise",
+    "pad13_noise",
+    "pad14_noise",
+    "pad15_noise",
+];
+
+#[inline]
+fn resolve_live_drum_machine_param(
+    static_param: &'static str,
+    value: f32,
+    voice_type: &str,
+    pad_index: Option<u8>,
+) -> (&'static str, f32) {
+    let normalized_val = match static_param {
+        "pitch" if value > DRUM_LIVE_HZ_PITCH_THRESHOLD => {
+            tonalang::audio_engine_bridge::drum_params::normalize_brightness_hz(value, voice_type)
+        }
+        "decay" if value > DRUM_LIVE_MS_DECAY_THRESHOLD => {
+            tonalang::audio_engine_bridge::drum_params::normalize_decay_ms(value)
+        }
+        "tone" if value > 1.0 => {
+            tonalang::audio_engine_bridge::drum_params::normalize_brightness_hz(value, voice_type)
+        }
+        _ => value,
+    };
+    let Some(idx) = pad_index.map(usize::from).filter(|&i| i < 16) else {
+        return (static_param, normalized_val);
+    };
+    let pad_param = match static_param {
+        "pitch" => PAD_PITCH_PARAMS[idx],
+        "decay" => PAD_DECAY_PARAMS[idx],
+        "tone" => PAD_TONE_PARAMS[idx],
+        "snap" | "punch" => PAD_SNAP_PARAMS[idx],
+        "gain" => PAD_GAIN_PARAMS[idx],
+        "noise" => PAD_NOISE_PARAMS[idx],
+        _ => static_param,
+    };
+    (pad_param, normalized_val)
+}
 
 #[inline]
 fn normalize_live_cutoff_domain_value(static_param: &str, value: f32) -> f32 {

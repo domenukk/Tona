@@ -13,7 +13,7 @@ from typing import Final
 import numpy as np
 import pytest
 from listen_critic import (
-    GenerateBackend,
+    CliBackend,
     Session,
     ab_command,
     answer_text,
@@ -28,7 +28,7 @@ from listen_critic import (
     parse_answer,
     parse_cli_output,
     recurring_issues,
-    resolve_generate_cli,
+    resolve_critic_cli,
     strip_json_fences,
     summarize_ab,
     summarize_ratings,
@@ -49,7 +49,6 @@ from listen_critic_schema import (
     CONTROL_HARDCLIP_STEM,
     CONTROL_IDENTICAL_STEM,
     CRITIC_CLI_ENV,
-    DEFAULT_CLI_NAME,
     DEFAULT_MAX_OUTPUT_TOKENS,
     AbOptions,
     AbTrial,
@@ -91,7 +90,7 @@ from listen_critic_schema import (
 
 TEST_MODEL: Final = "models/synthetic-alpha"
 PROBE_MODEL_ID: Final = "synthetic-beta"
-CLI_BIN: Final = "/bin/fake-generate"
+CLI_BIN: Final = "/bin/fake-critic-cli"
 SAMPLE_RATE: Final = 44100
 TEST_DURATION_S: Final = 2.0
 
@@ -391,7 +390,7 @@ def test_build_request_token_budget_audio_format_and_schema_modes(
         build_request(TEST_MODEL, ["x"], ab_schema(), max_output_tokens=16)
 
 
-def test_prod_quota_bucket_max_tokens_and_prompt_mode_fence_parsing(
+def test_cli_arg_max_tokens_and_prompt_mode_fence_parsing(
     tmp_path: Path,
 ) -> None:
     clip = _write_tone_wav(tmp_path / "song.wav", [(220.0, 0.2), (1000.0, 0.2)])
@@ -402,8 +401,6 @@ def test_prod_quota_bucket_max_tokens_and_prompt_mode_fence_parsing(
     def runner(argv: Sequence[str]) -> subprocess.CompletedProcess[str]:
         cmd = list(argv)
         recorded_argvs.append(cmd)
-        if cmd[0] == CLI_BIN and "mix" in cmd:
-            return _completed(stdout=_envelope({"ok": True}, camel_case=True))
         req_idx = cmd.index("-request")
         req = json.loads(Path(cmd[req_idx + 1]).read_text(encoding="utf-8"))
         recorded_requests.append(req)
@@ -413,11 +410,11 @@ def test_prod_quota_bucket_max_tokens_and_prompt_mode_fence_parsing(
     code = main(
         [
             Command.DESCRIBE.value,
-            "--generate-cli",
+            "--cli",
             CLI_BIN,
-            "--prod",
-            "--quota-bucket",
-            "team/audio-eval",
+            "--model",
+            PROBE_MODEL_ID,
+            "--cli-arg=--profile=audio-eval",
             "--max-output-tokens",
             "12288",
             "--schema-mode",
@@ -432,18 +429,13 @@ def test_prod_quota_bucket_max_tokens_and_prompt_mode_fence_parsing(
         sleeper=lambda _: None,
     )
     assert code == ExitCode.OK
-    # Probe command carries -prod and -quota-bucket before `mix`.
-    probe_cmd = recorded_argvs[0]
-    assert probe_cmd.index("-prod") < probe_cmd.index("mix")
-    assert probe_cmd.index("-quota-bucket=team/audio-eval") < probe_cmd.index("mix")
 
-    # Every generate -request call carries -prod and -quota-bucket strictly before -request.
+    # Every CLI -request call carries forwarded --cli-arg strictly before -request.
     request_cmds = [cmd for cmd in recorded_argvs if "-request" in cmd]
     assert len(request_cmds) == 2
     for cmd in request_cmds:
         req_pos = cmd.index("-request")
-        assert cmd.index("-prod") < req_pos
-        assert cmd.index("-quota-bucket=team/audio-eval") < req_pos
+        assert cmd.index("--profile=audio-eval") < req_pos
 
     for req in recorded_requests:
         assert req[Rest.MODEL] == f"models/{PROBE_MODEL_ID}"
@@ -502,10 +494,10 @@ def test_parse_cli_output_failures_and_retry_backoff() -> None:
     assert calls == 3 and len(delays) == 2 and delays[1] > delays[0]
 
 
-def test_staging_prevents_hidden_dot_gemini_path_leakage_for_wav_and_mp3(
+def test_staging_prevents_hidden_dir_path_leakage_for_wav_and_mp3(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    hidden_dir = tmp_path / ".gemini" / "scratch"
+    hidden_dir = tmp_path / ".hidden_scratch" / "audio"
     hidden_dir.mkdir(parents=True)
     wav_in = _write_tone_wav(hidden_dir / "render_a.wav", [(110.0, 0.2), (880.0, 0.15)])
     mp3_in = _encode_mp3(
@@ -533,17 +525,17 @@ def test_staging_prevents_hidden_dot_gemini_path_leakage_for_wav_and_mp3(
             stdout=_ab_answer(_calibrated_ab_choice(p1, p2, prefer_a=True))
         )
 
-    # Even if TMPDIR points inside ~/.gemini, safe_temp_root falls back to /tmp.
+    # Even if TMPDIR points inside a hidden dir, safe_temp_root falls back to /tmp.
     monkeypatch.setenv("TMPDIR", str(hidden_dir))
     monkeypatch.setattr("tempfile.tempdir", None)
     root = safe_temp_root()
-    assert ".gemini" not in root.parts
+    assert ".hidden_scratch" not in root.parts
 
     out_json = tmp_path / "ab_mixed.json"
     code = main(
         [
             Command.AB.value,
-            "--generate-cli",
+            "--cli",
             CLI_BIN,
             "--model",
             TEST_MODEL,
@@ -560,17 +552,17 @@ def test_staging_prevents_hidden_dot_gemini_path_leakage_for_wav_and_mp3(
     assert code == ExitCode.OK
     assert inlined_paths
     for mime, path_str in inlined_paths:
-        assert ".gemini" not in Path(path_str).parts
+        assert ".hidden_scratch" not in Path(path_str).parts
         assert mime in {"audio/wav", "audio/mpeg"}
     seen_mimes = {mime for mime, _ in inlined_paths}
     assert seen_mimes == {"audio/wav", "audio/mpeg"}
 
     # Direct backend guards reject hidden workdirs and unstaged media paths.
     with pytest.raises(CriticError):
-        GenerateBackend(CLI_BIN, hidden_dir, runner, lambda _: None, TEST_MODEL)
+        CliBackend(CLI_BIN, hidden_dir, runner, lambda _: None, TEST_MODEL)
     clean_work = tmp_path / "clean_work"
     clean_work.mkdir()
-    backend = GenerateBackend(CLI_BIN, clean_work, runner, lambda _: None, TEST_MODEL)
+    backend = CliBackend(CLI_BIN, clean_work, runner, lambda _: None, TEST_MODEL)
     with pytest.raises(CriticError):
         backend.ask([wav_in, "describe"], ab_schema(), "leak_attempt")
 
@@ -593,7 +585,7 @@ def test_window_slicing_and_compact_wav_conversion(tmp_path: Path) -> None:
 
     workdir = tmp_path / "work"
     workdir.mkdir()
-    backend = GenerateBackend(CLI_BIN, workdir, model=TEST_MODEL)
+    backend = CliBackend(CLI_BIN, workdir, model=TEST_MODEL)
     window = ClipWindow.parse("1.6:1.2")
     assert (window.start_s, window.duration_s) == (
         pytest.approx(1.6),
@@ -674,7 +666,7 @@ def test_two_sided_control_gate_default_pass_and_no_control_flag(
     code = main(
         [
             Command.AB.value,
-            "--generate-cli",
+            "--cli",
             CLI_BIN,
             "--model",
             TEST_MODEL,
@@ -710,7 +702,7 @@ def test_two_sided_control_gate_default_pass_and_no_control_flag(
     skip_code = main(
         [
             Command.AB.value,
-            "--generate-cli",
+            "--cli",
             CLI_BIN,
             "--model",
             TEST_MODEL,
@@ -741,7 +733,7 @@ def test_two_sided_control_gate_rejects_negative_and_positive_failures(
         work = tmp_path / f"work_{fail_mode}"
         work.mkdir()
         calls, fail_runner = _make_control_runner(fail_mode)
-        backend = GenerateBackend(
+        backend = CliBackend(
             CLI_BIN, work, fail_runner, lambda _: None, TEST_MODEL
         )
         rep = ab_command(
@@ -810,7 +802,7 @@ def test_dsp_grounding_filters_low_end_hallucinations_but_keeps_real_issues(
 
     work = tmp_path / "work_dsp"
     work.mkdir()
-    backend = GenerateBackend(CLI_BIN, work, runner, lambda _: None, TEST_MODEL)
+    backend = CliBackend(CLI_BIN, work, runner, lambda _: None, TEST_MODEL)
     report = describe_command(
         Session(backend, 2),
         bass_heavy,
@@ -875,7 +867,7 @@ def test_dsp_grounding_filters_low_end_hallucinations_but_keeps_real_issues(
 
     inv_report = inventory_command(
         Session(
-            GenerateBackend(CLI_BIN, work_thin, inv_runner, lambda _: None, TEST_MODEL),
+            CliBackend(CLI_BIN, work_thin, inv_runner, lambda _: None, TEST_MODEL),
             1,
         ),
         thin_clip,
@@ -922,14 +914,14 @@ def test_genre_command_returns_ok_exit_zero_regardless_of_subjective_vote(
     code = main(
         [
             Command.GENRE.value,
-            "--generate-cli",
+            "--cli",
             CLI_BIN,
             "--model",
             TEST_MODEL,
             "--genre",
             "deep house",
             "--reference",
-            "Kerri Chandler",
+            "classic 1990s US deep house",
             "--trials",
             "3",
             "--out",
@@ -940,7 +932,7 @@ def test_genre_command_returns_ok_exit_zero_regardless_of_subjective_vote(
         sleeper=lambda _: None,
     )
     assert code == ExitCode.OK
-    assert all("deep house" in p and "Kerri Chandler" in p for p in seen_prompts)
+    assert all("deep house" in p and "classic 1990s US deep house" in p for p in seen_prompts)
     saved = json.loads(out_json.read_text(encoding="utf-8"))
     assert saved["status"] == "ok"
     assert saved["votes_yes"] == 1
@@ -957,7 +949,7 @@ def test_genre_command_returns_ok_exit_zero_regardless_of_subjective_vote(
 
     rep = genre_command(
         Session(
-            GenerateBackend(CLI_BIN, work, zero_runner, lambda _: None, TEST_MODEL), 1
+            CliBackend(CLI_BIN, work, zero_runner, lambda _: None, TEST_MODEL), 1
         ),
         clip,
         GenreOptions(genre="dub techno", trials=2, control=ControlMode.OFF),
@@ -973,7 +965,7 @@ def test_genre_command_returns_ok_exit_zero_regardless_of_subjective_vote(
         main(
             [
                 Command.GENRE.value,
-                "--generate-cli",
+                "--cli",
                 CLI_BIN,
                 "--model",
                 TEST_MODEL,
@@ -1021,24 +1013,28 @@ def test_cluster_recurring_ratings_and_ab_position_bias_math() -> None:
     assert parse_answer('Answer:\n```json\n{"k": 1}\n```') == {"k": 1}
 
 
-def test_resolve_generate_cli_env_path_fallback_and_missing_error(
+def test_resolve_critic_cli_env_and_missing_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     empty_bin = tmp_path / "empty_bin"
     empty_bin.mkdir()
     monkeypatch.delenv(CRITIC_CLI_ENV, raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
     monkeypatch.setenv("PATH", str(empty_bin))
 
-    # Neither --generate-cli, $TONA_CRITIC_CLI, nor `generate` on PATH -> CriticError / exit 2.
+    # Neither --cli nor $TONA_CRITIC_CLI -> CriticError / exit 2.
     with pytest.raises(CriticError, match=CRITIC_CLI_ENV):
-        resolve_generate_cli(None)
+        resolve_critic_cli(None)
     clip = _write_tone_wav(tmp_path / "c.wav", [(220.0, 0.2)])
     assert main([Command.DESCRIBE.value, "--trials", "1", str(clip)]) == ExitCode.ERROR
     assert (
         main(
             [
                 Command.DESCRIBE.value,
-                "--generate-cli",
+                "--cli",
                 str(tmp_path / "missing-cli"),
                 str(clip),
             ]
@@ -1046,23 +1042,23 @@ def test_resolve_generate_cli_env_path_fallback_and_missing_error(
         == ExitCode.ERROR
     )
     with pytest.raises(CriticError):
-        resolve_generate_cli("   ", require_executable=False)
+        resolve_critic_cli("   ", require_executable=False)
 
-    # PATH fallback discovers executable `DEFAULT_CLI_NAME`.
+    # Explicit --cli resolves cleanly when executable.
     path_bin = tmp_path / "path_bin"
     path_bin.mkdir()
-    path_cli = path_bin / DEFAULT_CLI_NAME
+    path_cli = path_bin / "custom-gateway"
     path_cli.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     path_cli.chmod(0o755)
     monkeypatch.setenv("PATH", str(path_bin))
-    assert resolve_generate_cli(None) == str(path_cli)
+    assert resolve_critic_cli("custom-gateway") == str(path_cli)
 
-    # $TONA_CRITIC_CLI overrides PATH, and fails loudly if set to a non-executable path.
+    # $TONA_CRITIC_CLI enables CLI backend, and fails loudly if set to a non-executable path.
     env_cli = tmp_path / "custom-critic-cli"
     env_cli.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
     env_cli.chmod(0o755)
     monkeypatch.setenv(CRITIC_CLI_ENV, str(env_cli))
-    assert resolve_generate_cli(None) == str(env_cli)
+    assert resolve_critic_cli(None) == str(env_cli)
 
     seen_cli: list[str] = []
 
@@ -1077,13 +1073,13 @@ def test_resolve_generate_cli_env_path_fallback_and_missing_error(
     )
     assert code == ExitCode.OK and seen_cli == [str(env_cli)]
 
-    # Explicit --generate-cli takes precedence over $TONA_CRITIC_CLI.
-    assert resolve_generate_cli(str(path_cli)) == str(path_cli)
+    # Explicit --cli takes precedence over $TONA_CRITIC_CLI.
+    assert resolve_critic_cli(str(path_cli)) == str(path_cli)
 
-    # Misconfigured $TONA_CRITIC_CLI fails loudly even when PATH has `generate`.
+    # Misconfigured $TONA_CRITIC_CLI fails loudly.
     monkeypatch.setenv(CRITIC_CLI_ENV, str(tmp_path / "bogus-cli"))
     with pytest.raises(CriticError, match=CRITIC_CLI_ENV):
-        resolve_generate_cli(None)
+        resolve_critic_cli(None)
     assert (
         main(
             [Command.DESCRIBE.value, "--model", TEST_MODEL, str(clip)],

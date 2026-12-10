@@ -1,5 +1,102 @@
 part of 'piano_roll_widgets.dart';
 
+/// Vertical piano keyboard column that supports slide-to-play (glissando) while
+/// holding a mouse button or touch pointer across pitch rows.
+class PianoRollKeyboardGlissandoColumn extends StatefulWidget {
+  const PianoRollKeyboardGlissandoColumn({
+    required this.controller,
+    required this.instrumentId,
+    required this.rowPitches,
+    required this.rowHeight,
+    required this.child,
+    super.key,
+  });
+
+  final TonaStudioController controller;
+  final String instrumentId;
+  final List<PianoRollPitch> rowPitches;
+  final double rowHeight;
+  final Widget child;
+
+  @override
+  State<PianoRollKeyboardGlissandoColumn> createState() =>
+      _PianoRollKeyboardGlissandoColumnState();
+}
+
+class _PianoRollKeyboardGlissandoColumnState
+    extends State<PianoRollKeyboardGlissandoColumn> {
+  final Map<int, String> _activeNoteByPointer = <int, String>{};
+
+  String? _pitchAtLocalY(double dy) {
+    final pitches = widget.rowPitches;
+    if (pitches.isEmpty || widget.rowHeight <= 0.0) return null;
+    final row = (dy / widget.rowHeight).floor().clamp(0, pitches.length - 1);
+    return pitches[row].noteName;
+  }
+
+  void _triggerForPointer(
+    int pointer,
+    double dy, {
+    required bool isInitialDown,
+  }) {
+    final nextNote = _pitchAtLocalY(dy);
+    if (nextNote == null) return;
+    final prevNote = _activeNoteByPointer[pointer];
+    if (!isInitialDown && prevNote == nextNote) return;
+    _activeNoteByPointer[pointer] = nextNote;
+    if (prevNote != null &&
+        prevNote != nextNote &&
+        !_activeNoteByPointer.containsValue(prevNote)) {
+      widget.controller.webAudio.noteOff(prevNote);
+    }
+    widget.controller.auditionNote(
+      instrumentId: widget.instrumentId,
+      noteName: nextNote,
+    );
+  }
+
+  void _releasePointer(int pointer) {
+    final prevNote = _activeNoteByPointer.remove(pointer);
+    if (prevNote != null && !_activeNoteByPointer.containsValue(prevNote)) {
+      widget.controller.webAudio.noteOff(prevNote);
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final note in _activeNoteByPointer.values.toSet()) {
+      widget.controller.webAudio.noteOff(note);
+    }
+    _activeNoteByPointer.clear();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown:
+          (PointerDownEvent e) => _triggerForPointer(
+            e.pointer,
+            e.localPosition.dy,
+            isInitialDown: true,
+          ),
+      onPointerMove: (PointerMoveEvent e) {
+        if (e.down && _activeNoteByPointer.containsKey(e.pointer)) {
+          _triggerForPointer(
+            e.pointer,
+            e.localPosition.dy,
+            isInitialDown: false,
+          );
+        }
+      },
+      onPointerUp: (PointerUpEvent e) => _releasePointer(e.pointer),
+      onPointerCancel: (PointerCancelEvent e) => _releasePointer(e.pointer),
+      child: widget.child,
+    );
+  }
+}
+
 /// Sustained note continuation tail bar (`──▶ Note`) for `:dur > 1` or `-` ties.
 class DawSustainedTailBar extends StatelessWidget {
   const DawSustainedTailBar({required this.pitchName, super.key});
@@ -250,14 +347,22 @@ double computePianoRollInitialScrollOffset({
     }
   }
   if (maxIdx < minIdx) {
-    final c3Idx = rowPitches.indexWhere((PianoRollPitch rp) => rp.midi <= 60);
-    if (c3Idx < 0) return 0.0;
-    minIdx = c3Idx;
-    maxIdx = c3Idx;
+    final instLower = seq.instrumentId.toLowerCase();
+    final isBassRegister =
+        instLower.contains('bass') ||
+        instLower.contains('sub') ||
+        instLower.contains('808');
+    final targetMidi = isBassRegister ? 45 : 60;
+    final anchorIdx = rowPitches.indexWhere(
+      (PianoRollPitch rp) => rp.midi <= targetMidi,
+    );
+    if (anchorIdx < 0) return 0.0;
+    minIdx = anchorIdx;
+    maxIdx = anchorIdx;
   }
   final centerY = ((minIdx + maxIdx) * 0.5 + 0.5) * rowHeight;
   final raw = (centerY - viewportHeight * 0.5).clamp(0.0, maxScroll);
-  if (rowHeight > 0.0) {
+  if (rowHeight > 0.0 && maxIdx > minIdx) {
     final visibleRows = (viewportHeight / rowHeight).floor();
     if (maxIdx - minIdx + 1 <= visibleRows) {
       return (minIdx * rowHeight).clamp(0.0, maxScroll);

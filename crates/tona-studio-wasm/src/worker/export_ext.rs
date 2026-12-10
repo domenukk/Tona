@@ -8,10 +8,11 @@ use serde::Serialize;
 use tona_studio_protocol::server::{DiagnosticItem, DiagnosticSeverity, ServerEnvelope};
 use tonalang::{
     ffi_offline_render::{
-        OfflineRenderDefaults, OfflineRenderRequest, TempoMapWindowQuery,
-        compute_shared_master_normalization_gain, encode_mastered_stereo_audio_full,
-        encode_stem_with_shared_gain, render_offline_audio_pcm_window, render_offline_audio_window,
-        resolve_tempo_map_window_duration_seconds, try_render_offline_stems_single_pass,
+        OfflineRenderDefaults, OfflineRenderRequest, OfflineStemChunk, OfflineStemsStreamSpec,
+        StemRenderMode, TempoMapWindowQuery, compute_shared_master_normalization_gain,
+        encode_mastered_stereo_audio_full, encode_stem_in_place_with_shared_gain,
+        resolve_tempo_map_window_duration_seconds, try_render_offline_audio_pcm_window_compiled,
+        try_render_offline_audio_window_compiled, try_stream_offline_stems_single_pass_compiled,
     },
     workspace::{
         SeekableTonaBundle,
@@ -32,6 +33,10 @@ use crate::{
 };
 
 const WASM_DEFAULT_EXPORT_SAMPLE_RATE: f32 = 44_100.0;
+
+/// Fast zlib deflate level for WAV stems inside `.zip` archives: sparse musical silence still
+/// compresses ~3–4x while skipping expensive level-6 hash-chain searches on dense PCM frames.
+const FAST_WAV_ZIP_DEFLATE_LEVEL: i64 = 1;
 
 #[derive(Debug, Serialize)]
 struct MasteredOfflineAudioRenderedDto<'a> {
@@ -104,27 +109,26 @@ fn append_stem_to_zip_writer(
     let base = sanitize_stem_zip_entry(raw_name);
     let mut entry_name = base.clone();
     let mut suffix = 2usize;
-    while used_names.contains(&entry_name) {
+    while used_names.contains(&entry_name.to_ascii_lowercase()) {
         entry_name = base.rsplit_once('.').map_or_else(
             || format!("{base}_{suffix}"),
             |(s, e)| format!("{s}_{suffix}.{e}"),
         );
         suffix += 1;
     }
-    used_names.insert(entry_name.clone());
+    used_names.insert(entry_name.to_ascii_lowercase());
     let is_flac = std::path::Path::new(&entry_name)
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("flac"));
-    let method = if is_flac {
-        CompressionMethod::Stored
+    let file_opts = if is_flac {
+        SimpleFileOptions::default().compression_method(CompressionMethod::Stored)
     } else {
-        CompressionMethod::Deflated
+        SimpleFileOptions::default()
+            .compression_method(CompressionMethod::Deflated)
+            .compression_level(Some(FAST_WAV_ZIP_DEFLATE_LEVEL))
     };
     writer
-        .start_file(
-            &entry_name,
-            SimpleFileOptions::default().compression_method(method),
-        )
+        .start_file(&entry_name, file_opts)
         .map_err(|e| format!("ZIP start '{entry_name}': {e}"))?;
     writer
         .write_all(&stem_bytes)
@@ -299,7 +303,8 @@ fn collect_wasm_workspace_diagnostics(worker: &WasmStudioWorker) -> Vec<Diagnost
         (l_start + rel).min(code.len()) as u32
     };
 
-    let compiled = tonalang::compile(&code);
+    let compiled =
+        tonalang::compile_with_virtual_files(&code, &worker.core.state().workspace_files);
     for diag in compiled.diagnostics {
         if diag.code == Some(tonalang::types::DiagnosticCode::MissingSampleFile) {
             let msg_low = diag.message.to_ascii_lowercase();
@@ -338,6 +343,14 @@ fn collect_wasm_workspace_diagnostics(worker: &WasmStudioWorker) -> Vec<Diagnost
 
 type MasteredAudioExportOutput = (Vec<u8>, Vec<f32>, Vec<f32>, f64);
 
+struct StemsZipWindowSpec {
+    duration_seconds: Option<f32>,
+    start_beat: Option<f64>,
+    end_beat: Option<f64>,
+    section_name: Option<String>,
+    stem_mode: StemRenderMode,
+}
+
 impl WasmStudioWorker {
     /// Renders offline WAV audio (`16`, `24`, or `32`-bit float) from the current
     /// [`tona_studio_core::StudioCore`] multi-file workspace state and loaded custom sample bank.
@@ -356,7 +369,9 @@ impl WasmStudioWorker {
         let code = self.resolve_export_source_with_workspace_files(None, None);
         let lens = tonalang::lens::extract_document_lens(&code);
         let sample_bank = self.hydrated_sample_bank_for_render(sample_rate);
-        let payload = render_offline_audio_window(
+        let sample_keys: Vec<String> = sample_bank.keys().cloned().collect();
+        let compiled = self.compile_with_host_resolution_for_samples(&code, &sample_keys);
+        let payload = try_render_offline_audio_window_compiled(
             &code,
             &lens,
             &sample_bank,
@@ -373,7 +388,8 @@ impl WasmStudioWorker {
                 end_beat: None,
                 section_name: None,
             },
-        );
+            compiled,
+        )?;
         if payload.wav_bytes.is_empty() {
             return Err(String::from("Offline audio render produced 0 WAV bytes"));
         }
@@ -399,7 +415,9 @@ impl WasmStudioWorker {
         let code = self.resolve_export_source_with_workspace_files(None, None);
         let lens = tonalang::lens::extract_document_lens(&code);
         let sample_bank = self.hydrated_sample_bank_for_render(options.sample_rate);
-        let payload = render_offline_audio_window(
+        let sample_keys: Vec<String> = sample_bank.keys().cloned().collect();
+        let compiled = self.compile_with_host_resolution_for_samples(&code, &sample_keys);
+        let payload = try_render_offline_audio_pcm_window_compiled(
             &code,
             &lens,
             &sample_bank,
@@ -416,19 +434,124 @@ impl WasmStudioWorker {
                 end_beat,
                 section_name,
             },
-        );
+            compiled,
+        )?;
         let left = payload.left;
         let right = payload.right;
         let duration_seconds = payload.duration_seconds;
-        drop(payload.wav_bytes);
         let (encoded, (proc_l, proc_r)) =
             encode_mastered_stereo_audio_full(&left, &right, options)?;
         Ok((encoded, proc_l, proc_r, duration_seconds))
     }
 
-    /// Renders all project tracks + master incrementally into a single standard `.zip` stems
-    /// archive using a shared master-derived unity normalization gain scalar, dropping each
-    /// rendered stem's PCM and WAV buffers immediately after streaming into [`ZipWriter`] (`M41.10`).
+    /// Renders all project tracks + master in a single DSP pass into a standard `.zip` stems
+    /// archive using a shared master-derived unity normalization gain scalar, encoding each
+    /// stem in place and dropping its buffer immediately after streaming into [`ZipWriter`].
+    ///
+    /// # Errors
+    /// Returns an error string if `options.sample_rate == 0`, rendering fails, or ZIP writing fails.
+    fn render_stems_zip_from_source(
+        &self,
+        source: &str,
+        options: AudioExportMasteringOptions,
+        default_sample_rate: f32,
+        window: StemsZipWindowSpec,
+    ) -> Result<(Vec<u8>, Vec<String>, f64, AudioExportMasteringOptions), String> {
+        if options.sample_rate == 0 {
+            return Err(String::from("Export sample rate must be greater than 0 Hz"));
+        }
+        let lens = tonalang::lens::extract_document_lens(source);
+        let default_bpm = self.core.state().transport.bpm.max(20.0);
+        let sample_bank = self.hydrated_sample_bank_for_render(options.sample_rate);
+        let ext = options.format.extension();
+        let mut track_ids: Vec<String> = Vec::new();
+        for inst in &lens.instruments {
+            if !track_ids.iter().any(|t| t == &inst.instrument_id) {
+                track_ids.push(inst.instrument_id.clone());
+            }
+        }
+        let mut writer = ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        let mut used_names = BTreeSet::new();
+        let mut entry_names: Vec<String> = Vec::with_capacity(track_ids.len() + 1);
+        let mut shared_linear_gain = 1.0_f32;
+        let mut final_opts = options;
+        let req = OfflineRenderRequest {
+            duration_seconds: window.duration_seconds,
+            track_id: None,
+            bit_depth: Some(options.bit_depth),
+            sample_rate: Some(options.sample_rate),
+            start_beat: window.start_beat,
+            end_beat: window.end_beat,
+            section_name: window.section_name,
+        };
+        let sample_keys: Vec<String> = sample_bank.keys().cloned().collect();
+        let compiled = self.compile_with_host_resolution_for_samples(source, &sample_keys);
+        let meta = try_stream_offline_stems_single_pass_compiled(
+            source,
+            &lens,
+            &sample_bank,
+            OfflineStemsStreamSpec {
+                defaults: OfflineRenderDefaults {
+                    sample_rate: default_sample_rate,
+                    bpm: default_bpm,
+                },
+                request: &req,
+                track_ids: &track_ids,
+                stem_mode: window.stem_mode,
+                base_dir: None,
+            },
+            compiled,
+            |chunk| {
+                let (mut left, mut right, seed_offset, raw_name) = match chunk {
+                    OfflineStemChunk::Master { meta, left, right } => {
+                        final_opts = AudioExportMasteringOptions {
+                            sample_rate: meta.sample_rate,
+                            bit_depth: meta.bit_depth,
+                            ..options
+                        };
+                        let (_gain_db, gain) = compute_shared_master_normalization_gain(
+                            &left,
+                            &right,
+                            meta.sample_rate,
+                            final_opts.normalize,
+                        );
+                        shared_linear_gain = gain;
+                        (left, right, 0_u64, format!("master.{ext}"))
+                    }
+                    OfflineStemChunk::Track {
+                        index,
+                        track_id,
+                        left,
+                        right,
+                    } => (left, right, (index + 1) as u64, format!("{track_id}.{ext}")),
+                };
+                let encoded = encode_stem_in_place_with_shared_gain(
+                    &mut left,
+                    &mut right,
+                    shared_linear_gain,
+                    final_opts,
+                    seed_offset,
+                )?;
+                drop(left);
+                drop(right);
+                entry_names.push(append_stem_to_zip_writer(
+                    &mut writer,
+                    &mut used_names,
+                    &raw_name,
+                    encoded,
+                )?);
+                Ok(())
+            },
+        )?;
+        let zip_bytes = writer
+            .finish()
+            .map_err(|e| format!("ZIP finish: {e}"))?
+            .into_inner();
+        Ok((zip_bytes, entry_names, meta.duration_seconds, final_opts))
+    }
+
+    /// Renders all workspace tracks + master in a single DSP pass into a standard `.zip` stems
+    /// archive (`M41.10`).
     ///
     /// # Errors
     /// Returns an error string if rendering or ZIP archive writing fails.
@@ -440,113 +563,20 @@ impl WasmStudioWorker {
         end_beat: Option<f64>,
         section_name: Option<String>,
     ) -> Result<(Vec<u8>, Vec<String>, f64), String> {
-        if options.sample_rate == 0 {
-            return Err(String::from("Export sample rate must be greater than 0 Hz"));
-        }
         let code = self.resolve_export_source_with_workspace_files(None, None);
-        let lens = tonalang::lens::extract_document_lens(&code);
-        let sample_bank = self.hydrated_sample_bank_for_render(options.sample_rate);
-        let default_bpm = self.core.state().transport.bpm.max(20.0);
-        let mut track_ids: Vec<String> = Vec::new();
-        for inst in &lens.instruments {
-            if !track_ids.iter().any(|t| t == &inst.instrument_id) {
-                track_ids.push(inst.instrument_id.clone());
-            }
-        }
-        let ext = options.format.extension();
-        let mut writer = ZipWriter::new(std::io::Cursor::new(Vec::new()));
-        let mut used_names = BTreeSet::new();
-        let mut entry_names: Vec<String> = Vec::with_capacity(track_ids.len() + 1);
-        let mut resolved_duration = 0.0_f64;
-
-        let render_raw = |tid: Option<String>| {
-            render_offline_audio_window(
+        let (zip_bytes, entry_names, resolved_duration, _final_opts) = self
+            .render_stems_zip_from_source(
                 &code,
-                &lens,
-                &sample_bank,
-                OfflineRenderDefaults {
-                    sample_rate: options.sample_rate as f32,
-                    bpm: default_bpm,
-                },
-                OfflineRenderRequest {
+                options,
+                options.sample_rate as f32,
+                StemsZipWindowSpec {
                     duration_seconds,
-                    track_id: tid,
-                    bit_depth: Some(options.bit_depth),
-                    sample_rate: Some(options.sample_rate),
                     start_beat,
                     end_beat,
-                    section_name: section_name.clone(),
+                    section_name,
+                    stem_mode: StemRenderMode::PostBusIsolated,
                 },
-            )
-        };
-
-        let master_payload = render_raw(None);
-        let (_gain_db, shared_linear_gain) = compute_shared_master_normalization_gain(
-            &master_payload.left,
-            &master_payload.right,
-            master_payload.sample_rate,
-            options.normalize,
-        );
-        let master_eff = AudioExportMasteringOptions {
-            sample_rate: master_payload.sample_rate,
-            bit_depth: master_payload.bit_depth,
-            ..options
-        };
-        resolved_duration = resolved_duration.max(master_payload.duration_seconds);
-        let master_bytes = {
-            let left = master_payload.left;
-            let right = master_payload.right;
-            drop(master_payload.wav_bytes);
-            let (encoded, processed) =
-                encode_stem_with_shared_gain(&left, &right, shared_linear_gain, master_eff, 0)?;
-            drop(left);
-            drop(right);
-            drop(processed);
-            encoded
-        };
-        entry_names.push(append_stem_to_zip_writer(
-            &mut writer,
-            &mut used_names,
-            &format!("master.{ext}"),
-            master_bytes,
-        )?);
-
-        for (idx, tid) in track_ids.iter().enumerate() {
-            let stem_payload = render_raw(Some(tid.clone()));
-            let stem_eff = AudioExportMasteringOptions {
-                sample_rate: stem_payload.sample_rate,
-                bit_depth: stem_payload.bit_depth,
-                ..options
-            };
-            resolved_duration = resolved_duration.max(stem_payload.duration_seconds);
-            let stem_bytes = {
-                let left = stem_payload.left;
-                let right = stem_payload.right;
-                drop(stem_payload.wav_bytes);
-                let (encoded, processed) = encode_stem_with_shared_gain(
-                    &left,
-                    &right,
-                    shared_linear_gain,
-                    stem_eff,
-                    (idx + 1) as u64,
-                )?;
-                drop(left);
-                drop(right);
-                drop(processed);
-                encoded
-            };
-            entry_names.push(append_stem_to_zip_writer(
-                &mut writer,
-                &mut used_names,
-                &format!("{tid}.{ext}"),
-                stem_bytes,
-            )?);
-        }
-
-        let zip_bytes = writer
-            .finish()
-            .map_err(|e| format!("ZIP finish: {e}"))?
-            .into_inner();
+            )?;
         Ok((zip_bytes, entry_names, resolved_duration))
     }
 
@@ -587,16 +617,30 @@ impl WasmStudioWorker {
             end_beat: req.end_beat,
             section_name: req.section_name.clone(),
         };
-        let payload = if include_wav && is_unmastered_wav {
-            render_offline_audio_window(source, &lens, &sample_bank, render_defaults, render_req)
-        } else {
-            render_offline_audio_pcm_window(
+        let sample_keys: Vec<String> = sample_bank.keys().cloned().collect();
+        let compiled = self.compile_with_host_resolution_for_samples(source, &sample_keys);
+        let payload_res = if include_wav && is_unmastered_wav {
+            try_render_offline_audio_window_compiled(
                 source,
                 &lens,
                 &sample_bank,
                 render_defaults,
                 render_req,
+                compiled,
             )
+        } else {
+            try_render_offline_audio_pcm_window_compiled(
+                source,
+                &lens,
+                &sample_bank,
+                render_defaults,
+                render_req,
+                compiled,
+            )
+        };
+        let payload = match payload_res {
+            Ok(valid) => valid,
+            Err(message) => return (crate::wasm_dtos::error_response_val(message), false),
         };
         let eff = AudioExportMasteringOptions {
             sample_rate: payload.sample_rate,
@@ -711,7 +755,9 @@ impl WasmStudioWorker {
             ..parse_bridge_mastering_options(req, AudioExportFormat::Flac)
         };
         let sample_bank = self.hydrated_sample_bank_for_render(opts.sample_rate);
-        let payload = render_offline_audio_pcm_window(
+        let sample_keys: Vec<String> = sample_bank.keys().cloned().collect();
+        let compiled = self.compile_with_host_resolution_for_samples(source, &sample_keys);
+        let payload = match try_render_offline_audio_pcm_window_compiled(
             source,
             &lens,
             &sample_bank,
@@ -728,7 +774,11 @@ impl WasmStudioWorker {
                 end_beat: req.end_beat,
                 section_name: req.section_name.clone(),
             },
-        );
+            compiled,
+        ) {
+            Ok(valid) => valid,
+            Err(message) => return (crate::wasm_dtos::error_response_val(message), false),
+        };
         let eff = AudioExportMasteringOptions {
             sample_rate: payload.sample_rate,
             bit_depth: payload.bit_depth,
@@ -775,125 +825,45 @@ impl WasmStudioWorker {
             req.code.as_deref().or(req.source.as_deref()),
             req.event.as_ref(),
         );
-        let source = recomposed.as_str();
-        let lens = tonalang::lens::extract_document_lens(source);
-        let default_bpm = self.core.state().transport.bpm.max(20.0);
         let opts = parse_bridge_mastering_options(req, AudioExportFormat::Wav);
-        let sample_bank = self.hydrated_sample_bank_for_render(opts.sample_rate);
-        let ext = opts.format.extension();
-        let mut track_ids: Vec<String> = Vec::new();
-        for inst in &lens.instruments {
-            if !track_ids.iter().any(|t| t == &inst.instrument_id) {
-                track_ids.push(inst.instrument_id.clone());
-            }
-        }
-        let rendered = match try_render_offline_stems_single_pass(
-            source,
-            &lens,
-            &sample_bank,
-            OfflineRenderDefaults {
-                sample_rate: WASM_DEFAULT_EXPORT_SAMPLE_RATE,
-                bpm: default_bpm,
-            },
-            &OfflineRenderRequest {
+        let stem_mode_raw = req.stem_mode.as_deref().or_else(|| {
+            req.event
+                .as_ref()
+                .and_then(|e| ev_str(e, "stem_mode").or_else(|| ev_str(e, "stemMode")))
+        });
+        match self.render_stems_zip_from_source(
+            recomposed.as_str(),
+            opts,
+            WASM_DEFAULT_EXPORT_SAMPLE_RATE,
+            StemsZipWindowSpec {
                 duration_seconds: req.duration_seconds,
-                track_id: None,
-                bit_depth: Some(opts.bit_depth),
-                sample_rate: Some(opts.sample_rate),
                 start_beat: req.start_beat,
                 end_beat: req.end_beat,
                 section_name: req.section_name.clone(),
+                stem_mode: StemRenderMode::from_slug(stem_mode_raw),
             },
-            &track_ids,
-            None,
         ) {
-            Ok(payload) => payload,
-            Err(message) => return (crate::wasm_dtos::error_response_val(message), false),
-        };
-        let final_opts = AudioExportMasteringOptions {
-            sample_rate: rendered.sample_rate,
-            bit_depth: rendered.bit_depth,
-            ..opts
-        };
-        let mut writer = ZipWriter::new(std::io::Cursor::new(Vec::new()));
-        let mut used_names = BTreeSet::new();
-        let mut entry_names: Vec<String> = Vec::with_capacity(rendered.stems.len() + 1);
-        let (_gain_db, shared_linear_gain) = compute_shared_master_normalization_gain(
-            &rendered.master_left,
-            &rendered.master_right,
-            rendered.sample_rate,
-            final_opts.normalize,
-        );
-        let encode_and_write = |left: Vec<f32>,
-                                right: Vec<f32>,
-                                dither_seed_offset: u64,
-                                raw_name: &str,
-                                writer: &mut ZipWriter<std::io::Cursor<Vec<u8>>>,
-                                used_names: &mut BTreeSet<String>|
-         -> Result<String, String> {
-            let (encoded, processed_pcm) = encode_stem_with_shared_gain(
-                &left,
-                &right,
-                shared_linear_gain,
-                final_opts,
-                dither_seed_offset,
-            )?;
-            drop(left);
-            drop(right);
-            drop(processed_pcm);
-            append_stem_to_zip_writer(writer, used_names, raw_name, encoded)
-        };
-        match encode_and_write(
-            rendered.master_left,
-            rendered.master_right,
-            0,
-            &format!("master.{ext}"),
-            &mut writer,
-            &mut used_names,
-        ) {
-            Ok(name) => entry_names.push(name),
-            Err(message) => return (crate::wasm_dtos::error_response_val(message), false),
-        }
-        for (idx, (tid, left, right)) in rendered.stems.into_iter().enumerate() {
-            match encode_and_write(
-                left,
-                right,
-                (idx + 1) as u64,
-                &format!("{tid}.{ext}"),
-                &mut writer,
-                &mut used_names,
-            ) {
-                Ok(name) => entry_names.push(name),
-                Err(message) => return (crate::wasm_dtos::error_response_val(message), false),
-            }
-        }
-        let max_duration = rendered.duration_seconds;
-        let opts = final_opts;
-        match writer.finish() {
-            Ok(cursor) => {
+            Ok((zip_raw, entry_names, max_duration, final_opts)) => {
                 let mut slots = BinaryExportSlotsDto::default();
-                let zip_bytes = stash_bytes_or_inline(&mut slots, "zip_bytes", cursor.into_inner());
+                let zip_bytes = stash_bytes_or_inline(&mut slots, "zip_bytes", zip_raw);
                 (
                     crate::wasm_dtos::to_json_val(&StemsZipExportedDto {
                         status: "stems_zip_exported",
                         zip_bytes,
                         entry_names,
-                        format: ext,
+                        format: final_opts.format.extension(),
                         mime_type: "application/zip",
-                        sample_rate: opts.sample_rate,
-                        bit_depth: opts.bit_depth,
-                        dither: opts.dither.as_slug(),
-                        normalize: opts.normalize.as_slug(),
+                        sample_rate: final_opts.sample_rate,
+                        bit_depth: final_opts.bit_depth,
+                        dither: final_opts.dither.as_slug(),
+                        normalize: final_opts.normalize.as_slug(),
                         duration_seconds: max_duration,
                         binary_export_slots: slots.into_option(),
                     }),
                     false,
                 )
             }
-            Err(err) => (
-                crate::wasm_dtos::error_response_val(format!("ZIP finish: {err}")),
-                false,
-            ),
+            Err(message) => (crate::wasm_dtos::error_response_val(message), false),
         }
     }
 
@@ -1033,8 +1003,12 @@ impl WasmStudioWorker {
                     message: Option<String>,
                 }
                 let recomposed = self.resolve_export_source_with_workspace_files(None, None);
-                let lens = tonalang::lens::extract_document_lens(&recomposed);
-                let compiled = tonalang::compile(&recomposed);
+                let ws_files = &self.core.state().workspace_files;
+                let lens = tonalang::lens::extract_document_lens_arc_with_virtual_files(
+                    &recomposed,
+                    ws_files,
+                );
+                let compiled = self.compile_with_host_resolution(&recomposed);
                 let (_, _, dur_secs) = resolve_tempo_map_window_duration_seconds(
                     &lens,
                     compiled.graph.as_ref(),

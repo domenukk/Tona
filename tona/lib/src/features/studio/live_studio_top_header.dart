@@ -84,10 +84,19 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
         isCodeInCenter ||
         (!isMixActive && isCodeInRightZone && controller.codeDrawerVisible) ||
         isRightInspectorCodeVisible;
+    final isFullStageCode = isCodeInCenter && controller.isCodeFirstMode;
     final isLiveActive =
-        !isCodeInCenter && controller.sessionMatrixMode && !isMixActive;
+        !isFullStageCode && controller.sessionMatrixMode && !isMixActive;
+    final isVideoActive =
+        !isFullStageCode &&
+        controller.videoStageMode &&
+        !controller.sessionMatrixMode &&
+        !isMixActive;
     final isArrangeActive =
-        !isCodeInCenter && !controller.sessionMatrixMode && !isMixActive;
+        !isFullStageCode &&
+        !isVideoActive &&
+        !controller.sessionMatrixMode &&
+        !isMixActive;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -95,8 +104,14 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onDoubleTap: () {
+            if (controller.isCodeFirstMode) {
+              controller.setCodePadLayoutMode(CodePadLayoutMode.split);
+            }
             if (controller.codeDrawerVisible) {
               controller.setCodeDrawerVisible(false);
+            }
+            if (controller.videoStageMode) {
+              controller.setVideoStageMode(false);
             }
             if (controller.sessionMatrixMode) {
               controller.toggleArrangementSessionMode();
@@ -120,8 +135,14 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
         ),
         if (!isCompact) ...<Widget>[
           const SizedBox(width: 5.0),
-          TonaZeroLatencyTap.gesture(
+          TonaZeroLatencyTap(
             behavior: HitTestBehavior.opaque,
+            deferSingleTap: true,
+            onTap: () async {
+              final dialogCtx = _resolveModalNavigatorContext(context);
+              await ProjectManagerDialog.show(dialogCtx, controller);
+              _restoreShellFocusAfterDialog();
+            },
             onDoubleTap: () async {
               final dialogCtx = _resolveModalNavigatorContext(context);
               await ProjectManagerDialog.showRenameDialog(
@@ -131,7 +152,7 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
               _restoreShellFocusAfterDialog();
             },
             child: Tooltip(
-              message: 'Project Title (Double-click to rename)',
+              message: 'Songs & New Song (Double-click to rename)',
               child: Container(
                 key: const Key('top_bar_project_title_badge'),
                 height: 28.0,
@@ -153,15 +174,22 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
                         ),
                         key: const Key('top_bar_project_title'),
                         style: TextStyle(
-                          fontFamily: AppConstants.monoFontFamily,
-                          fontSize: 10.5,
+                          fontFamily: AppConstants.uiFontFamily,
+                          fontSize: 12.0,
                           height: 1.0,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           fontFeatures: const <FontFeature>[
                             FontFeature.tabularFigures(),
                           ],
                           color: studioTheme.primaryText,
                         ),
+                      ),
+                      const SizedBox(width: 3.0),
+                      TonaSvgIcon(
+                        TonaIcon.chevronDown,
+                        size: 11.0,
+                        color: studioTheme.secondaryText,
+                        excludeSemantics: true,
                       ),
                       if (isWideDesktop &&
                           resolveDistinctTopBarPresetSubtitle(
@@ -269,7 +297,14 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
                 isCompact: isCompact,
                 studioTheme: studioTheme,
                 onTap: () {
-                  if (controller.codeDrawerVisible && !isCodeInRightZone) {
+                  final wasVideo = controller.videoStageMode;
+                  if (controller.isCodeFirstMode) {
+                    controller.setCodePadLayoutMode(CodePadLayoutMode.split);
+                  }
+                  if (wasVideo) {
+                    controller.setVideoStageMode(false);
+                  } else if (controller.codeDrawerVisible &&
+                      !isCodeInRightZone) {
                     controller.setCodeDrawerVisible(false);
                   }
                   if (controller.sessionMatrixMode) {
@@ -291,6 +326,12 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
                 isCompact: isCompact,
                 studioTheme: studioTheme,
                 onTap: () {
+                  if (controller.isCodeFirstMode) {
+                    controller.setCodePadLayoutMode(CodePadLayoutMode.split);
+                  }
+                  if (controller.videoStageMode) {
+                    controller.setVideoStageMode(false);
+                  }
                   if (controller.codeDrawerVisible && !isCodeInRightZone) {
                     controller.setCodeDrawerVisible(false);
                   }
@@ -314,6 +355,12 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
                 isCompact: isCompact,
                 studioTheme: studioTheme,
                 onTap: () {
+                  if (controller.isCodeFirstMode) {
+                    controller.setCodePadLayoutMode(CodePadLayoutMode.split);
+                  }
+                  if (controller.videoStageMode) {
+                    controller.setVideoStageMode(false);
+                  }
                   if (!isCodeInCenter && controller.sessionMatrixMode) {
                     controller.toggleArrangementSessionMode();
                   }
@@ -324,16 +371,17 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
                 },
               ),
               _buildViewSegmentButton(
-                key: const Key('view_switcher_code'),
-                innerKey: const Key('studio_toggle_code_drawer_button'),
-                label: 'Code',
-                icon: TonaIcon.code,
-                isActive: isCodeVisible,
+                key: const Key('view_switcher_video'),
+                label: 'Video',
+                icon: TonaIcon.monitor,
+                isActive: isVideoActive,
                 isCompact: isCompact,
                 studioTheme: studioTheme,
+                tooltip: 'Video Visualizer Stage (4)',
                 onTap: () {
-                  final wasMixOrLive =
-                      isMixActive || controller.sessionMatrixMode;
+                  if (controller.isCodeFirstMode) {
+                    controller.setCodePadLayoutMode(CodePadLayoutMode.split);
+                  }
                   if (controller.sessionMatrixMode) {
                     controller.toggleArrangementSessionMode();
                   }
@@ -343,21 +391,64 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
                   if (controller.inPlaceMixerVisible) {
                     controller.toggleInPlaceMixer();
                   }
-                  controller.selectTrackFile('main.tona');
-                  if (isCodeInRightZone) {
-                    controller.dockingEngine.dockPanel(
-                      StudioPanelId.tonaScriptCodeDrawer,
-                      DockZoneId.centerStage,
-                    );
-                    controller.setCodeDrawerVisible(true);
-                  } else if (wasMixOrLive || !isCodeInCenter) {
-                    controller.setCodeDrawerVisible(true);
-                  } else {
-                    controller.toggleCodeDrawer();
+                  if (_bottomTrayController.activeTab ==
+                      BottomDetailTab.video) {
+                    _bottomTrayController.setTab(BottomDetailTab.devices);
                   }
+                  controller.setVideoStageMode(true);
                 },
               ),
             ],
+          ),
+        ),
+        SizedBox(width: isCompact ? 3.0 : 6.0),
+        Container(
+          key: const Key('top_bar_code_toggle'),
+          height: 28.0,
+          decoration: BoxDecoration(
+            color: studioTheme.card,
+            borderRadius: BorderRadius.circular(5.0),
+          ),
+          padding: const EdgeInsets.all(1.5),
+          child: _buildViewSegmentButton(
+            key: const Key('view_switcher_code'),
+            innerKey: const Key('studio_toggle_code_drawer_button'),
+            label: 'Code',
+            icon: TonaIcon.code,
+            isActive: isCodeVisible,
+            isCompact: isCompact,
+            studioTheme: studioTheme,
+            tooltip:
+                isCodeVisible
+                    ? 'Hide Code Editor Split Pane'
+                    : 'Show Code Editor Split Pane',
+            onTap: () {
+              final wasMixOrLive = isMixActive || controller.sessionMatrixMode;
+              if (controller.sessionMatrixMode) {
+                controller.toggleArrangementSessionMode();
+              }
+              if (controller.horizontalMixerDockMode) {
+                controller.setHorizontalMixerDockMode(false);
+              }
+              if (controller.inPlaceMixerVisible) {
+                controller.toggleInPlaceMixer();
+              }
+              controller.selectTrackFile('main.tona');
+              if (isCodeInRightZone) {
+                controller.dockingEngine.dockPanel(
+                  StudioPanelId.tonaScriptCodeDrawer,
+                  DockZoneId.centerStage,
+                );
+                controller.setCodeDrawerVisible(true);
+              } else if (wasMixOrLive || !isCodeInCenter) {
+                controller.setCodeDrawerVisible(true);
+              } else {
+                if (controller.isCodeFirstMode) {
+                  controller.setCodePadLayoutMode(CodePadLayoutMode.split);
+                }
+                controller.toggleCodeDrawer();
+              }
+            },
           ),
         ),
       ],

@@ -205,9 +205,12 @@ void main() {
         await tester.pump(const Duration(milliseconds: 350));
         await tester.pumpAndSettle();
         expect(controller.activeTrackFile, equals('main.tona'));
-        expect(controller.activeFileSourceCode, contains('bpm: 128'));
-        expect(controller.activeFileSourceCode, contains('root: C3'));
-        expect(controller.activeFileSourceCode, contains('sub = PolySynth'));
+        expect(controller.activeFileSourceCode, contains('bpm: 76'));
+        expect(controller.activeFileSourceCode, contains('root: Eb2'));
+        expect(
+          controller.activeFileSourceCode,
+          contains('warm_bass = PolySynth'),
+        );
         expect(
           controller.activeFileSourceCode,
           isNot(equals(updatedKickBuffer)),
@@ -362,17 +365,13 @@ void main() {
         final sourceBefore = controller.sourceCode;
 
         // 1. Submit with a mock transport returning an agent_reply from edit_workspace_file & listen_workspace_audio
-        final updatedSource = sourceBefore.replaceAll(
-          'clap [x(3, 8)]',
-          'clap [x(7, 16)]',
-        );
+        final updatedSource = sourceBefore.replaceFirst('bpm: 76', 'bpm: 82');
         final successResult = await controller.submitAgentPromptVerified(
-          'Set clap to [x(7, 16)]',
+          'Set tempo to 82 BPM',
           transportOverride:
               (req) async => <String, dynamic>{
                 'type': 'agent_reply',
-                'reply':
-                    'Added Euclidean 7/16 clap pattern and verified audio.',
+                'reply': 'Updated tempo to 82 BPM and verified audio.',
                 'model': 'flm-agent-v2',
                 'proposed_code': updatedSource,
                 'tool_trace': <Map<String, dynamic>>[
@@ -391,7 +390,7 @@ void main() {
         expect(successResult.isError, isFalse);
         expect(successResult.proposedPatches, hasLength(1));
         controller.applyAgentPatch(successResult.proposedPatches.single);
-        expect(controller.sourceCode, contains('clap [x(7, 16)]'));
+        expect(controller.sourceCode, contains('bpm: 82'));
 
         // 2. Verify that an error response leaves controller.sourceCode untouched
         final sourceBeforeError = controller.sourceCode;

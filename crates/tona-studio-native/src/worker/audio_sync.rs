@@ -649,10 +649,15 @@ pub(super) fn sync_compiled_graph_to_driver(
     let fallback_parent = Path::new(&studio_core.state().active_file)
         .parent()
         .filter(|p| !p.as_os_str().is_empty() && p.is_dir());
-    let compiled_res = match project_root.or(fallback_parent) {
-        Some(root) => tonalang::compile_with_base_dir(code, root),
-        None => tonalang::compile(code),
-    };
+    let ws_subdir = project_root
+        .map(|root| root.join("workspace"))
+        .filter(|p| p.is_dir());
+    let base_dir = ws_subdir.as_deref().or(project_root).or(fallback_parent);
+    let compiled_res = super::missing_policy::compile_native_driver_source(
+        code,
+        base_dir,
+        &studio_core.state().workspace_files,
+    );
     if compiled_res
         .diagnostics
         .iter()

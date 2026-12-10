@@ -14,7 +14,9 @@ use bevy::{
     window::RequestRedraw,
     winit::{UpdateMode, WinitSettings},
 };
-use probes::{HardwareInputProbes, ThrottlerAnimations, ViewportAndThemeProbes};
+use probes::{
+    HardwareInputProbes, LifecycleVisibilityState, ThrottlerAnimations, ViewportAndThemeProbes,
+};
 use vut_core::{PowerPacingPolicy, RedrawReason};
 
 /// Marker component to force the application to remain in `Continuous` update mode.
@@ -162,6 +164,7 @@ impl Plugin for VutThrottlerPlugin {
 #[derive(Default)]
 struct ThrottlerLocalState {
     vp_theme_initialized: bool,
+    lifecycle: LifecycleVisibilityState,
     #[cfg(feature = "glass")]
     last_backdrop_gen: Option<u64>,
 }
@@ -212,10 +215,14 @@ fn update_throttler(
     mut winit_settings: Option<ResMut<'_, WinitSettings>>,
 ) {
     // Always drain hardware & window cursors so stale messages never replay across 2-frame buffers.
+    let local_state = &mut *local;
     let input_active = wakes.hw_inputs.poll();
-    let env_reason = wakes.vp_theme.poll(&mut local.vp_theme_initialized);
+    let env_reason = wakes.vp_theme.poll(
+        &mut local_state.vp_theme_initialized,
+        &mut local_state.lifecycle,
+    );
     #[cfg(feature = "glass")]
-    let backdrop_active = wakes.backdrop.poll(&mut local.last_backdrop_gen);
+    let backdrop_active = wakes.backdrop.poll(&mut local_state.last_backdrop_gen);
     #[cfg(not(feature = "glass"))]
     let backdrop_active = false;
 
@@ -245,6 +252,9 @@ fn update_throttler(
         return;
     }
 
+    let hidden_in_background = local.lifecycle.suspended || local.lifecycle.occluded;
+    let window_focused = local.lifecycle.focused;
+
     // Strict zero-redraw `EventDriven` mode: zero arbitrary multi-second tail burn!
     if let PowerPacingPolicy::EventDriven {
         settle_frames,
@@ -253,6 +263,18 @@ fn update_throttler(
     {
         let park_dur = Duration::from_millis(max_sleep_ms.max(1));
         let unfocus_mode = Some(UpdateMode::reactive_low_power(park_dur));
+        if hidden_in_background {
+            if throttler.as_ref().pending_settle_frames != 0 {
+                throttler.pending_settle_frames = 0;
+            }
+            set_reason_if_changed(&mut throttler, RedrawReason::Idle);
+            set_winit_modes_if_changed(
+                &mut winit_settings,
+                UpdateMode::reactive_low_power(park_dur),
+                unfocus_mode,
+            );
+            return;
+        }
         if !keep_awake.is_empty() {
             set_reason_if_changed(&mut throttler, RedrawReason::KeepAwake);
             set_winit_modes_if_changed(&mut winit_settings, UpdateMode::Continuous, unfocus_mode);
@@ -282,7 +304,7 @@ fn update_throttler(
             set_winit_modes_if_changed(&mut winit_settings, UpdateMode::Continuous, unfocus_mode);
             return;
         }
-        if let Some(blink_ms) = animations.low_rate_wake_ms() {
+        if let Some(blink_ms) = animations.low_rate_wake_ms(window_focused) {
             let eff_ms = blink_ms.min(max_sleep_ms).max(16);
             set_reason_if_changed(
                 &mut throttler,
@@ -333,6 +355,15 @@ fn update_throttler(
         }
     };
     let unfocus_mode = Some(UpdateMode::reactive_low_power(unfocused_wait));
+    if hidden_in_background {
+        set_reason_if_changed(&mut throttler, RedrawReason::Idle);
+        set_winit_modes_if_changed(
+            &mut winit_settings,
+            UpdateMode::reactive_low_power(unfocused_wait),
+            unfocus_mode,
+        );
+        return;
+    }
 
     if let Some(reason) = trigger_reason {
         if throttler.as_ref().idle_timer_secs != 0.0 {
@@ -369,7 +400,7 @@ fn update_throttler(
     }
 
     if throttler.as_ref().idle_timer_secs > max_idle {
-        if let Some(blink_ms) = animations.low_rate_wake_ms() {
+        if let Some(blink_ms) = animations.low_rate_wake_ms(window_focused) {
             let blink_dur = Duration::from_millis(blink_ms).max(idle_wait);
             let next_wake_ms = u64::try_from(blink_dur.as_millis()).unwrap_or(blink_ms);
             set_reason_if_changed(&mut throttler, RedrawReason::LowRateTimer { next_wake_ms });

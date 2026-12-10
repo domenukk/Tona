@@ -519,9 +519,16 @@ pub(crate) fn recompose_workspace_source_from_files(
             .unwrap_or_else(|| String::from(fallback_main));
         let track_files: BTreeMap<String, String> = files
             .iter()
-            .filter(|(k, _)| k.as_str() != "main.tona" && k.as_str() != "main.vs")
+            .filter(|(k, _)| {
+                k.as_str() != "main.tona"
+                    && k.as_str() != "main.vs"
+                    && !super::session::is_redundant_inline_track_projection(&cur_main, k)
+            })
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
+        if track_files.is_empty() {
+            return cur_main;
+        }
         let ws = crate::workspace::TonaWorkspace::from_bare_sources(cur_main, track_files);
         let lane_ws = crate::workspace::lanes::LaneWorkspace::from_tona_workspace(&ws);
         crate::workspace::lanes::join_lane_files(&lane_ws)

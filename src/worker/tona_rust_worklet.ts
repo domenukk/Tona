@@ -182,7 +182,7 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
     currentSchedule: CompiledSchedulePayload | null = null; pendingSchedule: CompiledSchedulePayload | null = null; pendingScheduleSwapBeat = -1.0;
     lastScheduleJson = ''; lastScriptSource = ''; lastCompiledGraphJson = ''; lastSummaryJson = ''; compileReqSeq = 0;
     scriptEventCount = 0; sampleRate = 48000; outputLatencySec = 0.0; blocksProcessed = 0; nonSilentBlocks = 0; smoothedCpuPercent = 0.0; lastMomLufs = LUFS_SILENCE_FLOOR; lastShortLufs = LUFS_SILENCE_FLOOR;
-    prevSampleL = 0.0; prevSampleR = 0.0; hasPrevSample = false; maxSampleJump = 0.0; glitchClickCount = 0;
+    prevSampleL = 0.0; prevSampleR = 0.0; hasPrevSample = false; maxSampleJump = 0.0; glitchClickCount = 0; seekSmoothFromL = 0.0; seekSmoothFromR = 0.0; seekSmoothPos = 0; seekSmoothTotal = 0;
     scriptReloadCount = 0; scheduleSyncCount = 0; paramUpdateCount = 0;
     sampleBank = new Map<string, Float32Array>(); sampleMetaBank = new Map<string, { readonly sampleRate: number; readonly channels: number }>();
     armedInputTrackId = ''; activeTakeRecording: ActiveTakeRecordingState | null = null;
@@ -285,7 +285,7 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
       const sr = Number(msg.sampleRate || (typeof gScope.sampleRate === 'number' ? gScope.sampleRate : 48000));
       this.sampleRate = sr > 0 ? sr : 48000;
       if (typeof msg.outputLatencySec === 'number' && Number.isFinite(msg.outputLatencySec) && msg.outputLatencySec >= 0.0) this.outputLatencySec = msg.outputLatencySec;
-      this.hasPrevSample = false; this.prevSampleL = 0.0; this.prevSampleR = 0.0;
+      this.hasPrevSample = false; this.prevSampleL = 0.0; this.prevSampleR = 0.0; this.seekSmoothTotal = 0; this.seekSmoothPos = 0;
       if (isWasmMemory(msg.wasmMemory)) this.wasmMemory = msg.wasmMemory;
       if (typeof SharedArrayBuffer !== 'undefined' && msg.sharedAudioSab instanceof SharedArrayBuffer && msg.sharedIndexSab instanceof SharedArrayBuffer) {
         this.sharedIndices = new Int32Array(msg.sharedIndexSab);
@@ -571,7 +571,7 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
         case 'seek_to_beat': case 'seek_to_beat_warm': case 'jump_to_section': {
           this._resetIdleTelemetry(); const tb = Math.max(0.0, Number(msg.targetBeat ?? msg.beat ?? 0.0));
           if (tb <= 1e-3) { this.lastMomLufs = LUFS_SILENCE_FLOOR; this.lastShortLufs = LUFS_SILENCE_FLOOR; }
-          if (Math.abs(tb - this.currentBeat) > 1e-3 || !this.isPlaying || tb <= 1e-3) { this.currentBeat = tb; this.lastScheduledStep16 = -1; this.wasmRuntime?.seek_to_beat_warm?.(this.currentBeat, Number(msg.preRollBeats ?? 0.25)); }
+          if (Math.abs(tb - this.currentBeat) > 1e-3 || !this.isPlaying || tb <= 1e-3) { if (this.isPlaying && this.hasPrevSample) { this.seekSmoothFromL = this.prevSampleL; this.seekSmoothFromR = this.prevSampleR; this.seekSmoothPos = 0; this.seekSmoothTotal = 256; } this.currentBeat = tb; this.lastScheduledStep16 = -1; this.wasmRuntime?.seek_to_beat_warm?.(this.currentBeat, Number(msg.preRollBeats ?? 0.25)); }
           break;
         }
         case 'reset_loudness_meter': this.wasmRuntime?.reset_loudness_meter?.(); this.lastMomLufs = LUFS_SILENCE_FLOOR; this.lastShortLufs = LUFS_SILENCE_FLOOR; this._resetIdleTelemetry(); break;
@@ -780,6 +780,7 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
         for (let i = 0; i < n; i++) { left[i] += (i < inCh0.length ? inCh0[i] : 0.0) * g; if (right !== left) right[i] += (i < inCh1.length ? inCh1[i] : 0.0) * g; }
       }
       if (this.wasmPluginHost && this.wasmPluginHost.activeCount > 0) this.wasmPluginHost.processChain(left, right, left, right, left.length);
+      if (this.seekSmoothTotal > 0 && left.length > 0) { const total = this.seekSmoothTotal; for (let i = 0; i < left.length && this.seekSmoothPos < total; i++) { const w = 0.5 - 0.5 * Math.cos(Math.PI * ((this.seekSmoothPos + 1) / total)); left[i] = this.seekSmoothFromL * (1.0 - w) + left[i] * w; if (right !== left) right[i] = this.seekSmoothFromR * (1.0 - w) + right[i] * w; this.seekSmoothPos += 1; } if (this.seekSmoothPos >= total) { this.seekSmoothTotal = 0; this.seekSmoothPos = 0; } }
       if (this.activeTakeRecording && this.activeTakeRecording.autoPunch && this.activeTakeRecording.inPunchWindow && this.isPlaying && (this.currentBeat < prevBeat - 1e-3 || this.currentBeat >= this.activeTakeRecording.punchOutBeat - 1e-4) && this.takeTotalFrames > 0) this._rollAutoPunchCycle(this.activeTakeRecording);
       if (this.wasmRuntime) {
         let peakL = 0.0, peakR = 0.0, prevL = this.hasPrevSample ? this.prevSampleL : (left.length > 0 ? left[0] : 0.0), prevR = this.hasPrevSample ? this.prevSampleR : (right.length > 0 ? right[0] : 0.0);
@@ -926,7 +927,7 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
         if (typeof data.loopLengthBeats === 'number' && data.loopLengthBeats > 0.0 && data.loopLengthBeats < LOOP_DISABLE_SENTINEL_BEATS) state.loopLen = data.loopLengthBeats;
         if (typeof data.loopEnabled === 'boolean') state.loopEnabled = data.loopEnabled;
       }
-      if (typeof data.currentBeat === 'number' && Number.isFinite(data.currentBeat) && (state.isPlaying || data.type !== 'telemetry')) {
+      if (typeof data.currentBeat === 'number' && Number.isFinite(data.currentBeat) && (state.isPlaying || (data.type !== 'telemetry' && data.type !== 'script_loaded'))) {
         const prevAnchor = typeof state.anchorBeat === 'number' ? state.anchorBeat : state.currentBeat;
         if (!state.isPlaying) state.hasWrappedLoop = false;
         else if (state.loopEnabled !== false && state.loopLen > 0.0 && prevAnchor >= state.loopStart && data.currentBeat + Math.min(0.25, state.loopLen * 0.25) < prevAnchor) state.hasWrappedLoop = true;
@@ -1076,7 +1077,7 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
         try { const ka = audioCtx.createGain(); ka.gain.value = 0.0; ka.connect(scriptNode); gScope.__tonaKeepAliveGain = ka; } catch (err) { console.debug('[TonaRustWorklet] Keep-alive gain setup skipped:', err); }
         gScope.__tonaActiveScriptNode = scriptNode;
         scriptNode.onaudioprocess = (ev: AudioProcessingEvent) => { const ob = ev.outputBuffer; stereoPair[0] = ob.getChannelData(0); stereoPair[1] = ob.numberOfChannels > 1 ? ob.getChannelData(1) : stereoPair[0]; proc.process(emptyInputs, outputsWrapper); };
-        scriptNode.connect(audioCtx.destination); return scriptNode;
+        scriptNode.connect(((globalThis as unknown as { TonaLiveSessionBridge?: { ensureOutputGainNode?(c: AudioContext): AudioNode } }).TonaLiveSessionBridge?.ensureOutputGainNode?.(audioCtx)) ?? audioCtx.destination); return scriptNode;
       };
       const wrapperPort = {
         onmessage: onMessage || null,
@@ -1137,7 +1138,7 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
       const fallback = (): void => void wasmBytesPromise.then((wasmBytes) => onNodeReady(TonaRustAudioWorkletProcessor.mountFallbackNode(audioCtx, wasmBytes, onMessage), wasmBytes, true));
       if (!audioCtx.audioWorklet || typeof audioCtx.audioWorklet.addModule !== 'function' || typeof AudioWorkletNode !== 'function') return fallback();
       Promise.all([audioCtx.audioWorklet.addModule('wasm_plugin_host.js').then(() => audioCtx.audioWorklet.addModule('live_session_bridge.js')).then(() => audioCtx.audioWorklet.addModule('tona_rust_worklet.js')).then(() => audioCtx.audioWorklet.addModule('pkg/tonband_wasm.js')), wasmBytesPromise])
-        .then(([, wasmBytes]) => { const node = new AudioWorkletNode(audioCtx, 'tona-rust-audio-worklet-processor', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] }); node.connect(audioCtx.destination); node.port.onmessage = onMessage; onNodeReady(node, wasmBytes, false); })
+        .then(([, wasmBytes]) => { const node = new AudioWorkletNode(audioCtx, 'tona-rust-audio-worklet-processor', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] }); node.connect(((globalThis as unknown as { TonaLiveSessionBridge?: { ensureOutputGainNode?(c: AudioContext): AudioNode } }).TonaLiveSessionBridge?.ensureOutputGainNode?.(audioCtx)) ?? audioCtx.destination); node.port.onmessage = onMessage; onNodeReady(node, wasmBytes, false); })
         .catch((err: unknown) => { console.warn('[TonaRustWorklet] AudioWorklet addModule failed, falling back to ScriptProcessorNode:', err); fallback(); });
     }
   }

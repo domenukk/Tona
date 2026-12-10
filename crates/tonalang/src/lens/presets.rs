@@ -153,7 +153,7 @@ pub fn get_factory_device_presets(device_type: &str) -> Vec<DevicePreset> {
                     is_user: false,
                 },
                 DevicePreset {
-                    name: "Stage 73 Dirty".to_string(),
+                    name: "Vintage Tine Bark".to_string(),
                     device_type: canonical_type.to_string(),
                     args: "drive: 0.35, tremolo_rate: 6hz, tine_mix: 0.5".to_string(),
                     category: "Factory".to_string(),
@@ -223,6 +223,17 @@ pub fn get_factory_device_presets(device_type: &str) -> Vec<DevicePreset> {
                 is_user: false,
             },
         ],
+        "fm" | "fmsynth" | "fm_synth" => audio_engine::modules::fm::FM_FACTORY_PRESETS
+            .iter()
+            .map(|p| DevicePreset {
+                name: p.name.to_string(),
+                device_type: "Fm".to_string(),
+                args: p.to_tonalang_args(),
+                category: p.category.label().to_string(),
+                description: Some(p.description.to_string()),
+                is_user: false,
+            })
+            .collect(),
         "polysynth" | "saw" | "synth" => alloc::vec![
             DevicePreset {
                 name: "Super Saw Lead".to_string(),

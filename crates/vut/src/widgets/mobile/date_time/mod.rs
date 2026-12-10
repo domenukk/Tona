@@ -146,9 +146,17 @@ impl HasModifier for DatePicker {
 )]
 fn on_date_month_click(
     trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     btns: Query<'_, '_, &DatePickerMonthBtn>,
     mut pickers: Query<'_, '_, &mut DatePickerState>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     if let Ok(b) = btns.get(trigger.entity)
         && let Ok(mut st) = pickers.get_mut(b.picker)
     {
@@ -162,11 +170,19 @@ fn on_date_month_click(
 )]
 fn on_date_day_click(
     trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     cells: Query<'_, '_, &DatePickerDayCell>,
     mut pickers: Query<'_, '_, (&mut DatePickerState, &mut A11yNode)>,
     mut out: MessageWriter<'_, DateSelected>,
     mut commands: Commands<'_, '_>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     let Ok(cell) = cells.get(trigger.entity) else {
         return;
     };
@@ -592,11 +608,19 @@ impl HasModifier for TimePicker {
 )]
 fn on_time_picker_click(
     trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     btns: Query<'_, '_, &TimePickerBtn>,
     mut pickers: Query<'_, '_, (&mut TimePickerState, &mut A11yNode)>,
     mut out: MessageWriter<'_, TimeSelected>,
     mut commands: Commands<'_, '_>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     let Ok(btn) = btns.get(trigger.entity) else {
         return;
     };

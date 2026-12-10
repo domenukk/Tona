@@ -127,6 +127,10 @@ pub struct Evaluator {
     pub(crate) loaded_file_modules: HashMap<std::path::PathBuf, Environment>,
     #[cfg(feature = "std")]
     pub(crate) loading_file_stack: Vec<std::path::PathBuf>,
+    pub(crate) virtual_files: alloc::collections::BTreeMap<String, String>,
+    pub(crate) virtual_dir_stack: Vec<String>,
+    pub(crate) loaded_virtual_modules: HashMap<String, Environment>,
+    pub(crate) loading_virtual_stack: Vec<String>,
     pub sample_buffers: HashMap<String, crate::runtime::SampleBuffer>,
     pub(crate) song_harmony: Vec<harmony_and_lyrics::HarmonyChordSpan>,
     pub(crate) section_harmony: Option<Vec<harmony_and_lyrics::HarmonyChordSpan>>,
@@ -137,6 +141,9 @@ pub struct Evaluator {
     pub(crate) voice_configs: HashMap<String, audio_engine::dsp::vocal_synth::VoiceSynthConfig>,
     pub(crate) sung_voice_phrases: HashMap<u64, harmony_and_lyrics::SungVoicePhraseSpec>,
     pub(crate) pending_macro_specs: Vec<statements::macros::PendingMacroSpec>,
+    /// Top-level `kit name = { ... }` definitions of the program being evaluated, keyed by
+    /// lowercase name, so a `kit:` setting finds a kit defined later in the same file.
+    pub(crate) hoisted_kit_definitions: HashMap<String, crate::types::MacroBody>,
     pub(crate) opening_song_section: statements::OpeningSongSection,
     pub(crate) opt_out_prescanned: bool,
     pub(crate) emitted_directive_diags: HashSet<(String, usize, usize, String)>,
@@ -271,6 +278,10 @@ impl Evaluator {
             loaded_file_modules: HashMap::new(),
             #[cfg(feature = "std")]
             loading_file_stack: Vec::new(),
+            virtual_files: alloc::collections::BTreeMap::new(),
+            virtual_dir_stack: Vec::new(),
+            loaded_virtual_modules: HashMap::new(),
+            loading_virtual_stack: Vec::new(),
             sample_buffers: HashMap::new(),
             song_harmony: Vec::new(),
             section_harmony: None,
@@ -280,6 +291,7 @@ impl Evaluator {
             voice_configs: HashMap::new(),
             sung_voice_phrases: HashMap::new(),
             pending_macro_specs: Vec::new(),
+            hoisted_kit_definitions: HashMap::new(),
             opening_song_section: statements::OpeningSongSection::Sequential,
             opt_out_prescanned: false,
             emitted_directive_diags: HashSet::new(),
@@ -473,6 +485,7 @@ impl Evaluator {
         self.voice_configs.clear();
         self.sung_voice_phrases.clear();
         self.pending_macro_specs.clear();
+        self.hoisted_kit_definitions.clear();
         self.opening_song_section = statements::OpeningSongSection::Sequential;
         // Pre-scan opt-out directives BEFORE evaluation. `automix: off` gates auto role-gain
         // injection, which happens DURING evaluation (in `eval_declaration` and
@@ -483,6 +496,7 @@ impl Evaluator {
         self.scan_opt_out_directives(ast);
 
         let desugared_body = patterns::desugar_swallowed_sections(&ast.body);
+        self.hoist_kit_definitions(&desugared_body);
         let opening_sec = Self::scan_opening_song_section(&desugared_body, self.beats_per_bar);
         self.opening_song_section = opening_sec.clone();
 
@@ -502,7 +516,15 @@ impl Evaluator {
                     if needs_mix_diag {
                         let saved = core::mem::take(&mut self.diagnostics);
                         for stmt in prefix_stmts {
-                            if let Statement::Mix(mb) = stmt {
+                            if matches!(stmt, Statement::Mix(_))
+                                && let Statement::Mix(mb) =
+                                    crate::parser::scoped_kits::maybe_rewrite_stmt(
+                                        stmt,
+                                        env.scoped_kits(),
+                                        None,
+                                    )
+                                    .as_ref()
+                            {
                                 self.validate_mix_block_diag(mb);
                             }
                         }
@@ -721,6 +743,67 @@ impl Evaluator {
         compiled
     }
 
+    /// Guarantees that every compiled graph terminates in a `MasterBus` with an active
+    /// DC-blocker and true-peak safety limiter, even when a script assigns a non-`MasterBus`
+    /// node to `master` (e.g. `master = Amplifier(...)`, `master = TapeEffect(...)`) or
+    /// chains effects downstream of `master` (`master = MasterBus().eq(...)`, `k -> master -> fx`).
+    ///
+    /// Returns `true` when a custom `master` node was re-aliased ahead of a transparent
+    /// terminal safety `MasterBus`.
+    fn ensure_terminal_master_safety_limiter(&mut self) -> bool {
+        const USER_MASTER_ALIAS_PREFIX: &str = "__user_master";
+
+        let Some(master_cfg) = self.nodes.get(NODE_MASTER) else {
+            return false;
+        };
+        let is_non_master_bus =
+            crate::audio_engine_bridge::resolve_canonical_module(&master_cfg.module_type)
+                != crate::types::constants::MODULE_MASTER_BUS;
+        let has_audio_downstream = self.connections.iter().any(|c| {
+            c.source_id == NODE_MASTER
+                && !c.is_modulation
+                && c.target_id != NODE_MASTER
+                && c.target_param.is_none()
+                && !self
+                    .nodes
+                    .get(&c.target_id)
+                    .is_some_and(|n| routing_graph::is_non_audio_sink_module(&n.module_type))
+        });
+
+        if !is_non_master_bus && !has_audio_downstream {
+            return false;
+        }
+
+        let mut alias_id = USER_MASTER_ALIAS_PREFIX.to_string();
+        let mut suffix: usize = 1;
+        while self.nodes.contains_key(&alias_id) {
+            alias_id = alloc::format!("{USER_MASTER_ALIAS_PREFIX}_{suffix}");
+            suffix += 1;
+        }
+
+        if let Some(mut user_master) = self.nodes.remove(NODE_MASTER) {
+            user_master.id.clone_from(&alias_id);
+            self.nodes.insert(alias_id.clone(), user_master);
+        }
+        for conn in &mut self.connections {
+            if conn.source_id == NODE_MASTER {
+                conn.source_id.clone_from(&alias_id);
+            }
+            if conn.target_id == NODE_MASTER {
+                conn.target_id.clone_from(&alias_id);
+            }
+        }
+        for evt in &mut self.events {
+            if evt.target_id == NODE_MASTER {
+                evt.target_id.clone_from(&alias_id);
+            }
+        }
+
+        // Neutral tonal params: zero EQ/comp/loudness coloration, only DC-block + safety limiter.
+        kits::neutralize_master_tonal(&mut self.nodes);
+        true
+    }
+
     pub(crate) fn finalize_active_topology(&mut self, active_nodes: &mut HashSet<String>) {
         let mut changed = true;
         while changed {
@@ -758,6 +841,8 @@ impl Evaluator {
         self.connections
             .retain(|c| active_nodes.contains(&c.source_id) && active_nodes.contains(&c.target_id));
 
+        let wrapped_custom_master = self.ensure_terminal_master_safety_limiter();
+
         let mut sorted_node_ids: Vec<String> = self.nodes.keys().cloned().collect();
         sorted_node_ids.sort();
         for node_id in &sorted_node_ids {
@@ -792,25 +877,29 @@ impl Evaluator {
             }
         }
 
-        if self.mastering_raw || self.automix_off {
-            kits::neutralize_master_tonal(&mut self.nodes);
-        } else if let Some(preset) = self.mastering_preset {
-            kits::ensure_master_bus(&mut self.nodes);
-            if let Some(master) = self.nodes.get_mut(NODE_MASTER) {
+        if !wrapped_custom_master {
+            if self.mastering_raw || self.automix_off {
+                kits::neutralize_master_tonal(&mut self.nodes);
+            } else if let Some(preset) = self.mastering_preset {
+                kits::ensure_master_bus(&mut self.nodes);
+                if let Some(master) = self.nodes.get_mut(NODE_MASTER) {
+                    master
+                        .params
+                        .insert("preset".to_string(), serde_json::json!(preset));
+                }
+            }
+            if let Some(ref target) = self.mastering_target
+                && let Some(master) = self.nodes.get_mut(NODE_MASTER)
+            {
                 master
                     .params
-                    .insert("preset".to_string(), serde_json::json!(preset));
+                    .insert("mastering_target".to_string(), serde_json::json!(target));
             }
         }
-        if let Some(ref target) = self.mastering_target
-            && let Some(master) = self.nodes.get_mut(NODE_MASTER)
-        {
-            master
-                .params
-                .insert("mastering_target".to_string(), serde_json::json!(target));
-        }
 
-        let skip_automix = self.automix_off || (self.mastering_raw && self.mix_block.is_some());
+        let skip_automix = wrapped_custom_master
+            || self.automix_off
+            || (self.mastering_raw && self.mix_block.is_some());
         if !skip_automix {
             mix_master::interpose_default_mix_master_with_options(
                 &mut self.nodes,

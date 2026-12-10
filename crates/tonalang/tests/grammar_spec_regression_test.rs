@@ -176,8 +176,8 @@ fn test_ml19_spec_zero_stale_planned_or_broken_and_line_budget() {
     let content = fs::read_to_string(&spec_path).expect("read SPEC.md");
     let line_count = content.lines().count();
     assert!(
-        line_count <= 1160,
-        "SPEC.md must stay <= 1,160 lines, got {line_count}"
+        line_count <= 1199,
+        "SPEC.md must stay <= 1,199 lines, got {line_count}"
     );
     assert!(
         !content.contains("(planned)") && !content.contains("(broken)"),

@@ -105,7 +105,7 @@ Groups are separated by one blank line. One statement per line. In a lane worksp
 ## 3. Lexical elements
 
 **Comments.** `// text` to end of line. `/// text` directly above a definition is its documentation (shown in the preset browser and completions).
-**Names.** Tracks, values and functions use `lower_snake_case` (`kick`, `pad_2`). Instrument and preset constructors use `PascalCase` (`Drum`, `ElectricPiano`). A word spelled like a note or chord (`C3`, `F#2`, `Am7`) is a note or chord, never a name.
+**Names.** Tracks, values and functions use `lower_snake_case` (`kick`, `pad_2`). Instrument and preset constructors use `PascalCase` (`Drum`, `ElectricPiano`). A word spelled like a note or chord (`C3`, `F#2`, `Am7`) is a note or chord, never a name. Section and arrangement keywords (`verse`, `drop`, `build`, `last`, `fast`, `slow`, `speed`, `song`, `live`, ...) cannot be binding names either.
 **Numbers and units.** Physical values always carry a unit. A bare number is only allowed for counts, ratios and normalized `0..1` amounts.
 
 | Kind         | Units                         | Examples                                   |
@@ -182,7 +182,7 @@ Modifiers attach to a step without spaces, in this order: length, velocity, chan
 
 | Modifier      | Meaning                                    | Example                                                     |
 | ------------- | ------------------------------------------ | ----------------------------------------------------------- |
-| `:n` / `:dur` | Length in steps or as a duration           | `C3:4`, `Fm9:2bars`, `_:1bar`                               |
+| `:n` / `:dur` | Length in steps or as a duration           | `C3:4`, `Fm9:2bars`, `_:12`, `~:7`, `_:1bar`                |
 | `@v`          | Velocity `0..1`                            | `C3@0.6`, `x@0.5`                                           |
 | `?` / `?p`    | Plays with 50% / `p` chance                | `x?`, `Eb3?0.3`                                             |
 | `?cond`       | Plays only when condition holds            | `x?fill`, `x?1st`, `x?not_1st`, `x?odd`, `x?even`, `x?2of4` |
@@ -224,12 +224,7 @@ pad  = Saw(voices: 6, attack: 40ms, release: 400ms)
 ### 5.4 Ornaments and fills
 
 ```tona
-lead.arp(
-    Cm9,
-    1/16,
-    mode: #updown,
-    octaves: 2,
-)
+lead.arp(Cm9, 1/16, mode: #updown, octaves: 2)
 keys.strum([F#3 A3 C#4], spread: 18ms)
 snare.roll(16, dur: 1bar).vel(0.3 -> 1)
 ```
@@ -271,13 +266,13 @@ lead (riff + 1octave).reverse().every(4, riff.fast(2))
 | `.mask([1 0 1 1])` `.filter(n => n >= C3)`                                 | Drop steps                                           |
 | `.interleave(q)`                                                           | Alternate steps of p and q                           |
 | `.quantize(#scale)` `.voice_lead()`                                        | Fit to scale / minimise chord movement               |
-| `.vel(0.8)` `.vel(0.3 -> 1)`                                               | Scale velocities / ramp them across the loop         |
+| `.vel(0.8)` `.vel(0.3 -> 1)` `.vel([1 0.5 0.7 0.5])`                       | Scale velocities / ramp them / one value per step    |
 | `.dynamics(0.5, 0.9)` `.accent(every: 4, boost: 1.25)`                     | Compress velocity range / accent every n-th hit      |
 | `.gate(0.4)` `.gate([0.9 0.4])`                                            | Note length as a fraction of the step                |
 | `.swing(0.2)` `.nudge(+15ms)` `.humanize(timing: 4ms, vel: 0.08)`          | Timing feel                                          |
 | `.drunk(step: 2)` `.mutate(prob: 0.35)` `.map_velocity((i, v) => v * 0.9)` | Generative changes                                   |
 
-Lambdas: `x => body` or `(x, i) => body`. Functions: `fn wide(t) { t.chorus(0.5hz) }`.
+Lambdas: `x => body` or `(x, i) => body`. Functions: `fn wide(t) { t.chorus(0.5hz) }`. A list given to `.vel` or `.gate` is a lane: one value per step, repeated to the length of the pattern. It keeps dynamics out of the note text, so `riff.vel([1 0.5 0.7 0.5])` accents every beat of `riff` without an `@v` on each note. A transform reads only the arguments shown in this table. An unknown named argument (`riff.vel(amount: 0.8)`), a surplus positional argument (`riff.fast(2, 4)`), a call without the value it needs (`riff.vel()`) and a lower bound above its upper bound (`riff[6..2]`) are errors (`UnreadTransformArgument`, §20).
 
 ## 7. Harmony
 
@@ -298,12 +293,7 @@ choir = Voice(voice: #choir, vowel: #ooh).pitch_lock(#chord, spread: 0.6)
     pad   harmony
     choir harmony
     bass.follow(harmony, [1 ~ _ 1  _ _ 5 _  1 ~ _ 1  _ _ b7 _])
-    arp.arp(
-        harmony,
-        1/16,
-        mode: #up,
-        octaves: 2,
-    )
+    arp.arp(harmony, 1/16, mode: #up, octaves: 2)
 }
 
 #bridge 4bars {
@@ -329,6 +319,19 @@ kick2 = kick { decay: 80ms }
 - A track is a named binding: `name = Constructor(args)` followed by its device chain (§9). The name is the track name everywhere: in patterns, the mixer, the arrangement and the UI. Renaming a track renames every reference (§19).
 - Arguments: at most one positional argument, then named ones (`cutoff: 320hz`); §8.2. Leave out arguments that equal the default.
 - Settings are changed in the declaration. To change a value for one section, set it in that section (§11).
+- **Drum kits.** `kit: #name` (§4) loads a kit: a set of drum tracks with standard names (`kick snare clap hat_c hat_o ...`). A kit is a table with one voice per line, `name #voice (args)`; `#voice` may be left out when the name is a standard voice. A named kit (`kit dry_kit = { kit { ... } }`) is loaded by `kit: #dry_kit` wherever it is defined in the file; a bare `kit { ... }` table declares its tracks directly, adjusting the standard voice of that name and keeping the standard values of arguments it does not list. For multiple independent kits in one file, bind a **scoped kit** (`dry = kit { ... }`, with optional trailing `.device(...)` bus FX): each row starts cleanly from `Drum(#voice, ...)` engine defaults (bound as `dry__<voice>`), the kit name is bound to a summing `Bus` of its voices, and voices are addressed as `dry.kick` in patterns, shorthands, automation, macros, `song { }`, and `mix { }` (undeclared drum voices are compile errors; scoped kits also export/import across files via `use`, including selective and aliased `use { dry as tight } from "./kits.tona"`). `kit:` is a song setting and is rejected in a section header.
+
+```tona
+kit: #dry_kit
+
+kit dry_kit = {
+    kit {
+        kick  (punch: 0.8, decay: 200ms)
+        snare (snap: 0.7, decay: 150ms)
+        hat_c #hat_closed (decay: 40ms)
+    }
+}
+```
 
 ### 8.1 Instruments
 
@@ -388,18 +391,18 @@ keys = Saw(voices: 6)
 }
 ```
 
-| Group        | Devices                                                                                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Filters      | `.lpf` `.hpf` `.bpf` `.notch` (cutoff, `res`, `drive`, `type: #svf #ladder #ladder12 #ladder18 #ladder24 #diode #sallen_key #sallen_key_lp #sallen_key_hp #morph`), `.comb` `.formant`           |
-| EQ           | `.eq(low: -3db, mid: +1db, high: +2db)` with optional `low_freq` `mid_freq` `high_freq` `mid_q`, `.dynamic_eq` `.dj_filter`                                                                      |
-| Modulation   | `.chorus` (`#classic #ensemble #dimension`, `warmth`), `.phaser` `.flanger` `.tremolo` `.auto_pan` `.ring_mod` `.freq_shift` `.pitch_shift` `.pitch_lock` `.vocoder`                             |
-| Space        | `.delay` `.ping_pong` `.grain_delay` `.reverb` (`#hall #room #shimmer #plate #gated`, `rt60` / time-unit `decay: 1.4s`, `size`, `er_level`), `.shimmer` `.spring` `.convolution(ir: "hall.wav")` |
-| Color        | `.tape` (`head_bump`, `flutter_rate`), `.saturate` `.overdrive` `.distortion(#tube \| #gritty_12bit)` `.wavefolder` `.bitcrush(#gritty_12bit)`                                                   |
-| Dynamics     | `.compress` `.multiband` `.transient` `.gate` `.de_ess` `.limit` `.demask`                                                                                                                       |
-| Utility      | `.gain(-3db)` `.width(1.2)` `.mono_maker(120hz)`                                                                                                                                                 |
-| Tone presets | `.telephone()` `.radio()` `.underwater()` `.lofi()` `.air()` (library chains, §17)                                                                                                               |
+| Group        | Devices                                                                                                                                                                                                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Filters      | `.lpf` `.hpf` `.bpf` `.notch` (cutoff, `res`, `drive`, `type: #svf #ladder #ladder12 #ladder18 #ladder24 #diode #sallen_key #sallen_key_lp #sallen_key_hp #morph`), `.comb` `.formant`                                                                                                        |
+| EQ           | `.eq(low: -3db, mid: +1db, high: +2db)` with optional `low_freq` `mid_freq` `high_freq` `mid_q`, `.dynamic_eq` `.dj_filter`                                                                                                                                                                   |
+| Modulation   | `.chorus` (`#classic #ensemble #dimension`, `warmth`), `.phaser` `.flanger` `.tremolo` `.auto_pan` `.ring_mod` `.freq_shift` `.pitch_shift` `.pitch_lock` `.vocoder`                                                                                                                          |
+| Space        | `.delay` `.ping_pong` `.grain_delay` `.reverb` (`#hall #room #shimmer #plate #gated`, `rt60` / time-unit `decay: 1.4s`, `size`, `er_level`), `.shimmer` `.spring` `.convolution(ir: "hall.wav")`                                                                                              |
+| Color        | `.tape` (`head_bump`, `flutter_rate`), `.saturate` `.overdrive` `.distortion(#tube \| #gritty_12bit)` `.wavefolder` `.bitcrush(#gritty_12bit)` `.nam("models/amp.nam", drive:, bass:, mid:, treble:, oversample: #1x \| #2x \| #4x \| #8x, stereo_mode: #mono \| #dual_mono, quality:, mix:)` |
+| Dynamics     | `.compress` `.multiband` `.transient` `.gate` `.de_ess` `.limit` `.demask`                                                                                                                                                                                                                    |
+| Utility      | `.gain(-3db)` `.width(1.2)` `.mono_maker(120hz)`                                                                                                                                                                                                                                              |
+| Tone presets | `.telephone()` `.radio()` `.underwater()` `.lofi()` `.air()` (library chains, §17)                                                                                                                                                                                                            |
 
-Dynamics thresholds are always in dB: `.compress(thresh: -16db)`, `.de_ess(threshold: -26db, ratio: 4)`.
+Dynamics thresholds are always in dB: `.compress(thresh: -16db)`, `.de_ess(threshold: -26db, ratio: 4)`. `.nam("models/amp.nam", ...)` (standalone `NeuralAmp("models/amp.nam", ...)`) loads `.nam` v0.5–v0.7 JSON captures in pure Rust; its gain, gate and tone-stack controls are also in dB (`drive`/`input_gain`, `gain`/`output_gain`, `gate`, `bass`/`low`, `mid`, `treble`/`high`, `target_loudness`), with `normalize`, `calibrate` (`input_dbu`), `dc_block` and `quality` (`0..1` for slimmable captures).
 
 ## 10. Mixer, groups and returns
 
@@ -407,12 +410,7 @@ Dynamics thresholds are always in dB: `.compress(thresh: -16db)`, `.de_ess(thres
 drums = Bus(kick, snare, hats).compress(ratio: 4, thresh: -16db)
 space = Bus().reverb(room: 0.9)  // return
 
-kick.duck(
-    bass,
-    pad,
-    amount: 0.85,
-    release: 80ms,
-)
+kick.duck(bass, pad, amount: 0.85, release: 80ms)
 
 mix {
     kick    -1.5db
@@ -453,6 +451,7 @@ kick.env(release: 90ms) * -1.8khz -> bass.cutoff
 - `->` is canonical for modulation cables and named-node signal routing (`>` is also accepted on named-node routing statements). Inside a section, a ramp without `over` lasts until the section ends. In the console it ends at the next bar line.
 - **Perceptual scale and default `#smooth` curve.** Ramps interpolate in the parameter's perceptual scale: per octave (log-Hz) for frequencies, per dB for gain and threshold, and linear for normalized `0..1` and pan. By default ramps use `#smooth` (cubic smoothstep S-curve ease-in/ease-out, `3p² − 2p³`) so filter and level moves ease in and out without sharp corners. An explicit curve tag may follow the duration: `over 8bars #lin`, `#exp`, `#log`, `#sine`, or `#step`.
 - `bpm` is a parameter too: `bpm -> 140 over 8bars`, `bpm = bpm * 2`.
+- A musical division is converted wherever a modulator rate or delay time is written: in the declaration (`Lfo(rate: 1/8)`), in a section set (`wob.rate = 1/16`) and in a step sequence (`wob.rate [1/8 1/16]`). A top-level `Lfo` that no cable or inline expression connects to a parameter is reported (`UnusedModulator`, §20).
 - Precedence when several sources touch one parameter: arrangement lane (§13), then section ramps and sets, then the declaration. Modulation is added on top. The compiler warns when a lane and a section both automate the same parameter.
 - **Macros.** One knob that moves several parameters: `macro energy = 0.5 { lead.cutoff: 400hz..6khz, drums.tape.drive: 0.15..0.55 }`. `energy` can be set, ramped, put in a lane or played live like any parameter.
 - Lfo shapes: `#sine #triangle #saw #square #snh #smooth_random`; rates in `hz` or `1/8`.
@@ -626,7 +625,7 @@ take  = Audio(warp: #complex).pitch_lock(#scale, speed: 0.6)
 }
 ```
 
-- **`Voice(voice:, model:, vowel:, vibrato:, breath:, formant:, gain:)`** declares a singer: `voice:` selects `#nova` (alto lead, default), `#shimmer` (soprano), `#echo` (tenor), `#fable` (baritone), `#onyx` (bass), `#robot` (vocoder carrier), or `#choir` (ensemble); `model:` selects `#formant` (default; built-in synthesis, no files, works everywhere), `#flm` (local neural vocal engine: sings lyric melodies directly via `TechSinger` + `48 kHz` `HifiGAN_NSF` SVS when installed, and speaks `phrase:` hooks via `PocketTTS`), `#pocket_tts` (local `PocketTTS` speech + `WORLD` vocoder), or `#flm_rvq` / `#edge0` (direct neural singing / RVQ model) — a missing neural model is the error `ModelNotInstalled`, with no silent downgrade; `vowel:` sets what a voice sings without a lyric line (`#aah` default, `#ooh`, `#eh`, `#ee`, `#oh`); `vibrato:` `0..2` semitones, `breath:` `0..1`, `formant:` `-12..+12` semitones, `gain:` `0..4` or in dB (`gain: +3db`) (values outside these ranges are errors).
+- **`Voice(voice:, model:, fallback:, vowel:, vibrato:, breath:, formant:, gain:)`** declares a singer: `voice:` selects `#nova` (alto lead, default), `#shimmer` (soprano), `#echo` (tenor), `#fable` (baritone), `#onyx` (bass), `#robot` (vocoder carrier), or `#choir` (ensemble); `model:` selects `#formant` (default; built-in synthesis, no files, works everywhere), `#flm` (local neural vocal engine: sings lyric melodies directly via `TechSinger` + `48 kHz` `HifiGAN_NSF` SVS when installed, and speaks `phrase:` hooks via `PocketTTS`), `#pocket_tts` (local `PocketTTS` speech + `WORLD` vocoder), or `#flm_rvq` / `#edge0` (direct neural singing / RVQ model) — a neural model the host lacks resolves as §21.2 defines: a fresh frozen stem, else the optional `fallback:` model (for example `fallback: #formant`), else the error `ModelNotInstalled`, never a silent downgrade; `vowel:` sets what a voice sings without a lyric line (`#aah` default, `#ooh`, `#eh`, `#ee`, `#oh`); `vibrato:` `0..2` semitones, `breath:` `0..1`, `formant:` `-12..+12` semitones, `gain:` `0..4` or in dB (`gain: +3db`) (values outside these ranges are errors).
 - **Speech-phrase mode** `Voice(phrase: ..., bars:, line_dur:, pitch:, slice:)` renders spoken lines for rhythmic or vocoder hooks, cut by line (`slice: #line`) or into `N` slices across `bars:` or `line_dur:` at base `pitch:`, and plays them as `[0 1 2 3]` slices or note-gated.
 - **Lyric line & sung by construction.** A string directly after a `Voice` track's pattern gives one syllable per note onset, in order (spaces separate words, `-` splits syllables `Walk-ing`, `_` is a melisma; ties `~` and rests `_` are not onsets; glides `C4->Eb4` and clusters `<C4 E4 G4>` are one onset). Multi-bar patterns take a triple-quoted string with one line per bar; grid suffixes (`[...]/8`, `/8t`, `/32`) count the same way, and `LyricCountMismatch` ("bar 2: 7 syllables, 6 notes") fires whenever counts differ. A `Voice` without a lyric line sings its `vowel:`. Each syllable is sung at its note's pitch and length (plus `vibrato:`); Japanese romaji lines (`do n ki ho _ te`, `tat ta`, `ryu`) are detected whole-line and sung with Japanese mora phonetics (five pure vowels, moraic `n`, geminate stops).
 - **`.pitch_lock(mode, ...)`** processes recorded takes (`Audio`), sampled vocals, or a `Voice`: `#scale` (default, snaps to nearest tone of `harmony` or `(root, scale)`), `#melody` (locks to the track's own pattern `take [C4:4 Eb4:4]`), `#chord` (four-voice harmonizer following `harmony` or `chord:`, with `spread:` `0..1` and `dry:` `0..1`). Shared parameters: `speed` (`0..1`, `1.0` snaps hard), `amount` (`0..1`), `mix`, `formant_preserve` (`true` default), `formant` (`-12..+12` st), `transpose` (`-24..+24` st). **Live editing:** changing a lyric line or `Voice` argument while playing re-renders in the background and swaps on the next bar (§20.1).
@@ -674,13 +673,7 @@ fn ridgelines(p, t) {
     palette(0.2 + bass * 0.3, #arctic_ice) * ink
 }
 
-scene = VideoOut(
-    width: 1280,
-    height: 720,
-    shader: ridgelines,
-    spectrum: #off,
-    scope: #off,
-)
+scene = VideoOut(width: 1280, height: 720, shader: ridgelines, spectrum: #off, scope: #off)
 ```
 
 A shader is a function `fn name(p, t)` returning a colour (2D, `p` in `-1..1` with `y` up, `t` in seconds), or `fn name(pos, t)` returning a distance or `vec4(distance, material)` when used as `VideoOut(sdf: name)` (3D raymarched). Shader functions are compiled to WGSL and run on every GPU backend, including the browser.
@@ -770,10 +763,10 @@ The formatter (`tona-fmt`) defines the one way each thing is written. The studio
 
 1. Block order as in §2; one blank line between groups; one statement per line; no `;`.
 2. 4-space indent; lines at most 100 characters.
-3. Patterns: one space between steps, two spaces between beats (4 steps), one bar per line. Single-bar patterns stay compact (`[X _ _ _  _ _ x _  X _ _ _  _ _ _ _]`); multi-bar `|`-separated patterns open with `[ `, align each continuation `| ` directly under `[`, close with ` ]`, and right-pad uniform step columns vertically across bars. In a block of pattern lines the opening `[` are aligned. Rests are always `_` (never `.`). A lyric line is written directly under its pattern, indented one level deeper; a multi-bar lyric is a triple-quoted string with one line per bar.
+3. Patterns: one space between steps, two spaces between beats (4 steps), one bar per line. Single-bar patterns stay compact (`[X _ _ _  _ _ x _  X _ _ _  _ _ _ _]`); multi-bar `|`-separated patterns open with `[ `, align each continuation `| ` directly under `[`, close with ` ]`, and right-pad uniform step columns vertically across bars. In a block of pattern lines the opening `[` are aligned. Rests are always `_` (never `.`); a long silence or hold is written with a length (`[_:12  _ _ X _]`, `[X _:15]`, `[D2 ~:15]`) and counts as that many steps when beats are grouped. A top-level concatenation wider than 100 characters is written one operand per line with each `+` under the `=` (`hook = [bar one]` / `     + [bar two]`). When a pattern row exceeds 100 characters, the block wraps evenly at beat boundaries (using the coarsest split that fits across every bar of the block, or greedily at token boundaries when step lengths have units such as `:1bar`), placing continuation lines under the first step and keeping the opening `[` spaced (`[ ... ]`); a single beat group or token already wider than 100 characters is left intact, and hand-wrapped blocks that already fit keep their layout. A lyric line is written directly under its pattern, indented one level deeper; a multi-bar lyric is a triple-quoted string with one line per bar.
 4. Consecutive single-line declarations align their `=`; `song`, `mix` and `live` rows align columns.
 5. Numbers: no trailing zeros (`0.5`, `-3db`), a leading zero (`0.5`, not `.5`), `khz` at 1000 Hz and up (`1.25khz`), `s` at 1 second and up, singular unit for 1.
-6. Calls and named arguments: write named arguments as `key: value` separated by `, ` (table rows use spaces only). Calls with up to 3 arguments stay inline when they fit within 100 characters; calls with more than 3 arguments (or `>= 2` arguments exceeding 100 characters, or containing multi-line nested calls) format struct-style with 4-space indentation and a trailing comma on every argument, splitting chained `.method(...)` calls onto 4-space continuation lines.
+6. Calls and named arguments: write named arguments as `key: value` separated by `, ` (table rows use spaces only). A call stays on one line whenever the statement fits within 100 characters, whatever its argument count (`kick = Drum(#kick, pitch: 0.16, decay: 300ms, punch: 0.44, gain: 0.64)`); a call with two or more arguments that does not fit (or that contains multi-line nested calls) formats struct-style with 4-space indentation and a trailing comma on every argument, splitting chained `.method(...)` calls onto 4-space continuation lines.
 7. Default values are left out of clip properties, `mix` rows and `live` rows. The studio also removes a device argument when you reset it to its default; arguments you typed are kept.
 8. Removed spellings (Appendix B) are rewritten: `.play([[C3, 0.8] ~])` becomes `[C3@0.8 ~]`, `.chords([Fm, Db], step: 1bar)` becomes `[Fm:1bar Db:1bar]`, `Voice("words")` plus a pattern becomes the pattern plus a lyric line, `> Device(...)` becomes `.device(...)`.
 9. Formatting is idempotent and never changes meaning: `format(format(x)) == format(x)` and both parse to the same program.
@@ -788,7 +781,7 @@ The studio never edits `.tona` text directly. An edit is applied only if the new
 
 ## 20. Errors and live-coding resilience
 
-The compiler reports, with file, line, column and byte span: unknown names, methods, parameters and section tags; values without a unit or with the wrong unit; values out of range; overlapping track rows; steps that do not fit the track type; live commands written in a file; removed spellings (Appendix B), naming the replacement. Nothing unknown is silently ignored and nothing ambiguous is guessed. Diagnostic codes are listed in `docs/reference/diagnostics.md`; the musical-structure diagnostics introduced by §5.3, §7 and §14.4 are:
+The compiler reports, with file, line, column and byte span: unknown names, methods, parameters and section tags; values without a unit or with the wrong unit; values out of range; overlapping track rows; steps that do not fit the track type; live commands written in a file; removed spellings (Appendix B), naming the replacement. Nothing unknown is silently ignored and nothing ambiguous is guessed. A value that cannot take effect as written is reported too: `ClampedParameter` (warning) for a literal outside any registered module's listed engine range (`SubBass(pitch: -12)`, `mix: 9`, `Lfo(rate: 40hz)`, enforced centrally by `tonband-macros` and verified across all registered modules), `UnreadTransformArgument` (error, §6) and `UnusedModulator` (warning, §11); the ranges the language enforces (`cutoff`, `res`, dynamics thresholds) stay errors. Diagnostic codes are listed in `docs/reference/diagnostics.md`; the musical-structure diagnostics introduced by §5.3, §7 and §14.4 are:
 
 | Code                        | Severity | Reported when                                                                                               |
 | --------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
@@ -799,7 +792,8 @@ The compiler reports, with file, line, column and byte span: unknown names, meth
 | `HarmonicRhythmMismatch`    | warning  | Two pitched parts in one section change chord root on different grids; parts that read `harmony` are exempt |
 | `LyricCountMismatch`        | error    | A lyric line's syllable count differs from its pattern's note onsets (reported per bar)                     |
 | `LyricWithoutVoice`         | error    | A lyric line follows a pattern on a track that is not a `Voice`                                             |
-| `ModelNotInstalled`         | error    | `Voice(model: #flm)` is used and `$FLM_MODEL_DIR` holds no model; there is no network or silent fallback    |
+| `ModelNotInstalled`         | error    | A `Voice` names a neural `model:` the host lacks and no frozen stem or `fallback:` resolves it (§21.2)      |
+| `HostCapabilityUnavailable` | err/warn | Missing plugin (error by default) or non-live resolution: frozen stem, fallback, ignore/replace (§21.2)     |
 
 Static graph analysis (`AudioAnalyzer::lint_graph` and `AudioAnalyzer::lint_processing_budget`, documented in `docs/reference/diagnostics.md`) additionally reports mix topology and processing-budget warnings: `W008` (unkeyed sidechain), `W009` (low-pass `LadderFilter` named as HPF), `W010` (dangling effect node), `W012` (`>= 2` serial brickwall limiters), `W013` (stacked `2.5–3.3 kHz` enclosure notches), `W014` (`StereoImager` `width > 1.65` on bus/master), and `W015` (custom upstream mastering dynamics stack feeding an active `MasterBus`).
 
@@ -810,6 +804,36 @@ When editing `.tona` code live while the transport is playing:
 - If the buffer has any compile or syntax error (`SEVERITY_ERROR`), the audio and video engine **keeps playing the last valid compiled graph and schedule without interruption**.
 - The offending span (`start_byte..end_byte`, `line`, `column`) is highlighted directly in the code editor (squiggly underline, gutter marker, and status bar message) with a `Compile error — playing last valid version` badge in the top bar.
 - As soon as the file compiles cleanly again (`0` errors), the new graph and schedule swap in on the next quantized beat/bar boundary.
+
+## 21. Portability and reproducibility
+
+A project means the same thing on every host: nothing substitutes silently, and `.tona` source has no per-platform branches. Built-in instruments/devices, `#formant` voices, embedded `TonaRack` patches (`patches/*.tonarack.json`), and workspace-bundled `.nam` captures (`models/*.nam`) are self-contained across desktop, mobile, browser, and microcontroller builds.
+
+### 21.1 Host requirements
+
+| Requirement     | Constructs                                                                  | Availability                                           |
+| --------------- | --------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Neural model    | `Voice` with `model:` `#flm`, `#pocket_tts`, `#flm_rvq` or `#edge0` (§14.4) | Any host, once the pinned model revision is downloaded |
+| Native plugin   | `Vst3`, `Clap`, `AudioUnit`                                                 | Hosts with the plugin installed; never browsers        |
+| External output | `OscOut`, `DmxOut`, `MidiOut`, `CvOut` (§15.2)                              | Hosts that can reach the device or peer                |
+
+### 21.2 Resolution
+
+On load, each neural model or native plugin resolves to the first outcome that applies: (1) **Live** — host has it, renders normally; (2) **Frozen** — project carries a fresh frozen stem (§21.3), played in the instrument's place; (3) **Fallback** — declaration names one (e.g. `Voice(model: #flm, fallback: #formant)`), which renders; (4) **Unresolved** — governed by the host's missing-capability policy (`--missing`, or the Studio prompt):
+
+- **`error` (default):** rejects the project (`ModelNotInstalled` for a model, `HostCapabilityUnavailable` error for a plugin).
+- **`ignore`:** warns (`W011`); missing nodes drop MIDI/audio and output pure silence (a missing inline effect silences its track).
+- **`replace`:** warns (`W011`); substitutes `#formant` for a missing neural `Voice`, a built-in synth for a missing instrument plugin, or dry bypass for a missing effect.
+
+Outcomes 2 and 3 also emit `W011` (`HostCapabilityUnavailable`) so non-live tracks stay visible. Unreachable external outputs stay warning-only offline (they never change audio). **Strict mode** (`--strict`) requires live resolution only — no frozen stems, fallbacks, `--missing=ignore|replace`, or lock drift (§21.4).
+
+### 21.3 Frozen stems
+
+Freezing captures the instrument's own output (before inserts, sends, and the mixer) as lossless 24-bit audio (`frozen/<track>.flac`) and plays it as a seekable timeline clip, so inserts, sends, sidechains, mix, mastering, and mid-song seeks stay live. A track can be frozen only on a host where it resolves live. A stem plays only while **intact** (SHA-256 matches recorded bytes) and **fresh** (song settings/structure, the track's transitive upstream dependencies, patches, and samples, and any neural model digest match what was recorded; unrelated track or `mix { }` edits keep the stem fresh). Stale or damaged stems are reported and skipped, falling through to outcome 3 or 4.
+
+### 21.4 Audio lock
+
+Exported projects stamp `project.json` with the engine version, vocal DSP profile, and each neural model's pinned revision and file digests; loading reports any drift as a warning. In `tona-render`, these map to `--capabilities`, `--pull-models`, `--freeze <tracks>`, `--freeze-nonportable`, `--check-lock`, `--missing=error|ignore|replace`, and `--strict`.
 
 # Part III — Examples
 
@@ -839,12 +863,7 @@ keys  = PolySynth(waveform: #pad, cutoff: 1.8khz).chorus(0.45hz).reverb(0.35)
     hats  [x o x o  x o x o  x o x o  x o X o]
     bass  [F#1 ~ _ F#1  G1 _ F#1 _  F#1 ~ _ A1  G1 _ E1 _]
     keys  [F#m9:2bars  Gmaj7:2bars  Em9:2bars  F#m9:2bars]
-    kick.duck(
-        bass,
-        keys,
-        amount: 0.8,
-        release: 90ms,
-    )
+    kick.duck(bass, keys, amount: 0.8, release: 90ms)
     keys.cutoff 800hz -> 3.2khz over 8bars
     last(1bar) { snare.roll(16, dur: 1bar).vel(0.3 -> 1) }
 }
@@ -866,12 +885,7 @@ kick  = Drum(#kick, punch: 0.8).tape(0.2)
 snare = Drum(#snare, tone: 0.4).reverb(mix: 0.25)
 hats  = Drum(#hat_closed, decay: 50ms)
 bass  = Saw(cutoff: 300hz, decay: 180ms, glide: 30ms)
-pad = PolySynth(
-    waveform: #pad,
-    voices: 8,
-    attack: 400ms,
-    release: 1.5s,
-)
+pad = PolySynth(waveform: #pad, voices: 8, attack: 400ms, release: 1.5s)
     .chorus(mix: 0.4)
 lead = Pulse(attack: 5ms, release: 300ms)
     .lpf(2khz, res: 0.3)
@@ -880,12 +894,7 @@ lead = Pulse(attack: 5ms, release: 300ms)
 drums = Bus(kick, snare, hats).compress(ratio: 3, thresh: -14db)
 space = Bus().reverb(room: 0.9)
 
-kick.duck(
-    bass,
-    pad,
-    amount: 0.7,
-    release: 120ms,
-)
+kick.duck(bass, pad, amount: 0.7, release: 120ms)
 
 mix {
     drums   -1db
@@ -1015,15 +1024,10 @@ fn rings(p, t) {
     glow(d, 0.02, 1.5) * palette(length(p) - t * 0.1) + starfield(p, t) * acid.rms
 }
 
-kick = Drum(#kick, punch: 0.9, decay: 300ms).saturate(0.2)
-hats = Drum(#hat_closed, decay: 40ms)
-acid = Saw(decay: 200ms).lpf(800hz, res: 0.8, type: #diode).distortion(#tube, 0.3)
-visuals = VideoOut(
-    theme: #ultraviolet,
-    bloom: 0.5,
-    width: 1920,
-    height: 1080,
-)
+kick    = Drum(#kick, punch: 0.9, decay: 300ms).saturate(0.2)
+hats    = Drum(#hat_closed, decay: 40ms)
+acid    = Saw(decay: 200ms).lpf(800hz, res: 0.8, type: #diode).distortion(#tube, 0.3)
+visuals = VideoOut(theme: #ultraviolet, bloom: 0.5, width: 1920, height: 1080)
 
 kick.duck(acid, amount: 0.6, release: 90ms)
 kick.env(release: 150ms) * 0.6 -> visuals.bloom

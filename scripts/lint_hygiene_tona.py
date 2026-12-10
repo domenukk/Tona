@@ -8,6 +8,8 @@ import io
 import os
 import shutil
 import subprocess
+import sys
+import textwrap
 from pathlib import Path
 from typing import Final
 
@@ -16,6 +18,29 @@ TONA_CANONICAL_DIRS: Final[tuple[str, ...]] = (
     "crates/tonalang/examples",
     "examples",
 )
+
+# `SPEC.md` §18 Rule 2 / `call_layout.rs`: calls with >= 2 arguments exceeding 100 columns expand
+# to struct-style multiline layout with a trailing comma.
+SELFTEST_UNFORMATTED_CALL: Final[str] = textwrap.dedent("""\
+    bpm: 120
+
+    kick = Drum(#kick, punch: 0.85, decay: 220ms, tone: 0.4, drive: 0.25, click: 0.3, sub: 0.45, gain: -2db, pan: -0.1)
+    """)
+SELFTEST_CANONICAL_CALL: Final[str] = textwrap.dedent("""\
+    bpm: 120
+
+    kick = Drum(
+        #kick,
+        punch: 0.85,
+        decay: 220ms,
+        tone: 0.4,
+        drive: 0.25,
+        click: 0.3,
+        sub: 0.45,
+        gain: -2db,
+        pan: -0.1,
+    )
+    """)
 
 
 def resolve_tona_fmt_binary(repo_root: Path) -> Path | None:
@@ -28,10 +53,22 @@ def resolve_tona_fmt_binary(repo_root: Path) -> Path | None:
     target_roots.append(repo_root / "target")
 
     for target_root in target_roots:
-        for profile in ("release", "debug"):
+        candidates: list[tuple[float, int, Path]] = []
+        for priority, profile in enumerate(("debug", "release")):
             candidate = target_root / profile / exe_name
             if candidate.is_file() and os.access(candidate, os.X_OK):
-                return candidate
+                try:
+                    mtime = candidate.stat().st_mtime
+                except OSError as err:
+                    print(
+                        f"  ⚠  Failed to stat {candidate}: {err}",
+                        file=sys.stderr,
+                    )
+                    continue
+                candidates.append((mtime, priority, candidate))
+        if candidates:
+            candidates.sort(key=lambda item: (item[0], item[1]), reverse=True)
+            return candidates[0][2]
     return None
 
 
@@ -99,33 +136,27 @@ def run_tona_formatting_self_test(repo_root: Path) -> int:
         sample_dir.mkdir(parents=True, exist_ok=True)
         sample_file = sample_dir / "gate_r_probe.tona"
 
-        # Red case: 4-argument call collapsed on one line must fail `tona-fmt --check`.
-        sample_file.write_text(
-            "bpm: 120\n\nkick = Drum(#kick, punch: 0.85, decay: 220ms, tone: 0.4)\n",
-            encoding="utf-8",
-        )
+        # Red case: multi-argument call exceeding 100 columns on one line must fail `tona-fmt --check`.
+        sample_file.write_text(SELFTEST_UNFORMATTED_CALL, encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()):
             red_failed = check_tona_formatting(
                 base_root=selftest_dir, tona_fmt_bin=bin_path
             )
         if not red_failed:
             print(
-                "❌ tona-fmt self-test expected unformatted 4-arg call to fail check_tona_formatting"
+                "❌ tona-fmt self-test expected >100-col inline call to fail check_tona_formatting"
             )
             return 1
 
-        # Green case: canonical struct-style 4-argument call with trailing comma must pass.
-        sample_file.write_text(
-            "bpm: 120\n\nkick = Drum(\n    #kick,\n    punch: 0.85,\n    decay: 220ms,\n    tone: 0.4,\n)\n",
-            encoding="utf-8",
-        )
+        # Green case: canonical struct-style multi-argument call with trailing comma must pass.
+        sample_file.write_text(SELFTEST_CANONICAL_CALL, encoding="utf-8")
         with contextlib.redirect_stdout(io.StringIO()):
             green_failed = check_tona_formatting(
                 base_root=selftest_dir, tona_fmt_bin=bin_path
             )
         if green_failed:
             print(
-                "❌ tona-fmt self-test expected canonical struct-style 4-arg call to pass check_tona_formatting"
+                "❌ tona-fmt self-test expected canonical struct-style call to pass check_tona_formatting"
             )
             return 1
         return 0

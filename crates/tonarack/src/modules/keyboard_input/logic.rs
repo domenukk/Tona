@@ -59,11 +59,11 @@ impl KeyboardChordMode {
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Off => "Chord: Off",
-            Self::Min7 => "Chord: Min7",
-            Self::Maj7 => "Chord: Maj7",
-            Self::Sus4 => "Chord: Sus4",
-            Self::Power5 => "Chord: 5th",
+            Self::Off => "Chord",
+            Self::Min7 => "Min7",
+            Self::Maj7 => "Maj7",
+            Self::Sus4 => "Sus4",
+            Self::Power5 => "5th",
         }
     }
 
@@ -320,20 +320,28 @@ pub fn format_keyboard_target_label(
             };
             let raw =
                 crate::ui::widgets::node::format_module_display_name(data.state.module_name());
-            let short = match raw.as_ref() {
-                "Drum Machine" => "Drums",
-                "Poly Synth" => "Poly",
-                "Note to Freq" => "Note->Hz",
-                "Granular Sampler" => "Granular",
-                "Keyboard Input" => "Key In",
-                "Arpeggiator" => "Arp",
-                "Tuning Fork" => "Fork",
-                other => {
-                    let cut: String = other.chars().take(8).collect();
-                    return format!("To: {cut}");
-                }
+            let base = match raw.as_ref() {
+                "Drum Machine" => "Drums".to_string(),
+                "Poly Synth" => "Poly".to_string(),
+                "Note to Freq" => "Note->Hz".to_string(),
+                "Granular Sampler" => "Granular".to_string(),
+                "Keyboard Input" => "Key In".to_string(),
+                "Arpeggiator" => "Arp".to_string(),
+                "Tuning Fork" => "Fork".to_string(),
+                other => other.chars().take(8).collect(),
             };
-            format!("To: {short}")
+            let peers: Vec<NodeId> = list_midi_targetable_nodes(st)
+                .into_iter()
+                .filter(|(_, label)| label == raw.as_ref())
+                .map(|(id, _)| id)
+                .collect();
+            if peers.len() > 1
+                && let Some(idx) = peers.iter().position(|&id| id == nid)
+            {
+                format!("To: {base} #{}", idx + 1)
+            } else {
+                format!("To: {base}")
+            }
         }
     }
 }
@@ -468,13 +476,34 @@ pub fn release_latched_keyboard_notes(
     }
 }
 
-/// System parameter checking whether a modal overlay or text input currently owns keyboard focus.
+#[cfg(feature = "std")]
+type KeyboardDropdownGuardQuery<'w, 's> = Query<
+    'w,
+    's,
+    &'static Node,
+    Or<(
+        With<crate::ui::top_panel::FileMenu>,
+        With<crate::ui::top_panel::EditMenu>,
+    )>,
+>;
+
+/// System parameter checking whether a modal overlay, dropdown, modifier chord, or text input currently owns keyboard focus.
 #[derive(bevy::ecs::system::SystemParam, Debug)]
 pub struct KeyboardModalBlockGuard<'w, 's> {
     /// Global module search / context menu modal state.
     pub context_menu: Option<Res<'w, crate::ui::context_menu::ContextMenuState>>,
-    /// Active modal overlays (Library Browser, Documentation, File Selector).
+    /// Active modal overlays (Library Browser, Documentation, File Selector, Export Settings).
     pub modals: Query<'w, 's, (), crate::ui::interaction::params::ModalOverlayFilter>,
+    /// Open top-bar dropdown menus (`FileMenu` / `EditMenu`).
+    #[cfg(feature = "std")]
+    pub dropdown_menus: KeyboardDropdownGuardQuery<'w, 's>,
+    /// Active BPM direct numeric entry state on `TopPanel`.
+    #[cfg(feature = "std")]
+    pub bpm_edit: Option<Res<'w, crate::ui::top_panel::BpmDirectEditState>>,
+    /// Active knob/fader direct numeric entry badges.
+    pub direct_entries: Query<'w, 's, &'static vut::widgets::input_control::DirectNumericEntry>,
+    /// Keyboard modifier state so `Ctrl`/`Cmd`/`Alt`/`Shift` shortcuts never trigger musical MIDI notes.
+    pub keyboard_buttons: Option<Res<'w, ButtonInput<KeyCode>>>,
     /// VUT focus manager tracking focused widgets.
     pub focus_manager: Option<Res<'w, vut::FocusManager>>,
     /// VUT text input widgets.
@@ -495,6 +524,35 @@ impl KeyboardModalBlockGuard<'_, '_> {
             return true;
         }
         if !self.modals.is_empty() {
+            return true;
+        }
+        #[cfg(feature = "std")]
+        if self
+            .dropdown_menus
+            .iter()
+            .any(|node| node.display != Display::None)
+        {
+            return true;
+        }
+        #[cfg(feature = "std")]
+        if self.bpm_edit.as_deref().is_some_and(|b| b.editing) {
+            return true;
+        }
+        if vut::widgets::input_control::is_any_direct_numeric_entry_active(&self.direct_entries) {
+            return true;
+        }
+        if self.keyboard_buttons.as_deref().is_some_and(|kb| {
+            kb.any_pressed([
+                KeyCode::ControlLeft,
+                KeyCode::ControlRight,
+                KeyCode::SuperLeft,
+                KeyCode::SuperRight,
+                KeyCode::AltLeft,
+                KeyCode::AltRight,
+                KeyCode::ShiftLeft,
+                KeyCode::ShiftRight,
+            ])
+        }) {
             return true;
         }
         if self.library_search_focus.iter().any(|f| f.0) {
@@ -755,11 +813,7 @@ impl Plugin for KeyboardMusicPlugin {
             .init_resource::<KeyboardMidiMap>()
             .add_systems(
                 Update,
-                (
-                    flush_keyboard_notes_on_focus_loss,
-                    keyboard_to_midi_system
-                        .after(crate::ui::context_menu::systems::handle_fab_interaction),
-                ),
+                (flush_keyboard_notes_on_focus_loss, keyboard_to_midi_system),
             );
     }
 }

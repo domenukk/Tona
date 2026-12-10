@@ -265,11 +265,13 @@ class SamplerDiskBrowserCard extends StatelessWidget {
                         samplePath: entry.fileName,
                       );
                     } else {
-                      controller.spawnSampleChopInstrument(
-                        varName: 'chop_${controller.sampleChops.length + 1}',
-                        samplePath: entry.fileName,
-                        sliceCount: entry.defaultSlices,
+                      final candidate =
+                          'chop_${controller.sampleChops.length + 1}';
+                      controller.spawnInstrument(
+                        varName: candidate,
+                        moduleType: 'Sample("${entry.fileName}")',
                       );
+                      controller.selectInstrument(candidate);
                     }
                     final updatedChop = controller.activeSampleChop;
                     if (updatedChop != null) {

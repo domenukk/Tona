@@ -145,6 +145,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      await tester.tap(find.byKey(const Key('export_studio_tab_import')));
+      await tester.pumpAndSettle();
+
       final tile = find.byKey(const Key('export_studio_project_tree_zip_btn'));
       expect(tile, findsOneWidget);
       expect(

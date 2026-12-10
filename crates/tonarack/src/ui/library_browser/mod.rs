@@ -33,7 +33,7 @@ use crate::ui::{
 /// Global Z-index for `LibraryBrowserModal` (above `ContextMenu` 260/270, below `DocModal` 310 & `FileSelector` 320).
 pub const MODAL_Z_INDEX: i32 = 300;
 
-const MODAL_OVERLAY_BG: Color = Color::srgba(0.10, 0.12, 0.15, 0.42);
+const MODAL_OVERLAY_BG: Color = Color::srgba(0.06, 0.07, 0.09, 0.72);
 pub(super) const BROWSER_WINDOW_WIDTH: f32 = 820.0;
 pub(super) const BROWSER_MAX_SCREEN_HEIGHT: f32 = 860.0;
 pub(super) const BROWSER_VIEWPORT_WIDTH_RATIO: f32 = 0.92;
@@ -115,6 +115,10 @@ pub struct LibrarySearchQuery(pub String);
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct LibrarySearchFocus(pub bool);
+
+/// Per-frame flag preventing a single `Escape` that cleared the search query from also closing the modal.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct LibraryEscapeCleared(pub bool);
 
 #[derive(Component, Debug)]
 pub struct LibrarySearchInput;
@@ -475,6 +479,8 @@ fn spawn_browser_header(
     font_main: &Handle<Font>,
     font_mono: &Handle<Font>,
     initial_count: usize,
+    is_dark: bool,
+    is_expanded: bool,
     inv_scale: f32,
 ) {
     let count_label = if initial_count == 1 {
@@ -482,12 +488,25 @@ fn spawn_browser_header(
     } else {
         format!("{initial_count} presets")
     };
+    let theme_icon_kind = if is_dark {
+        crate::ui::widgets::svg_icons::SvgIconKind::ThemeSun
+    } else {
+        crate::ui::widgets::svg_icons::SvgIconKind::ThemeMoon
+    };
+    let expand_icon_kind = if is_expanded {
+        crate::ui::widgets::svg_icons::SvgIconKind::ShrinkCorners
+    } else {
+        crate::ui::widgets::svg_icons::SvgIconKind::ExpandCorners
+    };
     parent
         .spawn((lib_node(
             Node {
                 width: Val::Percent(100.0),
+                flex_wrap: FlexWrap::Wrap,
                 justify_content: JustifyContent::SpaceBetween,
                 align_items: AlignItems::Center,
+                column_gap: Val::Px(8.0),
+                row_gap: Val::Px(8.0),
                 margin: UiRect::bottom(Val::Px(HEADER_MARGIN_BOTTOM)),
                 ..default()
             },
@@ -525,8 +544,10 @@ fn spawn_browser_header(
                 .spawn(lib_node(
                     Node {
                         flex_direction: FlexDirection::Row,
+                        flex_wrap: FlexWrap::Wrap,
                         align_items: AlignItems::Center,
                         column_gap: Val::Px(6.0),
+                        row_gap: Val::Px(4.0),
                         ..default()
                     },
                     inv_scale,
@@ -560,7 +581,7 @@ fn spawn_browser_header(
                         .with_children(|btn| {
                             let theme_icon = crate::ui::widgets::svg_icons::spawn_svg_icon(
                                 btn,
-                                crate::ui::widgets::svg_icons::SvgIconKind::ThemeSun,
+                                theme_icon_kind,
                                 13.0 * inv_scale,
                                 Theme::INK_SECONDARY,
                             );
@@ -602,7 +623,7 @@ fn spawn_browser_header(
                         .with_children(|btn| {
                             let exp_icon = crate::ui::widgets::svg_icons::spawn_svg_icon(
                                 btn,
-                                crate::ui::widgets::svg_icons::SvgIconKind::ExpandCorners,
+                                expand_icon_kind,
                                 13.0 * inv_scale,
                                 Theme::INK_SECONDARY,
                             );
@@ -847,15 +868,24 @@ fn spawn_presets_grid(
         });
 }
 
+struct BrowserSpawnFlags {
+    initial_filter: PresetCategoryFilter,
+    inv_scale: f32,
+    is_dark: bool,
+    is_expanded: bool,
+    auto_focus_search: bool,
+}
+
 fn spawn_library_browser_modal_inner(
     commands: &mut Commands,
     font_main: Handle<Font>,
     font_mono: Handle<Font>,
     overlay_cam: Entity,
-    initial_filter: PresetCategoryFilter,
+    flags: BrowserSpawnFlags,
     #[cfg(feature = "std")] saved_entries: &[crate::audio::persistence::UserSavedPresetMeta],
-    inv_scale: f32,
 ) {
+    let initial_filter = flags.initial_filter;
+    let inv_scale = flags.inv_scale;
     #[cfg(feature = "std")]
     let saved_count = if matches!(
         initial_filter,
@@ -889,7 +919,8 @@ fn spawn_library_browser_modal_inner(
             LibraryBrowserModal,
             ActiveCategoryFilter(initial_filter),
             LibrarySearchQuery::default(),
-            LibrarySearchFocus::default(),
+            LibrarySearchFocus(flags.auto_focus_search),
+            LibraryEscapeCleared(false),
             UiTargetCamera(overlay_cam),
             bevy::camera::visibility::RenderLayers::layer(1),
             (
@@ -939,6 +970,8 @@ fn spawn_library_browser_modal_inner(
             &font_main,
             &font_mono,
             initial_count,
+            flags.is_dark,
+            flags.is_expanded,
             inv_scale,
         );
         spawn_search_bar(win_builder, &font_mono, inv_scale);
@@ -980,6 +1013,7 @@ pub fn spawn_library_browser_modal_with_filter(
     let font_mono = asset_server.load(Theme::font_mono());
 
     commands.queue(move |world: &mut World| {
+        const MOBILE_AUTO_FOCUS_BREAKPOINT_W_PX: f32 = 640.0;
         if let Some(mut filter) = world
             .query_filtered::<&mut ActiveCategoryFilter, With<LibraryBrowserModal>>()
             .iter_mut(world)
@@ -991,6 +1025,19 @@ pub fn spawn_library_browser_modal_with_filter(
             return;
         }
         let inv_scale = inverse_hud_scale(world.get_resource::<UiScale>());
+        let is_dark = crate::ui::theme::WorkspaceThemeMode::resolve(
+            world.get_resource::<crate::ui::theme::WorkspaceThemeMode>(),
+        )
+        .is_dark();
+        let is_expanded = world
+            .get_resource::<LibrarySizeState>()
+            .is_some_and(|s| s.expanded);
+        let is_narrow_portrait = world
+            .query_filtered::<&Window, With<bevy::window::PrimaryWindow>>()
+            .iter(world)
+            .next()
+            .is_some_and(|w| w.width() < MOBILE_AUTO_FOCUS_BREAKPOINT_W_PX);
+        let has_touch = cfg!(target_os = "android") || is_narrow_portrait;
         #[cfg(feature = "std")]
         let saved_entries = world
             .get_resource::<crate::audio::persistence::UserPresetLibrary>()
@@ -1002,147 +1049,19 @@ pub fn spawn_library_browser_modal_with_filter(
             font_main,
             font_mono,
             overlay_cam,
-            initial_filter,
+            BrowserSpawnFlags {
+                initial_filter,
+                inv_scale,
+                is_dark,
+                is_expanded,
+                auto_focus_search: !has_touch,
+            },
             #[cfg(feature = "std")]
             &saved_entries,
-            inv_scale,
         );
         queue.apply(world);
     });
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::ui::library::LoadPresetEvent;
-
-    #[test]
-    fn test_presets_grid_content_height_includes_vertical_padding() {
-        let rows = LIBRARY_PRESETS.len().div_ceil(GRID_COLUMNS);
-        let expected = (rows as f32) * CARD_HEIGHT
-            + ((rows.saturating_sub(1)) as f32) * GRID_GAP
-            + 2.0 * GRID_PAD_Y;
-        assert_eq!(PRESETS_GRID_CONTENT_HEIGHT, expected);
-        assert_eq!(presets_grid_content_height(0), 2.0 * GRID_PAD_Y);
-    }
-
-    #[test]
-    fn test_spawn_library_browser_modal_guards_duplicates_and_inverse_scales() {
-        let mut app = App::new();
-        app.add_plugins(MinimalPlugins)
-            .add_plugins(AssetPlugin::default())
-            .init_asset::<Font>()
-            .insert_resource(UiScale(2.0));
-
-        let overlay_cam = app.world_mut().spawn(crate::ui::editor::OverlayCamera).id();
-
-        app.add_systems(
-            Update,
-            move |mut commands: Commands, asset_server: Res<AssetServer>| {
-                spawn_library_browser_modal(&mut commands, &asset_server, overlay_cam);
-                spawn_library_browser_modal(&mut commands, &asset_server, overlay_cam);
-            },
-        );
-
-        app.update();
-        app.update();
-
-        let modal_count = app
-            .world_mut()
-            .query_filtered::<Entity, With<LibraryBrowserModal>>()
-            .iter(app.world())
-            .count();
-        assert_eq!(
-            modal_count, 1,
-            "Repeated spawn_library_browser_modal calls must not spawn duplicate modals"
-        );
-
-        let (modal_z, focus_policy) = app
-            .world_mut()
-            .query_filtered::<(&GlobalZIndex, &bevy::ui::FocusPolicy), With<LibraryBrowserModal>>()
-            .single(app.world())
-            .expect("LibraryBrowserModal must exist");
-        assert_eq!(modal_z.0, MODAL_Z_INDEX);
-        assert_eq!(MODAL_Z_INDEX, 300);
-        assert_eq!(*focus_policy, bevy::ui::FocusPolicy::Block);
-
-        let win_node = app
-            .world_mut()
-            .query_filtered::<&Node, With<LibraryBrowserWindow>>()
-            .single(app.world())
-            .expect("LibraryBrowserWindow must exist");
-        assert_eq!(
-            win_node.width,
-            Val::Px(BROWSER_WINDOW_WIDTH * 0.5),
-            "Modal container width must inverse-scale by 1 / UiScale(2.0)"
-        );
-    }
-
-    #[test]
-    fn test_library_browser_closes_on_escape_and_backdrop_click_only() {
-        let mut app = App::new();
-        app.add_plugins(MinimalPlugins)
-            .add_plugins(AssetPlugin::default())
-            .init_asset::<Font>()
-            .init_resource::<ButtonInput<KeyCode>>()
-            .add_message::<LoadPresetEvent>()
-            .add_systems(Update, handle_library_browser_interactions);
-
-        let overlay_cam = app.world_mut().spawn(crate::ui::editor::OverlayCamera).id();
-        let asset_server = app.world().resource::<AssetServer>().clone();
-
-        {
-            let mut commands = app.world_mut().commands();
-            spawn_library_browser_modal(&mut commands, &asset_server, overlay_cam);
-        }
-        app.update();
-        assert_eq!(
-            app.world_mut()
-                .query_filtered::<Entity, With<LibraryBrowserModal>>()
-                .iter(app.world())
-                .count(),
-            1
-        );
-
-        app.world_mut()
-            .resource_mut::<ButtonInput<KeyCode>>()
-            .press(KeyCode::Escape);
-        app.update();
-        assert_eq!(
-            app.world_mut()
-                .query_filtered::<Entity, With<LibraryBrowserModal>>()
-                .iter(app.world())
-                .count(),
-            0,
-            "Pressing Escape must close LibraryBrowserModal"
-        );
-
-        app.world_mut()
-            .resource_mut::<ButtonInput<KeyCode>>()
-            .reset_all();
-
-        {
-            let mut commands = app.world_mut().commands();
-            spawn_library_browser_modal(&mut commands, &asset_server, overlay_cam);
-        }
-        app.update();
-
-        let modal_ent = app
-            .world_mut()
-            .query_filtered::<Entity, With<LibraryBrowserModal>>()
-            .single(app.world())
-            .expect("Modal should be spawned");
-        *app.world_mut()
-            .get_mut::<Interaction>(modal_ent)
-            .expect("Modal should have Interaction") = Interaction::Pressed;
-        app.update();
-        assert_eq!(
-            app.world_mut()
-                .query_filtered::<Entity, With<LibraryBrowserModal>>()
-                .iter(app.world())
-                .count(),
-            0,
-            "Clicking backdrop outside LibraryBrowserWindow must close modal"
-        );
-    }
-}
+mod tests;

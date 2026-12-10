@@ -220,7 +220,11 @@ def parse_workspace_metadata(meta: Mapping[str, Any]) -> WorkspacePublishGraph:
         for dep in pkg["dependencies"]:
             dep_kind = dep.get("kind")
             dep_name = dep["name"]
-            if dep_kind in (None, "build") and dep_name in all_ws_names and dep_name != name:
+            if (
+                dep_kind in (None, "build")
+                and dep_name in all_ws_names
+                and dep_name != name
+            ):
                 if dep_name not in publishable_names:
                     raise RuntimeError(
                         f"Publishable crate '{name}' depends on unpublishable workspace crate '{dep_name}'"
@@ -245,7 +249,9 @@ def parse_workspace_metadata(meta: Mapping[str, Any]) -> WorkspacePublishGraph:
     while remaining:
         ready = tuple(sorted(n for n in remaining if deps_by_name[n].issubset(placed)))
         if not ready:
-            raise RuntimeError(f"Dependency cycle among workspace crates: {sorted(remaining)}")
+            raise RuntimeError(
+                f"Dependency cycle among workspace crates: {sorted(remaining)}"
+            )
         waves.append(ready)
         placed.update(ready)
         remaining.difference_update(ready)
@@ -268,13 +274,16 @@ def load_workspace_graph(repo: pathlib.Path) -> WorkspacePublishGraph:
 
 
 @contextlib.contextmanager
-def cargo_packaging_root(repo: pathlib.Path) -> Iterator[tuple[pathlib.Path, dict[str, str]]]:
+def cargo_packaging_root(
+    repo: pathlib.Path,
+) -> Iterator[tuple[pathlib.Path, dict[str, str]]]:
     """Yield `(cwd, env)` for `cargo publish`, working around Git reftable `.git/HEAD`."""
     git_head = repo / ".git" / "HEAD"
     base_env = os.environ.copy()
     if not (
         git_head.is_file()
-        and git_head.read_text(encoding="utf-8", errors="replace").strip() == REFTABLE_HEAD_MARKER
+        and git_head.read_text(encoding="utf-8", errors="replace").strip()
+        == REFTABLE_HEAD_MARKER
     ):
         yield repo, base_env
         return
@@ -303,7 +312,9 @@ def select_steps(
         raise ValueError("Workspace has no publishable crates")
 
     if wave is not None and (from_wave is not None or to_wave is not None or crates):
-        raise ValueError("--wave cannot be combined with --from-wave, --to-wave, or --crate")
+        raise ValueError(
+            "--wave cannot be combined with --from-wave, --to-wave, or --crate"
+        )
     if crates and (from_wave is not None or to_wave is not None):
         raise ValueError("--crate cannot be combined with --from-wave or --to-wave")
 
@@ -355,7 +366,9 @@ def _remove_dir_if_exists(path: pathlib.Path) -> None:
         shutil.rmtree(path)
 
 
-def _cleanup_after_crate(staging_target_dir: pathlib.Path, clean_mode: CleanMode) -> None:
+def _cleanup_after_crate(
+    staging_target_dir: pathlib.Path, clean_mode: CleanMode
+) -> None:
     if clean_mode is CleanMode.CRATE:
         _remove_dir_if_exists(staging_target_dir)
     elif clean_mode is CleanMode.WAVE:
@@ -367,7 +380,9 @@ def _ensure_free_disk_space(
     staging_target_dir: pathlib.Path,
     min_free_gib: float,
     *,
-    disk_usage_fn: Callable[[pathlib.Path], shutil._ntuple_diskusage] = shutil.disk_usage,
+    disk_usage_fn: Callable[
+        [pathlib.Path], shutil._ntuple_diskusage
+    ] = shutil.disk_usage,
 ) -> int:
     """Return available bytes after ensuring free space meets `min_free_gib`."""
     free_bytes = disk_usage_fn(repo).free
@@ -415,7 +430,9 @@ def _wait_for_crates_io_visibility(
         flush=True,
     )
     while pending:
-        still_pending = [(name, ver) for name, ver in pending if not is_published_fn(name, ver)]
+        still_pending = [
+            (name, ver) for name, ver in pending if not is_published_fn(name, ver)
+        ]
         if not still_pending:
             print(f"  [index] confirmed visible on crates.io: {labels}", flush=True)
             return
@@ -455,11 +472,15 @@ def _write_prior_wave_patch_file(
         for name in prior_wave:
             crate_dir = graph.manifest_dirs.get(name)
             if crate_dir is not None:
-                patch_lines.append(f'{name} = {{ path = "{crate_dir.resolve().as_posix()}" }}')
+                patch_lines.append(
+                    f'{name} = {{ path = "{crate_dir.resolve().as_posix()}" }}'
+                )
     if not patch_lines:
         return None
     patch_file = stage_dir / f"wave_{wave_idx}_patch.toml"
-    patch_file.write_text("[patch.crates-io]\n" + "\n".join(patch_lines) + "\n", encoding="utf-8")
+    patch_file.write_text(
+        "[patch.crates-io]\n" + "\n".join(patch_lines) + "\n", encoding="utf-8"
+    )
     return patch_file
 
 
@@ -507,7 +528,9 @@ def _run_cargo_publish(
                 sys.stdout.flush()
                 collected.append(line)
         returncode = proc.wait()
-    return subprocess.CompletedProcess(cmd, returncode, stdout="".join(collected), stderr="")
+    return subprocess.CompletedProcess(
+        cmd, returncode, stdout="".join(collected), stderr=""
+    )
 
 
 def _publish_single_crate_with_retries(
@@ -536,8 +559,14 @@ def _publish_single_crate_with_retries(
     cmd = _build_cargo_publish_cmd(step.crate_name, options, patch_file=patch_file)
 
     for attempt in range(max_attempts):
-        if attempt > 0 and check_crates_io and is_published_fn(step.crate_name, step.version):
-            print(f"  {prefix}: became visible on crates.io — skipping retry", flush=True)
+        if (
+            attempt > 0
+            and check_crates_io
+            and is_published_fn(step.crate_name, step.version)
+        ):
+            print(
+                f"  {prefix}: became visible on crates.io — skipping retry", flush=True
+            )
             return False
 
         free_before = _ensure_free_disk_space(
@@ -547,7 +576,9 @@ def _publish_single_crate_with_retries(
             disk_usage_fn=disk_usage_fn,
         )
         attempt_suffix = (
-            f" (retry {attempt}/{options.max_rate_limit_retries})" if attempt > 0 else ""
+            f" (retry {attempt}/{options.max_rate_limit_retries})"
+            if attempt > 0
+            else ""
         )
         print(
             f"  {prefix}: starting{attempt_suffix} (free disk: {format_gib(free_before)})",
@@ -599,7 +630,9 @@ def publish_step_by_step(
     *,
     run_cmd_fn: Callable[..., subprocess.CompletedProcess[str]] = _run_cargo_publish,
     is_published_fn: Callable[[str, str], bool] = is_version_on_crates_io,
-    disk_usage_fn: Callable[[pathlib.Path], shutil._ntuple_diskusage] = shutil.disk_usage,
+    disk_usage_fn: Callable[
+        [pathlib.Path], shutil._ntuple_diskusage
+    ] = shutil.disk_usage,
     sleep_fn: Callable[[float], None] = time.sleep,
     monotonic_fn: Callable[[], float] = time.monotonic,
     utc_now_fn: Callable[[], datetime] = _utc_now,
@@ -648,7 +681,9 @@ def publish_step_by_step(
         return PublishSummary(selected_count=len(steps), published=(), skipped=())
 
     lock_path = repo / CARGO_LOCK_FILENAME
-    orig_lock_bytes = lock_path.read_bytes() if (options.dry_run and lock_path.is_file()) else None
+    orig_lock_bytes = (
+        lock_path.read_bytes() if (options.dry_run and lock_path.is_file()) else None
+    )
     check_crates_io = options.registry is None and not options.skip_index_check
     published: list[str] = []
     skipped: list[str] = []
@@ -677,7 +712,10 @@ def publish_step_by_step(
         try:
             for group_pos, (wave_idx, wave_steps) in enumerate(steps_by_wave):
                 wave_desc = ", ".join(f"{s.crate_name}@{s.version}" for s in wave_steps)
-                print(f"\n--- Wave {wave_idx}/{len(graph.waves) - 1}: {wave_desc} ---", flush=True)
+                print(
+                    f"\n--- Wave {wave_idx}/{len(graph.waves) - 1}: {wave_desc} ---",
+                    flush=True,
+                )
                 patch_file = (
                     _write_prior_wave_patch_file(patch_stage_dir, wave_idx, graph)
                     if options.dry_run
@@ -692,8 +730,13 @@ def publish_step_by_step(
                         f"{step.crate_name} v{step.version}"
                     )
 
-                    if check_crates_io and is_published_fn(step.crate_name, step.version):
-                        print(f"  {prefix}: already published on crates.io — skipping", flush=True)
+                    if check_crates_io and is_published_fn(
+                        step.crate_name, step.version
+                    ):
+                        print(
+                            f"  {prefix}: already published on crates.io — skipping",
+                            flush=True,
+                        )
                         skipped.append(step.crate_name)
                         continue
 
@@ -720,7 +763,10 @@ def publish_step_by_step(
                     published.append(step.crate_name)
                     newly_published_in_wave.append((step.crate_name, step.version))
                     free_after = disk_usage_fn(repo).free
-                    print(f"  {prefix}: done (free disk: {format_gib(free_after)})", flush=True)
+                    print(
+                        f"  {prefix}: done (free disk: {format_gib(free_after)})",
+                        flush=True,
+                    )
 
                     if (
                         not options.dry_run

@@ -141,6 +141,9 @@ fn m40_8b_collab_join_initial_title_adoption_persistence_and_bounds() {
     let dir = tempdir().expect("tempdir");
     let mgr =
         CollabSessionManager::new(SessionStorageBackend::new(dir.path(), None).expect("storage"));
+    let _seeded_untitled = mgr
+        .create_or_get_session(Some("room_alpha01"), None, Some("bpm: 120\n"))
+        .expect("seed untitled room");
 
     // 1. Legacy JSON without `title` deserializes and keeps DEFAULT_SESSION_TITLE
     let legacy_join: CollabClientMessage = serde_json::from_str(
@@ -507,6 +510,9 @@ fn m40_8b_collab_join_title_enforces_rbac_and_broadcasts_adopted_state_to_room_p
         CollabSessionManager::new(SessionStorageBackend::new(dir.path(), None).expect("storage"));
     let now_s = current_unix_ms() / 1_000;
 
+    let _seeded_rbac = mgr
+        .create_or_get_session(Some("room_rbac_bcast01"), None, Some("bpm: 120\n"))
+        .expect("seed untitled RBAC room");
     // (a) ReadOnlyViewer and CommentOnly joining an untitled room with `title: Some(...)`
     // join presence normally WITHOUT mutating or persisting `session.title`.
     let (_, initial_view, peer1_rx) = mgr
@@ -562,7 +568,7 @@ fn m40_8b_collab_join_title_enforces_rbac_and_broadcasts_adopted_state_to_room_p
     };
     assert_eq!(comment_view.title, DEFAULT_SESSION_TITLE);
 
-    // Also verify a ReadOnlyViewer joining a brand-new room before anyone else leaves DEFAULT_SESSION_TITLE on disk
+    // Also verify a ReadOnlyViewer joining a brand-new room before anyone else never hijacks its default title
     let viewer_new_ev = mgr
         .handle_role_checked_client_message(
             "room_viewer_first1",
@@ -581,7 +587,9 @@ fn m40_8b_collab_join_title_enforces_rbac_and_broadcasts_adopted_state_to_room_p
     else {
         panic!("expected SessionState");
     };
-    assert_eq!(viewer_new_view.title, DEFAULT_SESSION_TITLE);
+    let expected_default_title =
+        tonalang::collab::resolve_session_display_title(None, tonalang::DEFAULT_INITIAL_SCRIPT);
+    assert_eq!(viewer_new_view.title, expected_default_title);
 
     let reloaded_check = CollabSessionManager::new(
         SessionStorageBackend::new(dir.path(), None).expect("reload storage after viewer"),
@@ -598,7 +606,7 @@ fn m40_8b_collab_join_title_enforces_rbac_and_broadcasts_adopted_state_to_room_p
             .create_or_get_session(Some("room_viewer_first1"), None, None)
             .expect("load room_viewer_first1")
             .title,
-        DEFAULT_SESSION_TITLE
+        expected_default_title
     );
     // Drain any presence events emitted by the viewer/commenter joins before Peer 2 joins
     let mut leaked_title_bcast = false;

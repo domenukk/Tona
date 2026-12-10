@@ -17,8 +17,6 @@ const CABLE_MICRO_MOVE_SQ: f32 = 1e-6;
 const DRAG_CABLE_MOVE_SQ: f32 = 1e-4;
 /// Large teleport threshold squared (`420 px`) above which cables re-seed directly without whip.
 const CABLE_TELEPORT_RESEED_SQ: f32 = 420.0 * 420.0;
-/// Tolerance squared recognizing a pure rigid camera/canvas pan where both anchors shift equally.
-const RIGID_PAN_DIFF_TOLERANCE_SQ: f32 = 0.09;
 /// Scale change epsilon detecting camera or `GraphEditorWorld` zoom changes.
 const ZOOM_SCALE_CHANGE_EPS: f32 = 1e-4;
 /// Fraction of endpoint displacement carried directly by interior cable joints during node drags.
@@ -95,45 +93,51 @@ fn check_port_data_type_overlap(
     cand_pin: &str,
     cand_is_input: bool,
 ) -> bool {
+    if src_is_input == cand_is_input {
+        return false;
+    }
+    let (out_node, out_pin, in_node, in_pin) = if src_is_input {
+        (cand_node, cand_pin, src_node, src_pin)
+    } else {
+        (src_node, src_pin, cand_node, cand_pin)
+    };
     let find_def = |nid: NodeId| params.node_query.iter().find(|(id, _, _)| **id == nid);
-    if let (Some((_, _, s_def)), Some((_, _, c_def))) = (find_def(src_node), find_def(cand_node)) {
-        let s_list = if src_is_input {
-            &s_def.inputs
-        } else {
-            &s_def.outputs
-        };
-        let c_list = if cand_is_input {
-            &c_def.inputs
-        } else {
-            &c_def.outputs
-        };
-        if let (Some(sp), Some(cp)) = (
-            s_list.iter().find(|p| p.name == src_pin),
-            c_list.iter().find(|p| p.name == cand_pin),
-        ) {
-            return sp.data_types.iter().any(|sdt| {
-                cp.data_types.iter().any(|cdt| {
-                    if src_is_input {
-                        cdt.is_compatible_with(sdt)
-                    } else {
-                        sdt.is_compatible_with(cdt)
-                    }
-                })
-            });
-        }
+    if let (Some((_, _, out_def)), Some((_, _, in_def))) = (find_def(out_node), find_def(in_node))
+        && let (Some(op), Some(ip)) = (
+            out_def.outputs.iter().find(|p| p.name == out_pin),
+            in_def.inputs.iter().find(|p| p.name == in_pin),
+        )
+    {
+        return matches!(
+            crate::ui::interaction::connection_rules::validate_directed_port_types(
+                out_node,
+                out_pin,
+                &op.data_types,
+                in_node,
+                in_pin,
+                &ip.data_types,
+            ),
+            Ok(())
+        );
     }
     let find_dt = |nid: NodeId, pin: &str| {
         params
             .port_query
             .iter()
-            .find_map(|(_, p, _)| (p.node_id == nid && p.pin_id == pin).then_some(&p.data_type))
+            .find_map(|(_, p, _)| (p.node_id == nid && p.pin_id == pin).then_some(p.data_type))
     };
-    if let (Some(sdt), Some(cdt)) = (find_dt(src_node, src_pin), find_dt(cand_node, cand_pin)) {
-        return if src_is_input {
-            cdt.is_compatible_with(sdt)
-        } else {
-            sdt.is_compatible_with(cdt)
-        };
+    if let (Some(odt), Some(idt)) = (find_dt(out_node, out_pin), find_dt(in_node, in_pin)) {
+        return matches!(
+            crate::ui::interaction::connection_rules::validate_directed_port_types(
+                out_node,
+                out_pin,
+                &[odt],
+                in_node,
+                in_pin,
+                &[idt],
+            ),
+            Ok(())
+        );
     }
     false
 }
@@ -160,7 +164,7 @@ fn resolve_snapped_port_target(
 
     let mut best_snap: Option<(f32, Vec3, bool)> = None;
     for ((cand_node, cand_pin), (cand_world_pos, cand_is_input)) in &params.port_map_res.map {
-        if *cand_node == src_node {
+        if *cand_node == src_node && cand_pin == src_pin {
             continue;
         }
         let Ok(screen_pos) = camera.world_to_viewport(camera_gt, *cand_world_pos) else {
@@ -225,25 +229,25 @@ fn apply_anchor_delta(
     let is_drag_move =
         cable.is_drag && (dp0_sq > DRAG_CABLE_MOVE_SQ || dp1_sq > DRAG_CABLE_MOVE_SQ);
     let is_teleport = dp0_sq > CABLE_TELEPORT_RESEED_SQ || dp1_sq > CABLE_TELEPORT_RESEED_SQ;
-    let is_rigid_pan = !user_dragging_node
-        && canvas_panned
-        && !zoom_changed
-        && (dp0 - dp1).length_squared() <= RIGID_PAN_DIFF_TOLERANCE_SQ;
+    let is_rigid_pan = !user_dragging_node && !cable.is_drag && canvas_panned && !zoom_changed;
 
     if is_drag_move || zoom_changed || is_teleport {
         reseed_cable_in_place(cable, p0, p1, relaxation_scratch);
         (false, true)
     } else if is_rigid_pan {
-        let shift = (dp0 + dp1) * 0.5;
         let last = cable.segments.len() - 1;
+        let inv_last = 1.0 / (last as f32);
         cable.segments[0] = p0;
         cable.previous_segments[0] = p0;
         for i in 1..last {
+            let t = (i as f32) * inv_last;
+            let shift = (1.0 - t) * dp0 + t * dp1;
             cable.segments[i] += shift;
             cable.previous_segments[i] += shift;
         }
         cable.segments[last] = p1;
         cable.previous_segments[last] = p1;
+        cable.length = p0.distance(p1);
         (false, true)
     } else {
         let last = cable.segments.len() - 1;
@@ -283,12 +287,20 @@ fn resolve_cable_target_endpoint(
         camera,
         camera_gt,
     ) {
-        let want_color = if snap.is_valid {
-            WIRE_SNAP_VALID
+        if snap.is_valid {
+            (Some(snap.snapped_world_pos), Some(WIRE_SNAP_VALID))
         } else {
-            WIRE_SNAP_INVALID
-        };
-        (Some(snap.snapped_world_pos), Some(want_color))
+            // Keep the rejected cable tip at the pointer instead of magnetically seating it inside
+            // an incompatible socket, while coloring it `WIRE_SNAP_INVALID` to signal the rejection.
+            let cursor_world = match camera.viewport_to_world_2d(camera_gt, target_screen) {
+                Ok(p) => Some(Vec3::new(p.x, p.y, 0.0)),
+                Err(err) => {
+                    debug!("viewport_to_world_2d failed for {target_screen:?}: {err}");
+                    Some(snap.snapped_world_pos)
+                }
+            };
+            (cursor_world, Some(WIRE_SNAP_INVALID))
+        }
     } else {
         let pos = match camera.viewport_to_world_2d(camera_gt, target_screen) {
             Ok(p) => Some(Vec3::new(p.x, p.y, 0.0)),
@@ -323,7 +335,7 @@ pub fn update_cable_physics_screen_space(
     let safe_dt = raw_dt.min(CABLE_MAX_ACCUMULATOR);
     *accumulator = (*accumulator + safe_dt).min(CABLE_MAX_ACCUMULATOR);
 
-    let Some((camera, camera_gt)) = params.camera_query.iter().next() else {
+    let Some((camera, camera_gt, camera_proj)) = params.camera_query.iter().next() else {
         return;
     };
     let Some((_, world_ugt)) = params.graph_world_query.iter().next() else {
@@ -331,10 +343,11 @@ pub fn update_cable_physics_screen_space(
     };
 
     let world_affine = world_ugt.as_daffine2();
-    let cur_zoom_sig = (
-        camera_gt.affine().matrix3.x_axis.length(),
-        world_affine.matrix2.x_axis.length() as f32,
-    );
+    let cam_ortho_scale = match camera_proj {
+        Some(Projection::Orthographic(ortho)) if ortho.scale.is_finite() => ortho.scale,
+        _ => camera_gt.affine().matrix3.x_axis.length(),
+    };
+    let cur_zoom_sig = (cam_ortho_scale, world_affine.matrix2.x_axis.length() as f32);
     let world_trans = world_affine.translation.as_vec2();
     let zoom_changed = cache.prev_zoom_sig.is_some_and(|(prev_cam, prev_world)| {
         (prev_cam - cur_zoom_sig.0).abs() > ZOOM_SCALE_CHANGE_EPS
@@ -581,7 +594,7 @@ pub(super) fn get_anchor_pos_direct(
     pin: Option<&String>,
     is_source: bool,
 ) -> Option<Vec3> {
-    let (cable_camera, cable_camera_gt) = params.camera_query.iter().next()?;
+    let (cable_camera, cable_camera_gt, _) = params.camera_query.iter().next()?;
     let world_transform = params.graph_world_query.iter().next().map(|w| w.1);
     let scale_factor = params
         .window_query
@@ -835,6 +848,203 @@ mod tests {
                 .unwrap()
                 .is_changed(),
             "Settled connected cable must not mark Cable3d as Changed on idle frames"
+        );
+    }
+
+    #[test]
+    fn test_drag_cable_leaves_invalid_target_unseated_and_snaps_self_feedback() {
+        use audio_engine::graph::{DataType, NodeDefinition, PortDefinition, PortType};
+        use bevy::camera::{ComputedCameraValues, RenderTargetInfo, Viewport};
+
+        use crate::{audio::graph::NodeDefinitionComponent, ui::widgets::node::NodePortLocations};
+
+        let mut app = App::new();
+        app.init_resource::<Time>()
+            .init_resource::<crate::core::state::TonaRackState>()
+            .init_resource::<super::super::PortVisualMap>()
+            .add_systems(Update, update_cable_physics_screen_space);
+
+        let projection = bevy::math::proj::orthographic(0.0, 800.0, 0.0, 600.0, 0.0, 1000.0);
+        let cam_entity = app
+            .world_mut()
+            .spawn((
+                Camera {
+                    viewport: Some(Viewport {
+                        physical_position: UVec2::ZERO,
+                        physical_size: UVec2::new(800, 600),
+                        ..default()
+                    }),
+                    computed: ComputedCameraValues {
+                        clip_from_view: projection,
+                        target_info: Some(RenderTargetInfo {
+                            physical_size: UVec2::new(800, 600),
+                            ..default()
+                        }),
+                        ..default()
+                    },
+                    ..default()
+                },
+                GlobalTransform::default(),
+                crate::ui::editor::CableCamera,
+            ))
+            .id();
+        app.world_mut().spawn((
+            crate::ui::editor::GraphEditorWorld,
+            bevy::ui::UiGlobalTransform::default(),
+        ));
+
+        let osc_def = || NodeDefinition {
+            name: "Oscillator".into(),
+            inputs: vec![PortDefinition::new(
+                "fm",
+                vec![DataType::Audio, DataType::Control],
+                PortType::Optional,
+                "FM",
+            )],
+            outputs: vec![PortDefinition::new(
+                "out",
+                vec![DataType::Audio],
+                PortType::Mandatory,
+                "Out",
+            )],
+        };
+        let ctrl_def = NodeDefinition {
+            name: "CtrlOnly".into(),
+            inputs: vec![PortDefinition::new(
+                "cv_in",
+                vec![DataType::Control],
+                PortType::Optional,
+                "CV In",
+            )],
+            outputs: vec![PortDefinition::new(
+                "cv_out",
+                vec![DataType::Control],
+                PortType::Mandatory,
+                "CV Out",
+            )],
+        };
+
+        let osc1 = NodeId::new();
+        let osc2 = NodeId::new();
+        let ctrl1 = NodeId::new();
+        for (nid, def) in [(osc1, osc_def()), (osc2, osc_def()), (ctrl1, ctrl_def)] {
+            app.world_mut().spawn((
+                nid,
+                NodePortLocations::default(),
+                NodeDefinitionComponent(def),
+            ));
+        }
+
+        let osc1_out_pos = Vec3::new(100.0, 300.0, 0.0);
+        let osc1_fm_pos = Vec3::new(220.0, 300.0, 0.0);
+        let osc2_out_pos = Vec3::new(420.0, 300.0, 0.0);
+        let ctrl1_out_pos = Vec3::new(560.0, 300.0, 0.0);
+        let ctrl1_in_pos = Vec3::new(660.0, 300.0, 0.0);
+        {
+            let mut pvm = app
+                .world_mut()
+                .resource_mut::<super::super::PortVisualMap>();
+            pvm.map
+                .insert((osc1, "out".to_string()), (osc1_out_pos, false));
+            pvm.map
+                .insert((osc1, "fm".to_string()), (osc1_fm_pos, true));
+            pvm.map
+                .insert((osc2, "out".to_string()), (osc2_out_pos, false));
+            pvm.map
+                .insert((ctrl1, "cv_out".to_string()), (ctrl1_out_pos, false));
+            pvm.map
+                .insert((ctrl1, "cv_in".to_string()), (ctrl1_in_pos, true));
+        }
+
+        let screen_offset = Vec2::new(12.0, 0.0);
+        let (fm_screen, osc2_out_screen, ctrl_in_screen, osc2_cursor_world, ctrl_cursor_world) = {
+            let cam = app.world().get::<Camera>(cam_entity).unwrap();
+            let gt = app.world().get::<GlobalTransform>(cam_entity).unwrap();
+            let fm_s = cam.world_to_viewport(gt, osc1_fm_pos).unwrap() + screen_offset;
+            let o2_s = cam.world_to_viewport(gt, osc2_out_pos).unwrap() + screen_offset;
+            let ci_s = cam.world_to_viewport(gt, ctrl1_in_pos).unwrap() + screen_offset;
+            let o2_w = cam.viewport_to_world_2d(gt, o2_s).unwrap();
+            let ci_w = cam.viewport_to_world_2d(gt, ci_s).unwrap();
+            (
+                fm_s,
+                o2_s,
+                ci_s,
+                Vec3::new(o2_w.x, o2_w.y, 0.0),
+                Vec3::new(ci_w.x, ci_w.y, 0.0),
+            )
+        };
+
+        let segs = init_cable_segments_with_weight(osc1_out_pos, osc1_fm_pos, CABLE_WEIGHT_CONTROL);
+        let cable_entity = app
+            .world_mut()
+            .spawn((
+                Cable3d {
+                    source_node: Some(osc1),
+                    source_pin: Some("out".to_string()),
+                    mouse_target: Some(fm_screen),
+                    is_drag: true,
+                    segments: segs.clone(),
+                    previous_segments: segs,
+                    weight: CABLE_WEIGHT_CONTROL,
+                    ..default()
+                },
+                Visibility::Visible,
+            ))
+            .id();
+
+        let step = |app: &mut App| {
+            app.world_mut()
+                .resource_mut::<Time>()
+                .advance_by(std::time::Duration::from_millis(16));
+            app.update();
+        };
+
+        // 1. Valid same-node Audio self-feedback magnetically snaps into the target socket.
+        step(&mut app);
+        let cable = app.world().get::<Cable3d>(cable_entity).unwrap();
+        assert_eq!(cable.color, WIRE_SNAP_VALID);
+        let tip = *cable.segments.last().unwrap();
+        assert!(
+            tip.distance(osc1_fm_pos) < 1e-3,
+            "Valid Audio self-feedback should snap to socket, got {tip:?} vs {osc1_fm_pos:?}"
+        );
+
+        // 2. Invalid same-direction hover (`out -> out`) stays unseated at the pointer.
+        app.world_mut()
+            .get_mut::<Cable3d>(cable_entity)
+            .unwrap()
+            .mouse_target = Some(osc2_out_screen);
+        step(&mut app);
+        let cable = app.world().get::<Cable3d>(cable_entity).unwrap();
+        assert_eq!(cable.color, WIRE_SNAP_INVALID);
+        let tip = *cable.segments.last().unwrap();
+        assert!(
+            tip.distance(osc2_cursor_world) < 1e-3,
+            "Invalid out->out drag tip must track pointer {osc2_cursor_world:?}, got {tip:?}"
+        );
+        assert!(
+            tip.distance(osc2_out_pos) > 10.0,
+            "Invalid out->out drag tip must not snap into socket {osc2_out_pos:?}"
+        );
+
+        // 3. Invalid Control-only self-loop (`cv_out -> cv_in`) stays unseated at the pointer.
+        {
+            let mut c = app.world_mut().get_mut::<Cable3d>(cable_entity).unwrap();
+            c.source_node = Some(ctrl1);
+            c.source_pin = Some("cv_out".to_string());
+            c.mouse_target = Some(ctrl_in_screen);
+        }
+        step(&mut app);
+        let cable = app.world().get::<Cable3d>(cable_entity).unwrap();
+        assert_eq!(cable.color, WIRE_SNAP_INVALID);
+        let tip = *cable.segments.last().unwrap();
+        assert!(
+            tip.distance(ctrl_cursor_world) < 1e-3,
+            "Invalid Control self-loop tip must track pointer {ctrl_cursor_world:?}, got {tip:?}"
+        );
+        assert!(
+            tip.distance(ctrl1_in_pos) > 10.0,
+            "Invalid Control self-loop tip must not snap into socket {ctrl1_in_pos:?}"
         );
     }
 }

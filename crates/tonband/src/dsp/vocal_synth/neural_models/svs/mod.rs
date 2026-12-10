@@ -11,6 +11,7 @@ pub mod duration_plan;
 pub mod ops;
 pub mod phonemizer;
 pub mod reflow_f0;
+mod registry;
 pub mod vocoder_nsf;
 
 use alloc::{format, string::String, sync::Arc, vec, vec::Vec};
@@ -26,7 +27,6 @@ use serde::Deserialize;
 
 #[cfg(not(target_arch = "wasm32"))]
 use self::ops::SubphraseWorkerLease;
-pub use self::ops::svs_worker_spawn_count;
 use self::{
     acoustic::{
         CONTEXT_PAD_FRAMES, SPK_EN_ALTO_2, SPK_EN_BARITONE_1, SPK_EN_SOPRANO_1, SPK_EN_TENOR_1,
@@ -43,12 +43,19 @@ use self::{
         resample_cubic_to_length, warp_svs_formants_48k_with_f0,
     },
 };
+pub use self::{
+    ops::svs_worker_spawn_count,
+    registry::{
+        clear_registered_techsinger_svs, has_registered_techsinger_svs,
+        register_techsinger_svs_bytes,
+    },
+};
 use super::{
     super::{
         SungSyllableNote, VoicePreset, VoiceSynthConfig, sung_syllables::remove_dc_slice_in_place,
     },
-    ENV_FLM_MODEL_DIR, MODEL_CACHE_NAMESPACES, is_external_tts_disabled, resolve_cache_home_os,
-    resolve_user_home_os, resolve_voice_cache_dir,
+    ENV_FLM_MODEL_DIR, MODEL_CACHE_NAMESPACES, configured_model_cache_dir,
+    is_external_tts_disabled, resolve_cache_home_os, resolve_user_home_os, resolve_voice_cache_dir,
     rvq_sung::{
         ENV_FLM_VOICE_MODEL, is_flm_serve_reachable, looks_like_filesystem_path, read_trimmed_env,
     },
@@ -208,7 +215,7 @@ fn find_svs_in_base(base: &Path) -> Option<PathBuf> {
 /// Resolves the active local `techsinger_svs.safetensors` path when installed and permitted.
 #[must_use]
 pub fn resolve_local_techsinger_svs_model() -> Option<PathBuf> {
-    if is_external_tts_disabled() {
+    if cfg!(target_arch = "wasm32") || is_external_tts_disabled() {
         return None;
     }
     if let Some(vm) = read_trimmed_env(ENV_FLM_VOICE_MODEL) {
@@ -233,6 +240,12 @@ pub fn resolve_local_techsinger_svs_model() -> Option<PathBuf> {
             crate::logging::debug!("FLM_MODEL_DIR invalid UTF-8: {err}");
             return None;
         }
+    }
+
+    if let Some(dir) = configured_model_cache_dir()
+        && let Some(found) = find_svs_in_base(&dir)
+    {
+        return Some(found);
     }
 
     if let Some(cache_root) = resolve_cache_home_os() {
@@ -264,15 +277,32 @@ pub fn resolve_local_techsinger_svs_model() -> Option<PathBuf> {
     None
 }
 
-/// Returns `true` when `TechSinger` + `HifiGAN_NSF` local weights are installed and selected.
+/// Returns `true` when `TechSinger` + `HifiGAN_NSF` weights are registered in memory or installed.
 #[must_use]
 pub fn is_techsinger_svs_available() -> bool {
+    if is_external_tts_disabled() {
+        return false;
+    }
+    if registry::get_registered_svs_engine().is_some() {
+        return true;
+    }
     resolve_local_techsinger_svs_model().is_some()
 }
 
-/// Returns a stable 64-bit fingerprint for the active SVS checkpoint and `phone_set.json` `(path, len, mtime)`.
+/// Returns a stable 64-bit fingerprint for the active SVS checkpoint (in-memory or on disk).
 #[must_use]
 pub fn active_svs_checkpoint_fingerprint() -> Option<u64> {
+    if is_external_tts_disabled() {
+        return None;
+    }
+    if let Some(engine) = registry::get_registered_svs_engine() {
+        let mut h = FNV1A_OFFSET;
+        fnv_mix(&mut h, SVS_CACHE_SCHEMA_SALT);
+        fnv_mix(&mut h, &[0xFC]);
+        fnv_mix(&mut h, SVS_CACHE_FILE_PREFIX.as_bytes());
+        fnv_mix(&mut h, &engine.weights_fingerprint.to_le_bytes());
+        return Some(h);
+    }
     let path = resolve_local_techsinger_svs_model()?;
     let mut h = FNV1A_OFFSET;
     fnv_mix(&mut h, SVS_CACHE_SCHEMA_SALT);
@@ -370,11 +400,16 @@ pub fn try_render_notes_with_techsinger_svs(
     {
         return false;
     }
-    let Some(st_path) = resolve_local_techsinger_svs_model() else {
-        return false;
-    };
-    let Some(engine) = load_or_get_cached_svs_engine(&st_path) else {
-        return false;
+    let engine = if let Some(registered) = registry::get_registered_svs_engine() {
+        registered
+    } else {
+        let Some(st_path) = resolve_local_techsinger_svs_model() else {
+            return false;
+        };
+        let Some(loaded) = load_or_get_cached_svs_engine(&st_path) else {
+            return false;
+        };
+        loaded
     };
 
     let total_frames = left.len().min(right.len());

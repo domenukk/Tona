@@ -202,6 +202,85 @@ pub fn resolve_relative_sample_path(
     Err(searched)
 }
 
+/// Resolves a relative `.nam` neural amp model file path against project and bundled model roots.
+///
+/// Search order:
+/// 1. `<project_dir>/<path>` (or absolute `<path>`)
+/// 2. `<project_dir>/models/<path>`, `<project_dir>/amps/<path>`, `<project_dir>/.tona/models/<path>`
+/// 3. Uploaded samples directory (`<uploaded>/<path>`)
+/// 4. Bundled `assets/models/<path>`, `assets/nam/<path>`, `public/models/<path>`
+///
+/// # Errors
+/// Returns `Err(searched_paths)` when the model file does not exist in any candidate directory.
+#[cfg(feature = "std")]
+pub fn resolve_relative_model_path(
+    raw_path: &str,
+    project_dir: Option<&std::path::Path>,
+) -> Result<String, alloc::vec::Vec<std::path::PathBuf>> {
+    let trimmed = raw_path.trim();
+    let rel_path = std::path::Path::new(trimmed);
+    if rel_path.is_absolute() && rel_path.is_file() {
+        return Ok(canonicalize_matched_sample_path(rel_path.to_path_buf()));
+    }
+    let p_dir = project_dir.map_or_else(
+        || match std::env::current_dir() {
+            Ok(cwd) => cwd,
+            Err(err) => {
+                tracing::debug!(error = %err, "current_dir unavailable; resolving models against '.'");
+                std::path::PathBuf::from(".")
+            }
+        },
+        std::path::Path::to_path_buf,
+    );
+    let mut searched = alloc::vec::Vec::new();
+    let direct_candidates = [
+        p_dir.join(rel_path),
+        p_dir.join("models").join(rel_path),
+        p_dir.join("amps").join(rel_path),
+        p_dir.join(".tona/models").join(rel_path),
+        p_dir.join("assets/models").join(rel_path),
+        p_dir.join("assets/nam").join(rel_path),
+        std::path::PathBuf::from("assets/models").join(rel_path),
+        std::path::PathBuf::from("assets/nam").join(rel_path),
+        std::path::PathBuf::from("public/models").join(rel_path),
+    ];
+    for cand in direct_candidates {
+        if !searched.contains(&cand) {
+            searched.push(cand.clone());
+        }
+        if cand.is_file() {
+            return Ok(canonicalize_matched_sample_path(cand));
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        if std::path::Path::new("../Cargo.toml").is_file() {
+            for rel in ["../assets/models", "../assets/nam"] {
+                let cand = std::path::PathBuf::from(rel).join(rel_path);
+                if !searched.contains(&cand) {
+                    searched.push(cand.clone());
+                }
+                if cand.is_file() {
+                    return Ok(canonicalize_matched_sample_path(cand));
+                }
+            }
+        }
+        if let Some(dir) = std::env::var_os("CARGO_MANIFEST_DIR").map(std::path::PathBuf::from) {
+            let root = dir.join("../..");
+            for rel in ["assets/models", "assets/nam"] {
+                let cand = root.join(rel).join(rel_path);
+                if !searched.contains(&cand) {
+                    searched.push(cand.clone());
+                }
+                if cand.is_file() {
+                    return Ok(canonicalize_matched_sample_path(cand));
+                }
+            }
+        }
+    }
+    Err(searched)
+}
+
 #[cfg(feature = "std")]
 fn canonicalize_matched_sample_path(path: std::path::PathBuf) -> String {
     match std::fs::canonicalize(&path) {

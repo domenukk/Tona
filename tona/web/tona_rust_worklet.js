@@ -278,6 +278,10 @@
             this.hasPrevSample = false;
             this.maxSampleJump = 0.0;
             this.glitchClickCount = 0;
+            this.seekSmoothFromL = 0.0;
+            this.seekSmoothFromR = 0.0;
+            this.seekSmoothPos = 0;
+            this.seekSmoothTotal = 0;
             this.scriptReloadCount = 0;
             this.scheduleSyncCount = 0;
             this.paramUpdateCount = 0;
@@ -474,6 +478,8 @@
             this.hasPrevSample = false;
             this.prevSampleL = 0.0;
             this.prevSampleR = 0.0;
+            this.seekSmoothTotal = 0;
+            this.seekSmoothPos = 0;
             if (isWasmMemory(msg.wasmMemory))
                 this.wasmMemory = msg.wasmMemory;
             if (typeof SharedArrayBuffer !== 'undefined' && msg.sharedAudioSab instanceof SharedArrayBuffer && msg.sharedIndexSab instanceof SharedArrayBuffer) {
@@ -1004,6 +1010,12 @@
                         this.lastShortLufs = LUFS_SILENCE_FLOOR;
                     }
                     if (Math.abs(tb - this.currentBeat) > 1e-3 || !this.isPlaying || tb <= 1e-3) {
+                        if (this.isPlaying && this.hasPrevSample) {
+                            this.seekSmoothFromL = this.prevSampleL;
+                            this.seekSmoothFromR = this.prevSampleR;
+                            this.seekSmoothPos = 0;
+                            this.seekSmoothTotal = 256;
+                        }
                         this.currentBeat = tb;
                         this.lastScheduledStep16 = -1;
                         this.wasmRuntime?.seek_to_beat_warm?.(this.currentBeat, Number(msg.preRollBeats ?? 0.25));
@@ -1468,6 +1480,20 @@
             }
             if (this.wasmPluginHost && this.wasmPluginHost.activeCount > 0)
                 this.wasmPluginHost.processChain(left, right, left, right, left.length);
+            if (this.seekSmoothTotal > 0 && left.length > 0) {
+                const total = this.seekSmoothTotal;
+                for (let i = 0; i < left.length && this.seekSmoothPos < total; i++) {
+                    const w = 0.5 - 0.5 * Math.cos(Math.PI * ((this.seekSmoothPos + 1) / total));
+                    left[i] = this.seekSmoothFromL * (1.0 - w) + left[i] * w;
+                    if (right !== left)
+                        right[i] = this.seekSmoothFromR * (1.0 - w) + right[i] * w;
+                    this.seekSmoothPos += 1;
+                }
+                if (this.seekSmoothPos >= total) {
+                    this.seekSmoothTotal = 0;
+                    this.seekSmoothPos = 0;
+                }
+            }
             if (this.activeTakeRecording && this.activeTakeRecording.autoPunch && this.activeTakeRecording.inPunchWindow && this.isPlaying && (this.currentBeat < prevBeat - 1e-3 || this.currentBeat >= this.activeTakeRecording.punchOutBeat - 1e-4) && this.takeTotalFrames > 0)
                 this._rollAutoPunchCycle(this.activeTakeRecording);
             if (this.wasmRuntime) {
@@ -1718,7 +1744,7 @@
                 if (typeof data.loopEnabled === 'boolean')
                     state.loopEnabled = data.loopEnabled;
             }
-            if (typeof data.currentBeat === 'number' && Number.isFinite(data.currentBeat) && (state.isPlaying || data.type !== 'telemetry')) {
+            if (typeof data.currentBeat === 'number' && Number.isFinite(data.currentBeat) && (state.isPlaying || (data.type !== 'telemetry' && data.type !== 'script_loaded'))) {
                 const prevAnchor = typeof state.anchorBeat === 'number' ? state.anchorBeat : state.currentBeat;
                 if (!state.isPlaying)
                     state.hasWrappedLoop = false;
@@ -1990,7 +2016,7 @@
                 }
                 gScope.__tonaActiveScriptNode = scriptNode;
                 scriptNode.onaudioprocess = (ev) => { const ob = ev.outputBuffer; stereoPair[0] = ob.getChannelData(0); stereoPair[1] = ob.numberOfChannels > 1 ? ob.getChannelData(1) : stereoPair[0]; proc.process(emptyInputs, outputsWrapper); };
-                scriptNode.connect(audioCtx.destination);
+                scriptNode.connect((globalThis.TonaLiveSessionBridge?.ensureOutputGainNode?.(audioCtx)) ?? audioCtx.destination);
                 return scriptNode;
             };
             const wrapperPort = {
@@ -2107,7 +2133,7 @@
             if (!audioCtx.audioWorklet || typeof audioCtx.audioWorklet.addModule !== 'function' || typeof AudioWorkletNode !== 'function')
                 return fallback();
             Promise.all([audioCtx.audioWorklet.addModule('wasm_plugin_host.js').then(() => audioCtx.audioWorklet.addModule('live_session_bridge.js')).then(() => audioCtx.audioWorklet.addModule('tona_rust_worklet.js')).then(() => audioCtx.audioWorklet.addModule('pkg/tonband_wasm.js')), wasmBytesPromise])
-                .then(([, wasmBytes]) => { const node = new AudioWorkletNode(audioCtx, 'tona-rust-audio-worklet-processor', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] }); node.connect(audioCtx.destination); node.port.onmessage = onMessage; onNodeReady(node, wasmBytes, false); })
+                .then(([, wasmBytes]) => { const node = new AudioWorkletNode(audioCtx, 'tona-rust-audio-worklet-processor', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] }); node.connect((globalThis.TonaLiveSessionBridge?.ensureOutputGainNode?.(audioCtx)) ?? audioCtx.destination); node.port.onmessage = onMessage; onNodeReady(node, wasmBytes, false); })
                 .catch((err) => { console.warn('[TonaRustWorklet] AudioWorklet addModule failed, falling back to ScriptProcessorNode:', err); fallback(); });
         }
     }

@@ -266,6 +266,7 @@ pub const REMOVED_PARAM_SPELLINGS: &[(&str, &str)] = &[
     ("length", "dur"),
     ("len", "dur"),
     ("backend", "model"),
+    ("engine", "model"),
     ("retune", "speed"),
     ("palette", "theme"),
     ("formant_shift", "formant"),

@@ -30,136 +30,36 @@ fn hit(t, pat, ms, v) {
     t.humanize(timing: ms, vel: v)
 }
 fn kit_pop() {
-    hit(
-        kick,
-        kick_pop,
-        4ms,
-        0.1,
-    )
-    hit(
-        snare,
-        snare_back,
-        5ms,
-        0.12,
-    )
-    hit(
-        clap,
-        clap_back,
-        7ms,
-        0.12,
-    )
-    hit(
-        hat_c,
-        hat_8ths,
-        6ms,
-        0.16,
-    )
+    hit(kick, kick_pop, 4ms, 0.1)
+    hit(snare, snare_back, 5ms, 0.12)
+    hit(clap, clap_back, 7ms, 0.12)
+    hit(hat_c, hat_8ths, 6ms, 0.16)
     hat_o hat_lift
 }
 fn kit_verse() {
-    hit(
-        kick,
-        kick_verse,
-        4ms,
-        0.1,
-    )
-    hit(
-        snare,
-        snare_back,
-        5ms,
-        0.12,
-    )
-    hit(
-        hat_c,
-        hat_8ths,
-        6ms,
-        0.16,
-    )
+    hit(kick, kick_verse, 4ms, 0.1)
+    hit(snare, snare_back, 5ms, 0.12)
+    hit(hat_c, hat_8ths, 6ms, 0.16)
     hat_o hat_lift
 }
 fn kit_fusion() {
-    hit(
-        kick,
-        kick_fusion,
-        4ms,
-        0.1,
-    )
-    hit(
-        snare,
-        snare_fusion,
-        5ms,
-        0.12,
-    )
-    hit(
-        hat_c,
-        hat_16ths,
-        6ms,
-        0.16,
-    )
+    hit(kick, kick_fusion, 4ms, 0.1)
+    hit(snare, snare_fusion, 5ms, 0.12)
+    hit(hat_c, hat_16ths, 6ms, 0.16)
 }
 fn perc_pop() {
-    hit(
-        tamb,
-        tamb_8ths,
-        7ms,
-        0.16,
-    )
-    hit(
-        shaker,
-        shaker_16ths,
-        7ms,
-        0.16,
-    )
+    hit(tamb, tamb_8ths, 7ms, 0.16)
+    hit(shaker, shaker_16ths, 7ms, 0.16)
 }
 fn break_kit() {
-    hit(
-        kick,
-        kick_four,
-        4ms,
-        0.1,
-    )
-    hit(
-        clap,
-        clap_back,
-        7ms,
-        0.12,
-    )
-    hit(
-        conga_hi,
-        conga_hi_talk,
-        5ms,
-        0.12,
-    )
-    hit(
-        conga_lo,
-        conga_lo_talk,
-        5ms,
-        0.12,
-    )
-    hit(
-        bongo,
-        bongo_talk,
-        7ms,
-        0.16,
-    )
-    hit(
-        cowbell,
-        cowbell_talk,
-        5ms,
-        0.12,
-    )
-    hit(
-        tamb,
-        tamb_16ths,
-        7ms,
-        0.16,
-    )
-    hit(
-        shaker,
-        shaker_16ths,
-        7ms,
-        0.16,
-    )
+    hit(kick, kick_four, 4ms, 0.1)
+    hit(clap, clap_back, 7ms, 0.12)
+    hit(conga_hi, conga_hi_talk, 5ms, 0.12)
+    hit(conga_lo, conga_lo_talk, 5ms, 0.12)
+    hit(bongo, bongo_talk, 7ms, 0.16)
+    hit(cowbell, cowbell_talk, 5ms, 0.12)
+    hit(tamb, tamb_16ths, 7ms, 0.16)
+    hit(shaker, shaker_16ths, 7ms, 0.16)
 }
 fn fill_bar() {
     snare snare_fill
@@ -218,63 +118,37 @@ fn ep_fusion_comp() {
     shape_keys(epiano)
 }
 fn pad_verse() {
-    organ.follow(harmony, [<5 8 10> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _])
+    organ.follow(harmony, [<5 8 10> ~ ~ ~  ~:8  ~ ~ ~ _])
     organ.vel(0.55 -> 0.7)
-    strings.follow(harmony, [<8 10 12> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _])
+    strings.follow(harmony, [<8 10 12> ~ ~ ~  ~:8  ~ ~ ~ _])
     strings.vel(0.45 -> 0.62)
 }
 fn pad_chorus() {
-    organ.follow(harmony, [<5 8 10> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _])
+    organ.follow(harmony, [<5 8 10> ~ ~ ~  ~:8  ~ ~ ~ _])
     organ.vel(0.64 -> 0.78)
-    strings.follow(harmony, [<8 10 12 15> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _])
+    strings.follow(harmony, [<8 10 12 15> ~ ~ ~  ~:8  ~ ~ ~ _])
     strings.vel(0.76 -> 0.92)
 }
 fn parade_band() {
-    hit(
-        kick,
-        kick_light,
-        4ms,
-        0.1,
-    )
-    hit(
-        rim,
-        snare_rim,
-        5ms,
-        0.12,
-    )
-    hit(
-        hat_c,
-        hat_8ths,
-        6ms,
-        0.16,
-    )
-    hit(
-        tamb,
-        tamb_16ths,
-        7ms,
-        0.16,
-    )
-    hit(
-        cowbell,
-        cowbell_bounce,
-        4ms,
-        0.1,
-    )
-    hit(
-        woodblock,
-        wood_bounce,
-        4ms,
-        0.1,
-    )
+    hit(kick, kick_light, 4ms, 0.1)
+    hit(rim, snare_rim, 5ms, 0.12)
+    hit(hat_c, hat_8ths, 6ms, 0.16)
+    hit(tamb, tamb_16ths, 7ms, 0.16)
+    hit(cowbell, cowbell_bounce, 4ms, 0.1)
+    hit(woodblock, wood_bounce, 4ms, 0.1)
     bass_bounce()
     piano_oompah()
     gtr_skank()
 }
 fn brass_chorus_stabs() {
-    tpt_stac.follow(harmony, [ <8 10 12> ~ _ _  _ _ _         _  _ _ _         _  _         _ <8 10 12> _
-                             | <8 10 12> ~ _ _  _ _ _         _  _ _ _         _  <8 10 12> _ <8 10 12> ~
-                             | _         _ _ _  _ _ <8 10 12> ~  _ _ _         _  _         _ <8 10 12> _
-                             | <8 10 12> ~ ~ _  _ _ _         _  _ _ <8 10 12> _  <8 10 12> ~ ~         _ ])
+    tpt_stac.follow(harmony, [ <8 10 12> ~ _ _  _ _ _         _
+                               _ _ _         _  _         _ <8 10 12> _
+                             | <8 10 12> ~ _ _  _ _ _         _
+                               _ _ _         _  <8 10 12> _ <8 10 12> ~
+                             | _         _ _ _  _ _ <8 10 12> ~
+                               _ _ _         _  _         _ <8 10 12> _
+                             | <8 10 12> ~ ~ _  _ _ _         _
+                               _ _ <8 10 12> _  <8 10 12> ~ ~         _ ])
     tpt_stac.vel(0.8 -> 0.96).humanize(timing: 6ms, vel: 0.12)
     fhorn_stac.follow(harmony, [ <5 8> ~ _ _  _ _ _     _  _ _ _     _  _     _ <5 8> _
                                | <5 8> ~ _ _  _ _ _     _  _ _ _     _  <5 8> _ <5 8> ~
@@ -291,29 +165,35 @@ fn brass_chorus_stabs() {
                              | _      _ _ _  _ _ <5 10> ~  _ _ _      _  _      _ <5 10> _
                              | <5 10> ~ ~ _  _ _ _      _  _ _ <5 10> _  <5 10> ~ ~      _ ])
     sax_alto.nudge(-3ms).vel(0.76 -> 0.92).humanize(timing: 6ms, vel: 0.12)
-    syn_brass.follow(harmony, [ <5 8 10> ~ _ _  _ _ _        _  _ _ _        _  _        _ <5 8 10> _
-                              | <5 8 10> ~ _ _  _ _ _        _  _ _ _        _  <5 8 10> _ <5 8 10> ~
-                              | _        _ _ _  _ _ <5 8 10> ~  _ _ _        _  _        _ <5 8 10> _
-                              | <5 8 10> ~ ~ _  _ _ _        _  _ _ <5 8 10> _  <5 8 10> ~ ~        _ ])
+    syn_brass.follow(harmony, [ <5 8 10> ~ _ _  _ _ _        _
+                                _ _ _        _  _        _ <5 8 10> _
+                              | <5 8 10> ~ _ _  _ _ _        _
+                                _ _ _        _  <5 8 10> _ <5 8 10> ~
+                              | _        _ _ _  _ _ <5 8 10> ~
+                                _ _ _        _  _        _ <5 8 10> _
+                              | <5 8 10> ~ ~ _  _ _ _        _
+                                _ _ <5 8 10> _  <5 8 10> ~ ~        _ ])
     syn_brass.vel(0.74 -> 0.9).humanize(timing: 6ms, vel: 0.12)
 }
 fn brass_chant_stabs() {
-    tpt_stac.follow(harmony, [ <8 10 12> ~ _ _  _ _ _ _  _ _ _ _  _         _ _         _
-                             | _         _ _ _  _ _ _ _  _ _ _ _  <8 10 12> _ <8 10 12> ~ ])
+    tpt_stac.follow(harmony, [ <8 10 12> ~         _ _          _:12
+                             | _:12      <8 10 12> _ <8 10 12>  ~    ])
     tpt_stac.vel(0.78 -> 0.94).humanize(timing: 6ms, vel: 0.12)
-    fhorn_stac.follow(harmony, [ <5 8> ~ _ _  _ _ _ _  _ _ _ _  _     _ _     _
-                               | _     _ _ _  _ _ _ _  _ _ _ _  <5 8> _ <5 8> ~ ])
+    fhorn_stac.follow(harmony, [ <5 8> ~     _ _      _:12
+                               | _:12  <5 8> _ <5 8>  ~    ])
     fhorn_stac.nudge(4ms).vel(0.76 -> 0.9).humanize(timing: 7ms, vel: 0.12)
-    tbn_stac.follow(harmony, [ 1 ~ _ _  _ _ _ _  _ _ _ _  _ _ _ _
-                             | _ _ _ _  _ _ _ _  _ _ _ _  1 _ 1 ~ ])
+    tbn_stac.follow(harmony, [ 1    ~ _ _  _:12
+                             | _:12 1 _ 1  ~    ])
     tbn_stac.nudge(7ms).vel(0.78 -> 0.92).humanize(timing: 7ms, vel: 0.12)
-    sax_alto.follow(harmony, [ <5 10> ~ _ _  _ _ _ _  _ _ _ _  _      _ _      _
-                             | _      _ _ _  _ _ _ _  _ _ _ _  <5 10> _ <5 10> ~ ])
+    sax_alto.follow(harmony, [ <5 10> ~      _ _       _:12
+                             | _:12   <5 10> _ <5 10>  ~    ])
     sax_alto.nudge(-3ms).vel(0.74 -> 0.9).humanize(timing: 6ms, vel: 0.12)
 }
 fn brass_lift_stabs() {
-    tpt_stac.follow(harmony, [ _         _ _ _          _ _ _         _  <8 10 12> ~ _ _  <8 10 12> ~ _ _
-                             | <8 10 12> ~ _ <8 10 12>  ~ _ <8 10 12> ~  _         _ _ _  _         _ _ _ ])
+    tpt_stac.follow(harmony, [ _         _ _ _          _ _ _         _
+                               <8 10 12> ~ _ _  <8 10 12> ~ _ _
+                             | <8 10 12> ~ _ <8 10 12>  ~ _ <8 10 12> ~
+                               _         _ _ _  _         _ _ _ ])
     tpt_stac.vel(0.76 -> 0.92).humanize(timing: 6ms, vel: 0.12)
     tbn_stac.follow(harmony, [ _ _ _ _  _ _ _ _  1 ~ _ _  1 ~ _ _
                              | 1 ~ _ 1  ~ _ 1 ~  _ _ _ _  _ _ _ _ ])
@@ -401,6 +281,7 @@ fn chant_voices() {
 lead_vox = Voice(
     voice: #nova,
     model: #flm,
+    fallback: #formant,
     vibrato: 0.04,
     formant: 0,
     breathiness: 0,
@@ -410,6 +291,7 @@ lead_vox = Voice(
 girls = Voice(
     voice: #choir,
     model: #flm,
+    fallback: #formant,
     vibrato: 0.04,
     formant: 0,
     breathiness: 0,
@@ -421,6 +303,7 @@ girls = Voice(
 whoop_f = Voice(
     voice: #shimmer,
     model: #flm,
+    fallback: #formant,
     vibrato: 0.04,
     formant: 0,
     breathiness: 0.04,
@@ -430,6 +313,7 @@ whoop_f = Voice(
 call_f = Voice(
     voice: #nova,
     model: #flm,
+    fallback: #formant,
     vibrato: 0.01,
     formant: 0,
     breathiness: 0,
@@ -441,6 +325,7 @@ call_f = Voice(
 male_hi = Voice(
     voice: #echo,
     model: #flm,
+    fallback: #formant,
     vibrato: 0.02,
     formant: 0,
     breathiness: 0,
@@ -450,6 +335,7 @@ male_hi = Voice(
 male_lo = Voice(
     voice: #fable,
     model: #flm,
+    fallback: #formant,
     vibrato: 0.02,
     formant: 0,
     breathiness: 0,
@@ -457,25 +343,8 @@ male_lo = Voice(
 )
     .male_clean()
 
-lead_vox.duck(
-    gtr_funk,
-    piano,
-    organ,
-    strings,
-    brass_bus,
-    amount: 0.22,
-    release: 72ms,
-)
-girls.duck(
-    gtr_funk,
-    gtr_stac,
-    piano,
-    organ,
-    strings,
-    brass_bus,
-    amount: 0.3,
-    release: 72ms,
-)
+lead_vox.duck(gtr_funk, piano, organ, strings, brass_bus, amount: 0.22, release: 72ms)
+girls.duck(gtr_funk, gtr_stac, piano, organ, strings, brass_bus, amount: 0.3, release: 72ms)
 
 mix {
     kick         2db     drum_room: -14db
@@ -545,12 +414,12 @@ mix {
         fusion_band()
     }
     at(8bars, dur: 1bar) {
-        tbn_fall [_:8 B2@0.92:6 _:2]
+        tbn_fall [_ _ _ _  _ _ _ _  B2@0.92:6 _ _]
     }
     crash ([ X@0.86:1bar X@0.9:1bar _:3bars
            | X@0.84:1bar _:3bars ])
     at(0bars, dur: 1bar) {
-        glock    [_:8 B4@0.72:1 D#5@0.76:1 F#5@0.8:1 A5@0.84:1  B5@0.86:4]
+        glock    [_ _ _ _  _ _ _ _  B4@0.72:1 D#5@0.76:1 F#5@0.8:1 A5@0.84:1  B5@0.86:4]
     }
     last(1bar) { fill_bar() }
 }
@@ -574,15 +443,15 @@ mix {
     verse_band()
     crash ([X@0.74:1bar _:7bars])
     at(2bars, dur: 1bar) {
-        tpt_stac [_:12 C#4:2 E4:2]
+        tpt_stac [_:12  C#4:2 E4:2]
         tpt_stac.vel(0.72 -> 0.86)
-        sax_alto [_:12 A3:2 C#4:2]
+        sax_alto [_:12  A3:2 C#4:2]
         sax_alto.vel(0.68 -> 0.82)
     }
     at(5bars, dur: 1bar) {
-        tpt_stac [_:12 D#4:2 F#4:2]
+        tpt_stac [_:12  D#4:2 F#4:2]
         tpt_stac.vel(0.72 -> 0.86)
-        sax_alto [_:12 B3:2 D#4:2]
+        sax_alto [_:12  B3:2 D#4:2]
         sax_alto.vel(0.68 -> 0.82)
     }
     lead_vox verse_vox_a8
@@ -651,10 +520,10 @@ mix {
         shape_vox(girls)
     }
     at(7bars, dur: 1bar) {
-        male_hi  [_:2 B3:3 G#3:3 B3:3  G#3:3 _:2]
+        male_hi  [_ _ B3:3 G#3:3  B3:3 G#3:3 _ _]
             "so re so re"
         male_hi.vel(0.96 -> 1)
-        male_lo  [_:2 B2:3 G#2:3 B2:3  G#2:3 _:2]
+        male_lo  [_ _ B2:3 G#2:3  B2:3 G#2:3 _ _]
             "so re so re"
         male_lo.vel(0.96 -> 1)
     }
@@ -703,7 +572,7 @@ mix {
            | X@0.8:1bar  _:3bars ])
     chant_voices()
     at(3bars, dur: 1bar) {
-        whoop_f [_:12 B4:2 E5:2]
+        whoop_f [_:12  B4:2 E5:2]
             "he i"
     }
     last(1bar) { fill_bar() }
@@ -769,12 +638,7 @@ mix {
 }
 
 #chorus_2b 8bars < #chorus_1b {
-    hit(
-        tamb,
-        tamb_16ths,
-        7ms,
-        0.16,
-    )
+    hit(tamb, tamb_16ths, 7ms, 0.16)
     lead_vox chorus_vox_b8
         """
         ki ra ki ra yo i chi
@@ -812,8 +676,8 @@ mix {
     crash crash_8bar
     chant_voices()
     at(4bars, dur: 2bars) {
-        lead_vox [ B4:8 G#4:8
-                 | A4:8 F#4:4 _:4 ]
+        lead_vox [ B4:8  G#4:8
+                 | A4:8  F#4:4  _ _ _ _ ]
             """
             a so
             bo u
@@ -821,7 +685,7 @@ mix {
         shape_vox(lead_vox)
     }
     at(7bars, dur: 1bar) {
-        male_hi  [_:12 B3:2 B3:2]
+        male_hi  [_:12  B3:2 B3:2]
             "so re"
     }
     last(1bar) { fill_bar() }
@@ -834,7 +698,7 @@ mix {
     crash crash_8bar
     fusion_band()
     at(7bars, dur: 1bar) {
-        tbn_fall [_:8 B2@0.92:6 _:2]
+        tbn_fall [_ _ _ _  _ _ _ _  B2@0.92:6 _ _]
     }
     last(1bar) { fill_bar() }
 }
@@ -895,7 +759,7 @@ mix {
         snare.humanize(timing: 5ms, vel: 0.12)
         gtr_funk_groove()
         gtr_funk.vel(0.45 -> 0.92)
-        strings.follow(harmony, [<8 10 12 15> ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~])
+        strings.follow(harmony, [<8 10 12 15> ~:15])
         strings.vel(0.45 -> 0.96)
         tpt_stac.follow(harmony, [<8 10 12> _ _ _  _ _ _ _  <8 10 12> _ _ _  _ _ _ _])
         tpt_stac.vel(0.65 -> 0.98)
@@ -914,23 +778,13 @@ mix {
 #chorus_3a 8bars < #chorus_1a {
     lead_vox.gain = 2.05
     girls.gain = 1
-    hit(
-        tamb,
-        tamb_16ths,
-        7ms,
-        0.16,
-    )
+    hit(tamb, tamb_16ths, 7ms, 0.16)
 }
 
 #chorus_3b 8bars < #chorus_1b {
     lead_vox.gain = 1.95
     girls.gain = 1
-    hit(
-        tamb,
-        tamb_16ths,
-        7ms,
-        0.16,
-    )
+    hit(tamb, tamb_16ths, 7ms, 0.16)
 }
 
 #outro_chant 8bars {
@@ -939,21 +793,16 @@ mix {
     girls.gain = 3.2
     call_f.gain = 2.2
     interlude_band()
-    hit(
-        tamb,
-        tamb_16ths,
-        7ms,
-        0.14,
-    )
+    hit(tamb, tamb_16ths, 7ms, 0.14)
     crash crash_8bar
     chant_voices()
     at(3bars, dur: 1bar) {
-        whoop_f  [_:12 B4:2 E5:2]
+        whoop_f  [_:12  B4:2 E5:2]
             "he i"
     }
     at(4bars, dur: 2bars) {
-        lead_vox [ B4:8 G#4:8
-                 | A4:8 F#4:4 _:4 ]
+        lead_vox [ B4:8  G#4:8
+                 | A4:8  F#4:4  _ _ _ _ ]
             """
             pa re
             e do
@@ -974,19 +823,23 @@ mix {
     }
     at(2bars, dur: 1bar) { fill_bar() }
     at(3bars, dur: 1bar) {
-        kick        [X@0.92:6 X@0.94:6 X@1:4]
-        snare       [X@0.9:6 X@0.92:6 X@0.98:4]
-        crash       [X@0.85:12 X@0.98:4]
-        bass        [E1@0.92:3 _:3 E1@0.92:3 _:3  E1@0.98:4]
-        sub_bass    [E1@0.85:3 _:3 E1@0.85:3 _:3  E1@0.92:4]
-        tpt_stac    [<E4 G#4 B4 E5>@0.88:2 _:4 <E4 G#4 B4 E5>@0.88:2 _:4  <E4 G#4 B4 E5>@0.96:4]
-        fhorn_stac  [<E3 G#3 B3>@0.86:2 _:4 <E3 G#3 B3>@0.86:2 _:4  <E3 G#3 B3>@0.92:4]
-        tbn_stac    [<E2 B2>@0.86:2 _:4 <E2 B2>@0.86:2 _:4  <E2 B2>@0.92:4]
-        sax_alto    [<G#3 B3 E4>@0.84:2 _:4 <G#3 B3 E4>@0.84:2 _:4  <G#3 B3 E4>@0.9:4]
-        syn_brass   [<E3 G#3 B3 E4>@0.86:2 _:4 <E3 G#3 B3 E4>@0.86:2 _:4  <E3 G#3 B3 E4>@0.94:4]
-        piano       [<E3 B3 E4 G#4 B4>@0.88:2 _:4 <E3 B3 E4 G#4 B4>@0.88:2 _:4  <E3 B3 E4 G#4 B4>@0.94:4]
-        gtr_funk    [<E3 B3 E4 G#4>@0.84:2 _:4 <E3 B3 E4 G#4>@0.84:2 _:4  <E3 B3 E4 G#4>@0.9:3 _:1]
-        glock       [_:12 E5@0.84:1 B5@0.78:1 E6@0.72:2]
+        kick        [X@0.92:6 X@0.94:6  X@1:4]
+        snare       [X@0.9:6 X@0.92:6  X@0.98:4]
+        crash       [X@0.85:12  X@0.98:4]
+        bass        [E1@0.92:3 _  _ _ E1@0.92:3 _ _ _  E1@0.98:4]
+        sub_bass    [E1@0.85:3 _  _ _ E1@0.85:3 _ _ _  E1@0.92:4]
+        tpt_stac    [ <E4 G#4 B4 E5>@0.88:2 _ _  _ _ <E4 G#4 B4 E5>@0.88:2
+                      _ _ _ _  <E4 G#4 B4 E5>@0.96:4 ]
+        fhorn_stac  [<E3 G#3 B3>@0.86:2 _ _  _ _ <E3 G#3 B3>@0.86:2  _ _ _ _  <E3 G#3 B3>@0.92:4]
+        tbn_stac    [<E2 B2>@0.86:2 _ _  _ _ <E2 B2>@0.86:2  _ _ _ _  <E2 B2>@0.92:4]
+        sax_alto    [<G#3 B3 E4>@0.84:2 _ _  _ _ <G#3 B3 E4>@0.84:2  _ _ _ _  <G#3 B3 E4>@0.9:4]
+        syn_brass   [ <E3 G#3 B3 E4>@0.86:2 _ _  _ _ <E3 G#3 B3 E4>@0.86:2
+                      _ _ _ _  <E3 G#3 B3 E4>@0.94:4 ]
+        piano       [ <E3 B3 E4 G#4 B4>@0.88:2 _ _  _ _ <E3 B3 E4 G#4 B4>@0.88:2
+                      _ _ _ _  <E3 B3 E4 G#4 B4>@0.94:4 ]
+        gtr_funk    [ <E3 B3 E4 G#4>@0.84:2 _ _  _ _ <E3 B3 E4 G#4>@0.84:2
+                      _ _ _ _  <E3 B3 E4 G#4>@0.9:3 _ ]
+        glock       [_:12  E5@0.84:1 B5@0.78:1 E6@0.72:2]
     }
 }
 

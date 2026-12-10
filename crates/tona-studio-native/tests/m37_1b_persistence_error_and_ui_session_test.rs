@@ -312,3 +312,41 @@ synth lead: PolySynth { waveform: #saw
             .any(|d| { d.severity == tona_studio_protocol::server::DiagnosticSeverity::Error })
     );
 }
+
+#[test]
+fn test_open_project_same_root_reopen_succeeds_while_second_instance_rejects_lock() {
+    let dir = tempdir().expect("create tempdir");
+    let proj_dir = dir.path().join("default");
+    let proj_str = proj_dir.to_str().expect("utf8 path");
+
+    let mut core = StudioCore::new();
+    let mut persistence = WorkerPersistence::new();
+
+    let first = persistence.open_project(&mut core, proj_str);
+    assert!(
+        matches!(first, SaveStatus::SavedLocal { .. }),
+        "Initial open_project must succeed, got: {first:?}"
+    );
+
+    // Duplicate startup OpenProject on the same WorkerPersistence must release its own LOCK fd first.
+    let second = persistence.open_project(&mut core, proj_str);
+    assert!(
+        matches!(second, SaveStatus::SavedLocal { .. }),
+        "Reopening the already-open project root on the same WorkerPersistence must succeed, got: {second:?}"
+    );
+    assert!(persistence.last_save_error().is_none());
+
+    // Genuine cross-instance contention must still fail loudly with Lock error.
+    let mut rival_core = StudioCore::new();
+    let mut rival_persistence = WorkerPersistence::new();
+    let contested = rival_persistence.open_project(&mut rival_core, proj_str);
+    match contested {
+        SaveStatus::Error { message } => {
+            assert!(
+                message.contains("Lock error"),
+                "Expected Lock error for rival instance, got: {message}"
+            );
+        }
+        other => panic!("Expected SaveStatus::Error for rival instance, got: {other:?}"),
+    }
+}

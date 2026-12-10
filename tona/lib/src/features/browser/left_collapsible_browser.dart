@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:tona/src/core/bridge/tona_studio_controller.dart';
 import 'package:tona/src/core/constants/app_constants.dart';
+import 'package:tona/src/core/input/keymap_controller.dart';
 import 'package:tona/src/core/models/studio_models.dart';
 import 'package:tona/src/core/models/studio_preferences_models.dart';
 import 'package:tona/src/core/protocol/studio_protocol.g.dart';
@@ -14,6 +15,10 @@ import 'package:tona/src/features/browser/browser_models.dart';
 
 import '../preferences/preferences_modal.dart';
 import '../preferences/theme_manager.dart';
+import '../sequencer/drum_and_euclidean_matrix_panel.dart'
+    show applyStdlibDrumFillToSource;
+import '../studio/instrument_library_picker_dialog.dart'
+    show InstrumentLibraryCategory, applyStdlibKitToSource;
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 part 'left_collapsible_browser_cards_part.dart';
@@ -348,23 +353,104 @@ class LeftCollapsibleBrowserState extends State<LeftCollapsibleBrowser> {
               : rawPath.startsWith('samples/')
               ? rawPath.substring('samples/'.length)
               : rawPath;
-      widget.controller.spawnSampleChopInstrument(
+      widget.controller.spawnInstrument(
         varName: candidate,
-        samplePath: cleanSample,
+        moduleType: 'Sample("$cleanSample")',
       );
+      widget.controller.selectInstrument(candidate);
       widget.controller.selectWorkbenchTab(StudioWorkbenchTab.samplerChops);
     } else if (item.tab == BrowserTab.presets) {
+      if (item.stdlibKind == StdlibEntryKind.pattern &&
+          item.moduleType != null &&
+          item.moduleType!.trim().isNotEmpty) {
+        final fillName = item.moduleType!.trim();
+        final activeDrum = widget.controller.activeDrumPattern;
+        final voiceId =
+            (activeDrum?.instrumentId.trim().isNotEmpty ?? false)
+                ? activeDrum!.instrumentId.trim()
+                : 'snare';
+        final declared = widget.controller.lens.instruments.any(
+          (InstrumentRoutingLens inst) =>
+              inst.instrumentId.toLowerCase() == voiceId.toLowerCase(),
+        );
+        final updated = applyStdlibDrumFillToSource(
+          widget.controller.sourceCode,
+          voiceId: voiceId,
+          fillName: fillName,
+          sectionName:
+              activeDrum?.sectionName ??
+              widget.controller.lens.sections.firstOrNull?.name,
+          voiceAlreadyDeclared: declared,
+        );
+        widget.controller.loadScript(updated);
+        widget.controller.selectWorkbenchTab(StudioWorkbenchTab.drumMatrix);
+        widget.controller.setHoverInfo('Applied $fillName to $voiceId');
+        return;
+      }
+      if (item.stdlibKind == StdlibEntryKind.fxChain &&
+          item.moduleType != null &&
+          item.moduleType!.trim().isNotEmpty) {
+        final targetInst =
+            widget.controller.selectedInstrumentId ??
+            widget.controller.selectedArrangementTrackId ??
+            widget.controller.lens.instruments.firstOrNull?.instrumentId ??
+            (widget.controller.arrangementTrackStrips.firstOrNull?.trackId ??
+                '');
+        final fxName = item.moduleType!.trim();
+        final tid = widget.controller.resolveTrackIdForDevice(targetInst);
+        final insertIntent = StudioIntentInsertDevice(
+          trackId: tid,
+          deviceType: fxName,
+          slotIndex: 1,
+        );
+        if (targetInst.isNotEmpty) {
+          widget.controller.insertEffect(
+            instrumentId: targetInst,
+            effectModule: fxName,
+          );
+        } else {
+          widget.controller.postIntent(insertIntent);
+        }
+        widget.onIntentDispatched?.call(insertIntent);
+        return;
+      }
+      if (item.stdlibKind == StdlibEntryKind.instrument &&
+          item.moduleType != null &&
+          item.moduleType!.trim().isNotEmpty) {
+        final presetMod = item.moduleType!.trim();
+        final baseVar = _sanitizeIdent(presetMod.toLowerCase());
+        var candidate = baseVar.isEmpty ? 'synth' : baseVar;
+        var suffix = 2;
+        while (widget.controller.lens.instruments.any(
+              (i) => i.instrumentId.toLowerCase() == candidate.toLowerCase(),
+            ) ||
+            widget.controller.arrangementTrackStrips.any(
+              (s) => s.trackId.toLowerCase() == candidate.toLowerCase(),
+            )) {
+          candidate = '${baseVar}_$suffix';
+          suffix++;
+        }
+        widget.controller.deviceChain.spawnInstrument(
+          varName: candidate,
+          moduleType: presetMod,
+        );
+        widget.onIntentDispatched?.call(
+          StudioIntentAddTrack(name: candidate, trackType: presetMod),
+        );
+        return;
+      }
       final addTrackIntent = StudioIntentAddTrack(
         name: item.name,
         trackType: item.moduleType ?? item.trackType,
       );
       widget.onIntentDispatched?.call(addTrackIntent);
-      final matchedPreset = widget.controller.presets.firstWhereOrNull(
-        (p) =>
-            p.id == item.id ||
-            p.id == item.moduleType ||
-            p.name.toLowerCase() == item.name.toLowerCase(),
-      );
+      final matchedPreset = widget.controller.allSongsAndPresets
+          .firstWhereOrNull(
+            (p) =>
+                p.id == item.id ||
+                p.id == item.moduleType ||
+                p.name.toLowerCase() == item.name.toLowerCase(),
+          );
       if (matchedPreset != null && matchedPreset.code.trim().isNotEmpty) {
         widget.controller.loadPreset(matchedPreset);
       } else if (item.presetCode != null &&
@@ -372,10 +458,20 @@ class LeftCollapsibleBrowserState extends State<LeftCollapsibleBrowser> {
         widget.controller.loadNamedPresetScript(
           name: item.name,
           code: item.presetCode!,
+          workspaceFiles: item.presetWorkspaceFiles,
         );
       } else {
         widget.controller.postIntent(addTrackIntent);
       }
+    } else if (item.stdlibKind == StdlibEntryKind.kit &&
+        item.moduleType != null &&
+        item.moduleType!.trim().isNotEmpty) {
+      final updated = applyStdlibKitToSource(
+        widget.controller.sourceCode,
+        item.moduleType!.trim(),
+      );
+      widget.controller.loadScript(updated);
+      return;
     } else {
       final drumSpec = BrowserDrumVoiceSpec.matchItem(item);
       var spawnTrackName = item.name;
@@ -673,22 +769,98 @@ class LeftCollapsibleBrowserState extends State<LeftCollapsibleBrowser> {
       }
     }
 
-    for (final preset in widget.controller.presets) {
+    for (final preset in widget.controller.allSongsAndPresets) {
       final lowerPreset = preset.name.toLowerCase();
       if (seenNames.contains(lowerPreset)) continue;
       seenNames.add(lowerPreset);
+      final browserCat = switch (preset.sourceKind) {
+        TonaPresetSourceKind.userSaved => 'Saved',
+        TonaPresetSourceKind.starter => 'Templates',
+        TonaPresetSourceKind.visual => 'Visuals',
+        TonaPresetSourceKind.example ||
+        TonaPresetSourceKind.suite => 'Examples',
+      };
       result.add(
         BrowserItem(
           id: preset.id.isNotEmpty ? preset.id : 'preset_$lowerPreset',
           name: preset.name,
           tab: BrowserTab.presets,
-          category: 'Templates',
+          category: browserCat,
           description:
               '${preset.genre} • ${preset.bpm.toStringAsFixed(0)} BPM — ${preset.description}',
           moduleType: preset.id,
           trackType: 'synth',
           presetCode: preset.code,
-          tags: <String>[preset.genre.toLowerCase(), 'preset', 'template'],
+          presetWorkspaceFiles:
+              preset.workspaceFiles.isEmpty ? null : preset.workspaceFiles,
+          tags: <String>[
+            preset.genre.toLowerCase(),
+            browserCat.toLowerCase(),
+            'preset',
+            'template',
+            if (preset.relPath.isNotEmpty) preset.relPath.toLowerCase(),
+          ],
+        ),
+      );
+    }
+
+    for (final stdlibEntry in widget.controller.stdlibCatalog) {
+      if (stdlibEntry.kind != StdlibEntryKind.instrument &&
+          stdlibEntry.kind != StdlibEntryKind.fxChain &&
+          stdlibEntry.kind != StdlibEntryKind.kit &&
+          stdlibEntry.kind != StdlibEntryKind.pattern) {
+        continue;
+      }
+      final displayName = LeftCollapsibleBrowser.formatModuleDisplayName(
+        stdlibEntry.name,
+      );
+      final lowerStd = stdlibEntry.name.toLowerCase();
+      if (seenNames.contains(lowerStd) ||
+          seenNames.contains(displayName.toLowerCase())) {
+        continue;
+      }
+      seenNames.add(lowerStd);
+      seenNames.add(displayName.toLowerCase());
+      final isFx = stdlibEntry.kind == StdlibEntryKind.fxChain;
+      final isKit = stdlibEntry.kind == StdlibEntryKind.kit;
+      final isPattern = stdlibEntry.kind == StdlibEntryKind.pattern;
+      final instCat =
+          isKit
+              ? InstrumentLibraryCategory.kits.label
+              : InstrumentLibraryCategory.fromStdlibTopic(
+                stdlibEntry.topic,
+              ).label;
+      result.add(
+        BrowserItem(
+          id: 'stdlib_${_sanitizeIdent(lowerStd)}',
+          name: displayName,
+          tab:
+              (isFx || isPattern) ? BrowserTab.presets : BrowserTab.instruments,
+          category:
+              isFx
+                  ? 'FX Presets'
+                  : (isPattern ? BrowserCategories.patternsAndFills : instCat),
+          description:
+              stdlibEntry.summary.isNotEmpty
+                  ? stdlibEntry.summary
+                  : (isKit
+                      ? 'Standard library kit (kit: #${stdlibEntry.name})'
+                      : (isPattern
+                          ? 'Standard library drum fill (${stdlibEntry.name})'
+                          : 'Standard library ${stdlibEntry.topic} preset')),
+          moduleType: stdlibEntry.name,
+          trackType:
+              isFx ? 'fx' : (isKit ? 'kit' : (isPattern ? 'pattern' : 'synth')),
+          stdlibKind: stdlibEntry.kind,
+          tags: <String>[
+            'stdlib',
+            stdlibEntry.group,
+            stdlibEntry.topic,
+            lowerStd,
+            if (isKit) 'kit',
+            if (isPattern) ...<String>['pattern', 'fill', 'drums'],
+            ...stdlibEntry.aliases.map((a) => a.toLowerCase()),
+          ],
         ),
       );
     }
@@ -736,8 +908,8 @@ class LeftCollapsibleBrowserState extends State<LeftCollapsibleBrowser> {
         child: InkWell(
           key: LeftCollapsibleBrowserKeys.importSampleButton,
           onTap: () async {
-            final imported = await widget.controller.uploadAndLoadSampleFile();
-            if (imported != null && mounted) {
+            final imported = await widget.controller.importMultipleAudioStems();
+            if (imported.isNotEmpty && mounted) {
               setState(() => _selectedCategory = 'All');
               widget.controller.selectWorkbenchTab(
                 StudioWorkbenchTab.samplerChops,
@@ -852,7 +1024,8 @@ class LeftCollapsibleBrowserState extends State<LeftCollapsibleBrowser> {
           ),
           const SizedBox(width: 6.0),
           Tooltip(
-            message: 'Collapse Browser (Cmd+B)',
+            message:
+                'Collapse Browser (${KeymapController.formatDisplayChord('Meta+KeyB')})',
             child: TonaZeroLatencyTap.ink(
               gestureKey: LeftCollapsibleBrowserKeys.toggleCollapseButton,
               onTap: toggleCollapse,

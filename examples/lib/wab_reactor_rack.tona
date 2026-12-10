@@ -3,24 +3,8 @@
 use "stdlib/instruments/bass.tona"
 
 // --- 4. HEAVY DUBSTEP DRUM KIT & 3-LAYER 200 HZ SNARE CANNON ---
-kick = Drum(
-    #kick,
-    pitch: 0.2,
-    decay: 0.48,
-    tone: 0.42,
-    punch: 0,
-    gain: 1.24,
-    analog_drift: 0.14,
-)
-snare = Drum(
-    #snare,
-    pitch: 0.4,
-    decay: 0.4,
-    tone: 0.6,
-    punch: 1,
-    gain: 1.04,
-    analog_drift: 0.14,
-)
+kick  = Drum(#kick, pitch: 0.2, decay: 0.48, tone: 0.42, punch: 0, gain: 1.24, analog_drift: 0.14)
+snare = Drum(#snare, pitch: 0.4, decay: 0.4, tone: 0.6, punch: 1, gain: 1.04, analog_drift: 0.14)
 snare_roll = Drum(
     #snare,
     pitch: 0.48,
@@ -47,14 +31,7 @@ snare_body = Synth(
     gain: 1.28,
 )
 
-clap = Drum(
-    #clap,
-    pitch: 0.52,
-    decay: 0.38,
-    tone: 0.58,
-    gain: 0.86,
-    analog_drift: 0.14,
-)
+clap = Drum(#clap, pitch: 0.52, decay: 0.38, tone: 0.58, gain: 0.86, analog_drift: 0.14)
 hat_c = Drum(
     #hat_closed,
     pitch: 0.46,
@@ -116,22 +93,10 @@ snare_eq = Eq(
     high_freq: 6.8khz,
     high: 1.6db,
 )
-snare_lpf = LowPass(cutoff: 7.2khz, q: 0.707)
-hat_chorus = Chorus(
-    rate: 0.65hz,
-    depth: 0.46,
-    mix: 0.46,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-hat_lpf = LowPass(cutoff: 15khz, q: 0.707)
-drum_bus = Compressor(
-    thresh: -15db,
-    ratio: 4.5,
-    attack: 0.6ms,
-    release: 50ms,
-    makeup: 0.6db,
-)
+snare_lpf  = LowPass(cutoff: 7.2khz, q: 0.707)
+hat_chorus = Chorus(rate: 0.65hz, depth: 0.46, mix: 0.46, mode: #ensemble, warmth: 0.34)
+hat_lpf    = LowPass(cutoff: 15khz, q: 0.707)
+drum_bus   = Compressor(thresh: -15db, ratio: 4.5, attack: 0.6ms, release: 50ms, makeup: 0.6db)
 
 // --- 5. SUB-BASS & PHASER-SWEPT NEURO-REESE BASS ---
 sub_bass = SubBass(voices: 2, cutoff: 300hz, gain: 0.5)
@@ -153,18 +118,8 @@ reese_bass = Synth(
     glide: 38ms,
     gain: 0.64,
 )
-    .phaser(
-        rate: 0.32hz,
-        depth: 0.48,
-        feedback: 0.36,
-        mix: 0.28,
-    )
-    .wavefolder(
-        drive: 1.05,
-        folds: 1.15,
-        symmetry: 0.04,
-        mix: 0.14,
-    )
+    .phaser(rate: 0.32hz, depth: 0.48, feedback: 0.36, mix: 0.28)
+    .wavefolder(drive: 1.05, folds: 1.15, symmetry: 0.04, mix: 0.14)
 
 sub_mono = MonoMaker(crossover: 135hz, mono_amount: 1)
 sub_sc = Compressor(
@@ -233,20 +188,9 @@ saw_quarter = Synth(
     release: 55ms,
     gain: 0.86,
 )
-growl_flt = LadderFilter(
-    cutoff: 520hz,
-    res: 0.72,
-    drive: 2.45,
-    oversample: 2,
-)
+growl_flt     = LadderFilter(cutoff: 520hz, res: 0.72, drive: 2.45, oversample: 1)
 growl_formant = Formant(vowel: 0.38, res: 0.38)
-growl_dist = Distortion(
-    mode: #tanh,
-    drive: 0.6,
-    mix: 0.7,
-    gain: 1.38,
-    oversample: 2,
-)
+growl_dist    = Distortion(mode: #tanh, drive: 0.6, mix: 0.7, gain: 1.38, oversample: 1)
 
 wab_eighth = Fm(
     op1_ratio: 1,
@@ -299,20 +243,9 @@ saw_eighth = Synth(
     release: 50ms,
     gain: 0.86,
 )
-wab_flt = LadderFilter(
-    cutoff: 560hz,
-    res: 0.72,
-    drive: 2.45,
-    oversample: 2,
-)
+wab_flt     = LadderFilter(cutoff: 560hz, res: 0.72, drive: 2.45, oversample: 1)
 wab_formant = Formant(vowel: 0.44, res: 0.38)
-wab_dist = Distortion(
-    mode: #tanh,
-    drive: 0.6,
-    mix: 0.7,
-    gain: 1.38,
-    oversample: 2,
-)
+wab_dist    = Distortion(mode: #tanh, drive: 0.6, mix: 0.7, gain: 1.38, oversample: 1)
 
 wab_triplet = Fm(
     op1_ratio: 1,
@@ -365,20 +298,9 @@ saw_triplet = Synth(
     release: 45ms,
     gain: 0.86,
 )
-trip_flt = LadderFilter(
-    cutoff: 600hz,
-    res: 0.7,
-    drive: 2.4,
-    oversample: 2,
-)
+trip_flt     = LadderFilter(cutoff: 600hz, res: 0.7, drive: 2.4, oversample: 1)
 trip_formant = Formant(vowel: 0.42, res: 0.38)
-trip_dist = Distortion(
-    mode: #tanh,
-    drive: 0.58,
-    mix: 0.68,
-    gain: 1.36,
-    oversample: 2,
-)
+trip_dist    = Distortion(mode: #tanh, drive: 0.58, mix: 0.68, gain: 1.36, oversample: 1)
 
 yoi_sixteenth = Fm(
     op1_ratio: 1,
@@ -432,20 +354,9 @@ saw_sixteenth = Synth(
     release: 55ms,
     gain: 0.78,
 )
-yoi_flt = LadderFilter(
-    cutoff: 520hz,
-    res: 0.64,
-    drive: 2.05,
-    oversample: 2,
-)
+yoi_flt     = LadderFilter(cutoff: 520hz, res: 0.64, drive: 2.05, oversample: 1)
 yoi_formant = Formant(vowel: 0.48, res: 0.34)
-yoi_dist = Distortion(
-    mode: #tanh,
-    drive: 0.48,
-    mix: 0.62,
-    gain: 1.32,
-    oversample: 2,
-)
+yoi_dist    = Distortion(mode: #tanh, drive: 0.48, mix: 0.62, gain: 1.32, oversample: 1)
 
 bass_hpf = HighPass(cutoff: 108hz, q: 0.707)
 bass_eq = Eq(
@@ -473,14 +384,8 @@ bass_ott = MultibandCompressor(
     h_ratio: 4.2,
     h_makeup: 0.8db,
 )
-bass_lpf = LowPass(cutoff: 2.55khz, q: 0.707)
-bass_chorus = Chorus(
-    rate: 0.42hz,
-    depth: 0.44,
-    mix: 0.42,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+bass_lpf    = LowPass(cutoff: 2.55khz, q: 0.707)
+bass_chorus = Chorus(rate: 0.42hz, depth: 0.44, mix: 0.42, mode: #ensemble, warmth: 0.34)
 bass_sc = Compressor(
     thresh: -20db,
     ratio: 7,
@@ -562,14 +467,7 @@ vox_chop = Sample(
     gain: 0.56,
 )
     .formant(vowel: 0.44, res: 0.4)
-    .distortion(
-        mode: #overdrive,
-        drive: 1.25,
-        tone: 0.48,
-        mix: 0.2,
-        gain: 1,
-        oversample: 2,
-    )
+    .distortion(mode: #overdrive, drive: 1.25, tone: 0.48, mix: 0.2, gain: 1, oversample: 1)
 
 dark_stab = PolySynth(
     waveform: #saw,
@@ -622,12 +520,7 @@ dub_siren = Synth(
     glide: 55ms,
     gain: 0.66,
 )
-siren_flt = LadderFilter(
-    cutoff: 1.45khz,
-    res: 0.48,
-    drive: 1.7,
-    oversample: 2,
-)
+siren_flt = LadderFilter(cutoff: 1.45khz, res: 0.48, drive: 1.7, oversample: 1)
 
 synth_hpf = HighPass(cutoff: 160hz, q: 0.707)
 synth_eq = Eq(
@@ -642,14 +535,8 @@ synth_eq = Eq(
     high_freq: 8khz,
     high: 3.8db,
 )
-synth_chorus = Chorus(
-    rate: 0.5hz,
-    depth: 0.16,
-    mix: 0.14,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-synth_delay = PingPongDelay(time: 1/8, feedback: 0.26, mix: 0.2)
+synth_chorus = Chorus(rate: 0.5hz, depth: 0.16, mix: 0.14, mode: #ensemble, warmth: 0.34)
+synth_delay  = PingPongDelay(time: 1/8, feedback: 0.26, mix: 0.2)
 synth_verb = Reverb(
     mode: #plate,
     room: 0.58,

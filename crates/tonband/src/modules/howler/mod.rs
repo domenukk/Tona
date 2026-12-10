@@ -130,6 +130,7 @@ pub struct HowlerNode {
     pub last_set_resonance: f32,
     pub last_port_cutoff: Option<f32>,
     pub last_port_resonance: Option<f32>,
+    pub smoothed_freq: f32,
     pub smoothed_cutoff: f32,
     pub smoothed_resonance: f32,
     pub smoothers_initialized: bool,
@@ -202,6 +203,7 @@ impl Default for HowlerNode {
             last_set_resonance: 0.0,
             last_port_cutoff: None,
             last_port_resonance: None,
+            smoothed_freq: 110.0,
             smoothed_cutoff: 20000.0,
             smoothed_resonance: 0.0,
             smoothers_initialized: false,
@@ -285,6 +287,7 @@ impl HowlerNode {
         self.pitch_bend = 0.0;
         self.pending_midi_len = 0;
         self.block_midi_scratch.clear();
+        self.smoothed_freq = self.freq;
         self.smoothed_cutoff = self.cutoff;
         self.smoothed_resonance = self.resonance;
         self.smoothers_initialized = false;
@@ -408,7 +411,7 @@ impl HowlerNode {
                                 * phase_spread;
                         }
                     }
-                    self.envelope.trigger();
+                    self.envelope.retrigger();
                     self.last_gate = true;
                 } else {
                     self.release_midi_gate();
@@ -565,7 +568,9 @@ impl HowlerNode {
         }
         if gate_on && !self.last_gate {
             let was_idle = self.envelope.current_level <= 1e-4;
-            self.envelope.trigger();
+            // Retrigger from the current level so a note that re-fires while the previous
+            // decay/release tail is still audible never snaps to zero (one-sample click).
+            self.envelope.retrigger();
             if was_idle {
                 let phase_spread = UNISON_PHASE_SPREAD * self.timbre;
                 for (u, osc) in self.oscillators.iter_mut().enumerate().take(MAX_UNISON) {
@@ -879,6 +884,7 @@ impl HowlerNode {
             } else {
                 self.cutoff
             };
+            self.smoothed_freq = fallback_freq.clamp(1.0, sample_rate * NYQUIST_FREQ_RATIO);
             self.smoothed_cutoff = init_cutoff.clamp(MIN_CUTOFF_HZ, max_cutoff);
             self.smoothed_resonance = target_res;
             self.smoothers_initialized = true;
@@ -909,18 +915,30 @@ impl HowlerNode {
                 cutoff_has_audio,
                 (max_cutoff, target_res, smooth_alpha),
             );
-            if env_val <= 0.0 {
-                continue;
-            }
             let raw_freq = inputs.freq.at(i);
-            let mut current_freq = if raw_freq.is_finite()
+            let target_freq = if raw_freq.is_finite()
                 && raw_freq > 10.0
                 && MissingFloatExt::abs(raw_freq - 110.0) > 1e-4
             {
                 raw_freq
             } else {
                 fallback_freq
-            };
+            }
+            .clamp(1.0, sample_rate * NYQUIST_FREQ_RATIO);
+            if env_val <= 0.0 {
+                self.smoothed_freq = target_freq;
+                continue;
+            }
+            if inputs.freq.is_constant() {
+                if MissingFloatExt::abs(target_freq - self.smoothed_freq) <= SMOOTH_SNAP_EPSILON {
+                    self.smoothed_freq = target_freq;
+                } else {
+                    self.smoothed_freq += smooth_alpha * (target_freq - self.smoothed_freq);
+                }
+            } else {
+                self.smoothed_freq = target_freq;
+            }
+            let mut current_freq = self.smoothed_freq;
             let pitch_st = self.pitch + self.pitch_bend * PITCH_BEND_SEMITONE_SPAN;
             if pitch_st.is_finite() && MissingFloatExt::abs(pitch_st) > 1e-5 {
                 current_freq *= crate::fast_math::semitone_ratio(pitch_st);

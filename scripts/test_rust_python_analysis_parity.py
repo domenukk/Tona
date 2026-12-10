@@ -528,7 +528,7 @@ def test_e2e_rust_reference_json_feeds_listen_critic_sxs(
     sxs_out = tmp_path / "sxs_report.json"
     sxs_argv = [
         sc.Command.SXS.value,
-        "--generate-cli",
+        "--cli",
         SYNTHETIC_CRITIC_CLI,
         "--model",
         SYNTHETIC_MODEL_ID,

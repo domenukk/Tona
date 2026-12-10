@@ -20,7 +20,7 @@ use crate::{
     style::{HasModifier, Modifier},
     surfaces::VutIconSurface,
     theme::{BorderRole, InkRole, RadiusRole, SurfaceRole, ThemedStyle},
-    touch::{HapticRequest, TouchTargetMinimum},
+    touch::{HapticRequest, TouchGestureArena, TouchTargetMinimum, is_touch_visible},
     widget::Widget,
 };
 
@@ -268,7 +268,7 @@ fn hit_joystick(
     if size.length_squared() <= 1.0 {
         return Some(pos);
     }
-    let center = gt.translation;
+    let center = gt.translation * safe_inv;
     let half = (size * 0.5).max(Vec2::splat(radius_px));
     if pos.x >= center.x - half.x
         && pos.x <= center.x + half.x
@@ -288,11 +288,14 @@ type JoystickQuery<'w, 's> = Query<
         Entity,
         &'static mut VirtualJoystickState,
         Option<(&'static ComputedNode, &'static UiGlobalTransform)>,
+        Option<&'static Node>,
+        Option<&'static InheritedVisibility>,
     ),
 >;
 
 pub(crate) fn update_virtual_joysticks(
     mut touches: MessageReader<'_, '_, TouchInput>,
+    mut arena: Option<ResMut<'_, TouchGestureArena>>,
     mut sticks: JoystickQuery<'_, '_>,
     mut knobs: Query<'_, '_, (&VirtualJoystickKnob, &mut UiTransform)>,
     mut moved_out: MessageWriter<'_, VirtualJoystickMoved>,
@@ -304,14 +307,24 @@ pub(crate) fn update_virtual_joysticks(
         let key = PointerIdKey(ev.id);
         match ev.phase {
             TouchPhase::Started => {
-                for (entity, mut st, bounds) in &mut sticks {
-                    if st.active_pointer.is_some() {
+                if !ev.position.is_finite()
+                    || arena.as_deref().is_some_and(|a| a.owner_of(key).is_some())
+                {
+                    continue;
+                }
+                for (entity, mut st, bounds, node_opt, vis_opt) in &mut sticks {
+                    if st.active_pointer.is_some() || !is_touch_visible(node_opt, vis_opt) {
                         continue;
                     }
                     let hit_center = bounds.map_or(Some(ev.position), |(c, gt)| {
                         hit_joystick(ev.position, c, gt, st.config.radius_px)
                     });
                     if let Some(center) = hit_center {
+                        if let Some(ar) = arena.as_deref_mut()
+                            && !ar.claim_pointer(key, entity)
+                        {
+                            continue;
+                        }
                         st.active_pointer = Some(key);
                         st.origin_px = match st.mode {
                             VirtualJoystickMode::Fixed => center,
@@ -334,11 +347,15 @@ pub(crate) fn update_virtual_joysticks(
                             axis: st.axis,
                             magnitude: st.magnitude,
                         });
+                        break;
                     }
                 }
             }
             TouchPhase::Moved => {
-                for (entity, mut st, _) in &mut sticks {
+                if !ev.position.is_finite() {
+                    continue;
+                }
+                for (entity, mut st, _, _, _) in &mut sticks {
                     if st.active_pointer != Some(key) {
                         continue;
                     }
@@ -362,7 +379,7 @@ pub(crate) fn update_virtual_joysticks(
                 }
             }
             TouchPhase::Ended | TouchPhase::Canceled => {
-                for (entity, mut st, _) in &mut sticks {
+                for (entity, mut st, _, _, _) in &mut sticks {
                     if st.active_pointer != Some(key) {
                         continue;
                     }
@@ -370,6 +387,11 @@ pub(crate) fn update_virtual_joysticks(
                     st.axis = Vec2::ZERO;
                     st.knob_offset_px = Vec2::ZERO;
                     st.magnitude = 0.0;
+                    if matches!(ev.phase, TouchPhase::Canceled)
+                        && let Some(ar) = arena.as_deref_mut()
+                    {
+                        ar.release_pointer(key, entity);
+                    }
                     if let Some(sig) = st.bind {
                         commands.set_signal(sig, Vec2::ZERO);
                     }
@@ -383,15 +405,47 @@ pub(crate) fn update_virtual_joysticks(
         }
     }
 
-    if !any_touch && !sticks.iter_mut().any(|(_, st, _)| st.is_changed()) {
+    // Release any joystick hidden mid-drag (e.g., pause menu opened without window blur).
+    for (entity, mut st, _, node_opt, vis_opt) in &mut sticks {
+        if let Some(active_key) = st.as_ref().active_pointer
+            && !is_touch_visible(node_opt, vis_opt)
+        {
+            st.active_pointer = None;
+            st.axis = Vec2::ZERO;
+            st.knob_offset_px = Vec2::ZERO;
+            st.magnitude = 0.0;
+            if let Some(ar) = arena.as_deref_mut() {
+                ar.release_pointer(active_key, entity);
+            }
+            if let Some(sig) = st.bind {
+                commands.set_signal(sig, Vec2::ZERO);
+            }
+            moved_out.write(VirtualJoystickMoved {
+                joystick: entity,
+                axis: Vec2::ZERO,
+                magnitude: 0.0,
+            });
+            any_touch = true;
+        }
+    }
+
+    if !any_touch && !sticks.iter_mut().any(|(_, st, _, _, _)| st.is_changed()) {
         return;
     }
 
     for (knob, mut tf) in &mut knobs {
-        if let Ok((_, st, _)) = sticks.get(knob.joystick) {
-            let next_tr = Val2::px(st.knob_offset_px.x, st.knob_offset_px.y);
-            if tf.as_ref().translation != next_tr {
-                tf.translation = next_tr;
+        match sticks.get(knob.joystick) {
+            Ok((_, st, _, _, _)) => {
+                let next_tr = Val2::px(st.knob_offset_px.x, st.knob_offset_px.y);
+                if tf.as_ref().translation != next_tr {
+                    tf.translation = next_tr;
+                }
+            }
+            Err(err) => {
+                tracing::trace!(
+                    joystick = ?knob.joystick,
+                    "VirtualJoystick owner absent during knob sync: {err}"
+                );
             }
         }
     }
@@ -514,9 +568,17 @@ fn on_action_release(
 )]
 fn on_action_click_fallback(
     trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     btns: Query<'_, '_, &TouchActionButtonState>,
     mut out: MessageWriter<'_, TouchActionEvent>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     if let Ok(st) = btns.get(trigger.entity)
         && !st.pressed
     {

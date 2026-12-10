@@ -24,28 +24,12 @@ kick = kick(decay: 135ms, punch: 0.82, gain: 0.74)
         high: 1.4db,
     )
     .lpf(6.2khz)
-    .compress(
-        thresh: -18db,
-        ratio: 2.4,
-        attack: 5ms,
-        release: 60ms,
-        makeup: 0.6db,
-    )
+    .compress(thresh: -18db, ratio: 2.4, attack: 5ms, release: 60ms, makeup: 0.6db)
 snare = snare(decay: 145ms, snap: 0.44, gain: 0.46).drum_bus_glue()
-hat_c = hat_c(
-    pan: 0.46,
-    brightness: 9.8khz,
-    decay: 44ms,
-    gain: 0.62,
-)
+hat_c = hat_c(pan: 0.46, brightness: 9.8khz, decay: 44ms, gain: 0.62)
     .hpf(3khz)
     .eq(high_freq: 8khz, high: 2db)
-hat_o = hat_o(
-    pan: -0.48,
-    brightness: 9.6khz,
-    decay: 155ms,
-    gain: 0.68,
-)
+hat_o = hat_o(pan: -0.48, brightness: 9.6khz, decay: 155ms, gain: 0.68)
     .hpf(2.8khz)
     .eq(high_freq: 8khz, high: 1.8db)
 
@@ -63,17 +47,24 @@ hc_16th    = [X o x o  X o x o  X o x o  X o x o]
 ho_turn    = [_ _ _ _  _ _ o _  _ _ _ _  _ _ x _]
 
 // ── Galloping 16th-Note Sequencer Bass (Root Gallop, Octave, Fifth, Seventh) ─
-seq_dawn_1 = [_ _ _ _  _ _ _ _  _ _ _ _  G2@0.56 _ G2@0.6 G2@0.66]
+seq_dawn_1 = [_:12  G2@0.56 _ G2@0.6 G2@0.66]
 seq_dawn_2 = [_ _ _ _  G2@0.68 _ G2@0.62 D3@0.72  _ _ _ _  F3@0.78 _ D3@0.74 F3@0.8]
-seq_gm     = [G2@0.94 _ G2@0.62 G2@0.6  G3@0.9 _ G2@0.58 D3@0.8  G2@0.92 _ G2@0.62 G2@0.6  F3@0.88 _ D3@0.72 F3@0.82]
-seq_eb     = [Eb2@0.94 _ Eb2@0.62 Eb2@0.6  Eb3@0.9 _ Eb2@0.58 Bb2@0.8  Eb2@0.92 _ Eb2@0.62 Eb2@0.6  D3@0.88 _ Bb2@0.72 D3@0.82]
-seq_f      = [F2@0.94 _ F2@0.62 F2@0.6  F3@0.9 _ F2@0.58 C3@0.8  F2@0.92 _ F2@0.62 F2@0.6  Eb3@0.88 _ C3@0.72 Eb3@0.82]
-seq_bb     = [Bb1@0.94 _ Bb1@0.62 Bb1@0.6  Bb2@0.9 _ Bb1@0.58 F2@0.8  Bb1@0.92 _ Bb1@0.62 Bb1@0.6  A2@0.88 _ F2@0.72 A2@0.82]
-seq_cm     = [C2@0.94 _ C2@0.62 C2@0.6  C3@0.9 _ C2@0.58 G2@0.8  C2@0.92 _ C2@0.62 C2@0.6  Bb2@0.88 _ G2@0.72 Bb2@0.82]
-seq_d      = [D2@0.94 _ D2@0.62 D2@0.6  D3@0.9 _ D2@0.58 A2@0.8  D2@0.92 _ D2@0.62 D2@0.6  C3@0.88 _ A2@0.72 C3@0.82]
-seq_g      = [G2@0.94 _ G2@0.62 G2@0.6  G3@0.9 _ G2@0.58 D3@0.8  G2@0.92 _ G2@0.62 G2@0.6  E3@0.88 _ D3@0.72 B2@0.82]
+seq_gm     = [ G2@0.94 _ G2@0.62 G2@0.6  G3@0.9 _ G2@0.58 D3@0.8
+               G2@0.92 _ G2@0.62 G2@0.6  F3@0.88 _ D3@0.72 F3@0.82 ]
+seq_eb     = [ Eb2@0.94 _ Eb2@0.62 Eb2@0.6  Eb3@0.9 _ Eb2@0.58 Bb2@0.8
+               Eb2@0.92 _ Eb2@0.62 Eb2@0.6  D3@0.88 _ Bb2@0.72 D3@0.82 ]
+seq_f      = [ F2@0.94 _ F2@0.62 F2@0.6  F3@0.9 _ F2@0.58 C3@0.8
+               F2@0.92 _ F2@0.62 F2@0.6  Eb3@0.88 _ C3@0.72 Eb3@0.82 ]
+seq_bb     = [ Bb1@0.94 _ Bb1@0.62 Bb1@0.6  Bb2@0.9 _ Bb1@0.58 F2@0.8
+               Bb1@0.92 _ Bb1@0.62 Bb1@0.6  A2@0.88 _ F2@0.72 A2@0.82 ]
+seq_cm     = [ C2@0.94 _ C2@0.62 C2@0.6  C3@0.9 _ C2@0.58 G2@0.8
+               C2@0.92 _ C2@0.62 C2@0.6  Bb2@0.88 _ G2@0.72 Bb2@0.82 ]
+seq_d      = [ D2@0.94 _ D2@0.62 D2@0.6  D3@0.9 _ D2@0.58 A2@0.8
+               D2@0.92 _ D2@0.62 D2@0.6  C3@0.88 _ A2@0.72 C3@0.82 ]
+seq_g      = [ G2@0.94 _ G2@0.62 G2@0.6  G3@0.9 _ G2@0.58 D3@0.8
+               G2@0.92 _ G2@0.62 G2@0.6  E3@0.88 _ D3@0.72 B2@0.82 ]
 
-tl_rest = [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+tl_rest = [_:16]
 
 // Main loop (8 bars): Gm | Gm | Eb | F | Gm | Bb | Eb | D
 // Solo interlude (8 bars): Eb | Eb | Bb | Bb | Cm | Cm | F | D
@@ -86,7 +77,7 @@ bass_lift_8bar   = [seq_bb seq_bb seq_f seq_f  seq_cm seq_cm seq_eb seq_f]
 bass_finale_8bar = [seq_gm seq_gm seq_eb seq_f  seq_g seq_g seq_g tl_rest]
 
 // ── Sub-Bass (8th grid, 3 + 3 + 2 pulse on the root) ─────────────────────
-sub_rest = [_ _ _ _  _ _ _ _]
+sub_rest = [_:8]
 sub_gm   = [G1@0.94 ~ ~ G1@0.6  ~ ~ G1@0.84 ~]
 sub_eb   = [Eb2@0.94 ~ ~ Eb2@0.6  ~ ~ Eb2@0.84 ~]
 sub_f    = [F1@0.94 ~ ~ F1@0.6  ~ ~ F1@0.84 ~]
@@ -109,7 +100,8 @@ tl_intro_5    = [Bb4@0.9 ~ _ _  G4@0.8 ~ D5@0.86 ~  _ _ Bb4@0.78 ~  G5@0.94 ~ _ 
 tl_intro_6    = [G4@0.88 ~ _ _  D5@0.92 ~ Bb4@0.74 ~  _ _ D5@0.84 ~  G5@0.9 ~ _ _]
 tl_intro_7    = [Bb4@0.9 ~ _ _  G4@0.8 ~ Eb5@0.88 ~  _ _ Bb4@0.78 ~  G5@0.94 ~ _ _]
 tl_intro_8    = [A4@0.9 ~ _ _  F4@0.78 ~ C5@0.86 ~  _ _ A4@0.8 ~  F5@0.9 _ _ _]
-tl_intro_8bar = [tl_rest tl_intro_2 tl_intro_3 tl_intro_4  tl_intro_5 tl_intro_6 tl_intro_7 tl_intro_8]
+tl_intro_8bar = [ tl_rest tl_intro_2 tl_intro_3 tl_intro_4
+                  tl_intro_5 tl_intro_6 tl_intro_7 tl_intro_8 ]
 
 pad_rest   = [_ _ _ _]
 pad_gm_low = [<G3 G4 Bb4>@0.84 ~ <G3 D4 Bb4>@0.58 ~]
@@ -142,12 +134,13 @@ fan_4_run = [F5@0.94 ~ ~ C5@0.88  ~ ~ A4@0.86 ~  F4@0.86 ~ A4@0.88 ~  C5@0.9 ~ F
 fan_5      = [D5@0.92 ~ G5@0.94 ~  ~ ~ G5@0.9 ~  Bb5@0.98 ~ ~ ~  ~ ~ _ _]
 fan_6      = [A5@0.94 ~ ~ F5@0.9  ~ ~ D5@0.86 ~  F5@0.92 ~ ~ ~  _ _ _ _]
 fan_7      = [G5@0.94 ~ ~ ~  Eb5@0.9 ~ ~ ~  Bb4@0.86 ~ Eb5@0.88 ~  G5@0.92 ~ ~ ~]
-fan_8      = [F#5@0.94 ~ ~ ~  ~ ~ ~ ~  D5@0.9 ~ ~ ~  _ _ _ _]
-fan_8_hold = [F#5@0.94 ~ ~ ~  ~ ~ ~ ~  A5@0.94 ~ ~ ~  ~ ~ _ _]
+fan_8      = [F#5@0.94 ~:7  D5@0.9 ~ ~ ~  _ _ _ _]
+fan_8_hold = [F#5@0.94 ~:7  A5@0.94 ~ ~ ~  ~ ~ _ _]
 
 fanfare_call   = [fan_1 fan_2 fan_3 fan_4]
 fanfare_answer = [fan_5 fan_6 fan_7 fan_8]
-fanfare_16bar  = [fan_1 fan_2 fan_3 fan_4  fan_5 fan_6 fan_7 fan_8  fan_1 fan_2 fan_3 fan_4_run  fan_5 fan_6 fan_7 fan_8_hold]
+fanfare_16bar  = [ fan_1 fan_2 fan_3 fan_4  fan_5 fan_6 fan_7 fan_8
+                   fan_1 fan_2 fan_3 fan_4_run  fan_5 fan_6 fan_7 fan_8_hold ]
 
 // Drum-Entry Syncopated Brass Stabs (int_1..4 over Gm | Gm | Eb | F)
 int_1          = [G4@0.94 _ _ G4@0.88  _ _ Bb4@0.9 _  D5@0.94 ~ ~ ~  _ _ C5@0.88 ~]
@@ -159,8 +152,8 @@ interlude_4bar = [int_1 int_2 int_3 int_4]
 // Transition into the solo (tr_1..4 over Gm | Bb | Eb | D): falling quarter-note arches.
 tr_1            = [G5@0.94 ~ ~ ~  D5@0.9 ~ ~ ~  Bb4@0.86 ~ ~ ~  D5@0.88 ~ ~ ~]
 tr_2            = [F5@0.94 ~ ~ ~  D5@0.9 ~ ~ ~  Bb4@0.86 ~ ~ ~  D5@0.88 ~ F5@0.9 ~]
-tr_3            = [G5@0.94 ~ ~ ~  ~ ~ ~ ~  Eb5@0.9 ~ ~ ~  G5@0.92 ~ ~ ~]
-tr_4            = [A5@0.96 ~ ~ ~  ~ ~ ~ ~  F#5@0.9 ~ ~ ~  _ _ _ _]
+tr_3            = [G5@0.94 ~:7  Eb5@0.9 ~ ~ ~  G5@0.92 ~ ~ ~]
+tr_4            = [A5@0.96 ~:7  F#5@0.9 ~ ~ ~  _ _ _ _]
 transition_4bar = [tr_1 tr_2 tr_3 tr_4]
 
 // Touch-Filter Solo (so_1..8 over Eb | Eb | Bb | Bb | Cm | Cm | F | D):
@@ -183,7 +176,7 @@ hi_3                = [G5@0.94 ~ F5@0.88 ~  Eb5@0.9 ~ Bb4@0.86 ~  Eb5@0.9 ~ ~ ~ 
 hi_4                = [A5@0.96 ~ G5@0.9 ~  F5@0.92 ~ C5@0.88 ~  F5@0.94 ~ ~ ~  _ _ _ _]
 hi_5                = [D5@0.9 ~ G5@0.92 ~  Bb5@0.96 ~ ~ ~  A5@0.9 ~ G5@0.9 ~  D5@0.88 ~ ~ ~]
 hi_6                = [D5@0.9 ~ F5@0.92 ~  Bb5@0.96 ~ ~ ~  A5@0.9 ~ F5@0.9 ~  D5@0.88 ~ ~ ~]
-hi_7                = [Eb5@0.9 ~ G5@0.92 ~  Bb5@0.96 ~ ~ ~  ~ ~ ~ ~  G5@0.9 ~ Eb5@0.88 ~]
+hi_7                = [Eb5@0.9 ~ G5@0.92 ~  Bb5@0.96 ~:7  G5@0.9 ~ Eb5@0.88 ~]
 hi_8                = [D5@0.92 ~ ~ ~  F#5@0.94 ~ ~ ~  A5@0.96 ~ ~ ~  _ _ _ _]
 high_interlude_8bar = [hi_1 hi_2 hi_3 hi_4  hi_5 hi_6 hi_7 hi_8]
 
@@ -198,9 +191,9 @@ lift_6         = [G5@0.94 ~ ~ Eb5@0.9  ~ ~ C5@0.86 ~  G5@0.94 ~ ~ ~  _ _ _ _]
 lift_7         = [Bb4@0.9 ~ Eb5@0.92 ~  ~ ~ Eb5@0.9 ~  G5@0.94 ~ ~ ~  Bb5@0.98 ~ ~ ~]
 lift_8         = [A5@0.96 ~ ~ ~  ~ ~ F5@0.9 ~  C5@0.88 ~ ~ ~  D5@0.9 ~ _ _]
 lift_8bar      = [lift_1 lift_2 lift_3 lift_4  lift_5 lift_6 lift_7 lift_8]
-tl_ans_bb      = [_ _ _ _  _ _ _ _  _ _ _ _  D5@0.9 _ F5@0.94 Bb5@0.96]
-tl_ans_f       = [_ _ _ _  _ _ _ _  _ _ _ _  C5@0.9 _ F5@0.94 A5@0.96]
-tl_ans_cm      = [_ _ _ _  _ _ _ _  _ _ _ _  Eb5@0.9 _ G5@0.94 C6@0.96]
+tl_ans_bb      = [_:12  D5@0.9 _ F5@0.94 Bb5@0.96]
+tl_ans_f       = [_:12  C5@0.9 _ F5@0.94 A5@0.96]
+tl_ans_cm      = [_:12  Eb5@0.9 _ G5@0.94 C6@0.96]
 tl_answer_8bar = [tl_rest tl_ans_bb tl_rest tl_ans_f  tl_rest tl_ans_cm tl_rest tl_rest]
 
 // Finale close (fin_1..8 over Gm | Gm | Eb | F | G | G | G | silence): the call
@@ -209,9 +202,9 @@ fin_1              = [G4@0.92 ~ D5@0.94 ~  ~ ~ D5@0.9 ~  G5@0.96 ~ ~ ~  ~ ~ _ _]
 fin_2              = [D5@0.92 ~ G5@0.94 ~  ~ ~ G5@0.9 ~  Bb5@0.98 ~ ~ ~  ~ ~ _ _]
 fin_3              = [G5@0.94 ~ ~ ~  Eb5@0.9 ~ ~ ~  Bb4@0.86 ~ Eb5@0.88 ~  G5@0.92 ~ ~ ~]
 fin_4              = [A5@0.96 ~ ~ ~  ~ ~ F5@0.9 ~  C5@0.88 ~ F5@0.9 ~  A5@0.94 ~ ~ ~]
-fin_5              = [G5@0.96 ~ ~ ~  ~ ~ ~ ~  D5@0.9 ~ ~ ~  B4@0.88 ~ D5@0.9 ~]
-fin_6              = [G5@0.94 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  ~ ~ _ _]
-fin_7              = [B4@0.86 ~ ~ ~  ~ ~ ~ ~  G4@0.82 ~ ~ ~  ~ ~ ~ _]
+fin_5              = [G5@0.96 ~:7  D5@0.9 ~ ~ ~  B4@0.88 ~ D5@0.9 ~]
+fin_6              = [G5@0.94 ~ ~ ~  ~:8  ~ ~ _ _]
+fin_7              = [B4@0.86 ~:7  G4@0.82 ~ ~ ~  ~ ~ ~ _]
 finale_climax_8bar = [fin_1 fin_2 fin_3 fin_4  fin_5 fin_6 fin_7 tl_rest]
 
 // ── Bass: Sub Foundation + Warm Full-Bodied 16th-Note Pulse Sequencer ────
@@ -344,13 +337,7 @@ lead_eq = Eq(
     high_freq: 7.2khz,
     high: 1.2db,
 )
-lead_comp = Compressor(
-    thresh: -20db,
-    ratio: 1.9,
-    attack: 10ms,
-    release: 70ms,
-    makeup: 0.8db,
-)
+lead_comp = Compressor(thresh: -20db, ratio: 1.9, attack: 10ms, release: 70ms, makeup: 0.8db)
 lead_trim = Gain(2.4db).amp(pan: 0.16)
 
 touch_lead = PolySynth(
@@ -388,15 +375,7 @@ touch_lead = PolySynth(
     vel_to_filter_env: 0.44,
 )
     .chorus(#dimension, mix: 0.22)
-    .reverb(
-        #plate,
-        decay: 1.7s,
-        pre_delay: 16ms,
-        damp: 0.34,
-        er_level: 0.25,
-        width: 0.9,
-        mix: 0.26,
-    )
+    .reverb(#plate, decay: 1.7s, pre_delay: 16ms, damp: 0.34, er_level: 0.25, width: 0.9, mix: 0.26)
 tl_hpf = HighPass(cutoff: 195hz)
 tl_lpf = LowPass(cutoff: 15.8khz)
 tl_eq = Eq(
@@ -411,13 +390,7 @@ tl_eq = Eq(
     high_freq: 7.2khz,
     high: 1db,
 )
-tl_comp = Compressor(
-    thresh: -20db,
-    ratio: 1.9,
-    attack: 10ms,
-    release: 70ms,
-    makeup: 0.4db,
-)
+tl_comp = Compressor(thresh: -20db, ratio: 1.9, attack: 10ms, release: 70ms, makeup: 0.4db)
 tl_trim = Gain(-1.2db).amp(pan: -0.16)
 
 // ── Pads: Lush Polyphonic Phaser-Ensemble String & Brass Bed ─────────────
@@ -457,22 +430,8 @@ phaser_strings = PolySynth(
     vel_to_filter_env: 0.42,
 )
     .chorus(#ensemble, warmth: 0.44, mix: 0.26)
-    .phaser(
-        0.22hz,
-        depth: 0.24,
-        feedback: 0.18,
-        stages: 4,
-        mix: 0.16,
-    )
-    .reverb(
-        #hall,
-        decay: 2.3s,
-        pre_delay: 20ms,
-        damp: 0.34,
-        er_level: 0.24,
-        width: 0.92,
-        mix: 0.26,
-    )
+    .phaser(0.22hz, depth: 0.24, feedback: 0.18, stages: 4, mix: 0.16)
+    .reverb(#hall, decay: 2.3s, pre_delay: 20ms, damp: 0.34, er_level: 0.24, width: 0.92, mix: 0.26)
 pad_hpf = HighPass(cutoff: 220hz)
 pad_lpf = LowPass(cutoff: 15.8khz)
 pad_eq = Eq(
@@ -487,13 +446,7 @@ pad_eq = Eq(
     high_freq: 7.4khz,
     high: 1.2db,
 )
-pad_comp = Compressor(
-    thresh: -20.5db,
-    ratio: 1.9,
-    attack: 10ms,
-    release: 75ms,
-    makeup: 0.4db,
-)
+pad_comp = Compressor(thresh: -20.5db, ratio: 1.9, attack: 10ms, release: 75ms, makeup: 0.4db)
 pad_trim = Gain(-1.6db).amp(pan: -0.2)
 
 // ── Drum & Clean Transparent Studio Master Chain ─────────────────────────
@@ -599,7 +552,8 @@ sub_mono > console_eq > console_imager > master_lpf > section_fader
     pulse_seq_bass.humanize(timing: 2.5ms, vel: 0.06)
     phaser_strings ((pads_loop_8bar * 3)/4).strum(22ms).gate(0.94), gain: 0.88
     phaser_strings.humanize(timing: 7ms, vel: 0.07)
-    brass_fanfare ([interlude_4bar fanfare_answer fanfare_call fanfare_answer  fanfare_call transition_4bar].gate(0.93)), gain: 0.96
+    brass_fanfare ([ interlude_4bar fanfare_answer fanfare_call fanfare_answer
+                     fanfare_call transition_4bar ].gate(0.93)), gain: 0.96
     brass_fanfare.humanize(timing: 6ms, vel: 0.09)
 }
 
@@ -635,7 +589,8 @@ sub_mono > console_eq > console_imager > master_lpf > section_fader
     pulse_seq_bass.humanize(timing: 2.5ms, vel: 0.06)
     phaser_strings ((pads_loop_8bar * 3)/4).strum(22ms).gate(0.94), gain: 0.92
     phaser_strings.humanize(timing: 7ms, vel: 0.07)
-    brass_fanfare ([fanfare_call fanfare_answer high_interlude_8bar fanfare_call  fanfare_answer].gate(0.93)), gain: 0.98
+    brass_fanfare ([ fanfare_call fanfare_answer high_interlude_8bar fanfare_call
+                     fanfare_answer ].gate(0.93)), gain: 0.98
     brass_fanfare.humanize(timing: 6ms, vel: 0.09)
 }
 

@@ -469,12 +469,7 @@ mix {
     bass  [F1 _ F1 C2  Eb2 _ C2 _  F1 _ F1 C2  Eb2 _ C2 _]
     keys  [Fm9:2bars  Bb7:2bars  Eb6:2bars  Abmaj7:2bars]
 
-    kick.duck(
-        bass,
-        keys,
-        amount: 0.85,
-        release: 80ms,
-    )
+    kick.duck(bass, keys, amount: 0.85, release: 80ms)
 
     at(4bars) {
         keys.lpf.res = 0.65
@@ -541,20 +536,10 @@ root: F3
 scale: #minor
 
 lead = Saw(cutoff: 1.8khz, decay: 220ms).delay(time: 3/16, mix: 0.2)
-pad = PolySynth(
-    waveform: #pad,
-    voices: 6,
-    attack: 40ms,
-    release: 400ms,
-)
+pad  = PolySynth(waveform: #pad, voices: 6, attack: 40ms, release: 400ms)
 
 chopped = Sample(resample(lead, dur: 1bar, slices: 16)).tape(0.2)
-clouds = Granular(
-    resample(pad, dur: 2bars),
-    size: 90ms,
-    density: 18,
-    spray: 0.25,
-)
+clouds  = Granular(resample(pad, dur: 2bars), size: 90ms, density: 18, spray: 0.25)
 
 #verse 2bars {
     lead [F3 _ Ab3 _  C4 _ Eb4 _  F4 _ Eb4 _  C4 _ Ab3 _]

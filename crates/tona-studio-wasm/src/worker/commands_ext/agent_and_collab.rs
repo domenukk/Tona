@@ -340,6 +340,10 @@ impl WasmStudioWorker {
         if global_presets.trim() != "[]" {
             self.sync_global_presets_into_preferences_json(&global_presets);
         }
+        let global_song_presets = self.load_user_song_presets_json();
+        if global_song_presets.trim() != "[]" {
+            self.sync_global_song_presets_into_preferences_json(&global_song_presets);
+        }
         let bpm = self.core.state().transport.bpm;
         self.jj_repo = crate::jj_vcs_bridge::build_initial_wasm_jj_repo("", bpm);
     }

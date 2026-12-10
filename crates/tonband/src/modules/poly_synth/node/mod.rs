@@ -4,7 +4,11 @@ use audio_engine_macros::audio_node;
 
 use super::{
     patch::PolySynthPatch,
-    state::PolySynthState,
+    state::{
+        ATTACK_RANGE_SECS, DECAY_RANGE_SECS, FILTER_ENV_AMOUNT_DOC, FILTER_ENV_AMOUNT_RANGE,
+        GAIN_RANGE, LFO_DEPTH_RANGE, LFO_RATE_RANGE_HZ, PITCH_RANGE, PolySynthState,
+        RELEASE_RANGE_SECS, RESONANCE_RANGE,
+    },
     voice::PolyVoice,
     voices::{OscillatorVoice, oscillator_voice::render::StereoBusSliceSpec},
 };
@@ -81,14 +85,14 @@ const IDLE_DC_RESET_MAX: f32 = 5.0e-3;
 )]
 #[inputs(
     r#in(Midi, required, doc = "MIDI events for synthesis."),
-    gain(Control, default = 1.0, min = 0.0, max = 2.0, doc = "Overall synth gain."),
+    gain(Control, default = 1.0, min = 0.0, max = 8.0, doc = "Overall synth gain."),
     cutoff(
         Audio, Control, default = 20000.0, min = 20.0, max = 20000.0, unit = "Hz",
         doc = "Filter Cutoff (Hz)"
     ),
     resonance(Control, default = 0.0, min = 0.0, max = 1.0, doc = "Filter Resonance"),
     attack(Control, default = 0.005, min = 0.0001, max = 5.0, doc = "Attack Time (s)"),
-    decay(Control, default = 0.2, min = 0.001, max = 5.0, doc = "Decay Time (s)"),
+    decay(Control, default = 0.2, min = 0.001, max = 30.0, doc = "Decay Time (s)"),
     sustain(Control, default = 0.7, min = 0.0, max = 1.0, doc = "Sustain Level"),
     release(Control, default = 0.25, min = 0.001, max = 10.0, doc = "Release Time (s)"),
     waveform(
@@ -169,6 +173,12 @@ pub struct PolySynthNode {
     pub dc_y: [f32; 2],
     /// 2-pole analog DAC reconstruction filter state per channel (`[stage0, stage1]`).
     pub lp_out: [[f32; 2]; 2],
+    /// Pre-boxed idle [`PolyVoice::Oscillator`] slots recycled during `NoteOn` so replacing a
+    /// `None`, `Sample`, or `Loading` voice slot never calls `Box::new` on the audio thread.
+    pub(super) spare_osc_pool: Vec<PolyVoice>,
+    /// Deferred off-RT retirement buffer holding displaced `Sample`/`Loading` voices so their
+    /// `Arc<Vec<f32>>` payloads are never dropped on the real-time audio thread.
+    pub(super) retired_voices: Vec<PolyVoice>,
 }
 
 impl PolySynthNode {
@@ -209,6 +219,15 @@ impl PolySynthNode {
         if self.held_notes_scratch.capacity() < clamped {
             self.held_notes_scratch
                 .reserve(clamped - self.held_notes_scratch.len());
+        }
+        let sr = self.sample_rate.max(1.0);
+        if self.spare_osc_pool.len() < needed_pool {
+            self.spare_osc_pool
+                .resize_with(needed_pool, || Self::make_idle_poly_voice(sr));
+        }
+        if self.retired_voices.capacity() < needed_pool {
+            self.retired_voices
+                .reserve(needed_pool - self.retired_voices.len());
         }
     }
 
@@ -299,6 +318,10 @@ impl PolySynthNode {
             dc_x: [0.0; 2],
             dc_y: [0.0; 2],
             lp_out: [[0.0; 2]; 2],
+            spare_osc_pool: (0..pool_size)
+                .map(|_| Self::make_idle_poly_voice(crate::constants::DEFAULT_SAMPLE_RATE))
+                .collect(),
+            retired_voices: Vec::with_capacity(pool_size),
         }
     }
 
@@ -326,8 +349,12 @@ impl PolySynthNode {
             }
             self.sample_rate = sr;
         }
+        // Flush any displaced Sample/Loading voices off the real-time audio thread.
+        self.retired_voices.clear();
         #[cfg(not(any(target_os = "none", all(feature = "embedded-dsp", not(test)))))]
         self.reserve_voice_pool_slots(MAX_POLY_VOICES);
+        #[cfg(any(target_os = "none", all(feature = "embedded-dsp", not(test))))]
+        self.reserve_voice_pool_slots(self.state.max_voices);
         let min_frames = if cfg!(any(target_os = "none", feature = "embedded-dsp")) {
             256
         } else {
@@ -434,8 +461,14 @@ impl PolySynthNode {
                 .collect();
         vec![
             ParameterDefinition::new_enum("filter_type", "Filter Type", labels, 0),
-            ParameterDefinition::new("filter_env_amount", "Filter Env Amount", -96.0, 96.0, 0.0)
-                .with_unit("st"),
+            ParameterDefinition::new(
+                "filter_env_amount",
+                "Filter Env Amount",
+                FILTER_ENV_AMOUNT_RANGE.min,
+                FILTER_ENV_AMOUNT_RANGE.max,
+                0.0,
+            )
+            .with_doc(FILTER_ENV_AMOUNT_DOC),
             ParameterDefinition::new("hold", "Hold", 0.0, 10.0, 0.0).with_unit("s"),
             ParameterDefinition::new("filter_attack", "Filter Attack", 0.0001, 10.0, 0.01)
                 .with_unit("s"),
@@ -787,8 +820,8 @@ impl PolySynthNode {
         inputs: &PolySynthNodeInputs,
         snap_idle: bool,
     ) {
-        self.state.pitch = inputs.pitch.base();
-        self.gain = inputs.gain.base();
+        self.state.pitch = inputs.pitch.limited_to(PITCH_RANGE).base();
+        self.gain = inputs.gain.limited_to(GAIN_RANGE).base();
         self.state.gain = self.gain;
         if snap_idle {
             self.gain_smoother.reset(self.gain);
@@ -797,14 +830,14 @@ impl PolySynthNode {
         }
         self.state.mod_pressure_to_gain = inputs.mpe_p_gain.base();
         self.state.mpe_bend_range = inputs.mpe_bend.base();
-        self.state.resonance = inputs.resonance.base();
-        self.state.attack = inputs.attack.base();
-        self.state.decay = inputs.decay.base();
+        self.state.resonance = inputs.resonance.limited_to(RESONANCE_RANGE).base();
+        self.state.attack = inputs.attack.limited_to(ATTACK_RANGE_SECS).base();
+        self.state.decay = inputs.decay.limited_to(DECAY_RANGE_SECS).base();
         self.state.sustain = inputs.sustain.base();
-        self.state.release = inputs.release.base();
+        self.state.release = inputs.release.limited_to(RELEASE_RANGE_SECS).base();
         self.state.timbre = inputs.timbre.base();
-        self.lfo_rate = inputs.lfo_rate.base();
-        self.lfo_depth = inputs.lfo_depth.base();
+        self.lfo_rate = inputs.lfo_rate.limited_to(LFO_RATE_RANGE_HZ).base();
+        self.lfo_depth = inputs.lfo_depth.limited_to(LFO_DEPTH_RANGE).base();
         self.state.vibrato_rate = inputs.vibrato_rate.base();
         self.state.vibrato_depth = inputs.vibrato_depth.base();
         self.state.vibrato_delay = inputs.vibrato_delay.base();

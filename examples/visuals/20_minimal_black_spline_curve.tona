@@ -16,13 +16,7 @@ bpm: 112
 root: D2
 scale: #dorian
 
-kick = Drum(
-    #kick,
-    punch: 0.68,
-    decay: 230ms,
-    gain: 0.58,
-    analog_drift: 0.14,
-)
+kick = Drum(#kick, punch: 0.68, decay: 230ms, gain: 0.58, analog_drift: 0.14)
     .lpf(160hz)
 snare = VizSnare {}
 hat   = VizHatClosed {}
@@ -78,7 +72,8 @@ master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceil
     snare [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
     hat   [x _ x _  x _ x _  x _ x _  x _ x x]
     sub   [D1 _ D2 _  A1 _ D1 _  F1 _ C2 _  G1 _ A1 _]
-    keys  [<D3 F3 A3 C4 E4>:1bar  <A2 C3 E3 G3 B3>:1bar  <F3 A3 C4 E4 G4>:1bar  <G3 B3 D4 F4 A4>:1bar]
+    keys  [ <D3 F3 A3 C4 E4>:1bar  <A2 C3 E3 G3 B3>:1bar  <F3 A3 C4 E4 G4>:1bar
+            <G3 B3 D4 F4 A4>:1bar ]
     pluck [ A4 F4 D4 F4  A4 F4 D4 F4  A4 F4 D4 F4  A4 F4 D4 F4
           | E4 C4 A3 C4  E4 C4 A3 C4  E4 C4 A3 C4  E4 C4 A3 C4
           | C5 A4 F4 A4  C5 A4 F4 A4  C5 A4 F4 A4  C5 A4 F4 A4

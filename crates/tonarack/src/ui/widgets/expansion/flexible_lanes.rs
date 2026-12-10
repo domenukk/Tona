@@ -286,6 +286,10 @@ pub(super) fn should_show_flexible_port(
                 is_connected || port.pin_id == "out"
             }
         }
+        "Oscillator" if port.is_input => {
+            let is_primary_osc_in = matches!(port.pin_id.as_str(), "freq" | "fm");
+            is_connected || is_primary_osc_in || full_port_expand
+        }
         _ if !port.is_input => {
             let is_spare_out = spare_output_pin == Some(port.pin_id.as_str());
             is_connected || is_spare_out || full_port_expand

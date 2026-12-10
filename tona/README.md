@@ -28,21 +28,21 @@ Runs in the browser (`AudioWorklet` + Web Worker + OPFS/IndexedDB) and natively 
 
 ## Workspace Views
 
-|                 Arrangement, Live `.tona` Code & Scale-Aware Piano Roll                 |           Multi-Stage Synth & FX Hardware Device Rack           |
-| :-------------------------------------------------------------------------------------: | :-------------------------------------------------------------: |
-| ![Arrangement, Code, and Piano Roll](../docs/media/tonadaw_arrange_code_piano_roll.png) | ![Hardware Device Rack](../docs/media/tonadaw_devices_rack.png) |
+|                Arrangement, Live `.tona` Code & Scale-Aware Piano Roll                 |          Multi-Stage Synth & FX Hardware Device Rack           |
+| :------------------------------------------------------------------------------------: | :------------------------------------------------------------: |
+| ![Arrangement, Code, and Piano Roll](../docs/media/tondaw_arrange_code_piano_roll.png) | ![Hardware Device Rack](../docs/media/tondaw_devices_rack.png) |
 
-|                         Drum & Euclidean Step Matrix                          |  Mix Console, LUFS Metering & 94-Module DSP Library   |
-| :---------------------------------------------------------------------------: | :---------------------------------------------------: |
-| ![Drum and Euclidean Matrix](../docs/media/tonadaw_drum_euclidean_matrix.png) | ![Mix Console](../docs/media/tonadaw_mix_console.png) |
+|                         Drum & Euclidean Step Matrix                         | Mix Console, LUFS Metering & 159-Module DSP Library  |
+| :--------------------------------------------------------------------------: | :--------------------------------------------------: |
+| ![Drum and Euclidean Matrix](../docs/media/tondaw_drum_euclidean_matrix.png) | ![Mix Console](../docs/media/tondaw_mix_console.png) |
 
-|              Live Scene & Clip Launcher + Macro Morphing              |          Auto-Transient 16-Slice Sampler Chop Studio           |
-| :-------------------------------------------------------------------: | :------------------------------------------------------------: |
-| ![Live Scene Launcher](../docs/media/tonadaw_live_scene_launcher.png) | ![Sampler Chop Studio](../docs/media/tonadaw_sampler_chop.png) |
+|             Live Scene & Clip Launcher + Macro Morphing              |          Auto-Transient 16-Slice Sampler Chop Studio          |
+| :------------------------------------------------------------------: | :-----------------------------------------------------------: |
+| ![Live Scene Launcher](../docs/media/tondaw_live_scene_launcher.png) | ![Sampler Chop Studio](../docs/media/tondaw_sampler_chop.png) |
 
-|         Audio-Reactive GPU Shader Video Stage         |                        Mobile (`390×844`) 16-Pad MPC Live Performance                        |
-| :---------------------------------------------------: | :------------------------------------------------------------------------------------------: |
-| ![Video Stage](../docs/media/tonadaw_video_stage.png) | <img src="../docs/media/tonadaw_mobile_pads.png" alt="Mobile 16-Pad MPC View" width="260" /> |
+|        Audio-Reactive GPU Shader Video Stage         |                       Mobile (`390×844`) 16-Pad MPC Live Performance                        |
+| :--------------------------------------------------: | :-----------------------------------------------------------------------------------------: |
+| ![Video Stage](../docs/media/tondaw_video_stage.png) | <img src="../docs/media/tondaw_mobile_pads.png" alt="Mobile 16-Pad MPC View" width="260" /> |
 
 ---
 

@@ -106,11 +106,14 @@ const Set<String> _kGeneratorPreferredLeafParams = <String>{
 /// Maps a normalized `[0.0, 1.0]` collaborator frequency control logarithmically onto
 /// `[20.0, 20000.0]` Hz (`20.0 * 1000^v`), preserving already-denormalized Hz inputs (`> 1.0`).
 double mapNormalizedCollabFrequencyHz(double rawValue, {String rawUnit = ''}) {
-  final u = rawUnit.trim().toLowerCase();
-  if (u == 'khz' && rawValue > 0.0 && rawValue <= 20.0) {
-    return (rawValue * 1000.0).clamp(_kMinCollabFreqHz, _kMaxCollabFreqHz);
+  final parsedUnit = TonaUnit.parse(rawUnit);
+  if (parsedUnit == TonaUnit.khz && rawValue > 0.0 && rawValue <= 20.0) {
+    return (rawValue * TonaUnit.khzToHzScale).clamp(
+      _kMinCollabFreqHz,
+      _kMaxCollabFreqHz,
+    );
   }
-  if (rawValue <= 1.0 && u != 'hz') {
+  if (rawValue <= 1.0 && parsedUnit != TonaUnit.hz) {
     final clampedNorm = rawValue.clamp(0.0, 1.0);
     return (_kMinCollabFreqHz * math.pow(_kCollabFreqDecadeSpan, clampedNorm))
         .toDouble()
@@ -136,44 +139,43 @@ String formatCollabSlidieValue(
   final lower = rawParamName.trim().toLowerCase();
   final leaf =
       lower.contains('.') ? lower.substring(lower.lastIndexOf('.') + 1) : lower;
-  final u = rawUnit.trim().toLowerCase();
+  final parsedUnit = TonaUnit.parse(rawUnit);
   if (leaf == 'bpm' || leaf == 'tempo') {
-    return '${rawValue.toStringAsFixed(1)} BPM';
+    return '${rawValue.toStringAsFixed(1)} ${TonaUnit.bpm.symbol}';
   }
   if (leaf.contains('cutoff') ||
       leaf == 'freq' ||
       leaf == 'frequency' ||
       leaf == 'hpf' ||
       leaf == 'lpf' ||
-      u == 'hz' ||
-      u == 'khz') {
+      parsedUnit.isFrequency) {
     final hz = mapNormalizedCollabFrequencyHz(rawValue, rawUnit: rawUnit);
-    return hz >= 1000.0
-        ? '${(hz / 1000.0).toStringAsFixed(1)} kHz'
-        : '${hz.round()} Hz';
+    return hz >= TonaUnit.hzToKhzThreshold
+        ? '${(hz * TonaUnit.hzToKhzScale).toStringAsFixed(1)} ${TonaUnit.khz.symbol}'
+        : '${hz.round()} ${TonaUnit.hz.symbol}';
   }
-  if (u == 'db' ||
+  if (parsedUnit == TonaUnit.db ||
       leaf.endsWith('_db') ||
       leaf == 'gain_db' ||
       leaf == 'volume_db') {
     final db =
-        (rawValue >= 0.0 && rawValue <= 1.0 && u != 'db')
+        (rawValue >= 0.0 && rawValue <= 1.0 && parsedUnit != TonaUnit.db)
             ? (-60.0 + rawValue * 72.0)
             : rawValue;
-    return '${db.toStringAsFixed(1)} dB';
+    return '${db.toStringAsFixed(1)} ${TonaUnit.db.symbol}';
   }
-  if (u == 'ms') {
-    return rawValue >= 1000.0
-        ? '${(rawValue / 1000.0).toStringAsFixed(2)} s'
-        : '${rawValue.round()} ms';
+  if (parsedUnit == TonaUnit.ms) {
+    return rawValue >= TonaUnit.msToSecondsThreshold
+        ? '${(rawValue * TonaUnit.msToSecondsScale).toStringAsFixed(2)} ${TonaUnit.seconds.symbol}'
+        : '${rawValue.round()} ${TonaUnit.ms.symbol}';
   }
-  if (u == 's' || leaf == 'attack' || leaf == 'release') {
-    final sec = rawValue.clamp(0.0, 30.0);
+  if (parsedUnit == TonaUnit.seconds || leaf == 'attack' || leaf == 'release') {
+    final sec = rawValue.clamp(0.0, TonaUnit.secondsMaxBoundForMsHeuristic);
     return sec >= 1.0
-        ? '${sec.toStringAsFixed(2)} s'
-        : '${(sec * 1000.0).round()} ms';
+        ? '${sec.toStringAsFixed(2)} ${TonaUnit.seconds.symbol}'
+        : '${(sec * TonaUnit.secondsToMsScale).round()} ${TonaUnit.ms.symbol}';
   }
-  if (u == '%' ||
+  if (parsedUnit == TonaUnit.percent ||
       leaf.contains('resonance') ||
       leaf == 'res' ||
       leaf.contains('drive') ||
@@ -183,12 +185,12 @@ String formatCollabSlidieValue(
       leaf == 'depth' ||
       leaf == 'feedback') {
     final pct =
-        (u == '%' && rawValue > 1.0)
+        (parsedUnit == TonaUnit.percent && rawValue > 1.0)
             ? rawValue.round()
             : (rawValue.clamp(0.0, 1.0) * 100.0).round();
-    return '$pct%';
+    return '$pct${TonaUnit.percent.symbol}';
   }
-  return u.isNotEmpty
+  return parsedUnit != TonaUnit.normalized
       ? '${rawValue.toStringAsFixed(1)} $rawUnit'
       : rawValue.toStringAsFixed(2);
 }

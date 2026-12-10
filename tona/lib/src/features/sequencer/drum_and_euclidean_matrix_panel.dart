@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import '../../core/bridge/tona_rust_bridge.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/models/studio_models.dart';
+import '../../core/widgets/editor_zoom_surface.dart';
 import '../browser/browser_models.dart';
 import '../preferences/theme_manager.dart';
 import '../visualizers_and_collab/inline_element_comment_popover.dart';
@@ -19,6 +20,7 @@ part 'drum_and_euclidean_row_cells_part.dart';
 part 'drum_step_interactive_cell_part.dart';
 part 'drum_rack_pad_editor_part.dart';
 part 'drum_sequencer_codec_part.dart';
+part 'drum_matrix_toolbar_controls_part.dart';
 
 typedef DrumAndEuclideanMatrixPanel = DrumMatrixTouchStudio;
 
@@ -188,7 +190,18 @@ class DrumMatrixTouchStudio extends StatefulWidget {
 }
 
 class _DrumMatrixTouchStudioState extends State<DrumMatrixTouchStudio> {
+  static const double _kMinHorizontalZoom = 1.0;
+  static const double _kMaxHorizontalZoom = 6.0;
+  static const double _kMinVerticalZoom = 0.7;
+  static const double _kMaxVerticalZoom = 2.2;
+  static const double _kZoomActiveThreshold = 1.01;
+  static const double _kZoomDeltaEpsilon = 1e-4;
+
   final ValueNotifier<int> _sixteenthStepNotifier = ValueNotifier<int>(-1);
+  final ScrollController _horizontalScroll = ScrollController();
+  double _horizontalZoom = 1.0;
+  double _verticalZoom = 1.0;
+  double _lastListViewportWidth = 320.0;
   double? _dragSwingPreview;
   bool _isDraggingSwing = false;
   String? _lastActiveSection;
@@ -266,7 +279,54 @@ class _DrumMatrixTouchStudioState extends State<DrumMatrixTouchStudio> {
     _pendingDoubleTapTimers.clear();
     controller.telemetryNotifier.removeListener(_onTelemetryTick);
     _sixteenthStepNotifier.dispose();
+    _horizontalScroll.dispose();
     super.dispose();
+  }
+
+  void _zoomHorizontallyAtCursor(double cursorPixelX, double scaleFactor) {
+    final oldZoom = _horizontalZoom;
+    final newZoom = (oldZoom * scaleFactor).clamp(
+      _kMinHorizontalZoom,
+      _kMaxHorizontalZoom,
+    );
+    if ((newZoom - oldZoom).abs() < _kZoomDeltaEpsilon) return;
+    final currentOffset =
+        _horizontalScroll.hasClients ? _horizontalScroll.offset : 0.0;
+    final nextOffset = computeAnchoredScrollOffset(
+      currentOffset: currentOffset,
+      cursorPixel: cursorPixelX,
+      oldZoom: oldZoom,
+      newZoom: newZoom,
+      viewportExtent: _lastListViewportWidth,
+    );
+    setState(() => _horizontalZoom = newZoom);
+    if (newZoom > _kZoomActiveThreshold) {
+      jumpScrollAfterLayout(
+        _horizontalScroll,
+        nextOffset,
+        isMounted: () => mounted,
+      );
+    }
+  }
+
+  void _zoomVertically(double _, double scaleFactor) {
+    final nextZoom = (_verticalZoom * scaleFactor).clamp(
+      _kMinVerticalZoom,
+      _kMaxVerticalZoom,
+    );
+    if ((nextZoom - _verticalZoom).abs() < _kZoomDeltaEpsilon) return;
+    setState(() => _verticalZoom = nextZoom);
+  }
+
+  void _resetHorizontalAndVerticalZoom() {
+    if ((_horizontalZoom - _kMinHorizontalZoom).abs() < _kZoomDeltaEpsilon &&
+        (_verticalZoom - 1.0).abs() < _kZoomDeltaEpsilon) {
+      return;
+    }
+    setState(() {
+      _horizontalZoom = _kMinHorizontalZoom;
+      _verticalZoom = 1.0;
+    });
   }
 
   @override
@@ -485,6 +545,7 @@ class _DrumMatrixTouchStudioState extends State<DrumMatrixTouchStudio> {
                               ],
                             ),
                           ),
+                          const SizedBox(width: 8.0),
                           SizedBox(
                             width: 64.0,
                             child: SliderTheme(
@@ -631,6 +692,13 @@ class _DrumMatrixTouchStudioState extends State<DrumMatrixTouchStudio> {
                               ),
                             ),
                           ),
+                          ..._buildDrumZoomAndFillControls(
+                            context: context,
+                            studioTheme: studioTheme,
+                            activeCyan: activeCyan,
+                            targetPat: targetPat,
+                            activeSec: activeSec,
+                          ),
                         ],
                       ],
                     ),
@@ -645,7 +713,11 @@ class _DrumMatrixTouchStudioState extends State<DrumMatrixTouchStudio> {
                             hdrBox.maxWidth.isFinite && hdrBox.maxWidth < 460.0;
                         void resetDrumMatrixView() {
                           if (mounted) {
-                            setState(() => _userSelectedSection = null);
+                            setState(() {
+                              _userSelectedSection = null;
+                              _horizontalZoom = _kMinHorizontalZoom;
+                              _verticalZoom = 1.0;
+                            });
                           }
                           controller.selectDrumPattern(0);
                           if (controller.lens.sections.isNotEmpty) {
@@ -960,21 +1032,28 @@ class _DrumMatrixTouchStudioState extends State<DrumMatrixTouchStudio> {
                                   final compactVertical =
                                       patterns.length >= 4 &&
                                       listBox.maxHeight <
-                                          patterns.length * 55.0;
+                                          patterns.length * 59.0;
                                   final minStepH =
-                                      patterns.length <= 4 ? 10.5 : 12.0;
+                                      patterns.length <= 4 ? 9.5 : 12.0;
                                   final sepH = compactVertical ? 0.5 : 3.0;
-                                  final adaptiveStepH =
+                                  _lastListViewportWidth = math.max(
+                                    1.0,
+                                    listBox.maxWidth,
+                                  );
+                                  final baseStepH =
                                       compactVertical
                                           ? ((listBox.maxHeight -
                                                       (patterns.length - 1) *
                                                           sepH -
-                                                      patterns.length * 29.0) /
+                                                      patterns.length * 33.0) /
                                                   patterns.length)
                                               .floorToDouble()
                                               .clamp(minStepH, 18.0)
                                           : 24.0;
-                                  return ListView.separated(
+                                  final adaptiveStepH = (baseStepH *
+                                          _verticalZoom)
+                                      .clamp(minStepH, 56.0);
+                                  final listView = ListView.separated(
                                     itemCount: patterns.length,
                                     separatorBuilder:
                                         (_, _) => SizedBox(height: sepH),
@@ -1043,6 +1122,34 @@ class _DrumMatrixTouchStudioState extends State<DrumMatrixTouchStudio> {
                                         ),
                                       );
                                     },
+                                  );
+                                  final Widget body =
+                                      _horizontalZoom > _kZoomActiveThreshold
+                                          ? SingleChildScrollView(
+                                            key: const Key(
+                                              'drum_matrix_horizontal_scroll',
+                                            ),
+                                            controller: _horizontalScroll,
+                                            scrollDirection: Axis.horizontal,
+                                            child: SizedBox(
+                                              width:
+                                                  _lastListViewportWidth *
+                                                  _horizontalZoom,
+                                              height: listBox.maxHeight,
+                                              child: listView,
+                                            ),
+                                          )
+                                          : listView;
+                                  return EditorZoomSurface(
+                                    key: const Key('drum_matrix_zoom_surface'),
+                                    onHorizontalZoom: _zoomHorizontallyAtCursor,
+                                    onVerticalZoom: _zoomVertically,
+                                    onHorizontalPan:
+                                        (double dx) => panScrollControllerBy(
+                                          _horizontalScroll,
+                                          dx,
+                                        ),
+                                    child: body,
                                   );
                                 },
                               ),

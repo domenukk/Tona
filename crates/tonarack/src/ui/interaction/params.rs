@@ -157,10 +157,77 @@ type VirtualKeyboardHoverQuery<'w, 's> = Query<
     's,
     (
         &'static Visibility,
+        &'static Node,
         Option<&'static bevy::ui::RelativeCursorPosition>,
+        Option<&'static ComputedNode>,
+        Option<&'static bevy::ui::UiGlobalTransform>,
     ),
-    With<crate::ui::widgets::keyboard::VirtualKeyboardRoot>,
+    (
+        With<crate::ui::widgets::keyboard::VirtualKeyboardRoot>,
+        Without<GraphEditorWorld>,
+        Without<NodeViewport>,
+    ),
 >;
+
+#[cfg(feature = "std")]
+type DropdownMenuDisplayQuery<'w, 's> = Query<
+    'w,
+    's,
+    &'static Node,
+    (
+        Or<(
+            With<crate::ui::top_panel::FileMenu>,
+            With<crate::ui::top_panel::EditMenu>,
+        )>,
+        Without<GraphEditorWorld>,
+        Without<NodeViewport>,
+    ),
+>;
+
+type MinimapBoundsQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Option<&'static Visibility>,
+        Option<&'static ComputedNode>,
+        Option<&'static bevy::ui::UiGlobalTransform>,
+    ),
+    (
+        With<crate::ui::widgets::minimap::Minimap>,
+        Without<GraphEditorWorld>,
+        Without<NodeViewport>,
+    ),
+>;
+
+type SelectionActionBarBoundsQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static Node,
+        Option<&'static ComputedNode>,
+        Option<&'static bevy::ui::UiGlobalTransform>,
+    ),
+    (
+        With<crate::ui::selection_tools::SelectionActionBar>,
+        Without<GraphEditorWorld>,
+        Without<NodeViewport>,
+    ),
+>;
+
+/// HUD overlays whose screen bounds and display state guard background canvas input.
+#[cfg(feature = "std")]
+pub type HudOverlayGuards<'w, 's> = (
+    DropdownMenuDisplayQuery<'w, 's>,
+    MinimapBoundsQuery<'w, 's>,
+    SelectionActionBarBoundsQuery<'w, 's>,
+);
+
+/// HUD overlays whose screen bounds and display state guard background canvas input.
+#[cfg(not(feature = "std"))]
+pub type HudOverlayGuards<'w, 's> = (
+    MinimapBoundsQuery<'w, 's>,
+    SelectionActionBarBoundsQuery<'w, 's>,
+);
 
 /// Optional canvas tool, theme, live keyboard resize, and active widget-drag state read by `GraphInteractions`.
 pub type InteractionModeResources<'w, 's> = (
@@ -273,6 +340,8 @@ pub struct GraphInteractions<'w, 's> {
     pub virtual_keyboard_query: VirtualKeyboardHoverQuery<'w, 's>,
     /// Active canvas tool (`Navigate` or `BoxSelect`), workspace theme, keyboard resize, and active widget drag.
     pub tool_and_theme: InteractionModeResources<'w, 's>,
+    /// Open dropdown menus (`FileMenu`/`EditMenu`), `Minimap`, and `SelectionActionBar` HUD guards.
+    pub hud_overlays: HudOverlayGuards<'w, 's>,
 }
 
 /// Query selecting node viewport borders alongside selection, bypass, and glow shadow markers.
@@ -284,7 +353,7 @@ pub type NodeVisualBorderQuery<'w, 's> = Query<
         &'static mut BorderColor,
         Has<Selected>,
         Has<crate::ui::widgets::blocks_lens::NodeBypassed>,
-        Has<BoxShadow>,
+        Option<&'static mut BoxShadow>,
     ),
     With<NodeViewport>,
 >;

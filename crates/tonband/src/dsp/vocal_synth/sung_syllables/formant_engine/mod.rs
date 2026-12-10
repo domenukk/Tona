@@ -1,6 +1,7 @@
-//! Klatt `formant_v6` cycle-cached Fant-LF + phase-coherent 5-formant cascade/parallel singing
-//! engine with pure `KLGLOTT88` `AH` `/h/` + `[ɦ]`, homorganic geminate suppression,
-//! preconsonantal coda stop softening, Japanese mora phonology, and a 6-singer stereo `#choir`.
+//! Klatt `formant_v7` cycle-cached Fant-LF + band-progressive HNR aperiodicity + phase-coherent
+//! 5-formant cascade/parallel singing engine with pure `KLGLOTT88` `AH` `/h/` + `[ɦ]`, homorganic
+//! geminate suppression, preconsonantal coda stop softening, Japanese mora phonology, and a
+//! 6-singer stereo `#choir`.
 
 use alloc::{string::String, vec::Vec};
 use core::f32::consts::{PI, TAU};
@@ -38,24 +39,32 @@ const MIN_NOTE_DURATION_SEC: f32 = 0.01;
 const MIN_VELOCITY_GAIN: f32 = 0.15;
 const MAX_VELOCITY_GAIN: f32 = 1.0;
 const LEGATO_MAX_GAP_SEC: f32 = 0.022;
-const LEGATO_PORTAMENTO_SEC: f32 = 0.052;
-const LEGATO_PORTAMENTO_MAX_FRAC: f32 = 0.20;
+const LEGATO_PORTAMENTO_SEC: f32 = 0.066;
+const LEGATO_PORTAMENTO_MAX_FRAC: f32 = 0.24;
 const CHOIR_GLIDE_SEC: f32 = 0.044;
 const PHRASE_SCOOP_MIN_NOTE_SEC: f32 = 0.18;
-/// Subtle cycle-synchronous physiological micro-jitter (`±0.16%`) and micro-shimmer (`±0.20 dB`).
-const CYCLE_VAR_POLE: f32 = 0.55;
-const CYCLE_JITTER_DRIVE: f32 = 0.0020;
-const CYCLE_JITTER_MAX: f32 = 0.0016;
-const CYCLE_SHIMMER_DRIVE_DB: f32 = 0.25;
-const CYCLE_SHIMMER_MAX_DB: f32 = 0.20;
+/// Physiological cycle-synchronous `1/f` micro-jitter, shimmer, and open-quotient (`O_q`) flutter
+/// breaking deterministic metallic comb periodicity while keeping high-register vowel placement clean.
+const CYCLE_VAR_POLE: f32 = 0.62;
+const CYCLE_JITTER_DRIVE: f32 = 0.0028;
+const CYCLE_JITTER_MAX: f32 = 0.0020;
+const CYCLE_JITTER_LOW_REG_EXTRA: f32 = 0.0018;
+const CYCLE_SHIMMER_DRIVE_DB: f32 = 0.36;
+const CYCLE_SHIMMER_MAX_DB: f32 = 0.28;
+const CYCLE_SHIMMER_LOW_REG_EXTRA_DB: f32 = 0.26;
+const CYCLE_OQ_FLUTTER_DRIVE: f32 = 0.012;
+const CYCLE_OQ_FLUTTER_MAX: f32 = 0.009;
+const CYCLE_OQ_LOW_REG_EXTRA: f32 = 0.016;
+const CYCLE_LOW_REG_PIVOT_HZ: f32 = 225.0;
+const CYCLE_LOW_REG_SPAN_HZ: f32 = 135.0;
 /// Subtle asynchronous expressive `F1/F2` jaw/tongue micro-motion eliminating frozen resonances.
-const EXPRESSIVE_F1_MICRO_DEPTH: f32 = 0.0055;
-const EXPRESSIVE_F2_MICRO_DEPTH: f32 = 0.0045;
+const EXPRESSIVE_F1_MICRO_DEPTH: f32 = 0.0062;
+const EXPRESSIVE_F2_MICRO_DEPTH: f32 = 0.0052;
 const TRACT_SMOOTH_TAU_SEC: f32 = 0.009;
 const LEGATO_VELOCITY_RAMP_SEC: f32 = 0.010;
 const LEGATO_VELOCITY_RAMP_MAX_NOTE_FRAC: f32 = 0.50;
-const SOLO_ATTACK_SEC: f32 = 0.014;
-const SOLO_RELEASE_SEC: f32 = 0.020;
+const SOLO_ATTACK_SEC: f32 = 0.022;
+const SOLO_RELEASE_SEC: f32 = 0.038;
 const SOLO_LEGATO_FLOOR: f32 = 0.80;
 /// Boundary micro-guard (`4 ms`) preserving crisp word-final release taps and `/h/` attacks.
 const CONSONANT_EDGE_GUARD_SEC: f32 = 0.004;
@@ -127,8 +136,10 @@ struct FormantSingerState {
     lf_ready: bool,
     cycle_jitter_state: f32,
     cycle_shimmer_state: f32,
+    cycle_oq_state: f32,
     cycle_jitter_mult: f32,
     cycle_shimmer_gain: f32,
+    cycle_oq_delta: f32,
     choir_singers: [ChoirSingerState; CHOIR_VOICE_COUNT],
     choir_lp: (f32, f32),
     rng: StdRand,
@@ -162,8 +173,10 @@ impl FormantSingerState {
             lf_ready: false,
             cycle_jitter_state: 0.0,
             cycle_shimmer_state: 0.0,
+            cycle_oq_state: 0.0,
             cycle_jitter_mult: 1.0,
             cycle_shimmer_gain: 1.0,
+            cycle_oq_delta: 0.0,
             choir_singers: init_choir_singers(),
             choir_lp: (0.0, 0.0),
             rng: StdRand::with_seed(FORMANT_PRNG_SEED),
@@ -183,23 +196,35 @@ impl FormantSingerState {
     }
 
     #[inline]
-    fn update_cycle_micro_variation(&mut self, expressive: bool) {
+    fn update_cycle_micro_variation(&mut self, expressive: bool, inst_f0: f32) {
         if expressive {
+            let low_reg =
+                ((CYCLE_LOW_REG_PIVOT_HZ - inst_f0) / CYCLE_LOW_REG_SPAN_HZ).clamp(0.0, 1.0);
             let u_jit = self.next_white();
             let u_shim = self.next_white();
+            let u_oq = self.next_white();
             self.cycle_jitter_state =
                 CYCLE_VAR_POLE * self.cycle_jitter_state + (1.0 - CYCLE_VAR_POLE) * u_jit;
             self.cycle_shimmer_state =
                 CYCLE_VAR_POLE * self.cycle_shimmer_state + (1.0 - CYCLE_VAR_POLE) * u_shim;
-            let jitter = (self.cycle_jitter_state * CYCLE_JITTER_DRIVE)
-                .clamp(-CYCLE_JITTER_MAX, CYCLE_JITTER_MAX);
-            let shimmer_db = (self.cycle_shimmer_state * CYCLE_SHIMMER_DRIVE_DB)
-                .clamp(-CYCLE_SHIMMER_MAX_DB, CYCLE_SHIMMER_MAX_DB);
+            self.cycle_oq_state =
+                CYCLE_VAR_POLE * self.cycle_oq_state + (1.0 - CYCLE_VAR_POLE) * u_oq;
+            let jit_max = CYCLE_JITTER_MAX + CYCLE_JITTER_LOW_REG_EXTRA * low_reg;
+            let jit_drive = CYCLE_JITTER_DRIVE + CYCLE_JITTER_LOW_REG_EXTRA * 1.35 * low_reg;
+            let shim_max = CYCLE_SHIMMER_MAX_DB + CYCLE_SHIMMER_LOW_REG_EXTRA_DB * low_reg;
+            let shim_drive =
+                CYCLE_SHIMMER_DRIVE_DB + CYCLE_SHIMMER_LOW_REG_EXTRA_DB * 1.35 * low_reg;
+            let oq_max = CYCLE_OQ_FLUTTER_MAX + CYCLE_OQ_LOW_REG_EXTRA * low_reg;
+            let oq_drive = CYCLE_OQ_FLUTTER_DRIVE + CYCLE_OQ_LOW_REG_EXTRA * 1.35 * low_reg;
+            let jitter = (self.cycle_jitter_state * jit_drive).clamp(-jit_max, jit_max);
+            let shimmer_db = (self.cycle_shimmer_state * shim_drive).clamp(-shim_max, shim_max);
             self.cycle_jitter_mult = 1.0 + jitter;
             self.cycle_shimmer_gain = db_to_linear(shimmer_db);
+            self.cycle_oq_delta = (self.cycle_oq_state * oq_drive).clamp(-oq_max, oq_max);
         } else {
             self.cycle_jitter_mult = 1.0;
             self.cycle_shimmer_gain = 1.0;
+            self.cycle_oq_delta = 0.0;
         }
     }
 }
@@ -260,7 +285,7 @@ fn synthesize_solo_sample(
     if next_phase >= 1.0 {
         state.glottal_phase = next_phase - MissingFloatExt::floor(next_phase);
         state.lf_coeffs = FantLfCycleCoeffs::new(inp.oq, inp.tau);
-        state.update_cycle_micro_variation(inp.expressive);
+        state.update_cycle_micro_variation(inp.expressive, inp.inst_f0);
     } else {
         state.glottal_phase = next_phase;
     }
@@ -279,14 +304,14 @@ fn synthesize_solo_sample(
             * inp.soft_air_boost
             * open_sq
             * cons.voiced_gain;
-        (air, air * 0.52 * inp.env_scale)
+        (air, air * 0.88 * inp.env_scale)
     } else {
         (0.0, 0.0)
     };
     let h_gate = (1.0 - 0.52 * cons.voiced_gain) + 0.52 * cons.voiced_gain * open_sq;
     let h_aspir =
         inp.glottal_aspir * cons.tract_aspirate * h_gate * inp.cons_vel_env * SOLO_AH_ASPIR_DRIVE;
-    let aspir_exc = sync_air * 0.30 * inp.env_scale + h_aspir;
+    let aspir_exc = sync_air * 0.42 * inp.env_scale + h_aspir;
 
     let (freqs, bws, par_gains) = (
         state.smoothed_freqs,
@@ -303,7 +328,13 @@ fn synthesize_solo_sample(
         inp.inst_f0,
         (&freqs, &bws, &par_gains),
         cons,
-        (inp.tract_scale, inp.vel_gain, profile, inp.sr),
+        (
+            inp.tract_scale,
+            inp.vel_gain,
+            inp.breathiness,
+            profile,
+            inp.sr,
+        ),
     );
     let direct_air = sync_air * voiced_env * SOLO_DIRECT_AIR_MIX;
     // Saturate only the voiced/breath tract path; mix clean unclipped frication outside `tanh`.
@@ -455,7 +486,13 @@ fn step_sung_note_frame(
     } else {
         let (oq, tau) = adapt_glottal_shape(
             profile,
-            (inst_f0, vel_gain, sr, cons.oq_boost),
+            (
+                inst_f0,
+                vel_gain,
+                breathiness,
+                sr,
+                cons.oq_boost + state.cycle_oq_delta,
+            ),
             (
                 vowel_local_sec,
                 vowel_dur_sec,
@@ -534,8 +571,10 @@ fn render_single_sung_note(
         state.lf_ready = false;
         state.cycle_jitter_state = 0.0;
         state.cycle_shimmer_state = 0.0;
+        state.cycle_oq_state = 0.0;
         state.cycle_jitter_mult = 1.0;
         state.cycle_shimmer_gain = 1.0;
+        state.cycle_oq_delta = 0.0;
         let raw_onset = evaluate_coarticulated_target(0.0, spec.timing, &spec.plan);
         let onset_posture = if is_choir {
             state.choir_singers = init_choir_singers();

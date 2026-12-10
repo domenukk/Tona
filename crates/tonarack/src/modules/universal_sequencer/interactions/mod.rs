@@ -1,13 +1,16 @@
 //! Step, track, pattern, view-mode, transport, and generator interactions for `Universal Sequencer`.
 
 mod bpm;
+mod undo_cmd;
 
 use audio_engine::data_model::{NoteEvent, PlaybackDirection, SequencerState};
 use bevy::prelude::{
-    ButtonInput, Changed, ChildOf, Children, Entity, Local, MessageReader, MouseButton, Query, Res,
-    ResMut, Text, ToString, With, debug, error, info, warn,
+    ButtonInput, Changed, ChildOf, Children, Commands, Entity, Local, MessageReader, MouseButton,
+    Query, Res, ResMut, Text, ToString, With, debug, error, info, warn,
 };
 pub use bpm::{handle_bpm_arrows, handle_bpm_drag, handle_bpm_input, handle_bpm_motion};
+pub use undo_cmd::SequencerSnapshotCommand;
+use undo_cmd::record_sequencer_undo;
 use vut::Interaction;
 
 use super::{
@@ -311,13 +314,26 @@ fn apply_step_motion_to_note(
     }
 }
 
+/// Read-only hierarchy queries needed to resolve a sequencer step button's view mode and node ID.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct StepLookupQueries<'w, 's> {
+    ui_state: Query<'w, 's, &'static SequencerUIState>,
+    parent: Query<'w, 's, &'static ChildOf>,
+    node_id: Query<'w, 's, &'static NodeId>,
+}
+
+impl std::fmt::Debug for StepLookupQueries<'_, '_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("StepLookupQueries").finish_non_exhaustive()
+    }
+}
+
 /// Handles clicks and drag starts on [`SequencerStepButton`] cells.
 pub fn handle_sequencer_step_interactions(
+    mut commands: Commands,
     mut query: ChangedStepButtonQuery,
     mut state: ResMut<crate::core::state::TonaRackState>,
-    q_ui_state: Query<&SequencerUIState>,
-    q_parent: Query<&ChildOf>,
-    q_node_id: Query<&NodeId>,
+    lookup: StepLookupQueries,
     mut step_interaction: ResMut<StepInteractionState>,
     input: Res<ButtonInput<MouseButton>>,
 ) {
@@ -325,30 +341,44 @@ pub fn handle_sequencer_step_interactions(
         if *interaction != Interaction::Pressed {
             continue;
         }
-        let Some(sequencer_state) =
-            get_sequencer_state_mut(&mut state, entity, &q_parent, &q_node_id)
+        let Some(node_id) = find_sequencer_node_id(entity, &lookup.parent, &lookup.node_id) else {
+            continue;
+        };
+        let Some(sequencer_state) = state
+            .nodes
+            .get_mut(&node_id.0)
+            .and_then(|nd| nd.state.as_any_mut().downcast_mut::<SequencerState>())
         else {
             continue;
         };
-        let view_mode = find_view_mode(parent.0, &q_ui_state, &q_parent);
+        let view_mode = find_view_mode(parent.0, &lookup.ui_state, &lookup.parent);
         let resolved_track = resolve_sequencer_track_index(sequencer_state, button.track);
         let current_pattern_idx = sequencer_state.current_pattern_index;
 
-        if let Some(track) = sequencer_state
+        if view_mode == SequencerViewMode::Gate {
+            let before = sequencer_state.clone();
+            if let Some(track) = sequencer_state
+                .sequencer_data
+                .tracks
+                .get_mut(resolved_track)
+                && let Some(pattern) = track.patterns.get_mut(current_pattern_idx)
+            {
+                let step_f32 = usize_to_f32(button.step);
+                toggle_gate_note(pattern, step_f32);
+                let after = sequencer_state.clone();
+                record_sequencer_undo(&mut commands, node_id, "Toggle Step", before, after);
+            }
+        } else if let Some(track) = sequencer_state
             .sequencer_data
             .tracks
             .get_mut(resolved_track)
             && let Some(pattern) = track.patterns.get_mut(current_pattern_idx)
         {
             let step_f32 = usize_to_f32(button.step);
-            if view_mode == SequencerViewMode::Gate {
-                toggle_gate_note(pattern, step_f32);
-            } else {
-                let initial_val = note_value_for_view_mode(pattern, step_f32, view_mode);
-                step_interaction.dragging_step = Some((entity, resolved_track, button.step));
-                step_interaction.start_val = initial_val;
-                step_interaction.accumulated_drag = 0.0;
-            }
+            let initial_val = note_value_for_view_mode(pattern, step_f32, view_mode);
+            step_interaction.dragging_step = Some((entity, resolved_track, button.step));
+            step_interaction.start_val = initial_val;
+            step_interaction.accumulated_drag = 0.0;
         }
     }
 
@@ -516,6 +546,7 @@ pub fn handle_view_mode_interactions(
 
 /// Clears all notes in the current pattern when `CLEAR` is pressed.
 pub fn handle_clear_interaction(
+    mut commands: Commands,
     mut query: ClearButtonQuery,
     mut state: ResMut<crate::core::state::TonaRackState>,
     q_parent: Query<&ChildOf>,
@@ -527,9 +558,13 @@ pub fn handle_clear_interaction(
 
     for (entity, interaction) in &mut query {
         if *interaction == Interaction::Pressed
-            && let Some(sequencer_state) =
-                get_sequencer_state_mut(&mut state, entity, &q_parent, &q_node_id)
+            && let Some(node_id) = find_sequencer_node_id(entity, &q_parent, &q_node_id)
+            && let Some(sequencer_state) = state
+                .nodes
+                .get_mut(&node_id.0)
+                .and_then(|nd| nd.state.as_any_mut().downcast_mut::<SequencerState>())
         {
+            let before = sequencer_state.clone();
             info!(
                 "Clear button pressed! Clearing pattern {}",
                 sequencer_state.current_pattern_index
@@ -537,12 +572,15 @@ pub fn handle_clear_interaction(
             sequencer_state
                 .sequencer_data
                 .clear(sequencer_state.current_pattern_index);
+            let after = sequencer_state.clone();
+            record_sequencer_undo(&mut commands, node_id, "Clear Pattern", before, after);
         }
     }
 }
 
 /// Updates grid length (`16`, `32`, `64`), persists it into [`SequencerState`], and notifies DSP.
 pub fn handle_sequencer_length_interactions(
+    mut commands: Commands,
     interaction_query: LengthButtonQuery,
     mut q_settings: Query<&mut SequencerGridSettings>,
     q_node_id: Query<&NodeId>,
@@ -568,12 +606,21 @@ pub fn handle_sequencer_length_interactions(
                             .get_mut(&node_id.0)
                             .and_then(|nd| nd.state.as_any_mut().downcast_mut::<SequencerState>())
                         {
+                            let before = seq_state.clone();
                             let pat_idx = seq_state.current_pattern_index;
                             for tr in &mut seq_state.sequencer_data.tracks {
                                 if let Some(pat) = tr.patterns.get_mut(pat_idx) {
                                     pat.length = btn.length;
                                 }
                             }
+                            let after = seq_state.clone();
+                            record_sequencer_undo(
+                                &mut commands,
+                                node_id,
+                                "Pattern Length",
+                                before,
+                                after,
+                            );
                         }
                         let cmd = SequencerCommand::SetGlobalLength(btn.length);
                         let msg = GraphMessage::Custom(std::sync::Arc::new(cmd));
@@ -600,10 +647,10 @@ pub fn handle_sequencer_length_interactions(
 
 pub use self::handle_play_interaction as handle_play_button_interaction;
 
-/// Toggles global playback from the sequencer's embedded `PLAY`/`STOP` button.
+/// Toggles global playback from the sequencer's embedded play/stop button.
 pub fn handle_play_interaction(
     mut q_interaction: PlayInteractionQuery,
-    mut q_text: Query<&mut Text>,
+    mut q_icon: Query<&mut crate::ui::widgets::svg_icons::SvgIcon>,
     backend: Res<AudioBackend>,
     mut transport: Option<ResMut<crate::audio::music::Transport>>,
     mut is_playing: Local<bool>,
@@ -623,12 +670,16 @@ pub fn handle_play_interaction(
                 error!("Failed to send play command: {:?}", e);
             }
 
-            let label = if playing { "STOP" } else { "PLAY" };
+            let want_icon = if playing {
+                crate::ui::widgets::svg_icons::SvgIconKind::StopSquare
+            } else {
+                crate::ui::widgets::svg_icons::SvgIconKind::PlayTriangle
+            };
             for &child in children {
-                if let Ok(mut text) = q_text.get_mut(child)
-                    && text.0 != label
+                if let Ok(mut icon) = q_icon.get_mut(child)
+                    && icon.kind != want_icon
                 {
-                    text.0 = label.to_string();
+                    icon.kind = want_icon;
                 }
             }
         }
@@ -685,6 +736,7 @@ pub fn handle_mutate_generator_interactions(
 
 /// Cycles per-track [`PlaybackDirection`] (`Forward -> Backward -> PingPong -> Random -> Drunk`).
 pub fn handle_playback_direction_interactions(
+    mut commands: Commands,
     interaction_query: PlaybackDirectionButtonQuery,
     mut q_text: Query<&mut Text>,
     queries: DynamicPortQueries,
@@ -705,6 +757,7 @@ pub fn handle_playback_direction_interactions(
         else {
             continue;
         };
+        let before = s.clone();
         let target_track = resolve_sequencer_track_index(s, btn.track);
         let curr_pat = s.current_pattern_index;
         let Some(pattern) = s
@@ -724,6 +777,8 @@ pub fn handle_playback_direction_interactions(
             PlaybackDirection::Drunk => (PlaybackDirection::Forward, "FWD"),
         };
         pattern.playback_direction = next_dir;
+        let after = s.clone();
+        record_sequencer_undo(&mut commands, node_id, "Playback Direction", before, after);
 
         for &child in children {
             if let Ok(mut text) = q_text.get_mut(child) {
@@ -778,6 +833,7 @@ pub fn handle_euclidean_generator_interactions(
 
 /// Cycles chord arpeggiator mode (`Off -> Up -> Down -> Random`) on the clicked track row.
 pub fn handle_arpmode_interactions(
+    mut commands: Commands,
     interaction_query: ArpModeButtonQuery,
     mut q_text: Query<&mut Text>,
     queries: DynamicPortQueries,
@@ -798,6 +854,7 @@ pub fn handle_arpmode_interactions(
         else {
             continue;
         };
+        let before = seq_state.clone();
         let target_track = resolve_sequencer_track_index(seq_state, btn.track);
         let Some(track) = seq_state.sequencer_data.tracks.get_mut(target_track) else {
             debug!("Skipping arp mode update for out-of-range track {target_track}");
@@ -819,6 +876,8 @@ pub fn handle_arpmode_interactions(
             }
         };
         track.arp_mode = next_mode;
+        let after = seq_state.clone();
+        record_sequencer_undo(&mut commands, node_id, "Arp Mode", before, after);
 
         for &child in children {
             if let Ok(mut text) = q_text.get_mut(child) {

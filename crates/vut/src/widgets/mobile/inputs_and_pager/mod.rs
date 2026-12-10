@@ -218,6 +218,7 @@ impl Widget for TextArea {
             A11yNode::new(A11yRole::MultilineTextField)
                 .label(self.label)
                 .value(self.initial_value),
+            crate::widgets::text_input::TextEditHistory::new(),
             next_auto_tab_index(),
         ));
         self.modifier.apply(&mut cmd);
@@ -243,10 +244,20 @@ pub(crate) struct TextAreaInputEvents<'w, 's> {
     focus_mgr: Res<'w, FocusManager>,
 }
 
+type TextAreaEditQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static mut TextAreaState,
+        Option<&'static mut crate::widgets::text_input::TextEditHistory>,
+        &'static mut A11yNode,
+    ),
+>;
+
 pub(crate) fn handle_text_area_input(
     mut evs: TextAreaInputEvents<'_, '_>,
     mut clipboard: Option<ResMut<'_, VutClipboard>>,
-    mut areas: Query<'_, '_, (&mut TextAreaState, &mut A11yNode)>,
+    mut areas: TextAreaEditQuery<'_, '_>,
     mut submit_out: MessageWriter<'_, TextAreaSubmitted>,
     mut commands: Commands<'_, '_>,
 ) {
@@ -255,15 +266,15 @@ pub(crate) fn handle_text_area_input(
         evs.ime_events.clear();
         return;
     };
-    let Ok((mut st, mut a11y)) = areas.get_mut(focused) else {
+    let Ok((mut st, mut history_opt, mut a11y)) = areas.get_mut(focused) else {
+        evs.key_events.clear();
+        evs.ime_events.clear();
         return;
     };
     let shift = evs
         .keys
         .any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight]);
-    let ctrl = evs
-        .keys
-        .any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]);
+    let primary_mod = crate::touch::is_primary_shortcut_modifier(&evs.keys);
     let mut changed = false;
 
     for ev in evs.key_events.read() {
@@ -278,12 +289,32 @@ pub(crate) fn handle_text_area_input(
                 });
             }
             KeyCode::Enter => {
+                if let Some(h) = history_opt.as_deref_mut() {
+                    h.record(&st.value, st.cursor_byte, None);
+                }
                 st.insert_str("\n");
                 changed = true;
             }
-            KeyCode::Backspace => changed |= st.backspace(),
+            KeyCode::Backspace => {
+                let before_val = st.value.clone();
+                let before_cur = st.cursor_byte;
+                if st.backspace() {
+                    if let Some(h) = history_opt.as_deref_mut() {
+                        h.record(&before_val, before_cur, None);
+                    }
+                    changed = true;
+                }
+            }
             KeyCode::ArrowUp => st.move_line(-1),
             KeyCode::ArrowDown => st.move_line(1),
+            KeyCode::ArrowLeft if primary_mod => {
+                st.cursor_byte =
+                    crate::widgets::text_input::prev_word_boundary(&st.value, st.cursor_byte);
+            }
+            KeyCode::ArrowRight if primary_mod => {
+                st.cursor_byte =
+                    crate::widgets::text_input::next_word_boundary(&st.value, st.cursor_byte);
+            }
             KeyCode::ArrowLeft => {
                 if st.cursor_byte > 0 {
                     st.cursor_byte = snap_to_char_boundary(&st.value, st.cursor_byte - 1);
@@ -299,22 +330,69 @@ pub(crate) fn handle_text_area_input(
                     st.cursor_byte = (st.cursor_byte + next).min(st.value.len());
                 }
             }
-            KeyCode::KeyC if ctrl => {
+            KeyCode::KeyC if primary_mod => {
                 if let Some(ref mut cb) = clipboard {
                     cb.set_text(st.value.clone());
                 }
             }
-            KeyCode::KeyV if ctrl => {
+            KeyCode::KeyX if primary_mod && !st.value.is_empty() => {
+                if let Some(h) = history_opt.as_deref_mut() {
+                    h.record(&st.value, st.cursor_byte, None);
+                }
+                if let Some(ref mut cb) = clipboard {
+                    cb.set_text(st.value.clone());
+                }
+                st.value.clear();
+                st.cursor_byte = 0;
+                changed = true;
+            }
+            KeyCode::KeyV if primary_mod => {
                 if let Some(text) = clipboard.as_deref_mut().and_then(VutClipboard::get_text) {
+                    if let Some(h) = history_opt.as_deref_mut() {
+                        h.record(&st.value, st.cursor_byte, None);
+                    }
                     st.insert_str(&text);
                     changed = true;
                 }
             }
+            KeyCode::KeyZ if primary_mod && shift => {
+                if let Some(snap) = history_opt
+                    .as_deref_mut()
+                    .and_then(|h| h.redo(&st.value, st.cursor_byte, None))
+                {
+                    st.value = snap.value;
+                    st.cursor_byte = snap_to_char_boundary(&st.value, snap.cursor_byte);
+                    changed = true;
+                }
+            }
+            KeyCode::KeyZ if primary_mod => {
+                if let Some(snap) = history_opt
+                    .as_deref_mut()
+                    .and_then(|h| h.undo(&st.value, st.cursor_byte, None))
+                {
+                    st.value = snap.value;
+                    st.cursor_byte = snap_to_char_boundary(&st.value, snap.cursor_byte);
+                    changed = true;
+                }
+            }
+            KeyCode::KeyY if primary_mod => {
+                if let Some(snap) = history_opt
+                    .as_deref_mut()
+                    .and_then(|h| h.redo(&st.value, st.cursor_byte, None))
+                {
+                    st.value = snap.value;
+                    st.cursor_byte = snap_to_char_boundary(&st.value, snap.cursor_byte);
+                    changed = true;
+                }
+            }
             _ => {
-                if !ctrl
+                if !primary_mod
                     && let Some(ref txt) = ev.text
                     && !txt.chars().all(char::is_control)
                 {
+                    if let Some(h) = history_opt.as_deref_mut() {
+                        h.record(&st.value, st.cursor_byte, None);
+                    }
                     st.insert_str(txt);
                     changed = true;
                 }
@@ -326,6 +404,9 @@ pub(crate) fn handle_text_area_input(
         match ime {
             Ime::Preedit { value, .. } => st.ime_preedit.clone_from(value),
             Ime::Commit { value, .. } => {
+                if let Some(h) = history_opt.as_deref_mut() {
+                    h.record(&st.value, st.cursor_byte, None);
+                }
                 st.ime_preedit.clear();
                 st.insert_str(value);
                 changed = true;
@@ -500,11 +581,19 @@ fn clear_search_bar(
 
 fn on_search_clear_click(
     mut trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     btns: Query<'_, '_, &SearchBarClearButton>,
     mut bars: Query<'_, '_, (&mut SearchBarState, &mut A11yNode)>,
     mut out: MessageWriter<'_, SearchBarChanged>,
     mut commands: Commands<'_, '_>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     trigger.propagate(false);
     if let Ok(b) = btns.get(trigger.entity) {
         clear_search_bar(b.owner, &mut bars, &mut out, &mut commands);
@@ -686,6 +775,7 @@ pub(crate) fn handle_search_bar_input(
         return;
     };
     let Ok((mut st, mut a11y)) = bars.get_mut(focused) else {
+        key_events.clear();
         return;
     };
     let mut changed = false;
@@ -915,12 +1005,20 @@ fn step_stepper(
 
 fn on_stepper_btn_click(
     mut trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     btns: Query<'_, '_, &StepperButton>,
     mut steppers: Query<'_, '_, (&mut StepperState, &mut A11yNode)>,
     focus_mgr: Option<ResMut<'_, FocusManager>>,
     mut out: MessageWriter<'_, StepperChanged>,
     mut commands: Commands<'_, '_>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     trigger.propagate(false);
     if let Ok(b) = btns.get(trigger.entity) {
         if let Some(mut fm) = focus_mgr {

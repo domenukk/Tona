@@ -146,7 +146,10 @@ pub struct ServerCliConfig {
     pub cli_storage_dir: Option<PathBuf>,
     pub cli_auth_token: Option<String>,
     pub cors_origins: Vec<String>,
+    pub open_files: Vec<PathBuf>,
     pub unsafe_no_auth: bool,
+    pub lan_sync_enabled: bool,
+    pub lan_sync_port: u16,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -159,15 +162,18 @@ pub enum CliParseOutcome {
 
 #[must_use]
 pub const fn format_cli_usage() -> &'static str {
-    "Usage: tona-server [OPTIONS]\n\
+    "Usage: tona-server [OPTIONS] [FILE.tona ...]\n\
      \n\
      Options:\n\
        -H, --host <HOST>              Bind host address (default: 127.0.0.1)\n\
        -p, --port <PORT>              Bind TCP port (default: 3000)\n\
+       -o, --open <FILE.tona>         Seed any local .tona file into a live session on startup (repeatable)\n\
        -s, --static-dir <DIR>         Static Flutter web build directory (default: tona/build/web)\n\
        -d, --storage-dir <DIR>        Durable project/session storage directory (alias: --data-dir)\n\
            --auth-token <TOKEN>       Require constant-time Bearer / X-Tona-Auth-Token auth on API routes\n\
            --cors-origin <ORIGIN>     Allow explicit cross-origin URL (repeatable or comma-separated)\n\
+           --lan-sync                 Start first-party UDP LAN peer sync bridge on boot (MIT OR Apache-2.0)\n\
+           --lan-sync-port <PORT>     UDP port for LAN peer sync bridge (default: 20809)\n\
            --unsafe-no-auth           Explicitly allow non-loopback --host without --auth-token\n\
        -h, --help                     Print this help message and exit\n\
        -V, --version                  Print version information and exit\n"
@@ -215,7 +221,10 @@ pub fn parse_cli_args_from(args: &[String]) -> CliParseOutcome {
         cli_storage_dir: None,
         cli_auth_token: None,
         cors_origins: Vec::new(),
+        open_files: Vec::new(),
         unsafe_no_auth: false,
+        lan_sync_enabled: false,
+        lan_sync_port: audio_engine::sync::TONA_LAN_SYNC_DEFAULT_PORT,
     };
 
     let mut i = 1;
@@ -227,6 +236,20 @@ pub fn parse_cli_args_from(args: &[String]) -> CliParseOutcome {
             "--unsafe-no-auth" => {
                 cfg.unsafe_no_auth = true;
                 i += 1;
+            }
+            "--lan-sync" => {
+                cfg.lan_sync_enabled = true;
+                i += 1;
+            }
+            "--lan-sync-port" => {
+                let val = match take_required_value(args, &mut i, arg) {
+                    Ok(v) => v,
+                    Err(msg) => return CliParseOutcome::Error(msg),
+                };
+                match parse_port_value(val, arg) {
+                    Ok(p) => cfg.lan_sync_port = p,
+                    Err(msg) => return CliParseOutcome::Error(msg),
+                }
             }
             "-p" | "--port" => {
                 let val = match take_required_value(args, &mut i, arg) {
@@ -240,6 +263,10 @@ pub fn parse_cli_args_from(args: &[String]) -> CliParseOutcome {
             }
             "-H" | "--host" => match take_required_value(args, &mut i, arg) {
                 Ok(v) => cfg.host = v.to_string(),
+                Err(msg) => return CliParseOutcome::Error(msg),
+            },
+            "-o" | "--open" => match take_required_value(args, &mut i, arg) {
+                Ok(v) => cfg.open_files.push(PathBuf::from(v)),
                 Err(msg) => return CliParseOutcome::Error(msg),
             },
             "-s" | "--static-dir" => match take_required_value(args, &mut i, arg) {
@@ -321,6 +348,21 @@ pub fn parse_cli_args_from(args: &[String]) -> CliParseOutcome {
                 if let Err(msg) = append_cors_origin_list(&mut cfg.cors_origins, val) {
                     return CliParseOutcome::Error(format!("Error: {msg}"));
                 }
+                i += 1;
+            }
+            _ if let Some(val) = arg.strip_prefix("--open=") => {
+                if val.is_empty() {
+                    return CliParseOutcome::Error("Error: missing value for --open".to_string());
+                }
+                cfg.open_files.push(PathBuf::from(val));
+                i += 1;
+            }
+            _ if !arg.starts_with('-')
+                && std::path::Path::new(arg).extension().is_some_and(|ext| {
+                    ext.eq_ignore_ascii_case("tona") || ext.eq_ignore_ascii_case("vs")
+                }) =>
+            {
+                cfg.open_files.push(PathBuf::from(arg));
                 i += 1;
             }
             unknown => {

@@ -350,7 +350,9 @@ extension _BottomDetailTrayAutomationPartExt on BottomDetailTrayState {
                       : SamplerChopStudioPanel(
                         controller: widget.controller,
                         zoomFactor: _audioZoomFactor,
+                        onZoomChanged: _setAudioZoom,
                         showTransients: _audioShowTransients,
+                        showTitleText: false,
                       ),
             ),
           ],
@@ -365,13 +367,75 @@ extension _BottomDetailTrayAutomationPartExt on BottomDetailTrayState {
         ),
       };
 
+  static const double _kAutomationMinZoom = 1.0;
+  static const double _kAutomationMaxZoom = 16.0;
+  static const double _kAutomationZoomActiveThreshold = 1.001;
+
   void _setAudioZoom(double nextZoom) {
-    _updateTrayState(() => _audioZoomFactor = nextZoom.clamp(0.5, 4.0));
+    final clamped = nextZoom.clamp(
+      kSamplerMinWaveformZoom,
+      kSamplerMaxWaveformZoom,
+    );
+    _updateTrayState(() => _audioZoomFactor = clamped);
     widget.controller.dispatchStudioEvent(<String, Object?>{
       'event_kind': 'set_audio_waveform_zoom',
       'track_id': _effectiveTrackId,
       'zoom_factor': _audioZoomFactor,
     });
+  }
+
+  void _zoomAutomationAtCursor(double cursorPixelX, double scaleFactor) {
+    final totalBeats = math.max(1.0, _totalAutomationBeats);
+    final viewportW = math.max(1.0, _lastAutomationViewportWidth);
+    final oldZoom = _automationZoomFactor;
+    final newZoom = (oldZoom * scaleFactor).clamp(
+      _kAutomationMinZoom,
+      _kAutomationMaxZoom,
+    );
+    if ((newZoom - oldZoom).abs() < 1e-4) return;
+    final oldPpb = (viewportW * oldZoom) / totalBeats;
+    final newPpb = (viewportW * newZoom) / totalBeats;
+    final clampedX = cursorPixelX.clamp(0.0, viewportW);
+    final anchorBeat = _automationScrollStartBeat + (clampedX / oldPpb);
+    final maxStart = math.max(0.0, totalBeats - (viewportW / newPpb));
+    final nextStart =
+        newZoom <= _kAutomationZoomActiveThreshold
+            ? 0.0
+            : (anchorBeat - (clampedX / newPpb)).clamp(0.0, maxStart);
+    _updateTrayState(() {
+      _automationZoomFactor = newZoom;
+      _automationScrollStartBeat = nextStart;
+    });
+  }
+
+  void _setAutomationZoom(double nextZoom) {
+    final clamped = nextZoom.clamp(_kAutomationMinZoom, _kAutomationMaxZoom);
+    if (clamped <= _kAutomationZoomActiveThreshold) {
+      _updateTrayState(() {
+        _automationZoomFactor = _kAutomationMinZoom;
+        _automationScrollStartBeat = 0.0;
+      });
+      return;
+    }
+    _zoomAutomationAtCursor(
+      _lastAutomationViewportWidth * 0.5,
+      clamped / math.max(_kAutomationMinZoom, _automationZoomFactor),
+    );
+  }
+
+  void _panAutomationByPixels(double deltaPx) {
+    if (_automationZoomFactor <= _kAutomationZoomActiveThreshold) return;
+    final totalBeats = math.max(1.0, _totalAutomationBeats);
+    final viewportW = math.max(1.0, _lastAutomationViewportWidth);
+    final ppb = (viewportW * _automationZoomFactor) / totalBeats;
+    final maxStart = math.max(0.0, totalBeats - (viewportW / ppb));
+    final next = (_automationScrollStartBeat - (deltaPx / ppb)).clamp(
+      0.0,
+      maxStart,
+    );
+    if ((next - _automationScrollStartBeat).abs() > 1e-4) {
+      _updateTrayState(() => _automationScrollStartBeat = next);
+    }
   }
 
   void _toggleAudioTransients() {
@@ -430,6 +494,11 @@ extension _BottomDetailTrayAutomationPartExt on BottomDetailTrayState {
         },
         onAddPoint: _addAutomationPoint,
         onDeletePoint: _deleteSelectedAutomationPoint,
+        zoomFactor: _automationZoomFactor,
+        zoomInKey: BottomDetailTrayKeys.automationZoomInBtn,
+        zoomOutKey: BottomDetailTrayKeys.automationZoomOutBtn,
+        zoomResetKey: BottomDetailTrayKeys.automationZoomResetBtn,
+        onSetZoom: _setAutomationZoom,
       );
 
   void _handleAutomationLivePreview(
@@ -635,15 +704,15 @@ extension _BottomDetailTrayAutomationPartExt on BottomDetailTrayState {
           }
           final spec = _activeLaneSpec;
           final defaultVal = switch (spec.unit) {
-            AutomationUnit.hz => AppConstants.defaultAutoFilterCutoffHz.clamp(
+            TonaUnit.hz => AppConstants.defaultAutoFilterCutoffHz.clamp(
               spec.minVal,
               spec.maxVal,
             ),
-            AutomationUnit.db => StudioParamBounds.minUnit.clamp(
+            TonaUnit.db => StudioParamBounds.minUnit.clamp(
               spec.minVal,
               spec.maxVal,
             ),
-            AutomationUnit.bpm => widget.controller.transport.bpm.clamp(
+            TonaUnit.bpm => widget.controller.transport.bpm.clamp(
               spec.minVal,
               spec.maxVal,
             ),
@@ -680,44 +749,81 @@ extension _BottomDetailTrayAutomationPartExt on BottomDetailTrayState {
                 ),
             ],
           );
-          return AutomationLanesView(
-            trackId: trackId,
-            totalTimelineBeats: _totalAutomationBeats,
-            beatsPerBar: TimelineSubdivision.parseBeatsPerBar(
-              widget.controller.transport.timeSignature,
-            ),
-            currentBeat: widget.controller.telemetry.currentBeat,
-            playheadRepaint: widget.controller.telemetryNotifier,
-            resolvePlayheadBeat:
-                () => math.max(
-                  widget.controller.telemetryNotifier.value.currentBeat,
-                  widget.controller.telemetry.currentBeat,
+          return LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints autoBox) {
+              final viewportW = math.max(1.0, autoBox.maxWidth);
+              _lastAutomationViewportWidth = viewportW;
+              final totalBeats = math.max(1.0, _totalAutomationBeats);
+              final isZoomed =
+                  _automationZoomFactor > _kAutomationZoomActiveThreshold;
+              final double? explicitPpb =
+                  isZoomed
+                      ? (viewportW * _automationZoomFactor) / totalBeats
+                      : null;
+              final maxStart =
+                  explicitPpb != null
+                      ? math.max(0.0, totalBeats - (viewportW / explicitPpb))
+                      : 0.0;
+              final scrollStartBeat =
+                  isZoomed
+                      ? _automationScrollStartBeat.clamp(0.0, maxStart)
+                      : 0.0;
+              return EditorZoomSurface(
+                key: const Key('automation_canvas_zoom_surface'),
+                enableTrackpadPan: true,
+                onHorizontalZoom: _zoomAutomationAtCursor,
+                onHorizontalPan: _panAutomationByPixels,
+                child: AutomationLanesView(
+                  trackId: trackId,
+                  totalTimelineBeats: _totalAutomationBeats,
+                  scrollStartBeat: scrollStartBeat,
+                  pxPerBeat: explicitPpb,
+                  beatsPerBar: TimelineSubdivision.parseBeatsPerBar(
+                    widget.controller.transport.timeSignature,
+                  ),
+                  currentBeat: widget.controller.telemetry.currentBeat,
+                  playheadRepaint: widget.controller.telemetryNotifier,
+                  resolvePlayheadBeat:
+                      () => math.max(
+                        widget.controller.telemetryNotifier.value.currentBeat,
+                        widget.controller.telemetry.currentBeat,
+                      ),
+                  magneticSnapEnabled: widget.controller.magneticSnapEnabled,
+                  selectedPointIndex: _selectedPointIndex,
+                  selectedPointIndices: Set<int>.unmodifiable(
+                    _selectedAutomationIndices,
+                  ),
+                  onSelectedPointChanged: (
+                    int? primaryIdx,
+                    Set<int> selectedSet,
+                  ) {
+                    _selectedPointIndex = primaryIdx;
+                    _selectedAutomationIndices
+                      ..clear()
+                      ..addAll(selectedSet);
+                  },
+                  recordMode: widget.controller.automationRecordMode,
+                  onRecordModeChanged:
+                      widget.controller.setAutomationRecordMode,
+                  showRuler: true,
+                  onSeekBeat: widget.controller.seekToBeat,
+                  onLivePreview:
+                      (AutomationLaneData l, double v) =>
+                          _handleAutomationLivePreview(l, spec, v),
+                  lanes: <AutomationLaneData>[laneData],
+                  onReplaceLanePoints:
+                      (AutomationLaneData l, List<AutomationPointData> pts) =>
+                          _handleReplaceLanePointsAtomic(l, pts, spec, trackId),
+                  onIntent:
+                      (StudioIntent i) => _handleAutomationCanvasIntent(
+                        i,
+                        laneData,
+                        spec,
+                        trackId,
+                      ),
                 ),
-            magneticSnapEnabled: widget.controller.magneticSnapEnabled,
-            selectedPointIndex: _selectedPointIndex,
-            selectedPointIndices: Set<int>.unmodifiable(
-              _selectedAutomationIndices,
-            ),
-            onSelectedPointChanged: (int? primaryIdx, Set<int> selectedSet) {
-              _selectedPointIndex = primaryIdx;
-              _selectedAutomationIndices
-                ..clear()
-                ..addAll(selectedSet);
+              );
             },
-            recordMode: widget.controller.automationRecordMode,
-            onRecordModeChanged: widget.controller.setAutomationRecordMode,
-            showRuler: true,
-            onSeekBeat: widget.controller.seekToBeat,
-            onLivePreview:
-                (AutomationLaneData l, double v) =>
-                    _handleAutomationLivePreview(l, spec, v),
-            lanes: <AutomationLaneData>[laneData],
-            onReplaceLanePoints:
-                (AutomationLaneData l, List<AutomationPointData> pts) =>
-                    _handleReplaceLanePointsAtomic(l, pts, spec, trackId),
-            onIntent:
-                (StudioIntent i) =>
-                    _handleAutomationCanvasIntent(i, laneData, spec, trackId),
           );
         },
       ),

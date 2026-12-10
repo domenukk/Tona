@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show VoidCallback, ValueChanged;
 
+import '../../features/preferences/studio_export_file_saver.dart';
 import 'web_os_file_drop.dart';
 
 final class _NoopOsFileDropSubscription implements OsFileDropSubscription {
@@ -18,6 +19,12 @@ OsFileDropSubscription registerPlatformOsFileDropListeners({
   return const _NoopOsFileDropSubscription();
 }
 
-/// Non-web stub for multi-stem audio file picking.
-Future<List<OsDroppedAudioFile>> pickMultiplePlatformOsAudioFiles() async =>
-    const <OsDroppedAudioFile>[];
+/// Opens the native multi-file OS picker on Android, iOS, macOS, Linux, and Windows.
+Future<List<OsDroppedAudioFile>> pickMultiplePlatformOsAudioFiles() async {
+  final picked = await StudioExportFileSaver.pickMultipleFilesWithMetadata(
+    accept: kOsAudioFileAcceptFilter,
+  );
+  return picked
+      .map((file) => OsDroppedAudioFile(fileName: file.name, bytes: file.bytes))
+      .toList(growable: false);
+}

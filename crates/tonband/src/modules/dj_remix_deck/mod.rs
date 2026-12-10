@@ -59,7 +59,7 @@ const QUANTIZE_BEAT_BELOW: f32 = 0.75;
         Control,
         Audio,
         min = 0.0,
-        max = 1.0,
+        max = 4.0,
         default = 1.0,
         doc = "Deck-wide length scale, multiplied with each slot's length"
     )
@@ -73,7 +73,7 @@ pub struct DjRemixDeckNode {
     pub sync_quantize: f32,
     #[parameter(label = "Sample Start", min = 0.0, max = 1.0, default = 0.0)]
     pub start: f32,
-    #[parameter(label = "Sample Length", min = 0.0, max = 1.0, default = 1.0)]
+    #[parameter(label = "Sample Length", min = 0.0, max = 4.0, default = 1.0)]
     pub length: f32,
 
     pub slots: Vec<RemixSlotState>,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../visualizers_and_collab/visualizers_and_collab_panel.dart'
@@ -14,6 +15,7 @@ Widget buildPlatformWebGpuShaderCanvas({
   required TonaVideoColorTheme colorTheme,
   required VideoShaderUniforms uniforms,
   required Widget fallbackChild,
+  ValueListenable<VideoShaderUniforms>? uniformsListenable,
   ValueChanged<ShaderCompileStatus>? onCompileStatusChanged,
 }) {
   return _StubWebGpuShaderCanvas(

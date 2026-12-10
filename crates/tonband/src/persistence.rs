@@ -71,65 +71,14 @@ impl SerializedGraph {
         &self,
         definitions: &HashMap<NodeId, NodeDefinition>,
     ) -> Result<Vec<Wire>, String> {
-        let mut wires = Vec::new();
+        let mut wires = Vec::with_capacity(self.wires.len());
         for w in &self.wires {
-            let src_def = definitions.get(&w.source_node).ok_or_else(|| {
-                crate::logging::error!("[resolve_wires] Missing source node {:?}", w.source_node);
-                alloc::format!("[resolve_wires] Missing source node {:?}", w.source_node)
-            })?;
-            let tgt_def = definitions.get(&w.target_node).ok_or_else(|| {
-                crate::logging::error!("[resolve_wires] Missing target node {:?}", w.target_node);
-                alloc::format!("[resolve_wires] Missing target node {:?}", w.target_node)
-            })?;
-            let output_port = src_def
-                .outputs
-                .iter()
-                .position(|p| p.name == w.source_port)
-                .or_else(|| {
-                    if (src_def.name == "Mixer" || src_def.name == "master_bus")
-                        && w.source_port.starts_with("out")
-                    {
-                        src_def.outputs.iter().position(|p| p.name == "out")
-                    } else if src_def.name == "Sequencer" && w.source_port == "midi_out" {
-                        src_def.outputs.iter().position(|p| p.name == "midi_out_0")
-                    } else {
-                        None
-                    }
-                })
-                .ok_or_else(|| {
-                    crate::logging::error!(
-                        "[resolve_wires] Missing source port '{}' on node {:?}",
-                        w.source_port,
-                        w.source_node
-                    );
-                    alloc::format!(
-                        "[resolve_wires] Missing source port '{}' on node {:?}",
-                        w.source_port,
-                        w.source_node
-                    )
-                })?;
-            let input_port = tgt_def
-                .inputs
-                .iter()
-                .position(|p| p.name == w.target_port)
-                .ok_or_else(|| {
-                    crate::logging::error!(
-                        "[resolve_wires] Missing target port '{}' on node {:?}",
-                        w.target_port,
-                        w.target_node
-                    );
-                    alloc::format!(
-                        "[resolve_wires] Missing target port '{}' on node {:?}",
-                        w.target_port,
-                        w.target_node
-                    )
-                })?;
-            wires.push(Wire {
-                output_node: w.source_node,
-                output_port,
-                input_node: w.target_node,
-                input_port,
-            });
+            wires.push(resolve_serialized_wire_defs(
+                w,
+                definitions.get(&w.source_node),
+                definitions.get(&w.target_node),
+                "resolve_wires",
+            )?);
         }
         Ok(wires)
     }
@@ -207,11 +156,25 @@ fn resolve_serialized_wire(
     definitions_map: &HashMap<NodeId, &NodeDefinition>,
     context: &str,
 ) -> Result<Wire, String> {
-    let src_def = definitions_map.get(&w.source_node).ok_or_else(|| {
+    resolve_serialized_wire_defs(
+        w,
+        definitions_map.get(&w.source_node).copied(),
+        definitions_map.get(&w.target_node).copied(),
+        context,
+    )
+}
+
+fn resolve_serialized_wire_defs(
+    w: &SerializedWire,
+    src_def_opt: Option<&NodeDefinition>,
+    tgt_def_opt: Option<&NodeDefinition>,
+    context: &str,
+) -> Result<Wire, String> {
+    let src_def = src_def_opt.ok_or_else(|| {
         crate::logging::error!("[{context}] Missing source node {:?}", w.source_node);
         alloc::format!("[{context}] Missing source node {:?}", w.source_node)
     })?;
-    let tgt_def = definitions_map.get(&w.target_node).ok_or_else(|| {
+    let tgt_def = tgt_def_opt.ok_or_else(|| {
         crate::logging::error!("[{context}] Missing target node {:?}", w.target_node);
         alloc::format!("[{context}] Missing target node {:?}", w.target_node)
     })?;
@@ -226,6 +189,8 @@ fn resolve_serialized_wire(
                 src_def.outputs.iter().position(|p| p.name == "out")
             } else if src_def.name == "Sequencer" && w.source_port == "midi_out" {
                 src_def.outputs.iter().position(|p| p.name == "midi_out_0")
+            } else if w.source_port == "audio_out" {
+                src_def.outputs.iter().position(|p| p.name == "out")
             } else {
                 None
             }
@@ -246,6 +211,13 @@ fn resolve_serialized_wire(
         .inputs
         .iter()
         .position(|p| p.name == w.target_port)
+        .or_else(|| {
+            if w.target_port == "audio_in" {
+                tgt_def.inputs.iter().position(|p| p.name == "in")
+            } else {
+                None
+            }
+        })
         .ok_or_else(|| {
             crate::logging::error!(
                 "[{context}] Missing target port '{}' on node {:?}",

@@ -147,7 +147,7 @@ pub(super) fn split_cacheable_prefix_and_tail(
     #[cfg(feature = "std")] has_source_dir: bool,
 ) -> Option<(&[Statement], &[Statement])> {
     #[cfg(feature = "std")]
-    if has_source_dir {
+    if has_source_dir || crate::capabilities::frozen_tracks::has_active_scope() {
         return None;
     }
     let mut tail_start: Option<usize> = None;
@@ -747,6 +747,7 @@ impl Evaluator {
         }
         self.validate_song_and_live_blocks(full_stmts, &sections, &diag_env);
         self.validate_unused_bindings(full_stmts, env);
+        self.validate_unconnected_modulators(full_stmts);
         let node_types: Vec<String> = self
             .nodes
             .iter()

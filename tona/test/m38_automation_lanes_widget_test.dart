@@ -19,7 +19,7 @@ void _testCollapsibleLanes() {
       AutomationLaneData(
         laneId: 0,
         parameterPath: 'lead.lpf.cutoff',
-        unit: AutomationUnit.hz,
+        unit: TonaUnit.hz,
         minValue: 20.0,
         maxValue: 20000.0,
         defaultValue: 1000.0,
@@ -41,7 +41,7 @@ void _testCollapsibleLanes() {
       AutomationLaneData(
         laneId: 1,
         parameterPath: 'lead.gain',
-        unit: AutomationUnit.db,
+        unit: TonaUnit.db,
         minValue: -60.0,
         maxValue: 12.0,
         defaultValue: 0.0,
@@ -57,7 +57,7 @@ void _testCollapsibleLanes() {
       AutomationLaneData(
         laneId: 2,
         parameterPath: 'bpm',
-        unit: AutomationUnit.bpm,
+        unit: TonaUnit.bpm,
         minValue: 40.0,
         maxValue: 240.0,
         defaultValue: 120.0,
@@ -112,7 +112,7 @@ void _testPointCrudAndNaturalUnits() {
       final lane = AutomationLaneData(
         laneId: 0,
         parameterPath: 'lead.lpf.cutoff',
-        unit: AutomationUnit.hz,
+        unit: TonaUnit.hz,
         minValue: 20.0,
         maxValue: 20000.0,
         defaultValue: 1000.0,
@@ -192,7 +192,7 @@ void _testMidpointCurveTensionAndChips() {
       final lane = AutomationLaneData(
         laneId: 0,
         parameterPath: 'lead.lpf.cutoff',
-        unit: AutomationUnit.hz,
+        unit: TonaUnit.hz,
         minValue: 20.0,
         maxValue: 20000.0,
         defaultValue: 1000.0,

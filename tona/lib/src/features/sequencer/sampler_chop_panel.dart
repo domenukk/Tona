@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show HardwareKeyboard;
 import '../../core/bridge/tona_rust_bridge.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/models/studio_models.dart';
+import '../../core/widgets/editor_zoom_surface.dart';
 import '../preferences/theme_manager.dart';
 import 'sampler_chop_widgets.dart' as chop_widgets;
 import 'sampler_chop_widgets.dart';
@@ -35,17 +36,27 @@ enum _TrimDragTarget {
 /// 16 MPC slice audition pads (with `REV AUDITION` mode), 6 studio chop presets, and a
 /// 16-step chopper sequencer supporting slice repeats (`3*2`, `7*4`), reverse (`0.rev`,
 /// `0.rev*2`), and per-step pitch offsets (`2^+3`) bi-directionally synced with Tona.
+/// Minimum horizontal zoom factor shared across Sampler and Clip & Takes editors.
+const double kSamplerMinWaveformZoom = 0.5;
+
+/// Maximum horizontal zoom factor shared across Sampler and Clip & Takes editors.
+const double kSamplerMaxWaveformZoom = 32.0;
+
 class SamplerChopStudioPanel extends StatefulWidget {
   const SamplerChopStudioPanel({
     required this.controller,
     this.zoomFactor = 1.0,
+    this.onZoomChanged,
     this.showTransients = true,
+    this.showTitleText = true,
     super.key,
   });
 
   final TonaStudioController controller;
   final double zoomFactor;
+  final ValueChanged<double>? onZoomChanged;
   final bool showTransients;
+  final bool showTitleText;
 
   /// Detects transient slice markers from the audio waveform envelope [peaks]
   /// within `[startRatio, endRatio]` using half-wave rectified energy-flux onset
@@ -130,6 +141,46 @@ class _SamplerChopStudioPanelState extends State<SamplerChopStudioPanel> {
   int? _draggingMarkerIndex;
   double _rawDragRatio = 0.0;
   _TrimDragTarget _activeTrimDrag = _TrimDragTarget.none;
+  final ScrollController _waveformScrollController = ScrollController();
+  double _localZoomFactor = 1.0;
+  double _lastWaveformViewportWidth = 320.0;
+  bool _pendingCursorAnchoredZoom = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _localZoomFactor = widget.zoomFactor.clamp(
+      kSamplerMinWaveformZoom,
+      kSamplerMaxWaveformZoom,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant SamplerChopStudioPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((widget.zoomFactor - oldWidget.zoomFactor).abs() > 1e-4) {
+      if (widget.onZoomChanged == null) {
+        _localZoomFactor = widget.zoomFactor.clamp(
+          kSamplerMinWaveformZoom,
+          kSamplerMaxWaveformZoom,
+        );
+      } else if (!_pendingCursorAnchoredZoom) {
+        _anchorWaveformScrollForZoomChange(
+          oldZoom: oldWidget.zoomFactor,
+          newZoom: widget.zoomFactor,
+          cursorPixelX: _lastWaveformViewportWidth * 0.5,
+          viewportWidth: _lastWaveformViewportWidth,
+        );
+      }
+      _pendingCursorAnchoredZoom = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _waveformScrollController.dispose();
+    super.dispose();
+  }
 
   static const List<String> _categories = <String>[
     'All',
@@ -259,6 +310,7 @@ class _SamplerChopStudioPanelState extends State<SamplerChopStudioPanel> {
     _syncChopBoundsIfNeeded(effectiveChop);
     final studioTheme = _effectiveSamplerTheme(context);
     final scopedThemeMgr = StudioThemeScope.maybeOf(context)?.themeManager;
+    final unloadedSamplerId = _resolveSelectedUnloadedSamplerTrackId(chops);
 
     return StudioThemeScope(
       theme: studioTheme,
@@ -274,149 +326,175 @@ class _SamplerChopStudioPanelState extends State<SamplerChopStudioPanel> {
               chops: chops,
               activeChop: activeChop,
               showDiskCatalog: _showDiskCatalog,
+              showTitleText: widget.showTitleText,
               onToggleDiskCatalog:
                   () => setState(() => _showDiskCatalog = !_showDiskCatalog),
             ),
             Divider(height: 0.8, thickness: 0.8, color: studioTheme.divider),
             Expanded(
-              child: LayoutBuilder(
-                builder: (BuildContext context, BoxConstraints constraints) {
-                  final isMobileWidth =
-                      MediaQuery.sizeOf(context).width < 480.0;
-                  final isShortTray = constraints.maxHeight < 250.0;
-                  final isWideShortTray =
-                      isShortTray && constraints.maxWidth >= 680.0;
-                  final isCompactLayout =
-                      constraints.maxHeight < 420.0 ||
-                      (_showDiskCatalog && constraints.maxHeight < 560.0) ||
-                      isMobileWidth;
-                  final gap =
-                      isShortTray ? 2.0 : (isCompactLayout ? 5.0 : 10.0);
-                  return SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      isCompactLayout ? 8.0 : 10.0,
-                      isShortTray ? 1.5 : (isCompactLayout ? 4.0 : 10.0),
-                      isCompactLayout ? 8.0 : 10.0,
-                      isShortTray ? 10.0 : (isCompactLayout ? 10.0 : 14.0),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[
-                        if (_showDiskCatalog && !isShortTray) ...<Widget>[
-                          SamplerDiskBrowserCard(
-                            controller: widget.controller,
-                            activeChop: activeChop,
-                            categories: _categories,
-                            selectedCategory: _selectedCategory,
-                            filteredSamples: _filteredSamples(),
-                            onSearchChanged:
-                                (String v) => setState(() => _searchQuery = v),
-                            onCategorySelected:
-                                (String cat) =>
-                                    setState(() => _selectedCategory = cat),
-                          ),
-                          SizedBox(height: gap),
-                        ],
-                        if (isWideShortTray)
-                          ConstrainedBox(
-                            constraints: BoxConstraints(
-                              minHeight: math.max(
-                                0.0,
-                                constraints.maxHeight - 4.0,
-                              ),
+              child:
+                  (unloadedSamplerId != null && !_showDiskCatalog)
+                      ? _buildUnloadedSamplerEmptyState(
+                        trackId: unloadedSamplerId,
+                        studioTheme: studioTheme,
+                      )
+                      : LayoutBuilder(
+                        builder: (
+                          BuildContext context,
+                          BoxConstraints constraints,
+                        ) {
+                          final isMobileWidth =
+                              MediaQuery.sizeOf(context).width < 480.0;
+                          final isShortTray = constraints.maxHeight < 250.0;
+                          final isWideShortTray =
+                              isShortTray && constraints.maxWidth >= 680.0;
+                          final isCompactLayout =
+                              constraints.maxHeight < 420.0 ||
+                              (_showDiskCatalog &&
+                                  constraints.maxHeight < 560.0) ||
+                              isMobileWidth;
+                          final gap =
+                              isShortTray
+                                  ? 2.0
+                                  : (isCompactLayout ? 5.0 : 10.0);
+                          return SingleChildScrollView(
+                            padding: EdgeInsets.fromLTRB(
+                              isCompactLayout ? 8.0 : 10.0,
+                              isShortTray
+                                  ? 1.5
+                                  : (isCompactLayout ? 4.0 : 10.0),
+                              isCompactLayout ? 8.0 : 10.0,
+                              isShortTray
+                                  ? 10.0
+                                  : (isCompactLayout ? 10.0 : 14.0),
                             ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: <Widget>[
-                                Expanded(
-                                  flex: 6,
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: <Widget>[
-                                      _buildWaveformAndSliceView(
-                                        effectiveChop,
-                                        compact: isCompactLayout,
-                                        shortTray: true,
-                                      ),
-                                      SizedBox(height: gap),
-                                      _buildTrimAndFilterControls(
-                                        effectiveChop,
-                                        shortTray: true,
-                                      ),
-                                    ],
+                                if (_showDiskCatalog &&
+                                    !isShortTray) ...<Widget>[
+                                  SamplerDiskBrowserCard(
+                                    controller: widget.controller,
+                                    activeChop: activeChop,
+                                    categories: _categories,
+                                    selectedCategory: _selectedCategory,
+                                    filteredSamples: _filteredSamples(),
+                                    onSearchChanged:
+                                        (String v) =>
+                                            setState(() => _searchQuery = v),
+                                    onCategorySelected:
+                                        (String cat) => setState(
+                                          () => _selectedCategory = cat,
+                                        ),
                                   ),
-                                ),
-                                const SizedBox(width: 8.0),
-                                Expanded(
-                                  flex: 5,
-                                  child: _buildSlicePadsGrid(
+                                  SizedBox(height: gap),
+                                ],
+                                if (isWideShortTray)
+                                  ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      minHeight: math.max(
+                                        0.0,
+                                        constraints.maxHeight - 4.0,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        Expanded(
+                                          flex: 6,
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: <Widget>[
+                                              _buildWaveformAndSliceView(
+                                                effectiveChop,
+                                                compact: isCompactLayout,
+                                                shortTray: true,
+                                              ),
+                                              SizedBox(height: gap),
+                                              _buildTrimAndFilterControls(
+                                                effectiveChop,
+                                                shortTray: true,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8.0),
+                                        Expanded(
+                                          flex: 5,
+                                          child: _buildSlicePadsGrid(
+                                            effectiveChop,
+                                            compact: isCompactLayout,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                else ...<Widget>[
+                                  _buildWaveformAndSliceView(
+                                    effectiveChop,
+                                    compact: isCompactLayout,
+                                    shortTray: isShortTray,
+                                  ),
+                                  SizedBox(height: gap),
+                                  _buildTrimAndFilterControls(
+                                    effectiveChop,
+                                    shortTray: isShortTray,
+                                  ),
+                                  SizedBox(height: gap),
+                                  _buildSlicePadsGrid(
                                     effectiveChop,
                                     compact: isCompactLayout,
                                   ),
+                                ],
+                                if (_showDiskCatalog &&
+                                    isShortTray) ...<Widget>[
+                                  SizedBox(height: gap),
+                                  SamplerDiskBrowserCard(
+                                    controller: widget.controller,
+                                    activeChop: activeChop,
+                                    categories: _categories,
+                                    selectedCategory: _selectedCategory,
+                                    filteredSamples: _filteredSamples(),
+                                    onSearchChanged:
+                                        (String v) =>
+                                            setState(() => _searchQuery = v),
+                                    onCategorySelected:
+                                        (String cat) => setState(
+                                          () => _selectedCategory = cat,
+                                        ),
+                                  ),
+                                ],
+                                SizedBox(height: isShortTray ? 12.0 : gap),
+                                _buildStepChopperSequencer(
+                                  effectiveChop,
+                                  compact: isCompactLayout,
                                 ),
+                                if (!_showDiskCatalog &&
+                                    !isMobileWidth &&
+                                    activeChop == null) ...<Widget>[
+                                  SizedBox(height: gap),
+                                  SamplerDiskBrowserCard(
+                                    controller: widget.controller,
+                                    activeChop: activeChop,
+                                    categories: _categories,
+                                    selectedCategory: _selectedCategory,
+                                    filteredSamples: _filteredSamples(),
+                                    onSearchChanged:
+                                        (String v) =>
+                                            setState(() => _searchQuery = v),
+                                    onCategorySelected:
+                                        (String cat) => setState(
+                                          () => _selectedCategory = cat,
+                                        ),
+                                  ),
+                                ],
                               ],
                             ),
-                          )
-                        else ...<Widget>[
-                          _buildWaveformAndSliceView(
-                            effectiveChop,
-                            compact: isCompactLayout,
-                            shortTray: isShortTray,
-                          ),
-                          SizedBox(height: gap),
-                          _buildTrimAndFilterControls(
-                            effectiveChop,
-                            shortTray: isShortTray,
-                          ),
-                          SizedBox(height: gap),
-                          _buildSlicePadsGrid(
-                            effectiveChop,
-                            compact: isCompactLayout,
-                          ),
-                        ],
-                        if (_showDiskCatalog && isShortTray) ...<Widget>[
-                          SizedBox(height: gap),
-                          SamplerDiskBrowserCard(
-                            controller: widget.controller,
-                            activeChop: activeChop,
-                            categories: _categories,
-                            selectedCategory: _selectedCategory,
-                            filteredSamples: _filteredSamples(),
-                            onSearchChanged:
-                                (String v) => setState(() => _searchQuery = v),
-                            onCategorySelected:
-                                (String cat) =>
-                                    setState(() => _selectedCategory = cat),
-                          ),
-                        ],
-                        SizedBox(height: isShortTray ? 12.0 : gap),
-                        _buildStepChopperSequencer(
-                          effectiveChop,
-                          compact: isCompactLayout,
-                        ),
-                        if (!_showDiskCatalog &&
-                            !isMobileWidth &&
-                            activeChop == null) ...<Widget>[
-                          SizedBox(height: gap),
-                          SamplerDiskBrowserCard(
-                            controller: widget.controller,
-                            activeChop: activeChop,
-                            categories: _categories,
-                            selectedCategory: _selectedCategory,
-                            filteredSamples: _filteredSamples(),
-                            onSearchChanged:
-                                (String v) => setState(() => _searchQuery = v),
-                            onCategorySelected:
-                                (String cat) =>
-                                    setState(() => _selectedCategory = cat),
-                          ),
-                        ],
-                      ],
-                    ),
-                  );
-                },
-              ),
+                          );
+                        },
+                      ),
             ),
           ],
         ),
@@ -860,8 +938,10 @@ class _SamplerChopStudioPanelState extends State<SamplerChopStudioPanel> {
             height: waveformH,
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints constraints) {
-                final zoom = widget.zoomFactor.clamp(0.5, 4.0);
-                final canvasW = math.max(1.0, constraints.maxWidth * zoom);
+                final viewportW = math.max(1.0, constraints.maxWidth);
+                _lastWaveformViewportWidth = viewportW;
+                final zoom = _effectiveWaveformZoom;
+                final canvasW = math.max(1.0, viewportW * zoom);
                 final canvasConstraints = BoxConstraints.tightFor(
                   width: canvasW,
                   height: waveformH,
@@ -1046,43 +1126,15 @@ class _SamplerChopStudioPanelState extends State<SamplerChopStudioPanel> {
                         ),
                   ],
                 );
-                if (zoom > 1.01) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      Expanded(
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: SizedBox(
-                            width: canvasW,
-                            height: math.max(16.0, waveformH - 8.0),
-                            child: canvasStack,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 2.0),
-                      Container(
-                        key: const Key('sampler_waveform_zoom_scrollbar'),
-                        height: 6.0,
-                        decoration: BoxDecoration(
-                          color: studioTheme.interactiveSurface,
-                          borderRadius: BorderRadius.circular(5.0),
-                        ),
-                        alignment: Alignment.centerLeft,
-                        child: FractionallySizedBox(
-                          widthFactor: (1.0 / zoom).clamp(0.15, 1.0),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: activeCyan.withValues(alpha: 0.65),
-                              borderRadius: BorderRadius.circular(5.0),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                }
-                return canvasStack;
+                return _buildZoomableWaveformViewport(
+                  canvasStack: canvasStack,
+                  zoom: zoom,
+                  viewportWidth: viewportW,
+                  canvasWidth: canvasW,
+                  waveformHeight: waveformH,
+                  trackColor: studioTheme.interactiveSurface,
+                  thumbColor: activeCyan,
+                );
               },
             ),
           ),

@@ -19,6 +19,7 @@ const SLIDE_ACTIVE_THRESHOLD: f32 = 0.001;
 
 #[derive(Debug, Clone, Copy)]
 pub(super) struct StepTimingContextQ32 {
+    pub(super) step: usize,
     pub(super) sps_q32: i64,
     pub(super) pattern_len_q32: i64,
     pub(super) combined_groove: f32,
@@ -74,7 +75,7 @@ impl SequencerEngine {
         let e_prob = track.euclidean.probability;
 
         if e_hits > 0 && e_steps > 0 {
-            let step_in_cycle = (step as i32 + i32::from(e_offset)) % i32::from(e_steps);
+            let step_in_cycle = (step as i32 + i32::from(e_offset)).rem_euclid(i32::from(e_steps));
             let current_hit =
                 ((step_in_cycle as f32 * f32::from(e_hits)) / f32::from(e_steps)).fast_floor();
             let prev_hit = (((step_in_cycle - 1) as f32 * f32::from(e_hits)) / f32::from(e_steps))
@@ -225,6 +226,7 @@ impl SequencerEngine {
         );
         let base_timing_q32 = i64::from(ctx.frame_idx.min(u32::MAX as usize) as u32) << Q32_SHIFT;
         StepTimingContextQ32 {
+            step: ctx.step,
             sps_q32,
             pattern_len_q32,
             combined_groove,
@@ -239,12 +241,17 @@ impl SequencerEngine {
     fn resolve_substep_timing_u32(
         base_timing_q32: i64,
         pattern_len_q32: i64,
+        wrap_negative_to_pattern_end: bool,
         offset_params: &TimingOffsetParamsQ32,
     ) -> u32 {
         let trigger_offset_q32 = Self::calculate_trigger_offset_q32(offset_params);
         let raw_timing_q32 = base_timing_q32.saturating_add(trigger_offset_q32);
-        let timing_q32 = if raw_timing_q32 < 0 && pattern_len_q32 > 0 {
-            raw_timing_q32.rem_euclid(pattern_len_q32)
+        let timing_q32 = if raw_timing_q32 < 0 {
+            if wrap_negative_to_pattern_end && pattern_len_q32 > 0 {
+                raw_timing_q32.rem_euclid(pattern_len_q32)
+            } else {
+                0
+            }
         } else {
             raw_timing_q32
         };
@@ -278,6 +285,7 @@ impl SequencerEngine {
         Self::resolve_substep_timing_u32(
             step_timing.base_timing_q32,
             step_timing.pattern_len_q32,
+            step_timing.step == 0,
             &TimingOffsetParamsQ32 {
                 retrigger_rate,
                 r_idx: 0,
@@ -316,7 +324,12 @@ impl SequencerEngine {
         let total_subdivisions =
             (u32::from(ratchet) * (note_count.min(u32::MAX as usize) as u32)).max(1);
         let sps_q32 = step_timing.sps_q32;
-        let samples_per_sub_step_q32 = sps_q32 / i64::from(total_subdivisions);
+        let effective_step_q32 = if (ctx.step & 1) == 1 && step_timing.swing_samples_q32 > 0 {
+            sps_q32.saturating_sub(step_timing.swing_samples_q32).max(1)
+        } else {
+            sps_q32
+        };
+        let samples_per_sub_step_q32 = effective_step_q32 / i64::from(total_subdivisions);
         let duration_q32 = f32_to_i64_q32_32_soft_free(duration);
         let duration_samples_q32 =
             q32_mul_i64(duration_q32, sps_q32) / i64::from(total_subdivisions);
@@ -373,6 +386,7 @@ impl SequencerEngine {
                 Self::resolve_substep_timing_u32(
                     step_timing.base_timing_q32,
                     step_timing.pattern_len_q32,
+                    step_timing.step == 0,
                     &TimingOffsetParamsQ32 {
                         retrigger_rate,
                         r_idx,
@@ -441,8 +455,8 @@ impl SequencerEngine {
             u32::from(r_idx)
         };
 
-        let base_q32 = if retrigger_rate > 0.0 && arp_idx == 0 {
-            let rate_q32 = f32_to_i64_q32_32_soft_free(f32::from(r_idx) * retrigger_rate);
+        let base_q32 = if retrigger_rate > 0.0 {
+            let rate_q32 = f32_to_i64_q32_32_soft_free(arp_offset_idx as f32 * retrigger_rate);
             q32_mul_i64(rate_q32, samples_per_step_q32)
         } else {
             i64::from(arp_offset_idx).saturating_mul(samples_per_sub_step_q32)

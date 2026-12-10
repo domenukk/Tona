@@ -76,8 +76,19 @@ final class _TakeLaneBrushDrag {
 final Expando<_TakeLaneBrushDrag> _takeBrushByTimelineState =
     Expando<_TakeLaneBrushDrag>('takeLaneBrushDrag');
 
-final Expando<Map<String, double>> _crossfadeDragByTimelineState =
-    Expando<Map<String, double>>('crossfadeDragBeats');
+final class _CrossfadeDragState {
+  _CrossfadeDragState({required this.initialFadeBeats})
+    : rawFadeBeats = initialFadeBeats,
+      quantizedFadeBeats = initialFadeBeats;
+
+  final double initialFadeBeats;
+  double rawFadeBeats;
+  double quantizedFadeBeats;
+  double cumulativeDxPx = 0.0;
+}
+
+final Expando<Map<String, _CrossfadeDragState>> _crossfadeDragByTimelineState =
+    Expando<Map<String, _CrossfadeDragState>>('crossfadeDragState');
 
 extension _CenterArrangementTimelineTakeLanesExt
     on CenterArrangementTimelineState {
@@ -86,12 +97,28 @@ extension _CenterArrangementTimelineTakeLanesExt
   static const double _kCrossfadeAdjacencyGapBeats = 0.5;
   static const double _kDefaultTakeSliceBeats = 4.0;
   static const double _kDefaultCompCrossfadeMs = 4.0;
+  static const double _kMinCrossfadeDragActivationPx = 4.0;
+  static const double _kCrossfadeSnapGridBeats = 0.0625;
+  static const double _kCrossfadeFineStepBeats = 0.05;
 
   _TakeLaneBrushDrag get _takeBrush =>
       _takeBrushByTimelineState[this] ??= _TakeLaneBrushDrag();
 
-  Map<String, double> get _liveCrossfadeBeats =>
-      _crossfadeDragByTimelineState[this] ??= <String, double>{};
+  Map<String, _CrossfadeDragState> get _liveCrossfadeDragStates =>
+      _crossfadeDragByTimelineState[this] ??= <String, _CrossfadeDragState>{};
+
+  double _quantizeCrossfadeBeats(double rawBeats, double maxAllowed) {
+    final clamped = rawBeats.clamp(0.0, math.max(0.0, maxAllowed)).toDouble();
+    if (clamped <= 1e-4) return 0.0;
+    final step =
+        (widget.controller.magneticSnapEnabled &&
+                !HardwareKeyboard.instance.isShiftPressed)
+            ? _kCrossfadeSnapGridBeats
+            : _kCrossfadeFineStepBeats;
+    final snapped = (clamped / step).round() * step;
+    final rounded = (snapped * 10000.0).round() / 10000.0;
+    return rounded.clamp(0.0, math.max(0.0, maxAllowed)).toDouble();
+  }
 
   Widget _buildExpandedTrackTakeCompLanesRow({
     required ArrangementTrackStrip strip,
@@ -594,7 +621,7 @@ extension _CenterArrangementTimelineTakeLanesExt
       if (gap > _kCrossfadeAdjacencyGapBeats) continue;
       final pairKey = '${left.clipId}::${right.clipId}';
       final activeFade =
-          _liveCrossfadeBeats[pairKey] ??
+          _liveCrossfadeDragStates[pairKey]?.quantizedFadeBeats ??
           math.max(left.fadeOutBeats, right.fadeInBeats);
       final junctionBeat =
           gap < 0.0 ? (leftEnd + right.startBeat) * 0.5 : right.startBeat;
@@ -654,7 +681,7 @@ extension _CenterArrangementTimelineTakeLanesExt
                 ),
                 behavior: HitTestBehavior.opaque,
                 onDoubleTap: () {
-                  _liveCrossfadeBeats.remove(pairKey);
+                  _liveCrossfadeDragStates.remove(pairKey);
                   widget.controller.applyAdjacentClipCrossfade(
                     outgoingClip: left,
                     incomingClip: right,
@@ -678,24 +705,40 @@ extension _CenterArrangementTimelineTakeLanesExt
                   );
                 },
                 onHorizontalDragStart: (_) {
-                  _liveCrossfadeBeats[pairKey] = math.max(
+                  final initialFade = math.max(
                     left.fadeOutBeats,
                     right.fadeInBeats,
+                  );
+                  _liveCrossfadeDragStates[pairKey] = _CrossfadeDragState(
+                    initialFadeBeats: initialFade,
                   );
                   _requestTimelineRebuild();
                 },
                 onHorizontalDragUpdate: (DragUpdateDetails d) {
-                  final cur = _liveCrossfadeBeats[pairKey] ?? activeFade;
-                  final deltaBeats = (d.delta.dx / safePpb);
+                  final state =
+                      _liveCrossfadeDragStates[pairKey] ??= _CrossfadeDragState(
+                        initialFadeBeats: activeFade,
+                      );
+                  state.cumulativeDxPx += d.delta.dx;
                   final maxAllowed = math.min(
                     left.durationBeats - left.fadeInBeats,
                     right.durationBeats - right.fadeOutBeats,
                   );
-                  final next =
-                      (cur + deltaBeats)
+                  if (state.initialFadeBeats <= 1e-4 &&
+                      state.cumulativeDxPx.abs() <
+                          _kMinCrossfadeDragActivationPx) {
+                    return;
+                  }
+                  final deltaBeats = d.delta.dx / safePpb;
+                  state.rawFadeBeats =
+                      (state.rawFadeBeats + deltaBeats)
                           .clamp(0.0, math.max(0.0, maxAllowed))
                           .toDouble();
-                  _liveCrossfadeBeats[pairKey] = next;
+                  final next = _quantizeCrossfadeBeats(
+                    state.rawFadeBeats,
+                    maxAllowed,
+                  );
+                  state.quantizedFadeBeats = next;
                   widget.controller.applyAdjacentClipCrossfade(
                     outgoingClip: left,
                     incomingClip: right,
@@ -704,18 +747,26 @@ extension _CenterArrangementTimelineTakeLanesExt
                   );
                 },
                 onHorizontalDragEnd: (_) {
-                  final committed = _liveCrossfadeBeats.remove(pairKey);
-                  if (committed != null) {
-                    widget.controller.applyAdjacentClipCrossfade(
-                      outgoingClip: left,
-                      incomingClip: right,
-                      crossfadeBeats: committed,
-                      commit: true,
-                    );
+                  final state = _liveCrossfadeDragStates.remove(pairKey);
+                  if (state == null) return;
+                  final committed = state.quantizedFadeBeats;
+                  if (state.initialFadeBeats <= 1e-4 && committed <= 1e-4) {
+                    _requestTimelineRebuild();
+                    return;
                   }
+                  if ((committed - state.initialFadeBeats).abs() <= 1e-4) {
+                    _requestTimelineRebuild();
+                    return;
+                  }
+                  widget.controller.applyAdjacentClipCrossfade(
+                    outgoingClip: left,
+                    incomingClip: right,
+                    crossfadeBeats: committed,
+                    commit: true,
+                  );
                 },
                 onHorizontalDragCancel: () {
-                  _liveCrossfadeBeats.remove(pairKey);
+                  _liveCrossfadeDragStates.remove(pairKey);
                   _requestTimelineRebuild();
                 },
                 child: ConstrainedBox(

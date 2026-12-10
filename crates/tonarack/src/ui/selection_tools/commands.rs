@@ -65,14 +65,19 @@ fn apply_node_position(world: &mut World, node_id: NodeId, pos: Vec2) {
 struct CapturedNodeSnapshot {
     node_id: NodeId,
     module_name: String,
+    custom_name: Option<String>,
+    is_collapsed: bool,
     position: Vec2,
     group_id: Option<Uuid>,
     json: String,
-    input_types: HashMap<String, DataType>,
-    output_types: HashMap<String, DataType>,
+    input_types: HashMap<String, Vec<DataType>>,
+    output_types: HashMap<String, Vec<DataType>>,
 }
 
-type NodePortTypeMaps = (HashMap<String, DataType>, HashMap<String, DataType>);
+type NodePortTypeMaps = (
+    HashMap<String, Vec<DataType>>,
+    HashMap<String, Vec<DataType>>,
+);
 
 fn capture_node_snapshots(world: &mut World, targets: &[NodeId]) -> Vec<CapturedNodeSnapshot> {
     let mut def_map: HashMap<NodeId, NodePortTypeMaps> = HashMap::new();
@@ -85,10 +90,12 @@ fn capture_node_snapshots(world: &mut World, targets: &[NodeId]) -> Vec<Captured
                     .inputs
                     .iter()
                     .map(|p| {
-                        (
-                            p.name.clone(),
-                            p.data_types.first().copied().unwrap_or(DataType::Audio),
-                        )
+                        let tys = if p.data_types.is_empty() {
+                            vec![DataType::Audio]
+                        } else {
+                            p.data_types.clone()
+                        };
+                        (p.name.clone(), tys)
                     })
                     .collect();
                 let outs = def
@@ -96,10 +103,12 @@ fn capture_node_snapshots(world: &mut World, targets: &[NodeId]) -> Vec<Captured
                     .outputs
                     .iter()
                     .map(|p| {
-                        (
-                            p.name.clone(),
-                            p.data_types.first().copied().unwrap_or(DataType::Audio),
-                        )
+                        let tys = if p.data_types.is_empty() {
+                            vec![DataType::Audio]
+                        } else {
+                            p.data_types.clone()
+                        };
+                        (p.name.clone(), tys)
                     })
                     .collect();
                 def_map.insert(*nid, (ins, outs));
@@ -125,9 +134,15 @@ fn capture_node_snapshots(world: &mut World, targets: &[NodeId]) -> Vec<Captured
         let (input_types, output_types) = def_map
             .remove(&nid)
             .unwrap_or_else(|| (HashMap::new(), HashMap::new()));
+        let is_collapsed = nd
+            .metadata
+            .get::<crate::core::metadata::IsCollapsed>()
+            .is_some_and(|c| c.0);
         out.push(CapturedNodeSnapshot {
             node_id: nid,
             module_name: nd.state.module_name().to_string(),
+            custom_name: nd.name.clone(),
+            is_collapsed,
             position: nd.position,
             group_id: nd.group_id,
             json,
@@ -351,13 +366,34 @@ pub fn match_replacement_port<S: std::hash::BuildHasher>(
     new_ports: &[PortDefinition],
     used_ports: &HashSet<String, S>,
 ) -> Option<String> {
+    match_replacement_port_any(old_pin, &[old_type], is_input, new_ports, used_ports)
+}
+
+fn match_replacement_port_any<S: std::hash::BuildHasher>(
+    old_pin: &str,
+    old_types: &[DataType],
+    is_input: bool,
+    new_ports: &[PortDefinition],
+    used_ports: &HashSet<String, S>,
+) -> Option<String> {
     let type_ok = |p: &PortDefinition| -> bool {
-        let p_ty = p.data_types.first().copied().unwrap_or(DataType::Audio);
-        if is_input {
-            old_type.is_compatible_with(&p_ty)
+        let p_types = if p.data_types.is_empty() {
+            &[DataType::Audio][..]
         } else {
-            p_ty.is_compatible_with(&old_type)
-        }
+            p.data_types.as_slice()
+        };
+        old_types.iter().any(|old_ty| {
+            p_types.iter().any(|p_ty| {
+                if is_input {
+                    old_ty.is_compatible_with(p_ty)
+                } else {
+                    p_ty.is_compatible_with(old_ty)
+                }
+            })
+        })
+    };
+    let exact_type_ok = |p: &PortDefinition| -> bool {
+        old_types.iter().any(|old_ty| p.data_types.contains(old_ty))
     };
 
     // 1. Exact pin name with compatible signal type.
@@ -377,17 +413,23 @@ pub fn match_replacement_port<S: std::hash::BuildHasher>(
     {
         return Some(p.name.clone());
     }
-    // 3. First unused port with exact same primary DataType (preferring mandatory signal ports).
-    if let Some(p) = new_ports.iter().find(|p| {
-        !used_ports.contains(&p.name)
-            && p.data_types.first().copied() == Some(old_type)
-            && p.required.is_mandatory()
-    }) {
+    // 3. First unused port with exact matching DataType (preferring mandatory signal ports).
+    if let Some(p) = new_ports
+        .iter()
+        .find(|p| !used_ports.contains(&p.name) && exact_type_ok(p) && p.required.is_mandatory())
+    {
         return Some(p.name.clone());
     }
+    if let Some(p) = new_ports
+        .iter()
+        .find(|p| !used_ports.contains(&p.name) && exact_type_ok(p))
+    {
+        return Some(p.name.clone());
+    }
+    // 4. First unused port with any compatible DataType.
     new_ports
         .iter()
-        .find(|p| !used_ports.contains(&p.name) && p.data_types.first().copied() == Some(old_type))
+        .find(|p| !used_ports.contains(&p.name) && type_ok(p))
         .map(|p| p.name.clone())
 }
 
@@ -481,14 +523,17 @@ impl UndoCommand for BatchReplaceNodesCommand {
                                     parent,
                                     id_override: Some(new_id),
                                     initial_settings: None,
-                                    name_override: None,
+                                    name_override: snap.custom_name.clone(),
                                 },
                             },
                         );
-                        if let Some(gid) = snap.group_id
-                            && let Some(nd) = state.nodes.get_mut(&new_id.0)
-                        {
-                            nd.group_id = Some(gid);
+                        if let Some(nd) = state.nodes.get_mut(&new_id.0) {
+                            if let Some(gid) = snap.group_id {
+                                nd.group_id = Some(gid);
+                            }
+                            if snap.is_collapsed {
+                                nd.metadata.insert(crate::core::metadata::IsCollapsed(true));
+                            }
                         }
                     }
                     queue.apply(world);
@@ -496,49 +541,68 @@ impl UndoCommand for BatchReplaceNodesCommand {
             });
         });
 
-        for &new_id in &self.replacement_ids {
+        for (idx, snap) in self.snapshots.iter().enumerate() {
+            let new_id = self.replacement_ids[idx];
             if let Some(ent) = find_entity_by_node_id(world, new_id) {
-                world.entity_mut(ent).insert(Selected);
+                let mut e_mut = world.entity_mut(ent);
+                e_mut.insert(Selected);
+                if snap.is_collapsed {
+                    e_mut.insert(crate::ui::widgets::node::NodeCollapsed);
+                }
             }
         }
 
         let mut used_in: HashMap<NodeId, HashSet<String>> = HashMap::new();
         let mut used_out: HashMap<NodeId, HashSet<String>> = HashMap::new();
+        let default_types = [DataType::Audio];
         for w in &self.original_wires {
-            let (final_src, final_src_pin) = if let Some(&new_src) = id_map.get(&w.source_node) {
-                let old_ty = snap_map
-                    .get(&w.source_node)
-                    .and_then(|s| s.output_types.get(&w.source_pin).copied())
-                    .unwrap_or(DataType::Audio);
-                let used = used_out.entry(new_src).or_default();
-                let Some(mapped) =
-                    match_replacement_port(&w.source_pin, old_ty, false, &new_def.outputs, used)
-                else {
-                    continue;
+            let (final_src, final_src_pin, mapped_out) =
+                if let Some(&new_src) = id_map.get(&w.source_node) {
+                    let old_tys = snap_map
+                        .get(&w.source_node)
+                        .and_then(|s| s.output_types.get(&w.source_pin))
+                        .map_or(&default_types[..], Vec::as_slice);
+                    let empty = HashSet::new();
+                    let used = used_out.get(&new_src).unwrap_or(&empty);
+                    let Some(mapped) = match_replacement_port_any(
+                        &w.source_pin,
+                        old_tys,
+                        false,
+                        &new_def.outputs,
+                        used,
+                    ) else {
+                        continue;
+                    };
+                    (new_src, mapped.clone(), Some((new_src, mapped)))
+                } else {
+                    (w.source_node, w.source_pin.clone(), None)
                 };
-                used.insert(mapped.clone());
-                (new_src, mapped)
-            } else {
-                (w.source_node, w.source_pin.clone())
-            };
 
-            let (final_dst, final_dst_pin) = if let Some(&new_dst) = id_map.get(&w.target_node) {
-                let old_ty = snap_map
+            let (final_dst, final_dst_pin, mapped_in) = if let Some(&new_dst) =
+                id_map.get(&w.target_node)
+            {
+                let old_tys = snap_map
                     .get(&w.target_node)
-                    .and_then(|s| s.input_types.get(&w.target_pin).copied())
-                    .unwrap_or(DataType::Audio);
-                let used = used_in.entry(new_dst).or_default();
+                    .and_then(|s| s.input_types.get(&w.target_pin))
+                    .map_or(&default_types[..], Vec::as_slice);
+                let empty = HashSet::new();
+                let used = used_in.get(&new_dst).unwrap_or(&empty);
                 let Some(mapped) =
-                    match_replacement_port(&w.target_pin, old_ty, true, &new_def.inputs, used)
+                    match_replacement_port_any(&w.target_pin, old_tys, true, &new_def.inputs, used)
                 else {
                     continue;
                 };
-                used.insert(mapped.clone());
-                (new_dst, mapped)
+                (new_dst, mapped.clone(), Some((new_dst, mapped)))
             } else {
-                (w.target_node, w.target_pin.clone())
+                (w.target_node, w.target_pin.clone(), None)
             };
 
+            if let Some((src_id, src_pin)) = mapped_out {
+                used_out.entry(src_id).or_default().insert(src_pin);
+            }
+            if let Some((dst_id, dst_pin)) = mapped_in {
+                used_in.entry(dst_id).or_default().insert(dst_pin);
+            }
             spawn_connection_from_world(world, final_src, final_src_pin, final_dst, final_dst_pin);
         }
     }
@@ -727,10 +791,258 @@ pub fn execute_remove_selected_nodes(world: &mut World) {
     push_or_run(world, BatchRemoveNodesCommand::new(targets, parent));
 }
 
+/// Atomic undo command disconnecting multiple wires in a single step (e.g. port disconnect).
+#[derive(Debug, Clone)]
+pub struct BatchRemoveConnectionsCommand {
+    wires: Vec<Wire>,
+}
+
+impl BatchRemoveConnectionsCommand {
+    #[must_use]
+    pub fn new(wires: Vec<Wire>) -> Box<Self> {
+        Box::new(Self { wires })
+    }
+}
+
+impl UndoCommand for BatchRemoveConnectionsCommand {
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+    fn execute(&mut self, world: &mut World) {
+        if !world.contains_resource::<AudioGraph>() || !world.contains_resource::<TonaRackState>() {
+            return;
+        }
+        world.resource_scope(|world, mut graph: Mut<AudioGraph>| {
+            world.resource_scope(|_, mut state: Mut<TonaRackState>| {
+                for w in &self.wires {
+                    crate::ui::ui_actions::remove_connection(
+                        &mut graph,
+                        &mut state,
+                        &w.source_node,
+                        &w.source_pin,
+                        &w.target_node,
+                        &w.target_pin,
+                    );
+                }
+            });
+        });
+    }
+    fn undo(&mut self, world: &mut World) {
+        for w in &self.wires {
+            spawn_connection_from_world(
+                world,
+                w.source_node,
+                w.source_pin.clone(),
+                w.target_node,
+                w.target_pin.clone(),
+            );
+        }
+    }
+    fn description(&self) -> String {
+        format!("Disconnect {} Wire(s)", self.wires.len())
+    }
+}
+
+/// Atomic undo command toggling real DSP and visual bypass state on a single node.
+#[derive(Debug, Clone, Copy)]
+pub struct ToggleNodeBypassCommand {
+    node_id: NodeId,
+    old_bypassed: bool,
+    new_bypassed: bool,
+}
+
+impl ToggleNodeBypassCommand {
+    #[must_use]
+    pub fn new(node_id: NodeId, old_bypassed: bool, new_bypassed: bool) -> Box<Self> {
+        Box::new(Self {
+            node_id,
+            old_bypassed,
+            new_bypassed,
+        })
+    }
+
+    fn apply(world: &mut World, node_id: NodeId, bypassed: bool) {
+        if let Some(ent) = find_entity_by_node_id(world, node_id) {
+            if bypassed {
+                world
+                    .entity_mut(ent)
+                    .insert(crate::ui::widgets::blocks_lens::NodeBypassed);
+            } else {
+                world
+                    .entity_mut(ent)
+                    .remove::<crate::ui::widgets::blocks_lens::NodeBypassed>();
+            }
+        }
+        if let Some(mut state) = world.get_resource_mut::<TonaRackState>()
+            && let Some(nd) = state.nodes.get_mut(&node_id.0)
+        {
+            nd.metadata
+                .insert(crate::core::metadata::IsBypassed(bypassed));
+        }
+        if let Some(backend) = world.get_resource::<crate::audio::backend::AudioBackend>() {
+            backend.send_cmd_with_ack(
+                crate::audio::backend::AudioCommand::SetNodeBypass(node_id.into(), bypassed),
+                "SetNodeBypass",
+                Some(node_id),
+            );
+        }
+    }
+}
+
+impl UndoCommand for ToggleNodeBypassCommand {
+    fn node_id(&self) -> Option<NodeId> {
+        Some(self.node_id)
+    }
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+    fn execute(&mut self, world: &mut World) {
+        Self::apply(world, self.node_id, self.new_bypassed);
+    }
+    fn undo(&mut self, world: &mut World) {
+        Self::apply(world, self.node_id, self.old_bypassed);
+    }
+    fn description(&self) -> String {
+        if self.new_bypassed {
+            "Bypass Node".to_string()
+        } else {
+            "Enable Node".to_string()
+        }
+    }
+}
+
+/// Single knob parameter transition recorded inside [`BatchUpdateParamsCommand`].
+#[derive(Debug, Clone)]
+pub struct ParamDeltaEntry {
+    pub param_name: String,
+    pub old_val: f32,
+    pub new_val: f32,
+}
+
+/// Atomic undo command applying a batch of parameter updates on a single node (`[Seed]` / `[Snap]`).
+#[derive(Debug, Clone)]
+pub struct BatchUpdateParamsCommand {
+    label: &'static str,
+    node_id: NodeId,
+    entries: Vec<ParamDeltaEntry>,
+}
+
+impl BatchUpdateParamsCommand {
+    #[must_use]
+    pub fn new(label: &'static str, node_id: NodeId, entries: Vec<ParamDeltaEntry>) -> Box<Self> {
+        Box::new(Self {
+            label,
+            node_id,
+            entries,
+        })
+    }
+
+    fn apply_all(world: &mut World, node_id: NodeId, entries: &[ParamDeltaEntry], use_new: bool) {
+        if let Some(mut state) = world.get_resource_mut::<TonaRackState>()
+            && let Some(nd) = state.nodes.get_mut(&node_id.0)
+        {
+            for entry in entries {
+                let val = if use_new {
+                    entry.new_val
+                } else {
+                    entry.old_val
+                };
+                nd.state.set_parameter(
+                    &entry.param_name,
+                    crate::audio::graph::DataValue::Control(val),
+                );
+            }
+        }
+        if let Some(backend) = world.get_resource::<crate::audio::backend::AudioBackend>() {
+            for entry in entries {
+                let val = if use_new {
+                    entry.new_val
+                } else {
+                    entry.old_val
+                };
+                let cmd = crate::audio::backend::AudioCommand::UpdateParam(
+                    node_id.into(),
+                    entry.param_name.clone().into(),
+                    val,
+                );
+                if let Err(err) = backend.command_sender.try_send(cmd) {
+                    error!("Failed to send batch UpdateParam to audio thread: {err:?}");
+                }
+            }
+        }
+        if let Some(root_ent) = find_entity_by_node_id(world, node_id) {
+            let mut stack = vec![root_ent];
+            let mut visited = Vec::new();
+            while let Some(curr) = stack.pop() {
+                visited.push(curr);
+                if let Some(children) = world.get::<Children>(curr) {
+                    stack.extend(children.iter());
+                }
+            }
+            for ent in visited {
+                let matched_val = world
+                    .get::<crate::ui::widgets::knob::Knob>(ent)
+                    .and_then(|k| {
+                        entries
+                            .iter()
+                            .find(|e| e.param_name == k.param_name)
+                            .map(|e| if use_new { e.new_val } else { e.old_val })
+                    });
+                if let Some(val) = matched_val {
+                    if let Some(mut knob) = world.get_mut::<crate::ui::widgets::knob::Knob>(ent) {
+                        knob.value = val;
+                        knob.effective_value = val;
+                    }
+                    if let Some(mut enc) = world.get_mut::<vut::widgets::encoder::EncoderState>(ent)
+                    {
+                        enc.current = val;
+                    }
+                }
+            }
+        }
+    }
+}
+
+impl UndoCommand for BatchUpdateParamsCommand {
+    fn node_id(&self) -> Option<NodeId> {
+        Some(self.node_id)
+    }
+    fn as_any(&self) -> &dyn std::any::Any {
+        self
+    }
+    fn as_any_mut(&mut self) -> &mut dyn std::any::Any {
+        self
+    }
+    fn execute(&mut self, world: &mut World) {
+        Self::apply_all(world, self.node_id, &self.entries, true);
+    }
+    fn undo(&mut self, world: &mut World) {
+        Self::apply_all(world, self.node_id, &self.entries, false);
+    }
+    fn description(&self) -> String {
+        format!("{} ({} params)", self.label, self.entries.len())
+    }
+}
+
 /// Replaces all currently selected nodes with `target_module`, rewiring compatible cables.
 pub fn execute_replace_selected_nodes(world: &mut World, target_module: String) {
     let targets = collect_selected_node_ids(world);
     if targets.is_empty() {
+        return;
+    }
+    let has_target_module = world
+        .get_resource::<ModuleRegistry>()
+        .is_some_and(|reg| reg.get(&target_module).is_some());
+    let has_live_snapshot = world
+        .get_resource::<TonaRackState>()
+        .is_some_and(|st| targets.iter().any(|nid| st.nodes.contains_key(&nid.0)));
+    if !has_target_module || !has_live_snapshot {
         return;
     }
     if let Some(mut is) = world.get_resource_mut::<crate::ui::interaction::InteractionState>() {

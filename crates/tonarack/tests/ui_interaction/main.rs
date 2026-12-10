@@ -11,7 +11,6 @@ mod sequencer_ui_interaction;
 mod sequencer_ui_interaction_test;
 mod touch_input_test;
 mod ui_bpm_interactions;
-mod ui_fab_test;
 mod ui_interaction_test;
 mod ui_node_deletion_test;
 mod verify_right_click_node_pos;

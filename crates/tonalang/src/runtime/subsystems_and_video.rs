@@ -407,7 +407,7 @@ impl AudioRuntime {
         sorted.sort_by(|a, b| a.0.cmp(b.0));
         for (k, v) in sorted {
             if let Some(s) = v.as_str()
-                && matches!(
+                && (matches!(
                     k.as_str(),
                     "target"
                         | "target_addr"
@@ -426,20 +426,40 @@ impl AudioRuntime {
                         | "server"
                         | "server_addr"
                         | "scl_data"
+                        | audio_engine::modules::neural_amp::PARAM_MODEL_PATH
+                        | audio_engine::modules::neural_amp::PARAM_NAM_JSON
                         | tona_studio_protocol::tonarack_patch::PARAM_PATCH
-                )
+                ) || (cfg
+                    .module_type
+                    .eq_ignore_ascii_case(audio_engine::modules::names::MODULE_NEURAL_AMP)
+                    && k.as_str() == audio_engine::modules::neural_amp::PARAM_MODEL))
             {
-                let payload = if k.as_str() == tona_studio_protocol::tonarack_patch::PARAM_PATCH {
-                    let Some(resolved) = self.resolve_patch_arg(s) else {
-                        continue;
+                let (wire_key, payload) =
+                    if k.as_str() == tona_studio_protocol::tonarack_patch::PARAM_PATCH {
+                        let Some(resolved) = self.resolve_patch_arg(s) else {
+                            continue;
+                        };
+                        (k.clone(), resolved)
+                    } else if matches!(
+                        k.as_str(),
+                        audio_engine::modules::neural_amp::PARAM_MODEL_PATH
+                            | audio_engine::modules::neural_amp::PARAM_MODEL
+                    ) && cfg
+                        .module_type
+                        .eq_ignore_ascii_case(audio_engine::modules::names::MODULE_NEURAL_AMP)
+                    {
+                        crate::lens::tonarack_patch::resolve_neural_amp_string_param(
+                            s,
+                            &self.workspace_patch_files,
+                            #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
+                            self.patch_base_dir.as_deref(),
+                        )
+                    } else {
+                        (k.clone(), alloc::string::ToString::to_string(s))
                     };
-                    resolved
-                } else {
-                    alloc::string::ToString::to_string(s)
-                };
                 if let Err(err) = sender.send(AudioCommand::SetStringParameter(
                     node_id,
-                    alloc::borrow::Cow::Owned(k.clone()),
+                    alloc::borrow::Cow::Owned(wire_key),
                     payload,
                 )) {
                     #[cfg(feature = "std")]
@@ -1105,6 +1125,7 @@ impl AudioRuntime {
                     }
                 }
                 super::types::mark_superseded_automations(&mut self.automations);
+                self.automation_epoch = self.automation_epoch.wrapping_add(1);
             }
         }
 
@@ -1115,6 +1136,7 @@ impl AudioRuntime {
                     .partial_cmp(&b.time_in_beats)
                     .unwrap_or(core::cmp::Ordering::Equal)
             });
+            self.invalidate_sorted_events_cache();
         }
     }
 }

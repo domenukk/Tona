@@ -179,8 +179,16 @@ fn attach_tab_button_click_observer(
               mut content_q: Query<'_, '_, (&mut Node, &TabContent)>,
               theme: Option<Res<'_, ThemeTokens>>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               mut haptics: Option<MessageWriter<'_, crate::touch::HapticRequest>>,
               mut commands: Commands<'_, '_>| {
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
+                return;
+            }
             trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
                 set_focus_from_pointer(&mut fm, &mut commands, widget_entity);

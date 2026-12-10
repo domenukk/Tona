@@ -4,12 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/bridge/studio_bridge_web.dart'
+    show subscribeBrowserUrlChanges;
 import '../../core/bridge/tona_rust_bridge.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/input/keymap_controller.dart';
 import '../../core/models/studio_models.dart';
 import '../../core/models/studio_preferences_models.dart';
 import '../../core/view_models/arranger_view_model.dart';
+import '../../core/view_models/collab_view_model.dart'
+    show kPlaceholderSessionTitles;
 import '../browser/left_collapsible_browser.dart';
 import '../editor/tona_code_editor_panel.dart';
 import '../export/export_studio_modal.dart';
@@ -26,6 +30,7 @@ import 'center_primary_workspace.dart';
 import 'docking_layout_engine.dart';
 import 'timeline_ruler_and_markers.dart' show resolveMeterBarSpanAtBeat;
 import 'live_studio_right_inspector.dart';
+import 'missing_capability_banner.dart';
 import 'preset_browser_dialog.dart';
 import 'project_manager_dialog.dart';
 import 'track_header_column.dart' show parseTrackColorHex;
@@ -42,6 +47,7 @@ export 'center_arrangement_timeline.dart';
 export 'center_primary_workspace.dart';
 export 'hardware_device_rack_strip.dart';
 export 'live_studio_right_inspector.dart';
+export 'missing_capability_banner.dart';
 export 'preset_browser_dialog.dart';
 export 'project_manager_dialog.dart';
 export 'sidechain_picker_card.dart';
@@ -288,12 +294,14 @@ class TonaLiveStudioApp extends StatefulWidget {
   const TonaLiveStudioApp({
     required this.controller,
     this.initialShowCodeEditor = false,
+    this.initialCodeFirstMode = false,
     this.embedMode = false,
     super.key,
   });
 
   final TonaStudioController controller;
   final bool initialShowCodeEditor;
+  final bool initialCodeFirstMode;
   final bool embedMode;
 
   @override
@@ -304,10 +312,14 @@ typedef _TonaLiveStudioAppState = TonaLiveStudioAppState;
 
 class TonaLiveStudioAppState extends State<TonaLiveStudioApp>
     with WidgetsBindingObserver {
+  final GlobalKey<NavigatorState> _shellNavigatorKey =
+      GlobalKey<NavigatorState>(debugLabel: 'studio_shell_navigator');
   final GlobalKey _tabletStageKey = GlobalKey(debugLabel: 'live_tablet_stage');
   final GlobalKey _desktopStageKey = GlobalKey(
     debugLabel: 'live_desktop_stage',
   );
+  VoidCallback? _unsubscribeBrowserUrlChanges;
+  bool _incomingSongDialogVisible = false;
   final ScrollController _timelineScrollController = ScrollController();
   final FocusNode _shellFocusNode = FocusNode(
     debugLabel: 'studio_shell_root_focus',
@@ -466,11 +478,25 @@ class TonaLiveStudioAppState extends State<TonaLiveStudioApp>
     );
     if (initial) {
       _wasTabletViewport = isTab;
-      _autoDesktopCode = widget.initialShowCodeEditor;
-      _setAutoCodeVisible(widget.initialShowCodeEditor && !isTab);
+      final wantCodeFirst =
+          !widget.embedMode &&
+          (widget.initialCodeFirstMode ||
+              controller.preferencesVm.startInCodeFirstMode);
+      if (wantCodeFirst) {
+        _autoDesktopCode = false;
+        _suppressCodeSync = true;
+        controller.setCodePadLayoutMode(CodePadLayoutMode.fullStage);
+        _lastObservedCodeVisible = controller.codeDrawerVisible;
+        _suppressCodeSync = false;
+      } else {
+        _autoDesktopCode = widget.initialShowCodeEditor;
+        _setAutoCodeVisible(widget.initialShowCodeEditor && !isTab);
+      }
     } else if (isTab != _wasTabletViewport) {
       _wasTabletViewport = isTab;
-      if (_autoDesktopCode) _setAutoCodeVisible(!isTab);
+      if (_autoDesktopCode && !controller.isCodeFirstMode) {
+        _setAutoCodeVisible(!isTab);
+      }
     }
   }
 
@@ -481,18 +507,148 @@ class TonaLiveStudioAppState extends State<TonaLiveStudioApp>
     _keyboardMidiInputRouter =
         KeyboardMidiInputRouter.instance..controller = widget.controller;
     controller.addListener(_onControllerCodeCheck);
+    controller.pendingIncomingSongPrompt.addListener(
+      _onPendingIncomingSongChanged,
+    );
+    _unsubscribeBrowserUrlChanges = subscribeBrowserUrlChanges((Uri uri) {
+      if (!mounted) return;
+      unawaited(
+        controller.handleIncomingUrlTarget(
+          uri,
+          promptIfReplacingExisting: true,
+        ),
+      );
+    });
     controller.preferencesVm
       ..attachKeymapController(controller.keymapController)
       ..attachWebAudioDriver(controller.webAudio);
-    if (!widget.embedMode) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _onPendingIncomingSongChanged();
+      if (!widget.embedMode && !TextFocusPolicy.isTextInputFocused()) {
+        _shellFocusNode.requestFocus();
+      }
+    });
+  }
+
+  void _onPendingIncomingSongChanged() {
+    if (!mounted || _incomingSongDialogVisible) return;
+    final req = controller.pendingIncomingSongPrompt.value;
+    if (req == null) return;
+    final navContext = _shellNavigatorKey.currentContext;
+    if (navContext == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted &&
-            !widget.embedMode &&
-            !TextFocusPolicy.isTextInputFocused()) {
-          _shellFocusNode.requestFocus();
-        }
+        if (mounted) _onPendingIncomingSongChanged();
       });
+      return;
     }
+    _incomingSongDialogVisible = true;
+    final studioTheme = _resolveStudioTheme(navContext);
+    unawaited(
+      showDialog<bool>(
+        context: navContext,
+        barrierDismissible: true,
+        builder: (BuildContext dialogContext) {
+          return AlertDialog(
+            key: const Key('incoming_song_confirm_dialog'),
+            backgroundColor: studioTheme.surface,
+            surfaceTintColor: Colors.transparent,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(10.0)),
+              side: BorderSide(width: 0.0, style: BorderStyle.none),
+            ),
+            title: Text(
+              'Load "${req.incomingTitle}"?',
+              style: TextStyle(
+                color: studioTheme.primaryText,
+                fontSize: 16.0,
+                fontWeight: FontWeight.w600,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'You currently have "${req.currentTitle}" open. '
+                  'Load "${req.incomingTitle}" instead?',
+                  style: TextStyle(
+                    color: studioTheme.primaryText,
+                    fontSize: 13.5,
+                    height: 1.4,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10.0),
+                Text(
+                  'Source: ${req.sourceKind.label}'
+                  '${req.sessionHash != null ? ' · ${req.sessionHash}' : ''}. '
+                  'Your current song stays saved locally.',
+                  style: TextStyle(
+                    color: studioTheme.secondaryText,
+                    fontSize: 12.0,
+                    height: 1.35,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            actions: <Widget>[
+              TextButton(
+                key: const Key('incoming_song_keep_current_btn'),
+                style: TextButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(5.0)),
+                  ),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: Text(
+                  'Keep Current',
+                  style: TextStyle(
+                    color: studioTheme.secondaryText,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+              ),
+              FilledButton(
+                key: const Key('incoming_song_load_new_btn'),
+                style: FilledButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  backgroundColor: studioTheme.accentCyan,
+                  foregroundColor: studioTheme.background,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(5.0)),
+                  ),
+                ),
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text(
+                  'Load New Song',
+                  style: TextStyle(
+                    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ).then((bool? loadNew) async {
+        _incomingSongDialogVisible = false;
+        if (!mounted) return;
+        if (loadNew == true) {
+          await controller.confirmPendingIncomingSongLoad();
+        } else {
+          controller.dismissPendingIncomingSongLoad();
+        }
+      }),
+    );
   }
 
   @override
@@ -523,21 +679,33 @@ class TonaLiveStudioAppState extends State<TonaLiveStudioApp>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_onControllerCodeCheck);
+      oldWidget.controller.pendingIncomingSongPrompt.removeListener(
+        _onPendingIncomingSongChanged,
+      );
       widget.controller.addListener(_onControllerCodeCheck);
+      widget.controller.pendingIncomingSongPrompt.addListener(
+        _onPendingIncomingSongChanged,
+      );
       _keyboardMidiInputRouter.controller = widget.controller;
       widget.controller.preferencesVm
         ..attachKeymapController(widget.controller.keymapController)
         ..attachWebAudioDriver(widget.controller.webAudio);
     }
-    if (oldWidget.initialShowCodeEditor != widget.initialShowCodeEditor) {
+    if (oldWidget.initialShowCodeEditor != widget.initialShowCodeEditor ||
+        oldWidget.initialCodeFirstMode != widget.initialCodeFirstMode) {
       _syncViewportCodeVisibility(initial: true);
     }
   }
 
   @override
   void dispose() {
+    _unsubscribeBrowserUrlChanges?.call();
+    _unsubscribeBrowserUrlChanges = null;
     WidgetsBinding.instance.removeObserver(this);
     controller.removeListener(_onControllerCodeCheck);
+    controller.pendingIncomingSongPrompt.removeListener(
+      _onPendingIncomingSongChanged,
+    );
     if (_keyboardMidiInputRouter.controller == widget.controller) {
       _keyboardMidiInputRouter.controller = null;
     }
@@ -571,6 +739,7 @@ class TonaLiveStudioAppState extends State<TonaLiveStudioApp>
               StudioThemeScope.maybeOf(outerContext)?.themeManager ??
               controller.themeManager,
           child: MaterialApp(
+            navigatorKey: _shellNavigatorKey,
             title: AppConstants.appTitle,
             debugShowCheckedModeBanner: false,
             scrollBehavior: const TonaStudioScrollBehavior(),
@@ -650,6 +819,8 @@ class TonaLiveStudioAppState extends State<TonaLiveStudioApp>
           children: <Widget>[
             _buildTopTransportAndDockHeader(context, studioTheme),
             if (controller.midiLearnActive) const MidiLearnBanner(),
+            if (controller.shouldShowMissingCapabilityBanner)
+              MissingCapabilityBanner(controller: controller),
             if (controller.lastStatusBanner != null)
               StudioStatusBannerStrip(controller: controller),
             Divider(height: 0.8, thickness: 0.8, color: studioTheme.divider),

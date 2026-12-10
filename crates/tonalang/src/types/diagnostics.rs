@@ -28,6 +28,14 @@ pub enum DiagnosticCode {
     RemovedSpelling,
     /// An audio routing edge connects a node to itself or closes a zero-delay feedback cycle.
     AudioFeedbackLoop,
+    /// A literal argument lies outside its parameter range in a way the engine is certain to clamp.
+    ClampedParameter,
+    /// A pattern transform was given an argument it does not read, or none where one is needed.
+    UnreadTransformArgument,
+    /// A modulator is declared but drives no parameter.
+    UnusedModulator,
+    /// A host-local capability (native plugin binary, external hardware I/O, or explicit `Voice(fallback:)`) is unavailable on this runtime.
+    HostCapabilityUnavailable,
 }
 
 /// Reference category of a [`DiagnosticCode`] (`docs/reference/diagnostics.md` heading).
@@ -38,6 +46,7 @@ pub enum DiagnosticCategory {
     WorkspaceComposition,
     PatternAndHarmony,
     VoiceAndLyrics,
+    ParametersAndModulation,
 }
 
 impl DiagnosticCategory {
@@ -50,6 +59,7 @@ impl DiagnosticCategory {
             Self::WorkspaceComposition => "Multi-File Workspace Composition",
             Self::PatternAndHarmony => "Patterns & Harmony",
             Self::VoiceAndLyrics => "Voice & Lyrics",
+            Self::ParametersAndModulation => "Parameters & Modulation",
         }
     }
 }
@@ -69,7 +79,7 @@ pub struct DiagnosticMetadata {
 
 impl DiagnosticCode {
     /// Every diagnostic code, in reference order.
-    pub const ALL: [Self; 17] = [
+    pub const ALL: [Self; 21] = [
         Self::MissingSampleFile,
         Self::SoloInMixBlock,
         Self::DuplicateSectionLength,
@@ -87,6 +97,10 @@ impl DiagnosticCode {
         Self::ModelNotInstalled,
         Self::RemovedSpelling,
         Self::AudioFeedbackLoop,
+        Self::ClampedParameter,
+        Self::UnreadTransformArgument,
+        Self::UnusedModulator,
+        Self::HostCapabilityUnavailable,
     ];
 
     /// Stable machine-readable string identifier for this diagnostic code.
@@ -99,8 +113,8 @@ impl DiagnosticCode {
     #[must_use]
     pub const fn metadata(self) -> DiagnosticMetadata {
         use DiagnosticCategory::{
-            ArrangementAndMix, AssetResolution, PatternAndHarmony, VoiceAndLyrics,
-            WorkspaceComposition,
+            ArrangementAndMix, AssetResolution, ParametersAndModulation, PatternAndHarmony,
+            VoiceAndLyrics, WorkspaceComposition,
         };
         let (name, category, severity, summary) = match self {
             Self::MissingSampleFile => (
@@ -191,7 +205,7 @@ impl DiagnosticCode {
                 "ModelNotInstalled",
                 VoiceAndLyrics,
                 constants::SEVERITY_ERROR,
-                "`Voice(model: #flm)` is used and `$FLM_MODEL_DIR` holds no model; there is no network or silent fallback.",
+                "A `Voice` names a neural `model:` (`#flm`, `#pocket_tts`, `#flm_rvq`, `#edge0`) this host lacks, with no fresh frozen stem, installed `fallback:`, or `--missing=ignore|replace` override (`SPEC.md` §21.2).",
             ),
             Self::RemovedSpelling => (
                 "RemovedSpelling",
@@ -204,6 +218,30 @@ impl DiagnosticCode {
                 ArrangementAndMix,
                 constants::SEVERITY_ERROR,
                 "An audio routing pipe connects a node to itself or closes a zero-delay audio feedback cycle.",
+            ),
+            Self::ClampedParameter => (
+                "ClampedParameter",
+                ParametersAndModulation,
+                constants::SEVERITY_WARNING,
+                "A literal argument lies outside its parameter's listed engine range, so the engine clamps it and the value does not take effect as written.",
+            ),
+            Self::UnreadTransformArgument => (
+                "UnreadTransformArgument",
+                PatternAndHarmony,
+                constants::SEVERITY_ERROR,
+                "A pattern transform was called with a named or positional argument it does not read, with no argument where one is needed, or with a lower bound above its upper bound.",
+            ),
+            Self::UnusedModulator => (
+                "UnusedModulator",
+                ParametersAndModulation,
+                constants::SEVERITY_WARNING,
+                "A top-level `Lfo` is declared but no cable or inline expression connects it to a parameter.",
+            ),
+            Self::HostCapabilityUnavailable => (
+                "HostCapabilityUnavailable",
+                AssetResolution,
+                constants::SEVERITY_WARNING,
+                "A native plugin is unavailable (error by default; `W011` warning with a frozen stem or `--missing=ignore|replace`), or a track uses a frozen stem, `fallback:`, or skipped external output (`W011`, `SPEC.md` §21.2).",
             ),
         };
         DiagnosticMetadata {

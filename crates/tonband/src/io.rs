@@ -1,10 +1,7 @@
 pub mod export;
 #[cfg(feature = "flacenc")]
 pub mod flac_io;
-#[cfg(all(
-    feature = "mp3-lame",
-    not(any(target_arch = "wasm32", target_arch = "arm"))
-))]
+#[cfg(all(feature = "mp3", not(target_os = "none")))]
 pub mod mp3_io;
 
 #[cfg(feature = "aac")]
@@ -44,10 +41,7 @@ pub use flac_io::*;
     not(any(target_arch = "wasm32", target_os = "none"))
 ))]
 pub use hid_cdj::*;
-#[cfg(all(
-    feature = "mp3-lame",
-    not(any(target_arch = "wasm32", target_arch = "arm"))
-))]
+#[cfg(all(feature = "mp3", not(target_os = "none")))]
 pub use mp3_io::*;
 pub use ogg_io::*;
 #[cfg(feature = "opus")]

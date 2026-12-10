@@ -3,6 +3,30 @@ use super::super::{AudioThreadState, DataBatch, DataValue, DenseNodeId, NodeId};
 const LARGE_INPUT_CAP_WARN_THRESHOLD: usize = 256;
 const DEFAULT_FALLBACK_MIX_FRAMES: usize = 64;
 const DEFAULT_SUBBUS_INPUT_PORT: &str = "input";
+/// Hard safety rail (`+36 dBFS`) preventing runaway positive-feedback cycles from overflowing `f32`.
+const FEEDBACK_SAFETY_CEILING: f32 = 64.0;
+/// Subnormal flush floor (`-400 dBFS`) preventing IEEE-754 denormal stalls on WASM32 (no hardware FTZ).
+const FEEDBACK_DENORMAL_FLOOR: f32 = 1.0e-20;
+
+#[inline]
+fn sanitize_feedback_buffer(buf: &mut crate::graph::AudioBuffer) {
+    for sample in buf.as_raw_mut() {
+        let s = *sample;
+        *sample = if !s.is_finite() || s.abs() < FEEDBACK_DENORMAL_FLOOR {
+            0.0
+        } else {
+            s.clamp(-FEEDBACK_SAFETY_CEILING, FEEDBACK_SAFETY_CEILING)
+        };
+    }
+    if !buf.gain.is_finite() {
+        buf.gain = 0.0;
+    }
+    buf.pan = if buf.pan.is_finite() {
+        buf.pan.clamp(-1.0, 1.0)
+    } else {
+        0.0
+    };
+}
 
 impl AudioThreadState {
     pub(crate) fn restore_ref_counts(&mut self) {
@@ -236,7 +260,9 @@ impl AudioThreadState {
         match input {
             crate::engine::types::BufferRef::Feedback(idx) => {
                 if let Some(DataValue::Audio(saved)) = self.feedback_storage.get(&idx) {
-                    DataValue::Audio(saved.clone_with_pool(&mut self.pool))
+                    let mut cloned = saved.clone_with_pool(&mut self.pool);
+                    sanitize_feedback_buffer(&mut cloned);
+                    DataValue::Audio(cloned)
                 } else {
                     DataValue::None
                 }
@@ -291,7 +317,9 @@ impl AudioThreadState {
             Some(_) => DataValue::None,
             None => match self.feedback_storage.get(&idx) {
                 Some(DataValue::Audio(saved)) => {
-                    DataValue::Audio(saved.clone_with_pool(&mut self.pool))
+                    let mut cloned = saved.clone_with_pool(&mut self.pool);
+                    sanitize_feedback_buffer(&mut cloned);
+                    DataValue::Audio(cloned)
                 }
                 _ => DataValue::None,
             },

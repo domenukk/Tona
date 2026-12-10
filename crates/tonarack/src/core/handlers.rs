@@ -196,6 +196,20 @@ fn handle_parameter_string_change(
         });
     }
 
+    if param_name == audio_engine::modules::neural_amp::PARAM_MODEL_PATH && !value.is_empty() {
+        let path_str = value.to_string();
+        commands.queue(move |world: &mut World| {
+            if world.contains_resource::<bevy::ecs::message::Messages<
+                crate::modules::neural_amp::LoadNamModelFromPath,
+            >>() {
+                world.write_message(crate::modules::neural_amp::LoadNamModelFromPath {
+                    node_id,
+                    path: path_str,
+                });
+            }
+        });
+    }
+
     #[cfg(all(
         not(any(target_arch = "wasm32", target_os = "android")),
         feature = "wasm-plugins"

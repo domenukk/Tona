@@ -14,7 +14,7 @@ import listen_critic_schema as sc
 import numpy as np
 import pytest
 from audio_signal import NO_SIGNAL_DBFS, approx_lufs, peak_magnitude, rms, to_dbfs
-from listen_critic import GenerateBackend, Session, ab_command, build_parser, main
+from listen_critic import CliBackend, Session, ab_command, build_parser, main
 from listen_critic_dsp import (
     PcmAudio,
     collect_contradicted_breaks,
@@ -57,10 +57,9 @@ from listen_critic_schema import (
     Rest,
     SchemaMode,
 )
-from scipy import signal
 
 TEST_MODEL: Final = "models/synthetic-alpha"
-CLI_BIN: Final = "/bin/fake-generate"
+CLI_BIN: Final = "/bin/fake-critic-cli"
 SAMPLE_RATE: Final = 44100
 DURATION_S: Final = 2.0
 
@@ -179,9 +178,16 @@ def test_measure_dsp_grounding_rejects_quantization_floor_counterexamples(
     # (c) 3,000 Hz high-passed mix + -80 dBFS 63 Hz hum (broadband noise AND multi-tone):
     #     63 Hz hum is far below programme level even though 1 kHz is attenuated even lower.
     n = int(SAMPLE_RATE * DURATION_S)
-    sos_hp = signal.butter(4, 3000.0, btype="highpass", fs=SAMPLE_RATE, output="sos")
+    raw_pink = 0.35 * _pink_noise(n)
+    hp_freqs = np.fft.rfftfreq(n, d=1.0 / SAMPLE_RATE)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        hp_gain = np.where(
+            hp_freqs > 0.0,
+            1.0 / np.sqrt(1.0 + (3000.0 / np.maximum(hp_freqs, 1e-9)) ** 8),
+            0.0,
+        )
     hp_noise = np.asarray(
-        signal.sosfilt(sos_hp, 0.35 * _pink_noise(n)), dtype=np.float64
+        np.fft.irfft(np.fft.rfft(raw_pink) * hp_gain, n=n), dtype=np.float64
     )
     hp_noise = hp_noise / max(float(np.max(np.abs(hp_noise))), 1e-9) * 0.45
     hum_63 = _sine(63.0, _amp_from_dbfs(-80.0))
@@ -207,12 +213,17 @@ def test_measure_dsp_grounding_rejects_quantization_floor_counterexamples(
     t = np.arange(n, dtype=np.float64) / SAMPLE_RATE
     step_phase = np.mod(t, 0.25)
     hat_env = np.exp(-step_phase / 0.018)
-    sos_hat = signal.butter(
-        4, [6500.0, 12000.0], btype="bandpass", fs=SAMPLE_RATE, output="sos"
-    )
     rng = np.random.default_rng(19)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        bp_hp = np.where(
+            hp_freqs > 0.0,
+            1.0 / np.sqrt(1.0 + (6500.0 / np.maximum(hp_freqs, 1e-9)) ** 8),
+            0.0,
+        )
+        bp_lp = 1.0 / np.sqrt(1.0 + (hp_freqs / 12000.0) ** 8)
     hat_noise = np.asarray(
-        signal.sosfilt(sos_hat, rng.standard_normal(n)), dtype=np.float64
+        np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) * (bp_hp * bp_lp), n=n),
+        dtype=np.float64,
     )
     hat_noise = hat_noise / max(float(np.max(np.abs(hat_noise))), 1e-9) * 0.45
     hat_bursts = hat_noise * hat_env + hum_60
@@ -655,7 +666,7 @@ def test_synthesize_hard_clip_handles_sparse_drums_and_peak_ceiling(
     )
     work = tmp_path / "work_hc"
     work.mkdir()
-    backend = GenerateBackend(CLI_BIN, work, model=TEST_MODEL)
+    backend = CliBackend(CLI_BIN, work, model=TEST_MODEL)
     staged = stage_clip(backend, quiet_wav, "clip")
     degraded_path, file_sat, file_delta = hard_clipped_copy(backend, staged)
     assert file_sat >= dsp_mod.MIN_HARD_CLIP_SATURATED_RATIO
@@ -884,7 +895,7 @@ def test_no_response_schema_flag_works_on_all_four_subcommands(tmp_path: Path) -
 
         full_argv = [
             sub_argv[0],
-            "--generate-cli",
+            "--cli",
             CLI_BIN,
             "--model",
             TEST_MODEL,
@@ -980,7 +991,7 @@ def test_stage_clip_and_ab_reject_past_eof_windows_for_wav_and_mp3(
         [Command.DESCRIBE.value, "--window", "99:1", str(mp3_short)],
     ]
     for args in bad_cli_invocations:
-        argv = [args[0], "--generate-cli", CLI_BIN, "--model", TEST_MODEL, *args[1:]]
+        argv = [args[0], "--cli", CLI_BIN, "--model", TEST_MODEL, *args[1:]]
         assert (
             main(argv, runner=tracking_runner, sleeper=lambda _: None) == ExitCode.ERROR
         ), args
@@ -1004,7 +1015,7 @@ def test_stage_clip_and_ab_reject_past_eof_windows_for_wav_and_mp3(
     corrupt_mp3.write_bytes(b"ID3\x03\x00\x00\x00\x00\x00\x04not_valid_mpeg_frames")
     work = tmp_path / "work_empty"
     work.mkdir()
-    backend = GenerateBackend(
+    backend = CliBackend(
         CLI_BIN, work, tracking_runner, lambda _: None, TEST_MODEL
     )
     for bad_src in (zero_wav, tiny_wav, empty_wav, corrupt_wav, corrupt_mp3):
@@ -1041,7 +1052,7 @@ def test_mp3_loudness_match_silent_rejection_and_dry_constants(tmp_path: Path) -
     )
     work = tmp_path / "mp3_work"
     work.mkdir()
-    backend = GenerateBackend(CLI_BIN, work, model=TEST_MODEL)
+    backend = CliBackend(CLI_BIN, work, model=TEST_MODEL)
     matched = loudness_match_pair(
         backend,
         stage_clip(backend, mp3_a, "clip_a"),
@@ -1068,7 +1079,7 @@ def test_mp3_loudness_match_silent_rejection_and_dry_constants(tmp_path: Path) -
         main(
             [
                 Command.AB.value,
-                "--generate-cli",
+                "--cli",
                 CLI_BIN,
                 "--model",
                 TEST_MODEL,
@@ -1091,7 +1102,7 @@ def test_wav_loudness_matching_peak_ceiling_stepdown_and_opt_out(
     loud_b = _write_stereo_wav(tmp_path / "lb.wav", _sine(220.0, 0.48, duration_s=2.4))
     work = tmp_path / "work_std"
     work.mkdir()
-    be = GenerateBackend(CLI_BIN, work, model=TEST_MODEL)
+    be = CliBackend(CLI_BIN, work, model=TEST_MODEL)
     m = loudness_match_pair(
         be, stage_clip(be, quiet_a, "clip_a"), stage_clip(be, loud_b, "clip_b")
     )
@@ -1112,7 +1123,7 @@ def test_wav_loudness_matching_peak_ceiling_stepdown_and_opt_out(
     write_wav_pcm(crest_a, PcmAudio((spiky, spiky), SAMPLE_RATE))
     work_ceil = tmp_path / "work_ceil"
     work_ceil.mkdir()
-    be_c = GenerateBackend(CLI_BIN, work_ceil, model=TEST_MODEL)
+    be_c = CliBackend(CLI_BIN, work_ceil, model=TEST_MODEL)
     cm = loudness_match_pair(
         be_c, stage_clip(be_c, crest_a, "clip_a"), stage_clip(be_c, loud_b, "clip_b")
     )
@@ -1137,7 +1148,7 @@ def test_wav_loudness_matching_peak_ceiling_stepdown_and_opt_out(
     work_opt = tmp_path / "work_opt"
     work_opt.mkdir()
     rep = ab_command(
-        Session(GenerateBackend(CLI_BIN, work_opt, tie_runner, model=TEST_MODEL), 1),
+        Session(CliBackend(CLI_BIN, work_opt, tie_runner, model=TEST_MODEL), 1),
         quiet_a,
         loud_b,
         AbOptions(trials_per_order=1, control=ControlMode.OFF, loudness_match=False),

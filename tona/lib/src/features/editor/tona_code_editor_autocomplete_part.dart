@@ -209,7 +209,9 @@ extension _TonaCodeEditorAutocompleteAndActionsExt
               )) {
             return false;
           }
-          return seenDedupeKeys.add(lbl.toLowerCase());
+          final dedupeKey =
+              item.kind.toLowerCase() == 'glyph' ? lbl : lbl.toLowerCase();
+          return seenDedupeKeys.add(dedupeKey);
         })
         .toList(growable: false);
     if (nonBanned.isEmpty) return nonBanned;
@@ -301,6 +303,13 @@ extension _TonaCodeEditorAutocompleteAndActionsExt
         key == LogicalKeyboardKey.keyF) {
       _flushDebouncedCompile(quantized: true);
       widget.controller.formatScript();
+      return KeyEventResult.handled;
+    }
+    if (HardwareKeyboard.instance.isAltPressed &&
+        !isCtrlOrMeta &&
+        !isShift &&
+        key == LogicalKeyboardKey.keyZ) {
+      _rebuildEditor(() => _wordWrapEnabled = !_wordWrapEnabled);
       return KeyEventResult.handled;
     }
     if (isCtrlOrMeta && key == LogicalKeyboardKey.slash) {
@@ -748,21 +757,31 @@ extension _TonaCodeEditorAutocompleteAndActionsExt
 }
 
 Color _badgeColorForKind(String kind) => switch (kind.toLowerCase()) {
-  'module' => AppConstants.accentCyan,
-  'parameter' => AppConstants.accentTeal,
-  'method' => AppConstants.accentLavender,
+  'module' || 'bus' => AppConstants.accentCyan,
+  'parameter' || 'slice' || 'unit' || 'port' => AppConstants.accentTeal,
+  'method' || 'curve' || 'transition' => AppConstants.accentLavender,
   'tag' ||
   'scale' ||
   'waveform' ||
   'kit' ||
-  'preset' => AppConstants.accentAmber,
-  'snippet' || 'keyword' => AppConstants.accentCoral,
+  'preset' ||
+  'section' => AppConstants.accentAmber,
+  'drum_type' ||
+  'glyph' ||
+  'euclid' ||
+  'subdivision' ||
+  'snippet' ||
+  'keyword' => AppConstants.accentCoral,
+  'pitch' ||
+  'degree' ||
+  'chord' ||
+  'relative_step' ||
+  'pattern' => AppConstants.accentTeal,
   'variable' ||
   'instrument' ||
   'track' ||
   'effect' ||
   'modulator' => AppConstants.accentCyan,
-  'unit' || 'port' => AppConstants.accentTeal,
   _ => AppConstants.secondaryText,
 };
 
@@ -775,6 +794,20 @@ String _shortKindBadge(String kind) => switch (kind.toLowerCase()) {
   'waveform' => 'WAV',
   'kit' => 'KIT',
   'preset' => 'PRE',
+  'drum_type' => 'DRM',
+  'section' => 'SEC',
+  'pattern' => 'PAT',
+  'bus' => 'BUS',
+  'curve' => 'CRV',
+  'transition' => 'TRN',
+  'glyph' => 'STP',
+  'pitch' => 'NTE',
+  'slice' => 'SLC',
+  'euclid' => 'EUC',
+  'subdivision' => 'SUB',
+  'degree' => 'DEG',
+  'chord' => 'CHD',
+  'relative_step' => 'REL',
   'snippet' => 'SNIP',
   'keyword' => 'KW',
   'variable' || 'instrument' || 'track' => 'TRK',

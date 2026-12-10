@@ -45,7 +45,15 @@ impl Evaluator {
                     self.current_call_loc.line,
                     self.current_call_loc.column,
                 ) {
-                    self.diagnostics.push(diag);
+                    routing_graph::stamp_active_missing_policy(&mut params);
+                    if let crate::capabilities::frozen_tracks::MissingErrorDisposition::EmitNow(
+                        immediate,
+                    ) = crate::capabilities::frozen_tracks::hold_missing_error(
+                        diag,
+                        crate::capabilities::frozen_tracks::MissingCapabilityKind::PluginInstrument,
+                    ) {
+                        self.diagnostics.push(immediate);
+                    }
                 }
             }
             if let Some(n_args) = named_args {
@@ -64,6 +72,7 @@ impl Evaluator {
                     params,
                 },
             );
+            crate::capabilities::frozen_tracks::attach_held_error_to_node(&node_id);
             self.connections
                 .push(crate::types::AudioConnection::audio(&node_id, NODE_OUT));
             return RuntimeValue::NodeRef(node_id);
@@ -273,6 +282,18 @@ impl Evaluator {
                         selects_variant = true;
                         first_was_mode_tag = true;
                     }
+                } else if canonical == audio_engine::modules::names::MODULE_NEURAL_AMP
+                    && let Some(first_arg) = args.first()
+                {
+                    let first_val = self.eval_expression(first_arg, env);
+                    if let RuntimeValue::Str(model_ref) = first_val
+                        && !model_ref.trim().is_empty()
+                    {
+                        params
+                            .entry(audio_engine::modules::neural_amp::PARAM_MODEL_PATH.to_string())
+                            .or_insert_with(|| serde_json::Value::String(model_ref));
+                        selects_variant = true;
+                    }
                 } else if matches!(canonical.as_str(), "Granular" | "Wavetable" | "AudioClip")
                     && let Some(first_arg) = args.first()
                 {
@@ -342,6 +363,13 @@ impl Evaluator {
             } else {
                 canonical.clone()
             };
+            if let Some(diag) = routing_graph::check_external_io_host_warning(
+                &stored_module_type,
+                self.current_call_loc.line,
+                self.current_call_loc.column,
+            ) {
+                self.diagnostics.push(diag);
+            }
             self.nodes.insert(
                 node_id.clone(),
                 crate::types::AudioNodeConfig {

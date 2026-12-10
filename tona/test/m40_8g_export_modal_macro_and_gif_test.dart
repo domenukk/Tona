@@ -189,15 +189,15 @@ final List<Key> _kCoreOptionPillKeys = <Key>[
   for (final norm in StudioAudioNormalizationMode.values)
     Key('export_studio_norm_${norm.wireSlug}'),
   const Key('export_studio_stems_flac_toggle'),
+];
+
+final List<Key> _kVideoOptionPillKeys = <Key>[
   const Key('export_studio_video_fmt_webm'),
   const Key('export_studio_aspect_16_9'),
   const Key('export_studio_aspect_9_16'),
   const Key('export_studio_aspect_1_1'),
   const Key('export_studio_fps_30'),
   const Key('export_studio_fps_60'),
-  const Key('export_studio_scene_from_script'),
-  const Key('export_studio_midi_mode_append'),
-  const Key('export_studio_midi_mode_new'),
 ];
 
 void main() {
@@ -295,7 +295,7 @@ void main() {
             expect(tileRects[i].left, greaterThan(tileRects[i - 1].right));
           }
 
-          // Preserve all required labels including Video (WebM), From Script, Import MIDI (Append)
+          // Preserve all required 8 format tiles on the default clean Export tab
           for (final label in const <String>[
             'WAV Master',
             'FLAC Lossless',
@@ -305,8 +305,6 @@ void main() {
             'Video (WebM)',
             'Animated GIF',
             'Project (.tona)',
-            'From Script',
-            'MIDI (Append)',
           ]) {
             expect(
               find.text(label),
@@ -315,7 +313,17 @@ void main() {
             );
           }
 
-          // Every option pill is intrinsic compact (< 220px wide, >= 28px tall) AND visible above the fold!
+          // Default state keeps Video & Visuals collapsed and Import controls on the separate tab
+          expect(
+            find.byKey(const Key('export_studio_toggle_video_options')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('export_studio_aspect_16_9')),
+            findsNothing,
+          );
+
+          // Every core option pill is intrinsic compact (< 220px wide, >= 28px tall) AND visible above the fold!
           for (final key in _kCoreOptionPillKeys) {
             final finder = find.byKey(key);
             expect(finder, findsOneWidget, reason: 'Missing pill $key');
@@ -333,6 +341,36 @@ void main() {
                   'Core option pill $key pushed below fold (${rect.bottom})',
             );
           }
+
+          // Expanding Video & Visuals reveals compact video pills + Scene dropdown ("From Script") above the fold
+          await tester.tap(
+            find.byKey(const Key('export_studio_toggle_video_options')),
+          );
+          await _settle(tester);
+          expect(find.text('From Script'), findsOneWidget);
+          for (final key in _kVideoOptionPillKeys) {
+            final finder = find.byKey(key);
+            expect(finder, findsOneWidget, reason: 'Missing video pill $key');
+            final rect = tester.getRect(finder);
+            expect(rect.width, lessThan(220.0));
+            expect(rect.height, greaterThanOrEqualTo(28.0));
+            expect(rect.bottom, lessThanOrEqualTo(820.0));
+          }
+
+          // Switching to Import & Files tab reveals MIDI (Append) & mode pills
+          await tester.tap(find.byKey(const Key('export_studio_tab_import')));
+          await _settle(tester);
+          expect(find.text('MIDI (Append)'), findsOneWidget);
+          expect(
+            find.byKey(const Key('export_studio_midi_mode_append')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('export_studio_midi_mode_new')),
+            findsOneWidget,
+          );
+          await tester.tap(find.byKey(const Key('export_studio_tab_export')));
+          await _settle(tester);
           // Verify Sample Rate pills share ONE single horizontal row!
           final sr44 = tester.getRect(
             find.byKey(const Key('export_studio_sr_44100')),
@@ -457,6 +495,10 @@ void main() {
                 ),
               ),
             ),
+          );
+          await _settle(tester);
+          await tester.tap(
+            find.byKey(const Key('export_studio_toggle_video_options')),
           );
           await _settle(tester);
 

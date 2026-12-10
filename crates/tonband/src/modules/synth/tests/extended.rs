@@ -665,7 +665,6 @@ fn test_synth_resonant_saw_voice_saturation_has_no_knee_cusp_clicks() {
     const KNEE_X: f32 = 0.9;
     const FINITE_DIFF_H: f32 = 0.05;
     const MAX_CURVATURE_STEP: f32 = 0.5;
-    const MAX_SCALAR_SIMD_DIFF: f32 = 2.0e-4;
     const SR_44K1: f64 = 44_100.0;
     const BLOCK_FRAMES: usize = 512;
     const TOTAL_BLOCKS: usize = 16;
@@ -690,6 +689,7 @@ fn test_synth_resonant_saw_voice_saturation_has_no_knee_cusp_clicks() {
 
     #[cfg(feature = "simd")]
     {
+        const MAX_SCALAR_SIMD_DIFF: f32 = 2.0e-4;
         let probe = [-3.0_f32, -1.5, -0.9, -0.3, 0.3, 0.9, 1.5, 3.0];
         let vec_out: [f32; 8] = SynthNode::saturate_voice_vec(wide::f32x8::new(probe)).into();
         for (x, v) in probe.into_iter().zip(vec_out) {

@@ -197,9 +197,17 @@ fn spawn_checkbox_children(
 fn attach_checkbox_observers(cmd: &mut EntityCommands<'_>, entity: Entity, bind: Option<Entity>) {
     cmd.observe(
         move |mut trigger: On<'_, '_, PointerClick>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               mut q: Query<'_, '_, (&mut CheckboxState, &mut A11yNode)>,
               focus_mgr: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
+                return;
+            }
             trigger.propagate(false);
             if let Some(mut fm) = focus_mgr {
                 set_focus_from_pointer(&mut fm, &mut commands, entity);
@@ -487,9 +495,17 @@ fn spawn_segment_item(
     })
     .observe(
         move |mut trigger: On<'_, '_, PointerClick>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               mut q: Query<'_, '_, &mut SegmentedControlState>,
               focus_mgr: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
+                return;
+            }
             trigger.propagate(false);
             if let Some(mut fm) = focus_mgr {
                 set_focus_from_pointer(&mut fm, &mut commands, owner);

@@ -18,7 +18,7 @@ pub const MODULE_ICON_TEX_SIZE: u32 = 128;
 /// Stroke width in `24×24` viewBox coordinates for crisp legibility at both list (`24–32 px`) and minimap (`10–18 px`) sizes.
 pub const MODULE_ICON_STROKE_WIDTH: f32 = 1.7;
 /// Maximum newly rasterized module SVG textures per frame to guarantee zero hitching when opening the full module list.
-pub const MAX_MODULE_ICONS_PER_FRAME: usize = 8;
+pub const MAX_MODULE_ICONS_PER_FRAME: usize = 24;
 /// Subdivisions used when flattening cubic/quadratic Bézier segments into polylines.
 const CURVE_SUBDIVISIONS: usize = 14;
 /// Subdivisions per quarter-turn when flattening elliptical arcs into polylines.
@@ -662,13 +662,38 @@ fn get_or_rasterize_module_icon(
     }
 }
 
+fn is_entity_hidden_by_display_none(
+    mut entity: Entity,
+    q_nodes: &Query<&Node>,
+    q_parents: &Query<&ChildOf>,
+) -> bool {
+    const MAX_ANCESTOR_HOPS: usize = 8;
+    for _ in 0..MAX_ANCESTOR_HOPS {
+        if let Ok(node) = q_nodes.get(entity)
+            && node.display == Display::None
+        {
+            return true;
+        }
+        let Ok(parent) = q_parents.get(entity) else {
+            break;
+        };
+        entity = parent.parent();
+    }
+    false
+}
+
 /// Hydrates and synchronizes [`ModuleSvgIcon`] entities into cached high-resolution [`ImageNode`]s.
+///
+/// Prioritizes visible icons (not nested under a `Display::None` filtered-out card) so filtered
+/// module search results always display crisp icons immediately within the per-frame budget.
 pub fn hydrate_and_sync_module_svg_icons(
     mut commands: Commands,
     mut atlas: ResMut<ModuleSvgIconAtlas>,
     images: Option<ResMut<Assets<Image>>>,
     q_unhydrated: Query<(Entity, &ModuleSvgIcon), Without<ImageNode>>,
     mut q_changed: Query<(&ModuleSvgIcon, &mut ImageNode), Changed<ModuleSvgIcon>>,
+    q_nodes: Query<&Node>,
+    q_parents: Query<&ChildOf>,
 ) {
     let Some(mut images) = images else {
         return;
@@ -695,9 +720,12 @@ pub fn hydrate_and_sync_module_svg_icons(
         }
     }
 
-    // Second pass: budgeted lazy rasterization for remaining unhydrated icons (e.g. module list).
+    // Second pass: budgeted lazy rasterization strictly for visible (not `Display::None`) icons first.
     for (entity, icon) in &q_unhydrated {
-        if icon.priority == ModuleSvgIconPriority::Immediate {
+        if icon.priority == ModuleSvgIconPriority::Immediate
+            || atlas.handles.contains_key(icon.path)
+            || is_entity_hidden_by_display_none(entity, &q_nodes, &q_parents)
+        {
             continue;
         }
         if let Some(handle) = get_or_rasterize_module_icon(
@@ -712,6 +740,31 @@ pub fn hydrate_and_sync_module_svg_icons(
                 .try_insert(ImageNode::new(handle).with_color(icon.color));
         } else if rasterized_this_frame >= MAX_MODULE_ICONS_PER_FRAME {
             break;
+        }
+    }
+
+    // Third pass: fill any remaining frame budget with off-filter icons so clearing search is instant.
+    if rasterized_this_frame < MAX_MODULE_ICONS_PER_FRAME {
+        for (entity, icon) in &q_unhydrated {
+            if icon.priority == ModuleSvgIconPriority::Immediate
+                || atlas.handles.contains_key(icon.path)
+                || !is_entity_hidden_by_display_none(entity, &q_nodes, &q_parents)
+            {
+                continue;
+            }
+            if let Some(handle) = get_or_rasterize_module_icon(
+                &mut atlas,
+                &mut images,
+                icon.path,
+                &mut rasterized_this_frame,
+                icon.priority,
+            ) {
+                commands
+                    .entity(entity)
+                    .try_insert(ImageNode::new(handle).with_color(icon.color));
+            } else if rasterized_this_frame >= MAX_MODULE_ICONS_PER_FRAME {
+                break;
+            }
         }
     }
 

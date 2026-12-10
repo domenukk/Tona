@@ -99,13 +99,7 @@ preset PickedBass = PolySynth(
         peak2_gain: 2db,
         peak2_q: 0.9,
     )
-    .compress(
-        thresh: -18db,
-        ratio: 2.8,
-        attack: 6ms,
-        release: 65ms,
-        makeup: 1.8db,
-    )
+    .compress(thresh: -18db, ratio: 2.8, attack: 6ms, release: 65ms, makeup: 1.8db)
 
 /// Squelchy acid mono-synth: single voice, resonant ladder filter with a snappy envelope and slide.
 preset AcidBass = PolySynth(

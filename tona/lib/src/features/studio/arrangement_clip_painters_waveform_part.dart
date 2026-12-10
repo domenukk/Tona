@@ -120,6 +120,13 @@ class ArrangementClipWaveformAndCurvePainter extends CustomPainter {
     return color;
   }
 
+  double _effectiveStepRefBeats(int stepCount) {
+    if (drumPatternSteps != null && drumPatternSteps!.isNotEmpty) {
+      return (stepCount >= 16 && stepCount % 16 == 0) ? stepCount * 0.25 : 4.0;
+    }
+    return clip.loopLengthBeats > 0.5 ? clip.loopLengthBeats : 4.0;
+  }
+
   int? get activeSoundingSlotIndex {
     if (!isPlaying ||
         clip.isMuted ||
@@ -130,7 +137,7 @@ class ArrangementClipWaveformAndCurvePainter extends CustomPainter {
     final steps = resolvedStepBlocks;
     if (steps.isEmpty) return null;
     final stepCount = steps.length;
-    final refBeats = clip.loopLengthBeats > 0.5 ? clip.loopLengthBeats : 4.0;
+    final refBeats = _effectiveStepRefBeats(stepCount);
     final stepDurBeats = refBeats / stepCount;
     final visibleSlots = math.max(
       1,
@@ -243,15 +250,19 @@ class ArrangementClipWaveformAndCurvePainter extends CustomPainter {
       }
     }
 
-    // 4. Multi-segment shaped automation curve (S-Curve / Exp / Log / Sine LFO / Step)
-    if (showAutomationOverlay && clip.automationPoints.length >= 2) {
+    // 4. Multi-segment shaped automation curve (only rendered when non-flat or explicitly edited)
+    final pts = clip.automationPoints;
+    final isFlatBaseline =
+        pts.length <= 2 &&
+        pts.every((Offset pt) => (pt.dy - pts.first.dy).abs() < 1e-4);
+    final hasNonFlatAutomation = !isFlatBaseline && pts.length >= 2;
+    if (showAutomationOverlay && hasNonFlatAutomation) {
       final autoPaint =
           Paint()
             ..color = activeAmberColor.withValues(alpha: 0.52)
             ..strokeWidth = 1.1
             ..style = PaintingStyle.stroke;
       final path = Path();
-      final pts = clip.automationPoints;
       for (int i = 0; i < pts.length; i++) {
         final px = resolveAutomationX(pts[i].dx, size.width);
         final py = ((1.0 - pts[i].dy) * (size.height - 4.0) + 2.0).clamp(
@@ -348,14 +359,14 @@ class ArrangementClipWaveformAndCurvePainter extends CustomPainter {
     return raw;
   }
 
-  /// Real step blocks resolved from bracketed step notation in [clip.label], [drumPatternSteps], or [clip.previewSteps].
+  /// Real step blocks resolved from [drumPatternSteps], bracketed step notation in [clip.label], or [clip.previewSteps].
   List<double> get resolvedStepBlocks {
+    if (drumPatternSteps != null && drumPatternSteps!.isNotEmpty) {
+      return drumPatternSteps!;
+    }
     final labelSteps = _parseStepsFromClipLabel(clip.label, clip.trackId);
     if (labelSteps.isNotEmpty) {
       return labelSteps;
-    }
-    if (drumPatternSteps != null && drumPatternSteps!.isNotEmpty) {
-      return drumPatternSteps!;
     }
     if (clip.previewSteps.length > 1) {
       return clip.previewSteps;
@@ -873,7 +884,7 @@ class ArrangementClipWaveformAndCurvePainter extends CustomPainter {
           ..strokeWidth = 0.7
           ..style = PaintingStyle.stroke;
     final stepCount = steps.length;
-    final refBeats = clip.loopLengthBeats > 0.5 ? clip.loopLengthBeats : 4.0;
+    final refBeats = _effectiveStepRefBeats(stepCount);
     final stepDurBeats = refBeats / stepCount;
     final visibleSlots = math.max(
       1,

@@ -167,22 +167,8 @@ hat_o = Drum(
     gain: 0.44,
     analog_drift: 0.14,
 )
-ride = Drum(
-    #ride,
-    decay: 460ms,
-    brightness: 8.8khz,
-    tone: 0.56,
-    gain: 0.52,
-    analog_drift: 0.14,
-)
-perc = Drum(
-    #bongo_hi,
-    decay: 75ms,
-    tone: 0.52,
-    punch: 0.58,
-    gain: 0.44,
-    analog_drift: 0.14,
-)
+ride = Drum(#ride, decay: 460ms, brightness: 8.8khz, tone: 0.56, gain: 0.52, analog_drift: 0.14)
+perc = Drum(#bongo_hi, decay: 75ms, tone: 0.52, punch: 0.58, gain: 0.44, analog_drift: 0.14)
 
 sub_bass = SubBass(voices: 2, cutoff: 210hz, gain: 0.44)
 fusion_bass = PolySynth(
@@ -288,13 +274,7 @@ plucked_tube = Waveguide(
 // =========================================================================
 // 4. WARM CLUB ACOUSTICS & MASTERING CHAIN (Natural Jazz Tone, Zero Harshness)
 // =========================================================================
-drum_comp = Compressor(
-    thresh: -16db,
-    ratio: 2.8,
-    attack: 5ms,
-    release: 55ms,
-    makeup: 0.8db,
-)
+drum_comp = Compressor(thresh: -16db, ratio: 2.8, attack: 5ms, release: 55ms, makeup: 0.8db)
 drum_verb = Reverb(
     mode: #plate,
     room: 0.54,
@@ -332,14 +312,8 @@ bass_eq = Eq(
 
 chord_hpf    = HighPass(cutoff: 185hz, q: 0.707)
 chord_filter = LadderFilter(cutoff: 8.2khz, res: 0.1)
-chord_chorus = Chorus(
-    rate: 0.46hz,
-    depth: 0.44,
-    mix: 0.46,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-chord_delay = PingPongDelay(time: 409ms, feedback: 0.24, mix: 0.2)
+chord_chorus = Chorus(rate: 0.46hz, depth: 0.44, mix: 0.46, mode: #ensemble, warmth: 0.34)
+chord_delay  = PingPongDelay(time: 409ms, feedback: 0.24, mix: 0.2)
 chord_verb = Reverb(
     mode: #plate,
     room: 0.66,
@@ -365,13 +339,7 @@ chord_eq = Eq(
 
 pad_hpf    = HighPass(cutoff: 205hz, q: 0.707)
 pad_filter = LadderFilter(cutoff: 6.8khz, res: 0.1)
-pad_chorus = Chorus(
-    rate: 0.34hz,
-    depth: 0.46,
-    mix: 0.46,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+pad_chorus = Chorus(rate: 0.34hz, depth: 0.46, mix: 0.46, mode: #ensemble, warmth: 0.34)
 pad_verb = Reverb(
     mode: #plate,
     room: 0.74,

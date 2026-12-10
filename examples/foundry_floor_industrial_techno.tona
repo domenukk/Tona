@@ -26,20 +26,24 @@ perc_5       = [x@0.58 _ _ _  x@0.52 _ o@0.44 _  x@0.56 _ _ _  x@0.54 _ _ _]
 perc_7       = [x@0.62 _ o@0.46 _  x@0.56 _ o@0.48 _  x@0.6 _ o@0.46 _  x@0.58 _ _ _]
 
 // Rolling sub: tonic pedal for two bars, then the fourth and fifth degrees.
-sub_groove = [
-              Eb1@0.88 _ Eb1@0.76 Eb1@0.82  _ Eb1@0.8 _ Eb1@0.76  Eb1@0.88 _ Eb1@0.76 Eb1@0.82  _ Eb1@0.8 Bb0@0.78 Db1@0.82
-             | Eb1@0.88 _ Eb1@0.76 Eb1@0.82  _ Eb1@0.8 _ Eb1@0.76  Eb1@0.88 _ Eb1@0.76 Gb1@0.82  _ Eb1@0.8 Gb1@0.78 Ab1@0.84
-             | Ab1@0.88 _ Ab1@0.76 Ab1@0.82  _ Ab1@0.8 _ Ab1@0.76  Ab1@0.88 _ Ab1@0.76 Ab1@0.82  _ Ab1@0.8 Gb1@0.78 Ab1@0.82
-             | Bb1@0.88 _ Bb1@0.76 Bb1@0.82  _ Bb1@0.8 _ Bb1@0.76  Bb1@0.88 _ Bb1@0.76 F1@0.82  _ Bb1@0.8 Ab1@0.78 F1@0.82
-              ]
+sub_groove = [ Eb1@0.88 _ Eb1@0.76 Eb1@0.82  _ Eb1@0.8 _ Eb1@0.76
+               Eb1@0.88 _ Eb1@0.76 Eb1@0.82  _ Eb1@0.8 Bb0@0.78 Db1@0.82
+             | Eb1@0.88 _ Eb1@0.76 Eb1@0.82  _ Eb1@0.8 _ Eb1@0.76
+               Eb1@0.88 _ Eb1@0.76 Gb1@0.82  _ Eb1@0.8 Gb1@0.78 Ab1@0.84
+             | Ab1@0.88 _ Ab1@0.76 Ab1@0.82  _ Ab1@0.8 _ Ab1@0.76
+               Ab1@0.88 _ Ab1@0.76 Ab1@0.82  _ Ab1@0.8 Gb1@0.78 Ab1@0.82
+             | Bb1@0.88 _ Bb1@0.76 Bb1@0.82  _ Bb1@0.8 _ Bb1@0.76
+               Bb1@0.88 _ Bb1@0.76 F1@0.82   _ Bb1@0.8 Ab1@0.78 F1@0.82  ]
 
 // Acid bass line: a syncopated root cell answered by a climbing tail, sequenced through the chords.
-acid_motif = [
-              Eb3@0.9 _ _ Eb3@0.76  _ Gb3@0.84 _ Eb3@0.78  _ _ Bb2@0.82 _  Db3@0.86 _ Eb3@0.8 _
-             | Cb3@0.9 _ _ Cb3@0.76  _ Eb3@0.84 _ Gb3@0.86  _ _ Eb3@0.8 _  Cb3@0.84 _ Bb2@0.78 _
-             | Ab2@0.9 _ _ Ab2@0.76  _ Cb3@0.84 _ Eb3@0.86  _ _ Ab3@0.9 ~  Gb3@0.82 _ Eb3@0.8 _
-             | Bb2@0.9 _ _ Bb2@0.76  _ Db3@0.84 _ F3@0.86  _ Bb3@0.9 _ Ab3@0.82  F3@0.84 _ Db3@0.8 Bb2@0.76
-              ]
+acid_motif = [ Eb3@0.9 _ _ Eb3@0.76  _ Gb3@0.84 _ Eb3@0.78
+               _ _       Bb2@0.82 _         Db3@0.86 _ Eb3@0.8  _
+             | Cb3@0.9 _ _ Cb3@0.76  _ Eb3@0.84 _ Gb3@0.86
+               _ _       Eb3@0.8  _         Cb3@0.84 _ Bb2@0.78 _
+             | Ab2@0.9 _ _ Ab2@0.76  _ Cb3@0.84 _ Eb3@0.86
+               _ _       Ab3@0.9  ~         Gb3@0.82 _ Eb3@0.8  _
+             | Bb2@0.9 _ _ Bb2@0.76  _ Db3@0.84 _ F3@0.86
+               _ Bb3@0.9 _        Ab3@0.82  F3@0.84  _ Db3@0.8  Bb2@0.76 ]
 
 // Lead: four-bar question ending on the fifth degree, four-bar answer peaking on Gb5.
 lead_question = [
@@ -57,12 +61,14 @@ lead_answer = [
 lead_theme = lead_question + lead_answer
 
 // Two-octave up-and-down arpeggio following the chord loop.
-arp_figure = [
-              Eb3@0.84 Gb3@0.6 Bb3@0.7 Eb4@0.62  Gb4@0.8 Bb4@0.64 Gb4@0.7 Eb4@0.6  Bb3@0.82 Gb3@0.6 Eb3@0.7 Gb3@0.62  Bb3@0.8 Eb4@0.64 Bb3@0.7 Gb3@0.6
-             | Eb3@0.84 Gb3@0.6 Cb4@0.7 Eb4@0.62  Gb4@0.8 Cb5@0.64 Gb4@0.7 Eb4@0.6  Cb4@0.82 Gb3@0.6 Eb3@0.7 Gb3@0.62  Cb4@0.8 Eb4@0.64 Cb4@0.7 Gb3@0.6
-             | Eb3@0.84 Ab3@0.6 Cb4@0.7 Eb4@0.62  Ab4@0.8 Cb5@0.64 Ab4@0.7 Eb4@0.6  Cb4@0.82 Ab3@0.6 Eb3@0.7 Ab3@0.62  Cb4@0.8 Eb4@0.64 Cb4@0.7 Ab3@0.6
-             | F3@0.84 Bb3@0.6 Db4@0.7 F4@0.62  Bb4@0.8 Db5@0.64 Bb4@0.7 F4@0.6  Db4@0.82 Bb3@0.6 F3@0.7 Bb3@0.62  Db4@0.8 F4@0.64 Db4@0.7 Bb3@0.6
-              ]
+arp_figure = [ Eb3@0.84 Gb3@0.6 Bb3@0.7 Eb4@0.62  Gb4@0.8 Bb4@0.64 Gb4@0.7 Eb4@0.6
+               Bb3@0.82 Gb3@0.6 Eb3@0.7 Gb3@0.62  Bb3@0.8 Eb4@0.64 Bb3@0.7 Gb3@0.6
+             | Eb3@0.84 Gb3@0.6 Cb4@0.7 Eb4@0.62  Gb4@0.8 Cb5@0.64 Gb4@0.7 Eb4@0.6
+               Cb4@0.82 Gb3@0.6 Eb3@0.7 Gb3@0.62  Cb4@0.8 Eb4@0.64 Cb4@0.7 Gb3@0.6
+             | Eb3@0.84 Ab3@0.6 Cb4@0.7 Eb4@0.62  Ab4@0.8 Cb5@0.64 Ab4@0.7 Eb4@0.6
+               Cb4@0.82 Ab3@0.6 Eb3@0.7 Ab3@0.62  Cb4@0.8 Eb4@0.64 Cb4@0.7 Ab3@0.6
+             | F3@0.84  Bb3@0.6 Db4@0.7 F4@0.62   Bb4@0.8 Db5@0.64 Bb4@0.7 F4@0.6
+               Db4@0.82 Bb3@0.6 F3@0.7  Bb3@0.62  Db4@0.8 F4@0.64  Db4@0.7 Bb3@0.6 ]
 
 // Breakdown arpeggio: the same chord tones thinned to an eighth-note figure with gaps.
 arp_sparse = [
@@ -92,47 +98,13 @@ kick_sub = PolySynth(
     release: 30ms,
     slop: 0.18,
 )
-kick_body = Drum(
-    #kick,
-    pitch: 46hz,
-    punch: 0.8,
-    decay: 290ms,
-    snap: 0.22,
-    analog_drift: 0.14,
-)
+kick_body = Drum(#kick, pitch: 46hz, punch: 0.8, decay: 290ms, snap: 0.22, analog_drift: 0.14)
 
-clap = Drum(
-    #clap,
-    spread: 0.85,
-    tone: 0.56,
-    decay: 210ms,
-    analog_drift: 0.14,
-)
-hat_c = Drum(
-    #hat_closed,
-    brightness: 11.5khz,
-    decay: 38ms,
-    analog_drift: 0.14,
-)
-hat_o = Drum(
-    #hat_open,
-    brightness: 11khz,
-    decay: 240ms,
-    analog_drift: 0.14,
-)
-ride = Drum(
-    #ride,
-    brightness: 11khz,
-    decay: 420ms,
-    analog_drift: 0.14,
-)
-perc = Drum(
-    #conga,
-    pitch: 200hz,
-    punch: 0.55,
-    decay: 85ms,
-    analog_drift: 0.14,
-)
+clap  = Drum(#clap, spread: 0.85, tone: 0.56, decay: 210ms, analog_drift: 0.14)
+hat_c = Drum(#hat_closed, brightness: 11.5khz, decay: 38ms, analog_drift: 0.14)
+hat_o = Drum(#hat_open, brightness: 11khz, decay: 240ms, analog_drift: 0.14)
+ride  = Drum(#ride, brightness: 11khz, decay: 420ms, analog_drift: 0.14)
+perc  = Drum(#conga, pitch: 200hz, punch: 0.55, decay: 85ms, analog_drift: 0.14)
 
 // =========================================================================
 // 3. SUB BASS, ACID BASS, ARPEGGIO & LEAD
@@ -249,27 +221,9 @@ dub_lfo        = Lfo(rate: 0.12hz, depth: 0.18, shape: #triangle)
 // =========================================================================
 // 4. MASTERING & DYNAMICS PROCESSING CHAIN
 // =========================================================================
-drum_comp = Compressor(
-    thresh: -20db,
-    ratio: 4.5,
-    attack: 1.5ms,
-    release: 75ms,
-    makeup: 0db,
-)
-sub_sc = Compressor(
-    thresh: -21db,
-    ratio: 4.2,
-    attack: 2ms,
-    release: 80ms,
-    makeup: 0.8db,
-)
-sidechain = Compressor(
-    thresh: -19db,
-    ratio: 3,
-    attack: 4ms,
-    release: 80ms,
-    makeup: 1db,
-)
+drum_comp = Compressor(thresh: -20db, ratio: 4.5, attack: 1.5ms, release: 75ms, makeup: 0db)
+sub_sc    = Compressor(thresh: -21db, ratio: 4.2, attack: 2ms, release: 80ms, makeup: 0.8db)
+sidechain = Compressor(thresh: -19db, ratio: 3, attack: 4ms, release: 80ms, makeup: 1db)
 
 mid_high_comp = Compressor(
     thresh: -21db,
@@ -289,56 +243,17 @@ mid_high_tape = TapeEffect(
     head_bump: 0.18,
 )
 
-acid_dist = Distortion(mode: #overdrive, drive: 0.22, mix: 0.65)
-hat_chorus = Chorus(
-    rate: 0.55hz,
-    depth: 0.46,
-    mix: 0.4,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-lead_chorus = Chorus(
-    rate: 0.44hz,
-    depth: 0.48,
-    mix: 0.42,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-dub_chorus = Chorus(
-    rate: 0.35hz,
-    depth: 0.5,
-    mix: 0.46,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-dub_delay  = PingPongDelay(time: 330ms, feedback: 0.36, mix: 0.26)
-lead_delay = PingPongDelay(time: 220ms, feedback: 0.36, mix: 0.26)
-arp_delay  = PingPongDelay(time: 165ms, feedback: 0.36, mix: 0.26)
-club_reverb = Reverb(
-    mode: #plate,
-    room: 0.75,
-    damp: 0.26,
-    width: 1.15,
-    mix: 0.24,
-    er_level: 0.22,
-)
-lead_reverb = Reverb(
-    mode: #plate,
-    room: 0.82,
-    damp: 0.26,
-    width: 1.2,
-    mix: 0.28,
-    er_level: 0.22,
-)
-space_wash = Reverb(
-    mode: #plate,
-    room: 0.86,
-    damp: 0.26,
-    width: 1.25,
-    mix: 0.34,
-    er_level: 0.22,
-)
-hat_lpf = LowPass(cutoff: 19khz, q: 0.707)
+acid_dist   = Distortion(mode: #overdrive, drive: 0.22, mix: 0.65)
+hat_chorus  = Chorus(rate: 0.55hz, depth: 0.46, mix: 0.4, mode: #ensemble, warmth: 0.34)
+lead_chorus = Chorus(rate: 0.44hz, depth: 0.48, mix: 0.42, mode: #ensemble, warmth: 0.34)
+dub_chorus  = Chorus(rate: 0.35hz, depth: 0.5, mix: 0.46, mode: #ensemble, warmth: 0.34)
+dub_delay   = PingPongDelay(time: 330ms, feedback: 0.36, mix: 0.26)
+lead_delay  = PingPongDelay(time: 220ms, feedback: 0.36, mix: 0.26)
+arp_delay   = PingPongDelay(time: 165ms, feedback: 0.36, mix: 0.26)
+club_reverb = Reverb(mode: #plate, room: 0.75, damp: 0.26, width: 1.15, mix: 0.24, er_level: 0.22)
+lead_reverb = Reverb(mode: #plate, room: 0.82, damp: 0.26, width: 1.2, mix: 0.28, er_level: 0.22)
+space_wash  = Reverb(mode: #plate, room: 0.86, damp: 0.26, width: 1.25, mix: 0.34, er_level: 0.22)
+hat_lpf     = LowPass(cutoff: 19khz, q: 0.707)
 
 // Intro lowpass filter for gradual entry sweep getting louder and opening up
 intro_sweep = LadderFilter(cutoff: 18khz, res: 0.16)
@@ -374,12 +289,7 @@ master_comp = Compressor(
     makeup: 3.8db,
     sidechain_hpf: 140hz,
 )
-warm_tape = TapeEffect(
-    drive: 1.8,
-    tone: 15khz,
-    mix: 0.38,
-    head_bump: 0.18,
-)
+warm_tape = TapeEffect(drive: 1.8, tone: 15khz, mix: 0.38, head_bump: 0.18)
 master_eq = Eq(
     low_freq: 115hz,
     low_gain: 1.2db,

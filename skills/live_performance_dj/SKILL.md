@@ -1,6 +1,6 @@
 ---
 name: live_performance_dj
-description: Live scene launching, section morphing, live console commands, DjDeck/DjMixer/DjFilter modules, live looping, and glitch-free hot-reload in Tona.
+description: Live scene launching, section morphing, console commands, DjDeck/DjMixer/DjFilter modules, live looping, and glitch-free hot-reload in Tona. Use when authoring live { } blocks, DJ deck transitions, loopers, or live-coding workflows. Don't use for offline linear song arrangement (use tona_composition), sample slicing (use sampler_and_slicing), or final mastering (use audio_mastering).
 ---
 
 # Live Performance, Scene Launching & DJ Modules
@@ -14,106 +14,95 @@ This skill covers declarative scene launching (`live { }`), interactive live com
 Every `#section` doubles as a launchable scene in the studio Live view (`tona/` session clip launcher, backed by `crates/tonalang/src/runtime/live_control/`). Rows are sections, columns are tracks, and each cell is that track's part. The `live { }` block configures launch quantization and automatic follow actions:
 
 ```tona
-bpm: 128
-root: F2
+// Liquid Drum & Bass live scene set (174 BPM, D minor)
+
+use "stdlib/drums/kits.tona"
+use "stdlib/fx/tone_shapers.tona"
+use "stdlib/instruments/bass.tona"
+use "stdlib/instruments/pads.tona"
+
+bpm: 174
+root: D2
 scale: #minor
-harmony [i:1bar  bVI:1bar  bIII:1bar  bVII:1bar]
+harmony [i:1bar bVI:1bar bVII:1bar iv:1bar]
+kit: #studio_kit
 
-kick = Drum(
-    #kick,
-    punch: 0.88,
-    tone: 0.24,
-    gain: 0.54,
-)
-snare = Drum(#snare).reverb(0.24)
-hats = Drum(
-    #hat_closed,
-    decay: 35ms,
-    brightness: 11khz,
-    tone: 0.72,
-    gain: 0.65,
-)
-    .chorus(0.65hz, depth: 0.48, mix: 0.42)
-    .width(1.3)
-bass = Saw(cutoff: 1.6khz, res: 0.26, gain: 0.46)
-    .eq(
-        peak1_freq: 340hz,
-        peak1_gain: -6db,
-        peak1_q: 1.1,
-        peak2_freq: 1.5khz,
-        peak2_gain: 3db,
-        peak2_q: 1,
-    )
+hat_c = hat_c.chorus(0.6hz, depth: 0.35, mix: 0.32).width(1.3)
+
+bass = Reese(cutoff: 1.4khz, gain: 0.52)
+    .bass_punch_strip()
     .dj_filter(0.5)
-pad = PolySynth(
-    waveform: #saw,
-    waveform_secondary: #pulse,
-    osc_mix: 0.42,
+    .mono_maker(120hz)
+pad = GlassPad(cutoff: 14khz, gain: 0.72)
+    .hpf(420hz)
+    .eq(peak1_freq: 360hz, peak1_gain: -4.5db, peak1_q: 1)
+    .width(1.32)
+stab = PolySynth(
     voices: 6,
-    unison: 0.9,
-    detune: 0.22,
-    spread: 0.72,
-    cutoff: 16khz,
-    attack: 20ms,
-    release: 280ms,
-    gain: 0.76,
+    waveform: #saw,
+    waveform_secondary: #triangle,
+    osc_mix: 0.35,
+    unison: 0.65,
+    detune: 0.12,
+    spread: 0.62,
+    filter_type: #ladder24,
+    cutoff: 4.8khz,
+    res: 0.22,
+    attack: 6ms,
+    decay: 360ms,
+    sustain: 0.45,
+    release: 260ms,
+    gain: 0.95,
 )
-    .hpf(360hz)
-    .eq(
-        peak1_freq: 360hz,
-        peak1_gain: -7db,
-        peak1_q: 1,
-        peak2_freq: 1.6khz,
-        peak2_gain: 3.5db,
-        peak2_q: 0.9,
-        high_freq: 8khz,
-        high_gain: 6db,
-    )
-    .chorus(0.52hz, depth: 0.45, mix: 0.38)
-    .reverb(
-        room: 0.58,
-        damp: 0.32,
-        width: 1.25,
-        mix: 0.3,
-    )
+    .hpf(380hz)
+    .delay(time: 3/16, feedback: 0.3, mix: 0.24)
+    .reverb(#plate, decay: 1.5s, mix: 0.22)
     .width(1.22)
+drums = Bus(kick, snare, hat_c, hat_o)
+    .drum_bus_glue()
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.2db)
 
-kick.duck(
-    bass,
-    pad,
-    amount: 0.55,
-    release: 75ms,
-)
+kick.duck(bass, pad, amount: 0.48, release: 55ms)
+
+mix {
+    drums   0.5db
+    bass    -1db
+    pad     -2db    pan: -0.38
+    stab    3.5db   pan: 0.38
+}
 
 #intro 4bars {
-    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
-    hats [_ _ x _  _ _ x _  _ _ x _  _ _ x _]
-    pad  harmony
+    hat_c [x o x o  x o x o  x o x o  x o x o]
+    pad   harmony
+    stab  [Dm9:1bar _:1bar C:1bar _:1bar]
 }
 
 #build 4bars {
-    hats [x o x o  x o x o  x o x o  x o x o]
-    pad  harmony
-    bass.follow(harmony, [1 _ 1 _  5 _ 1 _  1 _ 1 _  b7 _ 5 _])
-    bass.dj_filter.filter_color 0.25 -> 0.5 over 4bars
+    kick  [X _ _ _  _ _ _ _  _ _ X _  _ _ _ _]
+    hat_c [x o x o  x o x o  x o x o  x o x o]
+    pad   harmony
+    stab  [Dm9:1bar _:1bar C:1bar _:1bar]
+    bass.follow(harmony, [1@0.9 ~ ~ ~  _ _ 5@0.76 ~  1@0.86 ~ ~ ~  _ _ 7@0.74 _])
+    bass.dj_filter.filter_color 0.22 -> 0.5 over 4bars
     last(1bar) {
-        snare.roll(16, dur: 1bar).vel(0.3 -> 1)
+        snare.roll(16, dur: 1bar).vel(0.24 -> 0.78)
     }
 }
 
 #drop 8bars, morph: 2bars, morph_curve: #smooth {
-    harmony [i:1bar  bVI:1bar  bIII:1bar  bVII:1bar] * 2
-    kick    [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    harmony [i:1bar bVI:1bar bVII:1bar iv:1bar] * 2
+    kick    [X _ _ _  _ _ _ _  _ _ X _  _ _ _ _]
     snare   [_ _ _ _  X _ _ _  _ _ _ _  X _ _ o]
-    hats    [x o x o  x o x o  x o x o  x o X o]
-    pad   harmony
-    bass.follow(harmony, [1 _ 1 5  b7 _ 5 _  1 _ 1 5  b7 _ 1 _])
+    hat_c   [x o x o  x o X o  x o x o  x o X o]
+    hat_o   [_ _ x _  _ _ _ _  _ _ x _  _ _ _ _]
+    pad     harmony
+    stab    harmony
+    bass.follow(harmony, [1@0.94 ~ _ 1@0.76  _ _ 5@0.82 _  7@0.78 ~ _ 5@0.74  _ _ 1@0.86 _])
 }
 
 #outro 4bars {
-    kick [X _ _ _  _ _ _ _  X _ _ _  _ _ _ _]
-    hats [_ _ x _  _ _ x _  _ _ x _  _ _ _ _]
-    pad  harmony
+    hat_c [_ _ o _  _ _ o _  _ _ o _  _ _ _ _]
+    pad   harmony
 }
 
 live {

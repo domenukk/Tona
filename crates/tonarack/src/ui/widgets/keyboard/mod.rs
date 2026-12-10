@@ -60,10 +60,10 @@ impl VirtualKeyboardMode {
     #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
-            Self::Piano => "Mode: Piano",
-            Self::Grid => "Mode: Grid",
-            Self::KeysOnly => "Mode: Keys",
-            Self::PadsOnly => "Mode: Pads",
+            Self::Piano => "Piano",
+            Self::Grid => "Grid",
+            Self::KeysOnly => "Keys",
+            Self::PadsOnly => "Pads",
         }
     }
 }
@@ -163,6 +163,10 @@ pub struct KeyboardRangeThumbText;
 pub struct KeyboardTargetButton;
 
 #[derive(Component, Debug, Default)]
+/// Dynamic header title label inside [`VirtualKeyboardRoot`] (`Piano`, `Grid`, `Pads`, or `Drum Pads & Piano`).
+pub struct KeyboardHeaderTitleText;
+
+#[derive(Component, Debug, Default)]
 /// Marker for the caption inside [`KeyboardTargetButton`].
 pub struct KeyboardTargetText;
 
@@ -223,8 +227,8 @@ pub(super) const KEYBOARD_BORDER_RADIUS: f32 = 7.0;
 pub const KEYBOARD_Z_INDEX: i32 = 120;
 
 const HEADER_OLED_RADIUS: f32 = 5.0;
-const HEADER_OLED_PAD_X: f32 = 10.0;
-const HEADER_OLED_PAD_Y: f32 = 5.0;
+const HEADER_OLED_PAD_X: f32 = 6.0;
+const HEADER_OLED_PAD_Y: f32 = 3.0;
 const HEADER_BAR_BG: Color = Color::srgb(0.068, 0.078, 0.102);
 const HEADER_BAR_BORDER: Color = Color::srgb(0.18, 0.21, 0.27);
 pub(super) const HEADER_PILL_BG: Color = Color::srgb(0.145, 0.168, 0.215);
@@ -262,12 +266,13 @@ const SECTION_GAP: f32 = 14.0;
 const ROW_GAP: f32 = 4.0;
 const COL_GAP: f32 = 4.0;
 const LABEL_FONT_SIZE: f32 = 10.5;
-const HEADER_OCT_BTN_WIDTH: f32 = 40.0;
-const HEADER_OCT_TEXT_WIDTH: f32 = 24.0;
-const HEADER_HOLD_BTN_WIDTH: f32 = 64.0;
-const HEADER_CHORD_BTN_WIDTH: f32 = 80.0;
-const HEADER_MODE_BTN_WIDTH: f32 = 80.0;
-const HEADER_CLOSE_BTN_WIDTH: f32 = 24.0;
+const HEADER_PILL_HEIGHT_PX: f32 = 22.0;
+const HEADER_OCT_BTN_WIDTH: f32 = 24.0;
+const HEADER_OCT_TEXT_WIDTH: f32 = 22.0;
+const HEADER_HOLD_BTN_WIDTH: f32 = 38.0;
+const HEADER_CHORD_BTN_WIDTH: f32 = 44.0;
+const HEADER_MODE_BTN_WIDTH: f32 = 44.0;
+const HEADER_CLOSE_BTN_WIDTH: f32 = 22.0;
 const DEFAULT_BASE_OCTAVE: i32 = 4;
 
 const PAD_KEYCODES: [KeyCode; 16] = [
@@ -491,16 +496,22 @@ fn spawn_pad(parent: &mut ChildSpawnerCommands, pad_id: usize) {
                 Color::srgb(0.86, 0.90, 0.96),
             );
             p.commands().entity(svg_ent).insert((
+                KeyboardBaseNode(Node {
+                    width: Val::Px(13.5),
+                    height: Val::Px(13.5),
+                    flex_shrink: 0.0,
+                    ..default()
+                }),
                 FixedThemeSurface,
                 bevy::camera::visibility::RenderLayers::layer(1),
             ));
             p.spawn((
-                Node {
+                kb_node(Node {
                     position_type: PositionType::Absolute,
                     right: Val::Px(3.0),
                     bottom: Val::Px(1.5),
                     ..default()
-                },
+                }),
                 Text::new(pad_num_label),
                 kb_font(None, 6.8),
                 TextColor(Color::srgb(0.52, 0.58, 0.68)),
@@ -794,6 +805,8 @@ pub fn spawn_virtual_keyboard(
             VirtualKeyboardRoot,
             VirtualKeyboardMode::Piano,
             bevy::ui::RelativeCursorPosition::default(),
+            bevy::ui::FocusPolicy::Block,
+            Interaction::default(),
             GlobalZIndex(KEYBOARD_Z_INDEX),
             UiTargetCamera(overlay_cam),
             Transform::default(),
@@ -813,8 +826,8 @@ pub fn spawn_virtual_keyboard(
                         flex_wrap: FlexWrap::Wrap,
                         align_items: AlignItems::Center,
                         justify_content: JustifyContent::SpaceBetween,
-                        row_gap: Val::Px(5.0),
-                        column_gap: Val::Px(6.0),
+                        row_gap: Val::Px(3.0),
+                        column_gap: Val::Px(4.0),
                         width: Val::Percent(100.0),
                         padding: UiRect::axes(
                             Val::Px(HEADER_OLED_PAD_X),
@@ -822,7 +835,7 @@ pub fn spawn_virtual_keyboard(
                         ),
                         border: UiRect::all(Val::Px(1.0)),
                         border_radius: BorderRadius::all(Val::Px(HEADER_OLED_RADIUS)),
-                        margin: UiRect::bottom(Val::Px(5.0)),
+                        margin: UiRect::bottom(Val::Px(3.0)),
                         ..default()
                     }),
                     BackgroundColor(HEADER_BAR_BG),
@@ -832,6 +845,7 @@ pub fn spawn_virtual_keyboard(
                 ))
                 .with_children(|header| {
                     header.spawn((
+                        KeyboardHeaderTitleText,
                         Text::new("Drum Pads & Piano"),
                         TextLayout::no_wrap(),
                         kb_font(font.clone(), LABEL_FONT_SIZE),
@@ -885,8 +899,9 @@ fn spawn_header_pill_button<B: Component, T: Component>(
         Button,
         kb_node(Node {
             width: Val::Px(spec.width_px),
+            height: Val::Px(HEADER_PILL_HEIGHT_PX),
             flex_shrink: 0.0,
-            padding: UiRect::axes(Val::Px(6.0), Val::Px(2.5)),
+            padding: UiRect::horizontal(Val::Px(4.0)),
             border: UiRect::all(Val::Px(1.0)),
             border_radius: BorderRadius::all(Val::Px(4.0)),
             justify_content: JustifyContent::Center,
@@ -918,15 +933,12 @@ fn spawn_header_pill_button<B: Component, T: Component>(
     });
 }
 
-#[derive(Component, Debug, Default)]
-struct UnusedHeaderTextMarker;
-
-/// Spawns the fixed-width `[Oct -] C4 [Oct +] [Hold: Off] [Chord: Off] [Mode: Piano] [×]` header strip.
+/// Spawns the compact single-row `[To: Auto] [⤢] [−] C4 [+] [Hold] [Chord] [Piano] [×]` header strip.
 fn spawn_keyboard_header_controls(
     header: &mut ChildSpawnerCommands,
     font_mono: Option<&Handle<Font>>,
 ) {
-    const CLOSE_PILL_HEIGHT_PX: f32 = 17.5;
+    const CLOSE_PILL_HEIGHT_PX: f32 = HEADER_PILL_HEIGHT_PX;
     const CLOSE_PILL_BORDER_PX: f32 = 1.0;
     const CLOSE_PILL_RADIUS_PX: f32 = 4.0;
     const CLOSE_ICON_SIZE_PX: f32 = 10.5;
@@ -938,8 +950,10 @@ fn spawn_keyboard_header_controls(
                 flex_direction: FlexDirection::Row,
                 flex_wrap: FlexWrap::Wrap,
                 align_items: AlignItems::Center,
-                column_gap: Val::Px(4.0),
-                row_gap: Val::Px(4.0),
+                justify_content: JustifyContent::SpaceBetween,
+                column_gap: Val::Px(3.0),
+                row_gap: Val::Px(3.0),
+                flex_grow: 1.0,
                 ..default()
             }),
             overlay_ui_bundle(),
@@ -948,22 +962,48 @@ fn spawn_keyboard_header_controls(
             live_controls::spawn_target_and_expand_buttons(row, font_mono);
             let down = KeyboardOctaveButton { delta: -1 };
             let up = KeyboardOctaveButton { delta: 1 };
-            spawn_header_pill_button(
-                row,
-                font_mono,
-                HeaderPillSpec {
-                    width_px: HEADER_OCT_BTN_WIDTH,
-                    label: "Oct -",
-                    text_color: pill_text,
-                    hover_pill: true,
-                },
+            row.spawn((
+                Button,
                 down,
-                UnusedHeaderTextMarker,
-            );
+                KeyboardHeaderPill,
+                kb_node(Node {
+                    width: Val::Px(HEADER_OCT_BTN_WIDTH),
+                    height: Val::Px(HEADER_PILL_HEIGHT_PX),
+                    flex_shrink: 0.0,
+                    border: UiRect::all(Val::Px(1.0)),
+                    border_radius: BorderRadius::all(Val::Px(4.0)),
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    ..default()
+                }),
+                BackgroundColor(HEADER_PILL_BG),
+                BorderColor::from(HEADER_PILL_BORDER),
+                FixedThemeSurface,
+                Interaction::None,
+                overlay_ui_bundle(),
+            ))
+            .with_children(|btn| {
+                let icon_ent = crate::ui::widgets::svg_icons::spawn_svg_icon(
+                    btn,
+                    crate::ui::widgets::svg_icons::SvgIconKind::CollapseMinus,
+                    9.5,
+                    pill_text,
+                );
+                btn.commands().entity(icon_ent).insert((
+                    FixedThemeSurface,
+                    KeyboardBaseNode(Node {
+                        width: Val::Px(9.5),
+                        height: Val::Px(9.5),
+                        flex_shrink: 0.0,
+                        ..default()
+                    }),
+                    overlay_ui_bundle(),
+                ));
+            });
             row.spawn((
                 Text::new("C4"),
                 TextLayout::new(Justify::Center, LineBreak::NoWrap).with_no_wrap(),
-                kb_font(font_mono.cloned(), 9.5),
+                kb_font(font_mono.cloned(), 9.0),
                 kb_node(Node {
                     width: Val::Px(HEADER_OCT_TEXT_WIDTH),
                     flex_shrink: 0.0,
@@ -976,24 +1016,50 @@ fn spawn_keyboard_header_controls(
                 KeyboardOctaveText,
                 overlay_ui_bundle(),
             ));
-            spawn_header_pill_button(
-                row,
-                font_mono,
-                HeaderPillSpec {
-                    width_px: HEADER_OCT_BTN_WIDTH,
-                    label: "Oct +",
-                    text_color: pill_text,
-                    hover_pill: true,
-                },
+            row.spawn((
+                Button,
                 up,
-                UnusedHeaderTextMarker,
-            );
+                KeyboardHeaderPill,
+                kb_node(Node {
+                    width: Val::Px(HEADER_OCT_BTN_WIDTH),
+                    height: Val::Px(HEADER_PILL_HEIGHT_PX),
+                    flex_shrink: 0.0,
+                    border: UiRect::all(Val::Px(1.0)),
+                    border_radius: BorderRadius::all(Val::Px(4.0)),
+                    justify_content: JustifyContent::Center,
+                    align_items: AlignItems::Center,
+                    ..default()
+                }),
+                BackgroundColor(HEADER_PILL_BG),
+                BorderColor::from(HEADER_PILL_BORDER),
+                FixedThemeSurface,
+                Interaction::None,
+                overlay_ui_bundle(),
+            ))
+            .with_children(|btn| {
+                let icon_ent = crate::ui::widgets::svg_icons::spawn_svg_icon(
+                    btn,
+                    crate::ui::widgets::svg_icons::SvgIconKind::ExpandPlus,
+                    9.5,
+                    pill_text,
+                );
+                btn.commands().entity(icon_ent).insert((
+                    FixedThemeSurface,
+                    KeyboardBaseNode(Node {
+                        width: Val::Px(9.5),
+                        height: Val::Px(9.5),
+                        flex_shrink: 0.0,
+                        ..default()
+                    }),
+                    overlay_ui_bundle(),
+                ));
+            });
             spawn_header_pill_button(
                 row,
                 font_mono,
                 HeaderPillSpec {
                     width_px: HEADER_HOLD_BTN_WIDTH,
-                    label: "Hold: Off",
+                    label: "Hold",
                     text_color: sub_text,
                     hover_pill: false,
                 },
@@ -1005,7 +1071,7 @@ fn spawn_keyboard_header_controls(
                 font_mono,
                 HeaderPillSpec {
                     width_px: HEADER_CHORD_BTN_WIDTH,
-                    label: "Chord: Off",
+                    label: "Chord",
                     text_color: sub_text,
                     hover_pill: false,
                 },
@@ -1017,7 +1083,7 @@ fn spawn_keyboard_header_controls(
                 font_mono,
                 HeaderPillSpec {
                     width_px: HEADER_MODE_BTN_WIDTH,
-                    label: "Mode: Piano",
+                    label: "Piano",
                     text_color: Theme::TEXT_PRIMARY,
                     hover_pill: true,
                 },

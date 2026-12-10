@@ -1037,3 +1037,41 @@ fn test_encode_pcm_to_wav16_and_flac_mismatched_stereo_consistency() {
     assert_eq!(u16::from_le_bytes([mono[22], mono[23]]), 1);
     assert_eq!(encode_pcm_to_wav16_wasm(&[], &[], 48_000), [] as [u8; 0]);
 }
+
+#[test]
+fn test_live_drum_machine_hz_and_ms_param_updates_in_place() {
+    let mut rt = WasmAudioRuntime::new(48_000.0);
+    let summary = rt
+        .load_script(
+            r#"bpm: 76
+snare = Drum(#snare, pitch: 172hz, decay: 255ms, snap: 0.46)
+snare > out
+#main 1bar {
+  snare [ _ x _ x ]
+}
+song { #main }
+"#,
+        )
+        .expect("compile drum script");
+    assert!(summary.contains("\"ok\":true"));
+    assert!(
+        rt.set_node_parameter("snare", "pitch", 240.0),
+        "live snare.pitch Hz update must resolve directly to pad1_pitch"
+    );
+    assert!(
+        rt.set_node_parameter("snare", "decay", 310.0),
+        "live snare.decay ms update must resolve directly to pad1_decay"
+    );
+    assert!(
+        rt.set_node_parameter("snare", "snap", 0.62),
+        "live snare.snap update must resolve directly to pad1_snap"
+    );
+    let mut left = [0.0_f32; 128];
+    let mut right = [0.0_f32; 128];
+    rt.set_playing(true);
+    assert_eq!(rt.render_planar_block(&mut left, &mut right), 128);
+    assert!(
+        left.iter().chain(right.iter()).all(|s| s.is_finite()),
+        "rendered audio after live drum param edits must stay finite"
+    );
+}

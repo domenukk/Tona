@@ -259,10 +259,18 @@ class _DrumStepInteractiveCellState extends State<_DrumStepInteractiveCell> {
 
     Color resolveFill() {
       if (effectiveState == DrumStepState.off) {
-        return isPlayhead
-            ? widget.activeCyan.withValues(
-              alpha: widget.isLightMode ? 0.18 : 0.22,
-            )
+        if (isPlayhead) {
+          return widget.activeCyan.withValues(
+            alpha: widget.isLightMode ? 0.18 : 0.22,
+          );
+        }
+        final isAltBeatGroup = ((cell.stepIndex ~/ 4) % 2) == 1;
+        return isAltBeatGroup
+            ? Color.lerp(
+              studioTheme.interactiveSurface,
+              studioTheme.card,
+              widget.isLightMode ? 0.45 : 0.65,
+            )!
             : studioTheme.interactiveSurface;
       }
       final stripColor =

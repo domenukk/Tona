@@ -29,7 +29,7 @@ const COMPACT_MINIMAP_EDGE_PX: f32 = 10.0;
 const MINIMAP_BORDER_PX: f32 = 0.8;
 const MINIMAP_RADIUS_PX: f32 = 8.0;
 const MINIMAP_HIDE_TINY_SPAN_PX: f32 = 240.0;
-const MINIMAP_HIDE_LANDSCAPE_KB_HEIGHT_PX: f32 = 560.0;
+const MINIMAP_HIDE_LANDSCAPE_KB_HEIGHT_PX: f32 = 820.0;
 const MINIMAP_Z_INDEX: i32 = 95;
 const MINIMAP_DOT_Z_INDEX: i32 = 96;
 const MIN_HUD_UI_SCALE: f32 = 0.20;
@@ -137,6 +137,7 @@ pub fn spawn_minimap(
                 BackgroundColor(VIEWPORT_RECT_BG),
                 crate::ui::theme::FixedThemeSurface,
                 MinimapViewportRect,
+                GlobalZIndex(MINIMAP_DOT_Z_INDEX + 1),
                 Pickable::IGNORE,
                 bevy::ui::FocusPolicy::Pass,
                 Transform::default(),
@@ -322,6 +323,8 @@ impl std::fmt::Debug for UpdateMinimapParams<'_, '_> {
 pub struct MinimapHudScaleCache {
     initialized: bool,
     last_scale: f32,
+    last_kb_visible: bool,
+    last_kb_h: f32,
 }
 
 const fn scale_px_val(v: Val, factor: f32) -> Val {
@@ -365,6 +368,13 @@ type MinimapHudScaleQueries<'w, 's> = (
     >,
 );
 
+const DESKTOP_MINIMAP_TOP_CLEARANCE_PX: f32 = 84.0;
+const COMPACT_KB_GAP_PX: f32 = 18.0;
+const COMPACT_MINIMAP_TOP_CLEARANCE_PX: f32 = 152.0;
+const COMPACT_MINIMAP_MIN_BOTTOM_PX: f32 = 16.0;
+const DEFAULT_FALLBACK_KEYBOARD_HEIGHT_PX: f32 = 220.0;
+const HIDE_MINIMAP_WITH_KB_MAX_W_PX: f32 = 420.0;
+
 /// Computes logical `(width, height, right, bottom)` for the HUD minimap across desktop and phone viewports.
 #[must_use]
 fn hud_minimap_box_logical(
@@ -376,15 +386,26 @@ fn hud_minimap_box_logical(
         && (win_size.x < COMPACT_MINIMAP_BREAKPOINT_W_PX
             || (win_size.y > 0.0 && win_size.y < COMPACT_MINIMAP_BREAKPOINT_H_PX));
     if !is_compact {
+        let bottom = if kb_visible && win_size.y > 0.0 {
+            (kb_height_px + HUD_MINIMAP_BOTTOM_PX).min(
+                (win_size.y - DEFAULT_MINIMAP_HEIGHT - DESKTOP_MINIMAP_TOP_CLEARANCE_PX)
+                    .max(HUD_MINIMAP_BOTTOM_PX),
+            )
+        } else {
+            HUD_MINIMAP_BOTTOM_PX
+        };
         return (
             DEFAULT_MINIMAP_WIDTH,
             DEFAULT_MINIMAP_HEIGHT,
             HUD_MINIMAP_RIGHT_PX,
-            HUD_MINIMAP_BOTTOM_PX,
+            bottom,
         );
     }
     let bottom = if kb_visible && win_size.x < COMPACT_MINIMAP_BREAKPOINT_W_PX {
-        (kb_height_px + 18.0).min((win_size.y - COMPACT_MINIMAP_HEIGHT - 152.0).max(16.0))
+        (kb_height_px + COMPACT_KB_GAP_PX).min(
+            (win_size.y - COMPACT_MINIMAP_HEIGHT - COMPACT_MINIMAP_TOP_CLEARANCE_PX)
+                .max(COMPACT_MINIMAP_MIN_BOTTOM_PX),
+        )
     } else {
         COMPACT_MINIMAP_EDGE_PX
     };
@@ -408,7 +429,15 @@ pub fn sync_minimap_hud_scale(
     mut cache: Local<MinimapHudScaleCache>,
 ) {
     let scale = ui_scale.0.clamp(MIN_HUD_UI_SCALE, MAX_HUD_UI_SCALE);
-    if cache.initialized && (scale - cache.last_scale).abs() <= SCALE_SYNC_EPS && added_q.is_empty()
+    let kb_visible = keyboard_q.iter().any(|v| *v == Visibility::Visible);
+    let kb_h = kb_sizing
+        .as_deref()
+        .map_or(DEFAULT_FALLBACK_KEYBOARD_HEIGHT_PX, |s| s.current_height_px);
+    if cache.initialized
+        && (scale - cache.last_scale).abs() <= SCALE_SYNC_EPS
+        && kb_visible == cache.last_kb_visible
+        && (kb_h - cache.last_kb_h).abs() <= DIRTY_EPS
+        && added_q.is_empty()
     {
         return;
     }
@@ -420,13 +449,20 @@ pub fn sync_minimap_hud_scale(
     };
     cache.initialized = true;
     cache.last_scale = scale;
+    cache.last_kb_visible = kb_visible;
+    cache.last_kb_h = kb_h;
 
     let win_size = window_q
         .iter()
         .next()
         .map_or(Vec2::ZERO, |w| Vec2::new(w.width(), w.height()));
-    let kb_visible = keyboard_q.iter().any(|v| *v == Visibility::Visible);
-    let kb_h = kb_sizing.as_deref().map_or(220.0, |s| s.current_height_px);
+    let hide_for_phone_kb =
+        kb_visible && win_size.x > 0.0 && win_size.x < HIDE_MINIMAP_WITH_KB_MAX_W_PX;
+    let target_display = if hide_for_phone_kb {
+        Display::None
+    } else {
+        Display::Flex
+    };
     let (mw, mh, mr, mb) = hud_minimap_box_logical(win_size, kb_visible, kb_h);
 
     let inv = 1.0 / scale;
@@ -440,13 +476,15 @@ pub fn sync_minimap_hud_scale(
     let mut had_managed = false;
     for mut minimap_node in &mut minimap_q {
         had_managed = true;
-        if minimap_node.width != target_w
+        if minimap_node.display != target_display
+            || minimap_node.width != target_w
             || minimap_node.height != target_h
             || minimap_node.right != target_r
             || minimap_node.bottom != target_b
             || minimap_node.border != target_border
             || minimap_node.border_radius != target_radius
         {
+            minimap_node.display = target_display;
             minimap_node.width = target_w;
             minimap_node.height = target_h;
             minimap_node.right = target_r;
@@ -852,7 +890,7 @@ fn sync_viewport_rect(
     let target_border = if covers_entire_patch {
         UiRect::ZERO
     } else {
-        UiRect::all(Val::Px(border_inv_scale))
+        UiRect::all(Val::Px(1.0 * border_inv_scale))
     };
     let target_vp_border_col = if covers_entire_patch {
         BorderColor::from(Color::NONE)
@@ -1021,6 +1059,33 @@ fn resolve_minimap_pointer(
     }
 }
 
+#[cfg(feature = "std")]
+type MinimapDropdownGuardQuery<'w, 's> = Query<
+    'w,
+    's,
+    &'static Node,
+    (
+        Or<(
+            With<crate::ui::top_panel::FileMenu>,
+            With<crate::ui::top_panel::EditMenu>,
+        )>,
+        Without<GraphEditorWorld>,
+    ),
+>;
+
+#[cfg(feature = "std")]
+type MinimapOverlayGuard<'w, 's> = (
+    Option<Res<'w, crate::ui::context_menu::ContextMenuState>>,
+    Query<'w, 's, (), crate::ui::interaction::params::ModalOverlayFilter>,
+    MinimapDropdownGuardQuery<'w, 's>,
+);
+
+#[cfg(not(feature = "std"))]
+type MinimapOverlayGuard<'w, 's> = (
+    Option<Res<'w, crate::ui::context_menu::ContextMenuState>>,
+    Query<'w, 's, (), crate::ui::interaction::params::ModalOverlayFilter>,
+);
+
 /// Handles click and continuous pointer-drag panning on the minimap across `UiScale` and `HiDPI`.
 pub fn handle_minimap_interaction(
     (interaction_query, is_hud_q): (
@@ -1028,12 +1093,26 @@ pub fn handle_minimap_interaction(
         Query<Has<MinimapHudManaged>, With<Minimap>>,
     ),
     (window_query, mouse_button): (Query<&Window>, Option<Res<ButtonInput<MouseButton>>>),
-    mut world_query: GraphWorldMutQuery,
-    node_query: NodeViewportQuery,
+    (mut world_query, node_query): (GraphWorldMutQuery, NodeViewportQuery),
     (ui_scale, mut interaction_state): (Res<UiScale>, Option<ResMut<InteractionState>>),
+    overlay_guard: MinimapOverlayGuard,
     mut drag_active: Local<bool>,
     mut node_rects: Local<Vec<MinimapNodeEntry>>,
 ) {
+    #[cfg(feature = "std")]
+    let dropdown_open = overlay_guard
+        .2
+        .iter()
+        .any(|node| node.display != Display::None);
+    #[cfg(not(feature = "std"))]
+    let dropdown_open = false;
+    if overlay_guard.0.as_deref().is_some_and(|cm| cm.is_open)
+        || !overlay_guard.1.is_empty()
+        || dropdown_open
+    {
+        *drag_active = false;
+        return;
+    }
     let Some((interaction, node, vis_opt, ugt_opt, computed_opt)) = interaction_query.iter().next()
     else {
         *drag_active = false;

@@ -74,7 +74,10 @@ fn sync_tracks_clips_subset_inner(
         return Vec::new();
     }
     let code_snapshot = state.code_text.clone();
-    let compiled_arc = tonalang::lens::compile_cached_arc(&code_snapshot);
+    let compiled_arc = tonalang::lens::compile_cached_arc_with_virtual_files(
+        &code_snapshot,
+        &state.workspace_files,
+    );
     let fallback_ast;
     let maybe_song_block = if let Some(ref prog) = compiled_arc.ast {
         prog.body.iter().find_map(|s| match s {

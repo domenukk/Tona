@@ -4,7 +4,7 @@ use std::fmt::Write as _;
 
 use audio_engine::{data_model::SequencerState, modules::sequencer::SequencerCommand};
 use bevy::prelude::*;
-use vut::Interaction;
+use vut::{DirectNumericEntry, Interaction};
 
 use super::{DEFAULT_GRID_STEP_COUNT, MAX_ANCESTOR_DEPTH, resolve_sequencer_track_index};
 use crate::{
@@ -13,9 +13,9 @@ use crate::{
         graph::{GraphMessage, NodeId},
     },
     modules::universal_sequencer::{
-        BpmInputBuffer, BpmValueLabel, SequencerBpmDisplay, SequencerGridSettings,
-        SequencerLengthButton, SequencerPatternButton, SequencerTrackButton, SequencerUIState,
-        SequencerViewMode, SequencerViewModeButton,
+        BpmValueLabel, SequencerBpmDisplay, SequencerGridSettings, SequencerLengthButton,
+        SequencerPatternButton, SequencerTrackButton, SequencerUIState, SequencerViewMode,
+        SequencerViewModeButton,
         components::{GrooveInteractionState, SequencerGrooveKnob, SequencerGrooveValueLabel},
         find_sequencer_node_id,
     },
@@ -144,23 +144,16 @@ pub fn update_track_button_visuals(
     }
 }
 
-/// Updates the sequencer BPM numeric text readout only when BPM or edit buffer changes.
+/// Updates the sequencer BPM numeric text readout only when BPM or [`DirectNumericEntry`] changes.
 pub fn update_bpm_display(
     (mut query, mut scratch): (Query<&mut Text, With<BpmValueLabel>>, Local<String>),
-    parent_query: Query<(Entity, Option<&BpmInputBuffer>), With<SequencerBpmDisplay>>,
-    q_buffer_changed: Query<(), Changed<BpmInputBuffer>>,
-    mut removed_buffers: RemovedComponents<BpmInputBuffer>,
+    parent_query: Query<(Entity, Option<&DirectNumericEntry>), With<SequencerBpmDisplay>>,
+    q_entry_changed: Query<(), (With<SequencerBpmDisplay>, Changed<DirectNumericEntry>)>,
     q_added_labels: Query<(), Added<BpmValueLabel>>,
     children_query: Query<&Children>,
     state: Res<crate::core::state::TonaRackState>,
 ) {
-    let buf_removed = !removed_buffers.is_empty();
-    for _ in removed_buffers.read() {}
-    if !state.is_changed()
-        && q_buffer_changed.is_empty()
-        && !buf_removed
-        && q_added_labels.is_empty()
-    {
+    if !state.is_changed() && q_entry_changed.is_empty() && q_added_labels.is_empty() {
         return;
     }
     let Some(global_settings) = state.get_global::<crate::core::data_model::GlobalSettings>()
@@ -168,11 +161,11 @@ pub fn update_bpm_display(
         return;
     };
 
-    for (display_entity, buffer_opt) in &parent_query {
+    for (display_entity, entry_opt) in &parent_query {
         if let Ok(children) = children_query.get(display_entity) {
             scratch.clear();
-            let write_res = if let Some(buffer) = buffer_opt {
-                write!(&mut *scratch, "{}|", buffer.0)
+            let write_res = if let Some(entry) = entry_opt.filter(|e| e.active) {
+                write!(&mut *scratch, "{}|", entry.buffer)
             } else {
                 write!(&mut *scratch, "{:.1}", global_settings.bpm)
             };

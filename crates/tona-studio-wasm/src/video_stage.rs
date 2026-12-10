@@ -617,7 +617,7 @@ impl WasmStudioWorker {
         let features = if let Some(ref snap) = self.last_audio_telemetry {
             extract_features_from_telemetry(snap, beat)
         } else {
-            let compiled = tonalang::compile(code);
+            let compiled = self.compile_with_host_resolution(code);
             if let Some(graph) = compiled.graph {
                 let mut rt = tonalang::runtime::AudioRuntime::new(48_000.0);
                 rt.sample_bank
@@ -709,7 +709,7 @@ impl WasmStudioWorker {
             .or_else(|| ev.and_then(|e| ev_f64(e, "duration_seconds")))
             .filter(|d| d.is_finite() && *d > 0.0);
 
-        let compiled = tonalang::compile(&code);
+        let compiled = self.compile_with_host_resolution(&code);
         let Some(graph) = compiled.graph else {
             if ext != "gif" {
                 return (

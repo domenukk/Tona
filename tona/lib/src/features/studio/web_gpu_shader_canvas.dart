@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../visualizers_and_collab/visualizers_and_collab_panel.dart'
@@ -9,6 +10,56 @@ import 'web_gpu_shader_canvas_stub.dart'
     as platform_gpu;
 
 part 'web_gpu_builtin_scene_shaders_part.dart';
+part 'web_gpu_builtin_wgsl_shaders_part.dart';
+
+/// Canonical parameter indices for the 20 built-in Video Stage shader parameters.
+abstract final class VideoShaderParamIndices {
+  static const int bloom = 0;
+  static const int kaleidoscope = 1;
+  static const int reactivity = 2;
+  static const int cameraShake = 3;
+  static const int zoom = 4;
+  static const int rotation = 5;
+  static const int spectrumMode = 6;
+  static const int scopeMode = 7;
+  static const int colorTheme = 8;
+  static const int hueShift = 9;
+  static const int aberration = 10;
+  static const int vignette = 11;
+  static const int mirrorMode = 12;
+  static const int speed = 13;
+  static const int contrast = 14;
+  static const int strobe = 15;
+  static const int morph = 16;
+  static const int targetScene = 17;
+  static const int sceneMix = 18;
+  static const int transitionMode = 19;
+  static const int count = 20;
+}
+
+/// Neutral defaults for the 20 shader parameters so every scene renders cleanly out of the box.
+const List<double> kDefaultVideoShaderParams = <double>[
+  0.35, // 0: bloom
+  0.00, // 1: kaleidoscope
+  0.55, // 2: reactivity
+  0.00, // 3: camera_shake
+  0.50, // 4: zoom (1.0x)
+  0.50, // 5: rotation (0 deg)
+  0.00, // 6: spectrum_mode
+  0.00, // 7: scope_mode
+  0.00, // 8: color_theme
+  0.00, // 9: hue_shift
+  0.00, // 10: aberration
+  0.35, // 11: vignette
+  0.00, // 12: mirror_mode
+  0.50, // 13: speed (1.0x)
+  0.50, // 14: contrast (1.0x)
+  0.20, // 15: strobe
+  0.00, // 16: morph
+  0.00, // 17: target_scene
+  0.00, // 18: scene_mix
+  0.00, // 19: transition_mode
+];
 
 /// Active GPU rendering backend reported honestly by [WebGpuShaderCanvas] (`M39.10`).
 enum VideoShaderBackend {
@@ -72,6 +123,9 @@ class VideoShaderUniforms {
     required this.strobe,
     required this.sceneIndex,
     required this.themeColor,
+    this.spectrumModeIndex = 0,
+    this.scopeModeIndex = 0,
+    this.mirrorModeIndex = 0,
     this.shaderParams = const <double>[],
   });
 
@@ -85,7 +139,60 @@ class VideoShaderUniforms {
   final double strobe;
   final int sceneIndex;
   final Color themeColor;
+  final int spectrumModeIndex;
+  final int scopeModeIndex;
+  final int mirrorModeIndex;
   final List<double> shaderParams;
+
+  double _paramOrDefault(int idx, double fallback) =>
+      (idx >= 0 && idx < shaderParams.length)
+          ? shaderParams[idx].clamp(0.0, 1.0)
+          : fallback;
+
+  double get kaleidoscope => _paramOrDefault(
+    VideoShaderParamIndices.kaleidoscope,
+    kDefaultVideoShaderParams[VideoShaderParamIndices.kaleidoscope],
+  );
+  double get reactivity => _paramOrDefault(
+    VideoShaderParamIndices.reactivity,
+    kDefaultVideoShaderParams[VideoShaderParamIndices.reactivity],
+  );
+  double get cameraShake => _paramOrDefault(
+    VideoShaderParamIndices.cameraShake,
+    kDefaultVideoShaderParams[VideoShaderParamIndices.cameraShake],
+  );
+  double get zoom => _paramOrDefault(
+    VideoShaderParamIndices.zoom,
+    kDefaultVideoShaderParams[VideoShaderParamIndices.zoom],
+  );
+  double get rotation => _paramOrDefault(
+    VideoShaderParamIndices.rotation,
+    kDefaultVideoShaderParams[VideoShaderParamIndices.rotation],
+  );
+  double get hueShift => _paramOrDefault(
+    VideoShaderParamIndices.hueShift,
+    kDefaultVideoShaderParams[VideoShaderParamIndices.hueShift],
+  );
+  double get aberration => _paramOrDefault(
+    VideoShaderParamIndices.aberration,
+    kDefaultVideoShaderParams[VideoShaderParamIndices.aberration],
+  );
+  double get vignette => _paramOrDefault(
+    VideoShaderParamIndices.vignette,
+    kDefaultVideoShaderParams[VideoShaderParamIndices.vignette],
+  );
+  double get speed => _paramOrDefault(
+    VideoShaderParamIndices.speed,
+    kDefaultVideoShaderParams[VideoShaderParamIndices.speed],
+  );
+  double get contrast => _paramOrDefault(
+    VideoShaderParamIndices.contrast,
+    kDefaultVideoShaderParams[VideoShaderParamIndices.contrast],
+  );
+  double get morph => _paramOrDefault(
+    VideoShaderParamIndices.morph,
+    kDefaultVideoShaderParams[VideoShaderParamIndices.morph],
+  );
 
   @override
   bool operator ==(Object other) {
@@ -101,6 +208,9 @@ class VideoShaderUniforms {
         other.strobe != strobe ||
         other.sceneIndex != sceneIndex ||
         other.themeColor != themeColor ||
+        other.spectrumModeIndex != spectrumModeIndex ||
+        other.scopeModeIndex != scopeModeIndex ||
+        other.mirrorModeIndex != mirrorModeIndex ||
         other.shaderParams.length != shaderParams.length) {
       return false;
     }
@@ -122,6 +232,9 @@ class VideoShaderUniforms {
     strobe,
     sceneIndex,
     themeColor,
+    spectrumModeIndex,
+    scopeModeIndex,
+    mirrorModeIndex,
     Object.hashAll(shaderParams),
   );
 
@@ -137,6 +250,9 @@ class VideoShaderUniforms {
     required int sceneIndex,
     required Color themeColor,
     required List<double> spectrumBins,
+    int spectrumModeIndex = 0,
+    int scopeModeIndex = 0,
+    int mirrorModeIndex = 0,
     List<double> shaderParams = const <double>[],
   }) {
     final safeBpm = bpm > 1.0 ? bpm : 120.0;
@@ -173,6 +289,9 @@ class VideoShaderUniforms {
       strobe: strobe.clamp(0.0, 1.0),
       sceneIndex: sceneIndex,
       themeColor: themeColor,
+      spectrumModeIndex: spectrumModeIndex,
+      scopeModeIndex: scopeModeIndex,
+      mirrorModeIndex: mirrorModeIndex,
       shaderParams: shaderParams,
     );
   }
@@ -572,7 +691,21 @@ uniform float u_bloom;
 uniform float u_strobe;
 uniform vec2 u_resolution;
 uniform float u_scene_index;
+uniform float u_kaleidoscope;
 uniform vec3 u_theme_rgb;
+uniform float u_reactivity;
+uniform float u_shake;
+uniform float u_zoom;
+uniform float u_rotation;
+uniform float u_hue_shift;
+uniform float u_aberration;
+uniform float u_vignette;
+uniform float u_speed;
+uniform float u_contrast;
+uniform float u_morph;
+uniform float u_spectrum_mode;
+uniform float u_scope_mode;
+uniform float u_mirror_mode;
 in vec2 v_uv;
 out vec4 fragColor;
 ''';
@@ -744,8 +877,24 @@ struct TonaUniforms {
   u_strobe: f32,
   u_resolution: vec2<f32>,
   u_scene_index: f32,
-  u_pad0: f32,
+  u_kaleidoscope: f32,
   u_theme_rgb: vec4<f32>,
+  u_reactivity: f32,
+  u_shake: f32,
+  u_zoom: f32,
+  u_rotation: f32,
+  u_hue_shift: f32,
+  u_aberration: f32,
+  u_vignette: f32,
+  u_speed: f32,
+  u_contrast: f32,
+  u_morph: f32,
+  u_spectrum_mode: f32,
+  u_scope_mode: f32,
+  u_mirror_mode: f32,
+  u_pad0: f32,
+  u_pad1: f32,
+  u_pad2: f32,
 };
 @group(0) @binding(0) var<uniform> u: TonaUniforms;
 
@@ -844,6 +993,7 @@ class WebGpuShaderCanvas extends StatelessWidget {
     required this.colorTheme,
     required this.uniforms,
     required this.fallbackChild,
+    this.uniformsListenable,
     this.onCompileStatusChanged,
     super.key,
   });
@@ -852,6 +1002,7 @@ class WebGpuShaderCanvas extends StatelessWidget {
   final TonaVideoScenePreset scene;
   final TonaVideoColorTheme colorTheme;
   final VideoShaderUniforms uniforms;
+  final ValueListenable<VideoShaderUniforms>? uniformsListenable;
   final Widget fallbackChild;
   final ValueChanged<ShaderCompileStatus>? onCompileStatusChanged;
 
@@ -862,6 +1013,7 @@ class WebGpuShaderCanvas extends StatelessWidget {
       scene: scene,
       colorTheme: colorTheme,
       uniforms: uniforms,
+      uniformsListenable: uniformsListenable,
       fallbackChild: fallbackChild,
       onCompileStatusChanged: onCompileStatusChanged,
     );

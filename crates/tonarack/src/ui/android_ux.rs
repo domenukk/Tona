@@ -134,7 +134,16 @@ pub fn poll_android_safe_insets(
     }
 }
 
-#[cfg(target_os = "android")]
+#[cfg(all(target_os = "android", feature = "std"))]
+type BackDismissModalQueries<'w, 's> = (
+    Query<'w, 's, Entity, With<crate::ui::widgets::documentation_modal::DocumentationModal>>,
+    Query<'w, 's, Entity, With<crate::ui::library_browser::LibraryBrowserModal>>,
+    Query<'w, 's, Entity, With<crate::ui::widgets::file_selector::FileSelectorModal>>,
+    Query<'w, 's, Entity, With<crate::ui::top_panel::ExportSettingsModal>>,
+    Query<'w, 's, &'static Children>,
+);
+
+#[cfg(all(target_os = "android", not(feature = "std")))]
 type BackDismissModalQueries<'w, 's> = (
     Query<'w, 's, Entity, With<crate::ui::widgets::documentation_modal::DocumentationModal>>,
     Query<'w, 's, Entity, With<crate::ui::library_browser::LibraryBrowserModal>>,
@@ -166,7 +175,9 @@ type BackDismissPanelQueries<'w, 's> = (
 pub fn handle_android_back_navigation(
     mut commands: Commands,
     mut key_events: MessageReader<bevy::input::keyboard::KeyboardInput>,
-    (doc_q, lib_q, file_sel_q, children_q): BackDismissModalQueries,
+    #[cfg(feature = "std")]
+    (doc_q, lib_q, file_sel_q, export_q, children_q): BackDismissModalQueries,
+    #[cfg(not(feature = "std"))] (doc_q, lib_q, file_sel_q, children_q): BackDismissModalQueries,
     (mut dropdown_q, mut fb_q, mut kb_q): BackDismissPanelQueries,
     mut cm_state: Option<ResMut<crate::ui::context_menu::ContextMenuState>>,
     mut bpm_edit: Option<ResMut<crate::ui::top_panel::BpmDirectEditState>>,
@@ -184,6 +195,13 @@ pub fn handle_android_back_navigation(
 
     if !file_sel_q.is_empty() {
         for e in &file_sel_q {
+            crate::ui::library::commands_despawn_recursive(e, &mut commands, &children_q);
+        }
+        return;
+    }
+    #[cfg(feature = "std")]
+    if !export_q.is_empty() {
+        for e in &export_q {
             crate::ui::library::commands_despawn_recursive(e, &mut commands, &children_q);
         }
         return;
@@ -257,13 +275,20 @@ pub fn sync_android_soft_keyboard(
     mut was_visible: Local<bool>,
 ) {
     let lib_focused = lib_q.iter().any(|(_, f)| f.0);
-    let cm_focused = cm_state.as_deref().is_some_and(|cm| cm.is_open);
+    let cm_focused = cm_state.as_deref().is_some_and(|cm| {
+        cm.is_open
+            && matches!(
+                cm.context,
+                crate::ui::context_menu::MenuContext::Global
+                    | crate::ui::context_menu::MenuContext::ReplaceSelected { .. }
+            )
+    });
     let bpm_focused = bpm_edit.as_deref().is_some_and(|b| b.editing);
     let vut_focused = focus_mgr
         .as_deref()
         .and_then(|fm| fm.focused_entity)
         .filter(|&e| text_inputs.contains(e));
-    let want_visible = lib_focused || bpm_focused || vut_focused.is_some();
+    let want_visible = lib_focused || cm_focused || bpm_focused || vut_focused.is_some();
 
     if want_visible != *was_visible {
         *was_visible = want_visible;

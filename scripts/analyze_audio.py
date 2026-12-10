@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, TypeVar
 
 import audio_signal as sig
-from audio_signal import HAS_SCIPY
+from audio_signal import HAS_NUMPY, HAS_SCIPY
 from device_translation import (
     MAX_TRANSLATION_SCORE,
     TRANSLATION_WINDOW_SECONDS,
@@ -47,7 +47,7 @@ from device_translation import (
     simulate_device_audio,
 )
 
-if HAS_SCIPY:
+if HAS_NUMPY:
     import numpy as np
 
 if TYPE_CHECKING:
@@ -509,6 +509,23 @@ def _apply_digital_artifact_checks(
         report.true_peak_dbtp = sig.NO_SIGNAL_DBFS
         return
     if not HAS_SCIPY:
+        if HAS_NUMPY:
+            tp_db = round(sig.true_peak_dbtp_numpy(channels_data), sig.DB_DECIMALS)
+            report.true_peak_dbtp = tp_db
+            if tp_db > 0.0:
+                report.defects.append(
+                    _note(
+                        DefectKind.TRUE_PEAK,
+                        f"{tp_db:.2f} dBTP inter-sample peak clips in the DAC",
+                    )
+                )
+            elif tp_db > -1.0:
+                report.advisories.append(
+                    _note(
+                        AdvisoryKind.ARTIFACT,
+                        f"true peak {tp_db:.2f} dBTP leaves under 1 dB of codec headroom",
+                    )
+                )
         msg = "digital artifact checks skipped: numpy/scipy not installed"
         report.advisories.append(_note(AdvisoryKind.ARTIFACT, msg))
         return
@@ -583,6 +600,8 @@ def _add_advisories(
     dt = evaluate_device_translation(channels_data, rate, report.approx_lufs, target)
     report.device_translation = dt
     report.advisories.extend(_device_advisories(dt))
+    if not HAS_NUMPY:
+        return
     import tonal_balance as tb_mod
 
     w0, w1 = tb_mod.loudest_window(

@@ -418,9 +418,13 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
             _studioTheme.mode == StudioThemeMode.abletonLight ||
             _studioTheme.background.computeLuminance() > 0.45;
 
+        const double thumbMixerStripHeight = 102.0;
+        const double thumbLabelTouchHeight = 32.0;
+        const double thumbFaderVisualWidth = 15.0;
+        const double thumbFaderMinTouchWidth = 36.0;
         return Container(
           key: const Key('mobile_thumb_mixer_strip'),
-          height: 86,
+          height: thumbMixerStripHeight,
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
           decoration: BoxDecoration(
             color: Colors.transparent,
@@ -534,7 +538,11 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
                                             key: Key(
                                               'mobile_thumb_label_badge_${ch.trackId}',
                                             ),
-                                            height: 15.0,
+                                            constraints: const BoxConstraints(
+                                              minWidth: 40.0,
+                                              minHeight: thumbLabelTouchHeight,
+                                            ),
+                                            height: thumbLabelTouchHeight,
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 5.0,
                                             ),
@@ -658,63 +666,78 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
                                                         applyThumbDrag(
                                                           d.localPosition.dy,
                                                         ),
-                                                child: Container(
-                                                  width: 15,
-                                                  clipBehavior: Clip.hardEdge,
-                                                  decoration: BoxDecoration(
-                                                    color: _studioTheme.surface,
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          5.0,
-                                                        ),
-                                                    border: Border.all(
-                                                      color: effectiveChColor
-                                                          .withValues(
-                                                            alpha: 0.42,
-                                                          ),
-                                                      width: 0.8,
-                                                    ),
+                                                child: SizedBox(
+                                                  width: math.max(
+                                                    thumbFaderMinTouchWidth,
+                                                    colW - 2.0,
                                                   ),
-                                                  child: Stack(
-                                                    alignment:
-                                                        Alignment.bottomCenter,
-                                                    children: <Widget>[
-                                                      Positioned(
-                                                        left: 1.5,
-                                                        right: 1.5,
-                                                        bottom: unityFromBottom,
-                                                        child: Container(
-                                                          height: 1.0,
-                                                          color: _studioTheme
-                                                              .secondaryText
-                                                              .withValues(
-                                                                alpha: 0.38,
-                                                              ),
+                                                  child: Center(
+                                                    child: Container(
+                                                      width:
+                                                          thumbFaderVisualWidth,
+                                                      clipBehavior:
+                                                          Clip.hardEdge,
+                                                      decoration: BoxDecoration(
+                                                        color:
+                                                            _studioTheme
+                                                                .surface,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              5.0,
+                                                            ),
+                                                        border: Border.all(
+                                                          color:
+                                                              effectiveChColor
+                                                                  .withValues(
+                                                                    alpha: 0.42,
+                                                                  ),
+                                                          width: 0.8,
                                                         ),
                                                       ),
-                                                      FractionallySizedBox(
-                                                        heightFactor: ch.level,
-                                                        widthFactor: 1.0,
-                                                        child: Container(
-                                                          decoration: BoxDecoration(
-                                                            color: effectiveChColor
-                                                                .withValues(
+                                                      child: Stack(
+                                                        alignment:
+                                                            Alignment
+                                                                .bottomCenter,
+                                                        children: <Widget>[
+                                                          Positioned(
+                                                            left: 1.5,
+                                                            right: 1.5,
+                                                            bottom:
+                                                                unityFromBottom,
+                                                            child: Container(
+                                                              height: 1.0,
+                                                              color: _studioTheme
+                                                                  .secondaryText
+                                                                  .withValues(
+                                                                    alpha: 0.38,
+                                                                  ),
+                                                            ),
+                                                          ),
+                                                          FractionallySizedBox(
+                                                            heightFactor:
+                                                                ch.level,
+                                                            widthFactor: 1.0,
+                                                            child: Container(
+                                                              decoration: BoxDecoration(
+                                                                color: effectiveChColor.withValues(
                                                                   alpha:
                                                                       isLightMode
                                                                           ? 0.42
                                                                           : 0.38,
                                                                 ),
-                                                            border: Border(
-                                                              top: BorderSide(
-                                                                color:
-                                                                    effectiveChColor,
-                                                                width: 2.2,
+                                                                border: Border(
+                                                                  top: BorderSide(
+                                                                    color:
+                                                                        effectiveChColor,
+                                                                    width: 2.2,
+                                                                  ),
+                                                                ),
                                                               ),
                                                             ),
                                                           ),
-                                                        ),
+                                                        ],
                                                       ),
-                                                    ],
+                                                    ),
                                                   ),
                                                 ),
                                               );

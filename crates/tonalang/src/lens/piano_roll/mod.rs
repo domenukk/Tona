@@ -36,8 +36,9 @@ pub use expressive::{
     read_expression_curve_from_sequence, resize_polyphonic_notes, strum_melodic_sequence,
 };
 pub use grid_and_recording::{
-    record_polyphonic_midi_notes, set_melodic_grid_division, set_step_melodic_ratchet,
-    set_step_micro_timing_nudge, set_step_param_lock,
+    fix_progression_loops_in_source, record_polyphonic_midi_notes, set_melodic_grid_division,
+    set_melodic_sequence_bar_count, set_step_melodic_ratchet, set_step_micro_timing_nudge,
+    set_step_param_lock,
 };
 pub(super) use mutations::parse_melodic_steps;
 pub use mutations::{append_piano_roll_step, transpose_melodic_sequence, update_piano_roll_step};
@@ -434,6 +435,35 @@ pub(super) fn extract_melodic_sequences_with_sites(
     root: &str,
     scale: &str,
 ) -> Vec<(MelodicSequenceLens, SequenceCallSite)> {
+    let (_, instruments) = super::arrangement_and_fx::extract_sections_and_routing(source, tokens);
+    let declared_melodic_tracks: alloc::collections::BTreeSet<String> = instruments
+        .iter()
+        .filter(|inst| {
+            let m = inst
+                .module_type
+                .chars()
+                .filter(char::is_ascii_alphanumeric)
+                .map(|c| c.to_ascii_lowercase())
+                .collect::<String>();
+            !matches!(
+                m.as_str(),
+                "drum"
+                    | "drummachine"
+                    | "drumrack"
+                    | "drumsynth"
+                    | "kicksynth"
+                    | "snaresynth"
+                    | "hihatsynth"
+                    | "clapsynth"
+                    | "sampler"
+                    | "sample"
+                    | "audio"
+                    | "bus"
+                    | "videoout"
+            )
+        })
+        .map(|inst| inst.instrument_id.to_ascii_lowercase())
+        .collect();
     let pattern_vars = super::pattern_vars::collect_pattern_var_ranges(tokens);
     let mut sequences = Vec::new();
     let mut current_section = "global".to_string();
@@ -521,7 +551,12 @@ pub(super) fn extract_melodic_sequences_with_sites(
                         &pattern_vars,
                     );
                     let inner_tokens = super::pattern_vars::flatten_expanded_tokens(&expanded);
-                    if should_classify_as_melodic(&instrument_id, &method_name, &inner_tokens) {
+                    if should_classify_as_melodic(
+                        &instrument_id,
+                        &method_name,
+                        &inner_tokens,
+                        &declared_melodic_tracks,
+                    ) {
                         is_melodic_any = true;
                         layer_steps.push(super::pattern_vars::parse_expanded_melodic_steps(
                             source,
@@ -592,7 +627,12 @@ pub(super) fn extract_melodic_sequences_with_sites(
                     &pattern_vars,
                 );
                 let inner_tokens = super::pattern_vars::flatten_expanded_tokens(&expanded);
-                if should_classify_as_melodic(&instrument_id, &method_name, &inner_tokens) {
+                if should_classify_as_melodic(
+                    &instrument_id,
+                    &method_name,
+                    &inner_tokens,
+                    &declared_melodic_tracks,
+                ) {
                     let is_inline_array = advance_idx == rbracket_idx;
                     let default_vel = extract_trailing_sequence_velocity(tokens, advance_idx);
                     let steps = super::pattern_vars::parse_expanded_melodic_steps(
@@ -782,6 +822,7 @@ fn should_classify_as_melodic(
     instrument_id: &str,
     method_name: &str,
     inner_tokens: &[Token],
+    declared_melodic_tracks: &alloc::collections::BTreeSet<String>,
 ) -> bool {
     if !method_name.eq_ignore_ascii_case("play") {
         return true;
@@ -802,6 +843,11 @@ fn should_classify_as_melodic(
         .any(|t| t.token_type == TokenType::Ident && matches!(t.value.as_str(), "x" | "X" | "o"))
     {
         return false;
+    }
+    if declared_melodic_tracks.contains(&instrument_id.to_ascii_lowercase())
+        && !inner_tokens.is_empty()
+    {
+        return true;
     }
     let is_drum_or_sampler = crate::theory::drum_voice_note(instrument_id).is_some()
         || matches!(
@@ -1010,4 +1056,126 @@ pub(super) fn extract_ratchet_from_raw_token(raw: &str) -> (String, Option<u8>) 
         }
     }
     (raw.to_string(), None)
+}
+
+#[cfg(test)]
+mod empty_melodic_clip_tests {
+    use crate::lens::extract_document_lens;
+
+    #[test]
+    fn empty_all_rest_synth_clip_stays_in_melodic_sequences_not_drum_patterns() {
+        let src = "\
+bpm: 124
+root: A2
+scale: #minor
+
+kick = Drum(#kick)
+bass = PolySynth(waveform: #saw, cutoff: 260hz)
+chords = PolySynth(waveform: #tine)
+
+#loop 4bars {
+    kick [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+    bass [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+    chords [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+}
+";
+        let lens = extract_document_lens(src);
+        let mel_ids: Vec<&str> = lens
+            .melodic_sequences
+            .iter()
+            .map(|s| s.instrument_id.as_str())
+            .collect();
+        assert_eq!(mel_ids, vec!["bass", "chords"]);
+        assert_eq!(lens.melodic_sequences[0].steps.len(), 16);
+        assert!(lens.melodic_sequences[0].steps.iter().all(|s| s.is_rest));
+
+        let drum_ids: Vec<&str> = lens
+            .drum_patterns
+            .iter()
+            .map(|d| d.instrument_id.as_str())
+            .collect();
+        assert_eq!(drum_ids, vec!["kick"]);
+
+        let edited = super::upsert_polyphonic_note(
+            src,
+            0,
+            0,
+            super::PianoRollNoteEdit {
+                note_name: super::String::from("A2"),
+                velocity: Some(0.8),
+                duration_steps: Some(2.0),
+                ratchet: None,
+                nudge_beats: None,
+                param_locks: None,
+            },
+        )
+        .expect("upserting note into empty all-rest synth clip should succeed");
+        let after = extract_document_lens(&edited.new_source);
+        assert!(!after.melodic_sequences[0].steps[0].is_rest);
+        assert_eq!(after.melodic_sequences[0].steps[0].pitches[0].midi, 45);
+
+        // Multi-chord progression inside a 4-bar section must emit `* 4` so SPEC §5.3 compiles cleanly!
+        let mut chord_src = edited.new_source;
+        for (step_idx, notes) in [(0usize, ["A3", "C4", "E4"]), (8usize, ["G3", "B3", "D4"])] {
+            for n in notes {
+                chord_src = super::upsert_polyphonic_note(
+                    &chord_src,
+                    1,
+                    step_idx,
+                    super::PianoRollNoteEdit {
+                        note_name: super::String::from(n),
+                        velocity: Some(0.8),
+                        duration_steps: Some(1.0),
+                        ratchet: None,
+                        nudge_beats: None,
+                        param_locks: None,
+                    },
+                )
+                .expect("upserting chord note should succeed")
+                .new_source;
+            }
+        }
+        assert!(
+            chord_src.contains("* 4"),
+            "Expected `* 4` section repeat multiplier on multi-chord 1-bar grid:\n{chord_src}"
+        );
+        let compiled = crate::compile(&chord_src);
+        assert!(
+            compiled.diagnostics.is_empty(),
+            "Expected zero diagnostics after Piano Roll chord edits, got: {:?}",
+            compiled.diagnostics
+        );
+
+        // `mutations::update_piano_roll_step` must also attach `* 4` on multi-chord 1-bar grids!
+        let step_chord_1 = super::update_piano_roll_step(
+            src,
+            1,
+            0,
+            alloc::vec![super::String::from("Am9")],
+            0.8,
+            1.0,
+            1.0,
+        )
+        .expect("step 0 Am9 should succeed");
+        let step_chord_2 = super::update_piano_roll_step(
+            &step_chord_1.new_source,
+            1,
+            8,
+            alloc::vec![super::String::from("Gmaj7")],
+            0.8,
+            1.0,
+            1.0,
+        )
+        .expect("step 8 Gmaj7 should succeed");
+        assert!(
+            step_chord_2.new_source.contains("* 4"),
+            "Expected `* 4` from update_piano_roll_step:\n{}",
+            step_chord_2.new_source
+        );
+        assert!(
+            step_chord_2.diagnostics.is_empty(),
+            "Expected zero diagnostics from update_piano_roll_step, got: {:?}",
+            step_chord_2.diagnostics
+        );
+    }
 }

@@ -207,7 +207,7 @@ impl AudioThreadState {
     ) {
         let _trace_seq = crate::cycle_trace::begin_cycle();
         crate::cycle_trace::mark(crate::cycle_trace::TracePoint::CallbackStart);
-        #[cfg(any(feature = "std", target_arch = "wasm32"))]
+        #[cfg(feature = "std")]
         self.telemetry_hub.mark_block_start();
 
         self.all_midi_scratch.clear();

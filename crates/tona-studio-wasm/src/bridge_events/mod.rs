@@ -270,7 +270,7 @@ impl WasmStudioWorker {
             let prev_files = self.core.state().workspace_files();
             self.core.state_mut().bump_revision();
             let mut next_files = tonalang::lens::workspace_files_from_source(&new_source);
-            tonalang::lens::preserve_workspace_patch_files(&prev_files, &mut next_files);
+            tonalang::lens::preserve_workspace_companion_files(&prev_files, &mut next_files);
             let changed = tonalang::lens::diff_workspace_files(&prev_files, &next_files);
             if !changed.is_empty() {
                 self.core.state_mut().workspace_rev =
@@ -327,7 +327,7 @@ impl WasmStudioWorker {
         }
         let prev_files = self.core.state().workspace_files();
         let mut next_files = tonalang::lens::workspace_files_from_source(code);
-        tonalang::lens::preserve_workspace_patch_files(&prev_files, &mut next_files);
+        tonalang::lens::preserve_workspace_companion_files(&prev_files, &mut next_files);
         let changed = tonalang::lens::diff_workspace_files(&prev_files, &next_files);
         if !changed.is_empty() {
             self.core.state_mut().workspace_rev = self.core.state().workspace_rev.saturating_add(1);
@@ -336,6 +336,73 @@ impl WasmStudioWorker {
         self.core.state_mut().workspace_files = next_files;
         self.core.state_mut().last_changed_files = changed;
         self.bump_workspace_cache_epoch();
+    }
+
+    fn count_effective_compile_errors(
+        &self,
+        source: &str,
+        ws_snapshot: &alloc::collections::BTreeMap<String, String>,
+    ) -> (usize, Option<String>, bool) {
+        let compile_res = if self.has_custom_host_resolution() {
+            alloc::sync::Arc::new(self.compile_with_host_resolution(source))
+        } else {
+            tonalang::lens::compile_cached_arc_with_virtual_files(source, ws_snapshot)
+        };
+        let mut error_count = 0usize;
+        let mut first_error = None;
+        let mut saw_missing_sample = false;
+        for diag in &compile_res.diagnostics {
+            if diag.severity != tonalang::types::constants::SEVERITY_ERROR {
+                continue;
+            }
+            if diag.code == Some(tonalang::types::DiagnosticCode::MissingSampleFile) {
+                saw_missing_sample = true;
+                continue;
+            }
+            error_count += 1;
+            if first_error.is_none() {
+                first_error = Some(alloc::format!(
+                    "UI edit rejected (compile error at {}:{}): {}",
+                    diag.line,
+                    diag.column,
+                    diag.message
+                ));
+            }
+        }
+        let structurally_valid = compile_res.graph.is_some()
+            || (error_count == 0
+                && saw_missing_sample
+                && compile_res.ast.is_some()
+                && tonalang::parse_script(source).is_ok());
+        (error_count, first_error, structurally_valid)
+    }
+
+    pub(crate) fn validate_ui_mutated_candidate(&self, candidate: &str) -> Result<(), String> {
+        let prev = self.core.state().code_text.as_str();
+        if prev == candidate || prev.trim().is_empty() {
+            return Ok(());
+        }
+        let prev_ws = self.core.state().workspace_files();
+        let mut cand_ws = tonalang::lens::workspace_files_from_source(candidate);
+        tonalang::lens::preserve_workspace_companion_files(&prev_ws, &mut cand_ws);
+        let (prev_errors, _, prev_has_graph) = self.count_effective_compile_errors(prev, &prev_ws);
+        let (cand_errors, cand_first_err, cand_has_graph) =
+            self.count_effective_compile_errors(candidate, &cand_ws);
+        if prev_errors == 0 && prev_has_graph {
+            if let Some(msg) = cand_first_err {
+                return Err(msg);
+            }
+            if !cand_has_graph {
+                return Err(String::from(
+                    "UI edit rejected: candidate script failed to compile a valid audio graph",
+                ));
+            }
+        } else if cand_errors > prev_errors {
+            return Err(cand_first_err.unwrap_or_else(|| {
+                String::from("UI edit rejected: candidate script introduced new compile errors")
+            }));
+        }
+        Ok(())
     }
 
     /// Applies a `.tona` script verbatim to [`StudioCore`] without auto-reformatting statement order,
@@ -349,10 +416,35 @@ impl WasmStudioWorker {
         self.build_document_updated_response(true)
     }
 
-    /// Applies a mutated `.tona` script to [`StudioCore`], synchronizes state from the AST lens,
-    /// bumps revision, notifies the `AudioWorklet`, and returns a `document_updated` payload.
+    /// Validates and applies a verbatim UI-generated `.tona` mutation, rejecting edits that
+    /// introduce new compile errors or broken section references.
+    pub(crate) fn apply_ui_mutated_code_verbatim(
+        &mut self,
+        new_source: String,
+    ) -> (serde_json::Value, bool) {
+        if let Err(err) = self.validate_ui_mutated_candidate(&new_source) {
+            tracing::warn!(error = %err, "Rejected invalid verbatim UI script mutation");
+            return (crate::wasm_dtos::error_response_val(err), false);
+        }
+        self.apply_mutated_code_verbatim(new_source)
+    }
+
+    /// Validates, formats, and applies a mutated `.tona` script to [`StudioCore`], synchronizes
+    /// state from the AST lens, bumps revision, notifies the `AudioWorklet`, and returns a
+    /// `document_updated` payload.
     pub(crate) fn apply_mutated_code(&mut self, new_source: String) -> (serde_json::Value, bool) {
-        self.apply_mutated_code_state_only(new_source);
+        let formatted = tonalang::format_script(&new_source);
+        let canonical_source =
+            if formatted == new_source || tonalang::parse_script(&formatted).is_err() {
+                new_source
+            } else {
+                formatted
+            };
+        if let Err(err) = self.validate_ui_mutated_candidate(&canonical_source) {
+            tracing::warn!(error = %err, "Rejected invalid UI script mutation");
+            return (crate::wasm_dtos::error_response_val(err), false);
+        }
+        self.apply_mutated_code_verbatim_state_only(canonical_source);
         self.sync_working_copy_to_jj_repo("Edit working copy");
         self.build_document_updated_response(true)
     }
@@ -362,8 +454,21 @@ impl WasmStudioWorker {
         mutated: bool,
     ) -> (serde_json::Value, bool) {
         let new_source = self.core.state().code_text.clone();
-        let compile_res = tonalang::lens::compile_cached_arc(&new_source);
-        let lens_arc = tonalang::lens::extract_document_lens_arc(&new_source);
+        let ws_snapshot = self.core.state().workspace_files.clone();
+        let (compile_res, lens_arc) = if self.has_custom_host_resolution() {
+            let resolved = self.compile_with_host_resolution(&new_source);
+            let lens =
+                tonalang::lens::extract_document_lens_with_compile_result(&new_source, &resolved);
+            (alloc::sync::Arc::new(resolved), alloc::sync::Arc::new(lens))
+        } else {
+            (
+                tonalang::lens::compile_cached_arc_with_virtual_files(&new_source, &ws_snapshot),
+                tonalang::lens::extract_document_lens_arc_with_virtual_files(
+                    &new_source,
+                    &ws_snapshot,
+                ),
+            )
+        };
         let diagnostics: Vec<tonalang::types::Diagnostic> = if self.sample_bank.is_empty() {
             lens_arc.diagnostics.clone()
         } else {
@@ -548,7 +653,10 @@ impl WasmStudioWorker {
                 .any(|t| !t.name.eq_ignore_ascii_case("master"));
             if !has_user_tracks && !self.core.state().code_text.trim().is_empty() {
                 let code_snap = self.core.state().code_text.clone();
-                let lens_arc = tonalang::lens::extract_document_lens_arc(&code_snap);
+                let ws_snap = self.core.state().workspace_files.clone();
+                let lens_arc = tonalang::lens::extract_document_lens_arc_with_virtual_files(
+                    &code_snap, &ws_snap,
+                );
                 tona_studio_core::sync_state_with_document_lens(self.core.state_mut(), &lens_arc);
             }
             let desc = if is_redo {

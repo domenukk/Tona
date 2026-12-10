@@ -5,10 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tona/src/core/bridge/studio_bridge_web.dart';
 import 'package:tona/src/core/bridge/tona_rust_bridge.dart';
 import 'package:tona/src/core/bridge/web_audio/web_audio_driver.dart';
+import 'package:tona/src/core/constants/app_constants.dart';
 import 'package:tona/src/core/input/keymap_controller.dart';
 import 'package:tona/src/core/keymap/keymap_controller.dart' as keymap_adapter;
 import 'package:tona/src/core/models/studio_models.dart';
 import 'package:tona/src/core/protocol/studio_protocol.g.dart';
+import 'package:tona/src/features/preferences/studio_export_file_saver.dart';
 import 'package:tona/src/features/preferences/theme_manager.dart';
 import 'package:tona/src/features/studio/center_primary_workspace.dart';
 import 'package:tona/src/features/studio/hardware_device_rack_strip.dart';
@@ -494,7 +496,9 @@ mix {
           expect(controller.activeTab, equals(StudioWorkbenchTab.devices));
 
           final pathModule = controller.moduleCatalog.firstWhere(
-            (ModuleCatalogEntry m) => m.parameters.any((p) => p.isPath),
+            (ModuleCatalogEntry m) =>
+                !NeuralAmpConstants.isNeuralAmpDeviceType(m.canonicalName) &&
+                m.parameters.any((p) => p.isPath),
           );
           final pathEntry = DeviceEntry(
             id: const DeviceId(501),
@@ -545,6 +549,53 @@ mix {
           await tester.tap(pathPill.first);
           await tester.pumpAndSettle();
           expect(controller.activeTab, equals(StudioWorkbenchTab.samplerChops));
+
+          // Verify NeuralAmp's model path pill invokes the .nam file picker instead of switching tabs.
+          controller.selectWorkbenchTab(StudioWorkbenchTab.devices);
+          final pickedAccepts = <String>[];
+          StudioExportFileSaver.filePickerOverrideForTesting = (
+            String accept,
+          ) async {
+            pickedAccepts.add(accept);
+            return null;
+          };
+          addTearDown(() {
+            StudioExportFileSaver.filePickerOverrideForTesting = null;
+          });
+          controller.store.devicesSliceNotifier.value = const DevicesSlice(
+            sliceVersion: SliceVersion(2),
+            trackDevices: <TrackDevicesEntry>[
+              TrackDevicesEntry(
+                trackId: TrackId(1),
+                devices: <DeviceEntry>[
+                  DeviceEntry(
+                    id: DeviceId(502),
+                    deviceType: NeuralAmpConstants.canonicalModuleName,
+                    slotIndex: 0,
+                    bypassed: false,
+                    params: <ParamEntry>[],
+                  ),
+                ],
+                modulators: <ModulatorEntry>[],
+                automationLanes: <AutomationLaneEntry>[],
+              ),
+            ],
+          );
+          await tester.pumpAndSettle();
+          final namPill = find.byKey(const Key('device_param_path_model'));
+          expect(namPill, findsWidgets);
+          await tester.ensureVisible(namPill.first);
+          await tester.pumpAndSettle();
+          await tester.tap(namPill.first);
+          await tester.pumpAndSettle();
+          expect(
+            pickedAccepts,
+            equals(<String>[NeuralAmpConstants.filePickerAcceptFilter]),
+          );
+          expect(
+            controller.activeTab,
+            isNot(equals(StudioWorkbenchTab.samplerChops)),
+          );
         },
       );
     },

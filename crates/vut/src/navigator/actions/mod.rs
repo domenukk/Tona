@@ -330,9 +330,15 @@ impl<W: Widget, R: NavRoute> Widget for OnNavActionWidget<W, R> {
             .entity(entity)
             .observe(
                 move |trigger: On<'_, '_, PointerClick>,
+                      arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
                       disabled_q: Query<'_, '_, &UiDisabled>,
                       mut commands: Commands<'_, '_>| {
-                    if disabled_q.get(trigger.entity).is_ok_and(|d| d.0) {
+                    if crate::touch::should_suppress_touch_click(
+                        trigger.pointer.id,
+                        trigger.entity,
+                        arena.as_deref(),
+                    ) || disabled_q.get(trigger.entity).is_ok_and(|d| d.0)
+                    {
                         return;
                     }
                     dispatch_widget_binding(&mut commands, nav, &click_binding);
@@ -417,9 +423,15 @@ impl<W: Widget> Widget for OnNavSimpleWidget<W> {
             .entity(entity)
             .observe(
                 move |trigger: On<'_, '_, PointerClick>,
+                      arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
                       disabled_q: Query<'_, '_, &UiDisabled>,
                       mut commands: Commands<'_, '_>| {
-                    if disabled_q.get(trigger.entity).is_ok_and(|d| d.0) {
+                    if crate::touch::should_suppress_touch_click(
+                        trigger.pointer.id,
+                        trigger.entity,
+                        arena.as_deref(),
+                    ) || disabled_q.get(trigger.entity).is_ok_and(|d| d.0)
+                    {
                         return;
                     }
                     dispatch_simple_binding(&mut commands, nav, binding);
@@ -482,9 +494,15 @@ impl<W: Widget, T: Clone + core::fmt::Debug + Send + Sync + 'static> Widget
             .entity(entity)
             .observe(
                 move |trigger: On<'_, '_, PointerClick>,
+                      arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
                       disabled_q: Query<'_, '_, &UiDisabled>,
                       mut commands: Commands<'_, '_>| {
-                    if disabled_q.get(trigger.entity).is_ok_and(|d| d.0) {
+                    if crate::touch::should_suppress_touch_click(
+                        trigger.pointer.id,
+                        trigger.entity,
+                        arena.as_deref(),
+                    ) || disabled_q.get(trigger.entity).is_ok_and(|d| d.0)
+                    {
                         return;
                     }
                     commands.nav_pop_with_result(nav, click_val.clone());

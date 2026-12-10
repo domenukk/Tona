@@ -29,7 +29,7 @@ void main() {
           Widget buildScrubber(
             double rawVal, {
             bool isMacro = true,
-            TonaNumberUnit unit = TonaNumberUnit.normalized,
+            TonaUnit unit = TonaUnit.normalized,
           }) {
             return MaterialApp(
               home: Scaffold(
@@ -116,7 +116,7 @@ void main() {
 
           // Non-macro Hz parameter does not show inline pill slider
           await tester.pumpWidget(
-            buildScrubber(1200.0, isMacro: false, unit: TonaNumberUnit.hz),
+            buildScrubber(1200.0, isMacro: false, unit: TonaUnit.hz),
           );
           await tester.pump();
           expect(inlineSliderFinder, findsNothing);

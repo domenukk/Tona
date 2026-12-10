@@ -78,8 +78,10 @@ impl WasmStudioWorker {
                     req.code.as_deref().or(req.source.as_deref()),
                     req.event.as_ref(),
                 );
-                let lens = tonalang::lens::extract_document_lens(&code);
-                let compiled = tonalang::compile(&code);
+                let ws_files = &self.core.state().workspace_files;
+                let lens =
+                    tonalang::lens::extract_document_lens_arc_with_virtual_files(&code, ws_files);
+                let compiled = self.compile_with_host_resolution(&code);
                 let ev = req.event.as_ref();
                 let explicit_dur = req
                     .video_duration_seconds
@@ -296,8 +298,21 @@ impl WasmStudioWorker {
                         return Some((crate::wasm_dtos::error_response_val(message), false));
                     }
                 };
+                self.imported_manifest_json = Some(tree.manifest_json.clone());
+                self.sample_wav_blobs.retain(|k, _| {
+                    !k.trim()
+                        .trim_start_matches("./")
+                        .starts_with(tonalang::workspace::FROZEN_STEMS_SUBDIR_PREFIX)
+                });
                 let mut registered_any_sample = false;
                 for (rel_path, raw_bytes) in &tree.samples {
+                    let clean_rel = rel_path.trim().trim_start_matches("./");
+                    if clean_rel.starts_with(tonalang::workspace::FROZEN_STEMS_SUBDIR_PREFIX) {
+                        self.sample_wav_blobs
+                            .insert(String::from(clean_rel), raw_bytes.clone());
+                        registered_any_sample = true;
+                        continue;
+                    }
                     match self.register_sample_wav_bytes(rel_path, raw_bytes, true) {
                         Ok(_) => registered_any_sample = true,
                         Err(err) => tracing::warn!(
@@ -306,6 +321,7 @@ impl WasmStudioWorker {
                         ),
                     }
                 }
+                crate::precompiled_worklet::invalidate_worklet_compile_cache();
                 if registered_any_sample {
                     self.persist_samples_manifest_to_stores();
                     self.samples_manifest_dirty = true;
@@ -389,13 +405,20 @@ impl WasmStudioWorker {
                                 false,
                             ));
                         }
+                        self.imported_manifest_json = Some(manifest_json);
                     }
                     Err(err) => {
+                        self.imported_manifest_json = None;
                         tracing::debug!(
                             "import_seekable_tona_bundle_v3: optional project.json absent: {err}"
                         );
                     }
                 }
+                self.sample_wav_blobs.retain(|k, _| {
+                    !k.trim()
+                        .trim_start_matches("./")
+                        .starts_with(tonalang::workspace::FROZEN_STEMS_SUBDIR_PREFIX)
+                });
                 let mut extra_track_files: alloc::vec::Vec<(String, String)> =
                     alloc::vec::Vec::new();
                 let mut registered_any_sample = false;
@@ -410,6 +433,18 @@ impl WasmStudioWorker {
                             }
                             Err(err) => tracing::warn!(
                                 "import_seekable_tona_bundle_v3 text entry '{}' read warning: {err}",
+                                entry.name
+                            ),
+                        }
+                    } else if entry.compression == TonaBundleCompression::LosslessFlac24 {
+                        match reader.read_sample_slice(&entry.name, 0, entry.byte_len as usize) {
+                            Ok(raw_bytes) => {
+                                self.sample_wav_blobs
+                                    .insert(entry.name.clone(), raw_bytes.to_vec());
+                                registered_any_sample = true;
+                            }
+                            Err(err) => tracing::warn!(
+                                "import_seekable_tona_bundle_v3 frozen FLAC '{}' slice warning: {err}",
                                 entry.name
                             ),
                         }
@@ -462,6 +497,12 @@ impl WasmStudioWorker {
                         inserted_extra = true;
                     }
                 }
+                for (rel_path, _) in self.core.state().workspace_files.clone() {
+                    if rel_path.starts_with("patches/") {
+                        crate::precompiled_worklet::invalidate_worklet_compile_cache();
+                    }
+                }
+                crate::precompiled_worklet::invalidate_worklet_compile_cache();
                 if inserted_extra {
                     self.bump_workspace_cache_epoch();
                 }

@@ -178,7 +178,7 @@ extension _LeftCollapsibleBrowserCardsPart on LeftCollapsibleBrowserState {
   static TonaIcon _iconForCategory(String category) {
     return switch (category) {
       'All' => TonaIcon.widgets,
-      'Uploaded' => TonaIcon.folderPresets,
+      'Uploaded' || 'Saved' => TonaIcon.folderPresets,
       'Synths' => TonaIcon.waveform,
       'Drums' || 'Breaks' || 'Drum Kits' => TonaIcon.grid,
       'Keys' || 'Synth Presets' => TonaIcon.piano,
@@ -187,24 +187,30 @@ extension _LeftCollapsibleBrowserCardsPart on LeftCollapsibleBrowserState {
       'Dynamics' => TonaIcon.waveform,
       'Space' => TonaIcon.layers,
       'Color' => TonaIcon.fxBitCrush,
-      'FX' => TonaIcon.sparkles,
+      'FX' || 'FX Presets' => TonaIcon.sparkles,
       'Vocals' => TonaIcon.volumeUp,
-      'Templates' => TonaIcon.folderPresets,
+      'Templates' || 'Examples' => TonaIcon.musicLibrary,
+      'Visuals' => TonaIcon.sparkles,
+      BrowserCategories.patternsAndFills => TonaIcon.grid,
       _ => TonaIcon.widgets,
     };
   }
 
   static Color _colorForCategory(String category) {
     return switch (category) {
-      'Uploaded' => AppConstants.accentTeal,
+      'Uploaded' || 'Saved' => AppConstants.accentTeal,
       'Synths' || 'Synth Presets' => AppConstants.accentCyan,
-      'Drums' || 'Breaks' || 'Drum Kits' => AppConstants.accentCoral,
+      'Drums' ||
+      'Breaks' ||
+      'Drum Kits' ||
+      BrowserCategories.patternsAndFills => AppConstants.accentCoral,
       'Keys' => AppConstants.accentAmber,
       'Bass' => AppConstants.accentTeal,
       'EQ' || 'Dynamics' => const Color(0xFF40C4FF),
-      'Space' || 'Color' || 'FX' => AppConstants.accentLavender,
+      'Space' || 'Color' || 'FX' || 'FX Presets' => AppConstants.accentLavender,
       'Vocals' => AppConstants.accentRose,
-      'Templates' => AppConstants.accentAmber,
+      'Templates' || 'Examples' => AppConstants.accentAmber,
+      'Visuals' => AppConstants.accentLavender,
       _ => AppConstants.accentTeal,
     };
   }
@@ -250,7 +256,7 @@ extension _LeftCollapsibleBrowserCardsPart on LeftCollapsibleBrowserState {
                               ? darkenedCatColor.withValues(
                                 alpha: isLightMode ? 0.14 : 0.18,
                               )
-                              : theme.interactiveSurface,
+                              : Colors.transparent,
                       borderRadius: BorderRadius.circular(5.0),
                     ),
                     child: Center(
@@ -539,43 +545,63 @@ extension _LeftCollapsibleBrowserCardsPart on LeftCollapsibleBrowserState {
               ),
             ),
             if (item.tab != BrowserTab.effects) ...<Widget>[
-              const SizedBox(width: 2.0),
-              InkWell(
-                key: Key('browser_audition_button_${item.id}'),
-                onTap: () => _handleAudition(item),
-                borderRadius: BorderRadius.circular(5.0),
-                child: Container(
-                  width: 24.0,
-                  height: 24.0,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color:
-                        isAuditioning
-                            ? effectiveAmber.withValues(alpha: 0.18)
-                            : Colors.transparent,
+              const SizedBox(width: 3.0),
+              Tooltip(
+                message: 'Preview ${item.name}',
+                excludeFromSemantics: true,
+                child: Semantics(
+                  button: true,
+                  label: 'Preview ${item.name}',
+                  child: InkWell(
+                    key: Key('browser_audition_button_${item.id}'),
+                    onTap: () => _handleAudition(item),
                     borderRadius: BorderRadius.circular(5.0),
-                  ),
-                  child: TonaSvgIcon(
-                    TonaIcon.volumeUp,
-                    size: 13.0,
-                    color: isAuditioning ? effectiveAmber : theme.secondaryText,
+                    child: Container(
+                      width: 30.0,
+                      height: 30.0,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color:
+                            isAuditioning
+                                ? effectiveAmber.withValues(alpha: 0.18)
+                                : Colors.transparent,
+                        borderRadius: BorderRadius.circular(5.0),
+                      ),
+                      child: TonaSvgIcon(
+                        TonaIcon.volumeUp,
+                        size: 13.5,
+                        color:
+                            isAuditioning
+                                ? effectiveAmber
+                                : theme.secondaryText,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ],
-            const SizedBox(width: 1.0),
-            InkWell(
-              key: Key('browser_add_button_${item.id}'),
-              onTap: () => _handleAdd(item),
-              borderRadius: BorderRadius.circular(5.0),
-              child: Container(
-                width: 24.0,
-                height: 24.0,
-                alignment: Alignment.center,
-                child: TonaSvgIcon(
-                  TonaIcon.add,
-                  size: 12.0,
-                  color: isHighlighted ? effectiveTeal : theme.secondaryText,
+            const SizedBox(width: 3.0),
+            Tooltip(
+              message: 'Add ${item.name}',
+              excludeFromSemantics: true,
+              child: Semantics(
+                button: true,
+                label: 'Add ${item.name}',
+                child: InkWell(
+                  key: Key('browser_add_button_${item.id}'),
+                  onTap: () => _handleAdd(item),
+                  borderRadius: BorderRadius.circular(5.0),
+                  child: Container(
+                    width: 30.0,
+                    height: 30.0,
+                    alignment: Alignment.center,
+                    child: TonaSvgIcon(
+                      TonaIcon.add,
+                      size: 13.0,
+                      color:
+                          isHighlighted ? effectiveTeal : theme.secondaryText,
+                    ),
+                  ),
                 ),
               ),
             ),

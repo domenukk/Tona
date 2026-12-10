@@ -9,11 +9,13 @@ use alloc::{
 
 use audio_engine::dsp::{role_default_gain, role_from_name};
 use hashbrown::HashMap;
-pub(crate) use plugin_and_params::module_aliases_dur_to_length;
 pub use plugin_and_params::{
-    check_plugin_binary_warning, insert_normalized_node_param, resolve_external_plugin_constructor,
-    resolve_section_symbolic_enum_param, resolve_symbolic_enum_param,
+    check_external_io_host_warning, check_headless_external_io_warning,
+    check_headless_plugin_warning, check_plugin_binary_warning, insert_normalized_node_param,
+    resolve_external_plugin_constructor, resolve_section_symbolic_enum_param,
+    resolve_symbolic_enum_param,
 };
+pub(crate) use plugin_and_params::{module_aliases_dur_to_length, stamp_active_missing_policy};
 
 use crate::{
     evaluator::{
@@ -748,19 +750,27 @@ pub fn find_root_generator_ref<'a>(
         visited[visited_len] = current;
         visited_len += 1;
 
-        if let Some(cfg) = nodes.get(current)
-            && (is_generator_module(&cfg.module_type) || cfg.params.contains_key("bus_members"))
-        {
-            return current;
-        }
-
-        if let Some(conn) = connections.iter().find(|c| {
+        let upstream = connections.iter().find(|c| {
             c.target_id == current
                 && !c.is_modulation
                 && c.target_param.is_none()
                 && !c.source_id.contains("_send_")
                 && !c.source_id.ends_with("_strip")
-        }) {
+        });
+
+        if let Some(cfg) = nodes.get(current)
+            && (is_generator_module(&cfg.module_type) || cfg.params.contains_key("bus_members"))
+        {
+            let is_plugin_insert = matches!(
+                cfg.module_type.as_str(),
+                crate::types::constants::MODULE_VST3 | crate::types::constants::MODULE_CLAP
+            ) && upstream.is_some();
+            if !is_plugin_insert {
+                return current;
+            }
+        }
+
+        if let Some(conn) = upstream {
             current = conn.source_id.as_str();
         } else {
             break;

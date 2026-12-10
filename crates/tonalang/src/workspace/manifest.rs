@@ -4,6 +4,8 @@ use alloc::{string::String, vec::Vec};
 
 use serde::{Deserialize, Serialize};
 
+use super::audio_lock::AudioLockManifest;
+
 pub const DEFAULT_PROJECT_VERSION: u32 = 2;
 pub const DEFAULT_MASTER_SOURCE: &str = "main.tona";
 pub const DEFAULT_MASTER_BUS: &str = "out";
@@ -18,6 +20,9 @@ pub struct ProjectManifest {
     pub master: MasterTrackManifest,
     #[serde(default)]
     pub tracks: Vec<TrackManifestEntry>,
+    /// Optional reproducible audio version lock (engine, DSP profile, pinned models, frozen stems).
+    #[serde(default, skip_serializing_if = "AudioLockManifest::is_empty")]
+    pub audio_lock: AudioLockManifest,
 }
 
 const fn default_version() -> u32 {
@@ -141,6 +146,7 @@ impl ProjectManifest {
             },
             master: MasterTrackManifest::default(),
             tracks: Vec::new(),
+            audio_lock: AudioLockManifest::default(),
         }
     }
 

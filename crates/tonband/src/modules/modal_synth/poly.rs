@@ -418,10 +418,14 @@ impl ModalPolyVoice {
         rng: &mut fast_rands::StdRand,
     ) {
         let active_ch = chan_count.min(2);
-        let steal_damp = libm::pow(
-            STEAL_PER_SAMPLE_DAMP_REF,
-            REFERENCE_SAMPLE_RATE / f64::from(sample_rate.max(1.0)),
-        );
+        let steal_damp = if self.steal_rem > 0 {
+            libm::pow(
+                STEAL_PER_SAMPLE_DAMP_REF,
+                REFERENCE_SAMPLE_RATE / f64::from(sample_rate.max(1.0)),
+            )
+        } else {
+            1.0
+        };
         let mut peak = 0.0_f64;
         for i in 0..frames {
             let do_damp = if self.steal_rem > 0 {

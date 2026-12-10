@@ -5,7 +5,8 @@ use crate::{
     ffi::{StudioBridgeResponse, StudioInnerState},
     ffi_studio_state::{
         PersistedUserDevicePreset, StudioDomainEvent, apply_new_source_and_persist,
-        load_user_device_presets, persist_rendered_wav_into_state, persist_user_device_presets,
+        handle_delete_user_song_preset, handle_save_user_song_preset, load_user_device_presets,
+        load_user_song_presets, persist_rendered_wav_into_state, persist_user_device_presets,
         purge_retired_wav_from_state,
     },
     ffi_workspace_ext::resolve_script_track_ident,
@@ -62,12 +63,7 @@ fn validate_verbatim_candidate_source(
     source: &str,
 ) -> Result<(), String> {
     crate::ffi_studio_events::hydrate_missing_cas_samples_into_runtime(state);
-    let sample_keys: Vec<String> = state.runtime.sample_bank.keys().cloned().collect();
-    let compiled = crate::evaluator::bounce::compile_source_with_sample_keys(
-        source,
-        Some(&state.storage_dir),
-        &sample_keys,
-    );
+    let compiled = crate::ffi::compile_studio_source(state, source);
     if let Some(d) = compiled
         .diagnostics
         .iter()
@@ -423,6 +419,19 @@ pub fn handle_mixer_and_ergonomics_event(
                 Err(message) => Some(StudioBridgeResponse::Error { message }),
             }
         }
+        StudioDomainEvent::ListUserSongPresets => {
+            let presets = load_user_song_presets(state);
+            Some(StudioBridgeResponse::UserSongPresets {
+                presets,
+                saved: false,
+            })
+        }
+        StudioDomainEvent::SaveUserSongPreset(payload) => {
+            Some(handle_save_user_song_preset(state, payload))
+        }
+        StudioDomainEvent::DeleteUserSongPreset(payload) => {
+            Some(handle_delete_user_song_preset(state, payload))
+        }
         StudioDomainEvent::UpsertUserMacro(
             crate::ffi_studio_state::domain_events::UpsertUserMacroEventPayload {
                 name,
@@ -739,14 +748,8 @@ pub fn handle_mixer_and_ergonomics_event(
                             !crate::evaluator::bounce::is_internal_freeze_sample_path(retired_wav);
                         purge_retired_wav_from_state(state, retired_wav);
                         if custom_path {
-                            let sample_keys: Vec<String> =
-                                state.runtime.sample_bank.keys().cloned().collect();
                             let recompiled =
-                                crate::evaluator::bounce::compile_source_with_sample_keys(
-                                    &state.source,
-                                    Some(&state.storage_dir),
-                                    &sample_keys,
-                                );
+                                crate::ffi::compile_studio_source(state, &state.source);
                             if let Some(graph) = recompiled.graph {
                                 let search_dirs = [state.storage_dir.clone()];
                                 crate::runtime::sampler_loader::with_session_sample_search_dirs(

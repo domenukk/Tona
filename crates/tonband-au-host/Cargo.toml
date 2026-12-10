@@ -22,7 +22,7 @@ unused_comparisons = "deny"
 unused_parens = "deny"
 deprecated = "deny"
 unexpected_cfgs = { level = "deny", check-cfg = [
-  'cfg(feature, values("cxx", "lv2-sys", "webcam", "wasm-plugins", "python", "nih-plug", "full", "lite"))',
+  'cfg(feature, values("cxx", "lv2-sys", "webcam", "wasm-plugins", "python", "vst3-export", "full", "lite"))',
 ] }
 unsafe_op_in_unsafe_fn = "deny"
 
@@ -86,7 +86,7 @@ empty_enums = "allow"
 
 [package]
 name = "tonband-au-host"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 readme = "README.md"
@@ -100,16 +100,19 @@ workspace = true
 [dependencies]
 log = "0.4"
 crossbeam-channel = "0.5"
-audio_engine = { package = "tonband", path = "../tonband", version = "0.1.0", default-features = false, features = [
+audio_engine = { package = "tonband", path = "../tonband", version = "0.2.0", default-features = false, features = [
   "std",
   "all_modules",
 ] }
 [target.'cfg(target_os = "macos")'.dependencies]
-coreaudio-sys = { version = "0.2", default-features = false, features = ["audio_unit", "audio_toolbox"] }
-tonband-daemon-common = { path = "../tonband-daemon-common", version = "0.1.0" }
+coreaudio-sys = { version = "0.2", default-features = false, features = [
+  "audio_unit",
+  "audio_toolbox",
+] }
+tonband-daemon-common = { path = "../tonband-daemon-common", version = "0.2.0" }
 
 [dev-dependencies]
-tonband-daemon-common = { path = "../tonband-daemon-common", version = "0.1.0" }
+tonband-daemon-common = { path = "../tonband-daemon-common", version = "0.2.0" }
 
 [profile.release]
 opt-level = 3

@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../features/midi/midi.dart';
+import '../models/tona_unit.dart';
 import '../../features/preferences/theme_manager.dart';
 import '../constants/app_constants.dart';
 import '../models/studio_collab_models.dart';
@@ -313,29 +314,43 @@ class TactileRotaryKnob extends StatefulWidget {
       throw FormatException('Invalid numeric unit input: "$input"');
     }
 
-    final double converted = switch (sourceUnit) {
-      'khz' || 'k' => effTarget == 'khz' ? parsed : parsed * 1000.0,
-      'hz' => effTarget == 'khz' ? parsed * 0.001 : parsed,
-      'ms' =>
-        (effTarget == 's' ||
-                effTarget == 'sec' ||
-                (effTarget.isEmpty && max.isFinite && max <= 30.0))
-            ? parsed * 0.001
-            : parsed,
-      's' =>
-        (effTarget == 'ms' ||
-                (effTarget.isEmpty && max.isFinite && max >= 50.0))
-            ? parsed * 1000.0
-            : parsed,
-      'ct' =>
-        (effTarget == 'ct' || effTarget == 'cent' || effTarget == 'cents')
+    final parsedSourceUnit = TonaUnit.parse(sourceUnit);
+    final parsedTargetUnit = TonaUnit.parse(effTarget);
+    final double converted = switch (parsedSourceUnit) {
+      TonaUnit.khz =>
+        parsedTargetUnit == TonaUnit.khz
             ? parsed
-            : parsed * 0.01,
-      'st' =>
-        (effTarget == 'ct' || effTarget == 'cent' || effTarget == 'cents')
-            ? parsed * 100.0
+            : parsed * TonaUnit.khzToHzScale,
+      TonaUnit.hz =>
+        parsedTargetUnit == TonaUnit.khz
+            ? parsed * TonaUnit.hzToKhzScale
             : parsed,
-      '%' => (max.isFinite && max <= 2.0001) ? parsed * 0.01 : parsed,
+      TonaUnit.ms =>
+        (parsedTargetUnit == TonaUnit.seconds ||
+                (parsedTargetUnit == TonaUnit.normalized &&
+                    max.isFinite &&
+                    max <= TonaUnit.secondsMaxBoundForMsHeuristic))
+            ? parsed * TonaUnit.msToSecondsScale
+            : parsed,
+      TonaUnit.seconds =>
+        (parsedTargetUnit == TonaUnit.ms ||
+                (parsedTargetUnit == TonaUnit.normalized &&
+                    max.isFinite &&
+                    max >= 50.0))
+            ? parsed * TonaUnit.secondsToMsScale
+            : parsed,
+      TonaUnit.cents =>
+        parsedTargetUnit == TonaUnit.cents
+            ? parsed
+            : parsed * TonaUnit.centsToSemitoneScale,
+      TonaUnit.semitones =>
+        parsedTargetUnit == TonaUnit.cents
+            ? parsed * TonaUnit.semitoneToCentsScale
+            : parsed,
+      TonaUnit.percent =>
+        (max.isFinite && max <= 2.0001)
+            ? parsed * TonaUnit.percentToUnitScale
+            : parsed,
       _ => parsed,
     };
 

@@ -46,6 +46,31 @@ pub struct PhoneVocabulary {
 }
 
 impl PhoneVocabulary {
+    /// Parses a `phone_set.json` UTF-8 string into a [`PhoneVocabulary`].
+    ///
+    /// # Errors
+    /// Returns an error string if the JSON is invalid or contains zero tokens.
+    pub fn from_json_str(raw: &str) -> Result<Self, String> {
+        let tokens = serde_json::from_str::<Vec<String>>(raw)
+            .map_err(|err| alloc::format!("Invalid phone_set.json: {err}"))?;
+        if tokens.is_empty() {
+            return Err(String::from(
+                "phone_set.json must contain at least one token",
+            ));
+        }
+        Ok(Self::from_token_iter(tokens.iter().map(String::as_str)))
+    }
+
+    /// Parses raw UTF-8 `phone_set.json` bytes into a [`PhoneVocabulary`].
+    ///
+    /// # Errors
+    /// Returns an error string if the bytes are not valid UTF-8, invalid JSON, or empty.
+    pub fn from_json_bytes(raw: &[u8]) -> Result<Self, String> {
+        let text = core::str::from_utf8(raw)
+            .map_err(|err| alloc::format!("phone_set.json is not valid UTF-8: {err}"))?;
+        Self::from_json_str(text)
+    }
+
     /// Builds the vocabulary from an optional `phone_set.json` path, falling back cleanly to
     /// the compiled-in [`ZHEN_PHONE_SET`] table.
     #[must_use]
@@ -54,21 +79,10 @@ impl PhoneVocabulary {
             && path.is_file()
         {
             match std::fs::read_to_string(path) {
-                Ok(raw) => match serde_json::from_str::<Vec<String>>(&raw) {
-                    Ok(tokens) if !tokens.is_empty() => {
-                        return Self::from_token_iter(tokens.iter().map(String::as_str));
-                    }
-                    Ok(_) => {
-                        crate::logging::debug!(
-                            "Empty phone_set.json at {}; using builtin table",
-                            path.display()
-                        );
-                    }
+                Ok(raw) => match Self::from_json_str(&raw) {
+                    Ok(vocab) => return vocab,
                     Err(err) => {
-                        crate::logging::debug!(
-                            "Invalid phone_set.json at {} ({err}); using builtin table",
-                            path.display()
-                        );
+                        crate::logging::debug!("{err} at {}; using builtin table", path.display());
                     }
                 },
                 Err(err) => {

@@ -17,6 +17,7 @@ from typing import Any, Protocol
 from audio_signal import (
     DB_DECIMALS,
     HAS_SCIPY,
+    HAS_NUMPY,
     NO_SIGNAL_DBFS,
     PROBE_BANDS_HZ,
     RATIO_DECIMALS,
@@ -30,10 +31,12 @@ from audio_signal import (
     report_dbfs,
     rms,
     to_dbfs,
+    welch_psd,
 )
 
-if HAS_SCIPY:
+if HAS_NUMPY:
     import numpy as np
+if HAS_SCIPY:
     from scipy import signal as scipy_signal
 
 
@@ -463,6 +466,18 @@ def measure_band_energy(mono: Any, band: FrequencyBand, sample_rate: int) -> flo
         )
         filtered = scipy_signal.sosfilt(sos, np.asarray(mono, dtype=np.float64))
         return float(np.mean(filtered**2))
+
+    if HAS_NUMPY:
+        low_hz = max(0.0, band.low_hz)
+        high_hz = min(nyquist_hz, band.high_hz)
+        if low_hz >= high_hz:
+            return 0.0
+        freqs, psd = welch_psd(mono, float(sample_rate), min(8192, len(mono)))
+        mask = (freqs >= low_hz) & (freqs <= high_hz)
+        if int(np.count_nonzero(mask)) >= 2:
+            return float(np.trapezoid(psd[mask], freqs[mask]))
+        if int(np.count_nonzero(mask)) == 1 and freqs.size > 1:
+            return float(psd[mask][0]) * float(freqs[1] - freqs[0])
 
     probes = [f for f in PROBE_BANDS_HZ if band.low_hz <= f <= band.high_hz]
     n = len(mono)

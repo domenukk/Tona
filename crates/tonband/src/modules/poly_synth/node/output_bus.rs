@@ -32,7 +32,6 @@ impl PolySynthNode {
         const TREMOLO_MIN_DEPTH: f32 = 0.0001;
         const TREMOLO_MIN_RATE: f32 = 0.0001;
         const TREMOLO_MOD_SCALE: f32 = 0.45;
-        const RECON_ALPHA: f32 = 1.0;
 
         if !any_voice_rendered
             && self
@@ -94,9 +93,9 @@ impl PolySynthNode {
                 let clean_val = if out_val.is_finite() { out_val } else { 0.0 };
                 self.dc_y[c] = clean_val;
                 let clipped = crate::dsp::soft_clip(clean_val);
-                self.lp_out[c][0] += RECON_ALPHA * (clipped - self.lp_out[c][0]);
-                self.lp_out[c][1] += RECON_ALPHA * (self.lp_out[c][0] - self.lp_out[c][1]);
-                out_raw[idx] = self.lp_out[c][1];
+                self.lp_out[c][0] = clipped;
+                self.lp_out[c][1] = clipped;
+                out_raw[idx] = clipped;
             }
         }
     }

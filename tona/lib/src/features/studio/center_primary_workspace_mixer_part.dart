@@ -252,35 +252,47 @@ extension _CenterPrimaryWorkspaceMixerPart on _CenterPrimaryWorkspaceState {
     return SizedBox(
       key: key,
       width: 22.0,
-      child: LayoutBuilder(
-        builder: (BuildContext context, BoxConstraints box) {
-          final h = box.maxHeight.isFinite ? box.maxHeight : 140.0;
-          final accepted = TactileLogFader.resolveVisibleScaleTicks(
-            heightPx: h,
-            maxDb: maxDb,
-          );
-          if (accepted.isEmpty) return const SizedBox.shrink();
-          return Stack(
-            clipBehavior: Clip.none,
-            children: <Widget>[
-              for (final (double db, double top) in accepted)
-                Positioned(
-                  right: 1.0,
-                  top: top,
-                  child: Text(
-                    db > 0 ? '+${db.round()}' : '${db.round()}',
-                    style: _mixerMonoStyle(
-                      db == 0.0
-                          ? studioTheme.primaryText.withValues(alpha: 0.72)
-                          : studioTheme.mutedText,
-                      fontSize: 10.0,
-                      fontWeight: db == 0.0 ? FontWeight.w700 : FontWeight.w500,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 13.8, bottom: 4.8),
+        child: LayoutBuilder(
+          builder: (BuildContext context, BoxConstraints box) {
+            final h = box.maxHeight.isFinite ? box.maxHeight : 140.0;
+            final accepted = TactileLogFader.resolveVisibleScaleTicks(
+              heightPx: h,
+              maxDb: maxDb,
+            );
+            if (accepted.isEmpty) return const SizedBox.shrink();
+            return Stack(
+              clipBehavior: Clip.none,
+              children: <Widget>[
+                for (final (double db, double top) in accepted)
+                  Positioned(
+                    right: 1.0,
+                    top: top + 2.0,
+                    child: Text(
+                      db > 0 ? '+${db.round()}' : '${db.round()}',
+                      style: TextStyle(
+                        fontFamily: AppConstants.uiFontFamily,
+                        fontSize: 10.0,
+                        height: 1.0,
+                        fontWeight:
+                            db == 0.0 ? FontWeight.w700 : FontWeight.w500,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                        color:
+                            db == 0.0
+                                ? studioTheme.primaryText.withValues(
+                                  alpha: 0.78,
+                                )
+                                : studioTheme.mutedText,
+                      ),
                     ),
                   ),
-                ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }

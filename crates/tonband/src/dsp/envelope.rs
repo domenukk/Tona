@@ -96,6 +96,20 @@ impl LiteEnvelope {
         self.is_fade_out = false;
     }
 
+    /// Click-free retrigger: restarts the `Attack` stage from the *current* level when the
+    /// envelope is still audible (decay / sustain / release tail), instead of snapping to
+    /// `0.0` and producing a one-sample discontinuity. Behaves exactly like [`Self::trigger`]
+    /// when the envelope is idle.
+    #[inline]
+    pub const fn retrigger(&mut self) {
+        if self.is_idle() || self.current_level <= 0.0 {
+            self.trigger();
+        } else {
+            self.state = EnvelopeState::Attack;
+            self.is_fade_out = false;
+        }
+    }
+
     /// Legato trigger: preserves the current envelope stage and level when already
     /// active in `Attack`, `Decay`, or `Sustain`; only transitions to `Attack` if
     /// currently `Idle` or `Release`.

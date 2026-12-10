@@ -218,6 +218,10 @@ pub fn append_dynamic_call_param_completions(
                 "Vocal engine (#formant, #flm, #pocket_tts, #flm_rvq, #edge0)",
             ),
             (
+                "fallback",
+                "Explicit fallback vocal engine used with a warning when `model:` is not installed (e.g. #formant)",
+            ),
+            (
                 "vowel",
                 "Sustained vowel without lyrics (#aah, #ooh, #eh, #ee, #oh)",
             ),

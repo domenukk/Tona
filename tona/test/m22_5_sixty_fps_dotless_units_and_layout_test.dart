@@ -24,47 +24,46 @@ void main() {
       testWidgets(
         '1. InCodeScrubberWidget emits canonical dotless SPEC.md units (140hz, 1.45khz, 4bars, -6.00db, 20.0ms) and TonaSyntaxTextController drops Appendix B keywords',
         (WidgetTester tester) async {
-          Widget buildScrubber(double rawVal, TonaNumberUnit unit) =>
-              MaterialApp(
-                home: Scaffold(
-                  body: Center(
-                    child: InCodeScrubberWidget(
-                      tokenSpan: InCodeTokenSpan(
-                        lineIndex: 1,
-                        startChar: 0,
-                        endChar: 8,
-                        rawValue: rawVal,
-                        unit: unit,
-                        targetParamName: 'test_param',
-                      ),
-                      onValueChanged: (_) {},
-                      onScrubEnd: () {},
-                    ),
+          Widget buildScrubber(double rawVal, TonaUnit unit) => MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: InCodeScrubberWidget(
+                  tokenSpan: InCodeTokenSpan(
+                    lineIndex: 1,
+                    startChar: 0,
+                    endChar: 8,
+                    rawValue: rawVal,
+                    unit: unit,
+                    targetParamName: 'test_param',
                   ),
+                  onValueChanged: (_) {},
+                  onScrubEnd: () {},
                 ),
-              );
+              ),
+            ),
+          );
 
-          await tester.pumpWidget(buildScrubber(140.0, TonaNumberUnit.hz));
+          await tester.pumpWidget(buildScrubber(140.0, TonaUnit.hz));
           expect(find.text('140'), findsOneWidget);
           expect(find.text('hz'), findsOneWidget);
           expect(find.text('.hz'), findsNothing);
 
-          await tester.pumpWidget(buildScrubber(1450.0, TonaNumberUnit.hz));
+          await tester.pumpWidget(buildScrubber(1450.0, TonaUnit.hz));
           expect(find.text('1.45'), findsOneWidget);
           expect(find.text('khz'), findsOneWidget);
           expect(find.text('.khz'), findsNothing);
 
-          await tester.pumpWidget(buildScrubber(4.0, TonaNumberUnit.bars));
+          await tester.pumpWidget(buildScrubber(4.0, TonaUnit.bars));
           expect(find.text('4'), findsOneWidget);
           expect(find.text('bars'), findsOneWidget);
           expect(find.text('.bars'), findsNothing);
 
-          await tester.pumpWidget(buildScrubber(-6.0, TonaNumberUnit.db));
+          await tester.pumpWidget(buildScrubber(-6.0, TonaUnit.db));
           expect(find.text('-6.00'), findsOneWidget);
           expect(find.text('db'), findsOneWidget);
           expect(find.text('.db'), findsNothing);
 
-          await tester.pumpWidget(buildScrubber(20.0, TonaNumberUnit.ms));
+          await tester.pumpWidget(buildScrubber(20.0, TonaUnit.ms));
           expect(find.text('20.0'), findsOneWidget);
           expect(find.text('ms'), findsOneWidget);
           expect(find.text('.ms'), findsNothing);

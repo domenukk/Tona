@@ -552,21 +552,26 @@ type DragBoundaryQuery<'w, 's> = Query<
     ),
 >;
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
 fn handle_drag_start(
-    trigger: On<'_, '_, PointerDragStart>,
+    mut trigger: On<'_, '_, PointerDragStart>,
     header_query: Query<'_, '_, &SubWindowHeader>,
     mut window_query: DragStartWinQuery<'_, '_>,
     drag_boundary_query: DragBoundaryQuery<'_, '_>,
     mut z_mgr: Option<ResMut<'_, super::controls::WindowZOrderManager>>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
     mut commands: Commands<'_, '_>,
 ) {
     let Ok(header) = header_query.get(trigger.entity) else {
         return;
     };
+    if let (Some(key), Some(a)) = (
+        crate::touch::touch_pointer_key(trigger.pointer.id),
+        arena.as_deref_mut(),
+    ) && !a.claim_pointer(key, header.parent_window)
+    {
+        return;
+    }
+    trigger.propagate(false);
     let Ok((mut node, mut state, w_cached, w_comp, w_ui_gt, w_gt, style_opt)) =
         window_query.get_mut(header.parent_window)
     else {
@@ -632,13 +637,10 @@ fn handle_drag_start(
         .set_parent_in_place(state.drag_boundary);
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
 fn handle_drag(
-    trigger: On<'_, '_, PointerDrag>,
+    mut trigger: On<'_, '_, PointerDrag>,
     ui_scale: Option<Res<'_, UiScale>>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
     header_query: Query<'_, '_, &SubWindowHeader>,
     mut window_query: Query<
         '_,
@@ -655,6 +657,14 @@ fn handle_drag(
     let Ok(header) = header_query.get(trigger.entity) else {
         return;
     };
+    if let (Some(key), Some(a)) = (
+        crate::touch::touch_pointer_key(trigger.pointer.id),
+        arena.as_deref_mut(),
+    ) && !a.claim_pointer(key, header.parent_window)
+    {
+        return;
+    }
+    trigger.propagate(false);
     let Ok((mut node, state, w_cached, w_comp)) = window_query.get_mut(header.parent_window) else {
         return;
     };
@@ -737,11 +747,15 @@ fn handle_drag_end(
     header_query: Query<'_, '_, &SubWindowHeader>,
     mut window_query: DragEndWinQuery<'_, '_>,
     dock_query: DragEndDockQuery<'_, '_>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
     mut commands: Commands<'_, '_>,
 ) {
     let Ok(header) = header_query.get(trigger.entity) else {
         return;
     };
+    if let Some(a) = arena.as_deref_mut() {
+        a.release_owner(header.parent_window);
+    }
     let Ok((mut node, mut state, w_cached, w_comp, w_ui_gt, w_gt, opt_win_key, style_opt)) =
         window_query.get_mut(header.parent_window)
     else {

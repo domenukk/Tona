@@ -4,6 +4,7 @@ import 'dart:io' as io show Directory, File, Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../models/code_pad_modes.dart';
 import '../models/studio_preferences_models.dart';
 import 'preferences_web_storage.dart';
 
@@ -18,12 +19,18 @@ class StudioEditorConfig {
     required this.enableLigatures,
     required this.showMinimap,
     required this.relativeLineNumbers,
+    this.startInCodeFirstMode = false,
+    this.inlinePlayhead = true,
+    this.inlineVizMode = CodePadInlineVizMode.compact,
   });
 
   final double fontSize;
   final bool enableLigatures;
   final bool showMinimap;
   final bool relativeLineNumbers;
+  final bool startInCodeFirstMode;
+  final bool inlinePlayhead;
+  final CodePadInlineVizMode inlineVizMode;
 }
 
 /// Device-local hardware and display configuration persisted to `device_config.json` (M6.1).
@@ -232,6 +239,9 @@ class UserPrefs {
     this.editorLigatures = true,
     this.editorMinimap = true,
     this.editorRelativeLineNumbers = false,
+    this.startInCodeFirstMode = false,
+    this.editorInlinePlayhead = true,
+    this.editorInlineVizMode = CodePadInlineVizMode.compact,
     this.keymapProfile = kDefaultStudioKeymapProfile,
     this.customKeyBindings = const <String, String>{},
     this.displayName = 'Producer',
@@ -248,6 +258,9 @@ class UserPrefs {
   final bool editorLigatures;
   final bool editorMinimap;
   final bool editorRelativeLineNumbers;
+  final bool startInCodeFirstMode;
+  final bool editorInlinePlayhead;
+  final CodePadInlineVizMode editorInlineVizMode;
   final bool autoGenerateAuditionSnippet;
   final String keymapProfile;
   final String displayName;
@@ -267,6 +280,9 @@ class UserPrefs {
     bool? editorLigatures,
     bool? editorMinimap,
     bool? editorRelativeLineNumbers,
+    bool? startInCodeFirstMode,
+    bool? editorInlinePlayhead,
+    CodePadInlineVizMode? editorInlineVizMode,
     String? keymapProfile,
     Map<String, String>? customKeyBindings,
     String? displayName,
@@ -283,6 +299,9 @@ class UserPrefs {
     editorMinimap: editorMinimap ?? this.editorMinimap,
     editorRelativeLineNumbers:
         editorRelativeLineNumbers ?? this.editorRelativeLineNumbers,
+    startInCodeFirstMode: startInCodeFirstMode ?? this.startInCodeFirstMode,
+    editorInlinePlayhead: editorInlinePlayhead ?? this.editorInlinePlayhead,
+    editorInlineVizMode: editorInlineVizMode ?? this.editorInlineVizMode,
     keymapProfile: keymapProfile ?? this.keymapProfile,
     customKeyBindings: customKeyBindings ?? this.customKeyBindings,
     displayName: displayName ?? this.displayName,
@@ -301,6 +320,9 @@ class UserPrefs {
     'editor_ligatures': editorLigatures,
     'editor_minimap': editorMinimap,
     'editor_relative_line_numbers': editorRelativeLineNumbers,
+    CodePadConstants.prefKeyStartInCodeFirstMode: startInCodeFirstMode,
+    CodePadConstants.prefKeyInlinePlayhead: editorInlinePlayhead,
+    CodePadConstants.prefKeyInlineVizMode: editorInlineVizMode.wireValue,
     'keymap_profile': keymapProfile,
     'custom_key_bindings': customKeyBindings,
     'display_name': displayName,
@@ -325,6 +347,13 @@ class UserPrefs {
     editorMinimap: json['editor_minimap'] as bool? ?? true,
     editorRelativeLineNumbers:
         json['editor_relative_line_numbers'] as bool? ?? false,
+    startInCodeFirstMode:
+        json[CodePadConstants.prefKeyStartInCodeFirstMode] as bool? ?? false,
+    editorInlinePlayhead:
+        json[CodePadConstants.prefKeyInlinePlayhead] as bool? ?? true,
+    editorInlineVizMode: CodePadInlineVizMode.fromWire(
+      json[CodePadConstants.prefKeyInlineVizMode] as String?,
+    ),
     keymapProfile: migrateStudioKeymapProfileLabel(
       json['keymap_profile'] as String?,
     ),

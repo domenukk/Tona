@@ -476,8 +476,11 @@ class _TimelineRulerAndMarkersState extends State<TimelineRulerAndMarkers>
                 .clamp(0.0, _totalBeats)
                 .toDouble()
             : target;
-    widget.controller.seekToBeat(finalBeat);
-    widget.onSeek?.call(finalBeat);
+    widget.controller.seekToBeat(finalBeat, wrapToLoop: false);
+    if (widget.onSeek != null &&
+        widget.onSeek != widget.controller.seekToBeat) {
+      widget.onSeek!(finalBeat);
+    }
     if (mounted) setState(() {});
   }
 
@@ -585,13 +588,29 @@ class _TimelineRulerAndMarkersState extends State<TimelineRulerAndMarkers>
       color: studioTheme.surface,
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          final maxW = constraints.maxWidth;
-          final clampedStartX = loopStartX.clamp(-100.0, maxW + 100.0);
-          final clampedEndX = loopEndX.clamp(-100.0, maxW + 100.0);
-          final displayW = math.max(16.0, clampedEndX - clampedStartX);
+          const double minLoopBarWidth = 16.0;
+          const double loopHandleWidth = 22.0;
+          const double loopEdgeOverflowEpsilon = 2.0;
+          final maxW = math.max(0.0, constraints.maxWidth);
+          final double clampedStartX =
+              maxW <= minLoopBarWidth
+                  ? 0.0
+                  : loopStartX.clamp(0.0, maxW - minLoopBarWidth);
+          final double clampedEndX =
+              maxW <= 0.0
+                  ? 0.0
+                  : loopEndX.clamp(
+                    math.min(maxW, clampedStartX + minLoopBarWidth),
+                    maxW,
+                  );
+          final displayW = math.max(0.0, clampedEndX - clampedStartX);
+          final maxHandleLeft = math.max(0.0, maxW - loopHandleWidth);
+          final leftHandleOffscreen = loopStartX < -loopEdgeOverflowEpsilon;
+          final rightHandleOffscreen =
+              loopEndX > maxW + loopEdgeOverflowEpsilon;
 
           return Stack(
-            clipBehavior: Clip.none,
+            clipBehavior: Clip.hardEdge,
             children: <Widget>[
               Positioned.fill(
                 child: GestureDetector(
@@ -631,9 +650,7 @@ class _TimelineRulerAndMarkersState extends State<TimelineRulerAndMarkers>
                     ),
                     alignment: Alignment.centerLeft,
                     child: Padding(
-                      padding: EdgeInsets.only(
-                        left: math.max(18.0, -clampedStartX + 18.0),
-                      ),
+                      padding: const EdgeInsets.only(left: 18.0),
                       child: Container(
                         key: const Key('timeline_loop_brace_label_badge'),
                         height: 12.0,
@@ -652,7 +669,7 @@ class _TimelineRulerAndMarkersState extends State<TimelineRulerAndMarkers>
                             ),
                             const SizedBox(width: 3.0),
                             Text(
-                              '${loopStartX < -2.0 ? '← ' : ''}${widget.controller.formatLoopBarRangeLabel()}${loopEndX > maxW + 2.0 ? ' →' : ''}',
+                              '${leftHandleOffscreen ? '← ' : ''}${widget.controller.formatLoopBarRangeLabel()}${rightHandleOffscreen ? ' →' : ''}',
                               maxLines: 1,
                               overflow: TextOverflow.clip,
                               style: _rulerMonoStyle(
@@ -669,10 +686,13 @@ class _TimelineRulerAndMarkersState extends State<TimelineRulerAndMarkers>
                 ),
               ),
               _buildLoopHandle(
-                left: math.max(0.0, clampedStartX - 8.0),
+                left: (loopStartX - 8.0).clamp(0.0, maxHandleLeft),
                 gestureKey: const Key('timeline_loop_brace_handle_left'),
                 badgeKey: const Key('timeline_loop_brace_handle_left_badge'),
-                activeAmber: activeAmber,
+                activeAmber:
+                    leftHandleOffscreen
+                        ? activeAmber.withValues(alpha: 0.45)
+                        : activeAmber,
                 onDoubleTap: () {
                   _updateLoopLive(0.0, math.max(1.0, _loopEndBeat));
                   _commitLoop();
@@ -681,10 +701,13 @@ class _TimelineRulerAndMarkersState extends State<TimelineRulerAndMarkers>
                 onDragUpdate: _onLeftHandleDrag,
               ),
               _buildLoopHandle(
-                left: math.max(0.0, clampedEndX - 14.0),
+                left: (loopEndX - 14.0).clamp(0.0, maxHandleLeft),
                 gestureKey: const Key('timeline_loop_brace_handle_right'),
                 badgeKey: const Key('timeline_loop_brace_handle_right_badge'),
-                activeAmber: activeAmber,
+                activeAmber:
+                    rightHandleOffscreen
+                        ? activeAmber.withValues(alpha: 0.45)
+                        : activeAmber,
                 onDoubleTap: () {
                   _updateLoopLive(
                     _loopStartBeat,

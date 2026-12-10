@@ -100,6 +100,7 @@ class _TimelineIntegratedTrackHeaderState
           const SizedBox(width: 2.0),
           TrackInstrumentBadgeButton(
             trackId: strip.trackId,
+            controller: c,
             badgeLabel: resolveTrackInstrumentBadgeLabel(c, strip.trackId),
             isFrozen: isFrozen,
             studioTheme: st,

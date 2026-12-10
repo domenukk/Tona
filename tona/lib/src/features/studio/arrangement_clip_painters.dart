@@ -47,6 +47,12 @@ String _stripLeadingTrackDigits(String raw) {
   return i > 0 && i < raw.length ? raw.substring(i) : raw;
 }
 
+bool _hasNonFlatClipAutomation(List<Offset> pts) {
+  if (pts.length < 2) return false;
+  if (pts.length > 2) return true;
+  return (pts[0].dy - pts[1].dy).abs() >= 1e-4;
+}
+
 /// Projects a melodic `.vs` clip's `NoteEntry` list and sequence metadata from `controller.lens.melodicSequences`.
 ({
   int seqIndex,
@@ -411,12 +417,14 @@ class _InteractiveArrangementClipCardState
     InteractiveArrangementClipCard.debugContentProjectionComputeCount++;
     final trackLower = displayClip.trackId.toLowerCase();
     final strippedLower = _stripLeadingTrackDigits(trackLower);
+    final stripNameLower = _stripLeadingTrackDigits(strip.name.toLowerCase());
     final matchedInst =
         lens.instruments
             .where(
               (i) =>
                   i.instrumentId.toLowerCase() == trackLower ||
-                  i.instrumentId.toLowerCase() == strippedLower,
+                  i.instrumentId.toLowerCase() == strippedLower ||
+                  i.instrumentId.toLowerCase() == stripNameLower,
             )
             .firstOrNull;
     final trackModType = matchedInst?.moduleType;
@@ -426,7 +434,8 @@ class _InteractiveArrangementClipCardState
         .where(
           (d) =>
               d.instrumentId.toLowerCase() == trackLower ||
-              d.instrumentId.toLowerCase() == strippedLower,
+              d.instrumentId.toLowerCase() == strippedLower ||
+              d.instrumentId.toLowerCase() == stripNameLower,
         )
         .toList(growable: false);
     if (drumCandidates.isNotEmpty) {
@@ -659,10 +668,12 @@ class _InteractiveArrangementClipCardState
                               child: GestureDetector(
                                 key: Key('clip_slip_handle_${clip.clipId}'),
                                 behavior: HitTestBehavior.opaque,
-                                onSecondaryTap:
-                                    () => controller.toggleArrangementClipMute(
-                                      clip.clipId,
-                                    ),
+                                onSecondaryTapUp:
+                                    (TapUpDetails details) =>
+                                        _showArrangementClipContextMenu(
+                                          context,
+                                          details.globalPosition,
+                                        ),
                                 onTapUp:
                                     (TapUpDetails d) =>
                                         _onBodyTapUp(d, clipW, clipH),
@@ -761,7 +772,10 @@ class _InteractiveArrangementClipCardState
                                               cachedProjection.drumSteps,
                                           showAutomationOverlay:
                                               controller
-                                                  .automationLanesExpanded,
+                                                  .automationLanesExpanded ||
+                                              _hasNonFlatClipAutomation(
+                                                displayClip.automationPoints,
+                                              ),
                                           paintBreakpointDots: false,
                                           isLightMode: isLightMode,
                                           playheadBeat: -1.0,
@@ -807,7 +821,10 @@ class _InteractiveArrangementClipCardState
                             isSelected: isSelected,
                             isLightMode: isLightMode,
                           ),
-                          if (controller.automationLanesExpanded &&
+                          if ((controller.automationLanesExpanded ||
+                                  _hasNonFlatClipAutomation(
+                                    clip.automationPoints,
+                                  )) &&
                               showInteractiveDetails &&
                               !shouldPanTimelineOnBodyDrag &&
                               !_isSlipGesture &&
@@ -840,7 +857,10 @@ class _InteractiveArrangementClipCardState
                             isSelected: isSelected,
                             isLightMode: isLightMode,
                           ),
-                          if (controller.automationLanesExpanded &&
+                          if ((controller.automationLanesExpanded ||
+                                  _hasNonFlatClipAutomation(
+                                    clip.automationPoints,
+                                  )) &&
                               showInteractiveDetails &&
                               !shouldPanTimelineOnBodyDrag &&
                               !_isSlipGesture)
@@ -908,22 +928,25 @@ class _InteractiveArrangementClipCardState
           );
     }
 
+    final tool = controller.activeEditTool;
     if (controller.arranger.checkAndRecordClipTapForDoubleTap(
       clip.clipId,
       dx,
     )) {
-      final tapX = controller.arranger.takeDoubleTapLocalX();
-      final frac =
-          (tapX != null && clipW > 0.0 && tapX > 0.0)
-              ? (tapX / clipW).clamp(0.02, 0.98)
-              : 0.5;
-      controller.splitArrangementClipAtBeat(
-        clip.clipId,
-        snapSplit(frac, allowMid: true),
-      );
+      controller.arranger.takeDoubleTapLocalX();
+      if (tool == 'razor') {
+        controller.splitArrangementClipAtBeat(
+          clip.clipId,
+          snapSplit((dx / clipW).clamp(0.02, 0.98)),
+        );
+      } else if (tool == 'warp' && clip.isAudioClip) {
+        _handleWarpToolTapOnBody(dx, clipW);
+      } else {
+        controller.selectArrangementClip(clip.clipId, trackId: strip.trackId);
+        controller.dockingEngine.setBottomCollapsed(false);
+      }
       return;
     }
-    final tool = controller.activeEditTool;
     if (tool == 'razor') {
       controller.splitArrangementClipAtBeat(
         clip.clipId,

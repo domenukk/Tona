@@ -481,6 +481,55 @@ extension _CommandPaletteModalItemsExt on CommandPaletteModalState {
             },
           ),
           (
+            id: 'action_toggle_code_first_mode',
+            title: 'Toggle Code-First Full-Stage Mode',
+            subtitle: 'Code Pad',
+            badge: ctrl.isCodeFirstMode ? 'Split' : 'Full Stage',
+            icon:
+                ctrl.isCodeFirstMode
+                    ? TonaIcon.fullscreenExit
+                    : TonaIcon.fullscreen,
+            kw: const <String>[
+              'code',
+              'first',
+              'fullscreen',
+              'live',
+              'pad',
+              'stage',
+            ],
+            run: ctrl.toggleCodeFirstMode,
+          ),
+          (
+            id: 'action_toggle_code_play_lock',
+            title: 'Toggle Code Pad Play / Tweak Lock',
+            subtitle: 'Code Pad',
+            badge: ctrl.isCodePadPerformMode ? 'Play' : 'Edit',
+            icon: TonaIcon.touchApp,
+            kw: const <String>['play', 'lock', 'tweak', 'scrub', 'touch'],
+            run: () {
+              if (!ctrl.codeDrawerVisible) ctrl.setCodeDrawerVisible(true);
+              ctrl.toggleCodePadInteractionMode();
+            },
+          ),
+          (
+            id: 'action_toggle_code_inline_playhead',
+            title: 'Toggle Inline Code Playhead',
+            subtitle: 'Code Pad',
+            badge: ctrl.preferencesVm.editorInlinePlayhead ? 'On' : 'Off',
+            icon: TonaIcon.followPlayhead,
+            kw: const <String>['playhead', 'highlight', 'beat', 'code'],
+            run: () => unawaited(ctrl.toggleCodePadInlinePlayhead()),
+          ),
+          (
+            id: 'action_cycle_code_inline_viz',
+            title: 'Cycle Inline Code Visualizers',
+            subtitle: 'Code Pad',
+            badge: ctrl.preferencesVm.editorInlineVizMode.label,
+            icon: TonaIcon.oscilloscope,
+            kw: const <String>['visualizer', 'scope', 'meter', 'inline'],
+            run: () => unawaited(ctrl.cycleCodePadInlineVizMode()),
+          ),
+          (
             id: 'action_toggle_history_dock',
             title: 'Toggle Version History',
             subtitle: 'Project Snapshots',
@@ -581,6 +630,7 @@ extension _CommandPaletteModalItemsExt on CommandPaletteModalState {
       'Phaser',
       'Bitcrusher',
       'Distortion',
+      'Neural Amp',
       'Overdrive',
       'Saturation',
       'Wavefolder',
@@ -921,8 +971,44 @@ extension _CommandPaletteModalItemsExt on CommandPaletteModalState {
   }
 
   TonaIcon _iconForAction(StudioShortcutAction action) {
-    if (action == StudioShortcutAction.formatScript) {
-      return TonaIcon.formatCode;
+    switch (action) {
+      case StudioShortcutAction.playStop:
+        return TonaIcon.play;
+      case StudioShortcutAction.stopAndReturn:
+        return TonaIcon.stop;
+      case StudioShortcutAction.record:
+      case StudioShortcutAction.armTrack:
+        return TonaIcon.recordDot;
+      case StudioShortcutAction.toggleLoop:
+        return TonaIcon.repeatLoop;
+      case StudioShortcutAction.toggleMetronome:
+        return TonaIcon.metronome;
+      case StudioShortcutAction.formatScript:
+        return TonaIcon.formatCode;
+      case StudioShortcutAction.redo:
+        return TonaIcon.redo;
+      case StudioShortcutAction.switchViewArrange:
+        return TonaIcon.timeline;
+      case StudioShortcutAction.switchViewPerform:
+        return TonaIcon.grid;
+      case StudioShortcutAction.switchViewMix:
+        return TonaIcon.sliders;
+      case StudioShortcutAction.toggleBrowser:
+        return TonaIcon.sidebarLeft;
+      case StudioShortcutAction.toggleDetailTray:
+        return TonaIcon.bottomDock;
+      case StudioShortcutAction.toggleCodeEditor:
+        return TonaIcon.code;
+      case StudioShortcutAction.toggleInspector:
+        return TonaIcon.sidebarRight;
+      case StudioShortcutAction.toggleAiDrawer:
+        return TonaIcon.sparkles;
+      case StudioShortcutAction.midiLearn:
+        return TonaIcon.piano;
+      case StudioShortcutAction.openPreferences:
+        return TonaIcon.settings;
+      default:
+        break;
     }
     switch (action.category) {
       case ActionCategory.transport:

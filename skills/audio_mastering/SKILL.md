@@ -1,6 +1,6 @@
 ---
 name: audio_mastering
-description: Measure-first mastering for Tona renders. Reads octave-band tonal balance, loudness, true peak, width and small-speaker translation, maps each defect to a specific fix, and re-measures. Use when mastering, mixing, or judging whether a render is bright, muddy, narrow or peaky on laptops and phones.
+description: Measure-first mastering and device-translation workflow for Tona renders. Use when mastering, gain-staging, or diagnosing brightness, mud, stereo width, limiter load, or laptop/phone translation from octave-band and solo-LUFS measurements. Don't use for writing .tona song structures (use tona_composition), initial signal-graph routing (use mixing_and_routing), or automated Rust QA test assertions (use audio_analysis_qa).
 ---
 
 # Audio Mastering (measure, diagnose, correct)
@@ -14,7 +14,7 @@ Mastering here is a loop, not a preset:
 5. **Ask the user to listen.** Never claim a mix "sounds" good from numbers alone; report the measurements and share the rendered excerpts.
 
 > [!IMPORTANT]
-> The agent cannot hear audio directly (`view_file` on WAV/MP3 does not play it). Use `tona-render --listen <DIR>` (per-section arc, mute-one part audibility, harmonic clashes, and visual `arrangement.png` / `spectrum.png` charts) plus `scripts/listen_critic.py` (counterbalanced multi-trial audio critique) and ask the user to listen.
+> Do not attach raw `.wav`/`.mp3`/`.flac`/`.ogg` audio files directly into the main text conversation context — text-only models or downstream verifiers may reject multimodal audio payloads in persistent transcripts. Instead, inspect `tona-render --listen <DIR>` (`arrangement.png` / `spectrum.png`, per-section arc, mute-one part audibility, solo LUFS/corr, harmonic clashes), run isolated multi-trial audio critique via `scripts/listen_critic.py` (with standard `GEMINI_API_KEY` or `OPENAI_API_KEY` / `OPENAI_BASE_URL`), and share the rendered excerpts with the user to listen.
 
 ---
 
@@ -77,7 +77,7 @@ Then run the critic on a 30-45 s excerpt of the busiest section, genre first:
 
 ```bash
 ffmpeg -y -i /tmp/song.wav -ss 44 -t 45 -b:a 192k /tmp/drop.mp3
-python3 scripts/listen_critic.py genre /tmp/drop.mp3 --genre "deep house" --reference "Kerri Chandler, Larry Heard" --trials 3
+python3 scripts/listen_critic.py genre /tmp/drop.mp3 --genre "deep house" --reference "classic 1990s US deep house" --trials 3
 python3 scripts/listen_critic.py describe /tmp/drop.mp3 --genre "deep house" --trials 3
 ```
 
@@ -127,7 +127,7 @@ Fix the source first. A master EQ can tilt the whole mix, but it cannot un-mask 
 | `muddy` (low-mid excess)              | Pads and bass overlapping at 200-500 Hz, reverb on low parts                                            | Raise bus HPFs (pads 150 Hz, leads 160 Hz). Cut 280-380 Hz on the pad, bass and lead EQs. Keep the master cut gentle (-1.5 to -2 dB at 300 Hz, Q ~0.9). Do **not** boost 250 Hz on the master.                                                                                                                                                                                                    |
 | `narrow` (width low)                  | Mono synths and no chorus                                                                               | Chorus on the pads/leads (`mix` 0.35-0.5), reverb `width: 1.0`, `StereoImager` width 1.2-1.4 with `freq_width` about 0.5. Keep everything below 120 Hz mono (`MonoMaker`).                                                                                                                                                                                                                        |
 | `lr_imbalance` (abs(R-L) > 1.5 dB)    | Polyphonic chord arrays scheduled on monophonic synths, or `Synth` random `spread` on mono leads        | Schedule chord progressions (`[Dm9:1bar  Bbmaj7:1bar]`) on polyphonic tracks (`PolySynth`, `Saw`, `Pulse`) and set `spread: 0` on monophonic bass/lead `Synth` nodes.                                                                                                                                                                                                                             |
-| `device: PEAKY TRANSIENTS` (advisory) | Hits stand far above the sustained sound in the loudest 8 s once the lows are removed                   | Listen to the laptop and phone previews (section 6) first; deliberate punch can be right. If the hits really jump out, fix them at the source: softer clap/snare/hat attack or level, gentle drum-bus compression, or more level on the sustained mid-range parts (lead, chords). Do not notch the simulated 2.6 / 3.2 kHz speaker resonances or flatten the arrangement just to move the number. |
+| `device: PEAKY TRANSIENTS` (advisory) | Hits stand far above the sustained sound in the loudest 8 s once the lows are removed                   | Listen to the laptop and phone previews (section 6) first; deliberate punch can be right. If the hits really jump out, isolate the culprit with `tona-render --stems <DIR>` (spiky percussive guitar/pluck chops often beat the snare) and fix it at the source: softer attack (`~5ms`), fast track compression, gentle drum-bus compression, or more level on sustained mid-range parts (lead, chords). Do not notch the simulated 2.6 / 3.2 kHz speaker resonances or flatten the arrangement just to move the number. |
 | `device: TINNY / HARSH`               | Too much 2.5-4.5 kHz                                                                                    | Cut on the lead/pad buses, not on the drums first.                                                                                                                                                                                                                                                                                                                                                |
 | `device: SEVERE LEVEL DROP`           | The energy sits almost entirely below 180 Hz                                                            | Add harmonics to the bass (saw/pulse layer, drive, a 100-300 Hz body).                                                                                                                                                                                                                                                                                                                            |
 | Mono loss high                        | Out-of-phase stereo tricks                                                                              | Lower the Haas/chorus depth on the bass and leads, and keep the sub mono.                                                                                                                                                                                                                                                                                                                         |
@@ -148,7 +148,7 @@ This is a starting point, not a recipe. Every value is adjusted from the measure
 master_mono = MonoMaker(crossover: 120hz, mono_amount: 1)
 master_eq = Eq(
     low_freq: 55hz,
-    low_gain: 0db,
+    low: 0db,
     peak1_freq: 320hz,
     peak1_gain: -1.5db,
     peak1_q: 0.9,
@@ -156,7 +156,7 @@ master_eq = Eq(
     peak2_gain: 0db,
     peak2_q: 0.9,
     high_freq: 10khz,
-    high_gain: 0db,
+    high: 0db,
 )
 master_imager = StereoImager(width: 1.25, haas_ms: 0ms, freq_width: 0.5)
 master        = MasterBus(preset: #transparent, limiter_ceiling: -1.2db)
@@ -168,7 +168,7 @@ mix_bus -> master_mono -> master_eq -> master_imager
 
 ## 6. Device previews for the user
 
-These files are for the user to listen to. The agent cannot hear them.
+Generate these simulated device previews for `scripts/listen_critic.py` and for the user to listen to (keep raw `.wav` blobs out of text-only main agent context):
 
 ```bash
 python3 scripts/analyze_audio.py song.wav --simulate-device laptop --sim-out /tmp/laptop.wav

@@ -231,6 +231,23 @@ lead = PolySynth { waveform: #saw, cutoff: 1450.hz }
       // Stamp Dm9 chord ("<D3 F3 A3 C4 E4>") at step 1 of sequence 1
       final chordToken = PianoRollTouchStudio.stampChordToken('D3', 'm9');
       expect(chordToken, equals('<D3 F3 A3 C4 E4>'));
+      // Sharp-side major/maj7/sharp-root spellings stay enharmonically clean
+      expect(
+        PianoRollTouchStudio.stampChordToken('A2', 'maj7'),
+        equals('<A2 C#3 E3 G#3>'),
+      );
+      expect(
+        PianoRollTouchStudio.stampChordToken('E3', 'maj7'),
+        equals('<E3 G#3 B3 D#4>'),
+      );
+      expect(
+        PianoRollTouchStudio.stampChordToken('F#3', 'm7'),
+        equals('<F#3 A3 C#4 E4>'),
+      );
+      expect(
+        PianoRollTouchStudio.stampChordToken('Bb2', 'maj7'),
+        equals('<Bb2 D3 F3 A3>'),
+      );
       controller.stampChordAtStep(
         seqIndex: 1,
         stepIndex: 1,
@@ -372,10 +389,10 @@ lead = PolySynth { waveform: #saw, cutoff: 1450.hz }
           findsOneWidget,
         );
 
-        // 2. Drag Track 2 fader ('sub') downward
+        // 2. Drag Track 2 fader ('sub') downward from starter +3.6 dB
         final subFader = find.byKey(const Key('in_place_fader_sub'));
         expect(subFader, findsOneWidget);
-        await tester.drag(subFader, const Offset(0.0, 18.0));
+        await tester.drag(subFader, const Offset(0.0, 52.0));
         await tester.pumpAndSettle();
         final subStrip = controller.arrangementTrackStrips.firstWhere(
           (ArrangementTrackStrip s) => s.trackId == 'sub',
@@ -389,6 +406,12 @@ lead = PolySynth { waveform: #saw, cutoff: 1450.hz }
         );
         await tester.pumpAndSettle();
         expect(find.byType(PianoRollTouchStudio), findsOneWidget);
+        if (find.byType(HardwareDeviceRackStrip).evaluate().isEmpty) {
+          await tester.tap(
+            find.byKey(const Key('bottom_detail_split_rack_toggle')),
+          );
+          await tester.pumpAndSettle();
+        }
         expect(find.byType(HardwareDeviceRackStrip), findsOneWidget);
 
         // 4. Interact with both Clip Editor (Piano Roll) and Device Rack simultaneously
@@ -597,6 +620,13 @@ lead = PolySynth { waveform: #saw, cutoff: 1450.hz }
         expect(find.byType(TonaCodeEditorPanel), findsOneWidget);
 
         // 3. Select Track 2 (lead -> tracks/lead.tona) and turn LadderFilter.cutoff knob to 1200 Hz
+        if (find
+            .byKey(const Key('live_studio_track_select_1'))
+            .evaluate()
+            .isEmpty) {
+          await tester.tap(find.byKey(BottomDetailTrayKeys.tabDevices));
+          await tester.pumpAndSettle();
+        }
         await tester.tap(find.byKey(const Key('live_studio_track_select_1')));
         controller.selectTrackFile('tracks/lead.tona');
         await tester.pumpAndSettle();

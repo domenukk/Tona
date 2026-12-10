@@ -221,6 +221,7 @@ pub(crate) fn prepare_workspace_for_export(state: &mut StudioInnerState) -> Tona
                 let mut exploded_ws = lane_ws.to_tona_workspace();
                 exploded_ws.manifest.metadata = export_ws.manifest.metadata.clone();
                 exploded_ws.manifest.master = export_ws.manifest.master.clone();
+                exploded_ws.manifest.audio_lock = export_ws.manifest.audio_lock.clone();
                 export_ws = exploded_ws;
             }
             Ok(_) => {}

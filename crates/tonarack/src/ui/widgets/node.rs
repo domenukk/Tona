@@ -23,6 +23,14 @@ pub struct NodeHeader;
 /// Stores the semantic category accent color for a `NodeHeader` so bypass toggles can restore it.
 pub struct NodeHeaderAccent(pub Color);
 
+#[derive(Component, Debug, Default, Clone, Copy)]
+/// Marker for the primary title text inside a [`NodeHeader`] so bypass state can dim/restore ink.
+pub struct NodeHeaderTitle;
+
+#[derive(Component, Debug, Clone, Copy)]
+/// Marker for the circular category status LED inside a [`NodeHeader`], storing its active color.
+pub struct NodeStatusLed(pub Color);
+
 #[derive(Component, Debug, Default)]
 /// Tag for the container holding input ports.
 pub struct NodeInputContainer;
@@ -181,20 +189,23 @@ pub fn update_node_collapse_visuals(
 }
 
 // Node layout constants
-const NODE_MIN_WIDTH: f32 = 144.0;
-const NODE_BORDER_WIDTH: f32 = 1.5;
-const NODE_BORDER_RADIUS: f32 = 5.0;
+const NODE_MIN_WIDTH: f32 = 148.0;
+const NODE_BORDER_WIDTH: f32 = 1.0;
+const NODE_BORDER_RADIUS: f32 = 6.5;
 const NODE_Z_INDEX: i32 = 10;
 
-const HEADER_HEIGHT: f32 = 30.0;
+const HEADER_HEIGHT: f32 = 32.0;
 const HEADER_HORIZONTAL_PAD: f32 = 10.0;
-const HEADER_FONT_SIZE: f32 = 13.0;
-const HEADER_ACCENT_TOP_PX: f32 = 3.0;
-const COLLAPSE_BUTTON_SIZE: f32 = 24.0;
-const COLLAPSE_BUTTON_RADIUS: f32 = 3.5;
-const COLLAPSE_BUTTON_BORDER_PX: f32 = 1.0;
+const HEADER_FONT_SIZE: f32 = 12.6;
+const HEADER_ACCENT_TOP_PX: f32 = 2.5;
+const HEADER_SEAM_BOTTOM_PX: f32 = 1.0;
+const HEADER_TITLE_GAP_PX: f32 = 6.0;
+const HEADER_LED_SIZE_PX: f32 = 6.0;
+const HEADER_LED_RADIUS_PCT: f32 = 50.0;
+const COLLAPSE_BUTTON_SIZE: f32 = 22.0;
+const COLLAPSE_BUTTON_RADIUS: f32 = 4.0;
 const COLLAPSE_BUTTON_BG: Color = Theme::CHASSIS_KEYCAP;
-const COLLAPSE_ICON_SIZE: f32 = 12.0;
+const COLLAPSE_ICON_SIZE: f32 = 11.5;
 const HIDDEN_TEXT_FONT_SIZE: f32 = 1.0;
 const CAMEL_SPACE_RESERVE: usize = 3;
 
@@ -208,13 +219,14 @@ const PORT_DEFAULT_MIN_WIDTH: f32 = 24.0;
 const PORT_HORIZONTAL_MARGIN: f32 = 2.0;
 const OUTPUT_PORT_MIN_WIDTH: f32 = 24.0;
 
-const BODY_COL_GAP: f32 = 8.0;
-const BODY_PADDING: f32 = 9.0;
+const BODY_COL_GAP: f32 = 10.0;
+const BODY_PADDING_X: f32 = 10.0;
+const BODY_PADDING_Y: f32 = 9.0;
 const CONTENT_HORIZONTAL_PAD: f32 = 6.0;
 const CONTENT_VERTICAL_PAD: f32 = 5.0;
 
 /// Deep Indigo accent for recursive `Tona` sub-session nodes.
-const HEADER_ACCENT_TONA: Color = Color::srgb(0.36, 0.24, 0.86);
+const HEADER_ACCENT_TONA: Color = Color::srgb(0.45, 0.36, 0.94);
 /// International Signal Orange accent for sound sources, oscillators, synths, and drums.
 const HEADER_ACCENT_SOURCE: Color = Color::srgb(1.0, 0.31, 0.0);
 /// Signal Vermilion accent for filters and equalizers.
@@ -222,9 +234,9 @@ const HEADER_ACCENT_FILTER: Color = Color::srgb(0.88, 0.17, 0.15);
 /// Technical Emerald accent for sequencers, envelopes, and MIDI/clock modules.
 const HEADER_ACCENT_SEQUENCER_MIDI: Color = Color::srgb(0.0, 0.62, 0.38);
 /// Cobalt Blue accent for modulation sources (LFO, Random, Slew, Macro).
-const HEADER_ACCENT_MODULATION: Color = Color::srgb(0.10, 0.38, 0.96);
-/// Anodized Steel Slate accent for audio effects and dynamics processors.
-const HEADER_ACCENT_EFFECT: Color = Color::srgb(0.24, 0.31, 0.42);
+const HEADER_ACCENT_MODULATION: Color = Color::srgb(0.18, 0.48, 0.98);
+/// Anodized Steel Cyan accent for audio effects and dynamics processors (legible in both Dark and Light modes).
+const HEADER_ACCENT_EFFECT: Color = Color::srgb(0.32, 0.56, 0.76);
 /// Industrial Ochre accent for mixers, outputs, visualizers, plugin hosts, and utilities.
 const HEADER_ACCENT_UTILITY: Color = Color::srgb(0.85, 0.52, 0.04);
 
@@ -245,18 +257,40 @@ pub fn format_module_display_name(raw_name: &str) -> Cow<'_, str> {
         "EnvelopeFollower" => Some("Env Follower"),
         "DynamicEq" => Some("Dynamic EQ"),
         "LinearPhaseEq" => Some("Linear EQ"),
+        "SpectralDemask" => Some("Spectral Demask"),
+        "TruePeakMaximizer" => Some("Maximizer"),
+        "LoudnessNormalizer" => Some("Normalizer"),
+        "LoudnessFinalizer" => Some("Finalizer"),
+        "MultibandComp" => Some("Multiband Comp"),
+        "MultibandCompressor" => Some("MB Compressor"),
+        "MultibandTransient" => Some("MB Transient"),
         "ExternalHardwareFx" => Some("External FX"),
         "SamplingRecorder" => Some("Recorder"),
         "SandboxedVst3" => Some("VST3 Sandbox"),
         "SpringReverb" => Some("Spring Reverb"),
         "TimeStretch" => Some("Time Stretch"),
         "ModalSynth" => Some("Modal Synth"),
+        "PolySynth" => Some("Poly Synth"),
+        "VectorSynth" => Some("Vector Synth"),
+        "PhaseDistortion" => Some("Phase Dist"),
+        "DrumMachine" => Some("Drum Machine"),
+        "DrumRack" => Some("Drum Rack"),
+        "NeuralAmp" => Some("Neural Amp"),
+        "LoFiDeck" => Some("Lo-Fi Deck"),
+        "CodecLoss" => Some("Codec Loss"),
         "PitchLock" => Some("Pitch Lock"),
         "TrackBus" => Some("Track Bus"),
         "AudioClip" => Some("Audio Clip"),
         "AudioInput" => Some("Audio Input"),
         "AudioUnit" => Some("Audio Unit"),
-        "CvOut" => Some("CV Out"),
+        "ControlVoltageOut" | "CvOut" => Some("CV Out"),
+        "OscOut" => Some("OSC Out"),
+        "DmxOut" => Some("DMX Out"),
+        "ShmSink" | "ShmOut" => Some("SHM Out"),
+        "VideoOut" => Some("Video Out"),
+        "NetDsp" => Some("Net DSP"),
+        "Lv2" => Some("LV2 Host"),
+        "Vst3" => Some("VST3 Host"),
         "DjEraMatch" => Some("Era Match"),
         "DjFx" => Some("DJ FX"),
         "WasmDsp" => Some("WASM DSP"),
@@ -268,6 +302,7 @@ pub fn format_module_display_name(raw_name: &str) -> Cow<'_, str> {
         "StereoWidener" => Some("Stereo Widener"),
         "SpectralBalancer" => Some("Spectral EQ"),
         "Lfo" => Some("LFO"),
+        "Fm" | "FM" | "FmSynth" => Some("FM Synth"),
         "Tona" => Some("Tona"),
         _ => None,
     };
@@ -363,6 +398,11 @@ pub fn module_header_accent(title: &str) -> Color {
         || lower.contains("sampler")
         || lower.contains("supersaw")
         || lower.contains("noise")
+        || lower.contains("granul")
+        || lower.contains("howler")
+        || lower.contains("subharmonic")
+        || lower.contains("phase dist")
+        || lower.contains("looper")
     {
         HEADER_ACCENT_SOURCE
     } else if lower.contains("filter")
@@ -375,6 +415,9 @@ pub fn module_header_accent(title: &str) -> Color {
         || lower.contains("equalizer")
         || lower.contains("tilt")
         || lower.contains("nitro")
+        || lower.contains("demask")
+        || lower.contains("de-esser")
+        || lower.contains("deesser")
     {
         HEADER_ACCENT_FILTER
     } else if lower.contains("env")
@@ -418,6 +461,21 @@ pub fn module_header_accent(title: &str) -> Color {
         || lower.contains("fx")
         || lower.contains("effect")
         || lower.contains("punch")
+        || lower.contains("saturat")
+        || lower.contains("exciter")
+        || lower.contains("shimmer")
+        || lower.contains("neural")
+        || lower.contains("lofi")
+        || lower.contains("lo-fi")
+        || lower.contains("codec")
+        || lower.contains("maximizer")
+        || lower.contains("normalizer")
+        || lower.contains("finalizer")
+        || lower.contains("vocoder")
+        || lower.contains("resonator")
+        || lower.contains("transient")
+        || lower.contains("stretch")
+        || lower.contains("warp")
     {
         HEADER_ACCENT_EFFECT
     } else {
@@ -425,7 +483,8 @@ pub fn module_header_accent(title: &str) -> Color {
     }
 }
 
-/// Spawns the header row with clean formatted title text, category accent, and collapse toggle.
+/// Spawns the header row with a semantic status LED, formatted title, category accent bar,
+/// subtle machined bottom seam, and borderless tonal collapse keycap.
 fn spawn_node_header(parent: &mut ChildSpawnerCommands, title: &str, font: Handle<Font>) {
     let accent = module_header_accent(title);
     let display_title = format_module_display_name(title);
@@ -436,13 +495,24 @@ fn spawn_node_header(parent: &mut ChildSpawnerCommands, title: &str, font: Handl
                 width: Val::Percent(100.0),
                 height: Val::Px(HEADER_HEIGHT),
                 padding: UiRect::horizontal(Val::Px(HEADER_HORIZONTAL_PAD)),
-                border: UiRect::top(Val::Px(HEADER_ACCENT_TOP_PX)),
+                border: UiRect::new(
+                    Val::ZERO,
+                    Val::ZERO,
+                    Val::Px(HEADER_ACCENT_TOP_PX),
+                    Val::Px(HEADER_SEAM_BOTTOM_PX),
+                ),
                 align_items: AlignItems::Center,
                 justify_content: JustifyContent::SpaceBetween,
+                column_gap: Val::Px(HEADER_TITLE_GAP_PX),
                 ..default()
             },
             BackgroundColor(Theme::CHASSIS_HEADER),
-            BorderColor::from(accent),
+            BorderColor {
+                top: accent,
+                right: Color::NONE,
+                bottom: Theme::CHASSIS_SEAM,
+                left: Color::NONE,
+            },
             NodeHeaderAccent(accent),
             Interaction::default(),
             NodeHeader,
@@ -450,38 +520,70 @@ fn spawn_node_header(parent: &mut ChildSpawnerCommands, title: &str, font: Handl
             GlobalTransform::default(),
         ))
         .with_children(|header| {
-            header.spawn((
-                Text::new(display_title.into_owned()),
-                TextFont {
-                    font: bevy::text::FontSource::Handle(font.clone()),
-                    font_size: bevy::text::FontSize::Px(HEADER_FONT_SIZE),
-                    ..default()
-                },
-                TextLayout::no_wrap(),
-                TextColor(Theme::INK_PRIMARY),
-                Pickable::IGNORE,
-                bevy::ui::FocusPolicy::Pass,
-                Node {
-                    flex_shrink: 0.0,
-                    ..default()
-                },
-                Transform::default(),
-                GlobalTransform::default(),
-            ));
+            header
+                .spawn((
+                    Node {
+                        flex_direction: FlexDirection::Row,
+                        align_items: AlignItems::Center,
+                        column_gap: Val::Px(HEADER_TITLE_GAP_PX),
+                        flex_shrink: 0.0,
+                        ..default()
+                    },
+                    Pickable::IGNORE,
+                    bevy::ui::FocusPolicy::Pass,
+                    Transform::default(),
+                    GlobalTransform::default(),
+                ))
+                .with_children(|title_group| {
+                    title_group.spawn((
+                        Node {
+                            width: Val::Px(HEADER_LED_SIZE_PX),
+                            height: Val::Px(HEADER_LED_SIZE_PX),
+                            border_radius: BorderRadius::all(Val::Percent(HEADER_LED_RADIUS_PCT)),
+                            flex_shrink: 0.0,
+                            ..default()
+                        },
+                        BackgroundColor(accent),
+                        NodeStatusLed(accent),
+                        crate::ui::theme::FixedThemeSurface,
+                        Pickable::IGNORE,
+                        bevy::ui::FocusPolicy::Pass,
+                        Transform::default(),
+                        GlobalTransform::default(),
+                    ));
+                    title_group.spawn((
+                        Text::new(display_title.into_owned()),
+                        TextFont {
+                            font: bevy::text::FontSource::Handle(font.clone()),
+                            font_size: bevy::text::FontSize::Px(HEADER_FONT_SIZE),
+                            ..default()
+                        },
+                        TextLayout::no_wrap(),
+                        TextColor(Theme::INK_PRIMARY),
+                        NodeHeaderTitle,
+                        Pickable::IGNORE,
+                        bevy::ui::FocusPolicy::Pass,
+                        Node {
+                            flex_shrink: 0.0,
+                            ..default()
+                        },
+                        Transform::default(),
+                        GlobalTransform::default(),
+                    ));
+                });
 
             header
                 .spawn((
                     Node {
                         width: Val::Px(COLLAPSE_BUTTON_SIZE),
                         height: Val::Px(COLLAPSE_BUTTON_SIZE),
-                        border: UiRect::all(Val::Px(COLLAPSE_BUTTON_BORDER_PX)),
                         border_radius: BorderRadius::all(Val::Px(COLLAPSE_BUTTON_RADIUS)),
                         justify_content: JustifyContent::Center,
                         align_items: AlignItems::Center,
+                        flex_shrink: 0.0,
                         ..default()
                     },
                     BackgroundColor(COLLAPSE_BUTTON_BG),
-                    BorderColor::from(Theme::CHASSIS_BORDER),
                     vut::Button,
                     Interaction::default(),
                     bevy::ui::FocusPolicy::Block,
@@ -501,6 +603,7 @@ fn spawn_node_header(parent: &mut ChildSpawnerCommands, title: &str, font: Handl
                         Pickable::IGNORE,
                         bevy::ui::FocusPolicy::Pass,
                         Node {
+                            position_type: PositionType::Absolute,
                             width: Val::Px(0.0),
                             height: Val::Px(0.0),
                             overflow: Overflow::clip(),
@@ -640,7 +743,7 @@ pub fn spawn_node_shell(
                         align_items: AlignItems::FlexStart,
                         justify_content: JustifyContent::SpaceBetween,
                         column_gap: Val::Px(BODY_COL_GAP),
-                        padding: UiRect::all(Val::Px(BODY_PADDING)),
+                        padding: UiRect::axes(Val::Px(BODY_PADDING_X), Val::Px(BODY_PADDING_Y)),
                         overflow: Overflow::clip(),
                         ..default()
                     },

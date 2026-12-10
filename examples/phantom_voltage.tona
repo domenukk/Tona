@@ -20,31 +20,37 @@ snare_roll = [
              | x x X x  X X X X  _ _ _ _  _ _ _ _
               ]
 
-sub_pulse = [
-             _ D1@0.9 D2@0.76 D1@0.84  _ D1@0.9 D2@0.76 D1@0.84  _ D1@0.9 D2@0.76 D1@0.84  _ C1@0.86 D1@0.88 F1@0.82
-            | _ Bb0@0.9 Bb1@0.76 Bb0@0.84  _ Bb0@0.9 Bb1@0.76 Bb0@0.84  _ Bb0@0.9 Bb1@0.76 Bb0@0.84  _ C1@0.86 D1@0.88 F1@0.82
-            | _ G0@0.9 G1@0.76 G0@0.84  _ G0@0.9 G1@0.76 G0@0.84  _ G0@0.9 G1@0.76 G0@0.84  _ A0@0.86 Bb0@0.88 C1@0.84
-            | _ A0@0.9 A1@0.76 A0@0.84  _ A0@0.9 A1@0.76 A0@0.84  _ A0@0.9 C#1@0.84 E1@0.86  _ G1@0.88 E1@0.84 C#1@0.86
-             ]
+sub_pulse = [ _ D1@0.9  D2@0.76  D1@0.84   _ D1@0.9  D2@0.76  D1@0.84
+              _ D1@0.9  D2@0.76  D1@0.84   _ C1@0.86 D1@0.88  F1@0.82
+            | _ Bb0@0.9 Bb1@0.76 Bb0@0.84  _ Bb0@0.9 Bb1@0.76 Bb0@0.84
+              _ Bb0@0.9 Bb1@0.76 Bb0@0.84  _ C1@0.86 D1@0.88  F1@0.82
+            | _ G0@0.9  G1@0.76  G0@0.84   _ G0@0.9  G1@0.76  G0@0.84
+              _ G0@0.9  G1@0.76  G0@0.84   _ A0@0.86 Bb0@0.88 C1@0.84
+            | _ A0@0.9  A1@0.76  A0@0.84   _ A0@0.9  A1@0.76  A0@0.84
+              _ A0@0.9  C#1@0.84 E1@0.86   _ G1@0.88 E1@0.84  C#1@0.86 ]
 
-acid_drive = [
-              D2@0.9 D2@0.76 F2@0.86 D2@0.76  A2@0.92 D2@0.78 G2@0.86 F2@0.8  D2@0.9 D2@0.76 F2@0.84 A2@0.9  C3@0.92 A2@0.82 F2@0.84 D2@0.8
-             | Bb1@0.9 Bb1@0.76 D2@0.86 Bb1@0.76  F2@0.92 Bb1@0.78 G2@0.86 F2@0.8  Bb1@0.9 D2@0.8 F2@0.88 A2@0.9  G2@0.86 F2@0.82 D2@0.84 C2@0.82
-             | G1@0.9 G1@0.76 Bb1@0.86 G1@0.76  D2@0.92 G1@0.78 F2@0.86 D2@0.8  G1@0.9 Bb1@0.8 D2@0.88 G2@0.92  F2@0.86 D2@0.82 Bb1@0.84 A1@0.82
-             | A1@0.9 A1@0.76 C#2@0.88 A1@0.78  E2@0.92 A1@0.8 G2@0.9 E2@0.84  A1@0.92 C#2@0.86 E2@0.9 G2@0.94  A2@0.96 G2@0.88 E2@0.86 C#2@0.9
-              ]
+acid_drive = [ D2@0.9  D2@0.76  F2@0.86  D2@0.76   A2@0.92 D2@0.78  G2@0.86 F2@0.8
+               D2@0.9  D2@0.76  F2@0.84 A2@0.9   C3@0.92 A2@0.82 F2@0.84  D2@0.8
+             | Bb1@0.9 Bb1@0.76 D2@0.86  Bb1@0.76  F2@0.92 Bb1@0.78 G2@0.86 F2@0.8
+               Bb1@0.9 D2@0.8   F2@0.88 A2@0.9   G2@0.86 F2@0.82 D2@0.84  C2@0.82
+             | G1@0.9  G1@0.76  Bb1@0.86 G1@0.76   D2@0.92 G1@0.78  F2@0.86 D2@0.8
+               G1@0.9  Bb1@0.8  D2@0.88 G2@0.92  F2@0.86 D2@0.82 Bb1@0.84 A1@0.82
+             | A1@0.9  A1@0.76  C#2@0.88 A1@0.78   E2@0.92 A1@0.8   G2@0.9  E2@0.84
+               A1@0.92 C#2@0.86 E2@0.9  G2@0.94  A2@0.96 G2@0.88 E2@0.86  C#2@0.9 ]
 
-acid_fill = [
-             D2@0.92 F2@0.84 A2@0.9 D3@0.94  C3@0.88 A2@0.84 G2@0.88 F2@0.82  D2@0.9 G2@0.86 A2@0.92 C3@0.94  D3@0.96 A2@0.86 F2@0.84 D2@0.82
-            | Bb1@0.9 D2@0.84 F2@0.9 Bb2@0.94  A2@0.88 F2@0.84 D2@0.86 C2@0.82  A1@0.92 C#2@0.86 E2@0.9 G2@0.94  A2@0.96 C#3@0.92 E3@0.94 _
-             ]
+acid_fill = [ D2@0.92 F2@0.84 A2@0.9 D3@0.94   C3@0.88 A2@0.84 G2@0.88 F2@0.82
+              D2@0.9  G2@0.86  A2@0.92 C3@0.94  D3@0.96 A2@0.86  F2@0.84 D2@0.82
+            | Bb1@0.9 D2@0.84 F2@0.9 Bb2@0.94  A2@0.88 F2@0.84 D2@0.86 C2@0.82
+              A1@0.92 C#2@0.86 E2@0.9  G2@0.94  A2@0.96 C#3@0.92 E3@0.94 _       ]
 
-arp_seq = [
-           D3@0.84 F3@0.74 A3@0.82 D4@0.86  F4@0.88 D4@0.78 A3@0.8 F3@0.74  D3@0.84 A3@0.78 D4@0.86 F4@0.88  A4@0.9 F4@0.8 D4@0.78 A3@0.74
-          | Bb2@0.84 D3@0.74 F3@0.82 Bb3@0.86  D4@0.88 Bb3@0.78 F3@0.8 D3@0.74  Bb2@0.84 F3@0.78 Bb3@0.86 D4@0.88  F4@0.9 D4@0.8 Bb3@0.78 F3@0.74
-          | G2@0.84 Bb2@0.74 D3@0.82 G3@0.86  Bb3@0.88 G3@0.78 D3@0.8 Bb2@0.74  G2@0.84 D3@0.78 G3@0.86 Bb3@0.88  D4@0.9 Bb3@0.8 G3@0.78 D3@0.74
-          | A2@0.84 C#3@0.76 E3@0.84 A3@0.88  C#4@0.9 A3@0.8 E3@0.82 C#3@0.76  A2@0.86 E3@0.8 A3@0.88 C#4@0.9  E4@0.92 G4@0.88 E4@0.82 C#4@0.78
-           ]
+arp_seq = [ D3@0.84  F3@0.74  A3@0.82 D4@0.86   F4@0.88  D4@0.78  A3@0.8  F3@0.74
+            D3@0.84  A3@0.78 D4@0.86  F4@0.88   A4@0.9  F4@0.8  D4@0.78  A3@0.74
+          | Bb2@0.84 D3@0.74  F3@0.82 Bb3@0.86  D4@0.88  Bb3@0.78 F3@0.8  D3@0.74
+            Bb2@0.84 F3@0.78 Bb3@0.86 D4@0.88   F4@0.9  D4@0.8  Bb3@0.78 F3@0.74
+          | G2@0.84  Bb2@0.74 D3@0.82 G3@0.86   Bb3@0.88 G3@0.78  D3@0.8  Bb2@0.74
+            G2@0.84  D3@0.78 G3@0.86  Bb3@0.88  D4@0.9  Bb3@0.8 G3@0.78  D3@0.74
+          | A2@0.84  C#3@0.76 E3@0.84 A3@0.88   C#4@0.9  A3@0.8   E3@0.82 C#3@0.76
+            A2@0.86  E3@0.8  A3@0.88  C#4@0.9   E4@0.92 G4@0.88 E4@0.82  C#4@0.78 ]
 
 warehouse_chords = [
                     <D3 F3 A3 C4>:1bar
@@ -79,14 +85,7 @@ kick = Drum(
     gain: 0.98,
     analog_drift: 0.14,
 )
-clap = Drum(
-    #clap,
-    spread: 0.62,
-    tone: 0.54,
-    decay: 180ms,
-    gain: 0.74,
-    analog_drift: 0.14,
-)
+clap = Drum(#clap, spread: 0.62, tone: 0.54, decay: 180ms, gain: 0.74, analog_drift: 0.14)
 snare = Drum(
     #snare,
     snap: 0.58,
@@ -112,14 +111,7 @@ hat_o = Drum(
     gain: 0.58,
     analog_drift: 0.14,
 )
-ride = Drum(
-    #ride,
-    brightness: 9.4khz,
-    tone: 0.56,
-    decay: 360ms,
-    gain: 0.54,
-    analog_drift: 0.14,
-)
+ride = Drum(#ride, brightness: 9.4khz, tone: 0.56, decay: 360ms, gain: 0.54, analog_drift: 0.14)
 
 sub_bass = SubBass(voices: 2, cutoff: 290hz, gain: 0.66)
 
@@ -144,13 +136,8 @@ acid_line = PolySynth(
     release: 75ms,
     gain: 0.74,
 )
-acid_lpf = LowPass(cutoff: 2khz, q: 0.707)
-acid_filter = LadderFilter(
-    cutoff: 2.8khz,
-    res: 0.34,
-    drive: 1.22,
-    oversample: 2,
-)
+acid_lpf    = LowPass(cutoff: 2khz, q: 0.707)
+acid_filter = LadderFilter(cutoff: 2.8khz, res: 0.34, drive: 1.22, oversample: 1)
 acid_eq = Eq(
     low_freq: 95hz,
     low: -1.5db,
@@ -187,7 +174,7 @@ synth_arp = PolySynth(
 )
 arp_hpf    = HighPass(cutoff: 230hz, q: 0.707)
 arp_lpf    = LowPass(cutoff: 2.9khz, q: 0.707)
-arp_filter = LadderFilter(cutoff: 3.6khz, res: 0.18, oversample: 2)
+arp_filter = LadderFilter(cutoff: 3.6khz, res: 0.18, oversample: 1)
 arp_delay  = PingPongDelay(time: 217ms, feedback: 0.28, mix: 0.22)
 
 apex_lead = PolySynth(
@@ -214,22 +201,11 @@ apex_lead = PolySynth(
     vibrato_delay: 220ms,
     gain: 0.68,
 )
-lead_hpf = HighPass(cutoff: 210hz, q: 0.707)
-lead_lpf = LowPass(cutoff: 3.2khz, q: 0.707)
-lead_filter = LadderFilter(
-    cutoff: 4.2khz,
-    res: 0.18,
-    drive: 1.15,
-    oversample: 2,
-)
-lead_chorus = Chorus(
-    rate: 0.55hz,
-    depth: 0.36,
-    mix: 0.28,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-lead_delay = PingPongDelay(time: 326ms, feedback: 0.26, mix: 0.2)
+lead_hpf    = HighPass(cutoff: 210hz, q: 0.707)
+lead_lpf    = LowPass(cutoff: 3.2khz, q: 0.707)
+lead_filter = LadderFilter(cutoff: 4.2khz, res: 0.18, drive: 1.15, oversample: 1)
+lead_chorus = Chorus(rate: 0.55hz, depth: 0.36, mix: 0.28, mode: #ensemble, warmth: 0.34)
+lead_delay  = PingPongDelay(time: 326ms, feedback: 0.26, mix: 0.2)
 
 dub_chord = PolySynth(
     voices: 12,
@@ -251,14 +227,8 @@ dub_chord = PolySynth(
 )
 dub_hpf    = HighPass(cutoff: 185hz, q: 0.707)
 dub_lpf    = LowPass(cutoff: 2.8khz, q: 0.707)
-dub_filter = LadderFilter(cutoff: 2.9khz, res: 0.18, oversample: 2)
-dub_chorus = Chorus(
-    rate: 0.32hz,
-    depth: 0.46,
-    mix: 0.36,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+dub_filter = LadderFilter(cutoff: 2.9khz, res: 0.18, oversample: 1)
+dub_chorus = Chorus(rate: 0.32hz, depth: 0.46, mix: 0.36, mode: #ensemble, warmth: 0.34)
 dub_eq = Eq(
     low_freq: 200hz,
     low: -2db,
@@ -290,7 +260,7 @@ dark_drone = PolySynth(
     release: 900ms,
     gain: 0.48,
 )
-drone_filter = LadderFilter(cutoff: 260hz, res: 0.15, oversample: 2)
+drone_filter = LadderFilter(cutoff: 260hz, res: 0.15, oversample: 1)
 
 dub_lfo   = Lfo(shape: #sine, rate: 0.21hz, depth: 0.16)
 drone_lfo = Lfo(shape: #sine, rate: 0.16hz, depth: 0.12)
@@ -298,14 +268,8 @@ drone_lfo = Lfo(shape: #sine, rate: 0.16hz, depth: 0.12)
 // -------------------------------------------------------------------------
 // 3. AUDIO PROCESSORS & MASTERING INFRASTRUCTURE
 // -------------------------------------------------------------------------
-kick_lpf = LowPass(cutoff: 3.8khz, q: 0.707)
-kick_comp = Compressor(
-    thresh: -15db,
-    ratio: 3.2,
-    attack: 4ms,
-    release: 48ms,
-    makeup: 0.8db,
-)
+kick_lpf  = LowPass(cutoff: 3.8khz, q: 0.707)
+kick_comp = Compressor(thresh: -15db, ratio: 3.2, attack: 4ms, release: 48ms, makeup: 0.8db)
 kick_eq = Eq(
     low_freq: 68hz,
     low: 0.8db,
@@ -318,22 +282,10 @@ kick_eq = Eq(
     high_freq: 6.5khz,
     high: 0.6db,
 )
-hat_hpf = HighPass(cutoff: 580hz, q: 0.707)
-hat_lpf = LowPass(cutoff: 10.5khz, q: 0.707)
-hat_chorus = Chorus(
-    rate: 0.56hz,
-    depth: 0.45,
-    mix: 0.42,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-drum_comp = Compressor(
-    thresh: -18db,
-    ratio: 3.8,
-    attack: 3ms,
-    release: 45ms,
-    makeup: 1db,
-)
+hat_hpf    = HighPass(cutoff: 580hz, q: 0.707)
+hat_lpf    = LowPass(cutoff: 10.5khz, q: 0.707)
+hat_chorus = Chorus(rate: 0.56hz, depth: 0.45, mix: 0.42, mode: #ensemble, warmth: 0.34)
+drum_comp  = Compressor(thresh: -18db, ratio: 3.8, attack: 3ms, release: 45ms, makeup: 1db)
 sub_sc = Compressor(
     thresh: -21db,
     ratio: 6.5,
@@ -397,12 +349,7 @@ mid_high_comp = Compressor(
     makeup: 2db,
     sidechain_hpf: 150hz,
 )
-mid_high_tape = TapeEffect(
-    drive: 1.35,
-    tone: 8.8khz,
-    mix: 0.6,
-    head_bump: 0.18,
-)
+mid_high_tape = TapeEffect(drive: 1.35, tone: 8.8khz, mix: 0.6, head_bump: 0.18)
 
 sub_mono = MonoMaker(crossover: 125hz, mono_amount: 1)
 master_mb = MultibandCompressor(
@@ -447,12 +394,7 @@ master_comp = Compressor(
     detection_mode: #rms,
     sidechain_hpf: 125hz,
 )
-master_tape = TapeEffect(
-    drive: 1.2,
-    tone: 9.8khz,
-    mix: 0.5,
-    head_bump: 0.18,
-)
+master_tape = TapeEffect(drive: 1.2, tone: 9.8khz, mix: 0.5, head_bump: 0.18)
 
 master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
 
@@ -643,7 +585,8 @@ drone_lfo -> drone_filter.cutoff
     sub_bass (sub_pulse.vel(0.98))
     acid_line (acid_drive.vel(0.96))
     synth_arp (arp_seq.gate(0.84).vel(0.84))
-    dub_chord ([<D3 F3 A3 C4>:1bar  <Bb2 D3 F3 A3>:1bar  <G2 Bb2 D3 F3>:1bar  <A2 C#3 E3 G3>:1bar] * 3)
+    dub_chord ([ <D3 F3 A3 C4>:1bar  <Bb2 D3 F3 A3>:1bar  <G2 Bb2 D3 F3>:1bar
+                 <A2 C#3 E3 G3>:1bar ] * 3)
         .gate(0.94)
         .vel(0.88)
     apex_lead ((apex_melody * 3).gate(0.92).vel(0.96))

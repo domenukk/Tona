@@ -757,9 +757,17 @@ fn attach_ui_button_observers(
     let cb_click = on_click.clone();
     cmd.observe(
         move |mut trigger: On<'_, '_, PointerClick>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               mut q: Query<'_, '_, (&mut UiButtonState, &UiDisabled)>,
               focus_mgr: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
+                return;
+            }
             trigger.propagate(false);
             if let Ok((mut st, dis)) = q.get_mut(entity)
                 && !dis.0
@@ -1046,9 +1054,17 @@ fn attach_icon_button_observers(
     let cb1 = on_click.clone();
     cmd.observe(
         move |mut trigger: On<'_, '_, PointerClick>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               mut q: Query<'_, '_, (&mut UiButtonState, Option<&UiDisabled>)>,
               focus_mgr: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
+                return;
+            }
             trigger.propagate(false);
             if let Ok((mut st, dis)) = q.get_mut(entity) {
                 if dis.is_some_and(|d| d.0) {

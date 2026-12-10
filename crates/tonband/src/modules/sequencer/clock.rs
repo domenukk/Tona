@@ -301,22 +301,25 @@ impl SequencerClock {
             .saturating_add(i64::from(timing));
         let pos_q64 = i128::from(pos_samples) << Q64_SHIFT;
 
-        if swing_offset <= 0.0 {
+        if swing_offset == 0.0 {
             return q64_div_to_f32(pos_q64, sps_q64);
         }
 
-        let step_0_len_q64 = q64_mul_q32(sps_q64, f32_to_i64_q32_32_soft_free(1.0 + swing_offset));
-        let step_1_len_q64 = q64_mul_q32(sps_q64, f32_to_i64_q32_32_soft_free(1.0 - swing_offset))
-            .max(MIN_SWUNG_STEP_LEN_Q64);
         let pair_len_q64 = sps_q64.saturating_mul(2);
+        let max_step_0_q64 = pair_len_q64.saturating_sub(MIN_SWUNG_STEP_LEN_Q64);
+        let step_0_len_q64 = q64_mul_q32(sps_q64, f32_to_i64_q32_32_soft_free(1.0 + swing_offset))
+            .clamp(MIN_SWUNG_STEP_LEN_Q64, max_step_0_q64);
+        let step_1_len_q64 = pair_len_q64
+            .saturating_sub(step_0_len_q64)
+            .max(MIN_SWUNG_STEP_LEN_Q64);
 
         let total_pairs = pos_q64.div_euclid(pair_len_q64);
         let remainder = pos_q64.rem_euclid(pair_len_q64);
 
         let pair_f = if remainder < step_0_len_q64 {
-            q64_div_to_f32(remainder, step_0_len_q64)
+            q64_div_to_f32(remainder, step_0_len_q64).min(0.999_999)
         } else {
-            1.0 + q64_div_to_f32(remainder - step_0_len_q64, step_1_len_q64)
+            (1.0 + q64_div_to_f32(remainder - step_0_len_q64, step_1_len_q64)).min(1.999_999)
         };
 
         ((total_pairs as i32) * 2) as f32 + pair_f

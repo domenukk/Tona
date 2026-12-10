@@ -762,7 +762,7 @@ mod tests {
         let mut prev_sample_l = 0.0f32;
         let mut max_delta = 0.0f32;
         let mut peak_abs = 0.0f32;
-        #[cfg(any(feature = "std", target_arch = "wasm32"))]
+        #[cfg(feature = "std")]
         let mut block_durations_us: alloc::vec::Vec<u64> = alloc::vec::Vec::with_capacity(128);
 
         for block in 0..128usize {
@@ -807,7 +807,7 @@ mod tests {
             });
             midi_in_batch.push(DataValue::Midi(midi_buf));
 
-            #[cfg(any(feature = "std", target_arch = "wasm32"))]
+            #[cfg(feature = "std")]
             let t0 = crate::instant_now();
 
             // Execute entire multi-node DSP block inside RealTimeGuard (0 heap allocs/deallocs allowed)
@@ -827,7 +827,7 @@ mod tests {
                 (s_out, a_out, sy_out, l_out, m_out)
             };
 
-            #[cfg(any(feature = "std", target_arch = "wasm32"))]
+            #[cfg(feature = "std")]
             {
                 let elapsed_us = crate::instant_elapsed_us(t0);
                 block_durations_us.push(elapsed_us);
@@ -895,7 +895,7 @@ mod tests {
             "Click/discontinuity detected during voice stealing: max_delta={max_delta}"
         );
 
-        #[cfg(any(feature = "std", target_arch = "wasm32"))]
+        #[cfg(feature = "std")]
         if !block_durations_us.is_empty() {
             block_durations_us.sort_unstable();
             let avg_us: u64 =
@@ -911,14 +911,16 @@ mod tests {
 
     #[test]
     fn test_all_groovebox_generators_zero_alloc_under_realtime_guard() {
+        #[cfg(feature = "all_modules")]
+        use crate::modules::dj_remix_deck::DjRemixDeckNode;
         #[cfg(feature = "fundsp-drums")]
         use crate::modules::drum_machine::DrumMachineNode;
         use crate::{
             graph::{GraphMessage, GraphNode},
             modules::{
-                additive::AdditiveNode, chordifier::ChordifierNode, dj_remix_deck::DjRemixDeckNode,
-                howler::HowlerNode, mixer::MixerNode, resonator::ResonatorNode,
-                waveguide::WaveguideNode, wavetable::WavetableNode,
+                additive::AdditiveNode, chordifier::ChordifierNode, howler::HowlerNode,
+                mixer::MixerNode, resonator::ResonatorNode, waveguide::WaveguideNode,
+                wavetable::WavetableNode,
             },
         };
 
@@ -934,6 +936,7 @@ mod tests {
         let mut additive = AdditiveNode::default();
         #[cfg(feature = "fundsp-drums")]
         let mut drums = DrumMachineNode::default();
+        #[cfg(feature = "all_modules")]
         let mut dj_deck = DjRemixDeckNode::default();
         let mut chordifier = ChordifierNode::default();
         let mut mixer = MixerNode::default();
@@ -990,8 +993,12 @@ mod tests {
                 });
                 m
             };
-            let mut dj_midi = pool.get_midi_buffer().into_inner();
-            dj_midi.push(ev_on);
+            #[cfg(feature = "all_modules")]
+            let dj_midi = {
+                let mut m = pool.get_midi_buffer().into_inner();
+                m.push(ev_on);
+                m
+            };
 
             let mut chord_in = pool.get_data_batch(2);
             let mut chord_midi = pool.get_midi_buffer();
@@ -1003,11 +1010,14 @@ mod tests {
             let add_in = pool.get_data_batch(0);
             #[cfg(feature = "fundsp-drums")]
             let drum_in = pool.get_data_batch(0);
+            #[cfg(feature = "all_modules")]
             let dj_in = pool.get_data_batch(0);
 
             #[cfg(feature = "fundsp-drums")]
             let drum_out;
-            let (res_out, wg_out, hwl_out, add_out, dj_out, chord_out, mix_out) = {
+            #[cfg(feature = "all_modules")]
+            let dj_out;
+            let (res_out, wg_out, hwl_out, add_out, chord_out, mix_out) = {
                 #[cfg(feature = "std")]
                 let _guard = crate::safety::RealTimeGuard::new();
 
@@ -1019,6 +1029,7 @@ mod tests {
                 additive.handle_message(GraphMessage::MidiEvent(add_midi));
                 #[cfg(feature = "fundsp-drums")]
                 drums.handle_message(GraphMessage::MidiEvent(drum_midi));
+                #[cfg(feature = "all_modules")]
                 dj_deck.handle_message(GraphMessage::MidiEvent(dj_midi));
 
                 let wt_out = wavetable.process_buffer(wt_in, frames, &mut pool, &ctx);
@@ -1030,13 +1041,14 @@ mod tests {
                 {
                     drum_out = drums.process_buffer(drum_in, frames, &mut pool, &ctx);
                 }
-                let dj_out = dj_deck.process_buffer(dj_in, frames, &mut pool, &ctx);
+                #[cfg(feature = "all_modules")]
+                {
+                    dj_out = dj_deck.process_buffer(dj_in, frames, &mut pool, &ctx);
+                }
                 let chord_out = chordifier.process_buffer(chord_in, frames, &mut pool, &ctx);
                 let mix_out = mixer.process_buffer(wt_out, frames, &mut pool, &ctx);
 
-                (
-                    res_out, wg_out, hwl_out, add_out, dj_out, chord_out, mix_out,
-                )
+                (res_out, wg_out, hwl_out, add_out, chord_out, mix_out)
             };
 
             res_out.return_to_pool(&mut pool);
@@ -1045,6 +1057,7 @@ mod tests {
             add_out.return_to_pool(&mut pool);
             #[cfg(feature = "fundsp-drums")]
             drum_out.return_to_pool(&mut pool);
+            #[cfg(feature = "all_modules")]
             dj_out.return_to_pool(&mut pool);
             chord_out.return_to_pool(&mut pool);
             mix_out.return_to_pool(&mut pool);

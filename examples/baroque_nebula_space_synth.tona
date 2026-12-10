@@ -12,33 +12,12 @@ scale: #minor
 swing: 0
 kit: #vintage_rhythm_box
 
-kick = kick(
-    decay: 90ms,
-    punch: 0.84,
-    tone: 62hz,
-    gain: 1.02,
-)
+kick = kick(decay: 90ms, punch: 0.84, tone: 62hz, gain: 1.02)
     .sub_kick_sculpt()
-snare = snare(
-    decay: 112ms,
-    snap: 0.52,
-    tone: 0.58,
-    gain: 0.52,
-)
+snare = snare(decay: 112ms, snap: 0.52, tone: 0.58, gain: 0.52)
     .drum_bus_glue()
-hat_c = hat_c(
-    decay: 34ms,
-    brightness: 11.2khz,
-    choke: 1,
-    pan: 0.06,
-    gain: 0.62,
-)
-rim = rim(
-    decay: 38ms,
-    tone: 720hz,
-    pan: -0.08,
-    gain: 0.26,
-)
+hat_c = hat_c(decay: 34ms, brightness: 11.2khz, choke: 1, pan: 0.06, gain: 0.62)
+rim   = rim(decay: 38ms, tone: 720hz, pan: -0.08, gain: 0.26)
 
 // =========================================================================
 // Rhythm, Bass, Pad, Figured Arpeggio & Cantabile Lead Motifs
@@ -73,22 +52,36 @@ sub_fs     = [F#1@0.94 ~ F#1@0.84 ~  F#1@0.9 ~ F#1@0.82 ~]/8
 sub_fs_oct = [F#1@0.96 F#1@0.82 F#2@0.84 C#2@0.82  F#1@0.92 F#2@0.84 C#2@0.88 F#1@0.82]/8
 
 // ── 16th-Note Broken-Chord Sequencer Bass (Root, Fifth, Tenth, Fifth) ─────
-bas_bm  = [B1@0.94 F#2@0.76 D3@0.86 F#2@0.74  B2@0.9 F#2@0.74 D3@0.84 F#2@0.72  B1@0.92 F#2@0.76 D3@0.86 F#2@0.74  B2@0.88 A2@0.78 F#2@0.84 D2@0.72]
-bas_a   = [A1@0.94 E2@0.76 C#3@0.86 E2@0.74  A2@0.9 E2@0.74 C#3@0.84 E2@0.72  A1@0.92 E2@0.76 C#3@0.86 E2@0.74  A2@0.88 G2@0.78 E2@0.84 C#2@0.72]
-bas_g   = [G1@0.94 D2@0.76 B2@0.86 D2@0.74  G2@0.9 D2@0.74 B2@0.84 D2@0.72  G1@0.92 D2@0.76 B2@0.86 D2@0.74  G2@0.88 F#2@0.78 D2@0.84 B1@0.72]
-bas_d   = [D2@0.92 A2@0.74 F#3@0.84 A2@0.72  D3@0.88 A2@0.72 F#3@0.82 A2@0.7  D2@0.9 A2@0.74 F#3@0.84 A2@0.72  D3@0.86 C#3@0.76 A2@0.82 F#2@0.74]
-bas_em  = [E2@0.92 B2@0.74 G3@0.84 B2@0.72  E3@0.88 B2@0.72 G3@0.82 B2@0.7  E2@0.9 B2@0.74 G3@0.84 B2@0.72  E3@0.86 D3@0.76 B2@0.82 G2@0.74]
-bas_fs7 = [F#1@0.94 C#2@0.76 A#2@0.86 C#2@0.74  F#2@0.9 C#2@0.74 A#2@0.84 C#2@0.72  F#1@0.92 C#2@0.76 A#2@0.86 C#2@0.74  F#2@0.88 E2@0.78 C#2@0.84 A#1@0.72]
-bas_fsm = [F#1@0.94 C#2@0.76 A2@0.86 C#2@0.74  F#2@0.9 C#2@0.74 A2@0.84 C#2@0.72  F#1@0.92 C#2@0.76 A2@0.86 C#2@0.74  F#2@0.88 E2@0.78 C#2@0.84 A1@0.72]
+bas_bm  = [ B1@0.94 F#2@0.76 D3@0.86 F#2@0.74  B2@0.9 F#2@0.74 D3@0.84 F#2@0.72
+            B1@0.92 F#2@0.76 D3@0.86 F#2@0.74  B2@0.88 A2@0.78 F#2@0.84 D2@0.72 ]
+bas_a   = [ A1@0.94 E2@0.76 C#3@0.86 E2@0.74  A2@0.9 E2@0.74 C#3@0.84 E2@0.72
+            A1@0.92 E2@0.76 C#3@0.86 E2@0.74  A2@0.88 G2@0.78 E2@0.84 C#2@0.72 ]
+bas_g   = [ G1@0.94 D2@0.76 B2@0.86 D2@0.74  G2@0.9 D2@0.74 B2@0.84 D2@0.72
+            G1@0.92 D2@0.76 B2@0.86 D2@0.74  G2@0.88 F#2@0.78 D2@0.84 B1@0.72 ]
+bas_d   = [ D2@0.92 A2@0.74 F#3@0.84 A2@0.72  D3@0.88 A2@0.72 F#3@0.82 A2@0.7
+            D2@0.9 A2@0.74 F#3@0.84 A2@0.72  D3@0.86 C#3@0.76 A2@0.82 F#2@0.74 ]
+bas_em  = [ E2@0.92 B2@0.74 G3@0.84 B2@0.72  E3@0.88 B2@0.72 G3@0.82 B2@0.7
+            E2@0.9 B2@0.74 G3@0.84 B2@0.72  E3@0.86 D3@0.76 B2@0.82 G2@0.74 ]
+bas_fs7 = [ F#1@0.94 C#2@0.76 A#2@0.86 C#2@0.74  F#2@0.9 C#2@0.74 A#2@0.84 C#2@0.72
+            F#1@0.92 C#2@0.76 A#2@0.86 C#2@0.74  F#2@0.88 E2@0.78 C#2@0.84 A#1@0.72 ]
+bas_fsm = [ F#1@0.94 C#2@0.76 A2@0.86 C#2@0.74  F#2@0.9 C#2@0.74 A2@0.84 C#2@0.72
+            F#1@0.92 C#2@0.76 A2@0.86 C#2@0.74  F#2@0.88 E2@0.78 C#2@0.84 A1@0.72 ]
 
 // Groove variant: octave pedal between the chord tones, stepwise run-out.
-bas_bm_b  = [B1@0.96 B2@0.82 F#2@0.88 B2@0.78  D3@0.92 B2@0.8 F#2@0.86 B2@0.76  B1@0.94 B2@0.82 F#2@0.88 B2@0.78  A2@0.9 F#2@0.82 D2@0.86 C#2@0.8]
-bas_a_b   = [A1@0.96 A2@0.82 E2@0.88 A2@0.78  C#3@0.92 A2@0.8 E2@0.86 A2@0.76  A1@0.94 A2@0.82 E2@0.88 A2@0.78  G2@0.9 E2@0.82 C#2@0.86 B1@0.8]
-bas_g_b   = [G1@0.96 G2@0.82 D2@0.88 G2@0.78  B2@0.92 G2@0.8 D2@0.86 G2@0.76  G1@0.94 G2@0.82 D2@0.88 G2@0.78  F#2@0.9 D2@0.82 B1@0.86 A1@0.8]
-bas_d_b   = [D2@0.94 D3@0.8 A2@0.86 D3@0.76  F#3@0.9 D3@0.78 A2@0.84 D3@0.74  D2@0.92 D3@0.8 A2@0.86 D3@0.76  C#3@0.88 A2@0.8 F#2@0.84 E2@0.78]
-bas_em_b  = [E2@0.94 E3@0.8 B2@0.86 E3@0.76  G3@0.9 E3@0.78 B2@0.84 E3@0.74  E2@0.92 E3@0.8 B2@0.86 E3@0.76  D3@0.88 B2@0.8 G2@0.84 F#2@0.78]
-bas_fs7_b = [F#1@0.96 F#2@0.82 C#2@0.88 F#2@0.78  A#2@0.92 F#2@0.8 C#2@0.86 F#2@0.76  F#1@0.94 F#2@0.82 C#2@0.88 F#2@0.78  E2@0.9 C#2@0.82 A#1@0.86 G#1@0.8]
-bas_fsm_b = [F#1@0.96 F#2@0.82 C#2@0.88 F#2@0.78  A2@0.92 F#2@0.8 C#2@0.86 F#2@0.76  F#1@0.94 F#2@0.82 C#2@0.88 F#2@0.78  E2@0.9 C#2@0.82 A1@0.86 G1@0.8]
+bas_bm_b  = [ B1@0.96 B2@0.82 F#2@0.88 B2@0.78  D3@0.92 B2@0.8 F#2@0.86 B2@0.76
+              B1@0.94 B2@0.82 F#2@0.88 B2@0.78  A2@0.9 F#2@0.82 D2@0.86 C#2@0.8 ]
+bas_a_b   = [ A1@0.96 A2@0.82 E2@0.88 A2@0.78  C#3@0.92 A2@0.8 E2@0.86 A2@0.76
+              A1@0.94 A2@0.82 E2@0.88 A2@0.78  G2@0.9 E2@0.82 C#2@0.86 B1@0.8 ]
+bas_g_b   = [ G1@0.96 G2@0.82 D2@0.88 G2@0.78  B2@0.92 G2@0.8 D2@0.86 G2@0.76
+              G1@0.94 G2@0.82 D2@0.88 G2@0.78  F#2@0.9 D2@0.82 B1@0.86 A1@0.8 ]
+bas_d_b   = [ D2@0.94 D3@0.8 A2@0.86 D3@0.76  F#3@0.9 D3@0.78 A2@0.84 D3@0.74
+              D2@0.92 D3@0.8 A2@0.86 D3@0.76  C#3@0.88 A2@0.8 F#2@0.84 E2@0.78 ]
+bas_em_b  = [ E2@0.94 E3@0.8 B2@0.86 E3@0.76  G3@0.9 E3@0.78 B2@0.84 E3@0.74
+              E2@0.92 E3@0.8 B2@0.86 E3@0.76  D3@0.88 B2@0.8 G2@0.84 F#2@0.78 ]
+bas_fs7_b = [ F#1@0.96 F#2@0.82 C#2@0.88 F#2@0.78  A#2@0.92 F#2@0.8 C#2@0.86 F#2@0.76
+              F#1@0.94 F#2@0.82 C#2@0.88 F#2@0.78  E2@0.9 C#2@0.82 A#1@0.86 G#1@0.8 ]
+bas_fsm_b = [ F#1@0.96 F#2@0.82 C#2@0.88 F#2@0.78  A2@0.92 F#2@0.8 C#2@0.86 F#2@0.76
+              F#1@0.94 F#2@0.82 C#2@0.88 F#2@0.78  E2@0.9 C#2@0.82 A1@0.86 G1@0.8 ]
 
 // ── Phased String Machine Voicings (Half-Bar Open Voicings) ───────────────
 pad_bm  = [<F#3 B3 D4>@0.86 ~ <F#3 B3 F#4>@0.72 ~]/4
@@ -100,20 +93,36 @@ pad_fs7 = [<F#3 A#3 E4>@0.82 ~ <F#3 C#4 E4>@0.7 ~]/4
 pad_fsm = [<F#3 A3 C#4>@0.84 ~ <F#3 C#4 F#4>@0.7 ~]/4
 
 // ── 16th-Note Figured Arpeggio (Chord Tone, Lower Neighbour, Chord Tone, Step Down) ─
-arp_bsus  = [B4@0.84 _ E5@0.76 F#5@0.9  _ B4@0.72 E5@0.8 _  F#5@0.86 _ E5@0.74 B4@0.82  _ F#4@0.7 B4@0.78 _]
-arp_bm    = [B4@0.88 A#4@0.68 B4@0.78 F#4@0.7  D5@0.9 C#5@0.68 D5@0.8 B4@0.7  F#5@0.92 E5@0.7 F#5@0.82 D5@0.72  B4@0.84 _ F#4@0.7 _]
-arp_bm_hi = [D5@0.9 C#5@0.7 D5@0.8 B4@0.72  F#5@0.92 E5@0.7 F#5@0.82 D5@0.72  B5@0.94 A5@0.72 B5@0.84 F#5@0.74  D5@0.86 _ B4@0.72 _]
-arp_a     = [A4@0.88 G#4@0.68 A4@0.78 E4@0.7  C#5@0.9 B4@0.68 C#5@0.8 A4@0.7  E5@0.92 D5@0.7 E5@0.82 C#5@0.72  A4@0.84 _ E4@0.7 _]
-arp_g     = [G4@0.88 F#4@0.68 G4@0.78 D4@0.7  B4@0.9 A4@0.68 B4@0.8 G4@0.7  D5@0.92 C#5@0.7 D5@0.82 B4@0.72  G4@0.84 _ D4@0.7 _]
-arp_d     = [A4@0.88 G4@0.68 A4@0.78 F#4@0.7  D5@0.9 C#5@0.68 D5@0.8 A4@0.7  F#5@0.92 E5@0.7 F#5@0.82 D5@0.72  A4@0.84 _ F#4@0.7 _]
-arp_em    = [E4@0.88 D#4@0.68 E4@0.78 B3@0.7  G4@0.9 F#4@0.68 G4@0.8 E4@0.7  B4@0.92 A4@0.7 B4@0.82 G4@0.72  E4@0.84 _ B3@0.7 _]
-arp_fs7   = [F#4@0.88 E4@0.68 F#4@0.78 C#4@0.7  A#4@0.9 G#4@0.68 A#4@0.8 F#4@0.7  C#5@0.92 B4@0.7 C#5@0.82 A#4@0.72  E5@0.86 _ C#5@0.72 _]
-arp_fsm   = [F#4@0.88 E4@0.68 F#4@0.78 C#4@0.7  A4@0.9 G4@0.68 A4@0.8 F#4@0.7  C#5@0.92 B4@0.7 C#5@0.82 A4@0.72  F#4@0.84 _ C#4@0.7 _]
+arp_bsus  = [ B4@0.84 _ E5@0.76 F#5@0.9  _ B4@0.72 E5@0.8 _
+              F#5@0.86 _ E5@0.74 B4@0.82  _ F#4@0.7 B4@0.78 _ ]
+arp_bm    = [ B4@0.88 A#4@0.68 B4@0.78 F#4@0.7  D5@0.9 C#5@0.68 D5@0.8 B4@0.7
+              F#5@0.92 E5@0.7 F#5@0.82 D5@0.72  B4@0.84 _ F#4@0.7 _ ]
+arp_bm_hi = [ D5@0.9 C#5@0.7 D5@0.8 B4@0.72  F#5@0.92 E5@0.7 F#5@0.82 D5@0.72
+              B5@0.94 A5@0.72 B5@0.84 F#5@0.74  D5@0.86 _ B4@0.72 _ ]
+arp_a     = [ A4@0.88 G#4@0.68 A4@0.78 E4@0.7  C#5@0.9 B4@0.68 C#5@0.8 A4@0.7
+              E5@0.92 D5@0.7 E5@0.82 C#5@0.72  A4@0.84 _ E4@0.7 _ ]
+arp_g     = [ G4@0.88 F#4@0.68 G4@0.78 D4@0.7  B4@0.9 A4@0.68 B4@0.8 G4@0.7
+              D5@0.92 C#5@0.7 D5@0.82 B4@0.72  G4@0.84 _ D4@0.7 _ ]
+arp_d     = [ A4@0.88 G4@0.68 A4@0.78 F#4@0.7  D5@0.9 C#5@0.68 D5@0.8 A4@0.7
+              F#5@0.92 E5@0.7 F#5@0.82 D5@0.72  A4@0.84 _ F#4@0.7 _ ]
+arp_em    = [ E4@0.88 D#4@0.68 E4@0.78 B3@0.7  G4@0.9 F#4@0.68 G4@0.8 E4@0.7
+              B4@0.92 A4@0.7 B4@0.82 G4@0.72  E4@0.84 _ B3@0.7 _ ]
+arp_fs7   = [ F#4@0.88 E4@0.68 F#4@0.78 C#4@0.7  A#4@0.9 G#4@0.68 A#4@0.8 F#4@0.7
+              C#5@0.92 B4@0.7 C#5@0.82 A#4@0.72  E5@0.86 _ C#5@0.72 _ ]
+arp_fsm   = [ F#4@0.88 E4@0.68 F#4@0.78 C#4@0.7  A4@0.9 G4@0.68 A4@0.8 F#4@0.7
+              C#5@0.92 B4@0.7 C#5@0.82 A4@0.72  F#4@0.84 _ C#4@0.7 _ ]
 
 // ── Section Progression Macros (Sub, Bass, Pad and Arpeggio Agree) ────────
 // Cycle P1 (8 bars, half cadence): Bm | A | G | D | Em | Bm | G | F#7
 sub_p1   = sub_bm + sub_a + sub_g + sub_d + sub_em + sub_bm + sub_g + sub_fs
-sub_p1_b = sub_bm_oct + sub_a_oct + sub_g_oct + sub_d_oct + sub_em_oct + sub_bm_oct + sub_g_oct + sub_fs_oct
+sub_p1_b = sub_bm_oct
+         + sub_a_oct
+         + sub_g_oct
+         + sub_d_oct
+         + sub_em_oct
+         + sub_bm_oct
+         + sub_g_oct
+         + sub_fs_oct
 bas_p1   = bas_bm + bas_a + bas_g + bas_d + bas_em + bas_bm + bas_g + bas_fs7
 bas_p1_b = bas_bm_b + bas_a_b + bas_g_b + bas_d_b + bas_em_b + bas_bm_b + bas_g_b + bas_fs7_b
 pad_p1   = pad_bm + pad_a + pad_g + pad_d + pad_em + pad_bm + pad_g + pad_fs7
@@ -121,7 +130,14 @@ arp_p1   = arp_bm + arp_a + arp_g + arp_d + arp_em + arp_bm_hi + arp_g + arp_fs7
 
 // Cycle P2 (8 bars, full cadence): Bm | F#m | G | D | Em | Bm | F#7 | Bm
 sub_p2   = sub_bm + sub_fs + sub_g + sub_d + sub_em + sub_bm + sub_fs + sub_bm
-sub_p2_b = sub_bm_oct + sub_fs_oct + sub_g_oct + sub_d_oct + sub_em_oct + sub_bm_oct + sub_fs_oct + sub_bm_oct
+sub_p2_b = sub_bm_oct
+         + sub_fs_oct
+         + sub_g_oct
+         + sub_d_oct
+         + sub_em_oct
+         + sub_bm_oct
+         + sub_fs_oct
+         + sub_bm_oct
 bas_p2   = bas_bm + bas_fsm + bas_g + bas_d + bas_em + bas_bm + bas_fs7 + bas_bm
 bas_p2_b = bas_bm_b + bas_fsm_b + bas_g_b + bas_d_b + bas_em_b + bas_bm_b + bas_fs7_b + bas_bm_b
 pad_p2   = pad_bm + pad_fsm + pad_g + pad_d + pad_em + pad_bm + pad_fs7 + pad_bm
@@ -129,16 +145,74 @@ arp_p2   = arp_bm_hi + arp_fsm + arp_g + arp_d + arp_em + arp_bm + arp_fs7 + arp
 
 // Closing cycle (8 bars): Bm | G | Em | F#7 | Bm | G | F#7 | Bm
 sub_end   = sub_bm + sub_g + sub_em + sub_fs + sub_bm + sub_g + sub_fs + sub_bm
-sub_end_b = sub_bm_oct + sub_g_oct + sub_em_oct + sub_fs_oct + sub_bm_oct + sub_g_oct + sub_fs_oct + sub_bm_oct
+sub_end_b = sub_bm_oct
+          + sub_g_oct
+          + sub_em_oct
+          + sub_fs_oct
+          + sub_bm_oct
+          + sub_g_oct
+          + sub_fs_oct
+          + sub_bm_oct
 bas_end   = bas_bm + bas_g + bas_em + bas_fs7 + bas_bm + bas_g + bas_fs7 + bas_bm
 bas_end_b = bas_bm_b + bas_g_b + bas_em_b + bas_fs7_b + bas_bm_b + bas_g_b + bas_fs7_b + bas_bm_b
 pad_end   = pad_bm + pad_g + pad_em + pad_fs7 + pad_bm + pad_g + pad_fs7 + pad_bm
 arp_end   = arp_bm + arp_g + arp_em + arp_fs7 + arp_bm_hi + arp_g + arp_fs7 + arp_bm
 
 // Bridge, relative major (18 bars = 8 + 8 + 2): D | A | Bm | G | D | A | Em | F#7  +  G | D | Em | Bm | G | A | F#7 | Bm  +  Em | F#7
-sub_br = sub_d + sub_a + sub_bm + sub_g + sub_d + sub_a + sub_em + sub_fs + sub_g + sub_d + sub_em + sub_bm + sub_g + sub_a + sub_fs + sub_bm + sub_em + sub_fs
-pad_br = pad_d + pad_a + pad_bm + pad_g + pad_d + pad_a + pad_em + pad_fs7 + pad_g + pad_d + pad_em + pad_bm + pad_g + pad_a + pad_fs7 + pad_bm + pad_em + pad_fs7
-arp_br = arp_d + arp_a + arp_bm + arp_g + arp_d + arp_a + arp_em + arp_fs7 + arp_g + arp_d + arp_em + arp_bm_hi + arp_g + arp_a + arp_fs7 + arp_bm + arp_em + arp_fs7
+sub_br = sub_d
+       + sub_a
+       + sub_bm
+       + sub_g
+       + sub_d
+       + sub_a
+       + sub_em
+       + sub_fs
+       + sub_g
+       + sub_d
+       + sub_em
+       + sub_bm
+       + sub_g
+       + sub_a
+       + sub_fs
+       + sub_bm
+       + sub_em
+       + sub_fs
+pad_br = pad_d
+       + pad_a
+       + pad_bm
+       + pad_g
+       + pad_d
+       + pad_a
+       + pad_em
+       + pad_fs7
+       + pad_g
+       + pad_d
+       + pad_em
+       + pad_bm
+       + pad_g
+       + pad_a
+       + pad_fs7
+       + pad_bm
+       + pad_em
+       + pad_fs7
+arp_br = arp_d
+       + arp_a
+       + arp_bm
+       + arp_g
+       + arp_d
+       + arp_a
+       + arp_em
+       + arp_fs7
+       + arp_g
+       + arp_d
+       + arp_em
+       + arp_bm_hi
+       + arp_g
+       + arp_a
+       + arp_fs7
+       + arp_bm
+       + arp_em
+       + arp_fs7
 
 // ── Sustained Cantabile Analog Lead Melodies (Tied Notes, Rests Between Phrases) ─
 // Intro call (4 bars over G | Em | F#7 | F#7).
@@ -349,13 +423,7 @@ singing_lead = PolySynth(
     vel_to_filter_env: 0.38,
 )
     .chorus(#dimension, mix: 0.16)
-    .phaser(
-        0.25hz,
-        depth: 0.2,
-        feedback: 0.14,
-        stages: 6,
-        mix: 0.1,
-    )
+    .phaser(0.25hz, depth: 0.2, feedback: 0.14, stages: 6, mix: 0.1)
     .delay(time: 0.25, feedback: 0.16, mix: 0.09)
     .reverb(
         #hall,
@@ -379,13 +447,7 @@ lead_eq = Eq(
     high_freq: 7khz,
     high: 2.6db,
 )
-lead_comp = Compressor(
-    thresh: -20db,
-    ratio: 2.2,
-    attack: 10ms,
-    release: 65ms,
-    makeup: 0.6db,
-)
+lead_comp   = Compressor(thresh: -20db, ratio: 2.2, attack: 10ms, release: 65ms, makeup: 0.6db)
 lead_imager = StereoImager(width: 1.12, haas_ms: 0ms, freq_width: 0)
 
 baroque_comp_arp = PolySynth(
@@ -420,13 +482,7 @@ baroque_comp_arp = PolySynth(
     vel_to_filter_env: 0.38,
 )
     .chorus(#dimension, mix: 0.14)
-    .phaser(
-        0.24hz,
-        depth: 0.18,
-        feedback: 0.12,
-        stages: 4,
-        mix: 0.08,
-    )
+    .phaser(0.24hz, depth: 0.18, feedback: 0.12, stages: 4, mix: 0.08)
     .reverb(
         #plate,
         decay: 1.15s,
@@ -449,13 +505,7 @@ arp_eq = Eq(
     high_freq: 7.2khz,
     high: 2.6db,
 )
-arp_comp = Compressor(
-    thresh: -21db,
-    ratio: 2.4,
-    attack: 8ms,
-    release: 52ms,
-    makeup: 0.6db,
-)
+arp_comp   = Compressor(thresh: -21db, ratio: 2.4, attack: 8ms, release: 52ms, makeup: 0.6db)
 arp_imager = StereoImager(width: 1.18, haas_ms: 0ms, freq_width: 0)
 
 // ── Pads & FX: Phased String Ensemble & Atmospheric Cosmic Wind ───────────
@@ -496,13 +546,7 @@ phaser_strings = PolySynth(
     vel_to_filter_env: 0.36,
 )
     .chorus(#ensemble, warmth: 0.42, mix: 0.2)
-    .phaser(
-        0.21hz,
-        depth: 0.3,
-        feedback: 0.2,
-        stages: 6,
-        mix: 0.19,
-    )
+    .phaser(0.21hz, depth: 0.3, feedback: 0.2, stages: 6, mix: 0.19)
     .reverb(
         #hall,
         decay: 1.95s,
@@ -527,27 +571,10 @@ pad_eq = Eq(
 )
 pad_imager = StereoImager(width: 1.06, haas_ms: 0ms, freq_width: 0)
 
-cosmic_wind = Noise(
-    color: #pink,
-    width: 0.36,
-    attack: 900ms,
-    release: 2.8s,
-    gain: 0.44,
-)
-wind_hpf = HighPass(cutoff: 480hz)
-wind_flt = ZdfFilter(
-    mode: #lp,
-    cutoff: 1.8khz,
-    res: 0.3,
-    drive: 1.05,
-)
-wind_phaser = Phaser(
-    rate: 0.19hz,
-    depth: 0.42,
-    feedback: 0.24,
-    stages: 6,
-    mix: 0.24,
-)
+cosmic_wind = Noise(color: #pink, width: 0.36, attack: 900ms, release: 2.8s, gain: 0.44)
+wind_hpf    = HighPass(cutoff: 480hz)
+wind_flt    = ZdfFilter(mode: #lp, cutoff: 1.8khz, res: 0.3, drive: 1.05)
+wind_phaser = Phaser(rate: 0.19hz, depth: 0.42, feedback: 0.24, stages: 6, mix: 0.24)
 wind_rev = Reverb(
     #hall,
     decay: 2.1s,
@@ -562,14 +589,8 @@ wind_imager = StereoImager(width: 0.68, haas_ms: 0ms, freq_width: 0)
 // ── Drum & Clean Analog Studio Master Chain ───────────────────────────────
 kick_hpf     = HighPass(cutoff: 34hz)
 snare_filter = LowPass(cutoff: 14.2khz)
-snare_comp = Compressor(
-    thresh: -21db,
-    ratio: 2.6,
-    attack: 3ms,
-    release: 48ms,
-    makeup: 0.5db,
-)
-hat_filter = LowPass(cutoff: 16.4khz)
+snare_comp   = Compressor(thresh: -21db, ratio: 2.6, attack: 3ms, release: 48ms, makeup: 0.5db)
+hat_filter   = LowPass(cutoff: 16.4khz)
 
 demask = SpectralDemask(amount: 0.24)
 sidechain = Compressor(

@@ -12,7 +12,6 @@ use alloc::{
 };
 use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-use cpal::traits::{DeviceTrait, HostTrait};
 use serde::{Deserialize, Serialize};
 use spin::Mutex;
 
@@ -24,9 +23,9 @@ use crate::{
     },
     hw::{
         DEFAULT_HW_NPERIODS, HwBackendKind, HwDriver, HwDuplexMode, HwLatencyEstimate, HwOptions,
-        compute_hw_latency_estimate, open_hw_driver,
+        compute_hw_latency_estimate, enumerate_cpal_devices, open_hw_driver,
     },
-    logging::{debug, error, info, warn},
+    logging::{error, info, warn},
     telemetry::{MeterTelemetrySnapshot, ModulationTelemetrySnapshot, TransportSnapshot},
     triple_buffer,
 };
@@ -239,77 +238,43 @@ impl core::fmt::Display for RealtimeAudioError {
 
 impl std::error::Error for RealtimeAudioError {}
 
-fn query_device_name(device: Option<cpal::Device>) -> Option<String> {
-    match device?.description() {
-        Ok(desc) => Some(desc.name().to_string()),
-        Err(err) => {
-            debug!("Failed to query audio device name: {err}");
-            None
-        }
-    }
-}
-
-/// Enumerates available output and input audio devices.
+/// Enumerates available output and input audio devices via the canonical CPAL enumerator.
 #[must_use]
 pub fn list_audio_devices() -> Vec<AudioDeviceInfo> {
-    let host = cpal::default_host();
-    let default_in_name = query_device_name(host.default_input_device());
-    let default_out_name = query_device_name(host.default_output_device());
-
-    let dev_iter = match host.devices() {
-        Ok(iter) => iter,
-        Err(err) => {
-            debug!("Failed to enumerate cpal devices: {err}");
-            return fallback_headless_devices();
-        }
-    };
-
-    let mut devices = Vec::new();
-    for device in dev_iter {
-        let name = match device.description() {
-            Ok(desc) => desc.name().to_string(),
-            Err(err) => {
-                debug!("Failed to get device name: {err}");
-                continue;
-            }
-        };
-        let mut supported_rates = Vec::new();
-        let mut channel_counts = Vec::new();
-        match device.supported_output_configs() {
-            Ok(configs) => {
-                for cfg in configs {
-                    let (min_r, max_r) = (cfg.min_sample_rate(), cfg.max_sample_rate());
-                    for rate in STANDARD_SAMPLE_RATES {
-                        if rate >= min_r && rate <= max_r && !supported_rates.contains(&rate) {
-                            supported_rates.push(rate);
-                        }
-                    }
-                    if !channel_counts.contains(&cfg.channels()) {
-                        channel_counts.push(cfg.channels());
-                    }
-                }
-            }
-            Err(err) => debug!("Failed to query supported configs for '{name}': {err}"),
-        }
-        if supported_rates.is_empty() {
-            supported_rates.extend_from_slice(&STANDARD_SAMPLE_RATES);
-        }
-        if channel_counts.is_empty() {
-            channel_counts.push(STEREO_CHANNEL_COUNT);
-        }
-        devices.push(AudioDeviceInfo {
-            is_default_input: default_in_name.as_deref() == Some(&name),
-            is_default_output: default_out_name.as_deref() == Some(&name),
-            name,
-            supported_sample_rates: supported_rates,
-            channel_counts,
-        });
+    let hw_devices = enumerate_cpal_devices();
+    if hw_devices.is_empty() {
+        return fallback_headless_devices();
     }
-    if devices.is_empty() {
-        fallback_headless_devices()
-    } else {
-        devices
-    }
+    hw_devices
+        .into_iter()
+        .map(|desc| {
+            let mut supported_rates: Vec<u32> = STANDARD_SAMPLE_RATES
+                .into_iter()
+                .filter(|r| desc.supported_sample_rates_hz.contains(r))
+                .collect();
+            if supported_rates.is_empty() {
+                supported_rates.extend_from_slice(&STANDARD_SAMPLE_RATES);
+            }
+            let max_ch = desc
+                .max_output_channels
+                .max(desc.max_input_channels)
+                .max(STEREO_CHANNEL_COUNT);
+            let mut channel_counts = Vec::with_capacity(2);
+            if max_ch >= MONO_CHANNEL_COUNT {
+                channel_counts.push(MONO_CHANNEL_COUNT);
+            }
+            if max_ch >= STEREO_CHANNEL_COUNT {
+                channel_counts.push(STEREO_CHANNEL_COUNT);
+            }
+            AudioDeviceInfo {
+                name: desc.name,
+                supported_sample_rates: supported_rates,
+                channel_counts,
+                is_default_input: desc.is_default_input,
+                is_default_output: desc.is_default_output,
+            }
+        })
+        .collect()
 }
 
 fn fallback_headless_devices() -> Vec<AudioDeviceInfo> {

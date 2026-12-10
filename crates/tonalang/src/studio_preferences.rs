@@ -71,7 +71,7 @@ fn default_theme_preset() -> String {
 }
 
 fn default_accent_color() -> String {
-    String::from("#00E5FF")
+    String::from("#5BC0EB")
 }
 
 /// Default brand-free studio keymap profile label.

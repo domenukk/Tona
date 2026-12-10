@@ -11,7 +11,11 @@ use bevy::{
 
 use crate::{
     audio::backend::AudioBackend,
-    ui::{editor::OverlayCamera, theme::Theme},
+    ui::{
+        editor::OverlayCamera,
+        file_browser::{FileBrowserPanel, FileBrowserState, clamp_file_browser_screen_width},
+        theme::Theme,
+    },
 };
 
 /// Marker for the diagnostics overlay root entity.
@@ -43,6 +47,8 @@ pub struct DiagnosticsOverlayState {
 
 const DIAG_FONT_SIZE: f32 = 11.5;
 const DIAG_EDGE_OFFSET: f32 = 12.0;
+/// Vertical offset placing `DiagnosticsOverlay` cleanly above bottom-left `ZoomHUD`.
+const DIAG_BOTTOM_OFFSET_PX: f32 = 54.0;
 const DIAG_PAD_X: f32 = 10.0;
 const DIAG_PAD_Y: f32 = 7.0;
 const DIAG_ROW_GAP: f32 = 2.0;
@@ -93,7 +99,7 @@ fn spawn_diagnostics_overlay(
         Node {
             position_type: PositionType::Absolute,
             left: Val::Px(DIAG_EDGE_OFFSET),
-            bottom: Val::Px(DIAG_EDGE_OFFSET),
+            bottom: Val::Px(DIAG_BOTTOM_OFFSET_PX),
             width: Val::Px(DIAG_FIXED_WIDTH),
             flex_direction: FlexDirection::Column,
             padding: UiRect::axes(Val::Px(DIAG_PAD_X), Val::Px(DIAG_PAD_Y)),
@@ -178,27 +184,54 @@ fn toggle_diagnostics_overlay(
     }
 }
 
-/// Keeps the diagnostics panel fixed-size in screen space regardless of graph zoom `UiScale`.
+#[derive(Debug, Default)]
+struct DiagLayoutCache {
+    last_scale: f32,
+    last_left_offset: f32,
+}
+
+type DiagFileBrowserQuery<'w, 's> = Query<
+    'w,
+    's,
+    (&'static Node, &'static FileBrowserState),
+    (With<FileBrowserPanel>, Without<DiagnosticsOverlay>),
+>;
+
+/// Keeps the diagnostics panel fixed-size in screen space regardless of graph zoom `UiScale` and
+/// shifts it clear of the open `FileBrowserPanel` sidebar so nothing overlaps.
 fn sync_diagnostics_hud_scale(
     state: Res<DiagnosticsOverlayState>,
     ui_scale: Option<Res<UiScale>>,
+    window_q: Query<&Window, With<bevy::window::PrimaryWindow>>,
+    fb_q: DiagFileBrowserQuery,
     mut root_q: Query<&mut Node, With<DiagnosticsOverlay>>,
     mut line_q: Query<&mut TextFont, With<DiagnosticsLineText>>,
-    mut last_applied_scale: Local<f32>,
+    mut cache: Local<DiagLayoutCache>,
 ) {
     if !state.visible {
         return;
     }
     let clamped = ui_scale.map_or(1.0, |s| s.0.clamp(MIN_DIAG_UI_SCALE, MAX_DIAG_UI_SCALE));
-    if (clamped - *last_applied_scale).abs() <= SCALE_SYNC_EPS {
+    let win_w = window_q.iter().next().map_or(1280.0, Window::width);
+    let fb_open_w = fb_q
+        .iter()
+        .find(|(n, _)| n.display == Display::Flex)
+        .map_or(0.0, |(_, st)| {
+            clamp_file_browser_screen_width(st.desired_width_px, win_w)
+        });
+    let left_offset = fb_open_w + DIAG_EDGE_OFFSET;
+    if (clamped - cache.last_scale).abs() <= SCALE_SYNC_EPS
+        && (left_offset - cache.last_left_offset).abs() <= SCALE_SYNC_EPS
+    {
         return;
     }
-    *last_applied_scale = clamped;
+    cache.last_scale = clamped;
+    cache.last_left_offset = left_offset;
     let inv = 1.0 / clamped;
 
     for mut node in &mut root_q {
-        node.left = Val::Px(DIAG_EDGE_OFFSET * inv);
-        node.bottom = Val::Px(DIAG_EDGE_OFFSET * inv);
+        node.left = Val::Px(left_offset * inv);
+        node.bottom = Val::Px(DIAG_BOTTOM_OFFSET_PX * inv);
         node.width = Val::Px(DIAG_FIXED_WIDTH * inv);
         node.padding = UiRect::axes(Val::Px(DIAG_PAD_X * inv), Val::Px(DIAG_PAD_Y * inv));
         node.row_gap = Val::Px(DIAG_ROW_GAP * inv);

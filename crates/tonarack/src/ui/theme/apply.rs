@@ -105,9 +105,11 @@ pub fn remap_surface_bg(color: Color, src: &ThemePalette, dst: &ThemePalette) ->
     if s.red >= 0.965 && s.green >= 0.965 && s.blue >= 0.955 {
         return None;
     }
-    let pairs: [(Color, Color); 10] = [
+    let pairs: [(Color, Color); 12] = [
         (src.chassis_surface, dst.chassis_surface),
         (src.chassis_header, dst.chassis_header),
+        (src.bypassed_surface, dst.bypassed_surface),
+        (src.bypassed_header, dst.bypassed_header),
         (src.card_surface_bg, dst.card_surface_bg),
         (src.search_well_bg, dst.search_well_bg),
         (src.top_bar_btn_idle, dst.top_bar_btn_idle),
@@ -142,9 +144,10 @@ pub fn remap_border_color(color: Color, src: &ThemePalette, dst: &ThemePalette) 
     if rgba_close(color, src.group_frame_border) {
         return Some(dst.group_frame_border);
     }
-    let pairs: [(Color, Color); 3] = [
+    let pairs: [(Color, Color); 4] = [
         (src.chassis_border, dst.chassis_border),
         (src.chassis_seam, dst.chassis_seam),
+        (src.bypassed_border, dst.bypassed_border),
         (src.oled_border, dst.oled_border),
     ];
     let mut best_match: Option<(f32, Color)> = None;
@@ -242,6 +245,7 @@ type IconSyncItem = (
     Entity,
     &'static mut SvgIcon,
     Option<&'static mut crate::ui::top_panel::ThemeToggleIcon>,
+    Has<FixedThemeSurface>,
     Option<&'static ThemeRemappedIconColor>,
 );
 
@@ -302,7 +306,12 @@ type IconParamSet<'w, 's> = ParamSet<
     's,
     (
         Query<'static, 'static, IconSyncItem>,
-        Query<'static, 'static, (Entity, &'static mut SvgIcon), Added<SvgIcon>>,
+        Query<
+            'static,
+            'static,
+            (Entity, &'static mut SvgIcon),
+            (Added<SvgIcon>, Without<FixedThemeSurface>),
+        >,
     ),
 >;
 
@@ -437,11 +446,11 @@ pub fn apply_workspace_theme_system(
         } else {
             crate::ui::widgets::svg_icons::SvgIconKind::ThemeMoon
         };
-        for (ent, mut icon, is_theme_btn, remapped) in &mut icon_set.p0() {
+        for (ent, mut icon, is_theme_btn, fixed_theme, remapped) in &mut icon_set.p0() {
             if is_theme_btn.is_some() && icon.kind != theme_icon_kind {
                 icon.kind = theme_icon_kind;
             }
-            if prev_mode != current {
+            if !fixed_theme && prev_mode != current {
                 if current.is_dark() {
                     if remapped.is_none()
                         && let Some(mapped) = remap_ink_color(icon.color, &light, &dst)

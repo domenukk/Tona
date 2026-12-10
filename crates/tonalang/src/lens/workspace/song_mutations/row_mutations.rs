@@ -393,6 +393,7 @@ pub(in crate::lens::workspace) fn mutate_song_track_row_by_spec(
                 trk.props
                     .push(crate::ast::SongClipPropEntry { prop, span: None });
             }
+            prune_orphaned_crossfade_prop(&mut trk.props);
             Ok(format!("Fade clip {clip_id}"))
         }
         SongClipMutation::Gain { gain_db } => {
@@ -435,6 +436,7 @@ pub(in crate::lens::workspace) fn mutate_song_track_row_by_spec(
                         | crate::ast::SongClipProp::FadeOut { .. }
                 )
             });
+            prune_orphaned_crossfade_prop(&mut trk.props);
             trk.props.push(dur_entry(l_len, "bar", "bars"));
             trk.props.push(name_entry(format!("{clip_id}_L")));
 
@@ -449,6 +451,7 @@ pub(in crate::lens::workspace) fn mutate_song_track_row_by_spec(
                         | crate::ast::SongClipProp::FadeIn { .. }
                 )
             });
+            prune_orphaned_crossfade_prop(&mut right_trk.props);
             right_trk.props.push(dur_entry(r_len, "bar", "bars"));
             if r_from.abs() > WHOLE_EPS {
                 right_trk.props.push(from_entry(r_from));
@@ -509,6 +512,24 @@ pub(in crate::lens::workspace) fn mutate_song_track_row_by_spec(
             }
             Ok(format!("Update clip {clip_id}"))
         }
+    }
+}
+
+fn prune_orphaned_crossfade_prop(props: &mut Vec<crate::ast::SongClipPropEntry>) {
+    let has_fade = props.iter().any(|entry| {
+        matches!(
+            entry.prop,
+            crate::ast::SongClipProp::FadeIn { .. } | crate::ast::SongClipProp::FadeOut { .. }
+        )
+    });
+    if !has_fade {
+        props.retain(|entry| {
+            !matches!(
+                &entry.prop,
+                crate::ast::SongClipProp::Custom { key, .. }
+                    if key.eq_ignore_ascii_case("crossfade") || key.eq_ignore_ascii_case("xfade")
+            )
+        });
     }
 }
 
@@ -694,19 +715,7 @@ pub fn create_empty_lane_clip_in_source(
         working = super::materialize_default_song_block(&working, lens);
     }
 
-    let existing_section = lens
-        .sections
-        .iter()
-        .find(|s| {
-            s.active_instruments
-                .iter()
-                .any(|inst| inst.eq_ignore_ascii_case(clean_ident))
-        })
-        .map(|s| s.name.trim_start_matches('#').to_string());
-
-    let sec_name = if let Some(found) = existing_section {
-        found
-    } else {
+    let sec_name = {
         let created = unique_starter_section_name(lens, clean_ident, "clip");
         let dur_label = format_starter_section_bars((safe_dur / bpb).max(1.0));
         let pattern_line = if is_drum_track_in_source(&working, clean_ident, lens) {
@@ -714,7 +723,13 @@ pub fn create_empty_lane_clip_in_source(
         } else {
             format!("{clean_ident} [C4:4 E4:4 G4:4 B4:4]")
         };
-        let sec_block = format!("#{created} {dur_label} {{\n    {pattern_line}\n}}\n\n");
+        let sec_block = format!(
+            r#"#{created} {dur_label} {{
+    {pattern_line}
+}}
+
+"#
+        );
         if let Some((song_start, _)) = super::find_song_block_span(&working) {
             working.insert_str(song_start, &sec_block);
         } else {

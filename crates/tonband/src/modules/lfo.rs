@@ -29,7 +29,7 @@ use audio_engine_macros::audio_node;
     rate(
         Control,
         Audio,
-        min = 0.1,
+        min = 0.01,
         max = 20.0,
         default = 1.0,
         unit = "Hz",

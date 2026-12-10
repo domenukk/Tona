@@ -315,22 +315,23 @@ class _XySpringMorphPadState extends State<XySpringMorphPad>
                           },
                           borderRadius: BorderRadius.circular(5.0),
                           child: Container(
-                            width: 20.0,
-                            height: 20.0,
+                            width: 28.0,
+                            height: 28.0,
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color:
                                   recordArmed
                                       ? activeRose
-                                      : studioTheme.interactiveSurface,
+                                      : studioTheme.interactiveSurface
+                                          .withValues(alpha: 0.72),
                               borderRadius: BorderRadius.circular(5.0),
-                              border: Border.all(
-                                color:
-                                    recordArmed
-                                        ? activeRose
-                                        : studioTheme.divider,
-                                width: 0.8,
-                              ),
+                              border:
+                                  recordArmed
+                                      ? Border.all(
+                                        color: activeRose,
+                                        width: 0.8,
+                                      )
+                                      : null,
                             ),
                             child: TonaSvgIcon(
                               TonaIcon.recordDot,

@@ -9,7 +9,10 @@ use alloc::{
 use audio_engine::graph::{ParamUnit as EngineParamUnit, ParameterDefinition};
 use hashbrown::HashMap;
 
-use super::{Environment, Evaluator, Expression, SEVERITY_ERROR, SourceLocation};
+use super::{
+    Environment, Evaluator, Expression, SEVERITY_ERROR, SourceLocation,
+    out_of_range::{OutOfRangePolicy, ParamRangeCheck},
+};
 
 /// Named arguments accepted by `.follow(...)` / `.drone(...)` (`methods/mod.rs` + `methods/sequencing.rs`).
 const FOLLOW_ALLOWED_KWARGS: &[&str] = &["dur", "duration", "vel", "gain", "volume"];
@@ -688,7 +691,7 @@ fn is_compatible_unannotated_control_port_unit(
     const FREQ_PORTS: &str = "cutoff freq frequency rate lfo_rate vibrato_rate flutter_rate wow_rate tone brightness crossover sidechain_hpf env_mod filter_env_amount pitch";
     const DB_PORTS: &str =
         "thresh threshold ceiling low mid high max_boost_db gate_threshold ducking_threshold";
-    const PITCH_PORTS: &str = "pitch tune detune fine cents transpose pitch_bend pitch_spray pitch_drift pitch_rise filter_env_amount";
+    const PITCH_PORTS: &str = "pitch tune detune fine cents transpose pitch_bend pitch_spray pitch_drift pitch_rise env_mod filter_env_amount";
 
     let r = raw_param.to_ascii_lowercase();
     let k = p_key.to_ascii_lowercase();
@@ -1151,11 +1154,14 @@ impl Evaluator {
                 return;
             }
         }
-        if (!enforce_range && !enforces_registry_range(canonical, &p_key, pn))
-            || self.has_error_diag_at(loc)
-        {
+        if self.has_error_diag_at(loc) {
             return;
         }
+        let policy = if enforce_range || enforces_registry_range(canonical, &p_key, pn) {
+            OutOfRangePolicy::Reject
+        } else {
+            OutOfRangePolicy::WarnClamped
+        };
         let (engine_val, min, max) = compute_effective_param_bounds(
             callee,
             canonical,
@@ -1165,19 +1171,17 @@ impl Evaluator {
             qty,
             enforce_range,
         );
-        if !engine_val.is_finite()
-            || engine_val < min - RANGE_EPSILON
-            || engine_val > max + RANGE_EPSILON
-        {
-            let unit_suffix = if def.unit.is_empty() {
-                String::new()
-            } else {
-                format!(" {}", def.unit)
-            };
-            let msg = format!(
-                "Parameter '{pn}' value {engine_val} on '{callee}' is out of range ({min}..={max}{unit_suffix})."
-            );
-            self.emit_strict_diag(msg, loc.line, loc.column, SEVERITY_ERROR, None, None);
-        }
+        self.report_out_of_range_param(
+            &ParamRangeCheck {
+                callee,
+                param: pn,
+                engine_val,
+                min,
+                max,
+                unit: &def.unit,
+                loc,
+            },
+            policy,
+        );
     }
 }

@@ -2,18 +2,30 @@
 
 use alloc::{collections::BTreeMap, format, string::String, vec::Vec};
 
+pub mod audio_lock;
 pub mod composition;
 pub mod deep_link;
 pub mod export_als_midi;
 pub mod export_and_bundle;
+pub mod freeze;
+#[cfg(feature = "std")]
+pub mod host_resolution;
 pub mod jj_vcs;
 pub mod lanes;
 pub mod manifest;
+pub mod node_tap;
 pub mod ownership;
 pub mod project_tree;
 pub mod session_env;
 pub mod tona_bundle_v3;
+pub mod track_dependency_digest;
 
+pub use audio_lock::{
+    AudioLockAudit, AudioLockManifest, AudioVersionDrift, AudioVersionDriftKind,
+    FROZEN_STEMS_SUBDIR_PREFIX, FrozenStemAuditEntry, FrozenStemLock, FrozenStemStatus,
+    LockedVocalModel, TONA_ENGINE_VERSION, TONA_VOCAL_DSP_PROFILE_VERSION,
+    compute_project_source_digest,
+};
 pub use deep_link::{DeepLinkMode, TonaDeepLink, format_duration_compact, parse_duration_seconds};
 pub use export_and_bundle::{
     ABLETON_ALS_GZIP_MAGIC, ExtractedGrooveTemplate, MAX_RETROACTIVE_MIDI_EVENTS, MidiImportMode,
@@ -25,6 +37,14 @@ pub use export_and_bundle::{
     extract_groove_offsets_ms_from_pcm, extract_groove_template_from_pcm,
     import_midi_smf_to_source, import_midi_smf_to_workspace, render_workspace_stems_parallel,
 };
+pub use freeze::{
+    apply_verified_frozen_stems_for_unavailable_tracks, audit_tree_audio_lock,
+    build_audio_lock_for_capabilities, freeze_tracks_into_tree, package_project_tree_bundle_v3,
+    parse_tree_manifest, project_source_digest, select_nonportable_track_ids,
+    stamp_tree_audio_lock, tracks_unavailable_on_host,
+};
+#[cfg(feature = "std")]
+pub use host_resolution::resolve_host_requirements;
 pub use jj_vcs::{
     ForkOriginMetadata, JjChangeId, JjCommit, JjCommitId, JjMerge, JjOpLogEntry, JjTreeEntry,
     RemixProposal, TonaJjRepo,
@@ -41,16 +61,17 @@ pub use ownership::{
     FileDiagnostic, FileSpan, LaneWorkspaceError, OwnedElement, OwnershipEntry, OwnershipMap,
     SongPosition, build_ownership_map,
 };
+pub use project_tree::{
+    AUDIO_SUBDIR_PREFIX, PROJECT_MANIFEST_FILENAME, ProjectTreeSnapshot, SAMPLES_SUBDIR_PREFIX,
+    TonaInputKind, build_canonical_project_tree, is_tona_bundle_v3_bytes, is_zip_archive_bytes,
+    normalize_sample_tree_path, package_project_tree_zip, project_tree_from_workspace,
+    sanitize_project_tree_slug, unpack_project_tree_zip, unpack_tona_bundle_v3_to_tree,
+    validate_relative_tree_path,
+};
 #[cfg(feature = "std")]
 pub use project_tree::{
-    LoadedTonaInput, TempProjectDirGuard, load_and_compile_input_path, read_project_tree_from_dir,
-    write_project_tree_to_dir,
-};
-pub use project_tree::{
-    PROJECT_MANIFEST_FILENAME, ProjectTreeSnapshot, TonaInputKind, build_canonical_project_tree,
-    is_tona_bundle_v3_bytes, is_zip_archive_bytes, normalize_sample_tree_path,
-    package_project_tree_zip, project_tree_from_workspace, sanitize_project_tree_slug,
-    unpack_project_tree_zip, unpack_tona_bundle_v3_to_tree, validate_relative_tree_path,
+    LoadedTonaInput, TempProjectDirGuard, collect_asset_subdir_bytes, load_and_compile_input_path,
+    read_project_tree_from_dir, write_project_tree_to_dir,
 };
 pub use session_env::{
     ENV_TONA_ACTIVE_SECTION, ENV_TONA_ACTIVE_TRACK_FILE, ENV_TONA_ACTIVE_TRACK_ID,
@@ -62,7 +83,9 @@ pub use tona_bundle_v3::{
     SeekableTonaBundle, TONA_BUNDLE_MAGIC_V3, TONA_BUNDLE_V3_HEADER_SIZE, TonaBundleCompression,
     TonaBundleIndex, TonaBundleReader, TonaBundleTocEntry,
 };
+pub use track_dependency_digest::compute_track_dependency_digest;
 
+pub use crate::capabilities::MissingPolicy;
 use crate::{
     evaluator::Evaluator,
     lexer::Lexer,

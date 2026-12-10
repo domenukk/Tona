@@ -346,10 +346,10 @@ class InCodeValueTouchRibbon extends StatelessWidget {
                             maxWidth:
                                 isCompact
                                     ? math.min(
-                                      188.0,
+                                      268.0,
                                       math.max(
-                                        132.0,
-                                        effectiveRibbonWidth * 0.46,
+                                        188.0,
+                                        effectiveRibbonWidth * 0.52,
                                       ),
                                     )
                                     : math.min(
@@ -360,33 +360,53 @@ class InCodeValueTouchRibbon extends StatelessWidget {
                                       ),
                                     ),
                           ),
-                          child: ClipRect(
-                            child: SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              clipBehavior: Clip.hardEdge,
-                              padding: const EdgeInsets.only(right: 6.0),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  for (final (int _, InCodeValueLens macroLens)
-                                      in indexed.where(
-                                        ((int, InCodeValueLens) e) =>
-                                            isMacroDeclarationValue(e.$2),
-                                      )) ...<Widget>[
-                                    Center(
-                                      child: _RibbonInlineMacroScrubberPill(
-                                        valueLens: macroLens,
-                                        controller: controller,
-                                        studioTheme: studioTheme,
-                                        isLightMode: isLightMode,
-                                        activeCyan: activeCyan,
-                                        compact: isCompact,
-                                      ),
+                          child: HorizontalEdgeFadeMask(
+                            fadeStartStop: 0.94,
+                            child: _HorizontalWheelScroller(
+                              requireShiftForVerticalWheel: true,
+                              builder:
+                                  (
+                                    BuildContext context,
+                                    ScrollController scrollController,
+                                  ) => SingleChildScrollView(
+                                    controller: scrollController,
+                                    scrollDirection: Axis.horizontal,
+                                    clipBehavior: Clip.hardEdge,
+                                    padding: const EdgeInsets.only(right: 10.0),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        for (final (
+                                              int _,
+                                              InCodeValueLens macroLens,
+                                            )
+                                            in indexed.where(
+                                              ((int, InCodeValueLens) e) =>
+                                                  isMacroDeclarationValue(e.$2),
+                                            )) ...<Widget>[
+                                          Center(
+                                            child:
+                                                _RibbonInlineMacroScrubberPill(
+                                                  valueLens: macroLens,
+                                                  controller: controller,
+                                                  studioTheme: studioTheme,
+                                                  isLightMode: isLightMode,
+                                                  activeCyan: activeCyan,
+                                                  compact: isCompact,
+                                                ),
+                                          ),
+                                          SizedBox(
+                                            width:
+                                                (isCompact &&
+                                                        effectiveRibbonWidth <
+                                                            550.0)
+                                                    ? 6.0
+                                                    : 4.5,
+                                          ),
+                                        ],
+                                      ],
                                     ),
-                                    const SizedBox(width: 4.5),
-                                  ],
-                                ],
-                              ),
+                                  ),
                             ),
                           ),
                         ),
@@ -406,13 +426,74 @@ class InCodeValueTouchRibbon extends StatelessWidget {
                                     BuildContext context,
                                     BoxConstraints stripBox,
                                   ) {
-                                    final maxFitCompact =
-                                        stripBox.maxWidth.isFinite
-                                            ? ((stripBox.maxWidth + 4.5) /
-                                                    152.5)
-                                                .floor()
-                                                .clamp(1, indexed.length)
-                                            : indexed.length;
+                                    final screenW =
+                                        MediaQuery.sizeOf(context).width;
+                                    final isTablet = screenW < 1000.0;
+                                    final isNarrowRightDock =
+                                        screenW >= 1000.0 &&
+                                        !controller
+                                            .dockingEngine
+                                            .isRightCollapsed &&
+                                        controller.codeDrawerVisible;
+                                    double cardNaturalWidth(InCodeValueLens v) {
+                                      final hasDup =
+                                          v.ownerId != 'global' &&
+                                          controller.lens.inCodeValues
+                                                  .where(
+                                                    (InCodeValueLens o) =>
+                                                        o.ownerId ==
+                                                            v.ownerId &&
+                                                        o.paramName ==
+                                                            v.paramName,
+                                                  )
+                                                  .length >
+                                              1;
+                                      String? disambig;
+                                      if (hasDup) {
+                                        final chain =
+                                            controller.lens.deviceChains
+                                                .where(
+                                                  (TrackDeviceChainLens c) =>
+                                                      c.trackName == v.ownerId,
+                                                )
+                                                .firstOrNull;
+                                        disambig =
+                                            chain?.devices
+                                                .where(
+                                                  (ChainedDeviceLens d) =>
+                                                      v.span.startByte >=
+                                                          d.span.startByte &&
+                                                      v.span.endByte <=
+                                                          d.span.endByte,
+                                                )
+                                                .firstOrNull
+                                                ?.methodName;
+                                      }
+                                      final title =
+                                          v.ownerId == 'global'
+                                              ? (disambig != null
+                                                  ? '$disambig.${v.paramName}'
+                                                  : v.paramName)
+                                              : (disambig != null
+                                                  ? '${v.ownerId}.$disambig.${v.paramName}'
+                                                  : '${v.ownerId}.${v.paramName}');
+                                      final baseW =
+                                          InCodeValueCard.computeBaseCardWidth(
+                                            valueLens: v,
+                                            displayTitle: title,
+                                            compact: isCompact,
+                                            isTabletViewport: isTablet,
+                                            isNarrowSplitWithRightDock:
+                                                isNarrowRightDock,
+                                          );
+                                      return (!isCompact &&
+                                              controller.remoteActiveSlidies[v
+                                                      .paramName] !=
+                                                  null)
+                                          ? (baseW + 52.0).clamp(192.0, 236.0)
+                                          : baseW;
+                                    }
+
                                     final hasLongDesktopTitles = indexed
                                         .take(6)
                                         .any(
@@ -422,26 +503,11 @@ class InCodeValueTouchRibbon extends StatelessWidget {
                                               14,
                                         );
                                     final List<(int, InCodeValueLens)>
-                                    visibleIndexed =
-                                        isCompact
-                                            ? indexed
-                                                .take(maxFitCompact)
-                                                .toList(growable: false)
-                                            : indexed;
+                                    visibleIndexed = indexed;
                                     final overrideWidths = <double>[];
-                                    if (!isCompact &&
-                                        stripBox.maxWidth.isFinite &&
+                                    if (stripBox.maxWidth.isFinite &&
                                         stripBox.maxWidth > 0.0 &&
                                         visibleIndexed.isNotEmpty) {
-                                      final screenW =
-                                          MediaQuery.sizeOf(context).width;
-                                      final isTablet = screenW < 1000.0;
-                                      final isNarrowRightDock =
-                                          screenW >= 1000.0 &&
-                                          !controller
-                                              .dockingEngine
-                                              .isRightCollapsed &&
-                                          controller.codeDrawerVisible;
                                       final naturalWidths = <double>[];
                                       double totalNaturalW = 0.0;
                                       for (
@@ -449,67 +515,9 @@ class InCodeValueTouchRibbon extends StatelessWidget {
                                         idx < visibleIndexed.length;
                                         idx++
                                       ) {
-                                        final v = visibleIndexed[idx].$2;
-                                        final hasDup =
-                                            v.ownerId != 'global' &&
-                                            controller.lens.inCodeValues
-                                                    .where(
-                                                      (InCodeValueLens o) =>
-                                                          o.ownerId ==
-                                                              v.ownerId &&
-                                                          o.paramName ==
-                                                              v.paramName,
-                                                    )
-                                                    .length >
-                                                1;
-                                        String? disambig;
-                                        if (hasDup) {
-                                          final chain =
-                                              controller.lens.deviceChains
-                                                  .where(
-                                                    (TrackDeviceChainLens c) =>
-                                                        c.trackName ==
-                                                        v.ownerId,
-                                                  )
-                                                  .firstOrNull;
-                                          disambig =
-                                              chain?.devices
-                                                  .where(
-                                                    (ChainedDeviceLens d) =>
-                                                        v.span.startByte >=
-                                                            d.span.startByte &&
-                                                        v.span.endByte <=
-                                                            d.span.endByte,
-                                                  )
-                                                  .firstOrNull
-                                                  ?.methodName;
-                                        }
-                                        final title =
-                                            v.ownerId == 'global'
-                                                ? (disambig != null
-                                                    ? '$disambig.${v.paramName}'
-                                                    : v.paramName)
-                                                : (disambig != null
-                                                    ? '${v.ownerId}.$disambig.${v.paramName}'
-                                                    : '${v.ownerId}.${v.paramName}');
-                                        final baseW =
-                                            InCodeValueCard.computeBaseCardWidth(
-                                              valueLens: v,
-                                              displayTitle: title,
-                                              compact: false,
-                                              isTabletViewport: isTablet,
-                                              isNarrowSplitWithRightDock:
-                                                  isNarrowRightDock,
-                                            );
-                                        final cardW =
-                                            controller.remoteActiveSlidies[v
-                                                        .paramName] !=
-                                                    null
-                                                ? (baseW + 52.0).clamp(
-                                                  192.0,
-                                                  236.0,
-                                                )
-                                                : baseW;
+                                        final cardW = cardNaturalWidth(
+                                          visibleIndexed[idx].$2,
+                                        );
                                         naturalWidths.add(cardW);
                                         totalNaturalW +=
                                             idx == 0 ? cardW : cardW + 4.5;
@@ -518,16 +526,19 @@ class InCodeValueTouchRibbon extends StatelessWidget {
                                         double usedW = 0.0;
                                         int fitCount = 0;
                                         final fitCap =
-                                            stripBox.maxWidth < 760.0
-                                                ? 4
-                                                : (stripBox.maxWidth <=
-                                                        desktopSixCardMaxStripWidth
-                                                    ? ((stripBox.maxWidth <
-                                                                1080.0 ||
-                                                            hasLongDesktopTitles)
-                                                        ? 5
-                                                        : 6)
-                                                    : visibleIndexed.length);
+                                            isCompact
+                                                ? visibleIndexed.length
+                                                : (stripBox.maxWidth < 760.0
+                                                    ? 4
+                                                    : (stripBox.maxWidth <=
+                                                            desktopSixCardMaxStripWidth
+                                                        ? ((stripBox.maxWidth <
+                                                                    1080.0 ||
+                                                                hasLongDesktopTitles)
+                                                            ? 5
+                                                            : 6)
+                                                        : visibleIndexed
+                                                            .length));
                                         for (final double cardW
                                             in naturalWidths) {
                                           final stride =
@@ -551,7 +562,7 @@ class InCodeValueTouchRibbon extends StatelessWidget {
                                                   stripBox.maxWidth) {
                                             overrideWidths.add(
                                               math.max(
-                                                120.0,
+                                                isCompact ? 96.0 : 120.0,
                                                 stripBox.maxWidth,
                                               ),
                                             );
@@ -593,38 +604,50 @@ class InCodeValueTouchRibbon extends StatelessWidget {
                                             stops: <double>[0.0, 0.94, 1.0],
                                           ).createShader(bounds),
                                       blendMode: BlendMode.dstIn,
-                                      child: ListView.separated(
-                                        key: ValueKey<String>(
-                                          'ribbon_${controller.activeTrackFile}_${selectedOwner ?? "none"}',
-                                        ),
-                                        scrollDirection: Axis.horizontal,
-                                        padding: const EdgeInsets.only(
-                                          right: 14.0,
-                                        ),
-                                        scrollCacheExtent:
-                                            const ScrollCacheExtent.pixels(
-                                              800.0,
+                                      child: _HorizontalWheelScroller(
+                                        requireShiftForVerticalWheel: false,
+                                        builder:
+                                            (
+                                              BuildContext context,
+                                              ScrollController scrollController,
+                                            ) => ListView.separated(
+                                              key: ValueKey<String>(
+                                                'ribbon_${controller.activeTrackFile}_${selectedOwner ?? "none"}',
+                                              ),
+                                              controller: scrollController,
+                                              scrollDirection: Axis.horizontal,
+                                              padding: const EdgeInsets.only(
+                                                right: 14.0,
+                                              ),
+                                              scrollCacheExtent:
+                                                  const ScrollCacheExtent.pixels(
+                                                    800.0,
+                                                  ),
+                                              itemCount: visibleIndexed.length,
+                                              separatorBuilder:
+                                                  (_, _) => const SizedBox(
+                                                    width: 4.5,
+                                                  ),
+                                              itemBuilder: (
+                                                BuildContext context,
+                                                int i,
+                                              ) {
+                                                final entry = visibleIndexed[i];
+                                                return _InCodeValueCard(
+                                                  index:
+                                                      entry.$1 >= 0
+                                                          ? entry.$1
+                                                          : i,
+                                                  valueLens: entry.$2,
+                                                  controller: controller,
+                                                  compact: isCompact,
+                                                  overrideWidth:
+                                                      i < overrideWidths.length
+                                                          ? overrideWidths[i]
+                                                          : null,
+                                                );
+                                              },
                                             ),
-                                        itemCount: visibleIndexed.length,
-                                        separatorBuilder:
-                                            (_, _) =>
-                                                const SizedBox(width: 4.5),
-                                        itemBuilder: (
-                                          BuildContext context,
-                                          int i,
-                                        ) {
-                                          final entry = visibleIndexed[i];
-                                          return _InCodeValueCard(
-                                            index: entry.$1 >= 0 ? entry.$1 : i,
-                                            valueLens: entry.$2,
-                                            controller: controller,
-                                            compact: isCompact,
-                                            overrideWidth:
-                                                i < overrideWidths.length
-                                                    ? overrideWidths[i]
-                                                    : null,
-                                          );
-                                        },
                                       ),
                                     );
                                   },
@@ -638,6 +661,59 @@ class InCodeValueTouchRibbon extends StatelessWidget {
           ),
     );
   }
+}
+
+class _HorizontalWheelScroller extends StatefulWidget {
+  const _HorizontalWheelScroller({
+    required this.builder,
+    required this.requireShiftForVerticalWheel,
+  });
+
+  final Widget Function(BuildContext context, ScrollController controller)
+  builder;
+  final bool requireShiftForVerticalWheel;
+
+  @override
+  State<_HorizontalWheelScroller> createState() =>
+      _HorizontalWheelScrollerState();
+}
+
+class _HorizontalWheelScrollerState extends State<_HorizontalWheelScroller> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _handlePointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || !_scrollController.hasClients) return;
+    final dx = event.scrollDelta.dx;
+    final dy = event.scrollDelta.dy;
+    final double delta;
+    if (dx.abs() > 0.1) {
+      delta = dx;
+    } else if (!widget.requireShiftForVerticalWheel ||
+        HardwareKeyboard.instance.isShiftPressed) {
+      delta = dy;
+    } else {
+      return;
+    }
+    final pos = _scrollController.position;
+    if (pos.maxScrollExtent <= 0.0) return;
+    final target = (pos.pixels + delta).clamp(
+      pos.minScrollExtent,
+      pos.maxScrollExtent,
+    );
+    _scrollController.jumpTo(target);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    onPointerSignal: _handlePointerSignal,
+    child: widget.builder(context, _scrollController),
+  );
 }
 
 class _RibbonInlineMacroScrubberPill extends StatefulWidget {
@@ -657,8 +733,10 @@ class _RibbonInlineMacroScrubberPill extends StatefulWidget {
   final Color activeCyan;
   final bool compact;
 
-  static const double _kCompactInlineSliderWidth = 32.0;
+  static const double _kCompactInlineSliderWidth = 36.0;
   static const double _kDesktopInlineSliderWidth = 44.0;
+  static const double _kWheelStep = 0.02;
+  static const double _kTrackTapHitPaddingPx = 8.0;
 
   @override
   State<_RibbonInlineMacroScrubberPill> createState() =>
@@ -667,11 +745,13 @@ class _RibbonInlineMacroScrubberPill extends StatefulWidget {
 
 class _RibbonInlineMacroScrubberPillState
     extends State<_RibbonInlineMacroScrubberPill> {
+  final GlobalKey _sliderTrackKey = GlobalKey();
   late final double _initialValue = (widget.valueLens.numericValue ??
           widget.valueLens.defaultVal)
       .clamp(0.0, 1.0);
   late double _currentValue = _initialValue;
   bool _isDragging = false;
+  bool _isHovered = false;
 
   @override
   void didUpdateWidget(covariant _RibbonInlineMacroScrubberPill oldWidget) {
@@ -689,6 +769,36 @@ class _RibbonInlineMacroScrubberPillState
     widget.controller.scrubInCodeValue(widget.valueLens, _currentValue);
   }
 
+  void _commitDirectValue(double next) {
+    final rounded = ((next.clamp(0.0, 1.0)) * 100.0).round() / 100.0;
+    setState(() => _currentValue = rounded);
+    widget.controller.scrubInCodeValueLive(widget.valueLens, rounded);
+    widget.controller.scrubInCodeValue(widget.valueLens, rounded);
+  }
+
+  void _handleTrackTapUp(TapUpDetails details) {
+    final renderObj = _sliderTrackKey.currentContext?.findRenderObject();
+    if (renderObj is! RenderBox || renderObj.size.width <= 0.0) return;
+    final local = renderObj.globalToLocal(details.globalPosition);
+    const pad = _RibbonInlineMacroScrubberPill._kTrackTapHitPaddingPx;
+    if (local.dx < -pad || local.dx > renderObj.size.width + pad) return;
+    _commitDirectValue(local.dx / renderObj.size.width);
+  }
+
+  void _handlePointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent ||
+        HardwareKeyboard.instance.isShiftPressed) {
+      return;
+    }
+    final dy = event.scrollDelta.dy;
+    if (dy.abs() < 0.1 || dy.abs() < event.scrollDelta.dx.abs()) return;
+    final step =
+        dy < 0.0
+            ? _RibbonInlineMacroScrubberPill._kWheelStep
+            : -_RibbonInlineMacroScrubberPill._kWheelStep;
+    _commitDirectValue(_currentValue + step);
+  }
+
   @override
   Widget build(BuildContext context) {
     final param = widget.valueLens.paramName;
@@ -699,148 +809,214 @@ class _RibbonInlineMacroScrubberPillState
     final trackBg =
         widget.isLightMode ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A);
 
-    return GestureDetector(
-      key: Key('in_code_scrubber_$keySuffix'),
-      behavior: HitTestBehavior.opaque,
-      onHorizontalDragStart: (_) => setState(() => _isDragging = true),
-      onHorizontalDragUpdate: (DragUpdateDetails d) {
-        final next = (_currentValue + d.delta.dx / 300.0).clamp(0.0, 1.0);
-        setState(() => _currentValue = next);
-        widget.controller.scrubInCodeValueLive(widget.valueLens, next);
-      },
-      onHorizontalDragEnd: (_) => _endDrag(),
-      onHorizontalDragCancel: _endDrag,
-      onDoubleTap: () {
-        setState(() => _currentValue = _initialValue);
-        widget.controller.scrubInCodeValueLive(widget.valueLens, _initialValue);
-        widget.controller.scrubInCodeValue(widget.valueLens, _initialValue);
-      },
-      child: Container(
-        height: 22.0,
-        padding: EdgeInsets.symmetric(horizontal: widget.compact ? 5.0 : 6.0),
-        decoration: BoxDecoration(
-          color:
-              _isDragging
-                  ? widget.studioTheme.card
-                  : widget.studioTheme.interactiveSurface,
-          borderRadius: BorderRadius.circular(5.0),
-          border: _isDragging ? Border.all(color: fillColor, width: 0.8) : null,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Container(
-              key: Key('in_code_scrubber_label_badge_$keySuffix'),
-              height: 16.0,
+    return Tooltip(
+      message:
+          '$param (${effectiveVal.toStringAsFixed(2)}) · Drag, click slider, scroll wheel, or double-click to reset',
+      waitDuration: const Duration(milliseconds: 450),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.resizeLeftRight,
+        onEnter: (_) => setState(() => _isHovered = true),
+        onExit: (_) => setState(() => _isHovered = false),
+        child: Listener(
+          onPointerSignal: _handlePointerSignal,
+          child: TonaZeroLatencyTap.gesture(
+            gestureKey: Key('in_code_scrubber_$keySuffix'),
+            behavior: HitTestBehavior.opaque,
+            onTapUp: _handleTrackTapUp,
+            onHorizontalDragStart: (_) => setState(() => _isDragging = true),
+            onHorizontalDragUpdate: (DragUpdateDetails d) {
+              final next = (_currentValue + d.delta.dx / 300.0).clamp(0.0, 1.0);
+              setState(() => _currentValue = next);
+              widget.controller.scrubInCodeValueLive(widget.valueLens, next);
+            },
+            onHorizontalDragEnd: (_) => _endDrag(),
+            onHorizontalDragCancel: _endDrag,
+            onDoubleTap: () => _commitDirectValue(_initialValue),
+            child: Container(
+              height: 28.0,
               padding: EdgeInsets.symmetric(
-                horizontal: widget.compact ? 3.0 : 4.5,
+                horizontal: widget.compact ? 6.0 : 6.5,
               ),
-              margin: const EdgeInsets.only(right: 4.0),
               decoration: BoxDecoration(
-                color: Colors.transparent,
+                color:
+                    (_isDragging || _isHovered)
+                        ? widget.studioTheme.card
+                        : widget.studioTheme.interactiveSurface,
                 borderRadius: BorderRadius.circular(5.0),
+                border:
+                    _isDragging
+                        ? Border.all(color: fillColor, width: 0.8)
+                        : null,
               ),
-              child: Center(
-                widthFactor: 1.0,
-                child: Text(
-                  param,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(
-                    fontSize: 10.0,
-                    height: 1.0,
-                    fontFamily: AppConstants.monoFontFamily,
-                    fontWeight: FontWeight.w600,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
-                    color: widget.studioTheme.secondaryText,
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: 4.0),
-              child: Container(
-                key: Key('in_code_scrubber_inline_slider_$keySuffix'),
-                width:
-                    widget.compact
-                        ? _RibbonInlineMacroScrubberPill
-                            ._kCompactInlineSliderWidth
-                        : _RibbonInlineMacroScrubberPill
-                            ._kDesktopInlineSliderWidth,
-                height: 8.0,
-                decoration: BoxDecoration(
-                  color: trackBg,
-                  borderRadius: BorderRadius.circular(5.0),
-                ),
-                child: Stack(
-                  alignment: Alignment.centerLeft,
-                  children: <Widget>[
-                    FractionallySizedBox(
-                      key: Key(
-                        'in_code_scrubber_inline_slider_fill_$keySuffix',
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Container(
+                    key: Key('in_code_scrubber_label_badge_$keySuffix'),
+                    height: 20.0,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: widget.compact ? 3.0 : 4.5,
+                    ),
+                    margin: const EdgeInsets.only(right: 4.0),
+                    decoration: BoxDecoration(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(5.0),
+                    ),
+                    child: Center(
+                      widthFactor: 1.0,
+                      child: Text(
+                        param,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontSize: 10.0,
+                          height: 1.0,
+                          fontFamily: AppConstants.monoFontFamily,
+                          fontWeight: FontWeight.w600,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                          color: widget.studioTheme.secondaryText,
+                        ),
                       ),
-                      widthFactor: effectiveVal,
-                      heightFactor: 1.0,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: fillColor.withValues(
-                            alpha: _isDragging ? 0.85 : 0.65,
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4.0),
+                    child: KeyedSubtree(
+                      key: _sliderTrackKey,
+                      child: SizedBox(
+                        width:
+                            widget.compact
+                                ? _RibbonInlineMacroScrubberPill
+                                    ._kCompactInlineSliderWidth
+                                : _RibbonInlineMacroScrubberPill
+                                    ._kDesktopInlineSliderWidth,
+                        height: 22.0,
+                        child: Center(
+                          child: Container(
+                            key: Key(
+                              'in_code_scrubber_inline_slider_$keySuffix',
+                            ),
+                            width:
+                                widget.compact
+                                    ? _RibbonInlineMacroScrubberPill
+                                        ._kCompactInlineSliderWidth
+                                    : _RibbonInlineMacroScrubberPill
+                                        ._kDesktopInlineSliderWidth,
+                            height: 10.0,
+                            decoration: BoxDecoration(
+                              color: trackBg,
+                              borderRadius: BorderRadius.circular(5.0),
+                            ),
+                            child: Stack(
+                              alignment: Alignment.centerLeft,
+                              children: <Widget>[
+                                FractionallySizedBox(
+                                  key: Key(
+                                    'in_code_scrubber_inline_slider_fill_$keySuffix',
+                                  ),
+                                  widthFactor: effectiveVal,
+                                  heightFactor: 1.0,
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: fillColor.withValues(
+                                        alpha:
+                                            (_isDragging || _isHovered)
+                                                ? 0.88
+                                                : 0.65,
+                                      ),
+                                      borderRadius: BorderRadius.circular(5.0),
+                                    ),
+                                  ),
+                                ),
+                                if (_initialValue > 0.02 &&
+                                    _initialValue < 0.98)
+                                  Align(
+                                    alignment: Alignment(
+                                      _initialValue * 2.0 - 1.0,
+                                      0.0,
+                                    ),
+                                    child: Container(
+                                      width: 1.0,
+                                      height: 8.0,
+                                      color:
+                                          widget.isLightMode
+                                              ? const Color(
+                                                0xFF475569,
+                                              ).withValues(alpha: 0.45)
+                                              : Colors.white.withValues(
+                                                alpha: 0.25,
+                                              ),
+                                    ),
+                                  ),
+                                Align(
+                                  alignment: Alignment(
+                                    effectiveVal * 2.0 - 1.0,
+                                    0.0,
+                                  ),
+                                  child: Container(
+                                    key: Key(
+                                      'in_code_scrubber_inline_slider_thumb_$keySuffix',
+                                    ),
+                                    width: 10.0,
+                                    height: 10.0,
+                                    decoration: BoxDecoration(
+                                      color:
+                                          widget.isLightMode
+                                              ? Colors.white
+                                              : fillColor,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color:
+                                            widget.isLightMode
+                                                ? fillColor
+                                                : widget.studioTheme.background,
+                                        width: 0.8,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          borderRadius: BorderRadius.circular(5.0),
                         ),
                       ),
                     ),
-                    Align(
-                      alignment: Alignment(effectiveVal * 2.0 - 1.0, 0.0),
-                      child: Container(
-                        key: Key(
-                          'in_code_scrubber_inline_slider_thumb_$keySuffix',
-                        ),
-                        width: 6.0,
-                        height: 6.0,
-                        decoration: BoxDecoration(
-                          color: widget.isLightMode ? Colors.white : fillColor,
-                          borderRadius: BorderRadius.circular(5.0),
-                          border: Border.all(color: fillColor, width: 0.8),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Container(
-              key: Key('in_code_scrubber_value_badge_$keySuffix'),
-              constraints: const BoxConstraints(minWidth: 34.0),
-              height: 16.0,
-              padding: const EdgeInsets.symmetric(horizontal: 2.0),
-              decoration: BoxDecoration(
-                color: Colors.transparent,
-                borderRadius: BorderRadius.circular(5.0),
-                border: Border.all(color: Colors.transparent, width: 0.8),
-              ),
-              child: Center(
-                widthFactor: 1.0,
-                child: Text(
-                  effectiveVal.toStringAsFixed(2),
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    height: 1.0,
-                    fontFamily: AppConstants.monoFontFamily,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
-                    color: fillColor,
                   ),
-                ),
+                  Container(
+                    key: Key('in_code_scrubber_value_badge_$keySuffix'),
+                    constraints: const BoxConstraints(minWidth: 34.0),
+                    height: 16.0,
+                    padding: const EdgeInsets.symmetric(horizontal: 2.0),
+                    decoration: BoxDecoration(
+                      color: Colors.transparent,
+                      borderRadius: BorderRadius.circular(5.0),
+                      border: Border.all(color: Colors.transparent, width: 0.8),
+                    ),
+                    child: Center(
+                      widthFactor: 1.0,
+                      child: Text(
+                        effectiveVal.toStringAsFixed(2),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          height: 1.0,
+                          fontFamily: AppConstants.monoFontFamily,
+                          fontWeight: FontWeight.w700,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                          color: fillColor,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
+          ),
         ),
       ),
     );

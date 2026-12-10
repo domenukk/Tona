@@ -11,6 +11,9 @@ use core::f32::consts::PI;
 /// Binaural HRTF, 1st/3rd-order ACN-SN3D Ambisonics, IMU quaternion rotation, and surround beds.
 pub mod spatial_binaural_ambisonics;
 pub use spatial_binaural_ambisonics::*;
+/// SIMD 3D game-audio acoustics (ISO 9613-1 air absorption, occlusion/cabin LPF, 343 m/s delay).
+pub mod game_spatial;
+pub use game_spatial::*;
 
 /// Normalizes an angle in radians into the range `[0.0, 2.0 * PI)`.
 #[must_use]

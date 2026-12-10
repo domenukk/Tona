@@ -48,12 +48,14 @@ boombap_kick_4bar = [
                     | X _ x _  _ _ x _  _ o X _  _ o X _
                      ]
 
-boombap_kick_sub_4bar = [
-                         E1@0.96 _ _ E1@0.42  _ _ E1@0.78 _  _ E1@0.44 E1@0.92 _  _ _ _ _
-                        | E1@0.96 _ _ _  _ _ E1@0.76 E1@0.4  _ _ E1@0.92 _  _ _ _ E1@0.42
-                        | E1@0.96 _ _ E1@0.42  _ _ E1@0.78 _  _ E1@0.44 E1@0.92 _  _ E1@0.72 _ _
-                        | E1@0.96 _ E1@0.72 _  _ _ E1@0.78 _  _ E1@0.44 E1@0.92 _  _ E1@0.44 E1@0.9 _
-                         ]
+boombap_kick_sub_4bar = [ E1@0.96 _ _       E1@0.42  _ _ E1@0.78 _
+                          _ E1@0.44 E1@0.92 _  _ _       _      _
+                        | E1@0.96 _ _       _        _ _ E1@0.76 E1@0.4
+                          _ _       E1@0.92 _  _ _       _      E1@0.42
+                        | E1@0.96 _ _       E1@0.42  _ _ E1@0.78 _
+                          _ E1@0.44 E1@0.92 _  _ E1@0.72 _      _
+                        | E1@0.96 _ E1@0.72 _        _ _ E1@0.78 _
+                          _ E1@0.44 E1@0.92 _  _ E1@0.44 E1@0.9 _       ]
 
 boombap_snare_4bar = [
                       _ _ _ _  X _ _ o  _ _ _ _  X _ _ _
@@ -108,16 +110,22 @@ c_b7b9    = <B2 D#3 F#3 A3 C4>
 c_b7alt   = <D#3 G3 A3 C4 F#4>
 c_fshm7b5 = <F#3 A3 C4 E4>
 
-tine_chops_8bar_128 = [
-                       c_em9@0.88 ~ ~ _  _ _ c_em9@0.68 ~  ~ _ _ c_em9_hi@0.54  _ _ _ c_cmaj9@0.48
-                      | c_cmaj9@0.84 ~ ~ _  _ _ c_cmaj9@0.64 ~  ~ _ c_cmaj_hi@0.72 ~  _ _ _ _
-                      | c_am9@0.86 ~ ~ _  _ _ c_am9@0.66 ~  ~ _ _ c_am9_hi@0.52  _ _ _ c_b7b9@0.5
-                      | c_b7b9@0.88 ~ ~ _  _ _ c_b7b9@0.7 ~  _ _ c_b7alt@0.78 ~  _ _ c_b7alt@0.56 _
-                      | c_em9@0.9 ~ ~ _  _ _ c_em9@0.68 ~  ~ _ _ c_em9_hi@0.56  _ _ _ c_fshm7b5@0.48
-                      | c_fshm7b5@0.84 ~ ~ _  _ _ c_fshm7b5@0.66 ~  ~ _ c_am9@0.72 ~  _ _ _ _
-                      | c_cmaj9@0.86 ~ ~ _  _ _ c_cmaj9@0.66 ~  ~ _ _ c_cmaj_hi@0.54  _ _ _ c_b7b9@0.5
-                      | c_b7b9@0.9 ~ ~ _  _ _ c_b7b9@0.72 ~  _ _ c_b7alt@0.82 ~  _ _ _ _
-                       ]
+tine_chops_8bar_128 = [ c_em9@0.88     ~ ~ _  _ _ c_em9@0.68     ~
+                        ~ _ _              c_em9_hi@0.54   _ _ _            c_cmaj9@0.48
+                      | c_cmaj9@0.84   ~ ~ _  _ _ c_cmaj9@0.64   ~
+                        ~ _ c_cmaj_hi@0.72 ~               _ _ _            _
+                      | c_am9@0.86     ~ ~ _  _ _ c_am9@0.66     ~
+                        ~ _ _              c_am9_hi@0.52   _ _ _            c_b7b9@0.5
+                      | c_b7b9@0.88    ~ ~ _  _ _ c_b7b9@0.7     ~
+                        _ _ c_b7alt@0.78   ~               _ _ c_b7alt@0.56 _
+                      | c_em9@0.9      ~ ~ _  _ _ c_em9@0.68     ~
+                        ~ _ _              c_em9_hi@0.56   _ _ _            c_fshm7b5@0.48
+                      | c_fshm7b5@0.84 ~ ~ _  _ _ c_fshm7b5@0.66 ~
+                        ~ _ c_am9@0.72     ~               _ _ _            _
+                      | c_cmaj9@0.86   ~ ~ _  _ _ c_cmaj9@0.66   ~
+                        ~ _ _              c_cmaj_hi@0.54  _ _ _            c_b7b9@0.5
+                      | c_b7b9@0.9     ~ ~ _  _ _ c_b7b9@0.72    ~
+                        _ _ c_b7alt@0.82   ~               _ _ _            _              ]
 
 tine_intro_chops_4bar_64 = [
                             c_em9@0.78 ~ ~ ~  _ _ c_em9@0.58 ~  ~ _ _ _  _ _ _ c_cmaj9@0.44
@@ -153,16 +161,22 @@ bass_intro_pickup_64 = [
                        | _ _ _ _  _ _ _ _  B1@0.62 ~ D2@0.74 D#2@0.86  E2@0.96 ~ B1@0.78 D#2@0.88
                         ]
 
-bass_boombap_8bar_128 = [
-                         E1@0.96 ~ ~ B1@0.48  _ _ E1@0.82 ~  _ D#1@0.52 E1@0.9 ~  _ _ B1@0.56 _
-                        | C1@0.92 ~ ~ _  _ _ C1@0.78 G1@0.52  _ _ C2@0.86 ~  _ _ _ B1@0.58
-                        | A0@0.94 ~ ~ E1@0.48  _ _ A1@0.8 ~  _ G#1@0.5 A1@0.88 ~  _ G1@0.62 _ _
-                        | B0@0.96 ~ F#1@0.56 _  _ _ B1@0.82 ~  _ F#1@0.54 B1@0.88 ~  _ C2@0.64 D#2@0.84 _
-                        | E1@0.96 ~ ~ B1@0.5  _ _ E1@0.84 ~  _ D#1@0.54 E1@0.92 ~  _ _ G1@0.58 _
-                        | F#1@0.92 ~ ~ _  _ _ F#1@0.78 C2@0.52  _ _ F#1@0.86 ~  _ _ _ G1@0.58
-                        | C1@0.92 ~ ~ G1@0.48  _ _ C2@0.8 ~  _ B1@0.52 C2@0.88 ~  _ A1@0.6 _ _
-                        | B0@0.96 ~ F#1@0.58 _  _ _ B1@0.84 ~  _ C2@0.6 D#2@0.9 ~  _ B1@0.68 D#2@0.88 _
-                         ]
+bass_boombap_8bar_128 = [ E1@0.96  ~ ~        B1@0.48  _ _ E1@0.82  ~
+                          _ D#1@0.52 E1@0.9   ~  _ _       B1@0.56  _
+                        | C1@0.92  ~ ~        _        _ _ C1@0.78  G1@0.52
+                          _ _        C2@0.86  ~  _ _       _        B1@0.58
+                        | A0@0.94  ~ ~        E1@0.48  _ _ A1@0.8   ~
+                          _ G#1@0.5  A1@0.88  ~  _ G1@0.62 _        _
+                        | B0@0.96  ~ F#1@0.56 _        _ _ B1@0.82  ~
+                          _ F#1@0.54 B1@0.88  ~  _ C2@0.64 D#2@0.84 _
+                        | E1@0.96  ~ ~        B1@0.5   _ _ E1@0.84  ~
+                          _ D#1@0.54 E1@0.92  ~  _ _       G1@0.58  _
+                        | F#1@0.92 ~ ~        _        _ _ F#1@0.78 C2@0.52
+                          _ _        F#1@0.86 ~  _ _       _        G1@0.58
+                        | C1@0.92  ~ ~        G1@0.48  _ _ C2@0.8   ~
+                          _ B1@0.52  C2@0.88  ~  _ A1@0.6  _        _
+                        | B0@0.96  ~ F#1@0.58 _        _ _ B1@0.84  ~
+                          _ C2@0.6   D#2@0.9  ~  _ B1@0.68 D#2@0.88 _       ]
 
 // ============================================================================
 // 3. SOULFUL HIP-HOP PANFLUTE HOOK & JAZZ PIANO LICKS
@@ -214,12 +228,14 @@ panflute_bridge_64 = [
                      | F#4@0.86 ~ ~ G4@0.48  F#4@0.8 ~ D#4@0.66 ~  B3@0.92 ~ ~ ~  ~ _ _ _
                       ]
 
-panflute_bridge_riser_64 = [
-                            _ _ E4@0.82 ~  ~ ~ F#4@0.52 G4@0.86  ~ ~ ~ _  _ _ _ _
-                           | _ _ G4@0.86 ~  ~ ~ A4@0.54 B4@0.92  ~ ~ ~ _  _ _ _ _
-                           | _ _ B4@0.9 ~  ~ C5@0.56 B4@0.84 ~  G4@0.76 ~ E4@0.88 ~  ~ _ _ _
-                           | F#4@0.88 ~ G4@0.54 A4@0.84  B4@0.92 ~ C5@0.62 D#5@0.78  ~ ~ _ _  _ _ _ _
-                            ]
+panflute_bridge_riser_64 = [ _        _ E4@0.82 ~        ~       ~       F#4@0.52 G4@0.86
+                             ~       ~ ~       _  _ _ _ _
+                           | _        _ G4@0.86 ~        ~       ~       A4@0.54  B4@0.92
+                             ~       ~ ~       _  _ _ _ _
+                           | _        _ B4@0.9  ~        ~       C5@0.56 B4@0.84  ~
+                             G4@0.76 ~ E4@0.88 ~  ~ _ _ _
+                           | F#4@0.88 ~ G4@0.54 A4@0.84  B4@0.92 ~       C5@0.62  D#5@0.78
+                             ~       ~ _       _  _ _ _ _ ]
 
 panflute_reprise_64 = [
                        _ _ B4@0.84 ~  ~ ~ ~ C5@0.42  B4@0.76 ~ G4@0.64 ~  _ _ _ _
@@ -258,27 +274,9 @@ kick_body = Drum(
     gain: 0.88,
     analog_drift: 0.14,
 )
-snare = Drum(
-    #snare,
-    snap: 0.58,
-    tone: 204hz,
-    decay: 165ms,
-    gain: 0.84,
-    analog_drift: 0.14,
-)
-rim = Drum(
-    #rim,
-    decay: 54ms,
-    gain: 0.46,
-    analog_drift: 0.14,
-)
-clap = Drum(
-    #clap,
-    spread: 0.54,
-    decay: 130ms,
-    gain: 0.36,
-    analog_drift: 0.14,
-)
+snare = Drum(#snare, snap: 0.58, tone: 204hz, decay: 165ms, gain: 0.84, analog_drift: 0.14)
+rim   = Drum(#rim, decay: 54ms, gain: 0.46, analog_drift: 0.14)
+clap  = Drum(#clap, spread: 0.54, decay: 130ms, gain: 0.36, analog_drift: 0.14)
 hat_c = Drum(
     #hat_closed,
     brightness: 9.2khz,
@@ -287,29 +285,9 @@ hat_c = Drum(
     gain: 0.46,
     analog_drift: 0.14,
 )
-hat_o = Drum(
-    #hat_open,
-    brightness: 9khz,
-    decay: 155ms,
-    pan: -0.26,
-    gain: 0.38,
-    analog_drift: 0.14,
-)
-shaker = Drum(
-    #shaker,
-    decay: 48ms,
-    pan: 0.24,
-    gain: 0.34,
-    analog_drift: 0.14,
-)
-ride = Drum(
-    #ride,
-    brightness: 9.2khz,
-    decay: 280ms,
-    pan: 0.28,
-    gain: 0.32,
-    analog_drift: 0.14,
-)
+hat_o  = Drum(#hat_open, brightness: 9khz, decay: 155ms, pan: -0.26, gain: 0.38, analog_drift: 0.14)
+shaker = Drum(#shaker, decay: 48ms, pan: 0.24, gain: 0.34, analog_drift: 0.14)
+ride   = Drum(#ride, brightness: 9.2khz, decay: 280ms, pan: 0.28, gain: 0.32, analog_drift: 0.14)
 perc = Drum(
     #conga,
     pitch: 205hz,
@@ -402,25 +380,9 @@ tine_keys = PolySynth(
 )
 tine_keys_hpf    = HighPass(cutoff: 185hz)
 tine_keys_filter = LadderFilter(cutoff: 2.6khz, res: 0.12, drive: 1.08)
-tine_keys_vinyl = Vinyl(
-    crackle: 0.06,
-    noise: 0.03,
-    cutoff: 5.4khz,
-    mix: 0.08,
-)
-tine_keys_phaser = Phaser(
-    rate: 0.24hz,
-    depth: 0.38,
-    feedback: 0.18,
-    mix: 0.28,
-)
-tine_keys_chorus = Chorus(
-    rate: 0.42hz,
-    depth: 0.46,
-    mix: 0.44,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+tine_keys_vinyl  = Vinyl(crackle: 0.06, noise: 0.03, cutoff: 5.4khz, mix: 0.08)
+tine_keys_phaser = Phaser(rate: 0.24hz, depth: 0.38, feedback: 0.18, mix: 0.28)
+tine_keys_chorus = Chorus(rate: 0.42hz, depth: 0.46, mix: 0.44, mode: #ensemble, warmth: 0.34)
 tine_keys_imager = StereoImager(width: 1.56, haas_ms: 0ms, freq_width: 0.25)
 
 lofi_piano = PolySynth(
@@ -448,13 +410,7 @@ lofi_piano = PolySynth(
 )
 piano_hpf    = HighPass(cutoff: 210hz)
 piano_filter = LadderFilter(cutoff: 2.8khz, res: 0.12, drive: 1.06)
-piano_reverb = Reverb(
-    mode: #plate,
-    room: 0.52,
-    damp: 0.4,
-    mix: 0.2,
-    er_level: 0.22,
-)
+piano_reverb = Reverb(mode: #plate, room: 0.52, damp: 0.4, mix: 0.2, er_level: 0.22)
 
 vinyl_pad = PolySynth(
     voices: 8,
@@ -478,14 +434,8 @@ vinyl_pad = PolySynth(
     keyboard_pan: 0.58,
     gain: 0.48,
 )
-pad_hpf = HighPass(cutoff: 240hz)
-pad_chorus = Chorus(
-    rate: 0.36hz,
-    depth: 0.46,
-    mix: 0.42,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+pad_hpf    = HighPass(cutoff: 240hz)
+pad_chorus = Chorus(rate: 0.36hz, depth: 0.46, mix: 0.42, mode: #ensemble, warmth: 0.34)
 pad_filter = LadderFilter(cutoff: 2.2khz, res: 0.12, drive: 1.04)
 
 // ============================================================================
@@ -566,14 +516,8 @@ flute_eq = Eq(
     high_gain: 1.8db,
 )
 flute_filter = LadderFilter(cutoff: 3.2khz, res: 0.12, drive: 1.06)
-flute_chorus = Chorus(
-    rate: 0.44hz,
-    depth: 0.22,
-    mix: 0.2,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-flute_delay = Delay(time: 333ms, feedback: 0.2, mix: 0.14)
+flute_chorus = Chorus(rate: 0.44hz, depth: 0.22, mix: 0.2, mode: #ensemble, warmth: 0.34)
+flute_delay  = Delay(time: 333ms, feedback: 0.2, mix: 0.14)
 flute_reverb = Reverb(
     mode: #plate,
     room: 0.56,
@@ -613,28 +557,9 @@ drum_eq = Eq(
     high_freq: 7.2khz,
     high_gain: 2db,
 )
-drum_room = Reverb(
-    mode: #plate,
-    room: 0.36,
-    damp: 0.42,
-    width: 1.35,
-    mix: 0.24,
-    er_level: 0.22,
-)
-drum_comp = Compressor(
-    thresh: -19db,
-    ratio: 3.8,
-    attack: 4ms,
-    release: 55ms,
-    makeup: 1.8db,
-)
-drum_tape = TapeEffect(
-    drive: 1.8,
-    tone: 12.5khz,
-    flutter: 0.0012,
-    mix: 0.58,
-    head_bump: 0.18,
-)
+drum_room = Reverb(mode: #plate, room: 0.36, damp: 0.42, width: 1.35, mix: 0.24, er_level: 0.22)
+drum_comp = Compressor(thresh: -19db, ratio: 3.8, attack: 4ms, release: 55ms, makeup: 1.8db)
+drum_tape = TapeEffect(drive: 1.8, tone: 12.5khz, flutter: 0.0012, mix: 0.58, head_bump: 0.18)
 
 demask = SpectralDemask(amount: 0.72)
 bass_eq = Eq(
@@ -649,13 +574,7 @@ bass_eq = Eq(
     high_freq: 2.5khz,
     high_gain: -4db,
 )
-bass_sc = Compressor(
-    thresh: -20db,
-    ratio: 4.5,
-    attack: 3ms,
-    release: 72ms,
-    makeup: 1.5db,
-)
+bass_sc = Compressor(thresh: -20db, ratio: 4.5, attack: 3ms, release: 72ms, makeup: 1.5db)
 
 upright_eq = Eq(
     low_freq: 160hz,
@@ -669,13 +588,7 @@ upright_eq = Eq(
     high_freq: 3.5khz,
     high_gain: 0db,
 )
-upright_sc = Compressor(
-    thresh: -20db,
-    ratio: 3.8,
-    attack: 4ms,
-    release: 70ms,
-    makeup: 1.4db,
-)
+upright_sc = Compressor(thresh: -20db, ratio: 3.8, attack: 4ms, release: 70ms, makeup: 1.4db)
 
 chord_eq = Eq(
     low_freq: 220hz,
@@ -689,13 +602,7 @@ chord_eq = Eq(
     high_freq: 6.5khz,
     high_gain: 1.6db,
 )
-chord_sc = Compressor(
-    thresh: -21db,
-    ratio: 4.5,
-    attack: 3ms,
-    release: 78ms,
-    makeup: 1.4db,
-)
+chord_sc = Compressor(thresh: -21db, ratio: 4.5, attack: 3ms, release: 78ms, makeup: 1.4db)
 
 melody_eq = Eq(
     low_freq: 240hz,
@@ -709,21 +616,9 @@ melody_eq = Eq(
     high_freq: 6.8khz,
     high_gain: 1.8db,
 )
-melody_tape = TapeEffect(
-    drive: 1.1,
-    tone: 12.5khz,
-    flutter: 0.0015,
-    mix: 0.38,
-    head_bump: 0.18,
-)
+melody_tape   = TapeEffect(drive: 1.1, tone: 12.5khz, flutter: 0.0015, mix: 0.38, head_bump: 0.18)
 melody_imager = StereoImager(width: 1.06, haas_ms: 0ms, freq_width: 0.15)
-melody_sc = Compressor(
-    thresh: -20db,
-    ratio: 2.4,
-    attack: 6ms,
-    release: 70ms,
-    makeup: 1.2db,
-)
+melody_sc     = Compressor(thresh: -20db, ratio: 2.4, attack: 6ms, release: 70ms, makeup: 1.2db)
 
 mid_high_eq = Eq(
     low_freq: 195hz,
@@ -745,13 +640,7 @@ mid_high_comp = Compressor(
     makeup: 3.4db,
     sidechain_hpf: 160hz,
 )
-mid_high_tape = TapeEffect(
-    drive: 2,
-    tone: 12.5khz,
-    flutter: 0.0014,
-    mix: 0.68,
-    head_bump: 0.18,
-)
+mid_high_tape = TapeEffect(drive: 2, tone: 12.5khz, flutter: 0.0014, mix: 0.68, head_bump: 0.18)
 
 master_imager = StereoImager(width: 1.52, haas_ms: 0ms, freq_width: 0.28)
 sub_mono      = MonoMaker(crossover: 145hz, mono_amount: 1)

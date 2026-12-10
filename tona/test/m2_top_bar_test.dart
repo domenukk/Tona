@@ -213,12 +213,16 @@ void main() {
         // 5. Draggable BPM field
         final bpmFinder = find.byKey(const Key('top_bar_bpm_field'));
         expect(bpmFinder, findsOneWidget);
-        expect(find.text('128.0 BPM'), findsOneWidget);
+        final initialBpm = controller.transport.bpm;
+        expect(
+          find.text('${initialBpm.toStringAsFixed(1)} BPM'),
+          findsOneWidget,
+        );
 
         // Vertical drag to change BPM
         await tester.drag(bpmFinder, const Offset(0.0, -30.0));
         await tester.pump();
-        expect(controller.transport.bpm, greaterThan(128.0));
+        expect(controller.transport.bpm, greaterThan(initialBpm));
 
         // 6. Meter field (4/4) inside top_bar_more_menu
         await tester.tap(find.byKey(const Key('top_bar_more_menu')));
@@ -243,10 +247,16 @@ void main() {
           const Key('top_bar_root_scale_field'),
         );
         expect(rootScaleFinder, findsOneWidget);
+        final scaleName = controller.lens.scale.replaceAll('#', '');
+        final rawRoot = controller.lens.root.trim();
+        final rootLabel =
+            (rawRoot.isEmpty || (rawRoot == 'C3' && scaleName == 'minor'))
+                ? 'C'
+                : rawRoot;
         expect(
           find.descendant(
             of: rootScaleFinder,
-            matching: find.text('Key & Scale: C minor'),
+            matching: find.text('Key & Scale: $rootLabel $scaleName'),
           ),
           findsOneWidget,
         );
@@ -491,8 +501,6 @@ void main() {
         expect(codeViewBtn, findsOneWidget);
         expect(fitBtn, findsOneWidget);
 
-        await tester.tap(find.byKey(const Key('timeline_tools_overflow_menu')));
-        await tester.pumpAndSettle();
         final hMinusBtn = find.byKey(const Key('timeline_hzoom_minus_btn'));
         expect(hMinusBtn, findsOneWidget);
         await tester.tap(hMinusBtn);
@@ -539,20 +547,23 @@ void main() {
 
         // 3. Verify Undo / Redo restores both local clip state and Rust jj working copy state
         final sourceBeforeEdit = controller.sourceCode;
+        final initialBpmLine = 'bpm: ${controller.transport.bpm.round()}';
+        final editedBpmLine = 'bpm: ${controller.transport.bpm.round() + 4}';
+        expect(sourceBeforeEdit, contains(initialBpmLine));
         final editedSource = sourceBeforeEdit.replaceFirst(
-          'bpm: 128',
-          'bpm: 132',
+          initialBpmLine,
+          editedBpmLine,
         );
         controller.loadScript(editedSource, quantized: false);
-        expect(controller.sourceCode, contains('bpm: 132'));
+        expect(controller.sourceCode, contains(editedBpmLine));
 
         controller.undoLastStudioAction();
-        expect(controller.sourceCode, contains('bpm: 128'));
+        expect(controller.sourceCode, contains(initialBpmLine));
 
         controller.dispatchStudioEvent(const <String, dynamic>{
           'event_kind': 'redo',
         });
-        expect(controller.sourceCode, contains('bpm: 132'));
+        expect(controller.sourceCode, contains(editedBpmLine));
         expect(
           controller.lastStatusBanner ?? '',
           isNot(contains('unknown variant')),
@@ -594,10 +605,18 @@ void main() {
           controller.store.arrangementSlice?.clips.length,
           equals(sliceCountBeforePaste + selectedCountBeforePaste),
         );
+        final selBeforeDel = controller.selectedClipIds.toList();
+        final kickBeforeDel =
+            controller
+                .clipsForTrack('kick')
+                .map((c) => '${c.clipId}@${c.startBeat}')
+                .toList();
         controller.deleteSelectedClips();
         expect(
           controller.clipsForTrack('kick').length,
           equals(countBeforePaste),
+          reason:
+              'selBeforeDel=$selBeforeDel kickBeforeDel=$kickBeforeDel kickAfterDel=${controller.clipsForTrack('kick').map((c) => '${c.clipId}@${c.startBeat}').toList()} banner=${controller.lastStatusBanner}',
         );
         expect(
           controller.store.arrangementSlice?.clips.length,
@@ -652,8 +671,9 @@ void main() {
         );
         expect(find.text(AppConstants.idleLufsReadout), findsNothing);
 
-        // Primary view switcher renders visible text labels alongside icons
-        for (final label in const <String>['Arrange', 'Mix', 'Code']) {
+        // Primary view switcher renders visible text labels for Arrange | Live | Mix | Video,
+        // while Code sits in its own separated split-pane toggle beside it.
+        for (final label in const <String>['Arrange', 'Live', 'Mix', 'Video']) {
           final labelFinder = find.descendant(
             of: find.byKey(const Key('top_bar_view_switcher')),
             matching: find.text(label),
@@ -661,6 +681,12 @@ void main() {
           expect(labelFinder, findsOneWidget);
           expect(tester.getSize(labelFinder).width, greaterThan(0.0));
         }
+        final codeLabelFinder = find.descendant(
+          of: find.byKey(const Key('top_bar_code_toggle')),
+          matching: find.text('Code'),
+        );
+        expect(codeLabelFinder, findsOneWidget);
+        expect(tester.getSize(codeLabelFinder).width, greaterThan(0.0));
 
         // Dynamic time signature position formatting (3/4 -> 3 beats per bar)
         controller.setTimeSignature('3/4');

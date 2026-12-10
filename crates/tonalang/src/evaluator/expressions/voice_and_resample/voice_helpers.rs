@@ -162,8 +162,7 @@ impl Evaluator {
                 | "speaker"
                 | "timbre"
                 | "model"
-                | "backend"
-                | "engine"
+                | "fallback"
                 | "formant"
                 | "formant_shift"
                 | "formant_scale"
@@ -190,8 +189,7 @@ impl Evaluator {
                     | "speaker"
                     | "timbre"
                     | "model"
-                    | "backend"
-                    | "engine"
+                    | "fallback"
                     | "formant"
                     | "formant_shift"
                     | "formant_scale"
@@ -210,7 +208,7 @@ impl Evaluator {
         vcfg: &mut audio_engine::dsp::vocal_synth::VoiceSynthConfig,
         cfg_map: &HashMap<String, Expression>,
         env: &mut Environment,
-    ) -> Option<f32> {
+    ) -> (Option<f32>, Option<VoiceSynthModel>, bool) {
         if let Some(v_expr) = cfg_map
             .get("voice")
             .or_else(|| cfg_map.get("preset"))
@@ -220,14 +218,30 @@ impl Evaluator {
             let s = self.eval_expression(v_expr, env).as_str();
             vcfg.voice = VoicePreset::from_name(&s);
         }
-        if let Some(m_expr) = cfg_map
-            .get("model")
-            .or_else(|| cfg_map.get("backend"))
-            .or_else(|| cfg_map.get("engine"))
-        {
-            let s = self.eval_expression(m_expr, env).as_str();
-            vcfg.model = VoiceSynthModel::from_name(&s);
-            self.check_voice_model_installed(vcfg.model, Some(cfg_map), &[]);
+        let mut fallback_requested_model: Option<VoiceSynthModel> = None;
+        let mut model_installed = true;
+        if let Some(m_expr) = cfg_map.get("model") {
+            let requested = self.parse_voice_model_expr(m_expr, "model", env);
+            let fallback = cfg_map
+                .get("fallback")
+                .map(|fb_expr| self.parse_voice_model_expr(fb_expr, "fallback", env));
+            let (resolved, installed) =
+                self.resolve_voice_model_with_fallback(requested, fallback, Some(cfg_map), &[]);
+            if resolved != requested {
+                fallback_requested_model = Some(requested);
+            }
+            vcfg.model = resolved;
+            model_installed = installed;
+        } else if let Some(fb_expr) = cfg_map.get("fallback") {
+            let requested = vcfg.model;
+            let fallback = Some(self.parse_voice_model_expr(fb_expr, "fallback", env));
+            let (resolved, installed) =
+                self.resolve_voice_model_with_fallback(requested, fallback, Some(cfg_map), &[]);
+            if resolved != requested {
+                fallback_requested_model = Some(requested);
+            }
+            vcfg.model = resolved;
+            model_installed = installed;
         }
         if let Some(f_expr) = cfg_map
             .get("formant_shift")
@@ -272,7 +286,7 @@ impl Evaluator {
                 }
             }
         }
-        vib_override
+        (vib_override, fallback_requested_model, model_installed)
     }
 
     /// Applies `{ ... }` or `Preset(...)` parameter overrides (`voice:`, `model:`, `formant:`,
@@ -288,7 +302,14 @@ impl Evaluator {
         let cfg_map = config?;
         let mut vcfg = self.voice_configs.get(dst_name).cloned()?;
         if Self::has_voice_resynth_override(cfg_map) {
-            let vib_override = self.apply_voice_synth_config_overrides(&mut vcfg, cfg_map, env);
+            let (vib_override, fallback_requested_model, model_installed) =
+                self.apply_voice_synth_config_overrides(&mut vcfg, cfg_map, env);
+            crate::capabilities::frozen_tracks::attach_held_error_to_node(dst_name);
+            if let Some(diag) =
+                crate::capabilities::frozen_tracks::settle_held_error_for_track(dst_name, dst_name)
+            {
+                self.diagnostics.push(diag);
+            }
             let mut vocal_cfg = VocalSynthConfig::from(&vcfg);
             vocal_cfg.breathiness_override = vcfg.breathiness_override;
             let (slice_by_line, line_duration_secs) =
@@ -317,6 +338,30 @@ impl Evaluator {
                     "voice_model".to_string(),
                     serde_json::Value::from(vcfg.model.as_str()),
                 );
+                if let Some(req_model) = fallback_requested_model {
+                    node.params.insert(
+                        "voice_requested_model".to_string(),
+                        serde_json::Value::from(req_model.as_str()),
+                    );
+                } else if cfg_map.contains_key("model") {
+                    node.params.remove("voice_requested_model");
+                }
+                if !model_installed
+                    && crate::capabilities::frozen_tracks::active_missing_policy()
+                        == crate::capabilities::MissingPolicy::Ignore
+                {
+                    node.params.remove(PARAM_SAMPLE);
+                    node.params.insert(
+                        String::from(crate::types::constants::PARAM_MISSING_POLICY),
+                        serde_json::Value::from(crate::capabilities::MISSING_POLICY_IGNORE),
+                    );
+                    node.params.insert(
+                        String::from(crate::types::constants::PARAM_MUTED),
+                        serde_json::Value::Bool(true),
+                    );
+                    node.params
+                        .insert(String::from(PARAM_GAIN), serde_json::Value::from(0.0));
+                }
                 node.params.insert(
                     "vibrato_depth".to_string(),
                     serde_json::Value::from(f64::from(vcfg.vibrato_depth)),
@@ -409,8 +454,148 @@ impl Evaluator {
         }
     }
 
+    pub(super) fn parse_voice_model_expr(
+        &mut self,
+        expr: &Expression,
+        arg_name: &str,
+        env: &mut Environment,
+    ) -> VoiceSynthModel {
+        let s = self.eval_expression(expr, env).as_str();
+        let clean_m = s
+            .trim()
+            .trim_start_matches('#')
+            .trim_start_matches(':')
+            .to_ascii_lowercase();
+        if matches!(
+            clean_m.as_str(),
+            "tts" | "neural" | "neural_tts" | "gemini_tts"
+        ) {
+            let m_loc = expr.location().clone();
+            self.push_named_error_diag(
+                "RemovedSpelling",
+                &format!(
+                    "{arg_name}: #tts is removed; use {arg_name}: #flm or {arg_name}: #formant"
+                ),
+                &m_loc,
+            );
+            VoiceSynthModel::Formant
+        } else if clean_m == "ferrislm" {
+            let m_loc = expr.location().clone();
+            self.push_named_error_diag(
+                "RemovedSpelling",
+                &format!(
+                    "Voice model '#ferrislm' was removed (SPEC.md §14.4, Appendix B); use '{arg_name}: #flm' or '{arg_name}: #formant'"
+                ),
+                &m_loc,
+            );
+            VoiceSynthModel::Formant
+        } else {
+            VoiceSynthModel::from_name(&s)
+        }
+    }
+
     #[must_use]
-    pub(super) fn is_voice_model_installed(model: VoiceSynthModel) -> bool {
+    const fn voice_model_remediation_help() -> &'static str {
+        #[cfg(target_arch = "wasm32")]
+        {
+            "Cache the verified neural model in browser OPFS via the studio worker, embed frozen stems (`frozen/<track>.flac`), add `fallback: #formant`, or choose ignore/replace for missing capabilities"
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            "Download the model via `tona-render --pull-models` (or set `$FLM_MODEL_DIR` / `$FLM_VOICE_MODEL`), embed frozen stems (`--freeze`), add `fallback: #formant`, or pass `--missing=ignore` or `--missing=replace`"
+        }
+    }
+
+    pub(super) fn resolve_voice_model_with_fallback(
+        &mut self,
+        requested: VoiceSynthModel,
+        fallback: Option<VoiceSynthModel>,
+        named_args: Option<&HashMap<String, Expression>>,
+        args: &[Expression],
+    ) -> (VoiceSynthModel, bool) {
+        if Self::is_voice_model_installed(requested) {
+            return (requested, true);
+        }
+        if let Some(fb) = fallback
+            && Self::is_voice_model_installed(fb)
+        {
+            let loc = named_args
+                .and_then(|n| n.get("fallback").or_else(|| n.get("model")))
+                .map(|e| e.location().clone())
+                .or_else(|| args.first().map(|e| e.location().clone()))
+                .unwrap_or(crate::types::SourceLocation {
+                    line: 1,
+                    column: 1,
+                    offset: 0,
+                });
+            let msg = format!(
+                "W011: Voice(model: #{}) is not installed; using a fresh frozen stem if the project has one, else explicit fallback: #{}",
+                requested.as_str(),
+                fb.as_str(),
+            );
+            let diag = crate::types::Diagnostic::new(
+                msg,
+                loc.line,
+                loc.column,
+                crate::types::constants::SEVERITY_WARNING,
+            )
+            .with_code(crate::types::DiagnosticCode::HostCapabilityUnavailable)
+            .with_help(Self::voice_model_remediation_help());
+            self.diagnostics.push(diag);
+            return (fb, true);
+        }
+        if let Some(fb) = fallback
+            && fb != requested
+            && let Some(primary_msg) = Self::missing_voice_model_message(requested)
+        {
+            let loc = named_args
+                .and_then(|n| n.get("fallback").or_else(|| n.get("model")))
+                .map(|e| e.location().clone())
+                .or_else(|| args.first().map(|e| e.location().clone()))
+                .unwrap_or(crate::types::SourceLocation {
+                    line: 1,
+                    column: 1,
+                    offset: 0,
+                });
+            let msg = format!(
+                "{primary_msg}; explicit fallback: #{} is also not installed",
+                fb.as_str()
+            );
+            let diag = crate::types::Diagnostic::new(
+                msg,
+                loc.line,
+                loc.column,
+                crate::evaluator::constants::SEVERITY_ERROR,
+            )
+            .with_code(crate::types::DiagnosticCode::ModelNotInstalled)
+            .with_help(Self::voice_model_remediation_help());
+            if let crate::capabilities::frozen_tracks::MissingErrorDisposition::EmitNow(diag) =
+                crate::capabilities::frozen_tracks::hold_missing_error(
+                    diag,
+                    crate::capabilities::frozen_tracks::MissingCapabilityKind::NeuralVoice,
+                )
+            {
+                self.diagnostics.push(diag);
+            }
+            if crate::capabilities::frozen_tracks::active_missing_policy()
+                == crate::capabilities::MissingPolicy::Replace
+            {
+                return (VoiceSynthModel::Formant, true);
+            }
+            return (requested, false);
+        }
+        let ok = self.check_voice_model_installed(requested, named_args, args);
+        if !ok
+            && crate::capabilities::frozen_tracks::active_missing_policy()
+                == crate::capabilities::MissingPolicy::Replace
+        {
+            return (VoiceSynthModel::Formant, true);
+        }
+        (requested, ok)
+    }
+
+    #[must_use]
+    pub(crate) fn is_voice_model_installed(model: VoiceSynthModel) -> bool {
         Self::missing_voice_model_message(model).is_none()
     }
 
@@ -419,31 +604,37 @@ impl Evaluator {
         match model {
             VoiceSynthModel::Formant | VoiceSynthModel::NeuralTts => None,
             VoiceSynthModel::FerrisLm => {
-                #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
+                #[cfg(feature = "std")]
                 let ok = audio_engine::dsp::vocal_synth::is_ferrislm_available();
-                #[cfg(not(all(feature = "std", not(target_arch = "wasm32"))))]
+                #[cfg(not(feature = "std"))]
                 let ok = false;
-                (!ok).then_some(
-                    "ModelNotInstalled: Voice(model: #flm) used but ferrisLM model is not installed in $FLM_MODEL_DIR, $FLM_VOICE_MODEL, or $FLM_SERVE_URL",
-                )
+                #[cfg(target_arch = "wasm32")]
+                let msg = "ModelNotInstalled: Voice(model: #flm) used but ferrisLM vocal weights are not loaded in browser OPFS (pull/cache the model in the web studio, play frozen stems, or pass fallback: #formant)";
+                #[cfg(not(target_arch = "wasm32"))]
+                let msg = "ModelNotInstalled: Voice(model: #flm) used but ferrisLM model is not installed in $FLM_MODEL_DIR, $FLM_VOICE_MODEL, or $FLM_SERVE_URL (pass --pull-models to download via flm-get)";
+                (!ok).then_some(msg)
             }
             VoiceSynthModel::PocketTts => {
-                #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
+                #[cfg(feature = "std")]
                 let ok = audio_engine::dsp::vocal_synth::is_ferrislm_pocket_tts_available();
-                #[cfg(not(all(feature = "std", not(target_arch = "wasm32"))))]
+                #[cfg(not(feature = "std"))]
                 let ok = false;
-                (!ok).then_some(
-                    "ModelNotInstalled: Voice(model: #pocket_tts) used but PocketTTS checkpoint is not installed in $FLM_MODEL_DIR",
-                )
+                #[cfg(target_arch = "wasm32")]
+                let msg = "ModelNotInstalled: Voice(model: #pocket_tts) used but PocketTTS weights are not loaded in browser OPFS (pull/cache PocketTTS in the web studio, play frozen stems, or pass fallback: #formant)";
+                #[cfg(not(target_arch = "wasm32"))]
+                let msg = "ModelNotInstalled: Voice(model: #pocket_tts) used but PocketTTS checkpoint is not installed in $FLM_MODEL_DIR (pass --pull-models to download via flm-get)";
+                (!ok).then_some(msg)
             }
             VoiceSynthModel::FerrisLmRvq => {
-                #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
+                #[cfg(feature = "std")]
                 let ok = audio_engine::dsp::vocal_synth::is_ferrislm_rvq_available();
-                #[cfg(not(all(feature = "std", not(target_arch = "wasm32"))))]
+                #[cfg(not(feature = "std"))]
                 let ok = false;
-                (!ok).then_some(
-                    "ModelNotInstalled: Voice(model: #flm_rvq / #edge0) used but no ferrisLM multimodal RVQ speech_vocoder checkpoint ($FLM_VOICE_MODEL / $FLM_MODEL_DIR) or live $FLM_SERVE_URL is installed",
-                )
+                #[cfg(target_arch = "wasm32")]
+                let msg = "ModelNotInstalled: Voice(model: #flm_rvq / #edge0) used but TechSinger/RVQ weights are not loaded in browser OPFS (pull/cache TechSinger in the web studio, play frozen stems, or pass fallback: #formant)";
+                #[cfg(not(target_arch = "wasm32"))]
+                let msg = "ModelNotInstalled: Voice(model: #flm_rvq / #edge0) used but no ferrisLM multimodal RVQ/TechSinger checkpoint ($FLM_VOICE_MODEL / $FLM_MODEL_DIR) or live $FLM_SERVE_URL is installed (set TONA_TECHSINGER_REPO and pass --pull-models to download via flm-get)";
+                (!ok).then_some(msg)
             }
         }
     }
@@ -458,11 +649,7 @@ impl Evaluator {
             return true;
         };
         let loc = named_args
-            .and_then(|n| {
-                n.get("model")
-                    .or_else(|| n.get("backend"))
-                    .or_else(|| n.get("engine"))
-            })
+            .and_then(|n| n.get("model"))
             .map(|e| e.location().clone())
             .or_else(|| args.first().map(|e| e.location().clone()))
             .unwrap_or(crate::types::SourceLocation {
@@ -470,15 +657,24 @@ impl Evaluator {
                 column: 1,
                 offset: 0,
             });
-        let mut diag = crate::types::Diagnostic::new(
+        let diag = crate::types::Diagnostic::new(
             msg,
             loc.line,
             loc.column,
             crate::evaluator::constants::SEVERITY_ERROR,
-        );
-        diag.code = Some(crate::types::DiagnosticCode::ModelNotInstalled);
-        diag.help = Some(crate::types::CompactIdent::new("ModelNotInstalled"));
-        self.diagnostics.push(diag);
+        )
+        .with_code(crate::types::DiagnosticCode::ModelNotInstalled)
+        .with_help(Self::voice_model_remediation_help());
+        // A fresh frozen stem can still resolve this track (`SPEC.md` §21.2); that is only
+        // known once the declaration is bound, so the error may be held until then.
+        if let crate::capabilities::frozen_tracks::MissingErrorDisposition::EmitNow(diag) =
+            crate::capabilities::frozen_tracks::hold_missing_error(
+                diag,
+                crate::capabilities::frozen_tracks::MissingCapabilityKind::NeuralVoice,
+            )
+        {
+            self.diagnostics.push(diag);
+        }
         false
     }
 

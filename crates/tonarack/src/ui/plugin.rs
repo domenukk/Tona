@@ -18,6 +18,24 @@ impl Plugin for UiPlugin {
 
 impl UiPlugin {
     fn add_plugins(app: &mut App) {
+        // Install only the canonical VUT core UI plugins actually used by TonaRack
+        // (`VutThrottlerPlugin` is mounted once at the top-level app in `lib.rs`; unused
+        // `VutSizeGroupPlugin`, `VutA11yPlugin`, `VutResponsivePlugin`, `VutScrollPlugin`,
+        // extended VUT widgets, and `VutAudioPlugin` DAW editors are intentionally omitted
+        // to cut per-frame ECS overhead and keep `out/tonarack_bg.wasm` well below 37.5 MB).
+        if !app.is_plugin_added::<vut::bounds::VutBoundsPlugin>() {
+            app.add_plugins(vut::bounds::VutBoundsPlugin);
+        }
+        if !app.is_plugin_added::<vut::widgets::VutWidgetsPlugin>() {
+            app.add_plugins(vut::widgets::VutWidgetsPlugin);
+        }
+        app.add_plugins((
+            vut::focus::VutFocusPlugin,
+            vut::animations::VutAnimationPlugin,
+            vut::portal::VutPortalPlugin,
+            vut::drag_drop::VutDragDropPlugin,
+            vut::touch::VutTouchPlugin,
+        ));
         app.add_plugins((
             crate::ui::editor::GraphEditorPlugin,
             crate::ui::theme::ThemePlugin,
@@ -41,14 +59,11 @@ impl UiPlugin {
         app.add_plugins(crate::ui::arrangement_view::ArrangementPlugin);
 
         app.add_plugins((
-            vut::focus::VutFocusPlugin,
-            vut::animations::VutAnimationPlugin,
-            vut::portal::VutPortalPlugin,
-            vut::drag_drop::VutDragDropPlugin,
             crate::ui::widgets::blocks_lens::BlocksLensPlugin,
             crate::ui::widgets::svg_icons::SvgIconsPlugin,
             crate::ui::widgets::tona_reel::TonaReelPlugin,
             crate::ui::widgets::synth_pad::SynthPadPlugin,
+            crate::ui::widgets::fm_panel::FmPanelPlugin,
             crate::ui::selection_tools::SelectionToolsPlugin,
         ));
         app.add_plugins((
@@ -90,9 +105,9 @@ impl UiPlugin {
                 (
                     crate::ui::library::load_initial_preset,
                     crate::ui::widgets::minimap::spawn_minimap,
+                    crate::ui::widgets::zoom_hud::spawn_zoom_hud,
                     crate::ui::widgets::keyboard::spawn_virtual_keyboard,
                     crate::ui::widgets::mpe_visualizer::spawn_mpe_visualizer,
-                    crate::ui::context_menu::setup_context_menu_fab,
                     crate::ui::file_browser::spawn_file_browser,
                 ),
             )
@@ -114,7 +129,10 @@ impl UiPlugin {
                     .before(crate::ui::editor::sync_graph_scale)
                     .before(crate::ui::widgets::keyboard::sync_keyboard_hud_scale),
                 crate::ui::editor::sync_graph_scale
-                    .after(crate::ui::interaction::handle_interactions),
+                    .after(crate::ui::interaction::handle_interactions)
+                    .after(crate::ui::widgets::zoom_hud::handle_zoom_hud_and_shortcuts),
+                crate::ui::widgets::zoom_hud::handle_zoom_hud_and_shortcuts
+                    .before(crate::ui::interaction::handle_interactions),
             ),
         )
         .add_systems(
@@ -151,7 +169,9 @@ impl UiPlugin {
             Update,
             (
                 crate::ui::widgets::keyboard::update_virtual_keyboard,
-                crate::ui::widgets::keyboard::handle_keyboard_toggle,
+                crate::ui::widgets::keyboard::handle_keyboard_toggle
+                    .after(crate::ui::file_browser::handle_file_browser_toggle)
+                    .after(crate::ui::selection_tools::handle_selection_shortcuts),
                 crate::ui::widgets::keyboard::handle_keyboard_mode_toggle,
                 crate::ui::widgets::keyboard::handle_keyboard_performance_controls,
                 crate::ui::widgets::keyboard::handle_keyboard_live_controls
@@ -182,19 +202,19 @@ impl UiPlugin {
                     .chain(),
                 crate::ui::widgets::handle_feedback_events,
                 crate::ui::library::handle_load_preset,
-                crate::ui::file_browser::handle_file_browser_toggle,
+                crate::ui::file_browser::handle_file_browser_toggle
+                    .after(crate::ui::context_menu::handle_context_menu_input)
+                    .after(crate::ui::widgets::documentation_modal::handle_doc_modal_interactions)
+                    .after(crate::ui::library_browser::handle_library_browser_interactions),
                 crate::ui::file_browser::handle_file_browser_resize
                     .before(crate::ui::interaction::handle_interactions),
                 crate::ui::file_browser::populate_file_browser,
                 crate::ui::file_browser::handle_file_browser_interactions,
                 crate::ui::file_browser::sync_file_browser_search_query
                     .after(vut::widgets::text_input::handle_text_input)
+                    .after(vut::widgets::text_input::handle_text_input_ime)
+                    .after(crate::ui::web_ime::sync_web_mobile_ime)
                     .before(crate::ui::file_browser::populate_file_browser),
-                vut::widgets::text_input::handle_text_input,
-                vut::widgets::text_input::handle_text_input_ime,
-                vut::widgets::text_input::update_text_input_cursor,
-                vut::widgets::text_input::sync_text_input_selection_highlight,
-                vut::widgets::text_input::sync_text_input_a11y,
                 crate::ui::file_browser::handle_tag_filter_clicks,
                 #[cfg(feature = "super-nodes")]
                 crate::ui::file_browser::ensure_preview_node_ready,
@@ -233,6 +253,7 @@ impl UiPlugin {
             PostUpdate,
             (
                 crate::ui::widgets::minimap::sync_minimap_hud_scale,
+                crate::ui::widgets::zoom_hud::sync_zoom_hud_scale_and_readout,
                 crate::ui::widgets::keyboard::sync_keyboard_hud_scale,
                 crate::ui::file_browser::sync_file_browser_hud_scale,
                 crate::ui::widgets::documentation_modal::sync_doc_modal_hud_scale,

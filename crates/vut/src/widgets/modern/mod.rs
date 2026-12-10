@@ -50,30 +50,29 @@ impl Plugin for VutModernWidgetsPlugin {
             Update,
             (
                 controls::sync_checkbox_visuals.run_if(any_with_component::<CheckboxState>),
-                controls::handle_segmented_control_navigation
-                    .run_if(any_with_component::<SegmentedControlState>),
+                controls::handle_segmented_control_navigation,
                 controls::sync_segmented_control_visuals
                     .run_if(any_with_component::<SegmentedControlState>),
                 (
                     controls::handle_range_slider_touch_capture
+                        .before(crate::touch::SwipeDismissSet)
                         .before(crate::widgets::scroll_view::touch::handle_widget_scroll_touch)
                         .before(crate::scroll::ScrollTouchSet),
                     controls::handle_range_slider_keyboard,
-                    controls::sync_range_slider_visuals,
+                    controls::sync_range_slider_visuals
+                        .run_if(any_with_component::<RangeSliderState>),
                 )
-                    .chain()
-                    .run_if(any_with_component::<RangeSliderState>),
+                    .chain(),
+                disclosure_and_color::handle_color_picker_keyboard,
                 disclosure_and_color::animate_skeleton_shimmer
                     .run_if(any_with_component::<disclosure_and_color::SkeletonMarker>),
-                disclosure_and_color::handle_accordion_a11y_expand
-                    .run_if(any_with_component::<disclosure_and_color::AccordionTargets>),
+                disclosure_and_color::handle_accordion_a11y_expand,
                 navigation_and_data::sync_navigation_visuals
                     .run_if(any_with_component::<NavigationState>),
                 navigation_and_data::sync_sheet_and_drawer_open_state.run_if(has_sheet_or_drawer),
                 navigation_and_data::sync_data_table_visuals
                     .run_if(any_with_component::<DataTableState>),
-                navigation_and_data::handle_tree_a11y_expand
-                    .run_if(any_with_component::<navigation_and_data::TreeBranchTargets>),
+                navigation_and_data::handle_tree_a11y_expand,
             ),
         )
         .add_systems(

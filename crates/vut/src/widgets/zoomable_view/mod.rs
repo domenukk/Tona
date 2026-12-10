@@ -167,15 +167,7 @@ impl<C: WidgetTuple> Widget for ZoomableView<C> {
     }
 }
 
-#[inline]
-const fn safe_inv_scale(computed: &ComputedNode) -> f32 {
-    let inv = computed.inverse_scale_factor();
-    if inv.is_finite() && inv > f32::EPSILON {
-        inv
-    } else {
-        1.0
-    }
-}
+use crate::touch::{is_primary_shortcut_modifier, safe_inv_scale};
 
 #[inline]
 const fn ordered_scale_bounds(min_scale: f32, max_scale: f32) -> (f32, f32) {
@@ -258,6 +250,8 @@ type ZoomContainerQuery<'w, 's> = Query<
         &'static Interaction,
         Option<&'static UiGlobalTransform>,
         Option<&'static ComputedNode>,
+        Option<&'static Node>,
+        Option<&'static InheritedVisibility>,
     ),
 >;
 
@@ -276,6 +270,7 @@ type ZoomInputResources<'w> = (
     Option<Res<'w, ButtonInput<KeyCode>>>,
     Option<Res<'w, Touches>>,
     Option<Res<'w, FocusManager>>,
+    Option<Res<'w, crate::touch::TouchGestureArena>>,
 );
 
 fn apply_zoom_pinch(
@@ -340,7 +335,7 @@ fn sync_zoom_content_transforms(
     content_q: &mut ZoomContentQuery<'_, '_>,
 ) {
     for (mut transform, ui_transform_opt, parent) in content_q {
-        if let Ok((_, state, _, _, _)) = container_q.get(parent.get()) {
+        if let Ok((_, state, _, _, _, _, _)) = container_q.get(parent.get()) {
             let safe_x = if state.offset.x.is_finite() {
                 state.offset.x
             } else {
@@ -381,6 +376,28 @@ fn sync_zoom_content_transforms(
     }
 }
 
+fn unclaimed_pinch_pair(
+    touches: &Touches,
+    arena: Option<&crate::touch::TouchGestureArena>,
+    entity: Entity,
+) -> Option<((u64, u64), (Vec2, Vec2))> {
+    let mut unclaimed = touches.iter().filter(|t| {
+        t.position().is_finite()
+            && !arena.is_some_and(|a| a.is_claimed_by_other(vut_core::PointerIdKey(t.id()), entity))
+    });
+    let first = unclaimed.next()?;
+    let second = unclaimed.next()?;
+    if unclaimed.next().is_some() {
+        return None;
+    }
+    let (id0, id1) = if first.id() <= second.id() {
+        (first.id(), second.id())
+    } else {
+        (second.id(), first.id())
+    };
+    Some(((id0, id1), (first.position(), second.position())))
+}
+
 /// Updates zoom and pan state from mouse wheel, 2-finger pinch/pan, and keyboard shortcuts.
 ///
 /// Handles `=`/`-`/`0` when focused and syncs both `Transform` and `UiTransform` on
@@ -390,7 +407,8 @@ pub fn update_zoomable_physics(
     mut content_q: ZoomContentQuery<'_, '_>,
     mut scroll_evr: Option<MessageReader<'_, '_, bevy::input::mouse::MouseWheel>>,
     modality: Option<Res<'_, crate::touch::InputModality>>,
-    (keys, touches, focus_manager): ZoomInputResources<'_>,
+    mut active_pinch_ids: Local<'_, Vec<(Entity, u64, u64)>>,
+    (keys, touches, focus_manager, arena): ZoomInputResources<'_>,
 ) {
     let mut wheel_y = 0.0;
     if let Some(ref mut reader) = scroll_evr {
@@ -401,28 +419,37 @@ pub fn update_zoomable_physics(
         }
     }
 
-    let is_ctrl = keys
-        .as_deref()
-        .is_some_and(|kb| kb.any_pressed([KeyCode::ControlLeft, KeyCode::ControlRight]));
+    let is_ctrl = keys.as_deref().is_some_and(is_primary_shortcut_modifier);
     let focused_entity = focus_manager.as_deref().and_then(|fm| fm.focused_entity);
-
-    let pinch_pair = touches.as_deref().and_then(|t| {
+    let suppress_hover = modality
+        .as_deref()
+        .copied()
+        .is_some_and(crate::touch::InputModality::suppress_hover);
+    let has_two_plus_touches = touches.as_deref().is_some_and(|t| {
         let mut iter = t.iter();
-        let first = iter.next()?.position();
-        let second = iter.next()?.position();
-        if iter.next().is_some() || !first.is_finite() || !second.is_finite() {
-            None
-        } else {
-            Some((first, second))
-        }
+        iter.next().is_some() && iter.next().is_some()
     });
+    if !has_two_plus_touches && !active_pinch_ids.is_empty() {
+        active_pinch_ids.clear();
+    }
 
-    for (entity, mut state, interaction, ugt_opt, computed_opt) in &mut container_q {
+    for (entity, mut state, interaction, ugt_opt, computed_opt, node_opt, vis_opt) in
+        &mut container_q
+    {
+        if !crate::touch::is_touch_visible(node_opt, vis_opt) {
+            if !active_pinch_ids.is_empty() {
+                active_pinch_ids.retain(|(e, _, _)| *e != entity);
+            }
+            if state.as_ref().last_pinch_distance.is_some()
+                || state.as_ref().last_pinch_midpoint.is_some()
+            {
+                let s_mut = state.as_mut();
+                s_mut.last_pinch_distance = None;
+                s_mut.last_pinch_midpoint = None;
+            }
+            continue;
+        }
         // 1. Mouse wheel zoom (Ctrl+wheel) or vertical pan when hovered (suppressed in touch mode)
-        let suppress_hover = modality
-            .as_deref()
-            .copied()
-            .is_some_and(crate::touch::InputModality::suppress_hover);
         if !suppress_hover && *interaction == Interaction::Hovered && wheel_y != 0.0 {
             if is_ctrl {
                 let factor = (1.0 + wheel_y * WHEEL_ZOOM_SPEED).max(WHEEL_ZOOM_MIN_FACTOR);
@@ -437,7 +464,37 @@ pub fn update_zoomable_physics(
             }
         }
 
-        // 2. 2-finger multiplicative pinch-to-zoom + centroid pan
+        // 2. 2-finger multiplicative pinch-to-zoom + centroid pan over unclaimed fingers (so a
+        // third finger holding a slider/fader/joystick does not break pinch, and swapping fingers
+        // resets baseline cleanly instead of jumping scale).
+        let pinch_pair = if has_two_plus_touches {
+            touches
+                .as_deref()
+                .and_then(|t| unclaimed_pinch_pair(t, arena.as_deref(), entity))
+                .map(|((id0, id1), pts)| {
+                    let pair_changed = active_pinch_ids
+                        .iter()
+                        .find(|(e, _, _)| *e == entity)
+                        .is_some_and(|&(_, prev0, prev1)| prev0 != id0 || prev1 != id1);
+                    if pair_changed {
+                        let s_mut = state.as_mut();
+                        s_mut.last_pinch_distance = None;
+                        s_mut.last_pinch_midpoint = None;
+                    }
+                    if let Some(slot) = active_pinch_ids.iter_mut().find(|(e, _, _)| *e == entity) {
+                        slot.1 = id0;
+                        slot.2 = id1;
+                    } else {
+                        active_pinch_ids.push((entity, id0, id1));
+                    }
+                    pts
+                })
+        } else {
+            None
+        };
+        if pinch_pair.is_none() && !active_pinch_ids.is_empty() {
+            active_pinch_ids.retain(|(e, _, _)| *e != entity);
+        }
         apply_zoom_pinch(pinch_pair, ugt_opt, computed_opt, &mut state);
 
         // 3. Keyboard zoom shortcuts when focused

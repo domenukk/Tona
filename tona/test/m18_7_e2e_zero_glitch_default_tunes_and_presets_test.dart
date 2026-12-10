@@ -139,12 +139,12 @@ void main() {
                 'Initial load must not overwrite AudioWorklet PolySynth/Reverb params via setSynthParams',
           );
 
-          // 2. `defaultStarterScript` (#intro 4bars + #drop 4bars = 32 beats) syncs full-song loop
+          // 2. `defaultStarterScript` (Neon Arcade 1994, 34 bars = 136 beats) syncs full-song loop
           expect(controller.transport.loopStartBeat, closeTo(0.0, 0.001));
-          expect(controller.transport.loopEndBeat, closeTo(32.0, 0.001));
+          expect(controller.transport.loopEndBeat, closeTo(136.0, 0.001));
           expect(driver.loopCalls, isNotEmpty);
           expect(driver.loopCalls.last.$1, closeTo(0.0, 0.001));
-          expect(driver.loopCalls.last.$2, closeTo(32.0, 0.001));
+          expect(driver.loopCalls.last.$2, closeTo(136.0, 0.001));
 
           // 3. Loading a 12-bar (48-beat) multi-section preset updates the loop region to 48.0 beats
           // without clobbering filter/synth/reverb parameters

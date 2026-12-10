@@ -228,6 +228,32 @@ extension _TonaCodeEditorDiagnosticsAndCommentsExt
     );
   }
 
+  static String _formatCleanEditorDiagnostic(String raw) {
+    var clean = raw.replaceAll('`', '').trim();
+    clean = clean.replaceAll('RemovedSpelling: ', '');
+    clean = clean.replaceAll('ProgressionLoopsInSection: ', '');
+    clean = clean.replaceAll(' per SPEC.md Appendix B', '');
+    final specIdx = clean.indexOf(' (SPEC.md');
+    if (specIdx >= 0) {
+      final closeParen = clean.indexOf(')', specIdx);
+      if (closeParen > specIdx) {
+        clean =
+            '${clean.substring(0, specIdx)}${clean.substring(closeParen + 1)}'
+                .trim();
+      }
+    }
+    return clean;
+  }
+
+  static String _formatDiagnosticRowMessage(TonaDiagnostic diag) {
+    final msg = _formatCleanEditorDiagnostic(diag.message);
+    final sug = diag.suggestion?.trim() ?? '';
+    if (sug.isEmpty || msg.contains("'$sug'") || msg.contains(sug)) {
+      return msg;
+    }
+    return _formatCleanEditorDiagnostic('$msg · try $sug');
+  }
+
   Widget _buildDiagnosticsStrip(List<TonaDiagnostic> diagnostics) {
     final first = diagnostics.first;
     final studioTheme = _resolveCodeEditorTheme(context, widget.controller);
@@ -313,57 +339,76 @@ extension _TonaCodeEditorDiagnosticsAndCommentsExt
                   ),
                 ),
                 const SizedBox(width: 6.0),
-                InkWell(
-                  onTap: () => _jumpToLineAndColumn(first.line, first.column),
-                  borderRadius: BorderRadius.circular(5.0),
-                  child: Container(
-                    key: const Key('editor_diagnostic_location_badge'),
-                    height: 18.0,
-                    padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                    child: Center(
-                      widthFactor: 1.0,
-                      child: Text(
-                        'Ln ${first.line}:${first.column}',
-                        style: TextStyle(
-                          fontFamily: AppConstants.monoFontFamily,
-                          fontSize: 10.0,
-                          height: 1.0,
-                          fontWeight: FontWeight.w700,
-                          color: diagColor,
-                          fontFeatures: const <FontFeature>[
-                            FontFeature.tabularFigures(),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6.0),
-                Expanded(
-                  child: InkWell(
+                if (!(isExpanded && diagnostics.length > 1)) ...<Widget>[
+                  InkWell(
                     onTap: () => _jumpToLineAndColumn(first.line, first.column),
+                    borderRadius: BorderRadius.circular(5.0),
                     child: Container(
-                      key: const Key('editor_diagnostic_message_badge'),
+                      key: const Key('editor_diagnostic_location_badge'),
                       height: 18.0,
-                      alignment: Alignment.centerLeft,
                       padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                      child: Text(
-                        first.message,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: AppConstants.monoFontFamily,
-                          fontSize: 10.0,
-                          height: 1.0,
-                          color: studioTheme.primaryText,
-                          fontFeatures: const <FontFeature>[
-                            FontFeature.tabularFigures(),
-                          ],
+                      child: Center(
+                        widthFactor: 1.0,
+                        child: Text(
+                          'Ln ${first.line}:${first.column}',
+                          style: TextStyle(
+                            fontFamily: AppConstants.monoFontFamily,
+                            fontSize: 10.0,
+                            height: 1.0,
+                            fontWeight: FontWeight.w700,
+                            color: diagColor,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 6.0),
+                  Expanded(
+                    child: InkWell(
+                      onTap:
+                          () => _jumpToLineAndColumn(first.line, first.column),
+                      child: Container(
+                        key: const Key('editor_diagnostic_message_badge'),
+                        height: 18.0,
+                        alignment: Alignment.centerLeft,
+                        padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                        child: Text(
+                          _formatCleanEditorDiagnostic(first.message),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: AppConstants.monoFontFamily,
+                            fontSize: 10.0,
+                            height: 1.0,
+                            color: studioTheme.primaryText,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ] else
+                  Expanded(
+                    child: Text(
+                      'Click an issue to jump to its line',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: AppConstants.monoFontFamily,
+                        fontSize: 10.0,
+                        height: 1.0,
+                        color: studioTheme.secondaryText,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -409,10 +454,7 @@ extension _TonaCodeEditorDiagnosticsAndCommentsExt
                           const SizedBox(width: 8.0),
                           Expanded(
                             child: Text(
-                              diag.suggestion != null &&
-                                      diag.suggestion!.trim().isNotEmpty
-                                  ? '${diag.message} · ${diag.suggestion}'
-                                  : diag.message,
+                              _formatDiagnosticRowMessage(diag),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -504,6 +546,42 @@ class TouchAutocompleteBar extends StatelessWidget {
       (cu >= 0x30 && cu <= 0x39) ||
       cu == 0x5F;
 
+  static bool _isCursorInsideBracketPattern(String source, int cursorOffset) {
+    if (source.isEmpty) return false;
+    final clamped = cursorOffset.clamp(0, source.length);
+    int depth = 0;
+    bool inString = false;
+    bool inLineComment = false;
+    for (int i = 0; i < clamped; i++) {
+      final cu = source.codeUnitAt(i);
+      if (inLineComment) {
+        if (cu == 0x0A) inLineComment = false;
+        continue;
+      }
+      if (inString) {
+        if (cu == 0x5C && i + 1 < clamped) {
+          i++;
+          continue;
+        }
+        if (cu == 0x22) inString = false;
+        continue;
+      }
+      if (cu == 0x2F && i + 1 < clamped && source.codeUnitAt(i + 1) == 0x2F) {
+        inLineComment = true;
+        i++;
+        continue;
+      }
+      if (cu == 0x22) {
+        inString = true;
+      } else if (cu == 0x5B) {
+        depth++;
+      } else if (cu == 0x5D && depth > 0) {
+        depth--;
+      }
+    }
+    return depth > 0;
+  }
+
   static bool _containsIdentifierInSource(String source, String ident) {
     if (ident.isEmpty || source.isEmpty) return false;
     int pos = 0;
@@ -575,22 +653,28 @@ class TouchAutocompleteBar extends StatelessWidget {
       return false;
     }
 
+    final bool insideBracketPattern = _isCursorInsideBracketPattern(
+      sourceCode,
+      controller.cursorByteOffset,
+    );
     final seenLabels = <String>{};
     final effectiveItems = <TouchCompletionItem>[
-      for (final item in _canonicalQuickInsertItems)
-        if (!_bannedAppendixBTokens.contains(item.label) &&
-            seenLabels.add(item.label))
-          item,
-      for (final inst in controller.lens.instruments)
-        if (inst.instrumentId.isNotEmpty &&
-            !_bannedAppendixBTokens.contains(inst.instrumentId) &&
-            !isHiddenEditorCompletionLabel(inst.instrumentId) &&
-            seenLabels.add(inst.instrumentId))
-          TouchCompletionItem(
-            label: inst.instrumentId,
-            kind: 'variable',
-            detail: 'In-scope track ${inst.instrumentId}',
-          ),
+      if (!insideBracketPattern) ...<TouchCompletionItem>[
+        for (final item in _canonicalQuickInsertItems)
+          if (!_bannedAppendixBTokens.contains(item.label) &&
+              seenLabels.add(item.label))
+            item,
+        for (final inst in controller.lens.instruments)
+          if (inst.instrumentId.isNotEmpty &&
+              !_bannedAppendixBTokens.contains(inst.instrumentId) &&
+              !isHiddenEditorCompletionLabel(inst.instrumentId) &&
+              seenLabels.add(inst.instrumentId))
+            TouchCompletionItem(
+              label: inst.instrumentId,
+              kind: 'variable',
+              detail: 'In-scope track ${inst.instrumentId}',
+            ),
+      ],
       for (final item in items)
         if (!isFilteredDuplicateOrStray(item) && seenLabels.add(item.label))
           item,

@@ -89,6 +89,7 @@ type NewThemedEntityQuery<'w, 's> = Query<
     (
         Entity,
         &'static ThemedColor,
+        Option<&'static super::InheritedThemeScope>,
         Option<&'static mut BackgroundColor>,
         Option<&'static mut BorderColor>,
         Option<&'static mut TextColor>,
@@ -96,17 +97,67 @@ type NewThemedEntityQuery<'w, 's> = Query<
     Added<ThemedColor>,
 >;
 
-/// Apply theme to new entities.
+type DirtyInheritedScopeFilter = Or<(
+    Added<super::InheritedThemeScope>,
+    Changed<super::InheritedThemeScope>,
+)>;
+
+/// Bundled optional `ThemeScope` lookup tables bridging v2 scoped themes into legacy [`ThemedColor`] widgets.
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct LegacyScopeBridge<'w, 's> {
+    active: Option<Res<'w, super::ActiveTheme>>,
+    scope_table: Option<Res<'w, super::ThemeScopeTable>>,
+    changed_scopes: Query<'w, 's, (), Changed<super::ThemeScope>>,
+    changed_inherited: Query<'w, 's, Entity, DirtyInheritedScopeFilter>,
+}
+
+impl core::fmt::Debug for LegacyScopeBridge<'_, '_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("LegacyScopeBridge").finish_non_exhaustive()
+    }
+}
+
+fn resolve_scoped_legacy_color(
+    token: &ThemedColor,
+    inherited: Option<&super::InheritedThemeScope>,
+    global_tokens: &ThemeTokens,
+    bridge: &LegacyScopeBridge<'_, '_>,
+    cache: &mut Vec<(u16, ThemeTokens)>,
+) -> Color {
+    let Some(scope) = inherited.filter(|s| s.0 != 0) else {
+        return global_tokens.resolve(token);
+    };
+    let (Some(table), Some(active)) = (bridge.scope_table.as_deref(), bridge.active.as_deref())
+    else {
+        return global_tokens.resolve(token);
+    };
+    if let Some((_, cached)) = cache.iter().find(|(id, _)| *id == scope.0) {
+        return cached.resolve(token);
+    }
+    let spec = table.resolve(scope.0, active.spec());
+    let converted = super::theme_spec_to_legacy_tokens(spec);
+    let color = converted.resolve(token);
+    cache.push((scope.0, converted));
+    color
+}
+
+/// Apply theme (honoring enclosing v2 [`ThemeScope`](super::ThemeScope) subtrees) to newly spawned entities.
 #[expect(
     clippy::needless_pass_by_value,
     reason = "Bevy SystemParam requires pass-by-value"
 )]
 pub fn apply_theme_to_new_entities(
     theme: Res<'_, ThemeTokens>,
+    bridge: LegacyScopeBridge<'_, '_>,
     mut query: NewThemedEntityQuery<'_, '_>,
 ) {
-    for (entity, token, bg, border, text) in &mut query {
-        let color = theme.resolve(token);
+    if query.is_empty() {
+        return;
+    }
+    let mut scope_cache = Vec::new();
+    for (entity, token, inherited, bg, border, text) in &mut query {
+        let color =
+            resolve_scoped_legacy_color(token, inherited, &theme, &bridge, &mut scope_cache);
         tracing::trace!("Applying theme token {token:?} to entity {entity:?}");
         if token.is_background()
             && let Some(mut bg) = bg
@@ -132,31 +183,43 @@ pub fn apply_theme_to_new_entities(
 type ThemeQueryData<'a> = (
     Entity,
     Ref<'a, ThemedColor>,
+    Option<&'a super::InheritedThemeScope>,
     Option<&'a mut BackgroundColor>,
     Option<&'a mut BorderColor>,
     Option<&'a mut TextColor>,
 );
 
-/// Propagate theme changes.
+/// Propagate global [`ThemeTokens`] and scoped v2 [`ThemeScope`](super::ThemeScope) changes to
+/// legacy [`ThemedColor`] widgets with zero idle-frame churn.
 #[expect(
     clippy::needless_pass_by_value,
     reason = "Bevy SystemParam requires pass-by-value"
 )]
 pub fn propagate_theme_changes(
     theme: Res<'_, ThemeTokens>,
+    bridge: LegacyScopeBridge<'_, '_>,
     mut commands: Commands<'_, '_>,
     mut query: Query<'_, '_, ThemeQueryData<'_>>,
 ) {
-    if !theme.is_changed() {
+    let global_dirty = theme.is_changed() || !bridge.changed_scopes.is_empty();
+    let has_inherited_dirty = !bridge.changed_inherited.is_empty();
+    if !global_dirty && !has_inherited_dirty {
         return;
     }
 
     let theme_is_initial = theme.is_added();
     let duration = theme.duration_normal;
+    let mut scope_cache = Vec::new();
 
-    for (entity, token, bg, border, text) in &mut query {
-        let snap_immediately = theme_is_initial || token.is_added() || duration <= 0.0;
-        let color = theme.resolve(&token);
+    for (entity, token, inherited, bg, border, text) in &mut query {
+        let scope_dirty = !global_dirty && bridge.changed_inherited.contains(entity);
+        if !global_dirty && !scope_dirty {
+            continue;
+        }
+        let snap_immediately =
+            theme_is_initial || token.is_added() || scope_dirty || duration <= 0.0;
+        let color =
+            resolve_scoped_legacy_color(&token, inherited, &theme, &bridge, &mut scope_cache);
         let target = color.to_srgba();
 
         let mut tracks = Vec::new();

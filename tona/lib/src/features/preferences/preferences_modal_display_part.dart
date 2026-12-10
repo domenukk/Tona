@@ -116,6 +116,74 @@ extension _PreferencesModalDisplayPart on _PreferencesModalState {
             });
           },
         ),
+        if (widget.controller != null) ...<Widget>[
+          const SizedBox(height: 16),
+          _buildSectionTitle('Code Pad & Live Coding'),
+          const SizedBox(height: 8),
+          KeyedSubtree(
+            key: CodePadConstants.prefCodeFirstSwitchKey,
+            child: _buildSwitchRow(
+              title: 'Start in Code-First Mode',
+              subtitle:
+                  'Open directly into the full-stage live-coding pad (also available via ?mode=code)',
+              value: widget.controller!.preferencesVm.startInCodeFirstMode,
+              defaultValue: false,
+              onChanged: (bool val) {
+                final ctrl = widget.controller!;
+                unawaited(
+                  ctrl.preferencesVm.updateEditorPreferences(
+                    startInCodeFirstMode: val,
+                  ),
+                );
+                ctrl.setCodePadLayoutMode(
+                  val ? CodePadLayoutMode.fullStage : CodePadLayoutMode.split,
+                );
+                updateState(() {});
+              },
+            ),
+          ),
+          KeyedSubtree(
+            key: CodePadConstants.prefInlinePlayheadSwitchKey,
+            child: _buildSwitchRow(
+              title: 'Inline Code Playhead',
+              subtitle:
+                  'Show a 60 FPS sweeping playhead and active token glow across patterns during playback',
+              value: widget.controller!.preferencesVm.editorInlinePlayhead,
+              defaultValue: true,
+              onChanged: (bool val) {
+                unawaited(
+                  widget.controller!.preferencesVm.updateEditorPreferences(
+                    inlinePlayhead: val,
+                  ),
+                );
+                updateState(() {});
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+          _buildDropdownRow(
+            key: CodePadConstants.prefInlineVizDropdownKey,
+            label: 'Inline Code Visualizers',
+            value: widget.controller!.preferencesVm.editorInlineVizMode.label,
+            defaultValue: CodePadInlineVizMode.compact.label,
+            items:
+                CodePadInlineVizMode.values
+                    .map((CodePadInlineVizMode m) => m.label)
+                    .toList(),
+            onChanged: (String? val) {
+              if (val == null) return;
+              final mode = CodePadInlineVizMode.values.firstWhere(
+                (CodePadInlineVizMode m) => m.label == val,
+              );
+              unawaited(
+                widget.controller!.preferencesVm.updateEditorPreferences(
+                  inlineVizMode: mode,
+                ),
+              );
+              updateState(() {});
+            },
+          ),
+        ],
       ],
     );
   }

@@ -154,12 +154,17 @@ extension _ArrangementClipWarpMarkersExt
     required bool isLightMode,
   }) {
     final warpToolActive = controller.activeEditTool == 'warp';
+    final hasRealSample =
+        (clip.samplePath?.trim().isNotEmpty ?? false) ||
+        (clip.sampleDisplayName?.trim().isNotEmpty ?? false);
     final showWarpOverlay =
+        !_isSlipGesture &&
         clip.isAudioClip &&
         clipW >= 32.0 &&
         (warpToolActive ||
-            (isSelected && clip.warpMode != ArrangementClipWarpMode.off) ||
-            (_isHovered && clip.warpMode != ArrangementClipWarpMode.off));
+            (hasRealSample &&
+                (isSelected || _isHovered) &&
+                clip.warpMode != ArrangementClipWarpMode.off));
     if (!showWarpOverlay) return const <Widget>[];
     final markers = controller.warpMarkersForClip(clip.clipId, clip: clip);
     if (markers.isEmpty) return const <Widget>[];
@@ -218,7 +223,15 @@ extension _ArrangementClipWarpMarkersExt
                           markerId: marker.id,
                         )
                         : null,
-                onHorizontalDragStart: (_) {
+                onHorizontalDragStart: (DragStartDetails d) {
+                  if (_isSlipGesture) {
+                    _beginClipDrag(
+                      d,
+                      ClipDragGestureKind.slip,
+                      safeTotalW: math.max(timelineTotalWidth, 64.0),
+                    );
+                    return;
+                  }
                   _warpMarkerDragByState[this] = (
                     markerId: marker.id,
                     beatOffset: marker.timelineBeat,
@@ -226,6 +239,13 @@ extension _ArrangementClipWarpMarkersExt
                   _requestClipCardRepaint();
                 },
                 onHorizontalDragUpdate: (DragUpdateDetails d) {
+                  if (_isSlipGesture) {
+                    _updateClipMoveOrSlip(
+                      d,
+                      math.max(timelineTotalWidth, 64.0),
+                    );
+                    return;
+                  }
                   final cur =
                       _warpMarkerDragByState[this]?.beatOffset ??
                       marker.timelineBeat;
@@ -246,6 +266,10 @@ extension _ArrangementClipWarpMarkersExt
                   _requestClipCardRepaint();
                 },
                 onHorizontalDragEnd: (_) {
+                  if (_isSlipGesture) {
+                    controller.arranger.endDragGeometry(commit: true);
+                    return;
+                  }
                   final drag = _warpMarkerDragByState[this];
                   _warpMarkerDragByState[this] = null;
                   if (drag != null && drag.markerId == marker.id) {

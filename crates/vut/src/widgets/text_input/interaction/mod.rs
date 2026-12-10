@@ -294,6 +294,7 @@ type TextInputPointerQuery<'w, 's> = Query<
     's,
     (
         &'static mut TextInputState,
+        Option<&'static mut super::TextInputClickTracker>,
         Option<&'static ComputedNode>,
         Option<&'static RelativeCursorPosition>,
         Option<&'static Children>,
@@ -302,20 +303,18 @@ type TextInputPointerQuery<'w, 's> = Query<
     ),
 >;
 
-/// Observer placing the caret on pointer press inside a [`super::TextInput`].
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
+/// Observer placing the caret on single-click, selecting the word on double-click, and selecting
+/// all text on triple-click inside a [`super::TextInput`].
 pub fn on_text_input_pointer_press(
-    trigger: On<'_, '_, PointerPress>,
+    mut trigger: On<'_, '_, PointerPress>,
     mut inputs: TextInputPointerQuery<'_, '_>,
     texts: Query<'_, '_, &ComputedTextBlock, With<TextInputTextMarker>>,
+    time: Option<Res<'_, Time>>,
     mut focus_mgr: Option<ResMut<'_, FocusManager>>,
     mut commands: Commands<'_, '_>,
 ) {
     let entity = trigger.entity;
-    let Ok((mut state, computed_opt, rel_opt, children_opt, disabled_opt, a11y_opt)) =
+    let Ok((mut state, click_tracker, computed_opt, rel_opt, children_opt, disabled_opt, a11y_opt)) =
         inputs.get_mut(entity)
     else {
         return;
@@ -323,8 +322,22 @@ pub fn on_text_input_pointer_press(
     if is_input_disabled(disabled_opt, a11y_opt) {
         return;
     }
+    trigger.propagate(false);
+    state.blink_timer.reset();
     if let Some(ref mut fm) = focus_mgr {
         set_focus(fm, &mut commands, entity);
+    }
+    let streak = click_tracker.map_or(1, |mut tracker| {
+        let now = time
+            .as_deref()
+            .map(Time::elapsed_secs)
+            .filter(|t| t.is_finite());
+        tracker.register_press(now, trigger.pointer.position)
+    });
+    if streak >= 3 {
+        state.selection_byte_index = (!state.value.is_empty()).then_some(0);
+        state.cursor_byte_index = state.value.len();
+        return;
     }
     let (Some(computed), Some(rel)) = (computed_opt, rel_opt) else {
         return;
@@ -336,21 +349,27 @@ pub fn on_text_input_pointer_press(
     let display = state.display_value();
     let idx = byte_index_from_local_x(&display, computed_text, local_x);
     let target_idx = display_byte_to_value_byte(&state, &display, idx);
-    state.cursor_byte_index = target_idx;
-    state.selection_byte_index = None;
+    if streak == 2 && !state.value.is_empty() {
+        let (ws, we) = super::word_range_at(&state.value, target_idx);
+        state.selection_byte_index = (ws != we).then_some(ws);
+        state.cursor_byte_index = we;
+    } else {
+        state.cursor_byte_index = target_idx;
+        state.selection_byte_index = None;
+    }
 }
 
 /// Observer dragging a text selection range inside a [`super::TextInput`].
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
 pub fn on_text_input_pointer_drag(
-    trigger: On<'_, '_, PointerDrag>,
+    mut trigger: On<'_, '_, PointerDrag>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
     mut inputs: TextInputPointerQuery<'_, '_>,
     texts: Query<'_, '_, &ComputedTextBlock, With<TextInputTextMarker>>,
 ) {
-    let Ok((mut state, computed_opt, rel_opt, children_opt, disabled_opt, a11y_opt)) =
+    if !crate::touch::claim_touch_drag(trigger.pointer.id, trigger.entity, arena.as_deref_mut()) {
+        return;
+    }
+    let Ok((mut state, _, computed_opt, rel_opt, children_opt, disabled_opt, a11y_opt)) =
         inputs.get_mut(trigger.entity)
     else {
         return;
@@ -358,6 +377,7 @@ pub fn on_text_input_pointer_drag(
     if is_input_disabled(disabled_opt, a11y_opt) {
         return;
     }
+    trigger.propagate(false);
     let (Some(computed), Some(rel)) = (computed_opt, rel_opt) else {
         return;
     };
@@ -377,20 +397,38 @@ pub fn on_text_input_pointer_drag(
     }
 }
 
+/// Text and accessibility queries used by [`on_password_toggle_click`].
+#[derive(bevy::ecs::system::SystemParam)]
+pub struct PasswordToggleTextQueries<'w, 's> {
+    texts: Query<'w, 's, &'static mut Text, With<TextInputTextMarker>>,
+    button_texts: Query<'w, 's, &'static mut Text, Without<TextInputTextMarker>>,
+    placeholders: Query<'w, 's, &'static mut Visibility, With<super::TextInputPlaceholderMarker>>,
+    a11y_q: Query<'w, 's, &'static mut A11yNode>,
+}
+
+impl core::fmt::Debug for PasswordToggleTextQueries<'_, '_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("PasswordToggleTextQueries")
+            .finish_non_exhaustive()
+    }
+}
+
 /// Observer toggling password masking when clicking a [`TextInputPasswordToggle`] button.
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
 pub fn on_password_toggle_click(
-    trigger: On<'_, '_, PointerClick>,
+    mut trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     toggles: Query<'_, '_, (&TextInputPasswordToggle, Option<&Children>)>,
     mut inputs: Query<'_, '_, (&mut TextInputState, &Children)>,
-    mut texts: Query<'_, '_, &mut Text, With<TextInputTextMarker>>,
-    mut button_texts: Query<'_, '_, &mut Text, Without<TextInputTextMarker>>,
-    mut placeholders: Query<'_, '_, &mut Visibility, With<super::TextInputPlaceholderMarker>>,
-    mut a11y_q: Query<'_, '_, &mut A11yNode>,
+    mut q: PasswordToggleTextQueries<'_, '_>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
+    trigger.propagate(false);
     let Ok((toggle, toggle_children_opt)) = toggles.get(trigger.entity) else {
         return;
     };
@@ -399,7 +437,7 @@ pub fn on_password_toggle_click(
     };
     let reveal = state.password_mask.is_some();
     state.password_mask = if reveal { None } else { Some(toggle.mask) };
-    sync_text_input_children(&state, children, &mut texts, &mut placeholders);
+    sync_text_input_children(&state, children, &mut q.texts, &mut q.placeholders);
     let next_label = if reveal {
         PASSWORD_HIDE_LABEL
     } else {
@@ -407,13 +445,13 @@ pub fn on_password_toggle_click(
     };
     if let Some(toggle_children) = toggle_children_opt {
         for child in toggle_children.iter() {
-            if let Ok(mut btn_text) = button_texts.get_mut(child) {
+            if let Ok(mut btn_text) = q.button_texts.get_mut(child) {
                 (**btn_text).clear();
                 (**btn_text).push_str(next_label);
             }
         }
     }
-    if let Ok(mut a11y) = a11y_q.get_mut(trigger.entity) {
+    if let Ok(mut a11y) = q.a11y_q.get_mut(trigger.entity) {
         a11y.toggled = Some(if reveal {
             vut_core::A11yToggled::True
         } else {

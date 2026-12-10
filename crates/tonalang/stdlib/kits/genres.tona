@@ -16,8 +16,6 @@ kit lofi = {
     space = Bus(keys, pad).reverb(mix: 0.28)
 }
 
-alias #lofi = #lofi_hiphop = #boombap = #chillhop
-
 /// Club Techno: punchy analog club drums, sub-bass, resonant acid line, reverb space and distortion.
 kit techno = {
     kit {
@@ -35,17 +33,10 @@ kit techno = {
     pad   = Saw(voices: 6, cutoff: 1.2khz)
     pluck = Triangle(voices: 4, cutoff: 4.5khz, decay: 250ms)
     space = Bus(snare, pad).reverb(room: 0.88, mix: 0.35)
-    echo = Bus(
-        hats_o,
-        perc,
-        lead,
-        pluck,
-    )
+    echo = Bus(hats_o, perc, lead, pluck)
         .delay(time: 3/16, feedback: 0.48, mix: 0.28)
     dist = Bus(acid).distortion(drive: 0.55, mix: 0.6)
 }
-
-alias #techno = #club_techno = #warehouse = #peak_time
 
 /// Sub Trap: booming sub-bass kick, snappy snare, fast rolling hats.
 kit trap = {
@@ -65,8 +56,6 @@ kit trap = {
     dist  = Bus(sub).distortion(drive: 0.4, mix: 0.45)
 }
 
-alias #trap = #sub_trap = #hiphop_trap
-
 /// Drum & Bass / Jungle: fast punch drums, reese bass, atmospheric pads and echo.
 kit dnb = {
     kit {
@@ -83,8 +72,6 @@ kit dnb = {
     echo  = Bus(hats_o, lead).delay(time: 1/8, feedback: 0.42, mix: 0.25)
     dist  = Bus(reese).distortion(drive: 0.5, mix: 0.5)
 }
-
-alias #dnb = #jungle = #drum_and_bass
 
 /// House / Deep House: warm club drum voicings, choked hats, shaker, rim, low-passed house bass, offbeat chord synth and airy pad.
 kit house = {
@@ -212,17 +199,10 @@ kit house = {
         vel_to_amp: 0.65,
         gain: 0.75,
     )
-    space = Bus(
-        snare,
-        keys,
-        chords,
-        pad,
-    )
+    space = Bus(snare, keys, chords, pad)
         .reverb(room: 0.78, damp: 0.42, mix: 0.28)
     echo = Bus(hats_o, hat_o).delay(time: 3/16, feedback: 0.4, mix: 0.25)
 }
-
-alias #house = #deep_house
 
 /// Synthwave / Retrowave: 80s gated drums, brass synths, lush chorus pads.
 kit synthwave = {
@@ -240,8 +220,6 @@ kit synthwave = {
     echo  = Bus(lead).delay(time: 1/4, feedback: 0.45, mix: 0.3)
 }
 
-alias #synthwave = #retrowave
-
 /// Ambient / Cinematic: slow attack pads, delicate plucks, vast reverb space.
 kit ambient = {
     kit {
@@ -250,31 +228,14 @@ kit ambient = {
         hats  #hat_closed (brightness: 7.5khz, decay: 80ms)
         perc  (decay: 200ms)
     }
-    sub = Sine(cutoff: 120hz)
-    pad = Sine(
-        voices: 6,
-        cutoff: 1.6khz,
-        attack: 400ms,
-        release: 1.2s,
-    )
-    lead = Triangle(
-        voices: 4,
-        cutoff: 2.4khz,
-        attack: 150ms,
-        release: 800ms,
-    )
-    keys = Triangle(
-        voices: 4,
-        cutoff: 1.8khz,
-        attack: 50ms,
-        decay: 600ms,
-    )
+    sub   = Sine(cutoff: 120hz)
+    pad   = Sine(voices: 6, cutoff: 1.6khz, attack: 400ms, release: 1.2s)
+    lead  = Triangle(voices: 4, cutoff: 2.4khz, attack: 150ms, release: 800ms)
+    keys  = Triangle(voices: 4, cutoff: 1.8khz, attack: 50ms, decay: 600ms)
     pluck = Sine(voices: 4, cutoff: 3khz, decay: 400ms)
     echo  = Bus(lead, pluck).delay(time: 3/8, feedback: 0.6, mix: 0.35)
     space = Bus(pad, keys, echo).reverb(room: 0.96, mix: 0.45)
 }
-
-alias #ambient = #cinematic
 
 /// Cyber Electro: punchy modern electro beats, distorted bass, searing leads.
 kit cyber_electro = {
@@ -294,8 +255,6 @@ kit cyber_electro = {
     echo  = Bus(hats_o, lead, pluck).delay(time: 3/16, feedback: 0.45, mix: 0.28)
     dist  = Bus(bass).distortion(drive: 0.48, mix: 0.5)
 }
-
-alias #cyber_electro = #cyber = #electro
 
 /// Jazz & Soul: acoustic drums, upright bass, grand piano, tine electric piano, vibes, and sax.
 kit jazz = {
@@ -389,8 +348,6 @@ kit jazz = {
     space = Bus(piano, keys, echo).reverb(room: 0.68, mix: 0.24)
 }
 
-alias #jazz = #soul = #blues = #bebop
-
 /// Classical & Orchestral: strings, brass, orchestral percussion, and grand piano.
 kit orchestral = {
     kit {
@@ -436,17 +393,10 @@ kit orchestral = {
         release: 800ms,
         gain: 0.25,
     )
-    space = Bus(
-        strings,
-        brass,
-        piano,
-        pad,
-    )
+    space = Bus(strings, brass, piano, pad)
         .reverb(room: 0.94, mix: 0.42)
     echo = Bus().delay(time: 3/8, feedback: 0.45, mix: 0.25)
 }
-
-alias #orchestral = #classical = #symphonic = #cinematic_orchestra
 
 /// Rock / Indie: punchy acoustic kit, electric bass, overdriven rhythm and lead guitars.
 kit rock = {
@@ -465,8 +415,6 @@ kit rock = {
     space  = Bus(snare, echo).reverb(room: 0.72, mix: 0.25)
 }
 
-alias #rock = #indie = #punk = #alternative
-
 /// Pop / Modern Commercial: pristine 4x4 drums, sidechain sub, bright pluck and vocal-range synth lead.
 kit pop = {
     kit {
@@ -484,5 +432,27 @@ kit pop = {
     space = Bus(snare, pad).reverb(room: 0.8, mix: 0.28)
     echo  = Bus(pluck, lead).delay(time: 3/16, feedback: 0.42, mix: 0.26)
 }
+
+alias #lofi = #lofi_hiphop = #boombap = #chillhop
+
+alias #techno = #club_techno = #warehouse = #peak_time
+
+alias #trap = #sub_trap = #hiphop_trap
+
+alias #dnb = #jungle = #drum_and_bass
+
+alias #house = #deep_house
+
+alias #synthwave = #retrowave
+
+alias #ambient = #cinematic
+
+alias #cyber_electro = #cyber = #electro
+
+alias #jazz = #soul = #blues = #bebop
+
+alias #orchestral = #classical = #symphonic = #cinematic_orchestra
+
+alias #rock = #indie = #punk = #alternative
 
 alias #pop = #dance_pop = #commercial_pop

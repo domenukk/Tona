@@ -157,8 +157,11 @@ pub(crate) fn spawn_connection_from_world(
     target_node: NodeId,
     target_pin: String,
 ) -> Vec<crate::audio::graph::Wire> {
-    if source_node == target_node {
-        warn!("Refusing self-loop connection on node {:?}", source_node);
+    if source_node == target_node && source_pin == target_pin {
+        warn!(
+            "Refusing same-port self-loop connection on node {:?}:{}",
+            source_node, source_pin
+        );
         return Vec::new();
     }
     let wire = crate::audio::graph::Wire {
@@ -648,6 +651,18 @@ impl UndoStack {
             }
             self.cursor += 1;
         }
+    }
+
+    /// Returns `true` when there is at least one command available to undo.
+    #[must_use]
+    pub const fn can_undo(&self) -> bool {
+        self.cursor > 0
+    }
+
+    /// Returns `true` when there is at least one undone command available to redo.
+    #[must_use]
+    pub fn can_redo(&self) -> bool {
+        self.cursor < self.stack.len()
     }
 
     /// Clears all undo and redo history (e.g., when loading a new preset).

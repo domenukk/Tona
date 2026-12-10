@@ -431,14 +431,22 @@ impl Widget for ScoreEditor {
 
 /// System that updates the transform of the score editor content based on state offset.
 pub fn update_score_editor_view(
-    score_editor_q: Query<&ScoreEditorState, With<ScoreEditorContainer>>,
+    score_editor_q: Query<
+        &ScoreEditorState,
+        (With<ScoreEditorContainer>, Changed<ScoreEditorState>),
+    >,
     mut content_q: Query<&mut Transform, With<ScoreEditorContent>>,
 ) {
     for state in &score_editor_q {
         for mut transform in &mut content_q {
-            transform.translation.x = state.offset.x;
-            transform.translation.y = state.offset.y;
-            // We could also apply zoom here if we want to scale content
+            let tf_ref = transform.as_ref();
+            if tf_ref.translation.x.to_bits() != state.offset.x.to_bits()
+                || tf_ref.translation.y.to_bits() != state.offset.y.to_bits()
+            {
+                let tf_mut = transform.as_mut();
+                tf_mut.translation.x = state.offset.x;
+                tf_mut.translation.y = state.offset.y;
+            }
         }
     }
 }
@@ -451,10 +459,17 @@ pub fn update_score_editor_elements(
     for state in &score_editor_q {
         for (note_view, mut node) in &mut note_q {
             if let Some(note) = state.notes.get(note_view.index) {
-                node.left = Val::Px((note.start_beat as f32).clamp(0.0, f32::MAX) * state.zoom_x);
+                let next_left =
+                    Val::Px((note.start_beat as f32).clamp(0.0, f32::MAX) * state.zoom_x);
+                if node.as_ref().left != next_left {
+                    node.left = next_left;
+                }
                 if !note.is_rest {
                     let y_pos = calculate_note_y(note.pitch, state.clef);
-                    node.top = Val::Px(y_pos - (NOTE_HEAD_HEIGHT / 2.0));
+                    let next_top = Val::Px(y_pos - (NOTE_HEAD_HEIGHT / 2.0));
+                    if node.as_ref().top != next_top {
+                        node.top = next_top;
+                    }
                 }
             }
         }
@@ -524,14 +539,42 @@ pub fn sync_sequencer_to_score_editor(
         });
     }
 
+    let added_empty = sequencer_state.is_added() && scratch.is_empty();
     for mut score_state in &mut score_editor_q {
+        if added_empty && score_state.is_changed() && !score_state.as_ref().notes.is_empty() {
+            continue;
+        }
         if score_state.as_ref().notes != *scratch {
             score_state.notes.clone_from(&scratch);
         }
     }
 }
 
-/// System that syncs `ScoreEditorState` back to `SequencerState` when notes change.
+fn score_notes_match_pattern(
+    score_notes: &[ScoreNote],
+    pattern: &audio_engine::data_model::sequencer::pattern::Pattern,
+) -> bool {
+    let mut non_rest = score_notes.iter().filter(|n| !n.is_rest);
+    let active = pattern.active_notes();
+    for ev in active {
+        let Some(sn) = non_rest.next() else {
+            return false;
+        };
+        let step = (sn.start_beat * 4.0).clamp(0.0, f64::from(f32::MAX)) as f32;
+        let duration = (sn.duration_beats * 4.0).clamp(0.0, f64::from(f32::MAX)) as f32;
+        if ev.note != sn.pitch
+            || ev.step.to_bits() != step.to_bits()
+            || ev.duration.to_bits() != duration.to_bits()
+            || ev.velocity.to_bits() != sn.velocity.to_bits()
+        {
+            return false;
+        }
+    }
+    non_rest.next().is_none()
+}
+
+/// System that syncs `ScoreEditorState` back to `SequencerState` when notes change, skipping
+/// pure pan/zoom updates so touching the viewport never clears/rebuilds audio sequencer patterns.
 pub fn sync_score_editor_to_sequencer(
     score_editor_q: Query<&ScoreEditorState, Changed<ScoreEditorState>>,
     sequencer_state: Option<ResMut<audio_engine::data_model::sequencer::state::SequencerState>>,
@@ -539,15 +582,27 @@ pub fn sync_score_editor_to_sequencer(
     let Some(mut sequencer_state) = sequencer_state else {
         return;
     };
-    let track_idx = sequencer_state.active_track_index;
-    let pattern_idx = sequencer_state.current_pattern_index;
+    let track_idx = sequencer_state.as_ref().active_track_index;
+    let pattern_idx = sequencer_state.as_ref().current_pattern_index;
 
     for score_state in &score_editor_q {
-        if let Some(track) = sequencer_state.sequencer_data.tracks.get_mut(track_idx)
+        let already_matches = sequencer_state
+            .as_ref()
+            .sequencer_data
+            .tracks
+            .get(track_idx)
+            .and_then(|t| t.patterns.get(pattern_idx))
+            .is_some_and(|p| score_notes_match_pattern(&score_state.notes, p));
+        if already_matches {
+            continue;
+        }
+        if let Some(track) = sequencer_state
+            .as_mut()
+            .sequencer_data
+            .tracks
+            .get_mut(track_idx)
             && let Some(pattern) = track.patterns.get_mut(pattern_idx)
         {
-            // Clear all active notes in the pattern
-            // We'll rebuild them from score_state
             pattern.clear();
 
             for note in &score_state.notes {

@@ -91,20 +91,24 @@ extension _TactileRotaryKnobEntryExt on _TactileRotaryKnobState {
     if (matchesWidgetValue && widget.displayValue != null) {
       return widget.displayValue!;
     }
-    if (widget.unit == 'Hz') {
-      if (val >= 1000.0 && (widget.formattedValue?.contains('kHz') ?? false)) {
-        return '${(val / 1000.0).toStringAsFixed(val >= 10000.0 ? 1 : 2)} kHz';
+    final parsedUnit = TonaUnit.parse(widget.unit);
+    if (parsedUnit == TonaUnit.hz) {
+      if (val >= TonaUnit.hzToKhzThreshold &&
+          (widget.formattedValue?.contains(TonaUnit.khz.symbol) ?? false)) {
+        return '${(val * TonaUnit.hzToKhzScale).toStringAsFixed(val >= 10000.0 ? 1 : 2)} ${TonaUnit.khz.symbol}';
       }
-      return '${val.toStringAsFixed(0)} Hz';
+      return '${val.toStringAsFixed(0)} ${TonaUnit.hz.symbol}';
     }
-    if (widget.unit == 'dB') {
-      return '${val > 0 ? '+' : ''}${val.toStringAsFixed(1)} dB';
+    if (parsedUnit == TonaUnit.db) {
+      return TonaUnit.db.formatValue(val);
     }
-    if (widget.unit == 'st' && val.abs() > 1e-4 && val.abs() < 1.0) {
-      final cents = (val * 100.0).round();
+    if (parsedUnit == TonaUnit.semitones &&
+        val.abs() > 1e-4 &&
+        val.abs() < 1.0) {
+      final cents = (val * TonaUnit.semitoneToCentsScale).round();
       return '${cents > 0 ? '+' : ''}$cents ct';
     }
-    if (widget.unit.isNotEmpty) {
+    if (parsedUnit != TonaUnit.normalized) {
       return '${val.toStringAsFixed(val.truncateToDouble() == val ? 0 : 2)} ${widget.unit}';
     }
     return val.toStringAsFixed(2);

@@ -189,12 +189,21 @@ fn test_bypass_toggle_dispatches_audio_command_and_preserves_selection_border() 
         ),
         "Expected SetNodeBypass({node_id:?}, true), got {cmd_on:?}"
     );
+    let active_palette = WorkspaceThemeMode::default().palette();
     assert_eq!(
         *app.world()
             .get::<BorderColor>(root_entity)
             .expect("BorderColor"),
-        BorderColor::from(BYPASSED_BORDER_COLOR),
-        "Bypassed node must display BYPASSED_BORDER_COLOR"
+        BorderColor::from(active_palette.bypassed_border),
+        "Bypassed node must display active palette bypassed_border"
+    );
+    assert_eq!(
+        app.world()
+            .get::<BackgroundColor>(root_entity)
+            .expect("BackgroundColor")
+            .0,
+        active_palette.bypassed_surface,
+        "Bypassed node must display active palette bypassed_surface"
     );
 
     // Release and press again to toggle bypass OFF -> sends SetNodeBypass(false) and restores BORDER_SELECTED.
@@ -226,6 +235,83 @@ fn test_bypass_toggle_dispatches_audio_command_and_preserves_selection_border() 
             .expect("BorderColor"),
         expected_selected_border,
         "Un-bypassing a selected node must restore active palette selected_border"
+    );
+
+    // Verify Dark <-> Light mode transitions keep bypassed modules darker than active chassis in Dark mode.
+    app.world_mut().insert_resource(WorkspaceThemeMode::Dark);
+    *app.world_mut()
+        .get_mut::<Interaction>(bypass_btn)
+        .expect("Interaction") = Interaction::None;
+    app.update();
+    assert_eq!(
+        app.world()
+            .get::<BackgroundColor>(bypass_btn)
+            .expect("bypass button bg")
+            .0,
+        ThemePalette::DARK.chassis_keycap,
+        "Un-bypassed power button must use dark keycap in Dark mode (never bright white)"
+    );
+
+    *app.world_mut()
+        .get_mut::<Interaction>(bypass_btn)
+        .expect("Interaction") = Interaction::Pressed;
+    app.update();
+    let dark_byp_bg = app
+        .world()
+        .get::<BackgroundColor>(root_entity)
+        .expect("dark bypassed bg")
+        .0
+        .to_srgba();
+    let dark_active_bg = ThemePalette::DARK.chassis_surface.to_srgba();
+    assert!(
+        dark_byp_bg.red < dark_active_bg.red
+            && dark_byp_bg.green < dark_active_bg.green
+            && dark_byp_bg.blue < dark_active_bg.blue,
+        "Dark-mode bypassed card must be strictly darker than active chassis ({dark_byp_bg:?} vs {dark_active_bg:?})"
+    );
+    let led_entity = app
+        .world_mut()
+        .query_filtered::<Entity, With<NodeStatusLed>>()
+        .single(app.world())
+        .expect("NodeStatusLed spawned");
+    assert_eq!(
+        app.world()
+            .get::<BackgroundColor>(led_entity)
+            .expect("LED bg")
+            .0,
+        ThemePalette::DARK.bypassed_border,
+        "Bypassed module status LED must dim to dark bypassed_border"
+    );
+    let title_entity = app
+        .world_mut()
+        .query_filtered::<Entity, With<NodeHeaderTitle>>()
+        .single(app.world())
+        .expect("NodeHeaderTitle spawned");
+    assert_eq!(
+        app.world()
+            .get::<TextColor>(title_entity)
+            .expect("title color")
+            .0,
+        ThemePalette::DARK.bypassed_ink,
+        "Bypassed module header title must dim to dark bypassed_ink"
+    );
+
+    // Switch to Light mode while bypassed -> must adopt Light bypassed tokens cleanly.
+    app.world_mut().insert_resource(WorkspaceThemeMode::Light);
+    app.update();
+    assert_eq!(
+        app.world()
+            .get::<BackgroundColor>(root_entity)
+            .expect("light bypassed bg")
+            .0,
+        ThemePalette::LIGHT.bypassed_surface
+    );
+    assert_eq!(
+        app.world()
+            .get::<TextColor>(title_entity)
+            .expect("light title color")
+            .0,
+        ThemePalette::LIGHT.bypassed_ink
     );
 }
 
@@ -392,7 +478,9 @@ fn test_blocks_lens_spawn_bypass_desaturation_freeze_and_seed_snap_workflow() {
         "NodeBypassed must be attached after pressing [B]"
     );
     let root_bg = app.world().get::<BackgroundColor>(root_entity).unwrap();
-    assert_eq!(root_bg.0, BYPASSED_NODE_BG);
+    let expected_palette =
+        WorkspaceThemeMode::resolve(app.world().get_resource::<WorkspaceThemeMode>()).palette();
+    assert_eq!(root_bg.0, expected_palette.bypassed_surface);
     let strip = app.world().get::<BlocksLensStrip>(strip_entity).unwrap();
     assert!(strip.is_frozen);
     assert!(strip.current_phase_rad.abs() < 1e-6);

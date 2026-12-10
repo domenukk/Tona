@@ -1,0 +1,454 @@
+// Sunlit Boulevard — Uplifting Nu-Disco & Synth-Funk, 120 BPM, D Major
+// Lush tine-piano 9ths, clavinet funk chops, octave bassline with glides,
+// soaring analog string swells, sparkling vibraphone, and a memorable
+// call-and-response synth lead across a full intro-to-outro arc.
+
+use "stdlib/instruments/bass.tona"
+use "stdlib/instruments/keys.tona"
+use "stdlib/instruments/leads.tona"
+use "stdlib/instruments/mallets.tona"
+use "stdlib/instruments/strings.tona"
+
+bpm: 120
+root: D3
+scale: #major
+swing: 0.12
+seed: 7
+
+// Live performance macros
+macro brightness = 0.68 {
+    keys.cutoff: 2.8khz..9.5khz
+    clav.cutoff: 2.4khz..10.5khz
+    strings.cutoff: 3.2khz..11khz
+}
+macro shimmer = 0.48 {
+    lead.cutoff: 3.4khz..12khz
+    strings.chorus.mix: 0.25..0.55
+}
+macro pump = 0.55 {
+    kick.punch: 0.68..0.94
+}
+
+// =========================================================================
+// 1. CHORD VOICINGS (Open D Major / Bm9 Nu-Disco Harmony)
+//    I (Dmaj9) -> vi (Bm9) -> IV (Gmaj9) -> V (A13)
+//    Bridge: ii (Em9) -> iii (F#m7) -> IV (Gmaj9) -> V (A13sus4 -> A13)
+// =========================================================================
+c_dmaj9  = <D3 F#3 A3 C#4 E4>
+c_bm9    = <B2 F#3 A3 C#4 D4>
+c_gmaj9  = <G3 B3 D4 F#4 A4>
+c_a13    = <A3 C#4 E4 G4 F#5>
+c_em9    = <E3 G3 B3 D4 F#4>
+c_fsm7   = <F#3 A3 C#4 E4>
+c_a9sus4 = <A3 D4 E4 G4 B4>
+
+// =========================================================================
+// 3. PATTERNS (4-bar musical phrases with syncopation and turnaround fills)
+// =========================================================================
+p_kick_main = [
+               X _ _ _  X _ _ _  X _ _ _  X _ _ _
+              | X _ _ _  X _ _ _  X _ _ _  X _ x@0.62 _
+              | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+              | X _ _ _  X _ _ _  X _ _ x@0.58  X _ x@0.72 _
+               ]
+
+p_kick_lift = [
+               X _ _ _  X _ _ _  X _ _ _  X _ _ _
+              | X _ _ _  X _ _ _  X _ _ _  X _ _ _
+              | X _ _ _  X _ _ _  X _ x@0.6 _  X _ _ _
+              | X _ _ _  X _ x@0.7 _  _ _ _ _  _ _ _ _
+               ]
+
+p_snare_main = [
+                _ _ _ _  X@0.88 _ _ o@0.32  _ _ _ _  X@0.92 _ _ _
+               | _ _ _ _  X@0.88 _ _ _  _ o@0.3 _ _  X@0.9 _ o@0.38 _
+               | _ _ _ _  X@0.9 _ _ o@0.34  _ _ _ _  X@0.92 _ _ _
+               | _ _ _ _  X@0.9 _ _ o@0.36  _ o@0.42 X@0.74 _  X@0.88 x@0.68 x@0.76 X@0.95
+                ]
+
+p_snare_fill = [
+                _ _ _ _  x@0.72 _ _ _  _ _ _ _  x@0.76 _ _ _
+               | _ _ _ _  x@0.78 _ _ _  _ _ _ _  X@0.84 _ _ _
+               | _ _ _ _  X@0.86 _ x@0.55 _  X@0.88 _ x@0.6 _  X@0.9 _ x@0.68 _
+               | x@0.55 x@0.62 x@0.68 x@0.74  x@0.8 x@0.85 X@0.9 X@0.95  _ _ X@0.92 _  _ _ _ _
+                ]
+
+p_clap_main = [
+               _ _ _ _  X@0.82 _ _ _  _ _ _ _  X@0.86 _ _ _
+              | _ _ _ _  X@0.8 _ _ _  _ _ _ _  X@0.88 _ _ x@0.45
+              | _ _ _ _  X@0.84 _ _ _  _ _ _ _  X@0.86 _ _ _
+              | _ _ _ _  X@0.84 _ _ _  _ _ _ _  X@0.94 _ _ _
+               ]
+
+p_hat_c_groove = [ x@0.72 o@0.32 _ o@0.38  x@0.76 o@0.34 _ o@0.4
+                   x@0.74 o@0.32 _ o@0.38  x@0.78 o@0.36 x@0.58 o@0.36
+                 | x@0.72 o@0.32 _ o@0.38  x@0.76 o@0.34 _ o@0.42
+                   x@0.74 o@0.32 _ o@0.38  x@0.8  o@0.38 _      x@0.54 ] * 2
+
+p_hat_o_disco = [
+                 _ _ X@0.78 _  _ _ x@0.68 _  _ _ X@0.78 _  _ _ _ _
+                | _ _ X@0.76 _  _ _ x@0.68 _  _ _ X@0.8 _  _ _ x@0.72 _
+                 ] * 2
+
+p_shaker_16 = [ o@0.38 x@0.64 X@0.82 o@0.44  o@0.4 x@0.66 X@0.84 o@0.46
+                o@0.38 x@0.64 X@0.82 o@0.44  o@0.4  x@0.66 X@0.84 o@0.46
+              | o@0.38 x@0.64 X@0.82 o@0.44  o@0.4 x@0.66 X@0.84 o@0.46
+                o@0.38 x@0.64 X@0.82 o@0.44  o@0.42 x@0.68 X@0.88 x@0.58 ] * 2
+
+// Funky octave disco bassline (D -> Bm -> G -> A)
+p_bass_main = [ D2@0.94 _ D3@0.72 _  _ D2@0.8  A2@0.76  _
+                D2@0.92 _ D3@0.78 C#3@0.7   A2@0.82  _ F#2@0.74         E2@0.68
+              | B1@0.94 _ B2@0.72 _  _ B1@0.8  F#2@0.76 _
+                B1@0.92 _ B2@0.78 A2@0.7    F#2@0.82 _ A2@0.72->B2@0.78 _
+              | G1@0.94 _ G2@0.74 _  _ G1@0.82 D2@0.76  _
+                G1@0.92 _ G2@0.8  F#2@0.7   D2@0.82  _ G2@0.76          _
+              | A1@0.94 _ A2@0.76 _  _ A1@0.82 E2@0.78  _
+                A1@0.92 _ G2@0.78 F#2@0.74  E2@0.82  _ A1@0.72          C#2@0.78 ]
+
+p_bass_verse = [
+                D2@0.9 ~ _ D3@0.65  _ _ A2@0.72 _  D2@0.88 _ _ F#2@0.68  A2@0.76 ~ _ _
+               | B1@0.9 ~ _ B2@0.65  _ _ F#2@0.72 _  B1@0.88 _ _ D2@0.7  F#2@0.76 ~ _ _
+               | G1@0.9 ~ _ G2@0.66  _ _ D2@0.72 _  G1@0.88 _ _ B1@0.7  D2@0.76 ~ _ _
+               | A1@0.9 ~ _ A2@0.68  _ _ E2@0.74 _  A1@0.88 _ B1@0.72 _  C#2@0.78 _ E2@0.7 _
+                ]
+
+p_bass_bridge = [ E2@0.9  ~ ~ _        _ _       B2@0.72  _
+                  E2@0.86  ~ _       G2@0.7  B2@0.78  ~ _        _
+                | F#2@0.9 ~ ~ _        _ _       C#3@0.72 _
+                  F#2@0.86 ~ _       A2@0.7  C#3@0.78 ~ _        _
+                | G1@0.92 ~ _ G2@0.72  _ _       D2@0.74  _
+                  G1@0.9   _ A1@0.74 _       B1@0.8   _ D2@0.76  _
+                | A1@0.94 ~ _ A2@0.74  _ A1@0.82 E2@0.76  _
+                  A2@0.86  _ G2@0.78 _       E2@0.82  _ C#2@0.76 _ ]
+
+// Warm syncopated Tine Piano comping
+p_keys_soft = [
+               c_dmaj9@0.74 ~ ~ ~  ~ ~ c_dmaj9@0.54 ~  ~ ~ _ _  _ _ c_dmaj9@0.58 _
+              | c_bm9@0.72 ~ ~ ~  ~ ~ c_bm9@0.52 ~  ~ ~ _ _  _ _ c_bm9@0.56 _
+              | c_gmaj9@0.74 ~ ~ ~  ~ ~ c_gmaj9@0.54 ~  ~ ~ _ _  _ _ c_gmaj9@0.58 _
+              | c_a13@0.74 ~ ~ ~  ~ ~ c_a13@0.56 ~  ~ ~ _ _  _ _ c_a13@0.62 _
+               ]
+
+p_keys_bounce = [ c_dmaj9@0.84 ~ _ c_dmaj9@0.62  _ _ c_dmaj9@0.78 ~
+                  _ _          c_dmaj9@0.6 _  _          c_dmaj9@0.68 _          _
+                | c_bm9@0.82   ~ _ c_bm9@0.6     _ _ c_bm9@0.76   ~
+                  _ _          c_bm9@0.58  _  _          c_bm9@0.66   _          _
+                | c_gmaj9@0.84 ~ _ c_gmaj9@0.62  _ _ c_gmaj9@0.78 ~
+                  _ _          c_gmaj9@0.6 _  _          c_gmaj9@0.7  _          _
+                | c_a13@0.84   ~ _ c_a13@0.64    _ _ c_a13@0.8    ~
+                  _ c_a13@0.62 _           _  c_a13@0.74 _            c_a13@0.62 _ ]
+
+p_keys_bridge = [
+                 c_em9@0.78 ~ ~ ~  ~ ~ c_em9@0.6 ~  ~ ~ ~ _  _ _ c_em9@0.62 _
+                | c_fsm7@0.78 ~ ~ ~  ~ ~ c_fsm7@0.6 ~  ~ ~ ~ _  _ _ c_fsm7@0.64 _
+                | c_gmaj9@0.82 ~ ~ ~  ~ ~ c_gmaj9@0.66 ~  ~ ~ c_gmaj9@0.68 ~  _ _ _ _
+                | c_a9sus4@0.84 ~ ~ ~  ~ ~ ~ ~  c_a13@0.88 ~ ~ ~  _ _ _ _
+                 ]
+
+// Crisp funky clavinet 16th skank
+p_clav_funk = [
+               _ _ F#4@0.64 _  _ A4@0.78 _ E4@0.52  _ _ F#4@0.7 _  A4@0.82 _ C#5@0.68 _
+              | _ _ D4@0.64 _  _ F#4@0.78 _ C#4@0.5  _ _ D4@0.7 _  F#4@0.8 _ A4@0.68 _
+              | _ _ B4@0.66 _  _ D5@0.8 _ A4@0.54  _ _ B4@0.72 _  A4@0.76 _ F#4@0.68 _
+              | _ _ C#5@0.68 _  _ E5@0.82 _ B4@0.54  _ _ C#5@0.74 _  E5@0.84 _ G5@0.7 _
+               ]
+
+// Soaring disco string bed
+p_strings_main = [
+                  <D4 F#4 A4 E5>@0.74:1bar
+                 | <D4 F#4 B4 C#5>@0.72:1bar
+                 | <D4 G4 B4 F#5>@0.76:1bar
+                 | <E4 A4 C#5 E5>@0.78:1bar
+                  ]
+
+p_strings_bridge = [
+                    <E4 G4 B4 F#5>@0.74:1bar
+                   | <F#4 A4 C#5 E5>@0.76:1bar
+                   | <G4 B4 D5 F#5>@0.82:1bar
+                   | <A4 D5 E5 G5>@0.84:2beats  <A4 C#5 E5 G5>@0.88:2beats
+                    ]
+
+// Sparkling vibraphone counter-motifs
+p_vibes_sparkle = [
+                   _ _ _ _  _ _ A5@0.72 _  F#5@0.64 _ E5@0.68 _  _ _ _ _
+                  | _ _ _ _  _ _ F#5@0.7 _  D5@0.62 _ C#5@0.66 _  _ _ _ _
+                  | _ _ _ _  _ _ B5@0.74 _  A5@0.66 _ F#5@0.7 _  _ _ _ _
+                  | _ _ E5@0.66 _  F#5@0.72 _ A5@0.78 _  C#6@0.82 ~ _ _  _ _ _ _
+                   ]
+
+// Catchy, joyful call-and-response synth lead hook (Chorus A + soaring Chorus B)
+p_lead_verse = [
+                F#4@0.78 ~ A4@0.74 _  B4@0.84 ~ _ A4@0.68  _ _ F#4@0.74 ~  _ _ _ _
+               | _ _ D4@0.72 E4@0.76  F#4@0.82 ~ A4@0.78 _  _ _ F#4@0.72 ~  _ _ _ _
+               | B4@0.84 ~ A4@0.74 _  G4@0.78 _ F#4@0.74 _  E4@0.76 _ D4@0.72 _  _ _ _ _
+               | E4@0.8 ~ F#4@0.82 _  A4@0.88 ~ ~ _  _ _ _ _  _ _ _ _
+                ]
+
+p_lead_chorus_a = [
+                   F#5@0.92 ~ _ E5@0.78  D5@0.84 _ A4@0.74 _  B4@0.88 ~ D5@0.82 _  E5@0.9 ~ _ _
+                  | F#5@0.9 ~ _ A5@0.94  F#5@0.82 _ D5@0.76 _  C#5@0.84 ~ _ _  _ _ D5@0.74 E5@0.78
+                  | G5@0.92 ~ _ F#5@0.82  E5@0.84 _ D5@0.78 _  B4@0.86 ~ D5@0.84 _  F#5@0.92 ~ _ _
+                  | E5@0.9 ~ D5@0.78 _  C#5@0.82 _ E5@0.86 _  A5@0.96 ~ ~ _  _ _ _ _
+                   ]
+
+p_lead_chorus_b = [
+                   A5@0.95 ~ _ F#5@0.84  E5@0.86 _ D5@0.78 _  E5@0.88->F#5@0.94 ~ _ D5@0.78  _ _ _ _
+                  | B5@0.94 ~ _ A5@0.86  F#5@0.84 _ D5@0.78 _  E5@0.86 ~ F#5@0.9 _  _ _ _ _
+                  | G5@0.94 ~ _ A5@0.9  B5@0.96 ~ A5@0.84 _  F#5@0.88 ~ D5@0.8 _  F#5@0.9 ~ _ _
+                  | E5@0.92 ~ F#5@0.88 _  A5@0.94 _ G5@0.84 _  F#5@0.92 ~ E5@0.84 _  D5@0.88 ~ _ _
+                   ]
+
+p_lead_bridge = [
+                 G5@0.82 ~ ~ F#5@0.74  E5@0.78 ~ ~ _  _ _ B4@0.7 D5@0.74  E5@0.8 ~ _ _
+                | A5@0.84 ~ ~ F#5@0.76  E5@0.8 ~ ~ _  _ _ C#5@0.72 E5@0.76  F#5@0.82 ~ _ _
+                | B5@0.88 ~ ~ A5@0.8  G5@0.82 ~ F#5@0.78 _  D5@0.82 ~ ~ _  _ _ _ _
+                | E5@0.86 ~ F#5@0.88 ~  G5@0.92 ~ A5@0.96 ~  ~ ~ _ _  _ _ _ _
+                 ]
+
+// =========================================================================
+// 2. INSTRUMENTS & INLINE FX
+// =========================================================================
+kick = Drum(#kick, punch: 0.86, tone: 0.44, decay: 260ms, analog_drift: 0.16, gain: 0.82)
+    .eq(
+        low_freq: 58hz,
+        low: 1.5db,
+        peak1_freq: 260hz,
+        peak1_gain: -3.5db,
+        peak1_q: 1.2,
+        peak2_freq: 2.8khz,
+        peak2_gain: 2.6db,
+        peak2_q: 1.3,
+    )
+
+snare = Drum(#snare, snap: 0.84, tone: 0.58, decay: 175ms, analog_drift: 0.22, gain: 0.62)
+    .hpf(140hz)
+    .eq(peak1_freq: 210hz, peak1_gain: 1.4db, peak1_q: 1.2, high_freq: 6.5khz, high: 2.2db)
+
+clap = Drum(#clap, tone: 0.62, decay: 155ms, spread: 0.72, analog_drift: 0.24, gain: 0.56)
+    .hpf(320hz)
+    .width(1.22)
+
+hat_c = Drum(
+    #hat_closed,
+    brightness: 11.8khz,
+    decay: 48ms,
+    choke: 1,
+    analog_drift: 0.28,
+    gain: 0.54,
+)
+    .hpf(2.8khz)
+    .eq(high_freq: 11khz, high: 2.8db)
+
+hat_o = Drum(#hat_open, brightness: 12khz, decay: 210ms, choke: 1, analog_drift: 0.24, gain: 0.46)
+    .hpf(2.6khz)
+    .eq(high_freq: 11.5khz, high: 2.4db)
+
+shaker = Drum(#shaker, brightness: 12.2khz, decay: 52ms, analog_drift: 0.3, gain: 0.34)
+    .hpf(3.4khz)
+    .eq(high_freq: 12khz, high: 2.2db)
+
+bass = FingerBass(
+    cutoff: 1.5khz,
+    res: 0.2,
+    drive: 0.22,
+    decay: 240ms,
+    sustain: 0.58,
+    release: 65ms,
+    glide: 28ms,
+    gain: 0.78,
+)
+    .eq(
+        low_freq: 68hz,
+        low: 1.8db,
+        peak1_freq: 310hz,
+        peak1_gain: -3.4db,
+        peak1_q: 1.1,
+        peak2_freq: 1.15khz,
+        peak2_gain: 3db,
+        peak2_q: 1.1,
+    )
+    .mono_maker(130hz)
+
+keys = TinePiano(cutoff: 5.8khz, release: 320ms, gain: 0.72)
+    .hpf(220hz)
+    .eq(peak1_freq: 350hz, peak1_gain: -3.2db, peak1_q: 1, high_freq: 8khz, high: 2.5db)
+    .chorus(mode: #ensemble, warmth: 0.38, mix: 0.36)
+    .width(1.28)
+
+clav = Clavinet(cutoff: 6.4khz, res: 0.24, decay: 135ms, sustain: 0.14, release: 65ms, gain: 0.54)
+    .hpf(420hz)
+    .eq(peak1_freq: 2.2khz, peak1_gain: 2.2db, peak1_q: 1.1, high_freq: 9khz, high: 2db)
+    .chorus(mode: #classic, rate: 0.9hz, depth: 0.28, mix: 0.22)
+
+strings = StringMachine(cutoff: 7.4khz, attack: 220ms, release: 460ms, slop: 0.2, gain: 0.58)
+    .hpf(360hz)
+    .eq(peak1_freq: 400hz, peak1_gain: -4db, peak1_q: 1, high_freq: 9.5khz, high: 3.4db)
+    .chorus(mode: #dimension, mix: 0.44)
+    .width(1.42)
+
+vibes = Vibraphone(gain: 0.52)
+    .hpf(480hz)
+    .eq(high_freq: 10khz, high: 2.6db)
+
+lead = SingingLead(
+    cutoff: 7.8khz,
+    res: 0.16,
+    unison: 0.58,
+    detune: 0.08,
+    attack: 12ms,
+    decay: 260ms,
+    sustain: 0.66,
+    release: 180ms,
+    glide: 38ms,
+    vibrato_rate: 5.2,
+    vibrato_depth: 0.07,
+    gain: 0.72,
+)
+    .hpf(280hz)
+    .eq(
+        peak1_freq: 380hz,
+        peak1_gain: -2.4db,
+        peak1_q: 1,
+        peak2_freq: 2.6khz,
+        peak2_gain: 1.8db,
+        peak2_q: 1.1,
+        high_freq: 10khz,
+        high: 2.6db,
+    )
+    .chorus(mode: #classic, rate: 0.7hz, depth: 0.22, mix: 0.2)
+
+// Buses & mastering
+drums = Bus(kick, snare, clap, hat_c, hat_o, shaker)
+    .compress(thresh: -14db, ratio: 3, attack: 12ms, release: 90ms, makeup: 3db)
+plate = Bus()
+    .hpf(280hz)
+    .reverb(
+        mode: #plate,
+        decay: 1.7s,
+        pre_delay: 16ms,
+        damp: 0.28,
+        er_level: 0.36,
+        width: 1.38,
+        mix: 1,
+    )
+echo = Bus()
+    .hpf(380hz)
+    .ping_pong(time: 3/16, feedback: 0.34, mix: 1)
+    .lpf(10.5khz)
+
+master = MasterBus(preset: #transparent, limiter_ceiling: -1.2db)
+
+// Sidechain pocket breathing
+kick.duck(bass, amount: 0.5, attack: 4ms, release: 95ms)
+kick.duck(keys, strings, amount: 0.44, attack: 6ms, release: 120ms)
+
+// Balanced mix console
+mix {
+    drums    0.5db
+    kick     0db
+    snare    -0.8db  pan: -0.06  plate: -13db
+    clap     -1.2db  pan: 0.14   plate: -9db
+    hat_c    -3.2db  pan: 0.36
+    hat_o    -3.8db  pan: -0.3   plate: -15db
+    shaker   -1.2db  pan: -0.46
+    bass     0.5db
+    keys     -2.4db  pan: -0.38  plate: -10db
+    clav     0.8db   pan: 0.48   plate: -12db   echo: -12db
+    strings  -4.6db  pan: 0.22   plate: -7.5db
+    vibes    1.4db   pan: -0.4   plate: -8db    echo: -9db
+    lead     3.8db   pan: 0.04   plate: -9.5db  echo: -10db
+    plate    -6.5db
+    echo     -8.5db
+}
+
+// =========================================================================
+// 4. ARRANGEMENT SECTIONS (Dynamic arc: 4 -> 8 -> 8 -> 4 -> 8 -> 4 = 36 bars, 1:12)
+// =========================================================================
+#intro 4bars {
+    harmony    [Dmaj9:1bar  Bm9:1bar  Gmaj9:1bar  A13:1bar]
+    hat_c   p_hat_c_groove.vel(0.75)
+    shaker  p_shaker_16.vel(0.72)
+    keys    p_keys_soft
+    vibes   p_vibes_sparkle.vel(0.88)
+    brightness 0.36 -> 0.62 over 4bars
+}
+
+#verse 8bars {
+    harmony    [Dmaj9:1bar  Bm9:1bar  Gmaj9:1bar  A13:1bar] * 2
+    kick    p_kick_main * 2
+    snare   p_snare_main * 2
+    hat_c   p_hat_c_groove * 2
+    hat_o   p_hat_o_disco.vel(0.8) * 2
+    bass    p_bass_verse * 2
+    keys    p_keys_bounce.vel(0.9) * 2
+    clav    p_clav_funk.vel(0.88) * 2
+    lead    p_lead_verse * 2
+    brightness 0.62 -> 0.8 over 8bars
+}
+
+#chorus 8bars {
+    harmony    [Dmaj9:1bar  Bm9:1bar  Gmaj9:1bar  A13:1bar] * 2
+    kick    p_kick_main * 2
+    snare   p_snare_main * 2
+    clap    p_clap_main * 2
+    hat_c   p_hat_c_groove * 2
+    hat_o   p_hat_o_disco * 2
+    shaker  p_shaker_16 * 2
+    bass    p_bass_main * 2
+    keys    p_keys_bounce * 2
+    clav    p_clav_funk * 2
+    strings p_strings_main * 2
+    vibes   p_vibes_sparkle * 2
+    lead    p_lead_chorus_a + p_lead_chorus_b
+    brightness 0.8 -> 0.94 over 8bars
+    shimmer 0.62 -> 0.86 over 8bars
+}
+
+#bridge 4bars {
+    harmony    [Em9:1bar  F#m7:1bar  Gmaj9:1bar  A13:1bar]
+    snare   p_snare_fill.vel(0.76)
+    shaker  p_shaker_16.vel(0.68)
+    bass    p_bass_bridge.vel(0.78)
+    keys    p_keys_bridge.vel(0.82)
+    strings p_strings_bridge.vel(0.76)
+    lead    p_lead_bridge.vel(0.86)
+    brightness 0.94 -> 0.52 over 2bars -> 0.95 over 2bars
+    shimmer 0.86 -> 0.56 over 2bars -> 0.92 over 2bars
+}
+
+#finale 8bars {
+    harmony    [Dmaj9:1bar  Bm9:1bar  Gmaj9:1bar  A13:1bar] * 2
+    kick    p_kick_main * 2
+    snare   p_snare_main * 2
+    clap    p_clap_main.vel(1.05) * 2
+    hat_c   p_hat_c_groove * 2
+    hat_o   p_hat_o_disco.vel(1.05) * 2
+    shaker  p_shaker_16.vel(1.05) * 2
+    bass    p_bass_main * 2
+    keys    p_keys_bounce.vel(1.02) * 2
+    clav    p_clav_funk.vel(1.05) * 2
+    strings p_strings_main.vel(1.06) * 2
+    vibes   (p_vibes_sparkle.vel(1.04) * 2).transpose(12)
+    lead    p_lead_chorus_b + p_lead_chorus_a
+    brightness 0.95 -> 0.98 over 4bars -> 0.88 over 4bars
+    shimmer 0.92 -> 0.96 over 4bars -> 0.8 over 4bars
+}
+
+#outro 4bars {
+    harmony    [Dmaj9:1bar  Bm9:1bar  Gmaj9:1bar  Dmaj9:1bar]
+    hat_c   p_hat_c_groove.vel(0.65)
+    shaker  p_shaker_16.vel(0.62)
+    keys    p_keys_soft.vel(0.88)
+    strings p_strings_main.vel(0.65)
+    vibes   p_vibes_sparkle.vel(0.92)
+    brightness 0.88 -> 0.34 over 4bars
+}
+
+song {
+    #intro
+    #verse
+    #chorus
+    #bridge
+    #finale
+    #outro
+}

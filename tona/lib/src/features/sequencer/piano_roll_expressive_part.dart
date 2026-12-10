@@ -385,4 +385,327 @@ extension _PianoRollExpressivePart on _PianoRollTouchStudioState {
       'Applied Legato across ${activeIndices.length} step(s)',
     );
   }
+
+  static const List<int> _kPianoRollBarLengthChoices = <int>[1, 2, 4];
+
+  static const List<String> _kPianoRollRootPitchClasses = <String>[
+    'C',
+    'C#',
+    'D',
+    'Eb',
+    'E',
+    'F',
+    'F#',
+    'G',
+    'Ab',
+    'A',
+    'Bb',
+    'B',
+  ];
+
+  int _resolveActiveSequenceBars(MelodicSequenceLens activeSeq) {
+    final ts = controller.store.transportSlice;
+    final beatsPerBar =
+        (ts != null &&
+                ts.timeSignatureNumerator > 0 &&
+                ts.timeSignatureDenominator > 0)
+            ? ts.timeSignatureNumerator * (4.0 / ts.timeSignatureDenominator)
+            : 4.0;
+    final stepBeats =
+        activeSeq.stepDurationBeats > 0.0 ? activeSeq.stepDurationBeats : 0.25;
+    final totalBeats = activeSeq.steps.length * stepBeats;
+    if (totalBeats <= 0.0 || beatsPerBar <= 0.0) return 1;
+    return (totalBeats / beatsPerBar).round().clamp(1, 8);
+  }
+
+  static (String, String) _splitRootPitchAndOctave(String rawRoot) {
+    final clean = rawRoot.trim().replaceFirst('#', '');
+    final parsed = _parsePianoRollPitchAndOctave(clean);
+    final rawPitch = parsed?.$1 ?? (clean.isEmpty ? 'C' : clean);
+    final normalizedPitch = switch (rawPitch) {
+      'Db' => 'C#',
+      'D#' => 'Eb',
+      'Gb' => 'F#',
+      'G#' => 'Ab',
+      'A#' => 'Bb',
+      _ => rawPitch,
+    };
+    final octave = (parsed?.$2 ?? 3).clamp(1, 6).toString();
+    return (normalizedPitch, octave);
+  }
+
+  Future<void> _showProjectScalePickerDialog(BuildContext context) async {
+    final theme = _effectivePianoRollTheme(context);
+    final (initialRoot, octave) = _splitRootPitchAndOctave(
+      controller.lens.root,
+    );
+    var selectedRoot = initialRoot;
+    var selectedScaleTag =
+        controller.lens.scale.trim().replaceFirst('#', '').toLowerCase();
+    if (selectedScaleTag.isEmpty) {
+      selectedScaleTag = PianoRollScaleOption.minor.tag;
+    }
+
+    await showDialog<void>(
+      context: context,
+      barrierColor: Colors.black54,
+      builder: (BuildContext dialogContext) {
+        return StatefulBuilder(
+          builder: (BuildContext _, StateSetter setDialogState) {
+            return Dialog(
+              key: const Key('piano_roll_scale_picker_dialog'),
+              backgroundColor: theme.surface,
+              surfaceTintColor: Colors.transparent,
+              elevation: 16.0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10.0),
+                side: const BorderSide(color: Colors.transparent, width: 0.8),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 380.0),
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Text(
+                            'Key & Scale',
+                            style: TextStyle(
+                              fontFamily: AppConstants.uiFontFamily,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              fontFeatures: const <FontFeature>[
+                                FontFeature.tabularFigures(),
+                              ],
+                              color: theme.primaryText,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '$selectedRoot$octave · ${PianoRollScaleOption.labelForTag(selectedScaleTag)}',
+                            style: _prMonoStyle(
+                              AppConstants.accentTeal,
+                              fontSize: 11.0,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 8.0),
+                          TonaZeroLatencyTap.ink(
+                            gestureKey: const Key('scale_picker_close_btn'),
+                            onTap: () => Navigator.of(dialogContext).pop(),
+                            borderRadius: BorderRadius.circular(5.0),
+                            child: Padding(
+                              padding: const EdgeInsets.all(4.0),
+                              child: TonaSvgIcon(
+                                TonaIcon.close,
+                                size: 13.0,
+                                color: theme.secondaryText,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12.0),
+                      Text(
+                        'Root Note',
+                        style: TextStyle(
+                          fontFamily: AppConstants.uiFontFamily,
+                          fontSize: 11.0,
+                          fontWeight: FontWeight.w500,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                          color: theme.secondaryText,
+                        ),
+                      ),
+                      const SizedBox(height: 6.0),
+                      Wrap(
+                        spacing: 6.0,
+                        runSpacing: 6.0,
+                        children: <Widget>[
+                          for (final pc in _kPianoRollRootPitchClasses)
+                            TonaZeroLatencyTap.ink(
+                              gestureKey: Key('scale_picker_root_$pc'),
+                              onTap: () {
+                                setDialogState(() => selectedRoot = pc);
+                                controller.updateScale(
+                                  root: '$pc$octave',
+                                  scale: selectedScaleTag,
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(5.0),
+                              child: Container(
+                                width: 48.0,
+                                height: 28.0,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color:
+                                      selectedRoot == pc
+                                          ? AppConstants.accentTeal.withValues(
+                                            alpha: 0.22,
+                                          )
+                                          : theme.interactiveSurface,
+                                  borderRadius: BorderRadius.circular(5.0),
+                                ),
+                                child: Text(
+                                  pc,
+                                  style: _prMonoStyle(
+                                    selectedRoot == pc
+                                        ? AppConstants.accentTeal
+                                        : theme.primaryText,
+                                    fontSize: 11.5,
+                                    fontWeight:
+                                        selectedRoot == pc
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14.0),
+                      Text(
+                        'Scale',
+                        style: TextStyle(
+                          fontFamily: AppConstants.uiFontFamily,
+                          fontSize: 11.0,
+                          fontWeight: FontWeight.w500,
+                          fontFeatures: const <FontFeature>[
+                            FontFeature.tabularFigures(),
+                          ],
+                          color: theme.secondaryText,
+                        ),
+                      ),
+                      const SizedBox(height: 6.0),
+                      Wrap(
+                        spacing: 6.0,
+                        runSpacing: 6.0,
+                        children: <Widget>[
+                          for (final opt in PianoRollScaleOption.values)
+                            TonaZeroLatencyTap.ink(
+                              gestureKey: Key('scale_picker_mode_${opt.tag}'),
+                              onTap: () {
+                                setDialogState(
+                                  () => selectedScaleTag = opt.tag,
+                                );
+                                controller.updateScale(
+                                  root: '$selectedRoot$octave',
+                                  scale: opt.tag,
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(5.0),
+                              child: Container(
+                                height: 28.0,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10.0,
+                                ),
+                                decoration: BoxDecoration(
+                                  color:
+                                      selectedScaleTag == opt.tag
+                                          ? AppConstants.accentTeal.withValues(
+                                            alpha: 0.22,
+                                          )
+                                          : theme.interactiveSurface,
+                                  borderRadius: BorderRadius.circular(5.0),
+                                ),
+                                child: Center(
+                                  widthFactor: 1.0,
+                                  child: Text(
+                                    opt.label,
+                                    style: TextStyle(
+                                      fontFamily: AppConstants.uiFontFamily,
+                                      fontSize: 11.5,
+                                      fontWeight:
+                                          selectedScaleTag == opt.tag
+                                              ? FontWeight.w600
+                                              : FontWeight.w400,
+                                      fontFeatures: const <FontFeature>[
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                      color:
+                                          selectedScaleTag == opt.tag
+                                              ? AppConstants.accentTeal
+                                              : theme.primaryText,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14.0),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TonaZeroLatencyTap.ink(
+                          gestureKey: const Key('scale_picker_done_btn'),
+                          onTap: () => Navigator.of(dialogContext).pop(),
+                          borderRadius: BorderRadius.circular(5.0),
+                          child: Container(
+                            height: 28.0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14.0,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppConstants.accentAmber,
+                              borderRadius: BorderRadius.circular(5.0),
+                            ),
+                            child: const Center(
+                              widthFactor: 1.0,
+                              child: Text(
+                                'Done',
+                                style: TextStyle(
+                                  fontFamily: AppConstants.uiFontFamily,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  fontFeatures: <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                  color: Color(0xFF141518),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+/// Canonical project scale choices exposed by the Piano Roll Key & Scale picker.
+enum PianoRollScaleOption {
+  minor('minor', 'Minor'),
+  major('major', 'Major'),
+  dorian('dorian', 'Dorian'),
+  phrygian('phrygian', 'Phrygian'),
+  lydian('lydian', 'Lydian'),
+  mixolydian('mixolydian', 'Mixolydian'),
+  harmonicMinor('harmonic_minor', 'Harmonic Min'),
+  melodicMinor('melodic_minor', 'Melodic Min'),
+  pentatonicMinor('pentatonic_minor', 'Pentatonic'),
+  blues('blues', 'Blues');
+
+  const PianoRollScaleOption(this.tag, this.label);
+
+  final String tag;
+  final String label;
+
+  static String labelForTag(String tag) {
+    final clean = tag.trim().replaceFirst('#', '').toLowerCase();
+    for (final opt in values) {
+      if (opt.tag == clean) return opt.label;
+    }
+    return clean;
+  }
 }

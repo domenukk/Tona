@@ -154,7 +154,7 @@ outro_pad = pad_bb + pad_c + pad_dm + pad_f + pad_bb + pad_c + pad_dm + pad_dm
 outro_arp = arp_bb + arp_c + arp_dm + arp_f + arp_bb + arp_c + arp_dm + arp_dm
 
 // Lead melodies (step 1/8, 8 steps per bar)
-rest_bar_8 = [_ _ _ _  _ _ _ _]/8
+rest_bar_8 = [_:8]/8
 
 // Verse lead: a held note that falls by step into the next bar, sequenced up, then opened out.
 lead_verse = [
@@ -341,15 +341,9 @@ hat_o = Drum(
     gain: 0.54,
     analog_drift: 0.14,
 )
-hat_hp  = HighPass(cutoff: 2.8khz, q: 0.707)
-hat_lpf = LowPass(cutoff: 16khz, q: 0.707)
-hat_chorus = Chorus(
-    rate: 0.56hz,
-    depth: 0.42,
-    mix: 0.36,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+hat_hp     = HighPass(cutoff: 2.8khz, q: 0.707)
+hat_lpf    = LowPass(cutoff: 16khz, q: 0.707)
+hat_chorus = Chorus(rate: 0.56hz, depth: 0.42, mix: 0.36, mode: #ensemble, warmth: 0.34)
 
 drum_bus = Compressor(
     thresh: -16db,
@@ -425,17 +419,10 @@ electro_growl = Synth(
     drive: 0.28,
     gain: 0.46,
 )
-growl_hp  = HighPass(cutoff: 135hz, q: 0.707)
-growl_flt = LadderFilter(cutoff: 2.8khz, res: 0.26, drive: 1.25)
-growl_lfo = Lfo(rate: 2.067hz, depth: 0.2, shape: #saw)
-growl_dist = Distortion(
-    mode: #overdrive,
-    drive: 1.2,
-    tone: 0.62,
-    mix: 0.24,
-    gain: 1,
-    oversample: 2,
-)
+growl_hp   = HighPass(cutoff: 135hz, q: 0.707)
+growl_flt  = LadderFilter(cutoff: 2.8khz, res: 0.26, drive: 1.25)
+growl_lfo  = Lfo(rate: 2.067hz, depth: 0.2, shape: #saw)
+growl_dist = Distortion(mode: #overdrive, drive: 1.2, tone: 0.62, mix: 0.24, gain: 1, oversample: 1)
 
 bass_eq = Eq(
     low_freq: 165hz,
@@ -629,14 +616,8 @@ pad_eq = Eq(
     high_freq: 6.5khz,
     high: 2.8db,
 )
-pad_sweep = LowPass(cutoff: 12khz, q: 0.707)
-pad_chorus = Chorus(
-    rate: 0.48hz,
-    depth: 0.52,
-    mix: 0.48,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+pad_sweep  = LowPass(cutoff: 12khz, q: 0.707)
+pad_chorus = Chorus(rate: 0.48hz, depth: 0.52, mix: 0.48, mode: #ensemble, warmth: 0.34)
 pad_verb = Reverb(
     mode: #plate,
     room: 0.76,
@@ -670,15 +651,9 @@ lead_eq = Eq(
     high_freq: 6.8khz,
     high: 4.2db,
 )
-lead_lpf = LowPass(cutoff: 16khz, q: 0.707)
-lead_chorus = Chorus(
-    rate: 0.58hz,
-    depth: 0.46,
-    mix: 0.42,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-lead_delay = PingPongDelay(time: 363ms, feedback: 0.34, mix: 0.26)
+lead_lpf    = LowPass(cutoff: 16khz, q: 0.707)
+lead_chorus = Chorus(rate: 0.58hz, depth: 0.46, mix: 0.42, mode: #ensemble, warmth: 0.34)
+lead_delay  = PingPongDelay(time: 363ms, feedback: 0.34, mix: 0.26)
 lead_verb = Reverb(
     mode: #plate,
     room: 0.74,
@@ -726,13 +701,7 @@ synth_tape = TapeEffect(
     mix: 0.3,
     head_bump: 0.18,
 )
-mid_high_clip = SoftClipper(
-    drive: 1.45,
-    knee: 0.72,
-    thresh: 0.6,
-    mode: 2,
-    oversample: 2,
-)
+mid_high_clip = SoftClipper(drive: 1.45, knee: 0.72, thresh: 0.6, mode: 2, oversample: 1)
 
 master_mono   = MonoMaker(crossover: 120hz, mono_amount: 1)
 master_imager = StereoImager(width: 1.14, haas_ms: 0ms, freq_width: 0)

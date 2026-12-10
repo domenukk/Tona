@@ -195,10 +195,18 @@ impl HasModifier for InventoryGrid {
 )]
 fn on_inventory_slot_click(
     trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     slots: Query<'_, '_, &InventorySlotNode>,
     mut grids: Query<'_, '_, &mut InventoryGridState>,
     mut out: MessageWriter<'_, InventoryChanged>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     if let Ok(slot) = slots.get(trigger.entity)
         && let Ok(mut st) = grids.get_mut(slot.grid)
         && let Some((from_slot, to_slot)) = st.interact_slot(slot.index)
@@ -767,9 +775,17 @@ fn begin_listening(
 )]
 fn on_keybind_click(
     trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     mut captures: Query<'_, '_, &mut KeybindCaptureState>,
     mut announcer: Option<ResMut<'_, A11yAnnouncer>>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     begin_listening(trigger.entity, &mut captures, announcer.as_deref_mut());
 }
 

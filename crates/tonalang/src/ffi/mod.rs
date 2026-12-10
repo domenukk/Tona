@@ -2,6 +2,11 @@
 //! Handler for Native Flutter (`dart:ffi`) and Web (`HTTP/WebSocket`).
 
 pub(crate) mod ffi_collab_dispatch;
+mod host_capabilities;
+pub(crate) use host_capabilities::{
+    clear_imported_frozen_stems, compile_studio_source, hydrate_persisted_frozen_stems,
+    mirror_imported_manifest_to_storage_dir, record_imported_frozen_stem_if_applicable,
+};
 mod request;
 mod response;
 
@@ -54,6 +59,7 @@ pub(crate) struct StudioInnerState {
     pub(crate) sha256_hex: String,
     pub(crate) lens: TonaDocumentLens,
     pub(crate) runtime: AudioRuntime,
+    pub(crate) link_sync: audio_engine::link_sync::LinkTransportSync,
     pub(crate) session_launcher: crate::runtime::live_control::LiveSessionLauncher,
     pub(crate) session_launcher_graph_epoch: u64,
     pub(crate) master_punch_in_fx: crate::runtime::live_control::MasterPunchInFxProcessor,
@@ -96,6 +102,8 @@ pub(crate) struct StudioInnerState {
     pub(crate) last_changed_slices: Vec<String>,
     pub(crate) pending_take: Option<PendingTakeState>,
     pub(crate) pending_note_offs: Vec<PendingNoteOff>,
+    pub(crate) missing_policy: crate::capabilities::MissingPolicy,
+    pub(crate) frozen_stem_blobs: alloc::collections::BTreeMap<String, Vec<u8>>,
 }
 
 struct StudioInstanceBundle {
@@ -223,6 +231,61 @@ fn execute_studio_command_locked(
             StudioBridgeRequest::LoadScript { code, quantized } => {
                 apply_new_source(&mut bundle.state, code, quantized, "Load script")
             }
+            StudioBridgeRequest::LoadScriptWithFiles {
+                code,
+                quantized,
+                workspace_files,
+                is_project_switch,
+            } => {
+                if is_project_switch || !workspace_files.is_empty() {
+                    bundle.state.workspace_files.retain(|k, _| {
+                        !crate::evaluator::modules::virtual_files::is_virtual_import_file_key(k)
+                    });
+                    let ws_root = bundle.state.storage_dir.join("workspace");
+                    for (path, content) in workspace_files {
+                        let is_vmod =
+                            crate::evaluator::modules::virtual_files::is_virtual_import_file_key(
+                                &path,
+                            );
+                        let is_sidecar = crate::lens::is_workspace_sidecar_asset_key(&path);
+                        if !is_vmod && !is_sidecar {
+                            continue;
+                        }
+                        if is_sidecar {
+                            bundle
+                                .state
+                                .runtime
+                                .set_workspace_patch_file(path.clone(), content.clone());
+                        }
+                        if is_vmod
+                            && let Some(safe_rel) =
+                                crate::evaluator::modules::virtual_files::normalize_virtual_rel_path(
+                                    &path,
+                                )
+                        {
+                            let disk_path = ws_root.join(&safe_rel);
+                            if let Some(parent) = disk_path.parent()
+                                && let Err(err) = std::fs::create_dir_all(parent)
+                            {
+                                tracing::warn!(
+                                    path = %parent.display(),
+                                    error = %err,
+                                    "Failed creating workspace subdir for companion .tona file"
+                                );
+                            }
+                            if let Err(err) = std::fs::write(&disk_path, &content) {
+                                tracing::warn!(
+                                    path = %disk_path.display(),
+                                    error = %err,
+                                    "Failed mirroring companion .tona file to workspace"
+                                );
+                            }
+                        }
+                        bundle.state.workspace_files.insert(path, content);
+                    }
+                }
+                apply_new_source(&mut bundle.state, code, quantized, "Load script")
+            }
             StudioBridgeRequest::FormatScript => {
                 let formatted = crate::formatter::format_script(&bundle.state.source);
                 apply_new_source(&mut bundle.state, formatted, true, "Format script")
@@ -307,6 +370,15 @@ fn execute_studio_command_locked(
                     patch_path: patch_path.map(String::from),
                     patch_json,
                 }
+            }
+            StudioBridgeRequest::SetMissingPolicy { policy } => {
+                host_capabilities::handle_set_missing_policy(&mut bundle.state, &policy)
+            }
+            StudioBridgeRequest::GetMissingCapabilities { code } => {
+                host_capabilities::handle_get_missing_capabilities(&bundle.state, code.as_deref())
+            }
+            StudioBridgeRequest::PullVocalModel { kind } => {
+                host_capabilities::handle_pull_vocal_model(&mut bundle.state, &kind)
             }
             StudioBridgeRequest::SaveTonaRackPatch {
                 track_name,
@@ -436,12 +508,7 @@ pub(crate) fn apply_new_source(
     description: &str,
 ) -> StudioBridgeResponse {
     state.redo_stack.clear();
-    let sample_keys: Vec<String> = state.runtime.sample_bank.keys().cloned().collect();
-    let compile_res = crate::evaluator::bounce::compile_source_with_sample_keys(
-        &new_source,
-        Some(&state.storage_dir),
-        &sample_keys,
-    );
+    let compile_res = host_capabilities::compile_studio_source(state, &new_source);
     crate::ffi_studio_state::apply_new_source_with_compile_result_and_persist(
         state,
         new_source,

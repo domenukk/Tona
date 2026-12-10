@@ -49,6 +49,12 @@ extension ArrangerViewModelClipsExt on ArrangerViewModel {
           case ClipDragGestureKind.move:
             final destTrack = targetTrack ?? b.trackId;
             final srcTrack = startTrack ?? b.trackId;
+            if (destTrack == srcTrack &&
+                _dragStartBeat != null &&
+                (b.startBeat - _dragStartBeat!).abs() < 1e-4) {
+              _notify();
+              return;
+            }
             _placeClipOnTrack(b, destTrack);
             _resolveLastWinsOverlaps(destTrack, clipId);
             final newStartBar = beatToMutationBar(b.startBeat);
@@ -72,6 +78,13 @@ extension ArrangerViewModelClipsExt on ArrangerViewModel {
             }
             break;
           case ClipDragGestureKind.trimStart:
+            if (_dragStartBeat != null &&
+                _dragStartDur != null &&
+                (b.startBeat - _dragStartBeat!).abs() < 1e-4 &&
+                (b.durationBeats - _dragStartDur!).abs() < 1e-4) {
+              _notify();
+              return;
+            }
             _resolveLastWinsOverlaps(b.trackId, clipId);
             if (onTrimClip != null) {
               onTrimClip!(
@@ -94,6 +107,13 @@ extension ArrangerViewModelClipsExt on ArrangerViewModel {
             }
             break;
           case ClipDragGestureKind.trimEnd:
+            if (_dragStartBeat != null &&
+                _dragStartDur != null &&
+                (b.startBeat - _dragStartBeat!).abs() < 1e-4 &&
+                (b.durationBeats - _dragStartDur!).abs() < 1e-4) {
+              _notify();
+              return;
+            }
             _resolveLastWinsOverlaps(b.trackId, clipId);
             if (onTrimClip != null) {
               onTrimClip!(

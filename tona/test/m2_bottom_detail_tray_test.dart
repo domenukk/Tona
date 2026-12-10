@@ -178,8 +178,14 @@ void main() {
         await tester.pump(const Duration(milliseconds: 350));
         await tester.pumpAndSettle();
         expect(
-          find.byKey(const Key('drum_pattern_row_card_0')),
-          findsOneWidget,
+          find.byWidgetPredicate(
+            (Widget w) =>
+                w.key is ValueKey<String> &&
+                (w.key! as ValueKey<String>).value.startsWith(
+                  'drum_pattern_row_card_',
+                ),
+          ),
+          findsWidgets,
         );
 
         // Switch back to Piano Roll inside Pattern tab
@@ -314,8 +320,14 @@ void main() {
           equals(PatternSubMode.drumMatrix),
         );
         expect(
-          find.byKey(const Key('drum_pattern_row_card_0')),
-          findsOneWidget,
+          find.byWidgetPredicate(
+            (Widget w) =>
+                w.key is ValueKey<String> &&
+                (w.key! as ValueKey<String>).value.startsWith(
+                  'drum_pattern_row_card_',
+                ),
+          ),
+          findsWidgets,
         );
 
         // B) Double-clicking a melodic/synth clip focuses Pattern (Piano Roll)

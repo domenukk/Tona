@@ -45,11 +45,11 @@ static void my_application_activate(GApplication* application) {
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));
-    gtk_header_bar_set_title(header_bar, "Tona");
+    gtk_header_bar_set_title(header_bar, "Tondaw");
     gtk_header_bar_set_show_close_button(header_bar, TRUE);
     gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
   } else {
-    gtk_window_set_title(window, "Tona");
+    gtk_window_set_title(window, "Tondaw");
   }
 
   gtk_window_set_default_size(window, 1440, 900);
@@ -87,7 +87,7 @@ static gboolean my_application_local_command_line(GApplication* application,
   for (gchar** arg = self->dart_entrypoint_arguments;
        arg != nullptr && *arg != nullptr; ++arg) {
     if (g_strcmp0(*arg, "--version") == 0) {
-      g_print("Tona (%s)\n", APPLICATION_ID);
+      g_print("Tondaw (%s)\n", APPLICATION_ID);
       *exit_status = 0;
       return TRUE;
     }

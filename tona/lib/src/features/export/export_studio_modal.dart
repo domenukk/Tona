@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import '../../core/bridge/tona_studio_controller.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/icons/tona_icons.dart';
+import '../../core/models/studio_models.dart' show SectionLens, TonaDiagnostic;
 import '../../core/widgets/tona_zero_latency_tap.dart';
 import '../preferences/preferences_modal.dart' show TonaVideoExportAspectRatio;
 import '../preferences/studio_export_file_saver.dart';
@@ -21,6 +22,7 @@ import '../visualizers_and_collab/visualizers_and_collab_panel.dart'
 import 'project_file_tree_dialog.dart';
 
 part 'export_studio_modal_controls_part.dart';
+part 'export_studio_modal_sections_part.dart';
 
 /// Video container format choices exposed by [ExportStudioModal] (`M40.4`).
 enum StudioVideoContainerFormat {
@@ -271,6 +273,8 @@ class _ExportStudioModalState extends State<ExportStudioModal> {
   int _videoFps = 30;
   TonaVideoScenePreset? _videoPreset;
   late StudioMidiImportMode _midiImportMode;
+  bool _showImportTab = false;
+  bool _showVideoOptions = false;
   bool _isBusy = false;
   String? _statusText;
   String? _errorText;
@@ -355,6 +359,83 @@ class _ExportStudioModalState extends State<ExportStudioModal> {
     );
   }
 
+  List<TonaDiagnostic> get _blockingCompileErrors => widget
+      .controller
+      .lens
+      .diagnostics
+      .where((TonaDiagnostic d) => d.severity.toLowerCase() == 'error')
+      .toList(growable: false);
+
+  bool _isProgressionLoopDiagnostic(TonaDiagnostic d) =>
+      d.code == 'ProgressionLoopsInSection' ||
+      d.message.contains('ProgressionLoopsInSection');
+
+  bool get _hasProgressionLoopError =>
+      _blockingCompileErrors.any(_isProgressionLoopDiagnostic) ||
+      (_errorText?.contains('Chord loop mismatch') ?? false);
+
+  int? get _firstCompileErrorLine =>
+      _blockingCompileErrors.isNotEmpty
+          ? _blockingCompileErrors.first.line
+          : null;
+
+  static String _sanitizeDiagnosticText(String raw) {
+    var clean = raw.replaceAll('`', '').trim();
+    const redundantPrefixes = <String>[
+      'Offline audio render failed:',
+      'Script has compilation errors (',
+    ];
+    for (final prefix in redundantPrefixes) {
+      if (clean.startsWith(prefix)) {
+        clean = clean.substring(prefix.length).trim();
+        if (prefix.endsWith('(') && clean.endsWith(')')) {
+          clean = clean.substring(0, clean.length - 1).trim();
+        }
+      }
+    }
+    clean = clean.replaceAll(
+      'ProgressionLoopsInSection:',
+      'Chord loop mismatch —',
+    );
+    clean = clean.replaceAll(
+      '; declare shared harmony via harmony [...] or add * N',
+      ' — click Fix Loop to repeat it across the section, or expand the clip to 4B',
+    );
+    return clean;
+  }
+
+  String? get _activeExportBannerError {
+    if (_errorText != null && _errorText!.trim().isNotEmpty) {
+      return _errorText;
+    }
+    final errs = _blockingCompileErrors;
+    if (errs.isEmpty) return null;
+    final first = errs.first;
+    final rawMsg = _sanitizeDiagnosticText(first.message);
+    final msg =
+        (_isProgressionLoopDiagnostic(first) &&
+                !rawMsg.startsWith('Chord loop mismatch'))
+            ? 'Chord loop mismatch — $rawMsg'
+            : rawMsg;
+    return "Can't export (line ${first.line}): $msg";
+  }
+
+  Future<void> _autoFixProgressionLoops() =>
+      _runTask('Auto-fix failed', () async {
+        final ok = await widget.controller.fixProgressionLoopsInScript();
+        if (!ok) {
+          throw StateError('Could not automatically insert repeat multiplier');
+        }
+        return 'Added section repeat multiplier (* N) — ready to export';
+      });
+
+  void _openCodeAtErrorLine() {
+    final targetLine = _firstCompileErrorLine ?? 1;
+    Navigator.of(context).maybePop();
+    widget.controller.setCodeDrawerVisible(true);
+    widget.controller.focusScriptAtLineAndBroadcast(targetLine);
+  }
+
   Future<void> _runTask(
     String errorLabel,
     Future<String?> Function() work,
@@ -374,7 +455,9 @@ class _ExportStudioModalState extends State<ExportStudioModal> {
       }
     } on Object catch (err) {
       if (mounted) {
-        setState(() => _errorText = '$errorLabel: $err');
+        final raw = err is StateError ? err.message : '$err';
+        final detail = _sanitizeDiagnosticText(raw);
+        setState(() => _errorText = '$errorLabel — $detail');
       }
     } finally {
       if (mounted) {

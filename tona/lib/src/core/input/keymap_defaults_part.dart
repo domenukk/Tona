@@ -65,6 +65,7 @@ enum DawKeymapPreset {
       'Shift+Tab': StudioShortcutAction.switchViewPerform,
       'F12': StudioShortcutAction.switchViewMix,
       'Alt+Meta+KeyM': StudioShortcutAction.switchViewMix,
+      'Meta+KeyB': StudioShortcutAction.toggleBrowser,
       'Alt+Meta+KeyB': StudioShortcutAction.toggleBrowser,
       'Alt+Meta+KeyD': StudioShortcutAction.toggleDetailTray,
       'Alt+Meta+KeyC': StudioShortcutAction.toggleCodeEditor,

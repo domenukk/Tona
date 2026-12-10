@@ -47,10 +47,14 @@ sub_pedal_groove = [ E1@0.9 ~ ~ ~  ~ ~ _ _  E1@0.86 ~ ~ ~  ~       ~ _ _
                    | D2@0.9 ~ ~ ~  ~ ~ _ _  D2@0.88 ~ ~ ~  A1@0.84 ~ _ _ ]
 
 // Sequencer bass: syncopated root, octave jump on the "and" of two, then fifth and seventh
-seq_bass_line = [ E2@0.96 _ _ E2@0.86  _ _ E3@0.92 _  E2@0.94 _ B2@0.88  _  D3@0.9   _      E3@0.86 _
-                | B1@0.96 _ _ B1@0.86  _ _ B2@0.92 _  B1@0.94 _ F#2@0.88 _  A2@0.9   _      B2@0.86 _
-                | C2@0.96 _ _ C2@0.86  _ _ C3@0.92 _  C2@0.94 _ G2@0.88  _  B2@0.9   _      C3@0.86 _
-                | D2@0.96 _ _ D2@0.86  _ _ D3@0.92 _  D2@0.94 _ A2@0.9   _  F#2@0.88 A2@0.9 B2@0.92 D3@0.94 ]
+seq_bass_line = [ E2@0.96 _ _ E2@0.86  _ _ E3@0.92 _
+                  E2@0.94 _ B2@0.88  _  D3@0.9   _      E3@0.86 _
+                | B1@0.96 _ _ B1@0.86  _ _ B2@0.92 _
+                  B1@0.94 _ F#2@0.88 _  A2@0.9   _      B2@0.86 _
+                | C2@0.96 _ _ C2@0.86  _ _ C3@0.92 _
+                  C2@0.94 _ G2@0.88  _  B2@0.9   _      C3@0.86 _
+                | D2@0.96 _ _ D2@0.86  _ _ D3@0.92 _
+                  D2@0.94 _ A2@0.9   _  F#2@0.88 A2@0.9 B2@0.92 D3@0.94 ]
 
 // Bridge bass: half-time roots with an octave answer, rising into the dominant
 bridge_bass_line = [ A1@0.92 ~ ~ _  _ _ A2@0.8  _  A1@0.88 ~ ~        _  _       _ E2@0.8  _
@@ -65,10 +69,14 @@ main_chords = [<E3 G3 B3 D4 F#4> <B2 D3 F#3 A3 D4> <C3 E3 G3 B3 E4> <D3 F#3 A3 D
 bridge_chords = [<A3 C4 E4 G4> <G3 B3 E4 G4> <F3 A3 C4 E4> <B3 D#4 F#4 A4>]
 
 // Brass stabs: a downbeat hit, then two syncopated answers while the lead holds or rests
-brass_stab_pattern = [ <E3 G3 B3>@0.92  ~ _ _  _ _ _               _  _ _ _ <G3 B3 E4>@0.86   _               _ <G3 B3 D4>@0.9   _
-                     | <D3 F#3 B3>@0.92 ~ _ _  _ _ _               _  _ _ _ <F#3 B3 D4>@0.86  _               _ <F#3 A3 D4>@0.9  _
-                     | <E3 G3 C4>@0.92  ~ _ _  _ _ _               _  _ _ _ <G3 C4 E4>@0.86   _               _ <G3 B3 E4>@0.9   _
-                     | <D3 F#3 A3>@0.95 ~ _ _  _ _ <F#3 A3 D4>@0.9 ~  _ _ _ _                 <G3 A3 D4>@0.94 ~ <F#3 A3 D4>@0.98 ~ ]
+brass_stab_pattern = [ <E3 G3 B3>@0.92  ~ _ _  _ _ _               _
+                       _ _ _ <G3 B3 E4>@0.86   _               _ <G3 B3 D4>@0.9   _
+                     | <D3 F#3 B3>@0.92 ~ _ _  _ _ _               _
+                       _ _ _ <F#3 B3 D4>@0.86  _               _ <F#3 A3 D4>@0.9  _
+                     | <E3 G3 C4>@0.92  ~ _ _  _ _ _               _
+                       _ _ _ <G3 C4 E4>@0.86   _               _ <G3 B3 E4>@0.9   _
+                     | <D3 F#3 A3>@0.95 ~ _ _  _ _ <F#3 A3 D4>@0.9 ~
+                       _ _ _ _                 <G3 A3 D4>@0.94 ~ <F#3 A3 D4>@0.98 ~ ]
 
 // Solo lead theme, 8 bars. Bars 1-2 state a rising-fourth motif and repeat it a step lower,
 // bar 3 climbs to G5 and bar 4 rests on a half cadence. Bars 5-6 answer with the motif moved
@@ -84,14 +92,14 @@ lead_theme = [ _        _ B4@0.94 ~  E5@1    ~ ~       ~  ~       ~ D5@0.94 ~  B
 
 // Counter-line for the chorus and climax: held guide tones an octave below the lead that
 // only move while the lead rests or sustains.
-counter_theme = [ G4@0.88 ~ ~ ~  ~       ~ ~ ~  ~       ~ ~        _  _       E4@0.84 F#4@0.86 G4@0.88
-                | D4@0.88 ~ ~ ~  ~       ~ ~ ~  ~       ~ ~        _  _       B3@0.84 D4@0.86  E4@0.88
-                | E4@0.9  ~ ~ ~  ~       ~ ~ ~  G4@0.92 ~ ~        ~  ~       ~       ~        _
-                | A4@0.92 ~ ~ ~  ~       ~ ~ _  _       _ F#4@0.88 ~  E4@0.86 ~       D4@0.84  ~
-                | B3@0.88 ~ ~ ~  ~       ~ ~ ~  E4@0.9  ~ ~        ~  ~       ~       ~        _
-                | D4@0.88 ~ ~ ~  ~       ~ ~ ~  F#4@0.9 ~ ~        ~  ~       ~       ~        _
-                | G4@0.9  ~ ~ ~  C5@0.92 ~ ~ ~  D5@0.94 ~ ~        ~  E5@0.92 ~       ~        _
-                | A4@0.92 ~ ~ ~  ~       ~ ~ ~  ~       ~ ~        ~  ~       ~       ~        _       ]
+counter_theme = [ G4@0.88 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _  _ E4@0.84 F#4@0.86 G4@0.88
+                | D4@0.88 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ _  _ B3@0.84 D4@0.86 E4@0.88
+                | E4@0.9 ~:7  G4@0.92 ~ ~ ~  ~ ~ ~ _
+                | A4@0.92 ~ ~ ~  ~ ~ ~ _  _ _ F#4@0.88 ~  E4@0.86 ~ D4@0.84 ~
+                | B3@0.88 ~:7  E4@0.9 ~ ~ ~  ~ ~ ~ _
+                | D4@0.88 ~:7  F#4@0.9 ~ ~ ~  ~ ~ ~ _
+                | G4@0.9 ~ ~ ~  C5@0.92 ~ ~ ~  D5@0.94 ~ ~ ~  E5@0.92 ~ ~ _
+                | A4@0.92 ~ ~ ~  ~:8  ~ ~ ~ _ ]
 
 // Bridge lead, 3 bars: two falling replies and one rising line into the stop
 bridge_lead = [ _ _ _      _  E5@0.94 ~ ~    ~  ~ ~ C5@0.9 ~  A4@0.9  ~ ~ _
@@ -112,44 +120,11 @@ kick_sub = PolySynth(
     gain: 0.42,
     slop: 0.18,
 )
-kick_body = Drum(
-    #kick,
-    punch: 0.9,
-    decay: 215ms,
-    gain: 0.68,
-    analog_drift: 0.14,
-)
-snare = Drum(
-    #snare,
-    snap: 0.78,
-    tone: 215hz,
-    decay: 225ms,
-    gain: 0.88,
-    analog_drift: 0.14,
-)
-clap = Drum(
-    #clap,
-    snap: 0.76,
-    decay: 210ms,
-    gain: 0.78,
-    analog_drift: 0.14,
-)
-rim = Drum(
-    #perc,
-    punch: 0.78,
-    decay: 45ms,
-    pan: -0.22,
-    gain: 0.72,
-    analog_drift: 0.14,
-)
-hat_c = Drum(
-    #hat_closed,
-    brightness: 9.4khz,
-    decay: 28ms,
-    pan: 0.2,
-    gain: 0.62,
-    analog_drift: 0.14,
-)
+kick_body = Drum(#kick, punch: 0.9, decay: 215ms, gain: 0.68, analog_drift: 0.14)
+snare     = Drum(#snare, snap: 0.78, tone: 215hz, decay: 225ms, gain: 0.88, analog_drift: 0.14)
+clap      = Drum(#clap, snap: 0.76, decay: 210ms, gain: 0.78, analog_drift: 0.14)
+rim       = Drum(#perc, punch: 0.78, decay: 45ms, pan: -0.22, gain: 0.72, analog_drift: 0.14)
+hat_c     = Drum(#hat_closed, brightness: 9.4khz, decay: 28ms, pan: 0.2, gain: 0.62, analog_drift: 0.14)
 hat_o = Drum(
     #hat_open,
     brightness: 9.4khz,
@@ -166,22 +141,8 @@ shaker = Drum(
     gain: 0.52,
     analog_drift: 0.14,
 )
-tom_hi = Drum(
-    #tom,
-    pitch: 210hz,
-    decay: 185ms,
-    pan: -0.22,
-    gain: 0.82,
-    analog_drift: 0.14,
-)
-tom_lo = Drum(
-    #tom,
-    pitch: 105hz,
-    decay: 245ms,
-    pan: 0.22,
-    gain: 0.84,
-    analog_drift: 0.14,
-)
+tom_hi = Drum(#tom, pitch: 210hz, decay: 185ms, pan: -0.22, gain: 0.82, analog_drift: 0.14)
+tom_lo = Drum(#tom, pitch: 105hz, decay: 245ms, pan: 0.22, gain: 0.84, analog_drift: 0.14)
 
 // =========================================================================
 // 2. SUBTRACTIVE ANALOG SYNTHESIZERS (`Synth` WITH PER-NOTE FILTER ENVELOPE)
@@ -206,14 +167,8 @@ seq_bass = Synth(
     drive: 0.16,
     gain: 0.86,
 )
-bass_hpf = HighPass(cutoff: 100hz)
-bass_tube = Saturation(
-    model: 1,
-    drive: 0.22,
-    tone: 0.66,
-    oversample: 1,
-    mix: 0.72,
-)
+bass_hpf  = HighPass(cutoff: 100hz)
+bass_tube = Saturation(model: 1, drive: 0.22, tone: 0.66, oversample: 1, mix: 0.72)
 bass_eq = Eq(
     low_freq: 130hz,
     low: 1db,
@@ -253,34 +208,11 @@ string_pad = Synth(
     lfo_dest: 0,
     gain: 0.78,
 )
-pad_hpf = HighPass(cutoff: 195hz)
-pad_tube = Saturation(
-    model: 1,
-    drive: 0.2,
-    tone: 0.7,
-    oversample: 1,
-    mix: 0.68,
-)
-pad_chorus = Chorus(
-    rate: 0.4hz,
-    depth: 0.28,
-    mix: 0.3,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-pad_phaser = Phaser(
-    rate: 0.16hz,
-    depth: 0.2,
-    feedback: 0.18,
-    mix: 0.14,
-)
-pad_reverb = Reverb(
-    mode: #plate,
-    room: 0.8,
-    damp: 0.28,
-    mix: 0.25,
-    er_level: 0.22,
-)
+pad_hpf    = HighPass(cutoff: 195hz)
+pad_tube   = Saturation(model: 1, drive: 0.2, tone: 0.7, oversample: 1, mix: 0.68)
+pad_chorus = Chorus(rate: 0.4hz, depth: 0.28, mix: 0.3, mode: #ensemble, warmth: 0.34)
+pad_phaser = Phaser(rate: 0.16hz, depth: 0.2, feedback: 0.18, mix: 0.14)
+pad_reverb = Reverb(mode: #plate, room: 0.8, damp: 0.28, mix: 0.25, er_level: 0.22)
 pad_imager = StereoImager(width: 1.12, freq_width: 0)
 
 // C. Syncopated analog brass stabs
@@ -300,21 +232,9 @@ synth_brass = Synth(
     pan: 0.18,
     gain: 0.76,
 )
-brass_hpf = HighPass(cutoff: 190hz)
-brass_tube = Saturation(
-    model: 1,
-    drive: 0.2,
-    tone: 0.7,
-    oversample: 1,
-    mix: 0.7,
-)
-brass_reverb = Reverb(
-    mode: #plate,
-    room: 0.74,
-    damp: 0.28,
-    mix: 0.22,
-    er_level: 0.22,
-)
+brass_hpf    = HighPass(cutoff: 190hz)
+brass_tube   = Saturation(model: 1, drive: 0.2, tone: 0.7, oversample: 1, mix: 0.7)
+brass_reverb = Reverb(mode: #plate, room: 0.74, damp: 0.28, mix: 0.22, er_level: 0.22)
 brass_imager = StereoImager(width: 1.2, freq_width: 0.42)
 
 // D. Singing solo lead with 5.2 Hz pitch vibrato, plus a softer counter-line voice
@@ -358,13 +278,7 @@ harmony_lead = Synth(
 )
 lead_hpf    = HighPass(cutoff: 220hz)
 lead_filter = LadderFilter(cutoff: 6.5khz, res: 0.14, drive: 1.05)
-lead_tube = Saturation(
-    model: 1,
-    drive: 0.2,
-    tone: 0.64,
-    oversample: 1,
-    mix: 0.68,
-)
+lead_tube   = Saturation(model: 1, drive: 0.2, tone: 0.64, oversample: 1, mix: 0.68)
 lead_eq = Eq(
     peak1_freq: 350hz,
     peak1_gain: -2db,
@@ -375,21 +289,9 @@ lead_eq = Eq(
     high_freq: 7.5khz,
     high: 1.2db,
 )
-lead_chorus = Chorus(
-    rate: 0.52hz,
-    depth: 0.24,
-    mix: 0.24,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-lead_delay = PingPongDelay(time: 254ms, feedback: 0.22, mix: 0.16)
-lead_reverb = Reverb(
-    mode: #plate,
-    room: 0.78,
-    damp: 0.32,
-    mix: 0.22,
-    er_level: 0.22,
-)
+lead_chorus = Chorus(rate: 0.52hz, depth: 0.24, mix: 0.24, mode: #ensemble, warmth: 0.34)
+lead_delay  = PingPongDelay(time: 254ms, feedback: 0.22, mix: 0.16)
+lead_reverb = Reverb(mode: #plate, room: 0.78, damp: 0.32, mix: 0.22, er_level: 0.22)
 lead_imager = StereoImager(width: 1.1, freq_width: 0)
 
 // E. Analog synth choir
@@ -412,22 +314,10 @@ synth_choir = Synth(
     lfo_dest: 0,
     gain: 0.72,
 )
-choir_hpf = HighPass(cutoff: 210hz)
-choir_tube = Saturation(
-    model: 1,
-    drive: 0.18,
-    tone: 0.64,
-    oversample: 1,
-    mix: 0.68,
-)
+choir_hpf     = HighPass(cutoff: 210hz)
+choir_tube    = Saturation(model: 1, drive: 0.18, tone: 0.64, oversample: 1, mix: 0.68)
 choir_shimmer = Shimmer(mix: 0.18, shimmer: 0.45, size: 0.7)
-choir_reverb = Reverb(
-    mode: #plate,
-    room: 0.82,
-    damp: 0.32,
-    mix: 0.24,
-    er_level: 0.22,
-)
+choir_reverb  = Reverb(mode: #plate, room: 0.82, damp: 0.32, mix: 0.24, er_level: 0.22)
 
 // Continuous LFO Modulation Sources
 strings_lfo = Lfo(shape: #sine, rate: 0.22hz, depth: 0.1)
@@ -448,13 +338,7 @@ kick_eq = Eq(
     high_freq: 5.5khz,
     high: 0.4db,
 )
-drum_tube = Saturation(
-    model: 1,
-    drive: 0.2,
-    tone: 0.64,
-    oversample: 1,
-    mix: 0.7,
-)
+drum_tube = Saturation(model: 1, drive: 0.2, tone: 0.64, oversample: 1, mix: 0.7)
 drum_comp = Compressor(
     thresh: -15db,
     ratio: 3,
@@ -463,14 +347,8 @@ drum_comp = Compressor(
     makeup: 0.8db,
     detection_mode: #rms,
 )
-gated_reverb = Reverb(
-    mode: #plate,
-    room: 0.62,
-    damp: 0.44,
-    mix: 0.18,
-    er_level: 0.22,
-)
-hat_filter = LowPass(cutoff: 11.2khz)
+gated_reverb = Reverb(mode: #plate, room: 0.62, damp: 0.44, mix: 0.18, er_level: 0.22)
+hat_filter   = LowPass(cutoff: 11.2khz)
 
 // Dynamic Spectral De-Masking (Kick carves Sub-Bass frequencies cleanly)
 demask = SpectralDemask(amount: 0.75)
@@ -486,13 +364,7 @@ sidechain = Compressor(
 )
 
 // Mid/High Non-Kick Bus Control (Prevents small-speaker peaky transients & harshness)
-mid_high_comp = Compressor(
-    thresh: -15.5db,
-    ratio: 2.6,
-    attack: 2ms,
-    release: 42ms,
-    makeup: 2.6db,
-)
+mid_high_comp = Compressor(thresh: -15.5db, ratio: 2.6, attack: 2ms, release: 42ms, makeup: 2.6db)
 mid_high_tape = TapeEffect(
     drive: 1.2,
     tone: 14.5khz,
@@ -706,8 +578,8 @@ chorus_lfo -> pad_chorus.depth
 
     // Bar 40: tom turnaround on beats one and two, then two beats of silence in the rhythm
     at(7bars, dur: 1bar) {
-        kick_body [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
-        seq_bass  [_ _ _ _  _ _ _ _  _ _ _ _  _ _ _ _]
+        kick_body [_:16]
+        seq_bass  [_:16]
         tom_hi tom_turnaround
         tom_lo (tom_turnaround).vel(0.99)
         snare tom_turnaround

@@ -12,7 +12,7 @@ import audio_signal as sig
 import listen_critic_schema as sc
 import numpy as np
 import pytest
-from listen_critic import GenerateBackend, Session, format_report, main, sxs_command
+from listen_critic import CliBackend, Session, format_report, main, sxs_command
 from listen_critic_dsp import PcmAudio, read_wav_pcm, write_wav_pcm
 from listen_critic_http import HttpResponse
 from listen_critic_schema import (
@@ -42,7 +42,6 @@ from listen_critic_sxs import (
     measure_window_dsp,
     plan_sxs_windows,
 )
-from scipy import signal as scipy_signal
 
 TEST_MODEL: Final = "models/synthetic-sxs"
 CLI_BIN: Final = "/bin/fake-critic-cli"
@@ -374,7 +373,7 @@ def test_compare_json_rejects_unreadable_and_malformed_payloads(tmp_path: Path) 
         load_compare_json(broken)
     cli_args = [
         Command.SXS.value,
-        "--generate-cli",
+        "--cli",
         CLI_BIN,
         "--model",
         TEST_MODEL,
@@ -449,11 +448,15 @@ def test_objective_window_dsp_identical_vs_filtered_attenuated_and_shifted(
         1.0, abs=0.002
     )
 
-    sos = scipy_signal.butter(
-        FILTER_ORDER, LOWPASS_HZ / (0.5 * SAMPLE_RATE), btype="lowpass", output="sos"
+    freqs = np.fft.rfftfreq(len(ref_pcm.channels[0]), d=1.0 / SAMPLE_RATE)
+    butter_gain = 1.0 / np.sqrt(
+        1.0 + (freqs / LOWPASS_HZ) ** (2 * FILTER_ORDER)
     )
     lp_chs = tuple(
-        np.asarray(scipy_signal.sosfilt(sos, ch), dtype=np.float64)
+        np.asarray(
+            np.fft.irfft(np.fft.rfft(ch) * butter_gain, n=len(ch)),
+            dtype=np.float64,
+        )
         for ch in ref_pcm.channels
     )
     lp_wav = tmp_path / "muffled.wav"
@@ -505,7 +508,7 @@ def test_sxs_multi_window_loudness_match_single_control_and_scoreboard(
     out_json = tmp_path / "sxs.json"
     argv = [
         Command.SXS.value,
-        "--generate-cli",
+        "--cli",
         CLI_BIN,
         "--model",
         TEST_MODEL,
@@ -563,7 +566,7 @@ def test_sxs_multi_window_loudness_match_single_control_and_scoreboard(
     ref_out = tmp_path / "ref_wins.json"
     ref_argv = [
         Command.SXS.value,
-        "--generate-cli",
+        "--cli",
         CLI_BIN,
         "--model",
         TEST_MODEL,
@@ -623,7 +626,7 @@ def test_sxs_control_failure_returns_unreliable_exit_one(
     out = tmp_path / f"fail_{mode}.json"
     argv = [
         Command.SXS.value,
-        "--generate-cli",
+        "--cli",
         CLI_BIN,
         "--model",
         TEST_MODEL,
@@ -682,7 +685,7 @@ def test_sxs_counterbalanced_order_bias_cancels_to_inconclusive(
         loudness_match=False,
     )
     rep = sxs_command(
-        Session(GenerateBackend(CLI_BIN, work, runner, lambda _: None, TEST_MODEL), 2),
+        Session(CliBackend(CLI_BIN, work, runner, lambda _: None, TEST_MODEL), 2),
         ref,
         cand,
         opts,
@@ -805,7 +808,7 @@ def test_sxs_cli_compare_json_production_parity_roundtrip_and_http_backend(
         control=ControlMode.OFF,
     )
     rep = sxs_command(
-        Session(GenerateBackend(CLI_BIN, work, tie_cli, lambda _: None, TEST_MODEL), 1),
+        Session(CliBackend(CLI_BIN, work, tie_cli, lambda _: None, TEST_MODEL), 1),
         ref_wav,
         cand_wav,
         opts,
@@ -842,7 +845,7 @@ def test_sxs_leaves_zero_leftover_temp_files_on_error(
 
     err_argv = [
         Command.SXS.value,
-        "--generate-cli",
+        "--cli",
         CLI_BIN,
         "--model",
         TEST_MODEL,
@@ -861,7 +864,7 @@ def test_sxs_leaves_zero_leftover_temp_files_on_error(
 
     off_argv = [
         Command.SXS.value,
-        "--generate-cli",
+        "--cli",
         CLI_BIN,
         "--model",
         TEST_MODEL,
@@ -875,7 +878,7 @@ def test_sxs_leaves_zero_leftover_temp_files_on_error(
 
     work = tmp_path / "work_silent"
     work.mkdir()
-    be = GenerateBackend(CLI_BIN, work, _ffmpeg_pass, lambda _: None, TEST_MODEL)
+    be = CliBackend(CLI_BIN, work, _ffmpeg_pass, lambda _: None, TEST_MODEL)
     with pytest.raises(CriticError, match="silent"):
         sxs_command(
             Session(be, 1), ref, silent, SxsOptions(bars_per_window=1, max_windows=1)

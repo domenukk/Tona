@@ -13,12 +13,14 @@ extern crate alloc;
 pub mod bridge_commands;
 pub mod bridge_events;
 pub mod export_slots;
+pub mod host_capabilities;
 pub mod idb_store;
 pub mod jj_vcs_bridge;
 pub mod opfs_store;
 pub mod precompiled_worklet;
 pub mod samples_sync;
 pub mod video_stage;
+pub mod vocal_models;
 mod wasm_dtos;
 pub mod worker;
 
@@ -39,6 +41,9 @@ use wasm_bindgen::prelude::*;
 pub use worker::{AudioWorkletTelemetrySnapshot, WasmStudioWorker};
 
 static GLOBAL_WORKER: Mutex<Option<WasmStudioWorker>> = Mutex::new(None);
+
+#[cfg(test)]
+pub(crate) static TEST_GLOBAL_WORKER_LOCK: Mutex<()> = Mutex::new(());
 
 fn with_worker<R>(f: impl FnOnce(&mut WasmStudioWorker) -> R) -> R {
     let mut guard = GLOBAL_WORKER

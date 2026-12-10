@@ -15,13 +15,7 @@ bpm: 94
 root: C2
 scale: #minor
 
-kick = Drum(
-    #kick,
-    punch: 0.7,
-    decay: 230ms,
-    gain: 0.62,
-    analog_drift: 0.14,
-)
+kick = Drum(#kick, punch: 0.7, decay: 230ms, gain: 0.62, analog_drift: 0.14)
     .lpf(160hz)
 snare = VizSnare {}
 hat   = VizHatClosed {}
@@ -100,7 +94,8 @@ kick_env -> scene.bloom_intensity
     hat   [x _ x _  x _ x _  x _ x _  x _ x _]
     bass  [C1 C2 G1 C2  Ab1 Eb2 Ab1 G1  F1 C2 F1 Eb1  G1 D2 G1 B1]
     pad   [<C3 Eb3 G3 Bb3>:1bar  <Ab2 C3 Eb3 G3>:1bar  <F2 Ab2 C3 Eb3>:1bar  <G2 B2 D3 F3>:1bar]
-    lead  [G4:1beat C5:1beat Eb5:1beat D5:1beat  C5:1beat G4:1beat Ab4:1beat Eb5:1beat  F4:1beat Ab4:1beat C5:1beat Bb4:1beat  G4:1beat B4:1beat D5:1beat G5:1beat]
+    lead  [ G4:1beat C5:1beat Eb5:1beat D5:1beat  C5:1beat G4:1beat Ab4:1beat Eb5:1beat
+            F4:1beat Ab4:1beat C5:1beat Bb4:1beat  G4:1beat B4:1beat D5:1beat G5:1beat ]
     arp   [ C5  G4  Eb4 G4   C5  G4  Eb4 G4   C5  G4  Eb4 G4   C5  G4  Eb4 G4
           | Ab4 Eb4 C4  Eb4  Ab4 Eb4 C4  Eb4  Ab4 Eb4 C4  Eb4  Ab4 Eb4 C4  Eb4
           | F4  C4  Ab3 C4   F4  C4  Ab3 C4   F4  C4  Ab3 C4   F4  C4  Ab3 C4

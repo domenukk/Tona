@@ -183,10 +183,22 @@ impl VectorSynthNode {
                 (r * cos_p, r * sin_p)
             }
             ORBIT_SHAPE_RANDOM_WALK => {
-                let r_step = self.next_rand() * WALK_STEP_SCALE * speed;
-                let r_step_y = self.next_rand() * WALK_STEP_SCALE * speed;
-                self.walk_x = (self.walk_x * WALK_LEAK + r_step).clamp(-radius, radius);
-                self.walk_y = (self.walk_y * WALK_LEAK + r_step_y).clamp(-radius, radius);
+                let step_scale = WALK_STEP_SCALE * speed * inv_sr * 48_000.0;
+                let leak = libm::powf(WALK_LEAK, inv_sr * 48_000.0);
+                let r_step = self.next_rand() * step_scale;
+                let r_step_y = self.next_rand() * step_scale;
+                let next_x = self.walk_x * leak + r_step;
+                let next_y = self.walk_y * leak + r_step_y;
+                self.walk_x = if next_x.is_finite() {
+                    next_x.clamp(-radius, radius)
+                } else {
+                    0.0
+                };
+                self.walk_y = if next_y.is_finite() {
+                    next_y.clamp(-radius, radius)
+                } else {
+                    0.0
+                };
                 (self.walk_x, self.walk_y)
             }
             _ => (0.0, 0.0),
@@ -194,7 +206,9 @@ impl VectorSynthNode {
 
         if shape != ORBIT_SHAPE_MANUAL {
             self.orbit_phase += speed * inv_sr;
-            if self.orbit_phase >= 1.0 {
+            if !self.orbit_phase.is_finite() {
+                self.orbit_phase = 0.0;
+            } else if self.orbit_phase >= 1.0 {
                 self.orbit_phase -= self.orbit_phase.fast_floor();
             }
         }
@@ -252,42 +266,77 @@ impl VectorSynthNode {
         let mut out_buffer = pool.get_audio_buffer(frames, channels);
         let raw_out = out_buffer.as_raw_mut();
 
-        for i in 0..frames {
-            let base_x = self.pos_x_smoother.next_value();
-            let raw_x = if pos_x_has_mod {
-                inputs.pos_x.at(i)
-            } else {
-                base_x
-            };
-            let base_y = self.pos_y_smoother.next_value();
-            let raw_y = if pos_y_has_mod {
-                inputs.pos_y.at(i)
-            } else {
-                base_y
-            };
-            let speed = (if speed_has_mod {
-                inputs.orbit_speed.at(i)
-            } else {
-                base_speed
-            })
-            .max(MIN_ORBIT_SPEED_HZ);
-            let radius = (if radius_has_mod {
-                inputs.orbit_radius.at(i)
-            } else {
-                base_radius
-            })
-            .clamp(0.0, 1.0);
+        let manual_static = shape == ORBIT_SHAPE_MANUAL
+            && !pos_x_has_mod
+            && !pos_y_has_mod
+            && self.pos_x_smoother.is_settled()
+            && self.pos_y_smoother.is_settled();
+        let static_gains = manual_static.then(|| {
+            compute_vector_gains(
+                inputs.pos_x.base().clamp(-1.0, 1.0),
+                inputs.pos_y.base().clamp(-1.0, 1.0),
+            )
+        });
 
-            let (dx, dy) = self.step_orbit_offset(shape, speed, radius, inv_sr);
-            let (g_a, g_b, g_c, g_d) =
-                compute_vector_gains((raw_x + dx).clamp(-1.0, 1.0), (raw_y + dy).clamp(-1.0, 1.0));
+        for i in 0..frames {
+            let (g_a, g_b, g_c, g_d) = if let Some(gains) = static_gains {
+                gains
+            } else {
+                let base_x = self.pos_x_smoother.next_value();
+                let raw_x = if pos_x_has_mod {
+                    inputs.pos_x.at(i)
+                } else {
+                    base_x
+                };
+                let base_y = self.pos_y_smoother.next_value();
+                let raw_y = if pos_y_has_mod {
+                    inputs.pos_y.at(i)
+                } else {
+                    base_y
+                };
+                let speed_raw = if speed_has_mod {
+                    inputs.orbit_speed.at(i)
+                } else {
+                    base_speed
+                };
+                let speed = if speed_raw.is_finite() {
+                    speed_raw.max(MIN_ORBIT_SPEED_HZ)
+                } else {
+                    MIN_ORBIT_SPEED_HZ
+                };
+                let radius_raw = if radius_has_mod {
+                    inputs.orbit_radius.at(i)
+                } else {
+                    base_radius
+                };
+                let radius = if radius_raw.is_finite() {
+                    radius_raw.clamp(0.0, 1.0)
+                } else {
+                    0.0
+                };
+
+                let (dx, dy) = self.step_orbit_offset(shape, speed, radius, inv_sr);
+                compute_vector_gains((raw_x + dx).clamp(-1.0, 1.0), (raw_y + dy).clamp(-1.0, 1.0))
+            };
 
             for ch in 0..channels {
                 let idx = i * channels + ch;
-                let a = in_a_slice.map_or(0.0, |s| s[idx.min(s.len() - 1)]);
-                let b = in_b_slice.map_or(0.0, |s| s[idx.min(s.len() - 1)]);
-                let c = in_c_slice.map_or(0.0, |s| s[idx.min(s.len() - 1)]);
-                let d = in_d_slice.map_or(0.0, |s| s[idx.min(s.len() - 1)]);
+                let a = in_a_slice
+                    .and_then(|s| s.get(idx).or_else(|| s.last()))
+                    .copied()
+                    .unwrap_or(0.0);
+                let b = in_b_slice
+                    .and_then(|s| s.get(idx).or_else(|| s.last()))
+                    .copied()
+                    .unwrap_or(0.0);
+                let c = in_c_slice
+                    .and_then(|s| s.get(idx).or_else(|| s.last()))
+                    .copied()
+                    .unwrap_or(0.0);
+                let d = in_d_slice
+                    .and_then(|s| s.get(idx).or_else(|| s.last()))
+                    .copied()
+                    .unwrap_or(0.0);
                 raw_out[idx] = a * g_a + b * g_b + c * g_c + d * g_d;
             }
         }
@@ -403,6 +452,38 @@ mod tests {
             );
         }
 
+        crate::buffer_pool::set_allow_pool_expansion(false);
+    }
+
+    #[test]
+    fn test_vector_synth_empty_input_and_nan_random_walk_do_not_panic_or_poison() {
+        crate::buffer_pool::set_allow_pool_expansion(true);
+        let mut pool = AudioBufferPool::new();
+        let context = ProcessContext::new(48_000.0, 1, 0);
+        let mut node = VectorSynthNode::default();
+
+        // Empty (0-frame) input buffer must not underflow `s.len() - 1`.
+        let empty_buf = pool.get_audio_buffer(0, 1);
+        let inputs_empty = DataBatch::new(vec![
+            DataValue::Audio(empty_buf),
+            DataValue::None,
+            DataValue::None,
+            DataValue::None,
+            DataValue::Control(0.0),
+            DataValue::Control(0.0),
+            DataValue::Control(ORBIT_SHAPE_RANDOM_WALK as f32),
+            DataValue::Control(f32::NAN),
+            DataValue::Control(f32::NAN),
+        ]);
+        let outputs = node.process_buffer(inputs_empty, 16, &mut pool, &context);
+        let DataValue::Audio(out_buf) = &outputs[0] else {
+            panic!("Expected audio output");
+        };
+        for &s in out_buf.as_raw() {
+            assert!(s.is_finite(), "Output sample must stay finite, got {s}");
+        }
+        assert!(node.walk_x.is_finite() && node.walk_y.is_finite());
+        assert!(node.orbit_phase.is_finite());
         crate::buffer_pool::set_allow_pool_expansion(false);
     }
 }

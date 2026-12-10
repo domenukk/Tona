@@ -416,6 +416,9 @@ class StudioPreferencesStore extends ChangeNotifier {
       editorLigatures: _userPrefs.editorLigatures,
       editorMinimap: _userPrefs.editorMinimap,
       editorRelativeLineNumbers: _userPrefs.editorRelativeLineNumbers,
+      startInCodeFirstMode: _userPrefs.startInCodeFirstMode,
+      editorInlinePlayhead: _userPrefs.editorInlinePlayhead,
+      editorInlineVizMode: _userPrefs.editorInlineVizMode,
       displayName: _userPrefs.displayName,
       avatar: _userPrefs.avatar,
     );

@@ -37,6 +37,10 @@ class TransportViewModel extends ChangeNotifier {
 
   // Link & Cue routing state
   bool _isLinkEnabled = true;
+  int _linkPeerCount = 0;
+  double _linkAvgRttMs = 0.0;
+  double? _remoteSyncedBpm;
+  double? _lastScriptBpm;
   SyncParticipationMode _syncParticipationMode =
       SyncParticipationMode.globalLockstep;
   double _masterLockstepBeat = 0.0;
@@ -45,6 +49,8 @@ class TransportViewModel extends ChangeNotifier {
 
   bool get isPlaying => store.transportSlice?.isPlaying ?? _isPlaying;
   double get bpm {
+    final synced = _remoteSyncedBpm;
+    if (synced != null) return synced;
     final slice = store.transportSlice;
     if (slice == null) return _bpm;
     if (_hasLiveBpmOverride && slice.sliceVersion == _liveBpmSliceVersion) {
@@ -78,6 +84,8 @@ class TransportViewModel extends ChangeNotifier {
   double get loopEndBeat => store.transportSlice?.loopEnd.value ?? _loopEndBeat;
 
   bool get isLinkEnabled => _isLinkEnabled;
+  int get linkPeerCount => _linkPeerCount;
+  double get linkAvgRttMs => _linkAvgRttMs;
   SyncParticipationMode get syncParticipationMode => _syncParticipationMode;
   double get masterLockstepBeat => _masterLockstepBeat;
   double get cueSoloBeat => _cueSoloBeat;
@@ -267,6 +275,7 @@ class TransportViewModel extends ChangeNotifier {
   }
 
   void setBpmLive(double newBpm) {
+    _remoteSyncedBpm = null;
     _bpm = newBpm.clamp(20.0, 300.0);
     _hasLiveBpmOverride = true;
     _liveBpmSliceVersion = store.transportSlice?.sliceVersion;
@@ -275,6 +284,7 @@ class TransportViewModel extends ChangeNotifier {
 
   void setBpm(double newBpm) {
     final clamped = newBpm.clamp(20.0, 300.0);
+    _remoteSyncedBpm = null;
     _hasLiveBpmOverride = false;
     _bpm = clamped;
     _syncTransportSlice();
@@ -282,10 +292,29 @@ class TransportViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void syncBpmFromScript(double newBpm) {
-    if (newBpm < 20.0 || newBpm > 300.0) return;
+  void syncBpmFromRemoteKeyframe(double newBpm) {
+    if (!newBpm.isFinite || newBpm < 20.0 || newBpm > 300.0) return;
+    final clamped = newBpm.clamp(20.0, 300.0);
+    _remoteSyncedBpm = clamped;
     _hasLiveBpmOverride = false;
-    _bpm = newBpm.clamp(20.0, 300.0);
+    _bpm = clamped;
+    _syncTransportSlice();
+    notifyListeners();
+  }
+
+  void syncBpmFromScript(double newBpm) {
+    if (!newBpm.isFinite || newBpm < 20.0 || newBpm > 300.0) return;
+    final clamped = newBpm.clamp(20.0, 300.0);
+    final prevScript = _lastScriptBpm;
+    _lastScriptBpm = clamped;
+    if (_remoteSyncedBpm != null &&
+        prevScript != null &&
+        (clamped - prevScript).abs() <= 0.001) {
+      return;
+    }
+    _remoteSyncedBpm = null;
+    _hasLiveBpmOverride = false;
+    _bpm = clamped;
     _syncTransportSlice();
     notifyListeners();
   }
@@ -388,7 +417,39 @@ class TransportViewModel extends ChangeNotifier {
 
   void toggleLinkSync([bool? enabled]) {
     _isLinkEnabled = enabled ?? !_isLinkEnabled;
+    if (!_isLinkEnabled) {
+      _linkPeerCount = 0;
+      _linkAvgRttMs = 0.0;
+    }
     notifyListeners();
+  }
+
+  /// Hydrates LAN peer sync telemetry from native FFI `LinkStatus` or `GET`/`POST /api/sync/lan`.
+  /// Returns `true` when any tracked field changed.
+  bool applyLinkStatusJson(Map<String, dynamic> json) {
+    final prevEnabled = _isLinkEnabled;
+    final prevPeers = _linkPeerCount;
+    final prevRtt = _linkAvgRttMs;
+    final enabledVal = json['enabled'];
+    if (enabledVal is bool) {
+      _isLinkEnabled = enabledVal;
+    }
+    final peersVal = json['peer_count'];
+    if (peersVal is num) {
+      _linkPeerCount = math.max(0, peersVal.toInt());
+    }
+    final rttVal = json['avg_rtt_ms'];
+    if (rttVal is num && rttVal.isFinite) {
+      _linkAvgRttMs = math.max(0.0, rttVal.toDouble());
+    }
+    final changed =
+        _isLinkEnabled != prevEnabled ||
+        _linkPeerCount != prevPeers ||
+        _linkAvgRttMs != prevRtt;
+    if (changed) {
+      notifyListeners();
+    }
+    return changed;
   }
 
   void setSyncParticipationMode(SyncParticipationMode mode) {

@@ -16,6 +16,7 @@ import '../live_arranger/live_scene_clip_launcher_grid.dart';
 import '../live_performance/xy_spring_morph_pad.dart';
 import '../preferences/theme_manager.dart';
 import 'center_arrangement_timeline.dart';
+import 'video_stage_panel.dart';
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 part 'center_primary_workspace_mixer_part.dart';
@@ -38,6 +39,11 @@ enum StudioViewMode {
     'Mix',
     'Full-height mixing console with tall tactile faders, peak/RMS meters, sends, and routing',
     TonaIcon.sliders,
+  ),
+  video(
+    'Video',
+    'Full-stage audio-reactive GPU video visualizer and shader controls',
+    TonaIcon.monitor,
   );
 
   const StudioViewMode(this.label, this.description, this.icon);
@@ -55,6 +61,7 @@ extension StudioViewModeControllerExtension on TonaStudioController {
     if (inPlaceMixerVisible || horizontalMixerDockMode) {
       return StudioViewMode.mix;
     }
+    if (videoStageMode) return StudioViewMode.video;
     return StudioViewMode.arrange;
   }
 
@@ -65,25 +72,34 @@ extension StudioViewModeControllerExtension on TonaStudioController {
   void setViewMode(StudioViewMode mode) {
     switch (mode) {
       case StudioViewMode.arrange:
+        if (videoStageMode) setVideoStageMode(false);
         if (sessionMatrixMode) toggleArrangementSessionMode();
         if (horizontalMixerDockMode) setHorizontalMixerDockMode(false);
         if (inPlaceMixerVisible) toggleInPlaceMixer();
         break;
       case StudioViewMode.live:
+        if (videoStageMode) setVideoStageMode(false);
         if (!sessionMatrixMode) toggleArrangementSessionMode();
         if (horizontalMixerDockMode) setHorizontalMixerDockMode(false);
         if (inPlaceMixerVisible) toggleInPlaceMixer();
         break;
       case StudioViewMode.mix:
+        if (videoStageMode) setVideoStageMode(false);
         if (sessionMatrixMode) toggleArrangementSessionMode();
         if (!inPlaceMixerVisible && !horizontalMixerDockMode) {
           toggleInPlaceMixer();
         }
         break;
+      case StudioViewMode.video:
+        if (sessionMatrixMode) toggleArrangementSessionMode();
+        if (horizontalMixerDockMode) setHorizontalMixerDockMode(false);
+        if (inPlaceMixerVisible) toggleInPlaceMixer();
+        if (!videoStageMode) setVideoStageMode(true);
+        break;
     }
   }
 
-  /// Cycles to the next view mode (`Arrange` -> `Live` -> `Mix` -> `Arrange`).
+  /// Cycles to the next core DAW view mode (`Arrange` -> `Live` -> `Mix` -> `Arrange`).
   void cycleNextViewMode() {
     switch (viewMode) {
       case StudioViewMode.arrange:
@@ -93,6 +109,7 @@ extension StudioViewModeControllerExtension on TonaStudioController {
         setViewMode(StudioViewMode.mix);
         break;
       case StudioViewMode.mix:
+      case StudioViewMode.video:
         setViewMode(StudioViewMode.arrange);
         break;
     }
@@ -286,6 +303,10 @@ class _CenterPrimaryWorkspaceState extends State<CenterPrimaryWorkspace> {
       widget.controller.setViewMode(StudioViewMode.mix);
       return KeyEventResult.handled;
     }
+    if (key == LogicalKeyboardKey.digit4 || key == LogicalKeyboardKey.numpad4) {
+      widget.controller.setViewMode(StudioViewMode.video);
+      return KeyEventResult.handled;
+    }
     return KeyEventResult.ignored;
   }
 
@@ -310,7 +331,8 @@ class _CenterPrimaryWorkspaceState extends State<CenterPrimaryWorkspace> {
             explicit: widget.controller.themeManager.theme,
           );
           final mode =
-              widget.isCompact
+              (widget.isCompact &&
+                      widget.controller.viewMode != StudioViewMode.video)
                   ? StudioViewMode.arrange
                   : widget.controller.viewMode;
           return StudioThemeScope(
@@ -329,6 +351,11 @@ class _CenterPrimaryWorkspaceState extends State<CenterPrimaryWorkspace> {
                   studioTheme,
                 ),
                 StudioViewMode.mix => _buildMixWorkspace(context, studioTheme),
+                StudioViewMode.video => Container(
+                  key: const Key('center_primary_video_view'),
+                  color: studioTheme.background,
+                  child: VideoStagePanel(controller: widget.controller),
+                ),
               },
             ),
           );
@@ -387,7 +414,7 @@ class _CenterPrimaryWorkspaceState extends State<CenterPrimaryWorkspace> {
   Widget _buildLiveMacroAndXyStrip(StudioThemeData studioTheme) {
     return Container(
       key: const Key('live_macro_xy_strip'),
-      height: 136.0,
+      height: 132.0,
       decoration: BoxDecoration(
         color: studioTheme.surface,
         border: Border(top: BorderSide(color: studioTheme.divider, width: 0.8)),
@@ -492,12 +519,20 @@ class _CenterPrimaryWorkspaceState extends State<CenterPrimaryWorkspace> {
                         parameterId: 'cutoff',
                         defaultValue:
                             math.log(1000.0 / 20.0) / math.log(1000.0),
-                        valueStr: '${cutHz.round()} Hz',
+                        valueStr:
+                            cutHz >= 1000.0
+                                ? '${(cutHz / 1000.0).toStringAsFixed(1)} kHz'
+                                : '${cutHz.round()} Hz',
                         normValue: (math.log(cutHz / 20.0) / math.log(1000.0))
                             .clamp(0.0, 1.0),
-                        formatDragValue:
-                            (double v) =>
-                                '${(20.0 * math.pow(1000.0, v.clamp(0.0, 1.0))).round()} Hz',
+                        formatDragValue: (double v) {
+                          final hz =
+                              20.0 *
+                              math.pow(1000.0, v.clamp(0.0, 1.0)).toDouble();
+                          return hz >= 1000.0
+                              ? '${(hz / 1000.0).toStringAsFixed(1)} kHz'
+                              : '${hz.round()} Hz';
+                        },
                         accent: AppConstants.accentCyan,
                         width: knobWidth,
                         onChanged: (double v) {
@@ -925,7 +960,7 @@ class _CenterPrimaryWorkspaceState extends State<CenterPrimaryWorkspace> {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       TonaSvgIcon(
-                        TonaIcon.code,
+                        TonaIcon.sliders,
                         size: 12.5,
                         color:
                             _showLiveCommandBar

@@ -85,7 +85,7 @@ Three WebAssembly and web distributions are produced from the workspace:
 - **Node.js + Browser `AudioWorklet` SDK (`examples/web_embedding/pkg`, `tonband`, `tonband/worklet`, and `tonband/wasm` on npm)**: `npm run build:wasm:embed` and `npm run build:embed`.
 - **TonaRack Bevy Web App (`out/`)**: `just wasm-build-release` (WebGL2 browser build served via `modular_synth.html` and `index.html`).
 
-See [`docs/web_bundles.md`](./docs/web_bundles.md) for the exact flags, size optimization steps (`wasm-opt`, `wasm-strip`, `gzip -9`), and enforced byte caps, and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) / [`SECURITY.md`](./SECURITY.md) for copyleft feature boundaries (plain `cargo add tonalang` enables only permissive `std`, `all_modules`, and `native-codecs` with WAV/FLAC/OGG/PNG and zero `LGPL`/`GPL` crates; `vut-audio/video` is 100% pure Rust under permissive `MIT`/`Apache-2.0`/`BSD-3-Clause`/`Zlib` licenses with zero system `FFmpeg` libraries; `tonalang/mp3` -> `tonband/mp3-lame` is explicit opt-in using `mp3lame-encoder` `0.3.0` / `mp3lame-sys` `0.2.0` under `LGPL-3.0`; `tonband/usb-hid` is opt-in using `rusb` `0.9.4` -> `libusb1-sys` `0.7.0`, linking `libusb-1.0` under `LGPL-2.1-or-later`; `tonband/link` is opt-in `GPL-2.0-or-later`; unpublished `tonarack/nih-plug` is opt-in `GPL-3.0-only`; VST3 hosting in `tonband/vst3` and `tonband-plugin-host` uses permissive `vst3 = "0.3"` under `MIT OR Apache-2.0`).
+See [`docs/web_bundles.md`](./docs/web_bundles.md) for the exact flags, size optimization steps (`wasm-opt`, `wasm-strip`, `gzip -9`), and enforced byte caps, and [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) / [`SECURITY.md`](./SECURITY.md) for the zero-GPL/LGPL dependency architecture (`tonalang` default builds enable WAV/FLAC/OGG/PNG; opt-in `tonalang/mp3` -> `tonband/mp3` uses pure-Rust `rusty_mp3` `1.2.5` under `Apache-2.0`; `tonband/usb-hid` uses pure-Rust `nusb` `0.2.9` under `Apache-2.0 OR MIT` with zero `libusb-1.0`; `tonband/link` uses first-party zero-`unsafe` pure-Rust UDP LAN peer sync under `MIT OR Apache-2.0`; `tonarack/vst3-export`, `tonband/vst3`, and `tonband-plugin-host` all use permissive `vst3 = "0.3"` under `MIT OR Apache-2.0`; `vut-audio/video` is 100% pure Rust under permissive licenses with zero system `FFmpeg` libraries).
 
 ## 4. Rust Crates: Packaging, Publish Order, & Status
 
@@ -94,32 +94,32 @@ See [`docs/web_bundles.md`](./docs/web_bundles.md) for the exact flags, size opt
 - **Internal tests, benchmarks, WASM cdylib wrappers, and IPC host daemons (12)**: `aot_test_runner`, `dummy_clap`, `dummy_vst3`, `e2e_tests`, `topology-export`, `tonband-wasm`, `tonalang_test_support`, `tona-studio-wasm`, `tonband-au-host`, `tonband-clap-host`, `tonband-daemon-common`, `tonband-plugin-host`.
 - **Unpublished desktop/plugin crates with git dependencies and workspace patches (3)**:
   - `clack-host-node` (pinned git dependencies on `prokopyl/clack`)
-  - `tonarack` (git dependencies on `clack`, `baseview`, `nih-plug` plus workspace patches in `third_party/`)
+  - `tonarack` (git dependencies on `clack` and `baseview` plus workspace patch `third_party/bevy_tasks`)
   - `tonarack-vut` (depends directly on `tonarack`)
 
 ### Topological Publish Order for Publishable Crates (14 of 29)
 
 1. **Tier 1 (leaf crates — zero internal dependencies)**:
    - `tonband-macros`
-   - `vut-derive` (`0.2.0`)
-   - `vut-core` (`0.2.0`)
+   - `vut-derive` (`0.3.0`)
+   - `vut-core` (`0.3.0`)
    - `tona-studio-protocol`
    - `tonarack-common`
-2. **Tier 2**: `vut` (`0.2.0`, after `vut-core` and `vut-derive`), `tonband` _(after Tier 1)_
-3. **Tier 3**: `vut-audio` (`0.2.0`, after `vut` and `tonband`), `tona-compiler`, `tona-video` _(after Tiers 1–2; uses `gpu-compute` and `wgsl-tmpl` `0.2.0`)_
+2. **Tier 2**: `vut` (`0.3.0`, after `vut-core` and `vut-derive`), `tonband` _(after Tier 1)_
+3. **Tier 3**: `vut-audio` (`0.3.0`, after `vut` and `tonband`), `tona-compiler`, `tona-video` _(after Tiers 1–2; uses `gpu-compute` and `wgsl-tmpl` `0.2.0`)_
 4. **Tier 4**: `tonalang` _(after Tiers 1–3; `mp3`, `server`, `flm`, and `dev-tools` are opt-in so default `cargo add tonalang` pulls zero LGPL/GPL C codecs and zero HTTP/async server crates, and `cargo install tonalang` installs only user-facing binaries)_
 5. **Tier 5**: `tona-studio-core` _(after `tona-studio-protocol` and `tonalang`)_
 6. **Tier 6**: `tona-project-store` _(after `tona-studio-protocol` and `tona-studio-core`)_
 7. **Tier 7**: `tona-studio-native` _(after `tonband`, `tonalang`, `tona-studio-core`, and `tona-project-store`)_
 
-Run `python3 -B scripts/verify_release_packages.py` before publishing across tiers, then run `cargo publish -p <crate> --dry-run` followed by `cargo publish -p <crate>` in tier order. All 14 publishable crates specify dual `MIT OR Apache-2.0` licensing (`0.1.0` across `tonband*`/`tona-*`/`tonarack-common`; `0.2.0` across the VUT family `vut-core`/`vut-derive`/`vut`/`vut-audio`), truthful transitive `rust-version` floors, `documentation` (`docs.rs`), `keywords`, `categories`, `description`, `readme`, and explicit version specifiers on every non-dev internal dependency (enforced by `release_licenses_and_readmes_test` and `scripts/verify_release_packages.py`).
+Run `python3 -B scripts/verify_release_packages.py` before publishing across tiers, then run `cargo publish -p <crate> --dry-run` followed by `cargo publish -p <crate>` in tier order. All 14 publishable crates specify dual `MIT OR Apache-2.0` licensing (`0.2.0` across `tonband*`/`tona-*`/`tonarack-common`; `0.3.0` across the VUT family `vut-core`/`vut-derive`/`vut`/`vut-audio`), truthful transitive `rust-version` floors, `documentation` (`docs.rs`), `keywords`, `categories`, `description`, `readme`, and explicit version specifiers on every non-dev internal dependency (enforced by `release_licenses_and_readmes_test` and `scripts/verify_release_packages.py`).
 
 ### Self-Contained Packaging & License Architecture
 
 - **Self-contained `.crate` archives (no staging steps required)**: Every publishable `.crate` tarball bundles `LICENSE-MIT`, `LICENSE-APACHE`, `README.md`, and all crate-local production `include_str!` / `include_bytes!` / `include_template!` assets (`crates/tonband/docs/modules/*.md`, `crates/tonalang/SPEC.md`, `crates/tonalang/assets/fonts/{NotoSansMono-Regular.ttf,OFL.txt}`, `crates/tonalang/shaders/**`, and `crates/tonalang/prompts/**/*.tmpl.md`). `python3 -B scripts/verify_release_packages.py --fast` packages all 14 `.crate` tarballs and verifies sizes (`< 8 MiB`), `LICENSE-MIT` + `LICENSE-APACHE` + required asset entries, zero `git =` dependencies, and zero workstation path leaks; full `python3 -B scripts/verify_release_packages.py` additionally unpacks all 14 archives into a clean temporary directory, compiles and runs an external consumer crate (`EmbeddedModularGraph` + `render_script` + `format_script` + `AudioRuntime`), and checks the full feature, binary, and example matrix (`tonband` `--lib --examples`, `--no-default-features`, and `--features vst3`; `tonalang` default LGPL-free `--bins --examples` and `--features server,mp3 --bins --examples`; `vut-core` default and `--all-features`; `vut --lib`; `vut-audio --lib` default without FFmpeg and `vut-audio --lib --features video`; `tona-compiler --lib --bins`; `tona-video`; `tona-studio-core`; `tona-project-store`; and `tona-studio-native`).
 - **Permissive VST3 hosting & default `vut` / `vut-audio` (`MIT OR Apache-2.0`)**: Both in-process hosting (`tonband --features vst3`) and out-of-process sandboxing (`tonband-plugin-host`) use upstream crates.io `vst3 = "0.3"` (`MIT OR Apache-2.0`) with zero `git =` or GPL dependencies. `vut-core`, `vut`, and default `vut-audio` build with zero `FFmpeg`/`libclang` dependencies; native video decoding is gated behind opt-in `vut-audio --features video`.
 - **Unified kebab-case naming**: `crates/tonband` publishes as `tonband` (`use tonband::EmbeddedModularGraph;`), `crates/tonband-macros` publishes as `tonband-macros` emitting `::tonband::...` tokens, and all companion crates use consistent kebab-case (`tonalang`, `tona-compiler`, `tona-video`, `tona-project-store`, `tona-studio-protocol`, `tona-studio-core`, `tona-studio-native`, `tonarack-common`, `vut-core`, `vut`, `vut-audio`, `vut-derive`).
-- **Strictly permissive default `tonalang` with opt-in `mp3` & `server`**: Default `cargo add tonalang` (`default = ["std", "all_modules", "native-codecs"]`) includes WAV, FLAC, OGG, and PNG output with zero `mp3lame-sys` (`LGPL-3.0-or-later`) and zero HTTP/async server dependencies. MP3 encoding is gated behind explicit opt-in `--features mp3` (`tonband/mp3-lame`), and `tona-server` uses `axum`, `hyper`, and `tokio` behind opt-in `--features server`, while `tonalang_test_support` (`[dev-dependencies]`) enables `["server", "flm", "mp3"]` automatically during `cargo test -p tonalang`.
+- **Strictly permissive workspace with lean default `tonalang` (`mp3` & `server` opt-in)**: Zero GPL/LGPL dependencies exist anywhere in `Cargo.lock` or `third_party/`. Default `cargo add tonalang` (`default = ["std", "all_modules", "native-codecs"]`) keeps WAV, FLAC, OGG, and PNG output minimal without pulling `rusty_mp3` or HTTP/async server crates; pure-Rust MP3 encoding (`rusty_mp3`, `Apache-2.0`) is gated behind opt-in `--features mp3` (`tonband/mp3`), and `tona-server` uses `axum`, `hyper`, and `tokio` behind opt-in `--features server`, while `tonalang_test_support` (`[dev-dependencies]`) enables `["server", "flm", "mp3"]` automatically during `cargo test -p tonalang`.
 - **Zero external `crates.io` prerequisites**: `tmpl-core` (`0.10.9`), `md-tmpl` (`0.10.9`), `llm-tool` (`0.10.8`), `agy-bridge` (`0.16.9`), `wgsl-tmpl` (`0.2.0`), `gpu-compute-derive` (`0.2.0`), `gpu-compute` (`0.2.0`), `flm-audio` (`0.2.0`, backing opt-in `tonband/flm`), `flm-agent` (`0.2.0`), and `flm-agy-bridge` (`0.2.0`, backing opt-in `tonalang/flm-agent`) are all published on `crates.io` with zero sibling-checkout `[patch.crates-io]` overrides, so unmodified `scripts/verify_release_packages.py` (Stages 1–4) and tiered `cargo publish` work standalone.
 
 ## 5. Publishing `tonband` to npm
@@ -137,7 +137,7 @@ npm publish --registry https://registry.npmjs.org/
 
 ## 6. Version Bump Checklist
 
-When bumping from `0.1.0` to `<NEW_VERSION>`:
+When bumping from `0.2.0` (and VUT `0.3.0`) to `<NEW_VERSION>`:
 
 1. Update `version = "<NEW_VERSION>"` in all `crates/*/Cargo.toml` manifests and on internal dependency `version` entries.
 2. Update `"version"` in root `package.json`. (`scripts/finalize_tonband_wasm_pkg.mjs` reads its version directly from `crates/tonband-wasm/Cargo.toml`.)

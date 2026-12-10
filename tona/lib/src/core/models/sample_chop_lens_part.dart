@@ -827,10 +827,7 @@ class SampleChopLens {
       if (playMatches.isEmpty) {
         final defaultSteps = List<SampleChopStep>.generate(
           16,
-          (int i) => SampleChopStep(
-            stepIndex: i,
-            sliceIndex: i < meta.slices ? i : i % meta.slices,
-          ),
+          (int i) => SampleChopStep(stepIndex: i, sliceIndex: -1),
           growable: false,
         );
         results.add(

@@ -14,8 +14,13 @@ use super::PluginCpuLabel;
 use super::{
     FILE_BROWSER_PANEL_WIDTH, FileBrowserCloseButton, FileBrowserItem, FileBrowserPanel,
     FileBrowserResizeGripIcon, FileBrowserResizeHandle, FileBrowserSearchInput, FileBrowserState,
-    FilesToggleButton, ITEM_BG_HOVER, SpawnPluginNode, TAG_ACTIVE_BG, TAG_ACTIVE_TEXT,
-    TAG_HOVER_BG, TAG_REST_BG, TagFilterButton, clamp_file_browser_screen_width,
+    FileFavoriteToggleButton, FileTags, FilesToggleButton, ITEM_BG_HOVER, SpawnPluginNode,
+    TAG_ACTIVE_BG, TAG_ACTIVE_TEXT, TAG_HOVER_BG, TAG_REST_BG, TagFilterButton,
+    clamp_file_browser_screen_width,
+    hud_scale::{
+        COMPACT_TOP_BAR_OFFSET_PX, TOP_BAR_CLEARANCE_VIEWPORT_WIDTH, TOP_BAR_COLLISION_WIDTH_PX,
+        TWO_ROW_TOP_BAR_VIEWPORT_WIDTH,
+    },
 };
 #[cfg(feature = "super-nodes")]
 use crate::modules::sampler::LoadSampleFromPath;
@@ -48,6 +53,7 @@ type WebUploadBtnQuery<'w, 's> = Query<
         Changed<Interaction>,
         With<super::WebUploadAudioButton>,
         Without<FileBrowserItem>,
+        Without<FileFavoriteToggleButton>,
     ),
 >;
 
@@ -55,18 +61,62 @@ fn is_sample_receiver_module(name: &str) -> bool {
     matches!(name, "Sampler" | "Granular Sampler" | "Convolution")
 }
 
-/// Handles clicks and subtle hover feedback on file, sample, and folder entries.
-pub fn handle_file_browser_interactions(
-    theme_mode: Option<Res<crate::ui::theme::WorkspaceThemeMode>>,
-    mut state_query: Query<&mut FileBrowserState>,
-    mut item_query: Query<
-        (&Interaction, &FileBrowserItem, Option<&mut BackgroundColor>),
-        Changed<Interaction>,
-    >,
-    (selected_targets, scroll_q): (
-        SelectedSampleTargetsQuery,
-        Query<&crate::ui::widgets::scroll_container::ScrollContainer>,
+/// Pending file-browser row tap armed on touch-down and fired strictly on touch-release
+/// when the scroll container did not exceed tap slop.
+#[derive(Debug, Default)]
+pub struct PendingFileBrowserTap {
+    pub entry: Option<FileBrowserTapTarget>,
+}
+
+/// Owned file/directory target buffered across a touch tap gesture.
+#[derive(Debug, Clone)]
+pub struct FileBrowserTapTarget {
+    pub path: std::path::PathBuf,
+    pub is_dir: bool,
+}
+
+type FavToggleBtnQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Ref<'static, Interaction>,
+        &'static FileFavoriteToggleButton,
+        Option<&'static mut BackgroundColor>,
     ),
+    (With<FileFavoriteToggleButton>, Without<FileBrowserItem>),
+>;
+
+type FileBrowserRowInteractionQueries<'w, 's> = (
+    SelectedSampleTargetsQuery<'w, 's>,
+    Query<'w, 's, &'static crate::ui::widgets::scroll_container::ScrollContainer>,
+    FavToggleBtnQuery<'w, 's>,
+    Option<Res<'w, Touches>>,
+    Local<'s, PendingFileBrowserTap>,
+);
+
+type FileBrowserInteractionRes<'w> = (
+    Option<Res<'w, crate::ui::theme::WorkspaceThemeMode>>,
+    Option<ResMut<'w, TonaRackState>>,
+);
+
+type FileBrowserItemQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static Interaction,
+        &'static FileBrowserItem,
+        Option<&'static mut BackgroundColor>,
+    ),
+    (Changed<Interaction>, Without<FileFavoriteToggleButton>),
+>;
+
+/// Handles clicks, touch-scroll-safe tap-on-release, favorite star toggles, and hover feedback
+/// on file, sample, and folder entries.
+pub fn handle_file_browser_interactions(
+    (theme_mode, mut tonarack_state): FileBrowserInteractionRes,
+    mut state_query: Query<&mut FileBrowserState>,
+    mut item_query: FileBrowserItemQuery,
+    (selected_targets, scroll_q, mut fav_btn_q, touches, mut pending_tap): FileBrowserRowInteractionQueries,
     #[cfg(target_arch = "wasm32")] mut upload_btn_q: WebUploadBtnQuery,
     #[cfg(target_arch = "wasm32")] mut load_file_reqs: MessageWriter<
         crate::ui::widgets::file_selector::LoadFileRequest,
@@ -86,6 +136,43 @@ pub fn handle_file_browser_interactions(
     } else {
         ITEM_BG_HOVER
     };
+
+    let mut fav_active = false;
+    let mut toggled_fav_path: Option<String> = None;
+    for (inter, fav_btn, bg_opt) in &mut fav_btn_q {
+        if let Some(mut bg) = bg_opt {
+            let target = match *inter {
+                Interaction::Hovered | Interaction::Pressed => hover_bg,
+                Interaction::None => Color::NONE,
+            };
+            if bg.0 != target {
+                bg.0 = target;
+            }
+        }
+        if matches!(*inter, Interaction::Hovered | Interaction::Pressed) {
+            fav_active = true;
+        }
+        if inter.is_changed() && *inter == Interaction::Pressed && toggled_fav_path.is_none() {
+            toggled_fav_path = Some(fav_btn.path.clone());
+        }
+    }
+    if let Some(fav_path) = toggled_fav_path {
+        if let Some(st) = tonarack_state.as_deref_mut() {
+            if let Some(tags) = st.get_global_mut::<FileTags>() {
+                if let Some(pos) = tags.favorites.iter().position(|p| p == &fav_path) {
+                    tags.favorites.remove(pos);
+                } else {
+                    tags.favorites.push(fav_path);
+                }
+            } else {
+                let mut tags = FileTags::default();
+                tags.favorites.push(fav_path);
+                st.insert_global(Box::new(tags));
+            }
+        }
+        pending_tap.entry = None;
+        return;
+    }
 
     #[cfg(target_arch = "wasm32")]
     for (inter, bg_opt) in &mut upload_btn_q {
@@ -122,16 +209,25 @@ pub fn handle_file_browser_interactions(
         }
     }
 
-    if item_query.is_empty() {
-        return;
-    }
-    let Ok(mut state) = state_query.single_mut() else {
-        return;
-    };
-
+    let touch_down = touches
+        .as_deref()
+        .is_some_and(|t| t.iter().next().is_some());
+    let touch_released = touches.as_deref().is_some_and(Touches::any_just_released);
     let scroll_swiping = scroll_q
         .iter()
         .any(crate::ui::widgets::scroll_container::ScrollContainer::exceeded_tap_slop);
+    if scroll_swiping {
+        pending_tap.entry = None;
+    }
+
+    let mut activated: Vec<FileBrowserTapTarget> = Vec::new();
+    if touch_released && !scroll_swiping {
+        if let Some(target) = pending_tap.entry.take() {
+            activated.push(target);
+        }
+    } else if !touch_down {
+        pending_tap.entry = None;
+    }
 
     for (interaction, item, bg_opt) in &mut item_query {
         if let Some(mut bg) = bg_opt {
@@ -143,9 +239,28 @@ pub fn handle_file_browser_interactions(
                 bg.0 = target;
             }
         }
-        if *interaction != Interaction::Pressed || scroll_swiping {
+        if *interaction != Interaction::Pressed || scroll_swiping || fav_active {
             continue;
         }
+        let target = FileBrowserTapTarget {
+            path: item.path.clone(),
+            is_dir: item.is_dir,
+        };
+        if touch_down {
+            pending_tap.entry = Some(target);
+        } else {
+            activated.push(target);
+        }
+    }
+
+    if activated.is_empty() {
+        return;
+    }
+    let Ok(mut state) = state_query.single_mut() else {
+        return;
+    };
+
+    for item in activated {
         if item.is_dir {
             state.current_path.clone_from(&item.path);
             info!("Navigated to: {:?}", state.current_path);
@@ -386,14 +501,21 @@ type CloseButtonQuery<'w, 's> = Query<
     (With<FileBrowserCloseButton>, Without<FilesToggleButton>),
 >;
 
-/// Toggles or closes the `FileBrowserPanel` sidebar (`TopPanel` button, header `×` SVG button, or `Escape`).
+type FileBrowserToggleTargets<'w, 's> = (
+    Query<'w, 's, &'static mut Node, With<FileBrowserPanel>>,
+    Query<'w, 's, &'static mut Visibility, With<crate::ui::widgets::keyboard::VirtualKeyboardRoot>>,
+    Query<'w, 's, &'static Window, With<bevy::window::PrimaryWindow>>,
+);
+
+/// Toggles or closes the `FileBrowserPanel` sidebar (`TopPanel` button, header `×` SVG button, `Ctrl+B`, or `Escape`).
 pub fn handle_file_browser_toggle(
     theme_mode: Option<Res<crate::ui::theme::WorkspaceThemeMode>>,
     btn_query: Query<&Interaction, (Changed<Interaction>, With<FilesToggleButton>)>,
     mut close_btn_query: CloseButtonQuery,
     keyboard: Option<Res<ButtonInput<KeyCode>>>,
-    mut panel_query: Query<&mut Node, With<FileBrowserPanel>>,
-    focus_manager: Option<Res<vut::focus::FocusManager>>,
+    guard: crate::ui::keybindings::TextInputOrModalGuard,
+    mut escape_latch: Option<ResMut<crate::ui::keybindings::EscapeKeyLatch>>,
+    (mut panel_query, mut kb_vis_query, windows): FileBrowserToggleTargets,
 ) {
     let palette = crate::ui::theme::WorkspaceThemeMode::resolve(theme_mode.as_deref()).palette();
     let mut close_pressed = false;
@@ -410,22 +532,24 @@ pub fn handle_file_browser_toggle(
         }
     }
 
-    let text_focused = focus_manager
-        .as_ref()
-        .is_some_and(|fm| fm.focused_entity.is_some());
-    let shortcut_toggle = !text_focused
-        && keyboard.as_ref().is_some_and(|kb| {
-            kb.any_pressed([
-                KeyCode::ControlLeft,
-                KeyCode::ControlRight,
-                KeyCode::SuperLeft,
-                KeyCode::SuperRight,
-            ]) && kb.just_pressed(KeyCode::KeyB)
-        });
+    let blocked = guard.is_blocking_shortcuts();
+    let ctrl_b_pressed = keyboard.as_ref().is_some_and(|kb| {
+        kb.any_pressed([
+            KeyCode::ControlLeft,
+            KeyCode::ControlRight,
+            KeyCode::SuperLeft,
+            KeyCode::SuperRight,
+        ]) && kb.just_pressed(KeyCode::KeyB)
+    });
+    let panel_is_open = panel_query.iter().any(|n| n.display != Display::None);
+    let shortcut_toggle = ctrl_b_pressed && (!blocked || panel_is_open);
     let pressed = btn_query.iter().any(|i| *i == Interaction::Pressed) || shortcut_toggle;
     let esc_close = !pressed
         && !close_pressed
-        && !text_focused
+        && !blocked
+        && !escape_latch
+            .as_deref()
+            .is_some_and(crate::ui::keybindings::EscapeKeyLatch::is_consumed)
         && keyboard
             .as_ref()
             .is_some_and(|kb| kb.just_pressed(KeyCode::Escape));
@@ -437,18 +561,36 @@ pub fn handle_file_browser_toggle(
             }
         }
     } else if pressed {
+        let is_portrait = windows
+            .iter()
+            .next()
+            .is_some_and(|w| w.width() < TWO_ROW_TOP_BAR_VIEWPORT_WIDTH);
+        let mut opened = false;
         for mut node in &mut panel_query {
             node.display = if node.display == Display::None {
+                opened = true;
                 Display::Flex
             } else {
                 Display::None
             };
         }
+        if opened && is_portrait {
+            for mut kb_vis in &mut kb_vis_query {
+                if *kb_vis != Visibility::Hidden {
+                    *kb_vis = Visibility::Hidden;
+                }
+            }
+        }
     } else if esc_close {
+        let mut closed_any = false;
         for mut node in &mut panel_query {
             if node.display == Display::Flex {
                 node.display = Display::None;
+                closed_any = true;
             }
+        }
+        if closed_any && let Some(ref mut latch) = escape_latch {
+            latch.consume();
         }
     }
 }
@@ -510,7 +652,21 @@ pub fn handle_file_browser_resize(
         return;
     };
     let viewport_w = window.width().max(1.0);
+    if viewport_w < TWO_ROW_TOP_BAR_VIEWPORT_WIDTH {
+        if fb_state.is_resizing {
+            fb_state.is_resizing = false;
+        }
+        tracker.last_cursor_x = None;
+        return;
+    }
     let current_w = clamp_file_browser_screen_width(fb_state.desired_width_px, viewport_w);
+    let panel_top_y = if viewport_w < TOP_BAR_CLEARANCE_VIEWPORT_WIDTH
+        || (current_w + TOP_BAR_COLLISION_WIDTH_PX) > viewport_w
+    {
+        COMPACT_TOP_BAR_OFFSET_PX
+    } else {
+        0.0
+    };
 
     let mouse_just_pressed = mouse_opt
         .as_deref()
@@ -521,10 +677,14 @@ pub fn handle_file_browser_resize(
     let touch_active_x = touches_opt
         .as_deref()
         .and_then(|t| t.iter().next().map(|touch| touch.position().x));
-    let touch_just_pressed_x = touches_opt
-        .as_deref()
-        .and_then(|t| t.iter_just_pressed().next().map(|touch| touch.position().x));
-    let cursor_x = window.cursor_position().map(|p| p.x);
+    let touch_just_pressed_pos = touches_opt.as_deref().and_then(|t| {
+        t.iter_just_pressed()
+            .next()
+            .map(bevy::input::touch::Touch::position)
+    });
+    let cursor_pos = window.cursor_position();
+    let cursor_x = cursor_pos.map(|p| p.x);
+    let cursor_in_panel_y = cursor_pos.is_some_and(|p| p.y >= panel_top_y);
     let prev_x = tracker.last_cursor_x;
     tracker.last_cursor_x = cursor_x;
 
@@ -534,15 +694,16 @@ pub fn handle_file_browser_resize(
     let handle_pressed = handle_q
         .iter()
         .any(|(i, _)| matches!(*i, Interaction::Pressed));
-    let near_edge_now =
-        cursor_x.is_some_and(|x| (x - current_w).abs() <= RESIZE_EDGE_GRAB_MARGIN_PX);
-    let near_edge_prev =
-        prev_x.is_some_and(|x| (x - current_w).abs() <= RESIZE_EDGE_GRAB_MARGIN_PX);
+    let near_edge_now = cursor_in_panel_y
+        && cursor_x.is_some_and(|x| (x - current_w).abs() <= RESIZE_EDGE_GRAB_MARGIN_PX);
+    let near_edge_prev = cursor_in_panel_y
+        && prev_x.is_some_and(|x| (x - current_w).abs() <= RESIZE_EDGE_GRAB_MARGIN_PX);
 
     let started_mouse = (mouse_just_pressed && (handle_hovered || near_edge_now || near_edge_prev))
         || (handle_pressed && !fb_state.is_resizing);
-    let started_touch = touch_just_pressed_x
-        .is_some_and(|x| (x - current_w).abs() <= RESIZE_EDGE_GRAB_MARGIN_PX * 1.5);
+    let started_touch = touch_just_pressed_pos.is_some_and(|pos| {
+        pos.y >= panel_top_y && (pos.x - current_w).abs() <= RESIZE_EDGE_GRAB_MARGIN_PX * 1.5
+    });
 
     if started_mouse || started_touch {
         if let Some(time) = time_opt.as_deref() {

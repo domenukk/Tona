@@ -45,12 +45,16 @@ fn extract_dart_default_starter_script(dart_src: &str) -> &str {
 #[test]
 fn test_ml67_starter_script_canonical_euclid_zero_warnings_and_dart_parity() {
     assert!(
-        DEFAULT_INITIAL_SCRIPT.contains("clap [x(3, 8)]"),
-        "DEFAULT_INITIAL_SCRIPT must use canonical `clap [x(3, 8)]`"
+        DEFAULT_INITIAL_SCRIPT.contains("// Neon Arcade 1994"),
+        "DEFAULT_INITIAL_SCRIPT must start with the Neon Arcade 1994 header"
     );
     assert!(
-        !DEFAULT_INITIAL_SCRIPT.contains("clap.euclid"),
-        "DEFAULT_INITIAL_SCRIPT must not use deprecated `clap.euclid(...)`"
+        DEFAULT_INITIAL_SCRIPT.contains("kick -> music_sc.sidechain"),
+        "DEFAULT_INITIAL_SCRIPT must use canonical explicit inline sidechain routing"
+    );
+    assert!(
+        !DEFAULT_INITIAL_SCRIPT.contains(".euclid("),
+        "DEFAULT_INITIAL_SCRIPT must not use deprecated `.euclid(...)` calls"
     );
 
     let dart_path = repo_root().join("tona/lib/src/core/constants/app_constants.dart");

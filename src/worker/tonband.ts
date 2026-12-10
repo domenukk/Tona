@@ -58,6 +58,10 @@
     TonaLiveSessionBridge?: {
       onSessionRecordingStoppedMessage?(msg: Record<string, unknown> | undefined): string | null;
       requestSetSessionRecordingArmed?(armed: boolean, hasPort: boolean, post: (m: Record<string, unknown>, a: boolean) => void): Promise<string>;
+      isFadingOut?(ctx: AudioContext | null): boolean;
+      resumeWithFade?(ctx: AudioContext | null): Promise<void>;
+      suspendWithFade?(ctx: AudioContext | null): Promise<void>;
+      bindLifecycleFadeHandlers?(getCtx: () => AudioContext | null, isPlaying: () => boolean): void;
     };
     TonbandBridge?: unknown;
     webkitAudioContext?: typeof AudioContext;
@@ -134,34 +138,39 @@
     if (d && d.type === "session_recording_stopped") lastSessionStateJson = g.TonaLiveSessionBridge?.onSessionRecordingStoppedMessage?.(d) ?? lastSessionStateJson;
     proc().recordPortTelemetry(state, ev, ctx);
   };
-  function ensureAudioContext(): AudioContext | null {
+  const bindFade = (): void => g.TonaLiveSessionBridge?.bindLifecycleFadeHandlers?.(() => audioCtx, () => state.isPlaying);
+  const resumeCtx = (ctx: AudioContext | null): unknown => g.TonaLiveSessionBridge?.resumeWithFade ? g.TonaLiveSessionBridge.resumeWithFade(ctx) : (ctx && ctx.state !== "running" && ctx.resume().catch((err: unknown) => console.warn("[TonbandBridge] resume:", err)));
+  const freshPlay = (m: Record<string, unknown>): Record<string, unknown> => (m.type === "set_playing" && m.playing ? { ...m, bpm: state.currentBpm, outputLatencySec: (state.outputLatencySec = outLatSec()) } : m);
+  function ensureAudioContext(activate = false, deferPlay = false): AudioContext | null {
     const Ctx = typeof AudioContext !== "undefined" ? AudioContext : g.webkitAudioContext;
     if (!audioCtx && typeof Ctx === "function") {
       try {
-        const ctx = (audioCtx = new Ctx());
-        proc().connectAudioNode(ctx, fetchWasmBytes(), (ev) => onWorkletMsg(ev, ctx), (node, wasmBytes, isFallback) => {
+        const ctx = (audioCtx = new Ctx()), sync = { active: true };
+        bindFade();
+        void (proc().connectAudioNode(ctx, fetchWasmBytes(), (ev) => onWorkletMsg(ev, ctx), (node, wasmBytes, isFallback) => {
           workletNode = (void (isFallback && ensureWindowWasm(wasmBytes)), proc().configureInputNodeChannels?.(node, activeInputChannelCount), transferStudioPort(node), node.port.postMessage({ type: "init_wasm", wasmBytes, sampleRate: ctx.sampleRate, outputLatencySec: outLatSec() }), node);
           connectMic();
-          while (pendingMessages.length > 0) workletNode.port.postMessage(pendingMessages.shift());
-          if (state.isPlaying) workletNode.port.postMessage({ type: "set_playing", playing: true, bpm: state.currentBpm, outputLatencySec: outLatSec() });
+          const sentPlay = pendingMessages.splice(0).reduce((acc, pm) => (node.port.postMessage(freshPlay(pm)), pm.type === "set_playing" ? Boolean(pm.playing) : acc), false);
+          if (state.isPlaying && !sentPlay && !(deferPlay && sync.active)) node.port.postMessage({ type: "set_playing", playing: true, bpm: state.currentBpm, outputLatencySec: (state.outputLatencySec = outLatSec()) });
           proc().preloadSample?.("drum_break_120bpm.wav", () => ctx, computePeaksCsv, samplePeaksCache, (m) => postToWorklet(m, false));
-        });
+        }), (sync.active = false));
       } catch (err: unknown) { return (console.warn("[TonbandBridge] AudioContext init failed:", err), null); }
     }
-    return (audioCtx && audioCtx.state !== "running" && audioCtx.resume().catch((err: unknown) => console.warn("[TonbandBridge] resume:", err)), audioCtx);
+    return (audioCtx && (audioCtx.state !== "running" || (activate && g.TonaLiveSessionBridge?.isFadingOut?.(audioCtx))) && void resumeCtx(audioCtx), audioCtx);
   }
   const postToWorklet = (msg: Record<string, unknown>, activate: boolean, transfer?: Transferable[]): void => {
-    const _c = (activate || audioCtx) && ensureAudioContext(); void _c;
+    const hadCtx = Boolean(audioCtx), _c = (activate || hadCtx) && ensureAudioContext(activate, msg.type === "set_playing" && Boolean(msg.playing)); void _c;
     if (!workletNode?.port) { pendingMessages.push(msg); return; }
     if (transfer && transfer.length > 0) { try { return workletNode.port.postMessage(msg, transfer); } catch (err: unknown) { console.debug("[TonbandBridge] transfer fallback:", err); } }
-    workletNode.port.postMessage(msg);
+    workletNode.port.postMessage(hadCtx ? msg : freshPlay(msg));
   };
   const syncClock = (): number => { const cur = proc().computeCurrentBeat(state, audioCtx); return (Object.assign(state, { currentBeat: cur, anchorBeat: cur, anchorTime: proc().nowClock(audioCtx) }), cur); };
   const secRef = (ref: unknown, idxKey: string): Record<string, unknown> => (typeof ref === "number" && Number.isFinite(ref) ? { [idxKey]: Math.max(0, Math.floor(ref)) } : { sectionName: String(ref || "0").trim().replace(/^#/, "") });
   const postSamplePcm = (name: string, xfer: Float32Array, sr: number, ch: number, csv: string): void => postToWorklet((proc().registerCustomSamplePath?.(name), void (csv && (samplePeaksCache.set(name, csv), samplePeaksCache.set(name.split("/").pop() || name, csv))), { type: "load_sample_pcm", sampleName: name, pcm: xfer, sampleRate: sr, channels: ch }), false, [xfer.buffer]);
   const bridge = {
-    init: (): void => (void fetchWasmBytes(), void proc()?.bindGestureUnlock?.(ensureAudioContext)),
-    resumeContext: (): unknown => audioCtx?.state === "suspended" && audioCtx.resume().catch((err: unknown) => console.warn("[TonbandBridge] resumeContext:", err)),
+    init: (): void => (void fetchWasmBytes(), bindFade(), void proc()?.bindGestureUnlock?.(() => ensureAudioContext(true))),
+    resumeContext: (): unknown => resumeCtx(audioCtx),
+    suspendContext: (): unknown => g.TonaLiveSessionBridge?.suspendWithFade ? g.TonaLiveSessionBridge.suspendWithFade(audioCtx) : audioCtx?.suspend?.().catch((err: unknown) => console.warn("[TonbandBridge] suspend:", err)),
     isContextSuspended: (): boolean => (audioCtx ? audioCtx.state === "suspended" : false),
     getWorkletNode: (): AudioWorkletNode | null => workletNode,
     getMessagePort: (): MessagePort | null => (workletNode ? workletNode.port : null),
@@ -197,9 +206,9 @@
     setCalibrationTestTone: (enabled: unknown, frequencyHz: unknown, levelDb: unknown): void => postToWorklet({ type: "set_calibration_test_tone", enabled: Boolean(enabled), frequencyHz: Number(frequencyHz || 440.0), levelDb: typeof levelDb === "number" ? levelDb : -12.0 }, Boolean(enabled)),
     setPlaying: (playing: unknown, bpm: unknown): void => {
       const next = Boolean(playing), nextBpm = Number(bpm) > 20.0 ? Number(bpm) : state.currentBpm, was = state.isPlaying, lat = outLatSec();
-      if (was === next && Math.abs(state.currentBpm - nextBpm) < 1e-6 && !state.pendingPausedSeek) return;
+      if (was === next && Math.abs(state.currentBpm - nextBpm) < 1e-6 && !(next && state.pendingPausedSeek)) return;
       const cur = syncClock(), seek = !was && next && Boolean(state.pendingPausedSeek);
-      postToWorklet((Object.assign(state, { isPlaying: next, currentBpm: nextBpm, outputLatencySec: lat, pendingPausedSeek: false }), seek ? { type: "set_playing", playing: next, bpm: nextBpm, beat: cur, outputLatencySec: lat } : { type: "set_playing", playing: next, bpm: nextBpm, outputLatencySec: lat }), next);
+      postToWorklet((Object.assign(state, { isPlaying: next, currentBpm: nextBpm, outputLatencySec: lat, pendingPausedSeek: next ? false : Boolean(state.pendingPausedSeek) }), seek ? { type: "set_playing", playing: next, bpm: nextBpm, beat: cur, outputLatencySec: lat } : { type: "set_playing", playing: next, bpm: nextBpm, outputLatencySec: lat }), next);
     },
     seekToBeat: (beat: unknown): void => { const t = Math.max(0.0, Number(beat || 0.0)); postToWorklet((Object.assign(state, { currentBeat: t, anchorBeat: t, anchorTime: proc().nowClock(audioCtx), hasWrappedLoop: state.loopEnabled && state.loopLen > 0.0 && t >= state.loopStart + state.loopLen, pendingPausedSeek: !state.isPlaying }), { type: "seek_to_beat_warm", targetBeat: t, preRollBeats: 0.25 }), false); },
     resetLoudnessMeter: (): void => postToWorklet({ type: "reset_loudness_meter" }, false),
@@ -280,6 +289,6 @@
     pickAndUploadAudioFile: (cb: (name: string) => void): void => proc().pickAudioFile((ab) => { const c = ensureAudioContext(); return c ? c.decodeAudioData(ab) : Promise.reject(new Error("No AudioContext")); }, computePeaksCsv, samplePeaksCache, (m) => postToWorklet(m, true), cb),
   };
   g.TonbandBridge = bridge;
-  proc()?.bindGestureUnlock?.(ensureAudioContext);
+  proc()?.bindGestureUnlock?.(() => ensureAudioContext(true));
   proc()?.bootWebAppShell?.();
 })();

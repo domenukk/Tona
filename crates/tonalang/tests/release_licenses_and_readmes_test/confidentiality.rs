@@ -300,12 +300,12 @@ fn default_tonalang_cargo_tree_has_zero_lgpl_server_or_plugin_crates() {
         .expect("tonalang [features] must define `native-codecs`");
     assert!(
         !native_codecs.iter().any(|f| f.contains("mp3")),
-        "tonalang `native-codecs` must not enable LGPL `mp3-lame`: {native_codecs:?}"
+        "tonalang `native-codecs` must keep `mp3` opt-in: {native_codecs:?}"
     );
     assert_eq!(
         features.arrays.get("mp3").map(Vec::as_slice),
-        Some(&[String::from("audio_engine/mp3-lame")][..]),
-        "tonalang must expose explicit opt-in `mp3 = [\"audio_engine/mp3-lame\"]`"
+        Some(&[String::from("audio_engine/mp3")][..]),
+        "tonalang must expose explicit opt-in `mp3 = [\"audio_engine/mp3\"]`"
     );
 
     let output = std::process::Command::new("cargo")
@@ -326,6 +326,7 @@ fn default_tonalang_cargo_tree_has_zero_lgpl_server_or_plugin_crates() {
         "hyper v",
         "tokio v",
         "vst3-sys",
+        "rusty_link",
         "agy-bridge",
         "libusb1-sys",
         "rusb v",

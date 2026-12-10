@@ -609,6 +609,26 @@ extension _PianoRollMarqueeAndToolsExt on _PianoRollTouchStudioState {
           return KeyEventResult.handled;
         }
       }
+      if (key == LogicalKeyboardKey.equal ||
+          key == LogicalKeyboardKey.add ||
+          key == LogicalKeyboardKey.numpadAdd) {
+        _applyPianoRollZoom(
+          nextHZoom: _horizontalZoom * kPianoRollZoomButtonHFactor,
+        );
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.minus ||
+          key == LogicalKeyboardKey.numpadSubtract) {
+        _applyPianoRollZoom(
+          nextHZoom: _horizontalZoom / kPianoRollZoomButtonHFactor,
+        );
+        return KeyEventResult.handled;
+      }
+      if (key == LogicalKeyboardKey.digit0 ||
+          key == LogicalKeyboardKey.numpad0) {
+        _setPianoRollZoom(1.0, 1.0, fitToView: true);
+        return KeyEventResult.handled;
+      }
     }
 
     if (!isMod && !isAlt) {
@@ -649,5 +669,118 @@ extension _PianoRollMarqueeAndToolsExt on _PianoRollTouchStudioState {
       }
     }
     return KeyEventResult.ignored;
+  }
+
+  double _resolveStepBeats(int totalSteps, double stepDurationBeats) =>
+      totalSteps <= 8
+          ? 1.0
+          : (stepDurationBeats > 0.0 ? stepDurationBeats : 0.25);
+
+  String _formatStepBeatRulerLabel(
+    int stepIndex,
+    int totalSteps,
+    double stepDurationBeats, {
+    double cellWidth = 64.0,
+    String? gridDivision,
+    double? beatOffsetOverride,
+  }) {
+    final activeGrid = (gridDivision ?? '').toUpperCase();
+    if (activeGrid == '1/8T' || activeGrid == '1/16T') {
+      final int stepsPerBeat = activeGrid == '1/8T' ? 3 : 6;
+      final int beatIdx = stepIndex ~/ stepsPerBeat;
+      final int sub = (stepIndex % stepsPerBeat) + 1;
+      final int bar = (beatIdx ~/ 4) + 1;
+      final int beatInBar = (beatIdx % 4) + 1;
+      if (sub == 1) return cellWidth < 30.0 ? '$beatInBar' : '$bar.$beatInBar';
+      return cellWidth < 30.0 ? 't' : '.${sub}t';
+    }
+    final ts = controller.transport.timeSignature;
+    final slash = ts.indexOf('/');
+    final tsNum =
+        slash > 0 ? (int.tryParse(ts.substring(0, slash).trim()) ?? 4) : 4;
+    final bpb = _resolvePianoRollBeatsPerBar(ts);
+    if (tsNum > 4 && totalSteps == 16) {
+      final beatIdx = (stepIndex * tsNum / totalSteps).floor();
+      final beatInBar = beatIdx + 1;
+      final firstStepOfBeat = ((beatIdx * totalSteps) / tsNum).ceil();
+      if (stepIndex == firstStepOfBeat) {
+        return cellWidth < 30.0 ? '$beatInBar' : '1.$beatInBar';
+      }
+      final sub = (stepIndex - firstStepOfBeat) + 1;
+      if (cellWidth < 30.0) return '·';
+      return cellWidth < 52.0 ? '.$sub' : '1.$beatInBar.$sub';
+    }
+    final beatOffset =
+        beatOffsetOverride ??
+        (stepIndex * _resolveStepBeats(totalSteps, stepDurationBeats));
+    final bar = (beatOffset / bpb).floor() + 1;
+    final beatInBar = (beatOffset % bpb).floor() + 1;
+    final sixteenth =
+        (((beatOffset - beatOffset.floor()) * 4.0).round() % 4) + 1;
+    if (cellWidth < 30.0) {
+      if (sixteenth != 1) return '·';
+      final isMultiBar =
+          (totalSteps * _resolveStepBeats(totalSteps, stepDurationBeats)) >
+          bpb + 1e-4;
+      if (isMultiBar) {
+        return beatInBar == 1
+            ? (cellWidth >= 22.0 ? '$bar.1' : '$bar')
+            : '.$beatInBar';
+      }
+      return '$beatInBar';
+    }
+    if (sixteenth == 1) return '$bar.$beatInBar';
+    if (cellWidth < 52.0) return '.$sixteenth';
+    return '$bar.$beatInBar.$sixteenth';
+  }
+
+  static bool _isMelodicInstrumentModule(String rawType) {
+    final t = rawType.toLowerCase();
+    return !t.contains('drum') &&
+        !t.contains('audio') &&
+        !t.contains('sampler') &&
+        !t.contains('bus') &&
+        !t.contains('return');
+  }
+
+  void _createMelodicClipFromEmptyState() {
+    final controller = widget.controller;
+    String? targetTrack;
+    final selectedId = controller.selectedInstrumentId?.trim();
+    if (selectedId != null && selectedId.isNotEmpty) {
+      final selectedInst =
+          controller.lens.instruments
+              .where(
+                (i) => i.instrumentId.toLowerCase() == selectedId.toLowerCase(),
+              )
+              .firstOrNull;
+      if (selectedInst != null &&
+          _isMelodicInstrumentModule(selectedInst.moduleType)) {
+        targetTrack = selectedInst.instrumentId;
+      }
+    }
+    targetTrack ??=
+        controller.lens.instruments
+            .where((i) => _isMelodicInstrumentModule(i.moduleType))
+            .firstOrNull
+            ?.instrumentId;
+    if (targetTrack != null) {
+      final sigParts = controller.transport.timeSignature.split('/');
+      final numVal =
+          sigParts.length == 2 ? int.tryParse(sigParts[0].trim()) : null;
+      final denVal =
+          sigParts.length == 2 ? int.tryParse(sigParts[1].trim()) : null;
+      final barBeats =
+          (numVal != null && denVal != null && numVal > 0 && denVal > 0)
+              ? numVal * (4.0 / denVal)
+              : 4.0;
+      controller.createEmptyLaneClip(
+        trackId: targetTrack,
+        startBeat: controller.currentBeat,
+        durationBeats: barBeats,
+      );
+    } else {
+      controller.spawnInstrument(varName: 'lead', moduleType: 'PolySynth');
+    }
   }
 }

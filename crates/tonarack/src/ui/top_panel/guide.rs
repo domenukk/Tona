@@ -8,7 +8,7 @@ use bevy::{
 use md_tmpl::include_template;
 use vut::Interaction;
 
-use super::{BpmDisplay, BpmDisplayBox, EditMenu, FileMenu};
+use super::{BpmDisplay, BpmDisplayBox};
 #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
 use crate::audio::persistence::LoadGraphEvent;
 use crate::{
@@ -128,16 +128,6 @@ fn apply_new_bpm(
     }
 }
 
-type DropdownCloseQuery<'w, 's> = Query<
-    'w,
-    's,
-    &'static mut Node,
-    (
-        Or<(With<FileMenu>, With<EditMenu>)>,
-        Without<GraphEditorWorld>,
-    ),
->;
-
 type GuideBtnQueries<'w, 's> = (
     Query<'w, 's, &'static Interaction, (Changed<Interaction>, With<HelpGuideButton>)>,
     Query<'w, 's, &'static Interaction, (Changed<Interaction>, With<EditMenuItemFit>)>,
@@ -150,7 +140,6 @@ type ViewportFitQueries<'w, 's> = (
     Option<ResMut<'w, InteractionState>>,
     Query<'w, 's, &'static Window, With<PrimaryWindow>>,
     Query<'w, 's, &'static mut Node, With<GraphEditorWorld>>,
-    DropdownCloseQuery<'w, 's>,
 );
 
 type DocModalQueries<'w, 's> = (
@@ -201,7 +190,8 @@ fn handle_bpm_direct_edit(
     key_events: &mut MessageReader<'_, '_, KeyboardInput>,
     bpm_q: &mut Query<(&Interaction, &mut Text), With<BpmDisplay>>,
     box_q: &mut Query<&mut BorderColor, With<BpmDisplayBox>>,
-) {
+    oled_border: Color,
+) -> (bool, bool) {
     let any_hovered_or_pressed = bpm_q
         .iter()
         .any(|(i, _)| matches!(*i, Interaction::Pressed | Interaction::Hovered));
@@ -238,9 +228,9 @@ fn handle_bpm_direct_edit(
                     bpm_edit.editing = true;
                     bpm_edit.buffer.clear();
                 }
-                sync_bpm_edit_visuals(bpm_edit, ctx.transport.bpm, bpm_q, box_q);
+                sync_bpm_edit_visuals(bpm_edit, ctx.transport.bpm, bpm_q, box_q, oled_border);
                 key_events.clear();
-                return;
+                return (false, false);
             }
         }
     }
@@ -256,18 +246,26 @@ fn handle_bpm_direct_edit(
         }
         bpm_edit.editing = false;
         bpm_edit.buffer.clear();
-        sync_bpm_edit_visuals(bpm_edit, ctx.transport.bpm, bpm_q, box_q);
+        sync_bpm_edit_visuals(bpm_edit, ctx.transport.bpm, bpm_q, box_q, oled_border);
         key_events.clear();
-        return;
+        return (false, false);
     }
 
     if !bpm_edit.editing {
-        key_events.clear();
-        return;
+        let mut question_char = false;
+        for ev in key_events.read() {
+            if ev.state == ButtonState::Pressed
+                && matches!(&ev.logical_key, bevy::input::keyboard::Key::Character(s) if s.as_str() == "?")
+            {
+                question_char = true;
+            }
+        }
+        return (false, question_char);
     }
 
     let mut committed: Option<f32> = None;
     let mut cancelled = false;
+    let mut escaped = false;
     for ev in key_events.read() {
         if ev.state != ButtonState::Pressed {
             continue;
@@ -281,6 +279,7 @@ fn handle_bpm_direct_edit(
             }
             KeyCode::Escape => {
                 cancelled = true;
+                escaped = true;
             }
             KeyCode::Backspace => {
                 bpm_edit.buffer.pop();
@@ -311,7 +310,8 @@ fn handle_bpm_direct_edit(
         bpm_edit.editing = false;
         bpm_edit.buffer.clear();
     }
-    sync_bpm_edit_visuals(bpm_edit, ctx.transport.bpm, bpm_q, box_q);
+    sync_bpm_edit_visuals(bpm_edit, ctx.transport.bpm, bpm_q, box_q, oled_border);
+    (escaped, false)
 }
 
 fn sync_bpm_edit_visuals(
@@ -319,14 +319,18 @@ fn sync_bpm_edit_visuals(
     current_bpm: f32,
     bpm_q: &mut Query<(&Interaction, &mut Text), With<BpmDisplay>>,
     box_q: &mut Query<&mut BorderColor, With<BpmDisplayBox>>,
+    oled_border: Color,
 ) {
     let border_col = if bpm_edit.editing {
         BPM_EDIT_BORDER
     } else {
-        crate::ui::theme::Theme::OLED_BORDER
+        oled_border
     };
+    let target_border = BorderColor::from(border_col);
     for mut bc in &mut *box_q {
-        *bc = BorderColor::from(border_col);
+        if *bc != target_border {
+            *bc = target_border;
+        }
     }
     let display_str = if bpm_edit.editing {
         if bpm_edit.buffer.is_empty() {
@@ -348,16 +352,17 @@ type GuideInputAndGuard<'w, 's> = (
     Option<Res<'w, ButtonInput<KeyCode>>>,
     Option<Res<'w, AssetServer>>,
     NonBpmTextInputOrModalGuard<'w, 's>,
+    Option<ResMut<'w, crate::ui::keybindings::EscapeKeyLatch>>,
     GuideModeRefs<'w>,
 );
 
-/// Handles `Guide` (`?` via `md-tmpl`), `Bar` rewind, direct BPM numeric entry, `Fit Patch` (`Home`), and `Import Patch...`.
+/// Handles `Guide` (`?` via `md-tmpl`), `Bar` rewind, direct BPM numeric entry, `Fit Patch` (`Home`), and `Import...`.
 pub fn handle_top_panel_guide_and_utility_actions(
     mut commands: Commands,
     (guide_btn_q, fit_btn_q, import_btn_q, rewind_btn_q): GuideBtnQueries,
-    (keyboard, asset_server, guard, (theme_mode, cable_mode, touches)): GuideInputAndGuard,
+    (keyboard, asset_server, guard, mut escape_latch, (theme_mode, cable_mode, touches)): GuideInputAndGuard,
     (doc_modal_q, children_q, overlay_cam_q): DocModalQueries,
-    (mut tonarack_state, mut interaction_state, window_q, mut world_style_q, mut dropdown_q): ViewportFitQueries,
+    (mut tonarack_state, mut interaction_state, window_q, mut world_style_q): ViewportFitQueries,
     (
         mut bpm_edit,
         mut transport,
@@ -390,7 +395,9 @@ pub fn handle_top_panel_guide_and_utility_actions(
         .is_some_and(|m| m.just_pressed(MouseButton::Left))
         || touches.as_deref().is_some_and(Touches::any_just_pressed);
 
-    handle_bpm_direct_edit(
+    let active_theme = WorkspaceThemeMode::resolve(theme_mode.as_deref());
+    let oled_border = active_theme.palette().oled_border;
+    let (bpm_escaped, question_char_pressed) = handle_bpm_direct_edit(
         &mut bpm_edit,
         &mut BpmEditTargetCtx {
             transport: &mut transport,
@@ -401,7 +408,19 @@ pub fn handle_top_panel_guide_and_utility_actions(
         &mut key_events,
         &mut bpm_q,
         &mut box_q,
+        oled_border,
     );
+    if !bpm_edit.editing {
+        let target_border = BorderColor::from(oled_border);
+        for mut bc in &mut box_q {
+            if *bc != target_border {
+                *bc = target_border;
+            }
+        }
+    }
+    if bpm_escaped && let Some(ref mut latch) = escape_latch {
+        latch.consume();
+    }
 
     if rewind_btn_q.iter().any(|i| *i == Interaction::Pressed) {
         if let Some(ref mut bridge) = sync_bridge {
@@ -415,15 +434,14 @@ pub fn handle_top_panel_guide_and_utility_actions(
 
     let shortcut_allowed = !guard.is_blocking_shortcuts() && !bpm_edit.editing;
     let shift_slash = shortcut_allowed
-        && keyboard.as_deref().is_some_and(|kb| {
-            kb.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight])
-                && kb.just_pressed(KeyCode::Slash)
-        });
+        && (question_char_pressed
+            || keyboard.as_deref().is_some_and(|kb| {
+                kb.any_pressed([KeyCode::ShiftLeft, KeyCode::ShiftRight])
+                    && kb.just_pressed(KeyCode::Slash)
+            }));
     let guide_clicked = guide_btn_q.iter().any(|i| *i == Interaction::Pressed);
     if guide_clicked || shift_slash {
-        for mut n in &mut dropdown_q {
-            n.display = Display::None;
-        }
+        commands.queue(super::close_top_panel_dropdowns);
         if !doc_modal_q.is_empty() {
             for ent in &doc_modal_q {
                 commands_despawn_recursive(ent, &mut commands, &children_q);
@@ -431,6 +449,7 @@ pub fn handle_top_panel_guide_and_utility_actions(
         } else if let (Some(assets), Some(cam)) =
             (asset_server.as_deref(), overlay_cam_q.iter().next())
         {
+            commands.queue(super::close_other_modals_world);
             let is_touch_profile = primary_win.is_some_and(|w| w.width() < 960.0)
                 || touches
                     .as_deref()
@@ -458,9 +477,7 @@ pub fn handle_top_panel_guide_and_utility_actions(
     if (fit_clicked || home_pressed)
         && let Some(state) = tonarack_state.as_deref()
     {
-        for mut n in &mut dropdown_q {
-            n.display = Display::None;
-        }
+        commands.queue(super::close_top_panel_dropdowns);
         if let (Some(bounds), Some(window)) = (
             crate::ui::library::calculate_graph_bounds(state),
             primary_win,
@@ -470,9 +487,7 @@ pub fn handle_top_panel_guide_and_utility_actions(
     }
 
     if import_btn_q.iter().any(|i| *i == Interaction::Pressed) {
-        for mut n in &mut dropdown_q {
-            n.display = Display::None;
-        }
+        commands.queue(super::close_top_panel_dropdowns);
         #[cfg(target_arch = "wasm32")]
         {
             crate::audio::persistence::spawn_web_patch_upload_dialog(
@@ -483,7 +498,7 @@ pub fn handle_top_panel_guide_and_utility_actions(
         #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
         {
             if let Some(path) = rfd::FileDialog::new()
-                .add_filter("Tona Patch", &["json"])
+                .add_filter("Tona Patch", &["json", "zip"])
                 .set_title("Import Patch")
                 .pick_file()
             {

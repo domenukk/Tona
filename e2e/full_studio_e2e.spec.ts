@@ -2,6 +2,10 @@ import { test, expect } from '@playwright/test';
 import { spawn, type ChildProcess } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import {
+  ensureTonbandWasmScriptLoaded,
+  type TonbandWasmGlobalScope,
+} from './tonband_wasm_helper';
 
 let PORT = 8098;
 let BASE_URL = process.env.TONA_STUDIO_URL ?? `http://127.0.0.1:${PORT}`;
@@ -75,18 +79,11 @@ test.describe('Full End-to-End Studio Verification Suite (Audio, AST, Clips, Loo
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto(BASE_URL, { waitUntil: 'load', timeout: 30_000 });
+    await ensureTonbandWasmScriptLoaded(page);
 
     const wasmAudioResult = await page.evaluate(async () => {
-      if ((0, eval)('typeof tonband_wasm_bindgen') === 'undefined') {
-        await new Promise<void>((resolve, reject) => {
-          const s = document.createElement('script');
-          s.src = '/pkg/tonband_wasm.js';
-          s.onload = () => resolve();
-          s.onerror = () => reject(new Error('Failed to load /pkg/tonband_wasm.js'));
-          document.head.appendChild(s);
-        });
-      }
-      const bg = (0, eval)('tonband_wasm_bindgen');
+      const bg = (globalThis as unknown as TonbandWasmGlobalScope).tonband_wasm_bindgen;
+      if (!bg) throw new Error('tonband_wasm_bindgen missing on globalThis');
       await bg('/pkg/tonband_wasm_bg.wasm');
 
       const sr = 48000;
@@ -424,6 +421,7 @@ song {
     page,
   }) => {
     await page.goto(BASE_URL, { waitUntil: 'load', timeout: 30_000 });
+    await ensureTonbandWasmScriptLoaded(page);
 
     const mixerResult = await page.evaluate(async () => {
       const channel = new MessageChannel();
@@ -529,7 +527,8 @@ sub > out
       );
       worker.terminate();
 
-      const bg = (0, eval)('tonband_wasm_bindgen');
+      const bg = (globalThis as unknown as TonbandWasmGlobalScope).tonband_wasm_bindgen;
+      if (!bg) throw new Error('tonband_wasm_bindgen missing on globalThis');
       await bg('/pkg/tonband_wasm_bg.wasm');
 
       const rtFull = new bg.WasmAudioRuntime(48000);
@@ -734,6 +733,7 @@ lead > out
     const sessionId = `punchfx_${Date.now()}`;
     const wsUrl = `${BASE_URL.replace(/^http/, 'ws')}/ws/session/${sessionId}`;
     await page.goto(`${BASE_URL}/#s=${sessionId}`, { waitUntil: 'load', timeout: 30_000 });
+    await ensureTonbandWasmScriptLoaded(page);
 
     const punchInResult = await page.evaluate(
       async ({ baseUrl, wsEndpoint, sid }) => {
@@ -834,7 +834,8 @@ lead > out
         worker.terminate();
 
         const bakedCode = String(bakeResp?.code ?? '');
-        const bg = (0, eval)('tonband_wasm_bindgen');
+        const bg = (globalThis as unknown as TonbandWasmGlobalScope).tonband_wasm_bindgen;
+        if (!bg) throw new Error('tonband_wasm_bindgen missing on globalThis');
         await bg('/pkg/tonband_wasm_bg.wasm');
         const rt = new bg.WasmAudioRuntime(48000);
         const loadSummary = JSON.parse(rt.load_script(bakedCode));
@@ -869,6 +870,7 @@ lead > out
     page,
   }) => {
     await page.goto(BASE_URL, { waitUntil: 'load', timeout: 30_000 });
+    await ensureTonbandWasmScriptLoaded(page);
 
     const stemsResult = await page.evaluate(async () => {
       const channel = new MessageChannel();
@@ -950,7 +952,8 @@ lead = PolySynth(waveform: #saw, cutoff: 1450hz, res: 0.45)
       const mergedMain = String(mergeResp?.code ?? '');
       worker.terminate();
 
-      const bg = (0, eval)('tonband_wasm_bindgen');
+      const bg = (globalThis as unknown as TonbandWasmGlobalScope).tonband_wasm_bindgen;
+      if (!bg) throw new Error('tonband_wasm_bindgen missing on globalThis');
       await bg('/pkg/tonband_wasm_bg.wasm');
       const rt = new bg.WasmAudioRuntime(48000);
       const summary = JSON.parse(rt.load_script(mergedMain));

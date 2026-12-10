@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import '../../core/bridge/tona_studio_controller.dart';
 import '../../core/models/studio_models.dart';
 
+export '../../core/models/tona_unit.dart' show TonaUnit;
+
 /// Canonical `SPEC.md` §Lanes automation curve shapes (`#smooth`, `#lin`, `#exp`, `#step`).
 enum AutomationSpecCurveTag {
   smooth('#smooth', 'Smooth', 'Smooth Cubic Curve', TonaIcon.curveSmooth),
@@ -60,38 +62,6 @@ enum AutomationSpecCurveTag {
   };
 }
 
-/// Physical unit for automation lane parameters with formatting support.
-enum AutomationUnit {
-  hz('Hz'),
-  db('dB'),
-  percent('%'),
-  bpm('BPM'),
-  linear('');
-
-  const AutomationUnit(this.symbol);
-  final String symbol;
-
-  /// Formats a raw numeric value into its natural human-readable unit representation.
-  String formatValue(double val) {
-    switch (this) {
-      case AutomationUnit.hz:
-        if (val >= 1000.0) {
-          return '${(val / 1000.0).toStringAsFixed(1)} kHz';
-        }
-        return '${val.toStringAsFixed(0)} Hz';
-      case AutomationUnit.db:
-        final prefix = val > 0 ? '+' : '';
-        return '$prefix${val.toStringAsFixed(1)} dB';
-      case AutomationUnit.percent:
-        return '${val.toStringAsFixed(1)}%';
-      case AutomationUnit.bpm:
-        return '${val.toStringAsFixed(1)} BPM';
-      case AutomationUnit.linear:
-        return val.toStringAsFixed(2);
-    }
-  }
-}
-
 /// Immutable data point on an automation lane.
 @immutable
 class AutomationPointData {
@@ -138,7 +108,7 @@ class AutomationLaneData {
 
   final int laneId;
   final String parameterPath;
-  final AutomationUnit unit;
+  final TonaUnit unit;
   final double minValue;
   final double maxValue;
   final double defaultValue;
@@ -152,7 +122,7 @@ typedef AutomationLaneSpec =
       String label,
       String targetPath,
       String paramName,
-      AutomationUnit unit,
+      TonaUnit unit,
       double minVal,
       double maxVal,
     });
@@ -160,11 +130,11 @@ typedef AutomationLaneSpec =
 /// Converts normalized `[0.0, 1.0]` automation value into physical domain value.
 double normToAutomationDomain(
   double norm,
-  AutomationUnit unit,
+  TonaUnit unit,
   double minVal,
   double maxVal,
 ) =>
-    (unit == AutomationUnit.hz && minVal > 0.0 && maxVal > minVal)
+    (unit == TonaUnit.hz && minVal > 0.0 && maxVal > minVal)
         ? (minVal * math.pow(maxVal / minVal, norm.clamp(0.0, 1.0)))
             .toDouble()
             .clamp(minVal, maxVal)
@@ -173,11 +143,11 @@ double normToAutomationDomain(
 /// Converts physical domain automation value into normalized `[0.0, 1.0]` height.
 double automationDomainToNorm(
   double val,
-  AutomationUnit unit,
+  TonaUnit unit,
   double minVal,
   double maxVal,
 ) =>
-    (unit == AutomationUnit.hz && minVal > 0.0 && maxVal > minVal)
+    (unit == TonaUnit.hz && minVal > 0.0 && maxVal > minVal)
         ? (math.log(val.clamp(minVal, maxVal) / minVal) /
                 math.log(maxVal / minVal))
             .clamp(0.0, 1.0)
@@ -198,7 +168,7 @@ AutomationLaneSpec buildAutomationLaneSpecForTarget(
       label: 'Master Tempo (BPM)',
       targetPath: 'bpm',
       paramName: 'bpm',
-      unit: AutomationUnit.bpm,
+      unit: TonaUnit.bpm,
       minVal: 60.0,
       maxVal: 220.0,
     );
@@ -206,31 +176,30 @@ AutomationLaneSpec buildAutomationLaneSpecForTarget(
   final dot = clean.indexOf('.');
   final paramName = dot > 0 ? clean.substring(dot + 1) : clean;
   final pLow = paramName.toLowerCase();
-  final uLow = (unitHint ?? '').toLowerCase().replaceFirst('.', '');
+  final parsedHint = TonaUnit.parse(unitHint);
   final unit =
-      (uLow == 'hz' ||
-              uLow == 'khz' ||
+      (parsedHint.isFrequency ||
               pLow.endsWith('cutoff') ||
               pLow.endsWith('freq'))
-          ? AutomationUnit.hz
-          : ((uLow == 'db' ||
+          ? TonaUnit.hz
+          : ((parsedHint == TonaUnit.db ||
                   pLow.endsWith('gain') ||
                   pLow.endsWith('volume') ||
                   pLow.contains('send_'))
-              ? AutomationUnit.db
-              : AutomationUnit.percent);
+              ? TonaUnit.db
+              : TonaUnit.percent);
   final (minV, maxV) = switch (unit) {
-    AutomationUnit.hz => (20.0, 20000.0),
-    AutomationUnit.db => (-24.0, 6.0),
-    AutomationUnit.bpm => (60.0, 220.0),
+    TonaUnit.hz => (20.0, 20000.0),
+    TonaUnit.db => (-24.0, 6.0),
+    TonaUnit.bpm => (60.0, 220.0),
     _ => (0.0, 100.0),
   };
   return (
     label:
         displayLabel ??
-        (unit == AutomationUnit.hz
+        (unit == TonaUnit.hz
             ? '$paramName (Hz)'
-            : (unit == AutomationUnit.db ? '$paramName (dB)' : paramName)),
+            : (unit == TonaUnit.db ? '$paramName (dB)' : paramName)),
     targetPath: clean,
     paramName: paramName,
     unit: unit,
@@ -293,9 +262,10 @@ List<AutomationLaneSpec> resolveTrackAutomationLaneSpecs({
         v.ownerId == targetTrackId &&
         v.ownerId != 'global') {
       final rawUnit = (v.unit ?? '').toLowerCase().replaceFirst('.', '');
+      final parsedUnit = TonaUnit.parse(v.unit);
       final unit =
-          (rawUnit == 'khz' || v.paramName.toLowerCase() == 'cutoff')
-              ? 'hz'
+          (parsedUnit == TonaUnit.khz || v.paramName.toLowerCase() == 'cutoff')
+              ? TonaUnit.hz.suffix
               : rawUnit;
       addSpec(
         buildAutomationLaneSpecForTarget(
@@ -384,7 +354,7 @@ double resolveBaseAutomationNormForTrack(
     if (paramName == 'cutoff') {
       return automationDomainToNorm(
         lensVal!.frequencyHzValue ?? lensVal.numericValue!,
-        AutomationUnit.hz,
+        TonaUnit.hz,
         20.0,
         20000.0,
       ).clamp(0.02, 0.98);
@@ -397,7 +367,7 @@ double resolveBaseAutomationNormForTrack(
   return paramName == 'cutoff'
       ? automationDomainToNorm(
         controller.activeTrackFilterCutoffHz,
-        AutomationUnit.hz,
+        TonaUnit.hz,
         20.0,
         20000.0,
       ).clamp(0.02, 0.98)
@@ -582,7 +552,9 @@ double? _parseAutomationValueToken(String rawVal) {
   final parsed = _parseNumericPrefix(rawVal);
   if (parsed == null) return null;
   final (double numVal, String unit) = parsed;
-  if (unit == 'khz') return numVal * 1000.0;
+  if (TonaUnit.parse(unit) == TonaUnit.khz) {
+    return numVal * TonaUnit.khzToHzScale;
+  }
   return numVal;
 }
 

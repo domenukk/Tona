@@ -183,8 +183,16 @@ fn attach_chip_observers(
               mut state_q: ChipToggleQuery<'_, '_>,
               mut text_q: Query<'_, '_, (&mut TextColor, &mut ThemedColor), Without<ChipState>>,
               focus_mgr: Option<ResMut<'_, crate::focus::FocusManager>>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               theme: Res<'_, ThemeTokens>,
               mut commands: Commands<'_, '_>| {
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
+                return;
+            }
             trigger.propagate(false);
             if let Some(mut fm) = focus_mgr {
                 crate::focus::set_focus_from_pointer(&mut fm, &mut commands, widget_entity);

@@ -736,8 +736,8 @@ const ZOOM_MID_GESTURE_COOLDOWN_FRAMES: u8 = 3;
 /// Predictive lead multiplier when committing higher-res glyphs mid-zoom-in (capped by `target_zoom`)
 /// so the GPU residual stays `<= 1.0` (sharp downsampling) across the next zoom frames.
 const ZOOM_MID_GESTURE_LEAD_FACTOR: f32 = 1.15;
-/// Maximum cached `FontAtlasKey` entries before evicting stale zoom-tier atlases.
-const MAX_CACHED_FONT_ATLAS_KEYS: usize = 8;
+/// Maximum cached `FontAtlasKey` entries before evicting stale zoom-tier atlases when settled.
+const MAX_CACHED_FONT_ATLAS_KEYS: usize = 32;
 /// Quantum step (`0.025`) used for navigated `UiScale` raster tiers so zoom gestures reuse atlases.
 const RASTER_UI_SCALE_QUANTUM: f32 = 0.025;
 
@@ -909,10 +909,12 @@ pub fn sync_graph_scale(mut params: SyncGraphScaleParams) {
             params.cache.stationary_frames,
             params.cache.frames_since_commit,
         ) {
-            evict_stale_font_atlases(
-                params.font_atlas_set.as_deref_mut(),
-                params.images.as_deref_mut(),
-            );
+            if params.cache.stationary_frames >= ZOOM_SETTLE_FRAMES_REQUIRED {
+                evict_stale_font_atlases(
+                    params.font_atlas_set.as_deref_mut(),
+                    params.images.as_deref_mut(),
+                );
+            }
             params.ui_scale.0 = next_raster;
             params.cache.frames_since_commit = 0;
         }
@@ -993,20 +995,24 @@ pub fn debug_widget_probe(
 pub struct GraphEditorPlugin;
 impl Plugin for GraphEditorPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(PreStartup, spawn_graph_editor).add_systems(
-            PostUpdate,
-            (
-                assign_ui_targets,
-                repair_orphan_global_transforms,
-                ApplyDeferred,
-                sync_world_transform_from_style,
-                propagate_render_layers,
-                sync_cable_camera,
-                clip_cameras_to_canvas,
+        app.add_systems(PreStartup, spawn_graph_editor)
+            .add_systems(
+                PostUpdate,
+                sync_cable_camera.before(bevy::camera::CameraUpdateSystems),
             )
-                .chain()
-                .after(bevy::ui::UiSystems::Layout)
-                .before(bevy::transform::TransformSystems::Propagate),
-        );
+            .add_systems(
+                PostUpdate,
+                (
+                    assign_ui_targets,
+                    repair_orphan_global_transforms,
+                    ApplyDeferred,
+                    sync_world_transform_from_style,
+                    propagate_render_layers,
+                    clip_cameras_to_canvas,
+                )
+                    .chain()
+                    .after(bevy::ui::UiSystems::Layout)
+                    .before(bevy::transform::TransformSystems::Propagate),
+            );
     }
 }

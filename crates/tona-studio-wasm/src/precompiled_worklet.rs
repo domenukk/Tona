@@ -200,7 +200,10 @@ pub(crate) fn compile_worklet_graph_with_worker(
     active_worker: Option<&WasmStudioWorker>,
 ) -> WorkletCompileResponse {
     let norm_pid = canonical_cache_project_id(project_id);
-    if let Some(cached_json) = lookup_cached_graph_json(&norm_pid, source) {
+    let has_custom_resolution =
+        active_worker.is_some_and(WasmStudioWorker::has_custom_host_resolution);
+    if !has_custom_resolution && let Some(cached_json) = lookup_cached_graph_json(&norm_pid, source)
+    {
         return WorkletCompileResponse {
             ok: true,
             compiled_graph_json: Some(cached_json),
@@ -208,13 +211,31 @@ pub(crate) fn compile_worklet_graph_with_worker(
             cache_hit: true,
         };
     }
+    if has_custom_resolution && let Some(w) = active_worker {
+        let resolved = w.compile_with_host_resolution(source);
+        return pack_compile_result(
+            &resolved,
+            &norm_pid,
+            source,
+            false,
+            Some(&w.core.state().workspace_files),
+        );
+    }
     let ws_files = active_worker.map(|w| &w.core.state().workspace_files);
+    if let Some(ws) = ws_files {
+        if worker_holds_matching_compiled_graph(active_worker, project_id, &norm_pid, source) {
+            let cached_arc = tonalang::lens::compile_cached_arc_with_virtual_files(source, ws);
+            return pack_compile_result(&cached_arc, &norm_pid, source, true, Some(ws));
+        }
+        let fresh = tonalang::compile_with_virtual_files(source, ws);
+        return pack_compile_result(&fresh, &norm_pid, source, false, Some(ws));
+    }
     if worker_holds_matching_compiled_graph(active_worker, project_id, &norm_pid, source) {
         let cached_arc = compile_cached_arc(source);
-        return pack_compile_result(&cached_arc, &norm_pid, source, true, ws_files);
+        return pack_compile_result(&cached_arc, &norm_pid, source, true, None);
     }
     let fresh = compile(source);
-    pack_compile_result(&fresh, &norm_pid, source, false, ws_files)
+    pack_compile_result(&fresh, &norm_pid, source, false, None)
 }
 
 /// Serializes a [`WorkletCompileResponse`] to JSON with logged error handling.
@@ -255,7 +276,11 @@ mod tests {
 
     #[test]
     fn test_compile_worklet_graph_cold_compile_and_repeat_cache_hit() {
+        let _guard = crate::TEST_GLOBAL_WORKER_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         clear_thread_cache();
+        tona_studio_wasm_init_for_project("ml106c_alpha");
         let src = r#"bpm: 132
 kick = Drum(#kick)
 lead = PolySynth(cutoff: 1.4khz)
@@ -319,6 +344,9 @@ bass = PolySynth()
 
     #[test]
     fn test_compile_worklet_graph_error_preserves_cached_last_known_good_and_bounds_lru() {
+        let _guard = crate::TEST_GLOBAL_WORKER_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         clear_thread_cache();
         tona_studio_wasm_init_for_project("ml106c_err_proj");
         let good_src = r#"bpm: 128

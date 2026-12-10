@@ -135,16 +135,22 @@ extension _AdaptiveStudioViewportSheetsExt on _AdaptiveStudioViewportState {
         onTap: () => _openMobileRightDockSheet(context, RightDockTab.history),
       ),
       (
-        key: const Key('mobile_more_sheet_projects'),
-        icon: TonaIcon.musicLibrary,
-        label: 'Projects',
-        onTap: () => ProjectManagerDialog.show(context, ctrl),
+        key: const Key('mobile_more_sheet_new_song'),
+        icon: TonaIcon.add,
+        label: 'New Song',
+        onTap:
+            () => unawaited(
+              ctrl.createNewProject(
+                title: 'Untitled Song',
+                initialScript: AppConstants.emptySongScript,
+              ),
+            ),
       ),
       (
-        key: const Key('mobile_more_sheet_presets'),
-        icon: TonaIcon.folderPresets,
-        label: 'Presets',
-        onTap: () => openScopedDialog(PresetBrowserDialog(controller: ctrl)),
+        key: const Key('mobile_more_sheet_projects'),
+        icon: TonaIcon.musicLibrary,
+        label: 'Songs',
+        onTap: () => ProjectManagerDialog.show(context, ctrl),
       ),
       (
         key: const Key('mobile_more_sheet_preferences'),

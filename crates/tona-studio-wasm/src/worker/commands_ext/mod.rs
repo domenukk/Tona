@@ -23,7 +23,10 @@ use super::AUDIO_WORKLET_PORT;
 use super::{MAX_OUTBOX_MESSAGES, WasmStudioWorker, now_epoch_ms};
 use crate::{
     idb_store::IdbRecord,
-    opfs_store::{GLOBAL_USER_DEVICE_PRESETS_KEY, JJ_REPO_NAMED_BLOB, normalize_project_id},
+    opfs_store::{
+        GLOBAL_USER_DEVICE_PRESETS_KEY, GLOBAL_USER_SONG_PRESETS_KEY, JJ_REPO_NAMED_BLOB,
+        normalize_project_id,
+    },
     wasm_dtos::{
         WorkletCalibrationToneCmd, WorkletSetMetronomeCmd, WorkletStartTakeRecCmd,
         WorkletStopTakeRecCmd,
@@ -226,9 +229,69 @@ impl WasmStudioWorker {
         String::from("[]")
     }
 
-    /// Hydrates a durable named blob (`__tona_user_device_presets__`, `<project>/jj_repo.json`,
-    /// `<project>/preferences.json`, etc.) into [`crate::OpfsStore`] and applies it immediately
-    /// to live worker state (`M40.1`).
+    /// Persists serialized user song/template presets JSON under the project-independent global key
+    /// (`__tona_user_song_presets__`) so saved song presets survive browser reloads across projects.
+    pub fn persist_user_song_presets_json(&mut self, presets_json: &str) -> SaveStatus {
+        if self.project_id.trim().is_empty() {
+            let message = String::from("OPFS storage error: project_id is unmounted or empty");
+            tracing::error!("{message}");
+            return SaveStatus::Error { message };
+        }
+        let bytes = presets_json.as_bytes().to_vec();
+        if let Err(err) = self
+            .opfs
+            .save_global_blob(GLOBAL_USER_SONG_PRESETS_KEY, &bytes)
+        {
+            let message = format!("Global user song presets save error: {err}");
+            tracing::error!("{message}");
+            return SaveStatus::Error { message };
+        }
+        self.idb.put(IdbRecord::new(
+            String::from(GLOBAL_USER_SONG_PRESETS_KEY),
+            self.core.state().revision.0,
+            bytes,
+            now_epoch_ms() as f64,
+        ));
+        self.sync_global_song_presets_into_preferences_json(presets_json);
+        self.core.state_mut().bump_revision();
+        self.core.state_mut().slice_versions.bump_preferences();
+        self.persist_preferences_to_stores()
+    }
+
+    pub(crate) fn sync_global_song_presets_into_preferences_json(&mut self, presets_json: &str) {
+        let trimmed = presets_json.trim();
+        if trimmed.is_empty() {
+            return;
+        }
+        let wrapped = format!(r#"{{"user_song_presets":{trimmed}}}"#);
+        let merged = merge_preferences_json(&self.core.state().preferences_json, &wrapped);
+        self.core.state_mut().preferences_json = merged;
+    }
+
+    /// Loads persisted user song presets JSON from `__tona_user_song_presets__`.
+    #[must_use]
+    pub fn load_user_song_presets_json(&self) -> String {
+        if let Some(bytes) = self.opfs.read_global_blob(GLOBAL_USER_SONG_PRESETS_KEY) {
+            match String::from_utf8(bytes) {
+                Ok(text) if !text.trim().is_empty() => return text,
+                Ok(_) => {}
+                Err(err) => {
+                    tracing::warn!("Invalid UTF-8 in global user_song_presets: {err}");
+                }
+            }
+        }
+        if let Some(rec) = self.idb.get(GLOBAL_USER_SONG_PRESETS_KEY) {
+            match String::from_utf8(rec.data.clone()) {
+                Ok(text) if !text.trim().is_empty() => return text,
+                Ok(_) => {}
+                Err(err) => tracing::warn!("Invalid UTF-8 in IDB global song presets: {err}"),
+            }
+        }
+        String::from("[]")
+    }
+
+    /// Hydrates a durable named blob (`__tona_user_device_presets__`, `__tona_user_song_presets__`,
+    /// `<project>/jj_repo.json`, `<project>/preferences.json`, etc.) into [`crate::OpfsStore`].
     pub fn hydrate_persisted_named_blob(&mut self, key: &str, data: &[u8]) -> bool {
         let trimmed = key.trim();
         if trimmed.is_empty() || !self.opfs.hydrate_persisted_blob(trimmed, data) {
@@ -248,6 +311,24 @@ impl WasmStudioWorker {
                 Ok(_) => {}
                 Err(err) => {
                     tracing::warn!("hydrate_persisted_named_blob preset UTF-8 warning: {err}");
+                }
+            }
+            return true;
+        }
+        if trimmed == GLOBAL_USER_SONG_PRESETS_KEY {
+            self.idb.put(IdbRecord::new(
+                String::from(GLOBAL_USER_SONG_PRESETS_KEY),
+                self.core.state().revision.0,
+                data.to_vec(),
+                now_epoch_ms() as f64,
+            ));
+            match core::str::from_utf8(data) {
+                Ok(text) if !text.trim().is_empty() => {
+                    self.sync_global_song_presets_into_preferences_json(text);
+                }
+                Ok(_) => {}
+                Err(err) => {
+                    tracing::warn!("hydrate_persisted_named_blob song preset UTF-8 warning: {err}");
                 }
             }
             return true;

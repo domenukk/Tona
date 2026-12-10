@@ -224,89 +224,93 @@ class _DawVelocityAndArticulationLaneState
                           ),
                           SizedBox(width: isCompactHeader ? 6.0 : 8.0),
                           Expanded(
-                            child: TonaNoScrollbar(
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: <Widget>[
-                                    for (final lane
-                                        in PianoRollPropertyLane.values)
-                                      Padding(
-                                        padding: EdgeInsets.only(
-                                          right: isCompactHeader ? 2.5 : 4.0,
-                                        ),
-                                        child: TonaZeroLatencyTap.ink(
-                                          gestureKey: Key(
-                                            'piano_roll_prop_lane_${lane.name}',
+                            child: HorizontalEdgeFadeMask(
+                              fadeStartStop: 0.88,
+                              child: TonaNoScrollbar(
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      for (final lane
+                                          in PianoRollPropertyLane.values)
+                                        Padding(
+                                          padding: EdgeInsets.only(
+                                            right: isCompactHeader ? 2.5 : 4.0,
                                           ),
-                                          onTap: () {
-                                            setState(
-                                              () => _activeProperty = lane,
-                                            );
-                                            controller
-                                                .setActivePianoRollExpressionLane(
-                                                  _laneToWireString(lane),
-                                                );
-                                            controller.setHoverInfo('');
-                                          },
-                                          onDoubleTap: _resetToVelocityLane,
-                                          borderRadius: BorderRadius.circular(
-                                            5.0,
-                                          ),
-                                          child: Container(
-                                            key: Key(
-                                              'piano_roll_prop_lane_badge_${lane.name}',
+                                          child: TonaZeroLatencyTap.ink(
+                                            gestureKey: Key(
+                                              'piano_roll_prop_lane_${lane.name}',
                                             ),
-                                            padding: EdgeInsets.symmetric(
-                                              horizontal:
-                                                  isCompactHeader ? 4.5 : 6.5,
-                                              vertical:
-                                                  headerHeight < 18.0
-                                                      ? 0.5
-                                                      : 2.0,
+                                            onTap: () {
+                                              setState(
+                                                () => _activeProperty = lane,
+                                              );
+                                              controller
+                                                  .setActivePianoRollExpressionLane(
+                                                    _laneToWireString(lane),
+                                                  );
+                                              controller.setHoverInfo('');
+                                            },
+                                            onDoubleTap: _resetToVelocityLane,
+                                            borderRadius: BorderRadius.circular(
+                                              5.0,
                                             ),
-                                            decoration: BoxDecoration(
-                                              color:
-                                                  _activeProperty == lane
-                                                      ? activeAmber.withValues(
-                                                        alpha:
-                                                            isLightMode
-                                                                ? 0.16
-                                                                : 0.24,
-                                                      )
-                                                      : Colors.transparent,
-                                              borderRadius:
-                                                  BorderRadius.circular(5.0),
-                                            ),
-                                            child: Center(
-                                              widthFactor: 1.0,
-                                              child: Text(
-                                                lane.label,
-                                                style: TextStyle(
-                                                  fontFamily:
-                                                      AppConstants
-                                                          .monoFontFamily,
-                                                  fontSize: 10.0,
-                                                  height: 1.0,
-                                                  fontFeatures: const <
-                                                    FontFeature
-                                                  >[
-                                                    FontFeature.tabularFigures(),
-                                                  ],
-                                                  fontWeight: FontWeight.w700,
-                                                  color:
-                                                      _activeProperty == lane
-                                                          ? activeAmber
-                                                          : studioTheme
-                                                              .secondaryText,
+                                            child: Container(
+                                              key: Key(
+                                                'piano_roll_prop_lane_badge_${lane.name}',
+                                              ),
+                                              padding: EdgeInsets.symmetric(
+                                                horizontal:
+                                                    isCompactHeader ? 4.5 : 6.5,
+                                                vertical:
+                                                    headerHeight < 18.0
+                                                        ? 0.5
+                                                        : 2.0,
+                                              ),
+                                              decoration: BoxDecoration(
+                                                color:
+                                                    _activeProperty == lane
+                                                        ? activeAmber
+                                                            .withValues(
+                                                              alpha:
+                                                                  isLightMode
+                                                                      ? 0.16
+                                                                      : 0.24,
+                                                            )
+                                                        : Colors.transparent,
+                                                borderRadius:
+                                                    BorderRadius.circular(5.0),
+                                              ),
+                                              child: Center(
+                                                widthFactor: 1.0,
+                                                child: Text(
+                                                  lane.label,
+                                                  style: TextStyle(
+                                                    fontFamily:
+                                                        AppConstants
+                                                            .monoFontFamily,
+                                                    fontSize: 10.0,
+                                                    height: 1.0,
+                                                    fontFeatures: const <
+                                                      FontFeature
+                                                    >[
+                                                      FontFeature.tabularFigures(),
+                                                    ],
+                                                    fontWeight: FontWeight.w700,
+                                                    color:
+                                                        _activeProperty == lane
+                                                            ? activeAmber
+                                                            : studioTheme
+                                                                .secondaryText,
+                                                  ),
                                                 ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

@@ -7,36 +7,14 @@ bpm: 118
 root: G2
 scale: #lydian
 
-kick = Drum(
-    #kick,
-    punch: 0.68,
-    decay: 225ms,
-    gain: 0.6,
-    analog_drift: 0.14,
-)
+kick = Drum(#kick, punch: 0.68, decay: 225ms, gain: 0.6, analog_drift: 0.14)
     .lpf(160hz)
-snare = Drum(
-    #snare,
-    decay: 195ms,
-    gain: 0.44,
-    analog_drift: 0.14,
-)
+snare = Drum(#snare, decay: 195ms, gain: 0.44, analog_drift: 0.14)
     .lpf(15.6khz)
-hat = Drum(
-    #hat_closed,
-    decay: 68ms,
-    gain: 0.38,
-    analog_drift: 0.14,
-)
+hat = Drum(#hat_closed, decay: 68ms, gain: 0.38, analog_drift: 0.14)
     .eq(high_freq: 10khz, high: 2.5db)
     .lpf(16.2khz)
-bass = PolySynth(
-    waveform: #reese,
-    cutoff: 210hz,
-    res: 0.22,
-    gain: 0.62,
-    slop: 0.18,
-)
+bass = PolySynth(waveform: #reese, cutoff: 210hz, res: 0.22, gain: 0.62, slop: 0.18)
     .lpf(210hz)
 lead = PolySynth(
     waveform: #synthwave_lead,

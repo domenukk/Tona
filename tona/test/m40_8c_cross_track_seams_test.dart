@@ -387,6 +387,12 @@ song {
           return http.Response('Not Found', 404);
         });
         await http.runWithClient(() async {
+          tester.view.physicalSize = const Size(1280, 720);
+          tester.view.devicePixelRatio = 1.0;
+          addTearDown(() {
+            tester.view.resetPhysicalSize();
+            tester.view.resetDevicePixelRatio();
+          });
           await tester.pumpWidget(
             MaterialApp(
               home: Scaffold(
@@ -403,7 +409,11 @@ song {
           );
           await tester.pumpAndSettle();
           await tester.tap(
-            find.byKey(const Key('timeline_take_lanes_toggle_btn')),
+            find.byKey(const Key('timeline_tools_overflow_menu')),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.byKey(const Key('timeline_take_lanes_overflow_item')),
           );
           await tester.pumpAndSettle();
         }, () => takeLaneMockHttp);

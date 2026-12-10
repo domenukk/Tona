@@ -125,9 +125,10 @@ pub fn stash_f32_or_inline(
 /// Removes and returns a stashed byte buffer by `slot_id`, or an empty `Vec` if absent.
 #[must_use]
 pub fn take_bytes(slot_id: &str) -> Vec<u8> {
-    PENDING_EXPORT_SLOTS.with(|cell| match cell.borrow_mut().bytes.remove(slot_id) {
-        Some(buf) => buf,
-        None => {
+    PENDING_EXPORT_SLOTS.with(|cell| {
+        if let Some(buf) = cell.borrow_mut().bytes.remove(slot_id) {
+            buf
+        } else {
             tracing::debug!("export_slots::take_bytes: slot '{slot_id}' absent");
             Vec::new()
         }
@@ -137,9 +138,10 @@ pub fn take_bytes(slot_id: &str) -> Vec<u8> {
 /// Removes and returns a stashed float32 buffer by `slot_id`, or an empty `Vec` if absent.
 #[must_use]
 pub fn take_f32(slot_id: &str) -> Vec<f32> {
-    PENDING_EXPORT_SLOTS.with(|cell| match cell.borrow_mut().floats.remove(slot_id) {
-        Some(buf) => buf,
-        None => {
+    PENDING_EXPORT_SLOTS.with(|cell| {
+        if let Some(buf) = cell.borrow_mut().floats.remove(slot_id) {
+            buf
+        } else {
             tracing::debug!("export_slots::take_f32: slot '{slot_id}' absent");
             Vec::new()
         }
@@ -171,9 +173,9 @@ mod tests {
         let inline_bytes = stash_bytes_or_inline(&mut slots, "wav_bytes", raw_bytes.clone());
         let inline_floats = stash_f32_or_inline(&mut slots, "left", raw_floats.clone());
         let empty_bytes = stash_bytes_or_inline(&mut slots, "flac_bytes", Vec::new());
-        assert!(inline_bytes.is_empty());
-        assert!(inline_floats.is_empty());
-        assert!(empty_bytes.is_empty());
+        assert_eq!(inline_bytes.len(), 0);
+        assert_eq!(inline_floats.len(), 0);
+        assert_eq!(empty_bytes.len(), 0);
 
         let dto = slots.into_option().expect("non-empty slots");
         assert!(!dto.bytes.contains_key("flac_bytes"));
@@ -195,7 +197,7 @@ mod tests {
         let _inline = stash_bytes_or_inline(&mut stale_slots, "zip_bytes", vec![9, 8, 7]);
         let stale_id = stale_slots.bytes.get("zip_bytes").expect("stale slot");
         clear_stale();
-        assert!(take_bytes(stale_id).is_empty());
+        assert_eq!(take_bytes(stale_id).len(), 0);
         set_enabled(false);
     }
 }

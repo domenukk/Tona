@@ -15,11 +15,13 @@ WORKER_EXPECTED_JS: Final[tuple[str, ...]] = (
     "tona_rust_worklet.js",
     "tona_studio_worker.js",
     "tonband.js",
+    "vocal_models.js",
     "wasm_plugin_host.js",
     "web_video_muxer.js",
 )
 
 WEB_EMBEDDING_EXPECTED_JS: Final[tuple[str, ...]] = (
+    "shared/audio_fade.js",
     "shared/worklet_polyfills.js",
     "audio_engine_worklet/app.js",
     "audio_engine_worklet/worklet_processor.js",

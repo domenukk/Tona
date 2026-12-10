@@ -184,7 +184,24 @@ song {
       await tester.tap(notesSubPill.first);
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
-      expect(find.text('2.1'), findsWidgets);
+      final activeSeq = controller.activeMelodicSequence;
+      final rulerTexts =
+          find
+              .descendant(
+                of: find.byType(PianoRollTouchStudio),
+                matching: find.byType(Text),
+              )
+              .evaluate()
+              .map((e) => (e.widget as Text).data)
+              .whereType<String>()
+              .where((t) => t.contains('.') || RegExp(r'^\d+$').hasMatch(t))
+              .toList();
+      expect(
+        find.text('2.1'),
+        findsWidgets,
+        reason:
+            'seq=${activeSeq?.instrumentId} len=${activeSeq?.steps.length} stepDur=${activeSeq?.stepDurationBeats} ts=${controller.transport.timeSignature} ruler=$rulerTexts',
+      );
 
       // Open Right Inspector -> Clip tab and verify 12.0 beats duration in 3/4
       controller.dockingEngine.openRightDock(RightDockTab.inspector);

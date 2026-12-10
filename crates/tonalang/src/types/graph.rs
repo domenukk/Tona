@@ -29,6 +29,12 @@ impl Diagnostic {
         self.code = Some(code);
         self
     }
+
+    #[must_use]
+    pub fn with_help(mut self, help: impl Into<CompactIdent>) -> Self {
+        self.help = Some(help.into());
+        self
+    }
 }
 
 impl core::fmt::Display for Diagnostic {

@@ -121,7 +121,7 @@ pad = PolySynth(waveform: #saw, cutoff: 900hz)
 }
 
 #[test]
-fn spawn_instrument_into_empty_song_block_produces_audible_render() {
+fn spawn_instrument_into_empty_song_block_creates_clean_empty_lane_and_renders_when_sequenced() {
     let src = r#"bpm: 124
 #intro 4bars {
 }
@@ -129,7 +129,24 @@ song {
 }
 "#;
     let spawned = spawn_instrument_in_script(src, "clap", "ClapSynth").expect("spawn clap");
-    let compiled = compile(&spawned.new_source);
+    assert!(
+        spawned.new_source.contains("clap = Drum(#clap"),
+        "expected clap declaration:\n{}",
+        spawned.new_source
+    );
+    assert!(
+        !spawned.new_source.contains("clap ["),
+        "new track must not prefill unsolicited notes:\n{}",
+        spawned.new_source
+    );
+    let sequenced = spawned
+        .new_source
+        .replace(
+            "#intro 4bars {\n}",
+            "#intro 4bars {\n    clap [X _ _ _] * 4\n}",
+        )
+        .replace("song {\n}", "song {\n    1 #intro\n}");
+    let compiled = compile(&sequenced);
     let graph = compiled.graph.expect("compiled graph");
     let mut rt = AudioRuntime::new(48_000.0);
     rt.load_graph(graph, false);
@@ -141,8 +158,7 @@ song {
         .fold(0.0_f32, |a, b| a.max(b.abs()));
     assert!(
         peak > 0.02,
-        "expected audible render after spawning into empty song block, peak={peak}\nsrc:\n{}",
-        spawned.new_source
+        "expected audible render once sequenced, peak={peak}\nsrc:\n{sequenced}"
     );
 }
 
@@ -274,10 +290,23 @@ fn collab_ws_disconnect_evicts_peer_presence_and_starter_groove_is_studio_grade(
     rt.load_graph(graph, false);
     let (l, r) = rt.render_offline(8.0);
     let report = AudioAnalyzer::new(48_000.0).analyze(&l, &r, bpm);
-    assert_eq!(
+    let unexpected_diags: Vec<&String> = report
+        .diagnostics
+        .iter()
+        .filter(|d| {
+            !d.starts_with("PASS:")
+                && !d.starts_with("TONAL: dull")
+                && !d.starts_with("TONAL: no_air")
+        })
+        .collect();
+    assert!(
+        report.verdict().starts_with("PASSED") && unexpected_diags.is_empty(),
+        "Default starter diagnostics: verdict='{}', unexpected: {:?}, all: {:?}",
         report.verdict(),
-        "PASSED (Studio Grade)",
-        "Starter Groove diagnostics: {:?}",
+        unexpected_diags,
         report.diagnostics
     );
+    assert_eq!(report.clipping_samples_count, 0);
+    assert_eq!(report.nan_inf_count, 0);
+    assert_eq!(report.discontinuities_count, 0);
 }

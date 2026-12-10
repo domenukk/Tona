@@ -102,12 +102,19 @@ impl Parser {
 
         let target_tok =
             self.consume_identifier_like("Expected track, bus, or master identifier in mix block")?;
-        let (target, row_line, row_start_offset, loc) = (
+        let (mut target, row_line, row_start_offset, loc) = (
             target_tok.value.to_string(),
             target_tok.start.line,
             target_tok.start.offset,
             target_tok.start,
         );
+        if !self.is_at_end() && self.peek().start.line == row_line && self.check(&TokenType::Dot) {
+            let _dot = self.advance();
+            let voice_tok = self
+                .consume_identifier_like("Expected scoped kit voice name after '.' in mix block")?;
+            target.push('.');
+            target.push_str(&voice_tok.value);
+        }
         if !self.is_at_end() && self.peek().start.line == row_line {
             self.match_token(&[TokenType::Colon]);
         }

@@ -186,7 +186,25 @@ Both the desktop IntelliSense popover (`Ctrl+Space` / automatic trigger on `.`, 
 
 ---
 
-## 7. Verification & Quality Gates
+## 7. Code-First Mode, Play/Tweak Lock & Zero-Relayout Inline Visualizers
+
+While Invisible Studio Mode remains the default boot layout, producers and live coders can switch into the full-stage live-coding workbench without adding any view directives or comments to `.tona` source files:
+
+1. **Code-First Full-Stage Mode (`CodePadLayoutMode.fullStage`)**:
+   - Reachable via the editor header expand button (`editor_code_first_toggle_button`), the Command Palette, the persisted user preference `code_first_mode` (`Preferences -> Display -> Code Pad & Live Coding`), or startup URL `?mode=code` (including `#?mode=code`).
+   - Saves and collapses the left browser, right inspector, and bottom detail tray so `TonaCodeEditorPanel` spans 100% of the center stage (and opens directly on compact mobile viewports), restoring the prior dock layout on return to `Split`, `Arrange`, `Live`, or `Mix`.
+   - Mounts `CodePadTransportPlayheadStrip` (`30px` seekable `#section` timeline, fixed-width tabular `Bar.Beat.Sub` readout, and clickable live Master Scope/FFT sparkline in full-stage mode; `4px` seekable hairline in split mode to preserve `>= 20` visible lines at `1280x720`).
+2. **Direct In-Code Slide, Tap & Play (`CodePadInteractionMode`)**:
+   - `computeCodePadGeometry` (`code_pad_geometry.dart`) maps Rust UTF-8 `ByteSpan`s (`InCodeValueLens`, `DrumPatternLens`, `MelodicSequenceLens`, `SectionLens`) to exact `TextPainter.getBoxesForSelection` glyph rectangles once per `(source, style, wrapWidth, lens)`.
+   - **`edit` (default)**: normal typing, caret placement, selection, autocomplete, and hover work unchanged, while subtle `2px` normalized fill bars appear beneath numeric literals and dragging directly on a number (`+dx` / `-dy`, `Shift` = `0.1x` fine) streams 60 Hz `scrubInCodeValueLive` with a floating readout HUD and commits surgically via `scrubInCodeValue` on release (`Alt+Click` auditions notes, opens `#tag` pickers, toggles drum steps, or resets numbers).
+   - **`perform` (`Play / Tweak Lock`, `editor_play_lock_toggle_button`)**: locks the `TextField` read-only so touch/mouse jamming never steals focus or pops up the soft keyboard — slide numbers (double-tap reset), tap `#tags`/root notes for a borderless inline popover (`selectInCodeTag`), tap notes/chords repeatedly to audition (`auditionNote`), drag sequence notes vertically to transpose (`updatePianoRollStep`) or horizontally for velocity (`updatePianoRollStepProperty`), tap/sweep drum steps (`setDrumStep`), and tap `#section` headers to seek (`seekToBeat`).
+3. **Optional 60 FPS Playhead & Inline Visualizers (`editor_inline_playhead`, `editor_inline_viz_mode`)**:
+   - `CodePadPlayheadOverlayPainter` and `CodePadGutterProgressPainter` (`code_pad_painters.dart`) repaint strictly from `telemetryNotifier`, `playheadBeatNotifier`, and scroll controllers inside isolated `RepaintBoundary` layers — zero `setState` ticks and zero `TonaSyntaxTextController.buildTextSpan` invalidations during playback (`spanComputationCount` stays flat).
+   - `CodePadInlineVizMode` cycles `off -> compact -> expanded`: `compact` renders non-overlapping end-of-line stereo peak meters, filter/EQ/ADSR curves (reusing `EqEightFrequencyResponsePainter.computeCurveY`), mini drum step strips, and mini piano-roll sparklines whenever clear horizontal margin exists past a line's last glyph; clicking any expandable gauge (or selecting `expanded`) opens `CodePadInlineVizDock` with live interactive drum step paint strips, Euclidean hit steppers, auditionable/transposable mini piano rolls, 2D draggable filter curves, and a real-time Master Scope/FFT strip.
+
+---
+
+## 8. Verification & Quality Gates
 
 1. `test_tona_syntax_text_controller_zero_alloc_on_60fps_telemetry_ticks`: Pump 600 consecutive `RuntimeTelemetryFrame` ticks while `TonaCodeEditorPanel` is mounted; assert `spanComputationCount == 1` and zero `TextSpan` rebuilds when source text is unchanged.
 2. `test_in_code_scrubber_logarithmic_hz_drag_and_gui_knob_mirroring`: Drag `InCodeScrubberSpan` on `cutoff: 400.hz` by `+75px`; assert logarithmic frequency mapping updates source to `~1600.hz`, dispatches live `AudioCommand::UpdateParam`, and updates the corresponding `TactileRotaryKnob` angle in the Device Rack within the same frame.

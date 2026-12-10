@@ -142,56 +142,86 @@ pub fn decode_cpal_u16_to_f32(src: &[u16], dst: &mut [f32]) {
 }
 
 /// Enumerates audio devices discovered by the default CPAL host.
+///
+/// On platforms such as Android `AAudio` where `default_output_device()` / `default_input_device()`
+/// return a synthetic system-routed device (`"default"`) distinct from physical `AudioDeviceInfo`
+/// entries returned by `host.devices()`, synthesizes explicit default descriptors so callers always
+/// observe `is_default_output` / `is_default_input` accurately.
 #[must_use]
 pub fn enumerate_cpal_devices() -> Vec<HwDeviceDescriptor> {
     let host = cpal::default_host();
-    let default_in = query_device_name(host.default_input_device());
-    let default_out = query_device_name(host.default_output_device());
-    let dev_iter = match host.devices() {
-        Ok(iter) => iter,
+    let default_in_dev = host.default_input_device();
+    let default_out_dev = host.default_output_device();
+    let default_in = default_in_dev.as_ref().and_then(query_device_ref_name);
+    let default_out = default_out_dev.as_ref().and_then(query_device_ref_name);
+    let mut out = Vec::new();
+    match host.devices() {
+        Ok(iter) => {
+            for device in iter {
+                if let Some(desc) = build_cpal_device_descriptor(
+                    &device,
+                    default_in.as_deref(),
+                    default_out.as_deref(),
+                ) {
+                    out.push(desc);
+                }
+            }
+        }
         Err(err) => {
             debug!("CPAL device enumeration unavailable: {err}");
-            return Vec::new();
         }
-    };
+    }
 
-    let mut out = Vec::new();
-    for device in dev_iter {
-        let name = match device.description() {
-            Ok(desc) => desc.name().to_string(),
-            Err(err) => {
-                debug!("Skipping CPAL device with unreadable description: {err}");
-                continue;
-            }
-        };
-        let (max_out_ch, mut rates, mut formats) = inspect_supported_output(&device, &name);
-        let max_in_ch = inspect_supported_input_channels(&device, &name);
-        if rates.is_empty() {
-            rates.push(super::options::DEFAULT_HW_SAMPLE_RATE_HZ);
-        }
-        let preferred_format =
-            negotiate_cpal_sample_format(&formats).unwrap_or(HwSampleFormat::F32);
-        formats.clear();
-        out.push(HwDeviceDescriptor {
-            id: name.clone(),
-            is_default_input: default_in.as_deref() == Some(name.as_str()),
-            is_default_output: default_out.as_deref() == Some(name.as_str()),
-            name,
-            backend: HwBackendKind::Cpal,
-            max_input_channels: max_in_ch,
-            max_output_channels: max_out_ch,
-            supported_sample_rates_hz: rates,
-            preferred_format,
-        });
+    if let (Some(def_out_dev), Some(def_out_name)) = (&default_out_dev, default_out.as_deref())
+        && !out.iter().any(|d| d.is_default_output)
+        && let Some(mut desc) =
+            build_cpal_device_descriptor(def_out_dev, default_in.as_deref(), Some(def_out_name))
+    {
+        desc.is_default_output = true;
+        out.insert(0, desc);
+    }
+    if let (Some(def_in_dev), Some(def_in_name)) = (&default_in_dev, default_in.as_deref())
+        && !out.iter().any(|d| d.is_default_input)
+        && let Some(mut desc) =
+            build_cpal_device_descriptor(def_in_dev, Some(def_in_name), default_out.as_deref())
+    {
+        desc.is_default_input = true;
+        out.push(desc);
     }
     out
 }
 
-fn query_device_name(device: Option<cpal::Device>) -> Option<String> {
-    match device?.description() {
+fn build_cpal_device_descriptor(
+    device: &cpal::Device,
+    default_in: Option<&str>,
+    default_out: Option<&str>,
+) -> Option<HwDeviceDescriptor> {
+    let name = query_device_ref_name(device)?;
+    let (max_out_ch, mut rates, mut formats) = inspect_supported_output(device, &name);
+    let max_in_ch = inspect_supported_input_channels(device, &name);
+    if rates.is_empty() {
+        rates.push(super::options::DEFAULT_HW_SAMPLE_RATE_HZ);
+    }
+    let preferred_format = negotiate_cpal_sample_format(&formats).unwrap_or(HwSampleFormat::F32);
+    formats.clear();
+    Some(HwDeviceDescriptor {
+        id: name.clone(),
+        is_default_input: default_in == Some(name.as_str()),
+        is_default_output: default_out == Some(name.as_str()),
+        name,
+        backend: HwBackendKind::Cpal,
+        max_input_channels: max_in_ch,
+        max_output_channels: max_out_ch,
+        supported_sample_rates_hz: rates,
+        preferred_format,
+    })
+}
+
+fn query_device_ref_name(device: &cpal::Device) -> Option<String> {
+    match device.description() {
         Ok(desc) => Some(desc.name().to_string()),
         Err(err) => {
-            debug!("Failed to query CPAL default device description: {err}");
+            debug!("Failed to query CPAL device description: {err}");
             None
         }
     }
@@ -250,6 +280,12 @@ fn find_cpal_output_device(
 ) -> Result<cpal::Device, HwDriverError> {
     match requested {
         Some(name) => {
+            if let Some(def_dev) = host.default_output_device()
+                && (name == DEFAULT_OUTPUT_LABEL
+                    || query_device_ref_name(&def_dev).as_deref() == Some(name))
+            {
+                return Ok(def_dev);
+            }
             let devices = host
                 .output_devices()
                 .map_err(|err| HwDriverError::StreamOpenFailed {
@@ -283,6 +319,12 @@ fn find_cpal_input_device(
 ) -> Result<Option<cpal::Device>, HwDriverError> {
     match requested {
         Some(name) => {
+            if let Some(def_dev) = host.default_input_device()
+                && (name == DEFAULT_OUTPUT_LABEL
+                    || query_device_ref_name(&def_dev).as_deref() == Some(name))
+            {
+                return Ok(Some(def_dev));
+            }
             let devices = host
                 .input_devices()
                 .map_err(|err| HwDriverError::StreamOpenFailed {
@@ -370,8 +412,8 @@ fn negotiate_output_config(
     device: &cpal::Device,
     options: &HwOptions,
 ) -> Result<NegotiatedCpalConfig, HwDriverError> {
-    let dev_name = query_device_name(Some(device.clone()))
-        .unwrap_or_else(|| String::from(DEFAULT_OUTPUT_LABEL));
+    let dev_name =
+        query_device_ref_name(device).unwrap_or_else(|| String::from(DEFAULT_OUTPUT_LABEL));
     match device.supported_output_configs() {
         Ok(ranges) => {
             if let Some(cfg) = negotiate_from_ranges(

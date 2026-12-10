@@ -126,6 +126,9 @@ extension _TonaStudioShellShortcutsExt on _TonaLiveStudioAppState {
 
   void _toggleTabArrangeSession() {
     controller.setCodeDrawerVisible(false);
+    if (controller.videoStageMode) {
+      controller.setVideoStageMode(false);
+    }
     if (controller.horizontalMixerDockMode) {
       controller.setHorizontalMixerDockMode(false);
     }

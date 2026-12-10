@@ -41,6 +41,7 @@ SPA_FALLBACK_FILENAME: Final[str] = "404.html"
 NO_JEKYLL_FILENAME: Final[str] = ".nojekyll"
 SERVICE_WORKER_FILENAME: Final[str] = "sw.js"
 FAVICON_SVG_FILENAME: Final[str] = "favicon.svg"
+FAVICON_ICO_FILENAME: Final[str] = "favicon.ico"
 FLUTTER_BASE_PLACEHOLDER: Final[str] = "$FLUTTER_BASE_HREF"
 ROOT_BASE_HREF: Final[str] = "/"
 BUILT_BASE_TAG: Final[str] = f'<base href="{ROOT_BASE_HREF}">'
@@ -251,6 +252,9 @@ def assemble_static_site(
         (output_dir / SPA_FALLBACK_FILENAME).write_text(rack_html, encoding="utf-8")
         (output_dir / TONARACK_SHELL_REL).write_text(rack_html, encoding="utf-8")
         shutil.copy2(favicon_source, output_dir / FAVICON_SVG_FILENAME)
+        favicon_ico_source = repo_root / FAVICON_ICO_FILENAME
+        if favicon_ico_source.is_file():
+            shutil.copy2(favicon_ico_source, output_dir / FAVICON_ICO_FILENAME)
     else:
         raise StaticSiteError(f"unsupported static site mode: {mode!r}")
 

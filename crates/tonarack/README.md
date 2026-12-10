@@ -21,7 +21,7 @@
 
 Runs natively on desktop, in the browser over WebGL2, and inside third-party DAWs, and hosts external VST3, CLAP, and macOS AudioUnit plugins through out-of-process shared-memory daemons.
 
-_(For the collaborative Flutter DAW **Tondaw**, see [`tona/`](../../tona/README.md). This crate is marked `publish = false` because its plugin stack depends on git revisions of `clack`, `baseview`, and `nih-plug`; build it directly from the workspace.)_
+_(For the collaborative Flutter DAW **Tondaw**, see [`tona/`](../../tona/README.md). This crate is marked `publish = false` because its plugin stack depends on git revisions of `clack` and `baseview`; build it directly from the workspace.)_
 
 ## Visual Overview
 
@@ -62,14 +62,13 @@ python3 scripts/serve_wasm.py --root . --port 8090
 
 ## 3. Building & Installing VST3 and CLAP Plugins
 
-Compiling `tonarack`'s `cdylib` library target builds a single native shared library (`libtonarack.so` / `libtonarack.dylib` / `tonarack.dll`) exporting both the **CLAP** entry point (`clap_entry`) and the **VST3** factory (`GetPluginFactory`, enabled via `nih-plug` in `default = ["full"]`):
+Compiling `tonarack`'s `cdylib` library target builds a single native shared library (`libtonarack.so` / `libtonarack.dylib` / `tonarack.dll`) exporting both the **CLAP** entry point (`clap_entry`) and the **VST3** factory (`GetPluginFactory`, enabled via first-party permissive `vst3-export` in `default = ["full"]` using `vst3 = "0.3"` under `MIT OR Apache-2.0`):
 
 ```bash
-# Build both VST3 and CLAP entrypoints (note: enabling `nih-plug` links GPL-3.0 `vst3-sys`;
-# see ../../THIRD_PARTY_NOTICES.md)
+# Build both VST3 and CLAP entrypoints (100% permissive MIT OR Apache-2.0; zero GPL dependencies)
 cargo build --release -p tonarack --lib
 
-# Optional: build a strictly permissive (MIT OR Apache-2.0) CLAP-only binary without `nih-plug`
+# Optional: build a minimal CLAP-only binary without `vst3-export`
 cargo build --release -p tonarack --lib --no-default-features --features std
 ```
 
@@ -202,4 +201,4 @@ cargo test -p tonarack -j 4 -- --test-threads=2
 
 ## License
 
-Dual-licensed under `MIT OR Apache-2.0` ([LICENSE-MIT](../../LICENSE-MIT), [LICENSE-APACHE](../../LICENSE-APACHE)). Note that building with the opt-in `nih-plug` VST3 exporter feature (included in `default = ["full"]`) links `third_party/vst3-sys` (`GPL-3.0`); see [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).
+Dual-licensed under `MIT OR Apache-2.0` ([LICENSE-MIT](../../LICENSE-MIT), [LICENSE-APACHE](../../LICENSE-APACHE)) with zero GPL/LGPL dependencies across both desktop and WebAssembly builds; see [`THIRD_PARTY_NOTICES.md`](../../THIRD_PARTY_NOTICES.md).

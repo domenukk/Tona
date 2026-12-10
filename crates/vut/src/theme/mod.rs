@@ -106,6 +106,8 @@ fn is_mood_theme_enabled(mood: Option<Res<'_, MoodThemeBlend>>) -> bool {
     mood.as_deref().is_some_and(|m| m.enabled)
 }
 
+type DirtyLegacyScopeFilter = Or<(Added<InheritedThemeScope>, Changed<InheritedThemeScope>)>;
+
 #[expect(
     clippy::needless_pass_by_value,
     reason = "Bevy SystemCondition requires pass-by-value"
@@ -113,8 +115,11 @@ fn is_mood_theme_enabled(mood: Option<Res<'_, MoodThemeBlend>>) -> bool {
 fn should_propagate_legacy_theme(
     theme: Res<'_, ThemeTokens>,
     themed: Query<'_, '_, (), With<ThemedColor>>,
+    changed_scopes: Query<'_, '_, (), Changed<ThemeScope>>,
+    changed_inherited: Query<'_, '_, (), DirtyLegacyScopeFilter>,
 ) -> bool {
-    theme.is_changed() && !themed.is_empty()
+    !themed.is_empty()
+        && (theme.is_changed() || !changed_scopes.is_empty() || !changed_inherited.is_empty())
 }
 
 #[expect(

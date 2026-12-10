@@ -38,7 +38,7 @@ pub mod plugin_scanner;
 /// Plugin UI (Baseview Native VST3)
 #[cfg(all(
     not(any(target_arch = "wasm32", target_os = "android")),
-    feature = "nih-plug"
+    feature = "vst3-export"
 ))]
 pub mod plugin_ui;
 /// Strongly-typed `wgsl-tmpl` `.tmpl.wesl` shader modules and embedded asset helpers.
@@ -49,10 +49,10 @@ pub mod simulation;
 pub mod track_templates;
 /// User Interface implementation.
 pub mod ui;
-/// VST3 plugin definition
+/// VST3 plugin definition (`vst3 = "0.3"`, `MIT OR Apache-2.0`)
 #[cfg(all(
     not(any(target_arch = "wasm32", target_os = "android")),
-    feature = "nih-plug"
+    feature = "vst3-export"
 ))]
 pub mod vst3_plugin;
 
@@ -137,7 +137,7 @@ impl Plugin for GamePlugin {
 
         #[cfg(all(
             not(any(target_arch = "wasm32", target_os = "android")),
-            feature = "nih-plug"
+            feature = "vst3-export"
         ))]
         app.add_plugins(crate::plugin_gui::systems::PluginGuiPlugin);
 
@@ -357,36 +357,56 @@ pub fn resolve_asset_dir() -> String {
     }
     #[cfg(not(any(target_arch = "wasm32", target_os = "android", target_os = "ios")))]
     {
-        if std::path::Path::new(ASSETS_DIR).is_dir() {
-            return String::from(ASSETS_DIR);
+        let mut candidates = Vec::new();
+        match std::env::current_dir() {
+            Ok(cwd) => {
+                candidates.push(cwd.join(ASSETS_DIR));
+                candidates.push(cwd.join("../../assets"));
+            }
+            Err(err) => {
+                bevy::log::debug!("Could not inspect current_dir for asset discovery: {err}");
+            }
         }
         if let Some(manifest_os) = std::env::var_os("CARGO_MANIFEST_DIR") {
             let manifest_dir = std::path::PathBuf::from(manifest_os);
-            for candidate in [
-                manifest_dir.join(ASSETS_DIR),
-                manifest_dir.join("../../assets"),
-            ] {
-                if candidate.is_dir() {
-                    return candidate.to_string_lossy().into_owned();
-                }
-            }
+            candidates.push(manifest_dir.join("../../assets"));
+            candidates.push(manifest_dir.join(ASSETS_DIR));
         }
         match std::env::current_exe() {
             Ok(exe_path) => {
                 if let Some(exe_dir) = exe_path.parent() {
-                    let sibling_assets = exe_dir.join(ASSETS_DIR);
-                    if sibling_assets.is_dir() {
-                        return sibling_assets.to_string_lossy().into_owned();
-                    }
+                    candidates.push(exe_dir.join(ASSETS_DIR));
+                    candidates.push(exe_dir.join("../assets"));
+                    candidates.push(exe_dir.join("../../assets"));
                 }
             }
             Err(err) => {
                 bevy::log::debug!("Could not inspect current_exe for asset discovery: {err}");
             }
         }
-        let parent_workspace_assets = std::path::Path::new("../../assets");
-        if parent_workspace_assets.is_dir() {
-            return parent_workspace_assets.to_string_lossy().into_owned();
+        for candidate in &candidates {
+            if candidate.join("fonts").is_dir() {
+                return candidate
+                    .canonicalize()
+                    .unwrap_or_else(|err| {
+                        bevy::log::debug!(
+                            "Could not canonicalize asset directory '{}': {err}",
+                            candidate.display()
+                        );
+                        candidate.clone()
+                    })
+                    .to_string_lossy()
+                    .into_owned();
+            }
+        }
+        for candidate in candidates {
+            if candidate.is_dir() {
+                return candidate
+                    .canonicalize()
+                    .unwrap_or(candidate)
+                    .to_string_lossy()
+                    .into_owned();
+            }
         }
         String::from(ASSETS_DIR)
     }
@@ -477,7 +497,7 @@ fn add_default_window_plugins(app: &mut App) {
     } else if cfg!(target_os = "android") {
         Some(wgpu::Backends::VULKAN | wgpu::Backends::GL)
     } else {
-        Some(wgpu::Backends::all())
+        Some(wgpu::Backends::from_env().unwrap_or_else(wgpu::Backends::all))
     };
 
     let disabled_features = if cfg!(target_arch = "wasm32") {

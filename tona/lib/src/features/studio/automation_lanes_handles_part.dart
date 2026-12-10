@@ -142,7 +142,7 @@ extension _AutomationLanesHandlesExt on _AutomationLanesViewState {
     StudioThemeData studioTheme,
   ) {
     final midVal =
-        (lane.unit == AutomationUnit.hz &&
+        (lane.unit == TonaUnit.hz &&
                 lane.minValue > 0.0 &&
                 lane.maxValue > lane.minValue)
             ? (lane.minValue * math.pow(lane.maxValue / lane.minValue, 0.5))

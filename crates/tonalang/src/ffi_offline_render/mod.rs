@@ -1,6 +1,7 @@
 //! Real WAV / Stem / MIDI / `.tona` Bundle SSOT Offline Audio Rendering (`SPEC.md`, `prefs_keymap.md` §3).
 
 mod als_import;
+mod compiled_entry;
 mod stems_mastering;
 
 use alloc::{format, string::String, vec::Vec};
@@ -9,13 +10,18 @@ use alloc::{format, string::String, vec::Vec};
 pub(crate) use als_import::handle_import_als_xml;
 pub use als_import::parse_ableton_als_to_source;
 pub(crate) use als_import::sanitize_track_identifier;
-use audio_engine::engine::input_capture::{WavEncodingFormat, encode_wav_bytes};
+use audio_engine::engine::input_capture::{WavEncodingFormat, encode_stereo_wav_bytes_raw};
+pub use compiled_entry::{
+    try_render_offline_audio_pcm_window_compiled, try_render_offline_audio_window_compiled,
+    try_render_offline_stems_single_pass_compiled, try_stream_offline_stems_single_pass_compiled,
+};
 pub use stems_mastering::{
-    TempoMapWindowQuery, apply_tpdf_dither_for_bit_depth, build_tempo_map_with_fallback_bpm,
+    MAX_SINGLE_PASS_PREBUS_STEM_BUFFER_BYTES, StemRenderMode, TempoMapWindowQuery,
+    apply_tpdf_dither_for_bit_depth, build_tempo_map_with_fallback_bpm,
     compute_shared_master_normalization_gain, compute_tempo_map_song_duration_seconds,
-    compute_total_song_beats, encode_mastered_stereo_audio_full, encode_stem_with_shared_gain,
-    max_graph_event_end_beat, recompose_workspace_source_for_export,
-    resolve_tempo_map_window_duration_seconds,
+    compute_total_song_beats, encode_mastered_stereo_audio_full,
+    encode_stem_in_place_with_shared_gain, encode_stem_with_shared_gain, max_graph_event_end_beat,
+    recompose_workspace_source_for_export, resolve_tempo_map_window_duration_seconds,
 };
 
 #[cfg(feature = "server")]
@@ -346,30 +352,99 @@ fn compile_for_offline_render(
     }
 }
 
-/// Renders master stereo PCM and all requested `track_ids` stems in a single runtime pass.
+fn ensure_compiled_without_errors(compiled: &crate::types::CompileResult) -> Result<(), String> {
+    let summary: Vec<String> = compiled
+        .diagnostics
+        .iter()
+        .filter(|d| d.severity.as_str() == crate::types::constants::SEVERITY_ERROR)
+        .take(3)
+        .map(|d| format!("line {}: {}", d.line, d.message))
+        .collect();
+    if summary.is_empty() {
+        return Ok(());
+    }
+    Err(format!(
+        "Script has compilation errors ({})",
+        summary.join("; ")
+    ))
+}
+
+/// Resolved audio metadata emitted with [`OfflineStemChunk::Master`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct OfflineStemsRenderMeta {
+    pub sample_rate: u32,
+    pub bit_depth: u16,
+    pub duration_seconds: f64,
+}
+
+/// Strongly-typed master or track PCM chunk streamed by [`try_stream_offline_stems_single_pass`].
+#[derive(Debug)]
+pub enum OfflineStemChunk<'a> {
+    Master {
+        meta: OfflineStemsRenderMeta,
+        left: Vec<f32>,
+        right: Vec<f32>,
+    },
+    Track {
+        index: usize,
+        track_id: &'a str,
+        left: Vec<f32>,
+        right: Vec<f32>,
+    },
+}
+
+/// Bundled render request options for [`try_stream_offline_stems_single_pass`].
+#[derive(Debug, Clone, Copy)]
+pub struct OfflineStemsStreamSpec<'a> {
+    pub defaults: OfflineRenderDefaults,
+    pub request: &'a OfflineRenderRequest,
+    pub track_ids: &'a [String],
+    pub stem_mode: StemRenderMode,
+    #[cfg(feature = "std")]
+    pub base_dir: Option<&'a std::path::Path>,
+    #[cfg(not(feature = "std"))]
+    pub base_dir: Option<()>,
+}
+
+/// Renders master stereo PCM and streams every requested stem in order.
 ///
-/// Uses [`crate::runtime::AudioRuntime::render_mixer_stems_single_pass`], skipping redundant graph
-/// rebuilds and unused intermediate WAV encoding. Tracks routed indirectly through a sub-bus (not
-/// exposed as a direct top-level mixer tail) fall back individually to isolated graph rendering so
-/// bus-processed stem semantics stay exact.
+/// Drops the master runtime before rendering any sub-bus fallback stems one-by-one so peak RAM
+/// stays bounded on long multi-track exports (critical under 2 GiB `wasm32` heaps).
 ///
 /// # Errors
 ///
-/// Returns a descriptive error string if the server sandbox rejects the resolved window/sample
-/// rate or if single-pass rendering fails.
-pub fn try_render_offline_stems_single_pass<'a, I>(
+/// Returns a descriptive error string if sandbox validation fails, single-pass rendering fails,
+/// or `on_chunk` returns `Err`.
+pub fn try_stream_offline_stems_single_pass<'a, I, F>(
     source: &str,
     lens: &TonaDocumentLens,
     sample_bank: I,
-    defaults: OfflineRenderDefaults,
-    request: &OfflineRenderRequest,
-    track_ids: &[String],
-    #[cfg(feature = "std")] base_dir: Option<&std::path::Path>,
-    #[cfg(not(feature = "std"))] base_dir: Option<()>,
-) -> Result<OfflineStemsRenderPayload, String>
+    stream: OfflineStemsStreamSpec<'_>,
+    on_chunk: F,
+) -> Result<OfflineStemsRenderMeta, String>
 where
     I: IntoIterator<Item = (&'a String, &'a SampleBuffer)>,
+    F: FnMut(OfflineStemChunk<'_>) -> Result<(), String>,
 {
+    try_stream_offline_stems_single_pass_impl(source, lens, sample_bank, stream, None, on_chunk)
+}
+
+pub(super) fn try_stream_offline_stems_single_pass_impl<'a, I, F>(
+    source: &str,
+    lens: &TonaDocumentLens,
+    sample_bank: I,
+    stream: OfflineStemsStreamSpec<'_>,
+    precompiled: Option<crate::types::CompileResult>,
+    mut on_chunk: F,
+) -> Result<OfflineStemsRenderMeta, String>
+where
+    I: IntoIterator<Item = (&'a String, &'a SampleBuffer)>,
+    F: FnMut(OfflineStemChunk<'_>) -> Result<(), String>,
+{
+    let request = stream.request;
+    let defaults = stream.defaults;
+    let track_ids = stream.track_ids;
+    let base_dir = stream.base_dir;
     if is_server_plugin_sandbox_active() {
         if let Some(sr) = request.sample_rate
             && !(MIN_OFFLINE_RENDER_SAMPLE_RATE_HZ..=MAX_SERVER_OFFLINE_SAMPLE_RATE_HZ)
@@ -385,8 +460,11 @@ where
     }
 
     let provided_samples: Vec<(&'a String, &'a SampleBuffer)> = sample_bank.into_iter().collect();
-    let sample_keys: Vec<String> = provided_samples.iter().map(|(k, _)| (*k).clone()).collect();
-    let compiled = compile_for_offline_render(source, &sample_keys, base_dir);
+    let compiled = precompiled.unwrap_or_else(|| {
+        let sample_keys: Vec<String> = provided_samples.iter().map(|(k, _)| (*k).clone()).collect();
+        compile_for_offline_render(source, &sample_keys, base_dir)
+    });
+    ensure_compiled_without_errors(&compiled)?;
     let spec = resolve_offline_window_spec(lens, defaults, request, compiled.graph.as_ref())?;
     let (
         effective_bpm,
@@ -411,11 +489,7 @@ where
     }
 
     let raw_graph_for_fallback = if let Some(graph) = compiled.graph {
-        let backup = if track_ids.is_empty() {
-            None
-        } else {
-            Some(graph.clone())
-        };
+        let backup = (!track_ids.is_empty()).then(|| graph.clone());
         crate::runtime::mixer_ext::load_graph_with_source_mix_extensions(
             &mut runtime,
             graph,
@@ -429,48 +503,25 @@ where
 
     prepare_offline_runtime_window(&mut runtime, resolved_start_beat, render_beats);
 
-    let classified = runtime
-        .current_graph
-        .as_ref()
-        .map_or_else(Vec::new, crate::stem_export::classify_mixer_channel_stems);
-
-    let mut channels = Vec::with_capacity(track_ids.len());
-    let mut fallback_indices = Vec::new();
-    for (idx, tid) in track_ids.iter().enumerate() {
-        let norm_tid = crate::lens::normalize_track_stem_key(tid);
-        if let Some(matched) = classified.iter().find(|ch| {
-            ch.channel_id.eq_ignore_ascii_case(tid)
-                || crate::lens::normalize_track_stem_key(&ch.channel_id) == norm_tid
-        }) {
-            channels.push(matched.clone());
-        } else {
-            let routed_indirectly = runtime.current_graph.as_ref().is_some_and(|g| {
-                g.connections.iter().any(|c| {
-                    !c.is_modulation
-                        && c.target_param.is_none()
-                        && (c.source_id.eq_ignore_ascii_case(tid)
-                            || crate::lens::normalize_track_stem_key(&c.source_id) == norm_tid)
-                })
-            });
-            if routed_indirectly {
-                fallback_indices.push(idx);
-            }
-            channels.push(crate::stem_export::MixerChannelStem {
-                channel_id: tid.clone(),
-                tail_node_ids: Vec::new(),
-            });
-        }
-    }
-
     let estimated_frames = ((f64::from(dur) * f64::from(resolved_sr)).ceil() as usize).max(1);
+    let (channels, is_fallback, any_fallback) = stems_mastering::classify_requested_stem_channels(
+        &runtime,
+        track_ids,
+        estimated_frames,
+        stream.stem_mode,
+    );
     let mut master_left = Vec::with_capacity(estimated_frames);
     let mut master_right = Vec::with_capacity(estimated_frames);
     let mut stem_bufs: Vec<(Vec<f32>, Vec<f32>)> = (0..channels.len())
-        .map(|_| {
-            (
-                Vec::with_capacity(estimated_frames),
-                Vec::with_capacity(estimated_frames),
-            )
+        .map(|idx| {
+            if is_fallback[idx] {
+                (Vec::new(), Vec::new())
+            } else {
+                (
+                    Vec::with_capacity(estimated_frames),
+                    Vec::with_capacity(estimated_frames),
+                )
+            }
         })
         .collect();
 
@@ -484,52 +535,129 @@ where
         dur,
         None,
         |ch_idx, l, r| {
-            stem_bufs[ch_idx].0.extend_from_slice(l);
-            stem_bufs[ch_idx].1.extend_from_slice(r);
+            if !is_fallback[ch_idx] {
+                stem_bufs[ch_idx].0.extend_from_slice(l);
+                stem_bufs[ch_idx].1.extend_from_slice(r);
+            }
             Ok(())
         },
         Some(&mut master_sink),
     )?;
+    drop(runtime);
 
-    if !fallback_indices.is_empty()
-        && let Some(ref base_graph) = raw_graph_for_fallback
-    {
-        let owned_samples: Vec<(String, SampleBuffer)> = provided_samples
-            .iter()
-            .map(|&(k, v)| (k.clone(), v.clone()))
-            .collect();
-        for idx in fallback_indices {
-            let tid = &track_ids[idx];
-            let mut iso_req = request.clone();
-            iso_req.track_id = Some(tid.clone());
-            let iso = render_offline_audio_window_inner(
-                source,
-                lens,
-                &owned_samples,
-                Some(base_graph.clone()),
-                iso_req,
-                spec,
-                false,
-            );
-            stem_bufs[idx] = (iso.left, iso.right);
-        }
-    }
-
-    let stems = track_ids
-        .iter()
-        .cloned()
-        .zip(stem_bufs)
-        .map(|(tid, (l, r))| (tid, l, r))
-        .collect();
-
-    Ok(OfflineStemsRenderPayload {
+    let meta = OfflineStemsRenderMeta {
         sample_rate: resolved_sr,
         bit_depth: resolved_bits,
         duration_seconds: f64::from(dur),
-        master_left,
-        master_right,
-        stems,
-    })
+    };
+    on_chunk(OfflineStemChunk::Master {
+        meta,
+        left: master_left,
+        right: master_right,
+    })?;
+
+    let prepared_fallback_graph = if any_fallback {
+        raw_graph_for_fallback.map(|mut g| {
+            crate::runtime::mixer_ext::annotate_graph_with_source_mix_extensions(&mut g, source);
+            let _mix_ext = crate::runtime::mixer_ext::prepare_compiled_graph_mix_extensions(&mut g);
+            g
+        })
+    } else {
+        None
+    };
+
+    for (idx, tid) in track_ids.iter().enumerate() {
+        let (left, right) = if is_fallback[idx]
+            && let Some(ref base_graph) = prepared_fallback_graph
+        {
+            render_isolated_prepared_stem(lens, &provided_samples, base_graph, tid, spec)
+        } else {
+            core::mem::take(&mut stem_bufs[idx])
+        };
+        on_chunk(OfflineStemChunk::Track {
+            index: idx,
+            track_id: tid,
+            left,
+            right,
+        })?;
+    }
+
+    Ok(meta)
+}
+
+fn render_isolated_prepared_stem(
+    lens: &TonaDocumentLens,
+    provided_samples: &[(&String, &SampleBuffer)],
+    prepared_graph: &CompiledGraph,
+    track_id: &str,
+    spec: ResolvedOfflineWindowSpec,
+) -> (Vec<f32>, Vec<f32>) {
+    let (effective_bpm, resolved_start_beat, dur, render_beats, resolved_sr, _, _) = spec;
+    let clean = track_id.trim_start_matches('#').trim_start_matches(':');
+    let lane_id = crate::lens::normalize_track_stem_key(clean);
+    let stem_idents: Vec<String> = lens
+        .instruments
+        .iter()
+        .filter(|i| {
+            i.instrument_id.eq_ignore_ascii_case(clean)
+                || i.instrument_id.eq_ignore_ascii_case(&lane_id)
+        })
+        .map(|i| i.instrument_id.to_ascii_lowercase())
+        .collect();
+    let mut target_graph = prepared_graph.clone();
+    crate::evaluator::bounce::isolate_stem_target_in_graph(&mut target_graph, clean, &stem_idents);
+    let mut target_runtime = crate::runtime::AudioRuntime::new(resolved_sr as f32);
+    target_runtime.bpm = effective_bpm;
+    for &(k, v) in provided_samples {
+        crate::evaluator::bounce::insert_sample_with_aliases(
+            &mut |alias, buf| {
+                target_runtime.sample_bank.insert(alias, buf);
+            },
+            k,
+            v,
+        );
+    }
+    target_runtime.load_graph(target_graph, false);
+    prepare_offline_runtime_window(&mut target_runtime, resolved_start_beat, render_beats);
+    let (mut left, mut right) = target_runtime.render_offline(dur);
+    let frame_count = left.len().min(right.len());
+    left.truncate(frame_count);
+    right.truncate(frame_count);
+    (left, right)
+}
+
+/// Renders master stereo PCM and all requested `track_ids` stems in a single runtime pass.
+///
+/// # Errors
+///
+/// Returns a descriptive error string if the server sandbox rejects the resolved window/sample
+/// rate or if single-pass rendering fails.
+pub fn try_render_offline_stems_single_pass<'a, I>(
+    source: &str,
+    lens: &TonaDocumentLens,
+    sample_bank: I,
+    defaults: OfflineRenderDefaults,
+    request: &OfflineRenderRequest,
+    track_ids: &[String],
+    #[cfg(feature = "std")] base_dir: Option<&std::path::Path>,
+    #[cfg(not(feature = "std"))] base_dir: Option<()>,
+) -> Result<OfflineStemsRenderPayload, String>
+where
+    I: IntoIterator<Item = (&'a String, &'a SampleBuffer)>,
+{
+    compiled_entry::collect_offline_stems_single_pass(
+        source,
+        lens,
+        sample_bank,
+        OfflineStemsStreamSpec {
+            defaults,
+            request,
+            track_ids,
+            stem_mode: StemRenderMode::PostBusIsolated,
+            base_dir,
+        },
+        None,
+    )
 }
 
 /// Checked variant of [`render_offline_audio_window`] enforcing server duration and sample-rate
@@ -550,12 +678,13 @@ pub fn try_render_offline_audio_window<'a, I>(
 where
     I: IntoIterator<Item = (&'a String, &'a SampleBuffer)>,
 {
-    try_render_offline_audio_window_impl(source, lens, sample_bank, defaults, request, true)
+    try_render_offline_audio_window_impl(source, lens, sample_bank, defaults, request, true, None)
 }
 
-/// Checked variant of [`render_offline_audio_pcm_window`] that skips intermediate WAV encoding
-/// and SHA-256 hashing when callers only consume planar stereo `left`/`right` buffers (FLAC,
-/// mastered WAV with dither/normalization, video muxing).
+/// Checked variant of [`render_offline_audio_pcm_window`] that skips WAV and SHA-256 encoding.
+///
+/// Use when callers only consume planar stereo `left`/`right` buffers (FLAC, mastered WAV with
+/// dither/normalization, or video muxing).
 ///
 /// # Errors
 ///
@@ -571,16 +700,17 @@ pub fn try_render_offline_audio_pcm_window<'a, I>(
 where
     I: IntoIterator<Item = (&'a String, &'a SampleBuffer)>,
 {
-    try_render_offline_audio_window_impl(source, lens, sample_bank, defaults, request, false)
+    try_render_offline_audio_window_impl(source, lens, sample_bank, defaults, request, false, None)
 }
 
-fn try_render_offline_audio_window_impl<'a, I>(
+pub(super) fn try_render_offline_audio_window_impl<'a, I>(
     source: &str,
     lens: &TonaDocumentLens,
     sample_bank: I,
     defaults: OfflineRenderDefaults,
     request: OfflineRenderRequest,
     encode_wav: bool,
+    precompiled: Option<crate::types::CompileResult>,
 ) -> Result<OfflineAudioRenderPayload, String>
 where
     I: IntoIterator<Item = (&'a String, &'a SampleBuffer)>,
@@ -602,8 +732,11 @@ where
         .into_iter()
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
-    let sample_keys: Vec<String> = provided_samples.iter().map(|(k, _)| k.clone()).collect();
-    let compiled = compile_for_offline_render(source, &sample_keys, None);
+    let compiled = precompiled.unwrap_or_else(|| {
+        let sample_keys: Vec<String> = provided_samples.iter().map(|(k, _)| k.clone()).collect();
+        compile_for_offline_render(source, &sample_keys, None)
+    });
+    ensure_compiled_without_errors(&compiled)?;
     let spec = resolve_offline_window_spec(lens, defaults, &request, compiled.graph.as_ref())?;
     Ok(render_offline_audio_window_inner(
         source,
@@ -791,13 +924,7 @@ fn render_offline_audio_window_inner(
     right.truncate(frame_count);
 
     let wav_bytes = if encode_wav {
-        let mut interleaved = Vec::with_capacity(frame_count * 2);
-        for (&l, &r) in left.iter().zip(right.iter()) {
-            interleaved.push(l);
-            interleaved.push(r);
-        }
-        let (encoded, _sha256) = encode_wav_bytes(&interleaved, 2, resolved_sr, wav_format);
-        encoded
+        encode_stereo_wav_bytes_raw(&left, &right, resolved_sr, wav_format)
     } else {
         Vec::new()
     };
@@ -854,11 +981,11 @@ pub(crate) fn handle_render_offline_audio(
         .iter()
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
-    let sample_keys: Vec<String> = provided_samples.iter().map(|(k, _)| k.clone()).collect();
-    let compiled = compile_for_offline_render(&recomposed, &sample_keys, Some(&state.storage_dir));
-    let resolved_graph = compiled
-        .graph
-        .or_else(|| state.runtime.current_graph.clone());
+    let compiled = crate::ffi::compile_studio_source(state, &recomposed);
+    if let Err(message) = ensure_compiled_without_errors(&compiled) {
+        return StudioBridgeResponse::Error { message };
+    }
+    let resolved_graph = compiled.graph;
 
     let spec = match resolve_offline_window_spec(
         &effective_lens,
@@ -1024,6 +1151,35 @@ lead > master
         assert!(
             peak > 0.01,
             "Expected non-silent #drop lead stem, peak={peak}"
+        );
+    }
+
+    #[test]
+    fn test_try_render_offline_audio_rejects_script_with_compile_errors() {
+        let broken_src = "\
+bpm: 124
+chords = PolySynth(waveform: #tine)
+#loop 4bars {
+    chords [<A3 C4 E4> _ _ _  _ _ _ _  <G3 B3 D4> _ _ _  _ _ _ _]
+}
+song { #loop }
+";
+        let lens = crate::lens::extract_document_lens(broken_src);
+        let sample_bank = alloc::collections::BTreeMap::new();
+        let err = try_render_offline_audio_window(
+            broken_src,
+            &lens,
+            &sample_bank,
+            OfflineRenderDefaults {
+                sample_rate: 48_000.0,
+                bpm: 124.0,
+            },
+            OfflineRenderRequest::default(),
+        )
+        .expect_err("script with ProgressionLoopsInSection must fail offline audio export loudly");
+        assert!(
+            err.contains("ProgressionLoopsInSection"),
+            "Expected diagnostic details in error, got: {err}"
         );
     }
 }

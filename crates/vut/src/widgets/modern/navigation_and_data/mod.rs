@@ -934,9 +934,17 @@ fn spawn_nav_item(
         ));
     })
     .observe(
-        move |_: On<'_, '_, PointerClick>,
+        move |trigger: On<'_, '_, PointerClick>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               mut q: Query<'_, '_, &mut NavigationState>,
               mut commands: Commands<'_, '_>| {
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
+                return;
+            }
             select_nav_item(owner, idx, &mut q, &mut commands);
         },
     )

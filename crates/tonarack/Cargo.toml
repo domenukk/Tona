@@ -1,6 +1,6 @@
 [package]
 name = "tonarack"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.97.1"
 default-run = "tonarack_bin"
@@ -9,7 +9,7 @@ readme = "README.md"
 repository.workspace = true
 description = "Visual modular synthesizer and VST3/CLAP plugin built on Bevy and tonband."
 build = "build.rs"
-# Git dependencies (clack, baseview, nih-plug) and vendored workspace patches prevent publishing to crates.io.
+# Git dependencies (clack, baseview) and vendored workspace patches prevent publishing to crates.io.
 publish = false
 
 [lints]
@@ -20,17 +20,17 @@ workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-audio_engine = { package = "tonband", version = "0.1.0", path = "../tonband", default-features = false, features = [
+audio_engine = { package = "tonband", version = "0.2.0", path = "../tonband", default-features = false, features = [
   "bevy",
 ] }
-vut = { version = "0.2.0", path = "../vut", default-features = false, features = [
+vut = { version = "0.3.0", path = "../vut", default-features = false, features = [
   "std",
   "bevy_ui",
 ] }
-vut-audio = { version = "0.2.0", path = "../vut-audio", default-features = false, features = [
+vut-audio = { version = "0.3.0", path = "../vut-audio", default-features = false, features = [
   "std",
 ] }
-tonarack-common = { version = "0.1.0", path = "../tonarack-common" }
+tonarack-common = { version = "0.2.0", path = "../tonarack-common" }
 # Bevy 0.20.1 base features.
 bevy = { version = "0.20.1", default-features = false, features = [
   "png",
@@ -56,7 +56,7 @@ bevy_sprite_render = "0.20.1"
 dhat = { version = "0.3.3", optional = true }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0", features = ["raw_value"] }
-tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.1.0", default-features = false, features = [
+tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.2.0", default-features = false, features = [
   "std",
   "json",
 ] }
@@ -107,7 +107,7 @@ default = ["full"]
 # this crate and in audio_engine) and the WasmDsp module is compiled only on
 # native targets. On wasm32 the feature resolves to a no-op, so `default`/`full`
 # still build for `wasm32-unknown-unknown`.
-full = ["std", "webcam", "python", "nih-plug", "wasm-plugins"]
+full = ["std", "webcam", "python", "vst3-export", "wasm-plugins"]
 lite = ["std"]
 jack = ["cpal/jack"]
 asio = ["cpal/asio"]
@@ -138,7 +138,8 @@ video = ["vut-audio/video"]
 webcam = []
 wasm-plugins = ["dep:wasmtime", "audio_engine/wasmtime"]
 python = ["dep:pyo3"]
-nih-plug = ["dep:nih_plug"]
+# First-party VST3 COM plugin export via permissive `vst3 = "0.3"` (`MIT OR Apache-2.0`).
+vst3-export = ["dep:vst3"]
 
 [target.'cfg(all(not(target_arch = "wasm32"), not(miri)))'.dependencies]
 bevy = { version = "0.20.1", features = [] }
@@ -155,7 +156,7 @@ image = { version = "0.25", default-features = false, features = [
   "png",
   "jpeg",
 ] }
-audio_engine = { package = "tonband", version = "0.1.0", path = "../tonband", default-features = false }
+audio_engine = { package = "tonband", version = "0.2.0", path = "../tonband", default-features = false }
 thread-priority = "3.1.1"
 
 [target.'cfg(target_os = "android")'.dependencies]
@@ -168,10 +169,10 @@ ndk-context = "0.1"
 
 [target.'cfg(not(any(target_arch = "wasm32", target_os = "android")))'.dependencies]
 bevy = { version = "0.20.1", default-features = false, features = ["webgpu"] }
-vut = { version = "0.2.0", path = "../vut", default-features = false, features = [
+vut = { version = "0.3.0", path = "../vut", default-features = false, features = [
   "desktop",
 ] }
-vut-audio = { version = "0.2.0", path = "../vut-audio", default-features = false, features = [
+vut-audio = { version = "0.3.0", path = "../vut-audio", default-features = false, features = [
   "desktop",
 ] }
 clap-sys = "0.5"
@@ -189,19 +190,18 @@ clack-extensions = { git = "https://github.com/prokopyl/clack.git", rev = "36602
 ] }
 baseview = { git = "https://github.com/RustAudio/baseview.git", rev = "4a274e35285367e3f2ab92d233176ff08b4a4fe6" }
 raw-window-handle = "0.6"
-raw-window-handle-05 = { package = "raw-window-handle", version = "0.5" }
-audio_engine = { package = "tonband", version = "0.1.0", path = "../tonband", default-features = false, features = [
+audio_engine = { package = "tonband", version = "0.2.0", path = "../tonband", default-features = false, features = [
   "vst3",
 ] }
 wasmtime = { version = "51.0.0", optional = true }
 pyo3 = { version = "0.30", features = ["auto-initialize"], optional = true }
 rfd = "0.18.0"
 midir = "0.11"
-clack-host-node = { version = "0.1.0", path = "../clack-host-node" }
+clack-host-node = { version = "0.2.0", path = "../clack-host-node" }
 clack-host = { git = "https://github.com/prokopyl/clack.git", rev = "36602d61bb192e2779a68fddf985e7664f161fb1", default-features = false, features = [
   "libloading",
 ] }
-nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", rev = "f36931f7af4646065488a9845d8f8c2f95252c23", optional = true }
+vst3 = { version = "0.3", optional = true }
 ctrlc = "3.5.2"
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -279,7 +279,7 @@ harness = true
 # Workspace configuration removed as it is now part of the root workspace
 
 [dev-dependencies]
-vut = { version = "0.2.0", path = "../vut", default-features = false, features = [
+vut = { version = "0.3.0", path = "../vut", default-features = false, features = [
   "test-harness",
 ] }
 num-traits = "0.2.19"

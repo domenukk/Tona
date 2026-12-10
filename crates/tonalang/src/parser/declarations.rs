@@ -384,7 +384,33 @@ impl Parser {
             }
         }
 
+        let rows = self.parse_kit_rows()?;
+        for row in rows {
+            stmts.push(Statement::Declaration {
+                kind: "kit_voice".to_string(),
+                name: row.name,
+                module_type: Some("DrumMachine".to_string()),
+                init: Some(Expression::FunctionCall {
+                    callee: "Drum".to_string(),
+                    args: row.args,
+                    named_args: row.named_args,
+                    loc: row.loc.clone(),
+                }),
+                config: None,
+                loc: row.loc,
+            });
+        }
+
+        Ok(stmts)
+    }
+
+    /// Parses the `{ <voice> [#tag] [(args)] ... }` body shared by bare `kit { ... }` blocks and
+    /// scoped `name = kit { ... }` bindings.
+    pub(super) fn parse_kit_rows(
+        &mut self,
+    ) -> Result<Vec<super::scoped_kits::ParsedKitRow>, String> {
         self.consume(&TokenType::LBrace, "Expected '{{' at start of kit block")?;
+        let mut rows = Vec::new();
 
         while !self.check(&TokenType::RBrace) && !self.is_at_end() {
             let name_tok = self.consume_identifier_like("Expected drum voice name in kit block")?;
@@ -441,27 +467,20 @@ impl Parser {
                 self.advance();
             }
 
-            stmts.push(Statement::Declaration {
-                kind: "kit_voice".to_string(),
+            rows.push(super::scoped_kits::ParsedKitRow {
                 name: name_tok.value.to_string(),
-                module_type: Some("DrumMachine".to_string()),
-                init: Some(Expression::FunctionCall {
-                    callee: "Drum".to_string(),
-                    args,
-                    named_args: if named_args.is_empty() {
-                        None
-                    } else {
-                        Some(named_args)
-                    },
-                    loc: name_tok.start.clone(),
-                }),
-                config: None,
+                args,
+                named_args: if named_args.is_empty() {
+                    None
+                } else {
+                    Some(named_args)
+                },
                 loc: name_tok.start,
             });
         }
 
         self.consume(&TokenType::RBrace, "Expected '}' at end of kit block")?;
-        Ok(stmts)
+        Ok(rows)
     }
 
     pub(crate) fn parse_global_setting(&mut self) -> Result<Statement, String> {

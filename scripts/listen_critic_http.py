@@ -7,7 +7,6 @@ import dataclasses
 import enum
 import json
 import os
-import shutil
 import time
 import urllib.error
 import urllib.request
@@ -29,13 +28,12 @@ from listen_critic_schema import (
     expect,
 )
 
-CRITIC_MODEL_ENV: Final = "VIBE_CRITIC_MODEL"
+CRITIC_MODEL_ENV: Final = "TONA_CRITIC_MODEL"
 GEMINI_API_KEY_ENV: Final = "GEMINI_API_KEY"
 GOOGLE_API_KEY_ENV: Final = "GOOGLE_API_KEY"
 GEMINI_BASE_URL_ENV: Final = "GEMINI_API_BASE_URL"
 OPENAI_API_KEY_ENV: Final = "OPENAI_API_KEY"
 OPENAI_BASE_URL_ENV: Final = "OPENAI_BASE_URL"
-VIBE_PROXY_URL_ENV: Final = "VIBE_AI_PROXY_URL"
 
 DEFAULT_GEMINI_BASE_URL: Final = "https://generativelanguage.googleapis.com"
 DEFAULT_OPENAI_BASE_URL: Final = "https://api.openai.com/v1"
@@ -495,8 +493,6 @@ def select_auto_backend_kind(
         return BackendKind.CLI
     if os.environ.get(sc.CRITIC_CLI_ENV, "").strip():
         return BackendKind.CLI
-    if explicit_api_base_url is None and shutil.which(sc.DEFAULT_CLI_NAME) is not None:
-        return BackendKind.CLI
     gemini_key = (
         os.environ.get(GEMINI_API_KEY_ENV, "").strip()
         or os.environ.get(GOOGLE_API_KEY_ENV, "").strip()
@@ -505,8 +501,12 @@ def select_auto_backend_kind(
         return BackendKind.GEMINI
     openai_configured = any(
         os.environ.get(env_key, "").strip()
-        for env_key in (OPENAI_API_KEY_ENV, OPENAI_BASE_URL_ENV, VIBE_PROXY_URL_ENV)
+        for env_key in (OPENAI_API_KEY_ENV, OPENAI_BASE_URL_ENV)
     )
     if openai_configured or explicit_api_base_url is not None:
         return BackendKind.OPENAI
-    return BackendKind.CLI
+    raise CriticError(
+        "no audio critic backend configured: set GEMINI_API_KEY (or GOOGLE_API_KEY), "
+        "set OPENAI_API_KEY / OPENAI_BASE_URL (or pass --api-base-url), "
+        f"or pass --cli / set ${sc.CRITIC_CLI_ENV}"
+    )

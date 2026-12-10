@@ -1,17 +1,18 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/bridge/tona_rust_bridge.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/input/keymap_controller.dart';
 import '../../core/models/studio_models.dart';
 import '../../core/models/studio_preferences_models.dart';
 import '../../core/protocol/studio_protocol.g.dart' show StudioIntent, TrackId;
 import '../../core/view_models/arranger_view_model.dart'
-    show ClipDragGestureKind;
+    show ArrangerViewModel, ClipDragGestureKind;
+import '../../core/widgets/editor_zoom_surface.dart';
 import '../arranger/in_place_arrangement_mixer.dart';
 import '../arranger/sample_timeline_painters.dart'
     show ActiveCompSegment, CompTakeLane;
@@ -20,6 +21,7 @@ import '../preferences/theme_manager.dart';
 import 'arrangement_clip_painters.dart';
 import 'arrangement_minimap.dart';
 import 'automation_lanes_view.dart';
+import 'instrument_library_picker_dialog.dart';
 import 'timeline_comp_and_warp_extension.dart';
 import 'timeline_ruler_and_markers.dart';
 import 'window_stage_manager.dart';
@@ -81,10 +83,8 @@ class CenterArrangementTimelineState extends State<CenterArrangementTimeline> {
   double? _rulerZoomAnchorBeat;
   double _lastObservedBeat = 0.0;
   String? _lastObservedActiveSection;
-  bool _isMiddleMousePanning = false;
   bool _showOverviewMinimap = true;
   bool _showMasterTempoLane = true;
-  Offset _lastPanPos = Offset.zero;
 
   double _lastEmptyLaneTapLocalDx = 0.0;
   final ScrollController _ownedLanesVerticalScroll = ScrollController();
@@ -480,282 +480,344 @@ class CenterArrangementTimelineState extends State<CenterArrangementTimeline> {
         return StudioThemeScope(
           theme: timelineTheme,
           themeManager: effectiveThemeManager,
-          child: Listener(
-            onPointerSignal: _handlePointerSignal,
-            onPointerDown: _handlePointerDown,
-            onPointerMove: _handlePointerMove,
-            onPointerUp: (_) => _isMiddleMousePanning = false,
+          child: EditorZoomSurface(
+            leftGutterWidth: _resolvedLeftColWidth,
+            enableTrackpadPan: true,
+            onHorizontalZoom:
+                (double cursorPixelX, double scaleFactor) => zoomAtCursor(
+                  cursorPixelX: cursorPixelX,
+                  scaleFactor: scaleFactor,
+                ),
+            onVerticalZoom:
+                (double _, double vFactor) =>
+                    zoomTrackHeightsVertically(vFactor),
+            onHorizontalPan: panByPixels,
             child: Container(
               key: const Key('center_stage_multitrack_timeline'),
               color: timelineTheme.background,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  _buildTopToolbarRow(currentBeat),
-                  if (_showOverviewMinimap)
-                    RepaintBoundary(
-                      child: ListenableBuilder(
-                        listenable:
-                            widget.controller.transport.playheadBeatNotifier,
-                        builder:
-                            (BuildContext context, _) => ArrangementMinimapRow(
-                              effectiveLeftColumnWidth: _resolvedLeftColWidth,
-                              scrollStartBeat: scrollStartBeat,
-                              pxPerBeat: pxPerBeat,
-                              totalTimelineBeats: totalTimelineBeats,
-                              strips: strips,
-                              clipsForTrack: widget.controller.clipsForTrack,
-                              onScrollBeatChanged: _onMinimapScroll,
-                              onZoomAtBeat:
-                                  widget.controller.arranger.zoomAtBeat,
-                              currentBeat: _liveCurrentBeat,
-                              studioTheme: timelineTheme,
-                              onSeek: widget.controller.seekToBeat,
-                              onViewportWidthReported:
-                                  (double w) => _lastViewportWidth = w,
-                            ),
+              child: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints timelineBox) {
+                  final compactVerticalTimeline =
+                      timelineBox.maxHeight.isFinite &&
+                      timelineBox.maxHeight < 250.0;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      _buildTopToolbarRow(currentBeat),
+                      if (_showOverviewMinimap && !compactVerticalTimeline)
+                        RepaintBoundary(
+                          child: ListenableBuilder(
+                            listenable:
+                                widget
+                                    .controller
+                                    .transport
+                                    .playheadBeatNotifier,
+                            builder:
+                                (BuildContext context, _) =>
+                                    ArrangementMinimapRow(
+                                      effectiveLeftColumnWidth:
+                                          _resolvedLeftColWidth,
+                                      scrollStartBeat: scrollStartBeat,
+                                      pxPerBeat: pxPerBeat,
+                                      totalTimelineBeats: totalTimelineBeats,
+                                      strips: strips,
+                                      clipsForTrack:
+                                          widget.controller.clipsForTrack,
+                                      onScrollBeatChanged: _onMinimapScroll,
+                                      onZoomAtBeat:
+                                          widget.controller.arranger.zoomAtBeat,
+                                      currentBeat: _liveCurrentBeat,
+                                      studioTheme: timelineTheme,
+                                      onSeek:
+                                          (double b) => widget.controller
+                                              .seekToBeat(b, wrapToLoop: false),
+                                      onViewportWidthReported:
+                                          (double w) => _lastViewportWidth = w,
+                                    ),
+                          ),
+                        ),
+                      _buildBarBeatAndCommentsRulerRow(sections, currentBeat),
+                      if ((!compactVerticalTimeline && _showMasterTempoLane) ||
+                          widget.controller.masterTempoMap.length > 1 ||
+                          widget.controller.songMeterChanges.isNotEmpty)
+                        _buildMasterTempoAndPolyrhythmRow(currentBeat),
+                      Divider(
+                        height: 0.8,
+                        thickness: 0.8,
+                        color: timelineTheme.divider,
                       ),
-                    ),
-                  _buildBarBeatAndCommentsRulerRow(sections, currentBeat),
-                  if (_showMasterTempoLane ||
-                      widget.controller.masterTempoMap.length > 1 ||
-                      widget.controller.songMeterChanges.isNotEmpty)
-                    _buildMasterTempoAndPolyrhythmRow(currentBeat),
-                  Divider(
-                    height: 0.8,
-                    thickness: 0.8,
-                    color: timelineTheme.divider,
-                  ),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (BuildContext context, BoxConstraints lanesBox) {
-                        if (lanesBox.maxHeight.isFinite &&
-                            lanesBox.maxHeight >= 64.0) {
-                          _lastLanesViewportHeight = lanesBox.maxHeight;
-                        }
-                        return DragTarget<BrowserItem>(
-                          hitTestBehavior: HitTestBehavior.opaque,
-                          onWillAcceptWithDetails:
-                              (DragTargetDetails<BrowserItem> details) => true,
-                          onMove: (DragTargetDetails<BrowserItem> details) {
-                            _updateDropHoverFromGlobalOffset(
-                              details.offset,
-                              fileCount: 1,
-                              clampToBounds: true,
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (
+                            BuildContext context,
+                            BoxConstraints lanesBox,
+                          ) {
+                            if (lanesBox.maxHeight.isFinite &&
+                                lanesBox.maxHeight >= 64.0) {
+                              _lastLanesViewportHeight = lanesBox.maxHeight;
+                            }
+                            return DragTarget<BrowserItem>(
+                              hitTestBehavior: HitTestBehavior.opaque,
+                              onWillAcceptWithDetails:
+                                  (DragTargetDetails<BrowserItem> details) =>
+                                      true,
+                              onMove: (DragTargetDetails<BrowserItem> details) {
+                                _updateDropHoverFromGlobalOffset(
+                                  details.offset,
+                                  fileCount: 1,
+                                  clampToBounds: true,
+                                );
+                              },
+                              onLeave: (_) => _clearDropHover(),
+                              onAcceptWithDetails:
+                                  (DragTargetDetails<BrowserItem> details) =>
+                                      _handleBrowserItemDrop(
+                                        details.data,
+                                        globalOffset: details.offset,
+                                      ),
+                              builder:
+                                  (
+                                    BuildContext context,
+                                    List<BrowserItem?> candidateData,
+                                    List<Object?> rejectedData,
+                                  ) => Stack(
+                                    key: _trackLanesAreaKey,
+                                    children: <Widget>[
+                                      if (widget.useTrackHeaderColumn)
+                                        Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: <Widget>[
+                                            TrackHeaderColumn(
+                                              tracks: strips,
+                                              controller: widget.controller,
+                                              scrollController:
+                                                  _headerVerticalScroll,
+                                              selectedIndex: widget
+                                                  .controller
+                                                  .arrangementTrackStrips
+                                                  .indexWhere(
+                                                    (ArrangementTrackStrip s) =>
+                                                        s.trackId ==
+                                                        widget
+                                                            .controller
+                                                            .selectedInstrumentId,
+                                                  ),
+                                              expandedTrackId:
+                                                  strips
+                                                      .where(
+                                                        (
+                                                          ArrangementTrackStrip
+                                                          s,
+                                                        ) => widget.controller
+                                                            .isTrackAutomationSubLaneExpanded(
+                                                              s.trackId,
+                                                            ),
+                                                      )
+                                                      .firstOrNull
+                                                      ?.trackId,
+                                              expandedTrackIds: <String>{
+                                                for (final s in strips)
+                                                  if (widget.controller
+                                                      .isTrackAutomationSubLaneExpanded(
+                                                        s.trackId,
+                                                      ))
+                                                    s.trackId,
+                                              },
+                                              peerPresenceFrames:
+                                                  widget
+                                                      .controller
+                                                      .trackPeerPresenceBadges,
+                                              headerWidth:
+                                                  _resolvedLeftColWidth,
+                                              onDispatchIntent:
+                                                  widget.controller.postIntent,
+                                              onToggleMute:
+                                                  widget
+                                                      .controller
+                                                      .toggleTrackMute,
+                                              onToggleSolo:
+                                                  widget
+                                                      .controller
+                                                      .toggleTrackSolo,
+                                              onToggleArm:
+                                                  widget
+                                                      .controller
+                                                      .toggleTrackArm,
+                                              onBounceInPlace:
+                                                  widget
+                                                      .controller
+                                                      .bounceTrackInPlace,
+                                              onToggleAutomation:
+                                                  widget
+                                                      .controller
+                                                      .toggleTrackAutomationSubLane,
+                                              onSelectTrack:
+                                                  widget
+                                                      .controller
+                                                      .selectTrackByIndex,
+                                            ),
+                                            Expanded(
+                                              child:
+                                                  strips.isEmpty
+                                                      ? _buildEmptySongTimelineState(
+                                                        context,
+                                                        timelineTheme,
+                                                      )
+                                                      : ListView.separated(
+                                                        controller:
+                                                            _effectiveLanesScrollController,
+                                                        padding:
+                                                            EdgeInsets.zero,
+                                                        itemCount:
+                                                            strips.length,
+                                                        separatorBuilder:
+                                                            (_, _) => Divider(
+                                                              height: 0.8,
+                                                              thickness: 0.8,
+                                                              color:
+                                                                  timelineTheme
+                                                                      .divider,
+                                                            ),
+                                                        itemBuilder:
+                                                            (
+                                                              BuildContext
+                                                              context,
+                                                              int idx,
+                                                            ) => _buildUnifiedMixerAndTimelineRow(
+                                                              strip:
+                                                                  strips[idx],
+                                                              index: idx,
+                                                              isSelected:
+                                                                  widget
+                                                                      .controller
+                                                                      .selectedInstrumentId ==
+                                                                  strips[idx]
+                                                                      .trackId,
+                                                              currentBeat:
+                                                                  currentBeat,
+                                                            ),
+                                                      ),
+                                            ),
+                                          ],
+                                        )
+                                      else
+                                        Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: <Widget>[
+                                            Expanded(
+                                              child:
+                                                  strips.isEmpty
+                                                      ? _buildEmptySongTimelineState(
+                                                        context,
+                                                        timelineTheme,
+                                                      )
+                                                      : ListView.separated(
+                                                        controller:
+                                                            _effectiveLanesScrollController,
+                                                        padding:
+                                                            EdgeInsets.zero,
+                                                        itemCount:
+                                                            strips.length,
+                                                        separatorBuilder:
+                                                            (_, _) => Divider(
+                                                              height: 0.8,
+                                                              thickness: 0.8,
+                                                              color:
+                                                                  timelineTheme
+                                                                      .divider,
+                                                            ),
+                                                        itemBuilder:
+                                                            (
+                                                              BuildContext
+                                                              context,
+                                                              int idx,
+                                                            ) => _buildUnifiedMixerAndTimelineRow(
+                                                              strip:
+                                                                  strips[idx],
+                                                              index: idx,
+                                                              isSelected:
+                                                                  widget
+                                                                      .controller
+                                                                      .selectedInstrumentId ==
+                                                                  strips[idx]
+                                                                      .trackId,
+                                                              currentBeat:
+                                                                  currentBeat,
+                                                            ),
+                                                      ),
+                                            ),
+                                            Divider(
+                                              height: 0.8,
+                                              thickness: 0.8,
+                                              color: timelineTheme.divider,
+                                            ),
+                                            _buildAddTrackFooterRow(),
+                                          ],
+                                        ),
+                                      _buildMarqueeSelectionOverlay(),
+                                      if (widget.showInPlaceMixerColumn)
+                                        Positioned(
+                                          left: widget.inPlaceMixerWidth - 3.0,
+                                          top: 0.0,
+                                          bottom: 0.0,
+                                          width: 6.0,
+                                          child: ZoneSplitterBar(
+                                            splitterKey: const Key(
+                                              'zone_splitter_left',
+                                            ),
+                                            axis: Axis.horizontal,
+                                            onDelta:
+                                                (double dx) => widget
+                                                    .controller
+                                                    .dockingEngine
+                                                    .resizeLeftZone(
+                                                      widget
+                                                              .controller
+                                                              .dockingEngine
+                                                              .leftWidth +
+                                                          dx,
+                                                    ),
+                                            onDoubleTapReset:
+                                                widget
+                                                    .controller
+                                                    .dockingEngine
+                                                    .resetSplitterDefaults,
+                                          ),
+                                        ),
+                                      if (activePin != null)
+                                        Positioned(
+                                          top: 6.0,
+                                          right: 12.0,
+                                          child: TimelineCommentPinPopover(
+                                            pin: activePin,
+                                            onPreview:
+                                                () => widget.controller
+                                                    .previewCommentPinRegion(
+                                                      activePin.pinId,
+                                                    ),
+                                            onAgentApply:
+                                                () => widget.controller
+                                                    .applyCommentPinAgentAction(
+                                                      activePin.pinId,
+                                                    ),
+                                            onResolve:
+                                                () => widget.controller
+                                                    .resolveCommentPin(
+                                                      activePin.pinId,
+                                                    ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                             );
                           },
-                          onLeave: (_) => _clearDropHover(),
-                          onAcceptWithDetails:
-                              (DragTargetDetails<BrowserItem> details) =>
-                                  _handleBrowserItemDrop(
-                                    details.data,
-                                    globalOffset: details.offset,
-                                  ),
-                          builder:
-                              (
-                                BuildContext context,
-                                List<BrowserItem?> candidateData,
-                                List<Object?> rejectedData,
-                              ) => Stack(
-                                key: _trackLanesAreaKey,
-                                children: <Widget>[
-                                  if (widget.useTrackHeaderColumn)
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: <Widget>[
-                                        TrackHeaderColumn(
-                                          tracks: strips,
-                                          controller: widget.controller,
-                                          scrollController:
-                                              _headerVerticalScroll,
-                                          selectedIndex: widget
-                                              .controller
-                                              .arrangementTrackStrips
-                                              .indexWhere(
-                                                (ArrangementTrackStrip s) =>
-                                                    s.trackId ==
-                                                    widget
-                                                        .controller
-                                                        .selectedInstrumentId,
-                                              ),
-                                          expandedTrackId:
-                                              strips
-                                                  .where(
-                                                    (
-                                                      ArrangementTrackStrip s,
-                                                    ) => widget.controller
-                                                        .isTrackAutomationSubLaneExpanded(
-                                                          s.trackId,
-                                                        ),
-                                                  )
-                                                  .firstOrNull
-                                                  ?.trackId,
-                                          expandedTrackIds: <String>{
-                                            for (final s in strips)
-                                              if (widget.controller
-                                                  .isTrackAutomationSubLaneExpanded(
-                                                    s.trackId,
-                                                  ))
-                                                s.trackId,
-                                          },
-                                          peerPresenceFrames:
-                                              widget
-                                                  .controller
-                                                  .trackPeerPresenceBadges,
-                                          headerWidth: _resolvedLeftColWidth,
-                                          onDispatchIntent:
-                                              widget.controller.postIntent,
-                                          onToggleMute:
-                                              widget.controller.toggleTrackMute,
-                                          onToggleSolo:
-                                              widget.controller.toggleTrackSolo,
-                                          onToggleArm:
-                                              widget.controller.toggleTrackArm,
-                                          onBounceInPlace:
-                                              widget
-                                                  .controller
-                                                  .bounceTrackInPlace,
-                                          onToggleAutomation:
-                                              widget
-                                                  .controller
-                                                  .toggleTrackAutomationSubLane,
-                                          onSelectTrack:
-                                              widget
-                                                  .controller
-                                                  .selectTrackByIndex,
-                                        ),
-                                        Expanded(
-                                          child: ListView.separated(
-                                            controller:
-                                                _effectiveLanesScrollController,
-                                            padding: EdgeInsets.zero,
-                                            itemCount: strips.length,
-                                            separatorBuilder:
-                                                (_, _) => Divider(
-                                                  height: 0.8,
-                                                  thickness: 0.8,
-                                                  color: timelineTheme.divider,
-                                                ),
-                                            itemBuilder:
-                                                (
-                                                  BuildContext context,
-                                                  int idx,
-                                                ) => _buildUnifiedMixerAndTimelineRow(
-                                                  strip: strips[idx],
-                                                  index: idx,
-                                                  isSelected:
-                                                      widget
-                                                          .controller
-                                                          .selectedInstrumentId ==
-                                                      strips[idx].trackId,
-                                                  currentBeat: currentBeat,
-                                                ),
-                                          ),
-                                        ),
-                                      ],
-                                    )
-                                  else
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: <Widget>[
-                                        Expanded(
-                                          child: ListView.separated(
-                                            controller:
-                                                _effectiveLanesScrollController,
-                                            padding: EdgeInsets.zero,
-                                            itemCount: strips.length,
-                                            separatorBuilder:
-                                                (_, _) => Divider(
-                                                  height: 0.8,
-                                                  thickness: 0.8,
-                                                  color: timelineTheme.divider,
-                                                ),
-                                            itemBuilder:
-                                                (
-                                                  BuildContext context,
-                                                  int idx,
-                                                ) => _buildUnifiedMixerAndTimelineRow(
-                                                  strip: strips[idx],
-                                                  index: idx,
-                                                  isSelected:
-                                                      widget
-                                                          .controller
-                                                          .selectedInstrumentId ==
-                                                      strips[idx].trackId,
-                                                  currentBeat: currentBeat,
-                                                ),
-                                          ),
-                                        ),
-                                        Divider(
-                                          height: 0.8,
-                                          thickness: 0.8,
-                                          color: timelineTheme.divider,
-                                        ),
-                                        _buildAddTrackFooterRow(),
-                                      ],
-                                    ),
-                                  _buildMarqueeSelectionOverlay(),
-                                  if (widget.showInPlaceMixerColumn)
-                                    Positioned(
-                                      left: widget.inPlaceMixerWidth - 3.0,
-                                      top: 0.0,
-                                      bottom: 0.0,
-                                      width: 6.0,
-                                      child: ZoneSplitterBar(
-                                        splitterKey: const Key(
-                                          'zone_splitter_left',
-                                        ),
-                                        axis: Axis.horizontal,
-                                        onDelta:
-                                            (double dx) => widget
-                                                .controller
-                                                .dockingEngine
-                                                .resizeLeftZone(
-                                                  widget
-                                                          .controller
-                                                          .dockingEngine
-                                                          .leftWidth +
-                                                      dx,
-                                                ),
-                                        onDoubleTapReset:
-                                            widget
-                                                .controller
-                                                .dockingEngine
-                                                .resetSplitterDefaults,
-                                      ),
-                                    ),
-                                  if (activePin != null)
-                                    Positioned(
-                                      top: 6.0,
-                                      right: 12.0,
-                                      child: TimelineCommentPinPopover(
-                                        pin: activePin,
-                                        onPreview:
-                                            () => widget.controller
-                                                .previewCommentPinRegion(
-                                                  activePin.pinId,
-                                                ),
-                                        onAgentApply:
-                                            () => widget.controller
-                                                .applyCommentPinAgentAction(
-                                                  activePin.pinId,
-                                                ),
-                                        onResolve:
-                                            () => widget.controller
-                                                .resolveCommentPin(
-                                                  activePin.pinId,
-                                                ),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
@@ -836,6 +898,152 @@ class CenterArrangementTimelineState extends State<CenterArrangementTimeline> {
       cursorY += h + 0.8;
     }
     return (trackId: null, dropBeat: dropBeat, isEmptyLaneSpace: true);
+  }
+
+  Widget _buildEmptySongTimelineState(
+    BuildContext context,
+    StudioThemeData theme,
+  ) {
+    final isLight =
+        theme.mode == StudioThemeMode.abletonLight ||
+        theme.background.computeLuminance() > 0.45;
+    final accent = isLight ? const Color(0xFF0369A1) : AppConstants.accentCyan;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              'Empty Song',
+              style: TextStyle(
+                fontFamily: AppConstants.uiFontFamily,
+                fontSize: 13.0,
+                fontWeight: FontWeight.w600,
+                color: theme.primaryText,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 4.0),
+            Text(
+              'Add an instrument or import audio files to start building.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: AppConstants.monoFontFamily,
+                fontSize: 10.5,
+                color: theme.secondaryText,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 12.0),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8.0,
+              runSpacing: 8.0,
+              children: <Widget>[
+                TonaZeroLatencyTap.ink(
+                  gestureKey: const Key('empty_timeline_add_instrument_btn'),
+                  onTap: () async {
+                    final picked = await InstrumentLibraryPickerDialog.show(
+                      context,
+                      controller: widget.controller,
+                      mode: InstrumentLibraryMode.addTrack,
+                      studioTheme: theme,
+                    );
+                    if (picked != null && mounted) {
+                      applyInstrumentLibrarySelection(
+                        widget.controller,
+                        picked,
+                        mode: InstrumentLibraryMode.addTrack,
+                      );
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(6.0),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 36.0),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14.0,
+                      vertical: 8.0,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: isLight ? 0.16 : 0.22),
+                      borderRadius: BorderRadius.circular(6.0),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        TonaSvgIcon(
+                          TonaIcon.add,
+                          size: 13.0,
+                          color: accent,
+                          excludeSemantics: true,
+                        ),
+                        const SizedBox(width: 6.0),
+                        Text(
+                          'Add Instrument',
+                          style: TextStyle(
+                            fontFamily: AppConstants.monoFontFamily,
+                            fontSize: 11.0,
+                            fontWeight: FontWeight.w700,
+                            color: accent,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                TonaZeroLatencyTap.ink(
+                  gestureKey: const Key('empty_timeline_import_audio_btn'),
+                  onTap:
+                      () => unawaited(
+                        widget.controller.importMultipleAudioStems(),
+                      ),
+                  borderRadius: BorderRadius.circular(6.0),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 36.0),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14.0,
+                      vertical: 8.0,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.interactiveSurface,
+                      borderRadius: BorderRadius.circular(6.0),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        TonaSvgIcon(
+                          TonaIcon.waveform,
+                          size: 13.0,
+                          color: theme.primaryText,
+                          excludeSemantics: true,
+                        ),
+                        const SizedBox(width: 6.0),
+                        Text(
+                          'Import Audio…',
+                          style: TextStyle(
+                            fontFamily: AppConstants.monoFontFamily,
+                            fontSize: 11.0,
+                            fontWeight: FontWeight.w600,
+                            color: theme.primaryText,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   void _updateDropHoverFromGlobalOffset(
@@ -968,52 +1176,6 @@ class CenterArrangementTimelineState extends State<CenterArrangementTimeline> {
       c.postIntent(
         StudioIntentAddTrack(name: item.name, trackType: item.trackType),
       );
-    }
-  }
-
-  void _handlePointerSignal(PointerSignalEvent event) {
-    if (event is PointerScrollEvent) {
-      final isCtrlOrCmd =
-          HardwareKeyboard.instance.isControlPressed ||
-          HardwareKeyboard.instance.isMetaPressed;
-      final isAlt = HardwareKeyboard.instance.isAltPressed;
-      final isShift = HardwareKeyboard.instance.isShiftPressed;
-
-      if (isCtrlOrCmd) {
-        final zoomFactor = event.scrollDelta.dy < 0 ? 1.25 : 0.8;
-        final relX = math.max(
-          0.0,
-          event.localPosition.dx - _resolvedLeftColWidth,
-        );
-        zoomAtCursor(cursorPixelX: relX, scaleFactor: zoomFactor);
-      } else if (isAlt && event.scrollDelta.dy != 0.0) {
-        final vFactor = event.scrollDelta.dy < 0 ? 1.15 : (1.0 / 1.15);
-        zoomTrackHeightsVertically(vFactor);
-      } else if (isShift || event.scrollDelta.dx != 0.0) {
-        final dx = isShift ? event.scrollDelta.dy : event.scrollDelta.dx;
-        panByPixels(-dx);
-      }
-    } else if (event is PointerScaleEvent) {
-      final relX = math.max(
-        0.0,
-        event.localPosition.dx - _resolvedLeftColWidth,
-      );
-      zoomAtCursor(cursorPixelX: relX, scaleFactor: event.scale);
-    }
-  }
-
-  void _handlePointerDown(PointerDownEvent event) {
-    if (event.buttons == kMiddleMouseButton) {
-      _isMiddleMousePanning = true;
-      _lastPanPos = event.localPosition;
-    }
-  }
-
-  void _handlePointerMove(PointerMoveEvent event) {
-    if (_isMiddleMousePanning) {
-      final dx = event.localPosition.dx - _lastPanPos.dx;
-      panByPixels(dx);
-      _lastPanPos = event.localPosition;
     }
   }
 }

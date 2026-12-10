@@ -338,25 +338,41 @@ pub const fn update_drag_ghost_position(node: &mut Node, position: Vec2) {
     node.top = Val::Px(position.y);
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
+const DEFAULT_DRAG_GHOST_SIZE: Vec2 = Vec2::new(100.0, 50.0);
+
+type DraggableStartQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static DragConfig,
+        Option<&'static ComputedNode>,
+        Option<&'static UiGlobalTransform>,
+        Option<&'static GlobalTransform>,
+    ),
+>;
+
 fn on_draggable_start(
-    trigger: On<'_, '_, PointerDragStart>,
+    mut trigger: On<'_, '_, PointerDragStart>,
     mut commands: Commands<'_, '_>,
-    query: Query<'_, '_, (&DragConfig, &GlobalTransform)>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
+    query: DraggableStartQuery<'_, '_>,
     root_query: Query<'_, '_, Entity, With<crate::portal::OverlayRoot>>,
+    mut haptics: Option<MessageWriter<'_, crate::touch::HapticRequest>>,
 ) {
-    if let Ok((config, transform)) = query.get(trigger.entity) {
-        let position = transform.translation().truncate();
+    if !crate::touch::claim_touch_drag(trigger.pointer.id, trigger.entity, arena.as_deref_mut()) {
+        return;
+    }
+    trigger.propagate(false);
+    if let Ok((config, computed_opt, ugt_opt, gt_opt)) = query.get(trigger.entity) {
+        let (position, size) = computed_opt
+            .zip(ugt_opt)
+            .and_then(|(c, ugt)| crate::touch::logical_node_rect(c, ugt))
+            .unwrap_or_else(|| {
+                let fallback_pos = gt_opt.map_or(Vec2::ZERO, |gt| gt.translation().truncate());
+                (fallback_pos, DEFAULT_DRAG_GHOST_SIZE)
+            });
         let ghost_entity = if config.show_ghost {
-            let ghost = spawn_drag_ghost(
-                &mut commands,
-                position,
-                Vec2::new(100.0, 50.0),
-                config.ghost_opacity,
-            );
+            let ghost = spawn_drag_ghost(&mut commands, position, size, config.ghost_opacity);
             if let Some(root) = root_query.iter().next() {
                 commands.entity(root).add_child(ghost);
             }
@@ -364,6 +380,11 @@ fn on_draggable_start(
         } else {
             None
         };
+        if let Some(ref mut hw) = haptics {
+            hw.write(crate::touch::HapticRequest(
+                vut_core::HapticEvent::LightImpact,
+            ));
+        }
         commands.entity(trigger.entity).insert(ActiveDrag {
             source_entity: trigger.entity,
             ghost_entity,
@@ -374,15 +395,16 @@ fn on_draggable_start(
     }
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
 fn on_draggable_move(
-    trigger: On<'_, '_, PointerDrag>,
+    mut trigger: On<'_, '_, PointerDrag>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
     mut ghosts: Query<'_, '_, &mut Node, With<DragGhost>>,
     query: Query<'_, '_, &ActiveDrag>,
 ) {
+    if !crate::touch::claim_touch_drag(trigger.pointer.id, trigger.entity, arena.as_deref_mut()) {
+        return;
+    }
+    trigger.propagate(false);
     if let Ok(active_drag) = query.get(trigger.entity)
         && let Some(ghost) = active_drag.ghost_entity
         && let Ok(mut node) = ghosts.get_mut(ghost)
@@ -493,11 +515,15 @@ fn animate_ghost_snap_back(
 fn on_draggable_end<T: Clone + Send + Sync + 'static>(
     trigger: On<'_, '_, PointerDragEnd>,
     mut commands: Commands<'_, '_>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
     query: Query<'_, '_, (&ActiveDrag, &DraggableSource<T>)>,
     ghost_query: Query<'_, '_, &Node>,
     children_query: Query<'_, '_, &Children>,
     targets_query: DropTargetHitQuery<'_, '_, T>,
 ) {
+    if let Some(a) = arena.as_deref_mut() {
+        a.release_owner(trigger.entity);
+    }
     let Ok((active, source)) = query.get(trigger.entity) else {
         return;
     };

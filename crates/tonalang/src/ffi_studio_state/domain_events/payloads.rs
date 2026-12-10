@@ -374,6 +374,32 @@ pub struct DeleteUserDevicePresetEventPayload {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SaveUserSongPresetEventPayload {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default, alias = "preset", alias = "title", alias = "new_name")]
+    pub name: String,
+    #[serde(default)]
+    pub genre: String,
+    #[serde(default)]
+    pub bpm: Option<f64>,
+    #[serde(default)]
+    pub description: String,
+    #[serde(default, alias = "source")]
+    pub code: String,
+    #[serde(default)]
+    pub workspace_files: alloc::collections::BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DeleteUserSongPresetEventPayload {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default, alias = "preset", alias = "title")]
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UpsertUserMacroEventPayload {
     #[serde(default, alias = "var_name")]
     pub name: String,

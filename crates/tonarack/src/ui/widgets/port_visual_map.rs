@@ -63,15 +63,20 @@ type DirtyCollapsedFilter = (
 
 type DirtyCameraFilter = (
     With<CableCamera>,
-    Or<(Changed<Camera>, Changed<GlobalTransform>)>,
+    Or<(
+        Changed<Camera>,
+        Changed<GlobalTransform>,
+        Changed<Projection>,
+    )>,
 );
 
-/// Cached `(scale_factor, ui_scale, physical_offset)` guarding idle frames in [`update_port_visual_map`].
+/// Cached `(scale_factor, ui_scale, proj_scale, physical_offset)` guarding idle frames in [`update_port_visual_map`].
 #[derive(Debug, Default)]
 pub struct PortVisualMapSyncCache {
     initialized: bool,
     last_window_scale: f32,
     last_ui_scale: f32,
+    last_proj_scale: f32,
     last_physical_offset: Vec2,
 }
 
@@ -107,7 +112,16 @@ pub struct PortVisualMapQueries<'w, 's> {
     >,
     pub dirty_collapsed: Query<'w, 's, (), DirtyCollapsedFilter>,
     pub removed_collapsed: RemovedComponents<'w, 's, NodeCollapsed>,
-    pub camera_query: Query<'w, 's, (&'static Camera, &'static GlobalTransform), With<CableCamera>>,
+    pub camera_query: Query<
+        'w,
+        's,
+        (
+            &'static Camera,
+            &'static GlobalTransform,
+            Option<&'static Projection>,
+        ),
+        With<CableCamera>,
+    >,
     pub dirty_camera: Query<'w, 's, (), DirtyCameraFilter>,
     pub window_query: Query<'w, 's, &'static Window, With<PrimaryWindow>>,
     pub ui_scale: Option<Res<'w, UiScale>>,
@@ -256,8 +270,12 @@ pub fn update_port_visual_map(
     }
     let uncollapsed_any = queries.removed_collapsed.read().count() > 0;
 
-    let Some((camera, camera_gt)) = queries.camera_query.iter().next() else {
+    let Some((camera, camera_gt, proj_opt)) = queries.camera_query.iter().next() else {
         return;
+    };
+    let proj_scale = match proj_opt {
+        Some(Projection::Orthographic(ortho)) if ortho.scale.is_finite() => ortho.scale,
+        _ => 1.0,
     };
     let raw_dpi = queries
         .window_query
@@ -285,6 +303,7 @@ pub fn update_port_visual_map(
         || !queries.dirty_camera.is_empty()
         || (dpi - sync_cache.last_window_scale).abs() > SCALE_CHANGE_EPS
         || (ui_scale_val - sync_cache.last_ui_scale).abs() > SCALE_CHANGE_EPS
+        || (proj_scale - sync_cache.last_proj_scale).abs() > SCALE_CHANGE_EPS
         || (physical_offset - sync_cache.last_physical_offset).length_squared() > SCALE_CHANGE_EPS;
 
     if !camera_or_scale_changed
@@ -300,6 +319,7 @@ pub fn update_port_visual_map(
     sync_cache.initialized = true;
     sync_cache.last_window_scale = dpi;
     sync_cache.last_ui_scale = ui_scale_val;
+    sync_cache.last_proj_scale = proj_scale;
     sync_cache.last_physical_offset = physical_offset;
 
     stack.clear();

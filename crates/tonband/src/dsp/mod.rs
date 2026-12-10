@@ -11,6 +11,9 @@ pub mod biquad;
 pub mod blep;
 /// BPM detection and tempo analysis.
 pub mod bpm;
+/// Pre-computed partitioned FFT impulse responses and SIMD complex MAC (`convolution-ir`).
+#[cfg(feature = "convolution-ir")]
+pub mod convolution_ir;
 /// Finite impulse response filter.
 pub mod fir;
 /// Musical key detection (Krumhansl-Schmuckler algorithm).

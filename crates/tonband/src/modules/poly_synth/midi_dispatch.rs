@@ -146,7 +146,7 @@ impl PolySynthNode {
             }
             crate::graph::GraphMessage::Custom(state_any) => {
                 if let Some(state) = state_any.as_any().downcast_ref::<PolySynthState>() {
-                    self.state = state.clone();
+                    self.state.clone_from(state);
                     self.sync_fields_from_state();
                 }
             }
@@ -267,9 +267,10 @@ impl PolySynthNode {
             if self.state.unison > 0.0 || matches!(patch, PolySynthPatch::Supersaw) {
                 voice.set_start_phase_with_trigger_u64(0, self.note_trigger_counter);
             }
-            let mut poly_voice = PolyVoice::from_oscillator(voice);
-            poly_voice.init_from_state(&self.state, None);
-            self.voices[idx] = Some(poly_voice);
+            self.install_oscillator_voice(idx, voice);
+            if let Some(poly_voice) = &mut self.voices[idx] {
+                poly_voice.init_from_state(&self.state, None);
+            }
         }
 
         self.voice_to_note[idx] = Some((channel, note));
@@ -311,6 +312,14 @@ impl PolySynthNode {
                         voice.trigger_release();
                     }
                     self.voice_to_note[0] = None;
+                }
+            }
+            for idx in 1..self.voices.len().min(self.voice_to_note.len()) {
+                if self.voice_to_note[idx] == Some((channel, note)) {
+                    if let Some(voice) = &mut self.voices[idx] {
+                        voice.trigger_release();
+                    }
+                    self.voice_to_note[idx] = None;
                 }
             }
             return;
@@ -427,13 +436,11 @@ impl PolySynthNode {
             }
             **existing = voice;
         } else {
-            self.voices[idx] = Some(PolyVoice::from_oscillator(voice));
+            self.install_oscillator_voice(idx, voice);
         }
         if let Some(poly_voice) = &mut self.voices[idx] {
             poly_voice.init_from_state(&self.state, prior_inc);
-            if let (Some(prev), PolyVoice::Oscillator(osc)) = (stolen_prev_inc, poly_voice)
-                && self.state.glide <= 0.001
-            {
+            if let (Some(prev), PolyVoice::Oscillator(osc)) = (stolen_prev_inc, poly_voice) {
                 osc.phase_inc = prev;
             }
         }
@@ -450,7 +457,7 @@ impl PolySynthNode {
                 let res = value.clamp(0.0, 1.0);
                 self.resonance = res;
                 self.state.resonance = res;
-                for j in 0..self.max_voices {
+                for j in 0..self.max_voices.min(self.voices.len()) {
                     if let Some((c, _)) = self.voice_to_note[j]
                         && (c == channel || channel == 0)
                         && let Some(v) = &mut self.voices[j]
@@ -543,6 +550,26 @@ impl PolySynthNode {
                 self.dispatch_control_change(channel, controller, value);
             }
             _ => {}
+        }
+    }
+
+    /// Installs `voice` into `self.voices[idx]` without RT `Box::new` allocation or RT
+    /// `Arc<Vec<f32>>` drop by recycling pre-boxed slots and deferring displaced sample voices.
+    fn install_oscillator_voice(&mut self, idx: usize, voice: OscillatorVoice) {
+        if let Some(PolyVoice::Oscillator(existing)) = &mut self.voices[idx] {
+            **existing = voice;
+            return;
+        }
+        if let Some(displaced) = self.voices[idx].take()
+            && self.retired_voices.len() < self.retired_voices.capacity()
+        {
+            self.retired_voices.push(displaced);
+        }
+        if let Some(PolyVoice::Oscillator(mut boxed)) = self.spare_osc_pool.pop() {
+            *boxed = voice;
+            self.voices[idx] = Some(PolyVoice::Oscillator(boxed));
+        } else {
+            self.voices[idx] = Some(PolyVoice::from_oscillator(voice));
         }
     }
 
@@ -655,9 +682,10 @@ impl PolySynthNode {
         timbre: Option<f32>,
     ) {
         for j in 0..self.max_voices.min(self.voices.len()) {
-            if let Some((c, _)) = self.voice_to_note[j]
-                && c == channel
+            let voice_ch = self.voice_to_note[j].map_or(self.voice_to_channel[j], |(c, _)| c);
+            if (channel == 0 || voice_ch == channel)
                 && let Some(v) = &mut self.voices[j]
+                && !v.is_finished()
             {
                 v.set_modulation(bend, press, timbre);
                 v.update_params(&self.state);
@@ -834,6 +862,8 @@ impl PolySynthNode {
 
 #[cfg(test)]
 mod tests {
+    use alloc::{vec, vec::Vec};
+
     use super::*;
 
     #[test]

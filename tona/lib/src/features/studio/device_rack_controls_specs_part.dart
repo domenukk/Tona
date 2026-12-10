@@ -40,6 +40,13 @@ String formatDeviceParamLabel(String rawName) {
     'noise_level': 'Noise',
     'sample_rate': 'Rate',
     'bit_depth': 'Bits',
+    'input_gain': 'Input',
+    'output_gain': 'Output',
+    'target_loudness': 'Target',
+    'input_dbu': 'In dBu',
+    'stereo_mode': 'Stereo',
+    'dc_block': 'DC Block',
+    'model_path': 'Model',
   };
   final mapped = explicitLabels[lower];
   if (mapped != null) {
@@ -50,10 +57,10 @@ String formatDeviceParamLabel(String rawName) {
         ? trimmed.toUpperCase()
         : '${trimmed[0].toUpperCase()}${trimmed.substring(1)}';
   }
-  const uppercaseAcronyms = <String>{
-    'hz',
-    'db',
-    'ms',
+  final Set<String> uppercaseAcronyms = <String>{
+    TonaUnit.hz.suffix,
+    TonaUnit.db.suffix,
+    TonaUnit.ms.suffix,
     'lfo',
     'fm',
     'am',
@@ -64,7 +71,10 @@ String formatDeviceParamLabel(String rawName) {
     'bp',
     'q',
     'cv',
-    'bpm',
+    TonaUnit.bpm.suffix,
+    'nam',
+    'dc',
+    TonaUnit.dbu.suffix,
   };
   final words = <String>[];
   for (final rawPart in trimmed.split('_')) {
@@ -73,7 +83,15 @@ String formatDeviceParamLabel(String rawName) {
     }
     final lp = rawPart.toLowerCase();
     if (uppercaseAcronyms.contains(lp)) {
-      words.add(lp == 'db' ? 'dB' : (lp == 'hz' ? 'Hz' : lp.toUpperCase()));
+      if (lp == TonaUnit.db.suffix) {
+        words.add(TonaUnit.db.symbol);
+      } else if (lp == TonaUnit.dbu.suffix) {
+        words.add(TonaUnit.dbu.symbol);
+      } else if (lp == TonaUnit.hz.suffix) {
+        words.add(TonaUnit.hz.symbol);
+      } else {
+        words.add(lp.toUpperCase());
+      }
     } else {
       words.add('${lp[0].toUpperCase()}${lp.substring(1)}');
     }
@@ -224,18 +242,20 @@ DeviceParamSpec deviceParamSpecFromLensValue(
       isPath: matchedSpec.isPath,
     );
   }
-  final lvUnitLower = (lv.unit ?? '').toLowerCase();
-  final specUnitLower = (matchedSpec?.unit ?? '').toLowerCase();
+  final lvUnit = TonaUnit.parse(lv.unit);
+  final specUnit = TonaUnit.parse(matchedSpec?.unit);
   final bool specHasSecondsBoundsInMs =
-      lvUnitLower == 'ms' &&
+      lvUnit == TonaUnit.ms &&
       matchedSpec != null &&
-      matchedSpec.min < 0.05 &&
-      matchedSpec.max <= 30.0;
+      matchedSpec.min < TonaUnit.secondsMinBoundForMsHeuristic &&
+      matchedSpec.max <= TonaUnit.secondsMaxBoundForMsHeuristic;
   final unitMatchesSpec =
       !specHasSecondsBoundsInMs &&
-      (lv.unit == null ||
-          lv.unit!.isEmpty ||
-          (matchedSpec != null && specUnitLower == lvUnitLower));
+      (lvUnit == TonaUnit.normalized ||
+          (matchedSpec != null &&
+              (lvUnit == TonaUnit.other
+                  ? matchedSpec.unit.toLowerCase() == lv.unit!.toLowerCase()
+                  : specUnit == lvUnit)));
   if (matchedSpec != null &&
       unitMatchesSpec &&
       val >= matchedSpec.min &&
@@ -243,13 +263,15 @@ DeviceParamSpec deviceParamSpecFromLensValue(
     return matchedSpec;
   }
   final double unitScale =
-      (lvUnitLower == 'ms' && lv.minVal < 0.05 && lv.maxVal <= 30.0)
-          ? 1000.0
-          : ((lvUnitLower == 'khz' &&
-                  specUnitLower == 'hz' &&
-                  lv.maxVal > 100.0)
-              ? 0.001
-              : 1.0);
+      (lvUnit == TonaUnit.ms &&
+              lv.minVal < TonaUnit.secondsMinBoundForMsHeuristic &&
+              lv.maxVal <= TonaUnit.secondsMaxBoundForMsHeuristic)
+          ? TonaUnit.secondsToMsScale
+          : ((lvUnit == TonaUnit.khz &&
+                  specUnit == TonaUnit.hz &&
+                  lv.maxVal > TonaUnit.hzMinMaxBoundForKhzHeuristic)
+              ? TonaUnit.hzToKhzScale
+              : TonaUnit.identityScale);
   return DeviceParamSpec(
     id: paramId,
     name: lv.paramName,
@@ -476,10 +498,9 @@ List<DeviceParamSpec> lookupDeviceParamSpecs(
               unit:
                   (filtered[i].minValue == 0.0 &&
                           (filtered[i].maxValue - 1.0).abs() <= 1e-4 &&
-                          (filtered[i].unit.toLowerCase() == 'ms' ||
-                              filtered[i].unit.toLowerCase() == 'hz' ||
-                              filtered[i].unit.toLowerCase() == 'st' ||
-                              filtered[i].unit.toLowerCase() == 'semitones'))
+                          TonaUnit.parse(
+                            filtered[i].unit,
+                          ).suppressesNormalizedCatalogUnit)
                       ? ''
                       : filtered[i].unit,
               aliases: <String>[filtered[i].name, ...filtered[i].aliases],
@@ -501,55 +522,56 @@ String formatDeviceParamValue(
   double max, {
   String? paramName,
 }) {
-  final lowerUnit = unit.toLowerCase();
+  final parsedUnit = TonaUnit.parse(unit);
   final isNormalizedZeroToOne =
       min == 0.0 && (max - 1.0).abs() <= 1e-4 && val >= 0.0 && val <= 1.0;
-  if (lowerUnit == 'hz') {
-    if (isNormalizedZeroToOne) {
-      return '${(val * 100).round()}%';
-    }
-    if (val >= 1000.0) {
-      return '${(val / 1000.0).toStringAsFixed(1)} kHz';
-    }
-    if (val < 10.0 && (val - val.roundToDouble()).abs() >= 0.01) {
-      final hasHundredths =
-          (val * 10.0 - (val * 10.0).roundToDouble()).abs() >= 0.01;
-      return '${val.toStringAsFixed(hasHundredths ? 2 : 1)} Hz';
-    }
-    return '${val.toStringAsFixed(0)} Hz';
-  }
-  if (lowerUnit == 'khz') {
-    return '${val.toStringAsFixed(1)} kHz';
-  }
-  if (lowerUnit == 'ms') {
-    if (isNormalizedZeroToOne) {
-      return '${(val * 100).round()}%';
-    }
-    return (val >= 1.0 && (val - val.roundToDouble()).abs() < 0.05)
-        ? '${val.round()} ms'
-        : '${val.toStringAsFixed(1)} ms';
-  }
-  if (lowerUnit == 'db') {
-    return '${val.toStringAsFixed(1)} dB';
-  }
-  if (lowerUnit == 's' || lowerUnit == 'sec') {
-    return '${val.toStringAsFixed(2)} s';
-  }
-  if (lowerUnit == 'cents' || lowerUnit == 'cent') {
-    return '${val.toStringAsFixed(0)} cents';
-  }
-  if (lowerUnit == 'st' ||
-      lowerUnit == 'semitone' ||
-      lowerUnit == 'semitones') {
-    if (isNormalizedZeroToOne) {
-      return '${(val * 100).round()}%';
-    }
-    if (val.abs() < 10.0 && (val - val.roundToDouble()).abs() >= 0.01) {
-      final hasHundredths =
-          (val * 10.0 - (val * 10.0).roundToDouble()).abs() >= 0.01;
-      return '${val.toStringAsFixed(hasHundredths ? 2 : 1)} st';
-    }
-    return '${val.toStringAsFixed(0)} st';
+  switch (parsedUnit) {
+    case TonaUnit.hz:
+      if (isNormalizedZeroToOne) {
+        return '${(val * 100).round()}%';
+      }
+      if (val >= TonaUnit.hzToKhzThreshold) {
+        return '${(val * TonaUnit.hzToKhzScale).toStringAsFixed(1)} ${TonaUnit.khz.symbol}';
+      }
+      if (val < 10.0 && (val - val.roundToDouble()).abs() >= 0.01) {
+        final hasHundredths =
+            (val * 10.0 - (val * 10.0).roundToDouble()).abs() >= 0.01;
+        return '${val.toStringAsFixed(hasHundredths ? 2 : 1)} ${TonaUnit.hz.symbol}';
+      }
+      return '${val.toStringAsFixed(0)} ${TonaUnit.hz.symbol}';
+    case TonaUnit.khz:
+      return '${val.toStringAsFixed(1)} ${TonaUnit.khz.symbol}';
+    case TonaUnit.ms:
+      if (isNormalizedZeroToOne) {
+        return '${(val * 100).round()}%';
+      }
+      return (val >= 1.0 && (val - val.roundToDouble()).abs() < 0.05)
+          ? '${val.round()} ${TonaUnit.ms.symbol}'
+          : '${val.toStringAsFixed(1)} ${TonaUnit.ms.symbol}';
+    case TonaUnit.db:
+      return '${val.toStringAsFixed(1)} ${TonaUnit.db.symbol}';
+    case TonaUnit.seconds:
+      return '${val.toStringAsFixed(2)} ${TonaUnit.seconds.symbol}';
+    case TonaUnit.cents:
+      return '${val.toStringAsFixed(0)} ${TonaUnit.cents.symbol}';
+    case TonaUnit.semitones:
+      if (isNormalizedZeroToOne) {
+        return '${(val * 100).round()}%';
+      }
+      if (val.abs() < 10.0 && (val - val.roundToDouble()).abs() >= 0.01) {
+        final hasHundredths =
+            (val * 10.0 - (val * 10.0).roundToDouble()).abs() >= 0.01;
+        return '${val.toStringAsFixed(hasHundredths ? 2 : 1)} ${TonaUnit.semitones.symbol}';
+      }
+      return '${val.toStringAsFixed(0)} ${TonaUnit.semitones.symbol}';
+    case TonaUnit.dbu:
+    case TonaUnit.percent:
+    case TonaUnit.bpm:
+    case TonaUnit.beats:
+    case TonaUnit.bars:
+    case TonaUnit.other:
+    case TonaUnit.normalized:
+      break;
   }
   if (unit.isEmpty) {
     final lowerName = (paramName ?? '').toLowerCase();

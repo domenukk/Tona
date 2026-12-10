@@ -229,6 +229,29 @@ pub(crate) fn extract_drum_patterns_with_instruments(
         })
         .map(|inst| inst.instrument_id.to_ascii_lowercase())
         .collect();
+    let declared_non_drum_tracks: alloc::collections::BTreeSet<String> = instruments
+        .iter()
+        .filter(|inst| {
+            let m = inst
+                .module_type
+                .chars()
+                .filter(char::is_ascii_alphanumeric)
+                .map(|c| c.to_ascii_lowercase())
+                .collect::<String>();
+            !matches!(
+                m.as_str(),
+                "drum"
+                    | "drummachine"
+                    | "drumrack"
+                    | "drumsynth"
+                    | "kicksynth"
+                    | "snaresynth"
+                    | "hihatsynth"
+                    | "clapsynth"
+            )
+        })
+        .map(|inst| inst.instrument_id.to_ascii_lowercase())
+        .collect();
     let mut patterns = Vec::new();
     let mut current_section = "global".to_string();
     let mut i = 0usize;
@@ -292,7 +315,14 @@ pub(crate) fn extract_drum_patterns_with_instruments(
             base_pattern_index + patterns.len(),
             script_groove.as_deref(),
         ) {
-            if !sampler_tracks.contains(&pat.instrument_id.to_ascii_lowercase()) {
+            let lower_id = pat.instrument_id.to_ascii_lowercase();
+            let is_all_off_non_drum = declared_non_drum_tracks.contains(&lower_id)
+                && pat.euclidean_hits.is_none()
+                && pat
+                    .cells
+                    .iter()
+                    .all(|c| c.state == super::DrumStepState::Off);
+            if !sampler_tracks.contains(&lower_id) && !is_all_off_non_drum {
                 patterns.push(pat);
             }
             i = next_i;

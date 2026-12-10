@@ -85,9 +85,30 @@ impl<W: Widget> Widget for TooltipHost<W> {
 
         let wrapper_entity = cmd.id();
 
-        // On hover: spawn tooltip
+        // On hover: spawn tooltip (skip in touch modality and deduplicate existing children)
         cmd.observe(
-            move |_: On<'_, '_, PointerOver>, mut commands: Commands<'_, '_>| {
+            move |_: On<'_, '_, PointerOver>,
+                  modality: Option<Res<'_, crate::touch::InputModality>>,
+                  tooltips: Query<'_, '_, (), With<TooltipNode>>,
+                  children_q: Query<'_, '_, &Children>,
+                  mut commands: Commands<'_, '_>| {
+                if modality
+                    .as_deref()
+                    .copied()
+                    .is_some_and(crate::touch::InputModality::suppress_hover)
+                {
+                    return;
+                }
+                match children_q.get(wrapper_entity) {
+                    Ok(children) if children.iter().any(|c| tooltips.contains(c)) => return,
+                    Ok(_) => {}
+                    Err(err) => {
+                        tracing::trace!(
+                            ?wrapper_entity,
+                            "TooltipHost wrapper has no children query entry: {err}"
+                        );
+                    }
+                }
                 let text = tooltip_text.clone();
                 let node = tooltip_node(position);
 

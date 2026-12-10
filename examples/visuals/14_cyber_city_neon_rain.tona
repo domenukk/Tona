@@ -8,28 +8,11 @@ bpm: 90
 root: C#2
 scale: #minor
 
-kick = Drum(
-    #kick,
-    punch: 0.7,
-    decay: 230ms,
-    gain: 0.62,
-    analog_drift: 0.14,
-)
+kick = Drum(#kick, punch: 0.7, decay: 230ms, gain: 0.62, analog_drift: 0.14)
     .lpf(160hz)
-snare = Drum(
-    #snare,
-    decay: 200ms,
-    tone: 0.55,
-    gain: 0.46,
-    analog_drift: 0.14,
-)
+snare = Drum(#snare, decay: 200ms, tone: 0.55, gain: 0.46, analog_drift: 0.14)
     .lpf(15.6khz)
-hat = Drum(
-    #hat_closed,
-    decay: 62ms,
-    gain: 0.38,
-    analog_drift: 0.14,
-)
+hat = Drum(#hat_closed, decay: 62ms, gain: 0.38, analog_drift: 0.14)
     .eq(high_freq: 10khz, high: 2.5db)
     .lpf(16.2khz)
 bass = PolySynth(

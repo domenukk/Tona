@@ -354,6 +354,9 @@ pub(super) fn parse_audio_preferences_payload(
 }
 
 /// Seconds without a single hardware audio callback before falling back to the headless pump.
+#[cfg(target_os = "android")]
+pub(super) const HW_CALLBACK_STALL_TIMEOUT_SECS: f64 = 2.0;
+#[cfg(not(target_os = "android"))]
 pub(super) const HW_CALLBACK_STALL_TIMEOUT_SECS: f64 = 0.25;
 
 /// Applies asynchronously discovered hardware audio devices and driver once probing completes.
@@ -369,6 +372,11 @@ pub(super) fn apply_discovered_hardware_audio(
     let default_output_name = discovered_devices
         .iter()
         .find(|d| d.is_default_output)
+        .or_else(|| {
+            discovered_devices
+                .iter()
+                .find(|d| d.name != HEADLESS_VIRTUAL_SINK_NAME)
+        })
         .map(|d| d.name.clone());
     let default_input_name = discovered_devices
         .iter()

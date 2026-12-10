@@ -22,7 +22,7 @@ params:
 
 > {% case Desktop %}
 
-- **Desktop Mode**: Scroll wheel to zoom, drag or two-click jacks to patch cables, and use `Space`, `Ctrl+Z`, `Ctrl+P`, and `Home` for rapid studio navigation.
+- **Desktop Mode**: Scroll wheel or pinch (`+`/`-`) to zoom, drag empty canvas (`Space+Drag`, middle-drag, or `Shift+Scroll` / 2-finger trackpad) to pan, double-click a module to focus (double-click canvas or `0`/`Home` to fit, `1` for `100%`), and drag or two-click jacks to patch cables.
 
 > {% /match %}
 
@@ -30,11 +30,11 @@ params:
 
 - **Play / Loop / Bar**: Start or pause audio (`Space`), toggle cycle loop, and click the `Bar` counter (`1.1`) to rewind to the start.
 - **BPM**: Click the `BPM` readout to type an exact tempo (press `Enter` to apply), drag horizontally to scrub, double-click for `120.0`, or step with `<` / `>`.
-- **File & Edit**: Save to Presets (`Ctrl+S`), browse Saved Presets (`Ctrl+O`), download or import `.json` patches, export `.wav`, Undo (`Ctrl+Z`), Redo (`Ctrl+Y`), or **Fit Patch** (`Home`).
+- **File & Edit**: **Save Preset** (`Ctrl+S`), browse **Presets...** (`Ctrl+O`), **Import...** or download `.json` / `.zip` patches, **Export Audio...** (WAV / FLAC / OGG / Stems), **New Patch**, Undo/Redo (`Ctrl+Z`/`Ctrl+Y`), Select All (`Ctrl+A`), Group (`Ctrl+G`), or **Fit Patch** (`Home`).
 - **Files**: Toggle the sample browser (`Ctrl+B`), drag its edge on desktop to resize, and tap or upload audio into a selected `Sampler`.
-- **Add & Presets**: Browse modules (`Ctrl+P` or right-click/long-press canvas), factory presets, and your **Saved** patches (`+ Save Current`); tap the corner expand icon for larger cards.
+- **Add & Presets**: Browse modules (`Ctrl+P` or right-click/long-press canvas), factory presets, and your **Saved** patches (`+ Save Current`); toggle `Light` / `Dark` or expand the grid from the header.
 - **Keys**: Open the resizable **Drum Pads, Piano & Expression** deck. Slide the `C1–C6` shuttle for octaves, drag the `Bend × Mod` pad for pitch bend and filter modulation, and use `To:` to steer MIDI.
-- **Select / Cables / Theme / Guide**: Box-select (`B`) to move, group (`Ctrl+G`), or replace (`Shift+R`) modules; cycle `Smart` / `Front` / `Minimal` cables (`C`); switch `Light` / `Dark` (`Ctrl+T`); toggle this guide (`?`).
+- **Select / Cables / Theme / Guide**: Box-select (`Shift+B`) to move, group (`Ctrl+G`), or replace (`Shift+R`) modules; cycle `Smart` / `Front` / `Minimal` cables (`Shift+C`); switch `Light` / `Dark` (`Ctrl+T`, `Alt+T` on web, or inside **Presets**); toggle this guide (`?`).
 
 ## Modules, Sequencer & Touch Patching
 

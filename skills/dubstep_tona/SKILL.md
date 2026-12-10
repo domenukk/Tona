@@ -1,6 +1,6 @@
 ---
 name: dubstep_tona
-description: Compose, sound-design, arrange, and master heavy dubstep, wobble bass, half-time stomp grooves, accelerating drum rolls, and multi-device translated mixes in Tona.
+description: Compose, sound-design, and arrange heavy 140 BPM dubstep and hybrid-trap bass music in Tona (half-time stomp grooves, 3-layer 200 Hz snares, 4-speed wobble basses, pitch-dive bass, pre-drop air-pockets). Use when writing dubstep or heavy hybrid-trap tracks in Tona. Don't use for non-dubstep genres (use genre_sound_engineering), general .tona syntax/CLI lookup (use tona), or generic mastering diagnostics (use audio_mastering).
 ---
 
 # Dubstep Composition & Sound Design in Tona
@@ -67,29 +67,9 @@ A heavy dubstep snare requires three synchronized layers:
 3. **Stereo Flam & Room Space**: A wide clap routed through pre-delayed plate reverb.
 
 ```tona
-kick = Drum(
-    #kick,
-    pitch: 0.2,
-    decay: 0.48,
-    tone: 0.58,
-    punch: 1,
-    gain: 0.98,
-)
-snare = Drum(
-    #snare,
-    pitch: 0.4,
-    decay: 0.45,
-    tone: 0.6,
-    punch: 0.98,
-    gain: 0.82,
-)
-clap = Drum(
-    #clap,
-    pitch: 0.52,
-    decay: 0.54,
-    tone: 0.66,
-    gain: 0.82,
-)
+kick  = Drum(#kick, pitch: 0.2, decay: 0.48, tone: 0.58, punch: 1, gain: 0.98)
+snare = Drum(#snare, pitch: 0.4, decay: 0.45, tone: 0.6, punch: 0.98, gain: 0.82)
+clap  = Drum(#clap, pitch: 0.52, decay: 0.54, tone: 0.66, gain: 0.82)
 snare_body = Synth(
     waveform: #triangle,
     cutoff: 950hz,
@@ -101,16 +81,10 @@ snare_body = Synth(
     release: 45ms,
     gain: 0.74,
 )
-snare_verb = Reverb(
-    room_size: 0.42,
-    decay: 0.38,
-    damping: 0.58,
-    pre_delay: 10ms,
-    mix: 0.2,
-)
+snare_verb = Reverb(room: 0.42, decay: 0.38, damp: 0.58, pre_delay: 10ms, mix: 0.2)
 snare_eq = Eq(
     low_freq: 196hz,
-    low_gain: 1.5db,
+    low: 1.5db,
     peak1_freq: 380hz,
     peak1_gain: -3.5db,
     peak1_q: 1.2,
@@ -118,7 +92,7 @@ snare_eq = Eq(
     peak2_gain: -10.5db,
     peak2_q: 1.2,
     high_freq: 6.2khz,
-    high_gain: 0.5db,
+    high: 0.5db,
 )
 
 kick -> out
@@ -133,13 +107,7 @@ snare_eq -> out
 In Part B of the drop, switch the kick to 4-on-the-floor while holding the snare firmly on Beat 3:
 
 ```tona
-snare_body = Synth(
-    waveform: #triangle,
-    cutoff: 950hz,
-    decay: 145ms,
-    sustain: 0,
-    gain: 0.74,
-)
+snare_body = Synth(waveform: #triangle, cutoff: 950hz, decay: 145ms, sustain: 0, gain: 0.74)
 
 #drop_climax 4bars {
     kick       [X _ _ _  X _ _ _  X _ _ _  X _ _ _].vel(0.96)
@@ -253,19 +221,9 @@ saw_growl = Synth(
     release: 55ms,
     gain: 0.84,
 )
-growl_flt = LadderFilter(
-    cutoff: 620hz,
-    res: 0.5,
-    drive: 1.6,
-    oversample: 2,
-)
+growl_flt     = LadderFilter(cutoff: 620hz, res: 0.5, drive: 1.6, oversample: 1)
 growl_formant = Formant(vowel: 0.38, res: 0.36)
-growl_dist = Distortion(
-    mode: #tanh,
-    drive: 0.58,
-    mix: 0.68,
-    gain: 1.28,
-)
+growl_dist    = Distortion(mode: #tanh, drive: 0.58, mix: 0.68, gain: 1.28)
 
 lfo_quarter -> growl_flt.cutoff
 lfo_quarter -> growl_formant.vowel
@@ -324,14 +282,7 @@ Build-ups build tension through metric gear changes and strict transient separat
 Drop snares have long natural decays (200–300 ms). Playing them as 16th notes (107 ms spacing) causes tails to overlap into noise mud. Always instantiate a dedicated `snare_roll`:
 
 ```tona
-snare_roll = Drum(
-    #snare,
-    pitch: 0.48,
-    decay: 160ms,
-    tone: 0.62,
-    punch: 0.85,
-    gain: 0.7,
-)
+snare_roll = Drum(#snare, pitch: 0.48, decay: 160ms, tone: 0.62, punch: 0.85, gain: 0.7)
 ```
 
 ### The 8-Bar Tension Gear Formula
@@ -347,14 +298,7 @@ snare_roll = Drum(
 | **Bar 8 (Beats 3-4)** | **Dead Air Silence** | Complete silence: `_ _ _ _  _ _ _ _`                              | Pre-drop air-pocket for vocal call / solo growl |
 
 ```tona
-snare_roll = Drum(
-    #snare,
-    pitch: 0.48,
-    decay: 160ms,
-    tone: 0.62,
-    punch: 0.85,
-    gain: 0.7,
-)
+snare_roll = Drum(#snare, pitch: 0.48, decay: 160ms, tone: 0.62, punch: 0.85, gain: 0.7)
 
 #tension_build 8bars {
     kick       [ X _ _ _  _ _ _ _  _ _ x _  _ _ _ _
@@ -413,366 +357,11 @@ mix_bus -> master_mono -> master_imager
 
 ---
 
-## 7. Flagship 140 BPM Dubstep Drop Template
+## 7. Reference Templates
 
-A complete, self-contained reference template implementing all dubstep sound design and mixing rules:
+Full, compile-verified and Studio-Grade-rendered templates are split into `references/` for progressive loading:
 
-```tona
-bpm: 140
-root: F1
-scale: #minor
-
-kick = Drum(
-    #kick,
-    pitch: 0.2,
-    decay: 0.48,
-    tone: 0.34,
-    punch: 0.96,
-    gain: 0.92,
-)
-snare = Drum(
-    #snare,
-    pitch: 0.4,
-    decay: 0.45,
-    tone: 0.56,
-    punch: 0.96,
-    gain: 0.82,
-)
-clap = Drum(
-    #clap,
-    pitch: 0.52,
-    decay: 0.54,
-    tone: 0.62,
-    gain: 0.82,
-)
-hat_c = Drum(
-    #hat_closed,
-    pitch: 0.52,
-    decay: 0.03,
-    brightness: 8.5khz,
-    tone: 0.72,
-    gain: 0.84,
-)
-hat_o = Drum(
-    #hat_open,
-    pitch: 0.44,
-    decay: 0.22,
-    brightness: 9.2khz,
-    tone: 0.58,
-    gain: 0.54,
-)
-
-snare_body = Synth(
-    waveform: #triangle,
-    cutoff: 950hz,
-    res: 0.68,
-    env_mod: 680hz,
-    attack: 1ms,
-    decay: 145ms,
-    sustain: 0,
-    release: 45ms,
-    gain: 0.72,
-)
-snare_verb = Reverb(
-    room_size: 0.42,
-    decay: 0.38,
-    damping: 0.58,
-    pre_delay: 10ms,
-    mod_depth: 0,
-    width: 1.25,
-    mix: 0.24,
-)
-snare_eq = Eq(
-    low_freq: 196hz,
-    low_gain: 2db,
-    peak1_freq: 380hz,
-    peak1_gain: -4db,
-    peak1_q: 1.2,
-    peak2_freq: 2.7khz,
-    peak2_gain: -1.5db,
-    peak2_q: 1,
-    high_freq: 8.5khz,
-    high_gain: 2db,
-)
-hat_chorus = Chorus(rate: 0.65hz, depth: 0.52, mix: 0.48)
-drum_bus = Compressor(
-    thresh: -12db,
-    ratio: 3,
-    attack: 5ms,
-    release: 65ms,
-    makeup: 0.5db,
-)
-
-sub_bass = Synth(
-    waveform: #sine,
-    osc2_type: 2,
-    detune: 0.02,
-    drive: 0.34,
-    cutoff: 320hz,
-    res: 0.55,
-    attack: 3ms,
-    decay: 320ms,
-    sustain: 0.9,
-    release: 55ms,
-    gain: 0.54,
-)
-sub_demask = SpectralDemask(amount: 0.65)
-sub_mono   = MonoMaker(crossover: 130hz, mono_amount: 1)
-sub_sc = Compressor(
-    thresh: -24db,
-    ratio: 10,
-    attack: 0.8ms,
-    release: 85ms,
-    sidechain_hpf: 20hz,
-)
-
-lfo_growl = Lfo(rate: 1/8, shape: #sine, depth: 0.38)
-fm_bass = Fm(
-    op1_ratio: 1,
-    op1_level: 0.96,
-    op1_attack: 2ms,
-    op1_decay: 380ms,
-    op1_sustain: 0.88,
-    op1_release: 50ms,
-    op2_ratio: 2,
-    op2_level: 0.88,
-    op2_attack: 2ms,
-    op2_decay: 340ms,
-    op2_sustain: 0.78,
-    op2_release: 45ms,
-    op3_ratio: 3,
-    op3_level: 0.72,
-    op3_attack: 2ms,
-    op3_decay: 280ms,
-    op3_sustain: 0.66,
-    op3_release: 40ms,
-    algo: 2,
-    carrier_1: 1,
-    carrier_2: 0.85,
-    fm_depth: 0.36,
-    feedback: 0.07,
-    cutoff: 4.2khz,
-    gain: 0.92,
-)
-saw_bass = Synth(
-    waveform: #saw,
-    osc2_type: 2,
-    osc3_type: 1,
-    detune: 0.24,
-    cutoff: 3.8khz,
-    res: 0.35,
-    env_mod: 650hz,
-    drive: 0.52,
-    attack: 2ms,
-    decay: 360ms,
-    sustain: 0.86,
-    release: 50ms,
-    gain: 0.84,
-)
-bass_filter = LadderFilter(
-    cutoff: 620hz,
-    res: 0.5,
-    drive: 1.6,
-    oversample: 2,
-)
-bass_formant = Formant(vowel: 0.44, res: 0.36)
-bass_dist = Distortion(
-    mode: #tanh,
-    drive: 0.56,
-    mix: 0.65,
-    gain: 1.24,
-)
-bass_lpf = LowPass(cutoff: 3.2khz, q: 0.82)
-bass_eq = Eq(
-    low_freq: 85hz,
-    low_gain: 1db,
-    peak1_freq: 320hz,
-    peak1_gain: -7.5db,
-    peak1_q: 1.1,
-    peak2_freq: 1.4khz,
-    peak2_gain: 6db,
-    peak2_q: 1.2,
-    high_freq: 4.2khz,
-    high_gain: -1.5db,
-)
-bass_chorus = Chorus(rate: 0.42hz, depth: 0.58, mix: 0.48)
-bass_sc = Compressor(
-    thresh: -23db,
-    ratio: 9.5,
-    attack: 0.8ms,
-    release: 85ms,
-    sidechain_hpf: 20hz,
-    makeup: 1db,
-)
-
-dark_stab = PolySynth(
-    waveform: #saw,
-    waveform_secondary: #pulse,
-    osc_mix: 0.42,
-    unison: 0.85,
-    detune: 0.24,
-    spread: 0.65,
-    timbre: 0.78,
-    cutoff: 2.7khz,
-    res: 0.24,
-    env_mod: 12semitones,
-    attack: 8ms,
-    decay: 420ms,
-    sustain: 0.74,
-    release: 140ms,
-    gain: 0.52,
-)
-synth_hpf    = HighPass(cutoff: 220hz, q: 0.707)
-synth_chorus = Chorus(rate: 0.52hz, depth: 0.68, mix: 0.58)
-synth_sc = Compressor(
-    thresh: -22db,
-    ratio: 8.5,
-    attack: 1ms,
-    release: 88ms,
-    sidechain_hpf: 20hz,
-    makeup: 1.2db,
-)
-
-master_mono   = MonoMaker(crossover: 120hz, mono_amount: 1)
-master_imager = StereoImager(width: 1.32, haas_ms: 0ms, freq_width: 0.42)
-master        = MasterBus(preset: #transparent)
-
-kick -> sub_demask.sidechain
-kick -> sub_sc.sidechain
-kick -> bass_sc.sidechain
-kick -> synth_sc.sidechain
-snare -> sub_sc.sidechain
-snare -> bass_sc.sidechain
-snare -> synth_sc.sidechain
-
-kick -> master_mono
-snare -> snare_eq
-snare_body -> snare_eq
-clap -> snare_verb -> snare_eq
-snare_eq -> drum_bus
-hat_c -> drum_bus
-hat_o -> hat_chorus -> drum_bus
-drum_bus -> master_mono
-
-sub_bass -> sub_demask -> sub_mono -> sub_sc -> master_mono
-fm_bass -> bass_filter
-saw_bass -> bass_filter
-bass_filter -> bass_formant -> bass_dist -> bass_lpf -> bass_eq -> bass_chorus -> bass_sc -> master_mono
-dark_stab -> synth_hpf -> synth_chorus -> synth_sc -> master_mono
-master_mono -> master_imager
-
-lfo_growl -> bass_filter.cutoff
-lfo_growl -> bass_formant.vowel
-
-#dubstep_drop 4bars {
-    kick       [X _ _ _  _ _ _ _  _ _ x _  _ _ _ _].vel(0.96)
-    snare      [_ _ _ _  _ _ _ _  X _ _ _  _ _ _ _].vel(0.94)
-    clap       [_ _ _ _  _ _ _ _  X _ _ _  _ _ _ _].vel(0.88)
-    snare_body [_ _ G3@0.94 _]/4
-    hat_c      [_ _ x _  _ _ x _  _ _ x _  _ _ x _].vel(0.82)
-    hat_o      [_ _ _ _  x _ _ _  _ _ _ _  x _ _ _].vel(0.64)
-
-    dark_stab  [Fm:1bar  Gbmaj:1bar  Fm:1bar  Em:1bar].vel(0.82)
-
-    sub_bass   [ F1@0.92 ~        F1@0.88 Gb1@0.88
-               | F1@0.92 Ab1@0.88 G1@0.9  Gb1@0.88
-               | F1@0.92 Ab1@0.88 G1@0.9  Gb1@0.88
-               | E1@0.92 ~        G1@0.88 C1@0.9   ]/4
-
-    bass_pat = [ F1@0.96 ~        F1@0.92 Gb1@0.92
-               | F1@0.96 Ab1@0.92 G1@0.94 Gb1@0.92
-               | F1@0.96 Ab1@0.92 G1@0.94 Gb1@0.92
-               | E1@0.96 ~        G1@0.92 C1@0.94  ]/4
-    fm_bass bass_pat
-    saw_bass bass_pat
-}
-
-song {
-    #dubstep_drop
-}
-```
-
----
-
-## 8. Heavy Hybrid-Trap Pitch-Dive Bass & Anti-Ringtone Intros
-
-When building **modern hybrid-trap / bass-heavy festival drops** (145–155 BPM half-time) without thin or ringtone-like openings:
-
-- **Full-Spectrum Opening, Bridge & Build Contrast**: Avoid 7-harmonic `#brass`/`#horns`, bare `#piano`/`#pluck` 16th-note arps, and sub-6 kHz blanket LPFs. Stack an opening `#svf_lp` supersaw (`3 -> 15 kHz`) + 12-partial `Additive(blur: 0.55, shimmer: 0.5)` halo + breathy `Voice(voice: #soprano, breath: 0.22, formant: 2)` + `4–16.5 kHz` pink-noise air + wide Reese; evacuate `< 160 Hz` sub in the final 4 build bars under a `2.2 -> 16.5 kHz` stereo noise riser into a 2-beat reverbed vocal blackout; and write a contrasting deceptive-harmony bridge (`bVI -> bVII -> i -> bIII` -> `iv -> V7`).
-- **Stadium Supersaw Walls & Sustained Long-Tone Hooks (Zero Ringtone Chatter)**: Replace staccato 16th-note single-voice drop leads with a sidechained 3-tier chord wall (12-voice `#saw + #pulse` at `15.5 kHz` + 6-voice `Wavetable(spectral_morph: 1)` + `6–16 kHz` noise shimmer into `Exciter` and 3-band `MultibandCompressor`), crowned by a sustained long-tone gliding lead (`Wavetable` + unison `#saw`) and breathy vocal-chop answers in phrase gaps.
-- **Split-Band OTT Bass, White-Noise Snare Crack & Glossy `13–16 kHz` Tops**: Pair a mono `< 135 Hz` sub (saturated at `98/192 Hz` for `MFR >= 0.5`) with a stereo `125 Hz – 16 kHz` mid/top growl (LFO-morphing `Wavetable` + integer-ratio 4-op `Fm` at `12 kHz` + hard-sync `#saw` + gated `5–15.5 kHz` noise erosion into `-2.5 dB @ 380 Hz`, `Exciter`, and `MultibandCompressor`), a 4-layer `198 Hz` + `4–15 kHz` noise-tail snare (`Reverb damp: 0.22`), `13–15 kHz` swung hats/shakers/tambourines/rides/crashes, and a Drop-2 4×4 switch-up (targeting `-1.5..-0.4 dB/oct` `1–8 kHz` slope and `-7..-4 dB` `16 kHz` air):
-
-```tona
-bubble_bass = PolySynth(
-    voices: 1,
-    waveform: #saw,
-    waveform_secondary: #pulse,
-    osc_mix: 0.46,
-    filter_type: #ladder24,
-    cutoff: 300hz,
-    res: 0.64,
-    filter_env_amount: 30,
-    filter_attack: 12ms,
-    filter_decay: 145ms,
-    filter_sustain: 0.16,
-    pitch_env_amount: -12,
-    pitch_decay: 88ms,
-    attack: 9ms,
-    decay: 210ms,
-    sustain: 0.32,
-    release: 46ms,
-    glide: 42ms,
-    drive: 0.3,
-    gain: 1.05,
-)
-    .distortion(
-        mode: #tanh,
-        drive: 0.4,
-        mix: 0.66,
-        oversample: 1,
-    )
-    .phaser(
-        rate: 3.125hz,
-        depth: 0.5,
-        feedback: 0.4,
-        stages: 6,
-        mix: 0.36,
-    )
-    .lpf(3khz)
-
-zap_bass = PolySynth(
-    voices: 1,
-    waveform: #pulse,
-    waveform_secondary: #saw,
-    osc_mix: 0.48,
-    filter_type: #ladder24,
-    cutoff: 360hz,
-    res: 0.72,
-    filter_env_amount: 30,
-    filter_attack: 8ms,
-    filter_decay: 120ms,
-    filter_sustain: 0.2,
-    pitch_env_amount: 14,
-    pitch_decay: 70ms,
-    attack: 7ms,
-    decay: 185ms,
-    sustain: 0.32,
-    release: 42ms,
-    glide: 32ms,
-    drive: 0.36,
-    gain: 1,
-)
-    .comb(freq: 349.2hz, feedback: 0.38, mix: 0.32)
-    .distortion(
-        mode: #tanh,
-        drive: 0.48,
-        mix: 0.66,
-        oversample: 1,
-    )
-    .lpf(3.8khz)
-
-bubble_bass -> out
-zap_bass -> out
-```
-
-- **Never Cascade `StereoImager(freq_width > 0)`**: Keep a single `StereoImager(haas_ms: 0ms, freq_width: 0.22..0.28)` on the master bus only; place a trailing `LowPass` after every nonlinear `Distortion` / `GrainDelay` stage and verify `isolated_clicks_per_minute == 0.00`.
+| Template | Path | Contents |
+| :--- | :--- | :--- |
+| Flagship 140 BPM Dubstep Drop | `references/flagship_140bpm_drop.md` | Complete 140 BPM half-time arrangement, 3-layer 200 Hz snare cannon, 4-speed wobble bass bus, and `#transparent` master |
+| Heavy Hybrid-Trap Pitch-Dive Bass | `references/hybrid_trap_pitch_dive.md` | Anti-ringtone intro recipe and heavy pitch-dive sub/mid-bass patterns |

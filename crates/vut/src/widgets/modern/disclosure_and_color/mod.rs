@@ -251,12 +251,20 @@ fn spawn_accordion_header(
 fn attach_accordion_observers(p: &mut ChildSpawnerCommands<'_>, targets: AccordionTargets) {
     p.commands().entity(targets.hdr).insert(targets);
     p.commands().entity(targets.hdr).observe(
-        move |_: On<'_, '_, PointerClick>,
+        move |trigger: On<'_, '_, PointerClick>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               mut st_q: Query<'_, '_, &mut AccordionState>,
               mut node_q: Query<'_, '_, &mut Node>,
               mut a11y_q: Query<'_, '_, &mut A11yNode>,
               mut chev_q: Query<'_, '_, &mut crate::animations::SpringTransform>,
               mut commands: Commands<'_, '_>| {
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
+                return;
+            }
             toggle_accordion(
                 targets,
                 &mut st_q,
@@ -554,6 +562,10 @@ fn spawn_color_swatch_row(
                 ColorSwatchMarker { owner, index: idx },
                 Button,
                 Interaction::None,
+                crate::touch::TouchTargetMinimum {
+                    pointer_min: Vec2::splat(26.0),
+                    touch_min: Vec2::splat(vut_core::MIN_TOUCH_TARGET_PX),
+                },
                 BackgroundColor(rgba_to_bevy(rgba)),
                 BorderColor::all(if is_active {
                     Color::WHITE
@@ -566,11 +578,29 @@ fn spawn_color_swatch_row(
                 next_auto_tab_index(),
             ))
             .observe(
-                move |_: On<'_, '_, PointerClick>,
+                move |mut trigger: On<'_, '_, PointerClick>,
+                      arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
                       mut st_q: Query<'_, '_, &mut ColorPickerState>,
                       mut bg_q: Query<'_, '_, &mut BackgroundColor>,
                       mut txt_q: Query<'_, '_, &mut Text>,
-                      mut sw_q: SwatchQuery<'_, '_>| {
+                      mut sw_q: SwatchQuery<'_, '_>,
+                      focus_mgr: Option<ResMut<'_, crate::focus::FocusManager>>,
+                      mut commands: Commands<'_, '_>| {
+                    if crate::touch::should_suppress_touch_click(
+                        trigger.pointer.id,
+                        trigger.entity,
+                        arena.as_deref(),
+                    ) {
+                        return;
+                    }
+                    trigger.propagate(false);
+                    if let Some(mut fm) = focus_mgr {
+                        crate::focus::set_focus_from_pointer(
+                            &mut fm,
+                            &mut commands,
+                            trigger.entity,
+                        );
+                    }
                     select_color_swatch(
                         sel, &hex_click, &mut st_q, &mut bg_q, &mut txt_q, &mut sw_q,
                     );
@@ -742,7 +772,12 @@ pub fn animate_skeleton_shimmer(
     if env.gpu_shimmer.is_some() || q.is_empty() || !matches!(settings.policy, MotionPolicy::Full) {
         return;
     }
-    let dt = real_time.as_deref().map_or(0.0, Time::delta_secs);
+    let raw_dt = real_time.as_deref().map_or(0.0, Time::delta_secs);
+    let dt = if raw_dt.is_finite() {
+        raw_dt.clamp(0.0, 0.1)
+    } else {
+        0.0
+    };
     if dt <= 0.0 {
         return;
     }
@@ -775,5 +810,68 @@ pub fn animate_skeleton_shimmer(
         if bg.as_ref().0 != next_col {
             bg.0 = next_col;
         }
+    }
+}
+
+/// Navigates [`ColorPicker`] swatches via `ArrowLeft`/`ArrowRight`/`Home`/`End` when any swatch
+/// holds focus, revealing `:focus-visible` and moving logical focus to the newly activated swatch.
+pub fn handle_color_picker_keyboard(
+    mut key_events: MessageReader<'_, '_, bevy::input::keyboard::KeyboardInput>,
+    mut focus_mgr: Option<ResMut<'_, crate::focus::FocusManager>>,
+    swatches: Query<'_, '_, (Entity, &ColorSwatchMarker)>,
+    mut commands: Commands<'_, '_>,
+) {
+    if key_events.is_empty() {
+        return;
+    }
+    let Some(focused) = focus_mgr.as_deref().and_then(|fm| fm.focused_entity) else {
+        key_events.clear();
+        return;
+    };
+    let Ok((_, current)) = swatches.get(focused) else {
+        key_events.clear();
+        return;
+    };
+    let mut siblings: Vec<(usize, Entity)> = swatches
+        .iter()
+        .filter_map(|(e, m)| (m.owner == current.owner).then_some((m.index, e)))
+        .collect();
+    if siblings.is_empty() {
+        key_events.clear();
+        return;
+    }
+    siblings.sort_by_key(|&(idx, _)| idx);
+    let len = siblings.len();
+    let mut pos = 0usize;
+    for (slot_idx, &(idx, _)) in siblings.iter().enumerate() {
+        if idx == current.index {
+            pos = slot_idx;
+            break;
+        }
+    }
+    let mut moved = false;
+    for ev in key_events.read() {
+        if ev.state != bevy::input::ButtonState::Pressed {
+            continue;
+        }
+        let next = match ev.key_code {
+            KeyCode::ArrowRight | KeyCode::ArrowDown => (pos + 1) % len,
+            KeyCode::ArrowLeft | KeyCode::ArrowUp => (pos + len - 1) % len,
+            KeyCode::Home => 0,
+            KeyCode::End => len - 1,
+            _ => continue,
+        };
+        if next != pos {
+            pos = next;
+            moved = true;
+        }
+    }
+    if moved && let Some(&(_, target)) = siblings.get(pos) {
+        if let Some(fm) = focus_mgr.as_deref_mut() {
+            crate::focus::set_focus(fm, &mut commands, target);
+        }
+        commands
+            .entity(target)
+            .trigger(|t| FocusActivate { target: t });
     }
 }

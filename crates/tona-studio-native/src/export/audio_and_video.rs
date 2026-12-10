@@ -6,11 +6,12 @@ use std::{collections::BTreeMap, fs, path::Path, sync::atomic::Ordering};
 use tona_studio_core::StudioCore;
 use tonalang::{
     ffi_offline_render::{
-        OfflineRenderDefaults, OfflineRenderRequest, TempoMapWindowQuery,
-        compute_shared_master_normalization_gain, compute_tempo_map_song_duration_seconds,
-        encode_mastered_stereo_audio_full, encode_stem_with_shared_gain,
-        prepare_offline_runtime_window, render_offline_audio_window,
-        resolve_tempo_map_window_duration_seconds, try_render_offline_stems_single_pass,
+        OfflineRenderDefaults, OfflineRenderRequest, OfflineStemsStreamSpec, StemRenderMode,
+        TempoMapWindowQuery, compute_shared_master_normalization_gain,
+        compute_tempo_map_song_duration_seconds, encode_mastered_stereo_audio_full,
+        encode_stem_with_shared_gain, prepare_offline_runtime_window,
+        resolve_tempo_map_window_duration_seconds, try_render_offline_audio_window_compiled,
+        try_render_offline_stems_single_pass_compiled,
     },
     lens::{extract_document_lens, extract_lane_source_from_main},
     runtime::{AudioRuntime, types::SampleBuffer},
@@ -63,18 +64,29 @@ pub(super) fn export_offline_mastered_audio(
         end_beat,
         section_name,
     };
+    let sample_keys: Vec<String> = decoded_samples.keys().cloned().collect();
+    let compiled = crate::worker::missing_policy::compile_native_driver_source_with_samples(
+        &code,
+        project_root,
+        &studio_core.state().workspace_files,
+        &sample_keys,
+    );
     let is_plain_wav = format == AudioExportFormat::Wav
         && options.dither == AudioDitherMode::Off
         && options.normalize == AudioNormalizationMode::Off;
     if !is_plain_wav && options.track_id.is_none() {
-        let rendered = try_render_offline_stems_single_pass(
+        let rendered = try_render_offline_stems_single_pass_compiled(
             &code,
             &lens,
             &decoded_samples,
-            defaults,
-            &request,
-            &[],
-            project_root,
+            OfflineStemsStreamSpec {
+                defaults,
+                request: &request,
+                track_ids: &[],
+                stem_mode: StemRenderMode::PostBusIsolated,
+                base_dir: project_root,
+            },
+            compiled,
         )?;
         let master_opts = AudioExportMasteringOptions {
             format,
@@ -90,7 +102,14 @@ pub(super) fn export_offline_mastered_audio(
         )?;
         return write_bytes_atomically(target_path, &encoded);
     }
-    let payload = render_offline_audio_window(&code, &lens, &decoded_samples, defaults, request);
+    let payload = try_render_offline_audio_window_compiled(
+        &code,
+        &lens,
+        &decoded_samples,
+        defaults,
+        request,
+        compiled,
+    )?;
     if is_plain_wav {
         if payload.wav_bytes.is_empty() {
             return Err(String::from("Offline audio render produced 0 WAV bytes"));
@@ -154,14 +173,25 @@ pub(super) fn export_stems_zip_archive(
         end_beat,
         section_name,
     };
-    let single_pass = try_render_offline_stems_single_pass(
+    let sample_keys: Vec<String> = decoded_samples.keys().cloned().collect();
+    let compiled = crate::worker::missing_policy::compile_native_driver_source_with_samples(
+        &code,
+        project_root,
+        &studio_core.state().workspace_files,
+        &sample_keys,
+    );
+    let single_pass = try_render_offline_stems_single_pass_compiled(
         &code,
         &lens,
         &decoded_samples,
-        defaults,
-        &request,
-        &track_ids,
-        project_root,
+        OfflineStemsStreamSpec {
+            defaults,
+            request: &request,
+            track_ids: &track_ids,
+            stem_mode: StemRenderMode::PostBusIsolated,
+            base_dir: project_root,
+        },
+        compiled,
     )?;
 
     let (_gain_db, shared_linear_gain) = compute_shared_master_normalization_gain(
@@ -468,11 +498,16 @@ pub(super) fn export_offline_video(
     })?;
 
     let code = resolve_native_export_source(studio_core);
-    let lens = extract_document_lens(&code);
-    let compile_res = match project_root {
-        Some(root) => tonalang::compile_with_base_dir(&code, root),
-        None => tonalang::compile(&code),
-    };
+    let ws_files = &studio_core.state().workspace_files;
+    let lens = tonalang::lens::extract_document_lens_arc_with_virtual_files(&code, ws_files);
+    let ws_subdir = project_root
+        .map(|root| root.join("workspace"))
+        .filter(|p| p.is_dir());
+    let compile_res = crate::worker::missing_policy::compile_native_driver_source(
+        &code,
+        ws_subdir.as_deref().or(project_root),
+        ws_files,
+    );
     let mut graph = compile_res
         .graph
         .ok_or_else(|| String::from("Failed to compile audio graph for video export"))?;
@@ -647,10 +682,14 @@ pub fn build_synced_export_workspace(studio_core: &StudioCore) -> TonaWorkspace 
 fn estimate_export_duration_seconds(studio_core: &StudioCore, project_root: Option<&Path>) -> f64 {
     let code = resolve_native_export_source(studio_core);
     let bpm = studio_core.state().transport.bpm.max(20.0);
-    let compiled = match project_root {
-        Some(root) => tonalang::compile_with_base_dir(&code, root),
-        None => tonalang::compile(&code),
-    };
+    let ws_subdir = project_root
+        .map(|root| root.join("workspace"))
+        .filter(|p| p.is_dir());
+    let compiled = crate::worker::missing_policy::compile_native_driver_source(
+        &code,
+        ws_subdir.as_deref().or(project_root),
+        &studio_core.state().workspace_files,
+    );
     if let Some(ref graph) = compiled.graph {
         return compute_tempo_map_song_duration_seconds(&code, graph, bpm)
             .max(MIN_EXPORT_DURATION_SECONDS);

@@ -405,8 +405,16 @@ fn attach_toggle_pointer_observers(
         >,
               theme: Option<Res<'_, ThemeTokens>>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               mut haptics: Option<MessageWriter<'_, crate::touch::HapticRequest>>,
               mut commands: Commands<'_, '_>| {
+            if crate::touch::should_suppress_touch_click(
+                trigger.pointer.id,
+                trigger.entity,
+                arena.as_deref(),
+            ) {
+                return;
+            }
             trigger.propagate(false);
             if let Some(mut fm) = focus_manager {
                 set_focus_from_pointer(&mut fm, &mut commands, widget_entity);
@@ -441,9 +449,17 @@ fn attach_toggle_pointer_observers(
 
     if let Some(key) = state_key {
         cmd.observe(
-            move |_: On<'_, '_, PointerClick>,
+            move |trigger: On<'_, '_, PointerClick>,
+                  arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
                   query: Query<'_, '_, &ToggleSwitchState>,
                   mut commands: Commands<'_, '_>| {
+                if crate::touch::should_suppress_touch_click(
+                    trigger.pointer.id,
+                    trigger.entity,
+                    arena.as_deref(),
+                ) {
+                    return;
+                }
                 if let Ok(state) = query.get(widget_entity) {
                     commands.trigger(crate::persistence::SaveStateKey {
                         key: key.clone(),

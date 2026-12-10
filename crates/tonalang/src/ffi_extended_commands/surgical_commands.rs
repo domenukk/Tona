@@ -25,10 +25,11 @@ pub fn execute_surgical_lens_command(
                 add_drum_voice, convert_drum_euclidean_to_steps, set_drum_euclidean_with_rotation,
                 set_drum_step_modifiers, update_drum_step_cell,
             },
-            duplicate_section, get_touch_completions, remove_device_from_chain,
-            remove_effect_from_chain, reorder_device_in_chain, reorder_sections,
-            resize_section_beats, set_drum_step_cell, spawn_instrument_in_script,
-            transpose_melodic_sequence, update_piano_roll_step,
+            duplicate_section, fix_progression_loops_in_source, get_touch_completions,
+            remove_device_from_chain, remove_effect_from_chain, reorder_device_in_chain,
+            reorder_sections, resize_section_beats, set_drum_step_cell,
+            set_melodic_sequence_bar_count, spawn_instrument_in_script, transpose_melodic_sequence,
+            update_piano_roll_step,
         },
     };
 
@@ -288,6 +289,33 @@ pub fn execute_surgical_lens_command(
             duplicate_section(&guard.source, section_idx, &new_name),
             "Duplicate section",
         ),
+        StudioBridgeRequest::FixProgressionLoops => apply_surgical_res(
+            guard,
+            fix_progression_loops_in_source(&guard.source),
+            "Fix chord loop multipliers",
+        ),
+        StudioBridgeRequest::SetMelodicBarCount {
+            seq_index,
+            length_bars,
+        } => apply_surgical_res(
+            guard,
+            set_melodic_sequence_bar_count(&guard.source, seq_index, length_bars),
+            "Resize melodic clip bar count",
+        ),
+        StudioBridgeRequest::SetLinkEnabled { enabled } => {
+            guard.link_sync.set_enabled(enabled);
+            if enabled {
+                guard.link_sync.publish_local_transport(
+                    guard.runtime.is_running,
+                    guard.runtime.current_beat,
+                    guard.runtime.bpm,
+                );
+            }
+            StudioBridgeResponse::LinkStatus(guard.link_sync.status_snapshot())
+        }
+        StudioBridgeRequest::GetLinkStatus => {
+            StudioBridgeResponse::LinkStatus(guard.link_sync.status_snapshot())
+        }
         StudioBridgeRequest::InsertEffect {
             instrument_id,
             effect_module,

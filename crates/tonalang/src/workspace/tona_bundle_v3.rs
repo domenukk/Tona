@@ -269,6 +269,21 @@ impl<'a> TonaBundleReader<'a> {
 #[derive(Debug, Default, Clone, Copy)]
 pub struct SeekableTonaBundle;
 
+/// Magic 4-byte FLAC stream header (`b"fLaC"`).
+const FLAC_STREAM_MAGIC: &[u8; 4] = b"fLaC";
+
+#[must_use]
+fn sample_chunk_compression(name: &str, bytes: &[u8]) -> TonaBundleCompression {
+    let has_flac_ext = name
+        .rsplit_once('.')
+        .is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("flac"));
+    if has_flac_ext || bytes.starts_with(FLAC_STREAM_MAGIC) {
+        TonaBundleCompression::LosslessFlac24
+    } else {
+        TonaBundleCompression::UncompressedPcm
+    }
+}
+
 impl SeekableTonaBundle {
     /// Packages a [`TonaWorkspace`] and its `samples` into an indexed `.tona` V3 container.
     /// # Errors
@@ -277,11 +292,25 @@ impl SeekableTonaBundle {
         workspace: &TonaWorkspace,
         samples: &BTreeMap<String, Vec<u8>>,
     ) -> Result<Vec<u8>, String> {
+        Self::package_v3_with_patches(workspace, &BTreeMap::new(), samples)
+    }
+
+    /// Packages a [`TonaWorkspace`], optional sidecar `patch_files` (`patches/*.tonarack.json`),
+    /// and binary `samples` (including `frozen/*.flac`, tagged [`TonaBundleCompression::LosslessFlac24`])
+    /// into an indexed `.tona` V3 container.
+    ///
+    /// # Errors
+    /// Returns an error string if manifest, Zstd text compression, or TOC JSON serialization fails.
+    pub fn package_v3_with_patches(
+        workspace: &TonaWorkspace,
+        patch_files: &BTreeMap<String, String>,
+        samples: &BTreeMap<String, Vec<u8>>,
+    ) -> Result<Vec<u8>, String> {
         let mut raw_chunks: Vec<RawBundleChunk> = Vec::new();
         let manifest_bytes = serde_json::to_vec(&workspace.manifest)
             .map_err(|e| format!("Failed to serialize project.json for .tona V3: {e}"))?;
         let mut text_sources: Vec<(String, &[u8])> =
-            Vec::with_capacity(2 + workspace.track_sources.len());
+            Vec::with_capacity(2 + workspace.track_sources.len() + patch_files.len());
         text_sources.push((
             String::from("main.tona"),
             workspace.master_source.as_bytes(),
@@ -299,6 +328,9 @@ impl SeekableTonaBundle {
                 );
             text_sources.push((rel_path, track_src.as_bytes()));
         }
+        for (patch_path, patch_json) in patch_files {
+            text_sources.push((patch_path.clone(), patch_json.as_bytes()));
+        }
         text_sources.push((String::from("project.json"), &manifest_bytes));
 
         for (name, text_bytes) in text_sources {
@@ -315,11 +347,12 @@ impl SeekableTonaBundle {
         for (sample_name, sample_bytes) in samples {
             let overview =
                 compute_inline_overview_peaks(sample_bytes, INLINE_OVERVIEW_BUCKET_COUNT);
+            let compression = sample_chunk_compression(sample_name, sample_bytes);
             raw_chunks.push(RawBundleChunk {
                 name: sample_name.clone(),
                 sha256_hex: compute_sha256_bytes_hex(sample_bytes),
                 stored_bytes: sample_bytes.clone(),
-                compression: TonaBundleCompression::UncompressedPcm,
+                compression,
                 inline_overview_peaks: overview,
             });
         }

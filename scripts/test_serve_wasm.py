@@ -1,0 +1,155 @@
+"""Unit tests for `scripts/serve_wasm.py` dual-stack IPv6 and subpath `<base href>` handling."""
+
+from __future__ import annotations
+
+import gzip
+import http.client
+from pathlib import Path
+import threading
+
+import pytest
+from serve_wasm import (
+    create_wasm_http_server,
+    format_bind_url_host,
+    make_handler_class,
+    normalize_bind_host,
+    rewrite_subpath_index_base_href,
+)
+
+SAMPLE_FLUTTER_INDEX_HTML = """<!DOCTYPE html>
+<html>
+<head>
+  <base href="/">
+  <script src="sw.js"></script>
+</head>
+<body>ok</body>
+</html>
+"""
+
+
+def _start_test_server(
+    web_root: Path, host: str
+) -> tuple[object, int, threading.Thread]:
+    handler_cls = make_handler_class(web_root)
+    server = create_wasm_http_server(host, 0, handler_cls)
+    port = int(server.server_address[1])
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, port, thread
+
+
+def test_normalize_and_format_bind_host() -> None:
+    assert normalize_bind_host("[::]") == "::"
+    assert normalize_bind_host("  [::1] ") == "::1"
+    assert normalize_bind_host("0.0.0.0") == "0.0.0.0"
+    assert format_bind_url_host("::") == "[::]"
+    assert format_bind_url_host("[::]") == "[::]"
+    assert format_bind_url_host("127.0.0.1") == "127.0.0.1"
+
+
+def test_rewrite_subpath_index_base_href_scopes_only_subdirectories(
+    tmp_path: Path,
+) -> None:
+    root_index = tmp_path / "index.html"
+    sub_dir = tmp_path / "tona" / "build" / "web"
+    sub_dir.mkdir(parents=True)
+    sub_index = sub_dir / "index.html"
+    raw = SAMPLE_FLUTTER_INDEX_HTML.encode("utf-8")
+
+    assert rewrite_subpath_index_base_href(raw, root_index, tmp_path) == raw
+    rewritten = rewrite_subpath_index_base_href(raw, sub_index, tmp_path)
+    assert b'<base href="/tona/build/web/">' in rewritten
+    assert b'<base href="/">' not in rewritten
+
+
+def test_subpath_redirect_and_base_href_rewrite_bypass_stale_gzip(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "index.html").write_text(SAMPLE_FLUTTER_INDEX_HTML, encoding="utf-8")
+    sub_dir = tmp_path / "tona" / "build" / "web"
+    sub_dir.mkdir(parents=True)
+    sub_index = sub_dir / "index.html"
+    sub_index.write_text(SAMPLE_FLUTTER_INDEX_HTML, encoding="utf-8")
+    (sub_dir / "index.html.gz").write_bytes(
+        gzip.compress(SAMPLE_FLUTTER_INDEX_HTML.encode("utf-8"))
+    )
+    (tmp_path / "empty_dir").mkdir()
+
+    server, port, thread = _start_test_server(tmp_path, "127.0.0.1")
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        try:
+            # Missing trailing slash redirects to slash with query preserved.
+            conn.request("GET", "/tona/build/web?room=abc")
+            resp = conn.getresponse()
+            resp.read()
+            assert resp.status == 301
+            assert resp.getheader("Location") == "/tona/build/web/?room=abc"
+
+            # Subdirectory index rewrites <base href="/"> even with Accept-Encoding: gzip.
+            conn.request(
+                "GET",
+                "/tona/build/web/",
+                headers={"Accept-Encoding": "gzip"},
+            )
+            resp = conn.getresponse()
+            body = resp.read()
+            assert resp.status == 200
+            assert resp.getheader("Content-Encoding") is None
+            assert b'<base href="/tona/build/web/">' in body
+            assert b'<base href="/">' not in body
+
+            # Root index preserves <base href="/"> verbatim.
+            conn.request("GET", "/")
+            resp = conn.getresponse()
+            root_body = resp.read()
+            assert resp.status == 200
+            assert b'<base href="/">' in root_body
+
+            # Missing favicon.ico returns 204; present favicon.ico is served with 200.
+            conn.request("GET", "/favicon.ico")
+            resp = conn.getresponse()
+            resp.read()
+            assert resp.status == 204
+
+            ico_payload = b"\x00\x00\x01\x00\x00\x00"
+            (tmp_path / "favicon.ico").write_bytes(ico_payload)
+            conn.request("GET", "/favicon.ico")
+            resp = conn.getresponse()
+            assert resp.status == 200
+            assert resp.read() == ico_payload
+
+            # Directory without index.html remains 403 Forbidden.
+            conn.request("GET", "/empty_dir")
+            resp = conn.getresponse()
+            resp.read()
+            assert resp.status == 403
+        finally:
+            conn.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+@pytest.mark.parametrize("bind_host", ["::", "[::]"])
+def test_dual_stack_ipv6_listener_accepts_both_ipv6_and_ipv4(
+    tmp_path: Path, bind_host: str
+) -> None:
+    (tmp_path / "index.html").write_text("dual-stack-ok", encoding="utf-8")
+    server, port, thread = _start_test_server(tmp_path, bind_host)
+    try:
+        for connect_host in ("::1", "127.0.0.1"):
+            conn = http.client.HTTPConnection(connect_host, port, timeout=5)
+            try:
+                conn.request("GET", "/")
+                resp = conn.getresponse()
+                body = resp.read()
+                assert resp.status == 200
+                assert body == b"dual-stack-ok"
+            finally:
+                conn.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)

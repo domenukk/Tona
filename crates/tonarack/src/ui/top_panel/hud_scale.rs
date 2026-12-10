@@ -162,12 +162,24 @@ const DEFAULT_TOP_PANEL_VIEWPORT_W: f32 = 1600.0;
 const TOP_PANEL_BASE_WIDTH_PX: f32 = 740.0;
 /// Narrow portrait viewport threshold below which `TopPanel` wraps into 2 full-size touch rows.
 const TOP_PANEL_WRAP_PORTRAIT_MAX_W_PX: f32 = 700.0;
-/// Minimum horizontal margin preserved on narrow mobile screens (`8 px` each side).
-const TOP_PANEL_MOBILE_MARGIN_PX: f32 = 16.0;
+/// Minimum horizontal margin preserved on narrow mobile portrait screens (`4 px` each side).
+const TOP_PANEL_MOBILE_MARGIN_PX: f32 = 8.0;
+/// Tight top offset and inner padding on wrapped mobile portrait screens to maximize canvas/keybed height.
+const PORTRAIT_TOP_OFFSET_PX: f32 = 4.0;
+const PORTRAIT_PAD_X_PX: f32 = 4.0;
+const PORTRAIT_PAD_Y_PX: f32 = 4.0;
+const PORTRAIT_ROW_GAP_PX: f32 = 3.0;
+const PORTRAIT_COL_GAP_PX: f32 = 3.0;
 /// Floor on single-row tablet/landscape fit factor so buttons stay comfortably tappable (`>= 33 px`).
 const MIN_TOP_PANEL_MOBILE_FIT: f32 = 0.88;
-/// Scale factor for 2-row wrapped mobile portrait mode (fits all 8 studio buttons evenly across 396 px).
-const PORTRAIT_TWO_ROW_TOUCH_SCALE: f32 = 0.90;
+/// Natural horizontal width of the wider row in 2-row wrapped mobile portrait mode so `390 px` phones render at `1.0x`.
+const PORTRAIT_TWO_ROW_BASE_WIDTH_PX: f32 = 356.0;
+/// Maximum scale factor for 2-row wrapped mobile portrait mode (full `1.0x` crisp touch targets).
+const PORTRAIT_TWO_ROW_TOUCH_SCALE: f32 = 1.0;
+/// Minimum scale factor for 2-row wrapped mobile portrait mode so narrow phones never clip `Guide`.
+const MIN_PORTRAIT_TWO_ROW_FIT: f32 = 0.38;
+/// Minimum width floor for wrapped portrait `TopPanel` container.
+const MIN_PORTRAIT_WRAP_WIDTH_PX: f32 = 160.0;
 /// Half-multiplier for centering `TopPanel` horizontally on narrow portrait screens.
 const HALF_CENTER_FACTOR: f32 = 0.5;
 
@@ -188,6 +200,9 @@ type TopPanelScalableNodeQuery<'w, 's> = Query<
         Has<super::TopPanel>,
         Has<super::TopPanelDivider>,
         Has<super::TopPanelRowGroup>,
+        Has<super::TopPanelTransportGroup>,
+        Has<super::TopPanelFlexButton>,
+        Has<super::TopPanelTooltip>,
     ),
 >;
 
@@ -217,7 +232,8 @@ pub fn sync_top_panel_hud_scale(
     let usable_w = (viewport_w - horiz_inset).max(0.0);
     let wrap_portrait = viewport_w > 0.0 && usable_w < TOP_PANEL_WRAP_PORTRAIT_MAX_W_PX;
     let mobile_fit = if wrap_portrait {
-        PORTRAIT_TWO_ROW_TOUCH_SCALE
+        ((usable_w - TOP_PANEL_MOBILE_MARGIN_PX) / PORTRAIT_TWO_ROW_BASE_WIDTH_PX)
+            .clamp(MIN_PORTRAIT_TWO_ROW_FIT, PORTRAIT_TWO_ROW_TOUCH_SCALE)
     } else if usable_w > 0.0 {
         ((usable_w - TOP_PANEL_MOBILE_MARGIN_PX) / TOP_PANEL_BASE_WIDTH_PX)
             .clamp(MIN_TOP_PANEL_MOBILE_FIT, 1.0)
@@ -236,8 +252,24 @@ pub fn sync_top_panel_hud_scale(
     cache.last_viewport_w = viewport_w;
     cache.last_safe_insets = insets;
 
-    for (mut node, base, is_root, is_divider, is_row_group) in &mut node_q {
+    let inv_scale = 1.0 / clamped;
+    for (
+        mut node,
+        base,
+        is_root,
+        is_divider,
+        is_row_group,
+        is_transport_group,
+        is_flex_btn,
+        is_tooltip,
+    ) in &mut node_q
+    {
         sync_scaled_node_px(&mut node, &base.0, eff_scale);
+        if is_tooltip {
+            node.left = scale_val_px(base.0.left, inv_scale);
+            node.right = scale_val_px(base.0.right, inv_scale);
+            node.top = scale_val_px(base.0.top, inv_scale);
+        }
         if is_divider {
             let target_display = if wrap_portrait {
                 Display::None
@@ -248,9 +280,24 @@ pub fn sync_top_panel_hud_scale(
                 node.display = target_display;
             }
         }
+        if is_transport_group {
+            node.flex_grow = if wrap_portrait { 1.0 } else { 0.0 };
+            if wrap_portrait {
+                node.column_gap = Val::Px(PORTRAIT_COL_GAP_PX * eff_scale);
+            }
+        }
+        if is_flex_btn {
+            if wrap_portrait {
+                node.flex_grow = 1.0;
+                node.width = Val::Auto;
+                node.padding = UiRect::horizontal(Val::Px(2.0 * eff_scale));
+            } else {
+                node.flex_grow = base.0.flex_grow;
+            }
+        }
         if is_row_group {
             let (want_w, want_justify) = if wrap_portrait {
-                (Val::Percent(100.0), JustifyContent::SpaceBetween)
+                (Val::Percent(100.0), JustifyContent::FlexStart)
             } else {
                 (Val::Auto, JustifyContent::FlexStart)
             };
@@ -258,26 +305,36 @@ pub fn sync_top_panel_hud_scale(
                 node.width = want_w;
                 node.justify_content = want_justify;
             }
+            if wrap_portrait {
+                node.column_gap = Val::Px(PORTRAIT_COL_GAP_PX * eff_scale);
+            }
         }
         if is_root {
-            if insets.top_dp > 0.0
-                && let Val::Px(base_top) = base.0.top
-            {
-                node.top = Val::Px(base_top * eff_scale + insets.top_dp / clamped);
-            }
             if wrap_portrait {
-                let wrap_w = (usable_w - TOP_PANEL_MOBILE_MARGIN_PX).max(200.0);
+                let wrap_w =
+                    (usable_w - TOP_PANEL_MOBILE_MARGIN_PX).max(MIN_PORTRAIT_WRAP_WIDTH_PX);
                 let left_margin =
                     insets.left_dp + (usable_w - wrap_w).max(0.0) * HALF_CENTER_FACTOR;
                 let right_margin =
                     insets.right_dp + (usable_w - wrap_w).max(0.0) * HALF_CENTER_FACTOR;
                 let exact_w = Val::Px(wrap_w / clamped);
                 node.flex_direction = FlexDirection::Column;
+                node.top = Val::Px(PORTRAIT_TOP_OFFSET_PX * eff_scale + insets.top_dp / clamped);
                 node.left = Val::Px(left_margin / clamped);
                 node.right = Val::Px(right_margin / clamped);
                 node.width = exact_w;
                 node.max_width = exact_w;
+                node.padding = UiRect::axes(
+                    Val::Px(PORTRAIT_PAD_X_PX * eff_scale),
+                    Val::Px(PORTRAIT_PAD_Y_PX * eff_scale),
+                );
+                node.row_gap = Val::Px(PORTRAIT_ROW_GAP_PX * eff_scale);
             } else {
+                if insets.top_dp > 0.0
+                    && let Val::Px(base_top) = base.0.top
+                {
+                    node.top = Val::Px(base_top * eff_scale + insets.top_dp / clamped);
+                }
                 node.flex_direction = FlexDirection::Row;
                 node.left = Val::Auto;
                 if insets.right_dp > 0.0
@@ -305,6 +362,10 @@ type ExternalRenderHandlerFilter = Or<(
     With<crate::audio::persistence::freeze::FreezeTrackTask>,
 )>;
 
+/// High-contrast warning color for rejection/error status toasts in `TopPanel`.
+#[cfg(feature = "std")]
+const STATUS_TOAST_WARNING_COLOR: Color = Color::srgb(0.98, 0.42, 0.38);
+
 type RenderProgressTextQuery<'w, 's> = Query<
     'w,
     's,
@@ -312,6 +373,7 @@ type RenderProgressTextQuery<'w, 's> = Query<
         &'static mut Text,
         &'static mut Node,
         &'static mut TopPanelBaseNode,
+        Option<&'static mut TextColor>,
     ),
     With<RenderProgressText>,
 >;
@@ -322,6 +384,7 @@ const RENDER_COMPLETE_DISPLAY_SECS: f64 = 2.5;
 type RenderProgressTiming<'w, 's> = (
     Option<Res<'w, UiScale>>,
     Option<Res<'w, Time>>,
+    Option<Res<'w, crate::ui::theme::WorkspaceThemeMode>>,
     Local<'s, Option<f64>>,
 );
 
@@ -335,36 +398,61 @@ pub fn update_render_progress(
     )>,
     #[cfg(feature = "std")] external_handlers: Query<(), ExternalRenderHandlerFilter>,
     mut text_q: RenderProgressTextQuery,
-    (ui_scale, time, mut completed_at): RenderProgressTiming,
+    (ui_scale, time, theme_mode, mut completed_at): RenderProgressTiming,
     #[cfg(feature = "std")] mut status_toast: Option<
         ResMut<crate::audio::persistence::PersistenceStatusToast>,
     >,
 ) {
     let now = time.as_deref().map_or(0.0, Time::elapsed_secs_f64);
     let inv_scale = 1.0 / ui_scale.map_or(1.0, |s| s.0.clamp(MIN_HUD_UI_SCALE, MAX_HUD_UI_SCALE));
+    let info_color = crate::ui::theme::WorkspaceThemeMode::resolve(theme_mode.as_deref())
+        .palette()
+        .ink_secondary;
     if tasks.is_empty() {
         #[cfg(feature = "std")]
         if let Some(ref mut toast) = status_toast
             && let Some((msg, started_at)) = toast.active.clone()
         {
             if now - started_at < crate::audio::persistence::STATUS_TOAST_DURATION_SECS {
-                for (mut text, mut node, mut base) in &mut text_q {
+                let want_color = match toast.severity {
+                    crate::audio::persistence::StatusToastSeverity::Warning => {
+                        STATUS_TOAST_WARNING_COLOR
+                    }
+                    crate::audio::persistence::StatusToastSeverity::Info => info_color,
+                };
+                for (mut text, mut node, mut base, color_opt) in &mut text_q {
                     if text.0 != msg {
                         text.0.clone_from(&msg);
+                    }
+                    if let Some(mut tc) = color_opt
+                        && tc.0 != want_color
+                    {
+                        tc.0 = want_color;
                     }
                     set_render_progress_visible(&mut node, &mut base, true, inv_scale);
                 }
                 return;
             }
             toast.active = None;
-            for (mut text, mut node, mut base) in &mut text_q {
+            toast.severity = crate::audio::persistence::StatusToastSeverity::Info;
+            for (mut text, mut node, mut base, color_opt) in &mut text_q {
                 text.0.clear();
+                if let Some(mut tc) = color_opt
+                    && tc.0 != info_color
+                {
+                    tc.0 = info_color;
+                }
                 set_render_progress_visible(&mut node, &mut base, false, inv_scale);
             }
             return;
         }
         let expired = completed_at.is_some_and(|t| now - t >= RENDER_COMPLETE_DISPLAY_SECS);
-        for (mut text, mut node, mut base) in &mut text_q {
+        for (mut text, mut node, mut base, color_opt) in &mut text_q {
+            if let Some(mut tc) = color_opt
+                && tc.0 != info_color
+            {
+                tc.0 = info_color;
+            }
             if expired && !text.0.is_empty() {
                 text.0.clear();
                 *completed_at = None;
@@ -386,7 +474,7 @@ pub fn update_render_progress(
             last_progress = Some(progress);
         }
 
-        if let Some((mut text, mut node, mut base)) = text_q.iter_mut().next()
+        if let Some((mut text, mut node, mut base, _)) = text_q.iter_mut().next()
             && let Some(p) = last_progress
         {
             let percent = (p * PERCENT_SCALE) as u32;
@@ -404,7 +492,7 @@ pub fn update_render_progress(
 
         if has_external_handler {
             if render_task.task.is_finished()
-                && let Some((mut text, mut node, mut base)) = text_q.iter_mut().next()
+                && let Some((mut text, mut node, mut base, _)) = text_q.iter_mut().next()
             {
                 text.0 = "Render Complete".to_string();
                 set_render_progress_visible(&mut node, &mut base, true, inv_scale);
@@ -416,7 +504,7 @@ pub fn update_render_progress(
         {
             commands.entity(entity).try_despawn();
             *completed_at = Some(now);
-            if let Some((mut text, mut node, mut base)) = text_q.iter_mut().next() {
+            if let Some((mut text, mut node, mut base, _)) = text_q.iter_mut().next() {
                 text.0 = "Render Complete".to_string();
                 set_render_progress_visible(&mut node, &mut base, true, inv_scale);
             }

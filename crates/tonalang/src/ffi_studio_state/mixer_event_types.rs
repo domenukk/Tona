@@ -15,6 +15,29 @@ pub struct PersistedUserDevicePreset {
     pub description: String,
 }
 
+/// Persisted user song/template preset stored in `<storage_dir>/user_song_presets.json`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct PersistedUserSongPreset {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub genre: String,
+    #[serde(default = "default_song_preset_bpm")]
+    pub bpm: f64,
+    #[serde(default)]
+    pub description: String,
+    pub code: String,
+    #[serde(
+        default,
+        skip_serializing_if = "alloc::collections::BTreeMap::is_empty"
+    )]
+    pub workspace_files: alloc::collections::BTreeMap<String, String>,
+}
+
+const fn default_song_preset_bpm() -> f64 {
+    120.0
+}
+
 /// Single target range binding inside a user `macro <name> = <val> { ... }` event payload.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UserMacroMappingInput {

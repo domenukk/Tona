@@ -17,6 +17,7 @@
     "src/worker/tona_studio_worker.ts",
     "src/worker/tonband.ts",
     "src/worker/tona_rust_worklet.ts",
+    "src/worker/vocal_models.ts",
     "src/worker/wasm_plugin_host.ts",
     "src/worker/web_video_muxer.ts",
     "src/worker/sw.ts"

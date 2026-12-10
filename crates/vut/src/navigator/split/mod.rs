@@ -649,7 +649,9 @@ impl<
                         },
                         Name::new("SplitMasterResizeHandle"),
                     ))
-                    .observe(on_master_resize_drag);
+                    .observe(on_master_resize_drag_start)
+                    .observe(on_master_resize_drag)
+                    .observe(on_master_resize_drag_end);
                 }
             });
 
@@ -751,12 +753,32 @@ impl<
 struct MasterResizeEnv<'w> {
     ui_scale: Option<Res<'w, UiScale>>,
     direction_res: Option<Res<'w, TextDirectionRes>>,
+    arena: Option<ResMut<'w, crate::touch::TouchGestureArena>>,
+}
+
+fn on_master_resize_drag_start(
+    mut trigger: On<'_, '_, PointerDragStart>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
+) {
+    if !crate::touch::claim_touch_drag(trigger.pointer.id, trigger.entity, arena.as_deref_mut()) {
+        return;
+    }
+    trigger.propagate(false);
+}
+
+fn on_master_resize_drag_end(
+    trigger: On<'_, '_, PointerDragEnd>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
+) {
+    if let Some(a) = arena.as_deref_mut() {
+        a.release_owner(trigger.entity);
+    }
 }
 
 fn on_master_resize_drag(
-    trigger: On<'_, '_, PointerDrag>,
+    mut trigger: On<'_, '_, PointerDrag>,
     handles: Query<'_, '_, &SplitMasterResizeHandle>,
-    env: MasterResizeEnv<'_>,
+    mut env: MasterResizeEnv<'_>,
     bounds_q: Query<'_, '_, &CachedLogicalBounds>,
     mut splits: Query<'_, '_, &mut SplitNavigatorHost>,
     mut nodes: Query<'_, '_, &mut Node>,
@@ -764,6 +786,11 @@ fn on_master_resize_drag(
         ResMut<'_, crate::throttler::VutAppThrottler>,
     >,
 ) {
+    if !crate::touch::claim_touch_drag(trigger.pointer.id, trigger.entity, env.arena.as_deref_mut())
+    {
+        return;
+    }
+    trigger.propagate(false);
     let Ok(handle) = handles.get(trigger.entity) else {
         return;
     };

@@ -53,7 +53,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
         .gate(0.72)
         .vel(0.54)
     modular_seq (mod_seq_24.vel(0.52))
-    abyss_pad   [<F3 Ab3 C4 G4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 Eb4>:32].gate(0.96).vel(0.58)
+    abyss_pad   [<F3 Ab3 C4 G4>:32  <Gb3 Bb3 Db4 F4>:32  <Db3 Ab3 C4 Eb4>:32].gate(0.96).vel(0.58)
 
     stab_flt.cutoff 1.5khz -> 2.6khz over 6bars
     pad_flt.cutoff 1.3khz -> 2.2khz over 6bars
@@ -75,7 +75,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
         .slow(2)
         .gate(0.72)
         .vel(0.74)
-    abyss_pad   [<Db3 Ab3 C4 F4>:16 <C3 G3 Bb3 E4>:16].gate(0.95).vel(0.6)
+    abyss_pad   [<Db3 Ab3 C4 F4>:16  <C3 G3 Bb3 E4>:16].gate(0.95).vel(0.6)
     noise_sweep [F4@0.44 ~ Ab4@0.52 ~  C5@0.6 ~ F5@0.68 ~].slow(4).vel(0.54)
 
     bass_flt.cutoff 1.6khz -> 2khz over 2bars
@@ -104,7 +104,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
         .slow(2)
         .gate(0.74)
         .vel(0.8)
-    abyss_pad   [<F3 Ab3 C4 G4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 Eb4>:32].gate(0.96).vel(0.6)
+    abyss_pad   [<F3 Ab3 C4 G4>:32  <Gb3 Bb3 Db4 F4>:32  <Db3 Ab3 C4 Eb4>:32].gate(0.96).vel(0.6)
     noise_sweep [_ _ F4@0.36 _  _ _ C5@0.42 _  _ _ F4@0.38 _  _ Gb4@0.36 _ C5@0.44].slow(2)
         .vel(0.44)
 
@@ -116,7 +116,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
 
 #pre_drop_tension_lift 2bars {
     kick          [ X _ _ _  x _ _ _  X _ _ _  x _ _ _
-                  | X _ _ _  x _ _ _  _ _ _ _  _ _ _ _ ].vel(0.88)
+                  | X _ _ _  x _:11 ].vel(0.88)
     snare         [ _ _ _ _  X _ _ o  _ _ _ _  X _ _ o
                   | _ _ _ _  X _ _ x  _ _ x _  X _ _ _ ].vel(0.88)
     clap          [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
@@ -169,10 +169,13 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
         .vel(0.92)
     industrial_lead [ _ _ F4 Gb4  _ _ _  _    _ _ Ab4 G4  _ _   Gb4 F4
                     | _ _ F4 Gb4  _ _ C5 Ab4  _ _ Gb4 F4  _ Db4 F4  _  ].vel(0.92)
-    abyss_pad       [<F3 Ab3 C4 G4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 Eb4>:32 <C3 G3 Bb3 E4>:32].gate(0.96)
+    abyss_pad       [ <F3 Ab3 C4 G4>:32  <Gb3 Bb3 Db4 F4>:32
+                      <Db3 Ab3 C4 Eb4>:32  <C3 G3 Bb3 E4>:32 ].gate(0.96)
         .vel(0.66)
-    noise_sweep     [ F5@0.68 _ F4@0.38 _  _ _ C5@0.44 _  _ _ F4@0.38 _  _ Gb4@0.36 _ C5@0.48
-                    | _       _ F4@0.38 _  _ _ C5@0.44 _  _ _ F4@0.4  _  _ Ab4@0.42 _ Db5@0.52 ].slow(2).vel(0.52)
+    noise_sweep     [ F5@0.68 _ F4@0.38 _  _ _ C5@0.44 _
+                      _ _ F4@0.38 _  _ Gb4@0.36 _ C5@0.48
+                    | _       _ F4@0.38 _  _ _ C5@0.44 _
+                      _ _ F4@0.4  _  _ Ab4@0.42 _ Db5@0.52 ].slow(2).vel(0.52)
 
     bass_flt.cutoff 2.7khz -> 3.1khz over 8bars
     acid_flt.cutoff 3.8khz -> 4.6khz over 8bars
@@ -204,7 +207,8 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
         .vel(0.88)
     industrial_lead [ _ _ F4->F5 Gb4  _ _ F4  C5  _ _ Db5 C5  _ Gb4 F4     _
                     | _ _ F4->F5 Gb5  _ _ Ab4 G4  _ _ Gb4 F4  _ Db4 F4->C5 _ ].vel(0.96)
-    abyss_pad       [<F3 Ab3 C4 Ab4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 G4>:32].gate(0.96).vel(0.66)
+    abyss_pad       [<F3 Ab3 C4 Ab4>:32  <Gb3 Bb3 Db4 F4>:32  <Db3 Ab3 C4 G4>:32].gate(0.96)
+        .vel(0.66)
     noise_sweep     [_ _ F4@0.4 _  _ _ C5@0.46 _  _ _ F4@0.42 _  _ Gb4@0.4 _ C5@0.5].slow(2)
         .vel(0.5)
 
@@ -260,7 +264,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
         .slow(2)
         .gate(0.74)
         .vel(0.54)
-    abyss_pad   [<F3 Ab3 C4 G4>:32 <Gb3 Bb3 Db4 F4>:32].gate(0.96).vel(0.62)
+    abyss_pad   [<F3 Ab3 C4 G4>:32  <Gb3 Bb3 Db4 F4>:32].gate(0.96).vel(0.62)
     noise_sweep [F4@0.36 _ F4@0.32 _  Gb4@0.4 _ Gb4@0.36 _
                  Ab4@0.44 _ Ab4@0.4 _  C5@0.5 _ C5@0.46 _].slow(4).vel(0.46)
 
@@ -304,7 +308,7 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
 
 #buildup_stage_2_filter_vortex 2bars {
     kick            [ X _ _ _  x _ _ _  X _ _ _  x _ _ _
-                    | X _ _ _  x _ _ _  _ _ _ _  _ _ _ _ ].vel(0.9)
+                    | X _ _ _  x _:11 ].vel(0.9)
     snare           [ _ _ _ _  X _ _ o  _ _ _ _  X _ _ x
                     | _ _ _ _  X _ _ x  _ _ x _  X _ _ _ ].vel(0.9)
     clap            [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
@@ -363,10 +367,13 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
         .vel(0.9)
     industrial_lead [ _ _ F4->F5 Gb4  _ _ F4  C5  _ _ Db5 C5  _ Gb4 F4     _
                     | _ _ F4->F5 Gb5  _ _ Ab4 G4  _ _ Gb4 F4  _ Db4 F4->C5 _ ].vel(0.96)
-    abyss_pad       [<F3 Ab3 C4 G4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 Eb4>:32 <C3 G3 Bb3 E4>:32].gate(0.96)
+    abyss_pad       [ <F3 Ab3 C4 G4>:32  <Gb3 Bb3 Db4 F4>:32
+                      <Db3 Ab3 C4 Eb4>:32  <C3 G3 Bb3 E4>:32 ].gate(0.96)
         .vel(0.66)
-    noise_sweep     [ F5@0.72 _ F4@0.4 _  _ _ C5@0.48 _  _ _ F4@0.4  _  _ Gb4@0.38 _ C5@0.52
-                    | _       _ F4@0.4 _  _ _ C5@0.48 _  _ _ F4@0.42 _  _ Ab4@0.44 _ Db5@0.56 ].slow(2).vel(0.56)
+    noise_sweep     [ F5@0.72 _ F4@0.4 _  _ _ C5@0.48 _
+                      _ _ F4@0.4  _  _ Gb4@0.38 _ C5@0.52
+                    | _       _ F4@0.4 _  _ _ C5@0.48 _
+                      _ _ F4@0.42 _  _ Ab4@0.44 _ Db5@0.56 ].slow(2).vel(0.56)
 
     bass_flt.cutoff 2.9khz -> 3.2khz over 8bars
     acid_flt.cutoff 4.6khz -> 3.8khz over 8bars
@@ -405,7 +412,8 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
                     | _ _ F4->F5 Gb5  _ _ C5  Ab5  _ _ Gb5 F5  _ Db5 C5->F5 _ ].vel(0.96)
     noise_sweep     [_ _ F4@0.44 _  _ _ C5@0.5 _  _ _ Gb4@0.46 _  _ Ab4@0.48 _ F5@0.58].slow(2)
         .vel(0.54)
-    abyss_pad       [<F3 Ab3 C4 Ab4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 G4>:32].gate(0.96).vel(0.68)
+    abyss_pad       [<F3 Ab3 C4 Ab4>:32  <Gb3 Bb3 Db4 F4>:32  <Db3 Ab3 C4 G4>:32].gate(0.96)
+        .vel(0.68)
 
     bass_flt.cutoff 3.2khz -> 3.4khz over 6bars
     acid_flt.cutoff 3.8khz -> 4.2khz over 6bars
@@ -458,9 +466,12 @@ wt_seq_2b = [ _ F4 Gb4 _  C5 _   Gb4 F4  _   Gb4 C5  Db5  _ F5  Gb4 C5
         .slow(2)
         .gate(0.72)
         .vel(0.72)
-    noise_sweep [ F5@0.58 _ F4@0.32 _  _ _ C5@0.36 _  _ _ F4@0.3  _  _ _ Gb4@0.28 _
-                | _       _ F4@0.26 _  _ _ C5@0.24 _  _ _ F4@0.22 _  _ _ _        _ ].slow(2).vel(0.44)
-    abyss_pad   [<F3 Ab3 C4 G4>:32 <Gb3 Bb3 Db4 F4>:32 <Db3 Ab3 C4 F4>:32 <F3 Ab3 C4 F4>:32].gate(0.96)
+    noise_sweep [ F5@0.58 _ F4@0.32 _  _ _ C5@0.36 _
+                  _ _ F4@0.3  _  _ _ Gb4@0.28 _
+                | _       _ F4@0.26 _  _ _ C5@0.24 _
+                  _ _ F4@0.22 _  _ _ _        _ ].slow(2).vel(0.44)
+    abyss_pad   [ <F3 Ab3 C4 G4>:32  <Gb3 Bb3 Db4 F4>:32
+                  <Db3 Ab3 C4 F4>:32  <F3 Ab3 C4 F4>:32 ].gate(0.96)
         .vel(0.6)
 
     bass_flt.cutoff 2.2khz -> 850hz over 8bars

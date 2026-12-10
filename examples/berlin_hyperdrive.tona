@@ -25,7 +25,8 @@ kick_4x4 = [ X@0.94 _ _ _  X@0.88 _ _ _       X@0.92 _ _ _  X@0.88 _ _ o@0.32
            | X@0.94 _ _ _  X@0.88 _ _ o@0.28  X@0.92 _ _ _  X@0.9  _ _ _      ]
 clap_2_4 = [ _ _ _ _  x@0.76 _ _ _       _ _ _ _  x@0.78 _ _      _
            | _ _ _ _  x@0.76 _ _ o@0.28  _ _ _ _  x@0.8  _ o@0.32 _ ]
-hat_16ths   = [o@0.32 o@0.42 _ o@0.36  o@0.3 o@0.44 _ o@0.38  o@0.32 o@0.42 _ o@0.36  o@0.34 o@0.46 _ o@0.4]
+hat_16ths   = [ o@0.32 o@0.42 _ o@0.36  o@0.3 o@0.44 _ o@0.38
+                o@0.32 o@0.42 _ o@0.36  o@0.34 o@0.46 _ o@0.4 ]
 offbeat_hat = [_ _ x@0.68 _  _ _ x@0.7 _  _ _ x@0.66 _  _ _ x@0.72 _]
 ride_drive  = [o@0.5 _ o@0.32 _  o@0.46 _ o@0.3 _  o@0.52 _ o@0.34 _  o@0.48 _ x@0.42 _]
 
@@ -34,36 +35,86 @@ perc_euclid_5 = [x(5, 16)]
 perc_euclid_7 = [x(7, 16, 2)]
 
 // 4-Bar Rolling Sub-Bass Foundation with Bar-4 Phrygian bII (`Fb1/E1`) Turnaround:
-sub_groove = [ Eb1@0.9  Eb1@0.74 Eb1@0.82 _  Eb1@0.86 _ Gb1@0.8  Eb1@0.74  Eb1@0.88 Eb1@0.74 Eb1@0.82 _  Db1@0.84           _ Bb0@0.78 _
-             | Eb1@0.9  Eb1@0.74 Eb1@0.82 _  Eb1@0.86 _ Ab1@0.82 Gb1@0.76  Eb1@0.88 Eb1@0.74 Eb1@0.82 _  E1@0.86->Eb1@0.8   ~ ~        _
-             | Eb1@0.9  Eb1@0.74 Eb1@0.82 _  Eb1@0.86 _ Gb1@0.8  Eb1@0.74  Cb1@0.88 Cb1@0.76 Gb1@0.82 _  Db1@0.86           _ Ab0@0.78 _
-             | Eb1@0.92 Eb1@0.76 Gb1@0.84 _  Bb1@0.88 _ Ab1@0.82 Gb1@0.78  E1@0.9   ~        Db1@0.84 _  Bb0@0.82->Eb1@0.88 ~ ~        _ ]
+sub_groove = [ Eb1@0.9  Eb1@0.74 Eb1@0.82 _  Eb1@0.86 _ Gb1@0.8  Eb1@0.74
+               Eb1@0.88 Eb1@0.74 Eb1@0.82 _  Db1@0.84           _ Bb0@0.78 _
+             | Eb1@0.9  Eb1@0.74 Eb1@0.82 _  Eb1@0.86 _ Ab1@0.82 Gb1@0.76
+               Eb1@0.88 Eb1@0.74 Eb1@0.82 _  E1@0.86->Eb1@0.8   ~ ~        _
+             | Eb1@0.9  Eb1@0.74 Eb1@0.82 _  Eb1@0.86 _ Gb1@0.8  Eb1@0.74
+               Cb1@0.88 Cb1@0.76 Gb1@0.82 _  Db1@0.86           _ Ab0@0.78 _
+             | Eb1@0.92 Eb1@0.76 Gb1@0.84 _  Bb1@0.88 _ Ab1@0.82 Gb1@0.78
+               E1@0.9   ~        Db1@0.84 _  Bb0@0.82->Eb1@0.88 ~ ~        _ ]
 
 // 4-Bar Syncopated Growling Mid-Bass Riff (anchored in Eb2-Db3 for 100-250 Hz translation):
-mid_riff = [ _ Eb2@0.86 Bb2@0.72 Gb2@0.8   _                  Bb2@0.84 Db3@0.74 Bb2@0.7   _      Eb2@0.86 Gb2@0.74 Bb2@0.8   Db3@0.84         _        Gb2@0.76 Eb2@0.72
-           | _ Eb2@0.86 _        Gb2@0.82  Bb2@0.86->Ab2@0.78 ~        Gb2@0.76 _         _      Eb2@0.86 Bb2@0.74 Db3@0.84  E2@0.88->Eb2@0.8 ~        ~        _
-           | _ Eb2@0.86 Bb2@0.72 Gb2@0.8   _                  Cb2@0.84 Gb2@0.76 Bb2@0.78  _      Db2@0.86 Ab2@0.76 Db3@0.84  _                Ab2@0.78 Gb2@0.76 F2@0.72
-           | _ Eb2@0.88 Gb2@0.76 Bb2@0.84  Db3@0.88->Bb2@0.8  ~        Gb2@0.78 _         E2@0.9 _        Gb2@0.82 E2@0.86   Db2@0.84         Bb1@0.78 Eb2@0.86 _        ]
+mid_riff = [ _ Eb2@0.86 Bb2@0.72 Gb2@0.8   _                  Bb2@0.84 Db3@0.74 Bb2@0.7
+             _      Eb2@0.86 Gb2@0.74 Bb2@0.8   Db3@0.84         _        Gb2@0.76 Eb2@0.72
+           | _ Eb2@0.86 _        Gb2@0.82  Bb2@0.86->Ab2@0.78 ~        Gb2@0.76 _
+             _      Eb2@0.86 Bb2@0.74 Db3@0.84  E2@0.88->Eb2@0.8 ~        ~        _
+           | _ Eb2@0.86 Bb2@0.72 Gb2@0.8   _                  Cb2@0.84 Gb2@0.76 Bb2@0.78
+             _      Db2@0.86 Ab2@0.76 Db3@0.84  _                Ab2@0.78 Gb2@0.76 F2@0.72
+           | _ Eb2@0.88 Gb2@0.76 Bb2@0.84  Db3@0.88->Bb2@0.8  ~        Gb2@0.78 _
+             E2@0.9 _        Gb2@0.82 E2@0.86   Db2@0.84         Bb1@0.78 Eb2@0.86 _        ]
 
 // 8-Bar Parameter-Locked Eb-Phrygian Acid Sequence A (per-step cutoff/res locks + `->` acid slides!):
-acid_seq_a = [ Eb3(cutoff: 760hz, res: 0.44)@0.88 ~ Gb3(cutoff: 1.9khz, res: 0.72)@0.8 _  Bb2(cutoff: 620hz, res: 0.38)@0.56 Bb3(cutoff: 2.9khz, res: 0.82)@0.92 ~ Db3(cutoff: 1.2khz, res: 0.58)@0.74  Eb3(cutoff: 1.6khz, res: 0.64)@0.86 _ Db3(cutoff: 920hz, res: 0.48)@0.68 Bb2@0.76  ~ Gb3(cutoff: 2.6khz, res: 0.78)->E3@0.88 ~ _
-             | Eb3(cutoff: 820hz, res: 0.46)@0.86 _ Gb3(cutoff: 1.8khz, res: 0.68)@0.78 Bb3(cutoff: 3.1khz, res: 0.84)@0.92  ~ Ab3(cutoff: 2.1khz, res: 0.7)@0.8 Gb3(cutoff: 1.5khz, res: 0.6)@0.74 _  E3(cutoff: 2.8khz, res: 0.82)@0.9->Eb3@0.84 ~ Db3(cutoff: 980hz, res: 0.5)@0.72 _  Eb3(cutoff: 1.4khz, res: 0.58)@0.84 ~ _ Gb2(cutoff: 580hz, res: 0.36)@0.52
-             | Eb3(cutoff: 780hz, res: 0.44)@0.88 Eb2(cutoff: 520hz, res: 0.34)@0.48 Gb3(cutoff: 2.2khz, res: 0.74)@0.84 _  _ Bb3(cutoff: 3.2khz, res: 0.85)@0.94->Ab3@0.82 ~ Gb3(cutoff: 1.6khz, res: 0.62)@0.76  Eb3(cutoff: 1.1khz, res: 0.52)@0.82 _ Cb3(cutoff: 1.9khz, res: 0.7)@0.84 Gb3(cutoff: 2.5khz, res: 0.76)@0.86  ~ E3(cutoff: 2.2khz, res: 0.72)@0.82 Eb3@0.78 _
-             | Db3(cutoff: 960hz, res: 0.48)@0.8 _ Gb3(cutoff: 2.1khz, res: 0.72)@0.84 Bb3(cutoff: 2.9khz, res: 0.8)@0.9  Db4(cutoff: 3.4khz, res: 0.86)@0.94->Bb3@0.84 ~ Gb3(cutoff: 1.7khz, res: 0.64)@0.78 _  E3(cutoff: 2.7khz, res: 0.8)@0.9 _ Gb3(cutoff: 2.2khz, res: 0.72)@0.82 E3@0.84  Eb3(cutoff: 1.2khz, res: 0.54)@0.88 ~ _ _
-             | Eb3(cutoff: 860hz, res: 0.48)@0.9 _ Bb2(cutoff: 600hz, res: 0.38)@0.54 Eb3(cutoff: 1.8khz, res: 0.66)@0.82  Gb3(cutoff: 2.5khz, res: 0.76)@0.88 _ Db4(cutoff: 3.3khz, res: 0.84)@0.94 ~  Bb3(cutoff: 2.4khz, res: 0.72)@0.84 _ Gb3(cutoff: 1.6khz, res: 0.6)@0.78 E3(cutoff: 2.8khz, res: 0.82)@0.9  ~ Eb3(cutoff: 1.3khz, res: 0.56)@0.82 _ _
-             | _ Bb2(cutoff: 640hz, res: 0.4)@0.58 Eb3(cutoff: 1.7khz, res: 0.64)@0.82 Gb3(cutoff: 2.4khz, res: 0.74)@0.86  Ab3(cutoff: 3khz, res: 0.82)@0.92->Gb3@0.82 ~ E3(cutoff: 2.2khz, res: 0.7)@0.8 _  Eb3(cutoff: 1.4khz, res: 0.58)@0.84 _ Db3(cutoff: 940hz, res: 0.48)@0.72 Bb2@0.74  Db3(cutoff: 1.9khz, res: 0.68)->Eb3@0.86 ~ _ _
-             | Cb3(cutoff: 1.1khz, res: 0.52)@0.84 _ Gb3(cutoff: 2.3khz, res: 0.74)@0.86 Bb3(cutoff: 3.1khz, res: 0.82)@0.92  Eb4(cutoff: 3.5khz, res: 0.86)@0.96 ~ Db4(cutoff: 2.6khz, res: 0.76)@0.84 Bb3@0.8  Gb3(cutoff: 1.8khz, res: 0.66)@0.82 _ Ab3(cutoff: 2.5khz, res: 0.76)@0.88 Gb3@0.78  F3(cutoff: 1.5khz, res: 0.6)@0.8 ~ _ _
-             | E3(cutoff: 2.9khz, res: 0.84)@0.92 _ Gb3(cutoff: 2.3khz, res: 0.74)@0.84 Bb3(cutoff: 3.2khz, res: 0.84)@0.92  Db4(cutoff: 3.6khz, res: 0.86)@0.96->Cb4@0.88 ~ Bb3(cutoff: 2.4khz, res: 0.74)@0.84 Gb3@0.8  E3(cutoff: 2.8khz, res: 0.82)@0.9->Eb3@0.86 ~ Bb2(cutoff: 720hz, res: 0.42)@0.68 _  Eb3(cutoff: 1.5khz, res: 0.6)@0.88 ~ _ _ ]
+acid_seq_a = [ Eb3(cutoff: 760hz, res: 0.44)@0.88 ~ Gb3(cutoff: 1.9khz, res: 0.72)@0.8 _
+               Bb2(cutoff: 620hz, res: 0.38)@0.56 Bb3(cutoff: 2.9khz, res: 0.82)@0.92 ~ Db3(cutoff: 1.2khz, res: 0.58)@0.74
+               Eb3(cutoff: 1.6khz, res: 0.64)@0.86 _ Db3(cutoff: 920hz, res: 0.48)@0.68 Bb2@0.76
+               ~ Gb3(cutoff: 2.6khz, res: 0.78)->E3@0.88 ~ _
+             | Eb3(cutoff: 820hz, res: 0.46)@0.86 _ Gb3(cutoff: 1.8khz, res: 0.68)@0.78 Bb3(cutoff: 3.1khz, res: 0.84)@0.92
+               ~ Ab3(cutoff: 2.1khz, res: 0.7)@0.8 Gb3(cutoff: 1.5khz, res: 0.6)@0.74 _
+               E3(cutoff: 2.8khz, res: 0.82)@0.9->Eb3@0.84 ~ Db3(cutoff: 980hz, res: 0.5)@0.72 _
+               Eb3(cutoff: 1.4khz, res: 0.58)@0.84 ~ _ Gb2(cutoff: 580hz, res: 0.36)@0.52
+             | Eb3(cutoff: 780hz, res: 0.44)@0.88 Eb2(cutoff: 520hz, res: 0.34)@0.48 Gb3(cutoff: 2.2khz, res: 0.74)@0.84 _
+               _ Bb3(cutoff: 3.2khz, res: 0.85)@0.94->Ab3@0.82 ~ Gb3(cutoff: 1.6khz, res: 0.62)@0.76
+               Eb3(cutoff: 1.1khz, res: 0.52)@0.82 _ Cb3(cutoff: 1.9khz, res: 0.7)@0.84 Gb3(cutoff: 2.5khz, res: 0.76)@0.86
+               ~ E3(cutoff: 2.2khz, res: 0.72)@0.82 Eb3@0.78 _
+             | Db3(cutoff: 960hz, res: 0.48)@0.8 _ Gb3(cutoff: 2.1khz, res: 0.72)@0.84 Bb3(cutoff: 2.9khz, res: 0.8)@0.9
+               Db4(cutoff: 3.4khz, res: 0.86)@0.94->Bb3@0.84 ~ Gb3(cutoff: 1.7khz, res: 0.64)@0.78 _
+               E3(cutoff: 2.7khz, res: 0.8)@0.9 _ Gb3(cutoff: 2.2khz, res: 0.72)@0.82 E3@0.84
+               Eb3(cutoff: 1.2khz, res: 0.54)@0.88 ~ _ _
+             | Eb3(cutoff: 860hz, res: 0.48)@0.9 _ Bb2(cutoff: 600hz, res: 0.38)@0.54 Eb3(cutoff: 1.8khz, res: 0.66)@0.82
+               Gb3(cutoff: 2.5khz, res: 0.76)@0.88 _ Db4(cutoff: 3.3khz, res: 0.84)@0.94 ~
+               Bb3(cutoff: 2.4khz, res: 0.72)@0.84 _ Gb3(cutoff: 1.6khz, res: 0.6)@0.78 E3(cutoff: 2.8khz, res: 0.82)@0.9
+               ~ Eb3(cutoff: 1.3khz, res: 0.56)@0.82 _ _
+             | _ Bb2(cutoff: 640hz, res: 0.4)@0.58 Eb3(cutoff: 1.7khz, res: 0.64)@0.82 Gb3(cutoff: 2.4khz, res: 0.74)@0.86
+               Ab3(cutoff: 3khz, res: 0.82)@0.92->Gb3@0.82 ~ E3(cutoff: 2.2khz, res: 0.7)@0.8 _
+               Eb3(cutoff: 1.4khz, res: 0.58)@0.84 _ Db3(cutoff: 940hz, res: 0.48)@0.72 Bb2@0.74
+               Db3(cutoff: 1.9khz, res: 0.68)->Eb3@0.86 ~ _ _
+             | Cb3(cutoff: 1.1khz, res: 0.52)@0.84 _ Gb3(cutoff: 2.3khz, res: 0.74)@0.86 Bb3(cutoff: 3.1khz, res: 0.82)@0.92
+               Eb4(cutoff: 3.5khz, res: 0.86)@0.96 ~ Db4(cutoff: 2.6khz, res: 0.76)@0.84 Bb3@0.8
+               Gb3(cutoff: 1.8khz, res: 0.66)@0.82 _ Ab3(cutoff: 2.5khz, res: 0.76)@0.88 Gb3@0.78
+               F3(cutoff: 1.5khz, res: 0.6)@0.8 ~ _ _
+             | E3(cutoff: 2.9khz, res: 0.84)@0.92 _ Gb3(cutoff: 2.3khz, res: 0.74)@0.84 Bb3(cutoff: 3.2khz, res: 0.84)@0.92
+               Db4(cutoff: 3.6khz, res: 0.86)@0.96->Cb4@0.88 ~ Bb3(cutoff: 2.4khz, res: 0.74)@0.84 Gb3@0.8
+               E3(cutoff: 2.8khz, res: 0.82)@0.9->Eb3@0.86 ~ Bb2(cutoff: 720hz, res: 0.42)@0.68 _
+               Eb3(cutoff: 1.5khz, res: 0.6)@0.88 ~ _ _ ]
 
 // 8-Bar Peak-Time Warehouse Acid Sequence B (higher-octane octave leaps & parameter-locked accents):
-acid_seq_b = [ Eb3(cutoff: 920hz, res: 0.5)@0.92 Eb2(cutoff: 540hz, res: 0.36)@0.52 Gb3(cutoff: 2.4khz, res: 0.78)@0.86 Bb3(cutoff: 3.2khz, res: 0.84)@0.92  ~ Db4(cutoff: 2.8khz, res: 0.78)@0.84 Eb4(cutoff: 3.6khz, res: 0.86)@0.96 _  Db4(cutoff: 2.5khz, res: 0.74)@0.82 Bb3(cutoff: 2khz, res: 0.68)@0.8 _ Gb3(cutoff: 2.7khz, res: 0.8)@0.88  E3(cutoff: 3khz, res: 0.84)->Eb3@0.9 ~ _ _
-             | Eb3(cutoff: 880hz, res: 0.48)@0.9 _ Bb3(cutoff: 3.1khz, res: 0.82)@0.92 _  Gb3(cutoff: 2.1khz, res: 0.7)@0.82 Eb4(cutoff: 3.6khz, res: 0.86)@0.96->Db4@0.86 ~ Bb3(cutoff: 2.4khz, res: 0.74)@0.84  Ab3(cutoff: 1.9khz, res: 0.66)@0.78 Gb3(cutoff: 2.6khz, res: 0.78)@0.88 _ E3(cutoff: 2.9khz, res: 0.82)@0.9  Db3(cutoff: 1.2khz, res: 0.54)@0.76 Eb3@0.86 ~ _
-             | Eb3(cutoff: 940hz, res: 0.5)@0.92 _ Gb3(cutoff: 2.3khz, res: 0.76)@0.84 Cb4(cutoff: 3.4khz, res: 0.85)@0.94  ~ Bb3(cutoff: 2.5khz, res: 0.74)@0.84 Gb3(cutoff: 1.8khz, res: 0.64)@0.78 _  Db3(cutoff: 1.3khz, res: 0.56)@0.8 Ab3(cutoff: 2.8khz, res: 0.8)@0.9 _ Gb3(cutoff: 2.1khz, res: 0.7)@0.82  F3(cutoff: 1.7khz, res: 0.64)->E3@0.88 ~ _ _
-             | E3(cutoff: 2.8khz, res: 0.82)@0.92 _ Bb3(cutoff: 3.2khz, res: 0.84)@0.92 Db4(cutoff: 3.5khz, res: 0.86)@0.96  Eb4(cutoff: 3.7khz, res: 0.86)@0.98 _ Db4(cutoff: 2.7khz, res: 0.76)@0.86 Bb3@0.82  Gb3(cutoff: 2.2khz, res: 0.72)@0.86 E3(cutoff: 2.9khz, res: 0.82)@0.9 Eb3(cutoff: 1.6khz, res: 0.62)@0.84 _  Bb2(cutoff: 720hz, res: 0.42)@0.68 Eb3(cutoff: 2khz, res: 0.7)@0.88 _ _ ] * 2
+acid_seq_b = [ Eb3(cutoff: 920hz, res: 0.5)@0.92 Eb2(cutoff: 540hz, res: 0.36)@0.52 Gb3(cutoff: 2.4khz, res: 0.78)@0.86 Bb3(cutoff: 3.2khz, res: 0.84)@0.92
+               ~ Db4(cutoff: 2.8khz, res: 0.78)@0.84 Eb4(cutoff: 3.6khz, res: 0.86)@0.96 _
+               Db4(cutoff: 2.5khz, res: 0.74)@0.82 Bb3(cutoff: 2khz, res: 0.68)@0.8 _ Gb3(cutoff: 2.7khz, res: 0.8)@0.88
+               E3(cutoff: 3khz, res: 0.84)->Eb3@0.9 ~ _ _
+             | Eb3(cutoff: 880hz, res: 0.48)@0.9 _ Bb3(cutoff: 3.1khz, res: 0.82)@0.92 _
+               Gb3(cutoff: 2.1khz, res: 0.7)@0.82 Eb4(cutoff: 3.6khz, res: 0.86)@0.96->Db4@0.86 ~ Bb3(cutoff: 2.4khz, res: 0.74)@0.84
+               Ab3(cutoff: 1.9khz, res: 0.66)@0.78 Gb3(cutoff: 2.6khz, res: 0.78)@0.88 _ E3(cutoff: 2.9khz, res: 0.82)@0.9
+               Db3(cutoff: 1.2khz, res: 0.54)@0.76 Eb3@0.86 ~ _
+             | Eb3(cutoff: 940hz, res: 0.5)@0.92 _ Gb3(cutoff: 2.3khz, res: 0.76)@0.84 Cb4(cutoff: 3.4khz, res: 0.85)@0.94
+               ~ Bb3(cutoff: 2.5khz, res: 0.74)@0.84 Gb3(cutoff: 1.8khz, res: 0.64)@0.78 _
+               Db3(cutoff: 1.3khz, res: 0.56)@0.8 Ab3(cutoff: 2.8khz, res: 0.8)@0.9 _ Gb3(cutoff: 2.1khz, res: 0.7)@0.82
+               F3(cutoff: 1.7khz, res: 0.64)->E3@0.88 ~ _ _
+             | E3(cutoff: 2.8khz, res: 0.82)@0.92 _ Bb3(cutoff: 3.2khz, res: 0.84)@0.92 Db4(cutoff: 3.5khz, res: 0.86)@0.96
+               Eb4(cutoff: 3.7khz, res: 0.86)@0.98 _ Db4(cutoff: 2.7khz, res: 0.76)@0.86 Bb3@0.82
+               Gb3(cutoff: 2.2khz, res: 0.72)@0.86 E3(cutoff: 2.9khz, res: 0.82)@0.9 Eb3(cutoff: 1.6khz, res: 0.62)@0.84 _
+               Bb2(cutoff: 720hz, res: 0.42)@0.68 Eb3(cutoff: 2khz, res: 0.7)@0.88 _ _ ] * 2
 
 // 4-Bar Hypnotic Breakdown Acid Arpeggio:
-breakdown_acid = [ Eb3(cutoff: 1.2khz, res: 0.58)@0.88 Bb3(cutoff: 2.2khz, res: 0.72)@0.8 Db4(cutoff: 2.9khz, res: 0.8)@0.9 ~  Gb3(cutoff: 1.8khz, res: 0.66)@0.82 _ Eb3(cutoff: 1.1khz, res: 0.52)@0.76 Bb2@0.68  Gb3(cutoff: 2.1khz, res: 0.7)@0.84 Eb3@0.76 Ab3(cutoff: 2.7khz, res: 0.78)@0.9 ~  E3(cutoff: 2.3khz, res: 0.74)->Eb3@0.84 ~ _ _
-                 | Cb3(cutoff: 1.1khz, res: 0.52)@0.84 Gb3(cutoff: 2khz, res: 0.7)@0.82 Bb3(cutoff: 2.8khz, res: 0.78)@0.88 ~  Eb4(cutoff: 3.2khz, res: 0.82)@0.92 _ Db4(cutoff: 2.4khz, res: 0.74)@0.82 Bb3@0.78  Ab3(cutoff: 2.2khz, res: 0.72)@0.84 _ Gb3(cutoff: 1.7khz, res: 0.62)@0.78 F3@0.74  E3(cutoff: 2.6khz, res: 0.8)->Eb3@0.88 ~ _ _ ] * 2
+breakdown_acid = [ Eb3(cutoff: 1.2khz, res: 0.58)@0.88 Bb3(cutoff: 2.2khz, res: 0.72)@0.8 Db4(cutoff: 2.9khz, res: 0.8)@0.9 ~
+                   Gb3(cutoff: 1.8khz, res: 0.66)@0.82 _ Eb3(cutoff: 1.1khz, res: 0.52)@0.76 Bb2@0.68
+                   Gb3(cutoff: 2.1khz, res: 0.7)@0.84 Eb3@0.76 Ab3(cutoff: 2.7khz, res: 0.78)@0.9 ~
+                   E3(cutoff: 2.3khz, res: 0.74)->Eb3@0.84 ~ _ _
+                 | Cb3(cutoff: 1.1khz, res: 0.52)@0.84 Gb3(cutoff: 2khz, res: 0.7)@0.82 Bb3(cutoff: 2.8khz, res: 0.78)@0.88 ~
+                   Eb4(cutoff: 3.2khz, res: 0.82)@0.92 _ Db4(cutoff: 2.4khz, res: 0.74)@0.82 Bb3@0.78
+                   Ab3(cutoff: 2.2khz, res: 0.72)@0.84 _ Gb3(cutoff: 1.7khz, res: 0.62)@0.78 F3@0.74
+                   E3(cutoff: 2.6khz, res: 0.8)->Eb3@0.88 ~ _ _ ] * 2
 
 // Cavernous Dub-Techno Chord Throws (syncopated minor stabs + sustained dub beds):
 dark_chords = [ <Eb3 Bb3 Eb4 Gb4>@0.86:1bar
@@ -71,16 +122,23 @@ dark_chords = [ <Eb3 Bb3 Eb4 Gb4>@0.86:1bar
               | <Cb3 Gb3 Cb4 Eb4>@0.84:1bar
               | <Db3 Ab3 Db4 F4>@0.86:1bar  ]
 
-dub_throws_break = [ _ _ <Eb3 Bb3 Gb4>@0.88 ~  _ _ _                 _  _ _ _                  <Eb3 Bb3 Db4>@0.74  ~               _ _ _
-                   | _ _ _                  _  _ _ <Bb2 F3 Db4>@0.84 ~  ~ _ _                  _                   _               _ _ _
-                   | _ _ <Cb3 Gb3 Eb4>@0.88 ~  _ _ _                 _  _ _ <Cb3 Gb3 Bb3>@0.78 ~                   _               _ _ _
-                   | _ _ _                  _  _ _ <Db3 Ab3 F4>@0.86 ~  _ _ _                  _                   <E3 B3 G4>@0.84 _ _ _ ]
+dub_throws_break = [ _ _ <Eb3 Bb3 Gb4>@0.88 ~  _ _ _                 _
+                     _ _ _                  <Eb3 Bb3 Db4>@0.74  ~               _ _ _
+                   | _ _ _                  _  _ _ <Bb2 F3 Db4>@0.84 ~
+                     ~ _ _                  _                   _               _ _ _
+                   | _ _ <Cb3 Gb3 Eb4>@0.88 ~  _ _ _                 _
+                     _ _ <Cb3 Gb3 Bb3>@0.78 ~                   _               _ _ _
+                   | _ _ _                  _  _ _ <Db3 Ab3 F4>@0.86 ~
+                     _ _ _                  _                   <E3 B3 G4>@0.84 _ _ _ ]
 
 // 4-Bar Conversational Warehouse Lead Motif (converses with Acid Sequence):
-lead_anthem_hi = [ Eb3@0.92 ~ _ Bb3@0.86  _ Gb3@0.82 _ Eb3@0.88  E3@0.88->Eb3@0.84 ~ Db3@0.78 _  Eb3@0.88 ~ _ _
+lead_anthem_hi = [ Eb3@0.92 ~ _ Bb3@0.86  _ Gb3@0.82 _ Eb3@0.88
+                   E3@0.88->Eb3@0.84 ~ Db3@0.78 _  Eb3@0.88 ~ _ _
                  | _:1bar
-                 | Eb3@0.92 ~ Gb3@0.84 Bb3@0.9  Eb4@0.96 ~ Db4@0.86 Bb3@0.82  Gb3@0.86 _ E3@0.88->Eb3@0.86 ~  ~ ~ _ _
-                 | _ _ _ _  _ _ Bb3@0.84 Db4@0.88  E4@0.94->Eb4@0.9 ~ Bb3@0.84 Gb3@0.82  E3@0.86 ~ _ _ ]
+                 | Eb3@0.92 ~ Gb3@0.84 Bb3@0.9  Eb4@0.96 ~ Db4@0.86 Bb3@0.82
+                   Gb3@0.86 _ E3@0.88->Eb3@0.86 ~  ~ ~ _ _
+                 | _ _ _ _  _ _ Bb3@0.84 Db4@0.88
+                   E4@0.94->Eb4@0.9 ~ Bb3@0.84 Gb3@0.82  E3@0.86 ~ _ _ ]
 
 // =========================================================================
 // 2. DRUM & PERCUSSION VOICES (Fat Modern Dancefloor Kit)
@@ -95,14 +153,7 @@ kick = Drum(
     gain: 0.84,
     analog_drift: 0.14,
 )
-clap = Drum(
-    #clap,
-    spread: 0.5,
-    tone: 0.56,
-    decay: 205ms,
-    gain: 0.72,
-    analog_drift: 0.14,
-)
+clap = Drum(#clap, spread: 0.5, tone: 0.56, decay: 205ms, gain: 0.72, analog_drift: 0.14)
 hat_c = Drum(
     #hat_closed,
     spread: 0.52,
@@ -119,14 +170,7 @@ hat_o = Drum(
     gain: 0.78,
     analog_drift: 0.14,
 )
-ride = Drum(
-    #ride,
-    spread: 0.54,
-    brightness: 10.8khz,
-    decay: 380ms,
-    gain: 0.7,
-    analog_drift: 0.14,
-)
+ride = Drum(#ride, spread: 0.54, brightness: 10.8khz, decay: 380ms, gain: 0.7, analog_drift: 0.14)
 perc = Drum(
     #conga,
     pitch: 195hz,
@@ -306,29 +350,11 @@ kick_eq = Eq(
     high_freq: 5.2khz,
     high: -3db,
 )
-kick_lpf = LowPass(cutoff: 3.2khz, q: 0.707)
-drum_comp = Compressor(
-    thresh: -18db,
-    ratio: 3.2,
-    attack: 2ms,
-    release: 75ms,
-    makeup: 0.6db,
-)
+kick_lpf  = LowPass(cutoff: 3.2khz, q: 0.707)
+drum_comp = Compressor(thresh: -18db, ratio: 3.2, attack: 2ms, release: 75ms, makeup: 0.6db)
 
-sub_sc = Compressor(
-    thresh: -20db,
-    ratio: 4.2,
-    attack: 2ms,
-    release: 80ms,
-    makeup: 0.4db,
-)
-sidechain = Compressor(
-    thresh: -18db,
-    ratio: 3,
-    attack: 4ms,
-    release: 80ms,
-    makeup: 0.2db,
-)
+sub_sc    = Compressor(thresh: -20db, ratio: 4.2, attack: 2ms, release: 80ms, makeup: 0.4db)
+sidechain = Compressor(thresh: -18db, ratio: 3, attack: 4ms, release: 80ms, makeup: 0.2db)
 
 mid_high_eq = Eq(
     low_freq: 260hz,
@@ -360,49 +386,17 @@ mid_high_tape = TapeEffect(
     head_bump: 0.18,
 )
 
-acid_dist = Distortion(mode: #overdrive, drive: 0.16, mix: 0.42)
-acid_lpf  = LowPass(cutoff: 7.5khz, q: 0.707)
-hat_chorus = Chorus(
-    rate: 0.54hz,
-    depth: 0.22,
-    mix: 0.22,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-lead_chorus = Chorus(
-    rate: 0.4hz,
-    depth: 0.22,
-    mix: 0.22,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-dub_chorus = Chorus(
-    rate: 0.3hz,
-    depth: 0.16,
-    mix: 0.16,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-dub_delay = PingPongDelay(time: 3/16, feedback: 0.32, mix: 0.24)
-dub_echo  = PingPongDelay(time: 3/8, feedback: 0.38, mix: 0.32)
-club_reverb = Reverb(
-    mode: #plate,
-    room: 0.56,
-    damp: 0.34,
-    width: 0.76,
-    mix: 0.22,
-    er_level: 0.22,
-)
-space_wash = Reverb(
-    mode: #plate,
-    room: 0.66,
-    damp: 0.34,
-    width: 0.82,
-    mix: 0.3,
-    er_level: 0.22,
-)
-hat_lpf = LowPass(cutoff: 10.8khz, q: 0.707)
-dub_hpf = HighPass(cutoff: 210hz, q: 0.707)
+acid_dist   = Distortion(mode: #overdrive, drive: 0.16, mix: 0.42)
+acid_lpf    = LowPass(cutoff: 7.5khz, q: 0.707)
+hat_chorus  = Chorus(rate: 0.54hz, depth: 0.22, mix: 0.22, mode: #ensemble, warmth: 0.34)
+lead_chorus = Chorus(rate: 0.4hz, depth: 0.22, mix: 0.22, mode: #ensemble, warmth: 0.34)
+dub_chorus  = Chorus(rate: 0.3hz, depth: 0.16, mix: 0.16, mode: #ensemble, warmth: 0.34)
+dub_delay   = PingPongDelay(time: 3/16, feedback: 0.32, mix: 0.24)
+dub_echo    = PingPongDelay(time: 3/8, feedback: 0.38, mix: 0.32)
+club_reverb = Reverb(mode: #plate, room: 0.56, damp: 0.34, width: 0.76, mix: 0.22, er_level: 0.22)
+space_wash  = Reverb(mode: #plate, room: 0.66, damp: 0.34, width: 0.82, mix: 0.3, er_level: 0.22)
+hat_lpf     = LowPass(cutoff: 10.8khz, q: 0.707)
+dub_hpf     = HighPass(cutoff: 210hz, q: 0.707)
 dub_eq = Eq(
     low_freq: 240hz,
     low: 0.4db,
@@ -447,12 +441,7 @@ master_comp = Compressor(
     makeup: 3.8db,
     sidechain_hpf: 145hz,
 )
-warm_tape = TapeEffect(
-    drive: 1.4,
-    tone: 13.8khz,
-    mix: 0.4,
-    head_bump: 0.18,
-)
+warm_tape = TapeEffect(drive: 1.4, tone: 13.8khz, mix: 0.4, head_bump: 0.18)
 master_eq = Eq(
     low_freq: 145hz,
     low: 1db,
@@ -598,10 +587,22 @@ lead_lfo -> lead_lfo_filter.cutoff
 
     // 4-Bar Snare/Clap Acceleration -> 2-Beat Total Warehouse Vacuum right before Bar 113!
     at(20bars, dur: 4bars) {
-        clap      [ x@0.54 _ _ _  x@0.58 _ _ _  x@0.62 _ x@0.58 _  x@0.66 _ x@0.62 _
-                  | x@0.68 _ x@0.64 _  x@0.72 _ x@0.68 _  x@0.76 x@0.68 x@0.78 _  x@0.8 x@0.72 x@0.82 _
-                  | x@0.82 x@0.76 x@0.84 x@0.78  x@0.86 x@0.8 x@0.88 x@0.82  X@0.9 x@0.84 X@0.92 x@0.86  X@0.94 x@0.88 X@0.96 x@0.9
-                  | [X@0.94 X@0.9] [X@0.96 X@0.92] [X@0.96 X@0.94] [X@0.98 X@0.94]  [X@0.98 X@0.96] [X@1 X@0.98] [X@1 X@0.98] [X@1 X@1]  _ _ _ _  _ _ _ _ ]
+        clap      [ x@0.54 _ _ _
+                    x@0.58 _ _ _
+                    x@0.62 _ x@0.58 _
+                    x@0.66 _ x@0.62 _
+                  | x@0.68 _ x@0.64 _
+                    x@0.72 _ x@0.68 _
+                    x@0.76 x@0.68 x@0.78 _
+                    x@0.8 x@0.72 x@0.82 _
+                  | x@0.82 x@0.76 x@0.84 x@0.78
+                    x@0.86 x@0.8 x@0.88 x@0.82
+                    X@0.9 x@0.84 X@0.92 x@0.86
+                    X@0.94 x@0.88 X@0.96 x@0.9
+                  | [X@0.94 X@0.9] [X@0.96 X@0.92] [X@0.96 X@0.94] [X@0.98 X@0.94]
+                    [X@0.98 X@0.96] [X@1 X@0.98] [X@1 X@0.98] [X@1 X@1]
+                    _ _ _ _
+                    _ _ _ _ ]
     }
     last(2beats) {
         sub_bass  [_:8]

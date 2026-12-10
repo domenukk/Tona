@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/bridge/tona_studio_controller.dart';
 import '../../core/constants/app_constants.dart';
-import '../../core/icons/tona_icons.dart';
-import '../../core/protocol/studio_protocol.g.dart';
+import '../../core/models/studio_models.dart';
 import '../preferences/theme_manager.dart';
+import 'instrument_library_picker_dialog.dart';
 
 /// Grouped categories presented in the 1-click Track Instrument / Type picker (`M39.6`).
 enum TrackInstrumentGroup {
@@ -80,9 +80,9 @@ enum TrackInstrumentChoice {
     group: TrackInstrumentGroup.audio,
   ),
   sampler(
-    label: 'Sampler',
+    label: 'Sampler (Empty)',
     shortBadge: 'Smpl',
-    tonaExpr: 'Sample("${StudioNodeKeys.defaultBundledDrumSample}")',
+    tonaExpr: 'Sample()',
     group: TrackInstrumentGroup.audio,
   ),
   stdSubBass(
@@ -241,15 +241,19 @@ class TrackInstrumentPickerMenu extends StatelessWidget {
     required this.trackId,
     required this.onInstrumentSelected,
     required this.child,
+    this.controller,
     this.studioTheme,
     this.tooltip = 'Swap Track Instrument / Type',
     this.menuButtonKey,
     super.key,
   });
 
+  static const String _kBrowseLibrarySentinel = '__tona_browse_library__';
+
   final String trackId;
   final ValueChanged<String> onInstrumentSelected;
   final Widget child;
+  final TonaStudioController? controller;
   final StudioThemeData? studioTheme;
   final String tooltip;
   final Key? menuButtonKey;
@@ -281,10 +285,75 @@ class TrackInstrumentPickerMenu extends StatelessWidget {
         borderRadius: BorderRadius.circular(5.0),
         side: BorderSide(color: st.divider, width: 0.8),
       ),
-      constraints: const BoxConstraints(minWidth: 168.0, maxHeight: 340.0),
-      onSelected: onInstrumentSelected,
+      constraints: const BoxConstraints(minWidth: 196.0, maxHeight: 380.0),
+      onSelected: (String value) async {
+        if (value == _kBrowseLibrarySentinel) {
+          final ctrl = controller;
+          if (ctrl == null) return;
+          final picked = await InstrumentLibraryPickerDialog.show(
+            context,
+            controller: ctrl,
+            mode: InstrumentLibraryMode.swapTrack,
+            studioTheme: st,
+          );
+          if (picked == null) return;
+          applyInstrumentLibrarySelection(
+            ctrl,
+            picked,
+            mode: InstrumentLibraryMode.swapTrack,
+            swapTrackId: trackId,
+          );
+          return;
+        }
+        onInstrumentSelected(value);
+        if (value == 'Sample()') {
+          final ctrl = controller;
+          if (ctrl != null) {
+            ctrl.selectInstrument(trackId);
+            ctrl.selectWorkbenchTab(StudioWorkbenchTab.samplerChops);
+          }
+        }
+      },
       itemBuilder: (_) {
+        final isTouchWidth = MediaQuery.sizeOf(context).width < 1100.0;
+        final rowH = isTouchWidth ? 36.0 : 28.0;
         final entries = <PopupMenuEntry<String>>[];
+        final ctrl = controller;
+        if (ctrl != null) {
+          final stdCount =
+              ctrl.stdlibCatalog
+                  .where((e) => e.kind == StdlibEntryKind.instrument)
+                  .length;
+          final browseLabel =
+              stdCount > 0 ? 'Browse Library ($stdCount+)…' : 'Browse Library…';
+          entries.add(
+            PopupMenuItem<String>(
+              key: Key('track_instrument_browse_library_$trackId'),
+              value: _kBrowseLibrarySentinel,
+              height: isTouchWidth ? 40.0 : 32.0,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  TonaSvgIcon(
+                    TonaIcon.search,
+                    size: 12.0,
+                    color: st.accentCyan,
+                  ),
+                  const SizedBox(width: 6.0),
+                  Flexible(
+                    child: Text(
+                      browseLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _mono(10.5, st.accentCyan, FontWeight.w700),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+          entries.add(const PopupMenuDivider(height: 6.0));
+        }
         for (int g = 0; g < TrackInstrumentGroup.values.length; g++) {
           final group = TrackInstrumentGroup.values[g];
           if (g > 0) {
@@ -305,7 +374,7 @@ class TrackInstrumentPickerMenu extends StatelessWidget {
               PopupMenuItem<String>(
                 key: Key('track_instrument_opt_${trackId}_${choice.name}'),
                 value: choice.tonaExpr,
-                height: 26.0,
+                height: rowH,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
@@ -347,6 +416,7 @@ class TrackInstrumentBadgeButton extends StatelessWidget {
     required this.trackId,
     required this.badgeLabel,
     required this.onInstrumentSelected,
+    this.controller,
     this.studioTheme,
     this.isFrozen = false,
     super.key,
@@ -355,6 +425,7 @@ class TrackInstrumentBadgeButton extends StatelessWidget {
   final String trackId;
   final String badgeLabel;
   final ValueChanged<String> onInstrumentSelected;
+  final TonaStudioController? controller;
   final StudioThemeData? studioTheme;
   final bool isFrozen;
 
@@ -367,6 +438,7 @@ class TrackInstrumentBadgeButton extends StatelessWidget {
     final fg = isFrozen ? st.accentCyan : st.secondaryText;
     return TrackInstrumentPickerMenu(
       trackId: trackId,
+      controller: controller,
       studioTheme: st,
       tooltip:
           isFrozen

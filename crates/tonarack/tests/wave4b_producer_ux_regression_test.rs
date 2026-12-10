@@ -46,10 +46,7 @@ use tonarack::{
         top_panel::{ClearConfirmState, PresetsMenuButton, TopPanelPlugin},
         ui_actions::{SpawnNodeParams, spawn_node_core},
         widgets::{
-            blocks_lens::{
-                BYPASSED_BORDER_COLOR, BYPASSED_NODE_BG, BlocksLensPlugin, FROZEN_BAR_COLOR,
-                NodeBypassButton, NodeBypassed,
-            },
+            blocks_lens::{BlocksLensPlugin, NodeBypassButton, NodeBypassed},
             expansion::NodeExpansionPlugin,
             keyboard::{
                 KEYBOARD_Z_INDEX, VirtualKey, VirtualKeyboardRoot, spawn_virtual_keyboard,
@@ -322,17 +319,22 @@ fn use_case_1_custom_eurorack_patch_bypass_collapse_and_modal_keyboard_ergonomic
         .expect("Filter NodeBypassButton");
     press_vut_button(&mut app, bypass_btn);
 
+    let palette = tonarack::ui::theme::WorkspaceThemeMode::resolve(
+        app.world()
+            .get_resource::<tonarack::ui::theme::WorkspaceThemeMode>(),
+    )
+    .palette();
     assert!(app.world().get::<NodeBypassed>(flt_root).is_some());
     assert_eq!(
         app.world().get::<BackgroundColor>(flt_root).unwrap().0,
-        BYPASSED_NODE_BG
+        palette.bypassed_surface
     );
     assert_eq!(
         app.world().get::<BorderColor>(flt_header).unwrap().top,
-        BYPASSED_BORDER_COLOR
+        palette.bypassed_border
     );
 
-    // Also bypass Chorus (BlocksLensArchetype::GearClock) and verify its lens bars freeze to FROZEN_BAR_COLOR
+    // Also bypass Chorus (BlocksLensArchetype::GearClock) and verify its lens bars freeze to palette.bypassed_bar
     let cho_desc = collect_descendants(app.world(), cho_root);
     let cho_bypass_btn = cho_desc
         .iter()
@@ -344,11 +346,11 @@ fn use_case_1_custom_eurorack_patch_bypass_collapse_and_modal_keyboard_ergonomic
         app.world()
             .get::<tonarack::ui::widgets::blocks_lens::BlocksLensBar>(e)
             .is_some()
-            && app.world().get::<BackgroundColor>(e).unwrap().0 == FROZEN_BAR_COLOR
+            && app.world().get::<BackgroundColor>(e).unwrap().0 == palette.bypassed_bar
     });
     assert!(
         any_frozen,
-        "Bypassed Chorus lens bars must freeze to FROZEN_BAR_COLOR"
+        "Bypassed Chorus lens bars must freeze to palette.bypassed_bar"
     );
     press_vut_button(&mut app, cho_bypass_btn);
 

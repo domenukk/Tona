@@ -79,6 +79,8 @@ impl Clone for TrackedValuesMap {
     }
 }
 
+use crate::parser::scoped_kits::{ScopedKitMap, ScopedKitVoices};
+
 #[derive(Debug, Clone)]
 struct ScopeFrame {
     kind: ScopeKind,
@@ -86,6 +88,7 @@ struct ScopeFrame {
     values: Rc<TrackedValuesMap>,
     symbol_aliases: Rc<HashMap<String, String>>,
     sample_packs: Rc<HashMap<String, String>>,
+    scoped_kits: Rc<ScopedKitMap>,
     read_bindings: Rc<RefCell<HashSet<String>>>,
 }
 
@@ -102,6 +105,7 @@ impl ScopeFrame {
             values: Rc::new(TrackedValuesMap(HashMap::with_capacity(capacity))),
             symbol_aliases: Rc::new(HashMap::new()),
             sample_packs: Rc::new(HashMap::new()),
+            scoped_kits: Rc::new(HashMap::new()),
             read_bindings,
         }
     }
@@ -131,6 +135,7 @@ pub struct Environment {
     flattened_values_cache: OnceCell<Rc<HashMap<String, RuntimeValue>>>,
     flattened_aliases_cache: OnceCell<Rc<HashMap<String, String>>>,
     flattened_packs_cache: OnceCell<Rc<HashMap<String, String>>>,
+    flattened_kits_cache: OnceCell<Rc<ScopedKitMap>>,
 }
 
 impl Clone for Environment {
@@ -144,7 +149,8 @@ impl PartialEq for Environment {
         Rc::ptr_eq(&self.frame, &other.frame)
             || (self.values() == other.values()
                 && self.aliases() == other.aliases()
-                && self.sample_packs() == other.sample_packs())
+                && self.sample_packs() == other.sample_packs()
+                && self.scoped_kits() == other.scoped_kits())
     }
 }
 
@@ -192,6 +198,7 @@ impl Environment {
             flattened_values_cache: OnceCell::new(),
             flattened_aliases_cache: OnceCell::new(),
             flattened_packs_cache: OnceCell::new(),
+            flattened_kits_cache: OnceCell::new(),
         }
     }
 
@@ -252,6 +259,7 @@ impl Environment {
             Rc::make_mut(&mut frame.values).0.clear();
             Rc::make_mut(&mut frame.symbol_aliases).clear();
             Rc::make_mut(&mut frame.sample_packs).clear();
+            Rc::make_mut(&mut frame.scoped_kits).clear();
             frame.read_bindings.borrow_mut().clear();
         } else {
             *self = parent_env.child_scope_with_capacity(capacity);
@@ -263,6 +271,7 @@ impl Environment {
         self.flattened_values_cache.take();
         self.flattened_aliases_cache.take();
         self.flattened_packs_cache.take();
+        self.flattened_kits_cache.take();
     }
 
     fn ensure_writable_frame(&mut self) -> &mut ScopeFrame {
@@ -366,6 +375,8 @@ impl Environment {
             self.merge_chain_maps(CloneAccounting::Untracked, |f| f.symbol_aliases.as_ref());
         let merged_packs =
             self.merge_chain_maps(CloneAccounting::Untracked, |f| f.sample_packs.as_ref());
+        let merged_kits =
+            self.merge_chain_maps(CloneAccounting::Untracked, |f| f.scoped_kits.as_ref());
         let merged_reads: HashSet<String> = merged_values
             .keys()
             .filter(|k| self.is_binding_read(k))
@@ -377,6 +388,7 @@ impl Environment {
             values: Rc::new(TrackedValuesMap(merged_values)),
             symbol_aliases: Rc::new(merged_aliases),
             sample_packs: Rc::new(merged_packs),
+            scoped_kits: Rc::new(merged_kits),
             read_bindings: Rc::new(RefCell::new(merged_reads)),
         });
     }
@@ -544,11 +556,11 @@ impl Environment {
         current
     }
 
-    fn str_map_fast_or_cached<'a>(
+    fn map_fast_or_cached<'a, V: Clone>(
         &'a self,
-        cache: &'a OnceCell<Rc<HashMap<String, String>>>,
-        select: fn(&ScopeFrame) -> &HashMap<String, String>,
-    ) -> &'a HashMap<String, String> {
+        cache: &'a OnceCell<Rc<HashMap<String, V>>>,
+        select: fn(&ScopeFrame) -> &HashMap<String, V>,
+    ) -> &'a HashMap<String, V> {
         let non_empty = self.frames().find(|f| !select(f).is_empty());
         let Some(first) = non_empty else {
             return select(&self.frame);
@@ -566,7 +578,7 @@ impl Environment {
 
     #[must_use]
     pub fn aliases(&self) -> &HashMap<String, String> {
-        self.str_map_fast_or_cached(&self.flattened_aliases_cache, |f| f.symbol_aliases.as_ref())
+        self.map_fast_or_cached(&self.flattened_aliases_cache, |f| f.symbol_aliases.as_ref())
     }
 
     pub fn register_symbol_alias(&mut self, alias: String, canonical: String) {
@@ -581,10 +593,67 @@ impl Environment {
 
     #[must_use]
     pub fn sample_packs(&self) -> &HashMap<String, String> {
-        self.str_map_fast_or_cached(&self.flattened_packs_cache, |f| f.sample_packs.as_ref())
+        self.map_fast_or_cached(&self.flattened_packs_cache, |f| f.sample_packs.as_ref())
     }
 
-    /// Imports all bindings, symbol aliases, and sample packs from `other` into `self`.
+    pub(crate) fn register_scoped_kit(&mut self, name: String, voices: ScopedKitVoices) {
+        let frame = self.ensure_writable_frame();
+        Rc::make_mut(&mut frame.scoped_kits).insert(name, voices);
+    }
+
+    pub(crate) fn register_scoped_kits(&mut self, kits: ScopedKitMap) {
+        if kits.is_empty() {
+            return;
+        }
+        let frame = self.ensure_writable_frame();
+        let dst = Rc::make_mut(&mut frame.scoped_kits);
+        for (name, voices) in kits {
+            dst.insert(name, voices);
+        }
+    }
+
+    pub(crate) fn prefix_new_scoped_kit_nodes<V>(
+        &mut self,
+        prefix: &str,
+        pre_nodes: &HashMap<String, V>,
+    ) {
+        if self.scoped_kits().is_empty() {
+            return;
+        }
+        let mut new_node_refs = Vec::new();
+        let prefixed: ScopedKitMap = self
+            .scoped_kits()
+            .iter()
+            .map(|(kit, voices)| {
+                let mapped = voices
+                    .iter()
+                    .map(|(voice, node_id)| {
+                        let new_id = if pre_nodes.contains_key(node_id) {
+                            node_id.clone()
+                        } else {
+                            let id = alloc::format!("{prefix}__{node_id}");
+                            new_node_refs.push(id.clone());
+                            id
+                        };
+                        (voice.clone(), new_id)
+                    })
+                    .collect();
+                (kit.clone(), mapped)
+            })
+            .collect();
+        for id in new_node_refs {
+            self.set(id.clone(), RuntimeValue::NodeRef(id));
+        }
+        self.register_scoped_kits(prefixed);
+    }
+
+    #[must_use]
+    pub(crate) fn scoped_kits(&self) -> &ScopedKitMap {
+        self.map_fast_or_cached(&self.flattened_kits_cache, |f| f.scoped_kits.as_ref())
+    }
+
+    /// Imports all bindings, symbol aliases, sample packs, and scoped kits from `other` into
+    /// `self`.
     pub fn import_all(&mut self, other: &Self) {
         for (k, v) in other.values() {
             self.set(k.clone(), v.clone());
@@ -603,6 +672,9 @@ impl Environment {
         }
         for (k, v) in other.sample_packs() {
             self.register_sample_pack(k.clone(), v.clone());
+        }
+        if !other.scoped_kits().is_empty() {
+            self.register_scoped_kits(other.scoped_kits().clone());
         }
     }
 
@@ -626,12 +698,22 @@ impl Environment {
         }
     }
 
-    /// Imports selected named bindings from `other` with optional renaming.
+    /// Imports selected named bindings (and backing voice tracks of selected scoped kits) from
+    /// `other` with optional renaming.
     pub fn import_selected(&mut self, other: &Self, items: &[crate::types::UseItem]) {
+        let other_kits = other.scoped_kits();
         for item in items {
             if let Some(val) = other.get(&item.name) {
                 let target_name = item.alias.as_deref().unwrap_or(&item.name);
                 self.set(target_name.to_string(), val.clone());
+                if let Some(voices) = other_kits.get(&item.name) {
+                    for voice_node_id in voices.values() {
+                        if let Some(voice_val) = other.get(voice_node_id) {
+                            self.set(voice_node_id.clone(), voice_val.clone());
+                        }
+                    }
+                    self.register_scoped_kit(target_name.to_string(), voices.clone());
+                }
             }
         }
     }

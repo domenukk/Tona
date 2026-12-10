@@ -1,8 +1,11 @@
 //! Strict single-dialect diagnostics (`SPEC.md` §1, §8.2, §20, Appendix B).
 
 mod clip_and_track_diag;
+mod coded_diag;
 mod drum_bounds;
+mod out_of_range;
 mod param_bounds;
+mod pattern_transform_args;
 mod preset_and_refs;
 mod preset_param_sinks;
 mod removed_spellings;
@@ -10,6 +13,7 @@ mod shader_fn_scope;
 mod tag_and_lock_helpers;
 mod tag_and_lock_validation;
 mod timeline_and_unused;
+mod unused_modulators;
 
 use hashbrown::{HashMap, HashSet};
 
@@ -633,6 +637,9 @@ impl Evaluator {
         sections: &HashSet<String>,
         in_section: bool,
     ) {
+        let stmt_cow =
+            crate::parser::scoped_kits::maybe_rewrite_stmt(stmt, env.scoped_kits(), None);
+        let stmt = stmt_cow.as_ref();
         if let Statement::ModuleDef { name, body, .. } = stmt
             && let Some(RuntimeValue::Module(mod_env)) = env.get(name)
         {

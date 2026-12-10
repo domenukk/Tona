@@ -474,7 +474,14 @@ impl Evaluator {
                             loc.line,
                             loc.column,
                         ) {
-                            self.diagnostics.push(diag);
+                            routing_graph::stamp_active_missing_policy(&mut params);
+                            self.diagnostics.push(
+                                crate::capabilities::frozen_tracks::settle_direct_track_error(
+                                    name,
+                                    diag,
+                                    crate::capabilities::frozen_tracks::MissingCapabilityKind::PluginInstrument,
+                                ),
+                            );
                         }
                     }
                 } else if matches!(
@@ -493,7 +500,14 @@ impl Evaluator {
                             loc.line,
                             loc.column,
                         ) {
-                            self.diagnostics.push(diag);
+                            routing_graph::stamp_active_missing_policy(&mut params);
+                            self.diagnostics.push(
+                                crate::capabilities::frozen_tracks::settle_direct_track_error(
+                                    name,
+                                    diag,
+                                    crate::capabilities::frozen_tracks::MissingCapabilityKind::PluginInstrument,
+                                ),
+                            );
                         }
                     }
                 } else if matches!(
@@ -666,7 +680,14 @@ impl Evaluator {
                             loc.line,
                             loc.column,
                         ) {
-                            self.diagnostics.push(diag);
+                            routing_graph::stamp_active_missing_policy(&mut params);
+                            self.diagnostics.push(
+                                crate::capabilities::frozen_tracks::settle_direct_track_error(
+                                    name,
+                                    diag,
+                                    crate::capabilities::frozen_tracks::MissingCapabilityKind::PluginInstrument,
+                                ),
+                            );
                         }
                     }
                 } else if let RuntimeValue::Object(obj) = val {
@@ -682,6 +703,12 @@ impl Evaluator {
                         );
                     }
                 }
+            }
+
+            if let Some(diag) =
+                routing_graph::check_external_io_host_warning(&mod_type, loc.line, loc.column)
+            {
+                self.diagnostics.push(diag);
             }
 
             let ctor_hint = module_type.or(match init {

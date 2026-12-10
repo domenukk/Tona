@@ -10,6 +10,7 @@ mod audio_sync;
 pub(crate) mod calibration_tone;
 mod commands_ext;
 mod live_audition_and_stop;
+pub(crate) mod missing_policy;
 mod plan_sync;
 mod sequence_playback;
 mod transport_clock;
@@ -117,6 +118,41 @@ enum WorkerMessage {
     LiveAudition(LiveAuditionRequest),
 }
 
+#[derive(Debug)]
+struct ActiveWorkerControl {
+    callback_slot: Arc<RwLock<Option<EventCallback>>>,
+    shutdown_tx: Sender<()>,
+}
+
+fn active_worker_registry() -> &'static parking_lot::Mutex<Vec<std::sync::Weak<ActiveWorkerControl>>>
+{
+    static REGISTRY: std::sync::OnceLock<
+        parking_lot::Mutex<Vec<std::sync::Weak<ActiveWorkerControl>>>,
+    > = std::sync::OnceLock::new();
+    REGISTRY.get_or_init(|| parking_lot::Mutex::new(Vec::new()))
+}
+
+/// Synchronously clears push callbacks and signals background worker threads to stop cleanly.
+///
+/// Safe to invoke before host isolate teardown (such as Android `MainActivity.onDestroy()`).
+/// Acquiring each `callback_slot` write lock guarantees no worker thread is inside or can enter a
+/// Dart `NativeCallable` after this function returns.
+pub fn quiesce_all_native_workers() {
+    let live_controls: Vec<Arc<ActiveWorkerControl>> = {
+        let mut guard = active_worker_registry().lock();
+        guard.retain(|weak| weak.strong_count() > 0);
+        guard.iter().filter_map(std::sync::Weak::upgrade).collect()
+    };
+    for ctrl in live_controls {
+        *ctrl.callback_slot.write() = None;
+        if let Err(err) = ctrl.shutdown_tx.try_send(()) {
+            tracing::debug!(
+                "Worker shutdown signal already queued or closed during quiesce: {err}"
+            );
+        }
+    }
+}
+
 /// Handles background worker lifecycle and command submission.
 #[derive(Debug)]
 pub struct StudioWorkerHandle {
@@ -124,6 +160,7 @@ pub struct StudioWorkerHandle {
     shutdown_tx: Sender<()>,
     callback_slot: Arc<RwLock<Option<EventCallback>>>,
     calibration_control: Arc<CalibrationTestToneControl>,
+    _active_control: Arc<ActiveWorkerControl>,
     thread_handle: Option<JoinHandle<()>>,
 }
 
@@ -141,6 +178,15 @@ impl StudioWorkerHandle {
         let (shutdown_tx, shutdown_rx) = bounded::<()>(1);
         let callback_slot = Arc::new(RwLock::new(None));
         let calibration_control = Arc::new(CalibrationTestToneControl::new());
+        let active_control = Arc::new(ActiveWorkerControl {
+            callback_slot: Arc::clone(&callback_slot),
+            shutdown_tx: shutdown_tx.clone(),
+        });
+        {
+            let mut guard = active_worker_registry().lock();
+            guard.retain(|weak| weak.strong_count() > 0);
+            guard.push(Arc::downgrade(&active_control));
+        }
 
         let callback_slot_clone = Arc::clone(&callback_slot);
         let calibration_control_clone = Arc::clone(&calibration_control);
@@ -169,6 +215,7 @@ impl StudioWorkerHandle {
             shutdown_tx,
             callback_slot,
             calibration_control,
+            _active_control: active_control,
             thread_handle,
         }
     }

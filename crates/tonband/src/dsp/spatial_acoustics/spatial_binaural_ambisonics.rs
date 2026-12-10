@@ -221,6 +221,21 @@ pub fn rotate_ambisonic_field_by_head_quaternion(
     }
 }
 
+/// Precomputed per-direction HRTF coefficients for zero-transcendental per-sample binaural decode.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BinauralPanCoeffs {
+    pub delay_l: f32,
+    pub delay_r: f32,
+    pub shelf_alpha: f32,
+    pub low_l: f32,
+    pub low_r: f32,
+    pub hf_l: f32,
+    pub hf_r: f32,
+    pub pinna_blend: f32,
+    pub pinna_b1: f32,
+    pub pinna_b2: f32,
+}
+
 /// Pure-Rust zero-allocation Binaural HRTF decoder converting head-rotated FOA into stereo `(L, R)`.
 #[derive(Debug, Clone)]
 pub struct BinauralHrtfDecoder {
@@ -261,6 +276,95 @@ impl BinauralHrtfDecoder {
     /// Clears all internal delay lines and filter states without allocating.
     pub const fn reset(&mut self) {
         *self = Self::new(self.sample_rate);
+    }
+
+    /// Updates the operating sample rate and clears filter state with zero allocations.
+    pub const fn set_sample_rate(&mut self, sample_rate: f32) {
+        *self = Self::new(sample_rate);
+    }
+
+    /// Precomputes Woodworth ITD, head-shadow ILD shelf, and pinna elevation notch coefficients.
+    #[inline]
+    #[must_use]
+    pub fn compute_pan_coeffs(&self, azimuth_rad: f32, elevation_rad: f32) -> BinauralPanCoeffs {
+        let az = if azimuth_rad.is_finite() {
+            azimuth_rad
+        } else {
+            0.0
+        };
+        let el = if elevation_rad.is_finite() {
+            elevation_rad
+        } else {
+            0.0
+        };
+        let itd_samples = (Self::woodworth_itd_seconds(az) * self.sample_rate).clamp(0.0, 120.0);
+        let (delay_l, delay_r) = if az >= 0.0 {
+            (0.0, itd_samples)
+        } else {
+            (itd_samples, 0.0)
+        };
+        let omega = (2.0 * PI * HEAD_SHADOW_SHELF_HZ) / self.sample_rate;
+        let shelf_alpha = omega / (1.0 + omega);
+        let sin_el = libm::sinf(el);
+        let lateral = libm::sinf(az) * libm::cosf(el);
+        let low_l = (1.0 + 0.14 * lateral).clamp(0.5, 1.4);
+        let low_r = (1.0 - 0.14 * lateral).clamp(0.5, 1.4);
+        let hf_l = (1.0 + 0.68 * lateral).clamp(0.18, 1.85);
+        let hf_r = (1.0 - 0.68 * lateral).clamp(0.18, 1.85);
+        let el_mix = sin_el.abs().clamp(0.0, 1.0);
+        let (pinna_blend, pinna_b1, pinna_b2) = if el_mix > 1e-4 {
+            let notch_hz = (8_000.0 + 2_500.0 * sin_el).clamp(5_000.0, 11_000.0);
+            let cos_w0 = libm::cosf((2.0 * PI * notch_hz) / self.sample_rate);
+            let r_p = 0.88_f32;
+            (0.25 * el_mix, 2.0 * (r_p - 1.0) * cos_w0, 1.0 - r_p * r_p)
+        } else {
+            (0.0, 0.0, 0.0)
+        };
+        BinauralPanCoeffs {
+            delay_l,
+            delay_r,
+            shelf_alpha,
+            low_l,
+            low_r,
+            hf_l,
+            hf_r,
+            pinna_blend,
+            pinna_b1,
+            pinna_b2,
+        }
+    }
+
+    /// Decodes a single mono sample into binaural `(left, right)` using precomputed [`BinauralPanCoeffs`]
+    /// with zero per-sample transcendental calls or heap allocations.
+    #[inline]
+    pub fn decode_mono_with_coeffs(&mut self, mono: f32, coeffs: &BinauralPanCoeffs) -> (f32, f32) {
+        let wp = self.write_pos & BINAURAL_DELAY_RING_MASK;
+        self.delay_buf_l[wp] = mono;
+        self.delay_buf_r[wp] = mono;
+        let delayed_l = Self::read_fractional_delay(&self.delay_buf_l, wp, coeffs.delay_l);
+        let delayed_r = Self::read_fractional_delay(&self.delay_buf_r, wp, coeffs.delay_r);
+        self.write_pos = (wp + 1) & BINAURAL_DELAY_RING_MASK;
+
+        self.lp_state_l += coeffs.shelf_alpha * (delayed_l - self.lp_state_l);
+        self.lp_state_r += coeffs.shelf_alpha * (delayed_r - self.lp_state_r);
+
+        let mut out_l =
+            coeffs.low_l * self.lp_state_l + coeffs.hf_l * (delayed_l - self.lp_state_l);
+        let mut out_r =
+            coeffs.low_r * self.lp_state_r + coeffs.hf_r * (delayed_r - self.lp_state_r);
+
+        if coeffs.pinna_blend > 0.0 {
+            let nl = out_l + coeffs.pinna_b1 * self.pinna_z1_l + coeffs.pinna_b2 * self.pinna_z2_l;
+            self.pinna_z2_l = self.pinna_z1_l;
+            self.pinna_z1_l = out_l;
+            let nr = out_r + coeffs.pinna_b1 * self.pinna_z1_r + coeffs.pinna_b2 * self.pinna_z2_r;
+            self.pinna_z2_r = self.pinna_z1_r;
+            self.pinna_z1_r = out_r;
+            let blend = coeffs.pinna_blend;
+            out_l += (nl - out_l) * blend;
+            out_r += (nr - out_r) * blend;
+        }
+        (out_l, out_r)
     }
 
     /// Computes Woodworth spherical-head Interaural Time Difference in seconds.

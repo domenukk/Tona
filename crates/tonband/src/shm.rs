@@ -159,6 +159,15 @@ impl ShmRingBuffer {
             ));
         }
 
+        // On Windows, `Win32ShMem::shmem_from_id_and_size` passes `id.id.as_ptr()` (`[u8; 20]`) as
+        // a NUL-terminated `PCSTR` to `OpenFileMappingA`, requiring at least 1 trailing NUL byte.
+        #[cfg(windows)]
+        if name.is_empty() || name.len() >= MAX_SHM_NAME_BYTES || name.as_bytes().contains(&0) {
+            return Err(format!(
+                "Invalid Win32 SHM segment ID '{name}': expected non-empty NUL-free ID < {MAX_SHM_NAME_BYTES} bytes"
+            ));
+        }
+
         #[cfg(not(target_vendor = "apple"))]
         let mut provider = StdShMemProvider::new().map_err(|e| e.to_string())?;
         let id = ShMemId::from_string(name);
@@ -202,6 +211,12 @@ mod tests {
         assert!(
             bogus_short.is_err(),
             "Opening a non-existent numeric SHM segment should return Err"
+        );
+
+        let bogus_exact_20 = ShmRingBuffer::open("01234567890123456789", size);
+        assert!(
+            bogus_exact_20.is_err(),
+            "Opening a 20-byte NUL-less SHM segment should return Err safely"
         );
 
         let bogus_long = ShmRingBuffer::open("non_existent_shm_segment_id_99999999", size);

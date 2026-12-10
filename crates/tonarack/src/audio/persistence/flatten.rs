@@ -79,7 +79,7 @@ pub fn flatten_comp_handler(
     let sender = renderer.command_sender();
 
     let export_data = extract_export_data(&state, &registry);
-    let _master_node = hydrate_export_context(
+    hydrate_export_context(
         &state,
         &export_data,
         &registry,

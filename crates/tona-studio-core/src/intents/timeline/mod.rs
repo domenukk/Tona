@@ -607,7 +607,10 @@ fn paste_clips(
     }
     #[cfg(feature = "tonalang")]
     if !state.code_text.trim().is_empty() && !pasted_entries.is_empty() {
-        let compiled = tonalang::lens::compile_cached_arc(&state.code_text);
+        let compiled = tonalang::lens::compile_cached_arc_with_virtual_files(
+            &state.code_text,
+            &state.workspace_files,
+        );
         let maybe_song = compiled.ast.as_ref().and_then(|prog| {
             prog.body.iter().find_map(|s| match s {
                 tonalang::types::ast::Statement::Song(sb) => Some(sb),

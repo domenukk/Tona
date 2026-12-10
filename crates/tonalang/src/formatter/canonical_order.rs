@@ -364,10 +364,17 @@ fn parse_top_level_items(input: &str) -> (Vec<String>, Vec<TopLevelItem>) {
         // If statement had chained lines (e.g. .delay(...), > AutoTune(...), or lyric lines) on next lines, collect them
         while idx < raw_lines.len() && delim_depth <= 0 && active_triple.is_none() {
             let next_trimmed = raw_lines[idx].trim();
+            let continues_concat = super::concat_layout::is_concat_continuation(next_trimmed)
+                || (!next_trimmed.is_empty()
+                    && !next_trimmed.starts_with("//")
+                    && item_lines.last().is_some_and(|last| {
+                        super::concat_layout::has_trailing_concat_operator(last)
+                    }));
             if (next_trimmed.starts_with('.')
                 || next_trimmed.starts_with('>')
                 || next_trimmed.starts_with('"')
-                || next_trimmed.starts_with("'''"))
+                || next_trimmed.starts_with("'''")
+                || continues_concat)
                 && !next_trimmed.is_empty()
             {
                 item_lines.push(raw_lines[idx].to_string());
@@ -513,6 +520,18 @@ fn classify_item_group(first_line: &str) -> CanonicalGroup {
     if trimmed.starts_with("fn ") || trimmed.starts_with("preset ") || trimmed.starts_with("macro ")
     {
         return CanonicalGroup::ValuesPresetsMacros;
+    }
+
+    // 5a. Inline drum kits (`kit { kick #kick (...) }`) declare tracks; named kit definitions
+    // (`kit club = { ... }`) are reusable values like presets.
+    if let Some(rest) = trimmed.strip_prefix("kit") {
+        let rest_trimmed = rest.trim_start();
+        if rest_trimmed.starts_with('{') {
+            return CanonicalGroup::TracksBusesReturns;
+        }
+        if rest.starts_with(' ') && !rest_trimmed.starts_with(':') && rest_trimmed.contains('=') {
+            return CanonicalGroup::ValuesPresetsMacros;
+        }
     }
 
     // Check for declarations: `<name> = <rhs>` or `<name>: <rhs>`

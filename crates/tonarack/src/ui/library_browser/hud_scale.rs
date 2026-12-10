@@ -289,29 +289,64 @@ type ModalHudAddedQuery<'w, 's> = Query<
     )>,
 >;
 
+/// Cached inverse HUD scale and viewport width for zero-idle-churn shared modal rescaling.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct ModalHudScaleCache {
+    last_inv_scale: f32,
+    last_viewport_w: f32,
+}
+
+type ModalHudNodeQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static mut Node,
+        &'static ModalHudBaseNode,
+        Has<crate::ui::top_panel::ExportSettingsModalWindow>,
+    ),
+>;
+
+type ModalHudViewportInputs<'w, 's> = (
+    Option<Res<'w, UiScale>>,
+    Query<'w, 's, &'static Window, With<PrimaryWindow>>,
+);
+
 /// Keeps shared [`ModalHudBaseNode`] and [`ModalHudBaseFont`] overlays zoom-invariant across `UiScale`,
-/// skipping idle frames when scale and overlay hierarchy are unchanged.
+/// skipping idle frames when scale, viewport width, and overlay hierarchy are unchanged.
 pub fn sync_modal_hud_scale(
-    ui_scale: Option<Res<UiScale>>,
+    (ui_scale, window_q): ModalHudViewportInputs,
     added_q: ModalHudAddedQuery,
     dialog_q: Query<(), With<LibraryBrowserWindow>>,
-    mut node_q: Query<(&mut Node, &ModalHudBaseNode)>,
+    mut node_q: ModalHudNodeQuery,
     mut font_q: Query<(&mut TextFont, &ModalHudBaseFont)>,
     mut scroll_q: LibraryScrollQuery,
-    mut last_inv_scale: Local<f32>,
+    mut cache: Local<ModalHudScaleCache>,
 ) {
     let has_standalone_scroll = dialog_q.is_empty() && !scroll_q.is_empty();
     if node_q.is_empty() && font_q.is_empty() && !has_standalone_scroll {
         return;
     }
     let inv_scale = inverse_hud_scale(ui_scale.as_deref());
-    if (inv_scale - *last_inv_scale).abs() <= SCALE_SYNC_EPS && added_q.is_empty() {
+    let viewport_w = window_q
+        .iter()
+        .next()
+        .map_or(DEFAULT_VIEWPORT_SIZE.x, |w| w.width().max(1.0));
+    if (inv_scale - cache.last_inv_scale).abs() <= SCALE_SYNC_EPS
+        && (viewport_w - cache.last_viewport_w).abs() <= SCALE_SYNC_EPS
+        && added_q.is_empty()
+    {
         return;
     }
-    *last_inv_scale = inv_scale;
+    cache.last_inv_scale = inv_scale;
+    cache.last_viewport_w = viewport_w;
 
-    for (mut node, base) in &mut node_q {
+    let clamped_export_w =
+        crate::ui::top_panel::export_modal_width_for_viewport(viewport_w) * inv_scale;
+    for (mut node, base, is_export_win) in &mut node_q {
         sync_scaled_node_metrics(&mut node, &base.node, inv_scale, base.preserve_top);
+        if is_export_win && node.width != Val::Px(clamped_export_w) {
+            node.width = Val::Px(clamped_export_w);
+        }
     }
     for (mut font, base) in &mut font_q {
         let target = bevy::text::FontSize::Px(base.0 * inv_scale);
@@ -361,6 +396,13 @@ type LibraryScrollQuery<'w, 's> = Query<
     ),
     With<LibraryPresetsScrollArea>,
 >;
+
+const EXPANDED_BROWSER_MAX_WIDTH: f32 = 1380.0;
+const EXPANDED_BROWSER_MAX_HEIGHT: f32 = 920.0;
+const EXPANDED_CARD_MAX_WIDTH: f32 = 440.0;
+const TOP_BAR_CLEARANCE_MIN_VIEWPORT_H: f32 = 560.0;
+const TOP_BAR_VERTICAL_INSET_PX: f32 = 144.0;
+const TOP_BAR_MIN_DIALOG_HEIGHT_PX: f32 = 360.0;
 
 /// Keeps `LibraryBrowserModal` zoom-invariant and clamped cleanly within `92% × 88%` of the
 /// viewport across `1280×720`, `1600×900`, and `1920×1080` at any `UiScale` in `0.20x..5.0x`.
@@ -423,18 +465,26 @@ pub fn sync_library_browser_hud_scale(
     } else {
         GRID_COLUMNS
     };
+
     let max_w = if expanded {
-        1380.0
+        EXPANDED_BROWSER_MAX_WIDTH
     } else {
         BROWSER_WINDOW_WIDTH
     };
     let max_h = if expanded {
-        920.0
+        EXPANDED_BROWSER_MAX_HEIGHT
     } else {
         BROWSER_MAX_SCREEN_HEIGHT
     };
     let dialog_screen_w = max_w.min(viewport.x * width_ratio);
-    let dialog_screen_h = (viewport.y * height_ratio).min(max_h);
+    let top_bar_clearance_h = if !expanded && viewport.y >= TOP_BAR_CLEARANCE_MIN_VIEWPORT_H {
+        (viewport.y - TOP_BAR_VERTICAL_INSET_PX).max(TOP_BAR_MIN_DIALOG_HEIGHT_PX)
+    } else {
+        viewport.y * height_ratio
+    };
+    let dialog_screen_h = (viewport.y * height_ratio)
+        .min(top_bar_clearance_h)
+        .min(max_h);
 
     let inner_grid_w = (dialog_screen_w
         - eff_padding * 2.0
@@ -442,7 +492,11 @@ pub fn sync_library_browser_hud_scale(
         - GRID_GAP * ((cols - 1) as f32)
         - GRID_ROUNDING_SLACK_PX)
         .max(MIN_CARD_SCREEN_WIDTH);
-    let max_card_w = if expanded { 440.0 } else { CARD_WIDTH };
+    let max_card_w = if expanded {
+        EXPANDED_CARD_MAX_WIDTH
+    } else {
+        CARD_WIDTH
+    };
     let card_screen_w = if cols == ONE_GRID_COLUMN {
         inner_grid_w
     } else {

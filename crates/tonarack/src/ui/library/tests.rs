@@ -156,7 +156,7 @@ fn p1_val_01_rejects_dangling_endpoints_self_loops_unknown_ports_and_non_finite_
         "Dangling source_node UUID must fail validation"
     );
 
-    // 2. Direct self-loop (`source_node == dest_node`)
+    // 2. Illegal direct self-loop (`pw` is not an output port on Oscillator)
     let (mut self_loop, osc_id, _) = build_valid_minimal();
     self_loop.wires.push(crate::core::state::WireData {
         source_node: osc_id,
@@ -167,7 +167,57 @@ fn p1_val_01_rejects_dangling_endpoints_self_loops_unknown_ports_and_non_finite_
     });
     assert!(
         validate_preset_state(&self_loop, &registry).is_err(),
-        "Direct self-loop must fail validation"
+        "Invalid direct self-loop must fail validation"
+    );
+
+    // 2b. Legal Audio self-feedback (`Oscillator.out` -> `Oscillator.fm`) passes graph integrity.
+    let mut audio_fb = crate::core::state::TonaRackState::new_default();
+    let fb_osc = uuid::Uuid::new_v4();
+    audio_fb.nodes.insert(
+        fb_osc,
+        crate::core::state::NodeData {
+            state: Box::new(crate::modules::oscillator::OscillatorState::default()),
+            position: bevy::math::Vec2::new(100.0, 120.0),
+            metadata: crate::core::state::NodeMetadata::new(),
+            group_id: None,
+            name: None,
+        },
+    );
+    audio_fb.wires.push(crate::core::state::WireData {
+        source_node: fb_osc,
+        source_port: String::from("out"),
+        dest_node: fb_osc,
+        dest_port: String::from("fm"),
+        color: bevy::color::LinearRgba::WHITE,
+    });
+    assert!(
+        crate::core::state_serde::validate_patch_graph_integrity(&audio_fb, &registry).is_ok(),
+        "Audio self-feedback (Oscillator.out -> Oscillator.fm) must pass graph integrity"
+    );
+
+    // 2c. Non-Audio self-loop (`Note to Freq.out` [Control] -> `Note to Freq.in`) must fail.
+    let mut ctrl_fb = crate::core::state::TonaRackState::new_default();
+    let ntf_id = uuid::Uuid::new_v4();
+    ctrl_fb.nodes.insert(
+        ntf_id,
+        crate::core::state::NodeData {
+            state: Box::new(crate::modules::midi_utilities::NoteToFrequencyState),
+            position: bevy::math::Vec2::new(100.0, 120.0),
+            metadata: crate::core::state::NodeMetadata::new(),
+            group_id: None,
+            name: None,
+        },
+    );
+    ctrl_fb.wires.push(crate::core::state::WireData {
+        source_node: ntf_id,
+        source_port: String::from("out"),
+        dest_node: ntf_id,
+        dest_port: String::from("in"),
+        color: bevy::color::LinearRgba::WHITE,
+    });
+    assert!(
+        crate::core::state_serde::validate_patch_graph_integrity(&ctrl_fb, &registry).is_err(),
+        "Non-Audio self-loop (Control -> Any) must fail graph integrity"
     );
 
     // 3. Unknown port name against NodeDefinition

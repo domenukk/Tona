@@ -792,9 +792,17 @@ impl super::FmSynthNode {
                 let raw_mod = mod_sum * voice_fm_depth + cross_mod[op_idx];
                 let carson_headroom =
                     (1.0 - abs_inc * FM_INV_CARSON_HEADROOM_PHASE_INC).clamp(0.0, 1.0);
-                let lp = voice.phase_mod_lp[op_idx]
-                    + FM_PHASE_MOD_LP_ALPHA
-                        * (raw_mod * carson_headroom - voice.phase_mod_lp[op_idx]);
+                let target_mod = if raw_mod.is_finite() {
+                    (raw_mod * carson_headroom).clamp(-8.0, 8.0)
+                } else {
+                    0.0
+                };
+                let prev_lp = if voice.phase_mod_lp[op_idx].is_finite() {
+                    voice.phase_mod_lp[op_idx]
+                } else {
+                    0.0
+                };
+                let lp = prev_lp + FM_PHASE_MOD_LP_ALPHA * (target_mod - prev_lp);
                 voice.phase_mod_lp[op_idx] = lp;
                 out[op_idx] = Self::scalar_sin_norm_minimax(unit_phase + lp) * amp;
             }
@@ -853,15 +861,24 @@ impl super::FmSynthNode {
 
             let cross_mod = if cross_mod_active {
                 let mut cm = [0.0f32; 4];
+                let mut other_count: u32 = 0;
                 for (other_idx, other_buf) in params.prev_voice_buffers.iter().enumerate() {
                     if other_idx != params.voice_idx
                         && let Some(other_frame) = other_buf.get(i)
                     {
-                        cm[0] += other_frame[0] * params.cross_mod_depth;
-                        cm[1] += other_frame[1] * params.cross_mod_depth;
-                        cm[2] += other_frame[2] * params.cross_mod_depth;
-                        cm[3] += other_frame[3] * params.cross_mod_depth;
+                        cm[0] += other_frame[0];
+                        cm[1] += other_frame[1];
+                        cm[2] += other_frame[2];
+                        cm[3] += other_frame[3];
+                        other_count += 1;
                     }
+                }
+                if other_count > 0 {
+                    let scale = params.cross_mod_depth / (other_count as f32);
+                    cm[0] *= scale;
+                    cm[1] *= scale;
+                    cm[2] *= scale;
+                    cm[3] *= scale;
                 }
                 cm
             } else {

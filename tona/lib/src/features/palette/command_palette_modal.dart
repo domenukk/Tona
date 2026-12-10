@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/bridge/tona_rust_bridge.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/input/keymap_controller.dart';
 import '../../core/models/studio_models.dart';
 import '../../core/models/studio_preferences_models.dart';
 import '../../core/protocol/studio_protocol.g.dart';
@@ -64,25 +65,9 @@ class CommandPaletteItem {
   String toString() => 'CommandPaletteItem($id, $title, $category)';
 }
 
-/// Formats a shortcut chord (e.g. `'Meta+KeyE'` -> `'Cmd+E'`) into a font-safe compact badge.
-String formatShortcutBadge(String chord) {
-  if (chord.isEmpty) return '';
-  return chord
-      .replaceAll('Meta+', 'Cmd+')
-      .replaceAll('Control+', 'Ctrl+')
-      .replaceAll('Alt+', 'Alt+')
-      .replaceAll('Shift+', 'Shift+')
-      .replaceAll('Key', '')
-      .replaceAll('Digit', '')
-      .replaceAll('Equals', '=')
-      .replaceAll('Equal', '=')
-      .replaceAll('Comma', ',')
-      .replaceAll('Period', '.')
-      .replaceAll('Slash', '/')
-      .replaceAll('Minus', '-')
-      .replaceAll('BracketLeft', '[')
-      .replaceAll('BracketRight', ']');
-}
+/// Formats a shortcut chord (`'Meta+KeyE'` -> `'Ctrl+E'` on Linux/Windows/Android, `'Cmd+E'` on macOS/iOS).
+String formatShortcutBadge(String chord) =>
+    KeymapController.formatDisplayChord(chord);
 
 /// High-density modal command palette inspired by Bitwig Commander and Ableton Live (M6.5).
 class CommandPaletteModal extends StatefulWidget {

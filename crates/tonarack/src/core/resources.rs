@@ -18,6 +18,8 @@ impl Plugin for ResourcesPlugin {
                         .after(crate::ui::widgets::xy_pad::handle_xy_pad_parameter_updates)
                         .after(crate::ui::widgets::synth_pad::handle_synth_patch_buttons)
                         .after(crate::ui::widgets::synth_pad::handle_synth_morph_pad_updates)
+                        .after(crate::ui::widgets::fm_panel::handle_fm_preset_interactions)
+                        .after(crate::ui::widgets::fm_panel::handle_fm_algo_buttons)
                         .after(crate::ui::widgets::blocks_lens::handle_node_seed_and_snap_actions),
                     crate::core::handlers::handle_parameter_interaction_events,
                 ),

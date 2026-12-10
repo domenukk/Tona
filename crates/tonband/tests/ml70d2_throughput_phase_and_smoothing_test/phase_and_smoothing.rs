@@ -20,6 +20,10 @@ fn measure_horizon_waveform_drift_deg(
         let mut batch = DataBatch::with_capacity_and_pool(def.inputs.len().max(4), pool);
         for (p_idx, p) in def.inputs.iter().enumerate() {
             if p_idx == 0 && p.data_types.contains(&DataType::Audio) {
+                if in_freq_hz == 0.0 && p.name == "freq" {
+                    batch.push(DataValue::None);
+                    continue;
+                }
                 let mut buf = pool.get_audio_buffer(BENCH_FRAMES, 2);
                 let raw = buf.as_raw_mut();
                 if in_freq_hz == 0.0 {

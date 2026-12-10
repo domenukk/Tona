@@ -764,6 +764,12 @@ fn copyleft_isolation_unused_deps_pruned_and_notices_present() {
         "puremp3",
         "libafl_targets",
         "vst3-sys",
+        "rusty_link",
+        "mp3lame-encoder",
+        "mp3lame-sys",
+        "rusb",
+        "libusb1-sys",
+        "nih_plug",
         "git =",
     ] {
         assert!(
@@ -776,9 +782,32 @@ fn copyleft_isolation_unused_deps_pruned_and_notices_present() {
         "audio_engine/Cargo.toml must use permissive crates.io `vst3 = \"0.3\"` for VST3 hosting"
     );
     assert!(
-        ae_toml.contains("# License note:") && ae_toml.contains("GPL") && ae_toml.contains("LGPL"),
-        "audio_engine/Cargo.toml must document # License note: on opt-in copyleft features"
+        ae_toml.contains("rusty_mp3 = { version = \"1.2.5\", optional = true }"),
+        "audio_engine/Cargo.toml must use permissive pure-Rust `rusty_mp3` for MP3 encoding"
     );
+    assert!(
+        ae_toml.contains("nusb = { version = \"0.2.9\", optional = true }"),
+        "audio_engine/Cargo.toml must use permissive pure-Rust `nusb` for USB HID transport"
+    );
+    assert!(
+        !root.join("third_party/vst3-sys").exists() && !root.join("third_party/nih_plug").exists(),
+        "GPL third_party/vst3-sys and third_party/nih_plug must stay removed"
+    );
+    let lock = fs::read_to_string(root.join("Cargo.lock")).expect("read Cargo.lock");
+    for banned_pkg in [
+        "name = \"vst3-sys\"",
+        "name = \"nih_plug\"",
+        "name = \"rusty_link\"",
+        "name = \"mp3lame-encoder\"",
+        "name = \"mp3lame-sys\"",
+        "name = \"rusb\"",
+        "name = \"libusb1-sys\"",
+    ] {
+        assert!(
+            !lock.contains(banned_pkg),
+            "Cargo.lock must contain zero GPL/LGPL packages; found `{banned_pkg}`"
+        );
+    }
     assert!(
         ae_toml.contains("hw-alsa") && ae_toml.contains("hw-jack"),
         "audio_engine/Cargo.toml must preserve hw-alsa and hw-jack features"
@@ -786,15 +815,25 @@ fn copyleft_isolation_unused_deps_pruned_and_notices_present() {
 
     let notices = fs::read_to_string(root.join("THIRD_PARTY_NOTICES.md"))
         .expect("THIRD_PARTY_NOTICES.md must exist");
-    assert!(
-        !notices.contains("third_party/tiny_http"),
-        "THIRD_PARTY_NOTICES.md must not reference removed vendored HTTP fork"
-    );
-    for required in [
-        "nih_plug",
-        "vst3-sys",
-        "mp3lame",
+    for removed_notice in [
+        "third_party/tiny_http",
         "rusty_link",
+        "mp3lame",
+        "vst3-sys",
+        "nih_plug",
+        "rusb",
+        "libusb1-sys",
+    ] {
+        assert!(
+            !notices.contains(removed_notice),
+            "THIRD_PARTY_NOTICES.md must not reference removed dependency `{removed_notice}`"
+        );
+    }
+    for required in [
+        "rusty_mp3",
+        "nusb",
+        "lan_udp.rs",
+        "vst3-export",
         "symphonia",
         "smartstring",
         "FiraSans-Bold",

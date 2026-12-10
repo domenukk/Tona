@@ -580,9 +580,11 @@ pub fn audio_node(_attr: TokenStream, item: TokenStream) -> TokenStream {
                     if value.as_control().is_some_and(|v| !v.is_finite()) {
                         return;
                     }
+                    let mut value = value;
                     if let ::core::option::Option::Some(v) = value.as_control() {
                         if let ::core::option::Option::Some(idx) = Self::parameter_index(name) {
                             self.set_parameter_fast(idx, v);
+                            value = #krate::graph::DataValue::Control(self.get_parameter_fast(idx));
                         } else {
                             #group_set_logic
                             #grid_set_logic
@@ -599,6 +601,14 @@ pub fn audio_node(_attr: TokenStream, item: TokenStream) -> TokenStream {
                     #grid_get_logic
                     use #krate::graph::node::NodeImplFallback;
                     self.get_parameter_impl(name)
+                }
+                fn set_string_parameter(&mut self, name: &str, value: &str) {
+                    use #krate::graph::node::NodeImplFallback;
+                    self.set_string_parameter_impl(name, value);
+                }
+                fn get_string_parameter(&self, name: &str) -> ::core::option::Option<#krate::alloc::string::String> {
+                    use #krate::graph::node::NodeImplFallback;
+                    self.get_string_parameter_impl(name)
                 }
                 #[inline(always)]
                 fn set_parameter_fast(&mut self, idx: u32, value: f32) {

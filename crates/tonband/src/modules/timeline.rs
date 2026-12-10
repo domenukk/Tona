@@ -32,7 +32,7 @@ impl Default for TimelineState {
 
 #[cfg(all(feature = "link", not(any(target_arch = "wasm32", target_os = "none"))))]
 pub struct LinkTransportSync {
-    pub link_session: rusty_link::AblLink,
+    pub shared: std::sync::Arc<crate::sync::LanSyncSharedAtomics>,
     pub enabled: bool,
     pub quantum: f64,
 }
@@ -233,16 +233,11 @@ impl TimelineNode {
             && link_sync.enabled
             && self.state.playing
         {
-            // Non-blocking capture of the global network state
-            let mut session_state = rusty_link::SessionState::new();
-            link_sync
-                .link_session
-                .capture_app_session_state(&mut session_state);
-            let host_time_micros = link_sync.link_session.clock_micros();
-
-            // Calculate network beat and tempo
-            let network_beat = session_state.beat_at_time(host_time_micros, link_sync.quantum);
-            let network_tempo = session_state.tempo();
+            let frame = link_sync
+                .shared
+                .read_audio_frame(crate::sync::unix_clock_micros());
+            let network_beat = frame.beat;
+            let network_tempo = frame.bpm;
 
             let current_pos = crate::fast_math::i128_q64_to_f64_soft_free(current_pos_q64);
             let phase_diff = network_beat - current_pos;
@@ -250,10 +245,8 @@ impl TimelineNode {
             self.bpm = self.state.current_tempo;
 
             if phase_diff.abs() > 0.1 {
-                // Hard snap on large drift
                 current_pos_q64 = crate::fast_math::f64_to_i128_q64_soft_free(network_beat);
             } else {
-                // Soft slew micro-adjustments
                 self.state.playback_speed = (1.0 + (phase_diff * 0.05)) as f32;
                 self.playback_speed = self.state.playback_speed;
             }

@@ -384,101 +384,154 @@ extension _BottomDetailTrayAudioClipPart on BottomDetailTrayState {
           ),
           const SizedBox(height: 4.0),
           Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: SizedBox(
-                width: clipCanvasWidth,
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: theme.surface,
-                    borderRadius: BorderRadius.circular(5.0),
-                  ),
-                  child: Stack(
-                    children: <Widget>[
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: RgbSpectralWaveformPainter(
-                            leftBuckets: buckets,
-                            rightBuckets: buckets,
-                            isStereo: true,
-                            isMuted: activeClip.isMuted,
-                            gainDb: activeClip.gainDb,
-                            fadeInRatio: (activeClip.fadeInBeats / lengthBeats)
-                                .clamp(0.0, 0.45),
-                            fadeOutRatio: (activeClip.fadeOutBeats /
-                                    lengthBeats)
-                                .clamp(0.0, 0.45),
-                            gridPixelSpacing: ppb,
-                            showMagneticSnapGuide: false,
-                            isReversed: activeClip.isReversed,
-                            snapGuideX: 0.0,
-                            gridColor: theme.divider,
-                            dividerColor: theme.divider,
-                            accentCyan: theme.accentCyan,
-                            mutedColor: theme.mutedText,
-                            isLightMode: isLightMode,
-                          ),
-                        ),
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints waveBox) {
+                final viewportW = math.max(1.0, waveBox.maxWidth);
+                return EditorZoomSurface(
+                  key: const Key('audio_clip_waveform_zoom_surface'),
+                  onHorizontalZoom: (double cursorX, double scaleFactor) {
+                    final oldZoom = _audioZoomFactor;
+                    final newZoom = (oldZoom * scaleFactor).clamp(
+                      kSamplerMinWaveformZoom,
+                      kSamplerMaxWaveformZoom,
+                    );
+                    if ((newZoom - oldZoom).abs() < 1e-4) return;
+                    final oldW = math.max(
+                      240.0,
+                      lengthBeats * _kBasePixelsPerBeat * oldZoom,
+                    );
+                    final newW = math.max(
+                      240.0,
+                      lengthBeats * _kBasePixelsPerBeat * newZoom,
+                    );
+                    final curOff =
+                        _audioClipScrollController.hasClients
+                            ? _audioClipScrollController.offset
+                            : 0.0;
+                    final nextOff = computeAnchoredScrollOffset(
+                      currentOffset: curOff,
+                      cursorPixel: cursorX,
+                      oldZoom: oldZoom,
+                      newZoom: newZoom,
+                      viewportExtent: viewportW,
+                      oldContentExtent: oldW,
+                      newContentExtent: newW,
+                    );
+                    _setAudioZoom(newZoom);
+                    jumpScrollAfterLayout(
+                      _audioClipScrollController,
+                      nextOff,
+                      isMounted: () => mounted,
+                    );
+                  },
+                  onHorizontalPan:
+                      (double deltaPx) => panScrollControllerBy(
+                        _audioClipScrollController,
+                        deltaPx,
                       ),
-                      for (final marker in liveWarpMarkers)
-                        Positioned(
-                          left: (marker.timelineBeat * ppb - 6.0).clamp(
-                            0.0,
-                            clipCanvasWidth - 12.0,
-                          ),
-                          top: 0.0,
-                          bottom: 0.0,
-                          width: 12.0,
-                          child: GestureDetector(
-                            key: Key(
-                              'tray_clip_warp_marker_${activeClip.clipId}_${marker.id}',
-                            ),
-                            behavior: HitTestBehavior.opaque,
-                            onHorizontalDragUpdate: (DragUpdateDetails d) {
-                              final nextBeat =
-                                  marker.timelineBeat +
-                                  ((d.primaryDelta ?? 0.0) / ppb);
-                              widget.controller.moveClipWarpMarker(
-                                clip: activeClip,
-                                markerId: marker.id,
-                                beatOffset: nextBeat,
-                                commit: false,
-                              );
-                            },
-                            onHorizontalDragEnd: (_) {
-                              final latest =
-                                  widget.controller
-                                      .warpMarkersForClip(
-                                        activeClip.clipId,
-                                        clip: activeClip,
-                                      )
-                                      .where(
-                                        (TimelineWarpMarker m) =>
-                                            m.id == marker.id,
-                                      )
-                                      .firstOrNull;
-                              if (latest != null) {
-                                widget.controller.moveClipWarpMarker(
-                                  clip: activeClip,
-                                  markerId: latest.id,
-                                  beatOffset: latest.timelineBeat,
-                                  commit: true,
-                                );
-                              }
-                            },
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              child: Container(
-                                width: 2.0,
-                                color: theme.accentAmber,
+                  child: SingleChildScrollView(
+                    key: const Key('audio_clip_waveform_horizontal_scroll'),
+                    controller: _audioClipScrollController,
+                    scrollDirection: Axis.horizontal,
+                    child: SizedBox(
+                      width: clipCanvasWidth,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: theme.surface,
+                          borderRadius: BorderRadius.circular(5.0),
+                        ),
+                        child: Stack(
+                          children: <Widget>[
+                            Positioned.fill(
+                              child: CustomPaint(
+                                painter: RgbSpectralWaveformPainter(
+                                  leftBuckets: buckets,
+                                  rightBuckets: buckets,
+                                  isStereo: true,
+                                  isMuted: activeClip.isMuted,
+                                  gainDb: activeClip.gainDb,
+                                  fadeInRatio: (activeClip.fadeInBeats /
+                                          lengthBeats)
+                                      .clamp(0.0, 0.45),
+                                  fadeOutRatio: (activeClip.fadeOutBeats /
+                                          lengthBeats)
+                                      .clamp(0.0, 0.45),
+                                  gridPixelSpacing: ppb,
+                                  showMagneticSnapGuide: false,
+                                  isReversed: activeClip.isReversed,
+                                  snapGuideX: 0.0,
+                                  gridColor: theme.divider,
+                                  dividerColor: theme.divider,
+                                  accentCyan: theme.accentCyan,
+                                  mutedColor: theme.mutedText,
+                                  isLightMode: isLightMode,
+                                ),
                               ),
                             ),
-                          ),
+                            for (final marker in liveWarpMarkers)
+                              Positioned(
+                                left: (marker.timelineBeat * ppb - 6.0).clamp(
+                                  0.0,
+                                  clipCanvasWidth - 12.0,
+                                ),
+                                top: 0.0,
+                                bottom: 0.0,
+                                width: 12.0,
+                                child: GestureDetector(
+                                  key: Key(
+                                    'tray_clip_warp_marker_${activeClip.clipId}_${marker.id}',
+                                  ),
+                                  behavior: HitTestBehavior.opaque,
+                                  onHorizontalDragUpdate: (
+                                    DragUpdateDetails d,
+                                  ) {
+                                    final nextBeat =
+                                        marker.timelineBeat +
+                                        ((d.primaryDelta ?? 0.0) / ppb);
+                                    widget.controller.moveClipWarpMarker(
+                                      clip: activeClip,
+                                      markerId: marker.id,
+                                      beatOffset: nextBeat,
+                                      commit: false,
+                                    );
+                                  },
+                                  onHorizontalDragEnd: (_) {
+                                    final latest =
+                                        widget.controller
+                                            .warpMarkersForClip(
+                                              activeClip.clipId,
+                                              clip: activeClip,
+                                            )
+                                            .where(
+                                              (TimelineWarpMarker m) =>
+                                                  m.id == marker.id,
+                                            )
+                                            .firstOrNull;
+                                    if (latest != null) {
+                                      widget.controller.moveClipWarpMarker(
+                                        clip: activeClip,
+                                        markerId: latest.id,
+                                        beatOffset: latest.timelineBeat,
+                                        commit: true,
+                                      );
+                                    }
+                                  },
+                                  child: Align(
+                                    alignment: Alignment.topCenter,
+                                    child: Container(
+                                      width: 2.0,
+                                      color: theme.accentAmber,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
-                    ],
+                      ),
+                    ),
                   ),
-                ),
-              ),
+                );
+              },
             ),
           ),
         ],

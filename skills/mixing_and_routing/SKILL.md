@@ -1,6 +1,6 @@
 ---
 name: mixing_and_routing
-description: Construct clean audio graphs, dynamic spectral carving with SpectralDemask, sidechain ducking, Mid/Side matrixing, and bus mixing in Tona.
+description: Construct clean audio signal graphs, Bus sends, dynamic spectral carving (SpectralDemask), keyed sidechain ducking, Mid/Side matrixing, and mix { } tables in Tona. Use when wiring buses, FX sends, sidechains, or fixing fan-out amplification and graph topology lints. Don't use for synthesizer voice design (use sound_design) or final LUFS/device-translation mastering (use audio_mastering).
 ---
 
 # Audio Graph Mixing & Routing Architecture
@@ -72,14 +72,9 @@ bass -> demask -> bass_bus
 For rhythmic volume pumping (pads, chords, or drop basses), use the concise `kick.duck(pad, amount: 0.75, release: 120ms)` helper (`SPEC.md` §10) or wire an explicit `Compressor` `.sidechain` port:
 
 ```tona
-kick = Drum(#kick)
-pad  = PolySynth(waveform: #pad)
-pad_duck = Compressor(
-    thresh: -16db,
-    ratio: 4,
-    attack: 4ms,
-    release: 140ms,
-)
+kick     = Drum(#kick)
+pad      = PolySynth(waveform: #pad)
+pad_duck = Compressor(thresh: -16db, ratio: 4, attack: 4ms, release: 140ms)
 
 // 1. Send kick as key trigger:
 kick -> pad_duck.sidechain
@@ -99,12 +94,7 @@ pad -> pad_duck
 `MidSide` separates mono center ($M = \frac{L+R}{2}$) from stereo side ($S = \frac{L-R}{2}$), letting you anchor low-mid punch while controlling stereo width without mono cancellation:
 
 ```tona
-ms_matrix = MidSide(
-    mid_gain: 1.08,
-    side_gain: 0.92,
-    width: 1.15,
-    mode: 2,
-)
+ms_matrix = MidSide(mid_gain: 1.08, side_gain: 0.92, width: 1.15, mode: 2)
 
 synth_bus -> ms_matrix -> master_bus
 ```

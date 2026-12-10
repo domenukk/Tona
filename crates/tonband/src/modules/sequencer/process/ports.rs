@@ -53,7 +53,7 @@ impl SequencerNode {
             PlaybackDirection::Drunk => {
                 let step_diff = (rng.next() % 2).cast_signed() * 2 - 1; // +1 or -1
                 let prev_s = per_track_step[track_idx] as i64;
-                prev_s + step_diff - offset_mod - i64::from(pattern_offset)
+                prev_s + step_diff - i64::from(pattern_offset)
             }
         }
     }

@@ -46,19 +46,20 @@ use tonalang::{
 
 use self::tona_server_handlers::{
     AgentHttpContext, CliParseOutcome, CustomAgentEndpointPolicy, HEALTH_FEATURES,
-    HealthCheckResponse, PresetsHttpResponse, STANDARD_DRUM_KITS, SamplesListResponse,
-    ServerSecurityConfig, ServerSimpleErrorResponse, ServerStatusErrorResponse,
-    SessionInstanceRegistry, StaticDirOrigin, StdlibCatalogHttpResponse, attach_cors_for_origin,
-    empty_status_response, forbidden_origin_response, format_cli_usage, format_startup_banner,
-    handle_agent_cancel, handle_agent_chat, handle_agent_lint, handle_agent_status,
-    handle_sample_upload, handle_static_or_not_found_with_query, handle_tona_blob_fetch,
-    handle_tona_blob_upload, handle_tona_command, handle_tona_compile, handle_tona_completions,
-    handle_tona_render, header_str, json_response, non_empty_env, parse_cli_args_from,
-    parse_positive_usize_env, read_request_body_bytes, read_request_body_string,
-    resolve_custom_agent_endpoint_policy, resolve_default_server_storage_dir,
-    resolve_effective_cors_origins, too_many_requests_response, unauthorized_response,
-    validate_env_auth_token_result, validate_server_bind_auth_policy, validate_sha256_path_segment,
-    verify_request_api_auth, verify_ws_upgrade_auth, with_response_cors_origin,
+    HealthCheckResponse, LanSyncBridgeHandle, LanSyncUpdateRequest, PresetsHttpResponse,
+    STANDARD_DRUM_KITS, SamplesListResponse, ServerSecurityConfig, ServerSimpleErrorResponse,
+    ServerStatusErrorResponse, SessionInstanceRegistry, StaticDirOrigin, StdlibCatalogHttpResponse,
+    attach_cors_for_origin, empty_status_response, forbidden_origin_response, format_cli_usage,
+    format_startup_banner, handle_agent_cancel, handle_agent_chat, handle_agent_lint,
+    handle_agent_status, handle_sample_upload, handle_static_or_not_found_with_query,
+    handle_tona_blob_fetch, handle_tona_blob_upload, handle_tona_command, handle_tona_compile,
+    handle_tona_completions, handle_tona_render, header_str, json_response, non_empty_env,
+    parse_cli_args_from, parse_positive_usize_env, read_request_body_bytes,
+    read_request_body_string, resolve_custom_agent_endpoint_policy,
+    resolve_default_server_storage_dir, resolve_effective_cors_origins, too_many_requests_response,
+    unauthorized_response, validate_env_auth_token_result, validate_server_bind_auth_policy,
+    validate_sha256_path_segment, verify_request_api_auth, verify_ws_upgrade_auth,
+    with_response_cors_origin,
 };
 
 /// Fixed concurrency bound for HTTP request worker tasks (`M22.1`).
@@ -108,6 +109,7 @@ struct ServerWorkerState {
     static_dir: Arc<PathBuf>,
     static_dir_origin: StaticDirOrigin,
     collab_manager: CollabSessionManager,
+    lan_sync: LanSyncBridgeHandle,
     session_registry: SessionInstanceRegistry,
     security: Arc<ServerSecurityConfig>,
     endpoint_policy: CustomAgentEndpointPolicy,
@@ -439,6 +441,48 @@ async fn dispatch_standard_http_route(
     }
 
     match (method.clone(), path.as_str()) {
+        (Method::GET, "/api/sync/lan") => {
+            let snap = state.lan_sync.status();
+            with_response_cors_origin(allowed_origin.as_deref(), || json_response(&snap, 200))
+        }
+        (Method::POST, "/api/sync/lan") => {
+            let text_body = match read_request_body_string(
+                &headers,
+                body,
+                state.security.max_text_body_bytes,
+                allowed_origin.as_deref(),
+            )
+            .await
+            {
+                Ok(b) => b,
+                Err(err_resp) => return *err_resp,
+            };
+            let req_dto: LanSyncUpdateRequest = if text_body.trim().is_empty() {
+                LanSyncUpdateRequest::default()
+            } else {
+                match serde_json::from_str(&text_body) {
+                    Ok(v) => v,
+                    Err(err) => {
+                        return with_response_cors_origin(allowed_origin.as_deref(), || {
+                            json_response(
+                                &ServerSimpleErrorResponse {
+                                    error: &format!("Invalid LAN sync JSON payload: {err}"),
+                                },
+                                400,
+                            )
+                        });
+                    }
+                }
+            };
+            match state.lan_sync.apply_update(&req_dto) {
+                Ok(snap) => with_response_cors_origin(allowed_origin.as_deref(), || {
+                    json_response(&snap, 200)
+                }),
+                Err(err) => with_response_cors_origin(allowed_origin.as_deref(), || {
+                    json_response(&ServerSimpleErrorResponse { error: &err }, 400)
+                }),
+            }
+        }
         (Method::GET, "/api/health") => {
             let host_for_health = extract_strict_host_header(&headers).unwrap_or_else(|err| {
                 tracing::debug!(reason = %err, "Invalid Host header during /api/health fallback");
@@ -826,6 +870,8 @@ fn main() {
         )
     );
 
+    seed_startup_open_files(&collab_manager, &bound_addr.to_string(), &cfg.open_files);
+
     let studio_storage = non_empty_env("TONA_STUDIO_STORAGE_DIR")
         .map_or_else(|| storage_dir.join("studio"), PathBuf::from);
     let http_registry = match non_empty_env(ENV_TONA_SERVER_MAX_SESSION_SLOTS) {
@@ -880,11 +926,21 @@ fn main() {
             DEFAULT_MAX_CONCURRENT_RENDERS_PER_IP,
         ),
     ));
+    let lan_sync = match LanSyncBridgeHandle::new(cfg.lan_sync_port, cfg.lan_sync_enabled) {
+        Ok(h) => h,
+        Err(err) => {
+            eprintln!("❌ {err}");
+            std::process::exit(1);
+        }
+    };
+    let relay_lan_sync = lan_sync.clone();
+    let relay_collab = collab_manager.clone();
     let worker_state = ServerWorkerState {
         bound_addr: Some(bound_addr),
         static_dir: Arc::new(cfg.static_dir),
         static_dir_origin: cfg.static_dir_origin,
         collab_manager,
+        lan_sync,
         session_registry: http_registry,
         security,
         endpoint_policy: resolve_custom_agent_endpoint_policy(),
@@ -910,7 +966,29 @@ fn main() {
     };
 
     let (_shutdown_tx, shutdown_rx) = watch::channel(false);
+    let mut relay_shutdown = shutdown_rx.clone();
     rt.block_on(async move {
+        tokio::spawn(async move {
+            let mut ticker = tokio::time::interval(Duration::from_millis(50));
+            loop {
+                tokio::select! {
+                    _ = ticker.tick() => {
+                        let relayed_in = relay_lan_sync.relay_remote_changes_to_rooms(&relay_collab);
+                        let relayed_out = relay_lan_sync.relay_room_changes_to_lan(&relay_collab);
+                        if relayed_in > 0 || relayed_out {
+                            tracing::debug!(
+                                rooms = relayed_in,
+                                outbound_lan = relayed_out,
+                                "Relayed bidirectional LAN sync transport keyframe"
+                            );
+                        }
+                    }
+                    _ = relay_shutdown.changed() => {
+                        break;
+                    }
+                }
+            }
+        });
         let router = Router::new()
             .fallback(handle_axum_request)
             .with_state(worker_state);
@@ -919,6 +997,93 @@ fn main() {
             std::process::exit(1);
         }
     });
+}
+
+fn slugify_session_id_from_path(path: &std::path::Path) -> String {
+    let stem = path.file_stem().and_then(|s| s.to_str()).unwrap_or("song");
+    let mut slug = String::with_capacity(stem.len());
+    for ch in stem.chars() {
+        if ch.is_ascii_alphanumeric() {
+            slug.push(ch.to_ascii_lowercase());
+        } else if (ch == '_' || ch == '-' || ch == ' ') && !slug.ends_with('_') {
+            slug.push('_');
+        }
+    }
+    let trimmed = slug.trim_matches('_');
+    if trimmed.is_empty() {
+        "song".to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn seed_startup_open_files(
+    collab_manager: &CollabSessionManager,
+    bind_addr: &str,
+    open_files: &[PathBuf],
+) {
+    for path in open_files {
+        let source = match std::fs::read_to_string(path) {
+            Ok(text) => text,
+            Err(err) => {
+                eprintln!(
+                    "Warning: could not read --open file '{}': {err}",
+                    path.display()
+                );
+                continue;
+            }
+        };
+        let slug = slugify_session_id_from_path(path);
+        let title =
+            tonalang::collab::extract_song_title_from_source(&source).unwrap_or_else(|| {
+                path.file_stem()
+                    .and_then(|s| s.to_str())
+                    .unwrap_or(&slug)
+                    .replace(['_', '-'], " ")
+            });
+        match collab_manager.try_create_or_get_session_with_files(
+            Some(&slug),
+            Some(&title),
+            Some(&source),
+            None,
+        ) {
+            Ok(view) => {
+                if view.source != source {
+                    const CLI_OPEN_PEER_ID: &str = "cli-open";
+                    let outcome = collab_manager.apply_surgical_edit(
+                        &view.session_hash,
+                        tonalang::collab::SurgicalSpanEditOp {
+                            peer_id: String::from(CLI_OPEN_PEER_ID),
+                            base_revision: view.revision,
+                            start_byte: 0,
+                            end_byte: view.source.len(),
+                            replacement_text: source,
+                            description: format!("Loaded {} via --open", path.display()),
+                        },
+                    );
+                    if let Err(err) = outcome {
+                        eprintln!(
+                            "Warning: failed to update existing session '{}' from '{}': {err}",
+                            view.session_hash,
+                            path.display()
+                        );
+                    }
+                }
+                println!(
+                    "Opened:    {} -> http://{bind_addr}/?s={}#s={}",
+                    path.display(),
+                    view.session_hash,
+                    view.session_hash
+                );
+            }
+            Err(err) => {
+                eprintln!(
+                    "Warning: failed to seed --open file '{}' as session '{slug}': {err}",
+                    path.display()
+                );
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -967,5 +1132,68 @@ mod tests {
             extract_ws_query_auth_token("auth_token=unit-tok-99").as_deref(),
             Some("unit-tok-99")
         );
+    }
+
+    #[test]
+    fn cli_open_flag_and_positional_tona_files_parse_cleanly() {
+        let args = vec![
+            "tona-server".to_string(),
+            "--open".to_string(),
+            "/tmp/my_song.tona".to_string(),
+            "--open=/tmp/second.tona".to_string(),
+            "/tmp/third_track.tona".to_string(),
+        ];
+        match parse_cli_args_from(&args) {
+            CliParseOutcome::Run(cfg) => {
+                assert_eq!(cfg.open_files.len(), 3);
+                assert_eq!(cfg.open_files[0].to_string_lossy(), "/tmp/my_song.tona");
+                assert_eq!(cfg.open_files[1].to_string_lossy(), "/tmp/second.tona");
+                assert_eq!(cfg.open_files[2].to_string_lossy(), "/tmp/third_track.tona");
+            }
+            other => panic!("expected CliParseOutcome::Run, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn open_file_upgrades_placeholder_title_on_existing_persisted_session() {
+        let tmp_dir =
+            std::env::temp_dir().join(format!("tona_open_title_upgrade_{}", std::process::id()));
+        if tmp_dir.exists() {
+            std::fs::remove_dir_all(&tmp_dir).expect("clean stale temp dir");
+        }
+        let song_path = tmp_dir.join("neon_arcade_1994_vaporwave.tona");
+        std::fs::create_dir_all(&tmp_dir).expect("create temp dir");
+        std::fs::write(
+            &song_path,
+            "// Neon Arcade 1994 — Slowed Vaporwave\nbpm: 76\n",
+        )
+        .expect("write temp song");
+
+        let server =
+            tonalang::collab::CollabServer::with_storage(tmp_dir.join("sessions")).expect("srv");
+        let created = server
+            .try_create_or_get_session_with_files(
+                Some("neon_arcade_1994_vaporwave"),
+                None,
+                Some("bpm: 120\n"),
+                None,
+            )
+            .expect("seed placeholder");
+        assert_eq!(created.title, tonalang::collab::DEFAULT_SESSION_TITLE);
+
+        // Fresh server instance reloads placeholder record from disk, then --open upgrades its title.
+        let reloaded =
+            tonalang::collab::CollabServer::with_storage(tmp_dir.join("sessions")).expect("srv2");
+        super::seed_startup_open_files(
+            &reloaded,
+            "127.0.0.1:3000",
+            std::slice::from_ref(&song_path),
+        );
+        let updated = reloaded
+            .get_session("neon_arcade_1994_vaporwave")
+            .expect("get session")
+            .expect("updated session");
+        assert_eq!(updated.title, "Neon Arcade 1994");
+        std::fs::remove_dir_all(&tmp_dir).expect("clean temp dir");
     }
 }

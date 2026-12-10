@@ -31,6 +31,15 @@ const RESET_TEST_RESONANCE: f32 = 1.5;
 const RESET_TEST_UNISON: f32 = 4.0;
 
 fn render_howler_block(node: &mut HowlerNode, pool: &mut AudioBufferPool, gate: f32) -> Vec<f32> {
+    render_howler_frames(node, pool, gate, RESET_TEST_FRAMES)
+}
+
+fn render_howler_frames(
+    node: &mut HowlerNode,
+    pool: &mut AudioBufferPool,
+    gate: f32,
+    frames: usize,
+) -> Vec<f32> {
     let context = ProcessContext::new(RESET_TEST_SAMPLE_RATE, 1, 0);
     let batch = DataBatch::new(vec![
         DataValue::Control(RESET_TEST_FREQ),
@@ -44,7 +53,7 @@ fn render_howler_block(node: &mut HowlerNode, pool: &mut AudioBufferPool, gate: 
         DataValue::Control(RESET_TEST_RESONANCE),
         DataValue::Control(RESET_TEST_UNISON),
     ]);
-    let outputs = node.process_buffer(batch, RESET_TEST_FRAMES, pool, &context);
+    let outputs = node.process_buffer(batch, frames, pool, &context);
     let Some(audio) = outputs[0].as_audio() else {
         panic!("Howler output was not audio: {:?}", outputs[0]);
     };
@@ -671,5 +680,51 @@ fn test_trisync_boundary_at_0_022_and_nyquist_taper_are_continuous() {
     assert!(
         nyq_jump < MAX_BOUNDARY_STEP,
         "TriSync h2 taper step at nyquist ceil: below={below_nyq}, at={at_nyq}, jump={nyq_jump}"
+    );
+}
+
+/// Blocks of gate-on before the retrigger (long enough to reach the decay stage).
+const RETRIGGER_WARMUP_BLOCKS: usize = 2;
+/// Blocks of gate-off so the retrigger lands inside an audible release tail.
+const RETRIGGER_RELEASE_BLOCKS: usize = 1;
+/// A retrigger during an audible tail must never collapse the amplitude envelope to zero.
+const RETRIGGER_MIN_LEVEL_RATIO: f32 = 0.5;
+/// Frames rendered right after the retrigger (short enough to observe the attack start level).
+const RETRIGGER_PROBE_FRAMES: usize = 4;
+
+/// Re-firing the gate while the previous note's tail is still audible must restart the attack
+/// from the current envelope level (no one-sample snap to zero).
+#[test]
+fn test_howler_retrigger_during_tail_keeps_envelope_continuous() {
+    let _guard = crate::buffer_pool::TEST_MUTEX.lock();
+    crate::buffer_pool::set_allow_pool_expansion(true);
+    let mut pool = AudioBufferPool::new();
+    let mut node = HowlerNode::default();
+
+    for _ in 0..RETRIGGER_WARMUP_BLOCKS {
+        render_howler_block(&mut node, &mut pool, GATE_ON);
+    }
+    for _ in 0..RETRIGGER_RELEASE_BLOCKS {
+        render_howler_block(&mut node, &mut pool, GATE_OFF);
+    }
+    let level_before = node.envelope.current_level;
+    assert!(
+        level_before > 1e-3,
+        "retrigger test precondition: tail must still be audible, level={level_before}"
+    );
+
+    render_howler_frames(&mut node, &mut pool, GATE_ON, RETRIGGER_PROBE_FRAMES);
+    let level_after = node.envelope.current_level;
+    assert!(
+        matches!(
+            node.envelope.state,
+            crate::dsp::EnvelopeState::Attack | crate::dsp::EnvelopeState::Decay
+        ),
+        "retrigger must restart the attack stage, got {:?}",
+        node.envelope.state
+    );
+    assert!(
+        level_after >= level_before * RETRIGGER_MIN_LEVEL_RATIO,
+        "retrigger collapsed the envelope: before={level_before}, after={level_after}"
     );
 }

@@ -581,12 +581,7 @@ pub fn render_with_studio_samples(
         let code = code_override
             .filter(|s| !s.trim().is_empty())
             .unwrap_or(state.source.as_str());
-        let sample_keys: Vec<String> = state.runtime.sample_bank.keys().cloned().collect();
-        let compile_res = crate::evaluator::bounce::compile_source_with_sample_keys(
-            code,
-            Some(&state.storage_dir),
-            &sample_keys,
-        );
+        let compile_res = crate::ffi::compile_studio_source(state, code);
         let Some(graph) = compile_res.graph else {
             return Err(compile_res.diagnostics);
         };

@@ -21,9 +21,12 @@ kick_dembow = [ X@0.96 _ _ _  X@0.9 _ _ _  X@0.94 _ _      _  X@0.9  _ _      _
               | X@0.96 _ _ _  X@0.9 _ _ _  X@0.94 _ _      _  X@0.9  _ _      _
               | X@0.96 _ _ _  X@0.9 _ _ _  X@0.94 _ x@0.76 _  X@0.92 _ _      _ ]
 
-kick_build = [ X@0.82 _      _      _      X@0.82 _      _      _       X@0.84 _ _      _  X@0.84 _ _     _
-             | X@0.86 _      x@0.74 _      X@0.86 _      x@0.74 _       X@0.88 _ x@0.78 _  X@0.9  _ x@0.8 _
-             | X@0.9  x@0.78 X@0.88 x@0.8  X@0.92 x@0.82 X@0.9  x@0.84  X@0.94 _ _      _  _      _ _     _ ]
+kick_build = [ X@0.82 _      _      _      X@0.82 _      _      _
+               X@0.84 _ _      _  X@0.84 _ _     _
+             | X@0.86 _      x@0.74 _      X@0.86 _      x@0.74 _
+               X@0.88 _ x@0.78 _  X@0.9  _ x@0.8 _
+             | X@0.9  x@0.78 X@0.88 x@0.8  X@0.92 x@0.82 X@0.9  x@0.84
+               X@0.94 _ _      _  _      _ _     _ ]
 
 // Signature 3-3-2 Tresillo Dembow Snare with clean Bar-4 Timbale Turnaround (zero 32nd chatter):
 snare_dembow = [ _ _ _ X@0.92  _ _ X@0.96 _  _ _ _      X@0.9  _      _ X@0.94 _
@@ -36,8 +39,10 @@ snare_body_dembow = [ _ _ _ G3@0.82  _ _ G3@0.86 _  _ _ _       G3@0.8  _       
                     | _ _ _ G3@0.82  _ _ G3@0.86 _  _ _ _       G3@0.8  _       _ G3@0.84 _
                     | _ _ _ G3@0.82  _ _ G3@0.86 _  _ _ G3@0.72 _       G3@0.84 _ G3@0.76 G3@0.86 ]
 
-snare_build_roll = [ o@0.48 _     o@0.52 _       x@0.56 _      x@0.6  _       x@0.64 _ x@0.68 _  x@0.72 _ x@0.76 _
-                   | x@0.68 x@0.7 x@0.72 x@0.74  x@0.76 x@0.78 X@0.82 X@0.86  X@0.9  _ _      _  _      _ _      _ ]
+snare_build_roll = [ o@0.48 _     o@0.52 _       x@0.56 _      x@0.6  _
+                     x@0.64 _ x@0.68 _  x@0.72 _ x@0.76 _
+                   | x@0.68 x@0.7 x@0.72 x@0.74  x@0.76 x@0.78 X@0.82 X@0.86
+                     X@0.9  _ _      _  _      _ _      _ ]
 
 clap_tresillo = [_ _ _ X@0.82  _ _ X@0.9 _  _ _ _ X@0.82  _ _ X@0.9 _]
 
@@ -69,14 +74,22 @@ sub_tumbao = [ G1@0.95  ~ ~ _  _ _ D1@0.88  ~  ~       _ G1@0.92  ~  _       D1@
              | G1@0.96  ~ ~ _  _ _ D1@0.88  ~  ~       _ G1@0.92  ~  _       Bb1@0.84 _ _
              | D1@0.96  ~ ~ _  _ _ A1@0.9   ~  D2@0.94 ~ A1@0.88  _  D1@0.96 ~        _ _ ]
 
-bass_guajeo = [ G2@0.92  ~ ~        _  _      D2@0.76  G2@0.86  ~  _ Bb2@0.84 _        D2@0.78   G2@0.86  ~ _ _
-              | Eb2@0.92 ~ ~        _  _      Bb1@0.76 Eb2@0.86 ~  _ G2@0.84  _        Bb1@0.78  Eb2@0.86 ~ _ _
-              | F2@0.92  ~ ~        _  _      C2@0.76  F2@0.86  ~  _ A2@0.84  _        C2@0.78   F2@0.86  ~ _ _
-              | C2@0.92  ~ ~        _  _      G2@0.76  C3@0.86  ~  _ Eb2@0.84 _        G2@0.78   C2@0.86  ~ _ _
-              | Ab2@0.92 ~ ~        _  _      Eb2@0.78 Ab2@0.86 ~  _ C3@0.84  _        Eb2@0.78  Ab2@0.86 ~ _ _
-              | D2@0.94  ~ ~        _  _      A2@0.8   F#2@0.86 ~  _ D2@0.86  F#2@0.82 A2@0.88   ~        _ _ _
-              | G2@0.94  ~ ~        _  _      D2@0.78  Bb2@0.88 ~  _ G2@0.84  _        D2@0.8    G2@0.88  ~ _ _
-              | D2@0.94  ~ F#2@0.84 _  A2@0.9 _        D3@0.94  ~  _ C3@0.86  A2@0.88  F#2@0.86  D2@0.94  ~ _ _ ]
+bass_guajeo = [ G2@0.92  ~ ~        _  _      D2@0.76  G2@0.86  ~
+                _ Bb2@0.84 _        D2@0.78   G2@0.86  ~ _ _
+              | Eb2@0.92 ~ ~        _  _      Bb1@0.76 Eb2@0.86 ~
+                _ G2@0.84  _        Bb1@0.78  Eb2@0.86 ~ _ _
+              | F2@0.92  ~ ~        _  _      C2@0.76  F2@0.86  ~
+                _ A2@0.84  _        C2@0.78   F2@0.86  ~ _ _
+              | C2@0.92  ~ ~        _  _      G2@0.76  C3@0.86  ~
+                _ Eb2@0.84 _        G2@0.78   C2@0.86  ~ _ _
+              | Ab2@0.92 ~ ~        _  _      Eb2@0.78 Ab2@0.86 ~
+                _ C3@0.84  _        Eb2@0.78  Ab2@0.86 ~ _ _
+              | D2@0.94  ~ ~        _  _      A2@0.8   F#2@0.86 ~
+                _ D2@0.86  F#2@0.82 A2@0.88   ~        _ _ _
+              | G2@0.94  ~ ~        _  _      D2@0.78  Bb2@0.88 ~
+                _ G2@0.84  _        D2@0.8    G2@0.88  ~ _ _
+              | D2@0.94  ~ F#2@0.84 _  A2@0.9 _        D3@0.94  ~
+                _ C3@0.86  A2@0.88  F#2@0.86  D2@0.94  ~ _ _ ]
 
 // --- 3. Warm Legato Cuban Montuno Keys, Ensemble Pad Voicings & Mambo Brass Section ---
 // Clash-free open triad/7th voicings across Gm | Ebmaj7 | F | Cm7 | Ab | D7 | Gm | D7:
@@ -93,14 +106,22 @@ v_ab2 = <C4 Eb4 Ab4>
 v_d7  = <A3 C4 F#4>
 v_d7b = <C4 F#4 A4>
 
-montuno_keys = [ v_gm@0.84 ~ ~ v_gm2@0.72  ~ v_gm@0.8  ~         ~          _ v_gm2@0.76 ~         v_gm@0.82  ~          ~ _ _
-               | v_eb@0.82 ~ _ v_eb2@0.72  ~ ~         v_eb@0.8  ~          _ v_eb2@0.76 ~         v_eb@0.78  ~          ~ _ _
-               | v_f@0.84  ~ ~ v_f2@0.74   ~ v_f@0.8   ~         ~          _ v_f2@0.76  ~         v_f@0.82   ~          ~ _ _
-               | v_cm@0.82 ~ _ v_cm2@0.74  ~ ~         v_cm@0.8  ~          _ v_cm2@0.76 ~         v_cm@0.78  ~          ~ _ _
-               | v_ab@0.86 ~ ~ v_ab2@0.76  ~ v_ab@0.82 ~         ~          _ v_ab2@0.78 ~         v_ab@0.84  ~          ~ _ _
-               | v_d7@0.86 ~ _ v_d7b@0.78  ~ ~         v_d7@0.84 ~          _ v_d7b@0.8  ~         v_d7@0.84  ~          ~ _ _
-               | v_gm@0.86 ~ ~ v_gm2@0.76  ~ v_gm@0.82 ~         ~          _ v_gm2@0.78 ~         v_gm@0.84  ~          ~ _ _
-               | v_d7@0.88 ~ _ v_d7b@0.82  ~ v_d7@0.86 ~         v_d7b@0.9  ~ ~          v_d7@0.84 ~          v_d7b@0.92 ~ _ _ ]
+montuno_keys = [ v_gm@0.84 ~ ~ v_gm2@0.72  ~ v_gm@0.8  ~         ~
+                 _ v_gm2@0.76 ~         v_gm@0.82  ~          ~ _ _
+               | v_eb@0.82 ~ _ v_eb2@0.72  ~ ~         v_eb@0.8  ~
+                 _ v_eb2@0.76 ~         v_eb@0.78  ~          ~ _ _
+               | v_f@0.84  ~ ~ v_f2@0.74   ~ v_f@0.8   ~         ~
+                 _ v_f2@0.76  ~         v_f@0.82   ~          ~ _ _
+               | v_cm@0.82 ~ _ v_cm2@0.74  ~ ~         v_cm@0.8  ~
+                 _ v_cm2@0.76 ~         v_cm@0.78  ~          ~ _ _
+               | v_ab@0.86 ~ ~ v_ab2@0.76  ~ v_ab@0.82 ~         ~
+                 _ v_ab2@0.78 ~         v_ab@0.84  ~          ~ _ _
+               | v_d7@0.86 ~ _ v_d7b@0.78  ~ ~         v_d7@0.84 ~
+                 _ v_d7b@0.8  ~         v_d7@0.84  ~          ~ _ _
+               | v_gm@0.86 ~ ~ v_gm2@0.76  ~ v_gm@0.82 ~         ~
+                 _ v_gm2@0.78 ~         v_gm@0.84  ~          ~ _ _
+               | v_d7@0.88 ~ _ v_d7b@0.82  ~ v_d7@0.86 ~         v_d7b@0.9
+                 ~ ~          v_d7@0.84 ~          v_d7b@0.92 ~ _ _ ]
 
 pad_voicings = [ <G3 D4 Bb4>@0.82:1bar
                | <Eb3 Bb3 G4>@0.78:1bar
@@ -112,54 +133,91 @@ pad_voicings = [ <G3 D4 Bb4>@0.82:1bar
                | <D3 A3 F#4>@0.88:1bar  ]
 
 // Conversational Mambo Brass Section (answers into the solo horn's breathing spaces):
-brass_mambo = [ _        _ _ _  _ _ _          _  _        _        v_gm@0.82  ~           v_gm2@0.9  ~         _          _
-              | _        _ _ _  _ _ v_eb2@0.86 ~  ~        _        v_eb@0.82  ~           _          _         _          _
-              | _        _ _ _  _ _ _          _  _        _        v_f@0.82   ~           v_f2@0.9   ~         _          _
-              | _        _ _ _  _ _ v_cm2@0.86 ~  _        v_cm@0.8 _          v_cm2@0.88  ~          _         _          _
-              | _        _ _ _  _ _ _          _  _        _        v_ab@0.84  ~           v_ab2@0.92 ~         _          _
-              | _        _ _ _  _ _ v_d7b@0.88 ~  ~        _        _          _           _          v_d7@0.84 v_d7b@0.92 ~
-              | _        _ _ _  _ _ _          _  _        _        v_gm@0.84  ~           v_gm2@0.92 ~         _          _
-              | v_d7@0.9 ~ ~ _  _ _ v_d7b@0.92 ~  v_d7@0.9 _        v_d7b@0.96 ~           ~          _         _          _ ]
+brass_mambo = [ _        _ _ _  _ _ _          _
+                _        _        v_gm@0.82  ~           v_gm2@0.9  ~         _          _
+              | _        _ _ _  _ _ v_eb2@0.86 ~
+                ~        _        v_eb@0.82  ~           _          _         _          _
+              | _        _ _ _  _ _ _          _
+                _        _        v_f@0.82   ~           v_f2@0.9   ~         _          _
+              | _        _ _ _  _ _ v_cm2@0.86 ~
+                _        v_cm@0.8 _          v_cm2@0.88  ~          _         _          _
+              | _        _ _ _  _ _ _          _
+                _        _        v_ab@0.84  ~           v_ab2@0.92 ~         _          _
+              | _        _ _ _  _ _ v_d7b@0.88 ~
+                ~        _        _          _           _          v_d7@0.84 v_d7b@0.92 ~
+              | _        _ _ _  _ _ _          _
+                _        _        v_gm@0.84  ~           v_gm2@0.92 ~         _          _
+              | v_d7@0.9 ~ ~ _  _ _ v_d7b@0.92 ~
+                v_d7@0.9 _        v_d7b@0.96 ~           ~          _         _          _ ]
 
 // --- 4. Expressive Spanish Nylon Guitar & Warm Multi-Voice Horn Phrasing (Zero Sour Clashes!) ---
 // Conversational Verse: Solo Horn sings 1-bar calls on odd bars; Nylon Guitar answers on even bars!
-lead_verse_call = [ D4@0.78 _ G4@0.88 Bb4@0.84  D5@0.92 ~ C5@0.82 Bb4@0.86  ~ G4@0.84 ~ ~  _ _ _ _
+lead_verse_call = [ D4@0.78 _ G4@0.88 Bb4@0.84  D5@0.92 ~ C5@0.82 Bb4@0.86
+                    ~ G4@0.84 ~ ~  _ _ _ _
                   | _:1bar
-                  | _ F4@0.78 A4@0.84 C5@0.88  F5@0.92 ~ D5@0.82 C5@0.88  ~ A4@0.82 ~ ~  _ _ _ _
+                  | _ F4@0.78 A4@0.84 C5@0.88  F5@0.92 ~ D5@0.82 C5@0.88
+                    ~ A4@0.82 ~ ~  _ _ _ _
                   | _:1bar
-                  | Ab4@0.86 ~ C5@0.84 Eb5@0.92  ~ ~ C5@0.84 Bb4@0.78  Ab4@0.86 ~ ~ _  _ _ _ _
+                  | Ab4@0.86 ~ C5@0.84 Eb5@0.92  ~ ~ C5@0.84 Bb4@0.78
+                    Ab4@0.86 ~ ~ _  _ _ _ _
                   | _:1bar
-                  | G4@0.86 _ Bb4@0.84 D5@0.92  G5@0.94 ~ D5@0.86 Bb4@0.84  ~ G4@0.84 ~ _  _ _ _ _
-                  | F#4@0.84 _ A4@0.84 C5@0.88  D5@0.92->F#5@0.94 ~ D5@0.88 ~  A4@0.88 ~ ~ _  _ _ _ _ ]
+                  | G4@0.86 _ Bb4@0.84 D5@0.92  G5@0.94 ~ D5@0.86 Bb4@0.84
+                    ~ G4@0.84 ~ _  _ _ _ _
+                  | F#4@0.84 _ A4@0.84 C5@0.88  D5@0.92->F#5@0.94 ~ D5@0.88 ~
+                    A4@0.88 ~ ~ _  _ _ _ _ ]
 
-nylon_verse_ans = [ _ _ _        _         _       _       _        _         _        _       D4@0.72  G4@0.78   Bb4@0.84 ~ G4@0.78  _
-                  | _ _ G4@0.8   Bb4@0.84  Eb5@0.9 ~       Bb4@0.82 G4@0.8    Bb4@0.84 ~       G4@0.78  ~         _        _ _        _
-                  | _ _ _        _         _       _       _        _         _        _       F4@0.72  A4@0.78   C5@0.84  ~ A4@0.76  _
-                  | _ _ G4@0.8   C5@0.84   Eb5@0.9 ~       C5@0.82  Bb4@0.78  G4@0.84  ~       Eb4@0.76 ~         _        _ _        _
-                  | _ _ _        _         _       _       _        _         _        _       Eb4@0.74 Ab4@0.8   C5@0.86  ~ Ab4@0.78 _
-                  | _ _ F#4@0.82 A4@0.86   C5@0.9  D5@0.92 C5@0.84  A4@0.82   F#4@0.86 ~       D4@0.78  ~         _        _ _        _
-                  | _ _ _        _         _       _       _        _         _        _       G4@0.76  Bb4@0.82  D5@0.88  ~ Bb4@0.8  _
-                  | _ _ _        _         _       _       _        _         _        C5@0.82 A4@0.8   F#4@0.84  D4@0.88  ~ _        _ ]
+nylon_verse_ans = [ _ _ _        _         _       _       _        _
+                    _        _       D4@0.72  G4@0.78   Bb4@0.84 ~ G4@0.78  _
+                  | _ _ G4@0.8   Bb4@0.84  Eb5@0.9 ~       Bb4@0.82 G4@0.8
+                    Bb4@0.84 ~       G4@0.78  ~         _        _ _        _
+                  | _ _ _        _         _       _       _        _
+                    _        _       F4@0.72  A4@0.78   C5@0.84  ~ A4@0.76  _
+                  | _ _ G4@0.8   C5@0.84   Eb5@0.9 ~       C5@0.82  Bb4@0.78
+                    G4@0.84  ~       Eb4@0.76 ~         _        _ _        _
+                  | _ _ _        _         _       _       _        _
+                    _        _       Eb4@0.74 Ab4@0.8   C5@0.86  ~ Ab4@0.78 _
+                  | _ _ F#4@0.82 A4@0.86   C5@0.9  D5@0.92 C5@0.84  A4@0.82
+                    F#4@0.86 ~       D4@0.78  ~         _        _ _        _
+                  | _ _ _        _         _       _       _        _
+                    _        _       G4@0.76  Bb4@0.82  D5@0.88  ~ Bb4@0.8  _
+                  | _ _ _        _         _       _       _        _
+                    _        C5@0.82 A4@0.8   F#4@0.84  D4@0.88  ~ _        _ ]
 
 // Singing 8-Bar Fuego Drop Horn Hook (expressive lip slurs `->`, lyrical mambo phrasing):
-lead_fuego_drop = [ G4@0.9   ~      D4@0.8   Bb4@0.86  D5@0.94           ~        C5@0.82  Bb4@0.88  G4@0.9   ~ ~        _         _       _        _       _
-                  | _        _      G4@0.82  Bb4@0.88  Eb5@0.94          ~        D5@0.82  Bb4@0.86  Eb5@0.9  ~ Bb4@0.82 ~         _       _        _       _
-                  | C5@0.88  ~      A4@0.8   C5@0.86   F5@0.96           ~        ~        C5@0.84   A4@0.86  ~ F4@0.8   A4@0.84   C5@0.88 ~        _       _
-                  | _        G4@0.8 C5@0.88  D5@0.82   Eb5@0.94          ~        C5@0.86  ~         G4@0.84  ~ _        _         _       Eb4@0.78 G4@0.82 Bb4@0.86
-                  | C5@0.92  ~      Eb5@0.88 ~         Ab5@0.96          ~        Eb5@0.88 C5@0.86   Eb5@0.9  ~ C5@0.84  Ab4@0.82  C5@0.88 ~        _       _
-                  | _        _      A4@0.84  C5@0.88   D5@0.92->F#5@0.96 ~        D5@0.88  C5@0.84   A4@0.88  ~ C5@0.84  D5@0.92   ~       ~        _       _
-                  | G5@0.96  ~      F5@0.84  D5@0.9    ~                 Bb4@0.86 D5@0.92  ~         Bb4@0.86 ~ G4@0.88  ~         ~       _        _       _
-                  | F#5@0.94 ~      ~        _         _                 _        D5@0.9   ~         F#5@0.96 _ A5@0.98  ~         ~       ~        _       _        ]
+lead_fuego_drop = [ G4@0.9   ~      D4@0.8   Bb4@0.86  D5@0.94           ~        C5@0.82  Bb4@0.88
+                    G4@0.9   ~ ~        _         _       _        _       _
+                  | _        _      G4@0.82  Bb4@0.88  Eb5@0.94          ~        D5@0.82  Bb4@0.86
+                    Eb5@0.9  ~ Bb4@0.82 ~         _       _        _       _
+                  | C5@0.88  ~      A4@0.8   C5@0.86   F5@0.96           ~        ~        C5@0.84
+                    A4@0.86  ~ F4@0.8   A4@0.84   C5@0.88 ~        _       _
+                  | _        G4@0.8 C5@0.88  D5@0.82   Eb5@0.94          ~        C5@0.86  ~
+                    G4@0.84  ~ _        _         _       Eb4@0.78 G4@0.82 Bb4@0.86
+                  | C5@0.92  ~      Eb5@0.88 ~         Ab5@0.96          ~        Eb5@0.88 C5@0.86
+                    Eb5@0.9  ~ C5@0.84  Ab4@0.82  C5@0.88 ~        _       _
+                  | _        _      A4@0.84  C5@0.88   D5@0.92->F#5@0.96 ~        D5@0.88  C5@0.84
+                    A4@0.88  ~ C5@0.84  D5@0.92   ~       ~        _       _
+                  | G5@0.96  ~      F5@0.84  D5@0.9    ~                 Bb4@0.86 D5@0.92  ~
+                    Bb4@0.86 ~ G4@0.88  ~         ~       _        _       _
+                  | F#5@0.94 ~      ~        _         _                 _        D5@0.9   ~
+                    F#5@0.96 _ A5@0.98  ~         ~       ~        _       _        ]
 
 // Warm Mambo Descarga Climax Horn Line (Octave 4-5 singing register, 100% consonant chord lock):
-lead_climax = [ D5@0.9   _        G5@0.94  ~         Bb5@0.98 ~       G5@0.9   D5@0.88   G5@0.94  ~ D5@0.86           ~         _        _      _       _
-              | _        Bb4@0.84 Eb5@0.9  ~         G5@0.96  ~       ~        Eb5@0.88  Bb4@0.86 ~ G4@0.82           Bb4@0.86  Eb5@0.92 ~      _       _
-              | F5@0.92  ~        A5@0.96  ~         ~        G5@0.86 F5@0.92  C5@0.86   F5@0.9   ~ C5@0.84           A4@0.82   C5@0.88  ~      _       _
-              | _        C5@0.84  Eb5@0.88 ~         G5@0.96  ~       Eb5@0.88 C5@0.84   Eb5@0.9  ~ C5@0.84           _         _        G4@0.8 C5@0.84 Eb5@0.88
-              | Ab5@0.96 ~        Eb5@0.9  C5@0.86   Eb5@0.94 ~       ~        C5@0.86   Ab4@0.84 ~ C5@0.88           Eb5@0.92  ~        ~      _       _
-              | _        _        D5@0.86  F#5@0.92  A5@0.98  ~       F#5@0.92 D5@0.88   F#5@0.94 ~ D5@0.88           C5@0.84   D5@0.92  ~      _       _
-              | Bb5@0.98 ~        G5@0.92  D5@0.88   G5@0.96  ~       D5@0.88  Bb4@0.86  D5@0.9   ~ Bb4@0.86          G4@0.88   ~        ~      _       _
-              | A5@0.96  ~        ~        _         _        _       F#5@0.92 ~         A5@0.96  _ F#5@0.94->A5@0.98 ~         ~        ~      _       _        ]
+lead_climax = [ D5@0.9   _        G5@0.94  ~         Bb5@0.98 ~       G5@0.9   D5@0.88
+                G5@0.94  ~ D5@0.86           ~         _        _      _       _
+              | _        Bb4@0.84 Eb5@0.9  ~         G5@0.96  ~       ~        Eb5@0.88
+                Bb4@0.86 ~ G4@0.82           Bb4@0.86  Eb5@0.92 ~      _       _
+              | F5@0.92  ~        A5@0.96  ~         ~        G5@0.86 F5@0.92  C5@0.86
+                F5@0.9   ~ C5@0.84           A4@0.82   C5@0.88  ~      _       _
+              | _        C5@0.84  Eb5@0.88 ~         G5@0.96  ~       Eb5@0.88 C5@0.84
+                Eb5@0.9  ~ C5@0.84           _         _        G4@0.8 C5@0.84 Eb5@0.88
+              | Ab5@0.96 ~        Eb5@0.9  C5@0.86   Eb5@0.94 ~       ~        C5@0.86
+                Ab4@0.84 ~ C5@0.88           Eb5@0.92  ~        ~      _       _
+              | _        _        D5@0.86  F#5@0.92  A5@0.98  ~       F#5@0.92 D5@0.88
+                F#5@0.94 ~ D5@0.88           C5@0.84   D5@0.92  ~      _       _
+              | Bb5@0.98 ~        G5@0.92  D5@0.88   G5@0.96  ~       D5@0.88  Bb4@0.86
+                D5@0.9   ~ Bb4@0.86          G4@0.88   ~        ~      _       _
+              | A5@0.96  ~        ~        _         _        _       F#5@0.92 ~
+                A5@0.96  _ F#5@0.94->A5@0.98 ~         ~        ~      _       _        ]
 
 nylon_drop_counter = [ _ _ _ _  _ _ _ _  _ _ D5@0.78 Bb4@0.74  G4@0.8 ~ D4@0.74 _
                      | _ _ _ _  _ _ _ _  _ _ Eb5@0.78 Bb4@0.74  G4@0.8 ~ _ _
@@ -210,24 +268,10 @@ out = MasterBus(
 
 havana_plate = Bus()
     .hpf(230hz)
-    .reverb(
-        mode: #plate,
-        rt60: 1.55s,
-        pre_delay: 20ms,
-        damp: 0.34,
-        width: 1.12,
-        mix: 1,
-    )
+    .reverb(mode: #plate, rt60: 1.55s, pre_delay: 20ms, damp: 0.34, width: 1.12, mix: 1)
     .lpf(13.5khz)
 
-kick = Drum(
-    #kick,
-    pitch: 0.22,
-    punch: 0.92,
-    tone: 0.36,
-    decay: 250ms,
-    gain: 0.92,
-)
+kick = Drum(#kick, pitch: 0.22, punch: 0.92, tone: 0.36, decay: 250ms, gain: 0.92)
     .hpf(30hz)
     .saturate(0.18)
     .eq(
@@ -242,15 +286,7 @@ kick = Drum(
     )
     .lpf(6.2khz)
 
-snare = Drum(
-    #snare,
-    pitch: 0.44,
-    snap: 0.64,
-    tone: 0.56,
-    punch: 0.78,
-    decay: 155ms,
-    gain: 0.82,
-)
+snare = Drum(#snare, pitch: 0.44, snap: 0.64, tone: 0.56, punch: 0.78, decay: 155ms, gain: 0.82)
     .hpf(160hz)
     .saturate(0.14)
     .eq(
@@ -265,14 +301,7 @@ snare = Drum(
         high_freq: 7khz,
         high: 2.2db,
     )
-    .reverb(
-        mode: #plate,
-        rt60: 1.1s,
-        pre_delay: 14ms,
-        damp: 0.36,
-        mix: 0.22,
-        width: 1.02,
-    )
+    .reverb(mode: #plate, rt60: 1.1s, pre_delay: 14ms, damp: 0.36, mix: 0.22, width: 1.02)
     .lpf(14.2khz)
 
 snare_body = Synth(
@@ -289,102 +318,34 @@ snare_body = Synth(
     .hpf(165hz)
     .lpf(1.2khz)
 
-snare_roll = Drum(
-    #snare,
-    pitch: 0.48,
-    snap: 0.6,
-    tone: 0.54,
-    punch: 0.76,
-    decay: 110ms,
-    gain: 0.74,
-)
+snare_roll = Drum(#snare, pitch: 0.48, snap: 0.6, tone: 0.54, punch: 0.76, decay: 110ms, gain: 0.74)
     .hpf(190hz)
-    .reverb(
-        mode: #plate,
-        rt60: 1.05s,
-        pre_delay: 12ms,
-        damp: 0.38,
-        mix: 0.2,
-        width: 0.92,
-    )
+    .reverb(mode: #plate, rt60: 1.05s, pre_delay: 12ms, damp: 0.38, mix: 0.2, width: 0.92)
     .lpf(13.2khz)
 
-clap = Drum(
-    #clap,
-    spread: 0.62,
-    tone: 0.54,
-    decay: 165ms,
-    gain: 0.74,
-)
+clap = Drum(#clap, spread: 0.62, tone: 0.54, decay: 165ms, gain: 0.74)
     .hpf(230hz)
     .eq(high_freq: 7.2khz, high: 2db)
-    .reverb(
-        mode: #plate,
-        rt60: 1.25s,
-        pre_delay: 15ms,
-        damp: 0.36,
-        mix: 0.24,
-        width: 1.04,
-    )
+    .reverb(mode: #plate, rt60: 1.25s, pre_delay: 15ms, damp: 0.36, mix: 0.24, width: 1.04)
     .lpf(13.8khz)
 
-rim = Drum(
-    #rim,
-    pitch: 0.58,
-    decay: 68ms,
-    punch: 0.54,
-    gain: 0.6,
-)
+rim = Drum(#rim, pitch: 0.58, decay: 68ms, punch: 0.54, gain: 0.6)
     .hpf(340hz)
-    .eq(
-        peak1_freq: 2.55khz,
-        peak1_gain: -1.8db,
-        peak1_q: 1.1,
-        high_freq: 5.5khz,
-        high: 1.2db,
-    )
-    .reverb(
-        mode: #plate,
-        rt60: 1.15s,
-        pre_delay: 14ms,
-        damp: 0.38,
-        mix: 0.24,
-        width: 0.98,
-    )
+    .eq(peak1_freq: 2.55khz, peak1_gain: -1.8db, peak1_q: 1.1, high_freq: 5.5khz, high: 1.2db)
+    .reverb(mode: #plate, rt60: 1.15s, pre_delay: 14ms, damp: 0.38, mix: 0.24, width: 0.98)
     .lpf(8.5khz)
 
-hat_c = Drum(
-    #hat_closed,
-    spread: 0.54,
-    decay: 52ms,
-    brightness: 9.8khz,
-    tone: 0.6,
-    gain: 0.8,
-)
+hat_c = Drum(#hat_closed, spread: 0.54, decay: 52ms, brightness: 9.8khz, tone: 0.6, gain: 0.8)
     .hpf(2.8khz)
     .eq(high_freq: 8khz, high: 2db)
     .lpf(15.2khz)
 
-hat_o = Drum(
-    #hat_open,
-    spread: 0.58,
-    decay: 185ms,
-    brightness: 9.8khz,
-    tone: 0.58,
-    gain: 0.76,
-)
+hat_o = Drum(#hat_open, spread: 0.58, decay: 185ms, brightness: 9.8khz, tone: 0.58, gain: 0.76)
     .hpf(2.6khz)
     .eq(high_freq: 8khz, high: 2db)
     .lpf(15.2khz)
 
-conga = Drum(
-    #conga_hi,
-    pitch: 0.52,
-    decay: 185ms,
-    snap: 0.54,
-    tone: 0.58,
-    gain: 0.86,
-)
+conga = Drum(#conga_hi, pitch: 0.52, decay: 185ms, snap: 0.54, tone: 0.58, gain: 0.86)
     .hpf(155hz)
     .eq(
         low_freq: 210hz,
@@ -395,86 +356,28 @@ conga = Drum(
         high_freq: 4.5khz,
         high: 1.2db,
     )
-    .reverb(
-        mode: #plate,
-        rt60: 1.2s,
-        pre_delay: 15ms,
-        damp: 0.38,
-        mix: 0.24,
-        width: 1,
-    )
+    .reverb(mode: #plate, rt60: 1.2s, pre_delay: 15ms, damp: 0.38, mix: 0.24, width: 1)
     .lpf(8khz)
 
-bongo = Drum(
-    #bongo_hi,
-    pitch: 0.6,
-    decay: 125ms,
-    snap: 0.54,
-    tone: 0.58,
-    gain: 0.8,
-)
+bongo = Drum(#bongo_hi, pitch: 0.6, decay: 125ms, snap: 0.54, tone: 0.58, gain: 0.8)
     .hpf(210hz)
     .eq(high_freq: 4.8khz, high: 1.2db)
-    .reverb(
-        mode: #plate,
-        rt60: 1.15s,
-        pre_delay: 14ms,
-        damp: 0.4,
-        mix: 0.22,
-        width: 0.98,
-    )
+    .reverb(mode: #plate, rt60: 1.15s, pre_delay: 14ms, damp: 0.4, mix: 0.22, width: 0.98)
     .lpf(8.2khz)
 
-cowbell = Drum(
-    #cowbell,
-    pitch: 0.48,
-    brightness: 5.4khz,
-    decay: 78ms,
-    gain: 0.58,
-)
+cowbell = Drum(#cowbell, pitch: 0.48, brightness: 5.4khz, decay: 78ms, gain: 0.58)
     .hpf(420hz)
-    .reverb(
-        mode: #plate,
-        rt60: 1.1s,
-        pre_delay: 14ms,
-        damp: 0.4,
-        mix: 0.2,
-        width: 0.94,
-    )
+    .reverb(mode: #plate, rt60: 1.1s, pre_delay: 14ms, damp: 0.4, mix: 0.2, width: 0.94)
     .lpf(8.2khz)
 
 riser = Noise(#pink, gain: 0.38)
     .hpf(650hz)
     .lpf(1.4khz)
-    .reverb(
-        mode: #plate,
-        rt60: 1.4s,
-        damp: 0.36,
-        mix: 0.28,
-        width: 1,
-    )
+    .reverb(mode: #plate, rt60: 1.4s, damp: 0.36, mix: 0.28, width: 1)
 
-drum_bus = Bus(
-    kick,
-    snare,
-    snare_body,
-    snare_roll,
-    clap,
-    rim,
-    hat_c,
-    hat_o,
-    conga,
-    bongo,
-    cowbell,
-)
+drum_bus = Bus(kick, snare, snare_body, snare_roll, clap, rim, hat_c, hat_o, conga, bongo, cowbell)
     .saturate(0.1)
-    .compress(
-        thresh: -16.5db,
-        ratio: 1.8,
-        attack: 8ms,
-        release: 65ms,
-        makeup: 0.6db,
-    )
+    .compress(thresh: -16.5db, ratio: 1.8, attack: 8ms, release: 65ms, makeup: 0.6db)
 
 sub = Synth(
     osc1_waveform: #sine,
@@ -492,13 +395,7 @@ sub = Synth(
 )
     .hpf(32hz)
     .lpf(175hz)
-    .eq(
-        low_freq: 58hz,
-        low: 1.4db,
-        peak1_freq: 170hz,
-        peak1_gain: -2.4db,
-        peak1_q: 1.1,
-    )
+    .eq(low_freq: 58hz, low: 1.4db, peak1_freq: 170hz, peak1_gain: -2.4db, peak1_q: 1.1)
     .mono_maker(125hz)
 
 bass = PolySynth(
@@ -526,13 +423,7 @@ bass = PolySynth(
 )
     .hpf(85hz)
     .saturate(0.18)
-    .eq(
-        low_freq: 130hz,
-        low: 1.4db,
-        peak1_freq: 330hz,
-        peak1_gain: -3db,
-        peak1_q: 1.1,
-    )
+    .eq(low_freq: 130hz, low: 1.4db, peak1_freq: 330hz, peak1_gain: -3db, peak1_q: 1.1)
     .lpf(2.2khz)
     .mono_maker(135hz)
 
@@ -572,21 +463,8 @@ epiano = PolySynth(
         high_freq: 6.2khz,
         high: 2.2db,
     )
-    .chorus(
-        mode: #ensemble,
-        rate: 0.34hz,
-        depth: 0.24,
-        warmth: 0.24,
-        mix: 0.24,
-    )
-    .reverb(
-        mode: #plate,
-        rt60: 1.45s,
-        pre_delay: 18ms,
-        damp: 0.34,
-        mix: 0.26,
-        width: 1,
-    )
+    .chorus(mode: #ensemble, rate: 0.34hz, depth: 0.24, warmth: 0.24, mix: 0.24)
+    .reverb(mode: #plate, rt60: 1.45s, pre_delay: 18ms, damp: 0.34, mix: 0.26, width: 1)
     .lpf(14.2khz)
 
 // Warm Spanish Acoustic Nylon Guitar (`waveform: #guitar` + `#pluck`) with natural body & plate bloom:
@@ -615,21 +493,8 @@ nylon_guitar = PolySynth(
     gain: 1.1,
 )
     .hpf(180hz)
-    .eq(
-        peak1_freq: 340hz,
-        peak1_gain: -2.2db,
-        peak1_q: 1,
-        high_freq: 6khz,
-        high: 2.2db,
-    )
-    .reverb(
-        mode: #plate,
-        rt60: 1.4s,
-        pre_delay: 18ms,
-        damp: 0.34,
-        mix: 0.26,
-        width: 0.98,
-    )
+    .eq(peak1_freq: 340hz, peak1_gain: -2.2db, peak1_q: 1, high_freq: 6khz, high: 2.2db)
+    .reverb(mode: #plate, rt60: 1.4s, pre_delay: 18ms, damp: 0.34, mix: 0.26, width: 0.98)
     .lpf(14khz)
 
 pad = PolySynth(
@@ -656,28 +521,9 @@ pad = PolySynth(
     gain: 0.88,
 )
     .hpf(210hz)
-    .eq(
-        peak1_freq: 350hz,
-        peak1_gain: -2.8db,
-        peak1_q: 1,
-        high_freq: 6.5khz,
-        high: 2.2db,
-    )
-    .chorus(
-        mode: #ensemble,
-        rate: 0.32hz,
-        depth: 0.26,
-        warmth: 0.24,
-        mix: 0.24,
-    )
-    .reverb(
-        mode: #plate,
-        rt60: 1.6s,
-        pre_delay: 22ms,
-        damp: 0.34,
-        mix: 0.28,
-        width: 0.92,
-    )
+    .eq(peak1_freq: 350hz, peak1_gain: -2.8db, peak1_q: 1, high_freq: 6.5khz, high: 2.2db)
+    .chorus(mode: #ensemble, rate: 0.32hz, depth: 0.26, warmth: 0.24, mix: 0.24)
+    .reverb(mode: #plate, rt60: 1.6s, pre_delay: 22ms, damp: 0.34, mix: 0.28, width: 0.92)
     .lpf(13.8khz)
 
 brass = PolySynth(
@@ -709,21 +555,8 @@ brass = PolySynth(
 )
     .hpf(215hz)
     .saturate(0.14)
-    .eq(
-        peak1_freq: 350hz,
-        peak1_gain: -2.6db,
-        peak1_q: 1,
-        high_freq: 6.2khz,
-        high: 2db,
-    )
-    .reverb(
-        mode: #plate,
-        rt60: 1.4s,
-        pre_delay: 18ms,
-        damp: 0.34,
-        mix: 0.24,
-        width: 0.94,
-    )
+    .eq(peak1_freq: 350hz, peak1_gain: -2.6db, peak1_q: 1, high_freq: 6.2khz, high: 2db)
+    .reverb(mode: #plate, rt60: 1.4s, pre_delay: 18ms, damp: 0.34, mix: 0.24, width: 0.94)
     .lpf(13.8khz)
 
 // Expressive Multi-Voice Mambo Horn / Saw Lead (`#horns` + `#saw`, `unison` + `slop`, smooth LPF + stereo delay & `#plate`):
@@ -769,95 +602,26 @@ lead = PolySynth(
         high_freq: 6.4khz,
         high: 2db,
     )
-    .compress(
-        thresh: -17.5db,
-        ratio: 1.8,
-        attack: 8ms,
-        release: 70ms,
-        makeup: 1db,
-    )
+    .compress(thresh: -17.5db, ratio: 1.8, attack: 8ms, release: 70ms, makeup: 1db)
     .ping_pong(time: 3/16, feedback: 0.2, mix: 0.16)
-    .reverb(
-        mode: #plate,
-        rt60: 1.45s,
-        pre_delay: 22ms,
-        damp: 0.34,
-        mix: 0.24,
-        width: 0.96,
-    )
+    .reverb(mode: #plate, rt60: 1.45s, pre_delay: 22ms, damp: 0.34, mix: 0.24, width: 0.96)
     .lpf(14.5khz)
 
-latin_choir = Voice(
-    voice: #choir,
-    vowel: #aah,
-    vibrato: 0.035,
-    breath: 0.04,
-    gain: 0.8,
-)
+latin_choir = Voice(voice: #choir, vowel: #aah, vibrato: 0.035, breath: 0.04, gain: 0.8)
     .hpf(230hz)
-    .eq(
-        peak1_freq: 350hz,
-        peak1_gain: -2.2db,
-        peak1_q: 1,
-        high_freq: 6.8khz,
-        high: 1.8db,
-    )
-    .chorus(
-        mode: #ensemble,
-        rate: 0.32hz,
-        depth: 0.2,
-        warmth: 0.24,
-        mix: 0.18,
-    )
-    .reverb(
-        mode: #plate,
-        rt60: 1.55s,
-        pre_delay: 20ms,
-        damp: 0.36,
-        mix: 0.24,
-        width: 0.86,
-    )
+    .eq(peak1_freq: 350hz, peak1_gain: -2.2db, peak1_q: 1, high_freq: 6.8khz, high: 1.8db)
+    .chorus(mode: #ensemble, rate: 0.32hz, depth: 0.2, warmth: 0.24, mix: 0.18)
+    .reverb(mode: #plate, rt60: 1.55s, pre_delay: 20ms, damp: 0.36, mix: 0.24, width: 0.86)
     .lpf(13.8khz)
 
-music_bus = Bus(
-    epiano,
-    nylon_guitar,
-    pad,
-    brass,
-    latin_choir,
-    lead,
-)
+music_bus = Bus(epiano, nylon_guitar, pad, brass, latin_choir, lead)
     .eq(peak1_freq: 340hz, peak1_gain: -1.5db, peak1_q: 0.95)
-    .compress(
-        thresh: -12db,
-        ratio: 1.3,
-        attack: 12ms,
-        release: 75ms,
-        makeup: 0db,
-    )
+    .compress(thresh: -12db, ratio: 1.3, attack: 12ms, release: 75ms, makeup: 0db)
 
-kick.duck(
-    sub,
-    bass,
-    amount: 0.52,
-    release: 75ms,
-)
-kick.duck(
-    pad,
-    epiano,
-    brass,
-    latin_choir,
-    amount: 0.28,
-    release: 80ms,
-)
+kick.duck(sub, bass, amount: 0.52, release: 75ms)
+kick.duck(pad, epiano, brass, latin_choir, amount: 0.28, release: 80ms)
 kick.duck(lead, amount: 0.1, release: 55ms)
-lead.duck(
-    epiano,
-    pad,
-    latin_choir,
-    amount: 0.12,
-    release: 80ms,
-)
+lead.duck(epiano, pad, latin_choir, amount: 0.12, release: 80ms)
 
 mix {
     kick          -1.6db  havana_plate: -15db
@@ -910,13 +674,15 @@ mix {
     at(4bars, dur: 4bars) {
         kick (kick_pulse.vel(0.78))
         latin_choir ([ <Ab4 C5 Eb5>@0.72 ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _
-                     | <F#4 A4 D5>@0.74  ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _
-                     | <G4 Bb4 D5>@0.76  ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _
-                     | <F#4 A4 D5>@0.78  ~ ~ _  _ _ _ _  _ _ _ _  _ _ _ _ ])
+                     | <F#4 A4 D5>@0.74 ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _
+                     | <G4 Bb4 D5>@0.76 ~ ~ ~  ~ ~ _ _  _ _ _ _  _ _ _ _
+                     | <F#4 A4 D5>@0.78 ~ ~ _  _:12 ])
     }
     at(6bars, dur: 2bars) {
-        kick        [ X@0.8  _      _      _       X@0.82 _     x@0.72 _       X@0.84 _ x@0.74 _  X@0.86 _ x@0.76 _
-                    | X@0.88 x@0.76 X@0.86 x@0.78  X@0.9  x@0.8 X@0.88 x@0.82  X@0.92 _ _      _  _      _ _      _ ]
+        kick        [ X@0.8  _      _      _       X@0.82 _     x@0.72 _
+                      X@0.84 _ x@0.74 _  X@0.86 _ x@0.76 _
+                    | X@0.88 x@0.76 X@0.86 x@0.78  X@0.9  x@0.8 X@0.88 x@0.82
+                      X@0.92 _ _      _  _      _ _      _ ]
         snare_roll (snare_build_roll.vel(0.76))
         riser (riser_sweep.vel(0.74))
         riser.lpf.cutoff 1.2khz -> 7.6khz over 1.8bars #exp

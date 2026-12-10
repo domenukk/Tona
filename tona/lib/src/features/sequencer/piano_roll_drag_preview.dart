@@ -8,7 +8,14 @@ import '../../core/models/studio_models.dart';
 import '../preferences/theme_manager.dart';
 
 /// Active drag interaction kind inside [PianoRollTouchStudio].
-enum PianoRollNoteDragKind { move, resize }
+enum PianoRollNoteDragKind {
+  move,
+  resize,
+  draw;
+
+  /// Whether this drag anchors start pitch/step and previews [PianoRollNoteDragPreview.previewDurationSteps].
+  bool get isDurationScoped => this == resize || this == draw;
+}
 
 /// Secondary selected note offset moved alongside the primary dragged note.
 @immutable
@@ -322,13 +329,14 @@ class PianoRollDragGhostOverlay extends StatelessWidget {
                 }
 
                 if (preview != null && preview.seqIndex == seq.sequenceIndex) {
+                  final isDurationDrag = preview.kind.isDurationScoped;
                   final targetStep =
-                      preview.kind == PianoRollNoteDragKind.resize
+                      isDurationDrag
                           ? preview.sourceStepIndex
                           : (preview.sourceStepIndex + preview.deltaSteps)
                               .clamp(0, totalSteps - 1);
                   final targetMidi =
-                      preview.kind == PianoRollNoteDragKind.resize
+                      isDurationDrag
                           ? preview.sourceMidi
                           : (preview.sourceMidi + preview.deltaSemitones).clamp(
                             0,
@@ -336,7 +344,7 @@ class PianoRollDragGhostOverlay extends StatelessWidget {
                           );
                   final targetRowIdx = _rowIndexForMidi(targetMidi);
                   final durSteps =
-                      preview.kind == PianoRollNoteDragKind.resize
+                      isDurationDrag
                           ? preview.previewDurationSteps.clamp(
                             1.0,
                             (totalSteps - targetStep).toDouble(),
@@ -475,7 +483,7 @@ class PianoRollDragGhostOverlay extends StatelessWidget {
                           ? '${durSteps.toInt()}'
                           : durSteps.toStringAsFixed(1);
                   final String hudText;
-                  if (preview.kind == PianoRollNoteDragKind.resize) {
+                  if (preview.kind.isDurationScoped) {
                     hudText =
                         '$targetPitchLabel · :$durLabel ${durSteps == 1.0 ? 'step' : 'steps'}';
                   } else if (preview.previewNudgeBeats != null) {
@@ -524,7 +532,7 @@ class PianoRollDragGhostOverlay extends StatelessWidget {
                             const SizedBox(width: 6.0),
                             Expanded(
                               child: Text(
-                                preview.kind == PianoRollNoteDragKind.resize
+                                preview.kind.isDurationScoped
                                     ? '$targetPitchLabel  :$durLabel'
                                     : targetPitchLabel,
                                 maxLines: 1,

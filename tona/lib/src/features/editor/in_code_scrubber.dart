@@ -3,73 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../../core/models/tona_unit.dart';
 import '../preferences/theme_manager.dart';
 
-/// Supported numerical unit types in Tona.
-enum TonaNumberUnit {
-  hz('hz', 'Frequency (Hz)', 20.0, 20000.0, 1.0),
-  khz('khz', 'Frequency (kHz)', 0.02, 20.0, 0.01),
-  bpm('bpm', 'Tempo (BPM)', 20.0, 300.0, 0.5),
-  db('db', 'Decibels (dB)', -60.0, 12.0, 0.1),
-  ms('ms', 'Milliseconds (ms)', 0.1, 5000.0, 1.0),
-  beats('beats', 'Rhythmic Beats', 0.125, 64.0, 0.25),
-  bars('bars', 'Musical Bars', 1.0, 128.0, 1.0),
-  semitones('st', 'Semitones (Pitch)', -48.0, 48.0, 1.0),
-  cents('cents', 'Cents (Fine Pitch)', -100.0, 100.0, 1.0),
-  normalized('', 'Normalized Scalar', 0.0, 1.0, 0.01);
-
-  const TonaNumberUnit(
-    this.suffix,
-    this.description,
-    this.minValue,
-    this.maxValue,
-    this.stepSize,
-  );
-
-  final String suffix;
-  final String description;
-  final double minValue;
-  final double maxValue;
-  final double stepSize;
-
-  static const List<TonaNumberUnit> _orderedBySuffixLengthDesc =
-      <TonaNumberUnit>[
-        TonaNumberUnit.beats,
-        TonaNumberUnit.cents,
-        TonaNumberUnit.bars,
-        TonaNumberUnit.khz,
-        TonaNumberUnit.bpm,
-        TonaNumberUnit.hz,
-        TonaNumberUnit.db,
-        TonaNumberUnit.ms,
-        TonaNumberUnit.semitones,
-      ];
-
-  static bool _isAsciiDigit(int codeUnit) =>
-      codeUnit >= 0x30 && codeUnit <= 0x39;
-
-  /// Parses the unit suffix from a string token (e.g. "2.4khz" -> khz, "1420hz" -> hz).
-  static TonaNumberUnit fromToken(String text) {
-    final lower = text.toLowerCase().trim();
-    for (final unit in _orderedBySuffixLengthDesc) {
-      final sfx = unit.suffix;
-      if (sfx.isEmpty) continue;
-      final dotSfx = '.$sfx';
-      if (lower.endsWith(dotSfx)) {
-        final prevIdx = lower.length - dotSfx.length - 1;
-        if (prevIdx >= 0 && _isAsciiDigit(lower.codeUnitAt(prevIdx))) {
-          return unit;
-        }
-      } else if (lower.endsWith(sfx)) {
-        final prevIdx = lower.length - sfx.length - 1;
-        if (prevIdx >= 0 && _isAsciiDigit(lower.codeUnitAt(prevIdx))) {
-          return unit;
-        }
-      }
-    }
-    return TonaNumberUnit.normalized;
-  }
-}
+export '../../core/models/tona_unit.dart' show TonaUnit;
 
 /// Token location metadata in the Tona AST.
 @immutable
@@ -90,15 +27,14 @@ class InCodeTokenSpan {
   final int startChar;
   final int endChar;
   final double rawValue;
-  final TonaNumberUnit unit;
+  final TonaUnit unit;
   final String targetParamName;
   final bool isMacro;
   final bool isRemotePeerTouching;
   final Color? peerColor;
 
   /// Returns `true` when this token span renders an always-visible inline pill slider (`M20.2`).
-  bool get showsInlinePillSlider =>
-      isMacro || unit == TonaNumberUnit.normalized;
+  bool get showsInlinePillSlider => isMacro || unit == TonaUnit.normalized;
 }
 
 /// Interactive In-Code Numeric Parameter Scrubber pill allowing real-time drag tweaking.
@@ -129,10 +65,10 @@ class InCodeScrubberWidget extends StatefulWidget {
   /// jumping into the kilohertz range on small drags.
   static double scrubValueForDelta({
     required double currentValue,
-    required TonaNumberUnit unit,
+    required TonaUnit unit,
     required double deltaX,
   }) {
-    if ((unit == TonaNumberUnit.hz || unit == TonaNumberUnit.khz) &&
+    if ((unit == TonaUnit.hz || unit == TonaUnit.khz) &&
         unit.minValue > 0.0 &&
         unit.maxValue > unit.minValue) {
       final safeCur = currentValue.clamp(unit.minValue, unit.maxValue);
@@ -491,7 +427,7 @@ class _InCodeScrubberWidgetState extends State<InCodeScrubberWidget> {
   }
 
   Widget _buildInlinePillSlider({
-    required TonaNumberUnit unit,
+    required TonaUnit unit,
     required StudioThemeData? studioTheme,
     required bool isLightMode,
     required bool isHighlighted,
@@ -560,26 +496,28 @@ class _InCodeScrubberWidgetState extends State<InCodeScrubberWidget> {
     );
   }
 
-  String _formatSuffix(double val, TonaNumberUnit unit) {
-    if (unit == TonaNumberUnit.hz && val >= 1000.0) {
-      return 'khz';
+  String _formatSuffix(double val, TonaUnit unit) {
+    if (unit == TonaUnit.hz && val >= TonaUnit.hzToKhzThreshold) {
+      return TonaUnit.khz.suffix;
     }
-    return unit.suffix.isNotEmpty ? unit.suffix : '';
+    return unit.suffix;
   }
 
-  String _formatValue(double val, TonaNumberUnit unit) {
-    if (unit == TonaNumberUnit.hz && val >= 1000.0) {
-      return (val / 1000.0).toStringAsFixed(widget.compact ? 1 : 2);
+  String _formatValue(double val, TonaUnit unit) {
+    if (unit == TonaUnit.hz && val >= TonaUnit.hzToKhzThreshold) {
+      return (val * TonaUnit.hzToKhzScale).toStringAsFixed(
+        widget.compact ? 1 : 2,
+      );
     }
-    if (unit == TonaNumberUnit.hz &&
+    if (unit == TonaUnit.hz &&
         val >= 10.0 &&
         (val - val.roundToDouble()).abs() < 1e-4) {
       return val.round().toString();
     }
-    if (unit == TonaNumberUnit.semitones || unit == TonaNumberUnit.bars) {
+    if (unit == TonaUnit.semitones || unit == TonaUnit.bars) {
       return val.toInt().toString();
     }
-    if (unit == TonaNumberUnit.normalized || unit == TonaNumberUnit.db) {
+    if (unit == TonaUnit.normalized || unit == TonaUnit.db) {
       return val.toStringAsFixed(2);
     }
     return val.toStringAsFixed(1);

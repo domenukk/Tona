@@ -612,7 +612,15 @@ pub fn resize_section_beats(
     let mut working = String::from(source);
     working.replace_range(dur_span.start_byte..dur_span.end_byte, &replacement);
     let formatted = crate::formatter::format_script(&working);
-    apply_surgical_replacement(source, 0, source.len(), formatted)
+    let edit = apply_surgical_replacement(source, 0, source.len(), formatted)?;
+    if edit
+        .diagnostics
+        .iter()
+        .any(|d| d.code == Some(crate::types::DiagnosticCode::ProgressionLoopsInSection))
+    {
+        return super::super::piano_roll::fix_progression_loops_in_source(&edit.new_source);
+    }
+    Ok(edit)
 }
 
 /// Surgically duplicates `section_idx` immediately after its closing brace under `new_name`

@@ -368,12 +368,7 @@ pub fn apply_live_source_without_jj_undo(
     quantized: bool,
     sync_collab_description: Option<&str>,
 ) -> StudioBridgeResponse {
-    let sample_keys: Vec<String> = state.runtime.sample_bank.keys().cloned().collect();
-    let compile_res = crate::evaluator::bounce::compile_source_with_sample_keys(
-        &new_source,
-        Some(&state.storage_dir),
-        &sample_keys,
-    );
+    let compile_res = crate::ffi::compile_studio_source(state, &new_source);
     let active_diags = crate::ffi_workspace_ext::build_studio_compile_diagnostics(
         &new_source,
         &compile_res.diagnostics,

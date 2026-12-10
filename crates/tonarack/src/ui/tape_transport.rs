@@ -65,8 +65,8 @@ const LABEL_FONT_SIZE: f32 = 12.0;
 const LABEL_MARGIN_LEFT: f32 = 10.0;
 const BORDER_WIDTH: f32 = 1.0;
 
-/// Spawns the play/stop toggle button. Shows "▶" when stopped, "■" when playing.
-fn spawn_play_button(parent: &mut ChildSpawnerCommands, font: &Handle<Font>) {
+/// Spawns the play/stop toggle button using vector SVG icons (`PlayTriangle` / `StopSquare`).
+fn spawn_play_button(parent: &mut ChildSpawnerCommands) {
     parent
         .spawn((
             Node {
@@ -89,16 +89,13 @@ fn spawn_play_button(parent: &mut ChildSpawnerCommands, font: &Handle<Font>) {
             TapePlayButton,
         ))
         .with_children(|btn| {
-            btn.spawn((
-                Text::new("\u{25B6}"),
-                TextFont {
-                    font: bevy::text::FontSource::Handle(font.clone()),
-                    font_size: bevy::text::FontSize::Px(LABEL_FONT_SIZE),
-                    ..default()
-                },
-                TextColor(Theme::BACKGROUND_DARK),
-                TapePlayButtonText,
-            ));
+            let icon = crate::ui::widgets::svg_icons::spawn_svg_icon(
+                btn,
+                crate::ui::widgets::svg_icons::SvgIconKind::PlayTriangle,
+                12.0,
+                Theme::BACKGROUND_DARK,
+            );
+            btn.commands().entity(icon).insert(TapePlayButtonText);
         });
 }
 
@@ -275,7 +272,7 @@ pub fn setup_tape_transport(mut commands: Commands, asset_server: Res<AssetServe
                 .commands()
                 .entity(reel_ent)
                 .insert(Name::new("TapeTransportTonaReel"));
-            spawn_play_button(parent, &font);
+            spawn_play_button(parent);
             spawn_scrub_wheel(parent, &font);
             spawn_record_button(parent, &font);
             spawn_metronome_light(parent);
@@ -305,7 +302,12 @@ type PlayQuery<'w, 's> = Query<
 #[derive(bevy::ecs::system::SystemParam, Debug)]
 pub struct TapeInteractionQueries<'w, 's> {
     pub play: PlayQuery<'w, 's>,
-    pub play_text: Query<'w, 's, &'static mut Text, With<TapePlayButtonText>>,
+    pub play_icon: Query<
+        'w,
+        's,
+        &'static mut crate::ui::widgets::svg_icons::SvgIcon,
+        With<TapePlayButtonText>,
+    >,
     pub scrub: Query<'w, 's, (&'static Interaction, &'static mut ScrubWheel), Changed<Interaction>>,
     pub pitch: Query<
         'w,
@@ -369,15 +371,14 @@ pub fn handle_tape_interactions(
     }
     *play_was_pressed = any_play_pressed;
 
-    for mut text in &mut queries.play_text {
-        // ■ (stop) while playing, ▶ (play) while stopped.
-        let glyph = if transport.is_playing {
-            "\u{25A0}"
-        } else {
-            "\u{25B6}"
-        };
-        if text.0 != glyph {
-            text.0 = glyph.to_string();
+    let target_icon = if transport.is_playing {
+        crate::ui::widgets::svg_icons::SvgIconKind::StopSquare
+    } else {
+        crate::ui::widgets::svg_icons::SvgIconKind::PlayTriangle
+    };
+    for mut icon in &mut queries.play_icon {
+        if icon.kind != target_icon {
+            icon.kind = target_icon;
         }
     }
 

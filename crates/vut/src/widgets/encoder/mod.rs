@@ -199,20 +199,9 @@ pub fn encoder_needle_ui_transform(angle: f32) -> UiTransform {
 }
 
 /// Updates `A11yNode` numeric and formatted text value only when different.
+#[inline]
 pub(crate) fn update_a11y_value_if_changed(a11y_opt: Option<Mut<'_, A11yNode>>, value: f32) {
-    let Some(mut a11y) = a11y_opt else {
-        return;
-    };
-    let formatted = format!("{value:.1}");
-    let same_num = a11y
-        .as_ref()
-        .value_now
-        .is_some_and(|prev| prev.to_bits() == value.to_bits());
-    let same_str = a11y.as_ref().value.as_deref() == Some(formatted.as_str());
-    if !same_num || !same_str {
-        a11y.value_now = Some(value);
-        a11y.value = Some(formatted);
-    }
+    crate::widgets::sync_a11y_f32_1dp(a11y_opt, value);
 }
 
 /// Applies the encoder indicator angle to both `Transform` and `UiTransform` on `EncoderFill`
@@ -600,7 +589,7 @@ fn setup_state_persistence(
 /// Computes the new encoder value and updated momentum velocity from a logical vertical pointer
 /// delta. `PointerDrag::delta.y` is already expressed in logical window pixels and must never be
 /// multiplied by `UiScale`.
-pub(super) const fn apply_encoder_drag_delta(
+pub(crate) const fn apply_encoder_drag_delta(
     current: f32,
     prev_velocity: f32,
     min: f32,
@@ -716,9 +705,10 @@ fn setup_drag_observers(
 /// Sets up `PointerDragStart` and `PointerDragEnd` lifecycle observers for the encoder.
 fn setup_drag_lifecycle_observers(cmd: &mut EntityCommands<'_>, widget_entity: Entity) {
     cmd.observe(
-        move |_: On<'_, '_, PointerDragStart>,
+        move |mut trigger: On<'_, '_, PointerDragStart>,
               query: Query<'_, '_, &EncoderState>,
               mut commands: Commands<'_, '_>| {
+            trigger.propagate(false);
             if let Ok(state) = query.get(widget_entity) {
                 commands.entity(widget_entity).insert((
                     EncoderDragState {
@@ -784,10 +774,17 @@ fn setup_focus_and_click_observers(cmd: &mut EntityCommands<'_>, widget_entity: 
 
     cmd.observe(
         move |trigger: On<'_, '_, PointerClick>,
+              arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
               time: Option<Res<'_, Time>>,
               mut query: Query<'_, '_, EncoderClickQueryData>,
               mut commands: Commands<'_, '_>| {
-            if trigger.button != PointerButton::Primary {
+            if trigger.button != PointerButton::Primary
+                || crate::touch::should_suppress_touch_click(
+                    trigger.pointer.id,
+                    trigger.entity,
+                    arena.as_deref(),
+                )
+            {
                 return;
             }
             let Some(current_time) = time

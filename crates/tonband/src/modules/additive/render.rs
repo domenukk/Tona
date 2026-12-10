@@ -112,7 +112,7 @@ impl AdditiveNode {
         latest_freq: f32,
         latest_amp: f32,
         partial_gains: &[(f32, f32)],
-        sample_rate: f32,
+        (sample_rate, smooth_alpha): (f32, f32),
         chan_count: usize,
     ) -> (f32, f32) {
         const ADDITIVE_NYQUIST_GUARD_RATIO: f32 = 0.49;
@@ -125,7 +125,6 @@ impl AdditiveNode {
         let spread = sanitize_clamped(self.spread, 0.0, 1.0, 0.0);
         let shimmer = sanitize_clamped(self.shimmer, 0.0, 1.0, 0.0);
         let blur = sanitize_clamped(self.blur, 0.0, 1.0, 0.0);
-        let smooth_alpha = sr_smooth_alpha(sample_rate);
         let (mut sl, mut sr) = (0.0_f32, 0.0_f32);
         for p in high_partials {
             if p.bin < self.smoothed_magnitudes.len() {
@@ -617,7 +616,7 @@ impl AdditiveNode {
                 voice_freqs[self.latest_voice_idx],
                 voice_amps[self.latest_voice_idx],
                 &partial_gains,
-                sample_rate,
+                (sample_rate, smooth_alpha),
                 chan_count,
             );
             let scale =
@@ -837,7 +836,8 @@ impl AdditiveNode {
                     self.smoothed_mix,
                     self.smoothed_voice_norm,
                 ) = (self.gain, self.mix, target_voice_norm);
-                self.smoothed_magnitudes.copy_from_slice(&self.magnitudes);
+                let copy_len = self.smoothed_magnitudes.len().min(self.magnitudes.len());
+                self.smoothed_magnitudes[..copy_len].copy_from_slice(&self.magnitudes[..copy_len]);
                 self.smoother_initialized = true;
             } else if was_idle && active_voice_count > 0 {
                 self.smoothed_voice_norm = target_voice_norm;

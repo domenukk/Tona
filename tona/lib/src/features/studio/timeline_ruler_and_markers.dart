@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import '../../core/bridge/tona_studio_controller.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/icons/tona_icons.dart';
+import '../../core/input/keymap_controller.dart';
 import '../../core/models/studio_collab_models.dart';
 import '../../core/models/studio_preferences_models.dart'
     show StudioTextInputRegion;

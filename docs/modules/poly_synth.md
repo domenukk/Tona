@@ -87,12 +87,12 @@ The **Poly Synth** (`PolySynthNode`) is Tona's multi-timbral algorithmic and uni
 
 ## Parameters
 
-- **`gain`** (`0.0` – `2.0`, default `1.0`): Master output gain smoother target.
+- **`gain`** (`0.0` – `8.0`, default `1.0`): Master output gain smoother target.
 - **`cutoff`** (`20.0` – `20000.0 Hz`, default `20000.0`): Per-voice SVF low-pass filter cutoff frequency.
 - **`resonance`** (`0.0` – `1.0`, default `0.0`): Filter resonance peak emphasis.
 - **`attack`** (`0.0001` – `5.0 s`, default `0.005`): AHDSR envelope attack duration in seconds.
 - **`hold`** (`0.0` – `10.0 s`, default `0.0`): AHDSR amplitude hold duration at peak level before decay begins.
-- **`decay`** (`0.001` – `5.0 s`, default `0.2`): AHDSR envelope decay duration in seconds.
+- **`decay`** (`0.001` – `30.0 s`, default `0.2`): AHDSR envelope decay duration in seconds (supports long natural Piano and Upright tails).
 - **`sustain`** (`0.0` – `1.0`, default `0.7`): ADSR envelope sustain amplitude level (`0.0` to `1.0`).
 - **`release`** (`0.001` – `10.0 s`, default `0.25`): ADSR envelope release duration in seconds.
 - **`waveform`** (`0` – `25`, default `0`): Selects the active `PolySynthPatch` synthesis algorithm (`0=Saw`, `1=Pulse`, `2=Tri`, `3=Sin`, `4=Pluck`, `5=Pad`, `6=Piano`, `7=Strings`, `8=TinePiano`, `9=Upright`, `10=Guitar`, `11=Vibes`, `12=Horns`, `13=Sax`, `14`–`20` = game SFX patches, `21=Accordion`, `22=Supersaw`).
@@ -107,7 +107,7 @@ The **Poly Synth** (`PolySynthNode`) is Tona's multi-timbral algorithmic and uni
 - **`mpe_bend`** (`0.0` – `96.0 semitones`, default `48.0`): Pitch bend sensitivity range in semitones.
 - **`pitch`** (`0.0001` – `16.0`, default `1.0`): Frequency multiplier / pitch ratio scaling factor (`1.0` = concert pitch).
 - **`filter_type`** (`0` – `8`, default `0`): Per-voice ZDF filter topology (`0` / `#svf_lp`, `1` / `#svf_hp`, `2` / `#svf_bp`, `3` / `#svf_notch`, `4` / `#ladder_2p`, `5` / `#ladder_4p`, `6` / `#sallen_key_lp`, `7` / `#sallen_key_hp`, `8` / `#diode`).
-- **`filter_env_amount`** (`-96.0` – `+96.0 semitones`, default `0.0`): Bipolar filter envelope modulation depth in semitones (`env_mod` also accepts Hz).
+- **`filter_env_amount`** (`-20000.0` – `+20000.0`, default `0.0`): Bipolar filter envelope modulation depth; magnitudes up to `96` are semitones, larger magnitudes are an additive depth in Hz.
 - **`filter_attack`** (`0.0001` – `10.0 s`, default `0.005`): Filter AHDSR envelope attack time in seconds.
 - **`filter_hold`** (`0.0` – `10.0 s`, default `0.0`): Filter AHDSR envelope hold time at peak level before decay begins.
 - **`filter_decay`** (`0.001` – `10.0 s`, default `0.25`): Filter AHDSR envelope decay time in seconds.

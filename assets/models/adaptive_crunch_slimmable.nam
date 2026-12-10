@@ -1,0 +1,77 @@
+{
+  "version": "0.7.0",
+  "sample_rate": 48000,
+  "metadata": {
+    "name": "Adaptive Crunch Slimmable (First-Party Synthetic)",
+    "gear_type": "amp",
+    "tone_type": "crunch",
+    "loudness": -17.0,
+    "input_level_dbu": 12.0,
+    "output_level_dbu": 12.0
+  },
+  "architecture": "SlimmableContainer",
+  "config": {
+    "submodels": [
+      {
+        "max_value": 0.5,
+        "model": {
+          "version": "0.7.0",
+          "sample_rate": 48000,
+          "architecture": "Linear",
+          "config": {
+            "receptive_field": 4,
+            "bias": false
+          },
+          "weights": [0.45, 0.25, 0.12, 0.06]
+        }
+      },
+      {
+        "max_value": 1.0,
+        "model": {
+          "version": "0.7.0",
+          "sample_rate": 48000,
+          "architecture": "WaveNet",
+          "config": {
+            "head_scale": 1.0,
+            "layers": [
+              {
+                "input_size": 1,
+                "condition_size": 1,
+                "channels": 2,
+                "bottleneck": 2,
+                "kernel_size": 2,
+                "dilations": [1, 2],
+                "activation": "Tanh",
+                "gating_mode": "gated",
+                "secondary_activation": "Sigmoid",
+                "head": {
+                  "out_channels": 1,
+                  "kernel_size": 1,
+                  "bias": true
+                }
+              }
+            ]
+          },
+          "weights": [
+            0.9, -0.6,
+            0.45, 0.35, -0.25, 0.55, 0.3, -0.35, 0.45, 0.2,
+            -0.15, 0.25, 0.35, -0.3, 0.25, 0.15, -0.2, 0.4,
+            0.02, -0.02, 0.03, 0.0,
+            0.65, -0.35, 0.25, 0.45,
+            0.5, -0.25, 0.15, 0.35,
+            0.0, 0.01,
+            0.3, -0.2, 0.4, 0.15, -0.3, 0.35, 0.2, -0.25,
+            0.35, 0.25, -0.15, 0.45, -0.25, 0.2, 0.3, 0.15,
+            0.02, -0.01, 0.0, 0.02,
+            0.35, 0.25, -0.2, 0.3,
+            0.3, 0.15, -0.25, 0.4,
+            -0.01, 0.02,
+            0.75, -0.45, 0.0,
+            0.9
+          ]
+        }
+      }
+    ]
+  },
+  "weights": []
+}

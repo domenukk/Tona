@@ -187,39 +187,45 @@ extension _HardwareDeviceRackStripMacrosPart on _HardwareDeviceRackStripState {
             ),
           ),
           Expanded(
-            child: ClipRect(
+            child: HorizontalEdgeFadeMask(
+              fadeStartStop: 0.86,
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 clipBehavior: Clip.hardEdge,
+                padding: const EdgeInsets.only(right: 4.0),
                 child: Row(
                   children: <Widget>[
-                    for (final int i in visibleIndices) buildTrackPill(i),
-                    InkWell(
-                      key: const Key('device_rack_add_track_btn'),
-                      onTap:
-                          () => _dispatch(
-                            StudioIntentAddTrack(
-                              name: 'synth_${strips.length + 1}',
-                              trackType: 'Synth',
+                    if (!widget.hideRedundantTrackStrip) ...<Widget>[
+                      for (final int i in visibleIndices) buildTrackPill(i),
+                      InkWell(
+                        key: const Key('device_rack_add_track_btn'),
+                        onTap:
+                            () => _dispatch(
+                              StudioIntentAddTrack(
+                                name: 'synth_${strips.length + 1}',
+                                trackType: 'Synth',
+                              ),
                             ),
+                        borderRadius: BorderRadius.circular(5.0),
+                        child: Container(
+                          width: 24.0,
+                          height: 24.0,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: st.interactiveSurface.withValues(
+                              alpha: 0.35,
+                            ),
+                            borderRadius: BorderRadius.circular(5.0),
                           ),
-                      borderRadius: BorderRadius.circular(5.0),
-                      child: Container(
-                        width: 24.0,
-                        height: 24.0,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: st.interactiveSurface.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(5.0),
-                        ),
-                        child: TonaSvgIcon(
-                          TonaIcon.add,
-                          size: 10.0,
-                          color: st.secondaryText,
+                          child: TonaSvgIcon(
+                            TonaIcon.add,
+                            size: 10.0,
+                            color: st.secondaryText,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 4.0),
+                      const SizedBox(width: 4.0),
+                    ],
                     Tooltip(
                       message: 'User Macros Editor (${userMacros.length})',
                       child: InkWell(

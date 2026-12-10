@@ -2,6 +2,7 @@ target_*
 target-*
 target/
 /out
+/dist/
 *.log
 errors*.txt
 analysis*.txt

@@ -122,6 +122,7 @@ pub use ast::*;
 pub mod asset_resolver;
 pub mod audio_engine_bridge;
 pub mod automation_shape;
+pub mod capabilities;
 #[cfg(feature = "server")]
 pub mod collab;
 pub mod completion;
@@ -173,6 +174,8 @@ pub mod video_timeline {
 }
 pub mod visual_shader;
 pub mod visual_vocabulary;
+#[cfg(feature = "std")]
+pub mod vocal_models;
 pub mod wasm;
 pub mod workspace;
 
@@ -204,7 +207,7 @@ use lexer::Lexer;
 pub use optimizer::{fold_expression_constants, optimize_program};
 use parser::Parser;
 pub use parser::parse_script;
-pub use runtime::AudioRuntime;
+pub use runtime::{AudioRuntime, LiveParamHandle};
 pub use test_runner::{
     AudioAssertCriteria, TestCaseResult, TestFileReport, TestRunner, TestRunnerConfig,
 };
@@ -218,7 +221,39 @@ pub use workspace::{ProjectManifest, TonaWorkspace};
 
 #[must_use]
 pub fn compile(source: &str) -> CompileResult {
-    compile_internal(source, None)
+    compile_internal(source, None, None)
+}
+
+/// Compiles a `Tona` source string under an explicit [`capabilities::MissingPolicy`]
+/// (`Error` by default, `Ignore` for silent placeholders, `Replace` for best-effort stand-ins).
+#[cfg(feature = "std")]
+#[must_use]
+pub fn compile_with_missing_policy(
+    source: &str,
+    policy: capabilities::MissingPolicy,
+) -> CompileResult {
+    let scope = capabilities::frozen_tracks::FrozenTrackScope::enter_policy(policy);
+    let mut res = compile_internal(source, None, None);
+    let outcome = scope.finish();
+    res.diagnostics.extend(outcome.unbound_errors);
+    if res
+        .diagnostics
+        .iter()
+        .any(|d| d.severity == types::constants::SEVERITY_ERROR)
+    {
+        res.graph = None;
+    }
+    res
+}
+
+/// Compiles a `Tona` source string with an in-memory map of virtual workspace/library `.tona`
+/// files for resolving relative `use "..."` imports without host filesystem access (`std` & `no_std`).
+#[must_use]
+pub fn compile_with_virtual_files(
+    source: &str,
+    virtual_files: &alloc::collections::BTreeMap<alloc::string::String, alloc::string::String>,
+) -> CompileResult {
+    compile_internal(source, None, Some(virtual_files))
 }
 
 /// Compiles a `Tona` source string with an explicit base directory for resolving
@@ -229,7 +264,24 @@ pub fn compile_with_base_dir(source: &str, base_dir: &std::path::Path) -> Compil
     if let Some(ws_result) = try_compile_lane_workspace(source, base_dir) {
         return ws_result;
     }
-    compile_internal(source, Some(base_dir))
+    compile_internal(source, Some(base_dir), None)
+}
+
+/// Compiles a `Tona` source string checking in-memory `virtual_files` first and falling back
+/// to `base_dir` on disk when provided.
+#[cfg(feature = "std")]
+#[must_use]
+pub fn compile_with_base_dir_and_virtual_files(
+    source: &str,
+    base_dir: Option<&std::path::Path>,
+    virtual_files: &alloc::collections::BTreeMap<alloc::string::String, alloc::string::String>,
+) -> CompileResult {
+    if !evaluator::modules::virtual_files::has_virtual_import_files(virtual_files)
+        && let Some(dir) = base_dir
+    {
+        return compile_with_base_dir(source, dir);
+    }
+    compile_internal(source, base_dir, Some(virtual_files))
 }
 
 #[cfg(feature = "std")]
@@ -443,6 +495,9 @@ fn compile_internal(
     source: &str,
     #[cfg(feature = "std")] base_dir: Option<&std::path::Path>,
     #[cfg(not(feature = "std"))] _base_dir: Option<()>,
+    virtual_files: Option<
+        &alloc::collections::BTreeMap<alloc::string::String, alloc::string::String>,
+    >,
 ) -> CompileResult {
     let mut lexer = Lexer::new(source);
     let tokens = match lexer.tokenize() {
@@ -469,6 +524,15 @@ fn compile_internal(
     #[cfg(feature = "std")]
     if let Some(dir) = base_dir {
         evaluator.source_dir_stack.push(dir.to_path_buf());
+    }
+    if let Some(vfiles) = virtual_files {
+        for (path, content) in vfiles {
+            if evaluator::modules::virtual_files::is_virtual_import_file_key(path) {
+                evaluator
+                    .virtual_files
+                    .insert(path.clone(), content.clone());
+            }
+        }
     }
     let mut graph = evaluator.compile_with_source(&ast, Some(source));
     apply_sampler_bounds_directives(source, &mut graph);
@@ -606,7 +670,7 @@ mod tests {
     #[test]
     fn test_all_presets_compile_and_render() {
         let presets = get_presets();
-        assert_eq!(presets.len(), 13);
+        assert_eq!(presets.len(), 14);
 
         for p in presets {
             let res = compile(&p.code);

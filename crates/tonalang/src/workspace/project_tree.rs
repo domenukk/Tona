@@ -243,13 +243,16 @@ pub fn validate_relative_tree_path(raw: &str) -> Result<String, String> {
 }
 
 /// Normalizes a sample's logical path so bare filenames (`vox.wav`) live under `samples/vox.wav`
-/// while existing `samples/...` or `audio/...` prefixes are preserved cleanly.
+/// while existing `samples/...`, `audio/...`, or `frozen/...` prefixes are preserved cleanly.
 ///
 /// # Errors
 /// Returns an error string if the path fails [`validate_relative_tree_path`].
 pub fn normalize_sample_tree_path(raw: &str) -> Result<String, String> {
     let clean = validate_relative_tree_path(raw.trim())?;
-    if clean.starts_with(SAMPLES_SUBDIR_PREFIX) || clean.starts_with(AUDIO_SUBDIR_PREFIX) {
+    if clean.starts_with(SAMPLES_SUBDIR_PREFIX)
+        || clean.starts_with(AUDIO_SUBDIR_PREFIX)
+        || clean.starts_with(super::FROZEN_STEMS_SUBDIR_PREFIX)
+    {
         Ok(clean)
     } else {
         Ok(format!("{SAMPLES_SUBDIR_PREFIX}{clean}"))
@@ -442,12 +445,19 @@ pub fn project_tree_from_workspace(
             let t = workspace.manifest.metadata.title.trim();
             (!t.is_empty()).then_some(t)
         });
-    build_canonical_project_tree(
+    let mut snapshot = build_canonical_project_tree(
         &workspace.master_source,
         &track_map,
         samples,
         effective_title,
-    )
+    )?;
+    if !workspace.manifest.audio_lock.is_empty() {
+        let mut manifest: ProjectManifest = serde_json::from_str(&snapshot.manifest_json)
+            .map_err(|err| format!("Invalid {PROJECT_MANIFEST_FILENAME}: {err}"))?;
+        manifest.audio_lock = workspace.manifest.audio_lock.clone();
+        snapshot.manifest_json = serialize_manifest_pretty(&manifest)?;
+    }
+    Ok(snapshot)
 }
 
 /// Packages a [`ProjectTreeSnapshot`] into a deterministic, clean-unzip `.zip` archive rooted
@@ -651,6 +661,13 @@ pub fn unpack_project_tree_zip(zip_bytes: &[u8]) -> Result<ProjectTreeSnapshot, 
                     .map_err(|err| format!("Failed formatting patch JSON '{clean_rel}': {err}"))?;
                 pretty.push('\n');
                 patch_files.insert(clean_rel, pretty);
+            } else if crate::lens::is_workspace_nam_model_key(&clean_rel) {
+                let text = String::from_utf8(bytes)
+                    .map_err(|err| format!("Invalid UTF-8 in '{clean_rel}': {err}"))?;
+                let _validated_nam =
+                    audio_engine::modules::neural_amp::NamDocumentJson::parse_str(&text)
+                        .map_err(|err| format!("Invalid .nam capture in '{clean_rel}': {err}"))?;
+                patch_files.insert(clean_rel, text);
             } else {
                 let sample_path = normalize_sample_tree_path(&clean_rel)?;
                 samples.insert(sample_path, bytes);
@@ -722,6 +739,7 @@ pub fn unpack_tona_bundle_v3_to_tree(bundle_bytes: &[u8]) -> Result<ProjectTreeS
     };
 
     let mut track_files = BTreeMap::new();
+    let mut patch_files = BTreeMap::new();
     let mut samples = BTreeMap::new();
     for entry in &reader.index.entries {
         if entry.name == DEFAULT_MASTER_SOURCE || entry.name == PROJECT_MANIFEST_FILENAME {
@@ -731,7 +749,13 @@ pub fn unpack_tona_bundle_v3_to_tree(bundle_bytes: &[u8]) -> Result<ProjectTreeS
         match entry.compression {
             TonaBundleCompression::ZstdText => {
                 let text = reader.read_text_entry(&entry.name)?;
-                track_files.insert(clean_name, text);
+                if crate::lens::is_workspace_patch_sidecar_key(&clean_name)
+                    || crate::lens::is_workspace_nam_model_key(&clean_name)
+                {
+                    patch_files.insert(clean_name, text);
+                } else {
+                    track_files.insert(clean_name, text);
+                }
             }
             TonaBundleCompression::UncompressedPcm | TonaBundleCompression::LosslessFlac24 => {
                 let byte_len = usize::try_from(entry.byte_len).map_err(|err| {
@@ -769,7 +793,7 @@ pub fn unpack_tona_bundle_v3_to_tree(bundle_bytes: &[u8]) -> Result<ProjectTreeS
         root_dir_name,
         main_source: raw_main,
         track_files,
-        patch_files: BTreeMap::new(),
+        patch_files,
         manifest_json,
         samples,
     })
@@ -867,6 +891,32 @@ fn collect_dir_files_recursive(
     Ok(())
 }
 
+/// Recursively collects non-empty binary files under `root/<prefix>` into `out` keyed by
+/// workspace-relative POSIX path (e.g. `"samples/vox_ref.wav"`, `"frozen/vox.flac"`).
+///
+/// Missing directories are skipped quietly; unreadable directories or files are logged at
+/// `debug` level and skipped so partial asset directories never block host resolution.
+#[cfg(feature = "std")]
+pub fn collect_asset_subdir_bytes(root: &Path, prefix: &str, out: &mut BTreeMap<String, Vec<u8>>) {
+    let subdir = prefix.trim_end_matches('/');
+    let mut entries = Vec::new();
+    if let Err(err) = collect_dir_files_recursive(root, subdir, &mut entries) {
+        tracing::debug!(root = %root.display(), subdir, error = %err, "Skipping unreadable asset subdir");
+        return;
+    }
+    for (rel, disk_path) in entries {
+        match std::fs::read(&disk_path) {
+            Ok(bytes) if !bytes.is_empty() => {
+                out.insert(rel, bytes);
+            }
+            Ok(_) => {}
+            Err(err) => {
+                tracing::debug!(path = %disk_path.display(), error = %err, "Skipping unreadable asset file");
+            }
+        }
+    }
+}
+
 /// Reads a `Tona` project directory (`main.tona`, `tracks/*.tona`, optional `project.json`,
 /// `samples/*`, and `audio/*`) from disk into a [`ProjectTreeSnapshot`].
 ///
@@ -901,8 +951,12 @@ pub fn read_project_tree_from_dir(dir: &Path) -> Result<ProjectTreeSnapshot, Str
     let mut patch_files = BTreeMap::new();
     let mut patch_paths = Vec::new();
     collect_dir_files_recursive(dir, "patches", &mut patch_paths)?;
+    collect_dir_files_recursive(dir, "models", &mut patch_paths)?;
+    collect_dir_files_recursive(dir, "amps", &mut patch_paths)?;
     for (rel, disk_path) in patch_paths {
-        if crate::lens::is_workspace_patch_sidecar_key(&rel) {
+        if crate::lens::is_workspace_patch_sidecar_key(&rel)
+            || crate::lens::is_workspace_nam_model_key(&rel)
+        {
             let text = std::fs::read_to_string(&disk_path)
                 .map_err(|err| format!("Failed reading '{}': {err}", disk_path.display()))?;
             patch_files.insert(rel, text);
@@ -913,6 +967,7 @@ pub fn read_project_tree_from_dir(dir: &Path) -> Result<ProjectTreeSnapshot, Str
     let mut sample_paths = Vec::new();
     collect_dir_files_recursive(dir, "samples", &mut sample_paths)?;
     collect_dir_files_recursive(dir, "audio", &mut sample_paths)?;
+    collect_dir_files_recursive(dir, "frozen", &mut sample_paths)?;
     for (rel, disk_path) in sample_paths {
         let bytes = std::fs::read(&disk_path)
             .map_err(|err| format!("Failed reading sample '{}': {err}", disk_path.display()))?;
@@ -998,7 +1053,16 @@ pub struct LoadedTonaInput {
     pub compile_result: crate::types::CompileResult,
     /// Canonical multi-file tree ready for `--export-tree`, `--export-tree-zip`, or `--join-script`.
     pub tree: ProjectTreeSnapshot,
-    _staged_temp_dir: Option<TempProjectDirGuard>,
+    staged_temp_dir: Option<TempProjectDirGuard>,
+}
+
+#[cfg(feature = "std")]
+impl LoadedTonaInput {
+    /// Returns the staged temporary directory root if unpacked from a `.zip` or `.tona` bundle.
+    #[must_use]
+    pub fn root_dir(&self) -> Option<&Path> {
+        self.staged_temp_dir.as_ref().map(TempProjectDirGuard::path)
+    }
 }
 
 /// Loads and compiles a `.tona` script, a project directory (`<dir>/main.tona`), a project tree
@@ -1021,7 +1085,7 @@ pub fn load_and_compile_input_path(path: &Path) -> Result<LoadedTonaInput, Strin
             kind: TonaInputKind::ProjectDirectory,
             compile_result,
             tree,
-            _staged_temp_dir: None,
+            staged_temp_dir: None,
         });
     }
 
@@ -1038,7 +1102,7 @@ pub fn load_and_compile_input_path(path: &Path) -> Result<LoadedTonaInput, Strin
             kind: TonaInputKind::SeekableBundleV3,
             compile_result,
             tree,
-            _staged_temp_dir: Some(temp_guard),
+            staged_temp_dir: Some(temp_guard),
         });
     }
 
@@ -1052,7 +1116,7 @@ pub fn load_and_compile_input_path(path: &Path) -> Result<LoadedTonaInput, Strin
             kind: TonaInputKind::ProjectTreeZip,
             compile_result,
             tree,
-            _staged_temp_dir: Some(temp_guard),
+            staged_temp_dir: Some(temp_guard),
         });
     }
 
@@ -1113,6 +1177,6 @@ pub fn load_and_compile_input_path(path: &Path) -> Result<LoadedTonaInput, Strin
         kind: TonaInputKind::ScriptFile,
         compile_result,
         tree,
-        _staged_temp_dir: None,
+        staged_temp_dir: None,
     })
 }

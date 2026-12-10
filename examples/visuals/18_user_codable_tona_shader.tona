@@ -44,36 +44,14 @@ fn hyper_gyro_sdf(pos, t) {
     let inner_core = smin(core_oct, gyro_carve, 0.18)
     let d = smin(inner_core, outer_ring, 0.2)
     let mat_hue = 0.52 + length(q) * 0.45 + morph * 0.38 + centroid * 0.25
-    vec4(
-        d,
-        mat_hue,
-        0,
-        0,
-    )
+    vec4(d, mat_hue, 0, 0)
 }
 
-kick = Drum(
-    #kick,
-    punch: 0.7,
-    decay: 230ms,
-    gain: 0.62,
-    analog_drift: 0.14,
-)
+kick = Drum(#kick, punch: 0.7, decay: 230ms, gain: 0.62, analog_drift: 0.14)
     .lpf(160hz)
-snare = Drum(
-    #snare,
-    snappy: 0.55,
-    decay: 190ms,
-    gain: 0.46,
-    analog_drift: 0.14,
-)
+snare = Drum(#snare, snappy: 0.55, decay: 190ms, gain: 0.46, analog_drift: 0.14)
     .lpf(15.6khz)
-hat = Drum(
-    #hat_closed,
-    decay: 60ms,
-    gain: 0.38,
-    analog_drift: 0.14,
-)
+hat = Drum(#hat_closed, decay: 60ms, gain: 0.38, analog_drift: 0.14)
     .eq(high_freq: 10khz, high: 2.5db)
     .lpf(16.2khz)
 bass_s = PolySynth(

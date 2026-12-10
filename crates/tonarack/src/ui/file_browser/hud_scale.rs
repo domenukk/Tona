@@ -13,11 +13,13 @@ const MIN_BROWSER_UI_SCALE: f32 = 0.20;
 const MAX_BROWSER_UI_SCALE: f32 = 5.0;
 /// Maximum viewport width below which `FileBrowserPanel` docks below `TopPanel` so mobile/compact
 /// screens keep the transport & tool bar unobstructed.
-const TOP_BAR_CLEARANCE_VIEWPORT_WIDTH: f32 = 1060.0;
+pub(super) const TOP_BAR_CLEARANCE_VIEWPORT_WIDTH: f32 = 1060.0;
 /// Viewport width below which `TopPanel` wraps into full-thumb touch rows (`144 px` clearance).
-const TWO_ROW_TOP_BAR_VIEWPORT_WIDTH: f32 = 700.0;
+pub(super) const TWO_ROW_TOP_BAR_VIEWPORT_WIDTH: f32 = 700.0;
 /// Top offset (logical screen px) reserving space for single-row `TopPanel` on compact displays.
-const COMPACT_TOP_BAR_OFFSET_PX: f32 = 58.0;
+pub(super) const COMPACT_TOP_BAR_OFFSET_PX: f32 = 58.0;
+/// Approximate unscaled single-row width of `TopPanel` + right margin for desktop collision avoidance.
+pub(super) const TOP_BAR_COLLISION_WIDTH_PX: f32 = 768.0;
 /// Top offset (logical screen px) reserving space for the 2-row balanced `TopPanel` on portrait phones.
 pub const PORTRAIT_TOP_BAR_OFFSET_PX: f32 = 104.0;
 /// Horizontal & bottom inset (logical px) when `FileBrowserPanel` floats as a mobile portrait sheet.
@@ -367,7 +369,8 @@ pub fn sync_file_browser_hud_scale(
     } else {
         clamp_file_browser_screen_width(desired_w, viewport_w)
     };
-    let docks_below_topbar = viewport_w < TOP_BAR_CLEARANCE_VIEWPORT_WIDTH;
+    let docks_below_topbar = viewport_w < TOP_BAR_CLEARANCE_VIEWPORT_WIDTH
+        || (screen_w + TOP_BAR_COLLISION_WIDTH_PX) > viewport_w;
 
     for (panel_entity, mut node, base, _) in &mut panel_q {
         sync_scaled_node(&mut node, &base.0, inv_scale, false);

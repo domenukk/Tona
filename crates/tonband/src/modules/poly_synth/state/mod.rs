@@ -6,7 +6,10 @@ use super::{
     patch::PolySynthPatch,
     voices::{PolySynthFilterType, oscillator_voice::UnisonMode},
 };
-use crate::{dsp::velocity_matrix::VelocityMatrix, graph::DataValue};
+use crate::{
+    dsp::velocity_matrix::VelocityMatrix,
+    graph::{DataValue, param::ListedRange},
+};
 
 /// Parameter name of the per-voice pitch vibrato rate (Hz).
 pub const PARAM_VIBRATO_RATE: &str = "vibrato_rate";
@@ -47,6 +50,35 @@ pub const DEFAULT_PITCH_ATTACK_SECS: f32 = MIN_ENVELOPE_STAGE_SECS;
 pub const DEFAULT_MPE_PRESSURE_TO_CUTOFF_ST: f32 = 12.0;
 /// Symmetric clamp bound on MPE cutoff modulation depth in semitones (`±8 octaves`).
 const MAX_MPE_CUTOFF_MOD_SEMITONES: f32 = 96.0;
+
+/// Listed `gain` range; the upper limit is about +18 dB over unity (stdlib presets use up to 5.45).
+pub(crate) const GAIN_RANGE: ListedRange = ListedRange::new(0.0, 8.0);
+/// Listed `resonance` range.
+pub(crate) const RESONANCE_RANGE: ListedRange = ListedRange::new(0.0, 1.0);
+/// Listed `attack` range in seconds.
+pub(crate) const ATTACK_RANGE_SECS: ListedRange = ListedRange::new(MIN_ENVELOPE_STAGE_SECS, 5.0);
+/// Listed `decay` range in seconds (allows natural Piano 18 s and Upright 24 s tails).
+pub(crate) const DECAY_RANGE_SECS: ListedRange = ListedRange::new(0.001, 30.0);
+/// Listed `release` range in seconds.
+pub(crate) const RELEASE_RANGE_SECS: ListedRange = ListedRange::new(0.001, 10.0);
+/// Listed `lfo_rate` range in Hz.
+pub(crate) const LFO_RATE_RANGE_HZ: ListedRange = ListedRange::new(0.0, 30.0);
+/// Listed `lfo_depth` range.
+pub(crate) const LFO_DEPTH_RANGE: ListedRange = ListedRange::new(0.0, 1.0);
+/// Listed `pitch` range (frequency ratio, `1.0` = unchanged).
+pub(crate) const PITCH_RANGE: ListedRange = ListedRange::new(0.0001, 16.0);
+/// Listed `detune` range in semitones.
+const DETUNE_RANGE_SEMITONES: ListedRange = ListedRange::new(-24.0, 24.0);
+/// Listed `filter_attack` range in seconds.
+const FILTER_ATTACK_RANGE_SECS: ListedRange = ListedRange::new(MIN_ENVELOPE_STAGE_SECS, 10.0);
+/// Listed `filter_release` range in seconds.
+const FILTER_RELEASE_RANGE_SECS: ListedRange = ListedRange::new(0.001, 10.0);
+/// Listed `filter_env_amount` range. Magnitudes up to 96 are semitones; larger magnitudes are an
+/// additive depth in Hz (see `OscillatorVoice::compute_mpe_cutoff_mod_for_level`), bounded to the
+/// audible band.
+pub(crate) const FILTER_ENV_AMOUNT_RANGE: ListedRange = ListedRange::new(-20_000.0, 20_000.0);
+/// Documentation describing both regimes of `filter_env_amount`.
+pub(crate) const FILTER_ENV_AMOUNT_DOC: &str = "Filter envelope depth: magnitudes up to 96 are semitones, larger magnitudes are an additive depth in Hz";
 
 /// `PolySynthState` struct.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -411,6 +443,23 @@ impl PolySynthState {
         }
     }
 
+    /// Limits every field with a listed range to that range, so the parameter metadata describes
+    /// what the voices receive whichever setter stored the value.
+    pub(crate) const fn apply_listed_ranges(&mut self) {
+        self.gain = GAIN_RANGE.apply(self.gain);
+        self.resonance = RESONANCE_RANGE.apply(self.resonance);
+        self.attack = ATTACK_RANGE_SECS.apply(self.attack);
+        self.decay = DECAY_RANGE_SECS.apply(self.decay);
+        self.release = RELEASE_RANGE_SECS.apply(self.release);
+        self.lfo_rate = LFO_RATE_RANGE_HZ.apply(self.lfo_rate);
+        self.lfo_depth = LFO_DEPTH_RANGE.apply(self.lfo_depth);
+        self.pitch = PITCH_RANGE.apply(self.pitch);
+        self.osc_detune = DETUNE_RANGE_SEMITONES.apply(self.osc_detune);
+        self.filter_attack = FILTER_ATTACK_RANGE_SECS.apply(self.filter_attack);
+        self.filter_release = FILTER_RELEASE_RANGE_SECS.apply(self.filter_release);
+        self.filter_env_amount = FILTER_ENV_AMOUNT_RANGE.apply(self.filter_env_amount);
+    }
+
     fn apply_spread_param(&mut self, value: f32) {
         let sp = value.clamp(0.0, 1.0);
         self.stereo_spread = sp;
@@ -672,6 +721,7 @@ crate::impl_node_state!(PolySynthState, "Poly Synth", {
             }
             _ => {}
         }
+        self.apply_listed_ranges();
     }
     fn set_parameter(&mut self, name: &str, value: DataValue) {
         if let Some(v) = value.as_control().filter(|v| v.is_finite()) {
@@ -747,6 +797,7 @@ crate::impl_node_state!(PolySynthState, "Poly Synth", {
                 }
                 other => self.apply_secondary_named_param(other, v),
             }
+            self.apply_listed_ranges();
         }
     }
     fn get_parameter(&self, name: &str) -> Option<DataValue> {

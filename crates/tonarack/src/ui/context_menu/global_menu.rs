@@ -9,10 +9,11 @@ use super::{
     spawn::{
         CLOSE_BTN_BG_REST, CONTEXT_MENU_BACKDROP_Z, CONTEXT_MENU_DIALOG_Z, ContextMenuResources,
         DIALOG_HAIRLINE, DIALOG_SURFACE_BG, MIN_MENU_UI_SCALE, MODULE_CARD_BG_REST,
-        extract_short_description, matching_sorted_modules,
+        extract_short_description, visible_grid_modules,
     },
     state::{
         ContextMenu, ContextMenuAction, ContextMenuBackdrop, ContextMenuDialog, ContextMenuItem,
+        ModuleCategoryFilter,
     },
 };
 use crate::{
@@ -148,6 +149,35 @@ pub struct GlobalMenuMatchCountText;
 #[derive(Component, Debug)]
 pub struct GlobalMenuSearchInputText;
 
+/// Marker on the inline search clear button (`Clear`) inside the global module picker.
+#[derive(Component, Debug)]
+pub struct GlobalMenuSearchClearButton;
+
+/// Marker on category filter chip buttons inside the global module picker.
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GlobalMenuCategoryChip(pub ModuleCategoryFilter);
+
+/// Marker on the empty-state hint displayed when zero modules match search/category filters.
+#[derive(Component, Debug)]
+pub struct GlobalMenuEmptyHint;
+
+const CHIP_FONT_SIZE: f32 = 11.5;
+const CHIP_PAD_X: f32 = 10.0;
+const CHIP_PAD_Y: f32 = 4.5;
+const CHIP_GAP: f32 = 5.0;
+const CHIP_RADIUS: f32 = 5.0;
+const CARD_FOCUS_BORDER_PX: f32 = 1.5;
+const SEARCH_CLEAR_FONT_SIZE: f32 = 11.0;
+
+#[must_use]
+pub(super) fn format_module_count(count: usize) -> String {
+    if count == 1 {
+        "1 module".to_string()
+    } else {
+        format!("{count} modules")
+    }
+}
+
 /// Computes the unscaled scrollable content height for `visible_cards` in a `cols`-column grid.
 #[must_use]
 pub fn compute_module_grid_content_height(
@@ -167,14 +197,34 @@ pub fn compute_module_grid_content_height(
     }
 }
 
+struct ModuleCardLayout {
+    card_width: f32,
+    card_height: f32,
+    font_mult: f32,
+    cols: usize,
+    inv_scale: f32,
+    replace_mode: bool,
+    visible: bool,
+    focused: bool,
+}
+
 fn spawn_module_card(
     grid: &mut ChildSpawnerCommands,
     canonical_name: &str,
     registry: &ModuleRegistry,
     font: &Handle<Font>,
-    (card_width, card_height, font_mult, cols, inv_scale): (f32, f32, f32, usize, f32),
-    replace_mode: bool,
+    layout: &ModuleCardLayout,
 ) {
+    let ModuleCardLayout {
+        card_width,
+        card_height,
+        font_mult,
+        cols,
+        inv_scale,
+        replace_mode,
+        visible,
+        focused,
+    } = *layout;
     let fallback_meta: Option<CachedModuleCardMeta> =
         if cached_module_card_meta(registry, canonical_name).is_none() {
             registry.get(canonical_name).map(|m| CachedModuleCardMeta {
@@ -207,9 +257,19 @@ fn spawn_module_card(
         ContextMenuAction::SpawnNode(canonical_name.to_string())
     };
     let icon_scale = font_mult.min(1.12);
+    let border_col = if focused {
+        Theme::BORDER_SELECTED
+    } else {
+        Color::NONE
+    };
     grid.spawn((
         Button,
         Node {
+            display: if visible {
+                Display::Flex
+            } else {
+                Display::None
+            },
             width: Val::Px(card_width * inv_scale),
             height: Val::Px(card_height * inv_scale),
             flex_direction: FlexDirection::Column,
@@ -219,11 +279,13 @@ fn spawn_module_card(
             ),
             justify_content: JustifyContent::FlexStart,
             row_gap: Val::Px(6.0 * inv_scale),
+            border: UiRect::all(Val::Px(CARD_FOCUS_BORDER_PX * inv_scale)),
             border_radius: BorderRadius::all(Val::Px(MENU_CARD_RADIUS * inv_scale)),
             overflow: Overflow::clip(),
             ..default()
         },
         BackgroundColor(MODULE_CARD_BG_REST),
+        BorderColor::from(border_col),
         ContextMenuItem(action),
         GlobalMenuModuleCard {
             canonical_name: canonical_name.to_string(),
@@ -352,7 +414,7 @@ fn spawn_global_header(
                     bevy::ui::FocusPolicy::Pass,
                 ));
                 left.spawn((
-                    Text::new(format!("{match_count} modules")),
+                    Text::new(format_module_count(match_count)),
                     TextFont {
                         font: bevy::text::FontSource::Handle(font_mono.clone()),
                         font_size: bevy::text::FontSize::Px(HEADER_COUNT_FONT_SIZE * inv_scale),
@@ -482,6 +544,114 @@ fn spawn_search_bar(
                 Pickable::IGNORE,
                 bevy::ui::FocusPolicy::Pass,
             ));
+            search_bar
+                .spawn((
+                    Button,
+                    Node {
+                        display: if search_query.is_empty() {
+                            Display::None
+                        } else {
+                            Display::Flex
+                        },
+                        margin: UiRect::left(Val::Auto),
+                        padding: UiRect::axes(Val::Px(7.0 * inv_scale), Val::Px(2.0 * inv_scale)),
+                        min_height: Val::Px(20.0 * inv_scale),
+                        flex_shrink: 0.0,
+                        justify_content: JustifyContent::Center,
+                        align_items: AlignItems::Center,
+                        border_radius: BorderRadius::all(Val::Px(4.0 * inv_scale)),
+                        ..default()
+                    },
+                    BackgroundColor(Theme::CHASSIS_KEYCAP),
+                    GlobalMenuSearchClearButton,
+                    ContextMenuItem(ContextMenuAction::ClearSearch),
+                    Interaction::default(),
+                ))
+                .with_children(|btn| {
+                    btn.spawn((
+                        Text::new("Clear"),
+                        TextFont {
+                            font: bevy::text::FontSource::Handle(font_mono.clone()),
+                            font_size: bevy::text::FontSize::Px(SEARCH_CLEAR_FONT_SIZE * inv_scale),
+                            ..default()
+                        },
+                        TextColor(Theme::INK_PRIMARY),
+                        Pickable::IGNORE,
+                        bevy::ui::FocusPolicy::Pass,
+                    ));
+                });
+        });
+}
+
+fn spawn_category_filter_row(
+    container: &mut ChildSpawnerCommands,
+    font_main: &Handle<Font>,
+    active_category: ModuleCategoryFilter,
+    inv_scale: f32,
+) {
+    container
+        .spawn((
+            Node {
+                width: Val::Percent(100.0),
+                flex_direction: FlexDirection::Row,
+                flex_wrap: FlexWrap::Wrap,
+                align_items: AlignItems::Center,
+                column_gap: Val::Px(CHIP_GAP * inv_scale),
+                row_gap: Val::Px(CHIP_GAP * inv_scale),
+                margin: UiRect::bottom(Val::Px(10.0 * inv_scale)),
+                ..default()
+            },
+            Pickable::IGNORE,
+            bevy::ui::FocusPolicy::Pass,
+        ))
+        .with_children(|row| {
+            for cat in ModuleCategoryFilter::ALL {
+                let is_active = cat == active_category;
+                let bg = if is_active {
+                    Theme::CHASSIS_KEYCAP_ACTIVE
+                } else {
+                    Color::NONE
+                };
+                let fg = if is_active {
+                    Color::WHITE
+                } else {
+                    Theme::INK_SECONDARY
+                };
+                row.spawn((
+                    Button,
+                    Node {
+                        padding: UiRect::axes(
+                            Val::Px(CHIP_PAD_X * inv_scale),
+                            Val::Px(CHIP_PAD_Y * inv_scale),
+                        ),
+                        border_radius: BorderRadius::all(Val::Px(CHIP_RADIUS * inv_scale)),
+                        align_items: AlignItems::Center,
+                        justify_content: JustifyContent::Center,
+                        ..default()
+                    },
+                    BackgroundColor(bg),
+                    BorderColor::from(Color::NONE),
+                    crate::ui::theme::FixedThemeSurface,
+                    GlobalMenuCategoryChip(cat),
+                    ContextMenuItem(ContextMenuAction::SetCategoryFilter(cat)),
+                    Interaction::default(),
+                ))
+                .with_children(|chip| {
+                    chip.spawn((
+                        Text::new(cat.label()),
+                        TextFont {
+                            font: bevy::text::FontSource::Handle(font_main.clone()),
+                            font_size: bevy::text::FontSize::Px(CHIP_FONT_SIZE * inv_scale),
+                            ..default()
+                        },
+                        TextLayout::no_wrap(),
+                        TextColor(fg),
+                        crate::ui::theme::FixedThemeSurface,
+                        Pickable::IGNORE,
+                        bevy::ui::FocusPolicy::Pass,
+                    ));
+                });
+            }
         });
 }
 
@@ -496,7 +666,23 @@ pub(super) fn spawn_global_menu(
     let font_main = resources.font;
     let font_mono = resources.asset_server.load(Theme::font_mono());
     let inv_scale = 1.0 / resources.ui_scale.max(MIN_MENU_UI_SCALE);
-    let filtered = matching_sorted_modules(resources.registry, search_query);
+    let filtered =
+        visible_grid_modules(resources.registry, search_query, resources.category_filter);
+    let spawn_all =
+        search_query.is_empty() && resources.category_filter == ModuleCategoryFilter::All;
+    let items_to_spawn = if spawn_all {
+        visible_grid_modules(resources.registry, "", ModuleCategoryFilter::All)
+    } else {
+        filtered.clone()
+    };
+    let matched_set: std::collections::HashSet<&str> = filtered.iter().copied().collect();
+    let focused_name = filtered
+        .get(
+            resources
+                .selected_index
+                .min(filtered.len().saturating_sub(1)),
+        )
+        .copied();
     let font_mult = if expanded_size {
         EXPANDED_FONT_MULT
     } else {
@@ -629,34 +815,57 @@ pub(super) fn spawn_global_menu(
                         inv_scale,
                     );
                     spawn_search_bar(container, search_query, &font_mono, font_mult, inv_scale);
+                    spawn_category_filter_row(
+                        container,
+                        font_main,
+                        resources.category_filter,
+                        inv_scale,
+                    );
                     spawn_scrollable_module_grid(
                         container,
-                        &filtered,
+                        &items_to_spawn,
+                        &matched_set,
+                        focused_name,
                         resources,
                         font_main,
-                        (
+                        &ModuleGridSpawnSpec {
                             card_width,
                             card_height,
                             font_mult,
                             cols,
-                            replace_count.is_some(),
-                        ),
-                        inv_scale,
+                            replace_mode: replace_count.is_some(),
+                            inv_scale,
+                        },
                     );
                 });
         });
 }
 
+struct ModuleGridSpawnSpec {
+    card_width: f32,
+    card_height: f32,
+    font_mult: f32,
+    cols: usize,
+    replace_mode: bool,
+    inv_scale: f32,
+}
+
 fn spawn_scrollable_module_grid(
     container: &mut ChildSpawnerCommands,
-    filtered_items: &[&str],
+    all_items: &[&str],
+    matched_set: &std::collections::HashSet<&str>,
+    focused_name: Option<&str>,
     resources: &ContextMenuResources,
     font: &Handle<Font>,
-    (card_width, card_height, font_mult, cols, replace_mode): (f32, f32, f32, usize, bool),
-    inv_scale: f32,
+    spec: &ModuleGridSpawnSpec,
 ) {
-    let content_h_unscaled =
-        compute_module_grid_content_height(filtered_items.len(), cols, card_height, inv_scale);
+    let inv_scale = spec.inv_scale;
+    let content_h_unscaled = compute_module_grid_content_height(
+        matched_set.len(),
+        spec.cols,
+        spec.card_height,
+        inv_scale,
+    );
 
     container
         .spawn((
@@ -701,14 +910,54 @@ fn spawn_scrollable_module_grid(
                     bevy::ui::FocusPolicy::Pass,
                 ))
                 .with_children(|grid| {
-                    for &item in filtered_items {
+                    grid.spawn((
+                        Node {
+                            display: if matched_set.is_empty() {
+                                Display::Flex
+                            } else {
+                                Display::None
+                            },
+                            width: Val::Percent(100.0),
+                            padding: UiRect::vertical(Val::Px(42.0 * inv_scale)),
+                            justify_content: JustifyContent::Center,
+                            align_items: AlignItems::Center,
+                            ..default()
+                        },
+                        GlobalMenuEmptyHint,
+                        Pickable::IGNORE,
+                        bevy::ui::FocusPolicy::Pass,
+                    ))
+                    .with_children(|empty| {
+                        empty.spawn((
+                            Text::new("No matching modules"),
+                            TextFont {
+                                font: bevy::text::FontSource::Handle(font.clone()),
+                                font_size: bevy::text::FontSize::Px(14.0 * inv_scale),
+                                ..default()
+                            },
+                            TextColor(Theme::INK_MUTED),
+                            Pickable::IGNORE,
+                            bevy::ui::FocusPolicy::Pass,
+                        ));
+                    });
+                    for &item in all_items {
+                        let visible = matched_set.contains(item);
+                        let focused = visible && focused_name == Some(item);
                         spawn_module_card(
                             grid,
                             item,
                             resources.registry,
                             font,
-                            (card_width, card_height, font_mult, cols, inv_scale),
-                            replace_mode,
+                            &ModuleCardLayout {
+                                card_width: spec.card_width,
+                                card_height: spec.card_height,
+                                font_mult: spec.font_mult,
+                                cols: spec.cols,
+                                inv_scale,
+                                replace_mode: spec.replace_mode,
+                                visible,
+                                focused,
+                            },
                         );
                     }
                 });

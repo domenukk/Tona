@@ -5,6 +5,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::graph::{AudioBufferPool, DataValue, ProcessContext};
 
+/// Listed minimum `output_count`.
+const MIN_OUTPUT_COUNT: f32 = 1.0;
+/// Listed maximum `output_count`.
+const MAX_OUTPUT_COUNT: f32 = 16.0;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MultState {
     pub output_count: usize,
@@ -25,8 +30,8 @@ crate::impl_node_state!(MultState, "Mult", {
         }
     }
     fn set_parameter_fast(&mut self, idx: u32, value: f32) {
-        if idx == 0 {
-            self.output_count = value as usize;
+        if idx == 0 && value.is_finite() {
+            self.output_count = value.clamp(MIN_OUTPUT_COUNT, MAX_OUTPUT_COUNT) as usize;
         }
     }
     fn get_parameter_fast(&self, idx: u32) -> Option<f32> {
@@ -122,9 +127,9 @@ impl MultNode {
     }
     pub fn set_parameter_impl(&mut self, name: &str, value: DataValue) {
         if name == "output_count"
-            && let Some(v) = value.as_control()
+            && let Some(v) = value.as_control().filter(|v| v.is_finite())
         {
-            self.output_count = v as usize;
+            self.output_count = v.clamp(MIN_OUTPUT_COUNT, MAX_OUTPUT_COUNT) as usize;
         }
     }
 
@@ -140,9 +145,15 @@ impl MultNode {
     #[must_use]
     pub fn parameters_impl(&self) -> Vec<crate::graph::ParameterDefinition> {
         vec![
-            crate::graph::ParameterDefinition::new("output_count", "Output Count", 1.0, 16.0, 2.0)
-                .with_step(1.0)
-                .as_integer(),
+            crate::graph::ParameterDefinition::new(
+                "output_count",
+                "Output Count",
+                MIN_OUTPUT_COUNT,
+                MAX_OUTPUT_COUNT,
+                2.0,
+            )
+            .with_step(1.0)
+            .as_integer(),
         ]
     }
 

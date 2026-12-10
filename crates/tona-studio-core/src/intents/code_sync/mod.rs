@@ -62,14 +62,17 @@ fn sync_non_empty_code_lens(state: &mut StudioState) {
     state.transport.time_signature =
         parse_header_meter_signature(&state.code_text).unwrap_or((4_u8, 4_u8));
     let mut next_ws = tonalang::lens::workspace_files_from_source(&state.code_text);
-    tonalang::lens::preserve_workspace_patch_files(&state.workspace_files, &mut next_ws);
+    tonalang::lens::preserve_workspace_companion_files(&state.workspace_files, &mut next_ws);
     let changed = tonalang::lens::diff_workspace_files(&state.workspace_files, &next_ws);
     if !changed.is_empty() {
         state.workspace_rev = state.workspace_rev.saturating_add(1);
     }
     state.last_changed_files = changed;
     state.workspace_files = next_ws;
-    let lens = tonalang::lens::extract_document_lens_arc(&state.code_text);
+    let lens = tonalang::lens::extract_document_lens_arc_with_virtual_files(
+        &state.code_text,
+        &state.workspace_files,
+    );
     sync_state_with_document_lens(state, &lens);
 }
 
@@ -234,7 +237,7 @@ pub fn sync_state_after_song_edit_capturing_undo(
     let mut changed_workspace_prev = Vec::new();
     if refresh_workspace_files {
         let mut next_ws = tonalang::lens::workspace_files_from_source(&state.code_text);
-        tonalang::lens::preserve_workspace_patch_files(&state.workspace_files, &mut next_ws);
+        tonalang::lens::preserve_workspace_companion_files(&state.workspace_files, &mut next_ws);
         let changed = tonalang::lens::diff_workspace_files(&state.workspace_files, &next_ws);
         changed_workspace_prev.reserve(changed.len() + 1);
         for k in &changed {
@@ -257,7 +260,10 @@ pub fn sync_state_after_song_edit_capturing_undo(
     let prev_time_signature = state.transport.time_signature;
     state.transport.time_signature =
         parse_header_meter_signature(&state.code_text).unwrap_or((4_u8, 4_u8));
-    let lens = tonalang::lens::extract_document_lens_arc(&state.code_text);
+    let lens = tonalang::lens::extract_document_lens_arc_with_virtual_files(
+        &state.code_text,
+        &state.workspace_files,
+    );
     let bpb = resolve_source_bpb(&state.code_text, state.transport.time_signature);
     let next_sections = build_sections_from_lens(state, &lens.sections, bpb);
     let prev_sections = Some(core::mem::replace(&mut state.sections, next_sections));

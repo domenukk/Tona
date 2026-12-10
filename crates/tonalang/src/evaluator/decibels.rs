@@ -254,25 +254,70 @@ pub fn decibel_expr_in_env(expr: &Expression, env: &Environment) -> Option<f64> 
     decibel_const_expr(expr, &|ident| env_ident_db_value(ident, env))
 }
 
-/// Updates `__db_unit__<name>` in `env` according to whether `value_expr` evaluates to decibels.
-pub fn sync_binding_db_unit_in_env(name: &str, value_expr: &Expression, env: &mut Environment) {
-    let is_db = decibel_expr_in_env(value_expr, env).is_some();
-    set_or_clear_binding_db_unit_in_env(name, is_db, env);
+/// Environment metadata key prefix tracking bindings bound from a musical division (`1/8`).
+pub const DIVISION_UNIT_ENV_PREFIX: &str = "__division_unit__";
+
+/// Builds the hidden `Environment` metadata key tracking whether `name` holds a musical division.
+#[must_use]
+pub fn division_unit_env_key(name: &str) -> alloc::string::String {
+    alloc::format!("{DIVISION_UNIT_ENV_PREFIX}{name}")
 }
 
-/// Sets or explicitly shadows `__db_unit__<name>` across lexical parent scopes in `env`.
-pub fn set_or_clear_binding_db_unit_in_env(name: &str, is_db: bool, env: &mut Environment) {
-    let key = db_unit_env_key(name);
-    if is_db {
+/// Unit a binding carries beyond its numeric value. A value passed through a variable, a `fn`
+/// parameter or a preset parameter keeps this tag, so `wobble(1/8)` reaching `Lfo(rate: rate)`
+/// converts exactly like the literal `Lfo(rate: 1/8)`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BindingUnit {
+    /// A plain number, note, pattern or node.
+    Plain,
+    /// A decibel value (`-6db`).
+    Decibels,
+    /// A musical division (`1/8`, `3/16`, `1/8t`); the bound number is the fraction of a whole note.
+    MusicalDivision,
+}
+
+impl BindingUnit {
+    /// Unit of `expr` as written, resolving identifiers through the tags in `env`.
+    #[must_use]
+    pub fn of_expr(expr: &Expression, env: &Environment) -> Self {
+        if decibel_expr_in_env(expr, env).is_some() {
+            Self::Decibels
+        } else if musical_division_fraction_in_env(expr, env).is_some() {
+            Self::MusicalDivision
+        } else {
+            Self::Plain
+        }
+    }
+}
+
+/// Sets or shadows one boolean unit tag across lexical parent scopes in `env`.
+fn set_or_shadow_unit_tag(key: alloc::string::String, is_set: bool, env: &mut Environment) {
+    if is_set {
         env.set(key, RuntimeValue::Bool(true));
     } else if matches!(env.get(&key), Some(RuntimeValue::Bool(true))) {
         env.set(key, RuntimeValue::Bool(false));
     }
 }
 
-/// Clears `__db_unit__<name>` in `env` when `name` is bound to a non-decibel runtime value.
+/// Records the unit of binding `name` in `env`, clearing any tag left by an earlier binding.
+pub fn set_binding_unit_in_env(name: &str, unit: BindingUnit, env: &mut Environment) {
+    set_or_shadow_unit_tag(db_unit_env_key(name), unit == BindingUnit::Decibels, env);
+    set_or_shadow_unit_tag(
+        division_unit_env_key(name),
+        unit == BindingUnit::MusicalDivision,
+        env,
+    );
+}
+
+/// Records the unit of binding `name` in `env` from the expression it was bound to.
+pub fn sync_binding_db_unit_in_env(name: &str, value_expr: &Expression, env: &mut Environment) {
+    let unit = BindingUnit::of_expr(value_expr, env);
+    set_binding_unit_in_env(name, unit, env);
+}
+
+/// Clears the unit tags of `name` in `env` when it is bound to a unitless runtime value.
 pub fn clear_binding_db_unit_in_env(name: &str, env: &mut Environment) {
-    set_or_clear_binding_db_unit_in_env(name, false, env);
+    set_binding_unit_in_env(name, BindingUnit::Plain, env);
 }
 
 impl Evaluator {
@@ -312,20 +357,20 @@ impl Evaluator {
                 })
             });
             if let Some(caller_named) = matched_kwarg {
-                let is_db = decibel_expr_in_env(caller_named, caller_env).is_some();
+                let unit = BindingUnit::of_expr(caller_named, caller_env);
                 let val = self.eval_expression(caller_named, caller_env);
                 preset_env.set(param_name.clone(), val);
-                set_or_clear_binding_db_unit_in_env(param_name, is_db, preset_env);
+                set_binding_unit_in_env(param_name, unit, preset_env);
             } else if let Some(caller_pos) = args.get(idx) {
-                let is_db = decibel_expr_in_env(caller_pos, caller_env).is_some();
+                let unit = BindingUnit::of_expr(caller_pos, caller_env);
                 let val = self.eval_expression(caller_pos, caller_env);
                 preset_env.set(param_name.clone(), val);
-                set_or_clear_binding_db_unit_in_env(param_name, is_db, preset_env);
+                set_binding_unit_in_env(param_name, unit, preset_env);
             } else if let Some(def_expr) = header.named_args.get(param_name) {
-                let is_db = decibel_expr_in_env(def_expr, preset_env).is_some();
+                let unit = BindingUnit::of_expr(def_expr, preset_env);
                 let val = self.eval_expression(def_expr, preset_env);
                 preset_env.set(param_name.clone(), val);
-                set_or_clear_binding_db_unit_in_env(param_name, is_db, preset_env);
+                set_binding_unit_in_env(param_name, unit, preset_env);
             }
         }
     }
@@ -404,6 +449,25 @@ fn musical_division_fraction(expr: &Expression) -> Option<f64> {
     }
 }
 
+/// Fraction of a whole note that `expr` denotes: a division literal, or an identifier bound from
+/// one (tracked by [`BindingUnit::MusicalDivision`]).
+#[must_use]
+pub fn musical_division_fraction_in_env(expr: &Expression, env: &Environment) -> Option<f64> {
+    musical_division_fraction(expr).or_else(|| {
+        let Expression::Identifier { name, .. } = expr else {
+            return None;
+        };
+        let name = name.as_str();
+        matches!(
+            env.get(&division_unit_env_key(name)),
+            Some(RuntimeValue::Bool(true))
+        )
+        .then(|| env.get(name).map(RuntimeValue::as_f64))
+        .flatten()
+        .filter(|fraction| *fraction > 0.0)
+    })
+}
+
 /// Converts a tempo-synced musical division literal (`1/4`, `1/8`, `1/12`, `1/16`, `3/16`) into:
 /// - **Hz** (`(bpm / 60.0) / (fraction * 4.0)`) when bound to an LFO rate parameter (`Lfo.rate`,
 ///   `freq`, `frequency`, `speed`, or `lfo_rate` on a synth);
@@ -417,7 +481,36 @@ pub fn tempo_synced_division_literal(
     expr: &Expression,
     bpm: f64,
 ) -> Option<RuntimeValue> {
-    let fraction = musical_division_fraction(expr)?;
+    tempo_synced_division(
+        module_type,
+        param_name,
+        musical_division_fraction(expr)?,
+        bpm,
+    )
+}
+
+/// [`tempo_synced_division_literal`] for an expression that may also be an identifier bound from
+/// a division (a `fn` or preset parameter, or a variable).
+#[must_use]
+pub fn tempo_synced_division_in_env(
+    module_type: &str,
+    param_name: &str,
+    expr: &Expression,
+    bpm: f64,
+    env: &Environment,
+) -> Option<RuntimeValue> {
+    let fraction = musical_division_fraction_in_env(expr, env)?;
+    tempo_synced_division(module_type, param_name, fraction, bpm)
+}
+
+/// Converts `fraction` of a whole note for `param_name` on `module_type` (see
+/// [`tempo_synced_division_literal`]).
+fn tempo_synced_division(
+    module_type: &str,
+    param_name: &str,
+    fraction: f64,
+    bpm: f64,
+) -> Option<RuntimeValue> {
     let safe_bpm = if bpm > 0.0 { bpm } else { FALLBACK_BPM };
     let beats = fraction * BEATS_PER_WHOLE_NOTE;
 
@@ -461,6 +554,23 @@ pub fn tempo_synced_division_literal(
 }
 
 impl Evaluator {
+    /// Converts a literal written in a unit the engine does not take directly: a decibel value
+    /// for a linear-amplitude parameter ([`linear_gain_literal_in_env`]) or a tempo-synced
+    /// musical division for a modulator rate / delay time ([`tempo_synced_division_literal`]).
+    /// Declarations, section assignments and step sequences all convert through this one helper,
+    /// so `wub.rate = 1/16` inside a section means the same as `Lfo(rate: 1/16)`.
+    #[must_use]
+    pub(crate) fn unit_converted_param_literal(
+        &self,
+        module_type: &str,
+        param_name: &str,
+        expr: &Expression,
+        env: &Environment,
+    ) -> Option<RuntimeValue> {
+        linear_gain_literal_in_env(module_type, param_name, expr, env)
+            .or_else(|| tempo_synced_division_in_env(module_type, param_name, expr, self.bpm, env))
+    }
+
     /// Evaluates `expr` as the value of `param_name` on a `module_type` node, converting decibel
     /// literals for linear-amplitude parameters ([`linear_gain_literal`]) and tempo-synced musical
     /// divisions for LFO rate / delay time parameters ([`tempo_synced_division_literal`]).
@@ -471,8 +581,8 @@ impl Evaluator {
         expr: &Expression,
         env: &mut Environment,
     ) -> RuntimeValue {
-        let val = linear_gain_literal_in_env(module_type, param_name, expr, env)
-            .or_else(|| tempo_synced_division_literal(module_type, param_name, expr, self.bpm))
+        let val = self
+            .unit_converted_param_literal(module_type, param_name, expr, env)
             .unwrap_or_else(|| self.eval_expression(expr, env));
         let canonical_mod = crate::audio_engine_bridge::resolve_canonical_module(module_type);
         if let Some(num) =

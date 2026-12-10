@@ -600,7 +600,7 @@ pub fn sync_audio_graph(mut params: SyncAudioGraphParams) {
         }
     }
 
-    params.state.update_topology(TopologyUpdateParams {
+    let invalid_wires = params.state.update_topology(TopologyUpdateParams {
         graph: &params.graph,
         scheduler: &mut params.scheduler,
         backend: &params.backend,
@@ -609,6 +609,9 @@ pub fn sync_audio_graph(mut params: SyncAudioGraphParams) {
         any_spawned,
         defs_changed,
     });
+    if !invalid_wires.is_empty() {
+        prune_invalid_wires_and_notify(&mut params.commands, invalid_wires);
+    }
     sync_master_node(&params.q_nodes, &mut params.state, &params.backend);
 }
 
@@ -807,8 +810,12 @@ impl std::fmt::Debug for TopologyUpdateParams<'_> {
 }
 
 impl SyncState {
-    /// Updates the backend topology.
-    pub fn update_topology(&mut self, params: TopologyUpdateParams<'_>) {
+    /// Updates the backend topology, returning any permanently invalid wires (where both endpoint
+    /// definitions exist yet ports are unknown, incompatible, or form a non-Audio self-loop).
+    pub fn update_topology(
+        &mut self,
+        params: TopologyUpdateParams<'_>,
+    ) -> Vec<(crate::audio::graph::Wire, String)> {
         let node_count = self.scratch_nodes.len();
         let wire_count = params.graph.wires.len();
         let wires_hash = compute_wires_hash(&params.graph.wires);
@@ -819,11 +826,11 @@ impl SyncState {
             && wires_hash == self.last_wires_hash
             && node_count == self.last_node_count
         {
-            return;
+            return Vec::new();
         }
         let engine_nodes: Vec<audio_engine::NodeId> =
             self.scratch_nodes.iter().map(|&id| id.into()).collect();
-        let (engine_wires, has_dropped) =
+        let (engine_wires, has_dropped, invalid_wires) =
             build_engine_wires(&params.graph.wires, params.definitions);
         self.last_wire_count = wire_count;
         self.last_wires_hash = wires_hash;
@@ -844,8 +851,15 @@ impl SyncState {
             }
         }
         params.scheduler.analyze_graph(&engine_nodes, &engine_wires);
+        let valid_graph_wires: Vec<crate::audio::graph::Wire> = params
+            .graph
+            .wires
+            .iter()
+            .filter(|w| !invalid_wires.iter().any(|(bad, _)| bad == *w))
+            .cloned()
+            .collect();
         let render_wires = compute_render_wires(
-            &params.graph.wires,
+            &valid_graph_wires,
             &params.scheduler.execution_order,
             params.definitions,
         );
@@ -865,15 +879,71 @@ impl SyncState {
             CMD_UPDATE_TOPOLOGY,
             None,
         );
+        invalid_wires
     }
 }
 
-/// Converts UI wires to engine wires, filtering out those with missing definitions.
+fn prune_invalid_wires_and_notify(
+    commands: &mut Commands,
+    invalid_wires: Vec<(crate::audio::graph::Wire, String)>,
+) {
+    #[cfg(feature = "std")]
+    let summary = invalid_wires
+        .first()
+        .map(|(_, reason)| format!("Disconnected invalid cable: {reason}"));
+    commands.queue(move |world: &mut World| {
+        for (bad_wire, reason) in &invalid_wires {
+            warn!(
+                "Pruning invalid wire {:?}:{} -> {:?}:{} ({reason})",
+                bad_wire.source_node,
+                bad_wire.source_pin,
+                bad_wire.target_node,
+                bad_wire.target_pin
+            );
+            if let Some(mut graph) = world.get_resource_mut::<crate::audio::graph::AudioGraph>() {
+                graph.remove_wire(
+                    bad_wire.source_node,
+                    &bad_wire.source_pin,
+                    bad_wire.target_node,
+                    &bad_wire.target_pin,
+                );
+            }
+            if let Some(mut state) = world.get_resource_mut::<crate::core::state::TonaRackState>() {
+                state.wires.retain(|w| {
+                    !(w.source_node == bad_wire.source_node.0
+                        && w.source_port == bad_wire.source_pin
+                        && w.dest_node == bad_wire.target_node.0
+                        && w.dest_port == bad_wire.target_pin)
+                });
+            }
+            world.write_message(crate::audio::graph::WireDisconnected(bad_wire.clone()));
+        }
+        #[cfg(feature = "std")]
+        if let Some(msg) = summary {
+            let now = world
+                .get_resource::<Time>()
+                .map_or(0.0, Time::elapsed_secs_f64);
+            if let Some(mut toast) =
+                world.get_resource_mut::<crate::audio::persistence::PersistenceStatusToast>()
+            {
+                toast.set_warning(msg, now);
+            }
+        }
+    });
+}
+
+/// Converts UI wires to engine wires, deferring wires whose endpoint definitions are still spawning
+/// and returning permanently invalid wires (missing/incompatible ports or non-Audio self-loops).
 fn build_engine_wires<S: std::hash::BuildHasher>(
     wires: &[crate::audio::graph::Wire],
     definitions: &HashMap<NodeId, &audio_engine::graph::NodeDefinition, S>,
-) -> (Vec<audio_engine::graph::Wire>, bool) {
+) -> (
+    Vec<audio_engine::graph::Wire>,
+    bool,
+    Vec<(crate::audio::graph::Wire, String)>,
+) {
     let mut had_dropped = false;
+    let mut invalid_wires = Vec::new();
     let engine_wires = wires
         .iter()
         .filter_map(|w| {
@@ -884,20 +954,47 @@ fn build_engine_wires<S: std::hash::BuildHasher>(
                 had_dropped = true;
                 return None;
             };
-            if let Some((output_port, input_port)) = resolve_wire_ports(w, src_def, tgt_def) {
-                Some(audio_engine::graph::Wire {
-                    output_node: w.source_node.into(),
-                    output_port,
-                    input_node: w.target_node.into(),
-                    input_port,
-                })
-            } else {
+            let Some((output_port, input_port)) = resolve_wire_ports(w, src_def, tgt_def) else {
                 had_dropped = true;
-                None
+                let missing_pin = if src_def.outputs.iter().all(|p| p.name != w.source_pin) {
+                    &w.source_pin
+                } else {
+                    &w.target_pin
+                };
+                invalid_wires.push((
+                    w.clone(),
+                    crate::ui::interaction::ConnectionRejectionReason::UnknownPort {
+                        pin: missing_pin.clone(),
+                    }
+                    .ui_message(),
+                ));
+                return None;
+            };
+            let src_types = &src_def.outputs[output_port].data_types;
+            let dst_types = &tgt_def.inputs[input_port].data_types;
+            if let Err(reason) =
+                crate::ui::interaction::connection_rules::validate_directed_port_types(
+                    w.source_node,
+                    &w.source_pin,
+                    src_types,
+                    w.target_node,
+                    &w.target_pin,
+                    dst_types,
+                )
+            {
+                had_dropped = true;
+                invalid_wires.push((w.clone(), reason.ui_message()));
+                return None;
             }
+            Some(audio_engine::graph::Wire {
+                output_node: w.source_node.into(),
+                output_port,
+                input_node: w.target_node.into(),
+                input_port,
+            })
         })
         .collect();
-    (engine_wires, had_dropped)
+    (engine_wires, had_dropped, invalid_wires)
 }
 
 pub fn sync_master_node(q_nodes: &AudioNodeQuery, state: &mut SyncState, backend: &AudioBackend) {

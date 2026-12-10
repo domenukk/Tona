@@ -171,6 +171,7 @@ impl Evaluator {
         }
 
         if let RuntimeValue::Array(ref arr) = obj {
+            self.validate_pattern_transform_args(&method_lower, args, named_args);
             if let Some(result) =
                 self.eval_array_method_call(arr, &method_lower, args, named_args, env)
             {

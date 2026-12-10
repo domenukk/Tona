@@ -17,6 +17,7 @@ import '../sequencer/piano_roll_and_drums_panel.dart';
 import '../../core/view_models/device_chain_view_model.dart';
 import 'center_primary_workspace.dart';
 import 'device_rack_controls.dart' show formatDeviceParamLabel;
+import 'hardware_device_rack_strip.dart' show DeviceCardData;
 import '../visualizers_and_collab/visualizers_collab_and_agent_panel.dart';
 import 'docking_layout_engine.dart';
 import 'live_studio_right_inspector.dart';
@@ -239,6 +240,7 @@ class _AdaptiveStudioViewportState extends State<AdaptiveStudioViewport> {
   void _refreshViewportState(VoidCallback fn) => setState(fn);
   bool _isMobileDeviceDrawerOpen = false;
   bool _isMobileCodeViewOpen = false;
+  bool _lastObservedCodeFirstMode = false;
   CompactThumbSurface _compactSurface = CompactThumbSurface.pads;
   final Map<String, Timer> _pendingDoubleTapTimers = <String, Timer>{};
 
@@ -269,14 +271,40 @@ class _AdaptiveStudioViewportState extends State<AdaptiveStudioViewport> {
   final ValueNotifier<(double, double)> _bodeCurveLiveNotifier =
       ValueNotifier<(double, double)>((1200.0, 0.3));
 
+  void _onControllerCodeFirstChanged() {
+    final isCodeFirst = widget.controller.isCodeFirstMode;
+    if (isCodeFirst == _lastObservedCodeFirstMode) return;
+    _lastObservedCodeFirstMode = isCodeFirst;
+    if (isCodeFirst && !_isMobileCodeViewOpen && mounted) {
+      setState(() {
+        _isMobileCodeViewOpen = true;
+        _isMobileDeviceDrawerOpen = false;
+      });
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    _lastObservedCodeFirstMode = widget.controller.isCodeFirstMode;
+    _isMobileCodeViewOpen = widget.controller.isCodeFirstMode;
+    widget.controller.addListener(_onControllerCodeFirstChanged);
     StudioExportFileSaver.ensureWebDownloadHookRegistered();
   }
 
   @override
+  void didUpdateWidget(covariant AdaptiveStudioViewport oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onControllerCodeFirstChanged);
+      widget.controller.addListener(_onControllerCodeFirstChanged);
+      _onControllerCodeFirstChanged();
+    }
+  }
+
+  @override
   void dispose() {
+    widget.controller.removeListener(_onControllerCodeFirstChanged);
     for (final timer in _pendingDoubleTapTimers.values) {
       timer.cancel();
     }
@@ -806,10 +834,17 @@ class _AdaptiveStudioViewportState extends State<AdaptiveStudioViewport> {
                                   : 'main.tona',
                               syncTrackSelection: false,
                             );
+                          } else if (ctrl.isCodeFirstMode) {
+                            ctrl.setCodePadLayoutMode(CodePadLayoutMode.split);
                           }
                         }),
                     onDoubleTap:
-                        () => setState(() => _isMobileCodeViewOpen = false),
+                        () => setState(() {
+                          _isMobileCodeViewOpen = false;
+                          if (ctrl.isCodeFirstMode) {
+                            ctrl.setCodePadLayoutMode(CodePadLayoutMode.split);
+                          }
+                        }),
                   ),
                   const SizedBox(width: 2.5),
                   buildPill(

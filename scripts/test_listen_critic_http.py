@@ -150,9 +150,8 @@ def test_select_auto_backend_kind_precedence(
         select_auto_backend_kind("/bin/sh", None, has_custom_runner=False)
         is BackendKind.CLI
     )
-    assert (
-        select_auto_backend_kind(None, None, has_custom_runner=False) is BackendKind.CLI
-    )
+    with pytest.raises(CriticError):
+        select_auto_backend_kind(None, None, has_custom_runner=False)
 
     monkeypatch.setenv(OPENAI_API_KEY_ENV, TEST_OPENAI_KEY)
     assert (

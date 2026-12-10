@@ -126,19 +126,24 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
   Widget _buildVideoControlsAndParams(TonaVideoStageState stage) {
     final studioTheme = _effectiveStudioTheme;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(10.0, 2.0, 10.0, 8.0),
+      padding: const EdgeInsets.fromLTRB(10.0, 6.0, 10.0, 10.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          _buildVideoSceneSelector(stage),
-          const SizedBox(height: 2.5),
-          _buildVideoThemeSelector(stage),
-          const SizedBox(height: 2.5),
-          _buildVideoModeSelectors(stage),
-          const SizedBox(height: 2.5),
+          Wrap(
+            spacing: 12.0,
+            runSpacing: 6.0,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: <Widget>[
+              _buildVideoSceneSelector(stage),
+              _buildVideoThemeSelector(stage),
+              ..._buildVideoModeSelectorWidgets(stage),
+            ],
+          ),
+          const SizedBox(height: 8.0),
           Container(
             key: const Key('video_stage_shader_params_card'),
-            padding: const EdgeInsets.symmetric(horizontal: 6.0, vertical: 3.0),
+            padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 4.0),
             decoration: BoxDecoration(
               color: Colors.transparent,
               borderRadius: BorderRadius.circular(5.0),
@@ -155,7 +160,7 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
                     child: Container(
                       key: const Key('video_shader_params_header_badge'),
                       height: 18.0,
-                      padding: const EdgeInsets.symmetric(horizontal: 6.0),
+                      padding: const EdgeInsets.symmetric(horizontal: 4.0),
                       decoration: BoxDecoration(
                         color: Colors.transparent,
                         borderRadius: BorderRadius.circular(5.0),
@@ -183,7 +188,7 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
                     ),
                   ),
                 ),
-                const SizedBox(height: 2.0),
+                const SizedBox(height: 6.0),
                 _buildShaderParamsGrid(),
               ],
             ),
@@ -212,10 +217,11 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
             ? Color.lerp(activeColor, const Color(0xFF0F172A), 0.62)!
             : activeColor;
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 58.0),
+          constraints: const BoxConstraints(minWidth: 46.0),
           child: Align(
             alignment: Alignment.centerLeft,
             child: GestureDetector(
@@ -226,7 +232,7 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
                   'video_row_label_badge_${label.replaceAll(":", "").toLowerCase()}',
                 ),
                 height: 19.0,
-                padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                padding: const EdgeInsets.symmetric(horizontal: 2.0),
                 decoration: BoxDecoration(
                   color: Colors.transparent,
                   borderRadius: BorderRadius.circular(5.0),
@@ -253,7 +259,7 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
             ),
           ),
         ),
-        const SizedBox(width: 8.0),
+        const SizedBox(width: 5.0),
         PopupMenuButton<T>(
           key: rowKey,
           tooltip: label,
@@ -296,10 +302,10 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
                   )
                   .toList(growable: false),
           child: Container(
-            height: 26.0,
+            height: 30.0,
             padding: const EdgeInsets.symmetric(horizontal: 10.0),
             decoration: BoxDecoration(
-              color: studioTheme.card,
+              color: studioTheme.interactiveSurface,
               borderRadius: BorderRadius.circular(5.0),
             ),
             child: Row(
@@ -331,67 +337,60 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
     );
   }
 
-  Widget _buildVideoModeSelectors(TonaVideoStageState stage) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        _buildPillStripRow<TonaVideoSpectrumMode>(
-          label: 'Spectrum',
-          rowKey: const Key('video_spectrum_selector'),
-          keyPrefix: 'video_spectrum',
-          values: TonaVideoSpectrumMode.values,
-          current: stage.spectrumMode,
-          idOf: (m) => m.id,
-          labelOf: (m) => m.label,
-          onSelect:
-              (m) => widget.controller.updateVideoOutStage(
-                stage.copyWith(spectrumMode: m),
-              ),
-          onResetRow:
-              () => widget.controller.updateVideoOutStage(
-                stage.copyWith(
-                  spectrumMode: TonaVideoSpectrumMode.presetDefault,
-                ),
-              ),
-        ),
-        const SizedBox(height: 2.0),
-        _buildPillStripRow<TonaVideoScopeMode>(
-          label: 'Scope',
-          rowKey: const Key('video_scope_selector'),
-          keyPrefix: 'video_scope',
-          values: TonaVideoScopeMode.values,
-          current: stage.scopeMode,
-          idOf: (m) => m.id,
-          labelOf: (m) => m.label,
-          onSelect:
-              (m) => widget.controller.updateVideoOutStage(
-                stage.copyWith(scopeMode: m),
-              ),
-          onResetRow:
-              () => widget.controller.updateVideoOutStage(
-                stage.copyWith(scopeMode: TonaVideoScopeMode.presetDefault),
-              ),
-        ),
-        const SizedBox(height: 2.0),
-        _buildPillStripRow<TonaVideoMirrorMode>(
-          label: 'Mirror',
-          rowKey: const Key('video_mirror_selector'),
-          keyPrefix: 'video_mirror',
-          values: TonaVideoMirrorMode.values,
-          current: stage.mirrorMode,
-          idOf: (m) => m.id,
-          labelOf: (m) => m.label,
-          onSelect:
-              (m) => widget.controller.updateVideoOutStage(
-                stage.copyWith(mirrorMode: m),
-              ),
-          onResetRow:
-              () => widget.controller.updateVideoOutStage(
-                stage.copyWith(mirrorMode: TonaVideoMirrorMode.none),
-              ),
-        ),
-      ],
-    );
+  List<Widget> _buildVideoModeSelectorWidgets(TonaVideoStageState stage) {
+    return <Widget>[
+      _buildPillStripRow<TonaVideoSpectrumMode>(
+        label: 'Spectrum',
+        rowKey: const Key('video_spectrum_selector'),
+        keyPrefix: 'video_spectrum',
+        values: TonaVideoSpectrumMode.values,
+        current: stage.spectrumMode,
+        idOf: (m) => m.id,
+        labelOf: (m) => m.label,
+        onSelect:
+            (m) => widget.controller.updateVideoOutStage(
+              stage.copyWith(spectrumMode: m),
+            ),
+        onResetRow:
+            () => widget.controller.updateVideoOutStage(
+              stage.copyWith(spectrumMode: TonaVideoSpectrumMode.presetDefault),
+            ),
+      ),
+      _buildPillStripRow<TonaVideoScopeMode>(
+        label: 'Scope',
+        rowKey: const Key('video_scope_selector'),
+        keyPrefix: 'video_scope',
+        values: TonaVideoScopeMode.values,
+        current: stage.scopeMode,
+        idOf: (m) => m.id,
+        labelOf: (m) => m.label,
+        onSelect:
+            (m) => widget.controller.updateVideoOutStage(
+              stage.copyWith(scopeMode: m),
+            ),
+        onResetRow:
+            () => widget.controller.updateVideoOutStage(
+              stage.copyWith(scopeMode: TonaVideoScopeMode.presetDefault),
+            ),
+      ),
+      _buildPillStripRow<TonaVideoMirrorMode>(
+        label: 'Mirror',
+        rowKey: const Key('video_mirror_selector'),
+        keyPrefix: 'video_mirror',
+        values: TonaVideoMirrorMode.values,
+        current: stage.mirrorMode,
+        idOf: (m) => m.id,
+        labelOf: (m) => m.label,
+        onSelect:
+            (m) => widget.controller.updateVideoOutStage(
+              stage.copyWith(mirrorMode: m),
+            ),
+        onResetRow:
+            () => widget.controller.updateVideoOutStage(
+              stage.copyWith(mirrorMode: TonaVideoMirrorMode.none),
+            ),
+      ),
+    ];
   }
 
   Widget _buildVideoSceneSelector(TonaVideoStageState stage) =>
@@ -479,8 +478,31 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
     'Transit',
   ];
 
-  /// Indices duplicating the Spectrum (6), Scope (7), Theme (8), and Mirror (12) mode pill strips.
-  static const Set<int> _kDuplicateModeSliderIndices = <int>{6, 7, 8, 12};
+  /// Core performance controls (Bloom, React, Speed, Zoom, Rotate, Kaleido, Vignette, Contrast).
+  static const List<int> _kPrimaryShaderParamIndices = <int>[
+    0,
+    2,
+    13,
+    4,
+    5,
+    1,
+    11,
+    14,
+  ];
+
+  /// Secondary FX & transitions (Shake, Hue, Chroma, Strobe, Morph, Target, Mix, Transit).
+  static const List<int> _kSecondaryShaderParamIndices = <int>[
+    3,
+    9,
+    10,
+    15,
+    16,
+    17,
+    18,
+    19,
+  ];
+
+  static const double _kShaderSliderWheelStep = 0.02;
 
   static const Set<String> _kVideoOwnerIds = <String>{
     'video',
@@ -499,22 +521,25 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
   void _commitShaderParamToScript(int index, double v) {
     final clamped = v.clamp(0.0, 1.0);
     _shaderParams[index] = clamped;
+    _publishShaderParams();
     final paramName =
         index < _kShaderParamNames.length
             ? _kShaderParamNames[index]
             : 'param_$index';
-    widget.controller.setLiveNodeParameter(
-      StudioNodeKeys.stage,
-      paramName,
-      clamped,
-    );
+    if (!kIsWeb) {
+      widget.controller.setLiveNodeParameter(
+        StudioNodeKeys.stage,
+        paramName,
+        clamped,
+      );
+    }
     final stage = widget.controller.videoStageState;
-    if (index == 0) {
+    if (index == VideoShaderParamIndices.bloom) {
       widget.controller.updateVideoOutStage(stage.copyWith(bloom: clamped));
       _requestPausedNativeFramePoll();
       return;
     }
-    if (index == 15) {
+    if (index == VideoShaderParamIndices.strobe) {
       widget.controller.updateVideoOutStage(stage.copyWith(strobe: clamped));
       _requestPausedNativeFramePoll();
       return;
@@ -544,157 +569,293 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
     _requestPausedNativeFramePoll();
   }
 
+  void _applyLiveShaderParam(int index, String paramName, double v) {
+    _shaderParams[index] = v;
+    _publishShaderParams();
+    if (!kIsWeb) {
+      widget.controller.setLiveNodeParameter(
+        StudioNodeKeys.stage,
+        paramName,
+        v,
+      );
+      _requestPausedNativeFramePoll();
+    }
+    if (index == VideoShaderParamIndices.bloom) {
+      widget.controller.updateVideoOutStageLive(
+        widget.controller.videoStageState.copyWith(bloom: v),
+      );
+    } else if (index == VideoShaderParamIndices.strobe) {
+      widget.controller.updateVideoOutStageLive(
+        widget.controller.videoStageState.copyWith(strobe: v),
+      );
+    }
+  }
+
   Widget _buildShaderParamsGrid() {
     final studioTheme = _effectiveStudioTheme;
     final isLightMode = _isLightControlTheme(studioTheme);
     final activeCyan =
         isLightMode ? const Color(0xFF0369A1) : AppConstants.accentCyan;
-    final visibleIndices = <int>[
-      for (int i = 0; i < 20; i++)
-        if (!_kDuplicateModeSliderIndices.contains(i)) i,
-    ];
-    return Wrap(
-      spacing: 3.0,
-      runSpacing: 1.5,
-      children: <Widget>[
-        for (final int i in visibleIndices)
-          Builder(
-            builder: (BuildContext context) {
-              final label = _kShaderParamShortLabels[i];
-              final paramName = _kShaderParamNames[i];
-              final curVal = _shaderParams[i];
-              final isZero = curVal <= 0.005;
-              final sliderAccent =
-                  isZero ? studioTheme.secondaryText : activeCyan;
-              return Tooltip(
-                message: '$label ($paramName)',
-                child: SizedBox(
-                  width: 112.0,
-                  height: 16.0,
-                  child: Row(
-                    children: <Widget>[
-                      GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onDoubleTap: () {
-                          final defVal =
-                              i == 0 ? 0.35 : (i == 15 ? 0.20 : 0.50);
-                          _updateStageState(() => _shaderParams[i] = defVal);
-                          _commitShaderParamToScript(i, defVal);
-                        },
-                        child: KeyedSubtree(
-                          key:
-                              i == 0
-                                  ? const Key('video_macro_label_badge_bloom')
-                                  : (i == 15
-                                      ? const Key(
-                                        'video_macro_label_badge_strobe',
-                                      )
-                                      : null),
-                          child: KeyedSubtree(
-                            key:
-                                i == 0
-                                    ? const Key('video_macro_badge_bloom')
-                                    : (i == 15
-                                        ? const Key('video_macro_badge_strobe')
-                                        : null),
-                            child: Container(
-                              key: Key('shader_param_label_badge_p$i'),
-                              height: 14.0,
-                              constraints: const BoxConstraints(
-                                minWidth: 58.0,
-                                minHeight: 14.0,
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 2.0,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.transparent,
-                                borderRadius: BorderRadius.circular(5.0),
-                                border: Border.all(
-                                  color: Colors.transparent,
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: Center(
-                                widthFactor: 1.0,
-                                child: Text(
-                                  label,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  overflow: TextOverflow.clip,
-                                  style: TextStyle(
-                                    fontFamily: AppConstants.monoFontFamily,
-                                    fontSize: 10.0,
-                                    height: 1.0,
-                                    letterSpacing: -0.45,
-                                    fontFeatures: const <FontFeature>[
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                    color: studioTheme.secondaryText,
-                                  ),
-                                ),
-                              ),
+    final isTouchCompact = MediaQuery.sizeOf(context).width < 1100.0;
+    final tileHeight = isTouchCompact ? 38.0 : 32.0;
+    const double minTileWidth = 204.0;
+    const double colGap = 14.0;
+    const double rowGap = 4.0;
+    return ValueListenableBuilder<List<double>>(
+      valueListenable: _shaderParamsNotifier,
+      builder: (BuildContext context, List<double> liveParams, _) {
+        return LayoutBuilder(
+          builder: (BuildContext _, BoxConstraints constraints) {
+            final maxW =
+                constraints.maxWidth.isFinite ? constraints.maxWidth : 440.0;
+            final cols = math
+                .max(1, ((maxW + colGap) / (minTileWidth + colGap)).floor())
+                .clamp(1, 3);
+            final tileWidth = ((maxW - (cols - 1) * colGap) / cols).clamp(
+              140.0,
+              320.0,
+            );
+            Widget buildGroup(List<int> indices) => Wrap(
+              spacing: colGap,
+              runSpacing: rowGap,
+              children: <Widget>[
+                for (final int i in indices)
+                  _buildTactileShaderTile(
+                    index: i,
+                    curVal:
+                        i < liveParams.length
+                            ? liveParams[i]
+                            : kDefaultVideoShaderParams[i],
+                    tileWidth: tileWidth,
+                    tileHeight: tileHeight,
+                    studioTheme: studioTheme,
+                    isLightMode: isLightMode,
+                    activeCyan: activeCyan,
+                  ),
+              ],
+            );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                buildGroup(_kPrimaryShaderParamIndices),
+                const SizedBox(height: 10.0),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TonaZeroLatencyTap.ink(
+                    gestureKey: const Key('video_shader_fx_group_toggle'),
+                    onTap: _toggleAdvancedShaderFx,
+                    borderRadius: BorderRadius.circular(5.0),
+                    child: Container(
+                      height: 24.0,
+                      padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          TonaSvgIcon(
+                            _showAdvancedShaderFx
+                                ? TonaIcon.chevronDown
+                                : TonaIcon.chevronRight,
+                            size: 11.0,
+                            color: studioTheme.secondaryText,
+                            excludeSemantics: true,
+                          ),
+                          const SizedBox(width: 4.0),
+                          Text(
+                            'FX & Transitions',
+                            style: TextStyle(
+                              fontFamily: AppConstants.monoFontFamily,
+                              fontSize: 10.0,
+                              height: 1.0,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const <FontFeature>[
+                                FontFeature.tabularFigures(),
+                              ],
+                              color: studioTheme.secondaryText,
                             ),
                           ),
-                        ),
+                        ],
                       ),
-                      Expanded(
-                        child: SliderTheme(
-                          data: SliderTheme.of(context).copyWith(
-                            trackHeight: 1.5,
-                            thumbShape: const RoundSliderThumbShape(
-                              enabledThumbRadius: 3.5,
-                            ),
-                            overlayShape: SliderComponentShape.noOverlay,
-                            activeTrackColor: sliderAccent,
-                            inactiveTrackColor: studioTheme.divider,
-                            thumbColor: sliderAccent,
-                          ),
-                          child: KeyedSubtree(
-                            key:
-                                i == 0
-                                    ? BottomDetailTrayKeys.videoBloomSlider
-                                    : (i == 15
-                                        ? BottomDetailTrayKeys.videoStrobeSlider
-                                        : null),
-                            child: Slider(
-                              key: Key('shader_param_p$i'),
-                              value: curVal,
-                              onChanged: (double v) {
-                                _updateStageState(() => _shaderParams[i] = v);
-                                widget.controller.setLiveNodeParameter(
-                                  StudioNodeKeys.stage,
-                                  paramName,
-                                  v,
-                                );
-                                if (i == 0) {
-                                  widget.controller.updateVideoOutStageLive(
-                                    widget.controller.videoStageState.copyWith(
-                                      bloom: v,
-                                    ),
-                                  );
-                                } else if (i == 15) {
-                                  widget.controller.updateVideoOutStageLive(
-                                    widget.controller.videoStageState.copyWith(
-                                      strobe: v,
-                                    ),
-                                  );
-                                }
-                              },
-                              onChangeEnd:
-                                  (double v) =>
-                                      _commitShaderParamToScript(i, v),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              );
-            },
-          ),
-      ],
+                if (_showAdvancedShaderFx) ...<Widget>[
+                  const SizedBox(height: 4.0),
+                  buildGroup(_kSecondaryShaderParamIndices),
+                ],
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildTactileShaderTile({
+    required int index,
+    required double curVal,
+    required double tileWidth,
+    required double tileHeight,
+    required StudioThemeData studioTheme,
+    required bool isLightMode,
+    required Color activeCyan,
+  }) {
+    final label = _kShaderParamShortLabels[index];
+    final paramName = _kShaderParamNames[index];
+    final defaultVal = kDefaultVideoShaderParams[index];
+    final isZero = curVal <= 0.005;
+    final sliderAccent = isZero ? studioTheme.secondaryText : activeCyan;
+    final trackBg =
+        isLightMode ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A);
+    final tickColor =
+        isLightMode
+            ? const Color(0xFF64748B).withValues(alpha: 0.55)
+            : Colors.white.withValues(alpha: 0.28);
+    final (Key? labelKey, Key? badgeKey, Key? sliderKey) = switch (index) {
+      VideoShaderParamIndices.bloom => (
+        const Key('video_macro_label_badge_bloom'),
+        const Key('video_macro_badge_bloom'),
+        BottomDetailTrayKeys.videoBloomSlider,
+      ),
+      VideoShaderParamIndices.strobe => (
+        const Key('video_macro_label_badge_strobe'),
+        const Key('video_macro_badge_strobe'),
+        BottomDetailTrayKeys.videoStrobeSlider,
+      ),
+      _ => (null, null, null),
+    };
+    final Widget labelWidget = Container(
+      key: Key('shader_param_label_badge_p$index'),
+      height: 22.0,
+      constraints: const BoxConstraints(minWidth: 54.0, minHeight: 20.0),
+      padding: const EdgeInsets.symmetric(horizontal: 2.0),
+      decoration: BoxDecoration(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(5.0),
+      ),
+      alignment: Alignment.centerLeft,
+      child: Text(
+        label,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.clip,
+        style: TextStyle(
+          fontFamily: AppConstants.monoFontFamily,
+          fontSize: 10.0,
+          height: 1.0,
+          letterSpacing: -0.2,
+          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+          color: isZero ? studioTheme.secondaryText : studioTheme.primaryText,
+        ),
+      ),
+    );
+    return Tooltip(
+      message:
+          '$label ($paramName) · Drag, scroll wheel, or double-tap label to reset',
+      child: SizedBox(
+        width: tileWidth,
+        height: tileHeight,
+        child: Row(
+          children: <Widget>[
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onDoubleTap: () {
+                _applyLiveShaderParam(index, paramName, defaultVal);
+                _commitShaderParamToScript(index, defaultVal);
+              },
+              child:
+                  labelKey != null
+                      ? KeyedSubtree(
+                        key: labelKey,
+                        child: KeyedSubtree(key: badgeKey, child: labelWidget),
+                      )
+                      : labelWidget,
+            ),
+            const SizedBox(width: 4.0),
+            Expanded(
+              child: Listener(
+                onPointerSignal: (PointerSignalEvent event) {
+                  if (event is! PointerScrollEvent ||
+                      HardwareKeyboard.instance.isShiftPressed) {
+                    return;
+                  }
+                  final dy = event.scrollDelta.dy;
+                  if (dy.abs() < 0.1 || dy.abs() < event.scrollDelta.dx.abs()) {
+                    return;
+                  }
+                  final step =
+                      dy < 0.0
+                          ? _kShaderSliderWheelStep
+                          : -_kShaderSliderWheelStep;
+                  final rounded =
+                      ((curVal + step).clamp(0.0, 1.0) * 100.0).round() / 100.0;
+                  _applyLiveShaderParam(index, paramName, rounded);
+                  _commitShaderParamToScript(index, rounded);
+                },
+                child: Builder(
+                  builder: (BuildContext tileCtx) {
+                    final slider = Slider(
+                      key: Key('shader_param_p$index'),
+                      value: curVal,
+                      onChanged:
+                          (double v) =>
+                              _applyLiveShaderParam(index, paramName, v),
+                      onChangeEnd:
+                          (double v) => _commitShaderParamToScript(index, v),
+                    );
+                    return SliderTheme(
+                      data: SliderTheme.of(tileCtx).copyWith(
+                        trackHeight: 6.0,
+                        trackShape: TactileCapsuleSliderTrackShape(
+                          defaultValue: defaultVal,
+                          tickColor: tickColor,
+                        ),
+                        thumbShape: TactileCapsuleSliderThumbShape(
+                          coreColor:
+                              isLightMode
+                                  ? Colors.white
+                                  : studioTheme.background,
+                        ),
+                        overlayShape: SliderComponentShape.noOverlay,
+                        activeTrackColor: sliderAccent.withValues(
+                          alpha: isZero ? 0.45 : 0.85,
+                        ),
+                        inactiveTrackColor: trackBg,
+                        thumbColor: sliderAccent,
+                      ),
+                      child:
+                          sliderKey != null
+                              ? KeyedSubtree(key: sliderKey, child: slider)
+                              : slider,
+                    );
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 4.0),
+            SizedBox(
+              width: 32.0,
+              child: Text(
+                '${(curVal * 100).round()}%',
+                textAlign: TextAlign.right,
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: AppConstants.monoFontFamily,
+                  fontSize: 10.0,
+                  height: 1.0,
+                  fontWeight: isZero ? FontWeight.w400 : FontWeight.w600,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                  color:
+                      isZero
+                          ? studioTheme.secondaryText.withValues(alpha: 0.68)
+                          : studioTheme.primaryText,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

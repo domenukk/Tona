@@ -1,53 +1,33 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
-  <defs>
-    <linearGradient id="vs_bg" x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#141C2E"/>
-      <stop offset="55%" stop-color="#0B0F19"/>
-      <stop offset="100%" stop-color="#070A11"/>
-    </linearGradient>
-    <linearGradient id="vs_rim" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.65"/>
-      <stop offset="50%" stop-color="#2DD4BF" stop-opacity="0.25"/>
-      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.55"/>
-    </linearGradient>
-    <linearGradient id="vs_wave" x1="13" y1="20" x2="51" y2="28" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="48%" stop-color="#2DD4BF"/>
-      <stop offset="100%" stop-color="#F59E0B"/>
-    </linearGradient>
-    <linearGradient id="vs_glow" x1="13" y1="14" x2="51" y2="48" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.24"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Anodized Obsidian Studio Chassis Squircle -->
-  <rect x="2.5" y="2.5" width="59" height="59" rx="14" fill="url(#vs_bg)" stroke="url(#vs_rim)" stroke-width="2"/>
-  <rect x="6" y="6" width="52" height="52" rx="10.5" stroke="#1E293B" stroke-width="1" stroke-opacity="0.7"/>
-
-  <!-- Subtle Harmonic Spectrum Bars -->
-  <line x1="22" y1="36" x2="22" y2="46" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-opacity="0.22"/>
-  <line x1="28" y1="28" x2="28" y2="46" stroke="#38BDF8" stroke-width="2" stroke-linecap="round" stroke-opacity="0.25"/>
-  <line x1="34" y1="24" x2="34" y2="44" stroke="#2DD4BF" stroke-width="2" stroke-linecap="round" stroke-opacity="0.25"/>
-  <line x1="40" y1="16" x2="40" y2="42" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-opacity="0.25"/>
-
-  <!-- Left & Right Tona Code Braces { } -->
-  <path d="M13.5 19C10.8 19 9.5 20.3 9.5 23V28.2C9.5 30.2 8.2 31.4 6.8 32C8.2 32.6 9.5 33.8 9.5 35.8V41C9.5 43.7 10.8 45 13.5 45"
-        stroke="#2DD4BF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.72"/>
-  <path d="M50.5 19C53.2 19 54.5 20.3 54.5 23V28.2C54.5 30.2 55.8 31.4 57.2 32C55.8 32.6 54.5 33.8 54.5 35.8V41C54.5 43.7 53.2 45 50.5 45"
-        stroke="#2DD4BF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.72"/>
-
-  <!-- Outer Glow for V-Wave Oscillator Trace -->
-  <path d="M14.5 23H19.5L27.5 46L40 16L45.5 32H50"
-        stroke="url(#vs_glow)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-
-  <!-- Primary V-Wave Resonant Oscillator Monogram -->
-  <path d="M14.5 23H19.5L27.5 46L40 16L45.5 32H50"
-        stroke="url(#vs_wave)" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
-
-  <!-- Sub-Bass Vertex & Resonant Filter Peak Nodes -->
-  <circle cx="27.5" cy="46" r="3.2" fill="#38BDF8"/>
-  <circle cx="27.5" cy="46" r="1.4" fill="#E0F2FE"/>
-  <circle cx="40" cy="16" r="3.8" fill="#F59E0B"/>
-  <circle cx="40" cy="16" r="1.7" fill="#FFFBEB"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <ellipse cx="116" cy="204" rx="90" ry="31" fill="#09131D" fill-opacity="0.22" />
+  <path d="M 178 138 C 200 137 214 127 232 97 C 235.5 91 243 94.5 240.5 101.5 C 234.5 117 228 131 222.5 142 C 229.5 150.5 237 162.5 243 176.5 C 245.5 183 238 187 234 181 C 214 154 199 154 176 155 Z" fill="#E8623C" />
+  <path d="M 192 145 C 206 143 216 134 229 112" stroke="#F6C453" stroke-width="4" stroke-linecap="round" />
+  <path d="M 26 147 L 26 158 A 88 58 0 0 0 202 158 L 202 147 Z" fill="#BCCAD8" />
+  <path d="M 26 104 L 26 149 A 88 58 0 0 0 202 149 L 202 104 Z" fill="#175C85" />
+  <path d="M 114 104 L 114 207 A 88 58 0 0 0 202 149 L 202 104 Z" fill="#2376A6" fill-opacity="0.42" />
+  <path d="M 26 117 A 88 58 0 0 0 202 117 L 202 137 A 88 58 0 0 1 26 137 Z" fill="#F4B83A" />
+  <path d="M 92 178.5 L 102.5 183.2 C 111.5 177.5 125.5 177.5 135.5 185 C 125.5 192.5 111.5 192.5 102.5 186.8 L 92 191.5 L 96.2 185 Z" fill="#0F2233" />
+  <ellipse cx="114" cy="104" rx="91" ry="60.1" fill="#C2CFD9" />
+  <ellipse cx="114" cy="104" rx="88" ry="58.1" fill="#F2F5F8" />
+  <ellipse cx="114" cy="104" rx="82" ry="54.1" fill="#0F2233" />
+  <g transform="translate(114 104) scale(1 0.66)">
+    <circle cx="0" cy="0" r="78" fill="#FAF4E8" />
+    <circle cx="0" cy="0" r="70" fill="#142536" />
+    <path stroke="#E8623C" stroke-width="10.5" stroke-linecap="round" d="M 11.33 -53.31 A 54.5 54.5 0 0 1 30.48 45.18" />
+    <path stroke="#E8623C" stroke-width="10.5" stroke-linecap="round" d="M -11.33 53.31 A 54.5 54.5 0 0 1 -30.48 -45.18" />
+    <path stroke="#FAF4E8" stroke-width="5.8" stroke-linecap="round" d="M 29.34 -29.34 A 41.5 41.5 0 0 1 34.8 22.6" />
+    <path stroke="#FAF4E8" stroke-width="5.8" stroke-linecap="round" d="M -29.34 29.34 A 41.5 41.5 0 0 1 -34.8 -22.6" />
+    <circle cx="0" cy="0" r="29.5" fill="#F4B83A" />
+  </g>
+  <g transform="translate(114.5 104) scale(0.90 0.78)">
+    <ellipse cx="-4.4" cy="9.4" rx="8.8" ry="6.5" transform="rotate(-22 -4.4 9.4)" fill="#0F2233" />
+    <rect x="1.0" y="-16.8" width="5.4" height="26.0" rx="2.3" fill="#0F2233" />
+    <path fill="#0F2233" d="M 3.8 -16.8 C 11.8 -15.2 17.2 -9.8 17.2 -2.0 C 17.2 1.8 15.0 4.6 12.6 6.0 C 11.7 6.5 10.7 5.6 11.2 4.5 C 12.4 1.6 11.9 -3.2 6.0 -7.2 Z" />
+  </g>
+  <g transform="translate(62 69) rotate(-33)">
+    <rect x="-25" y="-15" width="42" height="30" rx="14" fill="#0F2233" />
+    <rect x="-21" y="-11" width="34" height="22" rx="10" fill="#F4B83A" />
+    <rect x="-15" y="-6" width="15" height="12" rx="5.5" fill="#0F2233" />
+    <circle cx="6" cy="0" r="4" fill="#0F2233" />
+  </g>
 </svg>

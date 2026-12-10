@@ -394,14 +394,22 @@ test.describe('GitHub Pages Headerless SPA Verification (`tonarack` standalone +
         });
 
       // Verify main.dart.wasm and tona_studio_wasm_bg.wasm were fetched with 200 OK AT MOST ONCE on cold boot!
-      const mainDart200Count = server
-        .requests()
-        .filter((r) => r.status === 200 && r.url.endsWith('/main.dart.wasm')).length;
-      const studioWasm200Count = server
-        .requests()
-        .filter((r) => r.status === 200 && r.url.endsWith('/pkg/tona_studio_wasm_bg.wasm')).length;
-      expect(mainDart200Count).toBe(1);
-      expect(studioWasm200Count).toBe(1);
+      await expect
+        .poll(
+          () => ({
+            mainDart200Count: server!
+              .requests()
+              .filter((r) => r.status === 200 && r.url.split('?')[0].endsWith('/main.dart.wasm'))
+              .length,
+            studioWasm200Count: server!
+              .requests()
+              .filter((r) =>
+                r.status === 200 && r.url.split('?')[0].endsWith('/pkg/tona_studio_wasm_bg.wasm'),
+              ).length,
+          }),
+          { timeout: 15_000 },
+        )
+        .toEqual({ mainDart200Count: 1, studioWasm200Count: 1 });
 
       // Verify an embedded TonaRack iframe (`modular_synth.html?embed=1`) inherits crossOriginIsolated + Rayon worker pool!
       await page.evaluate(() => {

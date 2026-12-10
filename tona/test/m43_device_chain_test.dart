@@ -488,7 +488,7 @@ empty_track = PolySynth()
                   startChar: 0,
                   endChar: 8,
                   rawValue: 3200.0,
-                  unit: TonaNumberUnit.hz,
+                  unit: TonaUnit.hz,
                   targetParamName: 'cutoff',
                 ),
                 onValueChanged: (_) {},

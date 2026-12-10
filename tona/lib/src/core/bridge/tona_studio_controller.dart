@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 import '../../features/arranger/sample_timeline_clip_view.dart'
     hide AutomationCurveShape;
@@ -85,6 +86,7 @@ part 'tona_studio_controller_sequence_loop_part.dart';
 part 'tona_studio_controller_arranger_delegates_part.dart';
 part 'tona_studio_controller_detail_delegates.dart';
 part 'tona_studio_controller_detail_sample_part.dart';
+part 'tona_studio_controller_sample_waveform_part.dart';
 part 'tona_studio_controller_io_delegates.dart';
 part 'tona_studio_controller_comping_part.dart';
 part 'tona_studio_controller_io_script_part.dart';
@@ -94,6 +96,7 @@ part 'tona_studio_controller_projects_part.dart';
 part 'tona_studio_controller_ast_delegates.dart';
 part 'tona_studio_controller_store_sync_part.dart';
 part 'tona_studio_controller_bridge_sync_part.dart';
+part 'tona_studio_incoming_url_part.dart';
 part 'tona_studio_controller_intent_lowering_part.dart';
 part 'tona_studio_controller_intent_lowering_mix_part.dart';
 part 'tona_studio_controller_timeline_clips_part.dart';
@@ -105,6 +108,8 @@ part 'tona_studio_controller_automation_part.dart';
 part 'tona_studio_controller_multi_clip_part.dart';
 part 'tona_studio_controller_live_commands_part.dart';
 part 'tona_studio_controller_accessors_part.dart';
+part 'tona_studio_controller_missing_capabilities_part.dart';
+part 'tona_studio_controller_presets_and_examples_part.dart';
 
 /// Central facade coordinating Tona Studio UI components, view models, and the Rust SSOT (`Track MC.6`).
 class TonaStudioController extends ChangeNotifier {
@@ -337,6 +342,14 @@ class TonaStudioController extends ChangeNotifier {
   int _spectralConsumerCount = 0;
   bool _appBackgroundPaused = false;
   int _postStopSettleTicksRemaining = 0;
+  int _pendingRemoteWebBridgeSyncCount = 0;
+
+  /// True while an async remote `load_script` round-trip is in flight on `webBridge`.
+  bool get isPendingRemoteWebBridgeSync => _pendingRemoteWebBridgeSyncCount > 0;
+
+  /// Non-null when an incoming URL song requires user confirmation before replacing existing work.
+  final ValueNotifier<IncomingSongLoadRequest?> pendingIncomingSongPrompt =
+      ValueNotifier<IncomingSongLoadRequest?>(null);
 
   bool get hasActiveSpectralConsumer => _spectralConsumerCount > 0;
 
@@ -460,9 +473,15 @@ class TonaStudioController extends ChangeNotifier {
     if (_isDisposed) return;
     final nowPlaying = transport.isPlaying;
     final transitionedToPlay = !_lastObservedTransportPlaying && nowPlaying;
+    final transitionedToStop = _lastObservedTransportPlaying && !nowPlaying;
     _lastObservedTransportPlaying = nowPlaying;
     if (transitionedToPlay) {
       flushPendingCodeEditorSync();
+    } else if (transitionedToStop &&
+        _pendingAudioReloadAfterLiveScrub &&
+        _sourceCode.trim().isNotEmpty) {
+      _pendingAudioReloadAfterLiveScrub = false;
+      _webAudio.loadScript(_sourceCode);
     }
     if (!_isSyncingZoom &&
         (arranger.pxPerBeat - _lastObservedArrangerPxPerBeat).abs() > 1e-4) {
@@ -693,6 +712,12 @@ class TonaStudioController extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   int _bridgeApplyGeneration = 0;
 
+  MissingCapabilityPolicy _missingCapabilityPolicy =
+      MissingCapabilityPolicy.error;
+  bool _isDownloadingVocalModel = false;
+  String? _vocalModelDownloadStatus;
+  String? _dismissedMissingCapabilitySignature;
+
   String? _activeOpenCommentPinId;
   String? get activeOpenCommentPinId => _activeOpenCommentPinId;
 
@@ -713,8 +738,13 @@ class TonaStudioController extends ChangeNotifier {
   String get sessionHash => _sessionHash;
 
   TonaVideoStageState _videoStageState = TonaVideoStageState.initial;
+  final ValueNotifier<TonaVideoStageState> videoStageNotifier =
+      ValueNotifier<TonaVideoStageState>(TonaVideoStageState.initial);
   bool _visualizerDeckExpanded = true;
   bool _videoSubsystemEnabled = true;
+  bool _skipNextWebAudioReloadIfPlaying = false;
+  bool _skipNextWebAudioReloadVisualOnly = false;
+  bool _pendingAudioReloadAfterLiveScrub = false;
 
   TonaVideoStageState get videoStageState => _videoStageState;
   bool get visualizerDeckExpanded => _visualizerDeckExpanded;
@@ -743,8 +773,13 @@ class TonaStudioController extends ChangeNotifier {
   List<ModuleCatalogEntry> _moduleCatalog = const <ModuleCatalogEntry>[];
   List<String> _supportedScales = const <String>[];
   List<TonaPresetEntry> _presets = const <TonaPresetEntry>[];
-  String _activePresetName = 'Starter Groove';
-  String _lastLoadedPresetName = 'Starter Groove';
+  List<TonaPresetEntry> _examplePresets = const <TonaPresetEntry>[];
+  List<TonaPresetEntry> _userSongPresets = const <TonaPresetEntry>[];
+  List<StdlibCatalogEntry> _stdlibCatalog = const <StdlibCatalogEntry>[];
+  Future<void>? _examplesCatalogLoadFuture;
+  String _lastHydratedSongPrefsJson = '';
+  String _activePresetName = AppConstants.defaultStarterProjectName;
+  String _lastLoadedPresetName = AppConstants.defaultStarterProjectName;
   String get activePresetName => _activePresetName;
   VoidCallback? _pendingEditorFlushCallback;
 
@@ -756,6 +791,10 @@ class TonaStudioController extends ChangeNotifier {
   int _cursorByteOffset = 0, _activeLineNumber = 1;
   int _explicitFocusScriptSeq = 0;
   int get explicitFocusScriptSeq => _explicitFocusScriptSeq;
+  final ValueNotifier<TonaCodeSelectionAnchor?> activeCodeAnchorNotifier =
+      ValueNotifier<TonaCodeSelectionAnchor?>(null);
+  TonaCodeSelectionAnchor? get activeCodeAnchor =>
+      activeCodeAnchorNotifier.value;
   bool _scaleLockEnabled = true, _inCodeLineFilterEnabled = false;
 
   /// The canonical full song source shown by default in the Code view.
@@ -776,7 +815,14 @@ class TonaStudioController extends ChangeNotifier {
   final Map<String, String> _stemBufferMainSnapshots = <String, String>{};
 
   final List<String> _workspaceTrackFiles = <String>['main.tona'];
-  bool _dualStackedDetailVisible = false, _codeDrawerVisible = true;
+  bool _dualStackedDetailVisible = false,
+      _codeDrawerVisible = true,
+      _videoStageMode = false;
+  CodePadLayoutMode _codePadLayoutMode = CodePadLayoutMode.split;
+  CodePadInteractionMode _codePadInteractionMode = CodePadInteractionMode.edit;
+  bool? _preCodeFirstLeftCollapsed;
+  bool? _preCodeFirstRightCollapsed;
+  bool? _preCodeFirstBottomCollapsed;
   Timer? _telemetryTimer;
   final Stopwatch _playbackStopwatch = Stopwatch();
   double _anchorBeat = 0.0;
@@ -822,6 +868,11 @@ class TonaStudioController extends ChangeNotifier {
     if (code == null || code.isEmpty) return false;
     final trimmed = code.trimLeft();
     if (trimmed.startsWith('// Track file:')) return true;
+    if (trimmed.startsWith('bpm: 128\nroot: C3\nscale: #minor') &&
+        trimmed.contains('clap [x(3, 8)]') &&
+        trimmed.contains('lead.cutoff 3.6khz -> 8.8khz over 4bars')) {
+      return true;
+    }
     return trimmed.contains('#intro 4.bars') &&
         (trimmed.contains('[x . . .') ||
             trimmed.contains('[C2 . C2 .') ||
@@ -857,29 +908,7 @@ class TonaStudioController extends ChangeNotifier {
 
   @override
   void dispose() {
-    _isDisposed = true;
-    _releaseInFlightBridgeMutations();
-    stopSixtyFpsTelemetry();
-    telemetryNotifier.dispose();
-    saveStateNotifier.dispose();
-    keymapController.dispose();
-    zoomController.dispose();
-    dockingEngine.dispose();
-    store.dispose();
-    transport.dispose();
-    arranger.dispose();
-    mixer.dispose();
-    deviceChain.dispose();
-    detailEditor.dispose();
-    live.dispose();
-    aiChat.dispose();
-    collab.dispose();
-    preferencesViewModel.dispose();
-    _nativeBridgeSub?.cancel();
-    _webBridgeSub?.cancel();
-    disposeCollabSampleCasBindings();
-    webBridge?.dispose();
-    bridge.dispose();
+    _disposeControllerResources();
     super.dispose();
   }
 }

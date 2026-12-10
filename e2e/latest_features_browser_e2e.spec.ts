@@ -2,6 +2,10 @@ import { test, expect, type Page } from '@playwright/test';
 import { spawn, type ChildProcess } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import {
+  ensureTonbandWasmScriptLoaded,
+  type TonbandWasmGlobalScope,
+} from './tonband_wasm_helper';
 
 interface AudioHealthStats {
   blocksProcessed: number;
@@ -254,25 +258,23 @@ test.describe('Latest Features In-Browser E2E Suite (Voice/AutoTune/Resample, Un
     );
 
     await page.goto(BASE_URL, { waitUntil: 'load', timeout: 30_000 });
+    await ensureTonbandWasmScriptLoaded(page);
 
     const vocalResult = await page.evaluate(async (anthemCode: string) => {
-      if ((0, eval)('typeof tonband_wasm_bindgen') === 'undefined') {
-        await new Promise<void>((resolve, reject) => {
-          const s = document.createElement('script');
-          s.src = '/pkg/tonband_wasm.js';
-          s.onload = () => resolve();
-          s.onerror = () => reject(new Error('Failed to load /pkg/tonband_wasm.js'));
-          document.head.appendChild(s);
-        });
-      }
-      const bg = (0, eval)('tonband_wasm_bindgen');
+      const bg = (globalThis as unknown as TonbandWasmGlobalScope).tonband_wasm_bindgen;
+      if (!bg) throw new Error('tonband_wasm_bindgen missing on globalThis');
       await bg('/pkg/tonband_wasm_bg.wasm');
 
       const sr = 48000;
       const rt = new bg.WasmAudioRuntime(sr);
+      const fallbackSummary = JSON.parse(rt.load_script(anthemCode));
+      const flmFallbackWarnsW011 = (fallbackSummary.diagnostics ?? []).some(
+        (d: string) => d.includes('W011') && d.includes('#flm'),
+      );
+      const strictFlmCode = anthemCode.replace(/^\s*fallback:\s*#formant,?\s*$/gm, '');
       let flmReportsModelNotInstalled = false;
       try {
-        const rawFlmSummary = JSON.parse(rt.load_script(anthemCode));
+        const rawFlmSummary = JSON.parse(rt.load_script(strictFlmCode));
         flmReportsModelNotInstalled = (rawFlmSummary.diagnostics ?? []).some((d: string) =>
           d.includes('ModelNotInstalled'),
         );
@@ -325,6 +327,7 @@ test.describe('Latest Features In-Browser E2E Suite (Voice/AutoTune/Resample, Un
       );
 
       return {
+        flmFallbackWarnsW011,
         flmReportsModelNotInstalled,
         ok: Boolean(summary.ok),
         bpm: Number(summary.bpm),
@@ -345,6 +348,7 @@ test.describe('Latest Features In-Browser E2E Suite (Voice/AutoTune/Resample, Un
       };
     }, vocalAnthemSource);
 
+    expect(vocalResult.flmFallbackWarnsW011).toBe(true);
     expect(vocalResult.flmReportsModelNotInstalled).toBe(true);
     expect(vocalResult.ok).toBe(true);
     expect(vocalResult.bpm).toBe(124);
@@ -368,18 +372,11 @@ test.describe('Latest Features In-Browser E2E Suite (Voice/AutoTune/Resample, Un
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto(BASE_URL, { waitUntil: 'load', timeout: 30_000 });
+    await ensureTonbandWasmScriptLoaded(page);
 
     const dspGrammarResult = await page.evaluate(async () => {
-      if ((0, eval)('typeof tonband_wasm_bindgen') === 'undefined') {
-        await new Promise<void>((resolve, reject) => {
-          const s = document.createElement('script');
-          s.src = '/pkg/tonband_wasm.js';
-          s.onload = () => resolve();
-          s.onerror = () => reject(new Error('Failed to load /pkg/tonband_wasm.js'));
-          document.head.appendChild(s);
-        });
-      }
-      const bg = (0, eval)('tonband_wasm_bindgen');
+      const bg = (globalThis as unknown as TonbandWasmGlobalScope).tonband_wasm_bindgen;
+      if (!bg) throw new Error('tonband_wasm_bindgen missing on globalThis');
       await bg('/pkg/tonband_wasm_bg.wasm');
 
       const sr = 48000;
@@ -390,10 +387,10 @@ bpm: 126
 root: C3
 scale: #minor
 
-use "stdlib/drums/kits"
-use "stdlib/fx/tone_shapers"
+use "stdlib/drums/kits.tona"
+use "stdlib/fx/tone_shapers.tona"
 
-club_drum_kit()
+kit: #club_drum_kit
 kick.punch(0.86)
 snare.snap(0.82)
 
@@ -691,18 +688,11 @@ song {
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
     await page.goto(BASE_URL, { waitUntil: 'load', timeout: 30_000 });
+    await ensureTonbandWasmScriptLoaded(page);
 
     const dspSweepResult = await page.evaluate(async () => {
-      if ((0, eval)('typeof tonband_wasm_bindgen') === 'undefined') {
-        await new Promise<void>((resolve, reject) => {
-          const s = document.createElement('script');
-          s.src = '/pkg/tonband_wasm.js';
-          s.onload = () => resolve();
-          s.onerror = () => reject(new Error('Failed to load /pkg/tonband_wasm.js'));
-          document.head.appendChild(s);
-        });
-      }
-      const bg = (0, eval)('tonband_wasm_bindgen');
+      const bg = (globalThis as unknown as TonbandWasmGlobalScope).tonband_wasm_bindgen;
+      if (!bg) throw new Error('tonband_wasm_bindgen missing on globalThis');
       await bg('/pkg/tonband_wasm_bg.wasm');
 
       const sr = 48000;

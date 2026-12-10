@@ -230,15 +230,7 @@ fn attach_portals_to_root(
     }
 }
 
-#[inline]
-const fn safe_inverse_scale_factor(computed: &ComputedNode) -> f32 {
-    let inv = computed.inverse_scale_factor();
-    if inv.is_finite() && inv > f32::EPSILON {
-        inv
-    } else {
-        1.0
-    }
-}
+use crate::touch::safe_inv_scale as safe_inverse_scale_factor;
 
 #[inline]
 const fn sanitize_vec2(v: Vec2) -> Vec2 {

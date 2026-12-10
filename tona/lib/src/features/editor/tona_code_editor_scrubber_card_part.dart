@@ -130,17 +130,19 @@ class _InCodeValueCardState extends State<InCodeValueCard> {
     double dragVal,
   ) {
     final cleanUnit = (valueLens.unit ?? '').replaceFirst('.', '');
-    final uLower = cleanUnit.toLowerCase();
-    if (uLower == 'khz' && (valueLens.maxVal > 100.0 || dragVal >= 100.0)) {
+    final parsedUnit = TonaUnit.parse(valueLens.unit);
+    if (parsedUnit == TonaUnit.khz &&
+        (valueLens.maxVal > TonaUnit.hzMinMaxBoundForKhzHeuristic ||
+            dragVal >= TonaUnit.hzMinMaxBoundForKhzHeuristic)) {
       return formatCleanNumericWithUnit(
-        (dragVal / 1000.0).toStringAsFixed(2),
-        cleanUnit.isEmpty ? 'khz' : cleanUnit,
+        (dragVal * TonaUnit.hzToKhzScale).toStringAsFixed(2),
+        cleanUnit.isEmpty ? TonaUnit.khz.suffix : cleanUnit,
       );
     }
-    if (uLower == 'hz' &&
-        dragVal >= 1000.0 &&
-        valueLens.displayValue.toLowerCase().contains('khz')) {
-      return '${(dragVal / 1000.0).toStringAsFixed(2)}khz';
+    if (parsedUnit == TonaUnit.hz &&
+        dragVal >= TonaUnit.hzToKhzThreshold &&
+        valueLens.displayValue.toLowerCase().contains(TonaUnit.khz.suffix)) {
+      return '${(dragVal * TonaUnit.hzToKhzScale).toStringAsFixed(2)}${TonaUnit.khz.suffix}';
     }
     return formatCleanNumericWithUnit(
       dragVal.toStringAsFixed(valueLens.stepVal >= 1.0 ? 0 : 2),
@@ -154,7 +156,6 @@ class _InCodeValueCardState extends State<InCodeValueCard> {
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable?>[
         widget.controller,
-        widget.controller.dockingEngine,
         widget.controller.themeManager,
         scope?.themeManager,
       ]),
@@ -236,14 +237,20 @@ class _InCodeValueCardState extends State<InCodeValueCard> {
               .firstOrNull;
       disambiguatedMethod = matchedDev?.methodName;
     }
+    final compactOwner =
+        valueLens.ownerId.length > 7
+            ? valueLens.ownerId.substring(0, 6)
+            : valueLens.ownerId;
     final displayTitle =
-        (widget.compact || valueLens.ownerId == 'global')
+        valueLens.ownerId == 'global'
             ? (disambiguatedMethod != null
                 ? '$disambiguatedMethod.${valueLens.paramName}'
                 : valueLens.paramName)
-            : (disambiguatedMethod != null
-                ? '${valueLens.ownerId}.$disambiguatedMethod.${valueLens.paramName}'
-                : '${valueLens.ownerId}.${valueLens.paramName}');
+            : (widget.compact
+                ? '$compactOwner.${valueLens.paramName}'
+                : (disambiguatedMethod != null
+                    ? '${valueLens.ownerId}.$disambiguatedMethod.${valueLens.paramName}'
+                    : '${valueLens.ownerId}.${valueLens.paramName}'));
     final displayReadout =
         remoteSlidie != null
             ? formatCleanNumericWithUnit(
@@ -273,18 +280,20 @@ class _InCodeValueCardState extends State<InCodeValueCard> {
         (valueLens.paramName == 'scale' ||
             valueLens.paramName == 'waveform' ||
             valueLens.paramName == 'wave');
+    final isWaveformParam =
+        valueLens.paramName == 'waveform' || valueLens.paramName == 'wave';
+    final maxTagCount =
+        isWaveformParam
+            ? 4
+            : (widget.compact
+                ? (activeTag.length >= 8 ? 2 : 3)
+                : (valueLens.paramName == 'scale' ? 3 : 4));
     final displayTags =
-        (valueLens.kind == InCodeTokenKind.symbolTag &&
-                valueLens.paramName == 'scale' &&
-                rawDisplayTags.length > 3)
-            ? rawDisplayTags.take(3).toList(growable: false)
-            : (((valueLens.kind == InCodeTokenKind.noteChord ||
-                        (valueLens.kind == InCodeTokenKind.symbolTag &&
-                            (valueLens.paramName == 'waveform' ||
-                                valueLens.paramName == 'wave'))) &&
-                    rawDisplayTags.length > 4)
-                ? rawDisplayTags.take(4).toList(growable: false)
-                : rawDisplayTags);
+        ((valueLens.kind == InCodeTokenKind.symbolTag ||
+                    valueLens.kind == InCodeTokenKind.noteChord) &&
+                rawDisplayTags.length > maxTagCount)
+            ? rawDisplayTags.take(maxTagCount).toList(growable: false)
+            : rawDisplayTags;
     final screenW = MediaQuery.sizeOf(context).width;
     final isTabletViewport = screenW < 1000.0;
     final isNarrowSplitWithRightDock =
@@ -586,13 +595,17 @@ class _InCodeValueCardState extends State<InCodeValueCard> {
                     }
 
                     if (isFixedTagSet || !tagBox.maxWidth.isFinite) {
-                      return ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: displayTags.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 3.0),
-                        itemBuilder:
-                            (_, int tagIdx) =>
-                                buildTagChip(displayTags[tagIdx]),
+                      return HorizontalEdgeFadeMask(
+                        fadeStartStop: 0.86,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: displayTags.length,
+                          separatorBuilder:
+                              (_, _) => const SizedBox(width: 3.0),
+                          itemBuilder:
+                              (_, int tagIdx) =>
+                                  buildTagChip(displayTags[tagIdx]),
+                        ),
                       );
                     }
 
@@ -745,13 +758,10 @@ class _InCodeValueCardState extends State<InCodeValueCard> {
                       valueLens.maxVal > valueLens.minVal
                           ? valueLens.maxVal
                           : valueLens.minVal + 1.0;
-                  final uLower = (valueLens.unit ?? '')
-                      .toLowerCase()
-                      .replaceFirst('.', '');
+                  final parsedUnit = TonaUnit.parse(valueLens.unit);
                   final pLower = valueLens.paramName.toLowerCase();
                   final isLogHz =
-                      (uLower == 'hz' ||
-                          uLower == 'khz' ||
+                      (parsedUnit.isFrequency ||
                           pLower.contains('cutoff') ||
                           pLower.contains('freq')) &&
                       valueLens.minVal >= 10.0 &&

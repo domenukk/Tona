@@ -788,6 +788,7 @@ extension _PianoRollSynthDeckExt on _PianoRollLiveKeyboardAndSynthDeckState {
         final baseMidi = (_baseOctave + 1) * 12;
 
         void handleGlissandoPointer(
+          int pointer,
           Offset localPos, {
           required bool isInitialDown,
         }) {
@@ -831,23 +832,49 @@ extension _PianoRollSynthDeckExt on _PianoRollLiveKeyboardAndSynthDeckState {
                 );
           }
 
-          if (isInitialDown || hitNote != _activeGlissandoNote) {
-            _activeGlissandoNote = hitNote;
+          final prevNote = _activeGlissandoNotesByPointer[pointer];
+          if (isInitialDown || hitNote != prevNote) {
+            _activeGlissandoNotesByPointer[pointer] = hitNote;
+            if (!isInitialDown &&
+                prevNote != null &&
+                prevNote != hitNote &&
+                !_activeGlissandoNotesByPointer.containsValue(prevNote) &&
+                !_heldQwertyNotesByKey.containsValue(prevNote)) {
+              widget.controller.webAudio.noteOff(prevNote);
+            }
             _triggerNotePlay(hitNote, hitVel);
+          }
+        }
+
+        void releaseGlissandoPointer(int pointer) {
+          final prevNote = _activeGlissandoNotesByPointer.remove(pointer);
+          if (prevNote != null &&
+              !_activeGlissandoNotesByPointer.containsValue(prevNote) &&
+              !_heldQwertyNotesByKey.containsValue(prevNote)) {
+            widget.controller.webAudio.noteOff(prevNote);
           }
         }
 
         return Listener(
           onPointerDown:
-              (PointerDownEvent e) =>
-                  handleGlissandoPointer(e.localPosition, isInitialDown: true),
+              (PointerDownEvent e) => handleGlissandoPointer(
+                e.pointer,
+                e.localPosition,
+                isInitialDown: true,
+              ),
           onPointerMove: (PointerMoveEvent e) {
-            if (e.down) {
-              handleGlissandoPointer(e.localPosition, isInitialDown: false);
+            if (e.down &&
+                _activeGlissandoNotesByPointer.containsKey(e.pointer)) {
+              handleGlissandoPointer(
+                e.pointer,
+                e.localPosition,
+                isInitialDown: false,
+              );
             }
           },
-          onPointerUp: (_) => _activeGlissandoNote = null,
-          onPointerCancel: (_) => _activeGlissandoNote = null,
+          onPointerUp: (PointerUpEvent e) => releaseGlissandoPointer(e.pointer),
+          onPointerCancel:
+              (PointerCancelEvent e) => releaseGlissandoPointer(e.pointer),
           child: Stack(
             key: const Key('piano_roll_live_keys_strip'),
             children: <Widget>[

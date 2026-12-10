@@ -380,12 +380,6 @@ pub fn validate_patch_graph_integrity(
     }
 
     for wire in &state.wires {
-        if wire.source_node == wire.dest_node {
-            return Err(format!(
-                "Wire on node {:?} ('{}' -> '{}') forms an illegal direct self-loop.",
-                wire.source_node, wire.source_port, wire.dest_port
-            ));
-        }
         let src_def = defs.get(&wire.source_node).ok_or_else(|| {
             format!(
                 "Wire references dangling source_node {:?} (port '{}').",
@@ -409,6 +403,36 @@ pub fn validate_patch_graph_integrity(
                 "Wire to node {:?} references unknown input port '{}'.",
                 wire.dest_node, wire.dest_port
             ));
+        }
+        if wire.source_node == wire.dest_node {
+            let src_types = src_def
+                .outputs
+                .iter()
+                .find(|p| p.name == wire.source_port)
+                .map_or(&[][..], |p| p.data_types.as_slice());
+            let dst_types = dst_def
+                .inputs
+                .iter()
+                .find(|p| p.name == wire.dest_port)
+                .map_or(&[][..], |p| p.data_types.as_slice());
+            if let Err(reason) =
+                crate::ui::interaction::connection_rules::validate_directed_port_types(
+                    crate::audio::graph::NodeId(wire.source_node),
+                    &wire.source_port,
+                    src_types,
+                    crate::audio::graph::NodeId(wire.dest_node),
+                    &wire.dest_port,
+                    dst_types,
+                )
+            {
+                return Err(format!(
+                    "Wire on node {:?} ('{}' -> '{}') is illegal: {}.",
+                    wire.source_node,
+                    wire.source_port,
+                    wire.dest_port,
+                    reason.ui_message()
+                ));
+            }
         }
     }
     Ok(())

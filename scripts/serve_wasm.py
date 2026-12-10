@@ -6,11 +6,13 @@ from __future__ import annotations
 import argparse
 import http.server
 import io
+import ipaddress
 import mimetypes
 import os
 import posixpath
 import socket
 import socketserver
+import sys
 import urllib.parse
 from pathlib import Path
 from typing import BinaryIO, ClassVar, Final
@@ -37,6 +39,7 @@ HEADER_CONTENT_TYPE: Final[str] = "Content-Type"
 HEADER_CONTENT_ENCODING: Final[str] = "Content-Encoding"
 HEADER_CONTENT_LENGTH: Final[str] = "Content-Length"
 HEADER_LAST_MODIFIED: Final[str] = "Last-Modified"
+HEADER_LOCATION: Final[str] = "Location"
 HEADER_VARY: Final[str] = "Vary"
 HEADER_COOP: Final[str] = "Cross-Origin-Opener-Policy"
 HEADER_COEP: Final[str] = "Cross-Origin-Embedder-Policy"
@@ -52,9 +55,13 @@ CACHE_CONTROL_NO_CACHE: Final[str] = "no-cache, must-revalidate"
 CONNECTION_CLOSE: Final[str] = "close"
 
 FAVICON_ROUTE: Final[str] = "/favicon.ico"
-INDEX_ROUTES: Final[frozenset[str]] = frozenset({"/", "/index.html"})
+INDEX_FILENAME: Final[str] = "index.html"
+INDEX_ROUTES: Final[frozenset[str]] = frozenset({"/", f"/{INDEX_FILENAME}"})
 FALLBACK_INDEX_FILENAME: Final[str] = "modular_synth.html"
 GZIP_SUFFIX: Final[str] = ".gz"
+URL_PATH_SEPARATOR: Final[str] = "/"
+ROOT_BASE_TAG_BYTES: Final[bytes] = b'<base href="/">'
+IPV6_VERSION: Final[int] = 6
 
 mimetypes.add_type(MIME_JAVASCRIPT, ".js")
 mimetypes.add_type(MIME_JAVASCRIPT, ".mjs")
@@ -119,6 +126,62 @@ def has_forbidden_path_segment(raw_request_path: str) -> bool:
         if segment.startswith("."):
             return True
     return False
+
+
+def normalize_bind_host(raw_host: str) -> str:
+    """Strips whitespace and optional IPv6 square brackets from a bind host."""
+    trimmed = raw_host.strip()
+    if trimmed.startswith("[") and trimmed.endswith("]"):
+        return trimmed[1:-1]
+    return trimmed
+
+
+def parse_bind_ip(
+    raw_host: str,
+) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
+    """Parses `raw_host` as an IP literal when applicable, returning None for hostnames."""
+    normalized = normalize_bind_host(raw_host)
+    try:
+        return ipaddress.ip_address(normalized)
+    except ValueError:
+        return None
+
+
+def is_ipv6_bind_host(raw_host: str) -> bool:
+    """Returns True when `raw_host` is an IPv6 address literal (e.g. `::` or `[::]`)."""
+    parsed = parse_bind_ip(raw_host)
+    return parsed is not None and parsed.version == IPV6_VERSION
+
+
+def format_bind_url_host(raw_host: str) -> str:
+    """Formats `raw_host` for HTTP URL display, bracketing IPv6 literals."""
+    normalized = normalize_bind_host(raw_host)
+    if is_ipv6_bind_host(normalized):
+        return f"[{normalized}]"
+    return normalized
+
+
+def rewrite_subpath_index_base_href(
+    payload: bytes, target: Path, web_root: Path
+) -> bytes:
+    """Scopes root `<base href="/">` on subdirectory `index.html` files to their served URL prefix."""
+    resolved_root = web_root.resolve()
+    resolved_target = target.resolve()
+    if (
+        resolved_target.name != INDEX_FILENAME
+        or resolved_target.parent == resolved_root
+    ):
+        return payload
+    if ROOT_BASE_TAG_BYTES not in payload:
+        return payload
+    rel_dir = resolved_target.parent.relative_to(resolved_root).as_posix()
+    encoded_dir = urllib.parse.quote(rel_dir, safe=URL_PATH_SEPARATOR)
+    scoped_tag = (
+        f'<base href="{URL_PATH_SEPARATOR}{encoded_dir}{URL_PATH_SEPARATOR}">'.encode(
+            "utf-8"
+        )
+    )
+    return payload.replace(ROOT_BASE_TAG_BYTES, scoped_tag, 1)
 
 
 def resolve_default_web_root(cwd: Path | None = None) -> Path:
@@ -192,9 +255,11 @@ def make_handler_class(web_root: Path) -> type[http.server.SimpleHTTPRequestHand
         def send_head(self) -> io.BytesIO | None:
             clean_route = self.path.split("?", 1)[0].split("#", 1)[0]
             if clean_route == FAVICON_ROUTE:
-                self.send_response(http.HTTPStatus.NO_CONTENT)
-                self.end_headers()
-                return None
+                favicon_target = self.resolve_safe_target(FAVICON_ROUTE)
+                if favicon_target is None or not favicon_target.is_file():
+                    self.send_response(http.HTTPStatus.NO_CONTENT)
+                    self.end_headers()
+                    return None
 
             target = self.resolve_safe_target(self.path)
             if target is None:
@@ -202,8 +267,21 @@ def make_handler_class(web_root: Path) -> type[http.server.SimpleHTTPRequestHand
                 return None
 
             if target.is_dir():
-                index_file = (target / "index.html").resolve()
+                index_file = (target / INDEX_FILENAME).resolve()
                 if index_file.is_relative_to(resolved_root) and index_file.is_file():
+                    if not clean_route.endswith(URL_PATH_SEPARATOR):
+                        no_frag = self.path.split("#", 1)[0]
+                        _, sep, query = no_frag.partition("?")
+                        redirect_target = (
+                            f"{clean_route}{URL_PATH_SEPARATOR}?{query}"
+                            if sep
+                            else f"{clean_route}{URL_PATH_SEPARATOR}"
+                        )
+                        self.send_response(http.HTTPStatus.MOVED_PERMANENTLY)
+                        self.send_header(HEADER_LOCATION, redirect_target)
+                        self.send_header(HEADER_CONTENT_LENGTH, "0")
+                        self.end_headers()
+                        return None
                     target = index_file
                 else:
                     self.send_error(
@@ -216,12 +294,16 @@ def make_handler_class(web_root: Path) -> type[http.server.SimpleHTTPRequestHand
                 self.send_error(http.HTTPStatus.NOT_FOUND, "File not found")
                 return None
 
+            is_subpath_index = (
+                target.name == INDEX_FILENAME and target.parent != resolved_root
+            )
             accept_enc = self.headers.get(HEADER_ACCEPT_ENCODING, "")
             gz_candidate = Path(f"{target}{GZIP_SUFFIX}")
             serve_gzip = False
             serve_path = target
             if (
-                accepts_gzip_encoding(accept_enc)
+                not is_subpath_index
+                and accepts_gzip_encoding(accept_enc)
                 and gz_candidate.is_file()
                 and gz_candidate.resolve().is_relative_to(resolved_root)
                 and gz_candidate.stat().st_mtime >= target.stat().st_mtime
@@ -236,6 +318,11 @@ def make_handler_class(web_root: Path) -> type[http.server.SimpleHTTPRequestHand
             except OSError:
                 self.send_error(http.HTTPStatus.NOT_FOUND, "File not found")
                 return None
+
+            if is_subpath_index:
+                payload = rewrite_subpath_index_base_href(
+                    payload, target, resolved_root
+                )
 
             ctype = self.guess_type(str(target))
             self.send_response(http.HTTPStatus.OK)
@@ -272,6 +359,39 @@ class ReusableThreadingTcpServer(socketserver.ThreadingTCPServer):
     allow_reuse_address = True
     daemon_threads = True
     request_queue_size = REQUEST_QUEUE_SIZE
+
+
+class ReusableThreadingTcpServerV6(ReusableThreadingTcpServer):
+    """Dual-stack IPv6 (accepting IPv4-mapped peers when bound to `::`) TCP server."""
+
+    address_family = socket.AF_INET6
+
+    def server_bind(self) -> None:
+        bind_ip = parse_bind_ip(str(self.server_address[0]))
+        if bind_ip is not None and bind_ip.is_unspecified:
+            try:
+                self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
+            except OSError as err:
+                print(
+                    f"[serve_wasm] Warning: could not enable dual-stack IPv6/IPv4 socket: {err}",
+                    file=sys.stderr,
+                )
+        super().server_bind()
+
+
+def create_wasm_http_server(
+    host: str,
+    port: int,
+    handler_cls: type[http.server.SimpleHTTPRequestHandler],
+) -> ReusableThreadingTcpServer:
+    """Creates an IPv4 or dual-stack IPv6 threaded HTTP server for `host:port`."""
+    normalized_host = normalize_bind_host(host)
+    server_cls = (
+        ReusableThreadingTcpServerV6
+        if is_ipv6_bind_host(normalized_host)
+        else ReusableThreadingTcpServer
+    )
+    return server_cls((normalized_host, port), handler_cls)
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -318,8 +438,9 @@ def main(argv: list[str] | None = None) -> int:
     if not web_root.is_dir():
         raise SystemExit(f"Web root directory does not exist: {web_root}")
     handler_cls = make_handler_class(web_root)
-    with ReusableThreadingTcpServer((args.host, args.port), handler_cls) as httpd:
-        print(f"Serving {web_root} at http://{args.host}:{args.port}")
+    with create_wasm_http_server(args.host, args.port, handler_cls) as httpd:
+        display_host = format_bind_url_host(args.host)
+        print(f"Serving {web_root} at http://{display_host}:{args.port}")
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

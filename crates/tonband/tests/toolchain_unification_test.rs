@@ -13,7 +13,10 @@ const EXPECTED_CHANNEL: &str = "stable";
 const TARGET_WASM32: &str = "wasm32-unknown-unknown";
 const TARGET_THUMB_ARM: &str = "thumbv7em-none-eabihf";
 
-const NIGHTLY_BUILD_STD_PREFIX: &str = "cargo +nightly build -Z build-std=panic_abort,std";
+const WASM_NIGHTLY_VAR_DECL: &str =
+    "wasm_nightly := env_var_or_default(\"TONA_NIGHTLY_TOOLCHAIN\", \"nightly\")";
+const NIGHTLY_BUILD_STD_PREFIX: &str =
+    "cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std";
 const BARE_BUILD_STD_PREFIX: &str = "cargo build -Z build-std";
 const STABLE_CARGO_FLAG: &str = "+stable";
 const CHECK_ARM_COMMAND: &str =
@@ -34,7 +37,7 @@ const BOUNDED_WORKSPACE_CLIPPY_CMD: &str =
     "cargo clippy --workspace --all-targets --all-features -j 4 -- -D warnings";
 const CARGO_CLIPPY_PREFIX: &str = "cargo clippy";
 const CARGO_TEST_PREFIX: &str = "cargo test";
-const CARGO_BUILD_PREFIX: &str = "cargo +nightly build";
+const CARGO_BUILD_PREFIX: &str = "cargo +{{ wasm_nightly }} build";
 const BOUNDED_CLIPPY_JOBS_FLAG: &str = " -j 4 ";
 const LINT_RECIPE_HEADER: &str = "lint:";
 const LINT_HYGIENE_CMD: &str = "python3 -B scripts/lint_hygiene.py";
@@ -183,6 +186,10 @@ fn rust_toolchain_toml_unifies_stable_with_wasm_and_arm_targets() {
 fn justfile_scopes_nightly_to_build_std_and_uses_bounded_multicore_tests() {
     let contents = read_workspace_file(JUSTFILE_FILENAME);
 
+    assert!(
+        contents.contains(WASM_NIGHTLY_VAR_DECL),
+        "{JUSTFILE_FILENAME} must define `{WASM_NIGHTLY_VAR_DECL}`"
+    );
     assert!(
         !contents.contains(BARE_BUILD_STD_PREFIX),
         "{JUSTFILE_FILENAME} must not invoke `{BARE_BUILD_STD_PREFIX}` without `+nightly`"

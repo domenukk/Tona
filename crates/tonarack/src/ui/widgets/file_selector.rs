@@ -117,8 +117,6 @@ const DIALOG_MAX_WIDTH_PCT: f32 = 92.0;
 #[cfg(not(target_arch = "wasm32"))]
 const DIALOG_MAX_HEIGHT_PCT: f32 = 90.0;
 #[cfg(not(target_arch = "wasm32"))]
-const ROW_BG_HOVER: Color = Theme::CHASSIS_KEYCAP_HOVER;
-#[cfg(not(target_arch = "wasm32"))]
 const CLOSE_BTN_RADIUS: f32 = 6.0;
 #[cfg(not(target_arch = "wasm32"))]
 const LIST_CORNER_RADIUS: f32 = 6.0;
@@ -609,6 +607,7 @@ fn spawn_file_selector_modal(
             extensions: req.extensions.clone(),
             param_name: req.param_name.clone(),
         },
+        bevy::ui::FocusPolicy::Block,
         Interaction::default(),
     ));
     if let Some(cam) = overlay_cam {
@@ -631,7 +630,7 @@ fn spawn_file_selector_modal(
                     border: UiRect::all(Val::Px(DIALOG_BORDER_PX)),
                     padding: UiRect::all(Val::Px(DIALOG_PADDING)),
                     border_radius: BorderRadius::all(Val::Px(DIALOG_BORDER_RADIUS)),
-                    overflow: Overflow::clip_y(),
+                    overflow: Overflow::clip(),
                     ..default()
                 },
                 inv_scale,
@@ -886,8 +885,10 @@ struct FileSelectorInteractionsParams<'w, 's> {
     commands: Commands<'w, 's>,
     asset_server: Res<'w, AssetServer>,
     ui_scale: Option<Res<'w, UiScale>>,
+    theme_mode: Option<Res<'w, crate::ui::theme::WorkspaceThemeMode>>,
     keyboard: Option<Res<'w, ButtonInput<KeyCode>>>,
     key_events: Option<MessageReader<'w, 's, bevy::input::keyboard::KeyboardInput>>,
+    escape_latch: Option<ResMut<'w, crate::ui::keybindings::EscapeKeyLatch>>,
     modal_query: Query<
         'w,
         's,
@@ -928,9 +929,12 @@ fn handle_file_selector_interactions(mut params: FileSelectorInteractionsParams)
         return;
     };
 
+    let row_hover_bg = crate::ui::theme::WorkspaceThemeMode::resolve(params.theme_mode.as_deref())
+        .palette()
+        .chassis_keycap_hover;
     for (inter, mut bg) in &mut params.hover_query {
         let target = match *inter {
-            Interaction::Hovered | Interaction::Pressed => ROW_BG_HOVER,
+            Interaction::Hovered | Interaction::Pressed => row_hover_bg,
             Interaction::None => Color::NONE,
         };
         if bg.0 != target {
@@ -963,6 +967,9 @@ fn handle_file_selector_interactions(mut params: FileSelectorInteractionsParams)
         && !close_clicked;
 
     if esc_pressed || close_clicked || backdrop_clicked {
+        if esc_pressed && let Some(ref mut latch) = params.escape_latch {
+            latch.consume();
+        }
         params.commands.entity(modal_entity).try_despawn();
         return;
     }

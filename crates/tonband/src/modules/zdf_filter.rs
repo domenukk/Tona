@@ -1135,7 +1135,7 @@ impl Default for ZdfFilterState {
 
 crate::impl_node_state!(
     ZdfFilterState,
-    "Zdf Filter",
+    "ZDF Filter",
     params {
         cutoff,
         resonance,

@@ -238,10 +238,13 @@ void main() {
 
           final tabStripFinder = find.byKey(AppConstants.trackFileTabStripKey);
           expect(tabStripFinder, findsOneWidget);
-          final scrollViewFinder = find.descendant(
-            of: tabStripFinder,
-            matching: find.byType(SingleChildScrollView),
-          );
+          final scrollViewFinder =
+              find
+                  .ancestor(
+                    of: find.byKey(const Key('track_file_tab_main.tona')),
+                    matching: find.byType(SingleChildScrollView),
+                  )
+                  .first;
           expect(scrollViewFinder, findsOneWidget);
           final viewportRect = tester.getRect(scrollViewFinder);
           final wrapRect = tester.getRect(
@@ -278,7 +281,10 @@ void main() {
           expect(scrollableState.position.maxScrollExtent, greaterThan(0.0));
 
           // Drag horizontally to scroll clap.tona and '+' cleanly into viewport without colliding with [find][wrap][format][AI].
-          await tester.drag(scrollViewFinder, const Offset(-120.0, 0.0));
+          await tester.drag(
+            scrollViewFinder,
+            Offset(-(scrollableState.position.maxScrollExtent + 60.0), 0.0),
+          );
           await tester.pumpAndSettle();
           expect(tester.takeException(), isNull);
           expect(scrollableState.position.pixels, greaterThan(0.0));
@@ -375,6 +381,14 @@ void main() {
             startTelemetryLoop: false,
             restoreFromDisk: false,
           );
+          controller.loadScript('''
+bpm: 120
+sub = Saw().lpf(cutoff: 1.2khz)
+
+#intro 1bar {
+    sub [C2@0.9 _ G2@0.8 _  C2@0.85 _ Eb2@0.75 _  C2@0.9 _ G2@0.8 _  Eb2@0.8 _ C2@0.7 _]
+}
+''', quantized: false);
           controller.dockingEngine.resizeBottomZone(460.0);
 
           await tester.pumpWidget(
@@ -384,6 +398,14 @@ void main() {
             ),
           );
           await tester.pumpAndSettle();
+          final prTab = find.byKey(
+            BottomDetailTrayKeys.patternSubModePianoRoll,
+          );
+          if (prTab.evaluate().isNotEmpty) {
+            await tester.tap(prTab);
+            await tester.pump(const Duration(milliseconds: 350));
+            await tester.pumpAndSettle();
+          }
 
           final seq = controller.activeMelodicSequence!;
           final activeStep = seq.steps.firstWhere(

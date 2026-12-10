@@ -26,30 +26,13 @@ fn viz_default_custom_sdf(pos, t) {
     let core = sd_octahedron(q, 0.72 + bass * 0.22 + kick.rms * 0.15)
     let ring = sd_torus(q.rot_z(t * 0.4), 1.08 + morph * 0.18, 0.14 + high * 0.06)
     let d = smin(core, ring, 0.24)
-    vec4(
-        d,
-        0.25 + morph * 0.5 + bass * 0.2,
-        0,
-        0,
-    )
+    vec4(d, 0.25 + morph * 0.5 + bass * 0.2, 0, 0)
 }
 
 // Reusable Nyquist-tamed audio percussion & bass presets for visual showcases
-preset VizKick = Drum(
-    #kick,
-    punch: 0.7,
-    decay: 225ms,
-    gain: 0.6,
-    analog_drift: 0.14,
-)
+preset VizKick = Drum(#kick, punch: 0.7, decay: 225ms, gain: 0.6, analog_drift: 0.14)
     .lpf(160hz)
-preset VizSnare = Drum(
-    #snare,
-    decay: 190ms,
-    tone: 0.55,
-    gain: 0.44,
-    analog_drift: 0.14,
-)
+preset VizSnare = Drum(#snare, decay: 190ms, tone: 0.55, gain: 0.44, analog_drift: 0.14)
     .lpf(15.6khz)
 preset VizHatClosed = Drum(
     #hat_closed,

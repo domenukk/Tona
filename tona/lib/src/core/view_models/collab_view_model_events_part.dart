@@ -157,7 +157,16 @@ extension CollabViewModelEventsExt on CollabViewModel {
     switch (event) {
       case SessionStateBridgeEvent(:final session):
         _sessionHash = session.sessionHash;
-        final incomingTitle = session.title.trim();
+        final rawIncomingTitle = session.title.trim();
+        final inferredFromSource =
+            kPlaceholderSessionTitles.contains(rawIncomingTitle)
+                ? (TonaDeepLink.extractSongTitleFromSource(session.source) ??
+                    '')
+                : '';
+        final incomingTitle =
+            inferredFromSource.isNotEmpty
+                ? inferredFromSource
+                : rawIncomingTitle;
         final localTitle = _sessionTitle.trim();
         if (incomingTitle.isNotEmpty &&
             (!kPlaceholderSessionTitles.contains(incomingTitle) ||

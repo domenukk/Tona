@@ -130,7 +130,6 @@ jobs:
             python3-scipy \
             libasound2-dev \
             libjack-jackd2-dev \
-            libusb-1.0-0-dev \
             libudev-dev \
             libxkbcommon-dev \
             libwayland-dev \
@@ -456,7 +455,6 @@ jobs:
             python3-yaml \
             libasound2-dev \
             libjack-jackd2-dev \
-            libusb-1.0-0-dev \
             libudev-dev \
             libxkbcommon-dev \
             libwayland-dev \

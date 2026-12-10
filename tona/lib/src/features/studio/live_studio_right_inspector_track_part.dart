@@ -85,7 +85,7 @@ extension _LiveStudioRightInspectorTrackPart on LiveStudioRightInspectorState {
             .where(
               (v) =>
                   !(v.paramName.toLowerCase() == 'gain' &&
-                      (v.unit ?? '').toLowerCase() == 'db'),
+                      TonaUnit.parse(v.unit) == TonaUnit.db),
             )
             .length;
     final catalog = widget.controller.moduleCatalog;
@@ -820,7 +820,7 @@ extension _LiveStudioRightInspectorTrackPart on LiveStudioRightInspectorState {
                       p == 'db' ||
                       p == 'vol' ||
                       p == 'pan' ||
-                      (p == 'gain' && v.unit?.toLowerCase() == 'db')) {
+                      (p == 'gain' && TonaUnit.parse(v.unit) == TonaUnit.db)) {
                     return false;
                   }
                   if (v.ownerId == selectedTrackId) return true;

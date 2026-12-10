@@ -27,6 +27,8 @@ pub mod controls;
 pub mod documentation_modal;
 /// File selector widget.
 pub mod file_selector;
+/// Redesigned tabbed, preset-driven FM synthesizer panel widget.
+pub mod fm_panel;
 /// Virtual keyboard widget.
 pub mod keyboard;
 /// Knob widget.
@@ -62,6 +64,7 @@ pub mod tona_reel;
 pub mod widget_interactions;
 /// XY Pad widget.
 pub mod xy_pad;
+pub mod zoom_hud;
 
 use bevy::prelude::*;
 

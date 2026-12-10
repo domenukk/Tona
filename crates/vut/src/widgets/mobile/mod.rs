@@ -61,26 +61,22 @@ impl Plugin for VutMobileWidgetsPlugin {
                 (
                     chrome_and_lists::sync_pull_to_refresh_bars
                         .run_if(any_with_component::<PullToRefreshIndicator>),
+                    select_and_dialog::handle_select_keyboard_input,
                     select_and_dialog::sync_select_visuals
                         .run_if(any_with_component::<SelectState>),
-                    select_and_dialog::handle_select_a11y_expand
-                        .run_if(any_with_component::<SelectState>),
-                    select_and_dialog::sync_alert_dialogs
-                        .run_if(any_with_component::<AlertDialogState>),
+                    select_and_dialog::handle_select_a11y_expand,
+                    select_and_dialog::sync_alert_dialogs,
                     toast::update_toast_host.run_if(any_with_component::<ToastHostMarker>),
-                    inputs_and_pager::handle_text_area_input
-                        .run_if(any_with_component::<TextAreaState>),
+                    inputs_and_pager::handle_text_area_input,
                     inputs_and_pager::sync_text_area_visuals
                         .run_if(any_with_component::<TextAreaState>),
-                    inputs_and_pager::handle_search_bar_input
-                        .run_if(any_with_component::<SearchBarState>),
+                    inputs_and_pager::handle_search_bar_input,
                     inputs_and_pager::sync_search_bar_visuals
                         .run_if(any_with_component::<SearchBarState>),
-                    inputs_and_pager::handle_stepper_focus_steps
-                        .run_if(any_with_component::<StepperState>),
+                    inputs_and_pager::handle_stepper_focus_steps,
                     inputs_and_pager::sync_stepper_visuals
                         .run_if(any_with_component::<StepperState>),
-                    carousel::handle_carousel_input.run_if(any_with_component::<CarouselState>),
+                    carousel::handle_carousel_input,
                     carousel::sync_carousel_visuals.run_if(any_with_component::<CarouselState>),
                     feedback_and_pickers::animate_spinners
                         .run_if(any_with_component::<SpinnerState>),

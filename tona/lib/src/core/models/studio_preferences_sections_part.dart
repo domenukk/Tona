@@ -220,8 +220,8 @@ class CollaborationAndServerPreferences {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'backend_mode': backendMode.name,
-    'custom_server_http_url': customServerHttpUrl,
-    'custom_server_ws_url': customServerWsUrl,
+    'custom_server_http_url': _customServerHttpUrl ?? '',
+    'custom_server_ws_url': _customServerWsUrl ?? '',
     'default_session_role': defaultSessionRole.name,
     'agent_room_policy': agentRoomPolicy.name,
     'auto_fork_on_read_only_edit': autoForkOnReadOnlyEdit,
@@ -231,31 +231,42 @@ class CollaborationAndServerPreferences {
     Map<String, dynamic> json, {
     Uri? baseUri,
   }) {
+    final parsedBackendMode = StudioBackendMode.values.firstWhere(
+      (StudioBackendMode e) => e.name == json['backend_mode'],
+      orElse: () => StudioBackendMode.localOfflineOnly,
+    );
     final rawHttp = json['custom_server_http_url'] as String?;
     final rawWs = json['custom_server_ws_url'] as String?;
+    final isExplicitRemoteMode =
+        parsedBackendMode == StudioBackendMode.customRemoteServer;
+    final effectiveRawHttp =
+        isExplicitRemoteMode && rawHttp != null && rawHttp.trim().isNotEmpty
+            ? rawHttp
+            : null;
+    final effectiveRawWs =
+        isExplicitRemoteMode && rawWs != null && rawWs.trim().isNotEmpty
+            ? rawWs
+            : null;
     final uriToken =
         baseUri != null
             ? AppConstants.resolveInitialServerAuthToken(baseUri: baseUri)
             : '';
     return CollaborationAndServerPreferences(
-      backendMode: StudioBackendMode.values.firstWhere(
-        (StudioBackendMode e) => e.name == json['backend_mode'],
-        orElse: () => StudioBackendMode.localOfflineOnly,
-      ),
+      backendMode: parsedBackendMode,
       customServerHttpUrl:
           baseUri != null
               ? AppConstants.resolveEffectiveServerHttpUrl(
-                rawHttp,
+                effectiveRawHttp,
                 baseUri: baseUri,
               )
-              : rawHttp,
+              : effectiveRawHttp,
       customServerWsUrl:
           baseUri != null
               ? AppConstants.resolveEffectiveServerWsUrl(
-                rawWs,
+                effectiveRawWs,
                 baseUri: baseUri,
               )
-              : rawWs,
+              : effectiveRawWs,
       serverAuthToken: uriToken.isNotEmpty ? uriToken : null,
       defaultSessionRole: SessionRole.values.firstWhere(
         (SessionRole e) => e.name == json['default_session_role'],

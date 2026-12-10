@@ -12,12 +12,7 @@ scale: #minor
 swing: 0
 kit: #gated_drum_kit
 
-kick = kick(
-    decay: 155ms,
-    punch: 0.8,
-    tone: 0.36,
-    gain: 0.74,
-)
+kick = kick(decay: 155ms, punch: 0.8, tone: 0.36, gain: 0.74)
     .hpf(32hz)
     .eq(
         low_freq: 62hz,
@@ -29,30 +24,13 @@ kick = kick(
         high: 1.4db,
     )
     .lpf(6.8khz)
-    .compress(
-        thresh: -18db,
-        ratio: 2.3,
-        attack: 5ms,
-        release: 60ms,
-        makeup: 0.6db,
-    )
+    .compress(thresh: -18db, ratio: 2.3, attack: 5ms, release: 60ms, makeup: 0.6db)
 snare = snare(decay: 165ms, snap: 0.3, gain: 0.48).drum_bus_glue()
 clap  = clap(decay: 150ms, gain: 0.56).hpf(240hz)
-hat_c = hat_c(
-    pan: -0.46,
-    brightness: 9.8khz,
-    decay: 46ms,
-    gain: 0.48,
-)
+hat_c = hat_c(pan: -0.46, brightness: 9.8khz, decay: 46ms, gain: 0.48)
     .hpf(2.8khz)
     .eq(high_freq: 8khz, high: 2.4db)
-    .compress(
-        thresh: -22db,
-        ratio: 2.2,
-        attack: 5ms,
-        release: 50ms,
-        makeup: 0.6db,
-    )
+    .compress(thresh: -22db, ratio: 2.2, attack: 5ms, release: 50ms, makeup: 0.6db)
 perc = perc(pan: 0.48, decay: 76ms, gain: 0.52)
     .hpf(3khz)
     .eq(high_freq: 8.2khz, high: 2.2db)
@@ -75,15 +53,22 @@ sh_16th     = [o x o o  x o o x  o x o o  x o o x]
 // ── Palm-Muted Synth Bass: Syncopated Root Figure With Fifth & Octave Lift ─
 // Theme harmony (one chord per bar): Em C G D | Em C Am B. Chorus: C D Em G | C D Bm B7.
 bas_intro_b1  = [_ _ _ _  E2@0.78 _ B2@0.7 _  E2@0.84 E2@0.7 _ E2@0.78  E3@0.82 _ B2@0.76 _]
-bas_em        = [E2@0.92 E2@0.76 _ E2@0.84  E2@0.9 _ B2@0.8 _  E2@0.92 E2@0.76 _ E2@0.84  E3@0.88 _ B2@0.8 _]
-bas_c         = [C2@0.92 C2@0.76 _ C2@0.84  C2@0.9 _ G2@0.8 _  C2@0.92 C2@0.76 _ C2@0.84  C3@0.88 _ G2@0.8 _]
-bas_g         = [G1@0.92 G1@0.76 _ G1@0.84  G1@0.9 _ D2@0.8 _  G1@0.92 G1@0.76 _ G1@0.84  G2@0.88 _ D2@0.8 _]
-bas_d         = [D2@0.92 D2@0.76 _ D2@0.84  D2@0.9 _ A2@0.8 _  D2@0.92 D2@0.76 _ D2@0.84  D3@0.88 _ A2@0.8 _]
-bas_am        = [A1@0.92 A1@0.76 _ A1@0.84  A1@0.9 _ E2@0.8 _  A1@0.92 A1@0.76 _ A1@0.84  A2@0.88 _ E2@0.8 _]
-bas_b         = [B1@0.92 B1@0.76 _ B1@0.84  B1@0.9 _ F#2@0.8 _  B1@0.92 B1@0.76 _ B1@0.84  B2@0.88 _ F#2@0.8 _]
-bas_b_turn    = [B1@0.92 B1@0.76 _ B1@0.84  B1@0.9 _ F#2@0.8 _  B1@0.92 _ D#2@0.84 _  F#2@0.88 _ B2@0.86 _]
+bas_em        = [ E2@0.92 E2@0.76 _ E2@0.84  E2@0.9 _ B2@0.8 _
+                  E2@0.92 E2@0.76 _ E2@0.84  E3@0.88 _ B2@0.8 _ ]
+bas_c         = [ C2@0.92 C2@0.76 _ C2@0.84  C2@0.9 _ G2@0.8 _
+                  C2@0.92 C2@0.76 _ C2@0.84  C3@0.88 _ G2@0.8 _ ]
+bas_g         = [ G1@0.92 G1@0.76 _ G1@0.84  G1@0.9 _ D2@0.8 _
+                  G1@0.92 G1@0.76 _ G1@0.84  G2@0.88 _ D2@0.8 _ ]
+bas_d         = [ D2@0.92 D2@0.76 _ D2@0.84  D2@0.9 _ A2@0.8 _
+                  D2@0.92 D2@0.76 _ D2@0.84  D3@0.88 _ A2@0.8 _ ]
+bas_am        = [ A1@0.92 A1@0.76 _ A1@0.84  A1@0.9 _ E2@0.8 _
+                  A1@0.92 A1@0.76 _ A1@0.84  A2@0.88 _ E2@0.8 _ ]
+bas_b         = [ B1@0.92 B1@0.76 _ B1@0.84  B1@0.9 _ F#2@0.8 _
+                  B1@0.92 B1@0.76 _ B1@0.84  B2@0.88 _ F#2@0.8 _ ]
+bas_b_turn    = [ B1@0.92 B1@0.76 _ B1@0.84  B1@0.9 _ F#2@0.8 _
+                  B1@0.92 _ D#2@0.84 _  F#2@0.88 _ B2@0.86 _ ]
 bas_coda_c    = [C2@0.58 C2@0.46 _ C2@0.5  C2@0.5 _ G2@0.42 _  C2@0.44 _ _ _  _ _ _ _]
-bas_coda_end  = [_ _ _ _  E2@0.3 _ _ _  _ _ _ _  _ _ _ _]
+bas_coda_end  = [_ _ _ _  E2@0.3 _:11]
 bass_cycle    = bas_em + bas_c + bas_g + bas_d + bas_em + bas_c + bas_am + bas_b
 bass_cycle_up = bas_em + bas_c + bas_g + bas_d + bas_em + bas_c + bas_am + bas_b_turn
 
@@ -101,7 +86,7 @@ sub_g        = [G1@0.92 ~ ~ ~  ~ ~ G1@0.6 ~  G1@0.88 ~ ~ ~  ~ ~ ~ _]
 sub_d        = [D2@0.92 ~ ~ ~  ~ ~ D2@0.6 ~  D2@0.88 ~ ~ ~  ~ ~ ~ _]
 sub_am       = [A1@0.92 ~ ~ ~  ~ ~ A1@0.6 ~  A1@0.88 ~ ~ ~  ~ ~ ~ _]
 sub_b        = [B1@0.92 ~ ~ ~  ~ ~ B1@0.6 ~  B1@0.88 ~ ~ ~  ~ ~ ~ _]
-sub_coda_c   = [C2@0.56 ~ ~ ~  ~ ~ ~ ~  C2@0.3 ~ _ _  _ _ _ _]
+sub_coda_c   = [C2@0.56 ~:7  C2@0.3 ~ _ _  _ _ _ _]
 sub_coda_end = [_ _ _ _  E2@0.24 ~ _ _  _ _ _ _  _ _ _ _]
 sub_cycle    = sub_em + sub_c + sub_g + sub_d + sub_em + sub_c + sub_am + sub_b
 
@@ -113,13 +98,20 @@ sub_coda_8bar   = sub_em * 4 + sub_coda_c + sub_coda_end + [_ * 32]
 
 // ── FM Crystal Bell Figure: Broken Add-9 Chords With Breathing Rests ─────
 arp_dawn_b1  = [_ _ _ _  _ B4@0.6 F#5@0.7 _  E5@0.72 _ B4@0.64 G4@0.6  _ E5@0.74 B4@0.66 _]
-arp_em       = [B4@0.86 _ E5@0.8 G4@0.68  _ B4@0.74 F#5@0.84 _  E5@0.82 _ B4@0.72 G4@0.66  _ E5@0.8 B4@0.7 _]
-arp_c        = [C5@0.86 _ G4@0.74 D5@0.82  _ C5@0.78 E4@0.68 _  G4@0.8 _ C5@0.82 G4@0.7  _ E4@0.66 G4@0.74 _]
-arp_g        = [D5@0.86 _ G4@0.8 B4@0.68  _ D5@0.74 A4@0.84 _  G4@0.82 _ D5@0.72 B4@0.66  _ G4@0.8 D5@0.7 _]
-arp_d        = [D5@0.86 _ A4@0.74 E5@0.82  _ D5@0.78 F#4@0.68 _  A4@0.8 _ D5@0.82 A4@0.7  _ F#4@0.66 A4@0.74 _]
-arp_am       = [E4@0.86 _ A4@0.8 C5@0.68  _ E4@0.74 B4@0.84 _  A4@0.82 _ E4@0.72 C5@0.66  _ A4@0.8 E4@0.7 _]
-arp_b        = [B4@0.86 _ F#4@0.74 C#5@0.82  _ B4@0.78 D#4@0.68 _  F#4@0.8 _ B4@0.82 F#4@0.7  _ D#4@0.66 F#4@0.74 _]
-arp_bm       = [F#4@0.86 _ B4@0.8 D4@0.68  _ F#4@0.74 C#5@0.84 _  B4@0.82 _ F#4@0.72 D4@0.66  _ B4@0.8 F#4@0.7 _]
+arp_em       = [ B4@0.86 _ E5@0.8 G4@0.68  _ B4@0.74 F#5@0.84 _
+                 E5@0.82 _ B4@0.72 G4@0.66  _ E5@0.8 B4@0.7 _ ]
+arp_c        = [ C5@0.86 _ G4@0.74 D5@0.82  _ C5@0.78 E4@0.68 _
+                 G4@0.8 _ C5@0.82 G4@0.7  _ E4@0.66 G4@0.74 _ ]
+arp_g        = [ D5@0.86 _ G4@0.8 B4@0.68  _ D5@0.74 A4@0.84 _
+                 G4@0.82 _ D5@0.72 B4@0.66  _ G4@0.8 D5@0.7 _ ]
+arp_d        = [ D5@0.86 _ A4@0.74 E5@0.82  _ D5@0.78 F#4@0.68 _
+                 A4@0.8 _ D5@0.82 A4@0.7  _ F#4@0.66 A4@0.74 _ ]
+arp_am       = [ E4@0.86 _ A4@0.8 C5@0.68  _ E4@0.74 B4@0.84 _
+                 A4@0.82 _ E4@0.72 C5@0.66  _ A4@0.8 E4@0.7 _ ]
+arp_b        = [ B4@0.86 _ F#4@0.74 C#5@0.82  _ B4@0.78 D#4@0.68 _
+                 F#4@0.8 _ B4@0.82 F#4@0.7  _ D#4@0.66 F#4@0.74 _ ]
+arp_bm       = [ F#4@0.86 _ B4@0.8 D4@0.68  _ F#4@0.74 C#5@0.84 _
+                 B4@0.82 _ F#4@0.72 D4@0.66  _ B4@0.8 F#4@0.7 _ ]
 arp_coda_c   = [C5@0.7 _ G4@0.58 D5@0.64  _ C5@0.58 E4@0.5 _  G4@0.5 _ _ _  _ _ _ _]
 arp_coda_end = [B4@0.52 _ E5@0.48 G4@0.4  _ B4@0.36 _ _  _ _ _ _  _ _ _ _]
 arp_cycle    = arp_em + arp_c + arp_g + arp_d + arp_em + arp_c + arp_am + arp_b
@@ -150,7 +142,24 @@ ld_a16 = [B4@0.9 ~ A4@0.84 F#4@0.84  ~ D#4@0.82 ~ _]
 ld_a17 = [E4@0.88 ~ ~ ~  ~ ~ _ _]
 ld_a18 = [_ _ _ _  D5@0.86 E5@0.9 F#5@0.94 ~]
 
-theme_a1_lead_18 = ld_a1 + ld_a2 + ld_a3 + ld_a4 + ld_a5 + ld_a6 + ld_a7 + ld_a8 + ld_a9 + ld_a10 + ld_a11 + ld_a12 + ld_a13 + ld_a14 + ld_a7 + ld_a16 + ld_a17 + ld_a18
+theme_a1_lead_18 = ld_a1
+                 + ld_a2
+                 + ld_a3
+                 + ld_a4
+                 + ld_a5
+                 + ld_a6
+                 + ld_a7
+                 + ld_a8
+                 + ld_a9
+                 + ld_a10
+                 + ld_a11
+                 + ld_a12
+                 + ld_a13
+                 + ld_a14
+                 + ld_a7
+                 + ld_a16
+                 + ld_a17
+                 + ld_a18
 
 // ── Chorus 1 Lead (C Lydian Colour): Falling Third Motif Sequenced Up to B5 ─
 ld_b1         = [G5@0.96 ~ E5@0.9 ~  ~ D5@0.86 C5@0.88 ~]
@@ -174,7 +183,24 @@ ld_r16 = [F#5@0.94 ~ ~ D#5@0.9  ~ B4@0.86 ~ _]
 ld_r17 = [E5@0.92 ~ ~ ~  ~ ~ _ _]
 ld_r18 = [_ _ _ _  A4@0.86 D5@0.9 F#5@0.94 ~]
 
-theme_a2_lead_18 = ld_a1 + ld_r2 + ld_a3 + ld_r4 + ld_a5 + ld_a6 + ld_a7 + ld_r8 + ld_a9 + ld_a10 + ld_a11 + ld_a12 + ld_r13 + ld_r14 + ld_r15 + ld_r16 + ld_r17 + ld_r18
+theme_a2_lead_18 = ld_a1
+                 + ld_r2
+                 + ld_a3
+                 + ld_r4
+                 + ld_a5
+                 + ld_a6
+                 + ld_a7
+                 + ld_r8
+                 + ld_a9
+                 + ld_a10
+                 + ld_a11
+                 + ld_a12
+                 + ld_r13
+                 + ld_r14
+                 + ld_r15
+                 + ld_r16
+                 + ld_r17
+                 + ld_r18
 
 // ── Chorus 2 Lead: Same Motif With Upward Answers and a Held B5 Climax ───
 ld_c1         = [G5@0.96 ~ E5@0.9 ~  ~ D5@0.88 G5@0.94 ~]
@@ -190,7 +216,16 @@ theme_b2_lead = ld_c1 + ld_c2 + ld_c3 + ld_c4 + ld_c5 + ld_c6 + ld_c7 + ld_c8
 // ── Final Reprise Lead (Answer Phrase Only) & Settling Tag ───────────────
 ld_f9            = [E4@0.88 ~ ~ ~  ~ ~ ~ _]
 ld_f10           = [_ _ B4@0.8 ~  G4@0.78 ~ E4@0.8 ~]
-theme_a3_lead_10 = ld_a9 + ld_a10 + ld_a11 + ld_a12 + ld_a13 + ld_a14 + ld_a7 + ld_a16 + ld_f9 + ld_f10
+theme_a3_lead_10 = ld_a9
+                 + ld_a10
+                 + ld_a11
+                 + ld_a12
+                 + ld_a13
+                 + ld_a14
+                 + ld_a7
+                 + ld_a16
+                 + ld_f9
+                 + ld_f10
 
 // ── Coda Lead: Fragments of the Opening Motif Over the Fading Pedal ──────
 ld_coda_1       = [B4@0.84 ~ ~ _  _ E4@0.74 G4@0.78 A4@0.78]
@@ -328,12 +363,7 @@ cantabile_lead = PolySynth(
     vel_to_filter_env: 0.44,
 )
     .chorus(#dimension, mix: 0.22)
-    .ping_pong(
-        time: 3/16,
-        feedback: 0.24,
-        mix: 0.18,
-        damp: 0.42,
-    )
+    .ping_pong(time: 3/16, feedback: 0.24, mix: 0.18, damp: 0.42)
     .reverb(
         #plate,
         decay: 1.95s,
@@ -380,13 +410,7 @@ crystal_arp = FmCrystalArp(
     op4_release: 0.09,
     gain: 0.68,
 )
-    .compress(
-        thresh: -19db,
-        ratio: 2.2,
-        attack: 5ms,
-        release: 65ms,
-        makeup: 1db,
-    )
+    .compress(thresh: -19db, ratio: 2.2, attack: 5ms, release: 65ms, makeup: 1db)
     .stereo_imager(width: 0.76, haas_ms: 0ms, freq_width: 0)
 arp_hpf = HighPass(cutoff: 210hz)
 arp_lpf = LowPass(cutoff: 16.2khz)
@@ -465,25 +489,12 @@ pad_eq = Eq(
 pad_trim = Gain(3.4db).amp(pan: 0.28)
 
 // ── Drum & Clean Transparent Studio Master Chain ─────────────────────────
-drum_verb = Reverb(
-    #gated,
-    decay: 360ms,
-    er_level: 0.32,
-    damp: 0.34,
-    width: 0.94,
-    mix: 0.26,
-)
+drum_verb    = Reverb(#gated, decay: 360ms, er_level: 0.32, damp: 0.34, width: 0.94, mix: 0.26)
 snare_filter = LowPass(cutoff: 14.5khz)
 hat_filter   = LowPass(cutoff: 16.6khz)
 hat_trim     = Gain(4.8db)
-drum_glue = Compressor(
-    thresh: -21db,
-    ratio: 2.2,
-    attack: 5ms,
-    release: 65ms,
-    makeup: 0.4db,
-)
-drum_trim = Gain(2.2db)
+drum_glue    = Compressor(thresh: -21db, ratio: 2.2, attack: 5ms, release: 65ms, makeup: 0.4db)
+drum_trim    = Gain(2.2db)
 
 demask = SpectralDemask(amount: 0.34)
 sidechain = Compressor(

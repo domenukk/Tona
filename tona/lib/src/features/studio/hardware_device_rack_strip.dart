@@ -10,6 +10,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/models/studio_models.dart';
 import '../../core/protocol/studio_protocol.g.dart';
 import '../../core/view_models/device_chain_view_model.dart';
+import '../../core/widgets/horizontal_edge_fade_mask.dart';
 import '../arranger/in_place_arrangement_mixer.dart';
 import '../editor/in_code_scrubber.dart';
 import '../live_performance/remote_vst_viewport.dart';
@@ -58,6 +59,7 @@ class HardwareDeviceRackStrip extends StatefulWidget {
     required this.studioTheme,
     this.expandedGraphicalRack = true,
     this.compactSplitPane = false,
+    this.hideRedundantTrackStrip = false,
     this.isWebPlatform = kIsWeb,
     this.devices,
     this.onDispatchIntent,
@@ -67,7 +69,10 @@ class HardwareDeviceRackStrip extends StatefulWidget {
 
   final TonaStudioController controller;
   final StudioThemeData studioTheme;
-  final bool expandedGraphicalRack, compactSplitPane, isWebPlatform;
+  final bool expandedGraphicalRack,
+      compactSplitPane,
+      hideRedundantTrackStrip,
+      isWebPlatform;
   final List<DeviceEntry>? devices;
   final void Function(StudioIntent intent)? onDispatchIntent;
   final OpenDevicePresetsCallback? onOpenDevicePresets;
@@ -124,6 +129,13 @@ class HardwareDeviceRackStrip extends StatefulWidget {
           name: preset.name,
           deviceType: device.deviceType,
           args: preset.args,
+        );
+        onAfterSavePreset?.call();
+      },
+      onDeletePreset: (DevicePreset preset) {
+        controller.deviceChain.deleteUserDevicePreset(
+          name: preset.name,
+          deviceType: device.deviceType,
         );
         onAfterSavePreset?.call();
       },
@@ -324,11 +336,11 @@ class _HardwareDeviceRackStripState extends State<HardwareDeviceRackStrip> {
               (p) =>
                   _paramKey(activeTrackId, c.id, p.id) ==
                       _primaryCutoffParamKey &&
-                  p.unit.toLowerCase() == 'khz',
+                  TonaUnit.parse(p.unit) == TonaUnit.khz,
             ),
           );
           _localParamValues[_primaryCutoffParamKey!] =
-              isKhzUnit ? cutoffHz / 1000.0 : cutoffHz;
+              isKhzUnit ? cutoffHz * TonaUnit.hzToKhzScale : cutoffHz;
         }
         _lastControllerCutoffHz = cutoffHz;
         final firstSynthIdx = deviceCards.indexWhere(

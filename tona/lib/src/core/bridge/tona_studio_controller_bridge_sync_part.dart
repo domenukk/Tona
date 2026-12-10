@@ -58,6 +58,7 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
       });
       _applyBridgeResponse(wsResp);
     } else if (webBridge != null) {
+      _pendingRemoteWebBridgeSyncCount += 1;
       unawaited(
         webBridge!
             .executeCommand(<String, dynamic>{
@@ -69,6 +70,7 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
             })
             .then((Map<String, dynamic> resp) {
               _applyLoadScriptBridgeResponse(resp);
+              syncLastSentMainSource(_sourceCode);
               syncStoreSlicesFromCurrentState();
               notifyStudioChanged();
             })
@@ -76,7 +78,12 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
               (Object err) => debugPrint(
                 '[TonaStudioCollab] Failed to sync remote script on webBridge: $err',
               ),
-            ),
+            )
+            .whenComplete(() {
+              if (_pendingRemoteWebBridgeSyncCount > 0) {
+                _pendingRemoteWebBridgeSyncCount -= 1;
+              }
+            }),
       );
     }
     _syncAllViewModelsFromLensAndSource();
@@ -120,6 +127,29 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
         session.source.trim().isEmpty ||
         (session.revision == 1 &&
             session.source.trim() == AppConstants.defaultStarterScript.trim());
+    void syncPendingSeedFiles(String mainSrc, Map<String, String> files) {
+      for (final MapEntry<String, String> entry in files.entries) {
+        if (entry.key == 'main.tona' ||
+            entry.key == 'main.vs' ||
+            entry.value.trim().isEmpty ||
+            TonaStudioDeepLinkAndCollabSyncExt.isRedundantInlineTrackProjection(
+              mainSrc,
+              entry.key,
+            )) {
+          continue;
+        }
+        final String remoteFileVal = session.files[entry.key] ?? '';
+        if (remoteFileVal != entry.value) {
+          submitLocalCollabEditWithOt(
+            oldSource: remoteFileVal,
+            newSource: entry.value,
+            relativePath: entry.key,
+            baseRevision: session.revision,
+          );
+        }
+      }
+    }
+
     if (remoteLooksUnseededForShare ||
         (remoteIsUntouchedStarter &&
             _sourceCode.trim().isNotEmpty &&
@@ -146,50 +176,21 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
           'description': 'Initial shared session state',
         });
       }
-      for (final MapEntry<String, String> entry in seedFiles.entries) {
-        if (entry.key == 'main.tona' ||
-            entry.key == 'main.vs' ||
-            entry.value.trim().isEmpty) {
-          continue;
-        }
-        final String remoteFileVal = session.files[entry.key] ?? '';
-        if (remoteFileVal != entry.value) {
-          submitLocalCollabEditWithOt(
-            oldSource: remoteFileVal,
-            newSource: entry.value,
-            relativePath: entry.key,
-            baseRevision: session.revision,
-          );
-        }
-      }
+      syncPendingSeedFiles(seedSource, seedFiles);
       return;
     }
     if (matchesPendingShareSeed) {
       clearPendingShareSessionSeed(session.sessionHash);
-      for (final MapEntry<String, String> entry in pendingSeed.files.entries) {
-        if (entry.key == 'main.tona' ||
-            entry.key == 'main.vs' ||
-            entry.value.trim().isEmpty) {
-          continue;
-        }
-        final String remoteFileVal = session.files[entry.key] ?? '';
-        if (remoteFileVal != entry.value) {
-          submitLocalCollabEditWithOt(
-            oldSource: remoteFileVal,
-            newSource: entry.value,
-            relativePath: entry.key,
-            baseRevision: session.revision,
-          );
-        }
-      }
+      syncPendingSeedFiles(pendingSeed.source, pendingSeed.files);
     }
     if (hasUnackedMainEdit) {
       return;
     }
     if (session.revision > 0) _revision = session.revision;
-    collab.seedInitialSessionSource(
-      session.source.trim().isNotEmpty ? session.source : _sourceCode,
-    );
+    final effectiveMain =
+        session.source.trim().isNotEmpty ? session.source : _sourceCode;
+    collab.seedInitialSessionSource(effectiveMain);
+    syncLastSentMainSource(effectiveMain);
     if (session.source.trim().isEmpty || session.source == _sourceCode) return;
     isApplyingRemoteWsUpdate = true;
     try {
@@ -268,8 +269,15 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
       case 'document_updated':
         final prevRev = _revision;
         final prevCode = _sourceCode;
-        if (json['_explicit_load'] != true || _sourceCode.isEmpty) {
-          _sourceCode = (json['code'] as String?) ?? _sourceCode;
+        final incomingCode = json['code'] as String?;
+        final blockEmptyShareWipe =
+            incomingCode != null &&
+            incomingCode.isEmpty &&
+            _sourceCode.trim().isNotEmpty &&
+            pendingShareSessionSeed != null;
+        if (!blockEmptyShareWipe &&
+            (json['_explicit_load'] != true || _sourceCode.isEmpty)) {
+          _sourceCode = incomingCode ?? _sourceCode;
         }
         _holdingLastKnownGood = json['holding_last_known_good'] == true;
         _lastBridgeSyncedSource = _sourceCode;
@@ -313,7 +321,8 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
         if (!isExplicitLoadResponse &&
             !isApplyingRemoteWsUpdate &&
             isWsSessionConnected &&
-            _sourceCode != prevCode) {
+            _sourceCode != prevCode &&
+            (_sourceCode.isNotEmpty || prevCode.trim().isEmpty)) {
           submitLocalCollabEditWithOt(
             oldSource: prevCode,
             newSource: _sourceCode,
@@ -384,6 +393,26 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
         final prevTransportBpm = transport.bpm;
         _syncAllViewModelsFromLensAndSource(metadata: metadata);
         if (applyGen != _bridgeApplyGeneration) return;
+        final selTrack = _selectedInstrumentId;
+        if (!isExplicitLoad &&
+            selTrack != null &&
+            selTrack.isNotEmpty &&
+            _activeTrackFile == 'main.tona') {
+          final selInst =
+              _lens.instruments
+                  .where((i) => i.instrumentId == selTrack)
+                  .firstOrNull;
+          final lineBelongsToOtherInst = _lens.instruments.any(
+            (i) =>
+                i.instrumentId != selTrack &&
+                i.declarationSpan.line == _activeLineNumber,
+          );
+          if (selInst != null &&
+              selInst.declarationSpan.line >= 1 &&
+              lineBelongsToOtherInst) {
+            _activeLineNumber = selInst.declarationSpan.line;
+          }
+        }
         if (isExplicitLoad && !_sourceHasTempoOrMeterAutomation(_sourceCode)) {
           arranger.replaceLocalMasterTempoMap(<TempoAutomationNode>[
             TempoAutomationNode(
@@ -490,18 +519,31 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
         final isLoopOnlyEdit =
             prevCode.trim().isNotEmpty &&
             _stripLoopLines(prevCode) == _stripLoopLines(_sourceCode);
-        if (_sourceCode.trim().isNotEmpty &&
-            codeChanged &&
-            !(isPlaying && isLoopOnlyEdit)) {
-          _webAudio.loadScript(_sourceCode);
-          _sequencer.syncLensParameters(
-            _lens,
-            _webAudio,
-            activeSection: _telemetry.activeSection,
-            sampleChops: detailEditor.sampleChops,
-            sourceCode: _sourceCode,
-          );
-          _syncLiveSoloAndMuteNodes();
+        final skipVisualReload = _skipNextWebAudioReloadVisualOnly;
+        final skipLiveParamReload = _skipNextWebAudioReloadIfPlaying;
+        _skipNextWebAudioReloadVisualOnly = false;
+        _skipNextWebAudioReloadIfPlaying = false;
+        final isVisualOnlyEdit =
+            prevCode.trim().isNotEmpty &&
+            (skipVisualReload ||
+                _stripVideoOutBlocks(prevCode) ==
+                    _stripVideoOutBlocks(_sourceCode));
+        final isLiveScrubWhilePlaying = isPlaying && skipLiveParamReload;
+        if (_sourceCode.trim().isNotEmpty && codeChanged) {
+          if (isLiveScrubWhilePlaying) {
+            _pendingAudioReloadAfterLiveScrub = true;
+          } else if (!(isPlaying && isLoopOnlyEdit) && !isVisualOnlyEdit) {
+            _pendingAudioReloadAfterLiveScrub = false;
+            _webAudio.loadScript(_sourceCode);
+            _sequencer.syncLensParameters(
+              _lens,
+              _webAudio,
+              activeSection: _telemetry.activeSection,
+              sampleChops: detailEditor.sampleChops,
+              sourceCode: _sourceCode,
+            );
+            _syncLiveSoloAndMuteNodes();
+          }
         }
         notifyStudioChanged();
       case 'workspace_updated':
@@ -607,34 +649,9 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
           transport.updateTelemetryBeat(_telemetry.currentBeat);
         }
       case 'catalog':
-        final rawMods =
-            (json['modules'] as List<dynamic>?) ?? const <dynamic>[];
-        final rawScales =
-            (json['scales'] as List<dynamic>?) ?? const <dynamic>[];
-        final rawPresets =
-            (json['presets'] as List<dynamic>?) ?? const <dynamic>[];
-        _moduleCatalog =
-            rawMods
-                .whereType<Map<String, dynamic>>()
-                .map(ModuleCatalogEntry.fromJson)
-                .toList();
-        _supportedScales = rawScales.map((e) => e.toString()).toList();
-        _presets =
-            rawPresets
-                .whereType<Map<String, dynamic>>()
-                .map(TonaPresetEntry.fromJson)
-                .toList();
-        if (!bridge.isNativeFfiBound && _moduleCatalog.isNotEmpty) {
-          _completions =
-              TonaStudioControllerDelegates.computeInstantCompletions(
-                activeFileSourceCode,
-                _cursorByteOffset,
-                modules: _moduleCatalog,
-                scales: _supportedScales,
-                presets: _presets,
-              );
-        }
-        notifyStudioChanged();
+        _applyCatalogBridgeResponse(json);
+      case 'user_device_presets' || 'user_song_presets' || 'ok':
+        _handlePresetBridgeResponse(json, status);
       case 'completions' || 'touch_completions_loaded':
         final rawItems =
             (json['items'] as List<dynamic>?) ??
@@ -989,6 +1006,52 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
           .join('\n')
           .trim();
 
+  /// Removes `VideoOut(...)` / `VideoOut { ... }` declarations and `stage.<param> = ...` lines so
+  /// visual-only edits never trigger a destructive audio engine graph reload.
+  String _stripVideoOutBlocks(String code) {
+    final lines = code.split('\n');
+    final out = <String>[];
+    int blockDepth = 0;
+    for (final line in lines) {
+      final trimmed = line.trim();
+      if (blockDepth > 0) {
+        for (int i = 0; i < trimmed.length; i++) {
+          final cu = trimmed.codeUnitAt(i);
+          if (cu == 0x28 || cu == 0x7B) {
+            blockDepth++;
+          } else if (cu == 0x29 || cu == 0x7D) {
+            blockDepth--;
+          }
+        }
+        continue;
+      }
+      final isVideoDecl =
+          trimmed.contains('VideoOut(') ||
+          trimmed.contains('VideoOut {') ||
+          trimmed.contains('VideoOut{') ||
+          trimmed.startsWith('shader ') ||
+          trimmed.startsWith('shader{') ||
+          trimmed.startsWith('stage.') ||
+          trimmed.startsWith('video.') ||
+          trimmed.startsWith('visuals.');
+      if (isVideoDecl) {
+        int delta = 0;
+        for (int i = 0; i < trimmed.length; i++) {
+          final cu = trimmed.codeUnitAt(i);
+          if (cu == 0x28 || cu == 0x7B) {
+            delta++;
+          } else if (cu == 0x29 || cu == 0x7D) {
+            delta--;
+          }
+        }
+        if (delta > 0) blockDepth = delta;
+        continue;
+      }
+      out.add(line);
+    }
+    return out.join('\n').trim();
+  }
+
   /// Rebuilds the Code-view tab list: `main.tona` (the full song source), every lane file
   /// `main.tona` genuinely `use`s/`import`s, and user-created stem buffers still in sync.
   ///
@@ -1100,97 +1163,5 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
         );
     }
     notifyStudioChanged();
-  }
-
-  AutomationCurveShape trackAutomationCurveShape(String t) =>
-      arranger.trackAutomationCurveShape(t);
-  void setTrackAutomationCurveShape(String t, AutomationCurveShape s) =>
-      arranger.setTrackAutomationCurveShape(t, s);
-  void cycleActiveTrackAutomationCurveShape() =>
-      arranger.cycleActiveTrackAutomationCurveShape(selectedArrangementTrackId);
-  bool isTrackAutomationSubLaneExpanded(String t) =>
-      arranger.isTrackAutomationSubLaneExpanded(t);
-  void toggleTrackAutomationSubLane(String t) =>
-      arranger.toggleTrackAutomationSubLane(t);
-  void toggleAutomationLanes() => arranger.toggleAutomationLanes();
-
-  void updateClipAutomationPoint(
-    String id,
-    int idx,
-    Offset p, {
-    bool commit = true,
-  }) {
-    final clip = arranger.findClipBlock(id);
-    if (clip == null) return;
-    final target = activeAutomationTargetForTrack(clip.trackId);
-    final realBeat = clip.startBeat + p.dx.clamp(0.0, 1.0) * clip.lengthBeats;
-    final double domainVal =
-        target.endsWith('.cutoff')
-            ? (20.0 * math.pow(1000.0, p.dy.clamp(0.0, 1.0))).toDouble()
-            : p.dy.clamp(0.0, 1.0);
-    final pts = List<Offset>.from(clip.automationPoints);
-    if (idx >= 0 && idx < pts.length) {
-      pts[idx] = p;
-      arranger.insertClipBlock(clip.copyWith(automationPoints: pts));
-    }
-    if (!commit) {
-      final (tName, pName, _) = _splitAutomationTarget(target, null);
-      setLiveNodeParameter(tName, pName, domainVal);
-      return;
-    }
-    upsertAutomationPointForTarget(
-      target,
-      pointIndex: idx,
-      beat: realBeat,
-      value: domainVal,
-      curveType: clip.curveShape.tonaTag,
-    );
-  }
-
-  void updateTrackAutomationPoint(String t, int idx, Offset p) {
-    final activeId = arranger.activeClipId;
-    final clip =
-        (activeId != null && arranger.findClipBlock(activeId)?.trackId == t)
-            ? arranger.findClipBlock(activeId)
-            : arranger.clipsForTrack(t).firstOrNull;
-    if (clip != null) updateClipAutomationPoint(clip.clipId, idx, p);
-  }
-
-  void addOrRemoveClipAutomationPoint(
-    String id,
-    Offset p, {
-    int? removePointIdx,
-  }) {
-    final clip = arranger.findClipBlock(id);
-    if (clip == null) return;
-    final target = activeAutomationTargetForTrack(clip.trackId);
-    final pts = List<Offset>.from(clip.automationPoints);
-    final rIdx =
-        removePointIdx ??
-        pts.indexWhere(
-          (Offset pt) =>
-              (pt.dx - p.dx).abs() < 0.05 && (pt.dy - p.dy).abs() < 0.05,
-        );
-    if (rIdx >= 0 && rIdx < pts.length && pts.length > 2) {
-      pts.removeAt(rIdx);
-      arranger.insertClipBlock(clip.copyWith(automationPoints: pts));
-      deleteAutomationPointForTarget(target, pointIndex: rIdx);
-      return;
-    }
-    pts
-      ..add(p)
-      ..sort((Offset a, Offset b) => a.dx.compareTo(b.dx));
-    arranger.insertClipBlock(clip.copyWith(automationPoints: pts));
-    final realBeat = clip.startBeat + p.dx.clamp(0.0, 1.0) * clip.lengthBeats;
-    final double domainVal =
-        target.endsWith('.cutoff')
-            ? (20.0 * math.pow(1000.0, p.dy.clamp(0.0, 1.0))).toDouble()
-            : p.dy.clamp(0.0, 1.0);
-    upsertAutomationPointForTarget(
-      target,
-      beat: realBeat,
-      value: domainVal,
-      curveType: clip.curveShape.tonaTag,
-    );
   }
 }

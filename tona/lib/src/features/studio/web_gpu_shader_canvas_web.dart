@@ -4,6 +4,7 @@ import 'dart:js_interop_unsafe';
 import 'dart:typed_data';
 import 'dart:ui_web' as ui_web;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 
 import '../visualizers_and_collab/visualizers_and_collab_panel.dart'
@@ -31,11 +32,13 @@ Widget buildPlatformWebGpuShaderCanvas({
   required TonaVideoColorTheme colorTheme,
   required VideoShaderUniforms uniforms,
   required Widget fallbackChild,
+  ValueListenable<VideoShaderUniforms>? uniformsListenable,
   ValueChanged<ShaderCompileStatus>? onCompileStatusChanged,
 }) {
   return _WebGpuShaderCanvasWidget(
     extractedShader: extractedShader,
     uniforms: uniforms,
+    uniformsListenable: uniformsListenable,
     fallbackChild: fallbackChild,
     onCompileStatusChanged: onCompileStatusChanged,
   );
@@ -46,11 +49,13 @@ class _WebGpuShaderCanvasWidget extends StatefulWidget {
     required this.extractedShader,
     required this.uniforms,
     required this.fallbackChild,
+    this.uniformsListenable,
     this.onCompileStatusChanged,
   });
 
   final ExtractedTonaShaderSource extractedShader;
   final VideoShaderUniforms uniforms;
+  final ValueListenable<VideoShaderUniforms>? uniformsListenable;
   final Widget fallbackChild;
   final ValueChanged<ShaderCompileStatus>? onCompileStatusChanged;
 
@@ -81,6 +86,11 @@ class _WebGpuShaderCanvasWidgetState extends State<_WebGpuShaderCanvasWidget> {
   final Map<String, JSAny?> _glUniformLocs = <String, JSAny?>{};
   JSNumber? _glTrianglesMode;
 
+  static const int _kWgslUniformBufferBytes = 128;
+  static const int _kWgslUniformFloatCount = 32;
+  static const double _kPausedTimeEpsilon = 0.001;
+  static const double _kPausedPreviewPhaseSec = 2.4;
+
   static const List<String> _kGlUniformNames = <String>[
     'u_time',
     'u_beat',
@@ -91,13 +101,34 @@ class _WebGpuShaderCanvasWidgetState extends State<_WebGpuShaderCanvasWidget> {
     'u_bloom',
     'u_strobe',
     'u_scene_index',
+    'u_kaleidoscope',
+    'u_reactivity',
+    'u_shake',
+    'u_zoom',
+    'u_rotation',
+    'u_hue_shift',
+    'u_aberration',
+    'u_vignette',
+    'u_speed',
+    'u_contrast',
+    'u_morph',
+    'u_spectrum_mode',
+    'u_scope_mode',
+    'u_mirror_mode',
     'u_resolution',
     'u_theme_rgb',
   ];
 
+  void _onUniformsListenableChanged() {
+    if (_useGpuSurface && !_disposed) {
+      _scheduleSingleFrame();
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.uniformsListenable?.addListener(_onUniformsListenableChanged);
     _viewType = 'tona-video-gpu-canvas-${_nextShaderCanvasViewId++}';
     final canvas = _domCreateElement('canvas'.toJS);
     canvas.setProperty('width'.toJS, 640.toJS);
@@ -118,9 +149,17 @@ class _WebGpuShaderCanvasWidgetState extends State<_WebGpuShaderCanvasWidget> {
   @override
   void didUpdateWidget(covariant _WebGpuShaderCanvasWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.uniformsListenable != widget.uniformsListenable) {
+      oldWidget.uniformsListenable?.removeListener(
+        _onUniformsListenableChanged,
+      );
+      widget.uniformsListenable?.addListener(_onUniformsListenableChanged);
+    }
     if (oldWidget.extractedShader != widget.extractedShader) {
       unawaited(_initOrRecompileGpuPipeline());
-    } else if (_useGpuSurface && oldWidget.uniforms != widget.uniforms) {
+    } else if (_useGpuSurface &&
+        (oldWidget.uniforms != widget.uniforms ||
+            oldWidget.uniformsListenable != widget.uniformsListenable)) {
       _scheduleSingleFrame();
     }
   }
@@ -128,6 +167,7 @@ class _WebGpuShaderCanvasWidgetState extends State<_WebGpuShaderCanvasWidget> {
   @override
   void dispose() {
     _disposed = true;
+    widget.uniformsListenable?.removeListener(_onUniformsListenableChanged);
     final raf = _rafId;
     if (raf != null) {
       _cancelAnimationFrame(raf);
@@ -362,7 +402,7 @@ class _WebGpuShaderCanvasWidgetState extends State<_WebGpuShaderCanvasWidget> {
       }
 
       final bufDesc = JSObject();
-      bufDesc.setProperty('size'.toJS, 64.toJS);
+      bufDesc.setProperty('size'.toJS, _kWgslUniformBufferBytes.toJS);
       // GPUBufferUsage.UNIFORM (0x40) | GPUBufferUsage.COPY_DST (0x08) = 0x48
       bufDesc.setProperty('usage'.toJS, 0x48.toJS);
       final uniformBuffer = device.callMethod<JSObject>(
@@ -537,11 +577,13 @@ void main() {
   void _ensureAnimationLoop() => _scheduleSingleFrame();
 
   void _renderFrame() {
-    final u = widget.uniforms;
+    final u = widget.uniformsListenable?.value ?? widget.uniforms;
     final canvas = _canvas;
     if (canvas == null) return;
     final w = (canvas.getProperty<JSNumber>('width'.toJS)).toDartDouble;
     final h = (canvas.getProperty<JSNumber>('height'.toJS)).toDartDouble;
+    final effectiveTime =
+        u.timeSec > _kPausedTimeEpsilon ? u.timeSec : _kPausedPreviewPhaseSec;
 
     if (_activeBackend == VideoShaderBackend.webGpu &&
         _gpuDevice != null &&
@@ -550,8 +592,8 @@ void main() {
         _gpuUniformBuffer != null &&
         _gpuBindGroup != null) {
       try {
-        final floats = Float32List(16);
-        floats[0] = u.timeSec;
+        final floats = Float32List(_kWgslUniformFloatCount);
+        floats[0] = effectiveTime;
         floats[1] = u.beat;
         floats[2] = u.energy;
         floats[3] = u.bass;
@@ -562,11 +604,27 @@ void main() {
         floats[8] = w > 0 ? w : 640.0;
         floats[9] = h > 0 ? h : 360.0;
         floats[10] = u.sceneIndex.toDouble();
-        floats[11] = 0.0;
+        floats[11] = u.kaleidoscope;
         floats[12] = u.themeColor.r;
         floats[13] = u.themeColor.g;
         floats[14] = u.themeColor.b;
         floats[15] = 1.0;
+        floats[16] = u.reactivity;
+        floats[17] = u.cameraShake;
+        floats[18] = u.zoom;
+        floats[19] = u.rotation;
+        floats[20] = u.hueShift;
+        floats[21] = u.aberration;
+        floats[22] = u.vignette;
+        floats[23] = u.speed;
+        floats[24] = u.contrast;
+        floats[25] = u.morph;
+        floats[26] = u.spectrumModeIndex.toDouble();
+        floats[27] = u.scopeModeIndex.toDouble();
+        floats[28] = u.mirrorModeIndex.toDouble();
+        floats[29] = 0.0;
+        floats[30] = 0.0;
+        floats[31] = 0.0;
 
         final device = _gpuDevice!;
         final queue = device.getProperty<JSObject>('queue'.toJS);
@@ -631,7 +689,7 @@ void main() {
           }
         }
 
-        setFloat('u_time', u.timeSec);
+        setFloat('u_time', effectiveTime);
         setFloat('u_beat', u.beat);
         setFloat('u_energy', u.energy);
         setFloat('u_bass', u.bass);
@@ -640,6 +698,20 @@ void main() {
         setFloat('u_bloom', u.bloom);
         setFloat('u_strobe', u.strobe);
         setFloat('u_scene_index', u.sceneIndex.toDouble());
+        setFloat('u_kaleidoscope', u.kaleidoscope);
+        setFloat('u_reactivity', u.reactivity);
+        setFloat('u_shake', u.cameraShake);
+        setFloat('u_zoom', u.zoom);
+        setFloat('u_rotation', u.rotation);
+        setFloat('u_hue_shift', u.hueShift);
+        setFloat('u_aberration', u.aberration);
+        setFloat('u_vignette', u.vignette);
+        setFloat('u_speed', u.speed);
+        setFloat('u_contrast', u.contrast);
+        setFloat('u_morph', u.morph);
+        setFloat('u_spectrum_mode', u.spectrumModeIndex.toDouble());
+        setFloat('u_scope_mode', u.scopeModeIndex.toDouble());
+        setFloat('u_mirror_mode', u.mirrorModeIndex.toDouble());
 
         final resLoc = _glUniformLocs['u_resolution'];
         if (resLoc != null) {
@@ -669,11 +741,59 @@ void main() {
     }
   }
 
+  static const double _kMaxBackingDimPx = 1280.0;
+  static const int _kMinBackingDimPx = 16;
+  static const double _kMaxDevicePixelRatio = 2.0;
+  int _lastBackingW = 640;
+  int _lastBackingH = 360;
+
+  void _syncCanvasBackingSize(
+    double logicalW,
+    double logicalH,
+    double devicePixelRatio,
+  ) {
+    final canvas = _canvas;
+    if (canvas == null ||
+        !logicalW.isFinite ||
+        !logicalH.isFinite ||
+        logicalW < 2.0 ||
+        logicalH < 2.0) {
+      return;
+    }
+    final dpr =
+        devicePixelRatio.isFinite
+            ? devicePixelRatio.clamp(1.0, _kMaxDevicePixelRatio)
+            : 1.0;
+    final desiredW = logicalW * dpr;
+    final desiredH = logicalH * dpr;
+    final maxDim = desiredW > desiredH ? desiredW : desiredH;
+    final scale = maxDim > _kMaxBackingDimPx ? _kMaxBackingDimPx / maxDim : 1.0;
+    final maxInt = _kMaxBackingDimPx.toInt();
+    final nextW = (desiredW * scale).round().clamp(_kMinBackingDimPx, maxInt);
+    final nextH = (desiredH * scale).round().clamp(_kMinBackingDimPx, maxInt);
+    if (nextW == _lastBackingW && nextH == _lastBackingH) return;
+    _lastBackingW = nextW;
+    _lastBackingH = nextH;
+    canvas.setProperty('width'.toJS, nextW.toJS);
+    canvas.setProperty('height'.toJS, nextH.toJS);
+    _scheduleSingleFrame();
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_useGpuSurface) {
       return widget.fallbackChild;
     }
-    return HtmlElementView(viewType: _viewType);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return LayoutBuilder(
+      builder: (BuildContext _, BoxConstraints constraints) {
+        _syncCanvasBackingSize(
+          constraints.maxWidth,
+          constraints.maxHeight,
+          dpr,
+        );
+        return HtmlElementView(viewType: _viewType);
+      },
+    );
   }
 }

@@ -26,6 +26,8 @@ const STEPS_PER_BAR: usize = 16;
 const DEFAULT_GRID_DENOM: u32 = 16;
 /// Default time signature `(4, 4)`.
 const DEFAULT_METER: (u32, u32) = (4, 4);
+/// Sigil that introduces a step length (`C3:4`, `_:12`, `Fm9:2bars`; SPEC §5.2).
+const STEP_LENGTH_SIGIL: char = ':';
 /// Steps per beat group, separated by two spaces (SPEC §18.3).
 pub(crate) const STEPS_PER_BEAT: usize = 4;
 
@@ -344,7 +346,38 @@ fn format_pattern_line_segment(
 /// `x[...]` (which parses as `x` followed by `[...]`), or an item of a legacy comma list
 /// (Appendix B), all of which make the bar position unknown.
 fn has_unknown_step_length(token: &str) -> bool {
-    token.contains([':', '(', ',']) || (!token.starts_with('[') && token.contains('['))
+    known_step_length(token).is_none()
+}
+
+/// Grid steps a token occupies when that is knowable from its text alone: `1` for a plain step
+/// and `n` for a step with a unitless integer length (`_:12`, `~:7`, `C3:4@0.8`). Unit lengths
+/// (`:1bar`), detached length suffixes (`[a b c] :4`), Euclidean steps, parameter locks, glued
+/// subdivisions and comma-list items return `None` (see [`has_unknown_step_length`]).
+pub(crate) fn known_step_length(token: &str) -> Option<usize> {
+    if token.contains(['(', ','])
+        || token.starts_with(STEP_LENGTH_SIGIL)
+        || (!token.starts_with('[') && token.contains('['))
+    {
+        return None;
+    }
+    let Some((_, after_colon)) = token.split_once(STEP_LENGTH_SIGIL) else {
+        return Some(1);
+    };
+    let digits_end = after_colon
+        .find(|c: char| !c.is_ascii_digit())
+        .unwrap_or(after_colon.len());
+    let (digits, rest) = after_colon.split_at(digits_end);
+    let is_unitless = rest.is_empty() || rest.starts_with(['@', '?', '*', '-', '^']);
+    if digits.is_empty() || !is_unitless || rest.contains(STEP_LENGTH_SIGIL) {
+        return None;
+    }
+    let mut value: usize = 0;
+    for byte in digits.bytes() {
+        value = value
+            .checked_mul(10)?
+            .checked_add(usize::from(byte - b'0'))?;
+    }
+    (value > 0).then_some(value)
 }
 
 fn render_tokens_line(
@@ -390,7 +423,15 @@ fn render_tokens_line(
         && !has_quoted_string
         && !has_comma_token
         && tokens.iter().all(|t| !has_unknown_step_length(&t.text))
-        && wrap_steps.is_some_and(|spb| tokens.len() > spb && tokens.len().is_multiple_of(spb));
+        && wrap_steps.is_some_and(|spb| {
+            let total_steps: usize = tokens
+                .iter()
+                .filter_map(|t| known_step_length(&t.text))
+                .sum();
+            total_steps > spb
+                && total_steps.is_multiple_of(spb)
+                && tokens.iter().all(|t| known_step_length(&t.text) == Some(1))
+        });
 
     for (idx, tok) in tokens.iter().enumerate() {
         let is_pipe = tok.text == "|";
@@ -438,13 +479,12 @@ fn render_tokens_line(
         if is_pipe {
             step_idx_in_bar = 0;
             state.steps_since_bar = Some(0);
+        } else if let Some(len) = known_step_length(&tok.text) {
+            step_idx_in_bar += len;
+            state.steps_since_bar = state.steps_since_bar.map(|steps| steps + len);
         } else {
             step_idx_in_bar += 1;
-            state.steps_since_bar = if has_unknown_step_length(&tok.text) {
-                None
-            } else {
-                state.steps_since_bar.map(|steps| steps + 1)
-            };
+            state.steps_since_bar = None;
         }
     }
     line

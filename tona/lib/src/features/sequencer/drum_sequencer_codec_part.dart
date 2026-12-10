@@ -553,8 +553,7 @@ class SequencerActionPillButton extends StatelessWidget {
                     color:
                         isHighlighted
                             ? textColor.withValues(alpha: 0.16)
-                            : (backgroundColor ??
-                                studioTheme.interactiveSurface),
+                            : (backgroundColor ?? Colors.transparent),
                     borderRadius: BorderRadius.circular(5.0),
                     border:
                         isHighlighted

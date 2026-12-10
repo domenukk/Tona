@@ -288,12 +288,33 @@ void main() {
           expect(ctrl.sessionTitle, equals('Club Dub Version'));
           expect(ctrl.sourceCode, contains('pad = PolySynth(cutoff: 1400hz)'));
 
-          // 2. New Project creates fresh canonical starter project
-          await tester.tap(find.byKey(const Key('project_manager_new_btn')));
+          // 2. New Song creates a truly empty song (0 instruments), clears stale track selection,
+          //    and renders the empty-timeline actions immediately on the main canvas.
+          await tester.tap(
+            find.byKey(const Key('project_manager_new_empty_btn')),
+          );
           await tester.pumpAndSettle();
           final newProjectId = ctrl.activeProjectId;
           expect(newProjectId, isNot(equals(saveAsId)));
           expect(ctrl.savedProjects.length, greaterThanOrEqualTo(3));
+          expect(ctrl.lens.instruments, isEmpty);
+          expect(ctrl.selectedInstrumentId, isNull);
+          expect(
+            find.byKey(const Key('empty_timeline_add_instrument_btn')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('empty_timeline_import_audio_btn')),
+            findsOneWidget,
+          );
+
+          // Re-open Songs modal via top bar button to continue multi-song CRUD & Built-in Songs search
+          await tester.tap(find.byKey(const Key('top_bar_projects_button')));
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const Key('project_manager_dialog')),
+            findsOneWidget,
+          );
 
           // 3. Switch back to original project restores original song
           await tester.tap(
@@ -336,7 +357,11 @@ void main() {
             isFalse,
           );
 
-          // 6. Import .tona creates a new project with imported Tona source
+          // 6. Expand Import row & import .tona -> creates a new project with imported Tona source
+          await tester.tap(
+            find.byKey(const Key('project_manager_toggle_import')),
+          );
+          await tester.pumpAndSettle();
           const importedVs =
               'bpm: 140\nlead = PolySynth(cutoff: 3100hz)\n#rave 2bars {\n  lead [D4 F4 A4 C5]\n}\n';
           StudioExportFileSaver.filePickerOverrideForTesting =
@@ -351,6 +376,27 @@ void main() {
           expect(ctrl.sessionTitle, equals('warehouse rave'));
           expect(ctrl.sourceCode, contains('bpm: 140'));
           expect(ctrl.sourceCode, contains('cutoff: 3100hz'));
+
+          // 7. Built-in Songs tab shows unified presets list with search & 1-tap open
+          await tester.tap(find.byKey(const Key('songs_tab_library_songs')));
+          await tester.pumpAndSettle();
+          expect(
+            find.byKey(const Key('songs_library_search_input')),
+            findsOneWidget,
+          );
+          final firstPreset = ctrl.allSongsAndPresets.first;
+          await tester.enterText(
+            find.byKey(const Key('songs_library_search_input')),
+            firstPreset.name,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(
+            find.byKey(Key('songs_library_row_${firstPreset.id}')),
+          );
+          await tester.pumpAndSettle();
+          expect(find.byKey(const Key('project_manager_dialog')), findsNothing);
+          expect(ctrl.activePresetName, equals(firstPreset.name));
+          expect(ctrl.sourceCode, equals(firstPreset.code));
         },
       );
 
@@ -587,6 +633,93 @@ void main() {
           expect(switched, isNotNull);
           expect(ctrl2.sourceCode, contains('bpm: 124'));
           expect(ctrl2.sourceCode, contains('cutoff: 1800hz'));
+        },
+      );
+
+      testWidgets(
+        'Multi-section ExportStudioModal collapses >3 sections into dropdown & renders zero overflow across 1440x900, 1024x768, and 390x844',
+        (WidgetTester tester) async {
+          const sixSectionSong = '''
+bpm: 128
+kick = Drum(#kick, gain: 0.8)
+#s1 2bars { kick [X _ _ _] }
+#s2 2bars { kick [X _ _ _] }
+#s3 2bars { kick [X _ _ _] }
+#s4 2bars { kick [X _ _ _] }
+#s5 2bars { kick [X _ _ _] }
+#s6 2bars { kick [X _ _ _] }
+song { #s1 #s2 #s3 #s4 #s5 #s6 }
+''';
+          final ctrl = createTestController(
+            tempDir: makeTempDir('export_multi_sec'),
+            initialScript: sixSectionSong,
+          );
+          addTearDown(ctrl.dispose);
+          await ctrl.initialize(
+            startTelemetryLoop: false,
+            restoreFromDisk: false,
+          );
+          ctrl.loadScript(sixSectionSong, quantized: false);
+
+          for (final vp in const <Size>[
+            Size(1440, 900),
+            Size(1024, 768),
+            Size(390, 844),
+          ]) {
+            tester.view.physicalSize = vp;
+            tester.view.devicePixelRatio = 1.0;
+            addTearDown(() {
+              tester.view.resetPhysicalSize();
+              tester.view.resetDevicePixelRatio();
+            });
+            await tester.pumpWidget(
+              MaterialApp(
+                home: Scaffold(
+                  body: StudioThemeScope(
+                    theme: ctrl.themeManager.theme,
+                    themeManager: ctrl.themeManager,
+                    child: ExportStudioModal(
+                      key: ValueKey<Size>(vp),
+                      controller: ctrl,
+                      isWebOverride: true,
+                    ),
+                  ),
+                ),
+              ),
+            );
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            expect(
+              find.byKey(const Key('export_studio_scope_section_dropdown')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(const Key('export_studio_scope_section_s1')),
+              findsNothing,
+            );
+
+            // Switch to Import & Files tab and verify zero overflow at this viewport
+            await tester.tap(find.byKey(const Key('export_studio_tab_import')));
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            expect(
+              find.byKey(const Key('export_studio_import_midi_btn')),
+              findsOneWidget,
+            );
+
+            // Return to Export tab and expand Video & Visuals
+            await tester.tap(find.byKey(const Key('export_studio_tab_export')));
+            await tester.pumpAndSettle();
+            await tester.tap(
+              find.byKey(const Key('export_studio_toggle_video_options')),
+            );
+            await tester.pumpAndSettle();
+            expect(tester.takeException(), isNull);
+            expect(
+              find.byKey(const Key('export_studio_scene_dropdown')),
+              findsOneWidget,
+            );
+          }
         },
       );
     },

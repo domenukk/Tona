@@ -478,13 +478,21 @@ void main() {
         await tester.pump();
         expect(find.textContaining('Test Parameter Tooltip'), findsOneWidget);
 
-        // Wide desktop (>= 1320 dp) Pattern mode renders Dual Split-Pane:
-        // both Device Chain (HardwareDeviceRackStrip) and Clip Editor (Piano Roll)
+        // Wide desktop (>= 1320 dp) Pattern mode defaults to full-width Piano Roll;
+        // toggling the split-rack button enables Dual Split-Pane with HardwareDeviceRackStrip.
         await tester.tap(
           find.byKey(BottomDetailTrayKeys.patternSubModePianoRoll),
         );
         await tester.pump(const Duration(milliseconds: 350));
         await tester.pumpAndSettle();
+        expect(find.byKey(AppConstants.pianoRollCanvasKey), findsOneWidget);
+        if (find.byType(HardwareDeviceRackStrip).evaluate().isEmpty) {
+          await tester.tap(
+            find.byKey(const Key('bottom_detail_split_rack_toggle')),
+          );
+          await tester.pump(const Duration(milliseconds: 350));
+          await tester.pumpAndSettle();
+        }
         expect(find.byType(HardwareDeviceRackStrip), findsOneWidget);
         expect(find.byKey(AppConstants.pianoRollCanvasKey), findsOneWidget);
 
@@ -623,7 +631,7 @@ void main() {
         startChar: 10,
         endChar: 17,
         rawValue: 1420.0,
-        unit: TonaNumberUnit.hz,
+        unit: TonaUnit.hz,
         targetParamName: 'cutoff',
       );
 

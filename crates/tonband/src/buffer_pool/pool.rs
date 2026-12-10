@@ -29,6 +29,180 @@ const DATA_VALUE_SCRATCH_CAPACITY: usize =
         256
     };
 
+/// Compact embedded-voice audio buffer capacity (`512` stereo frames = `4 KiB` per buffer).
+const EMBEDDED_VOICE_AUDIO_CAP: usize = 1024;
+/// Compact embedded-voice MIDI scratch buffer capacity.
+const EMBEDDED_VOICE_MIDI_CAP: usize = 64;
+/// Compact embedded-voice `DataValue` batch vector capacity (covers large Mixer/Sequencer ports).
+const EMBEDDED_VOICE_DATA_CAP: usize = 128;
+/// Compact embedded-voice pre-warmed audio/MIDI/DataValue slot counts and local bucket ceiling.
+const EMBEDDED_VOICE_PREWARM_AUDIO: usize = 32;
+const EMBEDDED_VOICE_PREWARM_MIDI: usize = 16;
+const EMBEDDED_VOICE_PREWARM_DATA: usize = 16;
+const EMBEDDED_VOICE_LOCAL_LIMIT: usize = 64;
+const EMBEDDED_VOICE_EMERGENCY_SCRATCH: usize = 2;
+
+/// Pre-warming and capacity profile for [`AudioBufferPool`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum BufferPoolProfile {
+    /// Full DAW / studio session pool sized for large multi-track graphs and `MAX_FRAMES` blocks.
+    #[default]
+    StudioDefault,
+    /// Compact per-voice embedded pool sized for game engines, multi-voice synths, and WASM
+    /// (`512`-frame stereo audio buffers = `4 KiB` each, `32` audio / `16` MIDI / `16` data-value
+    /// slots pre-warmed, capped at `64` local buffers -> `~250 KiB` vs `~150 MiB` desktop /
+    /// `~18 MiB` `wasm32`).
+    EmbeddedVoice,
+}
+
+impl BufferPoolProfile {
+    #[inline]
+    #[must_use]
+    const fn audio_cap(self) -> usize {
+        let full = MAX_FRAMES * MAX_CHANNELS;
+        match self {
+            Self::StudioDefault => full,
+            Self::EmbeddedVoice => {
+                if EMBEDDED_VOICE_AUDIO_CAP < full {
+                    EMBEDDED_VOICE_AUDIO_CAP
+                } else {
+                    full
+                }
+            }
+        }
+    }
+
+    #[inline]
+    #[must_use]
+    const fn midi_cap(self) -> usize {
+        match self {
+            Self::StudioDefault => MIDI_SCRATCH_CAPACITY,
+            Self::EmbeddedVoice => {
+                if EMBEDDED_VOICE_MIDI_CAP < MIDI_SCRATCH_CAPACITY {
+                    EMBEDDED_VOICE_MIDI_CAP
+                } else {
+                    MIDI_SCRATCH_CAPACITY
+                }
+            }
+        }
+    }
+
+    #[inline]
+    #[must_use]
+    const fn data_cap(self) -> usize {
+        match self {
+            Self::StudioDefault => DATA_VALUE_SCRATCH_CAPACITY,
+            Self::EmbeddedVoice => {
+                if EMBEDDED_VOICE_DATA_CAP < DATA_VALUE_SCRATCH_CAPACITY {
+                    EMBEDDED_VOICE_DATA_CAP
+                } else {
+                    DATA_VALUE_SCRATCH_CAPACITY
+                }
+            }
+        }
+    }
+
+    #[inline]
+    #[must_use]
+    const fn local_audio_limit(self) -> usize {
+        match self {
+            Self::StudioDefault => LOCAL_POOL_LIMIT,
+            Self::EmbeddedVoice => {
+                if EMBEDDED_VOICE_LOCAL_LIMIT < LOCAL_POOL_LIMIT {
+                    EMBEDDED_VOICE_LOCAL_LIMIT
+                } else {
+                    LOCAL_POOL_LIMIT
+                }
+            }
+        }
+    }
+
+    #[inline]
+    #[must_use]
+    const fn local_midi_limit(self) -> usize {
+        match self {
+            Self::StudioDefault => LOCAL_MIDI_LIMIT,
+            Self::EmbeddedVoice => {
+                if EMBEDDED_VOICE_LOCAL_LIMIT < LOCAL_MIDI_LIMIT {
+                    EMBEDDED_VOICE_LOCAL_LIMIT
+                } else {
+                    LOCAL_MIDI_LIMIT
+                }
+            }
+        }
+    }
+
+    #[inline]
+    #[must_use]
+    const fn local_batch_limit(self) -> usize {
+        match self {
+            Self::StudioDefault => LOCAL_BATCH_LIMIT,
+            Self::EmbeddedVoice => {
+                if EMBEDDED_VOICE_LOCAL_LIMIT < LOCAL_BATCH_LIMIT {
+                    EMBEDDED_VOICE_LOCAL_LIMIT
+                } else {
+                    LOCAL_BATCH_LIMIT
+                }
+            }
+        }
+    }
+
+    #[inline]
+    #[must_use]
+    const fn emergency_scratch_count(self) -> usize {
+        match self {
+            Self::StudioDefault => EMERGENCY_SCRATCH_COUNT,
+            Self::EmbeddedVoice => {
+                if EMBEDDED_VOICE_EMERGENCY_SCRATCH < EMERGENCY_SCRATCH_COUNT {
+                    EMBEDDED_VOICE_EMERGENCY_SCRATCH
+                } else {
+                    EMERGENCY_SCRATCH_COUNT
+                }
+            }
+        }
+    }
+
+    #[inline]
+    #[must_use]
+    const fn prewarm_counts(self) -> (usize, usize, usize) {
+        match self {
+            Self::EmbeddedVoice => (
+                if EMBEDDED_VOICE_PREWARM_AUDIO < LOCAL_POOL_LIMIT {
+                    EMBEDDED_VOICE_PREWARM_AUDIO
+                } else {
+                    LOCAL_POOL_LIMIT
+                },
+                if EMBEDDED_VOICE_PREWARM_MIDI < LOCAL_MIDI_LIMIT {
+                    EMBEDDED_VOICE_PREWARM_MIDI
+                } else {
+                    LOCAL_MIDI_LIMIT
+                },
+                if EMBEDDED_VOICE_PREWARM_DATA < LOCAL_BATCH_LIMIT {
+                    EMBEDDED_VOICE_PREWARM_DATA
+                } else {
+                    LOCAL_BATCH_LIMIT
+                },
+            ),
+            Self::StudioDefault => {
+                if cfg!(any(target_os = "none", feature = "embedded-dsp")) {
+                    (LOCAL_POOL_LIMIT, LOCAL_MIDI_LIMIT, LOCAL_BATCH_LIMIT)
+                } else if cfg!(any(target_os = "android", target_os = "ios")) {
+                    const MOBILE_PREWARM_BUFFERS: usize = 64;
+                    (
+                        MOBILE_PREWARM_BUFFERS,
+                        MOBILE_PREWARM_BUFFERS,
+                        MOBILE_PREWARM_BUFFERS,
+                    )
+                } else if cfg!(target_arch = "wasm32") {
+                    (512, 512, 512)
+                } else {
+                    (1024, 1024, 1024)
+                }
+            }
+        }
+    }
+}
+
 /// Snapshot of buffer pool free-list counts across local buckets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PoolStats {
@@ -72,28 +246,44 @@ pub struct AudioBufferPool {
     leak_count: usize,
     /// Net count of buffers checked out (`get_*`) minus returned (`return_*`) on this pool.
     in_flight_count: isize,
+    /// Sizing profile governing prewarm and `ensure_warm` capacities on this pool instance.
+    profile: BufferPoolProfile,
     #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
     shm_buffers: Vec<crate::shm::ShmRingBuffer>,
 }
 
 impl Default for AudioBufferPool {
     fn default() -> Self {
+        Self::empty_with_profile(BufferPoolProfile::StudioDefault)
+    }
+}
+
+impl AudioBufferPool {
+    /// Creates an empty (un-prewarmed) buffer pool configured with `profile`.
+    #[must_use]
+    fn empty_with_profile(profile: BufferPoolProfile) -> Self {
+        let local_audio = profile.local_audio_limit();
+        let local_midi = profile.local_midi_limit();
+        let local_data = profile.local_batch_limit();
         let mut audio_buckets = Vec::with_capacity(NUM_BUCKETS);
         let mut midi_buckets = Vec::with_capacity(NUM_BUCKETS);
         let mut data_value_buckets = Vec::with_capacity(NUM_BUCKETS);
         for _ in 0..NUM_BUCKETS {
-            audio_buckets.push(Vec::with_capacity(LOCAL_POOL_LIMIT));
-            midi_buckets.push(Vec::with_capacity(LOCAL_POOL_LIMIT));
-            data_value_buckets.push(Vec::with_capacity(LOCAL_POOL_LIMIT));
+            audio_buckets.push(Vec::with_capacity(local_audio));
+            midi_buckets.push(Vec::with_capacity(local_midi));
+            data_value_buckets.push(Vec::with_capacity(local_data));
         }
-        let cap = MAX_FRAMES * MAX_CHANNELS;
-        let mut emergency_scratch = Vec::with_capacity(EMERGENCY_SCRATCH_COUNT);
-        let mut emergency_midi_scratch = Vec::with_capacity(EMERGENCY_SCRATCH_COUNT);
-        let mut emergency_data_value_scratch = Vec::with_capacity(EMERGENCY_SCRATCH_COUNT);
-        for _ in 0..EMERGENCY_SCRATCH_COUNT {
+        let cap = profile.audio_cap();
+        let midi_cap = profile.midi_cap();
+        let data_cap = profile.data_cap();
+        let emergency_count = profile.emergency_scratch_count();
+        let mut emergency_scratch = Vec::with_capacity(emergency_count);
+        let mut emergency_midi_scratch = Vec::with_capacity(emergency_count);
+        let mut emergency_data_value_scratch = Vec::with_capacity(emergency_count);
+        for _ in 0..emergency_count {
             emergency_scratch.push(Vec::with_capacity(cap));
-            emergency_midi_scratch.push(Vec::with_capacity(MIDI_SCRATCH_CAPACITY));
-            emergency_data_value_scratch.push(Vec::with_capacity(DATA_VALUE_SCRATCH_CAPACITY));
+            emergency_midi_scratch.push(Vec::with_capacity(midi_cap));
+            emergency_data_value_scratch.push(Vec::with_capacity(data_cap));
         }
         Self {
             audio_buckets,
@@ -109,21 +299,31 @@ impl Default for AudioBufferPool {
             exhaustion_count: 0,
             leak_count: 0,
             in_flight_count: 0,
+            profile,
             #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
             shm_buffers: Vec::new(),
         }
     }
-}
 
-impl AudioBufferPool {
-    /// Creates a new buffer pool.
+    /// Creates a new buffer pool using [`BufferPoolProfile::StudioDefault`].
     #[must_use]
     pub fn new() -> Self {
-        let mut pool = Self::default();
+        Self::new_with_profile(BufferPoolProfile::StudioDefault)
+    }
 
+    /// Creates and pre-warms a new buffer pool using the specified [`BufferPoolProfile`].
+    #[must_use]
+    pub fn new_with_profile(profile: BufferPoolProfile) -> Self {
+        let mut pool = Self::empty_with_profile(profile);
         pool.prewarm();
-
         pool
+    }
+
+    /// Returns the sizing profile active on this buffer pool.
+    #[inline]
+    #[must_use]
+    pub const fn profile(&self) -> BufferPoolProfile {
+        self.profile
     }
 
     /// Sets whether this pool may allocate beyond its pre-warmed sizes.
@@ -186,30 +386,17 @@ impl AudioBufferPool {
     /// accumulation in the global pool across pool create/destroy cycles.
     pub fn prewarm(&mut self) {
         let (audio_prewarm_count, midi_prewarm_count, data_prewarm_count) =
-            if cfg!(any(target_os = "none", feature = "embedded-dsp")) {
-                (LOCAL_POOL_LIMIT, LOCAL_MIDI_LIMIT, LOCAL_BATCH_LIMIT)
-            } else if cfg!(any(target_os = "android", target_os = "ios")) {
-                const MOBILE_PREWARM_BUFFERS: usize = 64;
-                (
-                    MOBILE_PREWARM_BUFFERS,
-                    MOBILE_PREWARM_BUFFERS,
-                    MOBILE_PREWARM_BUFFERS,
-                )
-            } else if cfg!(target_arch = "wasm32") {
-                (512, 512, 512)
-            } else {
-                (1024, 1024, 1024)
-            };
+            self.profile.prewarm_counts();
         let global = global_pool();
-        let cap = MAX_FRAMES * MAX_CHANNELS;
+        let cap = self.profile.audio_cap();
         for _ in 0..audio_prewarm_count {
             let vec = try_pop_from_global_buckets(&global.audio_buckets, cap)
                 .unwrap_or_else(|| Vec::with_capacity(cap));
             self.return_vec_f32(vec);
         }
 
-        // Pre-warm MIDI buffers (embedded uses MIDI_SCRATCH_CAPACITY = 64).
-        let midi_capacity = MIDI_SCRATCH_CAPACITY;
+        // Pre-warm MIDI buffers.
+        let midi_capacity = self.profile.midi_cap();
         for _ in 0..midi_prewarm_count {
             let vec = try_pop_from_global_buckets(&global.midi_buckets, midi_capacity)
                 .unwrap_or_else(|| Vec::with_capacity(midi_capacity));
@@ -217,7 +404,7 @@ impl AudioBufferPool {
         }
 
         // Pre-warm DataValue buckets (node inputs/outputs containers — Mixer/Sequencer have >80 ports).
-        let data_capacity = DATA_VALUE_SCRATCH_CAPACITY;
+        let data_capacity = self.profile.data_cap();
         for _ in 0..data_prewarm_count {
             let vec = try_pop_from_global_buckets(&global.data_value_buckets, data_capacity)
                 .unwrap_or_else(|| Vec::with_capacity(data_capacity));
@@ -239,8 +426,8 @@ impl AudioBufferPool {
         let in_rt = false;
         let can_expand = self.allow_expansion && !in_rt;
 
-        let audio_target = min_buffers.min(LOCAL_POOL_LIMIT);
-        let cap = MAX_FRAMES * MAX_CHANNELS;
+        let audio_target = min_buffers.min(self.profile.local_audio_limit());
+        let cap = self.profile.audio_cap();
         let bucket_idx = cap.max(1).ilog2() as usize;
         let current_audio: usize = self
             .audio_buckets
@@ -261,8 +448,8 @@ impl AudioBufferPool {
             }
         }
 
-        let midi_target = min_buffers.min(LOCAL_MIDI_LIMIT);
-        let midi_capacity: usize = MIDI_SCRATCH_CAPACITY;
+        let midi_target = min_buffers.min(self.profile.local_midi_limit());
+        let midi_capacity: usize = self.profile.midi_cap();
         let midi_idx = midi_capacity.max(1).ilog2() as usize;
         let current_midi: usize = self.midi_buckets.iter().skip(midi_idx).map(Vec::len).sum();
         if current_midi < midi_target {
@@ -279,8 +466,8 @@ impl AudioBufferPool {
             }
         }
 
-        let data_target = min_buffers.min(LOCAL_BATCH_LIMIT);
-        let data_capacity: usize = DATA_VALUE_SCRATCH_CAPACITY;
+        let data_target = min_buffers.min(self.profile.local_batch_limit());
+        let data_capacity: usize = self.profile.data_cap();
         let data_idx = data_capacity.max(1).ilog2() as usize;
         let current_data: usize = self
             .data_value_buckets

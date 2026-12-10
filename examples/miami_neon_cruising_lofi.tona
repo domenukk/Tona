@@ -253,13 +253,7 @@ pad_eq = Eq(
     high_freq: 5.2khz,
     high: 5.2db,
 )
-pad_chorus = Chorus(
-    rate: 0.34hz,
-    depth: 0.54,
-    mix: 0.54,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+pad_chorus = Chorus(rate: 0.34hz, depth: 0.54, mix: 0.54, mode: #ensemble, warmth: 0.34)
 pad_reverb = Reverb(
     mode: #plate,
     room: 0.78,
@@ -296,14 +290,8 @@ keys_reverb = Reverb(
 
 lead_hpf    = HighPass(cutoff: 245hz, q: 0.707)
 lead_filter = LadderFilter(cutoff: 8.5khz, res: 0.14)
-lead_chorus = Chorus(
-    rate: 0.46hz,
-    depth: 0.48,
-    mix: 0.44,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-tape_echo = PingPongDelay(time: 353ms, feedback: 0.3, mix: 0.26)
+lead_chorus = Chorus(rate: 0.46hz, depth: 0.48, mix: 0.44, mode: #ensemble, warmth: 0.34)
+tape_echo   = PingPongDelay(time: 353ms, feedback: 0.3, mix: 0.26)
 space_verb = Reverb(
     mode: #plate,
     room: 0.72,

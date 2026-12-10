@@ -5,7 +5,12 @@ use crate::{
     audio::graph::{DataType, NodeId},
     ui::{
         editor::GraphEditorWorld,
-        interaction::GraphInteractions,
+        interaction::{
+            ConnectionRejectionReason, GraphInteractions, HoveredInvalidPort, PortDirection,
+            connection_rules::{
+                PortEndpointSpec, validate_directed_port_types, validate_port_endpoints,
+            },
+        },
         interactions::node::{is_ui_button_blocking_graph_click, topmost_hovered_entity},
         widgets::{
             cables_3d::PortVisualMap,
@@ -239,7 +244,7 @@ pub fn check_port_interactions(
     best_match
 }
 
-/// Updates the `hovered_port` state based on cursor proximity and type compatibility.
+/// Updates `hovered_port` and `hovered_invalid_port` based on cursor proximity and SSOT rules.
 pub fn update_hovered_port(params: &mut GraphInteractions, source_node: &NodeId, source_pin: &str) {
     let Some((camera, camera_gt, _, _)) = params.camera_query.iter().next() else {
         warn!("update_hovered_port: No camera found!");
@@ -255,20 +260,24 @@ pub fn update_hovered_port(params: &mut GraphInteractions, source_node: &NodeId,
     let (source_type, source_is_input) =
         find_source_port_info(&params.port_query, source_node, source_pin);
 
-    let new_hover = find_nearest_compatible_port(
+    let search_ctx = PortSearchContext {
+        camera,
+        camera_gt,
+        scale_factor,
+        snap_threshold: scaled_hover_snap_radius(params.state.zoom_level),
+        port_visual_map,
+        cursor_screen_pos: params.state.cursor_pos,
+        source_node,
+        source_pin,
+        source_type,
+        source_is_input,
+    };
+
+    let (new_hover, new_invalid) = evaluate_nearest_ports(
         &params.port_query,
         &params.collapsed_node_query,
-        PortSearchContext {
-            camera,
-            camera_gt,
-            scale_factor,
-            snap_threshold: scaled_hover_snap_radius(params.state.zoom_level),
-            port_visual_map,
-            cursor_screen_pos: params.state.cursor_pos,
-            source_node,
-            source_type,
-            source_is_input,
-        },
+        Some(&params.definition_query),
+        search_ctx,
     );
 
     if let Some((_, ref pin, _)) = new_hover {
@@ -278,6 +287,14 @@ pub fn update_hovered_port(params: &mut GraphInteractions, source_node: &NodeId,
     let next_hover = new_hover.map(|(node_id, pin_id, _)| (node_id, pin_id));
     if params.state.hovered_port != next_hover {
         params.state.hovered_port = next_hover;
+    }
+    let next_invalid = if params.state.hovered_port.is_some() {
+        None
+    } else {
+        new_invalid
+    };
+    if params.state.hovered_invalid_port != next_invalid {
+        params.state.hovered_invalid_port = next_invalid;
     }
 }
 
@@ -294,7 +311,16 @@ fn find_source_port_info(
     (DataType::Any, false)
 }
 
-/// Search context for finding the nearest compatible port.
+type NodeDefQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static NodeId,
+        &'static crate::audio::graph::NodeDefinitionComponent,
+    ),
+>;
+
+/// Search context for finding the nearest compatible or rejected candidate port.
 struct PortSearchContext<'a> {
     camera: &'a Camera,
     camera_gt: &'a GlobalTransform,
@@ -303,34 +329,93 @@ struct PortSearchContext<'a> {
     port_visual_map: Option<&'a PortVisualMap>,
     cursor_screen_pos: Vec2,
     source_node: &'a NodeId,
+    source_pin: &'a str,
     source_type: DataType,
     source_is_input: bool,
 }
 
-fn find_nearest_compatible_port(
+fn check_candidate_compatibility(
+    ctx: &PortSearchContext<'_>,
+    port: &Port,
+    def_query: Option<&NodeDefQuery<'_, '_>>,
+) -> Result<(), ConnectionRejectionReason> {
+    let source_dir = if ctx.source_is_input {
+        PortDirection::Input
+    } else {
+        PortDirection::Output
+    };
+    let cand_dir = if port.is_input {
+        PortDirection::Input
+    } else {
+        PortDirection::Output
+    };
+    if port.node_id == *ctx.source_node && port.pin_id == ctx.source_pin {
+        return Err(ConnectionRejectionReason::SamePort);
+    }
+    if source_dir == cand_dir {
+        return Err(ConnectionRejectionReason::SameDirection {
+            direction: source_dir,
+        });
+    }
+    if let Some(defs) = def_query {
+        let (out_node, out_pin, in_node, in_pin) = if ctx.source_is_input {
+            (
+                port.node_id,
+                port.pin_id.as_str(),
+                *ctx.source_node,
+                ctx.source_pin,
+            )
+        } else {
+            (
+                *ctx.source_node,
+                ctx.source_pin,
+                port.node_id,
+                port.pin_id.as_str(),
+            )
+        };
+        let out_types = defs
+            .iter()
+            .find(|(id, _)| **id == out_node)
+            .and_then(|(_, d)| d.0.outputs.iter().find(|p| p.name == out_pin))
+            .map(|p| p.data_types.as_slice());
+        let in_types = defs
+            .iter()
+            .find(|(id, _)| **id == in_node)
+            .and_then(|(_, d)| d.0.inputs.iter().find(|p| p.name == in_pin))
+            .map(|p| p.data_types.as_slice());
+        if let (Some(st), Some(dt)) = (out_types, in_types) {
+            return validate_directed_port_types(out_node, out_pin, st, in_node, in_pin, dt);
+        }
+    }
+    validate_port_endpoints(
+        PortEndpointSpec {
+            node_id: *ctx.source_node,
+            pin_id: ctx.source_pin,
+            data_type: ctx.source_type,
+            direction: source_dir,
+        },
+        PortEndpointSpec {
+            node_id: port.node_id,
+            pin_id: &port.pin_id,
+            data_type: port.data_type,
+            direction: cand_dir,
+        },
+    )
+}
+
+fn evaluate_nearest_ports(
     port_query: &PortQueryItem,
     collapsed_nodes: &CollapsedNodeQuery,
+    def_query: Option<&NodeDefQuery<'_, '_>>,
     ctx: PortSearchContext<'_>,
-) -> Option<(NodeId, String, Entity)> {
-    let PortSearchContext {
-        camera,
-        camera_gt,
-        scale_factor,
-        snap_threshold,
-        port_visual_map,
-        cursor_screen_pos,
-        source_node,
-        source_type,
-        source_is_input,
-    } = ctx;
-    let mut min_dist = snap_threshold;
+) -> (Option<(NodeId, String, Entity)>, Option<HoveredInvalidPort>) {
+    let mut min_valid_dist = ctx.snap_threshold;
     let mut new_hover: Option<(NodeId, String, Entity)> = None;
+    let mut min_invalid_dist = ctx.snap_threshold;
+    let mut new_invalid: Option<HoveredInvalidPort> = None;
 
     for (entity, interaction, port, gt, ugt_opt, node_opt, _) in port_query.iter() {
-        if port.node_id == *source_node {
-            continue;
-        }
-        if port.is_input == source_is_input {
+        if port.node_id == *ctx.source_node && port.pin_id == ctx.source_pin {
             continue;
         }
         if node_opt.is_some_and(|n| n.display == Display::None)
@@ -339,47 +424,64 @@ fn find_nearest_compatible_port(
             continue;
         }
 
-        let (out_type, in_type) = if source_is_input {
-            (port.data_type, source_type)
+        let is_direct_hover =
+            *interaction == Interaction::Hovered || *interaction == Interaction::Pressed;
+        let dist = if is_direct_hover {
+            0.0
         } else {
-            (source_type, port.data_type)
+            let Some((port_screen_pos, _)) = resolve_port_screen_and_world(
+                port,
+                gt,
+                ugt_opt,
+                ctx.camera,
+                ctx.camera_gt,
+                ctx.scale_factor,
+                ctx.port_visual_map,
+            ) else {
+                continue;
+            };
+            let mut d = port_screen_pos.distance(ctx.cursor_screen_pos);
+            if gt.translation().truncate().length_squared() > 0.0
+                && let Ok(gt_screen_pos) = ctx
+                    .camera
+                    .world_to_viewport(ctx.camera_gt, gt.translation())
+            {
+                d = d.min(gt_screen_pos.distance(ctx.cursor_screen_pos));
+            }
+            d
         };
 
-        if !out_type.is_compatible_with(&in_type) {
-            continue;
-        }
-
-        if *interaction == Interaction::Hovered || *interaction == Interaction::Pressed {
-            new_hover = Some((port.node_id, port.pin_id.clone(), entity));
-            min_dist = 0.0;
-            continue;
-        }
-
-        let Some((port_screen_pos, _)) = resolve_port_screen_and_world(
-            port,
-            gt,
-            ugt_opt,
-            camera,
-            camera_gt,
-            scale_factor,
-            port_visual_map,
-        ) else {
-            continue;
-        };
-
-        let mut dist = port_screen_pos.distance(cursor_screen_pos);
-        if gt.translation().truncate().length_squared() > 0.0
-            && let Ok(gt_screen_pos) = camera.world_to_viewport(camera_gt, gt.translation())
-        {
-            dist = dist.min(gt_screen_pos.distance(cursor_screen_pos));
-        }
-        if dist < min_dist {
-            min_dist = dist;
-            new_hover = Some((port.node_id, port.pin_id.clone(), entity));
+        match check_candidate_compatibility(&ctx, port, def_query) {
+            Ok(()) => {
+                if is_direct_hover || dist < min_valid_dist {
+                    min_valid_dist = dist;
+                    new_hover = Some((port.node_id, port.pin_id.clone(), entity));
+                }
+            }
+            Err(ConnectionRejectionReason::SamePort) => {}
+            Err(reason) => {
+                if is_direct_hover || dist < min_invalid_dist {
+                    min_invalid_dist = dist;
+                    new_invalid = Some(HoveredInvalidPort {
+                        node_id: port.node_id,
+                        pin_id: port.pin_id.clone(),
+                        reason,
+                    });
+                }
+            }
         }
     }
 
-    new_hover
+    (new_hover, new_invalid)
+}
+
+#[cfg(test)]
+fn find_nearest_compatible_port(
+    port_query: &PortQueryItem,
+    collapsed_nodes: &CollapsedNodeQuery,
+    ctx: PortSearchContext<'_>,
+) -> Option<(NodeId, String, Entity)> {
+    evaluate_nearest_ports(port_query, collapsed_nodes, None, ctx).0
 }
 
 #[cfg(test)]
@@ -427,6 +529,7 @@ mod tests {
                         port_visual_map: None,
                         cursor_screen_pos: Vec2::ZERO,
                         source_node: &source_node,
+                        source_pin: "source_pin",
                         source_type,
                         source_is_input,
                     },
@@ -438,12 +541,34 @@ mod tests {
     }
 
     #[test]
-    fn test_find_nearest_compatible_port_rejects_same_node_self_loop() {
+    fn test_find_nearest_compatible_port_allows_audio_self_feedback_and_rejects_non_audio() {
         let node = NodeId::new();
-        let snap = run_find_snap(node, DataType::Audio, false, node, DataType::Audio, true);
+        let audio_snap = run_find_snap(node, DataType::Audio, false, node, DataType::Audio, true);
         assert!(
-            snap.is_none(),
-            "Port snap must reject input/output ports belonging to the same node"
+            audio_snap.is_some_and(|(id, pin, _)| id == node && pin == "target_pin"),
+            "Audio output -> input self-feedback (1-block delay) must snap on the same node"
+        );
+        let ctrl_snap = run_find_snap(
+            node,
+            DataType::Control,
+            false,
+            node,
+            DataType::Control,
+            true,
+        );
+        assert!(
+            ctrl_snap.is_none(),
+            "Non-Audio self-loop (Control -> Control) must be rejected"
+        );
+        let midi_snap = run_find_snap(node, DataType::Midi, false, node, DataType::Midi, true);
+        assert!(
+            midi_snap.is_none(),
+            "Non-Audio self-loop (Midi -> Midi) must be rejected"
+        );
+        let same_dir = run_find_snap(node, DataType::Audio, false, node, DataType::Audio, false);
+        assert!(
+            same_dir.is_none(),
+            "Output -> Output self-connection must be rejected"
         );
     }
 

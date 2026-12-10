@@ -626,6 +626,9 @@ impl SessionStorageBackend {
                 }
             }
         }
+        if replayed_any && super::types::is_placeholder_session_title(&record.title) {
+            record.title = super::types::resolve_session_display_title(None, &record.source);
+        }
         if replayed_any && replayed_files.len() > 1 {
             let cur_main = replayed_files
                 .get("main.tona")

@@ -570,7 +570,7 @@ pub(super) fn is_track_honestly_active_in_section(
             .trim_start_matches('#')
             .eq_ignore_ascii_case(clean_slug)
     }) else {
-        return lens.sections.is_empty() || has_global_bed();
+        return has_global_bed();
     };
     if sec.active_instruments.iter().any(|i| track.matches(i)) {
         return true;

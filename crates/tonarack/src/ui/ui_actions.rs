@@ -355,8 +355,8 @@ pub fn spawn_connection(
     target_pin: String,
 ) -> Option<crate::audio::graph::Wire> {
     // Validation
-    if source_node == target_node {
-        warn!("Cannot connect node directly to itself");
+    if source_node == target_node && source_pin == target_pin {
+        warn!("Cannot connect port directly to itself");
         return None;
     }
 

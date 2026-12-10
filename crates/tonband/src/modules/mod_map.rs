@@ -13,7 +13,7 @@ use audio_engine_macros::audio_node;
 
 use crate::{
     fast_math::ext::FastMathExt,
-    graph::{AudioBufferExt, AudioBufferPool, ProcessContext},
+    graph::{AudioBufferExt, AudioBufferPool, GraphParameterSmoother, ProcessContext},
 };
 
 /// Parameter name of the centre (unmodulated base) value.
@@ -29,6 +29,8 @@ pub const PARAM_CURVE: &str = "curve";
 
 /// Mono modulation signal channel count used when no modulation source is connected.
 const MOD_SIGNAL_CHANNELS: usize = 1;
+/// Minimum sample rate floor in Hz used when retuning parameter smoothers.
+const MIN_SMOOTHER_SAMPLE_RATE_HZ: f32 = 1.0;
 
 /// Mapping curve applied by [`ModMapNode`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -132,7 +134,11 @@ impl ModMapCurve {
 )]
 #[outputs(out(Audio, required, doc = "Mapped absolute parameter value"))]
 #[derive(Debug, Clone)]
-pub struct ModMapNode {}
+pub struct ModMapNode {
+    center_smoother: GraphParameterSmoother,
+    scale_smoother: GraphParameterSmoother,
+    smoothers_initialized: bool,
+}
 
 impl Default for ModMapNode {
     fn default() -> Self {
@@ -142,18 +148,26 @@ impl Default for ModMapNode {
             lower: 0.0,
             upper: 1.0,
             curve: ModMapCurve::Linear.to_f32(),
+            center_smoother: GraphParameterSmoother::new(0.0),
+            scale_smoother: GraphParameterSmoother::new(1.0),
+            smoothers_initialized: false,
         }
     }
 }
 
 impl ModMapNode {
+    /// Resets smoother initialization so the next processed block snaps cleanly to initial values.
+    pub const fn reset_impl(&mut self) {
+        self.smoothers_initialized = false;
+    }
+
     pub(crate) fn process(
         &mut self,
         inputs: ModMapNodeInputs,
         outputs: &mut ModMapNodeOutputsWriter,
         frames: usize,
         pool: &mut AudioBufferPool,
-        _context: &ProcessContext<'_>,
+        context: &ProcessContext<'_>,
     ) {
         const DEFAULT_CENTER: f32 = 0.0;
         const DEFAULT_SCALE: f32 = 1.0;
@@ -195,6 +209,19 @@ impl ModMapNode {
             ModMapCurve::Linear.to_f32()
         };
 
+        let sr =
+            crate::fast_math::sample_rate_f32(context.sample_rate).max(MIN_SMOOTHER_SAMPLE_RATE_HZ);
+        self.center_smoother.set_sample_rate(sr);
+        self.scale_smoother.set_sample_rate(sr);
+        if self.smoothers_initialized {
+            self.center_smoother.set_target(self.center);
+            self.scale_smoother.set_target(self.scale);
+        } else {
+            self.center_smoother.reset(self.center);
+            self.scale_smoother.reset(self.scale);
+            self.smoothers_initialized = true;
+        }
+
         let mut signal = inputs
             .input
             .unwrap_or_zeroed(frames, MOD_SIGNAL_CHANNELS, pool);
@@ -204,13 +231,33 @@ impl ModMapNode {
         } else {
             (self.upper, self.lower)
         };
-        for sample in signal.as_raw_mut() {
-            let mapped = curve.apply(self.center, self.scale, *sample);
-            *sample = if mapped.is_finite() {
-                mapped.clamp(lower, upper)
-            } else {
-                self.center.clamp(lower, upper)
-            };
+        if self.center_smoother.is_settled() && self.scale_smoother.is_settled() {
+            for sample in signal.as_raw_mut() {
+                let mapped = curve.apply(self.center, self.scale, *sample);
+                *sample = if mapped.is_finite() {
+                    mapped.clamp(lower, upper)
+                } else {
+                    self.center.clamp(lower, upper)
+                };
+            }
+        } else {
+            let channels = signal.channels.max(1);
+            let raw = signal.as_raw_mut();
+            let frame_count = raw.len() / channels;
+            for f in 0..frame_count {
+                let cur_center = self.center_smoother.next_value();
+                let cur_scale = self.scale_smoother.next_value();
+                let base = f * channels;
+                for ch in 0..channels {
+                    let s = &mut raw[base + ch];
+                    let mapped = curve.apply(cur_center, cur_scale, *s);
+                    *s = if mapped.is_finite() {
+                        mapped.clamp(lower, upper)
+                    } else {
+                        cur_center.clamp(lower, upper)
+                    };
+                }
+            }
         }
         outputs.set_out(signal, pool);
     }
@@ -375,5 +422,62 @@ mod tests {
         ] {
             assert_eq!(ModMapCurve::from_f32(curve.to_f32()), curve);
         }
+    }
+
+    #[test]
+    fn center_step_smooths_across_subsequent_blocks_without_jump() {
+        const BLOCK_FRAMES: usize = 256;
+        let mut node = ModMapNode::default();
+        let mut pool = AudioBufferPool::new();
+        let ctx = ProcessContext::new(48_000.0, 1, 0);
+
+        let render_block = |n: &mut ModMapNode, p: &mut AudioBufferPool, center: f32| -> Vec<f32> {
+            let mut in_buf = p.get_audio_buffer(BLOCK_FRAMES, 1);
+            in_buf.as_raw_mut().fill(0.0);
+            let batch = DataBatch::new(vec![
+                DataValue::Audio(in_buf),
+                DataValue::Control(center),
+                DataValue::Control(10.0),
+                DataValue::Control(20.0),
+                DataValue::Control(2000.0),
+                DataValue::Control(ModMapCurve::Linear.to_f32()),
+            ]);
+            let mut out = n.process_buffer(batch, BLOCK_FRAMES, p, &ctx);
+            let samples = out
+                .take_audio(0, p)
+                .map(|b| {
+                    let v = b.as_raw().to_vec();
+                    p.return_audio_buffer(b);
+                    v
+                })
+                .expect("ModMap audio output");
+            p.return_data_batch(out);
+            samples
+        };
+
+        // Block 0 snaps cleanly to initial center = 100 Hz.
+        let b0 = render_block(&mut node, &mut pool, 100.0);
+        assert!((b0[0] - 100.0).abs() < 1e-4);
+        assert!((b0[BLOCK_FRAMES - 1] - 100.0).abs() < 1e-4);
+
+        // Step center to 400 Hz on block 1: must ramp smoothly without a 300 Hz boundary jump.
+        let b1 = render_block(&mut node, &mut pool, 400.0);
+        let boundary_jump = (b1[0] - b0[BLOCK_FRAMES - 1]).abs();
+        assert!(
+            boundary_jump < 4.0,
+            "Expected smooth center ramp at block boundary, got jump={boundary_jump}"
+        );
+        assert!(b1[BLOCK_FRAMES - 1] > 250.0 && b1[BLOCK_FRAMES - 1] < 400.0);
+
+        // After ~35 ms total (7 blocks), converges to within 1 Hz of 400 Hz.
+        let mut tail = b1;
+        for _ in 0..6 {
+            tail = render_block(&mut node, &mut pool, 400.0);
+        }
+        assert!(
+            (tail[BLOCK_FRAMES - 1] - 400.0).abs() < 1.0,
+            "Expected convergence to 400 Hz, got {}",
+            tail[BLOCK_FRAMES - 1]
+        );
     }
 }

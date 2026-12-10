@@ -101,6 +101,12 @@ song {
         controller.selectInstrument('vox');
 
         const theme = StudioThemeData.nordicObsidian;
+        tester.view.physicalSize = const Size(1280, 720);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
@@ -121,8 +127,10 @@ song {
           find.byKey(const Key('timeline_take_lanes_drawer_vox')),
           findsNothing,
         );
+        await tester.tap(find.byKey(const Key('timeline_tools_overflow_menu')));
+        await tester.pumpAndSettle();
         await tester.tap(
-          find.byKey(const Key('timeline_take_lanes_toggle_btn')),
+          find.byKey(const Key('timeline_take_lanes_overflow_item')),
         );
         await tester.pumpAndSettle();
 
@@ -235,6 +243,12 @@ song {
 
         controller.selectArrangementClip(firstClip.clipId, trackId: 'vox');
 
+        tester.view.physicalSize = const Size(1280, 720);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
@@ -252,8 +266,10 @@ song {
         );
         await tester.pumpAndSettle();
 
-        // Toggle Warp tool button directly in mounted toolbar
-        await tester.tap(find.byKey(const Key('timeline_warp_tool_btn')));
+        // Toggle Warp tool via timeline overflow menu
+        await tester.tap(find.byKey(const Key('timeline_tools_overflow_menu')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('timeline_warp_overflow_item')));
         await tester.pumpAndSettle();
         expect(controller.activeEditTool, equals('warp'));
 
@@ -529,7 +545,7 @@ song {
         final lane = AutomationLaneData(
           laneId: 0,
           parameterPath: 'lead.cutoff',
-          unit: AutomationUnit.hz,
+          unit: TonaUnit.hz,
           minValue: 20.0,
           maxValue: 20000.0,
           defaultValue: 1200.0,

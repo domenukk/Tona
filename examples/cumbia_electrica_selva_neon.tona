@@ -75,19 +75,23 @@ acordeon_tema_b = [
                    ]
 
 // --- GUITARRA ELÉCTRICA COSTEÑA (4 bars): Call-and-Response Coastal Lines ---
-guitarra_respuesta = [
-                      _ _ E4@0.58 _  _ _ _ _  _ _ _ _  A4@0.78 ~ E4@0.72 C4@0.64
-                     | _ _ _ _  _ _ D4@0.74 G4@0.86  B4@0.92 ~ A4@0.8 G4@0.86  ~ D4@0.72 _ _
-                     | _ _ C4@0.56 _  _ _ _ _  _ _ _ _  F4@0.78 ~ A4@0.84 F4@0.68
-                     | _ _ _ _  _ _ E4@0.76 G#4@0.86  B4@0.94 ~ D5@0.88 B4@0.84  G#4@0.82 E4@0.86 ~ _
-                      ]
+guitarra_respuesta = [ _ _ E4@0.58 _  _ _ _       _
+                       _       _ _       _        A4@0.78  ~       E4@0.72 C4@0.64
+                     | _ _ _       _  _ _ D4@0.74 G4@0.86
+                       B4@0.92 ~ A4@0.8  G4@0.86  ~        D4@0.72 _       _
+                     | _ _ C4@0.56 _  _ _ _       _
+                       _       _ _       _        F4@0.78  ~       A4@0.84 F4@0.68
+                     | _ _ _       _  _ _ E4@0.76 G#4@0.86
+                       B4@0.94 ~ D5@0.88 B4@0.84  G#4@0.82 E4@0.86 ~       _       ]
 
-guitarra_solo_melodia = [
-                         _ _ E4@0.74 A4@0.88  ~ ~ C5@0.94 ~  B4@0.82 A4@0.88 ~ G4@0.74  E4@0.84 ~ _ _
-                        | _ _ D4@0.72 G4@0.86  ~ ~ B4@0.92 ~  A4@0.8 G4@0.86 ~ E4@0.72  D4@0.82 ~ _ _
-                        | _ _ C4@0.72 F4@0.86  ~ ~ A4@0.92 ~  G4@0.8 F4@0.86 ~ E4@0.72  C4@0.8 ~ _ _
-                        | E4@0.82 ~ G#4@0.88 ~  B4@0.94 ~ G#4@0.84 ~  E4@0.86 ~ D4@0.74 B3@0.78  ~ ~ _ _
-                         ]
+guitarra_solo_melodia = [ _       _ E4@0.74  A4@0.88  ~       ~ C5@0.94  ~
+                          B4@0.82 A4@0.88 ~       G4@0.74  E4@0.84 ~ _ _
+                        | _       _ D4@0.72  G4@0.86  ~       ~ B4@0.92  ~
+                          A4@0.8  G4@0.86 ~       E4@0.72  D4@0.82 ~ _ _
+                        | _       _ C4@0.72  F4@0.86  ~       ~ A4@0.92  ~
+                          G4@0.8  F4@0.86 ~       E4@0.72  C4@0.8  ~ _ _
+                        | E4@0.82 ~ G#4@0.88 ~        B4@0.94 ~ G#4@0.84 ~
+                          E4@0.86 ~       D4@0.74 B3@0.78  ~       ~ _ _ ]
 
 // --- MARIMBA DE CHONTA (4 bars): Warm Wooden Resonator Counter-Melody ---
 marimba_toques = [
@@ -150,12 +154,7 @@ mid_high_comp = Compressor(
     makeup: 4.8db,
 )
 
-mid_high_tape = TapeEffect(
-    drive: 1.25,
-    tone: 18khz,
-    flutter: 0.002,
-    mix: 0.28,
-)
+mid_high_tape = TapeEffect(drive: 1.25, tone: 18khz, flutter: 0.002, mix: 0.28)
 
 sub_mono    = MonoMaker(crossover: 120hz, mono_amount: 1)
 console_hpf = HighPass(cutoff: 42hz, q: 0.707)
@@ -187,14 +186,8 @@ console_eq = Eq(
     high: 7.4db,
 )
 
-room_stereo = StereoImager(width: 1.22, haas_ms: 0ms, freq_width: 0.42)
-console_tape = TapeEffect(
-    drive: 1.05,
-    tone: 18.5khz,
-    flutter: 0.002,
-    mix: 0.24,
-    head_bump: 0.18,
-)
+room_stereo  = StereoImager(width: 1.22, haas_ms: 0ms, freq_width: 0.42)
+console_tape = TapeEffect(drive: 1.05, tone: 18.5khz, flutter: 0.002, mix: 0.24, head_bump: 0.18)
 
 console_comp = Compressor(
     thresh: -18db,
@@ -205,13 +198,7 @@ console_comp = Compressor(
     makeup: 3.6db,
 )
 
-bombo_pocket = Compressor(
-    thresh: -22db,
-    ratio: 2.6,
-    attack: 6ms,
-    release: 130ms,
-    knee: 5db,
-)
+bombo_pocket = Compressor(thresh: -22db, ratio: 2.6, attack: 6ms, release: 130ms, knee: 5db)
 
 // =============================================================================
 // 3. ANALOG LFO MODULATION SOURCES (Bellows & Tape Chorus Breathing)
@@ -346,13 +333,7 @@ reed_eq = Eq(
     high_freq: 5.4khz,
     high: 2.8db,
 )
-reed_tremolo = Chorus(
-    rate: 0.82hz,
-    depth: 0.24,
-    mix: 0.28,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+reed_tremolo = Chorus(rate: 0.82hz, depth: 0.24, mix: 0.28, mode: #ensemble, warmth: 0.34)
 reed_room = Reverb(
     mode: #plate,
     room: 0.48,
@@ -457,13 +438,7 @@ acordeon_box_eq = Eq(
     high_freq: 5.2khz,
     high: 4.8db,
 )
-acordeon_chorus = Chorus(
-    rate: 0.55hz,
-    depth: 0.28,
-    mix: 0.24,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+acordeon_chorus = Chorus(rate: 0.55hz, depth: 0.28, mix: 0.24, mode: #ensemble, warmth: 0.34)
 acordeon_room = Reverb(
     mode: #plate,
     room: 0.52,
@@ -622,9 +597,11 @@ selva_lfo_a -> marimba_chonta.cutoff
 
     bombo          [x@0.86 _ _ o@0.26  _ _ x@0.7 _  x@0.82 _ _ _  _ _ x@0.74 _].vel(0.42)
         .swing(0.05)
-    tambores.conga_hi [o@0.48 _ x@0.88 o@0.46  o@0.44 _ x@0.9 o@0.46  o@0.48 _ x@0.88 o@0.46  o@0.46 _ x@0.86 o@0.48].vel(0.56)
+    tambores.conga_hi [ o@0.48 _ x@0.88 o@0.46  o@0.44 _ x@0.9 o@0.46
+                        o@0.48 _ x@0.88 o@0.46  o@0.46 _ x@0.86 o@0.48 ].vel(0.56)
         .swing(0.05)
-    tambores.tom [x@0.82 o@0.46 _ x@0.76  o@0.44 _ o@0.48 _  o@0.46 _ o@0.44 x@0.76  x@0.88 o@0.48 _ o@0.44].vel(0.56)
+    tambores.tom [ x@0.82 o@0.46 _ x@0.76  o@0.44 _ o@0.48 _
+                   o@0.46 _ o@0.44 x@0.76  x@0.88 o@0.48 _ o@0.44 ].vel(0.56)
         .swing(0.05)
     guacharaca     [o _ X _  o _ x _  o _ X _  o o x _].vel(0.58).swing(0.05)
     contrabajo tumbao_cumbia.vel(0.46).swing(0.05)

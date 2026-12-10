@@ -240,7 +240,13 @@ def test_validation_failure_preserves_existing_output_dir(tmp_path: Path) -> Non
 
 def test_all_tondaw_browser_catalog_samples_exist_in_web_samples() -> None:
     browser_models = (
-        REPO_ROOT / "tona" / "lib" / "src" / "features" / "browser" / "browser_models.dart"
+        REPO_ROOT
+        / "tona"
+        / "lib"
+        / "src"
+        / "features"
+        / "browser"
+        / "browser_models.dart"
     )
     web_samples = REPO_ROOT / TONDAW_WEB_SRC_REL / "samples"
     text = browser_models.read_text(encoding="utf-8")

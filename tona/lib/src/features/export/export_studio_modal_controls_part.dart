@@ -405,17 +405,59 @@ extension _ExportStudioModalControlsExt on _ExportStudioModalState {
                               ),
                               const SizedBox(width: 8.0),
                               Expanded(
-                                child: Text(
-                                  'Export Studio',
-                                  style: TextStyle(
-                                    fontFamily: AppConstants.monoFontFamily,
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: theme.primaryText,
-                                    fontFeatures: const <FontFeature>[
-                                      FontFeature.tabularFigures(),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    Flexible(
+                                      child: Text(
+                                        'Export Studio',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontFamily:
+                                              AppConstants.monoFontFamily,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: theme.primaryText,
+                                          fontFeatures: const <FontFeature>[
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    if (!isMobile) ...<Widget>[
+                                      const SizedBox(width: 10.0),
+                                      _buildOptionPill(
+                                        key: const Key(
+                                          'export_studio_tab_export',
+                                        ),
+                                        label: 'Export',
+                                        selected: !_showImportTab,
+                                        theme: theme,
+                                        accent: accent,
+                                        minHeight: 26.0,
+                                        onTap:
+                                            () => _updateExportState(
+                                              () => _showImportTab = false,
+                                            ),
+                                      ),
+                                      const SizedBox(width: 4.0),
+                                      _buildOptionPill(
+                                        key: const Key(
+                                          'export_studio_tab_import',
+                                        ),
+                                        label: 'Import & Files',
+                                        selected: _showImportTab,
+                                        theme: theme,
+                                        accent: accent,
+                                        minHeight: 26.0,
+                                        onTap:
+                                            () => _updateExportState(
+                                              () => _showImportTab = true,
+                                            ),
+                                      ),
                                     ],
-                                  ),
+                                  ],
                                 ),
                               ),
                               SizedBox(
@@ -434,6 +476,35 @@ extension _ExportStudioModalControlsExt on _ExportStudioModalState {
                                     fontFeatures: const <FontFeature>[
                                       FontFeature.tabularFigures(),
                                     ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8.0),
+                              TonaZeroLatencyTap(
+                                key: const Key('export_studio_primary_wav_cta'),
+                                onTap: _isBusy ? null : _exportWav,
+                                borderRadius: BorderRadius.circular(5.0),
+                                child: Container(
+                                  height: targetFloor,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10.0,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: theme.accentAmber,
+                                    borderRadius: BorderRadius.circular(5.0),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: const Text(
+                                    'Export WAV',
+                                    style: TextStyle(
+                                      fontFamily: AppConstants.uiFontFamily,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w700,
+                                      fontFeatures: <FontFeature>[
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                      color: Color(0xFF141416),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -457,523 +528,198 @@ extension _ExportStudioModalControlsExt on _ExportStudioModalState {
                               ),
                             ],
                           ),
+                          if (isMobile) ...<Widget>[
+                            const SizedBox(height: 8.0),
+                            Row(
+                              children: <Widget>[
+                                _buildOptionPill(
+                                  key: const Key('export_studio_tab_export'),
+                                  label: 'Export',
+                                  selected: !_showImportTab,
+                                  theme: theme,
+                                  accent: accent,
+                                  minHeight: targetFloor,
+                                  onTap:
+                                      () => _updateExportState(
+                                        () => _showImportTab = false,
+                                      ),
+                                ),
+                                const SizedBox(width: 6.0),
+                                _buildOptionPill(
+                                  key: const Key('export_studio_tab_import'),
+                                  label: 'Import & Files',
+                                  selected: _showImportTab,
+                                  theme: theme,
+                                  accent: accent,
+                                  minHeight: targetFloor,
+                                  onTap:
+                                      () => _updateExportState(
+                                        () => _showImportTab = true,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          if (_statusText != null ||
+                              _activeExportBannerError != null) ...<Widget>[
+                            const SizedBox(height: 8.0),
+                            Builder(
+                              builder: (BuildContext _) {
+                                final bannerErr = _activeExportBannerError;
+                                final isError = bannerErr != null;
+                                final bannerMsg =
+                                    bannerErr ?? _statusText ?? '';
+                                final tone = isError ? errColor : accent;
+                                return Semantics(
+                                  container: true,
+                                  liveRegion: isError,
+                                  label: bannerMsg,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10.0,
+                                      vertical: 7.0,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: tone.withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(6.0),
+                                    ),
+                                    child: Row(
+                                      children: <Widget>[
+                                        Expanded(
+                                          child: Text(
+                                            bannerMsg,
+                                            key: Key(
+                                              isError
+                                                  ? 'export_studio_error_text'
+                                                  : 'export_studio_status_text',
+                                            ),
+                                            maxLines: 3,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontFamily:
+                                                  AppConstants.uiFontFamily,
+                                              fontSize: 11.0,
+                                              height: 1.3,
+                                              fontWeight: FontWeight.w500,
+                                              fontFeatures: const <FontFeature>[
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                              color: tone,
+                                            ),
+                                          ),
+                                        ),
+                                        if (isError &&
+                                            _hasProgressionLoopError) ...<
+                                          Widget
+                                        >[
+                                          const SizedBox(width: 8.0),
+                                          TonaZeroLatencyTap(
+                                            key: const Key(
+                                              'export_studio_autofix_loop_btn',
+                                            ),
+                                            onTap:
+                                                _isBusy
+                                                    ? null
+                                                    : _autoFixProgressionLoops,
+                                            borderRadius: BorderRadius.circular(
+                                              5.0,
+                                            ),
+                                            child: Container(
+                                              height: 24.0,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8.0,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: theme.accentAmber,
+                                                borderRadius:
+                                                    BorderRadius.circular(5.0),
+                                              ),
+                                              alignment: Alignment.center,
+                                              child: const Text(
+                                                'Fix Loop',
+                                                style: TextStyle(
+                                                  fontFamily:
+                                                      AppConstants.uiFontFamily,
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  fontFeatures: <FontFeature>[
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                  color: Color(0xFF141416),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                        if (isError &&
+                                            _firstCompileErrorLine !=
+                                                null) ...<Widget>[
+                                          const SizedBox(width: 6.0),
+                                          TonaZeroLatencyTap(
+                                            key: const Key(
+                                              'export_studio_open_code_btn',
+                                            ),
+                                            onTap: _openCodeAtErrorLine,
+                                            borderRadius: BorderRadius.circular(
+                                              5.0,
+                                            ),
+                                            child: Container(
+                                              height: 24.0,
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 8.0,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: theme.interactiveSurface,
+                                                borderRadius:
+                                                    BorderRadius.circular(5.0),
+                                              ),
+                                              alignment: Alignment.center,
+                                              child: Text(
+                                                'Open Code',
+                                                style: TextStyle(
+                                                  fontFamily:
+                                                      AppConstants.uiFontFamily,
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w600,
+                                                  fontFeatures: const <
+                                                    FontFeature
+                                                  >[
+                                                    FontFeature.tabularFigures(),
+                                                  ],
+                                                  color: theme.primaryText,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
                           const SizedBox(height: 8.0),
                           Flexible(
                             child: SingleChildScrollView(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: <Widget>[
-                                  _buildExportFormatsGrid(
-                                    theme: theme,
-                                    targetFloor: targetFloor,
-                                    durationText: durationText,
-                                  ),
-                                  const SizedBox(height: 8.0),
-                                  _buildSettingRow(
-                                    label: 'Scope',
-                                    theme: theme,
-                                    children: <Widget>[
-                                      _buildOptionPill(
-                                        key: const Key(
-                                          'export_studio_scope_full',
-                                        ),
-                                        label: 'Full Song',
-                                        selected:
-                                            _scopeKind ==
-                                            StudioExportScopeKind.fullSong,
+                              child:
+                                  _showImportTab
+                                      ? _buildImportAndFilesBody(
                                         theme: theme,
                                         accent: accent,
-                                        minHeight: targetFloor,
-                                        onTap:
-                                            () => _updateExportState(() {
-                                              _scopeKind =
-                                                  StudioExportScopeKind
-                                                      .fullSong;
-                                              _selectedSectionName = null;
-                                            }),
-                                      ),
-                                      _buildOptionPill(
-                                        key: const Key(
-                                          'export_studio_scope_loop',
-                                        ),
-                                        label: 'Loop',
-                                        selected:
-                                            _scopeKind ==
-                                            StudioExportScopeKind.activeLoop,
+                                        targetFloor: targetFloor,
+                                      )
+                                      : _buildCleanExportBody(
                                         theme: theme,
                                         accent: accent,
-                                        minHeight: targetFloor,
-                                        onTap:
-                                            () => _updateExportState(() {
-                                              _scopeKind =
-                                                  StudioExportScopeKind
-                                                      .activeLoop;
-                                              _selectedSectionName = null;
-                                            }),
+                                        targetFloor: targetFloor,
+                                        durationText: durationText,
+                                        sections: sections,
                                       ),
-                                      for (final sec in sections)
-                                        () {
-                                          final clean =
-                                              sec.name
-                                                  .replaceFirst('#', '')
-                                                  .trim();
-                                          return _buildOptionPill(
-                                            key: Key(
-                                              'export_studio_scope_section_$clean',
-                                            ),
-                                            label: '#$clean',
-                                            selected:
-                                                _scopeKind ==
-                                                    StudioExportScopeKind
-                                                        .section &&
-                                                _selectedSectionName == clean,
-                                            theme: theme,
-                                            accent: accent,
-                                            minHeight: targetFloor,
-                                            onTap:
-                                                () => _updateExportState(() {
-                                                  _scopeKind =
-                                                      StudioExportScopeKind
-                                                          .section;
-                                                  _selectedSectionName = clean;
-                                                }),
-                                          );
-                                        }(),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6.0),
-                                  _buildSettingRow(
-                                    label: 'Sample Rate',
-                                    theme: theme,
-                                    children: <Widget>[
-                                      for (final sr
-                                          in kStudioExportSampleRatesHz)
-                                        _buildOptionPill(
-                                          key: Key('export_studio_sr_$sr'),
-                                          label: _formatExportSampleRate(sr),
-                                          selected: _sampleRate == sr,
-                                          theme: theme,
-                                          accent: accent,
-                                          minHeight: targetFloor,
-                                          onTap:
-                                              () => _updateExportState(
-                                                () => _sampleRate = sr,
-                                              ),
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6.0),
-                                  _buildSettingRow(
-                                    label: 'Bit Depth',
-                                    theme: theme,
-                                    children: <Widget>[
-                                      for (final bits in kStudioExportBitDepths)
-                                        _buildOptionPill(
-                                          key: Key('export_studio_bits_$bits'),
-                                          label:
-                                              bits == 32
-                                                  ? '32-bit Float'
-                                                  : '$bits-bit',
-                                          selected: _bitDepth == bits,
-                                          theme: theme,
-                                          accent: accent,
-                                          minHeight: targetFloor,
-                                          onTap:
-                                              () => _updateExportState(
-                                                () => _bitDepth = bits,
-                                              ),
-                                        ),
-                                      _buildOptionPill(
-                                        key: const Key(
-                                          'export_studio_dither_toggle',
-                                        ),
-                                        label: 'TPDF Dither',
-                                        selected:
-                                            _dither ==
-                                            StudioAudioDitherMode.tpdf16Bit,
-                                        theme: theme,
-                                        accent: accent,
-                                        minHeight: targetFloor,
-                                        onTap:
-                                            () => _updateExportState(
-                                              () =>
-                                                  _dither =
-                                                      _dither ==
-                                                              StudioAudioDitherMode
-                                                                  .tpdf16Bit
-                                                          ? StudioAudioDitherMode
-                                                              .off
-                                                          : StudioAudioDitherMode
-                                                              .tpdf16Bit,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6.0),
-                                  _buildSettingRow(
-                                    label: 'Normalize',
-                                    theme: theme,
-                                    children: <Widget>[
-                                      for (final norm
-                                          in StudioAudioNormalizationMode
-                                              .values)
-                                        _buildOptionPill(
-                                          key: Key(
-                                            'export_studio_norm_${norm.wireSlug}',
-                                          ),
-                                          label: norm.label,
-                                          selected: _normalize == norm,
-                                          theme: theme,
-                                          accent: accent,
-                                          minHeight: targetFloor,
-                                          onTap:
-                                              () => _updateExportState(
-                                                () => _normalize = norm,
-                                              ),
-                                        ),
-                                      _buildOptionPill(
-                                        key: const Key(
-                                          'export_studio_stems_flac_toggle',
-                                        ),
-                                        label:
-                                            _stemsFormat ==
-                                                    StudioAudioExportFormat.flac
-                                                ? 'Stems: FLAC'
-                                                : 'Stems: WAV',
-                                        selected:
-                                            _stemsFormat ==
-                                            StudioAudioExportFormat.flac,
-                                        theme: theme,
-                                        accent: accent,
-                                        minHeight: targetFloor,
-                                        onTap:
-                                            () => _updateExportState(
-                                              () =>
-                                                  _stemsFormat =
-                                                      _stemsFormat ==
-                                                              StudioAudioExportFormat
-                                                                  .flac
-                                                          ? StudioAudioExportFormat
-                                                              .wav
-                                                          : StudioAudioExportFormat
-                                                              .flac,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6.0),
-                                  _buildSettingRow(
-                                    label: 'Video',
-                                    theme: theme,
-                                    children: <Widget>[
-                                      if (_isWeb)
-                                        _buildOptionPill(
-                                          key: const Key(
-                                            'export_studio_video_fmt_webm',
-                                          ),
-                                          label: 'WebM (VP9)',
-                                          selected: true,
-                                          theme: theme,
-                                          accent: accent,
-                                          minHeight: targetFloor,
-                                          onTap:
-                                              () => _updateExportState(
-                                                () =>
-                                                    _videoFormat =
-                                                        StudioVideoContainerFormat
-                                                            .webm,
-                                              ),
-                                        )
-                                      else
-                                        for (final vf
-                                            in StudioVideoContainerFormat
-                                                .values)
-                                          _buildOptionPill(
-                                            key: Key(
-                                              'export_studio_video_fmt_${vf.wireSlug}',
-                                            ),
-                                            label: vf.label,
-                                            selected: _videoFormat == vf,
-                                            theme: theme,
-                                            accent: accent,
-                                            minHeight: targetFloor,
-                                            onTap:
-                                                () => _updateExportState(
-                                                  () => _videoFormat = vf,
-                                                ),
-                                          ),
-                                      _buildOptionPill(
-                                        key: const Key(
-                                          'export_studio_aspect_16_9',
-                                        ),
-                                        label: '16:9',
-                                        selected:
-                                            _aspectRatio ==
-                                            TonaVideoExportAspectRatio
-                                                .landscape16x9,
-                                        theme: theme,
-                                        accent: accent,
-                                        minHeight: targetFloor,
-                                        onTap:
-                                            () => _updateExportState(
-                                              () =>
-                                                  _aspectRatio =
-                                                      TonaVideoExportAspectRatio
-                                                          .landscape16x9,
-                                            ),
-                                      ),
-                                      _buildOptionPill(
-                                        key: const Key(
-                                          'export_studio_aspect_9_16',
-                                        ),
-                                        label: '9:16',
-                                        selected:
-                                            _aspectRatio ==
-                                            TonaVideoExportAspectRatio
-                                                .vertical9x16,
-                                        theme: theme,
-                                        accent: accent,
-                                        minHeight: targetFloor,
-                                        onTap:
-                                            () => _updateExportState(
-                                              () =>
-                                                  _aspectRatio =
-                                                      TonaVideoExportAspectRatio
-                                                          .vertical9x16,
-                                            ),
-                                      ),
-                                      _buildOptionPill(
-                                        key: const Key(
-                                          'export_studio_aspect_1_1',
-                                        ),
-                                        label: '1:1',
-                                        selected:
-                                            _aspectRatio ==
-                                            TonaVideoExportAspectRatio
-                                                .square1x1,
-                                        theme: theme,
-                                        accent: accent,
-                                        minHeight: targetFloor,
-                                        onTap:
-                                            () => _updateExportState(
-                                              () =>
-                                                  _aspectRatio =
-                                                      TonaVideoExportAspectRatio
-                                                          .square1x1,
-                                            ),
-                                      ),
-                                      for (final fps in const <int>[30, 60])
-                                        _buildOptionPill(
-                                          key: Key('export_studio_fps_$fps'),
-                                          label: '$fps FPS',
-                                          selected: _videoFps == fps,
-                                          theme: theme,
-                                          accent: accent,
-                                          minHeight: targetFloor,
-                                          onTap:
-                                              () => _updateExportState(
-                                                () => _videoFps = fps,
-                                              ),
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 5.0),
-                                  _buildSceneStripRow(
-                                    theme: theme,
-                                    children: <Widget>[
-                                      _buildOptionPill(
-                                        key: const Key(
-                                          'export_studio_scene_from_script',
-                                        ),
-                                        label: 'From Script',
-                                        selected: _videoPreset == null,
-                                        theme: theme,
-                                        accent: accent,
-                                        minHeight: targetFloor,
-                                        onTap:
-                                            () => _updateExportState(
-                                              () => _videoPreset = null,
-                                            ),
-                                      ),
-                                      for (final scene
-                                          in TonaVideoScenePreset.values)
-                                        _buildOptionPill(
-                                          key: Key(
-                                            'export_studio_scene_${scene.id}',
-                                          ),
-                                          label: scene.label,
-                                          selected: _videoPreset == scene,
-                                          theme: theme,
-                                          accent: accent,
-                                          minHeight: targetFloor,
-                                          onTap:
-                                              () => _updateExportState(
-                                                () => _videoPreset = scene,
-                                              ),
-                                        ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 5.0),
-                                  _buildSettingRow(
-                                    label: 'Source Tree',
-                                    theme: theme,
-                                    children: <Widget>[
-                                      _buildImportChip(
-                                        key: const Key(
-                                          'export_studio_project_tree_zip_btn',
-                                        ),
-                                        icon: TonaIcon.download,
-                                        label: 'Export Tree (.zip)',
-                                        theme: theme,
-                                        minHeight: targetFloor,
-                                        onTap: _exportProjectTreeZip,
-                                      ),
-                                      _buildImportChip(
-                                        key: const Key(
-                                          'export_studio_inspect_tree_btn',
-                                        ),
-                                        icon: TonaIcon.folderPresets,
-                                        label: 'Inspect Files',
-                                        theme: theme,
-                                        minHeight: targetFloor,
-                                        onTap: _inspectProjectTree,
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 6.0),
-                                  _buildSettingRow(
-                                    label: 'MIDI Import',
-                                    theme: theme,
-                                    children: <Widget>[
-                                      _buildOptionPill(
-                                        key: const Key(
-                                          'export_studio_midi_mode_append',
-                                        ),
-                                        label: 'Append Tracks',
-                                        selected:
-                                            _midiImportMode ==
-                                            StudioMidiImportMode.appendTracks,
-                                        theme: theme,
-                                        accent: accent,
-                                        minHeight: targetFloor,
-                                        onTap:
-                                            () => _updateExportState(
-                                              () =>
-                                                  _midiImportMode =
-                                                      StudioMidiImportMode
-                                                          .appendTracks,
-                                            ),
-                                      ),
-                                      _buildOptionPill(
-                                        key: const Key(
-                                          'export_studio_midi_mode_new',
-                                        ),
-                                        label: 'New Project',
-                                        selected:
-                                            _midiImportMode ==
-                                            StudioMidiImportMode.newProject,
-                                        theme: theme,
-                                        accent: accent,
-                                        minHeight: targetFloor,
-                                        onTap:
-                                            () => _updateExportState(
-                                              () =>
-                                                  _midiImportMode =
-                                                      StudioMidiImportMode
-                                                          .newProject,
-                                            ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 8.0),
-                                  Wrap(
-                                    spacing: 8.0,
-                                    runSpacing: 6.0,
-                                    children: <Widget>[
-                                      _buildImportChip(
-                                        key: const Key(
-                                          'export_studio_import_midi_btn',
-                                        ),
-                                        icon: TonaIcon.piano,
-                                        label:
-                                            _midiImportMode ==
-                                                    StudioMidiImportMode
-                                                        .appendTracks
-                                                ? 'MIDI (Append)'
-                                                : 'MIDI (New)',
-                                        theme: theme,
-                                        minHeight: targetFloor,
-                                        onTap: _importMidi,
-                                      ),
-                                      _buildImportChip(
-                                        key: const Key(
-                                          'export_studio_import_als_btn',
-                                        ),
-                                        icon: TonaIcon.layers,
-                                        label: 'ALS Project (.als)',
-                                        theme: theme,
-                                        minHeight: targetFloor,
-                                        onTap: _importAls,
-                                      ),
-                                      _buildImportChip(
-                                        key: const Key(
-                                          'export_studio_import_tona_btn',
-                                        ),
-                                        icon: TonaIcon.archive,
-                                        label: 'Bundle (.tona)',
-                                        theme: theme,
-                                        minHeight: targetFloor,
-                                        onTap: _importTonaBundle,
-                                      ),
-                                      _buildImportChip(
-                                        key: const Key(
-                                          'export_studio_import_tree_zip_btn',
-                                        ),
-                                        icon: TonaIcon.folderPresets,
-                                        label: 'Tree (.zip)',
-                                        theme: theme,
-                                        minHeight: targetFloor,
-                                        onTap: _importProjectTreeZip,
-                                      ),
-                                      _buildImportChip(
-                                        key: const Key(
-                                          'export_studio_import_vs_btn',
-                                        ),
-                                        icon: TonaIcon.code,
-                                        label: 'Script (.tona)',
-                                        theme: theme,
-                                        minHeight: targetFloor,
-                                        onTap: _importVsScript,
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
                             ),
                           ),
-                          if (_statusText != null ||
-                              _errorText != null) ...<Widget>[
-                            const SizedBox(height: 10.0),
-                            Text(
-                              _errorText ?? _statusText ?? '',
-                              key: Key(
-                                _errorText != null
-                                    ? 'export_studio_error_text'
-                                    : 'export_studio_status_text',
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontFamily: AppConstants.monoFontFamily,
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: _errorText != null ? errColor : accent,
-                                fontFeatures: const <FontFeature>[
-                                  FontFeature.tabularFigures(),
-                                ],
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ),

@@ -1,6 +1,13 @@
 use bevy::prelude::*;
 
-use super::{pan_zoom::check_interaction_end, params::GraphInteractions, state::InteractionMode};
+use super::{
+    connection_rules::{
+        ConnectionRejectionReason, post_connection_status_toast, validate_directed_port_types,
+    },
+    pan_zoom::check_interaction_end,
+    params::GraphInteractions,
+    state::InteractionMode,
+};
 use crate::{
     audio::graph::{AudioGraph, NodeId},
     ui::interactions::port::update_hovered_port,
@@ -60,6 +67,7 @@ pub fn handle_dragging_wire(
                 attempt_connection(params, graph, &source_node, &source_pin, source_entity);
             params.state.mode = InteractionMode::Idle;
             params.state.hovered_port = None;
+            params.state.hovered_invalid_port = None;
             params.state.detached_port = None;
             params.state.just_connected = connected;
             params.state.drag_start_screen_pos = None;
@@ -79,6 +87,7 @@ pub fn handle_wiring_pending(
     {
         params.state.mode = InteractionMode::Idle;
         params.state.hovered_port = None;
+        params.state.hovered_invalid_port = None;
         params.state.detached_port = None;
         params.state.drag_start_screen_pos = None;
         return;
@@ -103,12 +112,14 @@ pub fn handle_wiring_pending(
         if attempt_connection(params, graph, &source_node, &source_pin, source_entity) {
             info!("handle_wiring_pending: Connected!");
             params.state.mode = InteractionMode::Idle;
+            params.state.hovered_invalid_port = None;
             params.state.detached_port = None;
             params.state.just_connected = true;
         } else {
             info!("handle_wiring_pending: Connection Failed. Cancelling.");
             params.state.mode = InteractionMode::Idle;
             params.state.hovered_port = None;
+            params.state.hovered_invalid_port = None;
             params.state.detached_port = None;
         }
     }
@@ -285,14 +296,14 @@ fn disconnect_wire(
     }
 }
 
-/// Checks if source and destination port data types are compatible.
+/// Validates source and destination port types and self-feedback eligibility against SSOT rules.
 fn validate_connection_types(
     params: &GraphInteractions,
     src: &NodeId,
     src_p: &str,
     dst: &NodeId,
     dst_p: &str,
-) -> bool {
+) -> Result<(), ConnectionRejectionReason> {
     let mut src_def = None;
     let mut dst_def = None;
     for (id, def) in params.definition_query.iter() {
@@ -305,25 +316,35 @@ fn validate_connection_types(
     }
 
     if let (Some(s_def), Some(d_def)) = (src_def, dst_def) {
-        let src_port = s_def.outputs.iter().find(|p| p.name == src_p);
-        let dst_port = d_def.inputs.iter().find(|p| p.name == dst_p);
-
-        if let (Some(s), Some(d)) = (src_port, dst_port) {
-            let valid = s
-                .data_types
-                .iter()
-                .any(|st| d.data_types.iter().any(|dt| st.is_compatible_with(dt)));
-            if !valid {
-                bevy::log::warn!(
-                    "Connection invalid: {:?} incompatibility -> {:?}",
-                    s.data_types,
-                    d.data_types
-                );
-                return false;
-            }
-        }
+        let Some(s) = s_def.outputs.iter().find(|p| p.name == src_p) else {
+            return Err(ConnectionRejectionReason::UnknownPort {
+                pin: src_p.to_string(),
+            });
+        };
+        let Some(d) = d_def.inputs.iter().find(|p| p.name == dst_p) else {
+            return Err(ConnectionRejectionReason::UnknownPort {
+                pin: dst_p.to_string(),
+            });
+        };
+        validate_directed_port_types(*src, src_p, &s.data_types, *dst, dst_p, &d.data_types)?;
+    } else if *src == *dst {
+        let src_type = params
+            .port_query
+            .iter()
+            .find_map(|(_, _, p, ..)| {
+                (p.node_id == *src && p.pin_id == src_p).then_some(p.data_type)
+            })
+            .unwrap_or(crate::audio::graph::DataType::Control);
+        let dst_type = params
+            .port_query
+            .iter()
+            .find_map(|(_, _, p, ..)| {
+                (p.node_id == *dst && p.pin_id == dst_p).then_some(p.data_type)
+            })
+            .unwrap_or(crate::audio::graph::DataType::Control);
+        validate_directed_port_types(*src, src_p, &[src_type], *dst, dst_p, &[dst_type])?;
     }
-    true
+    Ok(())
 }
 
 pub fn attempt_connection(
@@ -343,8 +364,17 @@ pub fn attempt_connection(
     }
     info!("attempt_connection: is_source_input={}", is_source_input);
 
-    let Some((target_node, target_pin)) = &params.state.hovered_port else {
-        info!("attempt_connection: No hovered port!");
+    let Some((target_node, target_pin)) = params.state.hovered_port.clone() else {
+        if let Some(invalid) = params.state.hovered_invalid_port.take() {
+            let msg = invalid.reason.ui_message();
+            warn!(
+                "Connection rejected ({:?}:{} -> {:?}:{}): {msg}",
+                source, source_pin, invalid.node_id, invalid.pin_id
+            );
+            post_connection_status_toast(&mut params.commands, msg);
+        } else {
+            info!("attempt_connection: No hovered port!");
+        }
         return false;
     };
 
@@ -353,23 +383,34 @@ pub fn attempt_connection(
         target_node, target_pin
     );
     let (src, src_p, dst, dst_p) = if is_source_input {
-        (target_node, target_pin.as_str(), source, source_pin)
+        (&target_node, target_pin.as_str(), source, source_pin)
     } else {
-        (source, source_pin, target_node, target_pin.as_str())
+        (source, source_pin, &target_node, target_pin.as_str())
     };
 
-    if *src == *dst
-        || graph.wires.iter().any(|w| {
-            w.source_node == *src
-                && w.source_pin == src_p
-                && w.target_node == *dst
-                && w.target_pin == dst_p
-        })
-    {
+    if *src == *dst && src_p == dst_p {
+        let msg = ConnectionRejectionReason::SamePort.ui_message();
+        warn!("Connection rejected: {msg}");
+        post_connection_status_toast(&mut params.commands, msg);
         return false;
     }
 
-    if !validate_connection_types(params, src, src_p, dst, dst_p) {
+    if graph.wires.iter().any(|w| {
+        w.source_node == *src
+            && w.source_pin == src_p
+            && w.target_node == *dst
+            && w.target_pin == dst_p
+    }) {
+        let msg = ConnectionRejectionReason::DuplicateWire.ui_message();
+        warn!("Connection rejected: {msg}");
+        post_connection_status_toast(&mut params.commands, msg);
+        return false;
+    }
+
+    if let Err(reason) = validate_connection_types(params, src, src_p, dst, dst_p) {
+        let msg = reason.ui_message();
+        warn!("Connection rejected ({src:?}:{src_p} -> {dst:?}:{dst_p}): {msg}");
+        post_connection_status_toast(&mut params.commands, msg);
         return false;
     }
 

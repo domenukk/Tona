@@ -49,21 +49,31 @@ extension _TonaStudioShellWorkspacesExt on _TonaLiveStudioAppState {
                         baseBottom,
                         DockingLayoutEngine.minBottomHeight,
                       )
-                      : (hasBoundedHeight && totalAvailableHeight < 700.0
+                      : (hasBoundedHeight && totalAvailableHeight < 460.0
                           ? math.min(
                             baseBottom,
-                            (totalAvailableHeight * 0.38).clamp(165.0, 240.0),
+                            DockingLayoutEngine.minBottomHeight,
                           )
-                          : baseBottom));
+                          : (hasBoundedHeight && totalAvailableHeight < 700.0
+                              ? math.min(
+                                baseBottom,
+                                (totalAvailableHeight * 0.38).clamp(
+                                  165.0,
+                                  240.0,
+                                ),
+                              )
+                              : baseBottom)));
           final resolvedBottomHeight = desiredBottom.clamp(
             DockingLayoutEngine.minBottomHeight,
             maxBottom,
           );
-          final Widget bottomContent = BottomDetailTray(
-            controller: controller,
-            trayController: _bottomTrayController,
-            studioTheme: studioTheme,
-            isShellEmbedded: true,
+          final Widget bottomContent = RepaintBoundary(
+            child: BottomDetailTray(
+              controller: controller,
+              trayController: _bottomTrayController,
+              studioTheme: studioTheme,
+              isShellEmbedded: true,
+            ),
           );
 
           return Column(
@@ -72,40 +82,88 @@ extension _TonaStudioShellWorkspacesExt on _TonaLiveStudioAppState {
               Expanded(
                 child:
                     showCenterCodeDrawer
-                        ? (zoneConstraints.maxWidth >=
-                                (_autoDesktopCode ? 860.0 : 720.0)
-                            ? Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: <Widget>[
-                                Expanded(
-                                  flex: 58,
-                                  child: CenterPrimaryWorkspace(
-                                    controller: controller,
-                                    isTablet: isTablet,
-                                    isShellEmbedded: true,
-                                    enableStandaloneShortcuts: false,
-                                    scrollController: _timelineScrollController,
-                                  ),
-                                ),
-                                Container(
-                                  width: 0.8,
-                                  color: studioTheme.divider,
-                                ),
-                                Expanded(
-                                  flex: 42,
-                                  child: _buildCodeDrawerWithTrackTabs(),
-                                ),
-                              ],
-                            )
-                            : (!isTablet && _autoDesktopCode
-                                ? CenterPrimaryWorkspace(
-                                  controller: controller,
-                                  isTablet: isTablet,
-                                  isShellEmbedded: true,
-                                  enableStandaloneShortcuts: false,
-                                  scrollController: _timelineScrollController,
-                                )
-                                : _buildCodeDrawerWithTrackTabs()))
+                        ? (controller.isCodeFirstMode
+                            ? _buildCodeDrawerWithTrackTabs()
+                            : (zoneConstraints.maxWidth >=
+                                    (_autoDesktopCode ? 860.0 : 720.0)
+                                ? () {
+                                  const splitterWidth = 6.0;
+                                  final splitWidth = math.max(
+                                    0.0,
+                                    zoneConstraints.maxWidth - splitterWidth,
+                                  );
+                                  final minPane = math.min(
+                                    220.0,
+                                    splitWidth * 0.5,
+                                  );
+                                  final maxTimeline = math.max(
+                                    minPane,
+                                    splitWidth - minPane,
+                                  );
+                                  final timelineWidth = (splitWidth *
+                                          controller
+                                              .dockingEngine
+                                              .codeSplitRatio)
+                                      .clamp(minPane, maxTimeline);
+                                  return Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: <Widget>[
+                                      SizedBox(
+                                        width: timelineWidth,
+                                        child: RepaintBoundary(
+                                          child: CenterPrimaryWorkspace(
+                                            controller: controller,
+                                            isTablet: isTablet,
+                                            isShellEmbedded: true,
+                                            enableStandaloneShortcuts: false,
+                                            scrollController:
+                                                _timelineScrollController,
+                                          ),
+                                        ),
+                                      ),
+                                      ZoneSplitterBar(
+                                        splitterKey: const Key(
+                                          'zone_splitter_code_timeline',
+                                        ),
+                                        axis: Axis.horizontal,
+                                        onDragStateChanged:
+                                            controller
+                                                .dockingEngine
+                                                .setDraggingSplitter,
+                                        onDelta:
+                                            (double dx) => controller
+                                                .dockingEngine
+                                                .resizeCodeTimelineSplit(
+                                                  deltaPx: dx,
+                                                  totalWidth: splitWidth,
+                                                ),
+                                        onDoubleTapReset:
+                                            () => controller.dockingEngine
+                                                .setCodeSplitRatio(
+                                                  DockingLayoutEngine
+                                                      .defaultCodeSplitRatio,
+                                                ),
+                                      ),
+                                      Expanded(
+                                        child: RepaintBoundary(
+                                          child:
+                                              _buildCodeDrawerWithTrackTabs(),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                }()
+                                : (!isTablet && _autoDesktopCode
+                                    ? CenterPrimaryWorkspace(
+                                      controller: controller,
+                                      isTablet: isTablet,
+                                      isShellEmbedded: true,
+                                      enableStandaloneShortcuts: false,
+                                      scrollController:
+                                          _timelineScrollController,
+                                    )
+                                    : _buildCodeDrawerWithTrackTabs())))
                         : CenterPrimaryWorkspace(
                           controller: controller,
                           isTablet: isTablet,
@@ -117,6 +175,8 @@ extension _TonaStudioShellWorkspacesExt on _TonaLiveStudioAppState {
               ZoneSplitterBar(
                 splitterKey: const Key('zone_splitter_bottom'),
                 axis: Axis.vertical,
+                onDragStateChanged:
+                    controller.dockingEngine.setDraggingSplitter,
                 onDelta:
                     (double dy) => controller.dockingEngine.resizeBottomZone(
                       controller.dockingEngine.bottomHeight - dy,
@@ -130,6 +190,7 @@ extension _TonaStudioShellWorkspacesExt on _TonaLiveStudioAppState {
                   !(totalAvailableHeight.isFinite &&
                       totalAvailableHeight < 480.0 &&
                       (controller.sessionMatrixMode ||
+                          controller.videoStageMode ||
                           controller.inPlaceMixerVisible ||
                           controller.horizontalMixerDockMode)))
                 SizedBox(
@@ -250,24 +311,28 @@ extension _TonaStudioShellWorkspacesExt on _TonaLiveStudioAppState {
             if (isLeftOpen) ...<Widget>[
               SizedBox(
                 width: leftW,
-                child: LeftCollapsibleBrowser(
-                  controller: controller,
-                  width: leftW,
-                  initialExpanded: true,
-                  onToggleCollapse: de.toggleLeftCollapsed,
-                  onOpenWebWasmPluginLoader:
-                      () => unawaited(_openWebWasmPluginLoaderModal()),
+                child: RepaintBoundary(
+                  child: LeftCollapsibleBrowser(
+                    controller: controller,
+                    width: leftW,
+                    initialExpanded: true,
+                    onToggleCollapse: de.toggleLeftCollapsed,
+                    onOpenWebWasmPluginLoader:
+                        () => unawaited(_openWebWasmPluginLoaderModal()),
+                  ),
                 ),
               ),
               ZoneSplitterBar(
                 splitterKey: const Key('zone_splitter_browser'),
                 axis: Axis.horizontal,
+                onDragStateChanged: de.setDraggingSplitter,
                 onDelta: (double dx) => de.resizeLeftZone(de.leftWidth + dx),
                 onDoubleTapReset: de.resetSplitterDefaults,
               ),
             ] else
               Tooltip(
-                message: 'Open Browser (Cmd+B)',
+                message:
+                    'Open Browser (${KeymapController.formatDisplayChord('Meta+KeyB')})',
                 child: TonaZeroLatencyTap.ink(
                   gestureKey: const Key(
                     'left_browser_collapsed_expand_rail_button',
@@ -321,6 +386,7 @@ extension _TonaStudioShellWorkspacesExt on _TonaLiveStudioAppState {
               ZoneSplitterBar(
                 splitterKey: const Key('zone_splitter_right'),
                 axis: Axis.horizontal,
+                onDragStateChanged: de.setDraggingSplitter,
                 onDelta: (double dx) => de.resizeRightZone(de.rightWidth - dx),
                 onDoubleTapReset: de.resetSplitterDefaults,
               ),

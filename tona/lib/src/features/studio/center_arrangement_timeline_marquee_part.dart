@@ -289,7 +289,7 @@ extension _CenterArrangementTimelineMarqueeExt
                         : (next.isNotEmpty ? next.last : null),
               );
               if (targetTid != null && next.contains(cid)) {
-                widget.controller.selectInstrument(targetTid);
+                widget.controller.selectInstrument(targetTid, switchTab: true);
               }
             });
           }
@@ -678,7 +678,7 @@ extension _CenterArrangementTimelineMarqueeExt
     final lane = AutomationLaneData(
       laneId: strip.trackId.hashCode.abs() % 10000,
       parameterPath: '${strip.trackId}.${isHz ? 'cutoff' : 'volume'}',
-      unit: isHz ? AutomationUnit.hz : AutomationUnit.db,
+      unit: isHz ? TonaUnit.hz : TonaUnit.db,
       minValue: minVal,
       maxValue: maxVal,
       defaultValue: defaultVal,
@@ -781,7 +781,9 @@ extension _CenterArrangementTimelineMarqueeExt
             totalBeats: totalTimelineBeats,
             finestSubdivision: finestSubdivision,
             sections: sections,
-            onSeek: widget.controller.seekToBeat,
+            onSeek:
+                (double b) =>
+                    widget.controller.seekToBeat(b, wrapToLoop: false),
           ),
           for (final mc in meterChanges)
             Builder(

@@ -288,7 +288,7 @@ class _AutomationLanesViewState extends State<AutomationLanesView> {
   double _valueToY(double val, double height, AutomationLaneData lane) {
     final usableH = math.max(height - 16.0, 1.0);
     double norm;
-    if (lane.unit == AutomationUnit.hz &&
+    if (lane.unit == TonaUnit.hz &&
         lane.minValue > 0.0 &&
         lane.maxValue > 0.0) {
       final minLog = math.log(lane.minValue);
@@ -306,7 +306,7 @@ class _AutomationLanesViewState extends State<AutomationLanesView> {
     final usableH = math.max(height - 16.0, 1.0);
     final clampedY = (y - 8.0).clamp(0.0, usableH);
     final norm = (1.0 - (clampedY / usableH)).clamp(0.0, 1.0);
-    if (lane.unit == AutomationUnit.hz &&
+    if (lane.unit == TonaUnit.hz &&
         lane.minValue > 0.0 &&
         lane.maxValue > 0.0) {
       final minLog = math.log(lane.minValue);

@@ -646,6 +646,13 @@ impl WasmStudioWorker {
                         );
                     }
                 } else {
+                    if let Err(err) = self.validate_ui_mutated_candidate(&mutated) {
+                        tracing::warn!(
+                            error = %err,
+                            "Rejected invalid delete_automation_point mutation"
+                        );
+                        return Some((crate::wasm_dtos::error_response_val(err), false));
+                    }
                     let prev_lanes = self
                         .core
                         .state()
@@ -946,5 +953,138 @@ song {
             !after.contains("0.25") && after.contains("0.85"),
             "lead.gain point 0 (0.25) must be deleted while 0.85 remains, got:\n{after}"
         );
+    }
+
+    #[test]
+    fn ui_mutation_guard_rejects_broken_unknown_section_candidate_while_load_script_allows_typing()
+    {
+        let mut worker = WasmStudioWorker::new();
+        let valid = tonalang::DEFAULT_INITIAL_SCRIPT;
+        let (_, init_mutated) = worker.apply_mutated_code_verbatim(String::from(valid));
+        assert!(init_mutated);
+
+        let broken_missing_sections = r#"bpm: 128
+kick = Drum(#kick)
+sub = PolySynth(waveform: #sine)
+
+song {
+    #intro
+    #drop
+}
+"#;
+        let (resp_fmt, mutated_fmt) =
+            worker.apply_mutated_code(String::from(broken_missing_sections));
+        assert!(
+            !mutated_fmt,
+            "apply_mutated_code must reject UI mutation introducing Unknown section errors"
+        );
+        assert_eq!(resp_fmt["status"], "error");
+        assert!(
+            worker.core.state().code_text.contains("#intro 4bars")
+                && worker.core.state().code_text.contains("#drop 4bars"),
+            "previous valid script with #intro/#drop must remain intact"
+        );
+
+        let (resp_verb, mutated_verb) =
+            worker.apply_ui_mutated_code_verbatim(String::from(broken_missing_sections));
+        assert!(
+            !mutated_verb,
+            "apply_ui_mutated_code_verbatim must reject UI mutation introducing Unknown section errors"
+        );
+        assert_eq!(resp_verb["status"], "error");
+        assert!(worker.core.state().code_text.contains("#intro 4bars"));
+
+        // Direct verbatim code typing (`load_script`) remains permissive so live diagnostics show.
+        let (_, typed_mutated) =
+            worker.apply_mutated_code_verbatim(String::from(broken_missing_sections));
+        assert!(typed_mutated);
+        assert!(!worker.core.state().code_text.contains("#intro 4bars"));
+
+        // When starting from an already-broken script, UI mutations that add *more* errors are rejected.
+        let even_more_broken = r#"bpm: 128
+kick = Drum(#kick)
+sub = PolySynth(waveform: #sine)
+
+song {
+    #intro
+    #drop
+    #missing_extra
+}
+"#;
+        let (resp_more, mutated_more) = worker.apply_mutated_code(String::from(even_more_broken));
+        assert!(
+            !mutated_more,
+            "UI mutation increasing compile error count on broken script must be rejected"
+        );
+        assert_eq!(resp_more["status"], "error");
+    }
+
+    #[test]
+    fn crossfade_roundtrips_cleanly_through_wasm_undo_and_redo() {
+        let mut worker = WasmStudioWorker::new();
+        worker.apply_mutated_code_verbatim(String::from(tonalang::DEFAULT_INITIAL_SCRIPT));
+        let (_, applied) = worker.execute_bridge_command(
+            &BridgeCommandRequest {
+                cmd: String::from("dispatch_studio_event"),
+                event: Some(serde_json::json!({
+                    "event_kind": "set_clip_crossfade",
+                    "track_id": "hat",
+                    "outgoing_clip_id": "hat_intro",
+                    "outgoing_start_beat": 0.0,
+                    "outgoing_fade_in_beats": 0.0,
+                    "incoming_clip_id": "hat_drop",
+                    "incoming_start_beat": 16.0,
+                    "incoming_fade_out_beats": 0.0,
+                    "crossfade_beats": 0.75,
+                    "curve": "#equal_power",
+                })),
+                ..BridgeCommandRequest::default()
+            },
+            "proj",
+        );
+        assert!(applied);
+        assert!(
+            worker
+                .core
+                .state()
+                .code_text
+                .contains("crossfade: #equal_power")
+        );
+
+        let (_, undone) = worker.execute_bridge_command(
+            &BridgeCommandRequest {
+                cmd: String::from("dispatch_studio_event"),
+                event: Some(serde_json::json!({ "event_kind": "jj_undo" })),
+                ..BridgeCommandRequest::default()
+            },
+            "proj",
+        );
+        assert!(undone);
+        assert!(
+            !worker
+                .core
+                .state()
+                .code_text
+                .contains("crossfade: #equal_power")
+        );
+        assert!(worker.core.state().code_text.contains("#intro 4bars"));
+
+        let (_, redone) = worker.execute_bridge_command(
+            &BridgeCommandRequest {
+                cmd: String::from("dispatch_studio_event"),
+                event: Some(serde_json::json!({ "event_kind": "jj_redo" })),
+                ..BridgeCommandRequest::default()
+            },
+            "proj",
+        );
+        assert!(redone);
+        assert!(
+            worker
+                .core
+                .state()
+                .code_text
+                .contains("crossfade: #equal_power")
+        );
+        assert!(worker.core.state().code_text.contains("0.75beats"));
     }
 }

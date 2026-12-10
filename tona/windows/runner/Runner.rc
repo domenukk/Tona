@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "Tona Contributors" "\0"
-            VALUE "FileDescription", "Tona" "\0"
+            VALUE "FileDescription", "Tondaw" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "tona" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 Tona Contributors (MIT OR Apache-2.0)." "\0"
             VALUE "OriginalFilename", "tona.exe" "\0"
-            VALUE "ProductName", "Tona" "\0"
+            VALUE "ProductName", "Tondaw" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

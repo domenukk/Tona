@@ -8,28 +8,11 @@ bpm: 90
 root: D2
 scale: #dorian
 
-kick = Drum(
-    #kick,
-    punch: 0.68,
-    decay: 230ms,
-    gain: 0.58,
-    analog_drift: 0.14,
-)
+kick = Drum(#kick, punch: 0.68, decay: 230ms, gain: 0.58, analog_drift: 0.14)
     .lpf(160hz)
-clap = Drum(
-    #snare,
-    decay: 185ms,
-    tone: 0.5,
-    gain: 0.38,
-    analog_drift: 0.14,
-)
+clap = Drum(#snare, decay: 185ms, tone: 0.5, gain: 0.38, analog_drift: 0.14)
     .lpf(15.6khz)
-hat = Drum(
-    #hat_closed,
-    decay: 60ms,
-    gain: 0.36,
-    analog_drift: 0.14,
-)
+hat = Drum(#hat_closed, decay: 60ms, gain: 0.36, analog_drift: 0.14)
     .eq(high_freq: 10khz, high: 2.5db)
     .lpf(16.2khz)
 sub = SubBass(voices: 2, cutoff: 210hz, gain: 0.62)

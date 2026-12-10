@@ -169,6 +169,10 @@ pub struct PunchNode {
     pub slow_env: Vec<EnvelopeDetector>,
     /// Current sample rate.
     pub sample_rate: f32,
+    /// Smoothed cutoff parameter.
+    smooth_cutoff: ParameterSmoother,
+    /// Smoothed drive parameter.
+    smooth_drive: ParameterSmoother,
     /// Smoothed mix parameter.
     smooth_mix: ParameterSmoother,
     /// Smoothed attack boost parameter.
@@ -233,6 +237,8 @@ impl Default for PunchNode {
             fast_env: Vec::new(),
             slow_env: Vec::new(),
             sample_rate: sr,
+            smooth_cutoff: ParameterSmoother::new(1000.0, alpha),
+            smooth_drive: ParameterSmoother::new(0.0, alpha),
             smooth_mix: ParameterSmoother::new(1.0, alpha),
             smooth_attack_boost: ParameterSmoother::new(0.0, alpha),
             smooth_sustain: ParameterSmoother::new(1.0, alpha),
@@ -352,6 +358,8 @@ impl PunchNode {
 
         if (new_sr - self.sample_rate).abs() > 1.0 {
             let alpha = smoother_alpha_f32(PARAM_SMOOTH_S, new_sr);
+            retune_smoother_f32(&mut self.smooth_cutoff, alpha);
+            retune_smoother_f32(&mut self.smooth_drive, alpha);
             retune_smoother_f32(&mut self.smooth_mix, alpha);
             retune_smoother_f32(&mut self.smooth_attack_boost, alpha);
             retune_smoother_f32(&mut self.smooth_sustain, alpha);
@@ -370,11 +378,15 @@ impl PunchNode {
         self.mix = context.param(Self::PARAM_IDX_MIX, 0, self.mix);
 
         if self.smoother_initialized {
+            self.smooth_cutoff.set_target(self.cutoff);
+            self.smooth_drive.set_target(self.drive);
             self.smooth_mix.set_target(self.mix);
             self.smooth_attack_boost.set_target(self.attack_boost);
             self.smooth_sustain.set_target(self.sustain);
             self.smooth_out_gain.set_target(self.out_gain);
         } else {
+            self.smooth_cutoff.set_immediate(self.cutoff);
+            self.smooth_drive.set_immediate(self.drive);
             self.smooth_mix.set_immediate(self.mix);
             self.smooth_attack_boost.set_immediate(self.attack_boost);
             self.smooth_sustain.set_immediate(self.sustain);
@@ -428,6 +440,8 @@ impl PunchNode {
             for env in self.slow_env.iter_mut().take(channels) {
                 env.reset();
             }
+            self.smooth_cutoff.advance_n(frames);
+            self.smooth_drive.advance_n(frames);
             self.smooth_mix.advance_n(frames);
             self.smooth_attack_boost.advance_n(frames);
             self.smooth_sustain.advance_n(frames);
@@ -457,8 +471,10 @@ impl PunchNode {
         let raw = audio_in.as_raw_mut();
         let nyquist = self.sample_rate * 0.45;
         let inv_sr = 1.0 / self.sample_rate;
-        let svf_modulated = context.param_slice(Self::PARAM_IDX_CUTOFF).is_some()
-            || context.param_slice(Self::PARAM_IDX_RES).is_some();
+        let has_cutoff_slice = context.param_slice(Self::PARAM_IDX_CUTOFF).is_some();
+        let has_drive_slice = context.param_slice(Self::PARAM_IDX_DRIVE).is_some();
+        let svf_modulated = has_cutoff_slice || context.param_slice(Self::PARAM_IDX_RES).is_some();
+        let cutoff_ramping = (self.smooth_cutoff.current - self.smooth_cutoff.target).abs() > 1e-4;
         let has_out_gain_slice = context.param_slice(Self::PARAM_IDX_OUT_GAIN).is_some();
 
         let clamp_fc_res = |raw_fc: f32, raw_res: f32| -> (f32, f32) {
@@ -477,18 +493,33 @@ impl PunchNode {
             (fc, res_val)
         };
 
-        let (init_fc, init_res) = clamp_fc_res(self.cutoff, self.res);
+        let init_raw_fc = if has_cutoff_slice {
+            self.cutoff
+        } else {
+            self.smooth_cutoff.current
+        };
+        let (init_fc, init_res) = clamp_fc_res(init_raw_fc, self.res);
         let (mut a1, mut a2, mut a3) = Self::calc_svf_lp_coeffs(init_fc, init_res, inv_sr);
 
         for i in 0..frames {
-            if svf_modulated && (i & (GLIDE_SUBBLOCK_FRAMES - 1)) == 0 {
-                let raw_fc = context.param(Self::PARAM_IDX_CUTOFF, i, self.cutoff);
+            let smoothed_fc = self.smooth_cutoff.process();
+            if (svf_modulated || cutoff_ramping) && (i & (GLIDE_SUBBLOCK_FRAMES - 1)) == 0 {
+                let raw_fc = if has_cutoff_slice {
+                    context.param(Self::PARAM_IDX_CUTOFF, i, self.cutoff)
+                } else {
+                    smoothed_fc
+                };
                 let raw_res = context.param(Self::PARAM_IDX_RES, i, self.res);
                 let (fc, res_val) = clamp_fc_res(raw_fc, raw_res);
                 (a1, a2, a3) = Self::calc_svf_lp_coeffs(fc, res_val, inv_sr);
             }
 
-            let raw_drive = context.param(Self::PARAM_IDX_DRIVE, i, self.drive);
+            let smoothed_drive = self.smooth_drive.process();
+            let raw_drive = if has_drive_slice {
+                context.param(Self::PARAM_IDX_DRIVE, i, self.drive)
+            } else {
+                smoothed_drive
+            };
             let input_gain = 1.0
                 + if raw_drive.is_finite() {
                     raw_drive

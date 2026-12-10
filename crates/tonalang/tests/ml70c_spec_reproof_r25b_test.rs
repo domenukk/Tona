@@ -346,7 +346,16 @@ song {
     #s
 }
 "#;
-    let g = compile_clean_graph(shadow_src);
+    let shadow_res = tonalang::compile_with_missing_policy(
+        shadow_src,
+        tonalang::capabilities::MissingPolicy::Replace,
+    );
+    let g = shadow_res.graph.unwrap_or_else(|| {
+        panic!(
+            "Expected compiled graph under MissingPolicy::Replace: {:?}",
+            shadow_res.diagnostics
+        )
+    });
     let sub_node = g
         .nodes
         .get("kit_sub")

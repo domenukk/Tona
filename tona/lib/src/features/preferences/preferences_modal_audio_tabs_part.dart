@@ -90,12 +90,10 @@ extension _PreferencesModalAudioTabsExt on _PreferencesModalState {
       });
     }
 
-    final driverChoices =
-        _isWeb
-            ? AudioDriverKind.values
-                .where((AudioDriverKind d) => d.isWebNative)
-                .toList(growable: false)
-            : AudioDriverKind.values;
+    final driverChoices = AudioDriverKind.choicesForPlatform(
+      isWeb: _isWeb,
+      platform: Theme.of(context).platform,
+    );
     final effectiveDriver =
         driverChoices.contains(audio.driver)
             ? audio.driver

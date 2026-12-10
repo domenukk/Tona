@@ -274,7 +274,8 @@ void main() {
               reason:
                   'Drum row for $voiceId (patternIndex=$pIdx) must be built and visible without scrolling',
             );
-            final lastStepIdx = pat.steps.length - 1;
+            final lastStepIdx =
+                pat.steps.length > 16 ? 15 : pat.steps.length - 1;
             final step0Finder = find.byKey(Key('drum_step_cell_${pIdx}_0'));
             final lastStepFinder = find.byKey(
               Key('drum_step_cell_${pIdx}_$lastStepIdx'),

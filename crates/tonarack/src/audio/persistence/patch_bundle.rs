@@ -1,7 +1,7 @@
 //! Portable self-contained `.zip` patch bundles for browser `mem://` audio assets.
 //!
 //! Layout matches desktop `collect_project_assets` (`patch.json` + `assets/<filename>`),
-//! so bundles exported from TonaRack Web unzip cleanly for desktop use and manually zipped
+//! so bundles exported from `TonaRack` Web unzip cleanly for desktop use and manually zipped
 //! desktop `collect_and_save` project folders upload seamlessly on Web.
 
 use std::{
@@ -19,13 +19,13 @@ use super::{
 };
 use crate::core::{module::ModuleRegistry, state::TonaRackState};
 
-/// Canonical manifest filename inside a TonaRack patch bundle archive.
+/// Canonical manifest filename inside a `TonaRack` patch bundle archive.
 pub const PATCH_BUNDLE_JSON_ENTRY: &str = "patch.json";
 /// Subdirectory storing collected audio assets inside a patch bundle archive.
 pub const PATCH_BUNDLE_ASSETS_DIR: &str = "assets";
-/// File extension for portable TonaRack patch bundles.
+/// File extension for portable `TonaRack` patch bundles.
 pub const PATCH_BUNDLE_EXT: &str = "zip";
-/// MIME type for portable TonaRack patch bundle downloads.
+/// MIME type for portable `TonaRack` patch bundle downloads.
 pub const PATCH_BUNDLE_MIME: &str = "application/zip";
 /// Upper bound on compressed patch bundle size accepted on upload (`128 MiB`).
 pub const MAX_PATCH_BUNDLE_BYTES: usize = 128 * 1024 * 1024;
@@ -57,7 +57,7 @@ pub fn derived_patch_bundle_filename(title: &str) -> String {
     format!("{}.{PATCH_BUNDLE_EXT}", sanitize_download_stem(title))
 }
 
-/// Result of packing a TonaRack patch and its in-memory `mem://` audio assets into a `.zip`.
+/// Result of packing a `TonaRack` patch and its in-memory `mem://` audio assets into a `.zip`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PackedPatchBundle {
     pub zip_bytes: Vec<u8>,
@@ -212,9 +212,10 @@ fn normalize_patch_asset_lookup_key(raw: &str) -> Option<String> {
     }
 }
 
-/// Packs `state` and all resolvable `mem://<uuid>` assets into a self-contained `.zip` archive
-/// (`patch.json` + `assets/<sanitized_name>`). Live `mem://` references in `state` are
-/// restored verbatim before returning so the running session stays unaffected.
+/// Packs `state` and all resolvable `mem://<uuid>` assets into a self-contained `.zip` archive.
+///
+/// Writes `patch.json` + `assets/<sanitized_name>` and restores live `mem://` references in
+/// `state` verbatim before returning so the running session stays unaffected.
 ///
 /// # Errors
 /// Returns an error string if JSON serialization or ZIP writing fails.
@@ -605,7 +606,7 @@ mod tests {
         let sampler_a = insert_sampler(&mut state, 1, &wav_uri);
         let sampler_b = insert_sampler(&mut state, 2, &wav_uri);
         let conv = insert_convolution(&mut state, 3, &ir_uri);
-        let _sampler_missing = insert_sampler(&mut state, 4, &missing_uri);
+        let sampler_missing = insert_sampler(&mut state, 4, &missing_uri);
 
         let packed = pack_patch_bundle_zip("Velvet Tape", &mut state, |uuid| {
             if uuid == wav_uuid {
@@ -678,13 +679,23 @@ mod tests {
             .expect("restored ir bytes");
         assert_eq!(ir_file.bytes, flac_bytes);
         assert_eq!(ir_file.display_name, "spring_hall.flac");
+        assert_eq!(
+            reloaded
+                .nodes
+                .get(&sampler_missing)
+                .expect("sampler_missing")
+                .state
+                .get_string_parameter("sample_path")
+                .as_deref(),
+            Some(missing_uri.as_str())
+        );
     }
 
     #[test]
     fn unpack_accepts_single_root_folder_desktop_zip() {
         let registry = test_registry();
         let mut state = TonaRackState::default();
-        let _sampler = insert_sampler(&mut state, 10, "assets/snare.wav");
+        let sampler = insert_sampler(&mut state, 10, "assets/snare.wav");
         let json = serde_json::to_string(&SavedProjectEnvelope {
             name: "Desktop Collected",
             version: "0.1.0",
@@ -706,6 +717,19 @@ mod tests {
         let unpacked = unpack_patch_bundle_zip(&zip_bytes, &registry).expect("unpack rooted zip");
         assert_eq!(unpacked.restored_files.len(), 1);
         assert_eq!(unpacked.restored_files[0].bytes, b"RIFFsnare");
+        let (reloaded, _) =
+            parse_state_json_with_title(&unpacked.patch_json, &registry).expect("parse rooted");
+        let expected_uri = format!("{MEM_URI_PREFIX}{}", unpacked.restored_files[0].uuid);
+        assert_eq!(
+            reloaded
+                .nodes
+                .get(&sampler)
+                .expect("sampler")
+                .state
+                .get_string_parameter("sample_path")
+                .as_deref(),
+            Some(expected_uri.as_str())
+        );
     }
 
     #[test]

@@ -793,6 +793,9 @@ impl Evaluator {
                     .cloned()
                     .unwrap_or_else(|| self.reconstruct_voice_synth_config(root_id));
                 cfg.text.clone_from(&spec.lyric_str);
+                if !Self::is_voice_model_installed(cfg.model) {
+                    continue;
+                }
 
                 let voice_cfg_fp = cfg.content_fingerprint();
                 let phrase_hash = hash_sung_phrase_request(

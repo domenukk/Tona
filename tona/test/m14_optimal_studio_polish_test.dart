@@ -85,7 +85,7 @@ void main() {
         }
       }
 
-      // 2. Load concrete_monolith and verify 1. DrumMachine renders 68% for punch and 200.0 ms for decay
+      // 2. Load concrete_monolith and verify 1. DrumMachine renders 35% for punch and 340 ms for decay
       // even if a stale DeviceEntry carries 140.0 in params[0]
       final monolith = controller.presets.firstWhere(
         (p) => p.id == 'concrete_monolith',
@@ -127,12 +127,12 @@ void main() {
       final decayParam = mismatchedCard.params.firstWhere(
         (p) => p.name == 'decay',
       );
-      expect(punchParam.formattedValue, equals('68%'));
-      expect(decayParam.formattedValue, equals('200 ms'));
+      expect(punchParam.formattedValue, equals('35%'));
+      expect(decayParam.formattedValue, equals('340 ms'));
 
       expect(find.text('14000%'), findsNothing);
-      expect(find.text('68%'), findsWidgets);
-      expect(find.text('200 ms'), findsWidgets);
+      expect(find.text('35%'), findsWidgets);
+      expect(find.text('340 ms'), findsWidgets);
       expect(
         controller.lens.instruments.where((i) => i.moduleType.contains('Drum')),
         isNotEmpty,
@@ -208,7 +208,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify sub_rumble exists without sub_mono strip, then select acid_303 (PolySynth with >4 params)
+      // Verify sub_rumble exists without sub_mono strip, then select dub_chord (PolySynth with >4 params)
       final subIdx = controller.arrangementTrackStrips.indexWhere(
         (s) => s.name == 'sub_rumble',
       );
@@ -217,11 +217,11 @@ void main() {
         controller.arrangementTrackStrips.any((s) => s.name == 'sub_mono'),
         isFalse,
       );
-      final acidIdx = controller.arrangementTrackStrips.indexWhere(
-        (s) => s.name == 'acid_303',
+      final polyIdx = controller.arrangementTrackStrips.indexWhere(
+        (s) => s.name == 'dub_chord',
       );
-      expect(acidIdx, greaterThanOrEqualTo(0));
-      controller.selectTrackByIndex(acidIdx);
+      expect(polyIdx, greaterThanOrEqualTo(0));
+      controller.selectTrackByIndex(polyIdx);
       await tester.pumpAndSettle();
 
       // 1. In Pattern split-pane mode, HardwareDeviceRackStrip has compactSplitPane: true
@@ -284,8 +284,8 @@ void main() {
         reason: 'Full Devices tab must render all PolySynth knobs (>4)',
       );
 
-      // Select <=2-card track (ride) on full Devices tab and verify 96px full-width visualizer
-      controller.selectInstrument('ride');
+      // Select <=2-card track (hat_c) on full Devices tab and verify 96px full-width visualizer
+      controller.selectInstrument('hat_c');
       await tester.pumpAndSettle();
       final fullVisualizerSize = tester.getSize(visualizerFinder.first);
       expect(fullVisualizerSize.width, equals(96.0));

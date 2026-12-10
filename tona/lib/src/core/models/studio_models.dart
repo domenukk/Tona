@@ -3,8 +3,12 @@ import 'package:flutter/material.dart';
 import '../constants/app_constants.dart';
 import '../icons/tona_icons.dart';
 
+export 'code_pad_modes.dart';
+export 'missing_capability_models.dart';
 export 'sample_chop_models.dart';
 export 'studio_collab_models.dart';
+export 'tona_code_map.dart';
+export 'tona_unit.dart';
 export '../icons/tona_icons.dart';
 
 part 'studio_lenses_part.dart';

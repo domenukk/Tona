@@ -259,6 +259,7 @@ extension _HardwareDeviceRackStripCardsPart on _HardwareDeviceRackStripState {
     final fg = isFrozen ? studioTheme.accentCyan : studioTheme.secondaryText;
     return TrackInstrumentPickerMenu(
       trackId: trackName,
+      controller: widget.controller,
       menuButtonKey: Key('device_rack_slot0_instrument_picker_$trackName'),
       studioTheme: studioTheme,
       tooltip:

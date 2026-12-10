@@ -23,7 +23,6 @@ impl Plugin for ContextMenuPlugin {
                 handle_context_menu_input,
                 handle_context_menu_interactions,
                 update_context_menu_hover_visuals,
-                handle_fab_interaction,
                 update_context_menu_ui,
             )
                 .chain(),

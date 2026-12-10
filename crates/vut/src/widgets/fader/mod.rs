@@ -1,8 +1,11 @@
+pub mod touch;
+
 use bevy::{
     ecs::hierarchy::ChildSpawnerCommands,
     prelude::*,
     ui::{FocusPolicy, RelativeCursorPosition},
 };
+pub use touch::handle_fader_and_encoder_touch_capture;
 
 use crate::{
     Button, Interaction,
@@ -178,15 +181,7 @@ pub(crate) const fn ordered_bounds(min: f32, max: f32) -> (f32, f32) {
     }
 }
 
-#[inline]
-const fn safe_inv_scale(computed: &ComputedNode) -> f32 {
-    let inv = computed.inverse_scale_factor();
-    if inv.is_finite() && inv > f32::EPSILON {
-        inv
-    } else {
-        1.0
-    }
-}
+use crate::touch::safe_inv_scale;
 
 /// Computes the fill percentage `[0.0, 100.0]` for a fader, safe against zero/non-finite ranges.
 #[must_use]
@@ -219,20 +214,9 @@ pub(crate) fn sync_fader_fill_children(
     }
 }
 
+#[inline]
 pub(crate) fn update_a11y_value_if_changed(a11y_opt: Option<Mut<'_, A11yNode>>, value: f32) {
-    let Some(mut a11y) = a11y_opt else {
-        return;
-    };
-    let formatted = format!("{value:.1}");
-    let same_num = a11y
-        .as_ref()
-        .value_now
-        .is_some_and(|prev| prev.to_bits() == value.to_bits());
-    let same_str = a11y.as_ref().value.as_deref() == Some(formatted.as_str());
-    if !same_num || !same_str {
-        a11y.value_now = Some(value);
-        a11y.value = Some(formatted);
-    }
+    crate::widgets::sync_a11y_f32_1dp(a11y_opt, value);
 }
 
 /// Mutable handles needed to commit a new [`FaderState`] value across visuals, a11y, signals,

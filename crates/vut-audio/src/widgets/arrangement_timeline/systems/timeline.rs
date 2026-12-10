@@ -53,51 +53,125 @@ pub fn update_timeline_view(
     mut cursor_q: Query<&mut Node, With<PlaybackCursor>>,
     mut loop_bar_q: Query<&mut Node, (With<LoopRegionBar>, Without<PlaybackCursor>)>,
 ) {
+    const SNAP_EPS: f32 = 1e-3;
+
+    let raw_dt = time.delta_secs();
+    let dt = if raw_dt.is_finite() {
+        raw_dt.clamp(0.0, 0.1)
+    } else {
+        0.0
+    };
+    let lerp_factor = 1.0 - (-LERP_DAMPING_RATE * dt).exp();
+
     for (mut state, playback_pos, loop_region) in &mut timeline_q {
-        let dt = time.delta_secs();
-        let lerp_factor = 1.0 - (-LERP_DAMPING_RATE * dt).exp();
-        let next_offset = state.offset.lerp(state.target_offset, lerp_factor);
-        let next_zoom = state.zoom_x + (state.target_zoom_x - state.zoom_x) * lerp_factor;
-        if (next_offset - state.offset).length_squared() > 1e-6
-            || (next_zoom - state.zoom_x).abs() > 1e-6
+        let cur_offset = state.as_ref().offset;
+        let target_offset = state.as_ref().target_offset;
+        let cur_zoom = state.as_ref().zoom_x;
+        let target_zoom = state.as_ref().target_zoom_x;
+
+        let next_offset = if cur_offset.distance_squared(target_offset) <= SNAP_EPS * SNAP_EPS {
+            target_offset
+        } else {
+            cur_offset.lerp(target_offset, lerp_factor)
+        };
+        let next_zoom = if (target_zoom - cur_zoom).abs() <= SNAP_EPS {
+            target_zoom
+        } else {
+            cur_zoom + (target_zoom - cur_zoom) * lerp_factor
+        };
+        if next_offset.x.to_bits() != cur_offset.x.to_bits()
+            || next_offset.y.to_bits() != cur_offset.y.to_bits()
+            || next_zoom.to_bits() != cur_zoom.to_bits()
         {
-            state.offset = next_offset;
-            state.zoom_x = next_zoom;
+            let st_mut = state.as_mut();
+            st_mut.offset = next_offset;
+            st_mut.zoom_x = next_zoom;
         }
 
+        let offset = state.as_ref().offset;
+        let zoom_x = state.as_ref().zoom_x;
+        let cursor_left = Val::Px(playback_pos.0 as f32 * PIXELS_PER_BEAT);
         for mut node in &mut cursor_q {
-            node.left = Val::Px(playback_pos.0 as f32 * PIXELS_PER_BEAT);
+            if node.as_ref().left != cursor_left {
+                node.left = cursor_left;
+            }
         }
+        let loop_left = Val::Px(loop_region.start as f32 * PIXELS_PER_BEAT);
+        let loop_width = Val::Px((loop_region.end - loop_region.start) as f32 * PIXELS_PER_BEAT);
         for mut node in &mut loop_bar_q {
-            node.left = Val::Px(loop_region.start as f32 * PIXELS_PER_BEAT);
-            node.width = Val::Px((loop_region.end - loop_region.start) as f32 * PIXELS_PER_BEAT);
+            if node.as_ref().left != loop_left || node.as_ref().width != loop_width {
+                let n = node.as_mut();
+                n.left = loop_left;
+                n.width = loop_width;
+            }
         }
+        let content_scale = Vec3::new(zoom_x, 1.0, 1.0);
+        let content_ui_tr = Val2::px(offset.x, offset.y);
+        let content_ui_scale = Vec2::new(zoom_x, 1.0);
         for (mut transform, ui_transform) in &mut content_q {
-            transform.translation.x = state.offset.x;
-            transform.translation.y = state.offset.y;
-            transform.scale = Vec3::new(state.zoom_x, 1.0, 1.0);
+            let tf_ref = transform.as_ref();
+            if tf_ref.translation.x.to_bits() != offset.x.to_bits()
+                || tf_ref.translation.y.to_bits() != offset.y.to_bits()
+                || tf_ref.scale != content_scale
+            {
+                let tf_mut = transform.as_mut();
+                tf_mut.translation.x = offset.x;
+                tf_mut.translation.y = offset.y;
+                tf_mut.scale = content_scale;
+            }
             if let Some(mut ui_tf) = ui_transform {
-                ui_tf.translation = Val2::px(state.offset.x, state.offset.y);
-                ui_tf.scale = Vec2::new(state.zoom_x, 1.0);
+                let ui_ref = ui_tf.as_ref();
+                if ui_ref.translation != content_ui_tr || ui_ref.scale != content_ui_scale {
+                    let ui_mut = ui_tf.as_mut();
+                    ui_mut.translation = content_ui_tr;
+                    ui_mut.scale = content_ui_scale;
+                }
             }
         }
-        if let Some(headers_ent) = state.track_headers
-            && let Ok((mut transform, ui_transform)) = headers_q.get_mut(headers_ent)
-        {
-            transform.translation.y = state.offset.y;
-            transform.translation.x = 0.0;
-            transform.scale = Vec3::ONE;
-            if let Some(mut ui_tf) = ui_transform {
-                ui_tf.translation = Val2::px(0.0, state.offset.y);
-                ui_tf.scale = Vec2::ONE;
+        if let Some(headers_ent) = state.as_ref().track_headers {
+            match headers_q.get_mut(headers_ent) {
+                Ok((mut transform, ui_transform)) => {
+                    let tf_ref = transform.as_ref();
+                    if tf_ref.translation.y.to_bits() != offset.y.to_bits()
+                        || tf_ref.translation.x.to_bits() != 0.0_f32.to_bits()
+                        || tf_ref.scale != Vec3::ONE
+                    {
+                        let tf_mut = transform.as_mut();
+                        tf_mut.translation.y = offset.y;
+                        tf_mut.translation.x = 0.0;
+                        tf_mut.scale = Vec3::ONE;
+                    }
+                    let hdr_tr = Val2::px(0.0, offset.y);
+                    if let Some(mut ui_tf) = ui_transform {
+                        let ui_ref = ui_tf.as_ref();
+                        if ui_ref.translation != hdr_tr || ui_ref.scale != Vec2::ONE {
+                            let ui_mut = ui_tf.as_mut();
+                            ui_mut.translation = hdr_tr;
+                            ui_mut.scale = Vec2::ONE;
+                        }
+                    }
+                }
+                Err(err) => {
+                    tracing::trace!(?headers_ent, "Track headers missing during sync: {err}");
+                }
             }
         }
+        let ruler_x = Val::Px(offset.x);
         for (mut transform, ui_transform) in &mut ruler_q {
-            transform.translation.x = state.offset.x;
-            transform.scale = Vec3::new(state.zoom_x, 1.0, 1.0);
+            let tf_ref = transform.as_ref();
+            if tf_ref.translation.x.to_bits() != offset.x.to_bits() || tf_ref.scale != content_scale
+            {
+                let tf_mut = transform.as_mut();
+                tf_mut.translation.x = offset.x;
+                tf_mut.scale = content_scale;
+            }
             if let Some(mut ui_tf) = ui_transform {
-                ui_tf.translation.x = Val::Px(state.offset.x);
-                ui_tf.scale = Vec2::new(state.zoom_x, 1.0);
+                let ui_ref = ui_tf.as_ref();
+                if ui_ref.translation.x != ruler_x || ui_ref.scale != content_ui_scale {
+                    let ui_mut = ui_tf.as_mut();
+                    ui_mut.translation.x = ruler_x;
+                    ui_mut.scale = content_ui_scale;
+                }
             }
         }
     }

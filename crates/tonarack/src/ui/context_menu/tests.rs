@@ -501,6 +501,10 @@ mod context_menu_tests {
                         asset_server: &asset_server,
                         ui_scale: 1.0,
                         expanded_size: false,
+                        category_filter: ModuleCategoryFilter::All,
+                        selected_index: 0,
+                        node_is_bypassed: false,
+                        node_is_collapsed: false,
                     },
                     overlay_cam,
                     &window_query,
@@ -584,6 +588,10 @@ mod context_menu_tests {
                         asset_server: &asset_server,
                         ui_scale: 1.0,
                         expanded_size: false,
+                        category_filter: ModuleCategoryFilter::All,
+                        selected_index: 0,
+                        node_is_bypassed: false,
+                        node_is_collapsed: false,
                     },
                     overlay_cam,
                     &window_query,
@@ -635,6 +643,66 @@ mod context_menu_tests {
         assert!(
             !app.world().resource::<ContextMenuState>().is_open,
             "Clicking ContextMenuBackdrop outside ContextMenuDialog must dismiss the menu"
+        );
+    }
+
+    #[test]
+    fn test_extract_short_description_strips_internal_struct_names_keeping_acronyms() {
+        let cleaned = extract_short_description(
+            "# Additive\nHarmonic oscillator (AdditiveNode) with (LFO) and (FM) routing.",
+        );
+        assert!(
+            !cleaned.contains("AdditiveNode"),
+            "Internal Rust struct name must be stripped: {cleaned}"
+        );
+        assert!(
+            cleaned.contains("(LFO)") && cleaned.contains("(FM)"),
+            "User-facing audio acronyms must be preserved: {cleaned}"
+        );
+    }
+
+    #[test]
+    fn test_module_picker_arrow_navigation_and_category_filter_match_grid_order() {
+        use bevy::prelude::*;
+
+        let mut reg = crate::core::module::ModuleRegistry::default();
+        crate::register_default_modules(&mut reg);
+
+        let filter_count = {
+            let all_filters = visible_grid_modules(&reg, "", ModuleCategoryFilter::Filter);
+            assert!(
+                !all_filters.is_empty(),
+                "Filter category must contain at least one registered module"
+            );
+            assert!(
+                all_filters.windows(2).all(|w| w[0] <= w[1]),
+                "visible_grid_modules must stay sorted in visual grid order"
+            );
+            all_filters.len()
+        };
+
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .insert_resource(reg)
+            .init_resource::<ButtonInput<KeyCode>>()
+            .add_message::<bevy::input::keyboard::KeyboardInput>()
+            .insert_resource(ContextMenuState {
+                is_open: true,
+                category_filter: ModuleCategoryFilter::Filter,
+                ..Default::default()
+            })
+            .add_systems(Update, super::super::systems::handle_context_menu_input);
+
+        app.world_mut()
+            .resource_mut::<ButtonInput<KeyCode>>()
+            .press(KeyCode::ArrowRight);
+        app.update();
+
+        let expected = usize::from(filter_count > 1);
+        assert_eq!(
+            app.world().resource::<ContextMenuState>().selected_index,
+            expected,
+            "ArrowRight must advance selected_index in visual grid order"
         );
     }
 }

@@ -330,6 +330,7 @@ pub(super) fn rewrite_param_and_fx_aliases(code: &str) -> String {
         ("level:", "gain:"),
         ("amp:", "gain:"),
         ("backend:", "model:"),
+        ("engine:", "model:"),
         ("retune:", "speed:"),
         ("formant_shift:", "formant:"),
         ("pitch_shift:", "transpose:"),

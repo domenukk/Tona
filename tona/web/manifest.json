@@ -1,11 +1,11 @@
 {
-    "name": "Tona",
-    "short_name": "Tona",
+    "name": "Tondaw",
+    "short_name": "Tondaw",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0b0f19",
     "theme_color": "#0b0f19",
-    "description": "Tona — Collaborative Music & Audio Workstation",
+    "description": "Tondaw — Collaborative Music & Audio Workstation",
     "orientation": "any",
     "prefer_related_applications": false,
     "icons": [

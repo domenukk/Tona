@@ -985,6 +985,17 @@ pub fn apply_string_parameter(
     s: &str,
     canonical_module: &str,
 ) {
+    if canonical_module == audio_engine::modules::names::MODULE_NEURAL_AMP
+        && matches!(
+            p_key,
+            audio_engine::modules::neural_amp::PARAM_MODEL
+                | audio_engine::modules::neural_amp::PARAM_MODEL_PATH
+                | audio_engine::modules::neural_amp::PARAM_NAM_JSON
+                | "path"
+        )
+    {
+        return;
+    }
     if super::super::instrument_params::is_filter_topology_module(canonical_module)
         && (p_key == PARAM_FILTER_TYPE || param_name == PARAM_TYPE || param_name == PARAM_MODE)
     {
@@ -1080,6 +1091,9 @@ fn is_string_passthrough_param_key(p_key: &str) -> bool {
             | "server"
             | "server_addr"
             | "plugin_path"
+            | audio_engine::modules::neural_amp::PARAM_MODEL_PATH
+            | audio_engine::modules::neural_amp::PARAM_NAM_JSON
+            | crate::types::constants::PARAM_MISSING_POLICY
             | tona_studio_protocol::tonarack_patch::PARAM_PATCH
             | "sample"
             | "voice_text"

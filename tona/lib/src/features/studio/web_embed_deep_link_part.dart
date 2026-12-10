@@ -61,10 +61,17 @@ class TonaDeepLink {
     this.pinId,
     this.mode = TonaShareLinkMode.view,
     this.role,
+    this.embeddedTonaPayload,
+    this.songTitle,
   });
 
   final String sessionHash;
-  final String? revisionChangeId, trackId, pinId, role;
+  final String? revisionChangeId,
+      trackId,
+      pinId,
+      role,
+      embeddedTonaPayload,
+      songTitle;
   final double? bar, beat, timeSeconds;
   final TonaShareLinkMode mode;
 
@@ -107,9 +114,10 @@ class TonaDeepLink {
     return clean;
   }
 
-  /// Whether this deep link specifies any non-default target (`sessionHash`, `rev`, `track`, `bar`, `beat`, `t`, `pin`, or `mode`).
+  /// Whether this deep link specifies any non-default target (`sessionHash`, `tona`, `rev`, `track`, `bar`, `beat`, `t`, `pin`, or `mode`).
   bool get hasActionableTarget =>
       sessionHash != 'local' ||
+      embeddedTonaPayload != null ||
       revisionChangeId != null ||
       trackId != null ||
       bar != null ||
@@ -117,6 +125,51 @@ class TonaDeepLink {
       timeSeconds != null ||
       pinId != null ||
       mode != TonaShareLinkMode.view;
+
+  /// Whether this link embeds a self-contained `.tona` song payload (`#tona=<deflate-base64url>`).
+  bool get hasEmbeddedSong =>
+      embeddedTonaPayload != null && embeddedTonaPayload!.isNotEmpty;
+
+  /// Builds a serverless self-contained `#tona=<payload>` fragment (with optional `&title=...`).
+  static String buildEmbeddedSongFragment({
+    required String compressedPayload,
+    String? title,
+  }) {
+    final cleanTitle = title?.trim() ?? '';
+    final titleSuffix =
+        cleanTitle.isNotEmpty
+            ? '&title=${Uri.encodeQueryComponent(cleanTitle)}'
+            : '';
+    return 'tona=${Uri.encodeQueryComponent(compressedPayload)}$titleSuffix';
+  }
+
+  /// Extracts a human-readable song title from the top header comment (`// Title — ...`) of a `.tona` script.
+  static String? extractSongTitleFromSource(String source) {
+    for (final rawLine in source.split('\n').take(6)) {
+      final line = rawLine.trim();
+      if (line.isEmpty) continue;
+      if (line.startsWith('//')) {
+        var comment = line.substring(2).trim();
+        if (comment.isEmpty ||
+            comment.startsWith('===') ||
+            comment.startsWith('---')) {
+          continue;
+        }
+        final emDashIdx = comment.indexOf('—');
+        final enDashIdx = comment.indexOf(' - ');
+        if (emDashIdx > 0) {
+          comment = comment.substring(0, emDashIdx).trim();
+        } else if (enDashIdx > 0) {
+          comment = comment.substring(0, enDashIdx).trim();
+        }
+        if (comment.isNotEmpty && comment.length <= 64) {
+          return comment;
+        }
+      }
+      break;
+    }
+    return null;
+  }
 
   /// Resolves the target timeline beat at [defaultBpm].
   double? resolveTargetBeat(double defaultBpm, {double beatsPerBar = 4.0}) {
@@ -221,6 +274,10 @@ class TonaDeepLink {
               : (qp['mode']?.trim().toLowerCase() == 'view'
                   ? 'read_only_viewer'
                   : null),
+      embeddedTonaPayload:
+          qp['tona']?.trim().isNotEmpty == true ? qp['tona']!.trim() : null,
+      songTitle:
+          qp['title']?.trim().isNotEmpty == true ? qp['title']!.trim() : null,
     );
   }
 

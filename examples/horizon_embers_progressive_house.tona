@@ -94,28 +94,34 @@ rolling_bass_b = [
 strings_open_a   = [<D3 A3 F#4>:1bar <E3 B3 G#4>:1bar <F#3 C#4 A4>:1bar <E3 C#4 G#4>:1bar]
 strings_open_b   = [<D3 A3 F#4>:1bar <E3 B3 G#4>:1bar <E3 C#4 A4>:1bar <E3 B3 G#4>:1bar]
 strings_open_end = [<D3 A3 F#4>:1bar <E3 B3 G#4>:1bar <F#3 C#4 A4>:2bars]
-strings_full_a   = [<D3 A3 D4 F#4>:1bar <E3 B3 E4 G#4>:1bar <F#3 C#4 F#4 A4>:1bar <E3 C#4 E4 G#4>:1bar]
+strings_full_a   = [ <D3 A3 D4 F#4>:1bar <E3 B3 E4 G#4>:1bar <F#3 C#4 F#4 A4>:1bar
+                     <E3 C#4 E4 G#4>:1bar ]
 strings_full_b   = [<D3 A3 D4 F#4>:1bar <E3 B3 E4 G#4>:1bar <E3 C#4 E4 A4>:1bar <E3 B3 E4 G#4>:1bar]
 
 // Five stabs per bar on steps 1, 4, 7, 11 and 13; the top voice walks up a third and back.
-piano_stabs_a = [
-                 <D3 F#3 A3 D4> ~ _ <D3 F#3 A3 E4>  ~ _ <D3 F#3 A3 F#4> ~  _ _ <D3 F#3 A3 E4> ~  <D3 F#3 A3 D4> ~ _ _
-                | <E3 G#3 B3 E4> ~ _ <E3 G#3 B3 F#4>  ~ _ <E3 G#3 B3 G#4> ~  _ _ <E3 G#3 B3 F#4> ~  <E3 G#3 B3 E4> ~ _ _
-                | <F#3 A3 C#4 F#4> ~ _ <F#3 A3 C#4 G#4>  ~ _ <F#3 A3 C#4 A4> ~  _ _ <F#3 A3 C#4 G#4> ~  <F#3 A3 C#4 F#4> ~ _ _
-                | <E3 G#3 C#4 E4> ~ _ <E3 G#3 C#4 F#4>  ~ _ <E3 G#3 C#4 G#4> ~  _ _ <E3 G#3 C#4 E4> ~  <E3 G#3 C#4 E4> ~ _ _
-                 ]
-piano_stabs_b = [
-                 <D3 F#3 A3 D4> ~ _ <D3 F#3 A3 E4>  ~ _ <D3 F#3 A3 F#4> ~  _ _ <D3 F#3 A3 E4> ~  <D3 F#3 A3 D4> ~ _ _
-                | <E3 G#3 B3 E4> ~ _ <E3 G#3 B3 F#4>  ~ _ <E3 G#3 B3 G#4> ~  _ _ <E3 G#3 B3 F#4> ~  <E3 G#3 B3 E4> ~ _ _
-                | <E3 A3 C#4 E4> ~ _ <E3 A3 C#4 F#4>  ~ _ <E3 A3 C#4 A4> ~  _ _ <E3 A3 C#4 G#4> ~  <E3 A3 C#4 E4> ~ _ _
-                | <E3 G#3 B3 G#4> ~ _ <E3 G#3 B3 F#4>  ~ _ <E3 G#3 B3 E4> ~  _ _ <E3 G#3 B3 F#4> ~  <E3 G#3 B3 G#4> ~ _ _
-                 ]
-piano_stabs_end = [
-                   <D3 F#3 A3 D4> ~ _ <D3 F#3 A3 E4>  ~ _ <D3 F#3 A3 F#4> ~  _ _ <D3 F#3 A3 E4> ~  <D3 F#3 A3 D4> ~ _ _
-                  | <E3 G#3 B3 E4> ~ _ <E3 G#3 B3 F#4>  ~ _ <E3 G#3 B3 G#4> ~  _ _ <E3 G#3 B3 F#4> ~  <E3 G#3 B3 E4> ~ _ _
-                  | <F#3 A3 C#4 F#4> ~ _ <F#3 A3 C#4 G#4>  ~ _ <F#3 A3 C#4 A4> ~  _ _ _ _  _ _ _ _
-                  | <F#3 A3 C#4 F#4>:1bar
-                   ]
+piano_stabs_a = [ <D3 F#3 A3 D4>   ~ _ <D3 F#3 A3 E4>    ~ _ <D3 F#3 A3 F#4>  ~
+                  _ _ <D3 F#3 A3 E4>   ~  <D3 F#3 A3 D4>   ~ _ _
+                | <E3 G#3 B3 E4>   ~ _ <E3 G#3 B3 F#4>   ~ _ <E3 G#3 B3 G#4>  ~
+                  _ _ <E3 G#3 B3 F#4>  ~  <E3 G#3 B3 E4>   ~ _ _
+                | <F#3 A3 C#4 F#4> ~ _ <F#3 A3 C#4 G#4>  ~ _ <F#3 A3 C#4 A4>  ~
+                  _ _ <F#3 A3 C#4 G#4> ~  <F#3 A3 C#4 F#4> ~ _ _
+                | <E3 G#3 C#4 E4>  ~ _ <E3 G#3 C#4 F#4>  ~ _ <E3 G#3 C#4 G#4> ~
+                  _ _ <E3 G#3 C#4 E4>  ~  <E3 G#3 C#4 E4>  ~ _ _ ]
+piano_stabs_b = [ <D3 F#3 A3 D4>  ~ _ <D3 F#3 A3 E4>   ~ _ <D3 F#3 A3 F#4> ~
+                  _ _ <D3 F#3 A3 E4>  ~  <D3 F#3 A3 D4>  ~ _ _
+                | <E3 G#3 B3 E4>  ~ _ <E3 G#3 B3 F#4>  ~ _ <E3 G#3 B3 G#4> ~
+                  _ _ <E3 G#3 B3 F#4> ~  <E3 G#3 B3 E4>  ~ _ _
+                | <E3 A3 C#4 E4>  ~ _ <E3 A3 C#4 F#4>  ~ _ <E3 A3 C#4 A4>  ~
+                  _ _ <E3 A3 C#4 G#4> ~  <E3 A3 C#4 E4>  ~ _ _
+                | <E3 G#3 B3 G#4> ~ _ <E3 G#3 B3 F#4>  ~ _ <E3 G#3 B3 E4>  ~
+                  _ _ <E3 G#3 B3 F#4> ~  <E3 G#3 B3 G#4> ~ _ _ ]
+piano_stabs_end = [ <D3 F#3 A3 D4> ~ _ <D3 F#3 A3 E4>  ~ _ <D3 F#3 A3 F#4> ~
+                    _ _ <D3 F#3 A3 E4> ~  <D3 F#3 A3 D4> ~ _ _
+                  | <E3 G#3 B3 E4> ~ _ <E3 G#3 B3 F#4>  ~ _ <E3 G#3 B3 G#4> ~
+                    _ _ <E3 G#3 B3 F#4> ~  <E3 G#3 B3 E4> ~ _ _
+                  | <F#3 A3 C#4 F#4> ~ _ <F#3 A3 C#4 G#4>  ~ _ <F#3 A3 C#4 A4> ~
+                    _ _ _ _  _ _ _ _
+                  | <F#3 A3 C#4 F#4>:1bar ]
 
 // Breakdown voicing: three long chords per bar instead of stabs.
 piano_break_a = [
@@ -131,12 +137,14 @@ piano_break_b = [
                 | <E3 G#3 B3 E4> ~ ~ ~  ~ _ <E3 G#3 B3 F#4> ~  ~ ~ ~ _  <E3 G#3 B3 G#4> ~ ~ _
                  ]
 
-buildup_stabs_b = [
-                   <D3 F#3 A3 F#4> _ <D3 F#3 A3 F#4> _  <D3 F#3 A3 F#4> _ <D3 F#3 A3 F#4> _  <D3 F#3 A3 F#4> _ <D3 F#3 A3 F#4> _  <D3 F#3 A3 F#4> _ <D3 F#3 A3 F#4> _
-                  | <E3 G#3 B3 G#4> _ <E3 G#3 B3 G#4> _  <E3 G#3 B3 G#4> _ <E3 G#3 B3 G#4> _  <E3 G#3 B3 G#4> _ <E3 G#3 B3 G#4> _  <E3 G#3 B3 G#4> _ <E3 G#3 B3 G#4> _
-                  | <E3 A3 C#4 A4> _ <E3 A3 C#4 A4> _  <E3 A3 C#4 A4> _ <E3 A3 C#4 A4> _  <E3 A3 C#4 A4> _ <E3 A3 C#4 A4> _  <E3 A3 C#4 A4> _ <E3 A3 C#4 A4> _
-                  | <E3 G#3 B3 G#4> _ <E3 G#3 B3 G#4> _  <E3 G#3 B3 G#4> _ <E3 G#3 B3 G#4> _  <E3 G#3 B3 B4> ~ _ _  _ _ _ _
-                   ]
+buildup_stabs_b = [ <D3 F#3 A3 F#4> _ <D3 F#3 A3 F#4> _  <D3 F#3 A3 F#4> _ <D3 F#3 A3 F#4> _
+                    <D3 F#3 A3 F#4> _ <D3 F#3 A3 F#4> _  <D3 F#3 A3 F#4> _ <D3 F#3 A3 F#4> _
+                  | <E3 G#3 B3 G#4> _ <E3 G#3 B3 G#4> _  <E3 G#3 B3 G#4> _ <E3 G#3 B3 G#4> _
+                    <E3 G#3 B3 G#4> _ <E3 G#3 B3 G#4> _  <E3 G#3 B3 G#4> _ <E3 G#3 B3 G#4> _
+                  | <E3 A3 C#4 A4>  _ <E3 A3 C#4 A4>  _  <E3 A3 C#4 A4>  _ <E3 A3 C#4 A4>  _
+                    <E3 A3 C#4 A4>  _ <E3 A3 C#4 A4>  _  <E3 A3 C#4 A4>  _ <E3 A3 C#4 A4>  _
+                  | <E3 G#3 B3 G#4> _ <E3 G#3 B3 G#4> _  <E3 G#3 B3 G#4> _ <E3 G#3 B3 G#4> _
+                    <E3 G#3 B3 B4>  ~ _               _  _               _ _               _ ]
 
 // Hook question: a rising third-plus-fourth cell (A-C#-F#) is sequenced up a step per bar,
 // peaks on A5 in bar 3 and settles on the fifth of the key.
@@ -294,21 +302,8 @@ hat_open = Drum(
     gain: -4.4db,
     analog_drift: 0.14,
 )
-shaker = Drum(
-    #shaker,
-    decay: 54ms,
-    tone: 0.58,
-    gain: -7.2db,
-    analog_drift: 0.14,
-)
-crash = Drum(
-    #crash,
-    brightness: 14khz,
-    decay: 1.4s,
-    tone: 0.68,
-    gain: -11db,
-    analog_drift: 0.14,
-)
+shaker = Drum(#shaker, decay: 54ms, tone: 0.58, gain: -7.2db, analog_drift: 0.14)
+crash  = Drum(#crash, brightness: 14khz, decay: 1.4s, tone: 0.68, gain: -11db, analog_drift: 0.14)
 
 kick_eq = Eq(
     low_freq: 55hz,
@@ -335,25 +330,11 @@ clap_verb = Reverb(
     er_level: 0.22,
 )
 
-hat_lpf = LowPass(cutoff: 19.5khz, res: 0.1)
-hat_room = Reverb(
-    mode: #plate,
-    room: 0.32,
-    damp: 0.36,
-    mod_depth: 0,
-    mix: 0.15,
-    er_level: 0.22,
-)
+hat_lpf  = LowPass(cutoff: 19.5khz, res: 0.1)
+hat_room = Reverb(mode: #plate, room: 0.32, damp: 0.36, mod_depth: 0, mix: 0.15, er_level: 0.22)
 
-crash_lpf = LowPass(cutoff: 18.5khz, res: 0.1)
-crash_verb = Reverb(
-    mode: #plate,
-    room: 0.78,
-    damp: 0.32,
-    mod_depth: 0,
-    mix: 0.36,
-    er_level: 0.22,
-)
+crash_lpf  = LowPass(cutoff: 18.5khz, res: 0.1)
+crash_verb = Reverb(mode: #plate, room: 0.78, damp: 0.32, mod_depth: 0, mix: 0.36, er_level: 0.22)
 
 // ============================================================================
 // 3. BASS ENGINE (SATURATED SUB-BASS + ROLLING MID-BASS)
@@ -362,13 +343,7 @@ sub_bass = SubBass(voices: 2, cutoff: 220hz, gain: -1.6db)
 
 sub_hpf = HighPass(cutoff: 30hz, q: 0.707)
 sub_lpf = LowPass(cutoff: 220hz, res: 0.1)
-sub_sc = Compressor(
-    thresh: -20db,
-    ratio: 5,
-    attack: 2ms,
-    release: 85ms,
-    knee: 3db,
-)
+sub_sc  = Compressor(thresh: -20db, ratio: 5, attack: 2ms, release: 85ms, knee: 3db)
 
 techno_bass = Synth(
     osc1: #saw,
@@ -404,13 +379,7 @@ mb_eq = Eq(
 )
 mb_drive  = Distortion(mode: #overdrive, drive: 0.2, mix: 0.32)
 mb_demask = SpectralDemask(amount: 0.58)
-mb_sc = Compressor(
-    thresh: -19db,
-    ratio: 4.4,
-    attack: 3ms,
-    release: 88ms,
-    knee: 3db,
-)
+mb_sc     = Compressor(thresh: -19db, ratio: 4.4, attack: 3ms, release: 88ms, knee: 3db)
 
 bass_lfo = Lfo(shape: #sine, rate: 0.28hz, depth: 0.2)
 
@@ -446,13 +415,7 @@ piano_eq = Eq(
     high_freq: 9.5khz,
     high: 2.6db,
 )
-piano_chorus = Chorus(
-    rate: 0.52hz,
-    depth: 0.28,
-    mix: 0.22,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+piano_chorus = Chorus(rate: 0.52hz, depth: 0.28, mix: 0.22, mode: #ensemble, warmth: 0.34)
 piano_verb = Reverb(
     mode: #plate,
     room: 0.66,
@@ -462,12 +425,7 @@ piano_verb = Reverb(
     mix: 0.22,
     er_level: 0.22,
 )
-piano_sc = Compressor(
-    thresh: -18db,
-    ratio: 3.6,
-    attack: 4ms,
-    release: 95ms,
-)
+piano_sc = Compressor(thresh: -18db, ratio: 3.6, attack: 4ms, release: 95ms)
 
 drop_chords = PolySynth(
     waveform: #supersaw,
@@ -489,13 +447,7 @@ drop_chords = PolySynth(
 
 chords_hpf    = HighPass(cutoff: 210hz, q: 0.707)
 chords_wobble = LadderFilter(cutoff: 13.5khz, res: 0.14, drive: 1.12)
-chords_chorus = Chorus(
-    rate: 0.58hz,
-    depth: 0.36,
-    mix: 0.3,
-    mode: #ensemble,
-    warmth: 0.34,
-)
+chords_chorus = Chorus(rate: 0.58hz, depth: 0.36, mix: 0.3, mode: #ensemble, warmth: 0.34)
 chords_verb = Reverb(
     mode: #plate,
     room: 0.68,
@@ -505,12 +457,7 @@ chords_verb = Reverb(
     mix: 0.22,
     er_level: 0.22,
 )
-chords_sc = Compressor(
-    thresh: -18db,
-    ratio: 2.6,
-    attack: 4ms,
-    release: 80ms,
-)
+chords_sc = Compressor(thresh: -18db, ratio: 2.6, attack: 4ms, release: 80ms)
 
 chord_lfo = Lfo(shape: #sine, rate: 0.22hz, depth: 0.16)
 
@@ -542,12 +489,7 @@ pad_verb = Reverb(
     mix: 0.3,
     er_level: 0.22,
 )
-pad_sc = Compressor(
-    thresh: -18db,
-    ratio: 4,
-    attack: 5ms,
-    release: 110ms,
-)
+pad_sc = Compressor(thresh: -18db, ratio: 4, attack: 5ms, release: 110ms)
 
 // ============================================================================
 // 5. 4-LAYER OCTAVE-DOUBLED LEAD STACK
@@ -620,14 +562,8 @@ lead_eq = Eq(
     high_freq: 9.5khz,
     high: 3.4db,
 )
-lead_chorus = Chorus(
-    rate: 0.62hz,
-    depth: 0.38,
-    mix: 0.32,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-lead_delay = PingPongDelay(time: 234ms, feedback: 0.26, mix: 0.2)
+lead_chorus = Chorus(rate: 0.62hz, depth: 0.38, mix: 0.32, mode: #ensemble, warmth: 0.34)
+lead_delay  = PingPongDelay(time: 234ms, feedback: 0.26, mix: 0.2)
 lead_verb = Reverb(
     mode: #plate,
     room: 0.72,
@@ -637,12 +573,7 @@ lead_verb = Reverb(
     mix: 0.22,
     er_level: 0.22,
 )
-lead_sc = Compressor(
-    thresh: -18db,
-    ratio: 2.6,
-    attack: 6ms,
-    release: 80ms,
-)
+lead_sc = Compressor(thresh: -18db, ratio: 2.6, attack: 6ms, release: 80ms)
 
 anthem_pluck = PolySynth(
     waveform: #pluck,
@@ -665,14 +596,8 @@ anthem_pluck = PolySynth(
 
 pluck_hpf    = HighPass(cutoff: 230hz, q: 0.707)
 pluck_filter = LadderFilter(cutoff: 15khz, res: 0.14, drive: 1.12)
-pluck_chorus = Chorus(
-    rate: 0.55hz,
-    depth: 0.3,
-    mix: 0.24,
-    mode: #ensemble,
-    warmth: 0.34,
-)
-pluck_delay = PingPongDelay(time: 351ms, feedback: 0.3, mix: 0.2)
+pluck_chorus = Chorus(rate: 0.55hz, depth: 0.3, mix: 0.24, mode: #ensemble, warmth: 0.34)
+pluck_delay  = PingPongDelay(time: 351ms, feedback: 0.3, mix: 0.2)
 pluck_verb = Reverb(
     mode: #plate,
     room: 0.68,
@@ -682,12 +607,7 @@ pluck_verb = Reverb(
     mix: 0.2,
     er_level: 0.22,
 )
-pluck_sc = Compressor(
-    thresh: -18db,
-    ratio: 3,
-    attack: 4ms,
-    release: 85ms,
-)
+pluck_sc = Compressor(thresh: -18db, ratio: 3, attack: 4ms, release: 85ms)
 
 // ============================================================================
 // 6. FILTER-SWEPT ARPEGGIATOR (WARM CHEST REGISTER)
@@ -723,12 +643,7 @@ arp_verb = Reverb(
     mix: 0.22,
     er_level: 0.22,
 )
-arp_sc = Compressor(
-    thresh: -18db,
-    ratio: 3.4,
-    attack: 4ms,
-    release: 88ms,
-)
+arp_sc = Compressor(thresh: -18db, ratio: 3.4, attack: 4ms, release: 88ms)
 
 arp_lfo = Lfo(shape: #triangle, rate: 0.36hz, depth: 0.22)
 
@@ -763,12 +678,7 @@ synth_eq = Eq(
     high: 3db,
 )
 
-synth_tape = TapeEffect(
-    drive: 1.85,
-    tone: 18.5khz,
-    mix: 0.58,
-    head_bump: 0.18,
-)
+synth_tape   = TapeEffect(drive: 1.85, tone: 18.5khz, mix: 0.58, head_bump: 0.18)
 synth_imager = StereoImager(width: 1.16, haas_ms: 0ms, freq_width: 0.35)
 master_mono  = MonoMaker(crossover: 130hz, mono_amount: 1)
 

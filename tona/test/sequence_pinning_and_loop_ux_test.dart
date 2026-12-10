@@ -19,15 +19,49 @@ TonaStudioController _createController() {
   return controller;
 }
 
+const String _kTwoSectionPinningScript = '''
+bpm: 128
+root: C3
+scale: #minor
+
+kick  = Drum(#kick, punch: 0.72, decay: 210ms, gain: 0.92)
+clap  = Drum(#clap, decay: 210ms, gain: 0.78)
+sub   = PolySynth(waveform: #saw, cutoff: 420hz, gain: 0.85)
+lead  = PolySynth(waveform: #saw, cutoff: 3.6khz, gain: 0.72)
+
+#intro 4bars {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    clap [x(3, 8)]
+    sub  [C2 _ Eb2 _  G2 _ Bb2 _]
+    lead [C4 _ Eb4 _  G4 _ F4 _]
+}
+
+#drop 4bars {
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]
+    clap [_ _ X _  _ _ X _  _ _ X _  _ _ X _]
+    sub  [C2 _ C2 _  Ab1 _ Bb1 _]
+    lead [G4 _ F4 _  Eb4 _ D4 _]
+}
+
+mix {
+    kick 0db
+    clap -2db
+    sub  -3db
+    lead -4db
+}
+
+song {
+    #intro
+    #drop
+}
+''';
+
 void main() {
   testWidgets(
     'Piano Roll stays pinned to edited section/melody when song advances across sections, seeks, track selects, and index shifts',
     (WidgetTester tester) async {
       final controller = _createController();
-      controller.loadScript(
-        AppConstants.defaultStarterScript,
-        quantized: false,
-      );
+      controller.loadScript(_kTwoSectionPinningScript, quantized: false);
 
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -143,10 +177,7 @@ void main() {
     'Piano Roll vertical scroll stays stationary when adding notes outside initial min/max range',
     (WidgetTester tester) async {
       final controller = _createController();
-      controller.loadScript(
-        AppConstants.defaultStarterScript,
-        quantized: false,
-      );
+      controller.loadScript(_kTwoSectionPinningScript, quantized: false);
 
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -198,10 +229,7 @@ void main() {
     'Drum Matrix stays pinned to #intro when playback advances into #drop, and 1-click Loop buttons loop sections',
     (WidgetTester tester) async {
       final controller = _createController();
-      controller.loadScript(
-        AppConstants.defaultStarterScript,
-        quantized: false,
-      );
+      controller.loadScript(_kTwoSectionPinningScript, quantized: false);
 
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -262,10 +290,7 @@ void main() {
     'Piano Roll 1-click Loop button and Timeline loop brace label work seamlessly',
     (WidgetTester tester) async {
       final controller = _createController();
-      controller.loadScript(
-        AppConstants.defaultStarterScript,
-        quantized: false,
-      );
+      controller.loadScript(_kTwoSectionPinningScript, quantized: false);
 
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -398,6 +423,70 @@ song {
       );
       expect(f1Rect.width, closeTo(g1Rect.width, 2.0));
       expect(f1Rect.right, lessThanOrEqualTo(g1Rect.left + 2.0));
+    },
+  );
+
+  testWidgets(
+    'Default starter (Neon Arcade 1994) renders cleanly in Timeline & Piano Roll and loops #pump_groove',
+    (WidgetTester tester) async {
+      final controller = _createController();
+      controller.loadScript(
+        AppConstants.defaultStarterScript,
+        quantized: false,
+      );
+
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: <Widget>[
+                SizedBox(
+                  width: 1200,
+                  height: 340,
+                  child: CenterArrangementTimeline(
+                    controller: controller,
+                    studioTheme: StudioThemeData.nordicObsidian,
+                  ),
+                ),
+                SizedBox(
+                  width: 1200,
+                  height: 280,
+                  child: PianoRollTouchStudio(controller: controller),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        controller.activePresetName,
+        AppConstants.defaultStarterProjectName,
+      );
+      expect(controller.transport.bpm, closeTo(76.0, 0.01));
+      expect(controller.transport.loopEndBeat, closeTo(136.0, 0.01));
+
+      final grooveIdx = controller.lens.melodicSequences.indexWhere(
+        (s) => s.sectionName.replaceFirst('#', '') == 'pump_groove',
+      );
+      expect(grooveIdx, greaterThanOrEqualTo(0));
+      controller.selectMelodicSequence(grooveIdx);
+      await tester.pumpAndSettle();
+
+      final prLoopBtn = find.byKey(const Key('piano_roll_loop_section_btn'));
+      expect(prLoopBtn, findsOneWidget);
+      await tester.tap(prLoopBtn);
+      await tester.pumpAndSettle();
+
+      expect(controller.isSectionLooped('pump_groove'), isTrue);
+      expect(controller.transport.loopStartBeat, closeTo(8.0, 0.1));
+      expect(controller.transport.loopEndBeat, closeTo(40.0, 0.1));
     },
   );
 }

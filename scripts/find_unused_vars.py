@@ -11,7 +11,8 @@ def find_unused_vars(src_dir):
     # We ignore just `_` (standalone) as it is a valid placeholder/wildcard.
     # The regex `\b(_[a-zA-Z0-9_]+)\b` enforces at least one char after `_`.
 
-    pattern = re.compile(r"\b(_[a-zA-Z0-9_]+)\b")
+    # Ignore standalone `_` and struct field projections (`.__field0` from bindgen).
+    pattern = re.compile(r"(?<!\.)\b(_[a-zA-Z0-9_]+)\b")
     string_lit_re = re.compile(r'b?r(#*)"[\s\S]*?"\1|b?"(?:\\.|[^"\\])*"')
 
     hits = []

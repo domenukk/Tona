@@ -16,19 +16,9 @@ LOG: Final = logging.getLogger("listen_critic")
 LOG_FORMAT: Final = "listen_critic: %(levelname)s %(message)s"
 
 CRITIC_CLI_ENV: Final = "TONA_CRITIC_CLI"
-DEFAULT_CLI_NAME: Final = "generate"
 CLI_TIMEOUT_S: Final = 180
 CLI_TIMEOUT_FLAG: Final = f"-timeout={CLI_TIMEOUT_S}s"
 CLI_REQUEST_FLAG: Final = "-request"
-CLI_PROD_FLAG: Final = "-prod"
-CLI_QUOTA_BUCKET_PREFIX: Final = "-quota-bucket="
-# `-request` needs an explicit model, so the CLI default is read from a cheap `mix` probe.
-CLI_PROBE_ARGS: Final = (
-    "-json",
-    CLI_TIMEOUT_FLAG,
-    "mix",
-    "-part=text:Reply with the word OK.",
-)
 SUBPROCESS_GRACE_S: Final = 30
 
 DEFAULT_MAX_OUTPUT_TOKENS: Final = 8192

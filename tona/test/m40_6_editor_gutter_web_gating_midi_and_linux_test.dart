@@ -871,13 +871,13 @@ void main() {
             winCmake.readAsStringSync(),
             contains('ENV{CARGO_TARGET_DIR}'),
           );
-          expect(linuxApp.readAsStringSync(), contains('"Tona"'));
-          expect(macInfo.readAsStringSync(), contains('PRODUCT_NAME = Tona'));
+          expect(linuxApp.readAsStringSync(), contains('"Tondaw"'));
+          expect(macInfo.readAsStringSync(), contains('PRODUCT_NAME = Tondaw'));
           expect(
             macPlist.readAsStringSync(),
             contains('NSMicrophoneUsageDescription'),
           );
-          expect(winMain.readAsStringSync(), contains('L"Tona"'));
+          expect(winMain.readAsStringSync(), contains('L"Tondaw"'));
         },
       );
     },

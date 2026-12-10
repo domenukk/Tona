@@ -441,7 +441,7 @@ type DownloadBtnQuery<'w, 's> = Query<
     'w,
     's,
     (
-        &'static Interaction,
+        Ref<'static, Interaction>,
         &'static DownloadSavedPresetButton,
         &'static mut BackgroundColor,
     ),
@@ -458,7 +458,7 @@ type DeleteBtnQuery<'w, 's> = Query<
     'w,
     's,
     (
-        &'static Interaction,
+        Ref<'static, Interaction>,
         &'static DeleteSavedPresetButton,
         &'static mut BackgroundColor,
     ),
@@ -508,6 +508,18 @@ type SavedCardSupportQueries<'w, 's> = (
     Query<'w, 's, &'static Children>,
 );
 
+/// Timeout (seconds) before an armed 2-click saved-preset delete button disarms automatically.
+const DELETE_CONFIRM_TIMEOUT_SECS: f64 = 2.5;
+/// Destructive confirmation background fill when a saved preset's delete button is armed.
+const DELETE_ARMED_BG: Color = Color::srgba(0.88, 0.16, 0.16, 0.34);
+
+/// Tracks two-click confirmation state for deleting a saved user preset.
+#[derive(Debug, Default)]
+pub struct SavedDeleteConfirmState {
+    pub armed_id: Option<String>,
+    pub armed_since_secs: f64,
+}
+
 #[derive(bevy::ecs::system::SystemParam, Debug)]
 pub struct SavedCardResources<'w, 's> {
     pub user_lib: Option<Res<'w, UserPresetLibrary>>,
@@ -518,6 +530,7 @@ pub struct SavedCardResources<'w, 's> {
     pub toast: Option<ResMut<'w, PersistenceStatusToast>>,
     pub time: Option<Res<'w, Time>>,
     pub pending_touch_id: Local<'s, Option<String>>,
+    pub delete_confirm: Local<'s, SavedDeleteConfirmState>,
     #[cfg(target_arch = "wasm32")]
     pub web_sender: Option<Res<'w, crate::ui::file_dialog_web::WebFileSender>>,
     #[cfg(target_arch = "wasm32")]
@@ -714,7 +727,7 @@ pub fn handle_library_saved_presets(
         #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
         {
             if let Some(path) = rfd::FileDialog::new()
-                .add_filter("Tona Patch", &["json"])
+                .add_filter("Tona Patch", &["json", "zip"])
                 .set_title("Import Patch")
                 .pick_file()
             {
@@ -729,7 +742,19 @@ pub fn handle_library_saved_presets(
         }
     }
 
-    // 2. Download & Delete buttons on saved cards (absorb hover/click so parent card does not load).
+    // 2. Download & Delete buttons on saved cards (edge-triggered, 2-click delete confirmation,
+    //    and absorb hover/click so parent card does not load).
+    let now_secs = resources
+        .time
+        .as_deref()
+        .map_or(0.0, Time::elapsed_secs_f64);
+    if resources.delete_confirm.armed_id.is_some()
+        && resources.time.is_some()
+        && now_secs - resources.delete_confirm.armed_since_secs >= DELETE_CONFIRM_TIMEOUT_SECS
+    {
+        resources.delete_confirm.armed_id = None;
+    }
+
     let mut download_req: Option<(String, String)> = None;
     let mut deleted_id: Option<String> = None;
     let mut any_card_action_active = false;
@@ -738,7 +763,7 @@ pub fn handle_library_saved_presets(
             Interaction::Pressed => {
                 any_card_action_active = true;
                 *bg = BackgroundColor(close_hover_bg);
-                if download_req.is_none() {
+                if inter.is_changed() && download_req.is_none() {
                     download_req = Some((dl_btn.id.clone(), dl_btn.name.clone()));
                 }
             }
@@ -752,20 +777,40 @@ pub fn handle_library_saved_presets(
         }
     }
     for (inter, del_btn, mut bg) in &mut del_btn_q {
+        let is_armed = resources.delete_confirm.armed_id.as_deref() == Some(del_btn.0.as_str());
         match *inter {
             Interaction::Pressed => {
                 any_card_action_active = true;
-                *bg = BackgroundColor(close_hover_bg);
-                if deleted_id.is_none() {
-                    deleted_id = Some(del_btn.0.clone());
+                if inter.is_changed() && deleted_id.is_none() {
+                    if is_armed {
+                        resources.delete_confirm.armed_id = None;
+                        deleted_id = Some(del_btn.0.clone());
+                    } else {
+                        resources.delete_confirm.armed_id = Some(del_btn.0.clone());
+                        resources.delete_confirm.armed_since_secs = now_secs;
+                        set_status_toast(
+                            resources.toast.as_deref_mut(),
+                            resources.time.as_deref(),
+                            "Click delete again to remove preset".to_string(),
+                        );
+                    }
                 }
+                *bg = BackgroundColor(DELETE_ARMED_BG);
             }
             Interaction::Hovered => {
                 any_card_action_active = true;
-                *bg = BackgroundColor(close_hover_bg);
+                *bg = BackgroundColor(if is_armed {
+                    DELETE_ARMED_BG
+                } else {
+                    close_hover_bg
+                });
             }
             Interaction::None => {
-                *bg = BackgroundColor(CLOSE_BTN_BG_REST);
+                *bg = BackgroundColor(if is_armed {
+                    DELETE_ARMED_BG
+                } else {
+                    CLOSE_BTN_BG_REST
+                });
             }
         }
     }

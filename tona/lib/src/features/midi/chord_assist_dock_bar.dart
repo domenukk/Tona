@@ -564,18 +564,9 @@ class RackPinShuffleChordControls extends StatelessWidget {
               decoration: BoxDecoration(
                 color:
                     pinFxOnShuffle
-                        ? PhosphorStyle.phosphorAmber.withValues(alpha: 0.14)
-                        : studioTheme.interactiveSurface.withValues(
-                          alpha: 0.35,
-                        ),
+                        ? activeAmber.withValues(alpha: 0.12)
+                        : Colors.transparent,
                 borderRadius: BorderRadius.circular(5.0),
-                boxShadow: PhosphorStyle.backlitGlow(
-                  color: PhosphorStyle.phosphorAmber,
-                  active: pinFxOnShuffle,
-                  isLightTheme: isLightTheme,
-                  blurRadius: 8.0,
-                  alpha: 0.22,
-                ),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

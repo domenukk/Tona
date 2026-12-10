@@ -253,6 +253,176 @@ void stripEmbedParamFromBrowserUrl() {
   }
 }
 
+/// Updates the browser address bar to reflect [sessionHash] (or clears incoming `?s`/`?tona`
+/// query params & hash when [sessionHash] is null/local) via `history.replaceState`.
+void replaceBrowserUrlToSession(String? sessionHash) {
+  try {
+    final locAny = globalContext.getProperty<JSAny?>('location'.toJS);
+    final histAny = globalContext.getProperty<JSAny?>('history'.toJS);
+    if (locAny == null ||
+        !locAny.isA<JSObject>() ||
+        histAny == null ||
+        !histAny.isA<JSObject>()) {
+      return;
+    }
+    final locObj = locAny as JSObject;
+    final pathname =
+        locObj.getProperty<JSString?>('pathname'.toJS)?.toDart ?? '/';
+    final search = locObj.getProperty<JSString?>('search'.toJS)?.toDart ?? '';
+    final cleanedSearch =
+        search.startsWith('?')
+            ? () {
+              final kept = search
+                  .substring(1)
+                  .split('&')
+                  .where((String p) {
+                    final eq = p.indexOf('=');
+                    final k =
+                        (eq >= 0 ? p.substring(0, eq) : p).trim().toLowerCase();
+                    return k.isNotEmpty &&
+                        k != 's' &&
+                        k != 'session' &&
+                        k != 'tona' &&
+                        k != 'title';
+                  })
+                  .join('&');
+              return kept.isEmpty ? '' : '?$kept';
+            }()
+            : search;
+    final cleanHash = sessionHash?.trim() ?? '';
+    final nextHash =
+        cleanHash.isEmpty ||
+                cleanHash == 'local' ||
+                cleanHash == 'default_project'
+            ? ''
+            : '#s=${Uri.encodeQueryComponent(cleanHash)}';
+    final histObj = histAny as JSObject;
+    histObj.callMethodVarArgs<JSAny?>('replaceState'.toJS, <JSAny?>[
+      JSObject(),
+      ''.toJS,
+      '$pathname$cleanedSearch$nextHash'.toJS,
+    ]);
+  } on Object catch (err) {
+    debugPrint('[BrowserUrlStrategy] replaceBrowserUrlToSession error: $err');
+  }
+}
+
+/// Subscribes to live browser `hashchange` and `popstate` navigations so pasting or
+/// opening a `#s=...` / `#tona=...` URL in an open tab triggers song-load handling.
+void Function() subscribeBrowserUrlChanges(void Function(Uri uri) onUrlChange) {
+  try {
+    final jsListener =
+        ((JSAny? _) {
+          final locAny = globalContext.getProperty<JSAny?>('location'.toJS);
+          if (locAny == null || !locAny.isA<JSObject>()) return;
+          final href =
+              (locAny as JSObject)
+                  .getProperty<JSString?>('href'.toJS)
+                  ?.toDart ??
+              '';
+          final parsed = Uri.tryParse(href);
+          if (parsed != null) {
+            onUrlChange(parsed);
+          }
+        }).toJS;
+    globalContext.callMethodVarArgs<JSAny?>('addEventListener'.toJS, <JSAny?>[
+      'hashchange'.toJS,
+      jsListener,
+    ]);
+    globalContext.callMethodVarArgs<JSAny?>('addEventListener'.toJS, <JSAny?>[
+      'popstate'.toJS,
+      jsListener,
+    ]);
+    return () {
+      try {
+        globalContext.callMethodVarArgs<JSAny?>(
+          'removeEventListener'.toJS,
+          <JSAny?>['hashchange'.toJS, jsListener],
+        );
+        globalContext.callMethodVarArgs<JSAny?>(
+          'removeEventListener'.toJS,
+          <JSAny?>['popstate'.toJS, jsListener],
+        );
+      } on Object catch (err) {
+        debugPrint(
+          '[BrowserUrlStrategy] removeEventListener cleanup warning: $err',
+        );
+      }
+    };
+  } on Object catch (err) {
+    debugPrint('[BrowserUrlStrategy] subscribeBrowserUrlChanges error: $err');
+    return () {};
+  }
+}
+
+Future<Uint8List?> _runWebCompressionStream(
+  Uint8List input, {
+  required bool compress,
+}) async {
+  try {
+    final ctorName = compress ? 'CompressionStream' : 'DecompressionStream';
+    final ctor = globalContext.getProperty<JSAny?>(ctorName.toJS);
+    final respCtor = globalContext.getProperty<JSAny?>('Response'.toJS);
+    if (ctor == null ||
+        !ctor.isA<JSFunction>() ||
+        respCtor == null ||
+        !respCtor.isA<JSFunction>()) {
+      debugPrint('[EmbeddedTonaCodec] Browser lacks $ctorName/Response APIs');
+      return null;
+    }
+    final stream = (ctor as JSFunction).callAsConstructor<JSObject>(
+      'deflate-raw'.toJS,
+    );
+    final inputResp = (respCtor as JSFunction).callAsConstructor<JSObject>(
+      input.toJS,
+    );
+    final body = inputResp.getProperty<JSAny?>('body'.toJS);
+    if (body == null || !body.isA<JSObject>()) return null;
+    final piped = (body as JSObject).callMethod<JSAny?>(
+      'pipeThrough'.toJS,
+      stream,
+    );
+    final outResp = (respCtor).callAsConstructor<JSObject>(piped);
+    final abPromise = outResp.callMethod<JSPromise<JSArrayBuffer>>(
+      'arrayBuffer'.toJS,
+    );
+    final ab = await abPromise.toDart;
+    return ab.toDart.asUint8List();
+  } on Object catch (err) {
+    debugPrint(
+      '[EmbeddedTonaCodec] ${compress ? 'compress' : 'decompress'} error: $err',
+    );
+    return null;
+  }
+}
+
+/// Encodes `.tona` UTF-8 source into a URL-safe RFC 1951 raw-DEFLATE base64url token
+/// for self-contained `#tona=<payload>` links that work without a server.
+Future<String> encodeEmbeddedTonaPayload(String source) async {
+  final rawBytes = Uint8List.fromList(utf8.encode(source));
+  final compressed = await _runWebCompressionStream(rawBytes, compress: true);
+  if (compressed == null) {
+    throw StateError('Browser CompressionStream(deflate-raw) unavailable');
+  }
+  return base64Url.encode(compressed).replaceAll('=', '');
+}
+
+/// Decodes a `#tona=<payload>` RFC 1951 raw-DEFLATE base64url token back into UTF-8 `.tona` source.
+Future<String?> decodeEmbeddedTonaPayload(String encoded) async {
+  final clean = encoded.trim();
+  if (clean.isEmpty) return null;
+  try {
+    final normalized = base64Url.normalize(clean);
+    final compressed = Uint8List.fromList(base64Url.decode(normalized));
+    final raw = await _runWebCompressionStream(compressed, compress: false);
+    if (raw == null) return null;
+    return utf8.decode(raw);
+  } on Object catch (err) {
+    debugPrint('[EmbeddedTonaCodec] Failed to decode #tona payload: $err');
+    return null;
+  }
+}
+
 const List<String> _kTransferableByteFields = <String>[
   'wav_bytes',
   'flac_bytes',

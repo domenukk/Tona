@@ -76,7 +76,9 @@ extension _TonaCodeEditorCanvasExt on _TonaCodeEditorPanelState {
     if (cached != null &&
         _cachedLayoutSource == source &&
         _cachedLayoutStyle == style &&
-        (_cachedLayoutWidth - maxTextWidth).abs() < 0.05 &&
+        (!wordWrap ||
+            widget.controller.dockingEngine.isDraggingSplitter ||
+            (_cachedLayoutWidth - maxTextWidth).abs() < 0.05) &&
         _cachedLayoutWrap == wordWrap &&
         _cachedLayoutTotalCount == totalCount &&
         _cachedLayoutScaler == textScaler &&
@@ -131,6 +133,37 @@ extension _TonaCodeEditorCanvasExt on _TonaCodeEditorPanelState {
               final isDesktop = viewportSize.width >= 1024.0;
               final isShortDesktop = isDesktop && viewportSize.height <= 740.0;
               final studioTheme = _effectiveEditorTheme(context);
+              final isLightMode =
+                  studioTheme.mode == StudioThemeMode.abletonLight ||
+                  studioTheme.background.computeLuminance() > 0.45;
+              final stripColorsById = _buildStripColorMap();
+              final isFullStage = widget.controller.isCodeFirstMode;
+              final playheadEnabled =
+                  widget.controller.preferencesVm.editorInlinePlayhead;
+              final vizMode =
+                  widget.controller.preferencesVm.editorInlineVizMode;
+              final panelHeight =
+                  panelConstraints.maxHeight.isFinite
+                      ? panelConstraints.maxHeight
+                      : viewportSize.height;
+              final cachedPad = _cachedCodePadGeometry;
+              final topSectionRanges =
+                  (cachedPad != null &&
+                          identical(_cachedPadLens, lens) &&
+                          cachedPad.sections.isNotEmpty)
+                      ? cachedPad.sections
+                      : <CodePadSectionRange>[
+                        for (final sec in lens.sections)
+                          CodePadSectionRange(
+                            cleanName: sec.name.trim().replaceFirst('#', ''),
+                            startLine: sec.statementSpan.line,
+                            endLine: sec.statementSpan.line,
+                            startBeat: sec.startBeat,
+                            durationBeats: math.max(1.0, sec.durationBeats),
+                            topY: 0.0,
+                            bottomY: 0.0,
+                          ),
+                      ];
               final editorStyle = TextStyle(
                 fontFamily: AppConstants.monoFontFamily,
                 fontFamilyFallback: const <String>[
@@ -139,7 +172,7 @@ extension _TonaCodeEditorCanvasExt on _TonaCodeEditorPanelState {
                   'Courier New',
                 ],
                 fontSize: widget.controller.preferencesVm.editorFontSize,
-                height: isDesktop ? 1.36 : 1.48,
+                height: isDesktop ? 1.42 : 1.48,
                 letterSpacing: 0.0,
                 wordSpacing: 0.0,
                 color: studioTheme.primaryText,
@@ -167,6 +200,23 @@ extension _TonaCodeEditorCanvasExt on _TonaCodeEditorPanelState {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       _buildEditorHeaderBar(lens, isCompact: isCompact),
+                      if (playheadEnabled || isFullStage) ...<Widget>[
+                        Divider(
+                          height: AppConstants.dividerThickness,
+                          thickness: AppConstants.dividerThickness,
+                          color: studioTheme.divider,
+                        ),
+                        CodePadTransportPlayheadStrip(
+                          controller: widget.controller,
+                          sections: topSectionRanges,
+                          studioTheme: studioTheme,
+                          isLightMode: isLightMode,
+                          isFullStage: isFullStage,
+                          showMasterViz: vizMode != CodePadInlineVizMode.off,
+                          masterVizKind: _masterVizKind,
+                          onToggleMasterVizKind: _toggleMasterVizKind,
+                        ),
+                      ],
                       Divider(
                         height: AppConstants.dividerThickness,
                         thickness: AppConstants.dividerThickness,
@@ -282,6 +332,17 @@ extension _TonaCodeEditorCanvasExt on _TonaCodeEditorPanelState {
                                         );
                                     final lineHeights =
                                         gutterLayout.lineHeights;
+                                    final padGeometry = _resolveCodePadGeometry(
+                                      context: context,
+                                      source: _textController.text,
+                                      lines: lines,
+                                      style: editorStyle,
+                                      strutStyle: editorStrutStyle,
+                                      maxTextWidth: availableTextWidth,
+                                      wordWrap: _wordWrapEnabled,
+                                      isLightMode: isLightMode,
+                                      stripColorsById: stripColorsById,
+                                    );
 
                                     final Widget textFieldWidget = Focus(
                                       onKeyEvent: _handleEditorIdeShortcuts,
@@ -302,6 +363,10 @@ extension _TonaCodeEditorCanvasExt on _TonaCodeEditorPanelState {
                                                       .codeEditorTextFieldKey,
                                               focusNode: _editorFocusNode,
                                               controller: _textController,
+                                              readOnly:
+                                                  widget
+                                                      .controller
+                                                      .isCodePadPerformMode,
                                               inputFormatters: const <
                                                 TextInputFormatter
                                               >[
@@ -317,11 +382,12 @@ extension _TonaCodeEditorCanvasExt on _TonaCodeEditorPanelState {
                                               strutStyle: editorStrutStyle,
                                               maxLines: null,
                                               expands: true,
-                                              scrollPadding:
-                                                  const EdgeInsets.only(
-                                                    top: 0.0,
-                                                    bottom: 24.0,
-                                                  ),
+                                              scrollPadding: const EdgeInsets.only(
+                                                top: 0.0,
+                                                bottom:
+                                                    CodePadConstants
+                                                        .editorTextFieldBottomPaddingPx,
+                                              ),
                                               onTapOutside: (_) {
                                                 if (_autocompletePopupVisible) {
                                                   _rebuildEditor(
@@ -342,7 +408,9 @@ extension _TonaCodeEditorCanvasExt on _TonaCodeEditorPanelState {
                                                 isCollapsed: true,
                                                 contentPadding:
                                                     const EdgeInsets.only(
-                                                      bottom: 24.0,
+                                                      bottom:
+                                                          CodePadConstants
+                                                              .editorTextFieldBottomPaddingPx,
                                                     ),
                                                 hintText:
                                                     '// Write Tona live...',
@@ -489,20 +557,63 @@ extension _TonaCodeEditorCanvasExt on _TonaCodeEditorPanelState {
                                               crossAxisAlignment:
                                                   CrossAxisAlignment.stretch,
                                               children: <Widget>[
-                                                _buildLineNumberGutter(
-                                                  effectiveLineCount:
-                                                      effectiveLineCount,
-                                                  gutterWidth: gutterWidth,
-                                                  lineHeights: lineHeights,
-                                                  firstRowHeights:
-                                                      gutterLayout
-                                                          .firstRowHeights,
-                                                  singleRowHeight:
-                                                      gutterLayout
-                                                          .singleRowHeight,
-                                                  diagnostics:
-                                                      activeDiagnostics,
-                                                  bottomPadding: 24.0,
+                                                Stack(
+                                                  children: <Widget>[
+                                                    _buildLineNumberGutter(
+                                                      effectiveLineCount:
+                                                          effectiveLineCount,
+                                                      gutterWidth: gutterWidth,
+                                                      lineHeights: lineHeights,
+                                                      firstRowHeights:
+                                                          gutterLayout
+                                                              .firstRowHeights,
+                                                      singleRowHeight:
+                                                          gutterLayout
+                                                              .singleRowHeight,
+                                                      diagnostics:
+                                                          activeDiagnostics,
+                                                      bottomPadding:
+                                                          CodePadConstants
+                                                              .editorTextFieldBottomPaddingPx,
+                                                    ),
+                                                    Positioned.fill(
+                                                      child: IgnorePointer(
+                                                        child: RepaintBoundary(
+                                                          child: CustomPaint(
+                                                            key:
+                                                                CodePadConstants
+                                                                    .gutterProgressPaintKey,
+                                                            painter: CodePadGutterProgressPainter(
+                                                              geometry:
+                                                                  padGeometry,
+                                                              controller:
+                                                                  widget
+                                                                      .controller,
+                                                              enabled:
+                                                                  playheadEnabled,
+                                                              isLightMode:
+                                                                  isLightMode,
+                                                              verticalScroll:
+                                                                  _editorVerticalScroll,
+                                                              topPadding:
+                                                                  editorTopPad,
+                                                              repaint: Listenable.merge(<
+                                                                Listenable
+                                                              >[
+                                                                widget
+                                                                    .controller
+                                                                    .telemetryNotifier,
+                                                                widget
+                                                                    .controller
+                                                                    .playheadBeatNotifier,
+                                                                _editorVerticalScroll,
+                                                              ]),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
                                                 ),
                                                 Container(
                                                   width:
@@ -519,29 +630,73 @@ extension _TonaCodeEditorCanvasExt on _TonaCodeEditorPanelState {
                                                             right: 8.0,
                                                             top: editorTopPad,
                                                           ),
-                                                      child:
-                                                          _wordWrapEnabled
-                                                              ? textFieldWidget
-                                                              : SingleChildScrollView(
-                                                                key: const Key(
-                                                                  'editor_unwrapped_horizontal_scroll',
-                                                                ),
-                                                                controller:
-                                                                    _editorHorizontalScroll,
-                                                                scrollDirection:
-                                                                    Axis.horizontal,
-                                                                child: SizedBox(
-                                                                  width: _computeMaxUnwrappedWidth(
-                                                                    lines,
-                                                                    editorStyle,
-                                                                    availableTextWidth,
+                                                      child: _buildInteractiveCodePadStack(
+                                                        textFieldWidget:
+                                                            _wordWrapEnabled
+                                                                ? textFieldWidget
+                                                                : Listener(
+                                                                  onPointerSignal: (
+                                                                    PointerSignalEvent
+                                                                    ev,
+                                                                  ) {
+                                                                    if (ev
+                                                                            is PointerScrollEvent &&
+                                                                        HardwareKeyboard
+                                                                            .instance
+                                                                            .isShiftPressed &&
+                                                                        _editorHorizontalScroll
+                                                                            .hasClients) {
+                                                                      final pos =
+                                                                          _editorHorizontalScroll
+                                                                              .position;
+                                                                      final delta =
+                                                                          ev.scrollDelta.dx !=
+                                                                                  0.0
+                                                                              ? ev.scrollDelta.dx
+                                                                              : ev.scrollDelta.dy;
+                                                                      final target = (pos.pixels +
+                                                                              delta)
+                                                                          .clamp(
+                                                                            pos.minScrollExtent,
+                                                                            pos.maxScrollExtent,
+                                                                          );
+                                                                      _editorHorizontalScroll
+                                                                          .jumpTo(
+                                                                            target,
+                                                                          );
+                                                                    }
+                                                                  },
+                                                                  child: SingleChildScrollView(
+                                                                    key: const Key(
+                                                                      'editor_unwrapped_horizontal_scroll',
+                                                                    ),
+                                                                    controller:
+                                                                        _editorHorizontalScroll,
+                                                                    scrollDirection:
+                                                                        Axis.horizontal,
+                                                                    child: SizedBox(
+                                                                      width: _computeMaxUnwrappedWidth(
+                                                                        lines,
+                                                                        editorStyle,
+                                                                        availableTextWidth,
+                                                                      ),
+                                                                      height:
+                                                                          viewportH,
+                                                                      child:
+                                                                          textFieldWidget,
+                                                                    ),
                                                                   ),
-                                                                  height:
-                                                                      viewportH,
-                                                                  child:
-                                                                      textFieldWidget,
                                                                 ),
-                                                              ),
+                                                        geometry: padGeometry,
+                                                        viewportWidth:
+                                                            availableTextWidth,
+                                                        viewportHeight:
+                                                            viewportH,
+                                                        studioTheme:
+                                                            studioTheme,
+                                                        isLightMode:
+                                                            isLightMode,
+                                                      ),
                                                     ),
                                                   ),
                                                 ),
@@ -567,7 +722,31 @@ extension _TonaCodeEditorCanvasExt on _TonaCodeEditorPanelState {
                       ),
                       if (_resolveActiveFileDiagnostics().isNotEmpty)
                         _buildDiagnosticsStrip(_resolveActiveFileDiagnostics()),
-                      if (!isShortDesktop) ...<Widget>[
+                      if (vizMode == CodePadInlineVizMode.expanded ||
+                          (vizMode == CodePadInlineVizMode.compact &&
+                              _pinnedVizIds.isNotEmpty)) ...<Widget>[
+                        Divider(
+                          height: AppConstants.dividerThickness,
+                          thickness: AppConstants.dividerThickness,
+                          color: studioTheme.divider,
+                        ),
+                        CodePadInlineVizDock(
+                          controller: widget.controller,
+                          sections: topSectionRanges,
+                          stripColorsById: stripColorsById,
+                          vizMode: vizMode,
+                          pinnedVizIds: _pinnedVizIds,
+                          onUnpinVizId: _togglePinnedVizId,
+                          isFullStage: isFullStage,
+                          studioTheme: studioTheme,
+                          isLightMode: isLightMode,
+                          masterVizKind: _masterVizKind,
+                          onToggleMasterVizKind: _toggleMasterVizKind,
+                          maxAvailableHeight: panelHeight,
+                        ),
+                      ],
+                      if ((!isDesktop && !isShortDesktop) ||
+                          _desktopQuickTokensVisible) ...<Widget>[
                         Divider(
                           height: AppConstants.dividerThickness,
                           thickness: AppConstants.dividerThickness,
@@ -583,7 +762,18 @@ extension _TonaCodeEditorCanvasExt on _TonaCodeEditorPanelState {
                         thickness: AppConstants.dividerThickness,
                         color: studioTheme.divider,
                       ),
-                      InCodeValueTouchRibbon(controller: widget.controller),
+                      InCodeValueTouchRibbon(
+                        controller: widget.controller,
+                        onToggleCompletions:
+                            isDesktop
+                                ? () => _rebuildEditor(
+                                  () =>
+                                      _desktopQuickTokensVisible =
+                                          !_desktopQuickTokensVisible,
+                                )
+                                : null,
+                        completionsActive: _desktopQuickTokensVisible,
+                      ),
                     ],
                   ),
                 ),

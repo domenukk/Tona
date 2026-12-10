@@ -249,8 +249,9 @@ extension TonaStudioControllerLensSyncExt on TonaStudioController {
 
     if (effectiveBpm >= 20.0 && effectiveBpm <= 300.0) {
       transport.syncBpmFromScript(effectiveBpm);
-      arranger.syncBpm(effectiveBpm);
-      _webAudio.setBpm(effectiveBpm);
+      final activeBpm = transport.bpm;
+      arranger.syncBpm(activeBpm);
+      _webAudio.setBpm(activeBpm);
     }
 
     final meterVal = _extractHeaderValueAfterColon(_sourceCode, const <String>[
@@ -328,6 +329,14 @@ extension TonaStudioControllerLensSyncExt on TonaStudioController {
     _syncLiveSoloAndMuteNodes();
 
     _reconcilePinnedSequenceSelectionWithLens();
+    if (_lens.instruments.isEmpty) {
+      _selectedInstrumentId = null;
+    } else if (_selectedInstrumentId != null &&
+        !_lens.instruments.any(
+          (i) => i.instrumentId == _selectedInstrumentId,
+        )) {
+      _selectedInstrumentId = _lens.instruments.first.instrumentId;
+    }
     deviceChain.syncFromLensAndSource(
       _lens,
       _sourceCode,
@@ -359,6 +368,9 @@ extension TonaStudioControllerLensSyncExt on TonaStudioController {
         bloom: vArgs.bloom,
         strobe: vArgs.strobe,
       );
+      if (videoStageNotifier.value != _videoStageState) {
+        videoStageNotifier.value = _videoStageState;
+      }
     }
   }
 }

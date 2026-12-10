@@ -10,7 +10,10 @@ use bevy::{
         touch::TouchInput,
     },
     prelude::*,
-    window::{CursorMoved, Ime, WindowResized, WindowScaleFactorChanged, WindowThemeChanged},
+    window::{
+        AppLifecycle, CursorMoved, Ime, WindowFocused, WindowOccluded, WindowResized,
+        WindowScaleFactorChanged, WindowThemeChanged,
+    },
 };
 use vut_core::{MotionPolicy, PresencePhase, RedrawReason};
 
@@ -58,11 +61,31 @@ impl HardwareInputProbes<'_, '_> {
     }
 }
 
+#[derive(Clone, Copy)]
+pub(super) struct LifecycleVisibilityState {
+    pub(super) focused: bool,
+    pub(super) occluded: bool,
+    pub(super) suspended: bool,
+}
+
+impl Default for LifecycleVisibilityState {
+    fn default() -> Self {
+        Self {
+            focused: true,
+            occluded: false,
+            suspended: false,
+        }
+    }
+}
+
 #[derive(bevy::ecs::system::SystemParam)]
 pub(super) struct ViewportAndThemeProbes<'w, 's> {
     resized: Option<MessageReader<'w, 's, WindowResized>>,
     scale_changed: Option<MessageReader<'w, 's, WindowScaleFactorChanged>>,
     theme_changed: Option<MessageReader<'w, 's, WindowThemeChanged>>,
+    window_focused: Option<MessageReader<'w, 's, WindowFocused>>,
+    window_occluded: Option<MessageReader<'w, 's, WindowOccluded>>,
+    app_lifecycle: Option<MessageReader<'w, 's, AppLifecycle>>,
     viewport: Option<Res<'w, crate::responsive::ViewportMetricsRes>>,
     host_env: Option<Res<'w, crate::responsive::HostEnvironment>>,
     host_insets: Option<Res<'w, crate::responsive::HostInsets>>,
@@ -74,17 +97,58 @@ pub(super) struct ViewportAndThemeProbes<'w, 's> {
 }
 
 impl ViewportAndThemeProbes<'_, '_> {
-    /// Polls resize/DPI/fold and theme/a11y invalidations without false-firing on initial insert.
-    pub(super) fn poll(&mut self, initialized: &mut bool) -> Option<RedrawReason> {
+    /// Polls resize/DPI/fold, window focus/occlusion, app lifecycle, and theme/a11y invalidations
+    /// without false-firing on initial insert.
+    pub(super) fn poll(
+        &mut self,
+        initialized: &mut bool,
+        lifecycle_state: &mut LifecycleVisibilityState,
+    ) -> Option<RedrawReason> {
         let win_resized = drain_any(&mut self.resized);
         let dpi_changed = drain_any(&mut self.scale_changed);
         let os_theme_ev = drain_any(&mut self.theme_changed);
+        let mut lifecycle_woke = false;
+        if let Some(ref mut reader) = self.window_focused {
+            for ev in reader.read() {
+                if lifecycle_state.focused != ev.focused {
+                    lifecycle_state.focused = ev.focused;
+                    // Repaint once on both blur (to clear hover/drag/caret visuals) and focus regain.
+                    lifecycle_woke = true;
+                }
+            }
+        }
+        if let Some(ref mut reader) = self.window_occluded {
+            for ev in reader.read() {
+                if lifecycle_state.occluded != ev.occluded {
+                    lifecycle_state.occluded = ev.occluded;
+                    if !ev.occluded {
+                        lifecycle_woke = true;
+                    }
+                }
+            }
+        }
+        if let Some(ref mut reader) = self.app_lifecycle {
+            for ev in reader.read() {
+                match *ev {
+                    AppLifecycle::WillSuspend | AppLifecycle::Suspended => {
+                        lifecycle_state.suspended = true;
+                    }
+                    AppLifecycle::WillResume | AppLifecycle::Running => {
+                        if lifecycle_state.suspended {
+                            lifecycle_state.suspended = false;
+                            lifecycle_woke = true;
+                        }
+                    }
+                    AppLifecycle::Idle => {}
+                }
+            }
+        }
         let res_mod = |changed: bool, added: bool| changed && !added;
         let blender_initial = self.blender.as_deref().is_some_and(|b| b.0.enabled);
 
         if !*initialized {
             *initialized = true;
-            if win_resized || dpi_changed {
+            if win_resized || dpi_changed || lifecycle_woke {
                 return Some(RedrawReason::ViewportOrDpi);
             }
             if os_theme_ev || blender_initial {
@@ -99,6 +163,7 @@ impl ViewportAndThemeProbes<'_, '_> {
             .is_some_and(|r| res_mod(r.is_changed(), r.is_added()) && r.0.enabled);
         let vp_dirty = win_resized
             || dpi_changed
+            || lifecycle_woke
             || self
                 .viewport
                 .as_ref()
@@ -301,8 +366,22 @@ type GlassVibeProbeQuery<'w, 's> = Query<
 
 #[derive(bevy::ecs::system::SystemParam)]
 struct WidgetMotionProbes<'w, 's> {
-    scroll_states: Query<'w, 's, &'static crate::scroll::ScrollState>,
-    widget_scrolls: Query<'w, 's, &'static crate::widgets::scroll_view::ScrollState>,
+    scroll_states: Query<
+        'w,
+        's,
+        (
+            &'static crate::scroll::ScrollState,
+            Option<&'static crate::scroll::ScrollBoundsCache>,
+        ),
+    >,
+    widget_scrolls: Query<
+        'w,
+        's,
+        (
+            &'static crate::widgets::scroll_view::ScrollState,
+            Option<&'static crate::widgets::scroll_view::ScrollConfig>,
+        ),
+    >,
     spinners: SpinnerProbeQuery<'w, 's>,
     shimmers: Query<
         'w,
@@ -354,6 +433,8 @@ struct WidgetMotionProbes<'w, 's> {
 #[derive(bevy::ecs::system::SystemParam)]
 pub(super) struct LowRateBlinkProbes<'w, 's> {
     focus_mgr: Option<Res<'w, crate::focus::FocusManager>>,
+    touch_arena: Option<Res<'w, crate::touch::TouchGestureArena>>,
+    long_presses: Query<'w, 's, &'static crate::events::LongPressTracker>,
     text_inputs: Query<
         'w,
         's,
@@ -369,23 +450,57 @@ pub(super) struct LowRateBlinkProbes<'w, 's> {
 }
 
 impl LowRateBlinkProbes<'_, '_> {
-    /// Returns the coarse wake interval (`ms`) when only a caret or `1 Hz` clock blink is active.
-    pub(super) fn next_wake_ms(&self, full_motion: bool) -> Option<u64> {
-        if !full_motion {
-            return None;
+    /// Returns the coarse wake interval (`ms`) when a pending long-press hold, focused text caret,
+    /// or `1 Hz` clock blink needs a scheduled wakeup without continuous polling.
+    pub(super) fn next_wake_ms(&self, full_motion: bool, window_focused: bool) -> Option<u64> {
+        let mut wake_ms: Option<u64> = None;
+        if window_focused {
+            if let Some(lp_ms) = self
+                .touch_arena
+                .as_deref()
+                .and_then(crate::touch::TouchGestureArena::next_pending_long_press_ms)
+            {
+                wake_ms = Some(wake_ms.map_or(lp_ms, |prev| prev.min(lp_ms)));
+            }
+            for tracker in &self.long_presses {
+                if !tracker.is_down {
+                    continue;
+                }
+                let rem_u128 = tracker.timer.remaining().as_millis();
+                let ms = match u64::try_from(rem_u128) {
+                    Ok(v) => v.clamp(16, 10_000),
+                    Err(err) => {
+                        tracing::trace!("LongPressTracker remaining ms overflowed u64: {err}");
+                        10_000
+                    }
+                };
+                wake_ms = Some(wake_ms.map_or(ms, |prev| prev.min(ms)));
+            }
         }
-        let focused_caret = self
-            .focus_mgr
-            .as_deref()
-            .and_then(|fm| fm.focused_entity)
-            .is_some_and(
-                |e| matches!(self.text_inputs.get(e), Ok((n, v)) if node_is_visible(n, v)),
-            );
+        if !full_motion {
+            return wake_ms;
+        }
+        let focused_caret = window_focused
+            && self
+                .focus_mgr
+                .as_deref()
+                .and_then(|fm| fm.focused_entity)
+                .is_some_and(
+                    |e| matches!(self.text_inputs.get(e), Ok((n, v)) if node_is_visible(n, v)),
+                );
         if focused_caret {
-            return Some(LOW_RATE_BLINK_WAKE_MS);
+            return Some(wake_ms.map_or(LOW_RATE_BLINK_WAKE_MS, |prev| {
+                prev.min(LOW_RATE_BLINK_WAKE_MS)
+            }));
         }
         let active_clock = self.clocks.iter().any(|(n, v)| node_is_visible(n, v));
-        active_clock.then_some(LOW_RATE_BLINK_WAKE_MS)
+        if active_clock {
+            Some(wake_ms.map_or(LOW_RATE_BLINK_WAKE_MS, |prev| {
+                prev.min(LOW_RATE_BLINK_WAKE_MS)
+            }))
+        } else {
+            wake_ms
+        }
     }
 }
 
@@ -418,12 +533,16 @@ impl ThrottlerAnimations<'_, '_> {
             .widgets
             .scroll_states
             .iter()
-            .any(crate::scroll::ScrollState::is_moving)
-            || self
-                .widgets
-                .widget_scrolls
-                .iter()
-                .any(|ws| ws.is_dragging || ws.velocity.length_squared() > 1.0)
+            .any(|(s, b)| s.is_moving_with_bounds(b))
+            || self.widgets.widget_scrolls.iter().any(|(ws, cfg)| {
+                let spring_on = cfg.is_none_or(|c| c.enable_spring);
+                let overscrolled = spring_on
+                    && (ws.offset.x > 0.25
+                        || ws.offset.y > 0.25
+                        || ws.offset.x < -ws.max_depth.x.max(0.0) - 0.25
+                        || ws.offset.y < -ws.max_depth.y.max(0.0) - 0.25);
+                ws.is_dragging || ws.velocity.length_squared() > 1.0 || overscrolled
+            })
         {
             return true;
         }
@@ -511,14 +630,16 @@ impl ThrottlerAnimations<'_, '_> {
             .any(|(fade, op)| fade.is_active(op.0, a11y_opaque))
     }
 
-    pub(super) fn low_rate_wake_ms(&self) -> Option<u64> {
+    pub(super) fn low_rate_wake_ms(&self, window_focused: bool) -> Option<u64> {
         let policy = self
             .motion
             .as_deref()
             .map_or(MotionPolicy::Full, |m| m.policy);
         let a11y_reduced = self.a11y.as_deref().is_some_and(|p| p.0.reduced_motion);
-        self.low_rate
-            .next_wake_ms(matches!(policy, MotionPolicy::Full) && !a11y_reduced)
+        self.low_rate.next_wake_ms(
+            matches!(policy, MotionPolicy::Full) && !a11y_reduced,
+            window_focused,
+        )
     }
 
     #[cfg(feature = "glass")]

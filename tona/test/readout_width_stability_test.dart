@@ -298,6 +298,10 @@ void main() {
           await tester.pumpAndSettle();
         }
 
+        await tester.ensureVisible(
+          find.byKey(const Key('mixer_return_strip_b')),
+        );
+        await tester.pumpAndSettle();
         final returnARect = tester.getRect(
           find.byKey(const Key('mixer_return_strip_a')),
         );
@@ -314,6 +318,8 @@ void main() {
         );
 
         final panFinder = find.byKey(Key('pan_rotary_$firstTrackId'));
+        await tester.ensureVisible(panFinder);
+        await tester.pumpAndSettle();
         controller.updateTrackPan(firstTrackId, 0.0);
         await tester.pump();
         final panRectCenter = tester.getRect(panFinder);

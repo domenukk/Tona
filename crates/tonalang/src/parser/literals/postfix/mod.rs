@@ -110,7 +110,10 @@ impl Parser {
     }
 
     #[inline(never)]
-    fn parse_postfix_tail(&mut self, mut expr: Expression) -> Result<Expression, String> {
+    pub(crate) fn parse_postfix_tail(
+        &mut self,
+        mut expr: Expression,
+    ) -> Result<Expression, String> {
         loop {
             if self.check(&TokenType::Dot) && !self.at_pattern_dot_rest(&expr) {
                 self.advance();

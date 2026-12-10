@@ -222,6 +222,7 @@ impl LiteOscillator {
     fn eval_waveform_at_phase(p: f32, abs_inc: f32, pw: f32, waveform: Waveform) -> f32 {
         const MIN_PULSE_WIDTH: f32 = 0.01;
         const MAX_PULSE_WIDTH: f32 = 0.99;
+        const DEFAULT_PULSE_WIDTH: f32 = 0.5;
         const PULSE_DC_SCALE: f32 = 2.0;
 
         if abs_inc >= crate::dsp::blep::BLEP_NYQUIST_PHASE_INC {
@@ -231,7 +232,11 @@ impl LiteOscillator {
         match waveform {
             Waveform::Saw => (2.0 * p - 1.0) - Self::poly_blep(p, dt),
             Waveform::Square => {
-                let pw_clamped = pw.clamp(MIN_PULSE_WIDTH, MAX_PULSE_WIDTH);
+                let pw_clamped = if pw.is_nan() {
+                    DEFAULT_PULSE_WIDTH
+                } else {
+                    pw.clamp(MIN_PULSE_WIDTH, MAX_PULSE_WIDTH)
+                };
                 let shifted = p + 1.0 - pw_clamped;
                 let shifted_wrapped = if shifted >= 1.0 {
                     shifted - 1.0
@@ -373,7 +378,8 @@ impl LiteOscillator {
                 v
             }
             Waveform::Square => {
-                let pw_clamped = pw
+                let pw_safe = pw.simd_eq(pw).select(pw, half);
+                let pw_clamped = pw_safe
                     .max(f32x8::splat(MIN_PULSE_WIDTH))
                     .min(f32x8::splat(MAX_PULSE_WIDTH));
                 let septic_ok = dt.simd_le(f32x8::splat(crate::dsp::blep::BLEP_MAX_PHASE_INC));

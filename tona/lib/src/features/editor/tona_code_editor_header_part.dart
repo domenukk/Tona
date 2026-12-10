@@ -1,6 +1,127 @@
 part of 'tona_code_editor_panel.dart';
 
 extension _TonaCodeEditorHeaderAndGutterExt on _TonaCodeEditorPanelState {
+  Widget _buildCodeSectionJumpMenu({
+    required TonaDocumentLens lens,
+    required StudioThemeData studioTheme,
+    required Color activeCyan,
+    required bool compact,
+  }) {
+    final activeRaw =
+        (widget.controller.telemetryNotifier.value.activeSection ??
+                widget.controller.telemetry.activeSection ??
+                '')
+            .replaceFirst('#', '')
+            .trim();
+    final matched =
+        lens.sections.where((SectionLens s) {
+          final clean = s.name.replaceFirst('#', '').trim();
+          return activeRaw.isNotEmpty &&
+              clean.toLowerCase() == activeRaw.toLowerCase();
+        }).firstOrNull ??
+        lens.sections.first;
+    final currentLabel = '#${matched.name.replaceFirst('#', '').trim()}';
+    return PopupMenuButton<SectionLens>(
+      key: const Key('editor_section_jump_menu'),
+      tooltip: 'Jump to section in code',
+      padding: EdgeInsets.zero,
+      color: studioTheme.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(5.0),
+        side: BorderSide(color: studioTheme.divider, width: 0.8),
+      ),
+      onSelected: (SectionLens sec) {
+        widget.controller.jumpToSection(sec.name);
+      },
+      itemBuilder: (BuildContext _) {
+        return <PopupMenuEntry<SectionLens>>[
+          for (final sec in lens.sections)
+            PopupMenuItem<SectionLens>(
+              key: Key(
+                'editor_section_jump_item_${sec.name.replaceFirst('#', '').trim().toLowerCase()}',
+              ),
+              value: sec,
+              height: 32.0,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  Text(
+                    '#${sec.name.replaceFirst('#', '').trim()}',
+                    style: TextStyle(
+                      fontFamily: AppConstants.monoFontFamily,
+                      fontSize: 10.5,
+                      fontWeight:
+                          sec.name.toLowerCase() == matched.name.toLowerCase()
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                      color:
+                          sec.name.toLowerCase() == matched.name.toLowerCase()
+                              ? activeCyan
+                              : studioTheme.primaryText,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+                  ),
+                  if (sec.statementSpan.line >= 1) ...<Widget>[
+                    const SizedBox(width: 12.0),
+                    Text(
+                      'L${sec.statementSpan.line}',
+                      style: TextStyle(
+                        fontFamily: AppConstants.monoFontFamily,
+                        fontSize: 10.0,
+                        color: studioTheme.secondaryText,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+        ];
+      },
+      child: Container(
+        key: const Key('editor_section_jump_badge'),
+        height: 24.0,
+        padding: EdgeInsets.symmetric(horizontal: compact ? 4.0 : 6.0),
+        decoration: BoxDecoration(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(5.0),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            TonaSvgIcon(
+              TonaIcon.flag,
+              size: 10.5,
+              color: studioTheme.secondaryText,
+            ),
+            const SizedBox(width: 3.0),
+            Text(
+              currentLabel,
+              style: TextStyle(
+                fontFamily: AppConstants.monoFontFamily,
+                fontSize: 10.0,
+                height: 1.0,
+                fontWeight: FontWeight.w600,
+                color: studioTheme.secondaryText,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(width: 2.0),
+            TonaSvgIcon(
+              TonaIcon.chevronDown,
+              size: 10.5,
+              color: studioTheme.secondaryText,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   static String _nextAvailableStemFilePath(List<String> existingTabs) {
     int idx = existingTabs.length;
     while (existingTabs.contains(
@@ -192,6 +313,15 @@ extension _TonaCodeEditorHeaderAndGutterExt on _TonaCodeEditorPanelState {
                                   ),
                                 ),
                               ),
+                            ),
+                          ],
+                          if (lens.sections.isNotEmpty) ...<Widget>[
+                            const SizedBox(width: 4.0),
+                            _buildCodeSectionJumpMenu(
+                              lens: lens,
+                              studioTheme: studioTheme,
+                              activeCyan: activeTabCyan,
+                              compact: isNarrowTabStrip,
                             ),
                           ],
                         ],
@@ -398,227 +528,243 @@ extension _TonaCodeEditorHeaderAndGutterExt on _TonaCodeEditorPanelState {
                   ),
                 ),
               ],
-              const SizedBox(width: 4.0),
+              SizedBox(width: effectiveIsCompact ? 2.5 : 4.0),
               Container(width: 0.8, height: 18.0, color: studioTheme.divider),
-              const SizedBox(width: 4.0),
-              Tooltip(
-                message:
-                    'Inspect & Export Project File Tree (main.tona + tracks/)',
-                child: InkWell(
-                  key: const Key('editor_project_tree_button'),
-                  onTap:
-                      () => unawaited(
-                        showProjectFileTreeDialog(
-                          context,
-                          controller: widget.controller,
-                        ),
+              SizedBox(width: effectiveIsCompact ? 2.5 : 4.0),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth:
+                      effectiveIsCompact && headerConstraints.maxWidth.isFinite
+                          ? math.max(120.0, headerConstraints.maxWidth * 0.72)
+                          : double.infinity,
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      _buildCodePadModeControls(
+                        studioTheme: studioTheme,
+                        isLightMode: isLightMode,
+                        isCompact: effectiveIsCompact,
+                        showCodeFirstToggle:
+                            MediaQuery.sizeOf(context).width >= 600.0,
                       ),
-                  borderRadius: BorderRadius.circular(5.0),
-                  child: Container(
-                    key: const Key('editor_project_tree_btn'),
-                    width: 26.0,
-                    height: 24.0,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: studioTheme.interactiveSurface,
-                      borderRadius: BorderRadius.circular(5.0),
-                    ),
-                    child: TonaSvgIcon(
-                      TonaIcon.folderPresets,
-                      size: 13.0,
-                      color: studioTheme.secondaryText,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4.0),
-              Tooltip(
-                message: 'Find & Replace (Cmd/Ctrl+F)',
-                child: InkWell(
-                  key: const Key('editor_find_toggle_button'),
-                  onTap: () {
-                    if (_findBarVisible) {
-                      _closeFindBar();
-                    } else {
-                      _openFindBar(showReplace: false);
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(5.0),
-                  child: Container(
-                    width: 26.0,
-                    height: 24.0,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color:
-                          _findBarVisible
-                              ? studioTheme.card
-                              : studioTheme.interactiveSurface,
-                      borderRadius: BorderRadius.circular(5.0),
-                      border:
-                          _findBarVisible
-                              ? Border.all(
-                                color: activeTabCyan.withValues(alpha: 0.65),
-                                width: 0.8,
-                              )
-                              : null,
-                    ),
-                    child: TonaSvgIcon(
-                      TonaIcon.search,
-                      size: 12.5,
-                      color:
-                          _findBarVisible
-                              ? activeTabCyan
-                              : studioTheme.secondaryText,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4.0),
-              Tooltip(
-                message:
-                    _wordWrapEnabled
-                        ? 'Word Wrap: ON (click for horizontal scroll)'
-                        : 'Word Wrap: OFF (click to wrap lines)',
-                child: InkWell(
-                  key: const Key('editor_word_wrap_toggle_button'),
-                  onTap: () {
-                    _rebuildEditor(() => _wordWrapEnabled = !_wordWrapEnabled);
-                  },
-                  borderRadius: BorderRadius.circular(5.0),
-                  child: Container(
-                    key: const Key('editor_word_wrap_toggle_btn'),
-                    width: 26.0,
-                    height: 24.0,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color:
-                          _wordWrapEnabled
-                              ? studioTheme.card
-                              : studioTheme.interactiveSurface,
-                      borderRadius: BorderRadius.circular(5.0),
-                      border:
-                          _wordWrapEnabled
-                              ? Border.all(
-                                color: activeTabCyan.withValues(alpha: 0.65),
-                                width: 0.8,
-                              )
-                              : null,
-                    ),
-                    child: TonaSvgIcon(
-                      TonaIcon.wordWrap,
-                      size: 13.0,
-                      color:
-                          _wordWrapEnabled
-                              ? activeTabCyan
-                              : studioTheme.secondaryText,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4.0),
-              Tooltip(
-                message: 'Format Script (Shift+Alt+F)',
-                child: InkWell(
-                  key: AppConstants.formatCodeButtonKey,
-                  onTap: widget.controller.formatScript,
-                  borderRadius: BorderRadius.circular(5.0),
-                  child: Container(
-                    key: const Key('editor_format_btn'),
-                    width: 26.0,
-                    height: 24.0,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: studioTheme.interactiveSurface,
-                      borderRadius: BorderRadius.circular(5.0),
-                    ),
-                    child: TonaSvgIcon(
-                      TonaIcon.autoFix,
-                      size: 13.0,
-                      color: studioTheme.secondaryText,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 4.0),
-              Builder(
-                builder: (BuildContext context) {
-                  final activeLavender =
-                      isLightMode
-                          ? const Color(0xFF6D28D9)
-                          : AppConstants.accentLavender;
-                  final model =
-                      widget.controller.preferences.agent.modelName.trim();
-                  final endpoint =
-                      widget.controller.preferences.agent.endpointUrl.trim();
-                  final hasAiModel =
-                      (model.isNotEmpty &&
-                          model.toLowerCase() != 'auto' &&
-                          model.toLowerCase() != 'default') ||
-                      endpoint.isNotEmpty ||
-                      widget.controller.coProducerDrawerOpen;
-                  return Tooltip(
-                    message:
-                        hasAiModel && model.isNotEmpty
-                            ? 'Inline AI Prompt · $model'
-                            : 'Inline Agent Prompt',
-                    child: InkWell(
-                      key: const Key('editor_inline_agent_button'),
-                      onTap: _openInlineAgentPrompt,
-                      borderRadius: BorderRadius.circular(5.0),
-                      child: Container(
-                        key: const Key('editor_inline_agent_prompt_button'),
-                        height: 24.0,
-                        padding: EdgeInsets.symmetric(
-                          horizontal: hasAiModel ? 7.5 : 6.5,
-                        ),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color:
-                              hasAiModel
-                                  ? activeLavender.withValues(alpha: 0.16)
-                                  : studioTheme.interactiveSurface,
+                      SizedBox(width: effectiveIsCompact ? 1.5 : 2.5),
+                      Container(
+                        width: 0.8,
+                        height: 16.0,
+                        color: studioTheme.divider,
+                      ),
+                      SizedBox(width: effectiveIsCompact ? 1.5 : 2.5),
+                      Tooltip(
+                        message:
+                            'Inspect & Export Project File Tree (main.tona + tracks/)',
+                        child: InkWell(
+                          key: const Key('editor_project_tree_button'),
+                          onTap:
+                              () => unawaited(
+                                showProjectFileTreeDialog(
+                                  context,
+                                  controller: widget.controller,
+                                ),
+                              ),
                           borderRadius: BorderRadius.circular(5.0),
-                          border: Border.all(
-                            color:
-                                hasAiModel
-                                    ? activeLavender.withValues(alpha: 0.65)
-                                    : studioTheme.divider,
-                            width: 0.8,
+                          child: Container(
+                            key: const Key('editor_project_tree_btn'),
+                            width: 24.0,
+                            height: 24.0,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Colors.transparent,
+                              borderRadius: BorderRadius.circular(5.0),
+                            ),
+                            child: TonaSvgIcon(
+                              TonaIcon.folderPresets,
+                              size: 13.0,
+                              color: studioTheme.secondaryText,
+                            ),
                           ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            TonaSvgIcon(
-                              TonaIcon.sparkles,
+                      ),
+                      SizedBox(width: effectiveIsCompact ? 1.0 : 2.0),
+                      Tooltip(
+                        message: 'Find & Replace (Cmd/Ctrl+F)',
+                        child: InkWell(
+                          key: const Key('editor_find_toggle_button'),
+                          onTap: () {
+                            if (_findBarVisible) {
+                              _closeFindBar();
+                            } else {
+                              _openFindBar(showReplace: false);
+                            }
+                          },
+                          borderRadius: BorderRadius.circular(5.0),
+                          child: Container(
+                            width: 24.0,
+                            height: 24.0,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color:
+                                  _findBarVisible
+                                      ? activeTabCyan.withValues(alpha: 0.14)
+                                      : Colors.transparent,
+                              borderRadius: BorderRadius.circular(5.0),
+                            ),
+                            child: TonaSvgIcon(
+                              TonaIcon.search,
                               size: 12.5,
                               color:
-                                  hasAiModel
-                                      ? activeLavender
+                                  _findBarVisible
+                                      ? activeTabCyan
                                       : studioTheme.secondaryText,
                             ),
-                            if (hasAiModel) ...<Widget>[
-                              const SizedBox(width: 4.0),
-                              Text(
-                                'AI',
-                                style: TextStyle(
-                                  fontFamily: AppConstants.monoFontFamily,
-                                  fontSize: 10.0,
-                                  height: 1.0,
-                                  fontWeight: FontWeight.w700,
-                                  color: activeLavender,
-                                  fontFeatures: const <FontFeature>[
-                                    FontFeature.tabularFigures(),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: effectiveIsCompact ? 1.0 : 2.0),
+                      Tooltip(
+                        message:
+                            _wordWrapEnabled
+                                ? 'Word Wrap: ON (Alt+Z · click for aligned horizontal scroll)'
+                                : 'Word Wrap: OFF (Alt+Z · click to wrap lines)',
+                        child: InkWell(
+                          key: const Key('editor_word_wrap_toggle_button'),
+                          onTap: () {
+                            _rebuildEditor(
+                              () => _wordWrapEnabled = !_wordWrapEnabled,
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(5.0),
+                          child: Container(
+                            key: const Key('editor_word_wrap_toggle_btn'),
+                            width: 24.0,
+                            height: 24.0,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color:
+                                  _wordWrapEnabled
+                                      ? activeTabCyan.withValues(alpha: 0.14)
+                                      : Colors.transparent,
+                              borderRadius: BorderRadius.circular(5.0),
+                            ),
+                            child: TonaSvgIcon(
+                              TonaIcon.wordWrap,
+                              size: 13.0,
+                              color:
+                                  _wordWrapEnabled
+                                      ? activeTabCyan
+                                      : studioTheme.secondaryText,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: effectiveIsCompact ? 1.0 : 2.0),
+                      Tooltip(
+                        message: 'Format Script (Shift+Alt+F)',
+                        child: InkWell(
+                          key: AppConstants.formatCodeButtonKey,
+                          onTap: widget.controller.formatScript,
+                          borderRadius: BorderRadius.circular(5.0),
+                          child: Container(
+                            key: const Key('editor_format_btn'),
+                            width: 24.0,
+                            height: 24.0,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: Colors.transparent,
+                              borderRadius: BorderRadius.circular(5.0),
+                            ),
+                            child: TonaSvgIcon(
+                              TonaIcon.formatCode,
+                              size: 13.0,
+                              color: studioTheme.secondaryText,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: effectiveIsCompact ? 1.0 : 2.0),
+                      Builder(
+                        builder: (BuildContext context) {
+                          final activeLavender =
+                              isLightMode
+                                  ? const Color(0xFF6D28D9)
+                                  : AppConstants.accentLavender;
+                          final model =
+                              widget.controller.preferences.agent.modelName
+                                  .trim();
+                          final endpoint =
+                              widget.controller.preferences.agent.endpointUrl
+                                  .trim();
+                          final hasAiModel =
+                              (model.isNotEmpty &&
+                                  model.toLowerCase() != 'auto' &&
+                                  model.toLowerCase() != 'default') ||
+                              endpoint.isNotEmpty ||
+                              widget.controller.coProducerDrawerOpen;
+                          final fgColor =
+                              hasAiModel
+                                  ? activeLavender
+                                  : studioTheme.secondaryText;
+                          return Tooltip(
+                            message:
+                                hasAiModel && model.isNotEmpty
+                                    ? 'Ask AI about Code · $model (Cmd/Ctrl+I)'
+                                    : 'Ask AI about Code (Cmd/Ctrl+I)',
+                            child: InkWell(
+                              key: const Key('editor_inline_agent_button'),
+                              onTap: _openInlineAgentPrompt,
+                              borderRadius: BorderRadius.circular(5.0),
+                              child: Container(
+                                key: const Key(
+                                  'editor_inline_agent_prompt_button',
+                                ),
+                                height: 24.0,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 5.0,
+                                ),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color:
+                                      hasAiModel
+                                          ? activeLavender.withValues(
+                                            alpha: 0.16,
+                                          )
+                                          : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(5.0),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    TonaSvgIcon(
+                                      TonaIcon.sparkles,
+                                      size: 12.5,
+                                      color: fgColor,
+                                    ),
+                                    const SizedBox(width: 2.5),
+                                    Text(
+                                      'AI',
+                                      style: TextStyle(
+                                        fontFamily: AppConstants.monoFontFamily,
+                                        fontSize: 10.0,
+                                        height: 1.0,
+                                        fontWeight: FontWeight.w700,
+                                        color: fgColor,
+                                        fontFeatures: const <FontFeature>[
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
-                            ],
-                          ],
-                        ),
+                            ),
+                          );
+                        },
                       ),
-                    ),
-                  );
-                },
+                    ],
+                  ),
+                ),
               ),
             ],
           );

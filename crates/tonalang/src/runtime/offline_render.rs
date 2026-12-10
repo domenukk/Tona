@@ -630,14 +630,16 @@ impl AudioRuntime {
         self.bpm = tempo_map.bpm_at_beat(warm_origin);
         self.sync_engine_transport();
 
-        let (prev_running, prev_spectrum, prev_rt, prev_bypass) = (
+        let (prev_running, prev_spectrum, prev_scope, prev_rt, prev_bypass) = (
             self.is_running,
             self.enable_spectrum,
+            self.enable_scope,
             self.context.state.realtime_safety_checks,
             self.context.state.auto_bypass_active,
         );
         self.is_running = true;
         self.enable_spectrum = false;
+        self.enable_scope = false;
         self.context.state.realtime_safety_checks = false;
         self.context.state.auto_bypass_active = false;
 
@@ -659,17 +661,18 @@ impl AudioRuntime {
             .sorted_events
             .partition_point(|ev| ev.time_in_beats < start - WINDOW_BOUNDARY_HOLD_EPSILON_BEATS);
         let tail_events = self.sorted_events.split_off(boundary_idx);
+        self.invalidate_sorted_events_cache();
 
-        let mut scratch_l = [0.0_f32; OFFLINE_PROCESS_BLOCK_FRAMES];
-        let mut scratch_r = [0.0_f32; OFFLINE_PROCESS_BLOCK_FRAMES];
+        let mut scratch = [0.0_f32; OFFLINE_PROCESS_BLOCK_FRAMES * STEREO_CHANNELS];
         let mut remaining = preroll_frames;
         while remaining > 0 {
             let chunk = remaining.min(OFFLINE_PROCESS_BLOCK_FRAMES);
-            self.process(&mut scratch_l[..chunk], &mut scratch_r[..chunk]);
+            self.render_preroll_chunk(chunk, &mut scratch);
             remaining -= chunk;
         }
 
         self.sorted_events.extend(tail_events);
+        self.invalidate_sorted_events_cache();
         self.current_beat = start;
         self.next_event_idx = boundary_idx;
         self.bpm = tempo_map.bpm_at_beat(start);
@@ -688,6 +691,7 @@ impl AudioRuntime {
 
         self.is_running = prev_running;
         self.enable_spectrum = prev_spectrum;
+        self.enable_scope = prev_scope;
         self.context.state.realtime_safety_checks = prev_rt;
         self.context.state.auto_bypass_active = prev_bypass;
         self.metronome_sample_pos = super::beat_to_metronome_sample_pos(

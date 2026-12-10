@@ -300,7 +300,7 @@ test.describe('M39.11 Full Release DAW E2E Verification', () => {
     // Double-click the project title text -> opens safe Rename Project dialog without resetting song source.
     const titleBadge = await findNode(
       page,
-      (n) => n.label.includes('Project Title (Double-click to rename)') && n.w < 400 && n.y < 52,
+      (n) => n.label.includes('Double-click to rename') && n.w < 400 && n.y < 52,
       'Project title badge',
     );
     await page.mouse.dblclick(titleBadge.x + 48, titleBadge.y + titleBadge.h / 2);

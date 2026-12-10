@@ -615,8 +615,8 @@ class _DrumPatternRowState extends State<_DrumPatternRow> {
           onTap: onTap,
           borderRadius: BorderRadius.circular(5.0),
           child: Container(
-            width: 24.0,
-            height: math.max(24.0, height),
+            width: 28.0,
+            height: math.max(28.0, height),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color:

@@ -2,6 +2,7 @@
 
 mem_limit := "12G"
 sandbox := "scripts/cgroup_run.sh " + mem_limit + " -- "
+remap_rustflags := '--remap-path-prefix=$HOME=/build --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=.'
 wasm_rustflags := '--cfg getrandom_backend="wasm_js" -C target-feature=+atomics,+bulk-memory,+mutable-globals,+simd128 -C link-arg=--max-memory=2147483648 -C link-arg=--shared-memory -C link-arg=--import-memory -C link-arg=--export=__wasm_init_tls -C link-arg=--export=__tls_size -C link-arg=--export=__tls_align -C link-arg=--export=__tls_base -C link-arg=--export=__heap_base'
 wasm_opt_feature_flags := "--low-memory-unused --enable-reference-types --enable-multivalue --enable-bulk-memory --enable-simd --enable-mutable-globals --enable-nontrapping-float-to-int --enable-sign-ext --strip-debug"
 wasm_opt_flags := "-Oz " + wasm_opt_feature_flags
@@ -22,7 +23,11 @@ run-perf-dev:
 
 # Run the game natively (Release)
 run-release:
-    cargo run --release -j 4
+    RUSTFLAGS="{{ remap_rustflags }}" cargo run --release -j 4
+
+# Build portable native release server, CLI tools, TonaRack, host daemons, and FFI libraries with host paths stripped
+build-release-portable:
+    python3 -B scripts/build_release_portable.py
 
 # Fast local WASM dev iteration (`wasm-fast`, isolated target dir, skips wasm-opt & gzip)
 wasm-fast:
@@ -49,7 +54,7 @@ test-wasm-headless:
 wasm-build-release:
     wasm-opt --version
     wasm-strip --version
-    CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}'" --remap-path-prefix=$HOME=/build --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=." cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std -Z build-std-features=optimize_for_size --profile wasm-release --config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1' --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
+    CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}'" {{ remap_rustflags }}" cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std -Z build-std-features=optimize_for_size --profile wasm-release --config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1' --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
     wasm-bindgen --out-dir ./out --target web --out-name tonarack {{ wasm_mt_target_dir }}/wasm32-unknown-unknown/wasm-release/tonarack_bin.wasm
     BINARYEN_CORES="${BINARYEN_CORES:-4}" wasm-opt -Oz --converge --enable-threads {{ wasm_opt_feature_flags }} ./out/tonarack_bg.wasm -o ./out/tonarack_bg.wasm
     wasm-strip ./out/tonarack_bg.wasm
@@ -183,7 +188,7 @@ test-all:
 
 # Run the native headless simulator for performance testing
 simulate duration="10" preset="CyberpunkBass":
-    cargo run --release -j 4 --bin simulator -- {{ duration }} {{ preset }}
+    RUSTFLAGS="{{ remap_rustflags }}" cargo run --release -j 4 --bin simulator -- {{ duration }} {{ preset }}
 
 # Synchronize port documentation
 sync-ports:

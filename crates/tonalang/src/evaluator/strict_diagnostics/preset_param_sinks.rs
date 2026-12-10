@@ -1015,7 +1015,7 @@ impl Evaluator {
                 Some("#nova".to_string()),
                 None,
             );
-        } else if p_low == "model"
+        } else if matches!(p_low, "model" | "fallback")
             && !matches!(
                 t_low,
                 "formant"

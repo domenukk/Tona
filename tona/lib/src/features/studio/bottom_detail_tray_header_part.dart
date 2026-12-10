@@ -490,8 +490,11 @@ extension _BottomDetailTrayHeaderPart on BottomDetailTrayState {
             ? Color.lerp(rawDotColor, const Color(0xFF0F172A), 0.42)!
             : rawDotColor;
     final hideTrack =
+        strips.isEmpty ||
         (_auxiliaryWorkbenchTab == null &&
-            _activeTab == BottomDetailTab.devices) ||
+            (_activeTab == BottomDetailTab.devices ||
+                (_activeTab == BottomDetailTab.pattern &&
+                    _patternSubMode == PatternSubMode.drumMatrix))) ||
         activeTrack.isEmpty;
     const clearDeco = BoxDecoration(
       color: Colors.transparent,

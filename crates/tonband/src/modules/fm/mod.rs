@@ -1,6 +1,7 @@
 mod algorithms;
 mod operators;
 mod params_and_midi;
+pub mod presets;
 #[cfg(feature = "simd")]
 mod simd_voices;
 mod stereo;
@@ -15,6 +16,9 @@ pub use algorithms::{
 use audio_engine_macros::audio_node;
 pub use operators::{FmSynthOperator, FmSynthVoice};
 use operators::{FmVoiceParams, INITIAL_VOICE_BUFFER_FRAMES};
+pub use presets::{
+    FM_FACTORY_PRESETS, FM_PRESET_PARAM_COUNT, FmFactoryPreset, FmOperatorPreset, FmPresetCategory,
+};
 
 use crate::{
     graph::{AudioBufferPool, ProcessContext},

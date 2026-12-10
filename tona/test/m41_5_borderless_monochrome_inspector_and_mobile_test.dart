@@ -341,6 +341,10 @@ void main() {
               ),
             );
             await _settleUi(tester);
+            await tester.tap(
+              find.byKey(const Key('project_manager_toggle_import')),
+            );
+            await _settleUi(tester);
             final importBundleBtn = find.byKey(
               const Key('project_manager_import_bundle_btn'),
             );

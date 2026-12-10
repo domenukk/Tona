@@ -20,10 +20,16 @@ pub fn get_completions_at(source: &str, line: usize, col: usize) -> Vec<Completi
     let line_str = lines.get(target_line_idx).copied().unwrap_or("");
     let prefix_col = crate::lens::floor_utf8_boundary(line_str, col);
     let line_prefix = &line_str[..prefix_col];
+    let call_scan_prefix = build_multiline_call_prefix(&lines, target_line_idx, line_prefix);
 
     // 1. Sigil classification
     if let Some(tag_prefix) = extract_sigil_prefix(line_prefix, '#') {
-        let tag_items = context_scope::scoped_hash_tag_completions(line_prefix);
+        let tag_items = context_scope::scoped_hash_tag_completions(
+            source,
+            line,
+            line_prefix,
+            &call_scan_prefix,
+        );
         return filter_completions(tag_items, &tag_prefix, Some('#'));
     }
     if let Some(vel_prefix) = extract_sigil_prefix(line_prefix, '@') {
@@ -74,12 +80,12 @@ pub fn get_completions_at(source: &str, line: usize, col: usize) -> Vec<Completi
         let mut items = Vec::new();
         if bracket_recv == "drum" {
             items.extend(get_drum_bracket_completions());
-            items.extend(get_bracket_utility_completions());
-            items.extend(get_pitch_scale_completions(&root, &scale));
         } else if bracket_recv == "sample" {
             items.extend(get_sample_bracket_completions());
-            items.extend(get_bracket_utility_completions());
+        } else if bracket_recv == "synth" {
             items.extend(get_pitch_scale_completions(&root, &scale));
+            items.extend(get_scale_degree_and_roman_completions());
+            items.extend(get_melodic_bracket_utility_completions());
         } else {
             items.extend(get_pitch_scale_completions(&root, &scale));
             items.extend(get_scale_degree_and_roman_completions());
@@ -88,12 +94,22 @@ pub fn get_completions_at(source: &str, line: usize, col: usize) -> Vec<Completi
         return filter_completions(items, &word_prefix, None);
     }
 
-    // 3b. Inside constructor or method call `(...)` -> strictly scoped to call context
+    // 3b. Inside constructor or method call `(...)` (including multi-line calls)
     let word_prefix = extract_word_prefix(line_prefix);
-    if let Some(call_name) = extract_enclosing_call_name(line_prefix) {
-        let scan = mask_string_literals(line_prefix);
+    if let Some(call_name) = extract_enclosing_call_name(&call_scan_prefix) {
+        let scan = mask_string_literals(&call_scan_prefix);
         let items =
             context_scope::scoped_call_argument_completions(source, &scan.masked, &call_name);
+        return filter_completions(items, &word_prefix, None);
+    }
+
+    // 3c. Inside `song { ... }` or `mix { ... }` block
+    if context_scope::is_cursor_inside_named_block(source, line, line_prefix, "song") {
+        let items = context_scope::song_block_section_completions(source);
+        return filter_completions(items, &word_prefix, None);
+    }
+    if context_scope::is_cursor_inside_named_block(source, line, line_prefix, "mix") {
+        let items = context_scope::mix_block_completions(source, line_prefix);
         return filter_completions(items, &word_prefix, None);
     }
 
@@ -103,6 +119,25 @@ pub fn get_completions_at(source: &str, line: usize, col: usize) -> Vec<Completi
     items.extend(get_all_completions());
 
     filter_completions(items, &word_prefix, None)
+}
+
+/// Joins up to 12 preceding lines with `line_prefix` (stripping `//` line comments) so multi-line
+/// constructor calls like `Drum(\n    #` or `Reverb(\n    mode: #` keep full call-context scoping.
+fn build_multiline_call_prefix(
+    lines: &[&str],
+    target_line_idx: usize,
+    line_prefix: &str,
+) -> String {
+    const MAX_LOOKBACK_LINES: usize = 12;
+    let start_idx = target_line_idx.saturating_sub(MAX_LOOKBACK_LINES);
+    let mut combined = String::new();
+    for raw in lines.iter().take(target_line_idx).skip(start_idx) {
+        let code = raw.split("//").next().unwrap_or("");
+        combined.push_str(code);
+        combined.push(' ');
+    }
+    combined.push_str(line_prefix);
+    combined
 }
 
 pub(crate) fn extract_sigil_prefix(line_prefix: &str, sigil: char) -> Option<String> {
@@ -400,13 +435,30 @@ pub(crate) fn infer_receiver_type(source: &str, receiver: &str) -> String {
             || trimmed.starts_with(&bare_colon)
         {
             let lower_line = trimmed.to_ascii_lowercase();
-            if lower_line.contains("bus(")
-                || lower_line.contains("bus ")
-                || lower_line.contains("reverb")
-                || lower_line.contains("delay")
-                || lower_line.contains("mixer")
+            let rhs_lower = lower_line
+                .split_once('=')
+                .map_or(lower_line.as_str(), |(_, rhs)| rhs)
+                .trim_start();
+            if rhs_lower.starts_with("sample(")
+                || rhs_lower.starts_with("sampler(")
+                || rhs_lower.starts_with("samplechop(")
+                || rhs_lower.starts_with("audio(")
+            {
+                return "sample".to_string();
+            }
+            if rhs_lower.starts_with("bus(")
+                || rhs_lower.starts_with("bus ")
+                || rhs_lower.starts_with("mixer(")
+                || rhs_lower.starts_with("reverb(")
+                || rhs_lower.starts_with("delay(")
             {
                 return "bus".to_string();
+            }
+            if rhs_lower.starts_with("drum(")
+                || rhs_lower.starts_with("drummachine(")
+                || rhs_lower.starts_with("drumrack(")
+            {
+                return "drum".to_string();
             }
             if lower_line.contains("layer(")
                 || lower_line.contains("saw")
@@ -422,6 +474,9 @@ pub(crate) fn infer_receiver_type(source: &str, receiver: &str) -> String {
             {
                 return "synth".to_string();
             }
+            if lower_line.contains("sampler") || lower_line.contains("sample(") {
+                return "sample".to_string();
+            }
             if lower_line.contains("drum")
                 || lower_line.contains("kick")
                 || lower_line.contains("snare")
@@ -429,8 +484,13 @@ pub(crate) fn infer_receiver_type(source: &str, receiver: &str) -> String {
             {
                 return "drum".to_string();
             }
-            if lower_line.contains("sampler") || lower_line.contains("sample") {
-                return "sample".to_string();
+            if lower_line.contains("bus(")
+                || lower_line.contains("bus ")
+                || lower_line.contains("reverb")
+                || lower_line.contains("delay")
+                || lower_line.contains("mixer")
+            {
+                return "bus".to_string();
             }
             if lower_line.contains('[') {
                 return "pattern".to_string();

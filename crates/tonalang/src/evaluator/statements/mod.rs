@@ -350,6 +350,12 @@ impl Evaluator {
         stmt: &Statement,
         env: &mut Environment,
     ) -> Option<RuntimeValue> {
+        let stmt_cow = crate::parser::scoped_kits::maybe_rewrite_stmt(
+            stmt,
+            env.scoped_kits(),
+            Some(&mut self.diagnostics),
+        );
+        let stmt = stmt_cow.as_ref();
         self.sync_section_harmony_scope(stmt, env);
         if self.check_harmony_is_not_a_track_in_stmt(stmt) {
             return None;
@@ -738,13 +744,10 @@ impl Evaluator {
                         });
                         let val = if let Some(mod_type) =
                             self.nodes.get(&node_id).map(|n| n.module_type.as_str())
-                            && let Some(lin_val) = super::decibels::linear_gain_literal_in_env(
-                                mod_type,
-                                &param_name,
-                                value,
-                                env,
-                            ) {
-                            lin_val
+                            && let Some(converted) =
+                                self.unit_converted_param_literal(mod_type, &param_name, value, env)
+                        {
+                            converted
                         } else if let Some(ref canonical_mod) = canonical_mod_opt
                             && matches!(
                                 canonical_mod.as_str(),

@@ -545,8 +545,16 @@ impl Widget for DataTable {
 fn on_table_header_click(
     trigger: On<'_, '_, PointerClick>,
     headers: Query<'_, '_, &DataTableHeaderMarker>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     mut tables: Query<'_, '_, &mut DataTableState>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     if let Ok(hdr) = headers.get(trigger.entity)
         && let Ok(mut state) = tables.get_mut(hdr.table)
     {
@@ -600,9 +608,17 @@ fn handle_row_select(
 fn on_table_row_click(
     trigger: On<'_, '_, PointerClick>,
     rows: Query<'_, '_, &DataTableRowMarker>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     mut tables: Query<'_, '_, &mut DataTableState>,
     mut out: MessageWriter<'_, DataTableSelectionChanged>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     handle_row_select(trigger.entity, &rows, &mut tables, &mut out);
 }
 
@@ -970,10 +986,18 @@ fn spawn_tree_node(parent: &mut ChildSpawnerCommands<'_>, item: TreeItemSpec, de
                 };
                 wrap.commands().entity(row_id).insert(targets);
                 wrap.commands().entity(row_id).observe(
-                    move |_: On<'_, '_, PointerClick>,
+                    move |trigger: On<'_, '_, PointerClick>,
+                          arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
                           mut nodes: Query<'_, '_, &mut Node>,
                           mut icons: Query<'_, '_, &mut crate::surfaces::VutIconSurface>,
                           mut a11y_q: Query<'_, '_, &mut A11yNode>| {
+                        if crate::touch::should_suppress_touch_click(
+                            trigger.pointer.id,
+                            trigger.entity,
+                            arena.as_deref(),
+                        ) {
+                            return;
+                        }
                         toggle_tree_branch(targets, &mut nodes, &mut icons, &mut a11y_q);
                     },
                 );

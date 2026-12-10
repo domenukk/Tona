@@ -116,13 +116,14 @@ const GZIP_ARTIFACT_PAIRS: [(&str, &str); 9] = [
 const TONA_WEB_DIR_REL: &str = "tona/web";
 const TONA_BUILD_WEB_DIR_REL: &str = "tona/build/web";
 
-const TONA_SYNCED_WEB_FILES: [&str; 22] = [
+const TONA_SYNCED_WEB_FILES: [&str; 23] = [
     "live_session_bridge.js",
     "sw.js",
     "telemetry_decoder.js",
     "tonband.js",
     "tona_rust_worklet.js",
     "tona_studio_worker.js",
+    "vocal_models.js",
     "wasm_plugin_host.js",
     "web_video_muxer.js",
     "pkg/.gitignore",
@@ -195,7 +196,7 @@ const TRACKED_SOURCE_EXTENSIONS: [&str; 9] = [
 const COMPILED_DECLARATION_SUFFIX: &str = ".d.ts";
 const COMPILED_JS_SUFFIX: &str = ".js";
 
-const REQUIRED_FRESH_WEB_AND_SDK_ARTIFACTS_REL: [&str; 65] = [
+const REQUIRED_FRESH_WEB_AND_SDK_ARTIFACTS_REL: [&str; 67] = [
     // Bevy modular synth release WASM + JS + GZIP + TS declarations (6)
     "out/tonarack_bg.wasm",
     "out/tonarack_bg.wasm.gz",
@@ -206,13 +207,14 @@ const REQUIRED_FRESH_WEB_AND_SDK_ARTIFACTS_REL: [&str; 65] = [
     // Flutter web WASM & JS entrypoint bundles (2)
     "tona/build/web/main.dart.wasm",
     "tona/build/web/main.dart.js",
-    // Studio web worker JS (8) + WASM pkg + GZIP (12) in tona/web/ (20)
+    // Studio web worker JS (9) + WASM pkg + GZIP (12) in tona/web/ (21)
     "tona/web/live_session_bridge.js",
     "tona/web/sw.js",
     "tona/web/telemetry_decoder.js",
     "tona/web/tonband.js",
     "tona/web/tona_rust_worklet.js",
     "tona/web/tona_studio_worker.js",
+    "tona/web/vocal_models.js",
     "tona/web/wasm_plugin_host.js",
     "tona/web/web_video_muxer.js",
     "tona/web/pkg/tonband_wasm.d.ts",
@@ -227,13 +229,14 @@ const REQUIRED_FRESH_WEB_AND_SDK_ARTIFACTS_REL: [&str; 65] = [
     "tona/web/pkg/tona_studio_wasm_bg.wasm",
     "tona/web/pkg/tona_studio_wasm_bg.wasm.d.ts",
     "tona/web/pkg/tona_studio_wasm_bg.wasm.gz",
-    // Synced counterparts in tona/build/web/ (20)
+    // Synced counterparts in tona/build/web/ (21)
     "tona/build/web/live_session_bridge.js",
     "tona/build/web/sw.js",
     "tona/build/web/telemetry_decoder.js",
     "tona/build/web/tonband.js",
     "tona/build/web/tona_rust_worklet.js",
     "tona/build/web/tona_studio_worker.js",
+    "tona/build/web/vocal_models.js",
     "tona/build/web/wasm_plugin_host.js",
     "tona/build/web/web_video_muxer.js",
     "tona/build/web/pkg/tonband_wasm.d.ts",

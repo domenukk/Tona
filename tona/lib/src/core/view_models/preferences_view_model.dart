@@ -8,6 +8,7 @@ import '../../features/midi/midi_learn_manager.dart';
 import '../../features/preferences/theme_manager.dart';
 import '../bridge/web_audio/web_audio_driver.dart';
 import '../input/keymap_controller.dart';
+import '../models/code_pad_modes.dart';
 import '../models/studio_preferences_models.dart';
 import '../store/studio_preferences_store.dart';
 import '../store/studio_store.dart';
@@ -341,11 +342,20 @@ class PreferencesViewModel extends ChangeNotifier {
   bool get editorMinimapEnabled => preferencesStore.userPrefs.editorMinimap;
   bool get editorRelativeLineNumbers =>
       preferencesStore.userPrefs.editorRelativeLineNumbers;
+  bool get startInCodeFirstMode =>
+      preferencesStore.userPrefs.startInCodeFirstMode;
+  bool get editorInlinePlayhead =>
+      preferencesStore.userPrefs.editorInlinePlayhead;
+  CodePadInlineVizMode get editorInlineVizMode =>
+      preferencesStore.userPrefs.editorInlineVizMode;
   StudioEditorConfig get activeEditorConfig => StudioEditorConfig(
     fontSize: editorFontSize,
     enableLigatures: editorLigaturesEnabled,
     showMinimap: editorMinimapEnabled,
     relativeLineNumbers: editorRelativeLineNumbers,
+    startInCodeFirstMode: startInCodeFirstMode,
+    inlinePlayhead: editorInlinePlayhead,
+    inlineVizMode: editorInlineVizMode,
   );
   String get activeKeymapProfile => preferencesStore.userPrefs.keymapProfile;
   Map<String, String> get customKeyBindings =>
@@ -417,6 +427,9 @@ class PreferencesViewModel extends ChangeNotifier {
     bool? ligatures,
     bool? minimap,
     bool? relativeLineNumbers,
+    bool? startInCodeFirstMode,
+    bool? inlinePlayhead,
+    CodePadInlineVizMode? inlineVizMode,
   }) async {
     await preferencesStore.updateUserPrefs(
       preferencesStore.userPrefs.copyWith(
@@ -424,6 +437,9 @@ class PreferencesViewModel extends ChangeNotifier {
         editorLigatures: ligatures,
         editorMinimap: minimap,
         editorRelativeLineNumbers: relativeLineNumbers,
+        startInCodeFirstMode: startInCodeFirstMode,
+        editorInlinePlayhead: inlinePlayhead,
+        editorInlineVizMode: inlineVizMode,
       ),
     );
     if (_isDisposed) return;

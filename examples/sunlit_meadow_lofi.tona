@@ -12,7 +12,8 @@ swing: 0.14
 // 1. Humanized groove contours, drum patterns & pickup fills
 vels_chord_breathe_8  = [0.88 0.7 0.8 0.92  0.86 0.74 0.78 0.84]
 gates_bass_warm_8     = [0.82 0.64 0.76 0.68  0.84 0.66 0.78 0.62]
-gates_singing_lead_16 = [0.92 0.84 0.95 0.76  0.68 0.88 0.94 0.72  0.9 0.82 0.94 0.78  0.7 0.86 0.92 0.74]
+gates_singing_lead_16 = [ 0.92 0.84 0.95 0.76  0.68 0.88 0.94 0.72
+                          0.9 0.82 0.94 0.78  0.7 0.86 0.92 0.74 ]
 
 rest_1b                 = [_:1bar]
 intro_kick_pickup_4bar  = rest_1b * 3 + [_ _ _ _  _ _ _ _  X _ _ o  X _ _ _]
@@ -26,19 +27,19 @@ lofi_kick_4bar = [ X _ _ _  _ _ _ _  _ _ x _  _ _ _ _
                  | X _ _ _  _ _ _ _  _ _ x _  _ _ _ _
                  | X _ _ _  _ _ o _  _ _ x _  _ _ o _ ]
 lofi_kick_reprise = [ X _ _ _  _ _ _ _  _ _ x _  _ _ _ _
-                    | X _ _ _  _ _ _ _  _ _ _ _  _ _ _ _ ]
+                    | X _:15 ]
 lofi_snare_4bar = [ _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
                   | _ _ _ _  X _ _ o  _ _ _ _  X _ _ o
                   | _ _ _ _  X _ _ _  _ _ _ _  X _ _ _
                   | _ _ _ _  X _ _ o  _ _ _ o  X _ o X ]
 lofi_rim_pocket  = [_ _ _ _  x _ _ _  _ o _ _  x _ _ _]
 lofi_rim_whisper = [_ _ _ _  o _ _ _  _ _ _ _  o _ _ _]
-lofi_clap_accent = [_ _ _ _  _ _ _ _  _ _ _ _  x _ _ _]
+lofi_clap_accent = [_:12  x _ _ _]
 lofi_ride_bell   = [X _ _ o  _ _ x _  X _ _ o  _ _ x _]
 lofi_hat_c_15913 = [x _ _ _  o _ _ _  x _ _ _  o _ _ _]
 lofi_shaker_2610 = [_ o _ _  _ x _ _  _ o _ _  _ x _ _]
 lofi_hat_o_air = [ _ _ _ _  _ _ _ _  _ _ x _  _ _ _ _
-                 | _ _ _ _  _ _ _ _  _ _ _ _  _ _ o _ ]
+                 | _:12  _ _ o _ ]
 lofi_conga_pocket = [ _ _ _ o  _ _ _ _  _ _ _ o  _ _ _ _
                     | _ _ _ o  _ _ _ x  _ _ _ _  _ _ _ o ]
 
@@ -55,67 +56,106 @@ c_fsm9    = <F#3 A3 C#4 F#4 A4>
 
 prog_intro_bars_1_4       = [c_gmaj9@0.72 c_fsm7@0.64 c_em9@0.68 c_dmaj9@0.76]
 prog_intro_bars_5_8       = [c_gmaj9@0.78 c_gm6@0.84 c_bm9@0.76 c_a13sus@0.88]
-prog_sunlit_8bar          = [c_gmaj9@0.88 c_fsm7@0.74 c_em9@0.8 c_dmaj9@0.9  c_gmaj9@0.92 c_gm6@0.86 c_bm9@0.78 c_a13sus@0.84]
+prog_sunlit_8bar          = [ c_gmaj9@0.88 c_fsm7@0.74 c_em9@0.8 c_dmaj9@0.9
+                              c_gmaj9@0.92 c_gm6@0.86 c_bm9@0.78 c_a13sus@0.84 ]
 prog_bridge_submerge_4bar = [c_bm9@0.84 c_fsm9@0.72 c_gmaj9@0.8 c_gm6@0.88]
 prog_bridge_riser_4bar    = [c_em9@0.78 c_bm9@0.84 c_gmaj711@0.9 c_a13sus@0.96]
 prog_final_resolution     = [c_dmaj9@0.82 _ _ _]
 
-bass_pickup_bar8_32   = [_:28 A1@0.54 B1@0.68 C#2@0.82  D2@0.94]
-bass_bridge_pickup_32 = [_:20 G1@0.48 _ A1@0.58 _  A1@0.72 _ E2@0.64 F#2@0.76  A1@0.84 B1@0.88 C#2@0.92 D2@0.96]
+bass_pickup_bar8_32   = [_:28  A1@0.54 B1@0.68 C#2@0.82 D2@0.94]
+bass_bridge_pickup_32 = [ _:20  G1@0.48 _ A1@0.58 _
+                          A1@0.72 _ E2@0.64 F#2@0.76  A1@0.84 B1@0.88 C#2@0.92 D2@0.96 ]
 
 kick_sub_8bar_64 = [ G1@0.92 _ _ _  _ G1@0.74 _ _  F#1@0.86 _ _ C#1@0.52  _ F#1@0.72 _ _
                    | E1@0.9  _ _ _  _ E1@0.74 _ _  D1@0.94  _ _ A0@0.54   _ D1@0.78  _ F#1@0.62
                    | G1@0.92 _ _ _  _ G1@0.76 _ _  G1@0.9   _ _ D1@0.56   _ Bb0@0.8  _ _
                    | B0@0.86 _ _ _  _ B0@0.72 _ _  A0@0.9   _ _ E1@0.56   _ A0@0.78  _ D1@0.66  ]
 
-bass_meadow_8bar_64 = [ G1@0.94 ~ _ D2@0.46   _ G2@0.82 _ G1@0.52  F#1@0.88 ~ _ C#2@0.44  _ F#2@0.78 _       F1@0.5
-                      | E1@0.92 ~ _ B1@0.46   _ E2@0.8  _ A1@0.54  D1@0.96  ~ _ A1@0.48   _ D2@0.84  E2@0.58 F#2@0.76
-                      | G1@0.92 ~ _ D2@0.46   _ G2@0.82 _ D2@0.52  G1@0.9   ~ _ D2@0.48   _ Bb1@0.88 _       A1@0.56
-                      | B1@0.88 ~ _ F#1@0.44  _ B1@0.78 _ F#1@0.5  A1@0.92  ~ _ E2@0.5    _ A1@0.82  E2@0.62 F#2@0.78 ]
+bass_meadow_8bar_64 = [ G1@0.94 ~ _ D2@0.46   _ G2@0.82 _ G1@0.52
+                        F#1@0.88 ~ _ C#2@0.44  _ F#2@0.78 _       F1@0.5
+                      | E1@0.92 ~ _ B1@0.46   _ E2@0.8  _ A1@0.54
+                        D1@0.96  ~ _ A1@0.48   _ D2@0.84  E2@0.58 F#2@0.76
+                      | G1@0.92 ~ _ D2@0.46   _ G2@0.82 _ D2@0.52
+                        G1@0.9   ~ _ D2@0.48   _ Bb1@0.88 _       A1@0.56
+                      | B1@0.88 ~ _ F#1@0.44  _ B1@0.78 _ F#1@0.5
+                        A1@0.92  ~ _ E2@0.5    _ A1@0.82  E2@0.62 F#2@0.78 ]
 
-kalimba_intro_4bar_32 = [ _ D5@0.82 _ A4@0.34  _ F#4@0.58 _ _  _ C#5@0.76 _        A4@0.3  _       _ E4@0.48 _
-                        | _ B4@0.84 _ G4@0.36  _ D4@0.62  _ _  _ A4@0.9   F#4@0.42 _       E4@0.66 _ D4@0.28 _ ]
+kalimba_intro_4bar_32 = [ _ D5@0.82 _ A4@0.34  _ F#4@0.58 _ _
+                          _ C#5@0.76 _        A4@0.3  _       _ E4@0.48 _
+                        | _ B4@0.84 _ G4@0.36  _ D4@0.62  _ _
+                          _ A4@0.9   F#4@0.42 _       E4@0.66 _ D4@0.28 _ ]
 
-guitar_intro_4bar_32 = [ _ _ _ D4@0.4    G4@0.68 B4@0.9  A4@0.5   _  _      _       Bb3@0.44 D4@0.72   G4@0.94 E4@0.56 _ _
-                       | _ _ _ F#3@0.38  A3@0.66 D4@0.88 C#4@0.48 _  A3@0.5 D4@0.72 E4@0.86  F#4@0.96  _       _       _ _ ]
+guitar_intro_4bar_32 = [ _ _ _ D4@0.4    G4@0.68 B4@0.9  A4@0.5   _
+                         _      _       Bb3@0.44 D4@0.72   G4@0.94 E4@0.56 _ _
+                       | _ _ _ F#3@0.38  A3@0.66 D4@0.88 C#4@0.48 _
+                         A3@0.5 D4@0.72 E4@0.86  F#4@0.96  _       _       _ _ ]
 
-piano_sunbeam_8bar_64 = [ _ D4@0.42  F#4@0.72 A4@0.94  B4@0.98 A4@0.52  F#4@0.3 _  _ A4@0.78  F#4@0.42 E4@0.68  C#4@0.32 _        _ _
-                        | _ B3@0.36  D4@0.64  F#4@0.9  G4@0.96 F#4@0.54 E4@0.3  _  _ F#4@0.84 E4@0.46  D4@0.74  C#4@0.34 D4@0.92  _ _
-                        | _ F#4@0.44 A4@0.74  B4@0.94  D5@0.98 B4@0.6   A4@0.36 _  _ Bb4@0.96 A4@0.7   G4@0.46  E4@0.32  D4@0.8   _ _
-                        | _ F#4@0.82 A4@0.94  F#4@0.5  D4@0.34 B3@0.68  A3@0.28 _  _ E4@0.56  F#4@0.86 G4@0.44  E4@0.32  F#4@0.92 _ _ ]
+piano_sunbeam_8bar_64 = [ _ D4@0.42  F#4@0.72 A4@0.94  B4@0.98 A4@0.52  F#4@0.3 _
+                          _ A4@0.78  F#4@0.42 E4@0.68  C#4@0.32 _        _ _
+                        | _ B3@0.36  D4@0.64  F#4@0.9  G4@0.96 F#4@0.54 E4@0.3  _
+                          _ F#4@0.84 E4@0.46  D4@0.74  C#4@0.34 D4@0.92  _ _
+                        | _ F#4@0.44 A4@0.74  B4@0.94  D5@0.98 B4@0.6   A4@0.36 _
+                          _ Bb4@0.96 A4@0.7   G4@0.46  E4@0.32  D4@0.8   _ _
+                        | _ F#4@0.82 A4@0.94  F#4@0.5  D4@0.34 B3@0.68  A3@0.28 _
+                          _ E4@0.56  F#4@0.86 G4@0.44  E4@0.32  F#4@0.92 _ _ ]
 
-piano_chorus_soar_8bar_64 = [ _ F#4@0.42 A4@0.72  B4@0.88  ~        D5@0.78 B4@0.52 A4@0.3  _ C#5@0.86 A4@0.46  F#4@0.72  E4@0.34  _        _ _
-                            | _ D4@0.38  F#4@0.68 B4@0.9   A4@0.74  G4@0.46 F#4@0.3 _       _ A4@0.84  F#4@0.48 E4@0.72   C#4@0.36 D4@0.9   _ _
-                            | _ A4@0.46  B4@0.72  D5@0.86  ~        E5@0.78 D5@0.52 B4@0.3  _ D5@0.88  Bb4@0.76 A4@0.52   G4@0.34  E4@0.76  _ _
-                            | _ A4@0.82  C#5@0.9  A4@0.54  F#4@0.36 E4@0.68 D4@0.3  _       _ F#4@0.58 A4@0.86  B4@0.5    A4@0.34  F#4@0.88 _ _ ]
+piano_chorus_soar_8bar_64 = [ _ F#4@0.42 A4@0.72  B4@0.88  ~        D5@0.78 B4@0.52 A4@0.3
+                              _ C#5@0.86 A4@0.46  F#4@0.72  E4@0.34  _        _ _
+                            | _ D4@0.38  F#4@0.68 B4@0.9   A4@0.74  G4@0.46 F#4@0.3 _
+                              _ A4@0.84  F#4@0.48 E4@0.72   C#4@0.36 D4@0.9   _ _
+                            | _ A4@0.46  B4@0.72  D5@0.86  ~        E5@0.78 D5@0.52 B4@0.3
+                              _ D5@0.88  Bb4@0.76 A4@0.52   G4@0.34  E4@0.76  _ _
+                            | _ A4@0.82  C#5@0.9  A4@0.54  F#4@0.36 E4@0.68 D4@0.3  _
+                              _ F#4@0.58 A4@0.86  B4@0.5    A4@0.34  F#4@0.88 _ _ ]
 
-guitar_answer_8bar_64 = [ _ _ _ _  _ D4@0.36  F#4@0.64 A4@0.92  _ _ _ _  A3@0.32 C#4@0.58 E4@0.76 A4@0.46
-                        | _ _ _ _  _ B3@0.34  D4@0.62  G4@0.9   _ _ _ _  A3@0.36 C#4@0.64 E4@0.78 A4@0.94
-                        | _ _ _ _  _ D4@0.38  G4@0.66  B4@0.94  _ _ _ _  Bb3@0.4 D4@0.7   E4@0.78 A4@0.96
-                        | _ _ _ _  _ F#3@0.34 A3@0.62  D4@0.88  _ _ _ _  A3@0.42 D4@0.68  E4@0.86 _       ]
+guitar_answer_8bar_64 = [ _ _ _ _  _ D4@0.36  F#4@0.64 A4@0.92
+                          _ _ _ _  A3@0.32 C#4@0.58 E4@0.76 A4@0.46
+                        | _ _ _ _  _ B3@0.34  D4@0.62  G4@0.9
+                          _ _ _ _  A3@0.36 C#4@0.64 E4@0.78 A4@0.94
+                        | _ _ _ _  _ D4@0.38  G4@0.66  B4@0.94
+                          _ _ _ _  Bb3@0.4 D4@0.7   E4@0.78 A4@0.96
+                        | _ _ _ _  _ F#3@0.34 A3@0.62  D4@0.88
+                          _ _ _ _  A3@0.42 D4@0.68  E4@0.86 _       ]
 
-guitar_bridge_solo_32 = [ F#4@0.88 D4@0.4  B3@0.64 _  D4@0.5  F#4@0.78 A4@0.96  _  G#4@0.84 E4@0.42 C#4@0.68 _       A3@0.34 C#4@0.62 F#4@0.9 _
-                        | B4@0.94  G4@0.48 D4@0.72 _  B3@0.36 D4@0.64  F#4@0.86 _  Bb4@0.98 G4@0.56 E4@0.76  D4@0.4  A3@0.84 _        _       _ ]
+guitar_bridge_solo_32 = [ F#4@0.88 D4@0.4  B3@0.64 _  D4@0.5  F#4@0.78 A4@0.96  _
+                          G#4@0.84 E4@0.42 C#4@0.68 _       A3@0.34 C#4@0.62 F#4@0.9 _
+                        | B4@0.94  G4@0.48 D4@0.72 _  B3@0.36 D4@0.64  F#4@0.86 _
+                          Bb4@0.98 G4@0.56 E4@0.76  D4@0.4  A3@0.84 _        _       _ ]
 
-ladder_lead_chorus_64 = [ _ D4@0.36 F#4@0.62 A4@0.84   B4@0.88  ~       A4@0.52  _        _ _        _        _        A4@0.42 F#4@0.74 E4@0.84 _
-                        | _ B3@0.34 D4@0.58  F#4@0.82  G4@0.9   ~       F#4@0.56 E4@0.38  _ D4@0.86  ~        _        _       _        _       _
-                        | _ F#4@0.4 A4@0.64  B4@0.82   D5@0.82  ~       B4@0.54  _        _ Bb4@0.88 A4@0.72  G4@0.48  E4@0.82 ~        _       _
-                        | _ D4@0.38 F#4@0.66 A4@0.88   F#4@0.54 D4@0.36 B3@0.7   _        _ E4@0.6   F#4@0.86 ~        A4@0.88 ~        _       _ ]
+ladder_lead_chorus_64 = [ _ D4@0.36 F#4@0.62 A4@0.84   B4@0.88  ~       A4@0.52  _
+                          _ _        _        _        A4@0.42 F#4@0.74 E4@0.84 _
+                        | _ B3@0.34 D4@0.58  F#4@0.82  G4@0.9   ~       F#4@0.56 E4@0.38
+                          _ D4@0.86  ~        _        _       _        _       _
+                        | _ F#4@0.4 A4@0.64  B4@0.82   D5@0.82  ~       B4@0.54  _
+                          _ Bb4@0.88 A4@0.72  G4@0.48  E4@0.82 ~        _       _
+                        | _ D4@0.38 F#4@0.66 A4@0.88   F#4@0.54 D4@0.36 B3@0.7   _
+                          _ E4@0.6   F#4@0.86 ~        A4@0.88 ~        _       _ ]
 
-analog_pluck_arp_64 = [ _ G4@0.56  B4@0.78 D5@0.96  B4@0.64 G4@0.82 D5@0.88 B4@0.52  _ F#4@0.54 A4@0.78  C#5@0.94  A4@0.62  F#4@0.8  C#5@0.86 A4@0.5
-                      | _ G4@0.52  B4@0.76 E5@0.94  B4@0.6  G4@0.78 B4@0.86 G4@0.48  _ F#4@0.56 A4@0.8   D5@0.96   A4@0.64  F#4@0.82 D5@0.88  A4@0.52
-                      | _ G4@0.58  B4@0.82 D5@0.98  B4@0.66 G4@0.84 D5@0.9  B4@0.54  _ G4@0.6   Bb4@0.86 D5@0.98   Bb4@0.68 G4@0.84  D5@0.9   Bb4@0.54
-                      | _ F#4@0.54 B4@0.78 D5@0.94  B4@0.62 F#4@0.8 D5@0.86 B4@0.5   _ E4@0.56  A4@0.8   C#5@0.96  A4@0.64  E4@0.82  C#5@0.88 A4@0.52  ]
+analog_pluck_arp_64 = [ _ G4@0.56  B4@0.78 D5@0.96  B4@0.64 G4@0.82 D5@0.88 B4@0.52
+                        _ F#4@0.54 A4@0.78  C#5@0.94  A4@0.62  F#4@0.8  C#5@0.86 A4@0.5
+                      | _ G4@0.52  B4@0.76 E5@0.94  B4@0.6  G4@0.78 B4@0.86 G4@0.48
+                        _ F#4@0.56 A4@0.8   D5@0.96   A4@0.64  F#4@0.82 D5@0.88  A4@0.52
+                      | _ G4@0.58  B4@0.82 D5@0.98  B4@0.66 G4@0.84 D5@0.9  B4@0.54
+                        _ G4@0.6   Bb4@0.86 D5@0.98   Bb4@0.68 G4@0.84  D5@0.9   Bb4@0.54
+                      | _ F#4@0.54 B4@0.78 D5@0.94  B4@0.62 F#4@0.8 D5@0.86 B4@0.5
+                        _ E4@0.56  A4@0.8   C#5@0.96  A4@0.64  E4@0.82  C#5@0.88 A4@0.52  ]
 
-analog_pluck_riser_32 = [ B3@0.28 E4@0.42 G4@0.58  B4@0.74  E4@0.34 G4@0.52  B4@0.78  D5@0.88  F#4@0.34 A4@0.5 D5@0.68 F#5@0.84  A4@0.4  D5@0.64 F#5@0.88 A5@0.92
-                        | G4@0.42 B4@0.58 C#5@0.74 F#5@0.9  B4@0.48 C#5@0.72 F#5@0.92 A5@0.96  A4@0.54  D5@0.7 E5@0.84 F#5@0.94  A5@0.98 _       _        _       ]
+analog_pluck_riser_32 = [ B3@0.28 E4@0.42 G4@0.58  B4@0.74  E4@0.34 G4@0.52  B4@0.78  D5@0.88
+                          F#4@0.34 A4@0.5 D5@0.68 F#5@0.84  A4@0.4  D5@0.64 F#5@0.88 A5@0.92
+                        | G4@0.42 B4@0.58 C#5@0.74 F#5@0.9  B4@0.48 C#5@0.72 F#5@0.92 A5@0.96
+                          A4@0.54  D5@0.7 E5@0.84 F#5@0.94  A5@0.98 _       _        _       ]
 
-kalimba_sparkle_8bar_64 = [ _ D5@0.88  _ _  B4@0.36 _ A4@0.64  _  _ C#5@0.82 _ _  A4@0.32  _ F#4@0.58 _
-                          | _ B4@0.86  _ _  G4@0.34 _ F#4@0.62 _  _ C#5@0.9  _ _  A4@0.38  _ F#4@0.66 _
-                          | _ D5@0.92  _ _  B4@0.4  _ A4@0.68  _  _ D5@0.94  _ _  Bb4@0.42 _ G4@0.66  _
-                          | _ C#5@0.86 _ _  A4@0.36 _ F#4@0.6  _  _ B4@0.9   _ _  A4@0.4   _ F#4@0.64 _ ]
+kalimba_sparkle_8bar_64 = [ _ D5@0.88  _ _  B4@0.36 _ A4@0.64  _
+                            _ C#5@0.82 _ _  A4@0.32  _ F#4@0.58 _
+                          | _ B4@0.86  _ _  G4@0.34 _ F#4@0.62 _
+                            _ C#5@0.9  _ _  A4@0.38  _ F#4@0.66 _
+                          | _ D5@0.92  _ _  B4@0.4  _ A4@0.68  _
+                            _ D5@0.94  _ _  Bb4@0.42 _ G4@0.66  _
+                          | _ C#5@0.86 _ _  A4@0.36 _ F#4@0.6  _
+                            _ B4@0.9   _ _  A4@0.4   _ F#4@0.64 _ ]
 
-horns_cadence_8bar_16 = [_ _ _ _  _ _ <D4 F#4 A4 D5>@0.88 ~  _ _ <G4 Bb4 D5>@0.9 ~  _ _ <E4 A4 C#5>@0.92 ~]
+horns_cadence_8bar_16 = [ _ _ _ _  _ _ <D4 F#4 A4 D5>@0.88 ~
+                          _ _ <G4 Bb4 D5>@0.9 ~  _ _ <E4 A4 C#5>@0.92 ~ ]
 
 // 3. Lo-fi drum kit, contrabajo, tremolo tine piano, chorus pad & expressive soloists
 kick_sub = PolySynth(
@@ -131,35 +171,10 @@ kick_sub = PolySynth(
     gain: 0.52,
     slop: 0.18,
 )
-kick_body = Drum(
-    #kick,
-    punch: 0.56,
-    decay: 125ms,
-    tone: 0.24,
-    gain: 0.84,
-    analog_drift: 0.14,
-)
-clap = Drum(
-    #clap,
-    spread: 0.45,
-    decay: 135ms,
-    gain: 0.34,
-    analog_drift: 0.14,
-)
-rim = Drum(
-    #rim,
-    decay: 52ms,
-    gain: 0.38,
-    analog_drift: 0.14,
-)
-snare = Drum(
-    #snare,
-    snap: 0.32,
-    tone: 190hz,
-    decay: 140ms,
-    gain: 0.32,
-    analog_drift: 0.14,
-)
+kick_body = Drum(#kick, punch: 0.56, decay: 125ms, tone: 0.24, gain: 0.84, analog_drift: 0.14)
+clap      = Drum(#clap, spread: 0.45, decay: 135ms, gain: 0.34, analog_drift: 0.14)
+rim       = Drum(#rim, decay: 52ms, gain: 0.38, analog_drift: 0.14)
+snare     = Drum(#snare, snap: 0.32, tone: 190hz, decay: 140ms, gain: 0.32, analog_drift: 0.14)
 hat_c = Drum(
     #hat_closed,
     brightness: 10.4khz,
@@ -176,21 +191,8 @@ hat_o = Drum(
     spread: 0.32,
     analog_drift: 0.14,
 )
-shaker = Drum(
-    #shaker,
-    decay: 50ms,
-    gain: 0.22,
-    spread: 0.28,
-    analog_drift: 0.14,
-)
-ride = Drum(
-    #ride,
-    brightness: 9.6khz,
-    decay: 350ms,
-    gain: 0.26,
-    spread: 0.32,
-    analog_drift: 0.14,
-)
+shaker = Drum(#shaker, decay: 50ms, gain: 0.22, spread: 0.28, analog_drift: 0.14)
+ride   = Drum(#ride, brightness: 9.6khz, decay: 350ms, gain: 0.26, spread: 0.32, analog_drift: 0.14)
 perc = Drum(
     #conga,
     pitch: 215hz,
@@ -253,12 +255,7 @@ soul_bass = Synth(
     spread: 0,
     gain: 0.6,
 )
-    .distortion(
-        mode: #overdrive,
-        drive: 1.15,
-        tone: 0.56,
-        oversample: 2,
-    )
+    .distortion(mode: #overdrive, drive: 1.15, tone: 0.56, oversample: 1)
     .lpf(1.75khz)
     .eq(
         low_freq: 95hz,
@@ -295,12 +292,7 @@ tine_keys = PolySynth(
     gain: 0.78,
     slop: 0.18,
 )
-    .phaser(
-        rate: 0.22hz,
-        depth: 0.28,
-        feedback: 0.16,
-        mix: 0.22,
-    )
+    .phaser(rate: 0.22hz, depth: 0.28, feedback: 0.16, mix: 0.22)
     .tremolo(rate: 3.2hz, depth: 0.16)
 
 warm_chorus_pad = Synth(
@@ -620,19 +612,8 @@ melody_eq = Eq(
     high_freq: 4.6khz,
     high: 3.2db,
 )
-melody_tape = TapeEffect(
-    drive: 1.15,
-    tone: 15.2khz,
-    flutter: 0.0012,
-    mix: 0.24,
-    head_bump: 0.18,
-)
-melody_clip = SoftClipper(
-    drive: 1.35,
-    knee: 0.72,
-    thresh: 0.64,
-    oversample: 2,
-)
+melody_tape   = TapeEffect(drive: 1.15, tone: 15.2khz, flutter: 0.0012, mix: 0.24, head_bump: 0.18)
+melody_clip   = SoftClipper(drive: 1.35, knee: 0.72, thresh: 0.64, oversample: 1)
 melody_imager = StereoImager(width: 1, haas_ms: 0ms, freq_width: 0.16)
 melody_sc = Compressor(
     thresh: -26.5db,
@@ -677,13 +658,7 @@ multiband_master = MultibandCompressor(
     h_release: 55ms,
     h_makeup: 1.8db,
 )
-warm_tape = TapeEffect(
-    drive: 1.15,
-    tone: 15.8khz,
-    flutter: 0.0012,
-    mix: 0.26,
-    head_bump: 0.18,
-)
+warm_tape = TapeEffect(drive: 1.15, tone: 15.8khz, flutter: 0.0012, mix: 0.26, head_bump: 0.18)
 master_comp = Compressor(
     thresh: -20db,
     ratio: 2.6,
@@ -934,7 +909,7 @@ sub_mono -> master_imager -> master_eq -> multiband_master -> master_comp -> war
     melody_sweep.cutoff 680hz -> 300hz #exp
 
     tine_keys (prog_final_resolution/1), gain: 0.72
-    nylon_guitar ([A4@0.74 D5@0.82 _:30]/8), gain: 0.78
+    nylon_guitar ([A4@0.74 D5@0.82 _ _  _:28]/8), gain: 0.78
     kalimba ([_ A5@0.76 _ D5@0.42  _:28]/8), gain: 0.68
 }
 

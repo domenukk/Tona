@@ -24,6 +24,24 @@ interface WasmStudioExports {
   tona_studio_wasm_set_binary_export_slots_enabled?(enabled: boolean): void;
   tona_studio_wasm_take_export_bytes?(slotId: string): Uint8Array;
   tona_studio_wasm_take_export_f32?(slotId: string): Float32Array;
+  tona_studio_wasm_vocal_model_specs_json?(): string;
+  tona_studio_wasm_vocal_model_status_json?(): string;
+  tona_studio_wasm_stage_vocal_model_file?(kind: string, relPath: string, bytes: Uint8Array, expectedSha256?: string | null): void;
+  tona_studio_wasm_finalize_vocal_model?(kind: string): string;
+  tona_studio_wasm_clear_vocal_model_staging?(kind: string): void;
+  tona_studio_wasm_clear_techsinger_svs?(): void;
+  tona_studio_wasm_required_capabilities_json?(source: string): string;
+  tona_studio_wasm_audit_bundle_lock_json?(bundleBytes: Uint8Array): string;
+}
+interface TonaVocalModelsWorkerBridge {
+  createOpfsVocalModelStore(): Promise<{ read(k: string): Promise<Uint8Array | null>; write(k: string, b: Uint8Array): Promise<void>; remove(k: string): Promise<void> }>;
+  getVocalModelSpecs(wasm: WasmStudioExports): unknown;
+  getVocalModelStatuses(wasm: WasmStudioExports): unknown;
+  getRequiredCapabilities(wasm: WasmStudioExports, source: string): unknown;
+  clearTechSingerSvs(wasm: WasmStudioExports): void;
+  auditBundleLock(wasm: WasmStudioExports, bundleBytes: Uint8Array): Record<string, unknown>;
+  restoreCachedVocalModel(wasm: WasmStudioExports, store: unknown, kind: 'pocket_tts' | 'techsinger_svs', opts?: unknown): Promise<unknown>;
+  pullAndRegisterVocalModel(wasm: WasmStudioExports, store: unknown, kind: 'pocket_tts' | 'techsinger_svs', opts?: unknown): Promise<unknown>;
 }
 type WasmBindgenCallable = ((options?: WasmBindgenInitOptions | string) => Promise<unknown>) & WasmStudioExports;
 declare const wasm_bindgen: WasmBindgenCallable | undefined;
@@ -95,7 +113,7 @@ function handleCompileWorkletScriptRequest(audioPort: MessagePort, rec: Record<s
   }
 }
 const DB_NAME = 'tona_studio_db', DB_VERSION = 2, STORE_NAME = 'projects', BLOBS_STORE_NAME = 'blobs';
-const GLOBAL_USER_PRESETS_KEY = '__tona_user_device_presets__', NAMED_BLOB_INDEX_KEY = '__tona_named_blob_index__', NAMED_BLOB_PREFIX = 'named_blob:';
+const GLOBAL_USER_PRESETS_KEY = '__tona_user_device_presets__', GLOBAL_USER_SONG_PRESETS_KEY = '__tona_user_song_presets__', NAMED_BLOB_INDEX_KEY = '__tona_named_blob_index__', NAMED_BLOB_PREFIX = 'named_blob:';
 const OPFS_CAS_DIR_NAME = 'tona_cas', OPFS_PROJECTS_DIR_NAME = 'tona_projects', DEFAULT_PROJECT_ID = 'default_project', TELEMETRY_INTERVAL_MS = 50;
 let hasAttachedAudioWorkletPort = false;
 const BINARY_TELEMETRY_F32_LEN = 460, TELEM_IDX_CURRENT_BEAT = 0, TELEM_IDX_BPM = 1, TELEM_IDX_PEAK_L = 2, TELEM_IDX_PEAK_R = 3, TELEM_IDX_RMS = 4;
@@ -593,7 +611,7 @@ async function flushPendingWasmArtifacts(projectId: string, outcomeResp?: unknow
             if (knownNamedBlobKeys.delete(key)) indexChanged = true;
           } else if (item.op === 'put') {
             await saveIdbNamedBlob(key, toBinaryUint8Array(wasmInstance.tona_studio_wasm_read_persisted_blob_bytes(key)));
-            if (key !== GLOBAL_USER_PRESETS_KEY && !knownNamedBlobKeys.has(key)) { knownNamedBlobKeys.add(key); indexChanged = true; }
+            if (key !== GLOBAL_USER_PRESETS_KEY && key !== GLOBAL_USER_SONG_PRESETS_KEY && !knownNamedBlobKeys.has(key)) { knownNamedBlobKeys.add(key); indexChanged = true; }
           }
         }
         if (indexChanged) await saveIdbSnapshot(NAMED_BLOB_INDEX_KEY, JSON.stringify(Array.from(knownNamedBlobKeys)));
@@ -609,7 +627,9 @@ async function hydrateNamedBlobsForProject(projectId: string, includeGlobal: boo
       try { const arr = JSON.parse(rawIdx) as unknown; if (Array.isArray(arr)) { for (const k of arr) { if (typeof k === 'string' && k.trim()) knownNamedBlobKeys.add(k.trim()); } } }
       catch (err) { console.debug('[StudioWorker] Named blob index parse skipped:', err); } }
     const presetBytes = await loadIdbNamedBlob(GLOBAL_USER_PRESETS_KEY);
-    if (presetBytes && presetBytes.byteLength > 0) wasmInstance.tona_studio_wasm_hydrate_persisted_blob_bytes(GLOBAL_USER_PRESETS_KEY, presetBytes); }
+    if (presetBytes && presetBytes.byteLength > 0) wasmInstance.tona_studio_wasm_hydrate_persisted_blob_bytes(GLOBAL_USER_PRESETS_KEY, presetBytes);
+    const songPresetBytes = await loadIdbNamedBlob(GLOBAL_USER_SONG_PRESETS_KEY);
+    if (songPresetBytes && songPresetBytes.byteLength > 0) wasmInstance.tona_studio_wasm_hydrate_persisted_blob_bytes(GLOBAL_USER_SONG_PRESETS_KEY, songPresetBytes); }
   const prefix = `${projectId}/`, candidateKeys = new Set<string>([`${prefix}jj_repo.json`, `${prefix}preferences.json`]);
   for (const k of knownNamedBlobKeys) { if (k.startsWith(prefix)) candidateKeys.add(k); }
   for (const key of candidateKeys) {
@@ -681,6 +701,8 @@ async function loadWasmModule(resolvedUrl: string): Promise<void> {
   try {
     if (typeof workerScope.wasm_bindgen === 'undefined' && typeof wasm_bindgen === 'undefined' && typeof workerScope.importScripts === 'function') {
       workerScope.importScripts('pkg/tona_studio_wasm.js'); }
+    if (typeof (workerScope as unknown as { TonaVocalModels?: TonaVocalModelsWorkerBridge }).TonaVocalModels === 'undefined' && typeof workerScope.importScripts === 'function') {
+      try { workerScope.importScripts('vocal_models.js'); } catch (vmErr) { console.debug('[StudioWorker] vocal_models.js lazy load notice:', vmErr); } }
     const resolvedBindgen = workerScope.wasm_bindgen ?? (typeof wasm_bindgen !== 'undefined' ? wasm_bindgen : undefined);
     if (typeof resolvedBindgen === 'function') {
       const modArg = typeof fetch === 'function' || typeof caches !== 'undefined' ? await fetchWasmBytes(resolvedUrl) : resolvedUrl;
@@ -907,10 +929,23 @@ async function processWorkerMessage(event: MessageEvent<unknown>): Promise<void>
   if (switchedProject && switchedProject !== currentProjectId) {
     const rawSw = parseTypedWorkerMsg(rawData, 'switch_project') ?? parseTypedWorkerMsg(rawData, 'open_project');
     const rawCand = rawSw?.projectId ?? rawSw?.project_id ?? rawSw?.path;
+    const preserveCurrent = rawSw?.preserveCurrentSource === true;
     if (typeof rawCand === 'string' && hasExplicitCollabHash(rawCand)) markCollabSessionActive(switchedProject);
     discardInFlightProjectTakes(); await flushActiveProjectToIdb(currentProjectId); initProjectCoordination(switchedProject);
-    const [opfsHandle, idbData] = await Promise.all([acquireOpfsSyncHandle(switchedProject), loadIdbSnapshot(idbScopedKey(switchedProject))]);
-    await attachOpfsAndPickNewerState(opfsHandle, idbData, switchedProject); await hydrateNamedBlobsForProject(switchedProject, false);
+    if (preserveCurrent) {
+      const currentStateJson = wasmInstance && typeof wasmInstance.tona_studio_wasm_get_state_json === 'function'
+        ? wasmInstance.tona_studio_wasm_get_state_json()
+        : null;
+      if (currentStateJson && wasmInstance && typeof wasmInstance.tona_studio_wasm_hydrate_project_snapshot_json === 'function') {
+        wasmInstance.tona_studio_wasm_hydrate_project_snapshot_json(switchedProject, currentStateJson);
+      }
+      await rebindOpfsHandleAfterCommandSwitch(switchedProject, false);
+      await flushActiveProjectToIdb(switchedProject);
+    } else {
+      const [opfsHandle, idbData] = await Promise.all([acquireOpfsSyncHandle(switchedProject), loadIdbSnapshot(idbScopedKey(switchedProject))]);
+      await attachOpfsAndPickNewerState(opfsHandle, idbData, switchedProject);
+    }
+    await hydrateNamedBlobsForProject(switchedProject, false);
     await restoreSamplesManifestForProject(switchedProject); return; }
   let allowNewerOpfsOverride = false;
   let pendingBinaryCall: { readonly cmd: string; readonly bytes: Uint8Array; readonly metaJson: string; readonly requestId: unknown } | null = null;
@@ -967,6 +1002,59 @@ async function processWorkerMessage(event: MessageEvent<unknown>): Promise<void>
         responsePosted = true;
         workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: { status: 'ok', authenticated: collabAuthToken.length > 0 } });
         return; }
+      const vocalBridge = (workerScope as unknown as { TonaVocalModels?: TonaVocalModelsWorkerBridge }).TonaVocalModels;
+      if (wasmInstance && vocalBridge && (cmd === 'get_vocal_model_specs' || cmd === 'get_vocal_model_statuses' || cmd === 'get_required_capabilities' || cmd === 'pull_vocal_model' || cmd === 'restore_cached_vocal_model' || cmd === 'clear_vocal_model' || cmd === 'audit_bundle_lock')) {
+        if (cmd === 'get_vocal_model_specs') {
+          responsePosted = true;
+          workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: { status: 'ok', specs: vocalBridge.getVocalModelSpecs(wasmInstance) } });
+          return;
+        }
+        if (cmd === 'get_vocal_model_statuses') {
+          responsePosted = true;
+          workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: { status: 'ok', models: vocalBridge.getVocalModelStatuses(wasmInstance) } });
+          return;
+        }
+        if (cmd === 'get_required_capabilities') {
+          const srcCode = typeof reqObj.code === 'string' ? reqObj.code : (typeof reqObj.source === 'string' ? reqObj.source : '');
+          responsePosted = true;
+          workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: { status: 'ok', capabilities: vocalBridge.getRequiredCapabilities(wasmInstance, srcCode) } });
+          return;
+        }
+        if (cmd === 'clear_vocal_model') {
+          vocalBridge.clearTechSingerSvs(wasmInstance);
+          responsePosted = true;
+          workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: { status: 'ok', models: vocalBridge.getVocalModelStatuses(wasmInstance) } });
+          return;
+        }
+        if (cmd === 'audit_bundle_lock') {
+          const rawBundle = toBinaryUint8Array(reqObj.bundle_bytes ?? reqObj.byte_data ?? reqObj.bytes);
+          responsePosted = true;
+          workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: { status: 'ok', audit: vocalBridge.auditBundleLock(wasmInstance, rawBundle) } });
+          return;
+        }
+        const rawKind = typeof reqObj.kind === 'string' ? reqObj.kind : (typeof reqObj.model === 'string' ? reqObj.model : '');
+        if (rawKind !== 'pocket_tts' && rawKind !== 'techsinger_svs') {
+          postBridgeError(`Unknown vocal model kind '${rawKind}'`);
+          return;
+        }
+        const opfsStore = await vocalBridge.createOpfsVocalModelStore();
+        const onProgress = (progress: unknown): void => {
+          workerScope.postMessage({ type: 'vocal_model_progress', requestId: msgRec.requestId, progress });
+        };
+        const lockedFiles = reqObj.locked_files && typeof reqObj.locked_files === 'object' ? (reqObj.locked_files as Readonly<Record<string, string>>) : undefined;
+        const modelStatus = cmd === 'restore_cached_vocal_model'
+          ? await vocalBridge.restoreCachedVocalModel(wasmInstance, opfsStore, rawKind, { lockedFiles, onProgress })
+          : await vocalBridge.pullAndRegisterVocalModel(wasmInstance, opfsStore, rawKind, {
+              repoOverride: typeof reqObj.repo === 'string' ? reqObj.repo : undefined,
+              revisionOverride: typeof reqObj.revision === 'string' ? reqObj.revision : undefined,
+              lockedFiles,
+              authToken: typeof reqObj.hf_token === 'string' ? reqObj.hf_token : undefined,
+              onProgress,
+            });
+        responsePosted = true;
+        workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response: { status: 'ok', model_status: modelStatus } });
+        return;
+      }
       if (cmd === 'start_recording' || cmd === 'record' || cmd === 'toggle_record') { cancelledTakeKeys.clear(); rejectOrphanedStopAfterSwitch = false; }
       const rawSampleName = typeof reqObj.sample_name === 'string' ? reqObj.sample_name : (typeof reqObj.sample_path === 'string' ? reqObj.sample_path : (typeof reqObj.track_id === 'string' ? reqObj.track_id : ''));
       if (cmd === 'load_custom_sample_wav' && rawSampleName.trim()) {

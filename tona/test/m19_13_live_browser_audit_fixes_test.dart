@@ -252,7 +252,7 @@ void main() {
       expect(
         audioTs,
         contains(
-          'if (state.isPlaying) workletNode.port.postMessage({ type: "set_playing", playing: true, bpm: state.currentBpm',
+          'if (state.isPlaying && !sentPlay && !(deferPlay && sync.active)) node.port.postMessage({ type: "set_playing", playing: true, bpm: state.currentBpm',
         ),
       );
 

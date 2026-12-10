@@ -136,8 +136,16 @@ where
             .observe(
                 move |trigger: On<'_, '_, PointerClick>,
                       disabled_q: Query<'_, '_, &UiDisabled>,
+                      arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
                       messages: Option<ResMut<'_, Messages<M>>>| {
                     if trigger.button != PointerButton::Primary {
+                        return;
+                    }
+                    if crate::touch::should_suppress_touch_click(
+                        trigger.pointer.id,
+                        trigger.entity,
+                        arena.as_deref(),
+                    ) {
                         return;
                     }
                     if disabled_q.get(trigger.entity).is_ok_and(|d| d.0) {

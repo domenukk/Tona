@@ -505,10 +505,8 @@ lead [C3]
         with_sub_drum.new_source
     );
     assert!(
-        with_sub_drum
-            .new_source
-            .contains("inst_4x4_sub_drum [X _ _ _] * 4"),
-        "{}",
+        !with_sub_drum.new_source.contains("inst_4x4_sub_drum ["),
+        "spawned track should start with a clean empty lane:\n{}",
         with_sub_drum.new_source
     );
 }

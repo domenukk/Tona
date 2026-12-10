@@ -49,10 +49,12 @@ fn test_focus_ring_uses_ui_global_transform_hidpi_and_converges_without_churn() 
         .focus_ring_entity
         .unwrap();
     let ring_node = app.world().get::<Node>(ring).unwrap();
-    assert_eq!(ring_node.left, Val::Px(50.0));
-    assert_eq!(ring_node.top, Val::Px(30.0));
+    let ring_tf = app.world().get::<UiTransform>(ring).unwrap();
+    assert_eq!(ring_node.left, Val::Px(0.0));
+    assert_eq!(ring_node.top, Val::Px(0.0));
     assert_eq!(ring_node.width, Val::Px(120.0));
     assert_eq!(ring_node.height, Val::Px(40.0));
+    assert_eq!(ring_tf.translation, Val2::px(50.0, 30.0));
 
     app.world_mut().clear_trackers();
     app.world_mut().run_schedule(Update);
@@ -60,6 +62,13 @@ fn test_focus_ring_uses_ui_global_transform_hidpi_and_converges_without_churn() 
         !app.world()
             .entity(ring)
             .get_ref::<Node>()
+            .unwrap()
+            .is_changed()
+    );
+    assert!(
+        !app.world()
+            .entity(ring)
+            .get_ref::<UiTransform>()
             .unwrap()
             .is_changed()
     );
@@ -74,17 +83,33 @@ fn test_focus_ring_uses_ui_global_transform_hidpi_and_converges_without_churn() 
     app.world_mut()
         .resource_mut::<FocusManager>()
         .focused_entity = Some(target_b);
+    app.world_mut()
+        .resource_mut::<Time>()
+        .advance_by(Duration::from_millis(16));
+    app.world_mut().run_schedule(Update);
+    // Size snaps once on target change; subsequent glide frames produce ZERO Taffy Node mutations!
+    app.world_mut().clear_trackers();
     for _ in 0..8 {
         app.world_mut()
             .resource_mut::<Time>()
             .advance_by(Duration::from_millis(120));
         app.world_mut().run_schedule(Update);
+        assert!(
+            !app.world()
+                .entity(ring)
+                .get_ref::<Node>()
+                .unwrap()
+                .is_changed(),
+            "FocusRingVisual glide must animate purely via GPU UiTransform"
+        );
     }
     let settled = app.world().get::<Node>(ring).unwrap();
-    assert_eq!(settled.left, Val::Px(200.0));
-    assert_eq!(settled.top, Val::Px(115.0));
+    let settled_tf = app.world().get::<UiTransform>(ring).unwrap();
+    assert_eq!(settled.left, Val::Px(0.0));
+    assert_eq!(settled.top, Val::Px(0.0));
     assert_eq!(settled.width, Val::Px(80.0));
     assert_eq!(settled.height, Val::Px(30.0));
+    assert_eq!(settled_tf.translation, Val2::px(200.0, 115.0));
 }
 
 #[test]
@@ -410,4 +435,177 @@ fn gamepad_navigation_captures_slider_axis_cycles_bumpers_and_respects_scope() {
         .drain()
         .count();
     assert_eq!(cancel_count, 1);
+}
+
+#[test]
+fn gate_r_focus_ring_suppresses_slanted_contours_and_matches_pill_radius() {
+    use vut_core::{ShapeContour, StylizedSurfaceSpec};
+
+    use crate::surfaces::contour::ContourSurface;
+
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, crate::VutPlugin));
+    app.update();
+
+    let slanted_btn = app
+        .world_mut()
+        .spawn((
+            Node {
+                width: Val::Px(160.0),
+                height: Val::Px(40.0),
+                ..default()
+            },
+            ComputedNode {
+                size: Vec2::new(160.0, 40.0),
+                inverse_scale_factor: 1.0,
+                ..Default::default()
+            },
+            UiGlobalTransform::from_xy(100.0, 80.0),
+            Visibility::Inherited,
+            TabIndex(1),
+            ContourSurface::new(StylizedSurfaceSpec::from_contour(
+                ShapeContour::SlantedParallelogram {
+                    skew_tan: 0.25,
+                    radius_px: 6.0,
+                },
+            )),
+        ))
+        .id();
+
+    let pill_btn = app
+        .world_mut()
+        .spawn((
+            Node {
+                width: Val::Px(160.0),
+                height: Val::Px(36.0),
+                ..default()
+            },
+            ComputedNode {
+                size: Vec2::new(160.0, 36.0),
+                inverse_scale_factor: 1.0,
+                ..Default::default()
+            },
+            UiGlobalTransform::from_xy(100.0, 140.0),
+            Visibility::Inherited,
+            TabIndex(2),
+            ContourSurface::new(StylizedSurfaceSpec::from_contour(ShapeContour::Pill)),
+        ))
+        .id();
+
+    {
+        let mut fm = app.world_mut().resource_mut::<FocusManager>();
+        fm.focused_entity = Some(slanted_btn);
+        fm.focus_visible = true;
+        fm.ring_style = FocusRingStyle::TonalGlow;
+    }
+    app.update();
+    let ring_ent = app
+        .world()
+        .resource::<FocusManager>()
+        .focus_ring_entity
+        .expect("focus ring entity");
+    assert_eq!(
+        *app.world().get::<Visibility>(ring_ent).expect("ring vis"),
+        Visibility::Hidden,
+        "SlantedParallelogram must suppress axis-aligned rectangular focus overlay"
+    );
+
+    // Focusing a Pill ContourSurface displays the focus ring with exact half-height radius (18 px).
+    {
+        let mut fm = app.world_mut().resource_mut::<FocusManager>();
+        fm.focused_entity = Some(pill_btn);
+        fm.focus_visible = true;
+    }
+    app.update();
+    assert_eq!(
+        *app.world().get::<Visibility>(ring_ent).expect("ring vis"),
+        Visibility::Inherited
+    );
+    let ring_node = app.world().get::<Node>(ring_ent).expect("ring node");
+    assert_eq!(ring_node.border_radius, BorderRadius::all(Val::Px(18.0)));
+}
+
+#[test]
+fn gate_r_focus_ring_respects_contour_hit_mask_and_clamps_oversized_chamfer() {
+    use vut_core::ShapeContour;
+
+    use crate::surfaces::contour::ContourHitMask;
+
+    let mut app = App::new();
+    app.add_plugins((MinimalPlugins, crate::VutPlugin));
+    app.update();
+
+    let glass_slanted = app
+        .world_mut()
+        .spawn((
+            Node {
+                width: Val::Px(160.0),
+                height: Val::Px(36.0),
+                ..default()
+            },
+            ComputedNode {
+                size: Vec2::new(160.0, 36.0),
+                inverse_scale_factor: 1.0,
+                ..Default::default()
+            },
+            UiGlobalTransform::from_xy(100.0, 80.0),
+            Visibility::Inherited,
+            TabIndex(1),
+            ContourHitMask::new(ShapeContour::SlantedParallelogram {
+                skew_tan: 0.25,
+                radius_px: 6.0,
+            }),
+        ))
+        .id();
+
+    let glass_chamfered = app
+        .world_mut()
+        .spawn((
+            Node {
+                width: Val::Px(160.0),
+                height: Val::Px(36.0),
+                ..default()
+            },
+            ComputedNode {
+                size: Vec2::new(160.0, 36.0),
+                inverse_scale_factor: 1.0,
+                ..Default::default()
+            },
+            UiGlobalTransform::from_xy(100.0, 140.0),
+            Visibility::Inherited,
+            TabIndex(2),
+            ContourHitMask::new(ShapeContour::ChamferedOctagon { chamfer_px: 120.0 }),
+        ))
+        .id();
+
+    {
+        let mut fm = app.world_mut().resource_mut::<FocusManager>();
+        fm.focused_entity = Some(glass_slanted);
+        fm.focus_visible = true;
+        fm.ring_style = FocusRingStyle::TonalGlow;
+    }
+    app.update();
+    let ring_ent = app
+        .world()
+        .resource::<FocusManager>()
+        .focus_ring_entity
+        .expect("focus ring entity");
+    assert_eq!(
+        *app.world().get::<Visibility>(ring_ent).expect("ring vis"),
+        Visibility::Hidden,
+        "Glass-contoured ContourHitMask SlantedParallelogram must suppress rectangular focus overlay"
+    );
+
+    {
+        let mut fm = app.world_mut().resource_mut::<FocusManager>();
+        fm.focused_entity = Some(glass_chamfered);
+        fm.focus_visible = true;
+    }
+    app.update();
+    assert_eq!(
+        *app.world().get::<Visibility>(ring_ent).expect("ring vis"),
+        Visibility::Inherited
+    );
+    let ring_node = app.world().get::<Node>(ring_ent).expect("ring node");
+    assert_eq!(ring_node.border_radius, BorderRadius::all(Val::Px(18.0)));
 }

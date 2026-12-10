@@ -164,10 +164,7 @@ pub fn sync_slider_visuals(
             if let Some(ro_ent) = parts.readout
                 && let Ok((_, mut text)) = readouts.get_mut(ro_ent)
             {
-                let formatted = state.format_value();
-                if text.as_ref().0 != formatted {
-                    text.0 = formatted;
-                }
+                sync_slider_readout_text(state, &mut text);
             }
         } else {
             any_legacy = true;
@@ -201,10 +198,37 @@ pub fn sync_slider_visuals(
             continue;
         };
         if let Ok(state) = all_sliders.get(readout.slider_entity) {
-            let formatted = state.format_value();
-            if text.as_ref().0 != formatted {
-                text.0 = formatted;
-            }
+            sync_slider_readout_text(state, &mut text);
+        }
+    }
+}
+
+pub(super) fn sync_slider_a11y(
+    state: &SliderState,
+    a11y: &mut Mut<'_, A11yNode>,
+    value_now: Option<f32>,
+) {
+    let mut stack = crate::widgets::StackFmt::<48>::new();
+    match state.write_value_into(&mut stack) {
+        Ok(()) => crate::widgets::sync_a11y_value_str(a11y, value_now, stack.as_str()),
+        Err(err) => {
+            tracing::trace!("StackFmt overflow for Slider a11y: {err}");
+            let heap = state.format_value();
+            crate::widgets::sync_a11y_value_str(a11y, value_now, heap.as_str());
+        }
+    }
+}
+
+fn sync_slider_readout_text(state: &SliderState, text: &mut Mut<'_, Text>) {
+    let mut stack = crate::widgets::StackFmt::<48>::new();
+    match state.write_value_into(&mut stack) {
+        Ok(()) => {
+            crate::widgets::sync_text_in_place(text, stack.as_str());
+        }
+        Err(err) => {
+            tracing::trace!("StackFmt overflow for Slider readout: {err}");
+            let heap = state.format_value();
+            crate::widgets::sync_text_in_place(text, heap.as_str());
         }
     }
 }

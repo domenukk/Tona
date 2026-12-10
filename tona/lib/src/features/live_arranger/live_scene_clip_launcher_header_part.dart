@@ -17,28 +17,29 @@ extension _LiveSceneClipLauncherHeaderExt on _LiveSceneClipLauncherGridState {
             borderRadius: BorderRadius.circular(5.0),
             child: Container(
               key: const Key('live_launcher_add_scene_badge'),
-              width: tableW,
               height: 28.0,
-              padding: const EdgeInsets.symmetric(horizontal: 10.0),
+              padding: const EdgeInsets.symmetric(horizontal: 12.0),
               decoration: BoxDecoration(
                 color: theme.card,
                 borderRadius: BorderRadius.circular(5.0),
               ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  '+ Add Scene',
-                  style: TextStyle(
-                    fontFamily: AppConstants.monoFontFamily,
-                    fontSize: 10.0,
-                    height: 1.0,
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
-                    color: theme.secondaryText,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    '+ Add Scene',
+                    style: TextStyle(
+                      fontFamily: AppConstants.monoFontFamily,
+                      fontSize: 10.0,
+                      height: 1.0,
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                      color: theme.secondaryText,
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           ),

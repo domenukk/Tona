@@ -42,6 +42,8 @@ pub mod engine;
 pub mod events;
 /// Fast math approximations suitable for real-time DSP.
 pub mod fast_math;
+/// Wait-free zero-allocation AAA game-audio primitives (adaptive stems, HDR windowing, spatial-3D).
+pub mod game_audio;
 /// Audio graph: nodes, wires, ports, and parameters.
 pub mod graph;
 pub mod hw;
@@ -139,8 +141,8 @@ pub mod tuning;
 #[cfg(feature = "simd")]
 pub mod wasm_dsp;
 
-/// WebAssembly JavaScript API bindings.
-#[cfg(target_arch = "wasm32")]
+/// Opt-in WebAssembly JavaScript API bindings (`feature = "wasm"`).
+#[cfg(all(target_arch = "wasm32", feature = "wasm"))]
 pub mod wasm_api;
 
 /// Network peer tempo and beat-phase synchronization.
@@ -231,7 +233,7 @@ pub extern crate wide;
 /// Returns the current instant for CPU timing measurement.
 ///
 /// Works on both native (`std::time::Instant`) and WASM (`performance.now()`).
-#[cfg(any(feature = "std", target_arch = "wasm32"))]
+#[cfg(feature = "std")]
 #[inline]
 #[must_use]
 pub fn instant_now() -> instant::Instant {
@@ -239,7 +241,7 @@ pub fn instant_now() -> instant::Instant {
 }
 
 /// Returns the elapsed time in microseconds since the given instant.
-#[cfg(any(feature = "std", target_arch = "wasm32"))]
+#[cfg(feature = "std")]
 #[inline]
 #[must_use]
 pub fn instant_elapsed_us(start: instant::Instant) -> u64 {

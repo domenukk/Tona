@@ -1,4 +1,5 @@
 import initWasm, { WasmModularGraph } from '../pkg/tonband_wasm.js';
+import { AUDIO_LIFECYCLE_FADE_WAIT_MS, bindAudioLifecycleFade, createOutputFadeGain, fadeOutAndSuspend, fadeOutForUnload, resumeAndFadeIn, } from '../shared/audio_fade.js';
 import { installWorkletPolyfills } from '../shared/worklet_polyfills.js';
 const WASM_BINARY_URL = new URL('../pkg/tonband_wasm_bg.wasm', import.meta.url).toString();
 const WORKLET_MODULE_URL = new URL('./worklet_processor.js', import.meta.url).toString();
@@ -57,9 +58,12 @@ class AudioEngineEmbedController {
     localResIdx = -1;
     localReverbMixIdx = -1;
     audioCtx = null;
+    outputGain = null;
     workletNode = null;
+    unbindLifecycleFade = null;
     workletReady = false;
     workletPlaying = false;
+    playbackOpId = 0;
     workletTelemetryFrames = 0;
     resizeObserver = null;
     cutoffHz = DEFAULT_CUTOFF_HZ;
@@ -88,8 +92,14 @@ class AudioEngineEmbedController {
         this.activeVoices = this.localGraph.active_voice_count();
         this.bindDomControls();
         this.observeCanvasResize();
-        window.addEventListener('pagehide', () => {
-            this.dispose();
+        this.unbindLifecycleFade?.();
+        this.unbindLifecycleFade = bindAudioLifecycleFade({
+            getContext: () => this.audioCtx,
+            getGainNode: () => this.outputGain,
+            shouldResumeOnVisible: () => this.workletPlaying,
+            onPageHide: () => {
+                this.dispose(true);
+            },
         });
         this.updateDomReadouts('Engine Ready', 'neutral');
         this.drawScope();
@@ -118,6 +128,7 @@ class AudioEngineEmbedController {
         if (!this.wasmBytes) {
             throw new Error('WASM binary has not been loaded yet');
         }
+        const opId = ++this.playbackOpId;
         if (!this.audioCtx) {
             const ctx = new AudioContext({ latencyHint: 'interactive' });
             await installWorkletPolyfills(ctx);
@@ -175,21 +186,22 @@ class AudioEngineEmbedController {
                         reject(new Error(msg.message));
                     }
                 };
-                node.connect(ctx.destination);
+                const gainNode = createOutputFadeGain(ctx);
+                node.connect(gainNode);
+                this.outputGain = gainNode;
                 this.workletNode = node;
             });
             this.audioCtx = ctx;
             await readyPromise;
-        }
-        if (this.audioCtx.state !== 'running') {
-            try {
-                await this.audioCtx.resume();
-            }
-            catch (err) {
-                console.warn('AudioContext resume deferred until user gesture:', err);
+            if (opId !== this.playbackOpId) {
+                return this.getState();
             }
         }
-        this.workletPlaying = this.audioCtx.state === 'running';
+        const resumed = await resumeAndFadeIn(this.audioCtx, this.outputGain);
+        if (opId !== this.playbackOpId) {
+            return this.getState();
+        }
+        this.workletPlaying = resumed;
         this.postToWorklet({ type: 'set_playing', playing: this.workletPlaying });
         this.syncStartButtonDom();
         this.updateDomReadouts(this.workletPlaying ? 'AudioWorklet Active' : 'AudioWorklet Paused', this.workletPlaying ? 'active' : 'neutral');
@@ -200,14 +212,18 @@ class AudioEngineEmbedController {
             return this.startAudioWorklet();
         }
         if (this.workletPlaying && this.audioCtx.state === 'running') {
+            const opId = ++this.playbackOpId;
             this.workletPlaying = false;
-            this.postToWorklet({ type: 'set_playing', playing: false });
             try {
-                await this.audioCtx.suspend();
+                await fadeOutAndSuspend(this.audioCtx, this.outputGain);
             }
             catch (err) {
                 console.warn('AudioContext suspend warning:', err);
             }
+            if (opId !== this.playbackOpId || this.workletPlaying) {
+                return this.getState();
+            }
+            this.postToWorklet({ type: 'set_playing', playing: false });
             this.syncStartButtonDom();
             this.updateDomReadouts('AudioWorklet Paused', 'neutral');
             return this.getState();
@@ -421,24 +437,47 @@ class AudioEngineEmbedController {
         this.updateDomReadouts();
         this.drawScope();
     }
-    dispose() {
+    dispose(immediateUnload = false) {
+        this.unbindLifecycleFade?.();
+        this.unbindLifecycleFade = null;
         if (this.resizeObserver) {
             this.resizeObserver.disconnect();
             this.resizeObserver = null;
         }
-        if (this.workletNode) {
-            this.workletNode.port.onmessage = null;
-            this.workletNode.disconnect();
-            this.workletNode = null;
-        }
+        const node = this.workletNode;
+        this.workletNode = null;
+        const gain = this.outputGain;
+        this.outputGain = null;
+        const ctx = this.audioCtx;
+        this.audioCtx = null;
         this.workletReady = false;
         this.workletPlaying = false;
-        if (this.audioCtx) {
-            const ctx = this.audioCtx;
-            this.audioCtx = null;
-            void ctx.close().catch((err) => {
-                console.warn('AudioContext close warning:', err);
-            });
+        if (node) {
+            node.port.onmessage = null;
+        }
+        if (ctx) {
+            const wasRunning = ctx.state === 'running';
+            fadeOutForUnload(ctx, gain);
+            const finalizeAudio = () => {
+                if (node) {
+                    node.disconnect();
+                }
+                if (gain) {
+                    gain.disconnect();
+                }
+                void ctx.close().catch((err) => {
+                    console.warn('AudioContext close warning:', err);
+                });
+            };
+            if (wasRunning && !immediateUnload) {
+                window.setTimeout(finalizeAudio, AUDIO_LIFECYCLE_FADE_WAIT_MS);
+            }
+            else {
+                finalizeAudio();
+            }
+        }
+        else if (node) {
+            node.disconnect();
         }
         if (this.localGraph) {
             this.localGraph.free();

@@ -26,9 +26,9 @@ const KNOB_VALUE_FONT_SIZE: f32 = 12.2;
 /// Font size for compact 5+ char numeric readouts (`440Hz`, `-22.0`, `12.0k`).
 const KNOB_VALUE_FONT_SIZE_LONG: f32 = 10.6;
 /// Font size for the parameter name label below the rotary dial.
-const KNOB_LABEL_FONT_SIZE: f32 = 11.6;
-/// Laser-etched dark technical ink color for parameter labels on the aluminum faceplate.
-const KNOB_LABEL_COLOR: Color = Theme::INK_PRIMARY;
+const KNOB_LABEL_FONT_SIZE: f32 = 11.2;
+/// Refined technical secondary ink for parameter labels beneath rotary dials.
+const KNOB_LABEL_COLOR: Color = Theme::INK_SECONDARY;
 /// Maximum time window (seconds) between two taps/clicks to reset a knob to `default_value`.
 const KNOB_DOUBLE_TAP_RESET_SECS: f32 = 0.32;
 /// Maximum number of characters displayed in a knob label.
@@ -62,9 +62,9 @@ pub const KNOB_VALUE_DEFAULT: Color = Color::srgb(0.99, 0.995, 1.0);
 pub const KNOB_ACTIVE_ACCENT: Color = Theme::ACCENT_PRIMARY;
 /// Ultra-high-contrast warm ivory readout color inside the recessed OLED cap when modified.
 pub const KNOB_VALUE_ACTIVE: Color = Color::srgb(1.0, 0.92, 0.74);
-const KNOB_BYPASSED_RING: Color = Color::srgba(0.28, 0.30, 0.35, 0.65);
-const KNOB_BYPASSED_NEEDLE: Color = Color::srgb(0.48, 0.51, 0.57);
-const KNOB_BYPASSED_VALUE: Color = Color::srgb(0.56, 0.59, 0.65);
+const KNOB_BYPASSED_RING: Color = Color::srgba(0.24, 0.23, 0.21, 0.65);
+const KNOB_BYPASSED_NEEDLE: Color = Color::srgb(0.42, 0.40, 0.37);
+const KNOB_BYPASSED_VALUE: Color = Color::srgb(0.49, 0.46, 0.43);
 
 /// Precomputed display unit classification for zero-allocation knob value formatting.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default, Reflect)]
@@ -1055,25 +1055,37 @@ impl Plugin for KnobPlugin {
         app.register_type::<KnobValueUnit>()
             .init_resource::<PendingEncoderSyncs>()
             .add_message::<bevy::input::keyboard::KeyboardInput>()
-            .add_message::<bevy::input::mouse::MouseWheel>()
-            .add_systems(
+            .add_message::<bevy::input::mouse::MouseWheel>();
+        if !app.is_plugin_added::<vut::widgets::VutWidgetsPlugin>() {
+            app.add_systems(
                 Update,
                 (
-                    hydrate_knob_value_mono_font,
-                    restore_knob_values,
                     vut::widgets::input_control::handle_fader_and_encoder_keyboard_and_direct_entry,
                     vut::widgets::input_control::sync_direct_entry_badges,
                     vut::widgets::input_control::handle_fader_and_encoder_mouse_wheel,
                     vut::widgets::encoder::update_encoder_momentum,
                     vut::widgets::encoder::update_encoder_animations,
-                    sync_encoder_to_knob,
-                    sync_knob_to_encoder,
-                    update_knob_value_text,
                     vut::widgets::encoder::sync_encoder_visual_rotation,
-                    handle_knob_parameter_updates,
                 )
                     .chain(),
             );
+        }
+        app.add_systems(
+            Update,
+            (
+                hydrate_knob_value_mono_font,
+                restore_knob_values,
+                sync_encoder_to_knob
+                    .after(vut::widgets::input_control::handle_fader_and_encoder_keyboard_and_direct_entry)
+                    .after(vut::widgets::input_control::handle_fader_and_encoder_mouse_wheel)
+                    .after(vut::widgets::encoder::update_encoder_animations),
+                sync_knob_to_encoder,
+                update_knob_value_text,
+                handle_knob_parameter_updates
+                    .after(vut::widgets::encoder::sync_encoder_visual_rotation),
+            )
+                .chain(),
+        );
     }
 }
 

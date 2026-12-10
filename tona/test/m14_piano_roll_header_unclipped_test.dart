@@ -174,10 +174,10 @@ void main() {
             );
           }
 
-          // Verify tapping piano_roll_stamp_m9_btn stamps the m9 chord into the active sequence
+          // Verify tapping piano_roll_stamp_m9_btn stamps the m9 chord anchored on step 0's D2 root
           await tester.tap(find.byKey(const Key('piano_roll_stamp_m9_btn')));
           await tester.pumpAndSettle();
-          expect(controller.sourceCode, contains('<D3 F3 A3 C4 E4>'));
+          expect(controller.sourceCode, contains('<D2 F2 A2 C3 E3>'));
           expect(controller.lens.diagnostics, isEmpty);
         },
       );

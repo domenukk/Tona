@@ -146,10 +146,18 @@ impl HasModifier for ToastHost {
 }
 
 fn on_toast_action_click(
-    _: On<'_, '_, PointerClick>,
+    trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     mut queue: ResMut<'_, ToastQueue>,
     mut out: MessageWriter<'_, ToastActionTriggered>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     if let Some((req, _)) = queue.active.take() {
         out.write(ToastActionTriggered { id: req.id });
     }
@@ -287,7 +295,12 @@ pub(crate) fn update_toast_host(
     mut announcer: Option<ResMut<'_, A11yAnnouncer>>,
     mut q: ToastHostQueries<'_, '_>,
 ) {
-    let dt = time.delta_secs().max(0.0);
+    let raw_dt = time.delta_secs();
+    let dt = if raw_dt.is_finite() {
+        raw_dt.clamp(0.0, 0.1)
+    } else {
+        0.0
+    };
     if queue.as_ref().active.is_some()
         && let Some((_, ref mut rem)) = queue.active
     {

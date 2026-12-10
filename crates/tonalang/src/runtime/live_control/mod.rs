@@ -272,6 +272,10 @@ impl AudioRuntime {
     /// Immediately seeks the live playhead to `target_beat`, silencing in-flight MIDI voices
     /// cleanly and advancing `next_event_idx` to the first event at or after `target_beat`.
     pub fn seek_to_beat(&mut self, target_beat: f64) {
+        self.seek_to_beat_inner(target_beat, true);
+    }
+
+    fn seek_to_beat_inner(&mut self, target_beat: f64, retrigger_frozen_stems: bool) {
         let clamped_beat = target_beat.max(0.0);
         let loop_len = self
             .current_graph
@@ -353,8 +357,44 @@ impl AudioRuntime {
         );
         self.metronome.seek_sample(self.metronome_sample_pos);
 
+        if retrigger_frozen_stems && resolved_beat > 1.0e-6 {
+            self.retrigger_spanning_frozen_stems_at(resolved_beat);
+        }
         let cmd_rx = sender.receiver();
         self.context.state.process_incoming_commands(&cmd_rx);
+    }
+
+    /// Re-triggers spanning `__frozen_stem_*` clips at `target_beat` so cold `seek_to_beat`
+    /// resumes frozen tracks mid-song with sample-accurate `sample_start` offset.
+    fn retrigger_spanning_frozen_stems_at(&mut self, target_beat: f64) {
+        let prefix_end = self
+            .sorted_events
+            .partition_point(|ev| ev.time_in_beats < target_beat - 1.0e-6);
+        let saved_idx = self.next_event_idx;
+        let saved_beat = self.current_beat;
+        for idx in 0..prefix_end {
+            if !self.sorted_events[idx]
+                .target_id
+                .starts_with(crate::workspace::freeze::FROZEN_NODE_PREFIX)
+                || self.sorted_events[idx].event_type != EVENT_NOTE_ON
+            {
+                continue;
+            }
+            let ev_time = self.sorted_events[idx].time_in_beats;
+            let dur = self.sorted_events[idx]
+                .params
+                .get(PARAM_DURATION_BEATS)
+                .or_else(|| self.sorted_events[idx].params.get("duration"))
+                .and_then(serde_json::Value::as_f64)
+                .unwrap_or(0.5);
+            if ev_time + dur > target_beat + 1.0e-6 {
+                self.current_beat = target_beat;
+                self.next_event_idx = idx;
+                self.dispatch_note_on_with_seek_offset(idx, target_beat);
+            }
+        }
+        self.current_beat = saved_beat;
+        self.next_event_idx = saved_idx;
     }
 
     /// Re-triggers active audio clips and sustained notes spanning `target_beat`
@@ -416,8 +456,7 @@ impl AudioRuntime {
         const PREROLL_BLOCK_FRAMES: usize = 256;
         const MASTER_LOOKAHEAD_PRIME_FRAMES: usize = 1024;
         const MIN_PREROLL_FOR_EARLY_PRIME: usize = 20_480;
-        let mut scratch_l = [0.0_f32; PREROLL_BLOCK_FRAMES];
-        let mut scratch_r = [0.0_f32; PREROLL_BLOCK_FRAMES];
+        let mut scratch = [0.0_f32; PREROLL_BLOCK_FRAMES * super::STEREO_CHANNELS];
         let prime_tail = if warm_start_frame > 0 && total_preroll >= MIN_PREROLL_FOR_EARLY_PRIME {
             MASTER_LOOKAHEAD_PRIME_FRAMES
         } else {
@@ -426,7 +465,7 @@ impl AudioRuntime {
         let mut head_left = total_preroll.saturating_sub(prime_tail);
         while head_left > 0 {
             let chunk = head_left.min(PREROLL_BLOCK_FRAMES);
-            self.process(&mut scratch_l[..chunk], &mut scratch_r[..chunk]);
+            self.render_preroll_chunk(chunk, &mut scratch);
             head_left -= chunk;
         }
         if prime_tail == 0 {
@@ -441,10 +480,21 @@ impl AudioRuntime {
         let mut tail_left = prime_tail;
         while tail_left > 0 {
             let chunk = tail_left.min(PREROLL_BLOCK_FRAMES);
-            self.process(&mut scratch_l[..chunk], &mut scratch_r[..chunk]);
+            self.render_preroll_chunk(chunk, &mut scratch);
             tail_left -= chunk;
         }
         true
+    }
+
+    /// Renders a single discarded warm-seek preroll chunk using direct interleaved stereo output
+    /// whenever visualization telemetry and post-mix overlays are inactive.
+    pub(super) fn render_preroll_chunk(&mut self, frames: usize, scratch: &mut [f32]) {
+        if self.can_use_direct_interleaved() {
+            self.process_interleaved_direct(&mut scratch[..frames * super::STEREO_CHANNELS]);
+        } else {
+            let (left, right) = scratch.split_at_mut(frames);
+            self.process(left, &mut right[..frames]);
+        }
     }
 
     /// Seeks the playhead to `target_beat` with a bounded **Tail-Window Warm Pre-Roll** of `tail_beats`.
@@ -460,7 +510,7 @@ impl AudioRuntime {
             clamped_beat
         };
         if tail_beats <= 0.0 || resolved_beat <= 1e-6 {
-            self.seek_to_beat(resolved_beat);
+            self.seek_to_beat_inner(resolved_beat, false);
             if resolved_beat > 1e-6 {
                 self.retrigger_spanning_clips_at(resolved_beat);
                 let cmd_rx = self.context.command_sender().receiver();
@@ -479,9 +529,10 @@ impl AudioRuntime {
         let delta_per_256 = (256.0 / f64::from(self.sample_rate)) * beats_per_sec;
         let warm_start_beat = (warm_start_frame / 256) as f64 * delta_per_256;
 
-        let (prev_running, prev_spectrum, prev_rt, prev_bypass) = (
+        let (prev_running, prev_spectrum, prev_scope, prev_rt, prev_bypass) = (
             self.is_running,
             self.enable_spectrum,
+            self.enable_scope,
             self.context.state.realtime_safety_checks,
             self.context.state.auto_bypass_active,
         );
@@ -496,10 +547,18 @@ impl AudioRuntime {
         self.active_glides.clear();
         self.commit_pending_quantized_events_if_due(true);
 
-        for auto_idx in 0..self.automations.len() {
-            let end_beat = self.automations[auto_idx].end_beat;
-            let superseded = self.automations[auto_idx].superseded_at_beat;
-            if end_beat <= warm_start_beat && end_beat <= superseded {
+        if !self.automations.is_empty() {
+            let mut end_beats: Vec<f64> = self
+                .automations
+                .iter()
+                .filter_map(|auto| {
+                    let end = auto.end_beat;
+                    (end <= warm_start_beat && end <= auto.superseded_at_beat).then_some(end)
+                })
+                .collect();
+            end_beats.sort_by(f64::total_cmp);
+            end_beats.dedup_by(|a, b| (*a - *b).abs() <= 1.0e-9);
+            for end_beat in end_beats {
                 self.current_beat = end_beat;
                 self.evaluate_automation_curves();
             }
@@ -515,13 +574,13 @@ impl AudioRuntime {
 
         for idx in 0..warm_start_idx {
             let ev_time = self.sorted_events[idx].time_in_beats;
-            let ev_type = self.sorted_events[idx].event_type.clone();
             self.current_beat = ev_time;
             self.next_event_idx = idx;
 
-            if ev_type == EVENT_SIDECHAIN {
+            let ev_kind = self.sorted_events[idx].event_type.as_str();
+            if ev_kind == EVENT_SIDECHAIN {
                 self.dispatch_sidechain_event();
-            } else if ev_type == EVENT_NOTE_ON {
+            } else if ev_kind == EVENT_NOTE_ON {
                 let dur = self.sorted_events[idx]
                     .params
                     .get(PARAM_DURATION_BEATS)
@@ -531,69 +590,76 @@ impl AudioRuntime {
                 if ev_time + dur > warm_start_beat + 1e-3 {
                     self.dispatch_note_on_with_seek_offset(idx, warm_start_beat);
                 } else {
-                    let target_id = self.sorted_events[idx].target_id.clone();
-                    if let Some(&node_id) = self.name_to_node_id.get(&target_id) {
-                        let canonical = self
-                            .current_graph
-                            .as_ref()
-                            .and_then(|g| g.nodes.get(&target_id))
-                            .map_or_else(String::new, |n| resolve_canonical_module(&n.module_type));
-                        let params = self.sorted_events[idx].params.clone();
-                        let (midi_num, _) = self.resolve_event_midi_note(&target_id, &params);
-                        self.apply_step_parameter_locks(
-                            &target_id, node_id, &canonical, midi_num, &params,
-                        );
-                        if canonical == MODULE_DRUM_MACHINE {
-                            let vel = params
-                                .get(PARAM_VELOCITY)
-                                .and_then(serde_json::Value::as_f64)
-                                .unwrap_or(0.8) as f32;
-                            if let Some(&dense_id) =
-                                self.context.state.node_id_to_dense.get(&node_id)
-                                && let Some(Some(node)) = self.context.state.nodes.get_mut(dense_id)
-                                && let Some(drum) =
-                                    node.as_any_mut().downcast_mut::<DrumMachineNode>()
+                    self.with_sorted_event_zero_alloc(idx, |rt, ev| {
+                        let target_id = ev.target_id.as_str();
+                        if let Some(&node_id) = rt.name_to_node_id.get(target_id) {
+                            let canonical = rt
+                                .current_graph
+                                .as_ref()
+                                .and_then(|g| g.nodes.get(target_id))
+                                .map_or_else(String::new, |n| {
+                                    resolve_canonical_module(&n.module_type)
+                                });
+                            let (midi_num, _) = rt.resolve_event_midi_note(target_id, &ev.params);
+                            rt.apply_step_parameter_locks(
+                                target_id, node_id, &canonical, midi_num, &ev.params,
+                            );
+                            if canonical == MODULE_DRUM_MACHINE {
+                                let vel =
+                                    ev.params
+                                        .get(PARAM_VELOCITY)
+                                        .and_then(serde_json::Value::as_f64)
+                                        .unwrap_or(0.8) as f32;
+                                if let Some(&dense_id) =
+                                    rt.context.state.node_id_to_dense.get(&node_id)
+                                    && let Some(Some(node)) =
+                                        rt.context.state.nodes.get_mut(dense_id)
+                                    && let Some(drum) =
+                                        node.as_any_mut().downcast_mut::<DrumMachineNode>()
+                                {
+                                    drum.advance_rng_for_skipped_note(midi_num, vel);
+                                }
+                            } else if !rt
+                                .voice_node_runtime_state
+                                .get(&node_id)
+                                .is_some_and(|st| st.phrase_legato)
                             {
-                                drum.advance_rng_for_skipped_note(midi_num, vel);
+                                rt.mpe_allocator.advance_for_skipped_note(
+                                    super::voice_and_pitch_lock::node_id_key(node_id),
+                                    midi_num,
+                                    ev_time,
+                                );
+                                if let Some(&dense_id) =
+                                    rt.context.state.node_id_to_dense.get(&node_id)
+                                    && let Some(Some(node)) =
+                                        rt.context.state.nodes.get_mut(dense_id)
+                                    && let Some(poly) =
+                                        node.as_any_mut().downcast_mut::<PolySynthNode>()
+                                {
+                                    poly.note_trigger_counter =
+                                        poly.note_trigger_counter.wrapping_add(1);
+                                }
                             }
-                        } else if !self
+                        }
+                    });
+                }
+            } else if ev_kind == EVENT_NOTE_OFF {
+                self.with_sorted_event_zero_alloc(idx, |rt, ev| {
+                    let target_id = ev.target_id.as_str();
+                    if let Some(&node_id) = rt.name_to_node_id.get(target_id)
+                        && !rt
                             .voice_node_runtime_state
                             .get(&node_id)
                             .is_some_and(|st| st.phrase_legato)
-                        {
-                            self.mpe_allocator.advance_for_skipped_note(
-                                super::voice_and_pitch_lock::node_id_key(node_id),
-                                midi_num,
-                                ev_time,
-                            );
-                            if let Some(&dense_id) =
-                                self.context.state.node_id_to_dense.get(&node_id)
-                                && let Some(Some(node)) = self.context.state.nodes.get_mut(dense_id)
-                                && let Some(poly) =
-                                    node.as_any_mut().downcast_mut::<PolySynthNode>()
-                            {
-                                poly.note_trigger_counter =
-                                    poly.note_trigger_counter.wrapping_add(1);
-                            }
-                        }
+                    {
+                        let (midi_num, _) = rt.resolve_event_midi_note(target_id, &ev.params);
+                        rt.mpe_allocator.release_for_skipped_note(
+                            super::voice_and_pitch_lock::node_id_key(node_id),
+                            midi_num,
+                        );
                     }
-                }
-            } else if ev_type == EVENT_NOTE_OFF {
-                let target_id = self.sorted_events[idx].target_id.clone();
-                if let Some(&node_id) = self.name_to_node_id.get(&target_id)
-                    && !self
-                        .voice_node_runtime_state
-                        .get(&node_id)
-                        .is_some_and(|st| st.phrase_legato)
-                {
-                    let params = self.sorted_events[idx].params.clone();
-                    let (midi_num, _) = self.resolve_event_midi_note(&target_id, &params);
-                    self.mpe_allocator.release_for_skipped_note(
-                        super::voice_and_pitch_lock::node_id_key(node_id),
-                        midi_num,
-                    );
-                }
-            } else if ev_type == "play_chord" || ev_type == "chords" {
+                });
+            } else if ev_kind == "play_chord" || ev_kind == "chords" {
                 let dur = self.sorted_events[idx]
                     .params
                     .get(PARAM_DURATION_BEATS)
@@ -603,10 +669,41 @@ impl AudioRuntime {
                 if ev_time + dur > warm_start_beat + 1e-3 {
                     self.dispatch_chord_on(0);
                 } else {
-                    let target_id = self.sorted_events[idx].target_id.clone();
-                    if let Some(&node_id) = self.name_to_node_id.get(&target_id)
-                        && let Some(serde_json::Value::Array(notes)) =
-                            self.sorted_events[idx].params.get("notes").cloned()
+                    self.with_sorted_event_zero_alloc(idx, |rt, ev| {
+                        let target_id = ev.target_id.as_str();
+                        if let Some(&node_id) = rt.name_to_node_id.get(target_id)
+                            && let Some(serde_json::Value::Array(notes)) = ev.params.get("notes")
+                        {
+                            for n_val in notes {
+                                let midi_num = n_val
+                                    .as_str()
+                                    .and_then(|s| parse_note(s).map(|n| n.midi.round() as u8))
+                                    .or_else(|| n_val.as_f64().map(|num| num.round() as u8))
+                                    .unwrap_or(60);
+                                rt.mpe_allocator.advance_for_skipped_note(
+                                    super::voice_and_pitch_lock::node_id_key(node_id),
+                                    midi_num,
+                                    ev_time,
+                                );
+                                if let Some(&dense_id) =
+                                    rt.context.state.node_id_to_dense.get(&node_id)
+                                    && let Some(Some(node)) =
+                                        rt.context.state.nodes.get_mut(dense_id)
+                                    && let Some(poly) =
+                                        node.as_any_mut().downcast_mut::<PolySynthNode>()
+                                {
+                                    poly.note_trigger_counter =
+                                        poly.note_trigger_counter.wrapping_add(1);
+                                }
+                            }
+                        }
+                    });
+                }
+            } else if ev_kind == "chord_off" {
+                self.with_sorted_event_zero_alloc(idx, |rt, ev| {
+                    let target_id = ev.target_id.as_str();
+                    if let Some(&node_id) = rt.name_to_node_id.get(target_id)
+                        && let Some(serde_json::Value::Array(notes)) = ev.params.get("notes")
                     {
                         for n_val in notes {
                             let midi_num = n_val
@@ -614,41 +711,13 @@ impl AudioRuntime {
                                 .and_then(|s| parse_note(s).map(|n| n.midi.round() as u8))
                                 .or_else(|| n_val.as_f64().map(|num| num.round() as u8))
                                 .unwrap_or(60);
-                            self.mpe_allocator.advance_for_skipped_note(
+                            rt.mpe_allocator.release_for_skipped_note(
                                 super::voice_and_pitch_lock::node_id_key(node_id),
                                 midi_num,
-                                ev_time,
                             );
-                            if let Some(&dense_id) =
-                                self.context.state.node_id_to_dense.get(&node_id)
-                                && let Some(Some(node)) = self.context.state.nodes.get_mut(dense_id)
-                                && let Some(poly) =
-                                    node.as_any_mut().downcast_mut::<PolySynthNode>()
-                            {
-                                poly.note_trigger_counter =
-                                    poly.note_trigger_counter.wrapping_add(1);
-                            }
                         }
                     }
-                }
-            } else if ev_type == "chord_off" {
-                let target_id = self.sorted_events[idx].target_id.clone();
-                if let Some(&node_id) = self.name_to_node_id.get(&target_id)
-                    && let Some(serde_json::Value::Array(notes)) =
-                        self.sorted_events[idx].params.get("notes").cloned()
-                {
-                    for n_val in notes {
-                        let midi_num = n_val
-                            .as_str()
-                            .and_then(|s| parse_note(s).map(|n| n.midi.round() as u8))
-                            .or_else(|| n_val.as_f64().map(|num| num.round() as u8))
-                            .unwrap_or(60);
-                        self.mpe_allocator.release_for_skipped_note(
-                            super::voice_and_pitch_lock::node_id_key(node_id),
-                            midi_num,
-                        );
-                    }
-                }
+                });
             }
         }
 
@@ -685,11 +754,12 @@ impl AudioRuntime {
         self.next_event_idx = warm_start_idx.min(self.sorted_events.len());
         self.is_running = true;
         self.enable_spectrum = false;
+        self.enable_scope = false;
         self.context.state.realtime_safety_checks = false;
         self.context.state.auto_bypass_active = false;
 
         #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-        let preroll_start_instant = std::time::Instant::now();
+        let preroll_start_instant = self.enable_render_timing.then(std::time::Instant::now);
         #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
         let preroll_beats_rendered = (resolved_beat - warm_start_beat).max(0.0);
 
@@ -701,10 +771,21 @@ impl AudioRuntime {
         {
             self.run_preroll_with_master_lookahead_prime(total_preroll, warm_start_frame);
         }
-        for auto_idx in 0..self.automations.len() {
-            let end_beat = self.automations[auto_idx].end_beat;
-            let superseded = self.automations[auto_idx].superseded_at_beat;
-            if end_beat > warm_start_beat && end_beat <= resolved_beat && end_beat <= superseded {
+        if !self.automations.is_empty() {
+            let mut end_beats: Vec<f64> = self
+                .automations
+                .iter()
+                .filter_map(|auto| {
+                    let end = auto.end_beat;
+                    (end > warm_start_beat
+                        && end <= resolved_beat
+                        && end <= auto.superseded_at_beat)
+                        .then_some(end)
+                })
+                .collect();
+            end_beats.sort_by(f64::total_cmp);
+            end_beats.dedup_by(|a, b| (*a - *b).abs() <= 1.0e-9);
+            for end_beat in end_beats {
                 self.current_beat = end_beat;
                 self.evaluate_automation_curves();
             }
@@ -731,8 +812,10 @@ impl AudioRuntime {
         }
 
         #[cfg(all(feature = "std", not(target_arch = "wasm32")))]
-        if preroll_beats_rendered > 1e-6 {
-            let elapsed_ms = preroll_start_instant.elapsed().as_secs_f64() * 1000.0;
+        if let Some(t0) = preroll_start_instant
+            && preroll_beats_rendered > 1e-6
+        {
+            let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
             self.record_beat_render_cost_ms(elapsed_ms, preroll_beats_rendered);
         }
 
@@ -742,6 +825,7 @@ impl AudioRuntime {
 
         self.is_running = prev_running;
         self.enable_spectrum = prev_spectrum;
+        self.enable_scope = prev_scope;
         self.context.state.realtime_safety_checks = prev_rt;
         self.context.state.auto_bypass_active = prev_bypass;
         self.metronome_sample_pos = super::beat_to_metronome_sample_pos(

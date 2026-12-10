@@ -1,293 +1,98 @@
 <div align="center">
 
 <p>
-  <img src="./assets/brand/tona_studio_tin_reel.svg" alt="Tona Studio Tin-Reel emblem" height="112" />
-  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-  <img src="./assets/brand/tona_bongo_mascot.svg" alt="Tona Bongo Tuna mascot" height="112" />
+  <img src="./assets/brand/tona_studio_tin_reel.svg" alt="Tona Studio Tin-Reel emblem" height="96" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="./assets/brand/tona_bongo_mascot.svg" alt="Tona Bongo Tuna mascot" height="96" />
 </p>
 
-<h1>Tona - Music language, synth, audio engine</h1>
+<h1>Tona</h1>
 
 <p>
-  Modular audio engine, plain-text music &amp; shader language, visual synth rack, and collaborative DAW in Rust.
+  A modular audio engine, plain-text music &amp; shader language, visual modular synthesizer, and collaborative DAW in Rust.
 </p>
 
 <p>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-1B6B93.svg?style=flat-square" alt="License: MIT / Apache-2.0" /></a>
   <a href="./Cargo.toml"><img src="https://img.shields.io/badge/rust-1.97%2B-E8623C.svg?style=flat-square" alt="Rust 1.97+" /></a>
-  <a href="./crates/tonband/README.md"><img src="https://img.shields.io/badge/DSP-no__std%20%2B%20158%20modules-142536.svg?style=flat-square" alt="no_std DSP with 158 modules" /></a>
-  <a href="./crates/tonband-wasm/README.md"><img src="https://img.shields.io/badge/npm-tonband%20(WASM%20%2F%20Worklet)-F0B535.svg?style=flat-square" alt="npm tonband WebAssembly SDK" /></a>
+  <a href="./crates/tonband/README.md"><img src="https://img.shields.io/badge/DSP-no__std%20%2B%20160%20modules-142536.svg?style=flat-square" alt="no_std DSP with 160 modules" /></a>
+  <a href="./crates/tonband-wasm/README.md"><img src="https://img.shields.io/badge/npm-tonband-F0B535.svg?style=flat-square" alt="npm tonband" /></a>
 </p>
 
 <p>
-  <a href="#what-is-in-here">Overview</a> &middot;
-  <a href="#quick-start">Quick Start</a> &middot;
-  <a href="#the-tona-language">Tona Language</a> &middot;
-  <a href="#embedding-tonband--tonalang">Embedding</a> &middot;
-  <a href="#repository-guide">Repository</a> &middot;
-  <a href="./docs/README.md">Docs</a>
-</p>
-
-<p>
-  <a href="./tona/README.md"><img src="./docs/media/tonadaw_arrange_code_piano_roll.png" alt="Tondaw Arrangement, Live .tona Code, and Piano Roll" width="88%" /></a>
+  <a href="./tona/README.md"><img src="./docs/media/tondaw_arrange_code_piano_roll.png" alt="Tondaw arrangement, live .tona code editor, and piano roll" width="88%" /></a>
 </p>
 
 </div>
 
----
+## Components
 
-## What Is In Here?
+Everything in this workspace shares one zero-allocation Rust DSP engine:
 
-Tona is a Rust music-production and UI workspace where the visual studio, modular synthesizer rack, and plain-text `.tona` score language share one real-time DSP engine:
-
-- **[Tondaw (`tona/`)](./tona/README.md)** — Collaborative DAW for Web (`AudioWorklet` + WASM + OPFS), desktop, and mobile. Edits on the timeline, piano roll, drum/Euclidean step matrix, mixer, or hardware device rack stay in two-way sync with `.tona` code.
-- **[TonaRack (`crates/tonarack/`)](./crates/tonarack/README.md)** — Visual modular synthesizer rack (43 patches) and **VST3 / CLAP** plugin running natively on desktop and in WebGL2 browsers, with out-of-process external plugin hosting.
-- **[Tona Language (`crates/tonalang/`)](./crates/tonalang/README.md)** — Plain-text `.tona` music and GPU shader language, `AudioRuntime` hot-reload engine, `tona-render` offline/video/mastering CLI, `tona-fmt` formatter, and `tona-server`.
-- **[`tonband` (`crates/tonband/`)](./crates/tonband/README.md)** — Real-time, zero-allocation modular DSP audio graph with **158 built-in modules**, `#![no_std]` Cortex-M support, Node.js / Browser `AudioWorklet` packages, and a C11/C++17 header.
-- **[`vut` (`crates/vut/`)](./crates/vut/README.md)** — Cross-platform Bevy `0.20` and `#![no_std]` (`vut-core`) UI toolkit with Dual-Kawase glass, SDF contours, SVG/Lottie vectors, docking windows, and 60 FPS 3D HUD widgets.
-
-<p align="center">
-  <a href="./tona/README.md"><img src="./docs/media/tonadaw_devices_rack.png" alt="Tondaw Hardware Device Rack" width="49%" /></a>
-  <a href="./crates/tonarack/README.md"><img src="./docs/media/tonarack_active_keyboard.png" alt="TonaRack Modular Synth Rack" width="49%" /></a>
-</p>
-
-<details>
-<summary><strong>More screenshots (Mix Console, Euclidean Drum Matrix, Dark Obsidian TonaRack, VUT 3D HUDs)</strong></summary>
-
-<br />
-
-<p align="center">
-  <img src="./docs/media/tonadaw_drum_euclidean_matrix.png" alt="Tondaw Drum and Euclidean Matrix" width="49%" />
-  <img src="./docs/media/tonadaw_mix_console.png" alt="Tondaw Mix Console" width="49%" />
-</p>
-<p align="center">
-  <img src="./docs/media/tonarack_dark_obsidian.png" alt="TonaRack Dark Obsidian" width="49%" />
-  <img src="./docs/vut/media/preview_02_touch_3d_overlay.gif" alt="VUT 3D Scene Glass HUD" width="49%" />
-</p>
-
-See [`tona/README.md`](./tona/README.md), [`crates/tonarack/README.md`](./crates/tonarack/README.md), and [`crates/vut/README.md`](./crates/vut/README.md) ([`docs/vut/index.html`](./docs/vut/index.html)) for full galleries.
-
-</details>
-
----
+| Component | Description |
+| :-- | :-- |
+| **[Tondaw](./tona/README.md)** (`tona/`) | Collaborative DAW for web (`AudioWorklet` + WASM + OPFS), desktop, and mobile with two-way sync between UI controls and `.tona` code. |
+| **[TonaRack](./crates/tonarack/README.md)** (`crates/tonarack/`) | Visual modular synth (43 patches) and VST3 / CLAP plugin for desktop and WebGL2 browsers, with out-of-process plugin hosting. |
+| **[Tona Language](./crates/tonalang/README.md)** (`crates/tonalang/`) | Plain-text `.tona` score and WGSL shader language, hot-reloading `AudioRuntime`, `tona-render` CLI, `tona-fmt`, and `tona-server`. |
+| **[`tonband`](./crates/tonband/README.md)** (`crates/tonband/`) | Modular DSP graph with 160 built-in modules, `#![no_std]` Cortex-M support, Node.js / `AudioWorklet` WASM SDK, and a C11/C++17 header. |
+| **[`vut`](./crates/vut/README.md)** (`crates/vut/`) | Bevy `0.20` and `#![no_std]` (`vut-core`) UI toolkit for audio tools, docking layouts, and 3D HUDs. |
 
 ## Quick Start
 
-**Render a `.tona` song to WAV** (with LUFS analysis and a per-section listening report):
-
 ```bash
-cargo run --release -p tonalang --bin tona-render -- examples/deep_house_sunset.tona -o /tmp/deep_house.wav --analyze --listen /tmp/listen_out
-```
+# Render a .tona song to WAV with loudness and listening analysis (add --features mp3 for MP3)
+cargo run --release -p tonalang --bin tona-render -- examples/sunlit_boulevard_nudisco.tona -o /tmp/sunlit.wav --analyze
 
-**Open TonaRack** (desktop modular synth, or build the WebGL2 bundle):
+# Format a .tona file
+cargo run --release -p tonalang --bin tona-fmt -- examples/deep_house_sunset.tona
 
-```bash
+# Launch Tondaw (server on 127.0.0.1:3000 + Flutter web client)
+cargo run --release -p tonalang --features server --bin tona-server -- --port 3000
+cd tona && flutter run -d chrome
+
+# Launch TonaRack (native desktop, or build and serve WebGL2 WASM)
 cargo run --release -p tonarack --bin tonarack_bin
 just wasm-release
 ```
 
-**Launch Tondaw** (local `tona-server` + Flutter web/desktop client):
+`tona-server` binds to `127.0.0.1` by default and requires `--auth-token <TOKEN>` (or `TONA_SERVER_AUTH_TOKEN`) on non-loopback hosts.
 
-```bash
-cargo run --release -p tonalang --features server --bin tona-server -- --port 3000
-cd tona && flutter run -d chrome
-```
-
-`tona-server` binds to `127.0.0.1` by default and requires `--auth-token <TOKEN>` (or `TONA_SERVER_AUTH_TOKEN`) when bound to a non-loopback `--host`.
-
----
-
-## The `.tona` Language
-
-`.tona` files describe instruments, inline FX chains, external `.vst3` / `.clap` plugins, sidechain ducking, macros, mix routing, patterns, lyrics, and GPU shaders in readable plain text. Browse [`crates/tonalang/SPEC.md`](./crates/tonalang/SPEC.md) for the language reference and [`examples/README.md`](./examples/README.md) for 70+ complete tracks.
+## Example (`.tona`)
 
 ```tona
 bpm: 124
 root: C3
 scale: #minor
-swing: 0.06
 
-macro energy = 0.65 {
-    pad.cutoff: 3.4khz..8.2khz
-    arp.cutoff: 5.2khz..11khz
-}
+kick = Drum(#kick, punch: 0.85, decay: 210ms, gain: 0.72)
+hat  = Drum(#hat_closed, brightness: 10.5khz, decay: 65ms, gain: 0.68)
+pad  = PolySynth(voices: 6, waveform: #saw, cutoff: 3.8khz, release: 420ms, gain: 0.66)
+    .hpf(260hz).reverb(mode: #hall, decay: 1.8s, mix: 0.26)
 
-kick  = Drum(#kick, punch: 0.85, decay: 210ms, gain: 0.7)
-snare = Drum(#snare, snap: 0.72, decay: 180ms, gain: 0.78).reverb(mode: #plate, decay: 0.9s, mix: 0.22)
-hat   = Drum(#hat_closed, brightness: 10.5khz, decay: 65ms, gain: 0.68).lpf(15.8khz)
-sub   = PolySynth(waveform: #saw, cutoff: 170hz, res: 0.14, attack: 10ms, release: 95ms, gain: 0.54)
-pad   = PolySynth(voices: 6, waveform: #saw, unison: 0.75, cutoff: 3.8khz, release: 420ms, gain: 0.66)
-    .hpf(260hz).chorus(mode: #ensemble, mix: 0.45).reverb(mode: #hall, decay: 1.8s, mix: 0.28)
-arp   = PolySynth(waveform: #saw, cutoff: 5.4khz, res: 0.18, release: 140ms, gain: 0.68)
-    .hpf(360hz).ping_pong(time: 3/16, feedback: 0.34, mix: 0.32)
-
-kick.duck(sub, amount: 0.58, attack: 6ms, release: 95ms)
-kick.duck(pad, amount: 0.40, attack: 8ms, release: 120ms)
-
-mix {
-    kick   0db
-    snare  0db     pan: -0.06
-    hat    0db     pan:  0.32
-    sub    0db
-    pad   -1.5db
-    arp   -0.5db   pan: -0.18
-}
-
-#intro 4bars {
-    pad    [Cm9:1bar Abmaj7:1bar Fm9:1bar G7b9:1bar]
-    hat    [x(5, 8)]
-    energy 0.4 -> 0.85 over 4bars
-}
-
-#drop 4bars {
-    kick   [X _ _ _  X _ _ _  X _ _ _  X _ x@0.6 _]
-    snare  [_ _ _ _  X _ _ _  _ _ _ _  X _ _ _]
-    hat    [_ _ x _  _ _ x _  _ _ x _  _ _ x x*2]
-    sub    [C2 _ C2 _  _ _ C2 _  C2 _ _ _  C2 _ G1 _]
-    pad    [Cm9:1bar Abmaj7:1bar Fm9:1bar G7b9:1bar]
-    arp    [C4:1/8 Eb4:1/8 G4:1/8 Bb4:1/8  D5:1/8 Bb4:1/8 G4:1/8 Eb4:1/8]
-}
-
-song { #intro  #drop }
-```
-
-```bash
-# Export WAV / FLAC / OGG (add --features mp3 for LAME MP3), render 60 FPS shader video, or format .tona files
-cargo run --release -p tonalang --bin tona-render -- examples/deep_house_sunset.tona -o /tmp/deep_house.wav
-cargo run --release -p tonalang --bin tona-render -- examples/visuals/18_user_codable_tona_shader.tona --video /tmp/shader18.mp4
-cargo run -p tonalang --bin tona-fmt -- examples/deep_house_sunset.tona
-```
-
-Full CLI reference: [`docs/tona_render.md`](./docs/tona_render.md).
-
-<details>
-<summary><strong>Example: Audio-reactive 2D &amp; 3D raymarched WGSL shaders in <code>.tona</code></strong></summary>
-
-User-defined `fn` shaders transpile directly to WebGPU/Vulkan WGSL with stem-level bindings (`kick.rms`, `bass`, `high`, `centroid`, `morph`, `spectrum(f)`):
-
-```tona
-bpm: 120
-root: F2
-scale: #minor
-
-fn aurora_sky(p, t) {
-    let warped = domain_warp(p * 1.4, t * 0.3, 0.4 + morph * 0.3)
-    let neb = fbm(warped * 2.1)
-    let ring = glow(sd_ring(p.kaleido(6), 0.78 + bass * 0.16, 0.015), 0.02, 1.4 + kick.rms * 0.9)
-    palette(0.55 + neb * 0.4, #cyberpunk) * (0.3 * pow(neb, 2)) + palette(0.15 + centroid * 0.3, #ultraviolet) * ring
-}
-
-fn crystal_sdf(pos, t) {
-    let q = pos.rot_y(t * 0.6).rot_x(t * 0.35).twist3(0.3 + morph)
-    let core = sd_octahedron(q, 0.65 + bass * 0.22 + kick.rms * 0.15)
-    let ring = sd_torus(q.fold_radial3(6), 1.18 + bass * 0.12, 0.08 + high * 0.04)
-    vec4(smin(core, ring, 0.2), 0.5 + length(q) * 0.4 + morph * 0.3, 0, 0)
-}
-
-kick  = Drum(#kick, punch: 0.8, decay: 220ms, gain: 0.7)
-pad   = PolySynth(voices: 6, waveform: #saw, cutoff: 3.6khz, release: 400ms, gain: 0.65).hpf(260hz)
-scene = VideoOut(fps: 60, width: 1280, height: 720, shader: aurora_sky, sdf: crystal_sdf, bloom: 0.82)
-
-mix {
-    kick  0db
-    pad  -1db
-}
+kick.duck(pad, amount: 0.52, attack: 6ms, release: 100ms)
 
 #main 4bars {
-    kick [X _ _ _  X _ _ _  X _ _ _  X _ X _]
-    pad  [Fm9:1bar Dbmaj7:1bar Abmaj7:1bar Ebmaj7:1bar]
-    scene.morph 0 -> 1 over 4bars
+    kick [X _ _ _  X _ _ _  X _ _ _  X _ x@0.6 _]
+    hat  [_ _ x _  _ _ x _  _ _ x _  _ _ x x*2]
+    pad  [Cm9:1bar  Abmaj7:1bar  Fm9:1bar  G7b9:1bar]
 }
 
-song { #main }
-```
-
-</details>
-
----
-
-## Embedding `tonband` &amp; `tonalang`
-
-Use `tonband` directly when you want a zero-allocation modular DSP graph in a real-time callback (`cargo add tonband`), or `tonalang` when you want to render and hot-reload `.tona` scores (`cargo add tonalang`):
-
-```rust
-use tonband::prelude::*;
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut graph = EmbeddedModularGraph::new(48_000.0);
-    graph.chain(&[
-        (1, "PolySynth"),
-        (2, "LadderFilter"),
-        (3, "Reverb"),
-        (4, "MasterBus"),
-    ])?;
-
-    if let Some(cutoff) = graph.param_index(2, "cutoff") {
-        graph.set_node_parameter_fast(2, cutoff, 2_200.0);
-    }
-    graph.note_on(1, 0, 60, 0.85, 0);
-
-    let mut callback = [0.0_f32; 512]; // 256 stereo frames, 0 heap allocations
-    graph.render_interleaved_into(&mut callback);
-    Ok(())
-}
-```
-
-<details>
-<summary><strong>Rust <code>AudioRuntime</code> hot-reload, Node.js, Browser <code>AudioWorklet</code>, C/C++, and bare-metal MCU targets</strong></summary>
-
-### Rust `.tona` `AudioRuntime`
-
-```rust
-use tonalang::prelude::*;
-
-fn main() -> Result<(), ScriptError> {
-    let script = r#"
-bpm: 124
-lead = PolySynth(waveform: #saw)
-#loop 2bars {
-    lead [C4 Eb4 G4 Bb4]
-}
 song {
-    #loop
-}
-"#;
-
-    let audio = render_script(script, 48_000.0, None)?;
-    let _wav = audio.to_wav16_bytes()?;
-
-    let mut runtime = AudioRuntime::from_script(script, 48_000.0)?;
-    runtime.update_parameter_live("lead", "cutoff", 2_800.0);
-    let mut callback = [0.0_f32; 512];
-    runtime.render_interleaved_into(&mut callback);
-    runtime.hot_reload_script(script)?;
-    Ok(())
+    #main
 }
 ```
 
-Runnable Rust examples: `cargo run --release -p tonband --example embedded_modular_synth`, `game_audio_callback`, and `cargo run --release -p tonalang --example game_adaptive_music`.
+See [`crates/tonalang/SPEC.md`](./crates/tonalang/SPEC.md) for the full language specification and [`examples/README.md`](./examples/README.md) for complete songs and audio-reactive WGSL shader demos.
 
-### Node.js &amp; Browser `AudioWorklet` (`npm install tonband`)
+## Embedding
 
-- **Node.js / Electron**: [`examples/node_embedding/`](./examples/node_embedding/README.md) (`WasmModularGraph`, `WasmAudioRuntime`, `PlanarRenderView`, offline WAV/FLAC export).
-- **Browser `AudioWorklet`**: [`docs/web_embedding.md`](./docs/web_embedding.md) &middot; [`examples/web_embedding/`](./examples/web_embedding/README.md) (`tonband/worklet` zero-GC planar audio rendering).
-- **C11 / C++17 FFI**: Include [`crates/tonband/include/tonband.h`](./crates/tonband/include/tonband.h) against `libtonband`.
-- **AOT Native / C99**: [`crates/tona-compiler/`](./crates/tona-compiler/README.md) lowers DSP graphs to Cranelift object files or standalone C99.
-- **Bare-Metal `no_std` MCUs**: Build `tonband` for `thumbv7em-none-eabihf` (Cortex-M4F) or `thumbv8m.main-none-eabihf` (Cortex-M33) with `default-features = false, features = ["embedded-dsp"]`.
+- **Rust DSP (`cargo add tonband`)**: Zero-allocation `EmbeddedModularGraph` for audio callbacks; see [`crates/tonband/README.md`](./crates/tonband/README.md).
+- **Rust `.tona` runtime (`cargo add tonalang`)**: `render_script` and hot-reloading `AudioRuntime`; see [`crates/tonalang/README.md`](./crates/tonalang/README.md).
+- **JavaScript / `AudioWorklet` (`npm install tonband`)**: See [`docs/web_embedding.md`](./docs/web_embedding.md) and [`examples/web_embedding/`](./examples/web_embedding/README.md).
+- **C11 / C++17 & `no_std` MCUs**: [`crates/tonband/include/tonband.h`](./crates/tonband/include/tonband.h) and `thumbv7em-none-eabihf` / `thumbv8m.main-none-eabihf` targets (`--no-default-features --features embedded-dsp`).
 
-</details>
+## Documentation & License
 
----
+Start with [`docs/getting_started_tune.md`](./docs/getting_started_tune.md), [`docs/README.md`](./docs/README.md), [`docs/tona_render.md`](./docs/tona_render.md), and [`RELEASING.md`](./RELEASING.md).
 
-## Repository Guide
-
-- **Applications** — [`tona/`](./tona/README.md) (Tondaw Flutter studio) &middot; [`crates/tonarack/`](./crates/tonarack/README.md) (TonaRack modular synth &amp; VST3/CLAP plugin)
-- **Audio &amp; Language Crates** — [`crates/tonband/`](./crates/tonband/README.md) (DSP engine) &middot; [`crates/tonband-macros/`](./crates/tonband-macros/README.md) (`#[audio_node]`) &middot; [`crates/tonband-wasm/`](./crates/tonband-wasm/README.md) ([npm SDK](./examples/web_embedding/pkg/README.md)) &middot; [`crates/tonalang/`](./crates/tonalang/README.md) ([`SPEC.md`](./crates/tonalang/SPEC.md), [`GRAMMAR.md`](./crates/tonalang/GRAMMAR.md)) &middot; [`crates/tona-video/`](./crates/tona-video/README.md) &middot; [`crates/tona-compiler/`](./crates/tona-compiler/README.md)
-- **UI &amp; Studio Infrastructure** — [`crates/vut/`](./crates/vut/README.md) ([`vut-core`](./crates/vut-core/README.md), [`vut-derive`](./crates/vut-derive/README.md), [`vut-audio`](./crates/vut-audio/README.md), [`tonarack-common`](./crates/tonarack-common/README.md), [`tonarack-vut`](./crates/tonarack-vut/README.md)) &middot; [`crates/tona-studio-core/`](./crates/tona-studio-core/README.md) ([`protocol`](./crates/tona-studio-protocol/README.md), [`project-store`](./crates/tona-project-store/README.md), [`native`](./crates/tona-studio-native/README.md), [`wasm`](./crates/tona-studio-wasm/README.md)) &middot; [`crates/tonband-plugin-host/`](./crates/tonband-plugin-host/README.md) ([`clap-host`](./crates/tonband-clap-host/README.md), [`au-host`](./crates/tonband-au-host/README.md), [`daemon-common`](./crates/tonband-daemon-common/README.md))
-- **Examples, Guides &amp; Docs** — [`examples/`](./examples/README.md) (70+ `.tona` songs &amp; 22 shader demos) &middot; [`docs/`](./docs/README.md) ([`engine_architecture.md`](./engine_architecture.md), [`web_bundles.md`](./docs/web_bundles.md)) &middot; [`skills/`](./skills/README.md) &middot; [`e2e/`](./e2e/README.md) &middot; [`RELEASING.md`](./RELEASING.md)
-
----
-
-## License
-
-Dual-licensed under [Apache-2.0](./LICENSE-APACHE) or [MIT](./LICENSE-MIT) at your option. See [LICENSE](./LICENSE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for opt-in feature boundaries (`mp3-lame`, `usb-hid`, `link`, `tonarack/nih-plug`) and asset attributions.
+Dual-licensed under [Apache-2.0](./LICENSE-APACHE) or [MIT](./LICENSE-MIT), with zero GPL/LGPL dependencies. See [LICENSE](./LICENSE) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).

@@ -7,10 +7,14 @@
 //! - Preserves note-to-note pitch glides (`F#2->A2`, `C3->G3`) without spaces, while spacing
 //!   ramp/modulation `->` (`300hz -> 1.8khz`).
 //! - Top-level canonical group ordering (settings -> use -> values/presets/macros -> tracks -> routing -> mix -> sections -> song -> live).
-//! - Struct-style multi-line formatting with trailing commas for calls with more than 3 arguments
-//!   (or `>= 2` arguments exceeding 100 chars, or containing multi-line nested calls).
+//! - One-line calls whenever the statement fits in 100 chars; struct-style multi-line formatting
+//!   with trailing commas for calls with `>= 2` arguments that do not fit (or that contain
+//!   multi-line nested calls).
+//! - Over-wide top-level `a + b + ...` concatenations wrap one operand per line, `+` under `=`.
 //! - 2 spaces between beat groups in step patterns (`[X _ _ _  x _ _ _  X _ _ _  x _ x _]`) and
 //!   vertical step-column alignment on multi-bar `[ ... | ... ]` patterns.
+//! - Pattern rows wider than 100 chars wrap at beat boundaries, further chunks under the first
+//!   step.
 //! - Column alignment on track assignments and block rows (`mix { }`, `song { }`, `live { }`).
 //! - Singular units for 1 (`1bar`, `1beat`, `1semitone`, `1octave`).
 //! - Omission of default arguments (`gain: 0db`, `pan: 0`, `from: 0beats`, `#smooth` on ramps).
@@ -21,8 +25,11 @@ pub mod alignment;
 pub mod bar_align;
 pub mod call_layout;
 pub mod canonical_order;
+pub(crate) mod concat_layout;
 pub mod fix;
 pub mod pattern;
+mod row_join;
+mod row_wrap;
 pub(crate) mod scan;
 pub mod song_alignment;
 
@@ -57,9 +64,26 @@ pub fn tona_fmt(input: &str) -> String {
         };
     }
 
-    // Step 1: Top-level canonical group ordering + logical multi-line call normalization
-    let ordered = canonical_order::order_file_canonical(input);
-    let normalized_lines = call_layout::join_multiline_calls_for_reformat(&ordered);
+    // A hand-wrapped pattern block keeps its layout while its lines fit; one that still has a
+    // line wider than the limit is joined into one row per bar and laid out again.
+    let formatted = format_canonical(input);
+    let result = match row_join::join_overwide_hand_wrapped_blocks(&formatted) {
+        Some(rejoined) => format_canonical(&rejoined),
+        None => formatted,
+    };
+    crate::lens::workspace::batched_clip_ops::warm_formatted_script_blocks(&result);
+    result
+}
+
+/// Runs one full formatting pass over the non-empty source text `input`.
+fn format_canonical(input: &str) -> String {
+    // Step 1: One logical line per wrapped pattern row, top-level canonical group ordering, and
+    // logical multi-line call normalization
+    let rejoined_rows = row_join::join_formatter_wrapped_rows(input).join("\n");
+    let ordered = canonical_order::order_file_canonical(&rejoined_rows);
+    let normalized_lines = concat_layout::join_concat_continuations(
+        call_layout::join_multiline_calls_for_reformat(&ordered),
+    );
     let ordered_lines: Vec<&str> = normalized_lines.iter().map(String::as_str).collect();
 
     // Step 2: Line-by-line normalization, struct-style call layout, and block indentation
@@ -178,14 +202,16 @@ pub fn tona_fmt(input: &str) -> String {
         state.update_braces(opens, closes, is_fn_header);
     }
 
-    // Step 3: Block-level column alignments and multi-bar pattern column alignment
-    let aligned_lines = align_blocks_and_paragraphs(&formatted_lines);
+    // Step 3: Block-level column alignments, multi-bar pattern column alignment, and wrapping of
+    // pattern rows wider than the line limit
+    let aligned_lines = row_wrap::wrap_wide_single_row_patterns(
+        &concat_layout::split_long_concat_lines(align_blocks_and_paragraphs(&formatted_lines)),
+    );
 
     let mut result = aligned_lines.join("\n");
     if !result.ends_with('\n') {
         result.push('\n');
     }
-    crate::lens::workspace::batched_clip_ops::warm_formatted_script_blocks(&result);
     result
 }
 

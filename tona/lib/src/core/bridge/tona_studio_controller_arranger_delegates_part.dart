@@ -4,10 +4,13 @@ extension InCodeValueLensHzExt on InCodeValueLens {
   double? get frequencyHzValue {
     final val = numericValue;
     if (val == null) return null;
-    final u = (unit ?? '').toLowerCase();
-    if (u == 'khz') return val * 1000.0;
-    if (u == 'hz' && val > 0.0 && val < 20.0 && paramName != 'rate') {
-      return val * 1000.0;
+    final parsedUnit = TonaUnit.parse(unit);
+    if (parsedUnit == TonaUnit.khz) return val * TonaUnit.khzToHzScale;
+    if (parsedUnit == TonaUnit.hz &&
+        val > 0.0 &&
+        val < 20.0 &&
+        paramName != 'rate') {
+      return val * TonaUnit.khzToHzScale;
     }
     return val;
   }
@@ -45,17 +48,18 @@ extension TonaStudioControllerArrangerDelegates on TonaStudioController {
               ? (pLower == paramSubstring || pLower == 'resonance')
               : pLower.contains(paramSubstring);
       if (!matchesParam && !isPositionalCutoff) return false;
+      final parsedUnit = TonaUnit.parse(v.unit);
       if ((paramSubstring == 'resonance' ||
               paramSubstring == 'res' ||
               paramSubstring == 'q') &&
           ((v.numericValue ?? 0.0) < 0.0 ||
               (v.numericValue ?? 0.0) > 20.0 ||
-              uLower == 'db')) {
+              parsedUnit == TonaUnit.db)) {
         return false;
       }
       if (paramSubstring == 'cutoff' &&
           (v.numericValue ?? 0.0) < 20.0 &&
-          uLower != 'khz') {
+          parsedUnit != TonaUnit.khz) {
         return false;
       }
       if (v.ownerId == targetId) return true;
@@ -152,7 +156,7 @@ extension TonaStudioControllerArrangerDelegates on TonaStudioController {
 
   void scrubInCodeValueLive(InCodeValueLens lensItem, double newValue) {
     final isKhzPassedAsHz =
-        lensItem.unit?.toLowerCase() == 'khz' && newValue >= 20.0;
+        TonaUnit.parse(lensItem.unit) == TonaUnit.khz && newValue >= 20.0;
     final clamped =
         isKhzPassedAsHz
             ? newValue.clamp(20.0, 20000.0)
@@ -235,15 +239,25 @@ extension TonaStudioControllerArrangerDelegates on TonaStudioController {
   void scrubInCodeValue(Object arg1, [double? arg2, double? arg3]) {
     arranger.clearPendingClipUndo();
     if (arg1 is InCodeValueLens && arg2 != null) {
-      final isKhzPassedAsHz = arg1.unit?.toLowerCase() == 'khz' && arg2 >= 20.0;
+      final isKhzPassedAsHz =
+          TonaUnit.parse(arg1.unit) == TonaUnit.khz && arg2 >= 20.0;
       final effectiveUnit =
-          isKhzPassedAsHz ? (arg2 < 1000.0 ? 'hz' : 'khz') : arg1.unit;
+          isKhzPassedAsHz
+              ? (arg2 < TonaUnit.hzToKhzThreshold
+                  ? TonaUnit.hz.suffix
+                  : TonaUnit.khz.suffix)
+              : arg1.unit;
       final clamped =
           isKhzPassedAsHz
               ? (arg2 < 1000.0
                   ? arg2.clamp(20.0, 20000.0)
                   : (arg2 / 1000.0).clamp(0.02, 20.0))
               : arg2.clamp(arg1.minVal, arg1.maxVal);
+      if (_isVideoOwnerLens(arg1)) {
+        _skipNextWebAudioReloadVisualOnly = true;
+      } else if (_isLivePatchableNumericScrub(arg1)) {
+        _skipNextWebAudioReloadIfPlaying = true;
+      }
       if (arg1.paramName == 'bpm' || arg1.paramName == 'tempo') {
         transport.syncBpmFromScript(clamped);
         webAudio.setBpm(clamped);
@@ -320,9 +334,30 @@ extension TonaStudioControllerArrangerDelegates on TonaStudioController {
     } else {
       insertText = item.label;
     }
+    final bool hadTypedPrefix = start < safeCursor;
+    int replaceEnd = safeCursor;
+    if (hadTypedPrefix) {
+      while (replaceEnd < targetSrc.length &&
+          TonaStudioControllerDelegates._isApplyCompletionTokenChar(
+            targetSrc.codeUnitAt(replaceEnd),
+          )) {
+        replaceEnd++;
+      }
+    }
+    final bool needsTrailingSpace =
+        !hadTypedPrefix &&
+        insertText.isNotEmpty &&
+        TonaStudioControllerDelegates._isApplyCompletionTokenChar(
+          insertText.codeUnitAt(insertText.length - 1),
+        ) &&
+        replaceEnd < targetSrc.length &&
+        TonaStudioControllerDelegates._isApplyCompletionTokenChar(
+          targetSrc.codeUnitAt(replaceEnd),
+        );
+    final effectiveInsert = needsTrailingSpace ? '$insertText ' : insertText;
     final updated =
-        '${targetSrc.substring(0, start)}$insertText${targetSrc.substring(safeCursor)}';
-    _cursorByteOffset = start + insertText.length;
+        '${targetSrc.substring(0, start)}$effectiveInsert${targetSrc.substring(replaceEnd)}';
+    _cursorByteOffset = start + effectiveInsert.length;
     if (_activeTrackFile == 'main.tona') {
       loadScript(updated, quantized: true);
     } else {
@@ -368,7 +403,13 @@ extension TonaStudioControllerArrangerDelegates on TonaStudioController {
     _lastStatusBanner =
         'Loaded preset "${preset.name}" (${preset.bpm.toStringAsFixed(0)} BPM · ${preset.genre})';
     arranger.onScriptLoaded(preset.code);
-    loadScript(preset.code, quantized: false, isProjectSwitch: true);
+    loadScript(
+      preset.code,
+      quantized: false,
+      isProjectSwitch: true,
+      workspaceFiles:
+          preset.workspaceFiles.isEmpty ? null : preset.workspaceFiles,
+    );
     final inlineSeqs = _lens.melodicSequences
         .where(
           (s) => _lens.sections.any(
@@ -705,6 +746,39 @@ extension TonaStudioControllerArrangerDelegates on TonaStudioController {
   bool get isLinkEnabled => transport.isLinkEnabled;
   void toggleLinkSync([bool? enabled]) {
     transport.toggleLinkSync(enabled);
+    final next = transport.isLinkEnabled;
+    if (bridge.isNativeFfiBound) {
+      final resp = bridge.executeNativeCommandSync(<String, dynamic>{
+        'cmd': 'set_link_enabled',
+        'enabled': next,
+      });
+      transport.applyLinkStatusJson(resp);
+    } else {
+      unawaited(
+        syncLanBridgeStateOverHttp(
+          enabled: next,
+          bpm: bpm,
+          isPlaying: isPlaying,
+          beat: currentBeat,
+        ),
+      );
+    }
+  }
+
+  void refreshNativeLinkSyncStatus() {
+    if (!bridge.isNativeFfiBound) return;
+    final prevEnabled = transport.isLinkEnabled;
+    final prevPeers = transport.linkPeerCount;
+    final prevRtt = transport.linkAvgRttMs;
+    final resp = bridge.executeNativeCommandSync(const <String, dynamic>{
+      'cmd': 'get_link_status',
+    });
+    transport.applyLinkStatusJson(resp);
+    if (transport.isLinkEnabled != prevEnabled ||
+        transport.linkPeerCount != prevPeers ||
+        transport.linkAvgRttMs != prevRtt) {
+      notifyStudioChanged();
+    }
   }
 
   SyncParticipationMode get syncParticipationMode =>
@@ -744,7 +818,7 @@ extension TonaStudioControllerArrangerDelegates on TonaStudioController {
             : telemetry.bpm;
     return LinkSyncTelemetry(
       isLinkEnabled: transport.isLinkEnabled,
-      peerCount: collab.peers.length,
+      peerCount: math.max(collab.peers.length, transport.linkPeerCount),
       tempo: resolvedTempo,
       quantum: resolvedQuantum,
       phase: resolvedPhase,

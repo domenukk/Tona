@@ -19,20 +19,27 @@ kick_drive = [ X@1 _ _ _      X@0.95 _ _ _  X@0.98 _ _      _       X@0.94 _ _  
              | X@1 _ _ _      X@0.95 _ _ _  X@0.98 _ _      _       X@0.94 _ _      _
              | X@1 _ _ x@0.8  X@0.95 _ _ _  X@0.98 _ x@0.82 _       X@0.96 _ x@0.84 _ ]
 
-kick_launch_build = [ X@0.92 _      _      _       X@0.92 _      _      _       X@0.94 _      _      _      X@0.94 _     _      _
-                    | X@0.94 _      X@0.82 _       X@0.94 _      X@0.84 _       X@0.96 _      X@0.86 _      X@0.96 _     X@0.88 _
-                    | X@0.96 X@0.84 X@0.92 X@0.84  X@0.98 X@0.86 X@0.94 X@0.88  X@0.98 X@0.88 X@0.96 X@0.9  X@1    X@0.9 X@0.98 X@0.92
-                    | X@1    X@0.92 X@0.98 X@0.94  X@1    _      _      _       _      _      _      _      _      _     _      _      ]
+kick_launch_build = [ X@0.92 _ _ _  X@0.92 _ _ _
+                      X@0.94 _ _ _  X@0.94 _ _ _
+                    | X@0.94 _ X@0.82 _  X@0.94 _ X@0.84 _
+                      X@0.96 _ X@0.86 _  X@0.96 _ X@0.88 _
+                    | X@0.96 X@0.84 X@0.92 X@0.84  X@0.98 X@0.86 X@0.94 X@0.88
+                      X@0.98 X@0.88 X@0.96 X@0.9  X@1 X@0.9 X@0.98 X@0.92
+                    | X@1 X@0.92 X@0.98 X@0.94  X@1 _:11 ]
 
 clap_2_4       = [_ _ _ _  X@0.94 _ _ _  _ _ _ _  X@0.96 _ _ _]
 snare_backbeat = [_ _ _ _  X@0.9 _ _ _  _ _ _ _  X@0.94 _ _ o@0.58]
 
-snare_launch_roll = [ x@0.64 _      _      _       x@0.68 _      _      _       x@0.7  _     _      _       x@0.72 _      _      _
-                    | x@0.74 _      x@0.7  _       x@0.76 _      x@0.72 _       x@0.78 _     x@0.74 _       x@0.8  _      x@0.76 _
-                    | x@0.82 o@0.68 x@0.84 o@0.7   x@0.86 o@0.72 x@0.88 o@0.74  X@0.9  x@0.8 X@0.92 x@0.82  X@0.94 x@0.84 X@0.96 x@0.88
-                    | X@0.98 x@0.9  X@0.98 x@0.92  X@1    _      _      _       _      _     _      _       _      _      _      _      ]
+snare_launch_roll = [ x@0.64 _ _ _  x@0.68 _ _ _
+                      x@0.7 _ _ _  x@0.72 _ _ _
+                    | x@0.74 _ x@0.7 _  x@0.76 _ x@0.72 _
+                      x@0.78 _ x@0.74 _  x@0.8 _ x@0.76 _
+                    | x@0.82 o@0.68 x@0.84 o@0.7  x@0.86 o@0.72 x@0.88 o@0.74
+                      X@0.9 x@0.8 X@0.92 x@0.82  X@0.94 x@0.84 X@0.96 x@0.88
+                    | X@0.98 x@0.9 X@0.98 x@0.92  X@1 _:11 ]
 
-hat_16ths   = [x@0.76 o@0.42 x@0.64 o@0.4  x@0.74 o@0.44 x@0.66 o@0.42  x@0.76 o@0.42 x@0.64 o@0.4  x@0.78 o@0.44 x@0.68 o@0.46]
+hat_16ths   = [ x@0.76 o@0.42 x@0.64 o@0.4  x@0.74 o@0.44 x@0.66 o@0.42
+                x@0.76 o@0.42 x@0.64 o@0.4  x@0.78 o@0.44 x@0.68 o@0.46 ]
 offbeat_hat = [_ _ X@0.92 _  _ _ X@0.94 _  _ _ X@0.92 _  _ _ X@0.96 _]
 ride_drive  = [x@0.78 _ o@0.56 _  x@0.76 _ o@0.58 _  x@0.8 _ o@0.56 _  x@0.76 _ o@0.6 _]
 perc_space  = [_ _ x@0.68 _  _ o@0.54 _ x@0.72  _ _ x@0.66 _  _ o@0.58 x@0.74 _]
@@ -57,20 +64,24 @@ sub_cadence = [
               | D1@0.94 ~ ~ ~  ~ ~ ~ ~  ~ ~ ~ ~  _ _ _ _
                ]
 
-euro_rolling_bass = [
-                     _ D2@0.86 D3@0.96 D2@0.82  _ D2@0.86 A2@0.92 D3@0.9  _ D2@0.86 D3@0.96 D2@0.82  _ A2@0.88 C3@0.9 D3@0.92
-                    | _ F2@0.86 F3@0.96 F2@0.82  _ F2@0.86 C3@0.92 F3@0.9  _ F2@0.86 F3@0.96 F2@0.82  _ C3@0.88 D3@0.9 F3@0.92
-                    | _ C2@0.86 C3@0.96 C2@0.82  _ C2@0.86 G2@0.92 C3@0.9  _ C2@0.86 C3@0.96 C2@0.82  _ G2@0.88 Bb2@0.9 C3@0.92
-                    | _ A1@0.88 A2@0.96 A1@0.84  _ A1@0.88 E2@0.92 A2@0.9  _ A1@0.88 C#2@0.92 E2@0.94  _ G2@0.94 F2@0.9 E2@0.88
-                     ]
+euro_rolling_bass = [ _ D2@0.86 D3@0.96 D2@0.82  _ D2@0.86 A2@0.92 D3@0.9
+                      _ D2@0.86 D3@0.96  D2@0.82  _ A2@0.88 C3@0.9  D3@0.92
+                    | _ F2@0.86 F3@0.96 F2@0.82  _ F2@0.86 C3@0.92 F3@0.9
+                      _ F2@0.86 F3@0.96  F2@0.82  _ C3@0.88 D3@0.9  F3@0.92
+                    | _ C2@0.86 C3@0.96 C2@0.82  _ C2@0.86 G2@0.92 C3@0.9
+                      _ C2@0.86 C3@0.96  C2@0.82  _ G2@0.88 Bb2@0.9 C3@0.92
+                    | _ A1@0.88 A2@0.96 A1@0.84  _ A1@0.88 E2@0.92 A2@0.9
+                      _ A1@0.88 C#2@0.92 E2@0.94  _ G2@0.94 F2@0.9  E2@0.88 ]
 
 // --- 3. Rave Piano Stabs (3+3+3+3+2+2 sixteenths, top voice lifts on the last two hits) ---
-piano_euro_stabs = [
-                    <D3 F3 A3 D4>@0.94 ~ _ <D3 F3 A3 D4>@0.84  ~ _ <D3 F3 A3 D4>@0.9 ~  _ <D3 F3 A3 D4>@0.86 ~ _  <F3 A3 D4 F4>@0.94 ~ <F3 A3 D4 F4>@0.88 ~
-                   | <C3 F3 A3 C4>@0.94 ~ _ <C3 F3 A3 C4>@0.84  ~ _ <C3 F3 A3 C4>@0.9 ~  _ <C3 F3 A3 C4>@0.86 ~ _  <F3 A3 C4 F4>@0.94 ~ <F3 A3 C4 F4>@0.88 ~
-                   | <C3 E3 G3 C4>@0.94 ~ _ <C3 E3 G3 C4>@0.84  ~ _ <C3 E3 G3 C4>@0.9 ~  _ <C3 E3 G3 C4>@0.86 ~ _  <E3 G3 C4 E4>@0.94 ~ <E3 G3 C4 E4>@0.88 ~
-                   | <A2 C#3 E3 G3>@0.95 ~ _ <A2 C#3 E3 G3>@0.84  ~ _ <A2 C#3 E3 G3>@0.9 ~  _ <A2 C#3 E3 G3>@0.88 ~ _  <C#3 E3 G3 A3>@0.94 ~ <C#3 E3 G3 A3>@0.9 ~
-                    ]
+piano_euro_stabs = [ <D3 F3 A3 D4>@0.94  ~ _ <D3 F3 A3 D4>@0.84   ~ _ <D3 F3 A3 D4>@0.9  ~
+                     _ <D3 F3 A3 D4>@0.86  ~ _  <F3 A3 D4 F4>@0.94  ~ <F3 A3 D4 F4>@0.88 ~
+                   | <C3 F3 A3 C4>@0.94  ~ _ <C3 F3 A3 C4>@0.84   ~ _ <C3 F3 A3 C4>@0.9  ~
+                     _ <C3 F3 A3 C4>@0.86  ~ _  <F3 A3 C4 F4>@0.94  ~ <F3 A3 C4 F4>@0.88 ~
+                   | <C3 E3 G3 C4>@0.94  ~ _ <C3 E3 G3 C4>@0.84   ~ _ <C3 E3 G3 C4>@0.9  ~
+                     _ <C3 E3 G3 C4>@0.86  ~ _  <E3 G3 C4 E4>@0.94  ~ <E3 G3 C4 E4>@0.88 ~
+                   | <A2 C#3 E3 G3>@0.95 ~ _ <A2 C#3 E3 G3>@0.84  ~ _ <A2 C#3 E3 G3>@0.9 ~
+                     _ <A2 C#3 E3 G3>@0.88 ~ _  <C#3 E3 G3 A3>@0.94 ~ <C#3 E3 G3 A3>@0.9 ~ ]
 
 // --- 4. Themes ---
 // Rave theme (supersaw, D4-E5), question: a repeated note steps up a third and leaps to the
@@ -159,28 +170,10 @@ kick = Drum(
     )
     .lpf(7.2khz)
 
-clap = Drum(
-    #clap,
-    spread: 0.58,
-    tone: 0.56,
-    decay: 210ms,
-    gain: 0.78,
-    analog_drift: 0.14,
-)
+clap = Drum(#clap, spread: 0.58, tone: 0.56, decay: 210ms, gain: 0.78, analog_drift: 0.14)
     .hpf(230hz)
-    .eq(
-        peak1_freq: 2.75khz,
-        peak1_gain: -1db,
-        peak1_q: 1.1,
-        high_freq: 7.5khz,
-        high: 2db,
-    )
-    .reverb(
-        room: 0.55,
-        damp: 0.36,
-        pre_delay: 14ms,
-        mix: 0.22,
-    )
+    .eq(peak1_freq: 2.75khz, peak1_gain: -1db, peak1_q: 1.1, high_freq: 7.5khz, high: 2db)
+    .reverb(room: 0.55, damp: 0.36, pre_delay: 14ms, mix: 0.22)
     .lpf(12.8khz)
 
 snare = Drum(
@@ -206,12 +199,7 @@ snare = Drum(
         high_freq: 7.2khz,
         high: 1.8db,
     )
-    .reverb(
-        room: 0.5,
-        damp: 0.38,
-        pre_delay: 12ms,
-        mix: 0.18,
-    )
+    .reverb(room: 0.5, damp: 0.38, pre_delay: 12ms, mix: 0.18)
     .lpf(12.5khz)
 
 snare_roll = Drum(
@@ -251,58 +239,23 @@ hat_o = Drum(
     .eq(high_freq: 8.5khz, high: 2.4db)
     .lpf(16khz)
 
-ride = Drum(
-    #ride,
-    decay: 460ms,
-    brightness: 11.4khz,
-    tone: 0.56,
-    gain: 0.58,
-    analog_drift: 0.14,
-)
+ride = Drum(#ride, decay: 460ms, brightness: 11.4khz, tone: 0.56, gain: 0.58, analog_drift: 0.14)
     .hpf(2.6khz)
     .lpf(15.6khz)
 
-perc = Drum(
-    #perc,
-    pitch: 0.56,
-    punch: 0.7,
-    decay: 85ms,
-    gain: 0.62,
-    analog_drift: 0.14,
-)
+perc = Drum(#perc, pitch: 0.56, punch: 0.7, decay: 85ms, gain: 0.62, analog_drift: 0.14)
     .hpf(240hz)
     .lpf(6.5khz)
     .reverb(room: 0.45, damp: 0.4, mix: 0.16)
 
-drum_bus = Bus(
-    kick,
-    clap,
-    snare,
-    snare_roll,
-    hat_c,
-    hat_o,
-    ride,
-    perc,
-)
-    .compress(
-        thresh: -16db,
-        ratio: 2.6,
-        attack: 5ms,
-        release: 60ms,
-        makeup: 1db,
-    )
+drum_bus = Bus(kick, clap, snare, snare_roll, hat_c, hat_o, ride, perc)
+    .compress(thresh: -16db, ratio: 2.6, attack: 5ms, release: 60ms, makeup: 1db)
     .tape(drive: 0.34, tone: 11.8khz, mix: 0.52)
 
 sub_bass = SubBass(voices: 2, cutoff: 180hz, gain: 0.84)
     .hpf(32hz)
     .lpf(170hz)
-    .eq(
-        low_freq: 56hz,
-        low: 1.8db,
-        peak1_freq: 175hz,
-        peak1_gain: -3db,
-        peak1_q: 1.2,
-    )
+    .eq(low_freq: 56hz, low: 1.8db, peak1_freq: 175hz, peak1_gain: -3db, peak1_q: 1.2)
     .mono_maker(130hz)
 
 euro_bass = PolySynth(
@@ -377,12 +330,7 @@ rave_piano = PolySynth(
         high: 2.8db,
     )
     .chorus(rate: 0.52hz, depth: 0.38, mix: 0.36)
-    .reverb(
-        room: 0.58,
-        damp: 0.3,
-        pre_delay: 14ms,
-        mix: 0.22,
-    )
+    .reverb(room: 0.58, damp: 0.3, pre_delay: 14ms, mix: 0.22)
     .lpf(14.8khz)
 
 space_pad = PolySynth(
@@ -416,13 +364,7 @@ space_pad = PolySynth(
         high: 3.2db,
     )
     .chorus(rate: 0.38hz, depth: 0.22, mix: 0.2)
-    .reverb(
-        room: 0.82,
-        damp: 0.24,
-        pre_delay: 22ms,
-        width: 0.75,
-        mix: 0.26,
-    )
+    .reverb(room: 0.82, damp: 0.24, pre_delay: 22ms, width: 0.75, mix: 0.26)
     .lpf(14.6khz)
 
 cosmic_arp = PolySynth(
@@ -460,12 +402,7 @@ cosmic_arp = PolySynth(
         high: 3.4db,
     )
     .ping_pong(time: 3/16, feedback: 0.26, mix: 0.12)
-    .reverb(
-        room: 0.68,
-        damp: 0.28,
-        width: 0.75,
-        mix: 0.18,
-    )
+    .reverb(room: 0.68, damp: 0.28, width: 0.75, mix: 0.18)
     .lpf(15.4khz)
 
 rave_lead = PolySynth(
@@ -508,13 +445,7 @@ rave_lead = PolySynth(
     )
     .chorus(rate: 0.48hz, depth: 0.4, mix: 0.36)
     .ping_pong(time: 3/16, feedback: 0.28, mix: 0.22)
-    .reverb(
-        room: 0.74,
-        damp: 0.24,
-        pre_delay: 16ms,
-        width: 1.25,
-        mix: 0.26,
-    )
+    .reverb(room: 0.74, damp: 0.24, pre_delay: 16ms, width: 1.25, mix: 0.26)
     .lpf(15.2khz)
 
 vocalise_lead = PolySynth(
@@ -558,13 +489,7 @@ vocalise_lead = PolySynth(
         high: 3db,
     )
     .ping_pong(time: 1/8, feedback: 0.28, mix: 0.22)
-    .reverb(
-        room: 0.8,
-        damp: 0.22,
-        pre_delay: 18ms,
-        width: 1.2,
-        mix: 0.28,
-    )
+    .reverb(room: 0.8, damp: 0.22, pre_delay: 18ms, width: 1.2, mix: 0.28)
     .lpf(14.8khz)
 
 whistle_lead = PolySynth(
@@ -591,21 +516,9 @@ whistle_lead = PolySynth(
     slop: 0.18,
 )
     .hpf(280hz)
-    .eq(
-        peak1_freq: 2.8khz,
-        peak1_gain: -1db,
-        peak1_q: 1.2,
-        high_freq: 7.5khz,
-        high: 2.8db,
-    )
+    .eq(peak1_freq: 2.8khz, peak1_gain: -1db, peak1_q: 1.2, high_freq: 7.5khz, high: 2.8db)
     .ping_pong(time: 3/16, feedback: 0.26, mix: 0.14)
-    .reverb(
-        room: 0.86,
-        damp: 0.2,
-        pre_delay: 22ms,
-        width: 0.8,
-        mix: 0.28,
-    )
+    .reverb(room: 0.86, damp: 0.2, pre_delay: 22ms, width: 0.8, mix: 0.28)
     .lpf(14.2khz)
 
 countertenor_vox = Voice(
@@ -628,31 +541,14 @@ countertenor_vox = Voice(
         high: 3.2db,
     )
     .ping_pong(time: 1/8, feedback: 0.26, mix: 0.22)
-    .reverb(
-        room: 0.82,
-        damp: 0.2,
-        pre_delay: 18ms,
-        width: 1.2,
-        mix: 0.28,
-    )
+    .reverb(room: 0.82, damp: 0.2, pre_delay: 18ms, width: 1.2, mix: 0.28)
     .lpf(14.8khz)
 
-opera_choir = Voice(
-    voice: #choir,
-    vowel: #ooh,
-    vibrato: 0.24,
-    gain: 1.8,
-)
+opera_choir = Voice(voice: #choir, vowel: #ooh, vibrato: 0.24, gain: 1.8)
     .pitch_lock(#chord, spread: 0.42)
     .hpf(220hz)
     .eq(high_freq: 7.5khz, high: 2.6db)
-    .reverb(
-        room: 0.86,
-        damp: 0.22,
-        pre_delay: 22ms,
-        width: 0.88,
-        mix: 0.32,
-    )
+    .reverb(room: 0.86, damp: 0.22, pre_delay: 22ms, width: 0.88, mix: 0.32)
     .lpf(14.2khz)
 
 synth_bus = Bus(
@@ -665,40 +561,15 @@ synth_bus = Bus(
     countertenor_vox,
     opera_choir,
 )
-    .compress(
-        thresh: -17.5db,
-        ratio: 2.2,
-        attack: 8ms,
-        release: 75ms,
-        makeup: 1.4db,
-    )
+    .compress(thresh: -17.5db, ratio: 2.2, attack: 8ms, release: 75ms, makeup: 1.4db)
     .tape(drive: 1.2, tone: 15.2khz, mix: 0.42)
     .stereo_imager(width: 1.15, haas_ms: 0ms, freq_width: 0.35)
 
 master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)
 
-kick.duck(
-    sub_bass,
-    euro_bass,
-    amount: 0.68,
-    release: 72ms,
-)
-kick.duck(
-    space_pad,
-    rave_piano,
-    cosmic_arp,
-    opera_choir,
-    amount: 0.46,
-    release: 85ms,
-)
-kick.duck(
-    rave_lead,
-    vocalise_lead,
-    whistle_lead,
-    countertenor_vox,
-    amount: 0.18,
-    release: 65ms,
-)
+kick.duck(sub_bass, euro_bass, amount: 0.68, release: 72ms)
+kick.duck(space_pad, rave_piano, cosmic_arp, opera_choir, amount: 0.46, release: 85ms)
+kick.duck(rave_lead, vocalise_lead, whistle_lead, countertenor_vox, amount: 0.18, release: 65ms)
 
 mix {
     kick              -1.2db
@@ -727,13 +598,7 @@ mix {
 // Movement 1 (Bars 1-8): Cosmic Ignition & Rocket Countdown
 #cosmic_ignition 8bars {
     space_pad (harmony.vel(0.58 -> 0.76))
-    cosmic_arp.arp(
-        harmony,
-        1/16,
-        mode: #updown,
-        octaves: 2,
-        gate: 0.62,
-    )
+    cosmic_arp.arp(harmony, 1/16, mode: #updown, octaves: 2, gate: 0.62)
     space_pad.cutoff 2khz -> 4.4khz over 8bars #exp
     cosmic_arp.cutoff 2.2khz -> 5.4khz over 8bars #exp
     at(4bars, dur: 4bars) {
@@ -754,13 +619,7 @@ mix {
     euro_bass (euro_rolling_bass.vel(0.78))
     rave_piano (piano_euro_stabs.vel(0.74))
     space_pad (harmony.vel(0.62))
-    cosmic_arp.arp(
-        harmony,
-        1/16,
-        mode: #converge,
-        octaves: 2,
-        gate: 0.62,
-    )
+    cosmic_arp.arp(harmony, 1/16, mode: #converge, octaves: 2, gate: 0.62)
     at(4bars, dur: 8bars) {
         rave_lead (rave_theme.vel(0.78))
         rave_lead.cutoff 2.4khz -> 4.8khz over 8bars #exp
@@ -784,13 +643,7 @@ mix {
     rave_piano piano_euro_stabs
     space_pad (harmony.vel(0.78))
     opera_choir harmony
-    cosmic_arp.arp(
-        harmony,
-        1/16,
-        mode: #updown,
-        octaves: 2,
-        gate: 0.7,
-    )
+    cosmic_arp.arp(harmony, 1/16, mode: #updown, octaves: 2, gate: 0.7)
     vocalise_lead vocalise_hook
     countertenor_vox vocalise_hook
     vocalise_lead.cutoff 3.8khz -> 5.6khz over 16bars #exp
@@ -805,13 +658,7 @@ mix {
     space_pad harmony
     opera_choir harmony
     rave_piano (piano_euro_stabs.vel(0.66))
-    cosmic_arp.arp(
-        harmony,
-        1/16,
-        mode: #up,
-        octaves: 2,
-        gate: 0.6,
-    )
+    cosmic_arp.arp(harmony, 1/16, mode: #up, octaves: 2, gate: 0.6)
     vocalise_lead (aria_theme.vel(0.86))
     countertenor_vox aria_theme
     cosmic_arp.cutoff 3.6khz -> 6khz over 8bars #exp
@@ -829,13 +676,7 @@ mix {
     sub_bass (sub_groove.vel(0.84))
     euro_bass (euro_rolling_bass.vel(0.84 -> 0.96))
     rave_piano (piano_euro_stabs.vel(0.8 -> 0.95))
-    cosmic_arp.arp(
-        harmony,
-        1/16,
-        mode: #converge,
-        octaves: 3,
-        gate: 0.7,
-    )
+    cosmic_arp.arp(harmony, 1/16, mode: #converge, octaves: 3, gate: 0.7)
     rave_lead (rave_theme.vel(0.82 -> 0.96))
     rave_lead.cutoff 2.2khz -> 5.8khz over 8bars #exp
     cosmic_arp.cutoff 2.4khz -> 5.8khz over 8bars #exp
@@ -860,13 +701,7 @@ mix {
     rave_piano piano_euro_stabs
     space_pad harmony
     opera_choir harmony
-    cosmic_arp.arp(
-        harmony,
-        1/16,
-        mode: #updown,
-        octaves: 3,
-        gate: 0.72,
-    )
+    cosmic_arp.arp(harmony, 1/16, mode: #updown, octaves: 3, gate: 0.72)
     rave_lead (rave_theme * 2 + rave_theme_question)
     vocalise_lead vocalise_hook
     countertenor_vox vocalise_hook
@@ -883,13 +718,7 @@ mix {
     hat_c (hat_16ths.vel(0.72 -> 0.42))
     sub_bass (sub_cadence.vel(0.8 -> 0.48))
     space_pad (harmony.vel(0.84 -> 0.52))
-    cosmic_arp.arp(
-        harmony,
-        1/16,
-        mode: #down,
-        octaves: 2,
-        gate: 0.58,
-    )
+    cosmic_arp.arp(harmony, 1/16, mode: #down, octaves: 2, gate: 0.58)
     whistle_lead (descant_cadence.vel(0.84 -> 0.5))
     space_pad.cutoff 3.4khz -> 1.1khz over 8bars #exp
     cosmic_arp.cutoff 4.4khz -> 1.2khz over 8bars #exp

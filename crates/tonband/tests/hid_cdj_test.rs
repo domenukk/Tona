@@ -19,7 +19,7 @@ fn test_cdj_hid_context_new() {
             assert!(events.is_ok());
         }
         Err(e) => {
-            // Verify it fails gracefully when rusb context can't be created
+            // Verify it fails gracefully when USB enumeration fails in a sandboxed host
             assert_eq!(e, "Failed to create USB context");
         }
     }

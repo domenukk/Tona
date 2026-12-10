@@ -238,3 +238,89 @@ fn test_unresolvable_wire_does_not_flood_topology_updates() {
     app.update();
     assert_eq!(count_topology_cmds(), 0);
 }
+
+#[test]
+fn permanently_invalid_wire_is_pruned_and_surfaces_toast() {
+    use audio_engine::graph::{DataType, NodeDefinition, PortDefinition, PortType};
+
+    let mut app = App::new();
+    app.add_plugins(MinimalPlugins);
+    let backend = AudioBackend::default();
+    app.insert_resource(backend)
+        .init_resource::<SyncState>()
+        .init_resource::<crate::audio::graph::AudioGraph>()
+        .init_resource::<crate::core::module::ModuleRegistry>()
+        .init_resource::<crate::core::state::TonaRackState>()
+        .add_message::<crate::audio::graph::WireDisconnected>()
+        .add_systems(Update, sync_audio_graph);
+
+    #[cfg(feature = "std")]
+    app.init_resource::<crate::audio::persistence::PersistenceStatusToast>();
+
+    let n1 = NodeId::new();
+    let n2 = NodeId::new();
+    app.world_mut().spawn((
+        n1,
+        crate::core::module::ModuleTypeComponent("MockAudio".to_string()),
+        crate::audio::graph::NodeDefinitionComponent(NodeDefinition {
+            name: "MockAudio".into(),
+            inputs: vec![],
+            outputs: vec![PortDefinition::new(
+                "out",
+                vec![DataType::Audio],
+                PortType::Mandatory,
+                "Out",
+            )],
+        }),
+    ));
+    app.world_mut().spawn((
+        n2,
+        crate::core::module::ModuleTypeComponent("MockMidi".to_string()),
+        crate::audio::graph::NodeDefinitionComponent(NodeDefinition {
+            name: "MockMidi".into(),
+            inputs: vec![PortDefinition::new(
+                "midi",
+                vec![DataType::Midi],
+                PortType::Mandatory,
+                "MIDI",
+            )],
+            outputs: vec![],
+        }),
+    ));
+    app.world_mut()
+        .resource_mut::<crate::audio::graph::AudioGraph>()
+        .wires
+        .push(crate::audio::graph::Wire {
+            source_node: n1,
+            source_pin: "out".to_string(),
+            target_node: n2,
+            target_pin: "midi".to_string(),
+        });
+
+    app.update();
+    assert!(
+        app.world()
+            .resource::<crate::audio::graph::AudioGraph>()
+            .wires
+            .is_empty(),
+        "Incompatible Audio -> Midi wire must be pruned instead of staying visually connected"
+    );
+    #[cfg(feature = "std")]
+    {
+        let toast = app
+            .world()
+            .resource::<crate::audio::persistence::PersistenceStatusToast>();
+        let (msg, _) = toast
+            .active
+            .as_ref()
+            .expect("Pruned invalid wire must post a UI toast message");
+        assert!(
+            msg.contains("Disconnected invalid cable") && msg.contains("Incompatible"),
+            "Unexpected toast message: {msg}"
+        );
+        assert_eq!(
+            toast.severity,
+            crate::audio::persistence::StatusToastSeverity::Warning
+        );
+    }
+}

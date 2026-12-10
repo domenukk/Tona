@@ -190,8 +190,10 @@ fn test_dark_mode_bijective_switch_preserves_oled_and_piano_white_keys() {
 
     assert_eq!(
         *app.world().resource::<WorkspaceThemeMode>(),
-        WorkspaceThemeMode::Light
+        WorkspaceThemeMode::Dark
     );
+    *app.world_mut().resource_mut::<WorkspaceThemeMode>() = WorkspaceThemeMode::Light;
+    app.update();
     *app.world_mut().resource_mut::<WorkspaceThemeMode>() = WorkspaceThemeMode::Dark;
     app.update();
 

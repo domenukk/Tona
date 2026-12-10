@@ -423,7 +423,11 @@ fn activate_imported_workspace(
     state.workspace = ws;
     state.revision += 1;
     state.sha256_hex = compute_sha256_hex(&state.source);
-    state.lens = extract_document_lens(&state.source);
+    let compile_res = crate::ffi::compile_studio_source(state, &state.source);
+    state.lens =
+        crate::lens::extract_document_lens_with_compile_result(&state.source, &compile_res);
+    state.holding_last_known_good = false;
+    state.active_diagnostics.clear();
     state.metadata = derive_project_metadata_from_workspace(
         &state.source,
         &state.workspace,
@@ -438,14 +442,9 @@ fn activate_imported_workspace(
         &state.source,
         &state.lens,
     );
-    let sample_keys: Vec<String> = state.runtime.sample_bank.keys().cloned().collect();
-    if let Some(graph) = crate::evaluator::bounce::compile_source_with_sample_keys(
-        &state.source,
-        Some(&state.storage_dir),
-        &sample_keys,
-    )
-    .graph
-    .or_else(|| state.workspace.compile_full_workspace().graph)
+    if let Some(graph) = compile_res
+        .graph
+        .or_else(|| state.workspace.compile_full_workspace().graph)
     {
         state.runtime.load_graph(graph, true);
         let (l, r) = state.runtime.render_live_block(DEFAULT_STEP_FRAMES);
@@ -650,6 +649,11 @@ fn collect_export_sample_blobs(state: &StudioInnerState) -> BTreeMap<String, Vec
             }
         }
     }
+    for (rel_path, flac_bytes) in &state.frozen_stem_blobs {
+        if !flac_bytes.is_empty() {
+            cas_blobs.insert(rel_path.clone(), flac_bytes.clone());
+        }
+    }
     cas_blobs
 }
 
@@ -726,9 +730,11 @@ pub(crate) fn handle_import_project_tree_zip(
         Ok(tree) => tree,
         Err(message) => return StudioBridgeResponse::Error { message },
     };
+    crate::ffi::clear_imported_frozen_stems(state);
     let default_sr = state.runtime.sample_rate;
     let cas_dir = state.storage_dir.join("assets").join("cas");
     for (rel_path, raw_bytes) in &tree.samples {
+        crate::ffi::record_imported_frozen_stem_if_applicable(state, rel_path, raw_bytes);
         match decode_tona_v3_pcm_entry(raw_bytes, default_sr) {
             Ok(decoded_buf) => {
                 crate::evaluator::bounce::insert_sample_with_aliases(
@@ -766,6 +772,7 @@ pub(crate) fn handle_import_project_tree_zip(
             .set_workspace_patch_file(rel_path.clone(), json.clone());
     }
     let ws = tree.to_tona_workspace();
+    crate::ffi::mirror_imported_manifest_to_storage_dir(&state.storage_dir, &ws.manifest);
     activate_imported_workspace(state, ws, "Import project tree ZIP")
 }
 
@@ -792,6 +799,7 @@ pub(crate) fn handle_import_seekable_tona_bundle_v3(
         Ok(pair) => pair,
         Err(message) => return StudioBridgeResponse::Error { message },
     };
+    crate::ffi::clear_imported_frozen_stems(state);
     let default_sr = state.runtime.sample_rate;
     for entry in &reader.index.entries {
         if entry.name == "main.tona" || entry.name == "project.json" {
@@ -825,10 +833,31 @@ pub(crate) fn handle_import_seekable_tona_bundle_v3(
                     );
                 }
             }
-        } else if entry.compression == TonaBundleCompression::UncompressedPcm {
+        } else if matches!(
+            entry.compression,
+            TonaBundleCompression::UncompressedPcm | TonaBundleCompression::LosslessFlac24
+        ) {
             match reader.read_sample_slice(&entry.name, 0, entry.byte_len as usize) {
                 Ok(raw_bytes) => {
-                    match decode_tona_v3_pcm_entry(raw_bytes, default_sr) {
+                    crate::ffi::record_imported_frozen_stem_if_applicable(
+                        state,
+                        &entry.name,
+                        raw_bytes,
+                    );
+                    let decoded_res = if entry.compression == TonaBundleCompression::LosslessFlac24
+                    {
+                        audio_engine::io::AudioFileReader::from_bytes(raw_bytes, Some("flac"))
+                            .map(|r| crate::runtime::SampleBuffer {
+                                sample_rate: r.sample_rate as f32,
+                                channels: usize::from(r.channels.max(1)),
+                                data: r.data,
+                                slices: Vec::new(),
+                            })
+                            .map_err(|e| format!("FLAC decode error: {e}"))
+                    } else {
+                        decode_tona_v3_pcm_entry(raw_bytes, default_sr)
+                    };
+                    match decoded_res {
                         Ok(decoded_buf) => {
                             crate::evaluator::bounce::insert_sample_with_aliases(
                                 &mut |alias, buf| {
@@ -869,6 +898,7 @@ pub(crate) fn handle_import_seekable_tona_bundle_v3(
         }
     }
 
+    crate::ffi::mirror_imported_manifest_to_storage_dir(&state.storage_dir, &ws.manifest);
     activate_imported_workspace(state, ws, "Import seekable .tona v3 bundle")
 }
 

@@ -64,11 +64,15 @@ class _TonaZeroLatencyTapState extends State<TonaZeroLatencyTap> {
         return;
       }
       _resetDoubleTapWindow();
-      _doubleTapTimer = Timer(
-        TonaZeroLatencyTap.doubleTapTimeout,
-        _resetDoubleTapWindow,
-      );
+      final deferSingle = widget.deferSingleTap && widget.onTap != null;
+      _doubleTapTimer = Timer(TonaZeroLatencyTap.doubleTapTimeout, () {
+        _resetDoubleTapWindow();
+        if (deferSingle && mounted) {
+          widget.onTap?.call();
+        }
+      });
       _armedForDoubleTap = true;
+      if (deferSingle) return;
     }
     widget.onTap?.call();
   }

@@ -27,7 +27,7 @@
 # Strictly permissive default build (WAV, FLAC, OGG, PNG; zero LGPL/GPL or HTTP/async server crates)
 cargo add tonalang
 
-# Opt in to 320 kbps LAME MP3 export (LGPL-3.0-or-later; see THIRD_PARTY_NOTICES.md)
+# Opt in to pure-Rust 320 kbps MP3 export (`rusty_mp3`, Apache-2.0)
 cargo add tonalang --features mp3
 
 # Enable the axum-based HTTP + WebSocket collaboration server
@@ -44,16 +44,16 @@ cargo add tonalang --features server
 
 ## Cargo Feature Flags
 
-| Feature         | Default | License Note               | Description                                                                                                                                                         |
-| :-------------- | :-----: | :------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `default`       |   Yes   | Permissive                 | Enables `std`, `all_modules`, and `native-codecs` (`mp3`, `server`, and `flm` stay disabled)                                                                        |
-| `std`           |   Yes   | Permissive                 | Standard library I/O, JSON protocol support, and native [`tona-video`](https://github.com/domenukk/tona/blob/main/crates/tona-video/README.md) GPU shader rendering |
-| `all_modules`   |   Yes   | Permissive                 | Enables the complete `tonband` synthesizer, sampler, filter, and effect catalog                                                                                     |
-| `native-codecs` |   Yes   | Permissive                 | Enables pure-Rust Ogg-FLAC output and PNG listening charts alongside built-in WAV and FLAC export                                                                   |
-| `mp3`           |   No    | Opt-in `LGPL-3.0-or-later` | Opt-in 320 kbps LAME MP3 export via `tonband/mp3-lame` (see [`THIRD_PARTY_NOTICES.md`](https://github.com/domenukk/tona/blob/main/THIRD_PARTY_NOTICES.md))          |
-| `server`        |   No    | Permissive                 | Opt-in single-port `axum` / `hyper` / `tokio` HTTP + WebSocket studio server (`tona-server`), Span-OT sync, and AI Co-Producer tools                                |
-| `flm`           |   No    | Permissive                 | Opt-in neural lyric/speech vocal synthesis backend (`tonband/flm`)                                                                                                  |
-| `wasm`          |   No    | Permissive                 | Direct `wasm-bindgen` bindings for `wasm32-unknown-unknown` builds                                                                                                  |
+| Feature         | Default | License Note              | Description                                                                                                                                                         |
+| :-------------- | :-----: | :------------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `default`       |   Yes   | Permissive                | Enables `std`, `all_modules`, and `native-codecs` (`mp3`, `server`, and `flm` stay disabled)                                                                        |
+| `std`           |   Yes   | Permissive                | Standard library I/O, JSON protocol support, and native [`tona-video`](https://github.com/domenukk/tona/blob/main/crates/tona-video/README.md) GPU shader rendering |
+| `all_modules`   |   Yes   | Permissive                | Enables the complete `tonband` synthesizer, sampler, filter, and effect catalog                                                                                     |
+| `native-codecs` |   Yes   | Permissive                | Enables pure-Rust Ogg-FLAC output and PNG listening charts alongside built-in WAV and FLAC export                                                                   |
+| `mp3`           |   No    | Permissive (`Apache-2.0`) | Opt-in pure-Rust 320 kbps MP3 export via `tonband/mp3` (`rusty_mp3`, zero C/FFI)                                                                                    |
+| `server`        |   No    | Permissive                | Opt-in single-port `axum` / `hyper` / `tokio` HTTP + WebSocket studio server (`tona-server`), Span-OT sync, and AI Co-Producer tools                                |
+| `flm`           |   No    | Permissive                | Opt-in neural lyric/speech vocal synthesis backend (`tonband/flm`)                                                                                                  |
+| `wasm`          |   No    | Permissive                | Direct `wasm-bindgen` bindings for `wasm32-unknown-unknown` builds                                                                                                  |
 
 ## Rust Quick Start: Offline Render, WAV/FLAC Export, & Live Reload
 

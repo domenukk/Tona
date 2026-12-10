@@ -176,7 +176,7 @@ crate::impl_node_state!(ChordifierState, "Chordifier", {
                     self.extension = ChordExtension::from_index(v.fast_round() as i32);
                 }
                 PARAM_INVERSION => {
-                    self.inversion = (v.fast_round() as i32).clamp(-12, 12);
+                    self.inversion = (v.fast_round() as i32).clamp(-3, 3);
                 }
                 PARAM_VOICING => self.voicing = v.clamp(-1.0, 1.0),
                 PARAM_BASS_SPLIT => self.bass_split = v > 0.5,
@@ -194,7 +194,7 @@ crate::impl_node_state!(ChordifierState, "Chordifier", {
                 PARAM_HUMANIZE => self.humanize = v.clamp(0.0, 1.0),
                 PARAM_KEY_LOCK => self.key_lock = v > 0.5,
                 PARAM_KEY_ROOT | "root" => {
-                    self.key_root = (v.fast_round() as i32).rem_euclid(12) as u8;
+                    self.key_root = (v.fast_round() as i32).clamp(0, 11) as u8;
                 }
                 PARAM_KEY_SCALE | "scale" => {
                     self.key_scale = ChordKeyScale::from_index(v.fast_round() as i32);

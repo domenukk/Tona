@@ -31,7 +31,6 @@ pub(super) const VALID_SECTION_HEADER_KWARGS: &[&str] = &[
     "root",
     "scale",
     "key",
-    "kit",
     "swing",
     "groove",
     "morph",
@@ -707,6 +706,19 @@ impl Evaluator {
         for (key, val_expr) in n_args {
             let k_low = key.trim().to_ascii_lowercase();
             let vloc = val_expr.location();
+            if k_low == crate::lexer::constants::KW_KIT {
+                // Kit voices are tracks of the whole song; expanding a kit here would replace
+                // them for every section, not only this one.
+                self.emit_strict_diag(
+                    "'kit:' is a song setting and cannot be set in a section header: it would replace the kit for the whole song. Set 'kit:' once at the top and change voice parameters in the section instead (e.g. 'kick.decay = 600ms') (SPEC.md §4, §8).".to_string(),
+                    vloc.line,
+                    vloc.column,
+                    SEVERITY_ERROR,
+                    None,
+                    None,
+                );
+                continue;
+            }
             if !VALID_SECTION_HEADER_KWARGS.contains(&k_low.as_str()) {
                 if Self::removed_param_replacement(key).is_some() {
                     continue;

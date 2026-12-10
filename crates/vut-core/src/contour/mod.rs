@@ -134,6 +134,71 @@ pub enum ShapeContour {
     },
 }
 
+const fn sanitize_positive_px(value_px: f32) -> f32 {
+    if value_px.is_finite() && value_px > 0.0 {
+        value_px
+    } else {
+        0.0
+    }
+}
+
+const fn clamp_focus_radius_px(raw_px: f32, half_extent: f32) -> f32 {
+    let r = sanitize_positive_px(raw_px);
+    if half_extent == 0.0 || r < half_extent {
+        r
+    } else {
+        half_extent
+    }
+}
+
+impl ShapeContour {
+    /// Returns the corner radius (`px`) for an axis-aligned rounded-box focus ring wrapping this
+    /// contour, clamped to `min_extent_px * 0.5` when `min_extent_px > 0.0`, or `None` when the
+    /// silhouette is non-rectangular (e.g., `SlantedParallelogram`, `ChevronBanner`,
+    /// `SteppedDecoZiggurat`) and an axis-aligned box overlay would overhang transparent corners.
+    ///
+    /// When `None` is returned, `vut::focus::sync_focus_ring` hides the rectangular
+    /// `FocusRingVisual` overlay so non-box contoured widgets own their focus styling directly.
+    #[must_use]
+    pub const fn focus_ring_radius_px(self, min_extent_px: f32) -> Option<f32> {
+        let half_extent = sanitize_positive_px(min_extent_px) * 0.5;
+        match self {
+            Self::Rect => Some(0.0),
+            Self::RoundedRect { radius_px }
+            | Self::Squircle { radius_px, .. }
+            | Self::TicketNotch { radius_px, .. } => {
+                Some(clamp_focus_radius_px(radius_px, half_extent))
+            }
+            Self::Pill | Self::Circle => Some(half_extent),
+            Self::ChamferedOctagon { chamfer_px } => {
+                let half_chamfer = sanitize_positive_px(chamfer_px) * 0.5;
+                Some(clamp_focus_radius_px(half_chamfer, half_extent))
+            }
+            Self::AsymmetricCutCard {
+                cut_tl_px,
+                cut_tr_px,
+                cut_br_px,
+                cut_bl_px,
+            } => {
+                let q_tl = sanitize_positive_px(cut_tl_px) * 0.125;
+                let q_tr = sanitize_positive_px(cut_tr_px) * 0.125;
+                let q_br = sanitize_positive_px(cut_br_px) * 0.125;
+                let q_bl = sanitize_positive_px(cut_bl_px) * 0.125;
+                let mean_half_cut = q_tl + q_tr + q_br + q_bl;
+                Some(clamp_focus_radius_px(mean_half_cut, half_extent))
+            }
+            Self::SlantedParallelogram { .. }
+            | Self::SteppedDecoZiggurat { .. }
+            | Self::SunburstArch { .. }
+            | Self::AnnularSector { .. }
+            | Self::HandDrawnRibbon { .. }
+            | Self::RegularStar { .. }
+            | Self::ChevronBanner { .. }
+            | Self::RoundedArc { .. } => None,
+        }
+    }
+}
+
 /// Compact GPU-packed representation of a [`ShapeContour`].
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PackedContourParams {
@@ -710,5 +775,72 @@ mod tests {
         let opaque = translucent.into_opaque();
         assert_eq!(opaque.fill.map(|c| c.a), Some(1.0));
         assert!(!opaque.edge_fade.is_active());
+    }
+
+    #[test]
+    fn focus_ring_radius_px_clamps_chamfers_avoids_overflow_and_skips_non_box_contours() {
+        assert_eq!(ShapeContour::Rect.focus_ring_radius_px(40.0), Some(0.0));
+        assert_eq!(ShapeContour::Pill.focus_ring_radius_px(36.0), Some(18.0));
+        assert_eq!(ShapeContour::Circle.focus_ring_radius_px(36.0), Some(18.0));
+        assert_eq!(
+            ShapeContour::RoundedRect { radius_px: 100.0 }.focus_ring_radius_px(36.0),
+            Some(18.0)
+        );
+        assert_eq!(
+            ShapeContour::ChamferedOctagon { chamfer_px: 16.0 }.focus_ring_radius_px(40.0),
+            Some(8.0)
+        );
+        assert_eq!(
+            ShapeContour::ChamferedOctagon { chamfer_px: 120.0 }.focus_ring_radius_px(36.0),
+            Some(18.0)
+        );
+        assert_eq!(
+            ShapeContour::asymmetric_cut(f32::MAX, f32::MAX, f32::MAX, f32::MAX)
+                .focus_ring_radius_px(36.0),
+            Some(18.0)
+        );
+        let unbounded_max = ShapeContour::asymmetric_cut(f32::MAX, f32::MAX, f32::MAX, f32::MAX)
+            .focus_ring_radius_px(0.0);
+        assert!(unbounded_max.is_some_and(f32::is_finite));
+        assert_eq!(
+            ShapeContour::asymmetric_cut(f32::NAN, -10.0, f32::INFINITY, 16.0)
+                .focus_ring_radius_px(40.0),
+            Some(2.0)
+        );
+
+        for non_box in [
+            ShapeContour::SlantedParallelogram {
+                skew_tan: 0.25,
+                radius_px: 6.0,
+            },
+            ShapeContour::stepped_ziggurat(3, 6.0),
+            ShapeContour::SunburstArch {
+                arch_height_ratio: 0.3,
+                radius_px: 4.0,
+            },
+            ShapeContour::AnnularSector {
+                inner_r_ratio: 0.4,
+                start_rad: 0.0,
+                sweep_rad: 1.0,
+                gap_px: 2.0,
+            },
+            ShapeContour::HandDrawnRibbon {
+                taper: 0.1,
+                wave_amp_px: 2.0,
+            },
+            ShapeContour::RegularStar {
+                points: 5,
+                inner_ratio: 0.5,
+                radius_px: 2.0,
+            },
+            ShapeContour::chevron_banner(12.0, 6.0, 2.0),
+            ShapeContour::RoundedArc {
+                inner_r_ratio: 0.5,
+                start_rad: 0.0,
+                sweep_rad: 1.5,
+            },
+        ] {
+            assert_eq!(non_box.focus_ring_radius_px(40.0), None);
+        }
     }
 }

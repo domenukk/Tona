@@ -824,6 +824,16 @@ pub struct AdjacentClipCrossfadeSpec<'a> {
     pub curve_tag: Option<&'a str>,
 }
 
+const FADE_DECIMAL_PRECISION_SCALE: f64 = 10_000.0;
+
+fn quantize_fade_beats(beats: f64) -> f64 {
+    if !beats.is_finite() || beats <= FADE_ZERO_EPS {
+        0.0
+    } else {
+        (beats * FADE_DECIMAL_PRECISION_SCALE).round() / FADE_DECIMAL_PRECISION_SCALE
+    }
+}
+
 /// Surgically applies an equal-power or shaped crossfade across adjacent clips on `spec.track_id` (`M40.3`).
 ///
 /// Preserves existing `warp_markers:` and all sibling properties on both `song { ... }` clip rows.
@@ -839,11 +849,7 @@ pub fn set_adjacent_clip_crossfade_ast(
     if clean_track.is_empty() {
         return Err(String::from("track_id is required for set_clip_crossfade"));
     }
-    let safe_xfade = if spec.crossfade_beats.is_finite() {
-        spec.crossfade_beats.max(0.0)
-    } else {
-        0.0
-    };
+    let safe_xfade = quantize_fade_beats(spec.crossfade_beats.max(0.0));
     let resolved_curve = normalize_crossfade_curve_tag(spec.curve_tag);
 
     let mut working = source.to_string();
@@ -877,6 +883,9 @@ pub fn set_adjacent_clip_crossfade_ast(
                     .is_none()
             })
     };
+    if safe_xfade <= FADE_ZERO_EPS && needs_materialize {
+        return Ok(working);
+    }
     if needs_materialize {
         let (after_out, _) = apply_song_clip_mutation_to_source(
             &working,

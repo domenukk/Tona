@@ -40,9 +40,10 @@ const INTERNAL_HZ_PITCH_KEY: &str = "__hz_pitch";
 /// whose `pad{N}_pitch` is already owned by an explicit `pitch:`.
 const MEMBRANE_BRIGHTNESS_TONE_REF_HZ: f32 = 8_000.0;
 
-/// Normalizes a 64-bit deterministic song seed into the exact `0.0..=16_777_215.0` `DrumMachineNode`
-/// `f32` domain, preserving `0..=16_777_215` as exact integers and wrapping larger seeds into
-/// `1..=16_777_215` without saturation collisions.
+/// Normalizes a 64-bit deterministic song seed into the exact `0.0..=16_777_215.0` `f32` domain.
+///
+/// Preserves `0..=16_777_215` as exact integers and wraps larger seeds into `1..=16_777_215` for
+/// `DrumMachineNode` without saturation collisions.
 #[must_use]
 pub const fn normalize_drum_seed_u64(raw_seed: u64) -> f32 {
     if raw_seed == 0 {
@@ -80,6 +81,7 @@ const fn is_metallic_drum_model(model: DrumModel) -> bool {
 }
 
 /// Resolves the drum pad index for a given drum type string (e.g., "kick" -> 0, "cowbell" -> 7).
+#[must_use]
 pub fn drum_type_to_pad_index(type_str: &str) -> usize {
     use audio_engine::modules::drum_machine::{
         PAD_IDX_CLAP, PAD_IDX_CLOSED_HAT, PAD_IDX_COWBELL, PAD_IDX_CRASH, PAD_IDX_KICK,
@@ -134,6 +136,7 @@ pub fn normalize_decay_ms(val: f32) -> f32 {
 }
 
 /// Normalizes a Hz brightness value to a pitch 0.0-1.0 for the `DrumMachine`.
+#[must_use]
 pub fn normalize_brightness_hz(hz: f32, drum_type: &str) -> f32 {
     let lower = drum_type
         .trim()

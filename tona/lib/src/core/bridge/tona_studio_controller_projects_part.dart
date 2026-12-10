@@ -727,8 +727,11 @@ extension TonaStudioControllerProjectsExt on TonaStudioController {
           isFlac ? 'flac_audio_exported' : 'offline_audio_rendered';
       if (resp['status'] != expectedStatus &&
           resp['status'] != 'offline_audio_rendered') {
+        final detail = (resp['message'] ?? resp['status']).toString().trim();
+        _errorMessage = detail;
+        notifyStudioChanged();
         throw StateError(
-          'Offline audio render failed: ${resp['message'] ?? resp['status']}',
+          detail.isEmpty ? 'Offline audio render failed' : detail,
         );
       }
       final bytes = _extractBinaryBytes(
@@ -761,6 +764,28 @@ extension TonaStudioControllerProjectsExt on TonaStudioController {
     } finally {
       _setIsExporting(false);
     }
+  }
+
+  /// Auto-fixes `ProgressionLoopsInSection` diagnostics via Rust SSoT (`* N` repeat multiplier).
+  Future<bool> fixProgressionLoopsInScript() async {
+    final resp = await _executeExportBridgeCommand(const <String, dynamic>{
+      'cmd': 'fix_progression_loops',
+    });
+    final normalized = TonaStudioController._normalizeBridgeResponse(resp);
+    if (normalized['status'] == 'error') {
+      return false;
+    }
+    _applyBridgeResponse(normalized);
+    final updatedCode = normalized['code'];
+    if (updatedCode is String && updatedCode.isNotEmpty && webBridge != null) {
+      browserStorageSetItem(
+        studioStorageCodeKeyForProject(webBridge!.projectId),
+        updatedCode,
+      );
+    }
+    syncStoreSlicesFromCurrentState();
+    notifyStudioChanged();
+    return true;
   }
 
   /// Exports lossless FLAC (`fLaC` magic header) master or track stem (`M39.9`).

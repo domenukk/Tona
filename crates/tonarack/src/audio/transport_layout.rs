@@ -1,16 +1,6 @@
-#![cfg(all(
-    not(any(target_arch = "wasm32", target_os = "android")),
-    feature = "nih-plug"
-))]
-//! Mock transport for safe initialization.
+//! Portable plugin transport snapshot shared by hosted plugin adapters and tests.
 
-use nih_plug::prelude::Transport;
-
-/// A struct that mirrors `nih_plug::prelude::Transport` public fields.
-///
-/// Since `nih_plug` does not expose a public constructor for `Transport`,
-/// this struct serves as a builder: its `into_transport()` method creates a
-/// `Transport` by setting each public field individually.
+/// Strongly-typed snapshot of host transport fields passed into audio plugins.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PluginTransportLayout {
     /// Playback state.
@@ -20,7 +10,7 @@ pub struct PluginTransportLayout {
     /// Preroll state.
     pub preroll_active: Option<bool>,
 
-    /// Sample rate.
+    /// Sample rate in Hz.
     pub sample_rate: f32,
     /// Tempo (BPM).
     pub tempo: Option<f64>,
@@ -40,16 +30,16 @@ pub struct PluginTransportLayout {
     /// Bar number.
     pub bar_number: Option<i32>,
 
-    /// Loop range in samples (start, end).
+    /// Loop range in samples `(start, end)`.
     pub loop_range_samples: Option<(i64, i64)>,
-    /// Loop range in seconds (start, end).
+    /// Loop range in seconds `(start, end)`.
     pub loop_range_seconds: Option<(f64, f64)>,
-    /// Loop range in beats (start, end).
+    /// Loop range in beats `(start, end)`.
     pub loop_range_beats: Option<(f64, f64)>,
 }
 
 impl PluginTransportLayout {
-    /// Create a new `PluginTransportLayout` with default (safe) values.
+    /// Creates a new `PluginTransportLayout` with stopped default values at `sample_rate`.
     #[must_use]
     pub const fn new(sample_rate: f32) -> Self {
         Self {
@@ -71,18 +61,14 @@ impl PluginTransportLayout {
         }
     }
 
-    /// Convert to `nih_plug` Transport by constructing it safely via `Transport::default()`.
-    #[must_use]
-    pub fn into_transport(self) -> Transport {
-        let mut transport = Transport::default();
-        transport.playing = self.playing;
-        transport.recording = self.recording;
-        transport.preroll_active = self.preroll_active;
-        transport.sample_rate = self.sample_rate;
-        transport.tempo = self.tempo;
-        transport.time_sig_numerator = self.time_sig_numerator;
-        transport.time_sig_denominator = self.time_sig_denominator;
-        transport
+    /// Updates playback and tempo fields from an `audio_engine` transport reference.
+    pub fn sync_from_engine(&mut self, playing: bool, bpm: f32) {
+        self.playing = playing;
+        self.tempo = if bpm > 0.0 {
+            Some(f64::from(bpm))
+        } else {
+            None
+        };
     }
 }
 
@@ -91,24 +77,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_transport_layout_size_and_alignment() {
-        assert_eq!(
-            std::mem::size_of::<PluginTransportLayout>(),
-            std::mem::size_of::<Transport>()
-        );
-        assert_eq!(
-            std::mem::align_of::<PluginTransportLayout>(),
-            std::mem::align_of::<Transport>()
-        );
-    }
-
-    #[test]
     fn test_new_defaults_with_sample_rate() {
-        let layout = PluginTransportLayout::new(48000.0);
+        let layout = PluginTransportLayout::new(48_000.0);
         assert!(!layout.playing);
         assert!(!layout.recording);
         assert_eq!(layout.preroll_active, None);
-        assert_eq!(layout.sample_rate, 48000.0);
+        assert_eq!(layout.sample_rate, 48_000.0);
         assert_eq!(layout.tempo, None);
         assert_eq!(layout.time_sig_numerator, None);
         assert_eq!(layout.time_sig_denominator, None);
@@ -131,22 +105,14 @@ mod tests {
     }
 
     #[test]
-    fn test_into_transport_preserves_fields() {
-        let mut layout = PluginTransportLayout::new(44100.0);
-        layout.playing = true;
-        layout.recording = true;
-        layout.preroll_active = Some(false);
-        layout.tempo = Some(120.0);
-        layout.time_sig_numerator = Some(4);
-        layout.time_sig_denominator = Some(4);
+    fn test_sync_from_engine_updates_playing_and_tempo() {
+        let mut layout = PluginTransportLayout::new(44_100.0);
+        layout.sync_from_engine(true, 128.0);
+        assert!(layout.playing);
+        assert_eq!(layout.tempo, Some(128.0));
 
-        let transport = layout.into_transport();
-        assert!(transport.playing);
-        assert!(transport.recording);
-        assert_eq!(transport.preroll_active, Some(false));
-        assert_eq!(transport.sample_rate, 44100.0);
-        assert_eq!(transport.tempo, Some(120.0));
-        assert_eq!(transport.time_sig_numerator, Some(4));
-        assert_eq!(transport.time_sig_denominator, Some(4));
+        layout.sync_from_engine(false, 0.0);
+        assert!(!layout.playing);
+        assert_eq!(layout.tempo, None);
     }
 }

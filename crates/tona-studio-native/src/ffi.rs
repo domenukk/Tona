@@ -289,6 +289,79 @@ pub unsafe extern "C" fn tona_studio_native_destroy(instance: *mut NativeStudioI
     });
 }
 
+/// Synchronously clears all registered worker event callbacks and stops background worker threads
+/// without freeing [`NativeStudioInstance`] pointers.
+///
+/// Safe to invoke from host lifecycle teardown hooks before the Dart isolate is destroyed.
+// SAFETY: Unmangled `tona_studio_native_*`-namespaced C-ABI lifecycle symbol.
+#[unsafe(no_mangle)]
+pub extern "C" fn tona_studio_native_quiesce_callbacks() {
+    catch_ffi_panic("tona_studio_native_quiesce_callbacks", (), || {
+        crate::worker::quiesce_all_native_workers();
+    });
+}
+
+#[cfg(target_os = "android")]
+static ANDROID_CONTEXT_INIT: std::sync::OnceLock<()> = std::sync::OnceLock::new();
+
+/// Quiesces all active native studio callbacks and audio workers from `MainActivity.onDestroy()`
+/// before `super.onDestroy()` tears down the Dart isolate and deletes `NativeCallable` listeners.
+///
+/// # Safety
+///
+/// Invoked by the Android JVM with valid JNI caller arguments.
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_dev_tona_studio_MainActivity_nativeQuiesceCallbacks(
+    _env: *mut jni_sys::JNIEnv,
+    _class: jni_sys::jclass,
+) {
+    catch_ffi_panic("nativeQuiesceCallbacks", (), || {
+        crate::worker::quiesce_all_native_workers();
+    });
+}
+
+/// Initializes [`ndk_context`] from `FlutterActivity` so Android `cpal` (`AAudio` / `AudioManager`)
+/// can enumerate devices and open low-latency hardware audio streams on worker threads.
+///
+/// # Safety
+///
+/// Must be invoked by the Android JVM with a valid `JNIEnv` pointer and `Context` local reference.
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+pub unsafe extern "system" fn Java_dev_tona_studio_MainActivity_nativeInitAndroidContext(
+    env: *mut jni_sys::JNIEnv,
+    _class: jni_sys::jclass,
+    context: jni_sys::jobject,
+) {
+    catch_ffi_panic("nativeInitAndroidContext", (), || {
+        if env.is_null() || context.is_null() {
+            return;
+        }
+        ANDROID_CONTEXT_INIT.get_or_init(|| {
+            let mut vm: *mut jni_sys::JavaVM = ptr::null_mut();
+            // SAFETY: `env` is a valid non-null `JNIEnv*` supplied by the JVM on this thread,
+            // and `context` is a live `android.content.Context` local reference promoted to a
+            // process-lifetime JNI `GlobalRef` before registering once with `ndk_context`.
+            unsafe {
+                let fns = *env;
+                if fns.is_null() {
+                    return;
+                }
+                let rc = ((*fns).v1_1.GetJavaVM)(env, &raw mut vm);
+                if rc != jni_sys::JNI_OK || vm.is_null() {
+                    return;
+                }
+                let global_ctx = ((*fns).v1_1.NewGlobalRef)(env, context);
+                if global_ctx.is_null() {
+                    return;
+                }
+                ndk_context::initialize_android_context(vm.cast(), global_ctx.cast());
+            }
+        });
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -334,7 +407,9 @@ mod tests {
         let _in_flight = tona_studio_native_in_flight_buffers();
         let _alloc = tona_studio_native_total_allocated_buffers();
         let _freed = tona_studio_native_total_freed_buffers();
-        // SAFETY: `inst` was created above and has not yet been destroyed.
+        tona_studio_native_quiesce_callbacks();
+        // SAFETY: `inst` was created above; `quiesce_callbacks` stops callbacks/threads without
+        // freeing `inst`, so `tona_studio_native_destroy` remains valid and idempotent on shutdown.
         unsafe {
             tona_studio_native_register_callback(inst, None);
             tona_studio_native_destroy(inst);

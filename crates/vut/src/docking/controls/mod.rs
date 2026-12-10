@@ -6,7 +6,9 @@ use bevy::{
     input::{ButtonState, keyboard::KeyboardInput},
     prelude::*,
 };
-use bevy_picking::prelude::{PointerClick, PointerDrag, PointerPress};
+use bevy_picking::prelude::{
+    PointerClick, PointerDrag, PointerDragEnd, PointerDragStart, PointerPress,
+};
 use vut_core::{A11yRole, MIN_TOUCH_TARGET_PX};
 
 use super::{
@@ -327,7 +329,9 @@ pub fn spawn_window_resize_handles(win: &mut ChildSpawnerCommands<'_>, window_en
             },
             ZIndex(5),
         ))
-        .observe(on_window_resize_drag);
+        .observe(on_window_resize_drag_start)
+        .observe(on_window_resize_drag)
+        .observe(on_window_resize_drag_end);
     }
 }
 
@@ -529,12 +533,20 @@ fn apply_window_action(
 )]
 fn on_window_control_click(
     trigger: On<'_, '_, PointerClick>,
+    arena: Option<Res<'_, crate::touch::TouchGestureArena>>,
     controls: Query<'_, '_, &SubWindowControlButton>,
     mut windows: WindowActionQuery<'_, '_>,
     mut chrome_children: WindowChildChromeQuery<'_, '_>,
     mut closed_out: MessageWriter<'_, SubWindowClosed>,
     mut commands: Commands<'_, '_>,
 ) {
+    if crate::touch::should_suppress_touch_click(
+        trigger.pointer.id,
+        trigger.entity,
+        arena.as_deref(),
+    ) {
+        return;
+    }
     if let Ok(&ctrl) = controls.get(trigger.entity) {
         apply_window_action(
             ctrl,
@@ -639,16 +651,27 @@ pub fn apply_window_resize_delta(
     node.height = Val::Px(height);
 }
 
-#[expect(
-    clippy::needless_pass_by_value,
-    reason = "Bevy SystemParam requires pass-by-value"
-)]
+fn on_window_resize_drag_start(
+    mut trigger: On<'_, '_, PointerDragStart>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
+) {
+    if !crate::touch::claim_touch_drag(trigger.pointer.id, trigger.entity, arena.as_deref_mut()) {
+        return;
+    }
+    trigger.propagate(false);
+}
+
 fn on_window_resize_drag(
-    trigger: On<'_, '_, PointerDrag>,
+    mut trigger: On<'_, '_, PointerDrag>,
     ui_scale: Option<Res<'_, UiScale>>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
     handles: Query<'_, '_, &SubWindowResizeHandle>,
     mut windows: Query<'_, '_, (&mut Node, &ComputedNode, &SubWindowState)>,
 ) {
+    if !crate::touch::claim_touch_drag(trigger.pointer.id, trigger.entity, arena.as_deref_mut()) {
+        return;
+    }
+    trigger.propagate(false);
     let Ok(handle) = handles.get(trigger.entity) else {
         return;
     };
@@ -681,6 +704,15 @@ fn on_window_resize_drag(
         handle.edge,
         trigger.event().delta / scale,
     );
+}
+
+fn on_window_resize_drag_end(
+    trigger: On<'_, '_, PointerDragEnd>,
+    mut arena: Option<ResMut<'_, crate::touch::TouchGestureArena>>,
+) {
+    if let Some(a) = arena.as_deref_mut() {
+        a.release_owner(trigger.entity);
+    }
 }
 
 type DraggingWindowQuery<'w, 's> = Query<

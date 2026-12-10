@@ -11,8 +11,9 @@ use crate::{
     signals::SignalCommandsExt,
     style::{HasModifier, Modifier},
     theme::TactilePalette,
-    touch::{TouchGestureArena, logical_node_rect},
+    touch::{TouchGestureArena, is_touch_visible, logical_node_rect},
     widget::Widget,
+    widgets::UserManipulating,
 };
 
 const XYPAD_CENTER_COORD: f32 = 0.5;
@@ -153,10 +154,18 @@ impl XyPadBindSignals {
 }
 
 fn sync_xypad_a11y(a11y_opt: Option<Mut<'_, A11yNode>>, x: f32, y: f32) {
-    if let Some(mut a11y) = a11y_opt {
-        let next_val = format!("{x:.2}, {y:.2}");
-        if a11y.as_ref().value.as_deref() != Some(next_val.as_str()) {
-            a11y.value = Some(next_val);
+    use core::fmt::Write as _;
+
+    let Some(mut a11y) = a11y_opt else {
+        return;
+    };
+    let mut stack = crate::widgets::StackFmt::<48>::new();
+    match write!(&mut stack, "{x:.2}, {y:.2}") {
+        Ok(()) => crate::widgets::sync_a11y_value_str(&mut a11y, None, stack.as_str()),
+        Err(err) => {
+            tracing::trace!("StackFmt overflow for XyPad ({x}, {y}): {err}");
+            let heap = format!("{x:.2}, {y:.2}");
+            crate::widgets::sync_a11y_value_str(&mut a11y, None, heap.as_str());
         }
     }
 }
@@ -379,6 +388,8 @@ type XyPadControlQuery<'w, 's> = Query<
         Option<&'static UiGlobalTransform>,
         Option<&'static ComputedNode>,
         Option<&'static mut A11yNode>,
+        Option<&'static Node>,
+        Option<&'static InheritedVisibility>,
     ),
 >;
 
@@ -389,7 +400,17 @@ fn apply_xypad_touches(
     pads: &mut XyPadControlQuery<'_, '_>,
     commands: &mut Commands<'_, '_>,
 ) {
-    for (entity, mut state, bind, ugt_opt, computed_opt, a11y_opt) in pads {
+    for (entity, mut state, bind, ugt_opt, computed_opt, a11y_opt, node_opt, vis_opt) in pads {
+        if !is_touch_visible(node_opt, vis_opt) {
+            if state.as_ref().is_dragging {
+                state.is_dragging = false;
+                commands.entity(entity).try_remove::<UserManipulating>();
+                if let Some(ar) = arena.as_deref_mut() {
+                    ar.release_owner(entity);
+                }
+            }
+            continue;
+        }
         let (Some(ugt), Some(computed)) = (ugt_opt, computed_opt) else {
             continue;
         };
@@ -424,11 +445,15 @@ fn apply_xypad_touches(
             }
             let coord_changed = state.as_ref().x.to_bits() != next_x.to_bits()
                 || state.as_ref().y.to_bits() != next_y.to_bits();
-            if coord_changed || !state.as_ref().is_dragging {
+            let was_dragging = state.as_ref().is_dragging;
+            if coord_changed || !was_dragging {
                 let s = state.as_mut();
                 s.x = next_x;
                 s.y = next_y;
                 s.is_dragging = true;
+            }
+            if !was_dragging {
+                commands.entity(entity).try_insert(UserManipulating);
             }
             if coord_changed {
                 sync_xypad_a11y(a11y_opt, next_x, next_y);
@@ -453,6 +478,7 @@ fn apply_xypad_touches(
                 });
             if released {
                 state.is_dragging = false;
+                commands.entity(entity).try_remove::<UserManipulating>();
             }
         }
     }
@@ -465,7 +491,7 @@ fn apply_xypad_keyboard(
     pads: &mut XyPadControlQuery<'_, '_>,
     commands: &mut Commands<'_, '_>,
 ) {
-    let Ok((_, mut state, bind, _, _, a11y_opt)) = pads.get_mut(focused_ent) else {
+    let Ok((_, mut state, bind, _, _, a11y_opt, _, _)) = pads.get_mut(focused_ent) else {
         return;
     };
     if let Some(fm) = focus_manager {

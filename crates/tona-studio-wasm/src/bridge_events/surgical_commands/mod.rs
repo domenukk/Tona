@@ -1,6 +1,7 @@
 //! Surgical `Tona` AST command dispatcher for tags, piano-roll, drums, and sections.
 
 mod device_and_style;
+mod song_presets;
 
 use alloc::{format, string::String, vec::Vec};
 
@@ -232,6 +233,27 @@ impl WasmStudioWorker {
                     resolved_idx,
                     req.new_name.as_deref().unwrap_or(&default_copy),
                 ))
+            }
+            "fix_progression_loops" => self.apply_surgical_result(
+                tonalang::lens::fix_progression_loops_in_source(&code_snapshot),
+            ),
+            "set_melodic_bar_count" => {
+                let seq_index = req
+                    .seq_index
+                    .or(req.pattern_index)
+                    .or(req.track_index)
+                    .unwrap_or(DEFAULT_INDEX);
+                let target_bars = req
+                    .length_bars
+                    .map_or(1, |v| (v.round().max(1.0) as usize).clamp(1, 8));
+                self.apply_surgical_result(tonalang::lens::set_melodic_sequence_bar_count(
+                    &code_snapshot,
+                    seq_index,
+                    target_bars,
+                ))
+            }
+            "save_user_song_preset" | "delete_user_song_preset" | "list_user_song_presets" => {
+                self.handle_user_song_preset_command(req.cmd.as_str(), req)
             }
             other => self.execute_device_and_style_ast_command(other, &code_snapshot, req),
         }

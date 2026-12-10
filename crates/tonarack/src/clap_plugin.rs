@@ -530,172 +530,11 @@ impl DefaultPluginFactory for TonaRackClapPlugin {
     }
 }
 
-const MAX_CLAP_SYNTH_VOICES: usize = 8;
-
-#[inline]
-fn bandlimited_saw_clap(phase: f32, dt: f32) -> f32 {
-    (2.0 * phase - 1.0) - audio_engine::dsp::blep::two_point_bipolar_blep(phase, dt)
-}
-
-#[derive(Debug, Clone, Copy)]
-struct ClapSynthPatch {
-    cutoff_hz: f32,
-    resonance: f32,
-    detune: f32,
-    drive: f32,
-    attack_sec: f32,
-    release_sec: f32,
-    mix: f32,
-    gain: f32,
-}
-
-impl Default for ClapSynthPatch {
-    fn default() -> Self {
-        Self {
-            cutoff_hz: 2200.0,
-            resonance: 0.35,
-            detune: 0.18,
-            drive: 0.20,
-            attack_sec: 0.008,
-            release_sec: 0.25,
-            mix: 1.0,
-            gain: 1.0,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, Default)]
-struct ClapSynthVoice {
-    active: bool,
-    releasing: bool,
-    note: u8,
-    freq: f32,
-    velocity: f32,
-    env: f32,
-    phase1: f32,
-    phase2: f32,
-    phase3: f32,
-    sub_phase: f32,
-    svf_ic1eq_l: f32,
-    svf_ic2eq_l: f32,
-    svf_ic1eq_r: f32,
-    svf_ic2eq_r: f32,
-    svf_ic1eq_b_l: f32,
-    svf_ic2eq_b_l: f32,
-    svf_ic1eq_b_r: f32,
-    svf_ic2eq_b_r: f32,
-}
-
-impl ClapSynthVoice {
-    fn note_on(&mut self, note: u8, velocity: f32) {
-        let norm_vel = if velocity > 1.0 {
-            (velocity / 127.0).clamp(0.0, 1.0)
-        } else {
-            velocity.clamp(0.0, 1.0)
-        };
-        if norm_vel <= 0.0 {
-            self.note_off();
-            return;
-        }
-        self.active = true;
-        self.releasing = false;
-        self.note = note;
-        self.freq = 440.0 * 2.0_f32.powf((f32::from(note) - 69.0) / 12.0);
-        self.velocity = norm_vel;
-    }
-
-    const fn note_off(&mut self) {
-        if self.active {
-            self.releasing = true;
-        }
-    }
-
-    fn next_stereo_sample(&mut self, sample_rate: f32, patch: &ClapSynthPatch) -> (f32, f32) {
-        if !self.active {
-            return (0.0, 0.0);
-        }
-        let sr = sample_rate.max(8_000.0);
-        if self.releasing {
-            let rel_step = 1.0 / (patch.release_sec.clamp(0.01, 4.0) * sr);
-            self.env = (self.env - rel_step).max(0.0);
-            if self.env <= 1e-5 {
-                self.active = false;
-                self.releasing = false;
-                return (0.0, 0.0);
-            }
-        } else {
-            let att_step = 1.0 / (patch.attack_sec.clamp(0.001, 2.0) * sr);
-            self.env = (self.env + att_step).min(0.85);
-        }
-
-        let spread = 0.001 + patch.detune.clamp(0.0, 1.0) * 0.018;
-        let inc1 = (self.freq / sr).clamp(0.0, 0.45);
-        let inc2 = ((self.freq * (1.0 + spread)) / sr).clamp(0.0, 0.45);
-        let inc3 = ((self.freq * (1.0 - spread * 0.85)) / sr).clamp(0.0, 0.45);
-        let inc_sub = ((self.freq * 0.5) / sr).clamp(0.0, 0.45);
-
-        self.phase1 = (self.phase1 + inc1).fract();
-        self.phase2 = (self.phase2 + inc2).fract();
-        self.phase3 = (self.phase3 + inc3).fract();
-        self.sub_phase = (self.sub_phase + inc_sub).fract();
-
-        let saw1 = bandlimited_saw_clap(self.phase1, inc1);
-        let saw2 = bandlimited_saw_clap(self.phase2, inc2);
-        let saw3 = bandlimited_saw_clap(self.phase3, inc3);
-        let sub = (self.sub_phase * core::f32::consts::TAU).sin();
-
-        let raw_l = 0.48 * saw1 + 0.36 * saw2 + 0.16 * saw3 + 0.18 * sub;
-        let raw_r = 0.16 * saw1 + 0.36 * saw2 + 0.48 * saw3 + 0.18 * sub;
-
-        let drv = 1.0 + patch.drive.clamp(0.0, 1.0) * 5.0;
-        let drive_amt = patch.drive.clamp(0.0, 1.0);
-        let driven_l = (raw_l * drv + 0.24 * drive_amt * (raw_l * drv * 3.5).sin()).tanh();
-        let driven_r = (raw_r * drv + 0.24 * drive_amt * (raw_r * drv * 3.5).sin()).tanh();
-
-        let fc = patch.cutoff_hz.clamp(40.0, 0.45 * sr);
-        let g = (core::f32::consts::PI * fc / sr).tan();
-        let k = 2.0 - 1.85 * patch.resonance.clamp(0.0, 0.95);
-        let a1 = 1.0 / (1.0 + g * (g + k));
-        let a2 = g * a1;
-        let a3 = g * a2;
-        let bright_boost = ((fc - 2000.0) / 5000.0).clamp(0.0, 1.0);
-
-        let v3_l = driven_l - self.svf_ic2eq_l;
-        let v1_l = a1 * self.svf_ic1eq_l + a2 * v3_l;
-        let v2_l = self.svf_ic2eq_l + a2 * self.svf_ic1eq_l + a3 * v3_l;
-        let hp_l = driven_l - k * v1_l - v2_l;
-        self.svf_ic1eq_l = 2.0 * v1_l - self.svf_ic1eq_l;
-        self.svf_ic2eq_l = 2.0 * v2_l - self.svf_ic2eq_l;
-
-        let v3_b_l = v2_l - self.svf_ic2eq_b_l;
-        let v1_b_l = a1 * self.svf_ic1eq_b_l + a2 * v3_b_l;
-        let v2_b_l = self.svf_ic2eq_b_l + a2 * self.svf_ic1eq_b_l + a3 * v3_b_l;
-        self.svf_ic1eq_b_l = 2.0 * v1_b_l - self.svf_ic1eq_b_l;
-        self.svf_ic2eq_b_l = 2.0 * v2_b_l - self.svf_ic2eq_b_l;
-
-        let v3_r = driven_r - self.svf_ic2eq_r;
-        let v1_r = a1 * self.svf_ic1eq_r + a2 * v3_r;
-        let v2_r = self.svf_ic2eq_r + a2 * self.svf_ic1eq_r + a3 * v3_r;
-        let hp_r = driven_r - k * v1_r - v2_r;
-        self.svf_ic1eq_r = 2.0 * v1_r - self.svf_ic1eq_r;
-        self.svf_ic2eq_r = 2.0 * v2_r - self.svf_ic2eq_r;
-
-        let v3_b_r = v2_r - self.svf_ic2eq_b_r;
-        let v1_b_r = a1 * self.svf_ic1eq_b_r + a2 * v3_b_r;
-        let v2_b_r = self.svf_ic2eq_b_r + a2 * self.svf_ic1eq_b_r + a3 * v3_b_r;
-        self.svf_ic1eq_b_r = 2.0 * v1_b_r - self.svf_ic1eq_b_r;
-        self.svf_ic2eq_b_r = 2.0 * v2_b_r - self.svf_ic2eq_b_r;
-
-        let shaped_l = v2_b_l + bright_boost * 0.70 * hp_l;
-        let shaped_r = v2_b_r + bright_boost * 0.70 * hp_r;
-        let mix = patch.mix.clamp(0.0, 1.0);
-        let amp = self.env * self.velocity * 0.26 * patch.gain.clamp(0.0, 4.0);
-        (
-            (raw_l * (1.0 - mix) + shaped_l * mix) * amp,
-            (raw_r * (1.0 - mix) + shaped_r * mix) * amp,
-        )
-    }
-}
+use crate::audio::plugin_synth::{
+    MAX_PLUGIN_VOICES as MAX_CLAP_SYNTH_VOICES, PluginSynthPatch as ClapSynthPatch,
+    PluginSynthVoice as ClapSynthVoice, note_off_all, note_off_polyphonic, note_on_polyphonic,
+    render_voices_if_silent as render_shared_voices,
+};
 
 #[derive(Debug)]
 pub struct TonaRackAudioProcessor<'a> {
@@ -719,41 +558,15 @@ impl TonaRackAudioProcessor<'_> {
                     continue;
                 };
                 let vel = note_on.velocity() as f32;
-                if let Some(slot) = self.voices.iter_mut().find(|v| v.active && v.note == k) {
-                    slot.note_on(k, vel);
-                } else if let Some(slot) = self.voices.iter_mut().find(|v| !v.active) {
-                    slot.note_on(k, vel);
-                } else {
-                    let steal_idx = self
-                        .voices
-                        .iter()
-                        .enumerate()
-                        .min_by(|(_, a), (_, b)| {
-                            b.releasing
-                                .cmp(&a.releasing)
-                                .then_with(|| a.env.total_cmp(&b.env))
-                        })
-                        .map_or(0, |(idx, _)| idx);
-                    self.voices[steal_idx].note_on(k, vel);
-                }
+                note_on_polyphonic(&mut self.voices, k, vel);
             } else if let Some(note_off) = event.as_event::<NoteOffEvent>() {
                 match note_off.key() {
-                    Match::All => {
-                        for v in &mut self.voices {
-                            if v.active {
-                                v.note_off();
-                            }
-                        }
-                    }
+                    Match::All => note_off_all(&mut self.voices),
                     Match::Specific(_) => {
                         if let Some((k, _)) =
                             extract_key_channel(note_off.key(), note_off.channel())
                         {
-                            for v in &mut self.voices {
-                                if v.active && v.note == k {
-                                    v.note_off();
-                                }
-                            }
+                            note_off_polyphonic(&mut self.voices, k);
                         }
                     }
                 }
@@ -788,31 +601,7 @@ impl TonaRackAudioProcessor<'_> {
         channel_count: usize,
         sample_rate: f32,
     ) {
-        if channel_count == 0
-            || !voices.iter().any(|v| v.active)
-            || !buf.iter().all(|s| s.abs() < 1e-6)
-        {
-            return;
-        }
-        let sr = sample_rate.max(8_000.0);
-        for f in 0..frames {
-            let mut sum_l = 0.0_f32;
-            let mut sum_r = 0.0_f32;
-            for v in voices.iter_mut() {
-                if v.active {
-                    let (l, r) = v.next_stereo_sample(sr, patch);
-                    sum_l += l;
-                    sum_r += r;
-                }
-            }
-            let base = f * channel_count;
-            if channel_count >= 2 && base + 1 < buf.len() {
-                buf[base] = sum_l;
-                buf[base + 1] = sum_r;
-            } else if base < buf.len() {
-                buf[base] = f32::midpoint(sum_l, sum_r);
-            }
-        }
+        render_shared_voices(voices, patch, buf, frames, channel_count, sample_rate);
     }
 }
 
@@ -847,7 +636,7 @@ impl<'a> PluginAudioProcessor<'a, (), TonaRackMainThread<'a>> for TonaRackAudioP
             midi_targets: Vec::with_capacity(32),
             midi_scratch: Vec::with_capacity(64),
             voices: [ClapSynthVoice::default(); MAX_CLAP_SYNTH_VOICES],
-            patch: ClapSynthPatch::default(),
+            patch: ClapSynthPatch::clap_default(),
         })
     }
 
@@ -1168,7 +957,7 @@ mod tests {
         let mut max_diff_blep = 0.0_f32;
         let mut max_diff_naive = 0.0_f32;
         for i in 0..TEST_NUM_SAMPLES {
-            let blep = bandlimited_saw_clap(phase, dt);
+            let blep = crate::audio::plugin_synth::bandlimited_saw(phase, dt);
             let naive = 2.0 * phase - 1.0;
             assert!(blep.is_finite());
             if i > 0 {
