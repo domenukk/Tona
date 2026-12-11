@@ -14,6 +14,7 @@ root: Eb2
 scale: #minor
 swing: 0.12
 seed: 1994
+mastering: #vaporwave
 
 // =========================================================================
 // 1. HARMONY & SHORT-PASS PATTERNS (Lush Nostalgic Min9 / Maj7 Vaporwave Arc)
@@ -310,7 +311,7 @@ warm_bass = PolySynth(
 
 // Thick, deeply processed VHS analog chorus pad — wider upstream bandwidth so music_filter paints true macro blooms!
 pad_lfo    = Lfo(rate: 0.14hz, shape: #sine)
-pad_filter = LadderFilter(cutoff: 4.8khz, res: 0.35, drive: 1.24, bass_comp: 0.56)
+pad_filter = LadderFilter(cutoff: 6.2khz, res: 0.35, drive: 1.24, bass_comp: 0.56)
 
 pad = PolySynth(
     voices: 8,
@@ -467,9 +468,9 @@ riser = Noise(#pink, attack: 600ms, release: 350ms, width: 0.65, gain: 0.65)
     .chorus(#ensemble, rate: 0.6hz, depth: 0.5, warmth: 0.55, mix: 0.4)
 
 // Warm, dusty 33⅓ RPM vinyl crackle (cozy analog air without harsh hiss)
-vinyl = Noise(#crackle, attack: 420ms, release: 1.5s, width: 0.32, gain: 0.56)
+vinyl = Noise(#crackle, attack: 420ms, release: 1.5s, width: 0.32, gain: 0.54)
     .hpf(420hz)
-    .lpf(11.2khz)
+    .lpf(16khz)
 
 // =========================================================================
 // 3. BUSES, VHS TAPE PROCESSING, CAVERN REVERB, DEEP SIDECHAIN & ARC TRIMS
@@ -493,7 +494,7 @@ tape_music = Bus()
     .mod_effect(mode: 2, time: 4ms, depth: 0.15ms, rate: 5.2hz, mix: 1)
     .lo_fi_deck(head_bump: 0.28, azimuth: 0.24, dropouts: 0.02, crackle: 0.025, pops: 0, wear: 0.18)
     .tape(drive: 1.28, tone: 13.5khz, head_bump: 0.22, crackle: 0, mix: 0.62)
-    .eq(peak1_freq: 330hz, peak1_gain: -3.2db, peak1_q: 1, high_freq: 6khz, high: 3.2db)
+    .eq(peak1_freq: 330hz, peak1_gain: -3.2db, peak1_q: 1, high_freq: 4khz, high: 6db)
 
 // Dynamic warm resonant low-pass filter on the chord/keys/strings bus
 music_filter = LadderFilter(cutoff: 2.8khz, res: 0.34, drive: 1.14, bass_comp: 0.55)
@@ -581,17 +582,17 @@ riser_trim = Amplifier(gain: 0)
 
 // Clean master tape glue -> MasterBus with strict -1.6 dBTP true-peak limiting
 master_bus = Bus()
-    .eq(high_freq: 9.5khz, high: 2.2db)
+    .eq(high_freq: 5khz, high: 5.2db)
     .tape(drive: 1.1, tone: 16.5khz, head_bump: 0.14, crackle: 0, mix: 0.3)
 
 master = MasterBus(
     preset: #transparent,
     loudness_off: 1,
-    comp_thresh: -12db,
-    comp_ratio: 1.35,
-    comp_attack: 28ms,
-    comp_release: 155ms,
-    comp_makeup: 0.8db,
+    comp_thresh: -15db,
+    comp_ratio: 1.65,
+    comp_attack: 18ms,
+    comp_release: 145ms,
+    comp_makeup: 1.1db,
     mono_crossover: 120hz,
     mono_width: 1.06,
     limiter_ceiling: -1.6db,
@@ -665,7 +666,7 @@ mix {
 // Bars 1-2 (~6.3s): Genuinely hushed underwater VHS bloom -> misty tom pickup into Groove 1
 #vhs_intro 2bars {
     harmony    [Ebm9:1bar  Bmaj7:1bar]
-    music_filter.cutoff 620hz -> 2.1khz over 2bars #exp
+    music_filter.cutoff 4.8khz -> 8.2khz over 2bars #exp
     music_trim.gain     0.42 -> 0.64 over 2bars #exp
     verb_trim.gain      0.46 -> 0.68 over 2bars #exp
     vinyl_trim.gain     0.72 -> 0.85 over 2bars #exp
@@ -684,7 +685,7 @@ mix {
 #pump_groove 8bars {
     harmony    [ Ebm9:1bar  Abm9:1bar  Dbadd9:1bar  Bmaj7:1bar  Bmaj7:1bar  Dbadd9:1bar  Gbmaj7:1bar
                  Bbm7:1bar ]
-    music_filter.cutoff 2.1khz -> 2.9khz over 8bars #exp
+    music_filter.cutoff 4.2khz -> 5.8khz over 8bars #exp
     music_trim.gain     = 0.88
     verb_trim.gain      = 0.86
     bass_trim.gain      = 0.96

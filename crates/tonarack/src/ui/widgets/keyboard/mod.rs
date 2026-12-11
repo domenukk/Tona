@@ -2,6 +2,7 @@
 
 mod expression_pad;
 mod live_controls;
+mod pads;
 mod systems;
 #[cfg(test)]
 mod tests;
@@ -16,6 +17,7 @@ pub use live_controls::{
     KeyboardSizingState, MAX_KEYBOARD_USER_SCALE, MIN_KEYBOARD_USER_SCALE,
     PORTRAIT_VISIBLE_BLACK_KEYS, PORTRAIT_VISIBLE_WHITE_KEYS, handle_keyboard_live_controls,
 };
+use pads::PAD_SIZE;
 pub use systems::*;
 use vut::{Button, Interaction};
 
@@ -91,6 +93,10 @@ pub struct KeyboardLayoutModeButton;
 #[derive(Component, Debug, Default)]
 /// Marker for the text label inside `KeyboardLayoutModeButton`.
 pub struct KeyboardLayoutModeText;
+
+#[derive(Component, Debug, Default)]
+/// Marker for the SVG icon inside `KeyboardLayoutModeButton`.
+pub struct KeyboardLayoutModeIcon;
 
 #[derive(Component, Debug, Clone, Copy)]
 /// Button in the keyboard header that shifts the base octave down (`-1`) or up (`+1`).
@@ -171,6 +177,14 @@ pub struct KeyboardHeaderTitleText;
 pub struct KeyboardTargetText;
 
 #[derive(Component, Debug, Default)]
+/// Marker for the `CableRoute` vector icon inside [`KeyboardTargetButton`].
+pub struct KeyboardTargetIcon;
+
+#[derive(Component, Debug, Default)]
+/// Marker for the `PinHold` vector icon inside [`KeyboardHoldButton`].
+pub struct KeyboardHoldIcon;
+
+#[derive(Component, Debug, Default)]
 /// Marker for the 2-octave realistic piano keybed container.
 pub struct PianoKeybedContainer;
 
@@ -236,13 +250,6 @@ pub(super) const HEADER_PILL_HOVER_BG: Color = Color::srgb(0.215, 0.245, 0.310);
 pub(super) const HEADER_PILL_PRESSED_BG: Color = Color::srgb(0.275, 0.310, 0.388);
 const HEADER_PILL_BORDER: Color = Color::srgb(0.245, 0.280, 0.352);
 
-const PAD_SIZE: f32 = 28.0;
-const PAD_BORDER_WIDTH: f32 = 1.0;
-const PAD_BORDER_RADIUS: f32 = 4.5;
-const PAD_LED_WIDTH: f32 = 14.0;
-const PAD_LED_HEIGHT: f32 = 2.0;
-const PAD_GRID_SIZE: usize = 4;
-
 const KEY_WIDTH: f32 = 54.0;
 const KEY_HEIGHT: f32 = 58.0;
 const KEY_FONT_SIZE: f32 = 10.0;
@@ -263,36 +270,17 @@ pub(crate) const PIANO_WHITE_NOTE_BASE: usize = 100;
 pub(crate) const PIANO_BLACK_NOTE_BASE: usize = 200;
 
 const SECTION_GAP: f32 = 14.0;
-const ROW_GAP: f32 = 4.0;
-const COL_GAP: f32 = 4.0;
+pub(super) const ROW_GAP: f32 = 4.0;
+pub(super) const COL_GAP: f32 = 4.0;
 const LABEL_FONT_SIZE: f32 = 10.5;
 const HEADER_PILL_HEIGHT_PX: f32 = 22.0;
 const HEADER_OCT_BTN_WIDTH: f32 = 24.0;
 const HEADER_OCT_TEXT_WIDTH: f32 = 22.0;
-const HEADER_HOLD_BTN_WIDTH: f32 = 38.0;
+const HEADER_HOLD_BTN_WIDTH: f32 = 46.0;
 const HEADER_CHORD_BTN_WIDTH: f32 = 44.0;
-const HEADER_MODE_BTN_WIDTH: f32 = 44.0;
+const HEADER_MODE_BTN_WIDTH: f32 = 52.0;
 const HEADER_CLOSE_BTN_WIDTH: f32 = 22.0;
 const DEFAULT_BASE_OCTAVE: i32 = 4;
-
-const PAD_KEYCODES: [KeyCode; 16] = [
-    KeyCode::F1,
-    KeyCode::F2,
-    KeyCode::F3,
-    KeyCode::F4,
-    KeyCode::F5,
-    KeyCode::F6,
-    KeyCode::F7,
-    KeyCode::F8,
-    KeyCode::F9,
-    KeyCode::F10,
-    KeyCode::F11,
-    KeyCode::F12,
-    KeyCode::F13,
-    KeyCode::F14,
-    KeyCode::F15,
-    KeyCode::F16,
-];
 
 const PIANO_WHITE_KEYS: [(&str, KeyCode); 15] = [
     ("C4\nZ", KeyCode::KeyZ),
@@ -332,16 +320,6 @@ const ROW1_LABELS: [&str; 8] = [
 const ROW2_LABELS: [&str; 8] = [
     "C4\nA", "C#4\nS", "D#4\nD", "F4\nF", "F#4\nG", "G#4\nH", "A#4\nJ", "C5\nK",
 ];
-
-/// Returns the active glow color for a drum pad based on its row in the 4×4 Drum Pads grid.
-const fn pad_accent_color(pad_id: usize) -> Srgba {
-    match pad_id / 4 {
-        0 => Srgba::new(1.0, 0.31, 0.0, 1.0),
-        1 => Srgba::new(0.0, 0.68, 0.42, 1.0),
-        2 => Srgba::new(0.12, 0.44, 0.98, 1.0),
-        _ => Srgba::new(1.0, 0.48, 0.08, 1.0),
-    }
-}
 
 /// Matte charcoal bezel border used for unpressed drum pads and grid keys.
 pub const KEYBOARD_RESTING_SLATE_BORDER: Color = Color::srgb(0.24, 0.275, 0.345);
@@ -390,137 +368,6 @@ fn overlay_ui_bundle() -> (
         Visibility::default(),
         bevy::camera::visibility::RenderLayers::layer(1),
     )
-}
-
-/// Spawns the 4×4 drum pad grid.
-fn spawn_pad_grid(parent: &mut ChildSpawnerCommands) {
-    parent
-        .spawn((
-            kb_node(Node {
-                flex_direction: FlexDirection::Column,
-                row_gap: Val::Px(ROW_GAP),
-                ..default()
-            }),
-            PadGridContainer,
-            overlay_ui_bundle(),
-        ))
-        .with_children(|pad_root| {
-            for row_idx in 0..PAD_GRID_SIZE {
-                pad_root
-                    .spawn((
-                        kb_node(Node {
-                            flex_direction: FlexDirection::Row,
-                            column_gap: Val::Px(COL_GAP),
-                            ..default()
-                        }),
-                        overlay_ui_bundle(),
-                    ))
-                    .with_children(|row| {
-                        for col_idx in 0..PAD_GRID_SIZE {
-                            let pad_id = (3 - row_idx) * PAD_GRID_SIZE + col_idx;
-                            spawn_pad(row, pad_id);
-                        }
-                    });
-            }
-        });
-}
-
-/// Vector percussion/pad icon for each of the 16 modular performance pads (`F1..=F16`).
-const fn pad_icon_kind(pad_id: usize) -> crate::ui::widgets::svg_icons::SvgIconKind {
-    use crate::ui::widgets::svg_icons::SvgIconKind;
-    match pad_id {
-        0 => SvgIconKind::DrumKick,
-        1 => SvgIconKind::DrumSnare,
-        2 => SvgIconKind::DrumHatClosed,
-        3 => SvgIconKind::DrumHatOpen,
-        4 => SvgIconKind::DrumClap,
-        5 | 11..=13 => SvgIconKind::DrumPerc,
-        6..=8 => SvgIconKind::DrumTom,
-        9 | 10 => SvgIconKind::DrumCymbal,
-        _ => SvgIconKind::DrumFx,
-    }
-}
-
-/// Spawns a single modular performance pad button with a crisp vector percussion SVG icon and pad number.
-fn spawn_pad(parent: &mut ChildSpawnerCommands, pad_id: usize) {
-    let key_code = PAD_KEYCODES.get(pad_id).copied().unwrap_or(KeyCode::F1);
-    let icon_kind = pad_icon_kind(pad_id);
-    let pad_num_label = format!("{}", pad_id + 1);
-    let accent = pad_accent_color(pad_id);
-    let vkey = VirtualKey {
-        key_code,
-        note_index: pad_id,
-        color: accent,
-    };
-    let (bg, border) = resting_key_colors(&vkey);
-    parent
-        .spawn((
-            Button,
-            kb_node(Node {
-                width: Val::Px(PAD_SIZE),
-                height: Val::Px(PAD_SIZE),
-                position_type: PositionType::Relative,
-                flex_direction: FlexDirection::Column,
-                justify_content: JustifyContent::Center,
-                align_items: AlignItems::Center,
-                row_gap: Val::Px(2.0),
-                border: UiRect::all(Val::Px(PAD_BORDER_WIDTH)),
-                border_radius: BorderRadius::all(Val::Px(PAD_BORDER_RADIUS)),
-                ..default()
-            }),
-            BackgroundColor(bg),
-            BorderColor::from(border),
-            FixedThemeSurface,
-            vkey,
-            Interaction::None,
-            overlay_ui_bundle(),
-        ))
-        .with_children(|p| {
-            p.spawn((
-                kb_node(Node {
-                    width: Val::Px(PAD_LED_WIDTH),
-                    height: Val::Px(PAD_LED_HEIGHT),
-                    border_radius: BorderRadius::all(Val::Px(1.0)),
-                    ..default()
-                }),
-                BackgroundColor(Color::from(accent).with_alpha(0.75)),
-                FixedThemeSurface,
-                Pickable::IGNORE,
-                bevy::ui::FocusPolicy::Pass,
-                overlay_ui_bundle(),
-            ));
-            let svg_ent = crate::ui::widgets::svg_icons::spawn_svg_icon(
-                p,
-                icon_kind,
-                13.5,
-                Color::srgb(0.86, 0.90, 0.96),
-            );
-            p.commands().entity(svg_ent).insert((
-                KeyboardBaseNode(Node {
-                    width: Val::Px(13.5),
-                    height: Val::Px(13.5),
-                    flex_shrink: 0.0,
-                    ..default()
-                }),
-                FixedThemeSurface,
-                bevy::camera::visibility::RenderLayers::layer(1),
-            ));
-            p.spawn((
-                kb_node(Node {
-                    position_type: PositionType::Absolute,
-                    right: Val::Px(3.0),
-                    bottom: Val::Px(1.5),
-                    ..default()
-                }),
-                Text::new(pad_num_label),
-                kb_font(None, 6.8),
-                TextColor(Color::srgb(0.52, 0.58, 0.68)),
-                FixedThemeSurface,
-                Pickable::IGNORE,
-                bevy::ui::FocusPolicy::Pass,
-                overlay_ui_bundle(),
-            ));
-        });
 }
 
 /// Spawns the 2-octave realistic Piano Keybed (`C4..C6`, 15 white keys + 10 overhanging black keys)
@@ -873,15 +720,24 @@ pub fn spawn_virtual_keyboard(
                 ))
                 .with_children(|main_layout| {
                     expression_pad::spawn_keyboard_expression_pad(main_layout, font_mono.as_ref());
-                    spawn_pad_grid(main_layout);
+                    pads::spawn_pad_grid(main_layout);
                     spawn_piano_keybed(main_layout);
                     spawn_grid_keybed(main_layout);
                 });
         });
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum HeaderPillIconMarker {
+    None,
+    Hold,
+    LayoutMode,
+}
+
 struct HeaderPillSpec<'a> {
     width_px: f32,
+    icon: Option<crate::ui::widgets::svg_icons::SvgIconKind>,
+    icon_marker: HeaderPillIconMarker,
     label: &'a str,
     text_color: Color,
     hover_pill: bool,
@@ -902,6 +758,7 @@ fn spawn_header_pill_button<B: Component, T: Component>(
             height: Val::Px(HEADER_PILL_HEIGHT_PX),
             flex_shrink: 0.0,
             padding: UiRect::horizontal(Val::Px(4.0)),
+            column_gap: Val::Px(3.0),
             border: UiRect::all(Val::Px(1.0)),
             border_radius: BorderRadius::all(Val::Px(4.0)),
             justify_content: JustifyContent::Center,
@@ -919,6 +776,31 @@ fn spawn_header_pill_button<B: Component, T: Component>(
         cmd.insert(KeyboardHeaderPill);
     }
     cmd.with_children(|btn| {
+        if let Some(kind) = spec.icon {
+            let icon_ent =
+                crate::ui::widgets::svg_icons::spawn_svg_icon(btn, kind, 9.5, spec.text_color);
+            let mut cmds = btn.commands();
+            let mut icon_cmd = cmds.entity(icon_ent);
+            icon_cmd.insert((
+                FixedThemeSurface,
+                KeyboardBaseNode(Node {
+                    width: Val::Px(9.5),
+                    height: Val::Px(9.5),
+                    flex_shrink: 0.0,
+                    ..default()
+                }),
+                overlay_ui_bundle(),
+            ));
+            match spec.icon_marker {
+                HeaderPillIconMarker::None => {}
+                HeaderPillIconMarker::Hold => {
+                    icon_cmd.insert(KeyboardHoldIcon);
+                }
+                HeaderPillIconMarker::LayoutMode => {
+                    icon_cmd.insert(KeyboardLayoutModeIcon);
+                }
+            }
+        }
         btn.spawn((
             Text::new(spec.label),
             TextLayout::new(Justify::Center, LineBreak::NoWrap).with_no_wrap(),
@@ -1059,6 +941,8 @@ fn spawn_keyboard_header_controls(
                 font_mono,
                 HeaderPillSpec {
                     width_px: HEADER_HOLD_BTN_WIDTH,
+                    icon: Some(crate::ui::widgets::svg_icons::SvgIconKind::PinHold),
+                    icon_marker: HeaderPillIconMarker::Hold,
                     label: "Hold",
                     text_color: sub_text,
                     hover_pill: false,
@@ -1071,6 +955,8 @@ fn spawn_keyboard_header_controls(
                 font_mono,
                 HeaderPillSpec {
                     width_px: HEADER_CHORD_BTN_WIDTH,
+                    icon: None,
+                    icon_marker: HeaderPillIconMarker::None,
                     label: "Chord",
                     text_color: sub_text,
                     hover_pill: false,
@@ -1083,6 +969,8 @@ fn spawn_keyboard_header_controls(
                 font_mono,
                 HeaderPillSpec {
                     width_px: HEADER_MODE_BTN_WIDTH,
+                    icon: Some(crate::ui::widgets::svg_icons::SvgIconKind::PianoKeys),
+                    icon_marker: HeaderPillIconMarker::LayoutMode,
                     label: "Piano",
                     text_color: Theme::TEXT_PRIMARY,
                     hover_pill: true,

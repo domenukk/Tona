@@ -17,7 +17,7 @@ use crate::{
     signals::SignalCommandsExt,
     theme::UiDisabled,
     touch::{
-        TouchGestureArena, is_touch_visible, logical_node_contains_with_slop, logical_node_rect,
+        TouchGestureArena, is_touch_visible, window_node_contains_with_slop, window_node_rect,
     },
     widgets::{
         UserManipulating,
@@ -103,6 +103,7 @@ pub struct FaderEncoderTouchInputs<'w, 's> {
     touch_events: MessageReader<'w, 's, TouchInput>,
     arena: Option<ResMut<'w, TouchGestureArena>>,
     time: Option<Res<'w, Time>>,
+    ui_scale: Option<Res<'w, UiScale>>,
     focus_mgr: Option<ResMut<'w, FocusManager>>,
 }
 
@@ -151,6 +152,7 @@ pub fn handle_fader_and_encoder_touch_capture(
                 {
                     continue;
                 }
+                let us = inputs.ui_scale.as_deref();
                 let best_fader = faders
                     .iter()
                     .filter_map(|(e, _, _, _, c, gt, _, _, (disabled, node, vis))| {
@@ -158,9 +160,9 @@ pub fn handle_fader_and_encoder_touch_capture(
                             return None;
                         }
                         let (c, gt) = (c?, gt?);
-                        logical_node_contains_with_slop(pos, c, gt, MIN_TOUCH_TARGET_PX).then(
+                        window_node_contains_with_slop(pos, c, gt, us, MIN_TOUCH_TARGET_PX).then(
                             || {
-                                let (tl, sz) = logical_node_rect(c, gt)?;
+                                let (tl, sz) = window_node_rect(c, gt, us)?;
                                 Some((e, (pos - (tl + sz * 0.5)).length_squared()))
                             },
                         )?
@@ -173,9 +175,9 @@ pub fn handle_fader_and_encoder_touch_capture(
                             return None;
                         }
                         let (c, gt) = (c?, gt?);
-                        logical_node_contains_with_slop(pos, c, gt, MIN_TOUCH_TARGET_PX).then(
+                        window_node_contains_with_slop(pos, c, gt, us, MIN_TOUCH_TARGET_PX).then(
                             || {
-                                let (tl, sz) = logical_node_rect(c, gt)?;
+                                let (tl, sz) = window_node_rect(c, gt, us)?;
                                 Some((e, (pos - (tl + sz * 0.5)).length_squared()))
                             },
                         )?
@@ -227,7 +229,8 @@ pub fn handle_fader_and_encoder_touch_capture(
                     match faders.get_mut(owner) {
                         Ok((_, mut st, mut mom, bind, comp, ugt, a11y, children, _)) => {
                             if let Some((c, g)) = comp.zip(ugt)
-                                && let Some((_, sz)) = logical_node_rect(c, g)
+                                && let Some((_, sz)) =
+                                    window_node_rect(c, g, inputs.ui_scale.as_deref())
                             {
                                 let (lo, hi) = ordered_bounds(st.as_ref().min, st.as_ref().max);
                                 let range = hi - lo;

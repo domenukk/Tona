@@ -142,7 +142,7 @@ vst = Vst3("dummy_vst3.vst3")
 }
 "#;
 
-    let vst3_res = compile(vst3_script);
+    let vst3_res = compile_with_missing_policy(vst3_script, MissingPolicy::Replace);
     let compiled_vst3 = vst3_res.graph.unwrap_or_else(|| {
         panic!(
             "VST3 MIDI script should compile: {:?}",
@@ -180,7 +180,7 @@ clap_inst = Clap("dummy_clap.clap")
 }
 "#;
 
-    let clap_res = compile(clap_script);
+    let clap_res = compile_with_missing_policy(clap_script, MissingPolicy::Replace);
     let compiled_clap = clap_res.graph.unwrap_or_else(|| {
         panic!(
             "CLAP MIDI script should compile: {:?}",
@@ -291,7 +291,7 @@ vst.aux(1) -> fx1 -> out
 vst.aux(2) -> fx2 -> out
 "#;
 
-    let res = compile(script);
+    let res = compile_with_missing_policy(script, MissingPolicy::Replace);
     let compiled = res.graph.unwrap_or_else(|| {
         panic!(
             "Multi-output aux bus routing should compile cleanly: {:?}",

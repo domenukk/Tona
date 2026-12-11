@@ -79,11 +79,37 @@ pub fn recompose_workspace_source_for_export(
     if track_files.is_empty() {
         return String::from(effective_main);
     }
-    let has_imports = !discover_tracks_from_main_imports(effective_main).is_empty();
-    if !has_imports {
+    let discovered = discover_tracks_from_main_imports(effective_main);
+    if discovered.is_empty() {
         return String::from(effective_main);
     }
-    let ws = TonaWorkspace::from_bare_sources(String::from(effective_main), track_files);
+    let imported_track_files: BTreeMap<String, String> = track_files
+        .into_iter()
+        .filter(|(k, _)| {
+            let k_stem = k
+                .rsplit('/')
+                .next()
+                .unwrap_or(k.as_str())
+                .rsplit_once('.')
+                .map_or(k.as_str(), |(s, _)| s);
+            discovered.iter().any(|(imp_path, track_id)| {
+                let imp_stem = imp_path
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or(imp_path.as_str())
+                    .rsplit_once('.')
+                    .map_or(imp_path.as_str(), |(s, _)| s);
+                k == imp_path
+                    || k.ends_with(imp_path.as_str())
+                    || k_stem == imp_stem
+                    || k_stem == track_id
+            })
+        })
+        .collect();
+    if imported_track_files.is_empty() {
+        return String::from(effective_main);
+    }
+    let ws = TonaWorkspace::from_bare_sources(String::from(effective_main), imported_track_files);
     let lws = LaneWorkspace::from_tona_workspace(&ws);
     if lws.lanes.is_empty() {
         return String::from(effective_main);

@@ -4,7 +4,10 @@ use bevy::input::{
 };
 
 use super::*;
-use crate::{focus::FocusStepValue, testing::VutTestHarness};
+use crate::{
+    focus::{FocusManager, FocusStepValue},
+    testing::VutTestHarness,
+};
 
 fn send_key(app: &mut App, key_code: KeyCode, logical_key: Key, pressed: bool) {
     let state = if pressed {

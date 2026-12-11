@@ -25,6 +25,8 @@ pub struct ReferenceCompareCliConfig<'a> {
     pub reference_offset_secs: Option<f64>,
     pub auto_align: bool,
     pub compare_json_path: Option<&'a Path>,
+    /// Explicit `--target` gate profile; `None` defers to the script's `mastering:` directive.
+    pub target_override: Option<DeliveryTarget>,
 }
 
 /// Prints the constant-memory master meter summary of a render.
@@ -96,6 +98,16 @@ pub fn format_device_translation_summary(dt: &MultiDeviceTranslationReport) -> S
     parts.concat()
 }
 
+/// Resolves the gate profile: an explicit `--target` wins, then the script's `mastering:`
+/// directive (`CompiledGraph::mastering_target`), then `auto`.
+#[must_use]
+pub fn resolve_delivery_target(
+    graph: &CompiledGraph,
+    target_override: Option<DeliveryTarget>,
+) -> DeliveryTarget {
+    target_override.unwrap_or_else(|| graph.delivery_target())
+}
+
 /// Prints topology lint findings, the full mastering analysis report, the 4-device playback
 /// translation summary, and optionally writes `AudioAnalysisReport` JSON to `analyze_json_path`.
 pub fn print_full_analysis(
@@ -103,8 +115,13 @@ pub fn print_full_analysis(
     graph: &CompiledGraph,
     master: &RetainedMaster,
     analyze_json_path: Option<&Path>,
+    target_override: Option<DeliveryTarget>,
 ) -> Result<(), String> {
-    println!("\nRunning deep audio mastering analysis...");
+    let target = resolve_delivery_target(graph, target_override);
+    println!(
+        "\nRunning deep audio mastering analysis (target: {})...",
+        target.upper_str()
+    );
     let analyzer = AudioAnalyzer::new(sample_rate);
     let lint_findings = analyzer.lint_graph(graph);
     if !lint_findings.is_empty() {
@@ -117,12 +134,7 @@ pub fn print_full_analysis(
             println!("    Recommendation: {}", finding.recommendation);
         }
     }
-    let mut report = analyzer.analyze_with_target(
-        &master.left,
-        &master.right,
-        graph.bpm,
-        graph.mastering_target(),
-    );
+    let mut report = analyzer.analyze_for_target(&master.left, &master.right, graph.bpm, target);
     report.processing_budget_warnings = AudioAnalyzer::lint_processing_budget(graph);
     report.limiter_load_db = Some(AudioAnalyzer::measure_limiter_load_db(
         graph,
@@ -166,7 +178,7 @@ pub fn run_reference_comparison(
     config: &ReferenceCompareCliConfig<'_>,
 ) -> Result<(), String> {
     let align_mode = resolve_reference_align_mode(config.auto_align, config.reference_offset_secs);
-    let target = DeliveryTarget::from_optional_label(graph.mastering_target());
+    let target = resolve_delivery_target(graph, config.target_override);
     let compare_request = ReferenceCompareRequest::new(graph.bpm)
         .with_beats_per_bar(graph.beats_per_bar())
         .with_align_mode(align_mode)

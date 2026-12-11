@@ -9,6 +9,7 @@ root: E2
 scale: #minor
 groove: #laidback
 swing: 0.22
+mastering: #lofi
 
 // ============================================================================
 // 1. UNIFIED 16TH-NOTE BOOM-BAP DRUM PATTERNS
@@ -279,13 +280,20 @@ rim   = Drum(#rim, decay: 54ms, gain: 0.46, analog_drift: 0.14)
 clap  = Drum(#clap, spread: 0.54, decay: 130ms, gain: 0.36, analog_drift: 0.14)
 hat_c = Drum(
     #hat_closed,
-    brightness: 9.2khz,
+    brightness: 10.5khz,
     decay: 38ms,
     pan: -0.22,
-    gain: 0.46,
+    gain: 0.52,
     analog_drift: 0.14,
 )
-hat_o  = Drum(#hat_open, brightness: 9khz, decay: 155ms, pan: -0.26, gain: 0.38, analog_drift: 0.14)
+hat_o = Drum(
+    #hat_open,
+    brightness: 10.2khz,
+    decay: 155ms,
+    pan: -0.26,
+    gain: 0.42,
+    analog_drift: 0.14,
+)
 shaker = Drum(#shaker, decay: 48ms, pan: 0.24, gain: 0.34, analog_drift: 0.14)
 ride   = Drum(#ride, brightness: 9.2khz, decay: 280ms, pan: 0.28, gain: 0.32, analog_drift: 0.14)
 perc = Drum(
@@ -543,8 +551,8 @@ kick_eq = Eq(
     high_gain: -1.5db,
 )
 
-hat_lpf  = LowPass(cutoff: 10.2khz)
-drum_lpf = LowPass(cutoff: 11.5khz)
+hat_lpf  = LowPass(cutoff: 13khz)
+drum_lpf = LowPass(cutoff: 14khz)
 drum_eq = Eq(
     low_freq: 195hz,
     low_gain: 1.2db,
@@ -554,8 +562,8 @@ drum_eq = Eq(
     peak2_freq: 2.75khz,
     peak2_gain: -1db,
     peak2_q: 1.25,
-    high_freq: 7.2khz,
-    high_gain: 2db,
+    high_freq: 6.5khz,
+    high_gain: 3.2db,
 )
 drum_room = Reverb(mode: #plate, room: 0.36, damp: 0.42, width: 1.35, mix: 0.24, er_level: 0.22)
 drum_comp = Compressor(thresh: -19db, ratio: 3.8, attack: 4ms, release: 55ms, makeup: 1.8db)
@@ -616,7 +624,7 @@ melody_eq = Eq(
     high_freq: 6.8khz,
     high_gain: 1.8db,
 )
-melody_tape   = TapeEffect(drive: 1.1, tone: 12.5khz, flutter: 0.0015, mix: 0.38, head_bump: 0.18)
+melody_tape   = TapeEffect(drive: 1.1, tone: 14khz, flutter: 0.0015, mix: 0.38, head_bump: 0.18)
 melody_imager = StereoImager(width: 1.06, haas_ms: 0ms, freq_width: 0.15)
 melody_sc     = Compressor(thresh: -20db, ratio: 2.4, attack: 6ms, release: 70ms, makeup: 1.2db)
 
@@ -640,7 +648,7 @@ mid_high_comp = Compressor(
     makeup: 3.4db,
     sidechain_hpf: 160hz,
 )
-mid_high_tape = TapeEffect(drive: 2, tone: 12.5khz, flutter: 0.0014, mix: 0.68, head_bump: 0.18)
+mid_high_tape = TapeEffect(drive: 2, tone: 14khz, flutter: 0.0014, mix: 0.68, head_bump: 0.18)
 
 master_imager = StereoImager(width: 1.52, haas_ms: 0ms, freq_width: 0.28)
 sub_mono      = MonoMaker(crossover: 145hz, mono_amount: 1)

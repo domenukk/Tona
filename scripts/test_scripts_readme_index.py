@@ -36,11 +36,15 @@ def on_disk_script_names() -> set[str]:
 class ScriptsReadmeIndexTests(unittest.TestCase):
     def test_every_script_is_documented(self) -> None:
         missing = sorted(on_disk_script_names() - indexed_script_names())
-        self.assertEqual(missing, [], f"scripts not documented in scripts/README.md: {missing}")
+        self.assertEqual(
+            missing, [], f"scripts not documented in scripts/README.md: {missing}"
+        )
 
     def test_readme_mentions_no_deleted_scripts(self) -> None:
         stale = sorted(indexed_script_names() - on_disk_script_names())
-        self.assertEqual(stale, [], f"scripts/README.md references missing scripts: {stale}")
+        self.assertEqual(
+            stale, [], f"scripts/README.md references missing scripts: {stale}"
+        )
 
 
 if __name__ == "__main__":

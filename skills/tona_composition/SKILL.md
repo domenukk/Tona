@@ -364,14 +364,14 @@ Transforms reject arguments they do not read (`riff.vel(amount: 0.8)`, `riff.fas
 
 A section that returns unchanged is the most common cause of a flat arrangement. Pick the devices that suit the song; none is mandatory:
 
-| Device                  | Written as                                               |
-| :---------------------- | :------------------------------------------------------- |
-| Vary a returning section | `#verse_b < #verse_a { ... }` overrides only what changes |
-| Drop a part out         | Leave the track out of the section, or rest it with `_:2beats` before a downbeat |
-| Fill into the next part | `last(1bar) { snare.roll(16, dur: 1bar).vel(0.3 -> 0.9) }` |
-| Call and response       | Two tracks that play in alternate bars                   |
-| Re-voice                | `riff + 1octave`, another inversion, or another instrument on the same notes |
-| Change every nth pass   | `riff.every(4, riff.fast(2))`                             |
+| Device                   | Written as                                                                       |
+| :----------------------- | :------------------------------------------------------------------------------- |
+| Vary a returning section | `#verse_b < #verse_a { ... }` overrides only what changes                        |
+| Drop a part out          | Leave the track out of the section, or rest it with `_:2beats` before a downbeat |
+| Fill into the next part  | `last(1bar) { snare.roll(16, dur: 1bar).vel(0.3 -> 0.9) }`                       |
+| Call and response        | Two tracks that play in alternate bars                                           |
+| Re-voice                 | `riff + 1octave`, another inversion, or another instrument on the same notes     |
+| Change every nth pass    | `riff.every(4, riff.fast(2))`                                                    |
 
 ```tona
 riff = [E2 _ _ E2  _ G2 _ A2  _ _ B2 _  D3 _ E3 _]
@@ -402,4 +402,3 @@ song {
     #verse_b
 }
 ```
-

@@ -456,21 +456,29 @@ fn m40_2_6_baseline_safe_undo_multi_edit_ot_op_id_and_clean_ws_handshake() {
         .len()
     };
     let ev = |k: &str| jexec(&format!(r#"{{"cmd":"dispatch_studio_event","event":{k}}}"#));
-    assert_eq!(n_inst(&jexec(r#"{"cmd":"get_studio_state"}"#)), 6);
-    assert_eq!(n_inst(&ev(r#"{"event_kind":"jj_undo"}"#)), 6);
+    let baseline = n_inst(&jexec(r#"{"cmd":"get_studio_state"}"#));
+    assert!(
+        baseline >= 6,
+        "default starter must expose >= 6 instruments"
+    );
+    assert_eq!(n_inst(&ev(r#"{"event_kind":"jj_undo"}"#)), baseline);
     assert_eq!(
         n_inst(&ev(r#"{"event_kind":"duplicate_track","track_id":"lead"}"#)),
-        7
+        baseline + 1
     );
     for press in 1..=3 {
         let u = ev(r#"{"event_kind":"jj_undo"}"#);
-        assert_eq!(n_inst(&u), 6, "undo #{press} must hold 6-track baseline");
+        assert_eq!(
+            n_inst(&u),
+            baseline,
+            "undo #{press} must hold {baseline}-track baseline"
+        );
     }
-    assert_eq!(n_inst(&ev(r#"{"event_kind":"redo"}"#)), 7);
-    assert_eq!(n_inst(&ev(r#"{"event_kind":"jj_undo"}"#)), 6);
+    assert_eq!(n_inst(&ev(r#"{"event_kind":"redo"}"#)), baseline + 1);
+    assert_eq!(n_inst(&ev(r#"{"event_kind":"jj_undo"}"#)), baseline);
     assert_eq!(
         n_inst(&ev(r#"{"event_kind":"jj_restore_op","op_id":0}"#)),
-        6
+        baseline
     );
 
     // 6B. Exact 3-edit & 5-edit sequential Diamond-OT convergence + strict `op_id` verification

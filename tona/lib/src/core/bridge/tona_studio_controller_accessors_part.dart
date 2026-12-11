@@ -1,5 +1,32 @@
 part of 'tona_studio_controller.dart';
 
+Map<String, dynamic> _normalizeBridgeResponseImpl(Map<String, dynamic> resp) {
+  if (resp['status'] == 'module_catalog_loaded') {
+    return <String, dynamic>{...resp, 'status': 'catalog'};
+  }
+  if (resp['code_changed'] == true &&
+      resp['status'] != 'document_updated' &&
+      resp['status'] != 'workspace_updated') {
+    return <String, dynamic>{...resp, 'status': 'document_updated'};
+  }
+  return resp;
+}
+
+bool _isStaleLegacyStarterCodeImpl(String? code) {
+  if (code == null || code.isEmpty) return false;
+  final trimmed = code.trimLeft();
+  if (trimmed.startsWith('// Track file:')) return true;
+  if (trimmed.startsWith('bpm: 128\nroot: C3\nscale: #minor') &&
+      trimmed.contains('clap [x(3, 8)]') &&
+      trimmed.contains('lead.cutoff 3.6khz -> 8.8khz over 4bars')) {
+    return true;
+  }
+  return trimmed.contains('#intro 4.bars') &&
+      (trimmed.contains('[x . . .') ||
+          trimmed.contains('[C2 . C2 .') ||
+          trimmed.contains('.clip(id: #'));
+}
+
 extension TonaStudioControllerAccessorsExt on TonaStudioController {
   // Public Properties
   String get sourceCode => _sourceCode;

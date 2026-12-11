@@ -347,28 +347,63 @@ pub fn sync_pitch_editor_with_clip(
 }
 
 /// System to update the view of the pitch editor based on state.
+type PitchContentViewQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Option<&'static mut Transform>,
+        Option<&'static mut UiTransform>,
+        &'static mut Node,
+    ),
+    PitchEditorContentFilter,
+>;
+
+type PitchKeysViewQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Option<&'static mut Transform>,
+        Option<&'static mut UiTransform>,
+        &'static mut Node,
+    ),
+    PitchKeysContentFilter,
+>;
+
 pub fn update_pitch_editor_view(
     pitch_editor_q: Query<
         &PitchEditorState,
         (With<PitchEditorContainer>, Changed<PitchEditorState>),
     >,
-    mut content_q: Query<(&mut Transform, &mut Node), PitchEditorContentFilter>,
-    mut keys_q: Query<(&mut Transform, &mut Node), PitchKeysContentFilter>,
+    mut content_q: PitchContentViewQuery,
+    mut keys_q: PitchKeysViewQuery,
 ) {
     for state in &pitch_editor_q {
-        let content_scale = Vec3::new(state.zoom_x / 100.0, state.zoom_y / 20.0, 1.0);
+        let sx = state.zoom_x / 100.0;
+        let sy = state.zoom_y / 20.0;
+        let content_scale = Vec3::new(sx, sy, 1.0);
+        let content_ui_scale = Vec2::new(sx, sy);
+        let content_ui_tr = Val2::px(state.offset.x, state.offset.y);
         let content_left = Val::Px(state.offset.x);
         let content_top = Val::Px(-1220.0 + state.offset.y);
-        for (mut transform, mut node) in &mut content_q {
-            let tf_ref = transform.as_ref();
-            if tf_ref.translation.x.to_bits() != state.offset.x.to_bits()
-                || tf_ref.translation.y.to_bits() != state.offset.y.to_bits()
-                || tf_ref.scale != content_scale
+        for (transform_opt, ui_tf_opt, mut node) in &mut content_q {
+            if let Some(mut transform) = transform_opt {
+                let tf_ref = transform.as_ref();
+                if tf_ref.translation.x.to_bits() != state.offset.x.to_bits()
+                    || tf_ref.translation.y.to_bits() != state.offset.y.to_bits()
+                    || tf_ref.scale != content_scale
+                {
+                    let tf_mut = transform.as_mut();
+                    tf_mut.translation.x = state.offset.x;
+                    tf_mut.translation.y = state.offset.y;
+                    tf_mut.scale = content_scale;
+                }
+            }
+            if let Some(mut ui_tf) = ui_tf_opt
+                && (ui_tf.as_ref().translation != content_ui_tr
+                    || ui_tf.as_ref().scale != content_ui_scale)
             {
-                let tf_mut = transform.as_mut();
-                tf_mut.translation.x = state.offset.x;
-                tf_mut.translation.y = state.offset.y;
-                tf_mut.scale = content_scale;
+                ui_tf.translation = content_ui_tr;
+                ui_tf.scale = content_ui_scale;
             }
             if node.as_ref().left != content_left || node.as_ref().top != content_top {
                 let n = node.as_mut();
@@ -377,15 +412,26 @@ pub fn update_pitch_editor_view(
             }
         }
 
-        let keys_scale = Vec3::new(1.0, state.zoom_y / 20.0, 1.0);
-        for (mut transform, mut node) in &mut keys_q {
-            let tf_ref = transform.as_ref();
-            if tf_ref.translation.y.to_bits() != state.offset.y.to_bits()
-                || tf_ref.scale != keys_scale
+        let keys_scale = Vec3::new(1.0, sy, 1.0);
+        let keys_ui_scale = Vec2::new(1.0, sy);
+        let keys_ui_y = Val::Px(state.offset.y);
+        for (transform_opt, ui_tf_opt, mut node) in &mut keys_q {
+            if let Some(mut transform) = transform_opt {
+                let tf_ref = transform.as_ref();
+                if tf_ref.translation.y.to_bits() != state.offset.y.to_bits()
+                    || tf_ref.scale != keys_scale
+                {
+                    let tf_mut = transform.as_mut();
+                    tf_mut.translation.y = state.offset.y;
+                    tf_mut.scale = keys_scale;
+                }
+            }
+            if let Some(mut ui_tf) = ui_tf_opt
+                && (ui_tf.as_ref().translation.y != keys_ui_y
+                    || ui_tf.as_ref().scale != keys_ui_scale)
             {
-                let tf_mut = transform.as_mut();
-                tf_mut.translation.y = state.offset.y;
-                tf_mut.scale = keys_scale;
+                ui_tf.translation.y = keys_ui_y;
+                ui_tf.scale = keys_ui_scale;
             }
             if node.as_ref().top != content_top {
                 node.top = content_top;
@@ -459,12 +505,21 @@ pub fn update_pitch_editor_elements(
     }
 }
 
-/// System to trigger `UpdatePitchAutomationEvent` when state changes.
+/// System to trigger `UpdatePitchAutomationEvent` strictly when `state.blobs` changes (skipping pure zoom/pan frames).
 pub fn trigger_pitch_automation_update(
     pitch_editor_q: Query<(Entity, &PitchEditorState), Changed<PitchEditorState>>,
+    mut prev_blobs: Local<Vec<(Entity, Vec<PitchBlob>)>>,
     mut commands: Commands,
 ) {
     for (entity, state) in &pitch_editor_q {
+        if let Some((_, last)) = prev_blobs.iter_mut().find(|(e, _)| *e == entity) {
+            if *last == state.blobs {
+                continue;
+            }
+            last.clone_from(&state.blobs);
+        } else {
+            prev_blobs.push((entity, state.blobs.clone()));
+        }
         commands.trigger(UpdatePitchAutomationEvent {
             target: entity,
             blobs: state.blobs.clone(),
@@ -482,7 +537,7 @@ fn despawn_recursive(entity: Entity, commands: &mut Commands, children_q: &Query
     commands.entity(entity).try_despawn();
 }
 
-/// System to rebuild pitch editor blobs when state changes.
+/// System to rebuild pitch editor blobs strictly when `state.blobs` changes (zero entity churn on zoom/pan).
 pub fn rebuild_pitch_editor_blobs(
     mut commands: Commands,
     state_q: Query<(Entity, &PitchEditorState), Changed<PitchEditorState>>,
@@ -490,12 +545,21 @@ pub fn rebuild_pitch_editor_blobs(
     blob_q: Query<Entity, With<PitchBlobView>>,
     waveform_q: Query<Entity, With<PitchEditorWaveform>>,
     children_q: Query<&Children>,
+    mut prev_blobs: Local<Vec<(Entity, Vec<PitchBlob>)>>,
 ) {
     let Some((content_entity, _)) = content_q.iter().next() else {
         return;
     };
 
     for (container_entity, state) in &state_q {
+        if let Some((_, last)) = prev_blobs.iter_mut().find(|(e, _)| *e == container_entity) {
+            if *last == state.blobs && !blob_q.is_empty() {
+                continue;
+            }
+            last.clone_from(&state.blobs);
+        } else {
+            prev_blobs.push((container_entity, state.blobs.clone()));
+        }
         // Despawn old blobs
         for blob_entity in &blob_q {
             despawn_recursive(blob_entity, &mut commands, &children_q);

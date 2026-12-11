@@ -26,6 +26,7 @@ from audio_signal import (
     gated_programme_power,
     goertzel_power,
     loudest_window_bounds,
+    parse_delivery_target,
     peak_magnitude,
     power_to_lufs,
     report_dbfs,
@@ -687,9 +688,9 @@ def evaluate_device_translation(
 ) -> MultiDeviceReport:
     """Advisory multi-device translation report for per-channel float samples.
 
-    Raises ValueError for unknown target profiles.
+    Raises ValueError for unknown target profiles (genre aliases are accepted).
     """
-    target = TranslationTarget(target_profile)
+    target = parse_delivery_target(target_profile)
     limits = TRANSLATION_THRESHOLDS[target]
     mono = compute_mono(channels_data)
     loud_window = slice(

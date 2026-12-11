@@ -29,9 +29,33 @@ fn assert_no_compile_errors(source: &str, label: &str) {
     );
 }
 
+const TWO_SECTION_CROSSFADE_FIXTURE: &str = "\
+bpm: 124
+root: C3
+scale: #minor
+
+hat = Drum(#hat_closed)
+sub = PolySynth(waveform: #sine, cutoff: 320hz)
+
+#intro 4bars {
+    hat [x _ x _  x _ x _  x _ x _  x _ x _]
+    sub [C2:4 _ _ _]
+}
+
+#drop 4bars {
+    hat [x x x x  x x x x  x x x x  x x x x]
+    sub [C2:2 G1:2 C2:2 Eb2:2]
+}
+
+song {
+    #intro
+    #drop
+}
+";
+
 #[test]
 fn zero_beat_crossfade_on_unmaterialized_clips_is_noop() {
-    let lens = extract_document_lens(DEFAULT_INITIAL_SCRIPT);
+    let lens = extract_document_lens(TWO_SECTION_CROSSFADE_FIXTURE);
     let spec = AdjacentClipCrossfadeSpec {
         track_id: "hat",
         outgoing_clip_id: "hat_intro",
@@ -43,17 +67,17 @@ fn zero_beat_crossfade_on_unmaterialized_clips_is_noop() {
         crossfade_beats: 0.0,
         curve_tag: Some("#equal_power"),
     };
-    let mutated = set_adjacent_clip_crossfade_ast(DEFAULT_INITIAL_SCRIPT, &lens, &spec)
+    let mutated = set_adjacent_clip_crossfade_ast(TWO_SECTION_CROSSFADE_FIXTURE, &lens, &spec)
         .expect("zero-beat crossfade must succeed");
     assert_eq!(
-        mutated, DEFAULT_INITIAL_SCRIPT,
+        mutated, TWO_SECTION_CROSSFADE_FIXTURE,
         "clearing crossfade on unmaterialized clips must not emit detached track rows"
     );
 }
 
 #[test]
 fn crossfade_quantizes_precision_and_survives_clip_move_and_section_delete() {
-    let lens0 = extract_document_lens(DEFAULT_INITIAL_SCRIPT);
+    let lens0 = extract_document_lens(TWO_SECTION_CROSSFADE_FIXTURE);
     let spec = AdjacentClipCrossfadeSpec {
         track_id: "hat",
         outgoing_clip_id: "hat_intro",
@@ -66,7 +90,7 @@ fn crossfade_quantizes_precision_and_survives_clip_move_and_section_delete() {
         curve_tag: Some("#equal_power"),
     };
     let with_xfade = format_script(
-        &set_adjacent_clip_crossfade_ast(DEFAULT_INITIAL_SCRIPT, &lens0, &spec)
+        &set_adjacent_clip_crossfade_ast(TWO_SECTION_CROSSFADE_FIXTURE, &lens0, &spec)
             .expect("apply crossfade"),
     );
     assert!(
@@ -199,7 +223,7 @@ song {
 
 #[test]
 fn splitting_crossfaded_clip_prunes_orphaned_crossfade_tag_and_clearing_fades_drops_tag() {
-    let lens0 = extract_document_lens(DEFAULT_INITIAL_SCRIPT);
+    let lens0 = extract_document_lens(TWO_SECTION_CROSSFADE_FIXTURE);
     let spec = AdjacentClipCrossfadeSpec {
         track_id: "hat",
         outgoing_clip_id: "hat_intro",
@@ -212,7 +236,7 @@ fn splitting_crossfaded_clip_prunes_orphaned_crossfade_tag_and_clearing_fades_dr
         curve_tag: Some("#equal_power"),
     };
     let with_xfade = format_script(
-        &set_adjacent_clip_crossfade_ast(DEFAULT_INITIAL_SCRIPT, &lens0, &spec)
+        &set_adjacent_clip_crossfade_ast(TWO_SECTION_CROSSFADE_FIXTURE, &lens0, &spec)
             .expect("apply crossfade"),
     );
     let lens1 = extract_document_lens(&with_xfade);

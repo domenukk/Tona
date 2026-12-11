@@ -274,7 +274,7 @@ kick = Drum(#kick, punch: 0.85, decay: 220ms)
 "#;
     assert_eq!(format_script(three_args), three_args);
 
-    // 3 -> 4 args expands to struct-style with trailing comma.
+    // 3 -> 4 args stays one-line while the statement fits in 100 chars.
     let four = set_device_arg(
         three_args,
         "kick",
@@ -288,18 +288,13 @@ kick = Drum(#kick, punch: 0.85, decay: 220ms)
     .expect("insert 4th arg tone");
     let expected_four = r#"bpm: 120
 
-kick = Drum(
-    #kick,
-    punch: 0.85,
-    decay: 220ms,
-    tone: 0.45,
-)
+kick = Drum(#kick, punch: 0.85, decay: 220ms, tone: 0.45)
 "#;
     assert_eq!(four.new_source, expected_four);
     assert_eq!(format_script(&four.new_source), four.new_source);
     assert_compiles(&four.new_source);
 
-    // 4 -> 5 args inserts cleanly into struct-style call with trailing comma.
+    // 4 -> 5 args still fits in 100 chars; expanding past 100 chars formats struct-style.
     let five = set_device_arg(
         &four.new_source,
         "kick",
@@ -313,18 +308,12 @@ kick = Drum(
     .expect("insert 5th arg gain");
     let expected_five = r#"bpm: 120
 
-kick = Drum(
-    #kick,
-    punch: 0.85,
-    decay: 220ms,
-    tone: 0.45,
-    gain: 0.9,
-)
+kick = Drum(#kick, punch: 0.85, decay: 220ms, tone: 0.45, gain: 0.9)
 "#;
     assert_eq!(five.new_source, expected_five);
     assert_eq!(format_script(&five.new_source), five.new_source);
 
-    // Update existing arg inside struct-style call preserves struct-style.
+    // Update existing arg stays formatter-canonical.
     let updated = set_device_arg(
         &five.new_source,
         "kick",
@@ -335,11 +324,11 @@ kick = Drum(
             unit: ParamValueUnit::Milliseconds,
         },
     )
-    .expect("update decay inside struct-style call");
-    assert!(updated.new_source.contains("    decay: 300ms,\n"));
+    .expect("update decay inside call");
+    assert!(updated.new_source.contains("decay: 300ms"));
     assert_eq!(format_script(&updated.new_source), updated.new_source);
 
-    // 5 -> 4 -> 3 resets collapse cleanly back to single-line inline form.
+    // 5 -> 4 -> 3 resets round-trip cleanly back to 3-arg inline form.
     let back_four = reset_device_arg(&five.new_source, "kick", 0, "gain").expect("reset gain");
     assert_eq!(back_four.new_source, expected_four);
     let back_three =
@@ -347,7 +336,7 @@ kick = Drum(
     assert_eq!(back_three.new_source, three_args);
     assert_eq!(format_script(&back_three.new_source), back_three.new_source);
 
-    // Chained device 3 -> 4 splits chain and formats chained call struct-style at 8-space args.
+    // Chained device stays compact while fitting within the 100-char line limit.
     let chain_three = r#"bpm: 120
 
 lead = Saw(cutoff: 2khz).lpf(1.2khz, res: 0.4, type: #ladder)
@@ -366,13 +355,7 @@ lead = Saw(cutoff: 2khz).lpf(1.2khz, res: 0.4, type: #ladder)
     .expect("insert 4th arg on chained .lpf");
     let expected_chain_four = r#"bpm: 120
 
-lead = Saw(cutoff: 2khz)
-    .lpf(
-        1.2khz,
-        res: 0.4,
-        type: #ladder,
-        drive: 1.5,
-    )
+lead = Saw(cutoff: 2khz).lpf(1.2khz, res: 0.4, type: #ladder, drive: 1.5)
 "#;
     assert_eq!(chain_four.new_source, expected_chain_four);
     assert_eq!(format_script(&chain_four.new_source), chain_four.new_source);

@@ -1,6 +1,7 @@
 //! Pre-computed frequency-domain impulse responses and SIMD complex MAC for FFT convolution.
 //!
-//! Building a [`PartitionedIr`] off the audio thread lets game engines swap environment acoustics
+//! Building a [`crate::dsp::convolution_ir::PartitionedIr`] off the audio thread lets game engines
+//! swap environment acoustics
 //! (tunnel, cathedral, alley, vehicle cabin) at runtime with **zero** audio-thread FFTs, **zero**
 //! audio-thread allocations, and click-free equal-power crossfades sharing the existing input
 //! frequency history ring buffer.

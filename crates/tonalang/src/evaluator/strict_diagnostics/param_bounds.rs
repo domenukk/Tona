@@ -896,6 +896,15 @@ fn compute_effective_param_bounds(
         && def.min > 0.0
     {
         2.0_f64.powf(qty.si_value / SEMITONES_PER_OCTAVE)
+    } else if canonical == "Waveguide" && pn.eq_ignore_ascii_case("decay") && qty.si_value >= 0.0 {
+        crate::audio_engine_bridge::wiring_and_params::scale_waveguide_decay_to_feedback(
+            qty.si_value,
+        )
+    } else if canonical == "ModalSynth"
+        && (pn.eq_ignore_ascii_case("decay") || pn.eq_ignore_ascii_case("release"))
+        && qty.si_value >= 0.0
+    {
+        crate::audio_engine_bridge::instrument_params::scale_modal_decay_to_damping(qty.si_value)
     } else {
         qty.si_value
     };

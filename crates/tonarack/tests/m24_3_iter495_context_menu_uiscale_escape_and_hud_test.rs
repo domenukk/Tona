@@ -101,12 +101,20 @@ fn wire_and_non_global_context_menus_scale_inversely_under_uiscale_and_clamp_in_
         .single(app.world())
         .expect("Wire context menu should spawn Delete Wire button");
     assert_eq!(btn_node.height, Val::Px(56.0));
-    let text_entity = btn_children[0];
-    let text_font = app
-        .world()
-        .get::<TextFont>(text_entity)
+    let text_font = btn_children
+        .iter()
+        .find_map(|child| app.world().get::<TextFont>(child))
         .expect("Delete Wire button should have TextFont child");
     assert_eq!(text_font.font_size, FontSize::Px(28.0));
+    let has_icon = btn_children.iter().any(|child| {
+        app.world()
+            .get::<tonarack::ui::widgets::svg_icons::SvgIcon>(child)
+            .is_some()
+    });
+    assert!(
+        has_icon,
+        "Delete Wire button should have leading SvgIcon child"
+    );
 
     // Verify Node, Port, and Parameter widths scale inversely under UiScale(0.5),
     // and bottom-right cursor coordinates clamp inside (1600, 900) BEFORE multiplying by inv_scale (2.0).

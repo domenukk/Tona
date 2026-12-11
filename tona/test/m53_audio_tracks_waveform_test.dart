@@ -12,6 +12,7 @@ import 'package:tona/src/features/sequencer/sampler_chop_widgets.dart';
 
 class _RecordingWebAudioDriver extends WebAudioDriver {
   final List<String> loadedScripts = <String>[];
+  final List<String> liveParamUpdates = <String>[];
 
   @override
   void init() {}
@@ -19,6 +20,12 @@ class _RecordingWebAudioDriver extends WebAudioDriver {
   @override
   void loadScript(String source) {
     loadedScripts.add(source);
+  }
+
+  @override
+  void setNodeParameter(String nodeName, String paramName, double value) {
+    liveParamUpdates.add('$nodeName.$paramName=$value');
+    super.setNodeParameter(nodeName, paramName, value);
   }
 
   @override
@@ -498,13 +505,15 @@ void main() {
         controller.setLoopRegion(0.0, 8.0);
         expect(driver.loadedScripts, isEmpty);
 
-        // 2. Subsequent scrubInCodeValue (cutoff edit) after setLoopRegion while playing -> MUST NOT be skipped
+        // 2. Subsequent scrubInCodeValue (live-patchable cutoff edit) while playing patches live audio
+        //    without click-inducing full loadScript reloads, and commits `2.4khz` to canonical source.
         controller.selectInstrument('lead');
         final cutoffLens = controller.activeCutoffLens!;
+        driver.liveParamUpdates.clear();
         controller.scrubInCodeValue(cutoffLens, 2400.0);
-        expect(driver.loadedScripts, isNotEmpty);
-        expect(driver.loadedScripts.last, contains('2.4khz'));
-        driver.loadedScripts.clear();
+        expect(controller.sourceCode, contains('2.4khz'));
+        expect(driver.liveParamUpdates, contains('lead.cutoff=2400.0'));
+        expect(driver.loadedScripts, isEmpty);
 
         // 3. Combined loop + note/cutoff edit via loadScript while playing -> MUST NOT be skipped
         final modifiedCode = controller.sourceCode

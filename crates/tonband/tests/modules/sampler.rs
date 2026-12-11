@@ -662,9 +662,9 @@ fn test_sampler_all_35_parameters_and_state_roundtrip() {
         ("filter_decay", 0.18),
         ("filter_sustain", 0.55),
         ("filter_release", 0.28),
-        ("filter_env_amount", 2400.0),
+        ("filter_env_amount", 24.0),
         ("filter_keytrack", 0.75),
-        ("cutoff", 3200.0),
+        ("cutoff", 0.68),
         ("resonance", 0.62),
         ("filter_type", 1.0),
         ("drive", 0.45),
@@ -680,7 +680,7 @@ fn test_sampler_all_35_parameters_and_state_roundtrip() {
         ("warp_speed", 1.5),
         ("vel_curve", -0.3),
         ("vel_to_amp", 0.85),
-        ("vel_to_cutoff", 1800.0),
+        ("vel_to_cutoff", 18.0),
         ("vel_to_cutoff_st", 24.0),
         ("vel_to_filter_env", 0.5),
         ("vel_to_attack", -0.4),
@@ -744,7 +744,7 @@ fn test_sampler_all_35_parameters_and_state_roundtrip() {
     state.slice_gains = vec![0.5, 1.25];
     let mut hydrated = SamplerNode::new(8);
     hydrated.handle_message(GraphMessage::Custom(Arc::new(state.clone())));
-    assert_eq!(hydrated.cutoff, 3200.0);
+    assert_eq!(hydrated.cutoff, 0.68);
     assert_eq!(hydrated.sample_start, 0.12);
     assert_eq!(hydrated.sample_end, 0.88);
     assert_eq!(hydrated.loop_start, 0.25);

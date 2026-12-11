@@ -11,6 +11,7 @@ import 'package:tona/src/core/store/studio_preferences_store.dart';
 import 'package:tona/src/features/studio/live_studio_app_shell.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 class _SilentWebAudioDriver extends WebAudioDriver {
   @override
@@ -106,7 +107,7 @@ class _SilentWebAudioDriver extends WebAudioDriver {
 
 class _LaneWorkspaceRoom {
   _LaneWorkspaceRoom(this.sessionHash) {
-    files['main.tona'] = AppConstants.defaultStarterScript;
+    files['main.tona'] = kCompactSixTrackGrooveScript;
     files['tracks/kick.tona'] = _starterKick;
     files['tracks/bass.tona'] = _starterBass;
   }

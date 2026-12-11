@@ -11,7 +11,7 @@
 
 use tonalang::{
     TestRunner, TestRunnerConfig,
-    analysis::{AudioAnalysisReport, FrequencyBandAnalysis, TonalBalance},
+    analysis::{AudioAnalysisReport, DeliveryTarget, FrequencyBandAnalysis, TonalBalance},
     compile,
     runtime::AudioRuntime,
     test_runner::AudioAssertCriteria,
@@ -102,6 +102,7 @@ fn test_assert_audio_catches_clipping_in_evaluator() {
         processing_budget_warnings: Vec::new(),
         limiter_load_db: None,
         device_translation: None,
+        delivery_target: DeliveryTarget::default(),
     };
 
     let result = criteria.evaluate(&report, "hot_lead");
@@ -351,6 +352,7 @@ fn test_audio_assert_criteria_dc_offset_evaluator_direct() {
         processing_budget_warnings: Vec::new(),
         limiter_load_db: None,
         device_translation: None,
+        delivery_target: DeliveryTarget::default(),
     };
 
     let result = criteria.evaluate(&report, "test_track");

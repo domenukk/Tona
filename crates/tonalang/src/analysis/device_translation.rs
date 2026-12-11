@@ -248,32 +248,88 @@ impl DeliveryTarget {
             .find(|t| clean.eq_ignore_ascii_case(t.as_str()))
     }
 
-    /// Parses an optional target name (including genre synonyms), defaulting to [`Self::Auto`].
+    /// Genre and delivery synonyms accepted by `mastering:`, `tona-render --target`,
+    /// `tona-measure --target`, and `scripts/analyze_audio.py --target` (single source of truth;
+    /// mirrored by `DELIVERY_TARGET_SYNONYMS` in `scripts/audio_signal.py`).
+    pub const GENRE_SYNONYMS: &'static [(&'static str, Self)] = &[
+        // Club / dancefloor profiles: full-range systems, narrow mono-safe low end.
+        ("edm", Self::Club),
+        ("dance", Self::Club),
+        ("electronic", Self::Club),
+        ("techno", Self::Club),
+        ("hard_techno", Self::Club),
+        ("industrial", Self::Club),
+        ("acid", Self::Club),
+        ("trance", Self::Club),
+        ("eurodance", Self::Club),
+        ("electro", Self::Club),
+        ("dnb", Self::Club),
+        ("drum_and_bass", Self::Club),
+        ("breakbeat", Self::Club),
+        ("dubstep", Self::Club),
+        ("trap", Self::Club),
+        ("synthwave", Self::Club),
+        ("outrun", Self::Club),
+        ("nu_disco", Self::Club),
+        ("disco", Self::Club),
+        // Deep house family.
+        ("house", Self::DeepHouse),
+        ("progressive_house", Self::DeepHouse),
+        ("microhouse", Self::DeepHouse),
+        // Dub techno family.
+        ("dub", Self::DubTechno),
+        // Lo-fi / tape family: dark top end and narrow stereo are stylistic.
+        ("lo_fi", Self::Lofi),
+        ("lo-fi", Self::Lofi),
+        ("chillhop", Self::Lofi),
+        ("vaporwave", Self::Lofi),
+        ("chiptune", Self::Lofi),
+        ("tape", Self::Lofi),
+        // Boom bap / hip-hop family.
+        ("boombap", Self::BoomBap),
+        ("hip_hop", Self::BoomBap),
+        ("hiphop", Self::BoomBap),
+        // Ambient / cinematic family: wide, dark, dynamic.
+        ("cinematic", Self::Ambient),
+        ("wide", Self::Ambient),
+        ("soundtrack", Self::Ambient),
+        ("soundscape", Self::Ambient),
+        ("drone", Self::Ambient),
+        ("orchestral", Self::Ambient),
+        ("space", Self::Ambient),
+        // Broad streaming profiles.
+        ("pop", Self::Streaming),
+        ("synthpop", Self::Streaming),
+        ("citypop", Self::Streaming),
+        ("city_pop", Self::Streaming),
+        ("jazz", Self::Streaming),
+        ("nu_jazz", Self::Streaming),
+        ("rock", Self::Streaming),
+        ("folk", Self::Streaming),
+        ("acoustic", Self::Streaming),
+        ("classical", Self::Streaming),
+        ("vocal", Self::Streaming),
+        ("schlager", Self::Streaming),
+    ];
+
+    /// Parses a canonical target name or a [`Self::GENRE_SYNONYMS`] alias (case-insensitive,
+    /// tolerating a leading `#`/`:`), returning `None` for unknown labels.
+    #[must_use]
+    pub fn parse_label(raw: &str) -> Option<Self> {
+        let clean = raw.trim().trim_start_matches('#').trim_start_matches(':');
+        Self::parse_exact(clean).or_else(|| {
+            Self::GENRE_SYNONYMS
+                .iter()
+                .find(|(alias, _)| clean.eq_ignore_ascii_case(alias))
+                .map(|&(_, mapped)| mapped)
+        })
+    }
+
+    /// Parses an optional target name (including genre synonyms), defaulting to [`Self::Auto`]
+    /// for `None` or unknown labels.
     #[must_use]
     pub fn from_optional_label(target: Option<&str>) -> Self {
-        const SYNONYMS: &[(&str, DeliveryTarget)] = &[
-            ("house", DeliveryTarget::DeepHouse),
-            ("lo_fi", DeliveryTarget::Lofi),
-            ("lo-fi", DeliveryTarget::Lofi),
-            ("boombap", DeliveryTarget::BoomBap),
-            ("edm", DeliveryTarget::Club),
-            ("dance", DeliveryTarget::Club),
-            ("electronic", DeliveryTarget::Club),
-            ("cinematic", DeliveryTarget::Ambient),
-            ("wide", DeliveryTarget::Ambient),
-            ("soundtrack", DeliveryTarget::Ambient),
-        ];
-        let Some(raw) = target else {
-            return Self::Auto;
-        };
-        let clean = raw.trim().trim_start_matches('#').trim_start_matches(':');
-        if let Some(exact) = Self::parse_exact(clean) {
-            return exact;
-        }
-        SYNONYMS
-            .iter()
-            .find(|(alias, _)| clean.eq_ignore_ascii_case(alias))
-            .map_or(Self::Auto, |&(_, mapped)| mapped)
+        target.and_then(Self::parse_label).unwrap_or(Self::Auto)
     }
 }
 
@@ -286,10 +342,12 @@ impl fmt::Display for DeliveryTarget {
 impl FromStr for DeliveryTarget {
     type Err = String;
 
+    /// Accepts canonical names and [`Self::GENRE_SYNONYMS`] (e.g. `synthwave`, `vaporwave`).
     fn from_str(raw: &str) -> Result<Self, Self::Err> {
-        let clean = raw.trim().trim_start_matches('#').trim_start_matches(':');
-        Self::parse_exact(clean).ok_or_else(|| {
-            format!("unknown delivery target '{raw}' (expected auto, club, streaming, mobile, ambient, deep_house, dub_techno, lofi, or boom_bap)")
+        Self::parse_label(raw).ok_or_else(|| {
+            format!(
+                "unknown delivery target '{raw}' (expected auto, club, streaming, mobile, ambient, deep_house, dub_techno, lofi, boom_bap, or a genre alias such as synthwave, vaporwave, chiptune, hip_hop, cinematic, pop)"
+            )
         })
     }
 }

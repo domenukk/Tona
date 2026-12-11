@@ -305,7 +305,7 @@ pub(crate) fn resolve_track_chain_tail_name(
                     return false;
                 }
                 let tgt = c.target_id.as_str();
-                if crate::types::constants::is_terminal_node(tgt)
+                if crate::types::constants::is_master_sink_node(tgt)
                     || tgt.ends_with("_strip")
                     || tgt.ends_with("_fader")
                     || tgt.contains("_send_")

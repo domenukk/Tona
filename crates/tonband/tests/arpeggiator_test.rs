@@ -74,7 +74,7 @@ fn test_arpeggiator_down_mode() {
     let context = ProcessContext::default();
 
     node.set_parameter("mode", DataValue::Control(1.0)); // Down
-    node.set_parameter("rate", DataValue::Control(44_100.0)); // extremely fast to force steps every frame
+    node.set_parameter("rate", DataValue::Control(25.0)); // 25 Hz (within [0.1, 32.0] Hz) -> 1764 samples/step at 44.1 kHz
 
     // Send notes
     let mut midi_in = pool.get_midi_buffer();
@@ -98,7 +98,7 @@ fn test_arpeggiator_down_mode() {
     let mut inputs = DataBatch::new(vec![]);
     inputs.push(DataValue::Midi(midi_in));
 
-    let outputs = node.process_buffer(inputs, 128, &mut pool, &context);
+    let outputs = node.process_buffer(inputs, 1764 * 2, &mut pool, &context);
     let events = outputs.get(0).unwrap().as_midi().unwrap().as_vec();
 
     let note_ons: Vec<_> = events

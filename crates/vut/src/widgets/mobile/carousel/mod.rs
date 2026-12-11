@@ -22,7 +22,7 @@ use crate::{
     theme::{BorderRole, RadiusRole, SurfaceRole, ThemedStyle},
     touch::{
         TouchGestureArena, TouchGestureMessage, TouchTargetMinimum, is_touch_visible,
-        logical_node_rect,
+        window_node_rect,
     },
     widget::{Widget, WidgetTuple},
 };
@@ -345,6 +345,7 @@ type CarouselInputQuery<'w, 's> = Query<
 pub(crate) struct CarouselInputStreams<'w, 's> {
     gestures: MessageReader<'w, 's, TouchGestureMessage>,
     arena: Option<Res<'w, TouchGestureArena>>,
+    ui_scale: Option<Res<'w, UiScale>>,
     keys: MessageReader<'w, 's, KeyboardInput>,
     dir: Option<Res<'w, TextDirectionRes>>,
 }
@@ -416,7 +417,8 @@ pub(crate) fn handle_carousel_input(
                 .is_some_and(|ar| ar.is_claimed_by_other(pointer, entity));
             let in_bounds = match (comp_opt, ugt_opt) {
                 (Some(comp), Some(ugt)) => {
-                    if let Some((tl, sz)) = logical_node_rect(comp, ugt) {
+                    if let Some((tl, sz)) = window_node_rect(comp, ugt, streams.ui_scale.as_deref())
+                    {
                         !origin.is_finite()
                             || (origin.x >= tl.x
                                 && origin.x <= tl.x + sz.x

@@ -11,7 +11,7 @@ class _TonaSvgParser {
         c == 0x20 || c == 0x2C || c == 0x09 || c == 0x0A || c == 0x0D;
 
     bool isCommand(int c) {
-      const cmds = 'MmLlHhVvCcSsQqAaZz';
+      const cmds = 'MmLlHhVvCcSsQqTtAaZz';
       return cmds.codeUnits.contains(c);
     }
 
@@ -75,7 +75,10 @@ class _TonaSvgParser {
     double startY = 0.0;
     double lastCpX = 0.0;
     double lastCpY = 0.0;
+    double lastQuadCpX = 0.0;
+    double lastQuadCpY = 0.0;
     String curCmd = '';
+    String prevCmd = '';
 
     while (i < d.length) {
       skipWhitespace();
@@ -88,6 +91,7 @@ class _TonaSvgParser {
           path.close();
           curX = startX;
           curY = startY;
+          prevCmd = curCmd;
           continue;
         }
       }
@@ -102,6 +106,7 @@ class _TonaSvgParser {
           startX = curX;
           startY = curY;
           path.moveTo(curX, curY);
+          prevCmd = 'M';
           curCmd = 'L';
         case 'm':
           final x = readNumber();
@@ -112,6 +117,7 @@ class _TonaSvgParser {
           startX = curX;
           startY = curY;
           path.moveTo(curX, curY);
+          prevCmd = 'm';
           curCmd = 'l';
         case 'L':
           final x = readNumber();
@@ -120,6 +126,7 @@ class _TonaSvgParser {
           curX = x;
           curY = y;
           path.lineTo(curX, curY);
+          prevCmd = 'L';
         case 'l':
           final x = readNumber();
           final y = readNumber();
@@ -127,26 +134,31 @@ class _TonaSvgParser {
           curX += x;
           curY += y;
           path.lineTo(curX, curY);
+          prevCmd = 'l';
         case 'H':
           final x = readNumber();
           if (x == null) break;
           curX = x;
           path.lineTo(curX, curY);
+          prevCmd = 'H';
         case 'h':
           final x = readNumber();
           if (x == null) break;
           curX += x;
           path.lineTo(curX, curY);
+          prevCmd = 'h';
         case 'V':
           final y = readNumber();
           if (y == null) break;
           curY = y;
           path.lineTo(curX, curY);
+          prevCmd = 'V';
         case 'v':
           final y = readNumber();
           if (y == null) break;
           curY += y;
           path.lineTo(curX, curY);
+          prevCmd = 'v';
         case 'C':
           final x1 = readNumber();
           final y1 = readNumber();
@@ -167,6 +179,7 @@ class _TonaSvgParser {
           curX = x;
           curY = y;
           path.cubicTo(x1, y1, x2, y2, curX, curY);
+          prevCmd = 'C';
         case 'c':
           final x1 = readNumber();
           final y1 = readNumber();
@@ -194,32 +207,103 @@ class _TonaSvgParser {
           );
           curX += x;
           curY += y;
+          prevCmd = 'c';
         case 'S':
           final x2 = readNumber();
           final y2 = readNumber();
           final x = readNumber();
           final y = readNumber();
           if (x == null || y == null || x2 == null || y2 == null) break;
-          final x1 = 2.0 * curX - lastCpX;
-          final y1 = 2.0 * curY - lastCpY;
+          final bool hadCubic =
+              prevCmd == 'C' ||
+              prevCmd == 'c' ||
+              prevCmd == 'S' ||
+              prevCmd == 's';
+          final x1 = hadCubic ? 2.0 * curX - lastCpX : curX;
+          final y1 = hadCubic ? 2.0 * curY - lastCpY : curY;
           lastCpX = x2;
           lastCpY = y2;
           curX = x;
           curY = y;
           path.cubicTo(x1, y1, x2, y2, curX, curY);
+          prevCmd = 'S';
         case 's':
           final x2 = readNumber();
           final y2 = readNumber();
           final x = readNumber();
           final y = readNumber();
           if (x == null || y == null || x2 == null || y2 == null) break;
-          final x1 = 2.0 * curX - lastCpX;
-          final y1 = 2.0 * curY - lastCpY;
+          final bool hadCubic =
+              prevCmd == 'C' ||
+              prevCmd == 'c' ||
+              prevCmd == 'S' ||
+              prevCmd == 's';
+          final x1 = hadCubic ? 2.0 * curX - lastCpX : curX;
+          final y1 = hadCubic ? 2.0 * curY - lastCpY : curY;
           lastCpX = curX + x2;
           lastCpY = curY + y2;
           path.cubicTo(x1, y1, curX + x2, curY + y2, curX + x, curY + y);
           curX += x;
           curY += y;
+          prevCmd = 's';
+        case 'Q':
+          final x1 = readNumber();
+          final y1 = readNumber();
+          final x = readNumber();
+          final y = readNumber();
+          if (x == null || y == null || x1 == null || y1 == null) break;
+          lastQuadCpX = x1;
+          lastQuadCpY = y1;
+          curX = x;
+          curY = y;
+          path.quadraticBezierTo(x1, y1, curX, curY);
+          prevCmd = 'Q';
+        case 'q':
+          final x1 = readNumber();
+          final y1 = readNumber();
+          final x = readNumber();
+          final y = readNumber();
+          if (x == null || y == null || x1 == null || y1 == null) break;
+          lastQuadCpX = curX + x1;
+          lastQuadCpY = curY + y1;
+          path.quadraticBezierTo(lastQuadCpX, lastQuadCpY, curX + x, curY + y);
+          curX += x;
+          curY += y;
+          prevCmd = 'q';
+        case 'T':
+          final x = readNumber();
+          final y = readNumber();
+          if (x == null || y == null) break;
+          final bool hadQuad =
+              prevCmd == 'Q' ||
+              prevCmd == 'q' ||
+              prevCmd == 'T' ||
+              prevCmd == 't';
+          final x1 = hadQuad ? 2.0 * curX - lastQuadCpX : curX;
+          final y1 = hadQuad ? 2.0 * curY - lastQuadCpY : curY;
+          lastQuadCpX = x1;
+          lastQuadCpY = y1;
+          curX = x;
+          curY = y;
+          path.quadraticBezierTo(x1, y1, curX, curY);
+          prevCmd = 'T';
+        case 't':
+          final x = readNumber();
+          final y = readNumber();
+          if (x == null || y == null) break;
+          final bool hadQuad =
+              prevCmd == 'Q' ||
+              prevCmd == 'q' ||
+              prevCmd == 'T' ||
+              prevCmd == 't';
+          final x1 = hadQuad ? 2.0 * curX - lastQuadCpX : curX;
+          final y1 = hadQuad ? 2.0 * curY - lastQuadCpY : curY;
+          lastQuadCpX = x1;
+          lastQuadCpY = y1;
+          path.quadraticBezierTo(x1, y1, curX + x, curY + y);
+          curX += x;
+          curY += y;
+          prevCmd = 't';
         case 'A':
           final rx = readNumber();
           final ry = readNumber();
@@ -245,12 +329,13 @@ class _TonaSvgParser {
             y,
             rx.abs(),
             ry.abs(),
-            rot * math.pi / 180.0,
+            rot,
             largeArc,
             sweep,
           );
           curX = x;
           curY = y;
+          prevCmd = 'A';
         case 'a':
           final rx = readNumber();
           final ry = readNumber();
@@ -278,12 +363,13 @@ class _TonaSvgParser {
             targetY,
             rx.abs(),
             ry.abs(),
-            rot * math.pi / 180.0,
+            rot,
             largeArc,
             sweep,
           );
           curX = targetX;
           curY = targetY;
+          prevCmd = 'a';
         default:
           i++;
       }

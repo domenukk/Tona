@@ -346,10 +346,10 @@ class InCodeValueTouchRibbon extends StatelessWidget {
                             maxWidth:
                                 isCompact
                                     ? math.min(
-                                      268.0,
+                                      220.0,
                                       math.max(
-                                        188.0,
-                                        effectiveRibbonWidth * 0.52,
+                                        72.0,
+                                        (effectiveRibbonWidth - 108.0) * 0.56,
                                       ),
                                     )
                                     : math.min(

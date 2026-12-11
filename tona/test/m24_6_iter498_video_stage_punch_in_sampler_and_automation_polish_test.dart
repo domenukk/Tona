@@ -192,10 +192,12 @@ void main() {
           expect(controller.videoStageState.bloom, isNot(equals(prevBloom)));
 
           final double prevStrobe = controller.videoStageState.strobe;
-          await tester.drag(
-            find.byKey(BottomDetailTrayKeys.videoStrobeSlider),
-            const Offset(42.0, 0.0),
+          final strobeSlider = find.byKey(
+            BottomDetailTrayKeys.videoStrobeSlider,
           );
+          await tester.ensureVisible(strobeSlider);
+          await tester.pumpAndSettle();
+          await tester.drag(strobeSlider, const Offset(42.0, 0.0));
           await tester.pumpAndSettle();
           expect(controller.videoStageState.strobe, isNot(equals(prevStrobe)));
 
@@ -216,6 +218,8 @@ void main() {
             reason:
                 'Scene selector dropdown must fit cleanly without right-edge clipping',
           );
+          await tester.ensureVisible(sceneSelectorFinder);
+          await tester.pumpAndSettle();
           await tester.tap(sceneSelectorFinder);
           await tester.pumpAndSettle();
           for (final preset in TonaVideoScenePreset.values) {

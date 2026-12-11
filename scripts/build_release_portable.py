@@ -3,12 +3,12 @@
 
 Uses an owner-only, non-world-writable staging directory for ``HOME``,
 ``CARGO_HOME``, ``RUSTUP_HOME``, and ``CARGO_TARGET_DIR`` (preferring a
-validated ``XDG_RUNTIME_DIR`` with an ``fcntl.flock`` lock for deterministic,
-race-free, non-hijackable builds on multi-user POSIX hosts, and falling back to
-a unique ``0o700`` ``tempfile.mkdtemp`` directory plus a non-executable
-root-owned ``ANTIGRAVITY_HARNESS_PATH`` sentinel when ``XDG_RUNTIME_DIR`` is
-unavailable) combined with ``CARGO_ENCODED_RUSTFLAGS`` (``\\x1f``-delimited so
-paths containing spaces work safely).
+validated ``TONA_PORTABLE_STAGE_DIR`` or ``XDG_RUNTIME_DIR`` with an
+``fcntl.flock`` lock for deterministic, race-free, non-hijackable builds on
+multi-user POSIX hosts, and refusing world-writable ``/tmp`` staging unless
+``--allow-world-writable-stage`` is explicitly passed) combined with
+``CARGO_ENCODED_RUSTFLAGS`` (``\\x1f``-delimited so paths containing spaces
+work safely).
 
 This ensures:
 1. All ``rustc`` file/panic/tracing paths are remapped to ``.``, ``/cargo``,
@@ -16,16 +16,16 @@ This ensures:
 2. Third-party compile-time macros that bypass ``--remap-path-prefix``
    (specifically ``agy-bridge``'s ``option_env!("CARGO_MANIFEST_DIR")`` and
    ``build.rs`` ``NATIVE_HARNESS_PATH``) never embed the builder's real
-   ``$HOME``, username, hostname, or checkout path, and never embed a
-   predictable world-writable ``/tmp`` path that another local user could
-   pre-create to hijack ``localharness`` lookup.
+   ``$HOME``, username, hostname, or checkout path, and never silently embed a
+   world-writable ``/tmp`` path on multi-user hosts.
 3. Concurrent invocations by the same user serialize cleanly under a file lock
-   when reusing the deterministic ``XDG_RUNTIME_DIR`` staging path, and
-   different users never collide or block each other.
+   when reusing the deterministic private staging path, and different users
+   never collide or block each other.
 """
 
 from __future__ import annotations
 
+import argparse
 import contextlib
 import os
 from pathlib import Path
@@ -70,9 +70,10 @@ HOST_CRATES: tuple[str, ...] = (
 
 HOME_SYMLINK_SUBDIRS: tuple[str, ...] = (".gemini", ".config", ".cache")
 STAGE_DIR_NAME: str = "tona_portable_build"
+STAGE_DIR_ENV_KEYS: tuple[str, ...] = ("TONA_PORTABLE_STAGE_DIR", "XDG_RUNTIME_DIR")
+HARNESS_PATH_ENV_SUFFIX: str = "_HARNESS_PATH"
 DEFAULT_JOBS: str = "4"
 ENCODED_SEP: str = "\x1f"
-POSIX_INERT_HARNESS_SENTINEL: Path = Path("/etc/hosts")
 
 
 def _symlink_if_exists(src: Path, dst: Path) -> None:
@@ -134,29 +135,10 @@ def _is_world_writable_ancestor(path: Path) -> bool:
     return False
 
 
-def _inert_harness_sentinel() -> str | None:
-    """Return a root-owned non-executable regular file path if available on POSIX.
-
-    ``agy-bridge``'s ``build.rs`` only checks ``p.is_file()``, whereas its
-    runtime ``validate_harness_binary`` rejects files without ``+x`` bits.
-    Pointing ``ANTIGRAVITY_HARNESS_PATH`` at ``/etc/hosts`` when staging under a
-    world-writable directory prevents embedding a hijackable ``/tmp`` binary path
-    while ensuring runtime resolution falls straight through to ``$HOME/.gemini``.
-    """
-    if os.name != "posix":
-        return None
-    try:
-        st = POSIX_INERT_HARNESS_SENTINEL.stat()
-    except OSError:
-        return None
-    if (
-        stat.S_ISREG(st.st_mode)
-        and st.st_uid == 0
-        and (st.st_mode & 0o111) == 0
-        and (st.st_mode & 0o022) == 0
-    ):
-        return str(POSIX_INERT_HARNESS_SENTINEL)
-    return None
+def _strip_harness_path_env_vars(env: dict[str, str]) -> None:
+    """Remove any inherited ``*_HARNESS_PATH`` env overrides so builds stay portable."""
+    for key in [k for k in env if k.endswith(HARNESS_PATH_ENV_SUFFIX)]:
+        env.pop(key, None)
 
 
 def _remove_stage_root(stage_root: Path) -> None:
@@ -267,23 +249,47 @@ def _run_cargo_build(
     subprocess.run(cmd, cwd=cwd, env=env, check=True)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Build portable native release binaries with host/user paths scrubbed."
+    )
+    parser.add_argument(
+        "--allow-world-writable-stage",
+        action="store_true",
+        help=(
+            "Permit temporary staging under a world-writable ancestor (e.g. /tmp) "
+            "on single-user containers when XDG_RUNTIME_DIR/TONA_PORTABLE_STAGE_DIR "
+            "is unavailable."
+        ),
+    )
+    args = parser.parse_args(argv)
+
     repo_root = Path(__file__).resolve().parent.parent
     jobs = os.environ.get("CARGO_BUILD_JOBS", DEFAULT_JOBS)
     real_home = Path(os.environ.get("HOME", str(Path.home()))).resolve()
-    real_cargo = Path(
-        os.environ.get("CARGO_HOME", str(real_home / ".cargo"))
-    ).resolve()
+    real_cargo = Path(os.environ.get("CARGO_HOME", str(real_home / ".cargo"))).resolve()
     real_rustup = Path(
         os.environ.get("RUSTUP_HOME", str(real_home / ".rustup"))
     ).resolve()
     username = os.environ.get("USER") or os.environ.get("LOGNAME")
+    private_stage_hint = next(
+        (os.environ[k] for k in STAGE_DIR_ENV_KEYS if os.environ.get(k)),
+        None,
+    )
 
     with _acquired_stage_root(
         real_home=real_home,
         repo_root=repo_root,
         username=username,
+        xdg_runtime_dir=private_stage_hint,
     ) as (stage_root, in_world_writable):
+        if in_world_writable and not args.allow_world_writable_stage:
+            raise SystemExit(
+                "ERROR: Refusing to stage portable release build under a world-writable "
+                f"directory ({stage_root.parent}). Set XDG_RUNTIME_DIR or "
+                "TONA_PORTABLE_STAGE_DIR to a private owner-only (0700) directory outside "
+                "HOME/repo, or pass --allow-world-writable-stage on a single-user container."
+            )
         staged_home = stage_root / "home"
         staged_cargo = stage_root / "cargo"
         staged_rustup = stage_root / "rustup"
@@ -307,15 +313,7 @@ def main() -> int:
         )
 
         base_env = dict(os.environ)
-        base_env.pop("NATIVE_HARNESS_PATH", None)
-        if in_world_writable:
-            sentinel = _inert_harness_sentinel()
-            if sentinel is not None:
-                base_env["ANTIGRAVITY_HARNESS_PATH"] = sentinel
-            else:
-                base_env.pop("ANTIGRAVITY_HARNESS_PATH", None)
-        else:
-            base_env.pop("ANTIGRAVITY_HARNESS_PATH", None)
+        _strip_harness_path_env_vars(base_env)
 
         base_env["HOME"] = str(staged_home)
         base_env["CARGO_HOME"] = str(staged_cargo)

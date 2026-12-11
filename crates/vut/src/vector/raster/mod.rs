@@ -79,6 +79,15 @@ impl SvgRasterCache {
         self.raster_count
     }
 
+    /// Returns `true` when `key` already points to a live GPU `Image` inside `images`.
+    #[inline]
+    #[must_use]
+    pub fn contains_live(&self, key: &SvgCacheKey, images: &Assets<Image>) -> bool {
+        self.entries
+            .get(key)
+            .is_some_and(|entry| images.contains(&entry.handle))
+    }
+
     /// Fetches a cached `Handle<Image>` for `key`, or rasterizes via `build` and interns it.
     pub fn get_or_insert(
         &mut self,

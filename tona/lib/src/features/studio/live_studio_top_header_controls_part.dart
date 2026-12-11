@@ -11,6 +11,13 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
         studioTheme.mode == StudioThemeMode.abletonLight ||
         studioTheme.background.computeLuminance() > 0.45;
     final viewportWidth = MediaQuery.sizeOf(context).width;
+    final isTouchTablet = _isTouchTabletHeaderWidth(viewportWidth);
+    final collapseSecondary = _collapseSecondaryHeaderPanels(viewportWidth);
+    final isNarrowTablet = _isNarrowTabletHeaderWidth(viewportWidth);
+    final double clusterHeight =
+        isTouchTablet
+            ? _kTopBarTouchClusterHeight
+            : _kTopBarDesktopClusterHeight;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -26,16 +33,16 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
               final hasLiveAuditionPeaks = rawPeakL > 0.002 || rawPeakR > 0.002;
               final activeMetering = playing || hasLiveAuditionPeaks;
               if (!activeMetering) {
-                return const SizedBox(
+                return SizedBox(
                   key: AppConstants.topBarMasterMeterKey,
-                  width: 20.0,
-                  height: 28.0,
+                  width: isNarrowTablet ? 0.0 : 20.0,
+                  height: clusterHeight,
                 );
               }
               return SizedBox(
                 key: AppConstants.topBarMasterMeterKey,
                 width: 20.0,
-                height: 28.0,
+                height: clusterHeight,
                 child: Center(
                   child: Tooltip(
                     message: 'Master Output Level',
@@ -56,143 +63,178 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
             },
           ),
         ),
-        SizedBox(width: isCompact ? 2.0 : 4.0),
-        Container(
-          key: const Key('top_bar_panel_toggles'),
-          height: 28.0,
-          decoration: BoxDecoration(
-            color: studioTheme.card,
-            borderRadius: BorderRadius.circular(5.0),
-          ),
-          padding: const EdgeInsets.all(1.5),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              _buildPanelTabButton(
-                key: const Key('top_bar_toggle_browser_button'),
-                icon: TonaIcon.sidebarLeft,
-                label:
-                    'Toggle Browser (${KeymapController.formatDisplayChord('Meta+KeyB')})',
-                isActive: controller.dockingEngine.isBrowserOpenForWidth(
-                  viewportWidth,
-                ),
-                studioTheme: studioTheme,
-                onTap:
-                    () => controller.dockingEngine.toggleBrowserForWidth(
-                      viewportWidth,
-                    ),
-                onDoubleTapReset: () {
-                  controller.dockingEngine.setLeftCollapsed(true);
-                  controller.dockingEngine.resetSplitterDefaults();
-                },
-              ),
-              Tooltip(
-                message: 'Songs, Presets & Examples',
-                child: InkWell(
-                  key: AppConstants.presetSelectorPillKey,
-                  onTap: () async {
-                    final dialogCtx = _resolveModalNavigatorContext(context);
-                    if (Navigator.maybeOf(dialogCtx) == null) return;
-                    final scopedTm =
-                        StudioThemeScope.maybeOf(context)?.themeManager ??
-                        controller.themeManager;
-                    await showDialog<void>(
-                      context: dialogCtx,
-                      builder:
-                          (BuildContext ctx) => StudioThemeScope(
-                            theme: studioTheme,
-                            themeManager: scopedTm,
-                            child: PresetBrowserDialog(controller: controller),
-                          ),
-                    );
-                    _restoreShellFocusAfterDialog();
+        if (!isNarrowTablet) ...<Widget>[
+          SizedBox(width: isCompact ? 2.0 : 4.0),
+          Container(
+            key: const Key('top_bar_panel_toggles'),
+            height: clusterHeight,
+            decoration: BoxDecoration(
+              color: studioTheme.card,
+              borderRadius: BorderRadius.circular(5.0),
+            ),
+            padding: const EdgeInsets.all(1.5),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                _buildPanelTabButton(
+                  key: const Key('top_bar_toggle_browser_button'),
+                  icon: TonaIcon.sidebarLeft,
+                  label:
+                      'Toggle Browser (${KeymapController.formatDisplayChord('Meta+KeyB')})',
+                  isActive: controller.dockingEngine.isBrowserOpenForWidth(
+                    viewportWidth,
+                  ),
+                  isTouchSized: isTouchTablet,
+                  studioTheme: studioTheme,
+                  onTap:
+                      () => controller.dockingEngine.toggleBrowserForWidth(
+                        viewportWidth,
+                      ),
+                  onDoubleTapReset: () {
+                    controller.dockingEngine.setLeftCollapsed(true);
+                    controller.dockingEngine.resetSplitterDefaults();
                   },
-                  borderRadius: BorderRadius.circular(5.0),
-                  child: Container(
-                    key: const Key('top_bar_preset_selector_box'),
-                    constraints: const BoxConstraints(
-                      minWidth: 24.0,
-                      minHeight: 24.0,
-                    ),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
+                ),
+                if (!collapseSecondary) ...<Widget>[
+                  Tooltip(
+                    message: 'Songs, Presets & Examples',
+                    child: InkWell(
+                      key: AppConstants.presetSelectorPillKey,
+                      onTap:
+                          () => _openPresetsBrowserDialog(context, studioTheme),
                       borderRadius: BorderRadius.circular(5.0),
-                    ),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 5.0,
-                      vertical: 3.0,
-                    ),
-                    child: TonaSvgIcon(
-                      TonaIcon.folderPresets,
-                      size: 13.0,
-                      color: studioTheme.secondaryText,
-                      excludeSemantics: true,
+                      child: Container(
+                        key: const Key('top_bar_preset_selector_box'),
+                        constraints: BoxConstraints(
+                          minWidth: isTouchTablet ? 34.0 : 24.0,
+                          minHeight: isTouchTablet ? 30.0 : 24.0,
+                        ),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Colors.transparent,
+                          borderRadius: BorderRadius.circular(5.0),
+                        ),
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isTouchTablet ? 6.0 : 5.0,
+                          vertical: 2.0,
+                        ),
+                        child: TonaSvgIcon(
+                          TonaIcon.folderPresets,
+                          size: isTouchTablet ? 16.0 : 14.0,
+                          color: studioTheme.secondaryText,
+                          excludeSemantics: true,
+                        ),
+                      ),
                     ),
                   ),
+                  _buildComputerMidiKeyboardToggle(
+                    studioTheme,
+                    isLight: isLight,
+                    showOctaveWhenIdle: viewportWidth >= 1360.0,
+                    isTouchSized: isTouchTablet,
+                  ),
+                ] else
+                  const SizedBox(width: 2.0),
+                _buildPanelTabButton(
+                  key: const Key('top_bar_toggle_detail_button'),
+                  innerKey: const Key('studio_dual_stacked_detail_toggle'),
+                  icon: TonaIcon.bottomDock,
+                  label:
+                      'Toggle Detail Tray (${KeymapController.formatDisplayChord('Alt+Meta+KeyD')})',
+                  isActive: !controller.dockingEngine.isBottomCollapsed,
+                  isTouchSized: isTouchTablet,
+                  studioTheme: studioTheme,
+                  onTap: () {
+                    controller.dockingEngine.toggleBottomCollapsed();
+                    controller.notifyStudioChanged();
+                  },
+                  onDoubleTapReset: () {
+                    controller.dockingEngine.setBottomCollapsed(false);
+                    controller.dockingEngine.resetSplitterDefaults();
+                    controller.notifyStudioChanged();
+                  },
                 ),
-              ),
-              _buildComputerMidiKeyboardToggle(
-                studioTheme,
-                isLight: isLight,
-                showOctaveWhenIdle: viewportWidth >= 1360.0,
-              ),
-              _buildPanelTabButton(
-                key: const Key('top_bar_toggle_detail_button'),
-                innerKey: const Key('studio_dual_stacked_detail_toggle'),
-                icon: TonaIcon.bottomDock,
-                label:
-                    'Toggle Detail Tray (${KeymapController.formatDisplayChord('Alt+Meta+KeyD')})',
-                isActive: !controller.dockingEngine.isBottomCollapsed,
-                studioTheme: studioTheme,
-                onTap: () {
-                  controller.dockingEngine.toggleBottomCollapsed();
-                  controller.notifyStudioChanged();
-                },
-                onDoubleTapReset: () {
-                  controller.dockingEngine.setBottomCollapsed(false);
-                  controller.dockingEngine.resetSplitterDefaults();
-                  controller.notifyStudioChanged();
-                },
-              ),
-              _buildPanelTabButton(
-                key: const Key('top_bar_toggle_inspector_button'),
-                icon: TonaIcon.sidebarRight,
-                label:
-                    'Toggle Inspector (${KeymapController.formatDisplayChord('Meta+KeyI')})',
-                isActive:
-                    !controller.dockingEngine.isRightCollapsed &&
-                    !controller.coProducerDrawerOpen &&
-                    controller.dockingEngine.activeRightDockTab ==
-                        RightDockTab.inspector,
-                studioTheme: studioTheme,
-                onTap: () => toggleRightDockTabUnified(RightDockTab.inspector),
-                onDoubleTapReset: () {
-                  if (controller.coProducerDrawerOpen) {
-                    controller.toggleCoProducerDrawer();
-                  }
-                  controller.dockingEngine.setRightCollapsed(true);
-                  controller.dockingEngine.resetSplitterDefaults();
-                },
-              ),
-            ],
+                if (!collapseSecondary)
+                  _buildPanelTabButton(
+                    key: const Key('top_bar_toggle_inspector_button'),
+                    icon: TonaIcon.sidebarRight,
+                    label:
+                        'Toggle Inspector (${KeymapController.formatDisplayChord('Meta+KeyI')})',
+                    isActive:
+                        !controller.dockingEngine.isRightCollapsed &&
+                        !controller.coProducerDrawerOpen &&
+                        controller.dockingEngine.activeRightDockTab ==
+                            RightDockTab.inspector,
+                    isTouchSized: isTouchTablet,
+                    studioTheme: studioTheme,
+                    onTap:
+                        () => toggleRightDockTabUnified(RightDockTab.inspector),
+                    onDoubleTapReset: () {
+                      if (controller.coProducerDrawerOpen) {
+                        controller.toggleCoProducerDrawer();
+                      }
+                      controller.dockingEngine.setRightCollapsed(true);
+                      controller.dockingEngine.resetSplitterDefaults();
+                    },
+                  ),
+              ],
+            ),
           ),
-        ),
+        ],
         if (!isCompact) ...<Widget>[
           const SizedBox(width: 4.0),
           _buildTopBarProminentAiButton(context, studioTheme, iconOnly: false),
           const SizedBox(width: 1.5),
           _buildTopBarExportButton(context, studioTheme),
         ] else if (viewportWidth >= 600.0) ...<Widget>[
-          const SizedBox(width: 2.0),
-          _buildTopBarProminentAiButton(context, studioTheme, iconOnly: true),
+          SizedBox(width: isNarrowTablet ? 2.0 : (isTouchTablet ? 4.0 : 2.0)),
+          _buildTopBarProminentAiButton(
+            context,
+            studioTheme,
+            iconOnly: true,
+            isTouchSized: isTouchTablet,
+            compactWidth: isNarrowTablet ? 30.0 : null,
+          ),
         ],
-        const SizedBox(width: 1.5),
-        _buildTopBarMoreMenuButton(context, studioTheme, isCompact: isCompact),
-        const SizedBox(width: 1.5),
-        _buildPreferencesButton(context, studioTheme),
+        SizedBox(width: isTouchTablet ? 2.0 : 1.5),
+        _buildTopBarMoreMenuButton(
+          context,
+          studioTheme,
+          isCompact: isCompact,
+          isTouchTablet: isTouchTablet,
+          collapseSecondaryPanels: collapseSecondary,
+          isNarrowTablet: isNarrowTablet,
+        ),
+        SizedBox(width: isTouchTablet ? 2.0 : 1.5),
+        _buildPreferencesButton(
+          context,
+          studioTheme,
+          isTouchSized: isTouchTablet,
+          compactWidth: isNarrowTablet ? 30.0 : null,
+        ),
       ],
     );
+  }
+
+  Future<void> _openPresetsBrowserDialog(
+    BuildContext context,
+    StudioThemeData studioTheme,
+  ) async {
+    final dialogCtx = _resolveModalNavigatorContext(context);
+    if (Navigator.maybeOf(dialogCtx) == null) return;
+    final scopedTm =
+        StudioThemeScope.maybeOf(context)?.themeManager ??
+        controller.themeManager;
+    await showDialog<void>(
+      context: dialogCtx,
+      builder:
+          (BuildContext ctx) => StudioThemeScope(
+            theme: studioTheme,
+            themeManager: scopedTm,
+            child: PresetBrowserDialog(controller: controller),
+          ),
+    );
+    _restoreShellFocusAfterDialog();
   }
 
   bool _hasConfiguredAiCoProducer() {
@@ -208,6 +250,8 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
     BuildContext context,
     StudioThemeData studioTheme, {
     bool iconOnly = false,
+    bool isTouchSized = false,
+    double? compactWidth,
   }) {
     final isLight =
         studioTheme.mode == StudioThemeMode.abletonLight ||
@@ -228,6 +272,8 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
                 : rawModel)
             : 'AI';
     final fgColor = isHighlighted ? accent : studioTheme.secondaryText;
+    final double touchHeight = isTouchSized ? _kTopBarTouchClusterHeight : 26.0;
+    final double touchWidth = compactWidth ?? touchHeight;
     return Tooltip(
       message:
           hasModel
@@ -238,8 +284,8 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
         onTap: controller.toggleCoProducerDrawer,
         borderRadius: BorderRadius.circular(5.0),
         child: Container(
-          height: 26.0,
-          width: iconOnly ? 26.0 : null,
+          height: touchHeight,
+          width: iconOnly ? touchWidth : null,
           padding:
               iconOnly
                   ? EdgeInsets.zero
@@ -256,13 +302,17 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
           ),
           child:
               iconOnly
-                  ? TonaSvgIcon(TonaIcon.sparkles, size: 13.0, color: fgColor)
+                  ? TonaSvgIcon(
+                    TonaIcon.sparkles,
+                    size: isTouchSized ? 16.0 : 14.0,
+                    color: fgColor,
+                  )
                   : Row(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       TonaSvgIcon(
                         TonaIcon.sparkles,
-                        size: 12.5,
+                        size: 12.0,
                         color: fgColor,
                       ),
                       const SizedBox(width: 4.5),
@@ -290,6 +340,7 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
     StudioThemeData studioTheme, {
     required bool isLight,
     required bool showOctaveWhenIdle,
+    bool isTouchSized = false,
   }) {
     final armed = _keyboardMidiInputRouter.isArmed;
     final showOctave = armed || showOctaveWhenIdle;
@@ -318,10 +369,13 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
         borderRadius: BorderRadius.circular(5.0),
         child: Container(
           key: const Key('top_bar_computer_midi_badge'),
-          constraints: const BoxConstraints(minWidth: 24.0, minHeight: 24.0),
-          height: 24.0,
+          constraints: BoxConstraints(
+            minWidth: isTouchSized ? 34.0 : 24.0,
+            minHeight: isTouchSized ? 30.0 : 24.0,
+          ),
+          height: isTouchSized ? 30.0 : 24.0,
           padding: EdgeInsets.symmetric(
-            horizontal: showOctave ? 4.5 : 4.0,
+            horizontal: isTouchSized ? 6.0 : (showOctave ? 4.5 : 4.0),
             vertical: 2.0,
           ),
           decoration: BoxDecoration(
@@ -337,7 +391,11 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  TonaSvgIcon(TonaIcon.piano, size: 12.5, color: fgColor),
+                  TonaSvgIcon(
+                    TonaIcon.piano,
+                    size: isTouchSized ? 16.0 : 12.0,
+                    color: fgColor,
+                  ),
                   if (showOctave) ...<Widget>[
                     const SizedBox(width: 2.5),
                     Text(
@@ -402,8 +460,12 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
 
   Widget _buildPreferencesButton(
     BuildContext context,
-    StudioThemeData studioTheme,
-  ) {
+    StudioThemeData studioTheme, {
+    bool isTouchSized = false,
+    double? compactWidth,
+  }) {
+    final double h = isTouchSized ? _kTopBarTouchClusterHeight : 28.0;
+    final double w = compactWidth ?? h;
     return InkWell(
       key: AppConstants.preferencesButtonKey,
       onTap: () => _openPreferencesAndRestoreFocus(context),
@@ -412,8 +474,8 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
         message:
             'Preferences (${KeymapController.formatDisplayChord('Meta+Comma')})',
         child: Container(
-          height: 28.0,
-          width: 28.0,
+          height: h,
+          width: w,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: Colors.transparent,
@@ -422,7 +484,7 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
           ),
           child: TonaSvgIcon(
             TonaIcon.settings,
-            size: 13.5,
+            size: isTouchSized ? 16.0 : 14.0,
             color: studioTheme.secondaryText,
             excludeSemantics: true,
           ),
@@ -491,6 +553,7 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
     required TonaIcon icon,
     required String label,
     required bool isActive,
+    bool isTouchSized = false,
     required StudioThemeData studioTheme,
     required VoidCallback onTap,
     VoidCallback? onDoubleTapReset,
@@ -500,6 +563,8 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
         studioTheme.background.computeLuminance() > 0.45;
     final activeAmber =
         isLight ? const Color(0xFFB45309) : studioTheme.accentAmber;
+    final double minW = isTouchSized ? 34.0 : 24.0;
+    final double minH = isTouchSized ? 30.0 : 24.0;
     return Tooltip(
       message: label,
       child: InkWell(
@@ -515,17 +580,20 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
         borderRadius: BorderRadius.circular(5.0),
         child: Container(
           key: innerKey,
-          constraints: const BoxConstraints(minWidth: 24.0, minHeight: 24.0),
+          constraints: BoxConstraints(minWidth: minW, minHeight: minH),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color:
                 isActive ? studioTheme.interactiveSurface : Colors.transparent,
             borderRadius: BorderRadius.circular(5.0),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 2.0),
+          padding: EdgeInsets.symmetric(
+            horizontal: isTouchSized ? 6.0 : 4.0,
+            vertical: 2.0,
+          ),
           child: TonaSvgIcon(
             icon,
-            size: 13.0,
+            size: isTouchSized ? 16.0 : 14.0,
             color: isActive ? activeAmber : studioTheme.secondaryText,
             excludeSemantics: true,
           ),
@@ -545,6 +613,9 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
     required VoidCallback onTap,
     VoidCallback? onDoubleTap,
   }) {
+    final viewportWidth = MediaQuery.sizeOf(context).width;
+    final isTouchTablet = _isTouchTabletHeaderWidth(viewportWidth);
+    final isNarrowTablet = _isNarrowTabletHeaderWidth(viewportWidth);
     return Tooltip(
       message: tooltip,
       child: InkWell(
@@ -559,9 +630,12 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
         },
         borderRadius: BorderRadius.circular(5.0),
         child: Container(
-          height: 28.0,
-          width: 30.0,
-          margin: const EdgeInsets.symmetric(horizontal: 1.0),
+          height:
+              isTouchTablet
+                  ? _kTopBarTouchClusterHeight
+                  : _kTopBarDesktopClusterHeight,
+          width: isNarrowTablet ? 28.0 : (isTouchTablet ? 32.0 : 30.0),
+          margin: EdgeInsets.symmetric(horizontal: isNarrowTablet ? 0.5 : 1.0),
           decoration: BoxDecoration(
             color:
                 isActive
@@ -572,7 +646,7 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
           alignment: Alignment.center,
           child: TonaSvgIcon(
             icon,
-            size: 13.0,
+            size: isTouchTablet ? 14.0 : 12.0,
             color: isActive ? activeColor : inactiveColor,
             excludeSemantics: true,
           ),
@@ -628,9 +702,20 @@ extension _TonaStudioTopHeaderControlsExt on _TonaLiveStudioAppState {
       borderRadius: BorderRadius.circular(5.0),
       child: Container(
         key: innerKey,
-        constraints: const BoxConstraints(minWidth: 24.0, minHeight: 24.0),
+        constraints: BoxConstraints(
+          minWidth: 24.0,
+          minHeight:
+              _isTouchTabletHeaderWidth(MediaQuery.sizeOf(context).width)
+                  ? 30.0
+                  : 24.0,
+        ),
         padding: EdgeInsets.symmetric(
-          horizontal: isCompact ? 4.5 : 5.0,
+          horizontal:
+              _isNarrowTabletHeaderWidth(MediaQuery.sizeOf(context).width)
+                  ? 3.5
+                  : (_isTouchTabletHeaderWidth(MediaQuery.sizeOf(context).width)
+                      ? 5.5
+                      : (isCompact ? 4.5 : 5.0)),
           vertical: 2.0,
         ),
         decoration: BoxDecoration(

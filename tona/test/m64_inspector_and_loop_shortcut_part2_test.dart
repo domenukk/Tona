@@ -7,6 +7,7 @@ import 'package:tona/src/core/bridge/studio_bridge_web.dart';
 
 import 'headless_message_pipe_transport.dart';
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 import 'm64_inspector_and_loop_shortcut_test_harness.dart';
 
 void main() {
@@ -22,6 +23,7 @@ void main() {
         final controller = TonaStudioController(
           bridge: TonaRustBridge.open(),
           webAudioDriver: SilentWebAudioDriver(),
+          initialScript: kCompactSixTrackGrooveScript,
           initialIsPlaying: false,
         );
         addTearDown(controller.dispose);
@@ -164,6 +166,7 @@ void main() {
         final controller = TonaStudioController(
           bridge: TonaRustBridge.open(),
           webAudioDriver: SilentWebAudioDriver(),
+          initialScript: kCompactSixTrackGrooveScript,
           initialIsPlaying: false,
         );
         addTearDown(controller.dispose);
@@ -281,6 +284,7 @@ void main() {
         final controller = TonaStudioController(
           bridge: TonaRustBridge.open(),
           webAudioDriver: driver,
+          initialScript: kCompactSixTrackGrooveScript,
           initialIsPlaying: false,
         );
         addTearDown(controller.dispose);
@@ -398,6 +402,7 @@ void main() {
         final controller = TonaStudioController(
           bridge: TonaRustBridge.open(),
           webAudioDriver: driver,
+          initialScript: kCompactSixTrackGrooveScript,
           initialIsPlaying: false,
         );
         addTearDown(controller.dispose);
@@ -467,6 +472,7 @@ void main() {
         final controller = TonaStudioController(
           bridge: TonaRustBridge.open(),
           webAudioDriver: SilentWebAudioDriver(),
+          initialScript: kCompactSixTrackGrooveScript,
           initialIsPlaying: false,
         );
         addTearDown(controller.dispose);

@@ -120,6 +120,26 @@ bool _isBorderlessBox(BoxDecoration? deco) {
   return false;
 }
 
+void _expectNoBorder(WidgetTester t, String k) =>
+    expect(_isBorderlessBox(_boxDeco(t, Key(k))), isTrue);
+
+Future<void> _expectBorderlessCompletion(WidgetTester t) async {
+  final btn = find.byKey(const Key('editor_completions_toggle_button'));
+  const badgeKey = 'touch_completion_badge_song';
+  final toggled =
+      find.byKey(const Key(badgeKey)).evaluate().isEmpty &&
+      btn.evaluate().isNotEmpty;
+  if (toggled) {
+    await t.tap(btn);
+    await _settleUi(t);
+  }
+  _expectNoBorder(t, badgeKey);
+  if (toggled) {
+    await t.tap(btn);
+    await _settleUi(t);
+  }
+}
+
 bool _isBorderlessInput(InputDecoration? deco) {
   if (deco == null) return true;
   for (final InputBorder? ib in <InputBorder?>[
@@ -240,12 +260,7 @@ void main() {
               'Piano',
             );
             await _settleUi(tester);
-            expect(
-              _isBorderlessBox(
-                _boxDeco(tester, const Key('command_palette_clear_search_btn')),
-              ),
-              isTrue,
-            );
+            _expectNoBorder(tester, 'command_palette_clear_search_btn');
 
             // 1B. PresetBrowserDialog & DevicePresetBrowserDialog: borderless search, Load, Save as Preset..., Close, & monochrome icon.
             await tester.pumpWidget(
@@ -314,12 +329,7 @@ void main() {
               find.byKey(const Key('collab_join_hash_field')),
             );
             expect(_isBorderlessInput(joinField.decoration), isTrue);
-            expect(
-              _isBorderlessBox(
-                _boxDeco(tester, const Key('collab_copy_deeplink_badge')),
-              ),
-              isTrue,
-            );
+            _expectNoBorder(tester, 'collab_copy_deeplink_badge');
 
             // 1D. ProjectManagerDialog: borderless inputs & .tona / .als bundle import action.
             final exportedTonaBytes = await controller.exportTonaBundleV3();
@@ -561,20 +571,8 @@ void main() {
                 reason:
                     'Expected >= $minCodeLines visible code lines at $vp (${mode.name}), got ${visibleLines.toStringAsFixed(2)}',
               );
-              expect(
-                _isBorderlessBox(
-                  _boxDeco(tester, const Key('editor_add_track_file_btn')),
-                ),
-                isTrue,
-              );
-              if (vp.height > 740.0) {
-                expect(
-                  _isBorderlessBox(
-                    _boxDeco(tester, const Key('touch_completion_badge_song')),
-                  ),
-                  isTrue,
-                );
-              }
+              _expectNoBorder(tester, 'editor_add_track_file_btn');
+              if (vp.height > 740.0) await _expectBorderlessCompletion(tester);
 
               // Return to Arrange and open SamplerChop in Bottom Detail Tray -> all 7 trim/filter sliders fit 100% unclipped!
               await tester.tap(find.byKey(const Key('view_switcher_arrange')));

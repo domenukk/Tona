@@ -951,8 +951,12 @@ void main() {
         expect(stepEvent['pitch'], equals(60));
         expect(stepEvent['note_name'], equals('C4'));
         expect(stepEvent['velocity'], equals(0.9));
+        final stepDur =
+            controller.activeMelodicSequence?.stepDurationBeats ?? 0.25;
+        final seqLen = controller.activeMelodicSequence?.steps.length ?? 16;
         final expectedStep =
-            (((stepEvent['beat'] as num).toDouble() / 0.25).round()) % 16;
+            (((stepEvent['beat'] as num).toDouble() / stepDur).round()) %
+            seqLen;
         expect(stepEvent['step_index'], equals(expectedStep));
 
         // Advance beat to 2.5 and release sustained note

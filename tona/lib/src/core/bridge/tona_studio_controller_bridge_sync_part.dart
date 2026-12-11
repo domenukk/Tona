@@ -1084,8 +1084,12 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
     'use',
   ];
   static const String _quote = '"';
+  static const String _dotSlashPrefix = './';
+  static const String _stdlibImportPrefix = 'stdlib/';
 
-  /// Paths quoted by `use "…"` / `import "…"` lines of `main.tona`, in source order.
+  /// Paths quoted by `use "…"` / `import "…"` lines of `main.tona` that refer
+  /// to editable project files (excluding built-in embedded `stdlib/` modules),
+  /// in source order.
   List<String> _filesImportedByMainSource() {
     final imported = <String>[];
     for (final rawLine in _sourceCode.split('\n')) {
@@ -1099,8 +1103,16 @@ extension TonaStudioControllerBridgeSyncExt on TonaStudioController {
       final closeQuote =
           openQuote >= 0 ? line.indexOf(_quote, openQuote + 1) : -1;
       if (closeQuote > openQuote + 1) {
-        final path = line.substring(openQuote + 1, closeQuote);
-        if (!imported.contains(path)) imported.add(path);
+        final rawPath = line.substring(openQuote + 1, closeQuote).trim();
+        final normalizedPath =
+            rawPath.startsWith(_dotSlashPrefix)
+                ? rawPath.substring(_dotSlashPrefix.length)
+                : rawPath;
+        if (normalizedPath.isEmpty ||
+            normalizedPath.startsWith(_stdlibImportPrefix)) {
+          continue;
+        }
+        if (!imported.contains(rawPath)) imported.add(rawPath);
       }
     }
     return imported;

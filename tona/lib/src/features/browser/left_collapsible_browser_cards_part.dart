@@ -545,7 +545,7 @@ extension _LeftCollapsibleBrowserCardsPart on LeftCollapsibleBrowserState {
               ),
             ),
             if (item.tab != BrowserTab.effects) ...<Widget>[
-              const SizedBox(width: 3.0),
+              const SizedBox(width: 2.0),
               Tooltip(
                 message: 'Preview ${item.name}',
                 excludeFromSemantics: true,
@@ -557,8 +557,8 @@ extension _LeftCollapsibleBrowserCardsPart on LeftCollapsibleBrowserState {
                     onTap: () => _handleAudition(item),
                     borderRadius: BorderRadius.circular(5.0),
                     child: Container(
-                      width: 30.0,
-                      height: 30.0,
+                      width: 24.0,
+                      height: 28.0,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color:
@@ -580,7 +580,7 @@ extension _LeftCollapsibleBrowserCardsPart on LeftCollapsibleBrowserState {
                 ),
               ),
             ],
-            const SizedBox(width: 3.0),
+            const SizedBox(width: 1.0),
             Tooltip(
               message: 'Add ${item.name}',
               excludeFromSemantics: true,
@@ -592,8 +592,8 @@ extension _LeftCollapsibleBrowserCardsPart on LeftCollapsibleBrowserState {
                   onTap: () => _handleAdd(item),
                   borderRadius: BorderRadius.circular(5.0),
                   child: Container(
-                    width: 30.0,
-                    height: 30.0,
+                    width: 24.0,
+                    height: 28.0,
                     alignment: Alignment.center,
                     child: TonaSvgIcon(
                       TonaIcon.add,

@@ -142,7 +142,8 @@ void main() {
       expect(controller.lens.diagnostics, isEmpty);
 
       // Tap a velocity stalk in the Velocity Lane to surgically update step velocity (`@vel`)
-      await tester.tap(find.byKey(const Key('velocity_stalk_0_0')));
+      final activeSeqIdx = controller.selectedMelodicSequenceIndex;
+      await tester.tap(find.byKey(Key('velocity_stalk_${activeSeqIdx}_0')));
       await tester.pumpAndSettle();
       expect(controller.sourceCode, contains('@'));
       expect(controller.lens.diagnostics, isEmpty);

@@ -3,12 +3,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tona/src/core/bridge/tona_rust_bridge.dart';
-import 'package:tona/src/core/constants/app_constants.dart';
 import 'package:tona/src/core/view_models/arranger_view_model.dart'
     show ClipDragGestureKind;
 import 'package:tona/src/core/widgets/horizontal_edge_fade_mask.dart';
 import 'package:tona/src/features/sequencer/piano_roll_and_drums_panel.dart';
 import 'package:tona/src/features/studio/center_arrangement_timeline.dart';
+
+import 'test_starter_fixtures.dart';
 
 TonaStudioController _createTestController({String? script}) {
   final dir = Directory.systemTemp.createTempSync('tona_ux_test_');
@@ -30,7 +31,7 @@ void main() {
     'automation overlay defaults off and zero-delta clip drags leave revision and source unchanged',
     () {
       final controller = _createTestController(
-        script: AppConstants.defaultStarterScript,
+        script: kCompactSixTrackGrooveScript,
       );
       addTearDown(controller.dispose);
 
@@ -77,7 +78,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final controller = _createTestController(
-        script: AppConstants.defaultStarterScript,
+        script: kCompactSixTrackGrooveScript,
       );
       addTearDown(controller.dispose);
 
@@ -131,7 +132,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
       final controller = _createTestController(
-        script: AppConstants.defaultStarterScript,
+        script: kCompactSixTrackGrooveScript,
       );
       addTearDown(controller.dispose);
 

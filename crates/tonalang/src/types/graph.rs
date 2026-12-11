@@ -681,6 +681,13 @@ impl CompiledGraph {
             .and_then(serde_json::Value::as_str)
     }
 
+    /// Strongly-typed delivery target the song's `mastering:` directive declared for the
+    /// Studio Grade gate ([`crate::analysis::DeliveryTarget::Auto`] when the script declares none).
+    #[must_use]
+    pub fn delivery_target(&self) -> crate::analysis::DeliveryTarget {
+        crate::analysis::DeliveryTarget::from_optional_label(self.mastering_target())
+    }
+
     /// Returns the configured A4 reference tuning frequency in Hz (default `440.0`).
     #[must_use]
     pub fn tuning_a4_hz(&self) -> f64 {

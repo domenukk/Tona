@@ -419,10 +419,7 @@ fn native_export_decodes_flac_project_samples_and_single_pass_stems_sum_to_maste
     fs::write(samples_dir.join("vox_clip.flac"), &flac_bytes).expect("write vox_clip.flac");
     fs::write(samples_dir.join("unused_corrupt.flac"), b"fLaCbroken").expect("write unused");
 
-    let mut core = StudioCore::new();
-    core.apply_intent(StudioIntent::EditCodeText {
-        new_text: String::from(
-            "\
+    let flac_song = "\
 bpm: 120
 automix: off
 out = Amplifier(gain: 1.0)
@@ -438,8 +435,10 @@ song {
     #bar
     vox 1 \"samples/vox_clip.flac\" dur: 1beat
 }
-",
-        ),
+";
+    let mut core = StudioCore::new();
+    core.apply_intent(StudioIntent::EditCodeText {
+        new_text: String::from(flac_song),
     })
     .expect("seed song with flac clip");
 
@@ -474,14 +473,83 @@ song {
         "Synth lead stem must be audible, got rms={}",
         rms(&lead.data)
     );
-    let max_sum_diff = master
+    assert!(
+        rms(&master.data) > 0.05,
+        "Exported master.wav must be audible, got rms={}",
+        rms(&master.data)
+    );
+    // Capture BOTH the runtime master output AND the pre-master bus (`__user_master`, before
+    // the mandatory terminal MasterBus safety limiter) in a single pass, verifying:
+    // 1. Exported `master.wav` from `stems_zip` matches runtime `master` within 16-bit quantization.
+    // 2. Exported single-pass stems (`vox.wav + lead.wav`) sum to `__user_master` within 16-bit quantization.
+    let graph = tonalang::compile_with_base_dir(flac_song, &proj_root)
+        .graph
+        .expect("compile flac song");
+    let mut pre_rt = tonalang::runtime::AudioRuntime::new(sr as f32);
+    pre_rt.sample_bank.insert(
+        String::from("samples/vox_clip.flac"),
+        tonalang::runtime::SampleBuffer {
+            sample_rate: sr as f32,
+            channels: 2,
+            data: pcm,
+            slices: Vec::new(),
+        },
+    );
+    pre_rt.load_graph(graph, false);
+    let pre_tap = [tonalang::stem_export::MixerChannelStem {
+        channel_id: String::from("__user_master"),
+        tail_node_ids: vec![String::from("__user_master")],
+    }];
+    let dur_secs = (master.data.len() / 2) as f32 / (sr as f32);
+    let mut pre_l = Vec::new();
+    let mut pre_r = Vec::new();
+    let mut ref_master_l = Vec::new();
+    let mut ref_master_r = Vec::new();
+    let mut master_cb = |l: &[f32], r: &[f32]| -> Result<(), std::convert::Infallible> {
+        ref_master_l.extend_from_slice(l);
+        ref_master_r.extend_from_slice(r);
+        Ok(())
+    };
+    pre_rt
+        .render_mixer_stems_single_pass(
+            &pre_tap,
+            dur_secs,
+            None,
+            |_, l, r| {
+                pre_l.extend_from_slice(l);
+                pre_r.extend_from_slice(r);
+                Ok::<(), std::convert::Infallible>(())
+            },
+            Some(&mut master_cb),
+        )
+        .unwrap_or_else(|never| match never {});
+    let ref_master_interleaved: Vec<f32> = ref_master_l
+        .iter()
+        .zip(ref_master_r.iter())
+        .flat_map(|(&l, &r)| [l, r])
+        .collect();
+    let max_master_diff = master
         .data
         .iter()
+        .zip(ref_master_interleaved.iter())
+        .map(|(&exported, &reference)| (exported - reference.clamp(-1.0, 1.0)).abs())
+        .fold(0.0_f32, f32::max);
+    assert!(
+        max_master_diff < 5.0e-3,
+        "Exported stems_zip master.wav must match runtime master within 16-bit quantization, got max_diff={max_master_diff}"
+    );
+    let pre_interleaved: Vec<f32> = pre_l
+        .iter()
+        .zip(pre_r.iter())
+        .flat_map(|(&l, &r)| [l, r])
+        .collect();
+    let max_sum_diff = pre_interleaved
+        .iter()
         .zip(vox.data.iter().zip(lead.data.iter()))
-        .map(|(&m, (&v, &l))| (m - (v + l).clamp(-1.0, 1.0)).abs())
+        .map(|(&p, (&v, &l))| (p - (v + l).clamp(-1.0, 1.0)).abs())
         .fold(0.0_f32, f32::max);
     assert!(
         max_sum_diff < 5.0e-3,
-        "Single-pass stems (vox + lead) must sum to master within 16-bit quantization, got max_diff={max_sum_diff}"
+        "Single-pass stems (vox + lead) must sum to pre-master within 16-bit quantization, got max_diff={max_sum_diff}"
     );
 }

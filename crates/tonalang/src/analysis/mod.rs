@@ -173,6 +173,10 @@ pub struct AudioAnalysisReport {
     /// Advisory multi-device speaker translation report across Studio, Laptop, Phone, and Earbuds.
     #[serde(default)]
     pub device_translation: Option<MultiDeviceTranslationReport>,
+    /// Genre/delivery profile whose tonal and translation limits judged this render
+    /// (`mastering:` directive, `--target` override, or `auto`).
+    #[serde(default)]
+    pub delivery_target: DeliveryTarget,
 }
 
 impl AudioAnalysisReport {
@@ -681,8 +685,8 @@ impl AudioAnalyzer {
             .map_or(streaming::SILENCE_DB, |value| value as f32)
     }
 
-    /// Run full analysis on stereo audio buffers with an optional genre/delivery target
-    /// (`deep_house`, `dub_techno`, `lofi`, `boom_bap`, `club`, `ambient`, `mobile`, `streaming`).
+    /// Run full analysis with an optional genre/delivery target label (canonical name or a
+    /// [`DeliveryTarget::GENRE_SYNONYMS`] alias); unknown or missing labels fall back to `auto`.
     #[must_use]
     pub fn analyze_with_target(
         &self,
@@ -690,6 +694,24 @@ impl AudioAnalyzer {
         right: &[f32],
         expected_bpm: f64,
         target: Option<&str>,
+    ) -> AudioAnalysisReport {
+        self.analyze_for_target(
+            left,
+            right,
+            expected_bpm,
+            DeliveryTarget::from_optional_label(target),
+        )
+    }
+
+    /// Run full analysis on stereo audio buffers, judging tonal balance and device translation
+    /// against the limits of a strongly-typed [`DeliveryTarget`].
+    #[must_use]
+    pub fn analyze_for_target(
+        &self,
+        left: &[f32],
+        right: &[f32],
+        expected_bpm: f64,
+        target: DeliveryTarget,
     ) -> AudioAnalysisReport {
         let n = left.len().min(right.len());
         if n == 0 {
@@ -785,8 +807,9 @@ impl AudioAnalyzer {
                 &left[..n],
                 &right[..n],
                 self.sample_rate,
-                DeliveryTarget::from_optional_label(target),
+                target,
             )),
+            delivery_target: target,
         }
     }
 
@@ -844,6 +867,7 @@ impl AudioAnalyzer {
             processing_budget_warnings: Vec::new(),
             limiter_load_db: None,
             device_translation: None,
+            delivery_target: DeliveryTarget::Auto,
         }
     }
 
@@ -863,7 +887,7 @@ impl AudioAnalyzer {
         left: &[f32],
         right: &[f32],
         stereo_width: f32,
-        target: Option<&str>,
+        target: DeliveryTarget,
     ) -> (FrequencyBandAnalysis, f32, f32, TonalBalance) {
         #[cfg(feature = "std")]
         static HANN_WINDOW_1024: std::sync::OnceLock<[f32; 1024]> = std::sync::OnceLock::new();
@@ -1138,7 +1162,7 @@ impl AudioAnalyzer {
             format!("- **Detected Transients**: {} ({:.2} hits/sec)\n- **Beat Grid Alignment**: **{:.1}%** accuracy\n\n", r.detected_transients_count, r.transients_per_sec, r.rhythm_grid_accuracy * 100.0),
             format!("### Tonal Balance (octave bands vs 1 kHz; pink noise = 0)\n- **Bands**: {}\n- **1-8 kHz Slope**: {:.1} dB/oct | **Low-Mid Excess**: {:.1} dB | **Air**: {:.1} dB\n\n", bands.join(" "), t.hf_slope_db_per_oct, t.low_mid_excess_db, t.air_rel_db),
             format!("### Digital Artifacts (true peak, aliasing, clicks, zipper, spurs)\n- `true_peak_dbtp`: {:.2} dBTP | `top_octave_excess_db`: {:+.1} dB | `isolated_clicks_per_minute`: {:.2} | `zipper_sharpness`: {:.3} | `hf_spur_count`: {}\n{budget}\n", r.true_peak_dbtp, r.top_octave_excess_db, r.isolated_clicks_per_minute, r.zipper_sharpness, r.hf_spur_count),
-            format!("### Diagnostics & Quality Assertions\n{diag_lines}\n**Overall Quality Verdict**: {}\n", r.verdict()),
+            format!("### Diagnostics & Quality Assertions\n{diag_lines}\n**Overall Quality Verdict**: {} (target: {})\n", r.verdict(), r.delivery_target.upper_str()),
         ]
         .concat()
     }

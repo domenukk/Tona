@@ -8,6 +8,7 @@ use "stdlib/instruments/bass.tona"
 bpm: 108
 root: D1
 scale: #minor
+mastering: #industrial
 automix: off
 
 // ─── Material ─────────────────────────────────────────────────────────────
@@ -67,11 +68,11 @@ kick_ghost = Drum(#kick, pitch: 0.28, decay: 100ms, punch: 0.35, gain: 0.28, ana
 
 snare         = Drum(#snare, pitch: 0.55, decay: 130ms, snap: 0.42, gain: 0.42, analog_drift: 0.14)
 snare_crush   = Bitcrusher(bits: 11, downsample: 2, mix: 0.22)
-snare_lp      = LowPass(cutoff: 11khz, q: 0.707)
+snare_lp      = LowPass(cutoff: 15khz, q: 0.707)
 snare_hp      = HighPass(cutoff: 180hz, q: 0.707)
 snare_bits_sh = Lfo(shape: #random, rate: 7.2hz, depth: 1)
 
-ticks         = Drum(#hat_closed, pitch: 0.78, decay: 45ms, gain: 0.4, analog_drift: 0.14)
+ticks         = Drum(#hat_closed, pitch: 0.78, decay: 45ms, gain: 0.6, analog_drift: 0.14)
 ticks_pan     = AutoPan(rate: 0.37hz, depth: 0.28)
 rim           = Drum(#rim, pitch: 0.92, decay: 50ms, gain: 0.36, analog_drift: 0.14)
 clave         = Drum(#clave, pitch: 0.95, decay: 30ms, gain: 0.3, analog_drift: 0.14)
@@ -128,10 +129,10 @@ drum_eq = Eq(
     peak2_freq: 3khz,
     peak2_gain: -1db,
     peak2_q: 1.2,
-    high_freq: 7.5khz,
-    high_gain: 2db,
+    high_freq: 8.5khz,
+    high_gain: 3.2db,
 )
-drum_tape = TapeEffect(drive: 0.2, flutter: 0.006, head_bump: 0.18)
+drum_tape = TapeEffect(drive: 0.2, tone: 16khz, flutter: 0.006, head_bump: 0.18)
 
 kick > kick_drive > kick_eq > drum_glue
 kick_ghost > kick_eq
@@ -205,8 +206,8 @@ lattice_eq = Eq(
     peak2_freq: 650hz,
     peak2_gain: -2.8db,
     peak2_q: 0.85,
-    high_freq: 6.8khz,
-    high_gain: 4db,
+    high_freq: 8.5khz,
+    high_gain: 5db,
 )
 lattice_chorus = Chorus(rate: 0.23hz, depth: 0.58, mix: 0.42, mode: #ensemble, warmth: 0.34)
 lattice_sc     = Compressor(thresh: -18.5db, ratio: 2.2, attack: 12ms, release: 115ms)

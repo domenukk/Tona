@@ -8,8 +8,9 @@ use super::{
     HEADER_PILL_BG, HEADER_PILL_BORDER, HEADER_PILL_HOVER_BG, KeyboardBaseFont, KeyboardBaseNode,
     KeyboardExpandButton, KeyboardExpandIcon, KeyboardOctaveText, KeyboardRangeStrip,
     KeyboardRangeThumb, KeyboardRangeThumbText, KeyboardResizeHandle, KeyboardTargetButton,
-    KeyboardTargetText, PadGridContainer, PianoKeybedContainer, VirtualKey, VirtualKeyboardMode,
-    VirtualKeyboardRoot, kb_font, kb_node, overlay_ui_bundle, systems::melodic_key_label,
+    KeyboardTargetIcon, KeyboardTargetText, PadGridContainer, PianoKeybedContainer, VirtualKey,
+    VirtualKeyboardMode, VirtualKeyboardRoot, kb_font, kb_node, overlay_ui_bundle,
+    systems::melodic_key_label,
 };
 use crate::{
     modules::keyboard_input::logic::{
@@ -122,7 +123,7 @@ pub(super) fn spawn_keyboard_resize_handle(parent: &mut ChildSpawnerCommands) {
         });
 }
 
-/// Spawns the `[To: Auto]` MIDI target routing button and `[Expand]` SVG toggle inside the header.
+/// Spawns the `[CableRoute] Auto` MIDI target routing button and `[Expand]` SVG toggle inside the header.
 pub(super) fn spawn_target_and_expand_buttons(
     row: &mut ChildSpawnerCommands,
     font_mono: Option<&Handle<Font>>,
@@ -132,9 +133,10 @@ pub(super) fn spawn_target_and_expand_buttons(
         Button,
         KeyboardTargetButton,
         kb_node(Node {
-            min_width: Val::Px(54.0),
+            min_width: Val::Px(50.0),
             height: Val::Px(22.0),
             padding: UiRect::horizontal(Val::Px(5.0)),
+            column_gap: Val::Px(3.5),
             border: UiRect::all(Val::Px(1.0)),
             border_radius: BorderRadius::all(Val::Px(4.0)),
             justify_content: JustifyContent::Center,
@@ -149,8 +151,20 @@ pub(super) fn spawn_target_and_expand_buttons(
         overlay_ui_bundle(),
     ))
     .with_children(|btn| {
+        let icon = spawn_svg_icon(btn, SvgIconKind::CableRoute, 10.0, pill_text);
+        btn.commands().entity(icon).insert((
+            KeyboardTargetIcon,
+            FixedThemeSurface,
+            KeyboardBaseNode(Node {
+                width: Val::Px(10.0),
+                height: Val::Px(10.0),
+                flex_shrink: 0.0,
+                ..default()
+            }),
+            overlay_ui_bundle(),
+        ));
         btn.spawn((
-            Text::new("To: Auto"),
+            Text::new("Auto"),
             TextLayout::new(Justify::Center, LineBreak::NoWrap).with_no_wrap(),
             kb_font(font_mono.cloned(), 8.5),
             TextColor(pill_text),
@@ -348,7 +362,7 @@ type ResizeAndExpandQueries<'w, 's> = (
     ResizeHandleQuery<'w, 's>,
     Query<'w, 's, &'static mut BackgroundColor, With<KeyboardResizePill>>,
     Query<'w, 's, &'static Interaction, (Changed<Interaction>, With<KeyboardExpandButton>)>,
-    Query<'w, 's, &'static mut SvgIcon, With<KeyboardExpandIcon>>,
+    Query<'w, 's, &'static mut SvgIcon, (With<KeyboardExpandIcon>, Without<KeyboardTargetIcon>)>,
 );
 
 type RangeTickQuery<'w, 's> = Query<
@@ -410,6 +424,7 @@ type TargetControlQueries<'w, 's> = (
             Without<KeyboardRangeThumbText>,
         ),
     >,
+    Query<'w, 's, &'static mut SvgIcon, (With<KeyboardTargetIcon>, Without<KeyboardExpandIcon>)>,
     Query<'w, 's, &'static crate::audio::graph::NodeId, With<Selected>>,
 );
 
@@ -496,7 +511,7 @@ pub fn handle_keyboard_live_controls(
     (mouse_opt, touches_opt, time_opt, windows): LivePointerInputs,
     (handle_q, mut pill_q, expand_q, mut expand_icon_q): ResizeAndExpandQueries,
     (strip_q, mut thumb_q, mut tick_q, mut thumb_txt_q, mut oct_txt_q): RangeSliderQueries,
-    (mut target_btn_q, mut target_txt_q, selected_q): TargetControlQueries,
+    (mut target_btn_q, mut target_txt_q, mut target_icon_q, selected_q): TargetControlQueries,
     ((key_q, mut key_txt_q), mut midi_map, state): (
         KeyRelabelQueries,
         Option<ResMut<KeyboardMidiMap>>,
@@ -706,6 +721,11 @@ pub fn handle_keyboard_live_controls(
             }
             if col.0 != txt_col {
                 col.0 = txt_col;
+            }
+        }
+        for mut icon in &mut target_icon_q {
+            if icon.color != txt_col {
+                icon.color = txt_col;
             }
         }
     }

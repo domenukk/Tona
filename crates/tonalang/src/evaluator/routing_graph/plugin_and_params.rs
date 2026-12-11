@@ -698,6 +698,63 @@ mod tests {
         assert_eq!(graph.mastering_target(), Some("deep_house"));
     }
 
+    /// `mastering:` genre aliases resolve through the shared `DeliveryTarget` synonym table, and
+    /// an explicit `master = MasterBus(preset: ...)` keeps its own character preset while the
+    /// directive still records the analysis gate target.
+    #[test]
+    fn mastering_genre_alias_sets_gate_target_without_overriding_explicit_master_preset() {
+        const TRANSPARENT_PRESET: f64 = 5.0;
+        const WARM_PRESET: f64 = 2.0;
+        let code = r"
+            bpm: 84
+            mastering: #vaporwave
+            k = Drum(#kick)
+            master = MasterBus(preset: #transparent)
+            #drop 2bars { k [X _ X _] }
+        ";
+        let res = compile(code);
+        assert!(
+            res.diagnostics.iter().all(|d| d.severity != "error"),
+            "{:?}",
+            res.diagnostics
+        );
+        let graph = res.graph.expect("compiled graph");
+        assert_eq!(graph.mastering_target(), Some("lofi"));
+        let master = graph
+            .nodes
+            .get(crate::types::constants::NODE_MASTER)
+            .expect("master node");
+        assert_eq!(
+            master
+                .params
+                .get("preset")
+                .and_then(serde_json::Value::as_f64),
+            Some(TRANSPARENT_PRESET),
+            "explicit MasterBus preset must not be overridden by `mastering:`: {:?}",
+            master.params
+        );
+
+        let implied = compile(
+            r"
+            bpm: 84
+            mastering: #vaporwave
+            k = Drum(#kick)
+            #drop 2bars { k [X _ X _] }
+        ",
+        )
+        .graph
+        .expect("compiled graph");
+        assert_eq!(
+            implied
+                .nodes
+                .get(crate::types::constants::NODE_MASTER)
+                .and_then(|n| n.params.get("preset"))
+                .and_then(serde_json::Value::as_f64),
+            Some(WARM_PRESET),
+            "without an explicit master the lo-fi family implies the warm character preset"
+        );
+    }
+
     #[test]
     fn test_ml31_hold_bar_repetition_and_every_at_subwindow() {
         let code = r"

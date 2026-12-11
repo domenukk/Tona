@@ -44,7 +44,11 @@ impl CachedLogicalBounds {
         } else {
             1.0
         };
-        let size = computed.size() * inv;
+        let raw_size = match ui_gt {
+            Some(ut) => crate::touch::ui_transform_aabb_size(computed.size(), ut),
+            None => computed.size(),
+        };
+        let size = raw_size * inv;
         if !size.x.is_finite() || !size.y.is_finite() || size.x <= 0.0 || size.y <= 0.0 {
             return Self {
                 inverse_scale_factor: inv,

@@ -362,7 +362,7 @@ fn tape_effect_changes_audio() {
     let script_tape = r"
         bpm: 120
         kick = Drum(#kick, decay: 350ms)
-        tape = TapeEffect(drive: 0.6, wow: 0.3, flutter: 0.2)
+        tape = TapeEffect(drive: 0.6, wow: 0.2, flutter: 0.1)
         kick -> tape -> out
         #test 4bars {
             kick [X _ _ _  X _ _ _  X _ _ _  X _ _ _]

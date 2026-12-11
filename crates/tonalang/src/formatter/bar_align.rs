@@ -12,7 +12,7 @@
 //! - Single-bar patterns remain compact (`[X _ _ _  _ _ x _  X _ _ _  _ _ _ _]`).
 //! - When a bar line is wider than the line limit, every bar of the pattern is split at the same
 //!   beat boundaries (halves of the bar first, then finer); each further chunk starts under the
-//!   first step of its bar and the columns align per chunk across bars (see [`super::row_wrap`]).
+//!   first step of its bar and the columns align per chunk across bars (see `row_wrap`).
 
 extern crate alloc;
 

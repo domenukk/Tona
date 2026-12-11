@@ -8,6 +8,7 @@ bpm: 86
 root: D2
 scale: #major
 swing: 0.14
+mastering: #lofi
 
 // 1. Humanized groove contours, drum patterns & pickup fills
 vels_chord_breathe_8  = [0.88 0.7 0.8 0.92  0.86 0.74 0.78 0.84]
@@ -177,22 +178,22 @@ rim       = Drum(#rim, decay: 52ms, gain: 0.38, analog_drift: 0.14)
 snare     = Drum(#snare, snap: 0.32, tone: 190hz, decay: 140ms, gain: 0.32, analog_drift: 0.14)
 hat_c = Drum(
     #hat_closed,
-    brightness: 10.4khz,
+    brightness: 12khz,
     decay: 35ms,
-    gain: 0.3,
+    gain: 0.36,
     spread: 0.28,
     analog_drift: 0.14,
 )
 hat_o = Drum(
     #hat_open,
-    brightness: 9.8khz,
+    brightness: 11.5khz,
     decay: 170ms,
-    gain: 0.26,
+    gain: 0.3,
     spread: 0.32,
     analog_drift: 0.14,
 )
 shaker = Drum(#shaker, decay: 50ms, gain: 0.22, spread: 0.28, analog_drift: 0.14)
-ride   = Drum(#ride, brightness: 9.6khz, decay: 350ms, gain: 0.26, spread: 0.32, analog_drift: 0.14)
+ride   = Drum(#ride, brightness: 11.2khz, decay: 350ms, gain: 0.3, spread: 0.32, analog_drift: 0.14)
 perc = Drum(
     #conga,
     pitch: 215hz,
@@ -566,7 +567,7 @@ drum_comp = Compressor(
     detection_mode: #peak,
     lookahead: 3ms,
 )
-hat_filter = LowPass(cutoff: 12.2khz, q: 0.68)
+hat_filter = LowPass(cutoff: 16.5khz, q: 0.68)
 
 bass_sc = Compressor(
     thresh: -31db,

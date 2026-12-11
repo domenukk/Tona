@@ -104,14 +104,28 @@ extension TonaStudioJjMultiFileCoreExt on TonaStudioController {
   JjHistoryRuntimeStore get jjHistoryStore =>
       _jjHistoryRuntimeExpando[this] ??= JjHistoryRuntimeStore();
 
-  /// Captures the complete multi-file `.tona` working-copy map (`main.tona` + all `tracks/*.tona`).
+  /// Captures the complete multi-file `.tona` working-copy map (`main.tona` + all real `tracks/*.tona`).
   Map<String, String> captureJjWorkspaceFiles() {
     final files = <String, String>{};
+    final allowedWorkspaceFiles = workspaceTrackFiles.toSet();
+    final activeInstrumentIds =
+        lens.instruments.map((inst) => inst.instrumentId).toSet();
     for (final entry in trackFileSources.entries) {
-      if (!_isInternalProjectMetaFile(entry.key) &&
-          entry.key != 'main.vs' &&
-          entry.key.isNotEmpty) {
-        files[entry.key] = entry.value;
+      final key = entry.key;
+      if (_isInternalProjectMetaFile(key) || key == 'main.vs' || key.isEmpty) {
+        continue;
+      }
+      final isProjectedActiveLane =
+          key.startsWith(TonaStudioController.laneFileDirPrefix) &&
+          key.endsWith(TonaStudioController.tonaScriptFileExtension) &&
+          activeInstrumentIds.contains(
+            key.substring(
+              TonaStudioController.laneFileDirPrefix.length,
+              key.length - TonaStudioController.tonaScriptFileExtension.length,
+            ),
+          );
+      if (allowedWorkspaceFiles.contains(key) || isProjectedActiveLane) {
+        files[key] = entry.value;
       }
     }
     files['main.tona'] =

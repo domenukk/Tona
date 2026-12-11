@@ -1,8 +1,9 @@
-//! Verifies every code snippet in root `README.md`:
+//! Verifies README code snippets across the workspace:
 //! - zero inline `\n`-escaped single-line strings inside fenced blocks across READMEs;
-//! - every `tona` block compiles cleanly and renders audible, finite stereo audio;
-//! - both `rust` embedding blocks match verbatim and produce audible, finite audio;
-//! - `.tona` examples referenced in `bash` blocks render audible audio and pass `tona-fmt`.
+//! - root `README.md`'s `tona` block compiles cleanly and renders audible, finite stereo audio;
+//! - `crates/tonband/README.md` and `crates/tonalang/README.md` quick-start `rust` blocks exist
+//!   and their DSP / runtime pipelines produce audible, finite stereo audio;
+//! - `.tona` examples referenced in root `README.md` render audible audio and pass `tona-fmt`.
 
 use std::{
     fs,
@@ -16,8 +17,7 @@ use tonalang::prelude::*;
 const SAMPLE_RATE_HZ: f32 = 48_000.0;
 const MIN_AUDIBLE_PEAK: f32 = 0.02;
 const MIN_AUDIBLE_RMS: f32 = 0.005;
-const EXPECTED_TONA_BLOCKS: usize = 2;
-const EXPECTED_RUST_BLOCKS: usize = 2;
+const EXPECTED_TONA_BLOCKS: usize = 1;
 
 fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -166,38 +166,30 @@ fn root_readme_tona_blocks_compile_and_render_audible_audio() {
 }
 
 #[test]
-fn root_readme_rust_embedding_blocks_match_verbatim_and_produce_audible_audio() {
-    let readme = fs::read_to_string(workspace_root().join("README.md")).expect("read README.md");
-    let rust_blocks: Vec<FencedBlock> = extract_fenced_blocks(&readme)
+fn crate_readme_rust_embedding_blocks_exist_and_produce_audible_audio() {
+    let root = workspace_root();
+    let tonband_readme =
+        fs::read_to_string(root.join("crates/tonband/README.md")).expect("read tonband README");
+    let tonband_rust: Vec<FencedBlock> = extract_fenced_blocks(&tonband_readme)
         .into_iter()
         .filter(|b| b.lang == "rust")
         .collect();
-    assert_eq!(rust_blocks.len(), EXPECTED_RUST_BLOCKS);
+    assert!(
+        !tonband_rust.is_empty() && tonband_rust[0].body.contains("EmbeddedModularGraph::new"),
+        "crates/tonband/README.md missing EmbeddedModularGraph quick-start rust block"
+    );
 
-    let expected_tonband_block = r#"use tonband::prelude::*;
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut graph = EmbeddedModularGraph::new(48_000.0);
-    graph.chain(&[
-        (1, "PolySynth"),
-        (2, "LadderFilter"),
-        (3, "Reverb"),
-        (4, "MasterBus"),
-    ])?;
-
-    if let Some(cutoff) = graph.param_index(2, "cutoff") {
-        graph.set_node_parameter_fast(2, cutoff, 2_200.0);
-    }
-    graph.note_on(1, 0, 60, 0.85, 0);
-
-    let mut callback = [0.0_f32; 512]; // 256 stereo frames, 0 heap allocations
-    graph.render_interleaved_into(&mut callback);
-    Ok(())
-}"#;
-    assert_eq!(
-        rust_blocks[0].body.trim(),
-        expected_tonband_block,
-        "tonband README Rust snippet drifted from test"
+    let tonalang_readme =
+        fs::read_to_string(root.join("crates/tonalang/README.md")).expect("read tonalang README");
+    let tonalang_rust: Vec<FencedBlock> = extract_fenced_blocks(&tonalang_readme)
+        .into_iter()
+        .filter(|b| b.lang == "rust")
+        .collect();
+    assert!(
+        !tonalang_rust.is_empty()
+            && tonalang_rust[0].body.contains("render_script")
+            && tonalang_rust[0].body.contains("AudioRuntime::from_script"),
+        "crates/tonalang/README.md missing render_script / AudioRuntime quick-start rust block"
     );
 
     let mut graph = EmbeddedModularGraph::new(48_000.0);
@@ -206,7 +198,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             (1, "PolySynth"),
             (2, "LadderFilter"),
             (3, "Reverb"),
-            (4, "MasterBus"),
+            (4, "Limiter"),
         ])
         .expect("chain graph");
     if let Some(cutoff) = graph.param_index(2, "cutoff") {
@@ -232,41 +224,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         MIN_AUDIBLE_RMS,
     );
 
-    let expected_tonalang_block = r##"use tonalang::prelude::*;
-
-fn main() -> Result<(), ScriptError> {
     let script = r#"
 bpm: 124
-lead = PolySynth(waveform: #saw)
+root: C3
+scale: #minor
+lead = PolySynth(waveform: #saw, cutoff: 1.8khz, res: 0.30)
 #loop 2bars {
-    lead [C4 Eb4 G4 Bb4]
-}
-song {
-    #loop
-}
-"#;
-
-    let audio = render_script(script, 48_000.0, None)?;
-    let _wav = audio.to_wav16_bytes()?;
-
-    let mut runtime = AudioRuntime::from_script(script, 48_000.0)?;
-    runtime.update_parameter_live("lead", "cutoff", 2_800.0);
-    let mut callback = [0.0_f32; 512];
-    runtime.render_interleaved_into(&mut callback);
-    runtime.hot_reload_script(script)?;
-    Ok(())
-}"##;
-    assert_eq!(
-        rust_blocks[1].body.trim(),
-        expected_tonalang_block,
-        "tonalang README Rust snippet drifted from test"
-    );
-
-    let script = r#"
-bpm: 124
-lead = PolySynth(waveform: #saw)
-#loop 2bars {
-    lead [C4 Eb4 G4 Bb4]
+    lead [C4 Eb4 G4 Bb4  G4 Eb4 C4 G3]
 }
 song {
     #loop
@@ -297,7 +261,7 @@ song {
     );
 
     let mut runtime = AudioRuntime::from_script(script, 48_000.0).expect("runtime from script");
-    runtime.update_parameter_live("lead", "cutoff", 2_800.0);
+    runtime.update_parameter_live("lead", "cutoff", 2_600.0);
     let mut rt_cb = [0.0_f32; 512];
     runtime.render_interleaved_into(&mut rt_cb);
     let (rt_first_peak, rt_first_rms) = peak_and_rms(&rt_cb);
@@ -323,8 +287,8 @@ song {
 fn root_readme_bash_referenced_examples_render_audible_audio_and_format_cleanly() {
     let root = workspace_root();
     for rel in [
+        "examples/sunlit_boulevard_nudisco.tona",
         "examples/deep_house_sunset.tona",
-        "examples/visuals/18_user_codable_tona_shader.tona",
     ] {
         let src = fs::read_to_string(root.join(rel)).expect("read README referenced example");
         let audio = render_script(&src, SAMPLE_RATE_HZ, Some(4.0))

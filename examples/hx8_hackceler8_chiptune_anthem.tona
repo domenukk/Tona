@@ -6,6 +6,7 @@ use "stdlib/instruments/bass.tona"
 bpm: 128
 root: F4
 scale: #minor
+mastering: #chiptune
 
 harmony [i:1bar  bVI:1bar  bIII:1bar  bVII:1bar] * 16
 

@@ -829,23 +829,32 @@ struct ScrollStepContext {
     suppress_hover: bool,
 }
 
+type ScrollContentFrameQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Option<&'static mut Transform>,
+        Option<&'static mut UiTransform>,
+        &'static ComputedNode,
+    ),
+    With<ScrollContentFrame>,
+>;
+
 fn sync_scroll_content_and_bars(
     ctx: ScrollStepContext,
     config: &ScrollConfig,
     state: &mut Mut<'_, ScrollState>,
-    content_query: &mut Query<'_, '_, (&mut Transform, &ComputedNode), With<ScrollContentFrame>>,
+    content_query: &mut ScrollContentFrameQuery<'_, '_>,
     thumb_query: &mut ScrollbarThumbQuery<'_, '_>,
     commands: &mut Commands<'_, '_>,
 ) {
-    let Ok((mut content_transform, content_computed)) = content_query.get_mut(ctx.first_child)
+    let Ok((content_transform_opt, content_ui_tf_opt, content_computed)) =
+        content_query.get_mut(ctx.first_child)
     else {
         return;
     };
     let content_size = sanitize_vec2(content_computed.size() * safe_inv_scale(content_computed));
-    let max_scroll = (content_size - ctx.viewport_size).max(Vec2::ZERO);
-    if state.as_ref().max_depth != max_scroll {
-        state.max_depth = max_scroll;
-    }
+    let max_scroll = state.as_ref().max_depth;
 
     let s_ref = state.as_ref();
     let (next_offset, next_vel, next_prev) = compute_next_scroll_kinematics(
@@ -864,13 +873,21 @@ fn sync_scroll_content_and_bars(
         s_mut.prev_offset = next_prev;
     }
 
-    let tf_ref = content_transform.as_ref();
-    if tf_ref.translation.x.to_bits() != next_offset.x.to_bits()
-        || tf_ref.translation.y.to_bits() != next_offset.y.to_bits()
-    {
-        let tf_mut = content_transform.as_mut();
-        tf_mut.translation.x = next_offset.x;
-        tf_mut.translation.y = next_offset.y;
+    if let Some(mut content_transform) = content_transform_opt {
+        let tf_ref = content_transform.as_ref();
+        if tf_ref.translation.x.to_bits() != next_offset.x.to_bits()
+            || tf_ref.translation.y.to_bits() != next_offset.y.to_bits()
+        {
+            let tf_mut = content_transform.as_mut();
+            tf_mut.translation.x = next_offset.x;
+            tf_mut.translation.y = next_offset.y;
+        }
+    }
+    if let Some(mut ui_tf) = content_ui_tf_opt {
+        let next_tr = Val2::px(next_offset.x, next_offset.y);
+        if ui_tf.as_ref().translation != next_tr {
+            ui_tf.translation = next_tr;
+        }
     }
 
     update_scrollbar_visuals(
@@ -888,7 +905,7 @@ fn sync_scroll_content_and_bars(
 pub fn update_scroll_physics(
     mut commands: Commands<'_, '_>,
     mut container_query: ScrollContainerQuery<'_, '_>,
-    mut content_query: Query<'_, '_, (&mut Transform, &ComputedNode), With<ScrollContentFrame>>,
+    mut content_query: ScrollContentFrameQuery<'_, '_>,
     mut thumb_query: ScrollbarThumbQuery<'_, '_>,
     mut scroll_events: Option<MessageReader<'_, '_, bevy::input::mouse::MouseWheel>>,
     (time, touches, keyboard, mut focus_manager, ui_scale, touch_arena, modality): ScrollInputResources<'_>,
@@ -952,15 +969,18 @@ pub fn update_scroll_physics(
 
         let viewport_size =
             sanitize_vec2(container_computed.size() * safe_inv_scale(container_computed));
-        let effective_max_depth = if let Some(&first_child) = children.first()
-            && let Ok((_, content_computed)) = content_query.get(first_child)
+        if let Some(&first_child) = children.first()
+            && let Ok((_, _, content_computed)) = content_query.get(first_child)
+            && (content_computed.size().x > 0.0 || content_computed.size().y > 0.0)
         {
             let content_size =
                 sanitize_vec2(content_computed.size() * safe_inv_scale(content_computed));
-            (content_size - viewport_size).max(Vec2::ZERO)
-        } else {
-            state.as_ref().max_depth
-        };
+            let computed_max = (content_size - viewport_size).max(Vec2::ZERO);
+            if state.as_ref().max_depth != computed_max {
+                state.max_depth = computed_max;
+            }
+        }
+        let effective_max_depth = state.as_ref().max_depth;
 
         let keyboard_scrolled = if focused_entity == Some(container_e)
             && let Some(kb) = keyboard.as_deref()

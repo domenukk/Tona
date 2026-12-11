@@ -6,6 +6,7 @@ import 'package:tona/main.dart';
 import 'package:tona/src/core/bridge/web_audio/web_audio_driver.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 class _SilentWebAudioDriver extends WebAudioDriver {
   @override
@@ -119,6 +120,7 @@ void main() {
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
         await tester.pumpWidget(
           TonaLiveStudioApp(
@@ -313,6 +315,7 @@ void main() {
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
         await tester.pumpWidget(
           TonaLiveStudioApp(

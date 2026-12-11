@@ -150,7 +150,7 @@ impl HdrLoudnessWindow {
     }
 
     /// Returns linear gain in `[0.0, 1.0]` for a voice at `voice_loudness_db`, feathered smoothly
-    /// to `0.0` across the bottom [`HDR_FLOOR_FEATHER_DB`] of the HDR window.
+    /// to `0.0` across the bottom `HDR_FLOOR_FEATHER_DB` (`3 dB`) of the HDR window.
     #[inline]
     #[must_use]
     pub fn voice_gain_linear(&self, voice_loudness_db: f32) -> f32 {

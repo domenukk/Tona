@@ -1,13 +1,31 @@
 part of 'live_studio_app_shell.dart';
 
+const double _kNarrowTabletTopBarWidth = 760.0;
+const double _kTopBarDesktopHeight = 40.0;
+const double _kTopBarTouchHeight = 44.0;
+const double _kTopBarDesktopClusterHeight = 28.0;
+const double _kTopBarTouchClusterHeight = 34.0;
+
+bool _isTouchTabletHeaderWidth(double width) =>
+    StudioViewportTier.fromWidth(width) != StudioViewportTier.expanded;
+
+bool _collapseSecondaryHeaderPanels(double width) =>
+    width < StudioViewportTier.medium.maxWidth;
+
+bool _isNarrowTabletHeaderWidth(double width) =>
+    width < _kNarrowTabletTopBarWidth;
+
 /// Top transport, project header, and HUD controls extension on [_TonaLiveStudioAppState].
 extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
   Widget _buildTopTransportAndDockHeader(
     BuildContext context,
     StudioThemeData studioTheme,
   ) {
+    final isTouchTablet = _isTouchTabletHeaderWidth(
+      MediaQuery.sizeOf(context).width,
+    );
     return Container(
-      height: 40.0,
+      height: isTouchTablet ? _kTopBarTouchHeight : _kTopBarDesktopHeight,
       color: studioTheme.surface,
       padding: const EdgeInsets.symmetric(horizontal: 6.0),
       child: LayoutBuilder(
@@ -156,7 +174,7 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
               child: Container(
                 key: const Key('top_bar_project_title_badge'),
                 height: 28.0,
-                padding: const EdgeInsets.symmetric(horizontal: 6.0),
+                padding: const EdgeInsets.only(left: 6.0, right: 2.0),
                 decoration: BoxDecoration(
                   color: Colors.transparent,
                   borderRadius: BorderRadius.circular(5.0),
@@ -183,13 +201,6 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
                           ],
                           color: studioTheme.primaryText,
                         ),
-                      ),
-                      const SizedBox(width: 3.0),
-                      TonaSvgIcon(
-                        TonaIcon.chevronDown,
-                        size: 11.0,
-                        color: studioTheme.secondaryText,
-                        excludeSemantics: true,
                       ),
                       if (isWideDesktop &&
                           resolveDistinctTopBarPresetSubtitle(
@@ -252,7 +263,6 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
               ),
             ),
           ),
-          const SizedBox(width: 2.0),
           Tooltip(
             message: 'Switch or Manage Projects',
             child: TonaZeroLatencyTap.ink(
@@ -269,7 +279,7 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
                 alignment: Alignment.center,
                 child: TonaSvgIcon(
                   TonaIcon.chevronDown,
-                  size: 10.0,
+                  size: 12.0,
                   color: studioTheme.secondaryText,
                   excludeSemantics: true,
                 ),
@@ -280,7 +290,10 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
         SizedBox(width: isCompact ? 2.0 : 6.0),
         Container(
           key: const Key('top_bar_view_switcher'),
-          height: 28.0,
+          height:
+              _isTouchTabletHeaderWidth(MediaQuery.sizeOf(context).width)
+                  ? _kTopBarTouchClusterHeight
+                  : _kTopBarDesktopClusterHeight,
           decoration: BoxDecoration(
             color: studioTheme.card,
             borderRadius: BorderRadius.circular(5.0),
@@ -404,7 +417,10 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
         SizedBox(width: isCompact ? 3.0 : 6.0),
         Container(
           key: const Key('top_bar_code_toggle'),
-          height: 28.0,
+          height:
+              _isTouchTabletHeaderWidth(MediaQuery.sizeOf(context).width)
+                  ? _kTopBarTouchClusterHeight
+                  : _kTopBarDesktopClusterHeight,
           decoration: BoxDecoration(
             color: studioTheme.card,
             borderRadius: BorderRadius.circular(5.0),
@@ -472,12 +488,18 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
         controller.isTakeRecordingActive;
     final bpm = controller.transport.bpm;
 
+    final viewportWidth = MediaQuery.sizeOf(context).width;
+    final isTouchTablet = _isTouchTabletHeaderWidth(viewportWidth);
+    final isNarrowTablet = _isNarrowTabletHeaderWidth(viewportWidth);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Container(
           key: const Key('top_bar_transport_cluster'),
-          height: 28.0,
+          height:
+              isTouchTablet
+                  ? _kTopBarTouchClusterHeight
+                  : _kTopBarDesktopClusterHeight,
           decoration: BoxDecoration(
             color: studioTheme.card,
             borderRadius: BorderRadius.circular(5.0),
@@ -584,12 +606,12 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
             ],
           ),
         ),
-        const SizedBox(width: 6.0),
+        SizedBox(width: isNarrowTablet ? 3.0 : 6.0),
         _TopBarBpmScrubberPill(
           controller: controller,
           studioTheme: studioTheme,
         ),
-        const SizedBox(width: 4.0),
+        SizedBox(width: isNarrowTablet ? 1.0 : 4.0),
         InkWell(
           key: const Key('top_bar_position_readout'),
           onTap: () {
@@ -631,7 +653,8 @@ extension _TonaStudioTopHeaderExt on _TonaLiveStudioAppState {
                   return _buildPillFrame(
                     studioTheme,
                     child: SizedBox(
-                      width: isWideDesktop ? 58.0 : 52.0,
+                      width:
+                          isWideDesktop ? 58.0 : (isNarrowTablet ? 44.0 : 52.0),
                       child: Text(
                         _formatPosition(liveBeat, bpm),
                         textAlign: TextAlign.center,

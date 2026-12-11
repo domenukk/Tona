@@ -148,17 +148,17 @@ song {
 
 ### Global Directives
 
-| Directive    | Example                  | Notes                                                                 |
-| :----------- | :----------------------- | :-------------------------------------------------------------------- |
-| `bpm:`       | `bpm: 128`               | Initial tempo in beats per minute (default `120`)                     |
-| `meter:`     | `meter: 4/4`             | Time signature (`4/4`, `3/4`, `7/8`, `11/16`)                         |
-| `root:`      | `root: C3`               | Global key center                                                     |
-| `scale:`     | `scale: #minor`          | `#major`, `#minor`, `#dorian`, `#phrygian`, `#lydian`, `#blues`, …    |
-| `groove:`    | `groove: #vintage_swing` | `#straight`, `#vintage_swing`, `#shuffle`, `#funk`, `#dilla`, …       |
-| `swing:`     | `swing: 0.14`            | Offbeat 16th-note delay (`0..1`; `swing * 2/3` of a step)             |
-| `kit:`       | `kit: #club_drum_kit`    | Loads a full drum kit or genre kit after importing its stdlib file    |
-| `mastering:` | `mastering: #raw`        | Optional shorthand; prefer explicit `MasterBus(preset: #transparent)` |
-| `seed:`      | `seed: 42`               | Deterministic PRNG seed for probability (`?p`), `.humanize()`, `slop` |
+| Directive    | Example                  | Notes                                                                                                                                                                            |
+| :----------- | :----------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bpm:`       | `bpm: 128`               | Initial tempo in beats per minute (default `120`)                                                                                                                                |
+| `meter:`     | `meter: 4/4`             | Time signature (`4/4`, `3/4`, `7/8`, `11/16`)                                                                                                                                    |
+| `root:`      | `root: C3`               | Global key center                                                                                                                                                                |
+| `scale:`     | `scale: #minor`          | `#major`, `#minor`, `#dorian`, `#phrygian`, `#lydian`, `#blues`, …                                                                                                               |
+| `groove:`    | `groove: #vintage_swing` | `#straight`, `#vintage_swing`, `#shuffle`, `#funk`, `#dilla`, …                                                                                                                  |
+| `swing:`     | `swing: 0.14`            | Offbeat 16th-note delay (`0..1`; `swing * 2/3` of a step)                                                                                                                        |
+| `kit:`       | `kit: #club_drum_kit`    | Loads a full drum kit or genre kit after importing its stdlib file                                                                                                               |
+| `mastering:` | `mastering: #vaporwave`  | Gate profile for `--analyze` (`#club #lofi #ambient #techno #house #dub #hip_hop #cinematic #pop` …); `#raw` bypasses master dynamics; explicit `MasterBus(preset:)` always wins |
+| `seed:`      | `seed: 42`               | Deterministic PRNG seed for probability (`?p`), `.humanize()`, `slop`                                                                                                            |
 
 ---
 
@@ -276,6 +276,7 @@ tona-fmt --fix song.tona
 
 # Render audio + spectral/hygiene/limiter-load report (plus JSON & reference comparison)
 tona-render song.tona -o /tmp/song.wav --analyze --analyze-json /tmp/analysis.json
+tona-render song.tona -o /tmp/song.wav --analyze --target vaporwave   # gate profile override (else from mastering:)
 tona-render song.tona -o /tmp/song.flac -b 24 -s 48000 --target-lufs -14
 tona-render song.tona -o /tmp/song.wav --compare-reference /tmp/ref.wav --auto-align --compare-json /tmp/compare.json
 
@@ -305,7 +306,7 @@ tona-render song.tona --check-lock /tmp/audio.lock.json
 tona-render --list-models
 tona-render song.tona --pull-models        # or --offline to disable downloads
 
-# Built-in presets (13 total)
+# Built-in presets (14 total)
 tona-render --list-presets
 tona-render --preset concrete_monolith -o /tmp/concrete_monolith.wav --analyze
 
@@ -324,20 +325,20 @@ cargo run --release -p tonalang --features server --bin tona-server -- \
 
 Keep every script free of static mix warnings and hidden limiter crunch:
 
-| Code   | Defect                                  | Fix                                                                                  |
-| :----- | :-------------------------------------- | :----------------------------------------------------------------------------------- |
-| `E001` | Audio feedback loop                     | Insert a delay buffer or remove the cyclic wire                                      |
-| `W001` | Sub-audible low-pass cutoff (`<= 40hz`) | Use `.hpf(...)` for rumble carving or raise `.lpf(...)` cutoff above `250hz`         |
-| `W002` | Unkeyed sidechain compression (source)  | Route trigger to `comp.sidechain` or use `kick.duck(target, amount: ...)`            |
-| `W003` | Unrouted legacy `let` instrument node   | Use top-level `track = Synth(...)` with `mix { ... }` or `track -> out`              |
-| `W008` | Unkeyed sidechain (graph)               | Use `kick.duck(bass, ...)` or feed `.sidechain` instead of main audio port           |
-| `W009` | Low-pass named `hpf` at ~20 Hz          | Use `HighPass` / `.hpf(...)` instead of `LadderFilter`                               |
-| `W010` | Dangling FX node                        | Connect the node into a bus or master, or delete it                                  |
-| `W011` | `HostCapabilityUnavailable`             | Install missing neural model/plugin, pass `--freeze-nonportable`, or `--missing`     |
-| `W012` | Serial brickwall limiters (`>= 2`)      | Remove inline `.limiter(...)` / `TruePeakMaximizer`; keep one `MasterBus`            |
-| `W013` | Stacked `2.5–3.3 kHz` notches           | Fix bright/harsh source timbre instead of cutting `>= 3` notches                     |
-| `W014` | Bus/master `StereoImager > 1.65`        | Keep bus/master `width <= 1.65` to avoid mono fold-down cancellation                 |
-| `W015` | Double mastering into `MasterBus`       | Use single-stage `master = MasterBus(preset: #transparent)`                          |
+| Code   | Defect                                  | Fix                                                                              |
+| :----- | :-------------------------------------- | :------------------------------------------------------------------------------- |
+| `E001` | Audio feedback loop                     | Insert a delay buffer or remove the cyclic wire                                  |
+| `W001` | Sub-audible low-pass cutoff (`<= 40hz`) | Use `.hpf(...)` for rumble carving or raise `.lpf(...)` cutoff above `250hz`     |
+| `W002` | Unkeyed sidechain compression (source)  | Route trigger to `comp.sidechain` or use `kick.duck(target, amount: ...)`        |
+| `W003` | Unrouted legacy `let` instrument node   | Use top-level `track = Synth(...)` with `mix { ... }` or `track -> out`          |
+| `W008` | Unkeyed sidechain (graph)               | Use `kick.duck(bass, ...)` or feed `.sidechain` instead of main audio port       |
+| `W009` | Low-pass named `hpf` at ~20 Hz          | Use `HighPass` / `.hpf(...)` instead of `LadderFilter`                           |
+| `W010` | Dangling FX node                        | Connect the node into a bus or master, or delete it                              |
+| `W011` | `HostCapabilityUnavailable`             | Install missing neural model/plugin, pass `--freeze-nonportable`, or `--missing` |
+| `W012` | Serial brickwall limiters (`>= 2`)      | Remove inline `.limiter(...)` / `TruePeakMaximizer`; keep one `MasterBus`        |
+| `W013` | Stacked `2.5–3.3 kHz` notches           | Fix bright/harsh source timbre instead of cutting `>= 3` notches                 |
+| `W014` | Bus/master `StereoImager > 1.65`        | Keep bus/master `width <= 1.65` to avoid mono fold-down cancellation             |
+| `W015` | Double mastering into `MasterBus`       | Use single-stage `master = MasterBus(preset: #transparent)`                      |
 
 Keep `AudioAnalyzer::measure_limiter_load_db` below **`3.0 dB`**, true peak `<= -1.0 dBTP` (streaming) or `<= -0.5 dBTP` (club), bass mono below `120 Hz` (`.mono_maker(120hz)`), and never ramp a filter `cutoff` that an `Lfo` already modulates (stack a separate `.lpf(...)` for macro sweeps).
 

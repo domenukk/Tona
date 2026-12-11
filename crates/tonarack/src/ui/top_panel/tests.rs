@@ -456,7 +456,7 @@ mod std_tests {
         assert!(desktop_md.contains("124.5 BPM"));
         assert!(desktop_md.contains("Light Aluminum"));
         assert!(desktop_md.contains("Minimal"));
-        assert!(desktop_md.contains("Desktop Mode"));
+        assert!(desktop_md.contains("**Desktop**:"));
         assert!(desktop_md.contains("Save Preset"));
         assert!(desktop_md.contains("Presets..."));
         assert!(desktop_md.contains("Import..."));
@@ -475,7 +475,7 @@ mod std_tests {
         );
         assert!(touch_md.contains("98.0 BPM"));
         assert!(touch_md.contains("Dark Obsidian"));
-        assert!(touch_md.contains("Touch Mode"));
+        assert!(touch_md.contains("**Touch**:"));
         assert!(touch_md.contains("Alt+T"));
     }
 }

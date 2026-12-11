@@ -873,22 +873,15 @@ impl ResonatorNode {
 
         if inputs.freq.is_constant() {
             let freq_base = inputs.freq.base();
-            if freq_base.is_finite() {
-                if freq_base >= MIN_FREQ_HZ && (freq_base - self.freq).abs() > 1e-4 {
-                    if !self.runtime_freq_dirty {
-                        self.param_freq = self.freq;
-                        self.runtime_freq_dirty = true;
-                    }
-                    self.freq = freq_base.min(MAX_PARAM_FREQ_HZ);
-                } else if freq_base > 0.0 && freq_base < MIN_FREQ_HZ {
-                    if !self.runtime_freq_dirty {
-                        self.param_freq = self.freq;
-                        self.runtime_freq_dirty = true;
-                    }
-                    self.freq = (DEFAULT_FREQ_HZ
-                        * crate::fast_math::semitone_ratio((freq_base - 0.5) * 24.0))
-                    .clamp(MIN_FREQ_HZ, MAX_PARAM_FREQ_HZ);
+            if freq_base.is_finite()
+                && freq_base >= MIN_FREQ_HZ
+                && (freq_base - self.freq).abs() > 1e-4
+            {
+                if !self.runtime_freq_dirty {
+                    self.param_freq = self.freq;
+                    self.runtime_freq_dirty = true;
                 }
+                self.freq = freq_base.min(MAX_PARAM_FREQ_HZ);
             }
         }
         self.structure = sanitize_clamped(inputs.structure.base(), 0.0, 0.0, 1.0);

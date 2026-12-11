@@ -231,10 +231,15 @@ extension _TonaStudioTopHeaderMoreMenuExt on _TonaLiveStudioAppState {
     BuildContext context,
     StudioThemeData studioTheme, {
     bool isCompact = false,
+    bool isTouchTablet = false,
+    bool collapseSecondaryPanels = false,
+    bool isNarrowTablet = false,
   }) {
     final metroOn =
         controller.metronomeEnabled ||
         (_metronomeEnabled && controller.metronomeEnabled);
+    final double itemHeight = isTouchTablet ? 36.0 : 32.0;
+    final double viewportWidth = MediaQuery.sizeOf(context).width;
     return PopupMenuButton<String>(
       key: const Key('top_bar_more_menu'),
       tooltip: 'More Controls',
@@ -247,6 +252,17 @@ extension _TonaStudioTopHeaderMoreMenuExt on _TonaLiveStudioAppState {
       ),
       onSelected: (String value) {
         switch (value) {
+          case 'toggle_browser':
+            controller.dockingEngine.toggleBrowserForWidth(viewportWidth);
+          case 'toggle_detail_tray':
+            controller.dockingEngine.toggleBottomCollapsed();
+            controller.notifyStudioChanged();
+          case 'open_presets':
+            unawaited(_openPresetsBrowserDialog(context, studioTheme));
+          case 'toggle_inspector':
+            toggleRightDockTabUnified(RightDockTab.inspector);
+          case 'toggle_computer_midi':
+            _toggleComputerMidiKeyboard();
           case 'new_empty_song':
             unawaited(
               controller.createNewProject(
@@ -392,327 +408,301 @@ extension _TonaStudioTopHeaderMoreMenuExt on _TonaLiveStudioAppState {
             (rawRoot.isEmpty || (rawRoot == 'C3' && scaleLabel == 'minor'))
                 ? 'C'
                 : rawRoot;
+        final browserOpen = controller.dockingEngine.isBrowserOpenForWidth(
+          viewportWidth,
+        );
+        final detailOpen = !controller.dockingEngine.isBottomCollapsed;
+        final inspectorOpen =
+            !controller.dockingEngine.isRightCollapsed &&
+            !controller.coProducerDrawerOpen &&
+            controller.dockingEngine.activeRightDockTab ==
+                RightDockTab.inspector;
+        final midiArmed = _keyboardMidiInputRouter.isArmed;
+        PopupMenuItem<String> menuRow({
+          Key? key,
+          required String value,
+          required TonaIcon icon,
+          required String label,
+          bool isActive = false,
+        }) => PopupMenuItem<String>(
+          key: key,
+          value: value,
+          height: itemHeight,
+          child: _buildTopMoreMenuRow(studioTheme, icon, label, isActive),
+        );
         return <PopupMenuEntry<String>>[
-          PopupMenuItem<String>(
+          if (isNarrowTablet) ...<PopupMenuEntry<String>>[
+            menuRow(
+              key: const Key('top_bar_toggle_browser_button'),
+              value: 'toggle_browser',
+              icon: TonaIcon.sidebarLeft,
+              label: 'Browser Sidebar',
+              isActive: browserOpen,
+            ),
+            menuRow(
+              key: const Key('top_bar_toggle_detail_button'),
+              value: 'toggle_detail_tray',
+              icon: TonaIcon.bottomDock,
+              label: 'Bottom Detail Tray',
+              isActive: detailOpen,
+            ),
+          ],
+          if (collapseSecondaryPanels) ...<PopupMenuEntry<String>>[
+            menuRow(
+              key: AppConstants.presetSelectorPillKey,
+              value: 'open_presets',
+              icon: TonaIcon.folderPresets,
+              label: 'Presets & Examples...',
+            ),
+            menuRow(
+              key: const Key('top_bar_more_inspector_toggle'),
+              value: 'toggle_inspector',
+              icon: TonaIcon.sidebarRight,
+              label: 'Inspector Panel',
+              isActive: inspectorOpen,
+            ),
+            menuRow(
+              key: const Key('top_bar_more_computer_midi_toggle'),
+              value: 'toggle_computer_midi',
+              icon: TonaIcon.piano,
+              label:
+                  'Computer MIDI Keyboard (C${_keyboardMidiInputRouter.currentOctave})',
+              isActive: midiArmed,
+            ),
+            const PopupMenuDivider(height: 8.0),
+          ],
+          menuRow(
             key: const Key('top_bar_more_new_song'),
             value: 'new_empty_song',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.add,
-              'New Song (Blank)',
-              false,
-            ),
+            icon: TonaIcon.add,
+            label: 'New Song (Blank)',
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_more_projects_manager'),
             value: 'projects_manager',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.folderPresets,
-              'Songs...',
-              false,
-            ),
+            icon: TonaIcon.folderPresets,
+            label: 'Songs...',
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_more_export'),
             value: 'export_project',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.download,
-              'Export Studio...',
-              false,
-            ),
+            icon: TonaIcon.download,
+            label: 'Export Studio...',
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_more_import_midi'),
             value: 'import_midi_append',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.piano,
-              'Import MIDI Tracks (.mid)...',
-              false,
-            ),
+            icon: TonaIcon.piano,
+            label: 'Import MIDI Tracks (.mid)...',
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_more_tap_tempo'),
             value: 'tap_tempo',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.metronome,
-              'Tap Tempo',
-              false,
-            ),
+            icon: TonaIcon.metronome,
+            label: 'Tap Tempo',
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_more_import_vs'),
             value: 'import_vs_file',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.code,
-              'Import .tona Script...',
-              false,
-            ),
+            icon: TonaIcon.code,
+            label: 'Import .tona Script...',
           ),
           const PopupMenuDivider(height: 8.0),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_undo_button'),
             value: 'undo',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.undo,
-              'Undo (${KeymapController.formatDisplayChord('Meta+Z')})',
-              false,
-            ),
+            icon: TonaIcon.undo,
+            label: 'Undo (${KeymapController.formatDisplayChord('Meta+Z')})',
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_redo_button'),
             value: 'redo',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.redo,
-              'Redo (${KeymapController.formatDisplayChord('Shift+Meta+Z')})',
-              false,
-            ),
+            icon: TonaIcon.redo,
+            label:
+                'Redo (${KeymapController.formatDisplayChord('Shift+Meta+Z')})',
           ),
           const PopupMenuDivider(height: 8.0),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_click_button'),
             value: 'metronome',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.metronome,
-              'Metronome Click',
-              metroOn,
-            ),
+            icon: TonaIcon.metronome,
+            label: 'Metronome Click',
+            isActive: metroOn,
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_quantize_selector'),
             value: 'quantize',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.grid,
-              'Quantize: $_activeQuantization',
-              false,
-            ),
+            icon: TonaIcon.grid,
+            label: 'Quantize: $_activeQuantization',
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_snap_button'),
             value: 'snap',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.magnet,
-              'Magnetic Snap',
-              controller.magneticSnapEnabled,
-            ),
+            icon: TonaIcon.magnet,
+            label: 'Magnetic Snap',
+            isActive: controller.magneticSnapEnabled,
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_meter_field'),
             value: 'cycle_meter',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.timeline,
-              'Time Signature: ${controller.transport.timeSignature}',
-              false,
-            ),
+            icon: TonaIcon.timeline,
+            label: 'Time Signature: ${controller.transport.timeSignature}',
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_root_scale_field'),
             value: 'cycle_scale',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.piano,
-              'Key & Scale: $rootLabel $scaleLabel',
-              false,
-            ),
+            icon: TonaIcon.piano,
+            label: 'Key & Scale: $rootLabel $scaleLabel',
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_more_monitor_toggle'),
             value: 'rec_monitor',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.headphones,
-              'Input Monitor: ${controller.inputMonitoringEnabled ? 'On' : 'Off'}',
-              controller.inputMonitoringEnabled,
-            ),
+            icon: TonaIcon.headphones,
+            label:
+                'Input Monitor: ${controller.inputMonitoringEnabled ? 'On' : 'Off'}',
+            isActive: controller.inputMonitoringEnabled,
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_more_count_in_toggle'),
             value: 'rec_count_in',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.metronome,
-              controller.recordCountInBars == 0
-                  ? 'Count-In: Off'
-                  : 'Count-In: ${controller.recordCountInBars} Bar${controller.recordCountInBars == 1 ? '' : 's'}',
-              controller.recordCountInBars > 0,
-            ),
+            icon: TonaIcon.metronome,
+            label:
+                controller.recordCountInBars == 0
+                    ? 'Count-In: Off'
+                    : 'Count-In: ${controller.recordCountInBars} Bar${controller.recordCountInBars == 1 ? '' : 's'}',
+            isActive: controller.recordCountInBars > 0,
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_more_auto_punch_toggle'),
             value: 'rec_auto_punch',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.repeatLoop,
-              'Auto-Punch: ${controller.recordAutoPunchEnabled ? 'Loop Brace' : 'Off'}',
-              controller.recordAutoPunchEnabled,
-            ),
+            icon: TonaIcon.repeatLoop,
+            label:
+                'Auto-Punch: ${controller.recordAutoPunchEnabled ? 'Loop Brace' : 'Off'}',
+            isActive: controller.recordAutoPunchEnabled,
           ),
           if (isCompact)
-            PopupMenuItem<String>(
+            menuRow(
               key: const Key('top_bar_more_latency_comp_toggle'),
               value: 'rec_latency_comp',
-              height: 32.0,
-              child: _buildTopMoreMenuRow(
-                studioTheme,
-                TonaIcon.sliders,
-                'Latency Comp: ${controller.recordLatencyCompOffsetMs >= 0 ? '+' : ''}${controller.recordLatencyCompOffsetMs.toStringAsFixed(0)}ms',
-                controller.recordLatencyCompOffsetMs.abs() >= 0.5,
-              ),
+              icon: TonaIcon.sliders,
+              label:
+                  'Latency Comp: ${controller.recordLatencyCompOffsetMs >= 0 ? '+' : ''}${controller.recordLatencyCompOffsetMs.toStringAsFixed(0)}ms',
+              isActive: controller.recordLatencyCompOffsetMs.abs() >= 0.5,
             ),
           const PopupMenuDivider(height: 8.0),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_independent_audition_toggle'),
             value: 'audition',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              controller.isIndependentAudition
-                  ? TonaIcon.headphones
-                  : TonaIcon.link,
-              'Independent Audition',
-              controller.isIndependentAudition,
-            ),
+            icon:
+                controller.isIndependentAudition
+                    ? TonaIcon.headphones
+                    : TonaIcon.link,
+            label: 'Independent Audition',
+            isActive: controller.isIndependentAudition,
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: AppConstants.sessionHashPillKey,
             value: 'share',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.shareNodes,
-              'Share Session',
-              false,
-            ),
+            icon: TonaIcon.shareNodes,
+            label: 'Share Session',
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_copy_song_link_button'),
             value: 'copy_song_link',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.link,
-              'Copy Song Link',
-              false,
-            ),
+            icon: TonaIcon.link,
+            label: 'Copy Song Link',
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_community_chat_button'),
             value: 'community',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.chatBubble,
-              'Community Chat (${controller.sessionChatMessages.length})',
-              controller.sessionChatMessages.isNotEmpty,
-            ),
+            icon: TonaIcon.chatBubble,
+            label: 'Community Chat (${controller.sessionChatMessages.length})',
+            isActive: controller.sessionChatMessages.isNotEmpty,
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: AppConstants.toggleCoProducerButtonKey,
             value: 'co_producer',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.sparkles,
-              'AI Co-Producer',
-              controller.coProducerDrawerOpen,
-            ),
+            icon: TonaIcon.sparkles,
+            label: 'AI Co-Producer',
+            isActive: controller.coProducerDrawerOpen,
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_history_button'),
             value: 'history',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.timeline,
-              'History & Snapshots',
-              !controller.dockingEngine.isRightCollapsed &&
-                  !controller.coProducerDrawerOpen &&
-                  controller.dockingEngine.activeRightDockTab ==
-                      RightDockTab.history,
-            ),
+            icon: TonaIcon.gitFork,
+            label: 'History & Snapshots',
+            isActive:
+                !controller.dockingEngine.isRightCollapsed &&
+                !controller.coProducerDrawerOpen &&
+                controller.dockingEngine.activeRightDockTab ==
+                    RightDockTab.history,
           ),
-          PopupMenuItem<String>(
+          menuRow(
             key: const Key('top_bar_command_palette_button'),
             value: 'command_palette',
-            height: 32.0,
-            child: _buildTopMoreMenuRow(
-              studioTheme,
-              TonaIcon.search,
-              'Command Palette (${KeymapController.formatDisplayChord('Meta+KeyK')})',
-              false,
-            ),
+            icon: TonaIcon.search,
+            label:
+                'Command Palette (${KeymapController.formatDisplayChord('Meta+KeyK')})',
           ),
           const PopupMenuDivider(height: 8.0),
           PopupMenuItem<String>(
             key: const Key('top_bar_sync_and_cpu_menu_item'),
             enabled: false,
-            height: 32.0,
+            height: itemHeight,
             child: _buildTopMoreSyncAndCpuRow(studioTheme),
           ),
           PopupMenuItem<String>(
             key: const Key('top_bar_peers_menu_item'),
             enabled: false,
-            height: 32.0,
+            height: itemHeight,
             child: _buildTopMorePeersRow(studioTheme),
           ),
         ];
       },
       child: Container(
-        height: 28.0,
-        padding: const EdgeInsets.symmetric(horizontal: 6.0),
+        height:
+            isTouchTablet
+                ? _kTopBarTouchClusterHeight
+                : _kTopBarDesktopClusterHeight,
+        width: isNarrowTablet ? 30.0 : null,
+        padding:
+            isNarrowTablet
+                ? EdgeInsets.zero
+                : EdgeInsets.symmetric(horizontal: isTouchTablet ? 8.0 : 6.0),
         child: Center(
-          widthFactor: 1.0,
+          widthFactor: isNarrowTablet ? null : 1.0,
           child: ExcludeSemantics(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  'More',
-                  style: TextStyle(
-                    fontFamily: AppConstants.monoFontFamily,
-                    fontSize: 10.0,
-                    height: 1.0,
-                    fontWeight: FontWeight.w500,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
-                    color: studioTheme.secondaryText,
-                  ),
-                ),
-                const SizedBox(width: 2.0),
-                TonaSvgIcon(
-                  TonaIcon.chevronDown,
-                  size: 10.0,
-                  color: studioTheme.secondaryText,
-                ),
-              ],
-            ),
+            child:
+                isNarrowTablet
+                    ? TonaSvgIcon(
+                      TonaIcon.moreHoriz,
+                      size: 16.0,
+                      color: studioTheme.secondaryText,
+                    )
+                    : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          'More',
+                          style: TextStyle(
+                            fontFamily: AppConstants.monoFontFamily,
+                            fontSize: isTouchTablet ? 11.0 : 10.0,
+                            height: 1.0,
+                            fontWeight: FontWeight.w500,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                            color: studioTheme.secondaryText,
+                          ),
+                        ),
+                        const SizedBox(width: 2.0),
+                        TonaSvgIcon(
+                          TonaIcon.chevronDown,
+                          size: isTouchTablet ? 12.0 : 10.0,
+                          color: studioTheme.secondaryText,
+                        ),
+                      ],
+                    ),
           ),
         ),
       ),
@@ -735,7 +725,7 @@ extension _TonaStudioTopHeaderMoreMenuExt on _TonaLiveStudioAppState {
       children: <Widget>[
         TonaSvgIcon(
           icon,
-          size: 12.5,
+          size: 14.0,
           color: isActive ? activeCyan : studioTheme.secondaryText,
         ),
         const SizedBox(width: 8.0),

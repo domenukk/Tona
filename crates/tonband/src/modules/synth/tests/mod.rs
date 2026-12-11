@@ -188,20 +188,20 @@ fn test_synth_parameter_mapping() {
     use crate::data_model::NodeState;
     let mut state = SynthState::default();
 
-    for wave_val in [
-        WAVE_SQUARE_VAL,
-        WAVE_TRIANGLE_VAL,
-        WAVE_SINE_VAL,
-        WAVE_SAW_VAL,
-        WAVE_UNKNOWN_VAL,
+    for (wave_val, expected_val) in [
+        (WAVE_SQUARE_VAL, WAVE_SQUARE_VAL),
+        (WAVE_TRIANGLE_VAL, WAVE_TRIANGLE_VAL),
+        (WAVE_SINE_VAL, WAVE_SINE_VAL),
+        (WAVE_SAW_VAL, WAVE_SAW_VAL),
+        (WAVE_UNKNOWN_VAL, WAVE_SINE_VAL),
     ] {
         state.set_parameter(
             SynthNode::PARAM_OSC1_WAVEFORM,
             crate::graph::DataValue::Control(wave_val),
         );
         assert!(
-            (state.osc1_waveform - wave_val).abs() < f32::EPSILON,
-            "Expected osc1_waveform {wave_val}, got {}",
+            (state.osc1_waveform - expected_val).abs() < f32::EPSILON,
+            "Expected osc1_waveform {expected_val} for input {wave_val}, got {}",
             state.osc1_waveform
         );
         let read_back = state
@@ -210,8 +210,8 @@ fn test_synth_parameter_mapping() {
             .as_control()
             .unwrap();
         assert!(
-            (read_back - wave_val).abs() < f32::EPSILON,
-            "Expected read_back {wave_val}, got {read_back}"
+            (read_back - expected_val).abs() < f32::EPSILON,
+            "Expected read_back {expected_val} for input {wave_val}, got {read_back}"
         );
     }
 }

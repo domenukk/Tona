@@ -154,9 +154,9 @@ dependencies = [
 
 [[package]]
 name = "agent-vcs-core"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "92569cc1518ff8d5657f8dc117e9da0dd821c9124c64786e3201c4059560276c"
+checksum = "276d4677f9a16eadc37e798986e058f33cca0c52112b34b2770094909dfe33ef"
 dependencies = [
  "hex",
  "serde",
@@ -4604,9 +4604,9 @@ dependencies = [
 
 [[package]]
 name = "flm-agent"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2bcf8ec0294b6933fc69bc7e1845873d82cbe8b2fbf95af9173cc574b1d04249"
+checksum = "c31557ed6fb96f909e3ba878d4c459339431583518eb7a1260c90f7a24a04555"
 dependencies = [
  "axum",
  "base64 0.23.1",
@@ -4661,9 +4661,9 @@ dependencies = [
 
 [[package]]
 name = "flm-agy-bridge"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4b15a51cff578325545bc749048c2ecfc4328380fa24628c0b63dcd45bd74594"
+checksum = "d9275bec423a843e6baaa71511e9a0a1d385f2b3f62508b19b419965e27b0366"
 dependencies = [
  "agy-bridge",
  "flm-agent",
@@ -4676,9 +4676,9 @@ dependencies = [
 
 [[package]]
 name = "flm-audio"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4cf8ab5f36eb9bc6cdc43fb0db6ec53c9b8bd95a409044902f6cad72893f4f58"
+checksum = "b9e91f6ff276b9eb247f33ccbe7023027a7b662cbea09a751950572090700494"
 dependencies = [
  "bytemuck",
  "flm-common",
@@ -4687,15 +4687,16 @@ dependencies = [
  "flm-tokenizer",
  "gpu-compute",
  "half",
+ "rustfft",
  "tracing",
  "wgsl-tmpl",
 ]
 
 [[package]]
 name = "flm-box"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "55e528b6c82d71053c62fa58a6d5d88c8e5ac9dd02f381fbb29913b9d90a603d"
+checksum = "f3a1fc270e26f1982809dfbedabbd23155e77438fbe0f3d1079fba80e44da1c5"
 dependencies = [
  "agent-vcs-core",
  "base64 0.23.1",
@@ -4717,9 +4718,9 @@ dependencies = [
 
 [[package]]
 name = "flm-common"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57bd89b216d5be9e64ab035ee99a1b4180ce1cdcedc2444e591300dbfb612f53"
+checksum = "76d84daf426f57da8dd7d47d1dc505490c05a7a776d91e98e66ca202b66e4765"
 dependencies = [
  "agent-vcs-core",
  "bytemuck",
@@ -4738,9 +4739,9 @@ dependencies = [
 
 [[package]]
 name = "flm-config"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b17d6f8f70bce53b495d7a14695de850b463f33b42c291db1b16108f7827fef"
+checksum = "92164823cd3ebca5599cc7066c17b4bc6c6fd0e7c45919a82dfe4ae7d05194cc"
 dependencies = [
  "agent-vcs-core",
  "md-tmpl",
@@ -4756,9 +4757,9 @@ dependencies = [
 
 [[package]]
 name = "flm-cpu-kernels"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b5d3d859d2885e374f2fe04d25ae8ea5ffab8fd98ef410ea8405adc85efde00d"
+checksum = "cdc836ed27024ec4c34bcb4f2b363df80abb0c85d06d36df5b04286834b77f53"
 dependencies = [
  "bytemuck",
  "half",
@@ -4769,9 +4770,9 @@ dependencies = [
 
 [[package]]
 name = "flm-get"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5b5ced2f616e1303a18bbf6a66b5aa2344878110fb9aa23a63be64305942864e"
+checksum = "4ed825c41b5958ce7fbd81daf9bb0fb55b8490a5a606f4487a108307fb076e90"
 dependencies = [
  "bytemuck",
  "flm-common",
@@ -4796,9 +4797,9 @@ dependencies = [
 
 [[package]]
 name = "flm-safetensors"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c517514ac0d82345443ae95dce431305da0a7abce62e7cf9079d8f32c4bae983"
+checksum = "015ff6986fc6933045bd2847b0e62702a1f6cc098bfe6d601c90493b550b55f1"
 dependencies = [
  "bytemuck",
  "flm-common",
@@ -4815,9 +4816,9 @@ dependencies = [
 
 [[package]]
 name = "flm-simd"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "55139ff2b921dc03ad02f032567ec7cc5a0ffbc4fbf46158bff8bb2009acb344"
+checksum = "b01e18b657449ce01acb7649a75d509011ed051b86670d2ed976108aebc9782b"
 dependencies = [
  "bytemuck",
  "tracing",
@@ -4826,9 +4827,9 @@ dependencies = [
 
 [[package]]
 name = "flm-tokenizer"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "710b441bdbe4e55982cffe808bf945bfcb845e9604d5f154a8f7dc3227d2236d"
+checksum = "e2cfc51dc28fa68013f0386b7e146f4657fbfb56e59803d2d3e1467b79c392f4"
 dependencies = [
  "bytemuck",
  "flm-common",
@@ -4848,9 +4849,9 @@ dependencies = [
 
 [[package]]
 name = "flm-vcs"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8378062d7e5bfebcd05838d0f79a37681416541e1799afe07140c16b7cb2681c"
+checksum = "cb8c528772143c66e0d869692509a30c08eebdb5c8ded125555179786f769166"
 dependencies = [
  "aes-gcm",
  "agent-vcs-core",
@@ -5537,9 +5538,9 @@ dependencies = [
 
 [[package]]
 name = "gpu-compute"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fd6af20302a77037c266c8b1c460cec35936adf0a2cb09e492e7ea76f8f62c97"
+checksum = "92e05d0b6ef63ae2e649d6da7be1164c69c965b5bd8dce07abfbaba9e8fd38f2"
 dependencies = [
  "ash",
  "blake3",
@@ -5559,9 +5560,9 @@ dependencies = [
 
 [[package]]
 name = "gpu-compute-derive"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bd81c3fd6f7f25f5c731be431c09e156efe09356a6a314e8c2916589b4d396b1"
+checksum = "349bdf03a01b8eb33746723c9f805fc126ba055f551870b589cbd171c8cf8819"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -6401,9 +6402,9 @@ dependencies = [
 
 [[package]]
 name = "jj-tree-sync"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3df7e07180e7292e438965f9350ea790f5377417d692557c44b4736d89e04616"
+checksum = "8298a9447bc5d05d3c690b313310b249f22d7399f5a2c329e55553265af67ce9"
 dependencies = [
  "agent-vcs-core",
  "hex",
@@ -14513,9 +14514,9 @@ dependencies = [
 
 [[package]]
 name = "wgsl-tmpl"
-version = "0.2.0"
+version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e806bc917bd9e2c743aa5799f29dd3ea3cffe7a82d84c67dda99c9cfbe2179d6"
+checksum = "dfc4d4d3db0dbc5ebdd4bdb2ece739028def9cb890023e29e3ec2212fa580d8b"
 dependencies = [
  "thiserror 2.0.21",
  "tmpl-core",

@@ -9,7 +9,7 @@
 
 use tonalang::{
     TestRunner, TestRunnerConfig,
-    analysis::{AudioAnalysisReport, FrequencyBandAnalysis, TonalBalance},
+    analysis::{AudioAnalysisReport, DeliveryTarget, FrequencyBandAnalysis, TonalBalance},
     compile,
     runtime::AudioRuntime,
     test_runner::AudioAssertCriteria,
@@ -261,6 +261,7 @@ fn test_m4_dsp_metrics_clipping_thresholds() {
         processing_budget_warnings: Vec::new(),
         limiter_load_db: None,
         device_translation: None,
+        delivery_target: DeliveryTarget::default(),
     };
     let result = criteria_disallowed.evaluate(&clipped_report, "hot_lead");
     assert!(result.is_err());

@@ -7,19 +7,27 @@
 <h1><code>tonband</code></h1>
 
 <p>
-  Real-time, zero-allocation, <code>#![no_std]</code>-compatible modular DSP audio engine in Rust (<code>MIT OR Apache-2.0</code>) with 159 built-in modules.
+  Real-time, zero-allocation, <code>#![no_std]</code>-compatible modular DSP audio engine in Rust (<code>MIT OR Apache-2.0</code>) with 160 built-in modules.
 </p>
 
 <p>
+  <a href="#architecture">Architecture</a> &middot;
   <a href="#installation">Install</a> &middot;
-  <a href="#capabilities">Capabilities</a> &middot;
   <a href="#cargo-feature-flags">Features</a> &middot;
   <a href="#quick-start-tonbandprelude--embeddedmodulargraph">Quick Start</a>
 </p>
 
 </div>
 
-Targets desktop and mobile apps, games, VST3/CLAP plugins, bare-metal ARM Cortex-M microcontrollers, Node.js, and browser `AudioWorklet` hosts.
+## Architecture
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/domenukk/tona/main/docs/media/svg/tonband_dsp_pipeline.svg" alt="tonband Zero-Allocation Real-Time DSP Pipeline" width="100%" />
+</p>
+
+- **Graph & Zero-Alloc RT**: Off-thread `BackgroundPlanBuilder` (DAG sort, auto PDC, feedback delay), deadline-bounded `AudioThreadPool` + `wide` SIMD, pre-warmed `AudioBufferPool`, O(1) param dispatch, and wait-free `TripleBuffer` meters.
+- **160 Built-In Modules**: Poly/FM/wavetable/granular/vocal/modal synths, WSOLA/PGHI time-stretch samplers, pure-Rust `NeuralAmp` (`.nam`), 12x HIIR oversampled ZDF/ladder/OTA/diode filters, FDN/spring reverbs, tape, dynamics, LUFS/true-peak meters, and `VideoOut`/`OscOut`/`DmxOut`/`ShmOut`/`NetDsp` sinks.
+- **I/O & Targets**: CPAL/ALSA/JACK drivers, MPE v1.1 + `TempoMap`, seekable disk streaming, SHM v2 plugin host IPC, bare-metal Cortex-M `no_std`, C11 header, and npm `tonband` (`AudioWorklet` + Node.js).
 
 ## Installation
 
@@ -40,14 +48,6 @@ For embedded `no_std` targets with the full pure-DSP module registry enabled:
 [dependencies]
 tonband = { version = "0.1", default-features = false, features = ["all_modules"] }
 ```
-
-## Capabilities
-
-- **Modular Audio, MIDI, & Control Graph**: Arbitrary port-to-port audio wiring, sample-accurate MIDI injection, control-rate modulation routes, off-thread topology compilation (`BackgroundPlanBuilder`), deadline-bounded parallel DAG execution (`AudioThreadPool`), feedback-edge one-block delay compensation, automatic plugin delay compensation (PDC), and bypassed pure-FX fast paths.
-- **Zero Steady-State Allocations**: Pre-warmed bucketed buffer pools (`AudioBufferPool`), pre-allocated per-node scratch state, wait-free `TripleBuffer` telemetry, real-time budget monitoring (`ProcessWatchdog`), and dense O(1) parameter and automation dispatch (`resolve_param_index` / `set_node_parameter_fast`) avoid heap allocations during real-time callback rendering.
-- **Hardware I/O, MIDI/MPE, Transport, & Disk Streaming**: Unified `HwDriver` backends (CPAL, optional ALSA and JACK) with full-duplex `RealtimeAudioDriver` and MTDM loopback latency measurement; MPE v1.1 per-note expression, `MidiClockSync`, and soft-takeover `MidiLearnState`; piecewise `TempoMap`, Read/Touch/Latch/Write `AutomationRecorder`, and quantized `SceneSwitch`; seekable `SharedDiskStreamPool` and single-pass multi-stem offline bounce; plus crash-isolated out-of-process plugin scanning (`scan_plugin_out_of_process`) and binary shared-memory v2 plugin host IPC.
-- **159 Built-In DSP Modules**: Polyphonic, FM, wavetable, granular, vocal, and modal synthesizers; multi-zone samplers with WSOLA and STFT time-warp; `NeuralAmp` pure-Rust Neural Amp Modeler (`.nam` v0.5–v0.7, `WaveNet` + LSTM + `A2` planar); ZDF, 4-pole transistor ladder, dual-OTA Sallen-Key, and coupled diode ladder filters with 12th-order HIIR oversampling; FDN and spring reverbs; magnetic tape modeling; delays; compressors, multiband dynamics, and limiters; modulation matrices; ITU-R BS.1770-4 loudness and 4x true-peak meters; and external signal sinks (`VideoOut`, `OscOut`, `DmxOut`, `ShmOut`, `NetDsp`).
-- **Multi-Target Runtime**: Runs with `wide` SIMD and multi-core `AudioThreadPool` on desktop/mobile (MSRV `1.93.1` for default features; `1.95.0` with optional `bevy`; `1.97.0` with optional `jit`, `wasmtime`, or `daw`), compiles without `std` on Cortex-M microcontrollers, and ships as the unscoped `tonband` WebAssembly npm package for Node.js (`>= 20`) and browser `AudioWorkletProcessor` apps.
 
 ## Cargo Feature Flags
 

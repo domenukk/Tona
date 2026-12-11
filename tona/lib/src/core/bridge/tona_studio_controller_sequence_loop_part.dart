@@ -1,8 +1,42 @@
 part of 'tona_studio_controller.dart';
 
 extension TonaStudioControllerSequenceAndLoopExt on TonaStudioController {
+  static const String _harmonyTrackId = 'harmony';
+
   String _normSeqSection(String? raw) =>
       (raw ?? '').replaceFirst('#', '').trim().toLowerCase();
+
+  int _resolveDefaultPlayableMelodicSequenceIndex(
+    List<MelodicSequenceLens> seqs, {
+    bool resetToFirst = false,
+  }) {
+    final baseIndex =
+        resetToFirst
+            ? 0
+            : _selectedMelodicSequenceIndex.clamp(0, seqs.length - 1);
+    if (seqs[baseIndex].instrumentId != _harmonyTrackId) {
+      return baseIndex;
+    }
+    final instIds = <String>{
+      for (final inst in _lens.instruments) inst.instrumentId,
+    };
+    final preferredWithSteps = seqs.indexWhere(
+      (s) =>
+          s.instrumentId != _harmonyTrackId &&
+          instIds.contains(s.instrumentId) &&
+          s.steps.length >= 2,
+    );
+    if (preferredWithSteps >= 0) return preferredWithSteps;
+    final preferredInst = seqs.indexWhere(
+      (s) =>
+          s.instrumentId != _harmonyTrackId && instIds.contains(s.instrumentId),
+    );
+    if (preferredInst >= 0) return preferredInst;
+    final firstNonHarmony = seqs.indexWhere(
+      (s) => s.instrumentId != _harmonyTrackId,
+    );
+    return firstNonHarmony >= 0 ? firstNonHarmony : baseIndex;
+  }
 
   void _capturePinnedMelodicAnchor(int idx) {
     if (idx >= 0 && idx < _lens.melodicSequences.length) {
@@ -44,13 +78,14 @@ extension TonaStudioControllerSequenceAndLoopExt on TonaStudioController {
       _selectedMelodicSequenceIndex =
           resolved >= 0
               ? resolved
-              : _selectedMelodicSequenceIndex.clamp(0, seqs.length - 1);
+              : _resolveDefaultPlayableMelodicSequenceIndex(
+                seqs,
+                resetToFirst: true,
+              );
       _capturePinnedMelodicAnchor(_selectedMelodicSequenceIndex);
     } else {
-      _selectedMelodicSequenceIndex = _selectedMelodicSequenceIndex.clamp(
-        0,
-        seqs.length - 1,
-      );
+      _selectedMelodicSequenceIndex =
+          _resolveDefaultPlayableMelodicSequenceIndex(seqs);
       _capturePinnedMelodicAnchor(_selectedMelodicSequenceIndex);
     }
 
@@ -85,7 +120,8 @@ extension TonaStudioControllerSequenceAndLoopExt on TonaStudioController {
 
     final validTrackIds = <String>{
       for (final inst in _lens.instruments) inst.instrumentId,
-      for (final seq in seqs) seq.instrumentId,
+      for (final seq in seqs)
+        if (seq.instrumentId != _harmonyTrackId) seq.instrumentId,
       for (final drum in drums) drum.instrumentId,
     };
     final curTrack = _selectedInstrumentId;
@@ -93,12 +129,16 @@ extension TonaStudioControllerSequenceAndLoopExt on TonaStudioController {
         (curTrack == null ||
             curTrack.isEmpty ||
             !validTrackIds.contains(curTrack))) {
-      final resolvedTrack =
+      final seqTrackId =
           seqs.isNotEmpty
               ? seqs[_selectedMelodicSequenceIndex].instrumentId
+              : null;
+      final resolvedTrack =
+          (seqTrackId != null && validTrackIds.contains(seqTrackId))
+              ? seqTrackId
               : (_lens.instruments.isNotEmpty
                   ? _lens.instruments.first.instrumentId
-                  : drums.first.instrumentId);
+                  : validTrackIds.first);
       _selectedInstrumentId = resolvedTrack;
       _webAudio.setSelectedTrack(resolvedTrack);
     }

@@ -3,10 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/gestures.dart'
-    show PointerScrollEvent, PointerSignalEvent;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show HardwareKeyboard;
 
 import '../../core/bridge/tona_rust_bridge.dart';
 import '../../core/constants/app_constants.dart';
@@ -18,6 +15,7 @@ import '../export/export_studio_modal.dart'
 import '../preferences/studio_export_file_saver.dart';
 import '../preferences/theme_manager.dart';
 import '../visualizers_and_collab/visualizers_and_collab_panel.dart';
+import 'adaptive_studio_viewport.dart' show StudioViewportTier;
 import 'bottom_detail_tray.dart';
 import 'web_gpu_shader_canvas.dart';
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';

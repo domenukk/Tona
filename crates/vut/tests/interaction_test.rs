@@ -213,10 +213,9 @@ fn test_fader_interaction_zoomed() {
 
     let state = app.world().get::<FaderState>(fader_entity).unwrap();
 
-    // logic: new_val = 0.0 + (- (-0.5 * 2.0) / 1.0) * (10.0 - 0.0)
-    // new_val = (1.0 / 1.0) * 10 = 10.0
+    // Under 2x UiScale zoom, delta_ui = -(-0.5) / 2.0 = 0.25 -> (0.25 / 1.0) * 10.0 = 2.5
     assert!(
-        (state.current - 10.0).abs() < 0.01,
+        (state.current - 2.5).abs() < 0.01,
         "Fader zoomed value not updated correctly, got {}",
         state.current
     );

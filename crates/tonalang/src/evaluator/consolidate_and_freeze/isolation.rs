@@ -30,10 +30,32 @@ use crate::{
     },
 };
 
-fn is_master_or_mixer_sink(id_lower: &str) -> bool {
-    crate::types::constants::is_terminal_node(id_lower)
-        || matches!(id_lower, "__automix" | "__auto_mixer")
-        || id_lower.starts_with("__master_fader")
+fn is_master_or_mixer_sink(id_lower: &str, master_chain: &BTreeSet<String>) -> bool {
+    crate::types::constants::is_master_sink_node(id_lower) || master_chain.contains(id_lower)
+}
+
+fn collect_master_chain_nodes_lower(graph: &crate::types::CompiledGraph) -> BTreeSet<String> {
+    let mut chain = BTreeSet::new();
+    for id in graph.nodes.keys() {
+        let low = id.to_ascii_lowercase();
+        if crate::types::constants::is_master_sink_node(&low) {
+            chain.insert(low);
+        }
+    }
+    let mut grew = true;
+    while grew {
+        grew = false;
+        for c in &graph.connections {
+            if !c.is_modulation && c.target_param.is_none() {
+                let sl = c.source_id.to_ascii_lowercase();
+                let tl = c.target_id.to_ascii_lowercase();
+                if chain.contains(&sl) && chain.insert(tl) {
+                    grew = true;
+                }
+            }
+        }
+    }
+    chain
 }
 
 fn is_return_bus_id(id_lower: &str) -> bool {
@@ -45,6 +67,7 @@ fn is_return_bus_id(id_lower: &str) -> bool {
 fn collect_downstream_track_chain(
     graph: &crate::types::CompiledGraph,
     seeds: &BTreeSet<String>,
+    master_chain: &BTreeSet<String>,
 ) -> BTreeSet<String> {
     let mut owned = seeds.clone();
     for node_name in graph.nodes.keys() {
@@ -68,7 +91,7 @@ fn collect_downstream_track_chain(
                 continue;
             }
             let tl = c.target_id.to_ascii_lowercase();
-            if is_master_or_mixer_sink(&tl)
+            if is_master_or_mixer_sink(&tl, master_chain)
                 || is_return_bus_id(&tl)
                 || tl.contains("_send_")
                 || tl.contains("_prefader_send_")
@@ -90,6 +113,7 @@ fn collect_downstream_track_chain(
 fn collect_upstream_nodes(
     connections: &[crate::types::AudioConnection],
     seeds: &BTreeSet<String>,
+    master_chain: &BTreeSet<String>,
 ) -> BTreeSet<String> {
     let mut visited = seeds.clone();
     let mut frontier: Vec<String> = seeds.iter().cloned().collect();
@@ -100,7 +124,7 @@ fn collect_upstream_nodes(
                 && c.target_id.eq_ignore_ascii_case(&cur)
             {
                 let src = c.source_id.to_ascii_lowercase();
-                if !is_master_or_mixer_sink(&src) && visited.insert(src.clone()) {
+                if !is_master_or_mixer_sink(&src, master_chain) && visited.insert(src.clone()) {
                     frontier.push(src);
                 }
             }
@@ -116,6 +140,7 @@ fn collect_upstream_nodes(
 fn collect_transitive_modulation_sources(
     connections: &[crate::types::AudioConnection],
     targets: &BTreeSet<String>,
+    master_chain: &BTreeSet<String>,
 ) -> BTreeSet<String> {
     let mut mod_seeds = BTreeSet::new();
     for c in connections {
@@ -123,7 +148,7 @@ fn collect_transitive_modulation_sources(
             && targets.contains(&c.target_id.to_ascii_lowercase())
         {
             let src = c.source_id.to_ascii_lowercase();
-            if !is_master_or_mixer_sink(&src) {
+            if !is_master_or_mixer_sink(&src, master_chain) {
                 mod_seeds.insert(src);
             }
         }
@@ -137,7 +162,7 @@ fn collect_transitive_modulation_sources(
         for c in connections {
             if c.target_id.eq_ignore_ascii_case(&cur) {
                 let src = c.source_id.to_ascii_lowercase();
-                if !is_master_or_mixer_sink(&src) && visited.insert(src.clone()) {
+                if !is_master_or_mixer_sink(&src, master_chain) && visited.insert(src.clone()) {
                     frontier.push(src);
                 }
             }
@@ -182,11 +207,12 @@ fn silence_unowned_generators(
 fn prune_unreachable_nodes(
     graph: &mut crate::types::CompiledGraph,
     allowed_nodes: &BTreeSet<String>,
+    master_chain: &BTreeSet<String>,
 ) {
     let mut keep: BTreeSet<String> = allowed_nodes.clone();
     for name in graph.nodes.keys() {
         let low = name.to_ascii_lowercase();
-        if is_master_or_mixer_sink(&low) {
+        if is_master_or_mixer_sink(&low, master_chain) {
             keep.insert(low);
         }
     }
@@ -207,8 +233,8 @@ fn prune_unreachable_nodes(
     graph.connections.retain(|c| {
         let sl = c.source_id.to_ascii_lowercase();
         let tl = c.target_id.to_ascii_lowercase();
-        (keep.contains(&sl) || is_master_or_mixer_sink(&sl))
-            && (keep.contains(&tl) || is_master_or_mixer_sink(&tl))
+        (keep.contains(&sl) || is_master_or_mixer_sink(&sl, master_chain))
+            && (keep.contains(&tl) || is_master_or_mixer_sink(&tl, master_chain))
     });
 }
 
@@ -218,6 +244,7 @@ pub fn isolate_stem_target_in_graph(
     clean: &str,
     stem_idents: &[String],
 ) {
+    let master_chain = collect_master_chain_nodes_lower(graph);
     let clean_low = clean.to_ascii_lowercase();
     let fx_prefix = format!("{clean_low}_fx_");
     let send_sources: Vec<String> = graph
@@ -256,19 +283,22 @@ pub fn isolate_stem_target_in_graph(
                 if !c.is_modulation
                     && c.target_param.is_none()
                     && c.source_id.eq_ignore_ascii_case(&cur)
-                    && !is_master_or_mixer_sink(&tl)
+                    && !is_master_or_mixer_sink(&tl, &master_chain)
                     && chain.insert(tl.clone())
                 {
                     frontier.push(tl);
                 }
             }
         }
-        let allowed_upstream = collect_upstream_nodes(&graph.connections, &chain);
-        let mod_upstream =
-            collect_transitive_modulation_sources(&graph.connections, &allowed_upstream);
+        let allowed_upstream = collect_upstream_nodes(&graph.connections, &chain, &master_chain);
+        let mod_upstream = collect_transitive_modulation_sources(
+            &graph.connections,
+            &allowed_upstream,
+            &master_chain,
+        );
         graph.events.retain(|e| {
             let tl = e.target_id.to_ascii_lowercase();
-            (tl == "master" && e.event_type == EVENT_AUTOMATE)
+            (is_master_or_mixer_sink(&tl, &master_chain) && e.event_type == EVENT_AUTOMATE)
                 || tl == clean_low
                 || tl.starts_with(&bus_prefix)
                 || allowed_upstream.contains(&tl)
@@ -281,12 +311,12 @@ pub fn isolate_stem_target_in_graph(
             let tl = c.target_id.to_ascii_lowercase();
             c.is_modulation
                 || c.target_param.is_some()
-                || !is_master_or_mixer_sink(&tl)
-                || is_master_or_mixer_sink(&c.source_id.to_ascii_lowercase())
+                || !is_master_or_mixer_sink(&tl, &master_chain)
+                || is_master_or_mixer_sink(&c.source_id.to_ascii_lowercase(), &master_chain)
                 || chain.contains(&c.source_id.to_ascii_lowercase())
         });
         silence_unowned_generators(graph, &allowed_upstream, &mod_upstream);
-        prune_unreachable_nodes(graph, &allowed_upstream);
+        prune_unreachable_nodes(graph, &allowed_upstream, &master_chain);
         return;
     }
 
@@ -321,22 +351,23 @@ pub fn isolate_stem_target_in_graph(
         .collect();
     target_roots.extend(frozen_roots);
 
-    let owned_nodes = collect_downstream_track_chain(graph, &target_roots);
+    let owned_nodes = collect_downstream_track_chain(graph, &target_roots, &master_chain);
     let is_bus_target = graph
         .nodes
         .iter()
         .find(|(k, _)| k.eq_ignore_ascii_case(clean))
         .is_some_and(|(_, cfg)| cfg.params.contains_key("bus_members"));
     let allowed = if is_bus_target {
-        collect_upstream_nodes(&graph.connections, &owned_nodes)
+        collect_upstream_nodes(&graph.connections, &owned_nodes, &master_chain)
     } else {
         owned_nodes
     };
 
-    let mod_upstream = collect_transitive_modulation_sources(&graph.connections, &allowed);
+    let mod_upstream =
+        collect_transitive_modulation_sources(&graph.connections, &allowed, &master_chain);
     graph.events.retain(|e| {
         let tl = e.target_id.to_ascii_lowercase();
-        (tl == "master" && e.event_type == EVENT_AUTOMATE)
+        (is_master_or_mixer_sink(&tl, &master_chain) && e.event_type == EVENT_AUTOMATE)
             || allowed.contains(&tl)
             || mod_upstream.contains(&tl)
             || mod_upstream
@@ -352,14 +383,14 @@ pub fn isolate_stem_target_in_graph(
         }
         let sl = c.source_id.to_ascii_lowercase();
         let tl = c.target_id.to_ascii_lowercase();
-        if is_master_or_mixer_sink(&tl) {
-            return allowed.contains(&sl) || is_master_or_mixer_sink(&sl);
+        if is_master_or_mixer_sink(&tl, &master_chain) {
+            return allowed.contains(&sl) || is_master_or_mixer_sink(&sl, &master_chain);
         }
         (allowed.contains(&sl) && allowed.contains(&tl))
             || (mod_upstream.contains(&sl) && mod_upstream.contains(&tl))
     });
     silence_unowned_generators(graph, &allowed, &mod_upstream);
-    prune_unreachable_nodes(graph, &allowed);
+    prune_unreachable_nodes(graph, &allowed, &master_chain);
 }
 
 /// Returns `true` when any `song { }` row on `ident` uses `warp_markers:`, `crossfade:`, or `pan:`.

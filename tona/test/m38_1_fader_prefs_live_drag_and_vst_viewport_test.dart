@@ -14,6 +14,7 @@ import 'package:tona/src/features/studio/docking_layout_engine.dart';
 import 'package:tona/src/features/studio/live_studio_app_shell.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 class _RecordingStudioController extends TonaStudioController {
   _RecordingStudioController({required super.bridge})
@@ -109,6 +110,7 @@ void main() {
             startTelemetryLoop: false,
             restoreFromDisk: false,
           );
+          controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
           controller.setViewMode(StudioViewMode.mix);
 
           await tester.pumpWidget(
@@ -225,6 +227,7 @@ void main() {
             startTelemetryLoop: false,
             restoreFromDisk: false,
           );
+          controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
           await tester.pumpWidget(
             TonaLiveStudioApp(
@@ -445,6 +448,7 @@ void main() {
             startTelemetryLoop: false,
             restoreFromDisk: false,
           );
+          controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
           const samplerScript =
               'bpm: 124\n'
@@ -625,6 +629,7 @@ void main() {
             startTelemetryLoop: false,
             restoreFromDisk: false,
           );
+          controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
           const vstAndDrumScript =
               'bpm: 120\n'

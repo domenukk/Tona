@@ -79,12 +79,35 @@ pub mod constants {
         pub const NODE_MASTER: &str = "out";
         /// Default audio output node name.
         pub const NODE_OUT: &str = "out";
+        /// Auto-inserted default mix-master summing node identifier.
+        pub const NODE_AUTOMIX: &str = "__automix";
+        /// Legacy auto-mixer summing node identifier.
+        pub const NODE_AUTO_MIXER: &str = "__auto_mixer";
+        /// Alias prefix used when a custom `master`/`out` node is wrapped ahead of the safety limiter.
+        pub const NODE_USER_MASTER_PREFIX: &str = "__user_master";
+        /// Alias prefix used for interposed `mix { master ... }` gain faders.
+        pub const NODE_MASTER_FADER_PREFIX: &str = "__master_fader";
 
         /// Returns true if the node name represents a terminal audio output sink.
         #[must_use]
         pub fn is_terminal_node(name: &str) -> bool {
             let lower = name.trim().to_ascii_lowercase();
             matches!(lower.as_str(), "out" | "master" | "main" | "dac" | "output")
+        }
+
+        /// Returns true if `name` is a master/mixer audio sink node.
+        ///
+        /// Matches terminal sinks, auto-mixers, wrapped custom masters (`__user_master*`), and
+        /// interposed master faders (`__master_fader*`).
+        #[must_use]
+        pub fn is_master_sink_node(name: &str) -> bool {
+            let lower = name.trim().to_ascii_lowercase();
+            is_terminal_node(&lower)
+                || matches!(lower.as_str(), NODE_AUTOMIX | NODE_AUTO_MIXER)
+                || lower == NODE_USER_MASTER_PREFIX
+                || lower.starts_with("__user_master_")
+                || lower == NODE_MASTER_FADER_PREFIX
+                || lower.starts_with("__master_fader_")
         }
 
         // Standard drum and instrument node IDs

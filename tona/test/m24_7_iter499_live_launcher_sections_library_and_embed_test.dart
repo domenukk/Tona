@@ -13,6 +13,7 @@ import 'package:tona/src/features/studio/center_primary_workspace.dart';
 import 'package:tona/src/features/studio/web_embed_player_card.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 Future<void> _configureViewport(WidgetTester tester, Size size) async {
   await tester.binding.setSurfaceSize(size);
@@ -91,6 +92,7 @@ void main() {
         startTelemetryLoop: false,
         restoreFromDisk: false,
       );
+      controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
       controller.setViewMode(StudioViewMode.live);
       controller.selectInstrument('sub');
       await tester.pump();
@@ -250,6 +252,7 @@ void main() {
         startTelemetryLoop: false,
         restoreFromDisk: false,
       );
+      controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
       const theme = StudioThemeData.abletonLight;
       controller.themeManager.setTheme(StudioThemeMode.abletonLight);
@@ -371,6 +374,7 @@ arp_lead = PolySynth(waveform: #saw, cutoff: 900hz, res: 0.25)
         startTelemetryLoop: false,
         restoreFromDisk: false,
       );
+      controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
       controller.jumpToSection('#intro');
       await tester.pump();
 

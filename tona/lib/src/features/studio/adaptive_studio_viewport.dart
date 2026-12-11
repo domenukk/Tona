@@ -502,9 +502,13 @@ class _AdaptiveStudioViewportState extends State<AdaptiveStudioViewport> {
                         onTap:
                             () => setState(() {
                               closeCodeIfOpen();
-                              if (surface == CompactThumbSurface.timeline &&
-                                  ctrl.viewMode != StudioViewMode.arrange) {
-                                ctrl.setViewMode(StudioViewMode.arrange);
+                              if (surface == CompactThumbSurface.timeline) {
+                                if (ctrl.videoStageMode) {
+                                  ctrl.setVideoStageMode(false);
+                                }
+                                if (ctrl.viewMode != StudioViewMode.arrange) {
+                                  ctrl.setViewMode(StudioViewMode.arrange);
+                                }
                               }
                               _compactSurface = surface;
                             }),
@@ -525,7 +529,7 @@ class _AdaptiveStudioViewportState extends State<AdaptiveStudioViewport> {
                             children: <Widget>[
                               TonaAnimatedSvgIcon(
                                 surface.icon,
-                                size: 16.5,
+                                size: 18.0,
                                 color:
                                     isSelected
                                         ? activeCyan
@@ -598,6 +602,7 @@ class _AdaptiveStudioViewportState extends State<AdaptiveStudioViewport> {
         isLightMode ? const Color(0xFF0369A1) : AppConstants.accentCyan;
     final activeTeal =
         isLightMode ? const Color(0xFF0F766E) : AppConstants.accentTeal;
+    final isNarrowPhone = MediaQuery.sizeOf(context).width < 380.0;
     final appBarBg =
         isLightMode
             ? Color.lerp(studioTheme.surface, studioTheme.card, 0.35)!
@@ -629,7 +634,9 @@ class _AdaptiveStudioViewportState extends State<AdaptiveStudioViewport> {
           child: Container(
             key: Key('mobile_app_bar_pill_box_$label'),
             height: 26,
-            padding: const EdgeInsets.symmetric(horizontal: 4.0),
+            padding: EdgeInsets.symmetric(
+              horizontal: isNarrowPhone ? 3.0 : 4.0,
+            ),
             decoration: BoxDecoration(
               color: bg ?? studioTheme.card,
               borderRadius: BorderRadius.circular(5.0),
@@ -643,8 +650,8 @@ class _AdaptiveStudioViewportState extends State<AdaptiveStudioViewport> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  TonaSvgIcon(icon, size: 10.5, color: color),
-                  const SizedBox(width: 2.0),
+                  TonaSvgIcon(icon, size: 12.0, color: color),
+                  SizedBox(width: isNarrowPhone ? 1.5 : 3.0),
                   Text(label, style: _monoBadgeTextStyle(color)),
                 ],
               ),
@@ -849,81 +856,74 @@ class _AdaptiveStudioViewportState extends State<AdaptiveStudioViewport> {
                   const SizedBox(width: 2.5),
                   buildPill(
                     key: const Key('mobile_app_bar_more_button'),
-                    icon: TonaIcon.widgets,
+                    icon: TonaIcon.moreHoriz,
                     label: 'More',
                     color: studioTheme.secondaryText,
                     onTap: () => _showMobileMoreSheet(context),
                     onDoubleTap:
                         () => setState(() => _isMobileDeviceDrawerOpen = true),
                   ),
-                  const SizedBox(width: 2.5),
-                  AnimatedBuilder(
-                    animation: ctrl,
-                    builder: (BuildContext context, _) {
-                      final isPlaying = ctrl.isPlaying;
-                      return TonaZeroLatencyTap.ink(
-                        gestureKey: const Key(
-                          'mobile_app_bar_play_pause_button',
-                        ),
-                        borderRadius: BorderRadius.circular(5.0),
-                        onTap:
-                            () => ctrl.triggerSynchronizedTransport(
-                              state:
-                                  ctrl.isPlaying
-                                      ? CollabTransportSyncState.paused
-                                      : CollabTransportSyncState.playing,
-                              anchorBeat: ctrl.currentBeat,
-                            ),
-                        onDoubleTap: () {
-                          ctrl.triggerSynchronizedTransport(
-                            state: CollabTransportSyncState.stopped,
-                            anchorBeat: 0.0,
-                          );
-                          ctrl.seekToBeat(0.0);
-                        },
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minWidth: 40.0,
-                            minHeight: 40.0,
-                          ),
-                          child: Center(
-                            widthFactor: 1.0,
-                            child: Container(
-                              width: 26.0,
-                              height: 26.0,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color:
-                                    isPlaying
-                                        ? activeCyan.withValues(alpha: 0.18)
-                                        : studioTheme.card,
-                                borderRadius: BorderRadius.circular(5.0),
-                                border:
-                                    isPlaying
-                                        ? Border.all(
-                                          color: activeCyan,
-                                          width: 0.8,
-                                        )
-                                        : null,
-                              ),
-                              child: TonaAnimatedSvgIcon(
-                                isPlaying ? TonaIcon.pause : TonaIcon.play,
-                                color:
-                                    isPlaying
-                                        ? activeCyan
-                                        : studioTheme.secondaryText,
-                                size: 13.0,
-                                active: isPlaying,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
                 ],
               ),
             ),
+          ),
+          const SizedBox(width: 2.0),
+          AnimatedBuilder(
+            animation: ctrl,
+            builder: (BuildContext context, _) {
+              final isPlaying = ctrl.isPlaying;
+              return TonaZeroLatencyTap.ink(
+                gestureKey: const Key('mobile_app_bar_play_pause_button'),
+                borderRadius: BorderRadius.circular(5.0),
+                onTap:
+                    () => ctrl.triggerSynchronizedTransport(
+                      state:
+                          ctrl.isPlaying
+                              ? CollabTransportSyncState.paused
+                              : CollabTransportSyncState.playing,
+                      anchorBeat: ctrl.currentBeat,
+                    ),
+                onDoubleTap: () {
+                  ctrl.triggerSynchronizedTransport(
+                    state: CollabTransportSyncState.stopped,
+                    anchorBeat: 0.0,
+                  );
+                  ctrl.seekToBeat(0.0);
+                },
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minWidth: isNarrowPhone ? 34.0 : 40.0,
+                    minHeight: 40.0,
+                  ),
+                  child: Center(
+                    widthFactor: 1.0,
+                    child: Container(
+                      width: 28.0,
+                      height: 26.0,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color:
+                            isPlaying
+                                ? activeCyan.withValues(alpha: 0.18)
+                                : studioTheme.card,
+                        borderRadius: BorderRadius.circular(5.0),
+                        border:
+                            isPlaying
+                                ? Border.all(color: activeCyan, width: 0.8)
+                                : null,
+                      ),
+                      child: TonaAnimatedSvgIcon(
+                        isPlaying ? TonaIcon.pause : TonaIcon.play,
+                        color:
+                            isPlaying ? activeCyan : studioTheme.secondaryText,
+                        size: 14.0,
+                        active: isPlaying,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),

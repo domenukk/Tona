@@ -26,7 +26,7 @@ use crate::{
     theme::{InkRole, RadiusRole, SurfaceRole, ThemedStyle},
     touch::{
         HapticRequest, TouchGestureArena, TouchTargetMinimum, is_touch_visible,
-        logical_node_contains_with_slop, logical_node_rect,
+        window_node_contains_with_slop, window_node_rect,
     },
     widget::Widget,
     widgets::UserManipulating,
@@ -243,12 +243,13 @@ fn apply_fraction_to_thumb(
 fn resolve_track_fraction(
     track_ent: Entity,
     pointer_pos: Vec2,
+    ui_scale: Option<&UiScale>,
     rel_q: &Query<'_, '_, &RelativeCursorPosition>,
     geom_q: &Query<'_, '_, (&ComputedNode, &UiGlobalTransform)>,
 ) -> Option<f32> {
     if pointer_pos.x.is_finite()
         && let Some((tl, sz)) = match geom_q.get(track_ent) {
-            Ok((comp, ugt)) => logical_node_rect(comp, ugt),
+            Ok((comp, ugt)) => window_node_rect(comp, ugt, ui_scale),
             Err(err) => {
                 tracing::trace!("RangeSlider track {track_ent:?} missing layout geometry: {err}");
                 None
@@ -321,6 +322,7 @@ fn attach_range_track_observers(
         move |mut trigger: On<'_, '_, PointerPress>,
               rel_q: Query<'_, '_, &RelativeCursorPosition>,
               geom_q: Query<'_, '_, (&ComputedNode, &UiGlobalTransform)>,
+              ui_scale: Option<Res<'_, UiScale>>,
               time: Option<Res<'_, Time>>,
               focus_mgr: Option<ResMut<'_, FocusManager>>,
               mut st_q: RangeOwnerMutQuery<'_, '_>,
@@ -358,9 +360,13 @@ fn attach_range_track_observers(
                 }
                 rt.last_tap_secs = Some(now);
             }
-            if let Some(t) =
-                resolve_track_fraction(track_ent, trigger.pointer.position, &rel_q, &geom_q)
-            {
+            if let Some(t) = resolve_track_fraction(
+                track_ent,
+                trigger.pointer.position,
+                ui_scale.as_deref(),
+                &rel_q,
+                &geom_q,
+            ) {
                 apply_fraction_to_thumb(
                     &mut st,
                     &mut rt,
@@ -376,12 +382,18 @@ fn attach_range_track_observers(
         move |mut trigger: On<'_, '_, PointerDrag>,
               rel_q: Query<'_, '_, &RelativeCursorPosition>,
               geom_q: Query<'_, '_, (&ComputedNode, &UiGlobalTransform)>,
+              ui_scale: Option<Res<'_, UiScale>>,
               mut st_q: RangeOwnerMutQuery<'_, '_>,
               mut commands: Commands<'_, '_>| {
             trigger.propagate(false);
             if let Ok((mut st, mut rt, mut a11y)) = st_q.get_mut(owner)
-                && let Some(t) =
-                    resolve_track_fraction(track_ent, trigger.pointer.position, &rel_q, &geom_q)
+                && let Some(t) = resolve_track_fraction(
+                    track_ent,
+                    trigger.pointer.position,
+                    ui_scale.as_deref(),
+                    &rel_q,
+                    &geom_q,
+                )
             {
                 apply_fraction_to_thumb(
                     &mut st,
@@ -591,6 +603,7 @@ type RangeTrackQuery<'w, 's> = Query<
 pub struct RangeSliderTouchEnv<'w, 's> {
     arena: Option<ResMut<'w, TouchGestureArena>>,
     time: Option<Res<'w, Time>>,
+    ui_scale: Option<Res<'w, UiScale>>,
     focus_mgr: Option<ResMut<'w, FocusManager>>,
     haptics: Option<MessageWriter<'w, HapticRequest>>,
     commands: Commands<'w, 's>,
@@ -635,14 +648,15 @@ pub fn handle_range_slider_touch_capture(
                 {
                     continue;
                 }
+                let us = env.ui_scale.as_deref();
                 let best = tracks
                     .iter()
                     .filter(|(_, c, gt, n, v)| {
                         is_touch_visible(*n, *v)
-                            && logical_node_contains_with_slop(pos, c, gt, MIN_TOUCH_TARGET_PX)
+                            && window_node_contains_with_slop(pos, c, gt, us, MIN_TOUCH_TARGET_PX)
                     })
                     .filter_map(|(m, c, gt, _, _)| {
-                        let (tl, sz) = logical_node_rect(c, gt)?;
+                        let (tl, sz) = window_node_rect(c, gt, us)?;
                         Some((m.0, (pos.y - (tl.y + sz.y * 0.5)).abs()))
                     })
                     .min_by(|a, b| a.1.total_cmp(&b.1));
@@ -665,7 +679,8 @@ pub fn handle_range_slider_touch_capture(
                     if rt.active_touch != Some(ev.id) {
                         continue;
                     }
-                    let Some((tl, sz)) = logical_node_rect(comp, ugt) else {
+                    let Some((tl, sz)) = window_node_rect(comp, ugt, env.ui_scale.as_deref())
+                    else {
                         break;
                     };
                     if env
@@ -753,7 +768,7 @@ pub fn handle_range_slider_touch_capture(
                             .arena
                             .as_deref()
                             .is_some_and(|ar| ar.is_claimed_by_other(key, owner))
-                        && let Some((tl, sz)) = logical_node_rect(comp, ugt)
+                        && let Some((tl, sz)) = window_node_rect(comp, ugt, env.ui_scale.as_deref())
                     {
                         if let Some(fm) = env.focus_mgr.as_deref_mut() {
                             set_focus_from_pointer(fm, &mut env.commands, owner);

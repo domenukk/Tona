@@ -37,7 +37,28 @@ type SvgNodeQuery<'w, 's> = Query<
     ),
 >;
 
-/// Internal system parameter bundling theme, scope, and text-direction lookups for vector widgets.
+/// Tracks continuous [`UiScale`] zoom sweeps for deferred crisp SVG re-rasterization.
+///
+/// Allows static [`SvgSurface`] widgets to stretch their already-bound GPU textures during active
+/// multi-frame zoom animations (with octave LOD steps past `2x`) and crisp-rasterize once at
+/// exact 1:1 physical pixels when zoom settles.
+#[derive(Resource, Debug, Default, Clone, Copy)]
+pub struct SvgZoomSettleState {
+    last_ui_scale_bits: Option<u32>,
+    consecutive_scale_frames: u8,
+    settle_frames_remaining: u8,
+}
+
+impl SvgZoomSettleState {
+    /// Returns `true` while a deferred crisp 1:1 SVG re-rasterization is awaiting [`UiScale`] settle.
+    #[inline]
+    #[must_use]
+    pub const fn is_settling(&self) -> bool {
+        self.settle_frames_remaining > 0
+    }
+}
+
+/// Internal system parameter bundling theme, scope, [`UiScale`], and text-direction lookups for vector widgets.
 #[derive(bevy::ecs::system::SystemParam)]
 pub struct SvgThemeEnv<'w, 's> {
     active_theme: Option<Res<'w, ActiveTheme>>,
@@ -47,6 +68,7 @@ pub struct SvgThemeEnv<'w, 's> {
     parents: Query<'w, 's, &'static ChildOf>,
     changed_scopes: Query<'w, 's, Entity, Changed<ThemeScope>>,
     direction: Option<Res<'w, TextDirectionRes>>,
+    ui_scale: Option<Res<'w, UiScale>>,
 }
 
 impl core::fmt::Debug for SvgThemeEnv<'_, '_> {
@@ -133,18 +155,51 @@ pub fn sync_svg_surfaces(
     svg_assets: Option<Res<'_, Assets<SvgAsset>>>,
     mut images: ResMut<'_, Assets<Image>>,
     mut cache: ResMut<'_, SvgRasterCache>,
+    mut zoom_settle: Option<ResMut<'_, SvgZoomSettleState>>,
     mut query: SvgNodeQuery<'_, '_>,
 ) {
+    let cur_scale_bits = crate::touch::sanitize_ui_scale(env.ui_scale.as_deref()).to_bits();
+    let (continuous_zoom_in_flight, just_settled) = if let Some(ref mut zs) = zoom_settle {
+        let scale_changed = match zs.as_ref().last_ui_scale_bits {
+            None => {
+                zs.last_ui_scale_bits = Some(cur_scale_bits);
+                false
+            }
+            Some(prev) if prev != cur_scale_bits => {
+                zs.last_ui_scale_bits = Some(cur_scale_bits);
+                zs.consecutive_scale_frames =
+                    zs.as_ref().consecutive_scale_frames.saturating_add(1);
+                true
+            }
+            Some(_) => {
+                if zs.as_ref().consecutive_scale_frames != 0 {
+                    zs.consecutive_scale_frames = 0;
+                }
+                false
+            }
+        };
+        let in_flight = scale_changed && zs.as_ref().consecutive_scale_frames >= 2;
+        let settled_now = !scale_changed && zs.as_ref().settle_frames_remaining == 1;
+        if !scale_changed && zs.as_ref().settle_frames_remaining > 0 {
+            zs.settle_frames_remaining -= 1;
+        }
+        (in_flight, settled_now)
+    } else {
+        (false, false)
+    };
+
     let assets_changed = asset_events.as_mut().is_some_and(|r| r.read().count() > 0);
     let global_dirty = env.is_global_dirty() || assets_changed;
     let is_rtl = env.is_rtl();
+    let mut deferred_any = false;
 
     for (entity, mut surf, computed, mut img_node, sub_op, scope) in &mut query {
         let local_dirty = surf.is_changed()
             || computed.is_changed()
             || sub_op.as_ref().is_some_and(DetectChanges::is_changed)
             || scope.as_ref().is_some_and(DetectChanges::is_changed);
-        if !global_dirty && !local_dirty {
+        let settle_dirty = just_settled && surf.as_ref().last_key.is_some();
+        if !global_dirty && !local_dirty && !settle_dirty {
             continue;
         }
         let s_ref = surf.as_ref();
@@ -195,6 +250,32 @@ pub fn sync_svg_surfaces(
             continue;
         }
 
+        // During multi-frame smooth `UiScale` zoom sweeps, avoid re-parsing XML and CPU-rasterizing
+        // every intermediate 1-px step unless already cached or crossing a 2x octave boundary.
+        if continuous_zoom_in_flight
+            && !cache.contains_live(&key, &images)
+            && let Some(prev_key) = s_ref.last_key
+            && prev_key.content_hash == key.content_hash
+            && prev_key.current_color == key.current_color
+            && prev_key.fit == key.fit
+            && images.contains(&img_node.as_ref().image)
+        {
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "Clamped u32 <= 2048 is exact in f32"
+            )]
+            let rw = (w as f32) / (prev_key.width_px.max(1) as f32);
+            #[expect(
+                clippy::cast_precision_loss,
+                reason = "Clamped u32 <= 2048 is exact in f32"
+            )]
+            let rh = (h as f32) / (prev_key.height_px.max(1) as f32);
+            deferred_any = true;
+            if (0.5..=2.0).contains(&rw) && (0.5..=2.0).contains(&rh) {
+                continue;
+            }
+        }
+
         let fit = s_ref.fit;
         let handle_opt = cache.get_or_insert(key, &mut images, || match &s_ref.source {
             SvgSource::Markup { svg, .. } => rasterize_svg_bytes(svg.as_bytes(), w, h, cc, fit),
@@ -211,6 +292,13 @@ pub fn sync_svg_surfaces(
             }
             surf.last_key = Some(key);
         }
+    }
+
+    if deferred_any
+        && let Some(ref mut zs) = zoom_settle
+        && zs.as_ref().settle_frames_remaining != 2
+    {
+        zs.settle_frames_remaining = 2;
     }
 }
 

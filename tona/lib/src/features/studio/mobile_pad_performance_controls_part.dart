@@ -26,9 +26,18 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
           0.0,
           1.0,
         );
+        final double viewportW = MediaQuery.sizeOf(context).width;
+        final double rowHPad = viewportW < 372.0 ? 2.0 : 8.0;
+        final double knobWidth =
+            viewportW < 372.0
+                ? ((viewportW - 12.0 - rowHPad * 2.0 - 2.0) / 4.0).clamp(
+                  70.0,
+                  84.0,
+                )
+                : 84.0;
         return Container(
           key: const Key('mobile_macro_knob_row'),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          padding: EdgeInsets.symmetric(horizontal: rowHPad, vertical: 4),
           decoration: BoxDecoration(
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(5.0),
@@ -39,36 +48,33 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
             children: <Widget>[
               _buildMacroKnob(
                 key: const Key('mobile_macro_knob_cutoff'),
+                width: knobWidth,
                 label: 'Cutoff',
                 valueText: MobilePadPerformanceView.formatCutoffReadout(rawCut),
                 normValue: normCut,
                 accentColor: AppConstants.accentCyan,
                 onReset: () {
                   if (ctrl == null) return;
-                  ctrl.updateActiveTrackFilterCutoffHz(
-                    1000.0,
-                    trackId: selTrack,
-                  );
+                  ctrl.setFilterCutoff(1000.0, trackId: selTrack);
                   _refreshPadState(() {});
                 },
                 onDelta: (double dy) {
                   if (ctrl == null) return;
-                  final curCutHz = (ctrl
-                              .cutoffLensForTrack(selTrack)
-                              ?.frequencyHzValue ??
-                          ctrl.activeCutoffLens?.frequencyHzValue ??
-                          ctrl.activeTrackFilterCutoffHz)
-                      .clamp(20.0, 20000.0);
+                  final curCutHz = ctrl.activeTrackFilterCutoffHz.clamp(
+                    20.0,
+                    20000.0,
+                  );
                   final curNorm = (math.log(curCutHz / 20.0) / math.log(1000.0))
                       .clamp(0.0, 1.0);
                   final nextNorm = (curNorm - dy * 0.006).clamp(0.0, 1.0);
                   final next = 20.0 * math.pow(1000.0, nextNorm).toDouble();
-                  ctrl.updateActiveTrackFilterCutoffHz(next, trackId: selTrack);
+                  ctrl.setFilterCutoff(next, trackId: selTrack);
                   _refreshPadState(() {});
                 },
               ),
               _buildMacroKnob(
                 key: const Key('mobile_macro_knob_resonance'),
+                width: knobWidth,
                 label: 'Res',
                 valueText: '${(normRes * 100).round()}%',
                 normValue: normRes,
@@ -91,6 +97,7 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
               ),
               _buildMacroKnob(
                 key: const Key('mobile_macro_knob_drive'),
+                width: knobWidth,
                 label: 'Drive',
                 valueText:
                     '${((ctrl?.activeDeviceDrive ?? 0.0) * 100).round()}%',
@@ -111,6 +118,7 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
               ),
               _buildMacroKnob(
                 key: const Key('mobile_macro_knob_mix'),
+                width: knobWidth,
                 label: 'Mix',
                 valueText:
                     '${((ctrl?.activeDeviceReverbMix ?? 0.2) * 100).round()}%',
@@ -138,6 +146,7 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
 
   Widget _buildMacroKnob({
     required Key key,
+    double width = 84.0,
     required String label,
     required String valueText,
     required double normValue,
@@ -161,7 +170,7 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
       onDoubleTap: onReset,
       onVerticalDragUpdate: (DragUpdateDetails d) => onDelta(d.delta.dy),
       child: SizedBox(
-        width: 84.0,
+        width: width,
         height: 44.0,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2.0, vertical: 2.0),
@@ -418,9 +427,10 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
             _studioTheme.mode == StudioThemeMode.abletonLight ||
             _studioTheme.background.computeLuminance() > 0.45;
 
-        const double thumbMixerStripHeight = 102.0;
+        const double thumbMixerStripHeight = 118.0;
         const double thumbLabelTouchHeight = 32.0;
-        const double thumbFaderVisualWidth = 15.0;
+        const double thumbFaderVisualWidth = 22.0;
+        const double thumbFaderCapHeight = 7.0;
         const double thumbFaderMinTouchWidth = 36.0;
         return Container(
           key: const Key('mobile_thumb_mixer_strip'),
@@ -434,7 +444,7 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
           child: Row(
             children: <Widget>[
               Expanded(
-                child: ClipRect(
+                child: HorizontalEdgeFadeMask(
                   child: LayoutBuilder(
                     builder: (BuildContext context, BoxConstraints stripBox) {
                       final availW =
@@ -635,8 +645,34 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
                                                 _refreshPadState(() {});
                                               }
 
-                                              final unityFromBottom =
-                                                  (h - 1.6) * 0.68;
+                                              final isDraggingCh =
+                                                  _draggingThumbTrackId ==
+                                                  ch.trackId;
+                                              final double unityFromBottom =
+                                                  ((h - 1.6) * 0.68)
+                                                      .clamp(
+                                                        2.0,
+                                                        math.max(2.0, h - 4.0),
+                                                      )
+                                                      .toDouble();
+                                              final double fillH =
+                                                  (h * ch.level)
+                                                      .clamp(2.0, h)
+                                                      .toDouble();
+                                              final double capBottom =
+                                                  (fillH -
+                                                          thumbFaderCapHeight *
+                                                              0.5)
+                                                      .clamp(
+                                                        1.0,
+                                                        math.max(
+                                                          1.0,
+                                                          h -
+                                                              thumbFaderCapHeight -
+                                                              1.0,
+                                                        ),
+                                                      )
+                                                      .toDouble();
 
                                               return TonaZeroLatencyTap(
                                                 gestureKey: Key(
@@ -661,81 +697,161 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
                                                         applyThumbDrag(
                                                           d.localPosition.dy,
                                                         ),
+                                                onVerticalDragStart:
+                                                    (_) => _refreshPadState(
+                                                      () =>
+                                                          _draggingThumbTrackId =
+                                                              ch.trackId,
+                                                    ),
                                                 onVerticalDragUpdate:
                                                     (DragUpdateDetails d) =>
                                                         applyThumbDrag(
                                                           d.localPosition.dy,
                                                         ),
+                                                onVerticalDragEnd:
+                                                    (_) => _refreshPadState(
+                                                      () =>
+                                                          _draggingThumbTrackId =
+                                                              null,
+                                                    ),
+                                                onVerticalDragCancel:
+                                                    () => _refreshPadState(
+                                                      () =>
+                                                          _draggingThumbTrackId =
+                                                              null,
+                                                    ),
                                                 child: SizedBox(
                                                   width: math.max(
                                                     thumbFaderMinTouchWidth,
                                                     colW - 2.0,
                                                   ),
+                                                  height: h,
                                                   child: Center(
-                                                    child: Container(
+                                                    child: SizedBox(
                                                       width:
                                                           thumbFaderVisualWidth,
-                                                      clipBehavior:
-                                                          Clip.hardEdge,
-                                                      decoration: BoxDecoration(
-                                                        color:
-                                                            _studioTheme
-                                                                .surface,
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              5.0,
-                                                            ),
-                                                        border: Border.all(
+                                                      height: h,
+                                                      child: Container(
+                                                        clipBehavior:
+                                                            Clip.hardEdge,
+                                                        decoration: BoxDecoration(
                                                           color:
-                                                              effectiveChColor
-                                                                  .withValues(
-                                                                    alpha: 0.42,
+                                                              isLightMode
+                                                                  ? _studioTheme
+                                                                      .card
+                                                                  : const Color(
+                                                                    0xFF0E131D,
                                                                   ),
-                                                          width: 0.8,
-                                                        ),
-                                                      ),
-                                                      child: Stack(
-                                                        alignment:
-                                                            Alignment
-                                                                .bottomCenter,
-                                                        children: <Widget>[
-                                                          Positioned(
-                                                            left: 1.5,
-                                                            right: 1.5,
-                                                            bottom:
-                                                                unityFromBottom,
-                                                            child: Container(
-                                                              height: 1.0,
-                                                              color: _studioTheme
-                                                                  .secondaryText
-                                                                  .withValues(
-                                                                    alpha: 0.38,
-                                                                  ),
-                                                            ),
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                5.0,
+                                                              ),
+                                                          border: Border.all(
+                                                            color:
+                                                                isDraggingCh
+                                                                    ? effectiveChColor
+                                                                    : _studioTheme
+                                                                        .divider
+                                                                        .withValues(
+                                                                          alpha:
+                                                                              0.75,
+                                                                        ),
+                                                            width: 0.8,
                                                           ),
-                                                          FractionallySizedBox(
-                                                            heightFactor:
-                                                                ch.level,
-                                                            widthFactor: 1.0,
-                                                            child: Container(
-                                                              decoration: BoxDecoration(
-                                                                color: effectiveChColor.withValues(
-                                                                  alpha:
-                                                                      isLightMode
-                                                                          ? 0.42
-                                                                          : 0.38,
-                                                                ),
-                                                                border: Border(
-                                                                  top: BorderSide(
-                                                                    color:
-                                                                        effectiveChColor,
-                                                                    width: 2.2,
+                                                        ),
+                                                        child: Stack(
+                                                          fit: StackFit.expand,
+                                                          children: <Widget>[
+                                                            Positioned(
+                                                              left: 0,
+                                                              right: 0,
+                                                              bottom: 0,
+                                                              height: fillH,
+                                                              child: Container(
+                                                                decoration: BoxDecoration(
+                                                                  color: effectiveChColor.withValues(
+                                                                    alpha:
+                                                                        isDraggingCh
+                                                                            ? 0.48
+                                                                            : (isLightMode
+                                                                                ? 0.34
+                                                                                : 0.30),
                                                                   ),
                                                                 ),
                                                               ),
                                                             ),
-                                                          ),
-                                                        ],
+                                                            Positioned(
+                                                              left: 2.0,
+                                                              right: 2.0,
+                                                              bottom:
+                                                                  unityFromBottom,
+                                                              child: Container(
+                                                                height: 1.0,
+                                                                color: _studioTheme
+                                                                    .secondaryText
+                                                                    .withValues(
+                                                                      alpha:
+                                                                          0.45,
+                                                                    ),
+                                                              ),
+                                                            ),
+                                                            Positioned(
+                                                              left: 1.5,
+                                                              right: 1.5,
+                                                              bottom: capBottom,
+                                                              height:
+                                                                  thumbFaderCapHeight,
+                                                              child: Container(
+                                                                decoration: BoxDecoration(
+                                                                  color:
+                                                                      isDraggingCh
+                                                                          ? Colors
+                                                                              .white
+                                                                          : effectiveChColor,
+                                                                  borderRadius:
+                                                                      BorderRadius.circular(
+                                                                        5.0,
+                                                                      ),
+                                                                  boxShadow:
+                                                                      isDraggingCh
+                                                                          ? <
+                                                                            BoxShadow
+                                                                          >[
+                                                                            BoxShadow(
+                                                                              color: effectiveChColor.withValues(
+                                                                                alpha:
+                                                                                    0.65,
+                                                                              ),
+                                                                              blurRadius:
+                                                                                  6.0,
+                                                                            ),
+                                                                          ]
+                                                                          : null,
+                                                                ),
+                                                                alignment:
+                                                                    Alignment
+                                                                        .center,
+                                                                child: Container(
+                                                                  width: 10.0,
+                                                                  height: 1.4,
+                                                                  decoration: BoxDecoration(
+                                                                    color: (isDraggingCh
+                                                                            ? effectiveChColor
+                                                                            : _studioTheme.background)
+                                                                        .withValues(
+                                                                          alpha:
+                                                                              0.75,
+                                                                        ),
+                                                                    borderRadius:
+                                                                        BorderRadius.circular(
+                                                                          1.0,
+                                                                        ),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
                                                       ),
                                                     ),
                                                   ),
@@ -757,6 +873,47 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
                                                     );
                                                     _refreshPadState(() {});
                                                   },
+                                          onVerticalDragStart:
+                                              ctrl == null
+                                                  ? null
+                                                  : (_) => _refreshPadState(
+                                                    () =>
+                                                        _draggingThumbTrackId =
+                                                            ch.trackId,
+                                                  ),
+                                          onVerticalDragUpdate:
+                                              ctrl == null
+                                                  ? null
+                                                  : (DragUpdateDetails d) {
+                                                    final curDb =
+                                                        ctrl.arrangementTrackStrips
+                                                            .where(
+                                                              (s) =>
+                                                                  s.trackId ==
+                                                                  ch.trackId,
+                                                            )
+                                                            .firstOrNull
+                                                            ?.volumeDb ??
+                                                        0.0;
+                                                    ctrl.updateTrackVolume(
+                                                      ch.trackId,
+                                                      (curDb - d.delta.dy * 0.3)
+                                                          .clamp(-36.0, 6.0),
+                                                    );
+                                                    _refreshPadState(() {});
+                                                  },
+                                          onVerticalDragEnd:
+                                              (_) => _refreshPadState(
+                                                () =>
+                                                    _draggingThumbTrackId =
+                                                        null,
+                                              ),
+                                          onVerticalDragCancel:
+                                              () => _refreshPadState(
+                                                () =>
+                                                    _draggingThumbTrackId =
+                                                        null,
+                                              ),
                                           child: Container(
                                             key: Key(
                                               'mobile_thumb_db_badge_${ch.trackId}',
@@ -786,14 +943,22 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
                                                           .monoFontFamily,
                                                   fontSize: 10.0,
                                                   height: 1.0,
+                                                  fontWeight:
+                                                      _draggingThumbTrackId ==
+                                                              ch.trackId
+                                                          ? FontWeight.w800
+                                                          : FontWeight.w500,
                                                   fontFeatures: const <
                                                     FontFeature
                                                   >[
                                                     FontFeature.tabularFigures(),
                                                   ],
                                                   color:
-                                                      _studioTheme
-                                                          .secondaryText,
+                                                      _draggingThumbTrackId ==
+                                                              ch.trackId
+                                                          ? effectiveChColor
+                                                          : _studioTheme
+                                                              .secondaryText,
                                                 ),
                                               ),
                                             ),

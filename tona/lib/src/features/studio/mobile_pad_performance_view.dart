@@ -9,6 +9,7 @@ import '../../core/icons/tona_icons.dart';
 import '../arranger/in_place_arrangement_mixer.dart';
 import '../preferences/theme_manager.dart';
 import 'adaptive_studio_viewport.dart';
+import 'package:tona/src/core/widgets/horizontal_edge_fade_mask.dart';
 import 'package:tona/src/core/widgets/tona_scroll_behavior.dart';
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
@@ -397,6 +398,7 @@ class _MobilePadPerformanceViewState extends State<MobilePadPerformanceView> {
   final Map<int, int> _padTriggerCounts = <int, int>{};
   final Map<int, Timer> _padRollTimers = <int, Timer>{};
   final Map<String, Timer> _pendingDoubleTapTimers = <String, Timer>{};
+  String? _draggingThumbTrackId;
 
   VoidCallback _bindTapWithDoubleTap(
     String tapId, {
@@ -680,11 +682,11 @@ class _MobilePadPerformanceViewState extends State<MobilePadPerformanceView> {
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              child: Stack(
                 children: <Widget>[
-                  Align(
-                    alignment: Alignment.topRight,
+                  Positioned(
+                    top: 0,
+                    right: 0,
                     child: Container(
                       width: 6,
                       height: 6,
@@ -699,94 +701,119 @@ class _MobilePadPerformanceViewState extends State<MobilePadPerformanceView> {
                       ),
                     ),
                   ),
-                  Expanded(
-                    child: Center(
-                      child:
-                          widget.controller != null
-                              ? ListenableBuilder(
-                                listenable:
-                                    widget.controller!.telemetryNotifier,
-                                builder: (BuildContext context, Widget? _) {
-                                  final curBeat =
-                                      widget
-                                          .controller!
-                                          .telemetryNotifier
-                                          .value
-                                          .currentBeat;
-                                  return AnimatedPadInstrumentArtwork(
-                                    key: Key('mobile_pad_art_${pad.index}'),
-                                    pad: pad,
-                                    colorOverride:
-                                        isTriggered
-                                            ? effectivePadColor
-                                            : _studioTheme.secondaryText,
-                                    isLightMode: isLightMode,
-                                    isTriggered: isTriggered,
-                                    triggerCount: trigCount,
-                                    beatPhase: (curBeat * 0.5) % 1.0,
-                                    size: 38.0,
-                                  );
-                                },
-                              )
-                              : AnimatedPadInstrumentArtwork(
-                                key: Key('mobile_pad_art_${pad.index}'),
-                                pad: pad,
-                                colorOverride:
-                                    isTriggered
-                                        ? effectivePadColor
-                                        : _studioTheme.secondaryText,
-                                isLightMode: isLightMode,
-                                isTriggered: isTriggered,
-                                triggerCount: trigCount,
-                                beatPhase: beatPhase,
-                                size: 38.0,
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (BuildContext context, BoxConstraints box) {
+                            final artSize = math.min(
+                              36.0,
+                              math.max(
+                                14.0,
+                                math.min(box.maxWidth, box.maxHeight) - 2.0,
                               ),
-                    ),
-                  ),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onDoubleTap: () {
-                      _refreshPadState(() {
-                        _rollRate = NoteRepeatDivision.off;
-                        _cancelAllPadRolls();
-                      });
-                    },
-                    child: Container(
-                      key: Key('mobile_pad_label_badge_${pad.index}'),
-                      height: 16.0,
-                      padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                      decoration: BoxDecoration(
-                        color: Colors.transparent,
-                        borderRadius: BorderRadius.circular(5.0),
-                        border: Border.all(
-                          color: Colors.transparent,
-                          width: 0.8,
+                            );
+                            return Center(
+                              child:
+                                  widget.controller != null
+                                      ? ListenableBuilder(
+                                        listenable:
+                                            widget
+                                                .controller!
+                                                .telemetryNotifier,
+                                        builder: (
+                                          BuildContext context,
+                                          Widget? _,
+                                        ) {
+                                          final curBeat =
+                                              widget
+                                                  .controller!
+                                                  .telemetryNotifier
+                                                  .value
+                                                  .currentBeat;
+                                          return AnimatedPadInstrumentArtwork(
+                                            key: Key(
+                                              'mobile_pad_art_${pad.index}',
+                                            ),
+                                            pad: pad,
+                                            colorOverride:
+                                                isTriggered
+                                                    ? effectivePadColor
+                                                    : _studioTheme
+                                                        .secondaryText,
+                                            isLightMode: isLightMode,
+                                            isTriggered: isTriggered,
+                                            triggerCount: trigCount,
+                                            beatPhase: (curBeat * 0.5) % 1.0,
+                                            size: artSize,
+                                          );
+                                        },
+                                      )
+                                      : AnimatedPadInstrumentArtwork(
+                                        key: Key('mobile_pad_art_${pad.index}'),
+                                        pad: pad,
+                                        colorOverride:
+                                            isTriggered
+                                                ? effectivePadColor
+                                                : _studioTheme.secondaryText,
+                                        isLightMode: isLightMode,
+                                        isTriggered: isTriggered,
+                                        triggerCount: trigCount,
+                                        beatPhase: beatPhase,
+                                        size: artSize,
+                                      ),
+                            );
+                          },
                         ),
                       ),
-                      child: Center(
-                        widthFactor: 1.0,
-                        child: Text(
-                          pad.name,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.clip,
-                          style: TextStyle(
-                            fontFamily: AppConstants.monoFontFamily,
-                            fontSize: 10.0,
-                            height: 1.0,
-                            letterSpacing: -0.35,
-                            fontWeight: FontWeight.w700,
-                            fontFeatures: const <FontFeature>[
-                              FontFeature.tabularFigures(),
-                            ],
-                            color:
-                                isTriggered
-                                    ? triggeredFg
-                                    : _studioTheme.secondaryText,
+                      const SizedBox(height: 2.0),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onDoubleTap: () {
+                          _refreshPadState(() {
+                            _rollRate = NoteRepeatDivision.off;
+                            _cancelAllPadRolls();
+                          });
+                        },
+                        child: Container(
+                          key: Key('mobile_pad_label_badge_${pad.index}'),
+                          height: 15.0,
+                          padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                          decoration: BoxDecoration(
+                            color: Colors.transparent,
+                            borderRadius: BorderRadius.circular(5.0),
+                            border: Border.all(
+                              color: Colors.transparent,
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Center(
+                            widthFactor: 1.0,
+                            child: Text(
+                              pad.name,
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.clip,
+                              style: TextStyle(
+                                fontFamily: AppConstants.monoFontFamily,
+                                fontSize: 10.0,
+                                height: 1.0,
+                                letterSpacing: -0.35,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
+                                color:
+                                    isTriggered
+                                        ? triggeredFg
+                                        : _studioTheme.secondaryText,
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),

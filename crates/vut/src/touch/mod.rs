@@ -1,6 +1,7 @@
 //! First-class multi-touch, stylus, gesture recognition, `48 dp` touch hit-target enforcement,
 //! live [`InputModality`] detection, and pluggable [`HapticRequest`] events.
 
+pub(crate) mod geometry;
 mod lifecycle;
 
 use alloc::vec::Vec;
@@ -13,6 +14,14 @@ use bevy::{
     },
     prelude::*,
     window::CursorMoved,
+};
+pub(crate) use geometry::{
+    claim_touch_drag, is_primary_shortcut_modifier, is_touch_visible, safe_inv_scale,
+    should_suppress_touch_click, touch_pointer_key, ui_tree_depth,
+};
+pub use geometry::{
+    logical_node_contains_with_slop, logical_node_rect, sanitize_ui_scale, ui_transform_aabb_size,
+    window_node_contains_with_slop, window_node_rect,
 };
 use vut_core::{
     DEFAULT_TOUCH_SLOP_PX, DensityMode, GestureDecision, HapticEvent, MIN_TOUCH_TARGET_PX,
@@ -309,139 +318,6 @@ impl TouchGestureArena {
             self.pinch.release_finger(b);
         }
     }
-}
-
-/// Computes the ancestor hierarchy depth of `entity` for deepest-child hit-test tie-breaking.
-#[must_use]
-pub(crate) fn ui_tree_depth(entity: Entity, parents: &Query<'_, '_, &ChildOf>) -> usize {
-    let mut depth = 0usize;
-    let mut cur = entity;
-    while let Ok(parent) = parents.get(cur) {
-        depth = depth.saturating_add(1);
-        cur = parent.parent();
-        if depth >= 128 {
-            break;
-        }
-    }
-    depth
-}
-
-/// Returns `true` when `node` and `vis` allow a UI widget to receive direct touch input.
-#[inline]
-#[must_use]
-pub(crate) fn is_touch_visible(node: Option<&Node>, vis: Option<&InheritedVisibility>) -> bool {
-    node.is_none_or(|n| n.display != Display::None) && vis.is_none_or(|iv| iv.get())
-}
-
-/// Extracts the [`PointerIdKey`] for a touch [`bevy_picking::pointer::PointerId`].
-#[inline]
-#[must_use]
-pub(crate) const fn touch_pointer_key(
-    pointer_id: bevy_picking::pointer::PointerId,
-) -> Option<PointerIdKey> {
-    match pointer_id {
-        bevy_picking::pointer::PointerId::Touch(id) => Some(PointerIdKey(id)),
-        _ => None,
-    }
-}
-
-/// Returns `true` when a `PointerClick` from a touch finger should be suppressed because the
-/// finger crossed drag slop, was canceled, or was exclusively captured by another widget
-/// (such as an enclosing `ScrollView`). Mouse clicks always return `false`.
-#[inline]
-#[must_use]
-pub(crate) fn should_suppress_touch_click(
-    pointer_id: bevy_picking::pointer::PointerId,
-    target: Entity,
-    arena: Option<&TouchGestureArena>,
-) -> bool {
-    let Some(key) = touch_pointer_key(pointer_id) else {
-        return false;
-    };
-    let Some(arena) = arena else {
-        return false;
-    };
-    arena.was_drag_cancelled(key) || arena.is_claimed_by_other(key, target)
-}
-
-/// Claims exclusive [`TouchGestureArena`] ownership for a touch drag observer (no-op returning
-/// `true` for mouse/pen pointers or when no arena resource is registered).
-#[inline]
-pub(crate) fn claim_touch_drag(
-    pointer_id: bevy_picking::pointer::PointerId,
-    owner: Entity,
-    arena: Option<&mut TouchGestureArena>,
-) -> bool {
-    let (Some(key), Some(a)) = (touch_pointer_key(pointer_id), arena) else {
-        return true;
-    };
-    a.claim_pointer(key, owner)
-}
-
-/// Canonical primary command/shortcut keys across Windows/Linux (`Ctrl`) and macOS/iPadOS (`Cmd`).
-pub(crate) const PRIMARY_SHORTCUT_KEYS: [KeyCode; 4] = [
-    KeyCode::ControlLeft,
-    KeyCode::ControlRight,
-    KeyCode::SuperLeft,
-    KeyCode::SuperRight,
-];
-
-/// Returns `true` when either platform primary command modifier (`Ctrl` or macOS `Cmd`) is held.
-#[inline]
-#[must_use]
-pub(crate) fn is_primary_shortcut_modifier(keys: &ButtonInput<KeyCode>) -> bool {
-    keys.any_pressed(PRIMARY_SHORTCUT_KEYS)
-}
-
-/// Returns a sanitized, strictly positive inverse DPI/UI scale factor for `computed` (`1.0` fallback).
-#[inline]
-#[must_use]
-pub(crate) const fn safe_inv_scale(computed: &ComputedNode) -> f32 {
-    let raw_inv = computed.inverse_scale_factor();
-    if raw_inv.is_finite() && raw_inv > f32::EPSILON {
-        raw_inv
-    } else {
-        1.0
-    }
-}
-
-/// Computes a UI node's logical `(top_left, size)` from its `HiDPI` `ComputedNode` and `UiGlobalTransform`.
-#[inline]
-#[must_use]
-pub(crate) fn logical_node_rect(
-    computed: &ComputedNode,
-    gt: &UiGlobalTransform,
-) -> Option<(Vec2, Vec2)> {
-    let inv = safe_inv_scale(computed);
-    let size = computed.size() * inv;
-    if !size.x.is_finite() || !size.y.is_finite() || size.x <= 0.5 || size.y <= 0.5 {
-        return None;
-    }
-    let center = gt.translation * inv;
-    if !center.x.is_finite() || !center.y.is_finite() {
-        return None;
-    }
-    Some((center - size * 0.5, size))
-}
-
-/// Tests whether logical `pos` hits a UI node's bounds, optionally expanded by symmetric
-/// [`vut_core::HitSlop`] to guarantee at least `min_target_px` (e.g., `48.0 dp` in touch mode).
-#[inline]
-#[must_use]
-pub(crate) fn logical_node_contains_with_slop(
-    pos: Vec2,
-    computed: &ComputedNode,
-    gt: &UiGlobalTransform,
-    min_target_px: f32,
-) -> bool {
-    if !pos.x.is_finite() || !pos.y.is_finite() {
-        return false;
-    }
-    let Some((tl, size)) = logical_node_rect(computed, gt) else {
-        return false;
-    };
-    let slop = vut_core::HitSlop::ensure_min_target([size.x, size.y], min_target_px);
-    slop.contains_point([tl.x, tl.y, size.x, size.y], [pos.x, pos.y])
 }
 
 /// Interactive swipe-to-dismiss component for `BottomSheet`, `Drawer`, and `Toast`.
@@ -833,6 +709,7 @@ type SwipeDismissQuery<'w, 's> = Query<
 struct SwipeDismissCtx<'w, 's> {
     arena: Option<ResMut<'w, TouchGestureArena>>,
     time: Option<Res<'w, Time<Real>>>,
+    ui_scale: Option<Res<'w, UiScale>>,
     parents: Query<'w, 's, &'static ChildOf>,
     haptics: Option<MessageWriter<'w, HapticRequest>>,
 }
@@ -889,6 +766,7 @@ fn apply_swipe_dismiss_visual(
 
 fn find_swipe_dismiss_target(
     pos: Vec2,
+    ui_scale: Option<&UiScale>,
     dismissibles: &SwipeDismissQuery<'_, '_>,
     parents: &Query<'_, '_, &ChildOf>,
 ) -> Option<(Entity, bool)> {
@@ -899,8 +777,8 @@ fn find_swipe_dismiss_target(
         }
         let hit = match (cn_opt, gt_opt) {
             (Some(cn), Some(gt)) => {
-                logical_node_rect(cn, gt).is_none()
-                    || logical_node_contains_with_slop(pos, cn, gt, MIN_TOUCH_TARGET_PX)
+                window_node_rect(cn, gt, ui_scale).is_none()
+                    || window_node_contains_with_slop(pos, cn, gt, ui_scale, MIN_TOUCH_TARGET_PX)
             }
             _ => true,
         };
@@ -945,9 +823,12 @@ fn handle_swipe_dismiss_gestures(
                 {
                     continue;
                 }
-                if let Some((target, vertical)) =
-                    find_swipe_dismiss_target(ev.position, &dismissibles, &ctx.parents)
-                {
+                if let Some((target, vertical)) = find_swipe_dismiss_target(
+                    ev.position,
+                    ctx.ui_scale.as_deref(),
+                    &dismissibles,
+                    &ctx.parents,
+                ) {
                     *active_swipe = Some(ActiveSwipeDismiss {
                         pointer: key,
                         target,
@@ -994,7 +875,8 @@ fn handle_swipe_dismiss_gestures(
                     *active_swipe = None;
                     continue;
                 };
-                let step = ev.position - cur.last_pos;
+                let inv_us = 1.0 / sanitize_ui_scale(ctx.ui_scale.as_deref());
+                let step = (ev.position - cur.last_pos) * inv_us;
                 cur.last_pos = ev.position;
 
                 if cur.engaged {
@@ -1006,8 +888,9 @@ fn handle_swipe_dismiss_gestures(
                     swipe.state.drag(axis_delta, dt);
                     apply_swipe_dismiss_visual(&swipe, cur.horiz_sign, ui_tf);
                 } else {
-                    let total = ev.position - cur.start_pos;
-                    if total.length_squared() >= DEFAULT_TOUCH_SLOP_PX * DEFAULT_TOUCH_SLOP_PX {
+                    let total_win = ev.position - cur.start_pos;
+                    if total_win.length_squared() >= DEFAULT_TOUCH_SLOP_PX * DEFAULT_TOUCH_SLOP_PX {
+                        let total = total_win * inv_us;
                         let matches_axis = if cur.vertical {
                             total.y > 0.0 && total.y > total.x.abs() * 1.25
                         } else {

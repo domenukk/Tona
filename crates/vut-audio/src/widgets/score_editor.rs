@@ -435,17 +435,28 @@ pub fn update_score_editor_view(
         &ScoreEditorState,
         (With<ScoreEditorContainer>, Changed<ScoreEditorState>),
     >,
-    mut content_q: Query<&mut Transform, With<ScoreEditorContent>>,
+    mut content_q: Query<
+        (Option<&mut Transform>, Option<&mut UiTransform>),
+        With<ScoreEditorContent>,
+    >,
 ) {
     for state in &score_editor_q {
-        for mut transform in &mut content_q {
-            let tf_ref = transform.as_ref();
-            if tf_ref.translation.x.to_bits() != state.offset.x.to_bits()
-                || tf_ref.translation.y.to_bits() != state.offset.y.to_bits()
+        let next_ui_tr = Val2::px(state.offset.x, state.offset.y);
+        for (transform_opt, ui_tf_opt) in &mut content_q {
+            if let Some(mut transform) = transform_opt {
+                let tf_ref = transform.as_ref();
+                if tf_ref.translation.x.to_bits() != state.offset.x.to_bits()
+                    || tf_ref.translation.y.to_bits() != state.offset.y.to_bits()
+                {
+                    let tf_mut = transform.as_mut();
+                    tf_mut.translation.x = state.offset.x;
+                    tf_mut.translation.y = state.offset.y;
+                }
+            }
+            if let Some(mut ui_tf) = ui_tf_opt
+                && ui_tf.as_ref().translation != next_ui_tr
             {
-                let tf_mut = transform.as_mut();
-                tf_mut.translation.x = state.offset.x;
-                tf_mut.translation.y = state.offset.y;
+                ui_tf.translation = next_ui_tr;
             }
         }
     }

@@ -449,9 +449,7 @@ def test_objective_window_dsp_identical_vs_filtered_attenuated_and_shifted(
     )
 
     freqs = np.fft.rfftfreq(len(ref_pcm.channels[0]), d=1.0 / SAMPLE_RATE)
-    butter_gain = 1.0 / np.sqrt(
-        1.0 + (freqs / LOWPASS_HZ) ** (2 * FILTER_ORDER)
-    )
+    butter_gain = 1.0 / np.sqrt(1.0 + (freqs / LOWPASS_HZ) ** (2 * FILTER_ORDER))
     lp_chs = tuple(
         np.asarray(
             np.fft.irfft(np.fft.rfft(ch) * butter_gain, n=len(ch)),

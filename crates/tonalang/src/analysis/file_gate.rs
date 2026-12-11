@@ -532,7 +532,7 @@ fn compute_file_tonal_balance(
         &bin_power,
         sr / (TONAL_FFT_SIZE as f64),
         stereo_width as f32,
-        Some(target.as_str()),
+        target,
     );
     if tb.band_levels_rel_db.is_empty() {
         return None;

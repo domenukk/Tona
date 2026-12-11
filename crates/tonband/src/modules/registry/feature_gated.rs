@@ -346,7 +346,7 @@ impl ModuleRegistry {
             reg.register(ModuleDescriptor {
                 name: MODULE_SPATIAL_3D,
                 category: "spatial",
-                aliases: &["spatial3d", "binaural3d", "emitter3d"],
+                aliases: &["binaural3d", "emitter3d"],
                 parameter_aliases: &[
                     ("dist", "distance"),
                     ("az", "azimuth"),

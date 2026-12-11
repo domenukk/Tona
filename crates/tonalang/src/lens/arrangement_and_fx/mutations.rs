@@ -612,7 +612,17 @@ pub fn resize_section_beats(
     let mut working = String::from(source);
     working.replace_range(dur_span.start_byte..dur_span.end_byte, &replacement);
     let formatted = crate::formatter::format_script(&working);
-    let edit = apply_surgical_replacement(source, 0, source.len(), formatted)?;
+    let mut edit = apply_surgical_replacement(source, 0, source.len(), formatted)?;
+    if edit
+        .diagnostics
+        .iter()
+        .any(|d| d.code == Some(crate::types::DiagnosticCode::HarmonyLengthMismatch))
+        && let Some(reconciled) =
+            reconcile_section_harmony_duration(&edit.new_source, section_idx, clamped_beats, bpb)
+    {
+        let fmt_reconciled = crate::formatter::format_script(&reconciled);
+        edit = apply_surgical_replacement(source, 0, source.len(), fmt_reconciled)?;
+    }
     if edit
         .diagnostics
         .iter()
@@ -621,6 +631,126 @@ pub fn resize_section_beats(
         return super::super::piano_roll::fix_progression_loops_in_source(&edit.new_source);
     }
     Ok(edit)
+}
+
+fn parse_harmony_item_beats(item: &str, beats_per_bar: f64) -> f64 {
+    let Some((_, dur_raw)) = item.rsplit_once(':') else {
+        return beats_per_bar;
+    };
+    let clean = dur_raw.trim().to_ascii_lowercase();
+    if let Some(n) = clean
+        .strip_suffix("bars")
+        .or_else(|| clean.strip_suffix("bar"))
+    {
+        return n.trim().parse::<f64>().unwrap_or(1.0) * beats_per_bar;
+    }
+    if let Some(n) = clean
+        .strip_suffix("beats")
+        .or_else(|| clean.strip_suffix("beat"))
+    {
+        return n.trim().parse::<f64>().unwrap_or(1.0);
+    }
+    clean.parse::<f64>().unwrap_or(beats_per_bar)
+}
+
+fn reconcile_section_harmony_duration(
+    source: &str,
+    section_idx: usize,
+    target_beats: f64,
+    beats_per_bar: f64,
+) -> Option<String> {
+    let tokens = match Lexer::new(source).tokenize() {
+        Ok(t) => t,
+        Err(err) => {
+            tracing::debug!(error = %err, "Failed lexing source while reconciling section harmony");
+            return None;
+        }
+    };
+    let (sections, _) = extract_sections_and_routing(source, &tokens);
+    let sec = sections.get(section_idx)?;
+    let sec_start = sec.statement_span.start_byte;
+    let sec_end = sec.statement_span.end_byte;
+    let mut idx = 0usize;
+    while idx + 1 < tokens.len() {
+        let tok = &tokens[idx];
+        if tok.start.offset >= sec_start
+            && tok.end.offset <= sec_end
+            && tok.token_type == TokenType::Ident
+            && tok.value.eq_ignore_ascii_case("harmony")
+            && tokens[idx + 1].token_type == TokenType::LBracket
+        {
+            let lbr = idx + 1;
+            let mut depth = 0usize;
+            let mut rbr = None;
+            for (j, t) in tokens.iter().enumerate().skip(lbr) {
+                match t.token_type {
+                    TokenType::LBracket => depth += 1,
+                    TokenType::RBracket => {
+                        depth = depth.saturating_sub(1);
+                        if depth == 0 {
+                            rbr = Some(j);
+                            break;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            let rbr_idx = rbr?;
+            let bracket_start = tokens[lbr].start.offset;
+            let mut replace_end = tokens[rbr_idx].end.offset;
+            if rbr_idx + 2 < tokens.len()
+                && tokens[rbr_idx + 1].token_type == TokenType::Star
+                && tokens[rbr_idx + 2].token_type == TokenType::Number
+                && tokens[rbr_idx + 2].end.offset <= sec_end
+            {
+                replace_end = tokens[rbr_idx + 2].end.offset;
+            }
+            let inner = source.get(bracket_start + 1..tokens[rbr_idx].start.offset)?;
+            let items: Vec<&str> = inner
+                .split_whitespace()
+                .filter(|s| !s.is_empty() && *s != "|")
+                .collect();
+            if items.is_empty() {
+                return None;
+            }
+            let durs: Vec<f64> = items
+                .iter()
+                .map(|it| parse_harmony_item_beats(it, beats_per_bar))
+                .collect();
+            let total: f64 = durs.iter().sum();
+            if total <= WHOLE_EPSILON {
+                return None;
+            }
+            let ratio = target_beats / total;
+            let rounded_k = ratio.round();
+            let replacement = if rounded_k >= 2.0 && (ratio - rounded_k).abs() <= WHOLE_EPSILON {
+                let base = &source[bracket_start..tokens[rbr_idx].end.offset];
+                format!("{base} * {}", rounded_k as usize)
+            } else {
+                let mut tiled: Vec<&str> = Vec::new();
+                let mut accum = 0.0_f64;
+                let mut cursor = 0usize;
+                while accum + WHOLE_EPSILON < target_beats && tiled.len() < 128 {
+                    let d = durs[cursor % durs.len()];
+                    if accum + d > target_beats + WHOLE_EPSILON {
+                        break;
+                    }
+                    tiled.push(items[cursor % items.len()]);
+                    accum += d;
+                    cursor += 1;
+                }
+                if (accum - target_beats).abs() > WHOLE_EPSILON || tiled.is_empty() {
+                    return None;
+                }
+                format!("[{}]", tiled.join("  "))
+            };
+            let mut updated = String::from(source);
+            updated.replace_range(bracket_start..replace_end, &replacement);
+            return Some(updated);
+        }
+        idx += 1;
+    }
+    None
 }
 
 /// Surgically duplicates `section_idx` immediately after its closing brace under `new_name`

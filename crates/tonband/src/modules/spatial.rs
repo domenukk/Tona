@@ -16,8 +16,20 @@ use crate::{
 )]
 #[inputs(
     r#in(Audio, required, doc = "Mono audio input."),
-    azimuth(Control, default = 0.0, doc = "Azimuth angle (0-2PI)."),
-    elevation(Control, default = 0.0, doc = "Elevation angle (-PI/2 to PI/2).")
+    azimuth(
+        Control,
+        min = 0.0,
+        max = 6.2831855,
+        default = 0.0,
+        doc = "Azimuth angle (0-2PI)."
+    ),
+    elevation(
+        Control,
+        min = -1.5707964,
+        max = 1.5707964,
+        default = 0.0,
+        doc = "Elevation angle (-PI/2 to PI/2)."
+    )
 )]
 #[outputs(out(Audio, required, doc = "4-channel Ambisonics B-format (WXYZ) output."))]
 pub struct AmbisonicsEncodeNode {
@@ -156,9 +168,9 @@ crate::impl_node_state!(AmbisonicsEncodeState, "AmbisonicsEncode", {
 #[node(name = "Atmos", doc = "docs/modules/atmos.md", manual_state)]
 #[inputs(
     r#in(Audio, required, doc = "Mono audio input."),
-    x(Control, default = 0.0, doc = "X position (Front/Back)."),
-    y(Control, default = 0.0, doc = "Y position (Left/Right)."),
-    z(Control, default = 0.0, doc = "Z position (Up/Down).")
+    x(Control, min = -10.0, max = 10.0, default = 0.0, doc = "X position (Front/Back)."),
+    y(Control, min = -10.0, max = 10.0, default = 0.0, doc = "Y position (Left/Right)."),
+    z(Control, min = -10.0, max = 10.0, default = 0.0, doc = "Z position (Up/Down).")
 )]
 #[outputs(out(Audio, required, doc = "4-channel object-based output (WXYZ)."))]
 pub struct AtmosNode {

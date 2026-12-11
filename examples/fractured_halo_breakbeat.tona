@@ -11,6 +11,7 @@ bpm: 132
 root: F2
 scale: #minor
 swing: 0.12
+mastering: #breakbeat
 
 halo_anthem_a = [ C5@0.92  ~ ~ G4@0.86   ~ Ab4@0.9 ~ ~
                   Eb5@0.96 ~       ~        C5@0.88   ~        Bb4@0.84 Ab4@0.88 ~

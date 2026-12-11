@@ -211,7 +211,12 @@ song {
             quantized: false,
             isProjectSwitch: true,
           );
+          controller.selectInstrument('lead');
           await tester.pumpAndSettle();
+          if (find.byType(AutomationLanesView).evaluate().isEmpty) {
+            await tester.tap(find.byKey(BottomDetailTrayKeys.tabAutomation));
+            await tester.pumpAndSettle();
+          }
           final reloadedView = tester.widget<AutomationLanesView>(
             find.byType(AutomationLanesView),
           );
@@ -1008,7 +1013,12 @@ song {
             quantized: false,
             isProjectSwitch: true,
           );
+          controller.selectInstrument('lead');
           await tester.pumpAndSettle();
+          if (find.byType(AutomationLanesView).evaluate().isEmpty) {
+            await tester.tap(find.byKey(BottomDetailTrayKeys.tabAutomation));
+            await tester.pumpAndSettle();
+          }
           final reloadedPts =
               tester
                   .widget<AutomationLanesView>(find.byType(AutomationLanesView))

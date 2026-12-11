@@ -153,6 +153,12 @@ extension _AdaptiveStudioViewportSheetsExt on _AdaptiveStudioViewportState {
         onTap: () => ProjectManagerDialog.show(context, ctrl),
       ),
       (
+        key: const Key('mobile_more_sheet_presets'),
+        icon: TonaIcon.folderPresets,
+        label: 'Presets',
+        onTap: () => openScopedDialog(PresetBrowserDialog(controller: ctrl)),
+      ),
+      (
         key: const Key('mobile_more_sheet_preferences'),
         icon: TonaIcon.settings,
         label: 'Preferences',

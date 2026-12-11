@@ -1,0 +1,194 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 436" width="960" height="436" role="img" aria-label="Tona Ecosystem Architecture">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0D1926"/>
+      <stop offset="100%" stop-color="#112233"/>
+    </linearGradient>
+    <marker id="arrCoral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#E8623C"/>
+    </marker>
+    <marker id="arrGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#F4B83A"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#3CC496"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#3898C4"/>
+    </marker>
+    <style>
+      .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', 'SF Mono', ui-monospace, Consolas, monospace; }
+      .title { font-size: 15px; font-weight: 700; fill: #FAF4E8; letter-spacing: 0.6px; }
+      .sub { font-size: 11.5px; fill: #9FB4C7; }
+      .sec { font-size: 10px; font-weight: 700; fill: #7E97AE; letter-spacing: 1.2px; }
+      .cardTitle { font-size: 14px; font-weight: 700; fill: #FAF4E8; }
+      .cardPath { font-size: 10.5px; fill: #8FB2CC; }
+      .cardBody { font-size: 11px; fill: #C5D5E4; }
+      .chip { font-size: 10px; font-weight: 600; fill: #FAF4E8; }
+      .targetTitle { font-size: 12px; font-weight: 700; fill: #FAF4E8; }
+      .targetSub { font-size: 10px; fill: #9FB4C7; }
+      .syncChip { font-size: 9.5px; font-weight: 600; fill: #3CC496; }
+    </style>
+  </defs>
+
+  <!-- Outer Card -->
+  <rect x="2" y="2" width="956" height="432" rx="16" fill="url(#bgGrad)" stroke="#243A52" stroke-width="2"/>
+
+  <!-- Header -->
+  <g transform="translate(32, 22)">
+    <circle cx="14" cy="14" r="13" fill="#1B6B93"/>
+    <circle cx="14" cy="14" r="10" fill="#142536"/>
+    <path d="M 15.8 6.4 A 7.8 7.8 0 0 1 18.6 20.5" stroke="#E8623C" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <path d="M 12.2 21.6 A 7.8 7.8 0 0 1 9.4 7.5" stroke="#E8623C" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+    <circle cx="14" cy="14" r="4.2" fill="#F4B83A"/>
+    <text x="38" y="13" class="sans title">TONA ECOSYSTEM ARCHITECTURE</text>
+    <text x="38" y="29" class="sans sub">One zero-allocation Rust DSP engine powering DAW, visual modular rack, score language, and embedded targets</text>
+    <rect x="772" y="4" width="124" height="22" rx="11" fill="#162C40" stroke="#2D4A66"/>
+    <text x="834" y="18.5" text-anchor="middle" class="mono chip">MIT / Apache-2.0</text>
+  </g>
+
+  <line x1="32" y1="62" x2="928" y2="62" stroke="#1E3348" stroke-width="1"/>
+
+  <!-- Layer 1 Label -->
+  <text x="32" y="80" class="sans sec">APPLICATIONS &amp; AUTHORING</text>
+  <!-- Clean overhead bidirectional AST sync connector between Tondaw and Tona Language -->
+  <path d="M 276 92 L 276 76 L 684 76 L 684 92" fill="none" stroke="#3CC496" stroke-width="1.3" stroke-dasharray="4 3" opacity="0.8"/>
+  <rect x="422" y="68" width="116" height="16" rx="8" fill="#0F2030" stroke="#2D5A52" stroke-width="1"/>
+  <text x="480" y="79" text-anchor="middle" class="mono syncChip">AST &#x2194; .tona sync</text>
+
+  <!-- Card 1: Tondaw -->
+  <g transform="translate(32, 92)">
+    <rect width="284" height="96" rx="10" fill="#142536" stroke="#28425B" stroke-width="1.2"/>
+    <rect width="284" height="4" rx="2" fill="#E8623C"/>
+    <!-- Timeline icon -->
+    <g transform="translate(16, 18)">
+      <rect x="0" y="1" width="16" height="4" rx="2" fill="#E8623C"/>
+      <rect x="5" y="8" width="17" height="4" rx="2" fill="#F4B83A"/>
+      <rect x="2" y="15" width="12" height="4" rx="2" fill="#3CC496"/>
+    </g>
+    <text x="48" y="29" class="sans cardTitle">Tondaw</text>
+    <text x="114" y="29" class="mono cardPath">tona/</text>
+    <text x="16" y="54" class="sans cardBody">Collaborative Flutter + Rust DAW</text>
+    <text x="16" y="71" class="sans cardBody">Two-way UI &#x2194; .tona source sync</text>
+    <text x="16" y="86" class="mono sub">Timeline &#xB7; Piano Roll &#xB7; Mixer &#xB7; Video</text>
+  </g>
+
+  <!-- Card 2: TonaRack -->
+  <g transform="translate(338, 92)">
+    <rect width="284" height="96" rx="10" fill="#142536" stroke="#28425B" stroke-width="1.2"/>
+    <rect width="284" height="4" rx="2" fill="#F4B83A"/>
+    <!-- Knob/patch icon -->
+    <g transform="translate(16, 17)">
+      <circle cx="10" cy="10" r="9" fill="none" stroke="#F4B83A" stroke-width="1.8"/>
+      <line x1="10" y1="10" x2="15" y2="5" stroke="#FAF4E8" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="10" cy="10" r="2" fill="#E8623C"/>
+    </g>
+    <text x="46" y="29" class="sans cardTitle">TonaRack</text>
+    <text x="122" y="29" class="mono cardPath">crates/tonarack/</text>
+    <text x="16" y="54" class="sans cardBody">Visual modular synthesizer (43 patches)</text>
+    <text x="16" y="71" class="sans cardBody">Standalone + VST3 / CLAP plugin export</text>
+    <text x="16" y="86" class="mono sub">Desktop &#xB7; WebGL2 &#xB7; SHM Plugin Host</text>
+  </g>
+
+  <!-- Card 3: Tona Language -->
+  <g transform="translate(644, 92)">
+    <rect width="284" height="96" rx="10" fill="#142536" stroke="#28425B" stroke-width="1.2"/>
+    <rect width="284" height="4" rx="2" fill="#3CC496"/>
+    <!-- Code brackets icon -->
+    <g transform="translate(16, 18)">
+      <path d="M 7 2 L 1 10 L 7 18 M 15 2 L 21 10 L 15 18" stroke="#3CC496" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <text x="48" y="29" class="sans cardTitle">Tona Language</text>
+    <text x="162" y="29" class="mono cardPath">tonalang</text>
+    <text x="16" y="54" class="sans cardBody">Plain-text .tona music &amp; WGSL shaders</text>
+    <text x="16" y="71" class="sans cardBody">Surgical AST lens &amp; bar hot-reload</text>
+    <text x="16" y="86" class="mono sub">tona-render &#xB7; tona-fmt &#xB7; tona-server</text>
+  </g>
+
+  <!-- Connectors Layer 1 -> Layer 2 -->
+  <!-- Tondaw -> tonband -->
+  <path d="M 174 188 L 174 222" fill="none" stroke="#E8623C" stroke-width="2" marker-end="url(#arrCoral)"/>
+  <!-- TonaRack -> tonband -->
+  <path d="M 436 188 L 436 222" fill="none" stroke="#F4B83A" stroke-width="2" marker-end="url(#arrGold)"/>
+  <!-- TonaRack -> vut -->
+  <path d="M 548 188 C 548 208, 700 204, 700 222" fill="none" stroke="#3898C4" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <!-- Tonalang -> tonband -->
+  <path d="M 744 188 C 744 207, 560 204, 560 222" fill="none" stroke="#3CC496" stroke-width="2" marker-end="url(#arrGreen)"/>
+
+  <!-- Layer 2 Label -->
+  <text x="32" y="216" class="sans sec">SHARED CORE ENGINES</text>
+
+  <!-- Core 1: tonband -->
+  <g transform="translate(32, 224)">
+    <rect width="584" height="92" rx="10" fill="#152B40" stroke="#1B6B93" stroke-width="1.8"/>
+    <!-- Waveform glyph -->
+    <g transform="translate(18, 18)">
+      <path d="M 0 11 L 4 11 L 7 3 L 11 19 L 15 5 L 19 15 L 22 11 L 26 11" stroke="#E8623C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    </g>
+    <text x="54" y="30" class="mono cardTitle">tonband</text>
+    <text x="128" y="30" class="sans cardPath">Real-Time Zero-Allocation Modular DSP Engine</text>
+    <rect x="470" y="14" width="98" height="20" rx="10" fill="#0F2233" stroke="#E8623C" stroke-width="1"/>
+    <text x="519" y="27.5" text-anchor="middle" class="mono chip">160 Modules</text>
+
+    <!-- Feature pills inside tonband -->
+    <g transform="translate(16, 48)">
+      <rect x="0" y="0" width="128" height="28" rx="6" fill="#0F2030" stroke="#28425B"/>
+      <text x="64" y="17.5" text-anchor="middle" class="sans cardBody">Parallel DAG + SIMD</text>
+      <rect x="138" y="0" width="132" height="28" rx="6" fill="#0F2030" stroke="#28425B"/>
+      <text x="204" y="17.5" text-anchor="middle" class="sans cardBody">0 Steady-State Allocs</text>
+      <rect x="280" y="0" width="124" height="28" rx="6" fill="#0F2030" stroke="#28425B"/>
+      <text x="342" y="17.5" text-anchor="middle" class="sans cardBody">Auto PDC &amp; MPE</text>
+      <rect x="414" y="0" width="138" height="28" rx="6" fill="#0F2030" stroke="#28425B"/>
+      <text x="483" y="17.5" text-anchor="middle" class="mono cardBody">#![no_std] Core</text>
+    </g>
+  </g>
+
+  <!-- Core 2: vut -->
+  <g transform="translate(636, 224)">
+    <rect width="292" height="92" rx="10" fill="#152B40" stroke="#3898C4" stroke-width="1.6"/>
+    <!-- Layered UI icon -->
+    <g transform="translate(16, 17)">
+      <rect x="0" y="0" width="18" height="12" rx="3" fill="none" stroke="#3898C4" stroke-width="1.8"/>
+      <rect x="5" y="7" width="18" height="12" rx="3" fill="#152B40" stroke="#F4B83A" stroke-width="1.8"/>
+    </g>
+    <text x="50" y="30" class="mono cardTitle">vut</text>
+    <text x="86" y="30" class="sans cardPath">+ vut-core &amp; vut-audio</text>
+    <text x="16" y="54" class="sans cardBody">Bevy 0.20 &amp; #![no_std] UI Toolkit</text>
+    <text x="16" y="74" class="mono sub">OKLCH &#xB7; SDF &#xB7; SVG &#xB7; Glass &#xB7; 0 Hz Idle</text>
+  </g>
+
+  <!-- Distribution Bus Layer 2 -> Layer 3 -->
+  <line x1="116" y1="334" x2="844" y2="334" stroke="#2B4866" stroke-width="1.8"/>
+  <line x1="324" y1="316" x2="324" y2="334" stroke="#3898C4" stroke-width="1.8"/>
+  <line x1="782" y1="316" x2="782" y2="334" stroke="#3898C4" stroke-width="1.8"/>
+  <line x1="116" y1="334" x2="116" y2="352" stroke="#3898C4" stroke-width="1.8" marker-end="url(#arrBlue)"/>
+  <line x1="298" y1="334" x2="298" y2="352" stroke="#3898C4" stroke-width="1.8" marker-end="url(#arrBlue)"/>
+  <line x1="480" y1="334" x2="480" y2="352" stroke="#3898C4" stroke-width="1.8" marker-end="url(#arrBlue)"/>
+  <line x1="662" y1="334" x2="662" y2="352" stroke="#3898C4" stroke-width="1.8" marker-end="url(#arrBlue)"/>
+  <line x1="844" y1="334" x2="844" y2="352" stroke="#3898C4" stroke-width="1.8" marker-end="url(#arrBlue)"/>
+
+  <!-- Layer 3: Deployment Targets -->
+  <text x="32" y="348" class="sans sec">TARGETS</text>
+  <g transform="translate(32, 356)">
+    <rect x="0" y="0" width="168" height="58" rx="8" fill="#142536" stroke="#28425B"/>
+    <text x="84" y="24" text-anchor="middle" class="sans targetTitle">Web &amp; WASM</text>
+    <text x="84" y="42" text-anchor="middle" class="mono targetSub">AudioWorklet &#xB7; WebGL2</text>
+
+    <rect x="182" y="0" width="168" height="58" rx="8" fill="#142536" stroke="#28425B"/>
+    <text x="266" y="24" text-anchor="middle" class="sans targetTitle">Desktop Native</text>
+    <text x="266" y="42" text-anchor="middle" class="mono targetSub">Linux &#xB7; macOS &#xB7; Win</text>
+
+    <rect x="364" y="0" width="168" height="58" rx="8" fill="#142536" stroke="#28425B"/>
+    <text x="448" y="24" text-anchor="middle" class="sans targetTitle">Mobile Touch</text>
+    <text x="448" y="42" text-anchor="middle" class="mono targetSub">Android &#xB7; iOS &#xB7; FFI</text>
+
+    <rect x="546" y="0" width="168" height="58" rx="8" fill="#142536" stroke="#28425B"/>
+    <text x="630" y="24" text-anchor="middle" class="sans targetTitle">DAW Plugins</text>
+    <text x="630" y="42" text-anchor="middle" class="mono targetSub">VST3 &#xB7; CLAP &#xB7; AU</text>
+
+    <rect x="728" y="0" width="168" height="58" rx="8" fill="#142536" stroke="#28425B"/>
+    <text x="812" y="24" text-anchor="middle" class="sans targetTitle">MCU &amp; SDKs</text>
+    <text x="812" y="42" text-anchor="middle" class="mono targetSub">Cortex-M &#xB7; C11 &#xB7; npm</text>
+  </g>
+</svg>

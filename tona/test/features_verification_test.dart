@@ -4,6 +4,7 @@ import 'package:tona/main.dart';
 import 'package:tona/src/core/bridge/web_audio/web_audio_driver.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 class _SilentWebAudioDriver extends WebAudioDriver {
   @override
@@ -52,6 +53,7 @@ void main() {
       final controller = TonaStudioController(
         bridge: TonaRustBridge.open(),
         webAudioDriver: _SilentWebAudioDriver(),
+        initialScript: kCompactSixTrackGrooveScript,
         initialIsPlaying: false,
       );
       addTearDown(controller.dispose);
@@ -112,7 +114,16 @@ void main() {
         isEmpty,
       );
 
-      await tester.tap(find.byKey(const Key('velocity_stalk_0_0')));
+      final activeSeqIdx = controller.selectedMelodicSequenceIndex;
+      final stalkFinder = find.byKey(Key('velocity_stalk_${activeSeqIdx}_0'));
+      for (int i = 0; i < 2 && stalkFinder.evaluate().isEmpty; i++) {
+        await tester.tap(
+          find.byKey(const Key('piano_roll_velocity_drawer_toggle_btn')),
+        );
+        await tester.pumpAndSettle();
+      }
+      expect(stalkFinder, findsOneWidget);
+      await tester.tap(stalkFinder);
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
       expect(controller.sourceCode, contains('@'));

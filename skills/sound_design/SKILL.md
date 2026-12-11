@@ -108,15 +108,15 @@ Chain `.nam(...)` (or standalone `NeuralAmp("models/amp.nam", ...)`) onto any ge
 
 Decide what the part does in the arrangement first, then write the envelope and filter numbers that follow from it. Tempo, register and the other parts change the right values; adjust them deliberately.
 
-| Role                       | Amp attack  | Amp decay / sustain   | Release     | Filter movement that fits                                    |
-| :------------------------- | :---------- | :-------------------- | :---------- | :----------------------------------------------------------- |
-| Pluck, clav, mallet        | `1–5ms`     | `80–300ms` / `0–0.2`  | `40–120ms`  | Envelope with a fast decay (`60–150ms`), `18–36` semitones   |
-| Keys (tine, reed, piano)   | `2–10ms`    | `0.6–1.5s` / `0.1–0.4` | `200–400ms` | Envelope with a medium decay plus `vel_to_cutoff`            |
-| Finger or picked bass      | `2–6ms`     | `150–350ms` / `0.4–0.6` | `50–100ms`  | Small envelope (`12–24` semitones) plus `vel_to_cutoff`      |
-| Sustained synth bass       | `2–10ms`    | `200–500ms` / `0.6–0.8` | `60–120ms`  | Lfo cable, section ramp or step locks                        |
-| Brass, reed, bowed string  | `20–80ms`   | `200–400ms` / `0.7–0.9` | `100–200ms` | Envelope with a slow attack (`40–100ms`): tone opens late    |
-| Pad, string bed            | `150–600ms` | `1–2s` / `0.7–0.9`    | `0.8–2s`    | Slow envelope, or one ramp across the section                |
-| Lead                       | `3–20ms`    | `150–300ms` / `0.6–0.85` | `80–200ms`  | `vel_to_cutoff`, delayed vibrato, `glide`                    |
+| Role                      | Amp attack  | Amp decay / sustain      | Release     | Filter movement that fits                                  |
+| :------------------------ | :---------- | :----------------------- | :---------- | :--------------------------------------------------------- |
+| Pluck, clav, mallet       | `1–5ms`     | `80–300ms` / `0–0.2`     | `40–120ms`  | Envelope with a fast decay (`60–150ms`), `18–36` semitones |
+| Keys (tine, reed, piano)  | `2–10ms`    | `0.6–1.5s` / `0.1–0.4`   | `200–400ms` | Envelope with a medium decay plus `vel_to_cutoff`          |
+| Finger or picked bass     | `2–6ms`     | `150–350ms` / `0.4–0.6`  | `50–100ms`  | Small envelope (`12–24` semitones) plus `vel_to_cutoff`    |
+| Sustained synth bass      | `2–10ms`    | `200–500ms` / `0.6–0.8`  | `60–120ms`  | Lfo cable, section ramp or step locks                      |
+| Brass, reed, bowed string | `20–80ms`   | `200–400ms` / `0.7–0.9`  | `100–200ms` | Envelope with a slow attack (`40–100ms`): tone opens late  |
+| Pad, string bed           | `150–600ms` | `1–2s` / `0.7–0.9`       | `0.8–2s`    | Slow envelope, or one ramp across the section              |
+| Lead                      | `3–20ms`    | `150–300ms` / `0.6–0.85` | `80–200ms`  | `vel_to_cutoff`, delayed vibrato, `glide`                  |
 
 Two checks keep parts from smearing or clicking:
 
@@ -153,15 +153,15 @@ Measured on a one-voice saw bass at `cutoff: 300hz`: the envelope above raised t
 
 ## 4. Movement: Modulators, Macros, Step Locks and Ramps
 
-| Device          | Written as                                                     | Good for                                             |
-| :-------------- | :------------------------------------------------------------- | :--------------------------------------------------- |
-| Shared Lfo      | `wob = Lfo(rate: 1/8)` then `wob * 300hz -> bass.cutoff`       | Rhythmic wobble; depth is in the target's units      |
-| Inline Lfo      | `Saw(cutoff: 500hz + Lfo(2hz) * 300hz)`                        | One slow drift that belongs to a single patch        |
-| Rate per section | `wob.rate = 1/16` or `wob.rate [1/8 1/16]` inside a section   | Changing the wobble speed between or within sections |
-| Macro           | `macro energy = 0.2 { keys.cutoff: 600hz..5khz }`              | One arc that moves several parameters together       |
-| Step lock       | `B4(cutoff: 3khz)` inside a pattern                            | Accenting single notes                               |
-| Section ramp    | `bass.cutoff 300hz -> 3khz`                                    | Builds and fades over a section                      |
-| Per-note        | `vibrato_rate`, `vibrato_depth`, `vibrato_delay`, `glide`, `slop` | Expression that restarts with every note          |
+| Device           | Written as                                                        | Good for                                             |
+| :--------------- | :---------------------------------------------------------------- | :--------------------------------------------------- |
+| Shared Lfo       | `wob = Lfo(rate: 1/8)` then `wob * 300hz -> bass.cutoff`          | Rhythmic wobble; depth is in the target's units      |
+| Inline Lfo       | `Saw(cutoff: 500hz + Lfo(2hz) * 300hz)`                           | One slow drift that belongs to a single patch        |
+| Rate per section | `wob.rate = 1/16` or `wob.rate [1/8 1/16]` inside a section       | Changing the wobble speed between or within sections |
+| Macro            | `macro energy = 0.2 { keys.cutoff: 600hz..5khz }`                 | One arc that moves several parameters together       |
+| Step lock        | `B4(cutoff: 3khz)` inside a pattern                               | Accenting single notes                               |
+| Section ramp     | `bass.cutoff 300hz -> 3khz`                                       | Builds and fades over a section                      |
+| Per-note         | `vibrato_rate`, `vibrato_depth`, `vibrato_delay`, `glide`, `slop` | Expression that restarts with every note             |
 
 ```tona
 macro energy = 0.2 {

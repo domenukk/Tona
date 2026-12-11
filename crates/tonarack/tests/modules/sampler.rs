@@ -89,7 +89,7 @@ fn test_sampler_module_state_and_audio_node_hydration() {
         ("decay", 0.25),
         ("sustain", 0.6),
         ("release", 0.4),
-        ("cutoff", 2400.0),
+        ("cutoff", 0.68),
         ("resonance", 0.55),
         ("filter_type", 2.0),
         ("drive", 0.35),

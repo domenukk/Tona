@@ -1056,9 +1056,7 @@ def _build_session_backend(
     )
     if kind is BackendKind.CLI:
         model = _model_name(a.model) if a.model else None
-        cli = resolve_critic_cli(
-            a.cli, require_executable=not has_custom_cli_runner
-        )
+        cli = resolve_critic_cli(a.cli, require_executable=not has_custom_cli_runner)
         return CliBackend(
             cli,
             workdir,

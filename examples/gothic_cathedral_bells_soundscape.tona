@@ -6,6 +6,7 @@ use "stdlib/instruments/mallets.tona"
 bpm: 96
 root: D3
 scale: #lydian
+mastering: #soundscape
 
 // Campanological change-ringing patterns (D Lydian: D E F# G# A B C#, handstroke/backstroke dynamics)
 bourdon_slow_toll = [ D2:8@0.9  A2:8@0.58

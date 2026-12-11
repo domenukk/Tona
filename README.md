@@ -25,17 +25,19 @@
 
 </div>
 
-## Components
+## Architecture
 
-Everything in this workspace shares one zero-allocation Rust DSP engine:
+<p align="center">
+  <img src="./docs/media/svg/tona_ecosystem_architecture.svg" alt="Tona Ecosystem Architecture" width="100%" />
+</p>
 
-| Component | Description |
-| :-- | :-- |
-| **[Tondaw](./tona/README.md)** (`tona/`) | Collaborative DAW for web (`AudioWorklet` + WASM + OPFS), desktop, and mobile with two-way sync between UI controls and `.tona` code. |
-| **[TonaRack](./crates/tonarack/README.md)** (`crates/tonarack/`) | Visual modular synth (43 patches) and VST3 / CLAP plugin for desktop and WebGL2 browsers, with out-of-process plugin hosting. |
-| **[Tona Language](./crates/tonalang/README.md)** (`crates/tonalang/`) | Plain-text `.tona` score and WGSL shader language, hot-reloading `AudioRuntime`, `tona-render` CLI, `tona-fmt`, and `tona-server`. |
-| **[`tonband`](./crates/tonband/README.md)** (`crates/tonband/`) | Modular DSP graph with 160 built-in modules, `#![no_std]` Cortex-M support, Node.js / `AudioWorklet` WASM SDK, and a C11/C++17 header. |
-| **[`vut`](./crates/vut/README.md)** (`crates/vut/`) | Bevy `0.20` and `#![no_std]` (`vut-core`) UI toolkit for audio tools, docking layouts, and 3D HUDs. |
+| Component                                                             | Focus                                                                               |
+| :-------------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| **[Tondaw](./tona/README.md)** (`tona/`)                              | Collaborative DAW with two-way UI &#x2194; `.tona` sync (Web, Desktop, Mobile).     |
+| **[TonaRack](./crates/tonarack/README.md)** (`crates/tonarack/`)      | Visual modular synth (43 patches), VST3 / CLAP plugin, and SHM plugin host.         |
+| **[Tona Language](./crates/tonalang/README.md)** (`crates/tonalang/`) | `.tona` music & WGSL shader compiler, `tona-render`, `tona-fmt`, and `tona-server`. |
+| **[`tonband`](./crates/tonband/README.md)** (`crates/tonband/`)       | Zero-allocation `#![no_std]` DSP graph (160 modules), WASM/Node SDK, C11 header.    |
+| **[`vut`](./crates/vut/README.md)** (`crates/vut/`)                   | Bevy `0.20` + `#![no_std]` UI toolkit (`vut-core`, `vut-audio`).                    |
 
 ## Quick Start
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 import importlib.util
 import math
 from enum import StrEnum
-from typing import Any
+from typing import Any, Final
 
 
 class DeliveryTarget(StrEnum):
@@ -26,6 +26,99 @@ class DeliveryTarget(StrEnum):
     DUB_TECHNO = "dub_techno"
     LOFI = "lofi"
     BOOM_BAP = "boom_bap"
+
+
+# Genre / delivery aliases accepted by `--target` and the Tona `mastering:` directive.
+# Mirrors `DeliveryTarget::GENRE_SYNONYMS` in
+# `crates/tonalang/src/analysis/device_translation.rs` (the Rust table is the single
+# source of truth; `scripts/test_tonal_balance.py` asserts both tables stay identical).
+DELIVERY_TARGET_SYNONYMS: Final[dict[str, DeliveryTarget]] = {
+    # Club / dancefloor profiles: full-range systems, narrow mono-safe low end.
+    "edm": DeliveryTarget.CLUB,
+    "dance": DeliveryTarget.CLUB,
+    "electronic": DeliveryTarget.CLUB,
+    "techno": DeliveryTarget.CLUB,
+    "hard_techno": DeliveryTarget.CLUB,
+    "industrial": DeliveryTarget.CLUB,
+    "acid": DeliveryTarget.CLUB,
+    "trance": DeliveryTarget.CLUB,
+    "eurodance": DeliveryTarget.CLUB,
+    "electro": DeliveryTarget.CLUB,
+    "dnb": DeliveryTarget.CLUB,
+    "drum_and_bass": DeliveryTarget.CLUB,
+    "breakbeat": DeliveryTarget.CLUB,
+    "dubstep": DeliveryTarget.CLUB,
+    "trap": DeliveryTarget.CLUB,
+    "synthwave": DeliveryTarget.CLUB,
+    "outrun": DeliveryTarget.CLUB,
+    "nu_disco": DeliveryTarget.CLUB,
+    "disco": DeliveryTarget.CLUB,
+    # Deep house family.
+    "house": DeliveryTarget.DEEP_HOUSE,
+    "progressive_house": DeliveryTarget.DEEP_HOUSE,
+    "microhouse": DeliveryTarget.DEEP_HOUSE,
+    # Dub techno family.
+    "dub": DeliveryTarget.DUB_TECHNO,
+    # Lo-fi / tape family: dark top end and narrow stereo are stylistic.
+    "lo_fi": DeliveryTarget.LOFI,
+    "lo-fi": DeliveryTarget.LOFI,
+    "chillhop": DeliveryTarget.LOFI,
+    "vaporwave": DeliveryTarget.LOFI,
+    "chiptune": DeliveryTarget.LOFI,
+    "tape": DeliveryTarget.LOFI,
+    # Boom bap / hip-hop family.
+    "boombap": DeliveryTarget.BOOM_BAP,
+    "hip_hop": DeliveryTarget.BOOM_BAP,
+    "hiphop": DeliveryTarget.BOOM_BAP,
+    # Ambient / cinematic family: wide, dark, dynamic.
+    "cinematic": DeliveryTarget.AMBIENT,
+    "wide": DeliveryTarget.AMBIENT,
+    "soundtrack": DeliveryTarget.AMBIENT,
+    "soundscape": DeliveryTarget.AMBIENT,
+    "drone": DeliveryTarget.AMBIENT,
+    "orchestral": DeliveryTarget.AMBIENT,
+    "space": DeliveryTarget.AMBIENT,
+    # Broad streaming profiles.
+    "pop": DeliveryTarget.STREAMING,
+    "synthpop": DeliveryTarget.STREAMING,
+    "citypop": DeliveryTarget.STREAMING,
+    "city_pop": DeliveryTarget.STREAMING,
+    "jazz": DeliveryTarget.STREAMING,
+    "nu_jazz": DeliveryTarget.STREAMING,
+    "rock": DeliveryTarget.STREAMING,
+    "folk": DeliveryTarget.STREAMING,
+    "acoustic": DeliveryTarget.STREAMING,
+    "classical": DeliveryTarget.STREAMING,
+    "vocal": DeliveryTarget.STREAMING,
+    "schlager": DeliveryTarget.STREAMING,
+}
+
+_TARGET_LABEL_PREFIXES: Final[str] = "#:"
+_TARGET_ALIAS_EXAMPLES: Final[str] = (
+    "synthwave, vaporwave, chiptune, hip_hop, cinematic, pop"
+)
+
+
+def parse_delivery_target(raw: str | DeliveryTarget) -> DeliveryTarget:
+    """Parses a canonical target or genre alias (case-insensitive, `#`/`:` prefix allowed).
+
+    Mirrors `DeliveryTarget::from_str` in Rust and raises `ValueError` with the same
+    wording for unknown labels so `argparse` surfaces an identical message.
+    """
+    if isinstance(raw, DeliveryTarget):
+        return raw
+    clean = raw.strip().lstrip(_TARGET_LABEL_PREFIXES).lower()
+    for target in DeliveryTarget:
+        if clean == target.value:
+            return target
+    alias = DELIVERY_TARGET_SYNONYMS.get(clean)
+    if alias is not None:
+        return alias
+    canonical = ", ".join(target.value for target in DeliveryTarget)
+    raise ValueError(
+        f"unknown delivery target '{raw}' (expected {canonical}, "
+        f"or a genre alias such as {_TARGET_ALIAS_EXAMPLES})"
+    )
 
 
 # numpy/scipy only speed things up; every helper has a pure-Python path.

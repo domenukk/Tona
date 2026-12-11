@@ -12,8 +12,8 @@ default-members = ["crates/tonarack"]
 repository = "https://github.com/domenukk/tona"
 
 [workspace.dependencies]
-gpu-compute = { version = "0.2.0", default-features = false }
-wgsl-tmpl = "0.2.0"
+gpu-compute = { version = "0.2.2", default-features = false }
+wgsl-tmpl = "0.2.2"
 
 [workspace.lints.rust]
 unused_variables = "deny"

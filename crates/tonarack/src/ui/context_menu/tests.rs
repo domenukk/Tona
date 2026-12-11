@@ -66,16 +66,16 @@ mod context_menu_tests {
 
     #[test]
     fn test_extract_short_description_strips_dangling_parens_and_conjunctions() {
-        let comb = "Creates harmonic resonance and metallic coloration with spaced frequency notches (and, with feedback, sharp peaks) across the spectrum.";
+        let comb = "Creates harmonic resonance with spaced frequency notches (and, with feedback, sharp peaks) across the spectrum.";
         assert_eq!(
             extract_short_description(comb),
-            "Creates harmonic resonance and metallic coloration with spaced frequency notches..."
+            "Creates harmonic resonance with spaced frequency notches..."
         );
 
-        let chord = "The Chordifier module converts single MIDI input notes into full chords based on a selectable scale and voicing.";
+        let chord = "Chordifier converts single MIDI notes into rich chords based on a selectable scale and voicing.";
         assert_eq!(
             extract_short_description(chord),
-            "The Chordifier module converts single MIDI input notes into full chords..."
+            "Chordifier converts single MIDI notes into rich chords..."
         );
     }
 

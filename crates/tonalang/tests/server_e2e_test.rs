@@ -216,7 +216,7 @@ fn test_server_presets_endpoint() {
     let server = start_server();
     let (status, _, body) = http_request(server.port, "GET", "/api/vibe/presets", None, &[]);
     assert_eq!(status, 200);
-    assert!(body.contains("\"count\": 13") || body.contains("\"count\":13"));
+    assert!(body.contains("\"count\": 14") || body.contains("\"count\":14"));
     assert!(body.contains("concrete_monolith"));
     assert!(body.contains("neon_horizon"));
     assert!(body.contains("midnight_cellar_nu_jazz"));

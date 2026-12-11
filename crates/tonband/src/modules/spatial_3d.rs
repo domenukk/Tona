@@ -1,4 +1,4 @@
-//! Graph node exposing [`Spatial3dProcessor`] (`Spatial3d`) to `.tona` scripts.
+//! Graph node exposing [`crate::dsp::spatial_acoustics::Spatial3dProcessor`] (`Spatial3d`) to `.tona` scripts.
 //!
 //! Enabled under `feature = "spatial-3d"` (included in `game-audio` and `all_modules`).
 
@@ -40,7 +40,7 @@ pub struct Spatial3dNode {
     pub cabin_seal: f32,
     pub temperature_c: f32,
     pub humidity_pct: f32,
-    processor: Spatial3dProcessor,
+    processor: alloc::boxed::Box<Spatial3dProcessor>,
     configured_sr: f32,
 }
 
@@ -54,7 +54,7 @@ impl Default for Spatial3dNode {
             cabin_seal: 0.0,
             temperature_c: 20.0,
             humidity_pct: 50.0,
-            processor: Spatial3dProcessor::new(DEFAULT_SAMPLE_RATE_HZ),
+            processor: alloc::boxed::Box::new(Spatial3dProcessor::new(DEFAULT_SAMPLE_RATE_HZ)),
             configured_sr: DEFAULT_SAMPLE_RATE_HZ,
         }
     }

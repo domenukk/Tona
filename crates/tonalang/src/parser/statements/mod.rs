@@ -108,7 +108,8 @@ impl Parser {
             target_tok.start.offset,
             target_tok.start,
         );
-        if !self.is_at_end() && self.peek().start.line == row_line && self.check(&TokenType::Dot) {
+        while !self.is_at_end() && self.peek().start.line == row_line && self.check(&TokenType::Dot)
+        {
             let _dot = self.advance();
             let voice_tok = self
                 .consume_identifier_like("Expected scoped kit voice name after '.' in mix block")?;

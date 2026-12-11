@@ -7,6 +7,7 @@ import 'package:tona/src/core/bridge/web_audio/web_audio_driver.dart';
 import 'package:tona/src/core/protocol/studio_protocol.g.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 class _SilentWebAudioDriver extends WebAudioDriver {
   @override
@@ -57,6 +58,7 @@ void main() {
       final controller = TonaStudioController(
         bridge: bridge,
         webAudioDriver: _SilentWebAudioDriver(),
+        initialScript: kCompactSixTrackGrooveScript,
         initialIsPlaying: false,
       );
       addTearDown(controller.dispose);
@@ -64,6 +66,7 @@ void main() {
         startTelemetryLoop: false,
         restoreFromDisk: false,
       );
+      controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
       // 1. Starter script has rich previewSteps and pattern labels on `sub`
       final initialSubClips = controller.clipsForTrack('sub');
@@ -177,6 +180,7 @@ song {
       final controller = TonaStudioController(
         bridge: bridge,
         webAudioDriver: _SilentWebAudioDriver(),
+        initialScript: kCompactSixTrackGrooveScript,
         initialIsPlaying: false,
       );
       addTearDown(controller.dispose);
@@ -184,6 +188,7 @@ song {
         startTelemetryLoop: false,
         restoreFromDisk: false,
       );
+      controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
       tester.view.devicePixelRatio = 1.0;
       tester.view.physicalSize = const Size(1920, 1080);

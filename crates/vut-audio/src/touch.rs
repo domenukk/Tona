@@ -4,7 +4,10 @@
 use bevy::prelude::*;
 #[cfg(feature = "throttler")]
 use vut::KeepAwake;
-use vut::touch::{TouchGestureArena, TouchGestureMessage};
+use vut::touch::{
+    TouchGestureArena, TouchGestureMessage, sanitize_ui_scale, window_node_contains_with_slop,
+    window_node_rect,
+};
 
 use crate::widgets::{
     arrangement_timeline::ArrangementTimelineState, piano_roll::PianoRollState,
@@ -17,16 +20,6 @@ const SCORE_MAX_ZOOM_X: f32 = 240.0;
 const INTERP_SETTLE_EPS: f32 = 0.05;
 
 #[inline]
-fn safe_inv_scale(computed: &ComputedNode) -> f32 {
-    let raw = computed.inverse_scale_factor();
-    if raw.is_finite() && raw > f32::EPSILON {
-        raw
-    } else {
-        1.0
-    }
-}
-
-#[inline]
 fn node_is_visible(node: Option<&Node>, vis: Option<&InheritedVisibility>) -> bool {
     node.is_none_or(|n| n.display != Display::None) && vis.is_none_or(|iv| iv.get())
 }
@@ -35,6 +28,7 @@ fn node_is_visible(node: Option<&Node>, vis: Option<&InheritedVisibility>) -> bo
 fn point_hits_editor(
     pos: Vec2,
     bounds_opt: Option<(&ComputedNode, &UiGlobalTransform)>,
+    ui_scale: Option<&UiScale>,
     node_opt: Option<&Node>,
     vis_opt: Option<&InheritedVisibility>,
 ) -> bool {
@@ -44,18 +38,10 @@ fn point_hits_editor(
     let Some((computed, gt)) = bounds_opt else {
         return true;
     };
-    let inv = safe_inv_scale(computed);
-    let size = computed.size() * inv;
-    if !size.is_finite() || size.x <= 0.5 || size.y <= 0.5 {
+    if window_node_rect(computed, gt, ui_scale).is_none() {
         return false;
     }
-    let center = gt.translation * inv;
-    if !center.is_finite() {
-        return false;
-    }
-    let tl = center - size * 0.5;
-    let br = tl + size;
-    pos.x >= tl.x && pos.x <= br.x && pos.y >= tl.y && pos.y <= br.y
+    window_node_contains_with_slop(pos, computed, gt, ui_scale, 0.0)
 }
 
 #[inline]
@@ -149,6 +135,7 @@ impl core::fmt::Debug for DawEditorTouchQueries<'_, '_> {
 pub fn handle_daw_editor_touch_gestures(
     mut gestures: MessageReader<'_, '_, TouchGestureMessage>,
     mut arena: Option<ResMut<'_, TouchGestureArena>>,
+    ui_scale: Option<Res<'_, UiScale>>,
     mut editors: DawEditorTouchQueries<'_, '_>,
 ) {
     if gestures.is_empty() {
@@ -162,6 +149,8 @@ pub fn handle_daw_editor_touch_gestures(
         gestures.clear();
         return;
     }
+    let us = ui_scale.as_deref();
+    let inv_us = 1.0 / sanitize_ui_scale(us);
 
     for gesture in gestures.read() {
         match *gesture {
@@ -174,6 +163,7 @@ pub fn handle_daw_editor_touch_gestures(
                 if !delta.is_finite() {
                     continue;
                 }
+                let ui_delta = delta * inv_us;
                 for (ent, mut st, bounds, node, vis) in &mut editors.timelines {
                     let owned = arena
                         .as_deref()
@@ -181,11 +171,11 @@ pub fn handle_daw_editor_touch_gestures(
                     if arena
                         .as_deref()
                         .is_some_and(|a| a.is_claimed_by_other(pointer, ent))
-                        || (!owned && !point_hits_editor(position, bounds, node, vis))
+                        || (!owned && !point_hits_editor(position, bounds, us, node, vis))
                     {
                         continue;
                     }
-                    st.offset += delta;
+                    st.offset += ui_delta;
                     st.target_offset = st.offset;
                     if let Some(a) = arena.as_deref_mut() {
                         a.claim_pointer(pointer, ent);
@@ -198,11 +188,11 @@ pub fn handle_daw_editor_touch_gestures(
                     if arena
                         .as_deref()
                         .is_some_and(|a| a.is_claimed_by_other(pointer, ent))
-                        || (!owned && !point_hits_editor(position, bounds, node, vis))
+                        || (!owned && !point_hits_editor(position, bounds, us, node, vis))
                     {
                         continue;
                     }
-                    st.offset += delta;
+                    st.offset += ui_delta;
                     if let Some(a) = arena.as_deref_mut() {
                         a.claim_pointer(pointer, ent);
                     }
@@ -214,11 +204,11 @@ pub fn handle_daw_editor_touch_gestures(
                     if arena
                         .as_deref()
                         .is_some_and(|a| a.is_claimed_by_other(pointer, ent))
-                        || (!owned && !point_hits_editor(position, bounds, node, vis))
+                        || (!owned && !point_hits_editor(position, bounds, us, node, vis))
                     {
                         continue;
                     }
-                    st.offset += delta;
+                    st.offset += ui_delta;
                     if let Some(a) = arena.as_deref_mut() {
                         a.claim_pointer(pointer, ent);
                     }
@@ -230,11 +220,11 @@ pub fn handle_daw_editor_touch_gestures(
                     if arena
                         .as_deref()
                         .is_some_and(|a| a.is_claimed_by_other(pointer, ent))
-                        || (!owned && !point_hits_editor(position, bounds, node, vis))
+                        || (!owned && !point_hits_editor(position, bounds, us, node, vis))
                     {
                         continue;
                     }
-                    st.offset += delta;
+                    st.offset += ui_delta;
                     if let Some(a) = arena.as_deref_mut() {
                         a.claim_pointer(pointer, ent);
                     }
@@ -249,12 +239,12 @@ pub fn handle_daw_editor_touch_gestures(
                     continue;
                 }
                 let pan = if pan_delta.is_finite() {
-                    pan_delta
+                    pan_delta * inv_us
                 } else {
                     Vec2::ZERO
                 };
                 for (_, mut st, bounds, node, vis) in &mut editors.timelines {
-                    if !point_hits_editor(focal_point, bounds, node, vis) {
+                    if !point_hits_editor(focal_point, bounds, us, node, vis) {
                         continue;
                     }
                     let next = clamp_zoom(st.zoom_x * scale_ratio, st.min_zoom_x, st.max_zoom_x);
@@ -264,7 +254,7 @@ pub fn handle_daw_editor_touch_gestures(
                     st.target_offset = st.offset;
                 }
                 for (_, mut st, bounds, node, vis) in &mut editors.piano_rolls {
-                    if !point_hits_editor(focal_point, bounds, node, vis) {
+                    if !point_hits_editor(focal_point, bounds, us, node, vis) {
                         continue;
                     }
                     st.zoom_x = clamp_zoom(st.zoom_x * scale_ratio, st.min_zoom_x, st.max_zoom_x);
@@ -272,7 +262,7 @@ pub fn handle_daw_editor_touch_gestures(
                     st.offset += pan;
                 }
                 for (_, mut st, bounds, node, vis) in &mut editors.pitch_editors {
-                    if !point_hits_editor(focal_point, bounds, node, vis) {
+                    if !point_hits_editor(focal_point, bounds, us, node, vis) {
                         continue;
                     }
                     st.zoom_x = clamp_zoom(st.zoom_x * scale_ratio, st.min_zoom_x, st.max_zoom_x);
@@ -280,7 +270,7 @@ pub fn handle_daw_editor_touch_gestures(
                     st.offset += pan;
                 }
                 for (_, mut st, bounds, node, vis) in &mut editors.score_editors {
-                    if !point_hits_editor(focal_point, bounds, node, vis) {
+                    if !point_hits_editor(focal_point, bounds, us, node, vis) {
                         continue;
                     }
                     st.zoom_x =

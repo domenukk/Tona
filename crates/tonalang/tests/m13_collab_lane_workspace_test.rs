@@ -387,14 +387,24 @@ fn test_regression_extract_step_symbol_never_spawns_phantom_x_synth_node() {
     assert_eq!(
         tracks,
         vec![
-            String::from("clap"),
-            String::from("hat"),
+            String::from("climax_strings"),
+            String::from("crash"),
+            String::from("dream_bell"),
+            String::from("hat_c"),
+            String::from("hat_o"),
+            String::from("keys"),
             String::from("kick"),
             String::from("lead"),
+            String::from("pad"),
+            String::from("ride"),
+            String::from("rim"),
+            String::from("riser"),
             String::from("snare"),
-            String::from("sub"),
+            String::from("tom_fill"),
+            String::from("vinyl"),
+            String::from("warm_bass"),
         ],
-        "Generator track classification must contain only the 6 declared tracks, never phantom `x`"
+        "Generator track classification must contain only the 16 declared starter tracks, never phantom `x`"
     );
 
     // Also verify `Cm9*2` and `Gm7*2` inside `harmony [...]` and melodic patterns unwrap `*` cleanly

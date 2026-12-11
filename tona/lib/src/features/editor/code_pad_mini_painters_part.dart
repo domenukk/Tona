@@ -419,7 +419,7 @@ final class CodePadMiniMelodyRollPainter extends CustomPainter {
 double normalizeCodePadSpectrumBin(double raw, {required bool isDbScale}) {
   if (!raw.isFinite) return 0.0;
   if (isDbScale) {
-    final floor = CodePadConstants.spectrumDbFloor;
+    const floor = CodePadConstants.spectrumDbFloor;
     return ((raw - floor) / -floor).clamp(0.0, 1.0);
   }
   return raw.clamp(0.0, 1.0);

@@ -372,9 +372,15 @@ impl Evaluator {
     ) {
         let binding_name = name;
         let root_id = routing_graph::find_root_generator(node_id, &self.nodes, &self.connections);
-        let has_inline_fx_chain = node_id != root_id && self.nodes.contains_key(&root_id);
+        let chain_entry =
+            if root_id == node_id && crate::types::constants::is_terminal_node(binding_name) {
+                self.resolve_audio_chain_entry(node_id, "")
+            } else {
+                root_id.clone()
+            };
+        let has_inline_fx_chain = node_id != chain_entry && self.nodes.contains_key(&chain_entry);
         let target_to_rename = if has_inline_fx_chain {
-            root_id.clone()
+            chain_entry
         } else {
             node_id.to_string()
         };
@@ -388,6 +394,13 @@ impl Evaluator {
             .is_some_and(|n| n.params.contains_key(PARAM_BUS_MEMBERS));
         let keep_non_terminal_root = crate::types::constants::is_terminal_node(binding_name)
             && (has_inline_fx_chain || is_bus_mixer);
+        if crate::types::constants::is_terminal_node(binding_name) {
+            if has_inline_fx_chain && !is_bus_mixer {
+                self.custom_master_entry = Some(target_to_rename.clone());
+            } else if !keep_non_terminal_root {
+                self.custom_master_entry = None;
+            }
+        }
         let name = if keep_non_terminal_root {
             target_to_rename.as_str()
         } else {

@@ -50,17 +50,17 @@ enum TonaIcon {
   timeline(
     'timeline',
     'Arranger Timeline',
-    'M3 5a1 1 0 011-1h6a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V5zm9 0a1 1 0 011-1h7a1 1 0 011 1v2a1 1 0 01-1 1h-7a1 1 0 01-1-1V5zM3 11a1 1 0 011-1h11a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1v-2zm14 0a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 01-1 1h-2a1 1 0 01-1-1v-2zM3 17a1 1 0 011-1h8a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1v-2zm11 0a1 1 0 011-1h5a1 1 0 011 1v2a1 1 0 01-1 1h-5a1 1 0 01-1-1v-2z',
+    'M3 3h2v18H3V3zm5.5 1h6A1.5 1.5 0 0116 5.5v1A1.5 1.5 0 0114.5 8h-6A1.5 1.5 0 017 6.5v-1A1.5 1.5 0 018.5 4zm3 6h8a1.5 1.5 0 011.5 1.5v1a1.5 1.5 0 01-1.5 1.5h-8a1.5 1.5 0 01-1.5-1.5v-1A1.5 1.5 0 0111.5 10zm-3 6h9a1.5 1.5 0 011.5 1.5v1a1.5 1.5 0 01-1.5 1.5h-9A1.5 1.5 0 017 18.5v-1A1.5 1.5 0 018.5 16z',
   ),
   sliders(
     'sliders',
     'FX Rack & Sliders',
-    'M3 6h6V4h2v6H9V8H3V6zm10 0h8v2h-8V6zM3 16h10v2H3v-2zm12-2h2v6h-2v-2h-0v-4zm3 2h3v2h-3v-2zM7 11h2v4H7v-1H3v-2h4v-1zm4 1h10v2H11v-2z',
+    'M3 4h3v2H3V4zm4-2h3v6H7V2zm4 2h10v2H11V4zM3 11h10v2H3v-2zm11-2h3v6h-3V9zm4 2h3v2h-3v-2zM3 18h5v2H3v-2zm6-2h3v6H9v-6zm4 2h8v2h-8v-2z',
   ),
   widgets(
     'widgets',
     'DSP Modules',
-    'M13 3a1 1 0 011-1h6a2 2 0 012 2v6a1 1 0 01-1 1h-6a2 2 0 01-2-2V3zM3 13a1 1 0 011-1h6a2 2 0 012 2v6a1 1 0 01-1 1H4a2 2 0 01-2-2v-6zM3 5a2 2 0 012-2h5a1 1 0 011 1v6a2 2 0 01-2 2H4a1 1 0 01-1-1V5zm11 9a2 2 0 012-2h5a1 1 0 011 1v6a2 2 0 01-2 2h-5a1 1 0 01-1-1v-6z',
+    'M4.5 3h4A1.5 1.5 0 0110 4.5v4A1.5 1.5 0 018.5 10h-4A1.5 1.5 0 013 8.5v-4A1.5 1.5 0 014.5 3zm0 10h4a1.5 1.5 0 011.5 1.5v4a1.5 1.5 0 01-1.5 1.5h-4A1.5 1.5 0 013 18.5v-4A1.5 1.5 0 014.5 13zm10 0h4a1.5 1.5 0 011.5 1.5v4a1.5 1.5 0 01-1.5 1.5h-4a1.5 1.5 0 01-1.5-1.5v-4a1.5 1.5 0 011.5-1.5zM16.5 2L21 6.5 16.5 11 12 6.5 16.5 2z',
   ),
   oscilloscope(
     'oscilloscope',
@@ -110,7 +110,7 @@ enum TonaIcon {
   touchApp(
     'touchApp',
     'Touch Lens',
-    'M9 11.24V7.5a2.5 2.5 0 015 0v3.74c1.21-.81 2-2.18 2-3.74a4.5 4.5 0 00-9 0c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26a1.49 1.49 0 00-1.8.31l-.9 1.03-3.92-3.92a.75.75 0 00-1.06 0l-.39.39a.75.75 0 000 1.06l4.63 4.63a3.5 3.5 0 002.47 1.02h4.5a3.5 3.5 0 003.46-3.03l.25-1.74a1.5 1.5 0 00-1.7-1.73z',
+    'M9 11.24V7.5a2.5 2.5 0 015 0v3.74c1.21-.81 2-2.18 2-3.74a4.5 4.5 0 00-9 0c0 1.56.79 2.93 2 3.74zm9.84 4.63l-4.54-2.26c-.17-.07-.35-.11-.54-.11H13v-6c0-.83-.67-1.5-1.5-1.5S10 6.67 10 7.5v10.74l-3.43-.72c-.08-.01-.15-.03-.24-.03-.31 0-.59.13-.79.33l-.79.8 4.94 4.94c.27.27.65.44 1.06.44h6.79c.75 0 1.33-.55 1.44-1.28l.75-5.27c.01-.07.02-.14.02-.2 0-.62-.38-1.16-.91-1.38z',
   ),
   code(
     'code',
@@ -233,7 +233,7 @@ enum TonaIcon {
   gitFork(
     'gitFork',
     'Fork Revision',
-    'M6 3a3 3 0 101 5.83v2.67A2.5 2.5 0 009.5 14h5a2.5 2.5 0 002.5-2.5V8.83a3.001 3.001 0 10-2 0v2.67a.5.5 0 01-.5.5h-5a.5.5 0 01-.5-.5V8.83A3 3 0 006 3zm11 15a3 3 0 10-2-5.83V14h-4v1.17a3 3 0 102 0V16h2v-.83A3 3 0 0017 18z',
+    'M6 3a3 3 0 100 6 3 3 0 000-6zm0 4.2a1.2 1.2 0 110-2.4 1.2 1.2 0 010 2.4zM18 3a3 3 0 100 6 3 3 0 000-6zm0 4.2a1.2 1.2 0 110-2.4 1.2 1.2 0 010 2.4zM12 15a3 3 0 100 6 3 3 0 000-6zm0 4.2a1.2 1.2 0 110-2.4 1.2 1.2 0 010 2.4zM5 9v2a3 3 0 003 3h3v1h2v-1h3a3 3 0 003-3V9h-2v2a1 1 0 01-1 1H8a1 1 0 01-1-1V9H5z',
   ),
   chatBubble(
     'chatBubble',
@@ -785,35 +785,37 @@ class _TonaAnimatedSvgIconState extends State<TonaAnimatedSvgIcon>
   }
 
   Widget _buildAnimated(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onDoubleTap: () {
-        _ctrl.reset();
-        widget.onReset?.call();
+    final animated = AnimatedBuilder(
+      animation: _ctrl,
+      builder: (BuildContext context, Widget? child) {
+        final t = _ctrl.value;
+        final wave =
+            t > 0.0 && t < 1.0 ? math.sin(t * math.pi * 2.0) * (1.0 - t) : 0.0;
+        final scale = 1.0 + (widget.active ? 0.08 : 0.0) + 0.18 * wave.abs();
+        final angle = 0.12 * wave;
+        return Transform.rotate(
+          angle: angle,
+          child: Transform.scale(scale: scale, child: child),
+        );
       },
-      child: AnimatedBuilder(
-        animation: _ctrl,
-        builder: (BuildContext context, Widget? child) {
-          final t = _ctrl.value;
-          final wave =
-              t > 0.0 && t < 1.0
-                  ? math.sin(t * math.pi * 2.0) * (1.0 - t)
-                  : 0.0;
-          final scale = 1.0 + (widget.active ? 0.08 : 0.0) + 0.18 * wave.abs();
-          final angle = 0.12 * wave;
-          return Transform.rotate(
-            angle: angle,
-            child: Transform.scale(scale: scale, child: child),
-          );
-        },
-        child: TonaSvgIcon(
-          widget.icon,
-          size: widget.size,
-          color: widget.color,
-          semanticLabel: widget.semanticLabel,
-          excludeSemantics: widget.excludeSemantics,
-        ),
+      child: TonaSvgIcon(
+        widget.icon,
+        size: widget.size,
+        color: widget.color,
+        semanticLabel: widget.semanticLabel,
+        excludeSemantics: widget.excludeSemantics,
       ),
     );
+    if (widget.onReset != null) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onDoubleTap: () {
+          _ctrl.reset();
+          widget.onReset?.call();
+        },
+        child: animated,
+      );
+    }
+    return animated;
   }
 }

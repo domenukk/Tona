@@ -25,7 +25,9 @@ use bevy::{
     reflect::TypePath,
 };
 pub use raster::SvgRasterCache;
-pub use systems::{any_animated_vector_active, sync_svg_surfaces, update_animated_vectors};
+pub use systems::{
+    SvgZoomSettleState, any_animated_vector_active, sync_svg_surfaces, update_animated_vectors,
+};
 pub use vut_core::{
     Affine2d, AnimatedVector, AnimatedVectorBuilder, GpuVectorLayerSample, GradientSpread,
     GradientStop, GradientUnits, LinearGradientPaint, RadialGradientPaint, StrokeTrim, SvgError,
@@ -893,6 +895,7 @@ impl Plugin for VutVectorPlugin {
             return;
         }
         app.init_resource::<SvgRasterCache>()
+            .init_resource::<SvgZoomSettleState>()
             .init_resource::<Assets<Image>>();
         if app.world().contains_resource::<AssetServer>() {
             app.init_asset::<SvgAsset>()

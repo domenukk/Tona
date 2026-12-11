@@ -10,6 +10,7 @@ import 'package:tona/src/features/studio/docking_layout_engine.dart';
 import 'package:tona/src/features/studio/live_studio_app_shell.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 void _configureViewport(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -210,6 +211,7 @@ void main() {
             startTelemetryLoop: false,
             restoreFromDisk: false,
           );
+          controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
           for (final stem in const <String>[
             'sub',
@@ -320,6 +322,7 @@ void main() {
             startTelemetryLoop: false,
             restoreFromDisk: false,
           );
+          controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
           for (final stem in const <String>[
             'sub',

@@ -327,11 +327,11 @@ When prompting for a composition in Tona, include:
 
 Complete compile-verified, Studio-Grade-rendered genre blueprints live under `references/`:
 
-| Genre | BPM | Path |
-| :--- | :---: | :--- |
-| Peak-Time Warehouse Techno & Acid | 138 | `references/blueprint_techno_138.md` |
-| Progressive House & Melodic EDM | 128 | `references/blueprint_progressive_house_128.md` |
-| Heavy 140 BPM Dubstep & Hybrid Trap | 140 | `../dubstep_tona/SKILL.md` |
+| Genre                               | BPM | Path                                            |
+| :---------------------------------- | :-: | :---------------------------------------------- |
+| Peak-Time Warehouse Techno & Acid   | 138 | `references/blueprint_techno_138.md`            |
+| Progressive House & Melodic EDM     | 128 | `references/blueprint_progressive_house_128.md` |
+| Heavy 140 BPM Dubstep & Hybrid Trap | 140 | `../dubstep_tona/SKILL.md`                      |
 
 ### Deriving a Blueprint for a Genre Without One
 

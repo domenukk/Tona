@@ -270,15 +270,27 @@ impl Evaluator {
         let has_inline_lowpass = self
             .find_chain_filter_stage(dst_root, chain_tail, false)
             .is_some();
+        let suppress_auto_filter = if matches!(
+            root_canon.as_str(),
+            crate::types::constants::MODULE_SAMPLER | crate::types::constants::MODULE_AUDIO_CLIP
+        ) {
+            has_inline_lowpass
+                || self
+                    .find_any_chain_filter_stage(dst_root, chain_tail)
+                    .is_some()
+        } else {
+            has_inline_lowpass
+        };
         let needs_new_auto_filter = crate::evaluator::routing_graph::is_generator_module(&root_mod)
             && !dst_root.ends_with(crate::evaluator::AUTO_FILTER_SUFFIX)
             && !self.has_existing_or_immediate_filter(dst_root)
             && sorted.iter().any(|(k, v)| {
                 !k.contains('.')
-                    && (k
+                    && ((k
                         .trim()
                         .eq_ignore_ascii_case(crate::types::constants::PARAM_LPF)
-                        || (!has_inline_lowpass
+                        && !has_inline_lowpass)
+                        || (!suppress_auto_filter
                             && Self::map_auto_filter_override_key(k).is_some_and(|f_param| {
                                 if root_canon == crate::types::constants::MODULE_SAMPLER {
                                     k.trim().eq_ignore_ascii_case("drv")

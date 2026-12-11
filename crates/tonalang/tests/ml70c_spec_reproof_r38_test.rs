@@ -507,12 +507,12 @@ fn r38_f03_granular_and_wavetable_resample_no_orphan_nodes_or_type_pollution() {
     for (lbl, decl_stmt, play_stmt) in [
         (
             "Granular_decl",
-            "c = Granular(resample(Sine(attack: 1ms, release: 5ms, gain: 0db), dur: 1bar, notes: [A4:4]), density: 40, size: 80)",
+            "c = Granular(resample(Sine(attack: 1ms, release: 5ms, gain: 0db), dur: 1bar, notes: [A4:4]), density: 40, size: 80ms)",
             "c [C4:1bar]",
         ),
         (
             "Granular_chained",
-            "c = Granular(resample(Sine(attack: 1ms, release: 5ms, gain: 0db), dur: 1bar, notes: [A4:4]), density: 40, size: 80).lpf(cutoff: 4khz)",
+            "c = Granular(resample(Sine(attack: 1ms, release: 5ms, gain: 0db), dur: 1bar, notes: [A4:4]), density: 40, size: 80ms).lpf(cutoff: 4khz)",
             "c [C4:1bar]",
         ),
         (

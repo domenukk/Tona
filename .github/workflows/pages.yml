@@ -4,6 +4,11 @@ name: Pages
 # with COOP/COEP Service Worker isolation (`SharedArrayBuffer` + `AudioWorklet`) and deploys it to GitHub Pages.
 # Set repository variable `TONA_PAGES_MODE=tonarack` (or pick `site_mode` on manual dispatch) for standalone TonaRack.
 on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]*"
   workflow_dispatch:
     inputs:
       site_mode:

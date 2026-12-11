@@ -367,6 +367,8 @@ void main() {
 
         final returnBusA = find.byKey(const Key('mixer_return_bus_a_badge'));
         expect(returnBusA, findsOneWidget);
+        await tester.ensureVisible(returnBusA);
+        await tester.pumpAndSettle();
 
         await tester.tap(returnBusA);
         await tester.pump(const Duration(milliseconds: 1));
@@ -392,6 +394,8 @@ void main() {
           const Key('master_limiter_toggle_badge'),
         );
         expect(limiterBadge, findsOneWidget);
+        controller.setMasterLimiterCeiling(-1.0);
+        await tester.pumpAndSettle();
         expect(controller.masterLimiterCeilingDb, closeTo(-1.0, 0.05));
 
         await tester.tap(limiterBadge);

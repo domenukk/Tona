@@ -484,3 +484,32 @@ pad > out
         Some(cached_hash_1.as_str())
     );
 }
+
+#[test]
+fn from_bare_sources_prefers_exact_import_path_over_fuzzy_stem_key() {
+    let main_src = "\
+bpm: 120
+use \"tracks/drums.tona\"
+song { #groove }
+";
+    let mut files = BTreeMap::new();
+    files.insert(
+        "01_drums".to_string(),
+        "// stale legacy projected drums\n".to_string(),
+    );
+    files.insert(
+        "tracks/drums.tona".to_string(),
+        "drums = Synth(waveform: #sine)\ndrums > out\n#groove 1bar {\n    drums [C2:1bar]\n}\n"
+            .to_string(),
+    );
+
+    let ws = TonaWorkspace::from_bare_sources(main_src.to_string(), files);
+    let drums_src = ws
+        .track_sources
+        .get("drums")
+        .expect("drums track must be resolved");
+    assert!(
+        drums_src.contains("waveform: #sine"),
+        "Expected exact 'tracks/drums.tona' entry to beat lexicographically earlier fuzzy key '01_drums', got:\n{drums_src}"
+    );
+}

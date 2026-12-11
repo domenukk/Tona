@@ -6,6 +6,7 @@ bpm: 116
 root: F1
 scale: #minor
 swing: 0.18
+mastering: #citypop
 automix: off
 
 // =========================================================================
@@ -129,7 +130,7 @@ hat_c = Drum(
     #hat_closed,
     pitch: 0.54,
     decay: 44ms,
-    brightness: 9.2khz,
+    brightness: 11khz,
     tone: 0.62,
     gain: 0.58,
     analog_drift: 0.14,
@@ -138,7 +139,7 @@ hat_o = Drum(
     #hat_open,
     pitch: 0.48,
     decay: 175ms,
-    brightness: 9khz,
+    brightness: 10.8khz,
     tone: 0.58,
     gain: 0.5,
     analog_drift: 0.14,
@@ -182,7 +183,7 @@ drum_eq = Eq(
 drum_comp = Compressor(thresh: -15db, ratio: 3, attack: 4ms, release: 58ms, makeup: 1db)
 
 hat_hpf = HighPass(cutoff: 2.8khz, q: 0.707)
-hat_lpf = LowPass(cutoff: 12khz, q: 0.707)
+hat_lpf = LowPass(cutoff: 16khz, q: 0.707)
 
 // =========================================================================
 // 3. BASS ARCHITECTURE (Warm Mono Sub + Funky FM Slap Bass)
@@ -412,7 +413,7 @@ mid_bus_comp = Compressor(
 )
 mid_bus_tape = TapeEffect(
     drive: 1.8,
-    tone: 10.5khz,
+    tone: 14.5khz,
     wow_depth: 0.0006,
     flutter_depth: 0.0008,
     mix: 0.6,

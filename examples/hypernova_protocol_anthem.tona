@@ -7,6 +7,7 @@ bpm: 130
 root: F1
 scale: #minor
 swing: 0
+mastering: #edm
 
 // =========================================================================
 // 5. MUSICAL SEQUENCES & MOTIF PATTERNS (F Minor: Fm9 - Dbmaj9 - Abmaj7 - Eb/C7)
@@ -184,10 +185,10 @@ kick_body = Drum(#kick, punch: 0.88, decay: 230ms, analog_drift: 0.14)
 clap     = Drum(#clap, spread: 0.85, decay: 210ms, analog_drift: 0.14)
 pre_clap = Drum(#clap, spread: 0.45, decay: 72ms, analog_drift: 0.14)
 snare    = Drum(#snare, snap: 0.78, tone: 240hz, decay: 190ms, analog_drift: 0.14)
-hat_c    = Drum(#hat_closed, brightness: 9.5khz, decay: 32ms, analog_drift: 0.14)
-hat_o    = Drum(#hat_open, brightness: 9.2khz, decay: 320ms, analog_drift: 0.14)
-shaker   = Drum(#hat_closed, brightness: 9.5khz, decay: 22ms, analog_drift: 0.14)
-ride     = Drum(#ride, brightness: 9.4khz, decay: 460ms, analog_drift: 0.14)
+hat_c    = Drum(#hat_closed, brightness: 11.5khz, decay: 32ms, analog_drift: 0.14)
+hat_o    = Drum(#hat_open, brightness: 11.2khz, decay: 320ms, analog_drift: 0.14)
+shaker   = Drum(#hat_closed, brightness: 11.5khz, decay: 22ms, analog_drift: 0.14)
+ride     = Drum(#ride, brightness: 11khz, decay: 460ms, analog_drift: 0.14)
 perc     = Drum(#perc, punch: 0.2, decay: 75ms, analog_drift: 0.14)
 tom_hi   = Drum(#tom, pitch: 235hz, decay: 165ms, analog_drift: 0.14)
 tom_lo   = Drum(#tom, pitch: 115hz, decay: 225ms, analog_drift: 0.14)
@@ -515,8 +516,8 @@ mid_high_eq = Eq(
     peak2_freq: 2.75khz,
     peak2_gain: -1db,
     peak2_q: 1.2,
-    high_freq: 8khz,
-    high: 1.2db,
+    high_freq: 7khz,
+    high: 2.6db,
 )
 mid_high_comp = Compressor(
     thresh: -25db,
@@ -527,10 +528,10 @@ mid_high_comp = Compressor(
     sidechain_hpf: 160hz,
     detection_mode: #rms,
 )
-mid_high_tape = TapeEffect(drive: 2.2, tone: 15khz, flutter: 0.001, mix: 0.68, head_bump: 0.18)
+mid_high_tape = TapeEffect(drive: 2.2, tone: 17khz, flutter: 0.001, mix: 0.68, head_bump: 0.18)
 
 sub_mono      = MonoMaker(crossover: 135hz)
-hat_filter    = LowPass(cutoff: 12.5khz)
+hat_filter    = LowPass(cutoff: 17.5khz)
 master_imager = StereoImager(width: 1.52, haas_ms: 0ms, freq_width: 0.55)
 
 multiband_master = MultibandCompressor(
@@ -563,10 +564,10 @@ master_eq = Eq(
     peak2_freq: 2.85khz,
     peak2_gain: -1db,
     peak2_q: 1.3,
-    high_freq: 8.5khz,
-    high: 2.2db,
+    high_freq: 8khz,
+    high: 3db,
 )
-warm_tape = TapeEffect(drive: 1.75, tone: 14.5khz, flutter: 0.001, mix: 0.5, head_bump: 0.18)
+warm_tape = TapeEffect(drive: 1.75, tone: 16.5khz, flutter: 0.001, mix: 0.5, head_bump: 0.18)
 master_comp = Compressor(
     thresh: -19db,
     ratio: 3,

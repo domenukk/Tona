@@ -11,36 +11,36 @@
 </p>
 
 <p>
+  <a href="#pipeline">Pipeline</a> &middot;
   <a href="#installation">Install</a> &middot;
-  <a href="#overview">Overview</a> &middot;
   <a href="#cargo-feature-flags">Features</a> &middot;
   <a href="#rust-quick-start-offline-render-wavflac-export--live-reload">Quick Start</a> &middot;
-  <a href="#cli-binaries">CLI Binaries</a> &middot;
+  <a href="#cli-binaries">CLI</a> &middot;
   <a href="https://github.com/domenukk/tona/blob/main/crates/tonalang/SPEC.md">SPEC</a>
 </p>
 
 </div>
 
+## Pipeline
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/domenukk/tona/main/docs/media/svg/tonalang_compiler_pipeline.svg" alt="Tonalang Compiler, AST Lens, and Output Pipeline" width="100%" />
+</p>
+
 ## Installation
 
 ```bash
-# Strictly permissive default build (WAV, FLAC, OGG, PNG; zero LGPL/GPL or HTTP/async server crates)
+# Permissive default build (WAV, FLAC, OGG, PNG; zero copyleft or server crates)
 cargo add tonalang
 
-# Opt in to pure-Rust 320 kbps MP3 export (`rusty_mp3`, Apache-2.0)
+# Opt-in pure-Rust 320 kbps MP3 export (`rusty_mp3`) or axum collab server
 cargo add tonalang --features mp3
-
-# Enable the axum-based HTTP + WebSocket collaboration server
 cargo add tonalang --features server
 ```
 
-## Overview
-
-- **Embedding & Offline Rendering (`tonalang::prelude::*`, `render_script`)**: Compiles and renders `.tona` source strings to stereo PCM (`RenderedAudio`), 16-bit RIFF/WAVE (`to_wav16_bytes` / `render_script_wav16`), lossless FLAC (`to_flac16_bytes` / `render_script_flac16`), and Ogg out of the box with zero copyleft C encoders (`.mp3` export is opt-in via `--features mp3`).
-- **Compiler & Diagnostics (`tonalang::compile`)**: Lexes, parses, and evaluates `.tona` files (including `use` imports, the embedded `stdlib/` instrument/drum/FX library, performance `macro` declarations, `mix` routing, and custom WGSL shaders) into a `CompiledGraph` with line/column diagnostics (`DiagnosticCode`).
-- **Canonical Formatter (`format_script`, `tona_fmt_fix`, `tona-fmt`)**: Idempotent source formatter matching [`SPEC.md`](https://github.com/domenukk/tona/blob/main/crates/tonalang/SPEC.md) plus automated migration of deprecated spellings (`--fix`).
-- **Surgical AST Lens (`tonalang::lens`)**: Byte-exact span projection, context-aware autocomplete (`get_touch_completions`), and formatting-preserving literal/tag edits (`apply_value_scrub_checked`, `apply_tag_selection`) used by live-coding editors and [`Tona`](https://github.com/domenukk/tona/blob/main/tona/README.md).
-- **Real-Time Audio Runtime (`tonalang::AudioRuntime`)**: Starts directly from source via `AudioRuntime::from_script`, renders interleaved or planar callback blocks (`render_interleaved_into`, `render_planar_into`), hot-reloads scripts at bar boundaries without interrupting playback on syntax errors (`hot_reload_script`), and supports smooth section morphing, warm seek (`seek_to_beat_warm`), and live parameter/macro control (`update_parameter_live`).
+- **Compiler & Formatter**: Evaluates `.tona` scores, `stdlib/` presets, and WGSL shaders into a `CompiledGraph` with `DiagnosticCode` spans; `tona-fmt` (`--fix`) keeps formatting canonical.
+- **Surgical AST Lens (`tonalang::lens`)**: Byte-exact span edits and touch autocomplete for live-coding editors and [`Tondaw`](https://github.com/domenukk/tona/blob/main/tona/README.md).
+- **Offline & Real-Time**: `render_script` exports WAV/FLAC/OGG (opt-in MP3); `AudioRuntime` hot-reloads at bar boundaries without stopping playback on syntax errors.
 
 ## Cargo Feature Flags
 

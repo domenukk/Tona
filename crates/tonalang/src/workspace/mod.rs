@@ -231,14 +231,21 @@ master_limiter > out
 
         for (idx, (import_path, track_id)) in discovered.iter().enumerate() {
             let import_stem = derive_track_id_from_path(import_path);
-            let matched = track_files.iter().find(|(k, _)| {
-                *k == import_path
-                    || *k == track_id
-                    || *k == &import_stem
-                    || k.ends_with(import_path.as_str())
-                    || derive_track_id_from_path(k) == import_stem
-                    || derive_track_id_from_path(k) == *track_id
-            });
+            let matched = track_files
+                .get_key_value(import_path)
+                .or_else(|| track_files.get_key_value(track_id))
+                .or_else(|| track_files.get_key_value(&import_stem))
+                .or_else(|| {
+                    track_files
+                        .iter()
+                        .find(|(k, _)| k.ends_with(import_path.as_str()))
+                })
+                .or_else(|| {
+                    track_files.iter().find(|(k, _)| {
+                        derive_track_id_from_path(k) == import_stem
+                            || derive_track_id_from_path(k) == *track_id
+                    })
+                });
             let src = if let Some((k, s)) = matched {
                 consumed_keys.push(k.clone());
                 s.as_str()
@@ -754,7 +761,29 @@ scale: #{}
             }
         }
 
-        let has_automix = spliced.nodes.contains_key("__automix");
+        let workspace_master_sink: Option<String> = {
+            use crate::types::constants::{
+                NODE_AUTOMIX, NODE_MASTER, NODE_MASTER_FADER_PREFIX, NODE_USER_MASTER_PREFIX,
+            };
+            if spliced.nodes.contains_key(NODE_AUTOMIX) {
+                Some(String::from(NODE_AUTOMIX))
+            } else if spliced.nodes.contains_key(NODE_USER_MASTER_PREFIX) {
+                Some(String::from(NODE_USER_MASTER_PREFIX))
+            } else if let Some(user_master_id) = spliced
+                .nodes
+                .keys()
+                .filter(|k| k.starts_with("__user_master_"))
+                .min()
+            {
+                Some(user_master_id.clone())
+            } else if spliced.nodes.contains_key(NODE_MASTER_FADER_PREFIX) {
+                Some(String::from(NODE_MASTER_FADER_PREFIX))
+            } else if spliced.nodes.contains_key(NODE_MASTER) {
+                Some(String::from(NODE_MASTER))
+            } else {
+                None
+            }
+        };
         for conn in &isolated.connections {
             if new_nodes.contains(&conn.source_id) || new_nodes.contains(&conn.target_id) {
                 let mut mapped = conn.clone();
@@ -765,10 +794,10 @@ scale: #{}
                     mapped.target_id = format!("{mod_prefix}{}", mapped.target_id);
                 } else if !mapped.is_modulation
                     && mapped.target_param.is_none()
-                    && crate::types::constants::is_terminal_node(&mapped.target_id)
-                    && has_automix
+                    && crate::types::constants::is_master_sink_node(&mapped.target_id)
+                    && let Some(ref sink) = workspace_master_sink
                 {
-                    mapped.target_id = String::from("__automix");
+                    mapped.target_id.clone_from(sink);
                 }
                 spliced.connections.push(mapped);
             }

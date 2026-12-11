@@ -7,6 +7,7 @@ import 'package:tona/src/core/bridge/web_audio/web_audio_driver.dart';
 import 'package:tona/src/features/studio/mobile_pad_performance_view.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 class _SilentWebAudioDriver extends WebAudioDriver {
   final List<String> loadedScripts = <String>[];
@@ -78,6 +79,11 @@ void main() {
         await controller.initialize(
           startTelemetryLoop: false,
           restoreFromDisk: false,
+        );
+        controller.loadScript(
+          kCompactSixTrackGrooveScript,
+          quantized: false,
+          isProjectSwitch: true,
         );
 
         await tester.pumpWidget(TonaLiveStudioApp(controller: controller));
@@ -293,6 +299,11 @@ void main() {
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        controller.loadScript(
+          kCompactSixTrackGrooveScript,
+          quantized: false,
+          isProjectSwitch: true,
+        );
 
         await tester.pumpWidget(TonaLiveStudioApp(controller: controller));
         await tester.pumpAndSettle();
@@ -426,6 +437,11 @@ void main() {
         await controller.initialize(
           startTelemetryLoop: false,
           restoreFromDisk: false,
+        );
+        controller.loadScript(
+          kCompactSixTrackGrooveScript,
+          quantized: false,
+          isProjectSwitch: true,
         );
 
         await tester.pumpWidget(TonaLiveStudioApp(controller: controller));
@@ -568,6 +584,11 @@ void main() {
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        controller.loadScript(
+          kCompactSixTrackGrooveScript,
+          quantized: false,
+          isProjectSwitch: true,
+        );
 
         // Verify canonical '_' rest glyph in starter script and DrumStepState.off
         expect(DrumStepState.off.tokenSymbol, equals('_'));
@@ -687,6 +708,11 @@ void main() {
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        controller.loadScript(
+          kCompactSixTrackGrooveScript,
+          quantized: false,
+          isProjectSwitch: true,
+        );
 
         await tester.pumpWidget(TonaLiveStudioApp(controller: controller));
         await tester.pumpAndSettle();
@@ -737,6 +763,11 @@ void main() {
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        controller.loadScript(
+          kCompactSixTrackGrooveScript,
+          quantized: false,
+          isProjectSwitch: true,
+        );
 
         await tester.pumpWidget(TonaLiveStudioApp(controller: controller));
         await tester.pumpAndSettle();
@@ -779,6 +810,11 @@ void main() {
         await controller.initialize(
           startTelemetryLoop: false,
           restoreFromDisk: false,
+        );
+        controller.loadScript(
+          kCompactSixTrackGrooveScript,
+          quantized: false,
+          isProjectSwitch: true,
         );
         controller.stepAudioAndCaptureTelemetry(frames: 2048);
 

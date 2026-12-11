@@ -11,7 +11,8 @@
 </p>
 
 <p>
-  <a href="#visual-overview">Overview</a> &middot;
+  <a href="#architecture">Architecture</a> &middot;
+  <a href="#visual-overview">Screenshots</a> &middot;
   <a href="#1-desktop-build--headless-tools">Desktop</a> &middot;
   <a href="#2-browser-build-webgl2--webassembly">Browser</a> &middot;
   <a href="#3-building--installing-vst3-and-clap-plugins">VST3 / CLAP</a>
@@ -19,9 +20,13 @@
 
 </div>
 
-Runs natively on desktop, in the browser over WebGL2, and inside third-party DAWs, and hosts external VST3, CLAP, and macOS AudioUnit plugins through out-of-process shared-memory daemons.
+_(For the collaborative Flutter DAW **Tondaw**, see [`tona/`](../../tona/README.md). This crate is workspace-only (`publish = false`) because its plugin stack depends on git revisions of `clack` and `baseview`.)_
 
-_(For the collaborative Flutter DAW **Tondaw**, see [`tona/`](../../tona/README.md). This crate is marked `publish = false` because its plugin stack depends on git revisions of `clack` and `baseview`; build it directly from the workspace.)_
+## Architecture
+
+<p align="center">
+  <img src="../../docs/media/svg/tonarack_signal_and_targets.svg" alt="TonaRack Signal Routing and Build Targets" width="100%" />
+</p>
 
 ## Visual Overview
 
@@ -101,7 +106,7 @@ cat > ~/Library/Audio/Plug-Ins/VST3/TonaRack.vst3/Contents/Info.plist <<'PLIST'
   <key>CFBundleIdentifier</key><string>org.tonarack.vst3</string>
   <key>CFBundleName</key><string>TonaRack</string>
   <key>CFBundlePackageType</key><string>BNDL</string>
-  <key>CFBundleVersion</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>0.2.0</string>
 </dict>
 </plist>
 PLIST
@@ -147,50 +152,32 @@ cargo build --release --manifest-path crates/tonband-clap-host/Cargo.toml
 cargo build --release --manifest-path crates/tonband-au-host/Cargo.toml
 ```
 
-## 5. Controls, Shortcuts, & Patch Save/Load
+## 5. Controls, Shortcuts, & Patches
 
-### Knobs, Direct Numeric Entry, & Canvas Navigation
+- **Knobs & direct entry**: Drag vertically (`Shift` = 10x fine); double-click `vut` encoders to type exact values (`Enter`/`Escape`), or double-click rack knobs to reset.
+- **Canvas & cables**: Wheel or 2-finger pinch to zoom, drag empty space to pan, right-click or `Ctrl+P` to add modules, drag or two-click jacks to patch (**Orange** Audio, **Blue** CV, **Green** MIDI).
+- **Utility nodes & playing**: `Note to Freq` (MIDI-to-CV + mini keyboard), `Visualizer` (32-band log FFT), and **Keys** (2-octave `Z`–`M` / `Q`–`I` piano, `F1`–`F12` pads, XY pad, `C1–C6` range slider).
 
-- **Drag & fine adjust**: Drag vertically on rotary knobs and faders; hold `Shift` for 10x fine resolution.
-- **Direct numeric entry & keyboard stepping**: Double-click continuous `vut` encoders and faders to open inline numeric entry (`0–9`, `.`, `-`, `+`, `e`), press `Enter` to commit (clamped to parameter bounds) or `Escape` to restore the prior value; use arrow keys (`1%` step, `Shift` + arrow for `0.1%`) or `PageUp`/`PageDown` (`10%`). Double-click rack module knobs to reset to their default value; click the sequencer BPM readout to type an exact tempo.
-- **Zoom & pan**: Scroll the mouse wheel or use two-finger trackpad/touch pinch gestures to zoom the patch canvas smoothly around the pointer; drag empty canvas space (or move near canvas edges while routing cables) to pan; use the bottom-right minimap to jump across large patches.
-- **Cables & modules**: Right-click the canvas (or use the library sidebar / `Ctrl+P` command palette) to spawn modules; drag between input and output jacks to patch audio, MIDI, or control modulation cables.
-- **Utility & metering nodes**:
-  - **`Note to Freq`**: MIDI-to-CV converter translating incoming MIDI notes (or clicks on its embedded 1-octave piano strip) into pitch frequency in `Hz` (`out`) and a `0..1` note gate (`gate`) for patching raw oscillators and envelopes.
-  - **`Visualizer`**: Patchable 32-band Hann-windowed logarithmic FFT spectrum analyzer (`20 Hz..20 kHz`) with peak-hold decay, usable at any point in a signal chain.
-- **PC keyboard playing**: Open **Keys** in the top bar (or spawn a `Keyboard Input` / `Poly Synth` / `Drum Machine` node) to play a 2-octave computer piano (`Z`–`M` with `S`/`D`/`G`/`H`/`J` sharps for `C4`–`B4`; `Q`–`I` with `2`/`3`/`5`/`6`/`7` sharps for `C5`–`C6`) and trigger the 16 drum pads via `F1`–`F12`.
-
-### Default Keyboard Shortcuts
-
-Use `Cmd` in place of `Ctrl` on macOS. Single-key shortcuts pause automatically whenever a text input, search field, or modal is focused.
-
-| Shortcut                     | Action                                                                 |
-| :--------------------------- | :--------------------------------------------------------------------- |
-| `Space`                      | Toggle transport play / pause                                          |
-| `Ctrl+R`                     | Toggle transport recording                                             |
-| `Ctrl+S`                     | Save current patch                                                     |
-| `Ctrl+O`                     | Open / load patch                                                      |
-| `Ctrl+Z` / `Ctrl+Y`          | Undo / redo graph and parameter edits                                  |
-| `Ctrl+P`                     | Toggle command palette                                                 |
-| `Ctrl+T`                     | Toggle between Light Aluminum and Dark Obsidian workspace themes       |
-| `Delete` / `Backspace`       | Delete selected modules or cables                                      |
-| `S` / `X` (arrangement view) | Split / cut selected timeline item                                     |
-| `Z`–`M` & `Q`–`U` rows       | Play two-octave computer MIDI keyboard (when Keyboard Input is active) |
-| `Escape`                     | Close open context menu, modal, or inline numeric edit                 |
-
-### Local & JSON Patch Save / Load
-
-- **Desktop**: `Ctrl+S` / `Ctrl+O` and toolbar actions save and load validated JSON patch envelopes via native file dialogs (default `patch.json`) with periodic 120-second autosave.
-- **Browser (WebAssembly)**: Saves locally in `localStorage` (`tona_patch`, with 120-second autosave under `tona_autosave`) and supports exporting (`tona_patch.json`) and importing `.json` patch files from disk. All imported and restored patches are checked for size (`<= 32 MiB`), node/wire bounds (`<= 4,096` nodes, `<= 16,384` wires), valid port endpoints, and finite parameter values.
+| Shortcut                  | Action                                                                            |
+| :------------------------ | :-------------------------------------------------------------------------------- |
+| `Space` / `Ctrl+R`        | Play/Pause / Record transport                                                     |
+| `Ctrl+S` / `Ctrl+O`       | Save / Open patch (`localStorage` + JSON export on web, native dialog on desktop) |
+| `Ctrl+Z` / `Ctrl+Y`       | Undo / Redo                                                                       |
+| `Ctrl+P` / `Ctrl+B`       | Add module palette / Files sidebar                                                |
+| `Ctrl+T` (`Alt+T` web)    | Toggle Light Aluminum / Dark Obsidian theme                                       |
+| `Shift+B` / `Shift+C`     | Box-select tool / Cycle cable visibility                                          |
+| `Home` / `Delete` / `Esc` | Fit view / Delete selection / Close menu or modal                                 |
 
 ## 6. Built-In Presets (43 Patches)
 
-All 43 presets live in `assets/presets/*.json` (minified at compile time by `build.rs` and validated in CI by `preset_validation_test` and `scripts/check_preset_coverage.py`):
+Validated in CI by `preset_validation_test` (`assets/presets/*.json`, minified at build time):
 
-- **Basses, Leads, & Keys (9)**: `bass_face`, `chord_cathedral`, `cyberpunk_bass`, `duophonic_lead`, `ethereal_pad`, `heavenly_chords`, `lead_screamer`, `robot_voice`, `techno_rumble`.
-- **Modular, Rhythmic, & Generative (7)**: `euclidean_polyrhythm`, `eurorack_vibes`, `generative_dream`, `glitch_garden`, `live_performance`, `noise_industrial`, `ring_mod_mayhem`.
-- **Ambient, Physical, & Soundscapes (8)**: `cave_soundscape`, `deep_cavern`, `drone_scape`, `howling_winds`, `light_rain`, `physical_resonance`, `spectral_shimmer`, `thunderstorm`.
-- **Tape, Module Showcases, & Benchmarks (19)**: `additive_showcase`, `all_modules_showcase`, `audit_showcase`, `benchmarking`, `benchmarking_parallel`, `bundled_instruments`, `effects_extended`, `experimental_showcase`, `fm_cue_showcase`, `io_midi_showcase`, `kitchen_sink`, `module_showcase_new`, `plugin_hosts_showcase`, `polysynth_showcase`, `premium_instruments`, `sequencer_clip_showcase`, `synthesis_showcase`, `utility_showcase`, `tonband_tape_saturated`.
+| Group                           | Presets                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| :------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Basses, Leads & Keys (9)**    | `bass_face`, `chord_cathedral`, `cyberpunk_bass`, `duophonic_lead`, `ethereal_pad`, `heavenly_chords`, `lead_screamer`, `robot_voice`, `techno_rumble`                                                                                                                                                                                                                                                                        |
+| **Modular & Rhythmic (7)**      | `euclidean_polyrhythm`, `eurorack_vibes`, `generative_dream`, `glitch_garden`, `live_performance`, `noise_industrial`, `ring_mod_mayhem`                                                                                                                                                                                                                                                                                      |
+| **Ambient & Physical (8)**      | `cave_soundscape`, `deep_cavern`, `drone_scape`, `howling_winds`, `light_rain`, `physical_resonance`, `spectral_shimmer`, `thunderstorm`                                                                                                                                                                                                                                                                                      |
+| **Showcases & Benchmarks (19)** | `additive_showcase`, `all_modules_showcase`, `audit_showcase`, `benchmarking`, `benchmarking_parallel`, `bundled_instruments`, `effects_extended`, `experimental_showcase`, `fm_cue_showcase`, `io_midi_showcase`, `kitchen_sink`, `module_showcase_new`, `plugin_hosts_showcase`, `polysynth_showcase`, `premium_instruments`, `sequencer_clip_showcase`, `synthesis_showcase`, `utility_showcase`, `tonband_tape_saturated` |
 
 ## Testing
 

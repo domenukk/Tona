@@ -52,12 +52,15 @@ extension TonaStudioControllerIoScriptDelegates on TonaStudioController {
     if (detectedProjectSwitch) {
       stopAllActiveRecordingsForProjectTransition();
       _selectedClipIds.clear();
+      _selectedInstrumentId = null;
       _selectedMelodicSequenceIndex = 0;
       _selectedDrumPatternIndex = 0;
       _pinnedMelodicInstrumentId = null;
       _pinnedMelodicSectionName = null;
       _pinnedDrumInstrumentId = null;
       _pinnedDrumSectionName = null;
+      _cursorByteOffset = 0;
+      _activeLineNumber = 1;
       arrangerSelection.clearSelection();
       clearCollabSampleCasForProjectSwitch();
       clipWarpControllerHooksExpando[this]?.clearAll();
@@ -134,6 +137,15 @@ extension TonaStudioControllerIoScriptDelegates on TonaStudioController {
       if (workspaceFiles == null || workspaceFiles.isEmpty) {
         _webAudio.loadScript(newCode);
       }
+    }
+    if (detectedProjectSwitch) {
+      _selectedInstrumentId = null;
+      _selectedMelodicSequenceIndex = 0;
+      _selectedDrumPatternIndex = 0;
+      _pinnedMelodicInstrumentId = null;
+      _pinnedMelodicSectionName = null;
+      _pinnedDrumInstrumentId = null;
+      _pinnedDrumSectionName = null;
     }
     final hasExtraFiles = workspaceFiles != null && workspaceFiles.isNotEmpty;
     _dispatchCommand(<String, Object?>{

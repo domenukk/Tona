@@ -845,17 +845,7 @@ class TonaStudioController extends ChangeNotifier {
 
   static Map<String, dynamic> _normalizeBridgeResponse(
     Map<String, dynamic> resp,
-  ) {
-    if (resp['status'] == 'module_catalog_loaded') {
-      return <String, dynamic>{...resp, 'status': 'catalog'};
-    }
-    if (resp['code_changed'] == true &&
-        resp['status'] != 'document_updated' &&
-        resp['status'] != 'workspace_updated') {
-      return <String, dynamic>{...resp, 'status': 'document_updated'};
-    }
-    return resp;
-  }
+  ) => _normalizeBridgeResponseImpl(resp);
 
   bool _leftBrowserVisible = false;
   DateTime? _lastServerSyncAt;
@@ -864,20 +854,8 @@ class TonaStudioController extends ChangeNotifier {
   void sendSliderSlidie(String p, double v, [String u = '']) =>
       collab.sendSliderSlidie(p, v, u);
 
-  static bool _isStaleLegacyStarterCode(String? code) {
-    if (code == null || code.isEmpty) return false;
-    final trimmed = code.trimLeft();
-    if (trimmed.startsWith('// Track file:')) return true;
-    if (trimmed.startsWith('bpm: 128\nroot: C3\nscale: #minor') &&
-        trimmed.contains('clap [x(3, 8)]') &&
-        trimmed.contains('lead.cutoff 3.6khz -> 8.8khz over 4bars')) {
-      return true;
-    }
-    return trimmed.contains('#intro 4.bars') &&
-        (trimmed.contains('[x . . .') ||
-            trimmed.contains('[C2 . C2 .') ||
-            trimmed.contains('.clip(id: #'));
-  }
+  static bool _isStaleLegacyStarterCode(String? code) =>
+      _isStaleLegacyStarterCodeImpl(code);
 
   // Initialization & Execution
   Future<void> initialize({

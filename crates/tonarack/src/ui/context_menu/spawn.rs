@@ -481,29 +481,6 @@ impl SpawnContext<'_, '_, '_> {
             });
     }
 
-    fn spawn_menu_button(
-        menu: &mut ChildSpawnerCommands,
-        label: &str,
-        font: &Handle<Font>,
-        bg: Color,
-        text_color: Color,
-        action: ContextMenuAction,
-        inv_scale: f32,
-    ) {
-        Self::spawn_menu_button_inner(
-            menu,
-            label,
-            None,
-            font,
-            MenuBtnColors {
-                bg,
-                text: text_color,
-            },
-            action,
-            inv_scale,
-        );
-    }
-
     fn spawn_menu_button_inner(
         menu: &mut ChildSpawnerCommands,
         label: &str,
@@ -819,12 +796,15 @@ impl SpawnContext<'_, '_, '_> {
                 },
             ));
 
-            Self::spawn_menu_button(
+            Self::spawn_menu_button_inner(
                 menu,
-                "Disconnect Wires",
+                "Disconnect",
+                Some(crate::ui::widgets::svg_icons::SvgIconKind::CloseX),
                 &font,
-                ACTION_BTN_BG_REST,
-                Theme::INK_PRIMARY,
+                MenuBtnColors {
+                    bg: ACTION_BTN_BG_REST,
+                    text: Theme::INK_PRIMARY,
+                },
                 ContextMenuAction::DisconnectPort(node_id, pin),
                 inv_scale,
             );

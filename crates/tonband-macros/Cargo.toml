@@ -34,4 +34,5 @@ syn = { version = "3.0", features = ["full"] }
 tonband = { path = "../tonband", default-features = false, features = [
   "std",
   "all_modules",
+  "serde-typetag",
 ] }

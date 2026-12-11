@@ -9,6 +9,7 @@ import 'package:tona/src/features/studio/arrangement_minimap.dart';
 import 'package:tona/src/features/studio/timeline_ruler_and_markers.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 class _SilentAudioDriver extends WebAudioDriver {
   @override
@@ -54,6 +55,7 @@ void main() {
       controller = TonaStudioController(
         bridge: TonaRustBridge.open(),
         webAudioDriver: _SilentAudioDriver(),
+        initialScript: kCompactSixTrackGrooveScript,
         initialIsPlaying: false,
       );
       await controller.initialize(

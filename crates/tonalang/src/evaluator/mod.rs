@@ -42,6 +42,9 @@ use crate::{
     },
 };
 
+/// Numeric character preset parameter on the engine `MasterBus` node (`preset: #transparent`).
+const MASTER_PRESET_PARAM: &str = "preset";
+
 /// Borrowed view of a parsed `Statement::Declaration` passed to
 /// [`Evaluator::eval_declaration`].
 #[derive(Debug, Clone, Copy)]
@@ -107,6 +110,7 @@ pub struct Evaluator {
     pub(crate) mastering_preset: Option<f64>,
     /// Optional mastering target profile (`deep_house`, `dub_techno`, `lofi`, `boom_bap`, `club`, etc.).
     pub(crate) mastering_target: Option<String>,
+    pub(crate) custom_master_entry: Option<String>,
     /// Master fader gain in dB from `mix { master <gain>.db }`.
     pub(crate) mix_master_gain_db: Option<f64>,
     /// Active `mix { }` block AST node (`SPEC.md` §10).
@@ -138,6 +142,7 @@ pub struct Evaluator {
         HashMap<String, Vec<harmony_and_lyrics::HarmonyChordSpan>>,
     pub(crate) section_harmony_offset: Option<f64>,
     pub(crate) harmony_readers: HashSet<String>,
+    pub(crate) sections_reading_harmony: HashSet<String>,
     pub(crate) voice_configs: HashMap<String, audio_engine::dsp::vocal_synth::VoiceSynthConfig>,
     pub(crate) sung_voice_phrases: HashMap<u64, harmony_and_lyrics::SungVoicePhraseSpec>,
     pub(crate) pending_macro_specs: Vec<statements::macros::PendingMacroSpec>,
@@ -264,6 +269,7 @@ impl Evaluator {
             mastering_raw: false,
             mastering_preset: None,
             mastering_target: None,
+            custom_master_entry: None,
             mix_master_gain_db: None,
             mix_block: None,
             live_block: None,
@@ -288,6 +294,7 @@ impl Evaluator {
             section_harmonies_by_name: HashMap::new(),
             section_harmony_offset: None,
             harmony_readers: HashSet::new(),
+            sections_reading_harmony: HashSet::new(),
             voice_configs: HashMap::new(),
             sung_voice_phrases: HashMap::new(),
             pending_macro_specs: Vec::new(),
@@ -472,6 +479,7 @@ impl Evaluator {
         self.mastering_raw = false;
         self.mastering_preset = None;
         self.mastering_target = None;
+        self.custom_master_entry = None;
         self.mix_master_gain_db = None;
         self.mix_block = None;
         self.live_block = None;
@@ -482,6 +490,7 @@ impl Evaluator {
         self.section_harmonies_by_name.clear();
         self.section_harmony_offset = None;
         self.harmony_readers.clear();
+        self.sections_reading_harmony.clear();
         self.voice_configs.clear();
         self.sung_voice_phrases.clear();
         self.pending_macro_specs.clear();
@@ -748,63 +757,110 @@ impl Evaluator {
     /// node to `master` (e.g. `master = Amplifier(...)`, `master = TapeEffect(...)`) or
     /// chains effects downstream of `master` (`master = MasterBus().eq(...)`, `k -> master -> fx`).
     ///
-    /// Returns `true` when a custom `master` node was re-aliased ahead of a transparent
-    /// terminal safety `MasterBus`.
-    fn ensure_terminal_master_safety_limiter(&mut self) -> bool {
-        const USER_MASTER_ALIAS_PREFIX: &str = "__user_master";
+    /// Returns `Some(alias_id)` when a custom `master` node was re-aliased ahead of a transparent
+    /// terminal safety `MasterBus`, or `None` when `master` was already a terminal `MasterBus`.
+    fn collect_audio_downstream(&self, seed_id: &str) -> HashSet<String> {
+        let mut set: HashSet<String> = HashSet::new();
+        set.insert(seed_id.to_string());
+        let mut grew = true;
+        while grew {
+            grew = false;
+            for conn in &self.connections {
+                if !conn.is_modulation
+                    && (conn.target_param.is_none()
+                        || matches!(conn.target_param.as_deref(), Some("carrier" | "modulator")))
+                    && !self
+                        .nodes
+                        .get(&conn.target_id)
+                        .is_some_and(|n| routing_graph::is_non_audio_sink_module(&n.module_type))
+                    && set.contains(&conn.source_id)
+                    && set.insert(conn.target_id.clone())
+                {
+                    grew = true;
+                }
+            }
+        }
+        set
+    }
 
-        let Some(master_cfg) = self.nodes.get(NODE_MASTER) else {
-            return false;
-        };
-        let is_non_master_bus =
-            crate::audio_engine_bridge::resolve_canonical_module(&master_cfg.module_type)
-                != crate::types::constants::MODULE_MASTER_BUS;
-        let has_audio_downstream = self.connections.iter().any(|c| {
-            c.source_id == NODE_MASTER
-                && !c.is_modulation
-                && c.target_id != NODE_MASTER
-                && c.target_param.is_none()
-                && !self
-                    .nodes
-                    .get(&c.target_id)
-                    .is_some_and(|n| routing_graph::is_non_audio_sink_module(&n.module_type))
+    fn ensure_terminal_master_safety_limiter(&mut self) -> Option<String> {
+        let user_master_prefix = crate::types::constants::NODE_USER_MASTER_PREFIX;
+
+        let master_needs_wrap = self.nodes.get(NODE_MASTER).is_some_and(|master_cfg| {
+            let is_non_master_bus =
+                crate::audio_engine_bridge::resolve_canonical_module(&master_cfg.module_type)
+                    != crate::types::constants::MODULE_MASTER_BUS;
+            let has_audio_downstream = self.connections.iter().any(|c| {
+                c.source_id == NODE_MASTER
+                    && !c.is_modulation
+                    && c.target_id != NODE_MASTER
+                    && (c.target_param.is_none()
+                        || matches!(c.target_param.as_deref(), Some("carrier" | "modulator")))
+                    && !self
+                        .nodes
+                        .get(&c.target_id)
+                        .is_some_and(|n| routing_graph::is_non_audio_sink_module(&n.module_type))
+            });
+            is_non_master_bus || has_audio_downstream
         });
-
-        if !is_non_master_bus && !has_audio_downstream {
-            return false;
+        let chained_entry = if master_needs_wrap {
+            None
+        } else {
+            self.custom_master_entry
+                .as_ref()
+                .filter(|id| id.as_str() != NODE_MASTER && self.nodes.contains_key(*id))
+                .cloned()
+        };
+        if !master_needs_wrap && chained_entry.is_none() {
+            return None;
         }
 
-        let mut alias_id = USER_MASTER_ALIAS_PREFIX.to_string();
+        let mut alias_id = user_master_prefix.to_string();
         let mut suffix: usize = 1;
         while self.nodes.contains_key(&alias_id) {
-            alias_id = alloc::format!("{USER_MASTER_ALIAS_PREFIX}_{suffix}");
+            alias_id = alloc::format!("{user_master_prefix}_{suffix}");
             suffix += 1;
         }
 
-        if let Some(mut user_master) = self.nodes.remove(NODE_MASTER) {
+        let source_to_alias = chained_entry.as_deref().unwrap_or(NODE_MASTER);
+        let entry_downstream = chained_entry
+            .as_deref()
+            .map(|id| self.collect_audio_downstream(id));
+        if let Some(mut user_master) = self.nodes.remove(source_to_alias) {
             user_master.id.clone_from(&alias_id);
             self.nodes.insert(alias_id.clone(), user_master);
         }
         for conn in &mut self.connections {
-            if conn.source_id == NODE_MASTER {
+            if conn.source_id == source_to_alias {
                 conn.source_id.clone_from(&alias_id);
             }
-            if conn.target_id == NODE_MASTER {
+            if conn.target_id == source_to_alias {
+                conn.target_id.clone_from(&alias_id);
+            } else if let Some(ref down) = entry_downstream
+                && conn.target_id == NODE_MASTER
+                && !conn.is_modulation
+                && !down.contains(&conn.source_id)
+            {
                 conn.target_id.clone_from(&alias_id);
             }
         }
         for evt in &mut self.events {
-            if evt.target_id == NODE_MASTER {
+            if evt.target_id == source_to_alias {
                 evt.target_id.clone_from(&alias_id);
             }
         }
 
         // Neutral tonal params: zero EQ/comp/loudness coloration, only DC-block + safety limiter.
         kits::neutralize_master_tonal(&mut self.nodes);
-        true
+        Some(alias_id)
     }
 
     pub(crate) fn finalize_active_topology(&mut self, active_nodes: &mut HashSet<String>) {
+        if let Some(ref entry_id) = self.custom_master_entry
+            && self.nodes.contains_key(entry_id)
+        {
+            active_nodes.insert(entry_id.clone());
+        }
         let mut changed = true;
         while changed {
             changed = false;
@@ -841,7 +897,17 @@ impl Evaluator {
         self.connections
             .retain(|c| active_nodes.contains(&c.source_id) && active_nodes.contains(&c.target_id));
 
-        let wrapped_custom_master = self.ensure_terminal_master_safety_limiter();
+        let wrapped_custom_master_id = self.ensure_terminal_master_safety_limiter();
+        let wrapped_custom_master = wrapped_custom_master_id.is_some();
+
+        // Any node downstream of the user's custom master (including `__user_master` itself) must
+        // terminate at the safety `MasterBus` (`NODE_MASTER`); all other dangling tracks/buses must
+        // feed `__user_master` so implicit routing never bypasses a custom `master`/`out` stage.
+        let downstream_of_user_master = wrapped_custom_master_id
+            .as_deref()
+            .map_or_else(HashSet::new, |alias_id| {
+                self.collect_audio_downstream(alias_id)
+            });
 
         let mut sorted_node_ids: Vec<String> = self.nodes.keys().cloned().collect();
         sorted_node_ids.sort();
@@ -864,10 +930,14 @@ impl Evaluator {
                         })
                 })
             {
+                let target_sink = match wrapped_custom_master_id.as_deref() {
+                    Some(alias_id) if !downstream_of_user_master.contains(node_id) => alias_id,
+                    _ => NODE_MASTER,
+                };
                 self.connections.push(AudioConnection {
                     source_id: node_id.clone(),
                     source_port: None,
-                    target_id: NODE_MASTER.to_string(),
+                    target_id: target_sink.to_string(),
                     is_modulation: false,
                     target_param: None,
                     mod_amount: None,
@@ -882,19 +952,23 @@ impl Evaluator {
                 kits::neutralize_master_tonal(&mut self.nodes);
             } else if let Some(preset) = self.mastering_preset {
                 kits::ensure_master_bus(&mut self.nodes);
-                if let Some(master) = self.nodes.get_mut(NODE_MASTER) {
+                // An explicit `master = MasterBus(preset: ...)` always wins over the character
+                // preset implied by `mastering:`; the directive then only selects the gate target.
+                if let Some(master) = self.nodes.get_mut(NODE_MASTER)
+                    && !master.params.contains_key(MASTER_PRESET_PARAM)
+                {
                     master
                         .params
-                        .insert("preset".to_string(), serde_json::json!(preset));
+                        .insert(MASTER_PRESET_PARAM.to_string(), serde_json::json!(preset));
                 }
             }
-            if let Some(ref target) = self.mastering_target
-                && let Some(master) = self.nodes.get_mut(NODE_MASTER)
-            {
-                master
-                    .params
-                    .insert("mastering_target".to_string(), serde_json::json!(target));
-            }
+        }
+        if let Some(ref target) = self.mastering_target
+            && let Some(master) = self.nodes.get_mut(NODE_MASTER)
+        {
+            master
+                .params
+                .insert("mastering_target".to_string(), serde_json::json!(target));
         }
 
         let skip_automix = wrapped_custom_master

@@ -8,6 +8,7 @@ import 'package:tona/src/core/widgets/studio_controls.dart';
 import 'package:tona/src/core/widgets/tactile_rotary_knob.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 TonaRustBridge _openIsolatedBridge(String tag) {
   final dir = Directory.systemTemp.createTempSync('tona_m24_2_${tag}_');
@@ -46,6 +47,7 @@ void main() {
         startTelemetryLoop: false,
         restoreFromDisk: false,
       );
+      controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
       await tester.pumpWidget(TonaLiveStudioApp(controller: controller));
       await tester.pumpAndSettle();
@@ -228,6 +230,7 @@ void main() {
         startTelemetryLoop: false,
         restoreFromDisk: false,
       );
+      controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
       controller.setViewMode(StudioViewMode.mix);
 
       await tester.pumpWidget(TonaLiveStudioApp(controller: controller));

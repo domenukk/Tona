@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 396" width="960" height="396" role="img" aria-label="tonband Zero-Allocation Real-Time DSP Architecture">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0D1926"/>
+      <stop offset="100%" stop-color="#112233"/>
+    </linearGradient>
+    <marker id="arrGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#F4B83A"/>
+    </marker>
+    <marker id="arrCoral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#E8623C"/>
+    </marker>
+    <style>
+      .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', 'SF Mono', ui-monospace, Consolas, monospace; }
+      .title { font-size: 15px; font-weight: 700; fill: #FAF4E8; letter-spacing: 0.6px; }
+      .sub { font-size: 11px; fill: #9FB4C7; }
+      .sec { font-size: 10px; font-weight: 700; fill: #7E97AE; letter-spacing: 1.2px; }
+      .colTitle { font-size: 12.5px; font-weight: 700; fill: #FAF4E8; }
+      .itemTitle { font-size: 11.5px; font-weight: 700; fill: #FAF4E8; }
+      .itemSub { font-size: 10px; fill: #9FB4C7; }
+      .badge { font-size: 10px; font-weight: 700; fill: #FAF4E8; }
+      .arrowLbl { font-size: 9.5px; font-weight: 600; fill: #F4B83A; }
+      .arrowCoral { font-size: 9.5px; font-weight: 600; fill: #E8623C; }
+    </style>
+  </defs>
+
+  <rect x="2" y="2" width="956" height="392" rx="16" fill="url(#bgGrad)" stroke="#243A52" stroke-width="2"/>
+
+  <!-- Header -->
+  <g transform="translate(32, 22)">
+    <text x="0" y="14" class="sans title">TONBAND — ZERO-ALLOCATION REAL-TIME DSP PIPELINE</text>
+    <text x="0" y="30" class="sans sub">Lock-free off-thread graph compilation feeding a deterministic, zero-heap-allocation audio callback</text>
+    <rect x="742" y="4" width="154" height="22" rx="11" fill="#162C40" stroke="#E8623C" stroke-width="1.2"/>
+    <text x="819" y="18.5" text-anchor="middle" class="mono badge">160 Modules &#xB7; no_std</text>
+  </g>
+
+  <line x1="32" y1="62" x2="928" y2="62" stroke="#1E3348" stroke-width="1"/>
+
+  <!-- Column 1: Off-RT Control & Compilation -->
+  <g transform="translate(32, 76)">
+    <rect width="240" height="206" rx="11" fill="#142536" stroke="#2D4A66" stroke-width="1.3"/>
+    <rect width="240" height="28" rx="11" fill="#1B3247"/>
+    <rect y="18" width="240" height="10" fill="#1B3247"/>
+    <text x="14" y="19" class="sans colTitle">Control &amp; Plan (Off-RT)</text>
+
+    <rect x="12" y="40" width="216" height="44" rx="7" fill="#0E1C2A" stroke="#253E57"/>
+    <text x="22" y="57" class="mono itemTitle">EmbeddedModularGraph</text>
+    <text x="22" y="73" class="sans itemSub">chain() &#xB7; O(1) param_index()</text>
+
+    <rect x="12" y="94" width="216" height="46" rx="7" fill="#0E1C2A" stroke="#253E57"/>
+    <text x="22" y="112" class="mono itemTitle">BackgroundPlanBuilder</text>
+    <text x="22" y="128" class="sans itemSub">DAG sort &#xB7; Auto PDC &#xB7; Feedback</text>
+
+    <rect x="12" y="150" width="216" height="44" rx="7" fill="#0E1C2A" stroke="#253E57"/>
+    <text x="22" y="167" class="mono itemTitle">ModuleRegistry (160)</text>
+    <text x="22" y="183" class="sans itemSub">Built-ins + #[audio_node] macros</text>
+  </g>
+
+  <!-- Lock-free bridge 1 -> 2 -->
+  <line x1="274" y1="179" x2="314" y2="179" stroke="#F4B83A" stroke-width="2.2" marker-end="url(#arrGold)"/>
+  <text x="295" y="168" text-anchor="middle" class="mono arrowLbl">Lock-Free</text>
+  <text x="295" y="195" text-anchor="middle" class="mono arrowLbl">Swap</text>
+
+  <!-- Column 2: Real-Time Audio Thread (Highlighted) -->
+  <g transform="translate(322, 76)">
+    <rect width="344" height="206" rx="11" fill="#162A3E" stroke="#E8623C" stroke-width="1.8"/>
+    <rect width="344" height="28" rx="11" fill="#2A1E24"/>
+    <rect y="18" width="344" height="10" fill="#2A1E24"/>
+    <circle cx="16" cy="14" r="4" fill="#E8623C"/>
+    <text x="28" y="19" class="sans colTitle">Real-Time Callback (0 Heap Allocs)</text>
+
+    <rect x="14" y="40" width="316" height="44" rx="7" fill="#0E1C2A" stroke="#364C63"/>
+    <text x="24" y="57" class="mono itemTitle">AudioThreadPool + wide SIMD</text>
+    <text x="24" y="73" class="sans itemSub">Deadline-bounded parallel DAG execution</text>
+
+    <rect x="14" y="94" width="316" height="46" rx="7" fill="#0E1C2A" stroke="#364C63"/>
+    <text x="24" y="112" class="mono itemTitle">AudioBufferPool &amp; Fast Dispatch</text>
+    <text x="24" y="128" class="sans itemSub">Pre-warmed buckets &#xB7; Dense param table &#xB7; FX bypass</text>
+
+    <rect x="14" y="150" width="316" height="44" rx="7" fill="#0E1C2A" stroke="#364C63"/>
+    <text x="24" y="167" class="mono itemTitle">TripleBuffer + ProcessWatchdog</text>
+    <text x="24" y="183" class="sans itemSub">Wait-free LUFS / true-peak / FFT &#xB7; Budget guard</text>
+  </g>
+
+  <!-- Audio Out bridge 2 -> 3 -->
+  <line x1="668" y1="179" x2="706" y2="179" stroke="#E8623C" stroke-width="2.2" marker-end="url(#arrCoral)"/>
+  <text x="688" y="168" text-anchor="middle" class="mono arrowCoral">PCM</text>
+
+  <!-- Column 3: I/O, MIDI & External Sinks -->
+  <g transform="translate(714, 76)">
+    <rect width="214" height="206" rx="11" fill="#142536" stroke="#2D4A66" stroke-width="1.3"/>
+    <rect width="214" height="28" rx="11" fill="#1B3247"/>
+    <rect y="18" width="214" height="10" fill="#1B3247"/>
+    <text x="14" y="19" class="sans colTitle">I/O, MIDI &amp; Sinks</text>
+
+    <rect x="12" y="40" width="190" height="35" rx="6" fill="#0E1C2A" stroke="#253E57"/>
+    <text x="22" y="55" class="mono itemTitle">HwDriver</text>
+    <text x="22" y="68" class="sans itemSub">CPAL &#xB7; ALSA &#xB7; JACK &#xB7; MTDM</text>
+
+    <rect x="12" y="83" width="190" height="35" rx="6" fill="#0E1C2A" stroke="#253E57"/>
+    <text x="22" y="98" class="mono itemTitle">MIDI / MPE v1.1</text>
+    <text x="22" y="111" class="sans itemSub">24-PPQN &#xB7; Soft-Takeover</text>
+
+    <rect x="12" y="126" width="190" height="35" rx="6" fill="#0E1C2A" stroke="#253E57"/>
+    <text x="22" y="141" class="mono itemTitle">Disk Streaming</text>
+    <text x="22" y="154" class="sans itemSub">Seekable Pool &#xB7; Multi-Stem</text>
+
+    <rect x="12" y="169" width="190" height="27" rx="6" fill="#0E1C2A" stroke="#253E57"/>
+    <text x="22" y="186" class="mono itemSub">Video &#xB7; OSC &#xB7; DMX &#xB7; SHM</text>
+  </g>
+
+  <!-- Bottom Row: Deployment Targets -->
+  <text x="32" y="305" class="sans sec">PORTABLE RUNTIME PROFILES</text>
+  <g transform="translate(32, 314)">
+    <rect x="0" y="0" width="212" height="60" rx="8" fill="#142536" stroke="#28425B"/>
+    <rect x="0" y="0" width="212" height="3" rx="2" fill="#E8623C"/>
+    <text x="14" y="24" class="sans itemTitle">Desktop &amp; Mobile</text>
+    <text x="14" y="42" class="mono itemSub">std &#xB7; SIMD &#xB7; ThreadPool</text>
+
+    <rect x="228" y="0" width="212" height="60" rx="8" fill="#142536" stroke="#28425B"/>
+    <rect x="228" y="0" width="212" height="3" rx="2" fill="#F4B83A"/>
+    <text x="242" y="24" class="sans itemTitle">Node.js &amp; Browser</text>
+    <text x="242" y="42" class="mono itemSub">npm: tonband &#xB7; Worklet</text>
+
+    <rect x="456" y="0" width="212" height="60" rx="8" fill="#142536" stroke="#28425B"/>
+    <rect x="456" y="0" width="212" height="3" rx="2" fill="#3CC496"/>
+    <text x="470" y="24" class="sans itemTitle">Bare-Metal MCU</text>
+    <text x="470" y="42" class="mono itemSub">no_std &#xB7; Cortex-M4F/M33</text>
+
+    <rect x="684" y="0" width="212" height="60" rx="8" fill="#142536" stroke="#28425B"/>
+    <rect x="684" y="0" width="212" height="3" rx="2" fill="#3898C4"/>
+    <text x="698" y="24" class="sans itemTitle">C11 &amp; Plugin IPC</text>
+    <text x="698" y="42" class="mono itemSub">tonband.h &#xB7; SHM v2 Host</text>
+  </g>
+</svg>

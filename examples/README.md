@@ -8,6 +8,9 @@ Complete index of standalone `.tona` compositions, multi-file suites, audio-reac
 # Render a song to WAV and run loudness, tonal, and artifact analysis
 cargo run --release -p tonalang --bin tona-render -- examples/deep_house_sunset.tona -o /tmp/sunset.wav --analyze
 
+# Grade the Studio Grade gate against another delivery target / genre alias than the song's `mastering:` directive
+cargo run --release -p tonalang --bin tona-render -- examples/neon_arcade_1994_vaporwave.tona -o /tmp/neon.wav --analyze --target streaming
+
 # Export per-section listening report, solo loudness table, and spectrum charts
 cargo run --release -p tonalang --bin tona-render -- examples/deep_house_sunset.tona --listen /tmp/listen_sunset
 
@@ -69,20 +72,20 @@ cargo run --release -p tonalang --bin tona-fmt -- --check examples/*.tona
 
 ### Hip-Hop, Lo-Fi, Breakbeat, Latin & Jazz
 
-| File                                                                       | Genre / Style               | BPM | Key / Scale          | Tona Features Demonstrated                                                                                                           |
-| :------------------------------------------------------------------------- | :-------------------------- | :-: | :------------------- | :----------------------------------------------------------------------------------------------------------------------------------- |
-| [`bamboo_cipher_lofi_boombap.tona`](./bamboo_cipher_lofi_boombap.tona)     | Lo-Fi Boom-Bap              | 90  | E2 minor             | 1990s East-Coast drums, breathy panflute hook, upright bass, and vinyl tape saturation                                               |
-| [`cumbia_electrica_selva_neon.tona`](./cumbia_electrica_selva_neon.tona)   | Cumbia Eléctrica            | 96  | A3 minor             | Colombian percussion (`bombo`, `tambores`, `guacharaca`), upright tumbao, accordion, marimba, and chicha guitar                      |
-| [`ferrolith_2050.tona`](./ferrolith_2050.tona)                             | Glitch / IDM                | 108 | D1 minor             | Polymetric patterns, conditional step modifiers, FM percussion, and resonant filters                                                 |
-| [`fractured_halo_breakbeat.tona`](./fractured_halo_breakbeat.tona)         | Atmospheric Breakbeat       | 132 | F2 minor             | Sliced `Sample` breakbeat, 17-voice hand-percussion kit, grain-delayed vocal chops, and detuned bass                                 |
-| [`fuego_nocturno.tona`](./fuego_nocturno.tona)                             | Reggaeton / Afro-Cuban Funk | 105 | G2 phrygian_dominant | 3-3-2 dembow drums, Cuban electric-piano montuno, mambo brass, vocal hook, and tresillo sub-bass                                     |
-| [`pocket_sampler_hiphop_groove.tona`](./pocket_sampler_hiphop_groove.tona) | Neo-Soul Hip-Hop            | 92  | C2 minor             | Swung boom-bap neo-soul chords, pitched sub-boom and detuned bassline, and vinyl filter breakdown                                    |
-| [`miami_neon_cruising_lofi.tona`](./miami_neon_cruising_lofi.tona)         | Lo-Fi Chillwave             | 85  | Ab2 minor            | Nocturnal chillwave with warm analog chorus pads, 4-operator FM keys, and tape wow/flutter                                           |
-| [`midnight_cellar_nu_jazz.tona`](./midnight_cellar_nu_jazz.tona)           | Modal Nu-Jazz               | 110 | C2 dorian            | Acoustic/electric quintet with walking upright bass, brushed ride, tine electric-piano comping, and horn solo                        |
-| [`punch_in_circus.tona`](./punch_in_circus.tona)                           | Live-FX Breakbeat           | 126 | A2 minor             | Performance `.stutter()`, `.tape_stop()`, and punch-in FX transitions                                                                |
-| [`sunlit_meadow_lofi.tona`](./sunlit_meadow_lofi.tona)                     | Chillhop                    | 86  | D2 major             | Warm D-major groove with global `swing: 0.14`, tine electric piano, spring-reverb nylon guitar, FM kalimba, and ladder-filtered lead |
-| [`amber_parlor_vaporwave.tona`](./amber_parlor_vaporwave.tona)               | Indie-Psych / Vaporwave     | 86  | F#3 dorian           | Tape-warped chorus guitar, warm tine electric piano, and slowed drum machine groove                                                  |
-| [`neon_arcade_1994_vaporwave.tona`](./neon_arcade_1994_vaporwave.tona)       | Cassette Vaporwave          | 70  | F2 minor             | Slow melancholic F-minor Vaporwave with filtered tine-piano 9ths, cavernous hall reverb, weeping glides, vinyl crackle, and master tape deck |
+| File                                                                       | Genre / Style               | BPM | Key / Scale          | Tona Features Demonstrated                                                                                                                   |
+| :------------------------------------------------------------------------- | :-------------------------- | :-: | :------------------- | :------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`bamboo_cipher_lofi_boombap.tona`](./bamboo_cipher_lofi_boombap.tona)     | Lo-Fi Boom-Bap              | 90  | E2 minor             | 1990s East-Coast drums, breathy panflute hook, upright bass, and vinyl tape saturation                                                       |
+| [`cumbia_electrica_selva_neon.tona`](./cumbia_electrica_selva_neon.tona)   | Cumbia Eléctrica            | 96  | A3 minor             | Colombian percussion (`bombo`, `tambores`, `guacharaca`), upright tumbao, accordion, marimba, and chicha guitar                              |
+| [`ferrolith_2050.tona`](./ferrolith_2050.tona)                             | Glitch / IDM                | 108 | D1 minor             | Polymetric patterns, conditional step modifiers, FM percussion, and resonant filters                                                         |
+| [`fractured_halo_breakbeat.tona`](./fractured_halo_breakbeat.tona)         | Atmospheric Breakbeat       | 132 | F2 minor             | Sliced `Sample` breakbeat, 17-voice hand-percussion kit, grain-delayed vocal chops, and detuned bass                                         |
+| [`fuego_nocturno.tona`](./fuego_nocturno.tona)                             | Reggaeton / Afro-Cuban Funk | 105 | G2 phrygian_dominant | 3-3-2 dembow drums, Cuban electric-piano montuno, mambo brass, vocal hook, and tresillo sub-bass                                             |
+| [`pocket_sampler_hiphop_groove.tona`](./pocket_sampler_hiphop_groove.tona) | Neo-Soul Hip-Hop            | 92  | C2 minor             | Swung boom-bap neo-soul chords, pitched sub-boom and detuned bassline, and vinyl filter breakdown                                            |
+| [`miami_neon_cruising_lofi.tona`](./miami_neon_cruising_lofi.tona)         | Lo-Fi Chillwave             | 85  | Ab2 minor            | Nocturnal chillwave with warm analog chorus pads, 4-operator FM keys, and tape wow/flutter                                                   |
+| [`midnight_cellar_nu_jazz.tona`](./midnight_cellar_nu_jazz.tona)           | Modal Nu-Jazz               | 110 | C2 dorian            | Acoustic/electric quintet with walking upright bass, brushed ride, tine electric-piano comping, and horn solo                                |
+| [`punch_in_circus.tona`](./punch_in_circus.tona)                           | Live-FX Breakbeat           | 126 | A2 minor             | Performance `.stutter()`, `.tape_stop()`, and punch-in FX transitions                                                                        |
+| [`sunlit_meadow_lofi.tona`](./sunlit_meadow_lofi.tona)                     | Chillhop                    | 86  | D2 major             | Warm D-major groove with global `swing: 0.14`, tine electric piano, spring-reverb nylon guitar, FM kalimba, and ladder-filtered lead         |
+| [`amber_parlor_vaporwave.tona`](./amber_parlor_vaporwave.tona)             | Indie-Psych / Vaporwave     | 86  | F#3 dorian           | Tape-warped chorus guitar, warm tine electric piano, and slowed drum machine groove                                                          |
+| [`neon_arcade_1994_vaporwave.tona`](./neon_arcade_1994_vaporwave.tona)     | Cassette Vaporwave          | 70  | F2 minor             | Slow melancholic F-minor Vaporwave with filtered tine-piano 9ths, cavernous hall reverb, weeping glides, vinyl crackle, and master tape deck |
 
 ### Vocal & Choir Synthesis
 

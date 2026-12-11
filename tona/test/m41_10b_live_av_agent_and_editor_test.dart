@@ -10,6 +10,7 @@ import 'package:tona/src/features/browser/left_collapsible_browser.dart';
 import 'package:tona/src/features/editor/autocomplete_trigger.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 class _RecordingWebAudioDriver extends WebAudioDriver {
   final List<(String, String, double)> nodeParams =
@@ -172,6 +173,7 @@ song {
         startTelemetryLoop: false,
         restoreFromDisk: false,
       );
+      controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
       await tester.pumpWidget(
         MaterialApp(
@@ -364,6 +366,7 @@ song {
         startTelemetryLoop: false,
         restoreFromDisk: false,
       );
+      controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
       await tester.pumpWidget(
         TonaLiveStudioApp(controller: controller, initialShowCodeEditor: true),

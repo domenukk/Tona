@@ -6,6 +6,7 @@ bpm: 85
 root: Ab2
 scale: #minor
 swing: 0.12
+mastering: #lofi
 automix: off
 
 // =============================================================================

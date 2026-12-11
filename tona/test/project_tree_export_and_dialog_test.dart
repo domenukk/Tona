@@ -103,10 +103,10 @@ void main() {
       expect(fresh.lens.bpm, closeTo(90.0, 0.1));
       final ok = await fresh.importProjectTreeZip(exported.zipBytes);
       expect(ok, isTrue);
-      expect(fresh.lens.bpm, closeTo(128.0, 0.1));
+      expect(fresh.lens.bpm, closeTo(76.0, 0.1));
       expect(
         fresh.lens.instruments.map((i) => i.instrumentId),
-        containsAll(<String>['kick', 'sub', 'lead']),
+        containsAll(<String>['kick', 'warm_bass', 'lead']),
       );
     },
   );

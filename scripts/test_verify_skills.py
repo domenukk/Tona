@@ -90,7 +90,10 @@ class VerifySkillsTests(unittest.TestCase):
             bad = _create_skill(root, name="bad_hash", description=raw)
             good = _create_skill(root, name="good_hash", description=f'"{raw}"')
             self.assertTrue(
-                any("YAML comment trigger" in e for e in verify_skills.audit_skill(bad, root).errors)
+                any(
+                    "YAML comment trigger" in e
+                    for e in verify_skills.audit_skill(bad, root).errors
+                )
             )
             self.assertEqual(verify_skills.audit_skill(good, root).errors, [])
 
@@ -136,7 +139,9 @@ class VerifySkillsTests(unittest.TestCase):
             _create_skill(root, name="alpha")
             _create_skill(root, name="beta")
             index = root / "skills" / "README.md"
-            index.write_text("# Skills\n\n- [alpha](alpha/SKILL.md)\n", encoding="utf-8")
+            index.write_text(
+                "# Skills\n\n- [alpha](alpha/SKILL.md)\n", encoding="utf-8"
+            )
             errs = verify_skills.audit_skills_index(
                 root / "skills", ["alpha", "beta"], repo_root=root
             )
@@ -162,11 +167,17 @@ class VerifySkillsTests(unittest.TestCase):
             good_colon = _create_skill(root, name="good_colon", description=f'"{raw}"')
             unclosed = _create_skill(root, name="unclosed", description=f'"{raw}')
             self.assertTrue(
-                any("YAML mapping separator" in e for e in verify_skills.audit_skill(bad_colon, root).errors)
+                any(
+                    "YAML mapping separator" in e
+                    for e in verify_skills.audit_skill(bad_colon, root).errors
+                )
             )
             self.assertEqual(verify_skills.audit_skill(good_colon, root).errors, [])
             self.assertTrue(
-                any("unclosed opening quote" in e for e in verify_skills.audit_skill(unclosed, root).errors)
+                any(
+                    "unclosed opening quote" in e
+                    for e in verify_skills.audit_skill(unclosed, root).errors
+                )
             )
 
     def test_do_not_use_when_does_not_satisfy_positive_trigger(self) -> None:

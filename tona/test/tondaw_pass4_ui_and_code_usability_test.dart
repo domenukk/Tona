@@ -274,22 +274,17 @@ void main() {
         await tester.enterText(textField, brokenCode);
         await tester.pump(const Duration(milliseconds: 300));
         await _settleUi(tester);
-        expect(
-          find.byKey(const Key('editor_diagnostics_strip_card')),
-          findsOneWidget,
+        final diagStrip = find.byKey(
+          const Key('editor_diagnostics_strip_card'),
         );
-        final diagText =
-            tester
-                .widget<Text>(
-                  find.descendant(
-                    of: find.byKey(
-                      const Key('editor_diagnostic_message_badge'),
-                    ),
-                    matching: find.byType(Text),
-                  ),
-                )
-                .data ??
-            '';
+        expect(diagStrip, findsOneWidget);
+        final diagText = tester
+            .widgetList<Text>(
+              find.descendant(of: diagStrip, matching: find.byType(Text)),
+            )
+            .map((Text t) => t.data ?? '')
+            .join('\n');
+        expect(diagText, isNotEmpty);
         expect(diagText, isNot(contains('RemovedSpelling')));
         expect(diagText, isNot(contains('SPEC.md')));
 

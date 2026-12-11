@@ -87,7 +87,7 @@ hat_closed = Drum(
     type: #hat_closed,
     pitch: 0.52,
     decay: 62ms,
-    brightness: 0.52,
+    brightness: 0.68,
     tone: 0.54,
     gain: 0.36,
     analog_drift: 0.14,
@@ -97,7 +97,7 @@ hat_open = Drum(
     type: #hat_open,
     pitch: 0.5,
     decay: 240ms,
-    brightness: 0.54,
+    brightness: 0.7,
     tone: 0.56,
     gain: 0.42,
     analog_drift: 0.14,
@@ -379,8 +379,8 @@ epiano_lfo        = Lfo(rate: 0.366hz, shape: #sine, depth: 0.4)
 break_lfo         = Lfo(rate: 0.275hz, shape: #sine, depth: 0.28)
 
 // --- Kick, Snare, Breakbeat & Percussion Processing ---
-break_lpf   = LadderFilter(mode: #lp24, cutoff: 7.4khz, res: 0.18, drive: 1.15)
-break_tamer = LowPass(cutoff: 10.2khz, q: 0.707)
+break_lpf   = LadderFilter(mode: #lp24, cutoff: 9.2khz, res: 0.18, drive: 1.15)
+break_tamer = LowPass(cutoff: 15khz, q: 0.707)
 
 snare_eq = Eq(
     low_freq: 195hz,
@@ -440,7 +440,7 @@ perc_space = Reverb(
     er_level: 0.22,
 )
 
-hat_silk_lpf = LowPass(cutoff: 11.2khz, q: 0.707)
+hat_silk_lpf = LowPass(cutoff: 16khz, q: 0.707)
 hat_pan      = AutoPan(rate: 0.52hz, depth: 0.32)
 
 // --- Bass Sound Design Chain ---
@@ -533,7 +533,7 @@ mid_high_comp = Compressor(
 )
 mid_high_tape = TapeEffect(
     drive: 2.1,
-    tone: 13.5khz,
+    tone: 16.5khz,
     wow_depth: 0.0005,
     flutter_depth: 0.0005,
     mix: 0.65,
@@ -573,7 +573,7 @@ master_comp = Compressor(
 )
 master_tape = TapeEffect(
     drive: 1.4,
-    tone: 14.5khz,
+    tone: 17khz,
     wow_depth: 0.0005,
     flutter_depth: 0.0005,
     mix: 0.45,
@@ -591,7 +591,7 @@ master_eq = Eq(
     high_freq: 7.5khz,
     high: 2.2db,
 )
-master_lpf = LowPass(cutoff: 15.5khz, q: 0.707)
+master_lpf = LowPass(cutoff: 18.5khz, q: 0.707)
 
 kick > sub_duck.sidechain
 kick > bass_duck.sidechain

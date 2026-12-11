@@ -51,7 +51,7 @@ pub fn get_presets() -> Vec<TonaPreset> {
         name: String::from("Neon Arcade 1994"),
         category: String::from("Vaporwave"),
         description: String::from(
-            "Slowed 4-on-the-floor Eb Minor vaporwave with heavy sidechain pump and VHS pads.",
+            "Slowed 4-on-the-floor Eb Minor vaporwave with sidechain pump and VHS pads.",
         ),
         code: String::from(crate::DEFAULT_INITIAL_SCRIPT),
     }];

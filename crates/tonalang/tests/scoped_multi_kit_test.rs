@@ -518,7 +518,11 @@ song {
 }
 ";
     let fmt_alias = tona_fmt(mod_alias_song);
-    assert_eq!(tona_fmt(&fmt_alias), fmt_alias, "module-alias fmt must be idempotent");
+    assert_eq!(
+        tona_fmt(&fmt_alias),
+        fmt_alias,
+        "module-alias fmt must be idempotent"
+    );
     let (alias_graph, alias_pcm) = render_result_clean(
         compile_with_virtual_files(mod_alias_song, &files),
         RENDER_SECS,
@@ -526,10 +530,8 @@ song {
     assert!(stereo_rms(&alias_pcm) > MIN_AUDIBLE_RMS);
     assert!(alias_graph.nodes.contains_key("k__dry__kick"));
     assert!(alias_graph.nodes.contains_key("k__dry__snare"));
-    let (_, fmt_alias_pcm) = render_result_clean(
-        compile_with_virtual_files(&fmt_alias, &files),
-        RENDER_SECS,
-    );
+    let (_, fmt_alias_pcm) =
+        render_result_clean(compile_with_virtual_files(&fmt_alias, &files), RENDER_SECS);
     assert_eq!(fmt_alias_pcm, alias_pcm);
 
     // 2. Module-aliased import re-exported via `use { dry } from k`.
@@ -619,10 +621,8 @@ song {
     #a
 }
 ";
-    let (_, shadow_pcm) = render_result_clean(
-        compile_with_virtual_files(shadow_ok, &files),
-        RENDER_SECS,
-    );
+    let (_, shadow_pcm) =
+        render_result_clean(compile_with_virtual_files(shadow_ok, &files), RENDER_SECS);
     assert!(stereo_rms(&shadow_pcm) > MIN_AUDIBLE_RMS);
 
     let shadow_bad = "\

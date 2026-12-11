@@ -368,8 +368,13 @@ impl Plugin for VutScrollPlugin {
 
 const TOUCH_FLICK_FRAME_SCALE: f32 = 1.0 / 60.0;
 
-fn point_inside_ui_node(pos: Vec2, computed: &ComputedNode, transform: &UiGlobalTransform) -> bool {
-    crate::touch::logical_node_contains_with_slop(pos, computed, transform, 0.0)
+fn point_inside_ui_node(
+    pos: Vec2,
+    computed: &ComputedNode,
+    transform: &UiGlobalTransform,
+    ui_scale: Option<&UiScale>,
+) -> bool {
+    crate::touch::window_node_contains_with_slop(pos, computed, transform, ui_scale, 0.0)
 }
 
 const MAX_SCROLL_ANCESTOR_HOPS: u8 = 48;
@@ -412,6 +417,7 @@ struct ScrollTouchFilter<'w, 's> {
     nav_hosts: Query<'w, 's, &'static crate::navigator::NavigatorHost>,
     parents: Query<'w, 's, &'static ChildOf>,
     pickables: Query<'w, 's, &'static Pickable>,
+    ui_scale: Option<Res<'w, UiScale>>,
     arena: Option<ResMut<'w, crate::touch::TouchGestureArena>>,
 }
 
@@ -443,7 +449,7 @@ fn select_legacy_scroll_target(
         let hit = owned
             || bounds_opt.is_none_or(|(c, gt)| {
                 logical_node_size(c).length_squared() <= 1.0
-                    || point_inside_ui_node(position, c, gt)
+                    || point_inside_ui_node(position, c, gt, filter.ui_scale.as_deref())
             });
         if !hit {
             continue;

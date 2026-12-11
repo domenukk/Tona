@@ -302,7 +302,52 @@ fn cli_single_pass_stems_preserves_sidechain_pan_return_and_pre_master_sum() {
         "kick->bass sidechain ducking must be preserved in single-pass bass stem"
     );
 
-    let (err_l, err_r) = (diff_rms(&sum_l, &master_l), diff_rms(&sum_r, &master_r));
+    // Verify CLI `-o` master matches `AudioRuntime` master AND summed CLI `--stems` WAVs null
+    // against the pre-master bus (`__user_master`, before the mandatory MasterBus safety limiter).
+    let song_graph = compile(&stems_sidechain_song(0.75))
+        .graph
+        .expect("compile stems song");
+    let pre_master_tap = [tonalang::stem_export::MixerChannelStem {
+        channel_id: String::from("__user_master"),
+        tail_node_ids: vec![String::from("__user_master")],
+    }];
+    let mut ref_rt = AudioRuntime::new(SR_48K_F32);
+    ref_rt.load_graph(song_graph, false);
+    let mut pre_master_l = Vec::new();
+    let mut pre_master_r = Vec::new();
+    let mut ref_master_l = Vec::new();
+    let mut ref_master_r = Vec::new();
+    let mut master_cb = |l: &[f32], r: &[f32]| -> Result<(), std::convert::Infallible> {
+        ref_master_l.extend_from_slice(l);
+        ref_master_r.extend_from_slice(r);
+        Ok(())
+    };
+    ref_rt
+        .render_mixer_stems_single_pass(
+            &pre_master_tap,
+            1.5,
+            None,
+            |_, l, r| {
+                pre_master_l.extend_from_slice(l);
+                pre_master_r.extend_from_slice(r);
+                Ok(())
+            },
+            Some(&mut master_cb),
+        )
+        .unwrap_or_else(|never| match never {});
+
+    let (m_err_l, m_err_r) = (
+        diff_rms(&master_l, &ref_master_l),
+        diff_rms(&master_r, &ref_master_r),
+    );
+    assert!(
+        m_err_l < STEM_SUM_RMS_TOL && m_err_r < STEM_SUM_RMS_TOL,
+        "CLI master WAV must match runtime master: err_l={m_err_l:.3e}, err_r={m_err_r:.3e}"
+    );
+    let (err_l, err_r) = (
+        diff_rms(&sum_l, &pre_master_l),
+        diff_rms(&sum_r, &pre_master_r),
+    );
     assert!(
         err_l < STEM_SUM_RMS_TOL && err_r < STEM_SUM_RMS_TOL,
         "stems must sum cleanly to pre-master: err_l={err_l:.3e}, err_r={err_r:.3e}"

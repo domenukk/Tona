@@ -504,7 +504,7 @@ fn test_ladder_filter_module_resolution() {
 
     let tonband_script = r"
 bpm: 120
-lead = PolySynth(cutoff: 2400hz).tonband(drive: 0.35, flutter: 0.2, mix: 0.35)
+lead = PolySynth(cutoff: 2400hz).tonband(drive: 0.35, flutter: 0.1, mix: 0.35)
 deck = Tonband(drive: 0.28, wow: 0.15, mix: 0.4)
 lead -> deck -> out
 #verse 2bars {

@@ -17,6 +17,7 @@ root: Eb1
 scale: #phrygian
 swing: 0.05
 seed: 136
+mastering: #techno
 
 // =========================================================================
 // 1. EUCLIDEAN POLYRHYTHMIC PERCUSSION & HUMANIZED DRUM-MACHINE TECHNO GROOVE
@@ -157,20 +158,20 @@ clap = Drum(#clap, spread: 0.5, tone: 0.56, decay: 205ms, gain: 0.72, analog_dri
 hat_c = Drum(
     #hat_closed,
     spread: 0.52,
-    brightness: 10.6khz,
+    brightness: 12.2khz,
     decay: 38ms,
-    gain: 0.78,
+    gain: 0.92,
     analog_drift: 0.14,
 )
 hat_o = Drum(
     #hat_open,
     spread: 0.58,
-    brightness: 10.4khz,
+    brightness: 12khz,
     decay: 210ms,
-    gain: 0.78,
+    gain: 0.9,
     analog_drift: 0.14,
 )
-ride = Drum(#ride, spread: 0.54, brightness: 10.8khz, decay: 380ms, gain: 0.7, analog_drift: 0.14)
+ride = Drum(#ride, spread: 0.54, brightness: 12.4khz, decay: 380ms, gain: 0.82, analog_drift: 0.14)
 perc = Drum(
     #conga,
     pitch: 195hz,
@@ -365,8 +366,8 @@ mid_high_eq = Eq(
     peak2_freq: 3khz,
     peak2_gain: -1db,
     peak2_q: 1.05,
-    high_freq: 8.5khz,
-    high: 2.2db,
+    high_freq: 7.5khz,
+    high: 3.8db,
 )
 mid_high_comp = Compressor(
     thresh: -14db,
@@ -379,7 +380,7 @@ mid_high_comp = Compressor(
 )
 mid_high_tape = TapeEffect(
     drive: 1.4,
-    tone: 13.5khz,
+    tone: 17khz,
     wow_depth: 0.0004,
     flutter_depth: 0.0004,
     mix: 0.55,
@@ -395,7 +396,7 @@ dub_delay   = PingPongDelay(time: 3/16, feedback: 0.32, mix: 0.24)
 dub_echo    = PingPongDelay(time: 3/8, feedback: 0.38, mix: 0.32)
 club_reverb = Reverb(mode: #plate, room: 0.56, damp: 0.34, width: 0.76, mix: 0.22, er_level: 0.22)
 space_wash  = Reverb(mode: #plate, room: 0.66, damp: 0.34, width: 0.82, mix: 0.3, er_level: 0.22)
-hat_lpf     = LowPass(cutoff: 10.8khz, q: 0.707)
+hat_lpf     = LowPass(cutoff: 14.5khz, q: 0.707)
 dub_hpf     = HighPass(cutoff: 210hz, q: 0.707)
 dub_eq = Eq(
     low_freq: 240hz,
@@ -441,7 +442,7 @@ master_comp = Compressor(
     makeup: 3.8db,
     sidechain_hpf: 145hz,
 )
-warm_tape = TapeEffect(drive: 1.4, tone: 13.8khz, mix: 0.4, head_bump: 0.18)
+warm_tape = TapeEffect(drive: 1.4, tone: 16.5khz, mix: 0.4, head_bump: 0.18)
 master_eq = Eq(
     low_freq: 145hz,
     low: 1db,
@@ -451,10 +452,10 @@ master_eq = Eq(
     peak2_freq: 3khz,
     peak2_gain: -1db,
     peak2_q: 1,
-    high_freq: 7.5khz,
-    high: 2.6db,
+    high_freq: 7khz,
+    high: 3.8db,
 )
-master_lpf  = LowPass(cutoff: 12.6khz, q: 0.707)
+master_lpf  = LowPass(cutoff: 17.5khz, q: 0.707)
 master_ride = Amplifier(gain: 1)
 
 master = MasterBus(preset: #transparent, limiter_ceiling: -1.5db, maximizer_ceiling: -1.5db)

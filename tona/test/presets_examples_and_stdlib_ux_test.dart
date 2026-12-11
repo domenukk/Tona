@@ -335,10 +335,12 @@ void main() {
         await tester.tap(find.byKey(LeftCollapsibleBrowserKeys.tabPresets));
         await tester.pumpAndSettle();
 
-        expect(
-          find.byKey(const Key('browser_category_pill_FX Presets')),
-          findsOneWidget,
+        final fxPresetsPill = find.byKey(
+          const Key('browser_category_pill_FX Presets'),
         );
+        expect(fxPresetsPill, findsOneWidget);
+        await tester.tap(fxPresetsPill);
+        await tester.pumpAndSettle();
         expect(find.text('telephone'), findsOneWidget);
         expect(find.text('Warm Strings'), findsNothing);
 

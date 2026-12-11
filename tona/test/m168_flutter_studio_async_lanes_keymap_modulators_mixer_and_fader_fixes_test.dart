@@ -17,6 +17,7 @@ import 'package:tona/src/features/studio/hardware_device_rack_strip.dart';
 
 import 'headless_message_pipe_transport.dart';
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 class _SilentWebAudioDriver extends WebAudioDriver {
   final List<String> loadedScripts = <String>[];
@@ -139,6 +140,7 @@ song {
           final ffiController = TonaStudioController(
             bridge: TonaRustBridge.open(),
             webAudioDriver: _SilentWebAudioDriver(),
+            initialScript: kCompactSixTrackGrooveScript,
             initialIsPlaying: false,
           );
           addTearDown(ffiController.dispose);
@@ -149,11 +151,13 @@ song {
 
           final initialKickClips = ffiController.clipsForTrack('kick');
           expect(initialKickClips, isNotEmpty);
-          final firstClipId = initialKickClips.first.clipId;
+          final firstClip = initialKickClips.first;
+          final firstClipId = firstClip.clipId;
           final countBeforeSplit = initialKickClips.length;
 
           // Step A: Split clip -> pushes to _clipsUndo
-          ffiController.splitArrangementClipAtBeat(firstClipId, 2.0);
+          final splitBeat = firstClip.startBeat + firstClip.lengthBeats / 2.0;
+          ffiController.splitArrangementClipAtBeat(firstClipId, splitBeat);
           final countAfterSplit = ffiController.clipsForTrack('kick').length;
           expect(countAfterSplit, equals(countBeforeSplit + 1));
           expect(ffiController.arranger.hasPendingClipUndo, isTrue);

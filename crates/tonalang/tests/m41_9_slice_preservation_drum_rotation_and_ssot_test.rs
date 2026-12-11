@@ -291,7 +291,7 @@ stage = VideoOut(
     scene: #synthwave_canyon,
     color_theme: #outrun,
     bloom: 0.72,
-    kaleidoscope: 0.4,
+    kaleidoscope: 4,
     zoom: 1.5,
     strobe: 0.12
 )
@@ -383,7 +383,7 @@ chop = Sampler(
     assert_eq!(vs.scene.as_deref(), Some("synthwave_canyon"));
     assert_eq!(vs.color_theme.as_deref(), Some("outrun"));
     assert_eq!(vs.bloom, Some(0.72));
-    assert_eq!(vs.kaleidoscope, Some(0.4));
+    assert_eq!(vs.kaleidoscope, Some(4.0));
     assert_eq!(vs.zoom, Some(1.5));
     assert_eq!(vs.strobe, Some(0.12));
 }

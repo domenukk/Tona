@@ -118,6 +118,7 @@ pub(super) struct PreSongCoreSnapshot {
     pub(super) mastering_raw: bool,
     pub(super) mastering_preset: Option<f64>,
     pub(super) mastering_target: Option<String>,
+    pub(super) custom_master_entry: Option<String>,
     pub(super) mix_master_gain_db: Option<f64>,
     pub(super) mix_block: Option<crate::ast::MixBlock>,
     pub(super) sample_buffers: HashMap<String, crate::runtime::SampleBuffer>,
@@ -125,6 +126,7 @@ pub(super) struct PreSongCoreSnapshot {
     pub(super) section_harmonies_by_name:
         HashMap<String, Vec<harmony_and_lyrics::HarmonyChordSpan>>,
     pub(super) harmony_readers: HashSet<String>,
+    pub(super) sections_reading_harmony: HashSet<String>,
     pub(super) voice_configs: HashMap<String, audio_engine::dsp::vocal_synth::VoiceSynthConfig>,
     pub(super) sung_voice_phrases: HashMap<u64, harmony_and_lyrics::SungVoicePhraseSpec>,
     pub(super) emitted_directive_diags: HashSet<(String, usize, usize, String)>,
@@ -550,12 +552,14 @@ impl Evaluator {
             mastering_raw: self.mastering_raw,
             mastering_preset: self.mastering_preset,
             mastering_target: self.mastering_target.clone(),
+            custom_master_entry: self.custom_master_entry.clone(),
             mix_master_gain_db: self.mix_master_gain_db,
             mix_block: self.mix_block.clone(),
             sample_buffers: self.sample_buffers.clone(),
             song_harmony: self.song_harmony.clone(),
             section_harmonies_by_name: self.section_harmonies_by_name.clone(),
             harmony_readers: self.harmony_readers.clone(),
+            sections_reading_harmony: self.sections_reading_harmony.clone(),
             voice_configs: self.voice_configs.clone(),
             sung_voice_phrases: self.sung_voice_phrases.clone(),
             emitted_directive_diags: self.emitted_directive_diags.clone(),
@@ -650,12 +654,14 @@ impl Evaluator {
         self.mastering_raw = snap.mastering_raw;
         self.mastering_preset = snap.mastering_preset;
         self.mastering_target = snap.mastering_target;
+        self.custom_master_entry = snap.custom_master_entry;
         self.mix_master_gain_db = snap.mix_master_gain_db;
         self.mix_block = snap.mix_block;
         self.sample_buffers = snap.sample_buffers;
         self.song_harmony = snap.song_harmony;
         self.section_harmonies_by_name = snap.section_harmonies_by_name;
         self.harmony_readers = snap.harmony_readers;
+        self.sections_reading_harmony = snap.sections_reading_harmony;
         self.voice_configs = snap.voice_configs;
         self.sung_voice_phrases = snap.sung_voice_phrases;
         self.emitted_directive_diags = snap.emitted_directive_diags;

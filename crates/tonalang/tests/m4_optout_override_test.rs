@@ -746,3 +746,328 @@ song { #a }
         );
     }
 }
+
+/// Implicitly wired tracks (no `mix { }` block and no explicit `-> out` / `-> master` edge) must
+/// route through a custom `master = ...` / `out = ...` stage (`__user_master`) instead of
+/// bypassing it straight to the terminal safety `MasterBus`.
+#[test]
+fn implicit_tracks_route_through_custom_master_stage_without_mix_block() {
+    let unity_src = r#"
+bpm: 120
+automix: off
+out = Amplifier(gain: 1.0)
+k = Drum(#kick, gain: 0.45)
+#a 1bar { k [X _ X _] }
+song { #a }
+"#;
+    let attenuated_src = r#"
+bpm: 120
+automix: off
+out = Amplifier(gain: 0.25)
+k = Drum(#kick, gain: 0.45)
+#a 1bar { k [X _ X _] }
+song { #a }
+"#;
+
+    let g = compile_clean(attenuated_src);
+    assert!(
+        g.connections
+            .iter()
+            .any(|c| c.source_id == "k" && c.target_id == "__user_master" && !c.is_modulation),
+        "Implicit track `k` must connect into `__user_master`, got connections: {:?}",
+        g.connections
+    );
+    assert!(
+        g.connections.iter().any(|c| c.source_id == "__user_master"
+            && c.target_id == NODE_MASTER
+            && !c.is_modulation),
+        "`__user_master` must connect into terminal `{NODE_MASTER}`"
+    );
+    assert!(
+        !g.connections
+            .iter()
+            .any(|c| c.source_id == "k" && c.target_id == NODE_MASTER && !c.is_modulation),
+        "Implicit track `k` must never bypass `__user_master` straight to `{NODE_MASTER}`"
+    );
+
+    let r_unity = analyze(unity_src, RENDER_SECS);
+    let r_atten = analyze(attenuated_src, RENDER_SECS);
+    // 0.25 linear gain is -12.04 dB; verifying >= 10 dB drop proves `k` passes through `out`.
+    assert!(
+        r_unity.rms_db_l - r_atten.rms_db_l > 10.0,
+        "Expected ~12 dB attenuation through custom `out = Amplifier(gain: 0.25)`: unity={:.2} dB, atten={:.2} dB",
+        r_unity.rms_db_l,
+        r_atten.rms_db_l
+    );
+}
+
+/// Edge-case closure for wrapped custom masters:
+/// 1. Chained `out = Amplifier(gain: 0.25).eq(...)` and `master = MasterBus().eq(...)` without
+///    explicit `-> master` or `mix { }` must still receive implicitly wired tracks.
+/// 2. `classify_mixer_channel_stems` & `build_isolated_mixer_channel_graph` must exclude post-master
+///    FX stages (`__user_master -> eq -> master`) from stems while keeping isolated stems audible.
+/// 3. `mastering: #club` metadata (`graph.mastering_target()`) must survive wrapped custom masters.
+/// 4. `mix { master -6db }` alongside `out = Amplifier(gain: 1.0)` must attenuate and preserve stems.
+#[test]
+fn wrapped_custom_master_chains_preserve_implicit_routing_stems_and_mastering_target() {
+    let chained_unity = r#"
+bpm: 120
+automix: off
+out = Amplifier(gain: 1.0).eq(high: 1db)
+k = Drum(#kick, gain: 0.45)
+b = PolySynth(waveform: #saw, cutoff: 420hz, gain: 0.35)
+#a 1bar {
+    k [X _ X _]
+    b [C2:4]
+}
+song { #a }
+"#;
+    let chained_atten = r#"
+bpm: 120
+automix: off
+out = Amplifier(gain: 0.25).eq(high: 1db)
+k = Drum(#kick, gain: 0.45)
+b = PolySynth(waveform: #saw, cutoff: 420hz, gain: 0.35)
+#a 1bar {
+    k [X _ X _]
+    b [C2:4]
+}
+song { #a }
+"#;
+    let g_chained = compile_clean(chained_atten);
+    assert!(
+        g_chained
+            .connections
+            .iter()
+            .any(|c| c.source_id == "k" && c.target_id == "__user_master" && !c.is_modulation),
+        "Chained custom `out = Amplifier(...).eq(...)` must receive implicit `k`: {:?}",
+        g_chained.connections
+    );
+    let r_c_unity = analyze(chained_unity, RENDER_SECS);
+    let r_c_atten = analyze(chained_atten, RENDER_SECS);
+    assert!(
+        r_c_unity.rms_db_l - r_c_atten.rms_db_l > 10.0,
+        "Expected ~12 dB attenuation through chained `out = Amplifier(gain: 0.25).eq(...)`: unity={:.2} dB, atten={:.2} dB",
+        r_c_unity.rms_db_l,
+        r_c_atten.rms_db_l
+    );
+
+    // Stem classification must exclude post-master EQ stages and keep isolated stems audible.
+    let stems = tonalang::stem_export::classify_mixer_channel_stems(&g_chained);
+    let stem_names: Vec<&str> = stems.iter().map(|s| s.channel_id.as_str()).collect();
+    assert_eq!(
+        stem_names,
+        vec!["b", "k"],
+        "Post-master FX chain stages must not appear as bogus mixer stems: {stem_names:?}"
+    );
+    for ch in &stems {
+        let iso = tonalang::stem_export::build_isolated_mixer_channel_graph(&g_chained, ch);
+        let mut rt = tonalang::runtime::AudioRuntime::new(44_100.0);
+        rt.load_graph(iso, false);
+        let (l, r) = rt.render_offline(1.0);
+        let peak = l
+            .iter()
+            .chain(r.iter())
+            .fold(0.0_f32, |acc, &x| acc.max(x.abs()));
+        assert!(
+            peak > 1.0e-3,
+            "Isolated stem `{}` through post-master FX chain must remain audible (peak={peak})",
+            ch.channel_id
+        );
+    }
+
+    // `mastering: #club` delivery target metadata must survive a custom wrapped master.
+    let targeted_src = r#"
+bpm: 124
+mastering: #club
+master = TapeEffect(drive: 0.4)
+k = Drum(#kick, gain: 0.5)
+#a 1bar { k [X _ X _] }
+song { #a }
+"#;
+    let g_targeted = compile_clean(targeted_src);
+    assert_eq!(g_targeted.mastering_target(), Some("club"));
+    assert_eq!(
+        g_targeted.delivery_target(),
+        tonalang::analysis::DeliveryTarget::Club
+    );
+
+    // `mix { master -6db }` alongside custom `out = Amplifier(gain: 1.0)` must attenuate cleanly.
+    let mix_unity_src = r#"
+bpm: 120
+automix: off
+out = Amplifier(gain: 1.0)
+k = Drum(#kick, gain: 0.45)
+mix {
+    master 0db
+    k 0db
+}
+#a 1bar { k [X _ X _] }
+song { #a }
+"#;
+    let mix_atten_src = r#"
+bpm: 120
+automix: off
+out = Amplifier(gain: 1.0)
+k = Drum(#kick, gain: 0.45)
+mix {
+    master -6db
+    k 0db
+}
+#a 1bar { k [X _ X _] }
+song { #a }
+"#;
+    let g_mix = compile_clean(mix_atten_src);
+    let mix_stems: Vec<String> = tonalang::stem_export::classify_mixer_channel_stems(&g_mix)
+        .into_iter()
+        .map(|s| s.channel_id)
+        .collect();
+    assert_eq!(mix_stems, vec!["k"]);
+    let r_m_unity = analyze(mix_unity_src, RENDER_SECS);
+    let r_m_atten = analyze(mix_atten_src, RENDER_SECS);
+    assert!(
+        (r_m_unity.rms_db_l - r_m_atten.rms_db_l - 6.0).abs() < 1.5,
+        "Expected ~6 dB attenuation via `mix {{ master -6db }}`: unity={:.2} dB, atten={:.2} dB",
+        r_m_unity.rms_db_l,
+        r_m_atten.rms_db_l
+    );
+}
+
+fn wav_f32_rms(wav_bytes: &[u8]) -> f32 {
+    let decoded = tonalang::ffi_offline_render::decode_wav_bytes_to_sample_buffer(wav_bytes)
+        .expect("frozen stem WAV must decode cleanly");
+    assert!(
+        !decoded.data.is_empty(),
+        "frozen stem WAV must be non-empty"
+    );
+    let sum_sq: f64 = decoded
+        .data
+        .iter()
+        .map(|&s| f64::from(s) * f64::from(s))
+        .sum();
+    (sum_sq / decoded.data.len() as f64).sqrt() as f32
+}
+
+#[test]
+fn custom_master_preserves_pre_master_freeze_bus_isolation_and_workspace_splice() {
+    use std::collections::HashMap;
+
+    use tonalang::{
+        evaluator::bounce::freeze_track_with_rendered_stem, runtime::SampleBuffer,
+        workspace::TonaWorkspace,
+    };
+
+    // 1. Single-track pre-master bounce/freeze tap must stop before `__user_master`, so freezing
+    //    `lead` produces identical pre-master level regardless of custom master gain (1.0 vs 0.25).
+    let single_unity = r#"
+bpm: 120
+automix: off
+out = Amplifier(gain: 1.0).eq(high: 1db)
+lead = PolySynth(wave: #saw, gain: 0.45, cutoff: 1400hz)
+#a 1bar { lead [C4 _ E4 _] }
+song { #a }
+"#;
+    let single_atten = single_unity.replace("gain: 1.0", "gain: 0.25");
+    let empty_bank: HashMap<String, SampleBuffer> = HashMap::new();
+    let frozen_unity =
+        freeze_track_with_rendered_stem(single_unity, "lead", None, 44_100, &empty_bank)
+            .expect("freeze single track (unity master)");
+    let frozen_atten =
+        freeze_track_with_rendered_stem(&single_atten, "lead", None, 44_100, &empty_bank)
+            .expect("freeze single track (attenuated custom master)");
+    let rms_u = wav_f32_rms(&frozen_unity.wav_bytes);
+    let rms_a = wav_f32_rms(&frozen_atten.wav_bytes);
+    assert!(
+        rms_u > 0.02 && (rms_u - rms_a).abs() / rms_u < 0.05,
+        "Pre-master frozen stem must NOT walk into __user_master: unity_rms={rms_u:.5}, atten_rms={rms_a:.5}"
+    );
+
+    // 2. Freezing a `Bus(k, s)` in a song with a custom chained master must isolate ONLY the bus
+    //    members and never walk backwards through `__user_master` into unrelated sibling tracks.
+    let bus_with_lead = r#"
+bpm: 120
+automix: off
+out = Amplifier(gain: 0.25).eq(high: 1db)
+k = Drum(#kick, gain: 0.45)
+s = Drum(#snare, gain: 0.40)
+drums = Bus(k, s)
+lead = PolySynth(wave: #saw, gain: 0.90, cutoff: 2600hz)
+#a 1bar {
+    k [X _ _ _]
+    s [_ _ X _]
+    lead [C5 E5 G5 B5]
+}
+song { #a }
+"#;
+    let bus_silent_lead = bus_with_lead.replace("gain: 0.90", "gain: 0.0");
+    let frozen_bus_with_lead =
+        freeze_track_with_rendered_stem(bus_with_lead, "drums", None, 44_100, &empty_bank)
+            .expect("freeze drums bus with loud sibling lead");
+    let frozen_bus_no_lead =
+        freeze_track_with_rendered_stem(&bus_silent_lead, "drums", None, 44_100, &empty_bank)
+            .expect("freeze drums bus with silent sibling lead");
+    let bus_rms_a = wav_f32_rms(&frozen_bus_with_lead.wav_bytes);
+    let bus_rms_b = wav_f32_rms(&frozen_bus_no_lead.wav_bytes);
+    assert!(
+        bus_rms_a > 0.01 && (bus_rms_a - bus_rms_b).abs() / bus_rms_a < 0.05,
+        "Bus freeze must not bleed sibling tracks through __user_master: with_lead={bus_rms_a:.5}, silent_lead={bus_rms_b:.5}"
+    );
+
+    // 3. Multi-file incremental track splice (`compile_and_splice_track`) must retarget spliced
+    //    tracks into the workspace's `__user_master` sink (never dangling `__automix` or bypassing
+    //    straight to terminal `out`).
+    let mut ws = TonaWorkspace::new_starter("CustomMasterSplice", 120.0);
+    ws.master_source = r#"
+bpm: 120
+import "tracks/01_lead.tona"
+out = Amplifier(gain: 0.25)
+"#
+    .to_string();
+    ws.set_track_source(
+        "01_lead",
+        r#"
+lead = PolySynth(wave: #saw, gain: 0.45, cutoff: 1400hz)
+#a 1bar { lead [C4 _ E4 _] }
+"#,
+    );
+    let base_res = ws.compile_full_workspace();
+    assert!(
+        !base_res.diagnostics.iter().any(|d| d.severity == "error"),
+        "workspace compile diagnostics: {:?}",
+        base_res.diagnostics
+    );
+    let base_graph = base_res
+        .graph
+        .expect("workspace with custom master must produce graph");
+    assert!(
+        base_graph.nodes.contains_key("__user_master"),
+        "expected __user_master in base workspace graph: {:?}",
+        base_graph.nodes.keys().collect::<Vec<_>>()
+    );
+    let updated_lead = r#"
+lead = PolySynth(wave: #saw, gain: 0.45, cutoff: 1800hz)
+#a 1bar { lead [C4 E4 G4 C5] }
+"#;
+    let spliced = ws
+        .compile_and_splice_track(&base_graph, "01_lead", updated_lead)
+        .expect("incremental splice must succeed");
+    assert!(
+        spliced.connections.iter().any(|c| !c.is_modulation
+            && c.source_id == "lead__lead"
+            && c.target_id == "__user_master"),
+        "spliced track must connect into __user_master: {:?}",
+        spliced
+            .connections
+            .iter()
+            .map(|c| (&c.source_id, &c.target_id))
+            .collect::<Vec<_>>()
+    );
+    assert!(
+        !spliced
+            .connections
+            .iter()
+            .any(|c| c.target_id == "__automix"
+                || (c.source_id == "lead__lead" && c.target_id == "out")),
+        "spliced track must never dangle on __automix or bypass __user_master"
+    );
+}

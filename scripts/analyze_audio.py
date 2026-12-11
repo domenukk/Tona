@@ -35,7 +35,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, TypeVar
 
 import audio_signal as sig
-from audio_signal import HAS_NUMPY, HAS_SCIPY
+from audio_signal import HAS_NUMPY, HAS_SCIPY, parse_delivery_target
 from device_translation import (
     MAX_TRANSLATION_SCORE,
     TRANSLATION_WINDOW_SECONDS,
@@ -791,7 +791,7 @@ def analyze_audio_via_rust(
     sim_out_path: str | None = None,
 ) -> AudioReport:
     """Runs `tona-measure --analyze-audio` and parses its JSON into `AudioReport`."""
-    tgt = TranslationTarget(target)
+    tgt = parse_delivery_target(target)
     if simulate_device is not None:
         out = _run_rust_simulate(
             path, binary=binary, device=simulate_device, sim_out_path=sim_out_path
@@ -887,7 +887,7 @@ def analyze(
     backend: AnalysisBackend | str | None = None,
 ) -> AudioReport:
     """Measures an audio file via Rust SSOT (when available) or pure Python."""
-    t = TranslationTarget(target)
+    t = parse_delivery_target(target)
     return _dispatch_backend(
         backend,
         lambda b: analyze_audio_via_rust(
@@ -957,6 +957,14 @@ def _print_summary(report: AudioReport) -> None:
         _print_tonal_balance(report.tonal_balance)
 
 
+def _target_arg(raw: str) -> TranslationTarget:
+    """argparse adapter: surfaces the shared parser's message instead of a generic one."""
+    try:
+        return parse_delivery_target(raw)
+    except ValueError as err:
+        raise argparse.ArgumentTypeError(str(err)) from err
+
+
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description=__doc__)
     add = p.add_argument
@@ -966,10 +974,14 @@ def _parse_args() -> argparse.Namespace:
     add("--device-check", action="store_true", help="add tonal and device advisories")
     add(
         "--target",
-        type=TranslationTarget,
-        choices=list(TranslationTarget),
+        type=_target_arg,
         default=TranslationTarget.AUTO,
-        help="delivery target",
+        metavar="TARGET",
+        help=(
+            "delivery target: "
+            + ", ".join(t.value for t in TranslationTarget)
+            + ", or a genre alias (synthwave, vaporwave, chiptune, hip_hop, cinematic, pop, ...)"
+        ),
     )
     add(
         "--simulate-device",

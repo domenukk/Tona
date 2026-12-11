@@ -706,6 +706,7 @@ fn main() -> ExitCode {
                 &graph,
                 master,
                 opts.analyze_json.as_deref(),
+                opts.delivery_target,
             )
         {
             eprintln!("Error during audio analysis: {err}");
@@ -717,6 +718,7 @@ fn main() -> ExitCode {
                 reference_offset_secs: opts.reference_offset_secs,
                 auto_align: opts.auto_align,
                 compare_json_path: opts.compare_json.as_deref(),
+                target_override: opts.delivery_target,
             };
             if let Err(err) = run_reference_comparison(timing.sample_rate, &graph, master, &cmp_cfg)
             {

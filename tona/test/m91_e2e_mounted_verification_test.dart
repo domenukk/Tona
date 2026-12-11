@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tona/main.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 void _configureViewport(WidgetTester tester, Size size) {
   tester.view.physicalSize = size;
@@ -400,6 +401,7 @@ void main() {
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
         await tester.pumpWidget(TonaLiveStudioApp(controller: controller));
         await tester.pumpAndSettle();

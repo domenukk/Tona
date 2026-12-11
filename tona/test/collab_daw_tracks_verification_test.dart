@@ -9,6 +9,7 @@ import 'package:tona/src/core/widgets/tactile_rotary_knob.dart';
 import 'package:tona/src/features/studio/mobile_pad_performance_view.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 class _SilentWebAudioDriver extends WebAudioDriver {
   @override
@@ -369,6 +370,7 @@ lead = PolySynth { waveform: #saw, cutoff: 1450.hz }
         final controller = TonaStudioController(
           bridge: TonaRustBridge.open(),
           webAudioDriver: _SilentWebAudioDriver(),
+          initialScript: kCompactSixTrackGrooveScript,
         );
         addTearDown(controller.dispose);
         await controller.initialize(
@@ -707,6 +709,7 @@ lead = PolySynth { waveform: #saw, cutoff: 1450.hz }
         final controller = TonaStudioController(
           bridge: TonaRustBridge.open(),
           webAudioDriver: _SilentWebAudioDriver(),
+          initialScript: kCompactSixTrackGrooveScript,
         );
         addTearDown(controller.dispose);
         await controller.initialize(

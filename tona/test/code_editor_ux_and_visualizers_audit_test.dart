@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tona/main.dart';
+import 'package:tona/src/core/widgets/horizontal_edge_fade_mask.dart';
 import 'package:tona/src/features/studio/video_stage_panel.dart';
 
 import 'test_font_loader.dart';
@@ -676,6 +677,332 @@ void main() {
         await tester.pumpAndSettle();
         expect(
           find.byKey(const Key('center_primary_video_view')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      '11. Mobile SVG paths/sizes, recessed draggable thumb faders, clean Song tab, and Tablet 768x1024 fat-finger sliders & touch top bar',
+      (WidgetTester tester) async {
+        // A. Every TonaIcon parses to a non-empty bounded 24x24 ui.Path cleanly
+        for (final icon in TonaIcon.values) {
+          final bounds = icon.basePath.getBounds();
+          expect(
+            bounds.isEmpty,
+            isFalse,
+            reason: 'TonaIcon.${icon.nameId} parsed to empty path',
+          );
+          expect(
+            bounds.width,
+            lessThanOrEqualTo(24.5),
+            reason: 'TonaIcon.${icon.nameId} bounds too wide: $bounds',
+          );
+          expect(
+            bounds.height,
+            lessThanOrEqualTo(24.5),
+            reason: 'TonaIcon.${icon.nameId} bounds too tall: $bounds',
+          );
+        }
+
+        final controller = _createTestController();
+        await controller.initialize(
+          startTelemetryLoop: false,
+          restoreFromDisk: false,
+        );
+
+        // B. Tablet 768x1024: touch-sized 34px top bar (Browser + Bottom Dock + AI + More + Settings),
+        // secondary desktop icons folded into More menu, and fat-finger 2-col 46px Video sliders.
+        tester.view.physicalSize = const Size(768.0, 1024.0);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+        await tester.pumpWidget(
+          TonaLiveStudioApp(
+            controller: controller,
+            initialShowCodeEditor: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        expect(
+          tester
+              .getSize(find.byKey(const Key('top_bar_toggle_browser_button')))
+              .width,
+          greaterThanOrEqualTo(34.0),
+        );
+        expect(
+          tester
+              .getSize(find.byKey(const Key('top_bar_toggle_detail_button')))
+              .width,
+          greaterThanOrEqualTo(34.0),
+        );
+        expect(
+          tester
+              .getSize(find.byKey(const Key('top_bar_ai_coproducer_pill')))
+              .width,
+          greaterThanOrEqualTo(34.0),
+        );
+        expect(
+          find.byKey(const Key('top_bar_computer_midi_toggle')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('top_bar_toggle_inspector_button')),
+          findsNothing,
+        );
+
+        // Tablet More menu exposes Presets, Inspector, and Computer MIDI Keyboard
+        await tester.tap(find.byKey(const Key('top_bar_more_menu')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(AppConstants.presetSelectorPillKey), findsOneWidget);
+        expect(
+          find.byKey(const Key('top_bar_more_inspector_toggle')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('top_bar_more_computer_midi_toggle')),
+          findsOneWidget,
+        );
+        await tester.tapAt(const Offset(10.0, 10.0));
+        await tester.pumpAndSettle();
+
+        // Video stage on 768x1024 uses 46px tall fat-finger slider tiles in 2 columns
+        controller.setVideoStageMode(true);
+        await tester.pumpAndSettle();
+        final bloomRect = tester.getRect(
+          find.byKey(BottomDetailTrayKeys.videoBloomSlider),
+        );
+        final reactRect = tester.getRect(
+          find.byKey(const Key('shader_param_p2')),
+        );
+        final speedRect = tester.getRect(
+          find.byKey(const Key('shader_param_p13')),
+        );
+        expect(bloomRect.height, greaterThanOrEqualTo(44.0));
+        expect(bloomRect.top, closeTo(reactRect.top, 2.0));
+        expect(
+          speedRect.top,
+          greaterThan(bloomRect.bottom),
+          reason: '768px tablet must wrap shader sliders to 2 columns max',
+        );
+
+        // C. Mobile 390x844: crisp More icon (moreHoriz), recessed full-height draggable mini-fader,
+        // and clean Song tab with 32px toolbar and overview zoom
+        tester.view.physicalSize = const Size(390.0, 844.0);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        final moreIcon = tester.widget<TonaSvgIcon>(
+          find.descendant(
+            of: find.byKey(const Key('mobile_app_bar_more_button')),
+            matching: find.byType(TonaSvgIcon),
+          ),
+        );
+        expect(moreIcon.icon, equals(TonaIcon.moreHoriz));
+        expect(moreIcon.size, equals(12.0));
+
+        final kickFader = find.byKey(const Key('mobile_thumb_fader_kick'));
+        expect(kickFader, findsOneWidget);
+        expect(tester.getSize(kickFader).height, greaterThanOrEqualTo(48.0));
+
+        // Switch to Song tab and confirm clean mobile timeline
+        await tester.tap(find.byKey(const Key('compact_thumb_tab_song')));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          tester
+              .getSize(find.byKey(const Key('timeline_split_clip_btn')))
+              .height,
+          greaterThanOrEqualTo(32.0),
+        );
+      },
+    );
+
+    testWidgets(
+      '12. Exact 1024px breakpoint parity (1024x768 vs 1025x768), narrow tablet 600x960 unclipped header + 2-col sliders, and narrow phone 360x740 pinned Play button',
+      (WidgetTester tester) async {
+        final controller = _createTestController();
+        await controller.initialize(
+          startTelemetryLoop: false,
+          restoreFromDisk: false,
+        );
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        // 1. Landscape tablet 1024x768: 34px touch-sized top bar with ALL 5 panel toggles visible + 2-col >=44px Video sliders
+        tester.view.physicalSize = const Size(1024.0, 768.0);
+        await tester.pumpWidget(
+          TonaLiveStudioApp(
+            controller: controller,
+            initialShowCodeEditor: false,
+          ),
+        );
+        await tester.pumpAndSettle();
+        controller.setVideoStageMode(true);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        expect(
+          tester.getSize(find.byKey(const Key('top_bar_view_switcher'))).height,
+          equals(34.0),
+        );
+        expect(
+          tester
+              .getSize(find.byKey(const Key('top_bar_transport_cluster')))
+              .height,
+          equals(34.0),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('top_bar_panel_toggles'))).height,
+          equals(34.0),
+        );
+        expect(
+          tester
+              .getSize(find.byKey(const Key('top_bar_computer_midi_toggle')))
+              .width,
+          greaterThanOrEqualTo(34.0),
+        );
+        expect(
+          tester
+              .getSize(find.byKey(const Key('top_bar_toggle_inspector_button')))
+              .width,
+          greaterThanOrEqualTo(34.0),
+        );
+        expect(
+          tester.getRect(find.byKey(AppConstants.preferencesButtonKey)).right,
+          lessThanOrEqualTo(1024.0),
+        );
+        final bloom1024 = tester.getRect(
+          find.byKey(BottomDetailTrayKeys.videoBloomSlider),
+        );
+        final react1024 = tester.getRect(
+          find.byKey(const Key('shader_param_p2')),
+        );
+        final speed1024 = tester.getRect(
+          find.byKey(const Key('shader_param_p13')),
+        );
+        expect(bloom1024.height, greaterThanOrEqualTo(44.0));
+        expect(bloom1024.top, closeTo(react1024.top, 2.0));
+        expect(speed1024.top, greaterThan(bloom1024.bottom));
+
+        // 2. Desktop 1025x768: switches cleanly to 28px clusters and 32px desktop sliders together
+        tester.view.physicalSize = const Size(1025.0, 768.0);
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .getSize(find.byKey(const Key('top_bar_transport_cluster')))
+              .height,
+          equals(28.0),
+        );
+        expect(
+          tester.getSize(find.byKey(const Key('top_bar_panel_toggles'))).height,
+          equals(28.0),
+        );
+        expect(
+          tester
+              .getSize(find.byKey(BottomDetailTrayKeys.videoBloomSlider))
+              .height,
+          lessThanOrEqualTo(34.0),
+        );
+
+        // 3. Narrow tablet 600x960: AI, More, Settings fit 100% unclipped inside 600px, Browser/Dock in More, 2-col >=44px sliders
+        tester.view.physicalSize = const Size(600.0, 960.0);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        expect(
+          tester
+              .getRect(find.byKey(const Key('top_bar_ai_coproducer_pill')))
+              .right,
+          lessThanOrEqualTo(600.0),
+        );
+        expect(
+          tester.getRect(find.byKey(const Key('top_bar_more_menu'))).right,
+          lessThanOrEqualTo(600.0),
+        );
+        expect(
+          tester.getRect(find.byKey(AppConstants.preferencesButtonKey)).right,
+          lessThanOrEqualTo(600.0),
+        );
+        final bloom600 = tester.getRect(
+          find.byKey(BottomDetailTrayKeys.videoBloomSlider),
+        );
+        final react600 = tester.getRect(
+          find.byKey(const Key('shader_param_p2')),
+        );
+        expect(bloom600.height, greaterThanOrEqualTo(44.0));
+        expect(bloom600.top, closeTo(react600.top, 2.0));
+
+        await tester.tap(find.byKey(const Key('top_bar_more_menu')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('top_bar_toggle_browser_button')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('top_bar_toggle_detail_button')),
+          findsOneWidget,
+        );
+        await tester.tapAt(const Offset(10.0, 10.0));
+        await tester.pumpAndSettle();
+
+        // 3b. Exact 720x960..760x960 boundary: Settings gear stays 100% unclipped and all 5 Video dropdowns fit on 1 row
+        for (final double w in const <double>[720.0, 759.0, 760.0]) {
+          tester.view.physicalSize = Size(w, 960.0);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(
+            tester.getRect(find.byKey(AppConstants.preferencesButtonKey)).right,
+            lessThanOrEqualTo(w),
+            reason: 'Preferences gear clipped past right edge at width=$w',
+          );
+          final sceneTop =
+              tester.getRect(find.byKey(const Key('video_scene_selector'))).top;
+          final mirrorTop =
+              tester
+                  .getRect(find.byKey(const Key('video_mirror_selector')))
+                  .top;
+          expect(
+            mirrorTop,
+            closeTo(sceneTop, 2.0),
+            reason: 'Mirror dropdown wrapped onto row 2 at width=$w',
+          );
+        }
+
+        // 4. Desktop 1280x720: single project-switcher chevron (no duplicate inside title badge)
+        tester.view.physicalSize = const Size(1280.0, 720.0);
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('top_bar_project_title_badge')),
+            matching: find.byType(TonaSvgIcon),
+          ),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('top_bar_projects_button')),
+          findsOneWidget,
+        );
+
+        // 5. Narrow phone 360x740: Play button pinned cleanly inside 360px and thumb mixer uses HorizontalEdgeFadeMask
+        tester.view.physicalSize = const Size(360.0, 740.0);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final playRect360 = tester.getRect(
+          find.byKey(const Key('mobile_app_bar_play_pause_button')),
+        );
+        expect(playRect360.right, lessThanOrEqualTo(360.0));
+        expect(
+          find.ancestor(
+            of: find.byKey(const Key('mobile_thumb_mixer_scroll')),
+            matching: find.byType(HorizontalEdgeFadeMask),
+          ),
           findsOneWidget,
         );
       },

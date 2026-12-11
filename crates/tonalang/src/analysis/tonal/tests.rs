@@ -83,7 +83,12 @@ fn ml102_tightened_slope_and_air_thresholds_catch_blanket_lpf() {
     const AIR_BAND_LOW_HZ: f64 = 11_313.7;
 
     let muffled = power_law_spectrum(MUFFLED_EXPONENT);
-    for target in [None, Some("streaming"), Some("club"), Some("edm")] {
+    for target in [
+        DeliveryTarget::Auto,
+        DeliveryTarget::Streaming,
+        DeliveryTarget::Club,
+        DeliveryTarget::from_optional_label(Some("edm")),
+    ] {
         let rep = measure_tonal_balance_for_target(&muffled, freq_per_bin(), WIDE_STEREO, target);
         assert!(
             rep.issues.contains(&TonalIssue::Dull),
@@ -97,17 +102,86 @@ fn ml102_tightened_slope_and_air_thresholds_catch_blanket_lpf() {
             *bin *= AIR_CUT_GAIN;
         }
     }
-    for target in [None, Some("streaming"), Some("club")] {
+    for target in [
+        DeliveryTarget::Auto,
+        DeliveryTarget::Streaming,
+        DeliveryTarget::Club,
+    ] {
         let rep = measure_tonal_balance_for_target(&airless, freq_per_bin(), WIDE_STEREO, target);
         assert!(
             rep.issues.contains(&TonalIssue::NoAir),
             "target={target:?} must flag -24 dB 16 kHz air cut as NoAir: {rep:?}"
         );
     }
-    let lofi_rep =
-        measure_tonal_balance_for_target(&airless, freq_per_bin(), WIDE_STEREO, Some("lofi"));
+    let lofi_rep = measure_tonal_balance_for_target(
+        &airless,
+        freq_per_bin(),
+        WIDE_STEREO,
+        DeliveryTarget::Lofi,
+    );
     assert!(
         !lofi_rep.issues.contains(&TonalIssue::NoAir),
         "lo-fi target keeps relaxed air ceiling: {lofi_rep:?}"
     );
+}
+
+#[test]
+fn genre_synonyms_resolve_to_typed_targets_with_matching_thresholds() {
+    let cases = [
+        ("synthwave", DeliveryTarget::Club),
+        ("#vaporwave", DeliveryTarget::Lofi),
+        ("chiptune", DeliveryTarget::Lofi),
+        ("hip_hop", DeliveryTarget::BoomBap),
+        ("cinematic", DeliveryTarget::Ambient),
+        ("progressive_house", DeliveryTarget::DeepHouse),
+        ("dub", DeliveryTarget::DubTechno),
+        ("citypop", DeliveryTarget::Streaming),
+        ("LOFI", DeliveryTarget::Lofi),
+    ];
+    for (label, expected) in cases {
+        let parsed = DeliveryTarget::from_optional_label(Some(label));
+        assert_eq!(parsed, expected, "label {label}");
+        assert_eq!(
+            parsed.tonal_thresholds(),
+            expected.tonal_thresholds(),
+            "thresholds for {label}"
+        );
+    }
+    assert_eq!(DeliveryTarget::parse_label("not_a_genre"), None);
+    assert_eq!(
+        DeliveryTarget::from_optional_label(None),
+        DeliveryTarget::Auto
+    );
+    assert_eq!(
+        DeliveryTarget::Auto.tonal_thresholds(),
+        TonalThresholds::STREAMING,
+        "auto judges against the streaming profile"
+    );
+}
+
+#[test]
+fn dark_genre_targets_accept_intentionally_dark_mixes() {
+    const DARK_EXPONENT: f64 = -2.8; // about -5.4 dB/oct vs pink: dull for streaming, fine for lo-fi.
+    let dark = power_law_spectrum(DARK_EXPONENT);
+    let streaming = measure_tonal_balance_for_target(
+        &dark,
+        freq_per_bin(),
+        WIDE_STEREO,
+        DeliveryTarget::Streaming,
+    );
+    assert!(
+        streaming.issues.contains(&TonalIssue::Dull),
+        "{streaming:?}"
+    );
+    for target in [
+        DeliveryTarget::Lofi,
+        DeliveryTarget::Ambient,
+        DeliveryTarget::DubTechno,
+    ] {
+        let rep = measure_tonal_balance_for_target(&dark, freq_per_bin(), WIDE_STEREO, target);
+        assert!(
+            !rep.issues.contains(&TonalIssue::Dull),
+            "{target:?} must tolerate a -5.4 dB/oct tilt: {rep:?}"
+        );
+    }
 }

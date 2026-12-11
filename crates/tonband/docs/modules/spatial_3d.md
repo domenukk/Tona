@@ -3,12 +3,14 @@
 Zero-allocation 3D binaural emitter node (`feature = "spatial-3d"`, included in `game-audio` and `all_modules`).
 
 Combines:
+
 - Temperature-adjusted speed-of-sound (`343 m/s` at `20 °C`) Hermite cubic fractional propagation delay
 - Exact ISO 9613-1 distance, temperature, and humidity air-absorption lowpass filtering
 - Dynamic wall occlusion and vehicle cabin-seal dual-stage lowpass + broadband attenuation
 - Spherical-head Woodworth ITD/ILD and elevation pinna-notch binaural HRTF decoding
 
 ## Inputs
+
 - `in` (Audio, required): Mono or stereo input (summed to mono before binaural projection).
 - `distance` (Control, `0.0..=500.0`, default `1.5`): Distance from listener in meters.
 - `azimuth` (Control, `-PI..=PI`, default `0.0`): Head-relative azimuth in radians (`+PI/2` = left).
@@ -19,4 +21,5 @@ Combines:
 - `humidity_pct` (Control, `1.0..=100.0`, default `50.0`): Ambient relative humidity percentage.
 
 ## Outputs
+
 - `out` (Audio): Binaural stereo output.

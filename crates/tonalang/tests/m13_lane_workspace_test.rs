@@ -712,7 +712,7 @@ kick.env(release: 80ms) * -200hz -> lead.cutoff"#,
     assert!(
         kick_after_rename
             .source
-            .contains("kick.duck(\n    bass,\n    arp,\n    amount: 0.6,\n    release: 90ms,\n)"),
+            .contains("kick.duck(bass, arp, amount: 0.6, release: 90ms)"),
         "expected renamed duck target in tracks/kick.tona:\n{}",
         kick_after_rename.source
     );

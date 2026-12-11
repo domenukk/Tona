@@ -404,7 +404,7 @@ fn test_midi_mapping() {
             std::borrow::Cow::Borrowed("gain"),
         ),
         min_val: 0.0,
-        max_val: 10.0,
+        max_val: 2.0,
     };
 
     tx.send(AudioCommand::AddMidiMapping {
@@ -438,7 +438,7 @@ fn test_midi_mapping() {
 
     let val = node.get_parameter("gain").unwrap();
     if let tonband::graph::DataValue::Control(f) = val {
-        assert!((f - 5.0).abs() < 1e-5); // 0.0 + 0.5 * (10.0 - 0.0)
+        assert!((f - 1.0).abs() < 1e-5); // 0.0 + 0.5 * (2.0 - 0.0)
     } else {
         panic!("Expected control value");
     }

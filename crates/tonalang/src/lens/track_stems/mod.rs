@@ -1013,12 +1013,7 @@ scale: #minor
         assert!(
             params_updated.contains(
                 r#"amen_chop = Sample("breaks/think_120.wav")
-    .slice(
-        8,
-        start: 0.12,
-        end: 0.88,
-        pitch: 2.5,
-    )
+    .slice(8, start: 0.12, end: 0.88, pitch: 2.5)
     .hpf(3.4khz, res: 0.55)"#
             ),
             "{params_updated}"
@@ -1032,12 +1027,7 @@ scale: #minor
         assert!(
             resliced.contains(
                 r#"amen_chop = Sample("breaks/think_120.wav")
-    .slice(
-        4,
-        start: 0.12,
-        end: 0.88,
-        pitch: 2.5,
-    )
+    .slice(4, start: 0.12, end: 0.88, pitch: 2.5)
     .hpf(3.4khz, res: 0.55)"#
             ),
             "{resliced}"

@@ -193,7 +193,7 @@ void main() {
         expect(subtitle, isNot(contains('kpqxywon')));
         expect(subtitle, isNot(contains('Role:')));
         expect(subtitle, isNot(contains('Forks:')));
-        expect(subtitle, equals('6 stems'));
+        expect(subtitle, equals('23 stems'));
 
         for (int i = 0; i < 24; i++) {
           final barFinder = find.ancestor(

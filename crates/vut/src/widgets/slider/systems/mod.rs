@@ -27,8 +27,8 @@ use crate::{
     persistence::StateKey,
     theme::UiDisabled,
     touch::{
-        HapticRequest, InputModality, TouchGestureArena, logical_node_contains_with_slop,
-        logical_node_rect,
+        HapticRequest, InputModality, TouchGestureArena, window_node_contains_with_slop,
+        window_node_rect,
     },
     widgets::{
         UserManipulating,
@@ -556,12 +556,13 @@ fn project_touch_to_slider_value(
     pos: Vec2,
     computed: &ComputedNode,
     gt: &UiGlobalTransform,
+    ui_scale: Option<&UiScale>,
     state: &SliderState,
 ) -> Option<f32> {
     if !pos.x.is_finite() || !pos.y.is_finite() {
         return None;
     }
-    let (tl, size) = logical_node_rect(computed, gt)?;
+    let (tl, size) = window_node_rect(computed, gt, ui_scale)?;
     let frac = match state.orientation {
         SliderOrientation::Horizontal => ((pos.x - tl.x) / size.x.max(1.0)).clamp(0.0, 1.0),
         SliderOrientation::Vertical => (1.0 - (pos.y - tl.y) / size.y.max(1.0)).clamp(0.0, 1.0),
@@ -616,6 +617,7 @@ type SliderTouchQuery<'w, 's> = Query<
 pub struct SliderTouchCtx<'w> {
     arena: Option<ResMut<'w, TouchGestureArena>>,
     time: Option<Res<'w, Time>>,
+    ui_scale: Option<Res<'w, UiScale>>,
     focus_manager: Option<ResMut<'w, FocusManager>>,
     haptics: Option<MessageWriter<'w, HapticRequest>>,
 }
@@ -628,6 +630,7 @@ impl core::fmt::Debug for SliderTouchCtx<'_> {
 
 fn find_closest_slider_for_touch(
     pos: Vec2,
+    ui_scale: Option<&UiScale>,
     sliders: &SliderTouchQuery<'_, '_>,
     tracks: &Query<'_, '_, (&ComputedNode, &UiGlobalTransform), With<SliderTrack>>,
 ) -> Option<Entity> {
@@ -642,10 +645,10 @@ fn find_closest_slider_for_touch(
         let Ok((cn, gt)) = tracks.get(track_ref.0) else {
             continue;
         };
-        if !logical_node_contains_with_slop(pos, cn, gt, MIN_TOUCH_TARGET_PX) {
+        if !window_node_contains_with_slop(pos, cn, gt, ui_scale, MIN_TOUCH_TARGET_PX) {
             continue;
         }
-        let Some((tl, size)) = logical_node_rect(cn, gt) else {
+        let Some((tl, size)) = window_node_rect(cn, gt, ui_scale) else {
             continue;
         };
         let center = tl + size * 0.5;
@@ -695,8 +698,12 @@ pub fn handle_slider_touch_capture(
                 {
                     continue;
                 }
-                if let Some(hit_ent) = find_closest_slider_for_touch(ev.position, &sliders, &tracks)
-                    && let Ok((_, _, mut capture, ..)) = sliders.get_mut(hit_ent)
+                if let Some(hit_ent) = find_closest_slider_for_touch(
+                    ev.position,
+                    ctx.ui_scale.as_deref(),
+                    &sliders,
+                    &tracks,
+                ) && let Ok((_, _, mut capture, ..)) = sliders.get_mut(hit_ent)
                 {
                     capture.pending = Some((key, ev.position));
                 }
@@ -707,8 +714,13 @@ pub fn handle_slider_touch_capture(
                 {
                     if capture.as_ref().captured == Some(key) {
                         if let Ok((cn, gt)) = tracks.get(track_ref.0)
-                            && let Some(target) =
-                                project_touch_to_slider_value(ev.position, cn, gt, state.as_ref())
+                            && let Some(target) = project_touch_to_slider_value(
+                                ev.position,
+                                cn,
+                                gt,
+                                ctx.ui_scale.as_deref(),
+                                state.as_ref(),
+                            )
                         {
                             let prev = state.as_ref().current;
                             if commit_slider_value(
@@ -777,8 +789,13 @@ pub fn handle_slider_touch_capture(
                         set_focus_from_pointer(fm, &mut commands, ent);
                     }
                     if let Ok((cn, gt)) = tracks.get(track_ref.0)
-                        && let Some(target) =
-                            project_touch_to_slider_value(ev.position, cn, gt, state.as_ref())
+                        && let Some(target) = project_touch_to_slider_value(
+                            ev.position,
+                            cn,
+                            gt,
+                            ctx.ui_scale.as_deref(),
+                            state.as_ref(),
+                        )
                     {
                         let prev = state.as_ref().current;
                         if commit_slider_value(
@@ -843,8 +860,13 @@ pub fn handle_slider_touch_capture(
                             tap.last_secs = Some(now);
                         }
                         if let Ok((cn, gt)) = tracks.get(track_ref.0)
-                            && let Some(target) =
-                                project_touch_to_slider_value(ev.position, cn, gt, state.as_ref())
+                            && let Some(target) = project_touch_to_slider_value(
+                                ev.position,
+                                cn,
+                                gt,
+                                ctx.ui_scale.as_deref(),
+                                state.as_ref(),
+                            )
                             && commit_slider_value(
                                 ent,
                                 target,

@@ -50,6 +50,141 @@ const EXACT_REPEAT_RATIO_TOLERANCE: f64 = 0.05;
 const EXPLICIT_STEP_DURATION_EPSILON: f32 = 1e-4;
 const MIN_REPEAT_MULTIPLIER: f64 = 2.0;
 
+#[derive(Clone, Copy, Debug)]
+struct BarLineTokenSpan {
+    start: usize,
+    end: usize,
+}
+
+fn has_misplaced_bar_line_diagnostic(edit: &SurgicalEditResult) -> bool {
+    edit.diagnostics
+        .iter()
+        .any(|d| d.code == Some(crate::types::DiagnosticCode::BarLineMisplaced))
+}
+
+const fn shifted_span_end(old_len: usize, new_len: usize, old_end: usize) -> Option<usize> {
+    if new_len >= old_len {
+        old_end.checked_add(new_len - old_len)
+    } else {
+        old_end.checked_sub(old_len - new_len)
+    }
+}
+
+/// When a surgical note/duration edit breaks hand-placed `|` bar lines inside a melodic array,
+/// strips the stale `|` separators inside that array while keeping untouched chord variables and
+/// tokens intact (falling back to canonical step reformatting only if needed).
+pub(super) fn strip_misplaced_bar_lines_if_needed(
+    source: &str,
+    array_start: usize,
+    array_end: usize,
+    edit: SurgicalEditResult,
+    steps: &[PianoRollStep],
+    baseline_vel: f32,
+) -> Result<SurgicalEditResult, String> {
+    if !has_misplaced_bar_line_diagnostic(&edit) {
+        return Ok(edit);
+    }
+    if let Some(new_end) = shifted_span_end(source.len(), edit.new_source.len(), array_end)
+        && let Some(array_slice) = edit.new_source.get(array_start..new_end)
+    {
+        match Lexer::new(array_slice).tokenize() {
+            Ok(tokens) => {
+                let bar_spans: Vec<BarLineTokenSpan> = tokens
+                    .iter()
+                    .filter(|t| {
+                        matches!(
+                            t.token_type,
+                            crate::types::TokenType::BarLine | crate::types::TokenType::PipeChar
+                        )
+                    })
+                    .map(|t| BarLineTokenSpan {
+                        start: t.start.offset,
+                        end: t.end.offset,
+                    })
+                    .collect();
+                if !bar_spans.is_empty() {
+                    let mut cleaned = String::with_capacity(array_slice.len());
+                    let mut cursor = 0usize;
+                    for span in bar_spans {
+                        if span.start >= cursor && span.end <= array_slice.len() {
+                            let prefix = &array_slice[cursor..span.start];
+                            let trimmed_prefix = if prefix.ends_with(' ')
+                                && array_slice[span.end..].starts_with(' ')
+                            {
+                                &prefix[..prefix.len() - 1]
+                            } else {
+                                prefix
+                            };
+                            cleaned.push_str(trimmed_prefix);
+                            cursor = span.end;
+                        }
+                    }
+                    cleaned.push_str(&array_slice[cursor..]);
+                    let retried =
+                        apply_surgical_replacement(source, array_start, array_end, cleaned)?;
+                    if !has_misplaced_bar_line_diagnostic(&retried) {
+                        return Ok(retried);
+                    }
+                }
+            }
+            Err(err) => {
+                tracing::debug!(
+                    error = %err,
+                    "Failed tokenizing edited melodic array while stripping misplaced bar lines"
+                );
+            }
+        }
+    }
+    apply_surgical_replacement(
+        source,
+        array_start,
+        array_end,
+        format_piano_roll_steps(steps, baseline_vel),
+    )
+}
+
+/// Finalizes a piano-roll step mutation by stripping stale `|` bar lines if a duration edit
+/// shifted bar boundaries, and appending a `* N` loop multiplier if the edited sequence triggers
+/// `ProgressionLoopsInSection`.
+pub(super) fn finalize_piano_roll_step_edit(
+    source: &str,
+    seq: &MelodicSequenceLens,
+    edit: SurgicalEditResult,
+    baseline_vel: f32,
+) -> Result<SurgicalEditResult, String> {
+    let edit = strip_misplaced_bar_lines_if_needed(
+        source,
+        seq.array_span.start_byte,
+        seq.array_span.end_byte,
+        edit,
+        &seq.steps,
+        baseline_vel,
+    )?;
+    if edit
+        .diagnostics
+        .iter()
+        .any(|d| d.code == Some(crate::types::DiagnosticCode::ProgressionLoopsInSection))
+        && let Some(repeats) =
+            resolve_section_loop_multiplier_if_needed(source, seq, seq.array_span.end_byte)
+    {
+        let edited_array =
+            shifted_span_end(source.len(), edit.new_source.len(), seq.array_span.end_byte)
+                .and_then(|new_end| edit.new_source.get(seq.array_span.start_byte..new_end))
+                .map_or_else(
+                    || format_piano_roll_steps(&seq.steps, baseline_vel),
+                    ToString::to_string,
+                );
+        let with_mult = format!("{edited_array} * {repeats}");
+        return apply_surgical_replacement(
+            source,
+            seq.array_span.start_byte,
+            seq.array_span.end_byte,
+            with_mult,
+        );
+    }
+    Ok(edit)
+}
+
 pub(super) fn resolve_section_loop_multiplier_if_needed(
     source: &str,
     seq: &MelodicSequenceLens,
@@ -989,6 +1124,48 @@ song { #loop }
                 .iter()
                 .all(|s| s.is_rest),
             "Expected expanded empty clip to stay all rests"
+        );
+    }
+
+    #[test]
+    fn update_piano_roll_step_strips_misplaced_bar_lines_preserving_chord_vars() {
+        let src = "\
+bpm: 112
+root: Eb4
+scale: #minor
+c_ebm9 = <Eb3 Gb3 Bb3 Db4 F4>
+c_bmaj7 = <B2 Eb3 Gb3 Bb3>
+pad = PolySynth(waveform: #saw)
+pad > out
+#verse 2bars {
+    pad [ c_ebm9@0.56:1bar | c_bmaj7@0.68:1bar ]
+}
+song { #verse }
+";
+        let edited = super::super::update_piano_roll_step(
+            src,
+            0,
+            0,
+            vec!["Eb3".to_string(), "Gb3".to_string()],
+            0.56,
+            2.0,
+            1.0,
+        )
+        .expect("updating duration in bar-lined sequence should succeed");
+        assert!(
+            edited.diagnostics.is_empty(),
+            "Expected zero diagnostics after stripping misplaced bar lines, got: {:?}",
+            edited.diagnostics
+        );
+        assert!(
+            edited.new_source.contains("c_bmaj7@0.68:1bar"),
+            "Untouched chord variable should be preserved:\n{}",
+            edited.new_source
+        );
+        assert!(
+            !edited.new_source.contains('|'),
+            "Stale misplaced bar line should be stripped:\n{}",
+            edited.new_source
         );
     }
 }

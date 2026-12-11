@@ -292,7 +292,7 @@ pub fn list_midi_targetable_nodes(
     items
 }
 
-/// Formats a compact header pill label (`"To: Auto"`, `"To: Sel"`, `"To: Poly"`) for `target`.
+/// Formats a compact header pill label (`"Auto"`, `"Sel"`, `"Poly"`) paired with `SvgIconKind::CableRoute`.
 #[must_use]
 pub fn format_keyboard_target_label(
     target: KeyboardMidiTarget,
@@ -305,18 +305,18 @@ pub fn format_keyboard_target_label(
                     .values()
                     .any(|nd| nd.state.module_name() == "Keyboard Input")
             }) {
-                "To: Key In".to_string()
+                "Key In".to_string()
             } else {
-                "To: Auto".to_string()
+                "Auto".to_string()
             }
         }
-        KeyboardMidiTarget::Selected => "To: Sel".to_string(),
+        KeyboardMidiTarget::Selected => "Sel".to_string(),
         KeyboardMidiTarget::Node(nid) => {
             let Some(st) = state else {
-                return "To: Auto".to_string();
+                return "Auto".to_string();
             };
             let Some(data) = st.nodes.get(&nid.0) else {
-                return "To: Auto".to_string();
+                return "Auto".to_string();
             };
             let raw =
                 crate::ui::widgets::node::format_module_display_name(data.state.module_name());
@@ -338,9 +338,9 @@ pub fn format_keyboard_target_label(
             if peers.len() > 1
                 && let Some(idx) = peers.iter().position(|&id| id == nid)
             {
-                format!("To: {base} #{}", idx + 1)
+                format!("{base} #{}", idx + 1)
             } else {
-                format!("To: {base}")
+                base
             }
         }
     }

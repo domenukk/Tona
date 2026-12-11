@@ -15,14 +15,27 @@ use super::{
     hud_scale::{top_panel_font, top_panel_node},
     spawn_top_bar_button,
 };
-use crate::ui::{theme::Theme, widgets::svg_icons::SvgIconKind};
+use crate::ui::{
+    theme::Theme,
+    widgets::svg_icons::{SvgIconKind, spawn_svg_icon},
+};
 
 const DROPDOWN_MENU_Z_INDEX: i32 = 300;
-/// Baseline logical width of `FileMenu` / `EditMenu` dropdowns accommodating shortcut labels.
+/// Baseline logical width of `FileMenu` / `EditMenu` dropdowns accommodating icon + label + shortcut.
 pub const DROPDOWN_MENU_WIDTH_PX: f32 = 228.0;
 const DROPDOWN_MENU_PAD_PX: f32 = 6.0;
+const MENU_ITEM_ICON_SIZE_PX: f32 = 13.0;
 const MENU_SHORTCUT_FONT_SIZE_PX: f32 = 11.0;
 const DROPDOWN_MENU_BG: Color = Theme::CHASSIS_ALUMINUM;
+
+struct MenuItemSpec<'a> {
+    font: &'a Handle<Font>,
+    mono_font: &'a Handle<Font>,
+    icon: SvgIconKind,
+    label: &'a str,
+    shortcut: Option<&'a str>,
+    edit_kind: Option<EditMenuItemKind>,
+}
 
 fn spawn_menu_divider(menu: &mut ChildSpawnerCommands) {
     menu.spawn((
@@ -40,11 +53,7 @@ fn spawn_menu_divider(menu: &mut ChildSpawnerCommands) {
 
 fn spawn_menu_item_with_shortcut(
     menu: &mut ChildSpawnerCommands,
-    font: &Handle<Font>,
-    mono_font: &Handle<Font>,
-    label: &str,
-    shortcut: Option<&str>,
-    edit_kind: Option<EditMenuItemKind>,
+    spec: MenuItemSpec<'_>,
     marker: impl Component,
 ) -> Entity {
     let mut btn_cmd = menu.spawn((
@@ -54,9 +63,9 @@ fn spawn_menu_item_with_shortcut(
             padding: UiRect::axes(Val::Px(8.0), Val::Px(5.0)),
             margin: UiRect::bottom(Val::Px(1.0)),
             border_radius: BorderRadius::all(Val::Px(4.0)),
-            justify_content: JustifyContent::SpaceBetween,
+            justify_content: JustifyContent::FlexStart,
             align_items: AlignItems::Center,
-            column_gap: Val::Px(10.0),
+            column_gap: Val::Px(8.0),
             ..default()
         }),
         Transform::default(),
@@ -68,33 +77,49 @@ fn spawn_menu_item_with_shortcut(
         TopPanelMenuEntry,
         marker,
     ));
-    if let Some(kind) = edit_kind {
+    if let Some(kind) = spec.edit_kind {
         btn_cmd.insert(kind);
     }
     let mut label_entity = Entity::PLACEHOLDER;
     btn_cmd.with_children(|btn| {
+        let icon_ent = spawn_svg_icon(btn, spec.icon, MENU_ITEM_ICON_SIZE_PX, Theme::INK_PRIMARY);
+        let mut cmds = btn.commands();
+        let mut icon_cmd = cmds.entity(icon_ent);
+        icon_cmd.insert(top_panel_node(Node {
+            width: Val::Px(MENU_ITEM_ICON_SIZE_PX),
+            height: Val::Px(MENU_ITEM_ICON_SIZE_PX),
+            flex_shrink: 0.0,
+            ..default()
+        }));
+        if spec.edit_kind.is_some() {
+            icon_cmd.insert(crate::ui::theme::FixedThemeSurface);
+        }
         let mut lbl_cmd = btn.spawn((
-            Text::new(label),
+            Text::new(spec.label),
             TextLayout::no_wrap(),
-            top_panel_font(font, MENU_ITEM_FONT_SIZE_PX),
+            top_panel_font(spec.font, MENU_ITEM_FONT_SIZE_PX),
+            top_panel_node(Node {
+                flex_grow: 1.0,
+                ..default()
+            }),
             TextColor(Theme::INK_PRIMARY),
             Pickable::IGNORE,
             bevy::ui::FocusPolicy::Pass,
         ));
-        if edit_kind.is_some() {
+        if spec.edit_kind.is_some() {
             lbl_cmd.insert((EditMenuItemLabel, crate::ui::theme::FixedThemeSurface));
         }
         label_entity = lbl_cmd.id();
-        if let Some(hint) = shortcut {
+        if let Some(hint) = spec.shortcut {
             let mut hint_cmd = btn.spawn((
                 Text::new(hint),
                 TextLayout::no_wrap(),
-                top_panel_font(mono_font, MENU_SHORTCUT_FONT_SIZE_PX),
+                top_panel_font(spec.mono_font, MENU_SHORTCUT_FONT_SIZE_PX),
                 TextColor(Theme::INK_MUTED),
                 Pickable::IGNORE,
                 bevy::ui::FocusPolicy::Pass,
             ));
-            if edit_kind.is_some() {
+            if spec.edit_kind.is_some() {
                 hint_cmd.insert((EditMenuItemShortcut, crate::ui::theme::FixedThemeSurface));
             }
         }
@@ -109,11 +134,14 @@ fn spawn_clear_menu_item(
 ) {
     let label_entity = spawn_menu_item_with_shortcut(
         menu,
-        font,
-        mono_font,
-        "New Patch",
-        None,
-        None,
+        MenuItemSpec {
+            font,
+            mono_font,
+            icon: SvgIconKind::PlusModule,
+            label: "New Patch",
+            shortcut: None,
+            edit_kind: None,
+        },
         FileMenuItemClear,
     );
     menu.commands()
@@ -178,70 +206,91 @@ pub(super) fn build_file_menu_section(
                 .with_children(|menu| {
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Save Preset",
-                        Some("Ctrl+S"),
-                        None,
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::SaveFloppy,
+                            label: "Save Preset",
+                            shortcut: Some("Ctrl+S"),
+                            edit_kind: None,
+                        },
                         FileMenuItemSave,
                     );
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Presets...",
-                        Some("Ctrl+O"),
-                        None,
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::SlidersPresets,
+                            label: "Presets...",
+                            shortcut: Some("Ctrl+O"),
+                            edit_kind: None,
+                        },
                         FileMenuItemLoad,
                     );
                     #[cfg(not(target_os = "android"))]
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Import...",
-                        None,
-                        None,
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::UploadArrow,
+                            label: "Import...",
+                            shortcut: None,
+                            edit_kind: None,
+                        },
                         FileMenuItemImport,
                     );
                     #[cfg(target_arch = "wasm32")]
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Download Patch",
-                        None,
-                        None,
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::DownloadArrow,
+                            label: "Download Patch",
+                            shortcut: None,
+                            edit_kind: None,
+                        },
                         FileMenuItemCollectAndSave,
                     );
                     #[cfg(target_os = "android")]
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Export Patch",
-                        None,
-                        None,
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::DownloadArrow,
+                            label: "Export Patch",
+                            shortcut: None,
+                            edit_kind: None,
+                        },
                         FileMenuItemCollectAndSave,
                     );
                     #[cfg(not(any(target_arch = "wasm32", target_os = "android")))]
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Collect All & Save",
-                        None,
-                        None,
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::DownloadArrow,
+                            label: "Collect & Save",
+                            shortcut: None,
+                            edit_kind: None,
+                        },
                         FileMenuItemCollectAndSave,
                     );
                     spawn_menu_divider(menu);
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Export Audio...",
-                        None,
-                        None,
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::AudioWave,
+                            label: "Export Audio...",
+                            shortcut: None,
+                            edit_kind: None,
+                        },
                         FileMenuItemExport,
                     );
                     spawn_menu_divider(menu);
@@ -307,76 +356,100 @@ pub(super) fn build_edit_menu_section(
                 .with_children(|menu| {
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Undo",
-                        Some("Ctrl+Z"),
-                        Some(EditMenuItemKind::Undo),
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::UndoEdit,
+                            label: "Undo",
+                            shortcut: Some("Ctrl+Z"),
+                            edit_kind: Some(EditMenuItemKind::Undo),
+                        },
                         EditMenuItemUndo,
                     );
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Redo",
-                        Some("Ctrl+Y"),
-                        Some(EditMenuItemKind::Redo),
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::RedoEdit,
+                            label: "Redo",
+                            shortcut: Some("Ctrl+Y"),
+                            edit_kind: Some(EditMenuItemKind::Redo),
+                        },
                         EditMenuItemRedo,
                     );
                     spawn_menu_divider(menu);
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Select All",
-                        Some("Ctrl+A"),
-                        Some(EditMenuItemKind::SelectAll),
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::SelectBox,
+                            label: "Select All",
+                            shortcut: Some("Ctrl+A"),
+                            edit_kind: Some(EditMenuItemKind::SelectAll),
+                        },
                         EditMenuSelectionAction::SelectAll,
                     );
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Group",
-                        Some("Ctrl+G"),
-                        Some(EditMenuItemKind::Group),
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::GroupCluster,
+                            label: "Group",
+                            shortcut: Some("Ctrl+G"),
+                            edit_kind: Some(EditMenuItemKind::Group),
+                        },
                         EditMenuSelectionAction::Group,
                     );
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Ungroup",
-                        Some("Ctrl+Shift+G"),
-                        Some(EditMenuItemKind::Ungroup),
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::UngroupCluster,
+                            label: "Ungroup",
+                            shortcut: Some("Ctrl+Shift+G"),
+                            edit_kind: Some(EditMenuItemKind::Ungroup),
+                        },
                         EditMenuSelectionAction::Ungroup,
                     );
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Replace...",
-                        Some("Shift+R"),
-                        Some(EditMenuItemKind::Replace),
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::SwapReplace,
+                            label: "Replace",
+                            shortcut: Some("Shift+R"),
+                            edit_kind: Some(EditMenuItemKind::Replace),
+                        },
                         EditMenuSelectionAction::Replace,
                     );
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Delete",
-                        Some("Del"),
-                        Some(EditMenuItemKind::Delete),
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::TrashDelete,
+                            label: "Delete",
+                            shortcut: Some("Del"),
+                            edit_kind: Some(EditMenuItemKind::Delete),
+                        },
                         EditMenuSelectionAction::Delete,
                     );
                     spawn_menu_divider(menu);
                     spawn_menu_item_with_shortcut(
                         menu,
-                        font,
-                        mono_font,
-                        "Fit Patch",
-                        Some("Home"),
-                        Some(EditMenuItemKind::Fit),
+                        MenuItemSpec {
+                            font,
+                            mono_font,
+                            icon: SvgIconKind::FitFrame,
+                            label: "Fit Patch",
+                            shortcut: Some("Home"),
+                            edit_kind: Some(EditMenuItemKind::Fit),
+                        },
                         EditMenuItemFit,
                     );
                 });

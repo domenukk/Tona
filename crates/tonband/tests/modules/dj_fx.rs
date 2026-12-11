@@ -33,22 +33,27 @@ fn test_dj_fx_passthrough_when_amount_zero() {
 
 #[test]
 fn test_dj_fx_gater_mutes_audio() {
+    // DC signal spanning > 1 full 1/16-beat cycle at 120 BPM / 44.1 kHz (~1378 frames)
+    const GATER_FRAMES: usize = 2048;
+
     let mut harness = TestHarness::new().with_channels(2);
     let mut node = DjFxNode::default();
     node.set_parameter("amount", harness.create_control(1.0)); // Full effect
     node.set_parameter("mode", harness.create_control(0.0)); // Gater
-    node.set_parameter("frequency", harness.create_control(0.001)); // Extremely short cycle in beats so it mutes within 128 frames
+    node.set_parameter("frequency", harness.create_control(0.0625)); // Min cycle in beats (1/16 beat) so it mutes within 2048 frames
 
-    // DC signal
-    let signal = vec![1.0; FRAMES * 2];
+    let signal = vec![1.0; GATER_FRAMES * 2];
     let in_audio = harness.create_audio(&signal, 2);
-    let outputs = harness.process(&mut node, vec![in_audio], FRAMES);
+    let outputs = harness.process(&mut node, vec![in_audio], GATER_FRAMES);
 
     let out_data = TestHarness::get_audio_data(&outputs[0]);
     // Gater should partially mute: neither pure silence nor pure unity gain
     let sum: f32 = out_data.iter().map(|&s| s.abs()).sum();
     assert!(sum > 0.0, "Gater should not mute completely");
-    assert!(sum < (FRAMES * 2) as f32, "Gater should mute partially");
+    assert!(
+        sum < (GATER_FRAMES * 2) as f32,
+        "Gater should mute partially"
+    );
 }
 
 #[test]

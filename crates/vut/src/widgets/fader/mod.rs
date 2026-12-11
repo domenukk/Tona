@@ -278,23 +278,28 @@ pub(crate) fn commit_fader_value(
     }
 }
 
-/// Resolves logical drag displacement and logical track height using `ComputedNode::inverse_scale_factor`
-/// so physical high-DPI and `UiScale` sizes map accurately to logical pointer deltas.
-const fn resolve_fader_drag_metrics(
+/// Resolves UI-scaled logical drag displacement and logical track height (accounting for `HiDPI`,
+/// [`UiScale`], and `ZoomableView` / [`UiTransform`] scaling) so pointer drags track 1:1 on screen.
+fn resolve_fader_drag_metrics(
     node: &ComputedNode,
+    ugt: Option<&UiGlobalTransform>,
     ui_scale_value: Option<f32>,
     raw_delta_y: f32,
 ) -> (f32, f32) {
-    let physical_height = node.size().y;
+    let safe_us = match ui_scale_value {
+        Some(scale) if scale.is_finite() && scale > 1.0e-4 => scale,
+        _ => 1.0,
+    };
+    let delta_ui = -raw_delta_y / safe_us;
+    let physical_height = match ugt {
+        Some(gt) => crate::touch::ui_transform_aabb_size(node.size(), gt).y,
+        None => node.size().y,
+    };
     if physical_height.is_finite() && physical_height > 0.0 {
         let logical_height = (physical_height * safe_inv_scale(node)).max(MIN_FADER_HEIGHT_PX);
-        (-raw_delta_y, logical_height)
+        (delta_ui, logical_height)
     } else {
-        let fallback_scale = match ui_scale_value {
-            Some(scale) if scale.is_finite() && scale > 0.0 => scale,
-            _ => 1.0,
-        };
-        (-raw_delta_y * fallback_scale, MIN_FADER_HEIGHT_PX)
+        (delta_ui, MIN_FADER_HEIGHT_PX)
     }
 }
 
@@ -352,6 +357,15 @@ fn setup_state_persistence(
     );
 }
 
+type FaderDragQuery<'a> = (
+    &'a mut FaderState,
+    &'a ComputedNode,
+    Option<&'a UiGlobalTransform>,
+    Option<&'a mut A11yNode>,
+    &'a mut FaderMomentum,
+    &'a Children,
+);
+
 /// Sets up the drag interaction observer for the fader.
 fn setup_drag_observer(
     cmd: &mut EntityCommands<'_>,
@@ -378,17 +392,7 @@ fn setup_drag_observer(
 
     cmd.observe(
         move |mut trigger: On<'_, '_, PointerDrag>,
-              mut query: Query<
-            '_,
-            '_,
-            (
-                &mut FaderState,
-                &ComputedNode,
-                Option<&mut A11yNode>,
-                &mut FaderMomentum,
-                &Children,
-            ),
-        >,
+              mut query: Query<'_, '_, FaderDragQuery<'_>>,
               mut fills: Query<'_, '_, &mut Node, With<FaderFill>>,
               ui_scale: Option<Res<'_, UiScale>>,
               time: Res<'_, Time>,
@@ -397,7 +401,7 @@ fn setup_drag_observer(
                 return;
             }
             trigger.propagate(false);
-            let Ok((mut state, node, a11y_node, mut momentum, children)) =
+            let Ok((mut state, node, ugt, a11y_node, mut momentum, children)) =
                 query.get_mut(widget_entity)
             else {
                 return;
@@ -415,8 +419,12 @@ fn setup_drag_observer(
                 0.0
             };
 
-            let (delta_up_px, logical_height) =
-                resolve_fader_drag_metrics(node, ui_scale.as_deref().map(|s| s.0), trigger.delta.y);
+            let (delta_up_px, logical_height) = resolve_fader_drag_metrics(
+                node,
+                ugt,
+                ui_scale.as_deref().map(|s| s.0),
+                trigger.delta.y,
+            );
 
             let range = hi - lo;
             let clamped = if range > f32::EPSILON {
@@ -463,6 +471,7 @@ fn resolve_fader_press_fraction(
     pointer_pos: Vec2,
     ugt: Option<&UiGlobalTransform>,
     computed: Option<&ComputedNode>,
+    ui_scale: Option<&UiScale>,
 ) -> Option<f32> {
     if let Some(norm) = rel.and_then(|r| r.normalized)
         && norm.y.is_finite()
@@ -472,18 +481,11 @@ fn resolve_fader_press_fraction(
     let (Some(ugt), Some(computed)) = (ugt, computed) else {
         return None;
     };
-    let inv = safe_inv_scale(computed);
-    let logical_height = computed.size().y * inv;
-    let center_y = ugt.translation.y * inv;
-    if !logical_height.is_finite()
-        || logical_height <= f32::EPSILON
-        || !center_y.is_finite()
-        || !pointer_pos.y.is_finite()
-    {
+    if !pointer_pos.y.is_finite() {
         return None;
     }
-    let top_y = center_y - logical_height * HALF_SCALE;
-    Some((1.0 - (pointer_pos.y - top_y) / logical_height).clamp(0.0, 1.0))
+    let (tl, sz) = crate::touch::window_node_rect(computed, ugt, ui_scale)?;
+    Some((1.0 - (pointer_pos.y - tl.y) / sz.y.max(f32::EPSILON)).clamp(0.0, 1.0))
 }
 
 type FaderPressQueryData<'a> = (
@@ -511,6 +513,7 @@ fn setup_press_and_blur_observers(
         move |mut trigger: On<'_, '_, PointerPress>,
               mut query: Query<'_, '_, FaderPressQueryData<'_>>,
               mut fills: Query<'_, '_, &mut Node, With<FaderFill>>,
+              ui_scale: Option<Res<'_, UiScale>>,
               time: Option<Res<'_, Time>>,
               focus_manager: Option<ResMut<'_, FocusManager>>,
               mut commands: Commands<'_, '_>| {
@@ -559,9 +562,13 @@ fn setup_press_and_blur_observers(
                 return;
             }
 
-            let Some(fraction) =
-                resolve_fader_press_fraction(rel, trigger.pointer.position, ugt, computed)
-            else {
+            let Some(fraction) = resolve_fader_press_fraction(
+                rel,
+                trigger.pointer.position,
+                ugt,
+                computed,
+                ui_scale.as_deref(),
+            ) else {
                 return;
             };
 
@@ -931,9 +938,26 @@ mod tests {
             inverse_scale_factor: 0.5,
             ..Default::default()
         };
-        let (up_px, logical_h) = resolve_fader_drag_metrics(&computed, Some(2.0), -50.0);
+        // 1. 2x Retina HiDPI (`window_scale = 2.0`, `UiScale = 1.0`): 50 window-px drag = 50% of 100 dp fader.
+        let (up_px, logical_h) = resolve_fader_drag_metrics(&computed, None, Some(1.0), -50.0);
         assert!((up_px - 50.0).abs() < f32::EPSILON);
         assert!((logical_h - 100.0).abs() < f32::EPSILON);
+
+        // 2. 2x `UiScale` zoom (`window_scale = 1.0`, `UiScale = 2.0`): fader spans 200 window-px, so 50 window-px = 25%.
+        let (up_zoomed, h_zoomed) = resolve_fader_drag_metrics(&computed, None, Some(2.0), -50.0);
+        assert!((up_zoomed - 25.0).abs() < f32::EPSILON);
+        assert!((h_zoomed - 100.0).abs() < f32::EPSILON);
+
+        // 3. 2x `ZoomableView` `UiTransform` scale (`UiScale = 1.0`): effective track height doubles to 200 dp.
+        let zoomed_gt = UiGlobalTransform::from(bevy::math::Affine2::from_scale_angle_translation(
+            Vec2::splat(2.0),
+            0.0,
+            Vec2::ZERO,
+        ));
+        let (up_view, h_view) =
+            resolve_fader_drag_metrics(&computed, Some(&zoomed_gt), Some(1.0), -50.0);
+        assert!((up_view - 50.0).abs() < f32::EPSILON);
+        assert!((h_view - 200.0).abs() < f32::EPSILON);
 
         let mut app = App::new();
         app.init_resource::<Time>();

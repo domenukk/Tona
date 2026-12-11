@@ -227,8 +227,8 @@ fn test_resonator_normalized_freq_modulation_f0_clamp_and_zero_stickiness() {
     node.freq = 440.0;
     let mut pool = AudioBufferPool::new();
     let ctx = ProcessContext::new(44_100.0, 1, 0);
-    // Pass normalized 0.75 (+6 semitones) on freq, and 0.0 on stiffness/coupling
-    let inputs = DataBatch::new(vec![
+    // Out-of-range control (< 20 Hz) must clamp to the listed 20 Hz floor, and 0.0 must not stick.
+    let clamped_inputs = DataBatch::new(vec![
         DataValue::Audio(pool.get_audio_buffer_zeroed(32, 1)),
         DataValue::Control(0.75),
         DataValue::Control(0.0),
@@ -239,16 +239,36 @@ fn test_resonator_normalized_freq_modulation_f0_clamp_and_zero_stickiness() {
         DataValue::Control(0.0),
         DataValue::Control(0.0),
     ]);
-    let out = node.process_buffer(inputs, 32, &mut pool, &ctx);
-    let expected_freq = 440.0 * crate::fast_math::semitone_ratio(6.0);
+    let clamped_out = node.process_buffer(clamped_inputs, 32, &mut pool, &ctx);
     assert!(
-        (node.freq - expected_freq).abs() < 1e-2,
-        "Normalized [0..1] freq=0.75 must modulate pitch by +6st, got {}",
+        (node.freq - 20.0).abs() < 1e-4,
+        "Control freq < 20 Hz must clamp to listed 20 Hz min, got {}",
         node.freq
     );
     assert_eq!(node.stiffness, 0.0, "stiffness=0.0 must not stick at 0.7");
     assert_eq!(node.coupling, 0.0, "coupling=0.0 must not stick at 0.6");
-    out.return_to_pool(&mut pool);
+    clamped_out.return_to_pool(&mut pool);
+
+    // Valid Hz control (+6 semitones above 440 Hz) updates fundamental frequency cleanly.
+    let expected_freq = 440.0 * crate::fast_math::semitone_ratio(6.0);
+    let hz_inputs = DataBatch::new(vec![
+        DataValue::Audio(pool.get_audio_buffer_zeroed(32, 1)),
+        DataValue::Control(expected_freq),
+        DataValue::Control(0.0),
+        DataValue::Control(0.5),
+        DataValue::Control(0.5),
+        DataValue::Control(0.5),
+        DataValue::None,
+        DataValue::Control(0.0),
+        DataValue::Control(0.0),
+    ]);
+    let hz_out = node.process_buffer(hz_inputs, 32, &mut pool, &ctx);
+    assert!(
+        (node.freq - expected_freq).abs() < 1e-2,
+        "Valid Hz control must set freq to {expected_freq}, got {}",
+        node.freq
+    );
+    hz_out.return_to_pool(&mut pool);
 }
 
 #[test]

@@ -664,10 +664,37 @@ pub fn set_project_swing_in_source(source: &str, swing_pct: f64) -> String {
     )
 }
 
-/// Upserts `limiter_ceiling: {ceiling_db:.1}db` in `source`.
+/// Upserts `limiter_ceiling: {ceiling_db:.1}db` in `source`, preserving indentation and any
+/// trailing comma when updating a `MasterBus(...)` named argument line.
 #[must_use]
 pub fn set_master_limiter_in_source(source: &str, ceiling_db: f64) -> String {
     let clean = super::super::values::format_clean_number(ceiling_db.clamp(-24.0, 0.0));
+    let mut replaced = false;
+    let mut out_lines: Vec<String> = Vec::new();
+    for line in source.lines() {
+        let trimmed_start = line.trim_start();
+        if !replaced
+            && trimmed_start
+                .to_ascii_lowercase()
+                .starts_with("limiter_ceiling:")
+        {
+            let indent_len = line.len() - trimmed_start.len();
+            let indent = &line[..indent_len];
+            let has_trailing_comma = trimmed_start.trim_end().ends_with(',');
+            let suffix = if has_trailing_comma { "," } else { "" };
+            out_lines.push(format!("{indent}limiter_ceiling: {clean}db{suffix}"));
+            replaced = true;
+        } else {
+            out_lines.push(String::from(line));
+        }
+    }
+    if replaced {
+        let mut joined = out_lines.join("\n");
+        if source.ends_with('\n') {
+            joined.push('\n');
+        }
+        return joined;
+    }
     upsert_line_in_source(
         source,
         false,

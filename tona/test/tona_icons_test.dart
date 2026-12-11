@@ -9,6 +9,8 @@ import 'package:tona/src/features/editor/tona_code_editor_panel.dart';
 import 'package:tona/src/features/preferences/studio_export_file_saver.dart';
 import 'package:tona/src/features/sequencer/sampler_chop_panel.dart';
 
+import 'test_starter_fixtures.dart';
+
 class RecordingWebAudioDriver extends WebAudioDriver {
   bool initialized = false;
   bool isPlaying = false;
@@ -209,6 +211,7 @@ void main() {
         final controller = TonaStudioController(
           bridge: bridge,
           webAudioDriver: driver,
+          initialScript: kCompactSixTrackGrooveScript,
         );
         addTearDown(controller.dispose);
 
@@ -503,14 +506,7 @@ void main() {
         );
         expect(
           controller.sourceCode,
-          contains(
-            '.slice(\n'
-            '        16,\n'
-            '        start: 0.12,\n'
-            '        end: 0.88,\n'
-            '        pitch: 2.5,\n'
-            '    )',
-          ),
+          contains('.slice(16, start: 0.12, end: 0.88, pitch: 2.5)'),
         );
         expect(controller.sourceCode, contains('.hpf(1.85khz, res: 0.62)'));
         expect(driver.cutoffHz, closeTo(1850.0, 1.0));

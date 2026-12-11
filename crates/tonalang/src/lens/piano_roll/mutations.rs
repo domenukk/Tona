@@ -1032,28 +1032,7 @@ pub fn update_piano_roll_step(
             format_piano_roll_steps(&seq.steps, baseline_vel),
         )?
     };
-    if edit
-        .diagnostics
-        .iter()
-        .any(|d| d.code == Some(crate::types::DiagnosticCode::ProgressionLoopsInSection))
-        && let Some(repeats) = super::grid_and_recording::resolve_section_loop_multiplier_if_needed(
-            source,
-            seq,
-            seq.array_span.end_byte,
-        )
-    {
-        let with_mult = format!(
-            "{} * {repeats}",
-            format_piano_roll_steps(&seq.steps, baseline_vel)
-        );
-        return apply_surgical_replacement(
-            source,
-            seq.array_span.start_byte,
-            seq.array_span.end_byte,
-            with_mult,
-        );
-    }
-    Ok(edit)
+    super::grid_and_recording::finalize_piano_roll_step_edit(source, seq, edit, baseline_vel)
 }
 
 /// Appends a new note or rest step to the end of a melodic sequence.

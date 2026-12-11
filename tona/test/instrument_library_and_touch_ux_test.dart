@@ -3,9 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tona/src/core/bridge/tona_rust_bridge.dart';
-import 'package:tona/src/core/constants/app_constants.dart';
 import 'package:tona/src/features/sequencer/piano_roll_and_drums_panel.dart';
 import 'package:tona/src/features/sequencer/sampler_chop_panel.dart';
+
+import 'test_starter_fixtures.dart';
 import 'package:tona/src/features/studio/instrument_library_picker_dialog.dart';
 import 'package:tona/src/features/studio/track_header_column.dart';
 
@@ -178,7 +179,7 @@ void main() {
         tester.view.resetDevicePixelRatio();
       });
 
-      final controller = _createController(AppConstants.defaultStarterScript);
+      final controller = _createController(kCompactSixTrackGrooveScript);
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(

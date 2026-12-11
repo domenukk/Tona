@@ -41,7 +41,7 @@ fn test_noise_gate_below_threshold() {
     gate.set_parameter("threshold", harness.create_control(-20.0));
     gate.set_parameter("hysteresis", harness.create_control(0.0));
     gate.set_parameter("attack", harness.create_control(1.0));
-    gate.set_parameter("release", harness.create_control(1.0));
+    gate.set_parameter("release", harness.create_control(10.0));
 
     let frames = 1000;
     // Signal at -40dB (0.01), well below -20dB
@@ -71,7 +71,7 @@ fn test_noise_gate_hysteresis() {
     gate.set_parameter("threshold", harness.create_control(-20.0));
     gate.set_parameter("hysteresis", harness.create_control(10.0)); // Off at -30dB
     gate.set_parameter("attack", harness.create_control(1.0));
-    gate.set_parameter("release", harness.create_control(1.0));
+    gate.set_parameter("release", harness.create_control(10.0));
 
     let frames = 1000;
 
@@ -104,11 +104,13 @@ fn test_noise_gate_hysteresis() {
         "Signal at -25dB should stay open due to hysteresis, got max amp {max_amp3}"
     );
 
-    // 4. Signal at -35dB (0.017) -> should close (below -30dB)
+    // 4. Signal at -35dB (0.017) -> should close (below -30dB; allow >5 release time constants at 10ms)
     let input_data4 = vec![0.017; frames];
+    for _ in 0..3 {
+        let warmup_buf = harness.create_audio(&input_data4, 1);
+        harness.process(&mut gate, vec![warmup_buf], frames);
+    }
     let input_buf4 = harness.create_audio(&input_data4, 1);
-    let input_buf4_clone = input_buf4.clone_with_pool(&mut harness.pool);
-    harness.process(&mut gate, vec![input_buf4_clone], frames); // Warm up
     let outputs4 = harness.process(&mut gate, vec![input_buf4], frames);
     let data4 = TestHarness::get_audio_data(&outputs4[0]);
     let max_amp4 = data4.iter().fold(0.0f32, |a, &b| a.max(b.abs()));

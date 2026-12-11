@@ -85,7 +85,7 @@ void _assertTabularBadgeContainer(
     final centerFinder = find.descendant(
       of: containerFinder.first,
       matching: find.byWidgetPredicate(
-        (Widget w) => w is Center && w.widthFactor == 1.0,
+        (Widget w) => w is Align && w.widthFactor == 1.0,
       ),
     );
     expect(

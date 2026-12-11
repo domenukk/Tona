@@ -692,14 +692,7 @@ extension _TonaStudioShellShortcutsExt on _TonaLiveStudioAppState {
   }
 
   void _handleToggleLoopOrSelection() {
-    final ids =
-        controller.selectedClipIds.isNotEmpty
-            ? controller.selectedClipIds.toList(growable: false)
-            : <String>[
-              if (controller.selectedArrangementClipId != null &&
-                  controller.selectedArrangementClipId!.isNotEmpty)
-                controller.selectedArrangementClipId!,
-            ];
+    final ids = controller.selectedClipIds.toList(growable: false);
     final selectedBlocks = <ArrangementClipBlock>[];
     for (final cid in ids) {
       final blk = controller.arranger.findClipBlock(cid);

@@ -57,7 +57,9 @@ class BuildReleasePortableTests(unittest.TestCase):
             ],
         )
 
-    def test_acquired_stage_root_prefers_private_xdg_runtime_dir_and_locks(self) -> None:
+    def test_acquired_stage_root_prefers_private_xdg_runtime_dir_and_locks(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory() as sandbox:
             base = Path(sandbox).resolve()
             real_home = base / "home" / "alice"
@@ -113,7 +115,10 @@ class BuildReleasePortableTests(unittest.TestCase):
                     username="alice",
                     xdg_runtime_dir=str(bad_xdg),
                     posix_tmp=posix_tmp,
-                ) as (stage2, in_ww2):
+                ) as (
+                    stage2,
+                    in_ww2,
+                ):
                     self.assertEqual(stage1.parent, posix_tmp)
                     self.assertEqual(stage2.parent, posix_tmp)
                     self.assertNotEqual(stage1, stage2)
@@ -175,7 +180,7 @@ class BuildReleasePortableTests(unittest.TestCase):
                 "  'CARGO_HOME': os.environ.get('CARGO_HOME'),\n"
                 "  'RUSTUP_HOME': os.environ.get('RUSTUP_HOME'),\n"
                 "  'CARGO_TARGET_DIR': os.environ.get('CARGO_TARGET_DIR'),\n"
-                "  'ANTIGRAVITY_HARNESS_PATH': os.environ.get('ANTIGRAVITY_HARNESS_PATH'),\n"
+                "  'CUSTOM_HARNESS_PATH': os.environ.get('CUSTOM_HARNESS_PATH'),\n"
                 "  'NATIVE_HARNESS_PATH': os.environ.get('NATIVE_HARNESS_PATH'),\n"
                 "  'RUSTFLAGS': os.environ.get('RUSTFLAGS'),\n"
                 "  'CARGO_ENCODED_RUSTFLAGS': os.environ.get('CARGO_ENCODED_RUSTFLAGS'),\n"
@@ -194,12 +199,12 @@ class BuildReleasePortableTests(unittest.TestCase):
                 "RUSTUP_HOME": str(fake_rustup),
                 "XDG_RUNTIME_DIR": str(xdg_runtime),
                 "CARGO_BUILD_JOBS": "2",
-                "ANTIGRAVITY_HARNESS_PATH": "/secret/user/localharness",
-                "NATIVE_HARNESS_PATH": "/secret/user/native_localharness",
+                "CUSTOM_HARNESS_PATH": "/secret/user/harness_bin",
+                "NATIVE_HARNESS_PATH": "/secret/user/native_harness_bin",
                 "RUSTFLAGS": "-C codegen-units=1",
             }
             subprocess.run(
-                [sys.executable, "-B", str(SCRIPT_PATH)],
+                [sys.executable, "-B", str(SCRIPT_PATH), "--allow-world-writable-stage"],
                 env=env,
                 check=True,
             )
@@ -222,6 +227,7 @@ class BuildReleasePortableTests(unittest.TestCase):
                 self.assertEqual(
                     rec["CARGO_TARGET_DIR"], str(expected_stage / "target")
                 )
+                self.assertIsNone(rec["CUSTOM_HARNESS_PATH"])
                 self.assertIsNone(rec["NATIVE_HARNESS_PATH"])
                 self.assertIsNone(rec["RUSTFLAGS"])
                 flags = rec["CARGO_ENCODED_RUSTFLAGS"].split("\x1f")
@@ -234,7 +240,7 @@ class BuildReleasePortableTests(unittest.TestCase):
 
             env["FAKE_CARGO_EXIT"] = "7"
             failed = subprocess.run(
-                [sys.executable, "-B", str(SCRIPT_PATH)],
+                [sys.executable, "-B", str(SCRIPT_PATH), "--allow-world-writable-stage"],
                 env=env,
                 check=False,
             )
@@ -264,10 +270,9 @@ class BuildReleasePortableTests(unittest.TestCase):
             )
         )
 
-    def test_main_world_writable_fallback_sets_inert_harness_sentinel(self) -> None:
-        sentinel = BRP._inert_harness_sentinel()
-        if sentinel is None:
-            self.skipTest("No root-owned non-executable /etc/hosts sentinel on host")
+    def test_main_world_writable_stage_fails_loudly_unless_explicitly_allowed(
+        self,
+    ) -> None:
         with tempfile.TemporaryDirectory() as sandbox:
             base = Path(sandbox).resolve()
             fake_home = base / "home"
@@ -288,7 +293,7 @@ class BuildReleasePortableTests(unittest.TestCase):
                 f"with open({str(log_file)!r}, 'a', encoding='utf-8') as fh:\n"
                 "  fh.write(json.dumps({\n"
                 "    'HOME': os.environ.get('HOME'),\n"
-                "    'ANTIGRAVITY_HARNESS_PATH': os.environ.get('ANTIGRAVITY_HARNESS_PATH'),\n"
+                "    'CUSTOM_HARNESS_PATH': os.environ.get('CUSTOM_HARNESS_PATH'),\n"
                 "    'NATIVE_HARNESS_PATH': os.environ.get('NATIVE_HARNESS_PATH'),\n"
                 "  }) + '\\n')\n",
                 encoding="utf-8",
@@ -301,10 +306,23 @@ class BuildReleasePortableTests(unittest.TestCase):
                 "CARGO_HOME": str(fake_cargo),
                 "RUSTUP_HOME": str(fake_rustup),
                 "TMPDIR": str(ww_tmp),
+                "CUSTOM_HARNESS_PATH": "/secret/user/harness",
                 "CARGO_BUILD_JOBS": "2",
             }
-            subprocess.run(
+            refused = subprocess.run(
                 [sys.executable, "-B", str(SCRIPT_PATH)],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(refused.returncode, 0)
+            self.assertIn("world-writable", refused.stderr)
+            self.assertFalse(log_file.exists())
+            self.assertEqual(list(ww_tmp.iterdir()), [])
+
+            subprocess.run(
+                [sys.executable, "-B", str(SCRIPT_PATH), "--allow-world-writable-stage"],
                 env=env,
                 check=True,
             )
@@ -314,9 +332,11 @@ class BuildReleasePortableTests(unittest.TestCase):
             ]
             self.assertEqual(len(records), 1 + len(BRP.HOST_CRATES))
             for rec in records:
-                self.assertEqual(rec["ANTIGRAVITY_HARNESS_PATH"], sentinel)
+                self.assertIsNone(rec["CUSTOM_HARNESS_PATH"])
                 self.assertIsNone(rec["NATIVE_HARNESS_PATH"])
-                self.assertTrue(rec["HOME"].startswith(str(ww_tmp / f"{BRP.STAGE_DIR_NAME}.") ))
+                self.assertTrue(
+                    rec["HOME"].startswith(str(ww_tmp / f"{BRP.STAGE_DIR_NAME}."))
+                )
             self.assertEqual(list(ww_tmp.iterdir()), [])
 
 

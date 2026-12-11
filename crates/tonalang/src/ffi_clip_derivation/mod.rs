@@ -129,11 +129,13 @@ fn compute_waveform_peaks_from_events(
         }
     }
     if max_midi > min_midi {
+        const PEAK_QUANT_SCALE: f64 = 10_000.0;
         let span = (max_midi - min_midi + 4.0).max(12.0);
         let base = (min_midi - 2.0).max(0.0);
         for (idx, maybe_m) in bin_midis.into_iter().enumerate() {
             if let Some(m) = maybe_m {
-                bins[idx] = ((m - base) / span).clamp(0.20, 0.90);
+                let raw = ((m - base) / span).clamp(0.20, 0.90);
+                bins[idx] = (raw * PEAK_QUANT_SCALE).round() / PEAK_QUANT_SCALE;
             }
         }
     }

@@ -195,6 +195,7 @@ fn has_focused_entity(focus_manager: Option<Res<'_, crate::focus::FocusManager>>
 fn register_widget_messages(app: &mut App) {
     app.add_message::<bevy::input::keyboard::KeyboardInput>();
     app.add_message::<bevy::input::mouse::MouseWheel>();
+    app.add_message::<bevy::input::gestures::PinchGesture>();
     app.add_message::<Ime>();
     app.add_message::<crate::focus::FocusBumperStep>();
     app.add_message::<crate::focus::FocusStepValue>();

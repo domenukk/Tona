@@ -6,6 +6,7 @@ use "stdlib/instruments/pads.tona"
 bpm: 84
 root: F3
 scale: #lydian
+mastering: #ambient
 
 // ============================================================================
 // 1. HARMONIC VOICINGS & MELODIC PATTERNS (F Lydian)
@@ -94,7 +95,7 @@ lydian_bass = Synth(
     gain: -3.5db,
 )
 
-lush_pad = WarmPad(voices: 8, cutoff: 2.2khz, gain: -4.5db)
+lush_pad = WarmPad(voices: 8, cutoff: 3.4khz, gain: -4.5db)
 
 crystal_arp = Fm(
     algo: 3,
@@ -124,8 +125,8 @@ crystal_arp = Fm(
     op4_release: 140ms,
     fm_depth: 0.38,
     feedback: 0.04,
-    cutoff: 16khz,
-    gain: -5.2db,
+    cutoff: 18khz,
+    gain: -3.6db,
 )
 
 fm_glass = PolySynth(
@@ -211,13 +212,13 @@ pad_eq = Eq(
     high_freq: 7.5khz,
     high_gain: 1.5db,
 )
-pad_filter = LadderFilter(cutoff: 3.2khz, res: 0.14)
+pad_filter = LadderFilter(cutoff: 4.8khz, res: 0.14)
 pad_chorus = Chorus(rate: 0.28hz, depth: 0.42, mix: 0.38, mode: #ensemble, warmth: 0.34)
 pad_delay  = PingPongDelay(time: 357ms, feedback: 0.24, mix: 0.16)
 pad_reverb = Reverb(
     mode: #plate,
     room: 0.86,
-    damp: 0.36,
+    damp: 0.22,
     pre_delay: 22ms,
     width: 1,
     mix: 0.32,
@@ -225,14 +226,14 @@ pad_reverb = Reverb(
 )
 
 arp_hpf    = HighPass(cutoff: 240hz, q: 0.707)
-arp_filter = LowPass(cutoff: 12.5khz, q: 0.707)
+arp_filter = LowPass(cutoff: 17khz, q: 0.707)
 arp_chorus = Chorus(rate: 0.42hz, depth: 0.34, mix: 0.32, mode: #ensemble, warmth: 0.34)
 arp_pan    = AutoPan(rate: 0.18hz, depth: 0.32)
 arp_delay  = PingPongDelay(time: 268ms, feedback: 0.28, mix: 0.22)
 arp_reverb = Reverb(
     mode: #plate,
     room: 0.76,
-    damp: 0.38,
+    damp: 0.22,
     pre_delay: 16ms,
     width: 1,
     mix: 0.24,
@@ -249,15 +250,15 @@ glass_eq = Eq(
     peak2_freq: 2.9khz,
     peak2_gain: -1db,
     peak2_q: 1.1,
-    high_freq: 7.2khz,
-    high_gain: 1.2db,
+    high_freq: 10khz,
+    high_gain: 7db,
 )
 glass_chorus = Chorus(rate: 0.36hz, depth: 0.3, mix: 0.28, mode: #ensemble, warmth: 0.34)
 glass_delay  = PingPongDelay(time: 357ms, feedback: 0.26, mix: 0.2)
 glass_reverb = Reverb(
     mode: #plate,
     room: 0.82,
-    damp: 0.36,
+    damp: 0.22,
     pre_delay: 20ms,
     width: 1,
     mix: 0.28,
@@ -265,12 +266,12 @@ glass_reverb = Reverb(
 )
 
 halo_hpf    = HighPass(cutoff: 280hz, q: 0.707)
-halo_filter = LadderFilter(cutoff: 3.8khz, res: 0.12)
+halo_filter = LadderFilter(cutoff: 5.6khz, res: 0.12)
 halo_delay  = PingPongDelay(time: 536ms, feedback: 0.3, mix: 0.24)
 halo_reverb = Reverb(
     mode: #plate,
     room: 0.84,
-    damp: 0.38,
+    damp: 0.24,
     pre_delay: 18ms,
     width: 1,
     mix: 0.3,
@@ -305,7 +306,7 @@ master_eq = Eq(
     peak2_gain: 1.8db,
     peak2_q: 0.9,
     high_freq: 8khz,
-    high_gain: 7.5db,
+    high_gain: 8.5db,
 )
 master_imager = StereoImager(width: 1.38, haas_ms: 0ms, freq_width: 0.35)
 master_comp = Compressor(
@@ -351,8 +352,8 @@ shimmer_lfo -> arp_pan.depth
         fm_glass glass_line_a.vel(0.74)
     }
 
-    pad_filter.cutoff 1.6khz -> 2.8khz over 8bars #exp
-    arp_filter.cutoff 6.5khz -> 11.5khz over 8bars #exp
+    pad_filter.cutoff 2.2khz -> 4khz over 8bars #exp
+    arp_filter.cutoff 8khz -> 15khz over 8bars #exp
 }
 
 // Section 2: Expanding Horizon (Bars 9-16)
@@ -364,8 +365,8 @@ shimmer_lfo -> arp_pan.depth
     crystal_arp (arp_motif_b * 4).vel(0.82)
     fm_glass (glass_line_b * 2).vel(0.86)
 
-    pad_filter.cutoff 2.8khz -> 3.6khz over 8bars #exp
-    arp_filter.cutoff 10.5khz -> 13.5khz over 8bars #exp
+    pad_filter.cutoff 4khz -> 5.2khz over 8bars #exp
+    arp_filter.cutoff 14khz -> 18khz over 8bars #exp
 }
 
 // Section 3: Celestial Lydian Bloom (Bars 17-24)

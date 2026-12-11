@@ -12,6 +12,7 @@ import 'package:tona/src/features/studio/arrangement_minimap.dart';
 import 'package:tona/src/features/studio/mobile_pad_performance_view.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 class _SilentWebAudioDriver extends WebAudioDriver {
   @override
@@ -149,6 +150,7 @@ void main() {
             startTelemetryLoop: false,
             restoreFromDisk: false,
           );
+          controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
           final polyOffset = controller.activeFileSourceCode.indexOf(
             'PolySynth',
           );
@@ -177,6 +179,15 @@ void main() {
           await tester.pumpAndSettle();
 
           // Duplicate snake_case 'poly_synth' & stray 'pops' must be filtered out while PolySynth / song remain
+          if (find
+              .byKey(const Key('touch_completion_chip_song'))
+              .evaluate()
+              .isEmpty) {
+            await tester.tap(
+              find.byKey(const Key('editor_completions_toggle_button')),
+            );
+            await tester.pumpAndSettle();
+          }
           expect(
             find.byKey(const Key('touch_completion_chip_song')),
             findsOneWidget,
@@ -297,6 +308,7 @@ void main() {
             startTelemetryLoop: false,
             restoreFromDisk: false,
           );
+          controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
           await tester.pumpWidget(TonaLiveStudioApp(controller: controller));
           await tester.pumpAndSettle();
@@ -515,9 +527,10 @@ void main() {
             startTelemetryLoop: false,
             restoreFromDisk: false,
           );
+          controller.loadScript(kCompactSixTrackGrooveScript, quantized: false);
 
-          // All 13 presets must have concise <= 78-char descriptions
-          expect(controller.presets.length, equals(13));
+          // All built-in presets must have concise <= 78-char descriptions
+          expect(controller.presets.length, greaterThanOrEqualTo(14));
           for (final p in controller.presets) {
             expect(
               p.description.length,

@@ -835,18 +835,26 @@ pub fn eval_icon_sdf(kind: SvgIconKind, p: Vec2) -> f32 {
             lid.min(handle).min(body).min(slat_l).min(slat_r)
         }
         SvgIconKind::FitFrame => {
-            let tl = sd_segment(p, Vec2::new(4.4, 4.4), Vec2::new(9.2, 4.4))
-                .min(sd_segment(p, Vec2::new(4.4, 4.4), Vec2::new(4.4, 9.2)))
-                - 1.25;
-            let tr = sd_segment(p, Vec2::new(19.6, 4.4), Vec2::new(14.8, 4.4))
-                .min(sd_segment(p, Vec2::new(19.6, 4.4), Vec2::new(19.6, 9.2)))
-                - 1.25;
-            let bl = sd_segment(p, Vec2::new(4.4, 19.6), Vec2::new(9.2, 19.6))
-                .min(sd_segment(p, Vec2::new(4.4, 19.6), Vec2::new(4.4, 14.8)))
-                - 1.25;
-            let br = sd_segment(p, Vec2::new(19.6, 19.6), Vec2::new(14.8, 19.6))
-                .min(sd_segment(p, Vec2::new(19.6, 19.6), Vec2::new(19.6, 14.8)))
-                - 1.25;
+            let tl = sd_segment(p, Vec2::new(4.4, 4.4), Vec2::new(9.2, 4.4)).min(sd_segment(
+                p,
+                Vec2::new(4.4, 4.4),
+                Vec2::new(4.4, 9.2),
+            )) - 1.25;
+            let tr = sd_segment(p, Vec2::new(19.6, 4.4), Vec2::new(14.8, 4.4)).min(sd_segment(
+                p,
+                Vec2::new(19.6, 4.4),
+                Vec2::new(19.6, 9.2),
+            )) - 1.25;
+            let bl = sd_segment(p, Vec2::new(4.4, 19.6), Vec2::new(9.2, 19.6)).min(sd_segment(
+                p,
+                Vec2::new(4.4, 19.6),
+                Vec2::new(4.4, 14.8),
+            )) - 1.25;
+            let br = sd_segment(p, Vec2::new(19.6, 19.6), Vec2::new(14.8, 19.6)).min(sd_segment(
+                p,
+                Vec2::new(19.6, 19.6),
+                Vec2::new(19.6, 14.8),
+            )) - 1.25;
             let dot = (p - Vec2::new(12.0, 12.0)).length() - 2.2;
             tl.min(tr).min(bl).min(br).min(dot)
         }

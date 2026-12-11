@@ -654,6 +654,7 @@ extension TonaStudioControllerIntentLoweringMixExt on TonaStudioController {
               t
                   .substring('limiter_ceiling:'.length)
                   .toLowerCase()
+                  .replaceAll(',', '')
                   .replaceAll('.db', '')
                   .replaceAll('db', '')
                   .trim(),

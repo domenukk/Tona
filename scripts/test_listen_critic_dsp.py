@@ -1015,9 +1015,7 @@ def test_stage_clip_and_ab_reject_past_eof_windows_for_wav_and_mp3(
     corrupt_mp3.write_bytes(b"ID3\x03\x00\x00\x00\x00\x00\x04not_valid_mpeg_frames")
     work = tmp_path / "work_empty"
     work.mkdir()
-    backend = CliBackend(
-        CLI_BIN, work, tracking_runner, lambda _: None, TEST_MODEL
-    )
+    backend = CliBackend(CLI_BIN, work, tracking_runner, lambda _: None, TEST_MODEL)
     for bad_src in (zero_wav, tiny_wav, empty_wav, corrupt_wav, corrupt_mp3):
         with pytest.raises(CriticError):
             stage_clip(backend, bad_src, "slot")

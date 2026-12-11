@@ -30,12 +30,33 @@ pub type RulerFilter = (
     Without<TrackHeadersContent>,
 );
 
-type ContentViewQuery<'w, 's> =
-    Query<'w, 's, (&'static mut Transform, Option<&'static mut UiTransform>), ContentFilter>;
-type HeadersViewQuery<'w, 's> =
-    Query<'w, 's, (&'static mut Transform, Option<&'static mut UiTransform>), HeadersFilter>;
-type RulerViewQuery<'w, 's> =
-    Query<'w, 's, (&'static mut Transform, Option<&'static mut UiTransform>), RulerFilter>;
+type ContentViewQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Option<&'static mut Transform>,
+        Option<&'static mut UiTransform>,
+    ),
+    ContentFilter,
+>;
+type HeadersViewQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Option<&'static mut Transform>,
+        Option<&'static mut UiTransform>,
+    ),
+    HeadersFilter,
+>;
+type RulerViewQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Option<&'static mut Transform>,
+        Option<&'static mut UiTransform>,
+    ),
+    RulerFilter,
+>;
 
 pub fn update_timeline_view(
     time: Res<Time>,
@@ -108,16 +129,18 @@ pub fn update_timeline_view(
         let content_scale = Vec3::new(zoom_x, 1.0, 1.0);
         let content_ui_tr = Val2::px(offset.x, offset.y);
         let content_ui_scale = Vec2::new(zoom_x, 1.0);
-        for (mut transform, ui_transform) in &mut content_q {
-            let tf_ref = transform.as_ref();
-            if tf_ref.translation.x.to_bits() != offset.x.to_bits()
-                || tf_ref.translation.y.to_bits() != offset.y.to_bits()
-                || tf_ref.scale != content_scale
-            {
-                let tf_mut = transform.as_mut();
-                tf_mut.translation.x = offset.x;
-                tf_mut.translation.y = offset.y;
-                tf_mut.scale = content_scale;
+        for (transform_opt, ui_transform) in &mut content_q {
+            if let Some(mut transform) = transform_opt {
+                let tf_ref = transform.as_ref();
+                if tf_ref.translation.x.to_bits() != offset.x.to_bits()
+                    || tf_ref.translation.y.to_bits() != offset.y.to_bits()
+                    || tf_ref.scale != content_scale
+                {
+                    let tf_mut = transform.as_mut();
+                    tf_mut.translation.x = offset.x;
+                    tf_mut.translation.y = offset.y;
+                    tf_mut.scale = content_scale;
+                }
             }
             if let Some(mut ui_tf) = ui_transform {
                 let ui_ref = ui_tf.as_ref();
@@ -130,16 +153,18 @@ pub fn update_timeline_view(
         }
         if let Some(headers_ent) = state.as_ref().track_headers {
             match headers_q.get_mut(headers_ent) {
-                Ok((mut transform, ui_transform)) => {
-                    let tf_ref = transform.as_ref();
-                    if tf_ref.translation.y.to_bits() != offset.y.to_bits()
-                        || tf_ref.translation.x.to_bits() != 0.0_f32.to_bits()
-                        || tf_ref.scale != Vec3::ONE
-                    {
-                        let tf_mut = transform.as_mut();
-                        tf_mut.translation.y = offset.y;
-                        tf_mut.translation.x = 0.0;
-                        tf_mut.scale = Vec3::ONE;
+                Ok((transform_opt, ui_transform)) => {
+                    if let Some(mut transform) = transform_opt {
+                        let tf_ref = transform.as_ref();
+                        if tf_ref.translation.y.to_bits() != offset.y.to_bits()
+                            || tf_ref.translation.x.to_bits() != 0.0_f32.to_bits()
+                            || tf_ref.scale != Vec3::ONE
+                        {
+                            let tf_mut = transform.as_mut();
+                            tf_mut.translation.y = offset.y;
+                            tf_mut.translation.x = 0.0;
+                            tf_mut.scale = Vec3::ONE;
+                        }
                     }
                     let hdr_tr = Val2::px(0.0, offset.y);
                     if let Some(mut ui_tf) = ui_transform {
@@ -157,13 +182,16 @@ pub fn update_timeline_view(
             }
         }
         let ruler_x = Val::Px(offset.x);
-        for (mut transform, ui_transform) in &mut ruler_q {
-            let tf_ref = transform.as_ref();
-            if tf_ref.translation.x.to_bits() != offset.x.to_bits() || tf_ref.scale != content_scale
-            {
-                let tf_mut = transform.as_mut();
-                tf_mut.translation.x = offset.x;
-                tf_mut.scale = content_scale;
+        for (transform_opt, ui_transform) in &mut ruler_q {
+            if let Some(mut transform) = transform_opt {
+                let tf_ref = transform.as_ref();
+                if tf_ref.translation.x.to_bits() != offset.x.to_bits()
+                    || tf_ref.scale != content_scale
+                {
+                    let tf_mut = transform.as_mut();
+                    tf_mut.translation.x = offset.x;
+                    tf_mut.scale = content_scale;
+                }
             }
             if let Some(mut ui_tf) = ui_transform {
                 let ui_ref = ui_tf.as_ref();

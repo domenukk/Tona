@@ -190,3 +190,76 @@ fn tona_render_uppercase_and_lowercase_version_flags_exit_zero() {
         "tona-render --help should document `-V, --version`, got:\n{help_stdout}"
     );
 }
+
+/// `--target` selects the genre/delivery gate profile (canonical names and genre aliases),
+/// is documented in `--help`, overrides the script's `mastering:` directive, and rejects
+/// unknown labels with a non-zero exit and a diagnostic on stderr.
+#[test]
+fn tona_render_target_flag_documented_overrides_script_and_rejects_unknown_labels() {
+    const DARK_SCRIPT: &str = r#"bpm: 90
+mastering: #club
+
+bed = PolySynth(waveform: #saw, cutoff: 420hz, gain: 0.6)
+master = MasterBus(preset: #transparent)
+
+#a 1bar {
+    bed [C3:4 Eb3:4 G3:4 C4:4]
+}
+
+song {
+    #a
+}
+"#;
+    let render_bin = env!("CARGO_BIN_EXE_tona-render");
+
+    let help_out = Command::new(render_bin)
+        .arg("--help")
+        .output()
+        .expect("run tona-render --help");
+    let help_stdout = String::from_utf8_lossy(&help_out.stdout);
+    assert!(
+        help_stdout.contains("--target <TARGET>"),
+        "tona-render --help should document `--target`, got:\n{help_stdout}"
+    );
+
+    let tmp = tempfile::tempdir().expect("tempdir");
+    let script = tmp.path().join("dark.tona");
+    fs::write(&script, DARK_SCRIPT).expect("write script");
+
+    let run = |extra: &[&str]| {
+        let mut cmd = Command::new(render_bin);
+        cmd.arg(&script)
+            .arg("-o")
+            .arg(tmp.path().join("dark.wav"))
+            .arg("--analyze")
+            .args(extra);
+        cmd.output().expect("run tona-render --analyze")
+    };
+
+    let from_script = run(&[]);
+    assert!(from_script.status.success());
+    let out = String::from_utf8_lossy(&from_script.stdout);
+    assert!(
+        out.contains("(target: CLUB)"),
+        "without --target the `mastering: #club` directive must drive the gate:\n{out}"
+    );
+
+    let overridden = run(&["--target", "vaporwave"]);
+    assert!(overridden.status.success());
+    let out = String::from_utf8_lossy(&overridden.stdout);
+    assert!(
+        out.contains("(target: LOFI)"),
+        "`--target vaporwave` must resolve to the LOFI profile and override the script:\n{out}"
+    );
+
+    let unknown = run(&["--target=not_a_genre"]);
+    assert!(
+        !unknown.status.success(),
+        "unknown --target label must fail: {:?}",
+        unknown.status
+    );
+    assert!(
+        String::from_utf8_lossy(&unknown.stderr).contains("unknown delivery target"),
+        "stderr should explain the bad label"
+    );
+}

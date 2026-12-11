@@ -361,7 +361,7 @@ mix_bus -> master_mono -> master_imager
 
 Full, compile-verified and Studio-Grade-rendered templates are split into `references/` for progressive loading:
 
-| Template | Path | Contents |
-| :--- | :--- | :--- |
-| Flagship 140 BPM Dubstep Drop | `references/flagship_140bpm_drop.md` | Complete 140 BPM half-time arrangement, 3-layer 200 Hz snare cannon, 4-speed wobble bass bus, and `#transparent` master |
-| Heavy Hybrid-Trap Pitch-Dive Bass | `references/hybrid_trap_pitch_dive.md` | Anti-ringtone intro recipe and heavy pitch-dive sub/mid-bass patterns |
+| Template                          | Path                                   | Contents                                                                                                                |
+| :-------------------------------- | :------------------------------------- | :---------------------------------------------------------------------------------------------------------------------- |
+| Flagship 140 BPM Dubstep Drop     | `references/flagship_140bpm_drop.md`   | Complete 140 BPM half-time arrangement, 3-layer 200 Hz snare cannon, 4-speed wobble bass bus, and `#transparent` master |
+| Heavy Hybrid-Trap Pitch-Dive Bass | `references/hybrid_trap_pitch_dive.md` | Anti-ringtone intro recipe and heavy pitch-dive sub/mid-bass patterns                                                   |

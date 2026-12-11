@@ -83,8 +83,9 @@ class CenterArrangementTimelineState extends State<CenterArrangementTimeline> {
   double? _rulerZoomAnchorBeat;
   double _lastObservedBeat = 0.0;
   String? _lastObservedActiveSection;
-  bool _showOverviewMinimap = true;
-  bool _showMasterTempoLane = true;
+  bool? _showOverviewMinimapOverride;
+  bool? _showMasterTempoLaneOverride;
+  bool _didApplyCompactMobileZoom = false;
 
   double _lastEmptyLaneTapLocalDx = 0.0;
   final ScrollController _ownedLanesVerticalScroll = ScrollController();
@@ -242,6 +243,9 @@ class CenterArrangementTimelineState extends State<CenterArrangementTimeline> {
       onDragOver: _handleOsFileDragOver,
       onDragLeave: _clearDropHover,
       onDrop: _handleOsFileDrop,
+    );
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _applyInitialPhoneZoom(),
     );
   }
 
@@ -504,7 +508,8 @@ class CenterArrangementTimelineState extends State<CenterArrangementTimeline> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
                       _buildTopToolbarRow(currentBeat),
-                      if (_showOverviewMinimap && !compactVerticalTimeline)
+                      if (_effectiveShowOverviewMinimap &&
+                          !compactVerticalTimeline)
                         RepaintBoundary(
                           child: ListenableBuilder(
                             listenable:
@@ -537,7 +542,8 @@ class CenterArrangementTimelineState extends State<CenterArrangementTimeline> {
                           ),
                         ),
                       _buildBarBeatAndCommentsRulerRow(sections, currentBeat),
-                      if ((!compactVerticalTimeline && _showMasterTempoLane) ||
+                      if ((!compactVerticalTimeline &&
+                              _effectiveShowMasterTempoLane) ||
                           widget.controller.masterTempoMap.length > 1 ||
                           widget.controller.songMeterChanges.isNotEmpty)
                         _buildMasterTempoAndPolyrhythmRow(currentBeat),

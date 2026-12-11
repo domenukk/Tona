@@ -15,6 +15,7 @@ import 'package:tona/src/features/visualizers_and_collab/inline_element_comment_
 import 'package:tona/src/features/visualizers_and_collab/visualizers_collab_and_agent_panel.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 class _SilentWebAudioDriver extends WebAudioDriver {
   @override
@@ -118,7 +119,7 @@ class _TestSessionRoom {
   final Map<String, Map<String, dynamic>> commentThreads =
       <String, Map<String, dynamic>>{};
   final List<Map<String, dynamic>> chatMessages = <Map<String, dynamic>>[];
-  String source = AppConstants.defaultStarterScript;
+  String source = kCompactSixTrackGrooveScript;
   int revision = 1;
 
   Map<String, dynamic> toSessionViewJson() => <String, dynamic>{
@@ -499,10 +500,12 @@ void main() {
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        clientA.loadScript(kCompactSixTrackGrooveScript, quantized: false);
         await clientB.initialize(
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        clientB.loadScript(kCompactSixTrackGrooveScript, quantized: false);
         clientA.createOrJoinSession(sessionHash: 'm81session01');
 
         await tester.pumpWidget(TonaLiveStudioApp(controller: clientA));
@@ -639,10 +642,12 @@ void main() {
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        clientA.loadScript(kCompactSixTrackGrooveScript, quantized: false);
         await clientB.initialize(
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        clientB.loadScript(kCompactSixTrackGrooveScript, quantized: false);
         await clientB.preferencesVm.setUiScale(0.38);
         await clientA.joinSessionFromUrlOrFragment(
           '${wsServer.httpBaseUrl}/#s=m83session02',
@@ -778,10 +783,12 @@ void main() {
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        clientA.loadScript(kCompactSixTrackGrooveScript, quantized: false);
         await clientB.initialize(
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        clientB.loadScript(kCompactSixTrackGrooveScript, quantized: false);
         await clientA.joinSessionFromUrlOrFragment(
           '${wsServer.httpBaseUrl}/#s=m84session03',
         );
@@ -982,10 +989,12 @@ void main() {
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        clientA.loadScript(kCompactSixTrackGrooveScript, quantized: false);
         await clientB.initialize(
           startTelemetryLoop: false,
           restoreFromDisk: false,
         );
+        clientB.loadScript(kCompactSixTrackGrooveScript, quantized: false);
         await clientB.preferencesVm.setUiScale(0.38);
         await clientA.joinSessionFromUrlOrFragment(
           '${wsServer.httpBaseUrl}/#s=m89session04',
@@ -1004,13 +1013,15 @@ void main() {
               ? 'cutoff: 7.4khz'
               : (clientA.sourceCode.contains('cutoff: 12.5khz')
                   ? 'cutoff: 12.5khz'
-                  : (clientA.sourceCode.contains('cutoff: 2.3khz')
-                      ? 'cutoff: 2.3khz'
-                      : (clientA.sourceCode.contains('cutoff: 18khz')
-                          ? 'cutoff: 18khz'
-                          : (clientA.sourceCode.contains('cutoff: 1.45khz')
-                              ? 'cutoff: 1.45khz'
-                              : 'cutoff: 1450.hz')))),
+                  : (clientA.sourceCode.contains('cutoff: 8.8khz')
+                      ? 'cutoff: 8.8khz'
+                      : (clientA.sourceCode.contains('cutoff: 2.3khz')
+                          ? 'cutoff: 2.3khz'
+                          : (clientA.sourceCode.contains('cutoff: 18khz')
+                              ? 'cutoff: 18khz'
+                              : (clientA.sourceCode.contains('cutoff: 1.45khz')
+                                  ? 'cutoff: 1.45khz'
+                                  : 'cutoff: 1450.hz'))))),
           'cutoff: 2.48khz',
         );
         clientA.loadScript(editedScript, quantized: false);

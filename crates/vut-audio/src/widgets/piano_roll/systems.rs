@@ -86,7 +86,7 @@ type PianoRollContentViewQuery<'w, 's> = Query<
     'w,
     's,
     (
-        &'static mut Transform,
+        Option<&'static mut Transform>,
         Option<&'static mut UiTransform>,
         &'static mut Node,
     ),
@@ -96,7 +96,7 @@ type PianoKeysContentViewQuery<'w, 's> = Query<
     'w,
     's,
     (
-        &'static mut Transform,
+        Option<&'static mut Transform>,
         Option<&'static mut UiTransform>,
         &'static mut Node,
     ),
@@ -105,11 +105,21 @@ type PianoKeysContentViewQuery<'w, 's> = Query<
 type VelocityStalksViewQuery<'w, 's> = Query<
     'w,
     's,
-    (&'static mut Transform, Option<&'static mut UiTransform>),
+    (
+        Option<&'static mut Transform>,
+        Option<&'static mut UiTransform>,
+    ),
     VelocityStalksContentFilter,
 >;
-type CcLaneViewQuery<'w, 's> =
-    Query<'w, 's, (&'static mut Transform, Option<&'static mut UiTransform>), CcLaneContentFilter>;
+type CcLaneViewQuery<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Option<&'static mut Transform>,
+        Option<&'static mut UiTransform>,
+    ),
+    CcLaneContentFilter,
+>;
 
 pub fn update_piano_roll_view(
     piano_roll_q: Query<&PianoRollState, (With<PianoRollContainer>, Changed<PianoRollState>)>,
@@ -146,16 +156,18 @@ pub fn update_piano_roll_view(
         let next_top = Val::Px(GRID_BASE_TOP_OFFSET_PX + offset_y);
         let next_offset_y_px = Val::Px(offset_y);
 
-        for (mut transform, ui_transform, mut node) in &mut content_q {
-            let tf_ref = transform.as_ref();
-            if tf_ref.translation.x != offset_x
-                || tf_ref.translation.y != offset_y
-                || tf_ref.scale != content_scale
-            {
-                let tf_mut = transform.as_mut();
-                tf_mut.translation.x = offset_x;
-                tf_mut.translation.y = offset_y;
-                tf_mut.scale = content_scale;
+        for (transform_opt, ui_transform, mut node) in &mut content_q {
+            if let Some(mut transform) = transform_opt {
+                let tf_ref = transform.as_ref();
+                if tf_ref.translation.x != offset_x
+                    || tf_ref.translation.y != offset_y
+                    || tf_ref.scale != content_scale
+                {
+                    let tf_mut = transform.as_mut();
+                    tf_mut.translation.x = offset_x;
+                    tf_mut.translation.y = offset_y;
+                    tf_mut.scale = content_scale;
+                }
             }
             if let Some(mut ui_tf) = ui_transform
                 && (ui_tf.as_ref().translation != content_ui_trans
@@ -174,12 +186,14 @@ pub fn update_piano_roll_view(
 
         let keys_scale = Vec3::new(1.0, scale_y, 1.0);
         let keys_ui_scale = Vec2::new(1.0, scale_y);
-        for (mut transform, ui_transform, mut node) in &mut keys_q {
-            let tf_ref = transform.as_ref();
-            if tf_ref.translation.y != offset_y || tf_ref.scale != keys_scale {
-                let tf_mut = transform.as_mut();
-                tf_mut.translation.y = offset_y;
-                tf_mut.scale = keys_scale;
+        for (transform_opt, ui_transform, mut node) in &mut keys_q {
+            if let Some(mut transform) = transform_opt {
+                let tf_ref = transform.as_ref();
+                if tf_ref.translation.y != offset_y || tf_ref.scale != keys_scale {
+                    let tf_mut = transform.as_mut();
+                    tf_mut.translation.y = offset_y;
+                    tf_mut.scale = keys_scale;
+                }
             }
             if let Some(mut ui_tf) = ui_transform
                 && (ui_tf.as_ref().translation.y != next_offset_y_px
@@ -195,12 +209,14 @@ pub fn update_piano_roll_view(
 
         let lane_scale = Vec3::new(scale_x, 1.0, 1.0);
         let lane_ui_scale = Vec2::new(scale_x, 1.0);
-        for (mut transform, ui_transform) in &mut stalks_q {
-            let tf_ref = transform.as_ref();
-            if tf_ref.translation.x != offset_x || tf_ref.scale != lane_scale {
-                let tf_mut = transform.as_mut();
-                tf_mut.translation.x = offset_x;
-                tf_mut.scale = lane_scale;
+        for (transform_opt, ui_transform) in &mut stalks_q {
+            if let Some(mut transform) = transform_opt {
+                let tf_ref = transform.as_ref();
+                if tf_ref.translation.x != offset_x || tf_ref.scale != lane_scale {
+                    let tf_mut = transform.as_mut();
+                    tf_mut.translation.x = offset_x;
+                    tf_mut.scale = lane_scale;
+                }
             }
             if let Some(mut ui_tf) = ui_transform
                 && (ui_tf.as_ref().translation.x != next_left
@@ -211,12 +227,14 @@ pub fn update_piano_roll_view(
             }
         }
 
-        for (mut transform, ui_transform) in &mut cc_lane_q {
-            let tf_ref = transform.as_ref();
-            if tf_ref.translation.x != offset_x || tf_ref.scale != lane_scale {
-                let tf_mut = transform.as_mut();
-                tf_mut.translation.x = offset_x;
-                tf_mut.scale = lane_scale;
+        for (transform_opt, ui_transform) in &mut cc_lane_q {
+            if let Some(mut transform) = transform_opt {
+                let tf_ref = transform.as_ref();
+                if tf_ref.translation.x != offset_x || tf_ref.scale != lane_scale {
+                    let tf_mut = transform.as_mut();
+                    tf_mut.translation.x = offset_x;
+                    tf_mut.scale = lane_scale;
+                }
             }
             if let Some(mut ui_tf) = ui_transform
                 && (ui_tf.as_ref().translation.x != next_left

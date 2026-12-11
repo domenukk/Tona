@@ -38,6 +38,22 @@ extension _CenterArrangementTimelineTracksExt
       _effectiveTimelineTheme.mode == StudioThemeMode.abletonLight ||
       _effectiveTimelineTheme.background.computeLuminance() > 0.45;
 
+  bool get _isCompactPhoneTimeline => MediaQuery.sizeOf(context).width < 600.0;
+  bool get _effectiveShowOverviewMinimap =>
+      _showOverviewMinimapOverride ?? true;
+  bool get _effectiveShowMasterTempoLane =>
+      _showMasterTempoLaneOverride ?? !_isCompactPhoneTimeline;
+
+  void _applyInitialPhoneZoom() {
+    if (!mounted || _didApplyCompactMobileZoom) return;
+    _didApplyCompactMobileZoom = true;
+    if (_isCompactPhoneTimeline &&
+        widget.initialPxPerBeat == 28.0 &&
+        (widget.controller.arranger.pxPerBeat - 28.0).abs() < 0.01) {
+      widget.controller.arranger.setPxPerBeat(16.0);
+    }
+  }
+
   Widget _buildBarBeatAndCommentsRulerRow(
     List<SectionLens> sections,
     double currentBeat,
@@ -107,8 +123,8 @@ extension _CenterArrangementTimelineTracksExt
                   ),
                   alignment: Alignment.center,
                   child: TonaSvgIcon(
-                    TonaIcon.timeline,
-                    size: 11.0,
+                    TonaIcon.followPlayhead,
+                    size: 12.0,
                     color: timelineTheme.secondaryText,
                   ),
                 ),
@@ -141,7 +157,7 @@ extension _CenterArrangementTimelineTracksExt
                       children: <Widget>[
                         TonaSvgIcon(
                           TonaIcon.flag,
-                          size: 10.5,
+                          size: 12.0,
                           color: timelineTheme.secondaryText,
                         ),
                         const SizedBox(width: 2.5),
@@ -204,7 +220,7 @@ extension _CenterArrangementTimelineTracksExt
                           children: <Widget>[
                             TonaSvgIcon(
                               TonaIcon.chatBubble,
-                              size: 9.5,
+                              size: 10.0,
                               color: effectivePinColor,
                             ),
                             const SizedBox(width: 2.0),
@@ -591,8 +607,9 @@ extension _CenterArrangementTimelineTracksExt
   }
 
   Widget _buildTopToolbarRow(double currentBeat) {
+    final isCompactMobile = _isCompactPhoneTimeline;
     return Container(
-      height: 28.0,
+      height: isCompactMobile ? 36.0 : 28.0,
       color: _effectiveTimelineTheme.surface,
       padding: const EdgeInsets.symmetric(horizontal: 8.0),
       child: Row(
@@ -697,39 +714,46 @@ extension _CenterArrangementTimelineTracksExt
     required Color activeCyan,
     required VoidCallback onTap,
     bool isActive = false,
-  }) => Tooltip(
-    message: tooltip,
-    excludeFromSemantics: true,
-    child: Semantics(
-      button: true,
-      label: tooltip,
-      child: TonaZeroLatencyTap.ink(
-        gestureKey: pillKey,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(5.0),
-        child: Container(
-          height: 24.0,
-          constraints: const BoxConstraints(minWidth: 26.0, minHeight: 24.0),
-          padding: const EdgeInsets.symmetric(horizontal: 7.0),
-          decoration: BoxDecoration(
-            color:
-                isActive
-                    ? activeCyan.withValues(alpha: 0.16)
-                    : Colors.transparent,
-            borderRadius: BorderRadius.circular(5.0),
-          ),
-          child: Center(
-            widthFactor: 1.0,
-            child: TonaSvgIcon(
-              icon,
-              size: 12.5,
-              color: isActive ? activeCyan : theme.secondaryText,
+  }) {
+    final isCompactMobile = _isCompactPhoneTimeline;
+    final pillH = isCompactMobile ? 32.0 : 24.0;
+    final minW = isCompactMobile ? 34.0 : 26.0;
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: TonaZeroLatencyTap.ink(
+          gestureKey: pillKey,
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(5.0),
+          child: Container(
+            height: pillH,
+            constraints: BoxConstraints(minWidth: minW, minHeight: pillH),
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompactMobile ? 8.0 : 7.0,
+            ),
+            decoration: BoxDecoration(
+              color:
+                  isActive
+                      ? activeCyan.withValues(alpha: 0.16)
+                      : Colors.transparent,
+              borderRadius: BorderRadius.circular(5.0),
+            ),
+            child: Center(
+              widthFactor: 1.0,
+              child: TonaSvgIcon(
+                icon,
+                size: isCompactMobile ? 14.0 : 12.0,
+                color: isActive ? activeCyan : theme.secondaryText,
+              ),
             ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _buildToolbarActions() {
     final timelineTheme = _effectiveTimelineTheme;
@@ -925,9 +949,9 @@ extension _CenterArrangementTimelineTracksExt
                   'Cue ${(beat / _beatsPerBar).floor() + 1}',
                 );
               case 'tempo_lane':
-                _showMasterTempoLane = !_showMasterTempoLane;
+                _showMasterTempoLaneOverride = !_effectiveShowMasterTempoLane;
               case 'minimap':
-                _showOverviewMinimap = !_showOverviewMinimap;
+                _showOverviewMinimapOverride = !_effectiveShowOverviewMinimap;
               case 'vzoom_plus':
                 zoomTrackHeightsVertically(1.25);
               case 'vzoom_minus':
@@ -995,11 +1019,11 @@ extension _CenterArrangementTimelineTracksExt
               const PopupMenuDivider(height: 8.0),
               entry(
                 'tempo_lane',
-                'Tempo Lane: ${_showMasterTempoLane ? 'Shown' : 'Hidden'}',
+                'Tempo Lane: ${_effectiveShowMasterTempoLane ? 'Shown' : 'Hidden'}',
               ),
               entry(
                 'minimap',
-                'Overview Map: ${_showOverviewMinimap ? 'Shown' : 'Hidden'}',
+                'Overview Map: ${_effectiveShowOverviewMinimap ? 'Shown' : 'Hidden'}',
               ),
               const PopupMenuDivider(height: 8.0),
               entry(

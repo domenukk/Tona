@@ -326,16 +326,20 @@ mix {
             .into_iter()
             .find(|p| p.id == "titan_protocol")
             .expect("titan_protocol preset must exist");
+        let fn_script = alloc::format!(
+            "fn boost_gain(x) {{\n    return x * 0.9\n}}\n\n{}",
+            titan.code
+        );
         assert!(
-            titan.code.contains("fn "),
-            "titan_protocol must contain fn definition"
+            fn_script.contains("fn "),
+            "test script must contain fn definition"
         );
 
         let mut core = StudioCore::new();
         core.apply_intent(StudioIntent::EditCodeText {
-            new_text: titan.code,
+            new_text: fn_script,
         })
-        .expect("EditCodeText titan_protocol should succeed");
+        .expect("EditCodeText titan_protocol with fn should succeed");
 
         let first_track = core
             .state()

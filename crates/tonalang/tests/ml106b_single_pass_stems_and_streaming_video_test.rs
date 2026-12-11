@@ -242,9 +242,9 @@ mix {
     assert!(single_render_passes > 0);
     assert!(rms(&ref_l) > 0.02 && rms(&ref_r) > 0.02);
 
-    // Single-pass 6-stem bounce + simultaneous master capture.
+    // Single-pass 6-stem bounce + simultaneous master capture + pre-master (`__user_master`) tap.
     let mut stem_rt = AudioRuntime::new(SAMPLE_RATE_48K);
-    stem_rt.load_graph(graph, false);
+    stem_rt.load_graph(graph.clone(), false);
     let mut stem_pcm: Vec<(Vec<f32>, Vec<f32>)> = vec![(Vec::new(), Vec::new()); channels.len()];
     let mut master_l = Vec::new();
     let mut master_r = Vec::new();
@@ -278,22 +278,45 @@ mix {
     assert_bit_exact("simultaneous master L", &master_l, &ref_l);
     assert_bit_exact("simultaneous master R", &master_r, &ref_r);
 
+    // Reference pre-master bus (`__user_master`, before the mandatory MasterBus safety limiter).
+    let pre_master_tap = [tonalang::stem_export::MixerChannelStem {
+        channel_id: String::from("__user_master"),
+        tail_node_ids: vec![String::from("__user_master")],
+    }];
+    let mut pre_master_rt = AudioRuntime::new(SAMPLE_RATE_48K);
+    pre_master_rt.load_graph(graph, false);
+    let mut pre_master_l = Vec::new();
+    let mut pre_master_r = Vec::new();
+    pre_master_rt
+        .render_mixer_stems_single_pass(
+            &pre_master_tap,
+            DURATION_SECS,
+            None,
+            |_, l, r| {
+                pre_master_l.extend_from_slice(l);
+                pre_master_r.extend_from_slice(r);
+                Ok::<(), Infallible>(())
+            },
+            None,
+        )
+        .unwrap_or_else(|never| match never {});
+
     // Sum all 6 stems sample-for-sample and verify null against pre-master (< 1e-4 RMS).
-    let mut sum_l = vec![0.0_f32; ref_l.len()];
-    let mut sum_r = vec![0.0_f32; ref_r.len()];
+    let mut sum_l = vec![0.0_f32; pre_master_l.len()];
+    let mut sum_r = vec![0.0_f32; pre_master_r.len()];
     for (idx, (sl, sr)) in stem_pcm.iter().enumerate() {
         assert_eq!(
             (sl.len(), sr.len()),
-            (ref_l.len(), ref_r.len()),
+            (pre_master_l.len(), pre_master_r.len()),
             "stem {idx}"
         );
-        for i in 0..ref_l.len() {
+        for i in 0..pre_master_l.len() {
             sum_l[i] += sl[i];
             sum_r[i] += sr[i];
         }
     }
-    let err_l = diff_rms(&sum_l, &ref_l);
-    let err_r = diff_rms(&sum_r, &ref_r);
+    let err_l = diff_rms(&sum_l, &pre_master_l);
+    let err_r = diff_rms(&sum_r, &pre_master_r);
     assert!(
         err_l < NULL_SUM_RMS_TOL && err_r < NULL_SUM_RMS_TOL,
         "6 single-pass stems must sum to pre-master within {NULL_SUM_RMS_TOL}: err_l={err_l:.3e}, err_r={err_r:.3e}"
@@ -528,10 +551,29 @@ song {
     let expected_secs = tempo_map.duration_secs_between(4.0, 8.0);
     let expected_frames = (expected_secs * SAMPLE_RATE_48K_F64).round() as usize;
 
-    // Reference pre-master window render over `[4.0, 8.0]` with `2.0`-beat warm pre-roll.
+    // Reference pre-master window render over `[4.0, 8.0]` with `2.0`-beat warm pre-roll
+    // (tapping `__user_master`, before the mandatory terminal MasterBus safety limiter).
+    let pre_master_tap = [tonalang::stem_export::MixerChannelStem {
+        channel_id: String::from("__user_master"),
+        tail_node_ids: vec![String::from("__user_master")],
+    }];
     let mut ref_win = AudioRuntime::new(SAMPLE_RATE_48K);
     ref_win.load_graph(graph.clone(), false);
-    let (ref_win_l, ref_win_r) = ref_win.render_offline_window(4.0, 8.0, 2.0);
+    let mut ref_win_l = Vec::new();
+    let mut ref_win_r = Vec::new();
+    ref_win
+        .render_mixer_stems_single_pass(
+            &pre_master_tap,
+            0.0,
+            Some((4.0, 8.0, 2.0)),
+            |_, l, r| {
+                ref_win_l.extend_from_slice(l);
+                ref_win_r.extend_from_slice(r);
+                Ok::<(), Infallible>(())
+            },
+            None,
+        )
+        .unwrap_or_else(|never| match never {});
     assert_eq!(ref_win_l.len(), expected_frames);
 
     // Export 6 stems in 1 line via `export_mixer_stems_single_pass` with warm beat_window.

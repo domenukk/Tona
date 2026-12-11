@@ -258,7 +258,7 @@ fn test_m14_8_ffi_studio_events_lane_workspace_and_device_intent_unification() {
 
     let resp = inst.execute_command(StudioBridgeRequest::DispatchStudioEvent {
         event: StudioDomainEvent::RenameTrack {
-            track_id: String::from("sub"),
+            track_id: String::from("warm_bass"),
             new_name: String::from("sub_bass"),
         },
     });
@@ -276,7 +276,11 @@ fn test_m14_8_ffi_studio_events_lane_workspace_and_device_intent_unification() {
             .workspace_files
             .contains_key("tracks/sub_bass.tona")
     );
-    assert!(!studio_state.workspace_files.contains_key("tracks/sub.tona"));
+    assert!(
+        !studio_state
+            .workspace_files
+            .contains_key("tracks/warm_bass.tona")
+    );
     assert!(
         studio_state
             .changed_files
@@ -316,7 +320,7 @@ fn test_m14_8_ffi_studio_events_lane_workspace_and_device_intent_unification() {
 
     let resp_del = inst.execute_command(StudioBridgeRequest::DispatchStudioEvent {
         event: StudioDomainEvent::DeleteTrack {
-            track_id: String::from("clap"),
+            track_id: String::from("rim"),
         },
     });
     let StudioBridgeResponse::DocumentUpdated {
@@ -326,7 +330,7 @@ fn test_m14_8_ffi_studio_events_lane_workspace_and_device_intent_unification() {
     else {
         panic!("Expected DocumentUpdated after DeleteTrack");
     };
-    assert!(!st_del.workspace_files.contains_key("tracks/clap.tona"));
+    assert!(!st_del.workspace_files.contains_key("tracks/rim.tona"));
     match std::fs::remove_dir_all(&dir) {
         Ok(()) => {}
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}

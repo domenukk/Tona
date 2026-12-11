@@ -33,15 +33,17 @@ const ACTION_BAR_PAD_Y_PX: f32 = 6.0;
 const ACTION_BAR_GAP_PX: f32 = 6.0;
 const ACTION_BAR_RADIUS_PX: f32 = 6.0;
 const ACTION_BAR_BORDER_PX: f32 = 1.5;
-const ACTION_BTN_PAD_X_PX: f32 = 9.0;
+const ACTION_BTN_PAD_X_PX: f32 = 8.0;
 const ACTION_BTN_PAD_Y_PX: f32 = 5.0;
+const ACTION_BTN_ICON_PX: f32 = 12.0;
+const ACTION_BTN_GAP_PX: f32 = 5.0;
 const ACTION_BTN_RADIUS_PX: f32 = 4.5;
-const ACTION_FONT_PX: f32 = 12.5;
+const ACTION_FONT_PX: f32 = 12.0;
 const COUNT_FONT_PX: f32 = 12.0;
 const MIN_HUD_SCALE: f32 = 0.20;
 const MAX_HUD_SCALE: f32 = 5.0;
 const DEFAULT_VIEWPORT_W_PX: f32 = 1600.0;
-const ACTION_BAR_EST_WIDTH_PX: f32 = 368.0;
+const ACTION_BAR_EST_WIDTH_PX: f32 = 340.0;
 const DESTRUCTIVE_TEXT_COLOR_LIGHT: Color = Theme::ACCENT_ERROR;
 const DESTRUCTIVE_TEXT_COLOR_DARK: Color = Color::srgb(0.98, 0.45, 0.42);
 
@@ -83,6 +85,7 @@ fn bar_node(node: Node) -> (Node, SelectionBarBaseNode) {
 fn spawn_action_pill(
     parent: &mut ChildSpawnerCommands,
     font: &Handle<Font>,
+    icon: crate::ui::widgets::svg_icons::SvgIconKind,
     label: &str,
     action: SelectionBarAction,
     text_color: Color,
@@ -93,6 +96,7 @@ fn spawn_action_pill(
             action,
             bar_node(Node {
                 padding: UiRect::axes(Val::Px(ACTION_BTN_PAD_X_PX), Val::Px(ACTION_BTN_PAD_Y_PX)),
+                column_gap: Val::Px(ACTION_BTN_GAP_PX),
                 border_radius: BorderRadius::all(Val::Px(ACTION_BTN_RADIUS_PX)),
                 justify_content: JustifyContent::Center,
                 align_items: AlignItems::Center,
@@ -108,6 +112,26 @@ fn spawn_action_pill(
             ViewVisibility::default(),
         ))
         .with_children(|btn| {
+            let icon_ent = crate::ui::widgets::svg_icons::spawn_svg_icon(
+                btn,
+                icon,
+                ACTION_BTN_ICON_PX,
+                text_color,
+            );
+            let mut cmds = btn.commands();
+            let mut icon_cmd = cmds.entity(icon_ent);
+            icon_cmd.insert((
+                SelectionBarBaseNode(Node {
+                    width: Val::Px(ACTION_BTN_ICON_PX),
+                    height: Val::Px(ACTION_BTN_ICON_PX),
+                    flex_shrink: 0.0,
+                    ..default()
+                }),
+                bevy::camera::visibility::RenderLayers::layer(1),
+            ));
+            if action == SelectionBarAction::Remove {
+                icon_cmd.insert(crate::ui::theme::FixedThemeSurface);
+            }
             btn.spawn((
                 Text::new(label),
                 TextFont {
@@ -185,9 +209,24 @@ pub fn setup_selection_overlays(mut commands: Commands, asset_server: Res<AssetS
             ViewVisibility::default(),
         ))
         .with_children(|bar| {
+            let sel_icon = crate::ui::widgets::svg_icons::spawn_svg_icon(
+                bar,
+                crate::ui::widgets::svg_icons::SvgIconKind::SelectBox,
+                ACTION_BTN_ICON_PX,
+                Theme::INK_SECONDARY,
+            );
+            bar.commands().entity(sel_icon).insert((
+                SelectionBarBaseNode(Node {
+                    width: Val::Px(ACTION_BTN_ICON_PX),
+                    height: Val::Px(ACTION_BTN_ICON_PX),
+                    flex_shrink: 0.0,
+                    ..default()
+                }),
+                bevy::camera::visibility::RenderLayers::layer(1),
+            ));
             bar.spawn((
                 SelectionCountText,
-                Text::new("0 selected"),
+                Text::new("0"),
                 TextFont {
                     font: bevy::text::FontSource::Handle(mono_font),
                     font_size: bevy::text::FontSize::Px(COUNT_FONT_PX),
@@ -207,6 +246,7 @@ pub fn setup_selection_overlays(mut commands: Commands, asset_server: Res<AssetS
             spawn_action_pill(
                 bar,
                 &main_font,
+                crate::ui::widgets::svg_icons::SvgIconKind::GroupCluster,
                 "Group",
                 SelectionBarAction::Group,
                 Theme::INK_PRIMARY,
@@ -214,6 +254,7 @@ pub fn setup_selection_overlays(mut commands: Commands, asset_server: Res<AssetS
             spawn_action_pill(
                 bar,
                 &main_font,
+                crate::ui::widgets::svg_icons::SvgIconKind::UngroupCluster,
                 "Ungroup",
                 SelectionBarAction::Ungroup,
                 Theme::INK_PRIMARY,
@@ -221,6 +262,7 @@ pub fn setup_selection_overlays(mut commands: Commands, asset_server: Res<AssetS
             spawn_action_pill(
                 bar,
                 &main_font,
+                crate::ui::widgets::svg_icons::SvgIconKind::SwapReplace,
                 "Replace",
                 SelectionBarAction::Replace,
                 Theme::INK_PRIMARY,
@@ -228,7 +270,8 @@ pub fn setup_selection_overlays(mut commands: Commands, asset_server: Res<AssetS
             spawn_action_pill(
                 bar,
                 &main_font,
-                "Remove",
+                crate::ui::widgets::svg_icons::SvgIconKind::TrashDelete,
+                "Delete",
                 SelectionBarAction::Remove,
                 DESTRUCTIVE_TEXT_COLOR_LIGHT,
             );
@@ -334,7 +377,11 @@ type ActionBarBtnQuery<'w, 's> = Query<
 type ActionBarIconNodeQuery<'w, 's> = Query<
     'w,
     's,
-    (&'static mut Node, &'static SelectionBarBaseNode),
+    (
+        &'static mut Node,
+        &'static SelectionBarBaseNode,
+        Option<&'static mut crate::ui::widgets::svg_icons::SvgIcon>,
+    ),
     (Without<SelectionActionBar>, Without<SelectionBarAction>),
 >;
 
@@ -431,7 +478,7 @@ pub fn sync_selection_action_bar(
         return;
     }
 
-    let label = format!("{sel_count} selected");
+    let label = format!("{sel_count}");
     for mut txt in &mut count_q {
         if txt.0 != label {
             txt.0.clone_from(&label);
@@ -464,6 +511,7 @@ pub fn sync_selection_action_bar(
         }
         node.width = scale_px(base.0.width, eff);
         node.height = scale_px(base.0.height, eff);
+        node.column_gap = scale_px(base.0.column_gap, eff);
         node.padding = scale_rect(base.0.padding, eff);
         node.border_radius = BorderRadius::all(Val::Px(ACTION_BTN_RADIUS_PX * eff));
         let target_bg = match *inter {
@@ -489,11 +537,16 @@ pub fn sync_selection_action_bar(
                 {
                     tc.0 = remove_text_col;
                 }
+                if let Ok((_, _, Some(mut icon))) = icon_nodes_q.get_mut(child)
+                    && icon.color != remove_text_col
+                {
+                    icon.color = remove_text_col;
+                }
             }
         }
     }
 
-    for (mut icon_node, base) in &mut icon_nodes_q {
+    for (mut icon_node, base, _) in &mut icon_nodes_q {
         icon_node.width = scale_px(base.0.width, eff);
         icon_node.height = scale_px(base.0.height, eff);
     }

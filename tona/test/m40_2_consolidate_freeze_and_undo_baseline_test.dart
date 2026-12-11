@@ -362,24 +362,29 @@ song {
         addTearDown(controller.dispose);
         await controller.initialize(startTelemetryLoop: false);
 
+        final int baselineTrackCount = controller.lens.instruments.length;
         expect(
-          controller.lens.instruments.length,
-          equals(6),
-          reason: 'Initial starter baseline must contain 6 tracks',
+          baselineTrackCount,
+          equals(23),
+          reason:
+              'Initial Neon Arcade 1994 starter baseline must contain 23 tracks',
         );
 
-        // Add 1 track: 6 -> 7
+        // Add 1 track: 23 -> 24
         controller.addTrack('arp_extra', moduleType: 'Saw');
-        expect(controller.lens.instruments.length, equals(7));
+        expect(
+          controller.lens.instruments.length,
+          equals(baselineTrackCount + 1),
+        );
 
-        // Press Ctrl+Z 3 times: 1st restores 6 tracks, 2nd & 3rd stay cleanly at 6 tracks!
+        // Press Ctrl+Z 3 times: 1st restores baseline tracks, 2nd & 3rd stay cleanly at baseline!
         for (int press = 1; press <= 3; press++) {
           controller.undoLastOperation();
           expect(
             controller.lens.instruments.length,
-            equals(6),
+            equals(baselineTrackCount),
             reason:
-                'Ctrl+Z press #$press must stay at 6-track starter baseline, never 0 tracks',
+                'Ctrl+Z press #$press must stay at $baselineTrackCount-track starter baseline, never 0 tracks',
           );
           expect(controller.sourceCode.trim(), isNotEmpty);
         }

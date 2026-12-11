@@ -757,6 +757,22 @@ mod = Lfo(2hz, shape: #sine)
     };
     let joined_done = join_lane_files(&ws_done);
     assert_eq!(format_script(&joined_done), joined_done);
-    let g_done = compile_clean_str(&joined_done);
+    let done_res = compile(&joined_done);
+    let unexpected: Vec<String> = done_res
+        .diagnostics
+        .iter()
+        .filter(|d| {
+            d.severity == SEVERITY_ERROR
+                || (d.severity == SEVERITY_WARNING
+                    && !d.message.contains("W011:")
+                    && d.code != Some(tonalang::types::DiagnosticCode::UnusedModulator))
+        })
+        .map(|d| format!("L{}:C{} [{}] {}", d.line, d.column, d.severity, d.message))
+        .collect();
+    assert!(
+        unexpected.is_empty(),
+        "Unexpected diagnostics after deleting plugin lane: {unexpected:?}\nSource:\n{joined_done}"
+    );
+    let g_done = done_res.graph.expect("compiled graph after delete_lane");
     assert!(g_done.nodes.contains_key("lead_y"));
 }

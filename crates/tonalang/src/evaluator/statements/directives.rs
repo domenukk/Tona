@@ -33,9 +33,110 @@ const CEILING_MAX_DB: f64 = 0.0;
 const CUSTOM_SCALE_CENTS_THRESHOLD: f64 = 24.0;
 const CENTS_PER_SEMITONE: f64 = 100.0;
 
-use crate::evaluator::routing_graph::{
-    CUSTOM_SCALE_PREFIX, TUNING_A4_HZ_KEY, TUNING_SYSTEM_KEY, TuningSystem,
+use crate::{
+    analysis::DeliveryTarget,
+    evaluator::routing_graph::{
+        CUSTOM_SCALE_PREFIX, TUNING_A4_HZ_KEY, TUNING_SYSTEM_KEY, TuningSystem,
+    },
 };
+
+/// `MasterBus` character preset implied by a `mastering:` directive value (numeric `preset`
+/// parameter of the engine master bus).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum MasterCharacterPreset {
+    Auto,
+    Club,
+    Warm,
+    Dynamic,
+    Cinematic,
+    Transparent,
+}
+
+impl MasterCharacterPreset {
+    const fn as_param(self) -> f64 {
+        match self {
+            Self::Auto => 0.0,
+            Self::Club => 1.0,
+            Self::Warm => 2.0,
+            Self::Dynamic => 3.0,
+            Self::Cinematic => 4.0,
+            Self::Transparent => 5.0,
+        }
+    }
+
+    /// Character preset that best serves a genre/delivery gate target when the script does not
+    /// declare its own `master = MasterBus(preset: ...)`.
+    const fn for_target(target: DeliveryTarget) -> Self {
+        match target {
+            DeliveryTarget::Auto | DeliveryTarget::Streaming | DeliveryTarget::Mobile => Self::Auto,
+            DeliveryTarget::Club => Self::Club,
+            DeliveryTarget::DeepHouse
+            | DeliveryTarget::DubTechno
+            | DeliveryTarget::Lofi
+            | DeliveryTarget::BoomBap => Self::Warm,
+            DeliveryTarget::Ambient => Self::Cinematic,
+        }
+    }
+}
+
+/// Fully resolved `mastering:` directive: master processing mode plus the analysis gate target.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct MasteringDirective {
+    /// `mastering: #raw` bypasses master EQ/compression/auto-gain.
+    raw: bool,
+    /// Implied master character preset (ignored when the script declares its own preset).
+    preset: Option<MasterCharacterPreset>,
+    /// Genre/delivery profile used by `tona-render --analyze` tonal and translation gates.
+    target: Option<DeliveryTarget>,
+}
+
+impl MasteringDirective {
+    const CHARACTER_ONLY: &'static [(&'static [&'static str], MasterCharacterPreset)] = &[
+        (
+            &["warm", "analog", "vintage", "retro"],
+            MasterCharacterPreset::Warm,
+        ),
+        (&["dynamic"], MasterCharacterPreset::Dynamic),
+        (
+            &["transparent", "flat", "clean", "reference", "neutral"],
+            MasterCharacterPreset::Transparent,
+        ),
+    ];
+
+    /// Parses a cleaned (lowercase, `#`-stripped) directive value; `None` when unrecognized.
+    fn parse(clean: &str) -> Option<Self> {
+        if clean == DIRECTIVE_VALUE_RAW {
+            return Some(Self {
+                raw: true,
+                preset: None,
+                target: None,
+            });
+        }
+        if clean == DIRECTIVE_VALUE_ON || clean == "default" {
+            return Some(Self {
+                raw: false,
+                preset: Some(MasterCharacterPreset::Auto),
+                target: Some(DeliveryTarget::Auto),
+            });
+        }
+        if let Some((_, preset)) = Self::CHARACTER_ONLY
+            .iter()
+            .find(|(aliases, _)| aliases.iter().any(|a| a.eq_ignore_ascii_case(clean)))
+        {
+            return Some(Self {
+                raw: false,
+                preset: Some(*preset),
+                target: Some(DeliveryTarget::Auto),
+            });
+        }
+        let target = DeliveryTarget::parse_label(clean)?;
+        Some(Self {
+            raw: false,
+            preset: Some(MasterCharacterPreset::for_target(target)),
+            target: Some(target),
+        })
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum ParsedTuningDirective {
@@ -750,31 +851,13 @@ impl Evaluator {
     }
 
     pub(crate) fn apply_mastering_directive(&mut self, clean: &str) -> bool {
-        let (raw, preset, target) = match clean {
-            DIRECTIVE_VALUE_RAW => (true, None, None),
-            DIRECTIVE_VALUE_ON | "default" | "auto" | "streaming" => {
-                (false, Some(0.0), Some("auto"))
-            }
-            "club" | "edm" | "dance" | "electronic" => (false, Some(1.0), Some("club")),
-            "deep_house" | "house" => (false, Some(2.0), Some("deep_house")),
-            "dub_techno" => (false, Some(2.0), Some("dub_techno")),
-            "lofi" | "lo_fi" | "lo-fi" => (false, Some(2.0), Some("lofi")),
-            "boom_bap" | "boombap" => (false, Some(2.0), Some("boom_bap")),
-            "warm" | "analog" | "vintage" | "retro" => (false, Some(2.0), Some("warm")),
-            "dynamic" | "acoustic" | "classical" | "jazz" | "folk" => {
-                (false, Some(3.0), Some("dynamic"))
-            }
-            "cinematic" | "wide" | "ambient" | "soundtrack" => (false, Some(4.0), Some("ambient")),
-            "transparent" | "flat" | "clean" | "reference" | "neutral" => {
-                (false, Some(5.0), Some("auto"))
-            }
-            "mobile" => (false, Some(0.0), Some("mobile")),
-            _ => return false,
+        let Some(resolved) = MasteringDirective::parse(clean) else {
+            return false;
         };
         if !self.opt_out_prescanned {
-            self.mastering_raw = raw;
-            self.mastering_preset = preset;
-            self.mastering_target = target.map(ToString::to_string);
+            self.mastering_raw = resolved.raw;
+            self.mastering_preset = resolved.preset.map(MasterCharacterPreset::as_param);
+            self.mastering_target = resolved.target.map(|t| t.as_str().to_string());
         }
         true
     }

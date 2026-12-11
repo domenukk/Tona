@@ -42,6 +42,7 @@ pub(super) struct HardwareInputProbes<'w, 's> {
     keyboard: Option<MessageReader<'w, 's, KeyboardInput>>,
     mouse_buttons: Option<MessageReader<'w, 's, MouseButtonInput>>,
     mouse_wheel: Option<MessageReader<'w, 's, MouseWheel>>,
+    pinch_gesture: Option<MessageReader<'w, 's, bevy::input::gestures::PinchGesture>>,
     touch: Option<MessageReader<'w, 's, TouchInput>>,
     ime: Option<MessageReader<'w, 's, Ime>>,
     gamepad: Option<MessageReader<'w, 's, GamepadEvent>>,
@@ -54,10 +55,11 @@ impl HardwareInputProbes<'_, '_> {
         let c = drain_any(&mut self.keyboard);
         let d = drain_any(&mut self.mouse_buttons);
         let e = drain_any(&mut self.mouse_wheel);
+        let p = drain_any(&mut self.pinch_gesture);
         let f = drain_any(&mut self.touch);
         let g = drain_any(&mut self.ime);
         let h = drain_any(&mut self.gamepad);
-        a || b || c || d || e || f || g || h
+        a || b || c || d || e || p || f || g || h
     }
 }
 
@@ -90,6 +92,7 @@ pub(super) struct ViewportAndThemeProbes<'w, 's> {
     host_env: Option<Res<'w, crate::responsive::HostEnvironment>>,
     host_insets: Option<Res<'w, crate::responsive::HostInsets>>,
     scale_settings: Option<Res<'w, crate::responsive::VutScaleSettings>>,
+    ui_scale: Option<Res<'w, UiScale>>,
     active_theme: Option<Res<'w, crate::theme::ActiveTheme>>,
     blender: Option<Res<'w, crate::theme::ThemeBlenderRes>>,
     text_dir: Option<Res<'w, crate::responsive::TextDirectionRes>>,
@@ -178,6 +181,10 @@ impl ViewportAndThemeProbes<'_, '_> {
                 .is_some_and(|r| res_mod(r.is_changed(), r.is_added()))
             || self
                 .scale_settings
+                .as_ref()
+                .is_some_and(|r| res_mod(r.is_changed(), r.is_added()))
+            || self
+                .ui_scale
                 .as_ref()
                 .is_some_and(|r| res_mod(r.is_changed(), r.is_added()));
         if vp_dirty {
@@ -511,6 +518,8 @@ pub(super) struct ThrottlerAnimations<'w, 's> {
     low_rate: LowRateBlinkProbes<'w, 's>,
     motion: Option<Res<'w, crate::animations::MotionSettings>>,
     a11y: Option<Res<'w, crate::accessibility::A11yPreferencesRes>>,
+    #[cfg(feature = "svg")]
+    svg_zoom_settle: Option<Res<'w, crate::vector::SvgZoomSettleState>>,
     #[cfg(feature = "glass")]
     glass_cfg: Option<Res<'w, crate::surfaces::GlassConfig>>,
     #[cfg(feature = "glass")]
@@ -595,7 +604,12 @@ impl ThrottlerAnimations<'_, '_> {
             return true;
         }
         #[cfg(feature = "svg")]
-        if crate::vector::any_animated_vector_active(&self.widgets.vectors, policy) {
+        if self
+            .svg_zoom_settle
+            .as_deref()
+            .is_some_and(crate::vector::SvgZoomSettleState::is_settling)
+            || crate::vector::any_animated_vector_active(&self.widgets.vectors, policy)
+        {
             return true;
         }
         if self

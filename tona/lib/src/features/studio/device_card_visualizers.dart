@@ -8,7 +8,6 @@ import 'package:flutter/services.dart' show HardwareKeyboard;
 
 import '../../core/bridge/tona_studio_controller.dart';
 import '../../core/constants/app_constants.dart';
-import '../../core/models/studio_collab_models.dart';
 import '../../core/models/studio_models.dart';
 import '../../core/protocol/studio_protocol.g.dart';
 import '../../core/view_models/device_chain_view_model.dart';

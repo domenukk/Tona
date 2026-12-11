@@ -557,6 +557,16 @@ pub fn update_top_panel_hover_visuals(
             && let Some(children) = children
         {
             for child in children.iter() {
+                if let Ok(mut icon) = svg_q.get_mut(child) {
+                    let want = if enabled {
+                        palette.ink_primary
+                    } else {
+                        disabled_ink
+                    };
+                    if icon.color != want {
+                        icon.color = want;
+                    }
+                }
                 if let Ok((mut tc, is_shortcut)) = edit_lbl_q.get_mut(child) {
                     let want = if !enabled {
                         disabled_ink

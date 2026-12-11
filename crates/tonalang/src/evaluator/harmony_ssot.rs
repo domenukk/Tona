@@ -105,6 +105,14 @@ impl Evaluator {
         let root_id = routing_graph::find_root_generator(target_id, &self.nodes, &self.connections);
         self.harmony_readers.insert(target_id.to_string());
         self.harmony_readers.insert(root_id.clone());
+        if self.current_section_duration.is_some() {
+            let cur_offset = self.current_loop_offset;
+            for (sec_name, &(start, _)) in &self.recorded_sections {
+                if (start - cur_offset).abs() <= 1e-3 {
+                    self.sections_reading_harmony.insert(sec_name.clone());
+                }
+            }
+        }
         if let Some(node) = self.nodes.get_mut(target_id) {
             node.params
                 .insert("reads_harmony".to_string(), serde_json::json!(true));
@@ -471,7 +479,10 @@ impl Evaluator {
             if !self.recorded_sections.is_empty() {
                 let total_song_dur: f64 = self.recorded_sections.values().map(|&(_, d)| d).sum();
                 for (sec_name, &(_start, sec_dur)) in &self.recorded_sections.clone() {
-                    if !self.section_harmonies_by_name.contains_key(sec_name)
+                    let section_checks_top_harmony = self.sections_reading_harmony.is_empty()
+                        || self.sections_reading_harmony.contains(sec_name);
+                    if section_checks_top_harmony
+                        && !self.section_harmonies_by_name.contains_key(sec_name)
                         && (song_tl.length_beats - sec_dur).abs() > 1e-3
                         && (song_tl.length_beats - total_song_dur).abs() > 1e-3
                     {

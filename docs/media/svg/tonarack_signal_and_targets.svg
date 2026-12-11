@@ -1,0 +1,214 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 396" width="960" height="396" role="img" aria-label="TonaRack Signal Routing and Targets">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0D1926"/>
+      <stop offset="100%" stop-color="#112233"/>
+    </linearGradient>
+    <marker id="arrAudio" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#E8623C"/>
+    </marker>
+    <marker id="arrMidi" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#3CC496"/>
+    </marker>
+    <marker id="arrCv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#3898C4"/>
+    </marker>
+    <style>
+      .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', 'SF Mono', ui-monospace, Consolas, monospace; }
+      .title { font-size: 15px; font-weight: 700; fill: #FAF4E8; letter-spacing: 0.6px; }
+      .sub { font-size: 11px; fill: #9FB4C7; }
+      .sec { font-size: 10px; font-weight: 700; fill: #7E97AE; letter-spacing: 1.2px; }
+      .modTitle { font-size: 12.5px; font-weight: 700; fill: #FAF4E8; }
+      .modSub { font-size: 10px; fill: #9FB4C7; }
+      .leg { font-size: 10.5px; font-weight: 600; fill: #FAF4E8; }
+      .tTitle { font-size: 12px; font-weight: 700; fill: #FAF4E8; }
+      .tSub { font-size: 10px; fill: #9FB4C7; }
+    </style>
+  </defs>
+
+  <rect x="2" y="2" width="956" height="392" rx="16" fill="url(#bgGrad)" stroke="#243A52" stroke-width="2"/>
+
+  <!-- Header + Cable Legend -->
+  <g transform="translate(32, 22)">
+    <text x="0" y="14" class="sans title">TONARACK — MODULAR SIGNAL FLOW &amp; RUNTIMES</text>
+    <text x="0" y="30" class="sans sub">Visual Eurorack patching over tonband DSP, running standalone, in WebGL2 browsers, or as VST3 / CLAP</text>
+
+    <!-- Legend Pills -->
+    <g transform="translate(636, 4)">
+      <rect x="0" y="0" width="82" height="22" rx="11" fill="#16293B" stroke="#E8623C" stroke-width="1.2"/>
+      <circle cx="14" cy="11" r="4" fill="#E8623C"/>
+      <text x="25" y="14.5" class="sans leg">Audio</text>
+
+      <rect x="92" y="0" width="76" height="22" rx="11" fill="#16293B" stroke="#3898C4" stroke-width="1.2"/>
+      <circle cx="106" cy="11" r="4" fill="#3898C4"/>
+      <text x="117" y="14.5" class="sans leg">CV Mod</text>
+
+      <rect x="178" y="0" width="82" height="22" rx="11" fill="#16293B" stroke="#3CC496" stroke-width="1.2"/>
+      <circle cx="192" cy="11" r="4" fill="#3CC496"/>
+      <text x="203" y="14.5" class="sans leg">MIDI</text>
+    </g>
+  </g>
+
+  <line x1="32" y1="62" x2="928" y2="62" stroke="#1E3348" stroke-width="1"/>
+
+  <!-- Eurorack Canvas Box -->
+  <rect x="32" y="76" width="896" height="190" rx="12" fill="#0B1622" stroke="#1E344A" stroke-width="1.2"/>
+
+  <!-- Subtle Canvas Grid Dots -->
+  <g fill="#1F364C" opacity="0.65">
+    <circle cx="64" cy="100" r="1.2"/><circle cx="128" cy="100" r="1.2"/><circle cx="192" cy="100" r="1.2"/><circle cx="256" cy="100" r="1.2"/><circle cx="320" cy="100" r="1.2"/><circle cx="384" cy="100" r="1.2"/><circle cx="448" cy="100" r="1.2"/><circle cx="512" cy="100" r="1.2"/><circle cx="576" cy="100" r="1.2"/><circle cx="640" cy="100" r="1.2"/><circle cx="704" cy="100" r="1.2"/><circle cx="768" cy="100" r="1.2"/><circle cx="832" cy="100" r="1.2"/><circle cx="896" cy="100" r="1.2"/>
+    <circle cx="64" cy="242" r="1.2"/><circle cx="128" cy="242" r="1.2"/><circle cx="192" cy="242" r="1.2"/><circle cx="256" cy="242" r="1.2"/><circle cx="320" cy="242" r="1.2"/><circle cx="384" cy="242" r="1.2"/><circle cx="448" cy="242" r="1.2"/><circle cx="512" cy="242" r="1.2"/><circle cx="576" cy="242" r="1.2"/><circle cx="640" cy="242" r="1.2"/><circle cx="704" cy="242" r="1.2"/><circle cx="768" cy="242" r="1.2"/><circle cx="832" cy="242" r="1.2"/><circle cx="896" cy="242" r="1.2"/>
+  </g>
+
+  <!-- Module 1: Sequencer / Keys -->
+  <g transform="translate(52, 94)">
+    <rect width="168" height="90" rx="8" fill="#142536" stroke="#2D4A66" stroke-width="1.3"/>
+    <rect width="168" height="22" rx="8" fill="#1A3248"/>
+    <rect y="14" width="168" height="8" fill="#1A3248"/>
+    <circle cx="14" cy="11" r="3" fill="#3CC496"/>
+    <text x="24" y="15" class="sans modTitle">Sequencer / Keys</text>
+    <!-- Mini step lights -->
+    <g transform="translate(14, 34)">
+      <rect x="0" y="0" width="14" height="10" rx="2" fill="#3CC496"/>
+      <rect x="18" y="0" width="14" height="10" rx="2" fill="#233B52"/>
+      <rect x="36" y="0" width="14" height="10" rx="2" fill="#F4B83A"/>
+      <rect x="54" y="0" width="14" height="10" rx="2" fill="#233B52"/>
+      <rect x="72" y="0" width="14" height="10" rx="2" fill="#3CC496"/>
+      <rect x="90" y="0" width="14" height="10" rx="2" fill="#233B52"/>
+      <rect x="108" y="0" width="14" height="10" rx="2" fill="#E8623C"/>
+      <rect x="126" y="0" width="14" height="10" rx="2" fill="#233B52"/>
+    </g>
+    <text x="14" y="65" class="mono modSub">1/16 &#xB7; Euclid &#xB7; Piano</text>
+    <text x="14" y="80" class="mono modSub">4&#xD7;4 Pads &#xB7; XY Mod</text>
+    <!-- MIDI Out Jack -->
+    <circle cx="168" cy="54" r="5.5" fill="#0D1926" stroke="#3CC496" stroke-width="2"/>
+  </g>
+
+  <!-- Module 2: PolySynth / Wavetable -->
+  <g transform="translate(274, 94)">
+    <rect width="182" height="90" rx="8" fill="#142536" stroke="#2D4A66" stroke-width="1.3"/>
+    <rect width="182" height="22" rx="8" fill="#1A3248"/>
+    <rect y="14" width="182" height="8" fill="#1A3248"/>
+    <circle cx="14" cy="11" r="3" fill="#E8623C"/>
+    <text x="24" y="15" class="sans modTitle">PolySynth / WT</text>
+    <!-- Rotary knobs -->
+    <g transform="translate(24, 48)">
+      <circle cx="0" cy="0" r="10" fill="#0F2030" stroke="#456582" stroke-width="1.5"/>
+      <line x1="0" y1="0" x2="5" y2="-6" stroke="#F4B83A" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="38" cy="0" r="10" fill="#0F2030" stroke="#456582" stroke-width="1.5"/>
+      <line x1="38" y1="0" x2="44" y2="-4" stroke="#E8623C" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="76" cy="0" r="10" fill="#0F2030" stroke="#456582" stroke-width="1.5"/>
+      <line x1="76" y1="0" x2="72" y2="-7" stroke="#3898C4" stroke-width="1.8" stroke-linecap="round"/>
+      <!-- Mini wave -->
+      <path d="M 102 6 L 114 -6 L 114 6 L 126 -6 L 126 6 L 138 -6" fill="none" stroke="#E8623C" stroke-width="1.6"/>
+    </g>
+    <text x="14" y="79" class="mono modSub">Unison &#xB7; FM &#xB7; Wavetable</text>
+    <!-- Jacks -->
+    <circle cx="0" cy="54" r="5.5" fill="#0D1926" stroke="#3CC496" stroke-width="2"/>
+    <circle cx="182" cy="54" r="5.5" fill="#0D1926" stroke="#E8623C" stroke-width="2"/>
+  </g>
+
+  <!-- Module 3: Ladder Filter -->
+  <g transform="translate(510, 94)">
+    <rect width="164" height="90" rx="8" fill="#142536" stroke="#2D4A66" stroke-width="1.3"/>
+    <rect width="164" height="22" rx="8" fill="#1A3248"/>
+    <rect y="14" width="164" height="8" fill="#1A3248"/>
+    <circle cx="14" cy="11" r="3" fill="#3898C4"/>
+    <text x="24" y="15" class="sans modTitle">Ladder Filter</text>
+    <!-- Filter curve -->
+    <path d="M 18 58 L 76 58 C 90 58, 96 36, 104 38 C 112 40, 120 62, 144 64" fill="none" stroke="#3898C4" stroke-width="2" stroke-linecap="round"/>
+    <text x="14" y="79" class="mono modSub">Cutoff &#xB7; Res &#xB7; 12x HIIR</text>
+    <!-- Jacks -->
+    <circle cx="0" cy="54" r="5.5" fill="#0D1926" stroke="#E8623C" stroke-width="2"/>
+    <circle cx="82" cy="90" r="5.5" fill="#0D1926" stroke="#3898C4" stroke-width="2"/>
+    <circle cx="164" cy="54" r="5.5" fill="#0D1926" stroke="#E8623C" stroke-width="2"/>
+  </g>
+
+  <!-- Module 4: Reverb / Limiter / Out -->
+  <g transform="translate(728, 94)">
+    <rect width="180" height="90" rx="8" fill="#142536" stroke="#2D4A66" stroke-width="1.3"/>
+    <rect width="180" height="22" rx="8" fill="#1A3248"/>
+    <rect y="14" width="180" height="8" fill="#1A3248"/>
+    <circle cx="14" cy="11" r="3" fill="#F4B83A"/>
+    <text x="24" y="15" class="sans modTitle">FX &amp; Master Out</text>
+    <!-- Stereo VU meters -->
+    <g transform="translate(16, 36)">
+      <rect x="0" y="0" width="112" height="7" rx="3" fill="#0C1824"/>
+      <rect x="0" y="0" width="84" height="7" rx="3" fill="#3CC496"/>
+      <rect x="84" y="0" width="16" height="7" rx="2" fill="#F4B83A"/>
+      <rect x="0" y="12" width="112" height="7" rx="3" fill="#0C1824"/>
+      <rect x="0" y="12" width="78" height="7" rx="3" fill="#3CC496"/>
+      <rect x="78" y="12" width="14" height="7" rx="2" fill="#F4B83A"/>
+      <text x="122" y="15" class="mono modSub">L/R</text>
+    </g>
+    <text x="14" y="79" class="mono modSub">Reverb &#xB7; Limiter &#xB7; Bus</text>
+    <circle cx="0" cy="54" r="5.5" fill="#0D1926" stroke="#E8623C" stroke-width="2"/>
+    <circle cx="90" cy="90" r="4.5" fill="#0D1926" stroke="#F4B83A" stroke-width="1.6"/>
+  </g>
+
+  <!-- Bottom Rack Row: Modulator + Spectrum Visualizer -->
+  <g transform="translate(274, 206)">
+    <rect width="182" height="44" rx="8" fill="#142536" stroke="#2D4A66" stroke-width="1.2"/>
+    <path d="M 14 28 Q 24 10, 34 22 T 54 22" fill="none" stroke="#3898C4" stroke-width="2" stroke-linecap="round"/>
+    <text x="64" y="20" class="sans modTitle">LFO / ADSR</text>
+    <text x="64" y="34" class="mono modSub">Control-rate CV</text>
+    <circle cx="182" cy="22" r="5" fill="#0D1926" stroke="#3898C4" stroke-width="2"/>
+  </g>
+
+  <g transform="translate(728, 206)">
+    <rect width="180" height="44" rx="8" fill="#142536" stroke="#2D4A66" stroke-width="1.2"/>
+    <!-- Mini FFT bars -->
+    <g transform="translate(14, 12)">
+      <rect x="0" y="14" width="4" height="10" rx="1" fill="#F4B83A"/>
+      <rect x="7" y="8" width="4" height="16" rx="1" fill="#F4B83A"/>
+      <rect x="14" y="3" width="4" height="21" rx="1" fill="#E8623C"/>
+      <rect x="21" y="10" width="4" height="14" rx="1" fill="#F4B83A"/>
+      <rect x="28" y="6" width="4" height="18" rx="1" fill="#3CC496"/>
+      <rect x="35" y="15" width="4" height="9" rx="1" fill="#3898C4"/>
+    </g>
+    <text x="64" y="20" class="sans modTitle">Visualizer</text>
+    <text x="64" y="34" class="mono modSub">32-Band Log FFT</text>
+    <circle cx="90" cy="0" r="4.5" fill="#0D1926" stroke="#F4B83A" stroke-width="1.6"/>
+  </g>
+
+  <!-- Eurorack Cables (natural sag Bezier) -->
+  <!-- MIDI: Seq -> PolySynth -->
+  <path d="M 226 148 C 242 164, 254 164, 268 148" fill="none" stroke="#3CC496" stroke-width="2.6" marker-end="url(#arrMidi)"/>
+  <!-- Audio: PolySynth -> Filter -->
+  <path d="M 462 148 C 478 166, 490 166, 504 148" fill="none" stroke="#E8623C" stroke-width="2.6" marker-end="url(#arrAudio)"/>
+  <!-- Audio: Filter -> FX/Out -->
+  <path d="M 680 148 C 696 166, 708 166, 722 148" fill="none" stroke="#E8623C" stroke-width="2.6" marker-end="url(#arrAudio)"/>
+  <!-- CV: LFO -> Filter Cutoff -->
+  <path d="M 462 228 C 534 228, 592 222, 592 191" fill="none" stroke="#3898C4" stroke-width="2.4" marker-end="url(#arrCv)"/>
+  <!-- Meter tap: FX -> Visualizer -->
+  <path d="M 818 189 L 818 201" fill="none" stroke="#F4B83A" stroke-width="1.8" stroke-dasharray="3 2"/>
+
+  <!-- Bottom Row: 4 Deployment Targets -->
+  <text x="32" y="290" class="sans sec">BUILD TARGETS &amp; EXTERNAL PLUGIN HOSTING</text>
+  <g transform="translate(32, 300)">
+    <rect x="0" y="0" width="212" height="72" rx="9" fill="#142536" stroke="#28425B"/>
+    <rect x="0" y="0" width="212" height="3.5" rx="2" fill="#E8623C"/>
+    <text x="14" y="26" class="sans tTitle">Native Desktop</text>
+    <text x="14" y="44" class="mono tSub">tonarack_bin &#xB7; CPAL</text>
+    <text x="14" y="60" class="sans tSub">Light Aluminum / Dark Obsidian</text>
+
+    <rect x="228" y="0" width="212" height="72" rx="9" fill="#142536" stroke="#28425B"/>
+    <rect x="228" y="0" width="212" height="3.5" rx="2" fill="#3898C4"/>
+    <text x="242" y="26" class="sans tTitle">Browser WebGL2</text>
+    <text x="242" y="44" class="mono tSub">out/tonarack_bg.wasm</text>
+    <text x="242" y="60" class="sans tSub">Desktop &amp; mobile touch layout</text>
+
+    <rect x="456" y="0" width="212" height="72" rx="9" fill="#142536" stroke="#28425B"/>
+    <rect x="456" y="0" width="212" height="3.5" rx="2" fill="#F4B83A"/>
+    <text x="470" y="26" class="sans tTitle">VST3 &amp; CLAP Export</text>
+    <text x="470" y="44" class="mono tSub">Single cdylib binary</text>
+    <text x="470" y="60" class="sans tSub">MIT / Apache-2.0 (zero GPL)</text>
+
+    <rect x="684" y="0" width="212" height="72" rx="9" fill="#142536" stroke="#28425B"/>
+    <rect x="684" y="0" width="212" height="3.5" rx="2" fill="#3CC496"/>
+    <text x="698" y="26" class="sans tTitle">SHM Plugin Host</text>
+    <text x="698" y="44" class="mono tSub">VST3 &#xB7; CLAP &#xB7; AudioUnit</text>
+    <text x="698" y="60" class="sans tSub">Crash-isolated child daemons</text>
+  </g>
+</svg>

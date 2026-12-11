@@ -733,9 +733,7 @@ def test_two_sided_control_gate_rejects_negative_and_positive_failures(
         work = tmp_path / f"work_{fail_mode}"
         work.mkdir()
         calls, fail_runner = _make_control_runner(fail_mode)
-        backend = CliBackend(
-            CLI_BIN, work, fail_runner, lambda _: None, TEST_MODEL
-        )
+        backend = CliBackend(CLI_BIN, work, fail_runner, lambda _: None, TEST_MODEL)
         rep = ab_command(
             Session(backend, 1), clip_a, clip_b, AbOptions(trials_per_order=1)
         )
@@ -932,7 +930,9 @@ def test_genre_command_returns_ok_exit_zero_regardless_of_subjective_vote(
         sleeper=lambda _: None,
     )
     assert code == ExitCode.OK
-    assert all("deep house" in p and "classic 1990s US deep house" in p for p in seen_prompts)
+    assert all(
+        "deep house" in p and "classic 1990s US deep house" in p for p in seen_prompts
+    )
     saved = json.loads(out_json.read_text(encoding="utf-8"))
     assert saved["status"] == "ok"
     assert saved["votes_yes"] == 1
@@ -948,9 +948,7 @@ def test_genre_command_returns_ok_exit_zero_regardless_of_subjective_vote(
         return _completed(stdout=_envelope(_genre_payload(False, 2)))
 
     rep = genre_command(
-        Session(
-            CliBackend(CLI_BIN, work, zero_runner, lambda _: None, TEST_MODEL), 1
-        ),
+        Session(CliBackend(CLI_BIN, work, zero_runner, lambda _: None, TEST_MODEL), 1),
         clip,
         GenreOptions(genre="dub techno", trials=2, control=ControlMode.OFF),
     )

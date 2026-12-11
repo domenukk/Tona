@@ -3,12 +3,15 @@
 //! Hygiene checks (clipping, DC, clicks) cannot tell a dull, muddy or narrow mix from a
 //! balanced one. This module turns the analyzer's per-bin power spectrum into octave-band
 //! levels relative to 1 kHz and flags mixes whose high-frequency tilt, low-mid build-up, air
-//! or stereo width fall outside streaming-mix limits. Pink noise measures 0 dB in every band
-//! and a 0 dB/oct slope. Limits mirror `scripts/tonal_balance.py` (`TonalTarget.AUTO`).
+//! or stereo width fall outside the limits of the selected [`DeliveryTarget`]. Pink noise
+//! measures 0 dB in every band and a 0 dB/oct slope. Limits mirror `TONAL_THRESHOLDS` in
+//! `scripts/tonal_balance.py` so the Rust and Python gates agree for every target.
 
 use alloc::{format, string::String, vec::Vec};
 
 use serde::{Deserialize, Serialize};
+
+use super::device_translation::DeliveryTarget;
 
 /// Octave-band centre frequencies in Hz.
 pub const OCTAVE_CENTERS_HZ: [f32; 9] = [
@@ -32,6 +35,87 @@ pub const MAX_LOW_MID_EXCESS_DB: f32 = 6.0;
 pub const MIN_AIR_REL_DB: f32 = -20.0;
 /// Narrowest acceptable side/mid RMS ratio.
 pub const MIN_STEREO_WIDTH: f32 = 0.25;
+
+/// Per-target tonal balance limits (mirrors `TonalThresholds` in `scripts/tonal_balance.py`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct TonalThresholds {
+    /// Steepest acceptable falling 1-8 kHz slope (dB/oct) before `Dull`.
+    pub min_hf_slope_db_per_oct: f32,
+    /// Steepest acceptable rising 1-8 kHz slope (dB/oct) before `Harsh`.
+    pub max_hf_slope_db_per_oct: f32,
+    /// Largest acceptable 250-500 Hz excess over 1-2 kHz (dB) before `Muddy`.
+    pub max_low_mid_excess_db: f32,
+    /// Lowest acceptable 16 kHz band level relative to 1 kHz (dB) before `NoAir`.
+    pub min_air_rel_db: f32,
+    /// Narrowest acceptable side/mid RMS ratio before `Narrow`.
+    pub min_stereo_width: f32,
+}
+
+impl TonalThresholds {
+    /// Constructs a threshold profile.
+    #[must_use]
+    pub const fn new(
+        min_hf_slope_db_per_oct: f32,
+        max_hf_slope_db_per_oct: f32,
+        max_low_mid_excess_db: f32,
+        min_air_rel_db: f32,
+        min_stereo_width: f32,
+    ) -> Self {
+        Self {
+            min_hf_slope_db_per_oct,
+            max_hf_slope_db_per_oct,
+            max_low_mid_excess_db,
+            min_air_rel_db,
+            min_stereo_width,
+        }
+    }
+
+    /// Streaming / `auto` limits: the strictest general-purpose profile.
+    pub const STREAMING: Self = Self::new(
+        MIN_HF_SLOPE_DB_PER_OCT,
+        MAX_HF_SLOPE_DB_PER_OCT,
+        MAX_LOW_MID_EXCESS_DB,
+        MIN_AIR_REL_DB,
+        MIN_STEREO_WIDTH,
+    );
+    /// Club / PA limits: same tilt as streaming, mono-safe narrower stereo allowed.
+    pub const CLUB: Self = Self::new(
+        MIN_HF_SLOPE_DB_PER_OCT,
+        MAX_HF_SLOPE_DB_PER_OCT,
+        6.5,
+        MIN_AIR_REL_DB,
+        0.15,
+    );
+    /// Mobile limits: least low-mid tolerance, narrow stereo allowed.
+    pub const MOBILE: Self = Self::new(-4.5, 1.0, 5.0, -30.0, 0.15);
+    /// Ambient / cinematic limits: dark, wide, dynamic.
+    pub const AMBIENT: Self = Self::new(-7.0, 1.5, 8.0, -34.0, 0.30);
+    /// Deep house limits: warm, rolled-off top end.
+    pub const DEEP_HOUSE: Self = Self::new(-5.5, 1.5, 7.5, -24.0, 0.15);
+    /// Dub techno limits: dark, filtered, mono-centred.
+    pub const DUB_TECHNO: Self = Self::new(-6.0, 1.5, 8.0, -28.0, 0.20);
+    /// Lo-fi limits: tape roll-off and narrow imaging are stylistic.
+    pub const LOFI: Self = Self::new(-6.5, 1.0, 8.0, -32.0, 0.15);
+    /// Boom bap limits: dusty samples, firm low mids.
+    pub const BOOM_BAP: Self = Self::new(-5.5, 1.5, 7.0, -28.0, 0.15);
+}
+
+impl DeliveryTarget {
+    /// Octave-band tonal limits for this target (`Auto` uses the streaming profile).
+    #[must_use]
+    pub const fn tonal_thresholds(self) -> TonalThresholds {
+        match self {
+            Self::Auto | Self::Streaming => TonalThresholds::STREAMING,
+            Self::Club => TonalThresholds::CLUB,
+            Self::Mobile => TonalThresholds::MOBILE,
+            Self::Ambient => TonalThresholds::AMBIENT,
+            Self::DeepHouse => TonalThresholds::DEEP_HOUSE,
+            Self::DubTechno => TonalThresholds::DUB_TECHNO,
+            Self::Lofi => TonalThresholds::LOFI,
+            Self::BoomBap => TonalThresholds::BOOM_BAP,
+        }
+    }
+}
 
 /// A tonal defect found by [`measure_tonal_balance`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -126,24 +210,24 @@ impl TonalBalance {
     }
 }
 
-/// Measures tonal balance from per-bin power (`bin_power[k]` at `k * freq_per_bin` Hz).
+/// Measures tonal balance from per-bin power (`bin_power[k]` at `k * freq_per_bin` Hz) against
+/// the streaming (`auto`) profile.
 #[must_use]
 pub fn measure_tonal_balance(
     bin_power: &[f64],
     freq_per_bin: f64,
     stereo_width: f32,
 ) -> TonalBalance {
-    measure_tonal_balance_for_target(bin_power, freq_per_bin, stereo_width, None)
+    measure_tonal_balance_for_target(bin_power, freq_per_bin, stereo_width, DeliveryTarget::Auto)
 }
 
-/// Measures tonal balance against an optional genre/delivery target (`deep_house`, `dub_techno`,
-/// `lofi`, `boom_bap`, `club`, `ambient`, `mobile`, `streaming`, or `auto`).
+/// Measures tonal balance against the limits of a genre/delivery [`DeliveryTarget`].
 #[must_use]
 pub fn measure_tonal_balance_for_target(
     bin_power: &[f64],
     freq_per_bin: f64,
     stereo_width: f32,
-    target: Option<&str>,
+    target: DeliveryTarget,
 ) -> TonalBalance {
     let absolute: Vec<(f32, f64)> = OCTAVE_CENTERS_HZ
         .iter()
@@ -177,7 +261,7 @@ pub fn measure_tonal_balance_for_target(
         low_mid_excess_db,
         air_rel_db,
         stereo_width,
-        target,
+        target.tonal_thresholds(),
     );
     TonalBalance {
         band_levels_rel_db: absolute
@@ -191,68 +275,22 @@ pub fn measure_tonal_balance_for_target(
     }
 }
 
-fn target_thresholds(target: Option<&str>) -> (f32, f32, f32, f32, f32) {
-    let clean = target
-        .unwrap_or("auto")
-        .trim()
-        .trim_start_matches('#')
-        .trim_start_matches(':');
-    if clean.eq_ignore_ascii_case("deep_house") || clean.eq_ignore_ascii_case("house") {
-        (-5.5, 1.5, 7.5, -24.0, 0.15)
-    } else if clean.eq_ignore_ascii_case("dub_techno") {
-        (-6.0, 1.5, 8.0, -28.0, 0.20)
-    } else if clean.eq_ignore_ascii_case("lofi")
-        || clean.eq_ignore_ascii_case("lo_fi")
-        || clean.eq_ignore_ascii_case("lo-fi")
-    {
-        (-6.5, 1.0, 8.0, -32.0, 0.15)
-    } else if clean.eq_ignore_ascii_case("boom_bap") || clean.eq_ignore_ascii_case("boombap") {
-        (-5.5, 1.5, 7.0, -28.0, 0.15)
-    } else if clean.eq_ignore_ascii_case("club")
-        || clean.eq_ignore_ascii_case("edm")
-        || clean.eq_ignore_ascii_case("dance")
-        || clean.eq_ignore_ascii_case("electronic")
-    {
-        (
-            MIN_HF_SLOPE_DB_PER_OCT,
-            MAX_HF_SLOPE_DB_PER_OCT,
-            6.5,
-            MIN_AIR_REL_DB,
-            0.15,
-        )
-    } else if clean.eq_ignore_ascii_case("mobile") {
-        (-4.5, 1.0, 5.0, -30.0, 0.15)
-    } else if clean.eq_ignore_ascii_case("ambient")
-        || clean.eq_ignore_ascii_case("cinematic")
-        || clean.eq_ignore_ascii_case("wide")
-        || clean.eq_ignore_ascii_case("soundtrack")
-    {
-        (-7.0, 1.5, 8.0, -34.0, 0.30)
-    } else {
-        (
-            MIN_HF_SLOPE_DB_PER_OCT,
-            MAX_HF_SLOPE_DB_PER_OCT,
-            MAX_LOW_MID_EXCESS_DB,
-            MIN_AIR_REL_DB,
-            MIN_STEREO_WIDTH,
-        )
-    }
-}
-
 fn classify_for_target(
     hf_slope: f32,
     low_mid_excess: f32,
     air_rel: f32,
     stereo_width: f32,
-    target: Option<&str>,
+    limits: TonalThresholds,
 ) -> Vec<TonalIssue> {
-    let (min_slope, max_slope, max_low_mid, min_air, min_width) = target_thresholds(target);
     let checks = [
-        (hf_slope < min_slope, TonalIssue::Dull),
-        (hf_slope > max_slope, TonalIssue::Harsh),
-        (low_mid_excess > max_low_mid, TonalIssue::Muddy),
-        (air_rel < min_air, TonalIssue::NoAir),
-        (stereo_width < min_width, TonalIssue::Narrow),
+        (hf_slope < limits.min_hf_slope_db_per_oct, TonalIssue::Dull),
+        (hf_slope > limits.max_hf_slope_db_per_oct, TonalIssue::Harsh),
+        (
+            low_mid_excess > limits.max_low_mid_excess_db,
+            TonalIssue::Muddy,
+        ),
+        (air_rel < limits.min_air_rel_db, TonalIssue::NoAir),
+        (stereo_width < limits.min_stereo_width, TonalIssue::Narrow),
     ];
     checks
         .iter()

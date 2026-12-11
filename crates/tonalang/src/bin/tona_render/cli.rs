@@ -42,6 +42,10 @@ OPTIONS:
     -b, --bit-depth <16|24|32f>   Output PCM/float bit depth for WAV/FLAC (default: 24)
     -a, --analyze                 Run loudness, spectral, 4-device translation, and artifact analysis
     --analyze-json <PATH>         Write pretty AudioAnalysisReport JSON to <PATH> (implies --analyze)
+    --target <TARGET>             Genre/delivery gate profile for --analyze and --compare-reference
+                                  (auto, streaming, club, mobile, ambient, deep_house, dub_techno,
+                                  lofi, boom_bap, or a genre alias such as synthwave, vaporwave,
+                                  chiptune, hip_hop, cinematic, pop); overrides the script's `mastering:`
     --compare-reference <AUDIO>   Compare rendered master bar-by-bar against a reference audio file
     --reference-offset <SECS>     Exact start offset (seconds) into --compare-reference (default: 0.0)
     --auto-align                  Auto-align --compare-reference onset (mutually exclusive with --reference-offset)
@@ -109,6 +113,8 @@ pub struct CliOptions {
     pub bit_depth: BitDepth,
     pub analyze: bool,
     pub analyze_json: Option<PathBuf>,
+    /// Explicit `--target` gate profile; `None` defers to the script's `mastering:` directive.
+    pub delivery_target: Option<tonalang::analysis::DeliveryTarget>,
     pub compare_reference: Option<PathBuf>,
     pub reference_offset_secs: Option<f64>,
     pub auto_align: bool,
@@ -157,6 +163,7 @@ impl CliOptions {
             bit_depth: DEFAULT_CLI_BIT_DEPTH,
             analyze: false,
             analyze_json: None,
+            delivery_target: None,
             compare_reference: None,
             reference_offset_secs: None,
             auto_align: false,
@@ -384,6 +391,20 @@ fn parse_video_window_or_ref_flag(
         "--pull-models" => opts.pull_models = true,
         "--offline" => opts.offline = true,
         "--strict" => opts.strict = true,
+        "--target" => {
+            let s = take_str_arg(args, i, "--target").ok_or(ExitCode::FAILURE)?;
+            opts.delivery_target = Some(s.parse().map_err(|e: String| {
+                eprintln!("Error: {e}");
+                ExitCode::FAILURE
+            })?);
+        }
+        other if other.starts_with("--target=") => {
+            let raw = &other["--target=".len()..];
+            opts.delivery_target = Some(raw.parse().map_err(|e: String| {
+                eprintln!("Error: {e}");
+                ExitCode::FAILURE
+            })?);
+        }
         "--missing" => {
             let s = take_str_arg(args, i, "--missing").ok_or(ExitCode::FAILURE)?;
             opts.missing_policy = tonalang::capabilities::MissingPolicy::parse(s).map_err(|e| {

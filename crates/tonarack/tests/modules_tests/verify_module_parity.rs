@@ -27,6 +27,7 @@ const AUDIO_ENGINE_UI_EXEMPTIONS: &[&str] = &[
     "shm",           // Shared-memory transport helper
     "shm_sink",      // Internal shared-memory sink node, no dedicated UI panel
     "spatial",       // Temporarily exempt until UI module is created
+    "spatial_3d",    // Spatial 3D binaural emitter DSP node, no dedicated UI panel yet
     "spectral_balancer", // DSP mastering module, no dedicated UI panel
     "tuning_helpers", // Shared tuning utilities, not a node
     "video_out",     // Video output node, no dedicated UI panel

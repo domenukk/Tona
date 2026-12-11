@@ -955,12 +955,7 @@ preset GranularCloudPad = Granular(resample(PolySynth(voices: 4, waveform: #pad,
         let expected = "\
 preset GranularCloudPad = Granular(
     resample(
-        PolySynth(
-            voices: 4,
-            waveform: #pad,
-            slop: 0.24,
-            cutoff: 2.8khz,
-        ),
+        PolySynth(voices: 4, waveform: #pad, slop: 0.24, cutoff: 2.8khz),
         dur: 1bar,
         notes: [C4:1bar],
     ),
@@ -970,13 +965,7 @@ preset GranularCloudPad = Granular(
     gain: 0.5,
 )
     .chorus(#dimension, mix: 0.22)
-    .reverb(
-        #hall,
-        decay: 2.8s,
-        damp: 0.42,
-        er_level: 0.2,
-        mix: 0.28,
-    )
+    .reverb(#hall, decay: 2.8s, damp: 0.42, er_level: 0.2, mix: 0.28)
 ";
         let pass1 = tona_fmt(src);
         assert_eq!(pass1, expected);

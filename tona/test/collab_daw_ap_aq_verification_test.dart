@@ -6,6 +6,7 @@ import 'package:tona/src/core/bridge/web_audio/web_audio_driver.dart';
 import 'package:tona/src/features/arranger/sample_timeline_clip_view.dart';
 
 import 'test_font_loader.dart';
+import 'test_starter_fixtures.dart';
 
 class _SilentWebAudioDriver extends WebAudioDriver {
   @override
@@ -209,6 +210,7 @@ void main() {
         final controller = TonaStudioController(
           bridge: TonaRustBridge.open(),
           webAudioDriver: _SilentWebAudioDriver(),
+          initialScript: kCompactSixTrackGrooveScript,
         );
         addTearDown(controller.dispose);
         await controller.initialize(

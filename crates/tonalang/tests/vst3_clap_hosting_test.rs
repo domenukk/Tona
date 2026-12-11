@@ -205,7 +205,7 @@ diva = Clap("dummy_clap.clap")
 }
 "#;
 
-    let res = compile(script);
+    let res = compile_with_missing_policy(script, MissingPolicy::Replace);
     let graph = res
         .graph
         .unwrap_or_else(|| panic!("Graph must be compiled: {:?}", res.diagnostics));
@@ -272,7 +272,7 @@ lfo * 0.3 -> diva.param("cutoff")
 }
 "#;
 
-    let res = compile(script);
+    let res = compile_with_missing_policy(script, MissingPolicy::Replace);
     let graph = res.graph.unwrap_or_else(|| {
         panic!(
             "Script with named plugin parameter access must compile: {:?}",
@@ -431,7 +431,7 @@ lfo * 0.5 -> vst.gain
 }
 "#;
 
-    let res = compile(script);
+    let res = compile_with_missing_policy(script, MissingPolicy::Replace);
     let graph = res.graph.unwrap_or_else(|| {
         panic!(
             "LFO-modulated VST3 script must compile: {:?}",

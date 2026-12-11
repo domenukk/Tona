@@ -1,6 +1,7 @@
 //! M14.3 End-to-End Verification: Canonical `SPEC.md` Syntax, `tona_fmt` Idempotence,
 //! Zero Diagnostics, Mix Linter Cleanliness, Studio-Grade Audio Fidelity, and 100/100
-//! Multi-Device Translation Across All 13 Built-In Studio Presets.
+//! Multi-Device Translation Across All 14 Built-In Studio Presets (each graded under the
+//! delivery target its `mastering:` directive declares, with no per-preset exemptions).
 
 use tonalang::{
     analysis::AudioAnalyzer, compile, format_script, presets::get_presets, runtime::AudioRuntime,
@@ -342,8 +343,8 @@ fn evaluate_multi_device_translation(
 }
 
 #[test]
-fn test_all_13_presets_canonical_spec_syntax_and_studio_grade_audio_fidelity() {
-    const LOFI_VAPORWAVE_PRESET_ID: &str = "neon_arcade_1994_vaporwave";
+fn test_all_14_presets_canonical_spec_syntax_and_studio_grade_audio_fidelity() {
+    const STUDIO_GRADE: &str = "PASSED (Studio Grade)";
     let presets = get_presets();
     assert_eq!(presets.len(), 14, "Expected all 14 built-in studio presets");
 
@@ -409,26 +410,16 @@ fn test_all_13_presets_canonical_spec_syntax_and_studio_grade_audio_fidelity() {
 
         // 4. Offline render achieves PASSED (Studio Grade) and 100/100 multi-device translation
         let bpm = graph.bpm;
+        let target = graph.delivery_target();
         let mut rt = AudioRuntime::new(SAMPLE_RATE);
         rt.load_graph(graph, false);
         let (left, right) = rt.render_offline(RENDER_DURATION_SECS);
-        let report = analyzer.analyze(&left, &right, bpm);
+        let report = analyzer.analyze_for_target(&left, &right, bpm, target);
         let intro_max_jump = max_mono_step_jump(&left, &right);
 
-        let is_lofi_vaporwave = p.id == LOFI_VAPORWAVE_PRESET_ID;
-        let intro_verdict_ok = if is_lofi_vaporwave {
-            report.verdict().starts_with("PASSED")
-                && report.diagnostics.iter().all(|d| {
-                    d.starts_with("PASS:")
-                        || d.starts_with("TONAL: dull")
-                        || d.starts_with("TONAL: no_air")
-                })
-        } else {
-            report.verdict() == "PASSED (Studio Grade)"
-        };
-        if !intro_verdict_ok {
+        if report.verdict() != STUDIO_GRADE {
             failures.push(format!(
-                "Preset '{}' verdict '{}' failed quality gate: {:?}",
+                "Preset '{}' verdict '{}' (target: {target}) failed quality gate: {:?}",
                 p.id,
                 report.verdict(),
                 report.diagnostics
@@ -490,21 +481,11 @@ fn test_all_13_presets_canonical_spec_syntax_and_studio_grade_audio_fidelity() {
             drop_start + DROP_WINDOW_BEATS,
             DROP_WARM_TAIL_BEATS,
         );
-        let drop_report = analyzer.analyze(&drop_left, &drop_right, bpm);
+        let drop_report = analyzer.analyze_for_target(&drop_left, &drop_right, bpm, target);
         let drop_max_jump = max_mono_step_jump(&drop_left, &drop_right);
-        let drop_verdict_ok = if is_lofi_vaporwave {
-            drop_report.verdict().starts_with("PASSED")
-                && drop_report.diagnostics.iter().all(|d| {
-                    d.starts_with("PASS:")
-                        || d.starts_with("TONAL: dull")
-                        || d.starts_with("TONAL: no_air")
-                })
-        } else {
-            drop_report.verdict() == "PASSED (Studio Grade)"
-        };
-        if !drop_verdict_ok {
+        if drop_report.verdict() != STUDIO_GRADE {
             failures.push(format!(
-                "Preset '{}' drop verdict '{}' failed quality gate: {:?}",
+                "Preset '{}' drop verdict '{}' (target: {target}) failed quality gate: {:?}",
                 p.id,
                 drop_report.verdict(),
                 drop_report.diagnostics

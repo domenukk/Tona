@@ -18,7 +18,7 @@ use crate::{
         constants::{
             EVENT_AUTOMATE, EVENT_CHORD_OFF, EVENT_NOTE_GLIDE, EVENT_NOTE_OFF, EVENT_NOTE_ON,
             MODULE_DRUM_MACHINE, PARAM_DURATION_BEATS, PARAM_GAIN, PARAM_MUTED, PARAM_NOTE,
-            PARAM_TARGET_ID, PARAM_VELOCITY,
+            PARAM_TARGET_ID, PARAM_VELOCITY, is_master_sink_node,
         },
     },
 };
@@ -31,7 +31,6 @@ pub const STEP_16TH_BEATS: f64 = 0.25;
 pub const STEPS_PER_BAR: usize = 16;
 const STEPS_PER_BEAT: usize = 4;
 const STEP_TIE_TOKEN: &str = "~";
-const MASTER_SINK_IDS: [&str; 3] = ["__automix", "master", "out"];
 const AUTO_FX_NODE_IDS: [&str; 3] = ["__auto_reverb", "__auto_delay", "__auto_delay_hp"];
 const BASS_MEDIAN_MIDI_CEILING: u8 = 52;
 const PAD_MIN_MEAN_DURATION_BEATS: f64 = 1.5;
@@ -354,7 +353,7 @@ pub fn build_isolated_track_graph(
         .filter(|c| {
             !c.is_modulation
                 && active_set.contains(c.source_id.as_str())
-                && matches!(c.target_id.as_str(), "__automix" | "out" | "master")
+                && is_master_sink_node(&c.target_id)
         })
         .map(|c| c.source_id.clone())
         .collect();
@@ -681,15 +680,43 @@ fn tail_has_audible_upstream(graph: &CompiledGraph, tail_id: &str) -> bool {
     false
 }
 
+fn collect_master_chain_nodes(graph: &CompiledGraph) -> BTreeSet<&str> {
+    let mut chain: BTreeSet<&str> = BTreeSet::new();
+    for id in graph.nodes.keys() {
+        if is_master_sink_node(id.as_str()) {
+            chain.insert(id.as_str());
+        }
+    }
+    let mut grew = true;
+    while grew {
+        grew = false;
+        for conn in &graph.connections {
+            if !conn.is_modulation
+                && conn.target_param.is_none()
+                && chain.contains(conn.source_id.as_str())
+                && chain.insert(conn.target_id.as_str())
+            {
+                grew = true;
+            }
+        }
+    }
+    chain
+}
+
 /// Identifies every active mixer channel feeding the master mix bus (`--stems <DIR>`, `F-08`).
 #[must_use]
 pub fn classify_mixer_channel_stems(graph: &CompiledGraph) -> Vec<MixerChannelStem> {
+    let master_chain = collect_master_chain_nodes(graph);
     let mut by_channel: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for conn in &graph.connections {
+        let target_is_master = is_master_sink_node(conn.target_id.as_str())
+            || master_chain.contains(conn.target_id.as_str());
+        let source_is_master = is_master_sink_node(conn.source_id.as_str())
+            || master_chain.contains(conn.source_id.as_str());
         if conn.is_modulation
             || conn.target_param.is_some()
-            || !MASTER_SINK_IDS.contains(&conn.target_id.as_str())
-            || MASTER_SINK_IDS.contains(&conn.source_id.as_str())
+            || !target_is_master
+            || source_is_master
             || conn.source_id.starts_with("__")
         {
             continue;
@@ -719,6 +746,7 @@ pub fn build_isolated_mixer_channel_graph(
     graph: &CompiledGraph,
     channel: &MixerChannelStem,
 ) -> CompiledGraph {
+    let master_chain = collect_master_chain_nodes(graph);
     let tail_set: BTreeSet<&str> = channel.tail_node_ids.iter().map(String::as_str).collect();
     let mut isolated = graph.clone();
     for auto_fx in AUTO_FX_NODE_IDS {
@@ -730,10 +758,14 @@ pub fn build_isolated_mixer_channel_graph(
         {
             return false;
         }
+        let target_is_master = is_master_sink_node(conn.target_id.as_str())
+            || master_chain.contains(conn.target_id.as_str());
+        let source_is_master = is_master_sink_node(conn.source_id.as_str())
+            || master_chain.contains(conn.source_id.as_str());
         if !conn.is_modulation
             && conn.target_param.is_none()
-            && MASTER_SINK_IDS.contains(&conn.target_id.as_str())
-            && !MASTER_SINK_IDS.contains(&conn.source_id.as_str())
+            && target_is_master
+            && !source_is_master
         {
             return tail_set.contains(conn.source_id.as_str());
         }

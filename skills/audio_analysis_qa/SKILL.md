@@ -46,6 +46,9 @@ python3 scripts/analyze_audio.py render.wav --device-check --target auto
 # 3. Mobile phone speaker and mono downmix audit:
 python3 scripts/analyze_audio.py render.wav --device-check --target mobile
 
+# 3b. Genre-aware gate (same aliases as the Tona `mastering:` directive and `tona-render --target`):
+python3 scripts/analyze_audio.py render.wav --device-check --target vaporwave
+
 # 4. Output machine-readable JSON:
 python3 scripts/analyze_audio.py render.wav --device-check --json --out report.json
 

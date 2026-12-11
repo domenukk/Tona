@@ -11,7 +11,7 @@ use crate::{
     signals::SignalCommandsExt,
     style::{HasModifier, Modifier},
     theme::TactilePalette,
-    touch::{TouchGestureArena, is_touch_visible, logical_node_rect},
+    touch::{TouchGestureArena, is_touch_visible, window_node_rect},
     widget::Widget,
     widgets::UserManipulating,
 };
@@ -395,6 +395,7 @@ type XyPadControlQuery<'w, 's> = Query<
 
 fn apply_xypad_touches(
     touches: &Touches,
+    ui_scale: Option<&UiScale>,
     mut arena: Option<&mut TouchGestureArena>,
     mut focus_manager: Option<&mut FocusManager>,
     pads: &mut XyPadControlQuery<'_, '_>,
@@ -414,7 +415,7 @@ fn apply_xypad_touches(
         let (Some(ugt), Some(computed)) = (ugt_opt, computed_opt) else {
             continue;
         };
-        let Some((top_left, logical_size)) = logical_node_rect(computed, ugt) else {
+        let Some((top_left, logical_size)) = window_node_rect(computed, ugt, ui_scale) else {
             continue;
         };
         let matched = touches.iter().find(|touch| {
@@ -550,6 +551,7 @@ fn apply_xypad_keyboard(
 )]
 pub fn handle_xypad_touch_and_keyboard(
     touches: Option<Res<'_, Touches>>,
+    ui_scale: Option<Res<'_, UiScale>>,
     mut arena: Option<ResMut<'_, TouchGestureArena>>,
     keyboard: Option<Res<'_, ButtonInput<KeyCode>>>,
     mut focus_manager: Option<ResMut<'_, FocusManager>>,
@@ -577,6 +579,7 @@ pub fn handle_xypad_touch_and_keyboard(
     if has_touch && let Some(t) = touches.as_deref() {
         apply_xypad_touches(
             t,
+            ui_scale.as_deref(),
             arena.as_deref_mut(),
             focus_manager.as_deref_mut(),
             &mut pads,

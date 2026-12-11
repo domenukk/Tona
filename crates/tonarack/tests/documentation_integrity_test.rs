@@ -119,6 +119,7 @@ fn test_documentation_integrity() {
                 && file_stem != "note_to_frequency"
                 && file_stem != "dj_stem_mixer"
                 && file_stem != "sequencer"
+                && file_stem != "spatial_3d"
             {
                 doc_files.insert(file_stem);
             }

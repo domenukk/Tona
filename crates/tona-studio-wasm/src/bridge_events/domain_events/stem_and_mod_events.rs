@@ -980,9 +980,9 @@ song {
         );
         assert_eq!(resp_fmt["status"], "error");
         assert!(
-            worker.core.state().code_text.contains("#intro 4bars")
-                && worker.core.state().code_text.contains("#drop 4bars"),
-            "previous valid script with #intro/#drop must remain intact"
+            worker.core.state().code_text.contains("#vhs_intro 2bars")
+                && worker.core.state().code_text.contains("#pump_groove 8bars"),
+            "previous valid starter script must remain intact"
         );
 
         let (resp_verb, mutated_verb) =
@@ -992,13 +992,13 @@ song {
             "apply_ui_mutated_code_verbatim must reject UI mutation introducing Unknown section errors"
         );
         assert_eq!(resp_verb["status"], "error");
-        assert!(worker.core.state().code_text.contains("#intro 4bars"));
+        assert!(worker.core.state().code_text.contains("#vhs_intro 2bars"));
 
         // Direct verbatim code typing (`load_script`) remains permissive so live diagnostics show.
         let (_, typed_mutated) =
             worker.apply_mutated_code_verbatim(String::from(broken_missing_sections));
         assert!(typed_mutated);
-        assert!(!worker.core.state().code_text.contains("#intro 4bars"));
+        assert!(!worker.core.state().code_text.contains("#vhs_intro 2bars"));
 
         // When starting from an already-broken script, UI mutations that add *more* errors are rejected.
         let even_more_broken = r#"bpm: 128
@@ -1022,7 +1022,27 @@ song {
     #[test]
     fn crossfade_roundtrips_cleanly_through_wasm_undo_and_redo() {
         let mut worker = WasmStudioWorker::new();
-        worker.apply_mutated_code_verbatim(String::from(tonalang::DEFAULT_INITIAL_SCRIPT));
+        let two_section_script = "\
+bpm: 124
+root: C3
+scale: #minor
+
+hat = Drum(#hat_closed)
+
+#intro 4bars {
+    hat [x _ x _  x _ x _  x _ x _  x _ x _]
+}
+
+#drop 4bars {
+    hat [x x x x  x x x x  x x x x  x x x x]
+}
+
+song {
+    #intro
+    #drop
+}
+";
+        worker.apply_mutated_code_verbatim(String::from(two_section_script));
         let (_, applied) = worker.execute_bridge_command(
             &BridgeCommandRequest {
                 cmd: String::from("dispatch_studio_event"),

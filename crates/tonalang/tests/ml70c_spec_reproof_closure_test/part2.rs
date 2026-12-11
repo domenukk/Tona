@@ -346,8 +346,8 @@ fn rf08_all_spec_and_grammar_tona_blocks_compile_and_pass_tona_fmt_check() {
     let grammar_blocks = extract_fenced_tona_blocks(&grammar_content);
     assert_eq!(
         spec_blocks.len(),
-        27,
-        "Expected 27 fenced ```tona blocks in SPEC.md"
+        28,
+        "Expected 28 fenced ```tona blocks in SPEC.md"
     );
     assert_eq!(
         grammar_blocks.len(),
@@ -441,7 +441,7 @@ fn rf09_spec_clarity_headings_flm_rvq_preservation_and_zero_contradictions() {
 preset Rhodes = PolySynth(waveform: #tine_piano)
 "#;
     assert_eq!(format_script(doc_preset), doc_preset);
-    let ornaments = "lead.arp(\n    Cm9,\n    1/16,\n    mode: #updown,\n    octaves: 2,\n)\nsnare.roll(16, dur: 2bars).vel(0.3 -> 1)\n";
+    let ornaments = "lead.arp(Cm9, 1/16, mode: #updown, octaves: 2)\nsnare.roll(16, dur: 2bars).vel(0.3 -> 1)\n";
     assert_eq!(format_script(ornaments), ornaments);
 }
 

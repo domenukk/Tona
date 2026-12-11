@@ -449,6 +449,8 @@ void main() {
 
           await tester.tap(editorField);
           await tester.pumpAndSettle();
+          controller.focusScriptAtLineAndBroadcast(1);
+          await tester.pumpAndSettle();
 
           // 1. Trigger Ctrl+Space -> opens floating autocomplete popup
           await tester.sendKeyDownEvent(LogicalKeyboardKey.control);

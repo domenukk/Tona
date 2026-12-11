@@ -9,10 +9,11 @@ use super::{
     DEFAULT_VIEWPORT_WIDTH, GridKeybedContainer, HEADER_PILL_BG, HEADER_PILL_HOVER_BG,
     HEADER_PILL_PRESSED_BG, KEYBOARD_BORDER_RADIUS, KEYBOARD_BORDER_WIDTH, KEYBOARD_BOTTOM_OFFSET,
     KeyboardBaseFont, KeyboardBaseNode, KeyboardChordModeButton, KeyboardChordModeText,
-    KeyboardCloseButton, KeyboardHeaderPill, KeyboardHoldButton, KeyboardHoldText,
-    KeyboardLayoutModeButton, KeyboardLayoutModeText, KeyboardOctaveButton, KeyboardOctaveText,
-    KeyboardToggleButton, PIANO_BLACK_NOTE_BASE, PIANO_WHITE_NOTE_BASE, PianoKeybedContainer,
-    VirtualKey, VirtualKeyboardMode, VirtualKeyboardRoot, resting_key_colors,
+    KeyboardCloseButton, KeyboardHeaderPill, KeyboardHoldButton, KeyboardHoldIcon,
+    KeyboardHoldText, KeyboardLayoutModeButton, KeyboardLayoutModeIcon, KeyboardLayoutModeText,
+    KeyboardOctaveButton, KeyboardOctaveText, KeyboardToggleButton, PIANO_BLACK_NOTE_BASE,
+    PIANO_WHITE_NOTE_BASE, PianoKeybedContainer, VirtualKey, VirtualKeyboardMode,
+    VirtualKeyboardRoot, resting_key_colors,
 };
 use crate::ui::{keybindings::TextInputOrModalGuard, theme::Theme};
 
@@ -117,15 +118,23 @@ type PadsToggleQuery<'w, 's> = Query<
     ),
 >;
 
+type KeyboardModeContainerQueries<'w, 's> = (
+    PianoToggleQuery<'w, 's>,
+    GridToggleQuery<'w, 's>,
+    PadsToggleQuery<'w, 's>,
+);
+
 /// Cycles between `Piano`, `Grid`, `Keys` (full-width piano), and `Pads` (full-width 4×4 MPC pads).
 pub fn handle_keyboard_mode_toggle(
     btn_q: Query<&Interaction, (Changed<Interaction>, With<KeyboardLayoutModeButton>)>,
     window_q: Query<&Window, With<bevy::window::PrimaryWindow>>,
     mut root_q: Query<&mut VirtualKeyboardMode, With<VirtualKeyboardRoot>>,
-    mut piano_q: PianoToggleQuery,
-    mut grid_q: GridToggleQuery,
-    mut pads_q: PadsToggleQuery,
+    (mut piano_q, mut grid_q, mut pads_q): KeyboardModeContainerQueries,
     mut label_q: Query<&mut Text, With<KeyboardLayoutModeText>>,
+    mut mode_icon_q: Query<
+        &mut crate::ui::widgets::svg_icons::SvgIcon,
+        With<KeyboardLayoutModeIcon>,
+    >,
 ) {
     if !btn_q.iter().any(|i| *i == Interaction::Pressed) {
         return;
@@ -170,6 +179,17 @@ pub fn handle_keyboard_mode_toggle(
         }
         for mut t in &mut label_q {
             **t = next_mode.label().to_string();
+        }
+        let next_icon = match next_mode {
+            VirtualKeyboardMode::PadsOnly | VirtualKeyboardMode::Grid => {
+                crate::ui::widgets::svg_icons::SvgIconKind::PadsGrid
+            }
+            VirtualKeyboardMode::Piano | VirtualKeyboardMode::KeysOnly => {
+                crate::ui::widgets::svg_icons::SvgIconKind::PianoKeys
+            }
+        };
+        for mut icon in &mut mode_icon_q {
+            icon.kind = next_icon;
         }
     }
 }
@@ -242,6 +262,8 @@ type KeyLabelTextQuery<'w, 's> = Query<
 pub struct KeyboardControlTextParams<'w, 's> {
     oct_txt_q: OctaveTextQuery<'w, 's>,
     hold_txt_q: HoldTextQuery<'w, 's>,
+    hold_icon_q:
+        Query<'w, 's, &'static mut crate::ui::widgets::svg_icons::SvgIcon, With<KeyboardHoldIcon>>,
     chord_txt_q: ChordTextQuery<'w, 's>,
     key_q: Query<'w, 's, (&'static VirtualKey, &'static Children)>,
     key_txt_q: KeyLabelTextQuery<'w, 's>,
@@ -364,6 +386,11 @@ pub fn handle_keyboard_performance_controls(
             }
             if col.0 != target_col {
                 col.0 = target_col;
+            }
+        }
+        for mut icon in &mut text_params.hold_icon_q {
+            if icon.color != target_col {
+                icon.color = target_col;
             }
         }
     }

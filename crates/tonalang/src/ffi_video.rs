@@ -66,9 +66,12 @@ pub(crate) fn handle_export_video(
         let rel = if track_id.starts_with("tracks/") {
             track_id.clone()
         } else {
-            format!("tracks/{track_id}.vs")
+            format!("tracks/{track_id}.tona")
         };
-        effective_ws_files.entry(rel).or_insert_with(|| src.clone());
+        let alt_vs = format!("tracks/{track_id}.vs");
+        if !effective_ws_files.contains_key(&rel) && !effective_ws_files.contains_key(&alt_vs) {
+            effective_ws_files.insert(rel, src.clone());
+        }
     }
     let effective_source = crate::ffi_offline_render::recompose_workspace_source_for_export(
         &state.source,

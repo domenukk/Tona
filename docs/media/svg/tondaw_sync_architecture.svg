@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 404" width="960" height="404" role="img" aria-label="Tondaw Bidirectional Sync Architecture">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0D1926"/>
+      <stop offset="100%" stop-color="#112233"/>
+    </linearGradient>
+    <marker id="arrGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#F4B83A"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#3898C4"/>
+    </marker>
+    <marker id="arrCoral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 1 1 L 9 5 L 1 9 z" fill="#E8623C"/>
+    </marker>
+    <style>
+      .sans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+      .mono { font-family: 'JetBrains Mono', 'SF Mono', ui-monospace, Consolas, monospace; }
+      .title { font-size: 15px; font-weight: 700; fill: #FAF4E8; letter-spacing: 0.6px; }
+      .sub { font-size: 11px; fill: #9FB4C7; }
+      .sec { font-size: 10px; font-weight: 700; fill: #7E97AE; letter-spacing: 1.2px; }
+      .pill { font-size: 11px; font-weight: 600; fill: #FAF4E8; }
+      .cardTitle { font-size: 12.5px; font-weight: 700; fill: #FAF4E8; }
+      .cardSub { font-size: 10px; fill: #9FB4C7; }
+      .syncLbl { font-size: 10px; font-weight: 600; fill: #F4B83A; }
+    </style>
+  </defs>
+
+  <rect x="2" y="2" width="956" height="400" rx="16" fill="url(#bgGrad)" stroke="#243A52" stroke-width="2"/>
+
+  <!-- Header -->
+  <g transform="translate(32, 22)">
+    <text x="0" y="14" class="sans title">TONDAW — BIDIRECTIONAL VISUAL + .TONA ARCHITECTURE</text>
+    <text x="0" y="30" class="sans sub">Thin Flutter UI shell over shared Rust crates with byte-exact .tona sync across browser and native audio</text>
+  </g>
+  <line x1="32" y1="62" x2="928" y2="62" stroke="#1E3348" stroke-width="1"/>
+
+  <!-- Top Layer: Flutter Visual Shell -->
+  <g transform="translate(32, 74)">
+    <rect width="896" height="74" rx="11" fill="#142536" stroke="#2D4A66" stroke-width="1.3"/>
+    <text x="16" y="20" class="sans sec">FLUTTER UI SHELL (THIN PRESENTATION LAYER)</text>
+    <g transform="translate(16, 30)">
+      <rect x="0" y="0" width="134" height="32" rx="7" fill="#0F2030" stroke="#E8623C"/>
+      <text x="67" y="20" text-anchor="middle" class="sans pill">Arrangement</text>
+
+      <rect x="146" y="0" width="134" height="32" rx="7" fill="#0F2030" stroke="#F4B83A"/>
+      <text x="213" y="20" text-anchor="middle" class="sans pill">Piano Roll</text>
+
+      <rect x="292" y="0" width="134" height="32" rx="7" fill="#0F2030" stroke="#3CC496"/>
+      <text x="359" y="20" text-anchor="middle" class="sans pill">Drum / Euclid</text>
+
+      <rect x="438" y="0" width="134" height="32" rx="7" fill="#0F2030" stroke="#3898C4"/>
+      <text x="505" y="20" text-anchor="middle" class="sans pill">Device Rack</text>
+
+      <rect x="584" y="0" width="134" height="32" rx="7" fill="#0F2030" stroke="#1B6B93"/>
+      <text x="651" y="20" text-anchor="middle" class="sans pill">Mix &amp; LUFS</text>
+
+      <rect x="730" y="0" width="134" height="32" rx="7" fill="#0F2030" stroke="#E8623C"/>
+      <text x="797" y="20" text-anchor="middle" class="sans pill">Video Stage</text>
+    </g>
+  </g>
+
+  <!-- Bidirectional Sync Indicators -->
+  <line x1="178" y1="152" x2="178" y2="184" stroke="#F4B83A" stroke-width="2" marker-start="url(#arrGold)" marker-end="url(#arrGold)"/>
+  <text x="190" y="172" class="mono syncLbl">Surgical Byte-Span Patch</text>
+
+  <line x1="480" y1="152" x2="480" y2="184" stroke="#F4B83A" stroke-width="2" marker-start="url(#arrGold)" marker-end="url(#arrGold)"/>
+  <text x="492" y="172" class="mono syncLbl">Protocol SSOT</text>
+
+  <line x1="782" y1="152" x2="782" y2="184" stroke="#F4B83A" stroke-width="2" marker-start="url(#arrGold)" marker-end="url(#arrGold)"/>
+  <text x="668" y="172" class="mono syncLbl">Peer Cursors &amp; AI</text>
+
+  <!-- Middle Layer: Shared Rust Core -->
+  <g transform="translate(32, 188)">
+    <!-- Box 1: AST Lens -->
+    <rect x="0" y="0" width="286" height="86" rx="10" fill="#142536" stroke="#F4B83A" stroke-width="1.4"/>
+    <text x="16" y="24" class="sans cardTitle">Surgical AST Lens &amp; .tona</text>
+    <text x="16" y="42" class="mono cardSub">tonalang::lens</text>
+    <text x="16" y="60" class="sans cardSub">Preserves comments &amp; user layout</text>
+    <text x="16" y="74" class="sans cardSub">Bar-quantized safe hot-reload</text>
+
+    <!-- Box 2: Studio Core & Store -->
+    <rect x="305" y="0" width="286" height="86" rx="10" fill="#142536" stroke="#1B6B93" stroke-width="1.4"/>
+    <text x="321" y="24" class="sans cardTitle">Studio Core &amp; Project Store</text>
+    <text x="321" y="42" class="mono cardSub">tona-studio-core &#xB7; project-store</text>
+    <text x="321" y="60" class="sans cardSub">O(1) Undo &#xB7; CRC32 WAL &#xB7; Sample CAS</text>
+    <text x="321" y="74" class="sans cardSub">Autogenerated Dart protocol bounds</text>
+
+    <!-- Box 3: Server Collab & AI -->
+    <rect x="610" y="0" width="286" height="86" rx="10" fill="#142536" stroke="#3CC496" stroke-width="1.4"/>
+    <text x="626" y="24" class="sans cardTitle">Multiplayer &amp; AI Co-Producer</text>
+    <text x="626" y="42" class="mono cardSub">tona-server &#xB7; ferrisLM / agy-bridge</text>
+    <text x="626" y="60" class="sans cardSub">Diamond Span-OT &#xB7; Selective undo</text>
+    <text x="626" y="74" class="sans cardSub">Compile-checked AI patch diff cards</text>
+  </g>
+
+  <!-- Connectors Middle -> Bottom -->
+  <path d="M 178 274 L 178 290 L 782 290 L 782 274" fill="none" stroke="#2D4A66" stroke-width="1.6"/>
+  <line x1="480" y1="274" x2="480" y2="290" stroke="#2D4A66" stroke-width="1.6"/>
+  <path d="M 250 290 L 250 306" fill="none" stroke="#3898C4" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <path d="M 710 290 L 710 306" fill="none" stroke="#E8623C" stroke-width="2" marker-end="url(#arrCoral)"/>
+
+  <!-- Bottom Layer: Dual Backends -->
+  <g transform="translate(32, 310)">
+    <rect x="0" y="0" width="436" height="72" rx="10" fill="#152B40" stroke="#3898C4" stroke-width="1.5"/>
+    <text x="16" y="24" class="sans cardTitle">Browser Runtime (WASM + AudioWorklet)</text>
+    <text x="16" y="42" class="mono cardSub">tona-studio-wasm &#xB7; tonband-wasm</text>
+    <text x="16" y="58" class="sans cardSub">Web Worker compiler &#xB7; Zero-alloc Worklet &#xB7; OPFS / IndexedDB</text>
+
+    <rect x="460" y="0" width="436" height="72" rx="10" fill="#152B40" stroke="#E8623C" stroke-width="1.5"/>
+    <text x="476" y="24" class="sans cardTitle">Native Desktop &amp; Mobile (FFI + CPAL)</text>
+    <text x="476" y="42" class="mono cardSub">tona-studio-native &#xB7; dart:ffi</text>
+    <text x="476" y="58" class="sans cardSub">CPAL duplex audio &#xB7; midir MIDI clock &#xB7; VST3 / CLAP / AU host</text>
+  </g>
+</svg>

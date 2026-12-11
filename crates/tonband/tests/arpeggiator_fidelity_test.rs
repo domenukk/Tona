@@ -9,6 +9,9 @@ use tonband::{
 mod harness;
 use harness::TestHarness;
 
+const TEST_ARP_RATE_HZ: f32 = 25.0; // Within [0.1, 32.0] Hz -> 1764 samples/step at 44.1 kHz
+const SAMPLES_PER_STEP_AT_44100: usize = 1764;
+
 fn extract_note_ons(outputs: &[DataValue]) -> Vec<u8> {
     let mut notes = vec![];
     if let Some(midi) = outputs.first().and_then(|v| v.as_midi()) {
@@ -29,7 +32,7 @@ fn test_arpeggiator_up_mode() {
     let mut node = ArpeggiatorNode::default();
 
     node.set_parameter("mode", harness.create_control(0.0)); // Up
-    node.set_parameter("rate", harness.create_control(100.0)); // 100 Hz = 441 samples/step
+    node.set_parameter("rate", harness.create_control(TEST_ARP_RATE_HZ)); // 25 Hz = 1764 samples/step
     node.set_parameter("gate", harness.create_control(0.5));
     node.set_parameter("octaves", harness.create_control(1.0));
 
@@ -85,7 +88,7 @@ fn test_arpeggiator_up_mode() {
         tonband::graph::GraphNode::process_buffer(
             &mut node,
             batch,
-            441 * 4,
+            SAMPLES_PER_STEP_AT_44100 * 4,
             &mut harness.pool,
             &ctx,
         )
@@ -107,7 +110,7 @@ fn test_arpeggiator_down_mode() {
     let mut node = ArpeggiatorNode::default();
 
     node.set_parameter("mode", harness.create_control(1.0)); // Down
-    node.set_parameter("rate", harness.create_control(100.0));
+    node.set_parameter("rate", harness.create_control(TEST_ARP_RATE_HZ));
     node.set_parameter("gate", harness.create_control(0.5));
     node.set_parameter("octaves", harness.create_control(1.0));
 
@@ -163,7 +166,7 @@ fn test_arpeggiator_down_mode() {
         tonband::graph::GraphNode::process_buffer(
             &mut node,
             batch,
-            441 * 4,
+            SAMPLES_PER_STEP_AT_44100 * 4,
             &mut harness.pool,
             &ctx,
         )
@@ -185,7 +188,7 @@ fn test_arpeggiator_updown_mode() {
     let mut node = ArpeggiatorNode::default();
 
     node.set_parameter("mode", harness.create_control(2.0)); // UpDown
-    node.set_parameter("rate", harness.create_control(100.0));
+    node.set_parameter("rate", harness.create_control(TEST_ARP_RATE_HZ));
     node.set_parameter("gate", harness.create_control(0.5));
     node.set_parameter("octaves", harness.create_control(1.0));
 
@@ -241,7 +244,7 @@ fn test_arpeggiator_updown_mode() {
         tonband::graph::GraphNode::process_buffer(
             &mut node,
             batch,
-            441 * 5,
+            SAMPLES_PER_STEP_AT_44100 * 5,
             &mut harness.pool,
             &ctx,
         )
@@ -264,7 +267,7 @@ fn test_arpeggiator_chord_mode() {
     let mut node = ArpeggiatorNode::default();
 
     node.set_parameter("mode", harness.create_control(5.0)); // Chord
-    node.set_parameter("rate", harness.create_control(100.0));
+    node.set_parameter("rate", harness.create_control(TEST_ARP_RATE_HZ));
     node.set_parameter("gate", harness.create_control(0.5));
     node.set_parameter("octaves", harness.create_control(1.0));
 
@@ -320,7 +323,7 @@ fn test_arpeggiator_chord_mode() {
         tonband::graph::GraphNode::process_buffer(
             &mut node,
             batch,
-            441 * 2,
+            SAMPLES_PER_STEP_AT_44100 * 2,
             &mut harness.pool,
             &ctx,
         )
@@ -348,7 +351,7 @@ fn test_arpeggiator_as_played_mode() {
     let mut node = ArpeggiatorNode::default();
 
     node.set_parameter("mode", harness.create_control(4.0)); // AsPlayed
-    node.set_parameter("rate", harness.create_control(100.0));
+    node.set_parameter("rate", harness.create_control(TEST_ARP_RATE_HZ));
     node.set_parameter("gate", harness.create_control(0.5));
     node.set_parameter("octaves", harness.create_control(1.0));
 
@@ -405,7 +408,7 @@ fn test_arpeggiator_as_played_mode() {
         tonband::graph::GraphNode::process_buffer(
             &mut node,
             batch,
-            441 * 4,
+            SAMPLES_PER_STEP_AT_44100 * 4,
             &mut harness.pool,
             &ctx,
         )

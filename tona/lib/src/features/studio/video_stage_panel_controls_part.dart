@@ -125,13 +125,14 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
 
   Widget _buildVideoControlsAndParams(TonaVideoStageState stage) {
     final studioTheme = _effectiveStudioTheme;
+    final bool isCompactDropdownRow = MediaQuery.sizeOf(context).width < 768.0;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(10.0, 6.0, 10.0, 10.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Wrap(
-            spacing: 12.0,
+            spacing: isCompactDropdownRow ? 8.0 : 12.0,
             runSpacing: 6.0,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
@@ -216,12 +217,18 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
         (isLightMode && activeColor.computeLuminance() > 0.22)
             ? Color.lerp(activeColor, const Color(0xFF0F172A), 0.62)!
             : activeColor;
+    final double viewportW = MediaQuery.sizeOf(context).width;
+    final isTouchTablet =
+        StudioViewportTier.fromWidth(viewportW) != StudioViewportTier.expanded;
+    final bool isCompactDropdownRow = viewportW < 768.0;
     return Row(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
         ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 46.0),
+          constraints: BoxConstraints(
+            minWidth: isCompactDropdownRow ? 0.0 : 46.0,
+          ),
           child: Align(
             alignment: Alignment.centerLeft,
             child: GestureDetector(
@@ -279,7 +286,7 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
                     (T item) => PopupMenuItem<T>(
                       key: Key('${keyPrefix}_${idOf(item)}'),
                       value: item,
-                      height: 30.0,
+                      height: isTouchTablet ? 38.0 : 30.0,
                       child: Text(
                         labelOf(item),
                         style: TextStyle(
@@ -302,8 +309,11 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
                   )
                   .toList(growable: false),
           child: Container(
-            height: 30.0,
-            padding: const EdgeInsets.symmetric(horizontal: 10.0),
+            height: isTouchTablet ? 36.0 : 30.0,
+            padding: EdgeInsets.symmetric(
+              horizontal:
+                  isCompactDropdownRow ? 8.0 : (isTouchTablet ? 12.0 : 10.0),
+            ),
             decoration: BoxDecoration(
               color: studioTheme.interactiveSurface,
               borderRadius: BorderRadius.circular(5.0),
@@ -596,11 +606,11 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
     final isLightMode = _isLightControlTheme(studioTheme);
     final activeCyan =
         isLightMode ? const Color(0xFF0369A1) : AppConstants.accentCyan;
-    final isTouchCompact = MediaQuery.sizeOf(context).width < 1100.0;
-    final tileHeight = isTouchCompact ? 38.0 : 32.0;
-    const double minTileWidth = 204.0;
-    const double colGap = 14.0;
-    const double rowGap = 4.0;
+    final isTouchTablet =
+        StudioViewportTier.fromWidth(MediaQuery.sizeOf(context).width) !=
+        StudioViewportTier.expanded;
+    final double minTileWidth = isTouchTablet ? 220.0 : 204.0;
+    final int maxCols = isTouchTablet ? 2 : 3;
     return ValueListenableBuilder<List<double>>(
       valueListenable: _shaderParamsNotifier,
       builder: (BuildContext context, List<double> liveParams, _) {
@@ -608,12 +618,18 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
           builder: (BuildContext _, BoxConstraints constraints) {
             final maxW =
                 constraints.maxWidth.isFinite ? constraints.maxWidth : 440.0;
+            final bool roomyTouch = isTouchTablet && maxW >= 600.0;
+            final double tileHeight =
+                isTouchTablet ? (roomyTouch ? 46.0 : 44.0) : 32.0;
+            final double colGap = roomyTouch ? 20.0 : 14.0;
+            final double rowGap =
+                isTouchTablet ? (roomyTouch ? 8.0 : 6.0) : 4.0;
             final cols = math
                 .max(1, ((maxW + colGap) / (minTileWidth + colGap)).floor())
-                .clamp(1, 3);
+                .clamp(1, maxCols);
             final tileWidth = ((maxW - (cols - 1) * colGap) / cols).clamp(
               140.0,
-              320.0,
+              isTouchTablet ? 440.0 : 320.0,
             );
             Widget buildGroup(List<int> indices) => Wrap(
               spacing: colGap,
@@ -628,6 +644,7 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
                             : kDefaultVideoShaderParams[i],
                     tileWidth: tileWidth,
                     tileHeight: tileHeight,
+                    isTouchTablet: isTouchTablet,
                     studioTheme: studioTheme,
                     isLightMode: isLightMode,
                     activeCyan: activeCyan,
@@ -646,8 +663,8 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
                     onTap: _toggleAdvancedShaderFx,
                     borderRadius: BorderRadius.circular(5.0),
                     child: Container(
-                      height: 24.0,
-                      padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                      height: isTouchTablet ? 36.0 : 24.0,
+                      padding: const EdgeInsets.symmetric(horizontal: 6.0),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
@@ -655,7 +672,7 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
                             _showAdvancedShaderFx
                                 ? TonaIcon.chevronDown
                                 : TonaIcon.chevronRight,
-                            size: 11.0,
+                            size: isTouchTablet ? 12.0 : 11.0,
                             color: studioTheme.secondaryText,
                             excludeSemantics: true,
                           ),
@@ -664,7 +681,7 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
                             'FX & Transitions',
                             style: TextStyle(
                               fontFamily: AppConstants.monoFontFamily,
-                              fontSize: 10.0,
+                              fontSize: isTouchTablet ? 11.0 : 10.0,
                               height: 1.0,
                               fontWeight: FontWeight.w700,
                               fontFeatures: const <FontFeature>[
@@ -679,7 +696,7 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
                   ),
                 ),
                 if (_showAdvancedShaderFx) ...<Widget>[
-                  const SizedBox(height: 4.0),
+                  SizedBox(height: isTouchTablet ? 8.0 : 4.0),
                   buildGroup(_kSecondaryShaderParamIndices),
                 ],
               ],
@@ -695,21 +712,13 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
     required double curVal,
     required double tileWidth,
     required double tileHeight,
+    required bool isTouchTablet,
     required StudioThemeData studioTheme,
     required bool isLightMode,
     required Color activeCyan,
   }) {
-    final label = _kShaderParamShortLabels[index];
     final paramName = _kShaderParamNames[index];
     final defaultVal = kDefaultVideoShaderParams[index];
-    final isZero = curVal <= 0.005;
-    final sliderAccent = isZero ? studioTheme.secondaryText : activeCyan;
-    final trackBg =
-        isLightMode ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A);
-    final tickColor =
-        isLightMode
-            ? const Color(0xFF64748B).withValues(alpha: 0.55)
-            : Colors.white.withValues(alpha: 0.28);
     final (Key? labelKey, Key? badgeKey, Key? sliderKey) = switch (index) {
       VideoShaderParamIndices.bloom => (
         const Key('video_macro_label_badge_bloom'),
@@ -723,139 +732,28 @@ extension _VideoStagePanelControlsExt on _VideoStagePanelState {
       ),
       _ => (null, null, null),
     };
-    final Widget labelWidget = Container(
-      key: Key('shader_param_label_badge_p$index'),
-      height: 22.0,
-      constraints: const BoxConstraints(minWidth: 54.0, minHeight: 20.0),
-      padding: const EdgeInsets.symmetric(horizontal: 2.0),
-      decoration: BoxDecoration(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(5.0),
-      ),
-      alignment: Alignment.centerLeft,
-      child: Text(
-        label,
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.clip,
-        style: TextStyle(
-          fontFamily: AppConstants.monoFontFamily,
-          fontSize: 10.0,
-          height: 1.0,
-          letterSpacing: -0.2,
-          fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-          color: isZero ? studioTheme.secondaryText : studioTheme.primaryText,
-        ),
-      ),
-    );
-    return Tooltip(
-      message:
-          '$label ($paramName) · Drag, scroll wheel, or double-tap label to reset',
-      child: SizedBox(
-        width: tileWidth,
-        height: tileHeight,
-        child: Row(
-          children: <Widget>[
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onDoubleTap: () {
-                _applyLiveShaderParam(index, paramName, defaultVal);
-                _commitShaderParamToScript(index, defaultVal);
-              },
-              child:
-                  labelKey != null
-                      ? KeyedSubtree(
-                        key: labelKey,
-                        child: KeyedSubtree(key: badgeKey, child: labelWidget),
-                      )
-                      : labelWidget,
-            ),
-            const SizedBox(width: 4.0),
-            Expanded(
-              child: Listener(
-                onPointerSignal: (PointerSignalEvent event) {
-                  if (event is! PointerScrollEvent ||
-                      HardwareKeyboard.instance.isShiftPressed) {
-                    return;
-                  }
-                  final dy = event.scrollDelta.dy;
-                  if (dy.abs() < 0.1 || dy.abs() < event.scrollDelta.dx.abs()) {
-                    return;
-                  }
-                  final step =
-                      dy < 0.0
-                          ? _kShaderSliderWheelStep
-                          : -_kShaderSliderWheelStep;
-                  final rounded =
-                      ((curVal + step).clamp(0.0, 1.0) * 100.0).round() / 100.0;
-                  _applyLiveShaderParam(index, paramName, rounded);
-                  _commitShaderParamToScript(index, rounded);
-                },
-                child: Builder(
-                  builder: (BuildContext tileCtx) {
-                    final slider = Slider(
-                      key: Key('shader_param_p$index'),
-                      value: curVal,
-                      onChanged:
-                          (double v) =>
-                              _applyLiveShaderParam(index, paramName, v),
-                      onChangeEnd:
-                          (double v) => _commitShaderParamToScript(index, v),
-                    );
-                    return SliderTheme(
-                      data: SliderTheme.of(tileCtx).copyWith(
-                        trackHeight: 6.0,
-                        trackShape: TactileCapsuleSliderTrackShape(
-                          defaultValue: defaultVal,
-                          tickColor: tickColor,
-                        ),
-                        thumbShape: TactileCapsuleSliderThumbShape(
-                          coreColor:
-                              isLightMode
-                                  ? Colors.white
-                                  : studioTheme.background,
-                        ),
-                        overlayShape: SliderComponentShape.noOverlay,
-                        activeTrackColor: sliderAccent.withValues(
-                          alpha: isZero ? 0.45 : 0.85,
-                        ),
-                        inactiveTrackColor: trackBg,
-                        thumbColor: sliderAccent,
-                      ),
-                      child:
-                          sliderKey != null
-                              ? KeyedSubtree(key: sliderKey, child: slider)
-                              : slider,
-                    );
-                  },
-                ),
-              ),
-            ),
-            const SizedBox(width: 4.0),
-            SizedBox(
-              width: 32.0,
-              child: Text(
-                '${(curVal * 100).round()}%',
-                textAlign: TextAlign.right,
-                maxLines: 1,
-                style: TextStyle(
-                  fontFamily: AppConstants.monoFontFamily,
-                  fontSize: 10.0,
-                  height: 1.0,
-                  fontWeight: isZero ? FontWeight.w400 : FontWeight.w600,
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
-                  color:
-                      isZero
-                          ? studioTheme.secondaryText.withValues(alpha: 0.68)
-                          : studioTheme.primaryText,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+    return TactileShaderSliderTile(
+      index: index,
+      label: _kShaderParamShortLabels[index],
+      paramName: paramName,
+      value: curVal,
+      defaultValue: defaultVal,
+      tileWidth: tileWidth,
+      tileHeight: tileHeight,
+      isTouchSizing: isTouchTablet,
+      studioTheme: studioTheme,
+      isLightMode: isLightMode,
+      activeCyan: activeCyan,
+      wheelStep: _kShaderSliderWheelStep,
+      labelKey: labelKey,
+      badgeKey: badgeKey,
+      sliderKey: sliderKey,
+      onChanged: (double v) => _applyLiveShaderParam(index, paramName, v),
+      onChangeEnd: (double v) => _commitShaderParamToScript(index, v),
+      onReset: () {
+        _applyLiveShaderParam(index, paramName, defaultVal);
+        _commitShaderParamToScript(index, defaultVal);
+      },
     );
   }
 }
