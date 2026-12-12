@@ -284,12 +284,6 @@ impl UiPlugin {
         app.init_resource::<crate::ui::library_browser::LibrarySizeState>();
         app.init_resource::<crate::ui::web_ime::WebImeState>();
         app.init_resource::<crate::ui::android_ux::MobileSafeInsets>();
-
-        #[cfg(all(
-            not(any(target_arch = "wasm32", target_os = "android")),
-            feature = "std"
-        ))]
-        app.init_non_send::<crate::modules::clap_host::ClapInstances>();
     }
 }
 

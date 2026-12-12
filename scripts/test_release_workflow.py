@@ -192,7 +192,7 @@ def test_repo_manifest_versions_align_with_release_gate() -> None:
     assert isinstance(pkg_version, str) and pkg_version
 
     manifest_paths = sorted((REPO_ROOT / "crates").glob("*/Cargo.toml"))
-    assert len(manifest_paths) >= 29
+    assert len(manifest_paths) >= 28
     vut_versions: set[str] = set()
     for manifest in manifest_paths:
         pkg_tbl = tomllib.loads(manifest.read_text(encoding="utf-8"))["package"]

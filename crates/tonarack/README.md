@@ -20,7 +20,7 @@
 
 </div>
 
-_(For the collaborative Flutter DAW **Tondaw**, see [`tona/`](../../tona/README.md). This crate is workspace-only (`publish = false`) because its plugin stack depends on git revisions of `clack` and `baseview`.)_
+_(For the collaborative Flutter DAW **Tondaw**, see [`tona/`](../../tona/README.md). This application/plugin binary crate (`publish = false`) builds entirely from upstream `crates.io` dependencies and distributes via GitHub Releases and web bundles.)_
 
 ## Architecture
 
@@ -140,7 +140,7 @@ Copy-Item target\release\tonarack.dll "$ClapDir\TonaRack.clap" -Force
 TonaRack isolates hosted third-party plugins in child processes communicating over lock-free binary shared-memory v2 buffers and OS event pairs, keeping plugin crashes and metadata probes (`--scan`) off the main audio thread:
 
 - **VST3**: [`tonband-plugin-host`](../tonband-plugin-host/README.md) (permissive `vst3 = "0.3"` COM bindings, `MIT OR Apache-2.0`) — scans `~/.vst3`, `/usr/lib/vst3` (Linux), `/Library/Audio/Plug-Ins/VST3` and `~/Library/Audio/Plug-Ins/VST3` (macOS), and `C:\Program Files\Common Files\VST3` (Windows).
-- **CLAP**: [`tonband-clap-host`](../tonband-clap-host/README.md) (plus trusted in-process hosting via [`clack-host-node`](../clack-host-node/README.md)) — scans `~/.clap`, `/usr/lib/clap` (Linux), `/Library/Audio/Plug-Ins/CLAP` and `~/Library/Audio/Plug-Ins/CLAP` (macOS), and `C:\Program Files\Common Files\CLAP` (Windows).
+- **CLAP**: [`tonband-clap-host`](../tonband-clap-host/README.md) (permissive `clap-sys = "0.5"` C-ABI bindings, `MIT OR Apache-2.0`) — scans `~/.clap`, `/usr/lib/clap` (Linux), `/Library/Audio/Plug-Ins/CLAP` and `~/Library/Audio/Plug-Ins/CLAP` (macOS), and `C:\Program Files\Common Files\CLAP` (Windows).
 - **AudioUnit (macOS)**: [`tonband-au-host`](../tonband-au-host/README.md) — scans `/Library/Audio/Plug-Ins/Components` and `~/Library/Audio/Plug-Ins/Components`.
 
 Build the out-of-process host daemons before loading external plugins:

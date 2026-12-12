@@ -90,7 +90,7 @@ Defined in root [`Cargo.toml`](../Cargo.toml):
 - Inherits `[profile.release]` (`strip = "symbols"`, `panic = "abort"`), leaving native `[profile.release]` (`opt-level = 3`, `lto = "thin"`) unchanged.
 - Sets `opt-level = "z"`, `lto = "thin"`, and `codegen-units = 16` by default for fast parallel WASM builds; `just wasm-build-release` overrides `out/tonarack_bg.wasm` with `--config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1'` for maximum whole-program dead-code elimination.
 - Overrides `[profile.wasm-release.package.<crate>]` with `opt-level = 3` for `tonband` and its per-sample DSP dependencies (`wide`, `safe_arch`, `bytemuck`, `libm`, `microfft`, `num-complex`, `num-traits`, `fast_rands`, `rtrb`, `smallvec`).
-- [`crates/tonarack/Cargo.toml`](../crates/tonarack/Cargo.toml) places native-only features and crates (`bevy/bevy_pbr`, `bevy/bevy_gizmos`, `bevy/bevy_ui_widgets`, `bevy/jpeg`, `bevy/webgpu`, `bevy_utils/debug`, `tonband/tract-onnx`, `image`, `clap-sys`, `clack-*`) under `[target.'cfg(not(target_arch = "wasm32"))'.dependencies]`.
+- [`crates/tonarack/Cargo.toml`](../crates/tonarack/Cargo.toml) places native-only features and crates (`bevy/bevy_pbr`, `bevy/bevy_gizmos`, `bevy/bevy_ui_widgets`, `bevy/jpeg`, `bevy/webgpu`, `bevy_utils/debug`, `tonband/vst3`, `image`, `clap-sys`, `vst3`) under `[target.'cfg(not(target_arch = "wasm32"))'.dependencies]`.
 
 ### Studio and SDK Bundles (`tonband-wasm` and `tona-studio-wasm`)
 

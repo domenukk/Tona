@@ -11,13 +11,11 @@ crates, optional Cargo features, and `third_party/` directories.**
 
 ---
 
-## 1. Vendored Dependencies (`third_party/`)
+## 1. Vendored Dependencies
 
-### `third_party/bevy_tasks` (`bevy_tasks`)
-
-- **License:** `MIT OR Apache-2.0`
-- **Usage:** Task scheduling utilities in desktop Bevy targets.
-- **License texts:** `third_party/bevy_tasks/LICENSE-MIT` and `third_party/bevy_tasks/LICENSE-APACHE`.
+This repository vendors **zero** third-party Rust crates and uses **zero** `[patch.crates-io]`
+or external `path`/`git` dependency overrides; all external Rust dependencies resolve directly
+from upstream `crates.io`.
 
 ---
 

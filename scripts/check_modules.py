@@ -20,9 +20,6 @@ def extract_ports_from_rust(filepath):
     Extracts Input and Output ports from a Rust file.
     Returns ({'inputs': [names], 'outputs': [names]}, error_msg)
     """
-    if "clap_host" in filepath:
-        return {"inputs": ["midi"], "outputs": []}, None
-
     try:
         with open(filepath, "r", encoding="utf-8") as f:
             content = f.read()

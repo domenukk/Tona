@@ -790,7 +790,8 @@ dependencies = [
 [[package]]
 name = "baseview"
 version = "0.4.2"
-source = "git+https://github.com/RustAudio/baseview.git?rev=4a274e35285367e3f2ab92d233176ff08b4a4fe6#4a274e35285367e3f2ab92d233176ff08b4a4fe6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d74c34d835411d7fcc30896cd37d28f0f6f11415ac116898546c6e019762a7d"
 dependencies = [
  "block2 0.6.2",
  "bytemuck",
@@ -1781,6 +1782,7 @@ dependencies = [
  "critical-section",
  "foldhash 0.2.0",
  "futures-channel",
+ "futures-lite",
  "hashbrown 0.16.1",
  "js-sys",
  "portable-atomic",
@@ -2102,6 +2104,8 @@ dependencies = [
 [[package]]
 name = "bevy_tasks"
 version = "0.20.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "84c634a7f09e9ccd26137a2f541ab670c84854a1af4107fecca1541cfcd1b466"
 dependencies = [
  "async-channel",
  "async-executor",
@@ -2113,7 +2117,7 @@ dependencies = [
  "derive_more",
  "futures-lite",
  "heapless 0.9.4",
- "pin-project",
+ "web-task",
 ]
 
 [[package]]
@@ -2989,58 +2993,6 @@ dependencies = [
  "block-buffer 0.12.1",
  "crypto-common 0.2.2",
  "inout",
-]
-
-[[package]]
-name = "clack-common"
-version = "0.1.0"
-source = "git+https://github.com/prokopyl/clack.git?rev=36602d61bb192e2779a68fddf985e7664f161fb1#36602d61bb192e2779a68fddf985e7664f161fb1"
-dependencies = [
- "bitflags 2.13.2",
- "clap-sys",
-]
-
-[[package]]
-name = "clack-extensions"
-version = "0.1.0"
-source = "git+https://github.com/prokopyl/clack.git?rev=36602d61bb192e2779a68fddf985e7664f161fb1#36602d61bb192e2779a68fddf985e7664f161fb1"
-dependencies = [
- "bitflags 2.13.2",
- "clack-common",
- "clack-host",
- "clack-plugin",
- "clap-sys",
-]
-
-[[package]]
-name = "clack-host"
-version = "0.1.0"
-source = "git+https://github.com/prokopyl/clack.git?rev=36602d61bb192e2779a68fddf985e7664f161fb1#36602d61bb192e2779a68fddf985e7664f161fb1"
-dependencies = [
- "clack-common",
- "clap-sys",
- "libloading 0.8.9",
-]
-
-[[package]]
-name = "clack-host-node"
-version = "0.2.0"
-dependencies = [
- "clack-extensions",
- "clack-host",
- "clap-sys",
- "crossbeam-channel",
- "tonband",
- "tracing",
-]
-
-[[package]]
-name = "clack-plugin"
-version = "0.1.0"
-source = "git+https://github.com/prokopyl/clack.git?rev=36602d61bb192e2779a68fddf985e7664f161fb1#36602d61bb192e2779a68fddf985e7664f161fb1"
-dependencies = [
- "clack-common",
- "clap-sys",
 ]
 
 [[package]]
@@ -4236,8 +4188,6 @@ checksum = "9bda8e21c04aca2ae33ffc2fd8c23134f3cac46db123ba97bd9d3f3b8a4a85e1"
 name = "dummy_clap"
 version = "0.2.0"
 dependencies = [
- "clack-extensions",
- "clack-plugin",
  "clap-sys",
 ]
 
@@ -12475,10 +12425,6 @@ dependencies = [
  "bevy_render",
  "bevy_sprite_render",
  "bevy_utils",
- "clack-extensions",
- "clack-host",
- "clack-host-node",
- "clack-plugin",
  "clap-sys",
  "console_error_panic_hook",
  "cpal 0.18.2",
@@ -14204,6 +14150,18 @@ version = "0.3.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d7d179596ff5ec0f6de4db64d54011bde6289cc49603d3a6e4ce3f329207ab88"
 dependencies = [
+ "js-sys",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "web-task"
+version = "1.1.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1cdc136a53ccd64a1211f107ccc34404769fbcc0f165f1afa065f5d88ab93538"
+dependencies = [
+ "async-task",
+ "cfg-if",
  "js-sys",
  "wasm-bindgen",
 ]

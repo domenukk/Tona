@@ -1,5 +1,5 @@
 //! Release-hygiene integration test enforcing dual `MIT OR Apache-2.0` licensing,
-//! presence of `README.md` across all 29 first-party crates and key directories,
+//! presence of `README.md` across all 28 first-party crates and key directories,
 //! zero broken relative Markdown links, and Node.js + Browser npm package metadata.
 
 use std::{
@@ -10,7 +10,7 @@ use std::{
 
 use serde::Deserialize;
 
-const EXPECTED_CRATE_COUNT: usize = 29;
+const EXPECTED_CRATE_COUNT: usize = 28;
 const DUAL_LICENSE_SPDX: &str = "MIT OR Apache-2.0";
 const EXPECTED_README_FILE: &str = "README.md";
 const EXPECTED_REPOSITORY_URL: &str = "https://github.com/domenukk/tona";

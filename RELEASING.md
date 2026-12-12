@@ -89,15 +89,14 @@ See [`docs/web_bundles.md`](./docs/web_bundles.md) for the exact flags, size opt
 
 ## 4. Rust Crates: Packaging, Publish Order, & Status
 
-### Crates Marked `publish = false` (15 of 29)
+### Crates Marked `publish = false` (14 of 28)
 
 - **Internal tests, benchmarks, WASM cdylib wrappers, and IPC host daemons (12)**: `aot_test_runner`, `dummy_clap`, `dummy_vst3`, `e2e_tests`, `topology-export`, `tonband-wasm`, `tonalang_test_support`, `tona-studio-wasm`, `tonband-au-host`, `tonband-clap-host`, `tonband-daemon-common`, `tonband-plugin-host`.
-- **Unpublished desktop/plugin crates with git dependencies and workspace patches (3)**:
-  - `clack-host-node` (pinned git dependencies on `prokopyl/clack`)
-  - `tonarack` (git dependencies on `clack` and `baseview` plus workspace patch `third_party/bevy_tasks`)
+- **Desktop/web application and plugin distribution crates (2)**:
+  - `tonarack` (standalone modular synth app, WebGL2 bundle, and VST3/CLAP binary plugin distributed via GitHub Releases)
   - `tonarack-vut` (depends directly on `tonarack`)
 
-### Topological Publish Order for Publishable Crates (14 of 29)
+### Topological Publish Order for Publishable Crates (14 of 28)
 
 1. **Tier 1 (leaf crates — zero internal dependencies)**:
    - `tonband-macros`
@@ -119,7 +118,7 @@ Run `python3 -B scripts/verify_release_packages.py` before publishing across tie
 - **Self-contained `.crate` archives (no staging steps required)**: Every publishable `.crate` tarball bundles `LICENSE-MIT`, `LICENSE-APACHE`, `README.md`, and all crate-local production `include_str!` / `include_bytes!` / `include_template!` assets (`crates/tonband/docs/modules/*.md`, `crates/tonalang/SPEC.md`, `crates/tonalang/assets/fonts/{NotoSansMono-Regular.ttf,OFL.txt}`, `crates/tonalang/shaders/**`, and `crates/tonalang/prompts/**/*.tmpl.md`). `python3 -B scripts/verify_release_packages.py --fast` packages all 14 `.crate` tarballs and verifies sizes (`< 8 MiB`), `LICENSE-MIT` + `LICENSE-APACHE` + required asset entries, zero `git =` dependencies, and zero workstation path leaks; full `python3 -B scripts/verify_release_packages.py` additionally unpacks all 14 archives into a clean temporary directory, compiles and runs an external consumer crate (`EmbeddedModularGraph` + `render_script` + `format_script` + `AudioRuntime`), and checks the full feature, binary, and example matrix (`tonband` `--lib --examples`, `--no-default-features`, and `--features vst3`; `tonalang` default LGPL-free `--bins --examples` and `--features server,mp3 --bins --examples`; `vut-core` default and `--all-features`; `vut --lib`; `vut-audio --lib` default without FFmpeg and `vut-audio --lib --features video`; `tona-compiler --lib --bins`; `tona-video`; `tona-studio-core`; `tona-project-store`; and `tona-studio-native`).
 - **Permissive VST3 hosting & default `vut` / `vut-audio` (`MIT OR Apache-2.0`)**: Both in-process hosting (`tonband --features vst3`) and out-of-process sandboxing (`tonband-plugin-host`) use upstream crates.io `vst3 = "0.3"` (`MIT OR Apache-2.0`) with zero `git =` or GPL dependencies. `vut-core`, `vut`, and default `vut-audio` build with zero `FFmpeg`/`libclang` dependencies; native video decoding is gated behind opt-in `vut-audio --features video`.
 - **Unified kebab-case naming**: `crates/tonband` publishes as `tonband` (`use tonband::EmbeddedModularGraph;`), `crates/tonband-macros` publishes as `tonband-macros` emitting `::tonband::...` tokens, and all companion crates use consistent kebab-case (`tonalang`, `tona-compiler`, `tona-video`, `tona-project-store`, `tona-studio-protocol`, `tona-studio-core`, `tona-studio-native`, `tonarack-common`, `vut-core`, `vut`, `vut-audio`, `vut-derive`).
-- **Strictly permissive workspace with lean default `tonalang` (`mp3` & `server` opt-in)**: Zero GPL/LGPL dependencies exist anywhere in `Cargo.lock` or `third_party/`. Default `cargo add tonalang` (`default = ["std", "all_modules", "native-codecs"]`) keeps WAV, FLAC, OGG, and PNG output minimal without pulling `rusty_mp3` or HTTP/async server crates; pure-Rust MP3 encoding (`rusty_mp3`, `Apache-2.0`) is gated behind opt-in `--features mp3` (`tonband/mp3`), and `tona-server` uses `axum`, `hyper`, and `tokio` behind opt-in `--features server`, while `tonalang_test_support` (`[dev-dependencies]`) enables `["server", "flm", "mp3"]` automatically during `cargo test -p tonalang`.
+- **Strictly permissive workspace with lean default `tonalang` (`mp3` & `server` opt-in)**: Zero GPL/LGPL dependencies and zero vendored crates exist anywhere in `Cargo.lock` or the repository. Default `cargo add tonalang` (`default = ["std", "all_modules", "native-codecs"]`) keeps WAV, FLAC, OGG, and PNG output minimal without pulling `rusty_mp3` or HTTP/async server crates; pure-Rust MP3 encoding (`rusty_mp3`, `Apache-2.0`) is gated behind opt-in `--features mp3` (`tonband/mp3`), and `tona-server` uses `axum`, `hyper`, and `tokio` behind opt-in `--features server`, while `tonalang_test_support` (`[dev-dependencies]`) enables `["server", "flm", "mp3"]` automatically during `cargo test -p tonalang`.
 - **Zero external `crates.io` prerequisites**: `tmpl-core` (`0.10.9`), `md-tmpl` (`0.10.9`), `llm-tool` (`0.10.8`), `agy-bridge` (`0.16.9`), `wgsl-tmpl` (`0.2.2`), `gpu-compute-derive` (`0.2.2`), `gpu-compute` (`0.2.2`), `flm-audio` (`0.2.2`, backing opt-in `tonband/flm`), `flm-agent` (`0.2.2`), `flm-get` (`0.2.2`), and `flm-agy-bridge` (`0.2.2`, backing opt-in `tonalang/flm-agent`) are all published on `crates.io` with zero sibling-checkout `[patch.crates-io]` overrides, so unmodified `scripts/verify_release_packages.py` (Stages 1–4) and tiered `cargo publish` work standalone.
 
 ## 5. Publishing `tonband` to npm

@@ -9,7 +9,7 @@ readme = "README.md"
 repository.workspace = true
 description = "Visual modular synthesizer and VST3/CLAP plugin built on Bevy and tonband."
 build = "build.rs"
-# Git dependencies (clack, baseview) and vendored workspace patches prevent publishing to crates.io.
+# Application/plugin binary crate distributed via GitHub Releases and web bundles.
 publish = false
 
 [lints]
@@ -176,19 +176,7 @@ vut-audio = { version = "0.3.0", path = "../vut-audio", default-features = false
   "desktop",
 ] }
 clap-sys = "0.5"
-clack-plugin = { git = "https://github.com/prokopyl/clack.git", rev = "36602d61bb192e2779a68fddf985e7664f161fb1" }
-clack-extensions = { git = "https://github.com/prokopyl/clack.git", rev = "36602d61bb192e2779a68fddf985e7664f161fb1", features = [
-  "clack-host",
-  "clack-plugin",
-  "audio-ports",
-  "note-ports",
-  "gui",
-  "log",
-  "params",
-  "timer",
-  "state",
-] }
-baseview = { git = "https://github.com/RustAudio/baseview.git", rev = "4a274e35285367e3f2ab92d233176ff08b4a4fe6" }
+baseview = "0.4.2"
 raw-window-handle = "0.6"
 audio_engine = { package = "tonband", version = "0.2.0", path = "../tonband", default-features = false, features = [
   "vst3",
@@ -197,10 +185,6 @@ wasmtime = { version = "51.0.0", optional = true }
 pyo3 = { version = "0.30", features = ["auto-initialize"], optional = true }
 rfd = "0.18.0"
 midir = "0.11"
-clack-host-node = { version = "0.2.0", path = "../clack-host-node" }
-clack-host = { git = "https://github.com/prokopyl/clack.git", rev = "36602d61bb192e2779a68fddf985e7664f161fb1", default-features = false, features = [
-  "libloading",
-] }
 vst3 = { version = "0.3", optional = true }
 ctrlc = "3.5.2"
 

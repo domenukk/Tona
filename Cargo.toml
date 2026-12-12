@@ -222,6 +222,3 @@ opt-level = 3
 
 [profile.wasm-release.package.smallvec]
 opt-level = 3
-
-[patch.crates-io]
-bevy_tasks = { path = "third_party/bevy_tasks" }
