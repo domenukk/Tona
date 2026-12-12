@@ -1,5 +1,6 @@
 //! Unified CLAP plugin host module (`ClapHostModule`) delegating directly to
-//! `tonband`'s raw `clap-sys` out-of-process sandboxed [`ClapNode`] (`tonband-clap-host`).
+//! `tonband`'s raw `clap-sys` out-of-process sandboxed
+//! [`ClapNode`](audio_engine::modules::clap_host::ClapNode) (`tonband-clap-host`).
 
 use std::sync::{Arc, atomic::AtomicU32};
 

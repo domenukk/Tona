@@ -36,20 +36,23 @@ static TEST_HOST: clap_host = clap_host {
     request_callback: Some(noop_host_cb),
 };
 
-const unsafe extern "C" fn empty_in_size(_list: *const clap_input_events) -> u32 {
+// SAFETY: Test CLAP input-events `size` callback; returns 0 without dereferencing `list`.
+const unsafe extern "C" fn empty_in_size(_: *const clap_input_events) -> u32 {
     0
 }
 
+// SAFETY: Test CLAP input-events `get` callback; returns null without dereferencing `list`.
 const unsafe extern "C" fn empty_in_get(
-    _list: *const clap_input_events,
-    _index: u32,
+    _: *const clap_input_events,
+    _: u32,
 ) -> *const clap_event_header {
     core::ptr::null()
 }
 
+// SAFETY: Test CLAP output-events `try_push` callback; performs no pointer dereference.
 const unsafe extern "C" fn empty_out_push(
-    _list: *const clap_output_events,
-    _event: *const clap_event_header,
+    _: *const clap_output_events,
+    _: *const clap_event_header,
 ) -> bool {
     true
 }

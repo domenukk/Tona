@@ -72,8 +72,33 @@ const fn c_str_bytes(ptr: FIDString) -> Option<&'static [u8]> {
     Some(unsafe { CStr::from_ptr(ptr) }.to_bytes())
 }
 
-const fn platform_enum_i32(val: u32) -> i32 {
-    i32::from_ne_bytes(val.to_ne_bytes())
+trait Vst3EnumExt: Copy {
+    fn to_vst3_i32(self) -> int32;
+    fn to_vst3_u32(self) -> uint32;
+}
+
+impl Vst3EnumExt for i32 {
+    #[inline]
+    fn to_vst3_i32(self) -> int32 {
+        self
+    }
+
+    #[inline]
+    fn to_vst3_u32(self) -> uint32 {
+        self.cast_unsigned()
+    }
+}
+
+impl Vst3EnumExt for u32 {
+    #[inline]
+    fn to_vst3_i32(self) -> int32 {
+        self.cast_signed()
+    }
+
+    #[inline]
+    fn to_vst3_u32(self) -> uint32 {
+        self
+    }
 }
 
 /// VST3 `IPluginFactory` / `IPluginFactory2` / `IPluginFactory3` implementation for `TonaRack`.
@@ -95,7 +120,7 @@ impl IPluginFactoryTrait for TonaRackVst3Factory {
         copy_ascii_to_char8(VST3_VENDOR, &mut out.vendor);
         copy_ascii_to_char8(VST3_URL, &mut out.url);
         copy_ascii_to_char8(VST3_EMAIL, &mut out.email);
-        out.flags = PFactoryInfo_::FactoryFlags_::kUnicode as int32;
+        out.flags = PFactoryInfo_::FactoryFlags_::kUnicode.to_vst3_i32();
         kResultOk
     }
 
@@ -112,7 +137,7 @@ impl IPluginFactoryTrait for TonaRackVst3Factory {
         // SAFETY: `info` is non-null and writable per `IPluginFactory::getClassInfo`.
         let out = unsafe { &mut *info };
         out.cid = class_id_as_tuid();
-        out.cardinality = PClassInfo_::ClassCardinality_::kManyInstances as int32;
+        out.cardinality = PClassInfo_::ClassCardinality_::kManyInstances.to_vst3_i32();
         copy_ascii_to_char8(VST3_CATEGORY, &mut out.category);
         copy_ascii_to_char8(VST3_NAME, &mut out.name);
         kResultOk
@@ -158,7 +183,7 @@ impl IPluginFactory2Trait for TonaRackVst3Factory {
         // SAFETY: `info` is non-null and writable per `IPluginFactory2::getClassInfo2`.
         let out = unsafe { &mut *info };
         out.cid = class_id_as_tuid();
-        out.cardinality = PClassInfo_::ClassCardinality_::kManyInstances as int32;
+        out.cardinality = PClassInfo_::ClassCardinality_::kManyInstances.to_vst3_i32();
         copy_ascii_to_char8(VST3_CATEGORY, &mut out.category);
         copy_ascii_to_char8(VST3_NAME, &mut out.name);
         out.classFlags = 0;
@@ -179,7 +204,7 @@ impl IPluginFactory3Trait for TonaRackVst3Factory {
         // SAFETY: `info` is non-null and writable per `IPluginFactory3::getClassInfoUnicode`.
         let out = unsafe { &mut *info };
         out.cid = class_id_as_tuid();
-        out.cardinality = PClassInfo_::ClassCardinality_::kManyInstances as int32;
+        out.cardinality = PClassInfo_::ClassCardinality_::kManyInstances.to_vst3_i32();
         copy_ascii_to_char8(VST3_CATEGORY, &mut out.category);
         copy_str_to_utf16(VST3_NAME, &mut out.name);
         out.classFlags = 0;
@@ -302,10 +327,10 @@ impl IComponentTrait for TonaRackVst3Component {
 
     // SAFETY: VST3 COM ABI method; pure value match with no raw pointer dereference.
     unsafe fn getBusCount(&self, media_type: MediaType, dir: BusDirection) -> int32 {
-        let audio = MediaTypes_::kAudio as MediaType;
-        let event = MediaTypes_::kEvent as MediaType;
-        let input = BusDirections_::kInput as BusDirection;
-        let output = BusDirections_::kOutput as BusDirection;
+        let audio: MediaType = MediaTypes_::kAudio.to_vst3_i32();
+        let event: MediaType = MediaTypes_::kEvent.to_vst3_i32();
+        let input: BusDirection = BusDirections_::kInput.to_vst3_i32();
+        let output: BusDirection = BusDirections_::kOutput.to_vst3_i32();
         match (media_type, dir) {
             (m, d) if m == audio && (d == input || d == output) => 1,
             (m, d) if m == event && d == input => 1,
@@ -324,16 +349,16 @@ impl IComponentTrait for TonaRackVst3Component {
         if index != 0 || bus.is_null() {
             return kInvalidArgument;
         }
-        let audio = MediaTypes_::kAudio as MediaType;
-        let event = MediaTypes_::kEvent as MediaType;
-        let input = BusDirections_::kInput as BusDirection;
-        let output = BusDirections_::kOutput as BusDirection;
+        let audio: MediaType = MediaTypes_::kAudio.to_vst3_i32();
+        let event: MediaType = MediaTypes_::kEvent.to_vst3_i32();
+        let input: BusDirection = BusDirections_::kInput.to_vst3_i32();
+        let output: BusDirection = BusDirections_::kOutput.to_vst3_i32();
         // SAFETY: `bus` is non-null and writable per `IComponent::getBusInfo`.
         let out = unsafe { &mut *bus };
         out.mediaType = media_type;
         out.direction = dir;
-        out.busType = BusTypes_::kMain as int32;
-        out.flags = BusInfo_::BusFlags_::kDefaultActive;
+        out.busType = BusTypes_::kMain.to_vst3_i32();
+        out.flags = BusInfo_::BusFlags_::kDefaultActive.to_vst3_u32();
         if media_type == audio && dir == input {
             out.channelCount = MAIN_INPUT_CHANNELS as int32;
             copy_str_to_utf16("Audio In", &mut out.name);
@@ -474,8 +499,8 @@ impl IAudioProcessorTrait for TonaRackVst3Component {
         if index != 0 || arr.is_null() {
             return kInvalidArgument;
         }
-        let input = BusDirections_::kInput as BusDirection;
-        let output = BusDirections_::kOutput as BusDirection;
+        let input: BusDirection = BusDirections_::kInput.to_vst3_i32();
+        let output: BusDirection = BusDirections_::kOutput.to_vst3_i32();
         if dir != input && dir != output {
             return kInvalidArgument;
         }
@@ -488,7 +513,7 @@ impl IAudioProcessorTrait for TonaRackVst3Component {
 
     // SAFETY: VST3 COM ABI method; pure value comparison with no pointer dereference.
     unsafe fn canProcessSampleSize(&self, symbolic_sample_size: int32) -> tresult {
-        if symbolic_sample_size == SymbolicSampleSizes_::kSample32 as int32 {
+        if symbolic_sample_size == SymbolicSampleSizes_::kSample32.to_vst3_i32() {
             kResultTrue
         } else {
             kResultFalse
@@ -529,7 +554,7 @@ impl IAudioProcessorTrait for TonaRackVst3Component {
         }
         // SAFETY: `data` is non-null per `IAudioProcessor::process`.
         let proc_data = unsafe { &*data };
-        if proc_data.symbolicSampleSize != SymbolicSampleSizes_::kSample32 as int32 {
+        if proc_data.symbolicSampleSize != SymbolicSampleSizes_::kSample32.to_vst3_i32() {
             return kResultFalse;
         }
 
@@ -740,7 +765,7 @@ impl IEditControllerTrait for TonaRackVst3Component {
         out.stepCount = 0;
         out.defaultNormalizedValue = param_id.default_normalized();
         out.unitId = 0;
-        out.flags = platform_enum_i32(ParameterInfo_::ParameterFlags_::kCanAutomate as u32);
+        out.flags = ParameterInfo_::ParameterFlags_::kCanAutomate.to_vst3_i32();
         kResultOk
     }
 

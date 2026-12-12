@@ -1115,6 +1115,15 @@ def main() -> int:
 
     is_tona_root = REPO_ROOT == SCRIPT_REPO_ROOT
     no_cargo = "--no-cargo" in sys.argv[1:]
+    no_ts = "--no-ts" in sys.argv[1:]
+    if "--ts-only" in sys.argv[1:]:
+        failed = (
+            check_worker_js_codegen()
+            or check_web_embedding_js_codegen()
+            or check_sdk_worklet_codegen()
+        )
+        print("\n❌ Hygiene check failed — see above" if failed else "\n✅ All hygiene checks passed")
+        return 1 if failed else 0
     nolint_locations = collect_nolint_locations()
 
     def nolint_checker(lines: list[str], lineno: int) -> bool:
@@ -1146,18 +1155,12 @@ def main() -> int:
     failed = run_stale_nolint_check(nolint_locations) or failed
     if is_tona_root:
         failed = run_dart_multiline_anti_slop_check() or failed
-        if run_dart_tabular_figures_check():
-            failed = True
-        if run_dart_hairline_borders_check():
-            failed = True
-        if run_dart_buttons_dialogs_and_radii_check():
-            failed = True
-        if run_dart_daylight_luminance_check():
-            failed = True
-        if run_dart_zero_latency_tap_check():
-            failed = True
-        if check_dart_bare_dynamic(source_files):
-            failed = True
+        failed = run_dart_tabular_figures_check() or failed
+        failed = run_dart_hairline_borders_check() or failed
+        failed = run_dart_buttons_dialogs_and_radii_check() or failed
+        failed = run_dart_daylight_luminance_check() or failed
+        failed = run_dart_zero_latency_tap_check() or failed
+        failed = check_dart_bare_dynamic(source_files) or failed
     failed = run_long_file_check(base_root=REPO_ROOT) or failed
     if is_tona_root:
         failed = check_tona_formatting(base_root=REPO_ROOT) or failed
@@ -1165,9 +1168,10 @@ def main() -> int:
         if not no_cargo:
             failed = check_dart_protocol_codegen() or failed
             failed = check_reference_docs_codegen() or failed
-            failed = check_worker_js_codegen() or failed
-            failed = check_web_embedding_js_codegen() or failed
-            failed = check_sdk_worklet_codegen() or failed
+            if not no_ts:
+                failed = check_worker_js_codegen() or failed
+                failed = check_web_embedding_js_codegen() or failed
+                failed = check_sdk_worklet_codegen() or failed
 
     print()
     if failed:

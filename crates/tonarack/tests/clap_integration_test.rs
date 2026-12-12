@@ -84,6 +84,7 @@ fn instantiate_tonarack_clap() -> RawPluginGuard {
     }
 }
 
+// SAFETY: Test CLAP input-events `size` callback; validates `list` non-null before checking `ctx`.
 const unsafe extern "C" fn single_note_size(list: *const clap_input_events) -> u32 {
     if list.is_null() {
         return 0;
@@ -96,6 +97,7 @@ const unsafe extern "C" fn single_note_size(list: *const clap_input_events) -> u
     }
 }
 
+// SAFETY: Test CLAP input-events `get` callback; validates `list` non-null and `index == 0` before returning `ctx`.
 const unsafe extern "C" fn single_note_get(
     list: *const clap_input_events,
     index: u32,
@@ -107,9 +109,10 @@ const unsafe extern "C" fn single_note_get(
     unsafe { (*list).ctx.cast::<clap_event_header>() }
 }
 
+// SAFETY: Test CLAP output-events `try_push` callback; performs no pointer dereference.
 const unsafe extern "C" fn discard_out_push(
-    _list: *const clap_output_events,
-    _event: *const clap_event_header,
+    _: *const clap_output_events,
+    _: *const clap_event_header,
 ) -> bool {
     true
 }

@@ -18,7 +18,7 @@ const MAX_CRATES_IO_KEYWORDS: usize = 5;
 const MAX_CRATES_IO_KEYWORD_LEN: usize = 20;
 const MAX_CRATES_IO_CATEGORIES: usize = 5;
 const EXPECTED_NPM_PACKAGE_NAME: &str = "tonband";
-const EXPECTED_NPM_GIT_REPO_URL: &str = "git+https://github.com/domenukk/tona.git";
+const EXPECTED_NPM_GIT_REPO_URL: &str = "git+https://github.com/domenukk/Tona.git";
 const EXPECTED_NPM_REPO_DIRECTORY: &str = "crates/tonband-wasm";
 const EXPECTED_NODE_MJS_EXPORT: &str = "./tonband_wasm.node.mjs";
 const EXPECTED_NODE_DMTS_TYPES: &str = "./tonband_wasm.node.d.mts";
@@ -923,7 +923,9 @@ fn setup_npm_fixture(pkg_json: &str, lock_json: Option<&str>) -> tempfile::TempD
     fs::create_dir_all(&scripts_dir).expect("create scripts dir");
     fs::write(
         scripts_dir.join("finalize_tonband_wasm_pkg.mjs"),
-        "const L = \"MIT OR Apache-2.0\";\nconst R = \"git+https://github.com/domenukk/tona.git\";\nconst E = \"./tonband_wasm.node.mjs\";\n",
+        format!(
+            "const L = \"{DUAL_LICENSE_SPDX}\";\nconst R = \"{EXPECTED_NPM_GIT_REPO_URL}\";\nconst E = \"{EXPECTED_NODE_MJS_EXPORT}\";\n"
+        ),
     )
     .expect("write finalize script");
     temp

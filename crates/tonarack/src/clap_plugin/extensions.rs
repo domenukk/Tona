@@ -189,12 +189,14 @@ fn compile_and_send_topology(
     Ok(())
 }
 
-const unsafe extern "C" fn audio_ports_count(_plugin: *const clap_plugin, _is_input: bool) -> u32 {
+// SAFETY: CLAP C ABI `audio_ports.count` callback; returns constant port count without dereferencing pointers.
+const unsafe extern "C" fn audio_ports_count(_: *const clap_plugin, _: bool) -> u32 {
     DEFAULT_AUDIO_PORT_COUNT
 }
 
+// SAFETY: CLAP C ABI `audio_ports.get` callback; validates `info` non-null and `index` bounds before writing `clap_audio_port_info`.
 unsafe extern "C" fn audio_ports_get(
-    _plugin: *const clap_plugin,
+    _: *const clap_plugin,
     index: u32,
     is_input: bool,
     info: *mut clap_audio_port_info,
@@ -247,6 +249,7 @@ static AUDIO_PORTS_EXT: clap_plugin_audio_ports = clap_plugin_audio_ports {
     get: Some(audio_ports_get),
 };
 
+// SAFETY: CLAP C ABI `note_ports.count` callback; validates `plugin` non-null before reading `TonaRackClapInstance`.
 unsafe extern "C" fn note_ports_count(plugin: *const clap_plugin, is_input: bool) -> u32 {
     if !is_input || plugin.is_null() {
         return 0;
@@ -260,6 +263,7 @@ unsafe extern "C" fn note_ports_count(plugin: *const clap_plugin, is_input: bool
     }
 }
 
+// SAFETY: CLAP C ABI `note_ports.get` callback; validates `plugin` and `info` non-null before writing `clap_note_port_info`.
 unsafe extern "C" fn note_ports_get(
     plugin: *const clap_plugin,
     index: u32,
@@ -300,12 +304,14 @@ static NOTE_PORTS_EXT: clap_plugin_note_ports = clap_plugin_note_ports {
     get: Some(note_ports_get),
 };
 
-const unsafe extern "C" fn params_count(_plugin: *const clap_plugin) -> u32 {
+// SAFETY: CLAP C ABI `params.count` callback; returns static parameter count without dereferencing pointers.
+const unsafe extern "C" fn params_count(_: *const clap_plugin) -> u32 {
     TONARACK_CLAP_PARAM_SPECS.len() as u32
 }
 
+// SAFETY: CLAP C ABI `params.get_info` callback; validates `param_info` non-null and `param_index` bounds before writing.
 unsafe extern "C" fn params_get_info(
-    _plugin: *const clap_plugin,
+    _: *const clap_plugin,
     param_index: u32,
     param_info: *mut clap_param_info,
 ) -> bool {
@@ -328,6 +334,7 @@ unsafe extern "C" fn params_get_info(
     true
 }
 
+// SAFETY: CLAP C ABI `params.get_value` callback; validates `plugin` and `out_value` non-null before writing `f64`.
 unsafe extern "C" fn params_get_value(
     plugin: *const clap_plugin,
     param_id: clap_id,
@@ -346,8 +353,9 @@ unsafe extern "C" fn params_get_value(
     true
 }
 
+// SAFETY: CLAP C ABI `params.value_to_text` callback; validates `out_buffer` non-null and non-zero capacity before writing NUL-terminated text.
 unsafe extern "C" fn params_value_to_text(
-    _plugin: *const clap_plugin,
+    _: *const clap_plugin,
     param_id: clap_id,
     value: f64,
     out_buffer: *mut c_char,
@@ -366,8 +374,9 @@ unsafe extern "C" fn params_value_to_text(
     true
 }
 
+// SAFETY: CLAP C ABI `params.text_to_value` callback; validates `param_value_text` and `out_value` non-null before parsing and writing `f64`.
 unsafe extern "C" fn params_text_to_value(
-    _plugin: *const clap_plugin,
+    _: *const clap_plugin,
     param_id: clap_id,
     param_value_text: *const c_char,
     out_value: *mut f64,
@@ -390,10 +399,11 @@ unsafe extern "C" fn params_text_to_value(
     true
 }
 
+// SAFETY: CLAP C ABI `params.flush` callback; validates `plugin` non-null before ingesting `in_events`.
 unsafe extern "C" fn params_flush(
     plugin: *const clap_plugin,
     in_events: *const clap_input_events,
-    _out_events: *const clap_output_events,
+    _: *const clap_output_events,
 ) {
     if plugin.is_null() {
         return;
@@ -412,6 +422,7 @@ static PARAMS_EXT: clap_plugin_params = clap_plugin_params {
     flush: Some(params_flush),
 };
 
+// SAFETY: CLAP C ABI `state.save` callback; validates `plugin` and `stream` non-null on the main thread.
 unsafe extern "C" fn state_save(plugin: *const clap_plugin, stream: *const clap_ostream) -> bool {
     if plugin.is_null() || stream.is_null() {
         return false;
@@ -434,6 +445,7 @@ unsafe extern "C" fn state_save(plugin: *const clap_plugin, stream: *const clap_
     }
 }
 
+// SAFETY: CLAP C ABI `state.load` callback; validates `plugin` and `stream` non-null on the main thread.
 unsafe extern "C" fn state_load(plugin: *const clap_plugin, stream: *const clap_istream) -> bool {
     if plugin.is_null() || stream.is_null() {
         return false;
@@ -483,9 +495,10 @@ static STATE_EXT: clap_plugin_state = clap_plugin_state {
     load: Some(state_load),
 };
 
+// SAFETY: CLAP C ABI `gui.is_api_supported` callback; performs no pointer dereference.
 unsafe extern "C" fn gui_is_api_supported(
-    _plugin: *const clap_plugin,
-    _api: *const c_char,
+    _: *const clap_plugin,
+    _: *const c_char,
     is_floating: bool,
 ) -> bool {
     if std::env::var("TONARACK_TEST_FLOATING_GUI").is_ok() {
@@ -495,30 +508,31 @@ unsafe extern "C" fn gui_is_api_supported(
     }
 }
 
+// SAFETY: CLAP C ABI `gui.get_preferred_api` callback; performs no pointer dereference.
 const unsafe extern "C" fn gui_get_preferred_api(
-    _plugin: *const clap_plugin,
-    _api: *mut *const c_char,
-    _is_floating: *mut bool,
+    _: *const clap_plugin,
+    _: *mut *const c_char,
+    _: *mut bool,
 ) -> bool {
     false
 }
 
-const unsafe extern "C" fn gui_create(
-    _plugin: *const clap_plugin,
-    _api: *const c_char,
-    _is_floating: bool,
-) -> bool {
+// SAFETY: CLAP C ABI `gui.create` callback; performs no pointer dereference.
+const unsafe extern "C" fn gui_create(_: *const clap_plugin, _: *const c_char, _: bool) -> bool {
     true
 }
 
-const unsafe extern "C" fn gui_destroy(_plugin: *const clap_plugin) {}
+// SAFETY: CLAP C ABI `gui.destroy` callback; performs no pointer dereference.
+const unsafe extern "C" fn gui_destroy(_: *const clap_plugin) {}
 
-const unsafe extern "C" fn gui_set_scale(_plugin: *const clap_plugin, _scale: f64) -> bool {
+// SAFETY: CLAP C ABI `gui.set_scale` callback; performs no pointer dereference.
+const unsafe extern "C" fn gui_set_scale(_: *const clap_plugin, _: f64) -> bool {
     true
 }
 
+// SAFETY: CLAP C ABI `gui.get_size` callback; validates `width` and `height` non-null before writing dimensions.
 unsafe extern "C" fn gui_get_size(
-    _plugin: *const clap_plugin,
+    _: *const clap_plugin,
     width: *mut u32,
     height: *mut u32,
 ) -> bool {
@@ -533,54 +547,53 @@ unsafe extern "C" fn gui_get_size(
     true
 }
 
-const unsafe extern "C" fn gui_can_resize(_plugin: *const clap_plugin) -> bool {
+// SAFETY: CLAP C ABI `gui.can_resize` callback; performs no pointer dereference.
+const unsafe extern "C" fn gui_can_resize(_: *const clap_plugin) -> bool {
     false
 }
 
+// SAFETY: CLAP C ABI `gui.get_resize_hints` callback; performs no pointer dereference.
 const unsafe extern "C" fn gui_get_resize_hints(
-    _plugin: *const clap_plugin,
-    _hints: *mut clap_gui_resize_hints,
+    _: *const clap_plugin,
+    _: *mut clap_gui_resize_hints,
 ) -> bool {
     false
 }
 
+// SAFETY: CLAP C ABI `gui.adjust_size` callback; checks non-null without dereferencing pointers.
 const unsafe extern "C" fn gui_adjust_size(
-    _plugin: *const clap_plugin,
+    _: *const clap_plugin,
     width: *mut u32,
     height: *mut u32,
 ) -> bool {
     !width.is_null() && !height.is_null()
 }
 
-const unsafe extern "C" fn gui_set_size(
-    _plugin: *const clap_plugin,
-    _width: u32,
-    _height: u32,
-) -> bool {
+// SAFETY: CLAP C ABI `gui.set_size` callback; performs no pointer dereference.
+const unsafe extern "C" fn gui_set_size(_: *const clap_plugin, _: u32, _: u32) -> bool {
     true
 }
 
-const unsafe extern "C" fn gui_set_parent(
-    _plugin: *const clap_plugin,
-    _window: *const clap_window,
-) -> bool {
+// SAFETY: CLAP C ABI `gui.set_parent` callback; performs no pointer dereference.
+const unsafe extern "C" fn gui_set_parent(_: *const clap_plugin, _: *const clap_window) -> bool {
     true
 }
 
-const unsafe extern "C" fn gui_set_transient(
-    _plugin: *const clap_plugin,
-    _window: *const clap_window,
-) -> bool {
+// SAFETY: CLAP C ABI `gui.set_transient` callback; performs no pointer dereference.
+const unsafe extern "C" fn gui_set_transient(_: *const clap_plugin, _: *const clap_window) -> bool {
     true
 }
 
-const unsafe extern "C" fn gui_suggest_title(_plugin: *const clap_plugin, _title: *const c_char) {}
+// SAFETY: CLAP C ABI `gui.suggest_title` callback; performs no pointer dereference.
+const unsafe extern "C" fn gui_suggest_title(_: *const clap_plugin, _: *const c_char) {}
 
-const unsafe extern "C" fn gui_show(_plugin: *const clap_plugin) -> bool {
+// SAFETY: CLAP C ABI `gui.show` callback; performs no pointer dereference.
+const unsafe extern "C" fn gui_show(_: *const clap_plugin) -> bool {
     true
 }
 
-const unsafe extern "C" fn gui_hide(_plugin: *const clap_plugin) -> bool {
+// SAFETY: CLAP C ABI `gui.hide` callback; performs no pointer dereference.
+const unsafe extern "C" fn gui_hide(_: *const clap_plugin) -> bool {
     true
 }
 
@@ -602,8 +615,9 @@ static GUI_EXT: clap_plugin_gui = clap_plugin_gui {
     hide: Some(gui_hide),
 };
 
+// SAFETY: CLAP C ABI `get_extension` callback; validates `id` non-null and NUL-terminated before comparing extension identifiers.
 pub(super) unsafe extern "C" fn plugin_get_extension(
-    _plugin: *const clap_plugin,
+    _: *const clap_plugin,
     id: *const c_char,
 ) -> *const c_void {
     if id.is_null() {

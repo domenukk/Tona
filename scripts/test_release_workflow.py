@@ -318,6 +318,14 @@ def test_rust_ci_workflow_structure_and_caching() -> None:
     )
     assert "flutter build web --wasm --release --no-web-resources-cdn" in flutter_runs
     assert "tonalang/server,tonalang/mp3" in flutter_runs
+    assert "ffmpeg" in flutter_runs
+    assert "scripts/lint_hygiene.py --no-ts" in build_runs
+    ts_runs = "\n".join(
+        s["run"]
+        for s in jobs["typescript-and-vitest"]["steps"]
+        if isinstance(s, dict) and isinstance(s.get("run"), str)
+    )
+    assert "scripts/lint_hygiene.py --ts-only" in ts_runs
 
     _, rel_wf = _load_release_workflow()
     rel_jobs = rel_wf.get("jobs")
@@ -615,3 +623,49 @@ def test_windows_path_leak_scanners_catch_synthetic_paths(tmp_path: Path) -> Non
         check=False,
     )
     assert res.returncode == 0, f"node probe failed: {res.stdout}\n{res.stderr}"
+
+
+def test_release_and_pages_workflows_execute_inline_parity_and_respect_env_rules() -> (
+    None
+):
+    import os
+    import subprocess
+    import sys
+
+    _, wf = _load_release_workflow()
+    readiness_steps = wf["jobs"]["verify-release-readiness"]["steps"]
+    parity_step = next(
+        s
+        for s in readiness_steps
+        if isinstance(s, dict)
+        and s.get("name") == "Verify manifest version parity and release tag alignment"
+    )
+    run_cmd = parity_step["run"]
+    assert isinstance(run_cmd, str)
+    pkg_version = json.loads(PACKAGE_JSON_PATH.read_text(encoding="utf-8"))["version"]
+    env = dict(os.environ)
+    env["GIT_REF"] = f"refs/tags/v{pkg_version}"
+    res = subprocess.run(
+        ["bash", "-euo", "pipefail", "-c", run_cmd],
+        cwd=REPO_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert (
+        res.returncode == 0
+    ), f"release.yml inline parity failed ({sys.executable}): {res.stdout}\n{res.stderr}"
+    assert f"Verified unified release version {pkg_version}" in res.stdout
+
+    pages_wf_path = REPO_ROOT / ".github" / "workflows" / "pages.yml"
+    pages_doc = yaml.safe_load(pages_wf_path.read_text(encoding="utf-8"))
+    assert isinstance(pages_doc, dict)
+    pages_triggers = pages_doc.get("on", pages_doc.get(True))
+    assert isinstance(pages_triggers, dict)
+    pages_push = pages_triggers.get("push")
+    assert isinstance(pages_push, dict)
+    assert pages_push.get("branches") == ["main"]
+    assert (
+        "tags" not in pages_push
+    ), "github-pages environment protection rejects tag refs; deploy from main only"
