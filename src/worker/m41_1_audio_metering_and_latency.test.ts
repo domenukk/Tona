@@ -236,15 +236,29 @@ describe('M41.1 metering, stop click detection, latency playhead sync, previewSa
       resume(): Promise<void> {
         return Promise.resolve();
       }
-      createScriptProcessor(): {
+      createBuffer(channels: number, length: number, sampleRate: number): {
+        numberOfChannels: number;
+        length: number;
+        sampleRate: number;
+        getChannelData: (ch: number) => Float32Array;
+      } {
+        const bufs = Array.from({ length: channels }, () => new Float32Array(length));
+        return {
+          numberOfChannels: channels,
+          length,
+          sampleRate,
+          getChannelData: (ch: number) => bufs[ch] ?? bufs[0],
+        };
+      }
+      createBufferSource(): {
+        buffer: unknown;
+        onended: (() => void) | null;
         connect: () => void;
         disconnect: () => void;
-        onaudioprocess: null;
+        start: () => void;
+        stop: () => void;
       } {
-        return { connect: () => {}, disconnect: () => {}, onaudioprocess: null };
-      }
-      createGain(): { gain: { value: number }; connect: () => void } {
-        return { gain: { value: 0 }, connect: () => {} };
+        return { buffer: null, onended: null, connect: () => {}, disconnect: () => {}, start: () => {}, stop: () => {} };
       }
     }
 

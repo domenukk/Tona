@@ -9,6 +9,7 @@ import '../../core/icons/tona_icons.dart';
 import '../arranger/in_place_arrangement_mixer.dart';
 import '../preferences/theme_manager.dart';
 import 'adaptive_studio_viewport.dart';
+
 import 'package:tona/src/core/widgets/horizontal_edge_fade_mask.dart';
 import 'package:tona/src/core/widgets/tona_scroll_behavior.dart';
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';

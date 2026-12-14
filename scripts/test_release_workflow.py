@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -146,6 +148,8 @@ def test_release_workflow_live_publish_steps_are_strictly_tag_gated() -> None:
     assert "--provenance" in live_npm[0]["run"]
     assert "npm view" in live_npm[0]["run"]
     assert "already published on npmjs.org" in live_npm[0]["run"]
+    assert "NPM_TOKEN" in live_npm[0]["run"]
+    assert "not yet published on npmjs.org" in live_npm[0]["run"]
 
     crates_job = jobs["publish-crates"]
     assert isinstance(crates_job, dict)
@@ -185,6 +189,11 @@ def test_release_workflow_live_publish_steps_are_strictly_tag_gated() -> None:
     assert isinstance(gh_rel_job, dict)
     assert gh_rel_job.get("if") == live_tag_cond
     assert gh_rel_job.get("permissions") == {"contents": "write"}
+    gh_rel_needs = gh_rel_job.get("needs")
+    assert gh_rel_needs == [
+        "build-web-bundles",
+        "publish-crates",
+    ], f"github-release must be decoupled from publish-npm, got needs={gh_rel_needs!r}"
 
 
 def test_repo_manifest_versions_align_with_release_gate() -> None:
@@ -291,6 +300,14 @@ def test_rust_ci_workflow_structure_and_caching() -> None:
         'cargo +nightly fmt --manifest-path "crates/$c/Cargo.toml" --check'
         in build_runs
     )
+    assert "scripts/lint_hygiene.py --no-ts" in build_runs
+
+    ts_runs = "\n".join(
+        s["run"]
+        for s in jobs["typescript-and-vitest"]["steps"]
+        if isinstance(s, dict) and isinstance(s.get("run"), str)
+    )
+    assert "scripts/lint_hygiene.py --ts-only" in ts_runs
 
     rustdoc_runs = "\n".join(
         s["run"]
@@ -318,6 +335,19 @@ def test_rust_ci_workflow_structure_and_caching() -> None:
     )
     assert "flutter build web --wasm --release --no-web-resources-cdn" in flutter_runs
     assert "tonalang/server,tonalang/mp3" in flutter_runs
+    assert "ffmpeg" in flutter_runs
+
+    pages_wf_path = REPO_ROOT / ".github" / "workflows" / "pages.yml"
+    pages_doc = yaml.safe_load(pages_wf_path.read_text(encoding="utf-8"))
+    assert isinstance(pages_doc, dict)
+    pages_triggers = pages_doc.get("on", pages_doc.get(True))
+    assert isinstance(pages_triggers, dict)
+    pages_push = pages_triggers.get("push")
+    assert isinstance(pages_push, dict)
+    assert pages_push.get("branches") == ["main"]
+    assert (
+        "tags" not in pages_push
+    ), "pages.yml must not trigger on tag refs rejected by github-pages protection"
 
     _, rel_wf = _load_release_workflow()
     rel_jobs = rel_wf.get("jobs")
@@ -615,3 +645,27 @@ def test_windows_path_leak_scanners_catch_synthetic_paths(tmp_path: Path) -> Non
         check=False,
     )
     assert res.returncode == 0, f"node probe failed: {res.stdout}\n{res.stderr}"
+
+
+def test_build_wasm_fast_is_cross_platform_cmd_exe_safe() -> None:
+    pkg = json.loads((REPO_ROOT / "package.json").read_text(encoding="utf-8"))
+    fast_cmd = pkg["scripts"]["build:wasm:fast"]
+    for posix_only_token in ("RUSTFLAGS=", "rm -f", "$HOME", "${"):
+        assert posix_only_token not in fast_cmd, (
+            f"build:wasm:fast contains POSIX-only shell syntax {posix_only_token!r} "
+            "that fails under Windows cmd.exe"
+        )
+    npm_bin = shutil.which("npm")
+    assert npm_bin is not None
+    res = subprocess.run(
+        [npm_bin, "run", "--silent", "build:wasm:fast", "--", "--dry-run"],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert res.returncode == 0, f"build:wasm:fast --dry-run failed: {res.stderr}"
+    plan = json.loads(res.stdout.strip())
+    assert plan["crates"] == ["tonband-wasm", "tona-studio-wasm"]
+    assert '--cfg getrandom_backend="wasm_js"' in plan["rustflags"]
+    assert "--remap-path-prefix=" in plan["rustflags"]

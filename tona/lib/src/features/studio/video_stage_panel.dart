@@ -18,6 +18,7 @@ import '../visualizers_and_collab/visualizers_and_collab_panel.dart';
 import 'adaptive_studio_viewport.dart' show StudioViewportTier;
 import 'bottom_detail_tray.dart';
 import 'web_gpu_shader_canvas.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 export 'web_gpu_shader_canvas.dart';

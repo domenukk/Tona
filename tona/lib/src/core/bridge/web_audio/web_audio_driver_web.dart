@@ -723,6 +723,122 @@ class WebAudioDriverWeb
     }
   }
 
+  static const String _kGetAudioHealthStatsMethod = 'getAudioHealthStats';
+  static const String _kGetWebGpuStatusMethod = 'getWebGpuStatus';
+  static const String _kProbeWebGpuComputeMethod = 'probeWebGpuCompute';
+
+  static String? _readJsStringProp(JSObject obj, String key) {
+    final prop = obj.getProperty<JSAny?>(key.toJS);
+    if (prop != null && prop.isA<JSString>()) {
+      return (prop as JSString).toDart;
+    }
+    return null;
+  }
+
+  static bool _readJsBoolProp(JSObject obj, String key) {
+    final prop = obj.getProperty<JSAny?>(key.toJS);
+    if (prop != null && prop.isA<JSBoolean>()) {
+      return (prop as JSBoolean).toDart;
+    }
+    return false;
+  }
+
+  static int _readJsIntProp(JSObject obj, String key) {
+    final prop = obj.getProperty<JSAny?>(key.toJS);
+    if (prop != null && prop.isA<JSNumber>()) {
+      final val = (prop as JSNumber).toDartDouble;
+      return val.isFinite && val > 0 ? val.round() : 0;
+    }
+    return 0;
+  }
+
+  static WebGpuComputeDiagnostics _parseWebGpuJsStatus(JSAny? raw) {
+    if (raw == null || !raw.isA<JSObject>()) {
+      return WebGpuComputeDiagnostics.unavailable(
+        reason: 'TonbandBridge returned non-object WebGPU status',
+      );
+    }
+    final obj = raw as JSObject;
+    return WebGpuComputeDiagnostics.fromJson(<String, Object?>{
+      'backend': _readJsStringProp(obj, 'backend'),
+      'supported': _readJsBoolProp(obj, 'supported'),
+      'available': _readJsBoolProp(obj, 'available'),
+      'adapterName': _readJsStringProp(obj, 'adapterName') ?? '',
+      'architecture': _readJsStringProp(obj, 'architecture') ?? '',
+      'maxStorageBufferBindingSize': _readJsIntProp(
+        obj,
+        'maxStorageBufferBindingSize',
+      ),
+      'maxComputeInvocationsPerWorkgroup': _readJsIntProp(
+        obj,
+        'maxComputeInvocationsPerWorkgroup',
+      ),
+      'reason': _readJsStringProp(obj, 'reason'),
+    });
+  }
+
+  @override
+  WebAudioBackendMode getAudioBackendMode() {
+    try {
+      final b = _bridge as JSObject?;
+      if (b == null ||
+          !b.hasProperty(_kGetAudioHealthStatsMethod.toJS).toDart) {
+        return WebAudioBackendMode.uninitialized;
+      }
+      final rawStats = b.callMethod<JSAny?>(_kGetAudioHealthStatsMethod.toJS);
+      if (rawStats == null || !rawStats.isA<JSObject>()) {
+        return WebAudioBackendMode.uninitialized;
+      }
+      return WebAudioBackendMode.fromWire(
+        _readJsStringProp(rawStats as JSObject, 'audioBackendMode'),
+      );
+    } on Object catch (err) {
+      debugPrint('[WebAudioDriverWeb] getAudioBackendMode error: $err');
+      return WebAudioBackendMode.uninitialized;
+    }
+  }
+
+  @override
+  WebGpuComputeDiagnostics getWebGpuComputeDiagnostics() {
+    try {
+      final b = _bridge as JSObject?;
+      if (b == null || !b.hasProperty(_kGetWebGpuStatusMethod.toJS).toDart) {
+        return WebGpuComputeDiagnostics.unavailable(
+          reason: 'TonbandBridge.getWebGpuStatus unavailable',
+        );
+      }
+      final rawStatus = b.callMethod<JSAny?>(_kGetWebGpuStatusMethod.toJS);
+      return _parseWebGpuJsStatus(rawStatus);
+    } on Object catch (err) {
+      debugPrint('[WebAudioDriverWeb] getWebGpuComputeDiagnostics error: $err');
+      return WebGpuComputeDiagnostics.unavailable(
+        reason: 'WebGPU status query failed: $err',
+      );
+    }
+  }
+
+  @override
+  Future<WebGpuComputeDiagnostics> probeWebGpuCompute() async {
+    try {
+      final b = _bridge as JSObject?;
+      if (b == null || !b.hasProperty(_kProbeWebGpuComputeMethod.toJS).toDart) {
+        return WebGpuComputeDiagnostics.unavailable(
+          reason: 'TonbandBridge.probeWebGpuCompute unavailable',
+        );
+      }
+      final rawPromise = b.callMethod<JSPromise<JSAny?>>(
+        _kProbeWebGpuComputeMethod.toJS,
+      );
+      final resolved = await rawPromise.toDart;
+      return _parseWebGpuJsStatus(resolved);
+    } on Object catch (err) {
+      debugPrint('[WebAudioDriverWeb] probeWebGpuCompute error: $err');
+      return WebGpuComputeDiagnostics.unavailable(
+        reason: 'WebGPU compute probe failed: $err',
+      );
+    }
+  }
+
   @override
   Future<Uint8List?> decodeEncodedAudioToWav(Uint8List encodedBytes) async {
     if (encodedBytes.isEmpty) return null;

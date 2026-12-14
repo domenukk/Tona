@@ -52,13 +52,23 @@
     async: boolean;
   }
 
+  interface LinkElementCompat {
+    rel: string;
+    as: string;
+    href: string;
+    crossOrigin: string;
+    setAttribute?(name: string, value: string): void;
+  }
+
   interface DocumentBootCompat {
     readonly baseURI: string;
     readonly readyState?: string;
+    readonly head?: { appendChild(node: LinkElementCompat): unknown } | null;
     readonly body?: { appendChild(node: ScriptElementCompat): unknown } | null;
     querySelector?(selector: string): unknown;
     getElementById?(id: string): StudioLoaderElementCompat | null;
     createElement?(tagName: 'script'): ScriptElementCompat;
+    createElement?(tagName: 'link'): LinkElementCompat;
     addEventListener?(
       type: 'DOMContentLoaded',
       listener: () => void,
@@ -70,6 +80,7 @@
     __tonaCoiReloading?: boolean;
     __tonaCoiReady?: Promise<boolean>;
     __tonaStudioScriptsMounted?: boolean;
+    __tonaWasmPreloadUrls?: Set<string>;
     readonly crossOriginIsolated?: boolean;
     readonly isSecureContext?: boolean;
     readonly top?: unknown;
@@ -94,6 +105,10 @@
   const STUDIO_LOADER_ID = 'tona-studio-loader';
   const ATTR_BOOT_SCRIPTS = 'data-boot-scripts';
   const ATTR_FLUTTER_BOOTSTRAP = 'data-flutter-bootstrap';
+  const ATTR_WASM_PRELOADS = 'data-wasm-preloads';
+  const WASM_PRELOAD_URLS: readonly string[] = [
+    'pkg/tonband_wasm_bg.wasm',
+  ];
 
   const HEADER_COOP = 'Cross-Origin-Opener-Policy';
   const COOP_SAME_ORIGIN = 'same-origin';
@@ -209,6 +224,28 @@
       });
     };
 
+    const injectWasmPreloadLinks = (doc: DocumentBootCompat, preloadUrls: readonly string[]): void => {
+      if (!doc.head || typeof doc.head.appendChild !== 'function' || typeof doc.createElement !== 'function') return;
+      const mountedPreloads = (win.__tonaWasmPreloadUrls ??= new Set<string>());
+      for (const rawHref of preloadUrls) {
+        const href = rawHref.trim();
+        if (href.length === 0 || mountedPreloads.has(href)) continue;
+        const escapedHref = href.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+        if (doc.querySelector?.(`link[rel="preload"][href="${escapedHref}"]`)) {
+          mountedPreloads.add(href);
+          continue;
+        }
+        const linkEl = doc.createElement('link');
+        linkEl.rel = 'preload';
+        linkEl.as = 'fetch';
+        linkEl.href = href;
+        linkEl.crossOrigin = 'anonymous';
+        linkEl.setAttribute?.('crossorigin', 'anonymous');
+        doc.head.appendChild(linkEl);
+        mountedPreloads.add(href);
+      }
+    };
+
     const mountStudioBootScripts = (): void => {
       if (win.__tonaStudioScriptsMounted || win.__tonaCoiReloading) return;
       const doc = win.document;
@@ -217,6 +254,14 @@
       if (!loader || typeof loader.getAttribute !== 'function') return;
       const rawScripts = loader.getAttribute(ATTR_BOOT_SCRIPTS) ?? '';
       const flutterBootstrap = (loader.getAttribute(ATTR_FLUTTER_BOOTSTRAP) ?? '').trim();
+      const rawPreloads = loader.getAttribute(ATTR_WASM_PRELOADS);
+      const preloadUrls =
+        rawPreloads !== null
+          ? rawPreloads
+              .split(',')
+              .map((entry) => entry.trim())
+              .filter((entry) => entry.length > 0)
+          : WASM_PRELOAD_URLS;
       const bootScripts = rawScripts
         .split(',')
         .map((entry) => entry.trim())
@@ -224,6 +269,7 @@
       if (bootScripts.length === 0 && flutterBootstrap.length === 0) return;
 
       win.__tonaStudioScriptsMounted = true;
+      injectWasmPreloadLinks(doc, preloadUrls);
       for (const src of bootScripts) {
         const scriptEl = doc.createElement('script');
         scriptEl.src = src;
@@ -395,7 +441,7 @@
           assetsToWarm.map(async (asset) => {
             try {
               if (typeof cache.match === 'function') {
-                const already = await cache.match(asset);
+                const already = await cache.match(asset, { ignoreVary: true });
                 if (already) return;
               }
               await cache.add(asset);
@@ -459,7 +505,7 @@
     // Fast Cache-First path for content-versioned (`?v=`) & immutable `/snippets/` / `/assets/fonts/` assets.
     if (isImmutableAssetUrl(url)) {
       event.respondWith(
-        caches.match(event.request).then(async (cachedHit) => {
+        caches.match(event.request, { ignoreVary: true }).then(async (cachedHit) => {
           if (cachedHit) {
             return withCrossOriginIsolation(cachedHit);
           }
@@ -483,7 +529,10 @@
             return isolatedResponse;
           } catch (err: unknown) {
             console.debug('[ServiceWorker] Immutable fetch fell back to CacheStorage:', err);
-            const fuzzyCached = await caches.match(event.request, { ignoreSearch: true });
+            const fuzzyCached = await caches.match(event.request, {
+              ignoreSearch: true,
+              ignoreVary: true,
+            });
             if (fuzzyCached) {
               return withCrossOriginIsolation(fuzzyCached);
             }
@@ -502,7 +551,7 @@
 
     // Network-first with ETag `If-None-Match` 304 zero-byte revalidation and offline CacheStorage fallback.
     event.respondWith(
-      caches.match(event.request).then(async (cachedEntry) => {
+      caches.match(event.request, { ignoreVary: true }).then(async (cachedEntry) => {
         try {
           const cachedEtag = cachedEntry?.headers.get(HEADER_ETAG) ?? null;
           let networkResponse: Response;
@@ -541,12 +590,17 @@
           if (cachedEntry) {
             return withCrossOriginIsolation(cachedEntry);
           }
-          const fuzzyCached = await caches.match(event.request, { ignoreSearch: true });
+          const fuzzyCached = await caches.match(event.request, {
+            ignoreSearch: true,
+            ignoreVary: true,
+          });
           if (fuzzyCached) {
             return withCrossOriginIsolation(fuzzyCached);
           }
           if (reqMeta.mode === 'navigate') {
-            const fallback = (await caches.match('./index.html')) ?? (await caches.match('./'));
+            const fallback =
+              (await caches.match('./index.html', { ignoreVary: true })) ??
+              (await caches.match('./', { ignoreVary: true }));
             if (fallback) {
               return withCrossOriginIsolation(fallback);
             }

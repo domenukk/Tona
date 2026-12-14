@@ -11,6 +11,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/icons/tona_icons.dart';
 import '../../core/protocol/studio_protocol.g.dart';
 import '../preferences/theme_manager.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 export '../../core/bridge/tona_studio_collab_tracks_part.dart'

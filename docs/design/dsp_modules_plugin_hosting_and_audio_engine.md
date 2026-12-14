@@ -101,7 +101,7 @@ Historically, discrete mode/algorithm parameters across `crates/tonband/src/modu
 
 Every discrete choice parameter is defined **once** as a `#[repr(u8)]` Rust enum inside its owning DSP module and referenced by type (`enum_type = ...`) in `#[inputs]` / `#[parameter]`:
 
-1. **`ParamEnum` Trait (`crates/tonband/src/graph/parameter.rs`)**:
+1. **`ParamEnum` Trait (`crates/tonband/src/graph/parameter/mod.rs`)**:
    ```rust
    pub trait ParamEnum: Copy + Sized + 'static {
        const COUNT: usize;

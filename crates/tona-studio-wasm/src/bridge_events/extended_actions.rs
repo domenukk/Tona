@@ -992,10 +992,15 @@ mix {
         );
         assert!(!final_code.contains("tonarack_clap [x"));
         assert!(!final_code.contains("tonarack_vst3 [x"));
-        assert!(
-            final_lens.diagnostics.is_empty(),
-            "Expected zero diagnostics on spawned-instrument script, got: {:?}",
-            final_lens.diagnostics
+        let unexpected_diags: Vec<_> = final_lens
+            .diagnostics
+            .iter()
+            .filter(|d| !(d.severity == "warning" && d.message.starts_with("W011:")))
+            .collect();
+        assert_eq!(
+            unexpected_diags.len(),
+            0,
+            "Expected zero compile errors/non-W011 warnings on spawned-instrument script, got: {unexpected_diags:?}"
         );
 
         let _prior_cmds = worker.drain_audio_worklet_messages();

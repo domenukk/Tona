@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import errno
 import gzip
 import http.client
 from pathlib import Path
+import socket
 import threading
 
 import pytest
@@ -131,7 +133,6 @@ def test_subpath_redirect_and_base_href_rewrite_bypass_stale_gzip(
         server.server_close()
         thread.join(timeout=5)
 
-
 @pytest.mark.parametrize("bind_host", ["::", "[::]"])
 def test_dual_stack_ipv6_listener_accepts_both_ipv6_and_ipv4(
     tmp_path: Path, bind_host: str
@@ -147,6 +148,38 @@ def test_dual_stack_ipv6_listener_accepts_both_ipv6_and_ipv4(
                 body = resp.read()
                 assert resp.status == 200
                 assert body == b"dual-stack-ok"
+            finally:
+                conn.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+def test_dual_stack_ipv6_port_zero_falls_back_when_ephemeral_range_exhausted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "index.html").write_text("fallback-dual-stack-ok", encoding="utf-8")
+    real_bind = socket.socket.bind
+
+    def bind_rejecting_ephemeral_zero(
+        sock: socket.socket, address: tuple[object, ...]
+    ) -> None:
+        if sock.family == socket.AF_INET6 and int(address[1]) == 0:
+            raise OSError(errno.EADDRINUSE, "Address already in use")
+        real_bind(sock, address)
+
+    monkeypatch.setattr(socket.socket, "bind", bind_rejecting_ephemeral_zero)
+    server, port, thread = _start_test_server(tmp_path, "::")
+    try:
+        assert 10_000 <= port < 32_768
+        for connect_host in ("::1", "127.0.0.1"):
+            conn = http.client.HTTPConnection(connect_host, port, timeout=5)
+            try:
+                conn.request("GET", "/")
+                resp = conn.getresponse()
+                body = resp.read()
+                assert resp.status == 200
+                assert body == b"fallback-dual-stack-ok"
             finally:
                 conn.close()
     finally:

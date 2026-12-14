@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/bridge/tona_rust_bridge.dart';
@@ -7,6 +8,7 @@ import '../../core/models/studio_models.dart';
 import '../../core/models/studio_preferences_models.dart'
     show StudioTextInputRegion;
 import '../preferences/theme_manager.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 part 'sampler_chop_widgets_browser_part.dart';

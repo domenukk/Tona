@@ -13,6 +13,7 @@ import '../../core/widgets/editor_zoom_surface.dart';
 import '../browser/browser_models.dart';
 import '../preferences/theme_manager.dart';
 import '../visualizers_and_collab/inline_element_comment_popover.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 part 'drum_and_euclidean_row_part.dart';

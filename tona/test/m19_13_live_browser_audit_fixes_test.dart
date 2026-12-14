@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -184,7 +185,7 @@ Future<TonaStudioController> _createController(
 
 void main() {
   test(
-    'M19.13 (1 & 2): TonaStudioController.initialize bounds stalled MIDI init with timeout, and mountFallbackNode lazily creates ScriptProcessorNode only on audio triggers',
+    'M19.13 (1 & 2): TonaStudioController.initialize bounds stalled MIDI init with timeout, and mountFallbackNode lazily starts hardware-clock AudioBufferSourceNode pump with zero ScriptProcessorNode',
     () async {
       await loadRealTestFonts();
       final _StalledMidiBackend stalledBackend = _StalledMidiBackend();
@@ -240,15 +241,11 @@ void main() {
           ).readAsStringSync();
       final String audioTs =
           _resolveRepoFile('src/worker/tonband.ts').readAsStringSync();
-      expect(
-        workletTs,
-        contains('const ensureScriptNode = (): ScriptProcessorNode | null =>'),
-      );
-      expect(workletTs, contains("msg.type === 'play_note'"));
-      expect(
-        workletTs,
-        contains("msg.type === 'start_take_recording') ensureScriptNode();"),
-      );
+      expect(workletTs, contains('const ensureScheduledPump = (): boolean =>'));
+      expect(workletTs, isNot(contains('createScriptProcessor')));
+      expect(workletTs, contains("m.type === 'play_note'"));
+      expect(workletTs, contains("m.type === 'start_take_recording'"));
+      expect(workletTs, contains('if (isTrigger(msg)) ensureScheduledPump();'));
       expect(
         audioTs,
         contains(
@@ -276,25 +273,26 @@ void main() {
           break;
         }
       }
-      expect(
-        localTscCli,
-        isNotNull,
-        reason:
-            'TypeScript is not installed; run `npm ci` in the repository root',
-      );
       final String tsconfigAbsPath =
           _resolveRepoFile('tsconfig.worker.json').absolute.path;
-      final ProcessResult tscRes = Process.runSync('node', <String>[
-        localTscCli!.path,
-        '-p',
-        tsconfigAbsPath,
-        '--outDir',
-        tsOutDir.path,
-      ]);
+      final ProcessResult tscRes =
+          localTscCli != null
+              ? Process.runSync('node', <String>[
+                localTscCli.path,
+                '-p',
+                tsconfigAbsPath,
+                '--outDir',
+                tsOutDir.path,
+              ])
+              : Process.runSync(
+                Platform.isWindows ? 'tsc.cmd' : 'tsc',
+                <String>['-p', tsconfigAbsPath, '--outDir', tsOutDir.path],
+              );
       expect(
         tscRes.exitCode,
         equals(0),
-        reason: '${tscRes.stdout}\n${tscRes.stderr}',
+        reason:
+            'TypeScript compilation failed (run `npm ci` or ensure `tsc` is on PATH): ${tscRes.stdout}\n${tscRes.stderr}',
       );
       // Forward slashes keep the Windows temp path valid inside the JavaScript string literal.
       final String tsOutDirJsPath = tsOutDir.path.replaceAll(r'\', '/');
@@ -302,10 +300,33 @@ void main() {
 require('$tsOutDirJsPath/tona_rust_worklet.js');
 const TonaRustAudioWorkletProcessor = globalThis.TonaRustAudioWorkletProcessor;
 let scriptProcessorCreatedCount = 0;
+let bufferSourceCreatedCount = 0;
 const fakeCtx = {
+  state: 'running',
+  currentTime: 0.0,
   sampleRate: 48000,
   destination: {},
   createGain: () => ({ gain: { value: 0 }, connect: () => {} }),
+  createBuffer: (channels, length, sampleRate) => {
+    const channelArrays = Array.from({ length: channels }, () => new Float32Array(length));
+    return {
+      numberOfChannels: channels,
+      length,
+      sampleRate,
+      getChannelData: (idx) => channelArrays[idx],
+    };
+  },
+  createBufferSource: () => {
+    bufferSourceCreatedCount += 1;
+    return {
+      buffer: null,
+      onended: null,
+      connect: () => {},
+      disconnect: () => {},
+      start: () => {},
+      stop: () => {},
+    };
+  },
   createScriptProcessor: () => {
     scriptProcessorCreatedCount += 1;
     return { onaudioprocess: null, connect: () => {}, disconnect: () => {} };
@@ -315,19 +336,33 @@ const node = TonaRustAudioWorkletProcessor.mountFallbackNode(fakeCtx, null, null
 node.port.postMessage({ type: 'init_wasm', sampleRate: 48000 });
 node.port.postMessage({ type: 'load_script', source: 'bpm: 128' });
 node.port.postMessage({ type: 'set_playing', playing: false, bpm: 128 });
-const beforeTrigger = scriptProcessorCreatedCount;
+const scriptBefore = scriptProcessorCreatedCount;
+const sourcesBefore = bufferSourceCreatedCount;
 node.port.postMessage({ type: 'set_playing', playing: true, bpm: 128 });
-const afterTrigger = scriptProcessorCreatedCount;
-console.log(JSON.stringify({ beforeTrigger, afterTrigger }));
+const scriptAfter = scriptProcessorCreatedCount;
+const sourcesAfter = bufferSourceCreatedCount;
+node.disconnect();
+console.log(JSON.stringify({ scriptBefore, scriptAfter, sourcesBefore, sourcesAfter }));
 ''';
       final ProcessResult nodeRes = Process.runSync('node', <String>[
         '-e',
         nodeEval,
       ]);
       expect(nodeRes.exitCode, equals(0), reason: '${nodeRes.stderr}');
+      final Map<String, Object?> evalResult =
+          (jsonDecode(nodeRes.stdout.toString().trim())
+                  as Map<Object?, Object?>)
+              .cast<String, Object?>();
+      expect(evalResult['scriptBefore'], equals(0));
+      expect(evalResult['scriptAfter'], equals(0));
+      expect(evalResult['sourcesBefore'], equals(0));
       expect(
-        nodeRes.stdout.toString().trim(),
-        equals('{"beforeTrigger":0,"afterTrigger":1}'),
+        evalResult['sourcesAfter'],
+        isA<int>().having(
+          (int v) => v,
+          'sourcesAfter',
+          greaterThanOrEqualTo(1),
+        ),
       );
     },
   );

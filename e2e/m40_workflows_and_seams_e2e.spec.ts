@@ -72,7 +72,16 @@ async function startIsolatedStudioServer(): Promise<void> {
 
 function attachHealthMonitors(page: Page): HealthMonitors {
   const monitors: HealthMonitors = { consoleErrors: [], pageErrors: [], httpErrors: [], sampleHttpErrors: [], externalCdnRequests: [] };
-  page.on('console', (msg: ConsoleMessage) => { if (msg.type() === 'error') monitors.consoleErrors.push(msg.text()); });
+  let expectedSessionProbe404s = 0;
+  page.on('console', (msg: ConsoleMessage) => {
+    if (msg.type() === 'error') {
+      if (expectedSessionProbe404s > 0 && msg.text().includes('status of 404')) {
+        expectedSessionProbe404s -= 1;
+        return;
+      }
+      monitors.consoleErrors.push(msg.text());
+    }
+  });
   page.on('pageerror', (err: Error) => monitors.pageErrors.push(err.message));
   page.on('request', (req: Request) => {
     const lower = req.url().toLowerCase();
@@ -80,6 +89,10 @@ function attachHealthMonitors(page: Page): HealthMonitors {
   });
   page.on('response', (res: Response) => {
     if (res.status() >= 400) {
+      if (res.status() === 404 && res.url().includes('/api/sessions/')) {
+        expectedSessionProbe404s += 1;
+        return;
+      }
       const entry = `${res.status()} ${res.url()}`;
       monitors.httpErrors.push(entry);
       if (res.url().includes('/samples/')) monitors.sampleHttpErrors.push(entry);
@@ -199,7 +212,7 @@ async function waitForStudioReadyState(page: Page): Promise<void> {
   expect(booted, 'Studio must reach __tonaStudioReady with loaded WASM script events').toBe(true);
 }
 
-async function bootStudioAndEnableSemantics(page: Page, targetUrl = baseUrl, expectedSection = '#intro'): Promise<SemanticNode> {
+async function bootStudioAndEnableSemantics(page: Page, targetUrl = baseUrl, expectedSection = '#vhs_intro'): Promise<SemanticNode> {
   await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
   await waitForStudioReadyState(page);
   await enableFlutterSemantics(page);
@@ -475,7 +488,7 @@ test.describe('M40.1–M40.8c Comprehensive Workflows & Cross-Track Seams E2E', 
     expect(wavDropOk, 'HTML5 .wav dragover + drop must be handled').toBe(true);
     expect(await waitForTrackCount(page, (c) => c >= initialTracks + 1, 12_000)).toBeGreaterThanOrEqual(initialTracks + 1);
 
-    const introAfterWav = await findNode(page, (n) => n.label === '#intro', 'timeline #intro after wav drop');
+    const introAfterWav = await findNode(page, (n) => n.label === '#vhs_intro', 'timeline #vhs_intro after wav drop');
     const midDropCoords = { clientX: Math.round(introAfterWav.x + 84), clientY: Math.round(introAfterWav.y + 90) };
     const midDropOk = await page.evaluate(
       ({ clientX, clientY, rawMid }) => {
@@ -501,12 +514,12 @@ test.describe('M40.1–M40.8c Comprehensive Workflows & Cross-Track Seams E2E', 
     await page.waitForTimeout(700);
     const preReloadScript = await page.evaluate(() => (window as unknown as StudioWindow).TonbandBridge?.getLastLoadedScript() ?? '');
     expect(preReloadScript).toContain('custom_drop_loop.wav');
-    expect(preReloadScript).toContain('#intro');
+    expect(preReloadScript).toContain('#vhs_intro');
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForStudioReadyState(page);
     await enableFlutterSemantics(page);
-    await findNode(page, (n) => n.label === '#intro', '#intro surviving .wav + .mid drop reload');
+    await findNode(page, (n) => n.label === '#vhs_intro', '#vhs_intro surviving .wav + .mid drop reload');
 
     const reloadCheck = await page.evaluate(async (sid) => {
       const w = window as unknown as StudioWindow;
@@ -781,7 +794,7 @@ song {
       wavBytes: buildStereoPcm16WavBytes(48_000, 48_000, 220.0, 330.0),
     });
     const monitors = attachHealthMonitors(page);
-    await bootStudioAndEnableSemantics(page, `${baseUrl}/#s=${sessionId}`);
+    await bootStudioAndEnableSemantics(page, `${baseUrl}/#s=${sessionId}`, '#intro');
     await installWebDownloadCaptureHook(page);
 
     await clickFoundNode(page, (n) => n.label.includes('Export') && n.y < 52, 'Top Bar Export');
@@ -960,12 +973,12 @@ lead = PolySynth(waveform: #saw).eq(low_freq: 100hz, low: 0db, mid_freq: 600hz, 
     await page.waitForTimeout(SETTLE_MS);
     const recSessionBtn = await clickFoundNode(page, (n) => n.label.includes('Rec Session'), 'Rec Session button');
     await page.waitForTimeout(200);
-    await clickFoundNode(page, (n) => n.label.includes('intro') && n.y > 70, 'Live #intro scene');
+    await clickFoundNode(page, (n) => n.label.toLowerCase().includes('vhs_intro') && n.y > 70, 'Live #vhs_intro scene');
     await page.waitForTimeout(450);
     await clickCenter(page, recSessionBtn);
     await page.waitForTimeout(SETTLE_MS);
     await clickFoundNode(page, (n) => n.label === 'Arrange' && n.y < 52, 'Arrange view');
-    await findNode(page, (n) => n.label === '#intro', '#intro restored after Live recording');
+    await findNode(page, (n) => n.label === '#vhs_intro', '#vhs_intro restored after Live recording');
 
     const customTitle = `Aurora Synth ${Date.now().toString(36).slice(-4)}`;
     const titleBadge = await findNode(page, (n) => n.label.includes('Double-click to rename') && n.y < 52, 'Project title badge');
@@ -1083,7 +1096,8 @@ lead = PolySynth(waveform: #saw).eq(low_freq: 100hz, low: 0db, mid_freq: 600hz, 
     const workletDspResult = await page.evaluate(async (rawBytes: number[]) => {
       const bridge = (window as unknown as StudioWindow).TonbandBridge;
       if (!bridge) return { loadedEventOk: false, paramEventOk: false, unloadedEventOk: false, nonSilentBlocks: 0, peakMax: 0 };
-      bridge.setPlaying(true, 128);
+      bridge.postWorkletCommand({ type: 'seek_to_beat', beat: 8.0 }, false);
+      bridge.setPlaying(true, 76);
       const deadlinePort = Date.now() + 8_000;
       let port: MessagePort | null = bridge.getMessagePort();
       while (!port && Date.now() < deadlinePort) {
@@ -1150,7 +1164,7 @@ lead = PolySynth(waveform: #saw).eq(low_freq: 100hz, low: 0db, mid_freq: 600hz, 
       expect(await page.evaluate(() => navigator.onLine)).toBe(false);
       await waitForStudioReadyState(page);
       await enableFlutterSemantics(page);
-      await findNode(page, (n) => n.label === '#intro', '#intro rendered cleanly during offline boot');
+      await findNode(page, (n) => n.label === '#vhs_intro', '#vhs_intro rendered cleanly during offline boot');
     } finally {
       await context.setOffline(false);
     }

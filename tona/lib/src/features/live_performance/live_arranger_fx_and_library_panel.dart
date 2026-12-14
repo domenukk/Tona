@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
+
 import '../../core/bridge/tona_rust_bridge.dart';
 import '../../core/bridge/tona_studio_controller_live_session_part.dart';
 import '../../core/constants/app_constants.dart';
@@ -11,7 +12,9 @@ import '../browser/left_collapsible_browser.dart' show LeftCollapsibleBrowser;
 import '../preferences/studio_export_file_saver.dart';
 import '../preferences/theme_manager.dart';
 import 'xy_spring_morph_pad.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
+
 export 'xy_spring_morph_pad.dart';
 
 part 'live_arranger_module_library_part.dart';

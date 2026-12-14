@@ -538,3 +538,39 @@ pub fn tona_studio_wasm_compile_worklet_graph_json(source: &str, project_id: &st
     };
     precompiled_worklet::serialize_worklet_compile_response(&response)
 }
+
+/// Returns `true` when `tona-studio-wasm` was compiled with opt-in `flm-gpu-wgpu` WebGPU compute.
+#[must_use]
+#[wasm_bindgen]
+pub fn tona_studio_wasm_webgpu_compute_compiled() -> bool {
+    let compiled = audio_engine::dsp::vocal_synth::is_pocket_tts_wgpu_feature_enabled();
+    tracing::trace!(compiled, "tona_studio_wasm_webgpu_compute_compiled queried");
+    compiled
+}
+
+/// Asynchronously initializes browser WebGPU (`wgpu`) compute for in-process `PocketTTS` synthesis.
+///
+/// # Errors
+/// Rejects with a JS error string if no compatible WebGPU adapter is available or weight upload
+/// fails.
+#[cfg(feature = "flm-gpu-wgpu")]
+#[wasm_bindgen]
+pub async fn tona_studio_wasm_enable_webgpu_compute() -> Result<JsValue, JsValue> {
+    audio_engine::dsp::vocal_synth::enable_pocket_tts_wgpu_async()
+        .await
+        .map(|()| JsValue::from_bool(true))
+        .map_err(|err| JsValue::from_str(&err))
+}
+
+#[cfg(test)]
+mod webgpu_compute_tests {
+    use super::*;
+
+    #[test]
+    fn webgpu_compute_compiled_flag_matches_feature_gate() {
+        assert_eq!(
+            tona_studio_wasm_webgpu_compute_compiled(),
+            cfg!(feature = "flm-gpu-wgpu")
+        );
+    }
+}

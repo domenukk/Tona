@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+
 import '../../core/bridge/tona_studio_controller.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/icons/tona_icons.dart';
@@ -18,6 +20,7 @@ import '../../core/protocol/studio_protocol.g.dart';
 import '../preferences/studio_export_file_saver.dart';
 import '../preferences/theme_manager.dart';
 import 'arrangement_minimap.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 export 'arrangement_minimap.dart'

@@ -91,10 +91,16 @@ winit = "0.30.13"
 symphonia = { version = "0.6.1", default-features = false, features = [
   "mp3",
   "wav",
+  "flac",
+  "pcm",
+  "vorbis",
+  "ogg",
+  "aiff",
 ] }
 zip = { version = "9.1", default-features = false, features = [
   "deflate-flate2",
 ] }
+flate2 = "1.1"
 bevy_picking = "0.20.1"
 
 
@@ -119,7 +125,7 @@ std = [
   "audio_engine/logging",
   "audio_engine/super-nodes",
   "audio_engine/serde-typetag",
-  "audio_engine/symphonia",
+  "audio_engine/symphonia-web",
   "audio_engine/flacenc",
   "audio_engine/ogg",
   "audio_engine/module-docs",
@@ -156,7 +162,9 @@ image = { version = "0.25", default-features = false, features = [
   "png",
   "jpeg",
 ] }
-audio_engine = { package = "tonband", version = "0.2.0", path = "../tonband", default-features = false }
+audio_engine = { package = "tonband", version = "0.2.0", path = "../tonband", default-features = false, features = [
+  "symphonia",
+] }
 thread-priority = "3.1.1"
 
 [target.'cfg(target_os = "android")'.dependencies]
@@ -288,6 +296,7 @@ once_cell = "1.21.4"
 tempfile = "3.27.0"
 
 [build-dependencies]
+flate2 = "1.1"
 wgsl-tmpl = { workspace = true }
 
 [[test]]

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -8,9 +9,11 @@ import '../../core/bridge/tona_rust_bridge.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/models/studio_models.dart';
 import '../preferences/theme_manager.dart';
+
 import 'package:tona/src/core/widgets/horizontal_edge_fade_mask.dart';
 import 'package:tona/src/core/widgets/tona_scroll_behavior.dart';
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
+
 import 'piano_roll_drag_preview.dart';
 
 export 'piano_roll_drag_preview.dart';

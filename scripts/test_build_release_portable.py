@@ -204,7 +204,12 @@ class BuildReleasePortableTests(unittest.TestCase):
                 "RUSTFLAGS": "-C codegen-units=1",
             }
             subprocess.run(
-                [sys.executable, "-B", str(SCRIPT_PATH), "--allow-world-writable-stage"],
+                [
+                    sys.executable,
+                    "-B",
+                    str(SCRIPT_PATH),
+                    "--allow-world-writable-stage",
+                ],
                 env=env,
                 check=True,
             )
@@ -240,7 +245,12 @@ class BuildReleasePortableTests(unittest.TestCase):
 
             env["FAKE_CARGO_EXIT"] = "7"
             failed = subprocess.run(
-                [sys.executable, "-B", str(SCRIPT_PATH), "--allow-world-writable-stage"],
+                [
+                    sys.executable,
+                    "-B",
+                    str(SCRIPT_PATH),
+                    "--allow-world-writable-stage",
+                ],
                 env=env,
                 check=False,
             )
@@ -322,7 +332,12 @@ class BuildReleasePortableTests(unittest.TestCase):
             self.assertEqual(list(ww_tmp.iterdir()), [])
 
             subprocess.run(
-                [sys.executable, "-B", str(SCRIPT_PATH), "--allow-world-writable-stage"],
+                [
+                    sys.executable,
+                    "-B",
+                    str(SCRIPT_PATH),
+                    "--allow-world-writable-stage",
+                ],
                 env=env,
                 check=True,
             )

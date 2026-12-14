@@ -30,7 +30,6 @@ tonalang = { path = "../tonalang", version = "0.2.0", default-features = false, 
   "super-nodes",
   "time-stretch",
   "flacenc",
-  "pack-archive",
 ] }
 audio_engine = { package = "tonband", path = "../tonband", version = "0.2.0", default-features = false, features = [
   "std",

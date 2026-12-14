@@ -309,7 +309,7 @@ pub fn separate_stems(
 ///
 /// Returns an error if the file cannot be opened or decoded, if it has no
 /// channels, or if the stem-separation model fails to run.
-#[cfg(all(feature = "tract-onnx", feature = "symphonia", feature = "std"))]
+#[cfg(all(feature = "tract-onnx", feature = "symphonia-web", feature = "std"))]
 pub fn separate_stems_from_file(audio_path: &str, model_path: &str) -> Result<Stems, &'static str> {
     let reader = crate::io::AudioFileReader::open(audio_path).map_err(|err| {
         crate::logging::warn!("Failed to open or decode audio file '{audio_path}': {err:?}");

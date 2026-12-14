@@ -1,10 +1,14 @@
 import 'package:flutter/foundation.dart';
+
 import 'dart:convert';
 import 'dart:math' as math;
 
 import '../../models/studio_models.dart';
+import '../../models/web_runtime_diagnostics.dart';
 import 'web_audio_driver_stub.dart'
     if (dart.library.js_interop) 'web_audio_driver_web.dart';
+
+export '../../models/web_runtime_diagnostics.dart';
 
 part 'web_audio_step_sequencer_part.dart';
 
@@ -214,6 +218,17 @@ abstract class WebAudioDriver {
     void Function(String fileName, double durationSec, List<double> peaks)
     onLoaded,
   ) {}
+
+  /// Returns the active audio backend mode reported by the runtime (`M41.14`).
+  WebAudioBackendMode getAudioBackendMode() => WebAudioBackendMode.native;
+
+  /// Returns the latest cached WebGPU compute adapter diagnostics without issuing a new probe (`M41.14`).
+  WebGpuComputeDiagnostics getWebGpuComputeDiagnostics() =>
+      WebGpuComputeDiagnostics.nativeDesktop;
+
+  /// Probes WebGPU compute capabilities via `TonbandBridge.probeWebGpuCompute()` (`M41.14`).
+  Future<WebGpuComputeDiagnostics> probeWebGpuCompute() async =>
+      getWebGpuComputeDiagnostics();
 }
 
 /// Optional interface for audio drivers supporting per-node real-time DSP parameter updates.

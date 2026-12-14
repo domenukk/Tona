@@ -4,6 +4,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/icons/tona_icons.dart';
 import '../midi/midi.dart';
 import '../preferences/theme_manager.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 /// Centralized styling tokens for sidechain picker surfaces.

@@ -15,6 +15,7 @@
   "include": [
     "vitest.config.mts",
     "playwright.config.ts",
+    "scripts/**/*.ts",
     "src/**/*.test.ts",
     "e2e/**/*.ts"
   ],

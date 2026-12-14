@@ -183,8 +183,12 @@ lead = PolySynth(waveform: #saw) |> ParametricEq(low_freq: 100hz, low_gain: 0.0d
                           accentColor: accentForDeviceType('ParametricEq'),
                           controller: controller,
                           resolveParamValue: (DeviceCardParam p) {
-                            if (p.id == const ParamId(2)) return updatedFreq;
-                            if (p.id == const ParamId(1)) return updatedGain;
+                            if (p.id == const ParamId(2)) {
+                              return updatedFreq;
+                            }
+                            if (p.id == const ParamId(1)) {
+                              return updatedGain;
+                            }
                             return p.value;
                           },
                           onParamChanged: (ParamId paramId, double val) {

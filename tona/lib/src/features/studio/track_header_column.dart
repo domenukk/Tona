@@ -15,8 +15,10 @@ import '../arranger/in_place_arrangement_mixer.dart';
 import '../preferences/studio_export_file_saver.dart';
 import '../preferences/theme_manager.dart';
 import '../visualizers_and_collab/inline_element_comment_popover.dart';
+
 import 'package:tona/src/core/widgets/tona_scroll_behavior.dart';
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
+
 import 'instrument_library_picker_dialog.dart';
 import 'timeline_comp_and_warp_extension.dart';
 import 'track_instrument_picker_menu.dart';

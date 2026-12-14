@@ -380,7 +380,7 @@ fn build_default_feature_tona_render(root: &Path, scratch_dir: &Path) -> PathBuf
         "build",
         "--offline",
         "-j",
-        "2",
+        "4",
         "-p",
         "tonalang",
         "--bin",
@@ -389,6 +389,7 @@ fn build_default_feature_tona_render(root: &Path, scratch_dir: &Path) -> PathBuf
     ];
     let out = std::process::Command::new(cargo)
         .args(args)
+        .env("CARGO_INCREMENTAL", "0")
         .current_dir(root)
         .output()
         .expect("build default-feature tona-render");

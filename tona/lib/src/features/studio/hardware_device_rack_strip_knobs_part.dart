@@ -37,29 +37,66 @@ extension _HardwareDeviceRackStripKnobsPart on _HardwareDeviceRackStripState {
       height: 24.0,
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints rowBox) {
-          final availScrollW =
-              rowBox.maxWidth.isFinite
-                  ? math.max(
-                    80.0,
-                    rowBox.maxWidth - (showInlineCutoff ? 112.0 : 20.0),
-                  )
-                  : 400.0;
-          final estimatedTrackW =
-              strips.fold<double>(
-                0.0,
-                (double acc, ArrangementTrackStrip s) =>
-                    acc +
-                    s.name.length * 6.2 +
-                    (strips.length >= 5 ? 19.0 : 23.0),
-              ) +
-              32.0;
-          final overflowsTrackRow = estimatedTrackW > availScrollW + 2.0;
+          final double rowMaxW =
+              rowBox.maxWidth.isFinite ? rowBox.maxWidth : 440.0;
+          final bool compactActionControls =
+              widget.compactSplitPane || rowMaxW < 580.0;
+          final bool pinActionTools =
+              rowMaxW >= (showInlineCutoff ? 280.0 : 190.0);
+          final double pinnedToolsW =
+              4.0 + 24.0 + (compactActionControls ? 92.0 : 136.0);
+          final double availScrollW = math.max(
+            48.0,
+            rowMaxW -
+                19.5 -
+                (pinActionTools ? pinnedToolsW : 0.0) -
+                (showInlineCutoff ? 104.0 : 0.0),
+          );
+          final bool dense = strips.length >= 5;
+          final double estimatedTrackW = strips.fold<double>(
+            0.0,
+            (double acc, ArrangementTrackStrip s) =>
+                acc +
+                math.max(24.0, (dense ? 21.5 : 24.5) + s.name.length * 6.2) +
+                (dense ? 2.5 : 4.0),
+          );
+          final bool overflowsTrackRow = estimatedTrackW > availScrollW + 2.0;
+          final Widget addTrackBtn = InkWell(
+            key: const Key('device_rack_add_track_btn'),
+            onTap:
+                () => _dispatch(
+                  StudioIntentAddTrack(
+                    name: 'synth_${strips.length + 1}',
+                    trackType: 'Synth',
+                  ),
+                ),
+            borderRadius: BorderRadius.circular(5.0),
+            child: Container(
+              width: 24.0,
+              height: 24.0,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: st.interactiveSurface.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(5.0),
+              ),
+              child: TonaSvgIcon(
+                TonaIcon.add,
+                size: 10.0,
+                color: st.secondaryText,
+              ),
+            ),
+          );
+          final Widget actionControls = _buildRackPinShuffleChordControls(
+            st,
+            strips,
+            compact: compactActionControls,
+          );
           Widget trackScrollView = ClipRect(
             child: SingleChildScrollView(
               key: const Key('device_rack_compact_track_selector_scroll'),
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.hardEdge,
-              padding: const EdgeInsets.only(right: 8.0),
+              padding: EdgeInsets.only(right: overflowsTrackRow ? 10.0 : 2.0),
               child: Row(
                 children: <Widget>[
                   for (int i = 0; i < strips.length; i++)
@@ -68,34 +105,9 @@ extension _HardwareDeviceRackStripKnobsPart on _HardwareDeviceRackStripState {
                       strips[i],
                       effectiveSelectedId,
                       st,
-                      dense: strips.length >= 5,
+                      dense: dense,
                     ),
-                  InkWell(
-                    key: const Key('device_rack_add_track_btn'),
-                    onTap:
-                        () => _dispatch(
-                          StudioIntentAddTrack(
-                            name: 'synth_${strips.length + 1}',
-                            trackType: 'Synth',
-                          ),
-                        ),
-                    borderRadius: BorderRadius.circular(5.0),
-                    child: Container(
-                      width: 22.0,
-                      height: 24.0,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: st.interactiveSurface.withValues(alpha: 0.35),
-                        borderRadius: BorderRadius.circular(5.0),
-                      ),
-                      child: TonaSvgIcon(
-                        TonaIcon.add,
-                        size: 10.0,
-                        color: st.secondaryText,
-                      ),
-                    ),
-                  ),
-                  _buildRackPinShuffleChordControls(st, strips),
+                  if (!pinActionTools) ...<Widget>[addTrackBtn, actionControls],
                 ],
               ),
             ),
@@ -110,7 +122,7 @@ extension _HardwareDeviceRackStripKnobsPart on _HardwareDeviceRackStripState {
                       Colors.white,
                       Colors.transparent,
                     ],
-                    stops: <double>[0.0, 0.92, 1.0],
+                    stops: <double>[0.0, 0.88, 1.0],
                   ).createShader(bounds),
               child: trackScrollView,
             );
@@ -127,7 +139,19 @@ extension _HardwareDeviceRackStripKnobsPart on _HardwareDeviceRackStripState {
                   tooltip: 'Tonband Rack Reel',
                 ),
               ),
-              Expanded(child: trackScrollView),
+              Expanded(
+                child:
+                    pinActionTools
+                        ? Row(
+                          children: <Widget>[
+                            Flexible(child: trackScrollView),
+                            const SizedBox(width: 4.0),
+                            addTrackBtn,
+                            actionControls,
+                          ],
+                        )
+                        : trackScrollView,
+              ),
               if (showInlineCutoff) ...<Widget>[
                 const SizedBox(width: 4.0),
                 InCodeScrubberWidget(

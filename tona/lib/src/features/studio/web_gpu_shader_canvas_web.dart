@@ -79,6 +79,10 @@ class _WebGpuShaderCanvasWidgetState extends State<_WebGpuShaderCanvasWidget> {
   JSObject? _gpuPipeline;
   JSObject? _gpuUniformBuffer;
   JSObject? _gpuBindGroup;
+  bool _webGpuRecoveryInFlight = false;
+  int _webGpuConsecutiveRecoveryAttempts = 0;
+
+  static const int _kMaxWebGpuRecoveryAttempts = 2;
 
   // WebGL2 handles & link-time cached uniform locations (`M40.8f`)
   JSObject? _gl;
@@ -156,6 +160,7 @@ class _WebGpuShaderCanvasWidgetState extends State<_WebGpuShaderCanvasWidget> {
       widget.uniformsListenable?.addListener(_onUniformsListenableChanged);
     }
     if (oldWidget.extractedShader != widget.extractedShader) {
+      _webGpuConsecutiveRecoveryAttempts = 0;
       unawaited(_initOrRecompileGpuPipeline());
     } else if (_useGpuSurface &&
         (oldWidget.uniforms != widget.uniforms ||
@@ -175,6 +180,12 @@ class _WebGpuShaderCanvasWidgetState extends State<_WebGpuShaderCanvasWidget> {
     }
     _disposeGlProgram();
     _releaseGlContext();
+    _teardownWebGpuResources(destroyDevice: true);
+    _canvas = null;
+    super.dispose();
+  }
+
+  void _teardownWebGpuResources({required bool destroyDevice}) {
     _destroyGpuUniformBuffer();
     final gpuCtx = _gpuContext;
     if (gpuCtx != null) {
@@ -186,18 +197,81 @@ class _WebGpuShaderCanvasWidgetState extends State<_WebGpuShaderCanvasWidget> {
       _gpuContext = null;
     }
     final gpuDev = _gpuDevice;
-    if (gpuDev != null) {
+    _gpuDevice = null;
+    if (destroyDevice && gpuDev != null) {
       try {
         gpuDev.callMethod<JSAny?>('destroy'.toJS);
       } on Object catch (err) {
         debugPrint('[WebGpuShaderCanvas] WebGPU device destroy note: $err');
       }
-      _gpuDevice = null;
     }
     _gpuPipeline = null;
     _gpuBindGroup = null;
-    _canvas = null;
-    super.dispose();
+  }
+
+  void _attachWebGpuDeviceLostListener(JSObject device) {
+    try {
+      final lostPromise = device.getProperty<JSPromise<JSObject>?>('lost'.toJS);
+      if (lostPromise == null || lostPromise.isUndefinedOrNull) return;
+      unawaited(_handleWebGpuDeviceLost(device, lostPromise));
+    } on Object catch (err) {
+      debugPrint(
+        '[WebGpuShaderCanvas] WebGPU device.lost attach warning: $err',
+      );
+    }
+  }
+
+  Future<void> _handleWebGpuDeviceLost(
+    JSObject device,
+    JSPromise<JSObject> lostPromise,
+  ) async {
+    try {
+      final lostInfo = await lostPromise.toDart;
+      if (_disposed || !identical(_gpuDevice, device)) {
+        return;
+      }
+      final reasonAny = lostInfo.getProperty<JSAny?>('reason'.toJS);
+      final messageAny = lostInfo.getProperty<JSAny?>('message'.toJS);
+      final reason =
+          (reasonAny != null && reasonAny.isA<JSString>())
+              ? (reasonAny as JSString).toDart
+              : 'unknown';
+      final message =
+          (messageAny != null && messageAny.isA<JSString>())
+              ? (messageAny as JSString).toDart
+              : '';
+      debugPrint(
+        '[WebGpuShaderCanvas] WebGPU device lost (reason=$reason): '
+        '${message.isEmpty ? "no driver detail" : message}',
+      );
+      _teardownWebGpuResources(destroyDevice: false);
+      if (!shouldRecoverFromWebGpuDeviceLoss(reason, disposed: _disposed)) {
+        return;
+      }
+      if (_webGpuRecoveryInFlight) {
+        return;
+      }
+      _webGpuRecoveryInFlight = true;
+      try {
+        _webGpuConsecutiveRecoveryAttempts += 1;
+        if (_webGpuConsecutiveRecoveryAttempts <= _kMaxWebGpuRecoveryAttempts) {
+          await _initOrRecompileGpuPipeline();
+        } else {
+          debugPrint(
+            '[WebGpuShaderCanvas] WebGPU lost $_webGpuConsecutiveRecoveryAttempts '
+            'consecutive times — transitioning to WebGL2 fallback.',
+          );
+          await _initOrRecompileGpuPipeline(skipWebGpu: true);
+        }
+      } finally {
+        _webGpuRecoveryInFlight = false;
+      }
+    } on Object catch (err) {
+      if (_disposed || !identical(_gpuDevice, device)) return;
+      debugPrint(
+        '[WebGpuShaderCanvas] WebGPU device.lost listener error: $err',
+      );
+    }
   }
 
   void _destroyGpuUniformBuffer() {
@@ -257,7 +331,7 @@ class _WebGpuShaderCanvasWidgetState extends State<_WebGpuShaderCanvasWidget> {
     widget.onCompileStatusChanged?.call(status);
   }
 
-  Future<void> _initOrRecompileGpuPipeline() async {
+  Future<void> _initOrRecompileGpuPipeline({bool skipWebGpu = false}) async {
     final precheck = compileAndValidateTonaShader(
       widget.extractedShader,
       targetBackend: VideoShaderBackend.webGl2,
@@ -275,34 +349,36 @@ class _WebGpuShaderCanvasWidgetState extends State<_WebGpuShaderCanvasWidget> {
     }
 
     // 1. Prefer WebGPU (`navigator.gpu`) for native WGSL execution
-    final webGpuOutcome = await _tryInitWebGpu(precheck.compiledWgsl);
-    if (_disposed) return;
-    if (webGpuOutcome.compiled) {
-      _reportStatus(
-        ShaderCompileStatus(
-          backend: VideoShaderBackend.webGpu,
-          isCompiled: true,
-          isCustomShader: widget.extractedShader.isCustom,
-          compiledWgsl: precheck.compiledWgsl,
-          compiledGlslEs300: precheck.compiledGlslEs300,
-        ),
-      );
-      _ensureAnimationLoop();
-      return;
-    }
-    if (webGpuOutcome.compileError != null) {
-      // Preserve real WebGPU WGSL compilation errors — do NOT overwrite via WebGL2 fallback!
-      _reportStatus(
-        ShaderCompileStatus(
-          backend: VideoShaderBackend.canvas2dFallback,
-          isCompiled: false,
-          isCustomShader: widget.extractedShader.isCustom,
-          errorMessage: webGpuOutcome.compileError,
-          compiledWgsl: precheck.compiledWgsl,
-          compiledGlslEs300: precheck.compiledGlslEs300,
-        ),
-      );
-      return;
+    if (!skipWebGpu) {
+      final webGpuOutcome = await _tryInitWebGpu(precheck.compiledWgsl);
+      if (_disposed) return;
+      if (webGpuOutcome.compiled) {
+        _reportStatus(
+          ShaderCompileStatus(
+            backend: VideoShaderBackend.webGpu,
+            isCompiled: true,
+            isCustomShader: widget.extractedShader.isCustom,
+            compiledWgsl: precheck.compiledWgsl,
+            compiledGlslEs300: precheck.compiledGlslEs300,
+          ),
+        );
+        _ensureAnimationLoop();
+        return;
+      }
+      if (webGpuOutcome.compileError != null) {
+        // Preserve real WebGPU WGSL compilation errors — do NOT overwrite via WebGL2 fallback!
+        _reportStatus(
+          ShaderCompileStatus(
+            backend: VideoShaderBackend.canvas2dFallback,
+            isCompiled: false,
+            isCustomShader: widget.extractedShader.isCustom,
+            errorMessage: webGpuOutcome.compileError,
+            compiledWgsl: precheck.compiledWgsl,
+            compiledGlslEs300: precheck.compiledGlslEs300,
+          ),
+        );
+        return;
+      }
     }
 
     // 2. Graceful fallback to WebGL2 GLSL ES 3.00 ONLY when WebGPU hardware/API is unavailable
@@ -350,7 +426,7 @@ class _WebGpuShaderCanvasWidgetState extends State<_WebGpuShaderCanvasWidget> {
           'requestAdapter'.toJS,
         );
         final adapterAny = await adapterPromise.toDart;
-        if (adapterAny == null || adapterAny.isUndefinedOrNull) {
+        if (_disposed || adapterAny == null || adapterAny.isUndefinedOrNull) {
           return (compiled: false, compileError: null);
         }
         final adapter = adapterAny as JSObject;
@@ -361,7 +437,19 @@ class _WebGpuShaderCanvasWidgetState extends State<_WebGpuShaderCanvasWidget> {
         if (devAny == null || devAny.isUndefinedOrNull) {
           return (compiled: false, compileError: null);
         }
-        _gpuDevice = devAny as JSObject;
+        final newDevice = devAny as JSObject;
+        if (_disposed) {
+          try {
+            newDevice.callMethod<JSAny?>('destroy'.toJS);
+          } on Object catch (err) {
+            debugPrint(
+              '[WebGpuShaderCanvas] WebGPU post-dispose device destroy note: $err',
+            );
+          }
+          return (compiled: false, compileError: null);
+        }
+        _gpuDevice = newDevice;
+        _attachWebGpuDeviceLostListener(newDevice);
       }
       final device = _gpuDevice!;
       final ctxAny = canvas.callMethod<JSAny?>(
@@ -662,6 +750,7 @@ void main() {
         final cmds = JSArray<JSObject>.withLength(1);
         cmds[0] = cmdBuf;
         queue.callMethod<JSAny?>('submit'.toJS, cmds);
+        _webGpuConsecutiveRecoveryAttempts = 0;
       } on Object catch (err) {
         debugPrint('[WebGpuShaderCanvas] WebGPU render frame error: $err');
       }

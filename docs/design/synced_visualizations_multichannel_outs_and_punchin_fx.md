@@ -89,7 +89,7 @@ Live performance requires immediate, expressive transitions that never leave stu
    - Coupled to either the active Punch-In FX (e.g., X = Filter Cutoff `20 Hz..20 kHz`, Y = Resonance $Q$) or the active `VideoOut` GPU shader (`bloom`, `kaleidoscope`, `aberration`, `zoom`).
    - Releasing the finger smoothly springs $(X, Y)$ back to center $(0, 0)$ over a configurable `100 ms` cosine curve.
 3. **Tempo-Aware Live Section Morphing (`AudioRuntime::morph_to_section`)**:
-   - Powered by `crates/tonalang/src/morph.rs` (`MorphPlan`), performers can trigger a `1-Bar`, `2-Bar`, or `4-Bar` morph between any two song sections (even across differing section BPMs!), executing equal-power velocity crossfades for exclusive instruments, bar-line handovers for shared instruments, and continuous parameter glides.
+   - Powered by `crates/tonalang/src/morph/mod.rs` (`MorphPlan`), performers can trigger a `1-Bar`, `2-Bar`, or `4-Bar` morph between any two song sections (even across differing section BPMs!), executing equal-power velocity crossfades for exclusive instruments, bar-line handovers for shared instruments, and continuous parameter glides.
 4. **1-Click `"Bake to Script"` (`bake_punch_in_fx`)**:
    - When Record (`F9`) or `"Bake to Script"` is active, live Punch-In FX gestures are surgically written into the active section's `.tona` block via `TonaWorkspaceLens`.
 

@@ -206,7 +206,7 @@ async function bootStudioAndEnableSemantics(page: Page): Promise<void> {
     if (ph instanceof HTMLElement) ph.click();
   });
 
-  await findNode(page, (n) => n.label === '#intro', 'initial #intro timeline section flag');
+  await findNode(page, (n) => n.label === '#vhs_intro', 'initial #vhs_intro timeline section flag');
 }
 
 interface HealthMonitors {
@@ -292,7 +292,7 @@ test.describe('M39.11 Full Release DAW E2E Verification', () => {
       'Projects button',
     );
     await clickCenter(page, projectsBtn);
-    await findNode(page, (n) => n.label === 'New Project', 'New Project action inside Project Manager');
+    await findNode(page, (n) => n.label === 'New Song' || n.label === 'New Project', 'New Song action inside Project Manager');
     await findNode(page, (n) => n.label === 'Save As', 'Save As action inside Project Manager');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(SETTLE_MS);
@@ -449,7 +449,7 @@ test.describe('M39.11 Full Release DAW E2E Verification', () => {
       'Top-bar Arrange view switcher',
     );
     await clickCenter(page, arrangeTab);
-    await findNode(page, (n) => n.label === '#intro', 'Timeline restored after returning to Arrange');
+    await findNode(page, (n) => n.label === '#vhs_intro', 'Timeline restored after returning to Arrange');
 
     // Open Video Stage via Bottom Detail Tray `More` menu -> verify clean mount & zero Shader Error.
     const moreTrayBtn = await findNode(
@@ -460,7 +460,7 @@ test.describe('M39.11 Full Release DAW E2E Verification', () => {
     await clickCenter(page, moreTrayBtn);
     const videoMenuItem = await findNode(
       page,
-      (n) => n.label === 'Video' || n.label.includes('Video'),
+      (n) => (n.label === 'Video' || n.label.includes('Video')) && n.y > 52,
       'Bottom Detail Tray More -> Video item',
     );
     await clickCenter(page, videoMenuItem);
@@ -489,7 +489,7 @@ test.describe('M39.11 Full Release DAW E2E Verification', () => {
     await clickCenter(page, moreMenu);
     const coProducerItem = await findNode(
       page,
-      (n) => n.label.includes('AI Co-Producer'),
+      (n) => n.label.includes('AI Co-Producer') && n.y > 52,
       'AI Co-Producer menu item',
     );
     await clickCenter(page, coProducerItem);

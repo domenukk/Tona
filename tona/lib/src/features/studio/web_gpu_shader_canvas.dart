@@ -956,6 +956,20 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
   return '$uniformHeader\n$_kBuiltinPresetWgslFragment\n';
 }
 
+/// Returns `true` when an active WebGPU shader canvas should automatically
+/// re-initialize after `GPUDevice.lost` resolves with [reason].
+///
+/// Intentional teardown (`reason == 'destroyed'`) or a disposed widget skips
+/// recovery, while unexpected GPU resets (`'unknown'`, empty, etc.) recover
+/// onto a fresh WebGPU device or fall back cleanly to WebGL2.
+bool shouldRecoverFromWebGpuDeviceLoss(
+  String reason, {
+  required bool disposed,
+}) {
+  if (disposed) return false;
+  return reason.trim().toLowerCase() != 'destroyed';
+}
+
 /// Validates and lowers [extracted] into both WGSL and GLSL ES 3.00 targets,
 /// returning a [ShaderCompileStatus] with explicit diagnostics on failure (`M39.10`).
 ShaderCompileStatus compileAndValidateTonaShader(

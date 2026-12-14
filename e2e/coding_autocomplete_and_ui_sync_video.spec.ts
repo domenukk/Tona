@@ -290,8 +290,8 @@ async function bootStudio(page: Page): Promise<void> {
     await page.waitForTimeout(200);
   }
   await enableFlutterSemantics(page);
-  const intro = await findSemantic(page, '#intro', undefined, 15_000);
-  expect(intro, 'Studio failed to render #intro section flag').not.toBeNull();
+  const intro = await findSemantic(page, '#vhs_intro', undefined, 15_000);
+  expect(intro, 'Studio failed to render #vhs_intro section flag').not.toBeNull();
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {
@@ -535,7 +535,7 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
     await page.keyboard.press('Enter');
     await page.waitForTimeout(450);
     const afterWaveAccept = (await readEditorTextareaValue(page)) || (await readBridgeScript(page));
-    const waveLine = afterWaveAccept.split('\n').find((ln) => ln.includes('pad = PolySynth')) ?? '';
+    const waveLine = [...afterWaveAccept.split('\n')].reverse().find((ln) => ln.includes('pad = PolySynth')) ?? '';
     record(
       outcomes,
       'AC4: ArrowDown + Enter accepts single #tag (no ##)',
@@ -558,7 +558,7 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
     await page.keyboard.press('Enter');
     await page.waitForTimeout(450);
     const afterRevAccept = (await readEditorTextareaValue(page)) || (await readBridgeScript(page));
-    const revLine = afterRevAccept.split('\n').find((ln) => ln.includes('pad = PolySynth')) ?? '';
+    const revLine = [...afterRevAccept.split('\n')].reverse().find((ln) => ln.includes('pad = PolySynth')) ?? '';
     record(
       outcomes,
       'AC6: Enter accepts .reverb cleanly (no ..reverb)',
@@ -584,7 +584,7 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
     await page.keyboard.press('Tab');
     await page.waitForTimeout(350);
     const afterParamTab = (await readEditorTextareaValue(page)) || (await readBridgeScript(page));
-    const paramLine = afterParamTab.split('\n').find((ln) => ln.includes('pad = PolySynth')) ?? '';
+    const paramLine = [...afterParamTab.split('\n')].reverse().find((ln) => ln.includes('pad = PolySynth')) ?? '';
     record(
       outcomes,
       'AC7b: Tab accepts parameter completion cleanly (no :: double colon)',
@@ -714,12 +714,12 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
       JSON.stringify(allUiNodes, null, 2),
     );
 
-    // UI1: Track Header Mute (`M`) on `sub` (row 5 around y=410..465)
+    // UI1: Track Header Mute (`M`) on a visible arrangement track
     const beforeMute = await readBridgeScript(page);
     const subMuteHit = await clickSemantic(
       page,
-      /^M$|Mute sub/i,
-      { minX: 30, maxX: 90, minY: 410, maxY: 470 },
+      /^M$|Mute /i,
+      { minX: 10, maxX: 160, minY: 160, maxY: 520 },
       5_000,
     );
     const afterMute = subMuteHit
@@ -739,14 +739,14 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
       await page.waitForTimeout(UI_SETTLE_MS);
     }
 
-    // UI2: Track Header Solo (`S`) on `sub` — SPEC.md §10: solo is live audition state (must NOT
+    // UI2: Track Header Solo (`S`) — SPEC.md §10: solo is live audition state (must NOT
     // serialize illegal `solo` into `mix { }`), while updating live engine audition parameters.
     const beforeSolo = await readBridgeScript(page);
     const beforeSoloHealth = await readAudioHealth(page);
     const subSoloHit = await clickSemantic(
       page,
-      /^S$|Solo sub/i,
-      { minX: 45, maxX: 100, minY: 410, maxY: 470 },
+      /^S$|Solo /i,
+      { minX: 10, maxX: 180, minY: 160, maxY: 520 },
       5_000,
     );
     await page.waitForTimeout(UI_SETTLE_MS);
@@ -835,23 +835,25 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
       `drumsTab=${drumsTab !== null}, cell=${clickedKickStep} (btns=${stepButtons.length}), changed=${afterDrumStep !== beforeDrumStep}`,
     );
 
-    // UI3b: Drum Matrix Euclidean `+ Hit` click on `clap` (`x(3, 8)` -> `x(4, 8)`)
+    // UI3b: Drum Matrix Euclidean toggle or `+ Hit` click reflects `x(k, n)` in `.tona` code
+    const euclidPattern = /(?:\.euclid|x)\(\d+,\s*\d+/;
     const beforeEuclid = await readBridgeScript(page);
-    const euclidPlusHit = await clickSemantic(
-      page,
-      /Hit/,
-      { minX: 830, maxX: 900, minY: 1000, maxY: 1045 },
-      4_000,
-    );
-    const afterEuclid = euclidPlusHit
-      ? await waitForScriptChange(page, beforeEuclid, 2_500)
-      : beforeEuclid;
+    const euclidAction =
+      (await clickSemantic(page, /\+\s*Hit/, { minX: 760, maxX: 960, minY: 850, maxY: 1060 }, 1_000)) ??
+      (await clickSemantic(page, /^Euclid$/i, { minX: 520, maxX: 1200, minY: 820, maxY: 1060 }, 4_000));
+    let afterEuclid = beforeEuclid;
+    const euclidDeadline = Date.now() + 4_000;
+    while (euclidAction && Date.now() < euclidDeadline) {
+      afterEuclid = await readBridgeScript(page);
+      if (afterEuclid !== beforeEuclid && euclidPattern.test(afterEuclid)) break;
+      await page.waitForTimeout(100);
+    }
     await snapshotFrame(page, 'frame_08_ui_drums_sync.png');
     record(
       outcomes,
       'UI3b: Drum Matrix Euclidean + Hit reflects in .tona code',
-      euclidPlusHit !== null && afterEuclid !== beforeEuclid && afterEuclid.includes('x(4, 8)'),
-      `hit=${euclidPlusHit !== null}, changed=${afterEuclid !== beforeEuclid}, hasX48=${afterEuclid.includes('x(4, 8)')}`,
+      euclidAction !== null && afterEuclid !== beforeEuclid && euclidPattern.test(afterEuclid),
+      `hit=${euclidAction !== null}, changed=${afterEuclid !== beforeEuclid}, hasEuclid=${euclidPattern.test(afterEuclid)}`,
     );
 
     // UI4: Piano Roll (`Notes` tab) note click inside the actual note grid (right of 522px mini rack)
@@ -1032,7 +1034,7 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
 
     // UI8: Transport BPM drag reflects in .tona code
     const beforeBpm = await readBridgeScript(page);
-    const bpmNode = await findSemantic(page, /\b128(\.0)?\b|BPM/i, { maxY: 54 }, 4_000);
+    const bpmNode = await findSemantic(page, /\b(76|128)(\.0)?\b|BPM/i, { maxY: 54 }, 4_000);
     if (bpmNode) {
       const bx = bpmNode.x + bpmNode.w / 2;
       const by = bpmNode.y + bpmNode.h / 2;

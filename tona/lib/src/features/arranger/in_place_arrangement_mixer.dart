@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/gestures.dart'
     show PointerDeviceKind, kPrimaryMouseButton;
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import '../midi/midi.dart';
 import '../preferences/theme_manager.dart';
 import '../../core/bridge/tona_studio_controller.dart';
 import '../studio/timeline_ruler_and_markers.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 part 'in_place_arrangement_mixer_db_badge_part.dart';

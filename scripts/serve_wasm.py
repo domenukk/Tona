@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import http.server
 import io
 import ipaddress
@@ -20,6 +21,9 @@ from typing import BinaryIO, ClassVar, Final
 DEFAULT_BIND_HOST: Final[str] = "127.0.0.1"
 DEFAULT_PORT: Final[int] = 8090
 REQUEST_QUEUE_SIZE: Final[int] = 128
+NON_EPHEMERAL_PORT_MIN: Final[int] = 10_000
+NON_EPHEMERAL_PORT_SPAN: Final[int] = 22_768
+PID_PORT_STRIDE: Final[int] = 97
 
 ENV_WASM_HOST: Final[str] = "TONA_WASM_HOST"
 ENV_WASM_PORT: Final[str] = "TONA_WASM_PORT"
@@ -367,7 +371,9 @@ class ReusableThreadingTcpServerV6(ReusableThreadingTcpServer):
     address_family = socket.AF_INET6
 
     def server_bind(self) -> None:
-        bind_ip = parse_bind_ip(str(self.server_address[0]))
+        host_addr = str(self.server_address[0])
+        requested_port = int(self.server_address[1])
+        bind_ip = parse_bind_ip(host_addr)
         if bind_ip is not None and bind_ip.is_unspecified:
             try:
                 self.socket.setsockopt(socket.IPPROTO_IPV6, socket.IPV6_V6ONLY, 0)
@@ -376,7 +382,32 @@ class ReusableThreadingTcpServerV6(ReusableThreadingTcpServer):
                     f"[serve_wasm] Warning: could not enable dual-stack IPv6/IPv4 socket: {err}",
                     file=sys.stderr,
                 )
-        super().server_bind()
+        try:
+            super().server_bind()
+        except OSError as err:
+            if requested_port != 0 or err.errno != errno.EADDRINUSE:
+                raise
+            self._bind_non_ephemeral_fallback_port(host_addr, err)
+
+    def _bind_non_ephemeral_fallback_port(
+        self, host_addr: str, initial_err: OSError
+    ) -> None:
+        start_offset = (os.getpid() * PID_PORT_STRIDE) % NON_EPHEMERAL_PORT_SPAN
+        last_err = initial_err
+        for step in range(NON_EPHEMERAL_PORT_SPAN):
+            candidate_port = (
+                NON_EPHEMERAL_PORT_MIN + (start_offset + step) % NON_EPHEMERAL_PORT_SPAN
+            )
+            self.server_address = (host_addr, candidate_port)
+            try:
+                super().server_bind()
+            except OSError as err:
+                if err.errno != errno.EADDRINUSE:
+                    raise
+                last_err = err
+            else:
+                return
+        raise last_err
 
 
 def create_wasm_http_server(

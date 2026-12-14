@@ -9,6 +9,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/models/studio_models.dart';
 import '../arranger/in_place_arrangement_mixer.dart';
 import '../preferences/theme_manager.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 part 'session_clip_matrix_view_cells_part.dart';

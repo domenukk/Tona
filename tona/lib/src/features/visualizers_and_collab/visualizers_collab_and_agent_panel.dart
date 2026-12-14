@@ -9,6 +9,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/models/studio_models.dart';
 import '../../core/models/studio_preferences_models.dart';
 import '../preferences/theme_manager.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 export '../../core/bridge/tona_studio_collab_tracks_part.dart'

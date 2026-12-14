@@ -8,8 +8,181 @@ use crate::{
 
 /// Threshold above which a bypass-fade transition requires a per-sample wet/dry crossfade block.
 const BYPASS_FADE_EPSILON: f32 = 0.001;
+#[cfg(feature = "jit")]
+const MAX_JIT_CHAIN_LEN: usize = 32;
+
+/// Flags audio buffers whose samples are all at or below the silence threshold as silent.
+pub(crate) fn mark_silent_audio_buffers(batch: &mut crate::DataBatch) {
+    for val in batch.iter_mut() {
+        if let DataValue::Audio(buf) = val
+            && !buf.is_silent()
+            && buf.gain().abs() <= 1.0
+            && buf.as_raw().iter().all(|&s| {
+                (s.to_bits() & crate::graph::buffers::audio_buffer::F32_ABS_BITS_MASK)
+                    <= crate::graph::buffers::audio_buffer::SILENCE_THRESHOLD_BITS
+            })
+        {
+            buf.make_silent();
+        }
+    }
+}
 
 impl AudioThreadState {
+    #[cfg(feature = "jit")]
+    fn has_jit_interior_side_effects(&self, dense_id: DenseNodeId) -> bool {
+        if Some(dense_id) == self.master_output_node {
+            return true;
+        }
+        let has_auto_ports = self
+            .node_automation_ports
+            .get(dense_id)
+            .and_then(Option::as_ref)
+            .is_some_and(|v| !v.is_empty());
+        let has_pdc = self
+            .input_delay_frames
+            .get(dense_id)
+            .and_then(Option::as_ref)
+            .is_some_and(|m| !m.is_empty());
+        let has_pre_send = self
+            .node_allocations
+            .get(dense_id)
+            .and_then(Option::as_ref)
+            .is_some_and(|a| a.first_fx_track_id.is_some());
+        let has_port_xfade = self.topology_crossfade_pos < self.topology_crossfade_total_samples
+            && self
+                .active_port_crossfades
+                .iter()
+                .any(|xf| xf.target_dense == dense_id);
+        has_auto_ports || has_pdc || has_pre_send || has_port_xfade
+    }
+
+    #[cfg(feature = "jit")]
+    fn prepare_jit_chain_stages(
+        &mut self,
+        chain: &[DenseNodeId],
+        frames: usize,
+        context: &ProcessContext,
+        stages: &mut [crate::jit::JitStageState; MAX_JIT_CHAIN_LEN],
+    ) -> bool {
+        for (i, &dense_id) in chain.iter().enumerate() {
+            if dense_id >= self.nodes.len() || dense_id >= self.dense_to_id.len() {
+                return false;
+            }
+            let is_faulty = dense_id < self.faulty_nodes.len() && self.faulty_nodes[dense_id];
+            let is_active = self
+                .active_nodes
+                .as_ref()
+                .is_none_or(|active| dense_id < active.len() && active[dense_id]);
+            if !is_active || is_faulty {
+                return false;
+            }
+            let node_id = self.dense_to_id[dense_id];
+            let track_id = self.node_to_track_id.get(&node_id).copied();
+            let is_frozen = track_id
+                .and_then(|tid| self.track_frozen_states.get(&tid))
+                .is_some_and(|&frozen| frozen);
+            let has_active_take =
+                track_id.is_some_and(|tid| self.track_active_takes.contains_key(&tid));
+            if is_frozen || has_active_take {
+                return false;
+            }
+            let alloc = self.node_allocations.get(dense_id).and_then(Option::as_ref);
+            let is_last = i + 1 == chain.len();
+            if !is_last && alloc.is_some_and(|a| a.output_track_id.is_some()) {
+                return false;
+            }
+            if is_last && alloc.is_some_and(|a| a.outputs.len() > 1) {
+                return false;
+            }
+            if i >= 1 && self.has_jit_interior_side_effects(dense_id) {
+                return false;
+            }
+            let output_kind = crate::jit::JitStageOutputKind::from_buffer_ref(
+                alloc.and_then(|a| a.outputs.first()),
+            );
+            let engine_bypassed = self.is_engine_node_bypassed(dense_id, node_id);
+            let current_fade = self.node_bypass_fades.get(dense_id).copied().unwrap_or(0.0);
+            let track_silence = dense_id < self.node_silent_samples.len();
+            let silent_samples = if track_silence {
+                self.node_silent_samples[dense_id]
+            } else {
+                0
+            };
+            let auto_bypass_active = self.auto_bypass_active;
+
+            let Some(node) = self.nodes[dense_id].as_mut() else {
+                return false;
+            };
+            let is_bypassed = engine_bypassed
+                || node.is_bypassed()
+                || !node.subsystem_role().is_enabled_in(context.subsystem_mask)
+                || (auto_bypass_active && node.can_auto_bypass());
+            if is_bypassed || current_fade > BYPASS_FADE_EPSILON {
+                return false;
+            }
+            let drain_samples =
+                (node.tail_samples() as usize).saturating_add(node.latency_samples() as usize);
+            let no_active_voices = node.active_voices() == 0;
+            let can_auto_suspend = track_silence
+                && !node.is_generator()
+                && node.subsystem_role() == crate::graph::NodeSubsystemRole::PureProcessor;
+            let raw_ptr: *mut dyn GraphNode = &mut **node;
+            // clippy::transmute_undefined_repr is allowed here:
+            // decomposing a `*mut dyn GraphNode` into its (data, vtable)
+            // words is the canonical way to marshal trait objects across
+            // the C-ABI JIT boundary. No `#[repr(C)]` type expresses a
+            // `dyn Trait` fat-pointer layout, so the transmute is
+            // unavoidable; the word order matches the platform ABI and is
+            // exercised by the JIT execution tests.
+            #[expect(
+                clippy::transmute_undefined_repr,
+                reason = "dyn-trait fat-pointer split is unavoidable at the JIT ABI boundary; word order matches the platform ABI and is exercised by the JIT execution tests"
+            )]
+            let (data, vtable): (*mut (), *mut ()) =
+                // SAFETY: Transmuting dyn trait object reference into fat pointer components (data, vtable) is safe because the fat pointer layout matches the standard Rust ABI representation.
+                unsafe { core::mem::transmute(raw_ptr) };
+            stages[i] = crate::jit::JitStageState {
+                node: crate::jit::FatPtr { data, vtable },
+                silent_samples,
+                drain_samples,
+                can_auto_suspend: u8::from(can_auto_suspend),
+                no_active_voices: u8::from(no_active_voices),
+                output_kind,
+                track_silence: u8::from(track_silence),
+            };
+
+            let lookup_ctx = NodeLookupContext {
+                automation_buffers_scratch: &self.automation_buffers_scratch,
+                node_parameter_automations: &self.node_parameter_automations,
+                node_modulations: &self.node_modulations,
+                node_id_to_dense: &self.node_id_to_dense,
+                node_allocations: &self.node_allocations,
+                buffers: &self.buffers,
+                parameter_overrides: &self.parameter_overrides,
+                status_queue: self.status_queue.as_deref(),
+                node_bypass_fades: &self.node_bypass_fades,
+            };
+            let mut param_slices = crate::graph::context::EMPTY_PARAM_SLICES;
+            Self::collect_parameter_slices(
+                &lookup_ctx,
+                dense_id,
+                &mut param_slices,
+                &mut self.event_param_bufs,
+                &mut self.pool,
+                frames,
+            );
+            for buf in &mut self.event_param_bufs {
+                if let Some(b) = buf.take() {
+                    self.pool.return_audio_buffer(b);
+                }
+            }
+            if param_slices.iter().any(Option::is_some) {
+                return false;
+            }
+        }
+        true
+    }
+
     pub(crate) fn execute_chain_sequential(
         &mut self,
         chain: &[DenseNodeId],
@@ -17,98 +190,14 @@ impl AudioThreadState {
         context: &ProcessContext,
     ) {
         #[cfg(feature = "jit")]
-        let use_jit = if chain.len() <= 32 {
-            self.jit_chains.contains_key(chain)
-        } else {
-            false
-        };
+        let use_jit = !chain.is_empty()
+            && chain.len() <= MAX_JIT_CHAIN_LEN
+            && self.jit_chains.contains_key(chain);
 
         #[cfg(feature = "jit")]
         if use_jit {
-            let mut fat_nodes = [crate::jit::FatPtr {
-                data: core::ptr::null_mut(),
-                vtable: core::ptr::null_mut(),
-            }; 32];
-            let mut valid = true;
-            for (i, &dense_id) in chain.iter().enumerate() {
-                let is_active = self
-                    .active_nodes
-                    .as_ref()
-                    .is_none_or(|active| dense_id < active.len() && active[dense_id]);
-                if !is_active {
-                    valid = false;
-                    break;
-                }
-                let engine_bypassed = self
-                    .dense_to_id
-                    .get(dense_id)
-                    .is_some_and(|&nid| self.is_engine_node_bypassed(dense_id, nid));
-                if let Some(node) = self.nodes[dense_id].as_mut() {
-                    let is_bypassed = engine_bypassed
-                        || node.is_bypassed()
-                        || !node.subsystem_role().is_enabled_in(context.subsystem_mask)
-                        || (self.auto_bypass_active && node.can_auto_bypass());
-                    let current_fade = match self.node_bypass_fades.get(dense_id) {
-                        Some(&fade) => fade,
-                        None => 0.0,
-                    };
-                    if is_bypassed || current_fade > BYPASS_FADE_EPSILON {
-                        valid = false;
-                        break;
-                    }
-                    let raw_ptr: *mut dyn GraphNode = &mut **node;
-                    // clippy::transmute_undefined_repr is allowed here:
-                    // decomposing a `*mut dyn GraphNode` into its (data, vtable)
-                    // words is the canonical way to marshal trait objects across
-                    // the C-ABI JIT boundary. No `#[repr(C)]` type expresses a
-                    // `dyn Trait` fat-pointer layout, so the transmute is
-                    // unavoidable; the word order matches the platform ABI and is
-                    // exercised by the JIT execution tests.
-                    #[expect(
-                        clippy::transmute_undefined_repr,
-                        reason = "dyn-trait fat-pointer split is unavoidable at the JIT ABI boundary; word order matches the platform ABI and is exercised by the JIT execution tests"
-                    )]
-                    let (data, vtable): (*mut (), *mut ()) =
-                        // SAFETY: Transmuting dyn trait object reference into fat pointer components (data, vtable) is safe because the fat pointer layout matches the standard Rust ABI representation.
-                        unsafe { core::mem::transmute(raw_ptr) };
-                    fat_nodes[i] = crate::jit::FatPtr { data, vtable };
-
-                    let lookup_ctx = NodeLookupContext {
-                        automation_buffers_scratch: &self.automation_buffers_scratch,
-                        node_parameter_automations: &self.node_parameter_automations,
-                        node_modulations: &self.node_modulations,
-                        node_id_to_dense: &self.node_id_to_dense,
-                        node_allocations: &self.node_allocations,
-                        buffers: &self.buffers,
-                        parameter_overrides: &self.parameter_overrides,
-                        status_queue: self.status_queue.as_deref(),
-                        node_bypass_fades: &self.node_bypass_fades,
-                    };
-                    let mut param_slices = crate::graph::context::EMPTY_PARAM_SLICES;
-                    Self::collect_parameter_slices(
-                        &lookup_ctx,
-                        dense_id,
-                        &mut param_slices,
-                        &mut self.event_param_bufs,
-                        &mut self.pool,
-                        frames,
-                    );
-                    for buf in &mut self.event_param_bufs {
-                        if let Some(b) = buf.take() {
-                            self.pool.return_audio_buffer(b);
-                        }
-                    }
-                    if param_slices.iter().any(std::option::Option::is_some) {
-                        valid = false;
-                        break;
-                    }
-                } else {
-                    valid = false;
-                    break;
-                }
-            }
-
-            if valid {
+            let mut stage_states = [crate::jit::JitStageState::ZERO; MAX_JIT_CHAIN_LEN];
+            if self.prepare_jit_chain_stages(chain, frames, context, &mut stage_states) {
                 let mut input_batch = self.collect_node_inputs(chain[0]);
                 self.apply_master_resample_routing(chain[0], frames, &mut input_batch);
                 self.apply_track_bus_routing(chain[0], frames, &mut input_batch);
@@ -126,14 +215,25 @@ impl AudioThreadState {
                 let mut output_batch = crate::DataBatch::new(alloc::vec::Vec::new());
 
                 if let Some(jit_chain) = self.jit_chains.get(chain) {
-                    jit_chain.call(
-                        fat_nodes.as_ptr(),
+                    jit_chain.call_with_states(
+                        stage_states.as_mut_ptr(),
                         &raw mut input_batch,
                         frames,
                         &raw mut self.pool,
                         context,
                         &raw mut output_batch,
                     );
+
+                    for (i, &dense_id) in chain.iter().enumerate() {
+                        if dense_id < self.node_silent_samples.len() {
+                            self.node_silent_samples[dense_id] = stage_states[i].silent_samples;
+                        }
+                        if dense_id < self.node_bypass_fades.len() {
+                            self.node_bypass_fades[dense_id] = 0.0;
+                        }
+                        let node_id = self.dense_to_id[dense_id];
+                        self.mark_node_bypass_rendered(dense_id, node_id);
+                    }
 
                     let last_dense_id = chain[chain.len() - 1];
                     let current_track_id = self
@@ -313,18 +413,7 @@ impl AudioThreadState {
                 #[cfg(feature = "std")]
                 let _guard = crate::safety::RealTimeGuard::new();
                 let mut out = node.process_buffer(input_batch, frames, &mut self.pool, &ctx);
-                for val in out.iter_mut() {
-                    if let DataValue::Audio(buf) = val
-                        && !buf.is_silent()
-                        && buf.gain().abs() <= 1.0
-                        && buf.as_raw().iter().all(|&s| {
-                            (s.to_bits() & crate::graph::buffers::audio_buffer::F32_ABS_BITS_MASK)
-                                <= crate::graph::buffers::audio_buffer::SILENCE_THRESHOLD_BITS
-                        })
-                    {
-                        buf.make_silent();
-                    }
-                }
+                mark_silent_audio_buffers(&mut out);
 
                 let any_output_activity = Self::has_input_activity(&out);
 

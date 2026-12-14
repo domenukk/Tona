@@ -693,7 +693,7 @@ mod tests {
                 output.len()
             );
 
-            #[cfg(feature = "symphonia")]
+            #[cfg(feature = "symphonia-web")]
             {
                 let decoded = crate::io::AudioFileReader::from_bytes(&output, Some("ogg"))
                     .expect("symphonia decode of Ogg-FLAC");
@@ -791,7 +791,7 @@ mod tests {
         let output = writer.into_inner().into_inner();
         assert_eq!(&output[0..4], b"OggS");
 
-        #[cfg(feature = "symphonia")]
+        #[cfg(feature = "symphonia-web")]
         {
             let decoded = crate::io::AudioFileReader::from_owned_bytes(output, Some("ogg"))
                 .expect("decode streamed Ogg-FLAC")

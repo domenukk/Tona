@@ -356,18 +356,7 @@ impl AudioThreadState {
                 let process_start = crate::instant_now();
                 let mut stage_out = node.process_buffer(inputs, frames, local_pool, &ctx);
                 let duration_us = crate::instant_elapsed_us(process_start);
-                for val in stage_out.iter_mut() {
-                    if let DataValue::Audio(buf) = val
-                        && !buf.is_silent()
-                        && buf.gain().abs() <= 1.0
-                        && buf.as_raw().iter().all(|&s| {
-                            (s.to_bits() & crate::graph::buffers::audio_buffer::F32_ABS_BITS_MASK)
-                                <= crate::graph::buffers::audio_buffer::SILENCE_THRESHOLD_BITS
-                        })
-                    {
-                        buf.make_silent();
-                    }
-                }
+                crate::engine::execution::chain::mark_silent_audio_buffers(&mut stage_out);
                 let any_output_activity = Self::has_input_activity(&stage_out);
                 if !is_silent || any_output_activity {
                     stage.silent_samples = 0;

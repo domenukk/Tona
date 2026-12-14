@@ -25,6 +25,7 @@ import 'instrument_library_picker_dialog.dart';
 import 'timeline_comp_and_warp_extension.dart';
 import 'timeline_ruler_and_markers.dart';
 import 'window_stage_manager.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 export 'arrangement_minimap.dart' show ArrangementOverviewMinimap;

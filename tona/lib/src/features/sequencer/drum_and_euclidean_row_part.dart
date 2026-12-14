@@ -101,18 +101,19 @@ class _DrumPatternRowState extends State<_DrumPatternRow> {
     final clampedSteps = steps.clamp(1, 32);
     final clampedHits = hits.clamp(0, clampedSteps);
     final clampedRot = rotate.clamp(0, clampedSteps - 1);
-    final resolvedIdx = widget.controller.ensureMaterializedDrumPatternIndex(
+    final controller = widget.controller;
+    controller.withMaterializedDrumPatternIndex(
       patternIndex: widget.pattern.patternIndex,
       instrumentId: widget.pattern.instrumentId,
       sectionName: widget.pattern.sectionName,
-    );
-    if (resolvedIdx < 0) return;
-
-    widget.controller.setDrumEuclidean(
-      patternIndex: resolvedIdx,
-      hits: clampedHits,
-      steps: clampedSteps,
-      rotate: clampedRot,
+      onResolved: (int resolvedIdx) {
+        controller.setDrumEuclidean(
+          patternIndex: resolvedIdx,
+          hits: clampedHits,
+          steps: clampedSteps,
+          rotate: clampedRot,
+        );
+      },
     );
   }
 

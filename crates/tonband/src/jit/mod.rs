@@ -7,8 +7,14 @@
 #[cfg(feature = "std")]
 pub mod async_compiler;
 mod registry;
+#[cfg(feature = "std")]
+mod stage_state;
 
 pub use registry::{JitNodeWrapperFn, get_wrapper_for_node};
+#[cfg(feature = "std")]
+use stage_state::execute_jit_chain_stage;
+#[cfg(feature = "std")]
+pub(crate) use stage_state::{JitStageOutputKind, JitStageState};
 
 use crate::{AudioBufferPool, DataBatch, GraphNode, ProcessContext};
 
@@ -204,6 +210,7 @@ pub mod jit_compiler {
         module: Option<JITModule>,
         func_id: cranelift_module::FuncId,
         ptr: *const (),
+        uses_stage_states: bool,
     }
 
     impl core::fmt::Debug for JitChain {
@@ -245,6 +252,10 @@ pub mod jit_compiler {
             ctx: *const ProcessContext,
             output: *mut DataBatch,
         ) {
+            assert!(
+                !self.uses_stage_states,
+                "JitChain compiled with stage states must be invoked via call_with_states"
+            );
             let func: extern "C" fn(
                 *const FatPtr,
                 *mut DataBatch,
@@ -256,6 +267,32 @@ pub mod jit_compiler {
                 // and is a valid code pointer with the declared `extern "C"` ABI.
             ) = unsafe { core::mem::transmute(self.ptr) };
             func(nodes, inputs, frames, pool, ctx, output);
+        }
+
+        pub(crate) fn call_with_states(
+            &self,
+            stages: *mut super::JitStageState,
+            inputs: *mut DataBatch,
+            frames: usize,
+            pool: *mut AudioBufferPool,
+            ctx: *const ProcessContext,
+            output: *mut DataBatch,
+        ) {
+            assert!(
+                self.uses_stage_states,
+                "JitChain compiled without stage states must be invoked via call"
+            );
+            let func: extern "C" fn(
+                *mut super::JitStageState,
+                *mut DataBatch,
+                usize,
+                *mut AudioBufferPool,
+                *const ProcessContext,
+                *mut DataBatch,
+                // SAFETY: `self.ptr` was compiled by `compile_chain_with_stage_states`
+                // with the declared 6-argument `extern "C"` ABI.
+            ) = unsafe { core::mem::transmute(self.ptr) };
+            func(stages, inputs, frames, pool, ctx, output);
         }
 
         /// Returns a reference to the underlying JIT module while live (`None` only during `Drop`).
@@ -474,6 +511,7 @@ pub mod jit_compiler {
             module: Some(module),
             func_id,
             ptr,
+            uses_stage_states: false,
         })
     }
 
@@ -741,6 +779,21 @@ pub mod jit_compiler {
     /// Returns `Err` with a descriptive message if Cranelift ISA setup, function
     /// declaration, IR emission, or module finalization fails.
     pub fn compile_chain(wrappers: &[Option<usize>]) -> Result<JitChain, String> {
+        compile_chain_inner(wrappers, false)
+    }
+
+    /// Compiles a linear node chain whose stages honor per-stage silence detection
+    /// and `auto_suspend` tracking via [`super::JitStageState`].
+    pub(crate) fn compile_chain_with_stage_states(
+        wrappers: &[Option<usize>],
+    ) -> Result<JitChain, String> {
+        compile_chain_inner(wrappers, true)
+    }
+
+    fn compile_chain_inner(
+        wrappers: &[Option<usize>],
+        uses_stage_states: bool,
+    ) -> Result<JitChain, String> {
         if wrappers.is_empty() {
             return Err(alloc::string::String::from(
                 "Cannot JIT-compile an empty node chain",
@@ -770,6 +823,13 @@ pub mod jit_compiler {
 
         let wrapper_sig_ref = builder.import_signature(wrapper_sig);
         let (trunc_sig_ref, trunc_val) = setup_truncate_signature(&module, &mut builder);
+        let stage_runner_val = uses_stage_states.then(|| {
+            builder.ins().iconst(
+                types::I64,
+                super::execute_jit_chain_stage as *const () as usize as i64,
+            )
+        });
+        let stage_stride = core::mem::size_of::<super::JitStageState>();
 
         let slot_a =
             builder.create_sized_stack_slot(StackSlotData::new(StackSlotKind::ExplicitSlot, 24, 3));
@@ -783,15 +843,6 @@ pub mod jit_compiler {
         let mut current_outputs = ptr_a;
 
         for (i, wrapper) in wrappers.iter().enumerate() {
-            let offset = (i * 16) as i32;
-            let data_ptr = builder
-                .ins()
-                .load(types::I64, MemFlagsData::new(), nodes_ptr, offset);
-            let vtable_ptr =
-                builder
-                    .ins()
-                    .load(types::I64, MemFlagsData::new(), nodes_ptr, offset + 8);
-
             let wrapper_addr = wrapper.unwrap_or(fallback_wrapper as *const () as usize);
             let wrapper_val = builder.ins().iconst(types::I64, wrapper_addr as i64);
 
@@ -801,19 +852,46 @@ pub mod jit_compiler {
                 current_outputs
             };
 
-            builder.ins().call_indirect(
-                wrapper_sig_ref,
-                wrapper_val,
-                &[
-                    data_ptr,
-                    vtable_ptr,
-                    current_inputs,
-                    frames,
-                    pool_ptr,
-                    ctx_ptr,
-                    out_ptr,
-                ],
-            );
+            if let Some(runner_val) = stage_runner_val {
+                let stage_offset = (i * stage_stride) as i64;
+                let stage_ptr = builder.ins().iadd_imm_u(nodes_ptr, stage_offset);
+                builder.ins().call_indirect(
+                    wrapper_sig_ref,
+                    runner_val,
+                    &[
+                        wrapper_val,
+                        stage_ptr,
+                        current_inputs,
+                        frames,
+                        pool_ptr,
+                        ctx_ptr,
+                        out_ptr,
+                    ],
+                );
+            } else {
+                let offset = (i * 16) as i32;
+                let data_ptr =
+                    builder
+                        .ins()
+                        .load(types::I64, MemFlagsData::new(), nodes_ptr, offset);
+                let vtable_ptr =
+                    builder
+                        .ins()
+                        .load(types::I64, MemFlagsData::new(), nodes_ptr, offset + 8);
+                builder.ins().call_indirect(
+                    wrapper_sig_ref,
+                    wrapper_val,
+                    &[
+                        data_ptr,
+                        vtable_ptr,
+                        current_inputs,
+                        frames,
+                        pool_ptr,
+                        ctx_ptr,
+                        out_ptr,
+                    ],
+                );
+            }
 
             if i < wrappers.len() - 1 {
                 builder
@@ -838,6 +916,7 @@ pub mod jit_compiler {
             module: Some(module),
             func_id,
             ptr,
+            uses_stage_states,
         })
     }
 }

@@ -18,6 +18,7 @@ import 'arrangement_minimap.dart';
 import 'automation_lanes_view.dart';
 import 'hardware_device_rack_strip.dart';
 import 'video_stage_panel.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 part 'bottom_detail_tray_audio_clip_part.dart';

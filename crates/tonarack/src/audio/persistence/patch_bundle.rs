@@ -214,8 +214,8 @@ fn normalize_patch_asset_lookup_key(raw: &str) -> Option<String> {
 
 /// Packs `state` and all resolvable `mem://<uuid>` assets into a self-contained `.zip` archive.
 ///
-/// Writes `patch.json` + `assets/<sanitized_name>` and restores live `mem://` references in
-/// `state` verbatim before returning so the running session stays unaffected.
+/// Archive layout is `patch.json` + `assets/<sanitized_name>`. Live `mem://` references in `state`
+/// are restored verbatim before returning so the running session stays unaffected.
 ///
 /// # Errors
 /// Returns an error string if JSON serialization or ZIP writing fails.
@@ -679,6 +679,7 @@ mod tests {
             .expect("restored ir bytes");
         assert_eq!(ir_file.bytes, flac_bytes);
         assert_eq!(ir_file.display_name, "spring_hall.flac");
+
         assert_eq!(
             reloaded
                 .nodes
@@ -687,7 +688,8 @@ mod tests {
                 .state
                 .get_string_parameter("sample_path")
                 .as_deref(),
-            Some(missing_uri.as_str())
+            Some(missing_uri.as_str()),
+            "missing mem:// asset URI must stay unchanged when absent from store"
         );
     }
 
@@ -718,7 +720,7 @@ mod tests {
         assert_eq!(unpacked.restored_files.len(), 1);
         assert_eq!(unpacked.restored_files[0].bytes, b"RIFFsnare");
         let (reloaded, _) =
-            parse_state_json_with_title(&unpacked.patch_json, &registry).expect("parse rooted");
+            parse_state_json_with_title(&unpacked.patch_json, &registry).expect("parse reloaded");
         let expected_uri = format!("{MEM_URI_PREFIX}{}", unpacked.restored_files[0].uuid);
         assert_eq!(
             reloaded

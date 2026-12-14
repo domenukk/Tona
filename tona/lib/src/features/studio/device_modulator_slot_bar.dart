@@ -5,6 +5,7 @@ import '../../core/icons/tona_icons.dart';
 import '../../core/protocol/studio_protocol.g.dart';
 import '../midi/midi.dart';
 import '../preferences/theme_manager.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 bool _isModulatorThemeLight(StudioThemeData t) =>

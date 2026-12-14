@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart'
     show
         GestureBinding,
@@ -15,6 +16,7 @@ import '../../features/preferences/theme_manager.dart';
 import '../constants/app_constants.dart';
 import '../models/studio_collab_models.dart';
 import '../models/studio_preferences_models.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 part 'tactile_rotary_knob_painter_part.dart';

@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show HardwareKeyboard;
@@ -10,6 +11,7 @@ import '../../core/widgets/editor_zoom_surface.dart';
 import '../preferences/theme_manager.dart';
 import 'sampler_chop_widgets.dart' as chop_widgets;
 import 'sampler_chop_widgets.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 part 'sampler_chop_panel_pads_part.dart';

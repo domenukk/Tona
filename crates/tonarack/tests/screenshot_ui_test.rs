@@ -582,7 +582,7 @@ fn drive_video_frame_step(
                 .write(bevy::input::mouse::MouseWheel {
                     unit: bevy::input::mouse::MouseScrollUnit::Line,
                     x: 0.0,
-                    y: 0.55,
+                    y: 0.58,
                     phase: bevy::input::touch::TouchPhase::Moved,
                     window: Entity::PLACEHOLDER,
                 });

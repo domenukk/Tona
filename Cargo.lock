@@ -12383,6 +12383,7 @@ dependencies = [
  "tonband",
  "tracing",
  "wasm-bindgen",
+ "wasm-bindgen-futures",
  "web-sys",
  "zip 9.9.0",
 ]
@@ -12487,6 +12488,7 @@ dependencies = [
  "ctrlc",
  "dhat",
  "fast_rands",
+ "flate2",
  "futures-lite",
  "getrandom 0.4.3",
  "image",
@@ -12581,6 +12583,7 @@ dependencies = [
  "fast_rands",
  "flacenc",
  "flm-audio",
+ "gpu-compute",
  "hashbrown 0.17.2",
  "heapless 0.9.4",
  "instant",

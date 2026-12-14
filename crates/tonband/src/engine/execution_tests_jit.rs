@@ -443,4 +443,78 @@ mod tests {
 
         // If the execution didn't crash from OOM (mmap exhaustion) or segfault from dangling pointers, the test passes!
     }
+
+    #[cfg(all(feature = "jit", feature = "all_modules"))]
+    #[test]
+    fn test_jit_chain_auto_suspends_silent_downstream_stage() {
+        use alloc::{boxed::Box, vec};
+
+        use crate::{
+            DataValue,
+            commands::AudioCommand,
+            engine::state::AudioThreadState,
+            graph::{ExecutionUnit, GraphNode, NodeId},
+            modules::{amplifier::AmplifierNode, lofi_deck::LoFiDeckNode},
+        };
+
+        let _guard = crate::buffer_pool::TEST_MUTEX.lock();
+        let mut state = AudioThreadState::new(2, 48_000.0);
+        let id_amp = NodeId::new();
+        let id_lofi = NodeId::new();
+
+        let mut amp = AmplifierNode::default();
+        amp.set_parameter("gain", DataValue::Control(0.0));
+        let mut lofi = LoFiDeckNode::default();
+        lofi.set_parameter("crackle", DataValue::Control(0.5));
+        lofi.set_parameter("dropouts", DataValue::Control(0.5));
+        let initial_rng = lofi.rng_state;
+
+        let def_amp = amp.definition();
+        let def_lofi = lofi.definition();
+        state.handle_command(AudioCommand::SpawnNode(id_amp, Box::new(amp)));
+        state.handle_command(AudioCommand::SpawnNode(id_lofi, Box::new(lofi)));
+        state.handle_command(AudioCommand::UpdateTopology {
+            wires: vec![crate::commands::RenderWire {
+                source: id_amp,
+                source_port: 0,
+                target: id_lofi,
+                target_port: 0,
+                feedback: false,
+            }],
+            execution_order: vec![vec![ExecutionUnit::Chain(vec![id_amp, id_lofi])]],
+            definitions: vec![(id_amp, def_amp), (id_lofi, def_lofi)],
+            modulations: vec![],
+        });
+
+        let d_amp = *state.node_id_to_dense.get(&id_amp).expect("amp dense id");
+        let d_lofi = *state.node_id_to_dense.get(&id_lofi).expect("lofi dense id");
+        for _ in 0..1000 {
+            state.ensure_allocations(128, true);
+            if state.jit_chains.contains_key(&vec![d_amp, d_lofi]) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(
+            state.jit_chains.contains_key(&vec![d_amp, d_lofi]),
+            "JIT chain should be compiled and registered"
+        );
+
+        state.ensure_allocations(128, true);
+        state.execute_node_processing(128, 0);
+        assert_eq!(
+            state.node_silent_samples[d_lofi], 128,
+            "JIT chain must update node_silent_samples when auto-suspending a silent stage"
+        );
+        let lofi_after = state.nodes[d_lofi]
+            .as_ref()
+            .expect("lofi node present")
+            .as_any()
+            .downcast_ref::<LoFiDeckNode>()
+            .expect("lofi downcast");
+        assert_eq!(
+            lofi_after.rng_state, initial_rng,
+            "Auto-suspended LoFiDeck stage must not advance its PRNG on a silent block"
+        );
+    }
 }

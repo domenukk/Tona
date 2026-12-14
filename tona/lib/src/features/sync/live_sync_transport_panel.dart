@@ -1,10 +1,12 @@
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/bridge/tona_rust_bridge.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/icons/tona_icons.dart';
 import '../preferences/theme_manager.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 /// Legacy 2-state synchronization transport mode kept for backwards compatibility.

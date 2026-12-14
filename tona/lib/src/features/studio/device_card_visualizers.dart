@@ -13,9 +13,11 @@ import '../../core/protocol/studio_protocol.g.dart';
 import '../../core/view_models/device_chain_view_model.dart';
 import '../preferences/theme_manager.dart';
 import 'hardware_device_rack_strip.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 export 'device_card_visualizer_painters.dart';
+
 export 'package:tona/src/core/widgets/tona_tin_reel.dart';
 
 part 'device_card_visualizers_builders_part.dart';

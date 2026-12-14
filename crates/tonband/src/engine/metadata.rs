@@ -1,23 +1,23 @@
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 use alloc::string::{String, ToString};
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 use alloc::vec::Vec;
 
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 use symphonia::core::formats::{FormatOptions, probe::Hint};
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 use symphonia::core::io::{MediaSourceStream, MediaSourceStreamOptions};
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 use symphonia::core::meta::{MetadataOptions, RawValue, StandardTag};
 
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 #[derive(Debug, Clone)]
 pub struct CuePoint {
     pub time_seconds: f32,
     pub label: Option<String>,
 }
 
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 #[derive(Debug, Clone)]
 pub struct TrackMetadata {
     pub title: Option<String>,
@@ -36,12 +36,12 @@ pub struct TrackMetadata {
 ///
 /// Returns `Err` with a descriptive message if the file cannot be opened or if
 /// Symphonia fails to probe the container format of the file.
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 pub fn extract_metadata(path: &str) -> Result<TrackMetadata, String> {
     extract_metadata_sync(path)
 }
 
-#[cfg(all(feature = "std", feature = "symphonia"))]
+#[cfg(all(feature = "std", feature = "symphonia-web"))]
 #[must_use]
 pub fn extract_metadata_background(
     path: String,
@@ -55,7 +55,7 @@ pub fn extract_metadata_background(
     rx
 }
 
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 fn extract_metadata_sync(path: &str) -> Result<TrackMetadata, String> {
     use std::fs::File;
     let file = File::open(path).map_err(|e| e.to_string())?;
@@ -101,7 +101,7 @@ fn extract_metadata_sync(path: &str) -> Result<TrackMetadata, String> {
 }
 
 /// Extracts tags, cue points, and album art from a Symphonia metadata revision.
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 fn extract_tags_from_revision(
     meta: &symphonia::core::meta::MetadataRevision,
     track_meta: &mut TrackMetadata,
@@ -121,7 +121,7 @@ fn extract_tags_from_revision(
 }
 
 /// Handles standard metadata tags (title, artist, album, BPM, initial key).
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 fn extract_standard_tag(std_tag: &StandardTag, track_meta: &mut TrackMetadata) {
     match std_tag {
         StandardTag::TrackTitle(s) => {
@@ -144,7 +144,7 @@ fn extract_standard_tag(std_tag: &StandardTag, track_meta: &mut TrackMetadata) {
 }
 
 /// Handles custom tags (initial key, fractional BPM, cue points).
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 fn extract_custom_tag(key: &str, value: &RawValue, track_meta: &mut TrackMetadata) {
     if (key.eq_ignore_ascii_case("INITIALKEY") || key.eq_ignore_ascii_case("TKEY"))
         && let RawValue::String(s) = value
@@ -183,7 +183,7 @@ fn extract_custom_tag(key: &str, value: &RawValue, track_meta: &mut TrackMetadat
     }
 }
 
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 fn map_to_camelot_key(key: &str) -> String {
     let clean_key = key.trim().to_uppercase();
     match clean_key.as_str() {

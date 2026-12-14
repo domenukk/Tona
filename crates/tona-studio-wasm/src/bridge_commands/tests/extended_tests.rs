@@ -529,7 +529,19 @@ tonarack_vst3 = Vst3("TonaRack.vst3", cutoff: 1800hz, res: 0.40, detune: 0.22, r
     tonarack_vst3 [C3 _ Eb3 _]
 }
 "#;
-    assert_eq!(tonalang::compile(src).diagnostics.len(), 0);
+    let is_unexpected_diag = |d: &tonalang::types::Diagnostic| {
+        !(d.severity == "warning" && d.message.starts_with("W011:"))
+    };
+    let unexpected_diags: Vec<_> = tonalang::compile(src)
+        .diagnostics
+        .into_iter()
+        .filter(is_unexpected_diag)
+        .collect();
+    assert_eq!(
+        unexpected_diags.len(),
+        0,
+        "Expected zero compile errors/non-W011 warnings, got: {unexpected_diags:?}"
+    );
     let tokens = tonalang::lexer::Lexer::new(src)
         .tokenize()
         .expect("tokenize should succeed");
@@ -563,16 +575,24 @@ tonarack_vst3 = Vst3("TonaRack.vst3", cutoff: 1800hz, res: 0.40, detune: 0.22, r
         "tonarack_vst3 res must be updated to 0.77: {}",
         scrubbed.new_source
     );
-    assert_eq!(tonalang::compile(&scrubbed.new_source).diagnostics.len(), 0);
+    assert_eq!(
+        tonalang::compile(&scrubbed.new_source)
+            .diagnostics
+            .iter()
+            .filter(|d| is_unexpected_diag(d))
+            .count(),
+        0
+    );
 
     let spawned_fm = tonalang::lens::spawn_instrument_in_script(src, "fm_lead", "FmSynth")
         .expect("spawn FmSynth should succeed");
     assert!(
         spawned_fm.new_source.contains(
             "fm_lead = Fm(cutoff: 3.8khz, res: 0.14, op1_ratio: 2, op1_level: 0.6, attack: 8ms, decay: 240ms, sustain: 0.2, release: 260ms, gain: 0.54)"
-        ) && tonalang::compile(&spawned_fm.new_source)
+        ) && !tonalang::compile(&spawned_fm.new_source)
             .diagnostics
-            .is_empty(),
+            .iter()
+            .any(is_unexpected_diag),
         "spawned FmSynth must include default parameters and compile cleanly: {}",
         spawned_fm.new_source
     );

@@ -20,12 +20,14 @@ extension _HardwareDeviceRackStripMacrosPart on _HardwareDeviceRackStripState {
 
   Widget _buildRackPinShuffleChordControls(
     StudioThemeData st,
-    List<ArrangementTrackStrip> strips,
-  ) => RackPinShuffleChordControls(
+    List<ArrangementTrackStrip> strips, {
+    bool compact = false,
+  }) => RackPinShuffleChordControls(
     studioTheme: st,
     isLightTheme: _isRackLightTheme(st),
     pinFxOnShuffle: _pinFxOnShuffle,
     chordAssistExpanded: _chordAssistExpanded,
+    compact: compact,
     onTogglePinFx:
         () => _refreshDeviceRackState(() => _pinFxOnShuffle = !_pinFxOnShuffle),
     onShufflePreset: () {
@@ -172,170 +174,228 @@ extension _HardwareDeviceRackStripMacrosPart on _HardwareDeviceRackStripState {
     final macroAccent =
         _isRackLightTheme(st) ? const Color(0xFF0369A1) : st.accentCyan;
 
+    final Widget addTrackBtn = InkWell(
+      key: const Key('device_rack_add_track_btn'),
+      onTap:
+          () => _dispatch(
+            StudioIntentAddTrack(
+              name: 'synth_${strips.length + 1}',
+              trackType: 'Synth',
+            ),
+          ),
+      borderRadius: BorderRadius.circular(5.0),
+      child: Container(
+        width: 24.0,
+        height: 24.0,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: st.interactiveSurface.withValues(alpha: 0.35),
+          borderRadius: BorderRadius.circular(5.0),
+        ),
+        child: TonaSvgIcon(TonaIcon.add, size: 10.0, color: st.secondaryText),
+      ),
+    );
+
+    final Widget macrosToggleBtn = Tooltip(
+      message: 'User Macros Editor (${userMacros.length})',
+      child: InkWell(
+        key: const Key('device_rack_macros_toggle_btn'),
+        borderRadius: BorderRadius.circular(5.0),
+        onTap:
+            () => _refreshDeviceRackState(
+              () => _macroEditorExpanded = !_macroEditorExpanded,
+            ),
+        child: Container(
+          height: 24.0,
+          constraints: const BoxConstraints(minWidth: 24.0),
+          padding: const EdgeInsets.symmetric(horizontal: 6.0),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color:
+                _macroEditorExpanded
+                    ? macroAccent.withValues(alpha: 0.16)
+                    : st.interactiveSurface.withValues(alpha: 0.35),
+            borderRadius: BorderRadius.circular(5.0),
+            border:
+                _macroEditorExpanded
+                    ? Border.all(color: macroAccent, width: 0.8)
+                    : null,
+          ),
+          child: Text(
+            userMacros.isEmpty ? 'Macros' : 'Macros (${userMacros.length})',
+            style: TextStyle(
+              fontFamily: AppConstants.monoFontFamily,
+              fontSize: 10.0,
+              height: 1.0,
+              fontWeight:
+                  _macroEditorExpanded ? FontWeight.w700 : FontWeight.w600,
+              color: _macroEditorExpanded ? macroAccent : st.secondaryText,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ),
+    );
+
     return SizedBox(
       height: 24.0,
-      child: Row(
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.only(right: 5.0),
-            child: LiveTonaTinReelBadge(
-              key: const Key('device_rack_tona_reel_badge'),
-              controller: widget.controller,
-              size: 18.0,
-              perspective3d: false,
-              tooltip: 'Tonband Rack Reel',
-            ),
-          ),
-          Expanded(
-            child: HorizontalEdgeFadeMask(
-              fadeStartStop: 0.86,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.hardEdge,
-                padding: const EdgeInsets.only(right: 4.0),
-                child: Row(
-                  children: <Widget>[
-                    if (!widget.hideRedundantTrackStrip) ...<Widget>[
-                      for (final int i in visibleIndices) buildTrackPill(i),
-                      InkWell(
-                        key: const Key('device_rack_add_track_btn'),
-                        onTap:
-                            () => _dispatch(
-                              StudioIntentAddTrack(
-                                name: 'synth_${strips.length + 1}',
-                                trackType: 'Synth',
-                              ),
-                            ),
-                        borderRadius: BorderRadius.circular(5.0),
-                        child: Container(
-                          width: 24.0,
-                          height: 24.0,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: st.interactiveSurface.withValues(
-                              alpha: 0.35,
-                            ),
-                            borderRadius: BorderRadius.circular(5.0),
-                          ),
-                          child: TonaSvgIcon(
-                            TonaIcon.add,
-                            size: 10.0,
-                            color: st.secondaryText,
-                          ),
-                        ),
-                      ),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints rowBox) {
+          final double rowMaxW =
+              rowBox.maxWidth.isFinite ? rowBox.maxWidth : 900.0;
+          final bool showTrackStrip = !widget.hideRedundantTrackStrip;
+          final bool compactActionControls =
+              widget.compactSplitPane || rowMaxW < 620.0;
+          final bool pinActionTools = rowMaxW >= 320.0;
+          final double macrosW = userMacros.isEmpty ? 52.0 : 72.0;
+          final double pinnedToolsW =
+              (showTrackStrip ? 4.0 + 24.0 : 0.0) +
+              4.0 +
+              macrosW +
+              (compactActionControls ? 92.0 : 136.0);
+          final double availTrackW = math.max(
+            48.0,
+            rowMaxW -
+                23.0 -
+                (pinActionTools ? pinnedToolsW : 0.0) -
+                (widget.compactSplitPane ? 0.0 : 30.0),
+          );
+          final double estimatedTrackW =
+              showTrackStrip
+                  ? visibleIndices.fold<double>(
+                    0.0,
+                    (double acc, int idx) =>
+                        acc +
+                        math.max(24.0, 24.5 + strips[idx].name.length * 6.2) +
+                        4.0,
+                  )
+                  : 0.0;
+          final bool overflowsTrackRow =
+              showTrackStrip &&
+              pinActionTools &&
+              estimatedTrackW > availTrackW + 2.0;
+          Widget trackScroll = ClipRect(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.hardEdge,
+              padding: EdgeInsets.only(right: overflowsTrackRow ? 10.0 : 0.0),
+              child: Row(
+                children: <Widget>[
+                  if (showTrackStrip)
+                    for (final int i in visibleIndices) buildTrackPill(i),
+                  if (!pinActionTools) ...<Widget>[
+                    if (showTrackStrip) ...<Widget>[
+                      addTrackBtn,
                       const SizedBox(width: 4.0),
                     ],
-                    Tooltip(
-                      message: 'User Macros Editor (${userMacros.length})',
-                      child: InkWell(
-                        key: const Key('device_rack_macros_toggle_btn'),
+                    macrosToggleBtn,
+                    _buildRackPinShuffleChordControls(
+                      st,
+                      strips,
+                      compact: compactActionControls,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          );
+          if (overflowsTrackRow) {
+            trackScroll = HorizontalEdgeFadeMask(
+              fadeStartStop: 0.90,
+              child: trackScroll,
+            );
+          }
+          return Row(
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.only(right: 5.0),
+                child: LiveTonaTinReelBadge(
+                  key: const Key('device_rack_tona_reel_badge'),
+                  controller: widget.controller,
+                  size: 18.0,
+                  perspective3d: false,
+                  tooltip: 'Tonband Rack Reel',
+                ),
+              ),
+              Expanded(
+                child:
+                    pinActionTools
+                        ? Row(
+                          children: <Widget>[
+                            if (showTrackStrip)
+                              Flexible(child: trackScroll)
+                            else
+                              const Spacer(),
+                            if (showTrackStrip) ...<Widget>[
+                              const SizedBox(width: 4.0),
+                              addTrackBtn,
+                            ],
+                            const SizedBox(width: 4.0),
+                            macrosToggleBtn,
+                            _buildRackPinShuffleChordControls(
+                              st,
+                              strips,
+                              compact: compactActionControls,
+                            ),
+                          ],
+                        )
+                        : trackScroll,
+              ),
+              if (!widget.compactSplitPane) ...<Widget>[
+                const SizedBox(width: 6.0),
+                Draggable<StudioPanelId>(
+                  data: StudioPanelId.tonaScriptCodeDrawer,
+                  feedback: Material(
+                    color: Colors.transparent,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8.0,
+                        vertical: 4.0,
+                      ),
+                      decoration: BoxDecoration(
+                        color: macroAccent,
                         borderRadius: BorderRadius.circular(5.0),
-                        onTap:
-                            () => _refreshDeviceRackState(
-                              () =>
-                                  _macroEditorExpanded = !_macroEditorExpanded,
-                            ),
-                        child: Container(
-                          height: 24.0,
-                          constraints: const BoxConstraints(minWidth: 24.0),
-                          padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
+                      ),
+                      child: TonaSvgIcon(
+                        TonaIcon.code,
+                        size: 13.0,
+                        color:
+                            _isRackLightTheme(st) ? Colors.white : Colors.black,
+                      ),
+                    ),
+                  ),
+                  child: Tooltip(
+                    message: 'Toggle or Drag Code',
+                    child: InkWell(
+                      key: const Key('dock_tab_tonaScriptCodeDrawer'),
+                      borderRadius: BorderRadius.circular(5.0),
+                      onTap: widget.controller.toggleCodeDrawer,
+                      child: Container(
+                        height: 22.0,
+                        padding: const EdgeInsets.symmetric(horizontal: 6.0),
+                        decoration: BoxDecoration(
+                          color: st.interactiveSurface.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(5.0),
+                        ),
+                        child: Center(
+                          widthFactor: 1.0,
+                          child: TonaSvgIcon(
+                            TonaIcon.code,
+                            size: 12.0,
                             color:
-                                _macroEditorExpanded
-                                    ? macroAccent.withValues(alpha: 0.16)
-                                    : st.interactiveSurface.withValues(
-                                      alpha: 0.35,
-                                    ),
-                            borderRadius: BorderRadius.circular(5.0),
-                            border:
-                                _macroEditorExpanded
-                                    ? Border.all(color: macroAccent, width: 0.8)
-                                    : null,
-                          ),
-                          child: Text(
-                            userMacros.isEmpty
-                                ? 'Macros'
-                                : 'Macros (${userMacros.length})',
-                            style: TextStyle(
-                              fontFamily: AppConstants.monoFontFamily,
-                              fontSize: 10.0,
-                              height: 1.0,
-                              fontWeight:
-                                  _macroEditorExpanded
-                                      ? FontWeight.w700
-                                      : FontWeight.w600,
-                              color:
-                                  _macroEditorExpanded
-                                      ? macroAccent
-                                      : st.secondaryText,
-                              fontFeatures: const <FontFeature>[
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
+                                widget.controller.codeDrawerVisible
+                                    ? macroAccent
+                                    : st.secondaryText,
                           ),
                         ),
                       ),
                     ),
-                    _buildRackPinShuffleChordControls(st, strips),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          if (!widget.compactSplitPane) ...<Widget>[
-            const SizedBox(width: 6.0),
-            Draggable<StudioPanelId>(
-              data: StudioPanelId.tonaScriptCodeDrawer,
-              feedback: Material(
-                color: Colors.transparent,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8.0,
-                    vertical: 4.0,
-                  ),
-                  decoration: BoxDecoration(
-                    color: macroAccent,
-                    borderRadius: BorderRadius.circular(5.0),
-                  ),
-                  child: TonaSvgIcon(
-                    TonaIcon.code,
-                    size: 13.0,
-                    color: _isRackLightTheme(st) ? Colors.white : Colors.black,
                   ),
                 ),
-              ),
-              child: Tooltip(
-                message: 'Toggle or Drag Code',
-                child: InkWell(
-                  key: const Key('dock_tab_tonaScriptCodeDrawer'),
-                  borderRadius: BorderRadius.circular(5.0),
-                  onTap: widget.controller.toggleCodeDrawer,
-                  child: Container(
-                    height: 22.0,
-                    padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                    decoration: BoxDecoration(
-                      color: st.interactiveSurface.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(5.0),
-                    ),
-                    child: Center(
-                      widthFactor: 1.0,
-                      child: TonaSvgIcon(
-                        TonaIcon.code,
-                        size: 12.0,
-                        color:
-                            widget.controller.codeDrawerVisible
-                                ? macroAccent
-                                : st.secondaryText,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ],
+              ],
+            ],
+          );
+        },
       ),
     );
   }

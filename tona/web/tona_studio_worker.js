@@ -520,7 +520,26 @@
     let wasmInstance = null, currentProjectId = DEFAULT_PROJECT_ID, collabAuthToken = '';
     let webLockRelease = null, broadcastChannel = null;
     let telemetryTimer = null, audioWorkletTelemetryActive = false;
-    let indexedDbInstance = null, initPromise = null;
+    let indexedDbInstance = null, initPromise = null, webGpuComputeEnabled = false;
+    async function handleWebGpuComputeCommand(action) {
+        const inst = wasmInstance, compiled = Boolean(inst?.tona_studio_wasm_webgpu_compute_compiled?.());
+        if (action === 'status')
+            return { status: 'ok', compiled, enabled: webGpuComputeEnabled, ...(compiled ? {} : { reason: 'Default WASM bundle built without opt-in flm-gpu-wgpu feature' }) };
+        if (!compiled || !inst || typeof inst.tona_studio_wasm_enable_webgpu_compute !== 'function') {
+            webGpuComputeEnabled = false;
+            return { status: 'unavailable', compiled, enabled: false, reason: 'Opt-in flm-gpu-wgpu WebGPU compute feature is not compiled into this WASM bundle' };
+        }
+        try {
+            const detail = await inst.tona_studio_wasm_enable_webgpu_compute();
+            webGpuComputeEnabled = true;
+            return { status: 'ok', compiled: true, enabled: true, detail };
+        }
+        catch (err) {
+            webGpuComputeEnabled = false;
+            console.warn('[StudioWorker] WebGPU compute init failed:', err);
+            return { status: 'error', compiled: true, enabled: false, reason: String(err) };
+        }
+    }
     let messageQueue = Promise.resolve(), activeQueueDepth = 0, projectTakeEpoch = 0, rejectOrphanedStopAfterSwitch = false;
     const cancelledTakeKeys = new Set(), pendingTakeChunks = new Map();
     const inMemoryCasBlobs = new Map(), uploadedCollabBlobKeys = new Set(), knownNamedBlobKeys = new Set();
@@ -982,7 +1001,7 @@
         if (typeof caches === 'undefined')
             return undefined;
         try {
-            const matched = await caches.match(resolvedUrl, { ignoreSearch: true });
+            const matched = await caches.match(resolvedUrl, { ignoreSearch: true, ignoreVary: true });
             if (matched && matched.ok)
                 return matched;
         }
@@ -991,16 +1010,30 @@
         }
         return undefined;
     }
-    async function fetchWasmBytes(resolvedUrl) {
+    async function compileOrBufferWasmResponse(resp) {
+        const ct = resp.headers?.get?.('content-type')?.toLowerCase() ?? '';
+        if (typeof WebAssembly !== 'undefined' && typeof WebAssembly.compileStreaming === 'function' && ct.includes('application/wasm')) {
+            const cloned = typeof resp.clone === 'function' ? resp.clone() : null;
+            try {
+                return await WebAssembly.compileStreaming(resp);
+            }
+            catch (err) {
+                console.debug('[StudioWorker] WebAssembly.compileStreaming fell back to arrayBuffer:', err);
+                return (cloned ?? resp).arrayBuffer();
+            }
+        }
+        return resp.arrayBuffer();
+    }
+    async function fetchWasmModuleOrBytes(resolvedUrl) {
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
             const cached = await matchCachedWasmResponse(resolvedUrl);
             if (cached)
-                return cached.arrayBuffer();
+                return compileOrBufferWasmResponse(cached);
         }
         try {
             const resp = await fetch(resolvedUrl, { cache: 'no-cache' });
             if (resp.ok)
-                return await resp.arrayBuffer();
+                return await compileOrBufferWasmResponse(resp);
             throw new Error(`HTTP ${resp.status} fetching ${resolvedUrl}`);
         }
         catch (primaryErr) {
@@ -1009,7 +1042,7 @@
                 try {
                     const retryResp = await fetch(resolvedUrl, { cache: 'no-cache' });
                     if (retryResp.ok)
-                        return await retryResp.arrayBuffer();
+                        return await compileOrBufferWasmResponse(retryResp);
                 }
                 catch (retryErr) {
                     console.debug('[StudioWorker] Retry no-cache WASM fetch failed, falling back:', retryErr);
@@ -1018,7 +1051,7 @@
             const fallbackResp = (await matchCachedWasmResponse(resolvedUrl)) ?? (await fetch(resolvedUrl));
             if (!fallbackResp.ok)
                 throw primaryErr;
-            return fallbackResp.arrayBuffer();
+            return compileOrBufferWasmResponse(fallbackResp);
         }
     }
     async function loadWasmModule(resolvedUrl) {
@@ -1036,7 +1069,7 @@
             }
             const resolvedBindgen = workerScope.wasm_bindgen ?? (typeof wasm_bindgen !== 'undefined' ? wasm_bindgen : undefined);
             if (typeof resolvedBindgen === 'function') {
-                const modArg = typeof fetch === 'function' || typeof caches !== 'undefined' ? await fetchWasmBytes(resolvedUrl) : resolvedUrl;
+                const modArg = typeof fetch === 'function' || typeof caches !== 'undefined' ? await fetchWasmModuleOrBytes(resolvedUrl) : resolvedUrl;
                 await resolvedBindgen({ module_or_path: modArg });
                 wasmInstance = resolvedBindgen;
             }
@@ -1330,6 +1363,7 @@
         }
         hasAttachedAudioWorkletPort = false;
         audioWorkletTelemetryActive = false;
+        webGpuComputeEnabled = false;
         initProjectCoordination(projId);
         const [, opfsHandle] = await Promise.all([openIndexedDb(), acquireOpfsSyncHandle(projId), loadWasmModule(resolvedUrl)]);
         if (wasmInstance) {
@@ -1448,6 +1482,12 @@
             let pendingBinaryCall = null;
             if (rawData && typeof rawData === 'object') {
                 const msgRec = rawData;
+                if (msgRec.type === 'get_webgpu_compute_status' || msgRec.type === 'enable_webgpu_compute') {
+                    const response = await handleWebGpuComputeCommand(msgRec.type === 'enable_webgpu_compute' ? 'enable' : 'status');
+                    responsePosted = true;
+                    workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response });
+                    return;
+                }
                 if (msgRec.type === 'set_collab_auth') {
                     captureCollabAuthToken(msgRec, true);
                     if (collabAuthToken.length > 0) {
@@ -1502,6 +1542,12 @@
                 }
                 if (msgRec.type === 'bridge_command' && msgRec.request && typeof msgRec.request === 'object') {
                     const reqObj = msgRec.request, cmd = typeof reqObj.cmd === 'string' ? reqObj.cmd : '';
+                    if (cmd === 'get_webgpu_compute_status' || cmd === 'enable_webgpu_compute') {
+                        const response = await handleWebGpuComputeCommand(cmd === 'enable_webgpu_compute' ? 'enable' : 'status');
+                        responsePosted = true;
+                        workerScope.postMessage({ type: 'bridge_response', requestId: msgRec.requestId, response });
+                        return;
+                    }
                     if (cmd === 'set_collab_auth') {
                         captureCollabAuthToken(reqObj, true);
                         if (collabAuthToken.length > 0) {

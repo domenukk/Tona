@@ -7,7 +7,7 @@ use super::{
     AudioIoError, AudioSampleReader, AudioSampleWriter, AudioSeek, AudioWrite, BitDepth,
     DitherType, PCM16_MAX, PCM16_MIN, PCM16_SCALE, SeekFrom,
 };
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 use super::{VectorSource, decode_stream};
 
 /// RIFF WAV format code for uncompressed integer PCM.
@@ -17,7 +17,7 @@ const WAV_FORMAT_PCM: u16 = 1;
 const WAV_FORMAT_IEEE_FLOAT: u16 = 3;
 
 /// RIFF WAV format code for `WAVE_FORMAT_EXTENSIBLE` (GUID subformat in 40-byte `fmt ` chunk).
-#[cfg(all(feature = "std", feature = "symphonia"))]
+#[cfg(all(feature = "std", feature = "symphonia-web"))]
 const WAV_FORMAT_EXTENSIBLE: u16 = 0xFFFE;
 
 /// Size of the `fmt ` chunk payload for standard PCM/IEEE-float WAV files.
@@ -332,7 +332,7 @@ impl WavReader {
         }
 
         let (fmt_info, actual_data_start, data_len) = Self::scan_wav_chunks(buffer)?;
-        #[cfg(feature = "symphonia")]
+        #[cfg(feature = "symphonia-web")]
         if Self::should_delegate_to_symphonia(&fmt_info) {
             return Self::decode_via_symphonia(buffer, Some("wav"));
         }
@@ -363,7 +363,7 @@ impl WavReader {
     /// Returns `true` when a valid RIFF/WAVE `fmt ` chunk uses a subformat outside the fast path
     /// (`WAVE_FORMAT_EXTENSIBLE` `0xFFFE`, 8-bit PCM, 32-bit integer PCM, 64-bit float, ADPCM, etc.)
     /// that Symphonia can decode cleanly.
-    #[cfg(feature = "symphonia")]
+    #[cfg(feature = "symphonia-web")]
     #[must_use]
     const fn should_delegate_to_symphonia(fmt: &WavFmtInfo) -> bool {
         let valid_basic_geometry = fmt.channels > 0
@@ -388,7 +388,7 @@ impl WavReader {
 
     /// Decodes an audio buffer via Symphonia with an optional container extension hint.
     fn decode_via_symphonia(buffer: &[u8], ext_hint: Option<&str>) -> std::io::Result<Self> {
-        #[cfg(feature = "symphonia")]
+        #[cfg(feature = "symphonia-web")]
         {
             use symphonia::core::io::MediaSourceStreamOptions;
             let source = Box::new(VectorSource(std::io::Cursor::new(buffer.to_vec())));
@@ -414,7 +414,7 @@ impl WavReader {
                 )),
             }
         }
-        #[cfg(not(feature = "symphonia"))]
+        #[cfg(not(feature = "symphonia-web"))]
         {
             Err(Error::new(
                 ErrorKind::InvalidData,
@@ -724,7 +724,7 @@ mod tests {
         }
     }
 
-    #[cfg(all(feature = "std", feature = "symphonia"))]
+    #[cfg(all(feature = "std", feature = "symphonia-web"))]
     #[test]
     fn test_wav_reader_decodes_extensible_24bit_pcm8_and_pcm32() {
         // 1. WAVE_FORMAT_EXTENSIBLE (0xFFFE) 24-bit stereo PCM

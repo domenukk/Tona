@@ -412,6 +412,10 @@ jobs:
             echo "=== Skipping tonband@${VERSION}: already published on npmjs.org ==="
           else
             if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
+              EXISTING_PKG="$(npm view tonband version --registry https://registry.npmjs.org 2>/dev/null || true)"
+              if [ -z "${EXISTING_PKG}" ]; then
+                echo "::warning::Package 'tonband' is not yet published on npmjs.org and secrets.NPM_TOKEN is unset. npm OIDC Trusted Publishing can only be configured after a package exists on npmjs.org; for the initial publish, set repository secret NPM_TOKEN (granular access token with publish permission) or publish v${VERSION} once locally, then enable Trusted Publishing on npmjs.org."
+              fi
               echo "=== NPM_TOKEN is unset; upgrading npm >= 11.5.1 for OIDC Trusted Publishing ==="
               npm install -g npm@11
               if [ -n "${NPM_CONFIG_USERCONFIG:-}" ] && [ -f "${NPM_CONFIG_USERCONFIG}" ]; then
@@ -531,7 +535,6 @@ jobs:
     timeout-minutes: 15
     needs:
       - build-web-bundles
-      - publish-npm
       - publish-crates
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     permissions:

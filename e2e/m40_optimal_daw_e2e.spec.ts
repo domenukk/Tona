@@ -263,7 +263,7 @@ async function bootStudioAndEnableSemantics(page: Page, targetUrl = baseUrl): Pr
   await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
   await waitForStudioReadyState(page);
   await enableFlutterSemantics(page);
-  await findNode(page, (n) => n.label === '#intro', 'initial #intro timeline section flag');
+  await findNode(page, (n) => n.label === '#vhs_intro', 'initial #vhs_intro timeline section flag');
 }
 
 function attachHealthMonitors(page: Page): HealthMonitors {
@@ -541,7 +541,7 @@ test.describe('M40.9 Optimal End-to-End DAW Closure Verification', () => {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForStudioReadyState(page);
     await enableFlutterSemantics(page);
-    const introFlag = await findNode(page, (n) => n.label === '#intro', '#intro after warm reload');
+    const introFlag = await findNode(page, (n) => n.label === '#vhs_intro', '#vhs_intro after warm reload');
     page.off('response', onWarmResponse);
 
     const nonSwNetworkWasm = warmReloadWasmStatuses.filter((r) => !r.fromSw);

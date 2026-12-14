@@ -72,8 +72,71 @@ const fn c_str_bytes(ptr: FIDString) -> Option<&'static [u8]> {
     Some(unsafe { CStr::from_ptr(ptr) }.to_bytes())
 }
 
-const fn platform_enum_i32(val: u32) -> i32 {
-    i32::from_ne_bytes(val.to_ne_bytes())
+/// Cross-platform width adapter for `vst3` C++ enum constants.
+///
+/// `vst3` bindgen emits C++ enum constants as `i32` on Windows/MSVC and `u32` on Unix/Darwin.
+pub trait Vst3EnumWidth: Copy {
+    /// Bit-preserving conversion to VST3 `int32` (`i32`).
+    fn into_vst3_i32(self) -> int32;
+    /// Bit-preserving conversion to VST3 `uint32` (`u32`).
+    fn into_vst3_u32(self) -> uint32;
+    /// Truncating conversion to VST3 `Event::type` (`u16`).
+    fn into_vst3_u16(self) -> u16;
+}
+
+impl Vst3EnumWidth for i32 {
+    #[inline]
+    fn into_vst3_i32(self) -> int32 {
+        self
+    }
+
+    #[inline]
+    fn into_vst3_u32(self) -> uint32 {
+        self.cast_unsigned()
+    }
+
+    #[inline]
+    fn into_vst3_u16(self) -> u16 {
+        self.cast_unsigned() as u16
+    }
+}
+
+impl Vst3EnumWidth for u32 {
+    #[inline]
+    fn into_vst3_i32(self) -> int32 {
+        self.cast_signed()
+    }
+
+    #[inline]
+    fn into_vst3_u32(self) -> uint32 {
+        self
+    }
+
+    #[inline]
+    fn into_vst3_u16(self) -> u16 {
+        self as u16
+    }
+}
+
+/// Converts a `vst3` C++ enum constant to `int32` (`i32`) across Windows and Unix.
+#[inline]
+#[must_use]
+pub fn vst3_i32(val: impl Vst3EnumWidth) -> int32 {
+    val.into_vst3_i32()
+}
+
+/// Converts a `vst3` C++ enum constant to `uint32` (`u32`) across Windows and Unix.
+#[inline]
+#[must_use]
+pub fn vst3_u32(val: impl Vst3EnumWidth) -> uint32 {
+    val.into_vst3_u32()
+}
+
+/// Converts a `vst3` C++ enum constant to `u16` (`Event::type`) across Windows and Unix.
+#[inline]
+#[must_use]
+pub fn vst3_u16(val: impl Vst3EnumWidth) -> u16 {
+    val.into_vst3_u16()
 }
 
 /// VST3 `IPluginFactory` / `IPluginFactory2` / `IPluginFactory3` implementation for `TonaRack`.
@@ -95,7 +158,7 @@ impl IPluginFactoryTrait for TonaRackVst3Factory {
         copy_ascii_to_char8(VST3_VENDOR, &mut out.vendor);
         copy_ascii_to_char8(VST3_URL, &mut out.url);
         copy_ascii_to_char8(VST3_EMAIL, &mut out.email);
-        out.flags = PFactoryInfo_::FactoryFlags_::kUnicode as int32;
+        out.flags = vst3_i32(PFactoryInfo_::FactoryFlags_::kUnicode);
         kResultOk
     }
 
@@ -112,7 +175,7 @@ impl IPluginFactoryTrait for TonaRackVst3Factory {
         // SAFETY: `info` is non-null and writable per `IPluginFactory::getClassInfo`.
         let out = unsafe { &mut *info };
         out.cid = class_id_as_tuid();
-        out.cardinality = PClassInfo_::ClassCardinality_::kManyInstances as int32;
+        out.cardinality = vst3_i32(PClassInfo_::ClassCardinality_::kManyInstances);
         copy_ascii_to_char8(VST3_CATEGORY, &mut out.category);
         copy_ascii_to_char8(VST3_NAME, &mut out.name);
         kResultOk
@@ -158,7 +221,7 @@ impl IPluginFactory2Trait for TonaRackVst3Factory {
         // SAFETY: `info` is non-null and writable per `IPluginFactory2::getClassInfo2`.
         let out = unsafe { &mut *info };
         out.cid = class_id_as_tuid();
-        out.cardinality = PClassInfo_::ClassCardinality_::kManyInstances as int32;
+        out.cardinality = vst3_i32(PClassInfo_::ClassCardinality_::kManyInstances);
         copy_ascii_to_char8(VST3_CATEGORY, &mut out.category);
         copy_ascii_to_char8(VST3_NAME, &mut out.name);
         out.classFlags = 0;
@@ -179,7 +242,7 @@ impl IPluginFactory3Trait for TonaRackVst3Factory {
         // SAFETY: `info` is non-null and writable per `IPluginFactory3::getClassInfoUnicode`.
         let out = unsafe { &mut *info };
         out.cid = class_id_as_tuid();
-        out.cardinality = PClassInfo_::ClassCardinality_::kManyInstances as int32;
+        out.cardinality = vst3_i32(PClassInfo_::ClassCardinality_::kManyInstances);
         copy_ascii_to_char8(VST3_CATEGORY, &mut out.category);
         copy_str_to_utf16(VST3_NAME, &mut out.name);
         out.classFlags = 0;
@@ -302,10 +365,10 @@ impl IComponentTrait for TonaRackVst3Component {
 
     // SAFETY: VST3 COM ABI method; pure value match with no raw pointer dereference.
     unsafe fn getBusCount(&self, media_type: MediaType, dir: BusDirection) -> int32 {
-        let audio = MediaTypes_::kAudio as MediaType;
-        let event = MediaTypes_::kEvent as MediaType;
-        let input = BusDirections_::kInput as BusDirection;
-        let output = BusDirections_::kOutput as BusDirection;
+        let audio: MediaType = vst3_i32(MediaTypes_::kAudio);
+        let event: MediaType = vst3_i32(MediaTypes_::kEvent);
+        let input: BusDirection = vst3_i32(BusDirections_::kInput);
+        let output: BusDirection = vst3_i32(BusDirections_::kOutput);
         match (media_type, dir) {
             (m, d) if m == audio && (d == input || d == output) => 1,
             (m, d) if m == event && d == input => 1,
@@ -324,16 +387,16 @@ impl IComponentTrait for TonaRackVst3Component {
         if index != 0 || bus.is_null() {
             return kInvalidArgument;
         }
-        let audio = MediaTypes_::kAudio as MediaType;
-        let event = MediaTypes_::kEvent as MediaType;
-        let input = BusDirections_::kInput as BusDirection;
-        let output = BusDirections_::kOutput as BusDirection;
+        let audio: MediaType = vst3_i32(MediaTypes_::kAudio);
+        let event: MediaType = vst3_i32(MediaTypes_::kEvent);
+        let input: BusDirection = vst3_i32(BusDirections_::kInput);
+        let output: BusDirection = vst3_i32(BusDirections_::kOutput);
         // SAFETY: `bus` is non-null and writable per `IComponent::getBusInfo`.
         let out = unsafe { &mut *bus };
         out.mediaType = media_type;
         out.direction = dir;
-        out.busType = BusTypes_::kMain as int32;
-        out.flags = BusInfo_::BusFlags_::kDefaultActive;
+        out.busType = vst3_i32(BusTypes_::kMain);
+        out.flags = vst3_u32(BusInfo_::BusFlags_::kDefaultActive);
         if media_type == audio && dir == input {
             out.channelCount = MAIN_INPUT_CHANNELS as int32;
             copy_str_to_utf16("Audio In", &mut out.name);
@@ -474,8 +537,8 @@ impl IAudioProcessorTrait for TonaRackVst3Component {
         if index != 0 || arr.is_null() {
             return kInvalidArgument;
         }
-        let input = BusDirections_::kInput as BusDirection;
-        let output = BusDirections_::kOutput as BusDirection;
+        let input: BusDirection = vst3_i32(BusDirections_::kInput);
+        let output: BusDirection = vst3_i32(BusDirections_::kOutput);
         if dir != input && dir != output {
             return kInvalidArgument;
         }
@@ -488,7 +551,7 @@ impl IAudioProcessorTrait for TonaRackVst3Component {
 
     // SAFETY: VST3 COM ABI method; pure value comparison with no pointer dereference.
     unsafe fn canProcessSampleSize(&self, symbolic_sample_size: int32) -> tresult {
-        if symbolic_sample_size == SymbolicSampleSizes_::kSample32 as int32 {
+        if symbolic_sample_size == vst3_i32(SymbolicSampleSizes_::kSample32) {
             kResultTrue
         } else {
             kResultFalse
@@ -529,7 +592,7 @@ impl IAudioProcessorTrait for TonaRackVst3Component {
         }
         // SAFETY: `data` is non-null per `IAudioProcessor::process`.
         let proc_data = unsafe { &*data };
-        if proc_data.symbolicSampleSize != SymbolicSampleSizes_::kSample32 as int32 {
+        if proc_data.symbolicSampleSize != vst3_i32(SymbolicSampleSizes_::kSample32) {
             return kResultFalse;
         }
 
@@ -607,8 +670,8 @@ impl IAudioProcessorTrait for TonaRackVst3Component {
         if let Some(event_list) = unsafe { ComRef::<IEventList>::from_raw(proc_data.inputEvents) } {
             // SAFETY: Valid COM call on `event_list`.
             let count = unsafe { event_list.getEventCount() }.clamp(0, MAX_RT_EVENTS as int32);
-            let note_on_type = Event_::EventTypes_::kNoteOnEvent as u16;
-            let note_off_type = Event_::EventTypes_::kNoteOffEvent as u16;
+            let note_on_type = vst3_u16(Event_::EventTypes_::kNoteOnEvent);
+            let note_off_type = vst3_u16(Event_::EventTypes_::kNoteOffEvent);
             for i in 0..count {
                 // SAFETY: `Event` is a `#[repr(C)]` POD union valid when zeroed.
                 let mut ev: Event = unsafe { core::mem::zeroed() };
@@ -740,7 +803,7 @@ impl IEditControllerTrait for TonaRackVst3Component {
         out.stepCount = 0;
         out.defaultNormalizedValue = param_id.default_normalized();
         out.unitId = 0;
-        out.flags = platform_enum_i32(ParameterInfo_::ParameterFlags_::kCanAutomate as u32);
+        out.flags = vst3_i32(ParameterInfo_::ParameterFlags_::kCanAutomate);
         kResultOk
     }
 

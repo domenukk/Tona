@@ -21,7 +21,7 @@ interface WasmAudioRuntimeInstance {
   render_planar_block(left: Float32Array, right: Float32Array): number; capture_telemetry_json(): string;
 }
 interface TonbandWasmBindgenCallable {
-  (options: { module_or_path: BufferSource }): Promise<unknown>; WasmAudioRuntime?: new (sampleRate: number) => WasmAudioRuntimeInstance;
+  (options: { module_or_path: BufferSource | WebAssembly.Module }): Promise<unknown>; WasmAudioRuntime?: new (sampleRate: number) => WasmAudioRuntimeInstance;
   wasm_linear_memory?: () => WebAssembly.Memory; compute_peaks_csv_wasm?: (ch0: Float32Array, ch1: Float32Array, bucketCount: number) => string; encode_pcm_to_wav16_wasm?: (ch0: Float32Array, ch1: Float32Array, sampleRate: number) => Uint8Array;
 }
 declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
@@ -49,12 +49,17 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
   interface WasmDspPluginHostLike { readonly activeCount: number; readonly count: number; processChain(inL: Float32Array, inR: Float32Array, outL: Float32Array, outR: Float32Array, frames: number): void; }
   interface WasmDspPluginGlobalApi { readonly Host: new (sampleRate?: number, maxBlockFrames?: number) => WasmDspPluginHostLike; dispatchWasmPluginWorkletCommand(host: WasmDspPluginHostLike, msg: Record<string, unknown>): { readonly handled: boolean; readonly eventType?: string; readonly ok?: boolean; readonly plugin?: unknown; readonly plugins?: readonly unknown[]; readonly error?: string }; }
   type RuntimeCtor = new (sampleRate: number) => WasmAudioRuntimeInstance;
+  type WasmModuleOrBytes = WebAssembly.Module | ArrayBuffer | null;
+  type AudioBackendMode = 'audio_worklet' | 'scheduled_buffer_fallback' | 'uninitialized';
+  interface WebGpuAdapterInfoLike { readonly description?: string; readonly device?: string; readonly vendor?: string; readonly architecture?: string; }
+  interface WebGpuAdapterLike { readonly name?: string; readonly info?: WebGpuAdapterInfoLike; requestAdapterInfo?(): Promise<WebGpuAdapterInfoLike>; readonly limits?: { readonly maxStorageBufferBindingSize?: number; readonly maxComputeInvocationsPerWorkgroup?: number }; }
+  interface WebGpuComputeStatus { readonly supported: boolean; readonly available: boolean; readonly backend: 'webgpu' | 'webgl2_fallback' | 'unavailable'; readonly adapterName: string; readonly architecture: string; readonly maxStorageBufferBindingSize: number; readonly maxComputeInvocationsPerWorkgroup: number; readonly reason: string | null; }
   type GlobalWorkletScope = typeof globalThis & {
     AudioWorkletProcessor?: new (options?: unknown) => { port: WorkletPortLike }; registerProcessor?: (name: string, ctor: unknown) => void; sampleRate?: number;
     WasmAudioWorkletEngine?: RuntimeCtor; WasmAudioRuntime?: RuntimeCtor; TonaWasmAudioRuntimeFactory?: { create(sampleRate: number): WasmAudioRuntimeInstance };
     tonband_wasm_bindgen?: TonbandWasmBindgenCallable; wasm_bindgen?: TonbandWasmBindgenCallable;
     TonaRustAudioWorkletProcessor?: unknown; TonaTelemetryDecoder?: TelemetryDecoderGlobalApi; TonaLiveSessionBridge?: LiveSessionBridgeGlobalApi; TonaWasmDspPluginHost?: WasmDspPluginGlobalApi;
-    __tonaKeepAliveGain?: unknown; __tonaActiveScriptNode?: unknown;
+    WebGL2RenderingContext?: unknown; isSecureContext?: boolean;
   };
 
   const LOOP_DISABLE_SENTINEL_BEATS = 2048.0, MIN_LOOP_BEATS = 0.25, DEFAULT_BEATS_PER_BAR = 4.0, DEFAULT_METRONOME_VOLUME_DB = -6.0, MUTE_FLOOR_DB = -59.5;
@@ -62,6 +67,9 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
   const DEFAULT_WORKLET_QUANTUM_FRAMES = 128, DEFAULT_TAKE_CHUNK_FRAMES = 32768, TAKE_CHUNK_POOL_SIZE = 8, TELEMETRY_POOL_MASK = 3;
   const DEFAULT_TELEMETRY_STRIDE_BLOCKS = 16, WORKER_TELEMETRY_FORWARD_STRIDE = 8;
   const IDLE_SILENCE_PEAK_FLOOR = 1e-5, POST_STOP_SETTLE_TELEMETRY_FRAMES = 3, LUFS_SILENCE_FLOOR = -70.0;
+  const FALLBACK_SLICE_FRAMES = 1024, FALLBACK_POOL_SLOTS = 32, FALLBACK_LOOKAHEAD_SEC = 0.24, FALLBACK_PUMP_INTERVAL_MS = 25;
+  const FALLBACK_REANCHOR_LEAD_SEC = 0.032, FALLBACK_UNDERRUN_GUARD_SEC = 0.015, FALLBACK_FADE_IN_FRAMES = 64;
+  const FALLBACK_MAX_LOOKAHEAD_SEC = 0.72, FALLBACK_LOOKAHEAD_STEP_UP_SEC = 0.12, FALLBACK_LOOKAHEAD_STEP_DOWN_SEC = 0.012, FALLBACK_RELAX_HOLD_SEC = 8.0;
   const gScope = globalThis as GlobalWorkletScope;
   const nowPerfMs = (): number => (typeof performance !== 'undefined' && typeof performance.now === 'function' ? performance.now() : Date.now());
   const LEGACY_BINARY_TELEMETRY_F32_LEN = gScope.TonaTelemetryDecoder?.LEGACY_BINARY_TELEMETRY_F32_LEN ?? 460;
@@ -84,23 +92,15 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
 
   // AudioWorkletGlobalScope polyfills required by `wasm-bindgen` generated glue (`pkg/tonband_wasm.js`).
   if (typeof globalThis !== 'undefined') {
-    const gRec = globalThis as Record<string, unknown>;
-    const isUtf8Cont = (b: number): boolean => (b & 0xc0) === 0x80;
+    const gRec = globalThis as Record<string, unknown>, isUtf8Cont = (b: number): boolean => (b & 0xc0) === 0x80;
     const utf8EncodeInto = (raw: string, dest: Uint8Array): { read: number; written: number } => {
-      const s = String(raw); let r = 0, w = 0; const cap = dest.length;
+      const s = String(raw), cap = dest.length; let r = 0, w = 0;
       while (r < s.length) {
         const c = s.charCodeAt(r);
         if (c < 0x80) { if (w + 1 > cap) break; dest[w++] = c; r += 1; }
         else if (c < 0x800) { if (w + 2 > cap) break; dest[w++] = 0xc0 | (c >> 6); dest[w++] = 0x80 | (c & 0x3f); r += 1; }
-        else if (c >= 0xd800 && c <= 0xdbff && r + 1 < s.length && (s.charCodeAt(r + 1) & 0xfc00) === 0xdc00) {
-          if (w + 4 > cap) break;
-          const cp = 0x10000 + (((c & 0x3ff) << 10) | (s.charCodeAt(r + 1) & 0x3ff));
-          dest[w++] = 0xf0 | (cp >> 18); dest[w++] = 0x80 | ((cp >> 12) & 0x3f); dest[w++] = 0x80 | ((cp >> 6) & 0x3f); dest[w++] = 0x80 | (cp & 0x3f); r += 2;
-        } else {
-          if (w + 3 > cap) break;
-          const bmp = c >= 0xd800 && c <= 0xdfff ? 0xfffd : c;
-          dest[w++] = 0xe0 | (bmp >> 12); dest[w++] = 0x80 | ((bmp >> 6) & 0x3f); dest[w++] = 0x80 | (bmp & 0x3f); r += 1;
-        }
+        else if (c >= 0xd800 && c <= 0xdbff && r + 1 < s.length && (s.charCodeAt(r + 1) & 0xfc00) === 0xdc00) { if (w + 4 > cap) break; const cp = 0x10000 + (((c & 0x3ff) << 10) | (s.charCodeAt(r + 1) & 0x3ff)); dest[w++] = 0xf0 | (cp >> 18); dest[w++] = 0x80 | ((cp >> 12) & 0x3f); dest[w++] = 0x80 | ((cp >> 6) & 0x3f); dest[w++] = 0x80 | (cp & 0x3f); r += 2; }
+        else { if (w + 3 > cap) break; const bmp = c >= 0xd800 && c <= 0xdfff ? 0xfffd : c; dest[w++] = 0xe0 | (bmp >> 12); dest[w++] = 0x80 | ((bmp >> 6) & 0x3f); dest[w++] = 0x80 | (bmp & 0x3f); r += 1; }
       }
       return { read: r, written: w };
     };
@@ -108,35 +108,24 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
       gRec.TextDecoder = class TextDecoderPolyfill {
         decode(bytes?: ArrayBufferView | ArrayBuffer): string {
           if (!bytes) return '';
-          const u8 = bytes instanceof Uint8Array ? bytes : ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : new Uint8Array(bytes);
-          let out = '', i = 0; const n = u8.length;
+          const u8 = bytes instanceof Uint8Array ? bytes : ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength) : new Uint8Array(bytes), n = u8.length; let out = '', i = 0;
           while (i < n) {
             const b0 = u8[i];
             if (b0 < 0x80) { out += String.fromCharCode(b0); i += 1; }
             else if (b0 >= 0xc2 && b0 <= 0xdf) { if (i + 1 < n && isUtf8Cont(u8[i + 1])) { out += String.fromCharCode(((b0 & 0x1f) << 6) | (u8[i + 1] & 0x3f)); i += 2; } else { out += '\ufffd'; i += 1; } }
-            else if (b0 >= 0xe0 && b0 <= 0xef) {
-              const lo = b0 === 0xe0 ? 0xa0 : 0x80, hi = b0 === 0xed ? 0x9f : 0xbf;
-              if (i + 1 >= n || u8[i + 1] < lo || u8[i + 1] > hi) { out += '\ufffd'; i += 1; } else if (i + 2 >= n || !isUtf8Cont(u8[i + 2])) { out += '\ufffd'; i += 2; } else { out += String.fromCharCode(((b0 & 0x0f) << 12) | ((u8[i + 1] & 0x3f) << 6) | (u8[i + 2] & 0x3f)); i += 3; }
-            } else if (b0 >= 0xf0 && b0 <= 0xf4) {
-              const lo = b0 === 0xf0 ? 0x90 : 0x80, hi = b0 === 0xf4 ? 0x8f : 0xbf;
-              if (i + 1 >= n || u8[i + 1] < lo || u8[i + 1] > hi) { out += '\ufffd'; i += 1; } else if (i + 2 >= n || !isUtf8Cont(u8[i + 2])) { out += '\ufffd'; i += 2; } else if (i + 3 >= n || !isUtf8Cont(u8[i + 3])) { out += '\ufffd'; i += 3; } else { const cp = (((b0 & 0x07) << 18) | ((u8[i + 1] & 0x3f) << 12) | ((u8[i + 2] & 0x3f) << 6) | (u8[i + 3] & 0x3f)) - 0x10000; out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff)); i += 4; }
-            } else { out += '\ufffd'; i += 1; }
+            else if (b0 >= 0xe0 && b0 <= 0xef) { const lo = b0 === 0xe0 ? 0xa0 : 0x80, hi = b0 === 0xed ? 0x9f : 0xbf; if (i + 1 >= n || u8[i + 1] < lo || u8[i + 1] > hi) { out += '\ufffd'; i += 1; } else if (i + 2 >= n || !isUtf8Cont(u8[i + 2])) { out += '\ufffd'; i += 2; } else { out += String.fromCharCode(((b0 & 0x0f) << 12) | ((u8[i + 1] & 0x3f) << 6) | (u8[i + 2] & 0x3f)); i += 3; } }
+            else if (b0 >= 0xf0 && b0 <= 0xf4) { const lo = b0 === 0xf0 ? 0x90 : 0x80, hi = b0 === 0xf4 ? 0x8f : 0xbf; if (i + 1 >= n || u8[i + 1] < lo || u8[i + 1] > hi) { out += '\ufffd'; i += 1; } else if (i + 2 >= n || !isUtf8Cont(u8[i + 2])) { out += '\ufffd'; i += 2; } else if (i + 3 >= n || !isUtf8Cont(u8[i + 3])) { out += '\ufffd'; i += 3; } else { const cp = (((b0 & 0x07) << 18) | ((u8[i + 1] & 0x3f) << 12) | ((u8[i + 2] & 0x3f) << 6) | (u8[i + 3] & 0x3f)) - 0x10000; out += String.fromCharCode(0xd800 + (cp >> 10), 0xdc00 + (cp & 0x3ff)); i += 4; } }
+            else { out += '\ufffd'; i += 1; }
           }
           return out;
         }
       };
     }
-    if (typeof gRec.TextEncoder === 'undefined') {
-      gRec.TextEncoder = class TextEncoderPolyfill {
-        encode(str?: string): Uint8Array { const s = str === undefined ? '' : String(str), buf = new Uint8Array(s.length * 3); return buf.subarray(0, utf8EncodeInto(s, buf).written); }
-        encodeInto(str: string, dest: Uint8Array): { read: number; written: number } { return utf8EncodeInto(str, dest); }
-      };
-    }
+    if (typeof gRec.TextEncoder === 'undefined') { gRec.TextEncoder = class TextEncoderPolyfill { encode(str?: string): Uint8Array { const s = str === undefined ? '' : String(str), buf = new Uint8Array(s.length * 3); return buf.subarray(0, utf8EncodeInto(s, buf).written); } encodeInto(str: string, dest: Uint8Array): { read: number; written: number } { return utf8EncodeInto(str, dest); } }; }
     if (typeof globalThis.crypto === 'undefined' || typeof globalThis.crypto.getRandomValues !== 'function') {
       let sA = ((Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0x100000000)) >>> 0 || 1, sB = (Math.floor(Math.random() * 0x100000000) ^ ((Date.now() >>> 16) & 0xffff)) >>> 0 || 2;
       gRec.crypto = { getRandomValues<T extends ArrayBufferView>(buf: T): T {
-        const u8 = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
-        sA = (sA ^ (Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0x100000000)) >>> 0 || 1; sB = (sB ^ Math.floor(Math.random() * 0x100000000)) >>> 0 || 2;
+        const u8 = new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength); sA = (sA ^ (Date.now() & 0xffffffff) ^ Math.floor(Math.random() * 0x100000000)) >>> 0 || 1; sB = (sB ^ Math.floor(Math.random() * 0x100000000)) >>> 0 || 2;
         for (let i = 0; i < u8.length;) { let s1 = sA; const s0 = sB; sA = s0; s1 = (s1 ^ (s1 << 23)) >>> 0; s1 = (s1 ^ (s1 >>> 17) ^ s0 ^ (s0 >>> 26)) >>> 0; sB = s1; const w = (s1 + s0) >>> 0; u8[i++] = w & 0xff; if (i < u8.length) u8[i++] = (w >>> 8) & 0xff; if (i < u8.length) u8[i++] = (w >>> 16) & 0xff; if (i < u8.length) u8[i++] = (w >>> 24) & 0xff; }
         return buf;
       } };
@@ -201,6 +190,7 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
     static _preloadedSamples?: Set<string>; static _hydratedCustomSamples?: Set<string>; static _sampleWavCache?: Map<string, Uint8Array>;
     static _takeChunksByKey?: Map<string, { left: Float32Array[]; right: Float32Array[]; totalFrames: number }>;
     static _latestTelemetryManifest?: WorkletTelemetryManifest | null; static _latestTelemetryManifestJson?: string | null; static _latestTelemetryManifestSeq?: number;
+    static _audioBackendMode: AudioBackendMode = 'uninitialized'; static _webGpuProbePromise?: Promise<WebGpuComputeStatus> | null; static _webGpuStatus?: WebGpuComputeStatus | null;
 
     constructor(options?: unknown) {
       super(options);
@@ -300,8 +290,9 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
         return this._syncRuntimeAfterInit(sr);
       }
       const onWasmErr = (err: unknown): void => this.port.postMessage({ type: 'wasm_error', error: String(err) }), bindgen = resolveAudioBindgen(true);
-      if (typeof bindgen === 'function' && msg.wasmBytes) {
-        bindgen({ module_or_path: msg.wasmBytes as BufferSource }).then((initRes: unknown) => {
+      const wasmSource = (msg.wasmModule ?? msg.wasmBytes) as BufferSource | WebAssembly.Module | undefined;
+      if (typeof bindgen === 'function' && wasmSource) {
+        bindgen({ module_or_path: wasmSource }).then((initRes: unknown) => {
           const memCand = (initRes as { memory?: WebAssembly.Memory } | null)?.memory ?? bindgen.wasm_linear_memory?.();
           if (isWasmMemory(memCand)) this.wasmMemory = memCand;
           if (typeof bindgen.WasmAudioRuntime === 'function') this.wasmRuntime = new bindgen.WasmAudioRuntime(sr);
@@ -309,9 +300,11 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
         }).catch(onWasmErr);
         return;
       }
-      if (msg.wasmBytes && typeof WebAssembly !== 'undefined') {
-        WebAssembly.instantiate(msg.wasmBytes as BufferSource, {}).then((res) => {
-          const inst = (res as WebAssembly.WebAssemblyInstantiatedSource).instance || (res as unknown as WebAssembly.Instance);
+      if (wasmSource && typeof WebAssembly !== 'undefined') {
+        const instP: Promise<WebAssembly.Instance | WebAssembly.WebAssemblyInstantiatedSource> =
+          wasmSource instanceof WebAssembly.Module ? WebAssembly.instantiate(wasmSource, {}) : WebAssembly.instantiate(wasmSource, {});
+        instP.then((res) => {
+          const inst = 'instance' in res ? res.instance : res;
           const exportsObj = inst?.exports as { WasmAudioRuntime?: RuntimeCtor; memory?: WebAssembly.Memory } | undefined;
           if (exportsObj && isWasmMemory(exportsObj.memory)) this.wasmMemory = exportsObj.memory;
           if (exportsObj && typeof exportsObj.WasmAudioRuntime === 'function') this.wasmRuntime = new exportsObj.WasmAudioRuntime(sr);
@@ -578,39 +571,20 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
         case 'set_output_latency': if (typeof msg.outputLatencySec === 'number' && Number.isFinite(msg.outputLatencySec)) this.outputLatencySec = Math.max(0.0, msg.outputLatencySec); break;
         case 'morph_to_section': {
           this._resetIdleTelemetry();
-          if (!this._dispatchLiveSessionMessage(msg)) {
-            const tb = Math.max(0.0, Number(msg.targetBeat ?? msg.beat ?? 0.0));
-            if (Math.abs(tb - this.currentBeat) > 1e-3 || !this.isPlaying) { this.currentBeat = tb; this.lastScheduledStep16 = -1; this.wasmRuntime?.seek_to_beat_warm?.(this.currentBeat, Number(msg.preRollBeats ?? 0.25)); }
-          }
-          break;
-        }
-        case 'launch_clip_slot': case 'launch_scene': case 'back_to_arrangement':
-          this._resetIdleTelemetry(); this._dispatchLiveSessionMessage(msg); break;
-        case 'stop_clip_track': case 'set_launch_quantize': case 'set_follow_action': case 'set_session_recording_armed':
-          this._dispatchLiveSessionMessage(msg); break;
+          if (!this._dispatchLiveSessionMessage(msg)) { const tb = Math.max(0.0, Number(msg.targetBeat ?? msg.beat ?? 0.0)); if (Math.abs(tb - this.currentBeat) > 1e-3 || !this.isPlaying) { this.currentBeat = tb; this.lastScheduledStep16 = -1; this.wasmRuntime?.seek_to_beat_warm?.(this.currentBeat, Number(msg.preRollBeats ?? 0.25)); } }
+          break; }
+        case 'launch_clip_slot': case 'launch_scene': case 'back_to_arrangement': this._resetIdleTelemetry(); this._dispatchLiveSessionMessage(msg); break;
+        case 'stop_clip_track': case 'set_launch_quantize': case 'set_follow_action': case 'set_session_recording_armed': this._dispatchLiveSessionMessage(msg); break;
         case 'set_node_parameter': case 'set_param': { const nn = String(msg.nodeName || msg.nodeId || 'master'), pn = String(msg.paramName || msg.paramId || ''); if (this.wasmRuntime && pn) { this.paramUpdateCount += 1; this.wasmRuntime.set_node_parameter(nn, pn, Number(msg.value || 0.0)); } break; }
         case 'set_selected_track': { const tn = String(msg.trackName || msg.trackId || '').trim(); if (tn) this.wasmRuntime?.set_selected_telemetry_track?.(tn); break; }
-        case 'set_track_solo': {
-          const tn = String(msg.trackName || msg.trackId || '').trim(), solo = Boolean(msg.solo);
-          if (this.wasmRuntime && tn) { this.paramUpdateCount += 1; if (typeof this.wasmRuntime.set_track_solo === 'function') this.wasmRuntime.set_track_solo(tn, solo); else this.wasmRuntime.set_node_parameter(tn, 'solo', solo ? 1.0 : 0.0); }
-          break;
-        }
+        case 'set_track_solo': { const tn = String(msg.trackName || msg.trackId || '').trim(), solo = Boolean(msg.solo); if (this.wasmRuntime && tn) { this.paramUpdateCount += 1; if (typeof this.wasmRuntime.set_track_solo === 'function') this.wasmRuntime.set_track_solo(tn, solo); else this.wasmRuntime.set_node_parameter(tn, 'solo', solo ? 1.0 : 0.0); } break; }
         case 'set_metronome': {
-          const en = Boolean(msg.enabled);
-          if (typeof msg.volumeDb === 'number' && Number.isFinite(msg.volumeDb)) this.metronomeVolumeDb = msg.volumeDb;
-          if (this.countInRestoreMetronome !== null) {
-            this.countInRestoreMetronome = en;
-            if (!this.pendingCountInTake?.startedWhileStopped) this._applyRuntimeMetronome(true, this.metronomeVolumeDb);
-          } else { this.metronomeEnabled = en; this._applyRuntimeMetronome(en, this.metronomeVolumeDb); }
-          break;
-        }
+          const en = Boolean(msg.enabled); if (typeof msg.volumeDb === 'number' && Number.isFinite(msg.volumeDb)) this.metronomeVolumeDb = msg.volumeDb;
+          if (this.countInRestoreMetronome !== null) { this.countInRestoreMetronome = en; if (!this.pendingCountInTake?.startedWhileStopped) this._applyRuntimeMetronome(true, this.metronomeVolumeDb); }
+          else { this.metronomeEnabled = en; this._applyRuntimeMetronome(en, this.metronomeVolumeDb); }
+          break; }
         case 'set_calibration_test_tone': this.wasmRuntime?.set_calibration_test_tone?.(Boolean(msg.enabled), Number(msg.frequencyHz || 440.0), typeof msg.levelDb === 'number' ? msg.levelDb : -12.0); break;
-        case 'set_punch_in_pad': case 'trigger_punch_in_fx':
-          if (!this._dispatchLiveSessionMessage(msg) && this.wasmRuntime) {
-            const slug = String(msg.fxSlug ?? msg.padId ?? msg.fx ?? '').trim();
-            if (slug) this.wasmRuntime.trigger_punch_in_fx(slug, Boolean(msg.active), Number(msg.intensity ?? 0.75));
-          }
-          break;
+        case 'set_punch_in_pad': case 'trigger_punch_in_fx': if (!this._dispatchLiveSessionMessage(msg) && this.wasmRuntime) { const slug = String(msg.fxSlug ?? msg.padId ?? msg.fx ?? '').trim(); if (slug) this.wasmRuntime.trigger_punch_in_fx(slug, Boolean(msg.active), Number(msg.intensity ?? 0.75)); } break;
         case 'set_bpm': { const nb = Number(msg.bpm || 120.0); if (Math.abs(this.bpm - nb) >= 1e-6 || !this.wasmRuntime) { this.bpm = nb; this.wasmRuntime?.set_bpm?.(this.bpm); } break; }
         case 'set_loop': {
           this.hasExplicitLoop = true;
@@ -619,11 +593,9 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
           const nl = isSentinelOff ? (this.loopLengthBeats > 0.0 && this.loopLengthBeats < LOOP_DISABLE_SENTINEL_BEATS ? this.loopLengthBeats : 16.0) : Math.max(MIN_LOOP_BEATS, rawLen);
           if (Math.abs(this.loopStartBeat - ns) >= 1e-6 || Math.abs(this.loopLengthBeats - nl) >= 1e-6 || this.loopEnabled !== nextEnabled || !this.wasmRuntime) {
             const prevBeat = this.currentBeat; this.loopStartBeat = ns; this.loopLengthBeats = nl; this.loopEnabled = nextEnabled; this._syncRuntimeLoop();
-            if (nextEnabled) { this.currentBeat = wrapBeatAfterLoopEnd(prevBeat, ns, nl); if (prevBeat >= ns + nl && typeof this.wasmRuntime?.current_beat === 'function') this.currentBeat = this.wasmRuntime.current_beat(); }
-            else this.currentBeat = Math.max(0.0, prevBeat);
+            if (nextEnabled) { this.currentBeat = wrapBeatAfterLoopEnd(prevBeat, ns, nl); if (prevBeat >= ns + nl && typeof this.wasmRuntime?.current_beat === 'function') this.currentBeat = this.wasmRuntime.current_beat(); } else this.currentBeat = Math.max(0.0, prevBeat);
           }
-          break;
-        }
+          break; }
         case 'play_note': this.wasmRuntime?.play_note?.(String(msg.noteName || 'C4'), Number(msg.durationSec || 0.35), String(msg.waveform || 'sawtooth'), Number(msg.velocity || 0.85)); break;
         case 'note_off': { const n = String(msg.noteName ?? msg.note ?? msg.pitch ?? '').trim(), tgt = String(msg.instrumentId ?? msg.instrument_id ?? msg.trackId ?? msg.track_id ?? msg.waveform ?? '').trim(); if (n && this.wasmRuntime) { if (tgt) this.wasmRuntime.note_off_scoped?.(n, tgt); else this.wasmRuntime.note_off?.(n, undefined); } break; }
         case 'play_drum': { const dt = String(msg.drumType || '').trim(); if (dt) this.wasmRuntime?.play_drum?.(dt, Number(msg.velocity || 0.85)); break; }
@@ -637,19 +609,14 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
             const aliases = Array.isArray(msg.aliases) ? [key, baseKey, `audio/${baseKey}`, `@samples/${baseKey}`, ...(msg.aliases as unknown[]).map(String)] : [key, baseKey, `audio/${baseKey}`, `@samples/${baseKey}`];
             for (const a of aliases) TonaRustAudioWorkletProcessor.registerCustomSamplePath(a);
             this._registerSampleAliases(aliases, pcmArr, sr, ch);
-          }
-          break;
+          } break;
         case 'arm_input': { const armed = Boolean(msg.armed), trackId = String(msg.trackId || '').trim(); this.armedInputTrackId = armed ? trackId : ''; this.port.postMessage({ type: 'input_armed', trackId, armed }); break; }
         case 'set_input_routing': this._handleInputRoutingMsg(msg); break;
         case 'set_input_monitoring': { this.inputMonitoringEnabled = Boolean(msg.enabled); if (typeof msg.gain === 'number' && Number.isFinite(msg.gain)) this.inputMonitorGain = Math.max(0.0, Math.min(2.0, msg.gain)); this.port.postMessage({ type: 'input_monitoring_updated', enabled: this.inputMonitoringEnabled, gain: this.inputMonitorGain }); break; }
         case 'return_take_chunk_buffer': if (msg.pcmLeft instanceof Float32Array && msg.pcmRight instanceof Float32Array && msg.pcmLeft.length === this.takeChunkFrames && msg.pcmRight.length === this.takeChunkFrames && this.takeRecyclePoolL.length < TAKE_CHUNK_POOL_SIZE) { this.takeRecyclePoolL.push(msg.pcmLeft); this.takeRecyclePoolR.push(msg.pcmRight); } break;
         case 'start_take_recording': this._handleStartTakeRecording(msg); break;
         case 'stop_take_recording': this._handleStopTakeRecording(msg); break;
-        case 'load_wasm_plugin': case 'unload_wasm_plugin': case 'set_wasm_plugin_param': case 'set_wasm_plugin_bypass': case 'reset_wasm_plugin': case 'list_wasm_plugins': {
-          const api = gScope.TonaWasmDspPluginHost; if (!api) break;
-          if (!this.wasmPluginHost) this.wasmPluginHost = new api.Host(typeof gScope.sampleRate === 'number' && gScope.sampleRate > 0 ? gScope.sampleRate : (this.sampleRate || 48000), 128);
-          const out = api.dispatchWasmPluginWorkletCommand(this.wasmPluginHost, msg); if (out.handled && out.eventType) this._emitToPorts({ type: out.eventType, ok: out.ok, plugin: out.plugin, plugins: out.plugins, error: out.error }); break;
-        }
+        case 'load_wasm_plugin': case 'unload_wasm_plugin': case 'set_wasm_plugin_param': case 'set_wasm_plugin_bypass': case 'reset_wasm_plugin': case 'list_wasm_plugins': { const api = gScope.TonaWasmDspPluginHost; if (!api) break; if (!this.wasmPluginHost) this.wasmPluginHost = new api.Host(typeof gScope.sampleRate === 'number' && gScope.sampleRate > 0 ? gScope.sampleRate : (this.sampleRate || 48000), 128); const out = api.dispatchWasmPluginWorkletCommand(this.wasmPluginHost, msg); if (out.handled && out.eventType) this._emitToPorts({ type: out.eventType, ok: out.ok, plugin: out.plugin, plugins: out.plugins, error: out.error }); break; }
         default: break;
       }
     }
@@ -877,45 +844,31 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
       if (data.type === 'take_recording_chunk' && data.pcmLeft instanceof Float32Array) {
         const frames = Math.min(data.pcmLeft.length, Math.max(0, Number(data.frames ?? data.pcmLeft.length)));
         if (frames > 0) {
-          const takeKey = String(data.takeName || data.trackId || 'recorded_take');
-          if (!TonaRustAudioWorkletProcessor._takeChunksByKey) TonaRustAudioWorkletProcessor._takeChunksByKey = new Map();
-          const bucket = TonaRustAudioWorkletProcessor._takeChunksByKey.get(takeKey) ?? { left: [], right: [], totalFrames: 0 };
+          const takeKey = String(data.takeName || data.trackId || 'recorded_take'), chunks = (TonaRustAudioWorkletProcessor._takeChunksByKey ??= new Map()), bucket = chunks.get(takeKey) ?? { left: [], right: [], totalFrames: 0 };
           const rSrc = data.pcmRight instanceof Float32Array && data.pcmRight.length >= frames ? data.pcmRight : data.pcmLeft;
-          bucket.left.push(data.pcmLeft.slice(0, frames)); bucket.right.push(rSrc.slice(0, frames)); bucket.totalFrames += frames;
-          TonaRustAudioWorkletProcessor._takeChunksByKey.set(takeKey, bucket);
+          bucket.left.push(data.pcmLeft.slice(0, frames)); bucket.right.push(rSrc.slice(0, frames)); bucket.totalFrames += frames; chunks.set(takeKey, bucket);
         }
         return;
       }
       if (data.type === 'take_recording_stopped') {
-        const key = String(data.trackId || 'recorded_take'), takeKey = String(data.takeName || key);
-        const tailL = data.pcmLeft instanceof Float32Array ? data.pcmLeft : new Float32Array(0), tailR = data.pcmRight instanceof Float32Array ? data.pcmRight : new Float32Array(0);
+        const key = String(data.trackId || 'recorded_take'), takeKey = String(data.takeName || key), tailL = data.pcmLeft instanceof Float32Array ? data.pcmLeft : new Float32Array(0), tailR = data.pcmRight instanceof Float32Array ? data.pcmRight : new Float32Array(0);
         const assembled = TonaRustAudioWorkletProcessor.assembleTakeChunks(takeKey, tailL, tailR, data.latencyCompApplied ? 0 : Math.max(0, Math.round(Number(data.latencyCompFrames || 0))));
         if (assembled.pcmLeft.length > 0) {
-          const sr = Math.round(typeof data.sampleRate === 'number' && data.sampleRate > 0 ? data.sampleRate : (audioCtx?.sampleRate ?? 48000));
-          const wav = TonaRustAudioWorkletProcessor.encodePcmToWav16Js(assembled.pcmLeft, assembled.pcmRight, sr);
+          const sr = Math.round(typeof data.sampleRate === 'number' && data.sampleRate > 0 ? data.sampleRate : (audioCtx?.sampleRate ?? 48000)), wav = TonaRustAudioWorkletProcessor.encodePcmToWav16Js(assembled.pcmLeft, assembled.pcmRight, sr);
           TonaRustAudioWorkletProcessor.cacheSampleWavBytes(key, wav); if (takeKey !== key) TonaRustAudioWorkletProcessor.cacheSampleWavBytes(takeKey, wav);
         }
       }
       if (typeof data.telemetryManifestJson === 'string' && data.telemetryManifestJson.trim()) {
-        TonaRustAudioWorkletProcessor._latestTelemetryManifestJson = data.telemetryManifestJson;
-        TonaRustAudioWorkletProcessor._latestTelemetryManifestSeq = (TonaRustAudioWorkletProcessor._latestTelemetryManifestSeq ?? 0) + 1;
+        TonaRustAudioWorkletProcessor._latestTelemetryManifestJson = data.telemetryManifestJson; TonaRustAudioWorkletProcessor._latestTelemetryManifestSeq = (TonaRustAudioWorkletProcessor._latestTelemetryManifestSeq ?? 0) + 1;
         const parsedManifest = gScope.TonaTelemetryDecoder?.parseTelemetryManifest(data.telemetryManifestJson);
         if (parsedManifest) TonaRustAudioWorkletProcessor._latestTelemetryManifest = parsedManifest;
         else { try { TonaRustAudioWorkletProcessor._latestTelemetryManifest = JSON.parse(data.telemetryManifestJson) as WorkletTelemetryManifest; } catch (err) { console.warn('[TonaRustWorklet] Failed to parse telemetryManifestJson:', err); } }
       }
       if (data.telemetryF32 instanceof Float32Array && data.telemetryF32.length >= LEGACY_BINARY_TELEMETRY_F32_LEN) { state.lastTelemetryF32 = data.telemetryF32; state.lastTelemetryJson = null; state.telemetrySeq = (state.telemetrySeq ?? 0) + 1; }
       else if (typeof data.telemetryJson === 'string') { state.lastTelemetryJson = data.telemetryJson; state.lastTelemetryF32 = null; state.telemetrySeq = (state.telemetrySeq ?? 0) + 1; }
-      const numericKeys = ['peakL', 'peakR', 'cpuLoadPercent', 'blocksProcessed', 'nonSilentBlocks', 'maxSampleJump', 'glitchClickCount', 'scriptReloadCount', 'scheduleSyncCount', 'paramUpdateCount', 'pendingBarSwapBeat'] as const;
-      for (const k of numericKeys) { const v = data[k]; if (typeof v === 'number') state[k] = v; }
-      if (data.type === 'script_loaded') {
-        state.lastSentBpm = undefined; state.lastSentLoopStart = undefined; state.lastSentLoopLen = undefined; state.lastSentLoopEnabled = undefined; state.hasWrappedLoop = false;
-      }
-      if (data.type === 'take_recording_started' && data.transportStarted === true) {
-        state.isPlaying = true;
-        if (typeof data.startBeat === 'number' && Number.isFinite(data.startBeat)) {
-          state.currentBeat = data.startBeat; state.anchorBeat = data.startBeat; state.anchorTime = TonaRustAudioWorkletProcessor.nowClock(audioCtx);
-        }
-      }
+      for (const k of ['peakL', 'peakR', 'cpuLoadPercent', 'blocksProcessed', 'nonSilentBlocks', 'maxSampleJump', 'glitchClickCount', 'scriptReloadCount', 'scheduleSyncCount', 'paramUpdateCount', 'pendingBarSwapBeat'] as const) { const v = data[k]; if (typeof v === 'number') state[k] = v; }
+      if (data.type === 'script_loaded') { state.lastSentBpm = undefined; state.lastSentLoopStart = undefined; state.lastSentLoopLen = undefined; state.lastSentLoopEnabled = undefined; state.hasWrappedLoop = false; }
+      if (data.type === 'take_recording_started' && data.transportStarted === true) { state.isPlaying = true; if (typeof data.startBeat === 'number' && Number.isFinite(data.startBeat)) { state.currentBeat = data.startBeat; state.anchorBeat = data.startBeat; state.anchorTime = TonaRustAudioWorkletProcessor.nowClock(audioCtx); } }
       if (typeof data.eventCount === 'number') state.hasScriptEvents = data.eventCount > 0;
       if (typeof data.beatsPerBar === 'number' && data.beatsPerBar > 0.0) state.beatsPerBar = data.beatsPerBar;
       if (typeof data.bpm === 'number' && Number.isFinite(data.bpm) && data.bpm > 20.0 && Math.abs(state.currentBpm - data.bpm) >= 1e-6) {
@@ -931,8 +884,7 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
         const prevAnchor = typeof state.anchorBeat === 'number' ? state.anchorBeat : state.currentBeat;
         if (!state.isPlaying) state.hasWrappedLoop = false;
         else if (state.loopEnabled !== false && state.loopLen > 0.0 && prevAnchor >= state.loopStart && data.currentBeat + Math.min(0.25, state.loopLen * 0.25) < prevAnchor) state.hasWrappedLoop = true;
-        state.anchorBeat = data.currentBeat; state.anchorTime = TonaRustAudioWorkletProcessor.nowClock(audioCtx);
-        state.currentBeat = state.isPlaying ? TonaRustAudioWorkletProcessor.computeCurrentBeat(state, audioCtx) : data.currentBeat;
+        state.anchorBeat = data.currentBeat; state.anchorTime = TonaRustAudioWorkletProcessor.nowClock(audioCtx); state.currentBeat = state.isPlaying ? TonaRustAudioWorkletProcessor.computeCurrentBeat(state, audioCtx) : data.currentBeat;
       }
     }
 
@@ -1068,26 +1020,81 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
       };
       input.click();
     }
-    static mountFallbackNode(audioCtx: AudioContext, _wasmBytes: ArrayBuffer | null, onMessage: ((ev: MessageEvent) => void) | null): AudioWorkletNode {
-      const proc = new TonaRustAudioWorkletProcessor(), emptyInputs: Float32Array[][] = [], stereoPair: Float32Array[] = [new Float32Array(0), new Float32Array(0)], outputsWrapper: Float32Array[][] = [stereoPair];
-      let scriptNode: ScriptProcessorNode | null = null;
-      const ensureScriptNode = (): ScriptProcessorNode | null => {
-        if (scriptNode || typeof audioCtx.createScriptProcessor !== 'function') return scriptNode;
-        scriptNode = audioCtx.createScriptProcessor(1024, 0, 2);
-        try { const ka = audioCtx.createGain(); ka.gain.value = 0.0; ka.connect(scriptNode); gScope.__tonaKeepAliveGain = ka; } catch (err) { console.debug('[TonaRustWorklet] Keep-alive gain setup skipped:', err); }
-        gScope.__tonaActiveScriptNode = scriptNode;
-        scriptNode.onaudioprocess = (ev: AudioProcessingEvent) => { const ob = ev.outputBuffer; stereoPair[0] = ob.getChannelData(0); stereoPair[1] = ob.numberOfChannels > 1 ? ob.getChannelData(1) : stereoPair[0]; proc.process(emptyInputs, outputsWrapper); };
-        scriptNode.connect(((globalThis as unknown as { TonaLiveSessionBridge?: { ensureOutputGainNode?(c: AudioContext): AudioNode } }).TonaLiveSessionBridge?.ensureOutputGainNode?.(audioCtx)) ?? audioCtx.destination); return scriptNode;
+    static _buildUnavailableWebGpuStatus(supported: boolean, reason: string): WebGpuComputeStatus { return { supported, available: false, backend: typeof gScope.WebGL2RenderingContext === 'function' ? 'webgl2_fallback' : 'unavailable', adapterName: '', architecture: '', maxStorageBufferBindingSize: 0, maxComputeInvocationsPerWorkgroup: 0, reason }; }
+    static getWebGpuStatus(): WebGpuComputeStatus {
+      if (TonaRustAudioWorkletProcessor._webGpuStatus) return TonaRustAudioWorkletProcessor._webGpuStatus;
+      const nav = typeof navigator !== 'undefined' ? (navigator as unknown as { gpu?: { requestAdapter?: unknown } }) : undefined;
+      return TonaRustAudioWorkletProcessor._buildUnavailableWebGpuStatus(typeof nav?.gpu?.requestAdapter === 'function', 'WebGPU compute probe not yet executed');
+    }
+    static probeWebGpuCompute(): Promise<WebGpuComputeStatus> {
+      if (TonaRustAudioWorkletProcessor._webGpuProbePromise) return TonaRustAudioWorkletProcessor._webGpuProbePromise;
+      const run = async (): Promise<WebGpuComputeStatus> => {
+        const nav = typeof navigator !== 'undefined' ? (navigator as unknown as { gpu?: { requestAdapter?(opts?: { powerPreference?: 'high-performance' | 'low-power' }): Promise<WebGpuAdapterLike | null> } }) : undefined;
+        if (!nav?.gpu || typeof nav.gpu.requestAdapter !== 'function') return (TonaRustAudioWorkletProcessor._webGpuStatus = TonaRustAudioWorkletProcessor._buildUnavailableWebGpuStatus(false, gScope.isSecureContext === false ? 'WebGPU requires a secure context (HTTPS or localhost)' : 'navigator.gpu is unavailable in this browser runtime'));
+        try {
+          const adapter = await nav.gpu.requestAdapter({ powerPreference: 'high-performance' });
+          if (!adapter) return (TonaRustAudioWorkletProcessor._webGpuStatus = TonaRustAudioWorkletProcessor._buildUnavailableWebGpuStatus(true, 'navigator.gpu.requestAdapter returned null (no compatible GPU adapter)'));
+          const info = adapter.info ?? (typeof adapter.requestAdapterInfo === 'function' ? await adapter.requestAdapterInfo().catch((err: unknown) => (console.debug('[TonaRustWorklet] requestAdapterInfo skipped:', err), undefined)) : undefined);
+          const adapterName = [info?.description, info?.device, adapter.name, info?.vendor].find((s) => typeof s === 'string' && s.trim().length > 0)?.trim() ?? 'WebGPU High-Performance Adapter';
+          const architecture = typeof info?.architecture === 'string' ? info.architecture.trim() : '';
+          const maxStorageBufferBindingSize = Number.isFinite(Number(adapter.limits?.maxStorageBufferBindingSize)) ? Math.max(0, Math.round(Number(adapter.limits?.maxStorageBufferBindingSize))) : 0;
+          const maxComputeInvocationsPerWorkgroup = Number.isFinite(Number(adapter.limits?.maxComputeInvocationsPerWorkgroup)) ? Math.max(0, Math.round(Number(adapter.limits?.maxComputeInvocationsPerWorkgroup))) : 0;
+          return (TonaRustAudioWorkletProcessor._webGpuStatus = { supported: true, available: true, backend: 'webgpu', adapterName, architecture, maxStorageBufferBindingSize, maxComputeInvocationsPerWorkgroup, reason: null });
+        } catch (err: unknown) {
+          console.warn('[TonaRustWorklet] WebGPU adapter probe failed:', err);
+          return (TonaRustAudioWorkletProcessor._webGpuStatus = TonaRustAudioWorkletProcessor._buildUnavailableWebGpuStatus(true, `WebGPU requestAdapter failed: ${err instanceof Error ? err.message : String(err)}`));
+        }
       };
-      const wrapperPort = {
-        onmessage: onMessage || null,
-        postMessage(msg: Record<string, unknown>, _transfer?: readonly Transferable[]): void {
-          if (((msg.type === 'set_playing' || msg.type === 'transport') && Boolean(msg.playing)) || msg.type === 'play_note' || msg.type === 'play_drum' || msg.type === 'preview_instrument' || msg.type === 'preview_sample' || msg.type === 'play_sample_slice' || msg.type === 'launch_clip_slot' || msg.type === 'launch_scene' || msg.type === 'morph_to_section' || ((msg.type === 'trigger_punch_in_fx' || msg.type === 'set_punch_in_pad') && Boolean(msg.active)) || msg.type === 'start_take_recording') ensureScriptNode();
-          proc._handleMessage(msg);
-        },
+      return (TonaRustAudioWorkletProcessor._webGpuProbePromise = run());
+    }
+    static mountFallbackNode(audioCtx: AudioContext, _wasmBytes: WasmModuleOrBytes, onMessage: ((ev: MessageEvent) => void) | null): AudioWorkletNode {
+      TonaRustAudioWorkletProcessor._audioBackendMode = 'scheduled_buffer_fallback';
+      const proc = new TonaRustAudioWorkletProcessor(), emptyInputs: Float32Array[][] = [], stereoPair: Float32Array[] = [new Float32Array(0), new Float32Array(0)], outputsWrapper: Float32Array[][] = [stereoPair], pool: AudioBuffer[] = [], activeSources = new Set<AudioBufferSourceNode>();
+      let destNode: AudioNode = ((globalThis as unknown as { TonaLiveSessionBridge?: { ensureOutputGainNode?(c: AudioContext): AudioNode } }).TonaLiveSessionBridge?.ensureOutputGainNode?.(audioCtx)) ?? audioCtx.destination, pumpTimer: ReturnType<typeof setInterval> | null = null, nextHwTime = 0.0, sliceDurSec = FALLBACK_SLICE_FRAMES / 48000, poolIdx = 0, needFadeIn = true, stopped = false;
+      let lookaheadSec = FALLBACK_LOOKAHEAD_SEC, cleanAudioSec = 0.0, resizeListener: (() => void) | null = null;
+      const pumpScheduledSlices = (): void => {
+        if (stopped || pool.length === 0 || (typeof audioCtx.state === 'string' && audioCtx.state !== 'running')) return;
+        const now = typeof audioCtx.currentTime === 'number' && Number.isFinite(audioCtx.currentTime) ? audioCtx.currentTime : 0.0;
+        if (nextHwTime < now + FALLBACK_UNDERRUN_GUARD_SEC) {
+          if (nextHwTime > 0.0) { lookaheadSec = Math.min(FALLBACK_MAX_LOOKAHEAD_SEC, lookaheadSec + FALLBACK_LOOKAHEAD_STEP_UP_SEC); cleanAudioSec = 0.0; }
+          nextHwTime = now + FALLBACK_REANCHOR_LEAD_SEC; needFadeIn = true;
+        }
+        let scheduled = 0;
+        while (nextHwTime < now + lookaheadSec && scheduled < FALLBACK_POOL_SLOTS) {
+          const buf = pool[poolIdx]; poolIdx = (poolIdx + 1) % pool.length;
+          const ch0 = buf.getChannelData(0), ch1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : ch0;
+          stereoPair[0] = ch0; stereoPair[1] = ch1; proc.process(emptyInputs, outputsWrapper);
+          if (needFadeIn) { const fadeN = Math.min(FALLBACK_FADE_IN_FRAMES, ch0.length); for (let i = 0; i < fadeN; i++) { const g = 0.5 - 0.5 * Math.cos((Math.PI * (i + 1)) / fadeN); ch0[i] = Number.isFinite(ch0[i]) ? ch0[i] * g : 0.0; if (ch1 !== ch0) ch1[i] = Number.isFinite(ch1[i]) ? ch1[i] * g : 0.0; } needFadeIn = false; }
+          try {
+            const src = audioCtx.createBufferSource(); src.buffer = buf; src.connect(destNode);
+            src.onended = () => { activeSources.delete(src); try { src.disconnect(); } catch (err) { console.debug('[TonaRustWorklet] Fallback source disconnect skipped:', err); } };
+            src.start(nextHwTime); activeSources.add(src); nextHwTime += sliceDurSec; scheduled += 1; cleanAudioSec += sliceDurSec;
+            if (lookaheadSec > FALLBACK_LOOKAHEAD_SEC && cleanAudioSec >= FALLBACK_RELAX_HOLD_SEC) { lookaheadSec = Math.max(FALLBACK_LOOKAHEAD_SEC, lookaheadSec - FALLBACK_LOOKAHEAD_STEP_DOWN_SEC); cleanAudioSec = 0.0; }
+          } catch (err) { console.warn('[TonaRustWorklet] Scheduled fallback slice failed:', err); break; }
+        }
       };
+      const ensureScheduledPump = (): boolean => {
+        if (pumpTimer !== null) return true;
+        if (typeof audioCtx.createBuffer !== 'function' || typeof audioCtx.createBufferSource !== 'function') return false;
+        const sr = Math.max(8000, Number(audioCtx.sampleRate || 48000)); sliceDurSec = FALLBACK_SLICE_FRAMES / sr; stopped = false;
+        if (pool.length === 0) { for (let i = 0; i < FALLBACK_POOL_SLOTS; i++) pool.push(audioCtx.createBuffer(2, FALLBACK_SLICE_FRAMES, sr)); }
+        if (resizeListener === null && typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+          resizeListener = () => { if (stopped) return; lookaheadSec = FALLBACK_MAX_LOOKAHEAD_SEC; cleanAudioSec = 0.0; pumpScheduledSlices(); };
+          window.addEventListener('resize', resizeListener, { capture: true, passive: true });
+        }
+        pumpScheduledSlices(); pumpTimer = setInterval(pumpScheduledSlices, FALLBACK_PUMP_INTERVAL_MS); return true;
+      };
+      const isTrigger = (m: Record<string, unknown>): boolean => ((m.type === 'set_playing' || m.type === 'transport') && Boolean(m.playing ?? m.isPlaying ?? m.is_playing)) || m.type === 'play_note' || m.type === 'play_drum' || m.type === 'preview_instrument' || m.type === 'preview_sample' || m.type === 'play_sample_slice' || m.type === 'launch_clip_slot' || m.type === 'launch_scene' || m.type === 'morph_to_section' || ((m.type === 'trigger_punch_in_fx' || m.type === 'set_punch_in_pad') && Boolean(m.active)) || m.type === 'start_take_recording';
+      const wrapperPort = { onmessage: onMessage || null, postMessage(msg: Record<string, unknown>, _transfer?: readonly Transferable[]): void { proc._handleMessage(msg); if (isTrigger(msg)) ensureScheduledPump(); } };
       proc.port = { onmessage: null, postMessage(msg: Record<string, unknown>): void { if (typeof wrapperPort.onmessage === 'function') wrapperPort.onmessage({ data: msg } as MessageEvent); } };
-      return { context: audioCtx, port: wrapperPort as unknown as MessagePort, connect: (dest: AudioNode) => ensureScriptNode()?.connect(dest) ?? dest, disconnect: (dest?: AudioNode) => { if (scriptNode) (dest ? scriptNode.disconnect(dest) : scriptNode.disconnect()); } } as unknown as AudioWorkletNode;
+      const disconnect = (dest?: AudioNode): void => {
+        if (dest && dest !== destNode) return;
+        stopped = true; if (pumpTimer !== null) { clearInterval(pumpTimer); pumpTimer = null; }
+        if (resizeListener !== null) { if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') window.removeEventListener('resize', resizeListener, { capture: true }); resizeListener = null; }
+        for (const src of Array.from(activeSources)) { try { src.stop?.(); } catch (err) { console.debug('[TonaRustWorklet] Fallback source stop skipped:', err); } try { src.disconnect?.(); } catch (err) { console.debug('[TonaRustWorklet] Fallback source disconnect skipped:', err); } }
+        activeSources.clear(); nextHwTime = 0.0; lookaheadSec = FALLBACK_LOOKAHEAD_SEC; cleanAudioSec = 0.0; needFadeIn = true;
+      };
+      return { context: audioCtx, port: wrapperPort as unknown as MessagePort, ensureScheduledPump, connect: (dest: AudioNode) => { destNode = dest || audioCtx.destination; ensureScheduledPump(); return destNode; }, disconnect } as unknown as AudioWorkletNode;
     }
     static bindGestureUnlock(onUnlock: () => void): void {
       const win = typeof window !== 'undefined' ? (window as unknown as Record<string, unknown>) : null;
@@ -1101,29 +1108,18 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
       const win = window as unknown as Record<string, unknown>; if (win.__tonaWebShellBooted) return;
       win.__tonaWebShellBooted = true; let dismissed = false, pollTimer: ReturnType<typeof setInterval> | null = null;
       const hasPaintedStudioSurface = (): boolean => {
-        const surf = document.querySelector('flutter-view, flt-glass-pane, canvas');
-        if (!surf || typeof surf.getBoundingClientRect !== 'function') return false;
-        const rect = surf.getBoundingClientRect(); if (rect.width <= 0 || rect.height <= 0) return false;
+        const surf = document.querySelector('flutter-view, flt-glass-pane, canvas'), rect = surf && typeof surf.getBoundingClientRect === 'function' ? surf.getBoundingClientRect() : null;
+        if (!rect || rect.width <= 0 || rect.height <= 0) return false;
         if (win.__tonaStudioReady) return true;
         const bridge = win.TonbandBridge as { getLoopState?: () => string } | undefined;
         if (typeof bridge?.getLoopState !== 'function') return false;
         try { return Boolean((JSON.parse(String(bridge.getLoopState())) as { hasScriptEvents?: boolean }).hasScriptEvents); } catch (err) { console.debug('[TonaRustWorklet] getLoopState parse failed:', err); return false; }
       };
-      const dismissTonaLoader = (): void => {
-        if (dismissed) return;
-        dismissed = true; if (pollTimer !== null) { clearInterval(pollTimer); pollTimer = null; }
-        const el = document.getElementById('tona-studio-loader'); if (!el) return;
-        el.classList.add('tona-loader-hide'); setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 280);
-      };
+      const dismissTonaLoader = (): void => { if (dismissed) return; dismissed = true; if (pollTimer !== null) { clearInterval(pollTimer); pollTimer = null; } const el = document.getElementById('tona-studio-loader'); if (!el) return; el.classList.add('tona-loader-hide'); setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 280); };
       const schedulePostFrameDismiss = (): void => { const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (cb: () => void) => setTimeout(cb, 16); raf(() => raf(dismissTonaLoader)); };
       win.__tonaDismissBootSplash = dismissTonaLoader;
       window.addEventListener('tona-studio-ready', () => { win.__tonaStudioReady = true; schedulePostFrameDismiss(); });
-      window.addEventListener('flutter-first-frame', () => {
-        if (dismissed) return;
-        if (hasPaintedStudioSurface()) { setTimeout(schedulePostFrameDismiss, 320); return; }
-        const deadline = Date.now() + 4500; if (pollTimer !== null) clearInterval(pollTimer);
-        pollTimer = setInterval(() => { if (hasPaintedStudioSurface() || Date.now() >= deadline) { if (pollTimer !== null) { clearInterval(pollTimer); pollTimer = null; } setTimeout(schedulePostFrameDismiss, 240); } }, 80);
-      });
+      window.addEventListener('flutter-first-frame', () => { if (dismissed) return; if (hasPaintedStudioSurface()) { setTimeout(schedulePostFrameDismiss, 320); return; } const deadline = Date.now() + 4500; if (pollTimer !== null) clearInterval(pollTimer); pollTimer = setInterval(() => { if (hasPaintedStudioSurface() || Date.now() >= deadline) { if (pollTimer !== null) { clearInterval(pollTimer); pollTimer = null; } setTimeout(schedulePostFrameDismiss, 240); } }, 80); });
       setTimeout(dismissTonaLoader, 8000);
       if ('serviceWorker' in navigator && navigator.serviceWorker) {
         const sw = navigator.serviceWorker, origReg = sw.register.bind(sw); let swP: Promise<ServiceWorkerRegistration> | null = null;
@@ -1133,13 +1129,13 @@ declare const tonband_wasm_bindgen: TonbandWasmBindgenCallable | undefined;
       }
       if (navigator.storage?.persist) navigator.storage.persist().then((g) => console.info(g ? '[Storage] Persistence granted' : '[Storage] Persistence not granted')).catch((err: unknown) => console.warn('[Storage] Persistence request error:', err));
     }
-    static connectAudioNode(audioCtx: AudioContext, wasmBytesPromise: Promise<ArrayBuffer | null>, onMessage: (ev: MessageEvent) => void, onNodeReady: (node: AudioWorkletNode, wasmBytes: ArrayBuffer | null, isFallback?: boolean) => void): void {
+    static connectAudioNode(audioCtx: AudioContext, wasmBytesPromise: Promise<WasmModuleOrBytes>, onMessage: (ev: MessageEvent) => void, onNodeReady: (node: AudioWorkletNode, wasmBytes: WasmModuleOrBytes, isFallback?: boolean) => void): void {
       TonaRustAudioWorkletProcessor.bindGestureUnlock(() => { if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch((err: unknown) => console.warn('[TonaRustWorklet] AudioContext resume failed:', err)); });
       const fallback = (): void => void wasmBytesPromise.then((wasmBytes) => onNodeReady(TonaRustAudioWorkletProcessor.mountFallbackNode(audioCtx, wasmBytes, onMessage), wasmBytes, true));
       if (!audioCtx.audioWorklet || typeof audioCtx.audioWorklet.addModule !== 'function' || typeof AudioWorkletNode !== 'function') return fallback();
       Promise.all([audioCtx.audioWorklet.addModule('wasm_plugin_host.js').then(() => audioCtx.audioWorklet.addModule('live_session_bridge.js')).then(() => audioCtx.audioWorklet.addModule('tona_rust_worklet.js')).then(() => audioCtx.audioWorklet.addModule('pkg/tonband_wasm.js')), wasmBytesPromise])
-        .then(([, wasmBytes]) => { const node = new AudioWorkletNode(audioCtx, 'tona-rust-audio-worklet-processor', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] }); node.connect(((globalThis as unknown as { TonaLiveSessionBridge?: { ensureOutputGainNode?(c: AudioContext): AudioNode } }).TonaLiveSessionBridge?.ensureOutputGainNode?.(audioCtx)) ?? audioCtx.destination); node.port.onmessage = onMessage; onNodeReady(node, wasmBytes, false); })
-        .catch((err: unknown) => { console.warn('[TonaRustWorklet] AudioWorklet addModule failed, falling back to ScriptProcessorNode:', err); fallback(); });
+        .then(([, wasmBytes]) => { const node = new AudioWorkletNode(audioCtx, 'tona-rust-audio-worklet-processor', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] }); node.connect(((globalThis as unknown as { TonaLiveSessionBridge?: { ensureOutputGainNode?(c: AudioContext): AudioNode } }).TonaLiveSessionBridge?.ensureOutputGainNode?.(audioCtx)) ?? audioCtx.destination); node.port.onmessage = onMessage; TonaRustAudioWorkletProcessor._audioBackendMode = 'audio_worklet'; onNodeReady(node, wasmBytes, false); })
+        .catch((err: unknown) => { console.warn('[TonaRustWorklet] AudioWorklet addModule failed, falling back to hardware-clock AudioBufferSourceNode scheduler:', err); fallback(); });
     }
   }
   if (typeof gScope.registerProcessor === 'function') { try { gScope.registerProcessor('tona-rust-audio-worklet-processor', TonaRustAudioWorkletProcessor); gScope.registerProcessor('tona-rust-worklet-processor', TonaRustAudioWorkletProcessor); } catch (err) { console.debug('[TonaRustWorklet] Processor already registered:', err); } }

@@ -19,6 +19,7 @@ import '../sequencer/drum_and_euclidean_matrix_panel.dart'
     show applyStdlibDrumFillToSource;
 import '../studio/instrument_library_picker_dialog.dart'
     show InstrumentLibraryCategory, applyStdlibKitToSource;
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 part 'left_collapsible_browser_cards_part.dart';

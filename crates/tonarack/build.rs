@@ -31,11 +31,11 @@ fn minify_json_preserving_strings(src: &[u8]) -> Vec<u8> {
     out
 }
 
-fn emit_minified_presets(out_dir: &Path) {
+fn emit_compressed_presets(out_dir: &Path) {
     let presets_dir = Path::new("../../assets/presets");
     println!("cargo:rerun-if-changed=../../assets/presets");
-    let minified_dir = out_dir.join("minified_presets");
-    fs::create_dir_all(&minified_dir).expect("create OUT_DIR/minified_presets");
+    let compressed_dir = out_dir.join("compressed_presets");
+    fs::create_dir_all(&compressed_dir).expect("create OUT_DIR/compressed_presets");
     let entries = fs::read_dir(presets_dir).expect("read ../../assets/presets directory");
     let mut preset_paths = Vec::new();
     for entry in entries {
@@ -48,10 +48,22 @@ fn emit_minified_presets(out_dir: &Path) {
     preset_paths.sort();
     for path in preset_paths {
         println!("cargo:rerun-if-changed={}", path.display());
-        let file_name = path.file_name().expect("preset json filename");
+        let stem = path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .expect("preset json file stem");
         let raw_bytes = fs::read(&path).expect("read preset json bytes");
         let minified = minify_json_preserving_strings(&raw_bytes);
-        fs::write(minified_dir.join(file_name), minified).expect("write minified preset json");
+        std::str::from_utf8(&minified).expect("minified preset json must be valid UTF-8");
+        let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+        encoder
+            .write_all(&minified)
+            .expect("zlib-compress minified preset json");
+        let compressed = encoder
+            .finish()
+            .expect("finish zlib-compressing minified preset json");
+        fs::write(compressed_dir.join(format!("{stem}.zlib")), compressed)
+            .expect("write compressed preset zlib");
     }
 }
 
@@ -71,7 +83,7 @@ fn main() {
     ) {
         panic!("failed to validate and embed tonarack `.tmpl.wesl` shaders: {err}");
     }
-    emit_minified_presets(Path::new(&out_dir));
+    emit_compressed_presets(Path::new(&out_dir));
     let dest_path = Path::new(&out_dir).join("generated_registry.rs");
     let mut out_file = fs::File::create(&dest_path).unwrap();
 

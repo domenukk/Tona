@@ -6,6 +6,7 @@ import '../../preferences/theme_manager.dart';
 import '../midi_hardware_service.dart';
 import '../midi_learn_manager.dart';
 import '../midi_models.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 StudioThemeData? _resolveStudioTheme(BuildContext context) {

@@ -94,9 +94,9 @@ DELIVERY_TARGET_SYNONYMS: Final[dict[str, DeliveryTarget]] = {
 }
 
 _TARGET_LABEL_PREFIXES: Final[str] = "#:"
-_TARGET_ALIAS_EXAMPLES: Final[str] = (
-    "synthwave, vaporwave, chiptune, hip_hop, cinematic, pop"
-)
+_TARGET_ALIAS_EXAMPLES: Final[
+    str
+] = "synthwave, vaporwave, chiptune, hip_hop, cinematic, pop"
 
 
 def parse_delivery_target(raw: str | DeliveryTarget) -> DeliveryTarget:

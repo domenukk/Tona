@@ -32,6 +32,48 @@ extension _PreferencesModalAudioTabsExt on _PreferencesModalState {
     );
   }
 
+  Widget _buildWebAudioBackendStatusRow(
+    WebAudioBackendMode mode,
+    StudioThemeData studioTheme,
+  ) => Padding(
+    key: const Key('pref_audio_backend_status_row'),
+    padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
+    child: Row(
+      children: <Widget>[
+        Text(
+          'Audio Engine Backend',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12.0,
+            height: 1.2,
+            fontWeight: FontWeight.w500,
+            color: studioTheme.secondaryText,
+            fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(width: 12.0),
+        Expanded(
+          child: Text(
+            mode.displayLabel,
+            key: const Key('pref_audio_backend_mode_label'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.right,
+            style: TextStyle(
+              fontFamily: AppConstants.monoFontFamily,
+              fontSize: 11.0,
+              height: 1.2,
+              fontWeight: FontWeight.w600,
+              color: studioTheme.primaryText,
+              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
   Widget _buildMonochromeAudioSectionHeader(
     String title,
     StudioThemeData studioTheme,
@@ -122,6 +164,13 @@ extension _PreferencesModalAudioTabsExt on _PreferencesModalState {
           studioTheme,
         ),
         const SizedBox(height: 8),
+        if (_isWeb && widget.controller != null) ...<Widget>[
+          _buildWebAudioBackendStatusRow(
+            widget.controller!.webAudio.getAudioBackendMode(),
+            studioTheme,
+          ),
+          const SizedBox(height: 8),
+        ],
         if (!_isWeb) ...<Widget>[
           _buildDropdownRow(
             label: 'Audio Driver Backend',

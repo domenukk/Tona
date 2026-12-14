@@ -146,18 +146,33 @@ fn test_wasm_dsp_parameters() {
         );
     }
 
-    // Test 2: Gain = 1.5
-    wasm_node.set_parameter("param_0", harness.create_control(1.5));
+    // Test 2: Gain = 0.75 (in-range update)
+    wasm_node.set_parameter("param_0", harness.create_control(0.75));
     let input_buf2 = harness.create_audio(&input_data, 1);
     let outputs2 = harness.process(&mut wasm_node, vec![input_buf2], frames);
     let data2 = TestHarness::get_audio_data(&outputs2[0]);
 
     for i in 0..frames {
-        let expected = input_data[i] * 1.5;
+        let expected = input_data[i] * 0.75;
         let actual = data2[i];
         assert!(
             (actual - expected).abs() < 1e-5,
-            "Mismatch at frame {i} (Gain 1.5): expected {expected}, got {actual}"
+            "Mismatch at frame {i} (Gain 0.75): expected {expected}, got {actual}"
+        );
+    }
+
+    // Test 3: Gain = 1.5 clamps to declared param_0 max (1.0) via ListedRange
+    wasm_node.set_parameter("param_0", harness.create_control(1.5));
+    let input_buf3 = harness.create_audio(&input_data, 1);
+    let outputs3 = harness.process(&mut wasm_node, vec![input_buf3], frames);
+    let data3 = TestHarness::get_audio_data(&outputs3[0]);
+
+    for i in 0..frames {
+        let expected = input_data[i];
+        let actual = data3[i];
+        assert!(
+            (actual - expected).abs() < 1e-5,
+            "Mismatch at frame {i} (clamped Gain 1.0): expected {expected}, got {actual}"
         );
     }
 }

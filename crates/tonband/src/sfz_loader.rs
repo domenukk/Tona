@@ -13,7 +13,7 @@ use crate::{
     sfz::{SfzParser, SfzRegion},
 };
 
-#[cfg(all(feature = "symphonia", feature = "super-nodes"))]
+#[cfg(all(feature = "symphonia-web", feature = "super-nodes"))]
 fn build_sample_zone_and_articulation(
     region: &SfzRegion,
     data: Arc<Vec<f32>>,
@@ -35,10 +35,10 @@ fn build_sample_zone_and_articulation(
 }
 
 #[derive(Debug)]
-#[cfg(all(feature = "symphonia", feature = "super-nodes"))]
+#[cfg(all(feature = "symphonia-web", feature = "super-nodes"))]
 pub struct SfzLoader;
 
-#[cfg(all(feature = "symphonia", feature = "super-nodes"))]
+#[cfg(all(feature = "symphonia-web", feature = "super-nodes"))]
 impl SfzLoader {
     /// Loads an SFZ file and all referenced samples along with their companion
     /// [`SampleZoneArticulation`] metadata (round-robin sequence and choke groups),
@@ -110,7 +110,7 @@ impl SfzLoader {
     }
 }
 
-#[cfg(all(test, feature = "symphonia", feature = "super-nodes"))]
+#[cfg(all(test, feature = "symphonia-web", feature = "super-nodes"))]
 mod tests {
     use super::*;
 

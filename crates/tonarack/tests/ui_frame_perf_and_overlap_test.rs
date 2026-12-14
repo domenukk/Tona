@@ -171,8 +171,10 @@ fn drive_perf_bench(
     mut transport: Option<ResMut<tonarack::audio::music::Transport>>,
     mut load_preset: MessageWriter<LoadPresetEvent>,
     viewports: ViewportBoundsQuery,
+    mut redraw: MessageWriter<bevy::window::RequestRedraw>,
     mut exit: MessageWriter<AppExit>,
 ) {
+    redraw.write(bevy::window::RequestRedraw);
     let now = Instant::now();
     let dt_ms = now.duration_since(bench.frame_start).as_secs_f64() * 1000.0;
     bench.frame_start = now;

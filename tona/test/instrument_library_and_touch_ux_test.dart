@@ -7,6 +7,7 @@ import 'package:tona/src/features/sequencer/piano_roll_and_drums_panel.dart';
 import 'package:tona/src/features/sequencer/sampler_chop_panel.dart';
 
 import 'test_starter_fixtures.dart';
+
 import 'package:tona/src/features/studio/instrument_library_picker_dialog.dart';
 import 'package:tona/src/features/studio/track_header_column.dart';
 

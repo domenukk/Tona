@@ -18,7 +18,7 @@ const MAX_CRATES_IO_KEYWORDS: usize = 5;
 const MAX_CRATES_IO_KEYWORD_LEN: usize = 20;
 const MAX_CRATES_IO_CATEGORIES: usize = 5;
 const EXPECTED_NPM_PACKAGE_NAME: &str = "tonband";
-const EXPECTED_NPM_GIT_REPO_URL: &str = "git+https://github.com/domenukk/tona.git";
+const EXPECTED_NPM_GIT_REPO_URL: &str = "git+https://github.com/domenukk/Tona.git";
 const EXPECTED_NPM_REPO_DIRECTORY: &str = "crates/tonband-wasm";
 const EXPECTED_NODE_MJS_EXPORT: &str = "./tonband_wasm.node.mjs";
 const EXPECTED_NODE_DMTS_TYPES: &str = "./tonband_wasm.node.d.mts";
@@ -398,6 +398,13 @@ fn parse_inline_toml_table_scalars(raw_table: &str) -> BTreeMap<String, String> 
     map
 }
 
+fn manifest_declares_lib_target(crate_dir: &Path, manifest_text: &str) -> bool {
+    crate_dir.join("src/lib.rs").is_file()
+        || manifest_text
+            .lines()
+            .any(|line| strip_toml_line_comment(line).trim() == "[lib]")
+}
+
 fn check_inline_dep_spec(manifest_rel: &str, dep_name: &str, raw_table: &str) {
     let fields = parse_inline_toml_table_scalars(raw_table);
     if let Some(path_val) = fields.get("path")
@@ -703,8 +710,7 @@ fn all_first_party_crates_declare_dual_license_and_valid_readmes() {
                     "{manifest_rel} uses unknown crates.io category slug `{cat}`"
                 );
             }
-            let has_lib =
-                crate_dir.join("src/lib.rs").is_file() || manifest_text.contains("\n[lib]\n");
+            let has_lib = manifest_declares_lib_target(crate_dir, &manifest_text);
             if has_lib {
                 assert!(
                     manifest_text.contains("[package.metadata.docs.rs]"),
@@ -923,7 +929,10 @@ fn setup_npm_fixture(pkg_json: &str, lock_json: Option<&str>) -> tempfile::TempD
     fs::create_dir_all(&scripts_dir).expect("create scripts dir");
     fs::write(
         scripts_dir.join("finalize_tonband_wasm_pkg.mjs"),
-        "const L = \"MIT OR Apache-2.0\";\nconst R = \"git+https://github.com/domenukk/tona.git\";\nconst E = \"./tonband_wasm.node.mjs\";\n",
+        r#"const L = "MIT OR Apache-2.0";
+const R = "git+https://github.com/domenukk/Tona.git";
+const E = "./tonband_wasm.node.mjs";
+"#,
     )
     .expect("write finalize script");
     temp
@@ -999,6 +1008,18 @@ fn non_dev_path_dependency_without_version_panics() {
 fn renamed_package_non_dev_path_dependency_with_version_passes() {
     let manifest = "[package]\nname = \"tona-sample\"\nversion = \"0.1.0\"\n[dependencies]\naudio_engine = { package = \"tonband\", path = \"../tonband\", version = \"0.1.0\", default-features = false, features = [\n  \"std\",\n] }\n";
     assert_non_dev_path_deps_specify_version("crates/tona_sample/Cargo.toml", manifest);
+}
+
+#[test]
+fn manifest_declares_lib_target_handles_windows_crlf_line_endings() {
+    let temp = tempfile::tempdir().expect("create tempdir");
+    let crlf_manifest = "[package]\r\nname = \"sample\"\r\n\r\n[lib]\r\npath = \"custom.rs\"\r\n";
+    assert!(manifest_declares_lib_target(temp.path(), crlf_manifest));
+    let bin_only_manifest = "[package]\r\nname = \"sample\"\r\n\r\n[[bin]]\r\nname = \"cli\"\r\n";
+    assert!(!manifest_declares_lib_target(
+        temp.path(),
+        bin_only_manifest
+    ));
 }
 
 mod confidentiality;

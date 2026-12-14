@@ -337,80 +337,15 @@ class InCodeValueTouchRibbon extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 4.5),
-                      if (indexed.any(
-                        ((int, InCodeValueLens) e) =>
-                            isMacroDeclarationValue(e.$2),
-                      )) ...<Widget>[
-                        ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxWidth:
-                                isCompact
-                                    ? math.min(
-                                      220.0,
-                                      math.max(
-                                        72.0,
-                                        (effectiveRibbonWidth - 108.0) * 0.56,
-                                      ),
-                                    )
-                                    : math.min(
-                                      440.0,
-                                      math.max(
-                                        288.0,
-                                        effectiveRibbonWidth * 0.48,
-                                      ),
-                                    ),
-                          ),
-                          child: HorizontalEdgeFadeMask(
-                            fadeStartStop: 0.94,
-                            child: _HorizontalWheelScroller(
-                              requireShiftForVerticalWheel: true,
-                              builder:
-                                  (
-                                    BuildContext context,
-                                    ScrollController scrollController,
-                                  ) => SingleChildScrollView(
-                                    controller: scrollController,
-                                    scrollDirection: Axis.horizontal,
-                                    clipBehavior: Clip.hardEdge,
-                                    padding: const EdgeInsets.only(right: 10.0),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: <Widget>[
-                                        for (final (
-                                              int _,
-                                              InCodeValueLens macroLens,
-                                            )
-                                            in indexed.where(
-                                              ((int, InCodeValueLens) e) =>
-                                                  isMacroDeclarationValue(e.$2),
-                                            )) ...<Widget>[
-                                          Center(
-                                            child:
-                                                _RibbonInlineMacroScrubberPill(
-                                                  valueLens: macroLens,
-                                                  controller: controller,
-                                                  studioTheme: studioTheme,
-                                                  isLightMode: isLightMode,
-                                                  activeCyan: activeCyan,
-                                                  compact: isCompact,
-                                                ),
-                                          ),
-                                          SizedBox(
-                                            width:
-                                                (isCompact &&
-                                                        effectiveRibbonWidth <
-                                                            550.0)
-                                                    ? 6.0
-                                                    : 4.5,
-                                          ),
-                                        ],
-                                      ],
-                                    ),
-                                  ),
-                            ),
-                          ),
-                        ),
-                      ],
+                      ..._buildWholePillMacroStripSection(
+                        indexed: indexed,
+                        effectiveRibbonWidth: effectiveRibbonWidth,
+                        isCompact: isCompact,
+                        hasCompletionsToggle: onToggleCompletions != null,
+                        studioTheme: studioTheme,
+                        isLightMode: isLightMode,
+                        activeCyan: activeCyan,
+                      ),
                       Expanded(
                         child:
                             indexed.isEmpty
@@ -661,17 +596,124 @@ class InCodeValueTouchRibbon extends StatelessWidget {
           ),
     );
   }
+
+  static const double _kMacroPillGap = 4.5;
+  static const double _kMacroParamStripGap = 8.0;
+  static const double _kRibbonHorizontalPad = 12.0;
+  static const double _kCompletionsToggleWidth = 32.0;
+  static const double _kFilterToggleWidth = 32.5;
+  static const double _kCompactTitleBadgeWidth = 46.5;
+  static const double _kDesktopTitleBadgeWidth = 114.5;
+  static const double _kCompactMinParamStripWidth = 156.0;
+  static const double _kDesktopMinParamStripWidth = 210.0;
+  static const double _kCompactMaxMacroBudget = 280.0;
+  static const double _kDesktopMinMacroBudget = 460.0;
+  static const double _kDesktopMacroBudgetRatio = 0.48;
+  static const double _kFallbackMinMacroWidth = 116.0;
+  static const double _kFallbackParamReserveWidth = 140.0;
+  static const double _kSnapBudgetEpsilon = 0.5;
+
+  List<Widget> _buildWholePillMacroStripSection({
+    required List<(int, InCodeValueLens)> indexed,
+    required double effectiveRibbonWidth,
+    required bool isCompact,
+    required bool hasCompletionsToggle,
+    required StudioThemeData studioTheme,
+    required bool isLightMode,
+    required Color activeCyan,
+  }) {
+    final List<InCodeValueLens> macroLenses = <InCodeValueLens>[
+      for (final (int _, InCodeValueLens v) in indexed)
+        if (isMacroDeclarationValue(v)) v,
+    ];
+    if (macroLenses.isEmpty) return const <Widget>[];
+
+    final double leftChromeW =
+        _kRibbonHorizontalPad +
+        (hasCompletionsToggle ? _kCompletionsToggleWidth : 0.0) +
+        _kFilterToggleWidth +
+        (isCompact ? _kCompactTitleBadgeWidth : _kDesktopTitleBadgeWidth);
+    final double minParamStripW =
+        isCompact ? _kCompactMinParamStripWidth : _kDesktopMinParamStripWidth;
+    final double maxByRemaining = math.max(
+      0.0,
+      effectiveRibbonWidth -
+          leftChromeW -
+          minParamStripW -
+          _kMacroParamStripGap,
+    );
+    final double rawMacroBudget =
+        isCompact
+            ? math.min(_kCompactMaxMacroBudget, maxByRemaining)
+            : math.min(
+              math.max(
+                _kDesktopMinMacroBudget,
+                effectiveRibbonWidth * _kDesktopMacroBudgetRatio,
+              ),
+              maxByRemaining,
+            );
+
+    final List<double> pillWidths = <double>[
+      for (final InCodeValueLens macroLens in macroLenses)
+        _RibbonInlineMacroScrubberPill.measureWidth(
+          macroLens.paramName,
+          compact: isCompact,
+        ),
+    ];
+
+    double snappedMacroW = 0.0;
+    int fitCount = 0;
+    for (int i = 0; i < pillWidths.length; i++) {
+      final double candidateW =
+          snappedMacroW + (i == 0 ? 0.0 : _kMacroPillGap) + pillWidths[i];
+      if (candidateW <= rawMacroBudget + _kSnapBudgetEpsilon) {
+        snappedMacroW = candidateW;
+        fitCount = i + 1;
+      } else {
+        break;
+      }
+    }
+    if (fitCount == 0) {
+      snappedMacroW = math.min(
+        pillWidths.first,
+        math.max(
+          _kFallbackMinMacroWidth,
+          effectiveRibbonWidth -
+              leftChromeW -
+              _kFallbackParamReserveWidth -
+              _kMacroParamStripGap,
+        ),
+      );
+    }
+
+    return <Widget>[
+      _WholePillMacroScrubberStrip(
+        width: snappedMacroW,
+        pillGap: _kMacroPillGap,
+        macroLenses: macroLenses,
+        pillWidths: pillWidths,
+        controller: controller,
+        studioTheme: studioTheme,
+        isLightMode: isLightMode,
+        activeCyan: activeCyan,
+        compact: isCompact,
+      ),
+      const SizedBox(width: _kMacroParamStripGap),
+    ];
+  }
 }
 
 class _HorizontalWheelScroller extends StatefulWidget {
   const _HorizontalWheelScroller({
     required this.builder,
     required this.requireShiftForVerticalWheel,
+    this.controller,
   });
 
   final Widget Function(BuildContext context, ScrollController controller)
   builder;
   final bool requireShiftForVerticalWheel;
+  final ScrollController? controller;
 
   @override
   State<_HorizontalWheelScroller> createState() =>
@@ -679,11 +721,14 @@ class _HorizontalWheelScroller extends StatefulWidget {
 }
 
 class _HorizontalWheelScrollerState extends State<_HorizontalWheelScroller> {
-  final ScrollController _scrollController = ScrollController();
+  ScrollController? _ownedController;
+
+  ScrollController get _scrollController =>
+      widget.controller ?? (_ownedController ??= ScrollController());
 
   @override
   void dispose() {
-    _scrollController.dispose();
+    _ownedController?.dispose();
     super.dispose();
   }
 
@@ -714,311 +759,4 @@ class _HorizontalWheelScrollerState extends State<_HorizontalWheelScroller> {
     onPointerSignal: _handlePointerSignal,
     child: widget.builder(context, _scrollController),
   );
-}
-
-class _RibbonInlineMacroScrubberPill extends StatefulWidget {
-  const _RibbonInlineMacroScrubberPill({
-    required this.valueLens,
-    required this.controller,
-    required this.studioTheme,
-    required this.isLightMode,
-    required this.activeCyan,
-    this.compact = false,
-  });
-
-  final InCodeValueLens valueLens;
-  final TonaStudioController controller;
-  final StudioThemeData studioTheme;
-  final bool isLightMode;
-  final Color activeCyan;
-  final bool compact;
-
-  static const double _kCompactInlineSliderWidth = 36.0;
-  static const double _kDesktopInlineSliderWidth = 44.0;
-  static const double _kWheelStep = 0.02;
-  static const double _kTrackTapHitPaddingPx = 8.0;
-
-  @override
-  State<_RibbonInlineMacroScrubberPill> createState() =>
-      _RibbonInlineMacroScrubberPillState();
-}
-
-class _RibbonInlineMacroScrubberPillState
-    extends State<_RibbonInlineMacroScrubberPill> {
-  final GlobalKey _sliderTrackKey = GlobalKey();
-  late final double _initialValue = (widget.valueLens.numericValue ??
-          widget.valueLens.defaultVal)
-      .clamp(0.0, 1.0);
-  late double _currentValue = _initialValue;
-  bool _isDragging = false;
-  bool _isHovered = false;
-
-  @override
-  void didUpdateWidget(covariant _RibbonInlineMacroScrubberPill oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!_isDragging) {
-      _currentValue = (widget.valueLens.numericValue ??
-              widget.valueLens.defaultVal)
-          .clamp(0.0, 1.0);
-    }
-  }
-
-  void _endDrag() {
-    if (!_isDragging) return;
-    setState(() => _isDragging = false);
-    widget.controller.scrubInCodeValue(widget.valueLens, _currentValue);
-  }
-
-  void _commitDirectValue(double next) {
-    final rounded = ((next.clamp(0.0, 1.0)) * 100.0).round() / 100.0;
-    setState(() => _currentValue = rounded);
-    widget.controller.scrubInCodeValueLive(widget.valueLens, rounded);
-    widget.controller.scrubInCodeValue(widget.valueLens, rounded);
-  }
-
-  void _handleTrackTapUp(TapUpDetails details) {
-    final renderObj = _sliderTrackKey.currentContext?.findRenderObject();
-    if (renderObj is! RenderBox || renderObj.size.width <= 0.0) return;
-    final local = renderObj.globalToLocal(details.globalPosition);
-    const pad = _RibbonInlineMacroScrubberPill._kTrackTapHitPaddingPx;
-    if (local.dx < -pad || local.dx > renderObj.size.width + pad) return;
-    _commitDirectValue(local.dx / renderObj.size.width);
-  }
-
-  void _handlePointerSignal(PointerSignalEvent event) {
-    if (event is! PointerScrollEvent ||
-        HardwareKeyboard.instance.isShiftPressed) {
-      return;
-    }
-    final dy = event.scrollDelta.dy;
-    if (dy.abs() < 0.1 || dy.abs() < event.scrollDelta.dx.abs()) return;
-    final step =
-        dy < 0.0
-            ? _RibbonInlineMacroScrubberPill._kWheelStep
-            : -_RibbonInlineMacroScrubberPill._kWheelStep;
-    _commitDirectValue(_currentValue + step);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final param = widget.valueLens.paramName;
-    final keySuffix = '${param}_${widget.valueLens.span.line}';
-    final remoteSlidie = widget.controller.remoteActiveSlidies[param];
-    final effectiveVal = (remoteSlidie?.value ?? _currentValue).clamp(0.0, 1.0);
-    final fillColor = remoteSlidie?.peerColor ?? widget.activeCyan;
-    final trackBg =
-        widget.isLightMode ? const Color(0xFFE2E8F0) : const Color(0xFF0F172A);
-
-    return Tooltip(
-      message:
-          '$param (${effectiveVal.toStringAsFixed(2)}) · Drag, click slider, scroll wheel, or double-click to reset',
-      waitDuration: const Duration(milliseconds: 450),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.resizeLeftRight,
-        onEnter: (_) => setState(() => _isHovered = true),
-        onExit: (_) => setState(() => _isHovered = false),
-        child: Listener(
-          onPointerSignal: _handlePointerSignal,
-          child: TonaZeroLatencyTap.gesture(
-            gestureKey: Key('in_code_scrubber_$keySuffix'),
-            behavior: HitTestBehavior.opaque,
-            onTapUp: _handleTrackTapUp,
-            onHorizontalDragStart: (_) => setState(() => _isDragging = true),
-            onHorizontalDragUpdate: (DragUpdateDetails d) {
-              final next = (_currentValue + d.delta.dx / 300.0).clamp(0.0, 1.0);
-              setState(() => _currentValue = next);
-              widget.controller.scrubInCodeValueLive(widget.valueLens, next);
-            },
-            onHorizontalDragEnd: (_) => _endDrag(),
-            onHorizontalDragCancel: _endDrag,
-            onDoubleTap: () => _commitDirectValue(_initialValue),
-            child: Container(
-              height: 28.0,
-              padding: EdgeInsets.symmetric(
-                horizontal: widget.compact ? 6.0 : 6.5,
-              ),
-              decoration: BoxDecoration(
-                color:
-                    (_isDragging || _isHovered)
-                        ? widget.studioTheme.card
-                        : widget.studioTheme.interactiveSurface,
-                borderRadius: BorderRadius.circular(5.0),
-                border:
-                    _isDragging
-                        ? Border.all(color: fillColor, width: 0.8)
-                        : null,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Container(
-                    key: Key('in_code_scrubber_label_badge_$keySuffix'),
-                    height: 20.0,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: widget.compact ? 3.0 : 4.5,
-                    ),
-                    margin: const EdgeInsets.only(right: 4.0),
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(5.0),
-                    ),
-                    child: Center(
-                      widthFactor: 1.0,
-                      child: Text(
-                        param,
-                        maxLines: 1,
-                        softWrap: false,
-                        style: TextStyle(
-                          fontSize: 10.0,
-                          height: 1.0,
-                          fontFamily: AppConstants.monoFontFamily,
-                          fontWeight: FontWeight.w600,
-                          fontFeatures: const <FontFeature>[
-                            FontFeature.tabularFigures(),
-                          ],
-                          color: widget.studioTheme.secondaryText,
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 4.0),
-                    child: KeyedSubtree(
-                      key: _sliderTrackKey,
-                      child: SizedBox(
-                        width:
-                            widget.compact
-                                ? _RibbonInlineMacroScrubberPill
-                                    ._kCompactInlineSliderWidth
-                                : _RibbonInlineMacroScrubberPill
-                                    ._kDesktopInlineSliderWidth,
-                        height: 22.0,
-                        child: Center(
-                          child: Container(
-                            key: Key(
-                              'in_code_scrubber_inline_slider_$keySuffix',
-                            ),
-                            width:
-                                widget.compact
-                                    ? _RibbonInlineMacroScrubberPill
-                                        ._kCompactInlineSliderWidth
-                                    : _RibbonInlineMacroScrubberPill
-                                        ._kDesktopInlineSliderWidth,
-                            height: 10.0,
-                            decoration: BoxDecoration(
-                              color: trackBg,
-                              borderRadius: BorderRadius.circular(5.0),
-                            ),
-                            child: Stack(
-                              alignment: Alignment.centerLeft,
-                              children: <Widget>[
-                                FractionallySizedBox(
-                                  key: Key(
-                                    'in_code_scrubber_inline_slider_fill_$keySuffix',
-                                  ),
-                                  widthFactor: effectiveVal,
-                                  heightFactor: 1.0,
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: fillColor.withValues(
-                                        alpha:
-                                            (_isDragging || _isHovered)
-                                                ? 0.88
-                                                : 0.65,
-                                      ),
-                                      borderRadius: BorderRadius.circular(5.0),
-                                    ),
-                                  ),
-                                ),
-                                if (_initialValue > 0.02 &&
-                                    _initialValue < 0.98)
-                                  Align(
-                                    alignment: Alignment(
-                                      _initialValue * 2.0 - 1.0,
-                                      0.0,
-                                    ),
-                                    child: Container(
-                                      width: 1.0,
-                                      height: 8.0,
-                                      color:
-                                          widget.isLightMode
-                                              ? const Color(
-                                                0xFF475569,
-                                              ).withValues(alpha: 0.45)
-                                              : Colors.white.withValues(
-                                                alpha: 0.25,
-                                              ),
-                                    ),
-                                  ),
-                                Align(
-                                  alignment: Alignment(
-                                    effectiveVal * 2.0 - 1.0,
-                                    0.0,
-                                  ),
-                                  child: Container(
-                                    key: Key(
-                                      'in_code_scrubber_inline_slider_thumb_$keySuffix',
-                                    ),
-                                    width: 10.0,
-                                    height: 10.0,
-                                    decoration: BoxDecoration(
-                                      color:
-                                          widget.isLightMode
-                                              ? Colors.white
-                                              : fillColor,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color:
-                                            widget.isLightMode
-                                                ? fillColor
-                                                : widget.studioTheme.background,
-                                        width: 0.8,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Container(
-                    key: Key('in_code_scrubber_value_badge_$keySuffix'),
-                    constraints: const BoxConstraints(minWidth: 34.0),
-                    height: 16.0,
-                    padding: const EdgeInsets.symmetric(horizontal: 2.0),
-                    decoration: BoxDecoration(
-                      color: Colors.transparent,
-                      borderRadius: BorderRadius.circular(5.0),
-                      border: Border.all(color: Colors.transparent, width: 0.8),
-                    ),
-                    child: Center(
-                      widthFactor: 1.0,
-                      child: Text(
-                        effectiveVal.toStringAsFixed(2),
-                        maxLines: 1,
-                        softWrap: false,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          height: 1.0,
-                          fontFamily: AppConstants.monoFontFamily,
-                          fontWeight: FontWeight.w700,
-                          fontFeatures: const <FontFeature>[
-                            FontFeature.tabularFigures(),
-                          ],
-                          color: fillColor,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

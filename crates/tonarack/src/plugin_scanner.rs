@@ -152,6 +152,35 @@ fn home_dir() -> Option<PathBuf> {
     }
 }
 
+#[cfg(target_os = "windows")]
+const WINDOWS_COMMON_PROGRAM_FILES_ENV: &str = "CommonProgramFiles";
+#[cfg(target_os = "windows")]
+const WINDOWS_DEFAULT_COMMON_PROGRAM_FILES: &str = r"C:\Program Files\Common Files";
+#[cfg(target_os = "windows")]
+const WINDOWS_LOCAL_APP_DATA_ENV: &str = "LOCALAPPDATA";
+#[cfg(target_os = "windows")]
+const WINDOWS_PROGRAMS_DIR: &str = "Programs";
+#[cfg(target_os = "windows")]
+const WINDOWS_COMMON_DIR: &str = "Common";
+
+/// Appends standard Windows `CommonProgramFiles` and `LOCALAPPDATA` plugin directories.
+#[cfg(target_os = "windows")]
+fn push_windows_plugin_paths(paths: &mut Vec<PathBuf>, format_subdir: &str) {
+    let common = std::env::var_os(WINDOWS_COMMON_PROGRAM_FILES_ENV).map_or_else(
+        || PathBuf::from(WINDOWS_DEFAULT_COMMON_PROGRAM_FILES),
+        PathBuf::from,
+    );
+    paths.push(common.join(format_subdir));
+    if let Some(local_app_data) = std::env::var_os(WINDOWS_LOCAL_APP_DATA_ENV) {
+        paths.push(
+            PathBuf::from(local_app_data)
+                .join(WINDOWS_PROGRAMS_DIR)
+                .join(WINDOWS_COMMON_DIR)
+                .join(format_subdir),
+        );
+    }
+}
+
 /// Returns the standard search directories for a given plugin format.
 fn standard_paths(format: PluginFormat) -> Vec<PathBuf> {
     let home = home_dir();
@@ -165,20 +194,7 @@ fn standard_paths(format: PluginFormat) -> Vec<PathBuf> {
             #[cfg(target_os = "linux")]
             paths.push(PathBuf::from("/usr/lib/vst3"));
             #[cfg(target_os = "windows")]
-            {
-                let common = std::env::var_os("CommonProgramFiles")
-                    .map(PathBuf::from)
-                    .unwrap_or_else(|| PathBuf::from(r"C:\Program Files\Common Files"));
-                paths.push(common.join("VST3"));
-                if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
-                    paths.push(
-                        PathBuf::from(local_app_data)
-                            .join("Programs")
-                            .join("Common")
-                            .join("VST3"),
-                    );
-                }
-            }
+            push_windows_plugin_paths(&mut paths, "VST3");
             #[cfg(target_os = "macos")]
             {
                 paths.push(PathBuf::from("/Library/Audio/Plug-Ins/VST3"));
@@ -194,20 +210,7 @@ fn standard_paths(format: PluginFormat) -> Vec<PathBuf> {
             #[cfg(target_os = "linux")]
             paths.push(PathBuf::from("/usr/lib/clap"));
             #[cfg(target_os = "windows")]
-            {
-                let common = std::env::var_os("CommonProgramFiles")
-                    .map(PathBuf::from)
-                    .unwrap_or_else(|| PathBuf::from(r"C:\Program Files\Common Files"));
-                paths.push(common.join("CLAP"));
-                if let Some(local_app_data) = std::env::var_os("LOCALAPPDATA") {
-                    paths.push(
-                        PathBuf::from(local_app_data)
-                            .join("Programs")
-                            .join("Common")
-                            .join("CLAP"),
-                    );
-                }
-            }
+            push_windows_plugin_paths(&mut paths, "CLAP");
             #[cfg(target_os = "macos")]
             {
                 paths.push(PathBuf::from("/Library/Audio/Plug-Ins/CLAP"));

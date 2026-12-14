@@ -5,7 +5,7 @@ Verifies six repository invariants from the authoritative Rust module registry a
 documentation layout:
   1. Canonical `MODULE_*` constants in `crates/tonband/src/modules/mod.rs` have
      unique normalized identifiers (`eq_ident_normalized`).
-  2. Registered `ModuleDescriptor` entries across `registry.rs` and `registry/*.rs`
+  2. Registered `ModuleDescriptor` entries across `registry/mod.rs` and `registry/*.rs`
      have unique canonical and normalized names and resolve all `MODULE_*` symbols.
   3. Module `aliases` contain no exact duplicates within a module, no cross-module
      normalized alias collisions, and no alias that shadows another module's
@@ -35,7 +35,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 MODULES_MOD_REL = Path("crates/tonband/src/modules/mod.rs")
-REGISTRY_MAIN_REL = Path("crates/tonband/src/modules/registry.rs")
+REGISTRY_MAIN_REL = Path("crates/tonband/src/modules/registry/mod.rs")
 REGISTRY_SUBDIR_REL = Path("crates/tonband/src/modules/registry")
 WORKSPACE_MODULE_DOCS_REL = Path("docs/modules")
 CRATE_MODULE_DOCS_REL = Path("crates/tonband/docs/modules")
@@ -294,7 +294,7 @@ def parse_registry_descriptors(
 
     subdir = root / REGISTRY_SUBDIR_REL
     if subdir.is_dir():
-        registry_files.extend(sorted(subdir.glob("*.rs")))
+        registry_files.extend(p for p in sorted(subdir.glob("*.rs")) if p != main_path)
 
     for file_path in registry_files:
         rel_path = file_path.relative_to(root)

@@ -86,6 +86,19 @@ impl DerefMut for ShmRingBuffer {
     }
 }
 
+/// Validates a Windows `OpenFileMappingA` `ShMemId` name so the fixed 20-byte `ShMemId`
+/// buffer always retains a trailing NUL terminator and rejects interior NULs or empty IDs.
+#[cfg(any(windows, test))]
+fn validate_windows_shm_name(name: &str) -> Result<(), String> {
+    if name.is_empty() || name.len() >= MAX_SHM_NAME_BYTES || name.as_bytes().contains(&0) {
+        return Err(format!(
+            "Invalid Win32 SHM segment ID '{name}': expected 1..{} non-NUL bytes",
+            MAX_SHM_NAME_BYTES
+        ));
+    }
+    Ok(())
+}
+
 impl ShmRingBuffer {
     /// Create a new shared-memory buffer with the given `size` in bytes.
     ///
@@ -149,6 +162,11 @@ impl ShmRingBuffer {
             }
             MmapShMemProvider::with_filename_as_id()
         };
+
+        // On Windows, `Win32ShMem` passes the 20-byte `ShMemId` array directly to `OpenFileMappingA`
+        // as a NUL-terminated C string, so a 20-byte name without NUL would read out of bounds.
+        #[cfg(windows)]
+        validate_windows_shm_name(name)?;
 
         // On non-Apple Unix platforms, `shmem_providers` parses the ID as an integer (shmid/fd).
         // Validate before calling into the provider to prevent an upstream unwrap() panic.
@@ -224,5 +242,13 @@ mod tests {
             bogus_long.is_err(),
             "Opening an over-length SHM segment should return Err safely without panic"
         );
+    }
+
+    #[test]
+    fn test_validate_windows_shm_name_requires_nul_headroom_and_rejects_empty_or_nul() {
+        assert!(validate_windows_shm_name("libafl_0123456789ab").is_ok());
+        assert!(validate_windows_shm_name("").is_err());
+        assert!(validate_windows_shm_name("12345678901234567890").is_err());
+        assert!(validate_windows_shm_name("libafl_bad\0name").is_err());
     }
 }

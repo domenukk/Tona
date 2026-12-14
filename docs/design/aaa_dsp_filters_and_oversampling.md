@@ -2,7 +2,7 @@
 
 ## 1. Executive Summary & Current Shortcomings
 
-An audit of `crates/tonband/src/dsp/filter.rs`, `crates/tonband/src/modules/ladder_filter.rs`, `crates/tonband/src/modules/zdf_filter.rs`, and `crates/tonband/src/resample.rs` identified five structural gaps separating Tona's current filter pipeline from reference DAWs and synthesizers (Ableton Live 12 _Auto Filter_ / Cytomic MS2 / PRD / OSR, u-he Diva, Bitwig _Filter+_):
+An audit of `crates/tonband/src/dsp/filter/mod.rs`, `crates/tonband/src/modules/ladder_filter.rs`, `crates/tonband/src/modules/zdf_filter/mod.rs`, and `crates/tonband/src/resample/mod.rs` identified five structural gaps separating Tona's current filter pipeline from reference DAWs and synthesizers (Ableton Live 12 _Auto Filter_ / Cytomic MS2 / PRD / OSR, u-he Diva, Bitwig _Filter+_):
 
 1. **Unit-Delay ($z^{-1}$) Feedback in "ZDF" and Ladder Filters**:
    - `LiteLadder::process` (`dsp/filter.rs:307`), `LadderFilterNode` (`modules/ladder_filter.rs:257`), and `ZdfFilterNode::process_sample_ladder` (`modules/zdf_filter.rs:158`) compute global resonance feedback as `feedback = k * state.s4` using the **previous sample's** $s_4$ state rather than solving the instantaneous algebraic loop $y_4[n] = f(x[n] - k \cdot y_4[n])$.
@@ -15,7 +15,7 @@ An audit of `crates/tonband/src/dsp/filter.rs`, `crates/tonband/src/modules/ladd
 4. **Scalar vs. SIMD Non-Linearity Mismatch in `LadderFilterNode`**:
    - Scalar `LadderFilterNode` (`modules/ladder_filter.rs:258`) applies `fast_tanh(x * drive - feedback)`, whereas the 8-channel SIMD path (`modules/ladder_filter.rs:737`) applies `diff / (1.0 + diff.abs())`, producing ~3.2 dB different harmonic distortion spectra depending on channel count.
 5. **Low-Rejection 4-Tap Lagrange Oversampling & Missing Latency Reporting**:
-   - `Upsampler` and `Downsampler` (`crates/tonband/src/resample.rs:74-176`) use a 4-tap cubic Lagrange FIR (`[-0.0625, 0.5625, 0.5625, -0.0625]`) with only ~28 dB stopband attenuation and significant passband droop at $0.45 f_s$.
+   - `Upsampler` and `Downsampler` (`crates/tonband/src/resample/mod.rs:74-176`) use a 4-tap cubic Lagrange FIR (`[-0.0625, 0.5625, 0.5625, -0.0625]`) with only ~28 dB stopband attenuation and significant passband droop at $0.45 f_s$.
    - Neither `LadderFilterNode` nor `ZdfFilterNode` implements `get_latency(&self) -> u32`, breaking phase alignment in parallel dry/wet paths under `engine/latency.rs` (PDC).
 
 ---
@@ -136,7 +136,7 @@ Unlike the Moog transistor ladder (where transistor buffers isolate each RC stag
 
 ### 3.4 Polyphase Allpass Half-Band Oversampling (`resample::polyphase_iir`)
 
-To replace the 4-tap Lagrange interpolator in `crates/tonband/src/resample.rs`:
+To replace the 4-tap Lagrange interpolator in `crates/tonband/src/resample/mod.rs`:
 
 1. **Architecture**:
    - Implement a 2-branch Parallel Allpass Polyphase Half-Band IIR filter (Laurent de Soras HIIR topology) using 6 first-order allpass sections (3 in Branch $A_0(z^2)$, 3 in Branch $A_1(z^2)$, yielding a 12th-order elliptic half-band response):

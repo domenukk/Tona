@@ -10,7 +10,7 @@
 //!   decode-from-zero discarding.
 
 pub mod pool;
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 pub mod symphonia_source;
 pub mod wav_parser;
 
@@ -23,7 +23,7 @@ pub use pool::{
     global_disk_stream_pool,
 };
 use pool::{SeekableAudioSource, SourceReadStatus};
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 use symphonia_source::SymphoniaSeekableSource;
 use wav_parser::WavSeekableSource;
 pub use wav_parser::{WavPcmLayout, WavSampleEncoding, parse_wav_pcm_layout};
@@ -254,7 +254,7 @@ pub fn open_audio_stream_with_pool(
         Ok(wav_source) => Ok(pool.spawn_stream(Box::new(wav_source), ring_frames)),
         Err(StreamOpenError::Io(io_err)) => Err(StreamOpenError::Io(io_err)),
         Err(wav_err) => {
-            #[cfg(feature = "symphonia")]
+            #[cfg(feature = "symphonia-web")]
             {
                 crate::logging::debug!(
                     "WAV fast path declined ({wav_err}); falling back to Symphonia seekable source"
@@ -262,7 +262,7 @@ pub fn open_audio_stream_with_pool(
                 let sym_source = SymphoniaSeekableSource::open(path)?;
                 Ok(pool.spawn_stream(Box::new(sym_source), ring_frames))
             }
-            #[cfg(not(feature = "symphonia"))]
+            #[cfg(not(feature = "symphonia-web"))]
             {
                 Err(wav_err)
             }

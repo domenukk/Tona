@@ -1,7 +1,7 @@
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 pub(crate) struct VectorSource(pub(crate) std::io::Cursor<alloc::vec::Vec<u8>>);
 
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 impl symphonia::core::io::MediaSource for VectorSource {
     fn is_seekable(&self) -> bool {
         true
@@ -11,21 +11,21 @@ impl symphonia::core::io::MediaSource for VectorSource {
     }
 }
 
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 impl std::io::Read for VectorSource {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
         self.0.read(buf)
     }
 }
 
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 impl std::io::Seek for VectorSource {
     fn seek(&mut self, pos: std::io::SeekFrom) -> std::io::Result<u64> {
         self.0.seek(pos)
     }
 }
 
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 pub(crate) fn decode_stream(
     mss: symphonia::core::io::MediaSourceStream,
     hint: &symphonia::core::formats::probe::Hint,
@@ -116,7 +116,7 @@ pub(crate) fn decode_stream(
 
 /// Reader for audio files using Symphonia.
 #[derive(Debug)]
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 pub struct AudioFileReader {
     pub sample_rate: u32,
     pub channels: u16,
@@ -299,7 +299,7 @@ pub fn parse_slice_markers(path: &str) -> std::io::Result<alloc::vec::Vec<SliceM
     parse_slice_markers_from_file(&mut file)
 }
 
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 impl AudioFileReader {
     /// Opens and parses an audio file using Symphonia (supports WAV, FLAC, OGG if enabled).
     /// When the `opus` feature is enabled, `.opus` files are decoded via the dedicated
@@ -483,7 +483,7 @@ mod tests {
     }
 
     #[test]
-    #[cfg(feature = "symphonia")]
+    #[cfg(feature = "symphonia-web")]
     fn test_audio_file_reader_from_bytes() {
         let mut wav = alloc::vec::Vec::new();
         wav.extend_from_slice(b"RIFF");
@@ -635,7 +635,7 @@ mod tests {
             alloc::vec::Vec::new()
         );
 
-        #[cfg(feature = "symphonia")]
+        #[cfg(feature = "symphonia-web")]
         {
             let reader = AudioFileReader::open(wav_path.to_str().unwrap()).expect("open wav");
             assert_eq!(reader.slices, slices);

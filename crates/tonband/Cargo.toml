@@ -68,7 +68,7 @@ game-audio = ["std", "simd", "synth-fx", "convolution-ir", "spatial-3d"]
 time-stretch = []
 flm = ["std", "dep:flm-audio"]
 # Enables cross-platform WebGPU / `wgpu` GPU acceleration for `flm-audio` `PocketTTS` & `RVQ`.
-flm-gpu-wgpu = ["flm", "flm-audio/wgpu"]
+flm-gpu-wgpu = ["flm", "flm-audio/wgpu", "dep:gpu-compute"]
 # Enables direct native Vulkan 1.1+ GPU acceleration for `flm-audio` `PocketTTS` & `RVQ`.
 flm-gpu-vulkan = ["flm", "flm-audio/vulkan"]
 # Enables polymorphic `Box<dyn NodeState>` JSON serialization via `typetag` + `inventory`.
@@ -126,19 +126,25 @@ simd = []
 # Enables f64 precision for mix bus accumulation
 f64_mixing = []
 
-# Enables Symphonia for audio file decoding
-symphonia = [
+# Lean Symphonia audio decoding for web bundles (MP3, WAV, FLAC, PCM, Vorbis/OGG, AIFF).
+symphonia-web = [
   "dep:symphonia",
-  "symphonia/mp3",
-  "symphonia/wav",
-  "symphonia/flac",
-  "symphonia/pcm",
-  "symphonia/adpcm",
-  "symphonia/vorbis",
-  "symphonia/aac",
-  "symphonia/alac",
-  "symphonia/aiff",
-  "symphonia/isomp4",
+  "symphonia?/mp3",
+  "symphonia?/wav",
+  "symphonia?/flac",
+  "symphonia?/pcm",
+  "symphonia?/vorbis",
+  "symphonia?/ogg",
+  "symphonia?/aiff",
+]
+
+# Enables full Symphonia audio file decoding (adds ADPCM, AAC, ALAC, ISOMP4/M4A).
+symphonia = [
+  "symphonia-web",
+  "symphonia?/adpcm",
+  "symphonia?/aac",
+  "symphonia?/alac",
+  "symphonia?/isomp4",
 ]
 
 # Enables OGG file encoding
@@ -258,6 +264,10 @@ lv2-sys = { version = "2.0.0", optional = true }
 base64 = { version = "0.23.1", optional = true }
 flacenc = { version = "0.5.1", default-features = false, optional = true }
 flm-audio = { version = "0.2.2", optional = true }
+gpu-compute = { version = "0.2.2", default-features = false, features = [
+  "wgpu",
+  "wgsl",
+], optional = true }
 serde_json = { version = "1.0.154", default-features = false, features = [
   "alloc",
 ] }

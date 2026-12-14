@@ -41,7 +41,7 @@ const SDK_TSCONFIG_PATH = path.join(REPO_ROOT, "tsconfig.sdk.json");
 const SDK_STAGING_DIR = path.join(REPO_ROOT, "target", "tonband_sdk_build");
 
 const REPOSITORY_TYPE = "git";
-const REPOSITORY_URL = "git+https://github.com/domenukk/tona.git";
+const REPOSITORY_URL = "git+https://github.com/domenukk/Tona.git";
 const REPOSITORY_DIRECTORY = "crates/tonband-wasm";
 const HOMEPAGE_URL = "https://github.com/domenukk/tona#readme";
 const BUGS_URL = "https://github.com/domenukk/tona/issues";

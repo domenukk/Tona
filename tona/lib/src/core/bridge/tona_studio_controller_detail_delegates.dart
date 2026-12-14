@@ -982,26 +982,14 @@ extension TonaStudioControllerDetailDelegates on TonaStudioController {
     String? instrumentId,
     String? sectionName,
   }) {
-    if (patternIndex >= 0 && patternIndex < _lens.drumPatterns.length) {
-      return patternIndex;
-    }
-    final inst = (instrumentId ?? '').trim();
-    if (inst.isEmpty) return -1;
-    final cleanSec = (sectionName ?? '').replaceAll('#', '').trim();
-    bool matches(DrumPatternLens p) =>
-        p.instrumentId.toLowerCase() == inst.toLowerCase() &&
-        (cleanSec.isEmpty ||
-            p.sectionName.replaceAll('#', '').trim().toLowerCase() ==
-                cleanSec.toLowerCase());
-    final existing = _lens.drumPatterns.where(matches).firstOrNull;
-    if (existing != null) return existing.patternIndex;
-    final secIdx = _lens.sections.indexWhere(
-      (s) =>
-          s.name.replaceAll('#', '').trim().toLowerCase() ==
-          cleanSec.toLowerCase(),
+    int resolved = -1;
+    withMaterializedDrumPatternIndex(
+      patternIndex: patternIndex,
+      instrumentId: instrumentId,
+      sectionName: sectionName,
+      onResolved: (int idx) => resolved = idx,
     );
-    addDrumVoice(sectionIndex: secIdx >= 0 ? secIdx : 0, voiceName: inst);
-    return _lens.drumPatterns.where(matches).firstOrNull?.patternIndex ?? -1;
+    return resolved;
   }
 
   /// Scrubs Drum Matrix `Swing` live at 60 FPS across active drum/sequencer nodes without mutating `.vs` (`M41.10c`).
@@ -1079,22 +1067,24 @@ extension TonaStudioControllerDetailDelegates on TonaStudioController {
     String? instrumentId,
     String? sectionName,
   }) {
-    final idx = ensureMaterializedDrumPatternIndex(
+    withMaterializedDrumPatternIndex(
       patternIndex: patternIndex,
       instrumentId: instrumentId,
       sectionName: sectionName,
+      onResolved: (int idx) {
+        if (idx < 0 || idx >= _lens.drumPatterns.length) return;
+        dispatchStudioEvent(<String, dynamic>{
+          'event_kind': 'set_extended_drum_step',
+          'pattern_index': idx,
+          'step_index': stepIndex,
+          if (state != null) 'state': state.wireValue,
+          if (velocity != null) 'velocity': velocity,
+          if (probability != null) 'probability': probability,
+          if (subdivision != null) 'subdivision': subdivision,
+          if (isFlam != null) 'is_flam': isFlam,
+        });
+      },
     );
-    if (idx < 0 || idx >= _lens.drumPatterns.length) return;
-    dispatchStudioEvent(<String, dynamic>{
-      'event_kind': 'set_extended_drum_step',
-      'pattern_index': idx,
-      'step_index': stepIndex,
-      if (state != null) 'state': state.wireValue,
-      if (velocity != null) 'velocity': velocity,
-      if (probability != null) 'probability': probability,
-      if (subdivision != null) 'subdivision': subdivision,
-      if (isFlam != null) 'is_flam': isFlam,
-    });
   }
 
   void setDrumStepFlam({

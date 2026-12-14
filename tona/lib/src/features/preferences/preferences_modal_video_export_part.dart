@@ -29,6 +29,132 @@ enum TonaVideoExportAspectRatio {
   final String keyName;
 }
 
+class _WebGpuComputeStatusRow extends StatefulWidget {
+  const _WebGpuComputeStatusRow({
+    required this.webAudio,
+    required this.studioTheme,
+  });
+
+  final WebAudioDriver webAudio;
+  final StudioThemeData studioTheme;
+
+  @override
+  State<_WebGpuComputeStatusRow> createState() =>
+      _WebGpuComputeStatusRowState();
+}
+
+class _WebGpuComputeStatusRowState extends State<_WebGpuComputeStatusRow> {
+  late WebGpuComputeDiagnostics _diagnostics;
+
+  @override
+  void initState() {
+    super.initState();
+    _diagnostics = widget.webAudio.getWebGpuComputeDiagnostics();
+    if (!_diagnostics.available) {
+      unawaited(_probe());
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _WebGpuComputeStatusRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.webAudio, widget.webAudio)) {
+      _diagnostics = widget.webAudio.getWebGpuComputeDiagnostics();
+      if (!_diagnostics.available) {
+        unawaited(_probe());
+      }
+    }
+  }
+
+  Future<void> _probe() async {
+    try {
+      final probed = await widget.webAudio.probeWebGpuCompute();
+      if (!mounted || probed == _diagnostics) return;
+      setState(() => _diagnostics = probed);
+    } on Object catch (err) {
+      debugPrint('[PreferencesModal] WebGPU compute probe failed: $err');
+      if (!mounted) return;
+      setState(
+        () =>
+            _diagnostics = WebGpuComputeDiagnostics.unavailable(
+              reason: 'WebGPU compute probe failed: $err',
+            ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final studioTheme = widget.studioTheme;
+    final detail = _diagnostics.detailSubtitle;
+    return Padding(
+      key: const Key('pref_video_webgpu_status_row'),
+      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Text(
+                'GPU Compute',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 11.0,
+                  height: 1.2,
+                  fontWeight: FontWeight.w500,
+                  color: studioTheme.secondaryText,
+                  fontFeatures: const <FontFeature>[
+                    FontFeature.tabularFigures(),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8.0),
+              Expanded(
+                child: Text(
+                  _diagnostics.statusSummary,
+                  key: const Key('pref_video_webgpu_status_label'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontFamily: AppConstants.monoFontFamily,
+                    fontSize: 11.0,
+                    height: 1.2,
+                    fontWeight: FontWeight.w600,
+                    color:
+                        _diagnostics.available
+                            ? studioTheme.primaryText
+                            : studioTheme.secondaryText,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (detail != null) ...<Widget>[
+            const SizedBox(height: 2.0),
+            Text(
+              detail,
+              key: const Key('pref_video_webgpu_status_detail'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                height: 1.25,
+                color: studioTheme.secondaryText,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 extension _PreferencesModalVideoExportExt on _PreferencesModalState {
   Widget _buildAudioExportMasteringSection() {
     return Container(
@@ -456,6 +582,13 @@ extension _PreferencesModalVideoExportExt on _PreferencesModalState {
               ),
             ],
           ),
+          if (_isWeb && widget.controller != null) ...<Widget>[
+            const SizedBox(height: 8),
+            _WebGpuComputeStatusRow(
+              webAudio: widget.controller!.webAudio,
+              studioTheme: _studioTheme,
+            ),
+          ],
         ],
       ),
     );

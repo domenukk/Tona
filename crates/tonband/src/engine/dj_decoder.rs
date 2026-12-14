@@ -1,20 +1,20 @@
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 use symphonia::core::codecs::{
     CodecParameters,
     audio::{AudioDecoderOptions, CODEC_ID_NULL_AUDIO},
 };
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 use symphonia::core::errors::Error;
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 use symphonia::core::formats::FormatOptions;
-#[cfg(all(feature = "symphonia", feature = "std"))]
+#[cfg(all(feature = "symphonia-web", feature = "std"))]
 use symphonia::core::formats::probe::Hint;
-#[cfg(all(feature = "symphonia", feature = "std"))]
+#[cfg(all(feature = "symphonia-web", feature = "std"))]
 use symphonia::core::io::{MediaSourceStream, MediaSourceStreamOptions};
-#[cfg(all(feature = "symphonia", feature = "std"))]
+#[cfg(all(feature = "symphonia-web", feature = "std"))]
 use symphonia::core::meta::MetadataOptions;
 
-#[cfg(feature = "symphonia")]
+#[cfg(feature = "symphonia-web")]
 #[derive(Debug)]
 pub struct DecodedAudio {
     pub sample_rate: u32,
@@ -28,7 +28,7 @@ pub struct DecodedAudio {
 /// # Errors
 /// Returns an error string if the file cannot be opened, the format cannot be
 /// probed, no supported audio track is found, or the decoder cannot be created.
-#[cfg(all(feature = "symphonia", feature = "std"))]
+#[cfg(all(feature = "symphonia-web", feature = "std"))]
 pub fn decode_audio_file(path: &str) -> Result<DecodedAudio, alloc::string::String> {
     use alloc::{boxed::Box, string::ToString};
     use std::fs::File;

@@ -21,6 +21,23 @@ use crate::{
 /// Fallback tempo (BPM) applied when a preset omits or specifies an invalid `GlobalSettings::bpm`.
 const DEFAULT_PRESET_BPM: f32 = 120.0;
 
+/// Number of embedded Zlib-compressed factory JSON presets (all `Preset` variants except `Empty`).
+const EMBEDDED_PRESET_COUNT: usize = 43;
+
+macro_rules! compressed_preset_entry {
+    ($slot:expr, $stem:literal) => {
+        Some((
+            $slot,
+            include_bytes!(concat!(
+                env!("OUT_DIR"),
+                "/compressed_presets/",
+                $stem,
+                ".zlib"
+            )),
+        ))
+    };
+}
+
 /// Query selecting graph `AudioNode` entities while preserving `FileBrowser`'s hidden `PreviewAudioNode`.
 pub type GraphAudioNodesQuery<'w, 's> = Query<
     'w,
@@ -337,239 +354,86 @@ impl Preset {
         }
     }
 
-    /// Returns the JSON string content of the preset.
-    #[must_use]
-    pub const fn get_json(&self) -> &'static str {
+    const fn compressed_entry(self) -> Option<(usize, &'static [u8])> {
         match self {
-            Self::EurorackVibes => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/eurorack_vibes.json"
-                ))
-            }
-            Self::BassFace => {
-                include_str!(concat!(env!("OUT_DIR"), "/minified_presets/bass_face.json"))
-            }
-            Self::EtherealPad => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/ethereal_pad.json"
-                ))
-            }
-            Self::HeavenlyChords => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/heavenly_chords.json"
-                ))
-            }
-            Self::KitchenSink => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/kitchen_sink.json"
-                ))
-            }
-            Self::GenerativeDream => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/generative_dream.json"
-                ))
-            }
-            Self::DuophonicLead => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/duophonic_lead.json"
-                ))
-            }
-            Self::DroneScape => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/drone_scape.json"
-                ))
-            }
-            Self::NoiseIndustrial => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/noise_industrial.json"
-                ))
-            }
-            Self::TechnoRumble => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/techno_rumble.json"
-                ))
-            }
-            Self::GlitchGarden => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/glitch_garden.json"
-                ))
-            }
-            Self::LeadScreamer => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/lead_screamer.json"
-                ))
-            }
-            Self::CyberpunkBass => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/cyberpunk_bass.json"
-                ))
-            }
-            Self::ModuleShowcaseNew => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/module_showcase_new.json"
-            )),
-            Self::PolysynthShowcase => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/polysynth_showcase.json"
-            )),
-            Self::CaveSoundscape => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/cave_soundscape.json"
-                ))
-            }
-            Self::AdditiveShowcase => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/additive_showcase.json"
-            )),
-            Self::AuditShowcase => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/audit_showcase.json"
-                ))
-            }
-            Self::TonbandTapeSaturated => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/tonband_tape_saturated.json"
-            )),
-            Self::Benchmarking => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/benchmarking.json"
-                ))
-            }
-            Self::BenchmarkingParallel => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/benchmarking_parallel.json"
-            )),
-            Self::BundledInstruments => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/bundled_instruments.json"
-            )),
-            Self::PremiumInstruments => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/premium_instruments.json"
-            )),
-            Self::SynthesisShowcase => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/synthesis_showcase.json"
-            )),
-            Self::AllModulesShowcase => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/all_modules_showcase.json"
-            )),
-            Self::DeepCavern => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/deep_cavern.json"
-                ))
-            }
-            Self::LightRain => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/light_rain.json"
-                ))
-            }
-            Self::Thunderstorm => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/thunderstorm.json"
-                ))
-            }
-            Self::ChordCathedral => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/chord_cathedral.json"
-                ))
-            }
-            Self::EuclideanPolyrhythm => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/euclidean_polyrhythm.json"
-            )),
-            Self::HowlingWinds => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/howling_winds.json"
-                ))
-            }
-            Self::LivePerformance => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/live_performance.json"
-                ))
-            }
-            Self::PhysicalResonance => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/physical_resonance.json"
-            )),
-            Self::RingModMayhem => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/ring_mod_mayhem.json"
-                ))
-            }
-            Self::RobotVoice => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/robot_voice.json"
-                ))
-            }
-            Self::SpectralShimmer => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/spectral_shimmer.json"
-                ))
-            }
-            Self::EffectsExtended => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/effects_extended.json"
-                ))
-            }
-            Self::UtilityShowcase => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/utility_showcase.json"
-                ))
-            }
-            Self::IoMidiShowcase => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/io_midi_showcase.json"
-                ))
-            }
-            Self::SequencerClipShowcase => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/sequencer_clip_showcase.json"
-            )),
-            Self::ExperimentalShowcase => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/experimental_showcase.json"
-            )),
-            Self::PluginHostsShowcase => include_str!(concat!(
-                env!("OUT_DIR"),
-                "/minified_presets/plugin_hosts_showcase.json"
-            )),
-            Self::FmCueShowcase => {
-                include_str!(concat!(
-                    env!("OUT_DIR"),
-                    "/minified_presets/fm_cue_showcase.json"
-                ))
-            }
-            Self::Empty => "{}",
+            Self::EurorackVibes => compressed_preset_entry!(0, "eurorack_vibes"),
+            Self::BassFace => compressed_preset_entry!(1, "bass_face"),
+            Self::EtherealPad => compressed_preset_entry!(2, "ethereal_pad"),
+            Self::HeavenlyChords => compressed_preset_entry!(3, "heavenly_chords"),
+            Self::KitchenSink => compressed_preset_entry!(4, "kitchen_sink"),
+            Self::GenerativeDream => compressed_preset_entry!(5, "generative_dream"),
+            Self::DuophonicLead => compressed_preset_entry!(6, "duophonic_lead"),
+            Self::DroneScape => compressed_preset_entry!(7, "drone_scape"),
+            Self::NoiseIndustrial => compressed_preset_entry!(8, "noise_industrial"),
+            Self::TechnoRumble => compressed_preset_entry!(9, "techno_rumble"),
+            Self::GlitchGarden => compressed_preset_entry!(10, "glitch_garden"),
+            Self::LeadScreamer => compressed_preset_entry!(11, "lead_screamer"),
+            Self::CyberpunkBass => compressed_preset_entry!(12, "cyberpunk_bass"),
+            Self::ModuleShowcaseNew => compressed_preset_entry!(13, "module_showcase_new"),
+            Self::PolysynthShowcase => compressed_preset_entry!(14, "polysynth_showcase"),
+            Self::CaveSoundscape => compressed_preset_entry!(15, "cave_soundscape"),
+            Self::AdditiveShowcase => compressed_preset_entry!(16, "additive_showcase"),
+            Self::AuditShowcase => compressed_preset_entry!(17, "audit_showcase"),
+            Self::TonbandTapeSaturated => compressed_preset_entry!(18, "tonband_tape_saturated"),
+            Self::Benchmarking => compressed_preset_entry!(19, "benchmarking"),
+            Self::BenchmarkingParallel => compressed_preset_entry!(20, "benchmarking_parallel"),
+            Self::BundledInstruments => compressed_preset_entry!(21, "bundled_instruments"),
+            Self::PremiumInstruments => compressed_preset_entry!(22, "premium_instruments"),
+            Self::SynthesisShowcase => compressed_preset_entry!(23, "synthesis_showcase"),
+            Self::AllModulesShowcase => compressed_preset_entry!(24, "all_modules_showcase"),
+            Self::DeepCavern => compressed_preset_entry!(25, "deep_cavern"),
+            Self::LightRain => compressed_preset_entry!(26, "light_rain"),
+            Self::Thunderstorm => compressed_preset_entry!(27, "thunderstorm"),
+            Self::ChordCathedral => compressed_preset_entry!(28, "chord_cathedral"),
+            Self::EuclideanPolyrhythm => compressed_preset_entry!(29, "euclidean_polyrhythm"),
+            Self::HowlingWinds => compressed_preset_entry!(30, "howling_winds"),
+            Self::LivePerformance => compressed_preset_entry!(31, "live_performance"),
+            Self::PhysicalResonance => compressed_preset_entry!(32, "physical_resonance"),
+            Self::RingModMayhem => compressed_preset_entry!(33, "ring_mod_mayhem"),
+            Self::RobotVoice => compressed_preset_entry!(34, "robot_voice"),
+            Self::SpectralShimmer => compressed_preset_entry!(35, "spectral_shimmer"),
+            Self::EffectsExtended => compressed_preset_entry!(36, "effects_extended"),
+            Self::UtilityShowcase => compressed_preset_entry!(37, "utility_showcase"),
+            Self::IoMidiShowcase => compressed_preset_entry!(38, "io_midi_showcase"),
+            Self::SequencerClipShowcase => compressed_preset_entry!(39, "sequencer_clip_showcase"),
+            Self::ExperimentalShowcase => compressed_preset_entry!(40, "experimental_showcase"),
+            Self::PluginHostsShowcase => compressed_preset_entry!(41, "plugin_hosts_showcase"),
+            Self::FmCueShowcase => compressed_preset_entry!(42, "fm_cue_showcase"),
+            Self::Empty => None,
         }
+    }
+
+    /// Returns the JSON string content of the preset, lazily decompressing its Zlib-9 payload on first access.
+    #[must_use]
+    pub fn get_json(&self) -> &'static str {
+        static DECOMPRESSED_PRESETS: [std::sync::OnceLock<String>; EMBEDDED_PRESET_COUNT] =
+            [const { std::sync::OnceLock::new() }; EMBEDDED_PRESET_COUNT];
+
+        let Some((slot, compressed_bytes)) = self.compressed_entry() else {
+            return "{}";
+        };
+        let Some(cell) = DECOMPRESSED_PRESETS.get(slot) else {
+            bevy::log::error!(
+                "Compressed preset cache slot {slot} out of bounds for '{}'",
+                self.name()
+            );
+            return "{}";
+        };
+        cell.get_or_init(|| {
+            use std::io::Read as _;
+            let mut json = String::new();
+            if let Err(err) =
+                flate2::read::ZlibDecoder::new(compressed_bytes).read_to_string(&mut json)
+            {
+                bevy::log::error!(
+                    "Failed to decompress embedded preset '{}': {err}",
+                    self.name()
+                );
+                return String::from("{}");
+            }
+            json
+        })
+        .as_str()
     }
 
     /// Builds the `TonaRackState` for this preset.
@@ -590,6 +454,26 @@ impl Preset {
         }
     }
 }
+
+const _: () = {
+    let mut seen = [false; EMBEDDED_PRESET_COUNT];
+    let mut count = 0usize;
+    let mut idx = 0usize;
+    while idx < Preset::ALL_PRESETS.len() {
+        if let Some((slot, bytes)) = Preset::ALL_PRESETS[idx].compressed_entry() {
+            assert!(slot < EMBEDDED_PRESET_COUNT, "preset slot out of bounds");
+            assert!(!seen[slot], "duplicate preset cache slot");
+            assert!(!bytes.is_empty(), "compressed preset payload is empty");
+            seen[slot] = true;
+            count += 1;
+        }
+        idx += 1;
+    }
+    assert!(
+        count == EMBEDDED_PRESET_COUNT,
+        "every compressed preset slot must be covered by ALL_PRESETS"
+    );
+};
 
 /// Recursively despawns `entity` and all descendants using `Commands`.
 pub fn commands_despawn_recursive(

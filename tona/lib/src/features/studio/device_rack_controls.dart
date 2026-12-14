@@ -12,7 +12,9 @@ import '../../core/models/studio_preferences_models.dart';
 import '../../core/protocol/studio_protocol.g.dart';
 import '../../core/widgets/tactile_rotary_knob.dart';
 import '../../core/widgets/tona_zero_latency_tap.dart';
+
 import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
+
 import '../browser/left_collapsible_browser.dart' show LeftCollapsibleBrowser;
 import '../midi/midi.dart';
 import '../preferences/theme_manager.dart';

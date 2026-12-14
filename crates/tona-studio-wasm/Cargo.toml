@@ -18,6 +18,8 @@ crate-type = ["cdylib", "rlib"]
 default = ["flm"]
 # Optional in-browser `PocketTTS` (`flm-audio`) neural speech synthesis.
 flm = ["tonalang/flm", "audio_engine/flm"]
+# Opt-in WebGPU compute acceleration for in-process `PocketTTS` / `RVQ` vocal synthesis.
+flm-gpu-wgpu = ["flm", "audio_engine/flm-gpu-wgpu", "dep:wasm-bindgen-futures"]
 
 [dependencies]
 tona-studio-core = { path = "../tona-studio-core", version = "0.2.0" }
@@ -43,6 +45,7 @@ audio_engine = { package = "tonband", path = "../tonband", version = "0.2.0", de
   "symphonia",
 ] }
 wasm-bindgen = "0.2"
+wasm-bindgen-futures = { version = "0.4", optional = true }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 postcard = { version = "1.1", features = ["alloc"] }

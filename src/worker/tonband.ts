@@ -18,7 +18,7 @@
     readonly latencyCompOffsetMs?: number; readonly deviceId?: string; readonly chunkFrames?: number; readonly takeName?: string;
   }
   interface TonbandWasmWindowBindgen {
-    (options: { module_or_path: BufferSource }): Promise<unknown>;
+    (options: { module_or_path: BufferSource | WebAssembly.Module }): Promise<unknown>;
     encode_pcm_to_wav16_wasm?: (ch0: Float32Array, ch1: Float32Array, sampleRate: number) => Uint8Array;
     encode_pcm_to_flac_wasm?: (ch0: Float32Array, ch1: Float32Array, sampleRate: number, bitsPerSample: number) => Uint8Array;
     encode_flac?: (ch0: Float32Array, ch1: Float32Array, sampleRate: number, bitsPerSample: number) => Uint8Array;
@@ -33,7 +33,8 @@
     extractInterleavedPcm(audioBuf: AudioBuffer): { pcm: Float32Array; channels: number };
     encodePcmToWav16Js?(ch0: Float32Array, ch1: Float32Array, sampleRate: number): Uint8Array;
     decodeEncodedAudioToWavBytes?(rawBytes: Uint8Array, getCtxFn: () => AudioContext | null): Promise<Uint8Array>;
-    connectAudioNode(ctx: AudioContext, wasmPromise: Promise<ArrayBuffer | null>, onTelemetry: (ev: MessageEvent) => void, onReady: (node: AudioWorkletNode, wasmBytes: ArrayBuffer | null, isFallback?: boolean) => void): void;
+    connectAudioNode(ctx: AudioContext, wasmPromise: Promise<ArrayBuffer | null>, onTelemetry: (ev: MessageEvent) => void, onReady: (node: AudioWorkletNode, wasmSource: ArrayBuffer | null, isFallback?: boolean) => void): void;
+    probeWebGpuCompute?(): Promise<Record<string, unknown>>; getWebGpuStatus?(): Record<string, unknown>; _audioBackendMode?: string;
     recordPortTelemetry(state: AudioBridgeState, ev: MessageEvent, ctx: AudioContext | null): void;
     formatTelemetryF32ToJson(f32: Float32Array, isRunning: boolean, manifestOverride?: unknown, cpuLoadPercent?: number): string;
     _latestTelemetryManifestJson?: string | null;
@@ -72,7 +73,7 @@
   let selectedInputDeviceId: string | null = null, activeMicDeviceId: string | null = null, activeMicChannelCount = 2, activeInputChannelCount = 2, activeInputRoute = "1/2", activeTrackInputRoutes: Record<string, string> = {}, isInputArmed = false, isTakeRecordingActive = false;
   let inputMonitoringEnabled = false, inputMonitorGain = 1.0, countInBars = 0, autoPunchEnabled = false, latencyCompOffsetMs = 0.0, metronomeVolumeDb = DEFAULT_METRO_DB;
   let lastSessionStateJson: string | null = null, wasmBufferPromise: Promise<ArrayBuffer | null> | null = null, windowWasmInitPromise: Promise<void> | null = null;
-  let studioPort1Transferred = false, studioPort2Taken = false, windowWasmReady = false;
+  let studioPort1Transferred = false, studioPort2Taken = false, windowWasmReady = false, audioBackendMode = "uninitialized";
   const studioWorkerChannel: MessageChannel | null = typeof MessageChannel === "function" ? new MessageChannel() : null;
   const activePunchInPads = new Set<string>(), pendingMessages: Record<string, unknown>[] = [], samplePeaksCache = new Map<string, string>();
   const state: AudioBridgeState = { currentBeat: 0.0, anchorBeat: 0.0, isPlaying: false, currentBpm: 128.0, anchorTime: 0.0, loopStart: 0.0, loopLen: DEFAULT_LOOP_BEATS, loopEnabled: true, hasScriptEvents: false, peakL: 0.0, peakR: 0.0 };
@@ -108,18 +109,12 @@
   const resolveTelemetryJson = (st: AudioBridgeState): string | null => (st.lastTelemetryJson && st.lastTelemetryJsonRunning === st.isPlaying && st.lastTelemetryJsonCpu === (st.cpuLoadPercent ?? 0.0) ? st.lastTelemetryJson : (st.lastTelemetryF32 ? ((st.lastTelemetryJson = proc().formatTelemetryF32ToJson(st.lastTelemetryF32, st.isPlaying, undefined, st.cpuLoadPercent ?? 0.0)), (st.lastTelemetryJsonRunning = st.isPlaying), (st.lastTelemetryJsonCpu = st.cpuLoadPercent ?? 0.0), st.lastTelemetryJson) : (st.lastTelemetryJson ?? null)));
   const outLatSec = (): number => proc().resolveOutputLatencySec?.(audioCtx, state.outputLatencySec) ?? ((typeof audioCtx?.baseLatency === "number" && Number.isFinite(audioCtx.baseLatency) ? Math.max(0.0, audioCtx.baseLatency) : 0.0) + (typeof audioCtx?.outputLatency === "number" && Number.isFinite(audioCtx.outputLatency) ? Math.max(0.0, audioCtx.outputLatency) : 0.0));
   const roundTripLatencySec = (extraMs?: number): number => Math.max(0.0, outLatSec() + (typeof extraMs === "number" && Number.isFinite(extraMs) ? extraMs : latencyCompOffsetMs) / 1000.0);
-  const ensureWindowWasm = (bytes: ArrayBuffer | null): Promise<void> => (typeof g.tonband_wasm_bindgen !== "function" || !bytes ? Promise.resolve() : (windowWasmInitPromise ??= g.tonband_wasm_bindgen({ module_or_path: bytes }).then(() => { windowWasmReady = true; }).catch((err: unknown) => { console.warn("[TonbandBridge] window bindgen init failed:", err); windowWasmInitPromise = null; windowWasmReady = false; })));
+  const ensureWindowWasm = (source: ArrayBuffer | null): Promise<void> => (typeof g.tonband_wasm_bindgen !== "function" || !source ? Promise.resolve() : (windowWasmInitPromise ??= g.tonband_wasm_bindgen({ module_or_path: source }).then(() => { windowWasmReady = true; }).catch((err: unknown) => { console.warn("[TonbandBridge] window bindgen init failed:", err); windowWasmInitPromise = null; windowWasmReady = false; })));
   const fetchWasmBytes = (): Promise<ArrayBuffer | null> => ((!wasmBufferPromise && typeof fetch === "function" && (wasmBufferPromise = fetch(AUDIO_WASM_URL, { cache: "no-cache" }).then((r) => (r.ok ? r.arrayBuffer() : null)).catch((err: unknown) => (console.warn("[TonbandBridge] WASM fetch failed:", err), null)))), wasmBufferPromise || Promise.resolve(null));
   const runFlacWasm = (l: Float32Array, r: Float32Array, sr: number, bits: number): Uint8Array => (windowWasmReady ? (g.tonband_wasm_bindgen?.encode_pcm_to_flac_wasm?.(l, r, sr, bits) ?? g.tonband_wasm_bindgen?.encode_flac?.(l, r, sr, bits) ?? new Uint8Array(0)) : new Uint8Array(0));
-  const transferStudioPort = (node: AudioWorkletNode): void => {
-    if (!studioWorkerChannel || studioPort1Transferred) return;
-    const msg = ((studioPort1Transferred = true), { type: "attach_studio_worker_port", port: studioWorkerChannel.port1 });
-    try { node.port.postMessage(msg, [studioWorkerChannel.port1]); } catch (err: unknown) { console.debug("[TonbandBridge] fallback port attach:", err); node.port.postMessage(msg); }
-  };
+  const transferStudioPort = (node: AudioWorkletNode): void => { if (!studioWorkerChannel || studioPort1Transferred) return; const msg = ((studioPort1Transferred = true), { type: "attach_studio_worker_port", port: studioWorkerChannel.port1 }); try { node.port.postMessage(msg, [studioWorkerChannel.port1]); } catch (err: unknown) { console.debug("[TonbandBridge] fallback port attach:", err); node.port.postMessage(msg); } };
   const connectMic = (): void => { if (!audioCtx || !workletNode || !micStream || micSourceNode || typeof audioCtx.createMediaStreamSource !== "function") return; try { const src = (micSourceNode = audioCtx.createMediaStreamSource(micStream)); void (proc().configureInputNodeChannels?.(src, activeInputChannelCount), proc().configureInputNodeChannels?.(workletNode, activeInputChannelCount), src.connect(workletNode)); } catch (err: unknown) { console.warn("[TonbandBridge] mic connect failed:", err); } };
-  const releaseMic = (): void => {
-    void (micSourceNode && (() => { try { micSourceNode?.disconnect(); } catch (err: unknown) { console.debug("[TonbandBridge] mic disconnect:", err); } })(), micStream && micStream.getTracks().forEach((tr) => tr.stop()), (micSourceNode = null), (micStream = null), (activeMicDeviceId = null));
-  };
+  const releaseMic = (): void => { void (micSourceNode && (() => { try { micSourceNode?.disconnect(); } catch (err: unknown) { console.debug("[TonbandBridge] mic disconnect:", err); } })(), micStream && micStream.getTracks().forEach((tr) => tr.stop()), (micSourceNode = null), (micStream = null), (activeMicDeviceId = null)); };
   const requestMic = (overrideId?: string | null): void => {
     const clean = typeof overrideId === "string" ? overrideId.trim() : "", target = (clean ? (selectedInputDeviceId = clean) : selectedInputDeviceId);
     if (micStream && (activeMicDeviceId !== target || activeMicChannelCount !== activeInputChannelCount)) releaseMic();
@@ -147,8 +142,8 @@
       try {
         const ctx = (audioCtx = new Ctx()), sync = { active: true };
         bindFade();
-        void (proc().connectAudioNode(ctx, fetchWasmBytes(), (ev) => onWorkletMsg(ev, ctx), (node, wasmBytes, isFallback) => {
-          workletNode = (void (isFallback && ensureWindowWasm(wasmBytes)), proc().configureInputNodeChannels?.(node, activeInputChannelCount), transferStudioPort(node), node.port.postMessage({ type: "init_wasm", wasmBytes, sampleRate: ctx.sampleRate, outputLatencySec: outLatSec() }), node);
+        void (proc().connectAudioNode(ctx, fetchWasmBytes(), (ev) => onWorkletMsg(ev, ctx), (node, wasmSource, isFallback) => {
+          workletNode = ((audioBackendMode = isFallback ? "scheduled_buffer_fallback" : "audio_worklet"), void (isFallback && ensureWindowWasm(wasmSource)), proc().configureInputNodeChannels?.(node, activeInputChannelCount), transferStudioPort(node), node.port.postMessage({ type: "init_wasm", wasmBytes: wasmSource, sampleRate: ctx.sampleRate, outputLatencySec: outLatSec() }), node);
           connectMic();
           const sentPlay = pendingMessages.splice(0).reduce((acc, pm) => (node.port.postMessage(freshPlay(pm)), pm.type === "set_playing" ? Boolean(pm.playing) : acc), false);
           if (state.isPlaying && !sentPlay && !(deferPlay && sync.active)) node.port.postMessage({ type: "set_playing", playing: true, bpm: state.currentBpm, outputLatencySec: (state.outputLatencySec = outLatSec()) });
@@ -177,7 +172,7 @@
     postWorkletCommand: (msg: Record<string, unknown>, activate = false): void => void (msg && typeof msg === "object" && typeof msg.type === "string" && msg.type && postToWorklet(msg, Boolean(activate))),
     takeStudioWorkerAudioPort: (): MessagePort | null => (!studioWorkerChannel || studioPort2Taken ? null : ((studioPort2Taken = true), studioWorkerChannel.port2)),
     getLastPeaks: () => ({ peakL: state.peakL, peakR: state.peakR, currentBeat: bridge.getCurrentBeat(), isPlaying: state.isPlaying }),
-    getAudioHealthStats: () => ({ blocksProcessed: state.blocksProcessed || 0, nonSilentBlocks: state.nonSilentBlocks || 0, maxSampleJump: state.maxSampleJump || 0.0, glitchClickCount: state.glitchClickCount || 0, scriptReloadCount: state.scriptReloadCount || 0, scheduleSyncCount: state.scheduleSyncCount || 0, paramUpdateCount: state.paramUpdateCount || 0, pendingBarSwapBeat: typeof state.pendingBarSwapBeat === "number" ? state.pendingBarSwapBeat : -1.0, currentBeat: proc().computeCurrentBeat(state, audioCtx), isPlaying: state.isPlaying, peakL: state.peakL, peakR: state.peakR }),
+    getAudioHealthStats: () => ({ blocksProcessed: state.blocksProcessed || 0, nonSilentBlocks: state.nonSilentBlocks || 0, maxSampleJump: state.maxSampleJump || 0.0, glitchClickCount: state.glitchClickCount || 0, scriptReloadCount: state.scriptReloadCount || 0, scheduleSyncCount: state.scheduleSyncCount || 0, paramUpdateCount: state.paramUpdateCount || 0, pendingBarSwapBeat: typeof state.pendingBarSwapBeat === "number" ? state.pendingBarSwapBeat : -1.0, currentBeat: proc().computeCurrentBeat(state, audioCtx), isPlaying: state.isPlaying, peakL: state.peakL, peakR: state.peakR, audioBackendMode: audioBackendMode !== "uninitialized" ? audioBackendMode : (proc()?._audioBackendMode ?? "uninitialized") }),
     getLoopState: (): string => JSON.stringify({ loopStart: state.loopStart, loopLen: state.loopLen, loopEnabled: state.loopEnabled, bpm: state.currentBpm, hasScriptEvents: state.hasScriptEvents }),
     getLastLoadedScript: (): string => state.lastLoadedScript ?? "",
     ingestWorkletMessage: (data: Record<string, unknown>): void => onWorkletMsg({ data } as MessageEvent<Record<string, unknown>>, audioCtx),
@@ -287,6 +282,8 @@
     getSamplePeaksCsv: (name: unknown): string => samplePeaksCache.get(String(name || "")) || "",
     getSampleWavBytes: (name: unknown): Uint8Array | null => proc().getSampleWavBytes?.(name) || null,
     pickAndUploadAudioFile: (cb: (name: string) => void): void => proc().pickAudioFile((ab) => { const c = ensureAudioContext(); return c ? c.decodeAudioData(ab) : Promise.reject(new Error("No AudioContext")); }, computePeaksCsv, samplePeaksCache, (m) => postToWorklet(m, true), cb),
+    probeWebGpuCompute: (): Promise<Record<string, unknown>> => proc()?.probeWebGpuCompute?.() ?? Promise.resolve({ supported: false, available: false, backend: "unavailable", adapterName: "", architecture: "", maxStorageBufferBindingSize: 0, maxComputeInvocationsPerWorkgroup: 0, reason: "TonaRustAudioWorkletProcessor unavailable" }),
+    getWebGpuStatus: (): Record<string, unknown> => proc()?.getWebGpuStatus?.() ?? { supported: false, available: false, backend: "unavailable", adapterName: "", architecture: "", maxStorageBufferBindingSize: 0, maxComputeInvocationsPerWorkgroup: 0, reason: "WebGPU compute probe not yet executed" },
   };
   g.TonbandBridge = bridge;
   proc()?.bindGestureUnlock?.(() => ensureAudioContext(true));

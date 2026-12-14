@@ -7,6 +7,8 @@ mod nsf_singer;
 mod rvq_dsp;
 pub mod rvq_sung;
 pub mod svs;
+#[cfg(feature = "flm-gpu-wgpu")]
+mod wgpu_accel;
 
 use alloc::{string::String, vec, vec::Vec};
 
@@ -26,6 +28,16 @@ pub use svs::{
     register_techsinger_svs_bytes, resolve_local_techsinger_svs_model, svs_worker_spawn_count,
     vocoder_nsf::{resample_cubic_to_length, warp_svs_formants_48k},
 };
+#[cfg(all(feature = "flm-gpu-wgpu", not(target_arch = "wasm32")))]
+pub use wgpu_accel::enable_pocket_tts_default_wgpu;
+#[cfg(feature = "flm-gpu-wgpu")]
+pub use wgpu_accel::enable_pocket_tts_wgpu_async;
+
+/// Returns `true` when the opt-in `flm-gpu-wgpu` WebGPU/`wgpu` compute feature is compiled in.
+#[must_use]
+pub const fn is_pocket_tts_wgpu_feature_enabled() -> bool {
+    cfg!(feature = "flm-gpu-wgpu")
+}
 
 use super::{SynthesizedVocal, VocalSynthConfig, VoicePreset};
 
@@ -607,50 +619,6 @@ pub(super) fn estimate_frame_yin_f0(
     None
 }
 
-#[cfg(all(feature = "flm-gpu-wgpu", not(target_arch = "wasm32")))]
-fn try_attach_default_wgpu(model: &flm_audio::pocket_tts::PocketTtsModel) {
-    if let Err(err) = model.attach_default_wgpu_device() {
-        crate::logging::warn!(
-            "PocketTTS default wgpu GPU attach failed; using CPU SIMD fallback: {err}"
-        );
-    }
-}
-
-/// Initializes the default cross-platform `wgpu` compute device (Vulkan, Metal, or DX12) and
-/// attaches persistent GPU-resident `SEANet` weights to any registered or cached `PocketTTS`
-/// model.
-///
-/// # Errors
-/// Returns an error string if no compatible `wgpu` adapter is available or weight upload fails.
-#[cfg(all(feature = "flm-gpu-wgpu", not(target_arch = "wasm32")))]
-pub fn enable_pocket_tts_default_wgpu() -> Result<(), String> {
-    let device = flm_audio::create_default_wgpu_device().map_err(|err| {
-        alloc::format!("Failed creating default wgpu device for PocketTTS: {err}")
-    })?;
-    if let Some(global) = flm_audio::pocket_tts::PocketTtsModel::global_registered() {
-        global
-            .attach_gpu_device(alloc::sync::Arc::clone(&device))
-            .map_err(|err| {
-                alloc::format!("Failed attaching wgpu device to global PocketTTS: {err}")
-            })?;
-    }
-    if let Some(cache) = CACHED_POCKET_TTS.get() {
-        match cache.lock() {
-            Ok(guard) => {
-                if let Some((_, ref cached_model)) = *guard {
-                    cached_model.attach_gpu_device(device).map_err(|err| {
-                        alloc::format!("Failed attaching wgpu device to cached PocketTTS: {err}")
-                    })?;
-                }
-            }
-            Err(err) => {
-                crate::logging::warn!("PocketTTS cache mutex poisoned during GPU attach: {err}");
-            }
-        }
-    }
-    Ok(())
-}
-
 /// Registers an in-memory `PocketTTS` model from raw bytes (desktop, mobile, and WebAssembly/OPFS)
 /// as the process-wide default offline speech synthesizer with zero subprocess or filesystem I/O.
 ///
@@ -669,8 +637,8 @@ pub fn register_pocket_tts_model_bytes(
         voice_embeddings,
     )
     .map_err(|err| alloc::format!("Failed loading in-memory PocketTTS model: {err}"))?;
-    #[cfg(all(feature = "flm-gpu-wgpu", not(target_arch = "wasm32")))]
-    try_attach_default_wgpu(&model);
+    #[cfg(feature = "flm-gpu-wgpu")]
+    wgpu_accel::try_attach_active_wgpu(&model);
     flm_audio::pocket_tts::PocketTtsModel::register_global(alloc::sync::Arc::new(model));
     Ok(())
 }
@@ -722,7 +690,7 @@ fn load_or_get_cached_pocket_tts(
     let loaded = match flm_audio::pocket_tts::PocketTtsModel::load_from_dir(model_dir) {
         Ok(model) => {
             #[cfg(feature = "flm-gpu-wgpu")]
-            try_attach_default_wgpu(&model);
+            wgpu_accel::try_attach_active_wgpu(&model);
             alloc::sync::Arc::new(model)
         }
         Err(err) => {

@@ -112,7 +112,7 @@ pub mod scripting;
 /// SFZ sampler format parser.
 pub mod sfz;
 /// SFZ file loader with audio decoding.
-#[cfg(all(feature = "symphonia", feature = "super-nodes", feature = "std"))]
+#[cfg(all(feature = "symphonia-web", feature = "super-nodes", feature = "std"))]
 pub mod sfz_loader;
 /// Shared-memory IPC for multi-process audio.
 #[cfg(all(feature = "std", not(target_arch = "wasm32")))]

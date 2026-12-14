@@ -530,6 +530,7 @@ class RackPinShuffleChordControls extends StatelessWidget {
     required this.onTogglePinFx,
     required this.onShufflePreset,
     required this.onToggleChordAssist,
+    this.compact = false,
   });
 
   final StudioThemeData studioTheme;
@@ -539,15 +540,19 @@ class RackPinShuffleChordControls extends StatelessWidget {
   final VoidCallback onTogglePinFx;
   final VoidCallback onShufflePreset;
   final VoidCallback onToggleChordAssist;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
     final activeAmber =
         isLightTheme ? studioTheme.accentAmber : PhosphorStyle.phosphorAmber;
+    final double gap = compact ? 3.0 : 4.0;
+    final double iconPillPadH = compact ? 5.0 : 6.0;
+    final double pipGap = compact ? 3.0 : 4.0;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        const SizedBox(width: 4.0),
+        SizedBox(width: gap),
         Tooltip(
           message:
               pinFxOnShuffle
@@ -559,7 +564,7 @@ class RackPinShuffleChordControls extends StatelessWidget {
             onTap: onTogglePinFx,
             child: Container(
               height: 24.0,
-              padding: const EdgeInsets.symmetric(horizontal: 6.0),
+              padding: EdgeInsets.symmetric(horizontal: iconPillPadH),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color:
@@ -575,7 +580,7 @@ class RackPinShuffleChordControls extends StatelessWidget {
                     active: pinFxOnShuffle,
                     isLightTheme: isLightTheme,
                   ),
-                  const SizedBox(width: 4.0),
+                  SizedBox(width: pipGap),
                   TonaSvgIcon(
                     TonaIcon.pin,
                     size: 11.0,
@@ -589,7 +594,7 @@ class RackPinShuffleChordControls extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 4.0),
+        SizedBox(width: gap),
         Tooltip(
           message:
               pinFxOnShuffle
@@ -615,7 +620,7 @@ class RackPinShuffleChordControls extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 4.0),
+        SizedBox(width: gap),
         Tooltip(
           message: 'Toggle One-Finger Chord-Assist & OLED Readout',
           child: InkWell(
@@ -624,7 +629,7 @@ class RackPinShuffleChordControls extends StatelessWidget {
             onTap: onToggleChordAssist,
             child: Container(
               height: 24.0,
-              padding: const EdgeInsets.symmetric(horizontal: 6.0),
+              padding: EdgeInsets.symmetric(horizontal: iconPillPadH),
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color:
@@ -649,7 +654,7 @@ class RackPinShuffleChordControls extends StatelessWidget {
                     active: chordAssistExpanded,
                     isLightTheme: isLightTheme,
                   ),
-                  const SizedBox(width: 4.0),
+                  SizedBox(width: pipGap),
                   TonaSvgIcon(
                     TonaIcon.chordTriad,
                     size: 11.0,
@@ -658,26 +663,28 @@ class RackPinShuffleChordControls extends StatelessWidget {
                             ? activeAmber
                             : studioTheme.secondaryText,
                   ),
-                  const SizedBox(width: 3.0),
-                  Text(
-                    'Chord',
-                    style: TextStyle(
-                      fontFamily: AppConstants.monoFontFamily,
-                      fontSize: 10.0,
-                      height: 1.0,
-                      fontWeight:
-                          chordAssistExpanded
-                              ? FontWeight.w700
-                              : FontWeight.w600,
-                      fontFeatures: const <FontFeature>[
-                        FontFeature.tabularFigures(),
-                      ],
-                      color:
-                          chordAssistExpanded
-                              ? activeAmber
-                              : studioTheme.secondaryText,
+                  if (!compact) ...<Widget>[
+                    const SizedBox(width: 3.0),
+                    Text(
+                      'Chord',
+                      style: TextStyle(
+                        fontFamily: AppConstants.monoFontFamily,
+                        fontSize: 10.0,
+                        height: 1.0,
+                        fontWeight:
+                            chordAssistExpanded
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                        fontFeatures: const <FontFeature>[
+                          FontFeature.tabularFigures(),
+                        ],
+                        color:
+                            chordAssistExpanded
+                                ? activeAmber
+                                : studioTheme.secondaryText,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),

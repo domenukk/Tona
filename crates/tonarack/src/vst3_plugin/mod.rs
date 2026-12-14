@@ -12,7 +12,7 @@ use std::{
 };
 
 use audio_engine::{engine::AudioThreadState, queues::CommandQueue};
-pub use com::GetPluginFactory;
+pub use com::{GetPluginFactory, Vst3EnumWidth, vst3_i32, vst3_u16, vst3_u32};
 use crossbeam_channel::Receiver;
 
 /// 16-byte VST3 component class identifier (`"TonaRackVST30000"`).

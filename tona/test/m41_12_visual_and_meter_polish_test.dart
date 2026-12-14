@@ -858,5 +858,310 @@ void main() {
         }
       },
     );
+
+    testWidgets(
+      '8. [Round-3 P2] Split-pane 1440x900 Device Rack header keeps device_rack_chord_assist_btn strictly inside split divider with zero "= Ch" clipping',
+      (WidgetTester tester) async {
+        await _configureViewport(tester, const Size(1440, 900));
+        final controller = await _createController(
+          'r3_split_chord_header',
+          script: AppConstants.defaultStarterScript,
+        );
+        controller.selectInstrument('lead');
+        controller.setCodeDrawerVisible(false);
+        controller.dockingEngine.setLeftCollapsed(true);
+        controller.dockingEngine.closeRightDock();
+        controller.dockingEngine.setBottomCollapsed(false);
+
+        await tester.pumpWidget(
+          TonaLiveStudioApp(
+            controller: controller,
+            initialShowCodeEditor: false,
+          ),
+        );
+        await _settleUi(tester);
+        expect(tester.takeException(), isNull);
+
+        Future<void> verifySplitRackHeaderUnclipped(String modeLabel) async {
+          final rackFinder = find.byKey(
+            const Key('hardware_device_cards_strip'),
+          );
+          expect(
+            rackFinder,
+            findsOneWidget,
+            reason: 'Missing rack in $modeLabel',
+          );
+          final rackRect = tester.getRect(rackFinder);
+          final dividerRect = tester.getRect(
+            find.byKey(const Key('bottom_detail_split_rack_toggle')),
+          );
+
+          for (final btnKey in const <Key>[
+            Key('device_rack_add_track_btn'),
+            Key('device_rack_pin_fx_btn'),
+            Key('device_rack_shuffle_preset_btn'),
+            Key('device_rack_chord_assist_btn'),
+          ]) {
+            final btnFinder = find.byKey(btnKey);
+            expect(
+              btnFinder,
+              findsOneWidget,
+              reason: 'Missing $btnKey in $modeLabel',
+            );
+            final btnRect = tester.getRect(btnFinder);
+            expect(
+              btnRect.left,
+              greaterThanOrEqualTo(rackRect.left - 0.5),
+              reason:
+                  '$btnKey clipped left in $modeLabel ($btnRect vs $rackRect)',
+            );
+            expect(
+              btnRect.right,
+              lessThanOrEqualTo(rackRect.right + 0.5),
+              reason:
+                  '$btnKey clipped right in $modeLabel ($btnRect vs $rackRect)',
+            );
+            expect(
+              btnRect.right,
+              lessThanOrEqualTo(dividerRect.left + 0.5),
+              reason:
+                  '$btnKey clipped into split divider in $modeLabel ($btnRect vs $dividerRect)',
+            );
+          }
+
+          // Compact icon-only mode in narrow split-pane hides redundant "Chord" word so "= Ch" cannot occur
+          final chordBtn = find.byKey(
+            const Key('device_rack_chord_assist_btn'),
+          );
+          expect(
+            find.descendant(of: chordBtn, matching: find.text('Chord')),
+            findsNothing,
+            reason:
+                'Split-pane device_rack_chord_assist_btn must render compact icon-only (no "= Ch" clipping) in $modeLabel',
+          );
+          final chordTooltip = tester.widget<Tooltip>(
+            find.ancestor(of: chordBtn, matching: find.byType(Tooltip)).first,
+          );
+          expect(
+            chordTooltip.message,
+            equals('Toggle One-Finger Chord-Assist & OLED Readout'),
+          );
+        }
+
+        // (a) Shot 02: Arrange + Automation split-pane at 1440x900
+        tester
+            .state<BottomDetailTrayState>(find.byType(BottomDetailTray))
+            .setTab(BottomDetailTab.automation);
+        await _settleUi(tester);
+        expect(tester.takeException(), isNull);
+        await verifySplitRackHeaderUnclipped('Shot 02 Arrange+Automation');
+
+        // (b) Shot 05: Live + Drums split-pane at 1440x900
+        await tester.tap(
+          find.byKey(BottomDetailTrayKeys.patternSubModeDrumMatrix),
+        );
+        await _settleUi(tester);
+        expect(tester.takeException(), isNull);
+        await verifySplitRackHeaderUnclipped('Shot 05 Live+Drums');
+
+        // (c) Piano Roll split-pane WITH Code Drawer open (inline cutoff scrubber active too)
+        controller.setCodeDrawerVisible(true);
+        await _settleUi(tester);
+        await tester.tap(
+          find.byKey(BottomDetailTrayKeys.patternSubModePianoRoll),
+        );
+        await _settleUi(tester);
+        expect(tester.takeException(), isNull);
+        await verifySplitRackHeaderUnclipped('PianoRoll+Code (Inline Cutoff)');
+
+        // Tapping compact device_rack_chord_assist_btn still opens & closes ChordAssistDockBar
+        await tester.tap(find.byKey(const Key('device_rack_chord_assist_btn')));
+        await _settleUi(tester);
+        expect(find.byKey(const Key('chord_assist_dock_bar')), findsOneWidget);
+        await tester.tap(find.byKey(const Key('device_rack_chord_assist_btn')));
+        await _settleUi(tester);
+        expect(find.byKey(const Key('chord_assist_dock_bar')), findsNothing);
+
+        // Full-width Devices tab (non-split >= 620px) still shows complete "Chord" label unclipped
+        controller.setCodeDrawerVisible(false);
+        await tester.tap(find.byKey(BottomDetailTrayKeys.tabDevices));
+        await _settleUi(tester);
+        final fullChordBtn = find.byKey(
+          const Key('device_rack_chord_assist_btn'),
+        );
+        expect(fullChordBtn, findsOneWidget);
+        expect(
+          find.descendant(of: fullChordBtn, matching: find.text('Chord')),
+          findsOneWidget,
+        );
+        final fullRackRect = tester.getRect(
+          find.byKey(const Key('hardware_device_cards_strip')),
+        );
+        expect(
+          tester.getRect(fullChordBtn).right,
+          lessThanOrEqualTo(fullRackRect.right + 0.5),
+        );
+      },
+    );
+
+    testWidgets(
+      '9. [Round-3 P2] Tablet 1024x768 Code Editor Scrub bar snaps whole macro pills cleanly with >= 8px gap before param cards and zero mid-value clipping',
+      (WidgetTester tester) async {
+        final controller = await _createController(
+          'r3_tablet_scrub_bar',
+          script: AppConstants.defaultStarterScript,
+        );
+        controller.selectInstrument('kick');
+
+        Future<void> verifyScrubBarNoPartialMacroClip(String label) async {
+          final ribbonFinder = find.byKey(AppConstants.inCodeValueRibbonKey);
+          expect(
+            ribbonFinder,
+            findsOneWidget,
+            reason: 'Missing ribbon in $label',
+          );
+          final ribbonRect = tester.getRect(ribbonFinder);
+
+          final macroLenses =
+              controller.lens.inCodeValues
+                  .where(InCodeValueTouchRibbon.isMacroDeclarationValue)
+                  .toList();
+          expect(macroLenses.length, greaterThanOrEqualTo(3));
+
+          final firstMacroKey = Key(
+            'in_code_scrubber_${macroLenses.first.paramName}_${macroLenses.first.span.line}',
+          );
+          final firstMacroFinder = find.byKey(firstMacroKey);
+          expect(firstMacroFinder, findsOneWidget);
+
+          final macroClipFinder =
+              find
+                  .ancestor(
+                    of: firstMacroFinder,
+                    matching: find.byType(ClipRect),
+                  )
+                  .first;
+          final macroClipRect = tester.getRect(macroClipFinder);
+
+          final firstCardFinder = find.byType(InCodeValueCard).first;
+          expect(firstCardFinder, findsOneWidget);
+          final firstCardRect = tester.getRect(firstCardFinder);
+
+          // Clean >= 8px separation between macro scrubber viewport and adjacent param cards
+          expect(
+            macroClipRect.right,
+            lessThanOrEqualTo(firstCardRect.left - 7.5),
+            reason:
+                'Macro viewport must leave >= 8px clear gap before param cards in $label '
+                '(macroRight=${macroClipRect.right}, cardLeft=${firstCardRect.left})',
+          );
+
+          int wholeVisibleMacros = 0;
+          for (final macro in macroLenses) {
+            final suffix = '${macro.paramName}_${macro.span.line}';
+            final pillFinder = find.byKey(Key('in_code_scrubber_$suffix'));
+            expect(pillFinder, findsOneWidget);
+            final pillRect = tester.getRect(pillFinder);
+            final visibleW =
+                (pillRect.right.clamp(macroClipRect.left, macroClipRect.right) -
+                    pillRect.left.clamp(
+                      macroClipRect.left,
+                      macroClipRect.right,
+                    ));
+            expect(
+              visibleW <= 0.5 || visibleW >= pillRect.width - 0.5,
+              isTrue,
+              reason:
+                  'Macro "${macro.paramName}" sliced mid-pill in $label '
+                  '(visibleW=${visibleW.toStringAsFixed(1)} of ${pillRect.width.toStringAsFixed(1)}, '
+                  'pill=$pillRect, clip=$macroClipRect)',
+            );
+            if (visibleW >= pillRect.width - 0.5) {
+              wholeVisibleMacros++;
+              final valFinder = find.byKey(
+                Key('in_code_scrubber_value_badge_$suffix'),
+              );
+              final valRect = tester.getRect(valFinder);
+              expect(
+                valRect.right,
+                lessThanOrEqualTo(macroClipRect.right + 0.5),
+                reason:
+                    'Macro "${macro.paramName}" value badge clipped in $label ($valRect vs $macroClipRect)',
+              );
+              expect(valRect.right, lessThanOrEqualTo(ribbonRect.right + 0.5));
+              final valTxtFinder = find.descendant(
+                of: valFinder,
+                matching: find.byType(Text),
+              );
+              expect(
+                tester
+                    .renderObject<RenderParagraph>(valTxtFinder)
+                    .didExceedMaxLines,
+                isFalse,
+              );
+            }
+          }
+          expect(
+            wholeVisibleMacros,
+            greaterThanOrEqualTo(1),
+            reason:
+                'At least one complete macro pill must be visible in $label',
+          );
+        }
+
+        // (a) Shot 09: Full mounted 1024x768 Tablet split Code Editor view
+        await _configureViewport(tester, const Size(1024, 768));
+        controller.dockingEngine.setLeftCollapsed(true);
+        controller.dockingEngine.closeRightDock();
+        await tester.pumpWidget(
+          TonaLiveStudioApp(
+            controller: controller,
+            initialShowCodeEditor: false,
+          ),
+        );
+        await _settleUi(tester);
+        controller.setCodeDrawerVisible(true);
+        await _settleUi(tester);
+        expect(tester.takeException(), isNull);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('in_code_ribbon_title_badge')),
+            matching: find.text('Scrub'),
+          ),
+          findsOneWidget,
+        );
+        await verifyScrubBarNoPartialMacroClip('1024x768 Split Code (Scrub)');
+
+        // (b) Direct InCodeValueTouchRibbon stress sweep across tight tablet & mid-desktop widths
+        for (final double w in const <double>[
+          416.0,
+          440.0,
+          520.0,
+          580.0,
+          760.0,
+        ]) {
+          await tester.pumpWidget(
+            MaterialApp(
+              home: Scaffold(
+                body: StudioThemeScope(
+                  theme: controller.themeManager.theme,
+                  themeManager: controller.themeManager,
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: SizedBox(
+                      width: w,
+                      child: InCodeValueTouchRibbon(controller: controller),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await _settleUi(tester);
+          expect(tester.takeException(), isNull);
+          await verifyScrubBarNoPartialMacroClip('Ribbon width=${w.toInt()}');
+        }
+      },
+    );
   });
 }

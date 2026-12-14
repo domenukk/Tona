@@ -127,6 +127,53 @@ extension TonaStudioControllerDetailSampleDelegates on TonaStudioController {
     );
   }
 
+  /// Resolves or materializes a section-scoped drum pattern via `add_drum_voice`
+  /// and invokes [onResolved] once the materialized pattern index is present in
+  /// `_lens` (synchronously on native FFI, after the worker reply on Web).
+  void withMaterializedDrumPatternIndex({
+    required int patternIndex,
+    String? instrumentId,
+    String? sectionName,
+    required void Function(int resolvedIndex) onResolved,
+  }) {
+    if (patternIndex >= 0 && patternIndex < _lens.drumPatterns.length) {
+      onResolved(patternIndex);
+      return;
+    }
+    final inst = (instrumentId ?? '').trim();
+    if (inst.isEmpty) return;
+    final cleanSec = (sectionName ?? '').replaceAll('#', '').trim();
+    bool matches(DrumPatternLens p) =>
+        p.instrumentId.toLowerCase() == inst.toLowerCase() &&
+        (cleanSec.isEmpty ||
+            p.sectionName.replaceAll('#', '').trim().toLowerCase() ==
+                cleanSec.toLowerCase());
+    final existing = _lens.drumPatterns.where(matches).firstOrNull;
+    if (existing != null) {
+      onResolved(existing.patternIndex);
+      return;
+    }
+    final secIdx = _lens.sections.indexWhere(
+      (s) =>
+          s.name.replaceAll('#', '').trim().toLowerCase() ==
+          cleanSec.toLowerCase(),
+    );
+    _dispatchCommand(
+      <String, dynamic>{
+        'cmd': 'add_drum_voice',
+        'section_index': secIdx >= 0 ? secIdx : 0,
+        'voice_name': inst,
+      },
+      onApplied: () {
+        if (_isDisposed) return;
+        final materialized = _lens.drumPatterns.where(matches).firstOrNull;
+        if (materialized != null && materialized.patternIndex >= 0) {
+          onResolved(materialized.patternIndex);
+        }
+      },
+    );
+  }
+
   void convertDrumEuclideanToSteps({required int patternIndex}) {
     detailEditor.convertDrumEuclideanToSteps(patternIndex: patternIndex);
   }

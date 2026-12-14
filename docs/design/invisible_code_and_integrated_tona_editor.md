@@ -20,7 +20,7 @@ A defining innovation of **Tona Studio** is that **the code is the engine and Si
    - The integrated editor carries forward and upgrades every capability proven in `tona/lib/src/features/editor/tona_code_editor_panel.dart`:
      - **Zero-Allocation 12-Category Semantic Token Highlighting (`TonaSyntaxTextController`)** with cached `_sortedTokens` and `_cachedTextSpan`.
      - **Inline & Ribbon Touchable Value Scrubbers (`InCodeScrubberSpan` & `InCodeValueTouchRibbon`)** bound to `ModuleRegistry` min/max/unit/curve metadata.
-     - **Context-Aware Touch & Keyboard Autocomplete (`TouchAutocompleteBar` & IntelliSense Popover)** backed by `crates/tonalang/src/completion.rs` and `stdlib/catalog.rs` (160+ DSP modules, 44 calibrated instrument presets, 6 drum kits, scale pitches, and `#tag` enums).
+     - **Context-Aware Touch & Keyboard Autocomplete (`TouchAutocompleteBar` & IntelliSense Popover)** backed by `crates/tonalang/src/completion/mod.rs` and `stdlib/catalog.rs` (160+ DSP modules, 44 calibrated instrument presets, 6 drum kits, scale pitches, and `#tag` enums).
      - **Bi-Directional Focus, Scroll & Highlighting Sync** between tactile GUI controls and exact source byte spans (`FileSpanRef`).
 
 ```

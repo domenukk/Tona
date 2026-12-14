@@ -22,21 +22,30 @@ use alloc::{string::String, vec, vec::Vec};
 
 #[cfg(all(feature = "flm-gpu-wgpu", not(target_arch = "wasm32")))]
 pub use neural_models::enable_pocket_tts_default_wgpu;
+#[cfg(feature = "flm-gpu-wgpu")]
+pub use neural_models::enable_pocket_tts_wgpu_async;
 #[cfg(feature = "std")]
 pub use neural_models::{
     AudioSpeechHttpTransport, ENV_FLM_SERVE_URL, ENV_FLM_VOICE_MODEL, SyllablePhonemes,
     clear_audio_speech_http_transport, clear_registered_techsinger_svs, configured_model_cache_dir,
     has_audio_speech_http_transport, has_registered_pocket_tts, has_registered_techsinger_svs,
     install_audio_speech_http_transport, is_ferrislm_available, is_ferrislm_pocket_tts_available,
-    is_ferrislm_rvq_available, is_techsinger_svs_available, phonemize_syllable_sequence,
-    pocket_tts_cache_wav_filename, register_techsinger_svs_bytes, resample_cubic_to_length,
-    resolve_local_pocket_tts_model, resolve_local_techsinger_svs_model, set_model_cache_dir,
-    svs_worker_spawn_count, warp_svs_formants_48k,
+    is_ferrislm_rvq_available, is_pocket_tts_wgpu_feature_enabled, is_techsinger_svs_available,
+    phonemize_syllable_sequence, pocket_tts_cache_wav_filename, register_techsinger_svs_bytes,
+    resample_cubic_to_length, resolve_local_pocket_tts_model, resolve_local_techsinger_svs_model,
+    set_model_cache_dir, svs_worker_spawn_count, warp_svs_formants_48k,
 };
 #[cfg(feature = "flm")]
 pub use neural_models::{
     clear_registered_rvq_vocoder, register_pocket_tts_model_bytes, register_rvq_vocoder_bytes,
 };
+
+/// Returns `false` on `no_std` builds where the `flm-gpu-wgpu` compute feature cannot be enabled.
+#[cfg(not(feature = "std"))]
+#[must_use]
+pub const fn is_pocket_tts_wgpu_feature_enabled() -> bool {
+    false
+}
 
 use crate::fast_math::ext::MissingFloatExt;
 

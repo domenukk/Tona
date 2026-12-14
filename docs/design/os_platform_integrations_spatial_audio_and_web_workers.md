@@ -1,7 +1,7 @@
 # OS & Platform Integrations: Mobile `.tona` Streaming, Dynamic Audio Route Switching, 3D Spatial Audio, Web Workers & Desktop Multi-Out Sound Cards
 
 **Status:** Canonical Specification (`Track Group AN` in [`TODO_COLLAB_DAW_legacy.md`](../archive/TODO_COLLAB_DAW_legacy.md))
-**Target Crates & Packages:** `crates/tonband/src/engine/rt_os.rs`, `crates/tonband/src/dsp/spatial_acoustics.rs`, `crates/tonarack/src/audio/backend.rs`, `crates/tonalang/src/workspace/export_and_bundle.rs`, `tona/`
+**Target Crates & Packages:** `crates/tonband/src/engine/rt_os.rs`, `crates/tonband/src/dsp/spatial_acoustics/mod.rs`, `crates/tonarack/src/audio/backend.rs`, `crates/tonalang/src/workspace/export_and_bundle.rs`, `tona/`
 **Related Docs:** [`synced_visualizations_multichannel_outs_and_punchin_fx.md`](./synced_visualizations_multichannel_outs_and_punchin_fx.md), [`session_management_and_import_export.md`](./session_management_and_import_export.md), [`adaptive_multi_form_factor_ui_and_live_play_sync.md`](./adaptive_multi_form_factor_ui_and_live_play_sync.md)
 
 ---
@@ -112,7 +112,7 @@ stateDiagram-v2
 
 ## 4. 3D Spatial Audio, Binaural HRTF, Ambisonics & Head-Tracking (`spatial_acoustics.rs`)
 
-Tona already includes `SpatialPosition3D` and `OrbitAcousticsProcessor` (`crates/tonband/src/dsp/spatial_acoustics.rs`) modeling 3D spherical coordinates $(\theta_{\text{az}}, \phi_{\text{el}}, r)$, distance air-absorption lowpass filtering, near-field proximity bass boost, and rotational Doppler pitch shift.
+Tona already includes `SpatialPosition3D` and `OrbitAcousticsProcessor` (`crates/tonband/src/dsp/spatial_acoustics/mod.rs`) modeling 3D spherical coordinates $(\theta_{\text{az}}, \phi_{\text{el}}, r)$, distance air-absorption lowpass filtering, near-field proximity bass boost, and rotational Doppler pitch shift.
 
 We extend this into a complete **Multi-Target Spatial Audio Pipeline (`SpatialBinauralAndBedNode`)**:
 

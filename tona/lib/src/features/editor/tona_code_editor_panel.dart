@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart'
     show DeviceGestureSettings, PointerScrollEvent, PointerSignalEvent;
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 
 import '../../core/bridge/tona_rust_bridge.dart';
@@ -25,6 +26,7 @@ import 'code_pad_geometry.dart';
 import 'code_pad_inline_viz_widgets.dart';
 import 'code_pad_painters.dart';
 import 'tona_code_editor_ot_composition.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 export '../visualizers_and_collab/inline_element_comment_popover.dart';
@@ -42,6 +44,7 @@ part 'tona_code_editor_find_hover_part.dart';
 part 'tona_code_editor_find_hover_widgets_part.dart';
 part 'tona_code_editor_live_pad_part.dart';
 part 'tona_code_editor_live_pad_hitboxes_part.dart';
+part 'tona_code_editor_macro_strip_part.dart';
 part 'tona_code_editor_ribbons_part.dart';
 part 'tona_code_editor_scrubber_card_part.dart';
 part 'tona_code_editor_header_part.dart';

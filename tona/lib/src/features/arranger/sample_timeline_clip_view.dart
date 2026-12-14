@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -9,6 +10,7 @@ import '../../core/icons/tona_icons.dart';
 import '../../core/models/studio_preferences_models.dart' show TextFocusPolicy;
 import '../preferences/theme_manager.dart';
 import 'sample_timeline_painters.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 export 'sample_timeline_painters.dart';

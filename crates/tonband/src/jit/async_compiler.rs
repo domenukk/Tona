@@ -3,7 +3,7 @@ use core::sync::atomic::AtomicU64;
 
 use crossbeam_channel::{Receiver, Sender};
 
-use super::jit_compiler::{JitChain, compile_chain};
+use super::jit_compiler::{JitChain, compile_chain_with_stage_states};
 use crate::graph::DenseNodeId;
 
 #[derive(Debug)]
@@ -60,7 +60,8 @@ impl AsyncJitCompiler {
                 while let Ok(msg) = req_rx.recv() {
                     match msg {
                         JitWorkerMessage::Compile(req) => {
-                            let result = compile_chain(&req.wrappers).map(alloc::boxed::Box::new);
+                            let result = compile_chain_with_stage_states(&req.wrappers)
+                                .map(alloc::boxed::Box::new);
                             let res = JitCompileResult {
                                 chain: req.chain,
                                 sequence: req.sequence,

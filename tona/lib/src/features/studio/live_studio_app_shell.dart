@@ -1,5 +1,6 @@
 import 'dart:async' show unawaited;
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -36,6 +37,7 @@ import 'project_manager_dialog.dart';
 import 'track_header_column.dart' show parseTrackColorHex;
 import 'web_embed_player_card.dart';
 import 'window_stage_manager.dart';
+
 import 'package:tona/src/core/widgets/tona_scroll_behavior.dart';
 import 'package:tona/src/core/widgets/tona_tin_reel.dart';
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';

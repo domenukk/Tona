@@ -323,6 +323,9 @@ class StudioBridgeWeb {
       studioStorageRevKeyForProject(_projectId),
     );
     _persistedRev = int.tryParse(storedRevStr ?? '') ?? 1;
+    _lastSavedProjectId = _persistedCode.isNotEmpty ? _projectId : null;
+    _lastSavedCode = _persistedCode;
+    _lastSavedRev = _persistedRev;
   }
 
   void _syncPersistedStorageFromEnvelope(ServerEnvelope envelope) {
@@ -361,6 +364,13 @@ class StudioBridgeWeb {
 
   void _scheduleSavePersistedStorage() {
     if (_disposed || _persistedCode.isEmpty) return;
+    if (_lastSavedProjectId == _projectId &&
+        _lastSavedCode == _persistedCode &&
+        _lastSavedRev == _persistedRev) {
+      _storageSaveTimer?.cancel();
+      _storageSaveTimer = null;
+      return;
+    }
     _storageSaveTimer?.cancel();
     _storageSaveTimer = Timer(
       const Duration(milliseconds: 350),
@@ -375,6 +385,8 @@ class StudioBridgeWeb {
   }
 
   void _savePersistedStorage() {
+    _storageSaveTimer?.cancel();
+    _storageSaveTimer = null;
     if (_persistedCode.isNotEmpty) {
       if (_persistedCode.trim() != AppConstants.defaultStarterScript.trim()) {
         browserStorageSetItem(kStudioStorageActiveProjectKey, _projectId);
@@ -387,10 +399,16 @@ class StudioBridgeWeb {
         studioStorageRevKeyForProject(_projectId),
         _persistedRev.toString(),
       );
+      _lastSavedProjectId = _projectId;
+      _lastSavedCode = _persistedCode;
+      _lastSavedRev = _persistedRev;
     }
   }
 
   Timer? _storageSaveTimer;
+  String? _lastSavedProjectId;
+  String _lastSavedCode = '';
+  int _lastSavedRev = -1;
 
   final StreamController<ServerEnvelope> _eventsController =
       StreamController<ServerEnvelope>.broadcast();
@@ -587,7 +605,8 @@ class StudioBridgeWeb {
         final respStatus = respMap['status'] as String? ?? '';
         final respCode = respMap['code'];
         if ((respStatus == _kDocUpdatedSnakeField ||
-                respStatus == 'midi_project_imported') &&
+                respStatus == 'midi_project_imported' ||
+                respMap['code_changed'] == true) &&
             respCode is String &&
             respCode.isNotEmpty) {
           _persistedCode = respCode;

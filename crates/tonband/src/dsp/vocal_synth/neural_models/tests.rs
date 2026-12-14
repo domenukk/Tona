@@ -276,3 +276,52 @@ fn test_pocket_tts_cache_prefix_namespaces_and_length_framed_hash() {
         assert_ne!(h_v1, h_v2);
     }
 }
+
+#[test]
+fn test_pocket_tts_wgpu_feature_helper_matches_cfg() {
+    assert_eq!(
+        is_pocket_tts_wgpu_feature_enabled(),
+        cfg!(feature = "flm-gpu-wgpu")
+    );
+    assert_eq!(
+        crate::dsp::vocal_synth::is_pocket_tts_wgpu_feature_enabled(),
+        cfg!(feature = "flm-gpu-wgpu")
+    );
+}
+
+#[cfg(feature = "flm-gpu-wgpu")]
+#[test]
+fn test_enable_pocket_tts_wgpu_async_resolves_cleanly() {
+    use core::{
+        future::Future,
+        pin::pin,
+        task::{Context, Poll, Waker},
+    };
+
+    let mut fut = pin!(enable_pocket_tts_wgpu_async());
+    let waker = Waker::noop();
+    let mut cx = Context::from_waker(waker);
+    let mut outcome = None;
+    for _ in 0..10_000 {
+        if let Poll::Ready(res) = fut.as_mut().poll(&mut cx) {
+            outcome = Some(res);
+            break;
+        }
+        std::thread::yield_now();
+    }
+    let res = outcome.expect("enable_pocket_tts_wgpu_async future must resolve");
+    match res {
+        Ok(()) => {
+            assert!(
+                wgpu_accel::load_cached_wgpu_device().is_some(),
+                "successful async wgpu init must populate cached compute device"
+            );
+        }
+        Err(err) => {
+            assert!(
+                err.contains("Failed creating async wgpu device for PocketTTS"),
+                "unexpected async wgpu error message: {err}"
+            );
+        }
+    }
+}

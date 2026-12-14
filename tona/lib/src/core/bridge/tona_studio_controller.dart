@@ -82,6 +82,7 @@ export 'tona_studio_deeplink_jj_part.dart';
 export 'tona_studio_slices_part.dart';
 
 part 'tona_studio_controller_delegates.dart';
+part 'tona_studio_controller_navigation_delegates_part.dart';
 part 'tona_studio_controller_sequence_loop_part.dart';
 part 'tona_studio_controller_arranger_delegates_part.dart';
 part 'tona_studio_controller_detail_delegates.dart';

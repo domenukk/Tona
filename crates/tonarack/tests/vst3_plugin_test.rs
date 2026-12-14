@@ -6,6 +6,7 @@ use std::{ffi::c_void, sync::Mutex};
 use tonarack::vst3_plugin::{
     GetPluginFactory, MAIN_INPUT_CHANNELS, MAIN_OUTPUT_CHANNELS, PARAM_COUNT, PluginBufferConfig,
     PluginNoteEvent, TonaRackParamId, TonaRackVst3Plugin, VST3_CLASS_ID, VST3_NAME, VST3_VENDOR,
+    vst3_i32, vst3_u16, vst3_u32,
 };
 use vst3::{
     Class, ComPtr, ComWrapper,
@@ -322,11 +323,17 @@ fn test_vst3_com_factory_state_and_audio_roundtrip() {
         let comp = ComPtr::<IComponent>::from_raw(raw_comp.cast()).expect("valid IComponent");
         assert_eq!(comp.initialize(core::ptr::null_mut()), kResultOk);
         assert_eq!(
-            comp.getBusCount(MediaTypes_::kAudio as i32, BusDirections_::kOutput as i32),
+            comp.getBusCount(
+                vst3_i32(MediaTypes_::kAudio),
+                vst3_i32(BusDirections_::kOutput)
+            ),
             1
         );
         assert_eq!(
-            comp.getBusCount(MediaTypes_::kEvent as i32, BusDirections_::kInput as i32),
+            comp.getBusCount(
+                vst3_i32(MediaTypes_::kEvent),
+                vst3_i32(BusDirections_::kInput)
+            ),
             1
         );
 
@@ -370,8 +377,8 @@ fn test_vst3_com_factory_state_and_audio_roundtrip() {
             .cast::<IAudioProcessor>()
             .expect("component implements IAudioProcessor");
         let mut setup = ProcessSetup {
-            processMode: ProcessModes_::kRealtime as i32,
-            symbolicSampleSize: SymbolicSampleSizes_::kSample32 as i32,
+            processMode: vst3_i32(ProcessModes_::kRealtime),
+            symbolicSampleSize: vst3_i32(SymbolicSampleSizes_::kSample32),
             maxSamplesPerBlock: 512,
             sampleRate: 48_000.0,
         };
@@ -408,7 +415,7 @@ fn test_vst3_com_factory_state_and_audio_roundtrip() {
                     sampleOffset: 0,
                     ppqPosition: 0.0,
                     flags: 0,
-                    r#type: Event_::EventTypes_::kNoteOnEvent as u16,
+                    r#type: vst3_u16(Event_::EventTypes_::kNoteOnEvent),
                     __field0: Event__type0 {
                         noteOn: NoteOnEvent {
                             channel: 0,
@@ -424,8 +431,8 @@ fn test_vst3_com_factory_state_and_audio_roundtrip() {
         });
         let ev_ptr = event_list.to_com_ptr::<IEventList>().expect("IEventList");
         let mut pdata = ProcessData {
-            processMode: ProcessModes_::kRealtime as i32,
-            symbolicSampleSize: SymbolicSampleSizes_::kSample32 as i32,
+            processMode: vst3_i32(ProcessModes_::kRealtime),
+            symbolicSampleSize: vst3_i32(SymbolicSampleSizes_::kSample32),
             numSamples: frames as int32,
             numInputs: 1,
             numOutputs: 1,
@@ -707,11 +714,11 @@ fn test_vst3_com_chunked_stream_corrupt_state_and_param_text_edge_cases() {
             kResultFalse
         );
         assert_eq!(
-            proc.canProcessSampleSize(SymbolicSampleSizes_::kSample32 as i32),
+            proc.canProcessSampleSize(vst3_i32(SymbolicSampleSizes_::kSample32)),
             kResultTrue
         );
         assert_eq!(
-            proc.canProcessSampleSize(SymbolicSampleSizes_::kSample64 as i32),
+            proc.canProcessSampleSize(vst3_i32(SymbolicSampleSizes_::kSample64)),
             kResultFalse
         );
 
@@ -823,8 +830,8 @@ fn test_vst3_com_chunked_stream_corrupt_state_and_param_text_edge_cases() {
 
         // Host inputParameterChanges automation + NoteOffEvent release decay in process().
         let mut setup = ProcessSetup {
-            processMode: ProcessModes_::kRealtime as i32,
-            symbolicSampleSize: SymbolicSampleSizes_::kSample32 as i32,
+            processMode: vst3_i32(ProcessModes_::kRealtime),
+            symbolicSampleSize: vst3_i32(SymbolicSampleSizes_::kSample32),
             maxSamplesPerBlock: 512,
             sampleRate: 48_000.0,
         };
@@ -859,7 +866,7 @@ fn test_vst3_com_chunked_stream_corrupt_state_and_param_text_edge_cases() {
                 sampleOffset: 0,
                 ppqPosition: 0.0,
                 flags: 0,
-                r#type: Event_::EventTypes_::kNoteOnEvent as u16,
+                r#type: vst3_u16(Event_::EventTypes_::kNoteOnEvent),
                 __field0: Event__type0 {
                     noteOn: NoteOnEvent {
                         channel: 0,
@@ -886,8 +893,8 @@ fn test_vst3_com_chunked_stream_corrupt_state_and_param_text_edge_cases() {
             .expect("changes");
         let note_on_ptr = note_on.to_com_ptr::<IEventList>().expect("events");
         let mut pdata = ProcessData {
-            processMode: ProcessModes_::kRealtime as i32,
-            symbolicSampleSize: SymbolicSampleSizes_::kSample32 as i32,
+            processMode: vst3_i32(ProcessModes_::kRealtime),
+            symbolicSampleSize: vst3_i32(SymbolicSampleSizes_::kSample32),
             numSamples: frames as int32,
             numInputs: 1,
             numOutputs: 1,
@@ -921,7 +928,7 @@ fn test_vst3_com_chunked_stream_corrupt_state_and_param_text_edge_cases() {
                 sampleOffset: 0,
                 ppqPosition: 0.0,
                 flags: 0,
-                r#type: Event_::EventTypes_::kNoteOffEvent as u16,
+                r#type: vst3_u16(Event_::EventTypes_::kNoteOffEvent),
                 __field0: Event__type0 {
                     noteOff: NoteOffEvent {
                         channel: 0,
@@ -957,4 +964,15 @@ fn test_vst3_com_chunked_stream_corrupt_state_and_param_text_edge_cases() {
         );
         assert_eq!(comp.terminate(), kResultOk);
     }
+}
+
+#[test]
+fn test_vst3_enum_width_helpers_preserve_i32_and_u32_constants() {
+    // Windows bindgen emits C++ enum constants as `i32`; Unix bindgen emits `u32`.
+    assert_eq!(vst3_i32(0x8000_0000_u32), i32::MIN);
+    assert_eq!(vst3_i32(i32::MIN), i32::MIN);
+    assert_eq!(vst3_u32(-1_i32), u32::MAX);
+    assert_eq!(vst3_u32(7_u32), 7_u32);
+    assert_eq!(vst3_u16(0x0001_0002_i32), 2_u16);
+    assert_eq!(vst3_u16(0x0001_0003_u32), 3_u16);
 }

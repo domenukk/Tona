@@ -6,6 +6,7 @@ import '../../core/models/studio_models.dart';
 import '../../core/models/studio_preferences_models.dart';
 import '../preferences/theme_manager.dart';
 import '../studio/timeline_ruler_and_markers.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 part 'inline_element_comment_dialog_part.dart';

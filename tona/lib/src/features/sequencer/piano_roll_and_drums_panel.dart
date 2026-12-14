@@ -16,6 +16,7 @@ import '../preferences/theme_manager.dart';
 import 'drum_and_euclidean_matrix_panel.dart';
 import 'piano_roll_widgets.dart';
 import 'sampler_chop_panel.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 export 'drum_and_euclidean_matrix_panel.dart';

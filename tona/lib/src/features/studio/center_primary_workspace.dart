@@ -17,6 +17,7 @@ import '../live_performance/xy_spring_morph_pad.dart';
 import '../preferences/theme_manager.dart';
 import 'center_arrangement_timeline.dart';
 import 'video_stage_panel.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 part 'center_primary_workspace_mixer_part.dart';

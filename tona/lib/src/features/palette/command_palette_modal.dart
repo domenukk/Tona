@@ -17,6 +17,7 @@ import '../midi/midi.dart';
 import '../preferences/preferences_modal.dart';
 import '../preferences/theme_manager.dart';
 import '../studio/docking_layout_engine.dart';
+
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 part 'command_palette_modal_export_items_part.dart';

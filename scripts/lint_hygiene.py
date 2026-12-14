@@ -58,7 +58,15 @@ from lint_hygiene_rust_md import (
     scan_prod_json_object_lines,
     scan_rust_attr_and_skip_guard_lines,
 )
-from lint_hygiene_tona import check_tona_formatting, run_tona_formatting_self_test
+from lint_hygiene_mod_rs import (
+    run_canonical_mod_rs_check,
+    run_canonical_mod_rs_self_test,
+)
+from lint_hygiene_tona import (
+    check_prebuilt_binary_permissions,
+    check_tona_formatting,
+    run_tona_formatting_self_test,
+)
 
 SCRIPT_REPO_ROOT = Path(__file__).resolve().parent.parent
 INVOKED_CWD = Path.cwd().resolve()
@@ -771,36 +779,6 @@ def run_empty_catch_check(
     return False
 
 
-def run_dart_multiline_anti_slop_check() -> bool:
-    """=== Dart UI Anti-Slop: Multi-line hidden widget stubs ==="""
-    return check_dart_multiline_anti_slop(source_files)
-
-
-def run_dart_tabular_figures_check() -> bool:
-    """=== Dart UI Typography: TextStyle(...) FontFeature.tabularFigures() ==="""
-    return check_dart_tabular_figures(source_files)
-
-
-def run_dart_hairline_borders_check() -> bool:
-    """=== Dart UI Borders: Border.all(...) & BorderSide(...) explicit hairline width ==="""
-    return check_dart_hairline_borders(source_files)
-
-
-def run_dart_buttons_dialogs_and_radii_check() -> bool:
-    """=== Dart UI Controls: shrinkWrap buttons, bordered dialogs/menus & double radii ==="""
-    return check_dart_buttons_dialogs_and_radii(source_files)
-
-
-def run_dart_daylight_luminance_check() -> bool:
-    """=== Dart UI Daylight Contrast: no legacy computeLuminance() > 0.5 / background > 0.4 ==="""
-    return check_dart_daylight_luminance(source_files)
-
-
-def run_dart_zero_latency_tap_check() -> bool:
-    """=== Dart UI Gestures: TonaZeroLatencyTap (no dual onDoubleTap + onTap* arena delay) ==="""
-    return check_dart_zero_latency_tap(source_files)
-
-
 def run_long_file_check(base_root: Path = REPO_ROOT) -> bool:
     """Flag files exceeding MAX_FILE_LINES across code, docs, shaders, stdlib, scripts, and root."""
     print(f"=== Long files (>{MAX_FILE_LINES} lines) ===")
@@ -1088,6 +1066,8 @@ def run_self_test() -> int:
         return 1
     if run_orphan_rs_self_test() != 0:
         return 1
+    if run_canonical_mod_rs_self_test() != 0:
+        return 1
     if run_orphan_dart_self_test() != 0:
         return 1
     if run_dart_zero_latency_tap_self_test() != 0:
@@ -1115,6 +1095,22 @@ def main() -> int:
 
     is_tona_root = REPO_ROOT == SCRIPT_REPO_ROOT
     no_cargo = "--no-cargo" in sys.argv[1:]
+    no_ts = "--no-ts" in sys.argv[1:]
+    ts_only = "--ts-only" in sys.argv[1:]
+    if no_ts and ts_only:
+        print("❌ Cannot combine --no-ts and --ts-only")
+        return 2
+    if ts_only:
+        ts_failed = check_worker_js_codegen()
+        ts_failed = check_web_embedding_js_codegen() or ts_failed
+        ts_failed = check_sdk_worklet_codegen() or ts_failed
+        print()
+        print(
+            "❌ Hygiene check failed — see above"
+            if ts_failed
+            else "✅ All hygiene checks passed"
+        )
+        return 1 if ts_failed else 0
     nolint_locations = collect_nolint_locations()
 
     def nolint_checker(lines: list[str], lineno: int) -> bool:
@@ -1139,35 +1135,38 @@ def main() -> int:
     )
     failed = run_markdown_machine_path_check(REPO_ROOT) or failed
     failed = run_orphan_rs_check(REPO_ROOT) or failed
+    failed = run_canonical_mod_rs_check(REPO_ROOT) or failed
     if is_tona_root:
         failed = run_orphan_dart_check(REPO_ROOT) or failed
     failed = run_bare_nolint_check() or failed
     failed = run_empty_catch_check(nolint_locations) or failed
     failed = run_stale_nolint_check(nolint_locations) or failed
     if is_tona_root:
-        failed = run_dart_multiline_anti_slop_check() or failed
-        if run_dart_tabular_figures_check():
+        failed = check_dart_multiline_anti_slop(source_files) or failed
+        if check_dart_tabular_figures(source_files):
             failed = True
-        if run_dart_hairline_borders_check():
+        if check_dart_hairline_borders(source_files):
             failed = True
-        if run_dart_buttons_dialogs_and_radii_check():
+        if check_dart_buttons_dialogs_and_radii(source_files):
             failed = True
-        if run_dart_daylight_luminance_check():
+        if check_dart_daylight_luminance(source_files):
             failed = True
-        if run_dart_zero_latency_tap_check():
+        if check_dart_zero_latency_tap(source_files):
             failed = True
         if check_dart_bare_dynamic(source_files):
             failed = True
     failed = run_long_file_check(base_root=REPO_ROOT) or failed
     if is_tona_root:
+        failed = check_prebuilt_binary_permissions(base_root=REPO_ROOT) or failed
         failed = check_tona_formatting(base_root=REPO_ROOT) or failed
         failed = run_studio_mock_checks() or failed
         if not no_cargo:
             failed = check_dart_protocol_codegen() or failed
             failed = check_reference_docs_codegen() or failed
-            failed = check_worker_js_codegen() or failed
-            failed = check_web_embedding_js_codegen() or failed
-            failed = check_sdk_worklet_codegen() or failed
+            if not no_ts:
+                failed = check_worker_js_codegen() or failed
+                failed = check_web_embedding_js_codegen() or failed
+                failed = check_sdk_worklet_codegen() or failed
 
     print()
     if failed:

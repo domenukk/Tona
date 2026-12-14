@@ -191,6 +191,17 @@ class WebAudioDriverStub
     void Function(String fileName, double durationSec, List<double> peaks)
     onLoaded,
   ) {}
+
+  @override
+  WebAudioBackendMode getAudioBackendMode() => WebAudioBackendMode.native;
+
+  @override
+  WebGpuComputeDiagnostics getWebGpuComputeDiagnostics() =>
+      WebGpuComputeDiagnostics.nativeDesktop;
+
+  @override
+  Future<WebGpuComputeDiagnostics> probeWebGpuCompute() async =>
+      WebGpuComputeDiagnostics.nativeDesktop;
 }
 
 WebAudioDriver getPlatformWebAudioDriver() => const WebAudioDriverStub();
