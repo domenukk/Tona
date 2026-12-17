@@ -422,9 +422,6 @@ jobs:
                 grep -v '_authToken=' "${NPM_CONFIG_USERCONFIG}" > "${NPM_CONFIG_USERCONFIG}.clean" || true
                 mv "${NPM_CONFIG_USERCONFIG}.clean" "${NPM_CONFIG_USERCONFIG}"
               fi
-              if ! npm view tonband version --registry https://registry.npmjs.org >/dev/null 2>&1; then
-                echo "::warning::tonband does not exist on npmjs.org yet and secrets.NPM_TOKEN is unset; npmjs.org requires either secrets.NPM_TOKEN (Granular Access Token with Bypass 2FA) or a one-time manual npm publish before OIDC Trusted Publishing can publish updates."
-              fi
             fi
             npm publish --provenance --access public
           fi
