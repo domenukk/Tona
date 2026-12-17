@@ -11,10 +11,13 @@
 </p>
 
 <p>
+  <a href="https://crates.io/crates/tonband">crates.io</a> &middot;
+  <a href="https://docs.rs/tonband">docs.rs</a> &middot;
   <a href="#architecture">Architecture</a> &middot;
   <a href="#installation">Install</a> &middot;
   <a href="#cargo-feature-flags">Features</a> &middot;
-  <a href="#quick-start-tonbandprelude--embeddedmodulargraph">Quick Start</a>
+  <a href="#quick-start-tonbandprelude--embeddedmodulargraph">Quick Start</a> &middot;
+  <a href="https://domenukk.github.io/tona/modular_synth.html">Live Web Synth</a>
 </p>
 
 </div>

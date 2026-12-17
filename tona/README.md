@@ -13,6 +13,7 @@
 </p>
 
 <p>
+  <a href="https://domenukk.github.io/tona/"><strong>Live Web App</strong></a> &middot;
   <a href="#workspace-views">Views</a> &middot;
   <a href="#architecture--capabilities">Architecture</a> &middot;
   <a href="#running--building">Build &amp; Run</a> &middot;

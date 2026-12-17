@@ -1,13 +1,13 @@
 # Tona Documentation
 
-Technical documentation for **Tondaw** ([`tona/`](../tona/README.md)), **TonaRack** ([`crates/tonarack/`](../crates/tonarack/README.md)), the **Tona** language &amp; `tona-render` ([`crates/tonalang/`](../crates/tonalang/README.md)), **`tonband`** ([`crates/tonband/`](../crates/tonband/README.md)), and **`vut`** ([`crates/vut/`](../crates/vut/README.md)).
+Technical documentation for **Tondaw** ([`tona/`](../tona/README.md), [live web app](https://domenukk.github.io/tona/)), **TonaRack** ([`crates/tonarack/`](../crates/tonarack/README.md), [live web synth](https://domenukk.github.io/tona/modular_synth.html)), the **Tona** language &amp; `tona-render` ([`crates/tonalang/`](../crates/tonalang/README.md)), **`tonband`** ([`crates/tonband/`](../crates/tonband/README.md)), and **`vut`** ([`crates/vut/`](../crates/vut/README.md)).
 
 ## Guides & References
 
 - **[Building Your First Tune (UI & Code)](./getting_started_tune.md)**: Step-by-step walkthrough for creating, arranging, mixing, and exporting a track from scratch in both the **Tondaw** visual studio and plain-text **`.tona`** code.
 - **[VUT UI Toolkit Landing Page & Showcase](./vut/index.html)** & **[`vut` README](../crates/vut/README.md)**: Cross-platform Bevy `0.20` + `#![no_std]` UI toolkit (`vut`, `vut-core`, `vut-derive`, `vut-audio`) with Dual-Kawase frosted glass, 5-layer OKLCH theming, docking windows, multi-touch, and `AccessKit`.
 - **[Web & Node.js Embedding Guide (`tonband` & `tonband/worklet`)](./web_embedding.md)**: Embedding `WasmModularGraph`, `WasmAudioRuntime`, `PlanarRenderView`, and `installWorkletPolyfills` in browser `AudioWorklet` apps ([`examples/web_embedding/`](../examples/web_embedding/README.md)), games, and Node.js scripts ([`examples/node_embedding/`](../examples/node_embedding/README.md)).
-- **[WebAssembly Bundles, Profiles, and Size Budgets](./web_bundles.md)**: Required WASM toolchain, `wasm-release` vs `release` Cargo profile settings, measured `.wasm` and `.gz` sizes, and enforced per-bundle byte caps.
+- **[WebAssembly Bundles, Profiles, and Size Budgets](./web_bundles.md)**: Required WASM toolchain, `wasm-release` vs `release` Cargo profile settings, measured `.wasm`, `.gz`, and `.br` sizes, and enforced per-bundle byte caps.
 - **[`tona-render` CLI Reference](./tona_render.md)**: Offline `.wav` / `.flac` / `.mp3` / `.ogg` export, `--target-lufs` normalization, `--analyze` and `--listen` reports, `--solo` / `--stems` / `--export-instruments` / `--export-melody`, beat windows, presets, and `--video` GPU shader export.
 - **[System Architecture](./architecture.md)** & **[Engine Architecture](../engine_architecture.md)**: Audio graph scheduling, buffer pooling, parallel DAG execution, plugin delay compensation, binary shared-memory plugin IPC, and Bevy ECS synchronization.
 - **[Tona Language Specification](../crates/tonalang/SPEC.md)** & **[Formal Grammar](../crates/tonalang/GRAMMAR.md)**: Normative language syntax, pattern transforms, timing semantics, and standard library reference.

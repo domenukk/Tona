@@ -11,12 +11,15 @@
 </p>
 
 <p>
+  <a href="https://crates.io/crates/tonalang">crates.io</a> &middot;
+  <a href="https://docs.rs/tonalang">docs.rs</a> &middot;
   <a href="#pipeline">Pipeline</a> &middot;
   <a href="#installation">Install</a> &middot;
   <a href="#cargo-feature-flags">Features</a> &middot;
   <a href="#rust-quick-start-offline-render-wavflac-export--live-reload">Quick Start</a> &middot;
   <a href="#cli-binaries">CLI</a> &middot;
-  <a href="https://github.com/domenukk/tona/blob/main/crates/tonalang/SPEC.md">SPEC</a>
+  <a href="https://github.com/domenukk/tona/blob/main/crates/tonalang/SPEC.md">SPEC</a> &middot;
+  <a href="https://domenukk.github.io/tona/">Live DAW</a>
 </p>
 
 </div>

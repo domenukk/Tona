@@ -11,11 +11,13 @@
 </p>
 
 <p>
+  <a href="https://domenukk.github.io/tona/modular_synth.html"><strong>Live Web Synth</strong></a> &middot;
   <a href="#architecture">Architecture</a> &middot;
   <a href="#visual-overview">Screenshots</a> &middot;
   <a href="#1-desktop-build--headless-tools">Desktop</a> &middot;
   <a href="#2-browser-build-webgl2--webassembly">Browser</a> &middot;
-  <a href="#3-building--installing-vst3-and-clap-plugins">VST3 / CLAP</a>
+  <a href="#3-building--installing-vst3-and-clap-plugins">VST3 / CLAP</a> &middot;
+  <a href="https://github.com/domenukk/tona/releases">Releases</a>
 </p>
 
 </div>

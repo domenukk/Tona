@@ -7,6 +7,8 @@
 </p>
 
 <p>
+  <a href="https://crates.io/crates/vut">crates.io</a> &middot;
+  <a href="https://docs.rs/vut">docs.rs</a> &middot;
   <a href="#architecture">Architecture</a> &middot;
   <a href="#motion--animated-showcase">Motion</a> &middot;
   <a href="#screenshot-gallery">Screenshots</a> &middot;
