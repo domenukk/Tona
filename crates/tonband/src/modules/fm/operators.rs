@@ -632,7 +632,8 @@ impl super::FmSynthNode {
                         .filter
                         .process_lowpass(raw_s, setup.a1, setup.a2, setup.a3);
                 }
-                let warm_arr: [f32; 8] = crate::dsp::soft_clip_vec(wide::f32x8::new(f_arr)).into();
+                let warm_arr: [f32; 8] =
+                    crate::dsp::soft_clip_vec(wide::f32x8::from_array(f_arr)).into();
                 let dst_start = (post.frame_base + cursor) * STEREO_CH;
                 let dst = &mut post.raw_out[dst_start..dst_start + 8 * STEREO_CH];
                 for (lane, &warm) in warm_arr.iter().enumerate() {

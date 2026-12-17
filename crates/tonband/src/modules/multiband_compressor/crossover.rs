@@ -257,7 +257,7 @@ impl SplitHistory {
                     let base = center + f;
                     let delayed_arr: [f32; 8] =
                         self.hist[base..base + 8].try_into().unwrap_or([0.0; 8]);
-                    let delayed_v = f32x8::new(delayed_arr);
+                    let delayed_v = f32x8::from_array(delayed_arr);
                     let mut low_v0 = low_c_v * delayed_v;
                     let mut low_v1 = f32x8::ZERO;
                     let mut high_v0 = high_c_v * delayed_v;
@@ -271,7 +271,7 @@ impl SplitHistory {
                         let n0: [f32; 8] = self.hist[base + d..base + d + 8]
                             .try_into()
                             .unwrap_or([0.0; 8]);
-                        let p0 = f32x8::new(o0) + f32x8::new(n0);
+                        let p0 = f32x8::from_array(o0) + f32x8::from_array(n0);
                         low_v0 += f32x8::splat(low_side[d - 1]) * p0;
                         high_v0 += f32x8::splat(high_side[d - 1]) * p0;
 
@@ -282,7 +282,7 @@ impl SplitHistory {
                         let n1: [f32; 8] = self.hist[base + d1..base + d1 + 8]
                             .try_into()
                             .unwrap_or([0.0; 8]);
-                        let p1 = f32x8::new(o1) + f32x8::new(n1);
+                        let p1 = f32x8::from_array(o1) + f32x8::from_array(n1);
                         low_v1 += f32x8::splat(low_side[d1 - 1]) * p1;
                         high_v1 += f32x8::splat(high_side[d1 - 1]) * p1;
                         d += 2;
@@ -294,7 +294,7 @@ impl SplitHistory {
                         let n0: [f32; 8] = self.hist[base + d..base + d + 8]
                             .try_into()
                             .unwrap_or([0.0; 8]);
-                        let p0 = f32x8::new(o0) + f32x8::new(n0);
+                        let p0 = f32x8::from_array(o0) + f32x8::from_array(n0);
                         low_v0 += f32x8::splat(low_side[d - 1]) * p0;
                         high_v0 += f32x8::splat(high_side[d - 1]) * p0;
                         d += 1;
@@ -309,7 +309,8 @@ impl SplitHistory {
                         let n0: [f32; 8] = self.hist[base + d..base + d + 8]
                             .try_into()
                             .unwrap_or([0.0; 8]);
-                        low_v0 += f32x8::splat(low_side[d - 1]) * (f32x8::new(o0) + f32x8::new(n0));
+                        low_v0 += f32x8::splat(low_side[d - 1])
+                            * (f32x8::from_array(o0) + f32x8::from_array(n0));
 
                         let d1 = d + 1;
                         let o1: [f32; 8] = self.hist[base - d1..base - d1 + 8]
@@ -318,8 +319,8 @@ impl SplitHistory {
                         let n1: [f32; 8] = self.hist[base + d1..base + d1 + 8]
                             .try_into()
                             .unwrap_or([0.0; 8]);
-                        low_v1 +=
-                            f32x8::splat(low_side[d1 - 1]) * (f32x8::new(o1) + f32x8::new(n1));
+                        low_v1 += f32x8::splat(low_side[d1 - 1])
+                            * (f32x8::from_array(o1) + f32x8::from_array(n1));
 
                         let d2 = d + 2;
                         let o2: [f32; 8] = self.hist[base - d2..base - d2 + 8]
@@ -328,8 +329,8 @@ impl SplitHistory {
                         let n2: [f32; 8] = self.hist[base + d2..base + d2 + 8]
                             .try_into()
                             .unwrap_or([0.0; 8]);
-                        low_v2 +=
-                            f32x8::splat(low_side[d2 - 1]) * (f32x8::new(o2) + f32x8::new(n2));
+                        low_v2 += f32x8::splat(low_side[d2 - 1])
+                            * (f32x8::from_array(o2) + f32x8::from_array(n2));
 
                         let d3 = d + 3;
                         let o3: [f32; 8] = self.hist[base - d3..base - d3 + 8]
@@ -338,8 +339,8 @@ impl SplitHistory {
                         let n3: [f32; 8] = self.hist[base + d3..base + d3 + 8]
                             .try_into()
                             .unwrap_or([0.0; 8]);
-                        low_v3 +=
-                            f32x8::splat(low_side[d3 - 1]) * (f32x8::new(o3) + f32x8::new(n3));
+                        low_v3 += f32x8::splat(low_side[d3 - 1])
+                            * (f32x8::from_array(o3) + f32x8::from_array(n3));
                         d += 4;
                     }
                     while d <= low_pairs {
@@ -349,7 +350,8 @@ impl SplitHistory {
                         let n0: [f32; 8] = self.hist[base + d..base + d + 8]
                             .try_into()
                             .unwrap_or([0.0; 8]);
-                        low_v0 += f32x8::splat(low_side[d - 1]) * (f32x8::new(o0) + f32x8::new(n0));
+                        low_v0 += f32x8::splat(low_side[d - 1])
+                            * (f32x8::from_array(o0) + f32x8::from_array(n0));
                         d += 1;
                     }
 

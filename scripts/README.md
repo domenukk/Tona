@@ -5,9 +5,10 @@ Python utilities used for repository hygiene checks, audio QA, documentation syn
 ## Infrastructure & Development
 
 - **`sync_ports.py`**: Synchronizes port definitions from Rust DSP module sources (`crates/tonband/src/modules/`) to `docs/modules/*.md`.
-- **`sync_daw_worker_js.py`**: Syncs compiled worker JavaScript bundles from `tona/web/` into `tona/build/web/`.
+- **`build_wasm.ts`**: Cross-platform TypeScript builder powering all `npm run build:wasm*` scripts (`--mode release|fast|embed|embed-pack`) with `CARGO_ENCODED_RUSTFLAGS`, isolated Cargo invocations, zero-duplicate `wasm-opt` reuse for identical raw `tonband_wasm_bg.wasm` output, and deterministic `gzip -9` sidecars via Node `zlib`.
+- **`sync_daw_worker_js.py`**: Syncs compiled worker JavaScript bundles from `tona/web/` into `tona/build/web/` and writes incremental `gzip -9` sidecars for Flutter Web, CanvasKit/Skwasm, `examples_catalog.json`, and worker assets.
 - **`serve_wasm.py`**: Local HTTP server for serving WebAssembly builds with `.wasm` and `.js` MIME types.
-- **`build_examples_catalog.py`**: Generates `tona/assets/examples_catalog.json` (every playable `.tona` example plus its transitively imported companion files) so Tondaw can browse and play the repository examples offline.
+- **`build_examples_catalog.py`**: Generates `tona/assets/examples_catalog.json` (every playable `.tona` example plus its transitively imported companion files) so Tondaw can browse and play the repository examples offline; supports `--check` (enforced by `lint_hygiene.py`).
 - **`build_static_site.py`**: Assembles a server-less static site (`tondaw` or standalone `tonarack`) for GitHub Pages.
 - **`build_android_apk.py`**: Portable Android APK builder for the TonaRack modular synthesizer.
 - **`build_release_portable.py`**: Builds portable native release binaries with host and user paths scrubbed.
@@ -18,7 +19,7 @@ Python utilities used for repository hygiene checks, audio QA, documentation syn
 
 ## Hygiene, Audio QA & Verification
 
-- **`lint_hygiene.py`**: Repository linter checking error-handling rules, lint suppressions, file length limits, orphan files, and codegen freshness. Delegates to `lint_hygiene_rust_md.py` (Rust silent-drop / untyped-JSON and Markdown machine-path checks), `lint_hygiene_dart.py` (Flutter studio UI hygiene), `lint_hygiene_tona.py` (canonical `.tona` formatting and prebuilt binary permission gate), `lint_hygiene_orphans.py` (orphan `.rs` / `.dart` detector), `lint_hygiene_mod_rs.py` (canonical `<module>/mod.rs` multi-file Rust hierarchy check), and `lint_hygiene_codegen.py` (codegen freshness).
+- **`lint_hygiene.py`**: Repository linter checking error-handling rules, lint suppressions, file length limits, orphan files, and codegen freshness. Delegates to `lint_hygiene_rust_md.py` (Rust silent-drop / untyped-JSON, Markdown machine-path, and active-doc relative-link checks), `lint_hygiene_dart.py` (Flutter studio UI hygiene), `lint_hygiene_tona.py` (canonical `.tona` formatting and prebuilt binary permission gate), `lint_hygiene_orphans.py` (orphan `.rs` / `.dart` detector), `lint_hygiene_mod_rs.py` (canonical `<module>/mod.rs` multi-file Rust hierarchy check), and `lint_hygiene_codegen.py` (codegen freshness).
 - **`check_no_studio_mocks.py`**: Static gate verifying production Rust and Flutter studio code contains no demo stubs, fake telemetry, or hardcoded mock data.
 - **`verify_skills.py`**: Validates `skills/*/SKILL.md` frontmatter (including `Use when` / `Don't use` triggers), line counts, local links/references, `skills/README.md` index completeness, and Tona code blocks (pass `--skip-cargo` for static checks only).
 - **`analyze_audio.py`**: Measures LUFS loudness, true peak, clipping, DC offset, clicks, stereo balance, tonal balance, and device translation on rendered WAV files (shared DSP helpers live in `audio_signal.py`).

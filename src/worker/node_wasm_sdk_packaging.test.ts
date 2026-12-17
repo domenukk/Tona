@@ -170,10 +170,10 @@ describe("tonband npm tarball packaging & Node embedding examples", () => {
         };
         expect(packedMeta.name).toBe("tonband");
         expect(packedMeta.homepage).toBe(
-          "https://github.com/domenukk/tona#readme",
+          "https://github.com/domenukk/Tona#readme",
         );
         expect(packedMeta.bugs.url).toBe(
-          "https://github.com/domenukk/tona/issues",
+          "https://github.com/domenukk/Tona/issues",
         );
         expect(packedMeta.engines.node).toBe(">=20.0.0");
         expect(packedMeta.publishConfig.access).toBe("public");

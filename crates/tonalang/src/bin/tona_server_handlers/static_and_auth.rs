@@ -684,7 +684,11 @@ pub fn serve_static_file_with_headers(
             .or_else(|| resolve_builtin_tonarack_web_asset(&clean_path));
     }
 
-    if found_entry.is_none() && !clean_path.is_empty() && !has_known_asset_extension(&clean_path) {
+    if found_entry.is_none()
+        && !clean_path.is_empty()
+        && !is_reserved_api_or_ws_path(&clean_path)
+        && !has_known_asset_extension(&clean_path)
+    {
         for base in &candidates {
             if !base.exists() {
                 continue;
@@ -818,6 +822,22 @@ pub fn serve_static_file_with_headers(
     attach_static_security_headers(&mut resp, is_embed, tonarack_csp.as_deref());
     attach_static_cors(&mut resp);
     StaticAssetOutcome::Served(resp)
+}
+
+const RESERVED_API_SEGMENT: &str = "api";
+const RESERVED_API_PREFIX: &str = "api/";
+const RESERVED_WS_SEGMENT: &str = "ws";
+const RESERVED_WS_PREFIX: &str = "ws/";
+
+/// Returns `true` when `path` targets the `/api` or `/ws` backend namespace and must
+/// never fall back to serving the SPA `index.html` document.
+#[must_use]
+pub fn is_reserved_api_or_ws_path(path: &str) -> bool {
+    let trimmed = path.trim_start_matches('/');
+    trimmed == RESERVED_API_SEGMENT
+        || trimmed.starts_with(RESERVED_API_PREFIX)
+        || trimmed == RESERVED_WS_SEGMENT
+        || trimmed.starts_with(RESERVED_WS_PREFIX)
 }
 
 #[cfg(test)]
@@ -1087,5 +1107,44 @@ mod tests {
             StaticDirOrigin::ExplicitCli,
         );
         assert_eq!(mismatch_resp.status().as_u16(), 200);
+    }
+
+    #[test]
+    fn reserved_api_and_ws_paths_return_404_instead_of_spa_index_html() {
+        let dir = tempfile::tempdir().expect("temp static dir");
+        std::fs::write(dir.path().join("index.html"), "<html>spa</html>").expect("write index");
+        let empty_hdrs = HeaderMap::new();
+
+        for reserved in ["/api", "/api/does-not-exist", "/ws", "/ws/unknown"] {
+            assert!(super::is_reserved_api_or_ws_path(reserved), "{reserved}");
+            let resp = handle_static_or_not_found(
+                &empty_hdrs,
+                reserved,
+                false,
+                dir.path(),
+                StaticDirOrigin::ExplicitCli,
+            );
+            assert_eq!(
+                resp.status().as_u16(),
+                404,
+                "expected 404 (not SPA fallback) for {reserved}"
+            );
+        }
+
+        for spa_route in ["/session", "/api-docs", "/workspace"] {
+            assert!(!super::is_reserved_api_or_ws_path(spa_route), "{spa_route}");
+            let resp = handle_static_or_not_found(
+                &empty_hdrs,
+                spa_route,
+                false,
+                dir.path(),
+                StaticDirOrigin::ExplicitCli,
+            );
+            assert_eq!(
+                resp.status().as_u16(),
+                200,
+                "expected SPA index.html for {spa_route}"
+            );
+        }
     }
 }

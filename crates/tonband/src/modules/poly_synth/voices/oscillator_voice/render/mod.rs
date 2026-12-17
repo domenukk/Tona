@@ -455,7 +455,7 @@ impl OscillatorVoice {
                     fm_arr[lane],
                 )
             });
-            f32x8::new(synced)
+            f32x8::from_array(synced)
         } else if self.waveform == super::PolySynthPatch::Piano && step.fm_amount <= 0.0 {
             if dt_scalar >= crate::dsp::blep::BLEP_NYQUIST_PHASE_INC {
                 f32x8::ZERO

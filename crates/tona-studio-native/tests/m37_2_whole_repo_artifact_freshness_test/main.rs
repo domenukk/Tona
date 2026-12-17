@@ -115,6 +115,17 @@ const GZIP_ARTIFACT_PAIRS: [(&str, &str); 9] = [
 
 const TONA_WEB_DIR_REL: &str = "tona/web";
 const TONA_BUILD_WEB_DIR_REL: &str = "tona/build/web";
+const LINUX_RELEASE_BUNDLE_DIR_REL: &str = "tona/build/linux/x64/release/bundle";
+const LINUX_RELEASE_BUNDLE_EXE_REL: &str = "tona/build/linux/x64/release/bundle/tona";
+const LINUX_RELEASE_BUNDLE_LIBAPP_REL: &str = "tona/build/linux/x64/release/bundle/lib/libapp.so";
+const LINUX_RELEASE_BUNDLE_LIBTONALANG_REL: &str =
+    "tona/build/linux/x64/release/bundle/lib/libtonalang.so";
+const LINUX_RELEASE_BUNDLE_LIBSTUDIO_REL: &str =
+    "tona/build/linux/x64/release/bundle/lib/libtona_studio_native.so";
+#[cfg(unix)]
+const POSIX_ANY_EXEC_BITS: u32 = 0o111;
+#[cfg(unix)]
+const POSIX_MODE_MASK: u32 = 0o777;
 
 const TONA_SYNCED_WEB_FILES: [&str; 23] = [
     "live_session_bridge.js",
@@ -172,11 +183,12 @@ fn native_repo_artifacts_rel() -> [String; 8] {
 
 const SOURCE_WALK_DIRS_REL: [&str; 5] = ["crates", "src/worker", "src/sdk", "tona/lib", "examples"];
 
-const SOURCE_SINGLE_FILES_REL: [&str; 5] = [
+const SOURCE_SINGLE_FILES_REL: [&str; 6] = [
     "tona/web/index.html",
     "tona/pubspec.yaml",
     "Justfile",
     "package.json",
+    "scripts/build_wasm.ts",
     "scripts/finalize_tonband_wasm_pkg.mjs",
 ];
 
@@ -841,6 +853,85 @@ fn verify_artifacts_strictly_newer_than_source(
     Ok(oldest)
 }
 
+#[cfg(unix)]
+fn verify_posix_executable_artifacts(artifact_paths: &[(String, PathBuf)]) -> Result<(), String> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let mut non_exec = Vec::new();
+    for (label, path) in artifact_paths {
+        let meta = fs::metadata(path)
+            .map_err(|err| format!("failed to stat `{label}` (`{}`): {err}", path.display()))?;
+        let mode = meta.permissions().mode() & POSIX_MODE_MASK;
+        if (mode & POSIX_ANY_EXEC_BITS) == 0 {
+            non_exec.push(format!("{label} (mode=0o{mode:03o})"));
+        }
+    }
+    if !non_exec.is_empty() {
+        return Err(format!(
+            "non-executable native artifact(s) ({}): {}; fix with `chmod 755 <path>`",
+            non_exec.len(),
+            non_exec.join(", ")
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn verify_posix_executable_artifacts(artifact_paths: &[(String, PathBuf)]) -> Result<(), String> {
+    for (label, path) in artifact_paths {
+        let meta = fs::metadata(path)
+            .map_err(|err| format!("failed to stat `{label}` (`{}`): {err}", path.display()))?;
+        if !meta.is_file() {
+            return Err(format!(
+                "expected regular file for `{label}` (`{}`)",
+                path.display()
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn verify_linux_release_bundle_parity_and_freshness(
+    base_root: &Path,
+    newest_source: &MtimeRecord,
+) -> Result<(), String> {
+    let bundle_dir = base_root.join(LINUX_RELEASE_BUNDLE_DIR_REL);
+    if !bundle_dir.exists() {
+        return Ok(());
+    }
+    let bundle_artifacts = [
+        (
+            LINUX_RELEASE_BUNDLE_EXE_REL.to_owned(),
+            base_root.join(LINUX_RELEASE_BUNDLE_EXE_REL),
+        ),
+        (
+            LINUX_RELEASE_BUNDLE_LIBAPP_REL.to_owned(),
+            base_root.join(LINUX_RELEASE_BUNDLE_LIBAPP_REL),
+        ),
+        (
+            LINUX_RELEASE_BUNDLE_LIBTONALANG_REL.to_owned(),
+            base_root.join(LINUX_RELEASE_BUNDLE_LIBTONALANG_REL),
+        ),
+        (
+            LINUX_RELEASE_BUNDLE_LIBSTUDIO_REL.to_owned(),
+            base_root.join(LINUX_RELEASE_BUNDLE_LIBSTUDIO_REL),
+        ),
+    ];
+    verify_artifacts_strictly_newer_than_source(newest_source, &bundle_artifacts)?;
+    verify_posix_executable_artifacts(&bundle_artifacts[..1])?;
+    verify_non_empty_byte_identical(
+        &base_root.join("target/release/libtonalang.so"),
+        &base_root.join(LINUX_RELEASE_BUNDLE_LIBTONALANG_REL),
+    )
+    .map_err(|err| format!("Linux bundle libtonalang.so drift: {err}"))?;
+    verify_non_empty_byte_identical(
+        &base_root.join("target/release/libtona_studio_native.so"),
+        &base_root.join(LINUX_RELEASE_BUNDLE_LIBSTUDIO_REL),
+    )
+    .map_err(|err| format!("Linux bundle libtona_studio_native.so drift: {err}"))?;
+    Ok(())
+}
+
 #[test]
 fn wasm_release_bundles_are_stripped_with_zero_custom_or_name_sections() {
     let root = workspace_root();
@@ -900,24 +991,33 @@ fn whole_repo_min_artifact_mtime_strictly_exceeds_max_source_mtime() {
         collect_newest_source(&root, &SOURCE_WALK_DIRS_REL, &SOURCE_SINGLE_FILES_REL)
             .unwrap_or_else(|err| panic!("failed collecting repository source mtimes: {err}"));
 
-    let mut artifact_paths: Vec<(String, PathBuf)> = native_repo_artifacts_rel()
+    let mut native_exec_paths: Vec<(String, PathBuf)> = native_repo_artifacts_rel()
         .into_iter()
         .map(|rel| {
             let full = root.join(&rel);
             (rel, full)
         })
         .collect();
+    let server_tmp_so = server_tmp_ffi_dylib_path();
+    native_exec_paths.push((server_tmp_so.display().to_string(), server_tmp_so));
+
+    let mut artifact_paths = native_exec_paths.clone();
     artifact_paths.extend(
         REQUIRED_FRESH_WEB_AND_SDK_ARTIFACTS_REL
             .iter()
             .map(|rel| ((*rel).to_owned(), root.join(rel))),
     );
-    let server_tmp_so = server_tmp_ffi_dylib_path();
-    artifact_paths.push((server_tmp_so.display().to_string(), server_tmp_so));
 
     let oldest_artifact =
         verify_artifacts_strictly_newer_than_source(&newest_source, &artifact_paths)
             .unwrap_or_else(|err| panic!("whole-repo artifact freshness gate failed: {err}"));
+    verify_posix_executable_artifacts(&native_exec_paths)
+        .unwrap_or_else(|err| panic!("native artifact executable-permission gate failed: {err}"));
+    if cfg!(target_os = "linux") {
+        verify_linux_release_bundle_parity_and_freshness(&root, &newest_source).unwrap_or_else(
+            |err| panic!("Linux release bundle freshness/parity gate failed: {err}"),
+        );
+    }
 
     assert!(
         oldest_artifact.mtime_ns > newest_source.mtime_ns,

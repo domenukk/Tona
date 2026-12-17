@@ -141,7 +141,7 @@ describe('GitHub Pages Cross-Origin Isolation (COOP/COEP), Cache-First Immutable
     // 4. Bumping ?v= fetches the new binary AND prunes the stale 37 MB ?v=aaaa1111bbbb entry from CacheStorage!
     const wasmV2Url = 'https://user.github.io/tonarack/out/tonarack_bg.wasm?v=cccc2222dddd';
     await tryDispatchFetch(new Request(wasmV2Url));
-    const activeStore = stores.get('tona-studio-shell-v15');
+    const activeStore = stores.get('tona-studio-shell-v16');
     expect(activeStore?.has(wasmV2Url)).toBe(true);
     expect(activeStore?.has(wasmV1Url)).toBe(false);
 

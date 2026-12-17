@@ -755,11 +755,11 @@ impl FdnReverb {
         #[cfg(feature = "simd")]
         {
             use wide::f32x8;
-            let lfo_vec = crate::fast_math::fast_sin_f32x8(f32x8::new(self.lfo_phases));
+            let lfo_vec = crate::fast_math::fast_sin_f32x8(f32x8::from_array(self.lfo_phases));
             let lfo_sins = lfo_vec.to_array();
             let tau_vec = f32x8::splat(core::f32::consts::TAU);
-            let next_phases = f32x8::new(self.lfo_phases)
-                + f32x8::splat(base_phase_inc) * f32x8::new(FDN_LFO_RATE_MULTS);
+            let next_phases = f32x8::from_array(self.lfo_phases)
+                + f32x8::splat(base_phase_inc) * f32x8::from_array(FDN_LFO_RATE_MULTS);
             let wrap_mask = next_phases.simd_ge(tau_vec) | next_phases.simd_eq(tau_vec);
             self.lfo_phases = wrap_mask
                 .select(next_phases - tau_vec, next_phases)
@@ -775,10 +775,10 @@ impl FdnReverb {
                 self.diff_frac_r[stage] = dr_frac;
             }
 
-            let base_delay_vec = f32x8::new(self.base_delays);
+            let base_delay_vec = f32x8::from_array(self.base_delays);
             let depth_vec = f32x8::splat(scaled_mod_depth)
                 .max(f32x8::ZERO)
-                .min(f32x8::new(self.max_depths));
+                .min(f32x8::from_array(self.max_depths));
             let delay_samples_vec = (base_delay_vec - depth_vec * (f32x8::ONE + lfo_vec))
                 .max(f32x8::ONE)
                 .min(base_delay_vec);
@@ -1035,17 +1035,17 @@ impl FdnReverb {
         #[cfg(feature = "simd")]
         {
             use wide::f32x8;
-            let out_vec = f32x8::new(*outputs);
-            let fb_vec = f32x8::new(self.line_fb_gains);
+            let out_vec = f32x8::from_array(*outputs);
+            let fb_vec = f32x8::from_array(self.line_fb_gains);
             let raw_fb = (f32x8::splat(sum_quarter) - out_vec) * fb_vec;
-            let prev_low = f32x8::new(self.low_state);
+            let prev_low = f32x8::from_array(self.low_state);
             let low = prev_low + f32x8::splat(low_alpha) * (raw_fb - prev_low);
             let high_mid = raw_fb - low;
-            let low_scale_vec = f32x8::new(self.line_low_scales);
+            let low_scale_vec = f32x8::from_array(self.line_low_scales);
             let shaped_fb = (low * low_scale_vec + high_mid)
                 .max(f32x8::splat(-4.0))
                 .min(f32x8::splat(4.0));
-            let in_vec = f32x8::new([
+            let in_vec = f32x8::from_array([
                 in_l_scaled,
                 in_r_scaled,
                 in_l_scaled,
@@ -1056,7 +1056,7 @@ impl FdnReverb {
                 in_r_scaled,
             ]);
             let final_in = in_vec + shaped_fb;
-            let prev_lp = f32x8::new(self.lp_state);
+            let prev_lp = f32x8::from_array(self.lp_state);
             let lp_vec = prev_lp + (final_in - prev_lp) * f32x8::splat(one_minus_damping);
             let low_arr = low.to_array();
             let lp_arr = lp_vec.to_array();

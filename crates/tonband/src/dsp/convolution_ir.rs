@@ -328,37 +328,37 @@ pub fn simd_complex_mac(acc: &mut [Complex<f32>], input: &[Complex<f32>], ir: &[
     let chunks = len / 4;
     for c in 0..chunks {
         let base = c * 4;
-        let a_re = f32x4::new([
+        let a_re = f32x4::from_array([
             input[base].re,
             input[base + 1].re,
             input[base + 2].re,
             input[base + 3].re,
         ]);
-        let a_im = f32x4::new([
+        let a_im = f32x4::from_array([
             input[base].im,
             input[base + 1].im,
             input[base + 2].im,
             input[base + 3].im,
         ]);
-        let b_re = f32x4::new([
+        let b_re = f32x4::from_array([
             ir[base].re,
             ir[base + 1].re,
             ir[base + 2].re,
             ir[base + 3].re,
         ]);
-        let b_im = f32x4::new([
+        let b_im = f32x4::from_array([
             ir[base].im,
             ir[base + 1].im,
             ir[base + 2].im,
             ir[base + 3].im,
         ]);
-        let acc_re = f32x4::new([
+        let acc_re = f32x4::from_array([
             acc[base].re,
             acc[base + 1].re,
             acc[base + 2].re,
             acc[base + 3].re,
         ]);
-        let acc_im = f32x4::new([
+        let acc_im = f32x4::from_array([
             acc[base].im,
             acc[base + 1].im,
             acc[base + 2].im,

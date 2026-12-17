@@ -209,7 +209,7 @@ pub fn convert_i16_to_f32(src: &[i16], dst: &mut [f32]) {
         let (s_chunks, s_rem) = src.as_chunks::<SIMD_LANES>();
         let (d_chunks, d_rem) = dst.as_chunks_mut::<SIMD_LANES>();
         for (s_chunk, d_chunk) in s_chunks.iter().zip(d_chunks.iter_mut()) {
-            let widened = i32x8::from_i16x8(i16x8::new(*s_chunk));
+            let widened = i32x8::from_i16x8(i16x8::from_array(*s_chunk));
             *d_chunk = (widened.round_float() * scale).to_array();
         }
         for (&s, d) in s_rem.iter().zip(d_rem.iter_mut()) {
@@ -244,7 +244,7 @@ pub fn convert_f32_to_i16(src: &[f32], dst: &mut [i16]) {
         let (s_chunks, s_rem) = src.as_chunks::<SIMD_LANES>();
         let (d_chunks, d_rem) = dst.as_chunks_mut::<SIMD_LANES>();
         for (s_chunk, d_chunk) in s_chunks.iter().zip(d_chunks.iter_mut()) {
-            let v = f32x8::new(*s_chunk);
+            let v = f32x8::from_array(*s_chunk);
             let clean = v.simd_eq(v).select(v, zero).max(neg_one).min(pos_one);
             let ints = (clean * scale).trunc_int();
             *d_chunk = i16x8::from_i32x8_saturate(ints).to_array();
@@ -296,7 +296,7 @@ pub fn convert_i24_packed_to_f32(src: &[u8], dst: &mut [f32]) {
                 unpack_i24_le([s_chunk[18], s_chunk[19], s_chunk[20]]),
                 unpack_i24_le([s_chunk[21], s_chunk[22], s_chunk[23]]),
             ];
-            *d_chunk = (i32x8::new(unpacked).round_float() * scale).to_array();
+            *d_chunk = (i32x8::from_array(unpacked).round_float() * scale).to_array();
         }
         for (triple, d) in s_rem
             .as_chunks::<I24_PACKED_BYTES>()
@@ -341,7 +341,7 @@ pub fn convert_f32_to_i24_packed(src: &[f32], dst: &mut [u8]) {
         let (s_chunks, s_rem) = src.as_chunks::<SIMD_LANES>();
         let (d_chunks, d_rem) = dst.as_chunks_mut::<SIMD_I24_PACKED_CHUNK_BYTES>();
         for (s_chunk, d_chunk) in s_chunks.iter().zip(d_chunks.iter_mut()) {
-            let v = f32x8::new(*s_chunk);
+            let v = f32x8::from_array(*s_chunk);
             let clean = v.simd_eq(v).select(v, zero).max(neg_one).min(pos_one);
             let ints = (clean * scale).trunc_int().to_array();
             for (i, &val) in ints.iter().enumerate() {
@@ -397,7 +397,7 @@ pub fn convert_i24_in_i32_to_f32(src: &[i32], dst: &mut [f32]) {
         let (s_chunks, s_rem) = src.as_chunks::<SIMD_LANES>();
         let (d_chunks, d_rem) = dst.as_chunks_mut::<SIMD_LANES>();
         for (s_chunk, d_chunk) in s_chunks.iter().zip(d_chunks.iter_mut()) {
-            let v = i32x8::new(*s_chunk);
+            let v = i32x8::from_array(*s_chunk);
             let ext = (v << I24_SIGN_SHIFT) >> I24_SIGN_SHIFT;
             *d_chunk = (ext.round_float() * scale).to_array();
         }
@@ -436,7 +436,7 @@ pub fn convert_f32_to_i24_in_i32(src: &[f32], dst: &mut [i32]) {
         let (s_chunks, s_rem) = src.as_chunks::<SIMD_LANES>();
         let (d_chunks, d_rem) = dst.as_chunks_mut::<SIMD_LANES>();
         for (s_chunk, d_chunk) in s_chunks.iter().zip(d_chunks.iter_mut()) {
-            let v = f32x8::new(*s_chunk);
+            let v = f32x8::from_array(*s_chunk);
             let clean = v.simd_eq(v).select(v, zero).max(neg_one).min(pos_one);
             *d_chunk = (clean * scale).trunc_int().to_array();
         }
@@ -469,7 +469,7 @@ pub fn convert_i32_to_f32(src: &[i32], dst: &mut [f32]) {
         let (s_chunks, s_rem) = src.as_chunks::<SIMD_LANES>();
         let (d_chunks, d_rem) = dst.as_chunks_mut::<SIMD_LANES>();
         for (s_chunk, d_chunk) in s_chunks.iter().zip(d_chunks.iter_mut()) {
-            *d_chunk = (i32x8::new(*s_chunk).round_float() * scale).to_array();
+            *d_chunk = (i32x8::from_array(*s_chunk).round_float() * scale).to_array();
         }
         for (&s, d) in s_rem.iter().zip(d_rem.iter_mut()) {
             *d = (s as f32) * F32_FROM_I32;
@@ -504,7 +504,7 @@ pub fn convert_f32_to_i32(src: &[f32], dst: &mut [i32]) {
         let (s_chunks, s_rem) = src.as_chunks::<SIMD_LANES>();
         let (d_chunks, d_rem) = dst.as_chunks_mut::<SIMD_LANES>();
         for (s_chunk, d_chunk) in s_chunks.iter().zip(d_chunks.iter_mut()) {
-            let v = f32x8::new(*s_chunk);
+            let v = f32x8::from_array(*s_chunk);
             let clean = v.simd_eq(v).select(v, zero).max(neg_one).min(pos_one);
             *d_chunk = (clean * scale).trunc_int().to_array();
         }

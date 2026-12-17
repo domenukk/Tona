@@ -575,7 +575,7 @@ pub(super) struct PolyWaveguideSmoothers {
 impl PolyWaveguideSmoothers {
     #[inline]
     #[must_use]
-    fn all_settled(&self) -> bool {
+    const fn all_settled(&self) -> bool {
         self.damping.is_settled()
             && self.feedback.is_settled()
             && self.stiffness.is_settled()

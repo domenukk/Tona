@@ -522,7 +522,7 @@ impl ZdfLadderSimd8 {
     #[must_use]
     pub const fn from_kernels(kernels: &[ZdfLadderKernel; 8]) -> Self {
         Self {
-            s1: f32x8::new([
+            s1: f32x8::from_array([
                 kernels[0].s1,
                 kernels[1].s1,
                 kernels[2].s1,
@@ -532,7 +532,7 @@ impl ZdfLadderSimd8 {
                 kernels[6].s1,
                 kernels[7].s1,
             ]),
-            s2: f32x8::new([
+            s2: f32x8::from_array([
                 kernels[0].s2,
                 kernels[1].s2,
                 kernels[2].s2,
@@ -542,7 +542,7 @@ impl ZdfLadderSimd8 {
                 kernels[6].s2,
                 kernels[7].s2,
             ]),
-            s3: f32x8::new([
+            s3: f32x8::from_array([
                 kernels[0].s3,
                 kernels[1].s3,
                 kernels[2].s3,
@@ -552,7 +552,7 @@ impl ZdfLadderSimd8 {
                 kernels[6].s3,
                 kernels[7].s3,
             ]),
-            s4: f32x8::new([
+            s4: f32x8::from_array([
                 kernels[0].s4,
                 kernels[1].s4,
                 kernels[2].s4,

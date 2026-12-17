@@ -705,11 +705,11 @@ impl PsolaEngineSynth {
                 *slot_l = l;
                 *slot_r = r;
             }
-            *dst4_l = (fast_tanh_f32x4(f32x4::new(raw_l)) * gain_v)
+            *dst4_l = (fast_tanh_f32x4(f32x4::from_array(raw_l)) * gain_v)
                 .max(neg_ceil_v)
                 .min(ceil_v)
                 .to_array();
-            *dst4_r = (fast_tanh_f32x4(f32x4::new(raw_r)) * gain_v)
+            *dst4_r = (fast_tanh_f32x4(f32x4::from_array(raw_r)) * gain_v)
                 .max(neg_ceil_v)
                 .min(ceil_v)
                 .to_array();

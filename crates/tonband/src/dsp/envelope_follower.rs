@@ -95,7 +95,7 @@ pub fn abs_buffer_simd(buffer: &mut [f32]) {
         let offset = i * LANES;
         let mut arr = [0.0f32; LANES];
         arr.copy_from_slice(&buffer[offset..offset + LANES]);
-        let v = f32x8::new(arr).abs();
+        let v = f32x8::from_array(arr).abs();
         let result: [f32; LANES] = v.into();
         buffer[offset..offset + LANES].copy_from_slice(&result);
     }

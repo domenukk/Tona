@@ -54,7 +54,7 @@ test-wasm-headless:
 wasm-build-release:
     wasm-opt --version
     wasm-strip --version
-    CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}'" {{ remap_rustflags }}" cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std -Z build-std-features=optimize_for_size --profile wasm-release --config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1' --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
+    CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}'" {{ remap_rustflags }} -Z location-detail=none" cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std -Z build-std-features=optimize_for_size --profile wasm-release --config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1' --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
     wasm-bindgen --out-dir ./out --target web --out-name tonarack {{ wasm_mt_target_dir }}/wasm32-unknown-unknown/wasm-release/tonarack_bin.wasm
     BINARYEN_CORES="${BINARYEN_CORES:-4}" wasm-opt -Oz --converge --enable-threads {{ wasm_opt_feature_flags }} ./out/tonarack_bg.wasm -o ./out/tonarack_bg.wasm
     wasm-strip ./out/tonarack_bg.wasm

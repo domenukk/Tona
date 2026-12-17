@@ -398,7 +398,7 @@ impl<const C: usize> A2PlanarWaveNet<C> {
                     let k_base = k * C * C;
                     for ci in 0..C {
                         let src = layer.ring.read_lagged_plane(ci, lag, frames);
-                        let x_v = f32x8::new([
+                        let x_v = f32x8::from_array([
                             src[t],
                             src[t + 1],
                             src[t + 2],
@@ -417,7 +417,7 @@ impl<const C: usize> A2PlanarWaveNet<C> {
                         acc[co] += tap_sum[co];
                     }
                 }
-                let cond_v = f32x8::new([
+                let cond_v = f32x8::from_array([
                     cond[t],
                     cond[t + 1],
                     cond[t + 2],
@@ -440,7 +440,7 @@ impl<const C: usize> A2PlanarWaveNet<C> {
                     if li == 0 {
                         h_dst.copy_from_slice(&act_arr);
                     } else {
-                        let prev_h = f32x8::new([
+                        let prev_h = f32x8::from_array([
                             h_dst[0], h_dst[1], h_dst[2], h_dst[3], h_dst[4], h_dst[5], h_dst[6],
                             h_dst[7],
                         ]);
@@ -488,16 +488,18 @@ impl<const C: usize> A2PlanarWaveNet<C> {
                     let mut u = [f32x8::ZERO; C];
                     for ci in 0..C {
                         let zs = &self.z_scratch[ci * z_stride + t..ci * z_stride + t + SIMD_LANES];
-                        let z_v =
-                            f32x8::new([zs[0], zs[1], zs[2], zs[3], zs[4], zs[5], zs[6], zs[7]]);
+                        let z_v = f32x8::from_array([
+                            zs[0], zs[1], zs[2], zs[3], zs[4], zs[5], zs[6], zs[7],
+                        ]);
                         for co in 0..C {
                             u[co] += z_v * f32x8::splat(layer.layer1x1_weights[co][ci]);
                         }
                     }
                     for co in 0..C {
                         let px = &layer.ring.read_lagged_plane(co, 0, frames)[t..t + SIMD_LANES];
-                        let p_v =
-                            f32x8::new([px[0], px[1], px[2], px[3], px[4], px[5], px[6], px[7]]);
+                        let p_v = f32x8::from_array([
+                            px[0], px[1], px[2], px[3], px[4], px[5], px[6], px[7],
+                        ]);
                         let res = (p_v + u[co]) + f32x8::splat(layer.layer1x1_bias[co]);
                         next_layer.ring.write_plane_mut(co, frames)[t..t + SIMD_LANES]
                             .copy_from_slice(&res.to_array());

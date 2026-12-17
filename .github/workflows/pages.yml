@@ -30,7 +30,7 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
   CARGO_TERM_COLOR: always
   WASM_BINDGEN_CLI_VERSION: "0.2.130"
-  TONA_NIGHTLY_TOOLCHAIN: "nightly-2026-10-27"
+  TONA_NIGHTLY_TOOLCHAIN: "nightly-2026-11-25"
   TONARACK_WASM_TARGET_DIR: target-wasm-mt
   TONA_SKIP_WASM_GZIP: "1"
   TONA_SKIP_EMBED_PACK: "1"
@@ -41,7 +41,7 @@ jobs:
   build-static-site:
     name: Build Static Site (${{ (inputs.site_mode && inputs.site_mode != 'auto') && inputs.site_mode || vars.TONA_PAGES_MODE || 'tondaw' }})
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
 
     steps:
       - name: Checkout
@@ -108,7 +108,7 @@ jobs:
         if: env.SITE_MODE == 'tondaw'
         run: |
           npm run build:wasm
-          (cd tona && flutter pub get && flutter build web --wasm --release --no-web-resources-cdn --pwa-strategy=none)
+          (cd tona && flutter pub get && flutter build web --wasm --release --no-web-resources-cdn)
           python3 -B scripts/sync_daw_worker_js.py
 
       - name: Assemble static site

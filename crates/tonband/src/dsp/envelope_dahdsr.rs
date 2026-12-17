@@ -510,7 +510,7 @@ impl DahdsrEnvelope {
             DahdsrStage::Attack
                 if self.stage_progress + 8.0 * self.attack_inc < STAGE_COMPLETE_EPS =>
             {
-                let offsets = f32x8::new(SIMD_LANE_OFFSETS);
+                let offsets = f32x8::from_array(SIMD_LANE_OFFSETS);
                 let tau =
                     f32x8::splat(self.stage_progress) + offsets * f32x8::splat(self.attack_inc);
                 self.stage_progress += 8.0 * self.attack_inc;
@@ -525,7 +525,7 @@ impl DahdsrEnvelope {
             DahdsrStage::Decay
                 if self.stage_progress + 8.0 * self.decay_inc < STAGE_COMPLETE_EPS =>
             {
-                let offsets = f32x8::new(SIMD_LANE_OFFSETS);
+                let offsets = f32x8::from_array(SIMD_LANE_OFFSETS);
                 let tau =
                     f32x8::splat(self.stage_progress) + offsets * f32x8::splat(self.decay_inc);
                 self.stage_progress += 8.0 * self.decay_inc;
@@ -542,7 +542,7 @@ impl DahdsrEnvelope {
                 if self.stage_start_level > ENVELOPE_IDLE_THRESHOLD
                     && self.stage_progress + 8.0 * self.release_inc < STAGE_COMPLETE_EPS =>
             {
-                let offsets = f32x8::new(SIMD_LANE_OFFSETS);
+                let offsets = f32x8::from_array(SIMD_LANE_OFFSETS);
                 let tau =
                     f32x8::splat(self.stage_progress) + offsets * f32x8::splat(self.release_inc);
                 self.stage_progress += 8.0 * self.release_inc;
@@ -563,7 +563,7 @@ impl DahdsrEnvelope {
                 for sample in &mut out {
                     *sample = self.process();
                 }
-                f32x8::new(out)
+                f32x8::from_array(out)
             }
         }
     }

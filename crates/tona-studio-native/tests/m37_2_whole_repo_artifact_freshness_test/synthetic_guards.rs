@@ -288,4 +288,93 @@ fn guards_reject_synthetic_custom_section_byte_drift_and_stale_mtime() {
     }
     assert!(SOURCE_WALK_DIRS_REL.contains(&"src/sdk"));
     assert!(SOURCE_SINGLE_FILES_REL.contains(&"scripts/finalize_tonband_wasm_pkg.mjs"));
+
+    // 6. POSIX execute-bit and Linux release bundle freshness/byte-identity guards.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+
+        let exec_probe = dir.path().join("probe_tona_bin");
+        fs::write(&exec_probe, b"\x7fELF-probe").expect("write exec probe");
+        fs::set_permissions(&exec_probe, fs::Permissions::from_mode(0o600))
+            .expect("chmod 0600 exec probe");
+        let perm_err = verify_posix_executable_artifacts(&[(
+            "target/release/tona-fmt".to_owned(),
+            exec_probe.clone(),
+        )])
+        .expect_err("0600 native binary must be rejected");
+        assert!(
+            perm_err.contains("0o600") && perm_err.contains("chmod 755"),
+            "expected mode 0o600 + chmod 755 diagnostic, got: {perm_err}"
+        );
+        fs::set_permissions(&exec_probe, fs::Permissions::from_mode(0o755))
+            .expect("chmod 0755 exec probe");
+        verify_posix_executable_artifacts(&[("target/release/tona-fmt".to_owned(), exec_probe)])
+            .expect("0755 native binary must pass");
+
+        let bundle_root = dir.path().join("linux_bundle_case");
+        fs::create_dir_all(bundle_root.join("crates")).expect("create bundle crates");
+        let bundle_src = bundle_root.join("crates/lib.rs");
+        fs::write(&bundle_src, b"pub const REV: u32 = 2;\n").expect("write bundle src");
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&bundle_src)
+            .expect("open bundle src")
+            .set_times(FileTimes::new().set_modified(t_source))
+            .expect("set bundle src mtime");
+        let bundle_newest = collect_newest_source(&bundle_root, &["crates"], &[])
+            .expect("collect bundle newest source");
+
+        // Absent bundle directory is a clean no-op.
+        verify_linux_release_bundle_parity_and_freshness(&bundle_root, &bundle_newest)
+            .expect("absent Linux bundle dir must pass");
+
+        let rel_dir = bundle_root.join("target/release");
+        let b_lib_dir = bundle_root.join("tona/build/linux/x64/release/bundle/lib");
+        fs::create_dir_all(&rel_dir).expect("create target/release");
+        fs::create_dir_all(&b_lib_dir).expect("create bundle/lib");
+
+        let b_exe = bundle_root.join(LINUX_RELEASE_BUNDLE_EXE_REL);
+        let b_app = bundle_root.join(LINUX_RELEASE_BUNDLE_LIBAPP_REL);
+        let b_lang = bundle_root.join(LINUX_RELEASE_BUNDLE_LIBTONALANG_REL);
+        let b_studio = bundle_root.join(LINUX_RELEASE_BUNDLE_LIBSTUDIO_REL);
+        let r_lang = rel_dir.join("libtonalang.so");
+        let r_studio = rel_dir.join("libtona_studio_native.so");
+
+        for (p, bytes) in [
+            (&b_exe, &b"\x7fELF-tona"[..]),
+            (&b_app, &b"\x7fELF-libapp"[..]),
+            (&b_lang, &b"\x7fELF-tonalang-stale"[..]),
+            (&b_studio, &b"\x7fELF-studio-v2"[..]),
+            (&r_lang, &b"\x7fELF-tonalang-v2"[..]),
+            (&r_studio, &b"\x7fELF-studio-v2"[..]),
+        ] {
+            fs::write(p, bytes).expect("write synthetic linux bundle file");
+            fs::OpenOptions::new()
+                .write(true)
+                .open(p)
+                .expect("open synthetic linux bundle file")
+                .set_times(FileTimes::new().set_modified(t_newer))
+                .expect("set fresh mtime");
+        }
+        fs::set_permissions(&b_exe, fs::Permissions::from_mode(0o755)).expect("chmod 0755 tona");
+
+        let drift_bundle_err =
+            verify_linux_release_bundle_parity_and_freshness(&bundle_root, &bundle_newest)
+                .expect_err("drifted bundle libtonalang.so must be rejected");
+        assert!(
+            drift_bundle_err.contains("libtonalang.so"),
+            "expected libtonalang.so drift diagnostic, got: {drift_bundle_err}"
+        );
+
+        fs::write(&b_lang, b"\x7fELF-tonalang-v2").expect("sync bundle libtonalang.so");
+        fs::OpenOptions::new()
+            .write(true)
+            .open(&b_lang)
+            .expect("open synced bundle libtonalang.so")
+            .set_times(FileTimes::new().set_modified(t_newer))
+            .expect("set fresh synced mtime");
+        verify_linux_release_bundle_parity_and_freshness(&bundle_root, &bundle_newest)
+            .expect("fresh, executable, byte-identical Linux bundle must pass");
+    }
 }

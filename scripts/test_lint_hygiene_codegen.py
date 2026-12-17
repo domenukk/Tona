@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import gzip
+import os
 from pathlib import Path
 
 import pytest
@@ -16,7 +18,10 @@ from lint_hygiene_codegen import (
     compare_sdk_worklet_outputs,
     find_stray_sdk_build_artifacts,
 )
-from sync_daw_worker_js import sync_worker_js_files
+from sync_daw_worker_js import (
+    precompress_flutter_web_bundles,
+    sync_worker_js_files,
+)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EXPECTED_SEVEN_WORKERS = (
@@ -163,3 +168,55 @@ def test_sync_worker_js_files_copies_all_seven_and_fails_on_missing(
     (web_dir / "web_video_muxer.js").unlink()
     with pytest.raises(FileNotFoundError, match="web_video_muxer.js"):
         sync_worker_js_files(web_dir, build_dir)
+
+
+def test_precompress_flutter_web_bundles_generates_level9_sidecars_and_skips_fresh(
+    tmp_path: Path,
+) -> None:
+    build_dir = tmp_path / "build_web"
+    assert precompress_flutter_web_bundles(build_dir) == []
+
+    wasm_payload = b"\x00asm\x01\x00\x00\x00" + (b"tonband-dsp-frame-" * 2048)
+    js_payload = b"self.onmessage = () => {};\n" * 256
+    _populate_files(
+        build_dir,
+        {
+            "main.dart.wasm": wasm_payload,
+            "canvaskit/skwasm.wasm": wasm_payload,
+            "tona_rust_worklet.js": js_payload,
+        },
+    )
+
+    written = precompress_flutter_web_bundles(build_dir)
+    assert written == [
+        "main.dart.wasm.gz",
+        "canvaskit/skwasm.wasm.gz",
+        "tona_rust_worklet.js.gz",
+    ]
+    for rel, raw in (
+        ("main.dart.wasm", wasm_payload),
+        ("canvaskit/skwasm.wasm", wasm_payload),
+        ("tona_rust_worklet.js", js_payload),
+    ):
+        src = build_dir / rel
+        gz = build_dir / f"{rel}.gz"
+        assert gz.is_file()
+        assert gz.stat().st_size < len(raw)
+        assert gz.stat().st_mtime_ns >= src.stat().st_mtime_ns
+        assert gzip.decompress(gz.read_bytes()) == raw
+
+    # Second run is an incremental no-op while sidecars are fresh.
+    assert precompress_flutter_web_bundles(build_dir) == []
+
+    # Updating the source with a strictly newer mtime triggers regeneration.
+    updated_wasm = wasm_payload + b"v2-payload"
+    src_wasm = build_dir / "main.dart.wasm"
+    src_wasm.write_bytes(updated_wasm)
+    gz_wasm = build_dir / "main.dart.wasm.gz"
+    bumped_ns = gz_wasm.stat().st_mtime_ns + 1_000_000_000
+    os.utime(src_wasm, ns=(bumped_ns, bumped_ns))
+
+    rewritten = precompress_flutter_web_bundles(build_dir)
+    assert rewritten == ["main.dart.wasm.gz"]
+    assert gzip.decompress(gz_wasm.read_bytes()) == updated_wasm
+    assert gz_wasm.stat().st_mtime_ns >= src_wasm.stat().st_mtime_ns

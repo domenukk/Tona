@@ -113,9 +113,6 @@ opt-level = 3
 [profile.dev.package.wide]
 opt-level = 3
 
-[profile.dev.package.safe_arch]
-opt-level = 3
-
 [profile.dev.package.bytemuck]
 opt-level = 3
 
@@ -176,9 +173,6 @@ opt-level = 3
 [profile.wasm-fast.package.wide]
 opt-level = 3
 
-[profile.wasm-fast.package.safe_arch]
-opt-level = 3
-
 # Size-oriented WebAssembly release profile (`--profile wasm-release`).
 # Uses parallel ThinLTO (`lto = "thin"`, `codegen-units = 16`) instead of single-threaded Fat-LTO
 # while keeping per-sample DSP crates at `opt-level = 3` and UI/ECS/serde compact at `"z"`.
@@ -194,9 +188,6 @@ strip = "symbols"
 opt-level = 3
 
 [profile.wasm-release.package.wide]
-opt-level = 3
-
-[profile.wasm-release.package.safe_arch]
 opt-level = 3
 
 [profile.wasm-release.package.bytemuck]

@@ -26,7 +26,7 @@ impl Default for LiteNoise {
         #[cfg(feature = "simd")]
         {
             Self {
-                state_simd: u32x8::new([
+                state_simd: u32x8::from_array([
                     12_345,
                     123_456,
                     1_234_567,
@@ -52,7 +52,7 @@ impl LiteNoise {
         let s = if seed == 0 { 12_345 } else { seed };
         #[cfg(feature = "simd")]
         {
-            self.state_simd = u32x8::new([
+            self.state_simd = u32x8::from_array([
                 s,
                 s.wrapping_mul(1_664_525).wrapping_add(1_013_904_223) | 1,
                 s.wrapping_mul(22_695_477).wrapping_add(1) | 1,
@@ -107,7 +107,7 @@ impl LiteNoise {
         first ^= first << XORSHIFT_LEFT_2;
         let mut new_states = states;
         new_states[0] = first;
-        self.state_simd = u32x8::new(new_states);
+        self.state_simd = u32x8::from_array(new_states);
         (first as f32 / u32::MAX as f32) * 2.0 - 1.0
     }
 
@@ -157,7 +157,7 @@ impl LiteNoise {
         {
             let mut states = self.state_simd.to_array();
             states[0] = next;
-            self.state_simd = u32x8::new(states);
+            self.state_simd = u32x8::from_array(states);
         }
         #[cfg(not(feature = "simd"))]
         {

@@ -348,15 +348,21 @@ fn justfile_enforces_bounded_clippy_wasm_flags_and_existing_script_targets() {
     }
 }
 
+#[derive(serde::Deserialize)]
+struct PackageJsonManifest {
+    scripts: std::collections::BTreeMap<String, String>,
+}
+
+const BUILD_WASM_SCRIPT_REL: &str = "scripts/build_wasm.ts";
+
 #[test]
 fn package_json_wasm_build_uses_unified_toolchain_without_plus_stable() {
     let package_json_text = read_workspace_file(PACKAGE_JSON_FILENAME);
-    let parsed: serde_json::Value = serde_json::from_str(&package_json_text)
+    let parsed: PackageJsonManifest = serde_json::from_str(&package_json_text)
         .unwrap_or_else(|err| panic!("failed to parse {PACKAGE_JSON_FILENAME}: {err}"));
     let build_wasm = parsed
-        .get("scripts")
-        .and_then(|scripts| scripts.get("build:wasm"))
-        .and_then(serde_json::Value::as_str)
+        .scripts
+        .get("build:wasm")
         .expect("package.json must define scripts.build:wasm");
 
     assert!(
@@ -364,8 +370,25 @@ fn package_json_wasm_build_uses_unified_toolchain_without_plus_stable() {
         "{PACKAGE_JSON_FILENAME} `scripts.build:wasm` must not contain `{STABLE_CARGO_FLAG}` or `cargo +nightly`"
     );
     assert!(
-        build_wasm.contains("cargo build --target wasm32-unknown-unknown")
-            && build_wasm.contains("-p tonband-wasm"),
-        "{PACKAGE_JSON_FILENAME} `scripts.build:wasm` must invoke unified `cargo build --target wasm32-unknown-unknown ... -p tonband-wasm`"
+        build_wasm.contains(BUILD_WASM_SCRIPT_REL) && build_wasm.contains("--mode release"),
+        "{PACKAGE_JSON_FILENAME} `scripts.build:wasm` must delegate to `{BUILD_WASM_SCRIPT_REL} --mode release`"
     );
+
+    let builder_src = read_workspace_file(BUILD_WASM_SCRIPT_REL);
+    assert!(
+        !builder_src.contains(STABLE_CARGO_FLAG) && !builder_src.contains("+nightly"),
+        "{BUILD_WASM_SCRIPT_REL} must use the unified stable toolchain without `{STABLE_CARGO_FLAG}` or `+nightly`"
+    );
+    for required in [
+        "const CARGO_BIN = \"cargo\"",
+        "\"wasm32-unknown-unknown\"",
+        "\"tonband-wasm\"",
+        "\"tona-studio-wasm\"",
+        "CARGO_ENCODED_RUSTFLAGS",
+    ] {
+        assert!(
+            builder_src.contains(required),
+            "{BUILD_WASM_SCRIPT_REL} missing expected unified build token `{required}`"
+        );
+    }
 }

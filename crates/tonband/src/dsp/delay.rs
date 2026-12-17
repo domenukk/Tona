@@ -384,8 +384,8 @@ pub fn mix_buffers_simd(dry: &[f32], wet: &[f32], output: &mut [f32], mix: f32) 
         d_arr.copy_from_slice(&dry[offset..offset + LANES]);
         w_arr.copy_from_slice(&wet[offset..offset + LANES]);
 
-        let d_vec = f32x8::new(d_arr);
-        let w_vec = f32x8::new(w_arr);
+        let d_vec = f32x8::from_array(d_arr);
+        let w_vec = f32x8::from_array(w_arr);
         let result = d_vec * dry_gain_vec + w_vec * mix_vec;
         let out_arr: [f32; LANES] = result.into();
         output[offset..offset + LANES].copy_from_slice(&out_arr);

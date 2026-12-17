@@ -224,9 +224,9 @@ impl LiteEnvelope {
                     && (l0 - self.sustain_level).abs() >= DECAY_SETTLE_THRESHOLD
                 {
                     self.current_level = l7;
-                    return f32x8::new([l0, l1, l2, l3, l4, l5, l6, l7]);
+                    return f32x8::from_array([l0, l1, l2, l3, l4, l5, l6, l7]);
                 }
-                f32x8::new(core::array::from_fn(|_| self.process()))
+                f32x8::from_array(core::array::from_fn(|_| self.process()))
             }
             EnvelopeState::Attack => {
                 let c = self.attack_coef;
@@ -241,9 +241,9 @@ impl LiteEnvelope {
                 let l7 = l6 * c + d;
                 if l7 < 1.0 && l0 < 1.0 {
                     self.current_level = l7;
-                    return f32x8::new([l0, l1, l2, l3, l4, l5, l6, l7]);
+                    return f32x8::from_array([l0, l1, l2, l3, l4, l5, l6, l7]);
                 }
-                f32x8::new(core::array::from_fn(|_| self.process()))
+                f32x8::from_array(core::array::from_fn(|_| self.process()))
             }
             EnvelopeState::Release if !self.is_fade_out => {
                 let c = self.release_coef;
@@ -257,11 +257,11 @@ impl LiteEnvelope {
                 let l7 = l6 * c;
                 if l7 >= ENVELOPE_RELEASE_TAIL_THRESHOLD && l0 >= ENVELOPE_RELEASE_TAIL_THRESHOLD {
                     self.current_level = l7;
-                    return f32x8::new([l0, l1, l2, l3, l4, l5, l6, l7]);
+                    return f32x8::from_array([l0, l1, l2, l3, l4, l5, l6, l7]);
                 }
-                f32x8::new(core::array::from_fn(|_| self.process()))
+                f32x8::from_array(core::array::from_fn(|_| self.process()))
             }
-            _ => f32x8::new(core::array::from_fn(|_| self.process())),
+            _ => f32x8::from_array(core::array::from_fn(|_| self.process())),
         }
     }
 

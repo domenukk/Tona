@@ -385,7 +385,7 @@ fn simd_filters_match_scalar_reference_and_enforce_stereo_mastering_invariants()
     assert_eq!(fast_tanh_f32x4(f32x4::splat(5.0)).to_array()[0], 1.0);
     assert_eq!(fast_tanh_f32x4(f32x4::splat(-5.0)).to_array()[0], -1.0);
     assert_eq!(
-        fast_tanh_f32x4(f32x4::new([
+        fast_tanh_f32x4(f32x4::from_array([
             f32::NAN,
             f32::INFINITY,
             f32::NEG_INFINITY,
@@ -398,7 +398,7 @@ fn simd_filters_match_scalar_reference_and_enforce_stereo_mastering_invariants()
     // M4: Huge finite inputs (f32::MAX) asymptote to knee_start + headroom, never dropping to knee_start.
     let headroom = 0.96_f32 - 0.85_f32;
     let lim = soft_knee_limit_f32x4(
-        f32x4::new([0.5, -0.5, f32::MAX, -f32::MAX]),
+        f32x4::from_array([0.5, -0.5, f32::MAX, -f32::MAX]),
         0.85,
         headroom,
         headroom.recip(),
@@ -434,7 +434,7 @@ fn simd_filters_match_scalar_reference_and_enforce_stereo_mastering_invariants()
     for _ in 0..2_048 {
         let wl = next_bipolar(&mut rng);
         let wr = next_bipolar(&mut rng);
-        let (lp, bp) = simd.process_lp_bp(f32x4::new([wl, wr, wl, wr]));
+        let (lp, bp) = simd.process_lp_bp(f32x4::from_array([wl, wr, wl, wr]));
         let lp_a = lp.to_array();
         let bp_a = bp.to_array();
         let s0 = scalar[0].process_lowpass(wl, scalar[0].a1, scalar[0].a2, scalar[0].a3);

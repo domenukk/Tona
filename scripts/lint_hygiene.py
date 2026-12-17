@@ -30,6 +30,7 @@ from pathlib import Path
 
 from lint_hygiene_codegen import (
     check_dart_protocol_codegen,
+    check_examples_catalog_codegen,
     check_reference_docs_codegen,
     check_sdk_worklet_codegen,
     check_web_embedding_js_codegen,
@@ -48,6 +49,7 @@ from lint_hygiene_dart import (
 )
 from lint_hygiene_rust_md import (
     run_markdown_machine_path_check,
+    run_markdown_relative_link_check,
     run_rust_and_let_ok_check,
     run_rust_attr_and_skip_guard_check,
     run_rust_empty_err_arm_check,
@@ -88,6 +90,7 @@ RUST_DIRS = ["crates/", "firmware/", "tools/"] + (
     ["fuzz/"] if os.path.isdir("fuzz") else []
 )
 TS_DIRS = [
+    "scripts/",
     "src/sdk/",
     "src/worker/",
     "e2e/",
@@ -1121,7 +1124,11 @@ def main() -> int:
                 try:
                     if cand_path.read_text(errors="replace").splitlines() == lines:
                         mark_nolint_consumed(nolint_locations, cand_path, lineno)
-                except OSError:
+                except OSError as err:
+                    print(
+                        f"  ⚠  Skipping unreadable NOLINT file {cand_path}: {err}",
+                        file=sys.stderr,
+                    )
                     continue
         return True
 
@@ -1134,6 +1141,7 @@ def main() -> int:
         or failed
     )
     failed = run_markdown_machine_path_check(REPO_ROOT) or failed
+    failed = run_markdown_relative_link_check(REPO_ROOT) or failed
     failed = run_orphan_rs_check(REPO_ROOT) or failed
     failed = run_canonical_mod_rs_check(REPO_ROOT) or failed
     if is_tona_root:
@@ -1142,23 +1150,21 @@ def main() -> int:
     failed = run_empty_catch_check(nolint_locations) or failed
     failed = run_stale_nolint_check(nolint_locations) or failed
     if is_tona_root:
-        failed = check_dart_multiline_anti_slop(source_files) or failed
-        if check_dart_tabular_figures(source_files):
-            failed = True
-        if check_dart_hairline_borders(source_files):
-            failed = True
-        if check_dart_buttons_dialogs_and_radii(source_files):
-            failed = True
-        if check_dart_daylight_luminance(source_files):
-            failed = True
-        if check_dart_zero_latency_tap(source_files):
-            failed = True
-        if check_dart_bare_dynamic(source_files):
-            failed = True
+        for dart_check in (
+            check_dart_multiline_anti_slop,
+            check_dart_tabular_figures,
+            check_dart_hairline_borders,
+            check_dart_buttons_dialogs_and_radii,
+            check_dart_daylight_luminance,
+            check_dart_zero_latency_tap,
+            check_dart_bare_dynamic,
+        ):
+            failed = dart_check(source_files) or failed
     failed = run_long_file_check(base_root=REPO_ROOT) or failed
     if is_tona_root:
         failed = check_prebuilt_binary_permissions(base_root=REPO_ROOT) or failed
         failed = check_tona_formatting(base_root=REPO_ROOT) or failed
+        failed = check_examples_catalog_codegen() or failed
         failed = run_studio_mock_checks() or failed
         if not no_cargo:
             failed = check_dart_protocol_codegen() or failed

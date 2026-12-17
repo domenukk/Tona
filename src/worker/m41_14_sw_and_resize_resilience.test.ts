@@ -324,7 +324,7 @@ describe('M41.14 sw.ts WASM preload, ignoreVary offline CacheStorage & adaptive 
     };
 
     // Seed ./index.html with Vary: Accept-Encoding, Origin + Origin header (simulating tona-server).
-    const cache = await cacheStorage.open('tona-studio-shell-v15');
+    const cache = await cacheStorage.open('tona-studio-shell-v16');
     await cache.add('./index.html');
 
     // 1. Online fetch with Origin header caches /pkg/tonband_wasm_bg.wasm with Vary: Accept-Encoding, Origin.

@@ -71,7 +71,7 @@ fn step_hiir_down_simd8(
     dn_a0: &mut [f32x8; HIIR_ALLPASS_SECTIONS],
     dn_a1: &mut [f32x8; HIIR_ALLPASS_SECTIONS],
 ) -> f32x8 {
-    const HALF_VEC: f32x8 = f32x8::new([0.5; SIMD_LANES]);
+    const HALF_VEC: f32x8 = f32x8::from_array([0.5; SIMD_LANES]);
     let y0 = step_allpass_4_simd8(in_odd, &HIIR_2X_CAUER4_COEFFS_A0, dn_a0);
     let y1 = step_allpass_4_simd8(in_even, &HIIR_2X_CAUER4_COEFFS_A1, dn_a1);
     (y0 + y1) * HALF_VEC
@@ -153,7 +153,9 @@ fn transpose_8x8(rows: [f32x8; SIMD_LANES]) -> [f32x8; SIMD_LANES] {
 #[inline(always)]
 #[must_use]
 fn pack_time_steps(subs: &[LockstepVoiceSubblock; SIMD_LANES]) -> [f32x8; SUBBLOCK_FRAMES] {
-    transpose_8x8(core::array::from_fn(|lane| f32x8::new(subs[lane].raw_osc)))
+    transpose_8x8(core::array::from_fn(|lane| {
+        f32x8::from_array(subs[lane].raw_osc)
+    }))
 }
 
 #[inline]
@@ -163,7 +165,7 @@ fn filter_8x8_diode(
     simd_coeffs: &DiodeLadderSimd8Coeffs,
     oversample_2x: bool,
 ) -> ([f32x8; SUBBLOCK_FRAMES], [f32x8; SUBBLOCK_FRAMES]) {
-    const HEADROOM_VEC: f32x8 = f32x8::new([DIODE_VOICE_HEADROOM; SIMD_LANES]);
+    const HEADROOM_VEC: f32x8 = f32x8::from_array([DIODE_VOICE_HEADROOM; SIMD_LANES]);
     let in_steps = pack_time_steps(subs);
     bank.prev_in = in_steps[SUBBLOCK_FRAMES - 1];
     if oversample_2x {
@@ -196,7 +198,7 @@ fn filter_8x8_korg35(
     mode: Korg35Mode,
     oversample_2x: bool,
 ) -> ([f32x8; SUBBLOCK_FRAMES], [f32x8; SUBBLOCK_FRAMES]) {
-    const HEADROOM_VEC: f32x8 = f32x8::new([KORG35_VOICE_HEADROOM; SIMD_LANES]);
+    const HEADROOM_VEC: f32x8 = f32x8::from_array([KORG35_VOICE_HEADROOM; SIMD_LANES]);
     let in_steps = pack_time_steps(subs);
     bank.prev_in = in_steps[SUBBLOCK_FRAMES - 1];
     if oversample_2x {
@@ -228,9 +230,9 @@ fn step_svf_lp_simd8(
     v0: f32x8,
     (a1, a2, a3): (f32x8, f32x8, f32x8),
 ) -> f32x8 {
-    const TWO_VEC: f32x8 = f32x8::new([2.0; SIMD_LANES]);
-    const MIN_ST: f32x8 = f32x8::new([-MAX_VOICE_FILTER_STATE_F32; SIMD_LANES]);
-    const MAX_ST: f32x8 = f32x8::new([MAX_VOICE_FILTER_STATE_F32; SIMD_LANES]);
+    const TWO_VEC: f32x8 = f32x8::from_array([2.0; SIMD_LANES]);
+    const MIN_ST: f32x8 = f32x8::from_array([-MAX_VOICE_FILTER_STATE_F32; SIMD_LANES]);
+    const MAX_ST: f32x8 = f32x8::from_array([MAX_VOICE_FILTER_STATE_F32; SIMD_LANES]);
     let v3 = v0 - *ic2eq;
     let v1 = a1.mul_add(*ic1eq, a2 * v3);
     let v2 = *ic2eq + a2.mul_add(*ic1eq, a3 * v3);
@@ -327,29 +329,29 @@ impl LockstepFilterBank {
             korg_simd,
             diode_kernels,
             korg_kernels,
-            svf_ic1: f32x8::new(ic1),
-            svf_ic2: f32x8::new(ic2),
+            svf_ic1: f32x8::from_array(ic1),
+            svf_ic2: f32x8::from_array(ic2),
             up_a0: if oversample_2x {
-                up_a0_arr.map(f32x8::new)
+                up_a0_arr.map(f32x8::from_array)
             } else {
                 [f32x8::ZERO; HIIR_ALLPASS_SECTIONS]
             },
             up_a1: if oversample_2x {
-                up_a1_arr.map(f32x8::new)
+                up_a1_arr.map(f32x8::from_array)
             } else {
                 [f32x8::ZERO; HIIR_ALLPASS_SECTIONS]
             },
             dn_a0: if oversample_2x {
-                dn_a0_arr.map(f32x8::new)
+                dn_a0_arr.map(f32x8::from_array)
             } else {
                 [f32x8::ZERO; HIIR_ALLPASS_SECTIONS]
             },
             dn_a1: if oversample_2x {
-                dn_a1_arr.map(f32x8::new)
+                dn_a1_arr.map(f32x8::from_array)
             } else {
                 [f32x8::ZERO; HIIR_ALLPASS_SECTIONS]
             },
-            prev_in: f32x8::new(prev_in),
+            prev_in: f32x8::from_array(prev_in),
         }
     }
 
@@ -541,9 +543,9 @@ impl PolySynthNode {
                     Some((prev_key, packed)) if *prev_key == key => packed,
                     slot => {
                         let packed = DiodeLadderSimd8Coeffs::from_voice_params_simd8(
-                            f32x8::new(subs.map(|s| s.fc_sub)),
-                            f32x8::new(subs.map(|s| s.k_param)),
-                            f32x8::new(subs.map(|s| s.in_drive)),
+                            f32x8::from_array(subs.map(|s| s.fc_sub)),
+                            f32x8::from_array(subs.map(|s| s.k_param)),
+                            f32x8::from_array(subs.map(|s| s.in_drive)),
                             DEFAULT_BASS_COMP,
                             subs[0].eff_sr_inv,
                         );
@@ -568,7 +570,11 @@ impl PolySynthNode {
                 filter_8x8_svf_lp(
                     bank,
                     subs,
-                    (f32x8::new(a1), f32x8::new(a2), f32x8::new(a3)),
+                    (
+                        f32x8::from_array(a1),
+                        f32x8::from_array(a2),
+                        f32x8::from_array(a3),
+                    ),
                     oversample_2x,
                 )
             }
@@ -584,9 +590,9 @@ impl PolySynthNode {
                     Some((prev_key, packed)) if *prev_key == key => packed,
                     slot => {
                         let packed = Korg35Simd8Coeffs::from_voice_params_simd8(
-                            f32x8::new(subs.map(|s| s.fc_sub)),
-                            f32x8::new(subs.map(|s| s.k_param)),
-                            f32x8::new(subs.map(|s| s.in_drive)),
+                            f32x8::from_array(subs.map(|s| s.fc_sub)),
+                            f32x8::from_array(subs.map(|s| s.k_param)),
+                            f32x8::from_array(subs.map(|s| s.in_drive)),
                             subs[0].eff_sr_inv,
                         );
                         &slot.insert((key, packed)).1
@@ -683,10 +689,10 @@ impl PolySynthNode {
         out_raw: &mut [f32],
         (frame_start, channels): (usize, usize),
     ) {
-        let norm_vec = f32x8::new(core::array::from_fn(|l| subs[l].filter_out_norm));
-        let sat_in_vec = f32x8::new(core::array::from_fn(|l| subs[l].sat_in_scale));
+        let norm_vec = f32x8::from_array(core::array::from_fn(|l| subs[l].filter_out_norm));
+        let sat_in_vec = f32x8::from_array(core::array::from_fn(|l| subs[l].sat_in_scale));
         let scale_in_vec = norm_vec * sat_in_vec;
-        let sat_out_vec = f32x8::new(core::array::from_fn(|l| subs[l].sat_out_scale));
+        let sat_out_vec = f32x8::from_array(core::array::from_fn(|l| subs[l].sat_out_scale));
         let raw_last_arr = (by_time_1[SUBBLOCK_FRAMES - 1] * norm_vec).to_array();
         let out_by_time: [f32x8; SUBBLOCK_FRAMES] = if os_2x {
             let mut dec = [f32x8::ZERO; SUBBLOCK_FRAMES];
@@ -715,7 +721,7 @@ impl PolySynthNode {
                     v.svf_state.last_output = raw_last_arr[lane];
                     v.prev_filter_output = sat_8.as_array()[SUBBLOCK_FRAMES - 1];
                 }
-                let final_8 = sat_8 * f32x8::new(subs[lane].post_amp_gain);
+                let final_8 = sat_8 * f32x8::from_array(subs[lane].post_amp_gain);
                 let (pan_l, pan_r) = stereo_balance_gains(voice_scatter[slot].current_value);
                 sum_l = final_8.mul_add(f32x8::splat(pan_l * POLY_HEADROOM_GAIN), sum_l);
                 sum_r = final_8.mul_add(f32x8::splat(pan_r * POLY_HEADROOM_GAIN), sum_r);
@@ -736,7 +742,7 @@ impl PolySynthNode {
                 v.svf_state.last_output = raw_last_arr[lane];
                 v.prev_filter_output = sat_8.as_array()[SUBBLOCK_FRAMES - 1];
             }
-            let final_8 = (sat_8 * f32x8::new(subs[lane].post_amp_gain)).to_array();
+            let final_8 = (sat_8 * f32x8::from_array(subs[lane].post_amp_gain)).to_array();
             accumulate_mono_8_to_out(
                 out_raw,
                 frame_start,

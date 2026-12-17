@@ -297,7 +297,7 @@ def test_rust_ci_workflow_structure_and_caching() -> None:
         "libusb-1.0-0-dev" not in build_runs
     ), "pure-Rust nusb removes libusb-1.0-0-dev"
     assert (
-        'cargo +nightly fmt --manifest-path "crates/$c/Cargo.toml" --check'
+        'cargo +"${TONA_NIGHTLY_TOOLCHAIN}" fmt --manifest-path "crates/$c/Cargo.toml" --check'
         in build_runs
     )
     assert "scripts/lint_hygiene.py --no-ts" in build_runs
@@ -358,6 +358,31 @@ def test_rust_ci_workflow_structure_and_caching() -> None:
         if isinstance(s, dict) and isinstance(s.get("run"), str)
     )
     assert "flutter build web --wasm --release --no-web-resources-cdn" in rel_web_runs
+
+    # All three workflows pin the exact same nightly toolchain and omit deprecated --pwa-strategy.
+    nightly_pins = {
+        "rust.yml": doc.get("env", {}).get("TONA_NIGHTLY_TOOLCHAIN"),
+        "pages.yml": pages_doc.get("env", {}).get("TONA_NIGHTLY_TOOLCHAIN"),
+        "release.yml": rel_wf.get("env", {}).get("TONA_NIGHTLY_TOOLCHAIN"),
+    }
+    for wf_name, pin in nightly_pins.items():
+        assert isinstance(pin, str) and re.fullmatch(
+            r"nightly-\d{4}-\d{2}-\d{2}", pin
+        ), f"{wf_name} must pin TONA_NIGHTLY_TOOLCHAIN to nightly-YYYY-MM-DD, got {pin!r}"
+    assert (
+        len(set(nightly_pins.values())) == 1
+    ), f"Workflow TONA_NIGHTLY_TOOLCHAIN pins diverged: {nightly_pins}"
+    for wf_name in ("rust.yml", "pages.yml", "release.yml"):
+        wf_text = (REPO_ROOT / ".github" / "workflows" / wf_name).read_text(
+            encoding="utf-8"
+        )
+        assert (
+            "cargo +nightly " not in wf_text
+            and "rustup toolchain install nightly " not in wf_text
+        ), f"{wf_name} contains unpinned floating nightly toolchain reference"
+        assert (
+            "--pwa-strategy" not in wf_text
+        ), f"{wf_name} still passes removed Flutter --pwa-strategy flag"
 
 
 def test_check_dep_table_accepts_string_and_dict_workspace_deps() -> None:
@@ -517,7 +542,7 @@ def test_release_workflow_linux_deps_timeouts_host_fmt_and_web_archive() -> None
     assert "libusb-1.0-0-dev" not in readiness_runs
     assert "libusb-1.0-0-dev" not in publish_runs
     assert (
-        'cargo +nightly fmt --manifest-path "crates/$c/Cargo.toml" --check'
+        'cargo +"${TONA_NIGHTLY_TOOLCHAIN}" fmt --manifest-path "crates/$c/Cargo.toml" --check'
         in readiness_runs
     )
     assert (
@@ -647,25 +672,45 @@ def test_windows_path_leak_scanners_catch_synthetic_paths(tmp_path: Path) -> Non
     assert res.returncode == 0, f"node probe failed: {res.stdout}\n{res.stderr}"
 
 
-def test_build_wasm_fast_is_cross_platform_cmd_exe_safe() -> None:
+def test_all_build_wasm_scripts_are_cross_platform_and_dry_run_cleanly() -> None:
+    import os
+
     pkg = json.loads((REPO_ROOT / "package.json").read_text(encoding="utf-8"))
-    fast_cmd = pkg["scripts"]["build:wasm:fast"]
-    for posix_only_token in ("RUSTFLAGS=", "rm -f", "$HOME", "${"):
-        assert posix_only_token not in fast_cmd, (
-            f"build:wasm:fast contains POSIX-only shell syntax {posix_only_token!r} "
-            "that fails under Windows cmd.exe"
-        )
     npm_bin = shutil.which("npm")
     assert npm_bin is not None
-    res = subprocess.run(
-        [npm_bin, "run", "--silent", "build:wasm:fast", "--", "--dry-run"],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
+    expected_modes = (
+        ("build:wasm", "release", ["tonband-wasm", "tona-studio-wasm"]),
+        ("build:wasm:fast", "fast", ["tonband-wasm", "tona-studio-wasm"]),
+        ("build:wasm:embed", "embed", ["tonband-wasm"]),
+        ("build:wasm:embed:pack", "embed-pack", []),
     )
-    assert res.returncode == 0, f"build:wasm:fast --dry-run failed: {res.stderr}"
-    plan = json.loads(res.stdout.strip())
-    assert plan["crates"] == ["tonband-wasm", "tona-studio-wasm"]
-    assert '--cfg getrandom_backend="wasm_js"' in plan["rustflags"]
-    assert "--remap-path-prefix=" in plan["rustflags"]
+    for script_name, mode, expected_crates in expected_modes:
+        cmd = pkg["scripts"][script_name]
+        for posix_only_token in ("RUSTFLAGS=", "rm -f", "$HOME", "${", "gzip -", "if ["):
+            assert posix_only_token not in cmd, (
+                f"{script_name} contains POSIX-only shell syntax {posix_only_token!r} "
+                "that fails under Windows cmd.exe"
+            )
+        probe_env = {
+            **os.environ,
+            "CARGO_TARGET_DIR": "   ",
+            "CARGO_BUILD_JOBS": "",
+            "BINARYEN_CORES": "  ",
+        }
+        res = subprocess.run(
+            [npm_bin, "run", "--silent", script_name, "--", "--dry-run"],
+            cwd=REPO_ROOT,
+            env=probe_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res.returncode == 0, f"{script_name} --dry-run failed: {res.stderr}"
+        plan = json.loads(res.stdout.strip())
+        assert plan["mode"] == mode
+        assert plan["crates"] == expected_crates
+        assert plan["buildJobs"] == "4"
+        assert plan["binaryenCores"] == "4"
+        assert Path(plan["targetDir"]) == (REPO_ROOT / "target").resolve()
+        assert 'getrandom_backend="wasm_js"' in plan["rustflagsArgs"]
+        assert any(a.startswith("--remap-path-prefix=") for a in plan["rustflagsArgs"])

@@ -662,7 +662,7 @@ pub fn fast_sin_f32x8(x: wide::f32x8) -> wide::f32x8 {
 #[must_use]
 pub fn fast_sin_f32x8(x: wide::f32x8) -> wide::f32x8 {
     let lanes: [f32; 8] = x.into();
-    wide::f32x8::new(lanes.map(fast_sin))
+    wide::f32x8::from_array(lanes.map(fast_sin))
 }
 
 // ── ArcTangent ───────────────────────────────────────────────────────────────
@@ -859,7 +859,7 @@ mod tests {
     #[test]
     fn test_fast_sin_norm_f32x8_accuracy() {
         let phases = [0.0_f32, 0.125, 0.25, 0.5, 0.75, 1.0, 2.375, -0.25];
-        let vec_out = fast_sin_norm_f32x8(wide::f32x8::new(phases)).to_array();
+        let vec_out = fast_sin_norm_f32x8(wide::f32x8::from_array(phases)).to_array();
         for (p, y) in phases.into_iter().zip(vec_out) {
             let expected = fast_sin_norm(p);
             assert!(
@@ -894,7 +894,8 @@ mod tests {
                 f32::INFINITY,
                 f32::NEG_INFINITY,
             ];
-            let simd_out = fast_tan_for_filter_f32x8(wide::f32x8::new(fcs), SR_INV).to_array();
+            let simd_out =
+                fast_tan_for_filter_f32x8(wide::f32x8::from_array(fcs), SR_INV).to_array();
             for (fc, got) in fcs.into_iter().zip(simd_out) {
                 let want = fast_tan_for_filter(fc, SR_INV);
                 assert!(

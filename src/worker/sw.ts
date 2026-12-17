@@ -96,7 +96,7 @@
     };
   }
 
-  const CACHE_NAME = 'tona-studio-shell-v15';
+  const CACHE_NAME = 'tona-studio-shell-v16';
   const COI_QUERY_PARAM = 'coi';
   const COI_QUERY_ENABLED = '1';
   const COI_SW_REL_URL = 'sw.js?coi=1';
@@ -387,6 +387,7 @@
     './main.dart.wasm',
     './manifest.json',
     './version.json',
+    './favicon.ico',
     './favicon.png',
     './favicon.svg',
     './telemetry_decoder.js',
@@ -405,14 +406,12 @@
     './icons/Icon-512.png',
     './icons/Icon-maskable-192.png',
     './icons/Icon-maskable-512.png',
-    './canvaskit/canvaskit.js',
-    './canvaskit/canvaskit.wasm',
-    './canvaskit/chromium/canvaskit.js',
-    './canvaskit/chromium/canvaskit.wasm',
+    // Precache the default Skwasm WasmGC renderer; fallback CanvasKit/skwasm_heavy
+    // engines are cached on demand by the fetch handler to avoid ~18.7 MB of unused
+    // downloads during initial Service Worker install.
     './canvaskit/skwasm.js',
     './canvaskit/skwasm.wasm',
-    './canvaskit/skwasm_heavy.js',
-    './canvaskit/skwasm_heavy.wasm',
+    './assets/assets/examples_catalog.json',
     './assets/AssetManifest.bin',
     './assets/AssetManifest.bin.json',
     './assets/FontManifest.json',

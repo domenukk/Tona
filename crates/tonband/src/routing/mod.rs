@@ -1,3 +1,9 @@
+mod output_matrix;
+
+pub use output_matrix::{
+    HARDWARE_OUTPUT_CHANNELS, MultiChannelOutputMatrix, OutputBusTarget, TrackHardwareRoute,
+};
+
 pub use crate::track::{
     TrackAudibilityResult, TrackAudibilitySpec, TrackAudibilitySummary,
     compute_effective_track_audibility, compute_effective_track_audibility_with_transitions,
@@ -19,14 +25,6 @@ const FADER_MUTE_ACTIVE_THRESHOLD: f32 = 0.5;
 const PRE_FADER_COMPENSATION_EPSILON: f32 = 1.0e-6;
 /// Stereo channel count used for newly allocated bus input buffers.
 const DEFAULT_BUS_STEREO_CHANNELS: usize = 2;
-/// Cue monitor stereo output channel indices (`Outputs 3/4`).
-const CUE_LEFT_CHANNEL: usize = 2;
-const CUE_RIGHT_CHANNEL: usize = 3;
-/// Surround and direct CV base channel offset (`Outputs 5..20`).
-const EXTENDED_BUS_BASE_CHANNEL: usize = 4;
-const DIRECT_CV_INDEX_MASK: usize = 15;
-const SURROUND_5_1_CHANNELS: usize = 6;
-const SURROUND_7_1_CHANNELS: usize = 8;
 
 /// Pre-resolved node-local parameter indices for a channel fader node (computed off-RT).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -667,236 +665,6 @@ impl AudioThreadState {
     }
 }
 
-/// Total number of hardware output channels supported by the multi-channel matrix
-/// (`Master 1/2`, `Cue 3/4`, and `Stems 5..20`).
-pub const HARDWARE_OUTPUT_CHANNELS: usize = 20;
-
-/// Hardware output bus destination for a track or stem.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-pub enum OutputBusTarget {
-    /// Main Master Stereo bus (`Outputs 1/2`, channel indices `0, 1`).
-    MasterStereo,
-    /// Dedicated Cue / Headphone Monitor Stereo bus (`Outputs 3/4`, channel indices `2, 3`).
-    CueMonitorStereo,
-    /// Dedicated Hardware Stereo Stem Pair `0..8` (`Outputs 5/6 .. 19/20`, channel indices `4 + pair*2 .. 6 + pair*2`).
-    HardwareStemPair(u8),
-    /// 5.1 Surround Bed (`Outputs 5..10`, channel indices `4..10`: `L, R, C, LFE, Ls, Rs`).
-    SurroundBed5_1,
-    /// 7.1 Surround Bed (`Outputs 5..12`, channel indices `4..12`: `L, R, C, LFE, Ls, Rs, Lrs, Rrs`).
-    SurroundBed7_1,
-    /// Direct DC-coupled modular CV output channel (`0..16` mapped onto channels `4..20`).
-    DirectCvOut(u8),
-}
-
-impl OutputBusTarget {
-    /// Returns the primary `(left_ch, right_ch)` hardware channel indices (`0..20`) for stereo targets.
-    #[inline]
-    #[must_use]
-    pub const fn stereo_channel_pair(self) -> (usize, usize) {
-        match self {
-            Self::MasterStereo => (0, 1),
-            Self::CueMonitorStereo => (2, 3),
-            Self::HardwareStemPair(pair) => {
-                let p = (pair as usize) & 7;
-                (4 + p * 2, 5 + p * 2)
-            }
-            Self::SurroundBed5_1 | Self::SurroundBed7_1 => (4, 5),
-            Self::DirectCvOut(cv) => {
-                let ch = 4 + ((cv as usize) & 15);
-                (ch, ch)
-            }
-        }
-    }
-}
-
-/// Per-track hardware output routing configuration in `MultiChannelOutputMatrix`.
-#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct TrackHardwareRoute {
-    /// Source track identifier.
-    pub track_id: usize,
-    /// Primary post-fader output bus target.
-    pub target: OutputBusTarget,
-    /// Linear post-fader gain (`0.0 .. 2.0`).
-    pub fader_gain: f32,
-    /// Whether the track's post-fader output is muted.
-    pub muted: bool,
-    /// Whether pre-fader Cue Solo is active (routes pre-fader signal to `Outputs 3/4`).
-    pub cue_solo: bool,
-    /// Pre-fader Cue monitor linear gain (`0.0 .. 2.0`).
-    pub cue_gain: f32,
-}
-
-/// 20-Channel Hardware Output Routing Matrix (`Master 1/2`, `Cue 3/4`, `Stems 5..20`).
-#[derive(Debug, Clone, Default)]
-pub struct MultiChannelOutputMatrix {
-    pub routes: alloc::vec::Vec<TrackHardwareRoute>,
-}
-
-impl MultiChannelOutputMatrix {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self {
-            routes: alloc::vec::Vec::new(),
-        }
-    }
-
-    /// Adds or updates a track's hardware output route.
-    pub fn set_track_route(&mut self, route: TrackHardwareRoute) {
-        if let Some(existing) = self
-            .routes
-            .iter_mut()
-            .find(|r| r.track_id == route.track_id)
-        {
-            *existing = route;
-        } else {
-            self.routes.push(route);
-        }
-    }
-
-    /// Routes a single stereo frame `(pre_fader_l, pre_fader_r)` from `track_id` into
-    /// a 20-channel hardware output frame `hw_frame`.
-    #[inline]
-    pub fn route_track_frame(
-        &self,
-        track_id: usize,
-        pre_fader_l: f32,
-        pre_fader_r: f32,
-        hw_frame: &mut [f32; HARDWARE_OUTPUT_CHANNELS],
-    ) {
-        for route in &self.routes {
-            if route.track_id != track_id {
-                continue;
-            }
-
-            // 1. Pre-fader Cue Solo tap to Outputs 3/4 (channels 2 and 3), independent of channel fader/mute
-            if route.cue_solo {
-                hw_frame[2] += pre_fader_l * route.cue_gain;
-                hw_frame[3] += pre_fader_r * route.cue_gain;
-            }
-
-            // 2. Post-fader main output target
-            if !route.muted && route.fader_gain > 0.0 {
-                let post_l = pre_fader_l * route.fader_gain;
-                let post_r = pre_fader_r * route.fader_gain;
-                match route.target {
-                    OutputBusTarget::DirectCvOut(cv) => {
-                        let ch = 4 + ((cv as usize) & 15);
-                        hw_frame[ch] += post_l;
-                    }
-                    target => {
-                        let (ch_l, ch_r) = target.stereo_channel_pair();
-                        hw_frame[ch_l] += post_l;
-                        hw_frame[ch_r] += post_r;
-                    }
-                }
-            }
-        }
-    }
-
-    /// Mixes multiple stereo track buffers `(track_id, left_slice, right_slice)` into an
-    /// interleaved 20-channel hardware output buffer (`frames * 20` floats).
-    pub fn mix_tracks_block(
-        &self,
-        track_blocks: &[(usize, &[f32], &[f32])],
-        frames: usize,
-        out_interleaved: &mut [f32],
-    ) {
-        let total_samples = frames * HARDWARE_OUTPUT_CHANNELS;
-        for s in out_interleaved.iter_mut().take(total_samples) {
-            *s = 0.0;
-        }
-
-        for frame in 0..frames {
-            let base = frame * HARDWARE_OUTPUT_CHANNELS;
-            if base + HARDWARE_OUTPUT_CHANNELS > out_interleaved.len() {
-                break;
-            }
-            let mut hw_frame = [0.0f32; HARDWARE_OUTPUT_CHANNELS];
-            for &(track_id, left, right) in track_blocks {
-                let l = left.get(frame).copied().unwrap_or(0.0);
-                let r = right.get(frame).copied().unwrap_or(0.0);
-                self.route_track_frame(track_id, l, r, &mut hw_frame);
-            }
-            out_interleaved[base..base + HARDWARE_OUTPUT_CHANNELS].copy_from_slice(&hw_frame);
-        }
-    }
-
-    /// Mixes a single track's audio buffer through `route` directly into an interleaved
-    /// hardware output slice of `hardware_channels` channels per frame with zero allocations.
-    pub fn mix_into_hardware_output(
-        route: TrackHardwareRoute,
-        src_buf: &crate::graph::AudioBuffer,
-        frames: usize,
-        hardware_channels: usize,
-        out_interleaved: &mut [f32],
-    ) {
-        let channels = hardware_channels.max(1);
-        let src_ch = src_buf.channels().max(1);
-        let src_raw = src_buf.as_raw();
-
-        for (frame_idx, out_frame) in out_interleaved
-            .chunks_exact_mut(channels)
-            .take(frames)
-            .enumerate()
-        {
-            let base = frame_idx * src_ch;
-            if base >= src_raw.len() {
-                break;
-            }
-            let pre_l = src_raw[base];
-            let pre_r = if src_ch > 1 && base + 1 < src_raw.len() {
-                src_raw[base + 1]
-            } else {
-                pre_l
-            };
-
-            if route.cue_solo {
-                if CUE_LEFT_CHANNEL < channels {
-                    out_frame[CUE_LEFT_CHANNEL] += pre_l * route.cue_gain;
-                }
-                if CUE_RIGHT_CHANNEL < channels {
-                    out_frame[CUE_RIGHT_CHANNEL] += pre_r * route.cue_gain;
-                }
-            }
-
-            if !route.muted && route.fader_gain > 0.0 {
-                match route.target {
-                    OutputBusTarget::DirectCvOut(cv) => {
-                        let ch = EXTENDED_BUS_BASE_CHANNEL + ((cv as usize) & DIRECT_CV_INDEX_MASK);
-                        if ch < channels {
-                            out_frame[ch] += pre_l * route.fader_gain;
-                        }
-                    }
-                    OutputBusTarget::SurroundBed5_1 | OutputBusTarget::SurroundBed7_1
-                        if src_ch > 2 =>
-                    {
-                        let max_ch = if matches!(route.target, OutputBusTarget::SurroundBed5_1) {
-                            SURROUND_5_1_CHANNELS
-                        } else {
-                            SURROUND_7_1_CHANNELS
-                        };
-                        for c in 0..src_ch.min(max_ch) {
-                            let dst = EXTENDED_BUS_BASE_CHANNEL + c;
-                            if dst < channels && base + c < src_raw.len() {
-                                out_frame[dst] += src_raw[base + c] * route.fader_gain;
-                            }
-                        }
-                    }
-                    target => {
-                        let (ch_l, ch_r) = target.stereo_channel_pair();
-                        if ch_l < channels {
-                            out_frame[ch_l] += pre_l * route.fader_gain;
-                        }
-                        if ch_r < channels {
-                            out_frame[ch_r] += pre_r * route.fader_gain;
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1026,6 +794,81 @@ mod tests {
                     hw_out[base + ch].abs() < 1e-7,
                     "Crosstalk detected on unassigned hardware channel {ch}: {}",
                     hw_out[base + ch]
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_mix_tracks_block_matches_route_track_frame_for_all_targets_and_unequal_slices() {
+        let mut matrix = MultiChannelOutputMatrix::new();
+        matrix.set_track_route(TrackHardwareRoute {
+            track_id: 10,
+            target: OutputBusTarget::MasterStereo,
+            fader_gain: 0.7,
+            muted: false,
+            cue_solo: true,
+            cue_gain: 0.5,
+        });
+        matrix.set_track_route(TrackHardwareRoute {
+            track_id: 11,
+            target: OutputBusTarget::DirectCvOut(3),
+            fader_gain: 1.25,
+            muted: false,
+            cue_solo: false,
+            cue_gain: 0.0,
+        });
+        matrix.set_track_route(TrackHardwareRoute {
+            track_id: 12,
+            target: OutputBusTarget::HardwareStemPair(2),
+            fader_gain: 0.8,
+            muted: true,
+            cue_solo: true,
+            cue_gain: 0.6,
+        });
+        matrix.set_track_route(TrackHardwareRoute {
+            track_id: 13,
+            target: OutputBusTarget::CueMonitorStereo,
+            fader_gain: 0.4,
+            muted: false,
+            cue_solo: false,
+            cue_gain: 0.0,
+        });
+
+        let frames = 12usize;
+        let t10_l = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8];
+        let t10_r = [-0.2, -0.4, -0.6, -0.8, -1.0];
+        let t11_l = [0.25_f32; 12];
+        let t11_r = [0.99_f32; 12];
+        let t12_l = [-0.3_f32; 4];
+        let t12_r = [0.45_f32; 10];
+        let t13_l = [0.5_f32; 12];
+        let t13_r = [-0.5_f32; 12];
+        let blocks: &[(usize, &[f32], &[f32])] = &[
+            (10, &t10_l, &t10_r),
+            (11, &t11_l, &t11_r),
+            (12, &t12_l, &t12_r),
+            (13, &t13_l, &t13_r),
+        ];
+
+        let mut actual = alloc::vec![99.0_f32; frames * HARDWARE_OUTPUT_CHANNELS];
+        matrix.mix_tracks_block(blocks, frames, &mut actual);
+
+        for frame in 0..frames {
+            let mut expected = [0.0_f32; HARDWARE_OUTPUT_CHANNELS];
+            for &(tid, l_slice, r_slice) in blocks {
+                let l = l_slice.get(frame).copied().unwrap_or(0.0);
+                let r = r_slice.get(frame).copied().unwrap_or(0.0);
+                matrix.route_track_frame(tid, l, r, &mut expected);
+            }
+            let base = frame * HARDWARE_OUTPUT_CHANNELS;
+            for ch in 0..HARDWARE_OUTPUT_CHANNELS {
+                let diff = (actual[base + ch] - expected[ch]).abs();
+                assert!(
+                    diff < 1e-6,
+                    "frame={frame} ch={ch} mismatch: actual={} expected={}",
+                    actual[base + ch],
+                    expected[ch]
                 );
             }
         }

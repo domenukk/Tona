@@ -234,22 +234,22 @@ impl TruePeakInterpolator {
                 let (p0_chunks, _) = TRUE_PEAK_PHASES[0].as_chunks::<8>();
                 let (p1_chunks, _) = TRUE_PEAK_PHASES[1].as_chunks::<8>();
                 let (p2_chunks, _) = TRUE_PEAK_PHASES[2].as_chunks::<8>();
-                let w0 = f32x8::new(w_chunks[0]);
-                let w1 = f32x8::new(w_chunks[1]);
-                let w2 = f32x8::new(w_chunks[2]);
-                let w3 = f32x8::new(w_chunks[3]);
-                let acc0 = w0 * f32x8::new(p0_chunks[0])
-                    + w1 * f32x8::new(p0_chunks[1])
-                    + w2 * f32x8::new(p0_chunks[2])
-                    + w3 * f32x8::new(p0_chunks[3]);
-                let acc1 = w0 * f32x8::new(p1_chunks[0])
-                    + w1 * f32x8::new(p1_chunks[1])
-                    + w2 * f32x8::new(p1_chunks[2])
-                    + w3 * f32x8::new(p1_chunks[3]);
-                let acc2 = w0 * f32x8::new(p2_chunks[0])
-                    + w1 * f32x8::new(p2_chunks[1])
-                    + w2 * f32x8::new(p2_chunks[2])
-                    + w3 * f32x8::new(p2_chunks[3]);
+                let w0 = f32x8::from_array(w_chunks[0]);
+                let w1 = f32x8::from_array(w_chunks[1]);
+                let w2 = f32x8::from_array(w_chunks[2]);
+                let w3 = f32x8::from_array(w_chunks[3]);
+                let acc0 = w0 * f32x8::from_array(p0_chunks[0])
+                    + w1 * f32x8::from_array(p0_chunks[1])
+                    + w2 * f32x8::from_array(p0_chunks[2])
+                    + w3 * f32x8::from_array(p0_chunks[3]);
+                let acc1 = w0 * f32x8::from_array(p1_chunks[0])
+                    + w1 * f32x8::from_array(p1_chunks[1])
+                    + w2 * f32x8::from_array(p1_chunks[2])
+                    + w3 * f32x8::from_array(p1_chunks[3]);
+                let acc2 = w0 * f32x8::from_array(p2_chunks[0])
+                    + w1 * f32x8::from_array(p2_chunks[1])
+                    + w2 * f32x8::from_array(p2_chunks[2])
+                    + w3 * f32x8::from_array(p2_chunks[3]);
                 (acc0.reduce_add(), acc1.reduce_add(), acc2.reduce_add())
             }
             #[cfg(not(feature = "simd"))]

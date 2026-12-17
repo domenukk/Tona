@@ -92,8 +92,8 @@ fn step_dual_svf_8x8(
     driven_by_lane: [f32x8; SIMD_LANES],
     amp_by_lane: [f32x8; SIMD_LANES],
 ) -> [f32x8; SIMD_LANES] {
-    const MIN_SVF_VEC: f32x8 = f32x8::new([-MAX_LOCKSTEP_SVF_STATE; SIMD_LANES]);
-    const MAX_SVF_VEC: f32x8 = f32x8::new([MAX_LOCKSTEP_SVF_STATE; SIMD_LANES]);
+    const MIN_SVF_VEC: f32x8 = f32x8::from_array([-MAX_LOCKSTEP_SVF_STATE; SIMD_LANES]);
+    const MAX_SVF_VEC: f32x8 = f32x8::from_array([MAX_LOCKSTEP_SVF_STATE; SIMD_LANES]);
     let driven_by_time = transpose_8x8(driven_by_lane);
     let amp_by_time = transpose_8x8(amp_by_lane);
     let mut out = [f32x8::ZERO; SIMD_LANES];
@@ -333,17 +333,25 @@ impl SynthNode {
             timbres,
             mix_gains,
             filter_mods,
-            left_out_vec: f32x8::new(left_out),
-            right_out_vec: f32x8::new(right_out),
-            mono_out_vec: f32x8::new(mono_out),
+            left_out_vec: f32x8::from_array(left_out),
+            right_out_vec: f32x8::from_array(right_out),
+            mono_out_vec: f32x8::from_array(mono_out),
             lane_alive,
-            s1_ic1: f32x8::new(s1_ic1),
-            s1_ic2: f32x8::new(s1_ic2),
-            s2_ic1: f32x8::new(s2_ic1),
-            s2_ic2: f32x8::new(s2_ic2),
-            stage1_coeffs: (f32x8::new(a1), f32x8::new(a2), f32x8::new(a3)),
-            stage2_coeffs: (f32x8::new(b1), f32x8::new(b2), f32x8::new(b3)),
-            g_vec: f32x8::new(g_arr),
+            s1_ic1: f32x8::from_array(s1_ic1),
+            s1_ic2: f32x8::from_array(s1_ic2),
+            s2_ic1: f32x8::from_array(s2_ic1),
+            s2_ic2: f32x8::from_array(s2_ic2),
+            stage1_coeffs: (
+                f32x8::from_array(a1),
+                f32x8::from_array(a2),
+                f32x8::from_array(a3),
+            ),
+            stage2_coeffs: (
+                f32x8::from_array(b1),
+                f32x8::from_array(b2),
+                f32x8::from_array(b3),
+            ),
+            g_vec: f32x8::from_array(g_arr),
         }
     }
 
@@ -431,8 +439,8 @@ impl SynthNode {
         k1_arr: [f32; SIMD_LANES],
         inv_sr: f32,
     ) {
-        let g = crate::fast_math::fast_tan_for_filter_f32x8(f32x8::new(cutoff_arr), inv_sr);
-        let k1 = f32x8::new(k1_arr);
+        let g = crate::fast_math::fast_tan_for_filter_f32x8(f32x8::from_array(cutoff_arr), inv_sr);
+        let k1 = f32x8::from_array(k1_arr);
         let k2 = f32x8::splat(core::f32::consts::SQRT_2);
         let d1 = f32x8::ONE + g * (g + k1);
         let d2 = f32x8::ONE + g * (g + k2);

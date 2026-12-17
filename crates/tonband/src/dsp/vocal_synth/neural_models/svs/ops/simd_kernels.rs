@@ -71,7 +71,7 @@ pub(in super::super) fn apply_leaky_relu_slice(buf: &mut [f32], neg_slope: f32) 
         let slope = wide::f32x8::splat(neg_slope);
         let (chunks, rem) = buf.as_chunks_mut::<SIMD_LANES>();
         for chunk in chunks {
-            let v = wide::f32x8::new(*chunk);
+            let v = wide::f32x8::from_array(*chunk);
             *chunk = v.simd_lt(zero).select(v * slope, v).to_array();
         }
         for v in rem {
@@ -120,7 +120,7 @@ pub(in super::super) fn copy_leaky_relu_slice(src: &[f32], dst: &mut [f32], neg_
         let (s_chunks, s_rem) = src.as_chunks::<SIMD_LANES>();
         let (d_chunks, d_rem) = dst.as_chunks_mut::<SIMD_LANES>();
         for (&sc, dc) in s_chunks.iter().zip(d_chunks) {
-            let v = wide::f32x8::new(sc);
+            let v = wide::f32x8::from_array(sc);
             *dc = v.simd_lt(zero).select(v * slope, v).to_array();
         }
         for (&sv, dv) in s_rem.iter().zip(d_rem) {

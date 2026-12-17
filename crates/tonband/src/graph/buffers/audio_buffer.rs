@@ -38,7 +38,7 @@ fn slice_all_finite(slice: &[f32]) -> bool {
         let mut non_finite_accum = u32x8::ZERO;
         let (chunks, rem) = words.as_chunks::<8>();
         for &chunk in chunks {
-            let v = u32x8::new(chunk);
+            let v = u32x8::from_array(chunk);
             non_finite_accum |= (v & exp_mask).simd_eq(exp_mask);
         }
         if non_finite_accum != u32x8::ZERO {

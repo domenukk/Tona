@@ -128,7 +128,7 @@ fn test_oscillator_extreme_and_non_finite_modulation_stays_bounded_and_recovers(
     {
         use wide::f32x8;
         let mut lite = crate::dsp::oscillator::LiteOscillator::default();
-        let bad_pw = f32x8::new([
+        let bad_pw = f32x8::from_array([
             f32::NAN,
             f32::INFINITY,
             f32::NEG_INFINITY,

@@ -4,8 +4,18 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from collections.abc import Callable
 from pathlib import Path
+
+
+def _read_lines_or_warn(path: Path) -> list[str] | None:
+    """Read `path` as lines or log an explicit warning to stderr on `OSError`."""
+    try:
+        return path.read_text(errors="replace").splitlines()
+    except OSError as err:
+        print(f"  ⚠  Skipping unreadable file {path}: {err}", file=sys.stderr)
+        return None
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -306,9 +316,8 @@ def run_rust_attr_and_skip_guard_check(
     print(f"=== {name} ===")
     hits: list[str] = []
     for path in source_files_fn(RUST_SCAN_DIRS, {".rs"}):
-        try:
-            lines = path.read_text(errors="replace").splitlines()
-        except OSError:
+        lines = _read_lines_or_warn(path)
+        if lines is None:
             continue
         is_test_file = bool(RUST_TEST_FILE_RE.search(path.as_posix()))
         for lineno, category, text in scan_rust_attr_and_skip_guard_lines(
@@ -360,9 +369,8 @@ def run_rust_empty_err_arm_check(
     print(f"=== {name} ===")
     hits: list[str] = []
     for path in source_files_fn(RUST_SCAN_DIRS, {".rs"}):
-        try:
-            lines = path.read_text(errors="replace").splitlines()
-        except OSError:
+        lines = _read_lines_or_warn(path)
+        if lines is None:
             continue
         for lineno, text in scan_empty_err_arm_lines(lines, is_nolinted_fn):
             hits.append(f"  {path}:{lineno}: {text}")
@@ -388,9 +396,8 @@ def run_rust_and_let_ok_check(
     print(f"=== {name} ===")
     hits: list[str] = []
     for path in source_files_fn(RUST_SCAN_DIRS, {".rs"}):
-        try:
-            lines = path.read_text(errors="replace").splitlines()
-        except OSError:
+        lines = _read_lines_or_warn(path)
+        if lines is None:
             continue
         for lineno, text in scan_and_let_ok_lines(lines, is_nolinted_fn):
             hits.append(f"  {path}:{lineno}: {text}")
@@ -419,9 +426,8 @@ def run_rust_prod_json_macro_check(
     for path in source_files_fn(RUST_SCAN_DIRS, {".rs"}):
         if not _is_rust_prod_src_file(path, base_root):
             continue
-        try:
-            lines = path.read_text(errors="replace").splitlines()
-        except OSError:
+        lines = _read_lines_or_warn(path)
+        if lines is None:
             continue
         for lineno, text in scan_prod_json_object_lines(lines, is_nolinted_fn):
             hits.append(f"  {path}:{lineno}: {text}")
@@ -472,9 +478,8 @@ def run_markdown_machine_path_check(root: Path = REPO_ROOT) -> bool:
     resolved_root = root.resolve()
     hits: list[str] = []
     for md_path in _iter_repo_markdown_files(resolved_root):
-        try:
-            lines = md_path.read_text(errors="replace").splitlines()
-        except OSError:
+        lines = _read_lines_or_warn(md_path)
+        if lines is None:
             continue
         rel_path = (
             md_path.relative_to(resolved_root)
@@ -488,6 +493,81 @@ def run_markdown_machine_path_check(root: Path = REPO_ROOT) -> bool:
             print(hit)
         print(
             "^^^ Never commit machine-specific paths or personal workstation hostnames in Markdown files."
+        )
+        print(f"FAILED CHECK: {name}")
+        return True
+    print("  ✓ clean")
+    return False
+
+
+MD_RELATIVE_LINK_RE = re.compile(r"\]\(([^)#\s]+)(?:#[^)]*)?\)")
+MD_EXTERNAL_LINK_PREFIXES = ("http://", "https://", "mailto:", "file://", "data:")
+MD_LINK_TEMPLATE_CHARS = frozenset("*{}$<>")
+MD_FENCE_PREFIXES = ("```", "~~~")
+MD_INLINE_CODE_RE = re.compile(r"`[^`]+`")
+
+
+def scan_broken_markdown_relative_links(
+    md_path: Path, lines: list[str]
+) -> list[tuple[int, str]]:
+    """Return `(lineno, target)` hits for relative Markdown links whose target does not exist."""
+    hits: list[tuple[int, str]] = []
+    in_fence = False
+    for lineno, line in enumerate(lines, start=1):
+        stripped = line.lstrip()
+        if stripped.startswith(MD_FENCE_PREFIXES):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        cleaned = MD_INLINE_CODE_RE.sub("", line)
+        for match in MD_RELATIVE_LINK_RE.finditer(cleaned):
+            target = match.group(1)
+            if target.startswith(MD_EXTERNAL_LINK_PREFIXES):
+                continue
+            if any(ch in MD_LINK_TEMPLATE_CHARS for ch in target):
+                continue
+            if not (md_path.parent / target).resolve().exists():
+                hits.append((lineno, target))
+    return hits
+
+
+def _iter_active_markdown_docs(root: Path) -> list[Path]:
+    resolved = root.resolve()
+    candidates: list[Path] = []
+    candidates.extend(resolved.glob("*.md"))
+    for subdir in ("docs", "docs/design"):
+        sub_path = resolved / subdir
+        if sub_path.is_dir():
+            candidates.extend(sub_path.glob("*.md"))
+    crates_dir = resolved / "crates"
+    if crates_dir.is_dir():
+        candidates.extend(crates_dir.glob("*/README.md"))
+    return sorted({p for p in candidates if p.is_file() and not p.name.startswith(".")})
+
+
+def run_markdown_relative_link_check(root: Path = REPO_ROOT) -> bool:
+    """Flag broken relative file links in active root, `docs/`, `docs/design/`, and crate READMEs."""
+    name = "Markdown: broken relative links in active docs"
+    print(f"=== {name} ===")
+    resolved_root = root.resolve()
+    hits: list[str] = []
+    for md_path in _iter_active_markdown_docs(resolved_root):
+        lines = _read_lines_or_warn(md_path)
+        if lines is None:
+            continue
+        rel_path = (
+            md_path.relative_to(resolved_root)
+            if md_path.is_relative_to(resolved_root)
+            else md_path
+        )
+        for lineno, target in scan_broken_markdown_relative_links(md_path, lines):
+            hits.append(f"  {rel_path}:{lineno}: broken relative link -> {target}")
+    if hits:
+        for hit in hits:
+            print(hit)
+        print(
+            "^^^ Update broken relative Markdown links after renaming or modularizing files."
         )
         print(f"FAILED CHECK: {name}")
         return True
@@ -612,5 +692,34 @@ def run_rust_md_hygiene_self_test() -> int:
             "❌ Self-test failed: MD_SKIP_DIRS must not skip crates/tonarack/ Markdown files"
         )
         return 1
+
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        tmp_root = Path(tmp_dir)
+        docs_dir = tmp_root / "docs"
+        docs_dir.mkdir()
+        (tmp_root / "present.rs").write_text("// ok\n", encoding="utf-8")
+        probe_md = docs_dir / "guide.md"
+        red_links = scan_broken_markdown_relative_links(
+            probe_md, ["See [broken](../missing.rs) and [ok](../present.rs)."]
+        )
+        if red_links != [(1, "../missing.rs")]:
+            print(f"❌ Self-test expected broken relative link hit, got: {red_links}")
+            return 1
+        green_links = scan_broken_markdown_relative_links(
+            probe_md,
+            [
+                "See [ok](../present.rs) and [ext](https://example.com/x) and `[code](../missing.rs)`.",
+                "```markdown",
+                "[fenced](../missing.rs)",
+                "```",
+            ],
+        )
+        if green_links:
+            print(
+                f"❌ Self-test unexpected broken relative link hit on clean doc: {green_links}"
+            )
+            return 1
 
     return 0

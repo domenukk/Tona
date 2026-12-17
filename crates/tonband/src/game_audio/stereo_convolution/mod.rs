@@ -1007,18 +1007,18 @@ fn ola_flush_simd4(
         .zip(overlap.as_chunks_mut::<4>().0)
         .zip(stage_out.as_chunks_mut::<4>().0)
     {
-        let head = f32x4::new([
+        let head = f32x4::from_array([
             sanitize_finite_zero(a0.re),
             sanitize_finite_zero(a1.re),
             sanitize_finite_zero(a2.re),
             sanitize_finite_zero(a3.re),
         ]);
-        let prev = f32x4::new(*ov4);
+        let prev = f32x4::from_array(*ov4);
         let sum = head + prev;
         let flushed_out = sum.abs().simd_ge(floor).select(sum, zero);
         *out4 = flushed_out.to_array();
 
-        let tail = f32x4::new([
+        let tail = f32x4::from_array([
             sanitize_finite_zero(b0.re),
             sanitize_finite_zero(b1.re),
             sanitize_finite_zero(b2.re),

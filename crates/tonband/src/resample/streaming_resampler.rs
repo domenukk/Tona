@@ -269,7 +269,7 @@ fn dot_product_slice(samples: &[f32], weights: &[f32]) -> f32 {
         let (s_chunks, s_rem) = samples.as_chunks::<8>();
         let (w_chunks, w_rem) = weights.as_chunks::<8>();
         for (s_arr, w_arr) in s_chunks.iter().zip(w_chunks.iter()) {
-            sum_vec += f32x8::new(*s_arr) * f32x8::new(*w_arr);
+            sum_vec += f32x8::from_array(*s_arr) * f32x8::from_array(*w_arr);
         }
         let mut sum = sum_vec.reduce_add();
         for (&s, &w) in s_rem.iter().zip(w_rem.iter()) {

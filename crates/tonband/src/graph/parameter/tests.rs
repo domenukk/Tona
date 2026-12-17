@@ -1,4 +1,5 @@
 use super::*;
+use crate::graph::ProcessContext;
 
 #[test]
 fn test_parameter_smoother_stability() {
@@ -91,6 +92,47 @@ fn test_smoother_sample_rate_awareness() {
              after the same wall-clock time. 48k={}, 96k={}, diff={diff}",
         s48.current_value,
         s96.current_value
+    );
+}
+
+#[test]
+fn test_smoother_fill_ramp_and_advance_by_recover_from_nan_and_match_iterative() {
+    let mut nan_ramp = GraphParameterSmoother::new(0.25);
+    nan_ramp.current_value = f32::NAN;
+    nan_ramp.target_value = 0.75;
+    let mut buf = [0.0_f32; 16];
+    nan_ramp.get_smoothed_buffer(None, 16, &mut buf);
+    assert!(
+        buf.iter()
+            .all(|s| s.is_finite() && (*s - 0.75).abs() < 1e-6)
+    );
+
+    let mut nan_adv = GraphParameterSmoother::new(0.0);
+    nan_adv.current_value = f32::INFINITY;
+    nan_adv.target_value = f32::NAN;
+    nan_adv.advance_by(64);
+    assert_eq!(nan_adv.current_value, 0.0);
+    assert_eq!(nan_adv.target_value, 0.0);
+
+    let mut instant = GraphParameterSmoother::with_time_ms(0.0, 0.0);
+    instant.set_target(0.9);
+    instant.advance_by(32);
+    assert_eq!(instant.current_value, 0.9);
+
+    let mut iterative = GraphParameterSmoother::with_time_ms(0.0, 5.0);
+    iterative.set_sample_rate(48_000.0);
+    iterative.set_target(1.0);
+    let mut closed_form = iterative.clone();
+    for _ in 0..256 {
+        let _val = iterative.next_value();
+    }
+    closed_form.advance_by(256);
+    let err = (iterative.current_value - closed_form.current_value).abs();
+    assert!(
+        err < 1e-3,
+        "O(1) advance_by drifted from iterative stepping: iter={}, closed={}, err={err}",
+        iterative.current_value,
+        closed_form.current_value
     );
 }
 

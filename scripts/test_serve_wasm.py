@@ -133,6 +133,7 @@ def test_subpath_redirect_and_base_href_rewrite_bypass_stale_gzip(
         server.server_close()
         thread.join(timeout=5)
 
+
 @pytest.mark.parametrize("bind_host", ["::", "[::]"])
 def test_dual_stack_ipv6_listener_accepts_both_ipv6_and_ipv4(
     tmp_path: Path, bind_host: str
@@ -154,6 +155,7 @@ def test_dual_stack_ipv6_listener_accepts_both_ipv6_and_ipv4(
         server.shutdown()
         server.server_close()
         thread.join(timeout=5)
+
 
 def test_dual_stack_ipv6_port_zero_falls_back_when_ephemeral_range_exhausted(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch

@@ -545,7 +545,7 @@ impl LadderFilterNode {
                 if v.is_finite() { v } else { 0.0 }
             });
             let out_arr: [f32; SIMD_LANES] = simd_kernel
-                .process_sample(f32x8::new(in_arr), &params.coeffs, mode)
+                .process_sample(f32x8::from_array(in_arr), &params.coeffs, mode)
                 .into();
             raw[base..base + SIMD_LANES].copy_from_slice(&out_arr);
         }

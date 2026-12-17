@@ -295,9 +295,13 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_OUTPUT_PATH,
         help=f"Output catalog JSON path (default: {DEFAULT_OUTPUT_PATH})",
     )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify the existing catalog matches freshly generated output without writing.",
+    )
     args = parser.parse_args(argv)
     entries, shared_files = build_catalog()
-    args.output.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "schema_version": 1,
         "count": len(entries),
@@ -305,6 +309,27 @@ def main(argv: list[str] | None = None) -> int:
         "examples": entries,
     }
     encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
+    if args.check:
+        if not args.output.is_file():
+            print(
+                f"Missing generated examples catalog: {args.output}. "
+                "Run `python3 -B scripts/build_examples_catalog.py` to generate it.",
+                file=sys.stderr,
+            )
+            return 1
+        existing = args.output.read_text(encoding="utf-8")
+        if existing != encoded:
+            print(
+                f"Examples catalog out of date: {args.output} "
+                f"(expected {len(entries)} examples / {len(encoded.encode('utf-8'))} B, "
+                f"found {len(existing.encode('utf-8'))} B). "
+                "Run `python3 -B scripts/build_examples_catalog.py` to regenerate.",
+                file=sys.stderr,
+            )
+            return 1
+        print(f"Examples catalog up to date ({len(entries)} playable examples).")
+        return 0
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(encoded, encoding="utf-8")
     multi_file = sum(1 for e in entries if "workspace_file_refs" in e)
     print(

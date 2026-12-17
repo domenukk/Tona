@@ -640,7 +640,7 @@ fn test_m34_1f_soft_clip_vec_linear_identity_and_scalar_parity() {
 
     // 1. All lanes inside [-0.9, 0.9] (including tiny normal floats < 1e-30 and ±0.0) return bit-exact x
     let linear_lanes = [-0.9_f32, -0.5, -1.0e-32, -0.0, 0.0, 1.0e-32, 0.42, 0.9];
-    let out_lin: [f32; 8] = soft_clip_vec(f32x8::new(linear_lanes)).into();
+    let out_lin: [f32; 8] = soft_clip_vec(f32x8::from_array(linear_lanes)).into();
     for (lane, (&got, &exp)) in out_lin.iter().zip(linear_lanes.iter()).enumerate() {
         assert_eq!(
             got.to_bits(),
@@ -657,7 +657,7 @@ fn test_m34_1f_soft_clip_vec_linear_identity_and_scalar_parity() {
         [-200.0_f32, -0.9, -0.001, 0.0, 0.9, 1.0, 2.5, 100.0],
     ];
     for blk in &mixed_blocks {
-        let vec_out: [f32; 8] = soft_clip_vec(f32x8::new(*blk)).into();
+        let vec_out: [f32; 8] = soft_clip_vec(f32x8::from_array(*blk)).into();
         for (lane, (&x, &y_vec)) in blk.iter().zip(vec_out.iter()).enumerate() {
             let y_scalar = soft_clip(x);
             let diff_scalar = (y_vec - y_scalar).abs();

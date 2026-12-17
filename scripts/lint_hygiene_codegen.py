@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Final
 
@@ -354,3 +355,29 @@ def check_sdk_worklet_codegen() -> bool:
         return False
     finally:
         shutil.rmtree(out_dir, ignore_errors=True)
+
+
+def check_examples_catalog_codegen() -> bool:
+    """Verify `tona/assets/examples_catalog.json` matches repository `.tona` examples."""
+    print("=== Examples catalog (`build_examples_catalog.py --check`) ===")
+    repo_root = Path(__file__).resolve().parent.parent
+    script_path = repo_root / "scripts" / "build_examples_catalog.py"
+    try:
+        res = subprocess.run(
+            [sys.executable, "-B", str(script_path), "--check"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+        )
+    except OSError as err:
+        print(f"  ⚠  Failed to execute build_examples_catalog.py: {err}")
+        return True
+    if res.returncode != 0:
+        if res.stdout:
+            print(res.stdout.strip())
+        if res.stderr:
+            print(res.stderr.strip())
+        return True
+    print(f"  ✓ clean ({res.stdout.strip()})")
+    return False

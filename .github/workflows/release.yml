@@ -19,6 +19,7 @@ env:
   CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_PROFILE_TEST_DEBUG: "0"
   WASM_BINDGEN_CLI_VERSION: "0.2.130"
+  TONA_NIGHTLY_TOOLCHAIN: "nightly-2026-11-25"
   CRATE_PUBLISH_ORDER: >-
     tonband-macros
     vut-derive
@@ -145,10 +146,10 @@ jobs:
             binaryen \
             wabt
 
-      - name: Install Rust targets and nightly rustfmt
+      - name: Install Rust targets and pinned nightly rustfmt
         run: |
           rustup target add wasm32-unknown-unknown thumbv7em-none-eabihf thumbv8m.main-none-eabihf
-          rustup toolchain install nightly --component rustfmt
+          rustup toolchain install "${TONA_NIGHTLY_TOOLCHAIN}" --profile minimal --component rustfmt
 
       - name: Cache Rust dependencies and build artifacts
         uses: Swatinem/rust-cache@v2
@@ -180,9 +181,9 @@ jobs:
         env:
           PYTHONPATH: scripts
         run: |
-          cargo +nightly fmt --check
+          cargo +"${TONA_NIGHTLY_TOOLCHAIN}" fmt --check
           for c in tonband-au-host tonband-clap-host tonband-plugin-host; do
-            cargo +nightly fmt --manifest-path "crates/$c/Cargo.toml" --check
+            cargo +"${TONA_NIGHTLY_TOOLCHAIN}" fmt --manifest-path "crates/$c/Cargo.toml" --check
           done
           cargo run -q -j 4 -p tonalang --bin tona-fmt -- --check crates/tonalang/stdlib crates/tonalang/examples examples
           python3 -B scripts/lint_hygiene.py --self-test
@@ -249,7 +250,7 @@ jobs:
   build-web-bundles:
     name: Build Release Web Bundles
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     needs: verify-release-readiness
     defaults:
       run:
@@ -279,10 +280,10 @@ jobs:
             binaryen \
             wabt
 
-      - name: Install stable and nightly wasm32 toolchains
+      - name: Install stable and pinned nightly wasm32 toolchains
         run: |
           rustup target add wasm32-unknown-unknown
-          rustup toolchain install nightly --component rust-src --target wasm32-unknown-unknown
+          rustup toolchain install "${TONA_NIGHTLY_TOOLCHAIN}" --profile minimal --component rust-src --target wasm32-unknown-unknown
 
       - name: Cache Rust dependencies and build artifacts
         uses: Swatinem/rust-cache@v2
@@ -312,7 +313,7 @@ jobs:
           npm run build:wasm
           npm run build
           just wasm-build-release
-          (cd tona && flutter pub get && flutter build web --wasm --release --no-web-resources-cdn --pwa-strategy=none)
+          (cd tona && flutter pub get && flutter build web --wasm --release --no-web-resources-cdn)
           python3 -B scripts/sync_daw_worker_js.py
           node scripts/finalize_tonband_wasm_pkg.mjs
 
