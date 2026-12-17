@@ -1,6 +1,6 @@
 [package]
 name = "tona-compiler"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 rust-version = "1.97.0"
 license = "MIT OR Apache-2.0"
@@ -19,7 +19,7 @@ all-features = true
 workspace = true
 
 [dependencies]
-audio_engine = { package = "tonband", path = "../tonband", version = "0.2.1", features = [
+audio_engine = { package = "tonband", path = "../tonband", version = "0.2.2", features = [
   "jit",
   "std",
   "all_modules",

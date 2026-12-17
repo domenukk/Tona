@@ -78,7 +78,7 @@ impl SlimmableWaveNet {
                 sample_points.push((i as f64 + 0.5) / (len as f64));
             }
         }
-        sample_points.sort_by(f64::total_cmp);
+        sample_points.sort_unstable_by(f64::total_cmp);
 
         let mut tier_keys: Vec<Vec<usize>> = Vec::new();
         for val in sample_points {

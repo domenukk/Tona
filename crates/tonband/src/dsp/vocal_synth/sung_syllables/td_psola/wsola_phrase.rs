@@ -289,7 +289,7 @@ fn estimate_phrase_yin_f0_track(
     let med_f0 = if f0_vals.is_empty() {
         DEFAULT_MEDIAN_F0_HZ
     } else {
-        f0_vals.sort_by(f32::total_cmp);
+        f0_vals.sort_unstable_by(f32::total_cmp);
         f0_vals[f0_vals.len() / 2]
     };
 
@@ -514,7 +514,7 @@ fn build_smooth_f0_curve(
         let syl_f0 = if vals.is_empty() {
             med_f0
         } else {
-            vals.sort_by(f32::total_cmp);
+            vals.sort_unstable_by(f32::total_cmp);
             vals[vals.len() / 2].clamp(SYL_F0_MIN_MED_RATIO * med_f0, SYL_F0_MAX_MED_RATIO * med_f0)
         };
         syl_med_f0s.push(syl_f0);

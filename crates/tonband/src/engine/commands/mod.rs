@@ -478,6 +478,7 @@ impl AudioThreadState {
                 } else {
                     self.on_transport_stopped_automation();
                 }
+                #[cfg(all(feature = "std", not(any(target_arch = "wasm32", target_os = "none"))))]
                 if self.link_sync.is_enabled() {
                     self.link_sync.publish_local_transport(
                         playing,
@@ -488,19 +489,30 @@ impl AudioThreadState {
             }
             AudioCommand::SetTransportTempo(bpm) => {
                 self.apply_transport_tempo_change(bpm);
+                #[cfg(all(feature = "std", not(any(target_arch = "wasm32", target_os = "none"))))]
                 if self.link_sync.is_enabled() {
                     self.link_sync
                         .publish_local_tempo(f64::from(self.transport.bpm));
                 }
             }
             AudioCommand::SetAbletonLinkEnabled(enabled) => {
-                self.link_sync.set_enabled(enabled);
-                if enabled {
-                    self.link_sync.publish_local_transport(
-                        self.transport.playing,
-                        self.transport.position,
-                        f64::from(self.transport.bpm),
-                    );
+                #[cfg(all(feature = "std", not(any(target_arch = "wasm32", target_os = "none"))))]
+                {
+                    self.link_sync.set_enabled(enabled);
+                    if enabled {
+                        self.link_sync.publish_local_transport(
+                            self.transport.playing,
+                            self.transport.position,
+                            f64::from(self.transport.bpm),
+                        );
+                    }
+                }
+                #[cfg(not(all(
+                    feature = "std",
+                    not(any(target_arch = "wasm32", target_os = "none"))
+                )))]
+                {
+                    _ = enabled;
                 }
             }
             AudioCommand::SetTransportRecording(recording) => {

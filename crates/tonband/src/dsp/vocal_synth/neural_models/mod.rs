@@ -496,7 +496,7 @@ fn monotonize_speech_to_musical_pitch(
     let speaker_median_f0 = if voiced_f0s.is_empty() {
         requested_f0
     } else {
-        voiced_f0s.sort_by(f32::total_cmp);
+        voiced_f0s.sort_unstable_by(f32::total_cmp);
         voiced_f0s[voiced_f0s.len() / 2]
     };
 
@@ -548,7 +548,7 @@ fn monotonize_speech_to_musical_pitch(
                     f0_hist[f0_hist_idx % 3] = f0;
                     f0_hist_idx += 1;
                     let mut sorted = f0_hist;
-                    sorted.sort_by(f32::total_cmp);
+                    sorted.sort_unstable_by(f32::total_cmp);
                     let med_f0 = sorted[1];
                     current_f0 = 0.93 * current_f0 + 0.07 * med_f0;
                     voiced_flag = 1.0;

@@ -2,6 +2,15 @@
 
 All notable changes to this repository are documented in this file.
 
+## [0.2.2] - 2026-12-17
+
+Patch release `0.2.2` for the Tona crate family (`tonband` / `tonalang` / `tona-*` / `tonarack-common` / `tonband` npm SDK; `vut` family unchanged at `0.3.1`), restoring zero-`driftsort` / zero-soft-float `thumbv8m` `no_std` cleanliness and idle feedback silence propagation:
+
+- **Un-gated `tonband::modules::dj_remix_deck` for `no_std` callers:** Removed `#[cfg(feature = "all_modules")]` on `pub mod dj_remix_deck` and `pub use dj_remix_deck::{DjRemixDeckNode, DjRemixDeckState}` (restoring `0.1.0` visibility while keeping `ModuleRegistry` registration behind `all_modules` so `game-audio` still excludes it from registry bloat). Embedded firmware no longer needs to enable `all_modules` (dropping `handle_separate_stems`, `AudioThreadState.arranger` SRAM + per-block `prepare_automation_buffers`, and `~146 KiB` flash overhead).
+- **Eliminated `driftsort_main` (`~4.1 KiB` stack frame) on `thumbv8m` `no_std`:** Replaced `stem_separation::sliding_median`'s per-block heap `Vec` + `sort_by(f32::total_cmp)` with shared fixed-stack `O(1)` insertion sort `sliding_median_perc` (`9 × f32 = 36 B`, reused by `dj_stems`), and converted remaining `no_std`-reachable `sort_by`/`sort_by_key` calls (`graph/transport.rs`, `warp_map.rs`, `plan_builder/compile.rs`, `pitch_detection.rs`, `pitch_lock/yin_and_scales.rs`, `neural_amp/wavenet/slimmable.rs`, `stem_separation/comparison.rs`, `theory/chords.rs`, `vocal_synth/{wsola_phrase,neural_models,svs}`) to `sort_unstable_by` or `O(1)`-stack stable insertion sort (`0` `driftsort_main` globals verified in Thumb-2 assembly with and without `all_modules`).
+- **Eliminated `__aeabi_f2d` in `AudioThreadState::handle_transport_command` on `no_std` / `wasm32` / `target_os = "none"`:** Gated all three `link_sync.publish_local_*` / `f64::from(self.transport.bpm)` calls under `#[cfg(all(feature = "std", not(any(target_arch = "wasm32", target_os = "none"))))]` and marked the non-LAN `LinkTransportSync` stub methods `#[inline(always)]` (`0` soft-float `f64` calls verified in Thumb-2 assembly).
+- **Preserved silence flag in `sanitize_feedback_buffer`:** Avoided calling `as_raw_mut()` (which cleared `silent = true` and scanned every sample) on already-silent feedback buffers and re-marked all-zero/denormal feedback buffers silent to keep downstream silent fast-paths active.
+
 ## [0.2.1] - 2026-12-17
 
 Workspace patch release `0.2.1` (`tonband`, `tonalang`, `tona-*`, `tonarack-common`, and `tonband` npm SDK) alongside **`vut` family `0.3.1`** (`vut-core`, `vut-derive`, `vut`, `vut-audio`).

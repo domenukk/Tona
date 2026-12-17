@@ -62,7 +62,7 @@ pub fn compile_topology_plan(
     let mut definitions: Vec<Option<&NodeDefinition>> = vec![None; slot_count];
     let mut id_to_dense: HashMap<NodeId, DenseNodeId> = HashMap::with_capacity(input.nodes.len());
     let mut sorted_specs: Vec<&TopologyNodeSpec> = input.nodes.iter().collect();
-    sorted_specs.sort_by_key(|spec| spec.dense_id);
+    sorted_specs.sort_unstable_by_key(|spec| spec.dense_id);
 
     let mut all_node_ids = Vec::with_capacity(sorted_specs.len());
     let mut non_clusterable = HashSet::new();

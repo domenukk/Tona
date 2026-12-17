@@ -527,7 +527,7 @@ fn build_suggested_sxs_windows(
         }
     }
 
-    chosen.sort_by_key(|&(start, _)| start);
+    chosen.sort_unstable_by_key(|&(start, _)| start);
     let mut anchor_idx = 0_usize;
     chosen
         .into_iter()
@@ -839,7 +839,7 @@ pub fn compare_master_buffers_by_windows(
         max_sxs_windows,
     );
 
-    bar_reports.sort_by(|a, b| a.bar_score.total_cmp(&b.bar_score));
+    bar_reports.sort_unstable_by(|a, b| a.bar_score.total_cmp(&b.bar_score));
     bar_reports.truncate(MAX_WORST_BARS);
 
     StemComparisonReport {

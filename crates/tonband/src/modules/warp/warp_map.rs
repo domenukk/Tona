@@ -26,11 +26,7 @@ impl PiecewiseWarpMap {
     /// Creates a new `PiecewiseWarpMap` sorted by `timeline_beat`.
     #[must_use]
     pub fn new(mut markers: Vec<PiecewiseWarpMarker>) -> Self {
-        markers.sort_by(|a, b| {
-            a.timeline_beat
-                .partial_cmp(&b.timeline_beat)
-                .unwrap_or(core::cmp::Ordering::Equal)
-        });
+        markers.sort_unstable_by(|a, b| a.timeline_beat.total_cmp(&b.timeline_beat));
         Self { markers }
     }
 
@@ -52,11 +48,8 @@ impl PiecewiseWarpMap {
             return;
         }
         self.markers.push(marker);
-        self.markers.sort_by(|a, b| {
-            a.timeline_beat
-                .partial_cmp(&b.timeline_beat)
-                .unwrap_or(core::cmp::Ordering::Equal)
-        });
+        self.markers
+            .sort_unstable_by(|a, b| a.timeline_beat.total_cmp(&b.timeline_beat));
     }
 
     /// Maps a timeline `beat` to `(exact_source_frame, local_stretch_ratio)` for `(bpm, sample_rate)`.

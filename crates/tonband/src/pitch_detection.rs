@@ -141,7 +141,7 @@ fn find_spectral_peaks(
         }
     }
 
-    peaks.sort_by(|a, b| b.1.total_cmp(&a.1));
+    peaks.sort_unstable_by(|a, b| b.1.total_cmp(&a.1));
     peaks
 }
 

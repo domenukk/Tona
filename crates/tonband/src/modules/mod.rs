@@ -788,9 +788,7 @@ pub mod dj_fx;
 pub use dj_fx::{DjFxNode, DjFxState};
 
 /// DJ remix deck for triggering one-shot samples and loops.
-#[cfg(feature = "all_modules")]
 pub mod dj_remix_deck;
-#[cfg(feature = "all_modules")]
 pub use dj_remix_deck::{DjRemixDeckNode, DjRemixDeckState};
 
 /// DJ freeze effect (beat-repeat / stutter).

@@ -960,7 +960,7 @@ impl PitchLockNode {
         }
 
         if count > 0 {
-            out[..count].sort_by(f32::total_cmp);
+            out[..count].sort_unstable_by(f32::total_cmp);
             return (out, count);
         }
 

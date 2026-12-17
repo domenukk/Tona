@@ -1027,7 +1027,7 @@ fn normalize_and_apply_note_velocities(
     let ref_rms = if frame_rms.is_empty() {
         libm::sqrtf(pcm.iter().map(|&s| s * s).sum::<f32>() / (n as f32)).max(1.0e-4)
     } else {
-        frame_rms.sort_by(f32::total_cmp);
+        frame_rms.sort_unstable_by(f32::total_cmp);
         frame_rms[(frame_rms.len() * VOICED_RMS_PERCENTILE_NUM) / 100].max(1.0e-4)
     };
     let base_gain = (TARGET_UNIT_VEL_VOICED_RMS / ref_rms)

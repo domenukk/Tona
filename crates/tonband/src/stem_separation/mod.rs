@@ -94,6 +94,8 @@ pub const PERC_DETECTOR_HIGHPASS_HZ: f32 = 1100.0;
 pub const ENV_BLOCK_DURATION_SECS: f32 = 0.005;
 /// Half-window radius in 5 ms blocks for percussive median filtering (`4` blocks = `±20 ms`, `45 ms` total window).
 pub const PERC_MEDIAN_RADIUS_BLOCKS: usize = 4;
+/// Fixed stack capacity for the percussive median window (`2 * radius + 1 = 9` blocks).
+pub const PERC_MEDIAN_WINDOW_CAP: usize = 2 * PERC_MEDIAN_RADIUS_BLOCKS + 1;
 /// Ratio of block RMS to local median RMS required to classify energy as a percussive transient.
 pub const TRANSIENT_MEDIAN_RATIO: f32 = 1.42;
 
@@ -336,13 +338,29 @@ pub fn separate_stems_from_file(audio_path: &str, model_path: &str) -> Result<St
     })
 }
 
+/// Computes the sliding median around `index` within `±PERC_MEDIAN_RADIUS_BLOCKS` using a
+/// fixed stack buffer and `O(1)`-stack insertion sort (zero heap allocations and zero
+/// `driftsort_main` stack frames on embedded `no_std` targets).
 #[must_use]
-fn sliding_median(values: &[f32], index: usize, radius: usize) -> f32 {
-    let lo = index.saturating_sub(radius);
-    let hi = (index + radius + 1).min(values.len());
-    let mut scratch: Vec<f32> = values[lo..hi].to_vec();
-    scratch.sort_by(f32::total_cmp);
-    scratch[scratch.len() / 2]
+pub(crate) fn sliding_median_perc(values: &[f32], index: usize) -> f32 {
+    let lo = index.saturating_sub(PERC_MEDIAN_RADIUS_BLOCKS);
+    let hi = (index + PERC_MEDIAN_RADIUS_BLOCKS + 1).min(values.len());
+    let count = hi.saturating_sub(lo).min(PERC_MEDIAN_WINDOW_CAP);
+    if count == 0 {
+        return 0.0;
+    }
+    let mut scratch = [0.0_f32; PERC_MEDIAN_WINDOW_CAP];
+    scratch[..count].copy_from_slice(&values[lo..lo + count]);
+    for i in 1..count {
+        let key = scratch[i];
+        let mut j = i;
+        while j > 0 && scratch[j - 1].total_cmp(&key).is_gt() {
+            scratch[j] = scratch[j - 1];
+            j -= 1;
+        }
+        scratch[j] = key;
+    }
+    scratch[count / 2]
 }
 
 /// Separates a stereo buffer into 4 functional mono stems (`drums`, `bass`, `lead`, `pads`).
@@ -400,7 +418,7 @@ pub fn separate_functional_stems(left: &[f32], right: &[f32], sample_rate: f32) 
     let mut perc_masks = Vec::with_capacity(num_blocks);
     for b in 0..num_blocks {
         let p_curr = block_perc_rms[b];
-        let p_med = sliding_median(&block_perc_rms, b, PERC_MEDIAN_RADIUS_BLOCKS);
+        let p_med = sliding_median_perc(&block_perc_rms, b);
         let perc_excess = (p_curr - TRANSIENT_MEDIAN_RATIO * p_med).max(0.0);
         let p_mask = if p_curr > EPSILON {
             (perc_excess / p_curr).clamp(0.0, 1.0)

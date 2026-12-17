@@ -44,10 +44,17 @@ impl TempoMap {
                 bpm: p.bpm.clamp(MIN_TEMPO_MAP_BPM, MAX_TEMPO_MAP_BPM),
             })
             .collect();
-        cleaned.sort_by(|a, b| {
-            crate::fast_math::f64_partial_cmp_soft_free(a.beat, b.beat)
-                .unwrap_or(core::cmp::Ordering::Equal)
-        });
+        // O(1)-stack stable insertion sort avoids pulling `driftsort_main` (~4 KiB stack) on no_std.
+        for i in 1..cleaned.len() {
+            let mut j = i;
+            while j > 0
+                && crate::fast_math::f64_partial_cmp_soft_free(cleaned[j - 1].beat, cleaned[j].beat)
+                    == Some(core::cmp::Ordering::Greater)
+            {
+                cleaned.swap(j - 1, j);
+                j -= 1;
+            }
+        }
         let mut deduped: Vec<TempoPoint> = Vec::with_capacity(cleaned.len());
         for pt in cleaned {
             if let Some(last) = deduped.last_mut()

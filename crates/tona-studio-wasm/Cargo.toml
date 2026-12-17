@@ -1,6 +1,6 @@
 [package]
 name = "tona-studio-wasm"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 readme = "README.md"
@@ -22,12 +22,12 @@ flm = ["tonalang/flm", "audio_engine/flm"]
 flm-gpu-wgpu = ["flm", "audio_engine/flm-gpu-wgpu", "dep:wasm-bindgen-futures"]
 
 [dependencies]
-tona-studio-core = { path = "../tona-studio-core", version = "0.2.1" }
-tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.2.1", features = [
+tona-studio-core = { path = "../tona-studio-core", version = "0.2.2" }
+tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.2.2", features = [
   "alloc",
   "json",
 ] }
-tonalang = { path = "../tonalang", version = "0.2.1", default-features = false, features = [
+tonalang = { path = "../tonalang", version = "0.2.2", default-features = false, features = [
   "std",
   "all_modules",
   "super-nodes",
@@ -36,7 +36,7 @@ tonalang = { path = "../tonalang", version = "0.2.1", default-features = false, 
   "symphonia",
   "pack-archive",
 ] }
-audio_engine = { package = "tonband", path = "../tonband", version = "0.2.1", default-features = false, features = [
+audio_engine = { package = "tonband", path = "../tonband", version = "0.2.2", default-features = false, features = [
   "std",
   "all_modules",
   "super-nodes",

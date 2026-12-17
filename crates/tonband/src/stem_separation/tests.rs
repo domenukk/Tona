@@ -231,3 +231,14 @@ fn test_sxs_windows_pinpoint_lowest_scoring_span_and_anchors() {
     assert!((worst.ref_start_secs - 6.0).abs() < 0.01);
     assert!((worst.duration_secs - 3.0).abs() < 0.01);
 }
+
+#[test]
+fn sliding_median_perc_computes_exact_window_median_without_heap_sort() {
+    assert!((sliding_median_perc(&[], 0) - 0.0).abs() < f32::EPSILON);
+    let values = [9.0, 1.0, 5.0, 3.0, 7.0, 2.0, 8.0, 4.0, 6.0, 100.0];
+    assert!((sliding_median_perc(&values, 4) - 5.0).abs() < f32::EPSILON);
+    assert!((sliding_median_perc(&values, 0) - 5.0).abs() < f32::EPSILON);
+    assert!((sliding_median_perc(&values, 9) - 6.0).abs() < f32::EPSILON);
+    let with_nan = [1.0, f32::NAN, 2.0, 3.0, 4.0];
+    assert!((sliding_median_perc(&with_nan, 0) - 3.0).abs() < f32::EPSILON);
+}

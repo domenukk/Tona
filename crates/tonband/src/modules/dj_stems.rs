@@ -19,8 +19,8 @@ use crate::stem_separation::Stems;
 #[cfg(feature = "std")]
 use crate::stem_separation::{
     BASS_LOWPASS_CUTOFF_HZ, DEFAULT_STEM_SAMPLE_RATE_HZ, ENV_BLOCK_DURATION_SECS,
-    LEAD_HIGHPASS_CUTOFF_HZ, PERC_DETECTOR_HIGHPASS_HZ, PERC_MEDIAN_RADIUS_BLOCKS,
-    TRANSIENT_MEDIAN_RATIO, UPPER_HIGHPASS_CUTOFF_HZ, separate_stems,
+    LEAD_HIGHPASS_CUTOFF_HZ, PERC_DETECTOR_HIGHPASS_HZ, TRANSIENT_MEDIAN_RATIO,
+    UPPER_HIGHPASS_CUTOFF_HZ, separate_stems, sliding_median_perc,
 };
 
 /// ONNX model path used for background stem separation.
@@ -66,10 +66,6 @@ const SAMPLE_RATE_EPSILON_HZ: f32 = 1.0e-3;
 /// Butterworth Q factor (`1 / sqrt(2)`) for 2nd-order crossover biquads.
 #[cfg(feature = "std")]
 const BUTTERWORTH_Q: f32 = core::f32::consts::FRAC_1_SQRT_2;
-
-/// Stack window capacity for sliding median transient baseline (`2 * radius + 1`).
-#[cfg(feature = "std")]
-const MEDIAN_WINDOW_CAP: usize = 2 * PERC_MEDIAN_RADIUS_BLOCKS + 1;
 
 /// A completed stem separation result from the background thread.
 #[cfg(any(feature = "std", test))]
@@ -159,28 +155,6 @@ impl Drop for BackgroundStemState {
             }
         }
     }
-}
-
-#[cfg(feature = "std")]
-fn stack_sliding_median(values: &[f32], index: usize) -> f32 {
-    let lo = index.saturating_sub(PERC_MEDIAN_RADIUS_BLOCKS);
-    let hi = (index + PERC_MEDIAN_RADIUS_BLOCKS + 1).min(values.len());
-    let mut scratch = [0.0_f32; MEDIAN_WINDOW_CAP];
-    let count = (hi - lo).min(MEDIAN_WINDOW_CAP);
-    if count == 0 {
-        return 0.0;
-    }
-    scratch[..count].copy_from_slice(&values[lo..lo + count]);
-    for i in 1..count {
-        let key = scratch[i];
-        let mut j = i;
-        while j > 0 && scratch[j - 1] > key {
-            scratch[j] = scratch[j - 1];
-            j -= 1;
-        }
-        scratch[j] = key;
-    }
-    scratch[count / 2]
 }
 
 #[cfg(feature = "std")]
@@ -350,7 +324,7 @@ impl StreamingDspStemState {
 
         for b in 0..num_blocks {
             let p_curr = self.block_perc_rms[b];
-            let p_med = stack_sliding_median(&self.block_perc_rms[..num_blocks], b);
+            let p_med = sliding_median_perc(&self.block_perc_rms[..num_blocks], b);
             let perc_excess = (p_curr - TRANSIENT_MEDIAN_RATIO * p_med).max(0.0);
             self.perc_masks[b] = if p_curr > RMS_MASK_EPSILON {
                 (perc_excess / p_curr).clamp(0.0, 1.0)

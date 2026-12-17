@@ -218,27 +218,33 @@ impl LinkTransportSync {
 
 #[cfg(not(all(feature = "std", not(any(target_arch = "wasm32", target_os = "none")))))]
 impl LinkTransportSync {
+    #[inline(always)]
     #[must_use]
     pub const fn new(bpm: f64) -> Self {
         Self { initial_bpm: bpm }
     }
 
+    #[inline(always)]
     pub const fn set_enabled(&mut self, _enabled: bool) {}
 
+    #[inline(always)]
     #[must_use]
     pub const fn is_enabled(&self) -> bool {
         false
     }
 
+    #[inline(always)]
     #[must_use]
     pub const fn peer_count(&self) -> usize {
         0
     }
 
+    #[inline(always)]
     pub const fn publish_local_tempo(&mut self, bpm: f64) {
         self.initial_bpm = bpm;
     }
 
+    #[inline(always)]
     pub const fn publish_local_transport(&mut self, _playing: bool, _beat: f64, bpm: f64) {
         self.initial_bpm = bpm;
     }
@@ -252,6 +258,7 @@ impl LinkTransportSync {
         }
     }
 
+    #[inline(always)]
     pub const fn sync_transport(&mut self, _transport: &mut crate::graph::Transport) {}
 }
 

@@ -1,6 +1,6 @@
 [package]
 name = "tonarack-vut"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 readme = "README.md"
@@ -18,19 +18,19 @@ vut = { version = "0.3.1", path = "../vut" }
 vut-audio = { version = "0.3.1", path = "../vut-audio" }
 bevy_picking = "0.20.1"
 
-tonarack-common = { version = "0.2.1", path = "../tonarack-common" }
+tonarack-common = { version = "0.2.2", path = "../tonarack-common" }
 uuid = "1.29"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-audio_engine = { package = "tonband", version = "0.2.1", path = "../tonband" }
-tonarack = { version = "0.2.1", path = "../tonarack" }
+audio_engine = { package = "tonband", version = "0.2.2", path = "../tonband" }
+tonarack = { version = "0.2.2", path = "../tonarack" }
 rfd = "0.18.0"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-audio_engine = { package = "tonband", version = "0.2.1", path = "../tonband", default-features = false, features = [
+audio_engine = { package = "tonband", version = "0.2.2", path = "../tonband", default-features = false, features = [
   "bevy",
 ] }
-tonarack = { version = "0.2.1", path = "../tonarack", default-features = false }
+tonarack = { version = "0.2.2", path = "../tonarack", default-features = false }
 
 [dev-dependencies]
 vut = { version = "0.3.1", path = "../vut", features = ["test-harness"] }

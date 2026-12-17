@@ -10,14 +10,6 @@ const FEEDBACK_DENORMAL_FLOOR: f32 = 1.0e-20;
 
 #[inline]
 fn sanitize_feedback_buffer(buf: &mut crate::graph::AudioBuffer) {
-    for sample in buf.as_raw_mut() {
-        let s = *sample;
-        *sample = if !s.is_finite() || s.abs() < FEEDBACK_DENORMAL_FLOOR {
-            0.0
-        } else {
-            s.clamp(-FEEDBACK_SAFETY_CEILING, FEEDBACK_SAFETY_CEILING)
-        };
-    }
     if !buf.gain.is_finite() {
         buf.gain = 0.0;
     }
@@ -26,6 +18,23 @@ fn sanitize_feedback_buffer(buf: &mut crate::graph::AudioBuffer) {
     } else {
         0.0
     };
+    if buf.is_silent() {
+        return;
+    }
+    let mut all_zero = true;
+    for sample in buf.as_raw_mut() {
+        let s = *sample;
+        let clean = if !s.is_finite() || s.abs() < FEEDBACK_DENORMAL_FLOOR {
+            0.0
+        } else {
+            all_zero = false;
+            s.clamp(-FEEDBACK_SAFETY_CEILING, FEEDBACK_SAFETY_CEILING)
+        };
+        *sample = clean;
+    }
+    if all_zero {
+        buf.make_silent();
+    }
 }
 
 impl AudioThreadState {
@@ -602,5 +611,43 @@ impl AudioThreadState {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::graph::AudioBufferPool;
+
+    #[test]
+    fn sanitize_feedback_buffer_preserves_silence_and_clamps_outliers() {
+        let mut pool =
+            AudioBufferPool::new_with_profile(crate::buffer_pool::BufferPoolProfile::EmbeddedVoice);
+        let mut silent = pool.get_audio_buffer(16, 2);
+        silent.make_silent();
+        silent.gain = f32::NAN;
+        silent.pan = 4.0;
+        sanitize_feedback_buffer(&mut silent);
+        assert!(
+            silent.is_silent(),
+            "silent feedback buffer must stay silent"
+        );
+        assert!((silent.gain - 0.0).abs() < f32::EPSILON);
+        assert!((silent.pan - 1.0).abs() < f32::EPSILON);
+
+        let mut denorm = pool.get_audio_buffer(16, 1);
+        denorm.as_raw_mut().fill(1.0e-25);
+        sanitize_feedback_buffer(&mut denorm);
+        assert!(
+            denorm.is_silent(),
+            "all-denormal feedback buffer must be re-marked silent"
+        );
+
+        let mut hot = pool.get_audio_buffer(4, 1);
+        hot.as_raw_mut()
+            .copy_from_slice(&[f32::NAN, 120.0, -90.0, 0.5]);
+        sanitize_feedback_buffer(&mut hot);
+        assert!(!hot.is_silent());
+        assert_eq!(hot.as_raw(), &[0.0, 64.0, -64.0, 0.5]);
     }
 }

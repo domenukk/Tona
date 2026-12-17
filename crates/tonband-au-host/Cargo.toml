@@ -86,7 +86,7 @@ empty_enums = "allow"
 
 [package]
 name = "tonband-au-host"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 readme = "README.md"
@@ -100,7 +100,7 @@ workspace = true
 [dependencies]
 log = "0.4"
 crossbeam-channel = "0.5"
-audio_engine = { package = "tonband", path = "../tonband", version = "0.2.1", default-features = false, features = [
+audio_engine = { package = "tonband", path = "../tonband", version = "0.2.2", default-features = false, features = [
   "std",
   "all_modules",
 ] }
@@ -109,10 +109,10 @@ coreaudio-sys = { version = "0.2", default-features = false, features = [
   "audio_unit",
   "audio_toolbox",
 ] }
-tonband-daemon-common = { path = "../tonband-daemon-common", version = "0.2.1" }
+tonband-daemon-common = { path = "../tonband-daemon-common", version = "0.2.2" }
 
 [dev-dependencies]
-tonband-daemon-common = { path = "../tonband-daemon-common", version = "0.2.1" }
+tonband-daemon-common = { path = "../tonband-daemon-common", version = "0.2.2" }
 
 [profile.release]
 opt-level = 3

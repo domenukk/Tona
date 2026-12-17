@@ -1,6 +1,6 @@
 [package]
 name = "tonband"
-version = "0.2.1"
+version = "0.2.2"
 edition = "2024"
 rust-version = "1.93.1"
 license = "MIT OR Apache-2.0"
@@ -61,9 +61,10 @@ convolution-ir = []
 # 3D spatialization: Ambisonics/Atmos nodes, Spatial3dNode, ISO 9613-1 air absorption,
 # dynamic occlusion/cabin-seal LPF, HRTF binaural decoding, and 343 m/s speed-of-sound delay.
 spatial-3d = []
-# Lean AAA game-engine bundle: excludes DAW-only modules (comping, audio_in, sampling_recorder,
-# expression_map_node, visualizer, wfs, groove, tuning_node, pitch_lock, dj_remix_deck,
-# scripting-rhai, serde-typetag, realtime-cpal, symphonia, ogg, flacenc, module-docs).
+# Lean AAA game-engine bundle: excludes DAW-only modules from `ModuleRegistry` (comping, audio_in,
+# sampling_recorder, expression_map_node, visualizer, wfs, groove, tuning_node, pitch_lock,
+# dj_remix_deck [module remains directly importable on `no_std`], scripting-rhai, serde-typetag,
+# realtime-cpal, symphonia, ogg, flacenc, module-docs).
 game-audio = ["std", "simd", "synth-fx", "convolution-ir", "spatial-3d"]
 time-stretch = []
 flm = ["std", "dep:flm-audio"]
@@ -186,7 +187,7 @@ wasm = ["dep:wasm-bindgen"]
 
 [dependencies]
 rhai = { version = "1.27.0", optional = true }
-audio_engine_macros = { package = "tonband-macros", path = "../tonband-macros", version = "=0.2.1" }
+audio_engine_macros = { package = "tonband-macros", path = "../tonband-macros", version = "=0.2.2" }
 
 libm = "0.2"
 uuid = { version = "1.29", default-features = false, features = [

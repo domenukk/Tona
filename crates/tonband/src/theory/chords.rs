@@ -512,7 +512,7 @@ fn resolve_chord_intervals(quality: &str) -> Vec<f64> {
         for tail in peeled_tails.into_iter().rev() {
             apply_chord_tension_tail(&mut intervals, tail);
         }
-        intervals.sort_by(|a, b| a.partial_cmp(b).unwrap_or(core::cmp::Ordering::Equal));
+        intervals.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap_or(core::cmp::Ordering::Equal));
         return intervals;
     }
     lookup_chord_intervals(trimmed).to_vec()
@@ -542,7 +542,7 @@ fn apply_chord_inversion_f64(notes: &mut [f64], inv_count: usize) {
     if inv_count == 0 || notes.is_empty() {
         return;
     }
-    notes.sort_by(|a, b| a.partial_cmp(b).unwrap_or(core::cmp::Ordering::Equal));
+    notes.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap_or(core::cmp::Ordering::Equal));
     let len = notes.len();
     let oct_shifts = (inv_count / len).min(MAX_INVERSION_OCTAVE_SHIFTS);
     let rem = inv_count % len;
@@ -551,7 +551,7 @@ fn apply_chord_inversion_f64(notes: &mut [f64], inv_count: usize) {
         let extra = if idx < rem { SEMITONES_PER_OCTAVE } else { 0.0 };
         *note = (*note + base_shift + extra).min(MAX_MIDI_NOTE_F64);
     }
-    notes.sort_by(|a, b| a.partial_cmp(b).unwrap_or(core::cmp::Ordering::Equal));
+    notes.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap_or(core::cmp::Ordering::Equal));
 }
 
 #[must_use]
@@ -795,7 +795,7 @@ pub fn resolve_chord_notes(chord_str: &str, root_note: &str, scale_name: &str) -
         {
             chord_notes.insert(0, bass_midi);
         }
-        chord_notes.sort_by(|a, b| a.partial_cmp(b).unwrap_or(core::cmp::Ordering::Equal));
+        chord_notes.sort_unstable_by(|a, b| a.partial_cmp(b).unwrap_or(core::cmp::Ordering::Equal));
         apply_chord_inversion_f64(&mut chord_notes, inv_count);
         return chord_notes;
     }
