@@ -50,8 +50,12 @@ const SAMPLE_RATE_PROBE_HZ = 48_000;
 const PROBE_QUANTUM_FRAMES = 128;
 const GZIP_MAX_LEVEL = 9;
 const BROTLI_QUALITY = 9;
+const ENV_SKIP_WASM_GZIP = "TONA_SKIP_WASM_GZIP";
 
 function writeCompressedSidecars(targetPath, bytes) {
+  if (process.env[ENV_SKIP_WASM_GZIP] === "1") {
+    return;
+  }
   writeFileSync(`${targetPath}.gz`, gzipSync(bytes, { level: GZIP_MAX_LEVEL }));
   writeFileSync(
     `${targetPath}.br`,

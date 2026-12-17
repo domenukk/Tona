@@ -1,6 +1,6 @@
 [package]
 name = "tona-studio-core"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.95.0"
 license = "MIT OR Apache-2.0"
@@ -23,10 +23,10 @@ default = ["tonalang"]
 tonalang = ["dep:tonalang"]
 
 [dependencies]
-tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.2.0", default-features = false, features = [
+tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.2.1", default-features = false, features = [
   "alloc",
 ] }
-tonalang = { path = "../tonalang", version = "0.2.0", default-features = false, features = [
+tonalang = { path = "../tonalang", version = "0.2.1", default-features = false, features = [
   "all_modules",
   "super-nodes",
 ], optional = true }
@@ -39,7 +39,7 @@ tracing = { version = "0.1", default-features = false }
 
 [dev-dependencies]
 serde_json = { version = "1.0", features = ["alloc"] }
-tonalang = { path = "../tonalang", version = "0.2.0", default-features = false, features = [
+tonalang = { path = "../tonalang", version = "0.2.1", default-features = false, features = [
   "std",
   "all_modules",
   "super-nodes",

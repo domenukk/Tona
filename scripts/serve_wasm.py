@@ -8,6 +8,7 @@ import errno
 import http.server
 import io
 import ipaddress
+import math
 import mimetypes
 import os
 import posixpath
@@ -108,7 +109,7 @@ def _parse_encoding_weights(
                 except ValueError:
                     valid_q = False
                     break
-                if parsed < 0.0 or parsed > 1.0:
+                if not math.isfinite(parsed) or not (0.0 <= parsed <= 1.0):
                     valid_q = False
                     break
                 q_value = parsed
@@ -352,12 +353,14 @@ def make_handler_class(web_root: Path) -> type[http.server.SimpleHTTPRequestHand
             gz_candidate = Path(f"{target}{GZIP_SUFFIX}")
             has_br = (
                 not is_subpath_index
+                and not br_candidate.is_symlink()
                 and br_candidate.is_file()
                 and br_candidate.resolve().is_relative_to(resolved_root)
                 and br_candidate.stat().st_mtime >= target_mtime
             )
             has_gz = (
                 not is_subpath_index
+                and not gz_candidate.is_symlink()
                 and gz_candidate.is_file()
                 and gz_candidate.resolve().is_relative_to(resolved_root)
                 and gz_candidate.stat().st_mtime >= target_mtime

@@ -78,7 +78,7 @@ static DUMMY_DESCRIPTOR: SyncDescriptor = SyncDescriptor(clap_plugin_descriptor 
     url: c"https://tona.studio".as_ptr(),
     manual_url: c"".as_ptr(),
     support_url: c"".as_ptr(),
-    version: c"0.2.0".as_ptr(),
+    version: concat!(env!("CARGO_PKG_VERSION"), "\0").as_ptr().cast(),
     description: c"Minimal raw clap-sys sine test plugin".as_ptr(),
     features: DUMMY_FEATURES.0.as_ptr(),
 });

@@ -36,21 +36,21 @@ wasm-fast:
     rm -f ./out/tonarack_bg.wasm.gz ./out/tonarack.js.gz ./out/tonarack_bg.wasm.br ./out/tonarack.js.br
     python3 scripts/serve_wasm.py --root .
 
-# Build and serve WASM (Debug, isolated target dir, skips slow gzip -9 and clears stale .gz)
+# Build and serve WASM (Debug, isolated target dir, skips slow compression and clears stale .gz/.br)
 wasm:
     CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}' cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
     wasm-bindgen --out-dir ./out --target web --out-name tonarack {{ wasm_mt_target_dir }}/wasm32-unknown-unknown/debug/tonarack_bin.wasm
     rm -f ./out/tonarack_bg.wasm.gz ./out/tonarack.js.gz ./out/tonarack_bg.wasm.br ./out/tonarack.js.br
     python3 scripts/serve_wasm.py --root .
 
-# Run WASM headless test (isolated target dir, skips slow gzip -9 and clears stale .gz)
+# Run WASM headless test (isolated target dir, skips slow compression and clears stale .gz/.br)
 test-wasm-headless:
     CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}' cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
     wasm-bindgen --out-dir ./out --target web --out-name tonarack {{ wasm_mt_target_dir }}/wasm32-unknown-unknown/debug/tonarack_bin.wasm
     rm -f ./out/tonarack_bg.wasm.gz ./out/tonarack.js.gz ./out/tonarack_bg.wasm.br ./out/tonarack.js.br
     npx playwright test e2e/tonarack_and_tona_browser_screenshots.spec.ts --workers=1
 
-# Build WASM (Release: fat LTO + single CGU + wasm-opt -Oz --converge + gzip -9 per docs/web_bundles.md)
+# Build WASM (Release: fat LTO + single CGU + wasm-opt -Oz --converge + gzip -9 & brotli -9 per docs/web_bundles.md)
 wasm-build-release:
     wasm-opt --version
     wasm-strip --version
@@ -64,7 +64,7 @@ wasm-build-release:
 wasm-release: wasm-build-release
     python3 scripts/serve_wasm.py --root .
 
-# Build wasm-opt + stripped + gzip-compressed WASM SDK and TypeScript web embedding examples
+# Build wasm-opt + stripped + gzip/brotli-compressed WASM SDK and TypeScript web embedding examples
 wasm-embed:
     {{ sandbox }}npm run build:wasm:embed
     npm run build:embed

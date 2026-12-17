@@ -299,8 +299,14 @@ pub fn has_known_asset_extension(clean_path: &str) -> bool {
 struct EncodingWeights {
     brotli_q: Option<f32>,
     gzip_q: Option<f32>,
-    xgzip_q: Option<f32>,
     wildcard_q: Option<f32>,
+}
+
+const fn merge_encoding_weight(slot: &mut Option<f32>, weight: f32) {
+    *slot = Some(match *slot {
+        Some(prev) => prev.max(weight),
+        None => weight,
+    });
 }
 
 impl EncodingWeights {
@@ -344,13 +350,11 @@ impl EncodingWeights {
                 continue;
             }
             if coding.eq_ignore_ascii_case("br") {
-                weights.brotli_q = Some(q);
-            } else if coding.eq_ignore_ascii_case("gzip") {
-                weights.gzip_q = Some(q);
-            } else if coding.eq_ignore_ascii_case("x-gzip") {
-                weights.xgzip_q = Some(q);
+                merge_encoding_weight(&mut weights.brotli_q, q);
+            } else if coding.eq_ignore_ascii_case("gzip") || coding.eq_ignore_ascii_case("x-gzip") {
+                merge_encoding_weight(&mut weights.gzip_q, q);
             } else if coding == "*" {
-                weights.wildcard_q = Some(q);
+                merge_encoding_weight(&mut weights.wildcard_q, q);
             }
         }
         weights
@@ -361,10 +365,7 @@ impl EncodingWeights {
     }
 
     fn effective_gzip_q(self) -> f32 {
-        self.gzip_q
-            .or(self.xgzip_q)
-            .or(self.wildcard_q)
-            .unwrap_or(0.0)
+        self.gzip_q.or(self.wildcard_q).unwrap_or(0.0)
     }
 }
 
@@ -439,14 +440,15 @@ fn verify_and_stat_sidecar(
         Ok(m) => m,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return None,
         Err(err) => {
-            tracing::debug!(path = %sidecar_path.display(), error = %err, "Unable to lstat .gz sidecar");
+            tracing::debug!(path = %sidecar_path.display(), suffix, error = %err, "Unable to lstat static asset sidecar");
             return None;
         }
     };
     if sym_meta.file_type().is_symlink() || !sym_meta.file_type().is_file() {
         tracing::warn!(
             path = %sidecar_path.display(),
-            "Rejected symlink or non-regular .gz static asset sidecar"
+            suffix,
+            "Rejected symlink or non-regular static asset sidecar"
         );
         return None;
     }
@@ -461,7 +463,7 @@ fn verify_and_stat_sidecar(
     let canon_sidecar = match std::fs::canonicalize(&sidecar_path) {
         Ok(p) => p,
         Err(err) => {
-            tracing::warn!(path = %sidecar_path.display(), error = %err, "Failed canonicalizing .gz sidecar");
+            tracing::warn!(path = %sidecar_path.display(), suffix, error = %err, "Failed canonicalizing static asset sidecar");
             return None;
         }
     };
@@ -471,7 +473,8 @@ fn verify_and_stat_sidecar(
         tracing::warn!(
             sidecar = %canon_sidecar.display(),
             parent = %canon_parent.display(),
-            "Rejected .gz sidecar escaping canonical parent directory"
+            suffix,
+            "Rejected static asset sidecar escaping canonical parent directory"
         );
         return None;
     }
@@ -487,7 +490,8 @@ fn verify_and_stat_sidecar(
             tracing::warn!(
                 sidecar = %canon_sidecar.display(),
                 base = %canon_base.display(),
-                "Rejected .gz sidecar escaping canonical static root directory"
+                suffix,
+                "Rejected static asset sidecar escaping canonical static root directory"
             );
             return None;
         }
@@ -495,11 +499,11 @@ fn verify_and_stat_sidecar(
     let canon_meta = match std::fs::symlink_metadata(&canon_sidecar) {
         Ok(m) if !m.file_type().is_symlink() && m.file_type().is_file() => m,
         Ok(_) => {
-            tracing::warn!(path = %canon_sidecar.display(), "Rejected non-regular canonical .gz sidecar");
+            tracing::warn!(path = %canon_sidecar.display(), suffix, "Rejected non-regular canonical static asset sidecar");
             return None;
         }
         Err(err) => {
-            tracing::debug!(path = %canon_sidecar.display(), error = %err, "Unable to stat canonical .gz sidecar");
+            tracing::debug!(path = %canon_sidecar.display(), suffix, error = %err, "Unable to stat canonical static asset sidecar");
             return None;
         }
     };
@@ -510,34 +514,34 @@ fn verify_and_stat_sidecar(
     })
 }
 
-fn read_verified_sidecar_bytes(sc_path: &Path) -> Option<Arc<[u8]>> {
+fn read_verified_sidecar_bytes(sc_path: &Path, suffix: &str) -> Option<Arc<[u8]>> {
     use std::io::Read as _;
     let sym_meta = match std::fs::symlink_metadata(sc_path) {
         Ok(m) if !m.file_type().is_symlink() && m.file_type().is_file() => m,
         Ok(_) => {
-            tracing::warn!(path = %sc_path.display(), "Rejected symlinked .gz sidecar during read");
+            tracing::warn!(path = %sc_path.display(), suffix, "Rejected symlinked static asset sidecar during read");
             return None;
         }
         Err(err) => {
-            tracing::warn!(path = %sc_path.display(), error = %err, "Failed lstat on .gz sidecar before read");
+            tracing::warn!(path = %sc_path.display(), suffix, error = %err, "Failed lstat on static asset sidecar before read");
             return None;
         }
     };
     let mut file = match std::fs::File::open(sc_path) {
         Ok(f) => f,
         Err(err) => {
-            tracing::warn!(path = %sc_path.display(), error = %err, "Failed opening pre-compressed .gz sidecar");
+            tracing::warn!(path = %sc_path.display(), suffix, error = %err, "Failed opening pre-compressed static asset sidecar");
             return None;
         }
     };
     let file_meta = match file.metadata() {
         Ok(m) if m.is_file() => m,
         Ok(_) => {
-            tracing::warn!(path = %sc_path.display(), "Rejected non-regular opened .gz sidecar descriptor");
+            tracing::warn!(path = %sc_path.display(), suffix, "Rejected non-regular opened static asset sidecar descriptor");
             return None;
         }
         Err(err) => {
-            tracing::warn!(path = %sc_path.display(), error = %err, "Failed fstat on opened .gz sidecar");
+            tracing::warn!(path = %sc_path.display(), suffix, error = %err, "Failed fstat on opened static asset sidecar");
             return None;
         }
     };
@@ -545,21 +549,21 @@ fn read_verified_sidecar_bytes(sc_path: &Path) -> Option<Arc<[u8]>> {
     {
         use std::os::unix::fs::MetadataExt as _;
         if sym_meta.dev() != file_meta.dev() || sym_meta.ino() != file_meta.ino() {
-            tracing::warn!(path = %sc_path.display(), "Rejected .gz sidecar due to concurrent inode replacement");
+            tracing::warn!(path = %sc_path.display(), suffix, "Rejected static asset sidecar due to concurrent inode replacement");
             return None;
         }
     }
     #[cfg(not(unix))]
     if sym_meta.len() != file_meta.len() {
-        tracing::warn!(path = %sc_path.display(), "Rejected .gz sidecar due to concurrent size change");
+        tracing::warn!(path = %sc_path.display(), suffix, "Rejected static asset sidecar due to concurrent size change");
         return None;
     }
-    let mut gz = Vec::with_capacity(file_meta.len() as usize);
-    match file.read_to_end(&mut gz) {
-        Ok(_) if !gz.is_empty() => Some(Arc::from(gz)),
+    let mut sidecar_bytes = Vec::with_capacity(file_meta.len() as usize);
+    match file.read_to_end(&mut sidecar_bytes) {
+        Ok(_) if !sidecar_bytes.is_empty() => Some(Arc::from(sidecar_bytes)),
         Ok(_) => None,
         Err(err) => {
-            tracing::warn!(path = %sc_path.display(), error = %err, "Failed reading pre-compressed .gz sidecar");
+            tracing::warn!(path = %sc_path.display(), suffix, error = %err, "Failed reading pre-compressed static asset sidecar");
             None
         }
     }
@@ -634,11 +638,11 @@ fn read_asset_from_disk(path: &Path, stats: &AssetSidecarStats) -> Option<Cached
     let brotli_bytes: Option<Arc<[u8]>> = stats
         .brotli
         .as_ref()
-        .and_then(|sc| read_verified_sidecar_bytes(&sc.path));
+        .and_then(|sc| read_verified_sidecar_bytes(&sc.path, BROTLI_SIDECAR_SUFFIX));
     let sidecar_gzip: Option<Arc<[u8]>> = stats
         .gzip
         .as_ref()
-        .and_then(|sc| read_verified_sidecar_bytes(&sc.path));
+        .and_then(|sc| read_verified_sidecar_bytes(&sc.path, GZIP_SIDECAR_SUFFIX));
     let gzip_bytes = sidecar_gzip.or_else(|| {
         if is_compressible_asset(path) && raw_vec.len() >= MIN_RUNTIME_GZIP_BYTES {
             compress_runtime_gzip(path, &raw_vec)
@@ -819,10 +823,26 @@ mod tests {
         );
         assert!(accepts_gzip_encoding(Some("br, gzip;q=0.4")));
         assert!(!accepts_gzip_encoding(Some("br, gzip;q=0")));
+        assert_eq!(
+            select_content_encoding(Some("br;q=0.9, br;q=0.2, gzip;q=0.5"), true, true),
+            ContentEncoding::Brotli
+        );
+        assert_eq!(
+            select_content_encoding(Some("gzip;q=0.2, x-gzip;q=0.9, br;q=0.5"), true, true),
+            ContentEncoding::Gzip
+        );
+        assert_eq!(
+            select_content_encoding(Some("br;q=NaN, br;q=0.5"), true, false),
+            ContentEncoding::Brotli
+        );
+        assert_eq!(
+            select_content_encoding(Some("br;q=inf, gzip;q=0.4"), true, true),
+            ContentEncoding::Gzip
+        );
     }
 
     #[test]
-    fn cache_loads_fresh_brotli_sidecar_and_tracks_weight() {
+    fn cache_loads_fresh_brotli_sidecar_and_rejects_symlinks() {
         let dir = tempfile::tempdir().expect("tempdir");
         let wasm = dir.path().join("engine.wasm");
         let br = dir.path().join("engine.wasm.br");
@@ -835,5 +855,22 @@ mod tests {
             .expect("load cached asset");
         assert_eq!(loaded.brotli_bytes.as_deref(), Some(b"br-bytes".as_slice()));
         assert!(loaded.cached_byte_weight() >= loaded.raw_bytes.len() + b"br-bytes".len());
+
+        #[cfg(unix)]
+        {
+            let secret = dir.path().join("secret.bin");
+            let sym_wasm = dir.path().join("sym.wasm");
+            std::fs::write(&secret, b"do-not-serve").expect("write secret");
+            std::fs::write(&sym_wasm, b"\0asm\x01\0\0\0sym").expect("write sym wasm");
+            std::os::unix::fs::symlink(&secret, dir.path().join("sym.wasm.br"))
+                .expect("create br symlink");
+            let sym_loaded = cache
+                .load_or_cache_under_base(Some(dir.path()), &sym_wasm)
+                .expect("load sym asset");
+            assert!(
+                sym_loaded.brotli_bytes.is_none(),
+                "symlinked .br sidecar must be rejected"
+            );
+        }
     }
 }

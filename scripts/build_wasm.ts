@@ -387,10 +387,12 @@ function packEmbedBundle(
     optimizeAndStripWasm(plan, embedBgPath);
   }
 
-  if (!reusedSidecars) {
-    writeCompressedSidecars(embedBgPath);
+  if (!plan.skipGzip) {
+    if (!reusedSidecars) {
+      writeCompressedSidecars(embedBgPath);
+    }
+    writeCompressedSidecars(path.join(plan.embedOutDir, TONBAND_WASM_JS));
   }
-  writeCompressedSidecars(path.join(plan.embedOutDir, TONBAND_WASM_JS));
   execFileSync(
     process.execPath,
     [path.join(plan.repoRoot, FINALIZE_SCRIPT_REL)],

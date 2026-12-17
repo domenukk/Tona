@@ -717,7 +717,7 @@ dependencies = [
 
 [[package]]
 name = "tonband"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64",
  "bytemuck",
@@ -745,7 +745,7 @@ dependencies = [
 
 [[package]]
 name = "tonband-clap-host"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "clap-sys",
  "crossbeam-channel",
@@ -756,7 +756,7 @@ dependencies = [
 
 [[package]]
 name = "tonband-macros"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",

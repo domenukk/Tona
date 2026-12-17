@@ -212,6 +212,14 @@ def test_brotli_and_gzip_sidecar_negotiation(tmp_path: Path) -> None:
         select_content_encoding("br;q=0, gzip;q=0", has_brotli=True, has_gzip=True)
         is None
     )
+    assert (
+        select_content_encoding("br;q=nan, br;q=0.5", has_brotli=True, has_gzip=False)
+        == "br"
+    )
+    assert (
+        select_content_encoding("br;q=inf, gzip;q=0.4", has_brotli=True, has_gzip=True)
+        == "gzip"
+    )
 
     raw_wasm = b"\x00asm\x01\x00\x00\x00raw-payload"
     gz_wasm = gzip.compress(raw_wasm)
@@ -243,6 +251,19 @@ def test_brotli_and_gzip_sidecar_negotiation(tmp_path: Path) -> None:
             conn.request(
                 "GET", "/engine.wasm", headers={"Accept-Encoding": "br;q=0, gzip;q=0"}
             )
+            resp = conn.getresponse()
+            assert resp.status == 200
+            assert resp.getheader("Content-Encoding") is None
+            assert resp.read() == raw_wasm
+
+            # Symlinked .br / .gz sidecars must never be served.
+            secret = tmp_path / "secret.bin"
+            secret.write_bytes(b"secret-sidecar-target")
+            sym_asset = tmp_path / "sym.wasm"
+            sym_asset.write_bytes(raw_wasm)
+            (tmp_path / "sym.wasm.br").symlink_to(secret)
+            (tmp_path / "sym.wasm.gz").symlink_to(secret)
+            conn.request("GET", "/sym.wasm", headers={"Accept-Encoding": "br, gzip"})
             resp = conn.getresponse()
             assert resp.status == 200
             assert resp.getheader("Content-Encoding") is None

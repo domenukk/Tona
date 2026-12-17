@@ -845,7 +845,7 @@ dependencies = [
 
 [[package]]
 name = "tonband"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64",
  "bytemuck",
@@ -873,7 +873,7 @@ dependencies = [
 
 [[package]]
 name = "tonband-au-host"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "coreaudio-sys",
  "crossbeam-channel",
@@ -884,11 +884,11 @@ dependencies = [
 
 [[package]]
 name = "tonband-daemon-common"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "tonband-macros"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "proc-macro-crate",
  "proc-macro2",

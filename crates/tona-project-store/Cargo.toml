@@ -1,6 +1,6 @@
 [package]
 name = "tona-project-store"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.95.0"
 license = "MIT OR Apache-2.0"
@@ -19,12 +19,12 @@ all-features = true
 workspace = true
 
 [dependencies]
-tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.2.0", features = [
+tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.2.1", features = [
   "std",
   "alloc",
   "json",
 ] }
-tona-studio-core = { path = "../tona-studio-core", version = "0.2.0" }
+tona-studio-core = { path = "../tona-studio-core", version = "0.2.1" }
 crc32fast = "1.5"
 serde = { version = "1.0", features = ["derive", "alloc"] }
 serde_json = { version = "1.0", features = ["alloc"] }

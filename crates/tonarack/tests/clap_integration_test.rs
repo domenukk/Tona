@@ -39,7 +39,7 @@ static TEST_HOST: clap_host = clap_host {
     name: c"Tona Test Host".as_ptr(),
     vendor: c"Tona".as_ptr(),
     url: c"https://tona.studio".as_ptr(),
-    version: c"0.2.0".as_ptr(),
+    version: concat!(env!("CARGO_PKG_VERSION"), "\0").as_ptr().cast(),
     get_extension: Some(noop_get_extension),
     request_restart: Some(noop_host_cb),
     request_process: Some(noop_host_cb),

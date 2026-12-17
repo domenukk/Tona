@@ -390,7 +390,7 @@ checksum = "fb5dfbc6d8d2675589ccbe4d0fd61df2419075625f8c1a62325e718e2b0049f9"
 
 [[package]]
 name = "aot_test_runner"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "cc",
  "tonband",
@@ -4217,14 +4217,14 @@ checksum = "9bda8e21c04aca2ae33ffc2fd8c23134f3cac46db123ba97bd9d3f3b8a4a85e1"
 
 [[package]]
 name = "dummy_clap"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "clap-sys",
 ]
 
 [[package]]
 name = "dummy_vst3"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "dunce"
@@ -4266,7 +4266,7 @@ dependencies = [
 
 [[package]]
 name = "e2e_tests"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "crossbeam-channel",
  "serde_anymap",
@@ -12275,7 +12275,7 @@ checksum = "009dbb7700f11c55ef83aebbe4c0e9cf1f1ac0844bd8d6f00dc38f302026e13a"
 
 [[package]]
 name = "tona-compiler"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "cranelift",
  "cranelift-codegen",
@@ -12291,7 +12291,7 @@ dependencies = [
 
 [[package]]
 name = "tona-project-store"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "crc32fast",
  "fs2",
@@ -12308,7 +12308,7 @@ dependencies = [
 
 [[package]]
 name = "tona-studio-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -12319,7 +12319,7 @@ dependencies = [
 
 [[package]]
 name = "tona-studio-native"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "cpal 0.18.2",
  "crossbeam-channel",
@@ -12339,7 +12339,7 @@ dependencies = [
 
 [[package]]
 name = "tona-studio-protocol"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "postcard",
  "serde",
@@ -12348,7 +12348,7 @@ dependencies = [
 
 [[package]]
 name = "tona-studio-wasm"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "js-sys",
  "postcard",
@@ -12367,7 +12367,7 @@ dependencies = [
 
 [[package]]
 name = "tona-video"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bytemuck",
  "gif",
@@ -12385,7 +12385,7 @@ dependencies = [
 
 [[package]]
 name = "tonalang"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "ab_glyph",
  "agy-bridge",
@@ -12437,14 +12437,14 @@ dependencies = [
 
 [[package]]
 name = "tonalang_test_support"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "tonalang",
 ]
 
 [[package]]
 name = "tonarack"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "baseview",
  "bevy",
@@ -12510,7 +12510,7 @@ dependencies = [
 
 [[package]]
 name = "tonarack-common"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bevy",
  "bevy_state",
@@ -12518,7 +12518,7 @@ dependencies = [
 
 [[package]]
 name = "tonarack-vut"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bevy",
  "bevy_camera",
@@ -12535,7 +12535,7 @@ dependencies = [
 
 [[package]]
 name = "tonband"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "alsa",
  "base64 0.23.1",
@@ -12600,11 +12600,11 @@ dependencies = [
 
 [[package]]
 name = "tonband-daemon-common"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "tonband-macros"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "proc-macro-crate 3.5.0",
  "proc-macro2",
@@ -12615,7 +12615,7 @@ dependencies = [
 
 [[package]]
 name = "tonband-wasm"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -12628,7 +12628,7 @@ dependencies = [
 
 [[package]]
 name = "topology-export"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -13488,7 +13488,7 @@ dependencies = [
 
 [[package]]
 name = "vut"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "accesskit",
  "arboard",
@@ -13510,7 +13510,7 @@ dependencies = [
 
 [[package]]
 name = "vut-audio"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "bevy",
  "bevy_camera",
@@ -13535,7 +13535,7 @@ dependencies = [
 
 [[package]]
 name = "vut-core"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "accesskit",
  "glam",
@@ -13554,7 +13554,7 @@ dependencies = [
 
 [[package]]
 name = "vut-derive"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "proc-macro2",
  "quote",

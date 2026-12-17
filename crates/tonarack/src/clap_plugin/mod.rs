@@ -137,7 +137,7 @@ static TONARACK_CLAP_DESCRIPTOR: SyncDescriptor = SyncDescriptor(clap_plugin_des
     url: c"https://tona.studio".as_ptr(),
     manual_url: c"https://tona.studio/manual".as_ptr(),
     support_url: c"https://tona.studio/support".as_ptr(),
-    version: c"0.2.0".as_ptr(),
+    version: concat!(env!("CARGO_PKG_VERSION"), "\0").as_ptr().cast(),
     description: c"Modular synthesizer and audio plugin".as_ptr(),
     features: TONARACK_CLAP_FEATURES.0.as_ptr(),
 });

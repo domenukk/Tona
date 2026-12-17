@@ -161,6 +161,80 @@ async fn m40_1_wasm_static_serving_emits_strong_etag_no_cache_and_304_not_modifi
         .expect("read br wasm body");
     assert_eq!(br_body, fake_br);
 
+    // 4c. Matching `"{sha}-br"` (with `W/` weak form) on `Accept-Encoding: br, gzip` -> 304 (0 B).
+    let mut br_warm_hdrs = HeaderMap::new();
+    br_warm_hdrs.insert("Accept-Encoding", "br, gzip".parse().expect("br, gzip"));
+    br_warm_hdrs.insert(
+        "If-None-Match",
+        format!("W/{expected_br_etag}")
+            .parse()
+            .expect("weak br etag"),
+    );
+    let br_warm_resp = handle_static_or_not_found(
+        &br_warm_hdrs,
+        "/tona_studio_wasm_bg.wasm",
+        false,
+        dir.path(),
+        StaticDirOrigin::ExplicitCli,
+    );
+    assert_eq!(br_warm_resp.status().as_u16(), 304);
+    assert_eq!(
+        header_str(br_warm_resp.headers(), "ETag"),
+        Some(expected_br_etag.as_str())
+    );
+    let br_304_body = read_request_body_bytes(&empty_hdrs, br_warm_resp.into_body(), 1024, None)
+        .await
+        .expect("read br 304 body");
+    assert!(br_304_body.is_empty(), "brotli 304 must have 0 body bytes");
+
+    // 4d. Cross-representation: sending `"{sha}-br"` ETag to gzip-only request -> 200 gzip.
+    let mut gz_with_br_etag = HeaderMap::new();
+    gz_with_br_etag.insert("Accept-Encoding", "gzip".parse().expect("gzip"));
+    gz_with_br_etag.insert(
+        "If-None-Match",
+        expected_br_etag.parse().expect("br etag on gzip req"),
+    );
+    let gz_cross_resp = handle_static_or_not_found(
+        &gz_with_br_etag,
+        "/tona_studio_wasm_bg.wasm",
+        false,
+        dir.path(),
+        StaticDirOrigin::ExplicitCli,
+    );
+    assert_eq!(gz_cross_resp.status().as_u16(), 200);
+    assert_eq!(
+        header_str(gz_cross_resp.headers(), "Content-Encoding"),
+        Some("gzip")
+    );
+    assert_eq!(
+        header_str(gz_cross_resp.headers(), "ETag"),
+        Some(expected_gz_etag.as_str())
+    );
+    let gz_cross_body = read_request_body_bytes(&empty_hdrs, gz_cross_resp.into_body(), 1024, None)
+        .await
+        .expect("read cross-rep gz body");
+    assert_eq!(gz_cross_body, fake_gz);
+
+    // 4e. Cross-representation: sending `"{sha}-br"` ETag to identity request -> 200 raw.
+    let mut id_with_br_etag = HeaderMap::new();
+    id_with_br_etag.insert(
+        "If-None-Match",
+        expected_br_etag.parse().expect("br etag on identity req"),
+    );
+    let id_br_resp = handle_static_or_not_found(
+        &id_with_br_etag,
+        "/tona_studio_wasm_bg.wasm",
+        false,
+        dir.path(),
+        StaticDirOrigin::ExplicitCli,
+    );
+    assert_eq!(id_br_resp.status().as_u16(), 200);
+    assert_eq!(header_str(id_br_resp.headers(), "Content-Encoding"), None);
+    assert_eq!(
+        header_str(id_br_resp.headers(), "ETag"),
+        Some(expected_etag_v2.as_str())
+    );
+
     // Multi-header + multi-ETag + `W/` weak prefix with `Accept-Encoding: gzip` -> 304 (0 bytes).
     let mut gz_warm_hdrs = HeaderMap::new();
     gz_warm_hdrs.append("Accept-Encoding", "deflate".parse().expect("deflate"));

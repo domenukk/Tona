@@ -1,6 +1,6 @@
 [package]
 name = "tonalang"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.95.0"
 license = "MIT OR Apache-2.0"
@@ -185,7 +185,7 @@ dev-tools = []
 wasm = ["wasm-bindgen", "serde-wasm-bindgen", "getrandom/wasm_js"]
 
 [dependencies]
-tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.2.0", default-features = false, features = [
+tona-studio-protocol = { path = "../tona-studio-protocol", version = "0.2.1", default-features = false, features = [
   "alloc",
 ] }
 serde = { version = "1.0", default-features = false, features = [
@@ -202,7 +202,7 @@ rtrb = { version = "0.4", default-features = false }
 spin = "0.12.3"
 fast_rands = { version = "0.16.1", default-features = false }
 libm = { version = "0.2", default-features = false }
-audio_engine = { package = "tonband", path = "../tonband", version = "0.2.0", default-features = false, features = [
+audio_engine = { package = "tonband", path = "../tonband", version = "0.2.1", default-features = false, features = [
   "std",
   "fundsp-drums",
 ] }
@@ -264,7 +264,7 @@ png = { version = "0.18", optional = true }
 ab_glyph = { version = "0.2", optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-tona-video = { path = "../tona-video", version = "0.2.0", optional = true }
+tona-video = { path = "../tona-video", version = "0.2.1", optional = true }
 # Resumable, SHA-256-verified Hugging Face Hub downloader for optional neural vocal models.
 flm-get = { version = "0.2.2", optional = true }
 # OS hostname call (`gethostname` / `GetComputerNameExW`) for `tona-server` same-origin trust.

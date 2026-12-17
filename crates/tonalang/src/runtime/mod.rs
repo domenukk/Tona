@@ -111,9 +111,10 @@ pub use sampler_loader::{
 };
 #[cfg(feature = "std")]
 pub use static_assets::{
-    CachedStaticAsset, MAX_STATIC_ASSET_CACHE_BYTES, StaticAssetCache, has_known_asset_extension,
-    is_compressible_asset, load_or_cache_static_asset, mime_type_for_path,
-    resolve_verified_file_under_base, sanitize_static_rel_path,
+    CachedStaticAsset, ContentEncoding, MAX_STATIC_ASSET_CACHE_BYTES, StaticAssetCache,
+    has_known_asset_extension, is_compressible_asset, load_or_cache_static_asset,
+    mime_type_for_path, resolve_verified_file_under_base, sanitize_static_rel_path,
+    select_content_encoding,
 };
 
 /// MIDI note that selects slice 0 on a sampler node.

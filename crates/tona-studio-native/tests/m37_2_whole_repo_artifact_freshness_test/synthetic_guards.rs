@@ -273,12 +273,18 @@ fn guards_reject_synthetic_custom_section_byte_drift_and_stale_mtime() {
             REQUIRED_FRESH_WEB_AND_SDK_ARTIFACTS_REL.contains(&gz_rel),
             "{gz_rel}"
         );
+        let br_rel = format!("{raw_rel}{BROTLI_SUFFIX}");
+        assert!(
+            REQUIRED_FRESH_WEB_AND_SDK_ARTIFACTS_REL.contains(&br_rel.as_str()),
+            "{br_rel}"
+        );
     }
     for sdk_rel in [
         "examples/web_embedding/pkg/tonband_wasm.node.mjs",
         "examples/web_embedding/pkg/tonband_wasm.node.d.mts",
         "examples/web_embedding/pkg/worklet.mjs",
         "examples/web_embedding/pkg/worklet.d.mts",
+        "examples/web_embedding/pkg/worklet.mjs.br",
         "examples/web_embedding/pkg/worklet.mjs.gz",
     ] {
         assert!(
@@ -286,6 +292,35 @@ fn guards_reject_synthetic_custom_section_byte_drift_and_stale_mtime() {
             "{sdk_rel}"
         );
     }
+    // 5b. Brotli verifier must reject corrupt streams and accept valid compressed sidecars.
+    let br_raw = dir.path().join("probe_br.js");
+    let br_file = dir.path().join("probe_br.js.br");
+    fs::write(&br_raw, b"export const ok = true;\n").expect("write brotli probe raw");
+    fs::write(&br_file, b"not-valid-brotli").expect("write corrupt brotli probe");
+    let br_err =
+        verify_brotli_pair(&br_raw, &br_file).expect_err("corrupt .br sidecar must be rejected");
+    assert!(
+        br_err.contains("brotli round-trip verification failed"),
+        "expected brotli diagnostic, got: {br_err}"
+    );
+    let br_encode_status = Command::new(NODE_BIN)
+        .arg("-e")
+        .arg(
+            r#"
+const fs = require("node:fs");
+const zlib = require("node:zlib");
+fs.writeFileSync(process.argv[2], zlib.brotliCompressSync(fs.readFileSync(process.argv[1])));
+"#,
+        )
+        .arg(&br_raw)
+        .arg(&br_file)
+        .status()
+        .expect("spawn node to encode valid brotli probe");
+    assert!(
+        br_encode_status.success(),
+        "node brotli probe encode failed"
+    );
+    verify_brotli_pair(&br_raw, &br_file).expect("valid brotli sidecar must pass");
     assert!(SOURCE_WALK_DIRS_REL.contains(&"src/sdk"));
     assert!(SOURCE_SINGLE_FILES_REL.contains(&"scripts/finalize_tonband_wasm_pkg.mjs"));
 

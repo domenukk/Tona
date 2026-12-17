@@ -86,7 +86,7 @@ empty_enums = "allow"
 
 [package]
 name = "tonband-clap-host"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 readme = "README.md"
@@ -101,7 +101,7 @@ workspace = true
 clap-sys = "0.5.0"
 log = "0.4"
 crossbeam-channel = "0.5"
-audio_engine = { package = "tonband", path = "../tonband", version = "0.2.0", default-features = false, features = [
+audio_engine = { package = "tonband", path = "../tonband", version = "0.2.1", default-features = false, features = [
   "std",
   "all_modules",
 ] }

@@ -176,13 +176,16 @@ opt-level = 3
 # Size-oriented WebAssembly release profile (`--profile wasm-release`).
 # Uses parallel ThinLTO (`lto = "thin"`, `codegen-units = 16`) instead of single-threaded Fat-LTO
 # while keeping per-sample DSP crates at `opt-level = 3` and UI/ECS/serde compact at `"z"`.
+# Keep `strip = "none"` so `wasm-bindgen` can inspect the `target_features` custom section
+# (`+bulk-memory`, `+simd128`, `+atomics`); `wasm-opt --strip-debug` + `wasm-strip` strip all
+# custom sections immediately afterward (enforced by `m37_2`).
 [profile.wasm-release]
 inherits = "release"
 opt-level = "z"
 lto = "thin"
 codegen-units = 16
 panic = "abort"
-strip = "symbols"
+strip = "none"
 
 [profile.wasm-release.package.tonband]
 opt-level = 3

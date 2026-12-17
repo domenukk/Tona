@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import gzip
 import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -181,6 +182,19 @@ def test_sync_worker_js_files_copies_all_seven_and_fails_on_missing(
         sync_worker_js_files(web_dir, build_dir)
 
 
+def _decompress_brotli(br_path: Path) -> bytes:
+    script = """
+const fs = require("node:fs");
+const zlib = require("node:zlib");
+process.stdout.write(zlib.brotliDecompressSync(fs.readFileSync(process.argv[1])));
+"""
+    return subprocess.run(
+        ["node", "-e", script, str(br_path)],
+        check=True,
+        capture_output=True,
+    ).stdout
+
+
 def test_precompress_flutter_web_bundles_generates_level9_sidecars_and_skips_fresh(
     tmp_path: Path,
 ) -> None:
@@ -201,8 +215,11 @@ def test_precompress_flutter_web_bundles_generates_level9_sidecars_and_skips_fre
     written = precompress_flutter_web_bundles(build_dir)
     assert written == [
         "main.dart.wasm.gz",
+        "main.dart.wasm.br",
         "canvaskit/skwasm.wasm.gz",
+        "canvaskit/skwasm.wasm.br",
         "tona_rust_worklet.js.gz",
+        "tona_rust_worklet.js.br",
     ]
     for rel, raw in (
         ("main.dart.wasm", wasm_payload),
@@ -211,23 +228,33 @@ def test_precompress_flutter_web_bundles_generates_level9_sidecars_and_skips_fre
     ):
         src = build_dir / rel
         gz = build_dir / f"{rel}.gz"
+        br = build_dir / f"{rel}.br"
         assert gz.is_file()
         assert gz.stat().st_size < len(raw)
         assert gz.stat().st_mtime_ns >= src.stat().st_mtime_ns
         assert gzip.decompress(gz.read_bytes()) == raw
+        assert br.is_file()
+        assert br.stat().st_size < len(raw)
+        assert br.stat().st_mtime_ns >= src.stat().st_mtime_ns
+        assert _decompress_brotli(br) == raw
 
     # Second run is an incremental no-op while sidecars are fresh.
     assert precompress_flutter_web_bundles(build_dir) == []
 
-    # Updating the source with a strictly newer mtime triggers regeneration.
+    # Updating the source with a strictly newer mtime triggers regeneration of both sidecars.
     updated_wasm = wasm_payload + b"v2-payload"
     src_wasm = build_dir / "main.dart.wasm"
     src_wasm.write_bytes(updated_wasm)
     gz_wasm = build_dir / "main.dart.wasm.gz"
-    bumped_ns = gz_wasm.stat().st_mtime_ns + 1_000_000_000
+    br_wasm = build_dir / "main.dart.wasm.br"
+    bumped_ns = (
+        max(gz_wasm.stat().st_mtime_ns, br_wasm.stat().st_mtime_ns) + 1_000_000_000
+    )
     os.utime(src_wasm, ns=(bumped_ns, bumped_ns))
 
     rewritten = precompress_flutter_web_bundles(build_dir)
-    assert rewritten == ["main.dart.wasm.gz"]
+    assert rewritten == ["main.dart.wasm.gz", "main.dart.wasm.br"]
     assert gzip.decompress(gz_wasm.read_bytes()) == updated_wasm
+    assert _decompress_brotli(br_wasm) == updated_wasm
     assert gz_wasm.stat().st_mtime_ns >= src_wasm.stat().st_mtime_ns
+    assert br_wasm.stat().st_mtime_ns >= src_wasm.stat().st_mtime_ns

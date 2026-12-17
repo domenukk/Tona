@@ -216,12 +216,12 @@ fn ml89_non_loopback_bind_requires_auth_or_explicit_unsafe_flag() {
     let bin = env!("CARGO_BIN_EXE_tona-server");
     let static_auth_src = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("src/bin/tona_server_handlers/static_and_auth.rs"),
+            .join("src/bin/tona_server_handlers/static_and_auth/mod.rs"),
     )
-    .expect("read static_and_auth.rs");
+    .expect("read static_and_auth/mod.rs");
     assert!(
         !static_auth_src.contains("env!(\"CARGO_MANIFEST_DIR\")"),
-        "static_and_auth.rs must not embed compile-time env!(\"CARGO_MANIFEST_DIR\") developer paths"
+        "static_and_auth/mod.rs must not embed compile-time env!(\"CARGO_MANIFEST_DIR\") developer paths"
     );
     let help = Command::new(bin)
         .arg("--help")

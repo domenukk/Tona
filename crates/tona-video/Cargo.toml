@@ -1,6 +1,6 @@
 [package]
 name = "tona-video"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.95.0"
 license = "MIT OR Apache-2.0"
@@ -19,7 +19,7 @@ all-features = true
 workspace = true
 
 [dependencies]
-audio_engine = { package = "tonband", path = "../tonband", version = "0.2.0", features = [
+audio_engine = { package = "tonband", path = "../tonband", version = "0.2.1", features = [
   "std",
 ] }
 bytemuck = { version = "1.25.2", features = ["derive", "min_const_generics"] }

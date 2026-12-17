@@ -28,10 +28,10 @@ const LEB128_SHIFT_STEP: u32 = 7;
 const LEB128_FIFTH_BYTE_HIGH_BITS_MASK: u8 = 0xf0;
 
 const MIN_RELEASE_WASM_BYTES: u64 = 1_000_000;
-const MAX_TONARACK_BG_WASM_BYTES: u64 = 38_500_000;
-const MAX_TONA_AUDIO_WASM_BYTES: u64 = 13_500_000;
+const MAX_TONARACK_BG_WASM_BYTES: u64 = 35_000_000;
+const MAX_TONA_AUDIO_WASM_BYTES: u64 = 12_800_000;
 const MAX_TONA_STUDIO_WASM_BYTES: u64 = 17_500_000;
-const MAX_WEB_EMBED_AUDIO_WASM_BYTES: u64 = 13_500_000;
+const MAX_WEB_EMBED_AUDIO_WASM_BYTES: u64 = 12_800_000;
 
 const GZIP_DEFLATE_HEADER_PREFIX: [u8; 3] = [0x1f, 0x8b, 0x08];
 const MIN_GZIP_FRAME_BYTES: usize = 18;
@@ -39,6 +39,19 @@ const GZIP_ISIZE_TRAILER_BYTES: usize = 4;
 const U32_LOW_MASK_U64: u64 = 0xffff_ffff;
 const GZIP_BIN: &str = "gzip";
 const GZIP_TEST_FLAG: &str = "-t";
+const NODE_BIN: &str = "node";
+const BROTLI_SUFFIX: &str = ".br";
+const BROTLI_VERIFY_NODE_SCRIPT: &str = r#"
+const fs = require("node:fs");
+const zlib = require("node:zlib");
+const raw = fs.readFileSync(process.argv[1]);
+const br = fs.readFileSync(process.argv[2]);
+const decoded = zlib.brotliDecompressSync(br);
+if (!decoded.equals(raw)) {
+  process.stderr.write(`decoded length ${decoded.length} != raw length ${raw.length} or bytes differ\n`);
+  process.exit(1);
+}
+"#;
 
 const NS_PER_SEC: u128 = 1_000_000_000;
 const SYNTHETIC_OLDER_EPOCH_SECS: u64 = 1_760_000_051;
@@ -584,6 +597,40 @@ fn verify_gzip_pair(raw_path: &Path, gz_path: &Path) -> Result<(), String> {
     Ok(())
 }
 
+fn verify_brotli_pair(raw_path: &Path, br_path: &Path) -> Result<(), String> {
+    let br_meta = fs::metadata(br_path)
+        .map_err(|err| format!("failed to stat brotli file `{}`: {err}", br_path.display()))?;
+    if br_meta.len() == 0 {
+        return Err(format!("`{}` must not be empty", br_path.display()));
+    }
+    let raw_mtime_ns = file_mtime_ns(raw_path)?;
+    let br_mtime_ns = file_mtime_ns(br_path)?;
+    if br_mtime_ns < raw_mtime_ns {
+        return Err(format!(
+            "`{}` is older than raw `{}` (br_mtime_ns={br_mtime_ns} < raw_mtime_ns={raw_mtime_ns})",
+            br_path.display(),
+            raw_path.display()
+        ));
+    }
+    let output = Command::new(NODE_BIN)
+        .arg("-e")
+        .arg(BROTLI_VERIFY_NODE_SCRIPT)
+        .arg(raw_path)
+        .arg(br_path)
+        .output()
+        .map_err(|err| format!("failed to spawn `{NODE_BIN}` for brotli verification: {err}"))?;
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!(
+            "brotli round-trip verification failed for `{}` (status {}): {}",
+            br_path.display(),
+            output.status,
+            stderr.trim()
+        ));
+    }
+    Ok(())
+}
+
 fn verify_non_empty_byte_identical(left: &Path, right: &Path) -> Result<usize, String> {
     let left_bytes =
         fs::read(left).map_err(|err| format!("failed to read `{}`: {err}", left.display()))?;
@@ -970,6 +1017,10 @@ fn wasm_release_bundles_are_stripped_with_zero_custom_or_name_sections() {
         let gz_path = root.join(gz_rel);
         verify_gzip_pair(&raw_path, &gz_path)
             .unwrap_or_else(|err| panic!("GZIP integrity check failed for `{gz_rel}`: {err}"));
+        let br_rel = format!("{raw_rel}{BROTLI_SUFFIX}");
+        let br_path = root.join(&br_rel);
+        verify_brotli_pair(&raw_path, &br_path)
+            .unwrap_or_else(|err| panic!("Brotli integrity check failed for `{br_rel}`: {err}"));
     }
 }
 

@@ -1,6 +1,6 @@
 [package]
 name = "aot_test_runner"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 readme = "README.md"
@@ -11,7 +11,7 @@ publish = false
 workspace = true
 
 [dev-dependencies]
-audio_engine = { package = "tonband", path = "../tonband", version = "0.2.0", default-features = false, features = [
+audio_engine = { package = "tonband", path = "../tonband", version = "0.2.1", default-features = false, features = [
   "aot-exports",
   "std",
   "all_modules",
