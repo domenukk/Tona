@@ -812,6 +812,18 @@ fn verify_package_lock_at_root(repo_root: &Path, root_pkg: &BasicPackageJson) {
                 resolved.starts_with(EXPECTED_NPM_REGISTRY_PREFIX),
                 "{PACKAGE_LOCK_REL} must not contain internal proxy or non-npmjs resolved URL in `{pkg_key}`: `{resolved}`"
             );
+            if let Some(pkg_name) = pkg_key.rsplit("node_modules/").next()
+                && !pkg_name.is_empty()
+                && pkg_key.contains("node_modules/")
+            {
+                let tarball_stem = pkg_name.rsplit('/').next().unwrap_or(pkg_name);
+                let expected_tarball_prefix =
+                    format!("{EXPECTED_NPM_REGISTRY_PREFIX}{pkg_name}/-/{tarball_stem}-");
+                assert!(
+                    !resolved.contains("/-/@") && resolved.starts_with(&expected_tarball_prefix),
+                    "{PACKAGE_LOCK_REL} has malformed scoped tarball URL in `{pkg_key}`: `{resolved}` (expected prefix `{expected_tarball_prefix}`)"
+                );
+            }
         }
     }
 
@@ -958,6 +970,18 @@ fn verify_npm_manifests_at_root_panics_when_lockfile_leaks_internal_proxy_url() 
         r#"{"name":"tona-workspace","license":"MIT OR Apache-2.0","devDependencies":{"typescript":"^5.8.0"}}"#,
         Some(
             r#"{"name":"tona-workspace","version":"0.1.0","lockfileVersion":3,"packages":{"":{"devDependencies":{"typescript":"^5.8.0"}},"node_modules/typescript":{"version":"5.9.3","resolved":"http://internal-registry.corp.example:999/ts.tgz"}}}"#,
+        ),
+    );
+    verify_npm_manifests_at_root(temp.path());
+}
+
+#[test]
+#[should_panic(expected = "malformed scoped tarball URL")]
+fn verify_npm_manifests_at_root_panics_when_lockfile_has_duplicated_scope_tarball_url() {
+    let temp = setup_npm_fixture(
+        r#"{"name":"tona-workspace","license":"MIT OR Apache-2.0","devDependencies":{"typescript":"^5.8.0"}}"#,
+        Some(
+            r#"{"name":"tona-workspace","version":"0.1.0","lockfileVersion":3,"packages":{"":{"devDependencies":{"typescript":"^5.8.0"}},"node_modules/typescript":{"version":"5.9.3","resolved":"https://registry.npmjs.org/typescript/-/typescript-5.9.3.tgz"},"node_modules/@types/estree":{"version":"1.0.8","resolved":"https://registry.npmjs.org/@types/estree/-/@types/estree-1.0.8.tgz"}}}"#,
         ),
     );
     verify_npm_manifests_at_root(temp.path());

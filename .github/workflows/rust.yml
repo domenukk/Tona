@@ -38,8 +38,9 @@ jobs:
 
       - name: Free GitHub Actions runner disk space
         run: |
-          sudo rm -rf /usr/share/dotnet &
+          sudo rm -rf /usr/share/dotnet /usr/share/swift &
           sudo rm -rf /opt/ghc /opt/hostedtoolcache/CodeQL &
+          sudo rm -rf /usr/local/lib/android /usr/local/share/boost /usr/local/.ghcup &
           if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}" & fi
           wait
           df -h /
@@ -119,18 +120,39 @@ jobs:
           python3 -B scripts/verify_release_packages.py --fast
           rm -rf target/package
 
-      - name: Run tests
+      - name: Run tests (tonarack, tonarack-vut, e2e_tests)
         run: |
-          cargo test -j 4 --workspace --exclude tona-studio-native -- --test-threads=2
+          df -h /
+          cargo test -j 4 -p tonarack -p tonarack-vut -p e2e_tests -- --test-threads=2
+          cargo clean -p tonarack -p tonarack-vut -p e2e_tests
+          df -h /
+
+      - name: Run tests (tona-studio-native)
+        run: |
           cargo test -p tona-studio-native --lib -j 4 -- --test-threads=2
           cargo test -p tona-studio-native --test native_push_test --test m37_1b_persistence_error_and_ui_session_test -j 4 -- --test-threads=2
           cargo test -p tona-studio-native --test m37_2_whole_repo_artifact_freshness_test guards_reject_synthetic_custom_section_byte_drift_and_stale_mtime -j 4 -- --test-threads=2
+          cargo clean -p tona-studio-native
+          df -h /
+
+      - name: Run tests (tonalang)
+        run: |
+          cargo test -j 4 -p tonalang -- --test-threads=2
+          cargo clean -p tonalang
+          df -h /
+
+      - name: Run tests (tonband, vut, and remaining workspace crates)
+        run: |
+          cargo test -j 4 --workspace --exclude tona-studio-native --exclude tonarack --exclude tonarack-vut --exclude e2e_tests --exclude tonalang -- --test-threads=2
+          cargo clean -p tonband -p vut -p vut-audio
+          df -h /
 
       - name: Clippy and test excluded host daemon crates
         run: |
           for c in tonband-au-host tonband-clap-host tonband-plugin-host; do
             cargo clippy --manifest-path "crates/$c/Cargo.toml" --all-targets -j 4 -- -D warnings
             cargo test --manifest-path "crates/$c/Cargo.toml" -j 4 -- --test-threads=2
+            rm -rf "crates/$c/target"
           done
 
       - name: Run fast_math and minimal Pure-DSP tests
@@ -198,8 +220,9 @@ jobs:
 
       - name: Free GitHub Actions runner disk space
         run: |
-          sudo rm -rf /usr/share/dotnet &
+          sudo rm -rf /usr/share/dotnet /usr/share/swift &
           sudo rm -rf /opt/ghc /opt/hostedtoolcache/CodeQL &
+          sudo rm -rf /usr/local/lib/android /usr/local/share/boost /usr/local/.ghcup &
           if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}" & fi
           wait
           df -h /
@@ -275,8 +298,9 @@ jobs:
 
       - name: Free GitHub Actions runner disk space
         run: |
-          sudo rm -rf /usr/share/dotnet &
+          sudo rm -rf /usr/share/dotnet /usr/share/swift &
           sudo rm -rf /opt/ghc /opt/hostedtoolcache/CodeQL &
+          sudo rm -rf /usr/local/lib/android /usr/local/share/boost /usr/local/.ghcup &
           if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}" & fi
           wait
           df -h /
@@ -355,8 +379,9 @@ jobs:
 
       - name: Free GitHub Actions runner disk space
         run: |
-          sudo rm -rf /usr/share/dotnet &
+          sudo rm -rf /usr/share/dotnet /usr/share/swift &
           sudo rm -rf /opt/ghc /opt/hostedtoolcache/CodeQL &
+          sudo rm -rf /usr/local/lib/android /usr/local/share/boost /usr/local/.ghcup &
           if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}" & fi
           wait
           df -h /
@@ -398,8 +423,9 @@ jobs:
 
       - name: Free GitHub Actions runner disk space
         run: |
-          sudo rm -rf /usr/share/dotnet &
+          sudo rm -rf /usr/share/dotnet /usr/share/swift &
           sudo rm -rf /opt/ghc /opt/hostedtoolcache/CodeQL &
+          sudo rm -rf /usr/local/lib/android /usr/local/share/boost /usr/local/.ghcup &
           if [ -n "${ANDROID_SDK_ROOT:-}" ]; then sudo rm -rf "${ANDROID_SDK_ROOT}" & fi
           wait
           df -h /
@@ -448,6 +474,7 @@ jobs:
           cp target/release/libtonalang.so target/debug/libtonalang.so
           cp target/release/libtona_studio_native.so target/debug/libtona_studio_native.so
           cp target/release/libtonalang.so /tmp/libtonalang_server.so
+          rm -rf target/release target/wasm32-unknown-unknown
 
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
@@ -534,19 +561,42 @@ jobs:
           for c in tonband-plugin-host tonband-clap-host tonband-au-host; do
             cargo check --manifest-path "crates/$c/Cargo.toml" --all-targets -j 4
             cargo test --manifest-path "crates/$c/Cargo.toml" -j 4 -- --test-threads=2
+            rm -rf "crates/$c/target"
           done
 
-      - name: Build Windows FFI DLLs and run core Rust tests
+      - name: Build Windows FFI DLLs
         if: matrix.os == 'windows-latest'
         run: |
+          df -h .
           cargo build --release -j 4 -p tonalang -p tona-studio-native --features tonalang/server,tonalang/mp3 --lib
-          mkdir -p target/debug
-          cp target/release/tonalang.dll target/debug/tonalang.dll
-          cp target/release/tona_studio_native.dll target/debug/tona_studio_native.dll
+          mkdir -p target/debug target/ffi_dlls
+          cp target/release/tonalang.dll target/ffi_dlls/tonalang.dll
+          cp target/release/tona_studio_native.dll target/ffi_dlls/tona_studio_native.dll
+          cp target/ffi_dlls/*.dll target/debug/
+          rm -rf target/release
+          df -h .
+
+      - name: Run core Rust lib tests on Windows
+        if: matrix.os == 'windows-latest'
+        run: |
           cargo test -j 4 -p tonband -p tona-studio-protocol -p tona-studio-core -p tona-project-store -p vut-core -p vut -p vut-audio --lib -- --test-threads=2
+          cargo clean -p vut -p vut-audio
+
+      - name: Run release licenses and readmes test on Windows
+        if: matrix.os == 'windows-latest'
+        run: |
           cargo test -j 4 -p tonalang --test release_licenses_and_readmes_test -- --test-threads=2
+
+      - name: Run tona-studio-native and m37_2 synthetic guards on Windows
+        if: matrix.os == 'windows-latest'
+        run: |
           cargo test -j 4 -p tona-studio-native --lib --test native_push_test --test m37_1b_persistence_error_and_ui_session_test -- --test-threads=2
           cargo test -j 4 -p tona-studio-native --test m37_2_whole_repo_artifact_freshness_test guards_reject_synthetic_custom_section_byte_drift_and_stale_mtime -- --test-threads=2
+          cargo clean -p tona-studio-native
+          mkdir -p target/debug
+          cp target/ffi_dlls/*.dll target/debug/
+          rm -rf target/ffi_dlls
+          df -h .
 
       - name: Install prebuilt wasm-bindgen-cli on Windows
         if: matrix.os == 'windows-latest'
