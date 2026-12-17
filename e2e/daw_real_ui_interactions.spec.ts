@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { spawn, type ChildProcess } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { STARTER_GROOVE_FIXTURE } from './helpers/coding_autocomplete_helpers';
 
 /**
  * Real-UI DAW interaction suite: drives the browser studio through actual pointer/keyboard
@@ -39,8 +40,8 @@ const VIEWPORT = { width: 1600, height: 1000 } as const;
 const BOOT_TIMEOUT_MS = 45_000;
 const SERVER_START_TIMEOUT_MS = 15_000;
 const SETTLE_MS = 600;
-const INTRO_SECTION_BEATS = 8.0;
-const DROP_START_BEAT = 8.0;
+const INTRO_SECTION_BEATS = 16.0;
+const DROP_START_BEAT = 16.0;
 const RULER_ROW_OFFSET_PX = 7;
 const PLAYBACK_WINDOW_MS = 1_500;
 const MIN_ADVANCE_BEATS = 1.0;
@@ -48,8 +49,8 @@ const SEEK_TOLERANCE_BEATS = 0.5;
 const TRACK_COLUMN_SCROLL_X = 96;
 const TRACK_COLUMN_SCROLL_Y = 360;
 const TRACK_COLUMN_WHEEL_DY = 220;
-const INTRO_FLAG_LABEL = '#vhs_intro';
-const DROP_FLAG_LABEL = '#pump_groove';
+const INTRO_FLAG_LABEL = '#intro';
+const DROP_FLAG_LABEL = '#drop';
 const PLAY_LABEL = 'Play (Space)';
 const PAUSE_LABEL = 'Pause (Space)';
 const LOOP_ENABLED_LABEL = 'Loop Enabled';
@@ -59,8 +60,10 @@ const TRACK_BINDING_PATTERN = /^\s*[a-zA-Z_]\w*\s*=\s*(?!VideoOut\b|Video\b|Bus\
 const REPO_ROOT = path.resolve(__dirname, '..');
 const TARGET_DIR = process.env.CARGO_TARGET_DIR ?? path.join(REPO_ROOT, 'target');
 
+const STARTER_SESSION_SLUG = 'starter_groove';
 let port = PORT_BASE;
 let baseUrl = '';
+let studioEntryUrl = '';
 let serverProcess: ChildProcess | null = null;
 let tempStorageDir = '';
 
@@ -83,9 +86,23 @@ async function startStudioServer(): Promise<void> {
   const buildWebDir = path.join(REPO_ROOT, 'tona', 'build', 'web');
   tempStorageDir = path.join(TARGET_DIR, `e2e_real_ui_${port}_${Date.now()}`);
   fs.mkdirSync(tempStorageDir, { recursive: true });
+  const starterPath = path.join(tempStorageDir, `${STARTER_SESSION_SLUG}.tona`);
+  fs.writeFileSync(starterPath, STARTER_GROOVE_FIXTURE, 'utf8');
   serverProcess = spawn(
     binPath,
-    ['--host', '127.0.0.1', '--port', String(port), '--storage-dir', tempStorageDir, '--static-dir', buildWebDir],
+    [
+      '--host',
+      '127.0.0.1',
+      '--port',
+      String(port),
+      '--unsafe-no-auth',
+      '--storage-dir',
+      tempStorageDir,
+      '--static-dir',
+      buildWebDir,
+      '--open',
+      starterPath,
+    ],
     { cwd: REPO_ROOT, stdio: 'ignore', detached: true },
   );
   if (!(await waitForHealth(baseUrl, SERVER_START_TIMEOUT_MS))) {
@@ -127,7 +144,7 @@ async function findNode(page: Page, predicate: (n: SemanticNode) => boolean, wha
 }
 
 async function bootStudio(page: Page): Promise<void> {
-  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await page.goto(studioEntryUrl, { waitUntil: 'domcontentloaded' });
   const deadline = Date.now() + BOOT_TIMEOUT_MS;
   while (Date.now() < deadline) {
     const ready = await page.evaluate(() => {
@@ -175,6 +192,9 @@ test.describe('DAW real-UI interactions (timeline seek, transport, add track, ca
   test.beforeAll(async ({}, testInfo) => {
     port = PORT_BASE + testInfo.parallelIndex;
     baseUrl = process.env.TONA_STUDIO_URL ?? `http://127.0.0.1:${port}`;
+    studioEntryUrl = process.env.TONA_STUDIO_URL
+      ? baseUrl
+      : `${baseUrl}/?s=${STARTER_SESSION_SLUG}#s=${STARTER_SESSION_SLUG}`;
     if (!process.env.TONA_STUDIO_URL) await startStudioServer();
   });
 
@@ -196,9 +216,15 @@ test.describe('DAW real-UI interactions (timeline seek, transport, add track, ca
     await bootStudio(page);
 
     // Disable the default [0, 16) 4-bar loop so seeking to #drop (beat 16) plays forward into #drop.
-    const loopToggle = await findNode(page, (n) => n.label.startsWith(LOOP_ENABLED_LABEL), 'loop toggle');
-    await clickCenter(page, loopToggle);
-    await page.waitForTimeout(200);
+    const loopToggle = await findNode(
+      page,
+      (n) => n.label.startsWith(LOOP_ENABLED_LABEL) || n.label.startsWith('Loop Disabled'),
+      'loop toggle',
+    );
+    if (loopToggle.label.startsWith(LOOP_ENABLED_LABEL)) {
+      await clickCenter(page, loopToggle);
+      await page.waitForTimeout(200);
+    }
 
     const target = await rulerPointForBeat(page, DROP_START_BEAT);
     await page.mouse.click(target.x, target.y);
@@ -229,9 +255,15 @@ test.describe('DAW real-UI interactions (timeline seek, transport, add track, ca
 
   test('seeking with the ruler while playing jumps there and keeps playing', async ({ page }) => {
     await bootStudio(page);
-    const loopToggle = await findNode(page, (n) => n.label.startsWith(LOOP_ENABLED_LABEL), 'loop toggle');
-    await clickCenter(page, loopToggle);
-    await page.waitForTimeout(200);
+    const loopToggle = await findNode(
+      page,
+      (n) => n.label.startsWith(LOOP_ENABLED_LABEL) || n.label.startsWith('Loop Disabled'),
+      'loop toggle',
+    );
+    if (loopToggle.label.startsWith(LOOP_ENABLED_LABEL)) {
+      await clickCenter(page, loopToggle);
+      await page.waitForTimeout(200);
+    }
     const playButton = await findNode(page, (n) => n.label.startsWith(PLAY_LABEL), 'play button');
     await clickCenter(page, playButton);
     await page.waitForTimeout(SETTLE_MS);

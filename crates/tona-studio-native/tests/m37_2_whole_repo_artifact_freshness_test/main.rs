@@ -28,7 +28,7 @@ const LEB128_SHIFT_STEP: u32 = 7;
 const LEB128_FIFTH_BYTE_HIGH_BITS_MASK: u8 = 0xf0;
 
 const MIN_RELEASE_WASM_BYTES: u64 = 1_000_000;
-const MAX_TONARACK_BG_WASM_BYTES: u64 = 37_500_000;
+const MAX_TONARACK_BG_WASM_BYTES: u64 = 38_500_000;
 const MAX_TONA_AUDIO_WASM_BYTES: u64 = 13_500_000;
 const MAX_TONA_STUDIO_WASM_BYTES: u64 = 17_500_000;
 const MAX_WEB_EMBED_AUDIO_WASM_BYTES: u64 = 13_500_000;
@@ -127,7 +127,7 @@ const POSIX_ANY_EXEC_BITS: u32 = 0o111;
 #[cfg(unix)]
 const POSIX_MODE_MASK: u32 = 0o777;
 
-const TONA_SYNCED_WEB_FILES: [&str; 23] = [
+const TONA_SYNCED_WEB_FILES: [&str; 27] = [
     "live_session_bridge.js",
     "sw.js",
     "telemetry_decoder.js",
@@ -141,14 +141,18 @@ const TONA_SYNCED_WEB_FILES: [&str; 23] = [
     "pkg/package.json",
     "pkg/tonband_wasm.d.ts",
     "pkg/tonband_wasm.js",
+    "pkg/tonband_wasm.js.br",
     "pkg/tonband_wasm.js.gz",
     "pkg/tonband_wasm_bg.wasm",
+    "pkg/tonband_wasm_bg.wasm.br",
     "pkg/tonband_wasm_bg.wasm.d.ts",
     "pkg/tonband_wasm_bg.wasm.gz",
     "pkg/tona_studio_wasm.d.ts",
     "pkg/tona_studio_wasm.js",
+    "pkg/tona_studio_wasm.js.br",
     "pkg/tona_studio_wasm.js.gz",
     "pkg/tona_studio_wasm_bg.wasm",
+    "pkg/tona_studio_wasm_bg.wasm.br",
     "pkg/tona_studio_wasm_bg.wasm.d.ts",
     "pkg/tona_studio_wasm_bg.wasm.gz",
 ];
@@ -208,18 +212,20 @@ const TRACKED_SOURCE_EXTENSIONS: [&str; 9] = [
 const COMPILED_DECLARATION_SUFFIX: &str = ".d.ts";
 const COMPILED_JS_SUFFIX: &str = ".js";
 
-const REQUIRED_FRESH_WEB_AND_SDK_ARTIFACTS_REL: [&str; 67] = [
-    // Bevy modular synth release WASM + JS + GZIP + TS declarations (6)
+const REQUIRED_FRESH_WEB_AND_SDK_ARTIFACTS_REL: [&str; 80] = [
+    // Bevy modular synth release WASM + JS + GZIP + Brotli + TS declarations (8)
     "out/tonarack_bg.wasm",
+    "out/tonarack_bg.wasm.br",
     "out/tonarack_bg.wasm.gz",
     "out/tonarack.js",
+    "out/tonarack.js.br",
     "out/tonarack.js.gz",
     "out/tonarack.d.ts",
     "out/tonarack_bg.wasm.d.ts",
     // Flutter web WASM & JS entrypoint bundles (2)
     "tona/build/web/main.dart.wasm",
     "tona/build/web/main.dart.js",
-    // Studio web worker JS (9) + WASM pkg + GZIP (12) in tona/web/ (21)
+    // Studio web worker JS (9) + WASM pkg + GZIP + Brotli (16) in tona/web/ (25)
     "tona/web/live_session_bridge.js",
     "tona/web/sw.js",
     "tona/web/telemetry_decoder.js",
@@ -231,17 +237,21 @@ const REQUIRED_FRESH_WEB_AND_SDK_ARTIFACTS_REL: [&str; 67] = [
     "tona/web/web_video_muxer.js",
     "tona/web/pkg/tonband_wasm.d.ts",
     "tona/web/pkg/tonband_wasm.js",
+    "tona/web/pkg/tonband_wasm.js.br",
     "tona/web/pkg/tonband_wasm.js.gz",
     "tona/web/pkg/tonband_wasm_bg.wasm",
+    "tona/web/pkg/tonband_wasm_bg.wasm.br",
     "tona/web/pkg/tonband_wasm_bg.wasm.d.ts",
     "tona/web/pkg/tonband_wasm_bg.wasm.gz",
     "tona/web/pkg/tona_studio_wasm.d.ts",
     "tona/web/pkg/tona_studio_wasm.js",
+    "tona/web/pkg/tona_studio_wasm.js.br",
     "tona/web/pkg/tona_studio_wasm.js.gz",
     "tona/web/pkg/tona_studio_wasm_bg.wasm",
+    "tona/web/pkg/tona_studio_wasm_bg.wasm.br",
     "tona/web/pkg/tona_studio_wasm_bg.wasm.d.ts",
     "tona/web/pkg/tona_studio_wasm_bg.wasm.gz",
-    // Synced counterparts in tona/build/web/ (21)
+    // Synced counterparts in tona/build/web/ (25)
     "tona/build/web/live_session_bridge.js",
     "tona/build/web/sw.js",
     "tona/build/web/telemetry_decoder.js",
@@ -253,28 +263,35 @@ const REQUIRED_FRESH_WEB_AND_SDK_ARTIFACTS_REL: [&str; 67] = [
     "tona/build/web/web_video_muxer.js",
     "tona/build/web/pkg/tonband_wasm.d.ts",
     "tona/build/web/pkg/tonband_wasm.js",
+    "tona/build/web/pkg/tonband_wasm.js.br",
     "tona/build/web/pkg/tonband_wasm.js.gz",
     "tona/build/web/pkg/tonband_wasm_bg.wasm",
+    "tona/build/web/pkg/tonband_wasm_bg.wasm.br",
     "tona/build/web/pkg/tonband_wasm_bg.wasm.d.ts",
     "tona/build/web/pkg/tonband_wasm_bg.wasm.gz",
     "tona/build/web/pkg/tona_studio_wasm.d.ts",
     "tona/build/web/pkg/tona_studio_wasm.js",
+    "tona/build/web/pkg/tona_studio_wasm.js.br",
     "tona/build/web/pkg/tona_studio_wasm.js.gz",
     "tona/build/web/pkg/tona_studio_wasm_bg.wasm",
+    "tona/build/web/pkg/tona_studio_wasm_bg.wasm.br",
     "tona/build/web/pkg/tona_studio_wasm_bg.wasm.d.ts",
     "tona/build/web/pkg/tona_studio_wasm_bg.wasm.gz",
-    // Dual Node + Browser `tonband` WASM SDK pkg + GZIP + compiled TS examples (12 + 5 = 17)
+    // Dual Node + Browser `tonband` WASM SDK pkg + GZIP + Brotli + compiled TS examples (15 + 5 = 20)
     "examples/web_embedding/pkg/package.json",
     "examples/web_embedding/pkg/tonband_wasm.d.ts",
     "examples/web_embedding/pkg/tonband_wasm.js",
+    "examples/web_embedding/pkg/tonband_wasm.js.br",
     "examples/web_embedding/pkg/tonband_wasm.js.gz",
     "examples/web_embedding/pkg/tonband_wasm.node.d.mts",
     "examples/web_embedding/pkg/tonband_wasm.node.mjs",
     "examples/web_embedding/pkg/tonband_wasm_bg.wasm",
+    "examples/web_embedding/pkg/tonband_wasm_bg.wasm.br",
     "examples/web_embedding/pkg/tonband_wasm_bg.wasm.d.ts",
     "examples/web_embedding/pkg/tonband_wasm_bg.wasm.gz",
     "examples/web_embedding/pkg/worklet.d.mts",
     "examples/web_embedding/pkg/worklet.mjs",
+    "examples/web_embedding/pkg/worklet.mjs.br",
     "examples/web_embedding/pkg/worklet.mjs.gz",
     "examples/web_embedding/shared/worklet_polyfills.js",
     "examples/web_embedding/audio_engine_worklet/app.js",

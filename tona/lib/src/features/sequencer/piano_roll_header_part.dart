@@ -127,8 +127,8 @@ extension _PianoRollHeaderPart on _PianoRollTouchStudioState {
                                             sequences.length >= 3 &&
                                             idx > 0 &&
                                             !isCompact
-                                        ? '#${_shortSectionLabel(sequences[idx].sectionName, maxLen: 5)}'
-                                        : '${sequences[idx].instrumentId}·${_shortSectionLabel(sequences[idx].sectionName, maxLen: 5)}'))
+                                        ? '#${_shortSectionLabel(sequences[idx].sectionName, maxLen: 6)}'
+                                        : '${sequences[idx].instrumentId}·${_shortSectionLabel(sequences[idx].sectionName, maxLen: 6)}'))
                                 : (isMedium
                                     ? (sequences.length >= 4
                                         ? '${sequences[idx].instrumentId}·${_shortSectionLabel(sequences[idx].sectionName, maxLen: 6)}'

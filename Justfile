@@ -33,21 +33,21 @@ build-release-portable:
 wasm-fast:
     CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}' cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std --profile wasm-fast --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
     wasm-bindgen --out-dir ./out --target web --out-name tonarack {{ wasm_mt_target_dir }}/wasm32-unknown-unknown/wasm-fast/tonarack_bin.wasm
-    rm -f ./out/tonarack_bg.wasm.gz ./out/tonarack.js.gz
+    rm -f ./out/tonarack_bg.wasm.gz ./out/tonarack.js.gz ./out/tonarack_bg.wasm.br ./out/tonarack.js.br
     python3 scripts/serve_wasm.py --root .
 
 # Build and serve WASM (Debug, isolated target dir, skips slow gzip -9 and clears stale .gz)
 wasm:
     CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}' cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
     wasm-bindgen --out-dir ./out --target web --out-name tonarack {{ wasm_mt_target_dir }}/wasm32-unknown-unknown/debug/tonarack_bin.wasm
-    rm -f ./out/tonarack_bg.wasm.gz ./out/tonarack.js.gz
+    rm -f ./out/tonarack_bg.wasm.gz ./out/tonarack.js.gz ./out/tonarack_bg.wasm.br ./out/tonarack.js.br
     python3 scripts/serve_wasm.py --root .
 
 # Run WASM headless test (isolated target dir, skips slow gzip -9 and clears stale .gz)
 test-wasm-headless:
     CARGO_TARGET_DIR='{{ wasm_mt_target_dir }}' RUSTFLAGS='{{ wasm_rustflags }}' cargo +{{ wasm_nightly }} build -Z build-std=panic_abort,std --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
     wasm-bindgen --out-dir ./out --target web --out-name tonarack {{ wasm_mt_target_dir }}/wasm32-unknown-unknown/debug/tonarack_bin.wasm
-    rm -f ./out/tonarack_bg.wasm.gz ./out/tonarack.js.gz
+    rm -f ./out/tonarack_bg.wasm.gz ./out/tonarack.js.gz ./out/tonarack_bg.wasm.br ./out/tonarack.js.br
     npx playwright test e2e/tonarack_and_tona_browser_screenshots.spec.ts --workers=1
 
 # Build WASM (Release: fat LTO + single CGU + wasm-opt -Oz --converge + gzip -9 per docs/web_bundles.md)
@@ -58,7 +58,7 @@ wasm-build-release:
     wasm-bindgen --out-dir ./out --target web --out-name tonarack {{ wasm_mt_target_dir }}/wasm32-unknown-unknown/wasm-release/tonarack_bin.wasm
     BINARYEN_CORES="${BINARYEN_CORES:-4}" wasm-opt -Oz --converge --enable-threads {{ wasm_opt_feature_flags }} ./out/tonarack_bg.wasm -o ./out/tonarack_bg.wasm
     wasm-strip ./out/tonarack_bg.wasm
-    if [ "${TONA_SKIP_WASM_GZIP:-0}" != "1" ]; then gzip -9 -k -f ./out/tonarack_bg.wasm ./out/tonarack.js; fi
+    if [ "${TONA_SKIP_WASM_GZIP:-0}" != "1" ]; then gzip -9 -k -f ./out/tonarack_bg.wasm ./out/tonarack.js && node -e 'const fs=require("node:fs"),z=require("node:zlib");for(const p of process.argv.slice(1))fs.writeFileSync(p+".br",z.brotliCompressSync(fs.readFileSync(p),{params:{[z.constants.BROTLI_PARAM_QUALITY]:9}}));' ./out/tonarack_bg.wasm ./out/tonarack.js; fi
 
 # Build and serve WASM (Release)
 wasm-release: wasm-build-release
@@ -136,7 +136,7 @@ fmt-dart-check:
     dart format --output=none --set-exit-if-changed tona/lib tona/test
 
 fmt-python:
-    find . -not -path "*/node_modules/*" -not -path "*/target/*" -not -path "*/third_party/*" -not -path "*/.git/*" -name "*.py" -exec black {} +
+    find . -not -path "*/node_modules/*" -not -path "*/target/*" -not -path "*/.git/*" -name "*.py" -exec black {} +
 
 fmt-toml:
     taplo fmt
@@ -180,7 +180,8 @@ check-arm:
 # Run all workspace tests and ARM no_std target checks
 test-all:
     {{ sandbox }}cargo clippy --workspace --all-targets --all-features -j 4 -- -D warnings
-    RUST_BACKTRACE=1 {{ sandbox }}cargo test --workspace -j 4 -- --test-threads=2 --skip test_all_presets_produce_audio --skip verify_all_presets_audio_generation
+    RUST_BACKTRACE=1 {{ sandbox }}cargo test --workspace --exclude tona-studio-native -j 4 -- --test-threads=2 --skip test_all_presets_produce_audio --skip verify_all_presets_audio_generation
+    RUST_BACKTRACE=1 {{ sandbox }}cargo test -p tona-studio-native --lib -j 4 -- --test-threads=2
     RUST_BACKTRACE=1 {{ sandbox }}cargo test -p tonband -p tonalang --features std -j 4 -- --test-threads=2 --skip test_all_presets_produce_audio --skip verify_all_presets_audio_generation
     {{ sandbox }}cargo test --test presets -j 4 -- --test-threads=2
     {{ sandbox }}cargo test --package tonband --test fast_math_tests --no-default-features -j 4 -- --test-threads=2

@@ -588,6 +588,10 @@ extension _DeviceCardMiniVisualizerBuildersExt
           (PointerDownEvent e) => _eqPointerDownLocal = e.localPosition,
       onPointerSignal: (PointerSignalEvent event) {
         if (event is PointerScrollEvent) {
+          if (event.scrollDelta.dy.abs() < 0.1 ||
+              event.scrollDelta.dx.abs() >= event.scrollDelta.dy.abs()) {
+            return;
+          }
           final specs = _resolveEqBandSpecs();
           final focusIdx = (_activeEqBandIdx ?? 1).clamp(0, specs.length - 1);
           _adjustEqBandQ(

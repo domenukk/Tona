@@ -90,17 +90,22 @@ fn multi_camera_glass_surfaces_receive_isolated_backdrop_pyramids() {
 #[test]
 fn embedded_surface_shaders_register_at_exact_loaded_uris() {
     let mut app = App::new();
-    app.add_plugins((TaskPoolPlugin::default(), AssetPlugin::default()))
-        .init_asset::<Shader>()
-        .init_asset::<Image>()
-        .init_asset::<GlassUiMaterial>()
-        .init_asset::<crate::surfaces::InsetShadowMaterial>()
-        .init_asset::<crate::surfaces::IconUiMaterial>()
-        .init_asset::<crate::surfaces::StyledContourMaterial>()
-        .add_plugins((
-            crate::theme::VutThemePlugin,
-            crate::surfaces::VutSurfacesPlugin,
-        ));
+    app.add_plugins((
+        TaskPoolPlugin {
+            task_pool_options: TaskPoolOptions::with_num_threads(2),
+        },
+        AssetPlugin::default(),
+    ))
+    .init_asset::<Shader>()
+    .init_asset::<Image>()
+    .init_asset::<GlassUiMaterial>()
+    .init_asset::<crate::surfaces::InsetShadowMaterial>()
+    .init_asset::<crate::surfaces::IconUiMaterial>()
+    .init_asset::<crate::surfaces::StyledContourMaterial>()
+    .add_plugins((
+        crate::theme::VutThemePlugin,
+        crate::surfaces::VutSurfacesPlugin,
+    ));
 
     let registry = app
         .world()

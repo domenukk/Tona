@@ -790,8 +790,8 @@ fn copyleft_isolation_unused_deps_pruned_and_notices_present() {
         "audio_engine/Cargo.toml must use permissive pure-Rust `nusb` for USB HID transport"
     );
     assert!(
-        !root.join("third_party/vst3-sys").exists() && !root.join("third_party/nih_plug").exists(),
-        "GPL third_party/vst3-sys and third_party/nih_plug must stay removed"
+        !root.join("third_party").exists() && !root.join("crates/clack-host-node").exists(),
+        "Vendored third_party/ directory and legacy duplicate crates/clack-host-node must stay removed"
     );
     let lock = fs::read_to_string(root.join("Cargo.lock")).expect("read Cargo.lock");
     for banned_pkg in [
@@ -802,10 +802,15 @@ fn copyleft_isolation_unused_deps_pruned_and_notices_present() {
         "name = \"mp3lame-sys\"",
         "name = \"rusb\"",
         "name = \"libusb1-sys\"",
+        "name = \"clack-host\"",
+        "name = \"clack-plugin\"",
+        "name = \"clack-extensions\"",
+        "name = \"clack-common\"",
+        "source = \"git+",
     ] {
         assert!(
             !lock.contains(banned_pkg),
-            "Cargo.lock must contain zero GPL/LGPL packages; found `{banned_pkg}`"
+            "Cargo.lock must contain zero GPL/LGPL, clack, or git+ packages; found `{banned_pkg}`"
         );
     }
     assert!(
@@ -817,6 +822,7 @@ fn copyleft_isolation_unused_deps_pruned_and_notices_present() {
         .expect("THIRD_PARTY_NOTICES.md must exist");
     for removed_notice in [
         "third_party/tiny_http",
+        "third_party/bevy_tasks",
         "rusty_link",
         "mp3lame",
         "vst3-sys",

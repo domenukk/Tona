@@ -4,6 +4,8 @@ Python utilities used for repository hygiene checks, audio QA, documentation syn
 
 ## Infrastructure & Development
 
+- **`build_wasm.ts`**: Unified cross-platform TypeScript WebAssembly builder (`--mode release|fast|embed|embed-pack`) driving `npm run build:wasm`, `build:wasm:fast`, `build:wasm:embed`, and `build:wasm:embed:pack` across Windows `cmd.exe`, PowerShell, macOS, and Linux via `CARGO_ENCODED_RUSTFLAGS`, `CARGO_TARGET_DIR`, `wasm-bindgen`, `wasm-opt`, `wasm-strip`, and Node `zlib.gzipSync`.
+- **`finalize_tonband_wasm_pkg.mjs`**: Post-processes `examples/web_embedding/pkg` (`wasm-pack` output) with dual ESM/Node exports, README, LICENSE, and provenance metadata for the `tonband` npm package.
 - **`sync_ports.py`**: Synchronizes port definitions from Rust DSP module sources (`crates/tonband/src/modules/`) to `docs/modules/*.md`.
 - **`build_wasm.ts`**: Cross-platform TypeScript builder powering all `npm run build:wasm*` scripts (`--mode release|fast|embed|embed-pack`) with `CARGO_ENCODED_RUSTFLAGS`, isolated Cargo invocations, zero-duplicate `wasm-opt` reuse for identical raw `tonband_wasm_bg.wasm` output, and deterministic `gzip -9` sidecars via Node `zlib`.
 - **`sync_daw_worker_js.py`**: Syncs compiled worker JavaScript bundles from `tona/web/` into `tona/build/web/` and writes incremental `gzip -9` sidecars for Flutter Web, CanvasKit/Skwasm, `examples_catalog.json`, and worker assets.

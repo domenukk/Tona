@@ -24,7 +24,7 @@ use crate::{
         PARAM_RELEASE, PARAM_RESET_LOUDNESS_METER, PARAM_RESONANCE, PARAM_SOLO, PARAM_SOLOED,
         PARAM_STEREO_WIDTH, PARAM_SUSTAIN, PARAM_VOLUME_DB, PARAM_WIDTH, SRC_SUFFIX, TRACK_PREFIX,
     },
-    telemetry_ext::{DynamicsNodeKind, is_return_bus_name},
+    telemetry_ext::DynamicsNodeKind,
 };
 
 const MAX_SEND_BIT_COUNT: u32 = u64::BITS;
@@ -110,20 +110,47 @@ impl WasmAudioRuntime {
     }
 
     #[inline]
+    fn is_directly_or_folder_soloed(&self, track_idx: usize) -> bool {
+        let slot = &self.lookup.tracks[track_idx];
+        slot.is_soloed
+            || slot
+                .transitive_ancestor_indices
+                .iter()
+                .any(|&anc_idx| self.lookup.tracks[anc_idx].is_soloed)
+    }
+
+    #[inline]
     fn is_track_audible(&self, track_idx: usize, any_soloed: bool) -> bool {
         let slot = &self.lookup.tracks[track_idx];
-        if slot.is_muted {
+        if slot.is_muted
+            || slot
+                .transitive_ancestor_indices
+                .iter()
+                .any(|&anc_idx| self.lookup.tracks[anc_idx].is_muted)
+        {
             return false;
         }
-        if !any_soloed || slot.is_soloed || is_return_bus_name(&slot.name) {
+        if !any_soloed {
             return true;
         }
-        if !slot.is_generator && !slot.fed_by_track_indices.is_empty() {
-            return true;
-        }
-        slot.fed_by_track_indices
-            .iter()
-            .any(|&src_idx| self.lookup.tracks[src_idx].is_soloed)
+        slot.is_soloed
+            || slot.is_solo_safe
+            || slot
+                .transitive_ancestor_indices
+                .iter()
+                .any(|&anc_idx| self.lookup.tracks[anc_idx].is_soloed)
+            || slot
+                .transitive_descendant_indices
+                .iter()
+                .any(|&desc_idx| self.lookup.tracks[desc_idx].is_soloed)
+            || slot
+                .transitive_upstream_feeder_indices
+                .iter()
+                .any(|&up_idx| self.is_directly_or_folder_soloed(up_idx))
+            || slot
+                .transitive_downstream_target_indices
+                .iter()
+                .any(|&down_idx| self.is_directly_or_folder_soloed(down_idx))
     }
 
     fn apply_track_slot_gains(&mut self, track_idx: usize, should_be_audible: bool) {
@@ -713,7 +740,6 @@ impl WasmAudioRuntime {
         }
         if param_name.eq_ignore_ascii_case(PARAM_MUTED) {
             let muted = value >= BOOL_PARAM_THRESHOLD;
-            let any_soloed = self.lookup.tracks.iter().any(|t| t.is_soloed);
             if let Some(track_idx) = self
                 .lookup
                 .tracks
@@ -721,29 +747,27 @@ impl WasmAudioRuntime {
                 .position(|t| t.name.eq_ignore_ascii_case(stripped))
             {
                 self.lookup.tracks[track_idx].is_muted = muted;
-                let audible = self.is_track_audible(track_idx, any_soloed);
-                self.apply_track_slot_gains(track_idx, audible);
-            } else {
-                let node_id = self.lookup.nodes[node_idx].node_id;
-                self.lookup.nodes[node_idx].is_muted = muted;
-                let effective = if muted {
-                    0.0
-                } else {
-                    self.lookup.nodes[node_idx].unmuted_gain
-                };
-                self.runtime
-                    .context
-                    .state
-                    .handle_command(AudioCommand::SetGain(node_id, effective));
-                self.runtime
-                    .context
-                    .state
-                    .handle_command(AudioCommand::UpdateParam(
-                        node_id,
-                        Cow::Borrowed(PARAM_GAIN),
-                        effective,
-                    ));
+                return self.sync_solo_gains_to_graph();
             }
+            let node_id = self.lookup.nodes[node_idx].node_id;
+            self.lookup.nodes[node_idx].is_muted = muted;
+            let effective = if muted {
+                0.0
+            } else {
+                self.lookup.nodes[node_idx].unmuted_gain
+            };
+            self.runtime
+                .context
+                .state
+                .handle_command(AudioCommand::SetGain(node_id, effective));
+            self.runtime
+                .context
+                .state
+                .handle_command(AudioCommand::UpdateParam(
+                    node_id,
+                    Cow::Borrowed(PARAM_GAIN),
+                    effective,
+                ));
             return true;
         }
         if param_name.eq_ignore_ascii_case(PARAM_PAN) {

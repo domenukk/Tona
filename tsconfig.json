@@ -17,6 +17,7 @@
     "playwright.config.ts",
     "scripts/**/*.ts",
     "src/**/*.test.ts",
+    "scripts/**/*.ts",
     "e2e/**/*.ts"
   ],
   "exclude": [

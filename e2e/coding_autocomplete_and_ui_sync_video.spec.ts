@@ -3,96 +3,31 @@ import { spawn, type ChildProcess } from 'child_process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-
-/**
- * End-to-end browser verification + 1080p video recording of:
- * 1. Live character-by-character `.tona` coding & floating autocomplete (`PolySynth`,
- *    `#waveform` tags, chained `.reverb(...)`, `#mode` tags, variable-dot `pad.lp` completion,
- *    `Ctrl+Space`, `ArrowDown`, `Tab`/`Enter`, `Escape`, `Ctrl+/`, syntax-error resilience).
- * 2. Bidirectional UI-click -> `.tona` code reflection across Track Header `M`/`S`,
- *    `+ Add Track`, Drum Matrix step + Euclidean hits, Piano Roll note toggle, Devices Rack
- *    knob drag + Insert FX, Mix Console `M`/`S`, Live Scene Launcher, Transport BPM, and Undo.
- * 3. Live WebAudio `AudioWorklet` health (`glitchClickCount === 0`) and offline WAV PCM
- *    soundness (0 `NaN`/`Inf`, audible peak/RMS, unclipped, low DC offset).
- */
-
-interface SemanticNode {
-  readonly label: string;
-  readonly x: number;
-  readonly y: number;
-  readonly w: number;
-  readonly h: number;
-}
-
-interface AudioHealthStats {
-  readonly isPlaying: boolean;
-  readonly currentBeat: number;
-  readonly blocksProcessed: number;
-  readonly nonSilentBlocks: number;
-  readonly maxSampleJump: number;
-  readonly glitchClickCount: number;
-  readonly scriptReloadCount: number;
-  readonly peakL: number;
-  readonly peakR: number;
-}
-
-interface OfflineRenderAnalysis {
-  readonly status: string;
-  readonly riff: string;
-  readonly wavBytes: number;
-  readonly frames: number;
-  readonly nonFiniteCount: number;
-  readonly peak: number;
-  readonly rms: number;
-  readonly dcOffset: number;
-  readonly maxSampleDelta: number;
-}
-
-interface TonbandBridgeApi {
-  readonly getLoopState: () => string;
-  readonly getLastLoadedScript: () => string;
-  readonly getAudioHealthStats: () => AudioHealthStats;
-  readonly setPlaying: (playing: boolean, bpm: number) => void;
-}
-
-interface WasmBindgenApi {
-  (wasmUrl: string): Promise<unknown>;
-  readonly tona_studio_wasm_init?: () => void;
-  readonly tona_studio_wasm_execute_bridge_command_json?: (
-    reqJson: string,
-    projectId: string,
-  ) => string;
-}
-
-interface StudioWindow extends Window {
-  readonly TonbandBridge?: TonbandBridgeApi;
-  readonly wasm_bindgen?: WasmBindgenApi;
-}
-
-interface SemanticBounds {
-  readonly minX?: number;
-  readonly maxX?: number;
-  readonly minY?: number;
-  readonly maxY?: number;
-}
-
-interface CheckOutcome {
-  readonly name: string;
-  readonly passed: boolean;
-  readonly detail: string;
-}
+import {
+  bootStudio,
+  clickSemantic,
+  findSemantic,
+  readAudioHealth,
+  readBridgeScript,
+  readEditorTextareaValue,
+  readSemantics,
+  record,
+  resolveServerBinary,
+  runOfflineAudioRender,
+  STARTER_GROOVE_FIXTURE,
+  waitForHealth,
+  waitForScriptChange,
+  type CheckOutcome,
+  type SemanticNode,
+} from './helpers/coding_autocomplete_helpers';
 
 const SERVER_PORT = 8141;
 const VIEWPORT = { width: 1920, height: 1080 } as const;
 const SERVER_START_TIMEOUT_MS = 20_000;
-const BOOT_TIMEOUT_MS = 45_000;
 const KEYSTROKE_DELAY_MS = 55;
 const POPUP_PAUSE_MS = 650;
 const UI_SETTLE_MS = 450;
 const AUDIO_PLAY_WINDOW_MS = 1_800;
-const OFFLINE_RENDER_DURATION_SEC = 1.5;
-const OFFLINE_SAMPLE_RATE = 44_100;
-const OFFLINE_BIT_DEPTH = 16;
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const TARGET_DIR = process.env.CARGO_TARGET_DIR ?? path.join(REPO_ROOT, 'target');
@@ -101,308 +36,14 @@ const OUTPUT_DIR =
   path.join(TARGET_DIR, 'tona-artifacts', 'coding_autocomplete_video');
 const REPORT_ONLY = process.env.TONA_CODING_REPORT_ONLY === '1';
 
+const STARTER_SESSION_SLUG = 'starter_groove';
 let baseUrl = `http://127.0.0.1:${SERVER_PORT}`;
+let studioEntryUrl = `${baseUrl}/?s=${STARTER_SESSION_SLUG}#s=${STARTER_SESSION_SLUG}`;
 let serverProcess: ChildProcess | null = null;
 let tempStorageDir = '';
 
-function resolveServerBinary(): string {
-  const debugBin = path.join(TARGET_DIR, 'debug', 'tona-server');
-  if (fs.existsSync(debugBin)) return debugBin;
-  const releaseBin = path.join(TARGET_DIR, 'release', 'tona-server');
-  if (fs.existsSync(releaseBin)) return releaseBin;
-  throw new Error(`tona-server binary not found in ${TARGET_DIR}/{debug,release}`);
-}
-
-async function waitForHealth(url: string, timeoutMs: number): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`${url}/api/health`);
-      if (res.ok) return;
-    } catch (err) {
-      console.debug('Waiting for tona-server health:', err);
-    }
-    await new Promise((r) => setTimeout(r, 150));
-  }
-  throw new Error(`tona-server at ${url} did not become healthy within ${timeoutMs} ms`);
-}
-
-async function enableFlutterSemantics(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const fvRoot = document.querySelector('flutter-view')?.shadowRoot;
-    if (
-      document.querySelector('flt-semantics') !== null ||
-      (fvRoot !== undefined && fvRoot !== null && fvRoot.querySelector('flt-semantics') !== null)
-    ) {
-      return;
-    }
-    const ph =
-      document.querySelector('flt-semantics-placeholder') ??
-      fvRoot?.querySelector('flt-semantics-placeholder');
-    if (ph instanceof HTMLElement) ph.click();
-  });
-}
-
-async function readSemantics(page: Page): Promise<SemanticNode[]> {
-  await enableFlutterSemantics(page);
-  return page.evaluate(() => {
-    const out: Array<{ label: string; x: number; y: number; w: number; h: number }> = [];
-    const roots: Array<Document | ShadowRoot> = [document];
-    const fv = document.querySelector('flutter-view');
-    if (fv?.shadowRoot) roots.push(fv.shadowRoot);
-    const gp = document.querySelector('flt-glass-pane');
-    if (gp?.shadowRoot) roots.push(gp.shadowRoot);
-    for (const root of roots) {
-      for (const el of Array.from(
-        root.querySelectorAll('flt-semantics, [aria-label], button, [role="button"]'),
-      )) {
-        if (el.id === 'tona-studio-loader') continue;
-        const aria = el.getAttribute('aria-label') ?? '';
-        const text = el.querySelector('flt-semantics') !== null ? '' : (el.textContent ?? '');
-        const label = (aria || text).trim();
-        if (!label) continue;
-        const rc = el.getBoundingClientRect();
-        if (rc.width < 2 || rc.height < 2) continue;
-        out.push({ label, x: rc.x, y: rc.y, w: rc.width, h: rc.height });
-      }
-    }
-    return out;
-  });
-}
-
-async function findSemantic(
-  page: Page,
-  matcher: string | RegExp,
-  bounds?: SemanticBounds,
-  timeoutMs = 8_000,
-): Promise<SemanticNode | null> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const nodes = await readSemantics(page);
-    const hits = nodes.filter((n) => {
-      const cx = n.x + n.w / 2;
-      const cy = n.y + n.h / 2;
-      if (bounds?.minX !== undefined && cx < bounds.minX) return false;
-      if (bounds?.maxX !== undefined && cx > bounds.maxX) return false;
-      if (bounds?.minY !== undefined && cy < bounds.minY) return false;
-      if (bounds?.maxY !== undefined && cy > bounds.maxY) return false;
-      const lines = n.label
-        .split(/\r?\n/)
-        .map((ln) => ln.trim())
-        .filter((ln) => ln.length > 0);
-      if (matcher instanceof RegExp) {
-        return matcher.test(n.label) || lines.some((ln) => matcher.test(ln));
-      }
-      return n.label === matcher || lines.includes(matcher);
-    });
-    if (hits.length > 0) {
-      hits.sort((a, b) => a.w * a.h - b.w * b.h);
-      return hits[0];
-    }
-    await page.waitForTimeout(150);
-  }
-  return null;
-}
-
-async function clickSemantic(
-  page: Page,
-  matcher: string | RegExp,
-  bounds?: SemanticBounds,
-  timeoutMs = 8_000,
-): Promise<SemanticNode | null> {
-  const hit = await findSemantic(page, matcher, bounds, timeoutMs);
-  if (!hit) return null;
-  await page.mouse.click(hit.x + hit.w / 2, hit.y + hit.h / 2);
-  return hit;
-}
-
-async function readBridgeScript(page: Page): Promise<string> {
-  return page.evaluate(() => {
-    const win = window as unknown as StudioWindow;
-    return win.TonbandBridge?.getLastLoadedScript() ?? '';
-  });
-}
-
-async function readEditorTextareaValue(page: Page): Promise<string> {
-  return page.evaluate(() => {
-    const roots: Array<Document | ShadowRoot> = [document];
-    const fv = document.querySelector('flutter-view');
-    if (fv?.shadowRoot) roots.push(fv.shadowRoot);
-    const gp = document.querySelector('flt-glass-pane');
-    if (gp?.shadowRoot) roots.push(gp.shadowRoot);
-    let best = '';
-    for (const root of roots) {
-      for (const el of Array.from(root.querySelectorAll('textarea'))) {
-        if (el.value.length > best.length) {
-          best = el.value;
-        }
-      }
-    }
-    return best;
-  });
-}
-
-async function waitForScriptChange(
-  page: Page,
-  previous: string,
-  timeoutMs = 2_500,
-): Promise<string> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const current = await readBridgeScript(page);
-    if (current !== previous) return current;
-    await page.waitForTimeout(100);
-  }
-  return readBridgeScript(page);
-}
-
-async function readAudioHealth(page: Page): Promise<AudioHealthStats> {
-  return page.evaluate(() => {
-    const win = window as unknown as StudioWindow;
-    if (!win.TonbandBridge) {
-      throw new Error('TonbandBridge is not initialized');
-    }
-    return win.TonbandBridge.getAudioHealthStats();
-  });
-}
-
-async function bootStudio(page: Page): Promise<void> {
-  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
-  const deadline = Date.now() + BOOT_TIMEOUT_MS;
-  while (Date.now() < deadline) {
-    const ready = await page.evaluate(() => {
-      const loader = document.getElementById('tona-studio-loader');
-      if (loader) {
-        const opacity = Number.parseFloat(getComputedStyle(loader).opacity || '1');
-        if (opacity > 0.02) return false;
-      }
-      const win = window as unknown as StudioWindow;
-      const b = win.TonbandBridge;
-      if (!b) return false;
-      try {
-        const parsed = JSON.parse(b.getLoopState()) as { hasScriptEvents?: boolean };
-        return Boolean(parsed.hasScriptEvents);
-      } catch {
-        return false;
-      }
-    });
-    if (ready) break;
-    await page.waitForTimeout(200);
-  }
-  await enableFlutterSemantics(page);
-  const intro = await findSemantic(page, '#vhs_intro', undefined, 15_000);
-  expect(intro, 'Studio failed to render #vhs_intro section flag').not.toBeNull();
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      }),
-  );
-}
-
-async function runOfflineAudioRender(
-  page: Page,
-  code: string,
-  projectId: string,
-): Promise<OfflineRenderAnalysis> {
-  return page.evaluate(
-    async ({ src, id, durationSec, sampleRate, bitDepth }) => {
-      const win = window as unknown as StudioWindow;
-      if (!win.wasm_bindgen) {
-        await new Promise<void>((resolve, reject) => {
-          const script = document.createElement('script');
-          script.src = 'pkg/tona_studio_wasm.js';
-          script.onload = () => resolve();
-          script.onerror = (err) => reject(err);
-          document.head.appendChild(script);
-        });
-      }
-      const bindgen = win.wasm_bindgen;
-      if (!bindgen || !bindgen.tona_studio_wasm_execute_bridge_command_json) {
-        throw new Error('tona_studio_wasm_execute_bridge_command_json missing');
-      }
-      await bindgen('pkg/tona_studio_wasm_bg.wasm');
-      bindgen.tona_studio_wasm_init?.();
-      const raw = bindgen.tona_studio_wasm_execute_bridge_command_json(
-        JSON.stringify({
-          cmd: 'render_offline_audio',
-          code: src,
-          duration_seconds: durationSec,
-          sample_rate: sampleRate,
-          bit_depth: bitDepth,
-        }),
-        id,
-      );
-      const parsed = JSON.parse(raw) as {
-        status: string;
-        wav_bytes: number[];
-        left: number[];
-        right: number[];
-      };
-      const wav = parsed.wav_bytes ?? [];
-      const riff = String.fromCharCode(wav[0] ?? 0, wav[1] ?? 0, wav[2] ?? 0, wav[3] ?? 0);
-      const left = parsed.left ?? [];
-      const right = parsed.right ?? [];
-      const frames = Math.min(left.length, right.length);
-      let nonFiniteCount = 0;
-      let peak = 0;
-      let sumSq = 0;
-      let sum = 0;
-      let maxSampleDelta = 0;
-      let prevL = 0;
-      let prevR = 0;
-      for (let i = 0; i < frames; i++) {
-        const l = left[i];
-        const r = right[i];
-        if (!Number.isFinite(l) || !Number.isFinite(r)) {
-          nonFiniteCount += 1;
-          continue;
-        }
-        const al = Math.abs(l);
-        const ar = Math.abs(r);
-        if (al > peak) peak = al;
-        if (ar > peak) peak = ar;
-        sumSq += l * l + r * r;
-        sum += l + r;
-        if (i > 0) {
-          const dl = Math.abs(l - prevL);
-          const dr = Math.abs(r - prevR);
-          if (dl > maxSampleDelta) maxSampleDelta = dl;
-          if (dr > maxSampleDelta) maxSampleDelta = dr;
-        }
-        prevL = l;
-        prevR = r;
-      }
-      const totalSamples = Math.max(1, frames * 2);
-      return {
-        status: parsed.status,
-        riff,
-        wavBytes: wav.length,
-        frames,
-        nonFiniteCount,
-        peak,
-        rms: Math.sqrt(sumSq / totalSamples),
-        dcOffset: Math.abs(sum / totalSamples),
-        maxSampleDelta,
-      };
-    },
-    {
-      src: code,
-      id: projectId,
-      durationSec: OFFLINE_RENDER_DURATION_SEC,
-      sampleRate: OFFLINE_SAMPLE_RATE,
-      bitDepth: OFFLINE_BIT_DEPTH,
-    },
-  );
-}
-
 async function snapshotFrame(page: Page, fileName: string): Promise<void> {
   await page.screenshot({ path: path.join(OUTPUT_DIR, fileName), type: 'png' });
-}
-
-function record(outcomes: CheckOutcome[], name: string, passed: boolean, detail: string): void {
-  outcomes.push({ name, passed, detail });
-  console.info(`[${passed ? 'PASS' : 'FAIL'}] ${name}: ${detail}`);
 }
 
 test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync (Video)', () => {
@@ -412,12 +53,15 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
     fs.mkdirSync(OUTPUT_DIR, { recursive: true });
     if (process.env.TONA_STUDIO_URL) {
       baseUrl = process.env.TONA_STUDIO_URL.replace(/\/+$/, '');
+      studioEntryUrl = baseUrl;
       await waitForHealth(baseUrl, SERVER_START_TIMEOUT_MS);
       return;
     }
-    const binPath = resolveServerBinary();
+    const binPath = resolveServerBinary(TARGET_DIR);
     const buildWebDir = path.join(REPO_ROOT, 'tona', 'build', 'web');
     tempStorageDir = fs.mkdtempSync(path.join(os.tmpdir(), `e2e_coding_video_${SERVER_PORT}_`));
+    const starterFixturePath = path.join(tempStorageDir, `${STARTER_SESSION_SLUG}.tona`);
+    fs.writeFileSync(starterFixturePath, STARTER_GROOVE_FIXTURE, 'utf8');
     serverProcess = spawn(
       binPath,
       [
@@ -425,10 +69,13 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
         '127.0.0.1',
         '--port',
         String(SERVER_PORT),
+        '--unsafe-no-auth',
         '--storage-dir',
         tempStorageDir,
         '--static-dir',
         buildWebDir,
+        '--open',
+        starterFixturePath,
       ],
       { cwd: REPO_ROOT, stdio: 'ignore', detached: true },
     );
@@ -471,7 +118,7 @@ test.describe('Tondaw Live Coding, Autocomplete & Bidirectional UI-to-Code Sync 
     });
 
     const outcomes: CheckOutcome[] = [];
-    await bootStudio(page);
+    await bootStudio(page, studioEntryUrl);
 
     // Open side-by-side '<> Code' drawer so every UI click and keystroke is visible live.
     const codeBtn = await clickSemantic(page, '<> Code', { maxY: 54 });

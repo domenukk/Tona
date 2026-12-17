@@ -672,6 +672,156 @@ pub fn handle_mixer_and_ergonomics_event(
                 Err(message) => Some(StudioBridgeResponse::Error { message }),
             }
         }
+        StudioDomainEvent::UngroupFolderBus(
+            crate::ffi_studio_state::domain_events::UngroupFolderBusEventPayload { bus_id },
+        ) => {
+            let trimmed = bus_id.trim();
+            let resolved;
+            let target = if !trimmed.is_empty() && trimmed.bytes().all(|b| b.is_ascii_digit()) {
+                resolved = resolve_script_track_ident(trimmed, &state.lens);
+                resolved.trim()
+            } else {
+                trimmed
+            };
+            match crate::lens::ungroup_folder_bus_in_source(&state.source, target) {
+                Ok(res) => Some(super::apply_lane_workspace_mutation_and_persist(
+                    state,
+                    res.new_source,
+                    &format!("Ungroup folder bus {target}"),
+                )),
+                Err(message) => Some(StudioBridgeResponse::Error { message }),
+            }
+        }
+        StudioDomainEvent::RemoveTrackFromFolderBus(
+            crate::ffi_studio_state::domain_events::RemoveTrackFromFolderBusEventPayload {
+                track_id,
+            },
+        ) => {
+            let trimmed = track_id.trim();
+            let resolved;
+            let target = if !trimmed.is_empty() && trimmed.bytes().all(|b| b.is_ascii_digit()) {
+                resolved = resolve_script_track_ident(trimmed, &state.lens);
+                resolved.trim()
+            } else {
+                trimmed
+            };
+            match crate::lens::remove_track_from_folder_bus_in_source(&state.source, target) {
+                Ok(res) => Some(super::apply_lane_workspace_mutation_and_persist(
+                    state,
+                    res.new_source,
+                    &format!("Remove track {target} from folder bus"),
+                )),
+                Err(message) => Some(StudioBridgeResponse::Error { message }),
+            }
+        }
+        StudioDomainEvent::SetTracksColor(
+            crate::ffi_studio_state::domain_events::SetTracksColorEventPayload {
+                track_ids,
+                color_hex,
+            },
+        ) => {
+            let resolved: Vec<String> = track_ids
+                .iter()
+                .map(|raw| resolve_script_track_ident(raw, &state.lens))
+                .filter(|s| !s.trim().is_empty())
+                .collect();
+            let refs: Vec<&str> = resolved.iter().map(String::as_str).collect();
+            match crate::lens::set_tracks_color_in_source(&state.source, &refs, &color_hex) {
+                Ok(res) => {
+                    for ident in &resolved {
+                        let strip = crate::ffi_studio_events::ensure_track_mix_strip_mut(
+                            &mut state.metadata,
+                            ident,
+                        );
+                        strip.color_hex.clone_from(&color_hex);
+                    }
+                    Some(super::apply_lane_workspace_mutation_and_persist(
+                        state,
+                        res.new_source,
+                        "Set color on selected tracks",
+                    ))
+                }
+                Err(message) => Some(StudioBridgeResponse::Error { message }),
+            }
+        }
+        StudioDomainEvent::DeleteTracks(
+            crate::ffi_studio_state::domain_events::DeleteTracksEventPayload { track_ids },
+        ) => {
+            let resolved: Vec<String> = track_ids
+                .iter()
+                .map(|raw| resolve_script_track_ident(raw, &state.lens))
+                .filter(|s| !s.trim().is_empty())
+                .collect();
+            let refs: Vec<&str> = resolved.iter().map(String::as_str).collect();
+            match crate::lens::delete_tracks_in_source(&state.source, &refs) {
+                Ok(res) => {
+                    state
+                        .metadata
+                        .track_mix_states
+                        .retain(|s| !resolved.iter().any(|r| r.eq_ignore_ascii_case(&s.track_id)));
+                    Some(super::apply_lane_workspace_mutation_and_persist(
+                        state,
+                        res.new_source,
+                        "Delete selected tracks",
+                    ))
+                }
+                Err(message) => Some(StudioBridgeResponse::Error { message }),
+            }
+        }
+        StudioDomainEvent::UnmuteAllTracks => {
+            match crate::lens::unmute_all_tracks_in_source(&state.source) {
+                Ok(res) => {
+                    for strip in &mut state.metadata.track_mix_states {
+                        strip.muted = false;
+                    }
+                    Some(super::apply_lane_workspace_mutation_and_persist(
+                        state,
+                        res.new_source,
+                        "Unmute all tracks",
+                    ))
+                }
+                Err(message) => Some(StudioBridgeResponse::Error { message }),
+            }
+        }
+        StudioDomainEvent::CreateSectionVariation(
+            crate::ffi_studio_state::domain_events::CreateSectionVariationEventPayload {
+                section_idx,
+                name,
+                new_name,
+            },
+        ) => {
+            let idx_opt = if let Some(idx) = section_idx {
+                Some(idx)
+            } else if let Some(raw_name) = name.as_deref().map(str::trim).filter(|s| !s.is_empty())
+            {
+                let needle = raw_name.trim_start_matches('#');
+                let Some(found) = state
+                    .lens
+                    .sections
+                    .iter()
+                    .position(|s| s.name.trim_start_matches('#').eq_ignore_ascii_case(needle))
+                else {
+                    return Some(StudioBridgeResponse::Error {
+                        message: format!("Section '#{needle}' not found"),
+                    });
+                };
+                Some(found)
+            } else {
+                None
+            };
+            match crate::lens::create_section_variation_in_source(
+                &state.source,
+                idx_opt,
+                new_name.as_deref(),
+            ) {
+                Ok(res) => Some(super::apply_lane_workspace_mutation_and_persist(
+                    state,
+                    res.new_source,
+                    "Create section variation",
+                )),
+                Err(message) => Some(StudioBridgeResponse::Error { message }),
+            }
+        }
         StudioDomainEvent::FreezeTrack(
             crate::ffi_studio_state::domain_events::FreezeTrackEventPayload {
                 track_id,

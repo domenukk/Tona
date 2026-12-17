@@ -201,7 +201,7 @@ def test_repo_manifest_versions_align_with_release_gate() -> None:
     assert isinstance(pkg_version, str) and pkg_version
 
     manifest_paths = sorted((REPO_ROOT / "crates").glob("*/Cargo.toml"))
-    assert len(manifest_paths) >= 29
+    assert len(manifest_paths) >= 28
     vut_versions: set[str] = set()
     for manifest in manifest_paths:
         pkg_tbl = tomllib.loads(manifest.read_text(encoding="utf-8"))["package"]
@@ -336,7 +336,6 @@ def test_rust_ci_workflow_structure_and_caching() -> None:
     assert "flutter build web --wasm --release --no-web-resources-cdn" in flutter_runs
     assert "tonalang/server,tonalang/mp3" in flutter_runs
     assert "ffmpeg" in flutter_runs
-
     pages_wf_path = REPO_ROOT / ".github" / "workflows" / "pages.yml"
     pages_doc = yaml.safe_load(pages_wf_path.read_text(encoding="utf-8"))
     assert isinstance(pages_doc, dict)
@@ -686,7 +685,14 @@ def test_all_build_wasm_scripts_are_cross_platform_and_dry_run_cleanly() -> None
     )
     for script_name, mode, expected_crates in expected_modes:
         cmd = pkg["scripts"][script_name]
-        for posix_only_token in ("RUSTFLAGS=", "rm -f", "$HOME", "${", "gzip -", "if ["):
+        for posix_only_token in (
+            "RUSTFLAGS=",
+            "rm -f",
+            "$HOME",
+            "${",
+            "gzip -",
+            "if [",
+        ):
             assert posix_only_token not in cmd, (
                 f"{script_name} contains POSIX-only shell syntax {posix_only_token!r} "
                 "that fails under Windows cmd.exe"
@@ -714,3 +720,48 @@ def test_all_build_wasm_scripts_are_cross_platform_and_dry_run_cleanly() -> None
         assert Path(plan["targetDir"]) == (REPO_ROOT / "target").resolve()
         assert 'getrandom_backend="wasm_js"' in plan["rustflagsArgs"]
         assert any(a.startswith("--remap-path-prefix=") for a in plan["rustflagsArgs"])
+
+
+def test_release_and_pages_workflows_execute_inline_parity_and_respect_env_rules() -> (
+    None
+):
+    import os
+    import sys
+
+    _, wf = _load_release_workflow()
+    readiness_steps = wf["jobs"]["verify-release-readiness"]["steps"]
+    parity_step = next(
+        s
+        for s in readiness_steps
+        if isinstance(s, dict)
+        and s.get("name") == "Verify manifest version parity and release tag alignment"
+    )
+    run_cmd = parity_step["run"]
+    assert isinstance(run_cmd, str)
+    pkg_version = json.loads(PACKAGE_JSON_PATH.read_text(encoding="utf-8"))["version"]
+    env = dict(os.environ)
+    env["GIT_REF"] = f"refs/tags/v{pkg_version}"
+    res = subprocess.run(
+        ["bash", "-euo", "pipefail", "-c", run_cmd],
+        cwd=REPO_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert (
+        res.returncode == 0
+    ), f"release.yml inline parity failed ({sys.executable}): {res.stdout}\n{res.stderr}"
+    assert f"Verified unified release version {pkg_version}" in res.stdout
+
+    pages_wf_path = REPO_ROOT / ".github" / "workflows" / "pages.yml"
+    pages_doc = yaml.safe_load(pages_wf_path.read_text(encoding="utf-8"))
+    assert isinstance(pages_doc, dict)
+    pages_triggers = pages_doc.get("on", pages_doc.get(True))
+    assert isinstance(pages_triggers, dict)
+    pages_push = pages_triggers.get("push")
+    assert isinstance(pages_push, dict)
+    assert pages_push.get("branches") == ["main"]
+    assert (
+        "tags" not in pages_push
+    ), "github-pages environment protection rejects tag refs; deploy from main only"

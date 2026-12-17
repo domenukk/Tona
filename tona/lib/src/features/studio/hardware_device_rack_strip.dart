@@ -11,6 +11,8 @@ import '../../core/models/studio_models.dart';
 import '../../core/protocol/studio_protocol.g.dart';
 import '../../core/view_models/device_chain_view_model.dart';
 import '../../core/widgets/horizontal_edge_fade_mask.dart';
+import '../../core/widgets/tona_scroll_behavior.dart'
+    show TonaHorizontalWheelShelf;
 import '../arranger/in_place_arrangement_mixer.dart';
 import '../editor/in_code_scrubber.dart';
 import '../live_performance/remote_vst_viewport.dart';
@@ -452,8 +454,10 @@ class _HardwareDeviceRackStripState extends State<HardwareDeviceRackStrip> {
                                                 insertBtnW) >
                                         rackBox.maxWidth + 2.0;
                                 final Widget
-                                baseScrollRow = SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
+                                baseScrollRow = TonaHorizontalWheelShelf(
+                                  scrollViewKey: const Key(
+                                    'hardware_device_rack_horizontal_scroll',
+                                  ),
                                   clipBehavior: Clip.hardEdge,
                                   padding:
                                       isSplitOrCompactBox

@@ -937,13 +937,22 @@ fn verify_video_frame_invariants(
         }
     }
 
+    if vf == 9 {
+        test_state.zoom_history.clear();
+        test_state.zoom_history.push(is.zoom_level);
+    }
     if (10..=37).contains(&vf) {
         test_state.zoom_history.push(is.zoom_level);
     }
     if vf == 37 {
+        let start_zoom = match test_state.zoom_history.first() {
+            Some(&z) => z.max(0.01),
+            None => 1.0,
+        };
+        let zoom_ratio = is.zoom_level / start_zoom;
         assert!(
-            is.zoom_level > 1.35,
-            "Smooth zoom-in should exceed 1.35x, got {}",
+            zoom_ratio > 1.35,
+            "Smooth zoom-in ratio should exceed 1.35x (start={start_zoom}, end={}, ratio={zoom_ratio})",
             is.zoom_level
         );
         for pair in test_state.zoom_history.windows(2) {

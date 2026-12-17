@@ -123,11 +123,6 @@ pub fn handle_file_browser_interactions(
     >,
     #[cfg(feature = "super-nodes")] mut load_events: MessageWriter<LoadSampleFromPath>,
     mut spawn_plugin_events: MessageWriter<SpawnPluginNode>,
-    #[cfg(all(
-        not(any(target_arch = "wasm32", target_os = "android")),
-        feature = "std"
-    ))]
-    mut instances: Option<NonSendMut<crate::modules::clap_host::ClapInstances>>,
 ) {
     let mode = crate::ui::theme::WorkspaceThemeMode::resolve(theme_mode.as_deref());
     let palette = mode.palette();
@@ -302,63 +297,14 @@ pub fn handle_file_browser_interactions(
                     });
                 }
             }
-        } else if let Some(ext) = ext_opt {
-            if ext.eq_ignore_ascii_case("clap")
+        } else if let Some(ext) = ext_opt
+            && (ext.eq_ignore_ascii_case("clap")
                 || ext.eq_ignore_ascii_case("vst3")
-                || ext.eq_ignore_ascii_case("component")
-            {
-                spawn_plugin_events.write(SpawnPluginNode {
-                    path: item.path.clone(),
-                });
-            } else if ext.eq_ignore_ascii_case("vpreset") {
-                #[cfg(all(
-                    not(any(target_arch = "wasm32", target_os = "android")),
-                    feature = "std"
-                ))]
-                load_plugin_vpreset(&item.path, state.target_plugin, instances.as_deref_mut());
-            }
-        }
-    }
-}
-
-#[cfg(all(
-    not(any(target_arch = "wasm32", target_os = "android")),
-    feature = "std"
-))]
-fn load_plugin_vpreset(
-    preset_path: &Path,
-    target_plugin: Option<Entity>,
-    instances: Option<&mut crate::modules::clap_host::ClapInstances>,
-) {
-    let Some(target_entity) = target_plugin else {
-        return;
-    };
-    let Some(inst) = instances else {
-        return;
-    };
-    let Some(crate::modules::clap_host::components::ClapInstanceData { instance, .. }) =
-        inst.map.get_mut(&target_entity)
-    else {
-        return;
-    };
-    let Some(state_ext) = instance.access_handler(|h| h.state) else {
-        return;
-    };
-    match std::fs::read(preset_path) {
-        Ok(buffer) => {
-            let mut handle = instance.plugin_handle();
-            let mut cursor = std::io::Cursor::new(&buffer);
-            match state_ext.load(&mut handle, &mut cursor) {
-                Ok(()) => {
-                    info!("Loaded preset from {preset_path:?} into plugin {target_entity:?}");
-                }
-                Err(e) => {
-                    error!("Failed to load preset from {preset_path:?}: {e}");
-                }
-            }
-        }
-        Err(err) => {
-            warn!("Failed to read preset file {preset_path:?}: {err}");
+                || ext.eq_ignore_ascii_case("component"))
+        {
+            spawn_plugin_events.write(SpawnPluginNode {
+                path: item.path.clone(),
+            });
         }
     }
 }
@@ -383,10 +329,12 @@ pub fn handle_spawn_plugin_events(
         .or_else(|| world_query.iter().next());
 
     for event in events.read() {
-        let format = match event.path.extension() {
-            Some(ext) if ext == "vst3" => crate::modules::clap_host::PluginFormat::VST3,
-            Some(ext) if ext == "component" => crate::modules::clap_host::PluginFormat::AU,
-            _ => crate::modules::clap_host::PluginFormat::CLAP,
+        let format = crate::modules::clap_host::PluginFormat::from_path(&event.path);
+        let module_name = match format {
+            crate::modules::clap_host::PluginFormat::VST3 => "SandboxedVst3",
+            crate::modules::clap_host::PluginFormat::AU => "AudioUnit",
+            crate::modules::clap_host::PluginFormat::CLAP
+            | crate::modules::clap_host::PluginFormat::AAX => "CLAP Host",
         };
         let custom_state = crate::modules::clap_host::ClapHostState {
             plugin_path: Some(event.path.to_string_lossy().to_string()),
@@ -401,7 +349,7 @@ pub fn handle_spawn_plugin_events(
             &module_registry,
             &mut tonarack_state,
             crate::ui::ui_actions::DynamicNodeParams {
-                name: "CLAP Host",
+                name: module_name,
                 pos: Vec2::ZERO,
                 options: crate::ui::ui_actions::SpawnNodeOptions {
                     parent,

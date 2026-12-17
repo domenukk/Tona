@@ -1,5 +1,5 @@
-//! Static web asset resolution, `.gz` sidecar loading, RFC 9110 `Accept-Encoding` negotiation,
-//! and bounded zero-copy `Arc<[u8]>` ETag/gzip caching (`M22.1`, `ML.82`).
+//! Static web asset resolution, `.br`/`.gz` sidecar loading, RFC 9110 `Accept-Encoding` negotiation,
+//! and bounded zero-copy `Arc<[u8]>` ETag/compression caching (`M22.1`, `ML.82`).
 
 use std::{
     collections::HashMap,
@@ -14,8 +14,44 @@ pub const MAX_STATIC_ASSET_CACHE_BYTES: usize = 192 * 1024 * 1024;
 /// Minimum payload size before compressing compressible assets at runtime when no `.gz` sidecar exists.
 const MIN_RUNTIME_GZIP_BYTES: usize = 512;
 
+/// File extension appended to pre-compressed Brotli sidecars (`<asset>.br`).
+const BROTLI_SIDECAR_SUFFIX: &str = ".br";
+
 /// File extension appended to pre-compressed gzip sidecars (`<asset>.gz`).
 const GZIP_SIDECAR_SUFFIX: &str = ".gz";
+
+/// Negotiated HTTP `Content-Encoding` representation for a static asset response.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ContentEncoding {
+    /// Pre-compressed Brotli (`.br`) representation.
+    Brotli,
+    /// Pre-compressed or runtime-compressed gzip (`.gz`) representation.
+    Gzip,
+    /// Uncompressed raw byte representation.
+    Identity,
+}
+
+impl ContentEncoding {
+    /// Returns the HTTP `Content-Encoding` header value, or `None` for identity.
+    #[must_use]
+    pub const fn header_value(self) -> Option<&'static str> {
+        match self {
+            Self::Brotli => Some("br"),
+            Self::Gzip => Some("gzip"),
+            Self::Identity => None,
+        }
+    }
+
+    /// Returns the representation-aware `ETag` suffix appended to strong WASM hashes.
+    #[must_use]
+    pub const fn etag_suffix(self) -> &'static str {
+        match self {
+            Self::Brotli => "-br",
+            Self::Gzip => "-gzip",
+            Self::Identity => "",
+        }
+    }
+}
 
 /// Known static web and audio asset file extensions (lowercase ASCII, matched case-insensitively).
 const KNOWN_STATIC_ASSET_EXTENSIONS: &[&str] = &[
@@ -41,7 +77,7 @@ const KNOWN_STATIC_ASSET_EXTENSIONS: &[&str] = &[
     "html",
 ];
 
-/// Cached uncompressed and optional pre-gzipped static asset payload backed by `Arc<[u8]>`.
+/// Cached uncompressed and optional pre-compressed static asset payload backed by `Arc<[u8]>`.
 ///
 /// Cache hits clone only an atomic reference count instead of copying payload buffers.
 #[derive(Debug, Clone)]
@@ -50,6 +86,7 @@ pub struct CachedStaticAsset {
     pub len: u64,
     pub etag: String,
     pub raw_bytes: Arc<[u8]>,
+    pub brotli_bytes: Option<Arc<[u8]>>,
     pub gzip_bytes: Option<Arc<[u8]>>,
 }
 
@@ -59,15 +96,22 @@ impl CachedStaticAsset {
     pub fn cached_byte_weight(&self) -> usize {
         self.raw_bytes
             .len()
+            .saturating_add(self.brotli_bytes.as_ref().map_or(0, |br| br.len()))
             .saturating_add(self.gzip_bytes.as_ref().map_or(0, |gz| gz.len()))
             .saturating_add(self.etag.len())
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct SidecarMtimes {
+    brotli: Option<u128>,
+    gzip: Option<u128>,
+}
+
 #[derive(Debug, Clone)]
 struct CachedAssetSlot {
     asset: CachedStaticAsset,
-    sidecar_mtime_nanos: Option<u128>,
+    sidecar_mtimes: SidecarMtimes,
     byte_weight: usize,
     last_access_seq: u64,
 }
@@ -110,12 +154,12 @@ impl StaticAssetCache {
         path: &Path,
         mtime_nanos: u128,
         len: u64,
-        sidecar_mtime_nanos: Option<u128>,
+        sidecar_mtimes: SidecarMtimes,
     ) -> Option<CachedStaticAsset> {
         let slot = self.entries.get_mut(path)?;
         if slot.asset.mtime_nanos != mtime_nanos
             || slot.asset.len != len
-            || slot.sidecar_mtime_nanos != sidecar_mtime_nanos
+            || slot.sidecar_mtimes != sidecar_mtimes
         {
             return None;
         }
@@ -128,7 +172,7 @@ impl StaticAssetCache {
         &mut self,
         path: PathBuf,
         asset: CachedStaticAsset,
-        sidecar_mtime_nanos: Option<u128>,
+        sidecar_mtimes: SidecarMtimes,
     ) {
         if let Some(prev) = self.entries.remove(&path) {
             self.total_bytes = self.total_bytes.saturating_sub(prev.byte_weight);
@@ -159,37 +203,32 @@ impl StaticAssetCache {
             path,
             CachedAssetSlot {
                 asset,
-                sidecar_mtime_nanos,
+                sidecar_mtimes,
                 byte_weight: weight,
                 last_access_seq: seq,
             },
         );
     }
 
-    /// Loads `path` from this bounded cache or reads it from disk (preferring a fresh `<path>.gz` sidecar).
+    /// Loads `path` from this bounded cache or reads it from disk (preferring fresh `.br`/`.gz` sidecars).
     pub fn load_or_cache(&mut self, path: &Path) -> Option<CachedStaticAsset> {
         self.load_or_cache_under_base(None, path)
     }
 
-    /// Loads `path` from this bounded cache while enforcing that any `<path>.gz` sidecar is a
+    /// Loads `path` from this bounded cache while enforcing that any `.br` or `.gz` sidecar is a
     /// non-symlink regular file strictly contained within `allowed_base` and `path`'s parent directory.
     pub fn load_or_cache_under_base(
         &mut self,
         allowed_base: Option<&Path>,
         path: &Path,
     ) -> Option<CachedStaticAsset> {
-        let (len, mtime_nanos, verified_sidecar) = stat_asset_and_sidecar(path, allowed_base)?;
-        let sidecar_mtime = verified_sidecar.as_ref().map(|(_, mtime)| *mtime);
-        if let Some(hit) = self.get_fresh(path, mtime_nanos, len, sidecar_mtime) {
+        let stats = stat_asset_and_sidecars(path, allowed_base)?;
+        let sidecar_mtimes = stats.mtimes();
+        if let Some(hit) = self.get_fresh(path, stats.mtime_nanos, stats.len, sidecar_mtimes) {
             return Some(hit);
         }
-        let entry = read_asset_from_disk(
-            path,
-            len,
-            mtime_nanos,
-            verified_sidecar.as_ref().map(|(p, _)| p.as_path()),
-        )?;
-        self.insert_bounded(path.to_path_buf(), entry.clone(), sidecar_mtime);
+        let entry = read_asset_from_disk(path, &stats)?;
+        self.insert_bounded(path.to_path_buf(), entry.clone(), sidecar_mtimes);
         Some(entry)
     }
 }
@@ -256,65 +295,114 @@ pub fn has_known_asset_extension(clean_path: &str) -> bool {
     })
 }
 
+#[derive(Debug, Clone, Copy, Default)]
+struct EncodingWeights {
+    brotli_q: Option<f32>,
+    gzip_q: Option<f32>,
+    xgzip_q: Option<f32>,
+    wildcard_q: Option<f32>,
+}
+
+impl EncodingWeights {
+    fn parse(accept_encoding: Option<&str>) -> Self {
+        let mut weights = Self::default();
+        let Some(raw) = accept_encoding else {
+            return weights;
+        };
+        for item in raw.split(',') {
+            let mut parts = item.split(';');
+            let coding = parts.next().unwrap_or("").trim();
+            if coding.is_empty() {
+                continue;
+            }
+            let mut q = 1.0_f32;
+            let mut valid = true;
+            for param in parts {
+                let trimmed = param.trim();
+                if trimmed.is_empty() {
+                    continue;
+                }
+                if let Some(q_str) = trimmed
+                    .strip_prefix("q=")
+                    .or_else(|| trimmed.strip_prefix("Q="))
+                {
+                    match q_str.trim().parse::<f32>() {
+                        Ok(parsed) if (0.0..=1.0).contains(&parsed) => q = parsed,
+                        Ok(_) => {
+                            valid = false;
+                            break;
+                        }
+                        Err(err) => {
+                            tracing::trace!(q = %q_str, error = %err, "Invalid Accept-Encoding q weight");
+                            valid = false;
+                            break;
+                        }
+                    }
+                }
+            }
+            if !valid {
+                continue;
+            }
+            if coding.eq_ignore_ascii_case("br") {
+                weights.brotli_q = Some(q);
+            } else if coding.eq_ignore_ascii_case("gzip") {
+                weights.gzip_q = Some(q);
+            } else if coding.eq_ignore_ascii_case("x-gzip") {
+                weights.xgzip_q = Some(q);
+            } else if coding == "*" {
+                weights.wildcard_q = Some(q);
+            }
+        }
+        weights
+    }
+
+    fn effective_brotli_q(self) -> f32 {
+        self.brotli_q.or(self.wildcard_q).unwrap_or(0.0)
+    }
+
+    fn effective_gzip_q(self) -> f32 {
+        self.gzip_q
+            .or(self.xgzip_q)
+            .or(self.wildcard_q)
+            .unwrap_or(0.0)
+    }
+}
+
+/// Selects the optimal available [`ContentEncoding`] according to RFC 9110 §12.5.3 quality weights.
+///
+/// Prefers Brotli over gzip on equal positive weights and honors explicit `q=0` exclusions.
+#[must_use]
+pub fn select_content_encoding(
+    accept_encoding: Option<&str>,
+    has_brotli: bool,
+    has_gzip: bool,
+) -> ContentEncoding {
+    let weights = EncodingWeights::parse(accept_encoding);
+    let br_q = if has_brotli {
+        weights.effective_brotli_q()
+    } else {
+        0.0
+    };
+    let gz_q = if has_gzip {
+        weights.effective_gzip_q()
+    } else {
+        0.0
+    };
+    if br_q > 0.0 && br_q >= gz_q {
+        ContentEncoding::Brotli
+    } else if gz_q > 0.0 {
+        ContentEncoding::Gzip
+    } else {
+        ContentEncoding::Identity
+    }
+}
+
 /// Evaluates an HTTP `Accept-Encoding` header value according to RFC 9110 §12.5.3 quality weights.
 ///
 /// Returns `true` iff `gzip` or `x-gzip` (or fallback `*`) is accepted with weight `q > 0.0`.
 #[must_use]
 pub fn accepts_gzip_encoding(accept_encoding: Option<&str>) -> bool {
-    let Some(raw) = accept_encoding else {
-        return false;
-    };
-    let mut gzip_q: Option<f32> = None;
-    let mut xgzip_q: Option<f32> = None;
-    let mut wildcard_q: Option<f32> = None;
-
-    for item in raw.split(',') {
-        let mut parts = item.split(';');
-        let coding = parts.next().unwrap_or("").trim();
-        if coding.is_empty() {
-            continue;
-        }
-        let mut q = 1.0_f32;
-        let mut valid = true;
-        for param in parts {
-            let trimmed = param.trim();
-            if trimmed.is_empty() {
-                continue;
-            }
-            if let Some(q_str) = trimmed
-                .strip_prefix("q=")
-                .or_else(|| trimmed.strip_prefix("Q="))
-            {
-                match q_str.trim().parse::<f32>() {
-                    Ok(parsed) if (0.0..=1.0).contains(&parsed) => q = parsed,
-                    Ok(_) => {
-                        valid = false;
-                        break;
-                    }
-                    Err(err) => {
-                        tracing::trace!(q = %q_str, error = %err, "Invalid Accept-Encoding q weight");
-                        valid = false;
-                        break;
-                    }
-                }
-            }
-        }
-        if !valid {
-            continue;
-        }
-        if coding.eq_ignore_ascii_case("gzip") {
-            gzip_q = Some(q);
-        } else if coding.eq_ignore_ascii_case("x-gzip") {
-            xgzip_q = Some(q);
-        } else if coding == "*" {
-            wildcard_q = Some(q);
-        }
-    }
-
-    gzip_q
-        .or(xgzip_q)
-        .or(wildcard_q)
-        .is_some_and(|weight| weight > 0.0)
+    EncodingWeights::parse(accept_encoding).effective_gzip_q() > 0.0
 }
 
 #[must_use]
@@ -329,18 +417,24 @@ fn metadata_mtime_nanos(meta: &std::fs::Metadata) -> u128 {
 }
 
 #[must_use]
-fn gzip_sidecar_path(path: &Path) -> PathBuf {
+fn sidecar_path_with_suffix(path: &Path, suffix: &str) -> PathBuf {
     let mut raw = OsString::from(path.as_os_str());
-    raw.push(GZIP_SIDECAR_SUFFIX);
+    raw.push(suffix);
     PathBuf::from(raw)
 }
 
-fn verify_and_stat_gzip_sidecar(
+struct VerifiedSidecar {
+    path: PathBuf,
+    mtime_nanos: u128,
+}
+
+fn verify_and_stat_sidecar(
     asset_path: &Path,
     allowed_base: Option<&Path>,
     asset_mtime_nanos: u128,
-) -> Option<(PathBuf, u128)> {
-    let sidecar_path = gzip_sidecar_path(asset_path);
+    suffix: &str,
+) -> Option<VerifiedSidecar> {
+    let sidecar_path = sidecar_path_with_suffix(asset_path, suffix);
     let sym_meta = match std::fs::symlink_metadata(&sidecar_path) {
         Ok(m) => m,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return None,
@@ -410,7 +504,10 @@ fn verify_and_stat_gzip_sidecar(
         }
     };
     let sc_mtime = metadata_mtime_nanos(&canon_meta);
-    (sc_mtime >= asset_mtime_nanos).then_some((canon_sidecar, sc_mtime))
+    (sc_mtime >= asset_mtime_nanos).then_some(VerifiedSidecar {
+        path: canon_sidecar,
+        mtime_nanos: sc_mtime,
+    })
 }
 
 fn read_verified_sidecar_bytes(sc_path: &Path) -> Option<Arc<[u8]>> {
@@ -468,12 +565,23 @@ fn read_verified_sidecar_bytes(sc_path: &Path) -> Option<Arc<[u8]>> {
     }
 }
 
-type VerifiedSidecarStat = (PathBuf, u128);
+struct AssetSidecarStats {
+    len: u64,
+    mtime_nanos: u128,
+    brotli: Option<VerifiedSidecar>,
+    gzip: Option<VerifiedSidecar>,
+}
 
-fn stat_asset_and_sidecar(
-    path: &Path,
-    allowed_base: Option<&Path>,
-) -> Option<(u64, u128, Option<VerifiedSidecarStat>)> {
+impl AssetSidecarStats {
+    fn mtimes(&self) -> SidecarMtimes {
+        SidecarMtimes {
+            brotli: self.brotli.as_ref().map(|sc| sc.mtime_nanos),
+            gzip: self.gzip.as_ref().map(|sc| sc.mtime_nanos),
+        }
+    }
+}
+
+fn stat_asset_and_sidecars(path: &Path, allowed_base: Option<&Path>) -> Option<AssetSidecarStats> {
     let meta = match std::fs::metadata(path) {
         Ok(m) if m.is_file() => m,
         Ok(_) => return None,
@@ -484,8 +592,14 @@ fn stat_asset_and_sidecar(
     };
     let len = meta.len();
     let mtime_nanos = metadata_mtime_nanos(&meta);
-    let verified_sidecar = verify_and_stat_gzip_sidecar(path, allowed_base, mtime_nanos);
-    Some((len, mtime_nanos, verified_sidecar))
+    let brotli = verify_and_stat_sidecar(path, allowed_base, mtime_nanos, BROTLI_SIDECAR_SUFFIX);
+    let gzip = verify_and_stat_sidecar(path, allowed_base, mtime_nanos, GZIP_SIDECAR_SUFFIX);
+    Some(AssetSidecarStats {
+        len,
+        mtime_nanos,
+        brotli,
+        gzip,
+    })
 }
 
 fn compress_runtime_gzip(path: &Path, raw_bytes: &[u8]) -> Option<Arc<[u8]>> {
@@ -509,12 +623,7 @@ fn compress_runtime_gzip(path: &Path, raw_bytes: &[u8]) -> Option<Arc<[u8]>> {
     }
 }
 
-fn read_asset_from_disk(
-    path: &Path,
-    len: u64,
-    mtime_nanos: u128,
-    fresh_sidecar: Option<&Path>,
-) -> Option<CachedStaticAsset> {
+fn read_asset_from_disk(path: &Path, stats: &AssetSidecarStats) -> Option<CachedStaticAsset> {
     let raw_vec = match std::fs::read(path) {
         Ok(b) => b,
         Err(err) => {
@@ -522,7 +631,14 @@ fn read_asset_from_disk(
             return None;
         }
     };
-    let sidecar_gzip: Option<Arc<[u8]>> = fresh_sidecar.and_then(read_verified_sidecar_bytes);
+    let brotli_bytes: Option<Arc<[u8]>> = stats
+        .brotli
+        .as_ref()
+        .and_then(|sc| read_verified_sidecar_bytes(&sc.path));
+    let sidecar_gzip: Option<Arc<[u8]>> = stats
+        .gzip
+        .as_ref()
+        .and_then(|sc| read_verified_sidecar_bytes(&sc.path));
     let gzip_bytes = sidecar_gzip.or_else(|| {
         if is_compressible_asset(path) && raw_vec.len() >= MIN_RUNTIME_GZIP_BYTES {
             compress_runtime_gzip(path, &raw_vec)
@@ -530,11 +646,14 @@ fn read_asset_from_disk(
             None
         }
     });
+    let mtime_nanos = stats.mtime_nanos;
+    let len = stats.len;
     Some(CachedStaticAsset {
         mtime_nanos,
         len,
         etag: format!("W/\"{mtime_nanos:x}-{len:x}\""),
         raw_bytes: Arc::from(raw_vec),
+        brotli_bytes,
         gzip_bytes,
     })
 }
@@ -544,15 +663,15 @@ pub fn load_or_cache_static_asset(path: &Path) -> Option<CachedStaticAsset> {
     load_or_cache_static_asset_under_base(None, path)
 }
 
-/// Loads `path` from the bounded global static asset cache while enforcing that any `<path>.gz`
+/// Loads `path` from the bounded global static asset cache while enforcing that any `.br` or `.gz`
 /// sidecar is a non-symlink regular file strictly inside `allowed_base` and `path`'s parent dir.
 #[must_use]
 pub fn load_or_cache_static_asset_under_base(
     allowed_base: Option<&Path>,
     path: &Path,
 ) -> Option<CachedStaticAsset> {
-    let (len, mtime_nanos, verified_sidecar) = stat_asset_and_sidecar(path, allowed_base)?;
-    let sidecar_mtime = verified_sidecar.as_ref().map(|(_, mtime)| *mtime);
+    let stats = stat_asset_and_sidecars(path, allowed_base)?;
+    let sidecar_mtimes = stats.mtimes();
     let cache_mutex = STATIC_ASSET_CACHE.get_or_init(|| {
         Mutex::new(StaticAssetCache::with_max_bytes(
             MAX_STATIC_ASSET_CACHE_BYTES,
@@ -563,23 +682,18 @@ pub fn load_or_cache_static_asset_under_base(
             Ok(g) => g,
             Err(poisoned) => poisoned.into_inner(),
         };
-        if let Some(hit) = guard.get_fresh(path, mtime_nanos, len, sidecar_mtime) {
+        if let Some(hit) = guard.get_fresh(path, stats.mtime_nanos, stats.len, sidecar_mtimes) {
             return Some(hit);
         }
     }
 
-    let entry = read_asset_from_disk(
-        path,
-        len,
-        mtime_nanos,
-        verified_sidecar.as_ref().map(|(p, _)| p.as_path()),
-    )?;
+    let entry = read_asset_from_disk(path, &stats)?;
     {
         let mut guard = match cache_mutex.lock() {
             Ok(g) => g,
             Err(poisoned) => poisoned.into_inner(),
         };
-        guard.insert_bounded(path.to_path_buf(), entry.clone(), sidecar_mtime);
+        guard.insert_bounded(path.to_path_buf(), entry.clone(), sidecar_mtimes);
     }
     Some(entry)
 }
@@ -663,4 +777,63 @@ pub fn resolve_verified_file_under_base(
         return Err("Resolved path escapes static root directory");
     }
     Ok(canon_target.is_file().then_some(canon_target))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn select_content_encoding_honors_rfc9110_weights_and_prefers_brotli() {
+        assert_eq!(
+            select_content_encoding(Some("gzip, deflate, br"), true, true),
+            ContentEncoding::Brotli
+        );
+        assert_eq!(
+            select_content_encoding(Some("gzip;q=1.0, br;q=0.5"), true, true),
+            ContentEncoding::Gzip
+        );
+        assert_eq!(
+            select_content_encoding(Some("br;q=0, gzip;q=0.8"), true, true),
+            ContentEncoding::Gzip
+        );
+        assert_eq!(
+            select_content_encoding(Some("br;q=0, *;q=0.5"), true, true),
+            ContentEncoding::Gzip
+        );
+        assert_eq!(
+            select_content_encoding(Some("*"), true, true),
+            ContentEncoding::Brotli
+        );
+        assert_eq!(
+            select_content_encoding(Some("gzip, br"), false, true),
+            ContentEncoding::Gzip
+        );
+        assert_eq!(
+            select_content_encoding(Some("br;q=0, gzip;q=0"), true, true),
+            ContentEncoding::Identity
+        );
+        assert_eq!(
+            select_content_encoding(None, true, true),
+            ContentEncoding::Identity
+        );
+        assert!(accepts_gzip_encoding(Some("br, gzip;q=0.4")));
+        assert!(!accepts_gzip_encoding(Some("br, gzip;q=0")));
+    }
+
+    #[test]
+    fn cache_loads_fresh_brotli_sidecar_and_tracks_weight() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let wasm = dir.path().join("engine.wasm");
+        let br = dir.path().join("engine.wasm.br");
+        std::fs::write(&wasm, b"\0asm\x01\0\0\0payload").expect("write wasm");
+        std::fs::write(&br, b"br-bytes").expect("write br");
+
+        let mut cache = StaticAssetCache::with_max_bytes(1024 * 1024);
+        let loaded = cache
+            .load_or_cache_under_base(Some(dir.path()), &wasm)
+            .expect("load cached asset");
+        assert_eq!(loaded.brotli_bytes.as_deref(), Some(b"br-bytes".as_slice()));
+        assert!(loaded.cached_byte_weight() >= loaded.raw_bytes.len() + b"br-bytes".len());
+    }
 }

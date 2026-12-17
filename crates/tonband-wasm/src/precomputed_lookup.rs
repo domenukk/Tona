@@ -26,8 +26,27 @@ use crate::{
         SAMPLE_PARAM_KEYS, SEND_INFIX, SRC_SUFFIX, STRIP_SUFFIX,
     },
     param_intern::{contains_ascii_case_insensitive, static_param_cow},
-    telemetry_ext::send_bus_name_to_bit,
+    telemetry_ext::{is_return_bus_name, send_bus_name_to_bit},
 };
+
+fn collect_bfs_indices(start_idx: usize, adj: &[Vec<usize>]) -> Vec<usize> {
+    let count = adj.len();
+    let mut visited = vec![false; count];
+    let mut stack = Vec::with_capacity(count);
+    let mut reachable = Vec::new();
+    visited[start_idx] = true;
+    stack.push(start_idx);
+    while let Some(cur) = stack.pop() {
+        for &next in &adj[cur] {
+            if !visited[next] {
+                visited[next] = true;
+                reachable.push(next);
+                stack.push(next);
+            }
+        }
+    }
+    reachable
+}
 
 /// Pre-resolved post-fader and parallel pre-fader send amplifier pair for a track send bus.
 #[derive(Debug, Clone, Copy)]
@@ -46,13 +65,17 @@ pub struct PrecomputedTrackSlot {
     pub strip_or_fader_id: Option<NodeId>,
     pub phase_node_id: Option<NodeId>,
     pub is_generator: bool,
+    pub is_solo_safe: bool,
     pub base_gain: f32,
     pub unmuted_gain: f32,
     pub strip_unmuted_gain: f32,
     pub is_muted: bool,
     pub is_soloed: bool,
     pub send_nodes: Vec<PrecomputedSendSlot>,
-    pub fed_by_track_indices: Vec<usize>,
+    pub transitive_ancestor_indices: Vec<usize>,
+    pub transitive_descendant_indices: Vec<usize>,
+    pub transitive_upstream_feeder_indices: Vec<usize>,
+    pub transitive_downstream_target_indices: Vec<usize>,
 }
 
 /// Pre-resolved metadata for a single DSP node in [`CompiledGraph`].
@@ -599,6 +622,8 @@ impl WasmAudioRuntime {
     ) -> Vec<PrecomputedTrackSlot> {
         let mut tracks = Vec::new();
         let mut send_bus_pairs: Vec<(usize, String)> = Vec::new();
+        let mut folder_bus_members: Vec<(usize, Vec<String>)> = Vec::new();
+        let mut is_folder_bus_slot: Vec<bool> = Vec::new();
 
         for name in ordered_names {
             if name == NODE_MASTER
@@ -648,9 +673,24 @@ impl WasmAudioRuntime {
                         .map(|&id| (tail_strip_key.as_str(), id))
                 });
 
-            if !is_gen && strip_name_and_id.is_none() {
+            let bus_members_arr = cfg
+                .and_then(|c| c.params.get(BUS_MEMBERS_PARAM))
+                .and_then(serde_json::Value::as_array);
+            let is_bus_node = bus_members_arr.is_some();
+            if !is_gen && !is_bus_node && strip_name_and_id.is_none() {
                 continue;
             }
+            let member_names: Vec<String> = match bus_members_arr {
+                Some(arr) => arr
+                    .iter()
+                    .filter_map(serde_json::Value::as_str)
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(String::from)
+                    .collect(),
+                None => Vec::new(),
+            };
+            let is_folder_bus = !member_names.is_empty();
 
             let root_gain = cfg
                 .and_then(|c| read_cfg_f32(c, PARAM_GAIN))
@@ -705,6 +745,13 @@ impl WasmAudioRuntime {
             let is_soloed = previously_soloed
                 .iter()
                 .any(|prev| prev.eq_ignore_ascii_case(name));
+            let is_solo_safe =
+                !is_folder_bus && (is_return_bus_name(name) || (is_bus_node && !is_gen));
+
+            if is_folder_bus {
+                folder_bus_members.push((slot_idx, member_names));
+            }
+            is_folder_bus_slot.push(is_folder_bus);
 
             tracks.push(PrecomputedTrackSlot {
                 name: name.clone(),
@@ -712,24 +759,90 @@ impl WasmAudioRuntime {
                 strip_or_fader_id: strip_name_and_id.map(|(_, id)| id),
                 phase_node_id,
                 is_generator: is_gen,
+                is_solo_safe,
                 base_gain: root_gain,
                 unmuted_gain: root_gain,
                 strip_unmuted_gain: strip_gain,
                 is_muted,
                 is_soloed,
                 send_nodes,
-                fed_by_track_indices: Vec::new(),
+                transitive_ancestor_indices: Vec::new(),
+                transitive_descendant_indices: Vec::new(),
+                transitive_upstream_feeder_indices: Vec::new(),
+                transitive_downstream_target_indices: Vec::new(),
             });
         }
 
-        for (src_idx, bus_name) in send_bus_pairs {
-            if let Some(bus_slot) = tracks
-                .iter_mut()
-                .find(|t| t.name.eq_ignore_ascii_case(&bus_name))
-                && !bus_slot.fed_by_track_indices.contains(&src_idx)
-            {
-                bus_slot.fed_by_track_indices.push(src_idx);
+        let track_count = tracks.len();
+        let find_slot_idx = |target_name: &str, slots: &[PrecomputedTrackSlot]| -> Option<usize> {
+            slots
+                .iter()
+                .position(|t| t.name.eq_ignore_ascii_case(target_name))
+        };
+
+        let mut parent_of: Vec<Option<usize>> = vec![None; track_count];
+        let mut downstream_adj: Vec<Vec<usize>> = vec![Vec::new(); track_count];
+        let mut upstream_adj: Vec<Vec<usize>> = vec![Vec::new(); track_count];
+
+        for (bus_idx, members) in folder_bus_members {
+            for member_name in members {
+                if let Some(child_idx) = find_slot_idx(&member_name, &tracks)
+                    && child_idx != bus_idx
+                {
+                    parent_of[child_idx] = Some(bus_idx);
+                    if !downstream_adj[child_idx].contains(&bus_idx) {
+                        downstream_adj[child_idx].push(bus_idx);
+                    }
+                    if !upstream_adj[bus_idx].contains(&child_idx) {
+                        upstream_adj[bus_idx].push(child_idx);
+                    }
+                }
             }
+        }
+
+        for (src_idx, bus_name) in send_bus_pairs {
+            if let Some(dst_idx) = find_slot_idx(&bus_name, &tracks)
+                && dst_idx != src_idx
+            {
+                if !downstream_adj[src_idx].contains(&dst_idx) {
+                    downstream_adj[src_idx].push(dst_idx);
+                }
+                if !upstream_adj[dst_idx].contains(&src_idx) {
+                    upstream_adj[dst_idx].push(src_idx);
+                }
+                if !tracks[dst_idx].is_generator && !is_folder_bus_slot[dst_idx] {
+                    tracks[dst_idx].is_solo_safe = true;
+                }
+            }
+        }
+
+        for idx in 0..track_count {
+            let mut ancestors = Vec::new();
+            let mut cursor = parent_of[idx];
+            let mut steps = 0usize;
+            while let Some(parent_idx) = cursor {
+                if steps >= track_count || parent_idx == idx || ancestors.contains(&parent_idx) {
+                    break;
+                }
+                steps += 1;
+                ancestors.push(parent_idx);
+                cursor = parent_of[parent_idx];
+            }
+            tracks[idx].transitive_ancestor_indices = ancestors;
+            tracks[idx].transitive_downstream_target_indices =
+                collect_bfs_indices(idx, &downstream_adj);
+            tracks[idx].transitive_upstream_feeder_indices =
+                collect_bfs_indices(idx, &upstream_adj);
+        }
+
+        for idx in 0..track_count {
+            let mut descendants = Vec::new();
+            for (other_idx, other_slot) in tracks.iter().enumerate() {
+                if other_idx != idx && other_slot.transitive_ancestor_indices.contains(&idx) {
+                    descendants.push(other_idx);
+                }
+            }
+            tracks[idx].transitive_descendant_indices = descendants;
         }
 
         tracks

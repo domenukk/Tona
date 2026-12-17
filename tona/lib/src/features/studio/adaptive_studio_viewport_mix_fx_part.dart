@@ -71,7 +71,7 @@ class _CompactMixAndFxViewState extends State<_CompactMixAndFxView> {
         StudioThemeScope.maybeOf(context)?.themeManager,
       ]),
       builder: (BuildContext context, _) {
-        final strips = controller.arrangementTrackStrips;
+        final strips = controller.visibleOrderedTrackStrips();
         final selTrack =
             controller.selectedInstrumentId ??
             controller.selectedArrangementTrackId;

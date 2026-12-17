@@ -6,12 +6,8 @@ use std::{
 
 use tonarack::core::module::ModuleRegistry;
 
-/// Modules whose spawned audio node cannot be port-checked against its doc page.
-///
-/// `CLAP Host` spawns an unloaded `ClapNode` whose audio ports come from the loaded
-/// plugin; `docs/modules/clap_host.md` documents the engine `ClapHostNode` ports, which
-/// `scripts/check_modules.py` verifies instead.
-const PORT_CHECK_SKIPPED_MODULES: [&str; 3] = ["Oversample", "Mult", "CLAP Host"];
+/// Modules whose spawned audio node has dynamic port arity not statically fixed in its doc page.
+const PORT_CHECK_SKIPPED_MODULES: [&str; 2] = ["Oversample", "Mult"];
 
 fn name_to_key(name: &str) -> String {
     if name == "AudioInput" || name == "Audio Input" {

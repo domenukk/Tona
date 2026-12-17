@@ -91,7 +91,7 @@ Defined in root [`Cargo.toml`](../Cargo.toml):
 - Inherits `[profile.release]` (`strip = "symbols"`, `panic = "abort"`), leaving native `[profile.release]` (`opt-level = 3`, `lto = "thin"`, `codegen-units = 16`) unchanged.
 - Sets `opt-level = "z"`, `lto = "thin"`, `codegen-units = 16`, and `panic = "abort"` by default across Bevy ECS, UI, text shaping, WGSL/WebGL2 shader translation, and serialization crates; release recipes (`just wasm-build-release`, `npm run build:wasm`, and `npm run build:wasm:embed`) override `--config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1'` for peak cross-crate dead-code elimination, and `just wasm-build-release` passes `-Z location-detail=none` with `-Z build-std-features=optimize_for_size` to strip caller-location tables from `out/tonarack_bg.wasm`.
 - Overrides `[profile.wasm-release.package.<crate>]` with `opt-level = 3` for `tonband` and its per-sample DSP dependencies (`wide`, `bytemuck`, `libm`, `microfft`, `num-complex`, `num-traits`, `fast_rands`, `rtrb`, `smallvec`).
-- [`crates/tonarack/Cargo.toml`](../crates/tonarack/Cargo.toml) places native-only features and crates (`bevy/bevy_pbr`, `bevy/bevy_gizmos`, `bevy/bevy_ui_widgets`, `bevy/jpeg`, `bevy/webgpu`, `bevy_utils/debug`, `tonband/tract-onnx`, `image`, `clap-sys`, `clack-*`) under `[target.'cfg(not(target_arch = "wasm32"))'.dependencies]`, splits `tonband/symphonia-web` from desktop AAC/ALAC/ISOMP4, and embeds all 43 factory presets as Zlib-9 blobs (`OUT_DIR/compressed_presets/*.zlib`, `119 KB` vs `3.83 MB` raw JSON) lazily decompressed on first access.
+- [`crates/tonarack/Cargo.toml`](../crates/tonarack/Cargo.toml) places native-only features and crates (`bevy/bevy_pbr`, `bevy/bevy_gizmos`, `bevy/bevy_ui_widgets`, `bevy/jpeg`, `bevy/webgpu`, `bevy_utils/debug`, `tonband/vst3`, `image`, `clap-sys`, `vst3`) under `[target.'cfg(not(target_arch = "wasm32"))'.dependencies]`, splits `tonband/symphonia-web` from desktop AAC/ALAC/ISOMP4, and embeds all 43 factory presets as Zlib-9 blobs (`OUT_DIR/compressed_presets/*.zlib`, `119 KB` vs `3.83 MB` raw JSON) lazily decompressed on first access.
 
 ### Studio and SDK Bundles (`tonband-wasm` and `tona-studio-wasm`)
 
@@ -103,9 +103,9 @@ The three studio and SDK bundles (`tona/web/pkg/tonband_wasm_bg.wasm`, `tona/web
 
 Per-bundle size caps, zero-custom-section strip checks, and zero unremapped home/workstation path checks are enforced by `wasm_release_bundles_are_stripped_with_zero_custom_or_name_sections` in [`crates/tona-studio-native/tests/m37_2_whole_repo_artifact_freshness_test/main.rs`](../crates/tona-studio-native/tests/m37_2_whole_repo_artifact_freshness_test/main.rs):
 
-| Bundle                                            | Constant                         |             Measured Raw |            Measured Gzip |               Enforced Cap |
-| :------------------------------------------------ | :------------------------------- | -----------------------: | -----------------------: | -------------------------: |
-| `out/tonarack_bg.wasm`                            | `MAX_TONARACK_BG_WASM_BYTES`     | 32,835,934 B (31.31 MiB) | 10,465,705 B (9.98 MiB) | `37,500,000` B (35.76 MiB) |
-| `tona/web/pkg/tonband_wasm_bg.wasm`               | `MAX_TONA_AUDIO_WASM_BYTES`      | 12,111,285 B (11.55 MiB) |  4,448,121 B (4.24 MiB) | `13,500,000` B (12.87 MiB) |
-| `tona/web/pkg/tona_studio_wasm_bg.wasm`           | `MAX_TONA_STUDIO_WASM_BYTES`     | 16,605,238 B (15.84 MiB) |  6,143,162 B (5.86 MiB) | `17,500,000` B (16.69 MiB) |
-| `examples/web_embedding/pkg/tonband_wasm_bg.wasm` | `MAX_WEB_EMBED_AUDIO_WASM_BYTES` | 12,111,285 B (11.55 MiB) |  4,448,121 B (4.24 MiB) | `13,500,000` B (12.87 MiB) |
+| Bundle                                            | Constant                         |             Measured Raw |           Measured Gzip |               Enforced Cap |
+| :------------------------------------------------ | :------------------------------- | -----------------------: | ----------------------: | -------------------------: |
+| `out/tonarack_bg.wasm`                            | `MAX_TONARACK_BG_WASM_BYTES`     | 32,854,856 B (31.33 MiB) | 10,475,150 B (9.99 MiB) | `38,500,000` B (36.72 MiB) |
+| `tona/web/pkg/tonband_wasm_bg.wasm`               | `MAX_TONA_AUDIO_WASM_BYTES`      | 12,117,123 B (11.56 MiB) |  4,451,011 B (4.24 MiB) | `13,500,000` B (12.87 MiB) |
+| `tona/web/pkg/tona_studio_wasm_bg.wasm`           | `MAX_TONA_STUDIO_WASM_BYTES`     | 16,628,466 B (15.86 MiB) |  6,156,683 B (5.87 MiB) | `17,500,000` B (16.69 MiB) |
+| `examples/web_embedding/pkg/tonband_wasm_bg.wasm` | `MAX_WEB_EMBED_AUDIO_WASM_BYTES` | 12,117,123 B (11.56 MiB) |  4,451,011 B (4.24 MiB) | `13,500,000` B (12.87 MiB) |

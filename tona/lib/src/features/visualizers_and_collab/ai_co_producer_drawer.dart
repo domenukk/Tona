@@ -542,147 +542,153 @@ class _AiCoProducerDrawerState extends State<AiCoProducerDrawer> {
                   ),
                 ],
                 const SizedBox(height: 8.0),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: SizedBox(
-                        height: 36.0,
-                        child: StudioTextInputRegion(
-                          child: TextField(
-                            key: AppConstants.coProducerPromptFieldKey,
-                            controller: _promptController,
-                            selectionControls: EmptyTextSelectionControls(),
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: studioTheme.primaryText,
-                              fontFeatures: const <FontFeature>[
-                                FontFeature.tabularFigures(),
-                              ],
+                Builder(
+                  builder: (BuildContext context) {
+                    void submitPrompt() {
+                      final prompt = _promptController.text.trim();
+                      if (prompt.isEmpty || widget.controller.agentBusy) return;
+                      _promptController.clear();
+                      widget.controller.runCoProducerAgent(prompt);
+                      setState(() {});
+                    }
+
+                    return Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: SizedBox(
+                            height: 36.0,
+                            child: StudioTextInputRegion(
+                              child: TextField(
+                                key: AppConstants.coProducerPromptFieldKey,
+                                controller: _promptController,
+                                selectionControls: EmptyTextSelectionControls(),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: studioTheme.primaryText,
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: 'Prompt...',
+                                  hintStyle: TextStyle(
+                                    fontSize: 12.0,
+                                    color: studioTheme.mutedText,
+                                    fontFeatures: const <FontFeature>[
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: studioTheme.card,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 10.0,
+                                    vertical: 9.0,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(5.0),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(5.0),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(5.0),
+                                    borderSide: BorderSide(
+                                      color: activeCyan.withValues(alpha: 0.55),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                ),
+                                onSubmitted: (_) => submitPrompt(),
+                              ),
                             ),
-                            decoration: InputDecoration(
-                              hintText: 'Prompt...',
-                              hintStyle: TextStyle(
-                                fontSize: 12.0,
-                                color: studioTheme.mutedText,
+                          ),
+                        ),
+                        const SizedBox(width: 8.0),
+                        if (widget.controller.agentBusy) ...<Widget>[
+                          TextButton(
+                            key: const Key('agent_stop_turn_button'),
+                            style: TextButton.styleFrom(
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              visualDensity: VisualDensity.compact,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(5.0),
+                              ),
+                            ),
+                            onPressed: () {
+                              unawaited(
+                                widget.controller
+                                    .cancelActiveAgentTurnWithServer(),
+                              );
+                              setState(() {});
+                            },
+                            child: Text(
+                              'Stop',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                height: 1.0,
+                                fontWeight: FontWeight.w700,
+                                color: activeRose,
                                 fontFeatures: const <FontFeature>[
                                   FontFeature.tabularFigures(),
                                 ],
                               ),
-                              isDense: true,
-                              filled: true,
-                              fillColor: studioTheme.card,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 10.0,
-                                vertical: 9.0,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(5.0),
-                                borderSide: BorderSide.none,
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(5.0),
-                                borderSide: BorderSide.none,
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(5.0),
-                                borderSide: BorderSide(
-                                  color: activeCyan.withValues(alpha: 0.55),
-                                  width: 0.8,
+                            ),
+                          ),
+                          const SizedBox(width: 4.0),
+                        ],
+                        Semantics(
+                          button: true,
+                          enabled: !widget.controller.agentBusy,
+                          label: 'Send Prompt',
+                          onTap:
+                              widget.controller.agentBusy ? null : submitPrompt,
+                          child: Tooltip(
+                            message: 'Send Prompt',
+                            excludeFromSemantics: true,
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  key: AppConstants.coProducerSendButtonKey,
+                                  onTap:
+                                      widget.controller.agentBusy
+                                          ? null
+                                          : submitPrompt,
+                                  borderRadius: BorderRadius.circular(5.0),
+                                  child: Container(
+                                    height: 36.0,
+                                    width: 38.0,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: activeCyan,
+                                      borderRadius: BorderRadius.circular(5.0),
+                                      border: Border.all(
+                                        color: activeCyan,
+                                        width: 0.8,
+                                      ),
+                                    ),
+                                    child: TonaSvgIcon(
+                                      TonaIcon.send,
+                                      size: 15.0,
+                                      color:
+                                          isLightMode
+                                              ? Colors.white
+                                              : AppConstants
+                                                  .workbenchBackground,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                            onSubmitted: (String val) {
-                              final prompt = val.trim();
-                              if (prompt.isNotEmpty &&
-                                  !widget.controller.agentBusy) {
-                                _promptController.clear();
-                                widget.controller.runCoProducerAgent(prompt);
-                                setState(() {});
-                              }
-                            },
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8.0),
-                    if (widget.controller.agentBusy) ...<Widget>[
-                      TextButton(
-                        key: const Key('agent_stop_turn_button'),
-                        style: TextButton.styleFrom(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          visualDensity: VisualDensity.compact,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5.0),
-                          ),
-                        ),
-                        onPressed: () {
-                          unawaited(
-                            widget.controller.cancelActiveAgentTurnWithServer(),
-                          );
-                          setState(() {});
-                        },
-                        child: Text(
-                          'Stop',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            height: 1.0,
-                            fontWeight: FontWeight.w700,
-                            color: activeRose,
-                            fontFeatures: const <FontFeature>[
-                              FontFeature.tabularFigures(),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4.0),
-                    ],
-                    Tooltip(
-                      message: 'Send Prompt',
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.click,
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            key: AppConstants.coProducerSendButtonKey,
-                            onTap:
-                                widget.controller.agentBusy
-                                    ? null
-                                    : () {
-                                      final prompt =
-                                          _promptController.text.trim();
-                                      if (prompt.isEmpty) return;
-                                      _promptController.clear();
-                                      widget.controller.runCoProducerAgent(
-                                        prompt,
-                                      );
-                                    },
-                            borderRadius: BorderRadius.circular(5.0),
-                            child: Container(
-                              height: 36.0,
-                              width: 38.0,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: activeCyan,
-                                borderRadius: BorderRadius.circular(5.0),
-                                border: Border.all(
-                                  color: activeCyan,
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: TonaSvgIcon(
-                                TonaIcon.send,
-                                size: 15.0,
-                                color:
-                                    isLightMode
-                                        ? Colors.white
-                                        : AppConstants.workbenchBackground,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
               ],
             ),

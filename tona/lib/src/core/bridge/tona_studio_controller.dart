@@ -91,6 +91,7 @@ part 'tona_studio_controller_sample_waveform_part.dart';
 part 'tona_studio_controller_io_delegates.dart';
 part 'tona_studio_controller_comping_part.dart';
 part 'tona_studio_controller_io_script_part.dart';
+part 'tona_studio_controller_track_groups_part.dart';
 part 'tona_studio_controller_track_freeze_part.dart';
 part 'tona_studio_controller_export_part.dart';
 part 'tona_studio_controller_projects_part.dart';

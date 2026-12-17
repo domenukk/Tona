@@ -124,10 +124,7 @@ impl Plugin for GamePlugin {
             not(any(target_arch = "wasm32", target_os = "android")),
             feature = "std"
         ))]
-        app.add_plugins((
-            crate::modules::clap_host::ClapHostPlugin,
-            crate::plugin_scanner::PluginScannerPlugin,
-        ));
+        app.add_plugins(crate::plugin_scanner::PluginScannerPlugin);
 
         #[cfg(all(
             not(any(target_arch = "wasm32", target_os = "android")),
@@ -412,9 +409,39 @@ pub fn resolve_asset_dir() -> String {
     }
 }
 
+/// Worker thread count for headless/test Bevy [`TaskPoolPlugin`] instances.
+const HEADLESS_TASK_POOL_THREADS: usize = 2;
+/// Upper bound on runtime Bevy [`TaskPoolPlugin`] worker threads so high-core workstations
+/// do not spawn dozens of idle UI/render worker threads.
+#[cfg(not(target_arch = "wasm32"))]
+const MAX_RUNTIME_TASK_POOL_THREADS: usize = 4;
+
+fn bounded_runtime_task_pool_threads() -> usize {
+    #[cfg(target_arch = "wasm32")]
+    {
+        HEADLESS_TASK_POOL_THREADS
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        match std::thread::available_parallelism() {
+            Ok(threads) => threads
+                .get()
+                .clamp(HEADLESS_TASK_POOL_THREADS, MAX_RUNTIME_TASK_POOL_THREADS),
+            Err(err) => {
+                bevy::log::debug!(
+                    "available_parallelism unavailable; defaulting Bevy TaskPool to {HEADLESS_TASK_POOL_THREADS}: {err}"
+                );
+                HEADLESS_TASK_POOL_THREADS
+            }
+        }
+    }
+}
+
 /// Adds minimal/headless Bevy plugins for testing or plugin-hosted mode.
 fn add_headless_plugins(app: &mut App) {
-    app.add_plugins(MinimalPlugins);
+    app.add_plugins(MinimalPlugins.set(TaskPoolPlugin {
+        task_pool_options: TaskPoolOptions::with_num_threads(HEADLESS_TASK_POOL_THREADS),
+    }));
     app.add_plugins(bevy::state::app::StatesPlugin);
     app.add_plugins(bevy::diagnostic::DiagnosticsPlugin);
     app.add_plugins(bevy::asset::AssetPlugin {
@@ -526,6 +553,11 @@ fn add_default_window_plugins(app: &mut App) {
 
     app.add_plugins(
         plugins
+            .set(TaskPoolPlugin {
+                task_pool_options: TaskPoolOptions::with_num_threads(
+                    bounded_runtime_task_pool_threads(),
+                ),
+            })
             .set(bevy::asset::AssetPlugin {
                 file_path: resolve_asset_dir(),
                 meta_check: bevy::asset::AssetMetaCheck::Never,

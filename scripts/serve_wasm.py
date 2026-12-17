@@ -47,14 +47,19 @@ HEADER_LOCATION: Final[str] = "Location"
 HEADER_VARY: Final[str] = "Vary"
 HEADER_COOP: Final[str] = "Cross-Origin-Opener-Policy"
 HEADER_COEP: Final[str] = "Cross-Origin-Embedder-Policy"
+HEADER_CORP: Final[str] = "Cross-Origin-Resource-Policy"
+HEADER_NOSNIFF: Final[str] = "X-Content-Type-Options"
 HEADER_CACHE_CONTROL: Final[str] = "Cache-Control"
 HEADER_CONNECTION: Final[str] = "Connection"
 
+ENCODING_BROTLI: Final[str] = "br"
 ENCODING_GZIP: Final[str] = "gzip"
 ENCODING_X_GZIP: Final[str] = "x-gzip"
 ENCODING_WILDCARD: Final[str] = "*"
 COOP_SAME_ORIGIN: Final[str] = "same-origin"
 COEP_REQUIRE_CORP: Final[str] = "require-corp"
+CORP_SAME_ORIGIN: Final[str] = "same-origin"
+NOSNIFF_VALUE: Final[str] = "nosniff"
 CACHE_CONTROL_NO_CACHE: Final[str] = "no-cache, must-revalidate"
 CONNECTION_CLOSE: Final[str] = "close"
 
@@ -62,6 +67,7 @@ FAVICON_ROUTE: Final[str] = "/favicon.ico"
 INDEX_FILENAME: Final[str] = "index.html"
 INDEX_ROUTES: Final[frozenset[str]] = frozenset({"/", f"/{INDEX_FILENAME}"})
 FALLBACK_INDEX_FILENAME: Final[str] = "modular_synth.html"
+BROTLI_SUFFIX: Final[str] = ".br"
 GZIP_SUFFIX: Final[str] = ".gz"
 URL_PATH_SEPARATOR: Final[str] = "/"
 ROOT_BASE_TAG_BYTES: Final[bytes] = b'<base href="/">'
@@ -73,10 +79,13 @@ mimetypes.add_type(MIME_WASM, ".wasm")
 mimetypes.add_type(MIME_CSS, ".css")
 
 
-def accepts_gzip_encoding(accept_encoding: str | None) -> bool:
-    """Evaluates an RFC 9110 Accept-Encoding header for gzip support, honoring q=0."""
+def _parse_encoding_weights(
+    accept_encoding: str | None,
+) -> tuple[float | None, float | None, float | None]:
+    """Parses RFC 9110 Accept-Encoding weights for (br, gzip, wildcard)."""
     if not accept_encoding:
-        return False
+        return None, None, None
+    explicit_br_q: float | None = None
     explicit_gzip_q: float | None = None
     wildcard_q: float | None = None
     for raw_item in accept_encoding.split(","):
@@ -105,17 +114,53 @@ def accepts_gzip_encoding(accept_encoding: str | None) -> bool:
                 q_value = parsed
         if not valid_q:
             continue
-        if coding in (ENCODING_GZIP, ENCODING_X_GZIP):
+        if coding == ENCODING_BROTLI:
+            explicit_br_q = (
+                q_value if explicit_br_q is None else max(explicit_br_q, q_value)
+            )
+        elif coding in (ENCODING_GZIP, ENCODING_X_GZIP):
             explicit_gzip_q = (
                 q_value if explicit_gzip_q is None else max(explicit_gzip_q, q_value)
             )
         elif coding == ENCODING_WILDCARD:
             wildcard_q = q_value if wildcard_q is None else max(wildcard_q, q_value)
-    if explicit_gzip_q is not None:
-        return explicit_gzip_q > 0.0
-    if wildcard_q is not None:
-        return wildcard_q > 0.0
-    return False
+    return explicit_br_q, explicit_gzip_q, wildcard_q
+
+
+def select_content_encoding(
+    accept_encoding: str | None,
+    *,
+    has_brotli: bool,
+    has_gzip: bool,
+) -> str | None:
+    """Selects 'br', 'gzip', or None per RFC 9110 quality weights (preferring br on ties)."""
+    explicit_br_q, explicit_gzip_q, wildcard_q = _parse_encoding_weights(
+        accept_encoding
+    )
+    fallback_q = wildcard_q if wildcard_q is not None else 0.0
+    br_q = (
+        (explicit_br_q if explicit_br_q is not None else fallback_q)
+        if has_brotli
+        else 0.0
+    )
+    gz_q = (
+        (explicit_gzip_q if explicit_gzip_q is not None else fallback_q)
+        if has_gzip
+        else 0.0
+    )
+    if br_q > 0.0 and br_q >= gz_q:
+        return ENCODING_BROTLI
+    if gz_q > 0.0:
+        return ENCODING_GZIP
+    return None
+
+
+def accepts_gzip_encoding(accept_encoding: str | None) -> bool:
+    """Evaluates an RFC 9110 Accept-Encoding header for gzip support, honoring q=0."""
+    return (
+        select_content_encoding(accept_encoding, has_brotli=False, has_gzip=True)
+        == ENCODING_GZIP
+    )
 
 
 def has_forbidden_path_segment(raw_request_path: str) -> bool:
@@ -302,18 +347,30 @@ def make_handler_class(web_root: Path) -> type[http.server.SimpleHTTPRequestHand
                 target.name == INDEX_FILENAME and target.parent != resolved_root
             )
             accept_enc = self.headers.get(HEADER_ACCEPT_ENCODING, "")
+            target_mtime = target.stat().st_mtime
+            br_candidate = Path(f"{target}{BROTLI_SUFFIX}")
             gz_candidate = Path(f"{target}{GZIP_SUFFIX}")
-            serve_gzip = False
-            serve_path = target
-            if (
+            has_br = (
                 not is_subpath_index
-                and accepts_gzip_encoding(accept_enc)
+                and br_candidate.is_file()
+                and br_candidate.resolve().is_relative_to(resolved_root)
+                and br_candidate.stat().st_mtime >= target_mtime
+            )
+            has_gz = (
+                not is_subpath_index
                 and gz_candidate.is_file()
                 and gz_candidate.resolve().is_relative_to(resolved_root)
-                and gz_candidate.stat().st_mtime >= target.stat().st_mtime
-            ):
-                serve_gzip = True
+                and gz_candidate.stat().st_mtime >= target_mtime
+            )
+            chosen_encoding = select_content_encoding(
+                accept_enc, has_brotli=has_br, has_gzip=has_gz
+            )
+            if chosen_encoding == ENCODING_BROTLI:
+                serve_path = br_candidate
+            elif chosen_encoding == ENCODING_GZIP:
                 serve_path = gz_candidate
+            else:
+                serve_path = target
 
             try:
                 with open(serve_path, "rb") as fh:
@@ -332,8 +389,8 @@ def make_handler_class(web_root: Path) -> type[http.server.SimpleHTTPRequestHand
             self.send_response(http.HTTPStatus.OK)
             self.send_header(HEADER_CONTENT_TYPE, ctype)
             self.send_header(HEADER_VARY, HEADER_ACCEPT_ENCODING)
-            if serve_gzip:
-                self.send_header(HEADER_CONTENT_ENCODING, ENCODING_GZIP)
+            if chosen_encoding is not None:
+                self.send_header(HEADER_CONTENT_ENCODING, chosen_encoding)
             self.send_header(HEADER_CONTENT_LENGTH, str(len(payload)))
             self.send_header(
                 HEADER_LAST_MODIFIED, self.date_time_string(stat_info.st_mtime)
@@ -350,6 +407,8 @@ def make_handler_class(web_root: Path) -> type[http.server.SimpleHTTPRequestHand
         def end_headers(self) -> None:
             self.send_header(HEADER_COOP, COOP_SAME_ORIGIN)
             self.send_header(HEADER_COEP, COEP_REQUIRE_CORP)
+            self.send_header(HEADER_CORP, CORP_SAME_ORIGIN)
+            self.send_header(HEADER_NOSNIFF, NOSNIFF_VALUE)
             self.send_header(HEADER_CACHE_CONTROL, CACHE_CONTROL_NO_CACHE)
             self.send_header(HEADER_CONNECTION, CONNECTION_CLOSE)
             super().end_headers()

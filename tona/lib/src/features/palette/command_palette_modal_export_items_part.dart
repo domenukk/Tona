@@ -317,6 +317,48 @@ extension _CommandPaletteModalExportItemsExt on CommandPaletteModalState {
       ),
     ];
   }
+
+  List<_PaletteNavEntry> _buildTrackGroupAndConveniencePaletteNavEntries(
+    TonaStudioController ctrl,
+  ) {
+    return <_PaletteNavEntry>[
+      if (ctrl.folderBusChildrenMap.isNotEmpty)
+        (
+          id: 'action_fold_unfold_all_folder_groups',
+          title: 'Fold / Unfold All Folder Groups',
+          subtitle: 'Track & Mixer Groups',
+          badge: 'Groups',
+          icon: TonaIcon.layers,
+          kw: const <String>[
+            'fold',
+            'unfold',
+            'collapse',
+            'expand',
+            'folder',
+            'group',
+            'bus',
+          ],
+          run: ctrl.toggleFoldAllFolderBuses,
+        ),
+      if (ctrl.lens.sections.isNotEmpty)
+        (
+          id: 'action_create_section_variation',
+          title: 'Create Section Variation (< #base)',
+          subtitle: 'Tonalang Inherited Section',
+          badge: 'Section',
+          icon: TonaIcon.flag,
+          kw: const <String>[
+            'section',
+            'variation',
+            'inherit',
+            'clone',
+            'arrangement',
+            'tonalang',
+          ],
+          run: ctrl.createSectionVariation,
+        ),
+    ];
+  }
 }
 
 extension StudioThemePresetPaletteExt on StudioThemePreset {

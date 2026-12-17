@@ -1,5 +1,8 @@
 use bevy::prelude::*;
-#[cfg(all(not(target_arch = "wasm32"), feature = "std"))]
+#[cfg(all(
+    not(any(target_arch = "wasm32", target_os = "android")),
+    feature = "std"
+))]
 use tonarack::modules::clap_host::ClapHostModule;
 #[cfg(feature = "std")]
 use tonarack::modules::disk_writer::DiskWriterModule;
@@ -41,7 +44,10 @@ fn all_modules_to_verify() -> Vec<Box<dyn TonaRackModule>> {
         Box::new(ArrangerModule),
         Box::new(AudioInModule),
         Box::new(AudioToMidiModule),
-        #[cfg(all(not(target_arch = "wasm32"), feature = "std"))]
+        #[cfg(all(
+            not(any(target_arch = "wasm32", target_os = "android")),
+            feature = "std"
+        ))]
         Box::new(ClapHostModule),
         Box::new(ClipLauncherModule),
         Box::new(CompressorModule),

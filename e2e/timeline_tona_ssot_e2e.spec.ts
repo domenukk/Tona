@@ -2,6 +2,11 @@ import { test, expect, type Page, type ConsoleMessage, type Response } from '@pl
 import { spawn, type ChildProcess } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { STARTER_GROOVE_FIXTURE } from './helpers/coding_autocomplete_helpers';
+
+const SESSION_SLUG_DRAG = 'tl_ssot_drag';
+const SESSION_SLUG_SPLIT = 'tl_ssot_split';
+const SESSION_SLUG_CODE = 'tl_ssot_code';
 
 /**
  * End-to-End Arrangement Timeline <-> Tona (`song { ... }`) SSOT Chromium Suite.
@@ -52,9 +57,9 @@ const BOOT_TIMEOUT_MS = 45_000;
 const FIND_NODE_TIMEOUT_MS = 12_000;
 const SCRIPT_SYNC_TIMEOUT_MS = 6_000;
 const SETTLE_MS = 400;
-const INTRO_SECTION_BEATS = 8.0;
-const DROP_START_BEAT = 8.0;
-const SPLIT_BEAT = 16.0;
+const INTRO_SECTION_BEATS = 16.0;
+const DROP_START_BEAT = 16.0;
+const SPLIT_BEAT = 8.0;
 const RULER_ROW_OFFSET_PX = 7;
 const TIMELINE_CLIP_MIN_X = 180;
 const TIMELINE_CLIP_MAX_X = 860;
@@ -98,9 +103,15 @@ async function startStudioServer(): Promise<void> {
   const binPath = resolveServerBinary();
   tempStorageDir = path.join(TARGET_DIR, `e2e_timeline_ssot_${port}_${Date.now()}`);
   fs.mkdirSync(tempStorageDir, { recursive: true });
+  const openArgs: string[] = [];
+  for (const slug of [SESSION_SLUG_DRAG, SESSION_SLUG_SPLIT, SESSION_SLUG_CODE]) {
+    const p = path.join(tempStorageDir, `${slug}.tona`);
+    fs.writeFileSync(p, STARTER_GROOVE_FIXTURE, 'utf8');
+    openArgs.push('--open', p);
+  }
   serverProcess = spawn(
     binPath,
-    ['--host', '127.0.0.1', '--port', String(port), '--storage-dir', tempStorageDir],
+    ['--host', '127.0.0.1', '--port', String(port), '--unsafe-no-auth', '--storage-dir', tempStorageDir, ...openArgs],
     { cwd: REPO_ROOT, stdio: 'ignore', detached: true },
   );
   if (!(await waitForHealth(baseUrl, SERVER_START_TIMEOUT_MS))) {
@@ -167,7 +178,7 @@ async function enableFlutterSemantics(page: Page): Promise<void> {
 }
 
 async function bootStudioSession(page: Page, sessionSlug: string): Promise<void> {
-  await page.goto(`${baseUrl}/#s=${sessionSlug}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${baseUrl}/?s=${sessionSlug}#s=${sessionSlug}`, { waitUntil: 'domcontentloaded' });
   const deadline = Date.now() + BOOT_TIMEOUT_MS;
   let booted = false;
   while (Date.now() < deadline) {
@@ -193,7 +204,7 @@ async function bootStudioSession(page: Page, sessionSlug: string): Promise<void>
   }
   expect(booted, 'Studio must finish WASM boot and load initial script events').toBe(true);
   await enableFlutterSemantics(page);
-  await findNode(page, (n) => n.label === '#vhs_intro', 'initial #vhs_intro timeline section pill');
+  await findNode(page, (n) => n.label === '#intro', 'initial #intro timeline section pill');
   // Allow initial collab WebSocket `session_state` handshake to settle before interacting with transport/ruler.
   await page.waitForTimeout(600);
 }
@@ -224,8 +235,8 @@ async function waitForScriptPredicate(
 }
 
 async function rulerGeometry(page: Page): Promise<{ introX: number; rulerY: number; pxPerBeat: number }> {
-  const intro = await findNode(page, (n) => n.label === '#vhs_intro', '#vhs_intro section pill');
-  const drop = await findNode(page, (n) => n.label === '#pump_groove', '#pump_groove section pill');
+  const intro = await findNode(page, (n) => n.label === '#intro', '#intro section pill');
+  const drop = await findNode(page, (n) => n.label === '#drop', '#drop section pill');
   const pxPerBeat = (drop.x - intro.x) / INTRO_SECTION_BEATS;
   return {
     introX: intro.x,
@@ -240,13 +251,8 @@ function attachHealthMonitors(page: Page): HealthMonitors {
     pageErrors: [],
     httpErrors: [],
   };
-  let expectedSessionProbe404s = 0;
   page.on('console', (msg: ConsoleMessage) => {
     if (msg.type() === 'error') {
-      if (expectedSessionProbe404s > 0 && msg.text().includes('status of 404')) {
-        expectedSessionProbe404s -= 1;
-        return;
-      }
       monitors.consoleErrors.push(msg.text());
     }
   });
@@ -255,10 +261,6 @@ function attachHealthMonitors(page: Page): HealthMonitors {
   });
   page.on('response', (res: Response) => {
     if (res.status() >= 400) {
-      if (res.status() === 404 && res.url().includes('/api/sessions/')) {
-        expectedSessionProbe404s += 1;
-        return;
-      }
       monitors.httpErrors.push(`${res.status()} ${res.url()}`);
     }
   });
@@ -311,7 +313,7 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
     page,
   }) => {
     const monitors = attachHealthMonitors(page);
-    await bootStudioSession(page, `tl_ssot_drag_${Date.now()}`);
+    await bootStudioSession(page, SESSION_SLUG_DRAG);
 
     const geom = await rulerGeometry(page);
     // 1) Seek to bar 5 (beat 16) and click `+Cue` -> writes `marker 5 "Cue 5"` into `song { }`.
@@ -333,14 +335,14 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
 
     const afterMarkerCode = await waitForScriptPredicate(
       page,
-      (src) => src.includes('marker') && src.includes('Cue 3'),
-      'marker 3 "Cue 3" written into song { }',
+      (src) => src.includes('marker') && src.includes('Cue 5'),
+      'marker 5 "Cue 5" written into song { }',
     );
     expect(afterMarkerCode).toContain('song {');
 
-    // Verify adding a Cue Marker did NOT pollute review comments (`Marker: Cue 3`).
+    // Verify adding a Cue Marker did NOT pollute review comments (`Marker: Cue 5`).
     const allNodesAfterCue = await semanticNodes(page);
-    expect(allNodesAfterCue.some((n) => n.label.includes('Marker: Cue 3'))).toBe(false);
+    expect(allNodesAfterCue.some((n) => n.label.includes('Marker: Cue 5'))).toBe(false);
 
     // 2) Open Right Inspector via top-bar Toggle Inspector button, click an `#intro` clip header, and single-click `Mute`.
     const toggleInspectorViaMenu = async (): Promise<void> => {
@@ -354,27 +356,26 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
     };
     await toggleInspectorViaMenu();
 
-    const findTargetClipHeader = async (): Promise<SemanticNode> => {
-      const isPumpGrooveHeader = (n: SemanticNode): boolean =>
-        n.label.toLowerCase().includes('pump') &&
-        !n.label.startsWith('#') &&
+    const findSubIntroClipHeader = async (): Promise<SemanticNode> => {
+      const isIntroHeader = (n: SemanticNode): boolean =>
+        (n.label === 'Intro' || n.label === 'sub_intro') &&
         n.x >= 180 &&
-        n.x < 900 &&
+        n.x < 260 &&
         n.y > 150 &&
         n.y < 600;
-      await findNode(page, isPumpGrooveHeader, 'timeline Pump Groove clip headers');
+      await findNode(page, isIntroHeader, 'timeline Intro clip headers');
       const clips = (await semanticNodes(page))
-        .filter(isPumpGrooveHeader)
+        .filter(isIntroHeader)
         .sort((a, b) => a.y - b.y);
-      const kickClip = clips[0];
-      if (!kickClip) {
-        throw new Error('Expected kick Pump Groove clip header in arrangement lanes');
+      const subClip = clips[3] ?? clips[clips.length - 1];
+      if (!subClip) {
+        throw new Error('Expected sub Intro clip header in arrangement lanes');
       }
-      return kickClip;
+      return subClip;
     };
 
-    const targetClipBeforeMute = await findTargetClipHeader();
-    await page.mouse.click(targetClipBeforeMute.x + 56, targetClipBeforeMute.y + targetClipBeforeMute.h / 2);
+    const subClipBeforeMute = await findSubIntroClipHeader();
+    await page.mouse.click(subClipBeforeMute.x + 56, subClipBeforeMute.y + subClipBeforeMute.h / 2);
     await page.waitForTimeout(SETTLE_MS);
 
     const inspectorMuteBtn = await findNode(
@@ -384,26 +385,21 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
     );
     await clickCenter(page, inspectorMuteBtn);
 
-    const songBlockOf = (src: string): string => {
-      const idx = src.indexOf('song {');
-      return idx >= 0 ? src.slice(idx) : src;
-    };
-
     const afterMuteCode = await waitForScriptPredicate(
       page,
-      (src) => /\bmute\b/.test(src) && !songBlockOf(src).includes('·'),
+      (src) => /\bmute\b/.test(src) && !src.includes('·'),
       'single click on Inspector Mute writes `mute` prop without `·` label corruption',
     );
     expect(afterMuteCode).not.toContain('##');
-    expect(songBlockOf(afterMuteCode)).not.toContain('·');
+    expect(afterMuteCode).not.toContain('·');
 
-    // Close Right Inspector so the full center timeline lane is unobstructed, then drag `kick`'s `#pump_groove` clip right by 1 bar (4 beats) to bar 4.
+    // Close Right Inspector so the full center timeline lane is unobstructed, then drag `sub`'s `#intro` clip right by 1 bar (4 beats) to bar 2.
     await toggleInspectorViaMenu();
 
-    const targetClipForDrag = await findTargetClipHeader();
+    const subClipForDrag = await findSubIntroClipHeader();
     const refreshedGeom = await rulerGeometry(page);
-    const startX = targetClipForDrag.x + 56;
-    const startY = targetClipForDrag.y + targetClipForDrag.h / 2;
+    const startX = subClipForDrag.x + 56;
+    const startY = subClipForDrag.y + subClipForDrag.h / 2;
     const deltaX = 4.0 * refreshedGeom.pxPerBeat;
 
     await page.mouse.move(startX, startY);
@@ -419,10 +415,10 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
 
     const afterDragCode = await waitForScriptPredicate(
       page,
-      (src) => /\bkick\s+[45]\s+#pump_groove\b/.test(src),
-      'dragged kick_pump_groove clip updates bar position to bar 4 in song { }',
+      (src) => /\bsub\s+[23]\s+#intro\b/.test(src),
+      'dragged sub_intro clip updates bar position to bar 2 in song { }',
     );
-    expect(afterDragCode).toContain('#pump_groove');
+    expect(afterDragCode).toContain('#intro');
 
     assertCleanHealth(monitors);
   });
@@ -431,27 +427,27 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
     page,
   }) => {
     const monitors = attachHealthMonitors(page);
-    const slug = `tl_ssot_split_${Date.now()}`;
+    const slug = SESSION_SLUG_SPLIT;
     await bootStudioSession(page, slug);
 
     const geom = await rulerGeometry(page);
-    // Seek inside `#pump_groove` (beat 16.0) so `Ctrl+E` splits `#pump_groove` into `_L` and `_R` rows.
+    // Seek inside `#intro` (beat 8.0) so `Ctrl+E` splits `#intro` into `_L` and `_R` rows.
     await page.mouse.click(geom.introX + SPLIT_BEAT * geom.pxPerBeat + 2, geom.rulerY);
     await page.waitForTimeout(SETTLE_MS);
 
-    // Select `kick`'s `#pump_groove` clip on the timeline and split with `Control+e`.
-    const kickHeader = await findNode(
+    // Select `sub`'s `#intro` clip on the timeline and split with `Control+e`.
+    const subHeader = await findNode(
       page,
       (n) =>
-        (n.label === 'kick' ||
-          /^\d+\.\s*kick\b/.test(n.label) ||
-          n.label.startsWith('Swap Instrument (Drum)')) &&
+        (n.label === 'sub' ||
+          /^\d+\.\s*sub\b/.test(n.label) ||
+          n.label.startsWith('Swap Instrument (Poly)')) &&
         n.x < 220 &&
         n.y > 100 &&
         n.y < 600,
-      'kick track header for split',
+      'sub track header for split',
     );
-    await page.mouse.click(geom.introX + (DROP_START_BEAT + 4.0) * geom.pxPerBeat, kickHeader.y + 4);
+    await page.mouse.click(geom.introX + 48, subHeader.y + 4);
     await page.waitForTimeout(SETTLE_MS);
 
     await page.keyboard.press('Control+e');
@@ -461,16 +457,16 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
       'Ctrl+E splits clip into explicit _L and _R song { } track rows',
     );
     expect(afterSplitCode).toContain('dur:');
-    expect(afterSplitCode.slice(afterSplitCode.indexOf('song {'))).not.toContain('·');
+    expect(afterSplitCode).not.toContain('·');
 
     // Duplicate the active split half with `Control+d`.
     await page.keyboard.press('Control+d');
     const afterDupCode = await waitForScriptPredicate(
       page,
-      (src) => src.includes('_dup') || src.includes('_paste') || (src.match(/#pump_groove/g)?.length ?? 0) >= 4,
+      (src) => src.includes('_dup') || src.includes('_paste') || (src.match(/#intro/g)?.length ?? 0) >= 4,
       'Ctrl+D duplicates active split clip in song { }',
     );
-    expect(afterDupCode.slice(afterDupCode.indexOf('song {'))).not.toContain('·');
+    expect(afterDupCode).not.toContain('·');
 
     // Reload the same `#s=<slug>` session and verify persisted arrangement compiles & loads events cleanly.
     await bootStudioSession(page, slug);
@@ -491,13 +487,13 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
     page,
   }) => {
     const monitors = attachHealthMonitors(page);
-    await bootStudioSession(page, `tl_ssot_code_${Date.now()}`);
+    await bootStudioSession(page, SESSION_SLUG_CODE);
 
     const initialScript = await readLoadedScript(page);
     expect(initialScript).toContain('song {');
     const editedScript = initialScript.replace(
-      /#cassette_fade\s*\}/,
-      `#cassette_fade
+      /#drop\s*\}/,
+      `#drop
     marker 3 "LiveCodeCue"
 }`,
     );

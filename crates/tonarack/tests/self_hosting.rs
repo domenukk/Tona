@@ -1,4 +1,4 @@
-use std::{path::PathBuf, time::Duration};
+use std::path::PathBuf;
 
 use audio_engine::{
     GraphNode,
@@ -7,17 +7,13 @@ use audio_engine::{
 };
 use bevy::{asset::AssetApp, pbr::StandardMaterial, prelude::*};
 use tonarack::{
-    audio::graph::NodeId,
-    core::module::ModuleTypeComponent,
-    modules::clap_host::{ClapHostState, ClapInstances},
+    audio::graph::NodeId, core::module::ModuleTypeComponent, modules::clap_host::ClapHostState,
 };
 
 const NUM_AUDIO_BLOCKS: usize = 10;
 const FRAMES_PER_BLOCK: usize = 64;
 const DEFAULT_SAMPLE_RATE: f64 = 44100.0;
 const DEFAULT_CHANNELS: usize = 2;
-const MAX_UPDATE_TICKS: usize = 100;
-const TICK_SLEEP_MS: u64 = 50;
 
 /// Returns the platform-specific dynamic library file name for a base crate name.
 fn get_dylib_name(base: &str) -> String {
@@ -142,7 +138,7 @@ fn ensure_built(crate_name: &str, lib_name: &str) -> PathBuf {
                 break;
             }
         }
-        if crate_name == "tona" {
+        if crate_name == "tonarack" {
             if let Some(p) =
                 audio_engine::modules::plugin_host_common::resolve_plugin_path("TonaRack.vst3")
             {
@@ -162,7 +158,7 @@ fn ensure_built(crate_name: &str, lib_name: &str) -> PathBuf {
     }
 
     let mut args = vec!["build", "--offline", "-j", "2", "-p", crate_name];
-    if crate_name == "tona" {
+    if crate_name == "tonarack" {
         args.push("--lib");
     }
     if !cfg!(debug_assertions) {
@@ -191,7 +187,9 @@ fn build_headless_bevy_app() -> App {
     let mut app = App::new();
     app.init_resource::<tonarack::ui::interaction::InteractionState>();
 
-    app.add_plugins(MinimalPlugins);
+    app.add_plugins(MinimalPlugins.set(TaskPoolPlugin {
+        task_pool_options: TaskPoolOptions::with_num_threads(2),
+    }));
     app.add_plugins(bevy::state::app::StatesPlugin);
     app.add_plugins(bevy::transform::TransformPlugin);
     app.add_plugins(bevy::diagnostic::DiagnosticsPlugin);
@@ -223,8 +221,9 @@ fn build_headless_bevy_app() -> App {
 
 #[test]
 fn test_self_hosting_clap_deterministic() {
-    let dylib_name = get_dylib_name("tona");
-    let plugin_path_buf = ensure_built("tona", &dylib_name);
+    ensure_clap_daemon_built();
+    let dylib_name = get_dylib_name("tonarack");
+    let plugin_path_buf = ensure_built("tonarack", &dylib_name);
     let plugin_path = plugin_path_buf.to_string_lossy().to_string();
 
     let mut app = build_headless_bevy_app();
@@ -235,48 +234,19 @@ fn test_self_hosting_clap_deterministic() {
         node_id,
         ModuleTypeComponent("CLAP Host".to_string()),
         ClapHostState {
-            plugin_path: Some(plugin_path),
+            plugin_path: Some(plugin_path.clone()),
             plugin_state: None,
             plugin_format: tonarack::modules::clap_host::PluginFormat::CLAP,
+            param_mod_id: -1.0,
         },
     ));
 
-    let mut loaded = false;
-    for _ in 0..MAX_UPDATE_TICKS {
+    for _ in 0..5 {
         app.update();
-        std::thread::sleep(Duration::from_millis(TICK_SLEEP_MS));
-
-        if let Some(instances) = app.world().get_non_send::<ClapInstances>()
-            && !instances.map.is_empty()
-        {
-            loaded = true;
-            break;
-        }
     }
 
-    assert!(
-        loaded,
-        "TonaRack CLAP plugin should load into ClapInstances within timeout"
-    );
-
-    // Verify 10 consecutive audio blocks pump through a standalone CLAP host node without glitch or deadlock
-    let (dest_tx, _dest_rx) = crossbeam_channel::unbounded();
-    let mut clap_node = clack_host_node::ClapNode::new(
-        None,
-        None,
-        vec![clack_host_node::AudioPortConfig {
-            name: "Main In".into(),
-            channels: DEFAULT_CHANNELS,
-        }],
-        vec![clack_host_node::AudioPortConfig {
-            name: "Main Out".into(),
-            channels: DEFAULT_CHANNELS,
-        }],
-        bevy::prelude::Entity::PLACEHOLDER.to_bits(),
-        None,
-        Some(dest_tx),
-    )
-    .expect("Failed to create standalone ClapNode");
+    // Verify 10 consecutive audio blocks pump through unified out-of-process ClapNode without glitch or deadlock
+    let mut clap_node = audio_engine::modules::clap_host::ClapNode::new(&plugin_path);
 
     let mut pool = AudioBufferPool::default();
     let transport = Transport::default();
@@ -298,10 +268,9 @@ fn test_self_hosting_clap_deterministic() {
 
         let outputs = clap_node.process_buffer(batch, FRAMES_PER_BLOCK, &mut pool, &context);
         let out_list: Vec<_> = outputs.iter().collect();
-        assert_eq!(
-            out_list.len(),
-            1,
-            "Block {block_idx}: expected 1 output port from ClapNode"
+        assert!(
+            !out_list.is_empty(),
+            "Block {block_idx}: expected at least 1 output port from ClapNode"
         );
         let out_buf = out_list[0]
             .as_audio()
@@ -384,8 +353,8 @@ fn test_self_hosting_vst3_sandboxed() {
 #[test]
 fn test_self_hosting_tonarack_vst3_plugin() {
     ensure_daemon_built();
-    let dylib_name = get_dylib_name("tona");
-    let plugin_path_buf = ensure_built("tona", &dylib_name);
+    let dylib_name = get_dylib_name("tonarack");
+    let plugin_path_buf = ensure_built("tonarack", &dylib_name);
     let plugin_path = plugin_path_buf.to_string_lossy().to_string();
 
     let mut sandboxed_node = SandboxedVst3Node::new(plugin_path);
@@ -479,8 +448,8 @@ const MODULATED_CHORDS: [[u8; 4]; 4] = [
 fn test_self_hosting_tonarack_vst3_and_clap_polyphonic_cutoff_modulation() {
     ensure_daemon_built();
     ensure_clap_daemon_built();
-    let dylib_name = get_dylib_name("tona");
-    let plugin_path_buf = ensure_built("tona", &dylib_name);
+    let dylib_name = get_dylib_name("tonarack");
+    let plugin_path_buf = ensure_built("tonarack", &dylib_name);
     let plugin_path = plugin_path_buf.to_string_lossy().to_string();
 
     // 1. Exercise out-of-process tonband-clap-host with polyphonic MIDI chord

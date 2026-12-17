@@ -282,7 +282,6 @@
         './index.html',
         './sw.js',
         './flutter_bootstrap.js',
-        './main.dart.js',
         './main.dart.mjs',
         './main.dart.wasm',
         './manifest.json',
@@ -307,15 +306,15 @@
         './icons/Icon-maskable-192.png',
         './icons/Icon-maskable-512.png',
         // Precache the default Skwasm WasmGC renderer; fallback CanvasKit/skwasm_heavy
-        // engines are cached on demand by the fetch handler to avoid ~18.7 MB of unused
-        // downloads during initial Service Worker install.
+        // engines and main.dart.js are cached on demand by the fetch handler to avoid
+        // downloading duplicate engines during initial Service Worker install.
         './canvaskit/skwasm.js',
         './canvaskit/skwasm.wasm',
-        './assets/assets/examples_catalog.json',
         './assets/AssetManifest.bin',
         './assets/AssetManifest.bin.json',
         './assets/FontManifest.json',
         './assets/NOTICES',
+        './assets/assets/examples_catalog.json',
         './assets/fonts/MaterialIcons-Regular.otf',
         './assets/fonts/fallback/Roboto-Regular.ttf',
         './assets/assets/fonts/RobotoMono-Regular.ttf',

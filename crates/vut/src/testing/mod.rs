@@ -22,12 +22,17 @@ impl Default for VutTestHarness {
     }
 }
 
+/// Bounded worker thread count for headless [`VutTestHarness`] Bevy apps.
+const TEST_TASK_POOL_THREADS: usize = 2;
+
 impl VutTestHarness {
     /// Create a new headless test app with the `VutPlugin` and persistence registered.
     #[must_use]
     pub fn new() -> Self {
         let mut app = App::new();
-        app.add_plugins(MinimalPlugins);
+        app.add_plugins(MinimalPlugins.set(TaskPoolPlugin {
+            task_pool_options: TaskPoolOptions::with_num_threads(TEST_TASK_POOL_THREADS),
+        }));
         app.add_plugins(crate::persistence::VutPersistencePlugin);
         Self { app }
     }
@@ -36,7 +41,9 @@ impl VutTestHarness {
     #[must_use]
     pub fn new_full() -> Self {
         let mut app = App::new();
-        app.add_plugins(MinimalPlugins);
+        app.add_plugins(MinimalPlugins.set(TaskPoolPlugin {
+            task_pool_options: TaskPoolOptions::with_num_threads(TEST_TASK_POOL_THREADS),
+        }));
         app.add_plugins(bevy::input::InputPlugin);
         app.init_resource::<Assets<Image>>();
         app.add_plugins(crate::VutPlugin);

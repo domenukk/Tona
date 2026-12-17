@@ -17,6 +17,7 @@ def _read_lines_or_warn(path: Path) -> list[str] | None:
         print(f"  ⚠  Skipping unreadable file {path}: {err}", file=sys.stderr)
         return None
 
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 EMPTY_ERR_ARM_HEAD_RE = re.compile(r"\bErr\(\s*_[A-Za-z0-9_]+\s*\)\s*=>")

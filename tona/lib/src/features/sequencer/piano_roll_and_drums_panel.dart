@@ -111,8 +111,9 @@ String _shortSectionLabel(String rawSection, {int maxLen = 6}) {
     }
   }
   final firstToken = parts.isNotEmpty ? parts.first : clean;
-  return firstToken.length <= maxLen
-      ? firstToken
+  if (firstToken.length <= maxLen) return firstToken;
+  return maxLen > 1
+      ? '${firstToken.substring(0, maxLen - 1)}…'
       : firstToken.substring(0, maxLen);
 }
 

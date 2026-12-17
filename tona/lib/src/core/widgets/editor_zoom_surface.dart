@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 /// Shared multiplier per standard `100 px` mouse-wheel notch for horizontal zoom.
@@ -134,17 +135,89 @@ void panScrollControllerBy(ScrollController controller, double deltaPixels) {
 typedef CursorZoomCallback =
     void Function(double cursorPixel, double scaleFactor);
 
+/// Per-surface synchronous tracker capturing [PointerScrollEvent.scrollDelta]
+/// before descendant [Scrollable] widgets register with [PointerSignalResolver].
+final class _ActivePointerScrollTracker {
+  Offset? activeScrollDelta;
+  Axis? firstAcceptedAxis;
+
+  void clear() {
+    activeScrollDelta = null;
+    firstAcceptedAxis = null;
+  }
+}
+
+final class _PreCaptureHitTestTarget implements HitTestTarget {
+  _PreCaptureHitTestTarget(this.tracker);
+
+  _ActivePointerScrollTracker tracker;
+
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry<HitTestTarget> entry) {
+    if (event is PointerScrollEvent) {
+      tracker.activeScrollDelta = event.scrollDelta;
+      tracker.firstAcceptedAxis = null;
+    }
+  }
+}
+
+final class _PointerScrollPreCapture extends SingleChildRenderObjectWidget {
+  const _PointerScrollPreCapture({required this.tracker, required super.child});
+
+  final _ActivePointerScrollTracker tracker;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderPointerScrollPreCapture(tracker);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    covariant _RenderPointerScrollPreCapture renderObject,
+  ) {
+    renderObject.tracker = tracker;
+  }
+}
+
+final class _RenderPointerScrollPreCapture extends RenderProxyBox {
+  _RenderPointerScrollPreCapture(_ActivePointerScrollTracker tracker)
+    : _preCaptureTarget = _PreCaptureHitTestTarget(tracker);
+
+  final _PreCaptureHitTestTarget _preCaptureTarget;
+
+  set tracker(_ActivePointerScrollTracker value) {
+    _preCaptureTarget.tracker = value;
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (!size.contains(position)) return false;
+    // Register pre-capture target BEFORE children so it runs first in dispatchEvent.
+    result.add(HitTestEntry<HitTestTarget>(_preCaptureTarget));
+    final hit =
+        hitTestChildren(result, position: position) || hitTestSelf(position);
+    if (hit) {
+      result.add(BoxHitTestEntry(this, position));
+    }
+    return hit;
+  }
+}
+
 final class _ZoomModifierBlockingScrollPhysics extends ScrollPhysics {
   const _ZoomModifierBlockingScrollPhysics({
     required this.blockCtrlMeta,
     required this.blockAlt,
     required this.blockShiftVertical,
+    required this.blockHorizontalFromVertical,
+    required this.tracker,
     super.parent,
   });
 
   final bool blockCtrlMeta;
   final bool blockAlt;
   final bool blockShiftVertical;
+  final bool blockHorizontalFromVertical;
+  final _ActivePointerScrollTracker tracker;
 
   @override
   _ZoomModifierBlockingScrollPhysics applyTo(ScrollPhysics? ancestor) =>
@@ -152,6 +225,8 @@ final class _ZoomModifierBlockingScrollPhysics extends ScrollPhysics {
         blockCtrlMeta: blockCtrlMeta,
         blockAlt: blockAlt,
         blockShiftVertical: blockShiftVertical,
+        blockHorizontalFromVertical: blockHorizontalFromVertical,
+        tracker: tracker,
         parent: buildParent(ancestor),
       );
 
@@ -169,7 +244,36 @@ final class _ZoomModifierBlockingScrollPhysics extends ScrollPhysics {
         position.axis == Axis.vertical) {
       return false;
     }
-    return super.shouldAcceptUserOffset(position);
+    final delta = tracker.activeScrollDelta;
+    if (delta != null) {
+      // Real trackpad horizontal swipes always carry a small non-zero dy.
+      // Block vertical scrollables whenever dx dominates so they neither steal
+      // the PointerSignalResolver slot nor wobble rows vertically.
+      if (blockHorizontalFromVertical &&
+          position.axis == Axis.vertical &&
+          delta.dx != 0.0 &&
+          delta.dx.abs() >= delta.dy.abs()) {
+        return false;
+      }
+    }
+    final accepted = super.shouldAcceptUserOffset(position);
+    if (accepted && delta != null && position.hasContentDimensions) {
+      final double axisDelta =
+          position.axis == Axis.horizontal
+              ? (delta.dx != 0.0
+                  ? delta.dx
+                  : (hw.isShiftPressed ? delta.dy : 0.0))
+              : delta.dy;
+      final bool canScrollInDirection =
+          (axisDelta > 0.0 &&
+              position.pixels < position.maxScrollExtent - _kExtentEpsilon) ||
+          (axisDelta < 0.0 &&
+              position.pixels > position.minScrollExtent + _kExtentEpsilon);
+      if (canScrollInDirection) {
+        tracker.firstAcceptedAxis ??= position.axis;
+      }
+    }
+    return accepted;
   }
 }
 
@@ -180,7 +284,7 @@ final class _ZoomModifierBlockingScrollPhysics extends ScrollPhysics {
 /// - `Alt + wheel` → cursor-anchored vertical zoom (or horizontal zoom when
 ///   [onVerticalZoom] is null and [altWheelZoomsHorizontalWhenNoVertical] is true).
 /// - Trackpad pinch (`PointerScaleEvent` and `onPointerPanZoomUpdate`) → cursor-anchored zoom.
-/// - `Shift + wheel`, horizontal wheel (`dx`), trackpad pan, and middle-mouse drag → pan.
+/// - `Shift + wheel`, horizontal wheel/trackpad (`dx`), diagonal 2D pan, and middle-mouse drag → pan.
 class EditorZoomSurface extends StatefulWidget {
   const EditorZoomSurface({
     required this.child,
@@ -191,7 +295,7 @@ class EditorZoomSurface extends StatefulWidget {
     this.leftGutterWidth = 0.0,
     this.altWheelZoomsHorizontalWhenNoVertical = true,
     this.enableMiddleMousePan = true,
-    this.enableTrackpadPan = false,
+    this.enableTrackpadPan = true,
     super.key,
   });
 
@@ -210,6 +314,8 @@ class EditorZoomSurface extends StatefulWidget {
 }
 
 class _EditorZoomSurfaceState extends State<EditorZoomSurface> {
+  final _ActivePointerScrollTracker _scrollTracker =
+      _ActivePointerScrollTracker();
   double _lastTrackpadScale = 1.0;
   bool _isMiddleMousePanning = false;
   Offset _lastPanPos = Offset.zero;
@@ -229,6 +335,9 @@ class _EditorZoomSurfaceState extends State<EditorZoomSurface> {
   }
 
   void _handlePointerSignal(PointerSignalEvent event) {
+    final firstAcceptedAxis = _scrollTracker.firstAcceptedAxis;
+    _scrollTracker.clear();
+
     if (event is PointerScrollEvent) {
       final hw = HardwareKeyboard.instance;
       final isCtrlOrCmd = hw.isControlPressed || hw.isMetaPressed;
@@ -271,14 +380,28 @@ class _EditorZoomSurfaceState extends State<EditorZoomSurface> {
         }
       }
       if (isShift && widget.onHorizontalPan != null && dy != 0.0) {
-        _registerScroll(event, () => widget.onHorizontalPan?.call(-dy));
+        if (firstAcceptedAxis != Axis.horizontal) {
+          _registerScroll(event, () => widget.onHorizontalPan?.call(-dy));
+        }
         return;
       }
       if (!isCtrlOrCmd &&
           !isAlt &&
           dx != 0.0 &&
           widget.onHorizontalPan != null) {
-        _registerScroll(event, () => widget.onHorizontalPan?.call(-dx));
+        if (firstAcceptedAxis == Axis.horizontal) {
+          // Inner horizontal Scrollable already claimed PointerSignalResolver for dx.
+          if (dy != 0.0 &&
+              dy.abs() > dx.abs() &&
+              widget.onVerticalPan != null) {
+            widget.onVerticalPan?.call(-dy);
+          }
+        } else if (firstAcceptedAxis == Axis.vertical) {
+          // Diagonal 2D trackpad pan: vertical child handles dy via resolver; apply dx simultaneously.
+          widget.onHorizontalPan?.call(-dx);
+        } else {
+          _registerScroll(event, () => widget.onHorizontalPan?.call(-dx));
+        }
       }
     } else if (event is PointerScaleEvent && widget.onHorizontalZoom != null) {
       final factor = computePointerScaleZoomFactor(event.scale);
@@ -350,14 +473,20 @@ class _EditorZoomSurfaceState extends State<EditorZoomSurface> {
         (widget.altWheelZoomsHorizontalWhenNoVertical &&
             widget.onHorizontalZoom != null);
     final blockShiftVertical = widget.onHorizontalPan != null;
+    final blockHorizontalFromVertical = widget.onHorizontalPan != null;
     final configuredChild =
-        (blockCtrlMeta || blockAlt || blockShiftVertical)
+        (blockCtrlMeta ||
+                blockAlt ||
+                blockShiftVertical ||
+                blockHorizontalFromVertical)
             ? ScrollConfiguration(
               behavior: inherited.copyWith(
                 physics: _ZoomModifierBlockingScrollPhysics(
                   blockCtrlMeta: blockCtrlMeta,
                   blockAlt: blockAlt,
                   blockShiftVertical: blockShiftVertical,
+                  blockHorizontalFromVertical: blockHorizontalFromVertical,
+                  tracker: _scrollTracker,
                   parent: inherited.getScrollPhysics(context),
                 ),
               ),
@@ -375,7 +504,10 @@ class _EditorZoomSurfaceState extends State<EditorZoomSurface> {
       onPointerMove: _handlePointerMove,
       onPointerUp: _stopMiddleMousePan,
       onPointerCancel: _stopMiddleMousePan,
-      child: configuredChild,
+      child: _PointerScrollPreCapture(
+        tracker: _scrollTracker,
+        child: configuredChild,
+      ),
     );
   }
 }

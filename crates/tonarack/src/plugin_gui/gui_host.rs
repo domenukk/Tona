@@ -82,12 +82,8 @@ pub trait PluginGuiHost: fmt::Debug + Send + Sync {
 
 /// A CLAP plugin GUI host implementation.
 ///
-/// Wraps the existing [`PluginGuiWrapper`](crate::modules::clap_host::gui_helpers::PluginGuiWrapper)
-/// functionality behind the [`PluginGuiHost`] trait for uniform access.
-///
-/// Note: In the out-of-process architecture, GUI commands would be forwarded
-/// via the RPC channel. This implementation handles the in-process case
-/// where the CLAP plugin instance is directly accessible.
+/// Tracks editor open/close and preferred size state behind [`PluginGuiHost`];
+/// out-of-process `tonband-clap-host` GUI commands bridge over SHM control RPCs.
 #[derive(Debug)]
 pub struct ClapGuiHost {
     /// Whether the editor is currently open.

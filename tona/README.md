@@ -75,7 +75,7 @@ cd tona
 flutter run -d chrome
 
 # Or build the self-hosted release WebAssembly bundle (tona/build/web) and serve via tona-server:
-flutter build web --wasm --release --no-web-resources-cdn --pwa-strategy=none
+flutter build web --wasm --release --no-web-resources-cdn
 cd ..
 python3 -B scripts/sync_daw_worker_js.py
 cargo run --release -p tonalang --features server --bin tona-server -- --port 3000

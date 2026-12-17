@@ -14,26 +14,33 @@ const double _kStandardReturnSafeHorizontalPadding = 5.0;
   required bool anySoloed,
   required RuntimeTelemetryFrame telemetry,
   bool isSoloSafeBus = false,
+  bool? isEffectivelyAudible,
 }) {
   if (strip.isMuted || strip.volumeDb <= -59.5) {
     return (0.0, 0.0);
   }
-  final idLow = strip.trackId.trim().toLowerCase();
-  final autoSoloSafe =
-      isSoloSafeBus ||
-      const <String>{
-        'send_1',
-        'send_2',
-        'return_a',
-        'return_b',
-        'reverb_bus',
-        'delay_bus',
-      }.contains(idLow) ||
-      idLow.startsWith('return_') ||
-      idLow.startsWith('bus_') ||
-      idLow.endsWith('_bus');
-  if (anySoloed && !strip.isSoloed && !autoSoloSafe) {
-    return (0.0, 0.0);
+  if (isEffectivelyAudible != null) {
+    if (!isEffectivelyAudible) {
+      return (0.0, 0.0);
+    }
+  } else {
+    final idLow = strip.trackId.trim().toLowerCase();
+    final autoSoloSafe =
+        isSoloSafeBus ||
+        const <String>{
+          'send_1',
+          'send_2',
+          'return_a',
+          'return_b',
+          'reverb_bus',
+          'delay_bus',
+        }.contains(idLow) ||
+        idLow.startsWith('return_') ||
+        idLow.startsWith('bus_') ||
+        idLow.endsWith('_bus');
+    if (anySoloed && !strip.isSoloed && !autoSoloSafe) {
+      return (0.0, 0.0);
+    }
   }
   final trackPeak = telemetry.trackPeaks[strip.trackId];
   final rawL =
@@ -501,7 +508,8 @@ extension _CenterPrimaryWorkspaceMixerPart on _CenterPrimaryWorkspaceState {
     BuildContext context,
     StudioThemeData studioTheme,
   ) {
-    final strips = widget.controller.arrangementTrackStrips
+    final strips = widget.controller
+        .visibleOrderedTrackStrips()
         .where((ArrangementTrackStrip s) {
           if (widget.controller.mixer.isInternalReturnBus(s.trackId)) {
             return false;
@@ -608,8 +616,7 @@ extension _CenterPrimaryWorkspaceMixerPart on _CenterPrimaryWorkspaceState {
                     ),
                   ];
                   if (availW < 420.0) {
-                    return SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
+                    return TonaHorizontalWheelShelf(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: <Widget>[
@@ -621,9 +628,10 @@ extension _CenterPrimaryWorkspaceMixerPart on _CenterPrimaryWorkspaceState {
                     );
                   }
                   final Widget scrollSection = ClipRect(
-                    child: SingleChildScrollView(
-                      key: const Key('mixer_channels_horizontal_scroll'),
-                      scrollDirection: Axis.horizontal,
+                    child: TonaHorizontalWheelShelf(
+                      scrollViewKey: const Key(
+                        'mixer_channels_horizontal_scroll',
+                      ),
                       clipBehavior: Clip.hardEdge,
                       padding:
                           fitsAllAndBothReturns
@@ -703,6 +711,54 @@ extension _CenterPrimaryWorkspaceMixerPart on _CenterPrimaryWorkspaceState {
             ),
           ),
           const Spacer(),
+          if (widget.controller.hasAnyMutedTracks) ...<Widget>[
+            TonaZeroLatencyTap.ink(
+              gestureKey: const Key('mixer_header_unmute_all_btn'),
+              borderRadius: BorderRadius.circular(5.0),
+              onTap: widget.controller.unmuteAllTracks,
+              child: Container(
+                height: 24.0,
+                padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                decoration: BoxDecoration(
+                  color: AppConstants.accentCoral.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(5.0),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'Unmute All',
+                  style: _mixerMonoStyle(
+                    AppConstants.accentCoral,
+                    fontSize: 10.0,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6.0),
+          ],
+          if (widget.controller.hasAnySoloedTracks) ...<Widget>[
+            TonaZeroLatencyTap.ink(
+              gestureKey: const Key('mixer_header_clear_solos_btn'),
+              borderRadius: BorderRadius.circular(5.0),
+              onTap: widget.controller.clearAllSolos,
+              child: Container(
+                height: 24.0,
+                padding: const EdgeInsets.symmetric(horizontal: 8.0),
+                decoration: BoxDecoration(
+                  color: AppConstants.accentAmber.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(5.0),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  'Clear Solos',
+                  style: _mixerMonoStyle(
+                    AppConstants.accentAmber,
+                    fontSize: 10.0,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6.0),
+          ],
           TonaZeroLatencyTap.ink(
             gestureKey: const Key('mixer_toggle_advanced_io_btn'),
             borderRadius: BorderRadius.circular(5.0),

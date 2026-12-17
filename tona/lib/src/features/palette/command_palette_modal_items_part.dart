@@ -174,6 +174,16 @@ extension _CommandPaletteModalItemsExt on CommandPaletteModalState {
         if (armInst.isNotEmpty) {
           ctrl.toggleTrackArm(armInst);
         }
+      case StudioShortcutAction.groupTracks:
+        ctrl.groupSelectedTracksIntoFolderBus();
+      case StudioShortcutAction.ungroupTracks:
+        ctrl.ungroupFolderBus();
+      case StudioShortcutAction.duplicateTrack:
+        ctrl.duplicateActiveOrSelectedTrack();
+      case StudioShortcutAction.clearAllSolos:
+        ctrl.clearAllSolos();
+      case StudioShortcutAction.unmuteAllTracks:
+        ctrl.unmuteAllTracks();
       case StudioShortcutAction.switchViewArrange:
         ctrl.setCodeDrawerVisible(false);
         if (ctrl.sessionMatrixMode) ctrl.toggleArrangementSessionMode();
@@ -346,6 +356,7 @@ extension _CommandPaletteModalItemsExt on CommandPaletteModalState {
           })
         >[
           ..._buildExportAndMidiPaletteNavEntries(ctrl),
+          ..._buildTrackGroupAndConveniencePaletteNavEntries(ctrl),
           (
             id: 'action_open_automation',
             title: 'Open Automation Lanes & Envelopes',
@@ -1007,6 +1018,9 @@ extension _CommandPaletteModalItemsExt on CommandPaletteModalState {
         return TonaIcon.piano;
       case StudioShortcutAction.openPreferences:
         return TonaIcon.settings;
+      case StudioShortcutAction.groupTracks:
+      case StudioShortcutAction.ungroupTracks:
+        return TonaIcon.layers;
       default:
         break;
     }

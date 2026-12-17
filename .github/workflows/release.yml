@@ -84,8 +84,8 @@ jobs:
                   raise SystemExit(f"Tag version {tag_version!r} != package.json version {pkg_version!r}")
 
           manifest_paths = sorted(pathlib.Path("crates").glob("*/Cargo.toml"))
-          if len(manifest_paths) < 29:
-              raise SystemExit(f"Expected >= 29 crate manifests under crates/, found {len(manifest_paths)}")
+          if len(manifest_paths) < 28:
+              raise SystemExit(f"Expected >= 28 crate manifests under crates/, found {len(manifest_paths)}")
           vut_family = {"vut-core", "vut-derive", "vut", "vut-audio"}
           vut_versions = set()
           for manifest in manifest_paths:
@@ -361,7 +361,7 @@ jobs:
       - name: Package release web archives and SHA-256 checksums
         run: |
           mkdir -p target/release-dist
-          tar -czf target/release-dist/tona-web-synth.tar.gz index.html favicon.svg modular_synth.html out/ assets/
+          tar -czf target/release-dist/tona-web-synth.tar.gz index.html favicon.svg modular_synth.html out/ assets/ favicon.ico
           tar -czf target/release-dist/tona-web.tar.gz -C tona/build web
           tar -czf target/release-dist/tonband-wasm-sdk.tar.gz -C examples/web_embedding pkg
           (cd target/release-dist && sha256sum *.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt)
@@ -412,16 +412,18 @@ jobs:
           if [ "${PUBLISHED}" = "${VERSION}" ]; then
             echo "=== Skipping tonband@${VERSION}: already published on npmjs.org ==="
           else
+            npm install -g npm@11
             if [ -z "${NODE_AUTH_TOKEN:-}" ]; then
               EXISTING_PKG="$(npm view tonband version --registry https://registry.npmjs.org 2>/dev/null || true)"
               if [ -z "${EXISTING_PKG}" ]; then
                 echo "::warning::Package 'tonband' is not yet published on npmjs.org and secrets.NPM_TOKEN is unset. npm OIDC Trusted Publishing can only be configured after a package exists on npmjs.org; for the initial publish, set repository secret NPM_TOKEN (granular access token with publish permission) or publish v${VERSION} once locally, then enable Trusted Publishing on npmjs.org."
               fi
-              echo "=== NPM_TOKEN is unset; upgrading npm >= 11.5.1 for OIDC Trusted Publishing ==="
-              npm install -g npm@11
               if [ -n "${NPM_CONFIG_USERCONFIG:-}" ] && [ -f "${NPM_CONFIG_USERCONFIG}" ]; then
                 grep -v '_authToken=' "${NPM_CONFIG_USERCONFIG}" > "${NPM_CONFIG_USERCONFIG}.clean" || true
                 mv "${NPM_CONFIG_USERCONFIG}.clean" "${NPM_CONFIG_USERCONFIG}"
+              fi
+              if ! npm view tonband version --registry https://registry.npmjs.org >/dev/null 2>&1; then
+                echo "::warning::tonband does not exist on npmjs.org yet and secrets.NPM_TOKEN is unset; npmjs.org requires either secrets.NPM_TOKEN (Granular Access Token with Bypass 2FA) or a one-time manual npm publish before OIDC Trusted Publishing can publish updates."
               fi
             fi
             npm publish --provenance --access public

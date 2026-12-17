@@ -3,7 +3,7 @@
 //! 2. Live 12 `.als` export of `song {}` and constructor `warp_markers:` with unique monotonic `Id`s.
 //! 3. Abutting (`gap == 0`) audio clip crossfade true dual-voice overlap with zero silence dip.
 //! 4. Brand-free autocomplete catalog (`acid` & all completion items).
-//! 5. `--no-web-resources-cdn --pwa-strategy=none` in `RELEASING.md` & CI workflows.
+//! 5. `--no-web-resources-cdn` (without deprecated `--pwa-strategy`) in `RELEASING.md` & CI workflows.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -875,6 +875,7 @@ lead."#,
         "RELEASING.md",
         ".github/workflows/rust.yml",
         ".github/workflows/release.yml",
+        ".github/workflows/pages.yml",
     ] {
         let content = std::fs::read_to_string(repo_root.join(rel)).expect(rel);
         let build_lines: Vec<&str> = content
@@ -884,8 +885,8 @@ lead."#,
         assert!(!build_lines.is_empty(), "{rel} missing flutter build web");
         for line in build_lines {
             assert!(
-                line.contains("--no-web-resources-cdn") && line.contains("--pwa-strategy=none"),
-                "{rel} missing `--no-web-resources-cdn --pwa-strategy=none`: {line}"
+                line.contains("--no-web-resources-cdn") && !line.contains("--pwa-strategy"),
+                "{rel} must pass `--no-web-resources-cdn` without deprecated `--pwa-strategy`: {line}"
             );
         }
     }

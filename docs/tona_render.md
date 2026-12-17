@@ -90,7 +90,7 @@ tona-render examples/deep_house_sunset.tona -o /tmp/sunset_norm.flac --target-lu
   - **`--reference-offset <SECS>`**: Exact start offset (seconds) into the reference file (default `0.0`).
   - **`--auto-align`**: Automatically aligns the reference's opening musical onset against the rendered master (mutually exclusive with `--reference-offset`).
   - **`--compare-json <PATH>`**: Writes the pretty-printed `ReferenceComparisonReport` JSON to `<PATH>`, directly consumable by `scripts/listen_critic.py sxs --compare-json`.
-- **`--listen <DIR>`**: Writes an arrangement and mix-translation session into `<DIR>`, including per-section audio clips (lossless `.flac` on default LGPL-free builds; 320 kbps CBR `.mp3` when built with `--features mp3`), one mute-one audibility render per part, harmonic clash and repetition checks, `arrangement.png`, `spectrum.png`, and JSON/Markdown reports. When invoked without `-o`, `--analyze`, `--analyze-json`, `--compare-reference`, or `--video`, `tona-render` writes only `<DIR>` and leaves the current directory untouched.
+- **`--listen <DIR>`**: Writes an arrangement and mix-translation session into `<DIR>`, including per-section audio clips (lossless `.flac` on default builds; 320 kbps CBR `.mp3` when built with `--features mp3`), one mute-one audibility render per part, harmonic clash and repetition checks, `arrangement.png`, `spectrum.png`, and JSON/Markdown reports. When invoked without `-o`, `--analyze`, `--analyze-json`, `--compare-reference`, or `--video`, `tona-render` writes only `<DIR>` and leaves the current directory untouched.
 
 ```bash
 tona-render examples/deep_house_sunset.tona -o /tmp/sunset.wav --analyze --analyze-json /tmp/sunset_analysis.json
@@ -130,7 +130,7 @@ tona-render examples/deep_house_sunset.tona \
 
 ## 6. Built-In Presets (`-l, --list-presets`, `-p, --preset`)
 
-List or render any of the 13 bundled Tona preset compositions without an external `.tona` file:
+List or render any of the 14 bundled Tona preset compositions without an external `.tona` file:
 
 ```bash
 tona-render --list-presets

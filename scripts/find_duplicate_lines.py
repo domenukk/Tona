@@ -19,6 +19,7 @@ def is_text_file(filepath):
             ".zip",
             ".tar",
             ".gz",
+            ".br",
             ".pyc",
             ".exe",
             ".dll",

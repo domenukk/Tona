@@ -960,21 +960,21 @@ fn test_wasm_audio_runtime_all_worklet_methods_zero_heap_allocations() {
     );
 }
 
+fn goertzel_power(buf: &[f32], freq_hz: f64) -> f64 {
+    let coeff = 2.0 * (2.0 * PI * freq_hz / f64::from(SAMPLE_RATE_HZ)).cos();
+    let (mut s1, mut s2) = (0.0_f64, 0.0_f64);
+    for &x in buf {
+        let s0 = f64::from(x) + coeff * s1 - s2;
+        s2 = s1;
+        s1 = s0;
+    }
+    s1 * s1 + s2 * s2 - coeff * s1 * s2
+}
+
 #[test]
 fn test_m39_1_zero_alloc_multiclip_live_seek_and_continue_playback() {
     const MAX_SEEK_ADVANCE_BLOCKS: usize = 4_096;
     const TARGET_BAR3_BEAT: f64 = 8.15;
-
-    let goertzel_power = |buf: &[f32], freq_hz: f64| -> f64 {
-        let coeff = 2.0 * (2.0 * PI * freq_hz / f64::from(SAMPLE_RATE_HZ)).cos();
-        let (mut s1, mut s2) = (0.0_f64, 0.0_f64);
-        for &x in buf {
-            let s0 = f64::from(x) + coeff * s1 - s2;
-            s2 = s1;
-            s1 = s0;
-        }
-        s1 * s1 + s2 * s2 - coeff * s1 * s2
-    };
 
     let mut rt = WasmAudioRuntime::new(SAMPLE_RATE_HZ);
     let frames = (2.0 * SAMPLE_RATE_HZ) as usize; // 1 bar = 4 beats @ 120 BPM = 2.0 s
@@ -1055,5 +1055,89 @@ fn test_m39_1_zero_alloc_multiclip_live_seek_and_continue_playback() {
     assert!(
         goertzel_power(&a2[2048..14_336], 260.0) > goertzel_power(&a2[2048..14_336], 820.0) * 10.0,
         "continuing playback past beat 8.0 must restore clip A (260 Hz), not stale clip B (820 Hz)"
+    );
+}
+
+#[test]
+fn test_hierarchical_folder_bus_solo_and_mute_zero_alloc_without_explicit_mix_rows() {
+    let mut rt = WasmAudioRuntime::new(SAMPLE_RATE_HZ);
+    let script = concat!(
+        "bpm: 120\n",
+        "automix: off\n",
+        "sub_a = PolySynth(waveform: #sine, attack: 0.002, sustain: 1.0, release: 0.02)\n",
+        "mid_b = PolySynth(waveform: #sine, attack: 0.002, sustain: 1.0, release: 0.02)\n",
+        "lead_c = PolySynth(waveform: #sine, attack: 0.002, sustain: 1.0, release: 0.02)\n",
+        "inner_bus = Bus(sub_a)\n",
+        "outer_bus = Bus(inner_bus, mid_b)\n",
+        "#hold 4bars {\n",
+        "    sub_a [A3:16]\n",
+        "    mid_b [E4:16]\n",
+        "    lead_c [A5:16]\n",
+        "}\n",
+        "song {\n",
+        "    #hold\n",
+        "}\n",
+    );
+    let summary = rt
+        .load_script_quantized(script, 0.0)
+        .expect("load nested folder bus script");
+    assert!(summary.contains("\"ok\":true"));
+
+    let render_window = |rt: &mut WasmAudioRuntime| -> Vec<f32> {
+        for _ in 0..48 {
+            assert_eq!(rt.render_planar_in_place(BLOCK_FRAMES), BLOCK_FRAMES);
+        }
+        let mut buf = Vec::with_capacity(8_192);
+        for _ in 0..64 {
+            assert_eq!(rt.render_planar_in_place(BLOCK_FRAMES), BLOCK_FRAMES);
+            buf.extend_from_slice(rt.planar_left_slice(BLOCK_FRAMES));
+        }
+        let n = buf.len() as f32;
+        for (i, sample) in buf.iter_mut().enumerate() {
+            let hann = 0.5 * (1.0 - (core::f32::consts::TAU * (i as f32) / n).cos());
+            *sample *= hann;
+        }
+        buf
+    };
+
+    // 1. Solo outer_bus (no mix {} block at all): sub_a (220 Hz) & mid_b (329.6 Hz) audible, lead_c (880 Hz) silent!
+    assert!(assert_zero_alloc_step("solo outer_bus", || rt.set_track_solo("outer_bus", true)));
+    let w_outer = render_window(&mut rt);
+    let p220_outer = goertzel_power(&w_outer, 220.0);
+    let p330_outer = goertzel_power(&w_outer, 329.63);
+    let p880_outer = goertzel_power(&w_outer, 880.0);
+    assert!(
+        p220_outer > 1.0e-5 && p330_outer > 1.0e-5,
+        "soloing outer_bus must keep nested sub_a and mid_b audible (p220={p220_outer}, p330={p330_outer})"
+    );
+    assert!(
+        p880_outer < p220_outer * 1.0e-4,
+        "soloing outer_bus must silence outside track lead_c (p880={p880_outer})"
+    );
+
+    // 2. Clear outer_bus solo, solo leaf sub_a: inner_bus & outer_bus stay open for sub_a, while mid_b & lead_c mute!
+    assert!(assert_zero_alloc_step("unsolo outer_bus", || rt.set_track_solo("outer_bus", false)));
+    assert!(assert_zero_alloc_step("solo sub_a", || rt.set_track_solo("sub_a", true)));
+    let w_leaf = render_window(&mut rt);
+    let p220_leaf = goertzel_power(&w_leaf, 220.0);
+    let p330_leaf = goertzel_power(&w_leaf, 329.63);
+    let p880_leaf = goertzel_power(&w_leaf, 880.0);
+    assert!(
+        p220_leaf > 1.0e-5,
+        "soloing leaf sub_a must keep inner_bus + outer_bus open (p220={p220_leaf})"
+    );
+    assert!(
+        p330_leaf < p220_leaf * 1.0e-4 && p880_leaf < p220_leaf * 1.0e-4,
+        "soloing leaf sub_a must silence sibling mid_b ({p330_leaf}) and outside lead_c ({p880_leaf})"
+    );
+
+    // 3. Muting ancestor outer_bus must silence soloed descendant sub_a with 0 heap allocations!
+    assert!(assert_zero_alloc_step("mute outer_bus", || rt
+        .set_node_parameter("outer_bus", "muted", 1.0)));
+    let w_muted = render_window(&mut rt);
+    let peak_muted = w_muted.iter().fold(0.0_f32, |acc, &s| acc.max(s.abs()));
+    assert!(
+        peak_muted < 1.0e-4,
+        "muting ancestor outer_bus must silence all descendants, got peak={peak_muted}"
     );
 }

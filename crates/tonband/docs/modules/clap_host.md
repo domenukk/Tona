@@ -1,47 +1,32 @@
 # CLAP Host Module
 
-The **CLAP Host Module** integrates the [CLAP (Clever Audio Plugin)](https://cleveraudio.org/) standard into Tona, allowing you to load and use third-party synthesizers and effects.
+The **CLAP Host** module hosts external [CLAP (Clever Audio Plugin)](https://cleveraudio.org/) instruments and effects inside an isolated `tonband-clap-host` child process.
 
-## Usage Guide
+## Description
 
-### Loading a Plugin
+`ClapNode` runs third-party `.clap` binaries out-of-process over lock-free planar shared-memory v2 buffers, dual OS event pairs, and a global process watchdog (`tonband-clap-host` built directly on permissive `clap-sys = "0.5"`). Isolating plugin execution keeps plugin faults and metadata scans (`--scan`) off the real-time audio callback thread.
 
-1.  Spawn a **CLAP Host** node in the graph.
-2.  Click the **"Load Plugin"** button in the node's UI.
-3.  Select a `.clap` (or platform-specific binary like `.dylib`/`.dll`) file from the file picker.
-4.  The plugin will load, and its status will update to show the plugin name.
+## Features
 
-### Parameter Control
-
-Once loaded, the module automatically scans the plugin's parameters and generates a dynamic UI:
-
-- **Sliders**: Adjust parameter values.
-- **Automation**: Parameter changes are sent to the audio thread and applied with sample accuracy (dependent on plugin support).
-
-## Technical Implementation
-
-### Hosting Architecture
-
-- **Host Info**: Tona identifies itself as "Tona" to plugins.
-- **Threading Model**:
-  - **Main Thread**: Handles plugin instantiation, UI generation, and state persistence.
-  - **Audio Thread**: Runs the `ClapProcessor`. Audio blocks are adapted to the plugin's expected buffer format.
-  - **Events**: MIDI events are converted to CLAP event headers.
-
-### Limitations (Current MVP)
-
-- **GUI**: Custom plugin GUIs (floating windows) are currently **disabled** due to windowing complexity. You must use the generated generic sliders.
-- **Safety**: To ensure safety during rapid prototyping, loaded plugin bundles are currently **leaked** (kept alive forever) to prevent potential crashes on unload.
-- **Stereo Only**: The host currently sets up a fixed stereo input/output configuration.
+- **Out-of-Process Sandboxing**: Isolated `tonband-clap-host` worker process with automatic watchdog supervision.
+- **Planar Shared-Memory DSP**: Zero-allocation audio, MIDI, transport, and parameter modulation rings.
+- **Multi-Bus & State Support**: Main stereo output plus four auxiliary buses and binary state save/load.
 
 ## Inputs
 
-- **`midi`**: MIDI events input.
+- **`audio_in`**: Audio Input
+- **`param_mod_in`**: Audio-rate modulation input
+- **`param_mod_id`**: ID of the CLAP parameter to modulate
+- **`midi`**: MIDI event input for hosted plugin instruments
 
 ## Outputs
 
-- None
+- **`audio_out`**: Main Audio Output
+- **`aux_out_1`**: Auxiliary Output Bus 1
+- **`aux_out_2`**: Auxiliary Output Bus 2
+- **`aux_out_3`**: Auxiliary Output Bus 3
+- **`aux_out_4`**: Auxiliary Output Bus 4
 
 ## Parameters
 
-Parameters are dynamically generated based on the loaded plugin.
+- Parameters are dynamically discovered from the hosted CLAP plugin via `clap.params` (`tonband-clap-host --scan --format clap`).

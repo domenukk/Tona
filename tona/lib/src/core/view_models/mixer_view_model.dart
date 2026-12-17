@@ -111,6 +111,64 @@ class MixerViewModel extends ChangeNotifier {
   double returnPan(String busId) => _returnPanById[busId] ?? 0.0;
   bool isReturnMuted(String busId) => _returnMutedById[busId] ?? false;
 
+  bool isTrackExplicitlySoloed(String trackId) {
+    final low = trackId.trim().toLowerCase();
+    for (final entry in _trackMixOverrides.entries) {
+      if (entry.key.trim().toLowerCase() == low) return entry.value.isSoloed;
+    }
+    for (final entry in _explicitSoloStates.entries) {
+      if (entry.key.trim().toLowerCase() == low) return entry.value;
+    }
+    return false;
+  }
+
+  bool isTrackExplicitlyMuted(String trackId) {
+    final low = trackId.trim().toLowerCase();
+    for (final entry in _returnMutedById.entries) {
+      if (entry.key.trim().toLowerCase() == low && entry.value) return true;
+    }
+    for (final entry in _trackMixOverrides.entries) {
+      if (entry.key.trim().toLowerCase() == low) return entry.value.isMuted;
+    }
+    return false;
+  }
+
+  bool get hasAnySoloedOverride =>
+      _trackMixOverrides.values.any((ArrangementTrackStrip s) => s.isSoloed) ||
+      _explicitSoloStates.values.any((bool v) => v);
+
+  /// Prunes deleted or dissolved track/folder IDs from local solo/mix/color overrides so
+  /// ungrouping or deleting a soloed folder bus never leaves a permanent ghost solo active.
+  void pruneStaleTrackStates(Set<String> validTrackIdsLower) {
+    final declaredLow = <String>{
+      for (final b in _declaredBuses) b.trim().toLowerCase(),
+    };
+    bool shouldKeep(String rawId) {
+      final low = rawId.trim().toLowerCase();
+      if (low.isEmpty) return false;
+      return low == 'master' ||
+          low == 'out' ||
+          isInternalReturnBusId(low) ||
+          declaredLow.contains(low) ||
+          validTrackIdsLower.contains(low);
+    }
+
+    bool changed = false;
+    final prevSoloLen = _explicitSoloStates.length;
+    final prevMixLen = _trackMixOverrides.length;
+    _explicitSoloStates.removeWhere((String k, _) => !shouldKeep(k));
+    _trackMixOverrides.removeWhere((String k, _) => !shouldKeep(k));
+    _trackColorOverrides.removeWhere((String k, _) => !shouldKeep(k));
+    _explicitMetadataMixStates.removeWhere((String k, _) => !shouldKeep(k));
+    if (_explicitSoloStates.length != prevSoloLen ||
+        _trackMixOverrides.length != prevMixLen) {
+      changed = true;
+    }
+    if (changed) {
+      notifyListeners();
+    }
+  }
+
   void updateReturnVolumeLive(String busId, double volumeDb) {
     _returnVolumeDbById[busId] = volumeDb.clamp(-60.0, 12.0);
   }
@@ -397,6 +455,10 @@ class MixerViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void syncExtendedMixMetadataFromSource(String sourceCode) {
+    _syncExtendedMixMetadataFromSource(sourceCode);
+  }
+
   static bool _isIdentChar(int cu) =>
       (cu >= 0x41 && cu <= 0x5A) ||
       (cu >= 0x61 && cu <= 0x7A) ||
@@ -419,7 +481,9 @@ class MixerViewModel extends ChangeNotifier {
     _trackPhaseInvertById.clear();
     _trackStereoWidthById.clear();
     _preFaderSendKeys.clear();
-    for (final rawLine in sourceCode.split('\n')) {
+    final lines = sourceCode.split('\n');
+    for (int lineIdx = 0; lineIdx < lines.length; lineIdx++) {
+      final rawLine = lines[lineIdx];
       final line = rawLine.trim();
       if (line.startsWith('// @mix ')) {
         final parts = line.substring(8).trim().split(' ');
@@ -445,31 +509,66 @@ class MixerViewModel extends ChangeNotifier {
         continue;
       }
       if (line.startsWith('//') || line.isEmpty) continue;
+      final commentPos = rawLine.indexOf('//');
+      final codeLine =
+          (commentPos >= 0 ? rawLine.substring(0, commentPos) : rawLine).trim();
+      if (codeLine.isEmpty) continue;
       final body =
-          line.startsWith('let ') ? line.substring(4).trimLeft() : line;
+          codeLine.startsWith('let ')
+              ? codeLine.substring(4).trimLeft()
+              : codeLine;
       final eqIdx = body.indexOf('=');
       if (eqIdx > 0 && !body.substring(eqIdx).startsWith('==')) {
         final lhs = body.substring(0, eqIdx).trim();
         final rhs = body.substring(eqIdx + 1).trimLeft();
+        int scanIdx = lineIdx;
         if (_isValidIdent(lhs) && rhs.startsWith('Bus(')) {
-          final closeIdx = rhs.indexOf(')');
-          if (closeIdx > 4) {
-            if (!_declaredBuses.contains(lhs)) _declaredBuses.add(lhs);
-            final membersStr = rhs.substring(4, closeIdx);
-            for (final rawMember in membersStr.split(',')) {
+          if (!_declaredBuses.contains(lhs)) _declaredBuses.add(lhs);
+          final argsBuf = StringBuffer();
+          int depth = 1;
+          String rest = rhs.substring(4);
+          while (depth > 0) {
+            for (int c = 0; c < rest.length; c++) {
+              final cu = rest.codeUnitAt(c);
+              if (cu == 0x28) {
+                depth++;
+                argsBuf.writeCharCode(cu);
+              } else if (cu == 0x29) {
+                depth--;
+                if (depth == 0) break;
+                argsBuf.writeCharCode(cu);
+              } else {
+                argsBuf.writeCharCode(cu);
+              }
+            }
+            if (depth == 0) break;
+            scanIdx++;
+            if (scanIdx >= lines.length) break;
+            final nextRaw = lines[scanIdx];
+            final nextComment = nextRaw.indexOf('//');
+            rest =
+                nextComment >= 0 ? nextRaw.substring(0, nextComment) : nextRaw;
+            argsBuf.write(' ');
+          }
+          if (depth == 0) {
+            for (final rawMember in argsBuf.toString().split(',')) {
               final m = rawMember.trim();
-              if (_isValidIdent(m)) {
+              if (!m.contains(':') && _isValidIdent(m)) {
                 _trackBusTargetById[m] = lhs;
               }
             }
           }
         }
         if (_isValidIdent(lhs)) {
-          final wIdx = rhs.indexOf('.width(');
+          final widthChainSrc =
+              scanIdx > lineIdx && scanIdx < lines.length
+                  ? '$rhs ${lines[scanIdx]}'
+                  : rhs;
+          final wIdx = widthChainSrc.indexOf('.width(');
           if (wIdx >= 0) {
-            final closeW = rhs.indexOf(')', wIdx + 7);
+            final closeW = widthChainSrc.indexOf(')', wIdx + 7);
             if (closeW > wIdx + 7) {
-              final inside = rhs.substring(wIdx + 7, closeW).trim();
+              final inside = widthChainSrc.substring(wIdx + 7, closeW).trim();
               final valToken =
                   inside.contains(':')
                       ? inside.substring(inside.indexOf(':') + 1).trim()
@@ -480,6 +579,9 @@ class MixerViewModel extends ChangeNotifier {
               }
             }
           }
+        }
+        if (scanIdx > lineIdx) {
+          lineIdx = scanIdx;
         }
       }
     }
@@ -583,6 +685,23 @@ class MixerViewModel extends ChangeNotifier {
     if (byTrackName != null) return byTrackName;
     if (byModuleType != null) return byModuleType;
     return kSemanticTrackPalette[index.abs() % kSemanticTrackPalette.length];
+  }
+
+  void updateTracksColorLocal(Iterable<String> trackIds, Color color) {
+    bool changed = false;
+    for (final rawId in trackIds) {
+      final trackId = rawId.trim();
+      if (trackId.isEmpty) continue;
+      _trackColorOverrides[trackId] = color;
+      final existing =
+          _trackMixOverrides[trackId] ??
+          _createDefaultStrip(trackId, color: color);
+      _trackMixOverrides[trackId] = existing.copyWith(color: color);
+      changed = true;
+    }
+    if (changed) {
+      notifyListeners();
+    }
   }
 
   void updateTrackColor(String trackId, Color color) {
@@ -718,6 +837,50 @@ class MixerViewModel extends ChangeNotifier {
     });
     _trackMixOverrides[trackId] = updated;
     notifyListeners();
+  }
+
+  /// Clears local mute state across all muted track overrides and returns their track IDs.
+  List<String> clearAllMutesLocal() {
+    final cleared = <String>[];
+    for (final meta in _explicitMetadataMixStates.values) {
+      meta.remove('muted');
+    }
+    for (final entry in _trackMixOverrides.entries.toList()) {
+      if (entry.value.isMuted) {
+        _trackMixOverrides[entry.key] = entry.value.copyWith(isMuted: false);
+        cleared.add(entry.key);
+      }
+    }
+    if (cleared.isNotEmpty) {
+      notifyListeners();
+    }
+    return cleared;
+  }
+
+  /// Clears solo state across every soloed track and returns their track IDs.
+  List<String> clearAllSolos() {
+    final soloedIds = <String>{
+      for (final entry in _trackMixOverrides.entries)
+        if (entry.value.isSoloed) entry.key,
+      for (final entry in _explicitSoloStates.entries)
+        if (entry.value) entry.key,
+    };
+    if (soloedIds.isEmpty) return const <String>[];
+    for (final trackId in soloedIds) {
+      _explicitSoloStates[trackId] = false;
+      final existing =
+          _trackMixOverrides[trackId] ?? _createDefaultStrip(trackId);
+      final updated = existing.copyWith(isSoloed: false);
+      _trackMixOverrides[trackId] = updated;
+      dispatchStudioEvent(<String, dynamic>{
+        'event_kind': 'toggle_track_solo',
+        'track_id': trackId,
+        'soloed': false,
+      });
+      _trackMixOverrides[trackId] = updated;
+    }
+    notifyListeners();
+    return soloedIds.toList(growable: false);
   }
 
   void toggleTrackArm(String trackId) {

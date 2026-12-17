@@ -1,14 +1,14 @@
 //! Real-time audio driver synchronization, scheduled sequence playback, and
 //! fast-path live intent forwarding for `tona_studio_native`.
 
+mod audibility;
+
 use std::{borrow::Cow, cell::RefCell, collections::HashMap, path::Path, sync::Arc};
 
-use audio_engine::{
-    AudioCommand, NodeId, RealtimeAudioDriver,
-    events::{MidiEvent, TimedMidiEvent},
-    persistence::SerializedWire,
-    routing::{TrackAudibilitySpec, compute_effective_track_audibility_with_transitions},
+use audibility::{
+    send_live_track_or_device_param, send_resolved_node_param, sync_live_mixer_gains_to_driver,
 };
+use audio_engine::{AudioCommand, NodeId, RealtimeAudioDriver, persistence::SerializedWire};
 use tona_studio_core::{StudioCore, StudioState};
 use tona_studio_protocol::intent::StudioIntent;
 use tonalang::{
@@ -420,192 +420,6 @@ pub(super) fn apply_live_intent_to_driver(
     }
 }
 
-fn is_return_or_aux_track(track: &tona_studio_core::TrackState) -> bool {
-    track.track_type.eq_ignore_ascii_case(TRACK_TYPE_RETURN)
-        || track.track_type.eq_ignore_ascii_case(TRACK_TYPE_AUX)
-        || tona_studio_core::intents::mixer::is_internal_return_bus_name(&track.name)
-}
-
-fn sync_live_mixer_gains_to_driver(
-    state: &StudioState,
-    changed_track_id: Option<tona_studio_protocol::ids::TrackId>,
-    audio_driver: &RealtimeAudioDriver,
-) -> bool {
-    let return_indices: Vec<usize> = state
-        .tracks
-        .iter()
-        .enumerate()
-        .filter(|(_, t)| is_return_or_aux_track(t))
-        .map(|(idx, _)| idx)
-        .collect();
-
-    let (summary, prev_audible) = SCHEDULED_SEQUENCE.with(|cell| {
-        let mut seq = cell.borrow_mut();
-        let specs = build_mixer_audibility_specs(state, &seq, &return_indices);
-        let prev: Vec<bool> = specs.iter().map(|s| s.was_audible).collect();
-        let summary = compute_effective_track_audibility_with_transitions(&specs);
-        for (track, res) in state.tracks.iter().zip(&summary.results) {
-            seq.last_track_audibility.insert(track.id, res.audible);
-        }
-        for &muted_idx in &summary.newly_muted_tracks {
-            if let Some(track) = state.tracks.get(muted_idx)
-                && let Some(&node_id) = seq.name_to_id.get(&track.name)
-            {
-                let cc = TimedMidiEvent {
-                    timing: 0,
-                    event: MidiEvent::ControlChange {
-                        channel: 0,
-                        controller: MIDI_CC_ALL_NOTES_OFF,
-                        value: 0.0,
-                    },
-                };
-                send_graph_cmd(
-                    audio_driver,
-                    AudioCommand::InjectMidi(node_id, vec![cc]),
-                    "emit All-Notes-Off",
-                );
-            }
-        }
-        (summary, prev)
-    });
-
-    let mut updated_any = false;
-    for ((track, res), &was_audible) in state.tracks.iter().zip(&summary.results).zip(&prev_audible)
-    {
-        if was_audible == res.audible
-            && !res.newly_muted
-            && changed_track_id.is_some_and(|id| id != track.id)
-        {
-            continue;
-        }
-        let gain = if res.audible {
-            audio_engine::fast_math::db_to_linear(track.volume.0)
-        } else {
-            MUTED_LINEAR_GAIN
-        };
-        updated_any |= send_live_track_or_device_param(
-            &track.name,
-            vs_const::MODULE_AMPLIFIER,
-            vs_const::PARAM_GAIN,
-            f64::from(gain),
-            audio_driver,
-        );
-    }
-    updated_any
-}
-
-fn build_mixer_audibility_specs(
-    state: &StudioState,
-    seq: &NativeScheduledSequence,
-    return_indices: &[usize],
-) -> Vec<TrackAudibilitySpec> {
-    let mut specs: Vec<TrackAudibilitySpec> = state
-        .tracks
-        .iter()
-        .enumerate()
-        .map(|(idx, track)| TrackAudibilitySpec {
-            track_id: idx,
-            muted: track.muted,
-            soloed: track.soloed,
-            solo_safe: track.track_type.eq_ignore_ascii_case(TRACK_TYPE_MASTER)
-                || track.name.eq_ignore_ascii_case(TRACK_TYPE_MASTER)
-                || is_return_or_aux_track(track),
-            was_audible: seq
-                .last_track_audibility
-                .get(&track.id)
-                .copied()
-                .unwrap_or(!track.muted),
-            parent_group: None,
-            downstream_targets: track
-                .sends
-                .iter()
-                .enumerate()
-                .filter_map(|(slot, db)| {
-                    (db.0 > SEND_AUDIBLE_THRESHOLD_DB)
-                        .then(|| return_indices.get(slot).copied())
-                        .flatten()
-                        .filter(|&ret| ret != idx)
-                })
-                .collect(),
-        })
-        .collect();
-    if let Some(ref compiled) = seq.last_compiled_graph {
-        let find_idx = |name: &str| {
-            state.tracks.iter().position(|t| {
-                name.eq_ignore_ascii_case(&t.name)
-                    || name
-                        .strip_prefix(t.name.as_str())
-                        .is_some_and(|r| r.starts_with('_'))
-            })
-        };
-        for conn in &compiled.connections {
-            if !conn.is_modulation
-                && conn.target_param.is_none()
-                && let (Some(src), Some(dst)) =
-                    (find_idx(&conn.source_id), find_idx(&conn.target_id))
-                && src != dst
-                && !specs[src].downstream_targets.contains(&dst)
-            {
-                specs[src].downstream_targets.push(dst);
-            }
-        }
-    }
-    specs
-}
-
-fn send_resolved_node_param(
-    seq: &mut NativeScheduledSequence,
-    node_id: NodeId,
-    module_type: &str,
-    param_name: &str,
-    raw_value: f64,
-    audio_driver: &RealtimeAudioDriver,
-) {
-    let resolved_name = resolve_parameter_name(module_type, param_name);
-    let normalized_val = normalize_parameter_value(module_type, &resolved_name, raw_value) as f32;
-    seq.applied_params
-        .insert((node_id, resolved_name.clone()), normalized_val);
-    send_graph_cmd(
-        audio_driver,
-        AudioCommand::UpdateParam(node_id, Cow::Owned(resolved_name), normalized_val),
-        "send live UpdateParam",
-    );
-}
-
-fn send_live_track_or_device_param(
-    track_name: &str,
-    module_type: &str,
-    param_name: &str,
-    raw_value: f64,
-    audio_driver: &RealtimeAudioDriver,
-) -> bool {
-    SCHEDULED_SEQUENCE.with(|cell| {
-        let mut seq = cell.borrow_mut();
-        let strip_name = format!("{track_name}_strip");
-        let target_node_id =
-            if param_name == vs_const::PARAM_GAIN || param_name == vs_const::PARAM_PAN {
-                seq.name_to_id
-                    .get(&strip_name)
-                    .or_else(|| seq.name_to_id.get(track_name))
-                    .copied()
-            } else {
-                seq.name_to_id.get(track_name).copied()
-            };
-        let Some(node_id) = target_node_id else {
-            return false;
-        };
-        send_resolved_node_param(
-            &mut seq,
-            node_id,
-            module_type,
-            param_name,
-            raw_value,
-            audio_driver,
-        );
-        true
-    })
-}
-
 /// Compares two slices of [`audio_engine::persistence::SerializedWire`] for structural equality.
 fn serialized_wires_differ(
     a: &[audio_engine::persistence::SerializedWire],
@@ -1009,6 +823,21 @@ pub(super) fn sync_compiled_graph_to_driver(
     ACTIVE_GRAPH_NODES.with(|cell| {
         *cell.borrow_mut() = node_ids;
     });
+    let had_prior_muted_audibility = SCHEDULED_SEQUENCE.with(|cell| {
+        cell.borrow()
+            .last_track_audibility
+            .values()
+            .any(|&audible| !audible)
+    });
+    if had_prior_muted_audibility
+        || studio_core
+            .state()
+            .tracks
+            .iter()
+            .any(|t| t.soloed || t.muted)
+    {
+        sync_live_mixer_gains_to_driver(studio_core.state(), None, audio_driver);
+    }
 }
 
 fn push_metered_slot(

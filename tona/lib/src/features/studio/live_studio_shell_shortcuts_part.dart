@@ -538,7 +538,7 @@ extension _TonaStudioShellShortcutsExt on _TonaLiveStudioAppState {
                   ? controller.arrangementTrackStrips.first.trackId
                   : '');
           if (instId.isNotEmpty) {
-            controller.toggleTrackMute(instId);
+            controller.toggleMuteSelectedTracksOrSingle(instId);
           }
         }
       case StudioShortcutAction.muteTrack:
@@ -549,7 +549,7 @@ extension _TonaStudioShellShortcutsExt on _TonaLiveStudioAppState {
                 ? controller.arrangementTrackStrips.first.trackId
                 : '');
         if (instId.isNotEmpty) {
-          controller.toggleTrackMute(instId);
+          controller.toggleMuteSelectedTracksOrSingle(instId);
         }
       case StudioShortcutAction.soloTrack:
         final instId =
@@ -559,7 +559,7 @@ extension _TonaStudioShellShortcutsExt on _TonaLiveStudioAppState {
                 ? controller.arrangementTrackStrips.first.trackId
                 : '');
         if (instId.isNotEmpty) {
-          controller.toggleTrackSolo(instId);
+          controller.toggleSoloSelectedTracksOrSingle(instId);
         }
       case StudioShortcutAction.armTrack:
         final instId =
@@ -571,6 +571,16 @@ extension _TonaStudioShellShortcutsExt on _TonaLiveStudioAppState {
         if (instId.isNotEmpty) {
           handleToggleRecordArm(instId);
         }
+      case StudioShortcutAction.groupTracks:
+        controller.groupSelectedTracksIntoFolderBus();
+      case StudioShortcutAction.ungroupTracks:
+        controller.ungroupFolderBus();
+      case StudioShortcutAction.duplicateTrack:
+        controller.duplicateActiveOrSelectedTrack();
+      case StudioShortcutAction.clearAllSolos:
+        controller.clearAllSolos();
+      case StudioShortcutAction.unmuteAllTracks:
+        controller.unmuteAllTracks();
       case StudioShortcutAction.toggleMetronome:
         widget.controller.toggleMetronome();
         _updateShellState(() {
@@ -938,23 +948,50 @@ extension _TonaStudioShellShortcutsExt on _TonaLiveStudioAppState {
           _selectAdjacentTrack(1);
           return KeyEventResult.handled;
         case 'ArrowLeft':
-          controller.seekToBeat(math.max(0.0, controller.currentBeat - 1.0));
+          final nextBeat = math.max(0.0, controller.currentBeat - 1.0);
+          controller.seekToBeat(nextBeat);
+          controller.arranger.ensureBeatVisible(
+            nextBeat,
+            viewportBeats:
+                _resolveTimelineLaneWidth() /
+                math.max(1.0, controller.arranger.pxPerBeat),
+          );
           return KeyEventResult.handled;
         case 'Shift+ArrowLeft':
           final double barBeats = _resolveShellBeatsPerBar(controller);
-          controller.seekToBeat(
-            math.max(0.0, controller.currentBeat - barBeats),
+          final nextBeat = math.max(0.0, controller.currentBeat - barBeats);
+          controller.seekToBeat(nextBeat);
+          controller.arranger.ensureBeatVisible(
+            nextBeat,
+            viewportBeats:
+                _resolveTimelineLaneWidth() /
+                math.max(1.0, controller.arranger.pxPerBeat),
           );
           return KeyEventResult.handled;
         case 'ArrowRight':
-          controller.seekToBeat(controller.currentBeat + 1.0);
+          final nextBeat = controller.currentBeat + 1.0;
+          controller.seekToBeat(nextBeat);
+          controller.arranger.ensureBeatVisible(
+            nextBeat,
+            viewportBeats:
+                _resolveTimelineLaneWidth() /
+                math.max(1.0, controller.arranger.pxPerBeat),
+          );
           return KeyEventResult.handled;
         case 'Shift+ArrowRight':
           final double barBeats = _resolveShellBeatsPerBar(controller);
-          controller.seekToBeat(controller.currentBeat + barBeats);
+          final nextBeat = controller.currentBeat + barBeats;
+          controller.seekToBeat(nextBeat);
+          controller.arranger.ensureBeatVisible(
+            nextBeat,
+            viewportBeats:
+                _resolveTimelineLaneWidth() /
+                math.max(1.0, controller.arranger.pxPerBeat),
+          );
           return KeyEventResult.handled;
         case 'Home':
           controller.seekToBeat(0.0);
+          controller.arranger.ensureBeatVisible(0.0);
           return KeyEventResult.handled;
         case 'Shift+KeyZ':
           _handleRestorePreviousOrStepZoomOut();

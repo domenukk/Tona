@@ -178,6 +178,11 @@ extension _TimelineRulerAndMarkersMenusExt on _TimelineRulerAndMarkersState {
         _rulerPopupItem('add_after', 'Add Section After', st),
         _rulerPopupItem('rename', 'Rename Section', st),
         _rulerPopupItem('duplicate', 'Duplicate Section', st),
+        _rulerPopupItem(
+          'create_variation',
+          'Create Variation (< #$cleanSecName)',
+          st,
+        ),
         _rulerPopupItem('resize_4', 'Resize to 4 Bars', st),
         _rulerPopupItem('resize_8', 'Resize to 8 Bars', st),
         _rulerPopupItem('loop', 'Loop Section', st),
@@ -223,6 +228,8 @@ extension _TimelineRulerAndMarkersMenusExt on _TimelineRulerAndMarkersState {
           sectionIdx: secIdx,
           newName: '${cleanSecName}_2',
         );
+      case 'create_variation':
+        widget.controller.createSectionVariation(sectionIdx: secIdx);
       case 'resize_4':
         widget.controller.live.resizeSection(
           sectionIdx: secIdx,

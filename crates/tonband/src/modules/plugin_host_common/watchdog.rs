@@ -405,7 +405,7 @@ mod platform {
             return PrepareOutcome::AlreadyExited;
         }
         // SAFETY: `SYS_pidfd_open(pid, 0)` opens a pollable process descriptor.
-        let raw_rc = unsafe { libc::syscall(libc::SYS_pidfd_open, pid as libc::pid_t, 0u32) };
+        let raw_rc = unsafe { libc::syscall(libc::SYS_pidfd_open, pid.cast_signed(), 0u32) };
         if raw_rc >= 0 && (raw_rc as usize) <= (RawFd::MAX as usize) {
             let fd = (raw_rc as usize) as RawFd;
             // SAFETY: Queries descriptor flags on freshly created pidfd.

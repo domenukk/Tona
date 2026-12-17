@@ -352,12 +352,18 @@ class TrackHeaderColumn extends StatelessWidget {
           child: TimelineIntegratedTrackHeader(
             strip: strip,
             index: canonicalIdx,
-            isSelected: canonicalIdx == selectedIndex,
+            isSelected:
+                canonicalIdx == selectedIndex ||
+                (controller?.isTrackMultiSelected(tid) ?? false),
             isExpanded: isExp,
             controller: controller,
             focusedPeers: _peersFor(strip),
             headerWidth: headerWidth,
             onDispatchIntent: onDispatchIntent,
+            onSelectTrackFallback:
+                onSelectTrack == null
+                    ? null
+                    : () => onSelectTrack!(canonicalIdx),
             onToggleMute: () => onToggleMute(tid),
             onToggleSolo: () => onToggleSolo(tid),
             onToggleAutomation: () => onToggleAutomation(tid),

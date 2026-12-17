@@ -16,7 +16,7 @@ import {
 } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { gzipSync } from "node:zlib";
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:zlib";
 
 type BuildMode = "release" | "fast" | "embed" | "embed-pack";
 
@@ -55,7 +55,9 @@ const FLAG_DRY_RUN = "--dry-run";
 const FLAG_ENABLED_VALUE = "1";
 const ENCODED_RUSTFLAGS_SEP = "\x1f";
 const GZIP_EXT = ".gz";
+const BROTLI_EXT = ".br";
 const GZIP_MAX_LEVEL = 9;
+const BROTLI_QUALITY = 9;
 
 const TONBAND_WASM_CRATE = "tonband-wasm";
 const TONA_STUDIO_WASM_CRATE = "tona-studio-wasm";
@@ -225,11 +227,15 @@ function sha256File(filePath: string): string {
   return createHash("sha256").update(readFileSync(filePath)).digest("hex");
 }
 
-function writeGzipSidecar(filePath: string): void {
-  const compressed = gzipSync(readFileSync(filePath), {
-    level: GZIP_MAX_LEVEL,
-  });
-  writeFileSync(`${filePath}${GZIP_EXT}`, compressed);
+function writeCompressedSidecars(filePath: string): void {
+  const raw = readFileSync(filePath);
+  writeFileSync(`${filePath}${GZIP_EXT}`, gzipSync(raw, { level: GZIP_MAX_LEVEL }));
+  writeFileSync(
+    `${filePath}${BROTLI_EXT}`,
+    brotliCompressSync(raw, {
+      params: { [zlibConstants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY },
+    }),
+  );
 }
 
 function verifyReleaseTools(repoRoot: string): void {
@@ -360,12 +366,20 @@ function packEmbedBundle(
   );
 
   const embedBgPath = path.join(plan.embedOutDir, TONBAND_WASM_BG);
+  let reusedSidecars = false;
   if (
     cachedTonband !== null &&
     existsSync(cachedTonband.optimizedPath) &&
     sha256File(embedBgPath) === cachedTonband.rawSha256
   ) {
     copyFileSync(cachedTonband.optimizedPath, embedBgPath);
+    const cachedGz = `${cachedTonband.optimizedPath}${GZIP_EXT}`;
+    const cachedBr = `${cachedTonband.optimizedPath}${BROTLI_EXT}`;
+    if (!plan.skipGzip && existsSync(cachedGz) && existsSync(cachedBr)) {
+      copyFileSync(cachedGz, `${embedBgPath}${GZIP_EXT}`);
+      copyFileSync(cachedBr, `${embedBgPath}${BROTLI_EXT}`);
+      reusedSidecars = true;
+    }
     process.stdout.write(
       "Reused wasm-opt output for examples/web_embedding/pkg/tonband_wasm_bg.wasm (identical raw wasm-bindgen bytes)\n",
     );
@@ -373,8 +387,10 @@ function packEmbedBundle(
     optimizeAndStripWasm(plan, embedBgPath);
   }
 
-  writeGzipSidecar(embedBgPath);
-  writeGzipSidecar(path.join(plan.embedOutDir, TONBAND_WASM_JS));
+  if (!reusedSidecars) {
+    writeCompressedSidecars(embedBgPath);
+  }
+  writeCompressedSidecars(path.join(plan.embedOutDir, TONBAND_WASM_JS));
   execFileSync(
     process.execPath,
     [path.join(plan.repoRoot, FINALIZE_SCRIPT_REL)],
@@ -398,7 +414,7 @@ function run(): void {
       appendDawGlobalExports(plan.dawOutDir);
       if (existsSync(plan.dawOutDir)) {
         for (const entry of readdirSync(plan.dawOutDir)) {
-          if (entry.endsWith(GZIP_EXT)) {
+          if (entry.endsWith(GZIP_EXT) || entry.endsWith(BROTLI_EXT)) {
             rmSync(path.join(plan.dawOutDir, entry), { force: true });
           }
         }
@@ -416,10 +432,10 @@ function run(): void {
       optimizeAndStripWasm(plan, studioBgPath);
       appendDawGlobalExports(plan.dawOutDir);
       if (!plan.skipGzip) {
-        writeGzipSidecar(tonbandBgPath);
-        writeGzipSidecar(studioBgPath);
-        writeGzipSidecar(path.join(plan.dawOutDir, TONBAND_WASM_JS));
-        writeGzipSidecar(path.join(plan.dawOutDir, TONA_STUDIO_WASM_JS));
+        writeCompressedSidecars(tonbandBgPath);
+        writeCompressedSidecars(studioBgPath);
+        writeCompressedSidecars(path.join(plan.dawOutDir, TONBAND_WASM_JS));
+        writeCompressedSidecars(path.join(plan.dawOutDir, TONA_STUDIO_WASM_JS));
       }
       if (!plan.skipEmbedPack) {
         packEmbedBundle(plan, {

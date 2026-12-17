@@ -299,6 +299,41 @@ final class StudioShortcutAction implements KeymapBindableAction {
     'Arm Track for Recording',
     ActionCategory.track,
   );
+  static const StudioShortcutAction groupTracks = StudioShortcutAction._(
+    43,
+    'groupTracks',
+    'track.group_tracks',
+    'Group Selected Tracks',
+    ActionCategory.track,
+  );
+  static const StudioShortcutAction ungroupTracks = StudioShortcutAction._(
+    44,
+    'ungroupTracks',
+    'track.ungroup_tracks',
+    'Ungroup Folder Bus',
+    ActionCategory.track,
+  );
+  static const StudioShortcutAction duplicateTrack = StudioShortcutAction._(
+    45,
+    'duplicateTrack',
+    'track.duplicate_track',
+    'Duplicate Active Track',
+    ActionCategory.track,
+  );
+  static const StudioShortcutAction clearAllSolos = StudioShortcutAction._(
+    46,
+    'clearAllSolos',
+    'track.clear_all_solos',
+    'Clear All Solos',
+    ActionCategory.track,
+  );
+  static const StudioShortcutAction unmuteAllTracks = StudioShortcutAction._(
+    47,
+    'unmuteAllTracks',
+    'track.unmute_all_tracks',
+    'Unmute All Tracks',
+    ActionCategory.track,
+  );
 
   // View & Navigation
   static const StudioShortcutAction switchViewArrange = StudioShortcutAction._(
@@ -491,6 +526,11 @@ final class StudioShortcutAction implements KeymapBindableAction {
     soloTrack,
     muteTrack,
     armTrack,
+    groupTracks,
+    ungroupTracks,
+    duplicateTrack,
+    clearAllSolos,
+    unmuteAllTracks,
     switchViewArrange,
     switchViewPerform,
     switchViewMix,

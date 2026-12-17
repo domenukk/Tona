@@ -2,7 +2,6 @@
 *.bat text eol=crlf
 *.cmd text eol=crlf
 *.ps1 text eol=crlf
-third_party/vst3-sys/** -text
 *.wasm binary
 *.gz binary
 *.wav binary

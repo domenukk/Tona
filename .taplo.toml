@@ -2,9 +2,6 @@ include = [
   "Cargo.toml",
   "rustfmt.toml",
   "crates/**/*.toml",
-  "src-tauri/**/*.toml",
-  "third_party/**/*.toml",
-  "clap_clack_examples/**/*.toml",
 ]
 exclude = [
   "target/**",

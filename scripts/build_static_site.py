@@ -51,7 +51,7 @@ BUILD_VERSION_PREFIX: Final[str] = 'const BUILD_VERSION = "'
 BUNDLE_HASH_HEX_LEN: Final[int] = 12
 URL_PATH_SEPARATOR: Final[str] = "/"
 
-PRUNED_SUFFIXES: Final[tuple[str, ...]] = (".gz", ".symbols", ".map", ".d.ts")
+PRUNED_SUFFIXES: Final[tuple[str, ...]] = (".gz", ".br", ".symbols", ".map", ".d.ts")
 PRUNED_FILENAMES: Final[frozenset[str]] = frozenset(
     {
         ".last_build_id",

@@ -229,7 +229,7 @@ jobs:
         with:
           workspaces: tona
 
-      - name: Check rustdoc without warnings across all 29 crates (26 workspace + 3 host daemons)
+      - name: Check rustdoc without warnings across all 28 crates (25 workspace + 3 host daemons)
         env:
           RUSTDOCFLAGS: "-D warnings"
         run: |
@@ -321,6 +321,7 @@ jobs:
 
       - name: TypeScript typecheck and Vitest suite
         run: |
+          python3 -B scripts/lint_hygiene.py --ts-only
           npm run lint
           npx tsc --noEmit
           npx vitest run

@@ -769,14 +769,18 @@ extension TonaStudioControllerIntentLoweringMixExt on TonaStudioController {
 
   void _syncLiveSoloAndMuteNodes() {
     final strips = arrangementTrackStrips;
-    final anySolo = strips.any((ArrangementTrackStrip s) => s.isSoloed);
+    final workletOwnsSoloGraph = _webAudio.usesLookaheadScheduler;
     for (final strip in strips) {
-      final effectiveMuted = strip.isMuted || (anySolo && !strip.isSoloed);
+      final mutedForDriver =
+          workletOwnsSoloGraph
+              ? strip.isMuted
+              : !isTrackEffectivelyAudible(strip.trackId, strips: strips);
       _webAudio.setNodeParameter(
         strip.trackId,
         'muted',
-        effectiveMuted ? 1.0 : 0.0,
+        mutedForDriver ? 1.0 : 0.0,
       );
+      _webAudio.setTrackSolo(strip.trackId, solo: strip.isSoloed);
     }
   }
 

@@ -892,6 +892,7 @@ pub(super) fn try_incremental_tail_lens(
         modulation_routes: prev_lens.modulation_routes.clone(),
         track_modulators: prev_lens.track_modulators.clone(),
         mix_rows,
+        track_groups: prev_lens.track_groups.clone(),
         factory_presets: prev_lens.factory_presets.clone(),
         active_preset_args: prev_lens.active_preset_args.clone(),
         sidechain_routes: prev_lens.sidechain_routes.clone(),

@@ -276,6 +276,13 @@ pub(crate) fn build_studio_inner_state(sample_rate: f32, storage_dir: PathBuf) -
             state.active_track_file = restored_env.active_track_file;
         }
     }
+    let startup_graph = state.runtime.current_graph.clone();
+    crate::ffi::ffi_collab_dispatch::runtime_and_style::prune_stale_track_mix_states_for_graph(
+        &mut state.metadata,
+        &state.lens,
+        startup_graph.as_ref(),
+    );
+    crate::ffi::ffi_collab_dispatch::runtime_and_style::sync_live_mixer_solo_and_mute(&mut state);
     if had_valid_state_file {
         persist_session_env_sidecar(&state);
     } else {
@@ -861,6 +868,9 @@ pub(crate) fn apply_new_source_with_compile_result_and_persist(
         if !current_lens.mix_rows.is_empty() {
             retained_lens.mix_rows = current_lens.mix_rows;
         }
+        if !current_lens.track_groups.is_empty() {
+            retained_lens.track_groups = current_lens.track_groups;
+        }
         retained_lens.diagnostics = compile_res.diagnostics;
         retained_lens.semantic_tokens = current_lens.semantic_tokens;
         state.lens = retained_lens;
@@ -872,6 +882,11 @@ pub(crate) fn apply_new_source_with_compile_result_and_persist(
         state.active_diagnostics.clear();
         state.lens =
             crate::lens::extract_document_lens_with_compile_result(&state.source, &compile_res);
+        crate::ffi::ffi_collab_dispatch::runtime_and_style::prune_stale_track_mix_states_for_graph(
+            &mut state.metadata,
+            &state.lens,
+            compile_res.graph.as_ref(),
+        );
         state.last_known_good_source.clone_from(&state.source);
         state.last_known_good_rev = state.revision;
         state.last_known_good_lens_json = serialize_document_lens_json(&state.lens);

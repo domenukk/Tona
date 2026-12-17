@@ -16,6 +16,7 @@ from serve_wasm import (
     make_handler_class,
     normalize_bind_host,
     rewrite_subpath_index_base_href,
+    select_content_encoding,
 )
 
 SAMPLE_FLUTTER_INDEX_HTML = """<!DOCTYPE html>
@@ -101,11 +102,15 @@ def test_subpath_redirect_and_base_href_rewrite_bypass_stale_gzip(
             assert b'<base href="/tona/build/web/">' in body
             assert b'<base href="/">' not in body
 
-            # Root index preserves <base href="/"> verbatim.
+            # Root index preserves <base href="/"> verbatim and carries COOP/COEP/CORP/nosniff headers.
             conn.request("GET", "/")
             resp = conn.getresponse()
             root_body = resp.read()
             assert resp.status == 200
+            assert resp.getheader("Cross-Origin-Opener-Policy") == "same-origin"
+            assert resp.getheader("Cross-Origin-Embedder-Policy") == "require-corp"
+            assert resp.getheader("Cross-Origin-Resource-Policy") == "same-origin"
+            assert resp.getheader("X-Content-Type-Options") == "nosniff"
             assert b'<base href="/">' in root_body
 
             # Missing favicon.ico returns 204; present favicon.ico is served with 200.
@@ -184,6 +189,66 @@ def test_dual_stack_ipv6_port_zero_falls_back_when_ephemeral_range_exhausted(
                 assert body == b"fallback-dual-stack-ok"
             finally:
                 conn.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+def test_brotli_and_gzip_sidecar_negotiation(tmp_path: Path) -> None:
+    assert (
+        select_content_encoding("gzip, deflate, br", has_brotli=True, has_gzip=True)
+        == "br"
+    )
+    assert (
+        select_content_encoding("gzip;q=1.0, br;q=0.5", has_brotli=True, has_gzip=True)
+        == "gzip"
+    )
+    assert (
+        select_content_encoding("br;q=0, gzip;q=0.8", has_brotli=True, has_gzip=True)
+        == "gzip"
+    )
+    assert (
+        select_content_encoding("br;q=0, gzip;q=0", has_brotli=True, has_gzip=True)
+        is None
+    )
+
+    raw_wasm = b"\x00asm\x01\x00\x00\x00raw-payload"
+    gz_wasm = gzip.compress(raw_wasm)
+    br_wasm = b"\x0b\x02\x80br-payload"
+    (tmp_path / "engine.wasm").write_bytes(raw_wasm)
+    (tmp_path / "engine.wasm.gz").write_bytes(gz_wasm)
+    (tmp_path / "engine.wasm.br").write_bytes(br_wasm)
+
+    server, port, thread = _start_test_server(tmp_path, "127.0.0.1")
+    try:
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        try:
+            conn.request("GET", "/engine.wasm", headers={"Accept-Encoding": "gzip, br"})
+            resp = conn.getresponse()
+            assert resp.status == 200
+            assert resp.getheader("Content-Encoding") == "br"
+            assert resp.read() == br_wasm
+
+            conn.request(
+                "GET",
+                "/engine.wasm",
+                headers={"Accept-Encoding": "gzip;q=1.0, br;q=0.5"},
+            )
+            resp = conn.getresponse()
+            assert resp.status == 200
+            assert resp.getheader("Content-Encoding") == "gzip"
+            assert resp.read() == gz_wasm
+
+            conn.request(
+                "GET", "/engine.wasm", headers={"Accept-Encoding": "br;q=0, gzip;q=0"}
+            )
+            resp = conn.getresponse()
+            assert resp.status == 200
+            assert resp.getheader("Content-Encoding") is None
+            assert resp.read() == raw_wasm
+        finally:
+            conn.close()
     finally:
         server.shutdown()
         server.server_close()

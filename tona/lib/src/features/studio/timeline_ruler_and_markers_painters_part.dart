@@ -460,8 +460,25 @@ class _TimelineRulerAndMarkersState extends State<TimelineRulerAndMarkers>
   }
 
   void _seekAtPixel(double localDx, {bool snap = true}) {
+    final safePpb = math.max(1.0, _pxPerBeat);
+    if (!snap) {
+      final box = context.findRenderObject() as RenderBox?;
+      if (box != null && box.hasSize) {
+        if (localDx > box.size.width) {
+          widget.controller.arranger.scrollByBeats(
+            (localDx - box.size.width) / safePpb,
+            userInitiated: true,
+          );
+        } else if (localDx < 0.0) {
+          widget.controller.arranger.scrollByBeats(
+            localDx / safePpb,
+            userInitiated: true,
+          );
+        }
+      }
+    }
     final target =
-        (_scrollStartBeat + localDx / math.max(1.0, _pxPerBeat))
+        (_scrollStartBeat + localDx / safePpb)
             .clamp(0.0, _totalBeats)
             .toDouble();
     final finalBeat =

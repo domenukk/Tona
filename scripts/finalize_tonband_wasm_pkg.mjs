@@ -18,7 +18,7 @@ import {
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { gzipSync } from "node:zlib";
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from "node:zlib";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(SCRIPT_DIR, "..");
@@ -49,6 +49,17 @@ const MIN_NODE_ENGINE = ">=20.0.0";
 const SAMPLE_RATE_PROBE_HZ = 48_000;
 const PROBE_QUANTUM_FRAMES = 128;
 const GZIP_MAX_LEVEL = 9;
+const BROTLI_QUALITY = 9;
+
+function writeCompressedSidecars(targetPath, bytes) {
+  writeFileSync(`${targetPath}.gz`, gzipSync(bytes, { level: GZIP_MAX_LEVEL }));
+  writeFileSync(
+    `${targetPath}.br`,
+    brotliCompressSync(bytes, {
+      params: { [zlibConstants.BROTLI_PARAM_QUALITY]: BROTLI_QUALITY },
+    }),
+  );
+}
 
 const WEB_JS_FILENAME = "tonband_wasm.js";
 const WEB_DTS_FILENAME = "tonband_wasm.d.ts";
@@ -200,10 +211,7 @@ function compileWorkletSdkSubmodule() {
     writeFileSync(targetDmts, dtsSource, "utf8");
 
     const mjsBytes = readFileSync(targetMjs);
-    writeFileSync(
-      `${targetMjs}.gz`,
-      gzipSync(mjsBytes, { level: GZIP_MAX_LEVEL }),
-    );
+    writeCompressedSidecars(targetMjs, mjsBytes);
   } finally {
     rmSync(SDK_STAGING_DIR, { recursive: true, force: true });
   }
@@ -572,10 +580,7 @@ async function main() {
     }
     const patchedWebJs = rawWebJs.replace(stockInitHeader, patchedInitHeader);
     writeFileSync(webJsPath, patchedWebJs, "utf8");
-    writeFileSync(
-      `${webJsPath}.gz`,
-      gzipSync(Buffer.from(patchedWebJs, "utf8"), { level: GZIP_MAX_LEVEL }),
-    );
+    writeCompressedSidecars(webJsPath, Buffer.from(patchedWebJs, "utf8"));
   }
   const webMod = await import(pathToFileURL(webJsPath).href);
   const webExportKeys = Object.keys(webMod).sort();

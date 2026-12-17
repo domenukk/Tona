@@ -1,5 +1,5 @@
 //! Release-hygiene integration test enforcing dual `MIT OR Apache-2.0` licensing,
-//! presence of `README.md` across all 29 first-party crates and key directories,
+//! presence of `README.md` across all 28 first-party crates and key directories,
 //! zero broken relative Markdown links, and Node.js + Browser npm package metadata.
 
 use std::{
@@ -10,7 +10,7 @@ use std::{
 
 use serde::Deserialize;
 
-const EXPECTED_CRATE_COUNT: usize = 29;
+const EXPECTED_CRATE_COUNT: usize = 28;
 const DUAL_LICENSE_SPDX: &str = "MIT OR Apache-2.0";
 const EXPECTED_README_FILE: &str = "README.md";
 const EXPECTED_REPOSITORY_URL: &str = "https://github.com/domenukk/tona";
@@ -929,10 +929,12 @@ fn setup_npm_fixture(pkg_json: &str, lock_json: Option<&str>) -> tempfile::TempD
     fs::create_dir_all(&scripts_dir).expect("create scripts dir");
     fs::write(
         scripts_dir.join("finalize_tonband_wasm_pkg.mjs"),
-        r#"const L = "MIT OR Apache-2.0";
-const R = "git+https://github.com/domenukk/Tona.git";
-const E = "./tonband_wasm.node.mjs";
-"#,
+        format!(
+            r#"const L = "{DUAL_LICENSE_SPDX}";
+const R = "{EXPECTED_NPM_GIT_REPO_URL}";
+const E = "{EXPECTED_NODE_MJS_EXPORT}";
+"#
+        ),
     )
     .expect("write finalize script");
     temp
