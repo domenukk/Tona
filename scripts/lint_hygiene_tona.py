@@ -39,15 +39,12 @@ ELF_MAGIC_PROBE: Final[bytes] = b"\x7fELF"
 
 # `SPEC.md` §18 Rule 2 / `call_layout.rs`: calls with >= 2 arguments exceeding 100 columns expand
 # to struct-style multiline layout with a trailing comma.
-SELFTEST_UNFORMATTED_CALL: Final[str] = textwrap.dedent(
-    """\
+SELFTEST_UNFORMATTED_CALL: Final[str] = textwrap.dedent("""\
     bpm: 120
 
     kick = Drum(#kick, punch: 0.85, decay: 220ms, tone: 0.4, drive: 0.25, click: 0.3, sub: 0.45, gain: -2db, pan: -0.1)
-    """
-)
-SELFTEST_CANONICAL_CALL: Final[str] = textwrap.dedent(
-    """\
+    """)
+SELFTEST_CANONICAL_CALL: Final[str] = textwrap.dedent("""\
     bpm: 120
 
     kick = Drum(
@@ -61,8 +58,7 @@ SELFTEST_CANONICAL_CALL: Final[str] = textwrap.dedent(
         gain: -2db,
         pan: -0.1,
     )
-    """
-)
+    """)
 
 
 def _resolve_cargo_target_roots(
@@ -288,7 +284,9 @@ def run_prebuilt_binary_permissions_self_test(repo_root: Path) -> int:
                 base_root=selftest_dir, include_env_target=False
             )
         if green_perm_failed:
-            print("❌ prebuilt-perms self-test expected 0o755 prebuilt binaries to pass")
+            print(
+                "❌ prebuilt-perms self-test expected 0o755 prebuilt binaries to pass"
+            )
             return 1
         return 0
     finally:

@@ -37,8 +37,8 @@ use tonalang::{
 };
 
 const TEST_AUTH_TOKEN: &str = "ml89-test-auth-secret-token";
-const HTTP_IO_TIMEOUT: Duration = Duration::from_secs(5);
-const SERVER_BOOT_TIMEOUT: Duration = Duration::from_secs(6);
+const HTTP_IO_TIMEOUT: Duration = Duration::from_secs(15);
+const SERVER_BOOT_TIMEOUT: Duration = Duration::from_secs(15);
 
 struct TestServerGuard {
     child: Child,

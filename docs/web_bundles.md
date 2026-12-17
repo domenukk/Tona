@@ -29,7 +29,7 @@ Underlying commands (`Justfile`):
 ```bash
 wasm-opt --version
 wasm-strip --version
-CARGO_TARGET_DIR='target/wasm_mt' RUSTFLAGS='--cfg getrandom_backend="wasm_js" -C target-feature=+atomics,+bulk-memory,+mutable-globals,+simd128 -C link-arg=--max-memory=2147483648 -C link-arg=--shared-memory -C link-arg=--import-memory -C link-arg=--export=__wasm_init_tls -C link-arg=--export=__tls_size -C link-arg=--export=__tls_align -C link-arg=--export=__tls_base -C link-arg=--export=__heap_base'" --remap-path-prefix=$HOME=/build --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=." \
+CARGO_TARGET_DIR='target/wasm_mt' RUSTFLAGS='--cfg getrandom_backend="wasm_js" -C target-feature=+atomics,+bulk-memory,+mutable-globals,+simd128 -C link-arg=--max-memory=2147483648 -C link-arg=--shared-memory -C link-arg=--import-memory -C link-arg=--export=__wasm_init_tls -C link-arg=--export=__tls_size -C link-arg=--export=__tls_align -C link-arg=--export=__tls_base -C link-arg=--export=__heap_base'" --remap-path-prefix=$HOME=/build --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=. -Z location-detail=none" \
   cargo +nightly build -Z build-std=panic_abort,std -Z build-std-features=optimize_for_size --profile wasm-release --config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1' --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
 wasm-bindgen --out-dir ./out --target web --out-name tonarack target/wasm_mt/wasm32-unknown-unknown/wasm-release/tonarack_bin.wasm
 BINARYEN_CORES="${BINARYEN_CORES:-4}" wasm-opt -Oz --converge --enable-threads \
@@ -61,7 +61,7 @@ RUSTFLAGS="--cfg getrandom_backend=\"wasm_js\" -C target-feature=+bulk-memory,+s
   cargo build --target wasm32-unknown-unknown --profile wasm-release --config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1' -j 4 -p tonband-wasm
 RUSTFLAGS="--cfg getrandom_backend=\"wasm_js\" -C target-feature=+bulk-memory,+simd128 --remap-path-prefix=$HOME=/build --remap-path-prefix=${RUSTUP_HOME:-$HOME/.rustup}=/rustup --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=." \
   cargo build --target wasm32-unknown-unknown --profile wasm-release --config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1' -j 4 -p tona-studio-wasm
-# Followed by wasm-bindgen, `wasm-opt -Oz --converge --low-memory-unused ... --strip-debug`, `wasm-strip`, and `gzip -9` + `brotli -9` sidecars via Node `node:zlib`.
+# Followed by wasm-bindgen, `wasm-opt -Oz --converge --low-memory-unused ... --strip-debug` (reusing identical raw `tonband_wasm_bg.wasm` output for `examples/web_embedding/pkg/`), `wasm-strip`, and Node `node:zlib` `gzip -9` (`.gz`) + `brotli -9` (`.br`) sidecars.
 ```
 
 ## Static Hosting Without `tona-server` (GitHub Pages)
@@ -98,23 +98,23 @@ Defined in root [`Cargo.toml`](../Cargo.toml):
 
 The three studio and SDK bundles (`tona/web/pkg/tonband_wasm_bg.wasm`, `tona/web/pkg/tona_studio_wasm_bg.wasm`, and `examples/web_embedding/pkg/tonband_wasm_bg.wasm`) are built cross-platform via [`scripts/build_wasm.ts`](../scripts/build_wasm.ts) (`CARGO_ENCODED_RUSTFLAGS`, separate Cargo invocations per crate) with `--profile wasm-release` (`opt-level = "z"` on glue crates, `opt-level = 3` on `tonband` and all DSP leaf crates) plus `--config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1'`, followed by `wasm-opt -Oz --converge --low-memory-unused` (reusing the already-optimized `tonband_wasm_bg.wasm` for `examples/web_embedding/pkg/` whenever raw `wasm-bindgen` bytes are SHA-256 identical) and `wasm-strip`, preserving full real-time DSP throughput in 128-frame `AudioWorklet` callbacks and offline Node.js renders while minimizing download size (`tona-studio-wasm` enables optional `flm` by default and exposes opt-in `flm-gpu-wgpu` for WebGPU `PocketTTS` compute).
 
-- `tona/web/pkg/tonband_wasm_bg.wasm` and `tona/web/pkg/tona_studio_wasm_bg.wasm` ship alongside pre-compressed `gzip -9` (`.gz`) and `brotli -9` (`.br`) sidecars (honoring `TONA_SKIP_WASM_GZIP=1` across all modes); [`scripts/sync_daw_worker_js.py`](../scripts/sync_daw_worker_js.py) also writes incremental `gzip -9` and `brotli -9` sidecars for `tona/build/web/{main.dart.{wasm,js,mjs},flutter.js,flutter_bootstrap.js,canvaskit/{skwasm,skwasm_heavy,canvaskit}.{wasm,js},assets/assets/examples_catalog.json}` and all synced worker scripts so `tona-server` and `serve_wasm.py` serve pre-compressed Brotli/gzip responses via RFC 9110 negotiation with zero first-request compression stall (automatically pruned by `scripts/build_static_site.py` for static Pages).
+- `tona/web/pkg/tonband_wasm_bg.wasm`, `tona/web/pkg/tona_studio_wasm_bg.wasm`, `examples/web_embedding/pkg/tonband_wasm_bg.wasm`, and `out/tonarack_bg.wasm` ship alongside pre-compressed `gzip -9` (`.gz`) and `brotli -9` (`.br`) sidecars (honoring `TONA_SKIP_WASM_GZIP=1` across all modes); [`scripts/sync_daw_worker_js.py`](../scripts/sync_daw_worker_js.py) also writes incremental `gzip -9` and `brotli -9` sidecars for `tona/build/web/{main.dart.{wasm,js,mjs},flutter.js,flutter_bootstrap.js,canvaskit/{skwasm,skwasm_heavy,canvaskit}.{wasm,js},assets/assets/examples_catalog.json}` and all synced worker scripts so `tona-server` and `serve_wasm.py` serve pre-compressed Brotli/gzip responses via RFC 9110 negotiation with zero first-request compression stall (automatically pruned by `scripts/build_static_site.py` for static Pages).
 
 ## Measured Bundle Sizes and Enforced Caps
 
 Per-bundle size caps, zero-custom-section strip checks, GZIP + Brotli round-trip integrity, and zero unremapped home/workstation path checks are enforced by `wasm_release_bundles_are_stripped_with_zero_custom_or_name_sections` in [`crates/tona-studio-native/tests/m37_2_whole_repo_artifact_freshness_test/main.rs`](../crates/tona-studio-native/tests/m37_2_whole_repo_artifact_freshness_test/main.rs):
 
-| Bundle                                            | Constant                         |             Measured Raw |           Measured Gzip |          Measured Brotli |               Enforced Cap |
-| :------------------------------------------------ | :------------------------------- | -----------------------: | ----------------------: | -----------------------: | -------------------------: |
-| `out/tonarack_bg.wasm`                            | `MAX_TONARACK_BG_WASM_BYTES`     | 32,931,124 B (31.41 MiB) | 10,501,519 B (10.01 MiB) |  7,913,388 B (7.55 MiB) | `35,000,000` B (33.38 MiB) |
-| `tona/web/pkg/tonband_wasm_bg.wasm`               | `MAX_TONA_AUDIO_WASM_BYTES`      | 12,095,344 B (11.54 MiB) |  4,440,990 B (4.24 MiB) |  3,552,406 B (3.39 MiB) | `12,800,000` B (12.21 MiB) |
-| `tona/web/pkg/tona_studio_wasm_bg.wasm`           | `MAX_TONA_STUDIO_WASM_BYTES`     | 16,563,713 B (15.80 MiB) |  6,136,365 B (5.85 MiB) |  4,929,190 B (4.70 MiB) | `17,500,000` B (16.69 MiB) |
-| `examples/web_embedding/pkg/tonband_wasm_bg.wasm` | `MAX_WEB_EMBED_AUDIO_WASM_BYTES` | 12,095,344 B (11.54 MiB) |  4,440,990 B (4.24 MiB) |  3,552,406 B (3.39 MiB) | `12,800,000` B (12.21 MiB) |
+| Bundle                                            | Constant                         |             Measured Raw |        Measured Gzip (-9) |      Measured Brotli (-9) |               Enforced Cap |
+| :------------------------------------------------ | :------------------------------- | -----------------------: | ------------------------: | ------------------------: | -------------------------: |
+| `out/tonarack_bg.wasm`                            | `MAX_TONARACK_BG_WASM_BYTES`     | 32,931,124 B (31.41 MiB) |  10,501,519 B (10.01 MiB) |   7,913,388 B (7.55 MiB)  | `35,000,000` B (33.38 MiB) |
+| `tona/web/pkg/tonband_wasm_bg.wasm`               | `MAX_TONA_AUDIO_WASM_BYTES`      | 12,095,344 B (11.54 MiB) |   4,440,990 B (4.24 MiB)  |   3,552,406 B (3.39 MiB)  | `12,800,000` B (12.21 MiB) |
+| `tona/web/pkg/tona_studio_wasm_bg.wasm`           | `MAX_TONA_STUDIO_WASM_BYTES`     | 16,563,713 B (15.80 MiB) |   6,136,365 B (5.85 MiB)  |   4,929,190 B (4.70 MiB)  | `17,500,000` B (16.69 MiB) |
+| `examples/web_embedding/pkg/tonband_wasm_bg.wasm` | `MAX_WEB_EMBED_AUDIO_WASM_BYTES` | 12,095,344 B (11.54 MiB) |   4,440,990 B (4.24 MiB)  |   3,552,406 B (3.39 MiB)  | `12,800,000` B (12.21 MiB) |
 
 Flutter Web engine/app WASM sidecars generated by `scripts/sync_daw_worker_js.py`:
 
-| Bundle                                  |             Measured Raw |          Measured Gzip |        Measured Brotli |
-| :-------------------------------------- | -----------------------: | ---------------------: | ---------------------: |
-| `tona/build/web/main.dart.wasm`         |  5,693,943 B (5.43 MiB)  | 2,041,759 B (1.95 MiB) | 1,780,943 B (1.70 MiB) |
-| `tona/build/web/canvaskit/skwasm.wasm`  |  3,612,593 B (3.45 MiB)  | 1,544,204 B (1.47 MiB) | 1,383,763 B (1.32 MiB) |
-| `tona/build/web/canvaskit/canvaskit.wasm` | 7,315,452 B (6.98 MiB) | 2,925,332 B (2.79 MiB) | 2,576,499 B (2.46 MiB) |
+| Bundle                                    |            Measured Raw |      Measured Gzip (-9) |    Measured Brotli (-9) |
+| :---------------------------------------- | ----------------------: | ----------------------: | ----------------------: |
+| `tona/build/web/main.dart.wasm`           | 5,693,943 B (5.43 MiB)  | 2,041,759 B (1.95 MiB)  | 1,780,943 B (1.70 MiB)  |
+| `tona/build/web/canvaskit/skwasm.wasm`    | 3,612,593 B (3.45 MiB)  | 1,544,204 B (1.47 MiB)  | 1,383,763 B (1.32 MiB)  |
+| `tona/build/web/canvaskit/canvaskit.wasm` | 7,315,452 B (6.98 MiB)  | 2,925,332 B (2.79 MiB)  | 2,576,499 B (2.46 MiB)  |
