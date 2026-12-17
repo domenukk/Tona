@@ -2,6 +2,11 @@ import { test, expect, type Page, type ConsoleMessage, type Response } from '@pl
 import { spawn, type ChildProcess } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
+import { STARTER_GROOVE_FIXTURE } from './helpers/coding_autocomplete_helpers';
+
+const SESSION_SLUG_DRAG = 'tl_ssot_drag';
+const SESSION_SLUG_SPLIT = 'tl_ssot_split';
+const SESSION_SLUG_CODE = 'tl_ssot_code';
 
 /**
  * End-to-End Arrangement Timeline <-> Tona (`song { ... }`) SSOT Chromium Suite.
@@ -98,9 +103,15 @@ async function startStudioServer(): Promise<void> {
   const binPath = resolveServerBinary();
   tempStorageDir = path.join(TARGET_DIR, `e2e_timeline_ssot_${port}_${Date.now()}`);
   fs.mkdirSync(tempStorageDir, { recursive: true });
+  const openArgs: string[] = [];
+  for (const slug of [SESSION_SLUG_DRAG, SESSION_SLUG_SPLIT, SESSION_SLUG_CODE]) {
+    const p = path.join(tempStorageDir, `${slug}.tona`);
+    fs.writeFileSync(p, STARTER_GROOVE_FIXTURE, 'utf8');
+    openArgs.push('--open', p);
+  }
   serverProcess = spawn(
     binPath,
-    ['--host', '127.0.0.1', '--port', String(port), '--storage-dir', tempStorageDir],
+    ['--host', '127.0.0.1', '--port', String(port), '--unsafe-no-auth', '--storage-dir', tempStorageDir, ...openArgs],
     { cwd: REPO_ROOT, stdio: 'ignore', detached: true },
   );
   if (!(await waitForHealth(baseUrl, SERVER_START_TIMEOUT_MS))) {
@@ -167,7 +178,7 @@ async function enableFlutterSemantics(page: Page): Promise<void> {
 }
 
 async function bootStudioSession(page: Page, sessionSlug: string): Promise<void> {
-  await page.goto(`${baseUrl}/#s=${sessionSlug}`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${baseUrl}/?s=${sessionSlug}#s=${sessionSlug}`, { waitUntil: 'domcontentloaded' });
   const deadline = Date.now() + BOOT_TIMEOUT_MS;
   let booted = false;
   while (Date.now() < deadline) {
@@ -302,7 +313,7 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
     page,
   }) => {
     const monitors = attachHealthMonitors(page);
-    await bootStudioSession(page, `tl_ssot_drag_${Date.now()}`);
+    await bootStudioSession(page, SESSION_SLUG_DRAG);
 
     const geom = await rulerGeometry(page);
     // 1) Seek to bar 5 (beat 16) and click `+Cue` -> writes `marker 5 "Cue 5"` into `song { }`.
@@ -416,7 +427,7 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
     page,
   }) => {
     const monitors = attachHealthMonitors(page);
-    const slug = `tl_ssot_split_${Date.now()}`;
+    const slug = SESSION_SLUG_SPLIT;
     await bootStudioSession(page, slug);
 
     const geom = await rulerGeometry(page);
@@ -476,7 +487,7 @@ test.describe('Arrangement Timeline <-> Tona (song { }) End-to-End SSOT', () => 
     page,
   }) => {
     const monitors = attachHealthMonitors(page);
-    await bootStudioSession(page, `tl_ssot_code_${Date.now()}`);
+    await bootStudioSession(page, SESSION_SLUG_CODE);
 
     const initialScript = await readLoadedScript(page);
     expect(initialScript).toContain('song {');

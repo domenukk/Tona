@@ -39,14 +39,14 @@ For bare-metal `no_std` + `alloc` targets (such as ARM Cortex-M4F `thumbv7em-non
 
 ```toml
 [dependencies]
-tonband = { version = "0.1", default-features = false, features = ["embedded-dsp"] }
+tonband = { version = "0.2", default-features = false, features = ["embedded-dsp"] }
 ```
 
 For embedded `no_std` targets with the full pure-DSP module registry enabled:
 
 ```toml
 [dependencies]
-tonband = { version = "0.1", default-features = false, features = ["all_modules"] }
+tonband = { version = "0.2", default-features = false, features = ["all_modules"] }
 ```
 
 ## Cargo Feature Flags

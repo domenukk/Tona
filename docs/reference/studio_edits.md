@@ -35,9 +35,12 @@ Every workspace element — `Track { track }`, `Device { track, slot }`, `Sectio
 | Draw automation / tempo change               | Add, move or remove `position: value` points in that lane (`bpm  65: 132 #step`)                                               |
 | Turn a knob                                  | Change the argument in the device call; insert it if absent; remove it on reset                                                |
 | Insert / remove / reorder / bypass a device  | Insert, delete or move one `.device(...)` line; add or remove `bypass: true`                                                   |
-| Fader, pan, send, mute, colour               | Change that column in the track's `mix` row; add the row if missing (`solo` stays live session state)                          |
+| Fader, pan, send; mute or colour (single or batch) | Change that column in the track's `mix` row (or each selected track's `mix` row for batch mute/colour); add the row if missing (`solo` stays live session state) |
 | Add a track                                  | Insert `name = Constructor()` in the track group (and a `mix` row when a value is set)                                         |
-| Rename / delete / reorder a track            | Rename the binding and every reference / remove the declaration, its patterns, rows, lanes and references / move the `mix` row |
+| Rename / delete (single or batch) / reorder a track | Rename the binding and every reference / remove the declaration(s), patterns, rows, lanes, references and emptied folder `Bus(...)` / move the `mix` row |
+| Group / add to / remove from / ungroup tracks | Write or update `bus = Bus(a, b, ...)` (co-locating `mix` rows) / remove one child / dissolve the `Bus(...)` keeping children  |
+| Unmute all tracks                            | Remove `mute` across every muted `mix` row in one atomic edit (`clear all solos` clears live session solo state)               |
 | Toggle a step / draw notes                   | Replace the step tokens inside that pattern's brackets (using `_` for rests)                                                   |
 | Add / rename / resize a section              | Insert `#name 8bars { }` / rename the tag and its uses / change the length                                                     |
+| Create a section variation                   | Insert `#name_b 8bars < #name { }` after `#name` (and schedule `#name_b` after `#name` in `song` when present)                 |
 | Record a performance                         | SPEC §16.3                                                                                                                     |

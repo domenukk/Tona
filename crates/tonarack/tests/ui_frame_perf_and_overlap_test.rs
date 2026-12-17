@@ -140,6 +140,7 @@ fn test_live_window_ui_frame_time_allocations_and_zero_overlaps() {
     );
     app.add_plugins(tonarack::GamePlugin);
     app.add_plugins(tonarack::audio::backend::CpalBackendPlugin);
+    app.world_mut().spawn(vut::throttler::KeepAwake);
     app.init_resource::<PerfBenchState>();
     app.add_systems(Update, drive_perf_bench);
     app.run();

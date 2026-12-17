@@ -521,7 +521,7 @@ fn test_high_q_svf_filter_state_swings_cleanly_above_two_without_hard_clamp_corn
                 let n = blk * 8 + lane;
                 *slot = (0.8 * libm::sin(omega * (n as f64))) as f32;
             }
-            let out = voice.apply_simd_svf_filter(f32x8::new(in_lanes), &fc_lanes, 0.0);
+            let out = voice.apply_simd_svf_filter(f32x8::from_array(in_lanes), &fc_lanes, 0.0);
             let out_arr: [f32; 8] = out.into();
             assert!(out_arr.iter().all(|s| s.is_finite()));
             max_simd_ic2eq = max_simd_ic2eq.max(voice.svf_state.ic2eq.abs());
@@ -603,7 +603,8 @@ fn test_ladder24_high_resonance_self_oscillation_peak_and_sub_ms_attack_floor() 
                         let n = blk * 8 + lane;
                         *slot = (DRIVE_AMPLITUDE * libm::sin(omega * (n as f64))) as f32;
                     }
-                    let out = voice.apply_simd_svf_filter(f32x8::new(in_lanes), &fc_lanes, 0.0);
+                    let out =
+                        voice.apply_simd_svf_filter(f32x8::from_array(in_lanes), &fc_lanes, 0.0);
                     let out_arr: [f32; 8] = out.into();
                     for (lane, &s) in out_arr.iter().enumerate() {
                         assert!(

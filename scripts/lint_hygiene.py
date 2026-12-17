@@ -30,6 +30,7 @@ from pathlib import Path
 
 from lint_hygiene_codegen import (
     check_dart_protocol_codegen,
+    check_examples_catalog_codegen,
     check_reference_docs_codegen,
     check_sdk_worklet_codegen,
     check_web_embedding_js_codegen,
@@ -1122,7 +1123,11 @@ def main() -> int:
             or check_web_embedding_js_codegen()
             or check_sdk_worklet_codegen()
         )
-        print("\n❌ Hygiene check failed — see above" if failed else "\n✅ All hygiene checks passed")
+        print(
+            "\n❌ Hygiene check failed — see above"
+            if failed
+            else "\n✅ All hygiene checks passed"
+        )
         return 1 if failed else 0
     nolint_locations = collect_nolint_locations()
 
@@ -1165,6 +1170,7 @@ def main() -> int:
     if is_tona_root:
         failed = check_tona_formatting(base_root=REPO_ROOT) or failed
         failed = run_studio_mock_checks() or failed
+        failed = check_examples_catalog_codegen() or failed
         if not no_cargo:
             failed = check_dart_protocol_codegen() or failed
             failed = check_reference_docs_codegen() or failed

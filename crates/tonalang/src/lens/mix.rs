@@ -848,118 +848,25 @@ pub struct TrackMixExtensions {
 
 const MIX_META_PREFIX: &str = "// @mix ";
 
-fn is_valid_ident_token(s: &str) -> bool {
-    let trimmed = s.trim();
-    !trimmed.is_empty()
-        && trimmed
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
-        && !trimmed.as_bytes()[0].is_ascii_digit()
-}
-
-fn find_bus_decl_in_line(line: &str) -> Option<(String, usize, usize, Vec<String>)> {
-    let trimmed = line.trim();
-    if trimmed.starts_with("//") {
-        return None;
-    }
-    let body = trimmed
-        .strip_prefix("let ")
-        .map_or(trimmed, str::trim_start);
-    let (lhs, rhs) = body.split_once('=')?;
-    if rhs.starts_with('=') {
-        return None;
-    }
-    let bus_name = lhs.trim();
-    if !is_valid_ident_token(bus_name) {
-        return None;
-    }
-    let rhs_trimmed = rhs.trim_start();
-    let after_bus = rhs_trimmed.strip_prefix("Bus(")?;
-    let close_rel = after_bus.find(')')?;
-    let inside = &after_bus[..close_rel];
-    let members: Vec<String> = inside
-        .split(',')
-        .map(str::trim)
-        .filter(|m| is_valid_ident_token(m))
-        .map(String::from)
-        .collect();
-    let open_in_line = line.find("Bus(")? + 4;
-    let close_in_line = open_in_line + close_rel;
-    Some((bus_name.to_string(), open_in_line, close_in_line, members))
-}
-
-/// Lists all canonical `<bus> = Bus(member1, member2, ...)` declarations in `source`.
+/// Lists all canonical `<bus> = Bus(member1, member2, ...)` (and scoped-kit) declarations in `source`.
 #[must_use]
 pub fn list_declared_buses_in_source(source: &str) -> Vec<(String, Vec<String>)> {
-    let mut out = Vec::new();
-    for line in source.lines() {
-        if let Some((bus_name, _, _, members)) = find_bus_decl_in_line(line) {
-            out.push((bus_name, members));
-        }
-    }
-    out
+    crate::lens::track_groups::list_declared_buses_ast(source)
 }
 
 /// Routes `track_id` into canonical `<bus> = Bus(...)` or back to `master` when `target_bus` is `None`.
 ///
 /// # Errors
-/// Returns an error if `track_id` or a requested `target_bus` is not a valid identifier.
+/// Returns an error if `track_id` or a requested `target_bus` is invalid, collides with a
+/// non-folder track or return bus, or would create a folder bus cycle.
 pub fn route_track_to_bus_in_source(
     source: &str,
     track_id: &str,
     target_bus: Option<&str>,
 ) -> Result<String, String> {
-    let clean_track = track_id.trim();
-    if !is_valid_ident_token(clean_track) {
-        return Err(format!("Invalid track identifier '{track_id}'"));
-    }
-    let target_clean = target_bus.map(str::trim).filter(|b| {
-        !b.is_empty()
-            && !b.eq_ignore_ascii_case("master")
-            && !b.eq_ignore_ascii_case("out")
-            && !b.eq_ignore_ascii_case("master1_2")
-            && !b.eq_ignore_ascii_case("master 1/2")
-    });
-    if let Some(bus_name) = target_clean
-        && !is_valid_ident_token(bus_name)
-    {
-        return Err(format!("Invalid bus identifier '{bus_name}'"));
-    }
-
-    let mut target_bus_found = false;
-    let mut out_lines: Vec<String> = Vec::new();
-    for line in source.lines() {
-        if let Some((bus_name, open_col, close_col, mut members)) = find_bus_decl_in_line(line) {
-            members.retain(|m| !m.eq_ignore_ascii_case(clean_track));
-            if let Some(tgt) = target_clean
-                && bus_name.eq_ignore_ascii_case(tgt)
-            {
-                members.push(String::from(clean_track));
-                target_bus_found = true;
-            }
-            let mut updated_line = String::with_capacity(line.len() + clean_track.len() + 4);
-            updated_line.push_str(&line[..open_col]);
-            updated_line.push_str(&members.join(", "));
-            updated_line.push_str(&line[close_col..]);
-            out_lines.push(updated_line);
-        } else {
-            out_lines.push(String::from(line));
-        }
-    }
-
-    if let Some(tgt) = target_clean
-        && !target_bus_found
-    {
-        let decl_line = format!("{tgt} = Bus({clean_track})");
-        let insert_idx = TopLevelScanState::find_top_level_decl_insert_line(&out_lines, false);
-        out_lines.insert(insert_idx, decl_line);
-    }
-
-    let mut joined = out_lines.join("\n");
-    if !joined.ends_with('\n') {
-        joined.push('\n');
-    }
-    Ok(joined)
+    crate::lens::track_groups::route_track_to_bus_in_source_multiline_safe(
+        source, track_id, target_bus,
+    )
 }
 
 /// Persists per-track stereo width (`0.0..=2.0`) canonically via `.width(width: <val>)` on `track_id`.

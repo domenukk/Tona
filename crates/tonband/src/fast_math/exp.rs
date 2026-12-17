@@ -409,7 +409,7 @@ pub fn fast_tanh_f64(x: f64) -> f64 {
 #[must_use]
 pub fn fast_tanh_f32x8(x: wide::f32x8) -> wide::f32x8 {
     use wide::f32x8;
-    const TWO: f32x8 = f32x8::new([2.0; 8]);
+    const TWO: f32x8 = f32x8::from_array([2.0; 8]);
     let x_clean = x.simd_eq(x) & x;
     let u = x_clean
         .max(f32x8::splat(-PADE_TANH_CLAMP))
@@ -596,7 +596,7 @@ mod tests {
     #[test]
     fn test_fast_tanh_f32x8_accuracy() {
         let inputs = [-10.0_f32, -2.5, -1.0, -0.04, 0.0, 0.04, 1.2, 8.0];
-        let vec_out = fast_tanh_f32x8(wide::f32x8::new(inputs)).to_array();
+        let vec_out = fast_tanh_f32x8(wide::f32x8::from_array(inputs)).to_array();
         for (x, y) in inputs.into_iter().zip(vec_out) {
             let expected = fast_tanh(x);
             assert!(

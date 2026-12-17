@@ -249,6 +249,15 @@ class TrackAdsrLens {
   final SourceByteSpan? callSpan;
 }
 
+/// Strongly-typed AST projection of a `send(bus, gain_db)` routing entry in `mix { }`.
+@immutable
+class MixSendLens {
+  const MixSendLens({required this.bus, required this.gainDb});
+
+  final String bus;
+  final double gainDb;
+}
+
 /// Direct-AST projection of a channel strip row in `mix { }` (`MixRow` in `crates/tonalang/src/ast.rs`).
 @immutable
 class MixRowLens {
@@ -261,6 +270,7 @@ class MixRowLens {
     this.colorTag,
     this.sendADb,
     this.sendBDb,
+    this.sends = const <MixSendLens>[],
   });
 
   factory MixRowLens.fromJson(Map<String, dynamic> json) {
@@ -276,6 +286,7 @@ class MixRowLens {
     String? colorTag = json['color'] as String?;
     double? sendADb;
     double? sendBDb;
+    final sends = <MixSendLens>[];
 
     final rawProps = (json['props'] as List<dynamic>?) ?? const <dynamic>[];
     int sendIdx = 0;
@@ -294,9 +305,13 @@ class MixRowLens {
               colorTag;
         } else if (prop['Send'] is Map<String, dynamic>) {
           final sendMap = prop['Send'] as Map<String, dynamic>;
-          final bus = (sendMap['bus'] as String?)?.toLowerCase() ?? '';
+          final rawBus = (sendMap['bus'] as String?)?.trim() ?? '';
+          final bus = rawBus.toLowerCase();
           final sendGain = (sendMap['gain_db'] as num?)?.toDouble();
           if (sendGain != null) {
+            if (rawBus.isNotEmpty) {
+              sends.add(MixSendLens(bus: rawBus, gainDb: sendGain));
+            }
             if (bus == 'send_2' || bus == 'send_b') {
               sendBDb = sendGain;
             } else if (bus == 'send_1' || bus == 'send_a') {
@@ -323,6 +338,7 @@ class MixRowLens {
       colorTag: colorTag,
       sendADb: sendADb,
       sendBDb: sendBDb,
+      sends: List<MixSendLens>.unmodifiable(sends),
     );
   }
 
@@ -334,6 +350,7 @@ class MixRowLens {
   final String? colorTag;
   final double? sendADb;
   final double? sendBDb;
+  final List<MixSendLens> sends;
 
   bool get isMaster => target.toLowerCase() == 'master';
 
@@ -554,6 +571,7 @@ class MixRowLens {
       }
       double? sendADb;
       double? sendBDb;
+      final sends = <MixSendLens>[];
       int sendIdx = 0;
       int sPos = 0;
       while (sPos < rest.length) {
@@ -565,8 +583,40 @@ class MixRowLens {
         while (sPos < rest.length && _isIdentChar(rest.codeUnitAt(sPos))) {
           sPos++;
         }
+        final rawKey = rest.substring(kStart, sPos);
+        final key = rawKey.toLowerCase();
+        if (key == 'send' &&
+            sPos < rest.length &&
+            rest.codeUnitAt(sPos) == 0x28) {
+          final closeParen = rest.indexOf(')', sPos + 1);
+          if (closeParen > sPos + 1) {
+            final callArgs = rest.substring(sPos + 1, closeParen).split(',');
+            if (callArgs.length >= 2) {
+              final sendBus = callArgs[0].trim();
+              final sendArg = callArgs[1].trim();
+              final numMatch = _readSignedNumberAt(sendArg, 0);
+              final val =
+                  numMatch != null ? double.tryParse(numMatch.numStr) : null;
+              if (sendBus.isNotEmpty && val != null) {
+                sends.add(MixSendLens(bus: sendBus, gainDb: val));
+                final busLow = sendBus.toLowerCase();
+                if (busLow == 'send_2' || busLow == 'send_b') {
+                  sendBDb = val;
+                } else if (busLow == 'send_1' || busLow == 'send_a') {
+                  sendADb = val;
+                } else if (sendIdx == 0) {
+                  sendADb = val;
+                } else if (sendIdx == 1) {
+                  sendBDb = val;
+                }
+                sendIdx++;
+              }
+            }
+            sPos = closeParen + 1;
+            continue;
+          }
+        }
         if (sPos < rest.length && rest.codeUnitAt(sPos) == 0x3A) {
-          final key = rest.substring(kStart, sPos).toLowerCase();
           sPos++;
           while (sPos < rest.length &&
               (rest.codeUnitAt(sPos) == 0x20 ||
@@ -591,6 +641,7 @@ class MixRowLens {
                 key != 'pan') {
               final val = double.tryParse(numMatch.numStr);
               if (val != null) {
+                sends.add(MixSendLens(bus: rawKey, gainDb: val));
                 if (key == 'send_2' || key == 'send_b') {
                   sendBDb = val;
                 } else if (key == 'send_1' || key == 'send_a') {
@@ -617,6 +668,7 @@ class MixRowLens {
           colorTag: colorTag,
           sendADb: sendADb,
           sendBDb: sendBDb,
+          sends: List<MixSendLens>.unmodifiable(sends),
         ),
       );
     }
@@ -697,6 +749,33 @@ class TrackModulatorLens {
   final String? depthText;
 }
 
+/// Direct-AST projection of a folder `Bus(...)` or scoped `kit { }` track group.
+@immutable
+class TrackGroupLens {
+  const TrackGroupLens({
+    required this.busId,
+    required this.members,
+    this.isScopedKit = false,
+  });
+
+  factory TrackGroupLens.fromJson(Map<String, dynamic> json) {
+    final rawMembers = (json['members'] as List<dynamic>?) ?? const <dynamic>[];
+    return TrackGroupLens(
+      busId: (json['bus_id'] as String?) ?? '',
+      members: rawMembers
+          .whereType<String>()
+          .map((String s) => s.trim())
+          .where((String s) => s.isNotEmpty)
+          .toList(growable: false),
+      isScopedKit: (json['is_scoped_kit'] as bool?) ?? false,
+    );
+  }
+
+  final String busId;
+  final List<String> members;
+  final bool isScopedKit;
+}
+
 /// Complete Direct-AST Document Lens (`TonaDocumentLens` in `crates/tonalang/src/lens/mod.rs`).
 @immutable
 class TonaDocumentLens {
@@ -721,6 +800,7 @@ class TonaDocumentLens {
     this.adsrLenses = const <TrackAdsrLens>[],
     this.mixRows = const <MixRowLens>[],
     this.trackModulators = const <TrackModulatorLens>[],
+    this.trackGroups = const <TrackGroupLens>[],
     this.markers = const <(double, String)>[],
     this.videoStage,
     this.loopRegionBeats,
@@ -762,6 +842,8 @@ class TonaDocumentLens {
         (json['mix_rows'] as List<dynamic>?) ?? const <dynamic>[];
     final rawTrackModulators =
         (json['track_modulators'] as List<dynamic>?) ?? const <dynamic>[];
+    final rawTrackGroups =
+        (json['track_groups'] as List<dynamic>?) ?? const <dynamic>[];
     final rawMarkers = (json['markers'] as List<dynamic>?) ?? const <dynamic>[];
     final parsedMarkers = <(double, String)>[];
     for (final m in rawMarkers) {
@@ -885,6 +967,11 @@ class TonaDocumentLens {
           .whereType<Map<String, dynamic>>()
           .map(TrackModulatorLens.fromJson)
           .toList(growable: false),
+      trackGroups: rawTrackGroups
+          .whereType<Map<String, dynamic>>()
+          .map(TrackGroupLens.fromJson)
+          .where((TrackGroupLens g) => g.busId.isNotEmpty)
+          .toList(growable: false),
       markers: parsedMarkers,
       videoStage: parsedVideoStage,
       loopRegionBeats: parsedLoop,
@@ -913,6 +1000,7 @@ class TonaDocumentLens {
     adsrLenses: <TrackAdsrLens>[],
     mixRows: <MixRowLens>[],
     trackModulators: <TrackModulatorLens>[],
+    trackGroups: <TrackGroupLens>[],
     markers: <(double, String)>[],
   );
 
@@ -936,6 +1024,7 @@ class TonaDocumentLens {
   final List<TrackAdsrLens> adsrLenses;
   final List<MixRowLens> mixRows;
   final List<TrackModulatorLens> trackModulators;
+  final List<TrackGroupLens> trackGroups;
   final List<(double, String)> markers;
   final VideoStageLens? videoStage;
   final (double, double)? loopRegionBeats;
@@ -964,6 +1053,7 @@ class TonaDocumentLens {
     List<TrackAdsrLens>? adsrLenses,
     List<MixRowLens>? mixRows,
     List<TrackModulatorLens>? trackModulators,
+    List<TrackGroupLens>? trackGroups,
     List<(double, String)>? markers,
     VideoStageLens? videoStage,
     (double, double)? loopRegionBeats,
@@ -990,6 +1080,7 @@ class TonaDocumentLens {
       adsrLenses: adsrLenses ?? this.adsrLenses,
       mixRows: mixRows ?? this.mixRows,
       trackModulators: trackModulators ?? this.trackModulators,
+      trackGroups: trackGroups ?? this.trackGroups,
       markers: markers ?? this.markers,
       videoStage: videoStage ?? this.videoStage,
       loopRegionBeats: loopRegionBeats ?? this.loopRegionBeats,

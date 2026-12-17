@@ -19,6 +19,7 @@ env:
   CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_PROFILE_TEST_DEBUG: "0"
   WASM_BINDGEN_CLI_VERSION: "0.2.130"
+  TONA_NIGHTLY_TOOLCHAIN: "nightly-2026-11-15"
   BEVY_WASM_RUSTFLAGS: '--cfg getrandom_backend="wasm_js" -C target-feature=+atomics,+bulk-memory,+mutable-globals,+simd128 -C link-arg=--max-memory=2147483648 -C link-arg=--shared-memory -C link-arg=--import-memory -C link-arg=--export=__wasm_init_tls -C link-arg=--export=__tls_size -C link-arg=--export=__tls_align -C link-arg=--export=__tls_base -C link-arg=--export=__heap_base'
 
 jobs:
@@ -74,7 +75,8 @@ jobs:
       - name: Install embedded and WebAssembly targets (stable + nightly build-std & rustfmt)
         run: |
           rustup target add thumbv7em-none-eabihf thumbv8m.main-none-eabihf wasm32-unknown-unknown
-          rustup toolchain install nightly --component rust-src,rustfmt --target wasm32-unknown-unknown
+          rustup toolchain install nightly --profile minimal --component rustfmt
+          rustup toolchain install "${TONA_NIGHTLY_TOOLCHAIN}" --profile minimal --component rust-src --target wasm32-unknown-unknown
 
       - name: Cache Rust dependencies and build artifacts
         uses: Swatinem/rust-cache@v2
@@ -102,7 +104,7 @@ jobs:
           cargo clippy --target wasm32-unknown-unknown -p tonband -p tonalang --no-default-features -j 4 -- -D warnings
           RUSTFLAGS='--cfg getrandom_backend="wasm_js"' cargo clippy --target wasm32-unknown-unknown -p vut-core -p vut -p vut-audio -p tonband-wasm --lib -j 4 -- -D warnings
           RUSTFLAGS='--cfg getrandom_backend="wasm_js"' cargo clippy --target wasm32-unknown-unknown -p tona-studio-wasm --lib -j 4 -- -D warnings
-          RUSTFLAGS="${BEVY_WASM_RUSTFLAGS}" cargo +nightly check -Z build-std=panic_abort,std --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
+          RUSTFLAGS="${BEVY_WASM_RUSTFLAGS}" cargo +"${TONA_NIGHTLY_TOOLCHAIN}" check -Z build-std=panic_abort,std --target wasm32-unknown-unknown -p tonarack --bin tonarack_bin -j 4
           rm -rf target/wasm32-unknown-unknown
 
       - name: Check canonical Tona formatting
@@ -467,7 +469,7 @@ jobs:
       - name: Build release Tona Web bundle
         working-directory: tona/tona
         run: |
-          flutter build web --wasm --release --no-web-resources-cdn --pwa-strategy=none
+          flutter build web --wasm --release --no-web-resources-cdn
           python3 -B ../scripts/sync_daw_worker_js.py
           node ../scripts/finalize_tonband_wasm_pkg.mjs
 

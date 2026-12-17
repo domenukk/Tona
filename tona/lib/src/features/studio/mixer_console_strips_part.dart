@@ -68,7 +68,12 @@ extension _CenterPrimaryWorkspaceMixerStripsPart
         widget.controller.selectedInstrumentId ??
         widget.controller.selectedArrangementTrackId ??
         (strips.isNotEmpty ? strips.first.trackId : null);
-    final isSelected = effectiveSelectedId == strip.trackId;
+    final isSelected =
+        effectiveSelectedId == strip.trackId ||
+        widget.controller.isTrackMultiSelected(strip.trackId);
+    final isFolderBus = widget.controller.isFolderBusTrack(strip.trackId);
+    final isFolderCollapsed =
+        isFolderBus && widget.controller.isFolderBusCollapsed(strip.trackId);
     final allDevs = widget.controller.devicesForTrack(strip.trackId);
     final rawSlots = allDevs.take(2).toList(growable: false);
     final totalSlotChars = rawSlots.fold<int>(
@@ -104,12 +109,25 @@ extension _CenterPrimaryWorkspaceMixerStripsPart
           'ConvRev'
         else if (isDenseStrip && s.toLowerCase().startsWith('wave'))
           'Wave'
+        else if (isDenseStrip && s.toLowerCase() == 'tinepiano')
+          'Tine'
+        else if (isDenseStrip && s.toLowerCase() == 'reedpiano')
+          'Reed'
+        else if (isDenseStrip && s.toLowerCase() == 'fmsynth')
+          'FM'
+        else if (isDenseStrip && s.toLowerCase() == 'modalsynth')
+          'Modal'
+        else if (isDenseStrip && s.toLowerCase() == 'stereoimager')
+          'Image'
         else if (isDenseStrip && allDevs.length > 2)
           switch (s.toLowerCase()) {
+            final l when l.startsWith('tine') => 'Tine',
+            final l when l.startsWith('reed') => 'Reed',
             final l when l.startsWith('chor') => 'Chor',
             final l when l.startsWith('phas') => 'Phas',
             final l when l.startsWith('rev') => 'Rev',
             final l when l.startsWith('ladd') => 'Ladr',
+            final l when l.startsWith('gran') => 'Gran',
             final l when l.startsWith('del') => 'Dly',
             final l when l.startsWith('mono') => 'Mono',
             _ => s,
@@ -142,7 +160,16 @@ extension _CenterPrimaryWorkspaceMixerStripsPart
       child: Column(
         children: <Widget>[
           TonaZeroLatencyTap.ink(
-            onTap: () => widget.controller.selectInstrument(strip.trackId),
+            onTap: () {
+              final hw = HardwareKeyboard.instance;
+              final toggleMod = hw.isControlPressed || hw.isMetaPressed;
+              final rangeMod = hw.isShiftPressed;
+              widget.controller.handleTrackHeaderTapSelection(
+                strip.trackId,
+                toggleModifier: toggleMod,
+                rangeModifier: rangeMod,
+              );
+            },
             onDoubleTap: () {
               if (strips.isNotEmpty) {
                 widget.controller.selectInstrument(strips.first.trackId);
@@ -168,23 +195,47 @@ extension _CenterPrimaryWorkspaceMixerStripsPart
                     horizontal: strip.name.length >= 14 ? 1.0 : 5.0,
                   ),
                   decoration: _mixerTransparentDeco(),
-                  child: Center(
-                    widthFactor: 1.0,
-                    child: Text(
-                      strip.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11.0,
-                        height: 1.0,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w600,
-                        fontFeatures: const <FontFeature>[
-                          FontFeature.tabularFigures(),
-                        ],
-                        color: studioTheme.primaryText,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: <Widget>[
+                      if (isFolderBus)
+                        GestureDetector(
+                          key: Key('mixer_folder_chevron_${strip.trackId}'),
+                          behavior: HitTestBehavior.opaque,
+                          onTap:
+                              () => widget.controller.toggleFolderBusCollapsed(
+                                strip.trackId,
+                              ),
+                          child: Padding(
+                            padding: const EdgeInsets.only(right: 3.0),
+                            child: TonaSvgIcon(
+                              isFolderCollapsed
+                                  ? TonaIcon.chevronRight
+                                  : TonaIcon.chevronDown,
+                              size: 11.0,
+                              color: studioTheme.secondaryText,
+                            ),
+                          ),
+                        ),
+                      Flexible(
+                        child: Text(
+                          strip.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11.0,
+                            height: 1.0,
+                            fontWeight:
+                                isSelected ? FontWeight.w700 : FontWeight.w600,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                            color: studioTheme.primaryText,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
               ],
@@ -298,7 +349,10 @@ extension _CenterPrimaryWorkspaceMixerStripsPart
                 isActive: strip.isMuted,
                 activeColor: AppConstants.accentCoral,
                 studioTheme: studioTheme,
-                onTap: () => widget.controller.toggleTrackMute(strip.trackId),
+                onTap:
+                    () => widget.controller.toggleMuteSelectedTracksOrSingle(
+                      strip.trackId,
+                    ),
               ),
               const SizedBox(width: 4.0),
               _buildStateButton(
@@ -307,7 +361,10 @@ extension _CenterPrimaryWorkspaceMixerStripsPart
                 isActive: strip.isSoloed,
                 activeColor: AppConstants.accentAmber,
                 studioTheme: studioTheme,
-                onTap: () => widget.controller.toggleTrackSolo(strip.trackId),
+                onTap:
+                    () => widget.controller.toggleSoloSelectedTracksOrSingle(
+                      strip.trackId,
+                    ),
               ),
               const SizedBox(width: 4.0),
               _buildStateButton(
@@ -357,11 +414,14 @@ extension _CenterPrimaryWorkspaceMixerStripsPart
                         widget.controller.mixer.isInternalReturnBus(
                           strip.trackId,
                         );
+                    final isEffectivelyAudible = widget.controller
+                        .isTrackEffectivelyAudible(strip.trackId);
                     final peaks = resolveLiveMixerStripPeakLevels(
                       strip: strip,
                       anySoloed: anySoloed,
                       telemetry: tele,
                       isSoloSafeBus: isSoloSafeGroupOrReturn,
+                      isEffectivelyAudible: isEffectivelyAudible,
                     );
                     _mixerPeakHold.recordLinearPeak(
                       strip.trackId,

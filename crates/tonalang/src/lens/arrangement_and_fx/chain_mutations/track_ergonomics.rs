@@ -718,37 +718,7 @@ pub fn group_tracks_into_folder_bus_in_source(
     bus_name: &str,
     child_tracks: &[&str],
 ) -> Result<SurgicalEditResult, String> {
-    let clean_bus = sanitize_instrument_identifier(bus_name);
-    if clean_bus.is_empty() {
-        return Err(String::from("Folder bus name must not be empty"));
-    }
-    let valid_children: Vec<String> = child_tracks
-        .iter()
-        .map(|t| sanitize_instrument_identifier(t))
-        .filter(|t| !t.is_empty() && !t.eq_ignore_ascii_case(&clean_bus))
-        .collect();
-    if valid_children.is_empty() {
-        return Err(String::from(
-            "At least one child track is required to create a folder bus",
-        ));
-    }
-    let mut working = source.to_string();
-    for child in &valid_children {
-        working = mix::route_track_to_bus_in_source(&working, child, Some(&clean_bus))?;
-    }
-    if mix::find_mix_block_span(&working).is_some() {
-        match mix::update_mix_row(&working, &clean_bus, &mix::TrackMixMutation::volume(0.0)) {
-            Ok(with_mix) => working = with_mix,
-            Err(err) => {
-                tracing::debug!(
-                    bus = %clean_bus,
-                    error = %err,
-                    "Skipped folder bus mix row insertion"
-                );
-            }
-        }
-    }
-    Ok(build_edit_result(working, 0, source.len(), String::new()))
+    crate::lens::track_groups::group_tracks_into_folder_bus_ast(source, bus_name, child_tracks)
 }
 
 /// Returns `true` when `track_id` currently carries a non-destructive freeze metadata stash.

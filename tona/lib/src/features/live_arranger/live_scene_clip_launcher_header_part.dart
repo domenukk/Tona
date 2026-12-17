@@ -548,6 +548,25 @@ extension _LiveSceneClipLauncherHeaderExt on _LiveSceneClipLauncherGridState {
               ),
               child: Row(
                 children: <Widget>[
+                  if (widget.controller.isFolderBusTrack(s.trackId))
+                    GestureDetector(
+                      key: Key('live_launcher_folder_chevron_${s.trackId}'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap:
+                          () => widget.controller.toggleFolderBusCollapsed(
+                            s.trackId,
+                          ),
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 2.5),
+                        child: TonaSvgIcon(
+                          widget.controller.isFolderBusCollapsed(s.trackId)
+                              ? TonaIcon.chevronRight
+                              : TonaIcon.chevronDown,
+                          size: 10.0,
+                          color: theme.secondaryText,
+                        ),
+                      ),
+                    ),
                   Container(
                     width: trackColW < 88.0 ? 6.0 : 7.0,
                     height: trackColW < 88.0 ? 6.0 : 7.0,

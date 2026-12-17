@@ -55,6 +55,19 @@ const TRACK_COLUMN_SCROLL_Y = 360;
 const TRACK_COLUMN_WHEEL_DY = 320;
 const TRACK_BINDING_PATTERN = /^\s*[a-zA-Z_]\w*\s*=\s*(?!VideoOut\b|Video\b|Bus\b|Master\b)[A-Z]\w*\s*\(/gm;
 const POSITIVE_MATCH_PATTERN = /\b([1-9]\d*)\/([1-9]\d*)\b/;
+const INITIAL_SECTION_FLAG_PATTERN = /^#(vhs_)?intro$/i;
+
+async function scrollToRevealAddTrack(page: Page): Promise<void> {
+  for (let step = 0; step < 8; step += 1) {
+    const visible = (await semanticNodes(page)).some(
+      (n) => n.label.endsWith('+ Add Track') && n.y < 760,
+    );
+    if (visible) return;
+    await page.mouse.move(TRACK_COLUMN_SCROLL_X, TRACK_COLUMN_SCROLL_Y);
+    await page.mouse.wheel(0, TRACK_COLUMN_WHEEL_DY);
+    await page.waitForTimeout(180);
+  }
+}
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const TARGET_DIR = process.env.CARGO_TARGET_DIR ?? path.join(REPO_ROOT, 'target');
@@ -206,7 +219,11 @@ async function bootStudioAndEnableSemantics(page: Page): Promise<void> {
     if (ph instanceof HTMLElement) ph.click();
   });
 
-  await findNode(page, (n) => n.label === '#intro', 'initial #intro timeline section flag');
+  await findNode(
+    page,
+    (n) => INITIAL_SECTION_FLAG_PATTERN.test(n.label),
+    'initial timeline section flag',
+  );
 }
 
 interface HealthMonitors {
@@ -292,7 +309,11 @@ test.describe('M39.11 Full Release DAW E2E Verification', () => {
       'Projects button',
     );
     await clickCenter(page, projectsBtn);
-    await findNode(page, (n) => n.label === 'New Project', 'New Project action inside Project Manager');
+    await findNode(
+      page,
+      (n) => n.label === 'New Song' || n.label === 'New Project',
+      'New Song action inside Project Manager',
+    );
     await findNode(page, (n) => n.label === 'Save As', 'Save As action inside Project Manager');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(SETTLE_MS);
@@ -343,8 +364,7 @@ test.describe('M39.11 Full Release DAW E2E Verification', () => {
 
     // Scroll track list to reveal `+ Add Track` pill and chevron above bottom tray.
     const countBefore = await readTrackCount(page);
-    await page.mouse.move(TRACK_COLUMN_SCROLL_X, TRACK_COLUMN_SCROLL_Y);
-    await page.mouse.wheel(0, TRACK_COLUMN_WHEEL_DY);
+    await scrollToRevealAddTrack(page);
     await page.waitForTimeout(SETTLE_MS);
 
     const addSynthPill = await findNode(
@@ -357,8 +377,7 @@ test.describe('M39.11 Full Release DAW E2E Verification', () => {
     expect(countAfterSynth, '+ Add Track must instantly create one synth track').toBe(countBefore + 1);
 
     // Scroll slightly further if needed, open track type chevron menu, and create an Audio track.
-    await page.mouse.move(TRACK_COLUMN_SCROLL_X, TRACK_COLUMN_SCROLL_Y);
-    await page.mouse.wheel(0, TRACK_COLUMN_WHEEL_DY);
+    await scrollToRevealAddTrack(page);
     await page.waitForTimeout(SETTLE_MS);
 
     const addChevron = await findNode(
@@ -449,28 +468,27 @@ test.describe('M39.11 Full Release DAW E2E Verification', () => {
       'Top-bar Arrange view switcher',
     );
     await clickCenter(page, arrangeTab);
-    await findNode(page, (n) => n.label === '#intro', 'Timeline restored after returning to Arrange');
+    await findNode(
+      page,
+      (n) => INITIAL_SECTION_FLAG_PATTERN.test(n.label),
+      'Timeline restored after returning to Arrange',
+    );
 
-    // Open Video Stage via Bottom Detail Tray `More` menu -> verify clean mount & zero Shader Error.
-    const moreTrayBtn = await findNode(
+    // Switch to Video Stage via top-bar Video switcher -> verify clean mount & zero Shader Error.
+    const videoTabBtn = await findNode(
       page,
-      (n) => (n.label.includes('More Tools') || n.label === 'More') && n.y > 500,
-      'Bottom Detail Tray More menu button',
+      (n) => n.label === 'Video' && n.y < 52,
+      'Top-bar Video view switcher',
     );
-    await clickCenter(page, moreTrayBtn);
-    const videoMenuItem = await findNode(
-      page,
-      (n) => n.label === 'Video' || n.label.includes('Video'),
-      'Bottom Detail Tray More -> Video item',
-    );
-    await clickCenter(page, videoMenuItem);
+    await clickCenter(page, videoTabBtn);
     await findNode(
       page,
       (n) =>
-        n.y > 500 &&
+        n.y > 52 &&
         (n.label.includes('Export') ||
           n.label.includes('Cyberpunk') ||
-          n.label.includes('Video Stage Backend:') ||
+          n.label.includes('Scene') ||
+          n.label.includes('Video Stage') ||
           /\b(WebGPU|WebGL2|Canvas 2D)\b/.test(n.label)),
       'Video Stage controls mounted',
     );
@@ -480,19 +498,13 @@ test.describe('M39.11 Full Release DAW E2E Verification', () => {
       'Video Stage must render with zero Shader Error badges',
     ).toBe(false);
 
-    // Open AI Co-Producer right dock via More Controls menu -> verify all 5 AgentTaskMode pills.
-    const moreMenu = await findNode(
+    // Open AI Co-Producer right dock via top-bar AI button -> verify all 5 AgentTaskMode pills.
+    const coProducerBtn = await findNode(
       page,
-      (n) => n.label.includes('More Controls'),
-      'Top-bar More Controls menu button',
+      (n) => n.label.includes('AI Co-Producer') && n.y < 52,
+      'Top-bar AI Co-Producer button',
     );
-    await clickCenter(page, moreMenu);
-    const coProducerItem = await findNode(
-      page,
-      (n) => n.label.includes('AI Co-Producer'),
-      'AI Co-Producer menu item',
-    );
-    await clickCenter(page, coProducerItem);
+    await clickCenter(page, coProducerBtn);
 
     const matchesModePill = (label: string, modeLabel: string): boolean =>
       label.split('\n').some((line) => line.trim() === modeLabel);

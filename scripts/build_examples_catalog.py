@@ -295,9 +295,13 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_OUTPUT_PATH,
         help=f"Output catalog JSON path (default: {DEFAULT_OUTPUT_PATH})",
     )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify that --output matches the current repository examples without writing.",
+    )
     args = parser.parse_args(argv)
     entries, shared_files = build_catalog()
-    args.output.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "schema_version": 1,
         "count": len(entries),
@@ -305,6 +309,25 @@ def main(argv: list[str] | None = None) -> int:
         "examples": entries,
     }
     encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
+    if args.check:
+        if not args.output.is_file():
+            print(
+                f"Examples catalog missing at {args.output}; run `python3 -B scripts/build_examples_catalog.py`.",
+                file=sys.stderr,
+            )
+            return 1
+        existing = args.output.read_text(encoding="utf-8")
+        if existing != encoded:
+            print(
+                f"Examples catalog {args.output} is out of date with examples/*.tona "
+                f"(disk={len(existing)} chars vs expected={len(encoded)} chars, {len(entries)} playable examples). "
+                "Run `python3 -B scripts/build_examples_catalog.py` to update.",
+                file=sys.stderr,
+            )
+            return 1
+        return 0
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(encoded, encoding="utf-8")
     multi_file = sum(1 for e in entries if "workspace_file_refs" in e)
     print(

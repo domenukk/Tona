@@ -15,7 +15,7 @@ const SOFT_CLIP_INV_HEADROOM: f32 = 1.0 / SOFT_CLIP_HEADROOM;
 #[inline(always)]
 #[must_use]
 pub fn soft_clip_vec(x: f32x8) -> f32x8 {
-    const TWO: f32x8 = f32x8::new([2.0; 8]);
+    const TWO: f32x8 = f32x8::from_array([2.0; 8]);
     let x = x.simd_eq(x) & x;
     let abs_x = x.abs();
     let threshold = f32x8::splat(SOFT_CLIP_THRESHOLD);

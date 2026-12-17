@@ -447,6 +447,42 @@ pub struct GroupTracksIntoFolderBusEventPayload {
     pub track_id: Option<String>,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct UngroupFolderBusEventPayload {
+    #[serde(default)]
+    pub bus_id: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct RemoveTrackFromFolderBusEventPayload {
+    #[serde(default)]
+    pub track_id: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct SetTracksColorEventPayload {
+    #[serde(default)]
+    pub track_ids: Vec<String>,
+    #[serde(default, alias = "color")]
+    pub color_hex: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct DeleteTracksEventPayload {
+    #[serde(default)]
+    pub track_ids: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct CreateSectionVariationEventPayload {
+    #[serde(default)]
+    pub section_idx: Option<usize>,
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub new_name: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct FreezeTrackEventPayload {
     #[serde(default)]

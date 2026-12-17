@@ -16,7 +16,7 @@ pub unsafe fn process_gain_simd(in_ptr: *const f32, out_ptr: *mut f32, len: usiz
         unsafe {
             arr.copy_from_slice(core::slice::from_raw_parts(in_ptr.add(i), 4));
         }
-        let in_v = f32x4::new(arr);
+        let in_v = f32x4::from_array(arr);
         let out_v = in_v * gain_v;
         let out_arr: [f32; 4] = out_v.into();
         // SAFETY: `i + 4 <= len` is checked by the loop condition; `out_ptr.add(i)`

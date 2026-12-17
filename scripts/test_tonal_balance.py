@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
-from scipy import signal
+from audio_signal import FilterBandType, butter_sos, sosfilt
 from tonal_balance import (
     TONAL_THRESHOLDS,
     TonalTarget,
@@ -75,11 +75,9 @@ def test_pink_noise_is_flat_and_passes(frames: int, rng: np.random.Generator) ->
 def test_lowpassed_mix_is_flagged_dull_and_airless(
     frames: int, rng: np.random.Generator
 ) -> None:
-    sos = signal.butter(
-        4, DARK_LOWPASS_HZ, btype="lowpass", fs=SAMPLE_RATE, output="sos"
-    )
+    sos = butter_sos(4, DARK_LOWPASS_HZ, btype=FilterBandType.LOWPASS, fs=SAMPLE_RATE)
     wide = _wide_pink(frames, rng)
-    dark = np.stack([signal.sosfilt(sos, wide[:, ch]) for ch in range(2)], axis=1)
+    dark = np.stack([sosfilt(sos, wide[:, ch]) for ch in range(2)], axis=1)
     report = measure_tonal_balance(dark, SAMPLE_RATE)
     kinds = {issue.split(":")[0] for issue in report.issues}
     assert {"dull", "no_air"} <= kinds
@@ -91,9 +89,9 @@ def test_lowpassed_mix_is_flagged_dull_and_airless(
 
 def test_low_mid_bump_is_flagged_muddy(frames: int, rng: np.random.Generator) -> None:
     wide = _wide_pink(frames, rng)
-    sos = signal.butter(2, MUD_BAND_HZ, btype="bandpass", fs=SAMPLE_RATE, output="sos")
+    sos = butter_sos(2, MUD_BAND_HZ, btype=FilterBandType.BANDPASS, fs=SAMPLE_RATE)
     boosted = wide + MUD_BOOST_GAIN * np.stack(
-        [signal.sosfilt(sos, wide[:, ch]) for ch in range(2)], axis=1
+        [sosfilt(sos, wide[:, ch]) for ch in range(2)], axis=1
     )
     report = measure_tonal_balance(boosted, SAMPLE_RATE)
     assert any(issue.startswith("muddy") for issue in report.issues), report.issues
@@ -147,21 +145,17 @@ def test_ml102_tightened_slope_and_air_thresholds_catch_blanket_lpf(
 
     # First-order lowpass around 2.4 kHz (~ -4.3 dB/oct 1-8 kHz slope) and 9.8 kHz
     # 4th-order brickwall (~ -24 dB @ 16 kHz) previously slipped under -5.0/-5.5 & -28/-30.
-    sos = signal.butter(
-        1, MUFFLED_LPF_HZ, btype="lowpass", fs=SAMPLE_RATE, output="sos"
-    )
+    sos = butter_sos(1, MUFFLED_LPF_HZ, btype=FilterBandType.LOWPASS, fs=SAMPLE_RATE)
     wide = _wide_pink(frames, rng)
-    muffled = np.stack([signal.sosfilt(sos, wide[:, ch]) for ch in range(2)], axis=1)
+    muffled = np.stack([sosfilt(sos, wide[:, ch]) for ch in range(2)], axis=1)
     for target in (TonalTarget.AUTO, TonalTarget.STREAMING, TonalTarget.CLUB):
         report = measure_tonal_balance(muffled, SAMPLE_RATE, target)
         kinds = {issue.split(":")[0] for issue in report.issues}
         assert "dull" in kinds, (target, report)
-    sos_air = signal.butter(
-        AIRLESS_LPF_ORDER, AIRLESS_LPF_HZ, btype="lowpass", fs=SAMPLE_RATE, output="sos"
+    sos_air = butter_sos(
+        AIRLESS_LPF_ORDER, AIRLESS_LPF_HZ, btype=FilterBandType.LOWPASS, fs=SAMPLE_RATE
     )
-    airless = np.stack(
-        [signal.sosfilt(sos_air, wide[:, ch]) for ch in range(2)], axis=1
-    )
+    airless = np.stack([sosfilt(sos_air, wide[:, ch]) for ch in range(2)], axis=1)
     for target in (TonalTarget.AUTO, TonalTarget.STREAMING, TonalTarget.CLUB):
         air_report = measure_tonal_balance(airless, SAMPLE_RATE, target)
         air_kinds = {issue.split(":")[0] for issue in air_report.issues}

@@ -156,6 +156,37 @@ def compare_sdk_worklet_outputs(out_dir: Path, pkg_dir: Path) -> list[str]:
     return mismatches
 
 
+def check_examples_catalog_codegen() -> bool:
+    """Verify `tona/assets/examples_catalog.json` matches all playable `.tona` examples."""
+    print("=== Examples catalog codegen (`build_examples_catalog.py --check`) ===")
+    repo_root = Path(__file__).resolve().parent.parent
+    script_path = repo_root / "scripts" / "build_examples_catalog.py"
+    try:
+        res = subprocess.run(
+            ["python3", "-B", str(script_path), "--check"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+        )
+    except OSError as err:
+        print(f"  ⚠  Failed to execute build_examples_catalog.py: {err}")
+        return True
+
+    if res.returncode != 0:
+        if res.stdout:
+            print(res.stdout.strip())
+        if res.stderr:
+            print(res.stderr.strip())
+        print(
+            "^^^ tona/assets/examples_catalog.json out of date. Run `python3 -B scripts/build_examples_catalog.py` to update."
+        )
+        return True
+
+    print("  ✓ clean")
+    return False
+
+
 def check_dart_protocol_codegen() -> bool:
     """Verify that the generated Dart protocol is up to date."""
     print("=== Dart protocol codegen (`gen_dart_protocol --check`) ===")

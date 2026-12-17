@@ -474,17 +474,19 @@ impl PianoPartialCache {
         let n_chunks = n.div_ceil(SIMD_LANES);
         for c in 0..MAX_SIMD_CHUNKS {
             let b = c * SIMD_LANES;
-            self.chunk_ratios[c] = f32x8::new(core::array::from_fn(|l| ratios[b + l]));
-            self.chunk_guard_ratios[c] = f32x8::new(core::array::from_fn(|l| guard_ratios[b + l]));
-            self.chunk_onset_w[c] = f32x8::new(core::array::from_fn(|l| onset_w[b + l]));
+            self.chunk_ratios[c] = f32x8::from_array(core::array::from_fn(|l| ratios[b + l]));
+            self.chunk_guard_ratios[c] =
+                f32x8::from_array(core::array::from_fn(|l| guard_ratios[b + l]));
+            self.chunk_onset_w[c] = f32x8::from_array(core::array::from_fn(|l| onset_w[b + l]));
             self.chunk_decay_rates[c] = core::array::from_fn(|l| rates[b + l]);
-            self.chunk_decay_step_8[c] = f32x8::new(core::array::from_fn(|l| steps_8[b + l]));
+            self.chunk_decay_step_8[c] =
+                f32x8::from_array(core::array::from_fn(|l| steps_8[b + l]));
         }
         self.n_simd_chunks = n_chunks;
         self.active_simd_chunks = n_chunks;
         self.knock_decay_step_8 = (-PIANO_KNOCK_DECAY_RATE * inv_sr_8).fast_exp();
         let inv_sr = 1.0 / sample_rate;
-        self.knock_lane_ramp = f32x8::new(core::array::from_fn(|l| {
+        self.knock_lane_ramp = f32x8::from_array(core::array::from_fn(|l| {
             (-PIANO_KNOCK_DECAY_RATE * (l as f32) * inv_sr).fast_exp()
         }));
         self.cached_dp_bits = UNSET_CACHE_BITS;
@@ -512,7 +514,7 @@ impl PianoPartialCache {
             let mut active = 0_usize;
             for c in 0..self.n_simd_chunks {
                 let rates = self.chunk_decay_rates[c];
-                let dec_vec = f32x8::new(rates.map(|r| (-r * note_age_sec).fast_exp()));
+                let dec_vec = f32x8::from_array(rates.map(|r| (-r * note_age_sec).fast_exp()));
                 let cur = self.chunk_onset_w[c] * dec_vec;
                 self.chunk_cur_w[c] = cur;
                 if cur.simd_gt(min_w).any() {
@@ -599,12 +601,12 @@ pub(super) fn piano_scalar_cached(
 #[inline(always)]
 #[must_use]
 fn trig_shifted_norm_f32x8(turns: f32x8, phase_shift: f32x8) -> f32x8 {
-    const QUARTER_TURN: f32x8 = f32x8::new([0.25; 8]);
-    const ROUND_MAGIC: f32x8 = f32x8::new([12_582_912.0; 8]);
-    const S1: f32x8 = f32x8::new([6.283_164; 8]);
-    const S3: f32x8 = f32x8::new([-41.337_13; 8]);
-    const S5: f32x8 = f32x8::new([81.340_42; 8]);
-    const S7: f32x8 = f32x8::new([-70.990_906; 8]);
+    const QUARTER_TURN: f32x8 = f32x8::from_array([0.25; 8]);
+    const ROUND_MAGIC: f32x8 = f32x8::from_array([12_582_912.0; 8]);
+    const S1: f32x8 = f32x8::from_array([6.283_164; 8]);
+    const S3: f32x8 = f32x8::from_array([-41.337_13; 8]);
+    const S5: f32x8 = f32x8::from_array([81.340_42; 8]);
+    const S7: f32x8 = f32x8::from_array([-70.990_906; 8]);
 
     let q = turns + phase_shift;
     let n = (q + ROUND_MAGIC) - ROUND_MAGIC;
@@ -649,7 +651,7 @@ pub(super) fn piano_simd_cached(
     rel_abs_sample: i64,
     sample_rate: f32,
 ) -> f32x8 {
-    const SIN_SHIFT: f32x8 = f32x8::new([0.25; SIMD_LANES]);
+    const SIN_SHIFT: f32x8 = f32x8::from_array([0.25; SIMD_LANES]);
 
     let key_dt = if nominal_dt > 0.0 { nominal_dt } else { dt };
     cache.ensure_onset_cached(key_dt, timbre, sample_rate);

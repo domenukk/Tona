@@ -634,38 +634,27 @@ extension _TonaCodeEditorCanvasExt on _TonaCodeEditorPanelState {
                                                         textFieldWidget:
                                                             _wordWrapEnabled
                                                                 ? textFieldWidget
-                                                                : Listener(
-                                                                  onPointerSignal: (
-                                                                    PointerSignalEvent
-                                                                    ev,
-                                                                  ) {
-                                                                    if (ev
-                                                                            is PointerScrollEvent &&
-                                                                        HardwareKeyboard
-                                                                            .instance
-                                                                            .isShiftPressed &&
-                                                                        _editorHorizontalScroll
-                                                                            .hasClients) {
-                                                                      final pos =
-                                                                          _editorHorizontalScroll
-                                                                              .position;
-                                                                      final delta =
-                                                                          ev.scrollDelta.dx !=
-                                                                                  0.0
-                                                                              ? ev.scrollDelta.dx
-                                                                              : ev.scrollDelta.dy;
-                                                                      final target = (pos.pixels +
-                                                                              delta)
-                                                                          .clamp(
-                                                                            pos.minScrollExtent,
-                                                                            pos.maxScrollExtent,
-                                                                          );
-                                                                      _editorHorizontalScroll
-                                                                          .jumpTo(
-                                                                            target,
-                                                                          );
-                                                                    }
-                                                                  },
+                                                                : EditorZoomSurface(
+                                                                  altWheelZoomsHorizontalWhenNoVertical:
+                                                                      false,
+                                                                  enableMiddleMousePan:
+                                                                      false,
+                                                                  onHorizontalPan:
+                                                                      (
+                                                                        double
+                                                                        deltaPx,
+                                                                      ) => panScrollControllerBy(
+                                                                        _editorHorizontalScroll,
+                                                                        deltaPx,
+                                                                      ),
+                                                                  onVerticalPan:
+                                                                      (
+                                                                        double
+                                                                        deltaPx,
+                                                                      ) => panScrollControllerBy(
+                                                                        _editorVerticalScroll,
+                                                                        deltaPx,
+                                                                      ),
                                                                   child: SingleChildScrollView(
                                                                     key: const Key(
                                                                       'editor_unwrapped_horizontal_scroll',

@@ -162,16 +162,24 @@ extension _LiveStudioRightInspectorTrackPart on LiveStudioRightInspectorState {
             InkWell(
               onTap: () {
                 final nextHex = _nextPaletteHex(trackStrip?.color);
-                widget.controller.postIntent(
-                  StudioIntentSetTrackColor(
-                    trackId: _resolveTid(selectedTrackId),
-                    colorHex: nextHex,
-                  ),
-                );
-                widget.controller.updateTrackColor(
-                  selectedTrackId,
-                  parseTrackColorHex(nextHex),
-                );
+                if (widget.controller.multiSelectedTrackIds.length >= 2 &&
+                    widget.controller.isTrackMultiSelected(selectedTrackId)) {
+                  widget.controller.setSelectedTracksOrSingleColor(
+                    selectedTrackId,
+                    nextHex,
+                  );
+                } else {
+                  widget.controller.postIntent(
+                    StudioIntentSetTrackColor(
+                      trackId: _resolveTid(selectedTrackId),
+                      colorHex: nextHex,
+                    ),
+                  );
+                  widget.controller.updateTrackColor(
+                    selectedTrackId,
+                    parseTrackColorHex(nextHex),
+                  );
+                }
                 _refreshInspectorState(() {});
               },
               child: Container(

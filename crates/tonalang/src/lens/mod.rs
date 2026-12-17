@@ -22,6 +22,7 @@ pub mod presets;
 pub mod sidechain;
 pub mod surgical_rewrites;
 pub mod tonarack_patch;
+pub mod track_groups;
 pub mod track_stems;
 pub mod values;
 pub mod workspace;
@@ -116,6 +117,12 @@ pub use self::{
         resolve_compiled_graph_patches, resolve_compiled_graph_patches_in_memory,
         resolve_tonarack_patch_json, resolve_tonarack_patch_json_in_memory,
         save_tonarack_patch_sidecar, upsert_tonarack_patch_ref,
+    },
+    track_groups::{
+        TrackGroupLens, create_section_variation_in_source, delete_tracks_in_source,
+        extract_track_groups, group_tracks_into_folder_bus_ast, list_declared_buses_ast,
+        remove_track_from_folder_bus_in_source, route_track_to_bus_in_source_multiline_safe,
+        set_tracks_color_in_source, ungroup_folder_bus_in_source, unmute_all_tracks_in_source,
     },
     track_stems::{
         ScopedStatement, StatementMergeKey, apply_workspace_byte_range_edit_to_source,
@@ -262,6 +269,9 @@ pub struct TonaDocumentLens {
     /// Canonical `mix { }` channel strip rows (`M4.6`).
     #[serde(default)]
     pub mix_rows: Vec<crate::ast::MixRow>,
+    /// Folder `Bus(a, b, ...)` (single- or multi-line) and scoped `name = kit { ... }` groups.
+    #[serde(default)]
+    pub track_groups: Vec<TrackGroupLens>,
     /// Built-in factory device presets (`M4.8`).
     #[serde(default)]
     pub factory_presets: Vec<DevicePreset>,
@@ -307,7 +317,7 @@ impl Serialize for TonaDocumentLens {
         use serde::ser::SerializeStruct as _;
 
         let sample_chops = self.sample_chops();
-        let field_count = 27 + usize::from(self.video_stage.is_some());
+        let field_count = 28 + usize::from(self.video_stage.is_some());
         let mut s = serializer.serialize_struct("TonaDocumentLens", field_count)?;
         s.serialize_field("bpm", &self.bpm)?;
         s.serialize_field("root", &self.root)?;
@@ -331,6 +341,7 @@ impl Serialize for TonaDocumentLens {
         s.serialize_field("modulation_routes", &self.modulation_routes)?;
         s.serialize_field("track_modulators", &self.track_modulators)?;
         s.serialize_field("mix_rows", &self.mix_rows)?;
+        s.serialize_field("track_groups", &self.track_groups)?;
         s.serialize_field("factory_presets", &self.factory_presets)?;
         s.serialize_field("active_preset_args", &self.active_preset_args)?;
         s.serialize_field("sidechain_routes", &self.sidechain_routes)?;
@@ -717,6 +728,7 @@ pub fn extract_document_lens_with_compile_result(
     let modulation_routes = modulators.routes.clone();
     let mix_rows = get_mix_block_rows_with_ast(source, compile_res.ast.as_ref())
         .map_or_else(Vec::new, |(rows, _)| rows);
+    let track_groups = extract_track_groups(source, compile_res.ast.as_ref());
     let factory_presets = get_factory_device_presets("Reverb");
     let video_stage = surgical_rewrites::extract_video_stage_lens(source, compile_res.ast.as_ref());
 
@@ -742,6 +754,7 @@ pub fn extract_document_lens_with_compile_result(
         modulation_routes,
         track_modulators,
         mix_rows,
+        track_groups,
         factory_presets,
         active_preset_args,
         sidechain_routes,

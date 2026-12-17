@@ -141,7 +141,7 @@ impl PolySynthNode {
             const SIMD_CHUNK: usize = 8;
             let (chunks, rem) = samples.as_chunks_mut::<SIMD_CHUNK>();
             for chunk in chunks {
-                *chunk = crate::dsp::soft_clip_vec(wide::f32x8::new(*chunk)).into();
+                *chunk = crate::dsp::soft_clip_vec(wide::f32x8::from_array(*chunk)).into();
             }
             for s in rem {
                 *s = crate::dsp::soft_clip(*s);

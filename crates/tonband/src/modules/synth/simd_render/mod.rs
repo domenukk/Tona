@@ -146,9 +146,9 @@ impl SynthNode {
         }
 
         SubblockModulation {
-            inc_mod_vec: f32x8::new(inc_arr),
-            eff_pwm_vec: f32x8::new(pwm_arr),
-            amp_lfo_vec: f32x8::new(amp_arr),
+            inc_mod_vec: f32x8::from_array(inc_arr),
+            eff_pwm_vec: f32x8::from_array(pwm_arr),
+            amp_lfo_vec: f32x8::from_array(amp_arr),
             lfo_mid: f32::midpoint(lfo_arr[MID_SIMD_LANE_A], lfo_arr[MID_SIMD_LANE_B]),
         }
     }
@@ -208,7 +208,7 @@ impl SynthNode {
                 voice.noise_lp_state += lp_coeff * (raw_noise - voice.noise_lp_state);
                 *slot = voice.noise_lp_state * noise_gain;
             }
-            f32x8::new(noise_arr)
+            f32x8::from_array(noise_arr)
         } else {
             f32x8::ZERO
         };
@@ -383,7 +383,7 @@ impl SynthNode {
                 *sample = voice.filter2.process_sample(stage1, b1, b2, b3);
             }
         }
-        f32x8::new(samples)
+        f32x8::from_array(samples)
     }
 
     #[inline(always)]

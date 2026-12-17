@@ -85,7 +85,7 @@
     };
   }
 
-  const CACHE_NAME = 'tona-studio-shell-v15';
+  const CACHE_NAME = 'tona-studio-shell-v16';
   const COI_QUERY_PARAM = 'coi';
   const COI_QUERY_ENABLED = '1';
   const COI_SW_REL_URL = 'sw.js?coi=1';
@@ -336,11 +336,11 @@
     './index.html',
     './sw.js',
     './flutter_bootstrap.js',
-    './main.dart.js',
     './main.dart.mjs',
     './main.dart.wasm',
     './manifest.json',
     './version.json',
+    './favicon.ico',
     './favicon.png',
     './favicon.svg',
     './telemetry_decoder.js',
@@ -359,18 +359,13 @@
     './icons/Icon-512.png',
     './icons/Icon-maskable-192.png',
     './icons/Icon-maskable-512.png',
-    './canvaskit/canvaskit.js',
-    './canvaskit/canvaskit.wasm',
-    './canvaskit/chromium/canvaskit.js',
-    './canvaskit/chromium/canvaskit.wasm',
     './canvaskit/skwasm.js',
     './canvaskit/skwasm.wasm',
-    './canvaskit/skwasm_heavy.js',
-    './canvaskit/skwasm_heavy.wasm',
     './assets/AssetManifest.bin',
     './assets/AssetManifest.bin.json',
     './assets/FontManifest.json',
     './assets/NOTICES',
+    './assets/assets/examples_catalog.json',
     './assets/fonts/MaterialIcons-Regular.otf',
     './assets/fonts/fallback/Roboto-Regular.ttf',
     './assets/assets/fonts/RobotoMono-Regular.ttf',

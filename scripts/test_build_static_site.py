@@ -54,6 +54,7 @@ def _write_tonarack_inputs(root: Path) -> None:
     )
     (bundle / TONARACK_BUNDLE_FILES[1]).write_bytes(b"\0asm\x01\x00\x00\x00tonarack")
     (bundle / "tonarack.js.gz").write_bytes(b"gz")
+    (bundle / "tonarack.js.br").write_bytes(b"br")
     (bundle / "tonarack.d.ts").write_text("export {};\n", encoding="utf-8")
     (bundle / "snippets" / "a" / "inline0.js").write_text("// s\n", encoding="utf-8")
     fonts = root / TONARACK_FONTS_REL
@@ -86,6 +87,7 @@ def _write_fake_repo(root: Path) -> None:
     (web / "pkg" / "engine.wasm").write_bytes(b"\0asm")
     (web / "pkg" / "engine.d.ts").write_text("export {};\n", encoding="utf-8")
     (web / "pkg" / "engine.wasm.gz").write_bytes(b"gz")
+    (web / "pkg" / "engine.wasm.br").write_bytes(b"br")
 
 
 def test_assembles_tondaw_site_prunes_bloat_and_stamps_bundle_hash(
@@ -122,9 +124,9 @@ def test_assembles_tondaw_site_prunes_bloat_and_stamps_bundle_hash(
     assert not (out / TONARACK_AUDIO_REL / "kick_demo.wav.gz").exists()
     assert not (out / TONARACK_FONTS_REL / "UnusedExtraFont.ttf").exists()
     assert not (out / TONARACK_FONTS_REL / "OFL.txt").exists()
-    # Dead symbols, sourcemaps, .d.ts, .gz, .last_build_id, flutter_service_worker.js, and wimp.* pruned.
+    # Dead symbols, sourcemaps, .d.ts, .gz, .br, .last_build_id, flutter_service_worker.js, and wimp.* pruned.
     assert not any(
-        rel.endswith((".gz", ".symbols", ".map", ".d.ts"))
+        rel.endswith((".gz", ".br", ".symbols", ".map", ".d.ts"))
         or rel.endswith(("flutter_service_worker.js", ".last_build_id", "wimp.wasm"))
         for rel in written
     )
@@ -163,7 +165,7 @@ def test_assembles_standalone_tonarack_site_without_flutter_build(
         assert (out / TONARACK_BUNDLE_DIR_REL / name).is_file()
     assert (out / TONARACK_AUDIO_REL / "kick_demo.wav").is_file()
     assert "main.dart.js" not in written
-    assert not any(rel.endswith(".gz") for rel in written)
+    assert not any(rel.endswith((".gz", ".br")) for rel in written)
 
 
 def test_reassembly_replaces_stale_output(tmp_path: Path) -> None:

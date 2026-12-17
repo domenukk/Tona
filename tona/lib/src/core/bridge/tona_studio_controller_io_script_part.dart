@@ -864,6 +864,8 @@ final class _StudioTrackErgonomicsState {
   final Map<String, double> customTrackHeights = <String, double>{};
   final Set<String> collapsedFolderBuses = <String>{};
   final List<String> trackOrderOverride = <String>[];
+  final Set<String> multiSelectedTrackIds = <String>{};
+  String? multiSelectAnchorTrackId;
 }
 
 final Expando<_StudioTrackErgonomicsState> _trackErgonomicsByController =
@@ -971,7 +973,8 @@ extension TonaStudioControllerTrackErgonomicsExt on TonaStudioController {
     notifyStudioChanged();
   }
 
-  /// Ordered tracks honoring any drag-to-reorder sequence and hiding collapsed folder children.
+  /// Ordered tracks honoring any drag-to-reorder sequence, clustering folder bus members
+  /// directly beneath their parent folder bus, and hiding collapsed folder children.
   List<ArrangementTrackStrip> visibleOrderedTrackStrips([
     List<ArrangementTrackStrip>? sourceStrips,
   ]) {
@@ -988,6 +991,73 @@ extension TonaStudioControllerTrackErgonomicsExt on TonaStudioController {
         if (ib >= 0) return 1;
         return 0;
       });
+    } else {
+      final groups = folderBusChildrenMap;
+      if (groups.isNotEmpty) {
+        final byLower = <String, ArrangementTrackStrip>{
+          for (final strip in base) strip.trackId.toLowerCase(): strip,
+        };
+        final emittedLower = <String>{};
+        final visitingGroups = <String>{};
+        final clustered = <ArrangementTrackStrip>[];
+        String canonicalGroupKey(String id) {
+          final low = id.toLowerCase();
+          return groups.keys.firstWhere(
+            (String k) => k.toLowerCase() == low,
+            orElse: () => id,
+          );
+        }
+
+        String rootAncestorBusFor(String trackOrBusId) {
+          String root = trackOrBusId;
+          final seen = <String>{trackOrBusId.toLowerCase()};
+          String? p = parentFolderBusForTrack(root);
+          while (p != null && seen.add(p.toLowerCase())) {
+            root = p;
+            p = parentFolderBusForTrack(root);
+          }
+          return canonicalGroupKey(root);
+        }
+
+        void emitGroup(String busId) {
+          final canonicalBus = canonicalGroupKey(busId);
+          final busLower = canonicalBus.toLowerCase();
+          if (!visitingGroups.add(busLower)) return;
+          final busStrip = byLower[busLower];
+          if (busStrip != null && emittedLower.add(busLower)) {
+            clustered.add(busStrip);
+          }
+          final members = groups[canonicalBus] ?? const <String>[];
+          for (final member in members) {
+            final memberLower = member.toLowerCase();
+            if (isFolderBusTrack(member)) {
+              emitGroup(member);
+            } else {
+              final memberStrip = byLower[memberLower];
+              if (memberStrip != null && emittedLower.add(memberLower)) {
+                clustered.add(memberStrip);
+              }
+            }
+          }
+          visitingGroups.remove(busLower);
+        }
+
+        for (final strip in base) {
+          final lower = strip.trackId.toLowerCase();
+          if (emittedLower.contains(lower)) continue;
+          final parentBus = parentFolderBusForTrack(strip.trackId);
+          if (parentBus != null) {
+            emitGroup(rootAncestorBusFor(parentBus));
+          } else if (isFolderBusTrack(strip.trackId)) {
+            emitGroup(rootAncestorBusFor(strip.trackId));
+          } else if (emittedLower.add(lower)) {
+            clustered.add(strip);
+          }
+        }
+        base
+          ..clear()
+          ..addAll(clustered);
+      }
     }
     return base
         .where(
@@ -997,90 +1067,21 @@ extension TonaStudioControllerTrackErgonomicsExt on TonaStudioController {
         .toList(growable: false);
   }
 
-  /// Parses `<bus> = Bus(child1, child2)` group declarations from [_sourceCode].
+  /// Projects `<bus> = Bus(child1, child2)` and scoped `kit { }` groups from Rust `TonaDocumentLens`,
+  /// falling back to multi-line `Bus(...)` scanning only before the initial lens sync completes.
   Map<String, List<String>> get folderBusChildrenMap {
-    final out = <String, List<String>>{};
-    for (final rawLine in _sourceCode.split('\n')) {
-      final trimmed = rawLine.trim();
-      if (trimmed.isEmpty || trimmed.startsWith('//')) continue;
-      final body =
-          trimmed.startsWith('let ')
-              ? trimmed.substring(4).trimLeft()
-              : trimmed;
-      final eq = body.indexOf('=');
-      if (eq <= 0) continue;
-      final lhs = body.substring(0, eq).trim();
-      final rhs = body.substring(eq + 1).trimLeft();
-      if (!rhs.startsWith('Bus(')) continue;
-      final close = rhs.indexOf(')');
-      if (close <= 4) continue;
-      final members = rhs
-          .substring(4, close)
-          .split(',')
-          .map((String m) => m.trim())
-          .where((String m) => m.isNotEmpty)
-          .toList(growable: false);
-      if (lhs.isNotEmpty && members.isNotEmpty) {
-        out[lhs] = members;
-      }
+    if (_lens.trackGroups.isNotEmpty) {
+      return <String, List<String>>{
+        for (final TrackGroupLens g in _lens.trackGroups)
+          if (g.busId.isNotEmpty && g.members.isNotEmpty) g.busId: g.members,
+      };
     }
-    return out;
-  }
-
-  bool isFolderBusTrack(String trackId) => folderBusChildrenMap.keys.any(
-    (String k) => k.toLowerCase() == trackId.toLowerCase(),
-  );
-
-  String? parentFolderBusForTrack(String trackId) {
-    final lower = trackId.toLowerCase();
-    for (final entry in folderBusChildrenMap.entries) {
-      if (entry.value.any((String c) => c.toLowerCase() == lower)) {
-        return entry.key;
-      }
+    if (_lens.instruments.isNotEmpty ||
+        _lens.sections.isNotEmpty ||
+        _lens.mixRows.isNotEmpty) {
+      return const <String, List<String>>{};
     }
-    return null;
-  }
-
-  bool isFolderBusCollapsed(String busId) =>
-      _ergonomics.collapsedFolderBuses.contains(busId);
-
-  bool isTrackHiddenByCollapsedFolder(String trackId) {
-    final parent = parentFolderBusForTrack(trackId);
-    if (parent == null) return false;
-    return _ergonomics.collapsedFolderBuses.contains(parent);
-  }
-
-  void toggleFolderBusCollapsed(String busId) {
-    if (!_ergonomics.collapsedFolderBuses.add(busId)) {
-      _ergonomics.collapsedFolderBuses.remove(busId);
-    }
-    notifyStudioChanged();
-  }
-
-  void groupTrackIntoFolderBus(
-    String trackId, {
-    String? busName,
-    List<String>? extraChildTracks,
-  }) {
-    final cleanChild = trackId.trim();
-    if (cleanChild.isEmpty) return;
-    final cleanBus =
-        (busName != null && busName.trim().isNotEmpty)
-            ? busName.trim()
-            : '${cleanChild}_bus';
-    final children = <String>[
-      cleanChild,
-      if (extraChildTracks != null)
-        for (final c in extraChildTracks)
-          if (c.trim().isNotEmpty && c.trim() != cleanChild) c.trim(),
-    ];
-    dispatchStudioEvent(<String, Object?>{
-      'event_kind': 'group_tracks_into_folder_bus',
-      'bus_name': cleanBus,
-      'child_tracks': children,
-    });
-    syncStoreSlicesFromCurrentState();
-    notifyStudioChanged();
+    return _scanFolderBusesFromRawSource(_sourceCode);
   }
 
   void swapTrackInstrument(

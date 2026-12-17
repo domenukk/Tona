@@ -167,7 +167,7 @@ extension _LiveSceneClipLauncherGridCellsPart
                             child: Center(
                               widthFactor: 1.0,
                               child: Text(
-                                '#$cleanSectionName',
+                                '#${_formatLauncherSceneRowName(cleanSectionName, sceneColW)}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
@@ -681,10 +681,14 @@ extension _LiveSceneClipLauncherGridCellsPart
               : cleanSec[0].toUpperCase() + cleanSec.substring(1);
         }
         final compacted = compactLiveLauncherPatternSummary(candidate);
-        if (compacted.startsWith('[')) {
+        if (compacted.startsWith('[') ||
+            compacted.toLowerCase().startsWith('pattern')) {
           return cleanSec.isEmpty
               ? strip.name
-              : cleanSec[0].toUpperCase() + cleanSec.substring(1);
+              : _formatLauncherSceneRowName(
+                cleanSec[0].toUpperCase() + cleanSec.substring(1),
+                trackColW,
+              );
         }
         if (compacted.toLowerCase() == strip.name.toLowerCase() ||
             compacted.toLowerCase() == strip.trackId.toLowerCase()) {
@@ -701,6 +705,24 @@ extension _LiveSceneClipLauncherGridCellsPart
       strip.name,
       trackColW,
     );
+  }
+
+  String _formatLauncherSceneRowName(String rawCleanName, double colW) {
+    final maxChars = colW < 105.0 ? 10 : (colW < 135.0 ? 12 : 16);
+    if (rawCleanName.length <= maxChars || !rawCleanName.contains('_')) {
+      return rawCleanName;
+    }
+    final parts = rawCleanName
+        .split('_')
+        .where((String p) => p.isNotEmpty)
+        .toList(growable: false);
+    if (parts.length < 2) return rawCleanName;
+    final suffix = parts.last;
+    final prefixBudget = math.max(3, maxChars - suffix.length - 1);
+    final first = parts.first;
+    final shortFirst =
+        first.length > prefixBudget ? first.substring(0, prefixBudget) : first;
+    return '${shortFirst}_$suffix';
   }
 
   bool _slotHasClipContent(ArrangementTrackStrip strip, SectionLens section) {

@@ -167,6 +167,7 @@ pub(super) fn try_incremental_decl_invariant_lens(
     let drum_racks = Vec::new();
     let mix_rows = get_mix_block_rows_with_ast(new_source, compile_res.ast.as_ref())
         .map_or_else(Vec::new, |(rows, _)| rows);
+    let track_groups = crate::lens::extract_track_groups(new_source, compile_res.ast.as_ref());
 
     Some(TonaDocumentLens {
         bpm: graph.bpm,
@@ -190,6 +191,7 @@ pub(super) fn try_incremental_decl_invariant_lens(
         modulation_routes,
         track_modulators,
         mix_rows,
+        track_groups,
         factory_presets: prev_lens.factory_presets.clone(),
         active_preset_args: prev_lens.active_preset_args.clone(),
         sidechain_routes: prev_lens.sidechain_routes.clone(),

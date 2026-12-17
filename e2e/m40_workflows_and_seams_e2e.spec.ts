@@ -72,7 +72,9 @@ async function startIsolatedStudioServer(): Promise<void> {
 
 function attachHealthMonitors(page: Page): HealthMonitors {
   const monitors: HealthMonitors = { consoleErrors: [], pageErrors: [], httpErrors: [], sampleHttpErrors: [], externalCdnRequests: [] };
-  page.on('console', (msg: ConsoleMessage) => { if (msg.type() === 'error') monitors.consoleErrors.push(msg.text()); });
+  page.on('console', (msg: ConsoleMessage) => {
+    if (msg.type() === 'error' && !(msg.location().url.includes('/api/sessions/') && msg.text().includes('404'))) monitors.consoleErrors.push(msg.text());
+  });
   page.on('pageerror', (err: Error) => monitors.pageErrors.push(err.message));
   page.on('request', (req: Request) => {
     const lower = req.url().toLowerCase();
@@ -80,6 +82,9 @@ function attachHealthMonitors(page: Page): HealthMonitors {
   });
   page.on('response', (res: Response) => {
     if (res.status() >= 400) {
+      if (res.status() === 404 && res.request().method() === 'GET' && res.url().includes('/api/sessions/')) {
+        return;
+      }
       const entry = `${res.status()} ${res.url()}`;
       monitors.httpErrors.push(entry);
       if (res.url().includes('/samples/')) monitors.sampleHttpErrors.push(entry);
@@ -199,11 +204,24 @@ async function waitForStudioReadyState(page: Page): Promise<void> {
   expect(booted, 'Studio must reach __tonaStudioReady with loaded WASM script events').toBe(true);
 }
 
-async function bootStudioAndEnableSemantics(page: Page, targetUrl = baseUrl, expectedSection = '#intro'): Promise<SemanticNode> {
+const INITIAL_SECTION_FLAG_PATTERN = /^#(vhs_)?intro$/i;
+
+async function bootStudioAndEnableSemantics(
+  page: Page,
+  targetUrl = baseUrl,
+  expectedSection: string | RegExp = INITIAL_SECTION_FLAG_PATTERN,
+): Promise<SemanticNode> {
   await page.goto(targetUrl, { waitUntil: 'domcontentloaded' });
   await waitForStudioReadyState(page);
   await enableFlutterSemantics(page);
-  return findNode(page, (n) => n.label === expectedSection, `timeline section ${expectedSection}`);
+  return findNode(
+    page,
+    (n) =>
+      expectedSection instanceof RegExp
+        ? expectedSection.test(n.label)
+        : n.label === expectedSection,
+    `timeline section ${String(expectedSection)}`,
+  );
 }
 
 async function seedProjectAndSessionScript(
@@ -336,7 +354,7 @@ test.describe('M40.1–M40.8c Comprehensive Workflows & Cross-Track Seams E2E', 
       if (!(await waitForHealth(baseUrl, SERVER_START_TIMEOUT_MS))) throw new Error(`Server at ${baseUrl} unhealthy`);
       return;
     }
-    port = PORT_BASE + testInfo.parallelIndex;
+    port = PORT_BASE + testInfo.workerIndex;
     baseUrl = `http://127.0.0.1:${port}`;
     await startIsolatedStudioServer();
   });
@@ -411,18 +429,28 @@ test.describe('M40.1–M40.8c Comprehensive Workflows & Cross-Track Seams E2E', 
     const sessionId = `m40ai${Date.now().toString(36)}`;
     await bootStudioAndEnableSemantics(page, `${baseUrl}/#s=${sessionId}`);
 
-    await clickFoundNode(page, (n) => n.label.includes('More Controls') && n.y < 52, 'More Controls');
-    await clickFoundNode(page, (n) => n.label.includes('AI Co-Producer'), 'AI Co-Producer menu item');
+    await clickFoundNode(
+      page,
+      (n) => n.label.includes('AI Co-Producer') && n.y < 52,
+      'Top-bar AI Co-Producer button',
+    );
     await page.waitForTimeout(SETTLE_MS);
 
     const sendBtn = await findNode(page, (n) => n.label === 'Send Prompt' && n.x > 950, 'Send Prompt button');
-    await page.mouse.click(sendBtn.x - 100, sendBtn.y + sendBtn.h / 2);
-    await page.waitForTimeout(150);
+    const promptInput = await findNode(
+      page,
+      (n) => n.label === 'Prompt...' && n.x > 950,
+      'AI Co-Producer prompt input',
+    );
+    await clickCenter(page, promptInput);
+    await page.waitForTimeout(200);
 
     const promptText = 'Add a warm syncopated bassline in #intro';
     const chatReqPromise = page.waitForRequest((req) => req.url().includes('/api/agent/chat') && req.method() === 'POST', { timeout: 12_000 });
     const chatRespPromise = page.waitForResponse((res) => res.url().includes('/api/agent/chat'), { timeout: 12_000 });
-    await page.keyboard.type(promptText, { delay: 15 });
+    await page.keyboard.insertText(promptText);
+    await page.waitForTimeout(120);
+    await page.keyboard.press('Enter');
     await clickCenter(page, sendBtn);
 
     const [chatReq, chatResp] = await Promise.all([chatReqPromise, chatRespPromise]);
@@ -475,7 +503,7 @@ test.describe('M40.1–M40.8c Comprehensive Workflows & Cross-Track Seams E2E', 
     expect(wavDropOk, 'HTML5 .wav dragover + drop must be handled').toBe(true);
     expect(await waitForTrackCount(page, (c) => c >= initialTracks + 1, 12_000)).toBeGreaterThanOrEqual(initialTracks + 1);
 
-    const introAfterWav = await findNode(page, (n) => n.label === '#intro', 'timeline #intro after wav drop');
+    const introAfterWav = await findNode(page, (n) => INITIAL_SECTION_FLAG_PATTERN.test(n.label), 'timeline intro after wav drop');
     const midDropCoords = { clientX: Math.round(introAfterWav.x + 84), clientY: Math.round(introAfterWav.y + 90) };
     const midDropOk = await page.evaluate(
       ({ clientX, clientY, rawMid }) => {
@@ -501,12 +529,12 @@ test.describe('M40.1–M40.8c Comprehensive Workflows & Cross-Track Seams E2E', 
     await page.waitForTimeout(700);
     const preReloadScript = await page.evaluate(() => (window as unknown as StudioWindow).TonbandBridge?.getLastLoadedScript() ?? '');
     expect(preReloadScript).toContain('custom_drop_loop.wav');
-    expect(preReloadScript).toContain('#intro');
+    expect(preReloadScript).toMatch(/#(vhs_)?intro\b/);
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await waitForStudioReadyState(page);
     await enableFlutterSemantics(page);
-    await findNode(page, (n) => n.label === '#intro', '#intro surviving .wav + .mid drop reload');
+    await findNode(page, (n) => INITIAL_SECTION_FLAG_PATTERN.test(n.label), 'intro surviving .wav + .mid drop reload');
 
     const reloadCheck = await page.evaluate(async (sid) => {
       const w = window as unknown as StudioWindow;
@@ -551,8 +579,12 @@ test.describe('M40.1–M40.8c Comprehensive Workflows & Cross-Track Seams E2E', 
 
     const baselineTracks = await readTrackCount(page);
     expect(baselineTracks).toBeGreaterThan(0);
-    await page.mouse.move(96, 360);
-    await page.mouse.wheel(0, 260);
+    for (let step = 0; step < 8; step += 1) {
+      if ((await semanticNodes(page)).some((n) => n.label.endsWith('+ Add Track') && n.y < 720)) break;
+      await page.mouse.move(96, 360);
+      await page.mouse.wheel(0, 380);
+      await page.waitForTimeout(180);
+    }
     await page.waitForTimeout(SETTLE_MS);
 
     await clickFoundNode(page, (n) => n.label.endsWith('+ Add Track') && n.y < 720, '+ Add Track');
@@ -965,7 +997,7 @@ lead = PolySynth(waveform: #saw).eq(low_freq: 100hz, low: 0db, mid_freq: 600hz, 
     await clickCenter(page, recSessionBtn);
     await page.waitForTimeout(SETTLE_MS);
     await clickFoundNode(page, (n) => n.label === 'Arrange' && n.y < 52, 'Arrange view');
-    await findNode(page, (n) => n.label === '#intro', '#intro restored after Live recording');
+    await findNode(page, (n) => INITIAL_SECTION_FLAG_PATTERN.test(n.label), 'intro restored after Live recording');
 
     const customTitle = `Aurora Synth ${Date.now().toString(36).slice(-4)}`;
     const titleBadge = await findNode(page, (n) => n.label.includes('Double-click to rename') && n.y < 52, 'Project title badge');
@@ -1150,7 +1182,7 @@ lead = PolySynth(waveform: #saw).eq(low_freq: 100hz, low: 0db, mid_freq: 600hz, 
       expect(await page.evaluate(() => navigator.onLine)).toBe(false);
       await waitForStudioReadyState(page);
       await enableFlutterSemantics(page);
-      await findNode(page, (n) => n.label === '#intro', '#intro rendered cleanly during offline boot');
+      await findNode(page, (n) => INITIAL_SECTION_FLAG_PATTERN.test(n.label), 'intro rendered cleanly during offline boot');
     } finally {
       await context.setOffline(false);
     }

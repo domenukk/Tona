@@ -2,13 +2,13 @@
 
 ## Supported Versions
 
-Tona is currently in active `0.1.x` development. Security fixes are applied to the
-latest `main` branch and the most recent `0.1.x` release.
+Tona is currently in active `0.2.x` development. Security fixes are applied to the
+latest `main` branch and the most recent `0.2.x` release.
 
 | Version          | Supported |
 | :--------------- | :-------- |
-| `main` / `0.1.x` | Yes       |
-| `< 0.1.0`        | No        |
+| `main` / `0.2.x` | Yes       |
+| `< 0.2.0`        | No        |
 
 ## Reporting a Vulnerability
 
@@ -52,7 +52,7 @@ public disclosure.
   diagnostics instead of panicking on malformed input.
 - **Audio & archive inputs:** Decoders and `.tona`/`.als` importers enforce size and frame
   bounds; real-time audio callbacks avoid unbounded allocations and panics. Default
-  `tonalang` builds omit the native C LAME MP3 encoder (`mp3lame-sys`, `LGPL-3.0-or-later`)
+  `tonalang` builds omit the pure-Rust MP3 encoder (`rusty_mp3`, `Apache-2.0`)
   and HTTP server stack (`axum`/`hyper`/`tokio`) unless explicitly opted in via `--features mp3`
   or `--features server`.
 

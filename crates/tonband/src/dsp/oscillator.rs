@@ -369,7 +369,7 @@ impl LiteOscillator {
         let next_p = crate::fast_math::phase_u64_to_unit_f32(p_acc);
         self.phase = next_p;
         self.last_synced_phase = next_p;
-        let phases = f32x8::new(phases_arr);
+        let phases = f32x8::from_array(phases_arr);
 
         let val = match waveform {
             Waveform::Saw => {

@@ -334,7 +334,7 @@ impl NamConv1d {
                             [k * tap_stride + co * in_per_g..k * tap_stride + (co + 1) * in_per_g];
                         for (j, &w) in w_row.iter().enumerate() {
                             let src = self.ring.read_lagged_plane(in_g_base + j, lag, frames);
-                            let x_v = f32x8::new([
+                            let x_v = f32x8::from_array([
                                 src[t],
                                 src[t + 1],
                                 src[t + 2],

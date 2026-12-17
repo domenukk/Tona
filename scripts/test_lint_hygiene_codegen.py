@@ -10,12 +10,14 @@ from lint_hygiene_codegen import (
     SDK_WORKLET_EXPECTED_PAIRS,
     WEB_EMBEDDING_EXPECTED_JS,
     WORKER_EXPECTED_JS,
+    check_examples_catalog_codegen,
     check_sdk_worklet_codegen,
     check_web_embedding_js_codegen,
     compare_compiled_js_outputs,
     compare_sdk_worklet_outputs,
     find_stray_sdk_build_artifacts,
 )
+import build_examples_catalog
 from sync_daw_worker_js import sync_worker_js_files
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -136,10 +138,19 @@ def test_compare_sdk_worklet_outputs_detects_drift_and_passes_when_equal(
     assert "drift in examples/web_embedding/pkg/worklet.d.mts" in mismatches[0]
 
 
-def test_live_sdk_worklet_and_web_embedding_codegen_gates_pass() -> None:
+def test_live_sdk_worklet_and_web_embedding_codegen_gates_pass(
+    tmp_path: Path,
+) -> None:
     assert len(WEB_EMBEDDING_EXPECTED_JS) == 6
     assert check_sdk_worklet_codegen() is False
     assert check_web_embedding_js_codegen() is False
+    assert check_examples_catalog_codegen() is False
+
+    stale_catalog = tmp_path / "stale_catalog.json"
+    stale_catalog.write_text('{"schema_version":1,"count":0}\n', encoding="utf-8")
+    assert build_examples_catalog.main(["--check", "--output", str(stale_catalog)]) == 1
+    assert build_examples_catalog.main(["--output", str(stale_catalog)]) == 0
+    assert build_examples_catalog.main(["--check", "--output", str(stale_catalog)]) == 0
 
 
 def test_sync_worker_js_files_copies_all_seven_and_fails_on_missing(

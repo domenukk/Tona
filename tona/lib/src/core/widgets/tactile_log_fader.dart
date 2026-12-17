@@ -16,6 +16,8 @@ import '../../features/preferences/theme_manager.dart';
 import '../constants/app_constants.dart';
 import '../models/studio_collab_models.dart';
 import '../models/studio_preferences_models.dart';
+import 'tona_scroll_behavior.dart'
+    show shouldYieldPointerScrollToHorizontalShelf;
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
 
 const double _kFaderSemanticsStepDb = 1.0;
@@ -391,6 +393,7 @@ class _TactileLogFaderState extends State<TactileLogFader> {
 
   void _handlePointerSignal(PointerSignalEvent event) {
     if (event is! PointerScrollEvent || _isEditing) return;
+    if (shouldYieldPointerScrollToHorizontalShelf(context, event)) return;
     GestureBinding.instance.pointerSignalResolver.register(event, (
       PointerSignalEvent resolved,
     ) {

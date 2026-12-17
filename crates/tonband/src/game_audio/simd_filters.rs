@@ -232,10 +232,10 @@ impl SimdSvf4 {
             *slot_a3 = tmp.a3;
             *slot_k = tmp.k;
         }
-        self.a1 = f32x4::new(a1);
-        self.a2 = f32x4::new(a2);
-        self.a3 = f32x4::new(a3);
-        self.k = f32x4::new(k);
+        self.a1 = f32x4::from_array(a1);
+        self.a2 = f32x4::from_array(a2);
+        self.a3 = f32x4::from_array(a3);
+        self.k = f32x4::from_array(k);
     }
 
     /// Resets all 4 integrator states cleanly to zero (`0` allocations).
@@ -334,7 +334,7 @@ impl SimdSvf4 {
         side_trim: f32,
         pipe_state: &mut [f32; 2],
     ) -> (f32, f32) {
-        let (x, v1, v2) = self.step_core(f32x4::new([mid_in, side_in, pipe_state[1], 0.0]));
+        let (x, v1, v2) = self.step_core(f32x4::from_array([mid_in, side_in, pipe_state[1], 0.0]));
         let kv1 = self.k * v1;
         let x_arr = x.to_array();
         let kv1_arr = kv1.to_array();
@@ -397,7 +397,12 @@ impl SimdSvf4 {
     ) {
         for pair in interleaved.as_chunks_mut::<2>().0 {
             let lp = self
-                .process_lowpass(f32x4::new([pair[0], pair[1], pipe_state[0], pipe_state[1]]))
+                .process_lowpass(f32x4::from_array([
+                    pair[0],
+                    pair[1],
+                    pipe_state[0],
+                    pipe_state[1],
+                ]))
                 .to_array();
             pipe_state[0] = lp[0];
             pipe_state[1] = lp[1];
@@ -420,7 +425,8 @@ impl SimdSvf4 {
         let bp_l = sanitize_finite_zero(bp_gain[0]);
         let bp_r = sanitize_finite_zero(bp_gain[1]);
         for (&[wl, wr], dst) in input_pairs.iter().zip(out_pairs.iter_mut()) {
-            let (lowpass_vec, bandpass_vec) = self.process_lp_bp(f32x4::new([wl, wr, wl, wr]));
+            let (lowpass_vec, bandpass_vec) =
+                self.process_lp_bp(f32x4::from_array([wl, wr, wl, wr]));
             let lp_arr = lowpass_vec.to_array();
             let bp_arr = bandpass_vec.to_array();
             dst[0] = lp_arr[0] * lp_l + bp_arr[2] * bp_l;
@@ -603,7 +609,7 @@ impl StereoEllipticalMonoizer {
         let mid_dc = f32::midpoint(dc_l, dc_r);
         let (lp_v, _, hp_v) = self
             .air_svf
-            .process_lp_bp_hp(f32x4::new([dc_l, dc_r, mid_dc, mid_dc]));
+            .process_lp_bp_hp(f32x4::from_array([dc_l, dc_r, mid_dc, mid_dc]));
         let lp_arr = lp_v.to_array();
         let hp_arr = hp_v.to_array();
         let mid_band = hp_arr[2] - (mid_dc - lp_arr[3]);
@@ -662,7 +668,7 @@ impl StereoEllipticalMonoizer {
             };
             let lp_arr = self
                 .air_svf
-                .process_lowpass(f32x4::new([dc_l, dc_r, 0.0, 0.0]))
+                .process_lowpass(f32x4::from_array([dc_l, dc_r, 0.0, 0.0]))
                 .to_array();
             pair[0] = lp_arr[0];
             pair[1] = lp_arr[1];

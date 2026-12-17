@@ -415,7 +415,8 @@ class _SessionClipMatrixViewState extends State<SessionClipMatrixView> {
               inst.instrumentId.toLowerCase(),
           'stage',
         };
-        final allNonVideoStrips = widget.controller.arrangementTrackStrips
+        final allNonVideoStrips = widget.controller
+            .visibleOrderedTrackStrips()
             .where(
               (ArrangementTrackStrip s) =>
                   !videoTrackIds.contains(s.trackId.toLowerCase()) &&

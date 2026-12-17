@@ -8,10 +8,10 @@ from pathlib import Path
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 README_PATH = SCRIPTS_DIR / "README.md"
-SCRIPT_SUFFIXES = (".py", ".sh")
+SCRIPT_SUFFIXES = (".py", ".sh", ".ts", ".mjs")
 TEST_PREFIX = "test_"
 PYTEST_CONFIG_FILES = frozenset({"conftest.py"})
-MENTION_RE = re.compile(r"`([A-Za-z0-9_]+\.(?:py|sh))`")
+MENTION_RE = re.compile(r"`([A-Za-z0-9_]+\.(?:py|sh|ts|mjs))`")
 
 
 def indexed_script_names() -> set[str]:

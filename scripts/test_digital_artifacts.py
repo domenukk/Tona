@@ -12,10 +12,12 @@ from __future__ import annotations
 import wave
 from pathlib import Path
 
+import audio_signal
 import numpy as np
-from scipy import signal
+import pytest
 
 from analyze_audio import DefectKind, analyze
+from audio_signal import FilterBandType, butter_sos, sosfilt
 from digital_artifacts import (
     MAX_ISOLATED_CLICKS_PER_MINUTE,
     MAX_TOP_OCTAVE_EXCESS_DB,
@@ -63,10 +65,10 @@ def _time() -> np.ndarray:
 def _band_limited_saw(partials: int) -> np.ndarray:
     t = _time()
     saw = sum(np.sin(2 * np.pi * SAW_HZ * k * t) / k for k in range(1, partials + 1))
-    sos = signal.butter(
-        ROLLOFF_ORDER, ROLLOFF_HZ, btype="lowpass", fs=SAMPLE_RATE, output="sos"
+    sos = butter_sos(
+        ROLLOFF_ORDER, ROLLOFF_HZ, btype=FilterBandType.LOWPASS, fs=SAMPLE_RATE
     )
-    return SAW_AMPLITUDE * signal.sosfilt(sos, saw)
+    return SAW_AMPLITUDE * sosfilt(sos, saw)
 
 
 def _clean_saw() -> np.ndarray:
@@ -175,3 +177,19 @@ def test_analyze_audio_reports_artifact_defects(tmp_path: Path) -> None:
     )
     assert clicky_report.isolated_clicks_per_minute is not None
     assert clicky_report.isolated_clicks_per_minute > MAX_ISOLATED_CLICKS_PER_MINUTE
+
+
+def test_pure_numpy_dsp_path_matches_when_scipy_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Exercises pure-NumPy butter_sos, sosfilt, resample_poly_up, medfilt_1d, and find_peaks_1d even when scipy is installed."""
+    monkeypatch.setattr(audio_signal, "HAS_SCIPY", False)
+    clean_r = _readings(_clean_saw())
+    assert clean_r.true_peak_dbtp <= MAX_TRUE_PEAK_DBTP
+    assert clean_r.top_octave_excess_db <= MAX_TOP_OCTAVE_EXCESS_DB
+    assert clean_r.isolated_clicks_per_minute <= MAX_ISOLATED_CLICKS_PER_MINUTE
+    assert clean_r.zipper_sharpness <= MAX_ZIPPER_SHARPNESS
+    assert clean_r.hf_spurs_hz == ()
+
+    spur_mono = _dark_pad() + SPUR_AMPLITUDE * np.sin(2 * np.pi * SPUR_HZ * _time())
+    assert _readings(spur_mono).hf_spurs_hz, "pure-NumPy spur detector must find spur"

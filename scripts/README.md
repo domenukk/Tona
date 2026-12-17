@@ -4,6 +4,8 @@ Python utilities used for repository hygiene checks, audio QA, documentation syn
 
 ## Infrastructure & Development
 
+- **`build_wasm.ts`**: Unified cross-platform TypeScript WebAssembly builder (`--mode release|fast|embed|embed-pack`) driving `npm run build:wasm`, `build:wasm:fast`, `build:wasm:embed`, and `build:wasm:embed:pack` across Windows `cmd.exe`, PowerShell, macOS, and Linux via `CARGO_ENCODED_RUSTFLAGS`, `CARGO_TARGET_DIR`, `wasm-bindgen`, `wasm-opt`, `wasm-strip`, and Node `zlib.gzipSync`.
+- **`finalize_tonband_wasm_pkg.mjs`**: Post-processes `examples/web_embedding/pkg` (`wasm-pack` output) with dual ESM/Node exports, README, LICENSE, and provenance metadata for the `tonband` npm package.
 - **`sync_ports.py`**: Synchronizes port definitions from Rust DSP module sources (`crates/tonband/src/modules/`) to `docs/modules/*.md`.
 - **`sync_daw_worker_js.py`**: Syncs compiled worker JavaScript bundles from `tona/web/` into `tona/build/web/`.
 - **`serve_wasm.py`**: Local HTTP server for serving WebAssembly builds with `.wasm` and `.js` MIME types.

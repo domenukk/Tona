@@ -255,7 +255,7 @@ const SIMD_LANE_OFFSETS: [f32; SIMD_BLOCK_SAMPLES] = [0.0, 1.0, 2.0, 3.0, 4.0, 5
 #[cfg(all(feature = "simd", not(feature = "embedded-dsp")))]
 #[inline(always)]
 pub(super) fn advance_cont_phase_block_q53(phase: &mut u64, increment: f32) -> (f32x8, f32x8) {
-    let step_vec = f32x8::new(SIMD_LANE_OFFSETS) * f32x8::splat(increment);
+    let step_vec = f32x8::from_array(SIMD_LANE_OFFSETS) * f32x8::splat(increment);
     let cont = f32x8::splat(centered_cont_phase_f32(*phase)) + step_vec;
     let frac0 = cont_phase_frac_f32(*phase);
     let raw_frac = f32x8::splat(frac0) + step_vec;

@@ -4,16 +4,32 @@ All notable changes to this repository are documented in this file.
 
 ## [Unreleased]
 
-### Tona Language & Analysis (`tonalang`)
+### Audio Engine & Plugin Hosting (`tonband`, `tonarack`, `tonband-*-host`)
+
+- **Unified first-party CLAP hosting & export (`clap-sys 0.5`):** Removed vendored `third_party/bevy_tasks` and `crates/clack-host-node` (`28` total crates: `25` workspace + `3` host daemons, `14` publishable, zero `[patch.crates-io]` or `git =` dependencies), unifying `tonband-clap-host`, `dummy_clap`, and `tonarack::clap_plugin/` directly onto `tonband` + `clap-sys 0.5` with full C-ABI safety invariant documentation.
+- **Cross-architecture & `wide 1.8` SIMD portability:** Upgraded `wide` to `1.8` (`from_array` across all SIMD kernels, dropping `safe_arch`), fixed Windows `vst3` COM C++ enum width portability (`Vst3EnumExt`), fixed 32-bit Linux (`arm-unknown-linux-gnueabihf`) `rlim_t` / `SYS_pidfd_open` widths in `rt_os.rs` and `watchdog.rs`, and decoupled `aot_test_runner` from host `alsa-sys` (`default-features = false`).
+
+### Tona Language, Studio Runtime, & Tondaw (`tonalang`, `tona-studio-*`, `tonband-wasm`, `tona/`)
+
+- **1:1 `.tona` <-> Tondaw folder-bus track grouping (`TrackGroupLens`):** Added `TrackGroupLens { bus_id, members, is_scoped_kit }` projecting single- and multi-line `bus = Bus(a, b, ...)` folder buses (preserving keyword arguments such as `gain:`) and scoped `kit { }` blocks onto `TonaDocumentLens.track_groups`, paired with `tona_fmt`-canonical AST mutators for grouping, ungrouping, member removal, cascaded empty-bus dissolution, batch track color/delete, `unmute_all_tracks_in_source`, and `< #base` section variations (`create_section_variation_in_source`) across Native FFI and `WasmStudioWorker`.
+- **4-engine hierarchical folder solo/mute & cross-view fold sync:** Unified folder-bus solo/mute audibility, ghost-solo cleanup, 0-arg return-bus solo-safety, and upstream solo-feeder routing across `tonband-wasm`, `tonalang` FFI, `tona-studio-native` (`worker/audio_sync/`), and Flutter (`isTrackEffectivelyAudible`), with transitive nested-folder collapse across Arrangement, Mix Console, Live Scene Launcher, Session Matrix, and Mobile Mixer.
+- **Horizontal timeline scrolling & 2D pan ergonomics:** Added `TimelineHorizontalScrollbar`, made `TonaHorizontalWheelShelf` pass vertical-dominant trackpad swipes (`|dy| > |dx|`) to ancestor vertical scrollables without horizontal wobble, and added `Send Prompt` button semantics in the AI Co-Producer drawer.
+
+### Tooling, Audio QA, & CI/Release Workflows (`scripts/`, `.github/workflows/`)
+
+- **`scipy`-free pure-NumPy DSP & digital-artifact gates:** Implemented bilinear Butterworth `butter_sos`, 256-sample block-state-space `sosfilt`, Kaiser polyphase `resample_poly_up`, `medfilt_1d`, `find_peaks_1d`, and `moving_average_same` in `scripts/audio_signal.py` (with optional `scipy.signal` fast path) so `analyze_audio.py` digital-artifact detectors and the full `pytest scripts/` suite run with `numpy` alone.
+- **Cross-platform CI & release hardening:** Unified all four WASM builds (`build:wasm`, `build:wasm:fast`, `build:wasm:embed`, `build:wasm:embed:pack`) onto cross-platform TypeScript `scripts/build_wasm.ts` (Windows `cmd.exe`, macOS, and Linux), hardened Windows user-path leak scanners and npm Sigstore `--provenance` checks, included `favicon.ico` in `tona-web-synth.tar.gz`, and restricted `pages.yml` deployments to `main`.
+
+## [0.2.0] - 2026-12-11
+
+Workspace release `0.2.0` (`tonband`, `tonalang`, `tona-*`, `tonarack-common`, and `tonband` npm SDK) alongside **`vut` family `0.3.0`** (`vut-core`, `vut-derive`, `vut`, `vut-audio`).
+
+### Genre-Aware Mastering & Delivery Targets (`tonalang 0.2.0`, `scripts/`)
 
 - **Genre-aware Studio Grade gate:** `DeliveryTarget` gained a shared genre alias table (`GENRE_SYNONYMS`: `techno`/`dnb`/`synthwave` → `club`, `house` → `deep_house`, `dub` → `dub_techno`, `vaporwave`/`chiptune`/`chillhop`/`tape` → `lofi`, `hip_hop` → `boom_bap`, `cinematic`/`soundscape`/`drone` → `ambient`, `pop`/`citypop`/`jazz`/`rock` → `streaming`), `parse_label`, and a typed `TonalThresholds` table (`DeliveryTarget::tonal_thresholds()`), replacing stringly target plumbing in `analysis::tonal`. `AudioAnalysisReport` now records `delivery_target`, and the verdict line prints `(target: CLUB)`.
 - **`mastering:` directive:** accepts every canonical target and genre alias as the song's analysis gate profile; a delivery target implies a `MasterBus` character preset only when the song declares no explicit `master = MasterBus(preset: ...)` (explicit presets previously were silently overridden). `#warm`/`#dynamic`/`#transparent` select a character without changing the gate.
 - **`tona-render --target <TARGET>`:** one-run override of the gate profile for `--analyze` and `--compare-reference`, rejecting unknown labels loudly.
 - **Python parity:** `scripts/audio_signal.py` gained `DELIVERY_TARGET_SYNONYMS` + `parse_delivery_target()`; `scripts/analyze_audio.py --target` and `device_translation.evaluate_device_translation` accept the same aliases; `scripts/test_delivery_target_synonyms.py` asserts the Python table equals the Rust source of truth.
-
-## [0.2.0] - 2026-12-09
-
-Workspace release `0.2.0` (`tonband`, `tonalang`, `tona-*`, `tonarack-common`, and `tonband` npm SDK) alongside **`vut` family `0.3.0`** (`vut-core`, `vut-derive`, `vut`, `vut-audio`).
 
 ### Audio Engine (`tonband 0.2.0`, `tonband-macros 0.2.0`)
 

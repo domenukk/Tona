@@ -296,7 +296,7 @@ impl ModEffectNode {
                             *phase = base_lfo_phase + voice_phase_offset + stereo_offset;
                         }
                         let lfo_vec: [f32; 8] =
-                            crate::fast_math::fast_sin_f32x8(f32x8::new(phase_arr)).into();
+                            crate::fast_math::fast_sin_f32x8(f32x8::from_array(phase_arr)).into();
 
                         // Process Voices
                         let mut wet_sum = 0.0;

@@ -368,12 +368,29 @@ fn is_solo_safe_channel(
     track_name: &str,
     graph: Option<&crate::types::CompiledGraph>,
     send_buses: &[String],
+    track_groups: &[crate::lens::TrackGroupLens],
 ) -> bool {
-    if track_name.eq_ignore_ascii_case("master")
-        || track_name.eq_ignore_ascii_case("out")
-        || send_buses
-            .iter()
-            .any(|b| b.eq_ignore_ascii_case(track_name))
+    if track_name.eq_ignore_ascii_case("master") || track_name.eq_ignore_ascii_case("out") {
+        return true;
+    }
+    if track_groups
+        .iter()
+        .any(|g| g.bus_id.eq_ignore_ascii_case(track_name))
+    {
+        return false;
+    }
+    if let Some(cfg) = graph.and_then(|g| g.nodes.get(track_name))
+        && cfg
+            .params
+            .get("bus_members")
+            .and_then(serde_json::Value::as_array)
+            .is_some_and(|arr| !arr.is_empty())
+    {
+        return false;
+    }
+    if send_buses
+        .iter()
+        .any(|b| b.eq_ignore_ascii_case(track_name))
     {
         return true;
     }
@@ -403,10 +420,36 @@ fn lookup_source_mix_volume_db(state: &StudioInnerState, track_name: &str) -> Op
         .map(|r| (r.gain_db.unwrap_or(0.0), r.is_muted()))
 }
 
-/// Applies solo-safe live channel strip gains across all graph channels, restoring each unmuted/
-/// unsoloed track's true `volume_db` (never hardcoded unity `1.0`).
+/// Prunes stale `track_mix_states` entries whose resolved identifier is absent from `lens` and
+/// `compiled_graph` so deleted or dissolved tracks/folder buses never retain ghost solos on disk.
+pub fn prune_stale_track_mix_states_for_graph(
+    metadata: &mut crate::ffi_studio_state::StudioProjectMetadata,
+    lens: &crate::lens::TonaDocumentLens,
+    compiled_graph: Option<&crate::types::CompiledGraph>,
+) {
+    metadata.track_mix_states.retain(|strip| {
+        let ident = crate::ffi_workspace_ext::resolve_script_track_ident(&strip.track_id, lens);
+        !ident.is_empty()
+            && (lens
+                .instruments
+                .iter()
+                .any(|i| i.instrument_id.eq_ignore_ascii_case(&ident))
+                || lens
+                    .track_groups
+                    .iter()
+                    .any(|g| g.bus_id.eq_ignore_ascii_case(&ident))
+                || lens
+                    .mix_rows
+                    .iter()
+                    .any(|r| r.target.eq_ignore_ascii_case(&ident))
+                || compiled_graph
+                    .is_some_and(|g| g.nodes.keys().any(|k| k.eq_ignore_ascii_case(&ident))))
+    });
+}
+
+/// Applies solo-safe and hierarchical folder-bus live channel strip gains across all graph
+/// channels, restoring each unmuted/audible track's true `volume_db` (never hardcoded unity `1.0`).
 pub fn sync_live_mixer_solo_and_mute(state: &mut StudioInnerState) {
-    let any_solo = state.metadata.track_mix_states.iter().any(|s| s.soloed);
     let mut send_buses: Vec<String> = Vec::new();
     for row in &state.lens.mix_rows {
         for send in row.sends() {
@@ -425,6 +468,22 @@ pub fn sync_live_mixer_solo_and_mute(state: &mut StudioInnerState) {
             channel_names.push(inst.instrument_id.clone());
         }
     }
+    for group in &state.lens.track_groups {
+        if !group.bus_id.eq_ignore_ascii_case("master")
+            && !channel_names
+                .iter()
+                .any(|c| c.eq_ignore_ascii_case(&group.bus_id))
+        {
+            channel_names.push(group.bus_id.clone());
+        }
+        for member in &group.members {
+            if !member.eq_ignore_ascii_case("master")
+                && !channel_names.iter().any(|c| c.eq_ignore_ascii_case(member))
+            {
+                channel_names.push(member.clone());
+            }
+        }
+    }
     for row in &state.lens.mix_rows {
         if !row.target.eq_ignore_ascii_case("master")
             && !channel_names
@@ -437,17 +496,39 @@ pub fn sync_live_mixer_solo_and_mute(state: &mut StudioInnerState) {
     for strip in &state.metadata.track_mix_states {
         let ident =
             crate::ffi_workspace_ext::resolve_script_track_ident(&strip.track_id, &state.lens);
+        let exists_in_graph_or_lens = state
+            .runtime
+            .current_graph
+            .as_ref()
+            .is_some_and(|g| g.nodes.keys().any(|k| k.eq_ignore_ascii_case(&ident)))
+            || state
+                .lens
+                .instruments
+                .iter()
+                .any(|i| i.instrument_id.eq_ignore_ascii_case(&ident))
+            || state
+                .lens
+                .track_groups
+                .iter()
+                .any(|g| g.bus_id.eq_ignore_ascii_case(&ident));
         if !ident.is_empty()
             && !ident.eq_ignore_ascii_case("master")
+            && exists_in_graph_or_lens
             && !channel_names.iter().any(|c| c.eq_ignore_ascii_case(&ident))
         {
             channel_names.push(ident);
         }
     }
 
-    let sender = state.runtime.context.command_sender();
-    let mut sent_any = false;
-    for chan in &channel_names {
+    let find_chan_idx = |name: &str, names: &[String]| -> Option<usize> {
+        names.iter().position(|c| c.eq_ignore_ascii_case(name))
+    };
+
+    let mut resolved_volumes_db: Vec<f32> = Vec::with_capacity(channel_names.len());
+    let mut specs: Vec<audio_engine::routing::TrackAudibilitySpec> =
+        Vec::with_capacity(channel_names.len());
+
+    for (idx, chan) in channel_names.iter().enumerate() {
         let meta_strip = state
             .metadata
             .track_mix_states
@@ -470,13 +551,83 @@ pub fn sync_live_mixer_solo_and_mute(state: &mut StudioInnerState) {
             (Some((src_db, _)), None) => src_db as f32,
             (None, None) => 0.0,
         };
+        resolved_volumes_db.push(volume_db);
+
         let is_muted = meta_strip.map_or_else(|| src_mix.is_some_and(|(_, m)| m), |ms| ms.muted);
         let is_soloed = meta_strip.is_some_and(|ms| ms.soloed);
-        let solo_safe =
-            is_solo_safe_channel(chan, state.runtime.current_graph.as_ref(), &send_buses);
-        let silenced = is_muted || (any_solo && !solo_safe && !is_soloed);
+        let solo_safe = is_solo_safe_channel(
+            chan,
+            state.runtime.current_graph.as_ref(),
+            &send_buses,
+            &state.lens.track_groups,
+        );
+        let parent_group = state
+            .lens
+            .track_groups
+            .iter()
+            .find(|g| g.members.iter().any(|m| m.eq_ignore_ascii_case(chan)))
+            .and_then(|g| find_chan_idx(&g.bus_id, &channel_names))
+            .filter(|&p_idx| p_idx != idx);
+
+        let mut downstream_targets: Vec<usize> = Vec::new();
+        if let Some(p_idx) = parent_group {
+            downstream_targets.push(p_idx);
+        }
+        if let Some(row) = state
+            .lens
+            .mix_rows
+            .iter()
+            .find(|r| r.target.eq_ignore_ascii_case(chan))
+        {
+            for send in row.sends() {
+                if send.gain_db > -89.9
+                    && let Some(dst_idx) = find_chan_idx(&send.bus, &channel_names)
+                    && dst_idx != idx
+                    && !downstream_targets.contains(&dst_idx)
+                {
+                    downstream_targets.push(dst_idx);
+                }
+            }
+        }
+
+        specs.push(audio_engine::routing::TrackAudibilitySpec {
+            track_id: idx,
+            muted: is_muted,
+            soloed: is_soloed,
+            solo_safe,
+            was_audible: !is_muted,
+            parent_group,
+            downstream_targets,
+        });
+    }
+
+    let audibility = audio_engine::routing::compute_effective_track_audibility(&specs);
+    let sender = state.runtime.context.command_sender();
+    let mut sent_any = false;
+    for (idx, chan) in channel_names.iter().enumerate() {
+        let volume_db = resolved_volumes_db[idx];
+        let silenced = !audibility.get(idx).is_some_and(|r| r.audible);
 
         let strip_name = format!("{chan}_strip");
+        let lookup_node_base_gain = |nid: audio_engine::graph::NodeId, name: &str| -> f32 {
+            state
+                .runtime
+                .locked_param_baselines
+                .get(&(nid, String::from("gain")))
+                .copied()
+                .or_else(|| {
+                    state
+                        .runtime
+                        .current_graph
+                        .as_ref()
+                        .and_then(|g| g.nodes.get(name))
+                        .and_then(|n| n.params.get("gain"))
+                        .and_then(serde_json::Value::as_f64)
+                        .filter(|v| v.is_finite())
+                        .map(|v| v as f32)
+                })
+                .unwrap_or(1.0_f32)
+        };
         if let Some(&strip_id) = state.runtime.name_to_node_id.get(&strip_name) {
             let linear = if silenced {
                 0.0
@@ -495,17 +646,31 @@ pub fn sync_live_mixer_solo_and_mute(state: &mut StudioInnerState) {
             )) {
                 tracing::debug!(error = ?err, "Failed sending strip gain UpdateParam");
             }
+            if let Some(&node_id) = state.runtime.name_to_node_id.get(chan)
+                && node_id != strip_id
+            {
+                let base_gain = lookup_node_base_gain(node_id, chan).clamp(0.0, MAX_LINEAR_GAIN);
+                if let Err(err) = sender.send(audio_engine::commands::AudioCommand::SetNodeBypass(
+                    node_id, false,
+                )) {
+                    tracing::debug!(error = ?err, "Failed clearing SetNodeBypass");
+                }
+                if let Err(err) = sender.send(audio_engine::commands::AudioCommand::SetGain(
+                    node_id, base_gain,
+                )) {
+                    tracing::debug!(error = ?err, "Failed restoring node base SetGain");
+                }
+                if let Err(err) = sender.send(audio_engine::commands::AudioCommand::UpdateParam(
+                    node_id,
+                    alloc::borrow::Cow::Borrowed("gain"),
+                    base_gain,
+                )) {
+                    tracing::debug!(error = ?err, "Failed restoring node base gain UpdateParam");
+                }
+            }
             sent_any = true;
         } else if let Some(&node_id) = state.runtime.name_to_node_id.get(chan) {
-            let base_gain = state
-                .runtime
-                .current_graph
-                .as_ref()
-                .and_then(|g| g.nodes.get(chan))
-                .and_then(|n| n.params.get("gain"))
-                .and_then(serde_json::Value::as_f64)
-                .filter(|v| v.is_finite())
-                .map_or(1.0_f32, |v| v as f32);
+            let base_gain = lookup_node_base_gain(node_id, chan);
             let linear = if silenced {
                 0.0
             } else {
@@ -591,6 +756,22 @@ fn apply_live_node_parameter(
             strip.volume_db = src_db;
         }
         strip.muted = muted;
+        sync_live_mixer_solo_and_mute(guard);
+        return StudioBridgeResponse::Ok;
+    }
+    if param_name.eq_ignore_ascii_case("solo") || param_name.eq_ignore_ascii_case("soloed") {
+        let soloed = value >= MUTE_THRESHOLD;
+        let ident = crate::ffi_workspace_ext::resolve_script_track_ident(stripped, &guard.lens);
+        let existing_src_db = lookup_source_mix_volume_db(guard, &ident).map(|(db, _)| db);
+        let strip =
+            crate::ffi_studio_events::ensure_track_mix_strip_mut(&mut guard.metadata, &ident);
+        if let Some(src_db) = existing_src_db
+            && strip.volume_db.abs() < 1.0e-4
+            && src_db.abs() > 1.0e-4
+        {
+            strip.volume_db = src_db;
+        }
+        strip.soloed = soloed;
         sync_live_mixer_solo_and_mute(guard);
         return StudioBridgeResponse::Ok;
     }

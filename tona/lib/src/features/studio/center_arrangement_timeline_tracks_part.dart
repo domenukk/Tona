@@ -27,6 +27,8 @@ extension _CenterArrangementTimelineTracksRowsExt
       (ArrangementTrackStrip s) => s.trackId == strip.trackId,
     );
     final effectiveStripIndex = canonicalIndex >= 0 ? canonicalIndex : index;
+    final effectiveSelected =
+        isSelected || widget.controller.isTrackMultiSelected(strip.trackId);
     final mainRow = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -63,7 +65,7 @@ extension _CenterArrangementTimelineTracksRowsExt
                 color:
                     isDropTargetLane
                         ? dropAccent.withValues(alpha: 0.14)
-                        : (isSelected
+                        : (effectiveSelected
                             ? _effectiveTimelineTheme.interactiveSurface
                             : (index.isEven
                                 ? _effectiveTimelineTheme.background
@@ -89,7 +91,7 @@ extension _CenterArrangementTimelineTracksRowsExt
                     TimelineIntegratedTrackHeader(
                       strip: strip,
                       index: index,
-                      isSelected: isSelected,
+                      isSelected: effectiveSelected,
                       isExpanded: isExpanded,
                       controller: widget.controller,
                       focusedPeers: focusedTrackPeers,
@@ -233,6 +235,13 @@ extension _CenterArrangementTimelineTracksRowsExt
     required double rowHeight,
   }) {
     final clips = widget.controller.clipsForTrack(strip.trackId);
+    final isFolderBus = widget.controller.isFolderBusTrack(strip.trackId);
+    final isFolderCollapsed =
+        isFolderBus && widget.controller.isFolderBusCollapsed(strip.trackId);
+    final folderSummarySpans =
+        (isFolderBus && clips.isEmpty)
+            ? widget.controller.folderSummaryBeatSpansForBus(strip.trackId)
+            : const <FolderSummaryBeatSpan>[];
     final dragGhost = widget.controller.arranger.crossTrackDragPreviewFor(
       strip.trackId,
     );
@@ -323,6 +332,36 @@ extension _CenterArrangementTimelineTracksRowsExt
             ),
           );
         }),
+        if (folderSummarySpans.isNotEmpty)
+          for (int sIdx = 0; sIdx < folderSummarySpans.length; sIdx++)
+            Positioned(
+              left:
+                  (folderSummarySpans[sIdx].startBeat - scrollStartBeat) *
+                  pxPerBeat,
+              width: math.max(
+                6.0,
+                folderSummarySpans[sIdx].lengthBeats * pxPerBeat,
+              ),
+              top: isFolderCollapsed ? 4.0 : 5.0,
+              height:
+                  isFolderCollapsed
+                      ? math.max(12.0, rowHeight - (isExpanded ? 22.0 : 10.0))
+                      : 8.0,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  key: Key('folder_summary_bar_${strip.trackId}_$sIdx'),
+                  decoration: BoxDecoration(
+                    color: strip.color.withValues(
+                      alpha:
+                          isFolderCollapsed
+                              ? (_isTimelineLightMode ? 0.30 : 0.26)
+                              : (_isTimelineLightMode ? 0.18 : 0.15),
+                    ),
+                    borderRadius: BorderRadius.circular(5.0),
+                  ),
+                ),
+              ),
+            ),
         for (final (int clipIdx, ArrangementClipBlock clip)
             in <ArrangementClipBlock>[
               ...clips.where(
@@ -611,6 +650,152 @@ extension _CenterArrangementTimelineTracksRowsExt
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildEmptySongTimelineState(
+    BuildContext context,
+    StudioThemeData theme,
+  ) {
+    final isLight =
+        theme.mode == StudioThemeMode.abletonLight ||
+        theme.background.computeLuminance() > 0.45;
+    final accent = isLight ? const Color(0xFF0369A1) : AppConstants.accentCyan;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              'Empty Song',
+              style: TextStyle(
+                fontFamily: AppConstants.uiFontFamily,
+                fontSize: 13.0,
+                fontWeight: FontWeight.w600,
+                color: theme.primaryText,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 4.0),
+            Text(
+              'Add an instrument or import audio files to start building.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: AppConstants.monoFontFamily,
+                fontSize: 10.5,
+                color: theme.secondaryText,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 12.0),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8.0,
+              runSpacing: 8.0,
+              children: <Widget>[
+                TonaZeroLatencyTap.ink(
+                  gestureKey: const Key('empty_timeline_add_instrument_btn'),
+                  onTap: () async {
+                    final picked = await InstrumentLibraryPickerDialog.show(
+                      context,
+                      controller: widget.controller,
+                      mode: InstrumentLibraryMode.addTrack,
+                      studioTheme: theme,
+                    );
+                    if (picked != null && mounted) {
+                      applyInstrumentLibrarySelection(
+                        widget.controller,
+                        picked,
+                        mode: InstrumentLibraryMode.addTrack,
+                      );
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(6.0),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 36.0),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14.0,
+                      vertical: 8.0,
+                    ),
+                    decoration: BoxDecoration(
+                      color: accent.withValues(alpha: isLight ? 0.16 : 0.22),
+                      borderRadius: BorderRadius.circular(6.0),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        TonaSvgIcon(
+                          TonaIcon.add,
+                          size: 13.0,
+                          color: accent,
+                          excludeSemantics: true,
+                        ),
+                        const SizedBox(width: 6.0),
+                        Text(
+                          'Add Instrument',
+                          style: TextStyle(
+                            fontFamily: AppConstants.monoFontFamily,
+                            fontSize: 11.0,
+                            fontWeight: FontWeight.w700,
+                            color: accent,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                TonaZeroLatencyTap.ink(
+                  gestureKey: const Key('empty_timeline_import_audio_btn'),
+                  onTap:
+                      () => unawaited(
+                        widget.controller.importMultipleAudioStems(),
+                      ),
+                  borderRadius: BorderRadius.circular(6.0),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 36.0),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14.0,
+                      vertical: 8.0,
+                    ),
+                    decoration: BoxDecoration(
+                      color: theme.interactiveSurface,
+                      borderRadius: BorderRadius.circular(6.0),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        TonaSvgIcon(
+                          TonaIcon.waveform,
+                          size: 13.0,
+                          color: theme.primaryText,
+                          excludeSemantics: true,
+                        ),
+                        const SizedBox(width: 6.0),
+                        Text(
+                          'Import Audio…',
+                          style: TextStyle(
+                            fontFamily: AppConstants.monoFontFamily,
+                            fontSize: 11.0,
+                            fontWeight: FontWeight.w600,
+                            color: theme.primaryText,
+                            fontFeatures: const <FontFeature>[
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

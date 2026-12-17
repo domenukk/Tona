@@ -12,6 +12,7 @@ import '../../core/models/studio_models.dart';
 import '../../core/models/studio_preferences_models.dart'
     show StudioTextInputRegion;
 import '../../core/protocol/studio_protocol.g.dart' show TrackId;
+import '../../core/widgets/editor_zoom_surface.dart';
 import '../../core/widgets/horizontal_edge_fade_mask.dart';
 import '../../core/widgets/tona_scroll_behavior.dart';
 import '../browser/browser_models.dart';

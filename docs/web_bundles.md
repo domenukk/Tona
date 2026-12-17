@@ -89,7 +89,7 @@ Defined in root [`Cargo.toml`](../Cargo.toml):
 
 - Inherits `[profile.release]` (`strip = "symbols"`, `panic = "abort"`), leaving native `[profile.release]` (`opt-level = 3`, `lto = "thin"`) unchanged.
 - Sets `opt-level = "z"`, `lto = "thin"`, and `codegen-units = 16` by default for fast parallel WASM builds; `just wasm-build-release` overrides `out/tonarack_bg.wasm` with `--config 'profile.wasm-release.lto="fat"' --config 'profile.wasm-release.codegen-units=1'` for maximum whole-program dead-code elimination.
-- Overrides `[profile.wasm-release.package.<crate>]` with `opt-level = 3` for `tonband` and its per-sample DSP dependencies (`wide`, `safe_arch`, `bytemuck`, `libm`, `microfft`, `num-complex`, `num-traits`, `fast_rands`, `rtrb`, `smallvec`).
+- Overrides `[profile.wasm-release.package.<crate>]` with `opt-level = 3` for `tonband` and its per-sample DSP dependencies (`wide`, `bytemuck`, `libm`, `microfft`, `num-complex`, `num-traits`, `fast_rands`, `rtrb`, `smallvec`).
 - [`crates/tonarack/Cargo.toml`](../crates/tonarack/Cargo.toml) places native-only features and crates (`bevy/bevy_pbr`, `bevy/bevy_gizmos`, `bevy/bevy_ui_widgets`, `bevy/jpeg`, `bevy/webgpu`, `bevy_utils/debug`, `tonband/vst3`, `image`, `clap-sys`, `vst3`) under `[target.'cfg(not(target_arch = "wasm32"))'.dependencies]`.
 
 ### Studio and SDK Bundles (`tonband-wasm` and `tona-studio-wasm`)
@@ -102,7 +102,7 @@ Per-bundle size caps, zero-custom-section strip checks, and zero unremapped home
 
 | Bundle                                            | Constant                         |             Measured Raw |            Measured Gzip |               Enforced Cap |
 | :------------------------------------------------ | :------------------------------- | -----------------------: | -----------------------: | -------------------------: |
-| `out/tonarack_bg.wasm`                            | `MAX_TONARACK_BG_WASM_BYTES`     | 36,537,716 B (34.85 MiB) | 10,505,012 B (10.02 MiB) | `37,500,000` B (35.76 MiB) |
-| `tona/web/pkg/tonband_wasm_bg.wasm`               | `MAX_TONA_AUDIO_WASM_BYTES`      | 12,302,748 B (11.73 MiB) |   4,549,474 B (4.34 MiB) | `12,500,000` B (11.92 MiB) |
-| `tona/web/pkg/tona_studio_wasm_bg.wasm`           | `MAX_TONA_STUDIO_WASM_BYTES`     | 16,185,695 B (15.44 MiB) |   6,035,604 B (5.76 MiB) | `16,500,000` B (15.74 MiB) |
-| `examples/web_embedding/pkg/tonband_wasm_bg.wasm` | `MAX_WEB_EMBED_AUDIO_WASM_BYTES` | 12,302,748 B (11.73 MiB) |   4,549,474 B (4.34 MiB) | `12,500,000` B (11.92 MiB) |
+| `out/tonarack_bg.wasm`                            | `MAX_TONARACK_BG_WASM_BYTES`     | 37,331,531 B (35.60 MiB) | 10,727,518 B (10.23 MiB) | `38,500,000` B (36.72 MiB) |
+| `tona/web/pkg/tonband_wasm_bg.wasm`               | `MAX_TONA_AUDIO_WASM_BYTES`      | 12,701,210 B (12.11 MiB) |   4,674,783 B (4.46 MiB) | `13,500,000` B (12.87 MiB) |
+| `tona/web/pkg/tona_studio_wasm_bg.wasm`           | `MAX_TONA_STUDIO_WASM_BYTES`     | 16,571,922 B (15.80 MiB) |   6,170,149 B (5.88 MiB) | `17,500,000` B (16.69 MiB) |
+| `examples/web_embedding/pkg/tonband_wasm_bg.wasm` | `MAX_WEB_EMBED_AUDIO_WASM_BYTES` | 12,701,210 B (12.11 MiB) |   4,674,783 B (4.46 MiB) | `13,500,000` B (12.87 MiB) |

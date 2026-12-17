@@ -223,7 +223,7 @@ impl SynthNode {
         {
             let (chunks, rem) = samples.as_chunks_mut::<SOFT_CLIP_SIMD_LANES>();
             for chunk in chunks {
-                let clipped = crate::dsp::soft_clip_vec(wide::f32x8::new(*chunk));
+                let clipped = crate::dsp::soft_clip_vec(wide::f32x8::from_array(*chunk));
                 *chunk = clipped.into();
             }
             for s in rem {

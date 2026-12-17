@@ -151,31 +151,31 @@ impl SimdBiquadCoeffs4 {
     const fn from_biquads(coeffs: [BiquadCoeffs; 4]) -> Self {
         let [c0, c1, c2, c3] = coeffs;
         Self {
-            b0: f32x4::new([
+            b0: f32x4::from_array([
                 biquad_real_to_f32(c0.b0),
                 biquad_real_to_f32(c1.b0),
                 biquad_real_to_f32(c2.b0),
                 biquad_real_to_f32(c3.b0),
             ]),
-            b1: f32x4::new([
+            b1: f32x4::from_array([
                 biquad_real_to_f32(c0.b1),
                 biquad_real_to_f32(c1.b1),
                 biquad_real_to_f32(c2.b1),
                 biquad_real_to_f32(c3.b1),
             ]),
-            b2: f32x4::new([
+            b2: f32x4::from_array([
                 biquad_real_to_f32(c0.b2),
                 biquad_real_to_f32(c1.b2),
                 biquad_real_to_f32(c2.b2),
                 biquad_real_to_f32(c3.b2),
             ]),
-            a1: f32x4::new([
+            a1: f32x4::from_array([
                 biquad_real_to_f32(c0.a1),
                 biquad_real_to_f32(c1.a1),
                 biquad_real_to_f32(c2.a1),
                 biquad_real_to_f32(c3.a1),
             ]),
-            a2: f32x4::new([
+            a2: f32x4::from_array([
                 biquad_real_to_f32(c0.a2),
                 biquad_real_to_f32(c1.a2),
                 biquad_real_to_f32(c2.a2),

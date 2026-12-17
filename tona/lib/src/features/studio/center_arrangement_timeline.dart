@@ -23,6 +23,7 @@ import 'arrangement_minimap.dart';
 import 'automation_lanes_view.dart';
 import 'instrument_library_picker_dialog.dart';
 import 'timeline_comp_and_warp_extension.dart';
+import 'timeline_horizontal_scrollbar.dart';
 import 'timeline_ruler_and_markers.dart';
 import 'window_stage_manager.dart';
 import 'package:tona/src/core/widgets/tona_zero_latency_tap.dart';
@@ -410,6 +411,43 @@ class CenterArrangementTimelineState extends State<CenterArrangementTimeline> {
           toggleOptimizeTrackHeights();
           return true;
         }
+        if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+          final nextBeat = math.max(0.0, _liveCurrentBeat - 1.0);
+          widget.controller.seekToBeat(nextBeat);
+          widget.controller.arranger.ensureBeatVisible(
+            nextBeat,
+            viewportBeats: visibleBeats,
+          );
+          return true;
+        }
+        if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+          final nextBeat = _liveCurrentBeat + 1.0;
+          widget.controller.seekToBeat(nextBeat);
+          widget.controller.arranger.ensureBeatVisible(
+            nextBeat,
+            viewportBeats: visibleBeats,
+          );
+          return true;
+        }
+      } else if (!isCtrlOrMeta && !isAlt && isShift) {
+        if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+          final nextBeat = math.max(0.0, _liveCurrentBeat - _beatsPerBar);
+          widget.controller.seekToBeat(nextBeat);
+          widget.controller.arranger.ensureBeatVisible(
+            nextBeat,
+            viewportBeats: visibleBeats,
+          );
+          return true;
+        }
+        if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+          final nextBeat = _liveCurrentBeat + _beatsPerBar;
+          widget.controller.seekToBeat(nextBeat);
+          widget.controller.arranger.ensureBeatVisible(
+            nextBeat,
+            viewportBeats: visibleBeats,
+          );
+          return true;
+        }
       } else if (!isCtrlOrMeta && isAlt && !isShift) {
         if (event.logicalKey == LogicalKeyboardKey.keyU) {
           toggleFoldAllTracks();
@@ -664,46 +702,71 @@ class CenterArrangementTimelineState extends State<CenterArrangementTimeline> {
                                                       .selectTrackByIndex,
                                             ),
                                             Expanded(
-                                              child:
-                                                  strips.isEmpty
-                                                      ? _buildEmptySongTimelineState(
-                                                        context,
-                                                        timelineTheme,
-                                                      )
-                                                      : ListView.separated(
-                                                        controller:
-                                                            _effectiveLanesScrollController,
-                                                        padding:
-                                                            EdgeInsets.zero,
-                                                        itemCount:
-                                                            strips.length,
-                                                        separatorBuilder:
-                                                            (_, _) => Divider(
-                                                              height: 0.8,
-                                                              thickness: 0.8,
-                                                              color:
-                                                                  timelineTheme
-                                                                      .divider,
-                                                            ),
-                                                        itemBuilder:
-                                                            (
-                                                              BuildContext
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: <Widget>[
+                                                  Expanded(
+                                                    child:
+                                                        strips.isEmpty
+                                                            ? _buildEmptySongTimelineState(
                                                               context,
-                                                              int idx,
-                                                            ) => _buildUnifiedMixerAndTimelineRow(
-                                                              strip:
-                                                                  strips[idx],
-                                                              index: idx,
-                                                              isSelected:
-                                                                  widget
-                                                                      .controller
-                                                                      .selectedInstrumentId ==
-                                                                  strips[idx]
-                                                                      .trackId,
-                                                              currentBeat:
-                                                                  currentBeat,
+                                                              timelineTheme,
+                                                            )
+                                                            : ListView.separated(
+                                                              controller:
+                                                                  _effectiveLanesScrollController,
+                                                              padding:
+                                                                  EdgeInsets
+                                                                      .zero,
+                                                              itemCount:
+                                                                  strips.length,
+                                                              separatorBuilder:
+                                                                  (
+                                                                    _,
+                                                                    _,
+                                                                  ) => Divider(
+                                                                    height: 0.8,
+                                                                    thickness:
+                                                                        0.8,
+                                                                    color:
+                                                                        timelineTheme
+                                                                            .divider,
+                                                                  ),
+                                                              itemBuilder:
+                                                                  (
+                                                                    BuildContext
+                                                                    context,
+                                                                    int idx,
+                                                                  ) => _buildUnifiedMixerAndTimelineRow(
+                                                                    strip:
+                                                                        strips[idx],
+                                                                    index: idx,
+                                                                    isSelected:
+                                                                        widget
+                                                                            .controller
+                                                                            .selectedInstrumentId ==
+                                                                        strips[idx]
+                                                                            .trackId,
+                                                                    currentBeat:
+                                                                        currentBeat,
+                                                                  ),
                                                             ),
-                                                      ),
+                                                  ),
+                                                  TimelineHorizontalScrollbar(
+                                                    scrollStartBeat:
+                                                        scrollStartBeat,
+                                                    visibleBeats: visibleBeats,
+                                                    totalBeats:
+                                                        totalTimelineBeats,
+                                                    pxPerBeat: pxPerBeat,
+                                                    leftInset: 8.0,
+                                                    studioTheme: timelineTheme,
+                                                    onScrollBeatChanged:
+                                                        scrollToBeat,
+                                                  ),
+                                                ],
+                                              ),
                                             ),
                                           ],
                                         )
@@ -758,6 +821,15 @@ class CenterArrangementTimelineState extends State<CenterArrangementTimeline> {
                                               height: 0.8,
                                               thickness: 0.8,
                                               color: timelineTheme.divider,
+                                            ),
+                                            TimelineHorizontalScrollbar(
+                                              scrollStartBeat: scrollStartBeat,
+                                              visibleBeats: visibleBeats,
+                                              totalBeats: totalTimelineBeats,
+                                              pxPerBeat: pxPerBeat,
+                                              leftInset: _clipLaneLeftInset,
+                                              studioTheme: timelineTheme,
+                                              onScrollBeatChanged: scrollToBeat,
                                             ),
                                             _buildAddTrackFooterRow(),
                                           ],
@@ -904,152 +976,6 @@ class CenterArrangementTimelineState extends State<CenterArrangementTimeline> {
       cursorY += h + 0.8;
     }
     return (trackId: null, dropBeat: dropBeat, isEmptyLaneSpace: true);
-  }
-
-  Widget _buildEmptySongTimelineState(
-    BuildContext context,
-    StudioThemeData theme,
-  ) {
-    final isLight =
-        theme.mode == StudioThemeMode.abletonLight ||
-        theme.background.computeLuminance() > 0.45;
-    final accent = isLight ? const Color(0xFF0369A1) : AppConstants.accentCyan;
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              'Empty Song',
-              style: TextStyle(
-                fontFamily: AppConstants.uiFontFamily,
-                fontSize: 13.0,
-                fontWeight: FontWeight.w600,
-                color: theme.primaryText,
-                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-              ),
-            ),
-            const SizedBox(height: 4.0),
-            Text(
-              'Add an instrument or import audio files to start building.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: AppConstants.monoFontFamily,
-                fontSize: 10.5,
-                color: theme.secondaryText,
-                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-              ),
-            ),
-            const SizedBox(height: 12.0),
-            Wrap(
-              alignment: WrapAlignment.center,
-              spacing: 8.0,
-              runSpacing: 8.0,
-              children: <Widget>[
-                TonaZeroLatencyTap.ink(
-                  gestureKey: const Key('empty_timeline_add_instrument_btn'),
-                  onTap: () async {
-                    final picked = await InstrumentLibraryPickerDialog.show(
-                      context,
-                      controller: widget.controller,
-                      mode: InstrumentLibraryMode.addTrack,
-                      studioTheme: theme,
-                    );
-                    if (picked != null && mounted) {
-                      applyInstrumentLibrarySelection(
-                        widget.controller,
-                        picked,
-                        mode: InstrumentLibraryMode.addTrack,
-                      );
-                    }
-                  },
-                  borderRadius: BorderRadius.circular(6.0),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 36.0),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14.0,
-                      vertical: 8.0,
-                    ),
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: isLight ? 0.16 : 0.22),
-                      borderRadius: BorderRadius.circular(6.0),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        TonaSvgIcon(
-                          TonaIcon.add,
-                          size: 13.0,
-                          color: accent,
-                          excludeSemantics: true,
-                        ),
-                        const SizedBox(width: 6.0),
-                        Text(
-                          'Add Instrument',
-                          style: TextStyle(
-                            fontFamily: AppConstants.monoFontFamily,
-                            fontSize: 11.0,
-                            fontWeight: FontWeight.w700,
-                            color: accent,
-                            fontFeatures: const <FontFeature>[
-                              FontFeature.tabularFigures(),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                TonaZeroLatencyTap.ink(
-                  gestureKey: const Key('empty_timeline_import_audio_btn'),
-                  onTap:
-                      () => unawaited(
-                        widget.controller.importMultipleAudioStems(),
-                      ),
-                  borderRadius: BorderRadius.circular(6.0),
-                  child: Container(
-                    constraints: const BoxConstraints(minHeight: 36.0),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14.0,
-                      vertical: 8.0,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.interactiveSurface,
-                      borderRadius: BorderRadius.circular(6.0),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        TonaSvgIcon(
-                          TonaIcon.waveform,
-                          size: 13.0,
-                          color: theme.primaryText,
-                          excludeSemantics: true,
-                        ),
-                        const SizedBox(width: 6.0),
-                        Text(
-                          'Import Audio…',
-                          style: TextStyle(
-                            fontFamily: AppConstants.monoFontFamily,
-                            fontSize: 11.0,
-                            fontWeight: FontWeight.w600,
-                            color: theme.primaryText,
-                            fontFeatures: const <FontFeature>[
-                              FontFeature.tabularFigures(),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
   }
 
   void _updateDropHoverFromGlobalOffset(

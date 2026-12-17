@@ -25,7 +25,7 @@ Technical documentation for **Tondaw** ([`tona/`](../tona/README.md)), **TonaRac
 
 ## Repository Layout
 
-- **`crates/tonband` (`tonband`) & `crates/tonband-macros` (`tonband-macros`)**: Real-time and `no_std`-compatible modular DSP graph, 159 built-in DSP modules (including `NeuralAmp` `.nam` v0.5–v0.7 amp modeling), `EmbeddedModularGraph`, and `#[audio_node]` / `#[derive(ParamEnum)]` proc macros.
+- **`crates/tonband` (`tonband`) & `crates/tonband-macros` (`tonband-macros`)**: Real-time and `no_std`-compatible modular DSP graph, 160 built-in DSP modules (including `NeuralAmp` `.nam` v0.5–v0.7 amp modeling), `EmbeddedModularGraph`, and `#[audio_node]` / `#[derive(ParamEnum)]` proc macros.
 - **`crates/tonalang` (`tonalang`) & `crates/tona-video` (`tona-video`)**: Tona compiler, formatter (`tona-fmt`), offline renderer (`tona-render`), stem analyzer (`tona-measure`), opt-in test runner (`tona_test`, `--features dev-tools`), opt-in `axum` server (`tona-server`), and GPU compute video renderer.
 - **`crates/tonband-wasm` (`tonband-wasm`) & `src/sdk/`**: Dual Node.js + Browser WebAssembly SDK published to npm as `tonband` (with `tonband/worklet` and `tonband/wasm`).
 - **`crates/tonarack`, `crates/vut`, `crates/vut-core`, `crates/vut-derive`, `crates/vut-audio`, `crates/tonarack-common`, `crates/tonarack-vut`**: Bevy visual modular synthesizer (desktop, WebGL2 browser, and VST3/CLAP plugin) and cross-platform declarative UI toolkit.

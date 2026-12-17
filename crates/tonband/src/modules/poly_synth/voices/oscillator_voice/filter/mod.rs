@@ -836,7 +836,7 @@ impl OscillatorVoice {
         );
         if next_2x || self.oversample_gate_state == OversampleGateState::Rate2x {
             self.filter_and_saturate_block_8_mono(&mut osc_arr, fc_lanes, current_timbre);
-            return f32x8::new(osc_arr);
+            return f32x8::from_array(osc_arr);
         }
         Self::filter_channel_block_8_1x(
             &mut self.svf_state,
@@ -853,9 +853,9 @@ impl OscillatorVoice {
         );
         let (drive, makeup) = Self::saturation_curve(self.waveform, self.unison, current_timbre);
         let (in_headroom, out_comp) = Self::saturation_headroom_pair(self.waveform);
-        let out =
-            crate::dsp::soft_clip_vec(f32x8::new(osc_arr) * f32x8::splat(drive * in_headroom))
-                * f32x8::splat(out_comp * makeup);
+        let out = crate::dsp::soft_clip_vec(
+            f32x8::from_array(osc_arr) * f32x8::splat(drive * in_headroom),
+        ) * f32x8::splat(out_comp * makeup);
         self.prev_filter_output = out.as_array()[7];
         self.oversample_gate_state = OversampleGateState::Rate1x;
         out

@@ -624,6 +624,24 @@ class ArrangerViewModel extends ChangeNotifier {
     scrollToBeat(_scrollStartBeat + deltaBeats, userInitiated: userInitiated);
   }
 
+  /// Ensures [targetBeat] is visible inside [viewportBeats], scrolling horizontally
+  /// when keyboard navigation (`ArrowLeft`/`ArrowRight`/`Home`) moves off-screen.
+  void ensureBeatVisible(double targetBeat, {double viewportBeats = 32.0}) {
+    final safeViewport = math.max(4.0, viewportBeats);
+    final safeBeat = math.max(0.0, targetBeat);
+    if (safeBeat < _scrollStartBeat) {
+      scrollToBeat(
+        math.max(0.0, safeBeat - safeViewport * 0.1),
+        userInitiated: false,
+      );
+    } else if (safeBeat > _scrollStartBeat + safeViewport * 0.92) {
+      scrollToBeat(
+        math.max(0.0, safeBeat - safeViewport * 0.8),
+        userInitiated: false,
+      );
+    }
+  }
+
   void setVerticalTrackScrollOffset(double offset) {
     final clamped = math.max(0.0, offset);
     if (_verticalTrackScrollOffset != clamped) {

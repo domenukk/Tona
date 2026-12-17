@@ -203,7 +203,7 @@ fn eval_wavenet_gate_scalar<const USE_FMA: bool>(gate: f32, filt: f32) -> f32 {
 fn load_f32x8(slice: &[f32], offset: usize) -> wide::f32x8 {
     let mut arr = [0.0_f32; SIMD_LANES];
     arr.copy_from_slice(&slice[offset..offset + SIMD_LANES]);
-    wide::f32x8::new(arr)
+    wide::f32x8::from_array(arr)
 }
 
 fn wavenet_gated_act_tc_wide(

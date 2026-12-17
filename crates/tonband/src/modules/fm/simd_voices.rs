@@ -123,10 +123,10 @@ fn step_hiir_down_and_svf_stereo_simd8(
     sum_1: f32x8,
     lane_mask: CmpMask,
 ) -> (f32, f32) {
-    const HALF_VEC: f32x8 = f32x8::new([0.5; SIMD_VOICE_LANES]);
-    const TWO_VEC: f32x8 = f32x8::new([2.0; SIMD_VOICE_LANES]);
-    const MIN_SVF: f32x8 = f32x8::new([-LITE_SVF_STATE_LIMIT; SIMD_VOICE_LANES]);
-    const MAX_SVF: f32x8 = f32x8::new([LITE_SVF_STATE_LIMIT; SIMD_VOICE_LANES]);
+    const HALF_VEC: f32x8 = f32x8::from_array([0.5; SIMD_VOICE_LANES]);
+    const TWO_VEC: f32x8 = f32x8::from_array([2.0; SIMD_VOICE_LANES]);
+    const MIN_SVF: f32x8 = f32x8::from_array([-LITE_SVF_STATE_LIMIT; SIMD_VOICE_LANES]);
+    const MAX_SVF: f32x8 = f32x8::from_array([LITE_SVF_STATE_LIMIT; SIMD_VOICE_LANES]);
 
     let y0 = step_allpass_4_simd8(sum_1, &HIIR_2X_CAUER4_COEFFS_A0, &mut post.dn_a0);
     let y1 = step_allpass_4_simd8(sum_0, &HIIR_2X_CAUER4_COEFFS_A1, &mut post.dn_a1);
@@ -281,14 +281,14 @@ fn eval_single_op_simd8(
 
     let out = if audible.any() {
         let unit_phase = if batch_len == SIMD_VOICE_LANES {
-            f32x8::new(phase_u64_lanes.map(crate::fast_math::phase_u64_to_unit_f32))
+            f32x8::from_array(phase_u64_lanes.map(crate::fast_math::phase_u64_to_unit_f32))
         } else {
             let mut unit_phase_arr = [0.0_f32; SIMD_VOICE_LANES];
             for lane in 0..batch_len {
                 unit_phase_arr[lane] =
                     crate::fast_math::phase_u64_to_unit_f32(phase_u64_lanes[lane]);
             }
-            f32x8::new(unit_phase_arr)
+            f32x8::from_array(unit_phase_arr)
         };
         let mut mod_sum = f32x8::ZERO;
         if mat[0] != 0.0 {
@@ -433,16 +433,16 @@ impl FusedPostFilterSimd8 {
         }
 
         Some(Self {
-            dn_a0: dn_a0_arr.map(f32x8::new),
-            dn_a1: dn_a1_arr.map(f32x8::new),
-            svf_ic1: f32x8::new(ic1),
-            svf_ic2: f32x8::new(ic2),
-            svf_a1: f32x8::new(a1),
-            svf_a2: f32x8::new(a2),
-            svf_a3: f32x8::new(a3),
-            vel_gain: f32x8::new(vel_gain),
-            pan_l: f32x8::new(pan_l),
-            pan_r: f32x8::new(pan_r),
+            dn_a0: dn_a0_arr.map(f32x8::from_array),
+            dn_a1: dn_a1_arr.map(f32x8::from_array),
+            svf_ic1: f32x8::from_array(ic1),
+            svf_ic2: f32x8::from_array(ic2),
+            svf_a1: f32x8::from_array(a1),
+            svf_a2: f32x8::from_array(a2),
+            svf_a3: f32x8::from_array(a3),
+            vel_gain: f32x8::from_array(vel_gain),
+            pan_l: f32x8::from_array(pan_l),
+            pan_r: f32x8::from_array(pan_r),
         })
     }
 
@@ -518,17 +518,17 @@ impl FmSynthNode {
             }
         }
 
-        let static_incs = static_inc_arr.map(f32x8::new);
+        let static_incs = static_inc_arr.map(f32x8::from_array);
         let static_derived = static_incs.map(precompute_inc_derived_simd8);
-        let lane_cmp = f32x8::new(mask_arr).simd_gt(f32x8::ZERO);
+        let lane_cmp = f32x8::from_array(mask_arr).simd_gt(f32x8::ZERO);
         let state = SimdBatchState {
             op_phase_u64,
-            cross_fb: cross_fb_arr.map(f32x8::new),
-            fb_storage: fb_stor_arr.map(f32x8::new),
-            fb_prev: fb_prev_arr.map(f32x8::new),
-            fb_hist2: fb_h2_arr.map(f32x8::new),
-            fb_hist3: fb_h3_arr.map(f32x8::new),
-            phase_mod_lp: mod_lp_arr.map(f32x8::new),
+            cross_fb: cross_fb_arr.map(f32x8::from_array),
+            fb_storage: fb_stor_arr.map(f32x8::from_array),
+            fb_prev: fb_prev_arr.map(f32x8::from_array),
+            fb_hist2: fb_h2_arr.map(f32x8::from_array),
+            fb_hist3: fb_h3_arr.map(f32x8::from_array),
+            phase_mod_lp: mod_lp_arr.map(f32x8::from_array),
             op_levels_vec,
             op_ratios_arr: ratios_arr,
             op_offsets_arr: offsets_arr,
@@ -537,7 +537,7 @@ impl FmSynthNode {
             static_nyq_ok: static_derived.map(|d| d.0),
             static_carson_headroom: static_derived.map(|d| d.1),
             static_quarter_fb_taper: static_derived.map(|d| d.2),
-            base_fm_depth: f32x8::new(fm_depth_arr),
+            base_fm_depth: f32x8::from_array(fm_depth_arr),
             current_freqs,
             base_freqs,
             inv_2x_sr: setups[0].inv_2x_sample_rate,
@@ -611,7 +611,7 @@ impl FmSynthNode {
             }
             let level_v = op_levels_vec[k];
             for t in 0..sub_len {
-                let ev = f32x8::new(per_lane_time[t]);
+                let ev = f32x8::from_array(per_lane_time[t]);
                 if k == 0 {
                     env0_frames[t] = ev;
                 }
@@ -669,7 +669,9 @@ impl FmSynthNode {
                 incs_f32[k][lane] = f[k];
             }
         }
-        let dyn_derived = incs_f32.map(f32x8::new).map(precompute_inc_derived_simd8);
+        let dyn_derived = incs_f32
+            .map(f32x8::from_array)
+            .map(precompute_inc_derived_simd8);
         (incs_u64, dyn_derived)
     }
 
@@ -710,7 +712,7 @@ impl FmSynthNode {
                 }
                 let mut unit_phases: [f32x8; NUM_OPS] = core::array::from_fn(|k| {
                     if state.op_active[k] {
-                        f32x8::new(
+                        f32x8::from_array(
                             state.op_phase_u64[k].map(crate::fast_math::phase_u64_to_unit_f32),
                         )
                     } else {

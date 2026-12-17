@@ -508,25 +508,8 @@ def _apply_digital_artifact_checks(
     if report.peak_dbfs <= sig.NO_SIGNAL_DBFS:
         report.true_peak_dbtp = sig.NO_SIGNAL_DBFS
         return
-    if not HAS_SCIPY:
-        if HAS_NUMPY:
-            tp_db = round(sig.true_peak_dbtp_numpy(channels_data), sig.DB_DECIMALS)
-            report.true_peak_dbtp = tp_db
-            if tp_db > 0.0:
-                report.defects.append(
-                    _note(
-                        DefectKind.TRUE_PEAK,
-                        f"{tp_db:.2f} dBTP inter-sample peak clips in the DAC",
-                    )
-                )
-            elif tp_db > -1.0:
-                report.advisories.append(
-                    _note(
-                        AdvisoryKind.ARTIFACT,
-                        f"true peak {tp_db:.2f} dBTP leaves under 1 dB of codec headroom",
-                    )
-                )
-        msg = "digital artifact checks skipped: numpy/scipy not installed"
+    if not HAS_NUMPY:
+        msg = "digital artifact checks skipped: numpy not installed"
         report.advisories.append(_note(AdvisoryKind.ARTIFACT, msg))
         return
     import digital_artifacts as da

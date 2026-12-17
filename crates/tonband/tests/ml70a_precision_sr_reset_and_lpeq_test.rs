@@ -358,7 +358,7 @@ fn test_ml70a_p0_3_fast_sin_cos_large_phase_nonfinite_and_simd_precision() {
         fast_sin_norm(PHASE_2P21_QUARTER)
     );
 
-    let nonfinite_vec = fast_sin_norm_f32x8(f32x8::new([
+    let nonfinite_vec = fast_sin_norm_f32x8(f32x8::from_array([
         f32::INFINITY,
         f32::NEG_INFINITY,
         f32::NAN,
@@ -384,7 +384,7 @@ fn test_ml70a_p0_3_fast_sin_cos_large_phase_nonfinite_and_simd_precision() {
         for (j, slot) in pts.iter_mut().enumerate() {
             *slot = base + (j as f32) * 0.0017;
         }
-        let simd_out: [f32; 8] = fast_sin_norm_f32x8(f32x8::new(pts)).into();
+        let simd_out: [f32; 8] = fast_sin_norm_f32x8(f32x8::from_array(pts)).into();
         for j in 0..8 {
             let ref_v = (core::f64::consts::TAU * f64::from(pts[j])).sin() as f32;
             let sc_v = fast_sin_norm(pts[j]);
@@ -526,7 +526,7 @@ fn test_ml70a_p0_5_p1_5_p2_1_osc_drift_tanh_softclip_zdf_and_fast_math() {
         fast_tanh_f64(f64::NAN)
     );
 
-    let sc_vec: [f32; 8] = soft_clip_vec(f32x8::new([
+    let sc_vec: [f32; 8] = soft_clip_vec(f32x8::from_array([
         f32::INFINITY,
         f32::NEG_INFINITY,
         f32::NAN,
@@ -556,7 +556,7 @@ fn test_ml70a_p0_5_p1_5_p2_1_osc_drift_tanh_softclip_zdf_and_fast_math() {
         let y0_ref = scalar_lane0.process_sample(x0, &coeffs, LadderMode::LowPass24);
         let y_simd: [f32; 8] = simd_ladder
             .process_sample(
-                f32x8::new([x0, x1, -x1, 0.0, x0, 2.5, -2.5, 0.1]),
+                f32x8::from_array([x0, x1, -x1, 0.0, x0, 2.5, -2.5, 0.1]),
                 &coeffs,
                 LadderMode::LowPass24,
             )
@@ -565,7 +565,7 @@ fn test_ml70a_p0_5_p1_5_p2_1_osc_drift_tanh_softclip_zdf_and_fast_math() {
     }
     let nf_y: [f32; 8] = simd_ladder
         .process_sample(
-            f32x8::new([
+            f32x8::from_array([
                 f32::NAN,
                 f32::INFINITY,
                 f32::NEG_INFINITY,
@@ -591,7 +591,7 @@ fn test_ml70a_p0_5_p1_5_p2_1_osc_drift_tanh_softclip_zdf_and_fast_math() {
         fast_reciprocal(1.0e-40) == f32::INFINITY && fast_reciprocal(-1.0e-40) == f32::NEG_INFINITY
     );
 
-    let fc_v = f32x8::new([
+    let fc_v = f32x8::from_array([
         55.0, 220.0, 880.0, 3_520.0, 8_000.0, 14_000.0, 18_000.0, 22_000.0,
     ]);
     let tan_v: [f32; 8] = fast_tan_for_filter_f32x8(fc_v, 1.0 / 48_000.0).into();

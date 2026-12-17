@@ -11,149 +11,7 @@ import '../../core/widgets/tona_zero_latency_tap.dart';
 import '../preferences/theme_manager.dart';
 import 'ai_diff_card.dart';
 
-bool _isLightCoProducerTheme(StudioThemeData t) =>
-    t.mode == StudioThemeMode.abletonLight ||
-    t.background.computeLuminance() > 0.45;
-
-const BoxDecoration _kCoProducerClearBadgeDeco = BoxDecoration(
-  color: Colors.transparent,
-  borderRadius: BorderRadius.all(Radius.circular(5.0)),
-  border: Border.fromBorderSide(
-    BorderSide(color: Colors.transparent, width: 0.8),
-  ),
-);
-
-TextStyle _coProducerMonoStyle(
-  Color color, {
-  double fontSize = 10.0,
-  double? height = 1.0,
-  FontWeight? fontWeight,
-}) => TextStyle(
-  fontFamily: AppConstants.monoFontFamily,
-  fontSize: fontSize,
-  height: height,
-  fontWeight: fontWeight,
-  fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
-  color: color,
-);
-
-/// Formats raw snake_case agent tool names and JSON arguments into concise
-/// human-readable activity labels without leaking internal tool slugs or JSON.
-String formatAgentToolTraceLabel(
-  String rawToolName, [
-  String argumentsJson = '',
-]) {
-  String? targetHint;
-  final trimmedArgs = argumentsJson.trim();
-  if (trimmedArgs.startsWith('{') && trimmedArgs.endsWith('}')) {
-    try {
-      final Object? decoded = jsonDecode(trimmedArgs);
-      if (decoded is Map<String, dynamic>) {
-        for (final String key in const <String>[
-          'track_id',
-          'track',
-          'section',
-          'file_path',
-          'path',
-          'param',
-          'parameter',
-        ]) {
-          final Object? val = decoded[key];
-          if (val is String && val.trim().isNotEmpty && val.length <= 24) {
-            targetHint = val.trim().split('/').last;
-            break;
-          }
-        }
-      }
-    } on FormatException {
-      targetHint = null;
-    }
-  }
-  final cleanTool = rawToolName.trim().toLowerCase();
-  if (cleanTool == 'apply_span_patch' ||
-      cleanTool == 'patch_pattern' ||
-      cleanTool == 'update_pattern' ||
-      cleanTool == 'edit_pattern') {
-    return targetHint != null ? 'Edited $targetHint' : 'Edited pattern';
-  }
-  if (cleanTool == 'get_arrangement_and_mix_summary' ||
-      cleanTool == 'check_mix_headroom' ||
-      cleanTool == 'analyze_mix' ||
-      cleanTool == 'inspect_mix' ||
-      cleanTool == 'measure_lufs') {
-    return 'Checked mix headroom';
-  }
-  if (cleanTool == 'listen_workspace_audio' ||
-      cleanTool == 'listen_audio' ||
-      cleanTool == 'audition_mix') {
-    return 'Listened to mix';
-  }
-  if (cleanTool == 'edit_workspace_file' ||
-      cleanTool == 'write_workspace_file') {
-    return targetHint != null ? 'Edited $targetHint' : 'Edited project code';
-  }
-  if (cleanTool == 'read_workspace_file' || cleanTool == 'read_file') {
-    return targetHint != null ? 'Read $targetHint' : 'Read project code';
-  }
-  if (cleanTool == 'set_parameter' || cleanTool == 'set_device_param') {
-    return targetHint != null ? 'Adjusted $targetHint' : 'Adjusted parameter';
-  }
-  final parts =
-      cleanTool
-          .replaceAll('-', '_')
-          .split('_')
-          .where((String p) => p.isNotEmpty)
-          .toList();
-  if (parts.isEmpty) return 'Completed step';
-  final leadVerb = switch (parts.first) {
-    'get' || 'inspect' || 'check' || 'analyze' || 'measure' => 'Checked',
-    'apply' || 'edit' || 'update' || 'patch' || 'modify' => 'Edited',
-    'add' || 'insert' || 'create' || 'spawn' => 'Added',
-    'delete' || 'remove' || 'clear' => 'Removed',
-    'listen' || 'audition' => 'Listened to',
-    'render' || 'export' => 'Rendered',
-    'set' || 'adjust' => 'Adjusted',
-    _ => '${parts.first[0].toUpperCase()}${parts.first.substring(1)}',
-  };
-  final rest = parts
-      .skip(1)
-      .where((String w) => w != 'span' && w != 'workspace' && w != 'json')
-      .join(' ');
-  if (rest.isEmpty) {
-    return targetHint != null ? '$leadVerb $targetHint' : leadVerb;
-  }
-  return '$leadVerb $rest';
-}
-
-StudioThemeData _resolveCoProducerTheme(
-  BuildContext context, {
-  StudioThemeData? controllerTheme,
-}) {
-  final scope = StudioThemeScope.maybeOf(context);
-  final scopeMgrTheme = scope?.themeManager?.theme;
-  final rawScopeTheme = scope?.theme;
-  final scopedTheme =
-      (scopeMgrTheme != null &&
-              (scopeMgrTheme.mode == StudioThemeMode.abletonLight ||
-                  scopeMgrTheme.background.computeLuminance() > 0.45 ||
-                  (rawScopeTheme != null &&
-                      rawScopeTheme.background.computeLuminance() <= 0.45)))
-          ? scopeMgrTheme
-          : (rawScopeTheme ?? scopeMgrTheme);
-  if (controllerTheme == null) {
-    return scopedTheme ?? StudioThemeData.nordicObsidian;
-  }
-  if (!_isLightCoProducerTheme(controllerTheme) &&
-      scopedTheme != null &&
-      (_isLightCoProducerTheme(scopedTheme) ||
-          scopedTheme.mode != controllerTheme.mode)) {
-    return scopedTheme;
-  }
-  if (scopeMgrTheme != null && _isLightCoProducerTheme(scopeMgrTheme)) {
-    return scopeMgrTheme;
-  }
-  return controllerTheme;
-}
+part 'ai_co_producer_turn_card_part.dart';
 
 /// `md-tmpl` + `#[llm_tool]` + `agy-bridge` AI Co-Producer Drawer (`VS.6.5`).
 class AiCoProducerDrawer extends StatefulWidget {
@@ -679,147 +537,153 @@ class _AiCoProducerDrawerState extends State<AiCoProducerDrawer> {
                   ),
                 ],
                 const SizedBox(height: 8.0),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: SizedBox(
-                        height: 36.0,
-                        child: StudioTextInputRegion(
-                          child: TextField(
-                            key: AppConstants.coProducerPromptFieldKey,
-                            controller: _promptController,
-                            selectionControls: EmptyTextSelectionControls(),
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              color: studioTheme.primaryText,
-                              fontFeatures: const <FontFeature>[
-                                FontFeature.tabularFigures(),
-                              ],
+                Builder(
+                  builder: (BuildContext context) {
+                    void submitPrompt() {
+                      final prompt = _promptController.text.trim();
+                      if (prompt.isEmpty || widget.controller.agentBusy) return;
+                      _promptController.clear();
+                      widget.controller.runCoProducerAgent(prompt);
+                      setState(() {});
+                    }
+
+                    return Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: SizedBox(
+                            height: 36.0,
+                            child: StudioTextInputRegion(
+                              child: TextField(
+                                key: AppConstants.coProducerPromptFieldKey,
+                                controller: _promptController,
+                                selectionControls: EmptyTextSelectionControls(),
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  color: studioTheme.primaryText,
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: 'Prompt...',
+                                  hintStyle: TextStyle(
+                                    fontSize: 12.0,
+                                    color: studioTheme.mutedText,
+                                    fontFeatures: const <FontFeature>[
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: studioTheme.card,
+                                  contentPadding: const EdgeInsets.symmetric(
+                                    horizontal: 10.0,
+                                    vertical: 9.0,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(5.0),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  enabledBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(5.0),
+                                    borderSide: BorderSide.none,
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(5.0),
+                                    borderSide: BorderSide(
+                                      color: activeCyan.withValues(alpha: 0.55),
+                                      width: 0.8,
+                                    ),
+                                  ),
+                                ),
+                                onSubmitted: (_) => submitPrompt(),
+                              ),
                             ),
-                            decoration: InputDecoration(
-                              hintText: 'Prompt...',
-                              hintStyle: TextStyle(
-                                fontSize: 12.0,
-                                color: studioTheme.mutedText,
+                          ),
+                        ),
+                        const SizedBox(width: 8.0),
+                        if (widget.controller.agentBusy) ...<Widget>[
+                          TextButton(
+                            key: const Key('agent_stop_turn_button'),
+                            style: TextButton.styleFrom(
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              visualDensity: VisualDensity.compact,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(5.0),
+                              ),
+                            ),
+                            onPressed: () {
+                              unawaited(
+                                widget.controller
+                                    .cancelActiveAgentTurnWithServer(),
+                              );
+                              setState(() {});
+                            },
+                            child: Text(
+                              'Stop',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                height: 1.0,
+                                fontWeight: FontWeight.w700,
+                                color: activeRose,
                                 fontFeatures: const <FontFeature>[
                                   FontFeature.tabularFigures(),
                                 ],
                               ),
-                              isDense: true,
-                              filled: true,
-                              fillColor: studioTheme.card,
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 10.0,
-                                vertical: 9.0,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(5.0),
-                                borderSide: BorderSide.none,
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(5.0),
-                                borderSide: BorderSide.none,
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(5.0),
-                                borderSide: BorderSide(
-                                  color: activeCyan.withValues(alpha: 0.55),
-                                  width: 0.8,
+                            ),
+                          ),
+                          const SizedBox(width: 4.0),
+                        ],
+                        Semantics(
+                          button: true,
+                          enabled: !widget.controller.agentBusy,
+                          label: 'Send Prompt',
+                          onTap:
+                              widget.controller.agentBusy ? null : submitPrompt,
+                          child: Tooltip(
+                            message: 'Send Prompt',
+                            excludeFromSemantics: true,
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: Material(
+                                color: Colors.transparent,
+                                child: InkWell(
+                                  key: AppConstants.coProducerSendButtonKey,
+                                  onTap:
+                                      widget.controller.agentBusy
+                                          ? null
+                                          : submitPrompt,
+                                  borderRadius: BorderRadius.circular(5.0),
+                                  child: Container(
+                                    height: 36.0,
+                                    width: 38.0,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: activeCyan,
+                                      borderRadius: BorderRadius.circular(5.0),
+                                      border: Border.all(
+                                        color: activeCyan,
+                                        width: 0.8,
+                                      ),
+                                    ),
+                                    child: TonaSvgIcon(
+                                      TonaIcon.send,
+                                      size: 15.0,
+                                      color:
+                                          isLightMode
+                                              ? Colors.white
+                                              : AppConstants
+                                                  .workbenchBackground,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                            onSubmitted: (String val) {
-                              final prompt = val.trim();
-                              if (prompt.isNotEmpty &&
-                                  !widget.controller.agentBusy) {
-                                _promptController.clear();
-                                widget.controller.runCoProducerAgent(prompt);
-                                setState(() {});
-                              }
-                            },
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8.0),
-                    if (widget.controller.agentBusy) ...<Widget>[
-                      TextButton(
-                        key: const Key('agent_stop_turn_button'),
-                        style: TextButton.styleFrom(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          visualDensity: VisualDensity.compact,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(5.0),
-                          ),
-                        ),
-                        onPressed: () {
-                          unawaited(
-                            widget.controller.cancelActiveAgentTurnWithServer(),
-                          );
-                          setState(() {});
-                        },
-                        child: Text(
-                          'Stop',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            height: 1.0,
-                            fontWeight: FontWeight.w700,
-                            color: activeRose,
-                            fontFeatures: const <FontFeature>[
-                              FontFeature.tabularFigures(),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4.0),
-                    ],
-                    Tooltip(
-                      message: 'Send Prompt',
-                      child: MouseRegion(
-                        cursor: SystemMouseCursors.click,
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            key: AppConstants.coProducerSendButtonKey,
-                            onTap:
-                                widget.controller.agentBusy
-                                    ? null
-                                    : () {
-                                      final prompt =
-                                          _promptController.text.trim();
-                                      if (prompt.isEmpty) return;
-                                      _promptController.clear();
-                                      widget.controller.runCoProducerAgent(
-                                        prompt,
-                                      );
-                                    },
-                            borderRadius: BorderRadius.circular(5.0),
-                            child: Container(
-                              height: 36.0,
-                              width: 38.0,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: activeCyan,
-                                borderRadius: BorderRadius.circular(5.0),
-                                border: Border.all(
-                                  color: activeCyan,
-                                  width: 0.8,
-                                ),
-                              ),
-                              child: TonaSvgIcon(
-                                TonaIcon.send,
-                                size: 15.0,
-                                color:
-                                    isLightMode
-                                        ? Colors.white
-                                        : AppConstants.workbenchBackground,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+                      ],
+                    );
+                  },
                 ),
               ],
             ),
@@ -874,16 +738,14 @@ class _AiCoProducerDrawerState extends State<AiCoProducerDrawer> {
                   decoration: BoxDecoration(
                     color:
                         current == orderedModes[i]
-                            ? activeCyan.withValues(alpha: 0.16)
+                            ? activeCyan.withValues(
+                              alpha:
+                                  _isLightCoProducerTheme(studioTheme)
+                                      ? 0.16
+                                      : 0.20,
+                            )
                             : studioTheme.card,
                     borderRadius: BorderRadius.circular(5.0),
-                    border:
-                        current == orderedModes[i]
-                            ? Border.all(
-                              color: activeCyan.withValues(alpha: 0.72),
-                              width: 0.8,
-                            )
-                            : null,
                   ),
                   child: Text(
                     _taskModePillLabel(orderedModes[i]),
@@ -998,198 +860,6 @@ class _AiCoProducerDrawerState extends State<AiCoProducerDrawer> {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _AgentTurnCard extends StatelessWidget {
-  const _AgentTurnCard({
-    required this.turn,
-    required this.turnIndex,
-    required this.isDuplicatePrompt,
-    this.latestDiffAnchorKey,
-    this.controller,
-    this.onReusePrompt,
-  });
-  final AgentChatTurn turn;
-  final int turnIndex;
-  final bool isDuplicatePrompt;
-  final Key? latestDiffAnchorKey;
-  final TonaStudioController? controller;
-  final ValueChanged<String>? onReusePrompt;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: Listenable.merge(<Listenable?>[
-        StudioThemeScope.maybeOf(context)?.themeManager,
-        controller?.themeManager,
-      ]),
-      builder: (BuildContext context, _) {
-        final studioTheme = _resolveCoProducerTheme(
-          context,
-          controllerTheme: controller?.themeManager.theme,
-        );
-        final isLightMode = _isLightCoProducerTheme(studioTheme);
-        final keyId =
-            isDuplicatePrompt
-                ? '${turn.prompt.hashCode}_$turnIndex'
-                : '${turn.prompt.hashCode}';
-        final reuseCb =
-            onReusePrompt != null
-                ? () => onReusePrompt?.call(turn.prompt)
-                : null;
-        final proposedCode = turn.proposedCode;
-        final ctrl = controller;
-        return Container(
-          key: Key('agent_turn_card_$keyId'),
-          padding: const EdgeInsets.all(10.0),
-          decoration: _kCoProducerClearBadgeDeco,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onDoubleTap: reuseCb,
-                        child: Container(
-                          key: Key('agent_turn_prompt_badge_$keyId'),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6.0,
-                            vertical: 4.0,
-                          ),
-                          decoration: _kCoProducerClearBadgeDeco,
-                          child: Center(
-                            widthFactor: 1.0,
-                            child: Text(
-                              turn.prompt,
-                              style: _coProducerMonoStyle(
-                                isLightMode
-                                    ? const Color(0xFF92400E)
-                                    : AppConstants.accentAmber,
-                                height: 1.25,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6.0),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onDoubleTap: reuseCb,
-                    child: Container(
-                      key: Key('agent_turn_model_badge_$keyId'),
-                      height: 18.0,
-                      padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                      decoration: _kCoProducerClearBadgeDeco,
-                      child: Center(
-                        widthFactor: 1.0,
-                        child: Text(
-                          turn.model,
-                          style: _coProducerMonoStyle(studioTheme.mutedText),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6.0),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onDoubleTap: reuseCb,
-                child: Container(
-                  key: Key('agent_turn_reply_badge_$keyId'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7.0,
-                    vertical: 5.0,
-                  ),
-                  decoration: _kCoProducerClearBadgeDeco,
-                  child: Center(
-                    widthFactor: 1.0,
-                    child: Text(
-                      turn.reply.isEmpty ? 'Done.' : turn.reply,
-                      style: _coProducerMonoStyle(
-                        studioTheme.primaryText,
-                        fontSize: 11.5,
-                        height: 1.35,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              if (proposedCode != null &&
-                  proposedCode.trim().isNotEmpty &&
-                  ctrl != null) ...<Widget>[
-                const SizedBox(height: 6.0),
-                KeyedSubtree(
-                  key: latestDiffAnchorKey,
-                  child: ProposedAgentDiffCard(
-                    patch: ctrl.resolveTurnAgentPatch(
-                      patchId: 'patch_$keyId',
-                      formattedSource: proposedCode,
-                      explanation: turn.reply,
-                    ),
-                    controller: ctrl,
-                    compact: true,
-                  ),
-                ),
-              ],
-              if (turn.toolTrace.isNotEmpty) ...<Widget>[
-                const SizedBox(height: 8.0),
-                for (int tIdx = 0; tIdx < turn.toolTrace.length; tIdx++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 3.0),
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onDoubleTap: reuseCb,
-                      child: Container(
-                        key: Key(
-                          turn.toolTrace
-                                  .take(tIdx)
-                                  .any(
-                                    (t) =>
-                                        t.toolName ==
-                                        turn.toolTrace[tIdx].toolName,
-                                  )
-                              ? 'agent_turn_trace_badge_${keyId}_${turn.toolTrace[tIdx].toolName}_$tIdx'
-                              : 'agent_turn_trace_badge_${keyId}_${turn.toolTrace[tIdx].toolName}',
-                        ),
-                        height: 18.0,
-                        padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                        decoration: _kCoProducerClearBadgeDeco,
-                        child: Center(
-                          widthFactor: 1.0,
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              Flexible(
-                                child: Text(
-                                  '• ${formatAgentToolTraceLabel(turn.toolTrace[tIdx].toolName, turn.toolTrace[tIdx].argumentsJson)}',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: _coProducerMonoStyle(
-                                    studioTheme.secondaryText,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ],
-          ),
-        );
-      },
     );
   }
 }

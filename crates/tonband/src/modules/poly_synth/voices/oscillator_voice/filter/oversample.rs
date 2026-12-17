@@ -637,7 +637,7 @@ fn saturate_block_8_1x(arr: &mut [f32; 8], spec: ChannelFilterSpec) {
     let sat_out = out_comp * makeup;
     #[cfg(all(feature = "simd", not(feature = "embedded-dsp")))]
     {
-        *arr = (crate::dsp::soft_clip_vec(f32x8::new(*arr) * f32x8::splat(sat_in))
+        *arr = (crate::dsp::soft_clip_vec(f32x8::from_array(*arr) * f32x8::splat(sat_in))
             * f32x8::splat(sat_out))
         .to_array();
     }

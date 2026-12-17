@@ -483,7 +483,7 @@ fn resolve_linux_rt_priority() -> i32 {
         && limit.rlim_cur > 0
         && limit.rlim_cur != libc::RLIM_INFINITY
     {
-        let capped = (limit.rlim_cur.min(i32::MAX as u64)) as i32;
+        let capped = (limit.rlim_cur.min(i32::MAX as libc::rlim_t)) as i32;
         target = target.min(capped.max(min_prio.max(1)));
     }
     target

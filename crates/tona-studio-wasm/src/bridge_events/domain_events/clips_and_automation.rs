@@ -451,6 +451,16 @@ impl WasmStudioWorker {
             "group_tracks_into_folder_bus" => {
                 Some(self.handle_group_tracks_into_folder_bus(ev, code, lens))
             }
+            "ungroup_folder_bus" => Some(self.handle_ungroup_folder_bus(ev, code, lens)),
+            "remove_track_from_folder_bus" => {
+                Some(self.handle_remove_track_from_folder_bus(ev, code, lens))
+            }
+            "set_tracks_color" => Some(self.handle_set_tracks_color(ev, code, lens)),
+            "delete_tracks" => Some(self.handle_delete_tracks(ev, code, lens)),
+            "unmute_all_tracks" => Some(self.handle_unmute_all_tracks(code)),
+            "create_section_variation" => {
+                Some(self.handle_create_section_variation(ev, code, lens))
+            }
             "freeze_track" => Some(self.handle_freeze_track(ev, code, lens)),
             "unfreeze_track" => Some(self.handle_unfreeze_track(ev, code, lens)),
             "upsert_meter_change" => Some(self.handle_upsert_meter_change(ev, code, lens)),
@@ -621,6 +631,171 @@ impl WasmStudioWorker {
             bus_name,
             &child_refs,
         ) {
+            Ok(res) => self.apply_mutated_code(res.new_source),
+            Err(message) => (crate::wasm_dtos::error_response_val(message), false),
+        }
+    }
+
+    fn handle_ungroup_folder_bus(
+        &mut self,
+        ev: &serde_json::Value,
+        code: &str,
+        lens: &tonalang::lens::TonaDocumentLens,
+    ) -> (serde_json::Value, bool) {
+        let raw = ev
+            .get("bus_id")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .trim();
+        let resolved;
+        let target = if !raw.is_empty() && raw.bytes().all(|b| b.is_ascii_digit()) {
+            resolved = resolve_script_track_ident(raw, lens, &self.core.state().tracks);
+            resolved.trim()
+        } else {
+            raw
+        };
+        match tonalang::lens::ungroup_folder_bus_in_source(code, target) {
+            Ok(res) => self.apply_mutated_code(res.new_source),
+            Err(message) => (crate::wasm_dtos::error_response_val(message), false),
+        }
+    }
+
+    fn handle_remove_track_from_folder_bus(
+        &mut self,
+        ev: &serde_json::Value,
+        code: &str,
+        lens: &tonalang::lens::TonaDocumentLens,
+    ) -> (serde_json::Value, bool) {
+        let raw = ev
+            .get("track_id")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .trim();
+        let resolved;
+        let target = if !raw.is_empty() && raw.bytes().all(|b| b.is_ascii_digit()) {
+            resolved = resolve_script_track_ident(raw, lens, &self.core.state().tracks);
+            resolved.trim()
+        } else {
+            raw
+        };
+        match tonalang::lens::remove_track_from_folder_bus_in_source(code, target) {
+            Ok(res) => self.apply_mutated_code(res.new_source),
+            Err(message) => (crate::wasm_dtos::error_response_val(message), false),
+        }
+    }
+
+    fn handle_unmute_all_tracks(&mut self, code: &str) -> (serde_json::Value, bool) {
+        match tonalang::lens::unmute_all_tracks_in_source(code) {
+            Ok(res) => {
+                for track in &mut self.core.state_mut().tracks {
+                    track.muted = false;
+                }
+                self.apply_mutated_code(res.new_source)
+            }
+            Err(message) => (crate::wasm_dtos::error_response_val(message), false),
+        }
+    }
+
+    fn handle_set_tracks_color(
+        &mut self,
+        ev: &serde_json::Value,
+        code: &str,
+        lens: &tonalang::lens::TonaDocumentLens,
+    ) -> (serde_json::Value, bool) {
+        let color_hex = ev
+            .get("color_hex")
+            .or_else(|| ev.get("color"))
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("")
+            .trim();
+        let mut targets: Vec<String> = Vec::new();
+        if let Some(arr) = ev.get("track_ids").and_then(serde_json::Value::as_array) {
+            for item in arr {
+                if let Some(raw) = item.as_str() {
+                    let ident = resolve_script_track_ident(raw, lens, &self.core.state().tracks);
+                    if !ident.trim().is_empty() {
+                        targets.push(ident);
+                    }
+                }
+            }
+        }
+        let refs: Vec<&str> = targets.iter().map(String::as_str).collect();
+        match tonalang::lens::set_tracks_color_in_source(code, &refs, color_hex) {
+            Ok(res) => {
+                for track in &mut self.core.state_mut().tracks {
+                    if targets.iter().any(|t| t.eq_ignore_ascii_case(&track.name)) {
+                        track.color_hex = String::from(color_hex);
+                    }
+                }
+                self.apply_mutated_code(res.new_source)
+            }
+            Err(message) => (crate::wasm_dtos::error_response_val(message), false),
+        }
+    }
+
+    fn handle_delete_tracks(
+        &mut self,
+        ev: &serde_json::Value,
+        code: &str,
+        lens: &tonalang::lens::TonaDocumentLens,
+    ) -> (serde_json::Value, bool) {
+        let mut targets: Vec<String> = Vec::new();
+        if let Some(arr) = ev.get("track_ids").and_then(serde_json::Value::as_array) {
+            for item in arr {
+                if let Some(raw) = item.as_str() {
+                    let ident = resolve_script_track_ident(raw, lens, &self.core.state().tracks);
+                    if !ident.trim().is_empty() {
+                        targets.push(ident);
+                    }
+                }
+            }
+        }
+        let refs: Vec<&str> = targets.iter().map(String::as_str).collect();
+        match tonalang::lens::delete_tracks_in_source(code, &refs) {
+            Ok(res) => self.apply_mutated_code(res.new_source),
+            Err(message) => (crate::wasm_dtos::error_response_val(message), false),
+        }
+    }
+
+    fn handle_create_section_variation(
+        &mut self,
+        ev: &serde_json::Value,
+        code: &str,
+        lens: &tonalang::lens::TonaDocumentLens,
+    ) -> (serde_json::Value, bool) {
+        let idx_opt = if let Some(raw_idx) = ev.get("section_idx").filter(|v| !v.is_null()) {
+            let Some(idx_u64) = raw_idx.as_u64() else {
+                return (
+                    crate::wasm_dtos::error_response_val(format!(
+                        "Invalid section_idx '{raw_idx}' for create_section_variation"
+                    )),
+                    false,
+                );
+            };
+            Some(idx_u64 as usize)
+        } else if let Some(raw_name) = ev
+            .get("name")
+            .and_then(serde_json::Value::as_str)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        {
+            let needle = raw_name.trim_start_matches('#');
+            let Some(found) = lens
+                .sections
+                .iter()
+                .position(|s| s.name.trim_start_matches('#').eq_ignore_ascii_case(needle))
+            else {
+                return (
+                    crate::wasm_dtos::error_response_val(format!("Section '#{needle}' not found")),
+                    false,
+                );
+            };
+            Some(found)
+        } else {
+            None
+        };
+        let new_name = ev.get("new_name").and_then(serde_json::Value::as_str);
+        match tonalang::lens::create_section_variation_in_source(code, idx_opt, new_name) {
             Ok(res) => self.apply_mutated_code(res.new_source),
             Err(message) => (crate::wasm_dtos::error_response_val(message), false),
         }

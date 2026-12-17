@@ -9,6 +9,8 @@ import '../../core/models/studio_models.dart';
 import '../../core/models/studio_preferences_models.dart';
 import '../../core/widgets/studio_controls.dart';
 import '../../core/widgets/tactile_log_fader.dart';
+import '../../core/widgets/tona_scroll_behavior.dart'
+    show TonaHorizontalWheelShelf;
 import '../arranger/in_place_arrangement_mixer.dart';
 import '../arranger/session_clip_matrix_view.dart';
 import '../live_arranger/live_command_bar.dart';

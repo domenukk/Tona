@@ -82,7 +82,7 @@ serde_anymap = { version = "0.16", features = [
 typetag = "0.2"
 rtrb = "0.4"
 crossbeam-queue = "0.3.14"
-wide = "1.7.1"
+wide = "1.8"
 rayon = "1.12"
 instant = { version = "0.1.13", features = ["wasm-bindgen"] }
 fast_rands = "0.16.1"

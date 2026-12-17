@@ -231,3 +231,218 @@ song {
     );
     assert!(!worker.core.state().code_text.contains("#coda"));
 }
+
+#[test]
+fn wasm_worker_track_groups_ungroup_remove_unmute_all_and_section_variation_roundtrip() {
+    let mut worker = WasmStudioWorker::new();
+    let seed = tonalang::format_script(
+        r#"bpm: 124
+kick = Drum(#kick)
+snare = Drum(#snare)
+hat = Drum(#hat_closed)
+lead = PolySynth(waveform: #saw)
+
+#intro 4bars {
+    kick [X _ _ _]
+    snare [_ X _ X]
+    hat [x x x x]
+    lead [C4 E4 G4 B4]
+}
+
+song {
+    #intro
+}
+
+mix {
+    kick -2db mute
+    snare -3db
+    hat -5db mute
+    lead -4db
+}
+"#,
+    );
+    exec_cmd(
+        &mut worker,
+        serde_json::json!({ "cmd": "load_script", "code": seed }),
+    );
+
+    // 1. Group kick, snare, hat into drums_bus
+    let group_resp = exec_cmd(
+        &mut worker,
+        serde_json::json!({
+            "cmd": "dispatch_studio_event",
+            "event": {
+                "event_kind": "group_tracks_into_folder_bus",
+                "bus_name": "drums_bus",
+                "child_tracks": ["kick", "snare", "hat"]
+            }
+        }),
+    );
+    let track_groups = group_resp
+        .get("lens")
+        .and_then(|l| l.get("track_groups"))
+        .and_then(serde_json::Value::as_array)
+        .expect("lens.track_groups array in WASM response");
+    assert_eq!(track_groups.len(), 1);
+    assert_eq!(
+        track_groups[0]
+            .get("bus_id")
+            .and_then(serde_json::Value::as_str),
+        Some("drums_bus")
+    );
+
+    // 2. Remove hat from drums_bus
+    exec_cmd(
+        &mut worker,
+        serde_json::json!({
+            "cmd": "dispatch_studio_event",
+            "event": {
+                "event_kind": "remove_track_from_folder_bus",
+                "track_id": "hat"
+            }
+        }),
+    );
+    assert!(
+        worker
+            .core
+            .state()
+            .code_text
+            .contains("drums_bus = Bus(kick, snare)")
+    );
+
+    // 3. Ungroup drums_bus
+    exec_cmd(
+        &mut worker,
+        serde_json::json!({
+            "cmd": "dispatch_studio_event",
+            "event": {
+                "event_kind": "ungroup_folder_bus",
+                "bus_id": "drums_bus"
+            }
+        }),
+    );
+    assert!(!worker.core.state().code_text.contains("drums_bus"));
+    let post_ungroup_lens = tonalang::lens::extract_document_lens(&worker.core.state().code_text);
+    for expected in ["kick", "snare", "hat", "lead"] {
+        assert!(
+            post_ungroup_lens
+                .instruments
+                .iter()
+                .any(|i| i.instrument_id == expected),
+            "expected child track {expected} to survive ungrouping in WASM"
+        );
+    }
+
+    // 4. Unmute all tracks
+    exec_cmd(
+        &mut worker,
+        serde_json::json!({
+            "cmd": "dispatch_studio_event",
+            "event": {
+                "event_kind": "unmute_all_tracks"
+            }
+        }),
+    );
+    assert!(!worker.core.state().code_text.contains(" mute"));
+
+    // 5. Create inherited section variation (< #intro) + undo/redo roundtrip
+    exec_cmd(
+        &mut worker,
+        serde_json::json!({
+            "cmd": "dispatch_studio_event",
+            "event": {
+                "event_kind": "create_section_variation",
+                "section_idx": 0
+            }
+        }),
+    );
+    assert!(
+        worker
+            .core
+            .state()
+            .code_text
+            .contains("#intro_b 4bars < #intro")
+    );
+
+    exec_cmd(&mut worker, serde_json::json!({ "cmd": "undo" }));
+    assert!(!worker.core.state().code_text.contains("#intro_b"));
+
+    exec_cmd(&mut worker, serde_json::json!({ "cmd": "redo" }));
+    assert!(
+        worker
+            .core
+            .state()
+            .code_text
+            .contains("#intro_b 4bars < #intro")
+    );
+
+    // 6. Invalid section_idx, negative section_idx, unmatched section name, and unknown non-numeric track_id fail loudly without mutating code_text
+    let snapshot_before_errors = worker.core.state().code_text.clone();
+    for bad_event in [
+        serde_json::json!({
+            "event_kind": "create_section_variation",
+            "section_idx": 99
+        }),
+        serde_json::json!({
+            "event_kind": "create_section_variation",
+            "section_idx": -1
+        }),
+        serde_json::json!({
+            "event_kind": "create_section_variation",
+            "name": "missing_section"
+        }),
+        serde_json::json!({
+            "event_kind": "remove_track_from_folder_bus",
+            "track_id": "ghost_track"
+        }),
+    ] {
+        let raw = worker.execute_bridge_command_json(
+            &serde_json::json!({
+                "cmd": "dispatch_studio_event",
+                "event": bad_event
+            })
+            .to_string(),
+            "parity_proj",
+        );
+        let parsed: serde_json::Value =
+            serde_json::from_str(&raw).expect("valid error response JSON");
+        assert_eq!(
+            parsed.get("status").and_then(serde_json::Value::as_str),
+            Some("error"),
+            "expected error status for {bad_event}, got: {parsed}"
+        );
+        assert_eq!(
+            worker.core.state().code_text,
+            snapshot_before_errors,
+            "failed command must not mutate code_text"
+        );
+    }
+
+    // 7. Batch set_tracks_color and delete_tracks events mutate .tona atomically in WASM worker
+    exec_cmd(
+        &mut worker,
+        serde_json::json!({
+            "cmd": "dispatch_studio_event",
+            "event": {
+                "event_kind": "set_tracks_color",
+                "track_ids": ["kick", "snare"],
+                "color_hex": "#FF9100"
+            }
+        }),
+    );
+    assert!(worker.core.state().code_text.contains("#FF9100"));
+
+    exec_cmd(
+        &mut worker,
+        serde_json::json!({
+            "cmd": "dispatch_studio_event",
+            "event": {
+                "event_kind": "delete_tracks",
+                "track_ids": ["kick", "snare"]
+            }
+        }),
+    );
+    assert!(!worker.core.state().code_text.contains("kick ="));
+    assert!(!worker.core.state().code_text.contains("snare ="));
+    assert!(worker.core.state().code_text.contains("lead ="));
+}

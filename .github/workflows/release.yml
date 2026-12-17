@@ -19,6 +19,7 @@ env:
   CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_PROFILE_TEST_DEBUG: "0"
   WASM_BINDGEN_CLI_VERSION: "0.2.130"
+  TONA_NIGHTLY_TOOLCHAIN: "nightly-2026-11-15"
   CRATE_PUBLISH_ORDER: >-
     tonband-macros
     vut-derive
@@ -279,10 +280,10 @@ jobs:
             binaryen \
             wabt
 
-      - name: Install stable and nightly wasm32 toolchains
+      - name: Install stable and pinned nightly wasm32 toolchains
         run: |
           rustup target add wasm32-unknown-unknown
-          rustup toolchain install nightly --component rust-src --target wasm32-unknown-unknown
+          rustup toolchain install "${TONA_NIGHTLY_TOOLCHAIN}" --profile minimal --component rust-src --target wasm32-unknown-unknown
 
       - name: Cache Rust dependencies and build artifacts
         uses: Swatinem/rust-cache@v2
@@ -312,7 +313,7 @@ jobs:
           npm run build:wasm
           npm run build
           just wasm-build-release
-          (cd tona && flutter pub get && flutter build web --wasm --release --no-web-resources-cdn --pwa-strategy=none)
+          (cd tona && flutter pub get && flutter build web --wasm --release --no-web-resources-cdn)
           python3 -B scripts/sync_daw_worker_js.py
           node scripts/finalize_tonband_wasm_pkg.mjs
 
@@ -360,7 +361,7 @@ jobs:
       - name: Package release web archives and SHA-256 checksums
         run: |
           mkdir -p target/release-dist
-          tar -czf target/release-dist/tona-web-synth.tar.gz index.html favicon.svg modular_synth.html out/ assets/
+          tar -czf target/release-dist/tona-web-synth.tar.gz index.html favicon.svg modular_synth.html out/ assets/ favicon.ico
           tar -czf target/release-dist/tona-web.tar.gz -C tona/build web
           tar -czf target/release-dist/tonband-wasm-sdk.tar.gz -C examples/web_embedding pkg
           (cd target/release-dist && sha256sum *.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt)

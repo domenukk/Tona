@@ -38,7 +38,7 @@ For the `#[audio_node]` macro, `Param<'a>` buffers, `UnifiedEventQueue`, and sha
 
 - **Out-of-process sandboxing**: External VST3 (`tonband-plugin-host`, built on permissive `vst3 = "0.3"` COM bindings under `MIT OR Apache-2.0`), CLAP (`tonband-clap-host`, built directly on `clap-sys = "0.5"` under `MIT OR Apache-2.0`), and macOS AudioUnit (`tonband-au-host`) plugins execute in isolated child processes over binary shared-memory v2 rings and OS event pairs (`tonband-daemon-common`, `tonband::modules::plugin_host_common`), isolating plugin crashes and metadata scans (`--scan`) from the host audio thread.
 - **In-process VST3 hosting**: `tonband::modules::vst3` additionally exposes opt-in in-process VST3 hosting (`--features vst3`, `vst3 = "0.3"`, `MIT OR Apache-2.0`).
-- **First-party raw C-ABI plugin export**: `crates/tonarack` compiles as a shared library (`cdylib`) exporting both a raw `clap-sys` CLAP plugin (`clap_plugin.rs`, `TonaRackClapPlugin`) and an opt-in raw `vst3 = "0.3"` COM VST3 plugin (`vst3_plugin/`, `TonaRackVst3Plugin`, behind `tonarack/vst3-export`), sharing the same `tonband` DSP graph and JSON patch format as the standalone binary with zero external plugin-framework wrappers.
+- **First-party raw C-ABI plugin export**: `crates/tonarack` compiles as a shared library (`cdylib`) exporting both a raw `clap-sys` CLAP plugin (`clap_plugin/`, `TonaRackClapPlugin`) and an opt-in raw `vst3 = "0.3"` COM VST3 plugin (`vst3_plugin/`, `TonaRackVst3Plugin`, behind `tonarack/vst3-export`), sharing the same `tonband` DSP graph and JSON patch format as the standalone binary with zero external plugin-framework wrappers.
 
 ## 3. Bevy ECS Integration (`crates/tonarack`)
 

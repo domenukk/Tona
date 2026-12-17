@@ -27,7 +27,9 @@ use tonalang::{
     runtime::{
         has_known_asset_extension, mime_type_for_path, resolve_verified_file_under_base,
         sanitize_static_rel_path,
-        static_assets::{accepts_gzip_encoding, load_or_cache_static_asset_under_base},
+        static_assets::{
+            ContentEncoding, load_or_cache_static_asset_under_base, select_content_encoding,
+        },
     },
     server_hardening::{
         HEADER_AUTHORIZATION, HEADER_CONTENT_SECURITY_POLICY, HEADER_CROSS_ORIGIN_EMBEDDER_POLICY,
@@ -57,7 +59,6 @@ const HEADER_VARY: &str = "Vary";
 const HEADER_VALUE_VARY_STATIC: &str = "Accept-Encoding, Origin";
 const HEADER_CONTENT_ENCODING: &str = "Content-Encoding";
 const HEADER_CONTENT_LENGTH: &str = "Content-Length";
-const HEADER_VALUE_GZIP: &str = "gzip";
 const STATUS_NOT_MODIFIED: u16 = 304;
 const MAX_WASM_ETAG_CACHE_ENTRIES: usize = 64;
 const MAX_EXE_ANCESTOR_SEARCH: usize = 4;
@@ -684,7 +685,19 @@ pub fn serve_static_file_with_headers(
             .or_else(|| resolve_builtin_tonarack_web_asset(&clean_path));
     }
 
-    if found_entry.is_none() && !clean_path.is_empty() && !has_known_asset_extension(&clean_path) {
+    let is_api_or_ws_namespace = clean_path.eq_ignore_ascii_case("api")
+        || clean_path
+            .get(..4)
+            .is_some_and(|p| p.eq_ignore_ascii_case("api/"))
+        || clean_path.eq_ignore_ascii_case("ws")
+        || clean_path
+            .get(..3)
+            .is_some_and(|p| p.eq_ignore_ascii_case("ws/"));
+    if found_entry.is_none()
+        && !clean_path.is_empty()
+        && !is_api_or_ws_namespace
+        && !has_known_asset_extension(&clean_path)
+    {
         for base in &candidates {
             if !base.exists() {
                 continue;
@@ -711,8 +724,11 @@ pub fn serve_static_file_with_headers(
     let is_wasm = final_path
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("wasm"));
-    let accepts_gzip = accepts_gzip_encoding(req_headers.accept_encoding);
-    let will_gzip = accepts_gzip && asset.gzip_bytes.is_some();
+    let encoding = select_content_encoding(
+        req_headers.accept_encoding,
+        asset.brotli_bytes.is_some(),
+        asset.gzip_bytes.is_some(),
+    );
     let effective_etag = if is_wasm {
         let sha = compute_or_cache_wasm_sha256(
             &final_path,
@@ -720,11 +736,8 @@ pub fn serve_static_file_with_headers(
             asset.len,
             &asset.raw_bytes,
         );
-        if will_gzip {
-            format!("\"{sha}-gzip\"")
-        } else {
-            format!("\"{sha}\"")
-        }
+        let suffix = encoding.etag_suffix();
+        format!("\"{sha}{suffix}\"")
     } else {
         asset.etag
     };
@@ -768,10 +781,12 @@ pub fn serve_static_file_with_headers(
     }
 
     let content_type = mime_type_for_path(&final_path);
-    let (body_arc, is_gzipped): (Arc<[u8]>, bool) = match asset.gzip_bytes {
-        Some(gz) if accepts_gzip => (gz, true),
-        _ => (asset.raw_bytes, false),
-    };
+    let (body_arc, applied_encoding): (Arc<[u8]>, ContentEncoding) =
+        match (encoding, asset.brotli_bytes, asset.gzip_bytes) {
+            (ContentEncoding::Brotli, Some(br), _) => (br, ContentEncoding::Brotli),
+            (ContentEncoding::Gzip, _, Some(gz)) => (gz, ContentEncoding::Gzip),
+            _ => (asset.raw_bytes, ContentEncoding::Identity),
+        };
     let body_len = body_arc.len();
     let response_body = if is_head {
         Body::empty()
@@ -804,11 +819,11 @@ pub fn serve_static_file_with_headers(
         HEADER_VARY.as_bytes(),
         HEADER_VALUE_VARY_STATIC.as_bytes(),
     );
-    if is_gzipped {
+    if let Some(encoding_header) = applied_encoding.header_value() {
         add_hdr(
             &mut resp,
             HEADER_CONTENT_ENCODING.as_bytes(),
-            HEADER_VALUE_GZIP.as_bytes(),
+            encoding_header.as_bytes(),
         );
     }
     attach_nosniff(&mut resp);
@@ -1016,6 +1031,33 @@ mod tests {
             .expect("read gz wasm body");
         assert_eq!(gz_body, fake_gz);
 
+        // 4b. When a fresh `.wasm.br` sidecar is present, `Accept-Encoding: br, gzip` prefers `br`
+        //     with its distinct `"{sha}-br"` ETag.
+        let fake_br: Vec<u8> = b"\x0b\x02\x80br".to_vec();
+        std::fs::write(dir.path().join("tona_studio_wasm_bg.wasm.br"), &fake_br)
+            .expect("write sidecar wasm.br");
+        let expected_br_etag = format!("\"{sha_v2}-br\"");
+        let br_resp = handle_static_or_not_found(
+            &gz_cold_hdrs,
+            "/tona_studio_wasm_bg.wasm",
+            false,
+            dir.path(),
+            StaticDirOrigin::ExplicitCli,
+        );
+        assert_eq!(br_resp.status().as_u16(), 200);
+        assert_eq!(
+            header_str(br_resp.headers(), "ETag"),
+            Some(expected_br_etag.as_str())
+        );
+        assert_eq!(
+            header_str(br_resp.headers(), "Content-Encoding"),
+            Some("br")
+        );
+        let br_body = read_request_body_bytes(&empty_hdrs, br_resp.into_body(), 1024, None)
+            .await
+            .expect("read br wasm body");
+        assert_eq!(br_body, fake_br);
+
         // Multi-header + multi-ETag + `W/` weak prefix with `Accept-Encoding: gzip` -> 304 (0 bytes).
         let mut gz_warm_hdrs = HeaderMap::new();
         gz_warm_hdrs.append("Accept-Encoding", "deflate".parse().expect("deflate"));
@@ -1087,5 +1129,53 @@ mod tests {
             StaticDirOrigin::ExplicitCli,
         );
         assert_eq!(mismatch_resp.status().as_u16(), 200);
+    }
+
+    #[tokio::test]
+    async fn unmatched_api_and_ws_paths_return_404_json_while_spa_routes_serve_index_html() {
+        let dir = tempfile::tempdir().expect("create static tempdir");
+        std::fs::write(
+            dir.path().join("index.html"),
+            b"<!doctype html><title>Tona</title>",
+        )
+        .expect("write index.html");
+        let hdrs = HeaderMap::new();
+
+        for missing_route in [
+            "/api",
+            "/api/catalog",
+            "/api/v99/unknown",
+            "/ws",
+            "/ws/missing",
+        ] {
+            let resp = handle_static_or_not_found(
+                &hdrs,
+                missing_route,
+                false,
+                dir.path(),
+                StaticDirOrigin::ExplicitCli,
+            );
+            assert_eq!(
+                resp.status().as_u16(),
+                404,
+                "unmatched API/WS route {missing_route} must return 404 (not SPA 200)"
+            );
+            let ct = header_str(resp.headers(), "Content-Type").unwrap_or("");
+            assert!(
+                ct.starts_with("application/json"),
+                "404 on {missing_route} must return application/json, got {ct}"
+            );
+        }
+
+        let spa_resp = handle_static_or_not_found(
+            &hdrs,
+            "/session/demo_room",
+            false,
+            dir.path(),
+            StaticDirOrigin::ExplicitCli,
+        );
+        assert_eq!(spa_resp.status().as_u16(), 200);
+        let spa_ct = header_str(spa_resp.headers(), "Content-Type").unwrap_or("");
+        assert!(spa_ct.starts_with("text/html"));
     }
 }

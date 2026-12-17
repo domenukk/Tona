@@ -723,7 +723,7 @@ pub struct DiodeLadderSimd8Coeffs {
 #[inline(always)]
 #[must_use]
 fn recip_pos_simd8(d: wide::f32x8) -> wide::f32x8 {
-    const TWO: wide::f32x8 = wide::f32x8::new([2.0; 8]);
+    const TWO: wide::f32x8 = wide::f32x8::from_array([2.0; 8]);
     let r0 = d.recip();
     r0 * (-d).mul_add(r0, TWO)
 }
@@ -737,7 +737,7 @@ impl DiodeLadderSimd8Coeffs {
         use wide::f32x8;
         let half = f32x8::splat(STAGE_CAP_COUPLE);
         let pack = |f: fn(&DiodeLadderCoeffs) -> f32| -> f32x8 {
-            f32x8::new([
+            f32x8::from_array([
                 f(&lanes[0]),
                 f(&lanes[1]),
                 f(&lanes[2]),
@@ -922,10 +922,10 @@ impl DiodeLadderSimd8 {
             k.sanitize();
         }
         Self {
-            s1: f32x8::new(clean.map(|k| k.s1)),
-            s2: f32x8::new(clean.map(|k| k.s2)),
-            s3: f32x8::new(clean.map(|k| k.s3)),
-            s4: f32x8::new(clean.map(|k| k.s4)),
+            s1: f32x8::from_array(clean.map(|k| k.s1)),
+            s2: f32x8::from_array(clean.map(|k| k.s2)),
+            s3: f32x8::from_array(clean.map(|k| k.s3)),
+            s4: f32x8::from_array(clean.map(|k| k.s4)),
         }
     }
 
@@ -1133,7 +1133,7 @@ mod tests {
                 0.35 * (core::f32::consts::TAU * f0 * (n as f32) / sr).sin()
             });
             let y_simd = simd_kernel
-                .process_sample(f32x8::new(inputs), &simd_coeffs)
+                .process_sample(f32x8::from_array(inputs), &simd_coeffs)
                 .to_array();
             for lane in 0..8 {
                 let y_ref = scalar_kernels[lane].process_sample(inputs[lane], &lane_coeffs[lane]);

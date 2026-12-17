@@ -13,6 +13,7 @@ class TimelineIntegratedTrackHeader extends StatefulWidget {
     this.controller,
     this.onToggleArm,
     this.onBounceInPlace,
+    this.onSelectTrackFallback,
     this.onDispatchIntent,
     this.focusedPeers = const <TrackPeerPresenceBadgeData>[],
     this.headerWidth = 168.0,
@@ -26,7 +27,7 @@ class TimelineIntegratedTrackHeader extends StatefulWidget {
   final bool isSelected, isExpanded;
   final VoidCallback onToggleMute, onToggleSolo, onToggleAutomation;
   final TonaStudioController? controller;
-  final VoidCallback? onToggleArm, onBounceInPlace;
+  final VoidCallback? onToggleArm, onBounceInPlace, onSelectTrackFallback;
   final ValueChanged<StudioIntent>? onDispatchIntent;
   final List<TrackPeerPresenceBadgeData> focusedPeers;
   final double headerWidth;
@@ -193,12 +194,15 @@ class _TimelineIntegratedTrackHeaderState
     final isChildOfFolder =
         controller != null &&
         controller!.parentFolderBusForTrack(strip.trackId) != null;
+    final effectiveSelected =
+        isSelected ||
+        (controller?.isTrackMultiSelected(strip.trackId) ?? false);
     final headerBody = Container(
       key: Key('integrated_track_header_${strip.trackId}'),
       width: headerWidth - 8.0,
       padding: EdgeInsets.only(left: isChildOfFolder ? 8.0 : 0.0, right: 4.0),
       decoration: BoxDecoration(
-        color: isSelected ? st.interactiveSurface : Colors.transparent,
+        color: effectiveSelected ? st.interactiveSurface : Colors.transparent,
         border: Border(right: BorderSide(color: st.divider, width: 0.8)),
       ),
       child: Row(
@@ -504,12 +508,33 @@ class _TimelineIntegratedTrackHeaderState
     final err = isLight ? const Color(0xFFB91C1C) : AppConstants.statusError;
     final amb = isLight ? const Color(0xFFB45309) : AppConstants.accentAmber;
     final cyn = isLight ? const Color(0xFF0369A1) : AppConstants.accentCyan;
+    final c = controller;
+    void handleMuteTap() {
+      if (c != null &&
+          c.multiSelectedTrackIds.length >= 2 &&
+          c.isTrackMultiSelected(strip.trackId)) {
+        c.toggleMuteSelectedTracksOrSingle(strip.trackId);
+      } else {
+        onToggleMute();
+      }
+    }
+
+    void handleSoloTap() {
+      if (c != null &&
+          c.multiSelectedTrackIds.length >= 2 &&
+          c.isTrackMultiSelected(strip.trackId)) {
+        c.toggleSoloSelectedTracksOrSingle(strip.trackId);
+      } else {
+        onToggleSolo();
+      }
+    }
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        _mBtn('mute', 'M', strip.isMuted, red, onToggleMute),
+        _mBtn('mute', 'M', strip.isMuted, red, handleMuteTap),
         const SizedBox(width: 1.5),
-        _mBtn('solo', 'S', strip.isSoloed, amb, onToggleSolo),
+        _mBtn('solo', 'S', strip.isSoloed, amb, handleSoloTap),
         const SizedBox(width: 1.5),
         _mBtn(
           'arm',
@@ -539,20 +564,54 @@ class _TimelineIntegratedTrackHeaderState
     );
   }
 
-  static const List<(String, String)> _kCtxMenuEntries = <(String, String)>[
-    ('rename', 'Rename'),
-    ('duplicate', 'Duplicate Track'),
-    ('delete', 'Delete Track'),
-    ('color', 'Change Color'),
-    ('group_folder_bus', 'Group into Folder Bus'),
-    ('freeze_toggle', 'Freeze Track'),
-    ('bounce_in_place', 'Bounce in Place'),
-    ('export_stem_wav', 'Export Track Stem (.wav)'),
-    ('export_track_vs', 'Export Track Script (.tona)'),
-    ('load_sample', 'Load Audio Sample...'),
-    ('move_up', 'Move Up'),
-    ('move_down', 'Move Down'),
-  ];
+  List<(String, String)> _buildContextMenuEntries() {
+    final c = controller;
+    final isBus = c != null && c.isFolderBusTrack(strip.trackId);
+    final isScopedKit = c != null && c.isScopedKitBusTrack(strip.trackId);
+    final parentBus = c?.parentFolderBusForTrack(strip.trackId);
+    final parentIsScopedKit =
+        parentBus != null && (c?.isScopedKitBusTrack(parentBus) ?? false);
+    final multiCount = c?.multiSelectedTrackIds.length ?? 0;
+    final isMultiTarget =
+        c != null && multiCount >= 2 && c.isTrackMultiSelected(strip.trackId);
+    final existingFolderBuses = c?.nonScopedKitFolderBusIds ?? const <String>[];
+
+    return <(String, String)>[
+      ('rename', 'Rename'),
+      ('duplicate', 'Duplicate Track'),
+      (
+        'delete',
+        isMultiTarget ? 'Delete Selected Tracks ($multiCount)' : 'Delete Track',
+      ),
+      ('color', isMultiTarget ? 'Change Color ($multiCount)' : 'Change Color'),
+      if (!isBus)
+        (
+          'group_folder_bus',
+          isMultiTarget
+              ? 'Group Selected Tracks ($multiCount)'
+              : 'Group into Folder Bus',
+        ),
+      if (!isBus)
+        for (final String busId in existingFolderBuses)
+          if (parentBus == null ||
+              busId.toLowerCase() != parentBus.toLowerCase())
+            ('add_to_group:$busId', 'Add to Group: $busId'),
+      if (parentBus != null && !parentIsScopedKit)
+        ('remove_from_group', 'Remove from Group ($parentBus)'),
+      if (isBus && !isScopedKit) ('ungroup_folder_bus', 'Ungroup Folder Bus'),
+      if (c != null && c.hasAnyMutedTracks)
+        ('unmute_all_tracks', 'Unmute All Tracks'),
+      if (c != null && c.hasAnySoloedTracks)
+        ('clear_all_solos', 'Clear All Solos'),
+      ('freeze_toggle', 'Freeze Track'),
+      ('bounce_in_place', 'Bounce in Place'),
+      ('export_stem_wav', 'Export Track Stem (.wav)'),
+      ('export_track_vs', 'Export Track Script (.tona)'),
+      ('load_sample', 'Load Audio Sample...'),
+      ('move_up', 'Move Up'),
+      ('move_down', 'Move Down'),
+    ];
+  }
 
   void _afterFrame(BuildContext ctx, VoidCallback fn) =>
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -561,11 +620,21 @@ class _TimelineIntegratedTrackHeaderState
 
   void _selectCanonicalTrack() {
     final c = controller;
-    if (c == null) return;
-    final fullIdx = c.arrangementTrackStrips.indexWhere(
-      (s) => s.trackId == strip.trackId,
+    if (c == null) {
+      widget.onSelectTrackFallback?.call();
+      return;
+    }
+    final hw = HardwareKeyboard.instance;
+    final toggleMod = hw.isControlPressed || hw.isMetaPressed;
+    final rangeMod = hw.isShiftPressed;
+    c.handleTrackHeaderTapSelection(
+      strip.trackId,
+      toggleModifier: toggleMod,
+      rangeModifier: rangeMod,
     );
-    c.selectTrackByIndex(fullIdx >= 0 ? fullIdx : index);
+    if (!toggleMod && !rangeMod) {
+      widget.onSelectTrackFallback?.call();
+    }
   }
 
   TrackId _resolveCanonicalTrackId() {
@@ -624,9 +693,9 @@ class _TimelineIntegratedTrackHeaderState
         Offset.zero & overlay.size,
       ),
       items: <PopupMenuEntry<String>>[
-        for (final (String val, String lbl) in _kCtxMenuEntries)
+        for (final (String val, String lbl) in _buildContextMenuEntries())
           _menuBadge(
-            'track_ctx_menu_badge_$val',
+            'track_ctx_menu_badge_${val.replaceAll(':', '_')}',
             val,
             val == 'freeze_toggle'
                 ? (isFrozen ? 'Unfreeze Track' : 'Freeze Track')
@@ -643,9 +712,29 @@ class _TimelineIntegratedTrackHeaderState
           data,
           mimeType: mime,
         );
+    if (c != null && action.startsWith('add_to_group:')) {
+      final targetBus = action.substring('add_to_group:'.length).trim();
+      if (targetBus.isNotEmpty) {
+        c.addTrackToExistingFolderBus(strip.trackId, targetBus);
+      }
+      return;
+    }
     switch (action) {
       case 'group_folder_bus' when c != null:
-        c.groupTrackIntoFolderBus(strip.trackId);
+        if (c.multiSelectedTrackIds.length >= 2 &&
+            c.isTrackMultiSelected(strip.trackId)) {
+          c.groupSelectedTracksIntoFolderBus(fallbackTrackId: strip.trackId);
+        } else {
+          c.groupTrackIntoFolderBus(strip.trackId);
+        }
+      case 'remove_from_group' when c != null:
+        c.removeTrackFromFolderBus(strip.trackId);
+      case 'ungroup_folder_bus' when c != null:
+        c.ungroupFolderBus(strip.trackId);
+      case 'unmute_all_tracks' when c != null:
+        c.unmuteAllTracks();
+      case 'clear_all_solos' when c != null:
+        c.clearAllSolos();
       case 'freeze_toggle' when c != null:
         if (isFrozen) {
           c.unfreezeTrack(strip.trackId);
@@ -698,7 +787,12 @@ class _TimelineIntegratedTrackHeaderState
           c.duplicateTrackFullFidelity(strip.trackId);
         }
       case 'delete':
-        if (onDispatchIntent != null || strip.trackId.trim().isNotEmpty) {
+        if (c != null &&
+            c.multiSelectedTrackIds.length >= 2 &&
+            c.isTrackMultiSelected(strip.trackId)) {
+          c.deleteSelectedTracksOrSingle(strip.trackId);
+        } else if (onDispatchIntent != null ||
+            strip.trackId.trim().isNotEmpty) {
           _emit(StudioIntentDeleteTrack(trackId: id), 'delete_track');
         }
       case 'color':
@@ -891,12 +985,17 @@ class _TimelineIntegratedTrackHeaderState
       ],
     );
     if (hex != null) {
-      if (onDispatchIntent != null) {
+      final c = controller;
+      if (c != null &&
+          c.multiSelectedTrackIds.length >= 2 &&
+          c.isTrackMultiSelected(strip.trackId)) {
+        c.setSelectedTracksOrSingleColor(strip.trackId, hex);
+      } else if (onDispatchIntent != null) {
         onDispatchIntent!(
           StudioIntentSetTrackColor(trackId: id, colorHex: hex),
         );
       } else {
-        controller?.updateTrackColor(strip.trackId, parseTrackColorHex(hex));
+        c?.updateTrackColor(strip.trackId, parseTrackColorHex(hex));
       }
     }
   }

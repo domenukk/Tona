@@ -691,7 +691,8 @@ fn test_synth_resonant_saw_voice_saturation_has_no_knee_cusp_clicks() {
     {
         const MAX_SCALAR_SIMD_DIFF: f32 = 2.0e-4;
         let probe = [-3.0_f32, -1.5, -0.9, -0.3, 0.3, 0.9, 1.5, 3.0];
-        let vec_out: [f32; 8] = SynthNode::saturate_voice_vec(wide::f32x8::new(probe)).into();
+        let vec_out: [f32; 8] =
+            SynthNode::saturate_voice_vec(wide::f32x8::from_array(probe)).into();
         for (x, v) in probe.into_iter().zip(vec_out) {
             let s = SynthNode::saturate_voice_scalar(x);
             assert!(

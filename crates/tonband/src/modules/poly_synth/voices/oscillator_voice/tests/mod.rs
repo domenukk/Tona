@@ -371,7 +371,7 @@ fn regression_scalar_simd_parity_and_damper_release_articulation() {
         let dt = 220.0 / GENERATOR_SAMPLE_RATE_HZ;
         let dt_simd = f32x8::splat(dt);
         let phases = [14.10, 14.11, 14.12, 14.13, 14.14, 14.15, 14.16, 14.17];
-        let phases_simd = f32x8::new(phases);
+        let phases_simd = f32x8::from_array(phases);
         for patch in [
             PolySynthPatch::Piano,
             PolySynthPatch::Guitar,
@@ -518,7 +518,7 @@ fn test_electronic_archetypes_filter_mapping_and_pad_pluck_simd_parity() {
         let dt = 220.0 / GENERATOR_SAMPLE_RATE_HZ;
         let dt_simd = f32x8::splat(dt);
         let phases = [3.10, 3.18, 3.26, 3.34, 3.42, 3.50, 3.58, 3.66];
-        let phases_simd = f32x8::new(phases);
+        let phases_simd = f32x8::from_array(phases);
         for patch in [PolySynthPatch::Pad, PolySynthPatch::Pluck] {
             let simd_out: [f32; 8] = OscillatorVoice::generate_waveform_simd(
                 patch,

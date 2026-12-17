@@ -9,6 +9,8 @@ import '../../core/bridge/tona_studio_controller_live_session_part.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/models/studio_models.dart';
 import '../../core/protocol/studio_protocol.g.dart';
+import '../../core/widgets/tona_scroll_behavior.dart'
+    show TonaHorizontalWheelShelf;
 import '../../core/widgets/tona_zero_latency_tap.dart';
 import '../arranger/in_place_arrangement_mixer.dart';
 import '../preferences/theme_manager.dart';
@@ -399,7 +401,8 @@ class _LiveSceneClipLauncherGridState extends State<LiveSceneClipLauncherGrid> {
               inst.instrumentId.toLowerCase(),
           'stage',
         };
-        final strips = widget.controller.arrangementTrackStrips
+        final strips = widget.controller
+            .visibleOrderedTrackStrips()
             .where(
               (ArrangementTrackStrip s) =>
                   !videoTrackIds.contains(s.trackId.toLowerCase()) &&
@@ -474,8 +477,8 @@ class _LiveSceneClipLauncherGridState extends State<LiveSceneClipLauncherGrid> {
                           rightColW;
                       return SingleChildScrollView(
                         scrollDirection: Axis.vertical,
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
+                        child: TonaHorizontalWheelShelf(
+                          translateUnmodifiedVerticalWheel: false,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[

@@ -329,6 +329,7 @@ extension TonaStudioControllerLensSyncExt on TonaStudioController {
     _syncLiveSoloAndMuteNodes();
 
     _reconcilePinnedSequenceSelectionWithLens();
+    reconcileFolderAndSelectionStateWithLens();
     if (_lens.instruments.isEmpty) {
       _selectedInstrumentId = null;
     } else if (_selectedInstrumentId != null &&

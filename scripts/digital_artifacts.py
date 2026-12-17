@@ -5,9 +5,10 @@ inter-sample overs that clip in the DAC, aliasing or unfiltered noise that keeps
 the top octave flat right up to Nyquist, isolated one-sample steps (clicks),
 block-rate parameter stepping (zipper noise) and narrowband high-frequency spurs.
 
-All detectors work on the mono fold-down (plus per-channel true peak) and need
-numpy/scipy. analyze_audio.py skips them, with an explicit advisory, when the
-acceleration modules are missing so plain hygiene runs stay dependency-free.
+All detectors work on the mono fold-down (plus per-channel true peak) and run on
+numpy via audio_signal (with optional scipy acceleration when installed).
+analyze_audio.py skips them, with an explicit advisory, only when numpy is
+missing so zero-dependency hygiene environments still run.
 """
 
 from __future__ import annotations
@@ -15,7 +16,17 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-from scipy import signal
+
+from audio_signal import (
+    FilterBandType,
+    butter_sos,
+    find_peaks_1d,
+    medfilt_1d,
+    moving_average_same,
+    resample_poly_up,
+    sosfilt,
+    welch_psd,
+)
 
 # True peak is measured on a 4x oversampled signal (ITU-R BS.1770-4 style).
 TRUE_PEAK_OVERSAMPLE = 4
@@ -88,8 +99,8 @@ def _to_db(value: float) -> float:
 def measure_true_peak_dbtp(channels_data: list[np.ndarray]) -> float:
     peak = 0.0
     for channel in channels_data:
-        upsampled = signal.resample_poly(
-            np.asarray(channel, dtype=np.float64), TRUE_PEAK_OVERSAMPLE, 1
+        upsampled = resample_poly_up(
+            np.asarray(channel, dtype=np.float64), TRUE_PEAK_OVERSAMPLE
         )
         peak = max(peak, float(np.max(np.abs(upsampled))) if upsampled.size else 0.0)
     return _to_db(peak)
@@ -115,8 +126,8 @@ def top_octave_excess_db(freqs: np.ndarray, psd: np.ndarray) -> float:
 def find_hf_spurs_hz(freqs: np.ndarray, psd: np.ndarray) -> tuple[float, ...]:
     mask = freqs >= SPUR_MIN_HZ
     psd_db = 10.0 * np.log10(np.maximum(psd[mask], EPS))
-    floor_db = signal.medfilt(psd_db, kernel_size=SPUR_MEDIAN_KERNEL)
-    peaks, _ = signal.find_peaks(
+    floor_db = medfilt_1d(psd_db, kernel_size=SPUR_MEDIAN_KERNEL)
+    peaks = find_peaks_1d(
         psd_db - floor_db, height=SPUR_PROMINENCE_DB, distance=SPUR_MIN_DISTANCE_BINS
     )
     if len(peaks) > MAX_ISOLATED_SPURS:
@@ -125,14 +136,12 @@ def find_hf_spurs_hz(freqs: np.ndarray, psd: np.ndarray) -> tuple[float, ...]:
 
 
 def isolated_click_times_s(mono: np.ndarray, rate: int) -> tuple[float, ...]:
-    sos = signal.butter(
-        CLICK_HPF_ORDER, CLICK_HPF_HZ, btype="highpass", fs=rate, output="sos"
+    sos = butter_sos(
+        CLICK_HPF_ORDER, CLICK_HPF_HZ, btype=FilterBandType.HIGHPASS, fs=rate
     )
-    derivative = np.abs(np.diff(signal.sosfilt(sos, mono)))
+    derivative = np.abs(np.diff(sosfilt(sos, mono)))
     window = max(int(CLICK_WINDOW_SECONDS * rate), 8)
-    local_power = signal.fftconvolve(
-        derivative**2, np.ones(window) / window, mode="same"
-    )
+    local_power = moving_average_same(derivative**2, window)
     local_rms = np.sqrt(np.maximum(local_power, 0.0))
     neighbours = np.maximum(
         np.roll(derivative, CLICK_NEIGHBOUR_OFFSET),
@@ -164,10 +173,10 @@ def zipper_sharpness(mono: np.ndarray, rate: int) -> tuple[float, int]:
     period, never read as block stepping; only an isolated peak exactly at the block
     size (and nothing comparable nearby or at half the block) does.
     """
-    sos = signal.butter(
-        ZIPPER_HPF_ORDER, ZIPPER_HPF_HZ, btype="highpass", fs=rate, output="sos"
+    sos = butter_sos(
+        ZIPPER_HPF_ORDER, ZIPPER_HPF_HZ, btype=FilterBandType.HIGHPASS, fs=rate
     )
-    envelope = np.abs(np.diff(signal.sosfilt(sos, mono), n=2))
+    envelope = np.abs(np.diff(sosfilt(sos, mono), n=2))
     envelope -= np.mean(envelope)
     norm = float(np.dot(envelope, envelope)) + EPS
 
@@ -198,7 +207,9 @@ def measure_digital_artifacts(
         raise ValueError(
             f"need at least {MIN_ANALYSIS_SECONDS:.0f} s of audio for artifact checks"
         )
-    freqs, psd = signal.welch(mono, fs=rate, nperseg=min(WELCH_SEGMENT, mono.size))
+    freqs, psd = welch_psd(
+        mono, rate=float(rate), nperseg=min(WELCH_SEGMENT, mono.size)
+    )
     clicks = isolated_click_times_s(mono, rate)
     sharpness, block = zipper_sharpness(mono, rate)
     minutes = mono.size / rate / SECONDS_PER_MINUTE

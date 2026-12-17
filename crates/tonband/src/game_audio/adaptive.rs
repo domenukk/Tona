@@ -55,7 +55,8 @@ pub fn accumulate_ramped_simd(dst: &mut [f32], src: &[f32], start_gain: f32, end
     }
     let step = (g1 - g0) / (n as f32);
     let step4 = f32x4::splat(step * 4.0);
-    let mut g_vec = f32x4::new([g0 + step, g0 + step * 2.0, g0 + step * 3.0, g0 + step * 4.0]);
+    let mut g_vec =
+        f32x4::from_array([g0 + step, g0 + step * 2.0, g0 + step * 3.0, g0 + step * 4.0]);
     let chunks = n / 4;
     for c in 0..chunks {
         let b = c * 4;
