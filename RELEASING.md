@@ -100,18 +100,18 @@ See [`docs/web_bundles.md`](./docs/web_bundles.md) for the exact flags, size opt
 
 1. **Tier 1 (leaf crates — zero internal dependencies)**:
    - `tonband-macros`
-   - `vut-derive` (`0.3.0`)
-   - `vut-core` (`0.3.0`)
+   - `vut-derive` (`0.3.1`)
+   - `vut-core` (`0.3.1`)
    - `tona-studio-protocol`
    - `tonarack-common`
-2. **Tier 2**: `vut` (`0.3.0`, after `vut-core` and `vut-derive`), `tonband` _(after Tier 1)_
-3. **Tier 3**: `vut-audio` (`0.3.0`, after `vut` and `tonband`), `tona-compiler`, `tona-video` _(after Tiers 1–2; uses `gpu-compute` and `wgsl-tmpl` `0.2.2`)_
+2. **Tier 2**: `vut` (`0.3.1`, after `vut-core` and `vut-derive`), `tonband` _(after Tier 1)_
+3. **Tier 3**: `vut-audio` (`0.3.1`, after `vut` and `tonband`), `tona-compiler`, `tona-video` _(after Tiers 1–2; uses `gpu-compute` and `wgsl-tmpl` `0.2.2`)_
 4. **Tier 4**: `tonalang` _(after Tiers 1–3; `mp3`, `server`, `flm`, and `dev-tools` are opt-in so default `cargo add tonalang` pulls zero LGPL/GPL C codecs and zero HTTP/async server crates, and `cargo install tonalang` installs only user-facing binaries)_
 5. **Tier 5**: `tona-studio-core` _(after `tona-studio-protocol` and `tonalang`)_
 6. **Tier 6**: `tona-project-store` _(after `tona-studio-protocol` and `tona-studio-core`)_
 7. **Tier 7**: `tona-studio-native` _(after `tonband`, `tonalang`, `tona-studio-core`, and `tona-project-store`)_
 
-Run `python3 -B scripts/verify_release_packages.py` before publishing across tiers, then run `cargo publish -p <crate> --dry-run` followed by `cargo publish -p <crate>` in tier order. All 14 publishable crates specify dual `MIT OR Apache-2.0` licensing (`0.2.0` across `tonband*`/`tona-*`/`tonarack-common`; `0.3.0` across the VUT family `vut-core`/`vut-derive`/`vut`/`vut-audio`), truthful transitive `rust-version` floors, `documentation` (`docs.rs`), `keywords`, `categories`, `description`, `readme`, and explicit version specifiers on every non-dev internal dependency (enforced by `release_licenses_and_readmes_test` and `scripts/verify_release_packages.py`).
+Run `python3 -B scripts/verify_release_packages.py` before publishing across tiers, then run `cargo publish -p <crate> --dry-run` followed by `cargo publish -p <crate>` in tier order. All 14 publishable crates specify dual `MIT OR Apache-2.0` licensing (`0.2.2` across `tonband*`/`tona-*`/`tonarack-common`; `0.3.1` across the VUT family `vut-core`/`vut-derive`/`vut`/`vut-audio`), truthful transitive `rust-version` floors, `documentation` (`docs.rs`), `keywords`, `categories`, `description`, `readme`, and explicit version specifiers on every non-dev internal dependency (enforced by `release_licenses_and_readmes_test` and `scripts/verify_release_packages.py`).
 
 ### Self-Contained Packaging & License Architecture
 
@@ -136,11 +136,11 @@ npm publish --registry https://registry.npmjs.org/
 
 ## 6. Version Bump Checklist
 
-When bumping from `0.2.0` (and VUT `0.3.0`) to `<NEW_VERSION>`:
+When bumping from `0.2.2` (and VUT `0.3.1`) to `<NEW_VERSION>`:
 
 1. Update `version = "<NEW_VERSION>"` in all `crates/*/Cargo.toml` manifests and on internal dependency `version` entries.
 2. Update `"version"` in root `package.json`. (`scripts/finalize_tonband_wasm_pkg.mjs` reads its version directly from `crates/tonband-wasm/Cargo.toml`.)
-3. Update `version: <NEW_VERSION>+1` in `tona/pubspec.yaml`.
+3. Update `version: <NEW_VERSION>+<BUILD>` in `tona/pubspec.yaml`, plus `versionName` / `versionCode` in `android/app/build.gradle.kts` and `android/app/src/main/AndroidManifest.xml`.
 4. Run `npm run build:wasm` so `examples/web_embedding/pkg/package.json` and `tona/web/pkg/package.json` pick up `<NEW_VERSION>`.
 5. Run `cargo metadata --format-version 1 >/dev/null` (and inside `crates/tonband-{au,clap,plugin}-host`) to refresh `Cargo.lock` files. If `wasm-bindgen` changes in `Cargo.lock`, update the pinned `wasm-bindgen-cli` version in lockstep across `.github/workflows/rust.yml` (`WASM_BINDGEN_CLI_VERSION`), `.github/workflows/release.yml` (`WASM_BINDGEN_CLI_VERSION`), `Justfile` (`install-deps`), `RELEASING.md` (Section 1), `docs/web_bundles.md`, and `crates/tonarack/README.md` (enforced by `scripts/test_release_workflow.py`).
 6. Add the `<NEW_VERSION>` section to [`CHANGELOG.md`](./CHANGELOG.md), then run the Section 2 verification sequence.

@@ -540,3 +540,42 @@ phaser_str = PhaserStringEnsemble(gain: 0.5)
         .expect("choir_vox lens entry");
     assert_eq!(choir.effects.len(), 1);
 }
+
+#[test]
+fn test_user_preset_definitions_excluded_and_instances_extracted() {
+    let source = r#"
+preset HardBass = PolySynth(voices: 1, waveform: #saw, cutoff: 1.2khz)
+    .lpf(5khz)
+preset WarmStrip(cut = 4khz) = .lpf(cut)
+
+kick_tail = HardBass(pitch_env_amount: 24).mono_maker(120hz)
+bass = HardBass().mono_maker(120hz)
+"#;
+    let lens = extract_document_lens(source);
+    let ids: Vec<&str> = lens
+        .instruments
+        .iter()
+        .map(|i| i.instrument_id.as_str())
+        .collect();
+    assert!(
+        !ids.contains(&"HardBass"),
+        "preset template `HardBass` must not appear as a live instrument track, got {ids:?}"
+    );
+    assert!(
+        !ids.contains(&"WarmStrip"),
+        "FX preset template `WarmStrip` must not appear as a live instrument track, got {ids:?}"
+    );
+    for expected in ["kick_tail", "bass"] {
+        let entry = lens
+            .instruments
+            .iter()
+            .find(|i| i.instrument_id == expected)
+            .unwrap_or_else(|| {
+                panic!(
+                    "expected user preset instance `{expected}` in lens.instruments, got {ids:?}"
+                )
+            });
+        assert_eq!(entry.module_type, "PolySynth");
+        assert_eq!(entry.effects.len(), 1);
+    }
+}

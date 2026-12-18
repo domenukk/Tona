@@ -455,24 +455,24 @@ extension _MobilePadPerformanceControlsPart on _MobilePadPerformanceViewState {
                       );
                       final colW = math.max(46.0, availW / colDenom);
                       String compactThumbName(String raw, double width) {
-                        final maxPlain = width < 50.0 ? 7 : 10;
+                        const double fullNameMinWidth = 56.0;
+                        const int compactMaxPlain = 7;
+                        const int compactSegmentLen = 3;
                         final hasSep = raw.contains('_') || raw.contains(' ');
-                        if (width >= 56.0 ||
-                            raw.length <= maxPlain ||
+                        if (width >= fullNameMinWidth ||
+                            raw.length <= compactMaxPlain ||
                             !hasSep) {
                           return raw;
                         }
                         final parts =
                             raw.contains('_') ? raw.split('_') : raw.split(' ');
-                        final maxPfx = width < 50.0 ? 3 : 4;
-                        final maxSfx = width < 50.0 ? 3 : 4;
                         final pfx =
-                            parts.first.length > maxPfx
-                                ? parts.first.substring(0, maxPfx)
+                            parts.first.length > compactSegmentLen
+                                ? parts.first.substring(0, compactSegmentLen)
                                 : parts.first;
                         final sfx =
-                            parts.last.length > maxSfx
-                                ? parts.last.substring(0, maxSfx)
+                            parts.last.length > compactSegmentLen
+                                ? parts.last.substring(0, compactSegmentLen)
                                 : parts.last;
                         return '${pfx}_$sfx';
                       }

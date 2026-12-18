@@ -16,8 +16,8 @@ android {
         applicationId = "dev.tona.tonarack"
         minSdk = requestedMinSdk
         targetSdk = requestedCompileSdk
-        versionCode = 1
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.2"
         ndk {
             abiFilters += listOf("arm64-v8a")
         }

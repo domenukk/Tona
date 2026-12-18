@@ -229,6 +229,17 @@ def test_repo_manifest_versions_align_with_release_gate() -> None:
     match = re.search(r"^version:\s*([^\s+]+)", pubspec_text, re.MULTILINE)
     assert match is not None and match.group(1) == pkg_version
 
+    for rel_path, pattern in (
+        ("android/app/build.gradle.kts", r'versionName\s*=\s*"([^"]+)"'),
+        (
+            "android/app/src/main/AndroidManifest.xml",
+            r'android:versionName="([^"]+)"',
+        ),
+    ):
+        android_text = (REPO_ROOT / rel_path).read_text(encoding="utf-8")
+        android_match = re.search(pattern, android_text)
+        assert android_match is not None and android_match.group(1) == pkg_version
+
 
 def test_rust_ci_workflow_structure_and_caching() -> None:
     rust_wf_path = REPO_ROOT / ".github" / "workflows" / "rust.yml"

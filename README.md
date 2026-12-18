@@ -44,13 +44,13 @@
   <img src="./docs/media/svg/tona_ecosystem_architecture.svg" alt="Tona Ecosystem Architecture" width="100%" />
 </p>
 
-| Component                                                             | Focus                                                                                                                                               |
-| :-------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **[Tondaw](./tona/README.md)** (`tona/`)                              | Collaborative DAW with two-way UI &#x2194; `.tona` sync across Web, Desktop, and Mobile ([open in browser](https://domenukk.github.io/tona/)).                 |
-| **[TonaRack](./crates/tonarack/README.md)** (`crates/tonarack/`)      | Visual modular synth (43 patches), VST3 / CLAP plugin, and SHM plugin host ([open in browser](https://domenukk.github.io/tona/modular_synth.html)).            |
+| Component                                                             | Focus                                                                                                                                                                             |
+| :-------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **[Tondaw](./tona/README.md)** (`tona/`)                              | Collaborative DAW with two-way UI &#x2194; `.tona` sync across Web, Desktop, and Mobile ([open in browser](https://domenukk.github.io/tona/)).                                    |
+| **[TonaRack](./crates/tonarack/README.md)** (`crates/tonarack/`)      | Visual modular synth (43 patches), VST3 / CLAP plugin, and SHM plugin host ([open in browser](https://domenukk.github.io/tona/modular_synth.html)).                               |
 | **[Tona Language](./crates/tonalang/README.md)** (`crates/tonalang/`) | `.tona` music & WGSL shader compiler, `tona-render`, `tona-fmt`, and `tona-server` ([crates.io](https://crates.io/crates/tonalang) &middot; [docs.rs](https://docs.rs/tonalang)). |
-| **[`tonband`](./crates/tonband/README.md)** (`crates/tonband/`)       | Zero-allocation `#![no_std]` DSP graph (160 modules), WASM/Node SDK, and C11 header ([crates.io](https://crates.io/crates/tonband) &middot; [docs.rs](https://docs.rs/tonband)). |
-| **[`vut`](./crates/vut/README.md)** (`crates/vut/`)                   | Bevy `0.20` + `#![no_std]` UI toolkit (`vut-core`, `vut-audio`) ([crates.io](https://crates.io/crates/vut) &middot; [docs.rs](https://docs.rs/vut)). |
+| **[`tonband`](./crates/tonband/README.md)** (`crates/tonband/`)       | Zero-allocation `#![no_std]` DSP graph (160 modules), WASM/Node SDK, and C11 header ([crates.io](https://crates.io/crates/tonband) &middot; [docs.rs](https://docs.rs/tonband)).  |
+| **[`vut`](./crates/vut/README.md)** (`crates/vut/`)                   | Bevy `0.20` + `#![no_std]` UI toolkit (`vut-core`, `vut-audio`) ([crates.io](https://crates.io/crates/vut) &middot; [docs.rs](https://docs.rs/vut)).                              |
 
 ## Quick Start
 

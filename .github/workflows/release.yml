@@ -105,6 +105,16 @@ jobs:
               found = match.group(1) if match else "<missing>"
               raise SystemExit(f"tona/pubspec.yaml version {found!r} != {pkg_version!r}")
 
+          for android_path, pattern in (
+              ("android/app/build.gradle.kts", r'versionName\s*=\s*"([^"]+)"'),
+              ("android/app/src/main/AndroidManifest.xml", r'android:versionName="([^"]+)"'),
+          ):
+              android_text = pathlib.Path(android_path).read_text()
+              android_match = re.search(pattern, android_text)
+              if not android_match or android_match.group(1) != pkg_version:
+                  found = android_match.group(1) if android_match else "<missing>"
+                  raise SystemExit(f"{android_path} versionName {found!r} != {pkg_version!r}")
+
           changelog_text = pathlib.Path("CHANGELOG.md").read_text()
           heading_re = re.compile(rf"^## \[{re.escape(pkg_version)}\]\s*-\s*(\S+)", re.MULTILINE)
           chg_match = heading_re.search(changelog_text)

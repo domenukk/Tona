@@ -229,7 +229,12 @@ pub fn extract_track_device_chain_with_tokens(
             | TokenType::Sample
             | TokenType::Mod
             | TokenType::Plugin
-                if brace_depth == 0 && tok.value == track_name =>
+                if brace_depth == 0
+                    && tok.value == track_name
+                    && !(i > 0
+                        && tokens[i - 1].token_type == TokenType::Ident
+                        && tokens[i - 1].value.as_str()
+                            == super::arrangement_and_fx::KEYWORD_PRESET) =>
             {
                 if let Some(assign_tok) = tokens.get(i + 1)
                     && matches!(assign_tok.token_type, TokenType::Assign | TokenType::Colon)

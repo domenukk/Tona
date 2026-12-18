@@ -203,6 +203,96 @@ fn extract_chained_fx_methods_in_range(
     fx
 }
 
+pub(super) const KEYWORD_PRESET: &str = "preset";
+
+#[must_use]
+const fn is_audio_ctor_token(tok: &Token) -> bool {
+    matches!(
+        tok.token_type,
+        TokenType::Ident
+            | TokenType::Synth
+            | TokenType::Sample
+            | TokenType::Effect
+            | TokenType::Filter
+    )
+}
+
+#[must_use]
+fn is_bare_audio_module_name(raw_mod: &str) -> bool {
+    is_known_audio_module(raw_mod)
+        || crate::stdlib::is_stdlib_instrument_preset(raw_mod)
+        || matches!(
+            raw_mod.to_ascii_lowercase().as_str(),
+            "drum"
+                | "drummachine"
+                | "drumkit"
+                | "drum_kit"
+                | "drumrack"
+                | "drum_rack"
+                | "saw"
+                | "pulse"
+                | "sine"
+                | "triangle"
+                | "sample"
+                | "sampler"
+                | "audio"
+                | "audioclip"
+                | "multisample"
+                | "soundfont"
+                | "sfz"
+                | "rompler"
+                | "granular"
+                | "looper"
+                | "livelooper"
+                | "synth"
+                | "polysynth"
+                | "wavetable"
+                | "tine_piano"
+                | "tinepiano"
+                | "electric_piano"
+                | "electricpiano"
+                | "reed_piano"
+                | "reedpiano"
+                | "epiano"
+                | "fm"
+                | "noise"
+                | "bus"
+                | "layer"
+                | "sub"
+                | "clap"
+                | "vst3"
+                | "clapplugin"
+                | "vst3plugin"
+                | "clap_plugin"
+                | "vst3_plugin"
+                | "plugin"
+                | "external_plugin"
+                | "voice"
+                | "tts"
+                | "ferris_voice"
+                | "vocal"
+                | "videoout"
+                | "video_out"
+        )
+}
+
+#[must_use]
+fn canonical_decl_module_name(raw_mod: &str, user_presets: &HashMap<String, String>) -> String {
+    if let Some(resolved) = user_presets.get(raw_mod) {
+        return resolved.clone();
+    }
+    match raw_mod.to_ascii_lowercase().as_str() {
+        "clap" | "clapplugin" | "clap_plugin" | "clap_host" => "Clap".to_string(),
+        "vst3" | "vst" | "vst3plugin" | "vst3_plugin" | "sandboxedvst3" | "sandboxed_vst3"
+        | "plugin" | "external_plugin" => "SandboxedVst3".to_string(),
+        "audio" | "audioclip" | "multisample" | "soundfont" | "sfz" | "rompler" => {
+            "Sampler".to_string()
+        }
+        "looper" | "livelooper" => "LiveLooper".to_string(),
+        _ => resolve_canonical_module(raw_mod),
+    }
+}
+
 /// Extracts all [`SectionLens`] and [`InstrumentRoutingLens`] items from `.tona` source and tokens.
 #[must_use]
 pub fn extract_sections_and_routing(
@@ -222,6 +312,7 @@ pub fn extract_sections_and_routing_with_ast(
     let mut sections: Vec<SectionLens> = Vec::new();
     let mut instruments: Vec<InstrumentRoutingLens> = Vec::new();
     let mut decl_modules: HashMap<String, String> = HashMap::new();
+    let mut user_presets: HashMap<String, String> = HashMap::new();
     let mut cumulative_beat = 0.0f64;
 
     // Pass 1: Extract instrument and effect declarations (`let`/`synth`/`effect`, bare `name = Module(...)`, and `drums { ... }`)
@@ -230,6 +321,40 @@ pub fn extract_sections_and_routing_with_ast(
         let tok = &tokens[i];
         if tok.token_type == TokenType::Eof {
             break;
+        }
+
+        // Skip reusable `preset Name[(params)] = ...` templates so they never surface as live tracks,
+        // while registering instrument preset names so instances (`bass = HardBass()`) are extracted.
+        if tok.token_type == TokenType::Ident
+            && tok.value.as_str() == KEYWORD_PRESET
+            && let Some(preset_name_tok) = tokens.get(i + 1)
+            && preset_name_tok.token_type == TokenType::Ident
+        {
+            let assign_idx = if tokens
+                .get(i + 2)
+                .is_some_and(|t| t.token_type == TokenType::LParen)
+            {
+                find_matching_delim(tokens, i + 2, TokenType::LParen, TokenType::RParen)
+                    .map(|rparen| rparen + 1)
+            } else {
+                Some(i + 2)
+            };
+            if let Some(eq_idx) = assign_idx
+                && tokens
+                    .get(eq_idx)
+                    .is_some_and(|t| t.token_type == TokenType::Assign)
+                && let Some(rhs_tok) = tokens.get(eq_idx + 1)
+            {
+                if is_audio_ctor_token(rhs_tok)
+                    && (is_bare_audio_module_name(&rhs_tok.value)
+                        || user_presets.contains_key(rhs_tok.value.as_str()))
+                {
+                    let resolved = canonical_decl_module_name(&rhs_tok.value, &user_presets);
+                    user_presets.insert(preset_name_tok.value.to_string(), resolved);
+                }
+                i = find_statement_end_idx(tokens, eq_idx + 1) + 1;
+                continue;
+            }
         }
 
         // `drums { kick punch: 0.85; snare snap: 0.40; hat #hat_closed }`
@@ -316,73 +441,17 @@ pub fn extract_sections_and_routing_with_ast(
                 | TokenType::Filter
                 | TokenType::Mod
                 | TokenType::Plugin
-        ) && (i == 0 || tokens[i - 1].token_type != TokenType::Dot)
+        ) && (i == 0
+            || (tokens[i - 1].token_type != TokenType::Dot
+                && !(tokens[i - 1].token_type == TokenType::Ident
+                    && tokens[i - 1].value.as_str() == KEYWORD_PRESET)))
             && tokens
                 .get(i + 1)
                 .is_some_and(|s| s.token_type == TokenType::Assign)
             && tokens.get(i + 2).is_some_and(|m| {
-                matches!(
-                    m.token_type,
-                    TokenType::Ident
-                        | TokenType::Synth
-                        | TokenType::Sample
-                        | TokenType::Effect
-                        | TokenType::Filter
-                ) && (is_known_audio_module(&m.value)
-                    || crate::stdlib::is_stdlib_instrument_preset(&m.value)
-                    || matches!(
-                        m.value.to_ascii_lowercase().as_str(),
-                        "drum"
-                            | "drummachine"
-                            | "drumkit"
-                            | "drum_kit"
-                            | "drumrack"
-                            | "drum_rack"
-                            | "saw"
-                            | "pulse"
-                            | "sine"
-                            | "triangle"
-                            | "sample"
-                            | "sampler"
-                            | "audio"
-                            | "audioclip"
-                            | "multisample"
-                            | "soundfont"
-                            | "sfz"
-                            | "rompler"
-                            | "granular"
-                            | "looper"
-                            | "livelooper"
-                            | "synth"
-                            | "polysynth"
-                            | "wavetable"
-                            | "tine_piano"
-                            | "tinepiano"
-                            | "electric_piano"
-                            | "electricpiano"
-                            | "reed_piano"
-                            | "reedpiano"
-                            | "epiano"
-                            | "fm"
-                            | "noise"
-                            | "bus"
-                            | "layer"
-                            | "sub"
-                            | "clap"
-                            | "vst3"
-                            | "clapplugin"
-                            | "vst3plugin"
-                            | "clap_plugin"
-                            | "vst3_plugin"
-                            | "plugin"
-                            | "external_plugin"
-                            | "voice"
-                            | "tts"
-                            | "ferris_voice"
-                            | "vocal"
-                            | "videoout"
-                            | "video_out"
-                    ))
+                is_audio_ctor_token(m)
+                    && (is_bare_audio_module_name(&m.value)
+                        || user_presets.contains_key(m.value.as_str()))
             });
 
         if is_kw_decl || is_bare_decl {
@@ -393,16 +462,7 @@ pub fn extract_sections_and_routing_with_ast(
             };
             let (name_tok, mod_tok) = (&tokens[name_idx], &tokens[mod_idx]);
             let (var_name, raw_mod) = (name_tok.value.to_string(), mod_tok.value.to_string());
-            let canonical_mod = match raw_mod.to_ascii_lowercase().as_str() {
-                "clap" | "clapplugin" | "clap_plugin" | "clap_host" => "Clap".to_string(),
-                "vst3" | "vst" | "vst3plugin" | "vst3_plugin" | "sandboxedvst3"
-                | "sandboxed_vst3" | "plugin" | "external_plugin" => "SandboxedVst3".to_string(),
-                "audio" | "audioclip" | "multisample" | "soundfont" | "sfz" | "rompler" => {
-                    "Sampler".to_string()
-                }
-                "looper" | "livelooper" => "LiveLooper".to_string(),
-                _ => resolve_canonical_module(&raw_mod),
-            };
+            let canonical_mod = canonical_decl_module_name(&raw_mod, &user_presets);
             let stmt_end_idx = find_statement_end_idx(tokens, mod_idx);
             let end_byte = tokens
                 .get(stmt_end_idx)
